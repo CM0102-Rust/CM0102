@@ -13,10 +13,10 @@ use super::*;
 /// whatever the count: with fewer it reads stack garbage; the copy reads zeros), then the category A list from its last
 /// to its first into the entries 26 onwards. Returns 1.
 /// Original: `TurCup::collect_entrants` (0x8fcb90, tur_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn tur_cup_collect_entrants(this: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn tur_cup_collect_entrants(this: u32) -> i32 {
     let this = Cup(this);
-    let mut lower = [0usize; 30];
-    let mut second = [0usize; 20];
+    let mut lower = [0u32; 30];
+    let mut second = [0u32; 20];
     let (mut nl, mut ns, mut np) = (0i16, 0i16, 0i32);
     this.set_team_count(0x40);
     let l = exe::crt_malloc(0x180);
@@ -32,28 +32,28 @@ pub(crate) unsafe extern "thiscall" fn tur_cup_collect_entrants(this: usize) -> 
         let d = read_usize(club + club::DIVISION);
         if d != 0 {
             if nl < 0x1e && read_usize(d) == read_usize(KEY_CLUB_COMP_TURKISH_2_DIVISION_CATEGORY_B) {
-                lower[nl as usize] = club;
+                lower[nl as u32 as usize] = club;
                 nl += 1;
             } else if read_usize(d) == read_usize(KEY_CLUB_COMP_TURKISH_2_DIVISION_CATEGORY_A) && ns < 0x14 {
-                second[ns as usize] = club;
+                second[ns as u32 as usize] = club;
                 ns += 1;
             } else if read_usize(d) == read_usize(KEY_CLUB_COMP_TURKISH_PREMIER_DIVISION) {
                 np += 1;
-                set_cup_entry(this, (this.team_count() as i32 - np) as usize, club, 1);
+                set_cup_entry(this, (this.team_count() as i32 - np) as u32, club, 1);
             }
         }
         i += 1;
         club = club.wrapping_add(club::SIZE);
     }
     covered!("mwd_27 turkish cup entrants");
-    exe::crt_qsort(lower.as_mut_ptr() as usize, nl as i32 as u32, 4, 0x4c0a40usize);
+    exe::crt_qsort(lower.as_mut_ptr() as u32, nl as i32 as u32, 4, 0x4c0a40u32);
     for k in 0..0x1a {
-        set_cup_entry(this, k, lower[0x19 - k], 1); // mwd27: category B from the 26th backwards
+        set_cup_entry(this, k, lower[(0x19 - k) as usize], 1); // mwd27: category B from the 26th backwards
     }
-    let mut j = 0usize;
+    let mut j = 0u32;
     let mut k = ns as i32 - 1;
     while k >= 0 {
-        set_cup_entry(this, 0x1a + j, second[k as usize], 1);
+        set_cup_entry(this, 0x1a + j, second[k as u32 as usize], 1);
         j += 1;
         k -= 1;
     }
@@ -61,8 +61,8 @@ pub(crate) unsafe extern "thiscall" fn tur_cup_collect_entrants(this: usize) -> 
 }
 
 /// Comparer for `tur_cup_collect_entrants` (side by side, every entry compared).
-pub(crate) unsafe extern "thiscall" fn compare_tur_cup_collect_entrants(this: usize) -> i32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> i32>(IDX_TUR_CUP_COLLECT_ENTRANTS);
+pub(crate) unsafe extern "thiscall" fn compare_tur_cup_collect_entrants(this: u32) -> i32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> i32>(IDX_TUR_CUP_COLLECT_ENTRANTS as u32);
     compare_entrants_with_seeds("tur_cup_collect_entrants", Cup(this), || o(this), || tur_cup_collect_entrants(this), |_| true)
 }
 
@@ -70,13 +70,13 @@ pub(crate) unsafe extern "thiscall" fn compare_tur_cup_collect_entrants(this: us
 /// state, the 64 entrants, a 600,000 prize fund, the seven rounds, the fixture tree, the statistics and the predicted
 /// positions (`construct_east_nation_cup`).
 /// Original: `TurCup::TurCup` (0x8fc3b0, tur_cup.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_tur_cup(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_tur_cup(this: u32, year: u32, record: u32) -> u32 {
     construct_east_nation_cup(Cup(this), year, record, &TURKISH_CUP, "mwd_19 turkish cup new")
 }
 
 /// Comparer for `construct_tur_cup`.
-pub(crate) unsafe extern "thiscall" fn compare_construct_tur_cup(this: usize, year: u32, record: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_TUR_CUP);
+pub(crate) unsafe extern "thiscall" fn compare_construct_tur_cup(this: u32, year: u32, record: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_TUR_CUP as u32);
     compare_east_nation_cup_ctor("construct_tur_cup", Cup(this), year, record, &TURKISH_CUP, || o(this, year, record))
 }
 
@@ -87,26 +87,26 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_tur_cup(this: usize, ye
 /// 31/1; the semi-finals drawn 6/2, played 14/2; the final drawn 15/2, played 2/5 at venue 4 [inference: a neutral
 /// ground].
 /// Original: `TurCup::create_round_table` (0x8fc670, tur_cup.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn tur_cup_create_round_table(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn tur_cup_create_round_table(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> u32 {
     fra_super_create_single_stage_round_table(Cup(this), stage, rounds, extra, out, &TURKISH_CUP_ROUNDS, 0xaa180c, 0x9d, "mwd_20 turkish cup rounds", |_| {})
 }
 
 /// Comparer for `tur_cup_create_round_table` (side by side, the written rounds compared).
-pub(crate) unsafe extern "thiscall" fn compare_tur_cup_create_round_table(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_TUR_CUP_CREATE_ROUND_TABLE);
+pub(crate) unsafe extern "thiscall" fn compare_tur_cup_create_round_table(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_TUR_CUP_CREATE_ROUND_TABLE as u32);
     compare_cup_round_table("tur_cup_create_round_table", stage, rounds, extra, out, || o(this, stage, rounds, extra, out), |r, e, s| tur_cup_create_round_table(this, stage, r, e, s))
 }
 
 /// Rule: the Turkish Cup season turnover, as the Russian Cup's, with its 64 entrants (`TurCup::collect_entrants`
 /// 0x8fcb90; lines 0x200, 0x207, 0x20e of tur_cup.cpp).
 /// Original: `TurCup::start_new_season` (0x8fcdb0, tur_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn tur_cup_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn tur_cup_start_new_season(this: u32) -> u32 {
     start_new_cup_season(Cup(this), 0x8fcb90, 0xaa180c, [0x200, 0x207, 0x20e], 1, "mwd_10 turkish cup turnover") // mwd10: the Turkish Cup turnover
 }
 
 /// Comparer for `tur_cup_start_new_season`.
-pub(crate) unsafe extern "thiscall" fn compare_tur_cup_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_TUR_CUP_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_tur_cup_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_TUR_CUP_START_NEW_SEASON as u32);
     compare_cup_new_season("tur_cup_start_new_season", Cup(this), || o(this))
 }
 
@@ -137,20 +137,20 @@ pub(crate) const TURKISH_CUP_ROUNDS: [FraSuperCupRound; 7] = [
 
 /// Destroys the Turkish Cup (`drop_national_cup`).
 /// Original: `TurCup::~TurCup` (0x8fc5a0, tur_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_tur_cup(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_tur_cup(this: u32) {
     drop_national_cup(this, 0x97048c);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_tur_cup(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_TUR_CUP)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_tur_cup(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_TUR_CUP as u32)(this)
 }
 
 /// The scalar deleting destructor of the Turkish Cup: `TurCup::~TurCup` and, with bit 0 of `flags`, the object (`delete_through`).
 /// Original: `TurCup::scalar_deleting_destructor` (0x8fc580, tur_cup.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_tur_cup(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_tur_cup(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x8fc5a0)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_tur_cup(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_TUR_CUP)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_tur_cup(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_TUR_CUP as u32)(this, flags)
 }

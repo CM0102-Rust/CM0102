@@ -3,11 +3,11 @@ use super::*;
 /// `is_font_allowed_for_language(language, name)`: 1 when the allowed fonts table has no entry for the language, or
 /// when one of the language's entries names the font `name` (exact text); otherwise 0.
 /// Original: `is_font_allowed_for_language` (0x5d8b80, game_config.cpp, cdecl).
-pub(crate) unsafe extern "C" fn is_font_allowed_for_language(language: i32, name: usize) -> u32 {
+pub(crate) unsafe extern "C" fn is_font_allowed_for_language(language: i32, name: u32) -> u32 {
     if !language_has_font_rules(language) {
         return 1;
     }
-    let e = |k: usize| allowed_fonts::TABLE + k * allowed_fonts::ENTRY;
+    let e = |k: u32| allowed_fonts::TABLE + k * allowed_fonts::ENTRY;
     (0..allowed_fonts::COUNT).any(|k| read_i32(e(k)) == language && guio_same_c_string(e(k) + allowed_fonts::NAME, name)) as u32
 }
 
@@ -16,7 +16,7 @@ pub(crate) unsafe extern "C" fn is_font_allowed_for_language(language: i32, name
 /// bytes, `strncpy`), the save name (`config::SAVE_NAME`, 0xff bytes), the saved flag, the font index and the font name
 /// (0xff bytes), each text cut by a terminator at its end. Returns `this`.
 /// Original: `Config::Config` (0x5d7ad0, game_config.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn config_construct_copy(this: usize, source: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn config_construct_copy(this: u32, source: u32) -> u32 {
     use config_offsets as c;
     write_usize(this + c::SOURCE, source);
     write_u32(this + c::OPTIONS, read_u32(source + c::OPTIONS));
@@ -41,7 +41,7 @@ pub(crate) unsafe extern "thiscall" fn config_construct_copy(this: usize, source
 /// starts or stops the sound player (`config_switch_sound`). Any other value: the game_config.cpp line 0x255 "Error" box
 /// (`show_error_box`) and 0. Returns 1.
 /// Original: `Config::set_option` (0x5d7c60, game_config.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn config_set_option(this: usize, value: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn config_set_option(this: u32, value: u32) -> u32 {
     let Some(group) = config_option_group(value) else {
         show_error_box(config_fns::GAME_CONFIG_CPP, 0x255);
         return 0;
@@ -60,20 +60,20 @@ pub(crate) unsafe extern "thiscall" fn config_set_option(this: usize, value: u32
 /// none) becomes the font (`config_switch_font`); then the language's texts are loaded (`LANGLIB_LOAD_LANGUAGE`(language,
 /// 1)) and the screen redrawn (`exe::screenmanager_redraw_screen`(1, 1)). Returns 1.
 /// Original: `Config::set_language` (0x5d8020, game_config.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn config_set_language(this: usize, language: i32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn config_set_language(this: u32, language: i32) -> u32 {
     if exe::langlib_is_language_available(language as u32) == 0 {
         return 0;
     }
     write_i32(this + config_offsets::LANGUAGE, language);
-    let currency: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(config_fns::SET_DEFAULT_CURRENCY);
+    let currency: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(config_fns::SET_DEFAULT_CURRENCY as usize);
     currency(this);
     let mut name = [0u8; 100];
-    config_font_name(read_i32(this + config_offsets::FONT_INDEX), name.as_mut_ptr() as usize, 100);
-    if is_font_allowed_for_language(language, name.as_ptr() as usize) == 0 {
+    config_font_name(read_i32(this + config_offsets::FONT_INDEX), name.as_mut_ptr() as u32, 100);
+    if is_font_allowed_for_language(language, name.as_ptr() as u32) == 0 {
         covered!("sx11_3 language changes the font");
         config_switch_font(this, config_first_allowed_font(language));
     }
-    let load: unsafe extern "C" fn(i32, u32) = core::mem::transmute(config_fns::LANGLIB_LOAD_LANGUAGE);
+    let load: unsafe extern "C" fn(i32, u32) = core::mem::transmute(config_fns::LANGLIB_LOAD_LANGUAGE as usize);
     load(read_i32(this + config_offsets::LANGUAGE), 1);
     exe::screenmanager_redraw_screen(G_SCREEN_MANAGER, 1, 1);
     1
@@ -82,7 +82,7 @@ pub(crate) unsafe extern "thiscall" fn config_set_language(this: usize, language
 /// `Config::set_currency(currency)`: a currency 0..25 goes to `CURRENCY` and returns 1; another value shows the
 /// game_config.cpp line 0x293 "Error" box and returns 0.
 /// Original: `Config::set_currency` (0x5d8270, game_config.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn config_set_currency(this: usize, currency: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn config_set_currency(this: u32, currency: u32) -> u32 {
     let c = currency as u8 as i8;
     if !(0..0x1a).contains(&c) {
         show_error_box(config_fns::GAME_CONFIG_CPP, 0x293);
@@ -95,7 +95,7 @@ pub(crate) unsafe extern "thiscall" fn config_set_currency(this: usize, currency
 /// `Config::set_default_currency()`: `CURRENCY` becomes the default currency of the Config's language
 /// (`default_currency_of`). Returns 1.
 /// Original: `Config::set_default_currency` (0x5d8310, game_config.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn config_set_default_currency(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn config_set_default_currency(this: u32) -> u32 {
     write_u8(this + config_offsets::CURRENCY, default_currency_of(read_i32(this + config_offsets::LANGUAGE)));
     1
 }
@@ -103,7 +103,7 @@ pub(crate) unsafe extern "thiscall" fn config_set_default_currency(this: usize) 
 /// `Config::set_auto_save_interval(days)`: 7 to 365 days go to `AUTO_SAVE_DAYS` and return 1; another value shows the
 /// game_config.cpp line 0x2d5 "Error" box and returns 0.
 /// Original: `Config::set_auto_save_interval` (0x5d83e0, game_config.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn config_set_auto_save_interval(this: usize, days: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn config_set_auto_save_interval(this: u32, days: u32) -> u32 {
     let d = days as u16 as i16;
     if !(7..=0x16d).contains(&d) {
         show_error_box(config_fns::GAME_CONFIG_CPP, 0x2d5);
@@ -115,28 +115,28 @@ pub(crate) unsafe extern "thiscall" fn config_set_auto_save_interval(this: usize
 
 /// `Config::get_font_index()`: the font index (`FONT_INDEX`).
 /// Original: `Config::get_font_index` (0x5d8b40, game_config.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn config_get_font_index(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn config_get_font_index(this: u32) -> u32 {
     read_u32(this + config_offsets::FONT_INDEX)
 }
 
 /// `Config::set_font(index)`: the font index and its file name (0x100 bytes) in the Config. Returns what the name
 /// routine returns.
 /// Original: `Config::set_font` (0x5d8b50, game_config.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn config_set_font(this: usize, index: i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn config_set_font(this: u32, index: i32) -> u32 {
     write_i32(this + config_offsets::FONT_INDEX, index);
     config_font_name(index, this + config_offsets::FONT_NAME, 0x100)
 }
 
 /// Comparer for `config_construct_copy`: side by side over the new object.
-pub(crate) unsafe extern "thiscall" fn compare_config_construct_copy(this: usize, source: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_CONFIG_CONSTRUCT_COPY);
+pub(crate) unsafe extern "thiscall" fn compare_config_construct_copy(this: u32, source: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_CONFIG_CONSTRUCT_COPY as u32);
     compare_config_side_by_side("Config::Config (copy)", this, &[], || o(this, source), || config_construct_copy(this, source))
 }
 
 /// Comparer for `config_set_option`: side by side over the Config, except the sound group (it creates, plays or frees
 /// the sound player) and a value that is not an option (the error box), which run only in the original.
-pub(crate) unsafe extern "thiscall" fn compare_config_set_option(this: usize, value: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32) -> u32>(IDX_CONFIG_SET_OPTION);
+pub(crate) unsafe extern "thiscall" fn compare_config_set_option(this: u32, value: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_CONFIG_SET_OPTION as u32);
     match config_option_group(value) {
         Some(g) if g != 0x180 => compare_config_side_by_side(&format!("Config::set_option({:#x})", value), this, &[], || o(this, value), || config_set_option(this, value)),
         _ => o(this, value),
@@ -145,15 +145,15 @@ pub(crate) unsafe extern "thiscall" fn compare_config_set_option(this: usize, va
 
 /// Comparer for `config_set_language`: it loads the language's texts and redraws the screen, so only the original runs;
 /// then the plan: the language, its default currency, and a font allowed for it (or −2).
-pub(crate) unsafe extern "thiscall" fn compare_config_set_language(this: usize, language: i32) -> u32 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, i32) -> u32>(IDX_CONFIG_SET_LANGUAGE)(this, language);
+pub(crate) unsafe extern "thiscall" fn compare_config_set_language(this: u32, language: i32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, i32) -> u32>(IDX_CONFIG_SET_LANGUAGE as u32)(this, language);
     if r != 0 {
         let mut name = [0u8; 0x100];
         let font = read_i32(this + config_offsets::FONT_INDEX);
-        config_font_name(font, name.as_mut_ptr() as usize, 0x100);
+        config_font_name(font, name.as_mut_ptr() as u32, 0x100);
         let ok = read_i32(this + config_offsets::LANGUAGE) == language
             && read_u8(this + config_offsets::CURRENCY) == default_currency_of(language)
-            && (font == -2 || is_font_allowed_for_language(language, name.as_ptr() as usize) != 0);
+            && (font == -2 || is_font_allowed_for_language(language, name.as_ptr() as u32) != 0);
         SCOREBOARD.record(ok, || format!("Config::set_language({}): language {}, currency {}, font {}", language,
             read_i32(this + config_offsets::LANGUAGE), read_u8(this + config_offsets::CURRENCY), font));
     }
@@ -162,8 +162,8 @@ pub(crate) unsafe extern "thiscall" fn compare_config_set_language(this: usize, 
 
 /// Comparer for `config_set_currency`: side by side over the Config; an invalid currency (the error box) only in the
 /// original.
-pub(crate) unsafe extern "thiscall" fn compare_config_set_currency(this: usize, currency: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32) -> u32>(IDX_CONFIG_SET_CURRENCY);
+pub(crate) unsafe extern "thiscall" fn compare_config_set_currency(this: u32, currency: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_CONFIG_SET_CURRENCY as u32);
     if !(0..0x1a).contains(&(currency as u8 as i8)) {
         return o(this, currency);
     }
@@ -171,15 +171,15 @@ pub(crate) unsafe extern "thiscall" fn compare_config_set_currency(this: usize, 
 }
 
 /// Comparer for `config_set_default_currency`: side by side over the Config.
-pub(crate) unsafe extern "thiscall" fn compare_config_set_default_currency(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_CONFIG_SET_DEFAULT_CURRENCY);
+pub(crate) unsafe extern "thiscall" fn compare_config_set_default_currency(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_CONFIG_SET_DEFAULT_CURRENCY as u32);
     compare_config_side_by_side("Config::set_default_currency", this, &[], || o(this), || config_set_default_currency(this))
 }
 
 /// Comparer for `config_set_auto_save_interval`: side by side over the Config; an invalid interval (the error box) only
 /// in the original.
-pub(crate) unsafe extern "thiscall" fn compare_config_set_auto_save_interval(this: usize, days: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32) -> u32>(IDX_CONFIG_SET_AUTO_SAVE_INTERVAL);
+pub(crate) unsafe extern "thiscall" fn compare_config_set_auto_save_interval(this: u32, days: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_CONFIG_SET_AUTO_SAVE_INTERVAL as u32);
     if !(7..=0x16d).contains(&(days as u16 as i16)) {
         return o(this, days);
     }
@@ -187,24 +187,24 @@ pub(crate) unsafe extern "thiscall" fn compare_config_set_auto_save_interval(thi
 }
 
 /// Comparer for `config_get_font_index`.
-pub(crate) unsafe extern "thiscall" fn compare_config_get_font_index(this: usize) -> u32 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_CONFIG_GET_FONT_INDEX)(this);
+pub(crate) unsafe extern "thiscall" fn compare_config_get_font_index(this: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_CONFIG_GET_FONT_INDEX as u32)(this);
     let n = config_get_font_index(this);
     SCOREBOARD.record(r == n, || format!("Config::get_font_index original={} rust={}", r as i32, n as i32));
     r
 }
 
 /// Comparer for `config_set_font`: side by side over the Config (the returned pointer is not compared).
-pub(crate) unsafe extern "thiscall" fn compare_config_set_font(this: usize, index: i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, i32) -> usize>(IDX_CONFIG_SET_FONT);
-    let mut kept = 0usize;
+pub(crate) unsafe extern "thiscall" fn compare_config_set_font(this: u32, index: i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, i32) -> u32>(IDX_CONFIG_SET_FONT as u32);
+    let mut kept = 0u32;
     compare_config_side_by_side(&format!("Config::set_font({})", index), this, &[], || { kept = o(this, index); 0u8 }, || { config_set_font(this, index); 0u8 });
     kept
 }
 
 /// Comparer for `is_font_allowed_for_language`.
-pub(crate) unsafe extern "C" fn compare_is_font_allowed_for_language(language: i32, name: usize) -> u32 {
-    let r = original_fn::<unsafe extern "C" fn(i32, usize) -> u32>(IDX_IS_FONT_ALLOWED_FOR_LANGUAGE)(language, name);
+pub(crate) unsafe extern "C" fn compare_is_font_allowed_for_language(language: i32, name: u32) -> u32 {
+    let r = original_fn::<unsafe extern "C" fn(i32, u32) -> u32>(IDX_IS_FONT_ALLOWED_FOR_LANGUAGE as u32)(language, name);
     let n = is_font_allowed_for_language(language, name);
     SCOREBOARD.record(r == n, || format!("is_font_allowed_for_language({}, {:?}) original={} rust={}", language,
         (0..100).map(|k| read_u8(name + k)).take_while(|&b| b != 0).map(|b| b as char).collect::<String>(), r, n));
@@ -228,12 +228,12 @@ pub(crate) unsafe extern "C" fn compare_is_font_allowed_for_language(language: i
 ///
 /// Returns `this`.
 /// Original: `Config::Config` (0x5d72c0, game_config.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn config_construct(this: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn config_construct(this: u32) -> u32 {
     use config_offsets as c;
     write_usize(this + c::SOURCE, 0);
-    let defaults: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(config_life_fns::SET_DEFAULTS);
+    let defaults: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(config_life_fns::SET_DEFAULTS as usize);
     defaults(this);
-    let setup: unsafe extern "C" fn(usize, u32) -> u32 = core::mem::transmute(config_life_fns::LANGLIB_SETUP);
+    let setup: unsafe extern "C" fn(u32, u32) -> u32 = core::mem::transmute(config_life_fns::LANGLIB_SETUP as usize);
     if setup(exe::utils_build_file_path(config_life_fns::TEXT_CM3_DATA, config_life_fns::TEXT_LANGUAGE_LDB), 1) == 0 {
         show_error_box(config_fns::GAME_CONFIG_CPP, 0x83);
         config_fatal_exit(-1);
@@ -243,7 +243,7 @@ pub(crate) unsafe extern "thiscall" fn config_construct(this: usize) -> usize {
     config_read_allowed_fonts();
     write_i32(this + c::FONT_INDEX, config_first_allowed_font(read_i32(this + c::LANGUAGE)));
     write_u16(this + c::AUTO_SAVE_DAYS, 0x1e);
-    let folder: unsafe extern "C" fn(usize, usize) -> u32 = core::mem::transmute(config_life_fns::UTILS_GET_USER_FOLDER);
+    let folder: unsafe extern "C" fn(u32, u32) -> u32 = core::mem::transmute(config_life_fns::UTILS_GET_USER_FOLDER as usize);
     folder(config_life_fns::TEXT_DEFAULT_FOLDER, this + c::DATA_FOLDER);
     write_u8(this + config::SAVE_NAME, 0);
     write_u32(this + c::SAVED, 0);
@@ -255,7 +255,7 @@ pub(crate) unsafe extern "thiscall" fn config_construct(this: usize) -> usize {
         }
         None => {}
     }
-    let switch = |text: usize| exe::crt_strstr(config_fns::G_COMMAND_LINE, text) != 0;
+    let switch = |text: u32| exe::crt_strstr(config_fns::G_COMMAND_LINE, text) != 0;
     if switch(config_life_fns::TEXT_WINDOWED) {
         exe::config_set_option(this, 0x10);
     }
@@ -288,23 +288,23 @@ pub(crate) unsafe extern "thiscall" fn config_construct(this: usize) -> usize {
 /// - the background pictures: bit 0x20 with them on turns them off; otherwise bit 0x40 with them off turns them on;
 /// - game.cfg (`config_write_game_cfg`), whose answer it returns.
 /// Original: `Config::apply_and_save` (0x5d8480, game_config.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn config_apply_and_save(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn config_apply_and_save(this: u32) -> u32 {
     use config_offsets as c;
     let source = read_usize(this + c::SOURCE);
     if source != 0 {
         config_copy_back(this, source);
-        let apply: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(config_life_fns::APPLY_AND_SAVE);
+        let apply: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(config_life_fns::APPLY_AND_SAVE as usize);
         return apply(source);
     }
     let language = read_i32(this + c::LANGUAGE);
     if exe::langlib_get_language() != language {
-        let load: unsafe extern "C" fn(i32, u32) = core::mem::transmute(config_fns::LANGLIB_LOAD_LANGUAGE);
+        let load: unsafe extern "C" fn(i32, u32) = core::mem::transmute(config_fns::LANGLIB_LOAD_LANGUAGE as usize);
         load(language, 1);
         exe::screenmanager_redraw_screen(G_SCREEN_MANAGER, 1, 1);
     }
     let language = read_i32(this + c::LANGUAGE);
     if config_call0(config_life_fns::DATABASE_GET_LANGUAGE) as i32 != language && read_usize(G_NATION_TABLE) != 0 {
-        let names: unsafe extern "C" fn(i32, u32) = core::mem::transmute(config_life_fns::DATABASE_LOAD_LANGUAGE_NAMES);
+        let names: unsafe extern "C" fn(i32, u32) = core::mem::transmute(config_life_fns::DATABASE_LOAD_LANGUAGE_NAMES as usize);
         names(language, 0);
         exe::screenmanager_redraw_screen(G_SCREEN_MANAGER, 1, 1);
     }
@@ -325,10 +325,10 @@ pub(crate) unsafe extern "thiscall" fn config_apply_and_save(this: usize) -> u32
 /// Comparer for `config_construct`: it opens the display, the sound and the files, so only the original runs; then the
 /// plan: no source, the library's language, a currency 0..25, a font −2 or below the font count, and a sound player
 /// exactly when the sound option is on.
-pub(crate) unsafe extern "thiscall" fn compare_config_construct(this: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn compare_config_construct(this: u32) -> u32 {
     use config_offsets as c;
-    let r = original_fn::<unsafe extern "thiscall" fn(usize) -> usize>(IDX_CONFIG_CONSTRUCT)(this);
-    let count: unsafe extern "C" fn() -> i32 = core::mem::transmute(config_fns::FONT_GET_COUNT);
+    let r = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_CONFIG_CONSTRUCT as u32)(this);
+    let count: unsafe extern "C" fn() -> i32 = core::mem::transmute(config_fns::FONT_GET_COUNT as usize);
     let font = read_i32(this + c::FONT_INDEX);
     let ok = r == this && read_usize(this + c::SOURCE) == 0 && read_i32(this + c::LANGUAGE) == exe::langlib_get_language()
         && (0..0x1a).contains(&(read_u8(this + c::CURRENCY) as i8)) && (font == -2 || font == -1 || (0..count()).contains(&font)) /* -1: no TrueType font (the test game, batch 359) */
@@ -341,12 +341,12 @@ pub(crate) unsafe extern "thiscall" fn compare_config_construct(this: usize) -> 
 /// Comparer for `config_apply_and_save`: it changes the display, the sound and the language and writes game.cfg, so
 /// only the original runs; then the plan: a copy left its fields in the source; a live Config that answered 1 is saved
 /// and game.cfg holds exactly the copy's list of fields (`config_game_cfg_fields`).
-pub(crate) unsafe extern "thiscall" fn compare_config_apply_and_save(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_config_apply_and_save(this: u32) -> u32 {
     use config_offsets as c;
     let source = read_usize(this + c::SOURCE);
-    let r = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_CONFIG_APPLY_AND_SAVE)(this);
+    let r = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_CONFIG_APPLY_AND_SAVE as u32)(this);
     if source != 0 {
-        let same = |o: usize, n: usize| (0..n).all(|k| read_u8(source + o + k) == read_u8(this + o + k));
+        let same = |o: u32, n: u32| (0..n).all(|k| read_u8(source + o + k) == read_u8(this + o + k));
         let ok = same(c::OPTIONS, 0xb) && guio_same_c_string(source + c::DATA_FOLDER, this + c::DATA_FOLDER)
             && guio_same_c_string(source + config::SAVE_NAME, this + config::SAVE_NAME) && same(c::FONT_INDEX, 4)
             && guio_same_c_string(source + c::FONT_NAME, this + c::FONT_NAME);
@@ -358,8 +358,8 @@ pub(crate) unsafe extern "thiscall" fn compare_config_apply_and_save(this: usize
         let path = String::from_utf8_lossy(&c_string_bytes(path)).into_owned();
         let magic = config_life_fns::GAME_CFG_MAGIC;
         let mut plan = Vec::new();
-        for (p, n, _) in config_game_cfg_fields(this, &magic as *const u32 as usize) {
-            plan.extend((0..n as usize).map(|k| read_u8(p + k)));
+        for (p, n, _) in config_game_cfg_fields(this, &magic as *const u32 as u32) {
+            plan.extend((0..n as u32).map(|k| read_u8(p + k)));
         }
         let file = std::fs::read(&path).unwrap_or_default();
         SCOREBOARD.record(file == plan && read_u32(this + c::SAVED) == 1, || format!("Config::apply_and_save: {} has {} bytes, plan {} (first difference at {:?})",
@@ -371,7 +371,7 @@ pub(crate) unsafe extern "thiscall" fn compare_config_apply_and_save(this: usize
 /// `Config::~Config()`: a copy (with a source) does nothing; the live Config frees the background configuration tables,
 /// stops, destroys and frees the sound player, shuts the display down and the language library.
 /// Original: `Config::~Config` (0x5d7b70, game_config.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn config_destruct(this: usize) {
+pub(crate) unsafe extern "thiscall" fn config_destruct(this: u32) {
     if read_usize(this + config_offsets::SOURCE) != 0 {
         return;
     }
@@ -390,7 +390,7 @@ pub(crate) unsafe extern "thiscall" fn config_destruct(this: usize) {
 /// MB, otherwise 2; speed 0: 0x20000 and 0x40000; otherwise 0x10000 and, speed 2, 0x80000, else 0x40000; then 0x1000000
 /// with a printer installed, otherwise 0x2000000 (all through `Config::set_option`). Returns 1.
 /// Original: `Config::set_defaults` (0x5d7bc0, game_config.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn config_set_defaults(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn config_set_defaults(this: u32) -> u32 {
     let speed = config_call0(config_life_fns::OS_GET_CPU_SPEED_CLASS) as u8;
     let memory = config_call0(config_life_fns::OS_GET_TOTAL_PHYSICAL_MEMORY_MB) as i32;
     write_u32(this + config_offsets::OPTIONS, config_life_fns::DEFAULT_OPTIONS);
@@ -402,30 +402,30 @@ pub(crate) unsafe extern "thiscall" fn config_set_defaults(this: usize) -> u32 {
         exe::config_set_option(this, 0x10000);
         exe::config_set_option(this, if speed == 2 { 0x80000 } else { 0x40000 });
     }
-    let printer: unsafe extern "thiscall" fn(usize) -> u8 = core::mem::transmute(config_life_fns::PRINTER_IS_INSTALLED);
+    let printer: unsafe extern "thiscall" fn(u32) -> u8 = core::mem::transmute(config_life_fns::PRINTER_IS_INSTALLED as usize);
     exe::config_set_option(this, if printer(config_life_fns::G_PRINTER) != 0 { 0x100_0000 } else { 0x200_0000 });
     1
 }
 
 /// Comparer for `config_destruct`: it shuts the display and the language down, so only the original runs; a live Config
 /// leaves no sound player.
-pub(crate) unsafe extern "thiscall" fn compare_config_destruct(this: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_config_destruct(this: u32) {
     let live = read_usize(this + config_offsets::SOURCE) == 0;
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_CONFIG_DESTRUCT)(this);
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_CONFIG_DESTRUCT as u32)(this);
     if live {
         SCOREBOARD.record(read_usize(SOUND_PLAYER) == 0, || format!("Config::~Config: sound player {:#x} left", read_usize(SOUND_PLAYER)));
     }
 }
 
 /// Comparer for `config_set_defaults`: side by side over the Config (the options it sets are not the sound's).
-pub(crate) unsafe extern "thiscall" fn compare_config_set_defaults(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_CONFIG_SET_DEFAULTS);
+pub(crate) unsafe extern "thiscall" fn compare_config_set_defaults(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_CONFIG_SET_DEFAULTS as u32);
     compare_config_side_by_side("Config::set_defaults", this, &[], || o(this), || config_set_defaults(this))
 }
 
 /// The font file name of font `index` into `out` (`size` bytes).
-pub(crate) unsafe fn config_font_name(index: i32, out: usize, size: u32) -> usize {
-    let f: unsafe extern "C" fn(i32, usize, u32) -> usize = core::mem::transmute(config_fns::FONT_GET_NAME);
+pub(crate) unsafe fn config_font_name(index: i32, out: u32, size: u32) -> u32 {
+    let f: unsafe extern "C" fn(i32, u32, u32) -> u32 = core::mem::transmute(config_fns::FONT_GET_NAME as usize);
     f(index, out, size)
 }
 
@@ -440,12 +440,12 @@ pub(crate) unsafe fn config_first_allowed_font(language: i32) -> i32 {
     if !language_has_font_rules(language) {
         return -2;
     }
-    let count: unsafe extern "C" fn() -> i32 = core::mem::transmute(config_fns::FONT_GET_COUNT);
+    let count: unsafe extern "C" fn() -> i32 = core::mem::transmute(config_fns::FONT_GET_COUNT as usize);
     let n = count().min(20);
     let mut name = [0u8; 100];
     for k in 0..n {
-        config_font_name(k, name.as_mut_ptr() as usize, 100);
-        if is_font_allowed_for_language(language, name.as_ptr() as usize) != 0 {
+        config_font_name(k, name.as_mut_ptr() as u32, 100);
+        if is_font_allowed_for_language(language, name.as_ptr() as u32) != 0 {
             return k;
         }
     }
@@ -453,10 +453,10 @@ pub(crate) unsafe fn config_first_allowed_font(language: i32) -> i32 {
 }
 
 /// The font that the Config gets when its font is not allowed: index, name (0x100 bytes) and the display's font.
-pub(crate) unsafe fn config_switch_font(this: usize, index: i32) {
+pub(crate) unsafe fn config_switch_font(this: u32, index: i32) {
     write_i32(this + config_offsets::FONT_INDEX, index);
     config_font_name(index, this + config_offsets::FONT_NAME, 0x100);
-    let select: unsafe extern "C" fn(i32) = core::mem::transmute(config_fns::FONT_SELECT);
+    let select: unsafe extern "C" fn(i32) = core::mem::transmute(config_fns::FONT_SELECT as usize);
     select(index);
 }
 
@@ -464,7 +464,7 @@ pub(crate) unsafe fn config_switch_font(this: usize, index: i32) {
 pub(crate) unsafe fn config_free_sound_player() {
     let p = read_usize(SOUND_PLAYER);
     if p != 0 {
-        let d: unsafe extern "thiscall" fn(usize) = core::mem::transmute(config_fns::SOUND_PLAYER_DESTRUCT);
+        let d: unsafe extern "thiscall" fn(u32) = core::mem::transmute(config_fns::SOUND_PLAYER_DESTRUCT as usize);
         d(p);
         exe::crt_operator_delete(p);
         write_usize(SOUND_PLAYER, 0);
@@ -474,10 +474,10 @@ pub(crate) unsafe fn config_free_sound_player() {
 /// Creates the sound player (`operator new` 0x30, `SoundPlayer::SoundPlayer`, into `SOUND_PLAYER`). With a DirectSound
 /// device, `play_intro` plays intro2.wav (CM3_SOUNDS, slot 2); without one, the "Error" box, the option back to 0x100
 /// (sound off, through `Config::set_option`) and the player destroyed and freed.
-pub(crate) unsafe fn config_start_sound(this: usize, play_intro: bool) {
+pub(crate) unsafe fn config_start_sound(this: u32, play_intro: bool) {
     let p = exe::crt_operator_new(0x30);
     let p = if p != 0 {
-        let c: unsafe extern "thiscall" fn(usize) -> usize = core::mem::transmute(config_fns::SOUND_PLAYER_CONSTRUCT);
+        let c: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(config_fns::SOUND_PLAYER_CONSTRUCT as usize);
         c(p)
     } else {
         0
@@ -499,7 +499,7 @@ pub(crate) unsafe fn config_start_sound(this: usize, play_intro: bool) {
 /// The sound player of the option bits `options` just set: sound on (bit 0x80) without a player starts one
 /// (`config_start_sound`); sound off (bit 0x100) with a player stops it (`exe::soundplayer_stop_all`), destroys it and
 /// frees it.
-pub(crate) unsafe fn config_switch_sound(this: usize, options: u32, play_intro: bool) {
+pub(crate) unsafe fn config_switch_sound(this: u32, options: u32, play_intro: bool) {
     if options & 0x80 != 0 && read_usize(SOUND_PLAYER) == 0 {
         config_start_sound(this, play_intro);
     } else if options & 0x100 != 0 && read_usize(SOUND_PLAYER) != 0 {
@@ -546,7 +546,7 @@ pub(crate) fn default_currency_of(language: i32) -> u8 {
 }
 
 /// Side by side over a Config object (and what `extra` adds), with the routine's name in the message.
-pub(crate) unsafe fn compare_config_side_by_side<R: PartialEq + core::fmt::Debug>(name: &str, this: usize, extra: &[(usize, usize)], o: impl FnOnce() -> R, n: impl FnOnce() -> R) -> R {
+pub(crate) unsafe fn compare_config_side_by_side<R: PartialEq + core::fmt::Debug>(name: &str, this: u32, extra: &[(u32, u32)], o: impl FnOnce() -> R, n: impl FnOnce() -> R) -> R {
     let mut regions = vec![(this, config_offsets::SIZE)];
     regions.extend_from_slice(extra);
     let (r, c, equal, mo, mr) = crate::comparison::side_by_side(&regions, o, n);
@@ -555,31 +555,31 @@ pub(crate) unsafe fn compare_config_side_by_side<R: PartialEq + core::fmt::Debug
 }
 
 /// A cdecl routine of the exe with no argument.
-pub(crate) unsafe fn config_call0(f: usize) -> u32 {
-    let g: unsafe extern "C" fn() -> u32 = core::mem::transmute(f);
+pub(crate) unsafe fn config_call0(f: u32) -> u32 {
+    let g: unsafe extern "C" fn() -> u32 = core::mem::transmute(f as usize);
     g()
 }
 
 /// A cdecl routine of the exe with one argument.
-pub(crate) unsafe fn config_call1(f: usize, a: u32) -> u32 {
-    let g: unsafe extern "C" fn(u32) -> u32 = core::mem::transmute(f);
+pub(crate) unsafe fn config_call1(f: u32, a: u32) -> u32 {
+    let g: unsafe extern "C" fn(u32) -> u32 = core::mem::transmute(f as usize);
     g(a)
 }
 
 /// `Config::set_default_currency` through the exe (its detour).
-pub(crate) unsafe fn config_default_currency_now(this: usize) {
-    let f: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(config_fns::SET_DEFAULT_CURRENCY);
+pub(crate) unsafe fn config_default_currency_now(this: u32) {
+    let f: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(config_fns::SET_DEFAULT_CURRENCY as usize);
     f(this);
 }
 
 /// The `push` immediates of the width and height of each `graphics_init_display` call of game_config.cpp (800 × 600; the
 /// 1080 exe patches them to 1920 × 1080): the construction's and the two of `config_apply_and_save`.
-pub(crate) const CONSTRUCT_WIDTH_AT: usize = 0x5d79f3;
-pub(crate) const CONSTRUCT_HEIGHT_AT: usize = 0x5d79ee;
-pub(crate) const APPLY_WIDTH_AT: usize = 0x5d864b;
-pub(crate) const APPLY_HEIGHT_AT: usize = 0x5d8646;
-pub(crate) const APPLY_AGAIN_WIDTH_AT: usize = 0x5d868b;
-pub(crate) const APPLY_AGAIN_HEIGHT_AT: usize = 0x5d8686;
+pub(crate) const CONSTRUCT_WIDTH_AT: u32 = 0x5d79f3;
+pub(crate) const CONSTRUCT_HEIGHT_AT: u32 = 0x5d79ee;
+pub(crate) const APPLY_WIDTH_AT: u32 = 0x5d864b;
+pub(crate) const APPLY_HEIGHT_AT: u32 = 0x5d8646;
+pub(crate) const APPLY_AGAIN_WIDTH_AT: u32 = 0x5d868b;
+pub(crate) const APPLY_AGAIN_HEIGHT_AT: u32 = 0x5d8686;
 
 /// Which `graphics_init_display` call of game_config.cpp: the construction's, `config_apply_and_save`'s first or its
 /// second (the other mode after a refusal).
@@ -593,7 +593,7 @@ pub(crate) enum OpenDisplayAt {
 /// Opens the display: the width and height pushed at that call (read from the running exe: 800 × 600, or 1920 × 1080
 /// in the 1080 exe), mode 2, the font, full screen or not, the window title.
 pub(crate) unsafe fn config_open_display(at: OpenDisplayAt, font: i32, full_screen: u32) -> u32 {
-    let f: unsafe extern "C" fn(u32, u32, u32, i32, u32, usize) -> u32 = core::mem::transmute(config_life_fns::GRAPHICS_INIT_DISPLAY);
+    let f: unsafe extern "C" fn(u32, u32, u32, i32, u32, u32) -> u32 = core::mem::transmute(config_life_fns::GRAPHICS_INIT_DISPLAY as usize);
     let (w, h) = match at {
         OpenDisplayAt::Construct => (exe_immediate(CONSTRUCT_WIDTH_AT as *const i32), exe_immediate(CONSTRUCT_HEIGHT_AT as *const i32)),
         OpenDisplayAt::Apply => (exe_immediate(APPLY_WIDTH_AT as *const i32), exe_immediate(APPLY_HEIGHT_AT as *const i32)),
@@ -620,15 +620,15 @@ pub(crate) unsafe fn config_read_allowed_fonts() {
     if f == 0 {
         return;
     }
-    let sscanf: unsafe extern "C" fn(*const u8, usize, ...) -> i32 = core::mem::transmute(config_life_fns::CRT_SSCANF);
+    let sscanf: unsafe extern "C" fn(*const u8, u32, ...) -> i32 = core::mem::transmute(config_life_fns::CRT_SSCANF as usize);
     let (mut line, mut name, mut language) = ([0u8; 100], [0u8; 100], 0i32);
-    let mut entry = 0usize;
-    while exe::at_94700c(line.as_mut_ptr() as usize, 100, f) != 0 && entry < allowed_fonts::COUNT {
+    let mut entry = 0u32;
+    while exe::at_94700c(line.as_mut_ptr() as u32, 100, f) != 0 && entry < allowed_fonts::COUNT {
         exe::utils_trim_control_chars(line.as_mut_ptr());
         if sscanf(line.as_ptr(), config_life_fns::TEXT_FONT_LINE, &mut language as *mut i32, name.as_mut_ptr()) == 2 {
             let e = allowed_fonts::TABLE + entry * allowed_fonts::ENTRY;
             write_i32(e, language);
-            copy_c_string(e + allowed_fonts::NAME, name.as_ptr() as usize);
+            copy_c_string(e + allowed_fonts::NAME, name.as_ptr() as u32);
             entry += 1;
         }
     }
@@ -641,34 +641,34 @@ pub(crate) unsafe fn config_read_allowed_fonts() {
 /// name; a font name that is not the index's own makes the index the language's first allowed font (the name stays).
 /// Returns whether everything was read; a short or foreign file is deleted by the caller. None when the file does not
 /// open.
-pub(crate) unsafe fn config_read_game_cfg(this: usize) -> Option<bool> {
+pub(crate) unsafe fn config_read_game_cfg(this: u32) -> Option<bool> {
     use config_offsets as c;
     let mut path = [0u8; 0x104];
-    copy_c_string(path.as_mut_ptr() as usize, exe::utils_build_file_path(config_life_fns::TEXT_CM3_PREFS, config_life_fns::TEXT_GAME_CFG));
-    let f = exe::crt_fopen(path.as_ptr() as usize, config_life_fns::TEXT_MODE_RB);
+    copy_c_string(path.as_mut_ptr() as u32, exe::utils_build_file_path(config_life_fns::TEXT_CM3_PREFS, config_life_fns::TEXT_GAME_CFG));
+    let f = exe::crt_fopen(path.as_ptr() as u32, config_life_fns::TEXT_MODE_RB);
     if f == 0 {
         return None;
     }
-    let read = |p: usize, n: u32| exe::crt_fread(p, n, 1, f) == 1;
+    let read = |p: u32, n: u32| exe::crt_fread(p, n, 1, f) == 1;
     let ok = 'read: {
         let mut magic = 0u32;
-        if !read(&mut magic as *mut u32 as usize, 4) || magic != config_life_fns::GAME_CFG_MAGIC {
+        if !read(&mut magic as *mut u32 as u32, 4) || magic != config_life_fns::GAME_CFG_MAGIC {
             break 'read false;
         }
         let mut language = 0i32;
-        if !read(this + c::OPTIONS, 4) || !read(&mut language as *mut i32 as usize, 4) {
+        if !read(this + c::OPTIONS, 4) || !read(&mut language as *mut i32 as u32, 4) {
             break 'read false;
         }
         if exe::langlib_is_language_available(language as u32) != 0 {
             write_i32(this + c::LANGUAGE, language);
-            let load: unsafe extern "C" fn(i32, u32) = core::mem::transmute(config_fns::LANGLIB_LOAD_LANGUAGE);
+            let load: unsafe extern "C" fn(i32, u32) = core::mem::transmute(config_fns::LANGLIB_LOAD_LANGUAGE as usize);
             load(language, 0);
-            let names: unsafe extern "C" fn(i32, u32) = core::mem::transmute(config_life_fns::DATABASE_LOAD_LANGUAGE_NAMES);
+            let names: unsafe extern "C" fn(i32, u32) = core::mem::transmute(config_life_fns::DATABASE_LOAD_LANGUAGE_NAMES as usize);
             names(read_i32(this + c::LANGUAGE), 0);
             config_default_currency_now(this);
         }
         let mut currency = 0u8;
-        if !read(&mut currency as *mut u8 as usize, 1) {
+        if !read(&mut currency as *mut u8 as u32, 1) {
             break 'read false;
         }
         if (0..0x1a).contains(&(currency as i8)) {
@@ -676,7 +676,7 @@ pub(crate) unsafe fn config_read_game_cfg(this: usize) -> Option<bool> {
             config_call1(config_life_fns::CASH_SET_CURRENCY, currency as u32);
         }
         let mut folder = [0u8; 0x104];
-        if !read(this + c::AUTO_SAVE_DAYS, 2) || !read(folder.as_mut_ptr() as usize, 0x104) {
+        if !read(this + c::AUTO_SAVE_DAYS, 2) || !read(folder.as_mut_ptr() as u32, 0x104) {
             break 'read false;
         }
         // correction decided by Lucas on 15/12/2026 (the Rust version behaves as the portable copy): the saved data folder
@@ -687,8 +687,8 @@ pub(crate) unsafe fn config_read_game_cfg(this: usize) -> Option<bool> {
             break 'read false;
         }
         let mut name = [0u8; 0x100];
-        config_font_name(read_i32(this + c::FONT_INDEX), name.as_mut_ptr() as usize, 0x100);
-        if !guio_same_c_string(this + c::FONT_NAME, name.as_ptr() as usize) {
+        config_font_name(read_i32(this + c::FONT_INDEX), name.as_mut_ptr() as u32, 0x100);
+        if !guio_same_c_string(this + c::FONT_NAME, name.as_ptr() as u32) {
             covered!("sx11_4 game.cfg font replaced");
             write_i32(this + c::FONT_INDEX, config_first_allowed_font(read_i32(this + c::LANGUAGE)));
         }
@@ -699,7 +699,7 @@ pub(crate) unsafe fn config_read_game_cfg(this: usize) -> Option<bool> {
 }
 
 /// The fields `Config::apply_and_save` copies from a working copy to its source (the three texts with `strcpy`).
-pub(crate) unsafe fn config_copy_back(this: usize, source: usize) {
+pub(crate) unsafe fn config_copy_back(this: u32, source: u32) {
     use config_offsets as c;
     write_u32(source + c::OPTIONS, read_u32(this + c::OPTIONS));
     write_u32(source + c::LANGUAGE, read_u32(this + c::LANGUAGE));
@@ -716,7 +716,7 @@ pub(crate) unsafe fn config_copy_back(this: usize, source: usize) {
 /// the option's (bit 8 full screen against `GRAPHICS_IS_FULL_SCREEN`, bit 0x10 windowed) opens it again; failing, the
 /// other mode is tried (`Config::set_option` 0x10 or 8); failing again, the game_config.cpp line 0x337 "Error" box and
 /// the fatal exit (−1).
-pub(crate) unsafe fn config_apply_display(this: usize) {
+pub(crate) unsafe fn config_apply_display(this: u32) {
     use config_offsets as c;
     let font_changed = read_i32(G_FONT_MODE) != read_i32(this + c::FONT_INDEX);
     let mode_changed = (read_u8(this + c::OPTIONS) & 8 != 0 && config_call0(config_life_fns::GRAPHICS_IS_FULL_SCREEN) == 0)
@@ -738,7 +738,7 @@ pub(crate) unsafe fn config_apply_display(this: usize) {
 
 /// The fields of game.cfg in the order they are written, each (address, size, the game_config.cpp line of its error
 /// box): the magic (at `magic`), options, language, currency, auto save interval, data folder, font index and name.
-pub(crate) unsafe fn config_game_cfg_fields(this: usize, magic: usize) -> [(usize, u32, u32); 8] {
+pub(crate) unsafe fn config_game_cfg_fields(this: u32, magic: u32) -> [(u32, u32, u32); 8] {
     use config_offsets as c;
     [(magic, 4, 0x38c), (this + c::OPTIONS, 4, 0x394), (this + c::LANGUAGE, 4, 0x39c), (this + c::CURRENCY, 1, 0x3a4),
         (this + c::AUTO_SAVE_DAYS, 2, 0x3ac), (this + c::DATA_FOLDER, 0x104, 0x3b4), (this + c::FONT_INDEX, 4, 0x3bc),
@@ -748,7 +748,7 @@ pub(crate) unsafe fn config_game_cfg_fields(this: usize, magic: usize) -> [(usiz
 /// Writes game.cfg (CM3_PREFS, "wb"): magic, options, language, currency, auto save interval, data folder (0x104), font
 /// index and font name (0x100). Not opened: the line 0x384 "Error" box and 0; a short write: the line of that field
 /// (0x38c .. 0x3c4) "Error" box, the file closed and 0. Written: `SAVED` = 1 and 1.
-pub(crate) unsafe fn config_write_game_cfg(this: usize) -> u32 {
+pub(crate) unsafe fn config_write_game_cfg(this: u32) -> u32 {
     use config_offsets as c;
     let f = exe::crt_fopen(exe::utils_build_file_path(config_life_fns::TEXT_CM3_PREFS, config_life_fns::TEXT_GAME_CFG), config_life_fns::TEXT_MODE_WB);
     if f == 0 {
@@ -756,7 +756,7 @@ pub(crate) unsafe fn config_write_game_cfg(this: usize) -> u32 {
         return 0;
     }
     let magic = config_life_fns::GAME_CFG_MAGIC;
-    for (p, n, line) in config_game_cfg_fields(this, &magic as *const u32 as usize) {
+    for (p, n, line) in config_game_cfg_fields(this, &magic as *const u32 as u32) {
         if exe::crt_fwrite(p, n, 1, f) != 1 {
             show_error_box(config_fns::GAME_CONFIG_CPP, line);
             exe::crt_fclose(f);

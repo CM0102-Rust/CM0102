@@ -5,13 +5,13 @@ use super::*;
 /// (`construct_nation_division`, the GerFirst body checked instruction by instruction: only the discipline rule, the
 /// vtable, the rules and table routines and the file change).
 /// Original: `KorLeague::KorLeague` (0x66ae70, kor_league.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_kor_league(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_kor_league(this: u32, year: u32, record: u32) -> u32 {
     construct_nation_division(League(this), year, record, &KOR_LEAGUE_DIVISION, || {})
 }
 
 /// Comparer for `construct_kor_league`: only the original runs (`compare_nation_division_ctor`).
-pub(crate) unsafe extern "thiscall" fn compare_construct_kor_league(this: usize, year: u32, record: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_KOR_LEAGUE);
+pub(crate) unsafe extern "thiscall" fn compare_construct_kor_league(this: u32, year: u32, record: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_KOR_LEAGUE as u32);
     compare_nation_division_ctor("construct_kor_league", League(this), year, record, &KOR_LEAGUE_DIVISION, || o(this, year, record))
 }
 
@@ -32,7 +32,7 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_kor_league(this: usize,
 /// renewal's) it returns. After a box the copy returns 0 (the original returns the box's eax; the turnover's caller
 /// does not read it).
 /// Original: `KorLeague::start_new_season` (0x66bd60, kor_league.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn kor_league_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn kor_league_start_new_season(this: u32) -> u32 {
     let this = League(this);
     this.set_season_closed(0);
     bra_nat_first_call_virtual_no_args(this.addr(), league_vtable::RECORD_FINAL_POSITIONS);
@@ -53,7 +53,7 @@ pub(crate) unsafe extern "thiscall" fn kor_league_start_new_season(this: usize) 
         show_error_at(0x9eb120, 0x206);
         return 0;
     }
-    let table: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(FN_KORLEAGUE_CREATE_TABLE);
+    let table: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(FN_KORLEAGUE_CREATE_TABLE as usize);
     if table(this.addr()) == 0 {
         show_error_at(0x9eb120, 0x20d);
         return 0;
@@ -72,8 +72,8 @@ pub(crate) unsafe extern "thiscall" fn kor_league_start_new_season(this: usize) 
 
 /// Comparer for `kor_league_start_new_season`: only the original runs (it frees and rebuilds the league); the year must
 /// go up by one.
-pub(crate) unsafe extern "thiscall" fn compare_kor_league_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_KOR_LEAGUE_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_kor_league_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_KOR_LEAGUE_START_NEW_SEASON as u32);
     compare_state_league_new_season("kor_league_start_new_season", League(this), || o(this))
 }
 
@@ -86,7 +86,7 @@ pub(crate) unsafe extern "thiscall" fn compare_kor_league_start_new_season(this:
 /// `+0x20` −1, `+0x49` 7), then the round table of stage −1 (virtual +0x3c: push 0; push &`+0x3a`; push &`+0xa9`;
 /// push −1 -> thiscall, ret 0x10) into `.round_dates()` (`create_main_schedule`). Returns 1.
 /// Original: `KorLeague::set_up_rules` (0x66bcc0, kor_league.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn kor_league_set_up_rules(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn kor_league_set_up_rules(this: u32) -> u32 {
     set_k_league_rules(this);
     covered!("mwf_11 k league rules");
     create_main_schedule(League(this));
@@ -95,9 +95,9 @@ pub(crate) unsafe extern "thiscall" fn kor_league_set_up_rules(this: usize) -> u
 
 /// Comparer for `kor_league_set_up_rules`: side by side over the league object without the schedule outputs (+0x3a,
 /// +0xa9, +0xba, which the virtual +0x3c allocates); the copy only writes the rule fields.
-pub(crate) unsafe extern "thiscall" fn compare_kor_league_set_up_rules(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_kor_league_set_up_rules(this: u32) -> u32 {
     let reg = league_regions_without_schedule(this);
-    let (r, n, same, mo, mr) = crate::comparison::side_by_side(&reg, || original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_KOR_LEAGUE_SET_UP_RULES)(this), || {
+    let (r, n, same, mo, mr) = crate::comparison::side_by_side(&reg, || original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_KOR_LEAGUE_SET_UP_RULES as u32)(this), || {
         set_k_league_rules(this);
         1
     });
@@ -106,7 +106,7 @@ pub(crate) unsafe extern "thiscall" fn compare_kor_league_set_up_rules(this: usi
 }
 
 /// Writes the K League rule fields (what `kor_league_set_up_rules` writes before the schedule).
-pub(crate) unsafe fn set_k_league_rules(o: usize) {
+pub(crate) unsafe fn set_k_league_rules(o: u32) {
     write_u16_at(o, 0xab, 0); // no match rule bits
     write_u16_at(o, 0xdb, 0);
     write_u8_at(o, 0xbe, 0); // nobody goes up or down
@@ -142,22 +142,22 @@ pub(crate) const KOR_LEAGUE_DIVISION: NationDivision = NationDivision {
 /// Destroys the Korean league: the table, the round dates and the statistics (no stages), then League::~League
 /// (`drop_plain_league` with the vtable 0x96cdd0).
 /// Original: `KorLeague::~KorLeague` (0x66b0a0, kor_league.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_kor_league(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_kor_league(this: u32) {
     drop_plain_league((League(this)).addr(), 0x96cdd0);
 }
 
 /// The scalar deleting destructor of the Korean league (`delete_through`).
 /// Original: `KorLeague::scalar_deleting_destructor` (0x66b080, kor_league.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_kor_league(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_kor_league(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x66b0a0)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_kor_league(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_KOR_LEAGUE)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_kor_league(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_KOR_LEAGUE as u32)(this)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_kor_league(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_KOR_LEAGUE)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_kor_league(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_KOR_LEAGUE as u32)(this, flags)
 }
 
 /// The K League schedule: only stage −1 (the byte; otherwise 0 with nothing written): `*out` (when given) = 1,
@@ -166,7 +166,7 @@ pub(crate) unsafe extern "thiscall" fn compare_delete_kor_league(this: usize, fl
 /// literal 2002 as the year of round 0 there, the same value) and `KOREAN_LEAGUE_ROUNDS` otherwise
 /// (`fra_third_write_league_rounds`). Returns the table.
 /// Original: `KorLeague::create_schedule` (0x66b130, kor_league.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn kor_league_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn kor_league_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> u32 {
     if stage as u8 != 0xff {
         return 0;
     }
@@ -193,7 +193,7 @@ pub(crate) unsafe extern "thiscall" fn kor_league_create_schedule(this: usize, s
 /// (`exe::league_init_table_row`(row, club, 0, 0)) until the ten rows are full; with fewer, 0. Full: the prize fund for
 /// a 10,000 share per place (`set_prize_fund`: `league::PRIZE_FUND`, `league::PRIZE_MODE` = 1) and 1.
 /// Original: `KorLeague::create_table` (0x66bba0, kor_league.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn kor_league_create_table(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn kor_league_create_table(this: u32) -> u32 {
     let this = League(this);
     this.set_club_count(0xa);
     let t = exe::crt_malloc(0x24e);
@@ -205,7 +205,7 @@ pub(crate) unsafe extern "thiscall" fn kor_league_create_table(this: usize) -> u
     let mut rows = 0u8;
     let mut k = 0i32;
     while k < read_i32(G_CLUB_COUNT) {
-        let club = club_at(k as isize);
+        let club = club_at(k as i32);
         let division = club.division().addr();
         if division != 0 && division == this.competition().addr() {
             exe::league_init_table_row(this, rows as u32, club, 0, 0);
@@ -225,15 +225,15 @@ pub(crate) unsafe extern "thiscall" fn kor_league_create_table(this: usize) -> u
 }
 
 /// Comparer for `kor_league_create_schedule`: side by side over the outputs and the written table (`compare_c1_schedule`).
-pub(crate) unsafe extern "thiscall" fn compare_kor_league_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_KOR_LEAGUE_CREATE_SCHEDULE);
+pub(crate) unsafe extern "thiscall" fn compare_kor_league_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_KOR_LEAGUE_CREATE_SCHEDULE as u32);
     compare_c1_schedule("kor_league_create_schedule", stage, rounds, extra, out, || o(this, stage, rounds, extra, out), |r, e, l| kor_league_create_schedule(this, stage, r, e, l))
 }
 
 /// Comparer for `kor_league_create_table`: only the original runs (it allocates), against the plan
 /// (`compare_japanese_table` with the Korean league's key, no clearing, the 10,000 share).
-pub(crate) unsafe extern "thiscall" fn compare_kor_league_create_table(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_KOR_LEAGUE_CREATE_TABLE);
+pub(crate) unsafe extern "thiscall" fn compare_kor_league_create_table(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_KOR_LEAGUE_CREATE_TABLE as u32);
     compare_japanese_table("kor_league_create_table", League(this), 0xa, KEY_CLUB_COMP_KOREAN_LEAGUE, false, 0x2710, || o(this))
 }
 

@@ -1,7 +1,7 @@
 use super::*;
 
 /// Competition record id in the database (G_CLUB_COMP_TABLE + 0x6b × id).
-pub(crate) unsafe fn club_comp_record(id: usize) -> usize {
+pub(crate) unsafe fn club_comp_record(id: u32) -> u32 {
     read_usize(G_CLUB_COMP_TABLE).wrapping_add(id.wrapping_mul(0x6b))
 }
 
@@ -10,10 +10,10 @@ pub(crate) unsafe fn club_comp_record(id: usize) -> usize {
 /// Built in the order of the club database ([0xae23b4], 0x245 bytes, [0xae235c] clubs; it stops at the first one that
 /// is a national team, `exe::database_is_national_team`).
 pub(crate) struct ConcacafClubLists {
-    pub(crate) mex: [usize; 200],
-    pub(crate) centro: [usize; 200],
-    pub(crate) caribe: [usize; 200],
-    pub(crate) mls: [usize; 12],
+    pub(crate) mex: [u32; 200],
+    pub(crate) centro: [u32; 200],
+    pub(crate) caribe: [u32; 200],
+    pub(crate) mls: [u32; 12],
     pub(crate) n: [u32; 4],
 }
 
@@ -35,23 +35,23 @@ pub(crate) unsafe fn concacaf_club_lists() -> ConcacafClubLists {
             let id = read_usize(nation.addr());
             if id == read_usize(KEY_NATION_MEXICO) {
                 if a < 0xc8 {
-                    l.mex[a as usize] = club;
+                    l.mex[a as u32 as usize] = club;
                     a += 1;
                 }
             } else {
                 let div = read_usize(club + club::DIVISION);
                 if div != 0 && read_usize(div) == read_usize(KEY_CLUB_COMP_AMERICAN_MAJOR_LEAGUE) {
                     if m < 0xc {
-                        l.mls[m as usize] = club;
+                        l.mls[m as u32 as usize] = club;
                         m += 1;
                     }
                 } else if id != read_usize(KEY_NATION_UNITED_STATES) && nation.region() == 7 {
                     if b < 0xc8 {
-                        l.centro[b as usize] = club;
+                        l.centro[b as u32 as usize] = club;
                         b += 1;
                     }
                 } else if nation.region() == 6 && c < 0xc8 {
-                    l.caribe[c as usize] = club;
+                    l.caribe[c as u32 as usize] = club;
                     c += 1;
                 }
             }
@@ -70,17 +70,17 @@ pub(crate) unsafe fn concacaf_club_lists() -> ConcacafClubLists {
 /// runner-up); without it, two MLS clubs among the top 3 by reputation. Up to 200 clubs per region and 12 from the MLS
 /// are considered
 /// Original: `ConChamp::select_qualified_clubs` (0x4c11a0, con_champ.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn con_champ_select_qualified_clubs(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn con_champ_select_qualified_clubs(this: u32) -> u32 {
     let this = Cup(this);
     this.set_team_count(8);
     let other = read_usize(read_usize(G_COMP_OBJECT_TABLE).wrapping_add(read_usize(KEY_CLUB_COMP_US_OPEN_CUP).wrapping_mul(4)));
     let mut l = concacaf_club_lists();
-    exe::comp_util_sort_and_shuffle_top_clubs(l.mex.as_mut_ptr() as usize, l.n[0], 2);
-    exe::comp_util_sort_and_shuffle_top_clubs(l.centro.as_mut_ptr() as usize, l.n[1], 3); // cqi11: três centro-americanos
-    exe::comp_util_sort_and_shuffle_top_clubs(l.caribe.as_mut_ptr() as usize, l.n[2], 1);
-    exe::comp_util_sort_and_shuffle_top_clubs(l.mls.as_mut_ptr() as usize, l.n[3], 1);
-    let t = |k: usize| this.team_table().wrapping_add(k * 6);
-    let pd = |a: usize, v: usize| write_u32(a, v as u32);
+    exe::comp_util_sort_and_shuffle_top_clubs(l.mex.as_mut_ptr() as u32, l.n[0], 2);
+    exe::comp_util_sort_and_shuffle_top_clubs(l.centro.as_mut_ptr() as u32, l.n[1], 3); // cqi11: três centro-americanos
+    exe::comp_util_sort_and_shuffle_top_clubs(l.caribe.as_mut_ptr() as u32, l.n[2], 1);
+    exe::comp_util_sort_and_shuffle_top_clubs(l.mls.as_mut_ptr() as u32, l.n[3], 1);
+    let t = |k: u32| this.team_table().wrapping_add(k * 6);
+    let pd = |a: u32, v: u32| write_u32(a, v as u32);
     covered!("cqi_11 qualified");
     pd(t(2), l.mex[0]);
     pd(t(3), l.mex[1]); // cqi11: the Mexican runner-up
@@ -102,8 +102,8 @@ pub(crate) unsafe extern "thiscall" fn con_champ_select_qualified_clubs(this: us
     }
     let mut i = 0i32;
     while i < this.team_count() as i32 {
-        write_u8(this.team_table() + i as usize * 6 + 4, 0);
-        write_u8(this.team_table() + i as usize * 6 + 5, 0);
+        write_u8(this.team_table() + i as u32 * 6 + 4, 0);
+        write_u8(this.team_table() + i as u32 * 6 + 5, 0);
         i += 1;
     }
     1
@@ -118,7 +118,7 @@ pub(crate) unsafe extern "thiscall" fn con_champ_select_qualified_clubs(this: us
 /// (`comp_vtable::SET_PREDICTED_POSITIONS`). Then the cup update (`exe::cup_update_for_date`: push stage; push today;
 /// mov ecx, this -> thiscall, ret 8), whose return value is returned.
 /// Original: `ConChamp::update_for_date` (0x4c1620, con_champ.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn con_champ_update_for_date(this: usize, today: usize, stage: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn con_champ_update_for_date(this: u32, today: u32, stage: u32) -> u32 {
     let this = Cup(this);
     if read_usize(this.team_table()) == 0 && stage != 0 {
         if exe::conchamp_select_qualified_clubs(this) < 0 {
@@ -127,7 +127,7 @@ pub(crate) unsafe extern "thiscall" fn con_champ_update_for_date(this: usize, to
             return 0;
         }
         covered!("cqi_11 national team day");
-        let prever: unsafe extern "thiscall" fn(usize) = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::SET_PREDICTED_POSITIONS));
+        let prever: unsafe extern "thiscall" fn(u32) = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::SET_PREDICTED_POSITIONS)) as usize);
         prever(this.addr());
     }
     exe::cup_update_for_date(this, today, stage)
@@ -144,12 +144,12 @@ pub(crate) unsafe extern "thiscall" fn con_champ_update_for_date(this: usize, to
 /// the round table (`.set_round_table()`) from `comp_vtable::CREATE_SCHEDULE` (push 0; push &`cup::STAGE_LABEL`; push
 /// &`cup::ROUND_COUNT`; push −1; mov ecx, this -> thiscall, ret 0x10).
 /// Original: `ConChamp::set_up_rounds` (0x4c15f0, con_champ.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn con_champ_set_up_rounds(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn con_champ_set_up_rounds(this: u32) -> u32 {
     let this = Cup(this);
     this.set_prize_fund((0x1e8480) as i32);
-    let table: unsafe extern "thiscall" fn(usize, u32, usize, usize, u32) -> usize = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE));
+    let table: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE)) as usize);
     let t = table(this.addr(), 0xffff_ffff, this.addr() + cup::ROUND_COUNT, this.addr() + cup::STAGE_LABEL, 0);
-    this.set_round_table((t as u32) as usize);
+    this.set_round_table((t as u32) as u32);
     1
 }
 
@@ -164,7 +164,7 @@ pub(crate) unsafe extern "thiscall" fn con_champ_set_up_rounds(this: usize) -> u
 /// and 0) with the 3 rounds and, in the first two, day 0 of the empty tie (`exe::cup_set_round_match_day` with −1, −1,
 /// −1 and home 0; the original calls it between the match and the fields, which do not overlap). Outside −1, 0.
 /// Original: `ConChamp::create_round_table` (0x4c0f00, con_champ.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn con_champ_create_round_table(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn con_champ_create_round_table(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> u32 {
     let this = Cup(this);
     if stage as u8 != 0xff {
         return 0;
@@ -198,7 +198,7 @@ pub(crate) unsafe extern "thiscall" fn con_champ_create_round_table(this: usize,
 /// error box at line 0x184 and return; the rules (virtual `comp_vtable::SET_UP_RULES`; negative: the box at line
 /// 0x18b) and the tie tree (virtual `cup_vtable::MAP_FIXTURE_TREE`; negative: the box at line 0x192).
 /// Original: `ConChamp::start_new_season` (0x4c1440, con_champ.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn con_champ_start_new_season(this: usize) {
+pub(crate) unsafe extern "thiscall" fn con_champ_start_new_season(this: u32) {
     let cup = Cup(this);
     covered!("cqx_9 concacaf champions cup turnover");
     cup_turnover_free_season(cup);
@@ -215,8 +215,8 @@ pub(crate) unsafe extern "thiscall" fn con_champ_start_new_season(this: usize) {
     }
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_con_champ_start_new_season(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_CON_CHAMP_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_con_champ_start_new_season(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_CON_CHAMP_START_NEW_SEASON as u32);
     let year = Cup(this).year();
     o(this);
     SCOREBOARD.record(Cup(this).year() == year.wrapping_add(1) && Cup(this).team_table() != 0, || format!("con_champ_start_new_season({:#x}): year {} -> {}, team table {:#x}", this, year, Cup(this).year(), Cup(this).team_table()));
@@ -232,7 +232,7 @@ pub(crate) unsafe extern "thiscall" fn compare_con_champ_start_new_season(this: 
 /// cdecl; out of memory, the error box of line 0x41, source 0x9a7d30, and this), the prize fund 2,000,000 and the common
 /// end (`finish_intercontinental_cup`). Returns this. The original's SEH frame only matters for exceptions.
 /// Original: `ConChamp::ConChamp` (0x4c0c40, con_champ.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_con_champ(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_con_champ(this: u32, year: u32, record: u32) -> u32 {
     let this = Cup(this);
     exe::new_cup(this);
     covered!("cqw_12 concacaf champions cup");
@@ -259,8 +259,8 @@ pub(crate) unsafe extern "thiscall" fn construct_con_champ(this: usize, year: u3
 }
 
 /// Comparer for `construct_con_champ`.
-pub(crate) unsafe extern "thiscall" fn compare_construct_con_champ(this: usize, year: u32, record: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_CON_CHAMP);
+pub(crate) unsafe extern "thiscall" fn compare_construct_con_champ(this: u32, year: u32, record: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_CON_CHAMP as u32);
     compare_intercontinental_cup_ctor("construct_con_champ", this, year, record, 0x968aa0, || o(this, year, record))
 }
 
@@ -280,10 +280,10 @@ pub(crate) unsafe fn intercontinental_cup_common_fields(this: Cup) {
 /// 0x518790, thiscall, ret 0; negative: the error box of line 0x4f of source `file` and false); the statistics
 /// (operator new `exe::crt_operator_new` of 0x5ce and Comp_Stats::Comp_Stats `exe::new_comp_stats(new, this)`: push
 /// this; mov ecx -> thiscall, ret 4) at +8 (null: the box of line 0x56 and false).
-pub(crate) unsafe fn finish_intercontinental_cup(this: Cup, file: usize) -> bool {
-    let create_schedule: unsafe extern "thiscall" fn(usize, i32, usize, usize, u32) -> usize = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE));
+pub(crate) unsafe fn finish_intercontinental_cup(this: Cup, file: u32) -> bool {
+    let create_schedule: unsafe extern "thiscall" fn(u32, i32, u32, u32, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE)) as usize);
     write_u32(this.addr() + cup::ROUND_TABLE, create_schedule(this.addr(), -1, this.addr() + cup::ROUND_COUNT, this.addr() + cup::STAGE_LABEL, 0) as u32);
-    let map_fixture_tree: unsafe extern "thiscall" fn(usize) -> i32 = core::mem::transmute(FN_CUP_MAP_FIXTURE_TREE); // Cup::map_fixture_tree
+    let map_fixture_tree: unsafe extern "thiscall" fn(u32) -> i32 = core::mem::transmute(FN_CUP_MAP_FIXTURE_TREE as usize); // Cup::map_fixture_tree
     if map_fixture_tree(this.addr()) < 0 {
         show_error_at(file, 0x4f);
         return false;
@@ -301,14 +301,14 @@ pub(crate) unsafe fn finish_intercontinental_cup(this: Cup, file: usize) -> bool
 /// Whether the saved state of the cup loads (Cup::load_from_disk 0x51fc00(this, 1): push 1; mov ecx -> thiscall, ret 4;
 /// nonzero).
 pub(crate) unsafe fn intercontinental_cup_loads(this: Cup) -> bool {
-    let load_from_disk: unsafe extern "thiscall" fn(usize, u32) -> u32 = core::mem::transmute(FN_CUP_LOAD_FROM_DISK); // Cup::load_from_disk
+    let load_from_disk: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(FN_CUP_LOAD_FROM_DISK as usize); // Cup::load_from_disk
     load_from_disk(this.addr(), 1) != 0
 }
 
 /// Shared comparer of the inter-continental cup constructors. They allocate the table, the tree and the statistics,
 /// so they cannot run twice: only the original runs, then the plan is checked: it returns this, the vtable, the record
 /// at +4 and the year (`cup::YEAR`).
-pub(crate) unsafe fn compare_intercontinental_cup_ctor(name: &str, this: usize, year: u32, record: usize, vtable: usize, o: impl FnOnce() -> usize) -> usize {
+pub(crate) unsafe fn compare_intercontinental_cup_ctor(name: &str, this: u32, year: u32, record: u32, vtable: u32, o: impl FnOnce() -> u32) -> u32 {
     let r = o();
     let read = Cup(this).year();
     let ok = r == this && read_usize(this) == vtable && read_usize(this + 4) == record && built_year_ok(read as u16, year as u16);
@@ -318,20 +318,20 @@ pub(crate) unsafe fn compare_intercontinental_cup_ctor(name: &str, this: usize, 
 
 /// Destroys the CONCACAF Champions' Cup (`drop_national_cup`).
 /// Original: `ConChamp::~ConChamp` (0x4c0e30, con_champ.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_con_champ(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_con_champ(this: u32) {
     drop_national_cup(this, 0x968aa0);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_con_champ(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_CON_CHAMP)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_con_champ(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_CON_CHAMP as u32)(this)
 }
 
 /// The scalar deleting destructor of the CONCACAF Champions' Cup: `ConChamp::~ConChamp` and, with bit 0 of `flags`, the object (`delete_through`).
 /// Original: `ConChamp::scalar_deleting_destructor` (0x4c0e10, con_champ.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_con_champ(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_con_champ(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x4c0e30)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_con_champ(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_CON_CHAMP)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_con_champ(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_CON_CHAMP as u32)(this, flags)
 }

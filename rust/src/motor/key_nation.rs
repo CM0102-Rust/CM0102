@@ -7,8 +7,8 @@ use super::*;
 /// retirements `0x7a7310`, the free friendly `0x5c6b70`, the prizes of the nations' day and the UEFA places. TapeCall
 /// for every player: no counter.
 /// Original: `key_nation_index_of_nation` (0x669340, key_nation.cpp, cdecl).
-pub(crate) unsafe extern "C" fn key_nation_index_of_nation(nation: usize) -> u8 {
-    for k in 0..0x23usize {
+pub(crate) unsafe extern "C" fn key_nation_index_of_nation(nation: u32) -> u8 {
+    for k in 0..0x23u32 {
         if read_usize(G_LEAGUE_TABLE + 72 * k) == nation {
             return k as u8; // cpu1: the row of the given nation
         }
@@ -27,12 +27,12 @@ pub(crate) unsafe extern "C" fn key_nation_index_of_nation(nation: usize) -> u8 
 /// Called by the retirements `0x7a7310`, the weather postponement `0x923630`, the days until the season `0x59b4c0`, the
 /// desired contract `0x85fc50`, the season year `0x669950` and others. No counter.
 /// Original: `key_nation_index_of_club` (0x669360, key_nation.cpp, cdecl).
-pub(crate) unsafe extern "C" fn key_nation_index_of_club(club: usize) -> u8 {
+pub(crate) unsafe extern "C" fn key_nation_index_of_club(club: u32) -> u8 {
     let club = Club(club);
     if exe::database_is_national_team(club) == 0 {
         let nation = club.nation().addr();
         if nation != 0 && *((nation + nation::LEAGUE_SELECTED) as *const u8) != 0 {
-            for k in 0..0x23usize {
+            for k in 0..0x23u32 {
                 if read_usize(G_LEAGUE_TABLE + 72 * k) == nation {
                     return k as u8; // cpu1: the row of the chosen nation
                 }
@@ -45,7 +45,7 @@ pub(crate) unsafe extern "C" fn key_nation_index_of_club(club: usize) -> u8 {
         return 1;
     }
     let nation = club.nation().addr(); // cpu1: the nation of the continent
-    for k in 0..0x23usize {
+    for k in 0..0x23u32 {
         if nation != 0 && read_usize(G_LEAGUE_WORLD_CUP_CONTINENT + 72 * k) == read_usize(nation + nation::CONTINENT) {
             return k as u8; // cpu1: the continent row
         }
@@ -59,7 +59,7 @@ pub(crate) unsafe fn hits_key_nation_error(club: Club) -> bool {
     exe::database_is_national_team(club) == 0
         && !nation.is_null()
         && nation.league_selected() != 0
-        && !(0..0x23usize).any(|k| read_usize(G_LEAGUE_TABLE + 72 * k) == nation.addr())
+        && !(0..0x23u32).any(|k| read_usize(G_LEAGUE_TABLE + 72 * k) == nation.addr())
 }
 
 /// Returns the club's season year: the previous year when today is before the season end day of its row.
@@ -71,11 +71,11 @@ pub(crate) unsafe fn hits_key_nation_error(club: Club) -> bool {
 /// low 16 bits meaningfully (the high ones are left over from the pushed slot). Called by the club records
 /// `0x444930`/`0x447430`/`0x448ad0` and the player history `0x7c3e40`/`0x7c5fe0`.
 /// Original: `key_nation_get_club_season_year` (0x669950, key_nation.cpp, cdecl).
-pub(crate) unsafe extern "C" fn key_nation_get_club_season_year(club: usize) -> u16 {
+pub(crate) unsafe extern "C" fn key_nation_get_club_season_year(club: u32) -> u16 {
     let year = read_u16(G_CURRENT_DATE_YEAR);
     if club != 0 && exe::database_is_national_team(club) == 0 {
-        let k = exe::key_nation_index_of_club(club) as i8 as isize;
-        let e = (0xb63d60isize + 72 * k) as usize;
+        let k = exe::key_nation_index_of_club(club) as i8 as i32;
+        let e = (0xb63d60i32 + 72 * k) as u32;
         let start = read_u16(e + key_nation_record::SEASON_END_DAY);
         if (read_usize(e + key_nation_record::SPLIT_SEASON_FLAG) != 0 || start < 0x3c) && (read_i16(G_CURRENT_DATE) as i32) < start as i32 {
             return year.wrapping_sub(1); // cpu1: the previous year
@@ -85,12 +85,12 @@ pub(crate) unsafe extern "C" fn key_nation_get_club_season_year(club: usize) -> 
 }
 
 /// Writes to dst (if not null) the date built by 0x549ef0 from day and year (with leap flag).
-pub(crate) unsafe fn write_date(dst: usize, day: i16, year: u16) {
+pub(crate) unsafe fn write_date(dst: u32, day: i16, year: u16) {
     if dst == 0 {
         return;
     }
     let mut b = [0u8; 8];
-    exe::new_date((b.as_mut_ptr()) as *mut u8 as usize, day as u16 as u32, year as u32);
+    exe::new_date((b.as_mut_ptr()) as *mut u8 as u32, day as u16 as u32, year as u32);
     core::ptr::copy_nonoverlapping(b.as_ptr(), dst as *mut u8, 8);
 }
 
@@ -115,7 +115,7 @@ pub(crate) unsafe fn write_date(dst: usize, day: i16, year: u16) {
 /// fix (DEFEITOS_DO_ORIGINAL 0x669bd0): without a club (the ban of a player who lost his, 0x55e3ff) the original reads the
 /// nation of nobody. He gets the row of a club without a nation.
 /// Original: `key_nation_club_in_season` (0x669bd0, key_nation.cpp, cdecl).
-pub(crate) unsafe extern "C" fn key_nation_club_in_season(club: usize, start: usize, end: usize) -> u32 {
+pub(crate) unsafe extern "C" fn key_nation_club_in_season(club: u32, start: u32, end: u32) -> u32 {
     let club = Club(club);
     let mut row = G_LEAGUE_EUROPE_NATION;
     let mut c: i16 = 0x28;
@@ -126,7 +126,7 @@ pub(crate) unsafe extern "C" fn key_nation_club_in_season(club: usize, start: us
         club.nation().addr()
     };
     if nation != 0 {
-        if let Some(k) = (0..0x23usize).find(|&k| read_usize(G_LEAGUE_TABLE + 72 * k) == nation) {
+        if let Some(k) = (0..0x23u32).find(|&k| read_usize(G_LEAGUE_TABLE + 72 * k) == nation) {
             row = G_LEAGUE_TABLE + 72 * k;
             c = read_i16(row + key_nation_record::END_DATE);
         }
@@ -168,12 +168,12 @@ pub(crate) unsafe extern "C" fn key_nation_club_in_season(club: usize, start: us
 
 /// the continent of the human's nation, or that of the first main nation of the table
 /// Original: `key_nation_get_main_continent` (0x6695c0, key_nation.cpp, cdecl).
-pub(crate) unsafe extern "C" fn key_nation_get_main_continent() -> usize {
+pub(crate) unsafe extern "C" fn key_nation_get_main_continent() -> u32 {
     let h = Nation(read_usize(G_MAIN_NATION));
     if !h.is_null() && h.continent() != 0 {
         return h.continent();
     }
-    for k in 0..0x23usize {
+    for k in 0..0x23u32 {
         let n = Nation(read_usize(G_LEAGUE_TABLE + 72 * k));
         if !n.is_null() && n.league_selected() & 2 != 0 {
             return n.continent();
@@ -184,12 +184,12 @@ pub(crate) unsafe extern "C" fn key_nation_get_main_continent() -> usize {
 
 /// the human's nation, or the first main nation of the table
 /// Original: `key_nation_get_main_nation` (0x669600, key_nation.cpp, cdecl).
-pub(crate) unsafe extern "C" fn key_nation_get_main_nation() -> usize {
+pub(crate) unsafe extern "C" fn key_nation_get_main_nation() -> u32 {
     let h = read_usize(G_MAIN_NATION);
     if h != 0 {
         return h;
     }
-    for k in 0..0x23usize {
+    for k in 0..0x23u32 {
         let n = Nation(read_usize(G_LEAGUE_TABLE + 72 * k));
         if !n.is_null() && n.league_selected() & 2 != 0 {
             return n.addr();
@@ -200,16 +200,16 @@ pub(crate) unsafe extern "C" fn key_nation_get_main_nation() -> usize {
 
 /// The World Cup competition ids: the finals and the six qualifying competitions (Europe [0x9cf780], Africa, Asia,
 /// CONCACAF, Oceania, South America).
-pub(crate) const WORLD_CUP_COMPS: [usize; 7] = [KEY_CLUB_COMP_FIFA_WORLD_CUP, KEY_CLUB_COMP_WORLD_CUP_AFRICAN_QUALIFYING_SECTION, KEY_CLUB_COMP_WORLD_CUP_ASIAN_QUALIFYING_SECTION, KEY_CLUB_COMP_WORLD_CUP_CONCACAF_QUALIFYING_SECTION, KEY_CLUB_COMP_WORLD_CUP_EUROPEAN_QUALIFYING_SECTION, KEY_CLUB_COMP_WORLD_CUP_OCEANIA_QUALIFYING_SECTION, KEY_CLUB_COMP_WORLD_CUP_SOUTH_AMERICAN_QUALIFYING_SECT];
+pub(crate) const WORLD_CUP_COMPS: [u32; 7] = [KEY_CLUB_COMP_FIFA_WORLD_CUP, KEY_CLUB_COMP_WORLD_CUP_AFRICAN_QUALIFYING_SECTION, KEY_CLUB_COMP_WORLD_CUP_ASIAN_QUALIFYING_SECTION, KEY_CLUB_COMP_WORLD_CUP_CONCACAF_QUALIFYING_SECTION, KEY_CLUB_COMP_WORLD_CUP_EUROPEAN_QUALIFYING_SECTION, KEY_CLUB_COMP_WORLD_CUP_OCEANIA_QUALIFYING_SECTION, KEY_CLUB_COMP_WORLD_CUP_SOUTH_AMERICAN_QUALIFYING_SECT];
 
 /// The ids of the national-team tournaments outside the World Cup: Olympics, European Championship, European
 /// Championship qualifiers, African Cup of Nations [0x9cf7ac], Copa América, B team, under-21, Oceania Nations Cup,
 /// Confederations Cup and Asian Cup.
-pub(crate) const INTERNATIONAL_TOURNAMENTS: [usize; 10] = [KEY_CLUB_COMP_FOOTBALL_TOURNAMENT_OF_THE_OLYMPIC_GAMES, KEY_CLUB_COMP_EUROPEAN_FOOTBALL_CHAMPIONSHIP, KEY_CLUB_COMP_EUROPEAN_CHAMPIONSHIP_QUALIFYING, KEY_CLUB_COMP_AFRICAN_CUP_OF_NATIONS, KEY_CLUB_COMP_COPA_AMERICA, KEY_CLUB_COMP_B_INTERNATIONAL, KEY_CLUB_COMP_UNDER_21_INTERNATIONAL, KEY_CLUB_COMP_OCEANIA_NATIONS_CUP, KEY_CLUB_COMP_CONFEDERATIONS_CUP, KEY_CLUB_COMP_ASIAN_CUP];
+pub(crate) const INTERNATIONAL_TOURNAMENTS: [u32; 10] = [KEY_CLUB_COMP_FOOTBALL_TOURNAMENT_OF_THE_OLYMPIC_GAMES, KEY_CLUB_COMP_EUROPEAN_FOOTBALL_CHAMPIONSHIP, KEY_CLUB_COMP_EUROPEAN_CHAMPIONSHIP_QUALIFYING, KEY_CLUB_COMP_AFRICAN_CUP_OF_NATIONS, KEY_CLUB_COMP_COPA_AMERICA, KEY_CLUB_COMP_B_INTERNATIONAL, KEY_CLUB_COMP_UNDER_21_INTERNATIONAL, KEY_CLUB_COMP_OCEANIA_NATIONS_CUP, KEY_CLUB_COMP_CONFEDERATIONS_CUP, KEY_CLUB_COMP_ASIAN_CUP];
 
 /// 1 when the competition id is the World Cup or one of its six qualifying sections
 /// Original: `key_nation_is_world_cup_comp` (0x669a10, key_nation.cpp, cdecl).
-pub(crate) unsafe extern "C" fn key_nation_is_world_cup_comp(comp: usize) -> u32 {
+pub(crate) unsafe extern "C" fn key_nation_is_world_cup_comp(comp: u32) -> u32 {
     if comp == 0 {
         show_error_at(0x9eaff4, 0x3d7);
         return 0;
@@ -220,7 +220,7 @@ pub(crate) unsafe extern "C" fn key_nation_is_world_cup_comp(comp: usize) -> u32
 
 /// 1 when the competition id is one of the ten national side tournaments outside the World Cup
 /// Original: `key_nation_is_international_comp` (0x669ae0, key_nation.cpp, cdecl).
-pub(crate) unsafe extern "C" fn key_nation_is_international_comp(comp: usize) -> u32 {
+pub(crate) unsafe extern "C" fn key_nation_is_international_comp(comp: u32) -> u32 {
     if comp == 0 {
         show_error_at(0x9eaff4, 0x3ef);
         return 0;
@@ -244,11 +244,11 @@ pub(crate) unsafe extern "C" fn key_nation_is_international_comp(comp: usize) ->
 /// The original reads `.nation()` before checking for a null competition (the error case never reaches the box).
 /// TapeCall for every match: no counter.
 /// Original: `key_nation_index_of_comp` (0x669470, key_nation.cpp, cdecl).
-pub(crate) unsafe extern "C" fn key_nation_index_of_comp(comp: usize) -> u8 {
+pub(crate) unsafe extern "C" fn key_nation_index_of_comp(comp: u32) -> u8 {
     let comp = Competition(comp);
     let nation = comp.nation();
     if !nation.is_null() {
-        let row = (0..0x23usize).find(|&k| read_usize(G_LEAGUE_TABLE + 72 * k) == nation.addr()); // cpt4: the nation search
+        let row = (0..0x23u32).find(|&k| read_usize(G_LEAGUE_TABLE + 72 * k) == nation.addr()); // cpt4: the nation search
         return match row {
             Some(k) => k as u8, // cpt4: the nation row
             None => 4,
@@ -265,7 +265,7 @@ pub(crate) unsafe extern "C" fn key_nation_index_of_comp(comp: usize) -> u8 {
     if id == read_usize(KEY_CLUB_COMP_WORLD_CLUB_CUP) || id == read_usize(KEY_CLUB_COMP_FIFA_CLUB_WORLD_CHAMPIONSHIP) {
         return 2;
     }
-    for k in 0..0x23usize {
+    for k in 0..0x23u32 {
         let c = comp.continent();
         if read_usize(G_LEAGUE_TABLE + 72 * k) == 0 && c != 0 && c == read_usize(G_LEAGUE_WORLD_CUP_CONTINENT + 72 * k) {
             return k as u8; // cpt4: the continent row
@@ -280,8 +280,8 @@ pub(crate) unsafe extern "C" fn key_nation_index_of_comp(comp: usize) -> u8 {
 /// +0), the first row whose nation is not null, has `.continent()` equal to the given one and `.league_selected()` not
 /// zero gives 1. Called by the awards (0x4135b0), the discipline (0x55d420), the continental cups and the setup.
 /// Original: `key_nation_continent_has_selected_nation` (0x6699d0, key_nation.cpp, cdecl).
-pub(crate) unsafe extern "C" fn key_nation_continent_has_selected_nation(continent: usize) -> u32 {
-    for k in 0..0x23usize {
+pub(crate) unsafe extern "C" fn key_nation_continent_has_selected_nation(continent: u32) -> u32 {
+    for k in 0..0x23u32 {
         let n = Nation(read_usize(G_LEAGUE_TABLE + 72 * k));
         if !n.is_null() && n.continent() == continent && n.league_selected() != 0 {
             covered!("sx12_1 continent has a selected nation");
@@ -301,7 +301,7 @@ pub(crate) unsafe extern "C" fn key_nation_continent_has_selected_nation(contine
 pub(crate) unsafe extern "C" fn key_nation_number_active_entries() -> u32 {
     let mut count: u8 = 0;
     write_u8(G_KEY_NATION_ACTIVE_COUNT, 0);
-    for k in 0..0x23usize {
+    for k in 0..0x23u32 {
         let row = KeyNationRecord(G_LEAGUE_TABLE + 72 * k);
         let n = Nation(read_usize(row.addr())); // sx12_1: the row's nation
         if n.is_null() || n.league_selected() != 0 {
@@ -315,8 +315,8 @@ pub(crate) unsafe extern "C" fn key_nation_number_active_entries() -> u32 {
 }
 
 /// Comparer for `key_nation_continent_has_selected_nation`: the return, side by side (the routine only reads).
-pub(crate) unsafe extern "C" fn compare_key_nation_continent_has_selected_nation(continent: usize) -> u32 {
-    let r = original_fn::<unsafe extern "C" fn(usize) -> u32>(IDX_KEY_NATION_CONTINENT_HAS_SELECTED_NATION)(continent);
+pub(crate) unsafe extern "C" fn compare_key_nation_continent_has_selected_nation(continent: u32) -> u32 {
+    let r = original_fn::<unsafe extern "C" fn(u32) -> u32>(IDX_KEY_NATION_CONTINENT_HAS_SELECTED_NATION as u32)(continent);
     let n = key_nation_continent_has_selected_nation(continent);
     SCOREBOARD.record(r == n, || format!("key_nation_continent_has_selected_nation({:#x}) original {} rust {}", continent, r, n));
     r
@@ -324,7 +324,7 @@ pub(crate) unsafe extern "C" fn compare_key_nation_continent_has_selected_nation
 
 /// Comparer for `key_nation_number_active_entries`: the 35 rows of the table and the count, side by side.
 pub(crate) unsafe extern "C" fn compare_key_nation_number_active_entries() -> u32 {
-    let o = original_fn::<unsafe extern "C" fn() -> u32>(IDX_KEY_NATION_NUMBER_ACTIVE_ENTRIES);
+    let o = original_fn::<unsafe extern "C" fn() -> u32>(IDX_KEY_NATION_NUMBER_ACTIVE_ENTRIES as u32);
     let regions = [(G_LEAGUE_TABLE, 0x23 * 72), (G_KEY_NATION_ACTIVE_COUNT, 1)];
     let (r, n, equal, mo, mr) = crate::comparison::side_by_side(&regions, || o(), || key_nation_number_active_entries());
     SCOREBOARD.record(equal && r == n, || format!("key_nation_number_active_entries() original {} rust {}: {:?}", r, n, first_differences(&mo, &mr)));
@@ -338,13 +338,13 @@ pub(crate) unsafe extern "C" fn compare_key_nation_number_active_entries() -> u3
 /// the C runtime's qsort (`exe::crt_qsort`, 35 one-byte elements) and `key_nation_compare_entries` (0x66a100). Called
 /// by the menu bar (0x75db00, every time it is built), the manager, search, setup and transfer screens.
 /// Original: `key_nation_sorted_order` (0x66a0c0, key_nation.cpp, cdecl).
-pub(crate) unsafe extern "C" fn key_nation_sorted_order(use_short: u32) -> usize {
+pub(crate) unsafe extern "C" fn key_nation_sorted_order(use_short: u32) -> u32 {
     for k in 0..0x23u8 {
-        write_u8(0xb63d38 + k as usize, k); // the static index array
+        write_u8(0xb63d38 + k as u32, k); // the static index array
     }
     write_u32(0xb63d5c, use_short); // the flag of the comparison
     covered!("sx12_2 key nation order");
-    exe::crt_qsort(0xb63d38usize, 0x23, 1, 0x66a100usize); // sx12_2: key_nation_compare_entries
+    exe::crt_qsort(0xb63d38u32, 0x23, 1, 0x66a100u32); // sx12_2: key_nation_compare_entries
     0xb63d38
 }
 
@@ -365,8 +365,8 @@ pub(crate) unsafe extern "C" fn key_nation_compare_entries(a: *const i8, b: *con
     if b.is_null() {
         return -1;
     }
-    let (ia, ib) = (*a as isize, *b as isize);
-    let row = |i: isize| (i * 72) as usize;
+    let (ia, ib) = (*a as i32, *b as i32);
+    let row = |i: i32| (i * 72) as u32;
     let (na, ca) = (read_usize(G_LEAGUE_TABLE.wrapping_add(row(ia))), read_usize(G_LEAGUE_WORLD_CUP_CONTINENT.wrapping_add(row(ia))));
     let (nb, cb) = (read_usize(G_LEAGUE_TABLE.wrapping_add(row(ib))), read_usize(G_LEAGUE_WORLD_CUP_CONTINENT.wrapping_add(row(ib))));
     if na == 0 && ca == 0 {
@@ -406,15 +406,15 @@ pub(crate) unsafe extern "C" fn key_nation_compare_entries(a: *const i8, b: *con
 /// `NATION_MENU_SPLIT::part_count()`: the signed byte count at +9 above 16 gives 2. Only al is the return value (the
 /// original increments the whole eax, whose high bytes are left over).
 /// Original: `NATION_MENU_SPLIT::part_count` (0x66a350, key_nation.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn nation_menu_split_part_count(this: usize) -> u8 {
+pub(crate) unsafe extern "thiscall" fn nation_menu_split_part_count(this: u32) -> u8 {
     covered!("sx12_2 menu parts");
     (read_i8(this + 9) > 16) as u8 + 1 // sx12_2: more than 16 nations
 }
 
 /// Comparer for `key_nation_sorted_order`: the index array and the flag (0xb63d38, 0x28 bytes) and the return, side by
 /// side.
-pub(crate) unsafe extern "C" fn compare_key_nation_sorted_order(use_short: u32) -> usize {
-    let o = original_fn::<unsafe extern "C" fn(u32) -> usize>(IDX_KEY_NATION_SORTED_ORDER);
+pub(crate) unsafe extern "C" fn compare_key_nation_sorted_order(use_short: u32) -> u32 {
+    let o = original_fn::<unsafe extern "C" fn(u32) -> u32>(IDX_KEY_NATION_SORTED_ORDER as u32);
     let (r, n, equal, mo, mr) = crate::comparison::side_by_side(&[(0xb63d38, 0x28)], || o(use_short), || key_nation_sorted_order(use_short));
     SCOREBOARD.record(equal && r == n, || format!("key_nation_sorted_order({}) original {:#x} rust {:#x}: {:?}", use_short, r, n, first_differences(&mo, &mr)));
     r
@@ -422,7 +422,7 @@ pub(crate) unsafe extern "C" fn compare_key_nation_sorted_order(use_short: u32) 
 
 /// Comparer for `key_nation_compare_entries`: the return, side by side (the routine only reads).
 pub(crate) unsafe extern "C" fn compare_key_nation_compare_entries(a: *const i8, b: *const i8) -> i32 {
-    let r = original_fn::<unsafe extern "C" fn(*const i8, *const i8) -> i32>(IDX_KEY_NATION_COMPARE_ENTRIES)(a, b);
+    let r = original_fn::<unsafe extern "C" fn(*const i8, *const i8) -> i32>(IDX_KEY_NATION_COMPARE_ENTRIES as u32)(a, b);
     let n = key_nation_compare_entries(a, b);
     SCOREBOARD.record(r == n, || format!("key_nation_compare_entries({:?}, {:?}) original {} rust {}",
         if a.is_null() { None } else { Some(*a) }, if b.is_null() { None } else { Some(*b) }, r, n));
@@ -430,8 +430,8 @@ pub(crate) unsafe extern "C" fn compare_key_nation_compare_entries(a: *const i8,
 }
 
 /// Comparer for `nation_menu_split_part_count`: al, side by side.
-pub(crate) unsafe extern "thiscall" fn compare_nation_menu_split_part_count(this: usize) -> u8 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize) -> u8>(IDX_NATION_MENU_SPLIT_PART_COUNT)(this);
+pub(crate) unsafe extern "thiscall" fn compare_nation_menu_split_part_count(this: u32) -> u8 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32) -> u8>(IDX_NATION_MENU_SPLIT_PART_COUNT as u32)(this);
     let n = nation_menu_split_part_count(this);
     SCOREBOARD.record(r == n, || format!("NATION_MENU_SPLIT::part_count(count {}) original {} rust {}", read_i8(this + 9), r, n));
     r
@@ -444,17 +444,17 @@ pub(crate) unsafe extern "thiscall" fn compare_nation_menu_split_part_count(this
 /// game save (step 0x19 of 0x82e430).
 /// Original: `key_nation_save_all_comps` (0x6692f0, key_nation.cpp, cdecl).
 pub(crate) unsafe extern "C" fn key_nation_save_all_comps() -> u32 {
-    for k in 0..0x23usize {
+    for k in 0..0x23u32 {
         let row = G_LEAGUE_TABLE + 72 * k;
         if read_usize(row + key_nation_record::COMP_LIST) == 0 {
             continue; // no competition array
         }
         let mut i = 0;
         while i < read_i32(row + key_nation_record::COMP_COUNT) {
-            let comp = read_usize(read_usize(row + key_nation_record::COMP_LIST) + 4 * i as usize);
+            let comp = read_usize(read_usize(row + key_nation_record::COMP_LIST) + 4 * i as u32);
             if comp != 0 {
                 covered!("sx12_5 save competition");
-                let f: unsafe extern "thiscall" fn(usize, u32) = core::mem::transmute(read_usize(read_usize(comp) + comp_vtable::SAVE_TO_TEMP_FILE));
+                let f: unsafe extern "thiscall" fn(u32, u32) = core::mem::transmute((read_usize(read_usize(comp) + comp_vtable::SAVE_TO_TEMP_FILE)) as usize);
                 f(comp, 1); // sx12_5: the competition's temporary file
             }
             i += 1;
@@ -466,7 +466,7 @@ pub(crate) unsafe extern "C" fn key_nation_save_all_comps() -> u32 {
 /// Comparer for `key_nation_save_all_comps`: only the original runs (each competition writes its temporary file);
 /// proven by the save proof.
 pub(crate) unsafe extern "C" fn compare_key_nation_save_all_comps() -> u32 {
-    original_fn::<unsafe extern "C" fn() -> u32>(IDX_KEY_NATION_SAVE_ALL_COMPS)()
+    original_fn::<unsafe extern "C" fn() -> u32>(IDX_KEY_NATION_SAVE_ALL_COMPS as u32)()
 }
 
 /// Builds a nation menu split: how many nations the menu holds and the letter where its second part starts.
@@ -479,7 +479,7 @@ pub(crate) unsafe extern "C" fn compare_key_nation_save_all_comps() -> u32 {
 /// zero) gives the split letter, the first character of its short name (`nation::SHORT_NAME`) with `use_short`, else of
 /// its name (+4). Returns `this`.
 /// Original: `NATION_MENU_SPLIT::NATION_MENU_SPLIT` (0x66a280, key_nation.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn nation_menu_split_construct(this: usize, selected_only: u32, order: usize, use_short: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn nation_menu_split_construct(this: u32, selected_only: u32, order: u32, use_short: u32) -> u32 {
     write_u32(this + 5, selected_only);
     write_usize(this + 1, order);
     write_u8(this, 0);
@@ -489,7 +489,7 @@ pub(crate) unsafe extern "thiscall" fn nation_menu_split_construct(this: usize, 
         s != 0 && (selected_only == 0 || s & 2 != 0)
     };
     let mut count: u8 = 0;
-    for k in 0..0x23usize {
+    for k in 0..0x23u32 {
         if shown(Nation(read_usize(G_LEAGUE_TABLE + 72 * k))) {
             count = count.wrapping_add(1);
         }
@@ -497,8 +497,8 @@ pub(crate) unsafe extern "thiscall" fn nation_menu_split_construct(this: usize, 
     write_u8(this + 9, count);
     let middle = (count as i8 as i32 + 1) / 2; // sx12_3: the middle nation
     let mut seen: i8 = 0;
-    for k in 0..0x23usize {
-        let n = Nation(read_usize(G_LEAGUE_TABLE.wrapping_add((read_i8(order + k) as isize * 72) as usize)));
+    for k in 0..0x23u32 {
+        let n = Nation(read_usize(G_LEAGUE_TABLE.wrapping_add((read_i8(order + k) as i32 * 72) as u32)));
         if !shown(n) {
             continue;
         }
@@ -519,7 +519,7 @@ pub(crate) unsafe extern "thiscall" fn nation_menu_split_construct(this: usize, 
 /// Character>" and the split letter (+0, signed), or, when the low byte of `second` is set, "Nations <%c -
 /// Character>-Z" and the letter plus one.
 /// Original: `NATION_MENU_SPLIT::format_header` (0x66a360, key_nation.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn nation_menu_split_format_header(this: usize, text: usize, size: i32, second: u32) {
+pub(crate) unsafe extern "thiscall" fn nation_menu_split_format_header(this: u32, text: u32, size: i32, second: u32) {
     if size < 0x14 {
         show_error_at(0x9eaff4, 0x57f); // "...\key_nation.cpp"
         return;
@@ -538,7 +538,7 @@ pub(crate) unsafe extern "thiscall" fn nation_menu_split_format_header(this: usi
 /// (`nation::SHORT_NAME`, with the short-name flag at +0xa) or of its name (+4) above the split letter (+0), signed.
 /// Only al is the return value.
 /// Original: `NATION_MENU_SPLIT::in_second_part` (0x66a430, key_nation.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn nation_menu_split_in_second_part(this: usize, nation: usize) -> u8 {
+pub(crate) unsafe extern "thiscall" fn nation_menu_split_in_second_part(this: u32, nation: u32) -> u8 {
     let n = Nation(nation);
     let first = if read_u32(this + nation_menu_split::USE_SHORT_NAME) != 0 { n.short_name() } else { read_u8(n.addr() + 4) };
     covered!("sx12_3 second part");
@@ -546,9 +546,9 @@ pub(crate) unsafe extern "thiscall" fn nation_menu_split_in_second_part(this: us
 }
 
 /// Comparer for `nation_menu_split_construct`: the 0xe bytes of the object and the return, side by side.
-pub(crate) unsafe extern "thiscall" fn compare_nation_menu_split_construct(this: usize, selected_only: u32, order: usize, use_short: u32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize, u32) -> usize>(IDX_NATION_MENU_SPLIT_CONSTRUCT);
-    let (r, n, equal, mo, mr) = crate::comparison::side_by_side(&[(this, 0xe)], || o(this, selected_only, order, use_short),
+pub(crate) unsafe extern "thiscall" fn compare_nation_menu_split_construct(this: u32, selected_only: u32, order: u32, use_short: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32) -> u32>(IDX_NATION_MENU_SPLIT_CONSTRUCT as u32);
+    let (r, n, equal, mo, mr) = crate::comparison::side_by_side(&[(this as usize as u32, 0xe)], || o(this, selected_only, order, use_short),
         || nation_menu_split_construct(this, selected_only, order, use_short));
     SCOREBOARD.record(equal && r == n, || format!("NATION_MENU_SPLIT::NATION_MENU_SPLIT({}, {:#x}, {}): {:?}", selected_only, order, use_short, first_differences(&mo, &mr)));
     r
@@ -556,14 +556,14 @@ pub(crate) unsafe extern "thiscall" fn compare_nation_menu_split_construct(this:
 
 /// Comparer for `nation_menu_split_format_header`: the original writes into the caller's text and the copy into a
 /// local one; the two strings side by side. A size below 20 (the "Error" box): only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_nation_menu_split_format_header(this: usize, text: usize, size: i32, second: u32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, i32, u32)>(IDX_NATION_MENU_SPLIT_FORMAT_HEADER);
+pub(crate) unsafe extern "thiscall" fn compare_nation_menu_split_format_header(this: u32, text: u32, size: i32, second: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, i32, u32)>(IDX_NATION_MENU_SPLIT_FORMAT_HEADER as u32);
     o(this, text, size, second);
     if size < 0x14 {
         return;
     }
     let mut copy = [0u8; 0x100];
-    nation_menu_split_format_header(this, copy.as_mut_ptr() as usize, size, second);
+    nation_menu_split_format_header(this, copy.as_mut_ptr() as u32, size, second);
     let a = core::ffi::CStr::from_ptr(text as *const core::ffi::c_char).to_bytes();
     let b = core::ffi::CStr::from_ptr(copy.as_ptr() as *const core::ffi::c_char).to_bytes();
     SCOREBOARD.record(a == b, || format!("NATION_MENU_SPLIT::format_header(second {}) original {:?} rust {:?}", second as u8,
@@ -571,8 +571,8 @@ pub(crate) unsafe extern "thiscall" fn compare_nation_menu_split_format_header(t
 }
 
 /// Comparer for `nation_menu_split_in_second_part`: al, side by side (the routine only reads).
-pub(crate) unsafe extern "thiscall" fn compare_nation_menu_split_in_second_part(this: usize, nation: usize) -> u8 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u8>(IDX_NATION_MENU_SPLIT_IN_SECOND_PART)(this, nation);
+pub(crate) unsafe extern "thiscall" fn compare_nation_menu_split_in_second_part(this: u32, nation: u32) -> u8 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u8>(IDX_NATION_MENU_SPLIT_IN_SECOND_PART as u32)(this, nation);
     let n = nation_menu_split_in_second_part(this, nation);
     SCOREBOARD.record(r == n, || format!("NATION_MENU_SPLIT::in_second_part(nation {:#x}) original {} rust {}", nation, r, n));
     r
@@ -589,7 +589,7 @@ pub(crate) unsafe extern "thiscall" fn compare_nation_menu_split_in_second_part(
 /// month +0x43, year +0x44 and weekday +0x46. Called by the game setup (0x828110, 0x82a9c0: load step 0x1f).
 /// Original: `key_nation_create_all_comps` (0x669180, key_nation.cpp, cdecl).
 pub(crate) unsafe extern "C" fn key_nation_create_all_comps() -> u32 {
-    for k in 0..0x23usize {
+    for k in 0..0x23u32 {
         let row = G_LEAGUE_TABLE + 72 * k;
         let n = Nation(read_usize(row));
         if !n.is_null() && n.league_selected() == 0 {
@@ -599,7 +599,7 @@ pub(crate) unsafe extern "C" fn key_nation_create_all_comps() -> u32 {
         if create == 0 {
             continue;
         }
-        let create: unsafe extern "C" fn(usize) -> u32 = core::mem::transmute(create);
+        let create: unsafe extern "C" fn(u32) -> u32 = core::mem::transmute(create as usize);
         if create(row) == 0 {
             show_error_at(0x9eaff4, 0x1dc); // "...\key_nation.cpp"
             return 0;
@@ -614,11 +614,11 @@ pub(crate) unsafe extern "C" fn key_nation_create_all_comps() -> u32 {
 /// runs; afterwards each active row's season dates are checked against the copy's (`set_key_nation_season_dates` on a
 /// copy of the row).
 pub(crate) unsafe extern "C" fn compare_key_nation_create_all_comps() -> u32 {
-    let r = original_fn::<unsafe extern "C" fn() -> u32>(IDX_KEY_NATION_CREATE_ALL_COMPS)();
+    let r = original_fn::<unsafe extern "C" fn() -> u32>(IDX_KEY_NATION_CREATE_ALL_COMPS as u32)();
     if r == 0 {
         return r;
     }
-    for k in 0..0x23usize {
+    for k in 0..0x23u32 {
         let row = G_LEAGUE_TABLE + 72 * k;
         let n = Nation(read_usize(row));
         if (!n.is_null() && n.league_selected() == 0) || read_usize(row + 8) == 0 {
@@ -626,7 +626,7 @@ pub(crate) unsafe extern "C" fn compare_key_nation_create_all_comps() -> u32 {
         }
         let mut copy = [0u8; 72];
         core::ptr::copy_nonoverlapping(row as *const u8, copy.as_mut_ptr(), 72);
-        set_key_nation_season_dates(copy.as_mut_ptr() as usize);
+        set_key_nation_season_dates(copy.as_mut_ptr() as u32);
         let (a, b) = (core::slice::from_raw_parts(row as *const u8, 72), &copy[..]);
         SCOREBOARD.record(a == b, || format!("key_nation_create_all_comps row {}: original {:02x?} rust {:02x?}", k, a, b));
     }
@@ -635,22 +635,22 @@ pub(crate) unsafe extern "C" fn compare_key_nation_create_all_comps() -> u32 {
 
 /// Sets a key nation row's season start and end dates from their day, month, year and weekday fields (see
 /// `key_nation_create_all_comps`).
-pub(crate) unsafe fn set_key_nation_season_dates(row: usize) {
+pub(crate) unsafe fn set_key_nation_season_dates(row: u32) {
     let mut t = [0u8; 8];
     for (date, parts) in [(key_nation_record::START_DATE, 0x32), (key_nation_record::END_DATE, 0x41)] {
         let mut d = [0u16; 4];
         let built = exe::date_date_549f70(&mut d, read_u16(row + parts) as u32, read_u8(row + parts + 2) as u32,
             read_u16(row + parts + 3) as u32, read_u16(row + parts + 5) as u32);
-        exe::date_operator_3d(row + date, t.as_mut_ptr() as usize, built);
+        exe::date_operator_3d(row + date, t.as_mut_ptr() as u32, built);
     }
 }
 
 /// The day a nation's month award moves on to the next season: today's day word (signed) is the season end day of the
 /// nation's key nation record (`key_nation_record::SEASON_END_DAY` of `G_LEAGUE_TABLE` at
 /// `exe::key_nation_index_of_nation`).
-pub(crate) unsafe fn is_season_end_day(nation: usize, today: usize) -> bool {
-    let k = exe::key_nation_index_of_nation(nation) as isize;
-    read_i16(today) as i32 == read_u16((G_LEAGUE_TABLE as isize + k * 0x48) as usize + key_nation_record::SEASON_END_DAY) as i32
+pub(crate) unsafe fn is_season_end_day(nation: u32, today: u32) -> bool {
+    let k = exe::key_nation_index_of_nation(nation) as i32;
+    read_i16(today) as i32 == read_u16((G_LEAGUE_TABLE as i32 + k * 0x48) as u32 + key_nation_record::SEASON_END_DAY) as i32
 }
 
 /// Fills the table of the 35 key nations (`G_LEAGUE_TABLE`, 72-byte rows) for a new game; returns 1, or 0 without the
@@ -676,7 +676,7 @@ pub(crate) unsafe extern "C" fn key_nation_build_table() -> u32 {
     }
     core::ptr::write_bytes(G_LEAGUE_TABLE as *mut u8, 0, 0x23 * 72);
     for (k, row) in KEY_NATION_ROWS.iter().enumerate() {
-        let at = G_LEAGUE_TABLE + 72 * k;
+        let at = G_LEAGUE_TABLE + ((72 * k) as u32);
         if row.nation != 0 {
             write_usize(at, keyed_record(G_NATION_TABLE, row.nation, nation::SIZE));
         }
@@ -705,11 +705,11 @@ pub(crate) unsafe extern "C" fn key_nation_build_table() -> u32 {
 /// Comparer for `key_nation_build_table`: the table (35 x 72 bytes) and the return, side by side (the routine only
 /// writes the table). Without the nation data (the "Error" box): only the original.
 pub(crate) unsafe extern "C" fn compare_key_nation_build_table() -> u32 {
-    let o = original_fn::<unsafe extern "C" fn() -> u32>(IDX_KEY_NATION_BUILD_TABLE);
+    let o = original_fn::<unsafe extern "C" fn() -> u32>(IDX_KEY_NATION_BUILD_TABLE as u32);
     if read_usize(G_NATION_TABLE) == 0 {
         return o();
     }
-    let (r, n, equal, mo, mr) = crate::comparison::side_by_side(&[(G_LEAGUE_TABLE, 0x23 * 72)], || o(), || key_nation_build_table());
+    let (r, n, equal, mo, mr) = crate::comparison::side_by_side(&[(G_LEAGUE_TABLE as usize as u32, 0x23 * 72)], || o(), || key_nation_build_table());
     SCOREBOARD.record(equal && r == n, || format!("key_nation_build_table original {} rust {}: {:?}", r, n, first_differences(&mo, &mr)));
     r
 }
@@ -717,7 +717,7 @@ pub(crate) unsafe extern "C" fn compare_key_nation_build_table() -> u32 {
 /// Builds one key nation entry (72 bytes): only its season start (`key_nation_record::START_DATE`) and end
 /// (`key_nation_record::END_DATE`) dates (`Date::Date` empty). Returns the entry.
 /// Original: `KEY_NATION::KEY_NATION` (0x667100, key_nation.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn construct_key_nation(this: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_key_nation(this: u32) -> u32 {
     exe::date_date_54a110(this + key_nation_record::START_DATE);
     exe::date_date_54a110(this + key_nation_record::END_DATE); // sx12b_3: the end date
     covered!("sx12b_3 key nation entry");
@@ -725,26 +725,26 @@ pub(crate) unsafe extern "thiscall" fn construct_key_nation(this: usize) -> usiz
 }
 
 /// Comparer for `construct_key_nation`: the entry, side by side.
-pub(crate) unsafe extern "thiscall" fn compare_construct_key_nation(this: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> usize>(IDX_CONSTRUCT_KEY_NATION);
-    let (r, n, equal, mo, mr) = crate::comparison::side_by_side_light(&[(this, 72)], || o(this), || construct_key_nation(this));
+pub(crate) unsafe extern "thiscall" fn compare_construct_key_nation(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_CONSTRUCT_KEY_NATION as u32);
+    let (r, n, equal, mo, mr) = crate::comparison::side_by_side_light(&[(this as usize as u32, 72)], || o(this), || construct_key_nation(this));
     SCOREBOARD.record(equal && r == n, || format!("KEY_NATION::KEY_NATION({:#x}): {:?}", this, first_differences(&mo, &mr)));
     r
 }
 
 /// The record of a fixed key in a database table of `size`-byte records (`table` holds the table's address): table +
 /// key x size, in 32-bit arithmetic as the original.
-pub(crate) unsafe fn keyed_record(table: usize, key: usize, size: usize) -> usize {
-    read_usize(table).wrapping_add((read_i32(key) as usize).wrapping_mul(size))
+pub(crate) unsafe fn keyed_record(table: u32, key: u32, size: u32) -> u32 {
+    read_usize(table).wrapping_add((read_i32(key) as u32).wrapping_mul(size))
 }
 
 /// Writes a season date into a key nation row: `Date::Date` (0x549f70) of day, month, year and weekday into a
 /// temporary, then `Date::operator=` into the row.
-pub(crate) unsafe fn write_key_nation_date(at: usize, d: KeyNationDate) {
+pub(crate) unsafe fn write_key_nation_date(at: u32, d: KeyNationDate) {
     let year = read_u16(G_CURRENT_DATE_YEAR).wrapping_add(d.next_year as u16);
     let (mut built, mut tmp) = ([0u16; 4], [0u8; 8]);
     let p = exe::date_date_549f70(&mut built, d.day, d.month, year as u32, d.weekday as u32);
-    exe::date_operator_3d(at, tmp.as_mut_ptr() as usize, p);
+    exe::date_operator_3d(at, tmp.as_mut_ptr() as u32, p);
 }
 
 /// The rows of the key nation table, in order (the original writes them one by one, unrolled).
@@ -857,21 +857,21 @@ pub(crate) const KEY_NATION_ROWS: [KeyNationRow; 0x23] = [
 ];
 
 /// The cup comp pointer (+0x1e) and the league cup comp pointer (+0x22) of a key nation row.
-pub(crate) const KEY_NATION_CUP: usize = 0x1e;
+pub(crate) const KEY_NATION_CUP: u32 = 0x1e;
 
-pub(crate) const KEY_NATION_LEAGUE_CUP: usize = 0x22;
+pub(crate) const KEY_NATION_LEAGUE_CUP: u32 = 0x22;
 
 /// One of the 35 rows `key_nation_build_table` writes: the nation (`KEY_NATION_*`, 0 = none) or continent
 /// (`KEY_CONTINENT_*`), the competition creation function (an exe address), the season end (day and month of 2001),
 /// the split season flag, the cup and league cup (`KEY_CLUB_COMP_*`, 0 = none) and the season start and end dates.
 pub(crate) struct KeyNationRow {
-    pub(crate) nation: usize,
-    pub(crate) continent: usize,
-    pub(crate) create: usize,
+    pub(crate) nation: u32,
+    pub(crate) continent: u32,
+    pub(crate) create: u32,
     pub(crate) season_end: Option<(u32, u32)>,
     pub(crate) split_season: bool,
-    pub(crate) cup: usize,
-    pub(crate) league_cup: usize,
+    pub(crate) cup: u32,
+    pub(crate) league_cup: u32,
     pub(crate) start: KeyNationDate,
     pub(crate) end: KeyNationDate,
 }
@@ -883,13 +883,13 @@ pub(crate) struct KeyNationRow {
 /// (key_nation.cpp line 0x30b) and returns 0. A null club or a national team (`exe::database_is_national_team`): the
 /// plain year. Year 0: the season of today (`write_season_label`).
 /// Original: `key_nation_format_club_season` (0x669630, key_nation.cpp, cdecl).
-pub(crate) unsafe extern "C" fn key_nation_format_club_season(year: u32, club: usize, text: usize, size: i32) -> u32 {
+pub(crate) unsafe extern "C" fn key_nation_format_club_season(year: u32, club: u32, text: u32, size: i32) -> u32 {
     if text == 0 || size < 0xa {
         show_error_at(0x9eaff4, 0x30b); // "...\key_nation.cpp"
         return 0;
     }
     let row = if club != 0 && exe::database_is_national_team(club) == 0 {
-        Some(KeyNationRecord(G_LEAGUE_TABLE.wrapping_add((exe::key_nation_index_of_club(club) as i8 as isize * 72) as usize)))
+        Some(KeyNationRecord(G_LEAGUE_TABLE.wrapping_add((exe::key_nation_index_of_club(club) as i8 as i32 * 72) as u32)))
     } else {
         None
     };
@@ -903,7 +903,7 @@ pub(crate) unsafe extern "C" fn key_nation_format_club_season(year: u32, club: u
 /// `key_nation_format_comp_season(year, comp, text, size)`: a null text or a size under 10 shows the "Error" box
 /// (key_nation.cpp line 0x350) and returns 0. A null competition: the plain year. Year 0: the season of today.
 /// Original: `key_nation_format_comp_season` (0x6697c0, key_nation.cpp, cdecl).
-pub(crate) unsafe extern "C" fn key_nation_format_comp_season(year: u32, comp: usize, text: usize, size: i32) -> u32 {
+pub(crate) unsafe extern "C" fn key_nation_format_comp_season(year: u32, comp: u32, text: u32, size: i32) -> u32 {
     if text == 0 || size < 0xa {
         show_error_at(0x9eaff4, 0x350);
         return 0;
@@ -911,7 +911,7 @@ pub(crate) unsafe extern "C" fn key_nation_format_comp_season(year: u32, comp: u
     let row = if comp != 0 {
         match exe::key_nation_index_of_comp(comp) as i8 {
             0 | 1 => None, // the world rows
-            k => Some(KeyNationRecord(G_LEAGUE_TABLE.wrapping_add((k as isize * 72) as usize))),
+            k => Some(KeyNationRecord(G_LEAGUE_TABLE.wrapping_add((k as i32 * 72) as u32))),
         }
     } else {
         None
@@ -929,7 +929,7 @@ pub(crate) unsafe extern "C" fn key_nation_format_comp_season(year: u32, comp: u
 /// C", Portugal and Spain "Second Division B", Sweden "Second Division" (each through the game's text formatter, only
 /// with a text); any other nation: 0.
 /// Original: `key_nation_extra_division_name` (0x669f50, key_nation.cpp, cdecl).
-pub(crate) unsafe extern "C" fn key_nation_extra_division_name(nation: usize, text: usize, size: i32) -> u32 {
+pub(crate) unsafe extern "C" fn key_nation_extra_division_name(nation: u32, text: u32, size: i32) -> u32 {
     if nation == 0 {
         return 0;
     }
@@ -960,23 +960,23 @@ pub(crate) unsafe extern "C" fn key_nation_extra_division_name(nation: usize, te
 
 /// Comparer for `key_nation_format_club_season` (also only the original when `key_nation_index_of_club` would show its
 /// box).
-pub(crate) unsafe extern "C" fn compare_key_nation_format_club_season(year: u32, club: usize, text: usize, size: i32) -> u32 {
-    let o = original_fn::<unsafe extern "C" fn(u32, usize, usize, i32) -> u32>(IDX_KEY_NATION_FORMAT_CLUB_SEASON);
+pub(crate) unsafe extern "C" fn compare_key_nation_format_club_season(year: u32, club: u32, text: u32, size: i32) -> u32 {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32, u32, i32) -> u32>(IDX_KEY_NATION_FORMAT_CLUB_SEASON as u32);
     let boxed = text == 0 || size < 0xa || (club != 0 && hits_key_nation_error(Club(club))); // the "Error" boxes
     compare_label_writer("key_nation_format_club_season", text, boxed, || o(year, club, text, size),
         |t| key_nation_format_club_season(year, club, t, size))
 }
 
 /// Comparer for `key_nation_format_comp_season`.
-pub(crate) unsafe extern "C" fn compare_key_nation_format_comp_season(year: u32, comp: usize, text: usize, size: i32) -> u32 {
-    let o = original_fn::<unsafe extern "C" fn(u32, usize, usize, i32) -> u32>(IDX_KEY_NATION_FORMAT_COMP_SEASON);
+pub(crate) unsafe extern "C" fn compare_key_nation_format_comp_season(year: u32, comp: u32, text: u32, size: i32) -> u32 {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32, u32, i32) -> u32>(IDX_KEY_NATION_FORMAT_COMP_SEASON as u32);
     compare_label_writer("key_nation_format_comp_season", text, text == 0 || size < 0xa, || o(year, comp, text, size),
         |t| key_nation_format_comp_season(year, comp, t, size))
 }
 
 /// Comparer for `key_nation_extra_division_name`.
-pub(crate) unsafe extern "C" fn compare_key_nation_extra_division_name(nation: usize, text: usize, size: i32) -> u32 {
-    let o = original_fn::<unsafe extern "C" fn(usize, usize, i32) -> u32>(IDX_KEY_NATION_EXTRA_DIVISION_NAME);
+pub(crate) unsafe extern "C" fn compare_key_nation_extra_division_name(nation: u32, text: u32, size: i32) -> u32 {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32, i32) -> u32>(IDX_KEY_NATION_EXTRA_DIVISION_NAME as u32);
     compare_label_writer("key_nation_extra_division_name", text, nation != 0 && text != 0 && size < 0x14, || o(nation, text, size),
         |t| key_nation_extra_division_name(nation, t, size))
 }
@@ -986,14 +986,14 @@ pub(crate) unsafe extern "C" fn compare_key_nation_extra_division_name(nation: u
 /// `atexit`.
 /// Original: `key_nation_static_init` (0x6670b0, key_nation.cpp, cdecl).
 pub(crate) unsafe extern "C" fn key_nation_static_init() {
-    exe::crt_vector_constructor_iterator(G_LEAGUE_TABLE, 72, 0x23, 0x667100usize, 0x5a53c0usize); // KEY_NATION::KEY_NATION, the empty destructor
-    exe::crt_atexit(0x6670e0usize); // key_nation_static_destroy
+    exe::crt_vector_constructor_iterator(G_LEAGUE_TABLE, 72, 0x23, 0x667100u32, 0x5a53c0u32); // KEY_NATION::KEY_NATION, the empty destructor
+    exe::crt_atexit(0x6670e0u32); // key_nation_static_destroy
 }
 
 /// Destroys the 35 static key nation entries at program exit (the vector iterator with the empty destructor).
 /// Original: `key_nation_static_destroy` (0x6670e0, key_nation.cpp, cdecl).
 pub(crate) unsafe extern "C" fn key_nation_static_destroy() {
-    exe::crt_vector_destructor_iterator(G_LEAGUE_TABLE, 72, 0x23, 0x5a53c0usize);
+    exe::crt_vector_destructor_iterator(G_LEAGUE_TABLE, 72, 0x23, 0x5a53c0u32);
 }
 
 /// Deletes the competitions of every key nation row: each row's comp objects (+0x10, +0xc of them) are deleted by their
@@ -1001,19 +1001,19 @@ pub(crate) unsafe extern "C" fn key_nation_static_destroy() {
 /// zeroed. Rows without an array are left alone.
 /// Original: `key_nation_delete_all_comps` (0x669290, key_nation.cpp, cdecl).
 pub(crate) unsafe extern "C" fn key_nation_delete_all_comps() {
-    for k in 0..0x23usize {
+    for k in 0..0x23u32 {
         let row = G_LEAGUE_TABLE + 72 * k;
         if read_usize(row + key_nation_record::COMP_LIST) == 0 {
             continue; // 0x10: the row's comp array, +0xc its count
         }
         let mut i = 0;
         while i < read_i32(row + key_nation_record::COMP_COUNT) {
-            let slot = read_usize(row + key_nation_record::COMP_LIST) + 4 * i as usize;
+            let slot = read_usize(row + key_nation_record::COMP_LIST) + 4 * i as u32;
             let comp = read_usize(slot);
             if comp != 0 {
-                let delete: unsafe extern "thiscall" fn(usize, u32) -> usize = core::mem::transmute(read_usize(read_usize(comp)));
+                let delete: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(read_usize(read_usize(comp)) as usize);
                 delete(comp, 1);
-                write_usize(read_usize(row + key_nation_record::COMP_LIST) + 4 * i as usize, 0);
+                write_usize(read_usize(row + key_nation_record::COMP_LIST) + 4 * i as u32, 0);
             }
             i += 1;
         }
@@ -1025,22 +1025,22 @@ pub(crate) unsafe extern "C" fn key_nation_delete_all_comps() {
 
 /// Comparer for `key_nation_static_init`: only the original (the atexit registration does not run twice).
 pub(crate) unsafe extern "C" fn compare_key_nation_static_init() {
-    original_fn::<unsafe extern "C" fn()>(IDX_KEY_NATION_STATIC_INIT)()
+    original_fn::<unsafe extern "C" fn()>(IDX_KEY_NATION_STATIC_INIT as u32)()
 }
 
 /// Comparer for `key_nation_static_destroy`: only the original (program exit).
 pub(crate) unsafe extern "C" fn compare_key_nation_static_destroy() {
-    original_fn::<unsafe extern "C" fn()>(IDX_KEY_NATION_STATIC_DESTROY)()
+    original_fn::<unsafe extern "C" fn()>(IDX_KEY_NATION_STATIC_DESTROY as u32)()
 }
 
 /// Comparer for `key_nation_delete_all_comps`: it deletes the competitions: only the original runs.
 pub(crate) unsafe extern "C" fn compare_key_nation_delete_all_comps() {
-    original_fn::<unsafe extern "C" fn()>(IDX_KEY_NATION_DELETE_ALL_COMPS)()
+    original_fn::<unsafe extern "C" fn()>(IDX_KEY_NATION_DELETE_ALL_COMPS as u32)()
 }
 
 /// Writes "{year}/{(year + 1) mod 10}" for a season spanning two years, else "{year}"; a year 0 means the season of
 /// today, the year before when today is before the row's season end day (`key_nation_record::SEASON_END_DAY`).
-pub(crate) unsafe fn write_season_label(text: usize, year: u16, row: Option<KeyNationRecord>) {
+pub(crate) unsafe fn write_season_label(text: u32, year: u16, row: Option<KeyNationRecord>) {
     match row.filter(|r| r.split_season_flag() != 0) {
         Some(r) => {
             let mut y = year;
@@ -1068,13 +1068,13 @@ pub(crate) unsafe fn write_season_label(text: usize, year: u16, row: Option<KeyN
 /// Runs a label writer side by side: the original into the caller's text, the copy into a local one; the strings and
 /// the returns compared. `boxed` (the "Error" box) or no text: only the original (and the return, when there is no
 /// text).
-pub(crate) unsafe fn compare_label_writer(name: &str, text: usize, boxed: bool, original: impl FnOnce() -> u32, copy: impl FnOnce(usize) -> u32) -> u32 {
+pub(crate) unsafe fn compare_label_writer(name: &str, text: u32, boxed: bool, original: impl FnOnce() -> u32, copy: impl FnOnce(u32) -> u32) -> u32 {
     if boxed {
         return original();
     }
     let r = original();
     let mut local = [0u8; 0x100];
-    let n = copy(if text == 0 { 0 } else { local.as_mut_ptr() as usize });
+    let n = copy(if text == 0 { 0 } else { local.as_mut_ptr() as u32 });
     let a: &[u8] = if text == 0 { &[] } else { core::ffi::CStr::from_ptr(text as *const core::ffi::c_char).to_bytes() };
     let b: &[u8] = if text == 0 { &[] } else { core::ffi::CStr::from_ptr(local.as_ptr() as *const core::ffi::c_char).to_bytes() };
     SCOREBOARD.record(r == n && a == b, || format!("{} original {} {:?} rust {} {:?}", name, r, String::from_utf8_lossy(a), n, String::from_utf8_lossy(b)));
@@ -1083,14 +1083,14 @@ pub(crate) unsafe fn compare_label_writer(name: &str, text: usize, boxed: bool, 
 
 /// Comparer of a label writer: the original writes into `out`, the copy into a local buffer that starts with the same
 /// bytes; the `size` bytes (at most 0x200) must match.
-pub(crate) unsafe fn compare_label_writer_into(name: &str, out: usize, size: u32, original: impl FnOnce(), copy: impl FnOnce(usize)) {
-    let n = if out != 0 { (size as i16).clamp(0, 0x200) as usize } else { 0 };
+pub(crate) unsafe fn compare_label_writer_into(name: &str, out: u32, size: u32, original: impl FnOnce(), copy: impl FnOnce(u32)) {
+    let n = if out != 0 { (size as i16).clamp(0, 0x200) as u32 } else { 0 };
     let mut local = [0u8; 0x200];
     if n != 0 {
-        core::ptr::copy_nonoverlapping(out as *const u8, local.as_mut_ptr(), n);
+        core::ptr::copy_nonoverlapping(out as *const u8, local.as_mut_ptr(), n as usize);
     }
     original();
-    copy(if out != 0 { local.as_mut_ptr() as usize } else { 0 });
-    let o = if n != 0 { core::slice::from_raw_parts(out as *const u8, n) } else { &[] };
-    SCOREBOARD.record(o == &local[..n], || format!("{}: original {:?} rust {:?}", name, String::from_utf8_lossy(o), String::from_utf8_lossy(&local[..n])));
+    copy(if out != 0 { local.as_mut_ptr() as u32 } else { 0 });
+    let o = if n != 0 { core::slice::from_raw_parts(out as *const u8, n as usize) } else { &[] };
+    SCOREBOARD.record(o == &local[..n as usize], || format!("{}: original {:?} rust {:?}", name, String::from_utf8_lossy(o), String::from_utf8_lossy(&local[..n as usize])));
 }

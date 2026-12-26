@@ -13,7 +13,7 @@ use super::*;
 /// Comp_Stats::Comp_Stats; null: the box of line 0x5f). Unlike the other Scottish cups, neither the entrants (they come
 /// when the season starts: `ScoLgeCup::update_for_date`) nor the predicted positions. Returns this.
 /// Original: `ScoLgeCup::ScoLgeCup` (0x7ef9e0, sco_lge_cup.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_sco_lge_cup(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_sco_lge_cup(this: u32, year: u32, record: u32) -> u32 {
     let this = League(this);
     let cup = Cup(this.addr());
     exe::new_cup(cup);
@@ -43,7 +43,7 @@ pub(crate) unsafe extern "thiscall" fn construct_sco_lge_cup(this: usize, year: 
         return this.addr();
     }
     write_u32(this.addr() + cup::PRIZE_FUND, 0xf4240);
-    let rounds: unsafe extern "thiscall" fn(usize, u32, usize, usize, u32) -> usize = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE));
+    let rounds: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE)) as usize);
     let table = rounds(this.addr(), 0xffff_ffff, this.addr() + cup::ROUND_COUNT, this.addr() + cup::STAGE_LABEL, 0);
     write_usize(this.addr() + cup::ROUND_TABLE, table);
     if exe::cup_map_fixture_tree(this) == 0 {
@@ -61,9 +61,9 @@ pub(crate) unsafe extern "thiscall" fn construct_sco_lge_cup(this: usize, year: 
 
 /// Comparer for `construct_sco_lge_cup`: only the original runs (it allocates); then the plan: this, the vtable, the
 /// year, the record, the discipline rule, the bench and, in a new career, the 40 teams, the prize fund and the rounds.
-pub(crate) unsafe extern "thiscall" fn compare_construct_sco_lge_cup(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn compare_construct_sco_lge_cup(this: u32, year: u32, record: u32) -> u32 {
     let this = League(this);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_SCO_LGE_CUP);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_SCO_LGE_CUP as u32);
     let loaded = league_will_load_saved_state(record);
     let r = o(this.addr(), year, record);
     let mut ok = r == this.addr() && read_usize(this.addr()) == 0x96f568 && built_year_ok(read_u16(this.addr() + cup::YEAR), year as u16) && this.competition().addr() == record
@@ -83,14 +83,14 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_sco_lge_cup(this: usize
 /// after; no prize per round. Outside stage −1 it writes nothing and returns 0; out of memory, the box of line 0xa0 and
 /// 0 (`eng_cc_cup_create_single_stage_round_table`)
 /// Original: `ScoLgeCup::create_round_table` (0x7efcb0, sco_lge_cup.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn sco_lge_cup_create_round_table(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn sco_lge_cup_create_round_table(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> u32 {
     let t = scottish_league_cup_rounds(read_i8(this + eng_cc_cup::EUROPEAN_ENTRANT_COUNT) as i16, Cup(this).year() == 0x7cf);
     eng_cc_cup_create_single_stage_round_table(Cup(this), stage, rounds, extra, out, &t, 0xa7af38, 0xa0, "mwb_16 scottish league cup rounds")
 }
 
 /// Comparer for `sco_lge_cup_create_round_table` (side by side, the written rounds).
-pub(crate) unsafe extern "thiscall" fn compare_sco_lge_cup_create_round_table(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_SCO_LGE_CUP_CREATE_ROUND_TABLE);
+pub(crate) unsafe extern "thiscall" fn compare_sco_lge_cup_create_round_table(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_SCO_LGE_CUP_CREATE_ROUND_TABLE as u32);
     compare_cup_round_table("sco_lge_cup_create_round_table", stage, rounds, extra, out, || o(this, stage, rounds, extra, out),
         |r, e, s| sco_lge_cup_create_round_table(this, stage, r, e, s))
 }
@@ -102,7 +102,7 @@ pub(crate) unsafe extern "thiscall" fn compare_sco_lge_cup_create_round_table(th
 /// +0x5c) are built, after a box returning 0; then, every day, the cup update (Cup::update_for_date 0x51f890, the same
 /// arguments), whose eax it returns
 /// Original: `ScoLgeCup::update_for_date` (0x7f0230, sco_lge_cup.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn sco_lge_cup_update_for_date(this: usize, today: usize, stage: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn sco_lge_cup_update_for_date(this: u32, today: u32, stage: u32) -> u32 {
     let cup = Cup(this);
     if read_u32(this + cup::SEASON_SET_UP) == 0 && read_i16(read_usize(G_UEFA_SEEDING) + uefa_seeding::SEASON_YEAR) as u16 as i32 == cup.year() as i32 && stage != 0 {
         free_season_tables(cup);
@@ -110,7 +110,7 @@ pub(crate) unsafe extern "thiscall" fn sco_lge_cup_update_for_date(this: usize, 
         write_u32(this + cup::SEASON_SET_UP, 1);
         // simplification: in the message boxes the original zeroes only al (the rest of eax comes from the box); the
         // caller reads the byte
-        let entrants: unsafe extern "thiscall" fn(usize) -> i32 = core::mem::transmute(FN_SCOLGECUP_COLLECT_ENTRANTS);
+        let entrants: unsafe extern "thiscall" fn(u32) -> i32 = core::mem::transmute(FN_SCOLGECUP_COLLECT_ENTRANTS as usize);
         if entrants(this) < 0 {
             show_error_at(0xa7af38, 0x15e);
             return 0;
@@ -130,8 +130,8 @@ pub(crate) unsafe extern "thiscall" fn sco_lge_cup_update_for_date(this: usize, 
 
 /// Comparer for `sco_lge_cup_update_for_date`: only the original runs (it frees, rebuilds, draws and plays); the plan:
 /// `cup::SEASON_SET_UP` goes to 1 when the season was due, otherwise it stays.
-pub(crate) unsafe extern "thiscall" fn compare_sco_lge_cup_update_for_date(this: usize, today: usize, stage: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> u32>(IDX_SCO_LGE_CUP_UPDATE_FOR_DATE);
+pub(crate) unsafe extern "thiscall" fn compare_sco_lge_cup_update_for_date(this: u32, today: u32, stage: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_SCO_LGE_CUP_UPDATE_FOR_DATE as u32);
     let before = read_u32(this + cup::SEASON_SET_UP);
     let due = before == 0 && read_i16(read_usize(G_UEFA_SEEDING) + uefa_seeding::SEASON_YEAR) as u16 as i32 == Cup(this).year() as i32 && stage != 0;
     let r = o(this, today, stage);
@@ -146,7 +146,7 @@ pub(crate) unsafe extern "thiscall" fn compare_sco_lge_cup_update_for_date(this:
 /// in the day update); then the rounds (virtual +0x8c; negative: the box of line 0x288 and 0) and the fixture tree
 /// (virtual +0x94; negative: 0x28f and 0), whose eax it returns (no predicted positions here)
 /// Original: `ScoLgeCup::start_new_season` (0x7f0930, sco_lge_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn sco_lge_cup_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn sco_lge_cup_start_new_season(this: u32) -> u32 {
     let this = League(this);
     let cup = Cup(this.addr());
     write_u32(this.addr() + cup::SEASON_CLOSED, 0);
@@ -160,10 +160,10 @@ pub(crate) unsafe extern "thiscall" fn sco_lge_cup_start_new_season(this: usize)
     if cup.tie_tables() != 0 {
         let mut i = 0i32;
         while i < cup.round_count() as i32 {
-            let p = read_usize(cup.tie_tables() + i as usize * 4);
+            let p = read_usize(cup.tie_tables() + i as u32 * 4);
             if p != 0 {
                 exe::crt_free(p);
-                write_u32(cup.tie_tables() + i as usize * 4, 0);
+                write_u32(cup.tie_tables() + i as u32 * 4, 0);
             }
             i += 1;
         }
@@ -202,8 +202,8 @@ pub(crate) unsafe extern "thiscall" fn sco_lge_cup_start_new_season(this: usize)
 
 /// Comparer for `sco_lge_cup_start_new_season`: only the original runs (it frees and reallocates); the year went up by
 /// one.
-pub(crate) unsafe extern "thiscall" fn compare_sco_lge_cup_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_SCO_LGE_CUP_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_sco_lge_cup_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_SCO_LGE_CUP_START_NEW_SEASON as u32);
     compare_cup_new_season("sco_lge_cup_start_new_season", Cup(this), || o(this))
 }
 
@@ -243,7 +243,7 @@ pub(crate) const SCOTTISH_LEAGUE_CUP_ROUNDS: [EngCcCupCupRound; 6] = [
 /// Reads the Scottish League Cup's own data from its temporary file: the byes byte (+0xb2, the clubs in the European
 /// cups) (`exe::crt_fread` of 1 byte, cdecl); a short read: the box of line 0x2b8 of sco_lge_cup.cpp and 0. Returns 1.
 /// Original: `ScoLgeCup::load_extra_data` (0x7f0ae0, sco_lge_cup.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn sco_lge_cup_load_extra_data(this: usize, file: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn sco_lge_cup_load_extra_data(this: u32, file: u32) -> u32 {
     if exe::crt_fread(this + sco_lge_cup::EUROPEAN_ENTRANT_COUNT, 1, 1, file) != 1 {
         show_error_at(0xa7af38, 0x2b8);
         return 0;
@@ -252,29 +252,29 @@ pub(crate) unsafe extern "thiscall" fn sco_lge_cup_load_extra_data(this: usize, 
     1
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_sco_lge_cup_load_extra_data(this: usize, file: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_SCO_LGE_CUP_LOAD_EXTRA_DATA);
+pub(crate) unsafe extern "thiscall" fn compare_sco_lge_cup_load_extra_data(this: u32, file: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_SCO_LGE_CUP_LOAD_EXTRA_DATA as u32);
     compare_cup_extra_data_load("sco_lge_cup_load_extra_data", this, file, &[(0xb2, 1)], || o(this, file), || sco_lge_cup_load_extra_data(this, file))
 }
 
 /// Destroys the Scottish League Cup (`drop_national_cup`).
 /// Original: `ScoLgeCup::~ScoLgeCup` (0x7efbe0, sco_lge_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_sco_lge_cup(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_sco_lge_cup(this: u32) {
     drop_national_cup(this, 0x96f568);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_sco_lge_cup(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_SCO_LGE_CUP)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_sco_lge_cup(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_SCO_LGE_CUP as u32)(this)
 }
 
 /// The scalar deleting destructor of the Scottish League Cup: `ScoLgeCup::~ScoLgeCup` and, with bit 0 of `flags`, the object (`delete_through`).
 /// Original: `ScoLgeCup::scalar_deleting_destructor` (0x7efbc0, sco_lge_cup.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_sco_lge_cup(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_sco_lge_cup(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x7efbe0)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_sco_lge_cup(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_SCO_LGE_CUP)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_sco_lge_cup(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_SCO_LGE_CUP as u32)(this, flags)
 }
 
 /// rule: the Scottish League Cup takes 40 clubs in 1999 and 42 after: the four Scottish divisions from the Third up
@@ -298,23 +298,23 @@ pub(crate) unsafe extern "thiscall" fn compare_delete_sco_lge_cup(this: usize, f
 /// The original reads the relegated club's last division without checking it (a club of the First with no last
 /// division would crash it); the copy treats it as not relegated.
 /// Original: `ScoLgeCup::collect_entrants` (0x7f0400, sco_lge_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn sco_lge_cup_collect_entrants(this: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn sco_lge_cup_collect_entrants(this: u32) -> i32 {
     collect_scottish_league_cup_entrants(Cup(this)).0
 }
 
 /// Comparer for `sco_lge_cup_collect_entrants`: side by side over the team count and the byes byte, the return and the
 /// list (`eng_cc_cup_compare_entrant_list`, the copy's list freed).
-pub(crate) unsafe extern "thiscall" fn compare_sco_lge_cup_collect_entrants(this: usize) -> i32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> i32>(IDX_SCO_LGE_CUP_COLLECT_ENTRANTS);
+pub(crate) unsafe extern "thiscall" fn compare_sco_lge_cup_collect_entrants(this: u32) -> i32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> i32>(IDX_SCO_LGE_CUP_COLLECT_ENTRANTS as u32);
     let cup = Cup(this);
     eng_cc_cup_compare_entrant_list("sco_lge_cup_collect_entrants", cup, &[(this + cup::TEAM_COUNT, 2), (this + sco_lge_cup::EUROPEAN_ENTRANT_COUNT, 1)], || o(this),
-        || collect_scottish_league_cup_entrants(cup), |_, n| 6 * n.max(0) as usize)
+        || collect_scottish_league_cup_entrants(cup), |_, n| 6 * n.max(0) as u32)
 }
 
 /// One pass of the Scottish League Cup entrants over the club table: each club of `division` that is not in the
 /// Champions League nor the UEFA Cup enters at slot `k` with the class `class(club)`. With `limited`, the pass stops
 /// once the list is full; without it (the first three passes) the original does not check the list size.
-pub(crate) unsafe fn sco_lge_cup_enter_division(this: Cup, k: &mut i32, division: usize, limited: bool, class: impl Fn(Club) -> u8) {
+pub(crate) unsafe fn sco_lge_cup_enter_division(this: Cup, k: &mut i32, division: u32, limited: bool, class: impl Fn(Club) -> u8) {
     let mut i: i16 = 0;
     while (i as i32) < read_i32(G_CLUB_COUNT) {
         if limited && *k >= this.team_count() as i32 {
@@ -369,7 +369,7 @@ pub(crate) unsafe fn collect_scottish_league_cup_entrants(this: Cup) -> (i32, i3
         }
         i = i.wrapping_add(1);
     }
-    exe::crt_qsort(this.team_table(), (this.team_count() as i32 - read_u8(byes) as i8 as i32) as u32, 6, 0x522190usize);
+    exe::crt_qsort(this.team_table(), (this.team_count() as i32 - read_u8(byes) as i8 as i32) as u32, 6, 0x522190u32);
     while (read_u8(byes) as i8) > 7 {
         let count = read_u8(byes) as i8 as i32;
         let start = (k - count) as i16;
@@ -378,8 +378,8 @@ pub(crate) unsafe fn collect_scottish_league_cup_entrants(this: Cup) -> (i32, i3
         let mut c = start;
         if (c as i32) < k {
             while (c as i32) < k {
-                let club = Club(read_usize(this.team_table() + c as usize * 6));
-                let cup = Competition(read_usize(G_CLUB_COMP_TABLE).wrapping_add((club.continental_comp_id() as usize).wrapping_mul(0x6b)));
+                let club = Club(read_usize(this.team_table() + c as u32 * 6));
+                let cup = Competition(read_usize(G_CLUB_COMP_TABLE).wrapping_add((club.continental_comp_id() as u32).wrapping_mul(0x6b)));
                 if cup.reputation() < lowest {
                     lowest = cup.reputation();
                     best = c as i32;
@@ -392,8 +392,8 @@ pub(crate) unsafe fn collect_scottish_league_cup_entrants(this: Cup) -> (i32, i3
             break;
         }
         covered!("cx03_8 european bye given up");
-        let first = this.team_table() + (k - count) as usize * 6;
-        let other = this.team_table() + (best as i16) as usize * 6;
+        let first = this.team_table() + (k - count) as u32 * 6;
+        let other = this.team_table() + (best as i16) as u32 * 6;
         let club = read_usize(first);
         write_usize(first, read_usize(other));
         write_usize(other, club);
@@ -410,6 +410,6 @@ pub(crate) unsafe fn collect_scottish_league_cup_entrants(this: Cup) -> (i32, i3
 
 /// Whether the club plays in the Champions League or the UEFA Cup this season (`club.continental_comp_id()`).
 pub(crate) unsafe fn in_uefa_club_cups(c: Club) -> bool {
-    let id = c.continental_comp_id() as usize;
+    let id = c.continental_comp_id() as u32;
     id == read_usize(KEY_CLUB_COMP_UEFA_EUROPEAN_CHAMPIONS_LEAGUE) || id == read_usize(KEY_CLUB_COMP_UEFA_CUP)
 }

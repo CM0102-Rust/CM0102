@@ -91,22 +91,22 @@ impl Scoreboard {
 
 /// Copy of memory regions (address, size).
 #[derive(Clone, PartialEq, Eq, Debug)]
-pub struct MemorySnapshot(pub Vec<(usize, Vec<u8>)>);
+pub struct MemorySnapshot(pub Vec<(u32, Vec<u8>)>);
 
 /// Returned snapshot buffers (snapshots of the whole engine are 63 KB and used to be allocated and freed
 /// on every comparison: most of the comparison mode's time).
 /// Buffers returned by the snapshots (reused instead of allocating and freeing on every comparison).
 static SPARE: std::sync::Mutex<Vec<Vec<u8>>> = std::sync::Mutex::new(Vec::new());
 
-fn buffer(n: usize) -> Vec<u8> {
+fn buffer(n: u32) -> Vec<u8> {
     let mut spare = SPARE.lock().unwrap_or_else(|e| e.into_inner());
-    match spare.iter().rposition(|v| v.capacity() >= n && v.capacity() <= 2 * n + 64) {
+    match spare.iter().rposition(|v| v.capacity() >= (n as usize) && v.capacity() <= ((2 * n + 64) as usize)) {
         Some(i) => {
             let mut v = spare.swap_remove(i);
             v.clear();
             v
         }
-        None => Vec::with_capacity(n),
+        None => Vec::with_capacity(n as usize),
     }
 }
 
@@ -122,10 +122,10 @@ impl Drop for MemorySnapshot {
 }
 
 impl MemorySnapshot {
-    pub unsafe fn read(regions: &[(usize, usize)]) -> MemorySnapshot {
+    pub unsafe fn read(regions: &[(u32, u32)]) -> MemorySnapshot {
         MemorySnapshot(regions.iter().map(|&(a, n)| {
             let mut v = buffer(n);
-            v.extend_from_slice(core::slice::from_raw_parts(a as *const u8, n));
+            v.extend_from_slice(core::slice::from_raw_parts(a as *const u8, n as usize));
             (a, v)
         }).collect())
     }
@@ -138,7 +138,7 @@ impl MemorySnapshot {
 
 /// Runs the original and the Rust version from the same state of the `regions` and returns
 /// (original result, Rust result, memory equal?). On exit, memory is as the original left it.
-pub unsafe fn side_by_side<R>(regions: &[(usize, usize)], original: impl FnOnce() -> R, rust: impl FnOnce() -> R) -> (R, R, bool, MemorySnapshot, MemorySnapshot) {
+pub unsafe fn side_by_side<R>(regions: &[(u32, u32)], original: impl FnOnce() -> R, rust: impl FnOnce() -> R) -> (R, R, bool, MemorySnapshot, MemorySnapshot) {
     let before = MemorySnapshot::read(regions);
     let r_orig = original();
     let after_orig = MemorySnapshot::read(regions);
@@ -155,27 +155,27 @@ pub unsafe fn side_by_side<R>(regions: &[(usize, usize)], original: impl FnOnce(
 /// Like `side_by_side`, without allocating when the regions add up to at most 256 bytes: the copies stay on the stack and
 /// only become `MemorySnapshot` (for the message) if memory diverges; when equal, they come back empty. For the routines
 /// the game calls billions of times (dates), where the allocated copies took most of the time.
-pub unsafe fn side_by_side_light<R>(regions: &[(usize, usize)], original: impl FnOnce() -> R, rust: impl FnOnce() -> R) -> (R, R, bool, MemorySnapshot, MemorySnapshot) {
-    const MAX: usize = 256;
-    let total: usize = regions.iter().map(|r| r.1).sum();
+pub unsafe fn side_by_side_light<R>(regions: &[(u32, u32)], original: impl FnOnce() -> R, rust: impl FnOnce() -> R) -> (R, R, bool, MemorySnapshot, MemorySnapshot) {
+    const MAX: u32 = 256;
+    let total: u32 = regions.iter().map(|r| r.1).sum();
     if total > MAX {
         return side_by_side(regions, original, rust);
     }
-    unsafe fn copy_in(regions: &[(usize, usize)], buf: &mut [u8; MAX]) {
+    unsafe fn copy_in(regions: &[(u32, u32)], buf: &mut [u8; MAX as usize]) {
         let mut k = 0;
         for &(a, n) in regions {
-            core::ptr::copy_nonoverlapping(a as *const u8, buf.as_mut_ptr().add(k), n);
-            k += n;
+            core::ptr::copy_nonoverlapping(a as *const u8, buf.as_mut_ptr().add(k), n as usize);
+            k += (n as usize);
         }
     }
-    unsafe fn write_back(regions: &[(usize, usize)], buf: &[u8; MAX]) {
+    unsafe fn write_back(regions: &[(u32, u32)], buf: &[u8; MAX as usize]) {
         let mut k = 0;
         for &(a, n) in regions {
-            core::ptr::copy_nonoverlapping(buf.as_ptr().add(k), a as *mut u8, n);
-            k += n;
+            core::ptr::copy_nonoverlapping(buf.as_ptr().add(k), a as *mut u8, n as usize);
+            k += (n as usize);
         }
     }
-    let (mut before, mut d_orig, mut d_rust) = ([0u8; MAX], [0u8; MAX], [0u8; MAX]);
+    let (mut before, mut d_orig, mut d_rust) = ([0u8; MAX as usize], [0u8; MAX as usize], [0u8; MAX as usize]);
     copy_in(regions, &mut before);
     let r_orig = original();
     copy_in(regions, &mut d_orig);
@@ -183,15 +183,15 @@ pub unsafe fn side_by_side_light<R>(regions: &[(usize, usize)], original: impl F
     let r_rust = crate::rng::pause_trace(rust);
     copy_in(regions, &mut d_rust);
     write_back(regions, &d_orig);
-    let equal = d_orig[..total] == d_rust[..total];
+    let equal = d_orig[..total as usize] == d_rust[..total as usize];
     if equal {
         return (r_orig, r_rust, true, MemorySnapshot(Vec::new()), MemorySnapshot(Vec::new()));
     }
-    let snapshot = |buf: &[u8; MAX]| {
+    let snapshot = |buf: &[u8; MAX as usize]| {
         let mut k = 0;
         MemorySnapshot(regions.iter().map(|&(a, n)| {
             k += n;
-            (a, buf[k - n..k].to_vec())
+            (a, buf[(k - n) as usize..k as usize].to_vec())
         }).collect())
     };
     (r_orig, r_rust, false, snapshot(&d_orig), snapshot(&d_rust))

@@ -4,8 +4,8 @@ use super::*;
 ///
 /// +0 nation id, +4 the nation, +8 the 5-season coefficient (float), +0xc Champions League slots, +0xd UEFA Cup slots,
 /// +0xe Intertoto slots, +0xf the season's points (short), +0x11 the nation's clubs in the cups (char).
-pub(crate) fn seeding_nation_entry(this: usize, i: i32) -> usize {
-    this.wrapping_add((i * 0x12) as usize)
+pub(crate) fn seeding_nation_entry(this: u32, i: i32) -> u32 {
+    this.wrapping_add((i * 0x12) as u32)
 }
 
 /// the UEFA coefficient rule: a nation adds up its last 5 seasons (each season = its clubs' points in the European cups
@@ -13,15 +13,15 @@ pub(crate) fn seeding_nation_entry(this: usize, i: i32) -> usize {
 /// without shifting); the table is sorted from the highest coefficient down and the position is stored in the nation's
 /// national team
 /// Original: `UefaSeeding::roll_coefficients` (0x903b50, uefa_seeding.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn roll_coefficients(this: usize) {
+pub(crate) unsafe extern "thiscall" fn roll_coefficients(this: u32) {
     let count = || read_i8(this + uefa_seeding::NATION_COUNT);
     let year = read_i16(G_CURRENT_DATE_YEAR);
     let mut i = 0i8;
     while i < count() {
         let e = seeding_nation_entry(this, i as i32);
-        let p = Nation(read_u32(e + 4) as usize);
+        let p = Nation(read_u32(e + 4) as u32);
         if year != 0x7d1 {
-            for k in 0..10usize {
+            for k in 0..10u32 {
                 write_u32(p.addr() + nation::UEFACOEFFICIENT91 + k * 4, read_u32(p.addr() + nation::UEFACOEFFICIENT92 + k * 4));
             }
             let clubs = read_i8(e + uefa_seeding_nation::CLUBS_IN_CUPS);
@@ -42,24 +42,24 @@ pub(crate) unsafe extern "thiscall" fn roll_coefficients(this: usize) {
     exe::crt_qsort(this, count() as i32 as u32, 0x12, 0x905cb0);
     let mut i = 0i8;
     while i < count() {
-        let s = Club(exe::database_get_national_team(read_u32(seeding_nation_entry(this, i as i32) + 4) as usize));
+        let s = Club(exe::database_get_national_team(read_u32(seeding_nation_entry(this, i as i32) + 4) as u32));
         s.set_euro_seeding((i) as u8);
         i += 1;
     }
 }
 
 /// Up to 16 differing addresses between two memory snapshots.
-pub(crate) fn memory_diff_addresses(mo: &crate::comparison::MemorySnapshot, mr: &crate::comparison::MemorySnapshot) -> Vec<usize> {
+pub(crate) fn memory_diff_addresses(mo: &crate::comparison::MemorySnapshot, mr: &crate::comparison::MemorySnapshot) -> Vec<u32> {
     let (a, b) = (&mo.0, &mr.0);
-    (0..a.len()).flat_map(|q| (0..a[q].1.len()).filter(move |&i| a[q].1[i] != b[q].1[i]).map(move |i| a[q].0 + i)).take(16).collect()
+    (0..a.len()).flat_map(|q| (0..a[q].1.len()).filter(move |&i| a[q].1[i] != b[q].1[i]).map(move |i| a[q].0 + (i as u32))).take(16).collect()
 }
 
 /// Comparer regions: the nation table and each nation's 5 seasons (+0xe0..+0x110) and national team +0x1df.
-pub(crate) unsafe fn seeding_regions(this: usize) -> Vec<(usize, usize)> {
+pub(crate) unsafe fn seeding_regions(this: u32) -> Vec<(u32, u32)> {
     let n = read_i8(this + uefa_seeding::NATION_COUNT).max(0) as i32;
     let mut reg = vec![(this, 0x43b)];
     for i in 0..n {
-        let p = Nation(read_u32(seeding_nation_entry(this, i) + 4) as usize);
+        let p = Nation(read_u32(seeding_nation_entry(this, i) + 4) as u32);
         reg.push((p.addr() + nation::UEFACOEFFICIENT91, 0x30));
         reg.push((exe::database_get_national_team(p) + club::EURO_SEEDING, 1));
     }
@@ -75,8 +75,8 @@ pub(crate) unsafe fn seeding_regions(this: usize) -> Vec<(usize, usize)> {
 /// places are read by the distribution (`assign_intertoto_places`); the Champions League and UEFA Cup ones (and fair play) are stored,
 /// but the distribution uses fixed bands by position [inference: they feed the screens]
 /// Original: `UefaSeeding::set_place_counts` (0x903cc0, uefa_seeding.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn set_place_counts(this: usize) {
-    let g = |a: usize| read_u32(a);
+pub(crate) unsafe extern "thiscall" fn set_place_counts(this: u32) {
+    let g = |a: u32| read_u32(a);
     let count = || read_i8(this + uefa_seeding::NATION_COUNT);
     let year = read_i16(G_CURRENT_DATE_YEAR);
     let (mut fa, mut fb, mut fc, mut cont) = (-1i8, -1i8, -1i8, 0i8);
@@ -189,10 +189,10 @@ pub(crate) unsafe extern "thiscall" fn set_place_counts(this: usize) {
 /// if it gets there with the count at zero, that one is chosen without the tests. Returns the club if it belongs to the
 /// nation, otherwise 0.
 /// Original: `uefa_find_nth_unplaced_club_of_nation` (0x9050d0, uefa_seeding.cpp, thiscall, ret 0x18 (this não lido)).
-pub(crate) unsafe extern "thiscall" fn uefa_find_nth_unplaced_club_of_nation(_this: usize, clubs: usize, count: u32, nation: u32, n: u32, without_slot: u32, without_human: u32) -> usize {
-    let search: unsafe extern "C" fn(*const u8, usize, i32, u32, usize) -> usize = core::mem::transmute(FN_CRT_BSEARCH);
+pub(crate) unsafe extern "thiscall" fn uefa_find_nth_unplaced_club_of_nation(_this: u32, clubs: u32, count: u32, nation: u32, n: u32, without_slot: u32, without_human: u32) -> u32 {
+    let search: unsafe extern "C" fn(*const u8, u32, i32, u32, u32) -> u32 = core::mem::transmute(FN_CRT_BSEARCH as usize);
     let k = count as u16 as i16 as i32;
-    let last = clubs.wrapping_add((k * 12 - 12) as usize);
+    let last = clubs.wrapping_add((k * 12 - 12) as u32);
     let mut key = [0u8; 12];
     key[4..8].copy_from_slice(&nation.to_le_bytes());
     key[8] = 0xff;
@@ -207,7 +207,7 @@ pub(crate) unsafe extern "thiscall" fn uefa_find_nth_unplaced_club_of_nation(_th
     let mut found = false;
     if p < last {
         loop {
-            let c = Club(read_u32(p) as usize);
+            let c = Club(read_u32(p) as u32);
             if without_slot != 0 && !c.is_null() && c.continental_comp_id() != u32::MAX {
                 covered!("cqi_1 already with a place");
                 p += 12; // cqi1: skips the club that already has a place
@@ -230,13 +230,13 @@ pub(crate) unsafe extern "thiscall" fn uefa_find_nth_unplaced_club_of_nation(_th
         return 0;
     }
     if read_u32(p + 4) == nation {
-        return read_u32(p) as usize;
+        return read_u32(p) as u32;
     }
     0
 }
 
 /// Increments the byte at an address.
-pub(crate) unsafe fn increment_byte(a: usize) {
+pub(crate) unsafe fn increment_byte(a: u32) {
     write_u8(a, read_u8(a).wrapping_add(1));
 }
 
@@ -246,7 +246,7 @@ pub(crate) unsafe fn increment_byte(a: usize) {
 /// Sets +0x1db = comp, +0x1df = fase and counts one more club for nation `i` (+0x11). Returns whether it got the place.
 /// (The case of a nation with no entry, −1, which the original looks up by the club's nation, does not happen: `i`
 /// always comes from the loop over the nations.)
-pub(crate) unsafe fn assign_comp_place(this: usize, c: Club, comp: u32, stage: u8, i: i32) -> bool {
+pub(crate) unsafe fn assign_comp_place(this: u32, c: Club, comp: u32, stage: u8, i: i32) -> bool {
     if c.is_null() || (c.nation().addr() as u32) == 0 || c.continental_comp_id() != u32::MAX {
         return false;
     }
@@ -273,7 +273,7 @@ pub(crate) unsafe fn assign_comp_place(this: usize, c: Club, comp: u32, stage: u
 /// (`uefa_seeding::SEASON_YEAR`), applies the euro.cfg order (`exe::uefaseeding_apply_euro_cfg_order`, original).
 /// Returns the number of clubs (only the low 16 bits count: the caller reads si).
 /// Original: `UefaSeeding::collect_european_clubs` (0x904040, uefa_seeding.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn collect_european_clubs(this: usize, out: *mut usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn collect_european_clubs(this: u32, out: *mut u32) -> u32 {
     let t = exe::crt_malloc((read_u32(G_CLUB_COUNT) as i32).wrapping_mul(12) as u32);
     *out = t;
     if t == 0 {
@@ -281,26 +281,26 @@ pub(crate) unsafe extern "thiscall" fn collect_european_clubs(this: usize, out: 
         return 0;
     }
     let mut k = 0u32;
-    let mut c = read_u32(G_CLUB_TABLE) as usize;
+    let mut c = read_u32(G_CLUB_TABLE) as u32;
     let mut i = 0u32;
     if read_u32(G_CLUB_COUNT) as i32 > 0 {
         loop {
-            let nation = Nation(read_u32(c + club::NATION) as usize);
+            let nation = Nation(read_u32(c + club::NATION) as u32);
             if !nation.is_null() && exe::database_is_national_team(c) == 0 {
-                let count = (nation.continent() as u32) as usize;
+                let count = (nation.continent() as u32) as u32;
                 if count != 0 && read_u32(count) == read_u32(KEY_CONTINENT_EUROPE) {
                     write_u32(c + club::CONTINENTAL_COMP_ID, u32::MAX);
-                    write_u32((read_u32(G_CLUB_STATE_TABLE) as usize).wrapping_add((read_u32(c) as usize).wrapping_mul(6)), u32::MAX);
-                    let r = t.wrapping_add((k as u16 as i16 as i32 * 12) as usize);
+                    write_u32((read_u32(G_CLUB_STATE_TABLE) as u32).wrapping_add((read_u32(c) as u32).wrapping_mul(6)), u32::MAX);
+                    let r = t.wrapping_add((k as u16 as i16 as i32 * 12) as u32);
                     write_u32(r, c as u32);
                     write_u32(r + 4, read_u32(nation.addr()));
                     write_u8(r + 8, (read_i16(c + club::REPUTATION) as i32 / 500) as u8);
-                    let row = Competition(read_u32(c + club::LAST_DIVISION) as usize);
+                    let row = Competition(read_u32(c + club::LAST_DIVISION) as u32);
                     if !row.is_null() {
                         covered!("cqi_2 division level");
                         write_u16(r + 9, row.reputation() as u16); // cqi2: the division level
                         write_u8(r + european_club_entry::LAST_POSITION, read_u8(c + club::LAST_POSITION));
-                        let comp = Nation(read_u32(read_u32(c + club::LAST_DIVISION) as usize + competition::NATION) as usize);
+                        let comp = Nation(read_u32(read_u32(c + club::LAST_DIVISION) as u32 + competition::NATION) as u32);
                         if comp.is_null() || comp.league_selected() == 0 {
                             write_u32(c + club::LAST_DIVISION, 0);
                             write_u8(c + club::LAST_POSITION, 0);
@@ -328,9 +328,9 @@ pub(crate) unsafe extern "thiscall" fn collect_european_clubs(this: usize, out: 
 }
 
 /// Comparer regions: club table, club state table, random seed and competition history table.
-pub(crate) unsafe fn club_regions() -> Vec<(usize, usize)> {
-    let n = (read_u32(G_CLUB_COUNT) as i32).max(0) as usize;
-    vec![(read_u32(G_CLUB_TABLE) as usize, n * club::SIZE), (read_u32(G_CLUB_STATE_TABLE) as usize, n * 6), (G_MOUSE_LEFT_BUTTON_DOWN, 4), (read_u32(G_CLUB_COMP_HISTORY_TABLE) as usize, (read_u32(G_CLUB_COMP_HISTORY_COUNT) as i32).max(0) as usize * 0x1a)]
+pub(crate) unsafe fn club_regions() -> Vec<(u32, u32)> {
+    let n = (read_u32(G_CLUB_COUNT) as i32).max(0) as u32;
+    vec![(read_u32(G_CLUB_TABLE) as u32, n * club::SIZE), (read_u32(G_CLUB_STATE_TABLE) as u32, n * 6), (G_MOUSE_LEFT_BUTTON_DOWN, 4), (read_u32(G_CLUB_COMP_HISTORY_TABLE) as u32, (read_u32(G_CLUB_COMP_HISTORY_COUNT) as i32).max(0) as u32 * 0x1a)]
 }
 
 /// the Champions League rule (the game's rounds 1 to 4 read as groups, third, second and first qualifying round
@@ -341,14 +341,14 @@ pub(crate) unsafe fn club_regions() -> Vec<(usize, usize)> {
 /// (champion, runner-up...); each round has a capacity (groups 16, or 15 with the holder; third 18, second 19, first
 /// 18) and a place in a full round moves to the next one; a club that already has a place loses its own
 /// Original: `UefaSeeding::assign_champions_league_places` (0x904210, uefa_seeding.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn assign_champions_league_places(this: usize, clubs: usize, count: u32) {
+pub(crate) unsafe extern "thiscall" fn assign_champions_league_places(this: u32, clubs: u32, count: u32) {
     let lc = read_u32(KEY_CLUB_COMP_UEFA_EUROPEAN_CHAMPIONS_LEAGUE);
     let mut cap: [u8; 5] = [0, 0x10, 0x12, 0x13, 0x12];
-    let h = Club(exe::comp_util_get_latest_placed_club((read_u32(G_CLUB_COMP_TABLE) as usize).wrapping_add(lc.wrapping_mul(0x6b) as usize), 0));
+    let h = Club(exe::comp_util_get_latest_placed_club((read_u32(G_CLUB_COMP_TABLE) as u32).wrapping_add(lc.wrapping_mul(0x6b) as u32), 0));
     if !h.is_null() && (h.nation().addr() as u32) != 0 && h.continental_comp_id() == u32::MAX {
         h.set_euro_seeding(1);
         h.set_continental_comp_id(lc);
-        let id = read_u32((h.nation().addr() as u32) as usize);
+        let id = read_u32((h.nation().addr() as u32) as u32);
         let n = read_i8(this + uefa_seeding::NATION_COUNT) as i32;
         let mut i = -1i32;
         for k in 0..n {
@@ -387,25 +387,25 @@ pub(crate) unsafe extern "thiscall" fn assign_champions_league_places(this: usiz
         let mut k = 1u8;
         while k < 8 {
             let c = exe::uefa_find_nth_unplaced_club_of_nation(this, clubs, count, read_u32(e), k as u32, 0, 0);
-            let mut f = 1usize;
+            let mut f = 1u32;
             while f < 5 {
-                if slots[f] != 0 {
-                    if cap[f] != 0 {
+                if slots[f as usize] != 0 {
+                    if cap[f as usize] != 0 {
                         break;
                     }
                     covered!("cqi_2 full stage");
                     if f + 1 < 5 {
-                        slots[f + 1] = slots[f + 1].wrapping_add(1); // cqi2: the place moves to the next stage
+                        slots[(f + 1) as usize] = slots[(f + 1) as usize].wrapping_add(1); // cqi2: the place moves to the next stage
                     }
-                    slots[f] = slots[f].wrapping_sub(1);
+                    slots[f as usize] = slots[f as usize].wrapping_sub(1);
                 }
                 f += 1;
             }
             if f < 5 {
                 if assign_comp_place(this, Club(c), lc, f as u8, r as i32) {
-                    cap[f] = cap[f].wrapping_sub(1);
+                    cap[f as usize] = cap[f as usize].wrapping_sub(1);
                 }
-                slots[f] = slots[f].wrapping_sub(1);
+                slots[f as usize] = slots[f as usize].wrapping_sub(1);
             }
             k += 1;
         }
@@ -418,7 +418,7 @@ pub(crate) unsafe extern "thiscall" fn assign_champions_league_places(this: usiz
 /// round 2, then round 3 (a nation's second club one round later). England puts in the volunteer club (`pick_english_intertoto_club`) or the
 /// first one without a place and without a human manager, and a second one when it has 2 places
 /// Original: `UefaSeeding::assign_intertoto_places` (0x904e30, uefa_seeding.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn assign_intertoto_places(this: usize, clubs: usize, count: u32) {
+pub(crate) unsafe extern "thiscall" fn assign_intertoto_places(this: u32, clubs: u32, count: u32) {
     let it = read_u32(KEY_CLUB_COMP_INTER_TOTO_CUP);
     let mut colocados = 0i32;
     let mut cl = 0u8;
@@ -446,7 +446,7 @@ pub(crate) unsafe extern "thiscall" fn assign_intertoto_places(this: usize, club
                     colocados += 1;
                 }
             }
-            let list = read_u32(this + uefa_seeding::INTERTOTO_VOLUNTEERS) as usize;
+            let list = read_u32(this + uefa_seeding::INTERTOTO_VOLUNTEERS) as u32;
             if list != 0 {
                 exe::crt_free(list);
                 write_u32(this + uefa_seeding::INTERTOTO_VOLUNTEERS, 0);
@@ -477,7 +477,7 @@ pub(crate) unsafe extern "thiscall" fn assign_intertoto_places(this: usize, club
 }
 
 /// Club c (with nation, no place) enters the UEFA Cup at a phase; counts it for nation r.
-pub(crate) unsafe fn enter_uefa_cup(this: usize, c: Club, stage: u8, r: i32, colocados: &mut i32) -> bool {
+pub(crate) unsafe fn enter_uefa_cup(this: u32, c: Club, stage: u8, r: i32, colocados: &mut i32) -> bool {
     if (c.nation().addr() as u32) == 0 || c.continental_comp_id() != u32::MAX {
         return false;
     }
@@ -498,18 +498,18 @@ pub(crate) unsafe fn enter_uefa_cup(this: usize, c: Club, stage: u8, r: i32, col
 /// be played stored in the seeding, except Spain and Belgium), the second to the league cup winner, the others to the
 /// top clubs of the table still without a place
 /// Original: `UefaSeeding::assign_uefa_cup_places` (0x904580, uefa_seeding.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn assign_uefa_cup_places(this: usize, clubs: usize, count: u32) {
+pub(crate) unsafe extern "thiscall" fn assign_uefa_cup_places(this: u32, clubs: u32, count: u32) {
     let n8 = || read_i8(this + uefa_seeding::NATION_COUNT);
     let uc = read_u32(KEY_CLUB_COMP_UEFA_CUP);
     let mut count_extra = 1i8;
     let mut colocados = 0i32;
-    let mut nation_of_champion = 0usize;
-    let h = Club(exe::comp_util_get_latest_placed_club((read_u32(G_CLUB_COMP_TABLE) as usize).wrapping_add(uc.wrapping_mul(0x6b) as usize), 0));
+    let mut nation_of_champion = 0u32;
+    let h = Club(exe::comp_util_get_latest_placed_club((read_u32(G_CLUB_COMP_TABLE) as u32).wrapping_add(uc.wrapping_mul(0x6b) as u32), 0));
     if !h.is_null() && (h.nation().addr() as u32) != 0 && h.continental_comp_id() == u32::MAX {
         h.set_euro_seeding(1);
         h.set_continental_comp_id(uc);
         colocados = 1;
-        let id = read_u32((h.nation().addr() as u32) as usize);
+        let id = read_u32((h.nation().addr() as u32) as u32);
         let mut i = -1i32;
         for k in 0..n8() as i32 {
             if read_u32(seeding_nation_entry(this, k)) == id {
@@ -519,7 +519,7 @@ pub(crate) unsafe extern "thiscall" fn assign_uefa_cup_places(this: usize, clubs
         }
         let p = seeding_nation_entry(this, i) + uefa_seeding_nation::CLUBS_IN_CUPS;
         write_u8(p, read_u8(p).wrapping_add(1));
-        nation_of_champion = (h.nation().addr() as u32) as usize;
+        nation_of_champion = (h.nation().addr() as u32) as u32;
     }
     let s1 = exe::utils_random(n8() as i32) as u8 as i8;
     let mut s2 = exe::utils_random(n8() as i32) as u8 as i8;
@@ -549,7 +549,7 @@ pub(crate) unsafe extern "thiscall" fn assign_uefa_cup_places(this: usize, clubs
         };
         let mut slots = [0u8, f1, f2];
         let e = seeding_nation_entry(this, r as i32);
-        let nation = Nation(read_u32(e + 4) as usize);
+        let nation = Nation(read_u32(e + 4) as u32);
         if nation.addr() == nation_of_champion {
             slots[1] = slots[1].wrapping_sub(1);
         }
@@ -559,10 +559,10 @@ pub(crate) unsafe extern "thiscall" fn assign_uefa_cup_places(this: usize, clubs
         }
         let um = || exe::uefa_find_nth_unplaced_club_of_nation(this, clubs, count, read_u32(e), 1, 1, 0);
         let mut chosen = 0u8;
-        let (mut vencedor, mut vice) = (0usize, 0usize);
+        let (mut vencedor, mut vice) = (0u32, 0u32);
         let mut f = 1u8;
         while f < 3 {
-            let lim = slots[f as usize] as i8;
+            let lim = slots[f as u32 as usize] as i8;
             if lim > 0 {
                 last_stage = f;
                 let mut j = 0i8;
@@ -572,7 +572,7 @@ pub(crate) unsafe extern "thiscall" fn assign_uefa_cup_places(this: usize, clubs
                         if nation.league_selected() == 0 {
                             um()
                         } else {
-                            let cup = read_u32(G_LEAGUE_WORLD_CUP_CUP_COMP + (((exe::key_nation_index_of_nation(nation) as u32) as i8) as i32 * 0x48) as usize) as usize;
+                            let cup = read_u32(G_LEAGUE_WORLD_CUP_CUP_COMP + (((exe::key_nation_index_of_nation(nation) as u32) as i8) as i32 * 0x48) as u32) as u32;
                             if cup == 0 {
                                 show_error_at(0xaa1a1c, 0x418);
                                 try_of_new = true;
@@ -595,22 +595,22 @@ pub(crate) unsafe extern "thiscall" fn assign_uefa_cup_places(this: usize, clubs
                                         um()
                                     } else {
                                         let id = read_u32(cup);
-                                        let year = read_u16(0xb63d7b + (((exe::key_nation_index_of_nation(nation) as u32) as i8) as i32 * 0x48) as usize) as i32;
-                                        let comp = read_u32((read_u32(G_COMP_OBJECT_TABLE) as usize).wrapping_add(id as usize * 4)) as usize;
+                                        let year = read_u16(0xb63d7b + (((exe::key_nation_index_of_nation(nation) as u32) as i8) as i32 * 0x48) as u32) as i32;
+                                        let comp = read_u32((read_u32(G_COMP_OBJECT_TABLE) as u32).wrapping_add(id as u32 * 4)) as u32;
                                         if read_i16(comp + cup::YEAR) as i32 == year || read_u32(nation.addr()) == read_u32(KEY_NATION_SPAIN) || read_u32(nation.addr()) == read_u32(KEY_NATION_BELGIUM) {
                                             um()
                                         } else {
                                             let (mut v1, mut v2) = (-1i32, -1i32);
-                                            for k in 0..0x32usize {
+                                            for k in 0..0x32u32 {
                                                 if read_u32(this + uefa_seeding::CUP_FINALS + k * 12) == id {
                                                     v1 = read_u32(this + uefa_seeding::CUP_FINALS + 4 + k * 12) as i32;
                                                     v2 = read_u32(this + uefa_seeding::CUP_FINALS + 8 + k * 12) as i32;
                                                     break;
                                                 }
                                             }
-                                            let base = read_u32(G_CLUB_TABLE) as usize;
-                                            vencedor = if v1 != -1 { base.wrapping_add((v1 as usize).wrapping_mul(club::SIZE)) } else { 0 };
-                                            vice = if v2 != -1 { base.wrapping_add((v2 as usize).wrapping_mul(club::SIZE)) } else { 0 };
+                                            let base = read_u32(G_CLUB_TABLE) as u32;
+                                            vencedor = if v1 != -1 { base.wrapping_add((v1 as u32).wrapping_mul(club::SIZE)) } else { 0 };
+                                            vice = if v2 != -1 { base.wrapping_add((v2 as u32).wrapping_mul(club::SIZE)) } else { 0 };
                                             if vencedor == 0 {
                                                 um()
                                             } else if vice != 0 {
@@ -627,7 +627,7 @@ pub(crate) unsafe extern "thiscall" fn assign_uefa_cup_places(this: usize, clubs
                         if nation.league_selected() == 0 {
                             um()
                         } else {
-                            let cup = read_u32(G_LEAGUE_WORLD_CUP_SECOND_CUP_COMP + (((exe::key_nation_index_of_nation(nation) as u32) as i8) as i32 * 0x48) as usize) as usize;
+                            let cup = read_u32(G_LEAGUE_WORLD_CUP_SECOND_CUP_COMP + (((exe::key_nation_index_of_nation(nation) as u32) as i8) as i32 * 0x48) as u32) as u32;
                             if cup == 0 {
                                 um()
                             } else {
@@ -698,22 +698,22 @@ pub(crate) unsafe extern "thiscall" fn assign_uefa_cup_places(this: usize, clubs
 /// place. Delivers news item 0x17 with the club (`exe::new_newsitem`, `exe::newsitem_set_slot`,
 /// `exe::news_send_to_division_managers` to the Premier division) and returns the club.
 /// Original: `UefaSeeding::pick_english_intertoto_club` (0x903890, uefa_seeding.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn pick_english_intertoto_club(this: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn pick_english_intertoto_club(this: u32) -> u32 {
     if read_i16(G_CURRENT_DATE_YEAR) == 0x7d1 {
         return 0;
     }
-    let table = read_u32(G_COMP_OBJECT_TABLE) as usize;
+    let table = read_u32(G_COMP_OBJECT_TABLE) as u32;
     if table == 0 {
         return 0;
     }
-    let league = League(read_u32(table.wrapping_add(read_u32(KEY_CLUB_COMP_ENGLISH_PREMIER_DIVISION) as usize * 4)) as usize);
+    let league = League(read_u32(table.wrapping_add(read_u32(KEY_CLUB_COMP_ENGLISH_PREMIER_DIVISION) as u32 * 4)) as u32);
     if league.is_null() {
         return 0;
     }
     covered!("cqi_3 english volunteer");
     let club_drawn = || {
         let s = exe::utils_random(league.club_count() as i32) as i16 as i32;
-        read_u32(((league.table() as u32) as usize).wrapping_add((s * (league_table_row::SIZE as i32)) as usize)) as usize
+        read_u32(((league.table() as u32) as u32).wrapping_add((s * (league_table_row::SIZE as i32)) as u32)) as u32
     };
     let mut attempts = 0i8;
     while (read_u8(this + uefa_seeding::INTERTOTO_VOLUNTEER_COUNT) as i8) < 6 && attempts < 0x50 {
@@ -731,19 +731,19 @@ pub(crate) unsafe extern "thiscall" fn pick_english_intertoto_club(this: usize) 
             }
             let k = read_u8(this + uefa_seeding::INTERTOTO_VOLUNTEER_COUNT) as i8;
             if k < 0x1e {
-                write_u32(read_u32(this + uefa_seeding::INTERTOTO_VOLUNTEERS) as usize + k as usize * 4, read_u32(c));
+                write_u32(read_u32(this + uefa_seeding::INTERTOTO_VOLUNTEERS) as u32 + k as u32 * 4, read_u32(c));
                 write_u8(this + uefa_seeding::INTERTOTO_VOLUNTEER_COUNT, (k as u8).wrapping_add(1));
             }
         }
     }
-    let mut best = 0usize;
+    let mut best = 0u32;
     let mut level = 0x64i8;
     let k = read_u8(this + uefa_seeding::INTERTOTO_VOLUNTEER_COUNT) as i8 as i32;
     if k > 0 {
-        let list = read_u32(this + uefa_seeding::INTERTOTO_VOLUNTEERS) as usize;
-        let base = read_u32(G_CLUB_TABLE) as usize;
-        for q in 0..k as usize {
-            let c = base.wrapping_add((read_u32(list + q * 4) as usize).wrapping_mul(club::SIZE));
+        let list = read_u32(this + uefa_seeding::INTERTOTO_VOLUNTEERS) as u32;
+        let base = read_u32(G_CLUB_TABLE) as u32;
+        for q in 0..k as u32 {
+            let c = base.wrapping_add((read_u32(list + q * 4) as u32).wrapping_mul(club::SIZE));
             if read_u32(c + club::CONTINENTAL_COMP_ID) == u32::MAX {
                 let v = read_u8(c + club::LAST_POSITION) as i8;
                 if read_u32(c + club::LAST_DIVISION) == (league.competition().addr() as u32) {
@@ -765,10 +765,10 @@ pub(crate) unsafe extern "thiscall" fn pick_english_intertoto_club(this: usize) 
         }
     }
     let mut news = [0u8; 0xe8];
-    let n = news.as_mut_ptr() as usize;
+    let n = news.as_mut_ptr() as u32;
     exe::new_newsitem(n, 0x17, 0);
     exe::newsitem_set_slot(n, (0) as u32 as i8, read_u32(best));
-    exe::news_send_to_division_managers(read_u32(G_NEWS) as usize, n, (league.competition().addr() as u32) as usize);
+    exe::news_send_to_division_managers(read_u32(G_NEWS) as u32, n, (league.competition().addr() as u32) as u32);
     best
 }
 
@@ -787,7 +787,7 @@ pub(crate) unsafe extern "thiscall" fn pick_english_intertoto_club(this: usize) 
 /// (without the Premier, it returns with nothing else); and the European registration deadline
 /// (`exe::uefa_check_registration_deadlines`).
 /// Original: `UefaSeeding::update_season` (0x9035a0, uefa_seeding.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn update_season(this: usize, diario: u32) {
+pub(crate) unsafe extern "thiscall" fn update_season(this: u32, diario: u32) {
     if diario == 0 {
         let year = read_i16(G_CURRENT_DATE_YEAR);
         if year == read_i16(this + uefa_seeding::SEASON_YEAR) {
@@ -797,7 +797,7 @@ pub(crate) unsafe extern "thiscall" fn update_season(this: usize, diario: u32) {
         write_i16(this + uefa_seeding::SEASON_YEAR, year);
         exe::uefaseeding_roll_coefficients(this);
         exe::uefaseeding_set_place_counts(this);
-        let mut t = 0usize;
+        let mut t = 0u32;
         let n = exe::uefaseeding_collect_european_clubs(this, &mut t) as u32;
         if n as u16 == 0 {
             show_error_at(0xaa1a1c, 0x2b7);
@@ -811,23 +811,23 @@ pub(crate) unsafe extern "thiscall" fn update_season(this: usize, diario: u32) {
         return;
     }
     if read_i16(G_CURRENT_DATE) == 100 {
-        let table = read_u32(G_COMP_OBJECT_TABLE) as usize;
-        let league = League(read_u32(table.wrapping_add(read_u32(KEY_CLUB_COMP_ENGLISH_PREMIER_DIVISION) as usize * 4)) as usize);
+        let table = read_u32(G_COMP_OBJECT_TABLE) as u32;
+        let league = League(read_u32(table.wrapping_add(read_u32(KEY_CLUB_COMP_ENGLISH_PREMIER_DIVISION) as u32 * 4)) as u32);
         if league.is_null() {
             return;
         }
-        if read_u32(table.wrapping_add(read_u32(KEY_CLUB_COMP_INTER_TOTO_CUP) as usize * 4)) != 0 {
+        if read_u32(table.wrapping_add(read_u32(KEY_CLUB_COMP_INTER_TOTO_CUP) as u32 * 4)) != 0 {
             let mut news = [0u8; 0xe8];
-            let p = news.as_mut_ptr() as usize;
+            let p = news.as_mut_ptr() as u32;
             exe::new_newsitem(p, 0x16, 0);
             exe::newsitem_set_slot(p, (0) as u32 as i8, 0);
             exe::newsitem_set_slot(p, (2) as u32 as i8, read_i16(this + uefa_seeding::SEASON_YEAR) as u16 as u32);
             let mut i = 0i16;
             while i < league.club_count() {
-                let c = read_u32(((league.table() as u32) as usize).wrapping_add(i as i32 as usize * league_table_row::SIZE)) as usize;
-                if exe::news_club_has_human_manager(read_u32(G_NEWS) as usize, c) != 0 {
+                let c = read_u32(((league.table() as u32) as u32).wrapping_add(i as i32 as u32 * league_table_row::SIZE)) as u32;
+                if exe::news_club_has_human_manager(read_u32(G_NEWS) as u32, c) != 0 {
                     exe::newsitem_set_slot(p, (1) as u32 as i8, read_u32(c));
-                    exe::news_send_to_club_manager(read_u32(G_NEWS) as usize, p, c);
+                    exe::news_send_to_club_manager(read_u32(G_NEWS) as u32, p, c);
                 }
                 i += 1;
             }
@@ -837,22 +837,22 @@ pub(crate) unsafe extern "thiscall" fn update_season(this: usize, diario: u32) {
 }
 
 /// Reads a signed byte count as u32 (movsx).
-pub(crate) unsafe fn signed_byte_count(a: usize) -> u32 {
+pub(crate) unsafe fn signed_byte_count(a: u32) -> u32 {
     read_i8(a) as i32 as u32
 }
 
 /// Opens CM3_TEMP\<name> with "wb" through the game's path builder and fopen.
-pub(crate) unsafe fn open_temp_file_for_write(name: usize) -> usize {
+pub(crate) unsafe fn open_temp_file_for_write(name: u32) -> u32 {
     exe::crt_fopen(exe::utils_build_file_path(0x987da0, name), 0x9a7f28)
 }
 
 /// Calls the exe's CRT fwrite.
-pub(crate) unsafe fn crt_fwrite(data: usize, size: u32, how_many: u32, f: usize) -> u32 {
+pub(crate) unsafe fn crt_fwrite(data: u32, size: u32, how_many: u32, f: u32) -> u32 {
     exe::crt_fwrite(data, size, how_many, f)
 }
 
 /// Calls the exe's CRT fclose.
-pub(crate) unsafe fn uefa_seeding_crt_fclose(f: usize) {
+pub(crate) unsafe fn uefa_seeding_crt_fclose(f: u32) {
     exe::crt_fclose(f);
 }
 
@@ -864,8 +864,8 @@ pub(crate) unsafe fn uefa_seeding_crt_fclose(f: usize) {
 /// opening or writing: the "Error" box (uefa_seeding.cpp 0x64f, 0x657, 0x660, 0x668, 0x66f, 0x679, 0x682), without
 /// closing the file (as the original does).
 /// Original: `UefaSeeding::save_to_temp_file` (0x905510, uefa_seeding.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn uefa_seeding_save_to_temp_file(this: usize) {
-    const FONTE: usize = 0xaa1a1c;
+pub(crate) unsafe extern "thiscall" fn uefa_seeding_save_to_temp_file(this: u32) {
+    const FONTE: u32 = 0xaa1a1c;
     covered!("cpx_6 save UEFA seeds");
     let f = open_temp_file_for_write(0xaa1a50);
     if f == 0 {
@@ -912,7 +912,7 @@ pub(crate) unsafe extern "thiscall" fn uefa_seeding_save_to_temp_file(this: usiz
 /// (`exe::crt_fclose`) and 1. On the boxes the file stays open and it returns 0 (a defect of the original: the handle
 /// leaks).
 /// Original: `UefaSeeding::load_from_temp_file` (0x905230, uefa_seeding.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn uefa_seeding_load_from_temp_file(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn uefa_seeding_load_from_temp_file(this: u32) -> u32 {
     let f = temp_file_open_for_read(0xaa1a50);
     if f == 0 {
         covered!("cqx_13 uefa seeding without the file");
@@ -933,7 +933,7 @@ pub(crate) unsafe extern "thiscall" fn uefa_seeding_load_from_temp_file(this: us
     covered!("cqx_13 uefa seeding read");
     let mut k = 0i8;
     while k < read_u8(this + uefa_seeding::NATION_COUNT) as i8 {
-        let e = this + 0x12 * k as usize;
+        let e = this + 0x12 * k as u32;
         write_usize(e + 4, read_usize(G_NATION_TABLE).wrapping_add(read_usize(e).wrapping_mul(nation::SIZE))); // cqx13: the nation of the UEFA record
         k += 1;
     }
@@ -968,13 +968,13 @@ pub(crate) unsafe extern "thiscall" fn uefa_seeding_load_from_temp_file(this: us
 /// copy, which reads the same file again (freeing the extra list the original made and making its own); the 0x698
 /// bytes of the seeding (without the list pointer +0x43b) and the list's dwords (+0x43f of them) must be equal, and the
 /// return.
-pub(crate) unsafe extern "thiscall" fn compare_uefa_seeding_load_from_temp_file(this: usize) -> u32 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_UEFA_SEEDING_LOAD_FROM_TEMP_FILE)(this);
-    let read = |this: usize| -> Vec<u8> {
-        let mut v: Vec<u8> = (0..0x698usize).filter(|k| !(0x43b..0x43f).contains(k)).map(|k| read_u8(this + k)).collect();
+pub(crate) unsafe extern "thiscall" fn compare_uefa_seeding_load_from_temp_file(this: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_UEFA_SEEDING_LOAD_FROM_TEMP_FILE as u32)(this);
+    let read = |this: u32| -> Vec<u8> {
+        let mut v: Vec<u8> = (0..0x698u32).filter(|k| !(0x43b..0x43f).contains(k)).map(|k| read_u8(this + k)).collect();
         let l = read_usize(this + uefa_seeding::INTERTOTO_VOLUNTEERS);
         if l != 0 {
-            v.extend((0..4 * (read_u8(this + uefa_seeding::INTERTOTO_VOLUNTEER_COUNT) as i8).max(0) as usize).map(|k| read_u8(l + k)));
+            v.extend((0..4 * (read_u8(this + uefa_seeding::INTERTOTO_VOLUNTEER_COUNT) as i8).max(0) as u32).map(|k| read_u8(l + k)));
         }
         v
     };
@@ -994,15 +994,15 @@ pub(crate) unsafe extern "thiscall" fn compare_uefa_seeding_load_from_temp_file(
 /// two clubs' dwords), the one with this id, or else the first with −1; none: the error box at line 0x6b2. The slot
 /// gets the id, `club_a` (+4) and `club_b` (+8).
 /// Original: `UefaSeeding::record_cup_semi_final_losers` (0x905790, uefa_seeding.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn uefa_seeding_record_cup_semi_final_losers(this: usize, comp_id: u32, club_a: u32, club_b: u32) {
-    let comp = read_usize(G_CLUB_COMP_TABLE).wrapping_add((comp_id as usize).wrapping_mul(0x6b));
+pub(crate) unsafe extern "thiscall" fn uefa_seeding_record_cup_semi_final_losers(this: u32, comp_id: u32, club_a: u32, club_b: u32) {
+    let comp = read_usize(G_CLUB_COMP_TABLE).wrapping_add((comp_id as u32).wrapping_mul(0x6b));
     let continent = read_usize(comp + competition::CONTINENT);
     if continent == 0 || read_u32(continent) != read_u32(KEY_CONTINENT_EUROPE) {
         return;
     }
     let mut slot: i8 = -1;
     for k in 0..0x32i8 {
-        let e = read_u32(this + uefa_seeding::CUP_FINALS + 12 * k as usize);
+        let e = read_u32(this + uefa_seeding::CUP_FINALS + 12 * k as u32);
         if e == comp_id {
             slot = k;
             break;
@@ -1015,7 +1015,7 @@ pub(crate) unsafe extern "thiscall" fn uefa_seeding_record_cup_semi_final_losers
         return show_error_at(0xaa1a1c, 0x6b2);
     }
     covered!("cqx_12 semi-final losers");
-    let e = this + uefa_seeding::CUP_FINALS + 12 * slot as usize;
+    let e = this + uefa_seeding::CUP_FINALS + 12 * slot as u32;
     write_u32(e, comp_id);
     write_u32(e + 4, club_a); // cqx12: the first semi-final loser
     write_u32(e + 8, club_b);
@@ -1024,32 +1024,32 @@ pub(crate) unsafe extern "thiscall" fn uefa_seeding_record_cup_semi_final_losers
 /// Comparer for `uefa_seeding_record_cup_semi_final_losers`, side by side over the same object: the original first,
 /// then the copy, which finds the cup's slot the original filled and writes it again; the 50 slots after the copy must
 /// equal the original's.
-pub(crate) unsafe extern "thiscall" fn compare_uefa_seeding_record_cup_semi_final_losers(this: usize, comp_id: u32, club_a: u32, club_b: u32) {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32)>(IDX_UEFA_SEEDING_RECORD_CUP_SEMI_FINAL_LOSERS)(this, comp_id, club_a, club_b);
-    let original = crate::comparison::MemorySnapshot::read(&[(this + uefa_seeding::CUP_FINALS, 0x258)]);
+pub(crate) unsafe extern "thiscall" fn compare_uefa_seeding_record_cup_semi_final_losers(this: u32, comp_id: u32, club_a: u32, club_b: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_UEFA_SEEDING_RECORD_CUP_SEMI_FINAL_LOSERS as u32)(this, comp_id, club_a, club_b);
+    let original = crate::comparison::MemorySnapshot::read(&[((this + uefa_seeding::CUP_FINALS) as usize as u32, 0x258)]);
     uefa_seeding_record_cup_semi_final_losers(this, comp_id, club_a, club_b);
-    let copy = crate::comparison::MemorySnapshot::read(&[(this + uefa_seeding::CUP_FINALS, 0x258)]);
+    let copy = crate::comparison::MemorySnapshot::read(&[((this + uefa_seeding::CUP_FINALS) as usize as u32, 0x258)]);
     SCOREBOARD.record(copy == original, || format!("uefa_seeding_record_cup_semi_final_losers({}, {:#x}, {:#x}): the slots differ", comp_id, club_a, club_b));
 }
 
 /// Destroys the UEFA seeding: the Intertoto volunteer list (`uefa_seeding::INTERTOTO_VOLUNTEERS`) freed when there is
 /// one, left as it is.
 /// Original: `UefaSeeding::~UefaSeeding` (0x903570, uefa_seeding.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_uefa_seeding(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_uefa_seeding(this: u32) {
     let volunteers = read_usize(this + uefa_seeding::INTERTOTO_VOLUNTEERS);
     if volunteers != 0 {
         exe::crt_free(volunteers);
     }
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_uefa_seeding(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_UEFA_SEEDING)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_uefa_seeding(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_UEFA_SEEDING as u32)(this)
 }
 
 /// The seeding table for a screen: `*table` = the seeding object (its 0x12-byte nation entries start at +0) and the
 /// number of entries (`uefa_seeding::NATION_COUNT`, a signed byte, in al only) returned.
 /// Original: `UefaSeeding::get_nation_table` (0x903590, uefa_seeding.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn uefa_seeding_get_nation_table(this: usize, table: *mut usize) -> i8 {
+pub(crate) unsafe extern "thiscall" fn uefa_seeding_get_nation_table(this: u32, table: *mut u32) -> i8 {
     *table = this;
     read_i8(this + uefa_seeding::NATION_COUNT)
 }
@@ -1061,7 +1061,7 @@ pub(crate) unsafe extern "thiscall" fn uefa_seeding_get_nation_table(this: usize
 ///
 /// Called by the Intertoto volunteer screen (the human manager of a Premier League club answering the request news).
 /// Original: `UefaSeeding::add_intertoto_volunteer` (0x9037b0, uefa_seeding.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn uefa_seeding_add_intertoto_volunteer(this: usize, club: usize) {
+pub(crate) unsafe extern "thiscall" fn uefa_seeding_add_intertoto_volunteer(this: u32, club: u32) {
     if read_usize(this + uefa_seeding::INTERTOTO_VOLUNTEERS) == 0 {
         write_u8(this + uefa_seeding::INTERTOTO_VOLUNTEER_COUNT, 0);
         let list = exe::crt_malloc(0x78);
@@ -1074,15 +1074,15 @@ pub(crate) unsafe extern "thiscall" fn uefa_seeding_add_intertoto_volunteer(this
     let count = read_i8(this + uefa_seeding::INTERTOTO_VOLUNTEER_COUNT);
     if count < 0x1e {
         covered!("cx15_11 intertoto volunteer added");
-        write_u32(read_usize(this + uefa_seeding::INTERTOTO_VOLUNTEERS) + 4 * count as usize, read_u32(club));
+        write_u32(read_usize(this + uefa_seeding::INTERTOTO_VOLUNTEERS) + 4 * count as u32, read_u32(club));
         write_i8(this + uefa_seeding::INTERTOTO_VOLUNTEER_COUNT, count.wrapping_add(1));
     }
 }
 
 /// Comparer for `uefa_seeding_get_nation_table`: both run, the out pointer and the count must be equal.
-pub(crate) unsafe extern "thiscall" fn compare_uefa_seeding_get_nation_table(this: usize, table: *mut usize) -> i8 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, *mut usize) -> i8>(IDX_UEFA_SEEDING_GET_NATION_TABLE)(this, table);
-    let mut t = 0usize;
+pub(crate) unsafe extern "thiscall" fn compare_uefa_seeding_get_nation_table(this: u32, table: *mut u32) -> i8 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, *mut u32) -> i8>(IDX_UEFA_SEEDING_GET_NATION_TABLE as u32)(this, table);
+    let mut t = 0u32;
     let n = uefa_seeding_get_nation_table(this, &mut t);
     SCOREBOARD.record(r == n && *table == t, || format!("uefa_seeding_get_nation_table({:#x}): original {:#x} {} rust {:#x} {}", this, *table, r, t, n));
     r
@@ -1090,8 +1090,8 @@ pub(crate) unsafe extern "thiscall" fn compare_uefa_seeding_get_nation_table(thi
 
 /// Comparer for `uefa_seeding_add_intertoto_volunteer`: with the list already made, side by side on the list field, the
 /// count and the list; without it (the routine allocates), only the original.
-pub(crate) unsafe extern "thiscall" fn compare_uefa_seeding_add_intertoto_volunteer(this: usize, club: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_UEFA_SEEDING_ADD_INTERTOTO_VOLUNTEER);
+pub(crate) unsafe extern "thiscall" fn compare_uefa_seeding_add_intertoto_volunteer(this: u32, club: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_UEFA_SEEDING_ADD_INTERTOTO_VOLUNTEER as u32);
     let list = read_usize(this + uefa_seeding::INTERTOTO_VOLUNTEERS);
     if list == 0 {
         return o(this, club);
@@ -1108,7 +1108,7 @@ pub(crate) unsafe extern "thiscall" fn compare_uefa_seeding_add_intertoto_volunt
 ///
 /// Called by the European cups for each club result (`exe::uefaseeding_add_nation_points` on `G_UEFA_SEEDING`).
 /// Original: `UefaSeeding::add_nation_points` (0x9058b0, uefa_seeding.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn uefa_seeding_add_nation_points(this: usize, nation: usize, points: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn uefa_seeding_add_nation_points(this: u32, nation: u32, points: u32) -> u32 {
     covered!("cx15_2 nation points");
     let team = Club(exe::database_get_national_team(nation));
     let at = seeding_nation_entry(this, team.euro_seeding() as i8 as i32) + uefa_seeding_nation::SEASON_POINTS;
@@ -1121,7 +1121,7 @@ pub(crate) unsafe extern "thiscall" fn uefa_seeding_add_nation_points(this: usiz
 /// overwrites them with its `uefa_seeding_nation::CHAMPIONS_LEAGUE_PLACES` and `uefa_seeding_nation::UEFA_CUP_PLACES`
 /// (the last match wins; a nation outside the table keeps 1 and 1).
 /// Original: `UefaSeeding::get_nation_places` (0x905c60, uefa_seeding.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn uefa_seeding_get_nation_places(this: usize, nation: usize, champions_league: *mut i8, uefa_cup: *mut i8) {
+pub(crate) unsafe extern "thiscall" fn uefa_seeding_get_nation_places(this: u32, nation: u32, champions_league: *mut i8, uefa_cup: *mut i8) {
     *uefa_cup = 1;
     *champions_league = 1;
     let mut i = 0i32;
@@ -1144,17 +1144,17 @@ pub(crate) unsafe extern "thiscall" fn uefa_seeding_get_nation_places(this: usiz
 /// Called by the daily pass of the UEFA seeding (`update_season` with `diario`). SEH frame only for the three local
 /// dates.
 /// Original: `uefa_check_registration_deadlines` (0x9058e0, uefa_seeding.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn uefa_check_registration_deadlines(_this: usize) {
+pub(crate) unsafe extern "thiscall" fn uefa_check_registration_deadlines(_this: u32) {
     if let Some(step) = registration_deadline_step() {
         covered!("cx15_2 registration deadline");
-        let register: unsafe extern "thiscall" fn(usize, u32) = core::mem::transmute(FN_SQUAD_MANAGER_PROCESS_EURO_REGISTRATION);
+        let register: unsafe extern "thiscall" fn(u32, u32) = core::mem::transmute(FN_SQUAD_MANAGER_PROCESS_EURO_REGISTRATION as usize);
         register(read_usize(G_SQUAD_MANAGER), step);
     }
 }
 
 /// Comparer for `uefa_seeding_add_nation_points`: side by side on the seeding table, and the returned address.
-pub(crate) unsafe extern "thiscall" fn compare_uefa_seeding_add_nation_points(this: usize, nation: usize, points: u32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> usize>(IDX_UEFA_SEEDING_ADD_NATION_POINTS);
+pub(crate) unsafe extern "thiscall" fn compare_uefa_seeding_add_nation_points(this: u32, nation: u32, points: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_UEFA_SEEDING_ADD_NATION_POINTS as u32);
     let reg = [(this, uefa_seeding::NATION_COUNT)];
     let (a, b, same, mo, mr) = crate::comparison::side_by_side(&reg, || o(this, nation, points), || uefa_seeding_add_nation_points(this, nation, points));
     SCOREBOARD.record(same && a == b, || format!("uefa_seeding_add_nation_points(nation {:#x}, {}): {:#x}/{:#x}, differences at {:x?}", nation, points as u8 as i8, a, b,
@@ -1163,8 +1163,8 @@ pub(crate) unsafe extern "thiscall" fn compare_uefa_seeding_add_nation_points(th
 }
 
 /// Comparer for `uefa_seeding_get_nation_places`: the original writes the caller's bytes, the copy two locals.
-pub(crate) unsafe extern "thiscall" fn compare_uefa_seeding_get_nation_places(this: usize, nation: usize, champions_league: *mut i8, uefa_cup: *mut i8) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, *mut i8, *mut i8)>(IDX_UEFA_SEEDING_GET_NATION_PLACES)(this, nation, champions_league, uefa_cup);
+pub(crate) unsafe extern "thiscall" fn compare_uefa_seeding_get_nation_places(this: u32, nation: u32, champions_league: *mut i8, uefa_cup: *mut i8) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i8, *mut i8)>(IDX_UEFA_SEEDING_GET_NATION_PLACES as u32)(this, nation, champions_league, uefa_cup);
     let (mut cl, mut uefa) = (0i8, 0i8);
     uefa_seeding_get_nation_places(this, nation, &mut cl, &mut uefa);
     SCOREBOARD.record(*champions_league == cl && *uefa_cup == uefa, || format!("uefa_seeding_get_nation_places(nation {:#x}): original {} {} rust {} {}", nation,
@@ -1173,15 +1173,15 @@ pub(crate) unsafe extern "thiscall" fn compare_uefa_seeding_get_nation_places(th
 
 /// Comparer for `uefa_check_registration_deadlines`: the registration sends news (it cannot run twice), so only the
 /// original runs (the copy's rule is proved by the career mutations).
-pub(crate) unsafe extern "thiscall" fn compare_uefa_check_registration_deadlines(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_UEFA_CHECK_REGISTRATION_DEADLINES)(this)
+pub(crate) unsafe extern "thiscall" fn compare_uefa_check_registration_deadlines(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_UEFA_CHECK_REGISTRATION_DEADLINES as u32)(this)
 }
 
 /// qsort order of the seeding nation entries (0x12 bytes) by the five-season coefficient (the float at +8), highest
 /// first: -1 when `a`'s is greater, 0 when equal, otherwise 1 (also when either is not a number: the x87 compare is
 /// unordered, as in the original).
 /// Original: `uefa_compare_nations_by_coefficient` (0x905cb0, uefa_seeding.cpp, cdecl).
-pub(crate) unsafe extern "C" fn uefa_compare_nations_by_coefficient(a: usize, b: usize) -> i32 {
+pub(crate) unsafe extern "C" fn uefa_compare_nations_by_coefficient(a: u32, b: u32) -> i32 {
     covered!("cx15_3 nations by coefficient");
     let (x, y) = (read_f32(a + 8), read_f32(b + 8)); // the coefficient total written by roll_coefficients
     if x > y {
@@ -1199,7 +1199,7 @@ pub(crate) unsafe extern "C" fn uefa_compare_nations_by_coefficient(a: usize, b:
 /// position (`european_club_entry::LAST_POSITION`, signed byte, lowest first), then by reputation band (+8, signed
 /// byte, highest first).
 /// Original: `uefa_compare_seed_clubs` (0x905ce0, uefa_seeding.cpp, cdecl).
-pub(crate) unsafe extern "C" fn uefa_compare_seed_clubs(a: usize, b: usize) -> i32 {
+pub(crate) unsafe extern "C" fn uefa_compare_seed_clubs(a: u32, b: u32) -> i32 {
     let nation = read_u32(a + 4).wrapping_sub(read_u32(b + 4)) as i32;
     if nation != 0 {
         return nation;
@@ -1226,7 +1226,7 @@ pub(crate) unsafe extern "C" fn uefa_compare_seed_clubs(a: usize, b: usize) -> i
 /// only when the ids differ); then by the entry round (`club::EURO_SEEDING`, signed byte, lowest first); then by name
 /// (`FN_DATABASE_COMPARE_CLUBS_BY_NAME` with the two entries).
 /// Original: `uefa_compare_qualified_clubs` (0x906410, uefa_seeding.cpp, cdecl).
-pub(crate) unsafe extern "C" fn uefa_compare_qualified_clubs(a: usize, b: usize) -> i32 {
+pub(crate) unsafe extern "C" fn uefa_compare_qualified_clubs(a: u32, b: u32) -> i32 {
     let (ca, cb) = (Club(read_usize(a)), Club(read_usize(b)));
     let (na, nb) = (ca.nation(), cb.nation());
     if na != nb {
@@ -1241,27 +1241,27 @@ pub(crate) unsafe extern "C" fn uefa_compare_qualified_clubs(a: usize, b: usize)
     if ra != rb {
         return ra as i8 as i32 - rb as i8 as i32;
     }
-    let by_name: unsafe extern "C" fn(usize, usize) -> i32 = core::mem::transmute(FN_DATABASE_COMPARE_CLUBS_BY_NAME);
+    let by_name: unsafe extern "C" fn(u32, u32) -> i32 = core::mem::transmute(FN_DATABASE_COMPARE_CLUBS_BY_NAME as usize);
     by_name(a, b)
 }
 
 /// Comparers of the three sort orders: both run on the same pair and the results must be equal.
-pub(crate) unsafe extern "C" fn compare_uefa_compare_nations_by_coefficient(a: usize, b: usize) -> i32 {
-    let r = original_fn::<unsafe extern "C" fn(usize, usize) -> i32>(IDX_UEFA_COMPARE_NATIONS_BY_COEFFICIENT)(a, b);
+pub(crate) unsafe extern "C" fn compare_uefa_compare_nations_by_coefficient(a: u32, b: u32) -> i32 {
+    let r = original_fn::<unsafe extern "C" fn(u32, u32) -> i32>(IDX_UEFA_COMPARE_NATIONS_BY_COEFFICIENT as u32)(a, b);
     let n = uefa_compare_nations_by_coefficient(a, b);
     SCOREBOARD.record(r == n, || format!("uefa_compare_nations_by_coefficient({:#x}, {:#x}) original={} rust={}", a, b, r, n));
     r
 }
 
-pub(crate) unsafe extern "C" fn compare_uefa_compare_seed_clubs(a: usize, b: usize) -> i32 {
-    let r = original_fn::<unsafe extern "C" fn(usize, usize) -> i32>(IDX_UEFA_COMPARE_SEED_CLUBS)(a, b);
+pub(crate) unsafe extern "C" fn compare_uefa_compare_seed_clubs(a: u32, b: u32) -> i32 {
+    let r = original_fn::<unsafe extern "C" fn(u32, u32) -> i32>(IDX_UEFA_COMPARE_SEED_CLUBS as u32)(a, b);
     let n = uefa_compare_seed_clubs(a, b);
     SCOREBOARD.record(r == n, || format!("uefa_compare_seed_clubs({:#x}, {:#x}) original={} rust={}", a, b, r, n));
     r
 }
 
-pub(crate) unsafe extern "C" fn compare_uefa_compare_qualified_clubs(a: usize, b: usize) -> i32 {
-    let r = original_fn::<unsafe extern "C" fn(usize, usize) -> i32>(IDX_UEFA_COMPARE_QUALIFIED_CLUBS)(a, b);
+pub(crate) unsafe extern "C" fn compare_uefa_compare_qualified_clubs(a: u32, b: u32) -> i32 {
+    let r = original_fn::<unsafe extern "C" fn(u32, u32) -> i32>(IDX_UEFA_COMPARE_QUALIFIED_CLUBS as u32)(a, b);
     let n = uefa_compare_qualified_clubs(a, b);
     SCOREBOARD.record(r == n, || format!("uefa_compare_qualified_clubs({:#x}, {:#x}) original={} rust={}", a, b, r, n));
     r
@@ -1279,16 +1279,16 @@ pub(crate) unsafe extern "C" fn compare_uefa_compare_qualified_clubs(a: usize, b
 ///
 /// SEH frame only for the local news item. Called by `update_season` when the seeding is redone.
 /// Original: `uefa_post_qualifiers_news` (0x905f00, uefa_seeding.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn uefa_post_qualifiers_news(_this: usize) {
+pub(crate) unsafe extern "thiscall" fn uefa_post_qualifiers_news(_this: u32) {
     let mut clubs = european_qualified_clubs();
-    exe::crt_qsort(clubs.as_mut_ptr() as usize, clubs.len() as i16 as i32 as u32, 4, 0x906410); // uefa_compare_qualified_clubs
+    exe::crt_qsort(clubs.as_mut_ptr() as u32, clubs.len() as i16 as i32 as u32, 4, 0x906410); // uefa_compare_qualified_clubs
     let mut n = [0u8; 0xe0];
-    let news = n.as_mut_ptr() as usize;
+    let news = n.as_mut_ptr() as u32;
     exe::new_newsitem(news, 0x2f, 0);
     exe::newsitem_set_slot(news, QUALIFIERS_YEAR_SLOT, read_u16(G_CURRENT_DATE_YEAR) as u32);
     let keys = [KEY_CLUB_COMP_UEFA_EUROPEAN_CHAMPIONS_LEAGUE, KEY_CLUB_COMP_UEFA_CUP, KEY_CLUB_COMP_INTER_TOTO_CUP];
     let mut next = QUALIFIERS_LIST_SLOTS;
-    let mut nation = 0usize;
+    let mut nation = 0u32;
     for &c in clubs.iter() {
         let c = Club(c);
         if c.nation().addr() != nation {
@@ -1311,8 +1311,8 @@ pub(crate) unsafe extern "thiscall" fn uefa_post_qualifiers_news(_this: usize) {
 }
 
 /// Comparer for `uefa_post_qualifiers_news`: it sends news (it cannot run twice), so only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_uefa_post_qualifiers_news(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_UEFA_POST_QUALIFIERS_NEWS)(this)
+pub(crate) unsafe extern "thiscall" fn compare_uefa_post_qualifiers_news(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_UEFA_POST_QUALIFIERS_NEWS as u32)(this)
 }
 
 /// Builds the UEFA seeding object, for a new game or from UefaSeeding.tmp.
@@ -1331,7 +1331,7 @@ pub(crate) unsafe extern "thiscall" fn compare_uefa_post_qualifiers_news(this: u
 /// Defect of the original: the table has room for 60 entries (up to `uefa_seeding::NATION_COUNT`) and the count is
 /// a signed byte, with no bound: a database with more European nations writes over the count and what follows.
 /// Original: `UefaSeeding::UefaSeeding` (0x903360, uefa_seeding.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn new_uefa_seeding(this: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn new_uefa_seeding(this: u32) -> u32 {
     let seeding = UefaSeeding(this);
     find_game_cd(0x9033a2, 0x9033e4);
     seeding.set_intertoto_volunteers(0);
@@ -1364,8 +1364,8 @@ pub(crate) unsafe extern "thiscall" fn new_uefa_seeding(this: usize) -> usize {
 /// Comparer for `new_uefa_seeding`: only the original runs (it waits for the CD and reads the temporary file). The 50
 /// cup finals must be empty when the table is new (`season_year()` 0, which the saved games never have) and the nation
 /// table must hold the European nations in order, with everything else 0.
-pub(crate) unsafe extern "thiscall" fn compare_new_uefa_seeding(this: usize) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize) -> usize>(IDX_NEW_UEFA_SEEDING)(this);
+pub(crate) unsafe extern "thiscall" fn compare_new_uefa_seeding(this: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_NEW_UEFA_SEEDING as u32)(this);
     let seeding = UefaSeeding(this);
     if seeding.season_year() != 0 {
         SCOREBOARD.record(r == this, || format!("new_uefa_seeding (from the file): returned {:#x}, this {:#x}", r, this));
@@ -1378,7 +1378,7 @@ pub(crate) unsafe extern "thiscall" fn compare_new_uefa_seeding(this: usize) -> 
         read_u32(e) != read_u32(plan[k].addr()) || read_usize(e + 4) != plan[k].addr()
             || core::slice::from_raw_parts((e + 8) as *const u8, 10).iter().any(|&b| b != 0)
     });
-    SCOREBOARD.record(r == this && finals_empty && seeding.nation_count() as usize == plan.len() && wrong.is_none()
+    SCOREBOARD.record(r == this && finals_empty && seeding.nation_count() as u32 == (plan.len() as u32) && wrong.is_none()
         && seeding.intertoto_volunteers() == 0 && seeding.intertoto_volunteer_count() == 0,
         || format!("new_uefa_seeding: {} nations (plan {}), cup finals empty {}, first wrong entry {:?}, volunteers {:#x}/{}",
             seeding.nation_count(), plan.len(), finals_empty, wrong, seeding.intertoto_volunteers(), seeding.intertoto_volunteer_count()));
@@ -1404,15 +1404,15 @@ pub(crate) unsafe extern "thiscall" fn compare_new_uefa_seeding(this: usize) -> 
 /// is not found) makes the original spin forever on that line: it is passed over. Defect of the original: the table's last
 /// entry is never looked at.
 /// Original: `UefaSeeding::apply_euro_cfg_order` (0x9059e0, uefa_seeding.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn apply_euro_cfg_order(this: usize, table: usize, count: u32) {
+pub(crate) unsafe extern "thiscall" fn apply_euro_cfg_order(this: u32, table: u32, count: u32) {
     let seeding = UefaSeeding(this);
     let n = count as i16 as i32;
-    let last = (table as isize + (n as isize - 1) * 12) as usize;
+    let last = (table as i32 + (n as i32 - 1) * 12) as u32;
     let f = exe::crt_fopen(exe::utils_build_file_path(0x9b5348, 0xaa1a64), 0x9899fc); // "CM3_DATA", "euro.cfg", "r"
     if f == 0 {
         return;
     }
-    let line = 0xde1f64usize; // the shared text buffer
+    let line = 0xde1f64u32; // the shared text buffer
     let read = || exe::utils_read_config_line(f, line as *mut u8) != 0;
     if !read() {
         exe::crt_fclose(f);
@@ -1426,7 +1426,7 @@ pub(crate) unsafe extern "thiscall" fn apply_euro_cfg_order(this: usize, table: 
             }
             continue 'header;
         }
-        let mut found = 0usize;
+        let mut found = 0u32;
         let mut k = 0i8;
         while k < seeding.nation_count() {
             let e = seeding_nation_entry(this, k as i32);
@@ -1437,12 +1437,12 @@ pub(crate) unsafe extern "thiscall" fn apply_euro_cfg_order(this: usize, table: 
             k += 1;
         }
         let nation = if found != 0 { read_usize(found + 4) } else { 0 };
-        let mut first = 0usize;
+        let mut first = 0u32;
         if nation != 0 {
             let mut key = [0u8; 12];
             key[4..8].copy_from_slice(&read_u32(nation).to_le_bytes()); // the nation id
             key[8] = 0xff;
-            first = exe::crt_bsearch(key.as_ptr() as usize, table, n as u32, 12, 0x905ce0usize);
+            first = exe::crt_bsearch(key.as_ptr() as u32, table, n as u32, 12, 0x905ce0u32);
         }
         if first == 0 {
             if !read() {
@@ -1486,9 +1486,9 @@ pub(crate) unsafe extern "thiscall" fn apply_euro_cfg_order(this: usize, table: 
 }
 
 /// Comparer for `apply_euro_cfg_order`: both run side by side on the table (they read the same file).
-pub(crate) unsafe extern "thiscall" fn compare_apply_euro_cfg_order(this: usize, table: usize, count: u32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32)>(IDX_APPLY_EURO_CFG_ORDER);
-    let n = (count as i16 as i32).max(0) as usize;
+pub(crate) unsafe extern "thiscall" fn compare_apply_euro_cfg_order(this: u32, table: u32, count: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_APPLY_EURO_CFG_ORDER as u32);
+    let n = (count as i16 as i32).max(0) as u32;
     let regions = [(table, n * 12)];
     let (_, _, equal, mo, mr) = crate::comparison::side_by_side(&regions, || o(this, table, count), || apply_euro_cfg_order(this, table, count));
     SCOREBOARD.record(equal, || format!("apply_euro_cfg_order({} entries) original={:x?} rust={:x?}", n, mo, mr));
@@ -1502,10 +1502,10 @@ pub(crate) unsafe extern "thiscall" fn compare_apply_euro_cfg_order(this: usize,
 /// and never reports an unknown club).
 /// Original: `validate_euro_cfg` (0x905d40, uefa_seeding.cpp [inference: between the UefaSeeding routines], cdecl).
 pub(crate) unsafe extern "C" fn validate_euro_cfg() {
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
     let ends = scan_euro_cfg(&mut |text, line| {
         format(0xde1f64, text, line);
-        exe::gui_show_message_box(0x9870e0, 0xde1f64usize, 0); // "Error"
+        exe::gui_show_message_box(0x9870e0, 0xde1f64u32, 0); // "Error"
     });
     if !ends {
         covered!("sbI_1 euro.cfg check stuck");
@@ -1521,18 +1521,18 @@ pub(crate) unsafe extern "C" fn validate_euro_cfg() {
 pub(crate) unsafe extern "C" fn compare_validate_euro_cfg() {
     let first = read_u8(0xde1f64);
     write_u8(0xde1f64, 0);
-    original_fn::<unsafe extern "C" fn()>(IDX_VALIDATE_EURO_CFG)();
+    original_fn::<unsafe extern "C" fn()>(IDX_VALIDATE_EURO_CFG as u32)();
     let shown = c_string_bytes(0xde1f64);
     if shown.is_empty() {
         write_u8(0xde1f64, first);
     }
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
     let mut last = Vec::new();
     let mut boxes = 0;
     let ends = scan_euro_cfg(&mut |text, line| {
         let mut b = [0u8; 0x900];
-        format(b.as_mut_ptr() as usize, text, line);
-        last = c_string_bytes(b.as_ptr() as usize);
+        format(b.as_mut_ptr() as u32, text, line);
+        last = c_string_bytes(b.as_ptr() as u32);
         boxes += 1;
     });
     SCOREBOARD.record(ends && shown == last, || format!("validate_euro_cfg: original's last box {:?}, the copy's {} boxes, last {:?}, ends {}",
@@ -1562,12 +1562,12 @@ pub(crate) unsafe fn registration_deadline_step() -> Option<u32> {
 /// national teams), with a nation, a European competition (`club::CONTINENTAL_COMP_ID` not −1), the nation selected for
 /// the game (`league_selected()` not 0) and in Europe (`continent()` with the id of `KEY_CONTINENT_EUROPE`), in table
 /// order (the count is a 16-bit word, as in the original).
-pub(crate) unsafe fn european_qualified_clubs() -> Vec<usize> {
+pub(crate) unsafe fn european_qualified_clubs() -> Vec<u32> {
     let mut list = Vec::new();
     let count = read_i32(G_CLUB_COUNT) - 2 * read_i32(G_NATION_COUNT);
     let europe = read_u32(KEY_CONTINENT_EUROPE);
     for i in 0..count.max(0) {
-        let c = club_at(i as isize);
+        let c = club_at(i as i32);
         let nation = c.nation();
         if nation.is_null() || c.continental_comp_id() == u32::MAX || nation.league_selected() == 0 {
             continue;
@@ -1582,7 +1582,7 @@ pub(crate) unsafe fn european_qualified_clubs() -> Vec<usize> {
 
 /// Ends a nation's three lists with −1 (at the next free slot of each) and sends the news to the managers of the
 /// nation's clubs (`exe::news_send_to_nation_club_managers`, ecx = [`G_NEWS`]; push nation; push news -> thiscall, ret 8).
-pub(crate) unsafe fn send_nation_qualifiers(news: usize, nation: usize, next: [i8; 3]) {
+pub(crate) unsafe fn send_nation_qualifiers(news: u32, nation: u32, next: [i8; 3]) {
     for slot in next {
         exe::newsitem_set_slot(news, slot, u32::MAX);
     }
@@ -1591,15 +1591,15 @@ pub(crate) unsafe fn send_nation_qualifiers(news: usize, nation: usize, next: [i
 
 /// The nations of `G_NATION_TABLE` whose continent is Europe (`KEY_CONTINENT_EUROPE`), in table order.
 pub(crate) unsafe fn european_nations() -> Vec<Nation> {
-    (0..read_i32(G_NATION_COUNT).max(0) as usize)
+    (0..read_i32(G_NATION_COUNT).max(0) as u32)
         .map(|i| Nation(read_usize(G_NATION_TABLE) + i * nation::SIZE))
         .filter(|n| n.continent() != 0 && read_u32(n.continent()) == read_u32(KEY_CONTINENT_EUROPE))
         .collect()
 }
 
 /// The English name of a nation (`nation_get_english_name`).
-pub(crate) unsafe fn english_nation_name(nation: usize) -> usize {
-    let name: unsafe extern "C" fn(usize) -> usize = core::mem::transmute(FN_NATION_GET_ENGLISH_NAME_SBI);
+pub(crate) unsafe fn english_nation_name(nation: u32) -> u32 {
+    let name: unsafe extern "C" fn(u32) -> u32 = core::mem::transmute(FN_NATION_GET_ENGLISH_NAME_SBI as usize);
     name(nation)
 }
 
@@ -1615,14 +1615,14 @@ pub(crate) unsafe fn english_nation_name(nation: usize) -> usize {
 /// Defects of the original: a line that is not a header where a header is expected (the first one, or the line after
 /// a nation not found) makes it spin forever on that line; a club not found shows no box (the pointer it tests is
 /// the club count × the record size, not 0).
-pub(crate) unsafe fn scan_euro_cfg(report: &mut dyn FnMut(usize, usize)) -> bool {
+pub(crate) unsafe fn scan_euro_cfg(report: &mut dyn FnMut(u32, u32)) -> bool {
     let f = exe::crt_fopen(exe::utils_build_file_path(0x9b5348, 0xaa1a64), 0x9899fc); // "CM3_DATA", "euro.cfg", "r"
     if f == 0 {
         return true;
     }
     // simplification: a bigger line buffer; the original's 200 bytes would overflow its frame with a longer line
     let mut buffer = [0u8; 0x800];
-    let line = buffer.as_mut_ptr() as usize;
+    let line = buffer.as_mut_ptr() as u32;
     let read = || exe::utils_read_config_line(f, line as *mut u8) != 0;
     let mut more = read();
     let mut ends = true;
@@ -1631,7 +1631,7 @@ pub(crate) unsafe fn scan_euro_cfg(report: &mut dyn FnMut(usize, usize)) -> bool
             ends = false;
             break;
         }
-        let nation = (0..read_i32(G_NATION_COUNT).max(0) as usize)
+        let nation = (0..read_i32(G_NATION_COUNT).max(0) as u32)
             .map(|i| read_usize(G_NATION_TABLE) + i * nation::SIZE)
             .find(|&p| exe::crt_strstr(line, english_nation_name(p)) != 0)
             .unwrap_or(0);
@@ -1649,7 +1649,7 @@ pub(crate) unsafe fn scan_euro_cfg(report: &mut dyn FnMut(usize, usize)) -> bool
                 continue 'header;
             }
             let clubs = read_i32(G_CLUB_COUNT);
-            let known = (0..clubs.max(0) as isize).any(|i| exe::crt_strstr(line, exe::club_get_english_name(club_at(i))) != 0);
+            let known = (0..clubs.max(0) as i32).any(|i| exe::crt_strstr(line, exe::club_get_english_name(club_at(i))) != 0);
             if !known && clubs <= 0 {
                 report(0xaa1a70, line); // "Euro config, club %s not found"
             }
@@ -1660,15 +1660,15 @@ pub(crate) unsafe fn scan_euro_cfg(report: &mut dyn FnMut(usize, usize)) -> bool
 }
 
 /// `SQUAD_MANAGER::process_euro_registration` (thiscall(step), ret 4; already Rust, called through the exe).
-pub(crate) const FN_SQUAD_MANAGER_PROCESS_EURO_REGISTRATION: usize = 0x85a9b0;
+pub(crate) const FN_SQUAD_MANAGER_PROCESS_EURO_REGISTRATION: u32 = 0x85a9b0;
 
 /// The database's order of two clubs by name (qsort comparer over club pointers, cdecl(a, b)).
-pub(crate) const FN_DATABASE_COMPARE_CLUBS_BY_NAME: usize = 0x540080;
+pub(crate) const FN_DATABASE_COMPARE_CLUBS_BY_NAME: u32 = 0x540080;
 
 /// Slot of the nation id in the European qualifiers news.
 pub(crate) const QUALIFIERS_NATION_SLOT: i8 = 0x1f;
 
-pub(crate) const FN_NATION_GET_ENGLISH_NAME_SBI: usize = 0x5453f0; // nation_get_english_name cdecl(nation) -> text
+pub(crate) const FN_NATION_GET_ENGLISH_NAME_SBI: u32 = 0x5453f0; // nation_get_english_name cdecl(nation) -> text
 
 /// Writes the text of the European qualifiers news (0x2f) into Text `text`. `this` is not read.
 ///
@@ -1682,8 +1682,8 @@ pub(crate) const FN_NATION_GET_ENGLISH_NAME_SBI: usize = 0x5453f0; // nation_get
 ///
 /// Called by the news text dispatcher (`NewsItem::write_text`, type 0x2f).
 /// Original: `uefa_write_qualifiers_news_text` (0x906130, uefa_seeding.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn uefa_write_qualifiers_news_text(_this: usize, news: usize, body: u32, text: usize) {
-    let lang_sprintf: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+pub(crate) unsafe extern "thiscall" fn uefa_write_qualifiers_news_text(_this: u32, news: u32, body: u32, text: u32) {
+    let lang_sprintf: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     if body == 0 {
         let year = exe::newsitem_get_slot(news, QUALIFIERS_YEAR_SLOT as u32) & 0xffff;
         lang_sprintf(0xde1f64, 0xaa1b50, year, (year as i32 + 1) % 100);
@@ -1698,7 +1698,7 @@ pub(crate) unsafe extern "thiscall" fn uefa_write_qualifiers_news_text(_this: us
         if slot(first) == u32::MAX {
             continue;
         }
-        let comp = Competition(read_usize(G_CLUB_COMP_TABLE).wrapping_add((id as usize).wrapping_mul(0x6b)));
+        let comp = Competition(read_usize(G_CLUB_COMP_TABLE).wrapping_add((id as u32).wrapping_mul(0x6b)));
         let g = comp.short_gender_name() as i8 as i32;
         lang_sprintf(0xde1f64, 0xaa1ae4, g, g, comp.short_name_addr());
         exe::text_append_string(text, 0xde1f64);
@@ -1709,7 +1709,7 @@ pub(crate) unsafe extern "thiscall" fn uefa_write_qualifiers_news_text(_this: us
                 break;
             }
             let last = slot(k.wrapping_add(1)) == u32::MAX;
-            let c = club_at(slot(k) as i32 as isize);
+            let c = club_at(slot(k) as i32 as i32);
             let cg = c.short_gender_name() as i8 as i32;
             let name = c.addr() + club::SHORT_NAME;
             if last {
@@ -1724,8 +1724,8 @@ pub(crate) unsafe extern "thiscall" fn uefa_write_qualifiers_news_text(_this: us
 }
 
 /// Comparer for `uefa_write_qualifiers_news_text`: side by side (`compare_text_writer`).
-pub(crate) unsafe extern "thiscall" fn compare_uefa_write_qualifiers_news_text(this: usize, news: usize, body: u32, text: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_UEFA_WRITE_QUALIFIERS_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_uefa_write_qualifiers_news_text(this: u32, news: u32, body: u32, text: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_UEFA_WRITE_QUALIFIERS_NEWS_TEXT as u32);
     compare_text_writer(text, || o(this, news, body, text), |t| uefa_write_qualifiers_news_text(this, news, body, t),
         || format!("uefa_write_qualifiers_news_text(news {:#x}, body {})", news, body));
 }

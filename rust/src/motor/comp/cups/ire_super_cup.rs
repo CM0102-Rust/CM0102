@@ -4,12 +4,12 @@ use super::*;
 /// 5 substitutions, the Irish discipline rules; with nothing saved, its rules (a four-club round robin) and its three
 /// dates, with no clubs yet (they come once the European places are known), and the statistics.
 /// Original: `IreSuperCup::IreSuperCup` (0x63acd0, ire_super_cup.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_ire_super_cup(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_ire_super_cup(this: u32, year: u32, record: u32) -> u32 {
     construct_irish_super_cup(League(this), year, record) // mwa21: the Irish Super Cup
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_construct_ire_super_cup(this: usize, year: u32, record: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_IRE_SUPER_CUP);
+pub(crate) unsafe extern "thiscall" fn compare_construct_ire_super_cup(this: u32, year: u32, record: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_IRE_SUPER_CUP as u32);
     let r = o(this, year, record);
     let fields = [(league::STAGE_INDEX, 1u8, 0xff), (league::SUBSTITUTES_NAMED, 1, 7), (league::SUBSTITUTIONS_ALLOWED, 1, 5), (league::DISCIPLINE_RULE, 1, 0x10),
         (league::CLUB_COUNT, 2, 0), (league::TABLE, 4, 0), (league::ACTIVE, 4, 0), (league::STAGE_COUNT, 4, 0)];
@@ -24,13 +24,13 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_ire_super_cup(this: usi
 /// `set_cup_league_rules` with `IRISH_SUPER_CUP_RULES` and one meeting (ItaCup::set_up_rules's template: the fields, then
 /// the round table). Returns 1.
 /// Original: `IreSuperCup::set_up_rules` (0x63b4c0, ire_super_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn ire_super_cup_set_up_rules(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn ire_super_cup_set_up_rules(this: u32) -> u32 {
     covered!("mwa_21 irish super cup rules");
     set_cup_league_rules(League(this), &IRISH_SUPER_CUP_RULES, 1)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_ire_super_cup_set_up_rules(this: usize) -> u32 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_IRE_SUPER_CUP_SET_UP_RULES)(this);
+pub(crate) unsafe extern "thiscall" fn compare_ire_super_cup_set_up_rules(this: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_IRE_SUPER_CUP_SET_UP_RULES as u32)(this);
     check_cup_league_rules("ire_super_cup_set_up_rules", League(this), &IRISH_SUPER_CUP_RULES, r);
     r
 }
@@ -42,28 +42,28 @@ pub(crate) unsafe extern "thiscall" fn compare_ire_super_cup_set_up_rules(this: 
 /// `out` = 1, three rounds, `extra` = 0; the table of 3 × 0x41 bytes, out of memory the error box at line 0x91) with
 /// `IRISH_SUPER_CUP_ROUNDS`. Returns the table.
 /// Original: `IreSuperCup::create_schedule` (0x63af60, ire_super_cup.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn ire_super_cup_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn ire_super_cup_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> u32 {
     create_league_schedule(League(this), stage, rounds, extra, out, &IRISH_SUPER_CUP_SCHEDULE)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_ire_super_cup_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_IRE_SUPER_CUP_CREATE_SCHEDULE);
+pub(crate) unsafe extern "thiscall" fn compare_ire_super_cup_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_IRE_SUPER_CUP_CREATE_SCHEDULE as u32);
     compare_cfa_schedule("ire_super_cup_create_schedule", stage, rounds, extra, out, || o(this, stage, rounds, extra, out), |r, e, l| ire_super_cup_create_schedule(this, stage, r, e, l))
 }
 
 /// Rule: the Irish Super Cup has four clubs: the Irish clubs in the Champions League, then those in the UEFA Cup, then
 /// those in the Intertoto Cup, completed by the Premier Division clubs in database order.
 /// Original: `IreSuperCup::create_table` (0x63b0c0, ire_super_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn ire_super_cup_create_table(this: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn ire_super_cup_create_table(this: u32) -> i32 {
     create_irish_super_cup_table(League(this))
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_ire_super_cup_create_table(this: usize) -> i32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> i32>(IDX_IRE_SUPER_CUP_CREATE_TABLE);
+pub(crate) unsafe extern "thiscall" fn compare_ire_super_cup_create_table(this: u32) -> i32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> i32>(IDX_IRE_SUPER_CUP_CREATE_TABLE as u32);
     let plan = irish_super_cup_clubs(4);
     let r = o(this);
     let l = League(this);
-    let ok = l.table() != 0 && l.club_count() == 4 && r == (plan.len() == 4) as i32 && plan.iter().enumerate().all(|(k, &c)| read_usize(l.table() + k * 0x3b) == c);
+    let ok = l.table() != 0 && l.club_count() == 4 && r == (plan.len() == 4) as i32 && plan.iter().enumerate().all(|(k, &c)| read_usize(l.table() + ((k * 0x3b) as u32)) == c);
     SCOREBOARD.record(ok, || format!("ire_super_cup_create_table({:#x}) returned {}, plan {:x?}", this, r, plan));
     r
 }
@@ -79,7 +79,7 @@ pub(crate) unsafe extern "thiscall" fn compare_ire_super_cup_create_table(this: 
 /// Then always League::update_for_date (`exe::league_update_for_date`(this, date, flag), thiscall, ret 8), whose return
 /// it passes on.
 /// Original: `IreSuperCup::update_for_date` (0x63b300, ire_super_cup.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn ire_super_cup_update_for_date(this: usize, date: usize, flag: u32) -> u8 {
+pub(crate) unsafe extern "thiscall" fn ire_super_cup_update_for_date(this: u32, date: u32, flag: u32) -> u8 {
     let this = League(this);
     let l = this;
     if irish_super_cup_due(l, flag) { // mwa22: the Super Cup is set up once the seeding reaches its year
@@ -90,18 +90,18 @@ pub(crate) unsafe extern "thiscall" fn ire_super_cup_update_for_date(this: usize
         if exe::league_create_fixtures(l) == 0 {
             show_error_at(0x9ea0b8, 0x106);
         }
-        if exe::league_sort_table(l, 0usize) == 0 {
+        if exe::league_sort_table(l, 0u32) == 0 {
             show_error_at(0x9ea0b8, 0x10c);
         }
         bra_nat_first_call_virtual_no_args(this.addr(), comp_vtable::SET_PREDICTED_POSITIONS);
-        this.set_active((1) as usize);
+        this.set_active((1) as u32);
     }
     exe::league_update_for_date(l, date, flag)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_ire_super_cup_update_for_date(this: usize, date: usize, flag: u32) -> u8 {
+pub(crate) unsafe extern "thiscall" fn compare_ire_super_cup_update_for_date(this: u32, date: u32, flag: u32) -> u8 {
     let this = League(this);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> u8>(IDX_IRE_SUPER_CUP_UPDATE_FOR_DATE);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u8>(IDX_IRE_SUPER_CUP_UPDATE_FOR_DATE as u32);
     let l = this;
     let due = irish_super_cup_due(l, flag);
     let before = this.active() as u32;
@@ -113,12 +113,12 @@ pub(crate) unsafe extern "thiscall" fn compare_ire_super_cup_update_for_date(thi
 }
 
 /// Original: `IreSuperCup::start_new_season` (0x63b550, ire_super_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn ire_super_cup_start_new_season(this: usize) {
+pub(crate) unsafe extern "thiscall" fn ire_super_cup_start_new_season(this: u32) {
     start_irish_super_cup_season(League(this), 1) // mwa22: the Irish Super Cup turnover
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_ire_super_cup_start_new_season(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_IRE_SUPER_CUP_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_ire_super_cup_start_new_season(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_IRE_SUPER_CUP_START_NEW_SEASON as u32);
     compare_state_league_new_season("ire_super_cup_start_new_season", League(this), || {
         o(this);
         0
@@ -135,7 +135,7 @@ pub(crate) unsafe extern "thiscall" fn compare_ire_super_cup_start_new_season(th
 /// virtual `comp_vtable::CREATE_SCHEDULE` into `league::ROUND_DATES`); `league::CLUB_COUNT` = 0, `league::TABLE` = 0 and
 /// `league::ACTIVE` = 0 (the clubs come later, `ire_super_cup_update_for_date`); the statistics (`ita_cups_create_comp_stats`;
 /// without them, the error box at line 0x51). Returns this.
-pub(crate) unsafe fn construct_irish_super_cup(this: League, year: u32, record: usize) -> usize {
+pub(crate) unsafe fn construct_irish_super_cup(this: League, year: u32, record: u32) -> u32 {
     exe::new_league(this);
     write_usize(this.addr() + league::COMPETITION, record);
     write_usize(this.addr(), 0x96c0c8);
@@ -167,12 +167,12 @@ pub(crate) unsafe fn construct_irish_super_cup(this: League, year: u32, record: 
 /// remain, the Premier Division clubs (`irish_cup_club_count` clubs, by division) in table order, without checking
 /// whether they are already in (a defect of the original: with fewer than four clubs in Europe, a Premier club in
 /// Europe enters twice). Up to `n` clubs.
-pub(crate) unsafe fn irish_super_cup_clubs(n: i16) -> Vec<usize> {
-    let mut v: Vec<usize> = Vec::new();
+pub(crate) unsafe fn irish_super_cup_clubs(n: i16) -> Vec<u32> {
+    let mut v: Vec<u32> = Vec::new();
     for key in [KEY_CLUB_COMP_UEFA_EUROPEAN_CHAMPIONS_LEAGUE, KEY_CLUB_COMP_UEFA_CUP, KEY_CLUB_COMP_INTER_TOTO_CUP] { // mwa22: the European entrants first
         let mut i = 0i16;
         while (i as i32) < read_i32(G_CLUB_COUNT) {
-            let c = club_at(i as isize);
+            let c = club_at(i as i32);
             let nation = c.nation().addr();
             if nation != 0 && read_usize(nation) == read_usize(KEY_NATION_REPUBLIC_OF_IRELAND) && c.continental_comp_id() == read_u32(key) && (v.len() as i16) < n {
                 v.push(c.addr());
@@ -185,7 +185,7 @@ pub(crate) unsafe fn irish_super_cup_clubs(n: i16) -> Vec<usize> {
     }
     let mut i = 0i16;
     while (i as i32) < irish_cup_club_count() && (v.len() as i16) < n {
-        let c = club_at(i as isize);
+        let c = club_at(i as i32);
         if irish_club_division_id(c) == Some(read_usize(KEY_CLUB_COMP_IRISH_PREMIER_DIVISION)) {
             // fix (DEFEITOS_DO_ORIGINAL 0x63b2ae): the original does not check whether the club is already in (a
             // European entrant), so it could play itself and the Super Cup never ended
@@ -249,9 +249,9 @@ pub(crate) unsafe fn start_irish_super_cup_season(this: League, year: i16) {
     if (this.current_stage() as i32) >= 0 {
         let mut i = 0i32;
         loop {
-            let f = read_usize(this.stages() + 4 * i as usize);
+            let f = read_usize(this.stages() + 4 * i as u32);
             if f != 0 {
-                let destroy: unsafe extern "thiscall" fn(usize, u32) -> usize = core::mem::transmute(read_usize(read_usize(f)));
+                let destroy: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(read_usize(read_usize(f)) as usize);
                 destroy(f, 1);
             }
             i += 1;
@@ -286,21 +286,21 @@ pub(crate) const IRISH_SUPER_CUP_ROUNDS: [FraThirdLeagueRound; 3] = [
 
 /// Destroys the Irish Super Cup (`drop_group_cup` without an entrant list).
 /// Original: `IreSuperCup::~IreSuperCup` (0x63aea0, ire_super_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_ire_super_cup(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_ire_super_cup(this: u32) {
     drop_group_cup(this, 0x96c0c8, false);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_ire_super_cup(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_IRE_SUPER_CUP)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_ire_super_cup(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_IRE_SUPER_CUP as u32)(this)
 }
 
 /// The scalar deleting destructor of the Irish Super Cup: `IreSuperCup::~IreSuperCup` (0x63aea0),
 /// called through its detour, and, with bit 0 of `flags`, the object (`delete_through`). Returns the object.
 /// Original: `IreSuperCup::scalar_deleting_destructor` (0x63ae80, ire_super_cup.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_ire_super_cup(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_ire_super_cup(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x63aea0)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_ire_super_cup(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_IRE_SUPER_CUP)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_ire_super_cup(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_IRE_SUPER_CUP as u32)(this, flags)
 }

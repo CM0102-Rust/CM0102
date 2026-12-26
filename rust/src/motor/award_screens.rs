@@ -6,7 +6,7 @@ use super::*;
 /// (`staff::PLAYER`) and the sheet's `player_sheet::CURRENT_REPUTATION` (signed word) > 2000; else 0. The fixture is
 /// not read.
 /// Original: `award_rating_filter_reputation_over_2000` (0x414b20, award_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn award_rating_filter_reputation_over_2000(person: usize, _fixture: usize) -> u32 {
+pub(crate) unsafe extern "C" fn award_rating_filter_reputation_over_2000(person: u32, _fixture: u32) -> u32 {
     let person = Staff(person);
     if person.is_null() {
         return 0;
@@ -26,11 +26,11 @@ pub(crate) unsafe extern "C" fn award_rating_filter_reputation_over_2000(person:
 /// not count, unlike France and Sweden); the person's or the competition's nation is Sweden (each nation by its fixed
 /// key, the id compared). A null person or fixture, competition or nation skips that test. 1 when one holds, else 0.
 /// Original: `award_rating_filter_selected_nations` (0x414b40, award_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn award_rating_filter_selected_nations(person: usize, fixture: usize) -> u32 {
+pub(crate) unsafe extern "C" fn award_rating_filter_selected_nations(person: u32, fixture: u32) -> u32 {
     let fixture = Fixture(fixture);
     let person = Staff(person);
-    let own = |key: usize| !person.is_null() && award_nation_is(person.nation().addr(), key);
-    let comp = |key: usize| {
+    let own = |key: u32| !person.is_null() && award_nation_is(person.nation().addr(), key);
+    let comp = |key: u32| {
         if fixture.is_null() {
             return false;
         }
@@ -44,16 +44,16 @@ pub(crate) unsafe extern "C" fn award_rating_filter_selected_nations(person: usi
 }
 
 /// Comparer for `award_rating_filter_reputation_over_2000`: the answer side by side (nothing is written).
-pub(crate) unsafe extern "C" fn compare_award_rating_filter_reputation_over_2000(person: usize, fixture: usize) -> u32 {
-    let r = original_fn::<unsafe extern "C" fn(usize, usize) -> u32>(IDX_AWARD_RATING_FILTER_REPUTATION_OVER_2000)(person, fixture);
+pub(crate) unsafe extern "C" fn compare_award_rating_filter_reputation_over_2000(person: u32, fixture: u32) -> u32 {
+    let r = original_fn::<unsafe extern "C" fn(u32, u32) -> u32>(IDX_AWARD_RATING_FILTER_REPUTATION_OVER_2000 as u32)(person, fixture);
     let n = award_rating_filter_reputation_over_2000(person, fixture);
     SCOREBOARD.record(r == n, || format!("award_rating_filter_reputation_over_2000({:#x}) original={} rust={}", person, r, n));
     r
 }
 
 /// Comparer for `award_rating_filter_selected_nations`: the answer side by side (nothing is written).
-pub(crate) unsafe extern "C" fn compare_award_rating_filter_selected_nations(person: usize, fixture: usize) -> u32 {
-    let r = original_fn::<unsafe extern "C" fn(usize, usize) -> u32>(IDX_AWARD_RATING_FILTER_SELECTED_NATIONS)(person, fixture);
+pub(crate) unsafe extern "C" fn compare_award_rating_filter_selected_nations(person: u32, fixture: u32) -> u32 {
+    let r = original_fn::<unsafe extern "C" fn(u32, u32) -> u32>(IDX_AWARD_RATING_FILTER_SELECTED_NATIONS as u32)(person, fixture);
     let n = award_rating_filter_selected_nations(person, fixture);
     SCOREBOARD.record(r == n, || format!("award_rating_filter_selected_nations({:#x}, {:#x}) original={} rust={}", person, fixture, r, n));
     r
@@ -65,25 +65,25 @@ pub(crate) unsafe extern "C" fn compare_award_rating_filter_selected_nations(per
 /// `award_screen_handle_action` (flag 0, no leave or exit routine); when it opens, parameter 0 is the award of that
 /// staff competition (`AWARD_MANAGER::find_award_by_staff_comp`) and parameter 1 (the team award's year) 0.
 /// Original: `award_screens_open_award_screen` (0x414c20, award_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn award_screens_open_award_screen(staff_comp: usize) {
+pub(crate) unsafe extern "C" fn award_screens_open_award_screen(staff_comp: u32) {
     if staff_comp == 0 {
         award_screens_error_box(0x5a);
         return;
     }
-    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x414cf0usize, 0x416960usize, 0, 0usize, 0) == 0 {
+    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x414cf0u32, 0x416960u32, 0, 0u32, 0) == 0 {
         return;
     }
     covered!("tel27_1 award screen opened");
     exe::screenmanager_set_screen_param(G_SCREEN_MANAGER, 0, award_find_by_staff_comp(staff_comp), 0);
-    exe::screenmanager_set_screen_param(G_SCREEN_MANAGER, 1, 0usize, 0);
+    exe::screenmanager_set_screen_param(G_SCREEN_MANAGER, 1, 0u32, 0);
 }
 
 /// Comparer for `award_screens_open_award_screen`: only the original runs (it opens a screen); when a new award screen
 /// opened, its parameters 0 and 1 are checked against the plan.
-pub(crate) unsafe extern "C" fn compare_award_screens_open_award_screen(staff_comp: usize) {
+pub(crate) unsafe extern "C" fn compare_award_screens_open_award_screen(staff_comp: u32) {
     let before = screen_nodes_built_by(0x414cf0);
     let plan = if staff_comp != 0 { [award_find_by_staff_comp(staff_comp), 0] } else { [0, 0] };
-    original_fn::<unsafe extern "C" fn(usize)>(IDX_AWARD_SCREENS_OPEN_AWARD_SCREEN)(staff_comp);
+    original_fn::<unsafe extern "C" fn(u32)>(IDX_AWARD_SCREENS_OPEN_AWARD_SCREEN as u32)(staff_comp);
     if staff_comp != 0 && screen_newly_opened(&before, 0x414cf0) {
         compare_opened_params("award screen (open)", &plan);
     }
@@ -124,7 +124,7 @@ pub(crate) unsafe extern "C" fn award_screen_draw() {
         comp_lang_format()(JOB_TEXT, 0x98804c, gender, gender, comp + competition::SHORT_NAME);
     } else if read_u8(group + NATION_AWARDS_NATIONAL) == 1 {
         let mut adjective = [0u8; 100];
-        exe::nation_get_nationality_adjective(read_usize(group + NATION_AWARDS_NATION), adjective.as_mut_ptr() as usize, 0x64, 0x10);
+        exe::nation_get_nationality_adjective(read_usize(group + NATION_AWARDS_NATION), adjective.as_mut_ptr() as u32, 0x64, 0x10);
         comp_lang_format()(JOB_TEXT, 0x98802c, 0x64, 0x64, adjective.as_ptr());
     } else {
         comp_lang_format()(JOB_TEXT, 0x988014);
@@ -143,7 +143,7 @@ pub(crate) unsafe extern "C" fn award_screen_draw() {
     let mut y2: i32 = 0x217;
     let count = read_i16(group + NATION_AWARDS_COUNT);
     let mut same: u8 = 0;
-    for k in 0..count.max(0) as isize {
+    for k in 0..count.max(0) as i32 {
         if read_usize(award_in(group, k) + AWARD_CLUB_COMP) == comp {
             same = same.wrapping_add(1);
         }
@@ -154,7 +154,7 @@ pub(crate) unsafe extern "C" fn award_screen_draw() {
         let button = tel26_add_button([0x6e, y as u32, 0xeb, (y + 0x14) as u32, 0x30, job_colour(JOB_COLOUR_317E), 0xc, 1,
             job_colour(JOB_COLOUR_3184), JOB_TEXT as u32, 0, 0]);
         let popup = tel26_add_area(current_human_display(), [0, 0, 0, 0, 0, 0, 0, 0, 0x130, job_colour(JOB_COLOUR_31AA), button]);
-        for k in 0..read_i16(group + NATION_AWARDS_COUNT).max(0) as isize {
+        for k in 0..read_i16(group + NATION_AWARDS_COUNT).max(0) as i32 {
             let other = award_in(group, k);
             if read_usize(other + AWARD_CLUB_COMP) != comp {
                 continue;
@@ -183,7 +183,7 @@ pub(crate) unsafe extern "C" fn award_screen_draw() {
             y += 0x19;
         }
     }
-    let refresh: unsafe extern "thiscall" fn(usize, usize) = core::mem::transmute(read_usize(read_usize(group) + 0x10));
+    let refresh: unsafe extern "thiscall" fn(u32, u32) = core::mem::transmute((read_usize(read_usize(group) + 0x10)) as usize);
     refresh(group, award);
     match read_u8(award + AWARD_KIND) {
         1 => award_screen_draw_year_award(&mut y, &mut y2),
@@ -198,7 +198,7 @@ pub(crate) unsafe extern "C" fn award_screen_draw() {
 /// original runs when the nation award object has a refresh of its own (it may rebuild the award, e.g. a team of the
 /// week).
 pub(crate) unsafe extern "C" fn compare_award_screen_draw() {
-    let o = original_fn::<unsafe extern "C" fn()>(IDX_AWARD_SCREEN_DRAW);
+    let o = original_fn::<unsafe extern "C" fn()>(IDX_AWARD_SCREEN_DRAW as u32);
     let award = get_screen_param(0);
     if award == 0 {
         return o();
@@ -217,14 +217,14 @@ pub(crate) unsafe extern "C" fn compare_award_screen_draw() {
 /// and nothing else, the flags 0x30, the popup colour (0xae31aa; the original's high word is the caller's edx, here 0)
 /// and the owner widget; the area index comes back.
 /// Original: `ScreenManager::add_menu_area` (0x415600, award_screens.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn screen_manager_add_menu_area(sm: usize, owner: u32) -> u32 {
-    let f: DisplayAddAreaFn = core::mem::transmute(FN_DISPLAY_ADD_AREA);
+pub(crate) unsafe extern "thiscall" fn screen_manager_add_menu_area(sm: u32, owner: u32) -> u32 {
+    let f: DisplayAddAreaFn = core::mem::transmute(FN_DISPLAY_ADD_AREA as usize);
     f(screens_current_display(sm), 0, 0, 0, 0, 0, 0, 0, 0, 0x30, read_u16(JOB_COLOUR_31AA) as u32, owner)
 }
 
 /// Comparer for `screen_manager_add_menu_area`.
-pub(crate) unsafe extern "thiscall" fn compare_screen_manager_add_menu_area(sm: usize, owner: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32) -> u32>(IDX_SCREEN_MANAGER_ADD_MENU_AREA);
+pub(crate) unsafe extern "thiscall" fn compare_screen_manager_add_menu_area(sm: u32, owner: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_SCREEN_MANAGER_ADD_MENU_AREA as u32);
     // simplification: the colour's high word is garbage in the original; the area keeps the colour as a word
     compare_screens_forwarder("screen_manager_add_menu_area", sm, || o(sm, owner), || screen_manager_add_menu_area(sm, owner))
 }
@@ -236,16 +236,16 @@ pub(crate) unsafe extern "thiscall" fn compare_screen_manager_add_menu_area(sm: 
 /// the text, 0, the id, the data and the area; the colours go as the original pushes them (the word in the low half,
 /// the id's high word for 0xae31aa and 0xaebdea, the text pointer's for 0xaebdec). The item index comes back.
 /// Original: `ScreenManager::add_menu_item` (0x415640, award_screens.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn screen_manager_add_menu_item(sm: usize, area: u32, text: u32, id: u32, data: u32) -> u32 {
-    let f: DisplayAddItemFn = core::mem::transmute(FN_DISPLAY_ADD_ITEM);
-    let high = |v: u32, colour: usize| (v & 0xffff_0000) | read_u16(colour) as u32;
+pub(crate) unsafe extern "thiscall" fn screen_manager_add_menu_item(sm: u32, area: u32, text: u32, id: u32, data: u32) -> u32 {
+    let f: DisplayAddItemFn = core::mem::transmute(FN_DISPLAY_ADD_ITEM as usize);
+    let high = |v: u32, colour: u32| (v & 0xffff_0000) | read_u16(colour) as u32;
     f(screens_current_display(sm), 2, 0, 0, 0, 0, 0, 0, 0x10, high(id, JOB_COLOUR_31AA), high(text, JOB_COLOUR_BDEC), 1, 1,
       high(id, JOB_COLOUR_BDEA), text, 0, id, data, area)
 }
 
 /// Comparer for `screen_manager_add_menu_item`.
-pub(crate) unsafe extern "thiscall" fn compare_screen_manager_add_menu_item(sm: usize, area: u32, text: u32, id: u32, data: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32, u32) -> u32>(IDX_SCREEN_MANAGER_ADD_MENU_ITEM);
+pub(crate) unsafe extern "thiscall" fn compare_screen_manager_add_menu_item(sm: u32, area: u32, text: u32, id: u32, data: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32) -> u32>(IDX_SCREEN_MANAGER_ADD_MENU_ITEM as u32);
     compare_screens_item("screen_manager_add_menu_item", sm, area, || o(sm, area, text, id, data),
         || screen_manager_add_menu_item(sm, area, text, id, data))
 }
@@ -291,7 +291,7 @@ pub(crate) unsafe extern "C" fn award_screen_draw_year_award(py: *mut i32, py2: 
                 let ordinal = exe::utils_format_ordinal(k as i32 + 1, -1);
                 tel26_area_text([header, 0, k, 0x30, job_colour(JOB_COLOUR_BE04), 0xc, 1, job_colour(JOB_COLOUR_3184), ordinal as u32]);
                 if k > 0 {
-                    core::ptr::copy(((rec + 2) + k as usize * 0x18) as *const u8, (rec + 2) as *mut u8, 0x18);
+                    core::ptr::copy(((rec + 2) + k as u32 * 0x18) as *const u8, (rec + 2) as *mut u8, 0x18);
                 }
                 award_year_place(award, rec + 2, header, k, false);
             }
@@ -322,8 +322,8 @@ pub(crate) unsafe extern "C" fn award_screen_draw_year_award(py: *mut i32, py2: 
 
 /// Comparer for `award_screen_draw_year_award`: side by side over the display list and the two y bounds.
 pub(crate) unsafe extern "C" fn compare_award_screen_draw_year_award(py: *mut i32, py2: *mut i32) {
-    let o = original_fn::<unsafe extern "C" fn(*mut i32, *mut i32)>(IDX_AWARD_SCREEN_DRAW_YEAR_AWARD);
-    compare_match_screen_build("award screen (year award)", &[(py as usize, 4), (py2 as usize, 4)], || o(py, py2),
+    let o = original_fn::<unsafe extern "C" fn(*mut i32, *mut i32)>(IDX_AWARD_SCREEN_DRAW_YEAR_AWARD as u32);
+    compare_match_screen_build("award screen (year award)", &[(py as u32, 4), (py2 as u32, 4)], || o(py, py2),
         || award_screen_draw_year_award(py, py2));
 }
 
@@ -353,8 +353,8 @@ pub(crate) unsafe extern "C" fn award_screen_draw_team_award(py: *mut i32, py2: 
         write_u16(TEAM_AWARD_SUBS_COLOUR, exe::graphics_rgb_to_pixel(0, 0, 0x40, 0) as u16);
     }
     let weights: [u8; 4] = [0xe, 7, 0x3c, 0x2d];
-    let mut formation = vec![0u8; formation_fields::SIZE + 0x10];
-    let formation = formation.as_mut_ptr() as usize;
+    let mut formation = vec![0u8; (formation_fields::SIZE + 0x10) as usize];
+    let formation = formation.as_mut_ptr() as u32;
     exe::new_formation(formation);
     let award = get_screen_param(0);
     let mut picked = get_screen_param(1) as i32;
@@ -368,7 +368,7 @@ pub(crate) unsafe extern "C" fn award_screen_draw_team_award(py: *mut i32, py2: 
         picked = 0;
     }
     let (mut left, mut top, mut right, mut bottom) = (0i32, 0i32, 0i32, 0i32);
-    let pitch: unsafe extern "C" fn(i32, i32, i32, i32, *mut i32, *mut i32, *mut i32, *mut i32, u32, i32, u32) -> u32 = core::mem::transmute(FN_DRAW_PITCH);
+    let pitch: unsafe extern "C" fn(i32, i32, i32, i32, *mut i32, *mut i32, *mut i32, *mut i32, u32, i32, u32) -> u32 = core::mem::transmute(FN_DRAW_PITCH as usize);
     pitch(0x1e0, *py, 0x30c, *py2, &mut left, &mut top, &mut right, &mut bottom, 0, -1, 0x4080_0000);
     write_usize(list + llist::CURSOR, read_usize(list + 6));
     let mut k: i8 = 0;
@@ -385,8 +385,8 @@ pub(crate) unsafe extern "C" fn award_screen_draw_team_award(py: *mut i32, py2: 
             exe::date_get_long_date_string(rec + team_award_record::PERIOD_START, JOB_TEXT, 0x7d0, 0xff);
         } else {
             let (mut from, mut to) = ([0u8; 0xc8], [0u8; 0xc8]);
-            (exe::date_get_short_date_string(rec + team_award_record::PERIOD_START, (from.as_mut_ptr()) as *mut u8 as usize, 0xc8, 0xff) as u32);
-            (exe::date_get_short_date_string(rec + team_award_record::PERIOD_END, (to.as_mut_ptr()) as *mut u8 as usize, 0xc8, 0xff) as u32);
+            (exe::date_get_short_date_string(rec + team_award_record::PERIOD_START, (from.as_mut_ptr()) as *mut u8 as u32, 0xc8, 0xff) as u32);
+            (exe::date_get_short_date_string(rec + team_award_record::PERIOD_END, (to.as_mut_ptr()) as *mut u8 as u32, 0xc8, 0xff) as u32);
             comp_crt_format()(JOB_TEXT, 0x988080, from.as_ptr(), to.as_ptr());
         }
         0x988078
@@ -397,14 +397,14 @@ pub(crate) unsafe extern "C" fn award_screen_draw_team_award(py: *mut i32, py2: 
         let y = *py;
         let arrows = tel26_add_area(current_human_display(), [0x212, (y - 0x41) as u32, 0x30c, (y - 0x2d) as u32, 2, 0, 1, 0, 1, 0, u32::MAX]);
         let mut word = [0u8; 0xc8];
-        comp_lang_format()(word.as_mut_ptr() as usize, label);
+        comp_lang_format()(word.as_mut_ptr() as u32, label);
         comp_crt_format()(JOB_TEXT, 0x988090, word.as_ptr());
         if picked < read_i16(list) as i32 - 1 {
             tel26_area_button([arrows, 0, 0, 0x30, job_colour(JOB_COLOUR_317E), 0xc, 1, job_colour(JOB_COLOUR_3184), JOB_TEXT as u32, 4, 0]);
         } else {
             tel26_area_text([arrows, 0, 0, 0x30, job_colour(JOB_COLOUR_317E), 0x2c, 1, job_colour(JOB_COLOUR_3184), JOB_TEXT as u32]);
         }
-        comp_lang_format()(word.as_mut_ptr() as usize, label);
+        comp_lang_format()(word.as_mut_ptr() as u32, label);
         comp_crt_format()(JOB_TEXT, 0x988088, word.as_ptr());
         if picked > 0 {
             tel26_area_button([arrows, 1, 0, 0x30, job_colour(JOB_COLOUR_317E), 0xc, 1, job_colour(JOB_COLOUR_3184), JOB_TEXT as u32, 5, 0]);
@@ -417,16 +417,16 @@ pub(crate) unsafe extern "C" fn award_screen_draw_team_award(py: *mut i32, py2: 
     let area = tel26_add_area(current_human_display(), [0x6e, y as u32, 0x1d6, y2 as u32, 4, weights.as_ptr() as u32, rows as u32, 0, 2, 0, u32::MAX]);
     let mut k: i8 = 0;
     while (k as i32) < read_i8(award + TEAM_AWARD_SUBSTITUTES) as i32 + 0xb {
-        let entry = rec + k as usize * 0x19;
+        let entry = rec + k as u32 * 0x19;
         let row = k as u32;
         let number = read_i8(entry + team_award_slot::SQUAD_NUMBER);
         comp_crt_format()(JOB_TEXT, 0x98806c, if number != 0 { number as i32 } else { k as i32 + 1 });
         let number_colour = if k < 0xb { job_colour(JOB_COLOUR_BE04) } else { read_u32(TEAM_AWARD_SUBS_COLOUR) };
         tel26_area_text([area, 0, row, 0x30, number_colour, 0xc, 1, job_colour(JOB_COLOUR_3184), JOB_TEXT as u32]);
         if read_i32(entry) > -1 {
-            let person = staff_at(read_i32(entry) as isize);
+            let person = staff_at(read_i32(entry) as i32);
             let club_id = read_i32(entry + team_award_slot::CLUB_ID);
-            let club = Club(if club_id > -1 { club_at(club_id as isize).addr() } else { 0 });
+            let club = Club(if club_id > -1 { club_at(club_id as i32).addr() } else { 0 });
             let colour = if !club.is_null() && exe::human_manager_is_human_club(club, 0, 1, 0, 0) != 0 {
                 job_colour(JOB_COLOUR_BDEC)
             } else if k < 0xb {
@@ -435,7 +435,7 @@ pub(crate) unsafe extern "C" fn award_screen_draw_team_award(py: *mut i32, py2: 
                 job_colour(JOB_COLOUR_317E)
             };
             exe::database_format_name_from_ids(read_u32(entry + 4), read_u32(entry + 8), read_u32(entry + team_award_slot::COMMON_NAME_ID), JOB_TEXT as *mut u8, 0x7d0, 1, read_u32(entry));
-            if exe::database_staff_matches_names(person, read_u32(entry + 4), read_u32(entry + 8), read_u32(entry + team_award_slot::COMMON_NAME_ID), 0usize) != 0 {
+            if exe::database_staff_matches_names(person, read_u32(entry + 4), read_u32(entry + 8), read_u32(entry + team_award_slot::COMMON_NAME_ID), 0u32) != 0 {
                 tel26_area_button([area, 2, row, 1, 0, 1, 2, colour, JOB_TEXT as u32, 0x7d7, person.addr() as u32]);
             } else {
                 tel26_area_text([area, 2, row, 1, 0, 1, 2, colour, JOB_TEXT as u32]);
@@ -455,8 +455,8 @@ pub(crate) unsafe extern "C" fn award_screen_draw_team_award(py: *mut i32, py2: 
 /// Comparer for `award_screen_draw_team_award`: side by side over the display list, the two y bounds and the dark blue
 /// made once.
 pub(crate) unsafe extern "C" fn compare_award_screen_draw_team_award(py: *mut i32, py2: *mut i32) {
-    let o = original_fn::<unsafe extern "C" fn(*mut i32, *mut i32)>(IDX_AWARD_SCREEN_DRAW_TEAM_AWARD);
-    compare_match_screen_build("award screen (team award)", &[(py as usize, 4), (py2 as usize, 4), (TEAM_AWARD_SUBS_COLOUR, 4)],
+    let o = original_fn::<unsafe extern "C" fn(*mut i32, *mut i32)>(IDX_AWARD_SCREEN_DRAW_TEAM_AWARD as u32);
+    compare_match_screen_build("award screen (team award)", &[(py as u32, 4), (py2 as u32, 4), (TEAM_AWARD_SUBS_COLOUR, 4)],
         || o(py, py2), || award_screen_draw_team_award(py, py2));
 }
 
@@ -477,12 +477,12 @@ pub(crate) unsafe extern "C" fn award_screen_handle_action(widget: u32) -> i32 {
     let item = widget as i16;
     match tel26_item_id(item) {
         1 => {
-            let staff_comp = read_usize(tel26_item_value(item) as usize + AWARD_STAFF_COMP);
+            let staff_comp = read_usize(tel26_item_value(item) as u32 + AWARD_STAFF_COMP);
             award_screens_open_award_screen(staff_comp);
             return -4;
         }
         2 => {
-            exe::screenmanager_set_screen_param(G_SCREEN_MANAGER, 0, tel26_item_value(item) as usize, 0);
+            exe::screenmanager_set_screen_param(G_SCREEN_MANAGER, 0, tel26_item_value(item) as u32, 0);
             return -11;
         }
         3 => {
@@ -516,7 +516,7 @@ pub(crate) unsafe extern "C" fn award_screen_handle_action(widget: u32) -> i32 {
 /// the clicks that only write parameters (2, and 4 and 5 of a team award); the others (a screen opened, the menu bar)
 /// only the original.
 pub(crate) unsafe extern "C" fn compare_award_screen_handle_action(widget: u32) -> i32 {
-    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_AWARD_SCREEN_HANDLE_ACTION);
+    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_AWARD_SCREEN_HANDLE_ACTION as u32);
     let award = get_screen_param(0);
     let id = tel26_item_id(widget as i16);
     let params_only = id == 2 || (award != 0 && read_u8(award + AWARD_KIND) == 0 && (id == 4 || id == 5));
@@ -534,21 +534,21 @@ pub(crate) unsafe extern "C" fn compare_award_screen_handle_action(widget: u32) 
 /// manager's news item `id` (`News::find_item_by_id`); its slot 0 is the nation award object's index and slot 1 the
 /// award's index in it (`NewsItem::get_slot`); `award_screens_open_nominations_screen` of that award.
 /// Original: `award_screens_open_nominations_from_news` (0x416cb0, award_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn award_screens_open_nominations_from_news(manager: usize, id: u32) {
-    let mut item = [0usize; 0x38];
-    let item = item.as_mut_ptr() as usize;
+pub(crate) unsafe extern "C" fn award_screens_open_nominations_from_news(manager: u32, id: u32) {
+    let mut item = [0u32; 0x38];
+    let item = item.as_mut_ptr() as u32;
     exe::new_newsitem(item, 0, 0);
     award_find_news_item(manager, id, item);
     let nation = exe::newsitem_get_slot(item, 0);
     let index = exe::newsitem_get_slot(item, 1);
-    award_screens_open_nominations_screen(award_in(award_nation_awards(nation), index as isize));
+    award_screens_open_nominations_screen(award_in(award_nation_awards(nation), index as i32));
 }
 
 /// Comparer for `award_screens_open_nominations_from_news`: only the original runs (it opens a screen); the opener's
 /// own comparer checks the parameters.
-pub(crate) unsafe extern "C" fn compare_award_screens_open_nominations_from_news(manager: usize, id: u32) {
+pub(crate) unsafe extern "C" fn compare_award_screens_open_nominations_from_news(manager: u32, id: u32) {
     // simplification: opening a screen does not run twice; the nominations opener compares its plan
-    original_fn::<unsafe extern "C" fn(usize, u32)>(IDX_AWARD_SCREENS_OPEN_NOMINATIONS_FROM_NEWS)(manager, id)
+    original_fn::<unsafe extern "C" fn(u32, u32)>(IDX_AWARD_SCREENS_OPEN_NOMINATIONS_FROM_NEWS as u32)(manager, id)
 }
 
 /// Rule: opens an award's nominations; the current manager may vote when he has not voted yet.
@@ -558,30 +558,30 @@ pub(crate) unsafe extern "C" fn compare_award_screens_open_nominations_from_news
 /// with `award_nominations_screen_draw` and `award_nominations_screen_handle_action` (flag = the vote flag); when it
 /// opens, parameter 0 the award and 1 the vote flag.
 /// Original: `award_screens_open_nominations_screen` (0x416d50, award_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn award_screens_open_nominations_screen(award: usize) {
+pub(crate) unsafe extern "C" fn award_screens_open_nominations_screen(award: u32) {
     if award == 0 {
         award_screens_error_box(0x3c4);
         return;
     }
     let may_vote = (award_vote_status(read_usize(award + AWARD_SHORTLIST), tel26_slot_manager().addr()) as u16 == 0xffff) as u32;
-    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x416e40usize, 0x4172f0usize, may_vote, 0usize, 0) == 0 {
+    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x416e40u32, 0x4172f0u32, may_vote, 0u32, 0) == 0 {
         return;
     }
     covered!("tel27_1 nominations opened");
     exe::screenmanager_set_screen_param(G_SCREEN_MANAGER, 0, award, 0);
-    exe::screenmanager_set_screen_param(G_SCREEN_MANAGER, 1, may_vote as usize, 0);
+    exe::screenmanager_set_screen_param(G_SCREEN_MANAGER, 1, may_vote as u32, 0);
 }
 
 /// Comparer for `award_screens_open_nominations_screen`: only the original runs (it opens a screen); when a new
 /// nominations screen opened, its parameters 0 and 1 against the plan.
-pub(crate) unsafe extern "C" fn compare_award_screens_open_nominations_screen(award: usize) {
+pub(crate) unsafe extern "C" fn compare_award_screens_open_nominations_screen(award: u32) {
     let before = screen_nodes_built_by(0x416e40);
     let plan = if award != 0 {
-        [award, (award_vote_status(read_usize(award + AWARD_SHORTLIST), tel26_slot_manager().addr()) as u16 == 0xffff) as usize]
+        [award, (award_vote_status(read_usize(award + AWARD_SHORTLIST), tel26_slot_manager().addr()) as u16 == 0xffff) as u32]
     } else {
         [0, 0]
     };
-    original_fn::<unsafe extern "C" fn(usize)>(IDX_AWARD_SCREENS_OPEN_NOMINATIONS_SCREEN)(award);
+    original_fn::<unsafe extern "C" fn(u32)>(IDX_AWARD_SCREENS_OPEN_NOMINATIONS_SCREEN as u32)(award);
     if award != 0 && screen_newly_opened(&before, 0x416e40) {
         compare_opened_params("nominations screen (open)", &plan);
     }
@@ -619,11 +619,11 @@ pub(crate) unsafe extern "C" fn award_nominations_screen_draw() {
     let mut row: u32 = 0;
     let mut i: i32 = 0;
     while i < read_i16(read_usize(award + AWARD_SHORTLIST) + 4) as i32 {
-        let entry = read_usize(read_usize(award + AWARD_SHORTLIST)) + i as usize * 0xe;
+        let entry = read_usize(read_usize(award + AWARD_SHORTLIST)) + i as u32 * 0xe;
         if read_i32(entry) > -1 {
-            let person = staff_at(read_i32(entry) as isize);
+            let person = staff_at(read_i32(entry) as i32);
             let club_id = read_i32(entry + 4);
-            let club = Club(if club_id > -1 { club_at(club_id as isize).addr() } else { 0 });
+            let club = Club(if club_id > -1 { club_at(club_id as i32).addr() } else { 0 });
             let colour = if i == award_vote_status(shortlist, tel26_slot_manager().addr()) as i32 {
                 job_colour(JOB_COLOUR_BDE8)
             } else if !club.is_null() && exe::human_manager_is_human_club(club, 0, 1, 0, 0) != 0 {
@@ -632,7 +632,7 @@ pub(crate) unsafe extern "C" fn award_nominations_screen_draw() {
                 job_colour(JOB_COLOUR_3184)
             };
             let mut name = [0u8; 0xc8];
-            exe::database_format_staff_name(person, name.as_mut_ptr() as usize, 0xc8, 1);
+            exe::database_format_staff_name(person, name.as_mut_ptr() as u32, 0xc8, 1);
             comp_crt_format()(JOB_TEXT, 0x987ff0, name.as_ptr());
             let vote = may_vote != 0 && award_vote_status(read_usize(award + AWARD_SHORTLIST), tel26_slot_manager().addr()) as u16 == 0xffff;
             tel26_area_button([area, 0, row, 1, 0, 1, 3, colour, JOB_TEXT as u32, if vote { 1 } else { 0x7d7 }, person.addr() as u32]);
@@ -666,7 +666,7 @@ pub(crate) unsafe extern "C" fn award_nominations_screen_draw() {
 
 /// Comparer for `award_nominations_screen_draw`: side by side over the display list.
 pub(crate) unsafe extern "C" fn compare_award_nominations_screen_draw() {
-    let o = original_fn::<unsafe extern "C" fn()>(IDX_AWARD_NOMINATIONS_SCREEN_DRAW);
+    let o = original_fn::<unsafe extern "C" fn()>(IDX_AWARD_NOMINATIONS_SCREEN_DRAW as u32);
     if get_screen_param(0) == 0 {
         return o();
     }
@@ -685,9 +685,9 @@ pub(crate) unsafe extern "C" fn award_nominations_screen_handle_action(widget: u
     let item = widget as i16;
     match tel26_item_id(item) {
         1 => {
-            let person = tel26_item_value(item) as usize;
+            let person = tel26_item_value(item) as u32;
             award_set_pending_vote(tel26_slot_manager().addr(), person, read_u32(award + AWARD_NATION_INDEX), read_u32(award + AWARD_INDEX));
-            exe::staff_screens_open_staff_profile((person) as usize as u32, 1, 1, 0, 0);
+            exe::staff_screens_open_staff_profile((person) as u32 as u32, 1, 1, 0, 0);
             -4
         }
         2 => {
@@ -709,24 +709,24 @@ pub(crate) unsafe extern "C" fn award_nominations_screen_handle_action(widget: u
 /// award manager keeps it per human].
 pub(crate) unsafe extern "C" fn compare_award_nominations_screen_handle_action(widget: u32) -> i32 {
     // simplification: the vote, the profile and the menu bar do not run twice
-    original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_AWARD_NOMINATIONS_SCREEN_HANDLE_ACTION)(widget)
+    original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_AWARD_NOMINATIONS_SCREEN_HANDLE_ACTION as u32)(widget)
 }
 
 /// The award of a staff competition: the first award, in the 30 lists of the manager, whose staff competition
 /// (+5) is `comp`; 0 when none (`award_manager_find_by`).
 /// Original: `AWARD_MANAGER::find_award_by_staff_comp` (0x414a60, award_screens.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn award_manager_find_award_by_staff_comp(manager: usize, comp: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn award_manager_find_award_by_staff_comp(manager: u32, comp: u32) -> u32 {
     award_manager_find_by(manager, comp, 5)
 }
 
 /// The award of a club competition: the first award whose club competition (+9) is `comp`; 0 when none.
 /// Original: `AWARD_MANAGER::find_award_by_club_comp` (0x414ac0, award_screens.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn award_manager_find_award_by_club_comp(manager: usize, comp: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn award_manager_find_award_by_club_comp(manager: u32, comp: u32) -> u32 {
     award_manager_find_by(manager, comp, 9)
 }
 
 /// Whether the nation record `nation` (a pointer, may be null) is the fixed nation of `key` (the key holds its id).
-pub(crate) unsafe fn award_nation_is(nation: usize, key: usize) -> bool {
+pub(crate) unsafe fn award_nation_is(nation: u32, key: u32) -> bool {
     nation != 0 && read_u32(nation) == read_u32(key)
 }
 
@@ -736,23 +736,23 @@ pub(crate) unsafe fn award_screens_error_box(line: u32) {
 }
 
 /// The nation award object `index` of the award manager (its +8 table).
-pub(crate) unsafe fn award_nation_awards(index: u32) -> usize {
-    read_usize(read_usize(read_usize(G_AWARD_MANAGER) + NATION_AWARDS_TABLE) + index as usize * 4)
+pub(crate) unsafe fn award_nation_awards(index: u32) -> u32 {
+    read_usize(read_usize(read_usize(G_AWARD_MANAGER) + NATION_AWARDS_TABLE) + index as u32 * 4)
 }
 
 /// Award `k` of a nation award object.
-pub(crate) unsafe fn award_in(group: usize, k: isize) -> usize {
-    read_usize((read_usize(group + NATION_AWARDS_LIST) as isize + k * 4) as usize)
+pub(crate) unsafe fn award_in(group: u32, k: i32) -> u32 {
+    read_usize((read_usize(group + NATION_AWARDS_LIST) as i32 + k * 4) as u32)
 }
 
 /// `AWARD_MANAGER::find_award_by_staff_comp` (0x414a60, thiscall, ret 4): the award of a staff competition, or 0.
-pub(crate) unsafe fn award_find_by_staff_comp(staff_comp: usize) -> usize {
+pub(crate) unsafe fn award_find_by_staff_comp(staff_comp: u32) -> u32 {
     exe::award_manager_find_award_by_staff_comp(read_usize(G_AWARD_MANAGER), staff_comp)
 }
 
 /// The background of an award screen: the staff competition's own picture; without one, the club competition's
 /// (when the award has one), else the staff competition's with the fallbacks.
-pub(crate) unsafe fn award_screen_background(award: usize) {
+pub(crate) unsafe fn award_screen_background(award: u32) {
     if award_background_picture(read_usize(award + AWARD_STAFF_COMP), 0, 1) == 0 && read_usize(award + AWARD_CLUB_COMP) != 0 {
         exe::background_set_comp_picture(read_usize(award + AWARD_CLUB_COMP), 0, 0);
     } else {
@@ -763,7 +763,7 @@ pub(crate) unsafe fn award_screen_background(award: usize) {
 /// The title colours of an award screen (the first and the second, as `database_get_*_colours` write them): the club
 /// competition's; for a nation's own awards the national team's kit (`database_get_club_kit_colours`, kit 1); else
 /// the World Cup's (`KEY_CLUB_COMP_FIFA_WORLD_CUP`).
-pub(crate) unsafe fn award_title_colours(award: usize, group: usize, first: &mut u32, second: &mut u32) {
+pub(crate) unsafe fn award_title_colours(award: u32, group: u32, first: &mut u32, second: &mut u32) {
     let comp = read_usize(award + AWARD_CLUB_COMP);
     if comp != 0 {
         exe::database_get_comp_colours(comp, first, second);
@@ -813,19 +813,19 @@ pub(crate) unsafe fn award_no_awards(y: i32, y2: i32) {
 
 /// Compares the opened screen's first parameters with a plan (the opener's comparers: only the original runs, it
 /// opens a screen).
-pub(crate) unsafe fn compare_opened_params(name: &str, plan: &[usize]) {
-    let got: Vec<usize> = (0..plan.len() as u32).map(|k| get_screen_param(k)).collect();
+pub(crate) unsafe fn compare_opened_params(name: &str, plan: &[u32]) {
+    let got: Vec<u32> = (0..plan.len() as u32).map(|k| get_screen_param(k)).collect();
     SCOREBOARD.record(got == plan, || format!("{}: params {:x?} x plan {:x?}", name, got, plan));
 }
 
 /// The award screen's menu of the other runs of the nation award object (a part of `award_screen_draw`, see there).
-pub(crate) unsafe fn award_screen_menu(award: usize, group: usize, first: u32, second: u32) {
+pub(crate) unsafe fn award_screen_menu(award: u32, group: u32, first: u32, second: u32) {
     let comp = read_usize(award + AWARD_CLUB_COMP);
     let index = read_i32(award + AWARD_INDEX);
     let mut place: i8 = 0;
     if index > 0 {
         loop {
-            if read_usize(award_in(group, (index - place as i32 - 1) as isize) + AWARD_CLUB_COMP) != comp {
+            if read_usize(award_in(group, (index - place as i32 - 1) as i32) + AWARD_CLUB_COMP) != comp {
                 break;
             }
             place = place.wrapping_add(1);
@@ -838,11 +838,11 @@ pub(crate) unsafe fn award_screen_menu(award: usize, group: usize, first: u32, s
     if count <= 0 {
         return;
     }
-    let same_comp = |a: isize, b: isize| read_usize(award_in(group, a) + AWARD_CLUB_COMP) == read_usize(award_in(group, b) + AWARD_CLUB_COMP);
+    let same_comp = |a: i32, b: i32| read_usize(award_in(group, a) + AWARD_CLUB_COMP) == read_usize(award_in(group, b) + AWARD_CLUB_COMP);
     let mut runs: i8 = 0;
     let mut k: i8 = 0;
     while (k as i16) < count {
-        if k == 0 || !same_comp(k as isize, k as isize - 1) {
+        if k == 0 || !same_comp(k as i32, k as i32 - 1) {
             runs = runs.wrapping_add(1);
         }
         k = k.wrapping_add(1);
@@ -854,15 +854,15 @@ pub(crate) unsafe fn award_screen_menu(award: usize, group: usize, first: u32, s
     let mut menu: u32 = u32::MAX;
     let mut k: i8 = 0;
     while (k as i16) < read_i16(group + NATION_AWARDS_COUNT) {
-        let i = k as isize;
+        let i = k as i32;
         if k == 0 || !same_comp(i, i - 1) {
             if menu as u16 == 0xffff {
                 let button = tel26_add_button([0x69, 0xf, 0x78, 0x23, 0x30, second, 0xc, 1, first, 0, 0, 0]);
                 menu = screen_manager_add_menu_area(G_SCREEN_MANAGER, button);
             }
             let mut entry = award_in(group, i);
-            let at = place as isize + i;
-            if at < read_i16(group + NATION_AWARDS_COUNT) as isize {
+            let at = place as i32 + i;
+            if at < read_i16(group + NATION_AWARDS_COUNT) as i32 {
                 let candidate = award_in(group, at);
                 if read_usize(candidate + AWARD_CLUB_COMP) == read_usize(entry + AWARD_CLUB_COMP) {
                     entry = candidate;
@@ -901,19 +901,19 @@ pub(crate) unsafe fn award_screen_month_award_list(y: i32, y2: i32) {
     let mut k: i8 = 0;
     let mut row: u32 = 0;
     while k < read_i8(award + MONTH_AWARD_SLOT_COUNT) {
-        let slot = award + k as usize * 0xb;
+        let slot = award + k as u32 * 0xb;
         let month = exe::date_get_month_name(read_u8(slot + month_award_fields::SLOT_MONTH) as u32);
         tel26_area_text([area, 0, row, 0x30, job_colour(JOB_COLOUR_BE04), 0xc, 1, job_colour(JOB_COLOUR_3184), month as u32]);
         let winner = read_i32(slot + month_award_fields::SLOT_WINNER_ID);
         if winner > -1 {
-            let person = staff_at(winner as isize);
+            let person = staff_at(winner as i32);
             let mut name = [0u8; 0xc8];
-            exe::database_format_staff_name(person, name.as_mut_ptr() as usize, 0xc8, 1);
+            exe::database_format_staff_name(person, name.as_mut_ptr() as u32, 0xc8, 1);
             comp_crt_format()(JOB_TEXT, 0x987ff0, name.as_ptr());
             tel26_area_button([area, 1, row, 1, 0, 1, 3, award_person_colour(person), JOB_TEXT as u32, 0x7d7, person.addr() as u32]);
             let club_id = read_i32(slot + month_award_fields::SLOT_CLUB_ID);
             if club_id > -1 {
-                let club = club_at(club_id as isize);
+                let club = club_at(club_id as i32);
                 tel26_area_button([area, 2, row, 1, 0, 1, 2, job_colour(JOB_COLOUR_BDEC), (club.addr() + club::SHORT_NAME) as u32, 0x7d5, club.addr() as u32]);
             }
         }
@@ -923,16 +923,16 @@ pub(crate) unsafe fn award_screen_month_award_list(y: i32, y2: i32) {
 }
 
 /// `YEAR_AWARD::get_history_list` (0x9304d0, thiscall): a new list of the past winners (0 when there are none).
-pub(crate) unsafe fn award_year_history(award: usize) -> usize {
+pub(crate) unsafe fn award_year_history(award: u32) -> u32 {
     exe::year_award_get_history_list(award)
 }
 
 /// The person of a winner record when its id is valid and still has the recorded names
 /// (`database_staff_matches_names`), else 0 (the name then is only text).
-pub(crate) unsafe fn award_record_person(rec: usize) -> usize {
+pub(crate) unsafe fn award_record_person(rec: u32) -> u32 {
     let id = read_i32(rec + year_record::STAFF_ID);
-    if id > -1 && exe::database_staff_matches_names(staff_at(id as isize), read_u32(rec), read_u32(rec + 4), read_u32(rec + 8), 0usize) != 0 {
-        staff_at(id as isize).addr()
+    if id > -1 && exe::database_staff_matches_names(staff_at(id as i32), read_u32(rec), read_u32(rec + 4), read_u32(rec + 8), 0u32) != 0 {
+        staff_at(id as i32).addr()
     } else {
         0
     }
@@ -940,7 +940,7 @@ pub(crate) unsafe fn award_record_person(rec: usize) -> usize {
 
 /// One place of a year award record (the 0x18 bytes at `place`) in row `row` of `area`: the header's style (font 3,
 /// style 1) or the list's (`list`: font 2, style 2, an empty club cell); see `award_screen_draw_year_award`.
-pub(crate) unsafe fn award_year_place(award: usize, place: usize, area: u32, row: u32, list: bool) {
+pub(crate) unsafe fn award_year_place(award: u32, place: u32, area: u32, row: u32, list: bool) {
     let (s, f) = if list { (2u32, 2u32) } else { (1u32, 3u32) };
     if read_i32(place) <= -1 {
         if list {
@@ -960,8 +960,8 @@ pub(crate) unsafe fn award_year_place(award: usize, place: usize, area: u32, row
         tel26_area_text([area, 1, row, s, 0, 1, f, job_colour(JOB_COLOUR_3184), JOB_TEXT as u32]);
     }
     let club_id = read_i32(place + year_record::CLUB_ID);
-    if club_id > -1 && !(list && club_at(club_id as isize).is_null()) {
-        let club = club_at(club_id as isize);
+    if club_id > -1 && !(list && club_at(club_id as i32).is_null()) {
+        let club = club_at(club_id as i32);
         tel26_area_button([area, 2, row, s, 0, 1, 2, job_colour(JOB_COLOUR_BDEC), (club.addr() + club::SHORT_NAME) as u32, 0x7d5, club.addr() as u32]);
     } else if list {
         tel26_area_text([area, 2, row, 2, 0, 1, 2, job_colour(JOB_COLOUR_BDEC), STR_EMPTY as u32]);
@@ -975,15 +975,15 @@ pub(crate) unsafe fn award_year_place(award: usize, place: usize, area: u32, row
 }
 
 /// The eleven of a team award record on the pitch (a part of `award_screen_draw_team_award`, see there).
-pub(crate) unsafe fn award_team_pitch(rec: usize, formation: usize, (left, top, right, bottom): (i32, i32, i32, i32)) {
+pub(crate) unsafe fn award_team_pitch(rec: u32, formation: u32, (left, top, right, bottom): (i32, i32, i32, i32)) {
     for slot in 0..0xbu32 {
-        let entry = rec + slot as usize * 0x19;
+        let entry = rec + slot as u32 * 0x19;
         if read_i32(entry) <= -1 {
             continue;
         }
-        let person = staff_at(read_i32(entry) as isize);
+        let person = staff_at(read_i32(entry) as i32);
         let club_id = read_i32(entry + team_award_slot::CLUB_ID);
-        let club = if club_id > -1 { club_at(club_id as isize).addr() } else { 0 };
+        let club = if club_id > -1 { club_at(club_id as i32).addr() } else { 0 };
         let wide = exe::formation_has_central_slot_in_line(formation, exe::formation_get_slot_position(formation, slot, 0) as u32, 0);
         let (mut x, mut y) = (0i32, 0i32);
         exe::get_pitch_point_for_position_flags(exe::formation_get_slot_position(formation, slot, 0) as u32, left, top, right, bottom, &mut x, &mut y, wide);
@@ -1000,7 +1000,7 @@ pub(crate) unsafe fn award_team_pitch(rec: usize, formation: usize, (left, top, 
             text, text, 0, 1, shirt, JOB_TEXT as u32, 0, 0, 0, u32::MAX]);
         exe::database_format_name_from_ids(read_u32(entry + 4), read_u32(entry + 8), read_u32(entry + team_award_slot::COMMON_NAME_ID), JOB_TEXT as *mut u8, 0x7d0, 5, read_u32(entry));
         let rect = [(x - 0x23) as u32, (y + 6) as u32, (x + 0x23) as u32, (y + 0x10) as u32];
-        if exe::database_staff_matches_names(person, read_u32(entry + 4), read_u32(entry + 8), read_u32(entry + team_award_slot::COMMON_NAME_ID), 0usize) != 0 {
+        if exe::database_staff_matches_names(person, read_u32(entry + 4), read_u32(entry + 8), read_u32(entry + team_award_slot::COMMON_NAME_ID), 0u32) != 0 {
             tel26_add_button([rect[0], rect[1], rect[2], rect[3], 1, 0, 0xc, 1, job_colour(JOB_COLOUR_BDEC), JOB_TEXT as u32, 0x7d7, person.addr() as u32]);
         } else {
             comp_text_item([rect[0], rect[1], rect[2], rect[3], 1, 0, 0xc, 1, job_colour(JOB_COLOUR_BDEC), JOB_TEXT as u32, 1]);
@@ -1009,26 +1009,26 @@ pub(crate) unsafe fn award_team_pitch(rec: usize, formation: usize, (left, top, 
 }
 
 /// `News::find_item_by_id` (0x786b70, thiscall, ret 0xc): the news item `id` of the manager into `out`.
-pub(crate) unsafe fn award_find_news_item(manager: usize, id: u32, out: usize) {
+pub(crate) unsafe fn award_find_news_item(manager: u32, id: u32, out: u32) {
     exe::news_find_item_by_id(read_usize(G_NEWS), manager, id, out);
 }
 
 /// `AWARD_SHORTLIST::get_vote_status` (0x418140, thiscall, ret 4): the entry the manager voted for, −1 when he may
 /// vote, −2 when he may not (ax).
-pub(crate) unsafe fn award_vote_status(shortlist: usize, manager: usize) -> i16 {
+pub(crate) unsafe fn award_vote_status(shortlist: u32, manager: u32) -> i16 {
     exe::award_shortlist_get_vote_status(shortlist, manager) as i16
 }
 
 /// `AWARD_MANAGER::set_pending_vote` (0x4148e0, thiscall, ret 0x10): the human's vote (a player, or 0 to clear it)
 /// for the award at (nation index, award index).
-pub(crate) unsafe fn award_set_pending_vote(human: usize, player: usize, nation: u32, index: u32) {
+pub(crate) unsafe fn award_set_pending_vote(human: u32, player: u32, nation: u32, index: u32) {
     exe::award_manager_set_pending_vote(read_usize(G_AWARD_MANAGER), human, player, nation, index);
 }
 
 /// The award finders' common body: the manager's table of 30 award lists (the pointer at +8); in each non-null list
 /// (+4 the item array, +8 i16 the count, read once) the first award whose dword at `at` equals `key` is returned;
 /// 0 when none.
-pub(crate) unsafe fn award_manager_find_by(manager: usize, key: u32, at: usize) -> usize {
+pub(crate) unsafe fn award_manager_find_by(manager: u32, key: u32, at: u32) -> u32 {
     let lists = read_usize(manager + 8);
     for k in 0..0x1e {
         let list = read_usize(lists + k * 4);
@@ -1037,7 +1037,7 @@ pub(crate) unsafe fn award_manager_find_by(manager: usize, key: u32, at: usize) 
         }
         let count = read_i16(list + 8) as i32;
         let items = read_usize(list + 4);
-        for i in 0..count.max(0) as usize {
+        for i in 0..count.max(0) as u32 {
             if read_u32(read_usize(items + i * 4) + at) == key {
                 return read_usize(read_usize(read_usize(read_usize(manager + 8) + k * 4) + 4) + i * 4);
             }
@@ -1048,63 +1048,63 @@ pub(crate) unsafe fn award_manager_find_by(manager: usize, key: u32, at: usize) 
 
 /// `background_set_award_picture` (0x41c560, cdecl): the background for an award's staff competition (`exact_only` 1
 /// only tries its own picture and answers whether it found one).
-pub(crate) unsafe fn award_background_picture(staff_comp: usize, variant: u32, exact_only: u32) -> i32 {
+pub(crate) unsafe fn award_background_picture(staff_comp: u32, variant: u32, exact_only: u32) -> i32 {
     exe::background_set_award_picture(staff_comp, variant, exact_only)
 }
 
 /// The World Cup's competition record (`G_CLUB_COMP_TABLE`, 0x6b bytes each, index at `KEY_CLUB_COMP_FIFA_WORLD_CUP`).
-pub(crate) unsafe fn award_world_cup() -> usize {
-    read_usize(G_CLUB_COMP_TABLE).wrapping_add((read_i32(KEY_CLUB_COMP_FIFA_WORLD_CUP) as usize).wrapping_mul(0x6b))
+pub(crate) unsafe fn award_world_cup() -> u32 {
+    read_usize(G_CLUB_COMP_TABLE).wrapping_add((read_i32(KEY_CLUB_COMP_FIFA_WORLD_CUP) as u32).wrapping_mul(0x6b))
 }
 
 /// "E:\dev\CM3\cm3 00-01\cm3\code\award_screens.cpp", the path the award_screens.cpp error boxes print.
-pub(crate) const AWARD_SCREENS_CPP: usize = 0x987fa4;
+pub(crate) const AWARD_SCREENS_CPP: u32 = 0x987fa4;
 
 /// The award object fields the screens read (the AWARD base of `award_fields`): the kind (byte: 0 team award, 1 year
 /// award, 2 month award), the staff competition (its name at +4), the club competition (0 for a nation's own awards),
 /// the nation award object's index in the award manager and the award's index in it, and the shortlist (the
 /// nominations, AWARD_SHORTLIST) [inference: from the screens and the vote calls].
-pub(crate) const AWARD_KIND: usize = 4;
+pub(crate) const AWARD_KIND: u32 = 4;
 
-pub(crate) const AWARD_STAFF_COMP: usize = 5;
+pub(crate) const AWARD_STAFF_COMP: u32 = 5;
 
-pub(crate) const AWARD_CLUB_COMP: usize = 9;
+pub(crate) const AWARD_CLUB_COMP: u32 = 9;
 
-pub(crate) const AWARD_NATION_INDEX: usize = 0xd;
+pub(crate) const AWARD_NATION_INDEX: u32 = 0xd;
 
-pub(crate) const AWARD_INDEX: usize = 0x11;
+pub(crate) const AWARD_INDEX: u32 = 0x11;
 
 /// YEAR_AWARD: how many years the season spans back (0: one year, "%d"; else "%d/%02d") and whether the value column
 /// (goals and the like) is shown [inference].
-pub(crate) const YEAR_AWARD_SEASON_SPAN: usize = 0x1d;
+pub(crate) const YEAR_AWARD_SEASON_SPAN: u32 = 0x1d;
 
-pub(crate) const YEAR_AWARD_SHOW_VALUE: usize = 0x1e;
+pub(crate) const YEAR_AWARD_SHOW_VALUE: u32 = 0x1e;
 
 /// MONTH_AWARD: the number of month slots filled (byte; the slots are `month_award_fields`, 11 bytes from +0x1d).
-pub(crate) const MONTH_AWARD_SLOT_COUNT: usize = 0xa1;
+pub(crate) const MONTH_AWARD_SLOT_COUNT: u32 = 0xa1;
 
 /// TEAM_AWARD: the season span byte (as the year award's) and the number of substitutes past the eleven (signed byte).
-pub(crate) const TEAM_AWARD_SEASON_SPAN: usize = 0x25;
+pub(crate) const TEAM_AWARD_SEASON_SPAN: u32 = 0x25;
 
-pub(crate) const TEAM_AWARD_SUBSTITUTES: usize = 0x253;
+pub(crate) const TEAM_AWARD_SUBSTITUTES: u32 = 0x253;
 
 /// A nation award object (NationAwards, one of the 30 in the award manager's +8 table): its award array, the count
 /// (i16), the nation and the kind byte (1: a nation's own awards) [inference].
-pub(crate) const NATION_AWARDS_TABLE: usize = 8;
+pub(crate) const NATION_AWARDS_TABLE: u32 = 8;
 
-pub(crate) const NATION_AWARDS_LIST: usize = 4;
+pub(crate) const NATION_AWARDS_LIST: u32 = 4;
 
-pub(crate) const NATION_AWARDS_COUNT: usize = 8;
+pub(crate) const NATION_AWARDS_COUNT: u32 = 8;
 
-pub(crate) const NATION_AWARDS_NATION: usize = 0xe;
+pub(crate) const NATION_AWARDS_NATION: u32 = 0xe;
 
-pub(crate) const NATION_AWARDS_NATIONAL: usize = 0x12;
+pub(crate) const NATION_AWARDS_NATIONAL: u32 = 0x12;
 
 /// The no-op virtual (`shared_noop_ret4`) the nation award objects without a screen refresh keep in slot 4.
-pub(crate) const NATION_AWARDS_NOOP_REFRESH: usize = 0x583470;
+pub(crate) const NATION_AWARDS_NOOP_REFRESH: u32 = 0x583470;
 
 /// The team award's dark blue for the substitutes' numbers (made once: `graphics_rgb_to_pixel(0, 0, 0x40)`, the word at
 /// 0xad9c68 with its made flag bit 0 of 0xad9c6a).
-pub(crate) const TEAM_AWARD_SUBS_COLOUR: usize = 0xad9c68;
+pub(crate) const TEAM_AWARD_SUBS_COLOUR: u32 = 0xad9c68;
 
-pub(crate) const TEAM_AWARD_SUBS_COLOUR_MADE: usize = 0xad9c6a;
+pub(crate) const TEAM_AWARD_SUBS_COLOUR_MADE: u32 = 0xad9c6a;

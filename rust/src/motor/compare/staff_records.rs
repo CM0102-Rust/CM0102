@@ -3,9 +3,9 @@ use super::*;
 // The comparers of the routines in ../staff_records.rs.
 
 /// Comparer for `add_league_champions_record`.
-pub(crate) unsafe extern "thiscall" fn compare_add_league_champions_record(this: usize, club: usize, comp: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_add_league_champions_record(this: u32, club: u32, comp: u32) {
     let club = Club(club);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_ADD_LEAGUE_CHAMPIONS_RECORD);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_ADD_LEAGUE_CHAMPIONS_RECORD as u32);
     if club.is_null() || comp == 0 || read_usize(read_usize(G_COMP_OBJECT_TABLE).wrapping_add(4 * read_usize(comp))) == 0 {
         return o(this, club.addr(), comp);
     }
@@ -16,38 +16,38 @@ pub(crate) unsafe extern "thiscall" fn compare_add_league_champions_record(this:
 }
 
 /// Comparer for `add_cup_winners_record`.
-pub(crate) unsafe extern "thiscall" fn compare_add_cup_winners_record(this: usize, club: usize, game: usize, fixture: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_add_cup_winners_record(this: u32, club: u32, game: u32, fixture: u32) {
     let fixture = MatchRecord(fixture);
     let game = Fixture(game);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize)>(IDX_ADD_CUP_WINNERS_RECORD);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_ADD_CUP_WINNERS_RECORD as u32);
     if club == 0 || game.is_null() || fixture.is_null() {
         return o(this, club, game.addr(), fixture.addr());
     }
-    let notes = (fixture.addr() + match_record::HOME_MANAGER_CURRENT_REPUTATION + match_record::SIDE_SIZE * (game.away_club() == Club(club)) as usize, 6);
+    let notes = (fixture.addr() + match_record::HOME_MANAGER_CURRENT_REPUTATION + match_record::SIDE_SIZE * (game.away_club() == Club(club)) as u32, 6);
     compare_champion_update("add_cup_winners_record", this, Club(club), notes, false, || o(this, club, game.addr(), fixture.addr()),
         || add_cup_winners_record(this, club, game.addr(), fixture.addr()));
 }
 
 /// Comparer for `clear_human_manager_record`.
-pub(crate) unsafe extern "thiscall" fn compare_clear_human_manager_record(this: usize, person: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_CLEAR_HUMAN_MANAGER_RECORD);
+pub(crate) unsafe extern "thiscall" fn compare_clear_human_manager_record(this: u32, person: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_CLEAR_HUMAN_MANAGER_RECORD as u32);
     let id = read_i32(person);
     let lim = read_i32(G_STAFF_COUNT);
     let r = if id >= lim.wrapping_sub(0x10) && id < lim {
         let slot = id.wrapping_sub(lim).wrapping_add(read_i32(G_NON_PLAYER_COUNT)).wrapping_add(0x10);
-        read_usize(this + staff_records_fields::MANAGER_RECORDS).wrapping_add((slot as usize).wrapping_mul(0xd2))
+        read_usize(this + staff_records_fields::MANAGER_RECORDS).wrapping_add((slot as u32).wrapping_mul(0xd2))
     } else {
         person
     };
-    let ((), (), igual, mo, mr) = crate::comparison::side_by_side(&[(r, 0xd2)], || o(this, person),
+    let ((), (), igual, mo, mr) = crate::comparison::side_by_side(&[(r as usize as u32, 0xd2)], || o(this, person),
         || clear_human_manager_record(this, person));
     SCOREBOARD.record(igual, || format!("clear_human_manager_record(person {:#x}) {:x?} x {:x?}", person, mo, mr));
 }
 
 /// Comparer for `record_match_result`.
-pub(crate) unsafe extern "thiscall" fn compare_record_match_result(this: usize, p: usize, m: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_record_match_result(this: u32, p: u32, m: u32) {
     let p = Fixture(p);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_RECORD_MATCH_RESULT);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_RECORD_MATCH_RESULT as u32);
     if p.category() == match_category::FRIENDLY {
         return o(this, p.addr(), m);
     }
@@ -67,15 +67,15 @@ pub(crate) unsafe extern "thiscall" fn compare_record_match_result(this: usize, 
 }
 
 /// Comparer for `add_league_finish_records`.
-pub(crate) unsafe extern "thiscall" fn compare_add_league_finish_records(this: usize, league: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_ADD_LEAGUE_FINISH_RECORDS)(this, league)
+pub(crate) unsafe extern "thiscall" fn compare_add_league_finish_records(this: u32, league: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_ADD_LEAGUE_FINISH_RECORDS as u32)(this, league)
 }
 
 /// Comparer for `add_supporters_player_of_year_record`.
-pub(crate) unsafe extern "thiscall" fn compare_add_supporters_player_of_year_record(this: usize, person: usize, club: usize, a: u32, b: u32) {
+pub(crate) unsafe extern "thiscall" fn compare_add_supporters_player_of_year_record(this: u32, person: u32, club: u32, a: u32, b: u32) {
     let person = Staff(person);
     let club = Club(club);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, u32, u32)>(IDX_ADD_SUPPORTERS_PLAYER_OF_YEAR_RECORD);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32)>(IDX_ADD_SUPPORTERS_PLAYER_OF_YEAR_RECORD as u32);
     if person.is_null() || club.is_null() {
         return o(this, person.addr(), club.addr(), a, b);
     }
@@ -97,15 +97,15 @@ pub(crate) unsafe extern "thiscall" fn compare_add_supporters_player_of_year_rec
 }
 
 /// Comparer for `add_cup_runners_up_record`.
-pub(crate) unsafe extern "thiscall" fn compare_add_cup_runners_up_record(this: usize, club: usize, game: usize, fixture: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize)>(IDX_ADD_CUP_RUNNERS_UP_RECORD);
+pub(crate) unsafe extern "thiscall" fn compare_add_cup_runners_up_record(this: u32, club: u32, game: u32, fixture: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_ADD_CUP_RUNNERS_UP_RECORD as u32);
     compare_cup_placed("add_cup_runners_up_record", Club(club), Fixture(game), MatchRecord(fixture), || o(this, club, game, fixture),
         || add_cup_runners_up_record(this, club, game, fixture))
 }
 
 /// Comparer for `add_cup_third_place_record`.
-pub(crate) unsafe extern "thiscall" fn compare_add_cup_third_place_record(this: usize, club: usize, game: usize, fixture: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize)>(IDX_ADD_CUP_THIRD_PLACE_RECORD);
+pub(crate) unsafe extern "thiscall" fn compare_add_cup_third_place_record(this: u32, club: u32, game: u32, fixture: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_ADD_CUP_THIRD_PLACE_RECORD as u32);
     compare_cup_placed("add_cup_third_place_record", Club(club), Fixture(game), MatchRecord(fixture), || o(this, club, game, fixture),
         || add_cup_third_place_record(this, club, game, fixture))
 }
@@ -117,12 +117,12 @@ pub(crate) unsafe extern "thiscall" fn compare_add_cup_third_place_record(this: 
 /// bytes, and the static date of `exe::date_days_since`).
 ///
 /// Nulls: only the original.
-pub(crate) unsafe extern "thiscall" fn compare_record_manager_job_change(this: usize, manager: usize, club: usize, signed: u32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, u32)>(IDX_RECORD_MANAGER_JOB_CHANGE);
+pub(crate) unsafe extern "thiscall" fn compare_record_manager_job_change(this: u32, manager: u32, club: u32, signed: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_RECORD_MANAGER_JOB_CHANGE as u32);
     if club == 0 || manager == 0 {
         return o(this, manager, club, signed);
     }
-    let mut reg = vec![(G_DAYS_SINCE_SCRATCH_DATE, 8usize)];
+    let mut reg = vec![(G_DAYS_SINCE_SCRATCH_DATE, 8u32)];
     if is_national_team(club) == 0 || signed as u8 == 1 {
         let r = exe::staff_records_get_manager_record(this, manager, 1);
         if r != 0 {
@@ -141,21 +141,21 @@ pub(crate) unsafe extern "thiscall" fn compare_record_manager_job_change(this: u
 }
 
 /// Comparer for `add_team_of_year_record`.
-pub(crate) unsafe extern "thiscall" fn compare_add_team_of_year_record(this: usize, person: usize, club: usize, prize: usize, a: u32, b: u32) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize, u32, u32)>(IDX_ADD_TEAM_OF_YEAR_RECORD)(this, person, club, prize, a, b)
+pub(crate) unsafe extern "thiscall" fn compare_add_team_of_year_record(this: u32, person: u32, club: u32, prize: u32, a: u32, b: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32)>(IDX_ADD_TEAM_OF_YEAR_RECORD as u32)(this, person, club, prize, a, b)
 }
 
 /// Comparer for `staff_records_compare_clubs_by_manager_points`.
-pub(crate) unsafe extern "C" fn compare_staff_records_compare_clubs_by_manager_points(a: usize, b: usize) -> i32 {
-    let r = original_fn::<unsafe extern "C" fn(usize, usize) -> i32>(IDX_STAFF_RECORDS_COMPARE_CLUBS_BY_MANAGER_POINTS)(a, b);
+pub(crate) unsafe extern "C" fn compare_staff_records_compare_clubs_by_manager_points(a: u32, b: u32) -> i32 {
+    let r = original_fn::<unsafe extern "C" fn(u32, u32) -> i32>(IDX_STAFF_RECORDS_COMPARE_CLUBS_BY_MANAGER_POINTS as u32)(a, b);
     let n = staff_records_compare_clubs_by_manager_points(a, b);
     SCOREBOARD.record(r == n, || format!("staff_records_compare_clubs_by_manager_points(clubs {:x}, {:x}) original={} rust={}", read_usize(a), read_usize(b), r, n));
     r
 }
 
 /// Comparer for `add_promotion_record`.
-pub(crate) unsafe extern "thiscall" fn compare_add_promotion_record(this: usize, club: usize, comp: usize, weight: u32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, u32)>(IDX_ADD_PROMOTION_RECORD);
+pub(crate) unsafe extern "thiscall" fn compare_add_promotion_record(this: u32, club: u32, comp: u32, weight: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_ADD_PROMOTION_RECORD as u32);
     let reg = if club != 0 && comp != 0 { promotion_regions(this, Club(club), true) } else { None };
     let reg = match reg {
         Some(r) => r,
@@ -167,8 +167,8 @@ pub(crate) unsafe extern "thiscall" fn compare_add_promotion_record(this: usize,
 }
 
 /// Comparer for `add_relegation_record`.
-pub(crate) unsafe extern "thiscall" fn compare_add_relegation_record(this: usize, club: usize, comp: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_ADD_RELEGATION_RECORD);
+pub(crate) unsafe extern "thiscall" fn compare_add_relegation_record(this: u32, club: u32, comp: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_ADD_RELEGATION_RECORD as u32);
     let reg = if club != 0 && comp != 0 { promotion_regions(this, Club(club), false) } else { None };
     let reg = match reg {
         Some(r) => r,
@@ -180,9 +180,9 @@ pub(crate) unsafe extern "thiscall" fn compare_add_relegation_record(this: usize
 }
 
 /// Comparer for `add_qualified_for_round_record`.
-pub(crate) unsafe extern "thiscall" fn compare_add_qualified_for_round_record(this: usize, club: usize, comp: usize, stage: u32, round: u32, weight: u32) {
+pub(crate) unsafe extern "thiscall" fn compare_add_qualified_for_round_record(this: u32, club: u32, comp: u32, stage: u32, round: u32, weight: u32) {
     let club = Club(club);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, u32, u32, u32)>(IDX_ADD_QUALIFIED_FOR_ROUND_RECORD);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32)>(IDX_ADD_QUALIFIED_FOR_ROUND_RECORD as u32);
     if club.is_null() || club.manager().addr() == 0 {
         return o(this, club.addr(), comp, stage, round, weight);
     }
@@ -190,7 +190,7 @@ pub(crate) unsafe extern "thiscall" fn compare_add_qualified_for_round_record(th
     if r == 0 {
         return o(this, club.addr(), comp, stage, round, weight);
     }
-    let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&[(r, 0xd2)], || o(this, club.addr(), comp, stage, round, weight),
+    let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&[(r as usize as u32, 0xd2)], || o(this, club.addr(), comp, stage, round, weight),
         || record_qualification(this, club, Competition(comp), stage, round, weight, false));
     SCOREBOARD.record(igual, || format!("add_qualified_for_round_record(club {:x}, weight {}) {:x?} x {:x?}", club.addr(), weight as u8 as i8, mo, mr));
 }
@@ -201,9 +201,9 @@ pub(crate) unsafe extern "thiscall" fn compare_add_qualified_for_round_record(th
 /// transfer list (the cursor) and the records of the two managers (created beforehand only when the original asks for
 /// them); the copy runs without the file histories, which the original has already written, and without counting the
 /// random draws.
-pub(crate) unsafe extern "thiscall" fn compare_add_transfer_records(this: usize, t: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_add_transfer_records(this: u32, t: u32) {
     let t = Offer(t);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_ADD_TRANSFER_RECORDS);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_ADD_TRANSFER_RECORDS as u32);
     let (pessoa, _, vendedor, comprador) = transfer_parties(t);
     let mut reg = crate::rng::STATE_REGIONS.to_vec();
     reg.push((G_CONTRACT_LOOKUP_RESULT, 4));
@@ -224,18 +224,18 @@ pub(crate) unsafe extern "thiscall" fn compare_add_transfer_records(this: usize,
 }
 
 /// Comparer for `add_knocked_out_record`.
-pub(crate) unsafe extern "thiscall" fn compare_add_knocked_out_record(this: usize, club: usize, comp: usize, stage: u32, round: u32, x: u32) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, u32, u32, u32)>(IDX_ADD_KNOCKED_OUT_RECORD)(this, club, comp, stage, round, x)
+pub(crate) unsafe extern "thiscall" fn compare_add_knocked_out_record(this: u32, club: u32, comp: u32, stage: u32, round: u32, x: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32)>(IDX_ADD_KNOCKED_OUT_RECORD as u32)(this, club, comp, stage, round, x)
 }
 
 /// Comparer for `add_failed_to_qualify_record`.
-pub(crate) unsafe extern "thiscall" fn compare_add_failed_to_qualify_record(this: usize, club: usize, comp: usize, stage: u32, x: u32) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, u32, u32)>(IDX_ADD_FAILED_TO_QUALIFY_RECORD)(this, club, comp, stage, x)
+pub(crate) unsafe extern "thiscall" fn compare_add_failed_to_qualify_record(this: u32, club: u32, comp: u32, stage: u32, x: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32)>(IDX_ADD_FAILED_TO_QUALIFY_RECORD as u32)(this, club, comp, stage, x)
 }
 
 /// Comparer for `staff_records_daily_update`.
-pub(crate) unsafe extern "thiscall" fn compare_staff_records_daily_update(this: usize, data: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_STAFF_RECORDS_DAILY_UPDATE);
+pub(crate) unsafe extern "thiscall" fn compare_staff_records_daily_update(this: u32, data: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_STAFF_RECORDS_DAILY_UPDATE as u32);
     let turned = date_month(data) as i32 != read_i16(this + staff_records_fields::CURRENT_MONTH) as u16 as i32 || read_i16(data + 2) != read_i16(this + staff_records_fields::CURRENT_YEAR);
     let year = read_i16(data) == 0;
     let (m, a) = (date_month(data), read_i16(data + 2));
@@ -247,7 +247,7 @@ pub(crate) unsafe extern "thiscall" fn compare_staff_records_daily_update(this: 
     let mut first = -1i32;
     for k in 0..manager_record_count().max(0) {
         let e = ManagerRecord(manager_record_at(this, k));
-        let certo = (!turned || ((e.month_points() as usize) == 0 && e.month_league_points() == 0)) && (!year || (e.year_points() as usize) == 0);
+        let certo = (!turned || ((e.month_points() as u32) == 0 && e.month_league_points() == 0)) && (!year || (e.year_points() as u32) == 0);
         if !certo && first < 0 {
             first = k;
         }
@@ -257,8 +257,8 @@ pub(crate) unsafe extern "thiscall" fn compare_staff_records_daily_update(this: 
 }
 
 /// Comparer for `staff_records_end_season_for_nation`.
-pub(crate) unsafe extern "thiscall" fn compare_staff_records_end_season_for_nation(this: usize, entry: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_STAFF_RECORDS_END_SEASON_FOR_NATION);
+pub(crate) unsafe extern "thiscall" fn compare_staff_records_end_season_for_nation(this: u32, entry: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_STAFF_RECORDS_END_SEASON_FOR_NATION as u32);
     let p = read_usize(entry + 4);
     if !(p != 0 && read_usize(p) == read_usize(KEY_CONTINENT_EUROPE)) && read_usize(entry) == 0 {
         return o(this, entry);
@@ -266,7 +266,7 @@ pub(crate) unsafe extern "thiscall" fn compare_staff_records_end_season_for_nati
     let comp = read_usize(entry);
     let id = if comp != 0 { read_i32(comp) } else { -1 };
     let n = manager_record_count().max(0);
-    let mut plan = Vec::with_capacity(n as usize);
+    let mut plan = Vec::with_capacity(n as u32 as usize);
     for k in 0..n {
         let s = manager_record_at(this, k) + manager_record::SEASON_POINTS;
         let (mut liga, mut copa, mut cl, mut cc) = (read_usize(s), read_usize(s + 4), read_i32(s + 8), read_i32(s + 0xc));
@@ -286,15 +286,15 @@ pub(crate) unsafe extern "thiscall" fn compare_staff_records_end_season_for_nati
     o(this, entry);
     let wrong = (0..n).find(|&k| {
         let s = manager_record_at(this, k) + manager_record::SEASON_POINTS;
-        plan[k as usize] != (read_usize(s), read_usize(s + 4), read_i32(s + 8), read_i32(s + 0xc))
+        plan[k as u32 as usize] != (read_usize(s), read_usize(s + 4), read_i32(s + 8), read_i32(s + 0xc))
     });
     SCOREBOARD.record(wrong.is_none(), || format!("staff_records_end_season_for_nation(competition {}) record {:?} difere of the plan", id, wrong));
 }
 
 /// Comparer for `find_manager_of_the_month`.
-pub(crate) unsafe extern "thiscall" fn compare_find_manager_of_the_month(this: usize, index: i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, i32) -> usize>(IDX_FIND_MANAGER_OF_THE_MONTH);
-    let league = League(read_usize(read_usize(G_COMP_OBJECT_TABLE).wrapping_add((index as usize).wrapping_mul(4))));
+pub(crate) unsafe extern "thiscall" fn compare_find_manager_of_the_month(this: u32, index: i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, i32) -> u32>(IDX_FIND_MANAGER_OF_THE_MONTH as u32);
+    let league = League(read_usize(read_usize(G_COMP_OBJECT_TABLE).wrapping_add((index as u32).wrapping_mul(4))));
     if league.comp_type() != comp_type::LEAGUE {
         return o(this, index);
     }
@@ -305,9 +305,9 @@ pub(crate) unsafe extern "thiscall" fn compare_find_manager_of_the_month(this: u
 }
 
 /// Comparer for `get_manager_of_year_candidates`.
-pub(crate) unsafe extern "thiscall" fn compare_get_manager_of_year_candidates(this: usize, clubs: usize, n: u32) -> u8 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> u8>(IDX_GET_MANAGER_OF_YEAR_CANDIDATES);
-    let k = (n as u16 as i16).max(0) as usize;
+pub(crate) unsafe extern "thiscall" fn compare_get_manager_of_year_candidates(this: u32, clubs: u32, n: u32) -> u8 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u8>(IDX_GET_MANAGER_OF_YEAR_CANDIDATES as u32);
+    let k = (n as u16 as i16).max(0) as u32;
     let reg = [(clubs, 4 * k), (G_SUB_WEEKS_RESULT_DATE, 8), (0xae24aa, 1)];
     let (r, c, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(this, clubs, n), || get_manager_of_year_candidates(this, clubs, n));
     SCOREBOARD.record(igual && r == c, || format!("get_manager_of_year_candidates({}) original={} rust={} {:x?} x {:x?}", k, r, c, mo, mr));
@@ -315,9 +315,9 @@ pub(crate) unsafe extern "thiscall" fn compare_get_manager_of_year_candidates(th
 }
 
 /// Comparer for `get_manager_record`.
-pub(crate) unsafe extern "thiscall" fn compare_get_manager_record(this: usize, person: usize, create: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn compare_get_manager_record(this: u32, person: u32, create: u32) -> u32 {
     let person = Staff(person);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> usize>(IDX_GET_MANAGER_RECORD);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_GET_MANAGER_RECORD as u32);
     if person.is_null() {
         return o(this, person.addr(), create);
     }
@@ -327,7 +327,7 @@ pub(crate) unsafe extern "thiscall" fn compare_get_manager_record(this: usize, p
     let mut reg = vec![(r, 0xd2)];
     let owner = read_u32(r + manager_record::OWNER) as i32;
     if owner != -1 && owner != read_u32(person.addr()) as i32 {
-        let z = (read_u32(this + staff_records_fields::MANAGER_RECORDS) as usize).wrapping_add((read_u32((person.non_player().addr() as u32) as usize) as usize).wrapping_mul(0xd2));
+        let z = (read_u32(this + staff_records_fields::MANAGER_RECORDS) as u32).wrapping_add((read_u32((person.non_player().addr() as u32) as u32) as u32).wrapping_mul(0xd2));
         if z != r {
             reg.push((z, 0xd2));
         }
@@ -338,23 +338,23 @@ pub(crate) unsafe extern "thiscall" fn compare_get_manager_record(this: usize, p
 }
 
 /// Comparer for `add_free_release_records`.
-pub(crate) unsafe extern "thiscall" fn compare_add_free_release_records(this: usize, person: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_ADD_FREE_RELEASE_RECORDS)(this, person)
+pub(crate) unsafe extern "thiscall" fn compare_add_free_release_records(this: u32, person: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_ADD_FREE_RELEASE_RECORDS as u32)(this, person)
 }
 
 /// Comparer for `add_loan_records`.
-pub(crate) unsafe extern "thiscall" fn compare_add_loan_records(this: usize, person: usize, of: usize, club: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize)>(IDX_ADD_LOAN_RECORDS)(this, person, of, club)
+pub(crate) unsafe extern "thiscall" fn compare_add_loan_records(this: u32, person: u32, of: u32, club: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_ADD_LOAN_RECORDS as u32)(this, person, of, club)
 }
 
 /// Comparer for `rewind_staff_history`.
-pub(crate) unsafe extern "thiscall" fn compare_rewind_staff_history(this: usize, person: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_REWIND_STAFF_HISTORY);
+pub(crate) unsafe extern "thiscall" fn compare_rewind_staff_history(this: u32, person: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_REWIND_STAFF_HISTORY as u32);
     if person == 0 {
         return o(this, person);
     }
     let par = read_usize(this + staff_records_fields::PERSON_HISTORY_LISTS).wrapping_add(read_usize(person).wrapping_mul(8));
-    let (_, _, igual, mo, mr) = crate::comparison::side_by_side_light(&[(par, 8)], || o(this, person), || rewind_staff_history(this, person));
+    let (_, _, igual, mo, mr) = crate::comparison::side_by_side_light(&[(par as usize as u32, 8)], || o(this, person), || rewind_staff_history(this, person));
     SCOREBOARD.record(igual, || format!("rewind_staff_history({}) {:x?} x {:x?}", read_usize(person), mo, mr));
 }
 
@@ -365,9 +365,9 @@ pub(crate) unsafe extern "thiscall" fn compare_rewind_staff_history(this: usize,
 ///
 /// The player draws at random, renews the contract and sends a news item (it cannot run twice): only the original.
 /// Without a person or without an award (the error box): only the original.
-pub(crate) unsafe extern "thiscall" fn compare_add_year_award_record(this: usize, p: usize, club: usize, prize: usize, a4: u32, a5: u32, credito: u32) {
+pub(crate) unsafe extern "thiscall" fn compare_add_year_award_record(this: u32, p: u32, club: u32, prize: u32, a4: u32, a5: u32, credito: u32) {
     let p = Staff(p);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize, u32, u32, u32)>(IDX_ADD_YEAR_AWARD_RECORD);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32)>(IDX_ADD_YEAR_AWARD_RECORD as u32);
     if p.is_null() || prize == 0 {
         return o(this, p.addr(), club, prize, a4, a5, credito);
     }
@@ -380,14 +380,14 @@ pub(crate) unsafe extern "thiscall" fn compare_add_year_award_record(this: usize
     if r == 0 {
         return o(this, p.addr(), club, prize, a4, a5, credito);
     }
-    let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&[(r, 0xd2)], || o(this, p.addr(), club, prize, a4, a5, credito),
+    let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&[(r as usize as u32, 0xd2)], || o(this, p.addr(), club, prize, a4, a5, credito),
         || add_year_award(this, p, club, prize, a4, a5, credito, false));
     SCOREBOARD.record(igual, || format!("add_year_award_record({:x}, prize {:x}) {:x?} x {:x?}", p.addr(), read_usize(prize), mo, mr));
 }
 
 /// Comparer for `add_first_cap_record`.
-pub(crate) unsafe extern "thiscall" fn compare_add_first_cap_record(this: usize, person: usize, opponent: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_ADD_FIRST_CAP_RECORD)(this, person, opponent)
+pub(crate) unsafe extern "thiscall" fn compare_add_first_cap_record(this: u32, person: u32, opponent: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_ADD_FIRST_CAP_RECORD as u32)(this, person, opponent)
 }
 
 /// Comparer for `add_month_award_record`.
@@ -397,9 +397,9 @@ pub(crate) unsafe extern "thiscall" fn compare_add_first_cap_record(this: usize,
 ///
 /// The player case draws at random, renews the contract and sends a news item (it cannot run twice): only the original
 /// routine. No person or no award (the box): only the original.
-pub(crate) unsafe extern "thiscall" fn compare_add_month_award_record(this: usize, p: usize, club: usize, prize: usize, a4: u32, a5: u32) {
+pub(crate) unsafe extern "thiscall" fn compare_add_month_award_record(this: u32, p: u32, club: u32, prize: u32, a4: u32, a5: u32) {
     let p = Staff(p);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize, u32, u32)>(IDX_ADD_MONTH_AWARD_RECORD);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32)>(IDX_ADD_MONTH_AWARD_RECORD as u32);
     if p.is_null() || prize == 0 {
         return o(this, p.addr(), club, prize, a4, a5);
     }
@@ -412,15 +412,15 @@ pub(crate) unsafe extern "thiscall" fn compare_add_month_award_record(this: usiz
     if r == 0 {
         return o(this, p.addr(), club, prize, a4, a5);
     }
-    let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&[(r, 0xd2)], || o(this, p.addr(), club, prize, a4, a5),
+    let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&[(r as usize as u32, 0xd2)], || o(this, p.addr(), club, prize, a4, a5),
         || add_month_award_record_body(this, p, club, prize, a4, a5, false));
     SCOREBOARD.record(igual, || format!("add_month_award_record({:x}, prize {:x}) {:x?} x {:x?}", p.addr(), read_usize(prize), mo, mr));
 }
 
 /// Comparer for `clear_manager_record`.
-pub(crate) unsafe extern "thiscall" fn compare_clear_manager_record(records: usize, id: *const i32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, *const i32)>(IDX_CLEAR_MANAGER_RECORD);
+pub(crate) unsafe extern "thiscall" fn compare_clear_manager_record(records: u32, id: *const i32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, *const i32)>(IDX_CLEAR_MANAGER_RECORD as u32);
     let r = friendly_manager_record(records, id);
-    let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&[(r, 210)], || o(records, id), || clear_manager_record(records, id));
+    let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&[(r as usize as u32, 210)], || o(records, id), || clear_manager_record(records, id));
     SCOREBOARD.record(igual, || format!("clear_manager_record({}) {:x?} x {:x?}", *id, mo, mr));
 }

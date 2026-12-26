@@ -6,8 +6,8 @@ use super::*;
 /// `status(a) − status(b)` of `get_player_status_code(person, 0, 0)` taken as a signed byte; when it is 0, the name
 /// (`training_compare_names`).
 /// Original: `training_screens_compare_by_status_then_name` (0x8bb190, training_screens.cpp, cdecl)
-pub(crate) unsafe extern "C" fn training_screens_compare_by_status_then_name(a: *const usize, b: *const usize) -> i32 {
-    let (a, b) = (a as usize, b as usize);
+pub(crate) unsafe extern "C" fn training_screens_compare_by_status_then_name(a: *const u32, b: *const u32) -> i32 {
+    let (a, b) = (a as u32, b as u32);
     if let Some(r) = training_sort_nulls(a, b) {
         return r;
     }
@@ -24,8 +24,8 @@ pub(crate) unsafe extern "C" fn training_screens_compare_by_status_then_name(a: 
 /// `a` and `b` point at two `Staff` pointers: no first pointer: 1, no second: −1, then the name
 /// (`training_compare_names`).
 /// Original: `training_screens_compare_by_name` (0x8bb2a0, training_screens.cpp, cdecl)
-pub(crate) unsafe extern "C" fn training_screens_compare_by_name(a: *const usize, b: *const usize) -> i32 {
-    let (a, b) = (a as usize, b as usize);
+pub(crate) unsafe extern "C" fn training_screens_compare_by_name(a: *const u32, b: *const u32) -> i32 {
+    let (a, b) = (a as u32, b as u32);
     if a == 0 {
         return 1;
     }
@@ -42,14 +42,14 @@ pub(crate) unsafe extern "C" fn training_screens_compare_by_name(a: *const usize
 /// `staff::PLAYER`, 200 bytes, form 4) compared with `exe::utils_string_compare(first, second, 1, 0)`; equal texts go
 /// to the name (`training_compare_names`).
 /// Original: `training_screens_compare_by_position_then_name` (0x8bb340, training_screens.cpp, cdecl)
-pub(crate) unsafe extern "C" fn training_screens_compare_by_position_then_name(a: *const usize, b: *const usize) -> i32 {
-    let (a, b) = (a as usize, b as usize);
+pub(crate) unsafe extern "C" fn training_screens_compare_by_position_then_name(a: *const u32, b: *const u32) -> i32 {
+    let (a, b) = (a as u32, b as u32);
     if let Some(r) = training_sort_nulls(a, b) {
         return r;
     }
     let (mut first, mut second) = ([0u8; 200], [0u8; 200]);
-    exe::database_format_player_positions(Staff(read_usize(a)).player().addr(), first.as_mut_ptr() as usize, 200, 4);
-    exe::database_format_player_positions(Staff(read_usize(b)).player().addr(), second.as_mut_ptr() as usize, 200, 4);
+    exe::database_format_player_positions(Staff(read_usize(a)).player().addr(), first.as_mut_ptr() as u32, 200, 4);
+    exe::database_format_player_positions(Staff(read_usize(b)).player().addr(), second.as_mut_ptr() as u32, 200, 4);
     let d = exe::utils_string_compare(first.as_ptr(), second.as_ptr(), 1, 0);
     if d != 0 {
         covered!("tel25_1 sort by position");
@@ -62,8 +62,8 @@ pub(crate) unsafe extern "C" fn training_screens_compare_by_position_then_name(a
 ///
 /// After the null checks, `value(a) − value(b)` (`staff::VALUE`, 32-bit wrapping); 0 goes to the name.
 /// Original: `training_screens_compare_by_value_then_name` (0x8bb460, training_screens.cpp, cdecl)
-pub(crate) unsafe extern "C" fn training_screens_compare_by_value_then_name(a: *const usize, b: *const usize) -> i32 {
-    let (a, b) = (a as usize, b as usize);
+pub(crate) unsafe extern "C" fn training_screens_compare_by_value_then_name(a: *const u32, b: *const u32) -> i32 {
+    let (a, b) = (a as u32, b as u32);
     if let Some(r) = training_sort_nulls(a, b) {
         return r;
     }
@@ -81,8 +81,8 @@ pub(crate) unsafe extern "C" fn training_screens_compare_by_value_then_name(a: *
 /// byte difference `attribute(b) − attribute(a)` of `exe::staff_get_player_attribute` taken as a signed byte; 0 goes
 /// to the name.
 /// Original: `training_screens_compare_by_attribute_then_name` (0x8bb510, training_screens.cpp, cdecl)
-pub(crate) unsafe extern "C" fn training_screens_compare_by_attribute_then_name(a: *const usize, b: *const usize) -> i32 {
-    let (a, b) = (a as usize, b as usize);
+pub(crate) unsafe extern "C" fn training_screens_compare_by_attribute_then_name(a: *const u32, b: *const u32) -> i32 {
+    let (a, b) = (a as u32, b as u32);
     if let Some(r) = training_sort_nulls(a, b) {
         return r;
     }
@@ -100,8 +100,8 @@ pub(crate) unsafe extern "C" fn training_screens_compare_by_attribute_then_name(
 ///
 /// After the null checks, `age(b) − age(a)` (`staff::AGE` read as a signed byte); 0 goes to the name.
 /// Original: `training_screens_compare_by_age_then_name` (0x8bb620, training_screens.cpp, cdecl)
-pub(crate) unsafe extern "C" fn training_screens_compare_by_age_then_name(a: *const usize, b: *const usize) -> i32 {
-    let (a, b) = (a as usize, b as usize);
+pub(crate) unsafe extern "C" fn training_screens_compare_by_age_then_name(a: *const u32, b: *const u32) -> i32 {
+    let (a, b) = (a as u32, b as u32);
     if let Some(r) = training_sort_nulls(a, b) {
         return r;
     }
@@ -118,8 +118,8 @@ pub(crate) unsafe extern "C" fn training_screens_compare_by_age_then_name(a: *co
 /// After the null checks, `form(b) − form(a)` of `exe::playerstats_get_recent_form` (on [`G_PLAYER_STATS`], the
 /// person's `staff::PLAYER`, signed bytes); 0 goes to the name.
 /// Original: `training_screens_compare_by_form_then_name` (0x8bb6d0, training_screens.cpp, cdecl)
-pub(crate) unsafe extern "C" fn training_screens_compare_by_form_then_name(a: *const usize, b: *const usize) -> i32 {
-    let (a, b) = (a as usize, b as usize);
+pub(crate) unsafe extern "C" fn training_screens_compare_by_form_then_name(a: *const u32, b: *const u32) -> i32 {
+    let (a, b) = (a as u32, b as u32);
     if let Some(r) = training_sort_nulls(a, b) {
         return r;
     }
@@ -138,12 +138,12 @@ pub(crate) unsafe extern "C" fn training_screens_compare_by_form_then_name(a: *c
 /// After the null checks, `morale(b) − morale(a)` of `contract_manager_get_player_morale` (0x4cc2d0, stdcall; its low
 /// byte, signed); 0 goes to the name.
 /// Original: `training_screens_compare_by_morale_then_name` (0x8bb7d0, training_screens.cpp, cdecl)
-pub(crate) unsafe extern "C" fn training_screens_compare_by_morale_then_name(a: *const usize, b: *const usize) -> i32 {
-    let (a, b) = (a as usize, b as usize);
+pub(crate) unsafe extern "C" fn training_screens_compare_by_morale_then_name(a: *const u32, b: *const u32) -> i32 {
+    let (a, b) = (a as u32, b as u32);
     if let Some(r) = training_sort_nulls(a, b) {
         return r;
     }
-    let morale: unsafe extern "stdcall" fn(usize) -> i8 = core::mem::transmute(FN_CONTRACT_MANAGER_GET_PLAYER_MORALE);
+    let morale: unsafe extern "stdcall" fn(u32) -> i8 = core::mem::transmute(FN_CONTRACT_MANAGER_GET_PLAYER_MORALE as usize);
     let first = morale(read_usize(a)) as i32;
     let second = morale(read_usize(b)) as i32;
     let d = second - first;
@@ -160,8 +160,8 @@ pub(crate) unsafe extern "C" fn training_screens_compare_by_morale_then_name(a: 
 /// bytes); then `condition(b) − condition(a)` of `exe::injury_get_condition(.., 1)` (signed words, the second player
 /// asked first); 0 goes to the name.
 /// Original: `training_screens_compare_by_injury_then_name` (0x8bb8d0, training_screens.cpp, cdecl)
-pub(crate) unsafe extern "C" fn training_screens_compare_by_injury_then_name(a: *const usize, b: *const usize) -> i32 {
-    let (a, b) = (a as usize, b as usize);
+pub(crate) unsafe extern "C" fn training_screens_compare_by_injury_then_name(a: *const u32, b: *const u32) -> i32 {
+    let (a, b) = (a as u32, b as u32);
     if let Some(r) = training_sort_nulls(a, b) {
         return r;
     }
@@ -188,15 +188,15 @@ pub(crate) unsafe extern "C" fn training_screens_compare_by_injury_then_name(a: 
 /// destructor iterator runs over the 11 `TRAINING_SCHEDULE`s at +0xfa (0x9b bytes each) with the empty destructor
 /// 0x5a53c0. The memory is not freed here.
 /// Original: `TRAINING_EDIT_SESSION::~TRAINING_EDIT_SESSION` (0x8b9740, training_screens.cpp, thiscall)
-pub(crate) unsafe extern "thiscall" fn drop_training_edit_session(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_training_edit_session(this: u32) {
     exe::drop_llist(this + training_edit_session_fields::PLAYER_LIST);
-    exe::crt_vector_destructor_iterator(this + training_edit_session_fields::SCHEDULES, TRAINING_SCHEDULE_SIZE as u32, 0xb, 0x5a53c0usize);
+    exe::crt_vector_destructor_iterator(this + training_edit_session_fields::SCHEDULES, TRAINING_SCHEDULE_SIZE as u32, 0xb, 0x5a53c0u32);
 }
 
 /// Comparer for `drop_training_edit_session`: only the original runs (it destroys the list).
-pub(crate) unsafe extern "thiscall" fn compare_drop_training_edit_session(this: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_drop_training_edit_session(this: u32) {
     // simplification: destroying the list frees its nodes and cannot run twice; proven in Rust mode
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_TRAINING_EDIT_SESSION)(this)
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_TRAINING_EDIT_SESSION as u32)(this)
 }
 
 /// Rule: leaving the training screen applies the session's changes to the squad and frees the session.
@@ -220,7 +220,7 @@ pub(crate) unsafe extern "C" fn training_screens_close() {
 /// session), and parameter 0 is checked afterwards (cleared when there was a session, unchanged otherwise).
 pub(crate) unsafe extern "C" fn compare_training_screens_close() {
     let before = get_screen_param(0);
-    original_fn::<unsafe extern "C" fn()>(IDX_TRAINING_SCREENS_CLOSE)();
+    original_fn::<unsafe extern "C" fn()>(IDX_TRAINING_SCREENS_CLOSE as u32)();
     let after = get_screen_param(0);
     SCOREBOARD.record(after == 0, || format!("training screen (close): param 0 {:#x} -> {:#x}, expected 0", before, after));
 }
@@ -232,8 +232,8 @@ pub(crate) unsafe extern "C" fn compare_training_screens_close() {
 /// open nothing else happens. A session (operator new 0x819; `TRAINING_EDIT_SESSION::TRAINING_EDIT_SESSION(club)`
 /// 0x8b0a00, or 0 when the allocation fails) becomes parameter 0; parameters 1, 2 and 3 are 0, 4 is 1 and 5 is −1.
 /// Original: `training_screens_open` (0x8b5930, training_screens.cpp, cdecl, SEH)
-pub(crate) unsafe extern "C" fn training_screens_open(club: usize) {
-    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x8b5a10usize, 0x8b83f0usize, 1, 0usize, 0x8b97a0) == 0 {
+pub(crate) unsafe extern "C" fn training_screens_open(club: u32) {
+    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x8b5a10u32, 0x8b83f0u32, 1, 0u32, 0x8b97a0) == 0 {
         return;
     }
     covered!("tel25_2 open the training screen");
@@ -248,19 +248,19 @@ pub(crate) unsafe extern "C" fn training_screens_open(club: usize) {
     set_screen_param(2, 0);
     set_screen_param(3, 0);
     set_screen_param(4, 1);
-    set_screen_param(5, usize::MAX);
+    set_screen_param(5, u32::MAX);
 }
 
 /// Comparer for `training_screens_open`: only the original runs (it opens a screen and allocates the session), and the
 /// parameters are checked against the plan afterwards (a session in 0; 0, 0, 0, 1, −1 in 1..5) when the screen opened.
-pub(crate) unsafe extern "C" fn compare_training_screens_open(club: usize) {
+pub(crate) unsafe extern "C" fn compare_training_screens_open(club: u32) {
     let before = get_screen_param(0);
-    original_fn::<unsafe extern "C" fn(usize)>(IDX_TRAINING_SCREENS_OPEN)(club);
+    original_fn::<unsafe extern "C" fn(u32)>(IDX_TRAINING_SCREENS_OPEN as u32)(club);
     let got = [get_screen_param(0), get_screen_param(1), get_screen_param(2), get_screen_param(3), get_screen_param(4), get_screen_param(5)];
     if got[0] == before {
         return; // the screen did not open
     }
-    let ok = got[0] != 0 && got[1..] == [0, 0, 0, 1, usize::MAX];
+    let ok = got[0] != 0 && got[1..] == [0, 0, 0, 1, u32::MAX];
     SCOREBOARD.record(ok, || format!("training screen (open {:#x}): params {:x?}, expected a session and 0, 0, 0, 1, -1", club, got));
 }
 
@@ -273,7 +273,7 @@ pub(crate) unsafe extern "C" fn compare_training_screens_open(club: usize) {
 /// `training_screens_schedule_editor_handle_event` 0x8ba530, flag 1, no leave, no exit); when it opens, parameter 0 is
 /// the session, 1 the copy and 2 the copy's name (+9, written with the copy flag: the screen keeps its own text).
 /// Original: `training_screens_open_schedule_editor` (0x8b97e0, training_screens.cpp, cdecl, SEH)
-pub(crate) unsafe extern "C" fn training_screens_open_schedule_editor(session: usize) {
+pub(crate) unsafe extern "C" fn training_screens_open_schedule_editor(session: u32) {
     if session == 0 {
         tel26_error_box(TRAINING_SCREENS_CPP, 0x6dc);
         return;
@@ -284,9 +284,9 @@ pub(crate) unsafe extern "C" fn training_screens_open_schedule_editor(session: u
     } else {
         0
     };
-    let source = session + training_edit_session_fields::SCHEDULES + read_i8(session + training_edit_session_fields::CURRENT_SCHEDULE) as isize as usize * TRAINING_SCHEDULE_SIZE;
-    core::ptr::copy(source as *const u8, schedule as *mut u8, TRAINING_SCHEDULE_SIZE);
-    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x8b9940usize, 0x8ba530usize, 1, 0usize, 0) == 0 {
+    let source = session + training_edit_session_fields::SCHEDULES + read_i8(session + training_edit_session_fields::CURRENT_SCHEDULE) as i32 as u32 * TRAINING_SCHEDULE_SIZE;
+    core::ptr::copy(source as *const u8, schedule as *mut u8, TRAINING_SCHEDULE_SIZE as usize);
+    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x8b9940u32, 0x8ba530u32, 1, 0u32, 0) == 0 {
         return;
     }
     covered!("tel25_2 open the schedule editor");
@@ -297,14 +297,14 @@ pub(crate) unsafe extern "C" fn training_screens_open_schedule_editor(session: u
 
 /// Comparer for `training_screens_open_schedule_editor`: only the original runs (it opens a screen and allocates), and
 /// afterwards parameter 0 must be the session and parameter 1 a copy of the session's current schedule.
-pub(crate) unsafe extern "C" fn compare_training_screens_open_schedule_editor(session: usize) {
+pub(crate) unsafe extern "C" fn compare_training_screens_open_schedule_editor(session: u32) {
     let before = get_screen_param(1);
-    original_fn::<unsafe extern "C" fn(usize)>(IDX_TRAINING_SCREENS_OPEN_SCHEDULE_EDITOR)(session);
+    original_fn::<unsafe extern "C" fn(u32)>(IDX_TRAINING_SCREENS_OPEN_SCHEDULE_EDITOR as u32)(session);
     let schedule = get_screen_param(1);
     if session == 0 || schedule == before || schedule == 0 || get_screen_param(0) != session {
         return; // no session (the error box) or the screen did not open
     }
-    let source = session + training_edit_session_fields::SCHEDULES + read_i8(session + training_edit_session_fields::CURRENT_SCHEDULE) as isize as usize * TRAINING_SCHEDULE_SIZE;
+    let source = session + training_edit_session_fields::SCHEDULES + read_i8(session + training_edit_session_fields::CURRENT_SCHEDULE) as i32 as u32 * TRAINING_SCHEDULE_SIZE;
     let same = (0..TRAINING_SCHEDULE_SIZE).all(|k| read_u8(source + k) == read_u8(schedule + k));
     SCOREBOARD.record(same, || format!("schedule editor (open, session {:#x}): the copy {:#x} differs from the schedule {:#x}", session, schedule, source));
 }
@@ -399,7 +399,7 @@ pub(crate) unsafe extern "C" fn training_screens_schedule_editor_handle_event(wi
 /// side by side over its 0x9b bytes and the return; cancel, Ok and the menu bar (they free the schedule, write the
 /// session or open screens) run the original only.
 pub(crate) unsafe extern "C" fn compare_training_screens_schedule_editor_handle_event(widget: u32) -> i32 {
-    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_TRAINING_SCREENS_SCHEDULE_EDITOR_HANDLE_EVENT);
+    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_TRAINING_SCREENS_SCHEDULE_EDITOR_HANDLE_EVENT as u32);
     let schedule = get_screen_param(1);
     let w = widget as i16;
     let id = tel26_item_id(w);
@@ -447,8 +447,8 @@ pub(crate) unsafe extern "C" fn training_screens_draw_coaches_panel() {
         if id == -1 {
             continue;
         }
-        let at_club = staff_at(id as isize).non_player().addr() != 0 && (-1..5).any(|slot: i32| {
-            let person = if slot == -1 { club.assistant_manager() } else { club.coaches(slot as usize) };
+        let at_club = staff_at(id as i32).non_player().addr() != 0 && (-1..5).any(|slot: i32| {
+            let person = if slot == -1 { club.assistant_manager() } else { club.coaches(slot as u32) };
             person != 0 && read_i32(person) == id
         });
         if !at_club {
@@ -458,7 +458,7 @@ pub(crate) unsafe extern "C" fn training_screens_draw_coaches_panel() {
             write_u8(entry + 8, 0);
         }
     }
-    exe::background_set_picture(0usize);
+    exe::background_set_picture(0u32);
     tel26_add_area(current_human_display(), [0, 0, TRAINING_COACHES_RIGHT_EDGE.read_unaligned(), TRAINING_COACHES_BOTTOM_EDGE.read_unaligned(), 1, 0, 1, 0, 2, 0, u32::MAX]);
     let frame = exe::graphics_rgb_to_pixel(0, 0x38, 0, 0);
     tel26_add_area(current_human_display(), [0x78, 0x8c, 0x301, 0x1cb, 1, 0, 1, 0, 0x30, frame, u32::MAX]);
@@ -472,15 +472,15 @@ pub(crate) unsafe extern "C" fn training_screens_draw_coaches_panel() {
     tel26_area_button([buttons, 1, 0, 0x30, read_u16(G_GUI_COLOUR_GREY) as u32, 0xc, 3, read_u16(G_GUI_COLOUR_PALE_GREY) as u32, TRAINING_TEXT_BUFFER as u32, 2, 0]);
     let (mut x1, mut y1, mut x2, mut y2) = (0i32, 0i32, 0i32, 0i32);
     type DrawPitch = unsafe extern "C" fn(u32, u32, u32, u32, *mut i32, *mut i32, *mut i32, *mut i32, u32, u32, u32);
-    let draw_pitch: DrawPitch = core::mem::transmute(FN_DRAW_PITCH);
+    let draw_pitch: DrawPitch = core::mem::transmute(FN_DRAW_PITCH as usize);
     draw_pitch(0x8c, 0xd7, 0x2ed, 0x18f, &mut x1, &mut y1, &mut x2, &mut y2, 1, buttons, 0x4000_0000);
     let grid = tel26_add_area(current_human_display(), [0x91, 0xdc, 0x2e8, 0x18a, 6, grid_weights.as_ptr() as u32, 6, 0, 1, 0, u32::MAX]);
     for k in 0..6u32 {
-        let entry = coaches + k as usize * TRAINING_COACH_ENTRY;
+        let entry = coaches + k as u32 * TRAINING_COACH_ENTRY;
         let link = 3 + k;
         if read_i32(entry) != -1 {
             write_u16(TRAINING_TEXT_BUFFER, 0x0020); // " "
-            let person = staff_at(read_i32(entry) as isize).addr();
+            let person = staff_at(read_i32(entry) as i32).addr();
             exe::database_format_staff_name(person, TRAINING_TEXT_BUFFER + 1, 0x7d0, 1);
             tel26_area_button([grid, 0, k, 1, 0, 1, 2, read_u16(0xae3154) as u32, TRAINING_TEXT_BUFFER as u32, 0x7d7, person as u32]);
         }
@@ -488,7 +488,7 @@ pub(crate) unsafe extern "C" fn training_screens_draw_coaches_panel() {
             exe::training_schedule_get_category_name(category, TRAINING_TEXT_BUFFER, 0x7d0);
             if read_i32(entry) == -1 {
                 tel26_area_text([grid, category + 1, k, 1, 0, 0xc, 2, read_u16(G_GUI_COLOUR_GREY) as u32, TRAINING_TEXT_BUFFER as u32]);
-            } else if read_u8(entry + 4 + category as usize) != 0 {
+            } else if read_u8(entry + 4 + category as u32) != 0 {
                 let yellow = read_u16(G_GUI_COLOUR_YELLOW) as u32;
                 tel26_area_button([grid, category + 1, k, 0x221, yellow, 0xc, 2, yellow, TRAINING_TEXT_BUFFER as u32, link, category]);
             } else {
@@ -501,7 +501,7 @@ pub(crate) unsafe extern "C" fn training_screens_draw_coaches_panel() {
 /// Comparer for `training_screens_draw_coaches_panel`: side by side over the display list
 /// (`compare_match_screen_build`) plus the coaches being edited (the entries it empties) and the green colour.
 pub(crate) unsafe extern "C" fn compare_training_screens_draw_coaches_panel() {
-    let o = original_fn::<unsafe extern "C" fn()>(IDX_TRAINING_SCREENS_DRAW_COACHES_PANEL);
+    let o = original_fn::<unsafe extern "C" fn()>(IDX_TRAINING_SCREENS_DRAW_COACHES_PANEL as u32);
     let coaches = get_screen_param(1);
     if coaches == 0 || get_screen_param(2) == 0 {
         return o();
@@ -526,9 +526,9 @@ pub(crate) unsafe extern "C" fn training_screens_coaches_panel_handle_event(widg
     let id = tel26_item_id(w);
     if (3..=8).contains(&id) {
         covered!("tel25_2 toggle a coach's category");
-        let row = (id as u8).wrapping_sub(3) as i8 as isize;
-        let category = tel26_item_value(w) as u8 as i8 as isize;
-        let flag = (coaches as isize + row * TRAINING_COACH_ENTRY as isize + category + 4) as usize;
+        let row = (id as u8).wrapping_sub(3) as i8 as i32;
+        let category = tel26_item_value(w) as u8 as i8 as i32;
+        let flag = (coaches as i32 + row * TRAINING_COACH_ENTRY as i32 + category + 4) as u32;
         write_u8(flag, (read_u8(flag) == 0) as u8);
         return -11;
     }
@@ -549,7 +549,7 @@ pub(crate) unsafe extern "C" fn training_screens_coaches_panel_handle_event(widg
 /// and the return; Cancel, Ok and the menu bar (they free the edit, write the session or open screens) run the original
 /// only.
 pub(crate) unsafe extern "C" fn compare_training_screens_coaches_panel_handle_event(widget: u32) -> i32 {
-    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_TRAINING_SCREENS_COACHES_PANEL_HANDLE_EVENT);
+    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_TRAINING_SCREENS_COACHES_PANEL_HANDLE_EVENT as u32);
     let coaches = get_screen_param(1);
     let id = tel26_item_id(widget as i16);
     if coaches == 0 || !(3..=8).contains(&id) {
@@ -595,11 +595,11 @@ pub(crate) unsafe extern "C" fn training_screens_draw_schedule_editor() {
     if read_u8(schedule + training_schedule::TYPE) == 7 {
         write_u8(schedule + 9, 0);
     }
-    exe::background_set_picture(0usize);
+    exe::background_set_picture(0u32);
     tel26_add_area(current_human_display(), [0, 0, SCHEDULE_EDITOR_RIGHT_EDGE.read_unaligned(), SCHEDULE_EDITOR_BOTTOM_EDGE.read_unaligned(), 1, 0, 1, 0, 2, 0, u32::MAX]);
     let frame = exe::graphics_rgb_to_pixel(0, 0x38, 0, 0);
     tel26_add_area(current_human_display(), [0xa0, 0x7d, 0x2d9, 0x1da, 1, 0, 1, 0, 0x30, frame, u32::MAX]);
-    let title = session + training_edit_session_fields::SCHEDULES + read_i8(session + training_edit_session_fields::CURRENT_SCHEDULE) as isize as usize * TRAINING_SCHEDULE_SIZE + 9;
+    let title = session + training_edit_session_fields::SCHEDULES + read_i8(session + training_edit_session_fields::CURRENT_SCHEDULE) as i32 as u32 * TRAINING_SCHEDULE_SIZE + 9;
     comp_text_item([0xaa, 0x87, 0x2cf, 0xb4, 0x30, read_u16(G_GUI_COLOUR_BLACK) as u32, 0xc, 4, read_u16(G_GUI_COLOUR_PALE_GREY) as u32, title as u32, 1]);
     let buttons = tel26_add_area(current_human_display(), [0xaa, 0x1b2, 0x2cf, 0x1d0, 2, buttons_weights.as_ptr() as u32, 1, 0, 1, 0, u32::MAX]);
     let (grey, pale_grey) = (read_u16(G_GUI_COLOUR_GREY) as u32, read_u16(G_GUI_COLOUR_PALE_GREY) as u32);
@@ -614,7 +614,7 @@ pub(crate) unsafe extern "C" fn training_screens_draw_schedule_editor() {
     }
     let (mut x1, mut y1, mut x2, mut y2) = (0i32, 0i32, 0i32, 0i32);
     type DrawPitch = unsafe extern "C" fn(u32, u32, u32, u32, *mut i32, *mut i32, *mut i32, *mut i32, u32, u32, u32);
-    let draw_pitch: DrawPitch = core::mem::transmute(FN_DRAW_PITCH);
+    let draw_pitch: DrawPitch = core::mem::transmute(FN_DRAW_PITCH as usize);
     draw_pitch(0xb4, 0xc8, 0x2c5, 0x19e, &mut x1, &mut y1, &mut x2, &mut y2, 1, buttons, 0x4040_0000);
     let name_area = tel26_add_area(current_human_display(), [0xb9, 0xcd, 0x2c0, 0x199, 4, name_weights.as_ptr() as u32, 8, 0, 1, 0, u32::MAX]);
     let levels = tel26_add_area(current_human_display(), [0xb9, 0xcd, 0x2c0, 0x199, 5, level_weights.as_ptr() as u32, 8, 0, 1, 0, u32::MAX]);
@@ -647,7 +647,7 @@ pub(crate) unsafe extern "C" fn training_screens_draw_schedule_editor() {
 /// Comparer for `training_screens_draw_schedule_editor`: side by side over the display list
 /// (`compare_match_screen_build`) plus the schedule being edited (its name may be emptied) and the static colours.
 pub(crate) unsafe extern "C" fn compare_training_screens_draw_schedule_editor() {
-    let o = original_fn::<unsafe extern "C" fn()>(IDX_TRAINING_SCREENS_DRAW_SCHEDULE_EDITOR);
+    let o = original_fn::<unsafe extern "C" fn()>(IDX_TRAINING_SCREENS_DRAW_SCHEDULE_EDITOR as u32);
     let schedule = get_screen_param(1);
     if schedule == 0 || get_screen_param(0) == 0 {
         return o();
@@ -674,9 +674,9 @@ pub(crate) unsafe extern "C" fn compare_training_screens_draw_schedule_editor() 
 /// Original: `training_screens_draw` (0x8b5a10, training_screens.cpp, cdecl, SEH)
 pub(crate) unsafe extern "C" fn training_screens_draw() {
     let mut empty_list = [0u8; 0xe];
-    exe::new_llist(empty_list.as_mut_ptr() as usize);
-    let mut tabs = [0u8; 25 * TRAINING_TAB_SIZE];
-    exe::crt_vector_constructor_iterator(tabs.as_mut_ptr() as usize, TRAINING_TAB_SIZE as u32, 25, 0x4568f0usize, 0x5a53c0usize);
+    exe::new_llist(empty_list.as_mut_ptr() as u32);
+    let mut tabs = [0u8; (25 * TRAINING_TAB_SIZE) as usize];
+    exe::crt_vector_constructor_iterator(tabs.as_mut_ptr() as u32, TRAINING_TAB_SIZE as u32, 25, 0x4568f0u32, 0x5a53c0u32);
     let colourblind = read_u8(G_PLAYER_SETUP_COLOURBLIND_FLAG) != 0;
     let colours = TrainingAttributeColours {
         up: job_colour(JOB_COLOUR_31AA),
@@ -692,21 +692,21 @@ pub(crate) unsafe extern "C" fn training_screens_draw() {
     if first as u16 == 0 && second as u16 == 0 {
         covered!("tel25_5 the title colours from the kit");
         exe::database_get_club_kit_colours(club, 1, &mut first, &mut second);
-        set_screen_param(1, (first & 0xffff) as usize);
-        set_screen_param(2, (second & 0xffff) as usize);
+        set_screen_param(1, (first & 0xffff) as u32);
+        set_screen_param(2, (second & 0xffff) as u32);
     }
     let flags = read_u32(read_usize(TRAINING_SQUAD_VIEW));
-    let order = [(0x800u32, 0x8bb190usize), (0x1000, 0x8bb2a0), (0x8000, 0x8bb340), (0x10000, 0x8bb460), (0x40000, 0x8bb510),
+    let order = [(0x800u32, 0x8bb190u32), (0x1000, 0x8bb2a0), (0x8000, 0x8bb340), (0x10000, 0x8bb460), (0x40000, 0x8bb510),
         (0x100000, 0x8bb620), (0x800000, 0x8bb6d0), (0x1000000, 0x8bb7d0), (0x2000000, 0x8bb8d0)]
         .iter().find(|&&(bit, _)| flags & bit != 0).map_or(0, |&(_, f)| f);
-    let mut squad = 0usize;
+    let mut squad = 0u32;
     exe::training_edit_session_list_schedule_players(session, &mut squad, order);
     exe::background_set_section_picture(6, 0);
     let gender = (club.short_gender_name() as i8) as i32;
     comp_lang_format()(TRAINING_TEXT_BUFFER, 0xa8d16c, gender, gender, club.addr() + club::SHORT_NAME); // "<club> Training"
     exe::screenmanager_add_screen_title(G_SCREEN_MANAGER, second, first, TRAINING_TEXT_BUFFER);
     exe::menubar_build(4, 0);
-    let (top, bottom) = training_schedule_tabs(session, view_index, tabs.as_mut_ptr() as usize);
+    let (top, bottom) = training_schedule_tabs(session, view_index, tabs.as_mut_ptr() as u32);
     let top_area = tel26_add_area(current_human_display(), [0x6e, top as u32, 0x1e5, (top + 0x14) as u32, 3, 0, 1, 0, 1, 0, u32::MAX]);
     training_schedule_menu(session, top_area);
     let view = read_usize(TRAINING_SQUAD_VIEW);
@@ -717,7 +717,7 @@ pub(crate) unsafe extern "C" fn training_screens_draw() {
     if area as i16 != -1 {
         exe::area_set_scroll_row(display_area_at(display, area as i16), read_usize(read_usize(TRAINING_SQUAD_VIEW) + TRAINING_VIEW_SCROLL_ROW));
     }
-    set_screen_param(5, area as i16 as isize as usize);
+    set_screen_param(5, area as i16 as i32 as u32);
     let buttons_weights: [u8; 2] = [3, 1];
     let buttons = tel26_add_area(current_human_display(), [0x64, 0x22b, 0x316, 0x24e, 2, buttons_weights.as_ptr() as u32, 1, 0, 1, 0, u32::MAX]);
     let (grey, pale) = (job_colour(G_GUI_COLOUR_GREY), job_colour(G_GUI_COLOUR_PALE_GREY));
@@ -725,8 +725,8 @@ pub(crate) unsafe extern "C" fn training_screens_draw() {
     tel26_area_button([buttons, 0, 0, 0x30, grey, 0xc, 3, pale, TRAINING_TEXT_BUFFER as u32, 9, 0]);
     comp_lang_format()(TRAINING_TEXT_BUFFER, 0x990f7c); // "Ok"
     tel26_area_button([buttons, 1, 0, 0x30, job_colour(G_GUI_COLOUR_GREY), 0xc, 3, job_colour(G_GUI_COLOUR_PALE_GREY), TRAINING_TEXT_BUFFER as u32, 0xa, 0]);
-    exe::crt_vector_destructor_iterator(tabs.as_mut_ptr() as usize, TRAINING_TAB_SIZE as u32, 25, 0x5a53c0usize);
-    exe::drop_llist(empty_list.as_mut_ptr() as usize);
+    exe::crt_vector_destructor_iterator(tabs.as_mut_ptr() as u32, TRAINING_TAB_SIZE as u32, 25, 0x5a53c0u32);
+    exe::drop_llist(empty_list.as_mut_ptr() as u32);
 }
 
 /// Comparer for `training_screens_draw`: side by side over the display list (`compare_match_screen_build`) plus what
@@ -736,7 +736,7 @@ pub(crate) unsafe extern "C" fn training_screens_draw() {
 /// The session's squad list itself is not restored: it is cleared and rebuilt (freed and new nodes) on each run.
 /// When any listed player's training is due (`training_update_pending`, tel07_2) only the original runs.
 pub(crate) unsafe extern "C" fn compare_training_screens_draw() {
-    let o = original_fn::<unsafe extern "C" fn()>(IDX_TRAINING_SCREENS_DRAW);
+    let o = original_fn::<unsafe extern "C" fn()>(IDX_TRAINING_SCREENS_DRAW as u32);
     let session = get_screen_param(0);
     if session == 0 {
         return o();
@@ -747,12 +747,12 @@ pub(crate) unsafe extern "C" fn compare_training_screens_draw() {
     if manager != 0 {
         let entries = read_usize(manager + training_manager_fields::PLAYER_ENTRIES);
         if entries != 0 {
-            extra.push((entries, read_u32(G_PLAYER_DATA_COUNT) as usize * 6));
+            extra.push((entries, read_u32(G_PLAYER_DATA_COUNT) as u32 * 6));
         }
         extra.push((manager + training_manager_fields::POSITION_TRAINING_COUNT, 4));
         let items = read_usize(manager + training_manager_fields::POSITION_TRAINING_ITEMS);
         if items != 0 {
-            extra.push((items, read_u32(manager + training_manager_fields::POSITION_TRAINING_COUNT) as usize * 8));
+            extra.push((items, read_u32(manager + training_manager_fields::POSITION_TRAINING_COUNT) as u32 * 8));
         }
     }
     for k in 0..50 {
@@ -814,7 +814,7 @@ pub(crate) unsafe extern "C" fn training_screens_handle_event(widget: u32) -> i3
     if read_u32(TRAINING_PENDING_COMMANDS) != 0 || w != -1 {
         let schedule = training_current_schedule(session);
         let source = if read_u8(schedule + TRAINING_SCHEDULE_FILE) != 0 { schedule + TRAINING_SCHEDULE_FILE } else { schedule + TRAINING_SCHEDULE_NAME };
-        let copy: unsafe extern "C" fn(*mut u8, usize, u32) -> usize = core::mem::transmute(FN_9466D0);
+        let copy: unsafe extern "C" fn(*mut u8, u32, u32) -> u32 = core::mem::transmute(FN_9466D0 as usize);
         copy(name.as_mut_ptr(), source, 200);
         name[199] = 0;
     }
@@ -840,30 +840,30 @@ pub(crate) unsafe extern "C" fn training_screens_handle_event(widget: u32) -> i3
     }
     if id == 0xd {
         let folder = training_schedule_folder();
-        exe::crt_makepath(text.path.as_mut_ptr(), TRAINING_EMPTY_TEXT, folder, name.as_ptr() as usize, TRAINING_FILE_EXTENSION);
-        if training_save_file(session, text.path.as_ptr() as usize) != 0 {
+        exe::crt_makepath(text.path.as_mut_ptr(), TRAINING_EMPTY_TEXT, folder, name.as_ptr() as u32, TRAINING_FILE_EXTENSION);
+        if training_save_file(session, text.path.as_ptr() as u32) != 0 {
             return -11;
         }
-        let path = text.path.as_ptr() as usize;
+        let path = text.path.as_ptr() as u32;
         // "could not be saved", "Unable To Save", "Save Training Schedule"
         return training_file_error(&mut text, path, 0xa8d2e0, 0x99081c, 0xa8d2c8, first, second);
     }
     if id == 0xe {
-        return training_file_dialog(&mut text, 0x9907f4, 1, name.as_ptr() as usize, 0xa8d2c8, first, second, 0xca); // "Enter File Name"
+        return training_file_dialog(&mut text, 0x9907f4, 1, name.as_ptr() as u32, 0xa8d2c8, first, second, 0xca); // "Enter File Name"
     }
     if id == 0xf {
         return training_file_dialog(&mut text, 0xa7fc84, 2, 0, 0xa8d270, first, second, 0xcb); // "Delete Training Schedule"
     }
     if id == 0x10 {
-        set_screen_param(4, value as usize);
+        set_screen_param(4, value as u32);
         if read_u32(training_current_schedule(session) + TRAINING_SCHEDULE_SAVED) == 0 {
             return training_not_saved(&mut text, &name, first, second, 0xce);
         }
         training_recent_path(&mut text);
-        if training_load_file(session, text.path.as_ptr() as usize) != 0 {
+        if training_load_file(session, text.path.as_ptr() as u32) != 0 {
             return -11;
         }
-        let path = text.path.as_ptr() as usize;
+        let path = text.path.as_ptr() as u32;
         return training_file_error(&mut text, path, 0xa8d318, 0xa7fbe8, 0xa8d354, first, second);
     }
     if id == 0xc {
@@ -878,7 +878,7 @@ pub(crate) unsafe extern "C" fn training_screens_handle_event(widget: u32) -> i3
                         return 0;
                     }
                     covered!("tel25_6 open the player from his row");
-                    let open: unsafe extern "C" fn(u32, u32, u32, u32, u32) = core::mem::transmute(FN_STAFF_SCREENS_OPEN_STAFF_PROFILE);
+                    let open: unsafe extern "C" fn(u32, u32, u32, u32, u32) = core::mem::transmute(FN_STAFF_SCREENS_OPEN_STAFF_PROFILE as usize);
                     open(person, 1, 1, 0, 0);
                     return -4;
                 }
@@ -944,7 +944,7 @@ pub(crate) unsafe extern "C" fn training_screens_handle_event(widget: u32) -> i3
             return -4;
         }
         core::ptr::copy((session + TRAINING_SESSION_COACHES) as *const u8, copy as *mut u8, 0x36);
-        if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x8ba940usize, 0x8baea0usize, 1, 0usize, 0) == 0 {
+        if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x8ba940u32, 0x8baea0u32, 1, 0u32, 0) == 0 {
             return -4;
         }
         covered!("tel25_6 open the coaches panel");
@@ -954,13 +954,13 @@ pub(crate) unsafe extern "C" fn training_screens_handle_event(widget: u32) -> i3
         return -4;
     }
     if id == 5 {
-        let open: unsafe extern "C" fn(usize) = core::mem::transmute(FN_TRAINING_SCREENS_OPEN_SCHEDULE_EDITOR);
+        let open: unsafe extern "C" fn(u32) = core::mem::transmute(FN_TRAINING_SCREENS_OPEN_SCHEDULE_EDITOR as usize);
         open(session);
         return -4;
     }
     if id == 9 {
         if read_u32(session + TRAINING_SESSION_CHANGED) != 0 {
-            let body = comp_lang_format()(TRAINING_TEXT_BUFFER, 0xa8d198, 1, first, second, 0xcf) as usize; // "Changes have been made.."
+            let body = comp_lang_format()(TRAINING_TEXT_BUFFER, 0xa8d198, 1, first, second, 0xcf) as u32; // "Changes have been made.."
             return training_message(&mut text, body, 0xa7ea98, 0x98e834, 1, first, second, 0xcf); // "Changes Made", "Training"
         }
         return training_leave(session);
@@ -981,7 +981,7 @@ pub(crate) unsafe extern "C" fn training_screens_handle_event(widget: u32) -> i3
 /// the view, the session (its list header aside) and the return; everything else (dialog answers, file dialogs and
 /// files, opening screens or the player, leaving, the menu bar) runs the original only.
 pub(crate) unsafe extern "C" fn compare_training_screens_handle_event(widget: u32) -> i32 {
-    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_TRAINING_SCREENS_HANDLE_EVENT);
+    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_TRAINING_SCREENS_HANDLE_EVENT as u32);
     let session = get_screen_param(0);
     let w = widget as i16;
     if session == 0 || read_u32(TRAINING_PENDING_COMMANDS) != 0 {
@@ -1013,14 +1013,14 @@ pub(crate) unsafe extern "C" fn compare_training_screens_handle_event(widget: u3
 }
 
 /// `get_player_status_code` (0x4849f0, club_screens.cpp, cdecl): the player's status code (no club, no fixture).
-pub(crate) unsafe fn training_status_code(person: usize) -> u8 {
+pub(crate) unsafe fn training_status_code(person: u32) -> u8 {
     exe::get_player_status_code(person, 0, 0)
 }
 
 /// The name tie-break shared by the training squad sorts: `a` and `b` point at the two `Staff` pointers. No first
 /// person: 1; no second: −1; otherwise both names formatted (`exe::database_format_staff_name`, style 3, 200 bytes)
 /// and compared with `exe::utils_string_compare(first, second, 1, 0)`.
-pub(crate) unsafe fn training_compare_names(a: usize, b: usize) -> i32 {
+pub(crate) unsafe fn training_compare_names(a: u32, b: u32) -> i32 {
     if read_usize(a) == 0 {
         return 1;
     }
@@ -1028,14 +1028,14 @@ pub(crate) unsafe fn training_compare_names(a: usize, b: usize) -> i32 {
         return -1;
     }
     let (mut first, mut second) = ([0u8; 200], [0u8; 200]);
-    exe::database_format_staff_name(read_usize(a), first.as_mut_ptr() as usize, 200, 3);
-    exe::database_format_staff_name(read_usize(b), second.as_mut_ptr() as usize, 200, 3);
+    exe::database_format_staff_name(read_usize(a), first.as_mut_ptr() as u32, 200, 3);
+    exe::database_format_staff_name(read_usize(b), second.as_mut_ptr() as u32, 200, 3);
     exe::utils_string_compare(first.as_ptr(), second.as_ptr(), 1, 0)
 }
 
 /// The null checks every training sort starts with: no first entry pointer: Some(1); no second: Some(−1); then the
 /// same for the two `Staff` pointers they hold; both present: None.
-pub(crate) unsafe fn training_sort_nulls(a: usize, b: usize) -> Option<i32> {
+pub(crate) unsafe fn training_sort_nulls(a: u32, b: u32) -> Option<i32> {
     if a == 0 {
         return Some(1);
     }
@@ -1077,7 +1077,7 @@ pub(crate) unsafe fn schedule_editor_choice(area: u32, col: u32, row: u32, chose
 /// schedule has none of the `mask` bits, "Specific" (column 2, value `specific`) when it has some; with some, a popup
 /// button in column 4 lists `bits` (items of kind 2 with the link and the bit as value) and, unless the `exact` bit is
 /// set, column 3 shows the bits named (two spaces, then `formation_get_position_flag_name` 0x5b7ab0).
-pub(crate) unsafe fn schedule_editor_target_row(area: u32, row: u32, schedule: usize, none_text: usize, specific_text: usize, mask: u16, exact: u16,
+pub(crate) unsafe fn schedule_editor_target_row(area: u32, row: u32, schedule: u32, none_text: u32, specific_text: u32, mask: u16, exact: u16,
     link: u32, specific: u32, bits: &[u16]) {
     let targets = || read_u16(schedule + SCHEDULE_TARGETS);
     comp_lang_format()(TRAINING_TEXT_BUFFER, none_text, SCHEDULE_EMPTY_TEXT);
@@ -1106,19 +1106,19 @@ pub(crate) unsafe fn schedule_editor_target_row(area: u32, row: u32, schedule: u
 }
 
 /// The session's current schedule.
-pub(crate) unsafe fn training_current_schedule(session: usize) -> usize {
+pub(crate) unsafe fn training_current_schedule(session: u32) -> u32 {
     training_schedule(session, read_i8(session + TRAINING_SESSION_CURRENT))
 }
 
 /// The schedule tabs: the default name of each of the ten schedules is set, and each tab shows the name, or for a
 /// schedule of kind other than −1 and 7 "name (n)" with n `0x8b0d10` (how many of the squad follow it); a preset (kind
 /// 7) is grey. Returns the tab bar's top and bottom (`gui_add_tab_bar`, from 0x50 and 0x221).
-pub(crate) unsafe fn training_schedule_tabs(session: usize, view_index: i32, tabs: usize) -> (i32, i32) {
+pub(crate) unsafe fn training_schedule_tabs(session: u32, view_index: i32, tabs: u32) -> (i32, i32) {
     let format: CompFormatFn = comp_crt_format();
     for k in 0..10i8 {
         let schedule = training_schedule(session, k);
         exe::training_schedule_set_default_name(schedule);
-        let table = tabs + k as usize * TRAINING_TAB_SIZE;
+        let table = tabs + k as u32 * TRAINING_TAB_SIZE;
         let kind = read_u8(schedule + TRAINING_SCHEDULE_KIND);
         if kind == 0xff || kind == 7 {
             tel26_copy_text((table + 4) as *mut u8, (schedule + TRAINING_SCHEDULE_NAME) as *const u8);
@@ -1141,10 +1141,10 @@ pub(crate) unsafe fn training_schedule_tabs(session: usize, view_index: i32, tab
 /// popup with Load (link 2), Save (0xd; only when not saved and with a file), Save As (0xe; not for a preset), Delete
 /// (0xf) and the last four schedule files (`0x5fc760` of the human manager): each, when it names a file, "n. name"
 /// (link 0x10, value n − 1; greyed when `0x8b5820` cannot read it), the first one after a separator.
-pub(crate) unsafe fn training_schedule_menu(session: usize, area: u32) {
+pub(crate) unsafe fn training_schedule_menu(session: u32, area: u32) {
     let format: CompFormatFn = comp_crt_format();
-    type RecentFile = unsafe extern "thiscall" fn(usize, u32, *mut u8, u32, u32, u32, u32) -> u32;
-    let recent: RecentFile = core::mem::transmute(FN_HUMAN_MANAGER_GET_RECENT_FILE);
+    type RecentFile = unsafe extern "thiscall" fn(u32, u32, *mut u8, u32, u32, u32, u32) -> u32;
+    let recent: RecentFile = core::mem::transmute(FN_HUMAN_MANAGER_GET_RECENT_FILE as usize);
     let (grey, pale) = (job_colour(G_GUI_COLOUR_GREY), job_colour(G_GUI_COLOUR_PALE_GREY));
     comp_lang_format()(TRAINING_TEXT_BUFFER, 0xa8d138, TRAINING_EMPTY_TEXT); // "Schedule<..>"
     let schedule = training_current_schedule(session);
@@ -1199,7 +1199,7 @@ pub(crate) unsafe fn training_schedule_menu(session: usize, area: u32) {
 /// The View menu (column 1 of the top area; greyed when the squad list is empty): General (link 3, value 1) and
 /// Attributes (value 4), ticked by the view flags; in the Attributes view, the Attributes menu (column 2): Physical,
 /// Mental, Goalkeeping, Defensive and Attacking (link 3, values 0x10 to 0x100).
-pub(crate) unsafe fn training_view_menu(area: u32, view: usize, squad_empty: bool) {
+pub(crate) unsafe fn training_view_menu(area: u32, view: u32, squad_empty: bool) {
     let (grey, pale) = (job_colour(G_GUI_COLOUR_GREY), job_colour(G_GUI_COLOUR_PALE_GREY));
     comp_lang_format()(TRAINING_TEXT_BUFFER, 0x988004); // "View"
     if squad_empty {
@@ -1220,7 +1220,7 @@ pub(crate) unsafe fn training_view_menu(area: u32, view: usize, squad_empty: boo
     let owner = tel26_area_button([area, 2, 0, 0x30, job_colour(G_GUI_COLOUR_GREY), 0xc, 1, job_colour(G_GUI_COLOUR_PALE_GREY), TRAINING_TEXT_BUFFER as u32, 0, 0]);
     let popup = training_popup(owner);
     // "  Physical", "  Mental", "  Goalkeeping", "  Defensive", "  Attacking"
-    for (text, bit) in [(0xa7e6a4usize, 0x10u32), (0xa7e698, 0x20), (0xa7e688, 0x40), (0xa7e67c, 0x80), (0xa7e670, 0x100)] {
+    for (text, bit) in [(0xa7e6a4u32, 0x10u32), (0xa7e698, 0x20), (0xa7e688, 0x40), (0xa7e67c, 0x80), (0xa7e670, 0x100)] {
         comp_lang_format()(TRAINING_TEXT_BUFFER, text);
         training_menu_choice(popup, read_u32(view) & bit != 0, 3, bit);
     }
@@ -1230,7 +1230,7 @@ pub(crate) unsafe fn training_view_menu(area: u32, view: usize, squad_empty: boo
 /// 4), kind 0 a grey Edit, any other Edit (link 5); the Filter popup lists All Positions, Goalkeepers, Defenders,
 /// Midfielders, Attackers, a separator, All Sides, Left Sided, Central and Right Sided (link 0x11, the filter bit as
 /// value), ticked by the view's filter.
-pub(crate) unsafe fn training_edit_and_filter(session: usize, view: usize, top: i32) {
+pub(crate) unsafe fn training_edit_and_filter(session: u32, view: u32, top: i32) {
     let (grey, pale) = (job_colour(G_GUI_COLOUR_GREY), job_colour(G_GUI_COLOUR_PALE_GREY));
     let area = tel26_add_area(current_human_display(), [0x212, top as u32, 0x30c, (top + 0x14) as u32, 2, 0, 1, 0, 1, 0, u32::MAX]);
     let kind = read_u8(training_current_schedule(session) + TRAINING_SCHEDULE_KIND);
@@ -1251,13 +1251,13 @@ pub(crate) unsafe fn training_edit_and_filter(session: usize, view: usize, top: 
     let popup = training_popup(owner);
     let filter = |bit: u32| read_u32(view + TRAINING_VIEW_FILTER) & bit != 0;
     // " All Positions", " Goalkeepers", " Defenders", " Midfielders", " Attackers"
-    for (text, bit) in [(0x98ebe8usize, 1u32), (0x98ebd8, 2), (0x98ebcc, 4), (0x98ebbc, 8), (0x98ebb0, 0x10)] {
+    for (text, bit) in [(0x98ebe8u32, 1u32), (0x98ebd8, 2), (0x98ebcc, 4), (0x98ebbc, 8), (0x98ebb0, 0x10)] {
         comp_lang_format()(TRAINING_TEXT_BUFFER, text);
         training_menu_choice(popup, filter(bit), 0x11, bit);
     }
     training_menu_item(popup, 1, 0x100_0010, 1, 0, 0, 0);
     // " All Sides", " Left Sided", " Central", " Right Sided"
-    for (text, bit) in [(0x98eba4usize, 0x20u32), (0x98eb98, 0x40), (0x98eb8c, 0x80), (0x98eb7c, 0x100)] {
+    for (text, bit) in [(0x98eba4u32, 0x20u32), (0x98eb98, 0x40), (0x98eb8c, 0x80), (0x98eb7c, 0x100)] {
         comp_lang_format()(TRAINING_TEXT_BUFFER, text);
         training_menu_choice(popup, filter(bit), 0x11, bit);
     }
@@ -1267,7 +1267,7 @@ pub(crate) unsafe fn training_edit_and_filter(session: usize, view: usize, top: 
 /// kind 0x46 item with link 0xc and the person; grey when injured), then by view: General: positions, age, form,
 /// morale and condition ("Inj" when injured, else n%); Attributes: each attribute of the group in a colour by the
 /// training change; last, the value (`Cash` 5) or "Free".
-pub(crate) unsafe fn training_squad_row(session: usize, area: u32, row: u32, entry: usize, club: usize, table: usize, colours: &TrainingAttributeColours) {
+pub(crate) unsafe fn training_squad_row(session: u32, area: u32, row: u32, entry: u32, club: u32, table: u32, colours: &TrainingAttributeColours) {
     let format: CompFormatFn = comp_crt_format();
     let lang = comp_lang_format();
     let text = TRAINING_TEXT_BUFFER as u32;
@@ -1276,7 +1276,7 @@ pub(crate) unsafe fn training_squad_row(session: usize, area: u32, row: u32, ent
     let number = read_i8(entry + 4);
     let name = if number > 1 { training_schedule(session, number) + TRAINING_SCHEDULE_NAME } else { 0 };
     tel26_area_text([area, 0, row, 0x30, job_colour(G_GUI_COLOUR_DARK_BLUE), 0xc, 1, job_colour(G_GUI_COLOUR_PALE_GREY), name as u32]);
-    let status = exe::get_player_status_code(person, club, (0) as u32 as usize);
+    let status = exe::get_player_status_code(person, club, (0) as u32 as u32);
     training_status_cell(area, row, person.addr(), club, status);
     exe::database_format_staff_name(person, TRAINING_TEXT_BUFFER, 0x7d0, 3);
     let ink = if status == 6 { job_colour(G_GUI_COLOUR_GREY) } else { job_colour(G_GUI_COLOUR_PALE_GREY) };
@@ -1284,7 +1284,7 @@ pub(crate) unsafe fn training_squad_row(session: usize, area: u32, row: u32, ent
     let view = read_usize(TRAINING_SQUAD_VIEW);
     let mut words = [0u8; 200];
     if read_u32(view) & 1 != 0 {
-        exe::database_format_player_positions(person.player().addr(), (words.as_mut_ptr()) as *mut u8 as usize, 0xc8, 1);
+        exe::database_format_player_positions(person.player().addr(), (words.as_mut_ptr()) as *mut u8 as u32, 0xc8, 1);
         format(TRAINING_TEXT_BUFFER, 0x987ff0, words.as_ptr()); // "  %s"
         tel26_area_text([area, 3, row, 1, 0, 1, 2, job_colour(JOB_COLOUR_BDE8), text]);
         format(TRAINING_TEXT_BUFFER, 0x98806c, (person.age() as i8) as i32); // "%d"
@@ -1292,7 +1292,7 @@ pub(crate) unsafe fn training_squad_row(session: usize, area: u32, row: u32, ent
         exe::playerstats_format_recent_ratings(read_usize(G_PLAYER_STATS), person.player().addr(), TRAINING_TEXT_BUFFER, 0x7d0);
         tel26_area_text([area, 5, row, 1, 0, 0xc, 1, job_colour(G_GUI_COLOUR_YELLOW), text]);
         // the original loads ecx with the contract manager; the routine is stdcall and does not read it
-        let morale: unsafe extern "stdcall" fn(usize, *mut u8, u32) = core::mem::transmute(FN_CONTRACT_MANAGER_WRITE_MORALE_TEXT);
+        let morale: unsafe extern "stdcall" fn(u32, *mut u8, u32) = core::mem::transmute(FN_CONTRACT_MANAGER_WRITE_MORALE_TEXT as usize);
         morale(person.addr(), words.as_mut_ptr(), 0xc8);
         format(TRAINING_TEXT_BUFFER, 0x991944, words.as_ptr()); // "%s"
         tel26_area_text([area, 6, row, 1, 0, 0xc, 2, job_colour(G_GUI_COLOUR_YELLOW), text]);
@@ -1305,10 +1305,10 @@ pub(crate) unsafe fn training_squad_row(session: usize, area: u32, row: u32, ent
         tel26_area_text([area, 7, row, 1, 0, 0xc, 2, job_colour(JOB_COLOUR_BDD4), text]);
     } else if read_u32(view) & 4 != 0 && read_u8(table) != 0xff {
         let mut k = 0u8;
-        while read_u8(table + k as usize) != 0xff {
-            let attribute = read_u8(table + k as usize) as u32;
+        while read_u8(table + k as u32) != 0xff {
+            let attribute = read_u8(table + k as u32) as u32;
             format(TRAINING_TEXT_BUFFER, 0x98806c, exe::staff_get_player_attribute(person, attribute) as i32); // "%d"
-            let delta = exe::training_manager_get_training_attribute_change(read_usize(G_TRAINING_MANAGER), person, read_u8(table + k as usize) as u32);
+            let delta = exe::training_manager_get_training_attribute_change(read_usize(G_TRAINING_MANAGER), person, read_u8(table + k as u32) as u32);
             let ink = if delta > 0 { colours.up } else if delta < 0 { colours.down } else { colours.same };
             tel26_area_text([area, k as u32 + 3, row, 1, 0, 0xc, 2, ink, text]);
             k = k.wrapping_add(1);
@@ -1328,12 +1328,12 @@ pub(crate) unsafe fn training_squad_row(session: usize, area: u32, row: u32, ent
 /// The squad list under the tab bar: the schedule's description (when it has a file name) and two areas, then, when
 /// the squad is not empty, the players that pass the filter in a new list, the headers of the view and one row each
 /// (from the end when the view is reversed). Returns the area whose scroll row is restored.
-pub(crate) unsafe fn training_squad_list(session: usize, view: usize, squad: usize, club: usize, mut y: i32, bottom: i32, top_area: u32,
+pub(crate) unsafe fn training_squad_list(session: u32, view: u32, squad: u32, club: u32, mut y: i32, bottom: i32, top_area: u32,
     colours: &TrainingAttributeColours) -> u32 {
     y += 0x19;
     let file = training_current_schedule(session) + TRAINING_SCHEDULE_FILE;
     if read_u8(file) != 0 {
-        exe::at_9466d0(TRAINING_TEXT_BUFFER, (file) as usize as *const u8, 0x7d0);
+        exe::at_9466d0(TRAINING_TEXT_BUFFER, (file) as u32 as *const u8, 0x7d0);
         write_u8(TRAINING_TEXT_BUFFER + 0x7cf, 0);
         comp_text_item([0x6e, y as u32, 0x30c, (y + 0x23) as u32, 2, 0, 0xc, 3, job_colour(G_GUI_COLOUR_YELLOW), TRAINING_TEXT_BUFFER as u32, 1]);
         y += 0x28;
@@ -1367,7 +1367,7 @@ pub(crate) unsafe fn training_squad_list(session: usize, view: usize, squad: usi
     let general_weights: [u8; 13] = [0xa, 5, 0x1a, 0xc, 5, 0xa, 0xa, 6, 0, 0, 0, 0, 0xa];
     let attribute_weights: [u8; 13] = [0xa, 5, 0x15, 5, 5, 5, 5, 5, 5, 5, 5, 5, 0xa];
     // the attribute group; without a group bit the original keeps the stack dword whose low byte holds the rows
-    let mut table = (top_area & 0xffff_ff00) as usize | rows as usize;
+    let mut table = (top_area & 0xffff_ff00) as u32 | rows as u32;
     let flags = read_u32(view);
     if flags & 1 != 0 {
         let header = tel26_add_area(current_human_display(), [0x6e, (y + 8) as u32, right, (row_height + y + 7) as u32, 0xd,
@@ -1390,17 +1390,17 @@ pub(crate) unsafe fn training_squad_list(session: usize, view: usize, squad: usi
         training_list_header(header, 1, 0xc, 0x98ea64, 0x800);
         training_list_header(header, 2, 1, 0x98ea5c, 0x1000);
         let flags = read_u32(view);
-        for (bit, group) in [(0x10u32, 0usize), (0x20, 0x30), (0x40, 0xc), (0x80, 0x18), (0x100, 0x24), (0x200, 0x3c)] {
+        for (bit, group) in [(0x10u32, 0u32), (0x20, 0x30), (0x40, 0xc), (0x80, 0x18), (0x100, 0x24), (0x200, 0x3c)] {
             if flags & bit != 0 {
                 table = TRAINING_ATTRIBUTE_GROUPS + group;
             }
         }
-        exe::crt_qsort(table, 9, 1, 0x81ae60usize);
+        exe::crt_qsort(table, 9, 1, 0x81ae60u32);
         let mut k = 0u8;
-        while read_u8(table + k as usize) != 0xff {
-            exe::database_get_player_attribute_name(read_u8(table + k as usize) as u32, TRAINING_TEXT_BUFFER, 0x7d0, 1);
+        while read_u8(table + k as u32) != 0xff {
+            exe::database_get_player_attribute_name(read_u8(table + k as u32) as u32, TRAINING_TEXT_BUFFER, 0x7d0, 1);
             tel26_area_button([header, k as u32 + 3, 0, 0x30, job_colour(G_GUI_COLOUR_GREY), 0xc, 1, job_colour(G_GUI_COLOUR_PALE_GREY),
-                TRAINING_TEXT_BUFFER as u32, 8, read_i8(table + k as usize) as i32 as u32]);
+                TRAINING_TEXT_BUFFER as u32, 8, read_i8(table + k as u32) as i32 as u32]);
             k = k.wrapping_add(1);
         }
         while (k as i8) < 9 {
@@ -1435,27 +1435,27 @@ pub(crate) unsafe fn training_squad_list(session: usize, view: usize, squad: usi
 }
 
 /// Field `offset` (dword) of display item `w` of the current human's Display.
-pub(crate) unsafe fn training_item_dword(w: i16, offset: usize) -> u32 {
-    read_u32((current_human_display() as isize + offset as isize + w as isize * display_list::ITEM_SIZE as isize) as usize)
+pub(crate) unsafe fn training_item_dword(w: i16, offset: u32) -> u32 {
+    read_u32((current_human_display() as i32 + offset as i32 + w as i32 * display_list::ITEM_SIZE as i32) as u32)
 }
 
 /// The schedule folder of the human manager (`0x5fc5b0` thiscall(0, 3)).
-pub(crate) unsafe fn training_schedule_folder() -> usize {
-    exe::human_manager_get_folder_path(read_usize(G_HUMAN_MANAGER), (0) as u32 as usize, 3)
+pub(crate) unsafe fn training_schedule_folder() -> u32 {
+    exe::human_manager_get_folder_path(read_usize(G_HUMAN_MANAGER), (0) as u32 as u32, 3)
 }
 
 /// A file dialog (`0x58f500`, 14 arguments) for the schedule files: the prompt (mode 0 "Select File" to load, 1
 /// "Enter File Name" to save with `default` proposed, 2 "Select File" to delete), the title, the title colours and the
 /// pending command `code` its answer comes back with. Returns −4.
-pub(crate) unsafe fn training_file_dialog(text: &mut TrainingDialogText, prompt: usize, mode: u32, default: usize, title: usize, first: u32, second: u32, code: u32) -> i32 {
+pub(crate) unsafe fn training_file_dialog(text: &mut TrainingDialogText, prompt: u32, mode: u32, default: u32, title: u32, first: u32, second: u32, code: u32) -> i32 {
     let lang = comp_lang_format();
     let folder = training_schedule_folder();
-    let header = lang(text.header.as_mut_ptr() as usize, prompt, mode, folder, TRAINING_FILE_EXTENSION, default, TRAINING_FILE_CALLBACK, first, second,
-        code, 0, 0, 0, 0) as usize;
-    let caption = lang(text.title.as_mut_ptr() as usize, title, header, mode, folder, TRAINING_FILE_EXTENSION, default, TRAINING_FILE_CALLBACK, first,
-        second, code, 0, 0, 0, 0) as usize;
-    type FileDialog = unsafe extern "C" fn(usize, usize, u32, usize, usize, usize, usize, u32, u32, u32, u32, u32, u32, u32);
-    let dialog: FileDialog = core::mem::transmute(FN_OPEN_FILE_DIALOG);
+    let header = lang(text.header.as_mut_ptr() as u32, prompt, mode, folder, TRAINING_FILE_EXTENSION, default, TRAINING_FILE_CALLBACK, first, second,
+        code, 0, 0, 0, 0) as u32;
+    let caption = lang(text.title.as_mut_ptr() as u32, title, header, mode, folder, TRAINING_FILE_EXTENSION, default, TRAINING_FILE_CALLBACK, first,
+        second, code, 0, 0, 0, 0) as u32;
+    type FileDialog = unsafe extern "C" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32);
+    let dialog: FileDialog = core::mem::transmute(FN_OPEN_FILE_DIALOG as usize);
     dialog(caption, header, mode, folder, TRAINING_FILE_EXTENSION, default, TRAINING_FILE_CALLBACK, first, second, code, 0, 0, 0, 0);
     -4
 }
@@ -1463,46 +1463,46 @@ pub(crate) unsafe fn training_file_dialog(text: &mut TrainingDialogText, prompt:
 /// A message box (`0x591840`, 7 arguments) over the text already formatted (`body`, the return of the format into the
 /// screens' buffer): the header, the title, `question` (1 asks yes/no), the title colours and the pending command
 /// `code` the answer comes back with. Returns −4.
-pub(crate) unsafe fn training_message(text: &mut TrainingDialogText, body: usize, header: usize, title: usize, question: u32, first: u32, second: u32, code: u32) -> i32 {
+pub(crate) unsafe fn training_message(text: &mut TrainingDialogText, body: u32, header: u32, title: u32, question: u32, first: u32, second: u32, code: u32) -> i32 {
     let lang = comp_lang_format();
-    let h = lang(text.header.as_mut_ptr() as usize, header, body, question, first, second, code) as usize;
-    let t = lang(text.title.as_mut_ptr() as usize, title, h, body, question, first, second, code) as usize;
+    let h = lang(text.header.as_mut_ptr() as u32, header, body, question, first, second, code) as u32;
+    let t = lang(text.title.as_mut_ptr() as u32, title, h, body, question, first, second, code) as u32;
     exe::confirm_push(t, h, body, question, first, second, code);
     -4
 }
 
 /// "The training schedule "<file>" could not be <loaded / saved / deleted>." under "Unable To <...>".
-pub(crate) unsafe fn training_file_error(text: &mut TrainingDialogText, file: usize, format: usize, header: usize, title: usize, first: u32, second: u32) -> i32 {
-    let body = comp_lang_format()(TRAINING_TEXT_BUFFER, format, file, 0, first, second, 0) as usize;
+pub(crate) unsafe fn training_file_error(text: &mut TrainingDialogText, file: u32, format: u32, header: u32, title: u32, first: u32, second: u32) -> i32 {
+    let body = comp_lang_format()(TRAINING_TEXT_BUFFER, format, file, 0, first, second, 0) as u32;
     training_message(text, body, header, title, 0, first, second, 0)
 }
 
 /// "The training schedule "<name>" has not been saved. Load another schedule ?" (answer `code`).
 pub(crate) unsafe fn training_not_saved(text: &mut TrainingDialogText, name: &[u8; 200], first: u32, second: u32, code: u32) -> i32 {
-    let body = comp_lang_format()(TRAINING_TEXT_BUFFER, 0xa8d220, name.as_ptr(), 1, first, second, code) as usize;
+    let body = comp_lang_format()(TRAINING_TEXT_BUFFER, 0xa8d220, name.as_ptr(), 1, first, second, code) as u32;
     training_message(text, body, 0xa8d20c, 0xa8d354, 1, first, second, code) // "Schedule Not Saved", "Load Training Schedule"
 }
 
 /// Loads the schedule file `path` into the session's current schedule (`0x8b0e00`): nonzero when it worked.
-pub(crate) unsafe fn training_load_file(session: usize, path: usize) -> u32 {
+pub(crate) unsafe fn training_load_file(session: u32, path: u32) -> u32 {
     exe::training_edit_session_load_schedule_file(session, path)
 }
 
 /// Saves the session's current schedule to `path` (`0x8b0e70`): nonzero when it worked.
-pub(crate) unsafe fn training_save_file(session: usize, path: usize) -> u32 {
+pub(crate) unsafe fn training_save_file(session: u32, path: u32) -> u32 {
     exe::training_edit_session_save_schedule_file(session, path)
 }
 
 /// The recent schedule file in screen parameter 4 into the path (`0x5fc760` of the human manager, mode 0).
 pub(crate) unsafe fn training_recent_path(text: &mut TrainingDialogText) {
-    type RecentFile = unsafe extern "thiscall" fn(usize, u32, *mut u8, u32, u32, u32, u32) -> u32;
-    let recent: RecentFile = core::mem::transmute(FN_HUMAN_MANAGER_GET_RECENT_FILE);
+    type RecentFile = unsafe extern "thiscall" fn(u32, u32, *mut u8, u32, u32, u32, u32) -> u32;
+    let recent: RecentFile = core::mem::transmute(FN_HUMAN_MANAGER_GET_RECENT_FILE as usize);
     let k = get_screen_param(4) as u32;
     recent(read_usize(G_HUMAN_MANAGER), k, text.path.as_mut_ptr(), 0x104, 0, 0, 3);
 }
 
 /// Leaving the screen: the edit session destroyed and freed (when there is one); −9.
-pub(crate) unsafe fn training_leave(session: usize) -> i32 {
+pub(crate) unsafe fn training_leave(session: u32) -> i32 {
     if session != 0 {
         exe::drop_training_edit_session(session);
         exe::crt_operator_delete(session);
@@ -1515,7 +1515,7 @@ pub(crate) unsafe fn training_leave(session: usize) -> i32 {
 /// a file to delete (`remove`): on failure the "could not be" box and −4, the name always freed; 0xcc yes opens the
 /// save dialog (0xca) with the schedule's name when it has a file; 0xcd nothing; 0xce yes loads the recent file of
 /// parameter 4; 0xcf yes to "cancel all changes" leaves (−9). Each answer clears the pending command.
-pub(crate) unsafe fn training_dialog_answers(session: usize, text: &mut TrainingDialogText, name: &[u8; 200], first: u32, second: u32) -> Option<i32> {
+pub(crate) unsafe fn training_dialog_answers(session: u32, text: &mut TrainingDialogText, name: &[u8; 200], first: u32, second: u32) -> Option<i32> {
     let mut code = read_u32(G_PENDING_COMMAND_CODE);
     if code == 0xc8 {
         code = 0;
@@ -1527,7 +1527,7 @@ pub(crate) unsafe fn training_dialog_answers(session: usize, text: &mut Training
         }
         write_u32(G_PENDING_COMMAND_ARG, 0);
     }
-    for (answer, failure, header, title) in [(0xc9u32, 0xa8d318usize, 0xa7fbe8usize, 0xa8d354usize), (0xca, 0xa8d2e0, 0x99081c, 0xa8d2c8),
+    for (answer, failure, header, title) in [(0xc9u32, 0xa8d318u32, 0xa7fbe8u32, 0xa8d354u32), (0xca, 0xa8d2e0, 0x99081c, 0xa8d2c8),
         (0xcb, 0xa8d28c, 0xa7f710, 0xa8d270)] {
         if code != answer {
             continue;
@@ -1551,7 +1551,7 @@ pub(crate) unsafe fn training_dialog_answers(session: usize, text: &mut Training
             return Some(-4);
         }
         if answer == 0xca {
-            exe::crt_strtok(file, 0usize, 0usize, (training_current_schedule(session) + TRAINING_SCHEDULE_FILE) as *mut u8, core::ptr::null_mut());
+            exe::crt_strtok(file, 0u32, 0u32, (training_current_schedule(session) + TRAINING_SCHEDULE_FILE) as *mut u8, core::ptr::null_mut());
         }
         exe::crt_operator_delete(file);
         code = read_u32(G_PENDING_COMMAND_CODE);
@@ -1562,7 +1562,7 @@ pub(crate) unsafe fn training_dialog_answers(session: usize, text: &mut Training
         write_u32(G_PENDING_COMMAND_CODE, 0);
         if read_u32(G_PENDING_COMMAND_ARG) == 2 {
             write_u32(G_PENDING_COMMAND_ARG, 0);
-            let default = if read_u32(training_current_schedule(session) + TRAINING_SCHEDULE_HAS_FILE) != 0 { name.as_ptr() as usize } else { TRAINING_EMPTY_TEXT };
+            let default = if read_u32(training_current_schedule(session) + TRAINING_SCHEDULE_HAS_FILE) != 0 { name.as_ptr() as u32 } else { TRAINING_EMPTY_TEXT };
             // "Enter File Name", "Save Training Schedule"
             return Some(training_file_dialog(text, 0x9907f4, 1, default, 0xa8d2c8, first, second, 0xca));
         }
@@ -1579,8 +1579,8 @@ pub(crate) unsafe fn training_dialog_answers(session: usize, text: &mut Training
         if read_u32(G_PENDING_COMMAND_ARG) == 2 {
             write_u32(G_PENDING_COMMAND_ARG, 0);
             training_recent_path(text);
-            if training_load_file(session, text.path.as_ptr() as usize) == 0 {
-                let path = text.path.as_ptr() as usize;
+            if training_load_file(session, text.path.as_ptr() as u32) == 0 {
+                let path = text.path.as_ptr() as u32;
                 return Some(training_file_error(text, path, 0xa8d318, 0xa7fbe8, 0xa8d354, first, second));
             }
             code = read_u32(G_PENDING_COMMAND_CODE);
@@ -1617,7 +1617,7 @@ pub(crate) unsafe fn training_popup(owner: u32) -> u32 {
 
 /// A header button of the squad list: column `col` of `area`, the sort flag `sort` as value of link 3, centred
 /// (style 0xc) or left (1).
-pub(crate) unsafe fn training_list_header(area: u32, col: u32, style: u32, text: usize, sort: u32) {
+pub(crate) unsafe fn training_list_header(area: u32, col: u32, style: u32, text: u32, sort: u32) {
     comp_lang_format()(TRAINING_TEXT_BUFFER, text, TRAINING_EMPTY_TEXT);
     tel26_area_button([area, col, 0, 0x30, job_colour(G_GUI_COLOUR_GREY), style, 1, job_colour(G_GUI_COLOUR_PALE_GREY), TRAINING_TEXT_BUFFER as u32, 3, sort]);
 }
@@ -1625,7 +1625,7 @@ pub(crate) unsafe fn training_list_header(area: u32, col: u32, style: u32, text:
 /// Does player `person` pass the view's filter? All when both "all" bits (1 and 0x20) are on; otherwise each position
 /// bit asks the position mask (`exe::formation_get_position_mask` of the player sheet) for goalkeeper (1), defender
 /// (6), midfielder (0x38) or attacker (0x40), and each side bit for left (0x80), central (0x200) or right (0x800).
-pub(crate) unsafe fn training_passes_filter(view: usize, person: usize) -> bool {
+pub(crate) unsafe fn training_passes_filter(view: u32, person: u32) -> bool {
     let person = Staff(person);
     let f = read_u32(view + TRAINING_VIEW_FILTER);
     if f & 1 != 0 && f & 0x20 != 0 {
@@ -1642,7 +1642,7 @@ pub(crate) unsafe fn training_passes_filter(view: usize, person: usize) -> bool 
 /// club, else a plain text item with whatever the buffer holds), 5 Sus (0x7de / 0x7d9), 6 and 8 Inj (0x7dd / 0x7d8),
 /// 0x15 Abs (kind 0x202), 7 Fgn, 0xa Yel (0x7de / 0x7d9, yellow from `graphics_rgb_to_pixel(0xb4, 0xb4, 0, 0)`), 0x10 Ctr
 /// (0x7da), 0x11 Ret (0x7e0 / 0x7db), 0xb..0xf, 0x12..0x14 and 0x18 the transfer codes (0x7db); others nothing.
-pub(crate) unsafe fn training_status_cell(area: u32, row: u32, person: usize, club: usize, status: u8) {
+pub(crate) unsafe fn training_status_cell(area: u32, row: u32, person: u32, club: u32, status: u8) {
     let text = TRAINING_TEXT_BUFFER as u32;
     let lang = comp_lang_format();
     // kind 2 item: colours f8/f9 `c`, f12 `c12`, link and value
@@ -1729,17 +1729,17 @@ pub(crate) unsafe fn training_status_cell(area: u32, row: u32, person: usize, cl
 }
 
 /// "E:\dev\CM3\cm3 00-01\cm3\code\training_screens.cpp", the path the training_screens.cpp error boxes print.
-pub(crate) const TRAINING_SCREENS_CPP: usize = 0xa8d1d8;
+pub(crate) const TRAINING_SCREENS_CPP: u32 = 0xa8d1d8;
 
 /// The coaches panel's "assigned" text colour [0xde1f4a] (a static word, green: `graphics_rgb_to_pixel(0, 0xc0, 0,
 /// 0)`) and the flag byte [0xde1f48] whose bit 0 says it is made.
-pub(crate) const TRAINING_COACH_GREEN: usize = 0xde1f4a;
+pub(crate) const TRAINING_COACH_GREEN: u32 = 0xde1f4a;
 
-pub(crate) const TRAINING_COACH_GREEN_MADE: usize = 0xde1f48;
+pub(crate) const TRAINING_COACH_GREEN_MADE: u32 = 0xde1f48;
 
 /// The coaches being edited: six entries of 9 bytes (malloc 0x36, copied from the session +0x7a3): +0 the staff id
 /// (−1 none), +4 one byte per training category (5) set when the coach takes it.
-pub(crate) const TRAINING_COACH_ENTRY: usize = 9;
+pub(crate) const TRAINING_COACH_ENTRY: u32 = 9;
 
 /// The immediates the 1920x1080 exe patches in the coaches panel: the right (push 0x31f at 0x8baa5f) and bottom (push
 /// 0x257 at 0x8baa57) edges of its full-screen area, read from the running exe.
@@ -1748,13 +1748,13 @@ pub(crate) const TRAINING_COACHES_RIGHT_EDGE: *const u32 = 0x8baa60 as *const u3
 pub(crate) const TRAINING_COACHES_BOTTOM_EDGE: *const u32 = 0x8baa58 as *const u32;
 
 /// The text buffer the screens format into (0xde1f64).
-pub(crate) const TRAINING_TEXT_BUFFER: usize = 0xde1f64;
+pub(crate) const TRAINING_TEXT_BUFFER: u32 = 0xde1f64;
 
 /// The schedule editor's "choosable" colour [0xde1f4c] (a static word, green: `graphics_rgb_to_pixel(0, 0xc0, 0, 0)`)
 /// and the flag byte [0xde1f49] whose bit 0 says it is made.
-pub(crate) const SCHEDULE_EDITOR_GREEN: usize = 0xde1f4c;
+pub(crate) const SCHEDULE_EDITOR_GREEN: u32 = 0xde1f4c;
 
-pub(crate) const SCHEDULE_EDITOR_GREEN_MADE: usize = 0xde1f49;
+pub(crate) const SCHEDULE_EDITOR_GREEN_MADE: u32 = 0xde1f49;
 
 /// The immediates the 1920x1080 exe patches in the schedule editor: the right (push 0x31f at 0x8b9a7b) and bottom (push
 /// 0x257 at 0x8b9a73) edges of its full-screen area, read from the running exe.
@@ -1764,7 +1764,7 @@ pub(crate) const SCHEDULE_EDITOR_BOTTOM_EDGE: *const u32 = 0x8b9a74 as *const u3
 
 /// A schedule's target flags (word +0x16): the position bits (0x207f; 0x2000 alone means no specific position named)
 /// and the side bits (0x4a80; 0x4000 the same for the side) [inference: from the editor's two blocks].
-pub(crate) const SCHEDULE_TARGETS: usize = 0x16;
+pub(crate) const SCHEDULE_TARGETS: u32 = 0x16;
 
 /// The position bits the "New Position" popup offers, and the side bits of "New Side".
 pub(crate) const SCHEDULE_POSITION_BITS: [u16; 7] = [1, 2, 4, 8, 0x10, 0x20, 0x40];
@@ -1772,58 +1772,58 @@ pub(crate) const SCHEDULE_POSITION_BITS: [u16; 7] = [1, 2, 4, 8, 0x10, 0x20, 0x4
 pub(crate) const SCHEDULE_SIDE_BITS: [u16; 3] = [0x80, 0x200, 0x800];
 
 /// "" (0xad9c64) and "  " (0xa78880).
-pub(crate) const SCHEDULE_EMPTY_TEXT: usize = 0xad9c64;
+pub(crate) const SCHEDULE_EMPTY_TEXT: u32 = 0xad9c64;
 
-pub(crate) const SCHEDULE_INDENT: usize = 0xa78880;
+pub(crate) const SCHEDULE_INDENT: u32 = 0xa78880;
 
 /// The edit session's fields the training screen reads: the current schedule (i8, 0..9), the schedules from +0xfa
 /// (0x9b bytes each), the club, the squad list (an LLIST of 5-byte entries: +0 the person, +4 the schedule).
-pub(crate) const TRAINING_SESSION_CURRENT: usize = 0x7d9;
+pub(crate) const TRAINING_SESSION_CURRENT: u32 = 0x7d9;
 
-pub(crate) const TRAINING_SESSION_CLUB: usize = 0x806;
+pub(crate) const TRAINING_SESSION_CLUB: u32 = 0x806;
 
 /// A schedule's fields: +9 its name, +0x15 its kind (0 and −1 nothing to edit, 7 a preset that cannot be renamed),
 /// +0x18 the squad view (0x7d bytes, see `TRAINING_SQUAD_VIEW`), +0x2e the file it was saved to, +0x93 saved since the
 /// last change, +0x97 it has a file [inference: from the menu's Save and Load].
-pub(crate) const TRAINING_SCHEDULE_NAME: usize = 9;
+pub(crate) const TRAINING_SCHEDULE_NAME: u32 = 9;
 
-pub(crate) const TRAINING_SCHEDULE_KIND: usize = 0x15;
+pub(crate) const TRAINING_SCHEDULE_KIND: u32 = 0x15;
 
-pub(crate) const TRAINING_SCHEDULE_FILE: usize = 0x2e;
+pub(crate) const TRAINING_SCHEDULE_FILE: u32 = 0x2e;
 
-pub(crate) const TRAINING_SCHEDULE_SAVED: usize = 0x93;
+pub(crate) const TRAINING_SCHEDULE_SAVED: u32 = 0x93;
 
-pub(crate) const TRAINING_SCHEDULE_HAS_FILE: usize = 0x97;
+pub(crate) const TRAINING_SCHEDULE_HAS_FILE: u32 = 0x97;
 
 /// The squad view's fields: +0 the flags (bit 1 General, 4 Attributes, 0x10..0x200 the attribute group, 0x800..
 /// 0x2000000 the sort column), +4 the sort attribute, +5 reversed, +9 the list's scroll row, +0xd the filter (1 all
 /// positions, 2 goalkeepers, 4 defenders, 8 midfielders, 0x10 attackers, 0x20 all sides, 0x40 left, 0x80 central,
 /// 0x100 right).
-pub(crate) const TRAINING_VIEW_REVERSED: usize = 5;
+pub(crate) const TRAINING_VIEW_REVERSED: u32 = 5;
 
-pub(crate) const TRAINING_VIEW_SCROLL_ROW: usize = 9;
+pub(crate) const TRAINING_VIEW_SCROLL_ROW: u32 = 9;
 
-pub(crate) const TRAINING_VIEW_FILTER: usize = 0xd;
+pub(crate) const TRAINING_VIEW_FILTER: u32 = 0xd;
 
 /// The tab of each schedule handed to `gui_add_tab_bar` (0xd4 bytes, `0x4568f0` builds them): +2 the colour, +4 the
 /// text, +0xcc 1, +0xd0 the schedule.
-pub(crate) const TRAINING_TAB_SIZE: usize = 0xd4;
+pub(crate) const TRAINING_TAB_SIZE: u32 = 0xd4;
 
 /// "" (0xad9c64).
-pub(crate) const TRAINING_EMPTY_TEXT: usize = 0xad9c64;
+pub(crate) const TRAINING_EMPTY_TEXT: u32 = 0xad9c64;
 
 /// Colours the screen reads besides the gui colours: 0xae31aa (the popups), 0xae3152, 0xae317c, 0xae3190, 0xaebdcc.
-pub(crate) const TRAINING_COLOUR_3152: usize = 0xae3152;
+pub(crate) const TRAINING_COLOUR_3152: u32 = 0xae3152;
 
-pub(crate) const TRAINING_COLOUR_317C: usize = 0xae317c;
+pub(crate) const TRAINING_COLOUR_317C: u32 = 0xae317c;
 
-pub(crate) const TRAINING_COLOUR_3190: usize = 0xae3190;
+pub(crate) const TRAINING_COLOUR_3190: u32 = 0xae3190;
 
-pub(crate) const TRAINING_COLOUR_BDCC: usize = 0xaebdcc;
+pub(crate) const TRAINING_COLOUR_BDCC: u32 = 0xaebdcc;
 
 /// The attribute groups of the Attributes view (nine attribute bytes and −1, sorted in place by the builder):
 /// physical, mental, goalkeeping, defensive, attacking, and 0xa8d0c8 (all −1) for the view flag 0x200.
-pub(crate) const TRAINING_ATTRIBUTE_GROUPS: usize = 0xa8d08c;
+pub(crate) const TRAINING_ATTRIBUTE_GROUPS: u32 = 0xa8d08c;
 
 /// The colours of the attribute cells, read once at the start: risen, fallen and unchanged (the colourblind setting
 /// swaps the last two).
@@ -1835,21 +1835,21 @@ pub(crate) struct TrainingAttributeColours {
 
 /// The pending command flag [0xb77c84] (set in a network game): the answers of the screen's dialogs come back
 /// through `G_PENDING_COMMAND_CODE` (0xc8 to 0xcf) and `G_PENDING_COMMAND_ARG` (2 = yes, or the chosen file name).
-pub(crate) const TRAINING_PENDING_COMMANDS: usize = 0xb77c84;
+pub(crate) const TRAINING_PENDING_COMMANDS: u32 = 0xb77c84;
 
 /// The item a display item was dropped on (+0x76 in the item, i16; −1 none) [inference: the drag of a squad row].
-pub(crate) const TRAINING_ITEM_DROPPED_ON: usize = 0xba9dc;
+pub(crate) const TRAINING_ITEM_DROPPED_ON: u32 = 0xba9dc;
 
 /// The edit session's "changed" flag (+0x802) and its coaches (six 9-byte entries from +0x7a3).
-pub(crate) const TRAINING_SESSION_CHANGED: usize = 0x802;
+pub(crate) const TRAINING_SESSION_CHANGED: u32 = 0x802;
 
-pub(crate) const TRAINING_SESSION_COACHES: usize = 0x7a3;
+pub(crate) const TRAINING_SESSION_COACHES: u32 = 0x7a3;
 
 /// ".tsh" (0xa8d36c), the schedule files' extension.
-pub(crate) const TRAINING_FILE_EXTENSION: usize = 0xa8d36c;
+pub(crate) const TRAINING_FILE_EXTENSION: u32 = 0xa8d36c;
 
 /// The file dialog's callback (0x8b57e0).
-pub(crate) const TRAINING_FILE_CALLBACK: usize = 0x8b57e0;
+pub(crate) const TRAINING_FILE_CALLBACK: u32 = 0x8b57e0;
 
 /// The two text buffers of the dialogs (the header and the title) and the file path.
 pub(crate) struct TrainingDialogText {
@@ -1861,14 +1861,14 @@ pub(crate) struct TrainingDialogText {
 /// The squad view the training screen's builder points at [0xde1f50] (inside the edit session: +0x112 + 0x7d × the
 /// view); its byte +4 is the attribute shown in the sortable attribute column [inference: the builder writes it, the
 /// attribute sort reads it].
-pub(crate) const TRAINING_SQUAD_VIEW: usize = 0xde1f50;
+pub(crate) const TRAINING_SQUAD_VIEW: u32 = 0xde1f50;
 
 /// Rule: a training schedule record's header (the 0x11 bytes at +0x18 of the schedule) gets its defaults.
 ///
 /// The dword 0x1011 at +0, the byte 0xff at +4, the dwords 0 at +5 and +9 and the dword 0x21 at +0xd (meanings not
 /// proven); returns `this`. Called by the schedule constructor (`TRAINING_SCHEDULE::TRAINING_SCHEDULE` 0x8b4e10).
 /// Original: `training_record_init_header` (0x8bba10, training_screens.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn training_record_init_header(this: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn training_record_init_header(this: u32) -> u32 {
     covered!("tel45_2 schedule header defaults");
     write_u32(this, 0x1011);
     write_u8(this + 4, 0xff);
@@ -1879,9 +1879,9 @@ pub(crate) unsafe extern "thiscall" fn training_record_init_header(this: usize) 
 }
 
 /// Comparer for `training_record_init_header`: side by side over the 0x11 bytes and the result.
-pub(crate) unsafe extern "thiscall" fn compare_training_record_init_header(this: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> usize>(IDX_TRAINING_RECORD_INIT_HEADER);
-    let (ro, rr, same, mo, mr) = crate::comparison::side_by_side_light(&[(this, 0x11)], || o(this), || training_record_init_header(this));
+pub(crate) unsafe extern "thiscall" fn compare_training_record_init_header(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_TRAINING_RECORD_INIT_HEADER as u32);
+    let (ro, rr, same, mo, mr) = crate::comparison::side_by_side_light(&[(this as usize as u32, 0x11)], || o(this), || training_record_init_header(this));
     SCOREBOARD.record(same && ro == rr, || format!("training_record_init_header: returned {:#x} x {:#x}, differences {:?}", ro, rr, first_differences(&mo, &mr)));
     ro
 }
@@ -1891,7 +1891,7 @@ pub(crate) unsafe extern "thiscall" fn compare_training_record_init_header(this:
 /// The class destructor (0x5a53c0) is an empty `ret` and is not called; with bit 0 of `flags` the schedule is freed
 /// (`operator delete`); returns `this`.
 /// Original: `TRAINING_SCHEDULE::scalar_deleting_destructor` (0x8ba920, training_screens.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn training_schedule_scalar_deleting_destructor(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn training_schedule_scalar_deleting_destructor(this: u32, flags: u32) -> u32 {
     covered!("tel45_3 a schedule deleted");
     if flags & 1 != 0 {
         exe::crt_operator_delete(this);
@@ -1901,8 +1901,8 @@ pub(crate) unsafe extern "thiscall" fn training_schedule_scalar_deleting_destruc
 
 /// Comparer for `training_schedule_scalar_deleting_destructor`: it frees memory, so only the original runs; the plan
 /// checked: it returns `this` (what the copy returns).
-pub(crate) unsafe extern "thiscall" fn compare_training_schedule_scalar_deleting_destructor(this: usize, flags: u32) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_TRAINING_SCHEDULE_SCALAR_DELETING_DESTRUCTOR)(this, flags);
+pub(crate) unsafe extern "thiscall" fn compare_training_schedule_scalar_deleting_destructor(this: u32, flags: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_TRAINING_SCHEDULE_SCALAR_DELETING_DESTRUCTOR as u32)(this, flags);
     let plan = training_schedule_scalar_deleting_destructor(this, 0); // flags 0: the copy frees nothing
     SCOREBOARD.record(r == plan, || format!("training_schedule_scalar_deleting_destructor: returned {:#x}, the copy's plan {:#x}", r, plan));
     r

@@ -3,7 +3,7 @@ use super::*;
 /// rule: the Intercontinental Cup (the European against the South American champion [inference]) is a single match on 1
 /// December, drawn on 10 October, venue 4 (Tokyo [inference]), category 6, tie-break 3
 /// Original: `WorldClubCup::create_round_table` (0x92b770, world_club_cup.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn world_club_cup_create_round_table(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn world_club_cup_create_round_table(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> u32 {
     eng_cc_cup_create_single_stage_round_table(Cup(this), stage, rounds, extra, out, &INTERCONTINENTAL_CUP_ROUNDS, 0xad5848, 0x9a, "cqp_13 tabela da intercontinental")
 }
 
@@ -14,13 +14,13 @@ pub(crate) unsafe extern "thiscall" fn world_club_cup_create_round_table(this: u
 /// WorldClubCup::select_teams (`FN_WORLDCLUBCUP_SELECT_TEAMS`, thiscall, ret 0) and the world_club_cup.cpp boxes at
 /// lines 0x176, 0x17d and 0x184.
 /// Original: `WorldClubCup::start_new_season` (0x92bda0, world_club_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn world_club_cup_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn world_club_cup_start_new_season(this: u32) -> u32 {
     start_new_cup_season(Cup(this), FN_WORLDCLUBCUP_SELECT_TEAMS, WORLD_CLUB_CUP_CPP, [0x176, 0x17d, 0x184], 1, "mwg_10 world club cup rollover")
 }
 
 /// Comparer for `world_club_cup_start_new_season`: only the original runs; the year must go up by one.
-pub(crate) unsafe extern "thiscall" fn compare_world_club_cup_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_WORLD_CLUB_CUP_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_world_club_cup_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_WORLD_CLUB_CUP_START_NEW_SEASON as u32);
     compare_cup_new_season("world_club_cup_start_new_season", Cup(this), || o(this))
 }
 
@@ -29,15 +29,15 @@ pub(crate) unsafe extern "thiscall" fn compare_world_club_cup_start_new_season(t
 /// substitutions, error boxes of source 0xad5848 (`build_two_club_cup`). The original's SEH frame only matters for
 /// exceptions.
 /// Original: `WorldClubCup::WorldClubCup` (0x92b4b0, world_club_cup.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_world_club_cup(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_world_club_cup(this: u32, year: u32, record: u32) -> u32 {
     covered!("cqw_12 intercontinental cup");
     let year = year; // cqw12: the Intercontinental Cup of the game's year
     build_two_club_cup(Cup(this), year, record, 0x971250, 3, 3, 0x92b8b0, 0xad5848)
 }
 
 /// Comparer for `construct_world_club_cup`.
-pub(crate) unsafe extern "thiscall" fn compare_construct_world_club_cup(this: usize, year: u32, record: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_WORLD_CLUB_CUP);
+pub(crate) unsafe extern "thiscall" fn compare_construct_world_club_cup(this: u32, year: u32, record: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_WORLD_CLUB_CUP as u32);
     compare_intercontinental_cup_ctor("construct_world_club_cup", this, year, record, 0x971250, || o(this, year, record))
 }
 
@@ -49,7 +49,7 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_world_club_cup(this: us
 /// the Libertadores runner-up takes its place if it is South American too. Returns 1 (−1 out of memory). (Stack frame
 /// 0x11a4.)
 /// Original: `WorldClubCup::pick_qualifiers` (0x92b8b0, world_club_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn world_club_cup_pick_qualifiers(this: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn world_club_cup_pick_qualifiers(this: u32) -> i32 {
     let Some(t) = intercontinental_cup_team_table(this, 0xad5848) else {
         return -1;
     };
@@ -79,8 +79,8 @@ pub(crate) unsafe extern "thiscall" fn world_club_cup_pick_qualifiers(this: usiz
     intercontinental_cup_finish(this)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_world_club_cup_pick_qualifiers(this: usize) -> i32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> i32>(IDX_WORLD_CLUB_CUP_PICK_QUALIFIERS);
+pub(crate) unsafe extern "thiscall" fn compare_world_club_cup_pick_qualifiers(this: u32) -> i32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> i32>(IDX_WORLD_CLUB_CUP_PICK_QUALIFIERS as u32);
     intercontinental_cup_check_clubs("world_club_cup_pick_qualifiers", this, (KEY_CONTINENT_EUROPE, KEY_CONTINENT_SOUTH_AMERICA), || o(this))
 }
 
@@ -94,9 +94,9 @@ pub(crate) unsafe extern "thiscall" fn compare_world_club_cup_pick_qualifiers(th
 /// 0x41 of source `file` and this), the common end (`finish_intercontinental_cup`) and, when it got to the end, the
 /// predicted positions (Cup::rank_teams 0x5223a0, thiscall, ret 0). Returns this.
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe fn build_two_club_cup(this: Cup, year: u32, record: usize, vtable: usize, b52: u8, substitutions: u8, select_teams: usize, file: usize) -> usize {
-    let select_teams: unsafe extern "thiscall" fn(usize) -> i32 = core::mem::transmute(select_teams);
-    let rank_teams: unsafe extern "thiscall" fn(usize) = core::mem::transmute(FN_CUP_RANK_TEAMS); // Cup::rank_teams
+pub(crate) unsafe fn build_two_club_cup(this: Cup, year: u32, record: u32, vtable: u32, b52: u8, substitutions: u8, select_teams: u32, file: u32) -> u32 {
+    let select_teams: unsafe extern "thiscall" fn(u32) -> i32 = core::mem::transmute(select_teams as usize);
+    let rank_teams: unsafe extern "thiscall" fn(u32) = core::mem::transmute(FN_CUP_RANK_TEAMS as usize); // Cup::rank_teams
     exe::new_cup(this);
     this.set_year(year as i16);
     write_u32(this.addr() + 4, record as u32);
@@ -122,7 +122,7 @@ pub(crate) unsafe fn build_two_club_cup(this: Cup, year: u32, record: usize, vta
 }
 
 /// Is the club's continent ([[`club::NATION`] + `nation::CONTINENT`]] (dword)) the one of the key `continent`?
-pub(crate) unsafe fn intercontinental_club_in_continent(c: usize, continent: usize) -> bool {
+pub(crate) unsafe fn intercontinental_club_in_continent(c: u32, continent: u32) -> bool {
     let c = Club(c);
     let n = c.nation();
     if n.is_null() {
@@ -133,28 +133,28 @@ pub(crate) unsafe fn intercontinental_club_in_continent(c: usize, continent: usi
 }
 
 /// "E:\dev\CM3\cm3 00-01\cm3\code\comp\eurocomp\world_club_cup.cpp".
-pub(crate) const WORLD_CLUB_CUP_CPP: usize = 0xad5848;
+pub(crate) const WORLD_CLUB_CUP_CPP: u32 = 0xad5848;
 
 /// WorldClubCup::select_teams (thiscall, ret 0): the World Club Cup's clubs.
-pub(crate) const FN_WORLDCLUBCUP_SELECT_TEAMS: usize = 0x92b8b0;
+pub(crate) const FN_WORLDCLUBCUP_SELECT_TEAMS: u32 = 0x92b8b0;
 
 /// Destroys the Intercontinental Cup (`drop_national_cup`).
 /// Original: `WorldClubCup::~WorldClubCup` (0x92b6a0, world_club_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_world_club_cup(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_world_club_cup(this: u32) {
     drop_national_cup(this, 0x971250);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_world_club_cup(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_WORLD_CLUB_CUP)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_world_club_cup(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_WORLD_CLUB_CUP as u32)(this)
 }
 
 /// The scalar deleting destructor of the FIFA Club World Cup: `WorldClubCup::~WorldClubCup` (0x92b6a0) and, with bit 0 of `flags`, the object
 /// (`delete_through`). Returns the object.
 /// Original: `WorldClubCup::scalar_deleting_destructor` (0x92b680, world_club_cup.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_world_club_cup(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_world_club_cup(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x92b6a0)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_world_club_cup(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_WORLD_CLUB_CUP)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_world_club_cup(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_WORLD_CLUB_CUP as u32)(this, flags)
 }

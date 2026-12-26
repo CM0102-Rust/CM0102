@@ -2,12 +2,12 @@ use super::*;
 
 /// What changes from one division to another in the constructor.
 pub(crate) struct LeagueDivision {
-    pub(crate) vtabela: usize,
+    pub(crate) vtabela: u32,
     /// a regra de disciplina (+0x50): 0xc a francesa, 0x1a a espanhola
     pub(crate) discipline: u8,
-    pub(crate) rules: usize,
-    pub(crate) table: usize,
-    pub(crate) file: usize,
+    pub(crate) rules: u32,
+    pub(crate) table: u32,
+    pub(crate) file: u32,
     /// as caixas: regras, tabela, jogos, ordem, estatísticas
     pub(crate) rows: [u32; 5],
     /// a Primera cria no fim a divisão de baixo espanhola (+0xee)
@@ -31,9 +31,9 @@ pub(crate) struct LeagueDivision {
 /// playable lower division], the Spanish lower division (operator new of 0xee; SpaLower::SpaLower `0x851020`: push
 /// year; mov ecx, new -> thiscall, ret 4) goes into `+0xee` (0 when out of memory); with the bit, `+0xee` = 0. Returns
 /// this.
-pub(crate) unsafe fn construct_division_league(this: League, ano: u32, registro: usize, p: &LeagueDivision) -> usize {
-    let regras: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(p.rules);
-    let tabela: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(p.table);
+pub(crate) unsafe fn construct_division_league(this: League, ano: u32, registro: u32, p: &LeagueDivision) -> u32 {
+    let regras: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(p.rules as usize);
+    let tabela: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(p.table as usize);
     exe::new_league(this);
     write_usize(this.addr() + league::COMPETITION, registro);
     write_usize(this.addr(), p.vtabela);
@@ -59,7 +59,7 @@ pub(crate) unsafe fn construct_division_league(this: League, ano: u32, registro:
         show_error_at(p.file, p.rows[2]);
         return this.addr();
     }
-    if exe::league_sort_table(this, (0) as u32 as usize) == 0 {
+    if exe::league_sort_table(this, (0) as u32 as u32) == 0 {
         show_error_at(p.file, p.rows[3]);
         return this.addr();
     }
@@ -127,13 +127,13 @@ pub(crate) const SPAIN_PRIMERA_DIVISION: LeagueDivision = LeagueDivision {
 /// the French second division: discipline rule 0xc (the French one), only the league; with no saved state, the rules,
 /// the table, the fixtures, the order, the stats and the predicted positions
 /// Original: `FraSecond::FraSecond` (0x5be330, fra_second.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_fra_second(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_fra_second(this: u32, year: u32, record: u32) -> u32 {
     construct_division_league(League(this), year, record, &FRENCH_SECOND_DIVISION)
 }
 
 /// Comparer for the four constructors: only the original runs; checks return, vtable, year, record, discipline, stage
 /// fields and the lower division at +0xee.
-pub(crate) unsafe fn compare_division_league_ctor(name: &str, this: League, year: u32, record: usize, p: &LeagueDivision, original: impl FnOnce() -> usize) -> usize {
+pub(crate) unsafe fn compare_division_league_ctor(name: &str, this: League, year: u32, record: u32, p: &LeagueDivision, original: impl FnOnce() -> u32) -> u32 {
     let loaded = league_will_load_saved_state(record);
     let r = original();
     let mut ok = r == this.addr() && read_usize(this.addr()) == p.vtabela && built_year_ok(this.year() as u16, year as u16)
@@ -156,7 +156,7 @@ pub(crate) unsafe fn compare_division_league_ctor(name: &str, this: League, year
 /// (`KEY_CLUB_COMP_FRENCH_FIRST_DIVISION`), the third below (`KEY_CLUB_COMP_FRENCH_NATIONAL`), `+0x52` = 2 and 5
 /// substitutes.
 /// Original: `FraSecond::set_up_rules` (0x5bf0a0, fra_second.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn fra_second_set_up_rules(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn fra_second_set_up_rules(this: u32) -> u32 {
     covered!("cqj_5 second division rules");
     fra_first_apply_league_rules(League(this), &fra_first_second_division_rules(this))
 }
@@ -164,7 +164,7 @@ pub(crate) unsafe extern "thiscall" fn fra_second_set_up_rules(this: usize) -> u
 /// the second has 20 clubs; no prize fund; TV pays by the division the club came from: 2,000,000 to those relegated
 /// from the top flight and 1,500,000 to those who stayed and those promoted from the National
 /// Original: `FraSecond::create_table` (0x5bef10, fra_second.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn fra_second_create_table(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn fra_second_create_table(this: u32) -> u32 {
     let this = League(this);
     this.set_club_count(0x14);
     if fra_first_fill_league_table(this, 0x9ccc0c, 0x171, KEY_CLUB_COMP_FRENCH_SECOND_DIVISION) != Some(true) {
@@ -182,7 +182,7 @@ pub(crate) unsafe extern "thiscall" fn fra_second_create_table(this: usize) -> u
 /// the second division schedule: 38 rounds, from 31 July to 20 May; in 18 rounds one match goes to a TV slot (day 5,
 /// slot 1) [inference: the televised match]
 /// Original: `FraSecond::create_schedule` (0x5be620, fra_second.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn fra_second_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn fra_second_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
     create_league_schedule(League(this), stage, rounds, extra, league, &FRENCH_SECOND_DIVISION_LEAGUE)
 }
 
@@ -204,7 +204,7 @@ pub(crate) unsafe extern "thiscall" fn fra_second_create_schedule(this: usize, s
 /// thiscall([`G_OFFICIALS_MANAGER`], `.competition()`), ret 4), whose eax it returns. After a box the copy returns 0
 /// (the original returns the box's eax; the turnover's caller does not read it).
 /// Original: `FraSecond::start_new_season` (0x5bf160, fra_second.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn fra_second_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn fra_second_start_new_season(this: u32) -> u32 {
     let this = League(this);
     this.set_season_closed(0);
     if !rebuild_season(this, 0x5bef10, 0x9ccc0c, [0x1e4, 0x1ec, 0x1f2, 0x1f9], 1) { // mwf7: the turnover of the French Second Division
@@ -215,29 +215,29 @@ pub(crate) unsafe extern "thiscall" fn fra_second_start_new_season(this: usize) 
 }
 
 /// Comparer for `fra_second_start_new_season`: only the original runs (it frees and rebuilds the league); the year must go up by one.
-pub(crate) unsafe extern "thiscall" fn compare_fra_second_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_FRA_SECOND_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_fra_second_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_FRA_SECOND_START_NEW_SEASON as u32);
     compare_state_league_new_season("fra_second_start_new_season", League(this), || o(this))
 }
 
 /// Destroys the French Second Division (`drop_stats_league` with the vtable 0x96ac2c).
 /// Original: `FraSecond::~FraSecond` (0x5be560, fra_second.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_fra_second(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_fra_second(this: u32) {
     covered!("cx10_2 french second division destroyed");
     drop_stats_league(this, 0x96ac2c);
 }
 
 /// The scalar deleting destructor of the French Second Division (`delete_through`).
 /// Original: `FraSecond::scalar_deleting_destructor` (0x5be540, fra_second.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_fra_second(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_fra_second(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x5be560)
 }
 
 /// Comparers of the destructors: they free memory (they cannot run twice); only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_drop_fra_second(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_FRA_SECOND)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_fra_second(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_FRA_SECOND as u32)(this)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_fra_second(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_FRA_SECOND)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_fra_second(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_FRA_SECOND as u32)(this, flags)
 }

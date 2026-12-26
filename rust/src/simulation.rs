@@ -569,7 +569,7 @@ pub unsafe extern "system" fn record_exception(info: *const [usize; 2]) -> i32 {
         // the return addresses further down (code of the exe, 0x400000..0x3000000), the thread and its task
         let deep: Vec<String> = (12..1500).filter_map(|i| {
             let p = esp + 4 * i;
-            if crate::vc6crt::probe_read4(p) == 0 { return None; }
+            if crate::vc6crt::probe_read4(p as u32) == 0 { return None; }
             let v = *(p as *const u32);
             ((0xde7000..0x3000000).contains(&v)).then(|| format!("{:x}", v))
         }).take(40).collect();

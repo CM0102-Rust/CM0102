@@ -11,7 +11,7 @@ use super::*;
 /// `no_check`, a side left with fewer than 15 players in its squad shows the game's error box (line 0xc3), the
 /// fixture is released (`release_fixture`) and filled again with the same slot and no check.
 /// Original: `VIRTUAL_STAFF::fill_fixture_squads` (0x90d2f0, virtual_staff.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn fill_fixture_squads(this: usize, fixture: usize, slot: u32, in_the_check: u8) {
+pub(crate) unsafe extern "thiscall" fn fill_fixture_squads(this: u32, fixture: u32, slot: u32, in_the_check: u8) {
     let fixture = Fixture(fixture);
     use virtual_fixture_fns as vf;
     if virtual_fixture_node(this, fixture.addr()) != 0 {
@@ -35,7 +35,7 @@ pub(crate) unsafe extern "thiscall" fn fill_fixture_squads(this: usize, fixture:
             slot = 0xffff_fffe;
         }
     }
-    let top_up: unsafe extern "thiscall" fn(usize, usize, u32, u32, usize, u32) = core::mem::transmute(vf::TOP_UP_CLUB_SQUAD);
+    let top_up: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32) = core::mem::transmute(vf::TOP_UP_CLUB_SQUAD as usize);
     let (staff_id, player_id) = virtual_id_block(this, slot, 1, 1);
     top_up(this, home.addr(), staff_id, player_id, fixture.addr(), (fixture.home_side_mark() == 0) as u32);
     let (staff_id, player_id) = virtual_id_block(this, slot, 1, 0);
@@ -44,7 +44,7 @@ pub(crate) unsafe extern "thiscall" fn fill_fixture_squads(this: usize, fixture:
     let mut node = [0u8; 6];
     node[..4].copy_from_slice(&(fixture.addr() as u32).to_le_bytes());
     node[4..].copy_from_slice(&(slot as u16).to_le_bytes());
-    exe::llist_add_tail(this + vf::FIXTURE_LIST, node.as_mut_ptr() as usize, 6);
+    exe::llist_add_tail(this + vf::FIXTURE_LIST, node.as_mut_ptr() as u32, 6);
     if in_the_check != 0 {
         return;
     }
@@ -61,8 +61,8 @@ pub(crate) unsafe extern "thiscall" fn fill_fixture_squads(this: usize, fixture:
 ///
 /// The fixture goes on a list (a new node) and the virtual players are created with the generator: it cannot run
 /// twice. Only the original runs, and what it guarantees is checked: the fixture is on the list afterwards.
-pub(crate) unsafe extern "thiscall" fn compare_fill_fixture_squads(this: usize, fixture: usize, slot: u32, in_the_check: u8) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u8)>(IDX_FILL_FIXTURE_SQUADS)(this, fixture, slot, in_the_check);
+pub(crate) unsafe extern "thiscall" fn compare_fill_fixture_squads(this: u32, fixture: u32, slot: u32, in_the_check: u8) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u8)>(IDX_FILL_FIXTURE_SQUADS as u32)(this, fixture, slot, in_the_check);
     let listed = virtual_fixture_node(this, fixture) != 0;
     SCOREBOARD.record(listed, || format!("fill_fixture_squads(fixture {:x}, slot {:#x}, no_check {}): the fixture is not on the list", fixture, slot, in_the_check));
 }
@@ -76,15 +76,15 @@ pub(crate) unsafe extern "thiscall" fn compare_fill_fixture_squads(this: usize, 
 /// (`exe::tactics_remove_player_from_selection` with 1, then 0). Last, the fixture's node leaves the list
 /// (`exe::llist_remove`).
 /// Original: `VIRTUAL_STAFF::release_fixture` (0x90d6b0, virtual_staff.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn release_fixture(this: usize, fixture: usize) {
+pub(crate) unsafe extern "thiscall" fn release_fixture(this: u32, fixture: u32) {
     let fixture = Fixture(fixture);
     use virtual_fixture_fns as vf;
     let home = fixture.home_club().addr();
     let away = fixture.away_club().addr();
-    let relocate: unsafe extern "thiscall" fn(usize, usize, u32, u32) = core::mem::transmute(vf::RELOCATE_VIRTUAL_PLAYERS);
+    let relocate: unsafe extern "thiscall" fn(u32, u32, u32, u32) = core::mem::transmute(vf::RELOCATE_VIRTUAL_PLAYERS as usize);
     let (mut home_kept, mut away_kept) = (false, false);
     for k in 0..17u32 {
-        let viewed = read_usize(this + vf::VIEWED_CLUBS + k as usize * 4);
+        let viewed = read_usize(this + vf::VIEWED_CLUBS + k as u32 * 4);
         let keep = if !home_kept && viewed == home {
             home_kept = true;
             true
@@ -117,8 +117,8 @@ pub(crate) unsafe extern "thiscall" fn release_fixture(this: usize, fixture: usi
 ///
 /// The node leaves the list (freed): it cannot run twice. Only the original runs, and what it guarantees is checked:
 /// the fixture is no longer on the list.
-pub(crate) unsafe extern "thiscall" fn compare_release_fixture(this: usize, fixture: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_RELEASE_FIXTURE)(this, fixture);
+pub(crate) unsafe extern "thiscall" fn compare_release_fixture(this: u32, fixture: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_RELEASE_FIXTURE as u32)(this, fixture);
     let listed = virtual_fixture_node(this, fixture) != 0;
     SCOREBOARD.record(!listed, || format!("release_fixture(fixture {:x}): the fixture is still on the list", fixture));
 }
@@ -131,7 +131,7 @@ pub(crate) unsafe extern "thiscall" fn compare_release_fixture(this: usize, fixt
 /// `.attacking_midfielder()`) 4 on the left, else 6 on the right, else 5; an attacker (`.attacker()`) 7; anyone else
 /// 0xff.
 /// Original: `VIRTUAL_STAFF::get_player_position_group` (0x90e020, virtual_staff.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn get_player_position_group(_this: usize, staff: usize) -> u8 {
+pub(crate) unsafe extern "thiscall" fn get_player_position_group(_this: u32, staff: u32) -> u8 {
     const GOOD: i8 = 15;
     let p = Staff(staff).player();
     if p.is_null() {
@@ -166,12 +166,12 @@ pub(crate) unsafe extern "thiscall" fn get_player_position_group(_this: usize, s
 /// non-null pointers; without a table pointer the table is freed (the check of 30 available and enough goalkeepers
 /// before it ends the same way both ways). Returns 1.
 /// Original: `VIRTUAL_STAFF::count_available_players` (0x90d8f0, virtual_staff.cpp, thiscall, ret 0x1c).
-pub(crate) unsafe extern "thiscall" fn count_available_players(this: usize, club: usize, _pass: u32, fixture: usize, out_counts: *mut usize, out_available: *mut u8, out_real: *mut u8, out_eligible: *mut u8) -> u32 {
+pub(crate) unsafe extern "thiscall" fn count_available_players(this: u32, club: u32, _pass: u32, fixture: u32, out_counts: *mut u32, out_available: *mut u8, out_real: *mut u8, out_eligible: *mut u8) -> u32 {
     let fixture = Fixture(fixture);
     let c = Club(club);
     let b_squad = exe::database_is_national_team(c) != 0 && exe::club_is_national_team(c) == 0;
     let counts = exe::crt_calloc(8, 1);
-    let group: unsafe extern "thiscall" fn(usize, usize) -> u8 = core::mem::transmute(virtual_squad_fns::GET_PLAYER_POSITION_GROUP);
+    let group: unsafe extern "thiscall" fn(u32, u32) -> u8 = core::mem::transmute(virtual_squad_fns::GET_PLAYER_POSITION_GROUP as usize);
     let (mut available, mut real, mut eligible) = (0u8, 0u8, 0u8);
     for i in 0..50 {
         let s = c.squad(i);
@@ -206,7 +206,7 @@ pub(crate) unsafe extern "thiscall" fn count_available_players(this: usize, club
         }
         let g = group(this, s);
         if g != 0xff {
-            let k = counts.wrapping_add(g as i8 as isize as usize);
+            let k = counts.wrapping_add(g as i8 as i32 as u32);
             write_u8(k, read_u8(k).wrapping_add(1));
         }
         available = available.wrapping_add(1);
@@ -234,13 +234,13 @@ pub(crate) unsafe extern "thiscall" fn count_available_players(this: usize, club
 /// The original runs first (it drops the virtual players from the squad and the selection) with its own outputs; the
 /// copy then counts the same squad (the real players are untouched) with its own: the three counts and the 8 group
 /// counts must match. The caller gets the original's outputs, and its table is freed when the caller asked for none.
-pub(crate) unsafe extern "thiscall" fn compare_count_available_players(this: usize, club: usize, pass: u32, fixture: usize, out_counts: *mut usize, out_available: *mut u8, out_real: *mut u8, out_eligible: *mut u8) -> u32 {
-    type F = unsafe extern "thiscall" fn(usize, usize, u32, usize, *mut usize, *mut u8, *mut u8, *mut u8) -> u32;
-    let (mut ot, mut oa, mut or, mut oe) = (0usize, 0u8, 0u8, 0u8);
-    let r = original_fn::<F>(IDX_COUNT_AVAILABLE_PLAYERS)(this, club, pass, fixture, &mut ot, &mut oa, &mut or, &mut oe);
-    let (mut nt, mut na, mut nr, mut ne) = (0usize, 0u8, 0u8, 0u8);
+pub(crate) unsafe extern "thiscall" fn compare_count_available_players(this: u32, club: u32, pass: u32, fixture: u32, out_counts: *mut u32, out_available: *mut u8, out_real: *mut u8, out_eligible: *mut u8) -> u32 {
+    type F = unsafe extern "thiscall" fn(u32, u32, u32, u32, *mut u32, *mut u8, *mut u8, *mut u8) -> u32;
+    let (mut ot, mut oa, mut or, mut oe) = (0u32, 0u8, 0u8, 0u8);
+    let r = original_fn::<F>(IDX_COUNT_AVAILABLE_PLAYERS as u32)(this, club, pass, fixture, &mut ot, &mut oa, &mut or, &mut oe);
+    let (mut nt, mut na, mut nr, mut ne) = (0u32, 0u8, 0u8, 0u8);
     let n = count_available_players(this, club, pass, fixture, &mut nt, &mut na, &mut nr, &mut ne);
-    let table = |t: usize| (0..8).map(|k| read_u8(t + k)).collect::<Vec<u8>>();
+    let table = |t: u32| (0..8).map(|k| read_u8(t + k)).collect::<Vec<u8>>();
     let (to, tn) = (table(ot), table(nt));
     SCOREBOARD.record(r == n && oa == na && or == nr && oe == ne && to == tn, || format!("count_available_players(club {:x}): original {} available {} real {} eligible {} groups {:?}; rust {} available {} real {} eligible {} groups {:?}",
         club, r, oa, or, oe, to, n, na, nr, ne, tn));
@@ -291,7 +291,7 @@ pub(crate) unsafe extern "thiscall" fn compare_count_available_players(this: usi
 /// available and created on (the squad numbers run from 51); a round without a short group ends it. At the end the
 /// group table is freed and the generator seeded again with the seed of the start.
 /// Original: `VIRTUAL_STAFF::top_up_club_squad` (0x90dae0, virtual_staff.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn top_up_club_squad(this: usize, club: usize, staff_id: u32, player_id: u32, fixture: usize, pass: u32) {
+pub(crate) unsafe extern "thiscall" fn top_up_club_squad(this: u32, club: u32, staff_id: u32, player_id: u32, fixture: u32, pass: u32) {
     use virtual_squad_fns as vs;
     let c = Club(club);
     let seed = exe::utils_random(30000).wrapping_add(1);
@@ -301,18 +301,18 @@ pub(crate) unsafe extern "thiscall" fn top_up_club_squad(this: usize, club: usiz
     if read_u32(club) == read_u32(G_KEY_CLUB_MLS_ALL_STARS_WEST) || read_u32(club) == read_u32(G_KEY_CLUB_MLS_ALL_STARS_EAST) {
         return;
     }
-    let count: unsafe extern "thiscall" fn(usize, usize, u32, usize, *mut usize, *mut u8, *mut u8, *mut u8) -> u32 = core::mem::transmute(vs::COUNT_AVAILABLE_PLAYERS);
-    let (mut counts, mut available, mut real, mut eligible) = (0usize, 0u8, 0u8, 0u8);
+    let count: unsafe extern "thiscall" fn(u32, u32, u32, u32, *mut u32, *mut u8, *mut u8, *mut u8) -> u32 = core::mem::transmute(vs::COUNT_AVAILABLE_PLAYERS as usize);
+    let (mut counts, mut available, mut real, mut eligible) = (0u32, 0u8, 0u8, 0u8);
     if count(this, club, pass, fixture, &mut counts, &mut available, &mut real, &mut eligible) == 0 {
         if counts != 0 {
             exe::crt_free(counts);
         }
         return;
     }
-    let squad_size: unsafe extern "thiscall" fn(usize, usize, u32) -> u8 = core::mem::transmute(vs::GET_MAX_SQUAD_SIZE);
-    let min_squad: unsafe extern "thiscall" fn(usize, usize, u32) -> u8 = core::mem::transmute(vs::GET_MIN_SQUAD_SIZE);
+    let squad_size: unsafe extern "thiscall" fn(u32, u32, u32) -> u8 = core::mem::transmute(vs::GET_MAX_SQUAD_SIZE as usize);
+    let min_squad: unsafe extern "thiscall" fn(u32, u32, u32) -> u8 = core::mem::transmute(vs::GET_MIN_SQUAD_SIZE as usize);
     let national_teams = read_usize(G_NATIONAL_TEAMS);
-    let (mut b_squad, mut youngsters) = (0usize, 0u32);
+    let (mut b_squad, mut youngsters) = (0u32, 0u32);
     if exe::database_is_national_team(c) != 0 {
         if exe::club_is_national_team(c) != 0 {
             youngsters = 1;
@@ -322,7 +322,7 @@ pub(crate) unsafe extern "thiscall" fn top_up_club_squad(this: usize, club: usiz
     } else {
         let n = c.nation();
         let d = c.division();
-        let comp_object = |d: Competition| read_usize(read_usize(G_COMP_OBJECT_TABLE) + read_u32(d.addr()) as usize * 4) != 0;
+        let comp_object = |d: Competition| read_usize(read_usize(G_COMP_OBJECT_TABLE) + read_u32(d.addr()) as u32 * 4) != 0;
         let japanese_lower = |d: Competition| {
             let id = read_u32(d.addr());
             ![KEY_CLUB_COMP_JAPANESE_ADMINISTRATIVE_DIVISION, KEY_CLUB_COMP_JAPANESE_UNIVERSITY_LEAGUE, KEY_CLUB_COMP_JAPANESE_FOOTBALL_LEAGUE, KEY_CLUB_COMP_JAPANESE_J_LEAGUE_2, KEY_CLUB_COMP_JAPANESE_J_LEAGUE_1]
@@ -355,7 +355,7 @@ pub(crate) unsafe extern "thiscall" fn top_up_club_squad(this: usize, club: usiz
             let team = exe::database_get_national_team(c.nation());
             if exe::human_manager_is_human_club(team, 0, 1, 0, 0) != 0 {
                 let mut all = 0u32;
-                if exe::human_manager_controls_all_national_teams(read_usize(G_HUMAN_MANAGER), 0usize, &mut all) != 0 || all == 0 {
+                if exe::human_manager_controls_all_national_teams(read_usize(G_HUMAN_MANAGER), 0u32, &mut all) != 0 || all == 0 {
                     return;
                 }
                 if pass == 0 && exe::club_is_national_team(c) == 0 {
@@ -393,15 +393,15 @@ pub(crate) unsafe extern "thiscall" fn top_up_club_squad(this: usize, club: usiz
                 if real as i8 >= 50 || made as i8 >= vs::BLOCK_SIZE as i8 {
                     break;
                 }
-                let have = read_i8(counts + g as usize);
-                if have >= read_i8(this + vs::MIN_BY_GROUP + b_squad * 8 + g as usize) {
+                let have = read_i8(counts + g as u32);
+                if have >= read_i8(this + vs::MIN_BY_GROUP + b_squad * 8 + g as u32) {
                     continue;
                 }
                 covered!("mwg_2 group below its minimum");
                 if g != 0 && available as i8 > 20 && reserve == 0 {
                     reserve = 1;
                 }
-                let before = created[g as usize];
+                let before = created[g as u32 as usize];
                 let seed_g = (before as i8 as i32 + 10000).wrapping_mul(read_i32(club).wrapping_add(1)).wrapping_mul(g as i32 + 1000);
                 exe::crt_srand(seed_g as u32); // mwg2: the seed of the club's virtual players
                 if exe::database_is_national_team(c) != 0 {
@@ -419,8 +419,8 @@ pub(crate) unsafe extern "thiscall" fn top_up_club_squad(this: usize, club: usiz
                     }
                 } else {
                     let d = c.division();
-                    let lower = d.is_null() || read_usize(read_usize(G_COMP_OBJECT_TABLE) + read_u32(d.addr()) as usize * 4) == 0;
-                    let normal = if lower && (have < read_i8(this + vs::MIN_BY_GROUP_LOWER_CLUB + g as usize) || (eligible as i8) < 20) {
+                    let lower = d.is_null() || read_usize(read_usize(G_COMP_OBJECT_TABLE) + read_u32(d.addr()) as u32 * 4) == 0;
+                    let normal = if lower && (have < read_i8(this + vs::MIN_BY_GROUP_LOWER_CLUB + g as u32) || (eligible as i8) < 20) {
                         true
                     } else if min_eligible != 0xff && (available as i8) < (min_eligible as i8) {
                         true
@@ -439,12 +439,12 @@ pub(crate) unsafe extern "thiscall" fn top_up_club_squad(this: usize, club: usiz
                     }
                 }
                 progress = true;
-                write_u8(counts + g as usize, (have as u8).wrapping_add(1));
+                write_u8(counts + g as u32, (have as u8).wrapping_add(1));
                 staff_id = staff_id.wrapping_add(1);
                 player_id = player_id.wrapping_add(1);
                 available = available.wrapping_add(1);
                 made = made.wrapping_add(1); // mwg2: one more created
-                created[g as usize] = before.wrapping_add(1);
+                created[g as u32 as usize] = before.wrapping_add(1);
             }
             if !progress || (real as i8) >= (target as i8) {
                 break;
@@ -465,21 +465,21 @@ pub(crate) unsafe extern "thiscall" fn top_up_club_squad(this: usize, club: usiz
 /// injury (`0x62c400` -> `0x62c680`, which draws and keeps its result in the injury table) and drops the leftover
 /// virtual players, effects outside the compared regions. Without it the first pass made those draws and the second
 /// found them done: in the 308th batch's real game, 256 false divergences where only the draw pointer differed.
-pub(crate) unsafe extern "thiscall" fn compare_top_up_club_squad(this: usize, club: usize, staff_id: u32, player_id: u32, fixture: usize, pass: u32) {
+pub(crate) unsafe extern "thiscall" fn compare_top_up_club_squad(this: u32, club: u32, staff_id: u32, player_id: u32, fixture: u32, pass: u32) {
     let club = Club(club);
     {
-        type F = unsafe extern "thiscall" fn(usize, usize, u32, usize, *mut usize, *mut u8, *mut u8, *mut u8) -> u32;
-        let (mut t, mut a, mut r, mut e) = (0usize, 0u8, 0u8, 0u8);
-        original_fn::<F>(IDX_COUNT_AVAILABLE_PLAYERS)(this, club.addr(), pass, fixture, &mut t, &mut a, &mut r, &mut e);
+        type F = unsafe extern "thiscall" fn(u32, u32, u32, u32, *mut u32, *mut u8, *mut u8, *mut u8) -> u32;
+        let (mut t, mut a, mut r, mut e) = (0u32, 0u8, 0u8, 0u8);
+        original_fn::<F>(IDX_COUNT_AVAILABLE_PLAYERS as u32)(this, club.addr(), pass, fixture, &mut t, &mut a, &mut r, &mut e);
         if t != 0 {
             exe::crt_free(t);
         }
     }
     let mut regions = crate::rng::STATE_REGIONS.to_vec();
     regions.push((club.addr() + club::SQUAD, 50 * 4));
-    regions.push((read_usize(G_STAFF_TABLE) + staff_id as usize * staff::SIZE, virtual_squad_fns::BLOCK_SIZE as usize * staff::SIZE));
-    regions.push((read_usize(G_PLAYER_DATA_TABLE) + player_id as usize * virtual_squad_fns::PLAYER_SIZE, virtual_squad_fns::BLOCK_SIZE as usize * virtual_squad_fns::PLAYER_SIZE));
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, usize, u32)>(IDX_TOP_UP_CLUB_SQUAD);
+    regions.push((read_usize(G_STAFF_TABLE) + staff_id as u32 * staff::SIZE, virtual_squad_fns::BLOCK_SIZE as u32 * staff::SIZE));
+    regions.push((read_usize(G_PLAYER_DATA_TABLE) + player_id as u32 * virtual_squad_fns::PLAYER_SIZE, virtual_squad_fns::BLOCK_SIZE as u32 * virtual_squad_fns::PLAYER_SIZE));
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32)>(IDX_TOP_UP_CLUB_SQUAD as u32);
     let (_, _, equal, mo, mr) = crate::comparison::side_by_side(&regions, || o(this, club.addr(), staff_id, player_id, fixture, pass), || {
         crate::rng::without_counting(|| top_up_club_squad(this, club.addr(), staff_id, player_id, fixture, pass))
     });
@@ -505,12 +505,12 @@ pub(crate) unsafe extern "thiscall" fn compare_top_up_club_squad(this: usize, cl
 /// each lose 30 + draw(41); then the id, no reputations and the squad number when the club uses squad numbers
 /// (`exe::squad_manager_club_uses_squad_numbers`). The staff record takes the first free of the 50 squad slots.
 /// Original: `VIRTUAL_STAFF::create_virtual_player` (0x90e0a0, virtual_staff.cpp, thiscall, ret 0x1c).
-pub(crate) unsafe extern "thiscall" fn create_virtual_player(_this: usize, club: usize, group: u32, staff_id: u32, player_id: u32, youngster: u32, reserve: u32, squad_number: u32) {
+pub(crate) unsafe extern "thiscall" fn create_virtual_player(_this: u32, club: u32, group: u32, staff_id: u32, player_id: u32, youngster: u32, reserve: u32, squad_number: u32) {
     use virtual_player_consts as vp;
     let c = Club(club);
     let cap = read_i32(G_PLAYER_DATA_COUNT).min(30000);
-    let s = Staff(read_usize(G_STAFF_TABLE).wrapping_add(staff_id as usize * staff::SIZE));
-    let p = PlayerSheet(read_usize(G_PLAYER_DATA_TABLE).wrapping_add(player_id as usize * vp::PLAYER_SIZE));
+    let s = Staff(read_usize(G_STAFF_TABLE).wrapping_add(staff_id as u32 * staff::SIZE));
+    let p = PlayerSheet(read_usize(G_PLAYER_DATA_TABLE).wrapping_add(player_id as u32 * vp::PLAYER_SIZE));
     let base_year = read_u16(G_CURRENT_DATE_YEAR) as i32 / 3 * 3;
     write_u32(s.addr(), staff_id);
     if !c.nation().is_null() {
@@ -519,15 +519,15 @@ pub(crate) unsafe extern "thiscall" fn create_virtual_player(_this: usize, club:
     } else {
         covered!("mwg_3 club without a nation");
         let first = scaled_crt_rand(read_i32(vp::FIRST_NAME_COUNT));
-        s.set_first_name(read_usize(G_FIRST_NAME_TABLE).wrapping_add((first as usize).wrapping_mul(vp::NAME_SIZE)));
+        s.set_first_name(read_usize(G_FIRST_NAME_TABLE).wrapping_add((first as u32).wrapping_mul(vp::NAME_SIZE)));
         let second = scaled_crt_rand(read_i32(vp::SECOND_NAME_COUNT));
-        s.set_second_name(read_usize(G_SECOND_NAME_TABLE).wrapping_add((second as usize).wrapping_mul(vp::NAME_SIZE)));
+        s.set_second_name(read_usize(G_SECOND_NAME_TABLE).wrapping_add((second as u32).wrapping_mul(vp::NAME_SIZE)));
     }
-    s.set_common_name((read_u32(G_COMMON_NAME_TABLE)) as usize);
+    s.set_common_name((read_u32(G_COMMON_NAME_TABLE)) as u32);
     let mut date = [0u8; 8];
     let mut tmp = [0u8; 8];
-    let d = date.as_mut_ptr() as usize;
-    let t = tmp.as_mut_ptr() as usize;
+    let d = date.as_mut_ptr() as u32;
+    let t = tmp.as_mut_ptr() as u32;
     let born = if youngster != 0 {
         let year = base_year - 17;
         exe::new_date(d, scaled_crt_rand(365) as u32, year as u32)
@@ -541,7 +541,7 @@ pub(crate) unsafe extern "thiscall" fn create_virtual_player(_this: usize, club:
     let basque = vp::BASQUE_CLUBS.iter().any(|&k| read_u32(club) == read_u32(k));
     let second_nation = if basque {
         covered!("mwg_3 basque club");
-        read_usize(G_NATION_TABLE).wrapping_add(read_u32(KEY_NATION_PAYS_BASQUE) as usize * nation::SIZE)
+        read_usize(G_NATION_TABLE).wrapping_add(read_u32(KEY_NATION_PAYS_BASQUE) as u32 * nation::SIZE)
     } else {
         0
     };
@@ -567,8 +567,8 @@ pub(crate) unsafe extern "thiscall" fn create_virtual_player(_this: usize, club:
     exe::date_operator_3d(s.addr() + staff::DATE_JOINED_CLUB, t, joined);
     let expires = exe::new_date(d, scaled_crt_rand(365) as u32, (base_year + 6) as u32);
     exe::date_operator_3d(s.addr() + staff::DATE_EXPIRES_CLUB, t, expires);
-    s.set_value((0) as usize);
-    s.set_wage((c.reputation() as i32 / 5) as usize);
+    s.set_value((0) as u32);
+    s.set_wage((c.reputation() as i32 / 5) as u32);
     s.set_adaptability(((scaled_crt_rand(10) as u8).wrapping_add(1)) as i8);
     for f in [staff::AMBITION, staff::DETERMINATION, staff::LOYALTY, staff::PRESSURE, staff::PROFESSIONALISM, staff::SPORTSMANSHIP, staff::TEMPERAMENT] {
         write_u8(s.addr() + f, 10);
@@ -591,12 +591,12 @@ pub(crate) unsafe extern "thiscall" fn create_virtual_player(_this: usize, club:
     let template = loop {
         let k = scaled_crt_rand(cap);
         tries += 1;
-        let t = PlayerSheet(read_usize(G_PLAYER_DATA_TABLE).wrapping_add((k as usize).wrapping_mul(vp::PLAYER_SIZE)));
+        let t = PlayerSheet(read_usize(G_PLAYER_DATA_TABLE).wrapping_add((k as u32).wrapping_mul(vp::PLAYER_SIZE)));
         if template_fits_group(t, g) || tries >= vp::TEMPLATE_TRIES {
             break t;
         }
     };
-    core::ptr::copy_nonoverlapping(template.addr() as *const u8, p.addr() as *mut u8, vp::PLAYER_SIZE);
+    core::ptr::copy_nonoverlapping(template.addr() as *const u8, p.addr() as *mut u8, vp::PLAYER_SIZE as usize);
     let rep = c.reputation() as i32;
     let mut ability = if exe::database_is_national_team(c) == 0 {
         if rep > 5000 {
@@ -633,13 +633,13 @@ pub(crate) unsafe extern "thiscall" fn create_virtual_player(_this: usize, club:
 ///
 /// Side by side from the same state: the generator (`crate::rng::STATE_REGIONS`, with the CRT seed), the staff and
 /// player records being created and the club's 50 squad slots.
-pub(crate) unsafe extern "thiscall" fn compare_create_virtual_player(this: usize, club: usize, group: u32, staff_id: u32, player_id: u32, youngster: u32, reserve: u32, squad_number: u32) {
+pub(crate) unsafe extern "thiscall" fn compare_create_virtual_player(this: u32, club: u32, group: u32, staff_id: u32, player_id: u32, youngster: u32, reserve: u32, squad_number: u32) {
     let club = Club(club);
     let mut regions = crate::rng::STATE_REGIONS.to_vec();
-    regions.push((read_usize(G_STAFF_TABLE) + staff_id as usize * staff::SIZE, staff::SIZE));
-    regions.push((read_usize(G_PLAYER_DATA_TABLE) + player_id as usize * virtual_player_consts::PLAYER_SIZE, virtual_player_consts::PLAYER_SIZE));
+    regions.push((read_usize(G_STAFF_TABLE) + staff_id as u32 * staff::SIZE, staff::SIZE));
+    regions.push((read_usize(G_PLAYER_DATA_TABLE) + player_id as u32 * virtual_player_consts::PLAYER_SIZE, virtual_player_consts::PLAYER_SIZE));
     regions.push((club.addr() + club::SQUAD, 50 * 4));
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32, u32, u32)>(IDX_CREATE_VIRTUAL_PLAYER);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32)>(IDX_CREATE_VIRTUAL_PLAYER as u32);
     let (_, _, equal, mo, mr) = crate::comparison::side_by_side(&regions, || o(this, club.addr(), group, staff_id, player_id, youngster, reserve, squad_number), || {
         crate::rng::without_counting(|| create_virtual_player(this, club.addr(), group, staff_id, player_id, youngster, reserve, squad_number))
     });
@@ -649,15 +649,15 @@ pub(crate) unsafe extern "thiscall" fn compare_create_virtual_player(this: usize
 
 /// The first staff and player ids of the block of 25 virtual records of a fixture side or of a viewed club slot
 /// (`VIRTUAL_STAFF::get_id_block`, still the exe's): `slot` is passed as the original's whole register.
-pub(crate) unsafe fn virtual_id_block(this: usize, slot: u32, is_fixture: u32, is_home: u32) -> (u32, u32) {
-    let f: unsafe extern "thiscall" fn(usize, u32, u32, u32, *mut u32, *mut u32) = core::mem::transmute(virtual_fixture_fns::GET_ID_BLOCK);
+pub(crate) unsafe fn virtual_id_block(this: u32, slot: u32, is_fixture: u32, is_home: u32) -> (u32, u32) {
+    let f: unsafe extern "thiscall" fn(u32, u32, u32, u32, *mut u32, *mut u32) = core::mem::transmute(virtual_fixture_fns::GET_ID_BLOCK as usize);
     let (mut staff_id, mut player_id) = (0u32, 0u32);
     f(this, slot, is_fixture, is_home, &mut staff_id, &mut player_id);
     (staff_id, player_id)
 }
 
 /// The fixture's node in the VIRTUAL_STAFF fixture list, or 0: the cursor goes back to the head first.
-pub(crate) unsafe fn virtual_fixture_node(this: usize, fixture: usize) -> usize {
+pub(crate) unsafe fn virtual_fixture_node(this: u32, fixture: u32) -> u32 {
     let list = Llist(this + virtual_fixture_fns::FIXTURE_LIST);
     list.set_cursor(list.head());
     loop {
@@ -682,8 +682,8 @@ pub(crate) unsafe fn drop_club_virtual_players(club: Club) {
 }
 
 /// `create_virtual_player` through the exe (the detour runs its comparer in comparison mode).
-pub(crate) unsafe fn virtual_create(this: usize, club: Club, group: u8, staff_id: u32, player_id: u32, youngsters: u32, reserve: u32, squad_number: u8) {
-    let f: unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32, u32, u32) = core::mem::transmute(virtual_squad_fns::CREATE_VIRTUAL_PLAYER);
+pub(crate) unsafe fn virtual_create(this: u32, club: Club, group: u8, staff_id: u32, player_id: u32, youngsters: u32, reserve: u32, squad_number: u8) {
+    let f: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32) = core::mem::transmute(virtual_squad_fns::CREATE_VIRTUAL_PLAYER as usize);
     f(this, club.addr(), group as u32, staff_id, player_id, youngsters, reserve, squad_number as u32);
 }
 
@@ -710,9 +710,9 @@ pub(crate) unsafe fn template_fits_group(t: PlayerSheet, group: i32) -> bool {
 /// cleared; then `drop_club_virtual_players(club)` (each squad person with a staff id at or above `G_STAFF_COUNT` taken
 /// out of the team selection twice and his slot emptied).
 /// Original: `VIRTUAL_STAFF::remove_virtual_players` (0x90d860, virtual_staff.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn remove_virtual_players(this: usize, club: usize, _unused: u32) {
-    let slot = current_viewed_club_slot() as isize;
-    let viewed = (this as isize + virtual_fixture_fns::VIEWED_CLUBS as isize + slot * 4) as usize;
+pub(crate) unsafe extern "thiscall" fn remove_virtual_players(this: u32, club: u32, _unused: u32) {
+    let slot = current_viewed_club_slot() as i32;
+    let viewed = (this as i32 + virtual_fixture_fns::VIEWED_CLUBS as i32 + slot * 4) as u32;
     // fix (DEFEITOS_DO_ORIGINAL 0x90d893): the original clears the human's viewed slot whatever club it holds; another
     // club there kept its virtual players without a slot, and their ids went to the next club viewed
     if read_usize(viewed) == club {
@@ -726,10 +726,10 @@ pub(crate) unsafe extern "thiscall" fn remove_virtual_players(this: usize, club:
 
 /// Comparer for `remove_virtual_players`: side by side over the 17 viewed club slots and the club's 50 squad slots
 /// (the team selection, taken out by the original first, is left as the original leaves it).
-pub(crate) unsafe extern "thiscall" fn compare_remove_virtual_players(this: usize, club: usize, unused: u32) {
+pub(crate) unsafe extern "thiscall" fn compare_remove_virtual_players(this: u32, club: u32, unused: u32) {
     let club = Club(club);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32)>(IDX_REMOVE_VIRTUAL_PLAYERS);
-    let regions = [(this + virtual_fixture_fns::VIEWED_CLUBS, 0x44usize), (club.addr() + club::SQUAD, 200)];
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_REMOVE_VIRTUAL_PLAYERS as u32);
+    let regions = [(this + virtual_fixture_fns::VIEWED_CLUBS, 0x44u32), (club.addr() + club::SQUAD, 200)];
     let (_, _, equal, mo, mr) = crate::comparison::side_by_side(&regions, || o(this, club.addr(), unused), || remove_virtual_players(this, club.addr(), unused));
     SCOREBOARD.record(equal, || format!("remove_virtual_players(club {:#x}): differences in {:?}", club.addr(), first_differences(&mo, &mr)));
 }
@@ -741,7 +741,7 @@ pub(crate) unsafe extern "thiscall" fn compare_remove_virtual_players(this: usiz
 /// 850 for -3; its away side: slot × 50 + 25, or 825 and 875; other negative slots leave the ids as they are. A viewed
 /// club slot: (slot + 36) × 25; a negative one shows the virtual_staff.cpp line 0x5e6 box.
 /// Original: `VIRTUAL_STAFF::get_id_block` (0x90e760, virtual_staff.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn get_id_block(_this: usize, slot: u32, is_fixture: u32, is_home: u32, staff_id: *mut u32, player_id: *mut u32) {
+pub(crate) unsafe extern "thiscall" fn get_id_block(_this: u32, slot: u32, is_fixture: u32, is_home: u32, staff_id: *mut u32, player_id: *mut u32) {
     let slot = slot as i16;
     let offset = if is_fixture != 0 {
         let away = if is_home != 0 { 0 } else { 0x19 };
@@ -752,7 +752,7 @@ pub(crate) unsafe extern "thiscall" fn get_id_block(_this: usize, slot: u32, is_
             if is_home != 0 { 0x320 } else { 0x339 }
         } else if slot == -3 {
             if is_home != 0 { 0x352 } else { 0x36b }
-        } else if slot <= PARALLEL_SLOT_FIRST && ((PARALLEL_SLOT_FIRST - slot) as usize) < parallel_fixture_blocks() {
+        } else if slot <= PARALLEL_SLOT_FIRST && ((PARALLEL_SLOT_FIRST - slot) as u32) < parallel_fixture_blocks() {
             // performance (branch desempenho): a match played on another thread gets a block of its own after the
             // original's 0x52d virtual rows (see `parallel_fixture_blocks`)
             0x52d + (PARALLEL_SLOT_FIRST - slot) as i32 * 50 + away
@@ -773,12 +773,12 @@ pub(crate) unsafe extern "thiscall" fn get_id_block(_this: usize, slot: u32, is_
 
 /// Comparer for `get_id_block`: the two ids side by side (a viewed club's negative slot, which shows the box: only the
 /// original).
-pub(crate) unsafe extern "thiscall" fn compare_get_id_block(this: usize, slot: u32, is_fixture: u32, is_home: u32, staff_id: *mut u32, player_id: *mut u32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32, *mut u32, *mut u32)>(IDX_GET_ID_BLOCK);
+pub(crate) unsafe extern "thiscall" fn compare_get_id_block(this: u32, slot: u32, is_fixture: u32, is_home: u32, staff_id: *mut u32, player_id: *mut u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, *mut u32, *mut u32)>(IDX_GET_ID_BLOCK as u32);
     if is_fixture == 0 && (slot as i16) < 0 {
         return o(this, slot, is_fixture, is_home, staff_id, player_id);
     }
-    let regions = [(staff_id as usize, 4usize), (player_id as usize, 4)];
+    let regions = [(staff_id as u32, 4u32), (player_id as u32, 4)];
     let (_, _, equal, mo, mr) = crate::comparison::side_by_side(&regions, || o(this, slot, is_fixture, is_home, staff_id, player_id),
         || get_id_block(this, slot, is_fixture, is_home, staff_id, player_id));
     SCOREBOARD.record(equal, || format!("get_id_block(slot {:#x}, fixture {}, home {}) original={:x?} rust={:x?}", slot, is_fixture, is_home, mo, mr));
@@ -794,9 +794,9 @@ pub(crate) unsafe extern "thiscall" fn compare_get_id_block(this: usize, slot: u
 /// `player_id` (which gets that id and becomes the record's `staff::PLAYER`), the squad slot points to the new record,
 /// and both ids move on by one.
 /// Original: `VIRTUAL_STAFF::relocate_virtual_players` (0x90e9a0, virtual_staff.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn relocate_virtual_players(_this: usize, club: usize, staff_id: u32, player_id: u32) {
+pub(crate) unsafe extern "thiscall" fn relocate_virtual_players(_this: u32, club: u32, staff_id: u32, player_id: u32) {
     let club = Club(club);
-    let assign: unsafe extern "thiscall" fn(usize, usize) -> usize = core::mem::transmute(FN_STAFF_ASSIGN);
+    let assign: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(FN_STAFF_ASSIGN as usize);
     let (mut staff_id, mut player_id) = (staff_id as i32, player_id);
     for i in 0..50 {
         let s = club.squad(i);
@@ -809,11 +809,11 @@ pub(crate) unsafe extern "thiscall" fn relocate_virtual_players(_this: usize, cl
         covered!("sx21b_3 virtual player moved");
         exe::tactics_remove_player_from_selection(read_usize(G_TACTICS), club, s, 1, 1);
         exe::tactics_remove_player_from_selection(read_usize(G_TACTICS), club, club.squad(i), 0, 1);
-        let record = Staff(read_usize(G_STAFF_TABLE).wrapping_add((staff_id as usize).wrapping_mul(staff::SIZE)));
+        let record = Staff(read_usize(G_STAFF_TABLE).wrapping_add((staff_id as u32).wrapping_mul(staff::SIZE)));
         assign(record.addr(), club.squad(i));
         write_i32(record.addr(), staff_id);
         club.set_squad(i, record.addr());
-        let sheet = read_usize(G_PLAYER_DATA_TABLE).wrapping_add((player_id as usize).wrapping_mul(0x46));
+        let sheet = read_usize(G_PLAYER_DATA_TABLE).wrapping_add((player_id as u32).wrapping_mul(0x46));
         core::ptr::copy_nonoverlapping(record.player().addr() as *const u8, sheet as *mut u8, 0x46);
         write_u32(sheet, player_id);
         staff_id = staff_id.wrapping_add(1);
@@ -824,17 +824,17 @@ pub(crate) unsafe extern "thiscall" fn relocate_virtual_players(_this: usize, cl
 
 /// Comparer for `relocate_virtual_players`: side by side over the club's squad slots and the staff and player records
 /// of the block, as many as the club has virtual players (the team selection is left as the original leaves it).
-pub(crate) unsafe extern "thiscall" fn compare_relocate_virtual_players(this: usize, club: usize, staff_id: u32, player_id: u32) {
+pub(crate) unsafe extern "thiscall" fn compare_relocate_virtual_players(this: u32, club: u32, staff_id: u32, player_id: u32) {
     let club = Club(club);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32)>(IDX_RELOCATE_VIRTUAL_PLAYERS);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_RELOCATE_VIRTUAL_PLAYERS as u32);
     let n = (0..50).filter(|&i| {
         let s = club.squad(i);
         s != 0 && read_i32(s) >= read_i32(G_STAFF_COUNT)
     }).count();
     let regions = [
-        (club.addr() + club::SQUAD, 200usize),
-        (read_usize(G_STAFF_TABLE) + staff_id as usize * staff::SIZE, n * staff::SIZE),
-        (read_usize(G_PLAYER_DATA_TABLE) + player_id as usize * 0x46, n * 0x46),
+        (club.addr() + club::SQUAD, 200u32),
+        (read_usize(G_STAFF_TABLE) + staff_id as u32 * staff::SIZE, (n * (staff::SIZE as usize)) as u32),
+        (read_usize(G_PLAYER_DATA_TABLE) + player_id as u32 * 0x46, (n * 0x46) as u32),
     ];
     let (_, _, equal, mo, mr) = crate::comparison::side_by_side(&regions, || o(this, club.addr(), staff_id, player_id),
         || relocate_virtual_players(this, club.addr(), staff_id, player_id));
@@ -847,7 +847,7 @@ pub(crate) unsafe extern "thiscall" fn compare_relocate_virtual_players(this: us
 /// `VIRTUAL_STAFF::VIRTUAL_STAFF()`: `FIXTURE_LIST` built (`exe::new_llist`); `wait_for_game_cd`; the 24 bytes of
 /// `VIRTUAL_STAFF_GROUP_MINIMUMS` at `MIN_BY_GROUP`; the 17 `VIEWED_CLUBS` slots cleared. Returns `this`.
 /// Original: `VIRTUAL_STAFF::VIRTUAL_STAFF` (0x90d140, virtual_staff.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn construct_virtual_staff(this: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_virtual_staff(this: u32) -> u32 {
     exe::new_llist(this + virtual_fixture_fns::FIXTURE_LIST);
     wait_for_game_cd(0x90d1a6, 0x90d1e9);
     covered!("sx21b_4 virtual staff built");
@@ -858,10 +858,10 @@ pub(crate) unsafe extern "thiscall" fn construct_virtual_staff(this: usize) -> u
 
 /// Comparer for `construct_virtual_staff`: the original builds the game's object; the copy builds a scratch one (its
 /// empty list destroyed after), and the 0x6a bytes are compared.
-pub(crate) unsafe extern "thiscall" fn compare_construct_virtual_staff(this: usize) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize) -> usize>(IDX_CONSTRUCT_VIRTUAL_STAFF)(this);
+pub(crate) unsafe extern "thiscall" fn compare_construct_virtual_staff(this: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_CONSTRUCT_VIRTUAL_STAFF as u32)(this);
     let mut scratch = [0u8; 0x6a];
-    let s = scratch.as_mut_ptr() as usize;
+    let s = scratch.as_mut_ptr() as u32;
     construct_virtual_staff(s);
     let (a, b) = (core::slice::from_raw_parts(this as *const u8, 0x6a), &scratch[..]);
     let equal = a == b;
@@ -873,7 +873,7 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_virtual_staff(this: usi
 /// The viewed club slot of the human manager whose screens are open: 16 (the spare slot) without one, otherwise the
 /// low word of `G_STAFF_COUNT` minus the manager's id minus 1 (as a signed word).
 pub(crate) unsafe fn current_viewed_club_slot() -> i16 {
-    let manager = read_usize((G_SCREEN_RECORDS_MANAGER as isize + read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize * 0x300) as usize);
+    let manager = read_usize((G_SCREEN_RECORDS_MANAGER as i32 + read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32 * 0x300) as u32);
     if manager == 0 {
         0x10
     } else {
@@ -882,7 +882,7 @@ pub(crate) unsafe fn current_viewed_club_slot() -> i16 {
 }
 
 /// `Staff::operator=` (thiscall(source), the whole 0x6e-byte person record, the dates through `Date::operator=`).
-pub(crate) const FN_STAFF_ASSIGN: usize = 0x5335f0;
+pub(crate) const FN_STAFF_ASSIGN: u32 = 0x5335f0;
 
 /// The fewest players of each of the 8 position groups (`get_player_position_group` numbering) a side needs, as the
 /// virtual staff constructor writes them at the start of the object: a club or main national squad (`MIN_BY_GROUP`),
@@ -904,11 +904,11 @@ pub(crate) const VIRTUAL_STAFF_GROUP_MINIMUMS: [u8; 0x18] = [
 /// own and none foreign, its squad is topped up in the slot's block (`get_id_block` with 0, 0;
 /// `top_up_club_squad(club, staff, player, 0, 0)`). The slot takes the club.
 /// Original: `VIRTUAL_STAFF::fill_viewed_club_squad` (0x90d4f0, virtual_staff.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn fill_viewed_club_squad(this: usize, club: usize) {
+pub(crate) unsafe extern "thiscall" fn fill_viewed_club_squad(this: u32, club: u32) {
     use virtual_fixture_fns as vf;
     let slot = current_viewed_club_slot();
-    let viewed = (this as isize + vf::VIEWED_CLUBS as isize + slot as isize * 4) as usize;
-    let relocate: unsafe extern "thiscall" fn(usize, usize, u32, u32) = core::mem::transmute(vf::RELOCATE_VIRTUAL_PLAYERS);
+    let viewed = (this as i32 + vf::VIEWED_CLUBS as i32 + slot as i32 * 4) as u32;
+    let relocate: unsafe extern "thiscall" fn(u32, u32, u32, u32) = core::mem::transmute(vf::RELOCATE_VIRTUAL_PLAYERS as usize);
     if read_usize(viewed) == club && viewed_club_virtual_players(Club(club)) == Some(true) {
         return;
     }
@@ -929,7 +929,7 @@ pub(crate) unsafe extern "thiscall" fn fill_viewed_club_squad(this: usize, club:
             let home = (Fixture(read_usize(node)).home_club().addr() == old) as u32;
             let (staff_id, player_id) = virtual_id_block(this, read_u16(node + 4) as u32, 1, home);
             relocate(this, old, staff_id, player_id);
-        } else if let Some(k) = (0..0x10i16).find(|&k| k != slot && read_usize(this + vf::VIEWED_CLUBS + k as usize * 4) == old) {
+        } else if let Some(k) = (0..0x10i16).find(|&k| k != slot && read_usize(this + vf::VIEWED_CLUBS + k as u32 * 4) == old) {
             covered!("sx21b_9 old club kept in another viewed block");
             let (staff_id, player_id) = virtual_id_block(this, k as u32, 0, 0);
             relocate(this, old, staff_id, player_id);
@@ -941,7 +941,7 @@ pub(crate) unsafe extern "thiscall" fn fill_viewed_club_squad(this: usize, club:
     if viewed_club_virtual_players(Club(club)) != Some(true) {
         covered!("sx21b_9 viewed club topped up");
         let (staff_id, player_id) = virtual_id_block(this, slot as i32 as u32, 0, 0);
-        let top_up: unsafe extern "thiscall" fn(usize, usize, u32, u32, usize, u32) = core::mem::transmute(vf::TOP_UP_CLUB_SQUAD);
+        let top_up: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32) = core::mem::transmute(vf::TOP_UP_CLUB_SQUAD as usize);
         top_up(this, club, staff_id, player_id, 0, 0);
     }
     write_usize(viewed, club);
@@ -949,9 +949,9 @@ pub(crate) unsafe extern "thiscall" fn fill_viewed_club_squad(this: usize, club:
 
 /// Comparer for `fill_viewed_club_squad`: it creates and moves virtual players (the generator, the records), so only
 /// the original runs; then the manager's slot must hold the club.
-pub(crate) unsafe extern "thiscall" fn compare_fill_viewed_club_squad(this: usize, club: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_FILL_VIEWED_CLUB_SQUAD)(this, club);
-    let at = read_usize((this as isize + virtual_fixture_fns::VIEWED_CLUBS as isize + current_viewed_club_slot() as isize * 4) as usize);
+pub(crate) unsafe extern "thiscall" fn compare_fill_viewed_club_squad(this: u32, club: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_FILL_VIEWED_CLUB_SQUAD as u32)(this, club);
+    let at = read_usize((this as i32 + virtual_fixture_fns::VIEWED_CLUBS as i32 + current_viewed_club_slot() as i32 * 4) as u32);
     SCOREBOARD.record(at == club, || format!("fill_viewed_club_squad (club screen): club {:#x}, the slot holds {:#x}", club, at));
 }
 
@@ -979,13 +979,13 @@ pub(crate) const PARALLEL_SLOT_FIRST: i16 = -4;
 
 /// How many fixture blocks of 50 virtual rows fit after the original's 0x52d in both the staff and the player data
 /// tables (the rows the loading allocates beyond, `PARALLEL_VIRTUAL_ROWS`): how many matches can be played at once.
-pub(crate) unsafe fn parallel_fixture_blocks() -> usize {
-    let spare = |table: usize, count: usize, size: usize| {
+pub(crate) unsafe fn parallel_fixture_blocks() -> u32 {
+    let spare = |table: u32, count: u32, size: u32| {
         let p = read_usize(table);
         if p == 0 {
             return 0;
         }
-        (crate::vc6crt::msize(p) / size).saturating_sub(read_i32(count).max(0) as usize + 0x52d)
+        (crate::vc6crt::msize(p) / size).saturating_sub(read_i32(count).max(0) as u32 + 0x52d)
     };
     spare(G_STAFF_TABLE, G_STAFF_COUNT, staff::SIZE).min(spare(G_PLAYER_DATA_TABLE, G_PLAYER_DATA_COUNT, 0x46)) / 50
 }

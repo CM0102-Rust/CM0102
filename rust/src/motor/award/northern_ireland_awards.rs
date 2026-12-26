@@ -3,8 +3,8 @@ use super::*;
 /// Builds the Northern Irish awards (`nation_awards_construct` with `NORTHERN_IRELAND_AWARDS`): the saved awards with a
 /// file, else the month ratings and `NorthernIrelandAwards::init_awards(file)`. Returns this.
 /// Original: `NorthernIrelandAwards::NorthernIrelandAwards` (0x792d80, northern_ireland_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn northern_ireland_awards_construct(this: usize, file: usize) -> usize {
-    nation_awards_construct(this, &NORTHERN_IRELAND_AWARDS, file, core::mem::transmute(FN_NORTHERN_IRELAND_AWARDS_INIT))
+pub(crate) unsafe extern "thiscall" fn northern_ireland_awards_construct(this: u32, file: u32) -> u32 {
+    nation_awards_construct(this, &NORTHERN_IRELAND_AWARDS, file, core::mem::transmute(FN_NORTHERN_IRELAND_AWARDS_INIT as usize))
 }
 
 /// Builds the thirteen Northern Irish awards (`nation_awards_build`, the error box at line 0x7a), kind 1, no scope: the
@@ -14,15 +14,15 @@ pub(crate) unsafe extern "thiscall" fn northern_ireland_awards_construct(this: u
 /// month (a month award from August of the current year to April of the next, 2000/1000); and of the First Division
 /// the same (500/250, 500/200, 500/250, 500/250, 1000/500, 500/300).
 /// Original: `NorthernIrelandAwards::init_awards` (0x792ec0, northern_ireland_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn northern_ireland_awards_init(this: usize, file: usize) {
+pub(crate) unsafe extern "thiscall" fn northern_ireland_awards_init(this: u32, file: u32) {
     let y = read_u16(G_CURRENT_DATE_YEAR) as u32;
     let n = read_u32(this + nation_awards_fields::NATION_ID);
     let f = file as u32;
-    let k = |key: usize| read_u32(key);
+    let k = |key: u32| read_u32(key);
     let (prem, first) = (k(KEY_CLUB_COMP_NORTHERN_IRELAND_PREMIER_DIVISION), k(KEY_CLUB_COMP_NORTHERN_IRELAND_FIRST_DIVISION));
-    let year = |i: u32, key: usize, national: u32, world: u32, comp: u32, option: u32, players: u32| AwardSpec::Year([n, i, k(key), national, world, comp, 1, 0, option, f, players]);
-    let team = |i: u32, key: usize, national: u32, world: u32, comp: u32| AwardSpec::Team([n, i, k(key), national, world, comp, 1, 0, f, 1]);
-    let month = |i: u32, key: usize, national: u32, world: u32, comp: u32| AwardSpec::Month([n, i, k(key), national, world, comp, 7, y, 3, y + 1, f, 0]);
+    let year = |i: u32, key: u32, national: u32, world: u32, comp: u32, option: u32, players: u32| AwardSpec::Year([n, i, k(key), national, world, comp, 1, 0, option, f, players]);
+    let team = |i: u32, key: u32, national: u32, world: u32, comp: u32| AwardSpec::Team([n, i, k(key), national, world, comp, 1, 0, f, 1]);
+    let month = |i: u32, key: u32, national: u32, world: u32, comp: u32| AwardSpec::Month([n, i, k(key), national, world, comp, 7, y, 3, y + 1, f, 0]);
     let specs = [
         year(0, KEY_STAFF_COMP_N_IRISH_PLAYER_OF_THE_YEAR, 3000, 1500, u32::MAX, 0, 1),
         team(1, KEY_STAFF_COMP_N_IRISH_PREMIER_DIVISION_TEAM_OF_THE_WEE, 1000, 500, prem),
@@ -48,7 +48,7 @@ pub(crate) unsafe extern "thiscall" fn northern_ireland_awards_init(this: usize,
 /// stats and its manager of the year. Every day, on the nation's season end day (`is_season_end_day`), the two managers
 /// of the month move on (`month_award_start_new_season` with today's year); then the base daily update.
 /// Original: `NorthernIrelandAwards::daily_update` (0x793460, northern_ireland_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn northern_ireland_awards_daily_update(this: usize, today: usize) {
+pub(crate) unsafe extern "thiscall" fn northern_ireland_awards_daily_update(this: u32, today: u32) {
     if awards_day_is(today, 0x14, 4) {
         covered!("sx04c_5 northern irish awards day");
         let ni = read_i32(KEY_NATION_NORTHERN_IRELAND);
@@ -69,37 +69,37 @@ pub(crate) unsafe extern "thiscall" fn northern_ireland_awards_daily_update(this
     nation_awards_base_daily_update(this, today);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_northern_ireland_awards_construct(this: usize, file: usize) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_NORTHERN_IRELAND_AWARDS_CONSTRUCT)(this, file);
+pub(crate) unsafe extern "thiscall" fn compare_northern_ireland_awards_construct(this: u32, file: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_NORTHERN_IRELAND_AWARDS_CONSTRUCT as u32)(this, file);
     compare_nation_awards_built(r, this, file, &NORTHERN_IRELAND_AWARDS, 13, "northern_ireland_awards_construct")
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_northern_ireland_awards_init(this: usize, file: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_NORTHERN_IRELAND_AWARDS_INIT);
+pub(crate) unsafe extern "thiscall" fn compare_northern_ireland_awards_init(this: u32, file: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_NORTHERN_IRELAND_AWARDS_INIT as u32);
     compare_nation_awards_init(this, || o(this, file), "northern_ireland_awards_init");
 }
 
 /// Comparer for `northern_ireland_awards_daily_update`: the awards cannot be given twice; only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_northern_ireland_awards_daily_update(this: usize, today: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_NORTHERN_IRELAND_AWARDS_DAILY_UPDATE)(this, today)
+pub(crate) unsafe extern "thiscall" fn compare_northern_ireland_awards_daily_update(this: u32, today: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_NORTHERN_IRELAND_AWARDS_DAILY_UPDATE as u32)(this, today)
 }
 
 /// The Northern Irish month: the manager of the month (`award_month_manager`) of the Premier Division (award 6) and of
 /// the First Division (award 12).
 /// Original: `NorthernIrelandAwards::on_month_change` (0x793630, northern_ireland_awards.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn northern_ireland_awards_on_month_change(this: usize) {
+pub(crate) unsafe extern "thiscall" fn northern_ireland_awards_on_month_change(this: u32) {
     covered!("sx04c_6 northern irish managers of the month");
     award_month_manager(nation_award(this, 6), KEY_CLUB_COMP_NORTHERN_IRELAND_PREMIER_DIVISION);
     award_month_manager(nation_award(this, 12), KEY_CLUB_COMP_NORTHERN_IRELAND_FIRST_DIVISION);
 }
 
 /// Comparer for `northern_ireland_awards_on_month_change`: the awards cannot be given twice; only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_northern_ireland_awards_on_month_change(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_NORTHERN_IRELAND_AWARDS_ON_MONTH_CHANGE)(this)
+pub(crate) unsafe extern "thiscall" fn compare_northern_ireland_awards_on_month_change(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_NORTHERN_IRELAND_AWARDS_ON_MONTH_CHANGE as u32)(this)
 }
 
 /// `NorthernIrelandAwards::init_awards(file)` (0x792ec0, thiscall, ret 4), through its hook.
-pub(crate) const FN_NORTHERN_IRELAND_AWARDS_INIT: usize = 0x792ec0;
+pub(crate) const FN_NORTHERN_IRELAND_AWARDS_INIT: u32 = 0x792ec0;
 
 /// The Northern Irish awards' class: the vtable 0x96df88, Northern Ireland (`KEY_NATION_NORTHERN_IRELAND`), nation id
 /// 0x19, type 1, with month ratings (the error box at line 0x52 when they cannot be built).
@@ -108,21 +108,21 @@ pub(crate) const NORTHERN_IRELAND_AWARDS: NationAwardsClass = NationAwardsClass 
 
 /// Northern Ireland's two divisions: the competition key and the first slot of the division's block (team of the
 /// week, player, young player, top goalscorer, manager of the year, manager of the month).
-pub(crate) const NORTHERN_IRELAND_DIVISIONS: [(usize, usize); 2] = [(KEY_CLUB_COMP_NORTHERN_IRELAND_PREMIER_DIVISION, 1), (KEY_CLUB_COMP_NORTHERN_IRELAND_FIRST_DIVISION, 7)];
+pub(crate) const NORTHERN_IRELAND_DIVISIONS: [(u32, u32); 2] = [(KEY_CLUB_COMP_NORTHERN_IRELAND_PREMIER_DIVISION, 1), (KEY_CLUB_COMP_NORTHERN_IRELAND_FIRST_DIVISION, 7)];
 
 /// "E:\dev\CM3\cm3 00-01\cm3\code\award\northern_ireland_awards.cpp" (the error boxes).
-pub(crate) const NORTHERN_IRELAND_AWARDS_CPP: usize = 0xa697b4;
+pub(crate) const NORTHERN_IRELAND_AWARDS_CPP: u32 = 0xa697b4;
 
 /// Builds the team of the week of a team award of Northern Ireland: only for the Premier and First Division teams of the week (awards 1 and 7) (`NORTHERN_IRELAND_TEAMS_OF_THE_WEEK`).
 /// Original: `NorthernIrelandAwards::update_team_of_the_week` (0x7936b0, northern_ireland_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn northern_ireland_awards_team_of_the_week(this: usize, award: usize) {
+pub(crate) unsafe extern "thiscall" fn northern_ireland_awards_team_of_the_week(this: u32, award: u32) {
     nation_awards_team_of_the_week_of(this, award, &NORTHERN_IRELAND_TEAMS_OF_THE_WEEK);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_northern_ireland_awards_team_of_the_week(this: usize, award: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_NORTHERN_IRELAND_AWARDS_TEAM_OF_THE_WEEK);
+pub(crate) unsafe extern "thiscall" fn compare_northern_ireland_awards_team_of_the_week(this: u32, award: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_NORTHERN_IRELAND_AWARDS_TEAM_OF_THE_WEEK as u32);
     compare_team_of_the_week_of(this, award, &NORTHERN_IRELAND_TEAMS_OF_THE_WEEK, || o(this, award), "northern_ireland_awards_team_of_the_week");
 }
 
 /// The team awards of Northern Ireland: the Premier and First Division teams of the week (awards 1 and 7).
-pub(crate) const NORTHERN_IRELAND_TEAMS_OF_THE_WEEK: [usize; 2] = [1, 7];
+pub(crate) const NORTHERN_IRELAND_TEAMS_OF_THE_WEEK: [u32; 2] = [1, 7];

@@ -5,8 +5,8 @@ use super::*;
 /// `official_stats::LAST_GRADE` the last grade, `official_stats::MATCHES` the matches and +4 the average
 /// (`official_stats::GRADE_SUM` / `official_stats::MATCHES`, float). Compared side by side (the record)
 /// Original: `record_referee_grade` (0x79ce10, officials_manager.cpp (208 bytes), thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn record_referee_grade(this: usize, r: *const u8) {
-    let base = *(this as *const usize);
+pub(crate) unsafe extern "thiscall" fn record_referee_grade(this: u32, r: *const u8) {
+    let base = *(this as *const u32);
     if base == 0 || r.is_null() {
         return;
     }
@@ -14,7 +14,7 @@ pub(crate) unsafe extern "thiscall" fn record_referee_grade(this: usize, r: *con
     if id < 0 || id >= *(G_OFFICIAL_COUNT as *const i32) {
         return;
     }
-    let f = base + id as usize * 17;
+    let f = base + id as u32 * 17;
     *((f + official_stats::CARDS) as *mut u8) = (*((f + official_stats::CARDS) as *mut u8)).wrapping_add(*r.add(4));
     *((f + 8) as *mut i16) = (*((f + 8) as *mut i16)).wrapping_add(*r.add(5) as i8 as i16);
     *((f + official_stats::GRADE_SUM) as *mut i16) = (*((f + official_stats::GRADE_SUM) as *mut i16)).wrapping_add(*r.add(6) as i8 as i16);
@@ -26,40 +26,40 @@ pub(crate) unsafe extern "thiscall" fn record_referee_grade(this: usize, r: *con
 }
 
 /// Region of the official's 17-byte record that `record_referee_grade` touches (empty if id invalid).
-pub(crate) unsafe fn official_record_region(manager: usize, id: i32) -> Vec<(usize, usize)> {
+pub(crate) unsafe fn official_record_region(manager: u32, id: i32) -> Vec<(u32, u32)> {
     let base = read_usize(manager);
     if base == 0 || id < 0 || id >= read_i32(G_OFFICIAL_COUNT) {
         return Vec::new();
     }
-    vec![(base + id as usize * 17, 17)]
+    vec![(base + id as u32 * 17, 17)]
 }
 
 /// Record of official i (0x2b bytes in [0xae23e8]).
-pub(crate) unsafe fn official_record(i: i32) -> usize {
-    read_usize(G_OFFICIAL_TABLE).wrapping_add((i as isize * 0x2b) as usize)
+pub(crate) unsafe fn official_record(i: i32) -> u32 {
+    read_usize(G_OFFICIAL_TABLE).wrapping_add((i as i32 * 0x2b) as u32)
 }
 
 /// Original's fatal out-of-memory end: box at officials_manager.cpp line, cleanup and exit(-1).
 pub(crate) unsafe fn officials_out_of_memory(row: u32) -> ! {
     show_error_at(0xa6a22c, row);
-    let exit: unsafe extern "C" fn(i32) -> ! = core::mem::transmute(FN_CRT_EXIT);
+    let exit: unsafe extern "C" fn(i32) -> ! = core::mem::transmute(FN_CRT_EXIT as usize);
     exe::game_fatal_cleanup();
     exe::shared_noop_ret0_5a8f60();
     exit(-1)
 }
 
 /// Calls the game's qsort (`exe::crt_qsort`) with the given comparison routine.
-pub(crate) unsafe fn officials_manager_crt_qsort(base: usize, n: u32, size: u32, cmp: usize) {
+pub(crate) unsafe fn officials_manager_crt_qsort(base: u32, n: u32, size: u32, cmp: u32) {
     exe::crt_qsort(base, n, size, cmp);
 }
 
 /// Calls the game's calloc (`exe::crt_calloc`).
-pub(crate) unsafe fn crt_calloc(n: u32, size: u32) -> usize {
+pub(crate) unsafe fn crt_calloc(n: u32, size: u32) -> u32 {
     exe::crt_calloc(n, size)
 }
 
 /// Calls the game's free (`exe::crt_free`).
-pub(crate) unsafe fn crt_free(p: usize) {
+pub(crate) unsafe fn crt_free(p: u32) {
     exe::crt_free(p);
 }
 
@@ -81,7 +81,7 @@ pub(crate) unsafe fn crt_free(p: usize) {
 /// sorted (qsort `officials_manager_compare_comp_level`) with each one's share; `officials_manager_fields::BUSY_COUNT`
 /// the count and `officials_manager_fields::BUSY_FLAGS` the flags (calloc).
 /// Original: `OfficialsManager::set_up_officials` (0x79bf60, officials_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn set_up_officials(this: usize) {
+pub(crate) unsafe extern "thiscall" fn set_up_officials(this: u32) {
     exe::officials_manager_validate_officials();
     officials_manager_crt_qsort(read_usize(G_OFFICIAL_TABLE), read_i32(G_OFFICIAL_COUNT) as u32, 0x2b, 0x79d4e0);
     let n = read_i32(G_OFFICIAL_COUNT);
@@ -97,7 +97,7 @@ pub(crate) unsafe extern "thiscall" fn set_up_officials(this: usize) {
                 current = nation;
                 continue;
             }
-            let m = (marks + i as usize) as *mut u8;
+            let m = (marks + i as u32) as *mut u8;
             if nation == 0 {
                 *m = 0;
                 continue;
@@ -117,7 +117,7 @@ pub(crate) unsafe extern "thiscall" fn set_up_officials(this: usize) {
     let mut dst = new;
     let mut i = 0i32;
     while i < read_i32(G_OFFICIAL_COUNT) {
-        if read_u8(marks + i as usize) != 0 {
+        if read_u8(marks + i as u32) != 0 {
             exe::official_operator_3d(dst, official_record(i));
             dst += 0x2b;
         }
@@ -133,7 +133,7 @@ pub(crate) unsafe extern "thiscall" fn set_up_officials(this: usize) {
         officials_out_of_memory(0x1ff);
     }
     for k in 0..nations.max(0) {
-        let b = blocos + k as usize * 0x102;
+        let b = blocos + k as u32 * 0x102;
         write_i16(b + officials_nation_block::COMP_COUNT, 0);
         write_u32(b + officials_nation_block::REFEREE_COUNT, 0);
         write_u32(b + officials_nation_block::FIRST_REFEREE, 1_000_000);
@@ -148,10 +148,10 @@ pub(crate) unsafe extern "thiscall" fn set_up_officials(this: usize) {
         }
     }
     for k in 0..read_i32(G_COMP_OBJECT_COUNT).max(0) {
-        if read_usize(read_usize(G_COMP_OBJECT_TABLE) + 4 * k as usize) == 0 || exe::comp_util_is_league_division(k) == 0 {
+        if read_usize(read_usize(G_COMP_OBJECT_TABLE) + 4 * k as u32) == 0 || exe::comp_util_is_league_division(k) == 0 {
             continue;
         }
-        let comp = Competition(read_usize(G_CLUB_COMP_TABLE).wrapping_add(k as usize * 0x6b));
+        let comp = Competition(read_usize(G_CLUB_COMP_TABLE).wrapping_add(k as u32 * 0x6b));
         if exe::friendly_is_friendly_competition(read_usize(G_FRIENDLY), comp) != 0 {
             continue;
         }
@@ -159,16 +159,16 @@ pub(crate) unsafe extern "thiscall" fn set_up_officials(this: usize) {
         if nation.is_null() {
             continue;
         }
-        let b = blocos.wrapping_add((read_i32(nation.addr()) as isize * 0x102) as usize);
+        let b = blocos.wrapping_add((read_i32(nation.addr()) as i32 * 0x102) as u32);
         // fix (DEFEITOS_DO_ORIGINAL 0x79bf60): the block has 15 slots and the original writes the 16th into the next
         // nation's block; as the CLZ.DLL does, the extra league gets no slot and takes the nation's general band
         if read_i16(b + officials_nation_block::COMP_COUNT) >= 0xf {
             fixed!("0x79bf60", "league {} beyond the 15 slots of its nation: no slot", k);
             continue;
         }
-        let v = b.wrapping_add((read_i16(b + officials_nation_block::COMP_COUNT) as isize * 0x10) as usize);
+        let v = b.wrapping_add((read_i16(b + officials_nation_block::COMP_COUNT) as i32 * 0x10) as u32);
         write_u32(v + 0x1e, k as u32);
-        let request = read_i16(read_usize(read_usize(G_COMP_OBJECT_TABLE) + 4 * k as usize) + league::CLUB_COUNT) as i32 / 2 + 0xa; // cqg9: the slot request
+        let request = read_i16(read_usize(read_usize(G_COMP_OBJECT_TABLE) + 4 * k as u32) + league::CLUB_COUNT) as i32 / 2 + 0xa; // cqg9: the slot request
         covered!("cqg_9 competition slot");
         write_u32(v + 0x1a, request as u32);
         if read_i32(v + 0x1a) > read_i32(b + officials_nation_block::DEMAND) {
@@ -177,12 +177,12 @@ pub(crate) unsafe extern "thiscall" fn set_up_officials(this: usize) {
         write_i16(b + officials_nation_block::COMP_COUNT, read_i16(b + officials_nation_block::COMP_COUNT).wrapping_add(1));
     }
     for i in 0..read_i32(G_OFFICIAL_COUNT).max(0) {
-        let b = blocos.wrapping_add((read_i32(read_usize(official_record(i) + official::NATION)) as isize * 0x102) as usize);
+        let b = blocos.wrapping_add((read_i32(read_usize(official_record(i) + official::NATION)) as i32 * 0x102) as u32);
         write_u32(b + officials_nation_block::REFEREE_COUNT, read_usize(b + officials_nation_block::REFEREE_COUNT).wrapping_add(1) as u32);
     }
     for k in 0..read_i32(G_NATION_COUNT).max(0) {
-        let b = blocos + k as usize * 0x102;
-        let nation = read_usize(G_NATION_TABLE).wrapping_add(k as usize * nation::SIZE);
+        let b = blocos + k as u32 * 0x102;
+        let nation = read_usize(G_NATION_TABLE).wrapping_add(k as u32 * nation::SIZE);
         let c = read_i16(b + officials_nation_block::COMP_COUNT);
         if c > 0 {
             write_u32(b + officials_nation_block::DEMAND, (c as i32).wrapping_mul(read_i32(b + officials_nation_block::DEMAND)) as u32);
@@ -195,7 +195,7 @@ pub(crate) unsafe extern "thiscall" fn set_up_officials(this: usize) {
                 write_i16(nation + nation::REPUTATION, 1);
             }
             exe::officials_manager_add_random_officials((read_i16(nation + nation::REPUTATION) as i32).min(5), nation);
-            write_u32(b + officials_nation_block::REFEREE_COUNT, (read_i16(read_usize(G_NATION_TABLE).wrapping_add(k as usize * nation::SIZE) + nation::REPUTATION) as i32).min(5) as u32);
+            write_u32(b + officials_nation_block::REFEREE_COUNT, (read_i16(read_usize(G_NATION_TABLE).wrapping_add(k as u32 * nation::SIZE) + nation::REPUTATION) as i32).min(5) as u32);
         }
     }
     for i in 0..read_i32(G_OFFICIAL_COUNT).max(0) {
@@ -203,13 +203,13 @@ pub(crate) unsafe extern "thiscall" fn set_up_officials(this: usize) {
     }
     for i in 0..read_i32(G_OFFICIAL_COUNT).max(0) {
         let r = official_record(i);
-        let b = blocos.wrapping_add((read_i32(read_usize(r + official::NATION)) as isize * 0x102) as usize);
+        let b = blocos.wrapping_add((read_i32(read_usize(r + official::NATION)) as i32 * 0x102) as u32);
         if read_i32(r) < read_i32(b + officials_nation_block::FIRST_REFEREE) {
             write_u32(b + officials_nation_block::FIRST_REFEREE, read_usize(r) as u32);
         }
     }
     for k in 0..read_i32(G_NATION_COUNT).max(0) {
-        let b = read_usize(this + officials_manager_fields::NATION_BLOCKS) + k as usize * 0x102;
+        let b = read_usize(this + officials_manager_fields::NATION_BLOCKS) + k as u32 * 0x102;
         let c = read_i16(b + officials_nation_block::COMP_COUNT);
         if c == 0 {
             continue;
@@ -219,9 +219,9 @@ pub(crate) unsafe extern "thiscall" fn set_up_officials(this: usize) {
         while j < read_i16(b + officials_nation_block::COMP_COUNT) as i32 {
             let c = read_i16(b + officials_nation_block::COMP_COUNT) as i32;
             covered!("cqg_9 part of the slot");
-            write_u32(b + 0x16 + 16 * j as usize, (read_i32(b + officials_nation_block::REFEREE_COUNT) / c) as u32); // cqg9: the share of each slot
+            write_u32(b + 0x16 + 16 * j as u32, (read_i32(b + officials_nation_block::REFEREE_COUNT) / c) as u32); // cqg9: the share of each slot
             let c = read_i16(b + officials_nation_block::COMP_COUNT) as i32;
-            write_u32(b + officials_nation_block::COMP_SLOTS + 16 * j as usize, (read_i32(b + officials_nation_block::REFEREE_COUNT).wrapping_mul(j) / c).wrapping_add(read_i32(b + officials_nation_block::FIRST_REFEREE)) as u32);
+            write_u32(b + officials_nation_block::COMP_SLOTS + 16 * j as u32, (read_i32(b + officials_nation_block::REFEREE_COUNT).wrapping_mul(j) / c).wrapping_add(read_i32(b + officials_nation_block::FIRST_REFEREE)) as u32);
             j += 1;
         }
     }
@@ -241,7 +241,7 @@ pub(crate) unsafe extern "thiscall" fn set_up_officials(this: usize) {
 /// outside 0..`G_CLUB_COMP_COUNT`: 1; `b`'s outside: −1; by level (`competition::REPUTATION`, word, of the 0x6b-byte
 /// competition in `G_CLUB_COMP_TABLE`); same level: the difference of the ids.
 /// Original: `officials_manager_compare_comp_level` (0x79d410, officials_manager.cpp, cdecl).
-pub(crate) unsafe extern "C" fn officials_manager_compare_comp_level(a: usize, b: usize) -> i32 {
+pub(crate) unsafe extern "C" fn officials_manager_compare_comp_level(a: u32, b: u32) -> i32 {
     let (ca, cb) = (read_i32(a + officials_comp_slot::COMP_ID), read_i32(b + officials_comp_slot::COMP_ID));
     let max = read_i32(G_CLUB_COMP_COUNT);
     if ca < 0 || ca > max {
@@ -250,9 +250,9 @@ pub(crate) unsafe extern "C" fn officials_manager_compare_comp_level(a: usize, b
     if cb < 0 || cb > max {
         return -1;
     }
-    let base = read_i32(G_CLUB_COMP_TABLE) as u32 as usize;
-    let sa = read_i16(base.wrapping_add((ca as isize * 0x6b + (competition::REPUTATION as isize)) as usize));
-    let signed_byte_at = read_i16(base.wrapping_add((cb as isize * 0x6b + (competition::REPUTATION as isize)) as usize));
+    let base = read_i32(G_CLUB_COMP_TABLE) as u32 as u32;
+    let sa = read_i16(base.wrapping_add((ca as i32 * 0x6b + (competition::REPUTATION as i32)) as u32));
+    let signed_byte_at = read_i16(base.wrapping_add((cb as i32 * 0x6b + (competition::REPUTATION as i32)) as u32));
     if sa == signed_byte_at {
         return ca.wrapping_sub(cb);
     }
@@ -260,13 +260,13 @@ pub(crate) unsafe extern "C" fn officials_manager_compare_comp_level(a: usize, b
 }
 
 /// Official's sorting quality: byte +0x28 x 50 + word +0x22, in 16 bits.
-pub(crate) unsafe fn official_quality(r: usize) -> i16 {
+pub(crate) unsafe fn official_quality(r: u32) -> i16 {
     (read_i8(r + official::REFEREEING) as i16).wrapping_mul(0x32).wrapping_add(read_i16(r + official::REPUTATION)) // cqh7: the quality weight
 }
 
 /// Nation id of the official ([+0x16] + 0).
-pub(crate) unsafe fn official_nation_id(r: usize) -> i32 {
-    read_i32(read_i32(r + official::NATION) as u32 as usize)
+pub(crate) unsafe fn official_nation_id(r: u32) -> i32 {
+    read_i32(read_i32(r + official::NATION) as u32 as u32)
 }
 
 /// Orders the referees by nation and, within it, by quality (+0x28 × 50 + +0x22) from highest to lowest; tie by index,
@@ -275,7 +275,7 @@ pub(crate) unsafe fn official_nation_id(r: usize) -> i32 {
 /// `officials_manager_compare_nation_then_quality_desc(a, b)` (cdecl), the qsort order of `set_up_officials` (those kept per
 /// nation): by nation (id) and, within it, by quality from highest to lowest; tie: `b`'s index +0 minus `a`'s.
 /// Original: `officials_manager_compare_nation_then_quality_desc` (0x79d4e0, officials_manager.cpp, cdecl).
-pub(crate) unsafe extern "C" fn officials_manager_compare_nation_then_quality_desc(a: usize, b: usize) -> i32 {
+pub(crate) unsafe extern "C" fn officials_manager_compare_nation_then_quality_desc(a: u32, b: u32) -> i32 {
     let (na, nb) = (official_nation_id(a), official_nation_id(b));
     if na != nb {
         return na.wrapping_sub(nb);
@@ -293,7 +293,7 @@ pub(crate) unsafe extern "C" fn officials_manager_compare_nation_then_quality_de
 /// `officials_manager_compare_nation_then_quality_asc(a, b)` (cdecl), the qsort order of `officials_manager_add_random_officials` (after the new
 /// referees): by nation and by quality from lowest to highest; tie: `a`'s index +0 minus `b`'s.
 /// Original: `officials_manager_compare_nation_then_quality_asc` (0x79d480, officials_manager.cpp, cdecl).
-pub(crate) unsafe extern "C" fn officials_manager_compare_nation_then_quality_asc(a: usize, b: usize) -> i32 {
+pub(crate) unsafe extern "C" fn officials_manager_compare_nation_then_quality_asc(a: u32, b: u32) -> i32 {
     let (na, nb) = (official_nation_id(a), official_nation_id(b));
     if na != nb {
         return na.wrapping_sub(nb);
@@ -307,8 +307,8 @@ pub(crate) unsafe extern "C" fn officials_manager_compare_nation_then_quality_as
 }
 
 /// The nation's officials block in the manager (0x102 bytes in [this+0xc]: counts, first index, league bands).
-pub(crate) unsafe fn nation_officials_block(this: usize, nation: i32) -> usize {
-    read_usize(this + officials_manager_fields::NATION_BLOCKS).wrapping_add(nation.wrapping_mul(0x102) as usize)
+pub(crate) unsafe fn nation_officials_block(this: u32, nation: i32) -> u32 {
+    read_usize(this + officials_manager_fields::NATION_BLOCKS).wrapping_add(nation.wrapping_mul(0x102) as u32)
 }
 
 /// Nation id of the club (+0x53), or None without nation.
@@ -331,7 +331,7 @@ pub(crate) unsafe fn officials_manager_club_nation_id(club: Club) -> Option<i32>
 /// `officials_manager_fields::BUSY_FLAGS`): the next in the range, wrapping around; all busy, the drawn one. Writes the
 /// index (word) and returns 1 in al (the rest of eax with the index, as in the original).
 /// Original: `OfficialsManager::choose_match_official` (0x79c7b0, officials_manager.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn choose_match_official(this: usize, game: usize, out: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn choose_match_official(this: u32, game: u32, out: u32) -> u32 {
     let game = Fixture(game);
     if read_i32(game.addr()) == -2 {
         return 0xffff_ff00;
@@ -350,7 +350,7 @@ pub(crate) unsafe extern "thiscall" fn choose_match_official(this: usize, game: 
         if exe::friendly_is_friendly_competition(read_usize(G_FRIENDLY), comp) != 0 {
             band_of_nation(read_i32(home.nation().addr())) // like the original, without checking the nation
         } else {
-            let c = Cup(read_usize(read_usize(G_COMP_OBJECT_TABLE).wrapping_add(read_i32(comp.addr()).wrapping_mul(4) as usize)));
+            let c = Cup(read_usize(read_usize(G_COMP_OBJECT_TABLE).wrapping_add(read_i32(comp.addr()).wrapping_mul(4) as u32)));
             if c.is_null() {
                 band_of_nation(officials_manager_club_nation_id(home).unwrap_or_else(|| random(nations)))
             } else {
@@ -372,7 +372,7 @@ pub(crate) unsafe extern "thiscall" fn choose_match_official(this: usize, game: 
                     let start = random(nations);
                     let mut k = start;
                     loop {
-                        let nation = read_usize(G_NATION_TABLE).wrapping_add(k.wrapping_mul(0x122) as usize);
+                        let nation = read_usize(G_NATION_TABLE).wrapping_add(k.wrapping_mul(0x122) as u32);
                         let cont = read_usize(nation + nation::CONTINENT);
                         if cont != 0 && read_i32(cont) == continent
                             && officials_manager_club_nation_id(home) != Some(read_i32(nation))
@@ -405,7 +405,7 @@ pub(crate) unsafe extern "thiscall" fn choose_match_official(this: usize, game: 
                     let b = nation_officials_block(this, nation_id);
                     let id = read_i32(comp.addr());
                     let mut found = None;
-                    for f in 0..read_i16(b + officials_nation_block::COMP_COUNT).max(0) as usize {
+                    for f in 0..read_i16(b + officials_nation_block::COMP_COUNT).max(0) as u32 {
                         let e = b + officials_nation_block::COMP_SLOTS + f * 0x10;
                         if read_i32(e + officials_comp_slot::COMP_ID) == id {
                             found = Some((read_i32(e), read_i32(e + officials_comp_slot::SHARE)));
@@ -429,7 +429,7 @@ pub(crate) unsafe extern "thiscall" fn choose_match_official(this: usize, game: 
         ini.wrapping_add(random(n.wrapping_sub(1))) // cpy8: the random draw within the band
     };
     let occupied = |k: i32| {
-        let sheet = read_usize(G_OFFICIAL_TABLE).wrapping_add(k.wrapping_mul(0x2b) as usize);
+        let sheet = read_usize(G_OFFICIAL_TABLE).wrapping_add(k.wrapping_mul(0x2b) as u32);
         read_u8(read_usize(this + officials_manager_fields::BUSY_FLAGS).wrapping_add(read_usize(sheet))) != 0
     };
     let mut k = drawn;
@@ -454,10 +454,10 @@ pub(crate) unsafe extern "thiscall" fn choose_match_official(this: usize, game: 
 /// `officials_manager_fields::BUSY_FLAGS` (the count and the vector re-read at each step). Returns the count (0 if not
 /// positive), like the original's eax.
 /// Original: `OfficialsManager::clear_busy_flags` (0x79bf40, officials_manager.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn clear_busy_flags(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn clear_busy_flags(this: u32) -> u32 {
     let mut i = 0i32;
     while i < read_i32(this + officials_manager_fields::BUSY_COUNT) {
-        write_u8(read_usize(this + officials_manager_fields::BUSY_FLAGS).wrapping_add(i as usize), 0);
+        write_u8(read_usize(this + officials_manager_fields::BUSY_FLAGS).wrapping_add(i as u32), 0);
         i += 1;
     }
     i as u32
@@ -477,12 +477,12 @@ pub(crate) unsafe extern "thiscall" fn clear_busy_flags(this: usize) -> u32 {
 /// `official_stats::MATCHES`, `official_stats::CARDS`; the `add eax, 0x11` at 0x79d149 stays inside the loop). Returns
 /// 1 (only al counts).
 /// Original: `OfficialsManager::renew_officials` (0x79cee0, officials_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn renew_officials(this: usize, comp: usize) -> u8 {
+pub(crate) unsafe extern "thiscall" fn renew_officials(this: u32, comp: u32) -> u8 {
     let comp = Competition(comp);
     if comp.is_null() {
         return 0;
     }
-    let c = Cup(read_usize(read_usize(G_COMP_OBJECT_TABLE).wrapping_add(read_i32(comp.addr()).wrapping_mul(4) as usize)));
+    let c = Cup(read_usize(read_usize(G_COMP_OBJECT_TABLE).wrapping_add(read_i32(comp.addr()).wrapping_mul(4) as u32)));
     if c.is_null() || c.club_sides() == 4 || c.club_sides() == 2 {
         return 0;
     }
@@ -492,7 +492,7 @@ pub(crate) unsafe extern "thiscall" fn renew_officials(this: usize, comp: usize)
     let nation_id = if !comp.nation().is_null() { read_i32(comp.nation().addr()) } else { random(read_i32(G_NATION_COUNT)) };
     let b = nation_officials_block(this, nation_id);
     let mut band = None;
-    for f in 0..read_i16(b + officials_nation_block::COMP_COUNT).max(0) as usize {
+    for f in 0..read_i16(b + officials_nation_block::COMP_COUNT).max(0) as u32 {
         let e = b + officials_nation_block::COMP_SLOTS + f * 0x10;
         if read_i32(e + officials_comp_slot::COMP_ID) == read_i32(comp.addr()) {
             band = Some((read_i32(e), read_i32(e + officials_comp_slot::SHARE)));
@@ -501,7 +501,7 @@ pub(crate) unsafe extern "thiscall" fn renew_officials(this: usize, comp: usize)
     }
     let (ini, n) = band.unwrap_or((read_i32(b + officials_nation_block::FIRST_REFEREE), read_i32(b + officials_nation_block::REFEREE_COUNT)));
     for k in 0..n.max(0) {
-        let referee = Official(read_usize(G_OFFICIAL_TABLE).wrapping_add(ini.wrapping_add(k).wrapping_mul(0x2b) as usize));
+        let referee = Official(read_usize(G_OFFICIAL_TABLE).wrapping_add(ini.wrapping_add(k).wrapping_mul(0x2b) as u32));
         if referee.is_null() {
             show_error_at(0xa6a22c, 0xa61);
             continue;
@@ -532,7 +532,7 @@ pub(crate) unsafe extern "thiscall" fn renew_officials(this: usize, comp: usize)
         referee.set_birth_day((random(0x154) as u16) as i16);
     }
     for k in 0..n.max(0) {
-        let row = read_usize(this).wrapping_add(ini.wrapping_add(k).wrapping_mul(0x11) as usize);
+        let row = read_usize(this).wrapping_add(ini.wrapping_add(k).wrapping_mul(0x11) as u32);
         write_u8(row + official_stats::CARDS, 0);
         write_u16(row + official_stats::FOULS, 0);
         write_u16(row + official_stats::GRADE_SUM, 0);
@@ -555,7 +555,7 @@ pub(crate) unsafe fn random_byte_plus(n: i32, k: u8) -> u8 {
 /// random draw(300) + 1.
 ///
 /// It does not write `+0` and `+0x10`..`+0x15` (the original routine leaves whatever the realloc brought).
-pub(crate) unsafe fn generate_official(r: usize, nation: Nation) {
+pub(crate) unsafe fn generate_official(r: u32, nation: Nation) {
     write_usize(r + 4, exe::database_pick_first_name_by_weight(nation));
     write_usize(r + 8, exe::database_pick_second_name_by_weight(nation));
     write_usize(r + official::NATION, nation.addr());
@@ -583,7 +583,7 @@ pub(crate) unsafe fn generate_official(r: usize, nation: Nation) {
 /// `G_OFFICIAL_COUNT` and sorts the whole table (qsort `exe::crt_qsort` with
 /// `officials_manager_compare_nation_then_quality_asc`: nation, +0x28 × 50 + +0x22, id).
 /// Original: `officials_manager_add_random_officials` (0x79c5c0, officials_manager.cpp, thiscall (this sem uso), ret 8).
-pub(crate) unsafe extern "thiscall" fn officials_manager_add_random_officials(_this: usize, count: i32, nation: usize) {
+pub(crate) unsafe extern "thiscall" fn officials_manager_add_random_officials(_this: u32, count: i32, nation: u32) {
     let nation = Nation(nation);
     if !nation.is_null() && nation.continent() == 0 {
         return;
@@ -594,7 +594,7 @@ pub(crate) unsafe extern "thiscall" fn officials_manager_add_random_officials(_t
     if t == 0 {
         fatal_error_at(0xa6a22c, 0x342);
     }
-    let mut r = t.wrapping_add(before.wrapping_mul(0x2b) as usize);
+    let mut r = t.wrapping_add(before.wrapping_mul(0x2b) as u32);
     for _ in 0..count.max(0) {
         covered!("cpy_9 new referee");
         generate_official(r, nation);
@@ -607,13 +607,13 @@ pub(crate) unsafe extern "thiscall" fn officials_manager_add_random_officials(_t
 }
 
 /// Does the dry-run generated record match the table record in the fields `officials_manager_add_random_officials` writes (+4..+0x10, +0x16..+0x2b)?
-pub(crate) unsafe fn same_official_record(g: &[u8; 0x2b], f: usize) -> bool {
+pub(crate) unsafe fn same_official_record(g: &[u8; 0x2b], f: u32) -> bool {
     let t = core::slice::from_raw_parts(f as *const u8, 0x2b);
     g[4..0x10] == t[4..0x10] && g[0x16..] == t[0x16..]
 }
 
 /// If an attribute byte is outside 1..20, replaces it with the value from f.
-pub(crate) unsafe fn fix_official_attribute(e: usize, o: usize, f: impl FnOnce() -> u8) {
+pub(crate) unsafe fn fix_official_attribute(e: u32, o: u32, f: impl FnOnce() -> u8) {
     let v = read_u8(e + o) as i8;
     if v <= 0 || v > 0x14 {
         write_u8(e + o, f());
@@ -635,7 +635,7 @@ pub(crate) unsafe extern "C" fn officials_manager_validate_officials() {
     let base = read_usize(G_OFFICIAL_TABLE);
     let mut i = 0i32;
     while i < read_i32(G_OFFICIAL_COUNT) {
-        let e = base.wrapping_add((i as usize).wrapping_mul(0x2b));
+        let e = base.wrapping_add((i as u32).wrapping_mul(0x2b));
         if read_usize(e + official::NATION) == 0 {
             let (n1, n2) = (read_usize(e + 4), read_usize(e + 8));
             let k = if read_i32(n1 + names::NATION) >= 0 {
@@ -645,9 +645,9 @@ pub(crate) unsafe extern "C" fn officials_manager_validate_officials() {
             } else {
                 random(read_i32(G_NATION_COUNT))
             };
-            write_usize(e + official::NATION, read_usize(G_NATION_TABLE).wrapping_add(k.wrapping_mul(0x122) as usize));
+            write_usize(e + official::NATION, read_usize(G_NATION_TABLE).wrapping_add(k.wrapping_mul(0x122) as u32));
         }
-        let away = |o: usize| {
+        let away = |o: u32| {
             let v = read_i16(e + o);
             v <= 0 || v > 0xc8
         };
@@ -661,7 +661,7 @@ pub(crate) unsafe extern "C" fn officials_manager_validate_officials() {
             };
             write_i16(e + official::REPUTATION, v as i8 as i16);
         }
-        for o in [0x1eusize, 0x20] {
+        for o in [0x1eu32, 0x20] {
             if away(o) {
                 covered!("cpy_9 rating fixed");
                 let nation = read_usize(e + official::NATION);
@@ -691,7 +691,7 @@ pub(crate) unsafe extern "C" fn officials_manager_validate_officials() {
         fix_official_attribute(e, 0x2a, || if random(0x64) != 0 { random_byte_plus(0xa, 0xb) } else { random_byte_plus(0xa, 5) });
         let mut limit = [0u8; 8];
         let d = exe::date_date_549f70((limit.as_mut_ptr()) as *mut u8 as *mut [u16; 4], 1, 1, 0x776, (-1) as i32 as u32) as *const u8;
-        let (day, year) = (read_i16(d as usize), read_i16(d as usize + 2) as u16);
+        let (day, year) = (read_i16(d as u32), read_i16(d as u32 + 2) as u16);
         let year_and = read_i16(e + official::BIRTH_YEAR) as u16;
         if year > year_and || (year == year_and && day > read_i16(e + official::BIRTH_DAY)) {
             write_i16(e + official::BIRTH_YEAR, random(10).wrapping_add(0x7a8) as i16);
@@ -707,19 +707,19 @@ pub(crate) unsafe extern "C" fn officials_manager_validate_officials() {
 /// `official::YEAR_OF_BIRTH`, `official::NATION`, `official::CITY`, +0x1e, +0x20, +0x22, the bytes +0x24..+0x2a).
 /// Returns `this`.
 /// Original: `Official::operator=` (0x79c530, officials_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn officials_manager_operator(this: usize, src: usize) -> usize {
-    for o in [0usize, 4, 8] {
+pub(crate) unsafe extern "thiscall" fn officials_manager_operator(this: u32, src: u32) -> u32 {
+    for o in [0u32, 4, 8] {
         write_usize(this + o, read_usize(src + o));
     }
     let mut t = [0u8; 8];
-    exe::date_operator_3d(this + official::BIRTH_DAY, (t.as_mut_ptr()) as usize, src + official::BIRTH_DAY);
+    exe::date_operator_3d(this + official::BIRTH_DAY, (t.as_mut_ptr()) as u32, src + official::BIRTH_DAY);
     write_i16(this + official::YEAR_OF_BIRTH, read_i16(src + official::YEAR_OF_BIRTH));
     write_usize(this + official::NATION, read_usize(src + official::NATION));
     write_usize(this + official::CITY, read_usize(src + official::CITY));
-    for o in [0x1eusize, 0x20, 0x22] {
+    for o in [0x1eu32, 0x20, 0x22] {
         write_i16(this + o, read_i16(src + o));
     }
-    for o in 0x24usize..0x2b {
+    for o in 0x24u32..0x2b {
         write_u8(this + o, read_u8(src + o));
     }
     this
@@ -733,8 +733,8 @@ pub(crate) unsafe extern "thiscall" fn officials_manager_operator(this: usize, s
 /// "Error" box (officials_manager.cpp 0x142, 0x14a) and 0; no referees or an error on writing: the box (0x150, 0x156,
 /// 0x15c, 0x164, 0x16c, 0x174), it closes the item and 0.
 /// Original: `OfficialsManager::save_official_stats` (0x79bb80, officials_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn save_official_stats(this: usize, save: usize) -> u8 {
-    const FONTE: usize = 0xa6a22c;
+pub(crate) unsafe extern "thiscall" fn save_official_stats(this: u32, save: u32) -> u8 {
+    const FONTE: u32 = 0xa6a22c;
     let arbitros = || read_u32(G_OFFICIAL_COUNT);
     let nations = || read_u32(G_NATION_COUNT);
     covered!("cpx_7 save referee stats");
@@ -787,9 +787,9 @@ pub(crate) unsafe extern "thiscall" fn save_official_stats(this: usize, save: us
 /// the area. Otherwise the text "There are no official stats available." as a text area. Then the Back / Next
 /// buttons.
 /// Original: `show_comp_official_stats_screen` (0x79a530, officials_manager.cpp, cdecl).
-pub(crate) unsafe extern "C" fn show_comp_official_stats_screen(comp_id: usize, top: i32, bottom: i32) {
+pub(crate) unsafe extern "C" fn show_comp_official_stats_screen(comp_id: u32, top: i32, bottom: i32) {
     let text = tel36_langlib();
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
     let columns: [u8; 7] = [3, 0xa, 4, 4, 4, 5, 3];
     let id = read_u32(comp_id);
     let _scroll = get_screen_param(0x2c);
@@ -798,24 +798,24 @@ pub(crate) unsafe extern "C" fn show_comp_official_stats_screen(comp_id: usize, 
     exe::background_set_random_picture();
     exe::menubar_build(4, 0);
     text(JOB_TEXT, 0xa6a21c);
-    type AddTextItem = unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32, u32, u32, u32, u32, usize, u32) -> u32;
-    let add_text_item: AddTextItem = core::mem::transmute(FN_SCREENMANAGER_ADD_TEXT_ITEM);
+    type AddTextItem = unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32;
+    let add_text_item: AddTextItem = core::mem::transmute(FN_SCREENMANAGER_ADD_TEXT_ITEM as usize);
     add_text_item(G_SCREEN_MANAGER, 0x6e, top as u32, 0x30c, (top + 0x23) as u32, 2, 0, 0xc, 3, job_colour(JOB_COLOUR_BDEC), JOB_TEXT, 1);
     let start = top + 0x28;
     if list == 0 {
         covered!("tel36_8 official stats list built");
-        let comp = read_usize(G_CLUB_COMP_TABLE).wrapping_add(id.wrapping_mul(TEL36_CLUB_COMP_SIZE) as usize);
+        let comp = read_usize(G_CLUB_COMP_TABLE).wrapping_add(id.wrapping_mul(TEL36_CLUB_COMP_SIZE) as u32);
         count = exe::officialsmanager_get_comp_official_count(read_usize(G_OFFICIALS_MANAGER), comp);
         if count != 0 {
             let n = count as i32;
             list = exe::crt_malloc((n * OFFICIAL_STATS_SIZE as i32) as u32);
             exe::officialsmanager_copy_comp_official_stats(read_usize(G_OFFICIALS_MANAGER), comp, list);
-            exe::crt_qsort(list, n as u32, OFFICIAL_STATS_SIZE as u32, 0x79b150usize);
+            exe::crt_qsort(list, n as u32, OFFICIAL_STATS_SIZE as u32, 0x79b150u32);
         } else {
             list = 0;
         }
         set_screen_param(0x2e, list);
-        set_screen_param(0x2f, count as isize as usize);
+        set_screen_param(0x2f, count as i32 as u32);
     }
     if list != 0 && count != 0 {
         covered!("tel36_8 official stats table");
@@ -823,7 +823,7 @@ pub(crate) unsafe extern "C" fn show_comp_official_stats_screen(comp_id: usize, 
         let area = tel26_add_area(current_human_display(), [0x6e, start as u32, 0x30c, bottom as u32, 7, columns.as_ptr() as u32, rows, 0, 2, 0, u32::MAX]);
         let pale = job_colour(JOB_COLOUR_3184);
         let grey = job_colour(JOB_COLOUR_317E);
-        for (k, (title, id)) in [(0xa6a214usize, 0x1389u32), (0xa6a20c, 0x138a), (0xa6a204, 0x138b), (0xa6a1f8, 0x138c), (0xa6a1ec, 0x138e), (0xa6a1e0, 0x138d)]
+        for (k, (title, id)) in [(0xa6a214u32, 0x1389u32), (0xa6a20c, 0x138a), (0xa6a204, 0x138b), (0xa6a1f8, 0x138c), (0xa6a1ec, 0x138e), (0xa6a1e0, 0x138d)]
             .into_iter().enumerate() {
             text(JOB_TEXT, title);
             tel26_area_button([area, k as u32 + 1, 0, 0x30, grey, 1, 1, pale, JOB_TEXT as u32, id, 0]);
@@ -831,8 +831,8 @@ pub(crate) unsafe extern "C" fn show_comp_official_stats_screen(comp_id: usize, 
         let zero = read_f64(rdata::F64_0);
         for k in 0..count as i32 {
             let row = (k + 1) as u32;
-            let record = list + k as usize * OFFICIAL_STATS_SIZE;
-            let official = read_usize(G_OFFICIAL_TABLE).wrapping_add(read_u32(record).wrapping_mul(OFFICIAL_SIZE) as usize);
+            let record = list + k as u32 * OFFICIAL_STATS_SIZE;
+            let official = read_usize(G_OFFICIAL_TABLE).wrapping_add(read_u32(record).wrapping_mul(OFFICIAL_SIZE) as u32);
             let ordinal = exe::utils_format_ordinal(row as i32, -1);
             tel26_area_text([area, 0, row, 0x30, job_colour(JOB_COLOUR_BE04), 0xc, 1, pale, ordinal as u32]);
             let first = read_usize(official + official::FIRST_NAME);
@@ -870,7 +870,7 @@ pub(crate) unsafe extern "C" fn show_comp_official_stats_screen(comp_id: usize, 
         if area as i16 != -1 {
             exe::area_set_scroll_row(display_area_at(current_human_display(), area as i16), scroll);
         }
-        set_screen_param(0x30, area as i16 as isize as usize);
+        set_screen_param(0x30, area as i16 as i32 as u32);
     } else {
         let rows = ((bottom - start - 0x10) / exe::font_get_height(3)) as u8 as u32;
         text(JOB_TEXT, 0xa6a170);
@@ -881,8 +881,8 @@ pub(crate) unsafe extern "C" fn show_comp_official_stats_screen(comp_id: usize, 
 
 /// Comparer for `show_comp_official_stats_screen`: the tab side by side over the display list when the list already
 /// exists; building the list (`malloc`) only the original.
-pub(crate) unsafe extern "C" fn compare_show_comp_official_stats_screen(comp_id: usize, top: i32, bottom: i32) {
-    let o = original_fn::<unsafe extern "C" fn(usize, i32, i32)>(IDX_SHOW_COMP_OFFICIAL_STATS_SCREEN);
+pub(crate) unsafe extern "C" fn compare_show_comp_official_stats_screen(comp_id: u32, top: i32, bottom: i32) {
+    let o = original_fn::<unsafe extern "C" fn(u32, i32, i32)>(IDX_SHOW_COMP_OFFICIAL_STATS_SCREEN as u32);
     if get_screen_param(0x2e) == 0 {
         // simplification: the allocation of the list does not run twice; proven in Rust mode
         return o(comp_id, top, bottom);
@@ -893,17 +893,17 @@ pub(crate) unsafe extern "C" fn compare_show_comp_official_stats_screen(comp_id:
 /// One official stats record of the list (`OfficialsManager::copy_comp_official_stats`, 0x11 bytes): the official's id
 /// (+0), the average rating (f32, +4), the yellow cards (i16, +8), the games (i16, +0xc), the harshness (i8, +0xe) and
 /// the red cards (u8, +0xf).
-pub(crate) const OFFICIAL_STATS_SIZE: usize = 0x11;
+pub(crate) const OFFICIAL_STATS_SIZE: u32 = 0x11;
 
-pub(crate) const OFFICIAL_STATS_RATING: usize = 0x4;
+pub(crate) const OFFICIAL_STATS_RATING: u32 = 0x4;
 
-pub(crate) const OFFICIAL_STATS_YELLOW: usize = 0x8;
+pub(crate) const OFFICIAL_STATS_YELLOW: u32 = 0x8;
 
-pub(crate) const OFFICIAL_STATS_GAMES: usize = 0xc;
+pub(crate) const OFFICIAL_STATS_GAMES: u32 = 0xc;
 
-pub(crate) const OFFICIAL_STATS_HARSHNESS: usize = 0xe;
+pub(crate) const OFFICIAL_STATS_HARSHNESS: u32 = 0xe;
 
-pub(crate) const OFFICIAL_STATS_RED: usize = 0xf;
+pub(crate) const OFFICIAL_STATS_RED: u32 = 0xf;
 
 /// The officials.dat record size.
 pub(crate) const OFFICIAL_SIZE: u32 = 0x2b;
@@ -916,23 +916,23 @@ pub(crate) const OFFICIAL_SIZE: u32 = 0x2b;
 /// Defect of the original: when a save is given but its off.dat does not read, the rows are made without the last
 /// grade (`official_stats::LAST_GRADE` keeps what `malloc` left).
 /// Original: `OfficialsManager::OfficialsManager` (0x79b580, officials_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn new_officials_manager(this: usize, save: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn new_officials_manager(this: u32, save: u32) -> u32 {
     game_cd_check(0x79b5c2, 0x79b604);
     if save != 0 {
-        let load: unsafe extern "thiscall" fn(usize, usize) -> u8 = core::mem::transmute(FN_OFFICIALSMANAGER_LOAD_OFFICIAL_STATS); // load_official_stats
+        let load: unsafe extern "thiscall" fn(u32, u32) -> u8 = core::mem::transmute(FN_OFFICIALSMANAGER_LOAD_OFFICIAL_STATS as usize); // load_official_stats
         if load(this, save) != 0 {
             covered!("sx16_10 officials from the save");
             return this;
         }
     }
     covered!("sx16_10 fresh officials");
-    let set_up: unsafe extern "thiscall" fn(usize) = core::mem::transmute(FN_OFFICIALSMANAGER_SET_UP_OFFICIALS); // set_up_officials
+    let set_up: unsafe extern "thiscall" fn(u32) = core::mem::transmute(FN_OFFICIALSMANAGER_SET_UP_OFFICIALS as usize); // set_up_officials
     set_up(this);
     let count = read_i32(G_OFFICIAL_COUNT);
     let rows = exe::crt_malloc((count as u32).wrapping_mul(OFFICIAL_STATS_SIZE as u32));
     write_usize(this + officials_manager_fields::GRADE_ROWS, rows);
     for k in 0..count.max(0) {
-        let row = read_usize(this + officials_manager_fields::GRADE_ROWS) + k as usize * OFFICIAL_STATS_SIZE;
+        let row = read_usize(this + officials_manager_fields::GRADE_ROWS) + k as u32 * OFFICIAL_STATS_SIZE;
         write_i32(row, k); // the official's id
         write_u32(row + official_stats::AVERAGE_GRADE, 0);
         write_u16(row + official_stats::MATCHES, 0);
@@ -948,14 +948,14 @@ pub(crate) unsafe extern "thiscall" fn new_officials_manager(this: usize, save: 
 }
 
 /// Comparer for `new_officials_manager`: it asks for the CD, allocates and may read the save; only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_new_officials_manager(this: usize, save: usize) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_NEW_OFFICIALS_MANAGER)(this, save)
+pub(crate) unsafe extern "thiscall" fn compare_new_officials_manager(this: u32, save: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_NEW_OFFICIALS_MANAGER as u32)(this, save)
 }
 
 /// Frees the officials manager's buffers: the busy flags, the nation blocks and the statistics rows, each present one
 /// freed and its pointer zeroed.
 /// Original: `OfficialsManager::~OfficialsManager` (0x79b800, officials_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn drop_officials_manager(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_officials_manager(this: u32) {
     for field in [officials_manager_fields::BUSY_FLAGS, officials_manager_fields::NATION_BLOCKS, officials_manager_fields::GRADE_ROWS] {
         let p = read_usize(this + field);
         if p != 0 {
@@ -966,8 +966,8 @@ pub(crate) unsafe extern "thiscall" fn drop_officials_manager(this: usize) {
 }
 
 /// Comparer for `drop_officials_manager`: it frees, so only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_drop_officials_manager(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_OFFICIALS_MANAGER)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_officials_manager(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_OFFICIALS_MANAGER as u32)(this)
 }
 
 /// Reads off.dat from a saved game: nothing (0) without a save or without the item. The official count
@@ -978,7 +978,7 @@ pub(crate) unsafe extern "thiscall" fn compare_drop_officials_manager(this: usiz
 /// Defects of the original: the 17-byte rows' allocation and the nation blocks' are not checked; the old rows' buffer
 /// leaks when their read fails.
 /// Original: `OfficialsManager::load_official_stats` (0x79b850, officials_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn load_official_stats(this: usize, save: usize) -> u8 {
+pub(crate) unsafe extern "thiscall" fn load_official_stats(this: u32, save: u32) -> u8 {
     if save == 0 {
         return 0;
     }
@@ -987,12 +987,12 @@ pub(crate) unsafe extern "thiscall" fn load_official_stats(this: usize, save: us
         return 0;
     }
     covered!("sx16_10 load off.dat");
-    let fail = |z: &mut usize| {
+    let fail = |z: &mut u32| {
         exe::zclose(z);
         0u8
     };
     let mut count = 0i32;
-    if exe::zread(&mut count as *mut i32 as usize, 4, 1, z) != 1 {
+    if exe::zread(&mut count as *mut i32 as u32, 4, 1, z) != 1 {
         return fail(&mut z);
     }
     write_i32(this + officials_manager_fields::BUSY_COUNT, count);
@@ -1021,7 +1021,7 @@ pub(crate) unsafe extern "thiscall" fn load_official_stats(this: usize, save: us
         }
     }
     let mut nations = 0u32;
-    if exe::zread(&mut nations as *mut u32 as usize, 4, 1, z) != 1 {
+    if exe::zread(&mut nations as *mut u32 as u32, 4, 1, z) != 1 {
         return fail(&mut z);
     }
     let blocks = exe::crt_malloc(nations.wrapping_mul(0x102));
@@ -1042,13 +1042,13 @@ pub(crate) unsafe extern "thiscall" fn load_official_stats(this: usize, save: us
 }
 
 /// Comparer for `load_official_stats`: it reads the save item and allocates, so only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_load_official_stats(this: usize, save: usize) -> u8 {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u8>(IDX_LOAD_OFFICIAL_STATS)(this, save)
+pub(crate) unsafe extern "thiscall" fn compare_load_official_stats(this: u32, save: u32) -> u8 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u8>(IDX_LOAD_OFFICIAL_STATS as u32)(this, save)
 }
 
 /// The harshness code of an official from his discipline (`official::DISCIPLINE`, signed): above 18 harsh (1), above 12
 /// strict (2), above 5 fair (3), otherwise lenient (4).
-pub(crate) unsafe fn official_harshness(official: usize) -> u8 {
+pub(crate) unsafe fn official_harshness(official: u32) -> u8 {
     match read_i8(official + official::DISCIPLINE) {
         d if d > 0x12 => 1,
         d if d > 0xc => 2,
@@ -1059,9 +1059,9 @@ pub(crate) unsafe fn official_harshness(official: usize) -> u8 {
 
 /// Converts the 16-byte statistics rows of an old off.dat into the 17-byte rows: the id, the average grade, the fouls,
 /// the grade sum, the matches, the harshness and the cards copied, the last grade 0xff.
-pub(crate) unsafe fn officials_convert_old_rows(this: usize, old: usize, count: i32) {
+pub(crate) unsafe fn officials_convert_old_rows(this: u32, old: u32, count: i32) {
     let rows = read_usize(this + officials_manager_fields::GRADE_ROWS);
-    for k in 0..count.max(0) as usize {
+    for k in 0..count.max(0) as u32 {
         let (o, n) = (old + k * 0x10, rows + k * OFFICIAL_STATS_SIZE);
         write_u32(n, read_u32(o));
         write_u32(n + official_stats::AVERAGE_GRADE, read_u32(o + 4));
@@ -1075,80 +1075,80 @@ pub(crate) unsafe fn officials_convert_old_rows(this: usize, old: usize, count: 
 }
 
 /// The save item "off.dat".
-pub(crate) const OFF_DAT: usize = 0xa6a260;
+pub(crate) const OFF_DAT: u32 = 0xa6a260;
 
 /// The game data version from which off.dat holds the 17-byte statistics rows (before it, 16-byte rows).
 pub(crate) const OFF_DAT_17_BYTES_VERSION: i32 = 0x3e043;
 
 /// Orders two official stats rows by the officials' second names, ascending.
 /// Original: `official_stats_compare_surname_asc` (0x79b040, officials_manager.cpp, cdecl qsort callback).
-pub(crate) unsafe extern "C" fn official_stats_compare_surname_asc(a: usize, b: usize) -> i32 {
+pub(crate) unsafe extern "C" fn official_stats_compare_surname_asc(a: u32, b: u32) -> i32 {
     official_stats_by_surname(a, b)
 }
 
 /// Orders two official stats rows by the officials' second names, descending.
 /// Original: `official_stats_compare_surname_desc` (0x79b090, officials_manager.cpp, cdecl qsort callback).
-pub(crate) unsafe extern "C" fn official_stats_compare_surname_desc(a: usize, b: usize) -> i32 {
+pub(crate) unsafe extern "C" fn official_stats_compare_surname_desc(a: u32, b: u32) -> i32 {
     official_stats_by_surname(b, a)
 }
 
 /// Orders two rows by games (`official_stats::MATCHES`, signed word), ascending, then by second name.
 /// Original: `official_stats_compare_games_asc` (0x79b0e0, officials_manager.cpp, cdecl).
-pub(crate) unsafe extern "C" fn official_stats_compare_games_asc(a: usize, b: usize) -> i32 {
+pub(crate) unsafe extern "C" fn official_stats_compare_games_asc(a: u32, b: u32) -> i32 {
     official_stats_by_value(a, b, |r| read_i16(r + official_stats::MATCHES) as i32, true)
 }
 
 /// Orders two rows by games, descending, then by second name (the screen's first order).
 /// Original: `official_stats_compare_games_desc` (0x79b150, officials_manager.cpp, cdecl).
-pub(crate) unsafe extern "C" fn official_stats_compare_games_desc(a: usize, b: usize) -> i32 {
+pub(crate) unsafe extern "C" fn official_stats_compare_games_desc(a: u32, b: u32) -> i32 {
     official_stats_by_value(a, b, |r| read_i16(r + official_stats::MATCHES) as i32, false)
 }
 
 /// Orders two rows by red cards (`official_stats::CARDS`, unsigned byte), ascending, then by second name.
 /// Original: `official_stats_compare_red_cards_asc` (0x79b1c0, officials_manager.cpp, cdecl).
-pub(crate) unsafe extern "C" fn official_stats_compare_red_cards_asc(a: usize, b: usize) -> i32 {
+pub(crate) unsafe extern "C" fn official_stats_compare_red_cards_asc(a: u32, b: u32) -> i32 {
     official_stats_by_value(a, b, |r| read_u8(r + official_stats::CARDS) as i32, true)
 }
 
 /// Orders two rows by red cards, descending, then by second name.
 /// Original: `official_stats_compare_red_cards_desc` (0x79b230, officials_manager.cpp, cdecl).
-pub(crate) unsafe extern "C" fn official_stats_compare_red_cards_desc(a: usize, b: usize) -> i32 {
+pub(crate) unsafe extern "C" fn official_stats_compare_red_cards_desc(a: u32, b: u32) -> i32 {
     official_stats_by_value(a, b, |r| read_u8(r + official_stats::CARDS) as i32, false)
 }
 
 /// Orders two rows by yellow cards (`official_stats::FOULS`, signed word), ascending, then by second name.
 /// Original: `official_stats_compare_yellow_cards_asc` (0x79b2a0, officials_manager.cpp, cdecl).
-pub(crate) unsafe extern "C" fn official_stats_compare_yellow_cards_asc(a: usize, b: usize) -> i32 {
+pub(crate) unsafe extern "C" fn official_stats_compare_yellow_cards_asc(a: u32, b: u32) -> i32 {
     official_stats_by_value(a, b, |r| read_i16(r + official_stats::FOULS) as i32, true)
 }
 
 /// Orders two rows by yellow cards, descending, then by second name.
 /// Original: `official_stats_compare_yellow_cards_desc` (0x79b310, officials_manager.cpp, cdecl).
-pub(crate) unsafe extern "C" fn official_stats_compare_yellow_cards_desc(a: usize, b: usize) -> i32 {
+pub(crate) unsafe extern "C" fn official_stats_compare_yellow_cards_desc(a: u32, b: u32) -> i32 {
     official_stats_by_value(a, b, |r| read_i16(r + official_stats::FOULS) as i32, false)
 }
 
 /// Orders two rows by rating, the higher first, then by second name.
 /// Original: `official_stats_compare_rating_desc` (0x79b380, officials_manager.cpp, cdecl).
-pub(crate) unsafe extern "C" fn official_stats_compare_rating_desc(a: usize, b: usize) -> i32 {
+pub(crate) unsafe extern "C" fn official_stats_compare_rating_desc(a: u32, b: u32) -> i32 {
     official_stats_by_rating(a, b, true)
 }
 
 /// Orders two rows by rating, the lower first, then by second name.
 /// Original: `official_stats_compare_rating_asc` (0x79b410, officials_manager.cpp, cdecl).
-pub(crate) unsafe extern "C" fn official_stats_compare_rating_asc(a: usize, b: usize) -> i32 {
+pub(crate) unsafe extern "C" fn official_stats_compare_rating_asc(a: u32, b: u32) -> i32 {
     official_stats_by_rating(a, b, false)
 }
 
 /// Orders two rows by the harshness code (+0xe, signed byte), ascending, then by second name.
 /// Original: `official_stats_compare_harshness_asc` (0x79b4a0, officials_manager.cpp, cdecl).
-pub(crate) unsafe extern "C" fn official_stats_compare_harshness_asc(a: usize, b: usize) -> i32 {
+pub(crate) unsafe extern "C" fn official_stats_compare_harshness_asc(a: u32, b: u32) -> i32 {
     official_stats_by_value(a, b, |r| read_i8(r + OFFICIAL_STATS_HARSHNESS) as i32, true)
 }
 
 /// Orders two rows by the harshness code, descending, then by second name.
 /// Original: `official_stats_compare_harshness_desc` (0x79b510, officials_manager.cpp, cdecl).
-pub(crate) unsafe extern "C" fn official_stats_compare_harshness_desc(a: usize, b: usize) -> i32 {
+pub(crate) unsafe extern "C" fn official_stats_compare_harshness_desc(a: u32, b: u32) -> i32 {
     official_stats_by_value(a, b, |r| read_i8(r + OFFICIAL_STATS_HARSHNESS) as i32, false)
 }
 
@@ -1178,8 +1178,8 @@ pub(crate) unsafe extern "C" fn official_stats_screen_handle_click(widget: u32) 
             covered!("sx16_4 official stats sort");
             let again = column == number && reversed == 0;
             exe::crt_qsort(rows, count as i32 as u32, OFFICIAL_STATS_SIZE as u32, if again { second } else { first });
-            set_screen_param(0x31, again as usize);
-            set_screen_param(0x2d, number as usize);
+            set_screen_param(0x31, again as u32);
+            set_screen_param(0x2d, number as u32);
             return -11;
         }
     }
@@ -1190,7 +1190,7 @@ pub(crate) unsafe extern "C" fn official_stats_screen_handle_click(widget: u32) 
 /// Comparer for `official_stats_screen_handle_click`: a header sort side by side over the screen parameters, the
 /// screen manager block and the rows; the menu bar only through the original.
 pub(crate) unsafe extern "C" fn compare_official_stats_screen_handle_click(widget: u32) -> i32 {
-    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_OFFICIAL_STATS_SCREEN_HANDLE_CLICK);
+    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_OFFICIAL_STATS_SCREEN_HANDLE_CLICK as u32);
     let rows = get_screen_param(0x2e);
     let sorts = rows != 0 && OFFICIAL_STATS_COLUMNS.iter().any(|c| c.0 == item_id_or_default(widget as i16));
     if !sorts {
@@ -1198,64 +1198,64 @@ pub(crate) unsafe extern "C" fn compare_official_stats_screen_handle_click(widge
     }
     let mut regions = screen_param_regions();
     regions.push((G_SCREEN_MANAGER, 0x3840));
-    regions.push((rows, (get_screen_param(0x2f) as i16).max(0) as usize * OFFICIAL_STATS_SIZE));
+    regions.push((rows, (get_screen_param(0x2f) as i16).max(0) as u32 * OFFICIAL_STATS_SIZE));
     let (ro, rr, same, mo, mr) = crate::comparison::side_by_side(&regions, || o(widget), || official_stats_screen_handle_click(widget));
     SCOREBOARD.record(same && ro == rr, || format!("Official Stats screen click(widget {}): return {} x {}, differences {:?}", widget as i16, ro, rr, first_differences(&mo, &mr)));
     ro
 }
 
-pub(crate) unsafe extern "C" fn compare_official_stats_compare_surname_asc(a: usize, b: usize) -> i32 {
-    compare_official_stats_order("official_stats_compare_surname_asc", IDX_OFFICIAL_STATS_COMPARE_SURNAME_ASC, a, b, official_stats_compare_surname_asc)
+pub(crate) unsafe extern "C" fn compare_official_stats_compare_surname_asc(a: u32, b: u32) -> i32 {
+    compare_official_stats_order("official_stats_compare_surname_asc", IDX_OFFICIAL_STATS_COMPARE_SURNAME_ASC as u32, a, b, official_stats_compare_surname_asc)
 }
 
-pub(crate) unsafe extern "C" fn compare_official_stats_compare_surname_desc(a: usize, b: usize) -> i32 {
-    compare_official_stats_order("official_stats_compare_surname_desc", IDX_OFFICIAL_STATS_COMPARE_SURNAME_DESC, a, b, official_stats_compare_surname_desc)
+pub(crate) unsafe extern "C" fn compare_official_stats_compare_surname_desc(a: u32, b: u32) -> i32 {
+    compare_official_stats_order("official_stats_compare_surname_desc", IDX_OFFICIAL_STATS_COMPARE_SURNAME_DESC as u32, a, b, official_stats_compare_surname_desc)
 }
 
-pub(crate) unsafe extern "C" fn compare_official_stats_compare_games_asc(a: usize, b: usize) -> i32 {
-    compare_official_stats_order("official_stats_compare_games_asc", IDX_OFFICIAL_STATS_COMPARE_GAMES_ASC, a, b, official_stats_compare_games_asc)
+pub(crate) unsafe extern "C" fn compare_official_stats_compare_games_asc(a: u32, b: u32) -> i32 {
+    compare_official_stats_order("official_stats_compare_games_asc", IDX_OFFICIAL_STATS_COMPARE_GAMES_ASC as u32, a, b, official_stats_compare_games_asc)
 }
 
-pub(crate) unsafe extern "C" fn compare_official_stats_compare_games_desc(a: usize, b: usize) -> i32 {
-    compare_official_stats_order("official_stats_compare_games_desc", IDX_OFFICIAL_STATS_COMPARE_GAMES_DESC, a, b, official_stats_compare_games_desc)
+pub(crate) unsafe extern "C" fn compare_official_stats_compare_games_desc(a: u32, b: u32) -> i32 {
+    compare_official_stats_order("official_stats_compare_games_desc", IDX_OFFICIAL_STATS_COMPARE_GAMES_DESC as u32, a, b, official_stats_compare_games_desc)
 }
 
-pub(crate) unsafe extern "C" fn compare_official_stats_compare_red_cards_asc(a: usize, b: usize) -> i32 {
-    compare_official_stats_order("official_stats_compare_red_cards_asc", IDX_OFFICIAL_STATS_COMPARE_RED_CARDS_ASC, a, b, official_stats_compare_red_cards_asc)
+pub(crate) unsafe extern "C" fn compare_official_stats_compare_red_cards_asc(a: u32, b: u32) -> i32 {
+    compare_official_stats_order("official_stats_compare_red_cards_asc", IDX_OFFICIAL_STATS_COMPARE_RED_CARDS_ASC as u32, a, b, official_stats_compare_red_cards_asc)
 }
 
-pub(crate) unsafe extern "C" fn compare_official_stats_compare_red_cards_desc(a: usize, b: usize) -> i32 {
-    compare_official_stats_order("official_stats_compare_red_cards_desc", IDX_OFFICIAL_STATS_COMPARE_RED_CARDS_DESC, a, b, official_stats_compare_red_cards_desc)
+pub(crate) unsafe extern "C" fn compare_official_stats_compare_red_cards_desc(a: u32, b: u32) -> i32 {
+    compare_official_stats_order("official_stats_compare_red_cards_desc", IDX_OFFICIAL_STATS_COMPARE_RED_CARDS_DESC as u32, a, b, official_stats_compare_red_cards_desc)
 }
 
-pub(crate) unsafe extern "C" fn compare_official_stats_compare_yellow_cards_asc(a: usize, b: usize) -> i32 {
-    compare_official_stats_order("official_stats_compare_yellow_cards_asc", IDX_OFFICIAL_STATS_COMPARE_YELLOW_CARDS_ASC, a, b, official_stats_compare_yellow_cards_asc)
+pub(crate) unsafe extern "C" fn compare_official_stats_compare_yellow_cards_asc(a: u32, b: u32) -> i32 {
+    compare_official_stats_order("official_stats_compare_yellow_cards_asc", IDX_OFFICIAL_STATS_COMPARE_YELLOW_CARDS_ASC as u32, a, b, official_stats_compare_yellow_cards_asc)
 }
 
-pub(crate) unsafe extern "C" fn compare_official_stats_compare_yellow_cards_desc(a: usize, b: usize) -> i32 {
-    compare_official_stats_order("official_stats_compare_yellow_cards_desc", IDX_OFFICIAL_STATS_COMPARE_YELLOW_CARDS_DESC, a, b, official_stats_compare_yellow_cards_desc)
+pub(crate) unsafe extern "C" fn compare_official_stats_compare_yellow_cards_desc(a: u32, b: u32) -> i32 {
+    compare_official_stats_order("official_stats_compare_yellow_cards_desc", IDX_OFFICIAL_STATS_COMPARE_YELLOW_CARDS_DESC as u32, a, b, official_stats_compare_yellow_cards_desc)
 }
 
-pub(crate) unsafe extern "C" fn compare_official_stats_compare_rating_desc(a: usize, b: usize) -> i32 {
-    compare_official_stats_order("official_stats_compare_rating_desc", IDX_OFFICIAL_STATS_COMPARE_RATING_DESC, a, b, official_stats_compare_rating_desc)
+pub(crate) unsafe extern "C" fn compare_official_stats_compare_rating_desc(a: u32, b: u32) -> i32 {
+    compare_official_stats_order("official_stats_compare_rating_desc", IDX_OFFICIAL_STATS_COMPARE_RATING_DESC as u32, a, b, official_stats_compare_rating_desc)
 }
 
-pub(crate) unsafe extern "C" fn compare_official_stats_compare_rating_asc(a: usize, b: usize) -> i32 {
-    compare_official_stats_order("official_stats_compare_rating_asc", IDX_OFFICIAL_STATS_COMPARE_RATING_ASC, a, b, official_stats_compare_rating_asc)
+pub(crate) unsafe extern "C" fn compare_official_stats_compare_rating_asc(a: u32, b: u32) -> i32 {
+    compare_official_stats_order("official_stats_compare_rating_asc", IDX_OFFICIAL_STATS_COMPARE_RATING_ASC as u32, a, b, official_stats_compare_rating_asc)
 }
 
-pub(crate) unsafe extern "C" fn compare_official_stats_compare_harshness_asc(a: usize, b: usize) -> i32 {
-    compare_official_stats_order("official_stats_compare_harshness_asc", IDX_OFFICIAL_STATS_COMPARE_HARSHNESS_ASC, a, b, official_stats_compare_harshness_asc)
+pub(crate) unsafe extern "C" fn compare_official_stats_compare_harshness_asc(a: u32, b: u32) -> i32 {
+    compare_official_stats_order("official_stats_compare_harshness_asc", IDX_OFFICIAL_STATS_COMPARE_HARSHNESS_ASC as u32, a, b, official_stats_compare_harshness_asc)
 }
 
-pub(crate) unsafe extern "C" fn compare_official_stats_compare_harshness_desc(a: usize, b: usize) -> i32 {
-    compare_official_stats_order("official_stats_compare_harshness_desc", IDX_OFFICIAL_STATS_COMPARE_HARSHNESS_DESC, a, b, official_stats_compare_harshness_desc)
+pub(crate) unsafe extern "C" fn compare_official_stats_compare_harshness_desc(a: u32, b: u32) -> i32 {
+    compare_official_stats_order("official_stats_compare_harshness_desc", IDX_OFFICIAL_STATS_COMPARE_HARSHNESS_DESC as u32, a, b, official_stats_compare_harshness_desc)
 }
 
 /// Clears the statistics row of one official: the cards (`official_stats::CARDS`), the fouls, the grade sum, the
 /// matches and the average grade; the last grade stays. Nothing without an official.
 /// Original: `OfficialsManager::reset_official_stats` (0x79d190, officials_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn reset_official_stats(this: usize, official: usize) {
+pub(crate) unsafe extern "thiscall" fn reset_official_stats(this: u32, official: u32) {
     if official == 0 {
         return;
     }
@@ -1268,12 +1268,12 @@ pub(crate) unsafe extern "thiscall" fn reset_official_stats(this: usize, officia
 }
 
 /// Comparer for `reset_official_stats`: side by side over the official's row.
-pub(crate) unsafe extern "thiscall" fn compare_reset_official_stats(this: usize, official: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_RESET_OFFICIAL_STATS);
+pub(crate) unsafe extern "thiscall" fn compare_reset_official_stats(this: u32, official: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_RESET_OFFICIAL_STATS as u32);
     if official == 0 {
         return o(this, official);
     }
-    let (_, _, same, mo, mr) = crate::comparison::side_by_side(&[(official_stats_row(this, official), OFFICIAL_STATS_SIZE)], || o(this, official), || reset_official_stats(this, official));
+    let (_, _, same, mo, mr) = crate::comparison::side_by_side(&[(official_stats_row(this, official) as usize as u32, OFFICIAL_STATS_SIZE as usize as u32)], || o(this, official), || reset_official_stats(this, official));
     SCOREBOARD.record(same, || format!("OfficialsManager::reset_official_stats(official {}): differences {:?}", read_i32(official), first_differences(&mo, &mr)));
 }
 
@@ -1281,7 +1281,7 @@ pub(crate) unsafe extern "thiscall" fn compare_reset_official_stats(this: usize,
 /// (17 bytes each), at most 100 of them (as many as `get_comp_official_count` says and its caller makes room for), and
 /// returns how many (a word; 0 for no competition or a non-positive count).
 /// Original: `OfficialsManager::copy_comp_official_stats` (0x79d1f0, officials_manager.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn copy_comp_official_stats(this: usize, comp: usize, out: usize) -> i16 {
+pub(crate) unsafe extern "thiscall" fn copy_comp_official_stats(this: u32, comp: u32, out: u32) -> i16 {
     let Some((first, count)) = comp_officials_range(this, comp) else { return 0 };
     covered!("sx16_5 copy the officials' rows");
     // fix (DEFEITOS_DO_ORIGINAL 0x79d1f0): the original copies them all, and a nation with more than 100 closes the game at the
@@ -1291,20 +1291,20 @@ pub(crate) unsafe extern "thiscall" fn copy_comp_official_stats(this: usize, com
     }
     let count = count.min(0x64);
     let rows = read_usize(this + officials_manager_fields::GRADE_ROWS);
-    for k in 0..count.max(0) as usize {
-        let from = rows + (first as usize + k) * OFFICIAL_STATS_SIZE;
-        core::ptr::copy_nonoverlapping(from as *const u8, (out + k * OFFICIAL_STATS_SIZE) as *mut u8, OFFICIAL_STATS_SIZE);
+    for k in 0..count.max(0) as u32 {
+        let from = rows + (first as u32 + k) * OFFICIAL_STATS_SIZE;
+        core::ptr::copy_nonoverlapping(from as *const u8, (out + k * OFFICIAL_STATS_SIZE) as *mut u8, OFFICIAL_STATS_SIZE as usize);
     }
     count as i16
 }
 
 /// Comparer for `copy_comp_official_stats`: side by side over the output (the count the copy gives, 17 bytes each) and
 /// the generator (a competition without a nation draws one).
-pub(crate) unsafe extern "thiscall" fn compare_copy_comp_official_stats(this: usize, comp: usize, out: usize) -> i16 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> i16>(IDX_COPY_COMP_OFFICIAL_STATS);
+pub(crate) unsafe extern "thiscall" fn compare_copy_comp_official_stats(this: u32, comp: u32, out: u32) -> i16 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> i16>(IDX_COPY_COMP_OFFICIAL_STATS as u32);
     // the row count, without leaving a trace on the generator (a competition without a nation draws one)
     let rng = crate::comparison::MemorySnapshot::read(&crate::rng::STATE_REGIONS);
-    let n = crate::rng::without_counting(|| comp_officials_range(this, comp)).map(|(_, c)| c.max(0) as usize).unwrap_or(0);
+    let n = crate::rng::without_counting(|| comp_officials_range(this, comp)).map(|(_, c)| c.max(0) as u32).unwrap_or(0);
     rng.write_back();
     if n > 0x64 {
         return copy_comp_official_stats(this, comp, out); // (the original writes past the room there is: 0x79d1f0)
@@ -1318,7 +1318,7 @@ pub(crate) unsafe extern "thiscall" fn compare_copy_comp_official_stats(this: us
 
 /// How many officials referee a league competition (`comp_officials_range`), at most 100; 0 for no competition.
 /// Original: `OfficialsManager::get_comp_official_count` (0x79d300, officials_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn get_comp_official_count(this: usize, comp: usize) -> i16 {
+pub(crate) unsafe extern "thiscall" fn get_comp_official_count(this: u32, comp: u32) -> i16 {
     match comp_officials_range(this, comp) {
         Some((_, count)) => count.min(0x64) as i16,
         None => 0,
@@ -1326,8 +1326,8 @@ pub(crate) unsafe extern "thiscall" fn get_comp_official_count(this: usize, comp
 }
 
 /// Comparer for `get_comp_official_count`: the same count and the same generator state.
-pub(crate) unsafe extern "thiscall" fn compare_get_comp_official_count(this: usize, comp: usize) -> i16 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> i16>(IDX_GET_COMP_OFFICIAL_COUNT);
+pub(crate) unsafe extern "thiscall" fn compare_get_comp_official_count(this: u32, comp: u32) -> i16 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> i16>(IDX_GET_COMP_OFFICIAL_COUNT as u32);
     let (r, n, same, _, _) = crate::comparison::side_by_side(&crate::rng::STATE_REGIONS, || o(this, comp), || get_comp_official_count(this, comp));
     SCOREBOARD.record(same && r == n, || format!("OfficialsManager::get_comp_official_count: original={} rust={}", r, n));
     r
@@ -1336,7 +1336,7 @@ pub(crate) unsafe extern "thiscall" fn compare_get_comp_official_count(this: usi
 /// An official's last match grade (`official_stats::LAST_GRADE`), 7 when none is recorded (0xff), 6 without an
 /// official.
 /// Original: `OfficialsManager::get_last_match_rating` (0x79d3b0, officials_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn official_last_match_rating(this: usize, official: usize) -> u8 {
+pub(crate) unsafe extern "thiscall" fn official_last_match_rating(this: u32, official: u32) -> u8 {
     if official == 0 {
         return 6;
     }
@@ -1347,8 +1347,8 @@ pub(crate) unsafe extern "thiscall" fn official_last_match_rating(this: usize, o
 }
 
 /// Comparer for `official_last_match_rating`: the same grade.
-pub(crate) unsafe extern "thiscall" fn compare_official_last_match_rating(this: usize, official: usize) -> u8 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u8>(IDX_OFFICIAL_LAST_MATCH_RATING)(this, official);
+pub(crate) unsafe extern "thiscall" fn compare_official_last_match_rating(this: u32, official: u32) -> u8 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u8>(IDX_OFFICIAL_LAST_MATCH_RATING as u32)(this, official);
     let n = official_last_match_rating(this, official);
     SCOREBOARD.record(r == n, || format!("OfficialsManager::get_last_match_rating: original={} rust={}", r, n));
     r
@@ -1357,7 +1357,7 @@ pub(crate) unsafe extern "thiscall" fn compare_official_last_match_rating(this: 
 /// An official's average grade (`official_stats::AVERAGE_GRADE`), 6.0 (`rdata::F32_6`) without an official.
 /// Original: `OfficialsManager::get_average_rating` (0x79d3e0, officials_manager.cpp, thiscall, ret 4, the answer in
 /// st(0)).
-pub(crate) unsafe extern "thiscall" fn official_average_rating(this: usize, official: usize) -> f32 {
+pub(crate) unsafe extern "thiscall" fn official_average_rating(this: u32, official: u32) -> f32 {
     if official == 0 {
         return read_f32(rdata::F32_6);
     }
@@ -1365,8 +1365,8 @@ pub(crate) unsafe extern "thiscall" fn official_average_rating(this: usize, offi
 }
 
 /// Comparer for `official_average_rating`: the same value, bit for bit.
-pub(crate) unsafe extern "thiscall" fn compare_official_average_rating(this: usize, official: usize) -> f32 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> f32>(IDX_OFFICIAL_AVERAGE_RATING)(this, official);
+pub(crate) unsafe extern "thiscall" fn compare_official_average_rating(this: u32, official: u32) -> f32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> f32>(IDX_OFFICIAL_AVERAGE_RATING as u32)(this, official);
     let n = official_average_rating(this, official);
     SCOREBOARD.record(r.to_bits() == n.to_bits(), || format!("OfficialsManager::get_average_rating: original={} rust={}", r, n));
     r
@@ -1374,13 +1374,13 @@ pub(crate) unsafe extern "thiscall" fn compare_official_average_rating(this: usi
 
 /// The tie-break of every order: the two officials' second names (`official::SECOND_NAME`) by `utils_string_compare(a,
 /// b, 1, 0)`, ascending.
-pub(crate) unsafe fn official_stats_by_surname(a: usize, b: usize) -> i32 {
+pub(crate) unsafe fn official_stats_by_surname(a: u32, b: u32) -> i32 {
     exe::utils_string_compare(read_usize(official_of_row(a) + official::SECOND_NAME) as *const u8,
         read_usize(official_of_row(b) + official::SECOND_NAME) as *const u8, 1, 0)
 }
 
 /// The order by one value: different values by `a − b` (ascending) or `b − a`, equal ones by the second name.
-pub(crate) unsafe fn official_stats_by_value(a: usize, b: usize, value: impl Fn(usize) -> i32, ascending: bool) -> i32 {
+pub(crate) unsafe fn official_stats_by_value(a: u32, b: u32, value: impl Fn(u32) -> i32, ascending: bool) -> i32 {
     let (va, vb) = (value(a), value(b));
     if va == vb {
         official_stats_by_surname(a, b)
@@ -1393,7 +1393,7 @@ pub(crate) unsafe fn official_stats_by_value(a: usize, b: usize, value: impl Fn(
 
 /// The order by the average rating (`official_stats::AVERAGE_GRADE`, f32): equal by second name; the higher first
 /// (`descending`) or the lower first; unordered (NaN) 0.
-pub(crate) unsafe fn official_stats_by_rating(a: usize, b: usize, descending: bool) -> i32 {
+pub(crate) unsafe fn official_stats_by_rating(a: u32, b: u32, descending: bool) -> i32 {
     let (ra, rb) = (read_f32(a + official_stats::AVERAGE_GRADE), read_f32(b + official_stats::AVERAGE_GRADE));
     if ra == rb {
         official_stats_by_surname(a, b)
@@ -1407,16 +1407,16 @@ pub(crate) unsafe fn official_stats_by_rating(a: usize, b: usize, descending: bo
 }
 
 /// The comparer of a row order: the same answer for the same two rows.
-pub(crate) unsafe fn compare_official_stats_order(name: &str, k: usize, a: usize, b: usize, rust: unsafe extern "C" fn(usize, usize) -> i32) -> i32 {
-    let r = original_fn::<unsafe extern "C" fn(usize, usize) -> i32>(k)(a, b);
+pub(crate) unsafe fn compare_official_stats_order(name: &str, k: u32, a: u32, b: u32, rust: unsafe extern "C" fn(u32, u32) -> i32) -> i32 {
+    let r = original_fn::<unsafe extern "C" fn(u32, u32) -> i32>(k)(a, b);
     let n = rust(a, b);
     SCOREBOARD.record(r == n, || format!("{}(official {} x {}): original={} rust={}", name, read_i32(a), read_i32(b), r, n));
     r
 }
 
 /// The 17-byte statistics row of an official (`officials_manager_fields::GRADE_ROWS` + id × 17).
-pub(crate) unsafe fn official_stats_row(this: usize, official: usize) -> usize {
-    read_usize(this + officials_manager_fields::GRADE_ROWS) + read_i32(official) as usize * OFFICIAL_STATS_SIZE
+pub(crate) unsafe fn official_stats_row(this: u32, official: u32) -> u32 {
+    read_usize(this + officials_manager_fields::GRADE_ROWS) + read_i32(official) as u32 * OFFICIAL_STATS_SIZE
 }
 
 /// The officials' range of a league competition in its nation's block: the competition's object
@@ -1424,12 +1424,12 @@ pub(crate) unsafe fn official_stats_row(this: usize, official: usize) -> usize {
 /// (`comp_util_is_league_division`). The block of the competition's nation (`competition::NATION`; without one, a
 /// random nation: `utils_random(G_NATION_COUNT)`); the first of its competition slots (`COMP_COUNT` of them) with the
 /// competition's id, else the whole block (`FIRST_REFEREE`, `REFEREE_COUNT`): (first, count). None for no competition.
-pub(crate) unsafe fn comp_officials_range(this: usize, comp: usize) -> Option<(i32, i32)> {
+pub(crate) unsafe fn comp_officials_range(this: u32, comp: u32) -> Option<(i32, i32)> {
     if comp == 0 {
         return None;
     }
     let id = read_i32(comp);
-    let object = read_usize(read_usize(G_COMP_OBJECT_TABLE) + id as usize * 4);
+    let object = read_usize(read_usize(G_COMP_OBJECT_TABLE) + id as u32 * 4);
     if object == 0 {
         return None;
     }
@@ -1441,7 +1441,7 @@ pub(crate) unsafe fn comp_officials_range(this: usize, comp: usize) -> Option<(i
     let nation_id = if nation != 0 { read_i32(nation) } else { friendly_random(read_i32(G_NATION_COUNT)) };
     let block = nation_officials_block(this, nation_id);
     let slots = read_i16(block + officials_nation_block::COMP_COUNT) as i32;
-    let slot = (0..slots.max(0) as usize).map(|k| block + officials_nation_block::COMP_SLOTS + k * 0x10)
+    let slot = (0..slots.max(0) as u32).map(|k| block + officials_nation_block::COMP_SLOTS + k * 0x10)
         .find(|&s| read_i32(s + 0xc) == id); // the slot's competition id at +0xc
     Some(match slot {
         Some(s) => (read_i32(s + officials_comp_slot::FIRST), read_i32(s + officials_comp_slot::SHARE)),
@@ -1450,13 +1450,13 @@ pub(crate) unsafe fn comp_officials_range(this: usize, comp: usize) -> Option<(i
 }
 
 /// The official of a stats row (its +0 is the official's id in `G_OFFICIAL_TABLE`).
-pub(crate) unsafe fn official_of_row(row: usize) -> usize {
+pub(crate) unsafe fn official_of_row(row: u32) -> u32 {
     official_record(read_i32(row))
 }
 
 /// The column headers of the Official Stats table: (button id, column number kept in parameter 0x2d, first order,
 /// order on a second click of the same column).
-pub(crate) const OFFICIAL_STATS_COLUMNS: [(u16, u16, usize, usize); 6] = [
+pub(crate) const OFFICIAL_STATS_COLUMNS: [(u16, u16, u32, u32); 6] = [
     (0x1389, 5, 0x79b040, 0x79b090), // Name: surname ascending, then descending
     (0x138a, 6, 0x79b150, 0x79b0e0), // Games: descending, then ascending
     (0x138b, 3, 0x79b230, 0x79b1c0), // Red

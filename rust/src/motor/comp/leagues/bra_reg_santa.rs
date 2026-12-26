@@ -6,7 +6,7 @@ use super::*;
 /// to the next stage; no champion band: the champion comes from the final stage); 7 bench substitutes and 3
 /// substitutions; category 2 (league) matches. Then the main stage schedule
 /// Original: `BraRegSanta::set_up_rules` (0x43bc70, bra_reg_santa.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn bra_reg_santa_set_up_rules(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn bra_reg_santa_set_up_rules(this: u32) -> u32 {
     catarinense_rules(this);
     covered!("cqi_8 catarinense rules");
     create_main_schedule(League(this));
@@ -17,21 +17,21 @@ pub(crate) unsafe extern "thiscall" fn bra_reg_santa_set_up_rules(this: usize) -
 /// the next year and rebuilds the rules, the table with the state clubs, the fixtures (round robin) and the table
 /// order; then the predicted positions and the renewal of the state referees
 /// Original: `BraRegSanta::start_new_season` (0x43bd10, bra_reg_santa.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bra_reg_santa_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn bra_reg_santa_start_new_season(this: u32) -> u32 {
     state_league_new_season(League(this), 0x43bb70, 0x98b050, [0x1ca, 0x1d1, 0x1d7, 0x1de], 1, "cqp_9 virada do catarinense") // cqp9: the next year of the Catarinense
 }
 
 /// The Santa Catarina next stage: the round robin is stage −1; when it ends, the stage becomes 0 and the top 4 go to
 /// the semi-finals (1st v 4th, 2nd v 3rd); past the last stage it is an error (the box)
 /// Original: `BraRegSanta::advance_stage` (0x43bec0, bra_reg_santa.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bra_reg_santa_advance_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn bra_reg_santa_advance_stage(this: u32) {
     state_league_advance_stage(League(this), 0x98b050, 0x1f8, 0x43bf50);
 }
 
 /// Santa Catarina: after the round robin, the top 4 go to the semi-finals: 1st v 4th, 2nd v 3rd (the better placed is
 /// the seed; the ties follow the seeds [inference: two legs, the decider at the better placed club])
 /// Original: `BraRegSanta::create_semi_final_stage` (0x43bf50, bra_reg_santa.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bra_reg_santa_create_semi_final_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn bra_reg_santa_create_semi_final_stage(this: u32) {
     create_knockout_from_table(League(this), &[0, 3, 1, 2], &[0, 3, 1, 2], 0x98b050, 0x21b, 0x22f, "cqn_8 catarinense"); // cqn8: 1º × 4º, 2º × 3º Catarinense
 }
 
@@ -39,14 +39,14 @@ pub(crate) unsafe extern "thiscall" fn bra_reg_santa_create_semi_final_stage(thi
 /// with no saved state, importance 15, a round robin and the knockout (one stage besides the league), the rules, the
 /// table with the state clubs, the fixtures, the order, the statistics and the predicted positions
 /// Original: `BraRegSanta::BraRegSanta` (0x43b130, bra_reg_santa.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_bra_reg_santa(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_bra_reg_santa(this: u32, year: u32, record: u32) -> u32 {
     bra_reg_rio_construct_state_league(League(this), year, record, &CATARINENSE_STATE_CHAMPIONSHIP, 7, true, "cqt_4 catarinense novo") // cqt4: the discipline and expected positions of the Catarinense
 }
 
 /// the Santa Catarina league has 10 clubs: those with it as their reserve division in the database (the field that
 /// holds the state or regional league), in database order; the table only counts when full; no TV money nor prize fund
 /// Original: `BraRegSanta::create_table` (0x43bb70, bra_reg_santa.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bra_reg_santa_create_table(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn bra_reg_santa_create_table(this: u32) -> u32 {
     fill_state_league_table(League(this), 0xa, 0x98b050, 0x167, KEY_CLUB_COMP_BRAZILIAN_SANTA_CATARINA_STATE_CHAMPIONS, 0, "cqm_8 catarinense cheio")
 }
 
@@ -55,13 +55,13 @@ pub(crate) unsafe extern "thiscall" fn bra_reg_santa_create_table(this: usize) -
 /// with `SANTA_CATARINA_PREDICTED`); it is the board and press expectation for each club [inference]. The error boxes at
 /// lines 0x307 (no statistics) and 0x30f (no memory).
 /// Original: `BraRegSanta::set_predicted_positions` (0x43c110, bra_reg_santa.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bra_reg_santa_set_predicted_positions(this: usize) {
+pub(crate) unsafe extern "thiscall" fn bra_reg_santa_set_predicted_positions(this: u32) {
     state_league_predicted_positions(this, &SANTA_CATARINA_PREDICTED)
 }
 
 /// Comparer for `bra_reg_santa_set_predicted_positions` (`compare_state_league_predicted`, side by side).
-pub(crate) unsafe extern "thiscall" fn compare_bra_reg_santa_set_predicted_positions(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_BRA_REG_SANTA_SET_PREDICTED_POSITIONS);
+pub(crate) unsafe extern "thiscall" fn compare_bra_reg_santa_set_predicted_positions(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_BRA_REG_SANTA_SET_PREDICTED_POSITIONS as u32);
     compare_state_league_predicted("bra_reg_santa_set_predicted_positions", this, &SANTA_CATARINA_PREDICTED, || o(this));
 }
 
@@ -75,13 +75,13 @@ pub(crate) unsafe extern "thiscall" fn compare_bra_reg_santa_set_predicted_posit
 /// cqp_11 schedule machine); the rest of the table is left as allocated. Returns the table, or 0 without writing
 /// anything for a stage without one.
 /// Original: `BraRegSanta::create_schedule` (0x43b430, bra_reg_santa.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn bra_reg_santa_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn bra_reg_santa_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
     create_round_table(Cup(this), santa_catarina_schedule_stage(stage), rounds, extra, league, 0x98b050)
 }
 
 /// Comparer for `bra_reg_santa_create_schedule`.
-pub(crate) unsafe extern "thiscall" fn compare_bra_reg_santa_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_BRA_REG_SANTA_CREATE_SCHEDULE);
+pub(crate) unsafe extern "thiscall" fn compare_bra_reg_santa_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_BRA_REG_SANTA_CREATE_SCHEDULE as u32);
     asia_club_champ_compare_round_table("bra_reg_santa_create_schedule", stage, santa_catarina_schedule_stage(stage), rounds, extra, league, || o(this, stage, rounds, extra, league),
         |r, e, l| bra_reg_santa_create_schedule(this, stage, r, e, l))
 }
@@ -136,20 +136,20 @@ pub(crate) const SANTA_CATARINA_SCHEDULE_STAGE_0_OPS: [AsiaClubChampScheduleOp; 
 
 /// Destroys the Santa Catarina state championship (`drop_regional_league`).
 /// Original: `BraRegSanta::~BraRegSanta` (0x43b370, bra_reg_santa.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_bra_reg_santa(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_bra_reg_santa(this: u32) {
     drop_regional_league(this, 0x9686bc);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_bra_reg_santa(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_BRA_REG_SANTA)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_bra_reg_santa(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_BRA_REG_SANTA as u32)(this)
 }
 
 /// The scalar deleting destructor of the Santa Catarina state championship: `BraRegSanta::~BraRegSanta` and, with bit 0 of `flags`, the object (`delete_through`).
 /// Original: `BraRegSanta::scalar_deleting_destructor` (0x43b350, bra_reg_santa.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_bra_reg_santa(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_bra_reg_santa(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x43b370)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_bra_reg_santa(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_BRA_REG_SANTA)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_bra_reg_santa(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_BRA_REG_SANTA as u32)(this, flags)
 }

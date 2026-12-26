@@ -1,23 +1,23 @@
 use super::*;
 
 /// Calls a one-argument thiscall routine by address (the person clean-up routines).
-pub(crate) unsafe fn call_thiscall_1(routine: usize, this: usize, a: Staff) {
-    let f: unsafe extern "thiscall" fn(usize, usize) = core::mem::transmute(routine);
+pub(crate) unsafe fn call_thiscall_1(routine: u32, this: u32, a: Staff) {
+    let f: unsafe extern "thiscall" fn(u32, u32) = core::mem::transmute(routine as usize);
     f(this, a.addr());
 }
 
 /// Pointer to byte k of the person's 79-byte state record ([0xae2d0c] + 0x4f x id).
-pub(crate) unsafe fn staff_state_byte(p: Staff, k: usize) -> *mut u8 {
-    (read_usize(G_STAFF_STATE_TABLE) as isize + read_i32(p.addr()) as isize * (staff_state::SIZE as isize) + k as isize) as *mut u8
+pub(crate) unsafe fn staff_state_byte(p: Staff, k: u32) -> *mut u8 {
+    (read_usize(G_STAFF_STATE_TABLE) as i32 + read_i32(p.addr()) as i32 * (staff_state::SIZE as i32) + k as i32) as *mut u8
 }
 
 /// Integer times an .rdata double constant, truncated (_ftol) to 16 bits.
-pub(crate) unsafe fn mul_rdata_const(v: i16, k: usize) -> i16 {
+pub(crate) unsafe fn mul_rdata_const(v: i16, k: u32) -> i16 {
     ftol(v as f64 * read_f64(k)) as i16
 }
 
 /// Sets current ability (record +5) from PA (+7): trunc(random(trunc(PA x m1)) + PA x m2).
-pub(crate) unsafe fn roll_current_ability(f: PlayerSheet, m1: usize, m2: usize) {
+pub(crate) unsafe fn roll_current_ability(f: PlayerSheet, m1: u32, m2: u32) {
     let pa = f.potential_ability() as f64;
     let r = friendly_random(ftol(pa * read_f64(m1)));
     covered!("cqg_7 ability");
@@ -25,7 +25,7 @@ pub(crate) unsafe fn roll_current_ability(f: PlayerSheet, m1: usize, m2: usize) 
 }
 
 /// Adjusts a 1..20 personality byte: above 15 drops random(cai); below a1 rises random(s1); below a2 rises random(s2).
-pub(crate) unsafe fn adjust_personality_attribute(a: usize, cai: i32, a1: i8, s1: i32, a2: i8, s2: i32) {
+pub(crate) unsafe fn adjust_personality_attribute(a: u32, cai: i32, a1: i8, s1: i32, a2: i8, s2: i32) {
     let v = read_i8(a);
     if v > 0xf {
         let r = friendly_random(cai);
@@ -40,7 +40,7 @@ pub(crate) unsafe fn adjust_personality_attribute(a: usize, cai: i32, a1: i8, s1
 }
 
 /// If the byte is below lim, adds random(n).
-pub(crate) unsafe fn add_random_if_below(a: usize, lim: i8, n: i32) {
+pub(crate) unsafe fn add_random_if_below(a: u32, lim: i8, n: i32) {
     if read_i8(a) < lim {
         let r = friendly_random(n);
         write_i8(a, read_i8(a).wrapping_add(r as i8));
@@ -48,7 +48,7 @@ pub(crate) unsafe fn add_random_if_below(a: usize, lim: i8, n: i32) {
 }
 
 /// Subtracts random(n) from the byte.
-pub(crate) unsafe fn subtract_random(a: usize, n: i32) {
+pub(crate) unsafe fn subtract_random(a: u32, n: i32) {
     let r = friendly_random(n);
     write_i8(a, read_i8(a).wrapping_sub(r as i8));
 }
@@ -95,7 +95,7 @@ pub(crate) unsafe fn cap_current_ability(f: PlayerSheet, ceiling: i16, n: i32) {
 /// `world_reputation()` = 1. At the end, the attributes normalised (`exe::staff_normalise_player_physical_attributes`,
 /// `exe::staff_normalise_player_attributes`).
 /// Original: `PLAYER_REGEN::regenerate_as_youth_player` (0x7abac0, player_regen.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn regenerate_as_youth_player(this: usize, p: usize) {
+pub(crate) unsafe extern "thiscall" fn regenerate_as_youth_player(this: u32, p: u32) {
     let p = Staff(p);
     let mark = staff_state_byte(p, staff_state::STATUS_FLAGS);
     let b = *mark;
@@ -108,7 +108,7 @@ pub(crate) unsafe extern "thiscall" fn regenerate_as_youth_player(this: usize, p
     let (ficha_id, nacao_id, nacao2_id) = (read_i32(bench), read_i32(bench + regen_pool_item::NATION_ID), read_i32(bench + regen_pool_item::SECOND_NATION_ID));
     exe::player_regen_remove_player_data_from_pool(this, ficha_id);
     p.set_classification(2);
-    p.set_player(PlayerSheet(read_usize(G_PLAYER_DATA_TABLE).wrapping_add((ficha_id as isize * 0x46) as usize)));
+    p.set_player(PlayerSheet(read_usize(G_PLAYER_DATA_TABLE).wrapping_add((ficha_id as i32 * 0x46) as u32)));
     *staff_state_byte(p, staff_state::STATUS_FLAGS) |= staff_state_status_flags::REGEN_MARK;
     *staff_state_byte(p, 0xd) = 0;
     *staff_state_byte(p, 0xc) &= 0xfd;
@@ -130,17 +130,17 @@ pub(crate) unsafe extern "thiscall" fn regenerate_as_youth_player(this: usize, p
     p.set_int_apps(0);
     p.set_int_goals(0);
     if !p.non_player().is_null() {
-        p.set_non_player(NonPlayer((0) as usize));
+        p.set_non_player(NonPlayer((0) as u32));
     }
     *staff_state_byte(p, staff_state::STATUS_FLAGS) &= 0xf0;
     *staff_state_byte(p, 8) = 0;
     *staff_state_byte(p, 9) = 0x9c;
     let nations = read_usize(G_NATION_TABLE);
-    let nation = nations.wrapping_add((nacao_id as isize * 0x122) as usize);
+    let nation = nations.wrapping_add((nacao_id as i32 * 0x122) as u32);
     p.set_nation(Nation(nation));
     if read_i32(nation + nation::NUMBER_STAFF) < 100 && friendly_random(4) == 0 {
         let k = friendly_random(read_i32(G_NATION_COUNT));
-        let other = Nation(read_usize(G_NATION_TABLE).wrapping_add((k as isize * 0x122) as usize));
+        let other = Nation(read_usize(G_NATION_TABLE).wrapping_add((k as i32 * 0x122) as u32));
         if other.continent() != 0 && other.number_staff() < 100 {
             p.set_nation(other);
         }
@@ -148,13 +148,13 @@ pub(crate) unsafe extern "thiscall" fn regenerate_as_youth_player(this: usize, p
     if nacao2_id > 0 && nacao2_id < read_i32(G_NATION_COUNT) {
         if !(nacao_id == read_i32(KEY_NATION_SPAIN) && friendly_random(100) == 0) {
             if nacao2_id != read_i32(KEY_NATION_PAYS_BASQUE) && friendly_random(3) != 0 {
-                p.set_second_nation(Nation((0) as usize));
+                p.set_second_nation(Nation((0) as u32));
             } else {
-                p.set_second_nation(Nation(read_usize(G_NATION_TABLE).wrapping_add((nacao2_id as isize * 0x122) as usize)));
+                p.set_second_nation(Nation(read_usize(G_NATION_TABLE).wrapping_add((nacao2_id as i32 * 0x122) as u32)));
             }
         }
     } else {
-        p.set_second_nation(Nation((0) as usize));
+        p.set_second_nation(Nation((0) as u32));
     }
     let v = exe::database_pick_first_name_for_nation(p.nation());
     p.set_first_name(v);
@@ -165,10 +165,10 @@ pub(crate) unsafe extern "thiscall" fn regenerate_as_youth_player(this: usize, p
     call_thiscall_1(0x5fff30, read_usize(G_HUMAN_MANAGER), p);
     p.set_date_joined_club_year(read_i16(G_CURRENT_DATE_YEAR) as u16);
     write_i16(p.addr() + staff::DATE_JOINED_CLUB, read_i16(G_CURRENT_DATE));
-    p.set_club_job(Club((0) as usize));
-    p.set_national_job(Club((0) as usize));
-    p.set_wage((0) as usize);
-    p.set_value((0) as usize);
+    p.set_club_job(Club((0) as u32));
+    p.set_national_job(Club((0) as u32));
+    p.set_wage((0) as u32);
+    p.set_value((0) as u32);
     // the languages: the original pushes the argument’s dword with the low byte replaced (the calls read the byte)
     for k in 1..=0x40i8 {
         exe::playerstats_remove_language(read_usize(G_PLAYER_STATS), p, k);
@@ -530,11 +530,11 @@ pub(crate) unsafe extern "thiscall" fn regenerate_as_youth_player(this: usize, p
     // the club
     let nation = p.nation();
     if age < 0x13 && !nation.is_null() && *((nation.addr() + nation::LEAGUE_SELECTED) as *const u8) != 0 && friendly_random(4) != 0 {
-        let contratar: unsafe extern "stdcall" fn(usize, usize) -> u8 = core::mem::transmute(FN_PLAYER_REGEN_SIGN_FOR_CLUB);
+        let contratar: unsafe extern "stdcall" fn(u32, u32) -> u8 = core::mem::transmute(FN_PLAYER_REGEN_SIGN_FOR_CLUB as usize);
         let c = exe::player_regen_pick_best_club_for_player(this, p);
         if c != 0 && contratar(p.addr(), c) != 0 {
             covered!("cqg_7 best club");
-            let human: unsafe extern "stdcall" fn(usize) -> u32 = core::mem::transmute(FN_NEWS_CLUB_HAS_HUMAN_MANAGER);
+            let human: unsafe extern "stdcall" fn(u32) -> u32 = core::mem::transmute(FN_NEWS_CLUB_HAS_HUMAN_MANAGER as usize);
             if human(c) != 0 {
                 exe::player_regen_post_youth_promotion_news(p, c);
             }
@@ -551,7 +551,7 @@ pub(crate) unsafe extern "thiscall" fn regenerate_as_youth_player(this: usize, p
     } else if (!nation.is_null() && *((nation.addr() + nation::LEAGUE_SELECTED) as *const u8) == 0 && friendly_random(0xf) != 0) || friendly_random(0xa) == 0 {
         let c = exe::player_regen_pick_club_from_nation_list(this, p);
         if c != 0 {
-            let contratar: unsafe extern "stdcall" fn(usize, usize) -> u8 = core::mem::transmute(FN_PLAYER_REGEN_SIGN_FOR_CLUB);
+            let contratar: unsafe extern "stdcall" fn(u32, u32) -> u8 = core::mem::transmute(FN_PLAYER_REGEN_SIGN_FOR_CLUB as usize);
             contratar(p.addr(), c);
         }
     }
@@ -570,7 +570,7 @@ pub(crate) unsafe extern "thiscall" fn regenerate_as_youth_player(this: usize, p
 }
 
 /// Does the person's name k (+4 first, +8 second, +0xc common) match text (up to 26 chars)? Empty text always matches.
-pub(crate) unsafe fn name_matches(p: usize, k: usize, text: usize) -> bool {
+pub(crate) unsafe fn name_matches(p: u32, k: u32, text: u32) -> bool {
     read_u8(text) == 0 || strncmp(read_usize(p + k), text, 0x1a) == 0
 }
 
@@ -583,16 +583,16 @@ pub(crate) unsafe fn name_matches(p: usize, k: usize, text: usize) -> bool {
 /// characters); not found, 0. With `in_squad` 1: the first of the 50 squad slots (`club::SQUAD`) whose names match;
 /// otherwise (or none in the squad), the club's manager (`club::MANAGER`) if the names match; otherwise 0.
 /// Original: `player_setup_find_staff` (0x7a50f0, player_regen.cpp, cdecl).
-pub(crate) unsafe extern "C" fn player_setup_find_staff(first: usize, common: usize, second: usize, club: usize, in_squad: u32) -> usize {
+pub(crate) unsafe extern "C" fn player_setup_find_staff(first: u32, common: u32, second: u32, club: u32, in_squad: u32) -> u32 {
     if club == 0 || read_u8(club) == 0 {
         // fix (DEFEITOS_DO_ORIGINAL 0x7a52e1..0x7a536b): the original takes the first person with the names, of any job
         // (a manager could be loaned as a player); a person with a player sheet goes first
         let base = read_usize(G_STAFF_TABLE);
-        let named = |p: usize| !((read_u8(first) != 0 && read_usize(p + staff::FIRST_NAME) != 0 && strncmp(read_usize(p + staff::FIRST_NAME), first, 0x1a) != 0)
+        let named = |p: u32| !((read_u8(first) != 0 && read_usize(p + staff::FIRST_NAME) != 0 && strncmp(read_usize(p + staff::FIRST_NAME), first, 0x1a) != 0)
             || (read_u8(second) != 0 && read_usize(p + staff::SECOND_NAME) != 0 && strncmp(read_usize(p + staff::SECOND_NAME), second, 0x1a) != 0)
             || (read_u8(common) != 0 && read_usize(p + staff::COMMON_NAME) != 0 && strncmp(read_usize(p + staff::COMMON_NAME), common, 0x1a) != 0));
-        let player = (0..read_i32(G_STAFF_COUNT).max(0) as usize).map(|k| base + k * 0x6e).find(|&p| read_usize(p + staff::PLAYER) != 0 && named(p));
-        let any = (0..read_i32(G_STAFF_COUNT).max(0) as usize).map(|k| base + k * 0x6e).find(|&p| named(p));
+        let player = (0..read_i32(G_STAFF_COUNT).max(0) as u32).map(|k| base + k * 0x6e).find(|&p| read_usize(p + staff::PLAYER) != 0 && named(p));
+        let any = (0..read_i32(G_STAFF_COUNT).max(0) as u32).map(|k| base + k * 0x6e).find(|&p| named(p));
         if player.is_some() && player != any {
             fixed!("0x7a50f0", "player_setup line: the player {:#x} before the non-player {:#x} of the same name", player.unwrap(), any.unwrap());
         }
@@ -612,9 +612,9 @@ pub(crate) unsafe extern "C" fn player_setup_find_staff(first: usize, common: us
         }
         return 0;
     }
-    let mut found = 0usize;
+    let mut found = 0u32;
     for k in 0..read_i32(G_CLUB_COUNT).max(0) {
-        let c = read_usize(G_CLUB_TABLE).wrapping_add(k as usize * club::SIZE);
+        let c = read_usize(G_CLUB_TABLE).wrapping_add(k as u32 * club::SIZE);
         if strncmp(exe::club_get_english_name(c), club, 0x33) == 0 {
             found = c;
             break;
@@ -625,7 +625,7 @@ pub(crate) unsafe extern "C" fn player_setup_find_staff(first: usize, common: us
     }
     let c = found;
     if in_squad as u8 == 1 {
-        for k in 0..0x32usize {
+        for k in 0..0x32u32 {
             let q = read_usize(c + club::SQUAD + 4 * k);
             if q != 0 && name_matches(q, 4, first) && name_matches(q, 8, second) && name_matches(q, 0xc, common) {
                 covered!("cqh_9 club player by name");
@@ -651,8 +651,8 @@ pub(crate) unsafe extern "C" fn player_setup_find_staff(first: usize, common: us
 /// ' before it are skipped; it ends at the closing quote or at the zero (the destination gets the zero) and returns the
 /// pointer two past the end.
 /// Original: `player_setup_read_quoted_token` (0x7a5090, player_regen.cpp, cdecl).
-pub(crate) unsafe extern "C" fn player_setup_read_quoted_token(source: usize, target: usize) -> usize {
-    let (mut i, mut n, mut aberto) = (0usize, 0usize, false);
+pub(crate) unsafe extern "C" fn player_setup_read_quoted_token(source: u32, target: u32) -> u32 {
+    let (mut i, mut n, mut aberto) = (0u32, 0u32, false);
     loop {
         let c = read_u8(source + i);
         i += 1;
@@ -685,7 +685,7 @@ pub(crate) unsafe extern "C" fn player_setup_read_quoted_token(source: usize, ta
 
 /// Os tipos de linha do player_setup.cfg (o texto no .rdata e o bit), na ordem da original (strncmp de 100); o último,
 /// AWOL (0xa6b2f8), dá 0x40, e nenhum, 0.
-pub(crate) const PLAYER_SETUP_LINE_TYPES: [(usize, u32); 14] = [
+pub(crate) const PLAYER_SETUP_LINE_TYPES: [(u32, u32); 14] = [
     (0xa6b3a0, 1),      // INJURY
     (0xa6b390, 2),      // MANAGER_CONF
     (0xa6b384, 0x200),  // RETIREMENT
@@ -709,7 +709,7 @@ pub(crate) const PLAYER_SETUP_LINE_TYPES: [(usize, u32); 14] = [
 /// ARSE 0x20, PRESET_TACTICS 0x2000, COLOURBLIND 0x400, GERMAN 0x80, AWOL 0x40; none 0), used when applying the lines
 /// (0x7a3a10) on game creation.
 /// Original: `player_setup_type_from_name` (0x7a3140, player_regen.cpp, cdecl).
-pub(crate) unsafe extern "C" fn player_setup_type_from_name(name: usize) -> u32 {
+pub(crate) unsafe extern "C" fn player_setup_type_from_name(name: u32) -> u32 {
     for &(texto, bit) in PLAYER_SETUP_LINE_TYPES.iter() {
         if strncmp(name, texto, 100) == 0 {
             covered!("cqh_9 line type");
@@ -721,22 +721,22 @@ pub(crate) unsafe extern "C" fn player_setup_type_from_name(name: usize) -> u32 
 
 /// Pointer to the retirement flags byte (+0xb) of person id's 79-byte record in [0xae2d0c].
 pub(crate) unsafe fn retirement_flags_byte(id: i32) -> *mut u8 {
-    read_usize(G_STAFF_STATE_TABLE).wrapping_add((id as isize * (staff_state::SIZE as isize) + (staff_state::STATUS_FLAGS as isize)) as usize) as *mut u8
+    read_usize(G_STAFF_STATE_TABLE).wrapping_add((id as i32 * (staff_state::SIZE as i32) + (staff_state::STATUS_FLAGS as i32)) as u32) as *mut u8
 }
 
 /// The person's contract (`exe::contract_manager_get_contract`) without storing it in [0xae1080].
-pub(crate) unsafe fn contract_of_uncached(p: usize) -> usize {
+pub(crate) unsafe fn contract_of_uncached(p: u32) -> u32 {
     exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), p)
 }
 
 /// Calls PLAYER_REGEN::remove_retirement (`remove_retirement`): removes the pending retirement (later ones shift up).
-pub(crate) unsafe fn player_regen_remove_retirement(this: usize, item: usize) {
+pub(crate) unsafe fn player_regen_remove_retirement(this: u32, item: u32) {
     exe::player_regen_remove_retirement(this, item);
 }
 
 /// Calls a thiscall(manager [g], person) routine.
-pub(crate) unsafe fn call_on_global_manager(routine: usize, g: usize, p: usize) {
-    let f: unsafe extern "thiscall" fn(usize, usize) = core::mem::transmute(routine);
+pub(crate) unsafe fn call_on_global_manager(routine: u32, g: u32, p: u32) {
+    let f: unsafe extern "thiscall" fn(u32, u32) = core::mem::transmute(routine as usize);
     f(read_usize(g), p);
 }
 
@@ -769,7 +769,7 @@ pub(crate) unsafe fn set_coach_attributes(p: Staff, f: PlayerSheet, nj: NonPlaye
 /// Goalkeeper (player sheet's +0xf 20): +0x10/+0x11 swapped when +0x10 is larger and, with random(4) zero, +0x11 =
 /// random(50) + 50; the normalisation (`staff_normalise_non_player_attributes`) and the coach attributes (0x9/7500 with the player sheet's +0xb above
 /// 7500; otherwise, with random(+0x57) ≠ 0, 0.75/6000/3750; otherwise 0.5/4500/1).
-pub(crate) unsafe fn maybe_become_coach(this: usize, p: Staff) {
+pub(crate) unsafe fn maybe_become_coach(this: u32, p: Staff) {
     let r = p.int_apps();
     let ra = friendly_random(p.professionalism() as i32);
     if ra <= friendly_random(100) {
@@ -788,7 +788,7 @@ pub(crate) unsafe fn maybe_become_coach(this: usize, p: Staff) {
     }
     covered!("cqd_10 becomes coach");
     let id = read_i32(read_usize(this + player_regen_fields::SPARE_NON_PLAYER_RECORDS));
-    p.set_non_player(NonPlayer((read_usize(G_NON_PLAYER_TABLE).wrapping_add((id as isize * 0x44) as usize) as u32) as usize));
+    p.set_non_player(NonPlayer((read_usize(G_NON_PLAYER_TABLE).wrapping_add((id as i32 * 0x44) as u32) as u32) as u32));
     exe::player_regen_remove_spare_non_player_record(this, read_i32(read_usize(this + player_regen_fields::SPARE_NON_PLAYER_RECORDS)) as i32 as u32);
     if p.player().goalkeeper() == 0x14 {
         let nj = p.non_player();
@@ -816,7 +816,7 @@ pub(crate) unsafe fn maybe_become_coach(this: usize, p: Staff) {
 
 /// Handles a due retirement item for person p: undoes it for young/contracted/transfer cases, otherwise posts news,
 /// leaves jobs and frees the slot.
-pub(crate) unsafe fn process_due_retirement(this: usize, item: usize, p: usize, slot: &mut [u32; 3]) {
+pub(crate) unsafe fn process_due_retirement(this: u32, item: u32, p: u32, slot: &mut [u32; 3]) {
     let id = read_i32(item);
     if read_i8(p + staff::AGE) < 0x1e && read_i8(item + retirement_entry::REASON) != 8 // cqd10: the young player does not retire
         && (read_usize(p + staff::CLUB_JOB) != 0 || *retirement_flags_byte(read_i32(p)) & 0xf != 0) {
@@ -854,7 +854,7 @@ pub(crate) unsafe fn process_due_retirement(this: usize, item: usize, p: usize, 
     exe::contract_manager_remove_pending_offers_for_staff(read_usize(G_CONTRACT_MANAGER), p);
     if read_usize(p + staff::PLAYER) != 0 && read_usize(p + staff::NON_PLAYER) != 0 {
         if contract_of_uncached(p) != 0 {
-            let clear: unsafe extern "thiscall" fn(usize) = core::mem::transmute(FN_STAFF_CONTRACT_CLEAR_BONUSES_AND_CLAUSES);
+            let clear: unsafe extern "thiscall" fn(u32) = core::mem::transmute(FN_STAFF_CONTRACT_CLEAR_BONUSES_AND_CLAUSES as usize);
             clear(contract_of_uncached(p));
         }
     } else {
@@ -866,12 +866,12 @@ pub(crate) unsafe fn process_due_retirement(this: usize, item: usize, p: usize, 
     if sm != 0 {
         let c = read_usize(p + staff::CLUB_JOB);
         if c != 0 {
-            ((exe::shortlist_manager_update_staff_status(sm, p, c, 4, 2) as usize) as u8);
+            ((exe::shortlist_manager_update_staff_status(sm, p, c, 4, 2) as u32) as u8);
         }
         exe::shortlist_manager_suspend_clubs_shortlisting_player(sm, p, 0);
         let c = read_usize(p + staff::CLUB_JOB);
         if c != 0 {
-            write_u8(read_usize(sm + shortlist_manager_fields::CLUB_SHORTLISTS).wrapping_add((read_i32(c) as isize * 9 + 8) as usize), 100);
+            write_u8(read_usize(sm + shortlist_manager_fields::CLUB_SHORTLISTS).wrapping_add((read_i32(c) as i32 * 9 + 8) as u32), 100);
         }
     }
     let mut bench = false;
@@ -943,7 +943,7 @@ pub(crate) unsafe fn process_due_retirement(this: usize, item: usize, p: usize, 
     *m = (*m & 0xef) | 0x20;
     let nj = read_usize(p + staff::NON_PLAYER);
     if nj != 0 {
-        let clear: unsafe extern "thiscall" fn(usize, usize) = core::mem::transmute(FN_STAFF_RECORDS_CLEAR_MANAGER_RECORD);
+        let clear: unsafe extern "thiscall" fn(u32, u32) = core::mem::transmute(FN_STAFF_RECORDS_CLEAR_MANAGER_RECORD as usize);
         clear(read_usize(G_STAFF_RECORDS), nj);
         let c = read_usize(p + staff::CLUB_JOB);
         let job = |p: Staff| p.job_for_club() as i8;
@@ -999,9 +999,9 @@ pub(crate) unsafe fn process_due_retirement(this: usize, item: usize, p: usize, 
 /// the end it sorts the regen slots (`player_regen_fields::REGEN_QUEUE`, `player_regen_fields::REGEN_QUEUE_COUNT` of 12
 /// bytes) with `player_regen_compare_queue_entries`.
 /// Original: `PLAYER_REGEN::process_retirements` (0x7a59e0, player_regen.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn process_retirements(this: usize) {
+pub(crate) unsafe extern "thiscall" fn process_retirements(this: u32) {
     let mut slot = [0u32; 3]; // the person and the date (day, year, leap)
-    exe::date_date_54a110(slot.as_mut_ptr() as usize + 4);
+    exe::date_date_54a110(slot.as_mut_ptr() as u32 + 4);
     exe::crt_qsort(read_usize(this + player_regen_fields::RETIREMENTS), read_usize(this + player_regen_fields::RETIREMENT_COUNT) as u32, 0x1a, 0x7ae2a0);
     let n = read_i32(this + player_regen_fields::RETIREMENT_COUNT);
     let mut item = read_usize(this + player_regen_fields::RETIREMENTS);
@@ -1011,7 +1011,7 @@ pub(crate) unsafe extern "thiscall" fn process_retirements(this: usize) {
         let (dia, ano) = (today as u16 as i16, (today >> 16) as u16);
         let (vdia, vano) = (read_i16(item + retirement_entry::RETIRE_DATE), read_i16(item + retirement_entry::RETIRE_YEAR) as u16);
         if ano > vano || (ano == vano && dia > vdia) {
-            let p = staff_at(read_i32(item) as isize).addr();
+            let p = staff_at(read_i32(item) as i32).addr();
             process_due_retirement(this, item, p, &mut slot);
         } else {
             if read_u8(item + retirement_entry::ANNOUNCED) != 0 {
@@ -1025,7 +1025,7 @@ pub(crate) unsafe extern "thiscall" fn process_retirements(this: usize) {
             let id = read_i32(item);
             if *retirement_flags_byte(id) & 0x30 != 0x10 {
                 // simplification: the original pushes the reason in edx with leftover upper bytes; 0x7aa340 reads the byte
-                exe::player_regen_post_retirement_announcement_news(staff_at(id as isize).addr(), read_u8(item + retirement_entry::REASON) as u32);
+                exe::player_regen_post_retirement_announcement_news(staff_at(id as i32).addr(), read_u8(item + retirement_entry::REASON) as u32);
             }
             let id = read_i32(item);
             write_u8(item + retirement_entry::ANNOUNCED, 1);
@@ -1062,7 +1062,7 @@ pub(crate) unsafe extern "thiscall" fn process_retirements(this: usize) {
 /// club (`contract_of_uncached`, cached in `G_CONTRACT_LOOKUP_RESULT`): the insurance
 /// (`exe::news_post_insurance_payout` with `value()`).
 /// Original: `player_regen_post_retirement_news` (0x7a92e0, player_regen.cpp, stdcall).
-pub(crate) unsafe extern "stdcall" fn player_regen_post_retirement_news(p: usize, reason: u32, announced: u32) {
+pub(crate) unsafe extern "stdcall" fn player_regen_post_retirement_news(p: u32, reason: u32, announced: u32) {
     let p = Staff(p);
     if p.is_null() {
         return;
@@ -1074,16 +1074,16 @@ pub(crate) unsafe extern "stdcall" fn player_regen_post_retirement_news(p: usize
     if club.is_null() {
         return;
     }
-    let human: unsafe extern "stdcall" fn(usize) -> u32 = core::mem::transmute(FN_NEWS_CLUB_HAS_HUMAN_MANAGER);
+    let human: unsafe extern "stdcall" fn(u32) -> u32 = core::mem::transmute(FN_NEWS_CLUB_HAS_HUMAN_MANAGER as usize);
     if human(club.addr()) == 0 {
         return;
     }
     covered!("cqd_10 retirement news");
     let mut local = [0u32; 0x38]; // the local news item (0xe0 bytes)
-    let nw = local.as_mut_ptr() as usize;
+    let nw = local.as_mut_ptr() as u32;
     exe::new_newsitem(nw, 0xbba, 0);
     exe::newsitem_set_slot(nw, 0, read_usize(p.addr()) as u32);
-    for k in 1..4usize {
+    for k in 1..4u32 {
         exe::newsitem_set_slot(nw, k as i8, read_usize(read_usize(p.addr() + staff::FIRST_NAME * k) + names::ID) as u32);
     }
     exe::newsitem_set_slot(nw, 4, reason as u8 as i8 as i32 as u32);
@@ -1103,7 +1103,7 @@ pub(crate) unsafe extern "stdcall" fn player_regen_post_retirement_news(p: usize
     exe::newsitem_set_slot(nw, 0xc, (p.age() as i8) as i32 as u32);
     exe::newsitem_set_slot(nw, 0xd, (!p.non_player().is_null()) as u32);
     exe::newsitem_set_slot(nw, 0xe, (!p.player().is_null()) as u32);
-    let mut clubs = [0usize; 30];
+    let mut clubs = [0u32; 30];
     let tm = read_usize(G_TRANSFER_MANAGER);
     let n = if tm != 0 && !p.player().is_null() {
         exe::transfer_manager_collect_player_news_recipients(tm, p, 0xa, clubs.as_mut_ptr(), 0x1e) as i8
@@ -1131,8 +1131,8 @@ pub(crate) unsafe extern "stdcall" fn player_regen_post_retirement_news(p: usize
         } else if f.is_null() {
             exe::news_send_to_club_manager(mn, nw, c);
         } else if n > 0 {
-            for k in 0..n as usize {
-                exe::news_send_to_club_manager(read_usize(G_NEWS), nw, clubs[k]);
+            for k in 0..n as u32 {
+                exe::news_send_to_club_manager(read_usize(G_NEWS), nw, clubs[k as usize]);
             }
         }
     }
@@ -1142,7 +1142,7 @@ pub(crate) unsafe extern "stdcall" fn player_regen_post_retirement_news(p: usize
             let c = contract_of_uncached(p.addr());
             write_usize(G_CONTRACT_LOOKUP_RESULT, c);
             if c != 0 {
-                let club = club_at(read_i32(c + 4) as isize).addr();
+                let club = club_at(read_i32(c + 4) as i32).addr();
                 if club != 0 {
                     covered!("cqd_10 retirement insurance");
                     exe::news_post_insurance_payout(club, p, p.value() as u32);
@@ -1167,7 +1167,7 @@ pub(crate) unsafe extern "stdcall" fn player_regen_post_retirement_news(p: usize
 /// 2) and reputation / 100 + 50 (1). With a verdict: 7 assistant?, 8..0xb who (id and names), 0xc and 0xd the verdicts;
 /// otherwise −1. Delivered at the club's scope (`exe::news_send_by_scope`).
 /// Original: `player_regen_post_youth_promotion_news` (0x7a8ba0, player_regen.cpp, stdcall).
-pub(crate) unsafe extern "stdcall" fn player_regen_post_youth_promotion_news(j: usize, c: usize) {
+pub(crate) unsafe extern "stdcall" fn player_regen_post_youth_promotion_news(j: u32, c: u32) {
     let j = Staff(j);
     let c = Club(c);
     if j.is_null() || c.is_null() {
@@ -1175,24 +1175,24 @@ pub(crate) unsafe extern "stdcall" fn player_regen_post_youth_promotion_news(j: 
     }
     covered!("cqd_10 promoted youngster news");
     let mut local = [0u32; 0x38]; // the local news item (0xe0 bytes)
-    let nw = local.as_mut_ptr() as usize;
+    let nw = local.as_mut_ptr() as u32;
     let (mut v1, mut v2) = (0i8, 0i8);
-    let mut who = 0usize;
+    let mut who = 0u32;
     exe::new_newsitem(nw, 0xbce, 0);
     exe::newsitem_set_slot(nw, 0, read_usize(j.addr()) as u32);
-    for k in 1..4usize {
+    for k in 1..4u32 {
         exe::newsitem_set_slot(nw, k as i8, read_usize(read_usize(j.addr() + staff::FIRST_NAME * k) + names::ID) as u32);
     }
     exe::newsitem_set_slot(nw, 4, read_usize(c.addr()) as u32);
     exe::newsitem_set_slot(nw, 5, (j.age() as i8) as i32 as u32);
     exe::newsitem_set_slot(nw, 6, (c.training() > 0xf) as u32);
-    let mut current = 0usize;
+    let mut current = 0u32;
     let mut k = -1i8;
     loop {
         if current != 0 {
             break;
         }
-        let t = if k == -1 { c.assistant_manager() } else { c.coaches(k as usize) };
+        let t = if k == -1 { c.assistant_manager() } else { c.coaches(k as u32) };
         if t != 0 {
             let r = friendly_random(0x9c4);
             let v = r.wrapping_add(c.reputation() as i32 / 2);
@@ -1226,7 +1226,7 @@ pub(crate) unsafe extern "stdcall" fn player_regen_post_youth_promotion_news(j: 
     if current != 0 {
         exe::newsitem_set_slot(nw, 7, (current == c.assistant_manager()) as u32);
         exe::newsitem_set_slot(nw, 8, read_usize(current) as u32);
-        for k in 1..4usize {
+        for k in 1..4u32 {
             exe::newsitem_set_slot(nw, 8 + k as i8, read_usize(read_usize(current + 4 * k) + names::ID) as u32);
         }
         exe::newsitem_set_slot(nw, 0xc, v1 as i32 as u32);
@@ -1242,8 +1242,8 @@ pub(crate) unsafe extern "stdcall" fn player_regen_post_youth_promotion_news(j: 
 // simplification: allocates and delivers the news and rolls the opinion: original only; the copy takes the branch.
 
 /// First free (zero) slot of the club's 50 squad slots (+0xd7); 0x32 if none.
-pub(crate) unsafe fn first_free_squad_slot(club: Club) -> usize {
-    (0..0x32usize).find(|&k| (club.squad(k) as i32) == 0).unwrap_or(0x32)
+pub(crate) unsafe fn first_free_squad_slot(club: Club) -> u32 {
+    (0..0x32u32).find(|&k| (club.squad(k) as i32) == 0).unwrap_or(0x32)
 }
 
 /// Signs the regen for a club: the first free squad slot, the value, the contract end, the contract and the default
@@ -1266,33 +1266,33 @@ pub(crate) unsafe fn first_free_squad_slot(club: Club) -> usize {
 /// the squad numbers (`G_SQUAD_MANAGER`, `exe::squad_manager_club_uses_squad_numbers` and
 /// `exe::squad_manager_allocate_squad_number`). Returns 1.
 /// Original: `player_regen_sign_for_club` (0x7a6f10, player_regen.cpp, stdcall, ret 8).
-pub(crate) unsafe extern "stdcall" fn player_regen_sign_for_club(person: usize, club: usize) -> u8 {
+pub(crate) unsafe extern "stdcall" fn player_regen_sign_for_club(person: u32, club: u32) -> u8 {
     let person = Staff(person);
     let club = Club(club);
     let k = first_free_squad_slot(club);
     if k == 0x32 {
         return 0;
     }
-    let manager = read_i32(G_CONTRACT_MANAGER) as usize;
-    let month_of_end: unsafe extern "stdcall" fn(usize) -> u32 = core::mem::transmute(FN_CONTRACT_MANAGER_SEASON_END_MONTH);
+    let manager = read_i32(G_CONTRACT_MANAGER) as u32;
+    let month_of_end: unsafe extern "stdcall" fn(u32) -> u32 = core::mem::transmute(FN_CONTRACT_MANAGER_SEASON_END_MONTH as usize);
     covered!("cpv_9 regen signed");
     // fix (DEFEITOS_DO_ORIGINAL 0x7a6f10): the original does not check whether the person is already in the squad
-    if (0..0x32usize).any(|j| club.squad(j) == person.addr()) {
+    if (0..0x32u32).any(|j| club.squad(j) == person.addr()) {
         fixed!("0x7a6f10", "regen {:#x} already in the squad of club {:#x}: no second copy", person.addr(), club.addr());
     } else {
-        club.set_squad(k, (person.addr() as i32) as usize);
+        club.set_squad(k, (person.addr() as i32) as u32);
     }
-    person.set_club_job(Club((club.addr() as i32) as usize));
-    person.set_wage((0) as usize);
+    person.set_club_job(Club((club.addr() as i32) as u32));
+    person.set_wage((0) as u32);
     let v = exe::contract_manager_calc_player_value(manager, person, club, 1, -1, 0);
-    person.set_value((v) as usize); // cpv9: the regen value
+    person.set_value((v) as u32); // cpv9: the regen value
     exe::staff_set_squad_flags(person, 1);
     if exe::utils_random(4) == 0 { // cpv9: once in four
         covered!("cpv_9 one in four");
         exe::staff_add_favoured_club(person, club, 0);
     }
     if club.professional_status() == professional_status::AMATEUR && (person.value() as i32) > 0x1388 {
-        person.set_value((0x1388) as usize);
+        person.set_value((0x1388) as u32);
     }
     // simplification: the original writes the year in the low word of the `clube` argument and pushes the dword; 0x549f70 reads 16 bits
     let year = read_u16(G_CURRENT_DATE_YEAR) as u32;
@@ -1309,16 +1309,16 @@ pub(crate) unsafe extern "stdcall" fn player_regen_sign_for_club(person: usize, 
     };
     let day = (day_and_year.0 as u8).wrapping_add(1) as i8 as i16 as u16 as u32;
     let p = exe::date_date_549f70((d.as_mut_ptr()) as *mut [u16; 4], day, day_and_year.1, day_and_year.2, 0xffff_ffff) as *mut u8;
-    (exe::date_operator_3d(person.addr() + staff::DATE_EXPIRES_CLUB, (ret.as_mut_ptr()) as usize, (p) as usize) as *mut u8);
+    (exe::date_operator_3d(person.addr() + staff::DATE_EXPIRES_CLUB, (ret.as_mut_ptr()) as u32, (p) as u32) as *mut u8);
     exe::contract_manager_add_staff_contract(manager, person, (person.value() as i32) as u32);
     if exe::human_manager_is_human_club(club, 1, 1, 0, 0) != 0 {
-        exe::contract_manager_move_to_reserves(read_i32(G_CONTRACT_MANAGER) as usize, person, club);
-        let c = exe::contract_manager_get_contract(read_i32(G_CONTRACT_MANAGER) as usize, person);
+        exe::contract_manager_move_to_reserves(read_i32(G_CONTRACT_MANAGER) as u32, person, club);
+        let c = exe::contract_manager_get_contract(read_i32(G_CONTRACT_MANAGER) as u32, person);
         write_u8(c + contract::SQUAD_STATUS, read_u8(c + contract::SQUAD_STATUS) & 0xf | 0x60);
-        let c = exe::contract_manager_get_contract(read_i32(G_CONTRACT_MANAGER) as usize, person);
+        let c = exe::contract_manager_get_contract(read_i32(G_CONTRACT_MANAGER) as u32, person);
         write_u8(c + contract::CONTRACT_TYPE, read_u8(c + contract::CONTRACT_TYPE) & 0xc1 | 1);
     }
-    let c = exe::contract_manager_get_contract(read_i32(G_CONTRACT_MANAGER) as usize, person);
+    let c = exe::contract_manager_get_contract(read_i32(G_CONTRACT_MANAGER) as u32, person);
     if c != 0 {
         exe::staff_contract_set_default_wage(c, person);
         write_u8(c + contract::SQUAD_NUMBER, 0);
@@ -1330,8 +1330,8 @@ pub(crate) unsafe extern "stdcall" fn player_regen_sign_for_club(person: usize, 
             }
         }
     }
-    if exe::squad_manager_club_uses_squad_numbers(read_i32(G_SQUAD_MANAGER) as usize, club, (0) as u32) != 0 {
-        exe::squad_manager_allocate_squad_number(read_i32(G_SQUAD_MANAGER) as usize, club, 0);
+    if exe::squad_manager_club_uses_squad_numbers(read_i32(G_SQUAD_MANAGER) as u32, club, (0) as u32) != 0 {
+        exe::squad_manager_allocate_squad_number(read_i32(G_SQUAD_MANAGER) as u32, club, 0);
     }
     1
 }
@@ -1345,27 +1345,27 @@ pub(crate) unsafe extern "stdcall" fn player_regen_sign_for_club(person: usize, 
 /// (`club_job()`, or −1), today's date + random(days / 2) + 1 (`exe::utils_random`, `exe::date_add_days`) at +8 and
 /// again at +0x10, reason 8 (+0x18) and 0 (+0x19).
 /// Original: `PLAYER_REGEN::schedule_injury_retirement` (0x7a7f20, player_regen.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn schedule_injury_retirement(this: usize, person: usize, days: i16) {
+pub(crate) unsafe extern "thiscall" fn schedule_injury_retirement(this: u32, person: u32, days: i16) {
     let person = Staff(person);
     let n = read_i32(this + player_regen_fields::RETIREMENT_COUNT);
     if !person.is_null() && n > 0 {
-        let base = read_i32(this + player_regen_fields::RETIREMENTS) as usize;
+        let base = read_i32(this + player_regen_fields::RETIREMENTS) as u32;
         let id = read_i32(person.addr());
-        if let Some(i) = (0..n as usize).find(|&i| read_i32(base + 0x1a * i) == id) {
+        if let Some(i) = (0..n as u32).find(|&i| read_i32(base + 0x1a * i) == id) {
             covered!("cpv_9 removes the pending retirement");
             exe::player_regen_remove_retirement(this, base + 0x1a * i);
         }
     }
     let mut r = [0u8; 0x1a];
-    let club = (person.club_job().addr() as i32) as usize;
+    let club = (person.club_job().addr() as i32) as u32;
     let rp = r.as_mut_ptr();
     core::ptr::write_unaligned(rp as *mut i32, read_i32(person.addr()));
     core::ptr::write_unaligned(rp.add(4) as *mut i32, if club == 0 { -1 } else { read_i32(club) });
     let q = exe::utils_random(days as i32 / 2);
     let (mut t, mut t2) = ([0u8; 8], [0u8; 8]);
-    let d = exe::date_add_days(G_CURRENT_DATE, (t.as_mut_ptr()) as usize, q.wrapping_add(1) as u32) as *mut u8;
-    (exe::date_operator_3d((rp.add(8)) as usize, (t2.as_mut_ptr()) as usize, (d) as usize) as *mut u8);
-    (exe::date_operator_3d((rp.add(0x10)) as usize, (t2.as_mut_ptr()) as usize, (rp.add(8)) as usize) as *mut u8);
+    let d = exe::date_add_days(G_CURRENT_DATE, (t.as_mut_ptr()) as u32, q.wrapping_add(1) as u32) as *mut u8;
+    (exe::date_operator_3d((rp.add(8)) as u32, (t2.as_mut_ptr()) as u32, (d) as u32) as *mut u8);
+    (exe::date_operator_3d((rp.add(0x10)) as u32, (t2.as_mut_ptr()) as u32, (rp.add(8)) as u32) as *mut u8);
     r[0x18] = 8;
     r[0x19] = 0;
     exe::player_regen_add_retirement(this, r.as_ptr());
@@ -1382,7 +1382,7 @@ pub(crate) unsafe extern "thiscall" fn schedule_injury_retirement(this: usize, p
 /// interested clubs (`G_TRANSFER_MANAGER`, `exe::transfer_manager_collect_player_news_recipients` with 10;
 /// `exe::news_send_to_club_manager`).
 /// Original: `player_regen_post_retirement_announcement_news` (0x7aa340, player_regen.cpp, stdcall, ret 8).
-pub(crate) unsafe extern "stdcall" fn player_regen_post_retirement_announcement_news(person: usize, reason: i8) {
+pub(crate) unsafe extern "stdcall" fn player_regen_post_retirement_announcement_news(person: u32, reason: i8) {
     let person = Staff(person);
     if person.is_null() {
         return;
@@ -1392,29 +1392,29 @@ pub(crate) unsafe extern "stdcall" fn player_regen_post_retirement_announcement_
     }
     covered!("player_regen_post_retirement_announcement_news");
     let mut local = [0u32; 0x38];
-    let n = local.as_mut_ptr() as usize;
+    let n = local.as_mut_ptr() as u32;
     exe::new_newsitem(n, 0xbbb, 0);
     exe::newsitem_set_slot(n, 0, read_i32(person.addr()) as u32);
-    for (k, o) in [(1i8, 4usize), (2, 8), (3, 0xc)] {
-        exe::newsitem_set_slot(n, k, read_i32(read_i32(person.addr() + o) as usize + names::ID) as u32);
+    for (k, o) in [(1i8, 4u32), (2, 8), (3, 0xc)] {
+        exe::newsitem_set_slot(n, k, read_i32(read_i32(person.addr() + o) as u32 + names::ID) as u32);
     }
     exe::newsitem_set_slot(n, 4, reason as i32 as u32);
-    let c = Contract(exe::contract_manager_get_contract(read_i32(G_CONTRACT_MANAGER) as usize, person));
+    let c = Contract(exe::contract_manager_get_contract(read_i32(G_CONTRACT_MANAGER) as u32, person));
     write_i32(G_CONTRACT_LOOKUP_RESULT, c.addr() as i32);
     let mut club = -1i32;
     if !c.is_null() && c.contract_type() & 0x3f != 5 {
         let idx = (c.club() as i32) as u32;
-        let record = club_at(idx as isize).addr();
+        let record = club_at(idx as i32).addr();
         if record != 0 {
             club = read_i32(record);
         }
     }
     exe::newsitem_set_slot(n, 5, club as u32);
     exe::newsitem_set_slot(n, 6, (person.age() as i8) as i32 as u32);
-    let mut list = [0usize; 0x1e];
-    let q = if read_i32(G_TRANSFER_MANAGER) != 0 { exe::transfer_manager_collect_player_news_recipients(read_i32(G_TRANSFER_MANAGER) as usize, person, 0xa, list.as_mut_ptr(), 0x1e) } else { 0 };
-    for i in 0..(q as i8).max(0) as usize {
-        exe::news_send_to_club_manager(read_i32(G_NEWS) as usize, n, list[i]);
+    let mut list = [0u32; 0x1e];
+    let q = if read_i32(G_TRANSFER_MANAGER) != 0 { exe::transfer_manager_collect_player_news_recipients(read_i32(G_TRANSFER_MANAGER) as u32, person, 0xa, list.as_mut_ptr(), 0x1e) } else { 0 };
+    for i in 0..(q as i8).max(0) as u32 {
+        exe::news_send_to_club_manager(read_i32(G_NEWS) as u32, n, list[i as usize]);
     }
 }
 
@@ -1429,7 +1429,7 @@ pub(crate) unsafe extern "stdcall" fn player_regen_post_retirement_announcement_
 /// (realloc `crt_realloc`; out of memory, box 0xa0a and end, `regen_out_of_memory`). From process_retirements
 /// (`process_retirements`), when a player who also has a non-player record stops playing.
 /// Original: `PLAYER_REGEN::add_player_data_to_pool` (0x7a8350, player_regen.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn add_player_data_to_pool(this: usize, person: i32, nation: u32, second: u32) {
+pub(crate) unsafe extern "thiscall" fn add_player_data_to_pool(this: u32, person: i32, nation: u32, second: u32) {
     if read_usize(this + player_regen_fields::PLAYER_DATA_POOL_COUNT) == read_usize(this + player_regen_fields::PLAYER_DATA_POOL_CAPACITY).wrapping_sub(1) {
         let p = crt_realloc(read_usize(this + player_regen_fields::PLAYER_DATA_POOL), read_usize(this + player_regen_fields::PLAYER_DATA_POOL_CAPACITY).wrapping_add(250) << 4);
         write_usize(this + player_regen_fields::PLAYER_DATA_POOL, p);
@@ -1439,23 +1439,23 @@ pub(crate) unsafe extern "thiscall" fn add_player_data_to_pool(this: usize, pers
         }
     }
     covered!("cpu_9 player bench");
-    let record = Staff(read_usize(G_STAFF_TABLE).wrapping_add((person as u32).wrapping_mul(staff::SIZE as u32) as usize));
+    let record = Staff(read_usize(G_STAFF_TABLE).wrapping_add((person as u32).wrapping_mul(staff::SIZE as u32) as u32));
     let item = read_usize(this + player_regen_fields::PLAYER_DATA_POOL).wrapping_add(read_usize(this + player_regen_fields::PLAYER_DATA_POOL_COUNT) << 4);
     write_usize(item, read_usize(record.player().addr()));
-    write_usize(item + regen_pool_item::NATION_ID, nation as usize);
-    write_usize(item + regen_pool_item::SECOND_NATION_ID, second as usize);
+    write_usize(item + regen_pool_item::NATION_ID, nation as u32);
+    write_usize(item + regen_pool_item::SECOND_NATION_ID, second as u32);
     write_usize(this + player_regen_fields::PLAYER_DATA_POOL_COUNT, read_usize(this + player_regen_fields::PLAYER_DATA_POOL_COUNT).wrapping_add(1));
 }
 
 /// whether the spare non-player record list holds any entry
 /// Original: `PLAYER_REGEN::has_spare_non_player_record` (0x7a6e20, player_regen.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn has_spare_non_player_record(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn has_spare_non_player_record(this: u32) -> u32 {
     let c = read_usize(this + player_regen_fields::SPARE_NON_PLAYER_COUNT) as u32;
     (c & 0xffff_ff00) | (c != 0) as u32
 }
 
 /// Looks up the person's contract (cached in [0xae1080]) and returns his contract with that club (`exe::contract_manager_get_contract_for_club`).
-pub(crate) unsafe fn contract_with_current_club(person: Staff) -> usize {
+pub(crate) unsafe fn contract_with_current_club(person: Staff) -> u32 {
     let c = Contract(exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), person));
     write_usize(G_CONTRACT_LOOKUP_RESULT, c.addr());
     let club = if !c.is_null() { read_usize(G_CLUB_TABLE).wrapping_add(c.club().wrapping_mul(club::SIZE)) } else { 0 };
@@ -1463,7 +1463,7 @@ pub(crate) unsafe fn contract_with_current_club(person: Staff) -> usize {
 }
 
 /// Status byte of the club contract (+0x3d); -100 without contract.
-pub(crate) unsafe fn contract_status(c2: usize) -> i8 {
+pub(crate) unsafe fn contract_status(c2: u32) -> i8 {
     let c2 = Contract(c2);
     if c2.is_null() {
         0x9cu8 as i8
@@ -1479,7 +1479,7 @@ pub(crate) unsafe fn contract_status(c2: usize) -> i8 {
 ///
 /// 1, 2 and 4: 70 + random(10); 8 and 9: 60 + random(5); the others: 61 + random(5) with a club (+0x39) or national
 /// team (+0x24), otherwise 55 + random(10). Byte.
-pub(crate) unsafe fn non_player_age_limit(person: Staff, out: usize) -> i8 {
+pub(crate) unsafe fn non_player_age_limit(person: Staff, out: u32) -> i8 {
     let mut t = person.job_for_club() as i8;
     if t == 0 {
         t = person.job_for_nation() as i8;
@@ -1517,7 +1517,7 @@ pub(crate) unsafe fn player_age_limit(j: PlayerSheet) -> i8 {
 }
 
 /// Fills the retirement output entry: reason (+0x18), +0x19 = 0, person id and club id (-1 without club).
-pub(crate) unsafe fn fill_retirement_entry(person: Staff, out: usize, reason: u8) {
+pub(crate) unsafe fn fill_retirement_entry(person: Staff, out: u32, reason: u8) {
     let out = RetirementEntry(out);
     out.set_reason(reason);
     out.set_announced(0);
@@ -1527,7 +1527,7 @@ pub(crate) unsafe fn fill_retirement_entry(person: Staff, out: usize, reason: u8
 }
 
 /// Sets both output dates (+8 and +0x10) to tomorrow (day + 1, current year).
-pub(crate) unsafe fn set_dates_tomorrow(out: usize) {
+pub(crate) unsafe fn set_dates_tomorrow(out: u32) {
     let out = RetirementEntry(out);
     let (day, year) = (read_u16(G_CURRENT_DATE).wrapping_add(1), read_u16(G_CURRENT_DATE_YEAR));
     out.set_announce_date(day);
@@ -1537,7 +1537,7 @@ pub(crate) unsafe fn set_dates_tomorrow(out: usize) {
 }
 
 /// For age retirement without a valid key nation: both dates today + random(20), wrapping to random(10) of next year.
-pub(crate) unsafe fn set_dates_no_key_nation(out: usize) {
+pub(crate) unsafe fn set_dates_no_key_nation(out: u32) {
     let out = RetirementEntry(out);
     let a = (random(20) as u32).wrapping_add(read_usize(G_CURRENT_DATE) as u32) as u16;
     let year = read_u16(G_CURRENT_DATE_YEAR);
@@ -1565,7 +1565,7 @@ pub(crate) unsafe fn set_dates_no_key_nation(out: usize) {
 /// moved to the announcement, and if it is less than 45 days after it (`exe::date_days_since`) the announcement moves to it.
 ///
 /// Index out of range: `fora` (each routine has its own).
-pub(crate) unsafe fn set_retirement_dates(person: Staff, out: usize, away: unsafe fn(usize)) {
+pub(crate) unsafe fn set_retirement_dates(person: Staff, out: u32, away: unsafe fn(u32)) {
     let out = RetirementEntry(out);
     let club = person.club_job();
     let k = if !club.is_null() {
@@ -1586,7 +1586,7 @@ pub(crate) unsafe fn set_retirement_dates(person: Staff, out: usize, away: unsaf
     let (dia1, ano1) = if a as i16 > 0x16d { (random(60) as u16, year.wrapping_add(1)) } else { (a, year) };
     out.set_announce_year(ano1);
     out.set_announce_date(dia1);
-    let t = 0xb63d60usize.wrapping_add((k as usize) * 0x48);
+    let t = 0xb63d60u32.wrapping_add((k as u32) * 0x48);
     let d2 = (random(30) as u16).wrapping_add(read_u16(t + key_nation_record::SEASON_END_DAY)); // the nation’s end of season
     out.set_retire_date(d2);
     let more_one = read_u8(t + key_nation_record::SEASON_SPANS_YEAR) != 0;
@@ -1599,13 +1599,13 @@ pub(crate) unsafe fn set_retirement_dates(person: Staff, out: usize, away: unsaf
     let mut t8 = [0u8; 8];
     let (da, aa) = (out.retire_year(), out.announce_year());
     if da < aa || (da == aa && (out.retire_date() as i16) < (out.announce_date() as i16)) {
-        exe::date_operator_3d(out.addr() + retirement_entry::RETIRE_DATE, (t8.as_mut_ptr()) as usize, out.addr() + retirement_entry::ANNOUNCE_DATE);
+        exe::date_operator_3d(out.addr() + retirement_entry::RETIRE_DATE, (t8.as_mut_ptr()) as u32, out.addr() + retirement_entry::ANNOUNCE_DATE);
         return;
     }
     if exe::date_days_since(out.addr() + retirement_entry::RETIRE_DATE, read_usize(out.addr() + retirement_entry::ANNOUNCE_DATE) as u32, out.announce_date_leap_year() as u32) >= 0x2d {
         return;
     }
-    exe::date_operator_3d(out.addr() + retirement_entry::ANNOUNCE_DATE, (t8.as_mut_ptr()) as usize, out.addr() + retirement_entry::RETIRE_DATE);
+    exe::date_operator_3d(out.addr() + retirement_entry::ANNOUNCE_DATE, (t8.as_mut_ptr()) as u32, out.addr() + retirement_entry::RETIRE_DATE);
 }
 
 /// At a new game, decides whether a person with a club retires this season: non-players by the job age limit, players
@@ -1623,7 +1623,7 @@ pub(crate) unsafe fn set_retirement_dates(person: Staff, out: usize, away: unsaf
 /// (fill_retirement_entry: id, club, reason) and the announcement and retirement dates (set_retirement_dates, by the
 /// key nation; without a valid key nation, tomorrow); returns 1.
 /// Original: `player_regen_check_initial_retirement` (0x7a79c0, player_regen.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn player_regen_check_initial_retirement(_this: usize, person: usize, out: usize) -> u8 {
+pub(crate) unsafe extern "thiscall" fn player_regen_check_initial_retirement(_this: u32, person: u32, out: u32) -> u8 {
     let person = Staff(person);
     if person.club_job().is_null() {
         return 0;
@@ -1713,7 +1713,7 @@ pub(crate) unsafe extern "thiscall" fn player_regen_check_initial_retirement(_th
 /// with a club only a negative status; without a club reason 2 with random(25 × `stamina()`) = 0). Whoever retires: the
 /// output and the dates (without a valid key nation, set_dates_no_key_nation, near today); returns 1.
 /// Original: `player_regen_check_retirement` (0x7a7310, player_regen.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn player_regen_check_retirement(_this: usize, person: usize, out: usize) -> u8 {
+pub(crate) unsafe extern "thiscall" fn player_regen_check_retirement(_this: u32, person: u32, out: u32) -> u8 {
     let person = Staff(person);
     let c2 = Contract(contract_with_current_club(person));
     let status = contract_status(c2.addr());
@@ -1733,7 +1733,7 @@ pub(crate) unsafe extern "thiscall" fn player_regen_check_retirement(_this: usiz
         if age > 0x21 {
             if c2.is_null() {
                 lim = lim.wrapping_sub(1);
-            } else if (c2.grievances() as usize) != 0
+            } else if (c2.grievances() as u32) != 0
                 && (j.attacker() == 0x14 || j.attacking_midfielder() == 0x14 || c2.squad_status() & 0xf0 == 0x70)
             {
                 lim = lim.wrapping_sub(1);
@@ -1741,7 +1741,7 @@ pub(crate) unsafe extern "thiscall" fn player_regen_check_retirement(_this: usiz
         }
         if !person.club_job().is_null() && !c2.is_null() {
             let x = person.loyalty() as i32;
-            if ((c2.wage() as usize) as i32) > (x + 10).wrapping_mul(750) && (c2.contract_expires_year() as u16) > read_u16(G_CURRENT_DATE_YEAR) {
+            if ((c2.wage() as u32) as i32) > (x + 10).wrapping_mul(750) && (c2.contract_expires_year() as u16) > read_u16(G_CURRENT_DATE_YEAR) {
                 lim = lim.wrapping_sub(1);
                 if x < 6 {
                     lim = lim.wrapping_sub(1);
@@ -1753,7 +1753,7 @@ pub(crate) unsafe extern "thiscall" fn player_regen_check_retirement(_this: usiz
             break 'm 1;
         }
         if age > 0x22 && person.club_job().is_null() {
-            let days: unsafe extern "thiscall" fn(usize, u32, u32) -> i32 = core::mem::transmute(FN_DATE_DAYS_SINCE);
+            let days: unsafe extern "thiscall" fn(u32, u32, u32) -> i32 = core::mem::transmute(FN_DATE_DAYS_SINCE as usize);
             if days(G_CURRENT_DATE, person.date_joined_club() as u32, person.date_joined_club_leap_year() as u32) > 0x41 {
                 break 'm 1;
             }
@@ -1837,19 +1837,19 @@ pub(crate) unsafe extern "thiscall" fn player_regen_check_retirement(_this: usiz
 /// (`exe::player_regen_add_retirement`). At the end the qsort of the list (`player_regen_fields::RETIREMENTS`, count
 /// `player_regen_fields::RETIREMENT_COUNT`, 26 bytes, `player_regen_compare_retirements`).
 /// Original: `PLAYER_REGEN::build_initial_retirement_list` (0x7a58f0, player_regen.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn build_initial_retirement_list(this: usize) {
+pub(crate) unsafe extern "thiscall" fn build_initial_retirement_list(this: u32) {
     covered!("cpr_8 initial list");
     // simplification: the original builds the entry’s two dates (0x54a110) and leaves the rest as it was on the stack; the
     // 0x7a79c0 writes everything 0x7a8510 copies before returning 1 (the third local date is never read: left out)
     let mut e = [0u8; 0x1a];
-    exe::date_date_54a110((e.as_mut_ptr().add(8)) as usize);
-    exe::date_date_54a110((e.as_mut_ptr().add(0x10)) as usize);
+    exe::date_date_54a110((e.as_mut_ptr().add(8)) as u32);
+    exe::date_date_54a110((e.as_mut_ptr().add(0x10)) as u32);
     let mut p = read_usize(G_STAFF_TABLE);
     let mut i = 0i32;
     while i < read_usize(G_STAFF_COUNT) as i32 {
         let id = read_usize(p) as i32;
         if id < (read_usize(G_STAFF_COUNT) as i32).wrapping_sub(0x10)
-            && *((read_usize(G_STAFF_STATE_TABLE).wrapping_add((id as usize).wrapping_mul(staff_state::SIZE)) + staff_state::STATUS_FLAGS) as *const u8) & staff_state_status_flags::RETIREMENT_STATE == 0
+            && *((read_usize(G_STAFF_STATE_TABLE).wrapping_add((id as u32).wrapping_mul(staff_state::SIZE)) + staff_state::STATUS_FLAGS) as *const u8) & staff_state_status_flags::RETIREMENT_STATE == 0
         {
             let c = Contract(exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), p));
             if (c.is_null() || c.leaving_on_bosman() == 0) && exe::player_regen_check_initial_retirement(this, p, e.as_mut_ptr()) != 0 {
@@ -1863,7 +1863,7 @@ pub(crate) unsafe extern "thiscall" fn build_initial_retirement_list(this: usize
 }
 
 /// Regions the two retirement decisions touch: random state, [0xae1080], the output entry and `exe::date_days_since`'s static date.
-pub(crate) unsafe fn retirement_decision_regions(out: usize) -> Vec<(usize, usize)> {
+pub(crate) unsafe fn retirement_decision_regions(out: u32) -> Vec<(u32, u32)> {
     let mut reg = crate::rng::STATE_REGIONS.to_vec();
     reg.extend_from_slice(&[(G_CONTRACT_LOOKUP_RESULT, 4), (out, 0x1a), (G_DAYS_SINCE_SCRATCH_DATE, 8), (0xae2418, 1)]);
     reg
@@ -1873,7 +1873,7 @@ pub(crate) unsafe fn retirement_decision_regions(out: usize) -> Vec<(usize, usiz
 // Rust and the career prove the copy.
 
 /// Writes a zero dword at the address.
-pub(crate) unsafe fn zero_dword(a: usize) {
+pub(crate) unsafe fn zero_dword(a: u32) {
     write_u32(a, 0);
 }
 
@@ -1891,12 +1891,12 @@ pub(crate) unsafe fn zero_dword(a: usize) {
 /// that, the unemployed one (`exe::player_regen_check_unemployed_retirement`); whoever retires goes into the list
 /// (`exe::player_regen_add_retirement`). At the end the qsort of the list (`player_regen_compare_retirements`).
 /// Original: `PLAYER_REGEN::find_new_retirements` (0x7a5790, player_regen.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn find_new_retirements(this: usize) {
+pub(crate) unsafe extern "thiscall" fn find_new_retirements(this: u32) {
     // simplification: the original builds the two entry dates (0x54a110) and leaves the rest as it was on the stack; the two
     // decisions write everything 0x7a8510 copies before returning 1 (the third local date is never read: left out)
     let mut e = [0u8; 0x1a];
-    exe::date_date_54a110((e.as_mut_ptr().add(8)) as usize);
-    exe::date_date_54a110((e.as_mut_ptr().add(0x10)) as usize);
+    exe::date_date_54a110((e.as_mut_ptr().add(8)) as u32);
+    exe::date_date_54a110((e.as_mut_ptr().add(0x10)) as u32);
     let mut p = read_usize(G_STAFF_TABLE);
     let end = p.wrapping_add(read_usize(G_STAFF_COUNT).wrapping_mul(staff::SIZE));
     while p < end {
@@ -1914,13 +1914,13 @@ pub(crate) unsafe extern "thiscall" fn find_new_retirements(this: usize) {
             if id >= (read_usize(G_STAFF_COUNT) as i32).wrapping_sub(0x10) {
                 break 'x;
             }
-            if read_u8(read_usize(G_STAFF_STATE_TABLE).wrapping_add((id as usize).wrapping_mul(staff_state::SIZE)) + staff_state::STATUS_FLAGS) & staff_state_status_flags::RETIREMENT_STATE != 0 {
+            if read_u8(read_usize(G_STAFF_STATE_TABLE).wrapping_add((id as u32).wrapping_mul(staff_state::SIZE)) + staff_state::STATUS_FLAGS) & staff_state_status_flags::RETIREMENT_STATE != 0 {
                 break 'x;
             }
             let k = read_usize(this + player_regen_fields::RETIREMENT_COUNT) as i32;
             if k != 0 {
                 let l = read_usize(this + player_regen_fields::RETIREMENTS);
-                for i in 0..k.max(0) as usize {
+                for i in 0..k.max(0) as u32 {
                     if read_usize(l + i * 0x1a) as i32 == id {
                         break 'x;
                     }
@@ -1950,8 +1950,8 @@ pub(crate) unsafe extern "thiscall" fn find_new_retirements(this: usize) {
 /// the club can be managed (`0x544820`), the vacancy opens (`0x69ba50`); 6 assistant (`+0xd3`); 8 and 15 the five at
 /// `+0x19f`, after distributing the coaches of the human club (`0x600a50` with 1, 1; `0x8b2880` with 0); 9 the seven at
 /// `+0x1b3` and, at the human club, +`campo` = 0 and the manager's scout lists (`0x7f7270`); 10 the three at `+0x1cf`.
-pub(crate) unsafe fn leave_job_slot(person: Staff, c: Club, job: i8, field: usize) {
-    let clear = |base: usize, n: usize| {
+pub(crate) unsafe fn leave_job_slot(person: Staff, c: Club, job: i8, field: u32) {
+    let clear = |base: u32, n: u32| {
         for k in 0..n {
             let a = c.addr() + base + 4 * k;
             if read_usize(a) == person.addr() {
@@ -1990,7 +1990,7 @@ pub(crate) unsafe fn leave_job_slot(person: Staff, c: Club, job: i8, field: usiz
             clear(club::SCOUTS, 7);
             if human() {
                 zero_dword(person.addr() + field);
-                let lists: unsafe extern "thiscall" fn(usize, usize) = core::mem::transmute(FN_SCOUT_MANAGER_SYNC_SCOUT_LISTS);
+                let lists: unsafe extern "thiscall" fn(u32, u32) = core::mem::transmute(FN_SCOUT_MANAGER_SYNC_SCOUT_LISTS as usize);
                 lists(read_usize(G_SCOUT_MANAGER), c.manager().addr());
             }
         }
@@ -2002,7 +2002,7 @@ pub(crate) unsafe fn leave_job_slot(person: Staff, c: Club, job: i8, field: usiz
 /// removes the person from the job slots at the club and national team (chairman, directors, manager with the vacancy
 /// opened, assistant, coaches, scouts, physios) and clears the club, the national team and the job types
 /// Original: `player_regen_retire_from_non_playing_staff` (0x7aaeb0, player_regen.cpp, stdcall, ret 4).
-pub(crate) unsafe extern "stdcall" fn player_regen_retire_from_non_playing_staff(person: usize) {
+pub(crate) unsafe extern "stdcall" fn player_regen_retire_from_non_playing_staff(person: u32) {
     let person = Staff(person);
     let c = person.club_job();
     if !c.is_null() {
@@ -2022,8 +2022,8 @@ pub(crate) unsafe extern "stdcall" fn player_regen_retire_from_non_playing_staff
 // career runs prove the copy.
 
 /// Does leaving jobs only touch the person and the two clubs (not a club manager nor coach/scout jobs of a human club)?
-pub(crate) unsafe fn job_exit_is_memory_only(person: usize) -> bool {
-    for (campo, kind) in [(0x39usize, 0x3dusize), (0x24, 0x28)] {
+pub(crate) unsafe fn job_exit_is_memory_only(person: u32) -> bool {
+    for (campo, kind) in [(0x39u32, 0x3du32), (0x24, 0x28)] {
         let c = Club(read_usize(person + campo));
         if c.is_null() {
             continue;
@@ -2038,7 +2038,7 @@ pub(crate) unsafe fn job_exit_is_memory_only(person: usize) -> bool {
 }
 
 /// Regions of leaving jobs: the person (0x6e) and his club and national team records (0x245).
-pub(crate) unsafe fn job_exit_regions(person: Staff) -> Vec<(usize, usize)> {
+pub(crate) unsafe fn job_exit_regions(person: Staff) -> Vec<(u32, u32)> {
     vec![(person.addr(), staff::SIZE), (person.club_job().addr(), club::SIZE), (person.national_job().addr(), club::SIZE)]
 }
 
@@ -2061,7 +2061,7 @@ pub(crate) unsafe fn job_exit_regions(person: Staff) -> Vec<(usize, usize)> {
 /// a random(10000) (it reads the player record without checking, as the original does). Hot (every person on each
 /// call): no counter.
 /// Original: `player_regen_score_non_player_candidate` (0x7a7150, player_regen.cpp, stdcall, ret 4).
-pub(crate) unsafe extern "stdcall" fn player_regen_score_non_player_candidate(person: usize) -> i32 {
+pub(crate) unsafe extern "stdcall" fn player_regen_score_non_player_candidate(person: u32) -> i32 {
     let person = Staff(person);
     if !person.non_player().is_null() {
         return -10000;
@@ -2114,7 +2114,7 @@ pub(crate) unsafe extern "stdcall" fn player_regen_score_non_player_candidate(pe
 }
 
 /// Effective date of a retirement list entry: announcement (+8) if not yet past the game date, else retirement (+0x10).
-pub(crate) unsafe fn entry_effective_date(e: usize) -> usize {
+pub(crate) unsafe fn entry_effective_date(e: u32) -> u32 {
     let e = RetirementEntry(e);
     let (day, year) = (read_i16_as_i32(G_CURRENT_DATE), read_u16(G_CURRENT_DATE_YEAR));
     let a = e.announce_year();
@@ -2132,7 +2132,7 @@ pub(crate) unsafe fn entry_effective_date(e: usize) -> usize {
 /// the effective date (entry_effective_date: the announcement +8 if not yet past, otherwise the retirement +0x10), the
 /// year unsigned and the day signed; on a tie by the id (+0). Without `a`, −1; without `b`, 1. Hot (qsort): no counter.
 /// Original: `player_regen_compare_retirements` (0x7ae2a0, player_regen.cpp, cdecl).
-pub(crate) unsafe extern "C" fn player_regen_compare_retirements(a: usize, b: usize) -> i32 {
+pub(crate) unsafe extern "C" fn player_regen_compare_retirements(a: u32, b: u32) -> i32 {
     if a == 0 {
         return -1;
     }
@@ -2157,7 +2157,7 @@ pub(crate) unsafe extern "C" fn player_regen_compare_retirements(a: usize, b: us
 /// `process_retirements` every day; `process_regen_queue` creates the regens of the due entries): by year (+6, unsigned), then by day (+4,
 /// signed), then by id (+0). Without `a`, −1; without `b`, 1. Hot (qsort): no counter.
 /// Original: `player_regen_compare_queue_entries` (0x7ae240, player_regen.cpp, cdecl).
-pub(crate) unsafe extern "C" fn player_regen_compare_queue_entries(a: usize, b: usize) -> i32 {
+pub(crate) unsafe extern "C" fn player_regen_compare_queue_entries(a: u32, b: u32) -> i32 {
     if a == 0 {
         return -1;
     }
@@ -2182,18 +2182,18 @@ pub(crate) unsafe extern "C" fn player_regen_compare_queue_entries(a: usize, b: 
 ///
 /// The tactic (`remove_player_from_selection` on [0xde1d08], with 0 and then with 1 as the 3rd argument) and the first of the 50 slots
 /// (+0xd7) holding him, which is emptied. The team is re-read after each call, as in the original routine.
-pub(crate) unsafe fn remove_from_team(p: Staff, field: usize) {
+pub(crate) unsafe fn remove_from_team(p: Staff, field: u32) {
     exe::tactics_remove_player_from_selection(read_usize(G_TACTICS), read_usize(p.addr() + field), p, 0, 1);
     exe::tactics_remove_player_from_selection(read_usize(G_TACTICS), read_usize(p.addr() + field), p, 1, 1);
     let team = Club(read_usize(p.addr() + field));
-    if let Some(k) = (0..0x32usize).find(|&k| team.squad(k) == p.addr()) {
+    if let Some(k) = (0..0x32u32).find(|&k| team.squad(k) == p.addr()) {
         team.set_squad(k, 0);
     }
 }
 
 /// Formats the "already retired" message into buffer 0xde1f64 (first name, surname, id).
 pub(crate) unsafe fn format_already_retired(p: Staff) {
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
     format(0xde1f64, 0xa70150, p.first_name(), p.second_name(), read_usize(p.addr()));
 }
 
@@ -2210,7 +2210,7 @@ pub(crate) unsafe fn format_already_retired(p: Staff) {
 /// writes there, not into `job_for_nation()`) and the default writes 0x10 into `job_for_nation()`. With no job kept,
 /// the club (`set_club_job`) and the national team (`set_national_job`) are zeroed. No SEH, no random draw.
 /// Original: `PLAYER_REGEN::retire_from_playing_staff` (0x7aace0, player_regen.cpp, stdcall, ret 4).
-pub(crate) unsafe extern "stdcall" fn retire_from_playing_staff(p: usize) {
+pub(crate) unsafe extern "stdcall" fn retire_from_playing_staff(p: u32) {
     let p = Staff(p);
     if !p.club_job().is_null() {
         remove_from_team(p, 0x39);
@@ -2276,17 +2276,17 @@ pub(crate) unsafe extern "stdcall" fn retire_from_playing_staff(p: usize) {
 }
 
 /// Youth with second nationality Basque Country may only join five specific clubs: true for other clubs.
-pub(crate) unsafe fn is_basque_restricted(player: Staff, club: usize) -> bool {
+pub(crate) unsafe fn is_basque_restricted(player: Staff, club: u32) -> bool {
     let e = player.second_nation();
     if e.is_null() || read_usize(e.addr()) != read_usize(KEY_NATION_PAYS_BASQUE) {
         return false;
     }
     let id = read_usize(club);
-    ![0x9d0120usize, 0x9d0134, G_KEY_CLUB_REAL_SOCIEDAD_C_F, G_KEY_CLUB_REAL_SOCIEDAD_C_F_B, 0x9d0124].iter().any(|&g| read_usize(g) == id)
+    ![0x9d0120u32, 0x9d0134, G_KEY_CLUB_REAL_SOCIEDAD_C_F, G_KEY_CLUB_REAL_SOCIEDAD_C_F_B, 0x9d0124].iter().any(|&g| read_usize(g) == id)
 }
 
 /// Can the club bid for the player (`can_club_bid_for_player` of the transfer manager, not ignoring open offers)?
-pub(crate) unsafe fn can_club_bid(player: usize, club: usize) -> bool {
+pub(crate) unsafe fn can_club_bid(player: u32, club: u32) -> bool {
     let mut reason = 0i16;
     exe::transfer_manager_can_club_bid_for_player(read_usize(G_TRANSFER_MANAGER), player, club, (&mut reason) as *mut i16 as *mut u16, 0) != 0
 }
@@ -2302,9 +2302,9 @@ pub(crate) unsafe fn can_club_bid(player: usize, club: usize) -> bool {
 /// score (`exe::player_regen_score_club_for_player`, random; compared in 16 bits, starting from −25000). None: 0. No
 /// SEH; the partner local is only read when `exe::club_get_linked_b_team` finds it (and writes it).
 /// Original: `PLAYER_REGEN::pick_best_club_for_player` (0x7ad0e0, player_regen.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn pick_best_club_for_player(_this: usize, player: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn pick_best_club_for_player(_this: u32, player: u32) -> u32 {
     let total = || (read_usize(G_CLUB_COUNT) as i32).wrapping_sub((read_usize(G_NATION_COUNT) as i32).wrapping_mul(2));
-    let (mut melhor, mut melhor_nota) = (0usize, -25000i16);
+    let (mut melhor, mut melhor_nota) = (0u32, -25000i16);
     let mut eh_a = 0u32;
     let mut club = read_usize(G_CLUB_TABLE);
     let mut i = 0i32;
@@ -2332,7 +2332,7 @@ pub(crate) unsafe extern "thiscall" fn pick_best_club_for_player(_this: usize, p
 
 /// Nation of the youth's list: his nation, with Wales and Ireland mapped to England and Northern Ireland too with
 /// random(5) < 2.
-pub(crate) unsafe fn player_regen_youth_list_nation(player: Staff) -> usize {
+pub(crate) unsafe fn player_regen_youth_list_nation(player: Staff) -> u32 {
     let n = read_usize(player.nation().addr());
     if n == read_usize(KEY_NATION_WALES) || n == read_usize(KEY_NATION_REPUBLIC_OF_IRELAND) || (n == read_usize(KEY_NATION_NORTHERN_IRELAND) && exe::utils_random(5) < 2) {
         return read_usize(KEY_NATION_ENGLAND);
@@ -2341,7 +2341,7 @@ pub(crate) unsafe fn player_regen_youth_list_nation(player: Staff) -> usize {
 }
 
 /// Club list of nation n: [[this] + 4n].
-pub(crate) unsafe fn nation_club_list(this: usize, n: usize) -> Llist {
+pub(crate) unsafe fn nation_club_list(this: u32, n: u32) -> Llist {
     Llist(read_usize(read_usize(this).wrapping_add(n.wrapping_mul(4))))
 }
 
@@ -2357,7 +2357,7 @@ pub(crate) unsafe fn nation_club_list(this: usize, n: usize) -> Llist {
 /// `potential_ability()` × 50 and `current_ability()` × 50, in 16 bits), compared in 16 bits starting from −25000. No
 /// list or an empty list: 0. A list that ends before the count: the "Error" box (line 0x19e9) and 0. No SEH.
 /// Original: `PLAYER_REGEN::pick_club_from_nation_list` (0x7ad590, player_regen.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn pick_club_from_nation_list(this: usize, player: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn pick_club_from_nation_list(this: u32, player: u32) -> u32 {
     let player = Staff(player);
     let n = player_regen_youth_list_nation(player);
     let l = Llist((nation_club_list(this, n)).addr());
@@ -2365,7 +2365,7 @@ pub(crate) unsafe extern "thiscall" fn pick_club_from_nation_list(this: usize, p
         return 0;
     }
     l.set_cursor(l.head());
-    let (mut melhor, mut melhor_nota) = (0usize, -25000i16);
+    let (mut melhor, mut melhor_nota) = (0u32, -25000i16);
     if read_i16((nation_club_list(this, n)).addr()) <= 0 {
         return 0;
     }
@@ -2401,7 +2401,7 @@ pub(crate) unsafe extern "thiscall" fn pick_club_from_nation_list(this: usize, p
 }
 
 /// Calls the game's CRT realloc.
-pub(crate) unsafe fn crt_realloc(p: usize, size: usize) -> usize {
+pub(crate) unsafe fn crt_realloc(p: u32, size: u32) -> u32 {
     exe::crt_realloc(p, size as u32)
 }
 
@@ -2426,7 +2426,7 @@ pub(crate) unsafe fn regen_out_of_memory(row: u32) -> ! {
 /// by this list: kept faithfully. Grows by 250 (realloc `crt_realloc`; out of memory, box 0x9c4 and end,
 /// `regen_out_of_memory`).
 /// Original: `PLAYER_REGEN::add_spare_non_player_record` (0x7a81a0, player_regen.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn add_spare_non_player_record(this: usize, id: u32, nation: u32, second: u32) {
+pub(crate) unsafe extern "thiscall" fn add_spare_non_player_record(this: u32, id: u32, nation: u32, second: u32) {
     covered!("cpk_2 manager reservation");
     if read_usize(this + player_regen_fields::PLAYER_DATA_POOL_COUNT) == read_usize(this + player_regen_fields::PLAYER_DATA_POOL_CAPACITY).wrapping_sub(1) {
         let p = crt_realloc(read_usize(this + player_regen_fields::SPARE_NON_PLAYER_RECORDS), read_usize(this + player_regen_fields::SPARE_NON_PLAYER_CAPACITY).wrapping_add(250) << 4);
@@ -2438,9 +2438,9 @@ pub(crate) unsafe extern "thiscall" fn add_spare_non_player_record(this: usize, 
     }
     let n = read_usize(this + player_regen_fields::SPARE_NON_PLAYER_COUNT);
     let item = read_usize(this + player_regen_fields::SPARE_NON_PLAYER_RECORDS).wrapping_add(n << 4);
-    write_usize(item, id as usize);
-    write_usize(item + regen_pool_item::NATION_ID, nation as usize);
-    write_usize(item + regen_pool_item::SECOND_NATION_ID, second as usize);
+    write_usize(item, id as u32);
+    write_usize(item + regen_pool_item::NATION_ID, nation as u32);
+    write_usize(item + regen_pool_item::SECOND_NATION_ID, second as u32);
     write_usize(this + player_regen_fields::SPARE_NON_PLAYER_COUNT, n.wrapping_add(1)); // one more reserve
 }
 
@@ -2454,7 +2454,7 @@ pub(crate) unsafe extern "thiscall" fn add_spare_non_player_record(this: usize, 
 /// +0x14..+0x18 are left as they are). Count = capacity − 1: grows by 250 (realloc `crt_realloc`; out of memory, box
 /// 0xa53 and end, `regen_out_of_memory`).
 /// Original: `PLAYER_REGEN::add_retirement` (0x7a8510, player_regen.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn add_retirement(this: usize, r: usize) {
+pub(crate) unsafe extern "thiscall" fn add_retirement(this: u32, r: u32) {
     let r = RetirementEntry(r);
     covered!("cpk_2 retirement");
     let cap = read_usize(this + player_regen_fields::RETIREMENT_CAPACITY);
@@ -2468,9 +2468,9 @@ pub(crate) unsafe extern "thiscall" fn add_retirement(this: usize, r: usize) {
     }
     let item = || read_usize(this + player_regen_fields::RETIREMENTS).wrapping_add(read_usize(this + player_regen_fields::RETIREMENT_COUNT).wrapping_mul(26));
     write_usize(item(), read_usize(r.addr()));
-    write_usize(item() + 4, r.club_id() as usize);
+    write_usize(item() + 4, r.club_id() as u32);
     write_u8(item() + retirement_entry::REASON, r.reason());
-    for o in [8usize, 0xa, 0x10, 0x12] {
+    for o in [8u32, 0xa, 0x10, 0x12] {
         write_u16(item() + o, read_u16(r.addr() + o));
     }
     write_u8(item() + retirement_entry::ANNOUNCED, r.announced());
@@ -2496,13 +2496,13 @@ pub(crate) unsafe extern "thiscall" fn add_retirement(this: usize, r: usize) {
 /// not the pointer: kept faithfully). Id outside 0..=`G_STAFF_COUNT`: the error box (`player_regen.cpp 2717`) and
 /// nothing else.
 /// Original: `PLAYER_REGEN::queue_staff_for_regen` (0x7a87d0, player_regen.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn queue_staff_for_regen(this: usize, entry: usize) {
+pub(crate) unsafe extern "thiscall" fn queue_staff_for_regen(this: u32, entry: u32) {
     let id = read_usize(entry) as i32;
     if id < 0 || id > read_i32(G_STAFF_COUNT) {
         return show_error_at(0xa6bf9c, 0xa9d); // player_regen.cpp
     }
     covered!("cpk_2 slot for the regen");
-    let person = Staff(read_usize(G_STAFF_TABLE).wrapping_add((id as usize).wrapping_mul(staff::SIZE)));
+    let person = Staff(read_usize(G_STAFF_TABLE).wrapping_add((id as u32).wrapping_mul(staff::SIZE)));
     let cap = read_usize(this + player_regen_fields::REGEN_QUEUE_CAPACITY);
     if read_usize(this + player_regen_fields::REGEN_QUEUE_COUNT) == cap.wrapping_sub(1) {
         let p = crt_realloc(read_usize(this + player_regen_fields::REGEN_QUEUE), cap.wrapping_add(250).wrapping_mul(12));
@@ -2513,7 +2513,7 @@ pub(crate) unsafe extern "thiscall" fn queue_staff_for_regen(this: usize, entry:
         }
     }
     let queue = read_usize(this + player_regen_fields::REGEN_QUEUE).wrapping_add(read_usize(this + player_regen_fields::REGEN_QUEUE_COUNT).wrapping_mul(12));
-    write_usize(queue, id as usize);
+    write_usize(queue, id as u32);
     write_u16(queue + regen_queue_entry::REGEN_DATE, read_u16(entry + 4));
     write_u16(queue + regen_queue_entry::REGEN_YEAR, read_u16(entry + 6));
     write_usize(this + player_regen_fields::REGEN_QUEUE_COUNT, read_usize(this + player_regen_fields::REGEN_QUEUE_COUNT).wrapping_add(1)); // one more in the regen queue
@@ -2533,7 +2533,7 @@ pub(crate) unsafe extern "thiscall" fn queue_staff_for_regen(this: usize, entry:
             write_usize(item() + 4, read_usize(nation.addr()));
         } else {
             let s = exe::utils_random(read_i32(G_NATION_COUNT));
-            write_usize(item() + 4, s as usize);
+            write_usize(item() + 4, s as u32);
         }
         write_usize(item() + regen_pool_item::STAFF_ID, read_usize(person.addr()));
         write_usize(this + player_regen_fields::SPARE_NON_PLAYER_COUNT, read_usize(this + player_regen_fields::SPARE_NON_PLAYER_COUNT).wrapping_add(1));
@@ -2557,10 +2557,10 @@ pub(crate) unsafe extern "thiscall" fn queue_staff_for_regen(this: usize, entry:
 }
 
 /// The 26 bytes `add_retirement` copies from a retirement record (others zeroed).
-pub(crate) unsafe fn retirement_entry_fields(r: usize) -> [u8; 26] {
+pub(crate) unsafe fn retirement_entry_fields(r: u32) -> [u8; 26] {
     let mut c = [0u8; 26];
-    for (o, n) in [(0usize, 4usize), (4, 4), (8, 2), (0xa, 2), (0x10, 2), (0x12, 2), (0x18, 1), (0x19, 1)] {
-        c[o..o + n].copy_from_slice(core::slice::from_raw_parts((r + o) as *const u8, n));
+    for (o, n) in [(0u32, 4u32), (4, 4), (8, 2), (0xa, 2), (0x10, 2), (0x12, 2), (0x18, 1), (0x19, 1)] {
+        c[o as usize..(o + n) as usize].copy_from_slice(core::slice::from_raw_parts((r + o) as *const u8, n as usize));
     }
     c
 }
@@ -2574,22 +2574,22 @@ pub(crate) unsafe fn retirement_entry_fields(r: usize) -> [u8; 26] {
 /// (`exe::retire_record_assign`, the record copy), the last one gets person −1 and `retirement_entry::REASON`
 /// (`set_reason(0)`), +8, +0xa, +0x10, +0x12 zeroed, and the count goes down. Without re-sorting.
 /// Original: `PLAYER_REGEN::remove_retirement` (0x7a8690, player_regen.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn remove_retirement(this: usize, key: usize) {
-    let array = read_u32(this + player_regen_fields::RETIREMENTS) as usize;
+pub(crate) unsafe extern "thiscall" fn remove_retirement(this: u32, key: u32) {
+    let array = read_u32(this + player_regen_fields::RETIREMENTS) as u32;
     let s = exe::crt_bsearch(key, array, read_u32(this + player_regen_fields::RETIREMENT_COUNT), 0x1a, 0x7ae2a0);
     if s == 0 {
         return;
     }
     let mut k = ((s.wrapping_sub(array) as u32 as u64 * 0x4ec4ec4f) >> 35) as i32; // o lugar (/ 26)
     while k < read_u32(this + player_regen_fields::RETIREMENT_COUNT) as i32 - 1 {
-        let r = RetirementEntry((read_u32(this + player_regen_fields::RETIREMENTS) as usize).wrapping_add(k as usize * 26));
+        let r = RetirementEntry((read_u32(this + player_regen_fields::RETIREMENTS) as u32).wrapping_add(k as u32 * 26));
         exe::retire_record_assign(r, r.addr() + retirement_entry::SIZE);
         k += 1;
     }
-    let end = RetirementEntry((read_u32(this + player_regen_fields::RETIREMENTS) as usize).wrapping_add((read_u32(this + player_regen_fields::RETIREMENT_COUNT) as usize).wrapping_mul(26)).wrapping_sub(26));
+    let end = RetirementEntry((read_u32(this + player_regen_fields::RETIREMENTS) as u32).wrapping_add((read_u32(this + player_regen_fields::RETIREMENT_COUNT) as u32).wrapping_mul(26)).wrapping_sub(26));
     write_u32(end.addr(), u32::MAX); // the last one without a person
     end.set_reason(0);
-    for o in [8usize, 0xa, 0x10, 0x12] {
+    for o in [8u32, 0xa, 0x10, 0x12] {
         write_u16(end.addr() + o, 0);
     }
     write_u32(this + player_regen_fields::RETIREMENT_COUNT, read_u32(this + player_regen_fields::RETIREMENT_COUNT).wrapping_sub(1));
@@ -2597,7 +2597,7 @@ pub(crate) unsafe extern "thiscall" fn remove_retirement(this: usize, key: usize
 
 /// Is the person on the shortlist (`is_on_shortlist` on the shortlist manager [[0xde1f54]+0x856], no club)?
 pub(crate) unsafe fn player_regen_is_on_shortlist(person: Staff) -> bool {
-    exe::shortlist_manager_is_on_shortlist(read_u32(read_u32(G_TRANSFER_MANAGER) as usize + transfer_manager_fields::SHORTLIST_MANAGER) as usize, person, 0) != 0
+    exe::shortlist_manager_is_on_shortlist(read_u32(read_u32(G_TRANSFER_MANAGER) as u32 + transfer_manager_fields::SHORTLIST_MANAGER) as u32, person, 0) != 0
 }
 
 /// Decides whether an unemployed person retires: a weak manager without a club, a player unemployed for over a year, or
@@ -2612,14 +2612,14 @@ pub(crate) unsafe fn player_regen_is_on_shortlist(person: Staff) -> bool {
 /// With neither record: always. Retires: the output (26 bytes) receives the person, reason 0x10 (`set_reason`),
 /// `set_announced(0)`, the club (`set_club_id`, −1 if none) and the game date at +8 and +0x10; returns 1. Otherwise 0.
 /// Original: `player_regen_check_unemployed_retirement` (0x7a8050, player_regen.cpp, stdcall, ret 8).
-pub(crate) unsafe extern "stdcall" fn player_regen_check_unemployed_retirement(person: usize, out: usize) -> u8 {
+pub(crate) unsafe extern "stdcall" fn player_regen_check_unemployed_retirement(person: u32, out: u32) -> u8 {
     let out = RetirementEntry(out);
     let person = Staff(person);
     let mut without_record = false;
     if player_regen_is_on_shortlist(person) {
         return 0;
     }
-    let manager = NonPlayer((person.non_player().addr() as u32) as usize);
+    let manager = NonPlayer((person.non_player().addr() as u32) as u32);
     if manager.is_null() && (person.player().addr() as u32) == 0 {
         without_record = true;
     }
@@ -2640,7 +2640,7 @@ pub(crate) unsafe extern "stdcall" fn player_regen_check_unemployed_retirement(p
             let years = (read_u16(G_CURRENT_DATE_YEAR) as i32).wrapping_sub(person.date_joined_club_year() as i32);
             let days = years.wrapping_mul(365).wrapping_sub((person.date_joined_club() as i16) as i32).wrapping_add(read_i16(G_CURRENT_DATE) as i32);
             if days > 0x16d {
-                let rating = read_i16((person.player().addr() as u32) as usize + player_sheet::CURRENT_REPUTATION) as i32;
+                let rating = read_i16((person.player().addr() as u32) as u32 + player_sheet::CURRENT_REPUTATION) as i32;
                 friendly_random(rating) < 0x2ee // the roll by the rating
             } else {
                 false
@@ -2653,9 +2653,9 @@ pub(crate) unsafe extern "stdcall" fn player_regen_check_unemployed_retirement(p
     write_u32(out.addr(), read_u32(person.addr()));
     out.set_reason(0x10); // o motivo: desempregado
     out.set_announced(0);
-    let club = (person.club_job().addr() as u32) as usize;
+    let club = (person.club_job().addr() as u32) as u32;
     out.set_club_id(if club != 0 { read_u32(club) } else { u32::MAX });
-    for o in [8usize, 0x10] {
+    for o in [8u32, 0x10] {
         write_u16(out.addr() + o, read_u16(G_CURRENT_DATE));
         write_u16(out.addr() + o + 2, read_u16(G_CURRENT_DATE_YEAR));
     }
@@ -2664,10 +2664,10 @@ pub(crate) unsafe extern "stdcall" fn player_regen_check_unemployed_retirement(p
 
 /// copies the regen queue entry (0xc bytes): the person (+0) and the regen date (+4)
 /// Original: `regen_queue_entry_assign` (0x7a8b70, player_regen.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn regen_queue_entry_assign(this: usize, source: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn regen_queue_entry_assign(this: u32, source: u32) -> u32 {
     write_u32(this, read_u32(source)); // the regen’s person
     let mut local = [0u8; 8];
-    exe::date_operator_3d(this + regen_queue_entry::REGEN_DATE, (&mut local) as *mut [u8; 8] as usize, source + regen_queue_entry::REGEN_DATE);
+    exe::date_operator_3d(this + regen_queue_entry::REGEN_DATE, (&mut local) as *mut [u8; 8] as u32, source + regen_queue_entry::REGEN_DATE);
     this
 }
 
@@ -2680,13 +2680,13 @@ pub(crate) unsafe extern "thiscall" fn regen_queue_entry_assign(this: usize, sou
 /// `nation` (`staff::NATION`+0 = nation; initial score −1000); with none, the one with the highest positive score of
 /// any nation (initial −15000); otherwise 0.
 /// Original: `player_regen_pick_staff_for_non_player_data` (0x7a6e60, player_regen.cpp, stdcall, ret 4).
-pub(crate) unsafe extern "thiscall" fn player_regen_pick_staff_for_non_player_data(this: usize, nation: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn player_regen_pick_staff_for_non_player_data(this: u32, nation: u32) -> u32 {
     let how_many = || read_i32(G_STAFF_COUNT).wrapping_sub(0x10);
     let base = read_usize(G_STAFF_TABLE);
-    let (mut melhor, mut escolhida) = (-1000i32, 0usize);
+    let (mut melhor, mut escolhida) = (-1000i32, 0u32);
     let mut i = 0;
     while i < how_many() {
-        let p = base + 0x6e * i as usize;
+        let p = base + 0x6e * i as u32;
         let n = read_usize(p + staff::NATION);
         if n != 0 && read_usize(n) == nation {
             let s = exe::player_regen_score_non_player_candidate(this, p);
@@ -2705,7 +2705,7 @@ pub(crate) unsafe extern "thiscall" fn player_regen_pick_staff_for_non_player_da
     let base = read_usize(G_STAFF_TABLE); // reread, as in the original
     i = 0;
     while i < how_many() {
-        let p = base + 0x6e * i as usize;
+        let p = base + 0x6e * i as u32;
         let s = exe::player_regen_score_non_player_candidate(this, p);
         if s > melhor && s > 0 {
             melhor = s;
@@ -2716,14 +2716,14 @@ pub(crate) unsafe extern "thiscall" fn player_regen_pick_staff_for_non_player_da
     escolhida
 }
 
-compare_value!(compare_is_on_shortlist, is_on_shortlist, IDX_IS_ON_SHORTLIST, (jogador: usize, clube: usize) -> u32);
+compare_value!(compare_is_on_shortlist, is_on_shortlist, IDX_IS_ON_SHORTLIST as u32, (jogador: u32, clube: u32) -> u32);
 
 /// Removes the 16-byte record with key id from a regen list ([regen+lista], count [regen+quantos]), shifts the rest,
 /// marks the last with -1 and decrements the count.
-pub(crate) unsafe fn remove_from_list16(regen: usize, id: i32, list: usize, how_many: usize) {
+pub(crate) unsafe fn remove_from_list16(regen: u32, id: i32, list: u32, how_many: u32) {
     let n = || read_i32(regen + how_many);
     let base = || read_usize(regen + list);
-    let Some(i) = (0..n().max(0) as usize).find(|&i| read_i32(base() + i * 16) == id) else {
+    let Some(i) = (0..n().max(0) as u32).find(|&i| read_i32(base() + i * 16) == id) else {
         return;
     };
     let mut j = i;
@@ -2731,7 +2731,7 @@ pub(crate) unsafe fn remove_from_list16(regen: usize, id: i32, list: usize, how_
         core::ptr::copy((base() + (j + 1) * 16) as *const u8, (base() + j * 16) as *mut u8, 16);
         j += 1;
     }
-    let last = (base() as isize + (n() as isize - 1) * 16) as usize;
+    let last = (base() as i32 + (n() as i32 - 1) * 16) as u32;
     for o in [0, 4, 8] {
         write_i32(last + o, -1);
     }
@@ -2740,19 +2740,19 @@ pub(crate) unsafe fn remove_from_list16(regen: usize, id: i32, list: usize, how_
 
 /// removes a non-player record from the spare list by id
 /// Original: `PLAYER_REGEN::remove_spare_non_player_record` (0x7a82b0, player_regen.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn remove_spare_non_player_record(regen: usize, id: i32) {
+pub(crate) unsafe extern "thiscall" fn remove_spare_non_player_record(regen: u32, id: i32) {
     remove_from_list16(regen, id, 0x1c, 0x20);
 }
 
 /// removes the player data record from the free player pool
 /// Original: `PLAYER_REGEN::remove_player_data_from_pool` (0x7a8470, player_regen.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn remove_player_data_from_pool(regen: usize, id: i32) {
+pub(crate) unsafe extern "thiscall" fn remove_player_data_from_pool(regen: u32, id: i32) {
     remove_from_list16(regen, id, 0x3c, 0x40);
 }
 
 /// Regions of a 16-byte regen list: the whole list and its counter.
-pub(crate) unsafe fn list16_regions(regen: usize, list: usize, how_many: usize) -> Vec<(usize, usize)> {
-    let n = read_i32(regen + how_many).max(0) as usize;
+pub(crate) unsafe fn list16_regions(regen: u32, list: u32, how_many: u32) -> Vec<(u32, u32)> {
+    let n = read_i32(regen + how_many).max(0) as u32;
     let mut r = vec![(regen + how_many, 4)];
     if n > 0 {
         r.push((read_usize(regen + list), n * 16));
@@ -2762,10 +2762,10 @@ pub(crate) unsafe fn list16_regions(regen: usize, list: usize, how_many: usize) 
 
 /// the person's entry in the retirement list (by injury or already announced)
 /// Original: `PLAYER_REGEN::find_retirement_entry` (0x7a7ed0, player_regen.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn find_retirement_entry(regen: usize, id: *const i32, by_injury: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn find_retirement_entry(regen: u32, id: *const i32, by_injury: u32) -> u32 {
     let list = read_usize(regen + player_regen_fields::RETIREMENTS);
     let n = read_i32(regen + player_regen_fields::RETIREMENT_COUNT);
-    for i in 0..n.max(0) as usize {
+    for i in 0..n.max(0) as u32 {
         let e = RetirementEntry(list + i * 0x1a);
         if read_i32(e.addr()) == *id {
             let ok = if by_injury != 0 { e.reason() == 8 } else { e.announced() != 0 };
@@ -2789,7 +2789,7 @@ pub(crate) unsafe extern "thiscall" fn find_retirement_entry(regen: usize, id: *
 /// club) and the Welsh clubs (Swansea, Cardiff, Wrexham) and Scotland (`KEY_NATION_SCOTLAND`). Only the low 16 bits of
 /// the score count.
 /// Original: `player_regen_score_club_for_player` (0x7ad220, player_regen.cpp, stdcall).
-pub(crate) unsafe extern "stdcall" fn player_regen_score_club_for_player(player: usize, club: usize, squad: i8) -> i32 {
+pub(crate) unsafe extern "stdcall" fn player_regen_score_club_for_player(player: u32, club: u32, squad: i8) -> i32 {
     let player = Staff(player);
     let club = Club(club);
     let sheet = player.player();
@@ -2808,10 +2808,10 @@ pub(crate) unsafe extern "stdcall" fn player_regen_score_club_for_player(player:
         }
     }
     let comp = club.division().addr();
-    if sheet.potential_ability() > 0x32 && comp != 0 && *((read_usize(G_COMP_OBJECT_TABLE) + 4 * read_u32(comp) as usize) as *const usize) != 0 {
+    if sheet.potential_ability() > 0x32 && comp != 0 && *((read_usize(G_COMP_OBJECT_TABLE) + 4 * read_u32(comp) as u32) as *const u32) != 0 {
         let estados = read_usize(G_CLUB_STATE_TABLE);
         if exe::human_manager_is_human_club(club, 1, 1, 0, 0) != 0 && estados != 0 && sheet.potential_ability() > 0x78 {
-            let e = read_i8(estados + 6 * read_u32(club.addr()) as usize + 4);
+            let e = read_i8(estados + 6 * read_u32(club.addr()) as u32 + 4);
             if e < 0 {
                 s = s.wrapping_add(0x1f4);
             } else if e == 0 {
@@ -2858,7 +2858,7 @@ pub(crate) unsafe extern "stdcall" fn player_regen_score_club_for_player(player:
     if nation == Nation(nation_of_club) {
         s = s.wrapping_add(0x3e8); // same nation
     }
-    let g = |a: usize| read_u32(a);
+    let g = |a: u32| read_u32(a);
     let (gales, inglaterra, escocia) = (g(KEY_NATION_WALES), g(KEY_NATION_ENGLAND), g(KEY_NATION_SCOTLAND));
     let id = g(club.addr());
     if id == g(0x9d0430) || id == g(0x9d0434) || (id == g(0x9d043c) && !nation.is_null()) {
@@ -2886,14 +2886,14 @@ pub(crate) unsafe extern "stdcall" fn player_regen_score_club_for_player(player:
 /// dates at `retirement_entry::ANNOUNCE_DATE` and `retirement_entry::RETIRE_DATE` (`exe::date_operator_3d`, with the
 /// return value in a local), the reason (`reason()`) and the announced flag (`announced()`). Returns `this`.
 /// Original: `retire_record_assign` (0x7a8780, player_regen.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn retire_record_assign(this: usize, source: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn retire_record_assign(this: u32, source: u32) -> u32 {
     let source = RetirementEntry(source);
     let this = RetirementEntry(this);
     let mut local = [0u8; 8];
     write_u32(this.addr(), read_u32(source.addr()));
     this.set_club_id(source.club_id());
-    exe::date_operator_3d(this.addr() + retirement_entry::ANNOUNCE_DATE, (&mut local) as *mut [u8; 8] as usize, source.addr() + retirement_entry::ANNOUNCE_DATE);
-    exe::date_operator_3d(this.addr() + retirement_entry::RETIRE_DATE, (&mut local) as *mut [u8; 8] as usize, source.addr() + retirement_entry::RETIRE_DATE);
+    exe::date_operator_3d(this.addr() + retirement_entry::ANNOUNCE_DATE, (&mut local) as *mut [u8; 8] as u32, source.addr() + retirement_entry::ANNOUNCE_DATE);
+    exe::date_operator_3d(this.addr() + retirement_entry::RETIRE_DATE, (&mut local) as *mut [u8; 8] as u32, source.addr() + retirement_entry::RETIRE_DATE);
     this.set_reason(source.reason()); // motivo
     this.set_announced(source.announced());
     this.addr()
@@ -2906,7 +2906,7 @@ pub(crate) unsafe extern "thiscall" fn retire_record_assign(this: usize, source:
 /// applying the lines (0x7a3a10) on game creation. The return value counts through al (the original leaves the rest of
 /// eax from strncmp).
 /// Original: `player_setup_injury_from_name` (0x7a32e0, player_regen.cpp, cdecl).
-pub(crate) unsafe extern "C" fn player_setup_injury_from_name(name: usize) -> u32 {
+pub(crate) unsafe extern "C" fn player_setup_injury_from_name(name: u32) -> u32 {
     for &(n, texto, kind) in INJURY_NAMES.iter() {
         if strncmp(name, texto, n) == 0 {
             covered!("cqf_9 injury by name");
@@ -2925,24 +2925,24 @@ pub(crate) unsafe extern "C" fn player_setup_injury_from_name(name: usize) -> u3
 /// list (`injury_youth_list_nation`: clubs with a division, a nation with +0x11c only with +0x80 up to 2, except
 /// national teams and the clubs at 0x9d00a4/0x9d00a8).
 /// Original: `PLAYER_REGEN::build_nation_club_lists` (0x7acfc0, player_regen.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn build_nation_club_lists(this: usize) {
+pub(crate) unsafe extern "thiscall" fn build_nation_club_lists(this: u32) {
     let table = exe::crt_malloc((read_i32(G_NATION_COUNT) as u32).wrapping_mul(14));
     write_usize(this, table);
     let mut i = 0i32;
     while i < read_i32(G_NATION_COUNT) {
         let obj = exe::crt_operator_new(0xe);
         let l = if obj != 0 { exe::new_llist(obj) } else { 0 };
-        write_usize(read_usize(this).wrapping_add(i as usize * 4), l);
+        write_usize(read_usize(this).wrapping_add(i as u32 * 4), l);
         i += 1;
     }
     let base = read_usize(G_CLUB_TABLE);
     let mut j = 0i32;
     while j < read_i32(G_CLUB_COUNT) {
-        let club = base.wrapping_add((j as usize).wrapping_mul(club::SIZE));
+        let club = base.wrapping_add((j as u32).wrapping_mul(club::SIZE));
         let nation = injury_youth_list_nation(Club(club));
         if nation != 0 {
             covered!("cpp_9 club in the list");
-            let l = read_usize(read_usize(this).wrapping_add((read_i32(nation) as usize).wrapping_mul(4)));
+            let l = read_usize(read_usize(this).wrapping_add((read_i32(nation) as u32).wrapping_mul(4)));
             exe::llist_add_tail(l, club, 4);
         }
         j += 1;
@@ -2968,7 +2968,7 @@ pub(crate) unsafe extern "thiscall" fn build_nation_club_lists(this: usize) {
 /// player record (band above 7500, or random(`ambition()`) and the other two; pow and bands; `rebuilt_coach_rating`); a
 /// non-player: random(1500) and random(500). The spare leaves (`exe::player_regen_remove_spare_non_player_record`).
 /// Original: `PLAYER_REGEN::process_regen_queue` (0x7a65d0, player_regen.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn process_regen_queue(this: usize) {
+pub(crate) unsafe extern "thiscall" fn process_regen_queue(this: u32) {
     let c0 = read_i32(this + player_regen_fields::REGEN_QUEUE_COUNT);
     let first = read_usize(this + player_regen_fields::REGEN_QUEUE);
     let mut k = 0i32;
@@ -2978,21 +2978,21 @@ pub(crate) unsafe extern "thiscall" fn process_regen_queue(this: usize) {
         }
         let id = read_i32(first);
         if id < 0 || id > read_i32(G_STAFF_COUNT) {
-            let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+            let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
             format(0xde1f64, 0xa6bfcc, id);
             show_error_at(0xa6bf9c, 0x36e);
             return;
         }
         covered!("cpw_10 queued regen");
-        exe::player_regen_regenerate_as_youth_player(this, read_usize(G_STAFF_TABLE).wrapping_add((id as u32).wrapping_mul(staff::SIZE as u32) as usize));
+        exe::player_regen_regenerate_as_youth_player(this, read_usize(G_STAFF_TABLE).wrapping_add((id as u32).wrapping_mul(staff::SIZE as u32) as u32));
         let mut j = 0i32;
         while j < read_i32(this + player_regen_fields::REGEN_QUEUE_COUNT) - 1 {
-            let e = read_usize(this + player_regen_fields::REGEN_QUEUE).wrapping_add((j as u32).wrapping_mul(0xc) as usize);
+            let e = read_usize(this + player_regen_fields::REGEN_QUEUE).wrapping_add((j as u32).wrapping_mul(0xc) as u32);
             exe::regen_queue_entry_assign(e, e + 0xc);
             j += 1;
         }
         let n = read_i32(this + player_regen_fields::REGEN_QUEUE_COUNT);
-        let last = read_usize(this + player_regen_fields::REGEN_QUEUE).wrapping_add((n as u32).wrapping_mul(0xc) as usize).wrapping_sub(0xc);
+        let last = read_usize(this + player_regen_fields::REGEN_QUEUE).wrapping_add((n as u32).wrapping_mul(0xc) as u32).wrapping_sub(0xc);
         write_i32(last, -1);
         write_u16(last + regen_queue_entry::REGEN_DATE, 0);
         write_u16(last + regen_queue_entry::REGEN_YEAR, 0);
@@ -3009,7 +3009,7 @@ pub(crate) unsafe extern "thiscall" fn process_regen_queue(this: usize) {
             return;
         }
         covered!("cpw_10 reserve manager");
-        let nj = NonPlayer(read_usize(G_NON_PLAYER_TABLE).wrapping_add((read_usize(read_usize(this + player_regen_fields::SPARE_NON_PLAYER_RECORDS)) as u32).wrapping_mul(0x44) as usize));
+        let nj = NonPlayer(read_usize(G_NON_PLAYER_TABLE).wrapping_add((read_usize(read_usize(this + player_regen_fields::SPARE_NON_PLAYER_RECORDS)) as u32).wrapping_mul(0x44) as u32));
         s.set_non_player(nj);
         let sheet = s.player();
         if sheet.is_null() {
@@ -3059,7 +3059,7 @@ pub(crate) unsafe extern "thiscall" fn process_regen_queue(this: usize) {
 /// otherwise 0 (and 0 without a person). Used by MANAGER_MANAGER::is_staff_suitable_for_job 0x69fa4b: a non-player who
 /// is about to retire is not suitable as a manager.
 /// Original: `PLAYER_REGEN::is_retirement_pending` (0x7ae350, player_regen.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn is_retirement_pending(this: usize, person: usize) -> u8 {
+pub(crate) unsafe extern "thiscall" fn is_retirement_pending(this: u32, person: u32) -> u8 {
     if person == 0 {
         return 0;
     }
@@ -3067,7 +3067,7 @@ pub(crate) unsafe extern "thiscall" fn is_retirement_pending(this: usize, person
     let id = read_usize(person);
     let mut i = 0i32;
     while i < n {
-        if read_usize(read_usize(this + player_regen_fields::RETIREMENTS) + 0x1a * i as usize) == id {
+        if read_usize(read_usize(this + player_regen_fields::RETIREMENTS) + 0x1a * i as u32) == id {
             covered!("cpq_10 retirement scheduled");
             return 1; // is in the list
         }
@@ -3085,7 +3085,7 @@ pub(crate) unsafe extern "thiscall" fn is_retirement_pending(this: usize, person
 /// removes it from the pool (PLAYER_REGEN::remove_spare_non_player_record
 /// `exe::player_regen_remove_spare_non_player_record` with the id read from the output); returns its eax.
 /// Original: `PLAYER_REGEN::take_spare_non_player_record` (0x7a6e30, player_regen.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn take_spare_non_player_record(this: usize, id: *mut u32, nation: *mut u32, second: *mut u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn take_spare_non_player_record(this: u32, id: *mut u32, nation: *mut u32, second: *mut u32) -> u32 {
     covered!("cpt_10 reserved record");
     *id = read_usize(read_usize(this + player_regen_fields::SPARE_NON_PLAYER_RECORDS)) as u32;
     *nation = read_usize(read_usize(this + player_regen_fields::SPARE_NON_PLAYER_RECORDS) + 4) as u32;
@@ -3096,7 +3096,7 @@ pub(crate) unsafe extern "thiscall" fn take_spare_non_player_record(this: usize,
 /// bits 4..5 of byte +0xb of the person's 79-byte record
 /// Original: `record_bits` (0x7a7eb0, player_regen.cpp, stdcall).
 pub(crate) unsafe extern "stdcall" fn record_bits(p: *const i32) -> u8 {
-    let r = read_usize(G_STAFF_STATE_TABLE).wrapping_add((*p as usize).wrapping_mul(staff_state::SIZE));
+    let r = read_usize(G_STAFF_STATE_TABLE).wrapping_add((*p as u32).wrapping_mul(staff_state::SIZE));
     (read_u8(r + staff_state::STATUS_FLAGS) >> 4) & 3
 }
 
@@ -3119,14 +3119,14 @@ pub(crate) unsafe extern "stdcall" fn record_bits(p: *const i32) -> u8 {
 /// 0xde1f64 as it was. Then the text (`exe::text_set_string`) and the person's link (0x7d7) when the ids still match
 /// (`exe::database_staff_matches_names`).
 /// Original: `player_regen_write_retirement_announcement_text` (0x7aa4c0, player_regen.cpp, stdcall, ret 0xc).
-pub(crate) unsafe extern "stdcall" fn player_regen_write_retirement_announcement_text(news: usize, body: u32, out: usize) {
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
-    let buf = 0xde1f64usize;
+pub(crate) unsafe extern "stdcall" fn player_regen_write_retirement_announcement_text(news: u32, body: u32, out: u32) {
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
+    let buf = 0xde1f64u32;
     let mut name = [0u8; 0x190];
-    let nm = name.as_ptr() as usize;
+    let nm = name.as_ptr() as u32;
     let id = exe::newsitem_get_slot(news, 0);
     let ids = [exe::newsitem_get_slot(news, 1), exe::newsitem_get_slot(news, 2), exe::newsitem_get_slot(news, 3)];
-    let person = Staff(read_usize(G_STAFF_TABLE).wrapping_add((id as usize).wrapping_mul(staff::SIZE)));
+    let person = Staff(read_usize(G_STAFF_TABLE).wrapping_add((id as u32).wrapping_mul(staff::SIZE)));
     if body == 0 {
         exe::database_format_name_from_ids(ids[0], ids[1], ids[2], name.as_mut_ptr(), 0x190, 5, id);
         format(buf, 0xa70110, nm);
@@ -3135,17 +3135,17 @@ pub(crate) unsafe extern "stdcall" fn player_regen_write_retirement_announcement
         let kind = exe::newsitem_get_slot(news, 4) as u8;
         let club_id = exe::newsitem_get_slot(news, 5) as i32;
         let age = exe::newsitem_get_slot(news, 6) as i32;
-        let club = Club(if club_id != -1 { read_usize(G_CLUB_TABLE).wrapping_add((club_id as usize).wrapping_mul(club::SIZE)) } else { 0 });
+        let club = Club(if club_id != -1 { read_usize(G_CLUB_TABLE).wrapping_add((club_id as u32).wrapping_mul(club::SIZE)) } else { 0 });
         exe::database_format_name_from_ids(ids[0], ids[1], ids[2], name.as_mut_ptr(), 0x190, 1, id);
-        let human = read_usize(G_SCREEN_RECORDS_MANAGER + 0x300 * read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize as usize);
+        let human = read_usize(G_SCREEN_RECORDS_MANAGER + 0x300 * read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32 as u32);
         let at_human = !club.is_null() && club.manager().addr() != 0 && club.manager().addr() == human;
         let sheet = !person.non_player().is_null();
         let role = person.job_for_club();
-        let say = |t: usize| {
+        let say = |t: u32| {
             format(buf, t, nm);
         };
         let g = || (club.short_gender_name() as i8) as i32;
-        let say_club = |t: usize| {
+        let say_club = |t: u32| {
             format(buf, t, g(), g(), club.addr() + club::SHORT_NAME, nm);
         };
         // the national job text of kind 0x20, when the person has one; false otherwise
@@ -3162,7 +3162,7 @@ pub(crate) unsafe extern "stdcall" fn player_regen_write_retirement_announcement
                 false
             }
         };
-        let by_job = |t: [usize; 5]| match role {
+        let by_job = |t: [u32; 5]| match role {
             0 | 0x10 => t[0],
             0xc => t[1],
             0xd => t[2],
@@ -3228,21 +3228,21 @@ pub(crate) unsafe extern "stdcall" fn player_regen_write_retirement_announcement
         }
     }
     exe::text_set_string(out, buf as *const u8);
-    if exe::database_staff_matches_names(person, ids[0], ids[1], ids[2], 0usize) != 0 {
+    if exe::database_staff_matches_names(person, ids[0], ids[1], ids[2], 0u32) != 0 {
         exe::text_add_link(out, name.as_ptr(), 0x7d7, person);
     }
 }
 
 /// Comparer for `player_regen_write_retirement_announcement_text` (`compare_text_writer`).
-pub(crate) unsafe extern "stdcall" fn compare_player_regen_write_retirement_announcement_text(news: usize, body: u32, out: usize) {
-    let o = original_fn::<unsafe extern "stdcall" fn(usize, u32, usize)>(IDX_PLAYER_REGEN_WRITE_RETIREMENT_ANNOUNCEMENT_TEXT);
+pub(crate) unsafe extern "stdcall" fn compare_player_regen_write_retirement_announcement_text(news: u32, body: u32, out: u32) {
+    let o = original_fn::<unsafe extern "stdcall" fn(u32, u32, u32)>(IDX_PLAYER_REGEN_WRITE_RETIREMENT_ANNOUNCEMENT_TEXT as u32);
     compare_text_writer(out, || o(news, body, out), |t| player_regen_write_retirement_announcement_text(news, body, t),
         || format!("player_regen_write_retirement_announcement_text(body {})", body));
 }
 
 /// The job name of a role and its gender (`database_get_job_name`, called through the exe at 0x53ad00: long, lower
 /// case).
-pub(crate) unsafe fn retirement_job_name(role: u8, gender: &mut i8) -> usize {
+pub(crate) unsafe fn retirement_job_name(role: u8, gender: &mut i8) -> u32 {
     exe::database_get_job_name(role as u32, 0, 0, gender)
 }
 
@@ -3252,13 +3252,13 @@ pub(crate) unsafe fn retirement_job_name(role: u8, gender: &mut i8) -> usize {
 /// Defect of the original: a failed write shows the box and closes the item but goes on writing the rest into the
 /// closed item (more boxes), and the item is closed again at the end.
 /// Original: `PLAYER_REGEN::save_retire_dat` (0x7ad7c0, player_regen.cpp, thiscall, ret 4; no answer).
-pub(crate) unsafe extern "thiscall" fn save_retire_dat(this: usize, save: usize) {
-    const SOURCE: usize = 0xa6bf9c; // player_regen.cpp
+pub(crate) unsafe extern "thiscall" fn save_retire_dat(this: u32, save: u32) {
+    const SOURCE: u32 = 0xa6bf9c; // player_regen.cpp
     if save == 0 {
         show_error_box(SOURCE, 0x1a46);
         return;
     }
-    let mut z = exe::zopen(save, 0xa701a4usize, 1, 0x16, 4); // "retire.dat"
+    let mut z = exe::zopen(save, 0xa701a4u32, 1, 0x16, 4); // "retire.dat"
     if z == 0 {
         show_error_box(SOURCE, 0x1a4e);
         return;
@@ -3279,8 +3279,8 @@ pub(crate) unsafe extern "thiscall" fn save_retire_dat(this: usize, save: usize)
 }
 
 /// Comparer for `save_retire_dat`: only the original (it writes to the save container).
-pub(crate) unsafe extern "thiscall" fn compare_save_retire_dat(this: usize, save: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_SAVE_RETIRE_DAT)(this, save)
+pub(crate) unsafe extern "thiscall" fn compare_save_retire_dat(this: u32, save: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_SAVE_RETIRE_DAT as u32)(this, save)
 }
 
 /// Builds the regen manager: first the game CD (`game_cd_check`, item sx16_7); the four tables empty with room for 250
@@ -3291,28 +3291,28 @@ pub(crate) unsafe extern "thiscall" fn compare_save_retire_dat(this: usize, save
 /// without memory stops the game (player_regen.cpp fatal box, lines 0x7f, 0x83, 0x87, 0x8b). Returns the manager.
 /// Defect of the original: the allocations are tested only after they were used.
 /// Original: `PLAYER_REGEN::PLAYER_REGEN` (0x7a5380, player_regen.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn new_player_regen(this: usize, save: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn new_player_regen(this: u32, save: u32) -> u32 {
     game_cd_check(0x7a53c9, 0x7a540d);
     for (table, count, capacity, size, _, _) in REGEN_TABLES {
         write_usize(this + table, exe::crt_malloc(size * REGEN_TABLE_SLACK));
         write_u32(this + capacity, REGEN_TABLE_SLACK);
         write_u32(this + count, 0);
     }
-    let call1 = |f: usize| {
-        let g: unsafe extern "thiscall" fn(usize) = core::mem::transmute(f);
+    let call1 = |f: u32| {
+        let g: unsafe extern "thiscall" fn(u32) = core::mem::transmute(f as usize);
         g(this)
     };
     call1(0x7acfc0); // build_nation_club_lists
     if save == 0 {
         covered!("sx16_11 new game regens");
         call1(0x7a58f0); // build_initial_retirement_list
-        let add: unsafe extern "thiscall" fn(usize, u32, u32, u32) = core::mem::transmute(FN_PLAYER_REGEN_ADD_SPARE_NON_PLAYER_RECORD); // add_spare_non_player_record
+        let add: unsafe extern "thiscall" fn(u32, u32, u32, u32) = core::mem::transmute(FN_PLAYER_REGEN_ADD_SPARE_NON_PLAYER_RECORD as usize); // add_spare_non_player_record
         for k in 0..0xa {
             add(this, (read_i32(G_NON_PLAYER_COUNT) - k - 1) as u32, u32::MAX, u32::MAX);
         }
     } else {
         covered!("sx16_11 regens from the save");
-        let load: unsafe extern "thiscall" fn(usize, usize) -> u32 = core::mem::transmute(FN_PLAYER_REGEN_LOAD_RETIRE_DAT); // load_retire_dat
+        let load: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(FN_PLAYER_REGEN_LOAD_RETIRE_DAT as usize); // load_retire_dat
         load(this, save);
     }
     for (table, _, _, _, row, _) in REGEN_TABLES {
@@ -3326,15 +3326,15 @@ pub(crate) unsafe extern "thiscall" fn new_player_regen(this: usize, save: usize
 
 /// Comparer for `new_player_regen`: it asks for the CD, allocates and builds the lists (or reads the save); only the
 /// original runs.
-pub(crate) unsafe extern "thiscall" fn compare_new_player_regen(this: usize, save: usize) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_NEW_PLAYER_REGEN)(this, save)
+pub(crate) unsafe extern "thiscall" fn compare_new_player_regen(this: u32, save: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_NEW_PLAYER_REGEN as u32)(this, save)
 }
 
 /// Frees the regen manager: the four tables (each present one freed and its pointer zeroed) and, when there are any,
 /// the per-nation club lists (`G_NATION_COUNT` of them: each present list emptied, `LLIST::~LLIST`, and deleted), then
 /// their array (freed and zeroed).
 /// Original: `PLAYER_REGEN::~PLAYER_REGEN` (0x7a56f0, player_regen.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn drop_player_regen(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_player_regen(this: u32) {
     for (table, _, _, _, _, _) in REGEN_TABLES {
         let p = read_usize(this + table);
         if p != 0 {
@@ -3348,7 +3348,7 @@ pub(crate) unsafe extern "thiscall" fn drop_player_regen(this: usize) {
     }
     let mut k = 0i32;
     while k < read_i32(G_NATION_COUNT) {
-        let list = read_usize(read_usize(this) + k as usize * 4);
+        let list = read_usize(read_usize(this) + k as u32 * 4);
         if list != 0 {
             exe::drop_llist(list);
             exe::crt_operator_delete(list);
@@ -3360,8 +3360,8 @@ pub(crate) unsafe extern "thiscall" fn drop_player_regen(this: usize) {
 }
 
 /// Comparer for `drop_player_regen`: it frees, so only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_drop_player_regen(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_PLAYER_REGEN)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_player_regen(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_PLAYER_REGEN as u32)(this)
 }
 
 /// Reads the four regen tables from "retire.dat" in the save: for each (`REGEN_TABLES`), the count, the capacity count
@@ -3369,19 +3369,19 @@ pub(crate) unsafe extern "thiscall" fn compare_drop_player_regen(this: usize) {
 /// Without a save (line 0x1a9d) or the item (0x1aa5): the player_regen.cpp "Error" box and 0. A short read or a failed
 /// reallocation: the box, the item closed and 0.
 /// Original: `PLAYER_REGEN::load_retire_dat` (0x7adcd0, player_regen.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn load_retire_dat(this: usize, save: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn load_retire_dat(this: u32, save: u32) -> u32 {
     if save == 0 {
         show_error_box(PLAYER_REGEN_CPP_PATH, 0x1a9d);
         return 0;
     }
-    let mut z = exe::zopen(save, 0xa701a4usize, 0, 0x16, 4); // "retire.dat"
+    let mut z = exe::zopen(save, 0xa701a4u32, 0, 0x16, 4); // "retire.dat"
     if z == 0 {
         show_error_box(PLAYER_REGEN_CPP_PATH, 0x1aa5);
         return 0;
     }
     covered!("sx16_11 load retire.dat");
     for (table, count, capacity, size, _, [row_count, row_alloc, row_records]) in REGEN_TABLES {
-        let fail = |row: u32, z: &mut usize| {
+        let fail = |row: u32, z: &mut u32| {
             show_error_box(PLAYER_REGEN_CPP_PATH, row);
             exe::zclose(z);
             0u32
@@ -3406,13 +3406,13 @@ pub(crate) unsafe extern "thiscall" fn load_retire_dat(this: usize, save: usize)
 }
 
 /// Comparer for `load_retire_dat`: it reads the save item and reallocates, so only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_load_retire_dat(this: usize, save: usize) -> u32 {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_LOAD_RETIRE_DAT)(this, save)
+pub(crate) unsafe extern "thiscall" fn compare_load_retire_dat(this: u32, save: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_LOAD_RETIRE_DAT as u32)(this, save)
 }
 
 /// The four regen tables of retire.dat in their order: (table, count, record size, the player_regen.cpp lines of the
 /// count and of the records when saving).
-pub(crate) const RETIRE_DAT_SAVE: [(usize, usize, u32, u32, u32); 4] = [
+pub(crate) const RETIRE_DAT_SAVE: [(u32, u32, u32, u32, u32); 4] = [
     (player_regen_fields::RETIREMENTS, player_regen_fields::RETIREMENT_COUNT, 0x1a, 0x1a55, 0x1a5c),
     (player_regen_fields::REGEN_QUEUE, player_regen_fields::REGEN_QUEUE_COUNT, 0xc, 0x1a63, 0x1a6a),
     (player_regen_fields::SPARE_NON_PLAYER_RECORDS, player_regen_fields::SPARE_NON_PLAYER_COUNT, 0x10, 0x1a71, 0x1a78),
@@ -3421,7 +3421,7 @@ pub(crate) const RETIRE_DAT_SAVE: [(usize, usize, u32, u32, u32); 4] = [
 
 /// The four regen tables in their order (retire.dat and the constructor): (table, count, capacity, record size, the
 /// constructor's out-of-memory line, the loading lines of the count, the allocation and the records).
-pub(crate) const REGEN_TABLES: [(usize, usize, usize, u32, u32, [u32; 3]); 4] = [
+pub(crate) const REGEN_TABLES: [(u32, u32, u32, u32, u32, [u32; 3]); 4] = [
     (player_regen_fields::RETIREMENTS, player_regen_fields::RETIREMENT_COUNT, player_regen_fields::RETIREMENT_CAPACITY, 0x1a, 0x7f, [0x1aac, 0x1ab6, 0x1abe]),
     (player_regen_fields::REGEN_QUEUE, player_regen_fields::REGEN_QUEUE_COUNT, player_regen_fields::REGEN_QUEUE_CAPACITY, 0xc, 0x83, [0x1ac7, 0x1ad1, 0x1ad9]),
     (player_regen_fields::SPARE_NON_PLAYER_RECORDS, player_regen_fields::SPARE_NON_PLAYER_COUNT, player_regen_fields::SPARE_NON_PLAYER_CAPACITY, 0x10, 0x87, [0x1ae2, 0x1aec, 0x1af4]),
@@ -3432,7 +3432,7 @@ pub(crate) const REGEN_TABLES: [(usize, usize, usize, u32, u32, [u32; 3]); 4] = 
 pub(crate) const REGEN_TABLE_SLACK: u32 = 0xfa;
 
 /// The source path of player_regen.cpp in the "Error" box.
-pub(crate) const PLAYER_REGEN_CPP_PATH: usize = 0xa6bf9c;
+pub(crate) const PLAYER_REGEN_CPP_PATH: u32 = 0xa6bf9c;
 
 /// Rebuilds a retired staff slot as a new non-player (the regeneration after a retirement, from `process_retirements`).
 ///
@@ -3457,7 +3457,7 @@ pub(crate) const PLAYER_REGEN_CPP_PATH: usize = 0xa6bf9c;
 /// the default band (manager's 39..53); the sheet (`NON_PLAYER`) is written without a null test (only the chairman and the
 /// contract test it).
 /// Original: `player_regen_regenerate_as_non_player` (0x7ab340, player_regen.cpp, thiscall, ret 4; `this` unused).
-pub(crate) unsafe extern "thiscall" fn regenerate_as_non_player(_this: usize, person: usize) {
+pub(crate) unsafe extern "thiscall" fn regenerate_as_non_player(_this: u32, person: u32) {
     let p = Staff(person);
     covered!("sx16_1 regenerate as non-player");
     *staff_state_byte(p, staff_state::STATUS_FLAGS) &= 0xcf;
@@ -3477,7 +3477,7 @@ pub(crate) unsafe extern "thiscall" fn regenerate_as_non_player(_this: usize, pe
     for k in 1..=0x40i8 {
         exe::playerstats_remove_language(read_usize(G_PLAYER_STATS), p, k);
     }
-    let remove_talks: unsafe extern "thiscall" fn(usize, usize, usize, usize) = core::mem::transmute(regen_non_player_fns::REMOVE_TALKS_RECORDS);
+    let remove_talks: unsafe extern "thiscall" fn(u32, u32, u32, u32) = core::mem::transmute(regen_non_player_fns::REMOVE_TALKS_RECORDS as usize);
     remove_talks(read_usize(G_CONTRACT_MANAGER), p.addr(), 0, 0);
     regen_non_player_languages(p);
 
@@ -3509,7 +3509,7 @@ pub(crate) unsafe extern "thiscall" fn regenerate_as_non_player(_this: usize, pe
         covered!("sx16_1 jobless");
         drawn as u8 // the original reads the slot where it left the ability drawn, its low byte
     };
-    let (range, base) = NON_PLAYER_AGE_BANDS.get((job as i8 as i32 - 1) as usize).copied().unwrap_or((0xf, 0x27));
+    let (range, base) = NON_PLAYER_AGE_BANDS.get((job as i8 as i32 - 1) as u32 as usize).copied().unwrap_or((0xf, 0x27));
     let age = (friendly_random(range) as i8).wrapping_add(base); // sx16_1: the age by the job
     if job == job_kind::CHAIRMAN && !club.is_null() && !np.is_null() {
         regen_chairman_attributes(np, club);
@@ -3529,8 +3529,8 @@ pub(crate) unsafe extern "thiscall" fn regenerate_as_non_player(_this: usize, pe
 /// Comparer for `regenerate_as_non_player`: it rolls the generator, rewrites the person and calls routines with side
 /// effects (contracts, staff history, nicknames), so it cannot run twice; only the original runs. The copy is proven by
 /// the Rust careers and the mutations.
-pub(crate) unsafe extern "thiscall" fn compare_regenerate_as_non_player(this: usize, person: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_REGENERATE_AS_NON_PLAYER)(this, person)
+pub(crate) unsafe extern "thiscall" fn compare_regenerate_as_non_player(this: u32, person: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_REGENERATE_AS_NON_PLAYER as u32)(this, person)
 }
 
 /// Writes the headline or the body of the news that a youth player joins the reserves or the B team.
@@ -3551,8 +3551,8 @@ pub(crate) unsafe extern "thiscall" fn compare_regenerate_as_non_player(this: us
 /// news item without a club reads the record before the table.
 /// Original: `player_regen_write_youth_promotion_news_text` (0x7a8eb0, player_regen.cpp, stdcall(news, body, out), ret
 /// 0xc; the news writer table calls it as a method of the regen object, ecx unused).
-pub(crate) unsafe extern "stdcall" fn player_regen_write_youth_promotion_news_text(news: usize, body: u32, out: usize) {
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+pub(crate) unsafe extern "stdcall" fn player_regen_write_youth_promotion_news_text(news: u32, body: u32, out: u32) {
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     let slot = |k: u32| exe::newsitem_get_slot(news, k);
     let id = slot(0);
     let names = [slot(1), slot(2), slot(3)];
@@ -3564,9 +3564,9 @@ pub(crate) unsafe extern "stdcall" fn player_regen_write_youth_promotion_news_te
     let verdict = slot(12);
     let coach = slot(13);
     let mut name = [0u8; 0x190];
-    let staff_row = |k: u32| read_usize(G_STAFF_TABLE).wrapping_add((k as usize).wrapping_mul(staff::SIZE));
-    let link_person = |name: &[u8; 0x190], person: usize, ids: [u32; 3]| {
-        if exe::database_staff_matches_names(person, ids[0], ids[1], ids[2], 0usize) != 0 {
+    let staff_row = |k: u32| read_usize(G_STAFF_TABLE).wrapping_add((k as u32).wrapping_mul(staff::SIZE));
+    let link_person = |name: &[u8; 0x190], person: u32, ids: [u32; 3]| {
+        if exe::database_staff_matches_names(person, ids[0], ids[1], ids[2], 0u32) != 0 {
             exe::text_add_link(out, name.as_ptr(), 0x7d7, person);
         }
     };
@@ -3580,7 +3580,7 @@ pub(crate) unsafe extern "stdcall" fn player_regen_write_youth_promotion_news_te
     }
     covered!("sx16_12 youth promotion body");
     exe::database_format_name_from_ids(names[0], names[1], names[2], name.as_mut_ptr(), 0x190, 1, id);
-    let club = Club(read_usize(G_CLUB_TABLE).wrapping_add((club_id as isize * club::SIZE as isize) as usize));
+    let club = Club(read_usize(G_CLUB_TABLE).wrapping_add((club_id as i32 * club::SIZE as i32) as u32));
     let mut scratch = 0u32;
     let b_team = exe::club_get_linked_b_team(club, &mut scratch, 1) != 0;
     let text = match (academy != 0, b_team) {
@@ -3610,8 +3610,8 @@ pub(crate) unsafe extern "stdcall" fn player_regen_write_youth_promotion_news_te
 
 /// Comparer for `player_regen_write_youth_promotion_news_text`: the text, its links and the generator
 /// (`compare_text_writer`).
-pub(crate) unsafe extern "stdcall" fn compare_player_regen_write_youth_promotion_news_text(news: usize, body: u32, out: usize) {
-    let o = original_fn::<unsafe extern "stdcall" fn(usize, u32, usize)>(IDX_PLAYER_REGEN_WRITE_YOUTH_PROMOTION_NEWS_TEXT);
+pub(crate) unsafe extern "stdcall" fn compare_player_regen_write_youth_promotion_news_text(news: u32, body: u32, out: u32) {
+    let o = original_fn::<unsafe extern "stdcall" fn(u32, u32, u32)>(IDX_PLAYER_REGEN_WRITE_YOUTH_PROMOTION_NEWS_TEXT as u32);
     compare_text_writer(out, || o(news, body, out), |t| player_regen_write_youth_promotion_news_text(news, body, t),
         || format!("player_regen_write_youth_promotion_news_text(body {})", body));
 }
@@ -3676,7 +3676,7 @@ pub(crate) unsafe fn regen_non_player_languages(p: Staff) {
 /// 1..6 (rolled in that order: the year, the month, the day) and, with a contract record, a fresh initial contract
 /// (`STAFF_CONTRACT::generate_initial_contract(contract, person, 0)`).
 pub(crate) unsafe fn regen_non_player_contract(p: Staff, club: Club) {
-    let can_take: unsafe extern "stdcall" fn(u32, usize) -> u32 = core::mem::transmute(regen_non_player_fns::STAFF_CAN_TAKE_JOB);
+    let can_take: unsafe extern "stdcall" fn(u32, u32) -> u32 = core::mem::transmute(regen_non_player_fns::STAFF_CAN_TAKE_JOB as usize);
     if can_take(p.job_for_club() as u32, 0) == 0 {
         return;
     }
@@ -3691,7 +3691,7 @@ pub(crate) unsafe fn regen_non_player_contract(p: Staff, club: Club) {
     let mut expiry = [0u16; 4];
     let mut scratch = [0u16; 4];
     let date = exe::date_date_549f70(&mut expiry, day as u16 as u32, month as u32, year as u32, u32::MAX);
-    exe::date_operator_3d(p.date_expires_club_addr(), scratch.as_mut_ptr() as usize, date);
+    exe::date_operator_3d(p.date_expires_club_addr(), scratch.as_mut_ptr() as u32, date);
     let contract = exe::contract_manager_get_contract(manager, p);
     if contract != 0 {
         exe::staff_contract_generate_initial_contract(contract, p, 0);
@@ -3719,7 +3719,7 @@ pub(crate) const NON_PLAYER_FORMATION_BANDS: [i32; 9] = [0x22, 0x28, 0x3c, 0x5a,
 
 /// The staff verdict sentence on a promoted youngster, by the verdict slot (12) and, for 1, the coach slot (13):
 /// (verdict, coach slot 2?, with the verdict flag slot 7 set, without). Anything else uses the last pair.
-pub(crate) const YOUTH_VERDICT_TEXTS: [((u32, bool), usize, usize); 3] = [
+pub(crate) const YOUTH_VERDICT_TEXTS: [((u32, bool), u32, u32); 3] = [
     ((2, false), 0xa6c3dc, 0xa6c348),
     ((1, true), 0xa6c29c, 0xa6c204),
     ((1, false), 0xa6c160, 0xa6c0cc),
@@ -3740,10 +3740,10 @@ pub(crate) const YOUTH_VERDICT_TEXTS: [((u32, bool), usize, usize); 3] = [
 /// original: an injured international with a nation at club id 1 gets the plain text (the test compares with 1, not
 /// −1); a former injured international reads the gender and name of the nation record before the table (id −1); the
 /// club texts read club id −1's record when slot 6 is −1.
-pub(crate) unsafe extern "stdcall" fn player_regen_write_retirement_news_text(news: usize, body: u32, out: usize) {
+pub(crate) unsafe extern "stdcall" fn player_regen_write_retirement_news_text(news: u32, body: u32, out: u32) {
     let r = RetirementSlots::read(news);
     let mut name = [0u8; 0x190];
-    let nm = name.as_ptr() as usize;
+    let nm = name.as_ptr() as u32;
     let buf = NEWS_TEXT_BUFFER;
     if body == 0 {
         exe::database_format_name_from_ids(r.names[0], r.names[1], r.names[2], name.as_mut_ptr(), 0x190, 5, r.id);
@@ -3774,14 +3774,14 @@ pub(crate) unsafe extern "stdcall" fn player_regen_write_retirement_news_text(ne
         }
     }
     exe::text_set_string(out, buf as *const u8);
-    if exe::database_staff_matches_names(r.person(), r.names[0], r.names[1], r.names[2], 0usize) != 0 {
+    if exe::database_staff_matches_names(r.person(), r.names[0], r.names[1], r.names[2], 0u32) != 0 {
         exe::text_add_link(out, name.as_ptr(), 0x7d7, r.person());
     }
 }
 
 /// Comparer for `player_regen_write_retirement_news_text` (`compare_text_writer`).
-pub(crate) unsafe extern "stdcall" fn compare_player_regen_write_retirement_news_text(news: usize, body: u32, out: usize) {
-    let o = original_fn::<unsafe extern "stdcall" fn(usize, u32, usize)>(IDX_PLAYER_REGEN_WRITE_RETIREMENT_NEWS_TEXT);
+pub(crate) unsafe extern "stdcall" fn compare_player_regen_write_retirement_news_text(news: u32, body: u32, out: u32) {
+    let o = original_fn::<unsafe extern "stdcall" fn(u32, u32, u32)>(IDX_PLAYER_REGEN_WRITE_RETIREMENT_NEWS_TEXT as u32);
     compare_text_writer(out, || o(news, body, out), |t| player_regen_write_retirement_news_text(news, body, t),
         || format!("player_regen_write_retirement_news_text(body {}, reason {:#x})", body, exe::newsitem_get_slot(news, 4) as u8));
 }
@@ -3790,7 +3790,7 @@ pub(crate) unsafe extern "stdcall" fn compare_player_regen_write_retirement_news
 /// football: an international (`retirement_international_stays_body`), or one with a club job
 /// (`staff::JOB_FOR_CLUB` not 0 or 0x10) who keeps it 0xa6da38 (the coaching job's name), else 0xa6d9ac; else an
 /// international capped by a nation, at a club 0xa6d900, without one 0xa6d870; else the plain text 0xa6e164.
-pub(crate) unsafe fn retirement_announced_body(r: &RetirementSlots, name: usize, gender: &mut i8) {
+pub(crate) unsafe fn retirement_announced_body(r: &RetirementSlots, name: u32, gender: &mut i8) {
     let buf = NEWS_TEXT_BUFFER;
     if r.staff_job && !r.other_job {
         retirement_staff_body(r, name, gender);
@@ -3798,7 +3798,7 @@ pub(crate) unsafe fn retirement_announced_body(r: &RetirementSlots, name: usize,
         if r.international {
             retirement_international_stays_body(r, name, gender);
         } else if !matches!(r.person().job_for_club(), 0 | 0x10) {
-            let job = database_get_coaching_job_name(r.job as u32, gender as *mut i8 as usize);
+            let job = database_get_coaching_job_name(r.job as u32, gender as *mut i8 as u32);
             let jg = *gender as i32;
             story_lang!(buf, 0xa6da38, jg, jg, name, job);
         } else {
@@ -3825,7 +3825,7 @@ pub(crate) unsafe fn retirement_announced_body(r: &RetirementSlots, name: usize,
 /// 0xa6d1b4); a former international by his club job (0xc 0xa6cd78, 0xd 0xa6ce34, 0xf 0xa6cef8, other 0xa6cfb0); not
 /// an international, with a club 0xa6ccb0 (the club and the job's name), else 0xa6cbf8; anyone else: an international
 /// capped by a nation 0xa6d550, a former international 0xa6cfb0, else 0xa6cb84.
-pub(crate) unsafe fn retirement_sudden_body(r: &RetirementSlots, name: usize, gender: &mut i8) {
+pub(crate) unsafe fn retirement_sudden_body(r: &RetirementSlots, name: u32, gender: &mut i8) {
     let buf = NEWS_TEXT_BUFFER;
     let club_job = || r.person().job_for_club();
     // "<country> International ... has announced his immediate retirement"
@@ -3898,7 +3898,7 @@ pub(crate) unsafe fn retirement_sudden_body(r: &RetirementSlots, name: usize, ge
 /// 0, 0x10 or 0xb) 0xa6ca34 (the job's name) or 0xa6c958; a former international 0xa6c88c with the nation record
 /// before the table (id −1, as the original); not an international, with a club job (`staff::CLUB_JOB`) 0xa6c7d4 with
 /// the club of slot 6, else the plain text 0xa6c744.
-pub(crate) unsafe fn retirement_injury_body(r: &RetirementSlots, name: usize, gender: &mut i8) {
+pub(crate) unsafe fn retirement_injury_body(r: &RetirementSlots, name: u32, gender: &mut i8) {
     let buf = NEWS_TEXT_BUFFER;
     if r.international {
         if r.nation != -1 {
@@ -3929,20 +3929,20 @@ pub(crate) unsafe fn retirement_injury_body(r: &RetirementSlots, name: usize, ge
 }
 
 /// The club (gender byte, name) and the nation (gender byte, name) of a retirement text; the nation's name is at +4.
-pub(crate) unsafe fn retirement_club(id: i32) -> (i32, usize) {
-    let c = club_at(id as isize);
+pub(crate) unsafe fn retirement_club(id: i32) -> (i32, u32) {
+    let c = club_at(id as i32);
     (c.gender_name() as i8 as i32, c.addr() + club::NAME)
 }
 
-pub(crate) unsafe fn retirement_nation(id: i32) -> (i32, usize) {
-    let n = Nation(nation_by_id(id as usize));
+pub(crate) unsafe fn retirement_nation(id: i32) -> (i32, u32) {
+    let n = Nation(nation_by_id(id as u32));
     (n.gender_name() as i8 as i32, n.addr() + 4) // the nation's name
 }
 
 /// The body of a staff member's retirement (slot 13 set, slot 14 clear): with a club 0xa6e09c (the club and the job's
 /// name, `database_get_job_name`), else with a nation the same template with the nation, else with a job 0xa6e04c
 /// ("Ex <job>"), else 0xa6e000 with the job name of 0.
-pub(crate) unsafe fn retirement_staff_body(r: &RetirementSlots, name: usize, gender: &mut i8) {
+pub(crate) unsafe fn retirement_staff_body(r: &RetirementSlots, name: u32, gender: &mut i8) {
     let buf = NEWS_TEXT_BUFFER;
     if r.club != -1 || r.nation != -1 {
         let job = exe::database_get_job_name(r.job as u32, 0, 0, gender);
@@ -3960,14 +3960,14 @@ pub(crate) unsafe fn retirement_staff_body(r: &RetirementSlots, name: usize, gen
 /// job (`database_get_coaching_job_name`, the job not 0, 0x10 or 0xb) 0xa6df18, else by a draw (`exe::utils_random(2)`)
 /// a coaching role 0xa6de5c or a management position 0xa6dd98; without a club, a job (not 0, 0x10, 0xb, 0xc, 0xf or
 /// 0xd) 0xa6dcd8, else 0xa6dc18; without a nation, "Former International" with a job 0xa6db74, else 0xa6dad0.
-pub(crate) unsafe fn retirement_international_stays_body(r: &RetirementSlots, name: usize, gender: &mut i8) {
+pub(crate) unsafe fn retirement_international_stays_body(r: &RetirementSlots, name: u32, gender: &mut i8) {
     let buf = NEWS_TEXT_BUFFER;
     let plain_job = matches!(r.job, 0 | 0x10 | 0xb);
     if r.nation != -1 {
         let (ng, nation) = retirement_nation(r.nation);
         if r.club != -1 {
             if !plain_job {
-                let job = database_get_coaching_job_name(r.job as u32, gender as *mut i8 as usize);
+                let job = database_get_coaching_job_name(r.job as u32, gender as *mut i8 as u32);
                 let (cg, club) = retirement_club(r.club);
                 let jg = *gender as i32;
                 story_lang!(buf, 0xa6df18, ng, ng, jg, jg, cg, cg, nation, name, job, club);
@@ -3977,14 +3977,14 @@ pub(crate) unsafe fn retirement_international_stays_body(r: &RetirementSlots, na
                 story_lang!(buf, 0xa6dd98, ng, ng, nation, name);
             }
         } else if !plain_job && !matches!(r.job, 0xc | 0xf | 0xd) {
-            let job = database_get_coaching_job_name(r.job as u32, gender as *mut i8 as usize);
+            let job = database_get_coaching_job_name(r.job as u32, gender as *mut i8 as u32);
             let jg = *gender as i32;
             story_lang!(buf, 0xa6dcd8, ng, ng, jg, jg, nation, name, job);
         } else {
             story_lang!(buf, 0xa6dc18, ng, ng, nation, name);
         }
     } else if !plain_job {
-        let job = database_get_coaching_job_name(r.job as u32, gender as *mut i8 as usize);
+        let job = database_get_coaching_job_name(r.job as u32, gender as *mut i8 as u32);
         let jg = *gender as i32;
         story_lang!(buf, 0xa6db74, jg, jg, name, job);
     } else {
@@ -4016,7 +4016,7 @@ pub(crate) struct RetirementSlots {
 }
 
 impl RetirementSlots {
-    pub(crate) unsafe fn read(news: usize) -> Self {
+    pub(crate) unsafe fn read(news: u32) -> Self {
         let s = |k: u32| exe::newsitem_get_slot(news, k);
         RetirementSlots {
             id: s(0),
@@ -4034,7 +4034,7 @@ impl RetirementSlots {
         }
     }
     pub(crate) fn person(&self) -> Staff {
-        unsafe { staff_at(self.id as i32 as isize) }
+        unsafe { staff_at(self.id as i32 as i32) }
     }
 }
 
@@ -4066,7 +4066,7 @@ impl RetirementSlots {
 /// the end of the line (-1) passes as read, leaving the stack's values (MANAGER_CONF, the PERMANENT_ number); the
 /// ban's flag bits 3..7 and the injury type's upper bytes are the stack's.
 /// Original: `player_setup_apply_line` (0x7a3a10, player_regen.cpp, cdecl).
-pub(crate) unsafe extern "C" fn player_setup_apply_line(file: usize, line: usize, mask: u32, report: u32) -> u8 {
+pub(crate) unsafe extern "C" fn player_setup_apply_line(file: u32, line: u32, mask: u32, report: u32) -> u8 {
     if exe::utils_read_config_line(file, line as *mut u8) == 0 {
         return 0;
     }
@@ -4086,7 +4086,7 @@ pub(crate) unsafe extern "C" fn player_setup_cfg_load(mask: u32, report: u32) {
     }
     covered!("r7_07_1 player setup file");
     let mut line = [0u8; 0x3e8];
-    while player_setup_apply_line(file, line.as_mut_ptr() as usize, mask, report) != 0 {}
+    while player_setup_apply_line(file, line.as_mut_ptr() as u32, mask, report) != 0 {}
     exe::crt_fclose(file);
 }
 
@@ -4094,8 +4094,8 @@ pub(crate) unsafe extern "C" fn player_setup_cfg_load(mask: u32, report: u32) {
 /// (ftell, `exe::utils_read_config_line`, fseek back), decides with the copy's decoder, runs the original and checks
 /// that it read the same line and left the decided effect (flags, regen marks, the ban, the injury, the board ratings,
 /// the retirement, the loan). In report mode (the error boxes) only the original.
-pub(crate) unsafe extern "C" fn compare_player_setup_apply_line(file: usize, line: usize, mask: u32, report: u32) -> u8 {
-    let o = original_fn::<unsafe extern "C" fn(usize, usize, u32, u32) -> u8>(IDX_PLAYER_SETUP_APPLY_LINE);
+pub(crate) unsafe extern "C" fn compare_player_setup_apply_line(file: u32, line: u32, mask: u32, report: u32) -> u8 {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32, u32, u32) -> u8>(IDX_PLAYER_SETUP_APPLY_LINE as u32);
     if report != 0 || file == 0 {
         return o(file, line, mask, report);
     }
@@ -4104,10 +4104,10 @@ pub(crate) unsafe extern "C" fn compare_player_setup_apply_line(file: usize, lin
     let has = exe::utils_read_config_line(file, ahead.as_mut_ptr()) != 0;
     exe::crt_fseek(file, pos, 0);
     let mut t = SetupTokens::new();
-    let action = if has { decode_player_setup_line(ahead.as_ptr() as usize, mask, 0, &mut t) } else { SetupAction::Nothing };
+    let action = if has { decode_player_setup_line(ahead.as_ptr() as u32, mask, 0, &mut t) } else { SetupAction::Nothing };
     let before = player_setup_before(&action);
     let r = o(file, line, mask, report);
-    let same_line = !has || strncmp(line, ahead.as_ptr() as usize, 0x400) == 0;
+    let same_line = !has || strncmp(line, ahead.as_ptr() as u32, 0x400) == 0;
     let ok = r == has as u8 && same_line && player_setup_effect_ok(&action, &before);
     SCOREBOARD.record(ok, || {
         format!("player_setup_apply_line(mask {:#x}) original={} expected={} same line={} action={}", mask, r, has as u8, same_line, player_setup_action_name(&action))
@@ -4118,14 +4118,14 @@ pub(crate) unsafe extern "C" fn compare_player_setup_apply_line(file: usize, lin
 /// Comparer for `player_setup_cfg_load`: opens and reads the file, so only the original runs (each line goes through
 /// `compare_player_setup_apply_line`).
 pub(crate) unsafe extern "C" fn compare_player_setup_cfg_load(mask: u32, report: u32) {
-    original_fn::<unsafe extern "C" fn(u32, u32)>(IDX_PLAYER_SETUP_CFG_LOAD)(mask, report)
+    original_fn::<unsafe extern "C" fn(u32, u32)>(IDX_PLAYER_SETUP_CFG_LOAD as u32)(mask, report)
 }
 
 /// Reads the fields of one line and decides what it asks for: the type (`player_setup_type_from_name`), skipped when
 /// outside the mask unless reporting, then the names and the type's own fields.
-pub(crate) unsafe fn decode_player_setup_line(line: usize, mask: u32, report: u32, t: &mut SetupTokens) -> SetupAction {
-    t.rest = player_setup_read_quoted_token(line, t.kind.as_mut_ptr() as usize);
-    let kind = player_setup_type_from_name(t.kind.as_ptr() as usize);
+pub(crate) unsafe fn decode_player_setup_line(line: u32, mask: u32, report: u32, t: &mut SetupTokens) -> SetupAction {
+    t.rest = player_setup_read_quoted_token(line, t.kind.as_mut_ptr() as u32);
+    let kind = player_setup_type_from_name(t.kind.as_ptr() as u32);
     if kind & mask == 0 && report == 0 {
         return SetupAction::Nothing;
     }
@@ -4172,7 +4172,7 @@ pub(crate) unsafe fn apply_player_setup_action(action: &SetupAction) {
     match *action {
         SetupAction::Nothing => {}
         SetupAction::Report(format, a) => {
-            let crt_format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+            let crt_format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
             crt_format(PLAYER_SETUP_TEXT, format, a[0], a[1], a[2], a[3]);
             exe::gui_show_message_box(PLAYER_SETUP_ERROR_TITLE, PLAYER_SETUP_TEXT, 0);
         }
@@ -4182,14 +4182,14 @@ pub(crate) unsafe fn apply_player_setup_action(action: &SetupAction) {
             covered!("r7_07_1 mark every person");
             let mut i = 0;
             while i < read_i32(G_STAFF_COUNT) {
-                let f = read_usize(G_STAFF_STATE_TABLE) + i as usize * staff_state::SIZE + staff_state::STATUS_FLAGS;
+                let f = read_usize(G_STAFF_STATE_TABLE) + i as u32 * staff_state::SIZE + staff_state::STATUS_FLAGS;
                 write_u8(f, read_u8(f) | staff_state_status_flags::REGEN_MARK);
                 i += 1;
             }
         }
         SetupAction::Ban { person, reason, until } => {
             let mut ban = setup_ban_record(reason, until);
-            add_ban(read_usize(G_DISCIPLINE), read_u32(person.addr()), ban.as_mut_ptr() as usize);
+            add_ban(read_usize(G_DISCIPLINE), read_u32(person.addr()), ban.as_mut_ptr() as u32);
         }
         SetupAction::Injury { person, kind, days, future } => {
             add_injury(read_usize(G_INJURY), kind as u32, 0, person.addr(), 0, 1, u32::MAX, days as u32, future);
@@ -4197,7 +4197,7 @@ pub(crate) unsafe fn apply_player_setup_action(action: &SetupAction) {
         SetupAction::BoardRatings { club, value } => set_board_ratings(read_usize(G_MANAGER_MANAGER), club.addr(), value as i32 as u32),
         SetupAction::Retirement { person, when } => {
             let mut r = setup_retirement_record(person, when);
-            add_retirement(read_usize(G_PLAYER_REGEN), r.as_mut_ptr() as usize);
+            add_retirement(read_usize(G_PLAYER_REGEN), r.as_mut_ptr() as u32);
             let f = retirement_flags_byte(read_u32(person.addr()) as i32);
             *f = *f & !staff_state_status_flags::RETIRED | staff_state_status_flags::RETIREMENT_ANNOUNCED;
         }
@@ -4206,12 +4206,12 @@ pub(crate) unsafe fn apply_player_setup_action(action: &SetupAction) {
         }
         SetupAction::FutureTransfer { person, club, when, fee, wages, years } => {
             let mut date = when.date();
-            let add: unsafe extern "thiscall" fn(usize, usize, usize, usize, i32, i32, u32) = core::mem::transmute(FN_TRANSFER_MANAGER_ADD_CONFIG_FUTURE_TRANSFER);
-            add(read_usize(G_TRANSFER_MANAGER), person.addr(), club.addr(), date.as_mut_ptr() as usize, fee, wages, years as i32 as u32);
+            let add: unsafe extern "thiscall" fn(u32, u32, u32, u32, i32, i32, u32) = core::mem::transmute(FN_TRANSFER_MANAGER_ADD_CONFIG_FUTURE_TRANSFER as usize);
+            add(read_usize(G_TRANSFER_MANAGER), person.addr(), club.addr(), date.as_mut_ptr() as u32, fee, wages, years as i32 as u32);
         }
         SetupAction::Loan { person, club, start, end } => {
             let (mut s, mut e) = (start.date(), end.date());
-            add_config_loan(read_usize(G_TRANSFER_MANAGER), person.addr(), club.addr(), s.as_mut_ptr() as usize, e.as_mut_ptr() as usize);
+            add_config_loan(read_usize(G_TRANSFER_MANAGER), person.addr(), club.addr(), s.as_mut_ptr() as u32, e.as_mut_ptr() as u32);
         }
     }
 }
@@ -4230,7 +4230,7 @@ pub(crate) unsafe fn player_setup_before(action: &SetupAction) -> SetupBefore {
         SetupAction::Loan { person, club, start, end } => {
             let (s, e) = (start.date(), end.date());
             SetupBefore::Loan {
-                allowed: config_loan_allowed(person.addr(), club.addr(), s.as_ptr() as usize, e.as_ptr() as usize).is_some(),
+                allowed: config_loan_allowed(person.addr(), club.addr(), s.as_ptr() as u32, e.as_ptr() as u32).is_some(),
                 before: exe::contract_manager_get_loan_contract(read_usize(G_CONTRACT_MANAGER), person),
             }
         }
@@ -4244,12 +4244,12 @@ pub(crate) unsafe fn player_setup_effect_ok(action: &SetupAction, before: &Setup
         (SetupAction::SetFlag(flag), _) => read_u8(*flag) == 1,
         (SetupAction::MarkAllRegen, _) => {
             let n = read_i32(G_STAFF_COUNT);
-            n <= 0 || (0..n).all(|i| read_u8(read_usize(G_STAFF_STATE_TABLE) + i as usize * staff_state::SIZE + staff_state::STATUS_FLAGS) & staff_state_status_flags::REGEN_MARK != 0)
+            n <= 0 || (0..n).all(|i| read_u8(read_usize(G_STAFF_STATE_TABLE) + i as u32 * staff_state::SIZE + staff_state::STATUS_FLAGS) & staff_state_status_flags::REGEN_MARK != 0)
         }
         (SetupAction::Ban { .. }, SetupBefore::Ban { banned, ban }) => {
             let d = read_usize(G_DISCIPLINE);
-            let b = ban.as_ptr() as usize;
-            *banned || (0..read_i16(d + discipline_fields::BAN_COUNT).max(0) as usize).any(|i| {
+            let b = ban.as_ptr() as u32;
+            *banned || (0..read_i16(d + discipline_fields::BAN_COUNT).max(0) as u32).any(|i| {
                 let s = read_usize(d + discipline_fields::BANS) + i * 20;
                 read_u8(s) == 0xff && read_i16(s + ban_record::DAYS) == read_i16(b + ban_record::DAYS) && read_u8(s + ban_record::REASON) == read_u8(b + ban_record::REASON)
                     && read_u32(s + ban_record::RULES) == read_u32(b + ban_record::RULES)
@@ -4264,7 +4264,7 @@ pub(crate) unsafe fn player_setup_effect_ok(action: &SetupAction, before: &Setup
             (reg.current_injury() != -1 || read_usize(read_usize(G_INJURY) + injury_fields::INJURY_ENTRIES) == 0) && (last == *kind || (0x4d..=0x4f).contains(&last))
         }
         (SetupAction::BoardRatings { club, value }, _) => {
-            read_u16(read_usize(read_usize(G_MANAGER_MANAGER)).wrapping_add((read_i32(club.addr()) as u32).wrapping_mul(0x49) as usize) + 6) == *value as u16
+            read_u16(read_usize(read_usize(G_MANAGER_MANAGER)).wrapping_add((read_i32(club.addr()) as u32).wrapping_mul(0x49) as u32) + 6) == *value as u16
         }
         (SetupAction::Retirement { person, .. }, SetupBefore::Retirement { count }) => {
             let regen = read_usize(G_PLAYER_REGEN);
@@ -4317,12 +4317,12 @@ pub(crate) unsafe fn setup_missing_person(t: &SetupTokens, report: u32, in_squad
 /// DRUGS/NANDROLONE (reason 5), MISCONDUCT (3) and FALSE_PASSPORT (6): a ban by days until the date (day month year)
 /// after the names. The year (two digits: 20xx or 19xx, applied twice) up to 2010 and not before the current year.
 /// Applied in report mode too.
-pub(crate) unsafe fn decode_setup_ban(t: &SetupTokens, tail: usize, report: u32, reason: u8, names: SetupNames, bad_count: usize, bad_date: usize) -> SetupAction {
+pub(crate) unsafe fn decode_setup_ban(t: &SetupTokens, tail: u32, report: u32, reason: u8, names: SetupNames, bad_count: u32, bad_date: u32) -> SetupAction {
     let person = t.person(1);
     if person.is_null() {
         return setup_missing_person(t, report, 1, names);
     }
-    let scan: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_946FD8);
+    let scan: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_946FD8 as usize);
     let (mut day, mut month, mut year) = (0i16, 0i16, 0i16);
     if scan(tail, SCAN_DATE, &mut day as *mut i16, &mut month as *mut i16, &mut year as *mut i16) != 3 {
         return setup_bad(report, bad_count, t.rest);
@@ -4340,18 +4340,18 @@ pub(crate) unsafe fn decode_setup_ban(t: &SetupTokens, tail: usize, report: u32,
 
 /// INJURY: the injury by name (`player_setup_injury_from_name`); "PERMANENT_<name> n" (and "FUTURE_PERMANENT_<name>
 /// n", only as a recurrence) with the number after it. Only on players, never in report mode.
-pub(crate) unsafe fn decode_setup_injury(t: &mut SetupTokens, tail: usize, report: u32) -> SetupAction {
+pub(crate) unsafe fn decode_setup_injury(t: &mut SetupTokens, tail: u32, report: u32) -> SetupAction {
     let person = t.person(1);
     if person.is_null() {
         return setup_missing_person(t, report, 1, NAMES_INJURY);
     }
-    let name = t.extra.as_mut_ptr() as usize;
+    let name = t.extra.as_mut_ptr() as u32;
     let after = player_setup_read_quoted_token(tail, name);
     if report != 0 || person.player().is_null() {
         return SetupAction::Nothing;
     }
     covered!("r7_07_1 injury");
-    let scan: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_946FD8);
+    let scan: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_946FD8 as usize);
     let mut days = 0i32; // the original leaves it unset when sscanf meets the end of the line (-1)
     if exe::crt_strstr(name, PLAYER_SETUP_PERMANENT) != 0 && scan(after, SCAN_INT, &mut days as *mut i32) != 0 {
         let (skip, future) = if exe::crt_strstr(name, PLAYER_SETUP_FUTURE_PERMANENT) != 0 { (0x11, 1) } else { (0xa, 0) };
@@ -4362,12 +4362,12 @@ pub(crate) unsafe fn decode_setup_injury(t: &mut SetupTokens, tail: usize, repor
 }
 
 /// MANAGER_CONF: the board's four ratings of the club ("%hd") when the person found (squad not searched) is its manager.
-pub(crate) unsafe fn decode_setup_manager_conf(t: &SetupTokens, tail: usize, report: u32) -> SetupAction {
+pub(crate) unsafe fn decode_setup_manager_conf(t: &SetupTokens, tail: u32, report: u32) -> SetupAction {
     let person = t.person(0);
     if person.is_null() {
         return setup_missing_person(t, report, 0, NAMES_MANAGER_CONF);
     }
-    let scan: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_946FD8);
+    let scan: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_946FD8 as usize);
     let mut value = 0i16;
     if scan(tail, SCAN_SHORT, &mut value as *mut i16) == 0 {
         return setup_bad(report, BAD_MANAGER_CONF, t.rest);
@@ -4383,12 +4383,12 @@ pub(crate) unsafe fn decode_setup_manager_conf(t: &SetupTokens, tail: usize, rep
 }
 
 /// RETIREMENT: the retirement announced today for the date (1980 to 2010) after the names.
-pub(crate) unsafe fn decode_setup_retirement(t: &SetupTokens, tail: usize, report: u32) -> SetupAction {
+pub(crate) unsafe fn decode_setup_retirement(t: &SetupTokens, tail: u32, report: u32) -> SetupAction {
     let person = t.person(1);
     if person.is_null() {
         return setup_missing_person(t, report, 1, NAMES_RETIREMENT);
     }
-    let scan: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_946FD8);
+    let scan: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_946FD8 as usize);
     let (mut day, mut month, mut year) = (0i16, 0i16, 0i16);
     if scan(tail, SCAN_DATE, &mut day as *mut i16, &mut month as *mut i16, &mut year as *mut i16) != 3 {
         return setup_bad(report, BAD_RETIREMENT, t.rest);
@@ -4404,7 +4404,7 @@ pub(crate) unsafe fn decode_setup_retirement(t: &SetupTokens, tail: usize, repor
 }
 
 /// FUTURE_TRANSFER: "club" day month year fee wages years (contract up to 10 years, year 1980 to 2010), on players.
-pub(crate) unsafe fn decode_setup_future_transfer(t: &mut SetupTokens, tail: usize, report: u32) -> SetupAction {
+pub(crate) unsafe fn decode_setup_future_transfer(t: &mut SetupTokens, tail: u32, report: u32) -> SetupAction {
     let person = t.person(1);
     if person.is_null() {
         return setup_missing_person(t, report, 1, NAMES_FUTURE_TRANSFER);
@@ -4417,7 +4417,7 @@ pub(crate) unsafe fn decode_setup_future_transfer(t: &mut SetupTokens, tail: usi
     if club.is_null() {
         return if report == 0 { SetupAction::Nothing } else { SetupAction::Report(CLUB_MISSING_FUTURE_TRANSFER, [t.club(), 0, 0, 0]) };
     }
-    let scan: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_946FD8);
+    let scan: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_946FD8 as usize);
     let (mut day, mut month, mut year, mut fee, mut wages, mut years) = (0i16, 0i16, 0i16, 0i32, 0i32, 0i16);
     let n = scan(after, SCAN_FUTURE_TRANSFER, &mut day as *mut i16, &mut month as *mut i16, &mut year as *mut i16, &mut fee as *mut i32,
         &mut wages as *mut i32, &mut years as *mut i16);
@@ -4435,7 +4435,7 @@ pub(crate) unsafe fn decode_setup_future_transfer(t: &mut SetupTokens, tail: usi
 }
 
 /// LOAN: "club" and the start and end dates (years 1980 to 2010).
-pub(crate) unsafe fn decode_setup_loan(t: &mut SetupTokens, tail: usize, report: u32) -> SetupAction {
+pub(crate) unsafe fn decode_setup_loan(t: &mut SetupTokens, tail: u32, report: u32) -> SetupAction {
     let person = t.person(1);
     if person.is_null() {
         return setup_missing_person(t, report, 1, NAMES_LOAN);
@@ -4450,7 +4450,7 @@ pub(crate) unsafe fn decode_setup_loan(t: &mut SetupTokens, tail: usize, report:
         fixed!("0x7a3a10", "player {} is lent to a club that closed ({}): he stays at his own", read_i32(person.addr()), read_i32(club.addr()));
         return SetupAction::Nothing;
     }
-    let scan: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_946FD8);
+    let scan: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_946FD8 as usize);
     let mut v = [0i16; 6]; // day, month, year of the start, then of the end
     let p = v.as_mut_ptr();
     if scan(after, SCAN_LOAN, p, p.add(1), p.add(2), p.add(3), p.add(4), p.add(5)) != 6 {
@@ -4473,17 +4473,17 @@ pub(crate) unsafe fn decode_setup_loan(t: &mut SetupTokens, tail: usize, report:
 /// only bits 0..2 and `add_ban` sets bit 0).
 pub(crate) unsafe fn setup_ban_record(reason: u8, until: SetupDate) -> [u8; 0x14] {
     let mut ban = [0u8; 0x14];
-    let b = ban.as_mut_ptr() as usize;
+    let b = ban.as_mut_ptr() as u32;
     exe::date_date_54a110(b + ban_record::START_DATE);
     let mut end = until.date();
     write_u8(b + ban_record::MATCHES, 0xff);
-    write_u16(b + ban_record::DAYS, exe::date_days_since(end.as_ptr() as usize, read_u32(G_CURRENT_DATE), read_u32(G_CURRENT_DATE + 4)) as u16);
+    write_u16(b + ban_record::DAYS, exe::date_days_since(end.as_ptr() as u32, read_u32(G_CURRENT_DATE), read_u32(G_CURRENT_DATE + 4)) as u16);
     write_u8(b + ban_record::MATCHES_SERVED, 0);
-    exe::date_operator_3d(b + ban_record::START_DATE, end.as_mut_ptr() as usize, G_CURRENT_DATE);
+    exe::date_operator_3d(b + ban_record::START_DATE, end.as_mut_ptr() as u32, G_CURRENT_DATE);
     write_u8(b + ban_record::REASON, reason);
     write_u16(b + ban_record::REASON_AMOUNT, 0);
     for (k, rule) in [0xffu8, 0xff, 0xff, 0].into_iter().enumerate() {
-        write_u8(b + ban_record::RULES + k, rule); // r7_07_1: the FIFA rule only
+        write_u8(b + ban_record::RULES + (k as u32), rule); // r7_07_1: the FIFA rule only
     }
     write_u8(b + ban_record::FLAGS, read_u8(b + ban_record::FLAGS) | 6);
     ban
@@ -4491,19 +4491,19 @@ pub(crate) unsafe fn setup_ban_record(reason: u8, until: SetupDate) -> [u8; 0x14
 
 /// The pending retirement of a RETIREMENT line: announced today (`retirement_entry::ANNOUNCED` 1), retiring on the
 /// date, reason 0x20, with the person's club id (-1 without a club).
-pub(crate) unsafe fn setup_retirement_record(person: Staff, when: SetupDate) -> [u8; retirement_entry::SIZE] {
-    let mut r = [0u8; retirement_entry::SIZE];
-    let a = r.as_mut_ptr() as usize;
+pub(crate) unsafe fn setup_retirement_record(person: Staff, when: SetupDate) -> [u8; retirement_entry::SIZE as usize] {
+    let mut r = [0u8; retirement_entry::SIZE as usize];
+    let a = r.as_mut_ptr() as u32;
     exe::date_date_54a110(a + retirement_entry::ANNOUNCE_DATE);
     exe::date_date_54a110(a + retirement_entry::RETIRE_DATE);
     let mut scratch = [0u16; 4];
-    exe::date_operator_3d(a + retirement_entry::ANNOUNCE_DATE, scratch.as_mut_ptr() as usize, G_CURRENT_DATE);
+    exe::date_operator_3d(a + retirement_entry::ANNOUNCE_DATE, scratch.as_mut_ptr() as u32, G_CURRENT_DATE);
     write_u8(a + retirement_entry::ANNOUNCED, 1);
     let date = when.date();
     let club = person.club_job();
     write_u32(a + retirement_entry::CLUB_ID, if club.is_null() { u32::MAX } else { read_u32(club.addr()) });
     write_u32(a, read_u32(person.addr()));
-    exe::date_operator_3d(a + retirement_entry::RETIRE_DATE, scratch.as_mut_ptr() as usize, date.as_ptr() as usize);
+    exe::date_operator_3d(a + retirement_entry::RETIRE_DATE, scratch.as_mut_ptr() as u32, date.as_ptr() as u32);
     write_u8(a + retirement_entry::REASON, 0x20);
     r
 }
@@ -4520,9 +4520,9 @@ pub(crate) fn setup_year(y: i16) -> i16 {
 }
 
 /// The club whose English name matches (51 characters), or 0.
-pub(crate) unsafe fn club_by_english_name(name: usize) -> usize {
+pub(crate) unsafe fn club_by_english_name(name: u32) -> u32 {
     for k in 0..read_i32(G_CLUB_COUNT).max(0) {
-        let c = club_at(k as isize);
+        let c = club_at(k as i32);
         if strncmp(exe::club_get_english_name(c), name, 0x33) == 0 {
             return c.addr();
         }
@@ -4531,7 +4531,7 @@ pub(crate) unsafe fn club_by_english_name(name: usize) -> usize {
 }
 
 /// An "invalid parameters" box with the rest of the line, only when reporting.
-pub(crate) fn setup_bad(report: u32, format: usize, rest: usize) -> SetupAction {
+pub(crate) fn setup_bad(report: u32, format: u32, rest: u32) -> SetupAction {
     if report == 0 {
         return SetupAction::Nothing;
     }
@@ -4540,37 +4540,37 @@ pub(crate) fn setup_bad(report: u32, format: usize, rest: usize) -> SetupAction 
 
 /// TRANSFER_MANAGER's future transfer from the player_setup.cfg (0x8bf060, transfer_manager.cpp, no name in the map):
 /// thiscall(person, club, date, fee, wages, contract years) ret 0x18.
-pub(crate) const FN_TRANSFER_MANAGER_ADD_CONFIG_FUTURE_TRANSFER: usize = 0x8bf060;
+pub(crate) const FN_TRANSFER_MANAGER_ADD_CONFIG_FUTURE_TRANSFER: u32 = 0x8bf060;
 
 /// The shared text buffer the player_setup.cfg error boxes are formatted into.
-pub(crate) const PLAYER_SETUP_TEXT: usize = 0xde1f64;
+pub(crate) const PLAYER_SETUP_TEXT: u32 = 0xde1f64;
 
-pub(crate) const PLAYER_SETUP_ERROR_TITLE: usize = 0x9870e0; // "Error"
+pub(crate) const PLAYER_SETUP_ERROR_TITLE: u32 = 0x9870e0; // "Error"
 
-pub(crate) const PLAYER_SETUP_NO_CLUB: usize = 0xa6bf94; // "None"
+pub(crate) const PLAYER_SETUP_NO_CLUB: u32 = 0xa6bf94; // "None"
 
-pub(crate) const PLAYER_SETUP_FILE: usize = 0xa6b2e4; // "player_setup.cfg"
+pub(crate) const PLAYER_SETUP_FILE: u32 = 0xa6b2e4; // "player_setup.cfg"
 
-pub(crate) const PLAYER_SETUP_DATA_DIR: usize = 0x9b5348; // "CM3_DATA"
+pub(crate) const PLAYER_SETUP_DATA_DIR: u32 = 0x9b5348; // "CM3_DATA"
 
-pub(crate) const PLAYER_SETUP_READ_MODE: usize = 0x9899fc; // "r"
+pub(crate) const PLAYER_SETUP_READ_MODE: u32 = 0x9899fc; // "r"
 
-pub(crate) const PLAYER_SETUP_PERMANENT: usize = 0xa6bd14; // "PERMANENT_"
+pub(crate) const PLAYER_SETUP_PERMANENT: u32 = 0xa6bd14; // "PERMANENT_"
 
-pub(crate) const PLAYER_SETUP_FUTURE_PERMANENT: usize = 0xa6bd00; // "FUTURE_PERMANENT_"
+pub(crate) const PLAYER_SETUP_FUTURE_PERMANENT: u32 = 0xa6bd00; // "FUTURE_PERMANENT_"
 
-pub(crate) const PLAYER_SETUP_UNKNOWN_TYPE: usize = 0xa6b848; // "Player config - unknown type"
+pub(crate) const PLAYER_SETUP_UNKNOWN_TYPE: u32 = 0xa6b848; // "Player config - unknown type"
 
 /// sscanf formats.
-pub(crate) const SCAN_DATE: usize = 0xa6bf0c; // "%hd %hd %hd"
+pub(crate) const SCAN_DATE: u32 = 0xa6bf0c; // "%hd %hd %hd"
 
-pub(crate) const SCAN_SHORT: usize = 0xa6bc70; // "%hd"
+pub(crate) const SCAN_SHORT: u32 = 0xa6bc70; // "%hd"
 
-pub(crate) const SCAN_INT: usize = 0x98806c; // "%d"
+pub(crate) const SCAN_INT: u32 = 0x98806c; // "%d"
 
-pub(crate) const SCAN_FUTURE_TRANSFER: usize = 0xa6b9cc; // "%hd %hd %hd %ld %ld %hd"
+pub(crate) const SCAN_FUTURE_TRANSFER: u32 = 0xa6b9cc; // "%hd %hd %hd %ld %ld %hd"
 
-pub(crate) const SCAN_LOAN: usize = 0xa6b89c; // "%hd %hd %hd %hd %hd %hd"
+pub(crate) const SCAN_LOAN: u32 = 0xa6b89c; // "%hd %hd %hd %hd %hd %hd"
 
 pub(crate) const NAMES_INJURY: SetupNames = SetupNames { found: 0xa6bf54, missing: 0xa6bf18 }; // also AWOL and the drug bans
 
@@ -4589,30 +4589,30 @@ pub(crate) const NAMES_FUTURE_TRANSFER: SetupNames = SetupNames { found: 0xa6baa
 pub(crate) const NAMES_LOAN: SetupNames = SetupNames { found: 0xa6b914, missing: 0xa6b8dc };
 
 /// The "invalid parameters\n%s" formats (the rest of the line after the type).
-pub(crate) const BAD_RETIREMENT: usize = 0xa6bed4; // also the drug and false passport bans' count error
+pub(crate) const BAD_RETIREMENT: u32 = 0xa6bed4; // also the drug and false passport bans' count error
 
-pub(crate) const BAD_BAN: usize = 0xa6bea4;
+pub(crate) const BAD_BAN: u32 = 0xa6bea4;
 
-pub(crate) const BAD_MISCONDUCT: usize = 0xa6bde8;
+pub(crate) const BAD_MISCONDUCT: u32 = 0xa6bde8;
 
-pub(crate) const BAD_FALSE_PASSPORT: usize = 0xa6bd20;
+pub(crate) const BAD_FALSE_PASSPORT: u32 = 0xa6bd20;
 
-pub(crate) const BAD_MANAGER_CONF: usize = 0xa6bc38;
+pub(crate) const BAD_MANAGER_CONF: u32 = 0xa6bc38;
 
-pub(crate) const BAD_FUTURE_TRANSFER_COUNT: usize = 0xa6b990;
+pub(crate) const BAD_FUTURE_TRANSFER_COUNT: u32 = 0xa6b990;
 
-pub(crate) const BAD_FUTURE_TRANSFER_YEAR: usize = 0xa6b954;
+pub(crate) const BAD_FUTURE_TRANSFER_YEAR: u32 = 0xa6b954;
 
-pub(crate) const BAD_LOAN: usize = 0xa6b868; // also the retirement's date error
+pub(crate) const BAD_LOAN: u32 = 0xa6b868; // also the retirement's date error
 
 /// The "'%s' not found" formats of the club name.
-pub(crate) const CLUB_MISSING_MANAGER_CONF: usize = 0xa6bc04;
+pub(crate) const CLUB_MISSING_MANAGER_CONF: u32 = 0xa6bc04;
 
-pub(crate) const CLUB_MISSING_FUTURE_TRANSFER: usize = 0xa6b9e4;
+pub(crate) const CLUB_MISSING_FUTURE_TRANSFER: u32 = 0xa6b9e4;
 
-pub(crate) const CLUB_MISSING_LOAN: usize = 0xa6b8b4;
+pub(crate) const CLUB_MISSING_LOAN: u32 = 0xa6b8b4;
 
-pub(crate) const NOT_A_PLAYER_FUTURE_TRANSFER: usize = 0xa6ba1c;
+pub(crate) const NOT_A_PLAYER_FUTURE_TRANSFER: u32 = 0xa6ba1c;
 
 /// The quoted fields of one player_setup.cfg line, read by `player_setup_read_quoted_token`.
 pub(crate) struct SetupTokens {
@@ -4623,24 +4623,24 @@ pub(crate) struct SetupTokens {
     pub(crate) club: [u8; 0x100],
     pub(crate) extra: [u8; 0x100],
     /// The line after the type token (what the "invalid parameters" boxes print).
-    pub(crate) rest: usize,
+    pub(crate) rest: u32,
 }
 
 impl SetupTokens {
     pub(crate) fn new() -> Self {
         SetupTokens { kind: [0; 0x100], first: [0; 0x100], common: [0; 0x100], last: [0; 0x100], club: [0; 0x100], extra: [0; 0x100], rest: 0 }
     }
-    pub(crate) fn first(&self) -> usize {
-        self.first.as_ptr() as usize
+    pub(crate) fn first(&self) -> u32 {
+        self.first.as_ptr() as u32
     }
-    pub(crate) fn common(&self) -> usize {
-        self.common.as_ptr() as usize
+    pub(crate) fn common(&self) -> u32 {
+        self.common.as_ptr() as u32
     }
-    pub(crate) fn last(&self) -> usize {
-        self.last.as_ptr() as usize
+    pub(crate) fn last(&self) -> u32 {
+        self.last.as_ptr() as u32
     }
-    pub(crate) fn club(&self) -> usize {
-        self.club.as_ptr() as usize
+    pub(crate) fn club(&self) -> u32 {
+        self.club.as_ptr() as u32
     }
     /// The person of the line by the three names in the named club (`player_setup_find_staff`).
     pub(crate) unsafe fn person(&self, in_squad: u32) -> Staff {
@@ -4652,9 +4652,9 @@ impl SetupTokens {
 pub(crate) enum SetupAction {
     Nothing,
     /// An error box: the format and up to four '%s' arguments.
-    Report(usize, [usize; 4]),
+    Report(u32, [u32; 4]),
     Absence(Staff),
-    SetFlag(usize),
+    SetFlag(u32),
     MarkAllRegen,
     Ban { person: Staff, reason: u8, until: SetupDate },
     Injury { person: Staff, kind: u8, days: i32, future: u32 },
@@ -4672,15 +4672,15 @@ pub(crate) enum SetupBefore {
     Ban { banned: bool, ban: [u8; 0x14] },
     /// The person's current injury before (`add_injury` refuses a second one).
     Injury { current: i32 },
-    Retirement { count: usize },
-    Loan { allowed: bool, before: usize },
+    Retirement { count: u32 },
+    Loan { allowed: bool, before: u32 },
 }
 
 /// The "found at club" / "not found" error formats of one line type ('%s' first, last, common names and the club).
 #[derive(Clone, Copy)]
 pub(crate) struct SetupNames {
-    pub(crate) found: usize,
-    pub(crate) missing: usize,
+    pub(crate) found: u32,
+    pub(crate) missing: u32,
 }
 
 /// A date of the file (day, month 0..11, year).

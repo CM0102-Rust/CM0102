@@ -11,7 +11,7 @@ pub(crate) const SPAIN_TRANSFER_WINDOWS: [[u8; 6]; 4] = [
 /// the Spanish rule (22): two windows, from 17 June (moved to the Wednesday [inference]) to 20 August (moved to the
 /// Thursday [inference]) and from 15 December to 31 January
 /// Original: `SPAIN_RULES::init_transfer_windows` (0x859470, spain_rules.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn spain_rules_init_transfer_windows(this: usize) {
+pub(crate) unsafe extern "thiscall" fn spain_rules_init_transfer_windows(this: u32) {
     covered!("cqk_2 spain");
     set_transfer_windows(this, 2, &SPAIN_TRANSFER_WINDOWS, 0xa82ac8, 0x54);
 }
@@ -46,7 +46,7 @@ pub(crate) const FRANCE_TRANSFER_WINDOWS: [[u8; 6]; 6] = [
 /// after more than `rdata::F32_5` league matches of the player (`exe::playerstats_get_stat` of record `.player()`, type
 /// 2, 1, 6.5): 0x1f.
 /// Original: `SPAIN_RULES::can_loan_player` (0x859630, spain_rules.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn spain_rules_can_loan_player(this: usize, club: usize, player: usize, msg: usize, reason: *mut u16) -> u32 {
+pub(crate) unsafe extern "thiscall" fn spain_rules_can_loan_player(this: u32, club: u32, player: u32, msg: u32, reason: *mut u16) -> u32 {
     let player = Staff(player);
     let club = Club(club);
     // 0x8e8e50: push 0; push 0xae2c90; mov ecx, edi (this) -> thiscall, ret 8
@@ -75,7 +75,7 @@ pub(crate) unsafe extern "thiscall" fn spain_rules_can_loan_player(this: usize, 
 /// arguments, the vtable 0x96fdec, the two windows (`spain_rules_init_transfer_windows`) and
 /// `transfer_rules::NON_EU_PLAYER_LIMIT` 6. Returns the object.
 /// Original: `SPAIN_RULES::SPAIN_RULES` (0x859400, spain_rules.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn construct_spain_rules(this: usize, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_spain_rules(this: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> u32 {
     covered!("sx21_9 spain rules");
     construct_country_rules(this, [a1, a2, a3, a4, a5], 0x96fdec, spain_rules_init_transfer_windows);
     write_u8(this + transfer_rules::NON_EU_PLAYER_LIMIT, 6); // sx21_9: six non-EU players in Spain
@@ -83,9 +83,9 @@ pub(crate) unsafe extern "thiscall" fn construct_spain_rules(this: usize, a1: u3
 }
 
 /// Comparer for `construct_spain_rules` (`compare_transfer_rules_ctor`).
-pub(crate) unsafe extern "thiscall" fn compare_construct_spain_rules(this: usize, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32) -> usize>(IDX_CONSTRUCT_SPAIN_RULES);
-    let mut r = 0usize;
+pub(crate) unsafe extern "thiscall" fn compare_construct_spain_rules(this: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32) -> u32>(IDX_CONSTRUCT_SPAIN_RULES as u32);
+    let mut r = 0u32;
     compare_transfer_rules_ctor("construct_spain_rules", this, || r = o(this, a1, a2, a3, a4, a5), |s| {
         construct_spain_rules(s, a1, a2, a3, a4, a5);
     });
@@ -99,7 +99,7 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_spain_rules(this: usize
 /// (`KEY_CLUB_COMP_SPANISH_CUP`), by the fixture's `comp_id()`, 4 in the 2000 season (`season_year()`) and 3 after; in
 /// the other competitions 4 in 2000, 3 in 2001 and 2002 and 2 after.
 /// Original: `SPAIN_RULES::fill_squad_restrictions` (0x859570, spain_rules.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn spain_rules_fill_squad_restrictions(_this: usize, fixture: usize, out: usize) {
+pub(crate) unsafe extern "thiscall" fn spain_rules_fill_squad_restrictions(_this: u32, fixture: u32, out: u32) {
     covered!("sx21_13 spain squad limits");
     let game = Fixture(fixture);
     let id = game.comp_id() as u32;
@@ -117,8 +117,8 @@ pub(crate) unsafe extern "thiscall" fn spain_rules_fill_squad_restrictions(_this
 }
 
 /// Comparer for `spain_rules_fill_squad_restrictions`.
-pub(crate) unsafe extern "thiscall" fn compare_spain_rules_fill_squad_restrictions(this: usize, fixture: usize, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_SPAIN_RULES_FILL_SQUAD_RESTRICTIONS);
+pub(crate) unsafe extern "thiscall" fn compare_spain_rules_fill_squad_restrictions(this: u32, fixture: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_SPAIN_RULES_FILL_SQUAD_RESTRICTIONS as u32);
     compare_squad_restrictions("spain_rules_fill_squad_restrictions", o, spain_rules_fill_squad_restrictions, this, fixture, out);
 }
 
@@ -129,7 +129,7 @@ pub(crate) unsafe extern "thiscall" fn compare_spain_rules_fill_squad_restrictio
 /// of Spain: 0 without the fixture's `competition()`, in `KEY_CLUB_COMP_RESERVE` or in a friendly
 /// (`exe::friendly_is_friendly_competition` on `G_FRIENDLY`); otherwise the base answer (`base_ineligibility_code`).
 /// Original: `SPAIN_RULES::get_ineligibility_code` (0x8595e0, spain_rules.cpp, thiscall, ret 8, al).
-pub(crate) unsafe extern "thiscall" fn spain_rules_get_ineligibility_code(this: usize, player: usize, fixture: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn spain_rules_get_ineligibility_code(this: u32, player: u32, fixture: u32) -> u32 {
     let comp = Fixture(fixture).competition().addr();
     if comp == 0 || read_u32(comp) == read_u32(KEY_CLUB_COMP_RESERVE) || exe::friendly_is_friendly_competition(read_usize(G_FRIENDLY), comp) != 0 {
         covered!("sx21_14 spain friendly or reserve");
@@ -139,8 +139,8 @@ pub(crate) unsafe extern "thiscall" fn spain_rules_get_ineligibility_code(this: 
 }
 
 /// Comparer for `spain_rules_get_ineligibility_code` (`compare_ineligibility`).
-pub(crate) unsafe extern "thiscall" fn compare_spain_rules_get_ineligibility_code(this: usize, player: usize, fixture: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> u32>(IDX_SPAIN_RULES_GET_INELIGIBILITY_CODE);
+pub(crate) unsafe extern "thiscall" fn compare_spain_rules_get_ineligibility_code(this: u32, player: u32, fixture: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_SPAIN_RULES_GET_INELIGIBILITY_CODE as u32);
     compare_ineligibility("spain_rules_get_ineligibility_code", o, spain_rules_get_ineligibility_code, this, player, fixture)
 }
 
@@ -155,9 +155,9 @@ pub(crate) unsafe extern "thiscall" fn compare_spain_rules_get_ineligibility_cod
 /// Defect of the original: the condition is the reverse of `can_make_offer`'s, which refuses the non-EU player to a
 /// club outside the top two divisions; here the top two (and clubs without a division) are the ones refused.
 /// Original: `SPAIN_RULES::can_sign_player` (0x859780, spain_rules.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn spain_rules_can_sign_player(this: usize, club: usize, player: usize, seller: usize, date: usize, reason: *mut u16) -> u32 {
-    let mut window = 0usize;
-    if exe::transfer_rules_find_open_window(this, date, &mut window as *mut usize as usize as u32) == 0 {
+pub(crate) unsafe extern "thiscall" fn spain_rules_can_sign_player(this: u32, club: u32, player: u32, seller: u32, date: u32, reason: *mut u16) -> u32 {
+    let mut window = 0u32;
+    if exe::transfer_rules_find_open_window(this, date, &mut window as *mut u32 as u32 as u32) == 0 {
         if !reason.is_null() {
             *reason = 9;
         }
@@ -175,8 +175,8 @@ pub(crate) unsafe extern "thiscall" fn spain_rules_can_sign_player(this: usize, 
 }
 
 /// Comparer for `spain_rules_can_sign_player` (`compare_rule_check`).
-pub(crate) unsafe extern "thiscall" fn compare_spain_rules_can_sign_player(this: usize, club: usize, player: usize, seller: usize, date: usize, reason: *mut u16) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize, usize, *mut u16) -> u32>(IDX_SPAIN_RULES_CAN_SIGN_PLAYER);
+pub(crate) unsafe extern "thiscall" fn compare_spain_rules_can_sign_player(this: u32, club: u32, player: u32, seller: u32, date: u32, reason: *mut u16) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, *mut u16) -> u32>(IDX_SPAIN_RULES_CAN_SIGN_PLAYER as u32);
     compare_rule_check("spain_rules_can_sign_player", reason, || o(this, club, player, seller, date, reason), || spain_rules_can_sign_player(this, club, player, seller, date, reason), || format!("rules {:#x}, club {:#x}, player {:#x}, seller {:#x}", this, club, player, seller))
 }
 
@@ -195,11 +195,11 @@ pub(crate) unsafe extern "thiscall" fn compare_spain_rules_can_sign_player(this:
 /// Repaired: for the seller, the original asks the buyer's division (0x859a27), and refuses the exchange with any club of
 /// another country.
 /// Original: `SPAIN_RULES::can_make_offer` (0x859850, spain_rules.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn spain_rules_can_make_offer(this: usize, offer: usize, club: usize, date: usize, reason: *mut u16) -> u32 {
+pub(crate) unsafe extern "thiscall" fn spain_rules_can_make_offer(this: u32, offer: u32, club: u32, date: u32, reason: *mut u16) -> u32 {
     let o = Offer(offer);
-    let target = staff_at(o.target_staff_id() as isize).addr();
+    let target = staff_at(o.target_staff_id() as i32).addr();
     let seller = game_club_of_contract(game_get_contract_and_store(target));
-    let buyer = club_at(o.buyer_club_id() as isize);
+    let buyer = club_at(o.buyer_club_id() as i32);
     let list = o.exchange_players().addr();
     let mut count: i8 = 0;
     if list != 0 {
@@ -209,7 +209,7 @@ pub(crate) unsafe extern "thiscall" fn spain_rules_can_make_offer(this: usize, o
             if d == 0 {
                 break;
             }
-            if non_eu_foreigner(staff_at(read_i32(d) as isize).addr(), Club(club).nation().addr()) {
+            if non_eu_foreigner(staff_at(read_i32(d) as i32).addr(), Club(club).nation().addr()) {
                 count = count.wrapping_add(1);
             }
         }
@@ -220,9 +220,9 @@ pub(crate) unsafe extern "thiscall" fn spain_rules_can_make_offer(this: usize, o
         }
         0
     };
-    let mut window = 0usize;
+    let mut window = 0u32;
     if club == buyer.addr() {
-        if exe::transfer_rules_find_open_window(this, date, &mut window as *mut usize as usize as u32) == 0 {
+        if exe::transfer_rules_find_open_window(this, date, &mut window as *mut u32 as u32 as u32) == 0 {
             return refuse(9);
         }
         if non_eu_foreigner(target, Club(club).nation().addr()) && !spanish_top_or_no_division(buyer) {
@@ -230,7 +230,7 @@ pub(crate) unsafe extern "thiscall" fn spain_rules_can_make_offer(this: usize, o
             return refuse(0x15); // sx21_26: the lower divisions may not bid for non-EU players
         }
     } else if list != 0 {
-        if exe::transfer_rules_find_open_window(this, date, &mut window as *mut usize as usize as u32) == 0 {
+        if exe::transfer_rules_find_open_window(this, date, &mut window as *mut u32 as u32 as u32) == 0 {
             return refuse(9);
         }
         if non_eu_foreigner(target, seller.nation().addr()) {
@@ -245,8 +245,8 @@ pub(crate) unsafe extern "thiscall" fn spain_rules_can_make_offer(this: usize, o
 }
 
 /// Comparer for `spain_rules_can_make_offer` (`compare_rule_check`).
-pub(crate) unsafe extern "thiscall" fn compare_spain_rules_can_make_offer(this: usize, offer: usize, club: usize, date: usize, reason: *mut u16) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize, *mut u16) -> u32>(IDX_SPAIN_RULES_CAN_MAKE_OFFER);
+pub(crate) unsafe extern "thiscall" fn compare_spain_rules_can_make_offer(this: u32, offer: u32, club: u32, date: u32, reason: *mut u16) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, *mut u16) -> u32>(IDX_SPAIN_RULES_CAN_MAKE_OFFER as u32);
     compare_rule_check("spain_rules_can_make_offer", reason, || o(this, offer, club, date, reason), || spain_rules_can_make_offer(this, offer, club, date, reason), || format!("rules {:#x}, offer {:#x}, club {:#x}", this, offer, club))
 }
 
@@ -259,6 +259,6 @@ pub(crate) unsafe fn spanish_top_or_no_division(club: Club) -> bool {
 
 /// Whether a person is a non-EU foreigner for a club of `nation`: foreign there (`exe::database_is_staff_foreign(p,
 /// nation, 1)`) and not an EU national (`exe::database_is_staff_eu_national(p, 0)`, asked with nation 0).
-pub(crate) unsafe fn non_eu_foreigner(p: usize, nation: usize) -> bool {
-    exe::database_is_staff_foreign(p, nation, 1) != 0 && exe::database_is_staff_eu_national(p, 0usize) == 0
+pub(crate) unsafe fn non_eu_foreigner(p: u32, nation: u32) -> bool {
+    exe::database_is_staff_foreign(p, nation, 1) != 0 && exe::database_is_staff_eu_national(p, 0u32) == 0
 }

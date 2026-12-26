@@ -3,8 +3,8 @@ use super::*;
 /// Builds the Polish awards (`nation_awards_construct` with `POLAND_AWARDS`): the saved awards with a file, else
 /// `PolandAwards::init_awards(file)`. Returns this.
 /// Original: `PolandAwards::PolandAwards` (0x7cd130, poland_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn poland_awards_construct(this: usize, file: usize) -> usize {
-    nation_awards_construct(this, &POLAND_AWARDS, file, core::mem::transmute(FN_POLAND_AWARDS_INIT))
+pub(crate) unsafe extern "thiscall" fn poland_awards_construct(this: u32, file: u32) -> u32 {
+    nation_awards_construct(this, &POLAND_AWARDS, file, core::mem::transmute(FN_POLAND_AWARDS_INIT as usize))
 }
 
 /// Builds the ten Polish awards (`nation_awards_build`, the error box at line 0x6b), kind 1, no scope; for each division
@@ -13,15 +13,15 @@ pub(crate) unsafe extern "thiscall" fn poland_awards_construct(this: usize, file
 /// players) and the manager of the month (a month award from July of the current year to May of the next, 2000/1000,
 /// 1000/500).
 /// Original: `PolandAwards::init_awards` (0x7cd1c0, poland_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn poland_awards_init(this: usize, file: usize) {
+pub(crate) unsafe extern "thiscall" fn poland_awards_init(this: u32, file: u32) {
     let y = read_u16(G_CURRENT_DATE_YEAR) as u32;
     let n = read_u32(this + nation_awards_fields::NATION_ID);
     let f = file as u32;
-    let k = |key: usize| read_u32(key);
+    let k = |key: u32| read_u32(key);
     let (d1, d2) = (k(KEY_CLUB_COMP_POLISH_FIRST_DIVISION), k(KEY_CLUB_COMP_POLISH_SECOND_DIVISION));
-    let year = |i: u32, key: usize, national: u32, world: u32, comp: u32, players: u32| AwardSpec::Year([n, i, k(key), national, world, comp, 1, 0, 0, f, players]);
-    let team = |i: u32, key: usize, comp: u32| AwardSpec::Team([n, i, k(key), 0, 0, comp, 1, 0, f, 1]);
-    let month = |i: u32, key: usize, national: u32, world: u32, comp: u32| AwardSpec::Month([n, i, k(key), national, world, comp, 6, y, 4, y + 1, f, 0]);
+    let year = |i: u32, key: u32, national: u32, world: u32, comp: u32, players: u32| AwardSpec::Year([n, i, k(key), national, world, comp, 1, 0, 0, f, players]);
+    let team = |i: u32, key: u32, comp: u32| AwardSpec::Team([n, i, k(key), 0, 0, comp, 1, 0, f, 1]);
+    let month = |i: u32, key: u32, national: u32, world: u32, comp: u32| AwardSpec::Month([n, i, k(key), national, world, comp, 6, y, 4, y + 1, f, 0]);
     let specs = [
         team(0, KEY_STAFF_COMP_POLISH_FIRST_DIVISION_TEAM_OF_THE_WEEK, d1),
         year(1, KEY_STAFF_COMP_POLISH_FIRST_DIVISION_PLAYER_OF_THE_YEAR, 3000, 0, d1, 1),
@@ -43,7 +43,7 @@ pub(crate) unsafe extern "thiscall" fn poland_awards_init(this: usize, file: usi
 /// (`is_season_end_day`), the two managers of the month move on (`month_award_start_new_season` with today's year);
 /// then the base daily update.
 /// Original: `PolandAwards::daily_update` (0x7cd630, poland_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn poland_awards_daily_update(this: usize, today: usize) {
+pub(crate) unsafe extern "thiscall" fn poland_awards_daily_update(this: u32, today: u32) {
     if awards_day_is(today, 0x1e, 4) {
         covered!("sx04c_9 polish awards day");
         for &(key, first) in &POLAND_DIVISIONS {
@@ -61,41 +61,41 @@ pub(crate) unsafe extern "thiscall" fn poland_awards_daily_update(this: usize, t
     nation_awards_base_daily_update(this, today);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_poland_awards_construct(this: usize, file: usize) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_POLAND_AWARDS_CONSTRUCT)(this, file);
+pub(crate) unsafe extern "thiscall" fn compare_poland_awards_construct(this: u32, file: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_POLAND_AWARDS_CONSTRUCT as u32)(this, file);
     compare_nation_awards_built(r, this, file, &POLAND_AWARDS, 10, "poland_awards_construct")
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_poland_awards_init(this: usize, file: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_POLAND_AWARDS_INIT);
+pub(crate) unsafe extern "thiscall" fn compare_poland_awards_init(this: u32, file: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_POLAND_AWARDS_INIT as u32);
     compare_nation_awards_init(this, || o(this, file), "poland_awards_init");
 }
 
 /// Comparer for `poland_awards_daily_update`: the awards cannot be given twice; only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_poland_awards_daily_update(this: usize, today: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_POLAND_AWARDS_DAILY_UPDATE)(this, today)
+pub(crate) unsafe extern "thiscall" fn compare_poland_awards_daily_update(this: u32, today: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_POLAND_AWARDS_DAILY_UPDATE as u32)(this, today)
 }
 
 /// The Polish month: the manager of the month (`award_month_manager`) of the First Division (award 4) and of the
 /// Second Division (award 9). Never runs in the game: the Polish awards have no month ratings, so the base daily update
 /// never calls it (defect of the original).
 /// Original: `PolandAwards::on_month_change` (0x7cd790, poland_awards.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn poland_awards_on_month_change(this: usize) {
+pub(crate) unsafe extern "thiscall" fn poland_awards_on_month_change(this: u32) {
     covered!("sx04c_10 polish managers of the month");
     award_month_manager(nation_award(this, 4), KEY_CLUB_COMP_POLISH_FIRST_DIVISION);
     award_month_manager(nation_award(this, 9), KEY_CLUB_COMP_POLISH_SECOND_DIVISION);
 }
 
 /// Comparer for `poland_awards_on_month_change`: the awards cannot be given twice; only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_poland_awards_on_month_change(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_POLAND_AWARDS_ON_MONTH_CHANGE)(this)
+pub(crate) unsafe extern "thiscall" fn compare_poland_awards_on_month_change(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_POLAND_AWARDS_ON_MONTH_CHANGE as u32)(this)
 }
 
 /// "E:\dev\CM3\cm3 00-01\cm3\code\award\poland_awards.cpp" (the error box).
-pub(crate) const POLAND_AWARDS_CPP: usize = 0xa78680;
+pub(crate) const POLAND_AWARDS_CPP: u32 = 0xa78680;
 
 /// `PolandAwards::init_awards(file)` (0x7cd1c0, thiscall, ret 4), through its hook.
-pub(crate) const FN_POLAND_AWARDS_INIT: usize = 0x7cd1c0;
+pub(crate) const FN_POLAND_AWARDS_INIT: u32 = 0x7cd1c0;
 
 /// The Polish awards' class: the vtable 0x96e608, Poland (`KEY_NATION_POLAND`), nation id 0x15, type 1, no month
 /// ratings (so the base daily update never runs `PolandAwards::on_month_change`: defect of the original, the two
@@ -104,18 +104,18 @@ pub(crate) const POLAND_AWARDS: NationAwardsClass = NationAwardsClass { vtable: 
 
 /// Poland's two divisions: the competition key and the first slot of the division's block (team of the week, player,
 /// young player, manager of the year, manager of the month).
-pub(crate) const POLAND_DIVISIONS: [(usize, usize); 2] = [(KEY_CLUB_COMP_POLISH_FIRST_DIVISION, 0), (KEY_CLUB_COMP_POLISH_SECOND_DIVISION, 5)];
+pub(crate) const POLAND_DIVISIONS: [(u32, u32); 2] = [(KEY_CLUB_COMP_POLISH_FIRST_DIVISION, 0), (KEY_CLUB_COMP_POLISH_SECOND_DIVISION, 5)];
 
 /// Builds the team of the week of a team award of Poland: only for the First and Second Division teams of the week (awards 0 and 5) (`POLAND_TEAMS_OF_THE_WEEK`).
 /// Original: `PolandAwards::update_team_of_the_week` (0x7cd810, poland_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn poland_awards_team_of_the_week(this: usize, award: usize) {
+pub(crate) unsafe extern "thiscall" fn poland_awards_team_of_the_week(this: u32, award: u32) {
     nation_awards_team_of_the_week_of(this, award, &POLAND_TEAMS_OF_THE_WEEK);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_poland_awards_team_of_the_week(this: usize, award: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_POLAND_AWARDS_TEAM_OF_THE_WEEK);
+pub(crate) unsafe extern "thiscall" fn compare_poland_awards_team_of_the_week(this: u32, award: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_POLAND_AWARDS_TEAM_OF_THE_WEEK as u32);
     compare_team_of_the_week_of(this, award, &POLAND_TEAMS_OF_THE_WEEK, || o(this, award), "poland_awards_team_of_the_week");
 }
 
 /// The team awards of Poland: the First and Second Division teams of the week (awards 0 and 5).
-pub(crate) const POLAND_TEAMS_OF_THE_WEEK: [usize; 2] = [0, 5];
+pub(crate) const POLAND_TEAMS_OF_THE_WEEK: [u32; 2] = [0, 5];

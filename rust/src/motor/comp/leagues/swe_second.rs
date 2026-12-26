@@ -3,14 +3,14 @@ use super::*;
 /// Builds the Swedish Second Division at game creation (`construct_grouped_league` with `SWEDISH_SECOND`): the North
 /// section in the league's own table, the other five as stages 0 to 4, then the predicted positions.
 /// Original: `SweSecond::SweSecond` (0x8916f0, swe_second.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_swe_second(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_swe_second(this: u32, year: u32, record: u32) -> u32 {
     construct_grouped_league(this, year, record, &SWEDISH_SECOND, "rx09_7 new swedish second division")
 }
 
 /// Comparer for `construct_swe_second` (`compare_league_with_stages_ctor` with the shape of `SWEDISH_SECOND`): only the
 /// original runs (it allocates the league, the stages and the statistics).
-pub(crate) unsafe extern "thiscall" fn compare_construct_swe_second(this: usize, year: u32, record: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_SWE_SECOND);
+pub(crate) unsafe extern "thiscall" fn compare_construct_swe_second(this: u32, year: u32, record: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_SWE_SECOND as u32);
     compare_league_with_stages_ctor("construct_swe_second", League(this), year, record, &SWEDISH_SECOND.shape, || o(this, year, record))
 }
 
@@ -18,14 +18,14 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_swe_second(this: usize,
 /// winner to the promotion play-off, each runner-up to the relegation play-off, the last two down; the First Division
 /// above (`swedish_second_rules`, then the main round table into `league::ROUND_DATES`).
 /// Original: `SweSecond::set_up_rules` (0x892380, swe_second.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn swe_second_set_up_rules(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn swe_second_set_up_rules(this: u32) -> u32 {
     covered!("rx09_7 swedish second division rules");
     eng_prm_apply_league_rules(League(this), &swedish_second_rules())
 }
 
 /// Comparer for `swe_second_set_up_rules` (the rehearsal of `eng_prm_compare_league_rules`).
-pub(crate) unsafe extern "thiscall" fn compare_swe_second_set_up_rules(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_SWE_SECOND_SET_UP_RULES);
+pub(crate) unsafe extern "thiscall" fn compare_swe_second_set_up_rules(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_SWE_SECOND_SET_UP_RULES as u32);
     eng_prm_compare_league_rules("swe_second_set_up_rules", League(this), swedish_second_rules(), || o(this), || swe_second_set_up_rules(this))
 }
 
@@ -34,7 +34,7 @@ pub(crate) unsafe extern "thiscall" fn compare_swe_second_set_up_rules(this: usi
 /// −1 to 4 (line 0xb9); stage 5 the promotion play-off, extra 0x438 (line 0x12b); stage 6 the relegation play-off,
 /// extra 0x452 (line 0x153); later stages 0 with nothing written.
 /// Original: `SweSecond::create_schedule` (0x891a60, swe_second.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn swe_second_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn swe_second_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
     let l = League(this);
     let s = stage as u8 as i8;
     if s < 5 {
@@ -50,8 +50,8 @@ pub(crate) unsafe extern "thiscall" fn swe_second_create_schedule(this: usize, s
 }
 
 /// Comparer for `swe_second_create_schedule` (`compare_league_or_cup_schedule`; cup rounds at stages 5 and 6).
-pub(crate) unsafe extern "thiscall" fn compare_swe_second_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_SWE_SECOND_CREATE_SCHEDULE);
+pub(crate) unsafe extern "thiscall" fn compare_swe_second_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_SWE_SECOND_CREATE_SCHEDULE as u32);
     let cup = matches!(stage as u8 as i8, 5 | 6);
     compare_league_or_cup_schedule("swe_second_create_schedule", stage, cup, rounds, extra, league, || o(this, stage, rounds, extra, league),
         |r, e, l| swe_second_create_schedule(this, stage, r, e, l))
@@ -63,7 +63,7 @@ pub(crate) unsafe extern "thiscall" fn compare_swe_second_create_schedule(this: 
 /// 0, 0)) and the B team mark (`mark_b_team_row`). A 13th club shows the box at line 0x1a9, loses its division
 /// (`club::DIVISION` = 0) and ends the scan. Returns 1 when the table is full, else 0.
 /// Original: `SweSecond::create_table` (0x8921b0, swe_second.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn swe_second_create_table(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn swe_second_create_table(this: u32) -> u32 {
     let l = League(this);
     l.set_club_count(0xc);
     let t = exe::crt_malloc(0x2c4);
@@ -81,7 +81,7 @@ pub(crate) unsafe extern "thiscall" fn swe_second_create_table(this: usize) -> u
             break;
         }
         exe::league_init_table_row(l, k as u32, c, 0, 0); // rx09_8: the row of the k-th North club
-        mark_b_team_row(l, k as i8 as isize as usize);
+        mark_b_team_row(l, k as i8 as i32 as u32);
         k = k.wrapping_add(1);
     }
     ((k as i8 as i16) == l.club_count()) as u32
@@ -89,11 +89,11 @@ pub(crate) unsafe extern "thiscall" fn swe_second_create_table(this: usize) -> u
 
 /// Comparer for `swe_second_create_table`: only the original runs (it allocates the table); the club count, the result,
 /// the clubs of the rows and the B team marks against the North clubs, planned beforehand.
-pub(crate) unsafe extern "thiscall" fn compare_swe_second_create_table(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_swe_second_create_table(this: u32) -> u32 {
     let l = League(this);
-    let plan: Vec<usize> = swedish_second_section_clubs(l, KEY_CLUB_COMP_SWEDISH_SECOND_DIVISION_NORTH).iter().take(12).map(|c| c.addr()).collect();
-    let r = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_SWE_SECOND_CREATE_TABLE)(this);
-    let found: Vec<usize> = if l.table() != 0 { (0..plan.len()).map(|k| aus_nsl_table_row_club(l, k)).collect() } else { Vec::new() };
+    let plan: Vec<u32> = swedish_second_section_clubs(l, KEY_CLUB_COMP_SWEDISH_SECOND_DIVISION_NORTH).iter().take(12).map(|c| c.addr()).collect();
+    let r = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_SWE_SECOND_CREATE_TABLE as u32)(this);
+    let found: Vec<u32> = if l.table() != 0 { (0..plan.len()).map(|k| aus_nsl_table_row_club(l, k as u32)).collect() } else { Vec::new() };
     let same = r == (plan.len() == 12) as u32 && l.club_count() == 12 && found == plan;
     SCOREBOARD.record(same, || format!("swe_second_create_table({:#x}) original={} plan={:x?} table={:x?}", this, r, plan, found));
     r
@@ -104,14 +104,14 @@ pub(crate) unsafe extern "thiscall" fn compare_swe_second_create_table(this: usi
 /// (`grouped_league_new_season` with SweSecond::create_table 0x8921b0 and SweSecond::create_section_stage 0x892670,
 /// boxes at lines 0x20c, 0x213, 0x21a and 0x220).
 /// Original: `SweSecond::start_new_season` (0x892410, swe_second.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn swe_second_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn swe_second_start_new_season(this: u32) -> u32 {
     grouped_league_new_season(League(this), 0x8921b0, 0x892670, 5, SWEDISH_SECOND_SOURCE, [0x20c, 0x213, 0x21a, 0x220], "rx09_8 swedish second turnover")
 }
 
 /// Comparer for `swe_second_start_new_season`: only the original runs (it frees and rebuilds the league); the year must
 /// go up by one.
-pub(crate) unsafe extern "thiscall" fn compare_swe_second_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_SWE_SECOND_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_swe_second_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_SWE_SECOND_START_NEW_SEASON as u32);
     compare_state_league_new_season("swe_second_start_new_season", League(this), || o(this))
 }
 
@@ -123,14 +123,14 @@ pub(crate) unsafe extern "thiscall" fn compare_swe_second_start_new_season(this:
 /// else. Otherwise the current stage + 1; at 5, SweSecond::create_promotion_play_off_stage (0x892a10) and
 /// SweSecond::create_relegation_play_off_stage (0x892bb0) (thiscall, ret 0).
 /// Original: `SweSecond::advance_stage` (0x8925d0, swe_second.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn swe_second_advance_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn swe_second_advance_stage(this: u32) {
     let l = League(this);
     let stage = l.current_stage() as i32;
     if stage >= (l.stage_count() as i32).wrapping_sub(1) {
         return show_error_at(SWEDISH_SECOND_SOURCE, 0x23e);
     }
     let stage = stage + 1;
-    l.set_current_stage(stage as usize);
+    l.set_current_stage(stage as u32);
     covered!("rx09_8 swedish second next stage");
     if stage == 5 {
         call_on_league(0x892a10, l);
@@ -139,8 +139,8 @@ pub(crate) unsafe extern "thiscall" fn swe_second_advance_stage(this: usize) {
 }
 
 /// Comparer for `swe_second_advance_stage` (`compare_advance_stage_building`: stage 5 builds).
-pub(crate) unsafe extern "thiscall" fn compare_swe_second_advance_stage(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_SWE_SECOND_ADVANCE_STAGE);
+pub(crate) unsafe extern "thiscall" fn compare_swe_second_advance_stage(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_SWE_SECOND_ADVANCE_STAGE as u32);
     compare_advance_stage_building("swe_second_advance_stage", League(this), |s| s == 5, || o(this), || swe_second_advance_stage(this))
 }
 
@@ -148,7 +148,7 @@ pub(crate) unsafe extern "thiscall" fn compare_swe_second_advance_stage(this: us
 /// (`swedish_second_record_plan`: the error box, the row status, then the record, with this league's competition).
 /// The last three arguments are not read.
 /// Original: `SweSecond::update_staff_records_for_status` (0x892ee0, swe_second.cpp, thiscall, ret 0x18).
-pub(crate) unsafe extern "thiscall" fn swe_second_update_staff_records_for_status(this: usize, club: usize, status: u32, stage: u32, _a4: u32, _a5: u32, _a6: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn swe_second_update_staff_records_for_status(this: u32, club: u32, status: u32, stage: u32, _a4: u32, _a5: u32, _a6: u32) -> u32 {
     let l = League(this);
     let plan = swedish_second_record_plan(l, Club(club), status as u8, stage as u8 as i8);
     if let Some(line) = plan.error_line {
@@ -171,9 +171,9 @@ pub(crate) unsafe extern "thiscall" fn swe_second_update_staff_records_for_statu
 
 /// Comparer for `swe_second_update_staff_records_for_status`: only the original runs (it adds records); its result and
 /// the status of the planned row against the plan.
-pub(crate) unsafe extern "thiscall" fn compare_swe_second_update_staff_records_for_status(this: usize, club: usize, status: u32, stage: u32, a4: u32, a5: u32, a6: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_swe_second_update_staff_records_for_status(this: u32, club: u32, status: u32, stage: u32, a4: u32, a5: u32, a6: u32) -> u32 {
     let plan = swedish_second_record_plan(League(this), Club(club), status as u8, stage as u8 as i8);
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32, u32) -> u32>(IDX_SWE_SECOND_UPDATE_STAFF_RECORDS_FOR_STATUS)(this, club, status, stage, a4, a5, a6);
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32) -> u32>(IDX_SWE_SECOND_UPDATE_STAFF_RECORDS_FOR_STATUS as u32)(this, club, status, stage, a4, a5, a6);
     let row_ok = plan.row.map_or(true, |(row, s)| read_u8(row + league_table_row::STATUS) == s);
     SCOREBOARD.record(r == plan.result && row_ok, || format!("swe_second_update_staff_records_for_status({:#x}, {:#x}, status {}, stage {}) original={:#x} plan={:?}", this, club,
         status as u8, stage as u8 as i8, r, plan));
@@ -192,10 +192,10 @@ pub(crate) unsafe extern "thiscall" fn compare_swe_second_update_staff_records_f
 /// - later stages: nothing.
 /// Original: `SweSecond::build_fate_news_text` (0x893160, swe_second.cpp, thiscall, ret 0x28).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn swe_second_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, _a7: u32, a8: u32, news: u32, text: usize) {
+pub(crate) unsafe extern "thiscall" fn swe_second_build_fate_news_text(this: u32, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, _a7: u32, a8: u32, news: u32, text: u32) {
     let s = stage as u8 as i8;
     if s < 5 {
-        return exe::comp_build_fate_news_text(this, club_id, outcome, stage as i32, a4, a5 as usize, a6, 0, a8, news, text);
+        return exe::comp_build_fate_news_text(this, club_id, outcome, stage as i32, a4, a5 as u32, a6, 0, a8, news, text);
     }
     if s != 5 && s != 6 {
         return;
@@ -220,8 +220,8 @@ pub(crate) unsafe extern "thiscall" fn swe_second_build_fate_news_text(this: usi
 /// Comparer for `swe_second_build_fate_news_text`: the texts the routine writes itself side by side with
 /// `compare_text_writer`; the common text and the cup news only the original (it writes the Text once).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn compare_swe_second_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, a7: u32, a8: u32, news: u32, text: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32, u32, u32, u32, u32, usize)>(IDX_SWE_SECOND_BUILD_FATE_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_swe_second_build_fate_news_text(this: u32, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, a7: u32, a8: u32, news: u32, text: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32)>(IDX_SWE_SECOND_BUILD_FATE_NEWS_TEXT as u32);
     let s = stage as u8 as i8;
     if !swedish_second_writes_own_text(s, outcome as u8, news) || text == 0 {
         return o(this, club_id, outcome, stage, a4, a5, a6, a7, a8, news, text);
@@ -235,13 +235,13 @@ pub(crate) unsafe extern "thiscall" fn compare_swe_second_build_fate_news_text(t
 /// with the section stages 0..4, each copied for its own club count (only the North and the last section end up in the
 /// list: the defect described there); out of memory: the box at line 0x464.
 /// Original: `SweSecond::get_club_array` (0x893320, swe_second.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn swe_second_get_club_array(this: usize, list: *mut usize, n: *mut i16) {
+pub(crate) unsafe extern "thiscall" fn swe_second_get_club_array(this: u32, list: *mut u32, n: *mut i16) {
     grouped_league_club_array(League(this), list, n, 0x48, 5, false, SWEDISH_SECOND_SOURCE, 0x464);
 }
 
 /// Comparer for `swe_second_get_club_array` (`compare_grouped_league_club_array`).
-pub(crate) unsafe extern "thiscall" fn compare_swe_second_get_club_array(this: usize, list: *mut usize, n: *mut i16) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, *mut usize, *mut i16)>(IDX_SWE_SECOND_GET_CLUB_ARRAY);
+pub(crate) unsafe extern "thiscall" fn compare_swe_second_get_club_array(this: u32, list: *mut u32, n: *mut i16) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, *mut u32, *mut i16)>(IDX_SWE_SECOND_GET_CLUB_ARRAY as u32);
     compare_grouped_league_club_array("swe_second_get_club_array", League(this), list, n, 0x48, 5, false, || o(this, list, n));
 }
 
@@ -249,20 +249,20 @@ pub(crate) unsafe extern "thiscall" fn compare_swe_second_get_club_array(this: u
 /// the others in the section stages 0..4) sorted by strength, and the club in place k gets 6k + 1 whatever its section
 /// (`grouped_league_predicted_positions`; a list of 0x30 bytes, boxes at lines 0x48b and 0x493).
 /// Original: `SweSecond::set_predicted_positions` (0x893470, swe_second.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn swe_second_set_predicted_positions(this: usize) {
+pub(crate) unsafe extern "thiscall" fn swe_second_set_predicted_positions(this: u32) {
     grouped_league_predicted_positions(League(this), 5, 0x30, SWEDISH_SECOND_SOURCE, (0x48b, 0x493), |_, k| k.wrapping_mul(6).wrapping_add(1)); // rx09_11: 6k + 1
 }
 
 /// Comparer for `swe_second_set_predicted_positions` (`compare_grouped_predicted_positions`).
-pub(crate) unsafe extern "thiscall" fn compare_swe_second_set_predicted_positions(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_SWE_SECOND_SET_PREDICTED_POSITIONS);
+pub(crate) unsafe extern "thiscall" fn compare_swe_second_set_predicted_positions(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_SWE_SECOND_SET_PREDICTED_POSITIONS as u32);
     compare_grouped_predicted_positions("swe_second_set_predicted_positions", League(this), 5, || o(this), || swe_second_set_predicted_positions(this));
 }
 
 /// Stores a Swedish Second Division club's current, best and worst position codes in its statistics entry
 /// (`exe::comp_stats_find_club_entry`, not checked), turned into the season codes by `swedish_second_progress`.
 /// Original: `SweSecond::set_club_progress` (0x8935e0, swe_second.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn swe_second_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
+pub(crate) unsafe extern "thiscall" fn swe_second_set_club_progress(this: u32, club: u32, stage: u32, current: u32, best: u32, worst: u32) {
     covered!("rx09_11 swedish second progress");
     let entry = exe::comp_stats_find_club_entry(League(this).comp_stats(), club);
     let (c, b, w) = swedish_second_progress(stage as u8 as i8, current as u8, best as u8, worst as u8);
@@ -270,14 +270,14 @@ pub(crate) unsafe extern "thiscall" fn swe_second_set_club_progress(this: usize,
 }
 
 /// Comparer for `swe_second_set_club_progress`: the three position bytes of the club's entry side by side.
-pub(crate) unsafe extern "thiscall" fn compare_swe_second_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32)>(IDX_SWE_SECOND_SET_CLUB_PROGRESS);
+pub(crate) unsafe extern "thiscall" fn compare_swe_second_set_club_progress(this: u32, club: u32, stage: u32, current: u32, best: u32, worst: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32)>(IDX_SWE_SECOND_SET_CLUB_PROGRESS as u32);
     let stats = League(this).comp_stats();
     let entry = if stats != 0 { exe::comp_stats_find_club_entry(stats, club) } else { 0 };
     if entry == 0 {
         return o(this, club, stage, current, best, worst);
     }
-    let (_, _, same, mo, mr) = crate::comparison::side_by_side(&[(entry + comp_stats_club::CURRENT_POSITION, 3)], || o(this, club, stage, current, best, worst),
+    let (_, _, same, mo, mr) = crate::comparison::side_by_side(&[((entry + comp_stats_club::CURRENT_POSITION) as usize as u32, 3)], || o(this, club, stage, current, best, worst),
         || swe_second_set_club_progress(this, club, stage, current, best, worst));
     SCOREBOARD.record(same, || format!("swe_second_set_club_progress({:#x}, club {:#x}, stage {}, {}, {}, {}): original {:x?} rust {:x?}", this, club, stage as u8 as i8,
         current as u8, best as u8, worst as u8, mo, mr));
@@ -287,7 +287,7 @@ pub(crate) unsafe extern "thiscall" fn compare_swe_second_set_club_progress(this
 /// matches, national clubs; tie-breaks 1, 2 (goal difference, goals for; +0xc7 = 0 ends); none up directly, 1 to the
 /// promotion play-off, 1 to the relegation play-off, 2 down; the First Division above, nothing below; the rule bits
 /// 0x42 (a word). The substitutes, the substitutions, +0xab, +0xdb and +0x52 are not written.
-pub(crate) unsafe fn swedish_second_rules() -> Vec<(usize, u8, u32)> {
+pub(crate) unsafe fn swedish_second_rules() -> Vec<(u32, u8, u32)> {
     vec![(league::LEGS, 2, 2), (league::WIN_POINTS, 1, 3), (league::DRAW_POINTS, 1, 1), (league::MATCH_CATEGORY, 1, 2), (league::CLUB_SIDES, 1, 1),
         (league::TIEBREAKS, 1, 1), (league::TIEBREAKS + 1, 1, 2), (league::TIEBREAKS + 2, 1, 0), (league::PROMOTED_COUNT, 1, 0),
         (league::PROMOTION_PLAYOFF_COUNT, 1, 1), (league::RELEGATION_PLAYOFF_COUNT, 1, 1), (league::RELEGATED_COUNT, 1, 2), // rx09_7: two go down
@@ -298,7 +298,7 @@ pub(crate) unsafe fn swedish_second_rules() -> Vec<(usize, u8, u32)> {
 /// The clubs of a Swedish Second Division section, in database order: those with a division (`club::DIVISION`) that is
 /// this league's record and a reserve division (`club::RESERVE_DIVISION`, here the section) whose id is the section's
 /// (`section`, a key).
-pub(crate) unsafe fn swedish_second_section_clubs(l: League, section: usize) -> Vec<Club> {
+pub(crate) unsafe fn swedish_second_section_clubs(l: League, section: u32) -> Vec<Club> {
     domestic_clubs().into_iter().filter(|c| {
         let division = c.division().addr();
         let reserve = c.reserve_division().addr();
@@ -308,7 +308,7 @@ pub(crate) unsafe fn swedish_second_section_clubs(l: League, section: usize) -> 
 
 /// Marks a B team in row k of a section's table: a club linked to a senior club (`exe::club_get_linked_b_team`(club,
 /// &senior, 1) non-zero with the senior flag 0) gets the row status 0xfc (barred from promotion).
-pub(crate) unsafe fn mark_b_team_row(t: League, k: usize) {
+pub(crate) unsafe fn mark_b_team_row(t: League, k: u32) {
     let row = t.table() + k * league_table_row::SIZE;
     let mut senior = 0u32;
     if exe::club_get_linked_b_team(read_usize(row), &mut senior, 1) != 0 && senior == 0 {
@@ -404,8 +404,8 @@ pub(crate) fn swedish_second_progress(stage: i8, current: u8, best: u8, worst: u
 
 /// The section of a Swedish Second Division club by the id of its reserve division (`SWEDISH_SECOND_SECTIONS`): the
 /// North section is the league's own table, the others the stages 0 to 4. None when the id is none of the six.
-pub(crate) unsafe fn swedish_second_section_of(l: League, reserve: usize) -> Option<League> {
-    SWEDISH_SECOND_SECTIONS.iter().position(|&s| read_usize(reserve) == read_usize(s)).map(|k| if k == 0 { l } else { League(read_usize(l.stages() + 4 * (k - 1))) })
+pub(crate) unsafe fn swedish_second_section_of(l: League, reserve: u32) -> Option<League> {
+    SWEDISH_SECOND_SECTIONS.iter().position(|&s| read_usize(reserve) == read_usize(s)).map(|k| if k == 0 { l } else { League(read_usize(l.stages() + ((4 * (k - 1)) as u32))) })
 }
 
 /// The Swedish Second Division: vtable 0x9702a0, the Swedish discipline rule 0x1c, seven stages after the North
@@ -468,32 +468,32 @@ pub(crate) const SWEDISH_SECOND_RELEGATION_PLAY_OFF: [EngCcCupCupRound; 2] = [
 
 /// The ids of the six Swedish Second Division sections, in stage order: the North section (the league's own table),
 /// then East Svealand, West Svealand, East Götaland, West Götaland and South Götaland (stages 0 to 4).
-pub(crate) const SWEDISH_SECOND_SECTIONS: [usize; 6] = [KEY_CLUB_COMP_SWEDISH_SECOND_DIVISION_NORTH, KEY_CLUB_COMP_SWEDISH_SECOND_DIVISION_EAST_SVEALAND,
+pub(crate) const SWEDISH_SECOND_SECTIONS: [u32; 6] = [KEY_CLUB_COMP_SWEDISH_SECOND_DIVISION_NORTH, KEY_CLUB_COMP_SWEDISH_SECOND_DIVISION_EAST_SVEALAND,
     KEY_CLUB_COMP_SWEDISH_SECOND_DIVISION_WEST_SVEALAND, KEY_CLUB_COMP_SWEDISH_SECOND_DIVISION_EAST_GOTALAND, KEY_CLUB_COMP_SWEDISH_SECOND_DIVISION_WEST_GOTALAND,
     KEY_CLUB_COMP_SWEDISH_SECOND_DIVISION_SOUTH_GOTALAND];
 
 /// The source file of the Swedish Second Division (swe_second.cpp), for the error boxes.
-pub(crate) const SWEDISH_SECOND_SOURCE: usize = 0xa8b5b0;
+pub(crate) const SWEDISH_SECOND_SOURCE: u32 = 0xa8b5b0;
 
 /// Destroys the Swedish Second Division (`drop_stats_league` with the vtable 0x9702a0).
 /// Original: `SweSecond::~SweSecond` (0x8919a0, swe_second.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_swe_second(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_swe_second(this: u32) {
     drop_stats_league(this, 0x9702a0);
 }
 
 /// The scalar deleting destructor of the Swedish Second Division (`delete_through`).
 /// Original: `SweSecond::scalar_deleting_destructor` (0x891980, swe_second.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_swe_second(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_swe_second(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x8919a0)
 }
 
 /// Comparers of the destructors: they free memory (they cannot run twice); only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_drop_swe_second(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_SWE_SECOND)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_swe_second(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_SWE_SECOND as u32)(this)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_swe_second(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_SWE_SECOND)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_swe_second(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_SWE_SECOND as u32)(this, flags)
 }
 
 /// Builds Swedish Second Division section stage `section` (0 to 4, `swedish_second_section_key`) as stage `section`:
@@ -506,7 +506,7 @@ pub(crate) unsafe extern "thiscall" fn compare_delete_swe_second(this: usize, fl
 /// freed, each row of the new stage gets the B team mark (`mark_b_team_row`) and the current stage = `section`. On the
 /// error paths the round table (and the list) are not freed (leaks of the original).
 /// Original: `SweSecond::create_section_stage` (0x892670, swe_second.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn swe_second_create_section_stage(this: usize, section: u32) {
+pub(crate) unsafe extern "thiscall" fn swe_second_create_section_stage(this: u32, section: u32) {
     let this = League(this);
     let l = this;
     let n = l.club_count();
@@ -524,7 +524,7 @@ pub(crate) unsafe extern "thiscall" fn swe_second_create_section_stage(this: usi
             show_error_at(SWEDISH_SECOND_SOURCE, 0x283);
             fixed!("0x892670", "Swedish Second club {:#x} beyond the section keeps its division", c.addr());
         } else {
-            write_usize(list + 4 * count as usize, c.addr()); // rx09_9: the next club of the section
+            write_usize(list + 4 * count as u32, c.addr()); // rx09_9: the next club of the section
             count += 1;
         }
     }
@@ -540,7 +540,7 @@ pub(crate) unsafe extern "thiscall" fn swe_second_create_section_stage(this: usi
     if n == 0 {
         return show_error_at(SWEDISH_SECOND_SOURCE, 0x290);
     }
-    let slot = section as u8 as i8 as isize as usize;
+    let slot = section as u8 as i8 as i32 as u32;
     let places = &*((this.addr() + league::PROMOTED_COUNT) as *const [u8; 4]);
     let stage = category_b_league_stage(l, n as u16 as u32, list, table, rounds, extra, places, section, l.importance() as u32, l.league_flags() as u16 as u32);
     write_usize(l.stages() + 4 * slot, stage);
@@ -550,7 +550,7 @@ pub(crate) unsafe extern "thiscall" fn swe_second_create_section_stage(this: usi
     covered!("rx09_9 swedish second section stage");
     exe::crt_free(list);
     exe::crt_free(table);
-    for k in 0..(n as i32).max(0) as usize {
+    for k in 0..(n as i32).max(0) as u32 {
         mark_b_team_row(League(read_usize(l.stages() + 4 * slot)), k);
     }
     l.set_current_stage(slot);
@@ -558,13 +558,13 @@ pub(crate) unsafe extern "thiscall" fn swe_second_create_section_stage(this: usi
 
 /// Comparer for `swe_second_create_section_stage`: only the original runs (it allocates the stage); with a full
 /// section in the plan, the stage's clubs (as a set) and the current stage against it.
-pub(crate) unsafe extern "thiscall" fn compare_swe_second_create_section_stage(this: usize, section: u32) {
+pub(crate) unsafe extern "thiscall" fn compare_swe_second_create_section_stage(this: u32, section: u32) {
     let l = League(this);
-    let n = l.club_count().max(0) as usize;
-    let plan: Vec<usize> = swedish_second_section_clubs(l, swedish_second_section_key(section as u8)).iter().take(n).map(|c| c.addr()).collect();
-    original_fn::<unsafe extern "thiscall" fn(usize, u32)>(IDX_SWE_SECOND_CREATE_SECTION_STAGE)(this, section);
-    if plan.len() == n {
-        compare_category_b_stage("swe_second_create_section_stage", l, section as u8 as i8 as isize as usize, &plan);
+    let n = l.club_count().max(0) as u32;
+    let plan: Vec<u32> = swedish_second_section_clubs(l, swedish_second_section_key(section as u8)).iter().take(n as usize).map(|c| c.addr()).collect();
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_SWE_SECOND_CREATE_SECTION_STAGE as u32)(this, section);
+    if plan.len() == (n as usize) {
+        compare_category_b_stage("swe_second_create_section_stage", l, section as u8 as i8 as i32 as u32, &plan);
     }
 }
 
@@ -574,11 +574,11 @@ pub(crate) unsafe extern "thiscall" fn compare_swe_second_create_section_stage(t
 /// Otherwise the round table freed, its round drawn (Cup::draw_round `exe::cup_draw_round`(stage, 0)) and the current
 /// stage = 5.
 /// Original: `SweSecond::create_promotion_play_off_stage` (0x892a10, swe_second.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn swe_second_create_promotion_play_off_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn swe_second_create_promotion_play_off_stage(this: u32) {
     let l = League(this);
     let list = swedish_second_section_places(l, 1); // rx09_9: the six section winners
     let (table, rounds, extra) = stage_round_table(l, 5);
-    let p = league_cup_stage(l, 6, list.as_ptr() as usize, table, rounds, extra, 5, 1, 0);
+    let p = league_cup_stage(l, 6, list.as_ptr() as u32, table, rounds, extra, 5, 1, 0);
     write_usize(l.stages() + 4 * 5, p);
     if read_usize(l.stages() + 4 * 5) == 0 {
         return show_error_at(SWEDISH_SECOND_SOURCE, 0x2e0);
@@ -591,10 +591,10 @@ pub(crate) unsafe extern "thiscall" fn swe_second_create_promotion_play_off_stag
 
 /// Comparer for `swe_second_create_promotion_play_off_stage`: only the original runs (it allocates and draws); the
 /// stage's clubs and the current stage against the planned winners.
-pub(crate) unsafe extern "thiscall" fn compare_swe_second_create_promotion_play_off_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_swe_second_create_promotion_play_off_stage(this: u32) {
     let l = League(this);
     let plan = swedish_second_section_places(l, 1);
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_SWE_SECOND_CREATE_PROMOTION_PLAY_OFF_STAGE)(this);
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_SWE_SECOND_CREATE_PROMOTION_PLAY_OFF_STAGE as u32)(this);
     compare_league_cup_stage("swe_second_create_promotion_play_off_stage", l, 5, &plan);
 }
 
@@ -608,24 +608,24 @@ pub(crate) unsafe extern "thiscall" fn compare_swe_second_create_promotion_play_
 /// freed). Otherwise its first round set up (Cup::set_up_round `exe::cup_set_up_round`(stage, 0)), the round table
 /// freed and the current stage = 6.
 /// Original: `SweSecond::create_relegation_play_off_stage` (0x892bb0, swe_second.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn swe_second_create_relegation_play_off_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn swe_second_create_relegation_play_off_stage(this: u32) {
     let l = League(this);
     let lower = swedish_lower_division_clubs();
     if lower.len() < 0x18 {
         return show_error_at(SWEDISH_SECOND_SOURCE, 0x313);
     }
     covered!("rx09_9 swedish second relegation play-off");
-    let mut all = [0usize; 0x190];
+    let mut all = [0u32; 0x190];
     all[..lower.len()].copy_from_slice(&lower);
-    exe::comp_util_sort_and_shuffle_top_clubs(all.as_mut_ptr() as usize, lower.len() as u32, 0x18);
+    exe::comp_util_sort_and_shuffle_top_clubs(all.as_mut_ptr() as u32, lower.len() as u32, 0x18);
     for k in 0..12 {
-        write_usize(this + swe_second::PROMOTED_CLUB_IDS + 4 * k, read_usize(all[k])); // +0xee: the twelve promoted club ids
+        write_usize(this + swe_second::PROMOTED_CLUB_IDS + 4 * k, read_usize(all[k as usize])); // +0xee: the twelve promoted club ids
     }
-    let mut list = [0usize; 0x12];
+    let mut list = [0u32; 0x12];
     list[..12].copy_from_slice(&all[12..24]); // rx09_9: the next twelve play the runners-up
     list[12..].copy_from_slice(&swedish_second_section_places(l, 2));
     let (table, rounds, extra) = stage_round_table(l, 6);
-    let p = league_cup_stage(l, 0x12, list.as_ptr() as usize, table, rounds, extra, 6, 1, SWEDISH_RELEGATION_PLAY_OFF_SEEDS.as_ptr() as usize);
+    let p = league_cup_stage(l, 0x12, list.as_ptr() as u32, table, rounds, extra, 6, 1, SWEDISH_RELEGATION_PLAY_OFF_SEEDS.as_ptr() as u32);
     write_usize(l.stages() + 4 * 6, p);
     if read_usize(l.stages() + 4 * 6) == 0 {
         return show_error_at(SWEDISH_SECOND_SOURCE, 0x33f);
@@ -638,11 +638,11 @@ pub(crate) unsafe extern "thiscall" fn swe_second_create_relegation_play_off_sta
 /// Comparer for `swe_second_create_relegation_play_off_stage`: only the original runs (it shuffles and allocates); with
 /// enough lower division clubs, the stage holds the six runners-up and twelve lower division clubs, the twelve ids at
 /// +0xee are lower division clubs outside the stage, and the current stage is 6.
-pub(crate) unsafe extern "thiscall" fn compare_swe_second_create_relegation_play_off_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_swe_second_create_relegation_play_off_stage(this: u32) {
     let l = League(this);
     let lower = swedish_lower_division_clubs();
     let runners_up = swedish_second_section_places(l, 2);
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_SWE_SECOND_CREATE_RELEGATION_PLAY_OFF_STAGE)(this);
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_SWE_SECOND_CREATE_RELEGATION_PLAY_OFF_STAGE as u32)(this);
     if lower.len() < 0x18 {
         return;
     }
@@ -658,7 +658,7 @@ pub(crate) unsafe extern "thiscall" fn compare_swe_second_create_relegation_play
 
 /// The key of Swedish Second Division section stage k (0 East Svealand, 1 West Svealand, 2 East Götaland, 3 West
 /// Götaland, any other value South Götaland), as `swe_second_create_section_stage` picks it.
-pub(crate) fn swedish_second_section_key(k: u8) -> usize {
+pub(crate) fn swedish_second_section_key(k: u8) -> u32 {
     match k {
         0 => KEY_CLUB_COMP_SWEDISH_SECOND_DIVISION_EAST_SVEALAND,
         1 => KEY_CLUB_COMP_SWEDISH_SECOND_DIVISION_WEST_SVEALAND,
@@ -671,10 +671,10 @@ pub(crate) fn swedish_second_section_key(k: u8) -> usize {
 /// The club of each of the six sections (the North at −1 in the league's own table, the others in stages 0 to 4)
 /// whose row has `status` (`first_club_with_status`), in section order; none: 0 (the original leaves stack leftovers
 /// in that slot; never seen, every section has its winner and runner-up).
-pub(crate) unsafe fn swedish_second_section_places(l: League, status: u8) -> [usize; 6] {
-    let mut v = [0usize; 6];
+pub(crate) unsafe fn swedish_second_section_places(l: League, status: u8) -> [u32; 6] {
+    let mut v = [0u32; 6];
     for (k, slot) in v.iter_mut().enumerate() {
-        let t = if k == 0 { l } else { League(read_usize(l.stages() + 4 * (k - 1))) };
+        let t = if k == 0 { l } else { League(read_usize(l.stages() + ((4 * (k - 1)) as u32))) };
         if let Some(c) = first_club_with_status(t, status) {
             *slot = c;
         }
@@ -685,7 +685,7 @@ pub(crate) unsafe fn swedish_second_section_places(l: League, status: u8) -> [us
 /// The Swedish Lower Division clubs in database order (at most 400): among the first [`G_CLUB_COUNT`] − 2 ×
 /// [`G_NATION_COUNT`] clubs, those with a nation (`club::NATION`) and a division whose ids are Sweden's
 /// ([`KEY_NATION_SWEDEN`]) and the Lower Division's ([`KEY_CLUB_COMP_SWEDISH_LOWER_DIVISION`]).
-pub(crate) unsafe fn swedish_lower_division_clubs() -> Vec<usize> {
+pub(crate) unsafe fn swedish_lower_division_clubs() -> Vec<u32> {
     let mut v = Vec::new();
     for c in domestic_clubs() {
         let nation = c.nation().addr();
@@ -701,10 +701,10 @@ pub(crate) unsafe fn swedish_lower_division_clubs() -> Vec<usize> {
 }
 
 /// The club of the first row of a table whose status (`league_table_row::STATUS`) is `status`, if any.
-pub(crate) unsafe fn first_club_with_status(t: League, status: u8) -> Option<usize> {
+pub(crate) unsafe fn first_club_with_status(t: League, status: u8) -> Option<u32> {
     let mut i = 0i16;
     while i < t.club_count() {
-        let row = t.table() + i as usize * league_table_row::SIZE;
+        let row = t.table() + i as u32 * league_table_row::SIZE;
         if read_u8(row + league_table_row::STATUS) == status {
             return Some(read_usize(row));
         }
@@ -720,7 +720,7 @@ pub(crate) const SWEDISH_RELEGATION_PLAY_OFF_SEEDS: [u8; 18] = [2, 2, 2, 2, 2, 2
 /// Reads the Swedish Second Division's own data from the saved game: the twelve lower division club ids kept for
 /// promotion (+0xee, 12 dwords; `exe::crt_fread`, unchecked). Returns 1.
 /// Original: `SweSecond::load_extra_data` (0x8936e0, swe_second.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn swe_second_load_extra_data(this: usize, file: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn swe_second_load_extra_data(this: u32, file: u32) -> u32 {
     covered!("rx09_12 swedish second data loaded");
     exe::crt_fread(this + swe_second::PROMOTED_CLUB_IDS, 4, 0xc, file); // rx09_12: the twelve promoted club ids
     1
@@ -728,21 +728,21 @@ pub(crate) unsafe extern "thiscall" fn swe_second_load_extra_data(this: usize, f
 
 /// Comparer for `swe_second_load_extra_data` (`compare_cup_extra_data_load`: the read side by side with the file put
 /// back).
-pub(crate) unsafe extern "thiscall" fn compare_swe_second_load_extra_data(this: usize, file: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_SWE_SECOND_LOAD_EXTRA_DATA);
+pub(crate) unsafe extern "thiscall" fn compare_swe_second_load_extra_data(this: u32, file: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_SWE_SECOND_LOAD_EXTRA_DATA as u32);
     compare_cup_extra_data_load("swe_second_load_extra_data", this, file, &[(0xee, 0x30)], || o(this, file), || swe_second_load_extra_data(this, file))
 }
 
 /// Writes the Swedish Second Division's own data to the saved game: the twelve promoted club ids (+0xee, 12 dwords;
 /// `exe::crt_fwrite`, unchecked). Returns the write's count.
 /// Original: `SweSecond::save_extra_data` (0x893700, swe_second.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn swe_second_save_extra_data(this: usize, file: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn swe_second_save_extra_data(this: u32, file: u32) -> u32 {
     covered!("rx09_12 swedish second data saved");
     exe::crt_fwrite(this + swe_second::PROMOTED_CLUB_IDS, 4, 0xc, file) // rx09_12: the twelve promoted club ids written
 }
 
 /// Comparer for `swe_second_save_extra_data`: it writes the saved game (it cannot run twice), so only the original runs;
 /// the copy is proven by the save proof.
-pub(crate) unsafe extern "thiscall" fn compare_swe_second_save_extra_data(this: usize, file: usize) -> u32 {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_SWE_SECOND_SAVE_EXTRA_DATA)(this, file)
+pub(crate) unsafe extern "thiscall" fn compare_swe_second_save_extra_data(this: u32, file: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_SWE_SECOND_SAVE_EXTRA_DATA as u32)(this, file)
 }

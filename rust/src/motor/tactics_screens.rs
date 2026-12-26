@@ -13,7 +13,7 @@ use super::*;
 /// zero, 7 the record index, 8 the penalty mode, 9 -1 and 10 the first column view (6, the match rating, in a match;
 /// else 2, the condition).
 /// Original: `tactics_screen_open` (0x899a50, tactics_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn tactics_screen_open(club: usize, reserve: u32, m: usize, arg4: u32, record: u32, penalty: u32) {
+pub(crate) unsafe extern "C" fn tactics_screen_open(club: u32, reserve: u32, m: u32, arg4: u32, record: u32, penalty: u32) {
     use tactics_screen as t;
     if club == 0 {
         tel26_error_box(TACTICS_SCREENS_CPP, 0x17c);
@@ -30,7 +30,7 @@ pub(crate) unsafe extern "C" fn tactics_screen_open(club: usize, reserve: u32, m
     let opened = if read_u32(ts + t::READ_ONLY) != 0 {
         exe::screenmanager_open_screen(G_SCREEN_MANAGER, build, TACTICS_HANDLE_EVENT_FN, 0, TACTICS_CLOSE_WITHOUT_APPLY_FN, 0)
     } else {
-        exe::screenmanager_open_screen(G_SCREEN_MANAGER, build, TACTICS_HANDLE_EVENT_FN, 1, 0usize, TACTICS_CLOSE_AND_APPLY_FN as u32)
+        exe::screenmanager_open_screen(G_SCREEN_MANAGER, build, TACTICS_HANDLE_EVENT_FN, 1, 0u32, TACTICS_CLOSE_AND_APPLY_FN as u32)
     };
     if opened == 0 {
         if ts != 0 {
@@ -42,20 +42,20 @@ pub(crate) unsafe extern "C" fn tactics_screen_open(club: usize, reserve: u32, m
     set_screen_param(0, ts);
     set_screen_param(1, club);
     set_screen_param(2, m);
-    set_screen_param(3, reserve as usize);
-    set_screen_param(4, arg4 as usize);
+    set_screen_param(3, reserve as u32);
+    set_screen_param(4, arg4 as u32);
     set_screen_param(5, 0);
     set_screen_param(6, 0);
-    set_screen_param(7, record as usize);
-    set_screen_param(8, penalty as usize);
-    set_screen_param(9, usize::MAX);
-    set_screen_param(10, first_view as usize);
+    set_screen_param(7, record as u32);
+    set_screen_param(8, penalty as u32);
+    set_screen_param(9, u32::MAX);
+    set_screen_param(10, first_view as u32);
 }
 
 /// Destroys a tactics team data block: the element destructor over its 20 match player records (0x1be bytes each,
 /// at `TEAM_PLAYERS`).
 /// Original: `Tactics_Team_Data::~Tactics_Team_Data` (0x899e50, tactics_screens.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn tactics_team_data_destructor(data: usize) {
+pub(crate) unsafe extern "thiscall" fn tactics_team_data_destructor(data: u32) {
     covered!("tel14_1 destroy a team data block");
     exe::crt_vector_destructor_iterator(data + tactics_screen::TEAM_PLAYERS, 0x1be, 0x14, MATCH_PLAYER_DESTRUCT_FN);
 }
@@ -75,8 +75,8 @@ pub(crate) unsafe extern "C" fn tactics_screen_close_without_apply() {
 }
 
 /// Comparer for `tactics_screen_open`.
-pub(crate) unsafe extern "C" fn compare_tactics_screen_open(club: usize, reserve: u32, m: usize, arg4: u32, record: u32, penalty: u32) {
-    let o = original_fn::<unsafe extern "C" fn(usize, u32, usize, u32, u32, u32)>(IDX_TACTICS_SCREEN_OPEN);
+pub(crate) unsafe extern "C" fn compare_tactics_screen_open(club: u32, reserve: u32, m: u32, arg4: u32, record: u32, penalty: u32) {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32, u32, u32, u32, u32)>(IDX_TACTICS_SCREEN_OPEN as u32);
     let before = get_screen_param(0);
     o(club, reserve, m, arg4, record, penalty);
     let ts = get_screen_param(0);
@@ -84,20 +84,20 @@ pub(crate) unsafe extern "C" fn compare_tactics_screen_open(club: usize, reserve
         return;
     }
     let view = if read_u32(ts + tactics_screen::MATCH) != 0 { 6 } else { 2 };
-    let plan = [club, m, reserve as usize, arg4 as usize, 0, 0, record as usize, penalty as usize, usize::MAX, view];
-    let got: Vec<usize> = (1..=10).map(|k| get_screen_param(k)).collect();
+    let plan = [club, m, reserve as u32, arg4 as u32, 0, 0, record as u32, penalty as u32, u32::MAX, view];
+    let got: Vec<u32> = (1..=10).map(|k| get_screen_param(k)).collect();
     SCOREBOARD.record(got[..] == plan[..], || format!("tactics_screen_open(club {:#x}): params 1..10 {:x?}, plan {:x?}", club, got, plan));
 }
 
 /// Comparer for `tactics_team_data_destructor`.
-pub(crate) unsafe extern "thiscall" fn compare_tactics_team_data_destructor(data: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_TACTICS_TEAM_DATA_DESTRUCTOR)(data)
+pub(crate) unsafe extern "thiscall" fn compare_tactics_team_data_destructor(data: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_TACTICS_TEAM_DATA_DESTRUCTOR as u32)(data)
 }
 
 /// Comparer for `tactics_screen_close_without_apply`.
 pub(crate) unsafe extern "C" fn compare_tactics_screen_close_without_apply() {
     let had = get_screen_param(0) != 0;
-    original_fn::<unsafe extern "C" fn()>(IDX_TACTICS_SCREEN_CLOSE_WITHOUT_APPLY)();
+    original_fn::<unsafe extern "C" fn()>(IDX_TACTICS_SCREEN_CLOSE_WITHOUT_APPLY as u32)();
     SCOREBOARD.record(!had || get_screen_param(0) == 0, || "tactics_screen_close_without_apply: parameter 0 not cleared".to_string());
 }
 
@@ -175,11 +175,11 @@ pub(crate) unsafe extern "C" fn tactics_screen_build() {
     }
     // the pitch
     let mut r = [0i32; 4];
-    let draw: unsafe extern "C" fn(i32, i32, i32, i32, *mut i32, *mut i32, *mut i32, *mut i32, u32, i32, u32) -> u32 = core::mem::transmute(FN_DRAW_PITCH);
+    let draw: unsafe extern "C" fn(i32, i32, i32, i32, *mut i32, *mut i32, *mut i32, *mut i32, u32, i32, u32) -> u32 = core::mem::transmute(FN_DRAW_PITCH as usize);
     let (left, top, right, bottom) = (&mut r[0] as *mut i32, &mut r[1] as *mut i32, &mut r[2] as *mut i32, &mut r[3] as *mut i32);
     draw(0x1c2, 0x91, 0x30c, 0x221, left, top, right, bottom, 0, -1, 0x40800000);
     let club = read_usize(ts + t::CLUB);
-    let white = |kit: u8, colour_at: usize| read_u8(ts + t::KIT) == kit && read_usize(club + colour_at) != 0
+    let white = |kit: u8, colour_at: u32| read_u8(ts + t::KIT) == kit && read_usize(club + colour_at) != 0
         && exe::database_get_colour_family(read_usize(club + colour_at)) == 5;
     let keeper_line = if white(1, 0x87) || white(2, 0x8f) || white(3, 0x97) { c(JOB_COLOUR_BDEC) } else { read_u32(tactics_build_statics::GREEN_90) };
     let pitch = TacticsPitch { r, keeper_back: c(JOB_COLOUR_BDEA), keeper_line, field_back: title_text, field_line: title_back };
@@ -205,13 +205,13 @@ pub(crate) unsafe extern "C" fn tactics_screen_build() {
 /// Display, the parameter block, the text buffer and the generator), with the Tactics_Screen object and the static
 /// colours. Only the original when the object does not exist yet (it is allocated here).
 pub(crate) unsafe extern "C" fn compare_tactics_screen_build() {
-    let o = original_fn::<unsafe extern "C" fn()>(IDX_TACTICS_SCREEN_BUILD);
+    let o = original_fn::<unsafe extern "C" fn()>(IDX_TACTICS_SCREEN_BUILD as u32);
     let ts = get_screen_param(0);
     if ts == 0 {
         // simplification: the allocation of the object does not run twice; proven in Rust mode
         return o();
     }
-    let extra = [(ts, tactics_screen::SIZE as usize), (tactics_build_statics::GUARD, 0xa), (tactics_build_statics::GUARD2, 1),
+    let extra = [(ts, tactics_screen::SIZE as u32), (tactics_build_statics::GUARD, 0xa), (tactics_build_statics::GUARD2, 1),
         (tactics_build_statics::GREEN_90, 2), (tactics_build_statics::ZONE, 4), (tactics_build_statics::HOVER_ZONE, 2),
         (tactics_build_statics::RED, 4)];
     compare_match_screen_build("tactics_screen_build", &extra, || o(), || tactics_screen_build());
@@ -229,7 +229,7 @@ pub(crate) unsafe extern "C" fn compare_tactics_screen_build() {
 /// Original: `tactics_screen_handle_event` (0x89f710, tactics_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn tactics_screen_handle_event(item: u32) -> i32 {
     let mut text = [0u32; 4];
-    let tx = text.as_mut_ptr() as usize;
+    let tx = text.as_mut_ptr() as u32;
     display_method1(FN_TEXT_TEXT, tx, 0);
     let r = tactics_screen_handle_event_body(item, tx);
     display_method(FN_TEXT_DESTRUCTOR_TEXT, tx);
@@ -239,13 +239,13 @@ pub(crate) unsafe extern "C" fn tactics_screen_handle_event(item: u32) -> i32 {
 /// Comparer for `tactics_screen_handle_event`.
 pub(crate) unsafe extern "C" fn compare_tactics_screen_handle_event(item: u32) -> i32 {
     use tactics_screen as t;
-    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_TACTICS_SCREEN_HANDLE_EVENT);
+    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_TACTICS_SCREEN_HANDLE_EVENT as u32);
     let ts = get_screen_param(0);
     let pending = read_u32(TACTICS_PENDING_DISPATCH) != 0 && matches!(read_u32(G_PENDING_COMMAND_CODE), 0x2c..=0x36);
     let id = tel26_item_id(item as i16);
     if ts != 0 && !pending && tactics_event_view_only(id, item as i16) {
         let mut reg = screen_param_regions();
-        reg.push((ts, t::SIZE as usize));
+        reg.push((ts, t::SIZE as u32));
         reg.push((G_PENDING_COMMAND_CODE, 8));
         let (ro, rr, equal, mo, mr) = crate::comparison::side_by_side(&reg, || o(item), || tactics_screen_handle_event(item));
         SCOREBOARD.record(equal && ro == rr, || {
@@ -262,8 +262,8 @@ pub(crate) unsafe extern "C" fn compare_tactics_screen_handle_event(item: u32) -
     let own = ts != 0 && !pending && (1..=0x22).contains(&id) && id != 0x1c;
     let r = o(item);
     if undo {
-        let same = core::slice::from_raw_parts((ts + t::FORMATION) as *const u8, tactics_event_fields::TEAM_DATA_SIZE)
-            == core::slice::from_raw_parts((ts + t::UNDO_DATA) as *const u8, tactics_event_fields::TEAM_DATA_SIZE);
+        let same = core::slice::from_raw_parts((ts + t::FORMATION) as *const u8, tactics_event_fields::TEAM_DATA_SIZE as usize)
+            == core::slice::from_raw_parts((ts + t::UNDO_DATA) as *const u8, tactics_event_fields::TEAM_DATA_SIZE as usize);
         SCOREBOARD.record(same && read_u32(ts + t::CAN_UNDO) == 0 && r == TACTICS_EVENT_REDRAW, || format!("tactics screen undo: result {}, working date restored {}, can undo {}", r, same, read_u32(ts + t::CAN_UNDO)));
     } else if cancel {
         SCOREBOARD.record(r == TACTICS_EVENT_CLOSED, || format!("tactics screen cancel without changes: result {}, plan -9", r));
@@ -296,19 +296,19 @@ pub(crate) unsafe extern "C" fn compare_tactics_screen_handle_event(item: u32) -
 /// penalty order, read-only. The team data starts unchanged, nothing to paste or undo, and is copied into the
 /// clipboard block. Returns the object.
 /// Original: `Tactics_Screen::Tactics_Screen` (0x8a7440, tactics_screens.cpp, thiscall, ret 0x18).
-pub(crate) unsafe extern "thiscall" fn tactics_screen_constructor(ts: usize, club: usize, m: usize, reserve: u32, arg4: u32, record: i32, penalty: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn tactics_screen_constructor(ts: u32, club: u32, m: u32, reserve: u32, arg4: u32, record: i32, penalty: u32) -> u32 {
     use tactics_screen as t;
     use tactics_screen_state as s;
     tactics_screen_construct_members(ts);
     let mut fixtures = [0u8; 14];
-    let list = fixtures.as_mut_ptr() as usize;
+    let list = fixtures.as_mut_ptr() as u32;
     exe::new_llist(list);
     if club == 0 {
         tel26_error_box(TACTICS_SCREENS_CPP, 0x12b6);
         exe::drop_llist(list);
         return ts;
     }
-    exe::human_manager_select_tactic_slot(read_usize(G_HUMAN_MANAGER), reserve as i32, club, 0usize);
+    exe::human_manager_select_tactic_slot(read_usize(G_HUMAN_MANAGER), reserve as i32, club, 0u32);
     write_usize(ts + t::CLUB, club);
     write_usize(ts + t::MATCH, m);
     write_u32(ts + s::RESERVE, reserve);
@@ -323,7 +323,7 @@ pub(crate) unsafe extern "thiscall" fn tactics_screen_constructor(ts: usize, clu
             exe::drop_llist(list);
             return ts;
         }
-        if exe::match_stats_find_record_fixture(read_usize(G_MATCH_STATS), (read_i32(ts + s::RECORD_INDEX)) as i32 as usize, fixture) == 0 {
+        if exe::match_stats_find_record_fixture(read_usize(G_MATCH_STATS), (read_i32(ts + s::RECORD_INDEX)) as i32 as u32, fixture) == 0 {
             tel26_error_box(TACTICS_SCREENS_CPP, 0x12de);
             exe::drop_llist(list);
             return ts;
@@ -332,10 +332,10 @@ pub(crate) unsafe extern "thiscall" fn tactics_screen_constructor(ts: usize, clu
         write_u32(ts + t::HAS_MATCH_RECORD, 1);
         let at_home = read_u32(club) == home;
         let other = if at_home { read_u32(ts + s::RECORD + match_record::AWAY_CLUB_ID) } else { home };
-        write_usize(ts + s::OPPONENT, read_usize(G_CLUB_TABLE) + other as usize * club::SIZE);
+        write_usize(ts + s::OPPONENT, read_usize(G_CLUB_TABLE) + other as u32 * club::SIZE);
         write_i8(ts + t::SIDE, if at_home { 0 } else { 1 });
         write_i8(ts + s::OPPONENT_SIDE, if at_home { 1 } else { 0 });
-        let side = read_i8(ts + t::SIDE) as usize;
+        let side = read_i8(ts + t::SIDE) as u32;
         write_u8(ts + t::KIT, read_u8(ts + s::RECORD + match_record::HOME_KIT + side * match_record::SIDE_SIZE));
         write_usize(ts + s::ACTIVE_TACTIC, 0);
     } else if m != 0 {
@@ -351,10 +351,10 @@ pub(crate) unsafe extern "thiscall" fn tactics_screen_constructor(ts: usize, clu
         write_i8(ts + s::OPPONENT_SIDE, if at_home { 1 } else { 0 });
         let side = read_i8(ts + t::SIDE);
         write_u8(ts + t::KIT, read_u8(m + engine::SIDE_KIT + if side == 0 { 0 } else { 1 }));
-        write_usize(ts + s::ACTIVE_TACTIC, (m as isize + engine::TACTICS as isize + side as isize * s::FORMATION_SIZE as isize) as usize);
+        write_usize(ts + s::ACTIVE_TACTIC, (m as i32 + engine::TACTICS as i32 + side as i32 * s::FORMATION_SIZE as i32) as u32);
         for k in 0..20 {
-            core::ptr::copy((m as isize + engine::PLAYERS as isize + (side as isize * 20 + k) * 0x1be) as *const u8,
-                            (ts + t::MATCH_PLAYERS + k as usize * 0x1be) as *mut u8, 0x1be);
+            core::ptr::copy((m as i32 + engine::PLAYERS as i32 + (side as i32 * 20 + k) * 0x1be) as *const u8,
+                            (ts + t::MATCH_PLAYERS + k as u32 * 0x1be) as *mut u8, 0x1be);
         }
     } else {
         covered!("tel15_1 tactics screen outside a match");
@@ -390,7 +390,7 @@ pub(crate) unsafe extern "thiscall" fn tactics_screen_constructor(ts: usize, clu
         let active = if exe::human_manager_is_human_club(club, 0, 1, 0, 1) != 0 {
             exe::human_manager_get_active_tactic(read_usize(G_HUMAN_MANAGER), exe::database_get_club_manager(club))
         } else {
-            tactics_screen_calls::call2(0x896660, read_usize(G_TACTICS), club as u32, 0) as usize
+            tactics_screen_calls::call2(0x896660, read_usize(G_TACTICS), club as u32, 0) as u32
         };
         write_usize(ts + s::ACTIVE_TACTIC, active);
         tactics_screen_calls::call0(0x8abe30, ts);
@@ -399,13 +399,13 @@ pub(crate) unsafe extern "thiscall" fn tactics_screen_constructor(ts: usize, clu
     let read_only;
     if read_i32(ts + s::RECORD_INDEX) > -1 {
         let mut kept = vec![0u8; 0x18e4];
-        let built = tactics_screen_calls::call2(0x5b2930, kept.as_mut_ptr() as usize, (ts + s::RECORD) as u32, read_u8(ts + t::SIDE) as u32) as usize;
-        core::ptr::copy(built as *const u8, fm as *mut u8, s::FORMATION_SIZE);
+        let built = tactics_screen_calls::call2(0x5b2930, kept.as_mut_ptr() as u32, (ts + s::RECORD) as u32, read_u8(ts + t::SIDE) as u32) as u32;
+        core::ptr::copy(built as *const u8, fm as *mut u8, s::FORMATION_SIZE as usize);
         tactics_screen_default_view(ts);
-        let side = read_i8(ts + t::SIDE) as isize;
-        let team = ts as isize + s::RECORD as isize + side * match_record::SIDE_SIZE as isize;
-        let captain = read_i8((team + match_record::HOME_CAPTAIN as isize) as usize) as isize;
-        write_u32(ts + t::CAPTAIN, read_u32((team + match_record::ROW_STAFF_ID as isize + captain * match_record_row::SIZE as isize) as usize));
+        let side = read_i8(ts + t::SIDE) as i32;
+        let team = ts as i32 + s::RECORD as i32 + side * match_record::SIDE_SIZE as i32;
+        let captain = read_i8((team + match_record::HOME_CAPTAIN as i32) as u32) as i32;
+        write_u32(ts + t::CAPTAIN, read_u32((team + match_record::ROW_STAFF_ID as i32 + captain * match_record_row::SIZE as i32) as u32));
         core::ptr::write_bytes((ts + s::SET_PIECE_TAKERS) as *mut u8, 0, 0x28);
         core::ptr::write_bytes((ts + t::PENALTY_ORDER) as *mut u8, 0xff, 0xb);
         write_u32(ts + s::PLAYMAKERS + 4, 0);
@@ -415,21 +415,21 @@ pub(crate) unsafe extern "thiscall" fn tactics_screen_constructor(ts: usize, clu
         covered!("tel15_1 tactics screen of the human's club");
         let active = read_usize(ts + s::ACTIVE_TACTIC);
         if active != 0 {
-            core::ptr::copy(active as *const u8, fm as *mut u8, s::FORMATION_SIZE);
+            core::ptr::copy(active as *const u8, fm as *mut u8, s::FORMATION_SIZE as usize);
         }
         let hm = read_usize(G_HUMAN_MANAGER);
-        write_u8(ts + t::VIEW, read_u8(tactics_screen_calls::call1(0x5fc250, hm, 0) as usize));
-        write_u8(ts + s::HOVER_VIEW, read_u8(tactics_screen_calls::call1(0x5fc370, hm, 0) as usize));
-        write_u32(ts + t::ZONE, read_u32(tactics_screen_calls::call1(0x5fc010, hm, 0) as usize));
-        write_u32(ts + t::HOVER_ZONE, read_u32(tactics_screen_calls::call1(0x5fc130, hm, 0) as usize));
-        write_u32(ts + t::SHOW_RUNS, read_u32(tactics_screen_calls::call1(0x5fc490, hm, 0) as usize));
+        write_u8(ts + t::VIEW, read_u8(tactics_screen_calls::call1(0x5fc250, hm, 0) as u32));
+        write_u8(ts + s::HOVER_VIEW, read_u8(tactics_screen_calls::call1(0x5fc370, hm, 0) as u32));
+        write_u32(ts + t::ZONE, read_u32(tactics_screen_calls::call1(0x5fc010, hm, 0) as u32));
+        write_u32(ts + t::HOVER_ZONE, read_u32(tactics_screen_calls::call1(0x5fc130, hm, 0) as u32));
+        write_u32(ts + t::SHOW_RUNS, read_u32(tactics_screen_calls::call1(0x5fc490, hm, 0) as u32));
         write_u8(ts + t::SUBS_MADE, 0);
         tactics_screen_read_club_tactics(ts, true);
         read_only = 0;
     } else {
         let active = read_usize(ts + s::ACTIVE_TACTIC);
         if active != 0 {
-            core::ptr::copy(active as *const u8, fm as *mut u8, s::FORMATION_SIZE);
+            core::ptr::copy(active as *const u8, fm as *mut u8, s::FORMATION_SIZE as usize);
         }
         tactics_screen_default_view(ts);
         tactics_screen_read_club_tactics(ts, false);
@@ -439,7 +439,7 @@ pub(crate) unsafe extern "thiscall" fn tactics_screen_constructor(ts: usize, clu
     write_u8(ts + t::CAN_PASTE, 0);
     write_u32(ts + t::CAN_UNDO, 0);
     write_u32(ts + t::READ_ONLY, read_only);
-    core::ptr::copy(fm as *const u8, (ts + t::CLIPBOARD_DATA) as *mut u8, s::TEAM_DATA_SIZE);
+    core::ptr::copy(fm as *const u8, (ts + t::CLIPBOARD_DATA) as *mut u8, s::TEAM_DATA_SIZE as usize);
     exe::drop_llist(list);
     ts
 }
@@ -451,7 +451,7 @@ pub(crate) unsafe extern "thiscall" fn tactics_screen_constructor(ts: usize, clu
 /// opponent, the sides, the kit, the active tactic, the opponent's line-up, the read-only flag, the three team data
 /// blocks, the copied zone and phase, and the paste and undo flags. Returns the object.
 /// Original: `Tactics_Screen::Tactics_Screen(const Tactics_Screen&)` (0x8a7e00, tactics_screens.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn tactics_screen_copy_constructor(ts: usize, src: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn tactics_screen_copy_constructor(ts: u32, src: u32) -> u32 {
     use tactics_screen as t;
     use tactics_screen_state as s;
     tactics_screen_construct_members(ts);
@@ -460,7 +460,7 @@ pub(crate) unsafe extern "thiscall" fn tactics_screen_copy_constructor(ts: usize
         return ts;
     }
     covered!("tel15_1 copy a tactics screen");
-    let copy = |at: usize, n: usize| core::ptr::copy((src + at) as *const u8, (ts + at) as *mut u8, n);
+    let copy = |at: u32, n: u32| core::ptr::copy((src + at) as *const u8, (ts + at) as *mut u8, n as usize);
     copy(0, 0x18);
     tactics_screen_calls::call1(0x8a5010, ts + s::RECORD, (src + s::RECORD) as u32);
     copy(s::FIXTURE_COPY, 0x4f);
@@ -485,7 +485,7 @@ pub(crate) unsafe extern "thiscall" fn tactics_screen_copy_constructor(ts: usize
 /// Destroys a Tactics_Screen's sub-objects: the match players of the clipboard, undo and working team data, then
 /// the two match team blocks of the record copy.
 /// Original: `Tactics_Screen::~Tactics_Screen` (0x8a2ca0, tactics_screens.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn tactics_screen_destructor(ts: usize) {
+pub(crate) unsafe extern "thiscall" fn tactics_screen_destructor(ts: u32) {
     covered!("tel15_1 destroy a tactics screen");
     for block in [tactics_screen::CLIPBOARD_DATA, tactics_screen::UNDO_DATA, tactics_screen::FORMATION] {
         exe::crt_vector_destructor_iterator(ts + block + tactics_screen::TEAM_PLAYERS, 0x1be, 0x14, MATCH_PLAYER_DESTRUCT_FN);
@@ -512,8 +512,8 @@ pub(crate) unsafe extern "C" fn tactics_screen_close_and_apply() {
 /// side's team block header (0x71 bytes) and its 20 player rows (`match_player_row_assign`), the event log
 /// descriptor (13 bytes) and the weather. Returns `this`.
 /// Original: `match_stats_record_assign` (0x8a5010, tactics_screens.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn match_stats_record_assign(this: usize, src: usize) -> usize {
-    let copy = |at: usize, n: usize| core::ptr::copy((src + at) as *const u8, (this + at) as *mut u8, n);
+pub(crate) unsafe extern "thiscall" fn match_stats_record_assign(this: u32, src: u32) -> u32 {
+    let copy = |at: u32, n: u32| core::ptr::copy((src + at) as *const u8, (this + at) as *mut u8, n as usize);
     copy(0, match_record::HOME_TEAM);
     for side in 0..2 {
         let team = match_record::HOME_TEAM + side * match_record::SIDE_SIZE;
@@ -535,7 +535,7 @@ pub(crate) unsafe extern "thiscall" fn match_stats_record_assign(this: usize, sr
 /// refreshes the side (goalkeeper cleared and found again, side score) and the marking targets. A read-only screen
 /// does nothing and returns 0; otherwise 1.
 /// Original: `Tactics_Screen::apply_changes` (0x8a80d0, tactics_screens.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn apply_changes(ts: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn apply_changes(ts: u32) -> u32 {
     use tactics_screen as t;
     use tactics_screen_state as s;
     if read_u32(ts + t::READ_ONLY) != 0 {
@@ -546,30 +546,30 @@ pub(crate) unsafe extern "thiscall" fn apply_changes(ts: usize) -> u32 {
     tactics_screen_calls::call0(0x5b7160, fm);
     let active = read_usize(ts + s::ACTIVE_TACTIC);
     if active != 0 {
-        core::ptr::copy(fm as *const u8, active as *mut u8, s::FORMATION_SIZE);
+        core::ptr::copy(fm as *const u8, active as *mut u8, s::FORMATION_SIZE as usize);
     }
     let hm = read_usize(G_HUMAN_MANAGER);
-    write_u8(tactics_screen_calls::call1(0x5fc250, hm, 0) as usize, read_u8(ts + t::VIEW));
-    write_u8(tactics_screen_calls::call1(0x5fc370, hm, 0) as usize, read_u8(ts + s::HOVER_VIEW));
-    write_u32(tactics_screen_calls::call1(0x5fc010, hm, 0) as usize, read_u32(ts + t::ZONE));
-    write_u32(tactics_screen_calls::call1(0x5fc130, hm, 0) as usize, read_u32(ts + t::HOVER_ZONE));
-    write_u32(tactics_screen_calls::call1(0x5fc490, hm, 0) as usize, read_u32(ts + t::SHOW_RUNS));
+    write_u8(tactics_screen_calls::call1(0x5fc250, hm, 0) as u32, read_u8(ts + t::VIEW));
+    write_u8(tactics_screen_calls::call1(0x5fc370, hm, 0) as u32, read_u8(ts + s::HOVER_VIEW));
+    write_u32(tactics_screen_calls::call1(0x5fc010, hm, 0) as u32, read_u32(ts + t::ZONE));
+    write_u32(tactics_screen_calls::call1(0x5fc130, hm, 0) as u32, read_u32(ts + t::HOVER_ZONE));
+    write_u32(tactics_screen_calls::call1(0x5fc490, hm, 0) as u32, read_u32(ts + t::SHOW_RUNS));
     let (tactics, club, reserve) = (read_usize(G_TACTICS), read_u32(ts + t::CLUB), read_u32(ts + s::RESERVE));
     let captain = read_i32(ts + t::CAPTAIN);
     if captain != -1 {
-        tactics_screen_calls::call3(0x897880, tactics, club, (read_usize(G_STAFF_TABLE) + captain as usize * staff::SIZE) as u32, reserve);
+        tactics_screen_calls::call3(0x897880, tactics, club, (read_usize(G_STAFF_TABLE) + captain as u32 * staff::SIZE) as u32, reserve);
     }
     for kind in 0..5u32 {
         for choice in 0..2u32 {
-            let taker = read_u32(ts + s::SET_PIECE_TAKERS + (kind * 8 + choice * 4) as usize);
-            exe::tactics_set_set_piece_taker(tactics, (club) as u32 as usize, kind, choice, (taker) as u32 as usize, reserve);
+            let taker = read_u32(ts + s::SET_PIECE_TAKERS + (kind * 8 + choice * 4) as u32);
+            exe::tactics_set_set_piece_taker(tactics, (club) as u32 as u32, kind, choice, (taker) as u32 as u32, reserve);
         }
     }
     for k in 0..0xbu32 {
-        tactics_screen_calls::call4(tactics_screen_fns::TACTICS_SET_SHOOTOUT_TAKER_SLOT, tactics, club, k, read_u8(ts + t::PENALTY_ORDER + k as usize) as u32, reserve);
+        tactics_screen_calls::call4(tactics_screen_fns::TACTICS_SET_SHOOTOUT_TAKER_SLOT, tactics, club, k, read_u8(ts + t::PENALTY_ORDER + k as u32) as u32, reserve);
     }
     for choice in 0..2u32 {
-        tactics_screen_calls::call4(0x897ee0, tactics, club, choice, read_u32(ts + s::PLAYMAKERS + choice as usize * 4), reserve);
+        tactics_screen_calls::call4(0x897ee0, tactics, club, choice, read_u32(ts + s::PLAYMAKERS + choice as u32 * 4), reserve);
     }
     let m = read_usize(ts + t::MATCH);
     if m == 0 {
@@ -580,10 +580,10 @@ pub(crate) unsafe extern "thiscall" fn apply_changes(ts: usize) -> u32 {
     if made != 0 {
         covered!("tel15_1 apply the queued substitutions");
         let event: u32 = if made > 2 { 0x1f59 } else if made == 2 { 0x1f5c } else { 0x1f5a };
-        exe::match_events_add_event(read_usize(m + engine::COMMENTATOR), event, (m) as usize as u32, u32::MAX, side, u32::MAX, u32::MAX, 0);
+        exe::match_events_add_event(read_usize(m + engine::COMMENTATOR), event, (m) as u32 as u32, u32::MAX, side, u32::MAX, u32::MAX, 0);
         let mut k = 0i8;
         while k < read_i8(ts + t::SUBS_MADE) {
-            tactics_screen_calls::call2(0x8ac3d0, ts, read_u8(ts + tactics_screen::SUB_ON_ROWS + k as usize) as u32, read_u8(ts + tactics_screen::SUB_OFF_ROWS + k as usize) as u32);
+            tactics_screen_calls::call2(0x8ac3d0, ts, read_u8(ts + tactics_screen::SUB_ON_ROWS + k as u32) as u32, read_u8(ts + tactics_screen::SUB_OFF_ROWS + k as u32) as u32);
             k += 1;
         }
     }
@@ -600,7 +600,7 @@ pub(crate) unsafe extern "thiscall" fn apply_changes(ts: usize) -> u32 {
 ///
 /// A null `out`, a size under 100 or a null colour shows the error box of line 0x1452 and returns 0; else 1.
 /// Original: `Tactics_Screen::format_title` (0x8a8330, tactics_screens.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn format_title(ts: usize, out: u32, size: u32, colour_a: u32, colour_b: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn format_title(ts: u32, out: u32, size: u32, colour_a: u32, colour_b: u32) -> u32 {
     if out == 0 || (size as i32) < 0x64 || colour_a == 0 || colour_b == 0 {
         tel26_error_box(TACTICS_SCREENS_CPP, 0x1452);
         return 0;
@@ -608,15 +608,15 @@ pub(crate) unsafe extern "thiscall" fn format_title(ts: usize, out: u32, size: u
     let club = Club(read_usize(ts + tactics_screen::CLUB));
     exe::database_get_club_kit_colours(club, read_u8(ts + tactics_screen::KIT) as u32, (colour_a) as u32 as *mut u32, (colour_b) as u32 as *mut u32);
     let format = if read_u32(ts + tactics_screen::PENALTY_MODE) != 0 {
-        0xa8c558usize
+        0xa8c558u32
     } else if read_u32(ts + tactics_screen_state::RESERVE) != 0 && exe::database_is_national_team(club) == 0 {
         0xa8c530
     } else {
         0xa8c510
     };
     let gender = club.gender_name() as i32;
-    let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
-    text(out as usize, format, gender, gender, club.addr() + 4);
+    let text: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
+    text(out as u32, format, gender, gender, club.addr() + 4);
     1
 }
 
@@ -627,11 +627,11 @@ pub(crate) unsafe extern "thiscall" fn format_title(ts: usize, out: u32, size: u
 /// 0x14e7 and returns 0. When he is already the captain's row it returns 1; otherwise the undo copy is saved, the
 /// team data marked changed and his staff id made captain; returns 1.
 /// Original: `Tactics_Screen::auto_select_captain` (0x8a84a0, tactics_screens.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn auto_select_captain(ts: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn auto_select_captain(ts: u32) -> u32 {
     if read_u32(ts + tactics_screen::READ_ONLY) != 0 || read_usize(ts + tactics_screen::MATCH) == 0 {
         return 0;
     }
-    let score: unsafe extern "C" fn(usize, usize, usize) -> i16 = core::mem::transmute(FN_MATCH_MAN_GET_CAPTAIN_SCORE);
+    let score: unsafe extern "C" fn(u32, u32, u32) -> i16 = core::mem::transmute(FN_MATCH_MAN_GET_CAPTAIN_SCORE as usize);
     let (mut best, mut top) = (-1i8, 0i16);
     for row in 0..0x14i8 {
         let mp = MatchPlayer(tactics_row_match_player(ts, row, false));
@@ -653,7 +653,7 @@ pub(crate) unsafe extern "thiscall" fn auto_select_captain(ts: usize) -> u32 {
         return 0;
     }
     let captain_row = (0..0x14u32).find(|&k| {
-        let p = tactics_screen_calls::call2(tactics_screen_fns::GET_SLOT_PLAYER, ts, k, 0) as usize;
+        let p = tactics_screen_calls::call2(tactics_screen_fns::GET_SLOT_PLAYER, ts, k, 0) as u32;
         p != 0 && read_u32(p) == read_u32(ts + tactics_screen::CAPTAIN)
     }).map_or(-1, |k| k as i8);
     if captain_row == best {
@@ -675,7 +675,7 @@ pub(crate) unsafe extern "thiscall" fn auto_select_captain(ts: usize) -> u32 {
 /// (`Tactics::get_club_tactic`), else a default 4-4-2; `match_man_assign_players_to_positions` picks the eleven and
 /// the bench (the fixture's bench size, flags 0x2014 for a national team, else 0x2042). Returns 1.
 /// Original: `Tactics_Screen::predict_opponent_lineup` (0x8abe30, tactics_screens.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn predict_opponent_lineup(ts: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn predict_opponent_lineup(ts: u32) -> u32 {
     use tactics_screen_state as s;
     let mut positions = TACTICS_DEFAULT_LINEUP;
     core::ptr::write_bytes((ts + s::OPPONENT_LINEUP) as *mut u8, 0, 0x50);
@@ -684,9 +684,9 @@ pub(crate) unsafe extern "thiscall" fn predict_opponent_lineup(ts: usize) -> u32
         return 0;
     }
     let fixture = Fixture(ts + s::FIXTURE_COPY);
-    let mut candidates = [0usize; 50];
+    let mut candidates = [0u32; 50];
     let mut count = 0u8;
-    for k in 0..0x32usize {
+    for k in 0..0x32u32 {
         let p = Staff(opponent.squad(k));
         if p.is_null() || p.player().addr() == 0 {
             continue;
@@ -698,9 +698,9 @@ pub(crate) unsafe extern "thiscall" fn predict_opponent_lineup(ts: usize) -> u32
             continue;
         }
         let mut date = [0u8; 8];
-        exe::new_date(date.as_mut_ptr() as usize, fixture.day() as u32, fixture.year() as u32);
-        if exe::nationalteams_get_international_duty_club(read_usize(G_NATIONAL_TEAMS), p, date.as_mut_ptr() as usize, opponent, 0, 0) == 0 {
-            candidates[count as usize] = p.addr();
+        exe::new_date(date.as_mut_ptr() as u32, fixture.day() as u32, fixture.year() as u32);
+        if exe::nationalteams_get_international_duty_club(read_usize(G_NATIONAL_TEAMS), p, date.as_mut_ptr() as u32, opponent, 0, 0) == 0 {
+            candidates[count as u32 as usize] = p.addr();
             count += 1;
         }
     }
@@ -708,86 +708,86 @@ pub(crate) unsafe extern "thiscall" fn predict_opponent_lineup(ts: usize) -> u32
         return 0;
     }
     covered!("tel15_1 predict the opponent's line-up");
-    let tactic = tactics_screen_calls::call2(0x896660, read_usize(G_TACTICS), opponent.addr() as u32, 0) as usize;
+    let tactic = tactics_screen_calls::call2(0x896660, read_usize(G_TACTICS), opponent.addr() as u32, 0) as u32;
     if tactic != 0 {
         for k in 0..0xbu32 {
-            positions[k as usize] = tactics_screen_calls::call2(tactics_screen_fns::FORMATION_GET_SLOT_POSITION, tactic, k, 0) as u16;
+            positions[k as u32 as usize] = tactics_screen_calls::call2(tactics_screen_fns::FORMATION_GET_SLOT_POSITION, tactic, k, 0) as u16;
         }
     }
     let flags: u32 = if exe::database_is_national_team(opponent) != 0 { 0x2014 } else { 0x2042 };
-    exe::match_man_assign_players_to_positions(candidates.as_ptr() as usize, count as u32, positions.as_mut_ptr() as usize, 0xb, (read_u8(ts + tactics_screen::BENCH_SIZE) & 0xf) as u32, ts + s::OPPONENT_LINEUP, flags, opponent, 0, 0, 0, 0, 0, 0, 0);
+    exe::match_man_assign_players_to_positions(candidates.as_ptr() as u32, count as u32, positions.as_mut_ptr() as u32, 0xb, (read_u8(ts + tactics_screen::BENCH_SIZE) & 0xf) as u32, ts + s::OPPONENT_LINEUP, flags, opponent, 0, 0, 0, 0, 0, 0, 0);
     1
 }
 
 /// Comparer for `tactics_screen_constructor`.
-pub(crate) unsafe extern "thiscall" fn compare_tactics_screen_constructor(ts: usize, club: usize, m: usize, reserve: u32, arg4: u32, record: i32, penalty: u32) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, u32, u32, i32, u32) -> usize>(IDX_TACTICS_SCREEN_CONSTRUCTOR)(ts, club, m, reserve, arg4, record, penalty);
+pub(crate) unsafe extern "thiscall" fn compare_tactics_screen_constructor(ts: u32, club: u32, m: u32, reserve: u32, arg4: u32, record: i32, penalty: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, i32, u32) -> u32>(IDX_TACTICS_SCREEN_CONSTRUCTOR as u32)(ts, club, m, reserve, arg4, record, penalty);
     if club != 0 && read_u32(ts + tactics_screen::READ_ONLY) <= 1 {
         let args = [read_u32(ts), read_u32(ts + 4), read_u32(ts + 8), read_u32(ts + tactics_screen::FIXTURE), read_u32(ts + tactics_screen_state::RECORD_INDEX), read_u32(ts + tactics_screen::PENALTY_MODE)];
         let plan = [club as u32, m as u32, reserve, arg4, record as u32, penalty];
         let n = tactics_screen_state::TEAM_DATA_SIZE;
-        let same = core::slice::from_raw_parts((ts + tactics_screen::FORMATION) as *const u8, n) == core::slice::from_raw_parts((ts + tactics_screen::CLIPBOARD_DATA) as *const u8, n);
+        let same = core::slice::from_raw_parts((ts + tactics_screen::FORMATION) as *const u8, n as usize) == core::slice::from_raw_parts((ts + tactics_screen::CLIPBOARD_DATA) as *const u8, n as usize);
         SCOREBOARD.record(args == plan && same, || format!("tactics screen constructor: arguments {:x?} plan {:x?}, clipboard copy {}", args, plan, same));
     }
     r
 }
 
 /// Comparer for `tactics_screen_copy_constructor`.
-pub(crate) unsafe extern "thiscall" fn compare_tactics_screen_copy_constructor(ts: usize, src: usize) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_TACTICS_SCREEN_COPY_CONSTRUCTOR)(ts, src);
+pub(crate) unsafe extern "thiscall" fn compare_tactics_screen_copy_constructor(ts: u32, src: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_TACTICS_SCREEN_COPY_CONSTRUCTOR as u32)(ts, src);
     if src != 0 {
         let n = tactics_screen_state::TEAM_DATA_SIZE;
-        let same = core::slice::from_raw_parts((ts + tactics_screen::FORMATION) as *const u8, n) == core::slice::from_raw_parts((src + tactics_screen::FORMATION) as *const u8, n);
+        let same = core::slice::from_raw_parts((ts + tactics_screen::FORMATION) as *const u8, n as usize) == core::slice::from_raw_parts((src + tactics_screen::FORMATION) as *const u8, n as usize);
         SCOREBOARD.record(same, || "tactics screen copy constructor: working team data not copied".to_string());
     }
     r
 }
 
 /// Comparer for `tactics_screen_destructor`.
-pub(crate) unsafe extern "thiscall" fn compare_tactics_screen_destructor(ts: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_TACTICS_SCREEN_DESTRUCTOR)(ts)
+pub(crate) unsafe extern "thiscall" fn compare_tactics_screen_destructor(ts: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_TACTICS_SCREEN_DESTRUCTOR as u32)(ts)
 }
 
 /// Comparer for `tactics_screen_close_and_apply`.
 pub(crate) unsafe extern "C" fn compare_tactics_screen_close_and_apply() {
     let had = get_screen_param(0) != 0;
-    original_fn::<unsafe extern "C" fn()>(IDX_TACTICS_SCREEN_CLOSE_AND_APPLY)();
+    original_fn::<unsafe extern "C" fn()>(IDX_TACTICS_SCREEN_CLOSE_AND_APPLY as u32)();
     SCOREBOARD.record(!had || get_screen_param(0) == 0, || "tactics_screen_close_and_apply: parameter 0 not cleared".to_string());
 }
 
 /// Comparer for `match_stats_record_assign`: side by side over the destination record.
-pub(crate) unsafe extern "thiscall" fn compare_match_stats_record_assign(this: usize, src: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_MATCH_STATS_RECORD_ASSIGN);
+pub(crate) unsafe extern "thiscall" fn compare_match_stats_record_assign(this: u32, src: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_MATCH_STATS_RECORD_ASSIGN as u32);
     compare_tactics_method("match_stats_record_assign", &[(this, 0xd7a)], || o(this, src), || match_stats_record_assign(this, src))
 }
 
 /// Comparer for `apply_changes`.
-pub(crate) unsafe extern "thiscall" fn compare_apply_changes(ts: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_apply_changes(ts: u32) -> u32 {
     let read_only = read_u32(ts + tactics_screen::READ_ONLY) != 0;
-    let r = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_APPLY_CHANGES)(ts);
+    let r = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_APPLY_CHANGES as u32)(ts);
     SCOREBOARD.record((r == 0) == read_only, || format!("tactics screen apply_changes: {} on a screen read-only {}", r, read_only));
     r
 }
 
 /// Comparer for `format_title`: over the title and the two colours.
-pub(crate) unsafe extern "thiscall" fn compare_format_title(ts: usize, out: u32, size: u32, colour_a: u32, colour_b: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32, u32) -> u32>(IDX_FORMAT_TITLE);
+pub(crate) unsafe extern "thiscall" fn compare_format_title(ts: u32, out: u32, size: u32, colour_a: u32, colour_b: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32) -> u32>(IDX_FORMAT_TITLE as u32);
     if out == 0 || (size as i32) < 0x64 || colour_a == 0 || colour_b == 0 {
         return o(ts, out, size, colour_a, colour_b); // simplification: the box, original only
     }
-    compare_tactics_method("format_title", &[(out as usize, size.min(0x100) as usize), (colour_a as usize, 2), (colour_b as usize, 2)],
+    compare_tactics_method("format_title", &[(out as u32, size.min(0x100) as u32), (colour_a as u32, 2), (colour_b as u32, 2)],
                            || o(ts, out, size, colour_a, colour_b), || format_title(ts, out, size, colour_a, colour_b))
 }
 
 /// Comparer for `auto_select_captain`: side by side over the screen object.
-pub(crate) unsafe extern "thiscall" fn compare_auto_select_captain(ts: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_AUTO_SELECT_CAPTAIN);
+pub(crate) unsafe extern "thiscall" fn compare_auto_select_captain(ts: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_AUTO_SELECT_CAPTAIN as u32);
     compare_tactics_method("auto_select_captain", &[tactics_screen_region(ts)], || o(ts), || auto_select_captain(ts))
 }
 
 /// Comparer for `predict_opponent_lineup`: side by side over the screen object (and the random generator).
-pub(crate) unsafe extern "thiscall" fn compare_predict_opponent_lineup(ts: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_PREDICT_OPPONENT_LINEUP);
+pub(crate) unsafe extern "thiscall" fn compare_predict_opponent_lineup(ts: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_PREDICT_OPPONENT_LINEUP as u32);
     let mut reg = vec![tactics_screen_region(ts)];
     reg.extend_from_slice(&crate::rng::STATE_REGIONS);
     compare_tactics_method("predict_opponent_lineup", &reg, || o(ts), || predict_opponent_lineup(ts))
@@ -800,7 +800,7 @@ pub(crate) unsafe extern "thiscall" fn compare_predict_opponent_lineup(ts: usize
 /// screen returns 0. Otherwise the undo copy is saved, the taker written and, when the first choice is cleared
 /// (`player` 0), the second choice moves up into it and is cleared. The team data is marked changed; returns 1.
 /// Original: `Tactics_Screen::screen_set_piece_taker` (0x8a8ed0, tactics_screens.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn screen_set_piece_taker(ts: usize, kind: u32, choice: u32, player: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn screen_set_piece_taker(ts: u32, kind: u32, choice: u32, player: u32) -> u32 {
     let (kind, choice) = (kind as u8 as i8, choice as u8 as i8);
     if !(0..=4).contains(&kind) || !(0..=1).contains(&choice) {
         tel26_error_box(TACTICS_SCREENS_CPP, 0x1630);
@@ -811,15 +811,15 @@ pub(crate) unsafe extern "thiscall" fn screen_set_piece_taker(ts: usize, kind: u
     }
     covered!("tel15_2 set a set piece taker");
     tactics_save_undo(ts);
-    let takers = ts + tactics_screen_state::SET_PIECE_TAKERS + kind as usize * 8;
-    write_u32(takers + choice as usize * 4, player);
+    let takers = ts + tactics_screen_state::SET_PIECE_TAKERS + kind as u32 * 8;
+    write_u32(takers + choice as u32 * 4, player);
     if player == 0 && choice < 1 {
         let mut k = choice + 1;
         while k < 2 {
-            let next = read_u32(takers + k as usize * 4);
+            let next = read_u32(takers + k as u32 * 4);
             if next != 0 {
-                write_u32(takers + choice as usize * 4, next);
-                write_u32(takers + k as usize * 4, 0);
+                write_u32(takers + choice as u32 * 4, next);
+                write_u32(takers + k as u32 * 4, 0);
                 break;
             }
             k += 1;
@@ -835,7 +835,7 @@ pub(crate) unsafe extern "thiscall" fn screen_set_piece_taker(ts: usize, kind: u
 /// the undo copy is saved and the playmaker written; clearing the first choice moves the second up into it (and
 /// clears the second). The team data is marked changed; returns 1.
 /// Original: `Tactics_Screen::set_playmaker` (0x8a9020, tactics_screens.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn set_playmaker(ts: usize, choice: u32, player: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn set_playmaker(ts: u32, choice: u32, player: u32) -> u32 {
     let choice = choice as u8 as i8;
     if !(0..=1).contains(&choice) {
         tel26_error_box(TACTICS_SCREENS_CPP, 0x1674);
@@ -847,7 +847,7 @@ pub(crate) unsafe extern "thiscall" fn set_playmaker(ts: usize, choice: u32, pla
     covered!("tel15_2 set a playmaker");
     tactics_save_undo(ts);
     let p = ts + tactics_screen_state::PLAYMAKERS;
-    write_u32(p + choice as usize * 4, player);
+    write_u32(p + choice as u32 * 4, player);
     if player == 0 && choice == 0 && read_u32(p + 4) != 0 {
         write_u32(p, read_u32(p + 4));
         write_u32(p + 4, 0);
@@ -863,7 +863,7 @@ pub(crate) unsafe extern "thiscall" fn set_playmaker(ts: usize, choice: u32, pla
 /// row's other places (if any) get the place's previous row (a swap), the row takes the place and the team data is
 /// marked changed. Returns 1.
 /// Original: `Tactics_Screen::set_penalty_taker` (0x8a9120, tactics_screens.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn set_penalty_taker(ts: usize, order: u32, row: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn set_penalty_taker(ts: u32, order: u32, row: u32) -> u32 {
     let (order, row) = (order as u8 as i8, row as u8 as i8);
     if !(0..=10).contains(&order) {
         tel26_error_box(TACTICS_SCREENS_CPP, 0x16d0);
@@ -876,7 +876,7 @@ pub(crate) unsafe extern "thiscall" fn set_penalty_taker(ts: usize, order: u32, 
     if read_u32(ts + tactics_screen::READ_ONLY) != 0 {
         return 0;
     }
-    let place = ts + tactics_screen::PENALTY_ORDER + order as usize;
+    let place = ts + tactics_screen::PENALTY_ORDER + order as u32;
     let previous = read_i8(place);
     if row != previous {
         covered!("tel15_2 set a penalty taker");
@@ -898,7 +898,7 @@ pub(crate) unsafe extern "thiscall" fn set_penalty_taker(ts: usize, order: u32, 
 /// A place out of range shows the error box of line 0x1704 and returns 0; a read-only screen returns 0. Two
 /// different places: the undo copy is saved, the rows swapped and the team data marked changed. Returns 1.
 /// Original: `Tactics_Screen::swap_penalty_takers` (0x8a9270, tactics_screens.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn swap_penalty_takers(ts: usize, a: u32, b: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn swap_penalty_takers(ts: u32, a: u32, b: u32) -> u32 {
     let (a, b) = (a as u8 as i8, b as u8 as i8);
     if !(0..=10).contains(&a) || !(0..=10).contains(&b) {
         tel26_error_box(TACTICS_SCREENS_CPP, 0x1704);
@@ -910,7 +910,7 @@ pub(crate) unsafe extern "thiscall" fn swap_penalty_takers(ts: usize, a: u32, b:
     if a != b {
         covered!("tel15_2 swap two penalty takers");
         tactics_save_undo(ts);
-        let (pa, pb) = (ts + tactics_screen::PENALTY_ORDER + a as usize, ts + tactics_screen::PENALTY_ORDER + b as usize);
+        let (pa, pb) = (ts + tactics_screen::PENALTY_ORDER + a as u32, ts + tactics_screen::PENALTY_ORDER + b as u32);
         let (va, vb) = (read_i8(pa), read_i8(pb));
         write_i8(pa, vb);
         write_i8(pb, va);
@@ -928,7 +928,7 @@ pub(crate) unsafe extern "thiscall" fn swap_penalty_takers(ts: usize, a: u32, b:
 /// row (`Tactics::set_shootout_taker_slot`, with the reserve flag; -1 when no row is left) and the row is used.
 /// Returns 1.
 /// Original: `Tactics_Screen::set_default_penalty_takers` (0x8a9370, tactics_screens.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn set_default_penalty_takers(ts: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn set_default_penalty_takers(ts: u32) -> u32 {
     covered!("tel15_2 default penalty takers");
     for row in 0..0x14u32 {
         tactics_screen_calls::call3(tactics_screen_fns::GET_SLOT_PITCH_POSITION, ts, row, 0, 0);
@@ -936,13 +936,13 @@ pub(crate) unsafe extern "thiscall" fn set_default_penalty_takers(ts: usize) -> 
     let mut used = [0u32; 20];
     for order in 0..0xbu32 {
         let mut best: i8 = -1;
-        let mut best_player = 0usize;
-        for row in 0..0x14usize {
-            let player = Staff(tactics_screen_calls::call2(tactics_screen_fns::GET_SLOT_PLAYER, ts, row as u32, 0) as usize);
+        let mut best_player = 0u32;
+        for row in 0..0x14u32 {
+            let player = Staff(tactics_screen_calls::call2(tactics_screen_fns::GET_SLOT_PLAYER, ts, row as u32, 0) as u32);
             if player.is_null() || player.player().addr() == 0 {
                 continue;
             }
-            if tactics_screen_calls::call3(tactics_screen_fns::GET_SLOT_PITCH_POSITION, ts, row as u32, 0, 0) == 0 || used[row] != 0 {
+            if tactics_screen_calls::call3(tactics_screen_fns::GET_SLOT_PITCH_POSITION, ts, row as u32, 0, 0) == 0 || used[row as usize] != 0 {
                 continue;
             }
             let number = tactics_penalty_squad_number(player.addr());
@@ -962,7 +962,7 @@ pub(crate) unsafe extern "thiscall" fn set_default_penalty_takers(ts: usize) -> 
         tactics_screen_calls::call4(tactics_screen_fns::TACTICS_SET_SHOOTOUT_TAKER_SLOT, read_usize(G_TACTICS), read_u32(ts + tactics_screen::CLUB), order,
                                     best as u8 as u32, read_u32(ts + tactics_screen_state::RESERVE));
         if best > -1 {
-            used[best as usize] = 1;
+            used[best as u32 as usize] = 1;
         }
     }
     1
@@ -974,7 +974,7 @@ pub(crate) unsafe extern "thiscall" fn set_default_penalty_takers(ts: usize) -> 
 /// A slot out of range shows the error box of line 0x1784 and returns 0. The phase is that of the zone under the mouse
 /// (`HOVER_VIEW` 2: without the ball), or the view's own when `HOVER_VIEW` is 1; the zone is `HOVER_ZONE`. Returns 1.
 /// Original: `Tactics_Screen::get_slot_coordinate` (0x8a94d0, tactics_screens.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn get_slot_coordinate(ts: usize, slot: u32, out: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn get_slot_coordinate(ts: u32, slot: u32, out: u32) -> u32 {
     let s = slot as u8 as i8;
     if !(0..=10).contains(&s) {
         tel26_error_box(TACTICS_SCREENS_CPP, 0x1784);
@@ -994,7 +994,7 @@ pub(crate) unsafe extern "thiscall" fn get_slot_coordinate(ts: usize, slot: u32,
 /// first; a failed load puts it back (Undo withdrawn) and returns 0. Otherwise the team data is marked changed and,
 /// for a file of the human's own (not a preset), the path enters his recent files (kind 1). Returns 1.
 /// Original: `Tactics_Screen::load_formation` (0x8a95d0, tactics_screens.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn load_formation(ts: usize, path: u32, preset: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn load_formation(ts: u32, path: u32, preset: u32) -> u32 {
     if path == 0 {
         tel26_error_box(TACTICS_SCREENS_CPP, 0x17b9);
         return 0;
@@ -1025,24 +1025,24 @@ pub(crate) unsafe extern "thiscall" fn load_formation(ts: usize, path: u32, pres
 /// it has the same name (after selecting the club's tactic slot). A failed save returns 0; otherwise Undo is
 /// withdrawn, the path enters the human's recent files (kind 1) and it returns 1.
 /// Original: `Tactics_Screen::save_formation` (0x8a9700, tactics_screens.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn save_formation(ts: usize, path: u32, locking_manager: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn save_formation(ts: u32, path: u32, locking_manager: u32) -> u32 {
     if path == 0 {
         tel26_error_box(TACTICS_SCREENS_CPP, 0x17f1);
         return 0;
     }
     let fm = ts + tactics_screen::FORMATION;
-    let slot = read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize;
-    let author = read_usize((G_SCREEN_RECORDS_MANAGER as isize + slot * 0x300) as usize);
+    let slot = read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32;
+    let author = read_usize((G_SCREEN_RECORDS_MANAGER as i32 + slot * 0x300) as u32);
     exe::database_format_staff_name(author, fm + formation_fields::CREATOR, 0xc8, 1);
     let saved;
     if locking_manager != 0 {
         covered!("tel15_2 save a formation locked");
         let mut kept = [0u8; 0x100];
-        tactics_copy_string(kept.as_mut_ptr() as usize, ts + tactics_screen::LOCKED);
-        let password = tactics_screen_calls::call1(tactics_screen_fns::HUMAN_MANAGER_GET_PASSWORD, read_usize(G_HUMAN_MANAGER), locking_manager) as usize;
+        tactics_copy_string(kept.as_mut_ptr() as u32, ts + tactics_screen::LOCKED);
+        let password = tactics_screen_calls::call1(tactics_screen_fns::HUMAN_MANAGER_GET_PASSWORD, read_usize(G_HUMAN_MANAGER), locking_manager) as u32;
         tactics_copy_string(ts + tactics_screen::LOCKED, password);
         saved = tactics_screen_calls::call3(tactics_screen_fns::FORMATION_SAVE_TO_DISK, fm, path, 1, 0);
-        tactics_copy_string(ts + tactics_screen::LOCKED, kept.as_ptr() as usize);
+        tactics_copy_string(ts + tactics_screen::LOCKED, kept.as_ptr() as u32);
     } else {
         saved = tactics_screen_calls::call3(tactics_screen_fns::FORMATION_SAVE_TO_DISK, fm, path, 1, 0);
         if saved == 0 {
@@ -1051,10 +1051,10 @@ pub(crate) unsafe extern "thiscall" fn save_formation(ts: usize, path: u32, lock
         let club = Club(read_usize(ts + tactics_screen::CLUB));
         if read_usize(ts + tactics_screen::MATCH) != 0 && exe::human_manager_current_controls_club(club, 0, 1) != 0 {
             covered!("tel15_2 save the formation of a live match");
-            exe::human_manager_select_tactic_slot(read_usize(G_HUMAN_MANAGER), read_u32(ts + tactics_screen_state::RESERVE) as i32, club, 0usize);
+            exe::human_manager_select_tactic_slot(read_usize(G_HUMAN_MANAGER), read_u32(ts + tactics_screen_state::RESERVE) as i32, club, 0u32);
             let active = exe::human_manager_get_active_tactic(read_usize(G_HUMAN_MANAGER), club.manager().addr());
             if tactics_strings_equal(fm, active) {
-                core::ptr::copy(fm as *const u8, active as *mut u8, tactics_screen_state::FORMATION_SIZE);
+                core::ptr::copy(fm as *const u8, active as *mut u8, tactics_screen_state::FORMATION_SIZE as usize);
             }
         }
     }
@@ -1074,7 +1074,7 @@ pub(crate) unsafe extern "thiscall" fn save_formation(ts: usize, path: u32, lock
 /// "Sweeper", compared without case) gets its name rewritten through the language table, any other its own name
 /// copied again. The team data is marked changed; returns 1.
 /// Original: `Tactics_Screen::set_preset_formation` (0x8a9950, tactics_screens.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn set_preset_formation(ts: usize, preset: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn set_preset_formation(ts: u32, preset: u32) -> u32 {
     let k = preset as u16 as i16;
     if k < 0 || k as i32 >= read_i32(read_usize(G_TACTICS) + tactics_fields::PRESET_TACTIC_COUNT) {
         tel26_error_box(TACTICS_SCREENS_CPP, 0x1845);
@@ -1087,11 +1087,11 @@ pub(crate) unsafe extern "thiscall" fn set_preset_formation(ts: usize, preset: u
     tactics_save_undo(ts);
     let fm = ts + tactics_screen::FORMATION;
     let block = || exe::tactics_get_tactic_block(read_usize(G_TACTICS), preset, 1);
-    core::ptr::copy(block() as *const u8, fm as *mut u8, tactics_screen_state::FORMATION_SIZE);
+    core::ptr::copy(block() as *const u8, fm as *mut u8, tactics_screen_state::FORMATION_SIZE as usize);
     let mut named = false;
     for &name in TACTICS_PRESET_NAMES.iter() {
         if exe::crt_stricmp(block(), name) == 0 {
-            let f: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+            let f: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
             f(fm, name);
             named = true;
             break;
@@ -1109,7 +1109,7 @@ pub(crate) unsafe extern "thiscall" fn set_preset_formation(ts: usize, preset: u
 /// A read-only screen returns 0. The undo copy is saved; when the Formation refuses, it is put back (Undo withdrawn)
 /// and 0 returned; otherwise the team data is marked changed and 1 returned.
 /// Original: `Tactics_Screen::set_player_instruction` (0x8a9c20, tactics_screens.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn set_player_instruction(ts: usize, slot: u32, flag_lo: u32, flag_hi: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn set_player_instruction(ts: u32, slot: u32, flag_lo: u32, flag_hi: u32) -> u32 {
     if read_u32(ts + tactics_screen::READ_ONLY) != 0 {
         return 0;
     }
@@ -1132,7 +1132,7 @@ pub(crate) unsafe extern "thiscall" fn set_player_instruction(ts: usize, slot: u
 /// (`Formation::set_zone_coordinates` with `COPIED_ZONE`); the phase is the view's. The team data is marked changed;
 /// returns 1.
 /// Original: `Tactics_Screen::paste_positions` (0x8a9cb0, tactics_screens.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn paste_positions(ts: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn paste_positions(ts: u32) -> u32 {
     if read_u32(ts + tactics_screen::READ_ONLY) != 0 || read_u8(ts + tactics_screen::VIEW) == 1 || read_u8(ts + tactics_screen::CAN_PASTE) == 0 {
         return 0;
     }
@@ -1156,7 +1156,7 @@ pub(crate) unsafe extern "thiscall" fn paste_positions(ts: usize) -> u32 {
 /// the undo copy is saved, the coordinates swapped with the view's phase and the zone shown, and the team data
 /// marked changed. Returns 0 in every case (the callers redraw on their own).
 /// Original: `Tactics_Screen::swap_slot_coordinates` (0x8a9d70, tactics_screens.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn swap_slot_coordinates(ts: usize, a: u32, b: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn swap_slot_coordinates(ts: u32, a: u32, b: u32) -> u32 {
     let (sa, sb) = (a as u8 as i8, b as u8 as i8);
     if !(0..=10).contains(&sa) || !(0..=10).contains(&sb) {
         tel26_error_box(TACTICS_SCREENS_CPP, 0x19c0);
@@ -1174,8 +1174,8 @@ pub(crate) unsafe extern "thiscall" fn swap_slot_coordinates(ts: usize, a: u32, 
 }
 
 /// Comparer for `screen_set_piece_taker`: side by side over the screen object (the box cases, original only).
-pub(crate) unsafe extern "thiscall" fn compare_screen_set_piece_taker(ts: usize, kind: u32, choice: u32, player: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32) -> u32>(IDX_SCREEN_SET_PIECE_TAKER);
+pub(crate) unsafe extern "thiscall" fn compare_screen_set_piece_taker(ts: u32, kind: u32, choice: u32, player: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32) -> u32>(IDX_SCREEN_SET_PIECE_TAKER as u32);
     if !(0..=4).contains(&(kind as u8 as i8)) || !(0..=1).contains(&(choice as u8 as i8)) {
         return o(ts, kind, choice, player); // simplification: the box, original only
     }
@@ -1183,8 +1183,8 @@ pub(crate) unsafe extern "thiscall" fn compare_screen_set_piece_taker(ts: usize,
 }
 
 /// Comparer for `set_playmaker`.
-pub(crate) unsafe extern "thiscall" fn compare_set_playmaker(ts: usize, choice: u32, player: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32) -> u32>(IDX_SET_PLAYMAKER);
+pub(crate) unsafe extern "thiscall" fn compare_set_playmaker(ts: u32, choice: u32, player: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_SET_PLAYMAKER as u32);
     if !(0..=1).contains(&(choice as u8 as i8)) {
         return o(ts, choice, player); // simplification: the box, original only
     }
@@ -1192,8 +1192,8 @@ pub(crate) unsafe extern "thiscall" fn compare_set_playmaker(ts: usize, choice: 
 }
 
 /// Comparer for `set_penalty_taker`.
-pub(crate) unsafe extern "thiscall" fn compare_set_penalty_taker(ts: usize, order: u32, row: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32) -> u32>(IDX_SET_PENALTY_TAKER);
+pub(crate) unsafe extern "thiscall" fn compare_set_penalty_taker(ts: u32, order: u32, row: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_SET_PENALTY_TAKER as u32);
     if !(0..=10).contains(&(order as u8 as i8)) || !(0..=0x13).contains(&(row as u8 as i8)) {
         return o(ts, order, row); // simplification: the box, original only
     }
@@ -1201,8 +1201,8 @@ pub(crate) unsafe extern "thiscall" fn compare_set_penalty_taker(ts: usize, orde
 }
 
 /// Comparer for `swap_penalty_takers`.
-pub(crate) unsafe extern "thiscall" fn compare_swap_penalty_takers(ts: usize, a: u32, b: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32) -> u32>(IDX_SWAP_PENALTY_TAKERS);
+pub(crate) unsafe extern "thiscall" fn compare_swap_penalty_takers(ts: u32, a: u32, b: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_SWAP_PENALTY_TAKERS as u32);
     if !(0..=10).contains(&(a as u8 as i8)) || !(0..=10).contains(&(b as u8 as i8)) {
         return o(ts, a, b); // simplification: the box, original only
     }
@@ -1210,8 +1210,8 @@ pub(crate) unsafe extern "thiscall" fn compare_swap_penalty_takers(ts: usize, a:
 }
 
 /// Comparer for `set_default_penalty_takers`: side by side over the screen object and the club's Tactics row.
-pub(crate) unsafe extern "thiscall" fn compare_set_default_penalty_takers(ts: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_SET_DEFAULT_PENALTY_TAKERS);
+pub(crate) unsafe extern "thiscall" fn compare_set_default_penalty_takers(ts: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_SET_DEFAULT_PENALTY_TAKERS as u32);
     let mut reg = vec![tactics_screen_region(ts)];
     if let Some(row) = tactics_row_of_club(read_usize(G_TACTICS), read_usize(ts + tactics_screen::CLUB), read_u32(ts + tactics_screen_state::RESERVE)) {
         reg.push((row, 0x91));
@@ -1220,24 +1220,24 @@ pub(crate) unsafe extern "thiscall" fn compare_set_default_penalty_takers(ts: us
 }
 
 /// Comparer for `get_slot_coordinate`: side by side over the output coordinate.
-pub(crate) unsafe extern "thiscall" fn compare_get_slot_coordinate(ts: usize, slot: u32, out: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32) -> u32>(IDX_GET_SLOT_COORDINATE);
+pub(crate) unsafe extern "thiscall" fn compare_get_slot_coordinate(ts: u32, slot: u32, out: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_GET_SLOT_COORDINATE as u32);
     if !(0..=10).contains(&(slot as u8 as i8)) || out == 0 {
         return o(ts, slot, out); // simplification: the box, original only
     }
-    compare_tactics_method("get_slot_coordinate", &[(out as usize, 4)], || o(ts, slot, out), || get_slot_coordinate(ts, slot, out))
+    compare_tactics_method("get_slot_coordinate", &[(out as u32, 4)], || o(ts, slot, out), || get_slot_coordinate(ts, slot, out))
 }
 
 /// Comparer for `load_formation`.
-pub(crate) unsafe extern "thiscall" fn compare_load_formation(ts: usize, path: u32, preset: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32) -> u32>(IDX_LOAD_FORMATION);
+pub(crate) unsafe extern "thiscall" fn compare_load_formation(ts: u32, path: u32, preset: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_LOAD_FORMATION as u32);
     if path == 0 || read_u32(ts + tactics_screen::READ_ONLY) != 0 {
         return o(ts, path, preset);
     }
-    let before: Vec<u8> = core::slice::from_raw_parts((ts + tactics_screen::FORMATION) as *const u8, tactics_screen_state::TEAM_DATA_SIZE).to_vec();
+    let before: Vec<u8> = core::slice::from_raw_parts((ts + tactics_screen::FORMATION) as *const u8, tactics_screen_state::TEAM_DATA_SIZE as usize).to_vec();
     let r = o(ts, path, preset);
-    let now = core::slice::from_raw_parts((ts + tactics_screen::FORMATION) as *const u8, tactics_screen_state::TEAM_DATA_SIZE);
-    let undo = core::slice::from_raw_parts((ts + tactics_screen::UNDO_DATA) as *const u8, tactics_screen_state::TEAM_DATA_SIZE);
+    let now = core::slice::from_raw_parts((ts + tactics_screen::FORMATION) as *const u8, tactics_screen_state::TEAM_DATA_SIZE as usize);
+    let undo = core::slice::from_raw_parts((ts + tactics_screen::UNDO_DATA) as *const u8, tactics_screen_state::TEAM_DATA_SIZE as usize);
     let ok = if r != 0 {
         read_u32(ts + tactics_screen_state::TEAM_DATA_CHANGED) == 1 && read_u32(ts + tactics_screen::CAN_UNDO) == 1 && undo == &before[..]
     } else {
@@ -1248,8 +1248,8 @@ pub(crate) unsafe extern "thiscall" fn compare_load_formation(ts: usize, path: u
 }
 
 /// Comparer for `save_formation`.
-pub(crate) unsafe extern "thiscall" fn compare_save_formation(ts: usize, path: u32, locking_manager: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32) -> u32>(IDX_SAVE_FORMATION);
+pub(crate) unsafe extern "thiscall" fn compare_save_formation(ts: u32, path: u32, locking_manager: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_SAVE_FORMATION as u32);
     if path == 0 {
         return o(ts, path, locking_manager);
     }
@@ -1261,8 +1261,8 @@ pub(crate) unsafe extern "thiscall" fn compare_save_formation(ts: usize, path: u
 }
 
 /// Comparer for `set_preset_formation`.
-pub(crate) unsafe extern "thiscall" fn compare_set_preset_formation(ts: usize, preset: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32) -> u32>(IDX_SET_PRESET_FORMATION);
+pub(crate) unsafe extern "thiscall" fn compare_set_preset_formation(ts: u32, preset: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_SET_PRESET_FORMATION as u32);
     let k = preset as u16 as i16;
     if k < 0 || k as i32 >= read_i32(read_usize(G_TACTICS) + tactics_fields::PRESET_TACTIC_COUNT) {
         return o(ts, preset); // simplification: the box, original only
@@ -1271,20 +1271,20 @@ pub(crate) unsafe extern "thiscall" fn compare_set_preset_formation(ts: usize, p
 }
 
 /// Comparer for `set_player_instruction`.
-pub(crate) unsafe extern "thiscall" fn compare_set_player_instruction(ts: usize, slot: u32, flag_lo: u32, flag_hi: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32) -> u32>(IDX_SET_PLAYER_INSTRUCTION);
+pub(crate) unsafe extern "thiscall" fn compare_set_player_instruction(ts: u32, slot: u32, flag_lo: u32, flag_hi: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32) -> u32>(IDX_SET_PLAYER_INSTRUCTION as u32);
     compare_tactics_method("set_player_instruction", &[tactics_screen_region(ts)], || o(ts, slot, flag_lo, flag_hi), || set_player_instruction(ts, slot, flag_lo, flag_hi))
 }
 
 /// Comparer for `paste_positions`.
-pub(crate) unsafe extern "thiscall" fn compare_paste_positions(ts: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_PASTE_POSITIONS);
+pub(crate) unsafe extern "thiscall" fn compare_paste_positions(ts: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_PASTE_POSITIONS as u32);
     compare_tactics_method("paste_positions", &[tactics_screen_region(ts)], || o(ts), || paste_positions(ts))
 }
 
 /// Comparer for `swap_slot_coordinates`.
-pub(crate) unsafe extern "thiscall" fn compare_swap_slot_coordinates(ts: usize, a: u32, b: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32) -> u32>(IDX_SWAP_SLOT_COORDINATES);
+pub(crate) unsafe extern "thiscall" fn compare_swap_slot_coordinates(ts: u32, a: u32, b: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_SWAP_SLOT_COORDINATES as u32);
     if !(0..=10).contains(&(a as u8 as i8)) || !(0..=10).contains(&(b as u8 as i8)) {
         return o(ts, a, b); // simplification: the box, original only
     }
@@ -1297,7 +1297,7 @@ pub(crate) unsafe extern "thiscall" fn compare_swap_slot_coordinates(ts: usize, 
 /// (view 1) return 0. Otherwise the undo copy is saved, the coordinate set with the view's phase and the zone shown
 /// (whatever the Formation answers) and the team data marked changed; returns 1.
 /// Original: `Tactics_Screen::set_formation_slot_coordinate` (0x8a9e90, tactics_screens.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn set_formation_slot_coordinate(ts: usize, slot: u32, coordinate: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn set_formation_slot_coordinate(ts: u32, slot: u32, coordinate: u32) -> u32 {
     if !(0..=10).contains(&(slot as u8 as i8)) {
         tel26_error_box(TACTICS_SCREENS_CPP, 0x19e7);
         return 0;
@@ -1319,7 +1319,7 @@ pub(crate) unsafe extern "thiscall" fn set_formation_slot_coordinate(ts: usize, 
 ///
 /// A slot out of range shows the error box of line 0x1a0d and returns 0.
 /// Original: `Tactics_Screen::is_formation_slot_customised` (0x8a9fa0, tactics_screens.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn is_formation_slot_customised(ts: usize, slot: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn is_formation_slot_customised(ts: u32, slot: u32) -> u32 {
     if !(0..=10).contains(&(slot as u8 as i8)) {
         tel26_error_box(TACTICS_SCREENS_CPP, 0x1a0d);
         return 0;
@@ -1336,7 +1336,7 @@ pub(crate) unsafe extern "thiscall" fn is_formation_slot_customised(ts: usize, s
 /// A slot out of range shows the error box of line 0x1a25 and returns 0; a read-only screen returns 0. Otherwise the
 /// undo copy is saved, the type set and the team data marked changed; returns 1.
 /// Original: `Tactics_Screen::set_slot_marking_type` (0x8aa070, tactics_screens.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn set_slot_marking_type(ts: usize, slot: u32, marking: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn set_slot_marking_type(ts: u32, slot: u32, marking: u32) -> u32 {
     if !(0..=10).contains(&(slot as u8 as i8)) {
         tel26_error_box(TACTICS_SCREENS_CPP, 0x1a25);
         return 0;
@@ -1356,7 +1356,7 @@ pub(crate) unsafe extern "thiscall" fn set_slot_marking_type(ts: usize, slot: u3
 ///
 /// A slot out of range shows the error box of line 0x1a49 and returns 0; a read-only screen returns 0; else 1.
 /// Original: `Tactics_Screen::set_slot_marking_target` (0x8aa150, tactics_screens.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn set_slot_marking_target(ts: usize, slot: u32, target: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn set_slot_marking_target(ts: u32, slot: u32, target: u32) -> u32 {
     if !(0..=10).contains(&(slot as u8 as i8)) {
         tel26_error_box(TACTICS_SCREENS_CPP, 0x1a49);
         return 0;
@@ -1382,9 +1382,9 @@ pub(crate) unsafe extern "thiscall" fn set_slot_marking_target(ts: usize, slot: 
 /// (`formation_get_position_abbreviation`), "SB<n>" (n = row - 10, through the language table) for the bench.
 /// Returns 1.
 /// Original: `Tactics_Screen::get_slot_number_text` (0x8aa200, tactics_screens.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn get_slot_number_text(ts: usize, row: u32, out: u32, size: u32, no_fallback: u32, opponent: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn get_slot_number_text(ts: u32, row: u32, out: u32, size: u32, no_fallback: u32, opponent: u32) -> u32 {
     let r = row as u8 as i8;
-    let out = out as usize;
+    let out = out as u32;
     if !(0..=0x13).contains(&r) || out == 0 || (size as i32) < 0xa {
         tel26_error_box(TACTICS_SCREENS_CPP, 0x1a74);
         return 0;
@@ -1424,7 +1424,7 @@ pub(crate) unsafe extern "thiscall" fn get_slot_number_text(ts: usize, row: u32,
         return 1;
     }
     let staff = if opp {
-        read_usize(ts + tactics_screen_state::OPPONENT_LINEUP + r as usize * 4)
+        read_usize(ts + tactics_screen_state::OPPONENT_LINEUP + r as u32 * 4)
     } else {
         exe::tactics_get_selected_player(read_usize(G_TACTICS), read_usize(ts + tactics_screen::CLUB), row, read_u32(ts + tactics_screen_state::RESERVE) as i32)
     };
@@ -1435,12 +1435,12 @@ pub(crate) unsafe extern "thiscall" fn get_slot_number_text(ts: usize, row: u32,
         if r < 0xb {
             covered!("tel15_3 number text falls back to the position");
             let position = tactics_screen_calls::call2(tactics_screen_fns::FORMATION_GET_SLOT_POSITION, ts + tactics_screen::FORMATION, row, 0);
-            let f: unsafe extern "C" fn(u32, usize, u32, u32) -> u32 = core::mem::transmute(FN_FORMATION_GET_POSITION_ABBREVIATION);
+            let f: unsafe extern "C" fn(u32, u32, u32, u32) -> u32 = core::mem::transmute(FN_FORMATION_GET_POSITION_ABBREVIATION as usize);
             f(position, out, size, 1);
             return 1;
         }
         covered!("tel15_3 number text falls back to the bench number");
-        let f: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+        let f: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
         f(out, 0x98ea6c, r as i32 - 0xa);
         return 1;
     }
@@ -1458,9 +1458,9 @@ pub(crate) unsafe extern "thiscall" fn get_slot_number_text(ts: usize, row: u32,
 /// (50 places, then those of its linked B team) gets the same short name, the name is written again in format 2
 /// (a recursive call, whose result is returned). Returns 1.
 /// Original: `Tactics_Screen::get_slot_player_name_text` (0x8aa550, tactics_screens.cpp, thiscall, ret 0x18).
-pub(crate) unsafe extern "thiscall" fn get_slot_player_name_text(ts: usize, row: u32, out: u32, size: u32, no_fallback: u32, format: u32, opponent: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn get_slot_player_name_text(ts: u32, row: u32, out: u32, size: u32, no_fallback: u32, format: u32, opponent: u32) -> u32 {
     let r = row as u8 as i8;
-    let outp = out as usize;
+    let outp = out as u32;
     if !(0..=0x13).contains(&r) || outp == 0 || (size as i32) < 0x64 {
         tel26_error_box(TACTICS_SCREENS_CPP, 0x1af7);
         return 0;
@@ -1470,7 +1470,7 @@ pub(crate) unsafe extern "thiscall" fn get_slot_player_name_text(ts: usize, row:
     if opp && read_usize(ts + tactics_screen_state::OPPONENT) == 0 {
         return 0;
     }
-    let player = tactics_screen_calls::call2(tactics_screen_fns::GET_SLOT_PLAYER, ts, row, opponent) as usize;
+    let player = tactics_screen_calls::call2(tactics_screen_fns::GET_SLOT_PLAYER, ts, row, opponent) as u32;
     let position_name = || -> u32 {
         if no_fallback != 0 {
             return 1;
@@ -1503,16 +1503,16 @@ pub(crate) unsafe extern "thiscall" fn get_slot_player_name_text(ts: usize, row:
     let mut club = tactics_row_club(ts, opp);
     let mut b_team = false;
     loop {
-        for k in 0..0x32usize {
+        for k in 0..0x32u32 {
             let other = read_usize(club + club::SQUAD + k * 4);
             if other == 0 || other == player {
                 continue;
             }
             let mut name = [0u8; 0xc8];
-            exe::database_format_staff_name(other, name.as_mut_ptr() as usize, 0xc8, 5);
+            exe::database_format_staff_name(other, name.as_mut_ptr() as u32, 0xc8, 5);
             if exe::utils_string_compare(name.as_ptr(), outp as *const u8, 1, 0) == 0 {
                 covered!("tel15_3 short name shared: the long name");
-                let again: unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32, u32) -> u32 = core::mem::transmute(tactics_screen_fns::GET_SLOT_PLAYER_NAME_TEXT);
+                let again: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32) -> u32 = core::mem::transmute(tactics_screen_fns::GET_SLOT_PLAYER_NAME_TEXT as usize);
                 return again(ts, row, out, size, no_fallback, 2, opponent);
             }
         }
@@ -1531,26 +1531,26 @@ pub(crate) unsafe extern "thiscall" fn get_slot_player_name_text(ts: usize, row:
 /// comes from `get_slot_number_text` without the fallback, the name from `get_slot_player_name_text` with it (both
 /// into 200-byte buffers, for the opponent's row when `opponent`). Returns 1.
 /// Original: `Tactics_Screen::get_slot_number_and_name_text` (0x8aa830, tactics_screens.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn get_slot_number_and_name_text(ts: usize, row: u32, out: u32, size: u32, format: u32, opponent: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn get_slot_number_and_name_text(ts: u32, row: u32, out: u32, size: u32, format: u32, opponent: u32) -> u32 {
     if !(0..=0x13).contains(&(row as u8 as i8)) || out == 0 || (size as i32) < 0x64 {
         tel26_error_box(TACTICS_SCREENS_CPP, 0x1b6c);
         return 0;
     }
     covered!("tel15_3 number and name text");
     let (mut number, mut name) = ([0u8; 0xc8], [0u8; 0xc8]);
-    let number_text: unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32) -> u32 = core::mem::transmute(tactics_screen_fns::GET_SLOT_NUMBER_TEXT);
+    let number_text: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32) -> u32 = core::mem::transmute(tactics_screen_fns::GET_SLOT_NUMBER_TEXT as usize);
     number_text(ts, row, number.as_mut_ptr() as u32, 0xc8, 1, opponent);
-    let name_text: unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32, u32) -> u32 = core::mem::transmute(tactics_screen_fns::GET_SLOT_PLAYER_NAME_TEXT);
+    let name_text: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32) -> u32 = core::mem::transmute(tactics_screen_fns::GET_SLOT_PLAYER_NAME_TEXT as usize);
     name_text(ts, row, name.as_mut_ptr() as u32, 0xc8, 0, format, opponent);
     if number[0] != 0 {
         if name[0] != 0 {
-            let f: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
-            f(out as usize, 0x98f0b8, number.as_ptr(), name.as_ptr());
+            let f: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
+            f(out as u32, 0x98f0b8, number.as_ptr(), name.as_ptr());
         } else {
-            tactics_copy_string(out as usize, number.as_ptr() as usize);
+            tactics_copy_string(out as u32, number.as_ptr() as u32);
         }
     } else {
-        tactics_copy_string(out as usize, name.as_ptr() as usize);
+        tactics_copy_string(out as u32, name.as_ptr() as u32);
     }
     1
 }
@@ -1561,7 +1561,7 @@ pub(crate) unsafe extern "thiscall" fn get_slot_number_and_name_text(ts: usize, 
 /// match player: a position below 0 counts only when it is -2 (off injured, its previous position given) and no
 /// penalty shoot-out is under way. Outside a match, rows 0..10 are on the pitch at their own index.
 /// Original: `Tactics_Screen::get_slot_pitch_position` (0x8aa9d0, tactics_screens.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn get_slot_pitch_position(ts: usize, row: u32, out: u32, opponent: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn get_slot_pitch_position(ts: u32, row: u32, out: u32, opponent: u32) -> u32 {
     let r = row as u8 as i8;
     if !(0..=0x13).contains(&r) {
         return 0;
@@ -1576,7 +1576,7 @@ pub(crate) unsafe extern "thiscall" fn get_slot_pitch_position(ts: usize, row: u
             return 0;
         }
         if out != 0 {
-            write_i8(out as usize, r);
+            write_i8(out as u32, r);
         }
         return 1;
     }
@@ -1586,10 +1586,10 @@ pub(crate) unsafe extern "thiscall" fn get_slot_pitch_position(ts: usize, row: u
         return 0;
     }
     if out != 0 {
-        write_i8(out as usize, position);
+        write_i8(out as u32, position);
         if position as u8 == 0xfe {
             covered!("tel15_3 pitch position of a player off injured");
-            write_i8(out as usize, mp.previous_position());
+            write_i8(out as u32, mp.previous_position());
         }
     }
     1
@@ -1599,7 +1599,7 @@ pub(crate) unsafe extern "thiscall" fn get_slot_pitch_position(ts: usize, row: u
 ///
 /// A row out of 0..19 shows the error box of line 0x1bfe and returns 0; outside a live match, 0.
 /// Original: `Tactics_Screen::is_slot_on_bench` (0x8aaaa0, tactics_screens.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn is_slot_on_bench(ts: usize, row: u32, opponent: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn is_slot_on_bench(ts: u32, row: u32, opponent: u32) -> u32 {
     let r = row as u8 as i8;
     if !(0..=0x13).contains(&r) {
         tel26_error_box(TACTICS_SCREENS_CPP, 0x1bfe);
@@ -1615,7 +1615,7 @@ pub(crate) unsafe extern "thiscall" fn is_slot_on_bench(ts: usize, row: u32, opp
 ///
 /// A row out of 0..19 shows the error box of line 0x1c31 and returns 0; outside a live match or for an empty row, 0.
 /// Original: `Tactics_Screen::get_slot_yellow_cards` (0x8aabb0, tactics_screens.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn get_slot_yellow_cards(ts: usize, row: u32, opponent: u32) -> u8 {
+pub(crate) unsafe extern "thiscall" fn get_slot_yellow_cards(ts: u32, row: u32, opponent: u32) -> u8 {
     let r = row as u8 as i8;
     if !(0..=0x13).contains(&r) {
         tel26_error_box(TACTICS_SCREENS_CPP, 0x1c31);
@@ -1631,7 +1631,7 @@ pub(crate) unsafe extern "thiscall" fn get_slot_yellow_cards(ts: usize, row: u32
 ///
 /// A row out of 0..19 shows the error box of line 0x1c64 and returns 0; outside a live match or for an empty row, 0.
 /// Original: `Tactics_Screen::get_slot_red_cards` (0x8aacb0, tactics_screens.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn get_slot_red_cards(ts: usize, row: u32, opponent: u32) -> u8 {
+pub(crate) unsafe extern "thiscall" fn get_slot_red_cards(ts: u32, row: u32, opponent: u32) -> u8 {
     let r = row as u8 as i8;
     if !(0..=0x13).contains(&r) {
         tel26_error_box(TACTICS_SCREENS_CPP, 0x1c64);
@@ -1653,14 +1653,14 @@ pub(crate) unsafe extern "thiscall" fn get_slot_red_cards(ts: usize, row: u32, o
 /// Defect of the original: the text goes into the shared text buffer (`JOB_TEXT`), not into `out`, which stays
 /// empty; the only caller passes `JOB_TEXT` as `out`.
 /// Original: `Tactics_Screen::get_slot_match_status_text` (0x8aadb0, tactics_screens.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn get_slot_match_status_text(ts: usize, row: u32, out: u32, size: u32, colour: u32, opponent: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn get_slot_match_status_text(ts: u32, row: u32, out: u32, size: u32, colour: u32, opponent: u32) -> u32 {
     let r = row as u8 as i8;
     if !(0..=0x13).contains(&r) || out == 0 || (size as i32) < 0x14 || colour == 0 {
         tel26_error_box(TACTICS_SCREENS_CPP, 0x1c9a);
         return 0;
     }
-    write_u8(out as usize, 0);
-    write_u16(colour as usize, read_u16(JOB_COLOUR_BDEA));
+    write_u8(out as u32, 0);
+    write_u16(colour as u32, read_u16(JOB_COLOUR_BDEA));
     if opponent != 0 && read_usize(ts + tactics_screen_state::OPPONENT) == 0 {
         return 0;
     }
@@ -1668,15 +1668,15 @@ pub(crate) unsafe extern "thiscall" fn get_slot_match_status_text(ts: usize, row
     if read_u8(mp + match_player::POSITION) == 0xfb {
         return 1;
     }
-    let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
-    let statuses = [(match_player::INJURY_MINUTE, 0xa16a68usize, TACTICS_COLOUR_3154), (match_player::MINUTE_LEFT_PITCH, 0xa16a54, TACTICS_COLOUR_3154),
+    let text: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
+    let statuses = [(match_player::INJURY_MINUTE, 0xa16a68u32, TACTICS_COLOUR_3154), (match_player::MINUTE_LEFT_PITCH, 0xa16a54, TACTICS_COLOUR_3154),
                     (match_player::MINUTE_OFF, 0xa16a40, TACTICS_COLOUR_3154), (match_player::MINUTE_ON, 0xa16a2c, JOB_COLOUR_BDD4)];
     for (field, format, shade) in statuses {
         let minute = read_i8(mp + field);
         if minute > -1 {
             covered!("tel15_3 a row's match status");
             text(JOB_TEXT, format, minute as i32 + 1);
-            write_u16(colour as usize, read_u16(shade));
+            write_u16(colour as u32, read_u16(shade));
             return 1;
         }
     }
@@ -1684,8 +1684,8 @@ pub(crate) unsafe extern "thiscall" fn get_slot_match_status_text(ts: usize, row
 }
 
 /// Comparer for `set_formation_slot_coordinate`.
-pub(crate) unsafe extern "thiscall" fn compare_set_formation_slot_coordinate(ts: usize, slot: u32, coordinate: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32) -> u32>(IDX_SET_FORMATION_SLOT_COORDINATE);
+pub(crate) unsafe extern "thiscall" fn compare_set_formation_slot_coordinate(ts: u32, slot: u32, coordinate: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_SET_FORMATION_SLOT_COORDINATE as u32);
     if !(0..=10).contains(&(slot as u8 as i8)) {
         return o(ts, slot, coordinate); // simplification: the box, original only
     }
@@ -1693,8 +1693,8 @@ pub(crate) unsafe extern "thiscall" fn compare_set_formation_slot_coordinate(ts:
 }
 
 /// Comparer for `is_formation_slot_customised`.
-pub(crate) unsafe extern "thiscall" fn compare_is_formation_slot_customised(ts: usize, slot: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32) -> u32>(IDX_IS_FORMATION_SLOT_CUSTOMISED);
+pub(crate) unsafe extern "thiscall" fn compare_is_formation_slot_customised(ts: u32, slot: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_IS_FORMATION_SLOT_CUSTOMISED as u32);
     if !(0..=10).contains(&(slot as u8 as i8)) {
         return o(ts, slot); // simplification: the box, original only
     }
@@ -1702,8 +1702,8 @@ pub(crate) unsafe extern "thiscall" fn compare_is_formation_slot_customised(ts: 
 }
 
 /// Comparer for `set_slot_marking_type`.
-pub(crate) unsafe extern "thiscall" fn compare_set_slot_marking_type(ts: usize, slot: u32, marking: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32) -> u32>(IDX_SET_SLOT_MARKING_TYPE);
+pub(crate) unsafe extern "thiscall" fn compare_set_slot_marking_type(ts: u32, slot: u32, marking: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_SET_SLOT_MARKING_TYPE as u32);
     if !(0..=10).contains(&(slot as u8 as i8)) {
         return o(ts, slot, marking); // simplification: the box, original only
     }
@@ -1711,8 +1711,8 @@ pub(crate) unsafe extern "thiscall" fn compare_set_slot_marking_type(ts: usize, 
 }
 
 /// Comparer for `set_slot_marking_target`.
-pub(crate) unsafe extern "thiscall" fn compare_set_slot_marking_target(ts: usize, slot: u32, target: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32) -> u32>(IDX_SET_SLOT_MARKING_TARGET);
+pub(crate) unsafe extern "thiscall" fn compare_set_slot_marking_target(ts: u32, slot: u32, target: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_SET_SLOT_MARKING_TARGET as u32);
     if !(0..=10).contains(&(slot as u8 as i8)) {
         return o(ts, slot, target); // simplification: the box, original only
     }
@@ -1720,45 +1720,45 @@ pub(crate) unsafe extern "thiscall" fn compare_set_slot_marking_target(ts: usize
 }
 
 /// Comparer for `get_slot_number_text`.
-pub(crate) unsafe extern "thiscall" fn compare_get_slot_number_text(ts: usize, row: u32, out: u32, size: u32, no_fallback: u32, opponent: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32) -> u32>(IDX_GET_SLOT_NUMBER_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_get_slot_number_text(ts: u32, row: u32, out: u32, size: u32, no_fallback: u32, opponent: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32) -> u32>(IDX_GET_SLOT_NUMBER_TEXT as u32);
     if !(0..=0x13).contains(&(row as u8 as i8)) || out == 0 || (size as i32) < 0xa {
         return o(ts, row, out, size, no_fallback, opponent); // simplification: the box, original only
     }
-    compare_tactics_method("get_slot_number_text", &[(out as usize, size.min(0x100) as usize)], || o(ts, row, out, size, no_fallback, opponent),
+    compare_tactics_method("get_slot_number_text", &[(out as u32, size.min(0x100) as u32)], || o(ts, row, out, size, no_fallback, opponent),
                            || get_slot_number_text(ts, row, out, size, no_fallback, opponent))
 }
 
 /// Comparer for `get_slot_player_name_text`.
-pub(crate) unsafe extern "thiscall" fn compare_get_slot_player_name_text(ts: usize, row: u32, out: u32, size: u32, no_fallback: u32, format: u32, opponent: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32, u32) -> u32>(IDX_GET_SLOT_PLAYER_NAME_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_get_slot_player_name_text(ts: u32, row: u32, out: u32, size: u32, no_fallback: u32, format: u32, opponent: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32) -> u32>(IDX_GET_SLOT_PLAYER_NAME_TEXT as u32);
     if !(0..=0x13).contains(&(row as u8 as i8)) || out == 0 || (size as i32) < 0x64 {
         return o(ts, row, out, size, no_fallback, format, opponent); // simplification: the box, original only
     }
-    compare_tactics_method("get_slot_player_name_text", &[(out as usize, size.min(0x100) as usize)], || o(ts, row, out, size, no_fallback, format, opponent),
+    compare_tactics_method("get_slot_player_name_text", &[(out as u32, size.min(0x100) as u32)], || o(ts, row, out, size, no_fallback, format, opponent),
                            || get_slot_player_name_text(ts, row, out, size, no_fallback, format, opponent))
 }
 
 /// Comparer for `get_slot_number_and_name_text`.
-pub(crate) unsafe extern "thiscall" fn compare_get_slot_number_and_name_text(ts: usize, row: u32, out: u32, size: u32, format: u32, opponent: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32) -> u32>(IDX_GET_SLOT_NUMBER_AND_NAME_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_get_slot_number_and_name_text(ts: u32, row: u32, out: u32, size: u32, format: u32, opponent: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32) -> u32>(IDX_GET_SLOT_NUMBER_AND_NAME_TEXT as u32);
     if !(0..=0x13).contains(&(row as u8 as i8)) || out == 0 || (size as i32) < 0x64 {
         return o(ts, row, out, size, format, opponent); // simplification: the box, original only
     }
-    compare_tactics_method("get_slot_number_and_name_text", &[(out as usize, size.min(0x100) as usize)], || o(ts, row, out, size, format, opponent),
+    compare_tactics_method("get_slot_number_and_name_text", &[(out as u32, size.min(0x100) as u32)], || o(ts, row, out, size, format, opponent),
                            || get_slot_number_and_name_text(ts, row, out, size, format, opponent))
 }
 
 /// Comparer for `get_slot_pitch_position`.
-pub(crate) unsafe extern "thiscall" fn compare_get_slot_pitch_position(ts: usize, row: u32, out: u32, opponent: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32) -> u32>(IDX_GET_SLOT_PITCH_POSITION);
-    let reg: &[(usize, usize)] = if out != 0 { &[(out as usize, 1)] } else { &[] };
+pub(crate) unsafe extern "thiscall" fn compare_get_slot_pitch_position(ts: u32, row: u32, out: u32, opponent: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32) -> u32>(IDX_GET_SLOT_PITCH_POSITION as u32);
+    let reg: &[(u32, u32)] = if out != 0 { &[(out as u32, 1)] } else { &[] };
     compare_tactics_method("get_slot_pitch_position", reg, || o(ts, row, out, opponent), || get_slot_pitch_position(ts, row, out, opponent))
 }
 
 /// Comparer for `is_slot_on_bench`.
-pub(crate) unsafe extern "thiscall" fn compare_is_slot_on_bench(ts: usize, row: u32, opponent: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32) -> u32>(IDX_IS_SLOT_ON_BENCH);
+pub(crate) unsafe extern "thiscall" fn compare_is_slot_on_bench(ts: u32, row: u32, opponent: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_IS_SLOT_ON_BENCH as u32);
     if !(0..=0x13).contains(&(row as u8 as i8)) {
         return o(ts, row, opponent); // simplification: the box, original only
     }
@@ -1766,8 +1766,8 @@ pub(crate) unsafe extern "thiscall" fn compare_is_slot_on_bench(ts: usize, row: 
 }
 
 /// Comparer for `get_slot_yellow_cards`.
-pub(crate) unsafe extern "thiscall" fn compare_get_slot_yellow_cards(ts: usize, row: u32, opponent: u32) -> u8 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32) -> u8>(IDX_GET_SLOT_YELLOW_CARDS);
+pub(crate) unsafe extern "thiscall" fn compare_get_slot_yellow_cards(ts: u32, row: u32, opponent: u32) -> u8 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u8>(IDX_GET_SLOT_YELLOW_CARDS as u32);
     if !(0..=0x13).contains(&(row as u8 as i8)) {
         return o(ts, row, opponent); // simplification: the box, original only
     }
@@ -1775,8 +1775,8 @@ pub(crate) unsafe extern "thiscall" fn compare_get_slot_yellow_cards(ts: usize, 
 }
 
 /// Comparer for `get_slot_red_cards`.
-pub(crate) unsafe extern "thiscall" fn compare_get_slot_red_cards(ts: usize, row: u32, opponent: u32) -> u8 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32) -> u8>(IDX_GET_SLOT_RED_CARDS);
+pub(crate) unsafe extern "thiscall" fn compare_get_slot_red_cards(ts: u32, row: u32, opponent: u32) -> u8 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u8>(IDX_GET_SLOT_RED_CARDS as u32);
     if !(0..=0x13).contains(&(row as u8 as i8)) {
         return o(ts, row, opponent); // simplification: the box, original only
     }
@@ -1784,12 +1784,12 @@ pub(crate) unsafe extern "thiscall" fn compare_get_slot_red_cards(ts: usize, row
 }
 
 /// Comparer for `get_slot_match_status_text`: over `out`, the colour and the shared text.
-pub(crate) unsafe extern "thiscall" fn compare_get_slot_match_status_text(ts: usize, row: u32, out: u32, size: u32, colour: u32, opponent: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32) -> u32>(IDX_GET_SLOT_MATCH_STATUS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_get_slot_match_status_text(ts: u32, row: u32, out: u32, size: u32, colour: u32, opponent: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32) -> u32>(IDX_GET_SLOT_MATCH_STATUS_TEXT as u32);
     if !(0..=0x13).contains(&(row as u8 as i8)) || out == 0 || (size as i32) < 0x14 || colour == 0 {
         return o(ts, row, out, size, colour, opponent); // simplification: the box, original only
     }
-    compare_tactics_method("get_slot_match_status_text", &[(out as usize, 1), (colour as usize, 2), (JOB_TEXT, 0x40)], || o(ts, row, out, size, colour, opponent),
+    compare_tactics_method("get_slot_match_status_text", &[(out as u32, 1), (colour as u32, 2), (JOB_TEXT, 0x40)], || o(ts, row, out, size, colour, opponent),
                            || get_slot_match_status_text(ts, row, out, size, colour, opponent))
 }
 
@@ -1801,7 +1801,7 @@ pub(crate) unsafe extern "thiscall" fn compare_get_slot_match_status_text(ts: us
 /// `Tactics::get_selected_player` with the reserve flag): -1 (0xff) while injured (`Injury::get_player_injury_status`
 /// 2), else `Injury::get_condition` in percent; 0 with a match record or no player. The zero returns only clear al.
 /// Original: `Tactics_Screen::get_slot_condition` (0x8aafd0, tactics_screens.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn get_slot_condition(ts: usize, row: u32, opponent: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn get_slot_condition(ts: u32, row: u32, opponent: u32) -> u32 {
     let r = row as u8 as i8;
     if !(0..=0x13).contains(&r) {
         tel26_error_box(TACTICS_SCREENS_CPP, 0x1cf0);
@@ -1823,7 +1823,7 @@ pub(crate) unsafe extern "thiscall" fn get_slot_condition(ts: usize, row: u32, o
         return 0;
     }
     let staff = if opp {
-        read_usize(ts + tactics_screen_state::OPPONENT_LINEUP + r as usize * 4)
+        read_usize(ts + tactics_screen_state::OPPONENT_LINEUP + r as u32 * 4)
     } else {
         exe::tactics_get_selected_player(read_usize(G_TACTICS), read_usize(ts + tactics_screen::CLUB), row, read_u32(ts + tactics_screen_state::RESERVE) as i32)
     };
@@ -1843,7 +1843,7 @@ pub(crate) unsafe extern "thiscall" fn get_slot_condition(ts: usize, row: u32, o
 /// A row out of 0..19 shows the error box of line 0x1d38 and returns 0; outside a live match, for an empty row or an
 /// unused substitute (-1), 0.
 /// Original: `Tactics_Screen::get_slot_match_rating` (0x8ab150, tactics_screens.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn get_slot_match_rating(ts: usize, row: u32, opponent: u32) -> u8 {
+pub(crate) unsafe extern "thiscall" fn get_slot_match_rating(ts: u32, row: u32, opponent: u32) -> u8 {
     let r = row as u8 as i8;
     if !(0..=0x13).contains(&r) {
         tel26_error_box(TACTICS_SCREENS_CPP, 0x1d38);
@@ -1859,7 +1859,7 @@ pub(crate) unsafe extern "thiscall" fn get_slot_match_rating(ts: usize, row: u32
 ///
 /// A row out of 0..19 shows the error box of line 0x1d6f and returns 0; outside a live match or for an empty row, 0.
 /// Original: `Tactics_Screen::get_slot_goals` (0x8ab260, tactics_screens.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn get_slot_goals(ts: usize, row: u32, opponent: u32) -> u8 {
+pub(crate) unsafe extern "thiscall" fn get_slot_goals(ts: u32, row: u32, opponent: u32) -> u8 {
     let r = row as u8 as i8;
     if !(0..=0x13).contains(&r) {
         tel26_error_box(TACTICS_SCREENS_CPP, 0x1d6f);
@@ -1877,7 +1877,7 @@ pub(crate) unsafe extern "thiscall" fn get_slot_goals(ts: usize, row: u32, oppon
 /// A row out of 0..19 shows the error box of line 0x1da3 and returns 0; outside a live match, for an empty row or a
 /// row without a staff, 0.
 /// Original: `Tactics_Screen::is_slot_man_of_the_match` (0x8ab360, tactics_screens.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn is_slot_man_of_the_match(ts: usize, row: u32, opponent: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn is_slot_man_of_the_match(ts: u32, row: u32, opponent: u32) -> u32 {
     let r = row as u8 as i8;
     if !(0..=0x13).contains(&r) {
         tel26_error_box(TACTICS_SCREENS_CPP, 0x1da3);
@@ -1899,7 +1899,7 @@ pub(crate) unsafe extern "thiscall" fn is_slot_man_of_the_match(ts: usize, row: 
 /// match player's staff (0 for an empty row). Otherwise the opponent's predicted line-up or the club's selected
 /// player (`Tactics::get_selected_player` with the reserve flag).
 /// Original: `Tactics_Screen::get_slot_player` (0x8ab480, tactics_screens.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn get_slot_player(ts: usize, row: u32, opponent: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn get_slot_player(ts: u32, row: u32, opponent: u32) -> u32 {
     let r = row as u8 as i8;
     if !(0..=0x13).contains(&r) {
         tel26_error_box(TACTICS_SCREENS_CPP, 0x1dde);
@@ -1918,7 +1918,7 @@ pub(crate) unsafe extern "thiscall" fn get_slot_player(ts: usize, row: u32, oppo
         if id < 0 || id >= read_i32(G_STAFF_COUNT) {
             return 0;
         }
-        let staff = read_usize(G_STAFF_TABLE) + id as usize * staff::SIZE;
+        let staff = read_usize(G_STAFF_TABLE) + id as u32 * staff::SIZE;
         if exe::database_staff_matches_names(staff, read_u32(rr + match_record_row::FIRST_NAME_ID), read_u32(rr + match_record_row::SECOND_NAME_ID), read_u32(rr + match_record_row::COMMON_NAME_ID), rr + match_record_row::DATE_OF_BIRTH) == 0 {
             return 0;
         }
@@ -1933,7 +1933,7 @@ pub(crate) unsafe extern "thiscall" fn get_slot_player(ts: usize, row: u32, oppo
         return mp.staff().addr();
     }
     if opp {
-        return read_usize(ts + tactics_screen_state::OPPONENT_LINEUP + r as usize * 4);
+        return read_usize(ts + tactics_screen_state::OPPONENT_LINEUP + r as u32 * 4);
     }
     exe::tactics_get_selected_player(read_usize(G_TACTICS), read_usize(ts + tactics_screen::CLUB), row, read_u32(ts + tactics_screen_state::RESERVE) as i32)
 }
@@ -1945,7 +1945,7 @@ pub(crate) unsafe extern "thiscall" fn get_slot_player(ts: usize, row: u32, oppo
 /// opponent. `pending` is cleared first. Outside a live match the row is the position itself; in a live match the
 /// first of the 20 rows whose match player holds the position.
 /// Original: `Tactics_Screen::find_slot_at_position` (0x8ab670, tactics_screens.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn find_slot_at_position(ts: usize, position: u32, pending: u32, opponent: u32) -> u8 {
+pub(crate) unsafe extern "thiscall" fn find_slot_at_position(ts: u32, position: u32, pending: u32, opponent: u32) -> u8 {
     let p = position as u8 as i8;
     if !(0..=10).contains(&p) {
         tel26_error_box(TACTICS_SCREENS_CPP, 0x1e2b);
@@ -1955,7 +1955,7 @@ pub(crate) unsafe extern "thiscall" fn find_slot_at_position(ts: usize, position
     if opp && read_usize(ts + tactics_screen_state::OPPONENT) == 0 {
         return 0xff;
     }
-    write_u32(pending as usize, 0);
+    write_u32(pending as u32, 0);
     if read_usize(ts + tactics_screen::MATCH) == 0 {
         return p as u8;
     }
@@ -1967,7 +1967,7 @@ pub(crate) unsafe extern "thiscall" fn find_slot_at_position(ts: usize, position
         }
         if at as u8 == 0xfe && mp.previous_position() == p {
             covered!("tel15_4 position of a player off injured");
-            write_u32(pending as usize, 1);
+            write_u32(pending as u32, 1);
             return row as u8;
         }
     }
@@ -1983,7 +1983,7 @@ pub(crate) unsafe extern "thiscall" fn find_slot_at_position(ts: usize, position
 /// copy, the team data marked changed and 1 returned; anything else returns 0. Outside a live match, two rows of the
 /// eleven swap their slots the same way; any other pair returns 0.
 /// Original: `Tactics_Screen::swap_slots` (0x8ab7e0, tactics_screens.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn swap_slots(ts: usize, a: u32, b: u32, opponent: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn swap_slots(ts: u32, a: u32, b: u32, opponent: u32) -> u32 {
     let (ra, rb) = (a as u8 as i8, b as u8 as i8);
     if !(0..=0x13).contains(&ra) || !(0..=0x13).contains(&rb) {
         tel26_error_box(TACTICS_SCREENS_CPP, 0x1e79);
@@ -2021,7 +2021,7 @@ pub(crate) unsafe extern "thiscall" fn swap_slots(ts: usize, a: u32, b: u32, opp
     }
     covered!("tel15_4 swap two slots in a match");
     tactics_save_undo(ts);
-    let slot = |mp: usize, c: i8| if c as u8 == 0xfe { read_i8(mp + match_player::PREVIOUS_POSITION) } else { c };
+    let slot = |mp: u32, c: i8| if c as u8 == 0xfe { read_i8(mp + match_player::PREVIOUS_POSITION) } else { c };
     tactics_screen_calls::call2(0x5b2f30, fm, slot(pa, ca) as u8 as u32, slot(pb, cb) as u8 as u32);
     write_u32(ts + tactics_screen_state::TEAM_DATA_CHANGED, 1);
     1
@@ -2033,7 +2033,7 @@ pub(crate) unsafe extern "thiscall" fn swap_slots(ts: usize, a: u32, b: u32, opp
 /// A row out of 0..19 shows the error box of line 0x1ee5 and returns -1; outside a live match or for the opponent's
 /// row without an opponent, -1.
 /// Original: `Tactics_Screen::get_slot_marking_target_row` (0x8aba70, tactics_screens.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn get_slot_marking_target_row(ts: usize, row: u32, opponent: u32) -> u8 {
+pub(crate) unsafe extern "thiscall" fn get_slot_marking_target_row(ts: u32, row: u32, opponent: u32) -> u8 {
     if !(0..=0x13).contains(&(row as u8 as i8)) {
         tel26_error_box(TACTICS_SCREENS_CPP, 0x1ee5);
         return 0xff;
@@ -2057,7 +2057,7 @@ pub(crate) unsafe extern "thiscall" fn get_slot_marking_target_row(ts: usize, ro
 /// (`Formation::get_marking_target`); bit 0x10: the player of the row the match assigns
 /// (`get_slot_marking_target_row`, on the other side).
 /// Original: `Tactics_Screen::get_slot_marked_player` (0x8abb50, tactics_screens.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn get_slot_marked_player(ts: usize, row: u32, opponent: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn get_slot_marked_player(ts: u32, row: u32, opponent: u32) -> u32 {
     if !(0..=0x13).contains(&(row as u8 as i8)) {
         tel26_error_box(TACTICS_SCREENS_CPP, 0x1f11);
         return 0;
@@ -2079,7 +2079,7 @@ pub(crate) unsafe extern "thiscall" fn get_slot_marked_player(ts: usize, row: u3
     }
     if marking & 8 != 0 {
         covered!("tel15_4 marked player: the set target");
-        return tactics_screen_calls::call1(0x5b58e0, fm, place as u32) as usize;
+        return tactics_screen_calls::call1(0x5b58e0, fm, place as u32) as u32;
     }
     if marking & 0x10 == 0 {
         return 0;
@@ -2089,7 +2089,7 @@ pub(crate) unsafe extern "thiscall" fn get_slot_marked_player(ts: usize, row: u3
         return 0;
     }
     covered!("tel15_4 marked player: the match's target");
-    tactics_screen_calls::call2(tactics_screen_fns::GET_SLOT_PLAYER, ts, target as u8 as u32, (opponent == 0) as u32) as usize
+    tactics_screen_calls::call2(tactics_screen_fns::GET_SLOT_PLAYER, ts, target as u8 as u32, (opponent == 0) as u32) as u32
 }
 
 /// The opposing player who man-marks a row's player, or 0.
@@ -2098,7 +2098,7 @@ pub(crate) unsafe extern "thiscall" fn get_slot_marked_player(ts: usize, row: u3
 /// off the pitch or has no player. Otherwise the player of the first row of the other side on the pitch whose marked
 /// player (`get_slot_marked_player`) is this row's.
 /// Original: `Tactics_Screen::get_slot_marker` (0x8abd00, tactics_screens.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn get_slot_marker(ts: usize, row: u32, opponent: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn get_slot_marker(ts: u32, row: u32, opponent: u32) -> u32 {
     if !(0..=0x13).contains(&(row as u8 as i8)) {
         tel26_error_box(TACTICS_SCREENS_CPP, 0x1f56);
         return 0;
@@ -2109,16 +2109,16 @@ pub(crate) unsafe extern "thiscall" fn get_slot_marker(ts: usize, row: u32, oppo
     if tactics_screen_calls::call3(tactics_screen_fns::GET_SLOT_PITCH_POSITION, ts, row, 0, opponent) == 0 {
         return 0;
     }
-    let me = tactics_screen_calls::call2(tactics_screen_fns::GET_SLOT_PLAYER, ts, row, opponent) as usize;
+    let me = tactics_screen_calls::call2(tactics_screen_fns::GET_SLOT_PLAYER, ts, row, opponent) as u32;
     if me == 0 {
         return 0;
     }
     let other = (opponent == 0) as u32;
     for k in 0..0x14u32 {
         if tactics_screen_calls::call3(tactics_screen_fns::GET_SLOT_PITCH_POSITION, ts, k, 0, other) != 0
-            && tactics_screen_calls::call2(0x8abb50, ts, k, other) as usize == me {
+            && tactics_screen_calls::call2(0x8abb50, ts, k, other) as u32 == me {
             covered!("tel15_4 the marker of a row");
-            return tactics_screen_calls::call2(tactics_screen_fns::GET_SLOT_PLAYER, ts, k, other) as usize;
+            return tactics_screen_calls::call2(tactics_screen_fns::GET_SLOT_PLAYER, ts, k, other) as u32;
         }
     }
     0
@@ -2133,7 +2133,7 @@ pub(crate) unsafe extern "thiscall" fn get_slot_marker(ts: usize, row: u32, oppo
 /// `SUBS_MADE`). Then the marks: `on` comes on at the match minute in the position of the player going off, who is
 /// substituted off (-4, `MINUTE_OFF`, `SUBSTITUTED_OFF`). The team data is marked changed; returns 1.
 /// Original: `Tactics_Screen::queue_substitution` (0x8ac100, tactics_screens.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn queue_substitution(ts: usize, on: u32, off: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn queue_substitution(ts: u32, on: u32, off: u32) -> u32 {
     let (on, mut off) = (on as u8 as i8, off as u8 as i8);
     if !(0..=0x13).contains(&on) || !(0..=0x13).contains(&off) {
         tel26_error_box(TACTICS_SCREENS_CPP, 0x1fde);
@@ -2146,20 +2146,20 @@ pub(crate) unsafe extern "thiscall" fn queue_substitution(ts: usize, on: u32, of
     tactics_save_undo(ts);
     let (ons, offs) = (ts + tactics_screen::SUB_ON_ROWS, ts + tactics_screen::SUB_OFF_ROWS);
     let made = read_i8(ts + tactics_screen::SUBS_MADE);
-    let queued = (0..made.max(0)).find(|&k| read_i8(ons + k as usize) == off);
+    let queued = (0..made.max(0)).find(|&k| read_i8(ons + k as u32) == off);
     match queued {
         Some(k) => {
             covered!("tel15_4 a queued substitution replaced");
-            for row in [read_i8(ons + k as usize), read_i8(offs + k as usize)] {
+            for row in [read_i8(ons + k as u32), read_i8(offs + k as u32)] {
                 core::ptr::copy(tactics_row_live_player(ts, row) as *const u8, tactics_row_match_player(ts, row, false) as *mut u8, 0x1be);
             }
-            write_i8(ons + k as usize, on);
-            off = read_i8(offs + k as usize);
+            write_i8(ons + k as u32, on);
+            off = read_i8(offs + k as u32);
         }
         None => {
             covered!("tel15_4 a substitution queued");
-            write_i8(ons + made as usize, on);
-            write_i8(offs + read_i8(ts + tactics_screen::SUBS_MADE) as usize, off);
+            write_i8(ons + made as u32, on);
+            write_i8(offs + read_i8(ts + tactics_screen::SUBS_MADE) as u32, off);
             write_i8(ts + tactics_screen::SUBS_MADE, read_i8(ts + tactics_screen::SUBS_MADE).wrapping_add(1));
         }
     }
@@ -2181,7 +2181,7 @@ pub(crate) unsafe extern "thiscall" fn queue_substitution(ts: usize, on: u32, of
 /// 0x20d7 (the player going off was injured) or 0x1f5b (`Match_Events::add_event` with both rows and the side).
 /// Returns 1.
 /// Original: `Tactics_Screen::apply_substitution` (0x8ac3d0, tactics_screens.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn apply_substitution(ts: usize, on: u32, off: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn apply_substitution(ts: u32, on: u32, off: u32) -> u32 {
     let (ron, roff) = (on as u8 as i8, off as u8 as i8);
     if !(0..=0x13).contains(&ron) || !(0..=0x13).contains(&roff) {
         tel26_error_box(TACTICS_SCREENS_CPP, 0x2055);
@@ -2200,16 +2200,16 @@ pub(crate) unsafe extern "thiscall" fn apply_substitution(ts: usize, on: u32, of
     write_i8(poff + match_player::MINUTE_OFF, read_i8(pon + match_player::MINUTE_ON));
     write_u8(poff + match_player::SUBSTITUTED_OFF, 1);
     let side = read_u8(ts + tactics_screen::SIDE);
-    let manager = (m as isize + engine::MATCH_MANAGERS as isize + side as i8 as isize * 0xd0) as usize;
+    let manager = (m as i32 + engine::MATCH_MANAGERS as i32 + side as i8 as i32 * 0xd0) as u32;
     write_u8(manager + match_manager::SUBSTITUTIONS_LEFT, read_u8(manager + match_manager::SUBSTITUTIONS_LEFT).wrapping_sub(1));
     let event: u32 = if read_i8(poff + match_player::INJURY_MINUTE) > -1 { 0x20d7 } else { 0x1f5b };
-    exe::match_events_add_event(read_usize(m + engine::COMMENTATOR), event, (m) as usize as u32, on, side as u32, off, side as u32, 0);
+    exe::match_events_add_event(read_usize(m + engine::COMMENTATOR), event, (m) as u32 as u32, on, side as u32, off, side as u32, 0);
     1
 }
 
 /// Comparer for `get_slot_condition` (al only when the original clears just al).
-pub(crate) unsafe extern "thiscall" fn compare_get_slot_condition(ts: usize, row: u32, opponent: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32) -> u32>(IDX_GET_SLOT_CONDITION);
+pub(crate) unsafe extern "thiscall" fn compare_get_slot_condition(ts: u32, row: u32, opponent: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_GET_SLOT_CONDITION as u32);
     if !(0..=0x13).contains(&(row as u8 as i8)) {
         return o(ts, row, opponent); // simplification: the box, original only
     }
@@ -2219,8 +2219,8 @@ pub(crate) unsafe extern "thiscall" fn compare_get_slot_condition(ts: usize, row
 }
 
 /// Comparer for `get_slot_match_rating`.
-pub(crate) unsafe extern "thiscall" fn compare_get_slot_match_rating(ts: usize, row: u32, opponent: u32) -> u8 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32) -> u8>(IDX_GET_SLOT_MATCH_RATING);
+pub(crate) unsafe extern "thiscall" fn compare_get_slot_match_rating(ts: u32, row: u32, opponent: u32) -> u8 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u8>(IDX_GET_SLOT_MATCH_RATING as u32);
     if !(0..=0x13).contains(&(row as u8 as i8)) {
         return o(ts, row, opponent); // simplification: the box, original only
     }
@@ -2228,8 +2228,8 @@ pub(crate) unsafe extern "thiscall" fn compare_get_slot_match_rating(ts: usize, 
 }
 
 /// Comparer for `get_slot_goals`.
-pub(crate) unsafe extern "thiscall" fn compare_get_slot_goals(ts: usize, row: u32, opponent: u32) -> u8 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32) -> u8>(IDX_GET_SLOT_GOALS);
+pub(crate) unsafe extern "thiscall" fn compare_get_slot_goals(ts: u32, row: u32, opponent: u32) -> u8 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u8>(IDX_GET_SLOT_GOALS as u32);
     if !(0..=0x13).contains(&(row as u8 as i8)) {
         return o(ts, row, opponent); // simplification: the box, original only
     }
@@ -2237,8 +2237,8 @@ pub(crate) unsafe extern "thiscall" fn compare_get_slot_goals(ts: usize, row: u3
 }
 
 /// Comparer for `is_slot_man_of_the_match`.
-pub(crate) unsafe extern "thiscall" fn compare_is_slot_man_of_the_match(ts: usize, row: u32, opponent: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32) -> u32>(IDX_IS_SLOT_MAN_OF_THE_MATCH);
+pub(crate) unsafe extern "thiscall" fn compare_is_slot_man_of_the_match(ts: u32, row: u32, opponent: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_IS_SLOT_MAN_OF_THE_MATCH as u32);
     if !(0..=0x13).contains(&(row as u8 as i8)) {
         return o(ts, row, opponent); // simplification: the box, original only
     }
@@ -2246,8 +2246,8 @@ pub(crate) unsafe extern "thiscall" fn compare_is_slot_man_of_the_match(ts: usiz
 }
 
 /// Comparer for `get_slot_player`.
-pub(crate) unsafe extern "thiscall" fn compare_get_slot_player(ts: usize, row: u32, opponent: u32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32) -> usize>(IDX_GET_SLOT_PLAYER);
+pub(crate) unsafe extern "thiscall" fn compare_get_slot_player(ts: u32, row: u32, opponent: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_GET_SLOT_PLAYER as u32);
     if !(0..=0x13).contains(&(row as u8 as i8)) {
         return o(ts, row, opponent); // simplification: the box, original only
     }
@@ -2255,17 +2255,17 @@ pub(crate) unsafe extern "thiscall" fn compare_get_slot_player(ts: usize, row: u
 }
 
 /// Comparer for `find_slot_at_position`.
-pub(crate) unsafe extern "thiscall" fn compare_find_slot_at_position(ts: usize, position: u32, pending: u32, opponent: u32) -> u8 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32) -> u8>(IDX_FIND_SLOT_AT_POSITION);
+pub(crate) unsafe extern "thiscall" fn compare_find_slot_at_position(ts: u32, position: u32, pending: u32, opponent: u32) -> u8 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32) -> u8>(IDX_FIND_SLOT_AT_POSITION as u32);
     if !(0..=10).contains(&(position as u8 as i8)) || pending == 0 {
         return o(ts, position, pending, opponent); // simplification: the box, original only
     }
-    compare_tactics_method("find_slot_at_position", &[(pending as usize, 4)], || o(ts, position, pending, opponent), || find_slot_at_position(ts, position, pending, opponent))
+    compare_tactics_method("find_slot_at_position", &[(pending as u32, 4)], || o(ts, position, pending, opponent), || find_slot_at_position(ts, position, pending, opponent))
 }
 
 /// Comparer for `swap_slots`.
-pub(crate) unsafe extern "thiscall" fn compare_swap_slots(ts: usize, a: u32, b: u32, opponent: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32) -> u32>(IDX_SWAP_SLOTS);
+pub(crate) unsafe extern "thiscall" fn compare_swap_slots(ts: u32, a: u32, b: u32, opponent: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32) -> u32>(IDX_SWAP_SLOTS as u32);
     if !(0..=0x13).contains(&(a as u8 as i8)) || !(0..=0x13).contains(&(b as u8 as i8)) {
         return o(ts, a, b, opponent); // simplification: the box, original only
     }
@@ -2273,8 +2273,8 @@ pub(crate) unsafe extern "thiscall" fn compare_swap_slots(ts: usize, a: u32, b: 
 }
 
 /// Comparer for `get_slot_marking_target_row`.
-pub(crate) unsafe extern "thiscall" fn compare_get_slot_marking_target_row(ts: usize, row: u32, opponent: u32) -> u8 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32) -> u8>(IDX_GET_SLOT_MARKING_TARGET_ROW);
+pub(crate) unsafe extern "thiscall" fn compare_get_slot_marking_target_row(ts: u32, row: u32, opponent: u32) -> u8 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u8>(IDX_GET_SLOT_MARKING_TARGET_ROW as u32);
     if !(0..=0x13).contains(&(row as u8 as i8)) {
         return o(ts, row, opponent); // simplification: the box, original only
     }
@@ -2282,8 +2282,8 @@ pub(crate) unsafe extern "thiscall" fn compare_get_slot_marking_target_row(ts: u
 }
 
 /// Comparer for `get_slot_marked_player`.
-pub(crate) unsafe extern "thiscall" fn compare_get_slot_marked_player(ts: usize, row: u32, opponent: u32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32) -> usize>(IDX_GET_SLOT_MARKED_PLAYER);
+pub(crate) unsafe extern "thiscall" fn compare_get_slot_marked_player(ts: u32, row: u32, opponent: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_GET_SLOT_MARKED_PLAYER as u32);
     if !(0..=0x13).contains(&(row as u8 as i8)) {
         return o(ts, row, opponent); // simplification: the box, original only
     }
@@ -2291,8 +2291,8 @@ pub(crate) unsafe extern "thiscall" fn compare_get_slot_marked_player(ts: usize,
 }
 
 /// Comparer for `get_slot_marker`.
-pub(crate) unsafe extern "thiscall" fn compare_get_slot_marker(ts: usize, row: u32, opponent: u32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32) -> usize>(IDX_GET_SLOT_MARKER);
+pub(crate) unsafe extern "thiscall" fn compare_get_slot_marker(ts: u32, row: u32, opponent: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_GET_SLOT_MARKER as u32);
     if !(0..=0x13).contains(&(row as u8 as i8)) {
         return o(ts, row, opponent); // simplification: the box, original only
     }
@@ -2300,8 +2300,8 @@ pub(crate) unsafe extern "thiscall" fn compare_get_slot_marker(ts: usize, row: u
 }
 
 /// Comparer for `queue_substitution`.
-pub(crate) unsafe extern "thiscall" fn compare_queue_substitution(ts: usize, on: u32, off: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32) -> u32>(IDX_QUEUE_SUBSTITUTION);
+pub(crate) unsafe extern "thiscall" fn compare_queue_substitution(ts: u32, on: u32, off: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_QUEUE_SUBSTITUTION as u32);
     if !(0..=0x13).contains(&(on as u8 as i8)) || !(0..=0x13).contains(&(off as u8 as i8)) {
         return o(ts, on, off); // simplification: the box, original only
     }
@@ -2309,8 +2309,8 @@ pub(crate) unsafe extern "thiscall" fn compare_queue_substitution(ts: usize, on:
 }
 
 /// Comparer for `apply_substitution`.
-pub(crate) unsafe extern "thiscall" fn compare_apply_substitution(ts: usize, on: u32, off: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32) -> u32>(IDX_APPLY_SUBSTITUTION);
+pub(crate) unsafe extern "thiscall" fn compare_apply_substitution(ts: u32, on: u32, off: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_APPLY_SUBSTITUTION as u32);
     let r = o(ts, on, off);
     if r != 0 {
         let (pon, poff) = (tactics_row_live_player(ts, on as u8 as i8), tactics_row_live_player(ts, off as u8 as i8));
@@ -2345,7 +2345,7 @@ pub(crate) unsafe extern "C" fn tactics_build_team_instructions_dialog() {
     let widths: [u8; 7] = [3, 1, 2, 1, 1, 1, 1];
     let taker_widths: [u8; 5] = [8, 7, 1, 7, 1];
     let ts = get_screen_param(0);
-    exe::background_set_picture(0usize);
+    exe::background_set_picture(0u32);
     tactics_area([0, 0, 0x31f, 0x257, 1, 0, 1, 0, 2, 0, u32::MAX]);
     let read_only = || read_u32(ts + t::READ_ONLY) != 0;
     let height: i32 = if read_only() { 0x145 } else { 0x1ea };
@@ -2395,7 +2395,7 @@ pub(crate) unsafe extern "C" fn tactics_build_team_instructions_dialog() {
     }
     let (mut number, mut name) = ([0u8; 0xc8], [0u8; 0xc8]);
     let (mut col, mut row) = (1u32, 7u32);
-    let taker = |kind: u32, choice: u32| read_u32(ts + tactics_screen_state::SET_PIECE_TAKERS + ((kind * 2 + choice) * 4) as usize);
+    let taker = |kind: u32, choice: u32| read_u32(ts + tactics_screen_state::SET_PIECE_TAKERS + ((kind * 2 + choice) * 4) as u32);
     for &(kind, choice, id) in TEAM_TAKER_CHOICES.iter() {
         let mut on_pitch = false;
         let mut popup = u32::MAX;
@@ -2435,7 +2435,7 @@ pub(crate) unsafe extern "C" fn tactics_build_team_instructions_dialog() {
             row += 1;
         }
     }
-    let playmaker = |k: u32| read_u32(ts + tactics_screen_state::PLAYMAKERS + (k * 4) as usize);
+    let playmaker = |k: u32| read_u32(ts + tactics_screen_state::PLAYMAKERS + (k * 4) as u32);
     let mut popup_col = col + 1;
     for choice in 0..2u32 {
         let mut on_pitch = false;
@@ -2541,14 +2541,14 @@ pub(crate) unsafe extern "C" fn tactics_team_instructions_dialog_handle_event(it
 /// Comparer for `tactics_build_team_instructions_dialog`: side by side over the built display list
 /// (`compare_match_screen_build`), the dialog's and the pitch's static colours.
 pub(crate) unsafe extern "C" fn compare_tactics_build_team_instructions_dialog() {
-    let o = original_fn::<unsafe extern "C" fn()>(IDX_TACTICS_BUILD_TEAM_INSTRUCTIONS_DIALOG);
+    let o = original_fn::<unsafe extern "C" fn()>(IDX_TACTICS_BUILD_TEAM_INSTRUCTIONS_DIALOG as u32);
     let extra = [(tactics_dialog_statics::TEAM_GUARD, 1), (tactics_dialog_statics::TEAM_CHOICE, 2), (0xde1e20, 1), (0xde1f34, 2), (0xde1e24, 2)];
     compare_match_screen_build("tactics_build_team_instructions_dialog", &extra, || o(), || tactics_build_team_instructions_dialog());
 }
 
 /// Comparer for `tactics_team_instructions_dialog_handle_event`.
 pub(crate) unsafe extern "C" fn compare_tactics_team_instructions_dialog_handle_event(item: u32) -> i32 {
-    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_TACTICS_TEAM_INSTRUCTIONS_DIALOG_HANDLE_EVENT);
+    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_TACTICS_TEAM_INSTRUCTIONS_DIALOG_HANDLE_EVENT as u32);
     let id = tel26_item_id(item as i16);
     let (copy, owner) = (get_screen_param(0), get_screen_param(1));
     match id {
@@ -2557,9 +2557,9 @@ pub(crate) unsafe extern "C" fn compare_tactics_team_instructions_dialog_handle_
         1 | 2 => {
             let n = tactics_screen_state::TEAM_DATA_SIZE;
             let applies = id == 2 && copy != 0 && owner != 0 && read_u32(copy + tactics_screen::READ_ONLY) == 0;
-            let kept = if applies { core::slice::from_raw_parts((copy + tactics_screen::FORMATION) as *const u8, n).to_vec() } else { Vec::new() };
+            let kept = if applies { core::slice::from_raw_parts((copy + tactics_screen::FORMATION) as *const u8, n as usize).to_vec() } else { Vec::new() };
             let r = o(item);
-            let same = !applies || core::slice::from_raw_parts((owner + tactics_screen::FORMATION) as *const u8, n) == &kept[..];
+            let same = !applies || core::slice::from_raw_parts((owner + tactics_screen::FORMATION) as *const u8, n as usize) == &kept[..];
             SCOREBOARD.record(r == TACTICS_DIALOG_CLOSED && same, || format!("team instructions event {}: {} applied {}", id, r, same));
             r
         }
@@ -2594,7 +2594,7 @@ pub(crate) unsafe extern "C" fn tactics_build_player_instructions_dialog() {
     let marking_widths: [u8; 6] = [0x28, 0x10, 0x10, 0x10, 0x1b, 5];
     let ts = get_screen_param(0);
     let row = get_screen_param(1) as u8;
-    exe::background_set_picture(0usize);
+    exe::background_set_picture(0u32);
     tactics_area([0, 0, 0x31f, 0x257, 1, 0, 1, 0, 2, 0, u32::MAX]);
     let back = exe::graphics_rgb_to_pixel(0, 0x38, 0, 0);
     tactics_area([0x91, 0x37, 0x2e8, 0x220, 1, 0, 1, 0, 0x30, back, u32::MAX]);
@@ -2656,13 +2656,13 @@ pub(crate) unsafe extern "C" fn tactics_build_player_instructions_dialog() {
         if slot_of(r) == 0 && read_usize(ts + t::MATCH) != 0 {
             continue;
         }
-        let p = tactics_screen_calls::call2(tactics_screen_fns::GET_SLOT_PLAYER, ts, r as u8 as u32, 1) as usize;
+        let p = tactics_screen_calls::call2(tactics_screen_fns::GET_SLOT_PLAYER, ts, r as u8 as u32, 1) as u32;
         if p == 0 {
             continue;
         }
         if marking & 8 != 0 && exe::formation_get_marking_target(fm, slot as i8) == p {
-            exe::database_format_staff_name(p, name.as_mut_ptr() as usize, 0xc8, 2);
-            let f: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+            exe::database_format_staff_name(p, name.as_mut_ptr() as u32, 0xc8, 2);
+            let f: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
             f(JOB_TEXT, 0x987ff0, name.as_ptr());
             let link = if exe::database_is_national_team(read_usize(ts + t::CLUB)) != 0 { 0x7dc } else { 0x7d7 };
             tel26_area_button([marking_area, 4, 0xd, 1, 0, 1, 2, c(JOB_COLOUR_BDEC), JOB_TEXT as u32, link, p as u32]);
@@ -2671,11 +2671,11 @@ pub(crate) unsafe extern "C" fn tactics_build_player_instructions_dialog() {
         tactics_dialog_popup_row(JOB_TEXT as u32, 6, p as u32, popup);
     }
     tactics_text(0xa8c500);
-    let get_row: unsafe extern "thiscall" fn(usize, u32, u32) -> u8 = core::mem::transmute(tactics_screen_fns::GET_SLOT_MARKING_TARGET_ROW);
+    let get_row: unsafe extern "thiscall" fn(u32, u32, u32) -> u8 = core::mem::transmute(tactics_screen_fns::GET_SLOT_MARKING_TARGET_ROW as usize);
     let target = get_row(ts, row as u32, 0) as i8;
     if target > -1 && tactics_screen_calls::call2(tactics_screen_fns::GET_SLOT_PLAYER, ts, target as u8 as u32, 1) != 0 {
         tactics_dialog_number_and_name(ts, target as u8, name.as_mut_ptr(), 0xc8, 6, 1);
-        tactics_text1(0xa8c4d4, name.as_ptr() as usize);
+        tactics_text1(0xa8c4d4, name.as_ptr() as u32);
     }
     if marking & 0x10 != 0 {
         tel26_area_text([marking_area, 4, 0xd, 1, 0, 1, 2, c(JOB_COLOUR_BDEC), JOB_TEXT as u32]);
@@ -2706,7 +2706,7 @@ pub(crate) unsafe extern "C" fn tactics_player_instructions_dialog_handle_event(
     match tel26_item_id(it) {
         1 => {
             covered!("tel15_6 player instructions: another player");
-            set_screen_param(1, tel26_item_value(it) as usize);
+            set_screen_param(1, tel26_item_value(it) as u32);
             TACTICS_DIALOG_REDRAW
         }
         2 => {
@@ -2767,14 +2767,14 @@ pub(crate) unsafe extern "C" fn tactics_player_instructions_dialog_handle_event(
 /// Comparer for `tactics_build_player_instructions_dialog`: side by side over the built display list
 /// (`compare_match_screen_build`), the dialog's and the pitch's static colours.
 pub(crate) unsafe extern "C" fn compare_tactics_build_player_instructions_dialog() {
-    let o = original_fn::<unsafe extern "C" fn()>(IDX_TACTICS_BUILD_PLAYER_INSTRUCTIONS_DIALOG);
+    let o = original_fn::<unsafe extern "C" fn()>(IDX_TACTICS_BUILD_PLAYER_INSTRUCTIONS_DIALOG as u32);
     let extra = [(tactics_dialog_statics::PLAYER_GUARD, 1), (tactics_dialog_statics::PLAYER_CHOICE, 2), (0xde1e20, 1), (0xde1f34, 2), (0xde1e24, 2)];
     compare_match_screen_build("tactics_build_player_instructions_dialog", &extra, || o(), || tactics_build_player_instructions_dialog());
 }
 
 /// Comparer for `tactics_player_instructions_dialog_handle_event`.
 pub(crate) unsafe extern "C" fn compare_tactics_player_instructions_dialog_handle_event(item: u32) -> i32 {
-    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_TACTICS_PLAYER_INSTRUCTIONS_DIALOG_HANDLE_EVENT);
+    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_TACTICS_PLAYER_INSTRUCTIONS_DIALOG_HANDLE_EVENT as u32);
     let it = item as i16;
     let id = tel26_item_id(it);
     let (ts, copy) = (get_screen_param(0), get_screen_param(2));
@@ -2782,17 +2782,17 @@ pub(crate) unsafe extern "C" fn compare_tactics_player_instructions_dialog_handl
         4..=7 if ts != 0 => compare_tactics_method("player instructions event", &[tactics_screen_region(ts)], || o(item),
                                                    || tactics_player_instructions_dialog_handle_event(item)),
         1 => {
-            let value = tel26_item_value(it) as usize;
+            let value = tel26_item_value(it) as u32;
             let r = o(item);
             SCOREBOARD.record(r == TACTICS_DIALOG_REDRAW && get_screen_param(1) == value, || format!("player instructions event 1: {} parameter 1 {:x}", r, get_screen_param(1)));
             r
         }
         2 | 3 if ts != 0 => {
             let n = tactics_screen_state::TEAM_DATA_SIZE;
-            let kept = if id == 2 && copy != 0 { core::slice::from_raw_parts((copy + tactics_screen::FORMATION) as *const u8, n).to_vec() } else { Vec::new() };
+            let kept = if id == 2 && copy != 0 { core::slice::from_raw_parts((copy + tactics_screen::FORMATION) as *const u8, n as usize).to_vec() } else { Vec::new() };
             let r = o(item);
             let same = if id == 2 {
-                copy == 0 || core::slice::from_raw_parts((ts + tactics_screen::FORMATION) as *const u8, n) == &kept[..]
+                copy == 0 || core::slice::from_raw_parts((ts + tactics_screen::FORMATION) as *const u8, n as usize) == &kept[..]
             } else {
                 read_u32(ts + tactics_screen::CAN_UNDO) == 0
             };
@@ -2818,10 +2818,10 @@ pub(crate) unsafe extern "C" fn compare_tactics_player_instructions_dialog_handl
 /// a set piece taker ..."). A non-empty message on a screen with `FIXTURE` set gets "Return to the match ?" and is
 /// set into the Text: 1. Otherwise 0 (the links stay in the Text).
 /// Original: `Tactics_Screen::build_return_to_match_text` (0x8a8630, tactics_screens.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn build_return_to_match_text(ts: usize, text: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn build_return_to_match_text(ts: u32, text: u32) -> u32 {
     use tactics_screen as t;
     use tactics_subs_fields as f;
-    let sprintf: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    let sprintf: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     tactics_text_clear(text);
     if read_usize(ts + t::MATCH) == 0 {
         return 0;
@@ -2838,16 +2838,16 @@ pub(crate) unsafe extern "thiscall" fn build_return_to_match_text(ts: usize, tex
         tactics_append_paragraph(msg);
     } else if made > 0 {
         covered!("tel15_7 return text: each substitution");
-        for k in 0..made as usize {
+        for k in 0..made as u32 {
             let on = read_i8(ts + f::SUBS_ON + k);
             let mp_on = MatchPlayer(tactics_row_match_player(ts, on, false));
             let shirt_on = tactics_substitution_shirt(ts, on, mp_on.addr());
-            exe::database_format_staff_name(mp_on.staff().addr(), name.as_mut_ptr() as usize, 0xc8, 1);
+            exe::database_format_staff_name(mp_on.staff().addr(), name.as_mut_ptr() as u32, 0xc8, 1);
             tactics_player_link(text, club, name.as_ptr(), mp_on.staff().addr());
             let off = read_i8(ts + f::SUBS_OFF + k);
             let mp_off = MatchPlayer(tactics_row_match_player(ts, off, false));
             let shirt_off = tactics_substitution_shirt(ts, off, mp_off.addr());
-            exe::database_format_staff_name(mp_off.staff().addr(), name2.as_mut_ptr() as usize, 0xc8, 1);
+            exe::database_format_staff_name(mp_off.staff().addr(), name2.as_mut_ptr() as u32, 0xc8, 1);
             tactics_player_link(text, club, name2.as_ptr(), mp_off.staff().addr());
             sprintf(JOB_TEXT, 0xa8c64c, shirt_on as i32, name.as_ptr(), shirt_off as i32, name2.as_ptr());
             tactics_append_paragraph(msg);
@@ -2862,7 +2862,7 @@ pub(crate) unsafe extern "thiscall" fn build_return_to_match_text(ts: usize, tex
         for k in 0..0x14i8 {
             let mp = tactics_row_match_player(ts, k, false);
             if read_i8(mp + match_player::POSITION) >= 0 {
-                let v = exe::match_man_get_captain_score(0usize, mp, club);
+                let v = exe::match_man_get_captain_score(0u32, mp, club);
                 if best < 0 || v > top {
                     best = k;
                     top = v;
@@ -2872,13 +2872,13 @@ pub(crate) unsafe extern "thiscall" fn build_return_to_match_text(ts: usize, tex
         if best > -1 {
             covered!("tel15_7 return text: the captain picked");
             let mp = tactics_row_match_player(ts, best, false);
-            exe::database_format_staff_name(read_usize(mp + match_player::STAFF), name.as_mut_ptr() as usize, 0xc8, 1);
+            exe::database_format_staff_name(read_usize(mp + match_player::STAFF), name.as_mut_ptr() as u32, 0xc8, 1);
             tactics_player_link(text, club, name.as_ptr(), read_usize(mp + match_player::STAFF));
             sprintf(JOB_TEXT, 0xa16fec, name.as_ptr());
             tactics_append_paragraph(msg);
         }
     }
-    let (mut takers, mut count) = ([0usize; 10], 0usize);
+    let (mut takers, mut count) = ([0u32; 10], 0u32);
     for k in 0..0x14i8 {
         if read_u32(ts + t::HAS_MATCH_RECORD) != 0 && k >= ((read_u8(ts + t::BENCH_SIZE) & 0xf) + 0xb) as i8 {
             continue;
@@ -2891,8 +2891,8 @@ pub(crate) unsafe extern "thiscall" fn build_return_to_match_text(ts: usize, tex
             continue;
         }
         for s in 0..10 {
-            if read_u32(ts + tactics_screen_state::SET_PIECE_TAKERS + s * 4) == p as u32 && !takers[..count].contains(&p) {
-                takers[count] = p;
+            if read_u32(ts + tactics_screen_state::SET_PIECE_TAKERS + s * 4) == p as u32 && !takers[..count as usize].contains(&p) {
+                takers[count as usize] = p;
                 count += 1;
             }
         }
@@ -2900,13 +2900,13 @@ pub(crate) unsafe extern "thiscall" fn build_return_to_match_text(ts: usize, tex
     if count > 0 {
         covered!("tel15_7 return text: set piece takers off the pitch");
         let (mut list, mut joined) = (vec![0u8; 0x7d0], vec![0u8; 0x7d0]);
-        for (k, &staff) in takers[..count].iter().enumerate() {
-            exe::database_format_staff_name(staff, name.as_mut_ptr() as usize, 0xc8, 1);
+        for (k, &staff) in takers[..count as usize].iter().enumerate() {
+            exe::database_format_staff_name(staff, name.as_mut_ptr() as u32, 0xc8, 1);
             if k == 0 {
                 tel26_copy_text(joined.as_mut_ptr(), name.as_ptr());
             } else {
-                let format = if k != count - 1 { 0xa17af4 } else if count == 2 { 0xa17b40 } else { 0xa17b18 };
-                sprintf(joined.as_mut_ptr() as usize, format, list.as_ptr(), name.as_ptr());
+                let format = if k != ((count - 1) as usize) { 0xa17af4 } else if count == 2 { 0xa17b40 } else { 0xa17b18 };
+                sprintf(joined.as_mut_ptr() as u32, format, list.as_ptr(), name.as_ptr());
             }
             tel26_copy_text(list.as_mut_ptr(), joined.as_ptr());
             tactics_player_link(text, club, name.as_ptr(), staff);
@@ -2959,7 +2959,7 @@ pub(crate) unsafe extern "C" fn draw_pitch(left: i32, top: i32, right: i32, bott
     let stripe = || read_u16(s::GREEN_38) as u32;
     let (first_style, first_area) = if in_the_area { (0x30, u32::MAX) } else { (0x70, area) };
     pitch_item(left, top, right, bottom, first_style, dark(), 0, first_area);
-    let scaled = |k: usize| scale as f64 * read_f64(k);
+    let scaled = |k: u32| scale as f64 * read_f64(k);
     let two = scale as f64 + scale as f64;
     if across != 0 {
         covered!("tel15_7 pitch with the goals left and right");
@@ -3114,8 +3114,8 @@ pub(crate) unsafe extern "C" fn get_pitch_point_for_position_flags(flags: u32, l
 
 /// Comparer for `build_return_to_match_text`: the Text side by side (`compare_text_writer`: the strings and the
 /// links) and the result.
-pub(crate) unsafe extern "thiscall" fn compare_build_return_to_match_text(ts: usize, text: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_BUILD_RETURN_TO_MATCH_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_build_return_to_match_text(ts: u32, text: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_BUILD_RETURN_TO_MATCH_TEXT as u32);
     let (ro, rr) = (core::cell::Cell::new(0u32), core::cell::Cell::new(0u32));
     compare_text_writer(text, || ro.set(o(ts, text)), |t| rr.set(build_return_to_match_text(ts, t)), || "tactics screen build_return_to_match_text".to_string());
     SCOREBOARD.record(ro.get() == rr.get(), || format!("tactics screen build_return_to_match_text: returned {}/{}", ro.get(), rr.get()));
@@ -3126,9 +3126,9 @@ pub(crate) unsafe extern "thiscall" fn compare_build_return_to_match_text(ts: us
 /// outputs and the static colours.
 pub(crate) unsafe extern "C" fn compare_draw_pitch(left: i32, top: i32, right: i32, bottom: i32, out_left: *mut i32, out_top: *mut i32, out_right: *mut i32,
                                                    out_bottom: *mut i32, across: u32, area: u32, scale: f32) -> u32 {
-    let o = original_fn::<unsafe extern "C" fn(i32, i32, i32, i32, *mut i32, *mut i32, *mut i32, *mut i32, u32, u32, f32) -> u32>(IDX_DRAW_PITCH);
+    let o = original_fn::<unsafe extern "C" fn(i32, i32, i32, i32, *mut i32, *mut i32, *mut i32, *mut i32, u32, u32, f32) -> u32>(IDX_DRAW_PITCH as u32);
     let r = core::cell::Cell::new(0u32);
-    let extra = [(out_left as usize, 4), (out_top as usize, 4), (out_right as usize, 4), (out_bottom as usize, 4), (pitch_statics::GUARD, 1),
+    let extra = [(out_left as u32, 4), (out_top as u32, 4), (out_right as u32, 4), (out_bottom as u32, 4), (pitch_statics::GUARD, 1),
         (pitch_statics::GREEN_40, 2), (pitch_statics::GREEN_38, 2)];
     compare_match_screen_build("draw_pitch", &extra, || r.set(o(left, top, right, bottom, out_left, out_top, out_right, out_bottom, across, area, scale)),
                                || { draw_pitch(left, top, right, bottom, out_left, out_top, out_right, out_bottom, across, area, scale); });
@@ -3138,11 +3138,11 @@ pub(crate) unsafe extern "C" fn compare_draw_pitch(left: i32, top: i32, right: i
 /// Comparer for `get_pitch_point_for_position_flags`: side by side over the two outputs and the result.
 pub(crate) unsafe extern "C" fn compare_get_pitch_point_for_position_flags(flags: u32, left: i32, top: i32, right: i32, bottom: i32, out_x: *mut i32,
                                                                            out_y: *mut i32, wide: u32) -> u32 {
-    let o = original_fn::<unsafe extern "C" fn(u32, i32, i32, i32, i32, *mut i32, *mut i32, u32) -> u32>(IDX_GET_PITCH_POINT_FOR_POSITION_FLAGS);
+    let o = original_fn::<unsafe extern "C" fn(u32, i32, i32, i32, i32, *mut i32, *mut i32, u32) -> u32>(IDX_GET_PITCH_POINT_FOR_POSITION_FLAGS as u32);
     if flags & 1 == 0 && (flags & 0x7e == 0 || flags & 0xf80 == 0) {
         return o(flags, left, top, right, bottom, out_x, out_y, wide); // simplification: the box, original only
     }
-    compare_tactics_method("get_pitch_point_for_position_flags", &[(out_x as usize, 4), (out_y as usize, 4)],
+    compare_tactics_method("get_pitch_point_for_position_flags", &[(out_x as u32, 4), (out_y as u32, 4)],
                            || o(flags, left, top, right, bottom, out_x, out_y, wide), || get_pitch_point_for_position_flags(flags, left, top, right, bottom, out_x, out_y, wide))
 }
 
@@ -3172,7 +3172,7 @@ pub(crate) unsafe extern "C" fn bit_index_to_mask64(k: u32) -> u64 {
 
 /// Comparer for `mask64_to_bit_index`.
 pub(crate) unsafe extern "C" fn compare_mask64_to_bit_index(low: u32, high: u32) -> i8 {
-    let r = original_fn::<unsafe extern "C" fn(u32, u32) -> i8>(IDX_MASK64_TO_BIT_INDEX)(low, high);
+    let r = original_fn::<unsafe extern "C" fn(u32, u32) -> i8>(IDX_MASK64_TO_BIT_INDEX as u32)(low, high);
     let n = mask64_to_bit_index(low, high);
     SCOREBOARD.record(r == n, || format!("mask64_to_bit_index({:#x}, {:#x}): original={} rust={}", low, high, r, n));
     r
@@ -3180,22 +3180,22 @@ pub(crate) unsafe extern "C" fn compare_mask64_to_bit_index(low: u32, high: u32)
 
 /// Comparer for `bit_index_to_mask64`.
 pub(crate) unsafe extern "C" fn compare_bit_index_to_mask64(k: u32) -> u64 {
-    let r = original_fn::<unsafe extern "C" fn(u32) -> u64>(IDX_BIT_INDEX_TO_MASK64)(k);
+    let r = original_fn::<unsafe extern "C" fn(u32) -> u64>(IDX_BIT_INDEX_TO_MASK64 as u32)(k);
     let n = bit_index_to_mask64(k);
     SCOREBOARD.record(r == n, || format!("bit_index_to_mask64({}): original={:#x} rust={:#x}", k as u8, r, n));
     r
 }
 
 /// Builds a Tactics_Screen in `p` (`Tactics_Screen::Tactics_Screen`, 0x8a7440).
-pub(crate) unsafe fn tactics_screen_construct(p: usize, club: usize, m: usize, reserve: u32, arg4: u32, record: u32, penalty: u32) -> usize {
-    let f: unsafe extern "thiscall" fn(usize, usize, usize, u32, u32, u32, u32) -> usize = core::mem::transmute(TACTICS_CONSTRUCT_FN);
+pub(crate) unsafe fn tactics_screen_construct(p: u32, club: u32, m: u32, reserve: u32, arg4: u32, record: u32, penalty: u32) -> u32 {
+    let f: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32) -> u32 = core::mem::transmute(TACTICS_CONSTRUCT_FN as usize);
     f(p, club, m, reserve, arg4, record, penalty)
 }
 
 /// Destroys a Tactics_Screen the way `tactics_screen_open` does inline when the screen does not open: the match
 /// players of the clipboard, undo and working team data (20 records of 0x1be bytes each), the two match team blocks,
 /// and the memory.
-pub(crate) unsafe fn tactics_screen_free_inline(ts: usize) {
+pub(crate) unsafe fn tactics_screen_free_inline(ts: u32) {
     use tactics_screen as t;
     exe::crt_vector_destructor_iterator(ts + t::CLIPBOARD_DATA + t::TEAM_PLAYERS, 0x1be, 0x14, MATCH_PLAYER_DESTRUCT_FN);
     exe::crt_vector_destructor_iterator(ts + t::UNDO_DATA + t::TEAM_PLAYERS, 0x1be, 0x14, MATCH_PLAYER_DESTRUCT_FN);
@@ -3210,19 +3210,19 @@ pub(crate) unsafe fn tactics_area(f: [u32; 11]) -> u32 {
 }
 
 /// A colour word, zero-extended.
-pub(crate) unsafe fn tactics_colour(a: usize) -> u32 {
+pub(crate) unsafe fn tactics_colour(a: u32) -> u32 {
     job_colour(a)
 }
 
 /// `langlib_sprintf(JOB_TEXT, fmt)` (the translated text into the screen text buffer).
-pub(crate) unsafe fn tactics_text(fmt: usize) {
-    let f: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+pub(crate) unsafe fn tactics_text(fmt: u32) {
+    let f: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     f(JOB_TEXT, fmt);
 }
 
 /// `langlib_sprintf(JOB_TEXT, fmt, a)`.
-pub(crate) unsafe fn tactics_text1(fmt: usize, a: usize) {
-    let f: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+pub(crate) unsafe fn tactics_text1(fmt: u32, a: u32) {
+    let f: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     f(JOB_TEXT, fmt, a);
 }
 
@@ -3280,7 +3280,7 @@ pub(crate) unsafe fn tactics_build_statics_init() {
 /// The menus of an editable tactics screen: Tactics (Team Instructions, Penalty Takers, Set To Default with the
 /// presets, Load, Load Preset, Save, Save As, Save For, Delete, Lock or Unlock and the recent files), View (the
 /// column views), Last Match and Edit (Undo, Copy, Copy All, Paste, Reflect, Show or Hide Runs).
-pub(crate) unsafe fn tactics_build_menus(ts: usize, view: u8, heading: &mut [u8; 0xc8]) {
+pub(crate) unsafe fn tactics_build_menus(ts: u32, view: u8, heading: &mut [u8; 0xc8]) {
     use tactics_screen as t;
     let c = tactics_colour;
     // the Tactics menu
@@ -3331,7 +3331,7 @@ pub(crate) unsafe fn tactics_build_menus(ts: usize, view: u8, heading: &mut [u8;
         let save_for = tactics_menu_row(2, 1, 0, 0, menu);
         let sub = tactics_popup(0x30, save_for);
         for n in 0..0x10 {
-            let staff = staff_at(read_i32(G_STAFF_COUNT) as isize - n - 1);
+            let staff = staff_at(read_i32(G_STAFF_COUNT) as i32 - n - 1);
             if staff.classification() != 1 || staff == tel26_slot_manager() {
                 continue;
             }
@@ -3364,7 +3364,7 @@ pub(crate) unsafe fn tactics_build_menus(ts: usize, view: u8, heading: &mut [u8;
             tactics_menu_separator(menu);
             separated = true;
         }
-        let f: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+        let f: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
         f(JOB_TEXT, 0xa7e728, n + 1, file.as_ptr());
         tactics_menu_row(2, 1, 0xc, n, menu);
     }
@@ -3423,7 +3423,7 @@ pub(crate) unsafe fn tactics_build_menus(ts: usize, view: u8, heading: &mut [u8;
 
 /// The formation name (with the unsaved mark), LOCKED and the Overview / With Ball / Without Ball tabs; then the
 /// column widths of the player list for the view.
-pub(crate) unsafe fn tactics_build_header(ts: usize, view: u8, widths: &mut [u8; 9]) {
+pub(crate) unsafe fn tactics_build_header(ts: u32, view: u8, widths: &mut [u8; 9]) {
     use tactics_screen as t;
     let c = tactics_colour;
     tel26_copy_text(JOB_TEXT as *mut u8, (ts + t::FORMATION) as *const u8);
@@ -3434,10 +3434,10 @@ pub(crate) unsafe fn tactics_build_header(ts: usize, view: u8, widths: &mut [u8;
         }
         tel26_copy_text((JOB_TEXT + n) as *mut u8, 0x989ad8 as *const u8);
     }
-    exe::screenmanager_add_text_item(G_SCREEN_MANAGER, 0x6e, 0x69, 0x1b8, 0x8c, 2, 0, 0xc, 3, c(JOB_COLOUR_BDEC), (JOB_TEXT) as usize as u32, 1);
+    exe::screenmanager_add_text_item(G_SCREEN_MANAGER, 0x6e, 0x69, 0x1b8, 0x8c, 2, 0, 0xc, 3, c(JOB_COLOUR_BDEC), (JOB_TEXT) as u32 as u32, 1);
     if read_u8(ts + t::LOCKED) != 0 {
         tactics_text(0xa8be18);
-        exe::screenmanager_add_text_item(G_SCREEN_MANAGER, 0x154, 0x69, 0x1b8, 0x7d, 1, 0, 0x4c, 1, c(JOB_COLOUR_BDEC), (JOB_TEXT) as usize as u32, 1);
+        exe::screenmanager_add_text_item(G_SCREEN_MANAGER, 0x154, 0x69, 0x1b8, 0x7d, 1, 0, 0x4c, 1, c(JOB_COLOUR_BDEC), (JOB_TEXT) as u32 as u32, 1);
     }
     let tabs = tactics_area([0x1c2, 0x69, 0x30c, 0x8c, 3, 0, 1, 0, 1, 0, u32::MAX]);
     // the font of the current tab: an immediate the 1080 exe patches (1 -> 3), read from the running exe
@@ -3447,7 +3447,7 @@ pub(crate) unsafe fn tactics_build_header(ts: usize, view: u8, widths: &mut [u8;
     } else {
         tel26_area_button([tabs, 0, 0, 0x30, c(TACTICS_COLOUR_BDD6), 0xc, 1, c(JOB_COLOUR_3184), JOB_TEXT as u32, 0x15, 1]);
     }
-    let table = |col: u32, view_k: u8, text: usize, current_font: u32| {
+    let table = |col: u32, view_k: u8, text: u32, current_font: u32| {
         tactics_text(text);
         if read_u8(ts + t::VIEW) == view_k {
             tel26_area_text([tabs, col, 0, 0x830, c(TACTICS_COLOUR_BDD6), 0xc, current_font, c(JOB_COLOUR_3184), JOB_TEXT as u32]);
@@ -3482,7 +3482,7 @@ pub(crate) unsafe fn tactics_build_header(ts: usize, view: u8, widths: &mut [u8;
 
 /// Row `k` of the player list (number, name, marks and the view's column), in the areas `list` (the 9 columns) and
 /// `handles` (the drag column); `line` is the display row.
-pub(crate) unsafe fn tactics_build_row(ts: usize, view: u8, k: i8, list: u32, handles: u32, line: u32) {
+pub(crate) unsafe fn tactics_build_row(ts: u32, view: u8, k: i8, list: u32, handles: u32, line: u32) {
     use tactics_screen as t;
     use tactics_calls as x;
     let c = tactics_colour;
@@ -3494,9 +3494,9 @@ pub(crate) unsafe fn tactics_build_row(ts: usize, view: u8, k: i8, list: u32, ha
     // the penalty order or the captain mark (condition and match rating views)
     if view == 2 || view == 6 {
         if read_u32(ts + t::PENALTY_MODE) != 0 {
-            let order = (0..0xbi8).find(|&n| read_i8(ts + t::PENALTY_ORDER + n as usize) == k);
+            let order = (0..0xbi8).find(|&n| read_i8(ts + t::PENALTY_ORDER + n as u32) == k);
             if let Some(n) = order {
-                tactics_text1(0xa8bddc, (n as i32 + 1) as usize);
+                tactics_text1(0xa8bddc, (n as i32 + 1) as u32);
                 let colour = if n < 5 { JOB_COLOUR_BDEC } else { JOB_COLOUR_317E };
                 let flags = if read_only { 1 } else { 0x42 };
                 tactics_item([flags, 0, 0, 0, 0, 5, line, 1, 0, 0, 0xc, 1, c(colour), JOB_TEXT as u32, 0, 0x18, n as i32 as u32, list]);
@@ -3533,8 +3533,8 @@ pub(crate) unsafe fn tactics_build_row(ts: usize, view: u8, k: i8, list: u32, ha
         if !clickable && x::slot_on_bench(ts, k) != 0 {
             let m = read_usize(ts + t::MATCH);
             if m != 0 && read_u32(ts + t::FIXTURE) != 0 {
-                let side = read_i8(ts + t::SIDE) as isize;
-                let left = read_u8((m as isize + side * 0xd0 + (engine::SIDE0_MANAGER_SUBSTITUTIONS_LEFT as isize)) as usize).wrapping_sub(read_u8(ts + t::SUBS_MADE)) as i8;
+                let side = read_i8(ts + t::SIDE) as i32;
+                let left = read_u8((m as i32 + side * 0xd0 + (engine::SIDE0_MANAGER_SUBSTITUTIONS_LEFT as i32)) as u32).wrapping_sub(read_u8(ts + t::SUBS_MADE)) as i8;
                 clickable = left > 0;
             }
         }
@@ -3550,7 +3550,7 @@ pub(crate) unsafe fn tactics_build_row(ts: usize, view: u8, k: i8, list: u32, ha
         tactics_item([0x302, 0, 0, 0, 0, 0, line, 1, 0, 0, 0xc, 1, 0, 0, 0, 0x16, k as i32 as u32, list]);
     }
     // the cards
-    let card = |colour: usize, style: u32| tel26_area_text([list, 2, line, style, c(colour), 0xc, 1, c(JOB_COLOUR_BDEA), 0]);
+    let card = |colour: u32, style: u32| tel26_area_text([list, 2, line, style, c(colour), 0xc, 1, c(JOB_COLOUR_BDEA), 0]);
     if x::slot_byte(0x8aabb0, ts, k) != 0 {
         if x::slot_byte(0x8aacb0, ts, k) != 0 {
             card(JOB_COLOUR_BDEC, 0x20030);
@@ -3590,7 +3590,7 @@ pub(crate) unsafe fn tactics_build_row(ts: usize, view: u8, k: i8, list: u32, ha
 }
 
 /// The overview: the run arrows, then each slot's circle at its defending position, with the name under it.
-pub(crate) unsafe fn tactics_build_overview(ts: usize, pitch: &TacticsPitch) {
+pub(crate) unsafe fn tactics_build_overview(ts: u32, pitch: &TacticsPitch) {
     use tactics_screen as t;
     use tactics_calls as x;
     let flags = if read_u32(ts + t::READ_ONLY) != 0 { 1 } else { 6 };
@@ -3635,7 +3635,7 @@ pub(crate) unsafe fn tactics_build_overview(ts: usize, pitch: &TacticsPitch) {
 
 /// The with / without the ball views: the 12 zones (clickable when editable, id 0x1f, value y + 100 x), the runs
 /// to the zone shown, the zone under the mouse and the zone shown, then the circles at the coordinates of the zone.
-pub(crate) unsafe fn tactics_build_zones(ts: usize, pitch: &TacticsPitch) {
+pub(crate) unsafe fn tactics_build_zones(ts: u32, pitch: &TacticsPitch) {
     use tactics_screen as t;
     use tactics_calls as x;
     let r = pitch.r;
@@ -3718,7 +3718,7 @@ pub(crate) unsafe fn tactics_build_zones(ts: usize, pitch: &TacticsPitch) {
 /// 0x32 Ok (the captain picked when the current one is not on the pitch, the changes applied, the object freed:
 /// closed), 0x33 save before leaving (the file dialog). A failure is a confirm box. None when the event goes on to
 /// the item dispatch.
-pub(crate) unsafe fn tactics_event_dialog_answer(ts: usize, c: (u32, u32)) -> Option<i32> {
+pub(crate) unsafe fn tactics_event_dialog_answer(ts: u32, c: (u32, u32)) -> Option<i32> {
     use tactics_event_texts as x;
     use tactics_screen as t;
     let s = tactics_sprintf();
@@ -3746,7 +3746,7 @@ pub(crate) unsafe fn tactics_event_dialog_answer(ts: usize, c: (u32, u32)) -> Op
     }
     if code() == 0x2d {
         write_u32(G_PENDING_COMMAND_CODE, 0);
-        let file = arg() as usize;
+        let file = arg() as u32;
         if file != 0 {
             covered!("tel14_3 answer: the file to load");
             write_u32(G_PENDING_COMMAND_ARG, 0);
@@ -3767,7 +3767,7 @@ pub(crate) unsafe fn tactics_event_dialog_answer(ts: usize, c: (u32, u32)) -> Op
     }
     if code() == 0x36 {
         write_u32(G_PENDING_COMMAND_CODE, 0);
-        let file = arg() as usize;
+        let file = arg() as u32;
         if file != 0 {
             covered!("tel14_3 answer: the preset to load");
             write_u32(G_PENDING_COMMAND_ARG, 0);
@@ -3782,7 +3782,7 @@ pub(crate) unsafe fn tactics_event_dialog_answer(ts: usize, c: (u32, u32)) -> Op
     }
     if code() == 0x2e {
         write_u32(G_PENDING_COMMAND_CODE, 0);
-        let file = arg() as usize;
+        let file = arg() as u32;
         if file != 0 {
             covered!("tel14_3 answer: the file to save");
             write_u32(G_PENDING_COMMAND_ARG, 0);
@@ -3803,7 +3803,7 @@ pub(crate) unsafe fn tactics_event_dialog_answer(ts: usize, c: (u32, u32)) -> Op
     }
     if code() == 0x35 {
         write_u32(G_PENDING_COMMAND_CODE, 0);
-        let file = arg() as usize;
+        let file = arg() as u32;
         if file != 0 {
             covered!("tel14_3 answer: the preset to save");
             write_u32(G_PENDING_COMMAND_ARG, 0);
@@ -3819,7 +3819,7 @@ pub(crate) unsafe fn tactics_event_dialog_answer(ts: usize, c: (u32, u32)) -> Op
     }
     if code() == 0x2f {
         write_u32(G_PENDING_COMMAND_CODE, 0);
-        let file = arg() as usize;
+        let file = arg() as u32;
         if file != 0 {
             covered!("tel14_3 answer: the file to delete");
             write_u32(G_PENDING_COMMAND_ARG, 0);
@@ -3899,7 +3899,7 @@ pub(crate) unsafe fn tactics_event_dialog_answer(ts: usize, c: (u32, u32)) -> Op
 /// screen), 2 Set To Default, 3 Load, 4 Load Preset, 5 Save, 6 Save As, 7 Save As Preset, 8 Save For, 9 Delete,
 /// 0xa Unlock, 0xb Lock, 0xc a recent file and 0xd a View column. An unsaved formation asks first (2, 3, 0xc);
 /// Lock and Unlock ask to save. None for the other ids.
-pub(crate) unsafe fn tactics_event_menu(ts: usize, id: u16, item: i16, c: (u32, u32)) -> Option<i32> {
+pub(crate) unsafe fn tactics_event_menu(ts: u32, id: u16, item: i16, c: (u32, u32)) -> Option<i32> {
     use tactics_event_fields as f;
     use tactics_event_texts as x;
     use tactics_screen as t;
@@ -3911,11 +3911,11 @@ pub(crate) unsafe fn tactics_event_menu(ts: usize, id: u16, item: i16, c: (u32, 
             let copy = tactics_screen_copy(ts);
             let mut owner = ts;
             if read_u32(copy + t::READ_ONLY) == 0 {
-                if exe::screenmanager_open_screen(G_SCREEN_MANAGER, TACTICS_TEAM_INSTRUCTIONS_FN, TACTICS_TEAM_INSTRUCTIONS_EVENT_FN, 1, 0usize, 0) == 0 {
+                if exe::screenmanager_open_screen(G_SCREEN_MANAGER, TACTICS_TEAM_INSTRUCTIONS_FN, TACTICS_TEAM_INSTRUCTIONS_EVENT_FN, 1, 0u32, 0) == 0 {
                     return Some(TACTICS_EVENT_DONE);
                 }
             } else {
-                if exe::screenmanager_open_screen(G_SCREEN_MANAGER, TACTICS_TEAM_INSTRUCTIONS_RO_FN, TACTICS_TEAM_INSTRUCTIONS_EVENT_FN, 1, 0usize, 0) == 0 {
+                if exe::screenmanager_open_screen(G_SCREEN_MANAGER, TACTICS_TEAM_INSTRUCTIONS_RO_FN, TACTICS_TEAM_INSTRUCTIONS_EVENT_FN, 1, 0u32, 0) == 0 {
                     return Some(TACTICS_EVENT_DONE);
                 }
                 owner = 0;
@@ -3928,13 +3928,13 @@ pub(crate) unsafe fn tactics_event_menu(ts: usize, id: u16, item: i16, c: (u32, 
             covered!("tel14_3 penalty takers");
             let club = get_screen_param(1);
             let reserve = get_screen_param(3);
-            let f: unsafe extern "C" fn(usize, usize, u32, u32, u32) = core::mem::transmute(FN_OPEN_CLUB_SQUAD_SCREEN);
+            let f: unsafe extern "C" fn(u32, u32, u32, u32, u32) = core::mem::transmute(FN_OPEN_CLUB_SQUAD_SCREEN as usize);
             f(club, reserve, 0, 0, 1);
             Some(TACTICS_EVENT_DONE)
         }
         2 => {
             covered!("tel14_3 set to default");
-            set_screen_param(9, value() as usize);
+            set_screen_param(9, value() as u32);
             if read_u32(ts + t::SAVED) != 0 {
                 tactics_set_preset(ts, get_screen_param(9));
                 return Some(TACTICS_EVENT_REDRAW);
@@ -3966,7 +3966,7 @@ pub(crate) unsafe fn tactics_event_menu(ts: usize, id: u16, item: i16, c: (u32, 
             let (mut password, mut creator) = ([0u8; 0x34], [0u8; 200]);
             let folder = tactics_folder();
             exe::crt_makepath(path.as_mut_ptr(), TACTICS_NO_TEXT, folder, ts + t::FORMATION, TACTICS_EXT_TCT);
-            let p = path.as_ptr() as usize;
+            let p = path.as_ptr() as u32;
             let text = if tactics_locked_by_other(p, &mut password, &mut creator) {
                 s(JOB_TEXT, x::LOCKED_BY_SAVE, p, creator.as_ptr(), 0, c.0, c.1, 0)
             } else {
@@ -3980,7 +3980,7 @@ pub(crate) unsafe fn tactics_event_menu(ts: usize, id: u16, item: i16, c: (u32, 
         }
         6 | 8 => {
             covered!("tel14_3 save as / save for");
-            set_screen_param(5, if id == 6 { 0 } else { value() as usize });
+            set_screen_param(5, if id == 6 { 0 } else { value() as u32 });
             let name = if read_u32(ts + t::HAS_FILE) != 0 { ts + t::FORMATION } else { TACTICS_NO_TEXT };
             let folder = tactics_folder();
             tactics_file_dialog(c, x::SAVE_FORMATION, x::ENTER_FILE_NAME, 1, folder, TACTICS_EXT_TCT, name, TACTICS_ON_FILE, 0x2e);
@@ -4029,7 +4029,7 @@ pub(crate) unsafe fn tactics_event_menu(ts: usize, id: u16, item: i16, c: (u32, 
         }
         0xc => {
             covered!("tel14_3 recent file");
-            set_screen_param(6, value() as usize);
+            set_screen_param(6, value() as u32);
             if read_u32(ts + t::SAVED) != 0 {
                 let mut path = [0u8; 0x104];
                 let (mut password, mut creator) = ([0u8; 0x34], [0u8; 200]);
@@ -4041,7 +4041,7 @@ pub(crate) unsafe fn tactics_event_menu(ts: usize, id: u16, item: i16, c: (u32, 
         }
         0xd => {
             covered!("tel14_3 view column");
-            set_screen_param(10, value() as usize);
+            set_screen_param(10, value() as u32);
             Some(TACTICS_EVENT_REDRAW)
         }
         _ => None,
@@ -4057,7 +4057,7 @@ pub(crate) unsafe fn tactics_event_last_match(c: (u32, u32)) -> i32 {
     let s = tactics_sprintf();
     covered!("tel14_3 last match");
     let mut list = [0u8; 0x20];
-    let l = list.as_mut_ptr() as usize;
+    let l = list.as_mut_ptr() as u32;
     exe::new_llist(l);
     let club = Club(get_screen_param(1));
     let reserve = get_screen_param(3);
@@ -4070,7 +4070,7 @@ pub(crate) unsafe fn tactics_event_last_match(c: (u32, u32)) -> i32 {
     // register leftovers in the high halves)
     exe::fixture_manager_find_fixtures(read_usize(G_FIXTURE_MANAGER), day, year, read_u16(G_CURRENT_DATE) as u32, today_year, read_u32(club.addr()), l,
         u32::MAX, 0xffff_fffe, (reserve == 0) as u32);
-    let mut entry = 0usize;
+    let mut entry = 0u32;
     if read_u16(l) != 0 {
         write_u32(l + llist::CURSOR, read_u32(l + 6));
         loop {
@@ -4085,8 +4085,8 @@ pub(crate) unsafe fn tactics_event_last_match(c: (u32, u32)) -> i32 {
         }
     }
     let (mut hb, mut tb) = ([0u8; 200], [0u8; 200]);
-    let h = hb.as_mut_ptr() as usize;
-    let tbuf = tb.as_mut_ptr() as usize;
+    let h = hb.as_mut_ptr() as u32;
+    let tbuf = tb.as_mut_ptr() as u32;
     let (heading, text_fmt, title_fmt) = if entry != 0 {
         let found = exe::match_stats_fixture_entry_matches(read_usize(G_MATCH_STATS), read_i32(entry + 8), read_i32(entry + fixture::HOME_CLUB_ID), read_i32(entry + fixture::AWAY_CLUB_ID),
             read_u16(entry + fixture::DAY) as i32, read_u16(entry + fixture::YEAR) as i32);
@@ -4126,7 +4126,7 @@ pub(crate) unsafe fn tactics_event_last_match(c: (u32, u32)) -> i32 {
 /// 0x12 Paste, 0x13 Reflect (the zone to the other flank, then shown), 0x14 Show or Hide Runs and 0x15 a tab
 /// (Overview / With Ball / Without Ball; another value is the error box of line 0x147a). Copy and Reflect do nothing
 /// in the overview. Redraw. None for the other ids.
-pub(crate) unsafe fn tactics_event_edit(ts: usize, id: u16, item: i16) -> Option<i32> {
+pub(crate) unsafe fn tactics_event_edit(ts: u32, id: u16, item: i16) -> Option<i32> {
     use tactics_event_fields as f;
     use tactics_screen as t;
     let fm = ts + t::FORMATION;
@@ -4194,7 +4194,7 @@ pub(crate) unsafe fn tactics_event_edit(ts: usize, id: u16, item: i16) -> Option
 /// on a penalty place (set the taker; another place dropped there swaps the two), 0x19 two rows swapped, 0x1a a
 /// player instruction (bit index and slot in the value) and 0x1b a marking type. Read-only screens change nothing;
 /// a change saves the undo copy and marks the changes. None for the other ids and the drops that do not apply.
-pub(crate) unsafe fn tactics_event_list(ts: usize, id: u16, item: i16) -> Option<i32> {
+pub(crate) unsafe fn tactics_event_list(ts: u32, id: u16, item: i16) -> Option<i32> {
     use tactics_event_fields as f;
     use tactics_screen as t;
     let fm = ts + t::FORMATION;
@@ -4207,9 +4207,9 @@ pub(crate) unsafe fn tactics_event_list(ts: usize, id: u16, item: i16) -> Option
             if tactics_calls::slot_pitch_position(ts, row, core::ptr::null_mut()) != 0 {
                 covered!("tel14_3 player instructions");
                 let copy = tactics_screen_copy(ts);
-                if exe::screenmanager_open_screen(G_SCREEN_MANAGER, TACTICS_PLAYER_INSTRUCTIONS_FN, TACTICS_PLAYER_INSTRUCTIONS_EVENT_FN, 1, 0usize, 0) != 0 {
+                if exe::screenmanager_open_screen(G_SCREEN_MANAGER, TACTICS_PLAYER_INSTRUCTIONS_FN, TACTICS_PLAYER_INSTRUCTIONS_EVENT_FN, 1, 0u32, 0) != 0 {
                     set_screen_param(0, ts);
-                    set_screen_param(1, row as i32 as usize);
+                    set_screen_param(1, row as i32 as u32);
                     set_screen_param(2, copy);
                 }
                 return Some(TACTICS_EVENT_DONE);
@@ -4240,7 +4240,7 @@ pub(crate) unsafe fn tactics_event_list(ts: usize, id: u16, item: i16) -> Option
             let b = tel26_item_value(partner) as u8 as i8;
             if partner_id == 0x16 {
                 let taker = if (0..=10).contains(&a) {
-                    read_i8(ts + t::PENALTY_ORDER + a as usize)
+                    read_i8(ts + t::PENALTY_ORDER + a as u32)
                 } else {
                     tel26_error_box(TACTICS_SCREENS_CPP, 0x16b9);
                     -1
@@ -4310,7 +4310,7 @@ pub(crate) unsafe fn tactics_event_list(ts: usize, id: u16, item: i16) -> Option
 /// 0x1e a circle's drop target: the slot's extra position set to the nearest; 0x1f a zone clicked (x = value / 100,
 /// y = value % 100; out of range is the error box of line 0x15fa). None for the other ids and the drops that do
 /// not apply.
-pub(crate) unsafe fn tactics_event_pitch(ts: usize, id: u16, item: i16) -> Option<i32> {
+pub(crate) unsafe fn tactics_event_pitch(ts: u32, id: u16, item: i16) -> Option<i32> {
     use tactics_event_fields as f;
     use tactics_screen as t;
     let fm = ts + t::FORMATION;
@@ -4428,7 +4428,7 @@ pub(crate) unsafe fn tactics_event_pitch(ts: usize, id: u16, item: i16) -> Optio
 /// Cancel and Ok (ids 0x20, 0x21): Cancel with changes made asks first, else frees the object (closed); Ok asks
 /// when leaving the match needs a confirmation (`build_return_to_match_text`, the box with the text object), else
 /// applies the changes and frees the object (closed). None for the other ids.
-pub(crate) unsafe fn tactics_event_leave(ts: usize, id: u16, text: usize, c: (u32, u32)) -> Option<i32> {
+pub(crate) unsafe fn tactics_event_leave(ts: u32, id: u16, text: u32, c: (u32, u32)) -> Option<i32> {
     use tactics_event_texts as x;
     let s = tactics_sprintf();
     match id {
@@ -4444,8 +4444,8 @@ pub(crate) unsafe fn tactics_event_leave(ts: usize, id: u16, text: usize, c: (u3
             covered!("tel14_3 ok");
             if display_method_ret(0x8a8630, ts, text as u32) != 0 {
                 let (mut hb, mut tb) = ([0u8; 200], [0u8; 200]);
-                let h = s(hb.as_mut_ptr() as usize, x::PLEASE_CONFIRM, text, 1, c.0, c.1, 0x32);
-                let t = s(tb.as_mut_ptr() as usize, x::TACTICS, h, text, 1, c.0, c.1, 0x32);
+                let h = s(hb.as_mut_ptr() as u32, x::PLEASE_CONFIRM, text, 1, c.0, c.1, 0x32);
+                let t = s(tb.as_mut_ptr() as u32, x::TACTICS, h, text, 1, c.0, c.1, 0x32);
                 exe::confirm_push_text_object(t, h, text, 1, c.0, c.1, 0x32);
                 return Some(TACTICS_EVENT_DONE);
             }
@@ -4459,7 +4459,7 @@ pub(crate) unsafe fn tactics_event_leave(ts: usize, id: u16, text: usize, c: (u3
     Some(TACTICS_EVENT_CLOSED)
 }
 
-pub(crate) unsafe fn tactics_screen_handle_event_body(cell: u32, text: usize) -> i32 {
+pub(crate) unsafe fn tactics_screen_handle_event_body(cell: u32, text: u32) -> i32 {
     let item = cell as i16;
     let mut ts = get_screen_param(0);
     if ts == 0 {
@@ -4522,93 +4522,93 @@ pub(crate) unsafe fn tactics_event_view_only(id: u16, item: i16) -> bool {
 }
 
 /// Saves the undo copy: the working team data copied over the undo block, and Undo offered.
-pub(crate) unsafe fn tactics_save_undo(ts: usize) {
-    core::ptr::copy((ts + tactics_screen::FORMATION) as *const u8, (ts + tactics_screen::UNDO_DATA) as *mut u8, tactics_screen_state::TEAM_DATA_SIZE);
+pub(crate) unsafe fn tactics_save_undo(ts: u32) {
+    core::ptr::copy((ts + tactics_screen::FORMATION) as *const u8, (ts + tactics_screen::UNDO_DATA) as *mut u8, tactics_screen_state::TEAM_DATA_SIZE as usize);
     write_u32(ts + tactics_screen::CAN_UNDO, 1);
 }
 
 /// Puts the undo copy back over the working team data (an edit the Formation refused) and withdraws Undo.
-pub(crate) unsafe fn tactics_restore_undo(ts: usize) {
-    core::ptr::copy((ts + tactics_screen::UNDO_DATA) as *const u8, (ts + tactics_screen::FORMATION) as *mut u8, tactics_screen_state::TEAM_DATA_SIZE);
+pub(crate) unsafe fn tactics_restore_undo(ts: u32) {
+    core::ptr::copy((ts + tactics_screen::UNDO_DATA) as *const u8, (ts + tactics_screen::FORMATION) as *mut u8, tactics_screen_state::TEAM_DATA_SIZE as usize);
     write_u32(ts + tactics_screen::CAN_UNDO, 0);
 }
 
 /// The phase flag the Formation methods take: 1 in the Without Ball view (view 2 is With Ball: the flag is
 /// `view == 2`).
-pub(crate) unsafe fn tactics_view_phase(ts: usize) -> u32 {
+pub(crate) unsafe fn tactics_view_phase(ts: u32) -> u32 {
     (read_u8(ts + tactics_screen::VIEW) == 2) as u32
 }
 
 /// The match player of a row: the screen's own (`MATCH_PLAYERS`, 0x1be bytes each) or, for the opponent, the live
 /// match's (`engine::PLAYERS`, 20 per side).
-pub(crate) unsafe fn tactics_row_match_player(ts: usize, row: i8, opponent: bool) -> usize {
+pub(crate) unsafe fn tactics_row_match_player(ts: u32, row: i8, opponent: bool) -> u32 {
     if opponent {
-        let k = read_i8(ts + tactics_screen_state::OPPONENT_SIDE) as isize * 20 + row as isize;
-        (read_usize(ts + tactics_screen::MATCH) as isize + engine::PLAYERS as isize + k * 0x1be) as usize
+        let k = read_i8(ts + tactics_screen_state::OPPONENT_SIDE) as i32 * 20 + row as i32;
+        (read_usize(ts + tactics_screen::MATCH) as i32 + engine::PLAYERS as i32 + k * 0x1be) as u32
     } else {
-        (ts as isize + tactics_screen::MATCH_PLAYERS as isize + row as isize * 0x1be) as usize
+        (ts as i32 + tactics_screen::MATCH_PLAYERS as i32 + row as i32 * 0x1be) as u32
     }
 }
 
 /// The row of the match record copy: the club's side (`SIDE`) or the opponent's (`OPPONENT_SIDE`).
-pub(crate) unsafe fn tactics_record_row(ts: usize, row: i8, opponent: bool) -> usize {
-    let side = read_i8(ts + if opponent { tactics_screen_state::OPPONENT_SIDE } else { tactics_screen::SIDE }) as isize;
-    (ts as isize + (tactics_screen_state::RECORD + match_record::ROW_STAFF_ID) as isize + side * match_record::SIDE_SIZE as isize
-        + row as isize * match_record_row::SIZE as isize) as usize
+pub(crate) unsafe fn tactics_record_row(ts: u32, row: i8, opponent: bool) -> u32 {
+    let side = read_i8(ts + if opponent { tactics_screen_state::OPPONENT_SIDE } else { tactics_screen::SIDE }) as i32;
+    (ts as i32 + (tactics_screen_state::RECORD + match_record::ROW_STAFF_ID) as i32 + side * match_record::SIDE_SIZE as i32
+        + row as i32 * match_record_row::SIZE as i32) as u32
 }
 
 /// The club of a row: the opponent or the screen's club.
-pub(crate) unsafe fn tactics_row_club(ts: usize, opponent: bool) -> usize {
+pub(crate) unsafe fn tactics_row_club(ts: u32, opponent: bool) -> u32 {
     read_usize(ts + if opponent { tactics_screen_state::OPPONENT } else { tactics_screen::CLUB })
 }
 
 /// Runs a Tactics_Screen method's original and copy side by side over `regions` (the screen object and what the
 /// method writes outside it) and records whether the memory and the results match.
-pub(crate) unsafe fn compare_tactics_method<R: PartialEq + core::fmt::Debug>(name: &str, regions: &[(usize, usize)], original: impl FnOnce() -> R, rust: impl FnOnce() -> R) -> R {
+pub(crate) unsafe fn compare_tactics_method<R: PartialEq + core::fmt::Debug>(name: &str, regions: &[(u32, u32)], original: impl FnOnce() -> R, rust: impl FnOnce() -> R) -> R {
     let (a, b, same, mo, mr) = crate::comparison::side_by_side(regions, original, rust);
     SCOREBOARD.record(same && a == b, || format!("tactics screen {}: {:?}/{:?} differences at {:?}", name, a, b, first_differences(&mo, &mr)));
     a
 }
 
 /// The Tactics_Screen object as a comparison region.
-pub(crate) fn tactics_screen_region(ts: usize) -> (usize, usize) {
-    (ts, tactics_screen::SIZE as usize)
+pub(crate) fn tactics_screen_region(ts: u32) -> (u32, u32) {
+    (ts, tactics_screen::SIZE as u32)
 }
 
 /// Builds the sub-objects of a new Tactics_Screen (the C++ member constructors): the two match team blocks of the
 /// record copy, and for each team data block (working, undo, clipboard) its Formation and its 20 match players.
-pub(crate) unsafe fn tactics_screen_construct_members(ts: usize) {
-    exe::crt_vector_constructor_iterator(ts + tactics_screen::MATCH_TEAMS, 0x625, 2, MATCH_TEAM_CONSTRUCT_FN, 0x453c10usize);
+pub(crate) unsafe fn tactics_screen_construct_members(ts: u32) {
+    exe::crt_vector_constructor_iterator(ts + tactics_screen::MATCH_TEAMS, 0x625, 2, MATCH_TEAM_CONSTRUCT_FN, 0x453c10u32);
     for block in [tactics_screen::FORMATION, tactics_screen::UNDO_DATA, tactics_screen::CLIPBOARD_DATA] {
         tactics_screen_calls::call0(FORMATION_CONSTRUCT_FN, ts + block);
-        exe::crt_vector_constructor_iterator(ts + block + tactics_screen::TEAM_PLAYERS, 0x1be, 0x14, MATCH_PLAYER_CONSTRUCT_FN, 0x6ebd60usize);
+        exe::crt_vector_constructor_iterator(ts + block + tactics_screen::TEAM_PLAYERS, 0x1be, 0x14, MATCH_PLAYER_CONSTRUCT_FN, 0x6ebd60u32);
     }
 }
 
 /// Copies one Tactics data block of the club into the screen object (captain, set piece takers, penalty order,
 /// playmakers) from the Tactics table, with the reserve flag; `default_penalties` fills the club's penalty order
 /// first (`set_default_penalty_takers`).
-pub(crate) unsafe fn tactics_screen_read_club_tactics(ts: usize, default_penalties: bool) {
+pub(crate) unsafe fn tactics_screen_read_club_tactics(ts: u32, default_penalties: bool) {
     let (tactics, club, reserve) = (read_usize(G_TACTICS), read_u32(ts + tactics_screen::CLUB), read_u32(ts + tactics_screen_state::RESERVE));
     write_u32(ts + tactics_screen::CAPTAIN, tactics_screen_calls::call2(0x8976a0, tactics, club, reserve));
     for kind in 0..5u32 {
         for choice in 0..2u32 {
             let taker = tactics_screen_calls::call4(0x897990, tactics, club, kind, choice, reserve);
-            write_u32(ts + tactics_screen_state::SET_PIECE_TAKERS + (kind * 8 + choice * 4) as usize, taker);
+            write_u32(ts + tactics_screen_state::SET_PIECE_TAKERS + (kind * 8 + choice * 4) as u32, taker);
         }
     }
     if default_penalties {
         tactics_screen_calls::call0(0x8a9370, ts);
     }
     for k in 0..0xbu32 {
-        write_u8(ts + tactics_screen::PENALTY_ORDER + k as usize, tactics_screen_calls::call3(0x898040, tactics, club, k, reserve) as u8);
+        write_u8(ts + tactics_screen::PENALTY_ORDER + k as u32, tactics_screen_calls::call3(0x898040, tactics, club, k, reserve) as u8);
     }
     write_u32(ts + tactics_screen_state::PLAYMAKERS, tactics_screen_calls::call3(0x897dc0, tactics, club, 0, reserve));
     write_u32(ts + tactics_screen_state::PLAYMAKERS + 4, tactics_screen_calls::call3(0x897dc0, tactics, club, 1, reserve));
 }
 
 /// The view settings of a screen that does not take the human's: the overview, zone 0, no runs, no substitutions.
-pub(crate) unsafe fn tactics_screen_default_view(ts: usize) {
+pub(crate) unsafe fn tactics_screen_default_view(ts: u32) {
     write_u8(ts + tactics_screen::VIEW, 1);
     write_u8(ts + tactics_screen_state::HOVER_VIEW, 1);
     write_u32(ts + tactics_screen::ZONE, 0);
@@ -4618,19 +4618,19 @@ pub(crate) unsafe fn tactics_screen_default_view(ts: usize) {
 }
 
 /// The squad number the human manager gives a player for the penalty order, 0x33 when he has none (0xff).
-pub(crate) unsafe fn tactics_penalty_squad_number(player: usize) -> i8 {
+pub(crate) unsafe fn tactics_penalty_squad_number(player: u32) -> i8 {
     let n = tactics_screen_calls::call2(tactics_screen_fns::HUMAN_MANAGER_GET_PLAYER_SQUAD_NUMBER, read_usize(G_HUMAN_MANAGER), player as u32, 0) as u8;
     if n == 0xff { 0x33 } else { n as i8 }
 }
 
 /// Copies a C string (the `repne scasb` / `rep movs` copies of the original).
-pub(crate) unsafe fn tactics_copy_string(dst: usize, src: usize) {
+pub(crate) unsafe fn tactics_copy_string(dst: u32, src: u32) {
     let n = (0..).take_while(|&k| read_u8(src + k) != 0).count() + 1;
     core::ptr::copy(src as *const u8, dst as *mut u8, n);
 }
 
 /// The C string compare of the original (inline `strcmp`): equal or not.
-pub(crate) unsafe fn tactics_strings_equal(a: usize, b: usize) -> bool {
+pub(crate) unsafe fn tactics_strings_equal(a: u32, b: u32) -> bool {
     let mut k = 0;
     loop {
         let (x, y) = (read_u8(a + k), read_u8(b + k));
@@ -4645,19 +4645,19 @@ pub(crate) unsafe fn tactics_strings_equal(a: usize, b: usize) -> bool {
 }
 
 /// `sprintf(out, "%d", n)` (the CRT's).
-pub(crate) unsafe fn tactics_sprintf_number(out: usize, n: i32) {
-    let f: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+pub(crate) unsafe fn tactics_sprintf_number(out: u32, n: i32) {
+    let f: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
     f(out, 0x98806c, n);
 }
 
 /// The squad number of a staff at a club (`SQUAD_MANAGER::get_squad_number`).
-pub(crate) unsafe fn tactics_squad_number(staff: usize, club: usize) -> i8 {
+pub(crate) unsafe fn tactics_squad_number(staff: u32, club: u32) -> i8 {
     exe::squad_manager_get_squad_number(read_usize(G_SQUAD_MANAGER), staff, club)
 }
 
 /// The live match player of a row for the per-row getters, or None (the opponent's row without an opponent, no live
 /// match).
-pub(crate) unsafe fn tactics_live_row(ts: usize, row: i8, opponent: u32) -> Option<usize> {
+pub(crate) unsafe fn tactics_live_row(ts: u32, row: i8, opponent: u32) -> Option<u32> {
     if opponent != 0 && read_usize(ts + tactics_screen_state::OPPONENT) == 0 {
         return None;
     }
@@ -4673,18 +4673,18 @@ pub(crate) fn tactics_swappable(position: i8) -> bool {
 }
 
 /// The formation of a side for the marking getters: the screen's own, or the opponent's in the live match.
-pub(crate) unsafe fn tactics_side_formation(ts: usize, opponent: u32) -> usize {
+pub(crate) unsafe fn tactics_side_formation(ts: u32, opponent: u32) -> u32 {
     if opponent == 0 {
         return ts + tactics_screen::FORMATION;
     }
-    let side = read_i8(ts + tactics_screen_state::OPPONENT_SIDE) as isize;
-    (read_usize(ts + tactics_screen::MATCH) as isize + engine::TACTICS as isize + side * tactics_screen_state::FORMATION_SIZE as isize) as usize
+    let side = read_i8(ts + tactics_screen_state::OPPONENT_SIDE) as i32;
+    (read_usize(ts + tactics_screen::MATCH) as i32 + engine::TACTICS as i32 + side * tactics_screen_state::FORMATION_SIZE as i32) as u32
 }
 
 /// The coming-on and going-off marks of a substitution between two match players: the minute and position of the
 /// one coming on (the other's position, its previous one when off injured), the other substituted off (-4) at that
 /// minute.
-pub(crate) unsafe fn tactics_mark_substitution(on: usize, off: usize, m: usize) {
+pub(crate) unsafe fn tactics_mark_substitution(on: u32, off: u32, m: u32) {
     let on = MatchPlayer(on);
     let off = MatchPlayer(off);
     on.set_minute_on(tactics_substitution_minute(m));
@@ -4693,13 +4693,13 @@ pub(crate) unsafe fn tactics_mark_substitution(on: usize, off: usize, m: usize) 
 }
 
 /// The live match player of a row of the club's side (`SIDE`).
-pub(crate) unsafe fn tactics_row_live_player(ts: usize, row: i8) -> usize {
-    let k = read_i8(ts + tactics_screen::SIDE) as isize * 20 + row as isize;
-    (read_usize(ts + tactics_screen::MATCH) as isize + engine::PLAYERS as isize + k * 0x1be) as usize
+pub(crate) unsafe fn tactics_row_live_player(ts: u32, row: i8) -> u32 {
+    let k = read_i8(ts + tactics_screen::SIDE) as i32 * 20 + row as i32;
+    (read_usize(ts + tactics_screen::MATCH) as i32 + engine::PLAYERS as i32 + k * 0x1be) as u32
 }
 
 /// Sets a dialog's choice colour the first time (bit 0 of `guard`, set before the colour is made).
-pub(crate) unsafe fn tactics_dialog_choice_colour(guard: usize, colour: usize) {
+pub(crate) unsafe fn tactics_dialog_choice_colour(guard: u32, colour: u32) {
     let g = read_u8(guard);
     if g & 1 == 0 {
         write_u8(guard, g | 1);
@@ -4709,8 +4709,8 @@ pub(crate) unsafe fn tactics_dialog_choice_colour(guard: usize, colour: usize) {
 
 /// `ScreenManager::add_text_item` (0x803fd0): x1, y1, x2, y2, five style fields, colour, text, alignment.
 pub(crate) unsafe fn tactics_dialog_text_item(f: [u32; 11]) -> u32 {
-    type AddText = unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32;
-    let g: AddText = core::mem::transmute(FN_SCREENMANAGER_ADD_TEXT_ITEM);
+    type AddText = unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32;
+    let g: AddText = core::mem::transmute(FN_SCREENMANAGER_ADD_TEXT_ITEM as usize);
     g(G_SCREEN_MANAGER, f[0], f[1], f[2], f[3], f[4], f[5], f[6], f[7], f[8], f[9], f[10])
 }
 
@@ -4722,7 +4722,7 @@ pub(crate) unsafe fn tactics_dialog_heading(area: u32, row: u32) {
 /// One choice of an instruction row, its text already in `JOB_TEXT`: the ticked one in the tick colours (style
 /// 0x221), else a button with the event `id` and its `value` (editable) or the plain text (read-only), both in the
 /// dialog's choice colour.
-pub(crate) unsafe fn tactics_dialog_choice(area: u32, col: u32, row: u32, checked: bool, editable: bool, colour: usize, id: u32, value: u32) {
+pub(crate) unsafe fn tactics_dialog_choice(area: u32, col: u32, row: u32, checked: bool, editable: bool, colour: u32, id: u32, value: u32) {
     let tick = tactics_colour(JOB_COLOUR_BDEC);
     if checked {
         tel26_area_text([area, col, row, 0x221, tick, 0xc, 2, tick, JOB_TEXT as u32]);
@@ -4734,7 +4734,7 @@ pub(crate) unsafe fn tactics_dialog_choice(area: u32, col: u32, row: u32, checke
 }
 
 /// The choice's text: the translated format, with the empty string as its argument when it takes one.
-pub(crate) unsafe fn tactics_dialog_choice_text(format: usize, takes_empty: bool) {
+pub(crate) unsafe fn tactics_dialog_choice_text(format: u32, takes_empty: bool) {
     if takes_empty {
         tactics_text1(format, TACTICS_EMPTY);
     } else {
@@ -4745,22 +4745,22 @@ pub(crate) unsafe fn tactics_dialog_choice_text(format: usize, takes_empty: bool
 /// `draw_pitch` (0x8ac600) by address: the pitch under a dialog, with the goals left and right; the four outputs
 /// are not used.
 pub(crate) unsafe fn tactics_dialog_pitch(left: i32, top: i32, right: i32, bottom: i32, area: u32, scale: f32) {
-    let draw: unsafe extern "C" fn(i32, i32, i32, i32, *mut i32, *mut i32, *mut i32, *mut i32, u32, u32, f32) -> u32 = core::mem::transmute(FN_DRAW_PITCH);
+    let draw: unsafe extern "C" fn(i32, i32, i32, i32, *mut i32, *mut i32, *mut i32, *mut i32, u32, u32, f32) -> u32 = core::mem::transmute(FN_DRAW_PITCH as usize);
     let mut r = [0i32; 4];
     let p = r.as_mut_ptr();
     draw(left, top, right, bottom, p, p.add(1), p.add(2), p.add(3), 1, area, scale);
 }
 
 /// `Tactics_Screen::get_slot_number_text(row, out, 0xc8, no fallback 0, opponent 0)` (0x8aa200) into `out`.
-pub(crate) unsafe fn tactics_dialog_number_text(ts: usize, row: i8, out: *mut u8) {
-    let g: unsafe extern "thiscall" fn(usize, u32, *mut u8, u32, u32, u32) -> u32 = core::mem::transmute(tactics_screen_fns::GET_SLOT_NUMBER_TEXT);
+pub(crate) unsafe fn tactics_dialog_number_text(ts: u32, row: i8, out: *mut u8) {
+    let g: unsafe extern "thiscall" fn(u32, u32, *mut u8, u32, u32, u32) -> u32 = core::mem::transmute(tactics_screen_fns::GET_SLOT_NUMBER_TEXT as usize);
     g(ts, row as u8 as u32, out, 0xc8, 0, 0);
 }
 
 /// "<number> <name>" of a player (`sprintf(JOB_TEXT, "%s %s")`, the CRT's) for a popup row; the name in format 2.
-pub(crate) unsafe fn tactics_dialog_popup_text(player: usize, number: *const u8, name: *mut u8) {
-    exe::database_format_staff_name(player, name as usize, 0xc8, 2);
-    let f: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+pub(crate) unsafe fn tactics_dialog_popup_text(player: u32, number: *const u8, name: *mut u8) {
+    exe::database_format_staff_name(player, name as u32, 0xc8, 2);
+    let f: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
     f(JOB_TEXT, 0x98f0b8, number, name as *const u8);
 }
 
@@ -4779,12 +4779,12 @@ pub(crate) unsafe fn tactics_dialog_popup(area: u32, col: u32, row: u32) -> u32 
 /// The chosen player of a taker or playmaker choice under its popup: "  <name>" (first choice, the CRT's sprintf) or
 /// "  or <name>" (second), linked to the player (national team or club kind), greyed (style 0x21) when he is not on
 /// the pitch.
-pub(crate) unsafe fn tactics_dialog_chosen(ts: usize, area: u32, col: u32, row: u32, second: bool, chosen: u32, on_pitch: bool, name: *mut u8) {
-    exe::database_format_staff_name(chosen as usize, name as usize, 0xc8, 2);
+pub(crate) unsafe fn tactics_dialog_chosen(ts: u32, area: u32, col: u32, row: u32, second: bool, chosen: u32, on_pitch: bool, name: *mut u8) {
+    exe::database_format_staff_name(chosen as u32, name as u32, 0xc8, 2);
     if second {
-        tactics_text1(0xa8c3b8, name as usize);
+        tactics_text1(0xa8c3b8, name as u32);
     } else {
-        let f: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+        let f: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
         f(JOB_TEXT, 0x987ff0, name as *const u8);
     }
     let link = if exe::database_is_national_team(read_usize(ts + tactics_screen::CLUB)) != 0 { 0x7dc } else { 0x7d7 };
@@ -4795,10 +4795,10 @@ pub(crate) unsafe fn tactics_dialog_chosen(ts: usize, area: u32, col: u32, row: 
 /// handlers): the arguments, the match record (`match_stats_record_assign`), the fixture copy, the record flag, the
 /// opponent, the sides, the kit, the active tactic, the opponent's line-up, the read-only flag, the three team data
 /// blocks, the copied zone and phase and the paste and undo flags.
-pub(crate) unsafe fn tactics_screen_assign(dst: usize, src: usize) {
+pub(crate) unsafe fn tactics_screen_assign(dst: u32, src: u32) {
     use tactics_screen as t;
     use tactics_screen_state as s;
-    let copy = |at: usize, n: usize| core::ptr::copy((src + at) as *const u8, (dst + at) as *mut u8, n);
+    let copy = |at: u32, n: u32| core::ptr::copy((src + at) as *const u8, (dst + at) as *mut u8, n as usize);
     copy(0, 0x18);
     tactics_screen_calls::call1(tactics_dialog_fns::MATCH_STATS_RECORD_ASSIGN, dst + s::RECORD, (src + s::RECORD) as u32);
     copy(s::FIXTURE_COPY, 0x4f);
@@ -4821,7 +4821,7 @@ pub(crate) unsafe fn tactics_screen_assign(dst: usize, src: usize) {
 
 /// Closes a dialog: the Tactics_Screen copy, when there is one, destroyed (`~Tactics_Screen` by address) and freed;
 /// the screen closed (-9). The parameter is left as it is.
-pub(crate) unsafe fn tactics_dialog_close(copy: usize) -> i32 {
+pub(crate) unsafe fn tactics_dialog_close(copy: u32) -> i32 {
     if copy != 0 {
         display_method(TACTICS_DESTRUCT_FN, copy);
         exe::crt_operator_delete(copy);
@@ -4830,22 +4830,22 @@ pub(crate) unsafe fn tactics_dialog_close(copy: usize) -> i32 {
 }
 
 /// `Tactics_Screen::get_slot_number_and_name_text(row, out, size, name format, opponent)` (0x8aa830).
-pub(crate) unsafe fn tactics_dialog_number_and_name(ts: usize, row: u8, out: *mut u8, size: u32, format: u32, opponent: u32) {
-    let g: unsafe extern "thiscall" fn(usize, u32, *mut u8, u32, u32, u32) -> u32 = core::mem::transmute(tactics_dialog_fns::GET_SLOT_NUMBER_AND_NAME_TEXT);
+pub(crate) unsafe fn tactics_dialog_number_and_name(ts: u32, row: u8, out: *mut u8, size: u32, format: u32, opponent: u32) {
+    let g: unsafe extern "thiscall" fn(u32, u32, *mut u8, u32, u32, u32) -> u32 = core::mem::transmute(tactics_dialog_fns::GET_SLOT_NUMBER_AND_NAME_TEXT as usize);
     g(ts, row as u32, out, size, format, opponent);
 }
 
 /// The position slot of a row (`get_slot_pitch_position(row, out, opponent 0)`; 0 when the row is not on the pitch:
 /// the original leaves its local unset there).
-pub(crate) unsafe fn tactics_dialog_row_slot(ts: usize, row: u8) -> u8 {
+pub(crate) unsafe fn tactics_dialog_row_slot(ts: u32, row: u8) -> u8 {
     let mut slot = 0u8;
     tactics_calls::slot_pitch_position(ts, row as i8, &mut slot);
     slot
 }
 
 /// `Text::clear` (0x4afa40, thiscall).
-pub(crate) unsafe fn tactics_text_clear(text: usize) {
-    exe::text_clear((text) as usize as *mut usize);
+pub(crate) unsafe fn tactics_text_clear(text: u32) {
+    exe::text_clear((text) as u32 as *mut u32);
 }
 
 /// Appends the screen text (`JOB_TEXT`) to `message` as a paragraph: "\n\n" first when the message is not empty
@@ -4866,14 +4866,14 @@ pub(crate) unsafe fn tactics_append_paragraph(message: *mut u8) {
 
 /// The link of a player in a screen text: the national team kind (0x7dc) when the screen's club is a national team,
 /// else the club kind (0x7d7).
-pub(crate) unsafe fn tactics_player_link(text: usize, club: usize, name: *const u8, staff: usize) {
+pub(crate) unsafe fn tactics_player_link(text: u32, club: u32, name: *const u8, staff: u32) {
     let kind = if exe::database_is_national_team(club) != 0 { 0x7dc } else { 0x7d7 };
     exe::text_add_link(text, name, kind, staff);
 }
 
 /// The shirt number shown for a substitution row: the squad number (its absolute value) when the first team's
 /// club uses squad numbers, else the row + 1.
-pub(crate) unsafe fn tactics_substitution_shirt(ts: usize, row: i8, mp: usize) -> i8 {
+pub(crate) unsafe fn tactics_substitution_shirt(ts: u32, row: i8, mp: u32) -> i8 {
     let mp = MatchPlayer(mp);
     let club = read_usize(ts + tactics_screen::CLUB);
     let squad = read_usize(G_SQUAD_MANAGER);
@@ -4896,11 +4896,11 @@ pub(crate) fn pitch_ftol(v: f64) -> i32 {
 }
 
 /// The "Error" box of a source file at a line ("v<version> <file>.<ext> <line>") and the left button let go.
-pub(crate) unsafe fn tel26_error_box(file: usize, line: u32) {
-    let version: unsafe extern "C" fn(*mut u8, *mut u8, u32) -> usize = core::mem::transmute(FN_UTILS_GET_VERSION_STRING);
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+pub(crate) unsafe fn tel26_error_box(file: u32, line: u32) {
+    let version: unsafe extern "C" fn(*mut u8, *mut u8, u32) -> u32 = core::mem::transmute(FN_UTILS_GET_VERSION_STRING as usize);
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
     let (mut name, mut ext) = ([0u8; 256], [0u8; 256]);
-    exe::crt_strtok(file, 0usize, 0usize, name.as_mut_ptr(), ext.as_mut_ptr());
+    exe::crt_strtok(file, 0u32, 0u32, name.as_mut_ptr(), ext.as_mut_ptr());
     let v = version(name.as_mut_ptr(), ext.as_mut_ptr(), line);
     // the original leaves the three arguments of the version call on the stack: they are the rest of the format
     format(0xae24d0, 0x9870e8, v, name.as_ptr(), ext.as_ptr(), line);
@@ -4952,7 +4952,7 @@ pub(crate) unsafe fn tactics_view_row(view: u8, k: u8, area: u32, heading: Optio
 /// The view's column of a row: positions (1), goals (3), form (4) and average rating (5) of the player; the match
 /// status with the condition (2) or the match rating and goals (6); a player instruction (7 to 0x13), the marking
 /// (0x14) or the marker (0x15).
-pub(crate) unsafe fn tactics_build_row_column(ts: usize, view: u8, k: i8, player: usize, list: u32, line: u32, number_colour: u32) {
+pub(crate) unsafe fn tactics_build_row_column(ts: u32, view: u8, k: i8, player: u32, list: u32, line: u32, number_colour: u32) {
     let player = Staff(player);
     use tactics_screen as t;
     use tactics_calls as x;
@@ -4964,7 +4964,7 @@ pub(crate) unsafe fn tactics_build_row_column(ts: usize, view: u8, k: i8, player
             if player.is_null() || player_data() == 0 {
                 return;
             }
-            let positions: unsafe extern "C" fn(usize, usize, u32, u32) -> u32 = core::mem::transmute(FN_DATABASE_FORMAT_PLAYER_POSITIONS);
+            let positions: unsafe extern "C" fn(u32, u32, u32, u32) -> u32 = core::mem::transmute(FN_DATABASE_FORMAT_PLAYER_POSITIONS as usize);
             positions(player_data(), JOB_TEXT, 0x7d0, 1);
             let colour = on_pitch_colour();
             tel26_area_text([list, 6, line, 1, 0, 1, 1, c(colour), JOB_TEXT as u32]);
@@ -4974,7 +4974,7 @@ pub(crate) unsafe fn tactics_build_row_column(ts: usize, view: u8, k: i8, player
                 return;
             }
             if view == 4 {
-                let form: unsafe extern "thiscall" fn(usize, usize, usize, u32) = core::mem::transmute(FN_PLAYERSTATS_FORMAT_RECENT_RATINGS);
+                let form: unsafe extern "thiscall" fn(u32, u32, u32, u32) = core::mem::transmute(FN_PLAYERSTATS_FORMAT_RECENT_RATINGS as usize);
                 form(read_usize(G_PLAYER_STATS), player_data(), JOB_TEXT, 0x7d0);
             } else {
                 let category = if exe::database_is_national_team(read_usize(ts + t::CLUB)) != 0 { 5 } else { 6 };
@@ -5042,8 +5042,8 @@ pub(crate) unsafe fn tactics_build_row_column(ts: usize, view: u8, k: i8, player
                     let marked = x::slot_staff(0x8abb50, ts, k);
                     if marked != 0 {
                         let mut initials = [0u8; 0xc8];
-                        exe::database_format_staff_name(marked, initials.as_mut_ptr() as usize, 0xc8, 6);
-                        tactics_text2(0xa8b9ac, initials.as_ptr() as usize, TACTICS_EMPTY);
+                        exe::database_format_staff_name(marked, initials.as_mut_ptr() as u32, 0xc8, 6);
+                        tactics_text2(0xa8b9ac, initials.as_ptr() as u32, TACTICS_EMPTY);
                     } else {
                         tactics_text1(0xa8b984, TACTICS_EMPTY);
                     }
@@ -5080,7 +5080,7 @@ pub(crate) unsafe fn tactics_build_row_column(ts: usize, view: u8, k: i8, player
 
 /// The run arrows of the overview: for each slot whose attacking position differs from its defending one, a line
 /// from one to the other, nudged off the circles, and its two heads.
-pub(crate) unsafe fn tactics_build_overview_runs(ts: usize, pitch: &TacticsPitch) {
+pub(crate) unsafe fn tactics_build_overview_runs(ts: u32, pitch: &TacticsPitch) {
     use tactics_screen as t;
     use tactics_calls as x;
     let fm = ts + t::FORMATION;
@@ -5131,7 +5131,7 @@ pub(crate) unsafe fn tactics_build_overview_runs(ts: usize, pitch: &TacticsPitch
 
 /// The circles of the players: shadow (a later duplicate), the number (clickable and draggable, id 0x1d, plus the
 /// drop target 0x1e when editable), the customised mark and, in the overview, the name under the circle.
-pub(crate) unsafe fn tactics_slot_circle(ts: usize, cx: i32, cy: i32, ord: u32, back: u32, line: u32, later: u32, overview: bool) {
+pub(crate) unsafe fn tactics_slot_circle(ts: u32, cx: i32, cy: i32, ord: u32, back: u32, line: u32, later: u32, overview: bool) {
     use tactics_screen as t;
     let read_only = read_u32(ts + t::READ_ONLY) != 0;
     let (top, bottom) = if overview { (cy - 0x12, cy + 8) } else { (cy - 0xd, cy + 0xd) };
@@ -5177,44 +5177,44 @@ pub(crate) fn tactics_coordinate_square(r: &[i32; 4], c: [i16; 2]) -> (i32, i32,
 
 /// `langlib_sprintf` (variadic: the original pushes the arguments of the next call with each text, and they go in
 /// here too).
-pub(crate) unsafe fn tactics_sprintf() -> unsafe extern "C" fn(usize, usize, ...) -> usize {
-    core::mem::transmute(FN_LANGLIB_SPRINTF)
+pub(crate) unsafe fn tactics_sprintf() -> unsafe extern "C" fn(u32, u32, ...) -> u32 {
+    core::mem::transmute(FN_LANGLIB_SPRINTF as usize)
 }
 
 /// `confirm_push(title, heading, text, buttons, colour a, colour b, code)` (0x591840) with the translated heading and
 /// title (each sprintf gets the arguments still on the stack, as in the original). `text` is already formatted.
-pub(crate) unsafe fn tactics_confirm(c: (u32, u32), title: usize, heading: usize, text: usize, buttons: u32, code: u32) {
+pub(crate) unsafe fn tactics_confirm(c: (u32, u32), title: u32, heading: u32, text: u32, buttons: u32, code: u32) {
     let s = tactics_sprintf();
     let (mut hb, mut tb) = ([0u8; 200], [0u8; 200]);
-    let h = s(hb.as_mut_ptr() as usize, heading, text, buttons, c.0, c.1, code);
-    let t = s(tb.as_mut_ptr() as usize, title, h, text, buttons, c.0, c.1, code);
+    let h = s(hb.as_mut_ptr() as u32, heading, text, buttons, c.0, c.1, code);
+    let t = s(tb.as_mut_ptr() as u32, title, h, text, buttons, c.0, c.1, code);
     exe::confirm_push(t, h, text, buttons, c.0, c.1, code);
 }
 
 /// `open_file_dialog(title, heading, mode, folder, extension, default name, on ok, colour a, colour b, code, 0, 0,
 /// 0, 0)` (0x58f500) with the translated heading and title.
-pub(crate) unsafe fn tactics_file_dialog(c: (u32, u32), title: usize, heading: usize, mode: u32, folder: usize, ext: usize, name: usize, on_ok: usize, code: u32) {
+pub(crate) unsafe fn tactics_file_dialog(c: (u32, u32), title: u32, heading: u32, mode: u32, folder: u32, ext: u32, name: u32, on_ok: u32, code: u32) {
     let s = tactics_sprintf();
     let (mut hb, mut tb) = ([0u8; 200], [0u8; 200]);
-    let h = s(hb.as_mut_ptr() as usize, heading, mode, folder, ext, name, on_ok, c.0, c.1, code, 0, 0, 0, 0);
-    let t = s(tb.as_mut_ptr() as usize, title, h, mode, folder, ext, name, on_ok, c.0, c.1, code, 0, 0, 0, 0);
-    exe::open_file_dialog(t, h, mode, folder, ext, name, on_ok, (c.0) as u32 as usize, (c.1) as u32 as usize, code, 0, 0, 0, 0);
+    let h = s(hb.as_mut_ptr() as u32, heading, mode, folder, ext, name, on_ok, c.0, c.1, code, 0, 0, 0, 0);
+    let t = s(tb.as_mut_ptr() as u32, title, h, mode, folder, ext, name, on_ok, c.0, c.1, code, 0, 0, 0, 0);
+    exe::open_file_dialog(t, h, mode, folder, ext, name, on_ok, (c.0) as u32 as u32, (c.1) as u32 as u32, code, 0, 0, 0, 0);
 }
 
 /// `HUMAN_MANAGER::get_folder_path(current manager, 1)` (0x5fc5b0): the formations folder.
-pub(crate) unsafe fn tactics_folder() -> usize {
+pub(crate) unsafe fn tactics_folder() -> u32 {
     exe::human_manager_get_folder_path(read_usize(G_HUMAN_MANAGER), 0, 1)
 }
 
 /// `utils_build_file_path("CM3_TACTICS", "")` copied into a static path buffer (the inline strcpy).
-pub(crate) unsafe fn tactics_preset_folder(dst: usize) -> usize {
+pub(crate) unsafe fn tactics_preset_folder(dst: u32) -> u32 {
     tel26_copy_text(dst as *mut u8, exe::utils_build_file_path(TACTICS_FOLDER_KEY, TACTICS_NO_TEXT) as *const u8);
     dst
 }
 
 /// `formation_read_file_password(path, password, creator, 0)` (0x5b8600); true when the file has a password that is
 /// not the current manager's (the inline strcmp against `HUMAN_MANAGER::get_password`).
-pub(crate) unsafe fn tactics_locked_by_other(path: usize, password: &mut [u8; 0x34], creator: &mut [u8; 200]) -> bool {
+pub(crate) unsafe fn tactics_locked_by_other(path: u32, password: &mut [u8; 0x34], creator: &mut [u8; 200]) -> bool {
     exe::formation_read_file_password(path, password.as_mut_ptr(), creator.as_mut_ptr(), 0);
     if password[0] == 0 {
         return false;
@@ -5234,34 +5234,34 @@ pub(crate) unsafe fn tactics_locked_by_other(path: usize, password: &mut [u8; 0x
 }
 
 /// `Tactics_Screen::load_formation(path, preset)` (0x8a95d0) and `save_formation(path, locking manager)` (0x8a9700).
-pub(crate) unsafe fn tactics_load(ts: usize, path: usize, preset: u32) -> u32 {
+pub(crate) unsafe fn tactics_load(ts: u32, path: u32, preset: u32) -> u32 {
     tactics_calls::thiscall2(0x8a95d0, ts, path as u32, preset)
 }
 
-pub(crate) unsafe fn tactics_save(ts: usize, path: usize, manager: usize) -> u32 {
+pub(crate) unsafe fn tactics_save(ts: u32, path: u32, manager: u32) -> u32 {
     tactics_calls::thiscall2(0x8a9700, ts, path as u32, manager as u32)
 }
 
 /// `Tactics_Screen::set_preset_formation(preset)` (0x8a9950).
-pub(crate) unsafe fn tactics_set_preset(ts: usize, preset: usize) {
+pub(crate) unsafe fn tactics_set_preset(ts: u32, preset: u32) {
     display_method1(0x8a9950, ts, preset as u32);
 }
 
 /// The undo copy of the working team data (`UNDO_DATA`), with `CAN_UNDO` set.
-pub(crate) unsafe fn tactics_event_save_undo(ts: usize) {
+pub(crate) unsafe fn tactics_event_save_undo(ts: u32) {
     use tactics_screen as t;
-    core::ptr::copy_nonoverlapping((ts + t::FORMATION) as *const u8, (ts + t::UNDO_DATA) as *mut u8, tactics_event_fields::TEAM_DATA_SIZE);
+    core::ptr::copy_nonoverlapping((ts + t::FORMATION) as *const u8, (ts + t::UNDO_DATA) as *mut u8, tactics_event_fields::TEAM_DATA_SIZE as usize);
     write_u32(ts + t::CAN_UNDO, 1);
 }
 
 /// The working team data back from the undo copy.
-pub(crate) unsafe fn tactics_event_restore_undo(ts: usize) {
+pub(crate) unsafe fn tactics_event_restore_undo(ts: u32) {
     use tactics_screen as t;
-    core::ptr::copy_nonoverlapping((ts + t::UNDO_DATA) as *const u8, (ts + t::FORMATION) as *mut u8, tactics_event_fields::TEAM_DATA_SIZE);
+    core::ptr::copy_nonoverlapping((ts + t::UNDO_DATA) as *const u8, (ts + t::FORMATION) as *mut u8, tactics_event_fields::TEAM_DATA_SIZE as usize);
 }
 
 /// The row of the captain (the row whose player has the id `CAPTAIN`), or -1.
-pub(crate) unsafe fn tactics_captain_row(ts: usize) -> i8 {
+pub(crate) unsafe fn tactics_captain_row(ts: u32) -> i8 {
     let mut r: i8 = 0;
     loop {
         let p = tactics_calls::slot_player(ts, r);
@@ -5277,7 +5277,7 @@ pub(crate) unsafe fn tactics_captain_row(ts: usize) -> i8 {
 
 /// Destroys and frees the Tactics_Screen the way the Cancel and Ok answers do: the three team data blocks by their
 /// destructor (clipboard, undo, working), the two match team blocks and the memory.
-pub(crate) unsafe fn tactics_event_free(ts: usize) {
+pub(crate) unsafe fn tactics_event_free(ts: u32) {
     use tactics_screen as t;
     display_method(TACTICS_TEAM_DATA_DESTRUCT_FN, ts + t::CLIPBOARD_DATA);
     display_method(TACTICS_TEAM_DATA_DESTRUCT_FN, ts + t::UNDO_DATA);
@@ -5288,7 +5288,7 @@ pub(crate) unsafe fn tactics_event_free(ts: usize) {
 
 /// A copy of the Tactics_Screen (`Tactics_Screen::Tactics_Screen(const Tactics_Screen*)`, 0x8a7e00), or 0 when the
 /// allocation fails.
-pub(crate) unsafe fn tactics_screen_copy(ts: usize) -> usize {
+pub(crate) unsafe fn tactics_screen_copy(ts: u32) -> u32 {
     let p = exe::crt_operator_new(tactics_screen::SIZE);
     if p == 0 {
         return 0;
@@ -5298,11 +5298,11 @@ pub(crate) unsafe fn tactics_screen_copy(ts: usize) -> usize {
 
 /// Loads the recent file of parameter 6 (`HUMAN_MANAGER::get_recent_file(index, path, 0x104, 0, 0, 1)`): a file
 /// locked by another manager's password or that does not load is a confirm box (done). None when it loaded.
-pub(crate) unsafe fn tactics_load_recent(ts: usize, c: (u32, u32), path: &mut [u8; 0x104], password: &mut [u8; 0x34], creator: &mut [u8; 200]) -> Option<i32> {
+pub(crate) unsafe fn tactics_load_recent(ts: u32, c: (u32, u32), path: &mut [u8; 0x104], password: &mut [u8; 0x34], creator: &mut [u8; 200]) -> Option<i32> {
     use tactics_event_texts as x;
     let s = tactics_sprintf();
-    exe::human_manager_get_recent_file(read_usize(G_HUMAN_MANAGER), get_screen_param(6) as u32, path.as_mut_ptr(), 0x104, 0, (0) as u32 as usize, 1);
-    let p = path.as_ptr() as usize;
+    exe::human_manager_get_recent_file(read_usize(G_HUMAN_MANAGER), get_screen_param(6) as u32, path.as_mut_ptr(), 0x104, 0, (0) as u32 as u32, 1);
+    let p = path.as_ptr() as u32;
     if tactics_locked_by_other(p, password, creator) {
         let text = s(JOB_TEXT, x::LOCKED_BY, p, creator.as_ptr(), 0, c.0, c.1, 0);
         tactics_confirm(c, x::LOAD_FORMATION, x::UNABLE_TO_LOAD, text, 0, 0);
@@ -5321,19 +5321,19 @@ pub(crate) unsafe fn tactics_partner(item: i16) -> i16 {
     if item == -1 {
         return -1;
     }
-    read_i16((current_human_display() as isize + item as isize * 0x18c + tactics_event_item::PARTNER as isize) as usize)
+    read_i16((current_human_display() as i32 + item as i32 * 0x18c + tactics_event_item::PARTNER as i32) as u32)
 }
 
 /// A display item's rectangle at `field` (x1, y1, x2, y2).
-pub(crate) unsafe fn tactics_item_rect(item: i16, field: usize) -> [i32; 4] {
-    let a = (current_human_display() as isize + item as isize * 0x18c + field as isize) as usize;
+pub(crate) unsafe fn tactics_item_rect(item: i16, field: u32) -> [i32; 4] {
+    let a = (current_human_display() as i32 + item as i32 * 0x18c + field as i32) as u32;
     [read_i32(a), read_i32(a + 4), read_i32(a + 8), read_i32(a + 12)]
 }
 
 /// The pitch position of the overview list nearest to the dropped circle `d` in the pitch rectangle `p`: for each
 /// position its pitch point (`get_pitch_point_for_position_flags`, wide when the line has a central slot), the
 /// distance from the circle's centre (truncated square root). Returns (distance, position), 800 when none is nearer.
-pub(crate) unsafe fn tactics_nearest_position(ts: usize, p: &[i32; 4], d: &[i32; 4]) -> (i32, u16) {
+pub(crate) unsafe fn tactics_nearest_position(ts: u32, p: &[i32; 4], d: &[i32; 4]) -> (i32, u16) {
     use tactics_screen as t;
     let (mut best, mut pos) = (800i32, 0u16);
     let half_h = (d[3] - d[1]) / 2;
@@ -5358,14 +5358,14 @@ pub(crate) unsafe fn tactics_nearest_position(ts: usize, p: &[i32; 4], d: &[i32;
 }
 
 /// A thiscall with one argument that returns eax.
-pub(crate) unsafe fn display_method_ret(f: usize, this: usize, a: u32) -> u32 {
-    let g: unsafe extern "thiscall" fn(usize, u32) -> u32 = core::mem::transmute(f);
+pub(crate) unsafe fn display_method_ret(f: u32, this: u32, a: u32) -> u32 {
+    let g: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(f as usize);
     g(this, a)
 }
 
 /// The minute of the live match for a substitution: the clock / 11, capped at the end of the period (45, 90, 105 or
 /// 120 when the period ends at tick 0x1ef, 0x3de, 0x483 or 0x528).
-pub(crate) unsafe fn tactics_substitution_minute(m: usize) -> i8 {
+pub(crate) unsafe fn tactics_substitution_minute(m: u32) -> i8 {
     let minute = (read_i16(m + engine::CLOCK) as i32 / 11) as i8;
     let cap = match read_i16(m + engine::PERIOD_END) {
         0x1ef => 0x2d,
@@ -5378,25 +5378,25 @@ pub(crate) unsafe fn tactics_substitution_minute(m: usize) -> i8 {
 }
 
 /// `langlib_sprintf(JOB_TEXT, fmt, a, b)`.
-pub(crate) unsafe fn tactics_text2(fmt: usize, a: usize, b: usize) {
-    let f: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+pub(crate) unsafe fn tactics_text2(fmt: u32, a: u32, b: u32) {
+    let f: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     f(JOB_TEXT, fmt, a, b);
 }
 
 /// `sprintf(out, fmt, a)` (the CRT's).
-pub(crate) unsafe fn tactics_sprintf1(out: usize, fmt: usize, a: i32) {
-    let f: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+pub(crate) unsafe fn tactics_sprintf1(out: u32, fmt: u32, a: i32) {
+    let f: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
     f(out, fmt, a);
 }
 
 /// The player instruction options of the column views 7 to 0x13: (low mask, high mask, text, the text takes the
 /// empty-string argument, colour, the next option's low and high masks). Each option the player has shows a button
 /// whose value is the next option's bit index with the formation slot (6 bits each).
-pub(crate) unsafe fn tactics_instruction_options(view: u8) -> &'static [(u32, u32, usize, bool, usize, u32, u32)] {
-    const T: usize = JOB_COLOUR_317E;
-    const N: usize = JOB_COLOUR_BDEC;
-    const NO: usize = 0x98e8cc;
-    const YES: usize = 0x98e8d0;
+pub(crate) unsafe fn tactics_instruction_options(view: u8) -> &'static [(u32, u32, u32, bool, u32, u32, u32)] {
+    const T: u32 = JOB_COLOUR_317E;
+    const N: u32 = JOB_COLOUR_BDEC;
+    const NO: u32 = 0x98e8cc;
+    const YES: u32 = 0x98e8d0;
     match view {
         7 => &[(1, 0, 0xa8bda8, true, T, 2, 0), (2, 0, 0xa8bd7c, true, N, 4, 0), (4, 0, 0xa8bd50, true, N, 8, 0),
             (8, 0, 0xa8bd24, true, N, 0x10, 0), (0x10, 0, 0xa8bcf8, true, N, 1, 0)],
@@ -5424,7 +5424,7 @@ pub(crate) unsafe fn tactics_option_value(next_lo: u32, next_hi: u32, slot: u8) 
 }
 
 /// An option button in column 5 of row `row`: id 0x1a (instructions), 0x1b (marking) or a person's id.
-pub(crate) unsafe fn tactics_option_button(area: u32, row: u32, colour: usize, id: u32, value: u32) {
+pub(crate) unsafe fn tactics_option_button(area: u32, row: u32, colour: u32, id: u32, value: u32) {
     tel26_area_button([area, 5, row, 1, 0, 0xc, 1, tactics_colour(colour), JOB_TEXT as u32, id, value]);
 }
 
@@ -5439,7 +5439,7 @@ pub(crate) unsafe fn tactics_arrow_heads(x1: i32, y1: i32, x2: i32, y2: i32) -> 
     m[1] = x2.wrapping_sub(x1) as u32;
     m[2] = x2 as u32;
     m[3] = y2 as u32;
-    for (k, a) in [0x9703e8usize, 0x9703e0, 0x9703d8, 0x968f10].iter().enumerate() {
+    for (k, a) in [0x9703e8u32, 0x9703e0, 0x9703d8, 0x968f10].iter().enumerate() {
         m[10 + 2 * k] = read_u32(*a);
         m[11 + 2 * k] = read_u32(*a + 4);
     }
@@ -5502,50 +5502,50 @@ pub(crate) unsafe fn tactics_sqrt(n: i32) -> i32 {
 }
 
 /// tactics_screens.cpp, the source file of the screen's error boxes.
-pub(crate) const TACTICS_SCREENS_CPP: usize = 0xa8b94c;
+pub(crate) const TACTICS_SCREENS_CPP: u32 = 0xa8b94c;
 
 /// The screen's builders and handlers: `tactics_screen_build`, its thunk (the reserve tactics screen), the event
 /// handler and the two close callbacks.
-pub(crate) const TACTICS_BUILD_FN: usize = 0x899ea0;
+pub(crate) const TACTICS_BUILD_FN: u32 = 0x899ea0;
 
-pub(crate) const TACTICS_BUILD_RESERVE_FN: usize = 0x89f700;
+pub(crate) const TACTICS_BUILD_RESERVE_FN: u32 = 0x89f700;
 
-pub(crate) const TACTICS_HANDLE_EVENT_FN: usize = 0x89f710;
+pub(crate) const TACTICS_HANDLE_EVENT_FN: u32 = 0x89f710;
 
-pub(crate) const TACTICS_CLOSE_WITHOUT_APPLY_FN: usize = 0x8a2c60;
+pub(crate) const TACTICS_CLOSE_WITHOUT_APPLY_FN: u32 = 0x8a2c60;
 
-pub(crate) const TACTICS_CLOSE_AND_APPLY_FN: usize = 0x8a2d70;
+pub(crate) const TACTICS_CLOSE_AND_APPLY_FN: u32 = 0x8a2d70;
 
 /// `Tactics_Screen::Tactics_Screen(club, match, reserve, arg4, record index, penalty mode)` (thiscall, ret 0x18) and
 /// `Tactics_Screen::~Tactics_Screen` (thiscall).
-pub(crate) const TACTICS_CONSTRUCT_FN: usize = 0x8a7440;
+pub(crate) const TACTICS_CONSTRUCT_FN: u32 = 0x8a7440;
 
-pub(crate) const TACTICS_DESTRUCT_FN: usize = 0x8a2ca0;
+pub(crate) const TACTICS_DESTRUCT_FN: u32 = 0x8a2ca0;
 
 /// The element destructors of the match player records (0x1be bytes) and of the match team blocks (0x625).
-pub(crate) const MATCH_PLAYER_DESTRUCT_FN: usize = 0x6ebd60;
+pub(crate) const MATCH_PLAYER_DESTRUCT_FN: u32 = 0x6ebd60;
 
-pub(crate) const MATCH_TEAM_DESTRUCT_FN: usize = 0x453c10;
+pub(crate) const MATCH_TEAM_DESTRUCT_FN: u32 = 0x453c10;
 
 /// Colours of the screen items not named in tel26_1 (words, zero-extended when pushed).
-pub(crate) const TACTICS_COLOUR_BDD6: usize = 0xaebdd6;
+pub(crate) const TACTICS_COLOUR_BDD6: u32 = 0xaebdd6;
 
-pub(crate) const TACTICS_COLOUR_3154: usize = 0xae3154;
+pub(crate) const TACTICS_COLOUR_3154: u32 = 0xae3154;
 
-pub(crate) const TACTICS_COLOUR_31A8: usize = 0xae31a8;
+pub(crate) const TACTICS_COLOUR_31A8: u32 = 0xae31a8;
 
 /// The flag byte that offers the preset formations ("Load Preset") [inference].
-pub(crate) const TACTICS_PRESETS_ON: usize = 0xb7434a;
+pub(crate) const TACTICS_PRESETS_ON: u32 = 0xb7434a;
 
 /// The empty string.
-pub(crate) const TACTICS_EMPTY: usize = 0xad9c64;
+pub(crate) const TACTICS_EMPTY: u32 = 0xad9c64;
 
 /// The preset formation names that have a translated text (the name of the tactic block, then the text).
-pub(crate) const TACTICS_PRESET_NAMES: [usize; 8] = [0xa8b758, 0xa8b748, 0xa8b720, 0xa8b6e4, 0xa1593c, 0xa8b658, 0xa8b62c, 0x9b75dc];
+pub(crate) const TACTICS_PRESET_NAMES: [u32; 8] = [0xa8b758, 0xa8b748, 0xa8b720, 0xa8b6e4, 0xa1593c, 0xa8b658, 0xa8b62c, 0x9b75dc];
 
 /// The column views of the View menu: (view, text). Views 1..6 only tick; 7.. also copy their text as the column
 /// heading.
-pub(crate) const TACTICS_VIEW_TEXTS: [(u8, usize); 13] = [(7, 0xa8bf4c), (8, 0xa8bf40), (9, 0xa8bf34), (0xa, 0xa8bf28), (0xb, 0xa8bf18),
+pub(crate) const TACTICS_VIEW_TEXTS: [(u8, u32); 13] = [(7, 0xa8bf4c), (8, 0xa8bf40), (9, 0xa8bf34), (0xa, 0xa8bf28), (0xb, 0xa8bf18),
     (0xc, 0xa8bf08), (0xd, 0xa8befc), (0xe, 0xa8beec), (0xf, 0xa8bedc), (0x10, 0xa8becc), (0x11, 0xa8bec0), (0x12, 0xa8beac),
     (0x13, 0xa8bea0)];
 
@@ -5568,52 +5568,52 @@ pub(crate) const TACTICS_EVENT_CLOSED: i32 = -9;
 pub(crate) const TACTICS_EVENT_REDRAW: i32 = -0xb;
 
 /// The flag that dispatches the answer of a pending dialog (`G_PENDING_COMMAND_CODE` / `_ARG`).
-pub(crate) const TACTICS_PENDING_DISPATCH: usize = 0xb77c84;
+pub(crate) const TACTICS_PENDING_DISPATCH: u32 = 0xb77c84;
 
 /// The pitch positions offered in the overview (words, -1 at the end).
-pub(crate) const TACTICS_PITCH_POSITIONS: usize = 0x9cc368;
+pub(crate) const TACTICS_PITCH_POSITIONS: u32 = 0x9cc368;
 
 /// The static paths of the preset folder (Load Preset, Save As Preset).
-pub(crate) const TACTICS_PRESET_LOAD_PATH: usize = 0xde1d14;
+pub(crate) const TACTICS_PRESET_LOAD_PATH: u32 = 0xde1d14;
 
-pub(crate) const TACTICS_PRESET_SAVE_PATH: usize = 0xde1e2c;
+pub(crate) const TACTICS_PRESET_SAVE_PATH: u32 = 0xde1e2c;
 
 /// "CM3_TACTICS", the empty string and the file extensions.
-pub(crate) const TACTICS_FOLDER_KEY: usize = 0x9ccae4;
+pub(crate) const TACTICS_FOLDER_KEY: u32 = 0x9ccae4;
 
-pub(crate) const TACTICS_NO_TEXT: usize = 0xad9c64;
+pub(crate) const TACTICS_NO_TEXT: u32 = 0xad9c64;
 
-pub(crate) const TACTICS_EXT_TCT: usize = 0xa8c3b0;
+pub(crate) const TACTICS_EXT_TCT: u32 = 0xa8c3b0;
 
-pub(crate) const TACTICS_EXT_PCT: usize = 0xa8c0c8;
+pub(crate) const TACTICS_EXT_PCT: u32 = 0xa8c0c8;
 
 /// The file dialog callbacks: a formation file and a preset file chosen.
-pub(crate) const TACTICS_ON_FILE: usize = 0x5b87e0;
+pub(crate) const TACTICS_ON_FILE: u32 = 0x5b87e0;
 
-pub(crate) const TACTICS_ON_PRESET: usize = 0x5b88a0;
+pub(crate) const TACTICS_ON_PRESET: u32 = 0x5b88a0;
 
 /// The screens the handler opens: Team Instructions (editable and read-only builders, its handler) and the player
 /// instructions of a row (builder, handler).
-pub(crate) const TACTICS_TEAM_INSTRUCTIONS_FN: usize = 0x8a2db0;
+pub(crate) const TACTICS_TEAM_INSTRUCTIONS_FN: u32 = 0x8a2db0;
 
-pub(crate) const TACTICS_TEAM_INSTRUCTIONS_RO_FN: usize = 0x8a4830;
+pub(crate) const TACTICS_TEAM_INSTRUCTIONS_RO_FN: u32 = 0x8a4830;
 
-pub(crate) const TACTICS_TEAM_INSTRUCTIONS_EVENT_FN: usize = 0x8a4840;
+pub(crate) const TACTICS_TEAM_INSTRUCTIONS_EVENT_FN: u32 = 0x8a4840;
 
-pub(crate) const TACTICS_PLAYER_INSTRUCTIONS_FN: usize = 0x8a5330;
+pub(crate) const TACTICS_PLAYER_INSTRUCTIONS_FN: u32 = 0x8a5330;
 
-pub(crate) const TACTICS_PLAYER_INSTRUCTIONS_EVENT_FN: usize = 0x8a6f80;
+pub(crate) const TACTICS_PLAYER_INSTRUCTIONS_EVENT_FN: u32 = 0x8a6f80;
 
 /// `Tactics_Team_Data::~Tactics_Team_Data` (0x899e50, tel14_1), called by address.
-pub(crate) const TACTICS_TEAM_DATA_DESTRUCT_FN: usize = 0x899e50;
+pub(crate) const TACTICS_TEAM_DATA_DESTRUCT_FN: u32 = 0x899e50;
 
 /// The element constructors and destructors of the Tactics_Screen's sub-objects: the match team blocks (0x625
 /// bytes), the Formation and the match players (0x1be).
-pub(crate) const MATCH_TEAM_CONSTRUCT_FN: usize = 0x453c30;
+pub(crate) const MATCH_TEAM_CONSTRUCT_FN: u32 = 0x453c30;
 
-pub(crate) const FORMATION_CONSTRUCT_FN: usize = 0x5b27c0;
+pub(crate) const FORMATION_CONSTRUCT_FN: u32 = 0x5b27c0;
 
-pub(crate) const MATCH_PLAYER_CONSTRUCT_FN: usize = 0x6eada0;
+pub(crate) const MATCH_PLAYER_CONSTRUCT_FN: u32 = 0x6eada0;
 
 /// The default formation positions `predict_opponent_lineup` starts from (the 11 slots and the words after them, as
 /// the original lays them on its stack).
@@ -5627,7 +5627,7 @@ pub(crate) const TACTICS_DIALOG_REDRAW: i32 = -0xb;
 
 /// The team instruction rows: (heading, [(choice text, takes the empty argument, flag bit of the formation's team
 /// instructions)]): Mentality, Passing, Tackling, Pressing, Offside Trap, Counter Attack and Men Behind Ball.
-pub(crate) const TEAM_INSTRUCTION_ROWS: [(usize, &[(usize, bool, u32)]); 7] = [
+pub(crate) const TEAM_INSTRUCTION_ROWS: [(u32, &[(u32, bool, u32)]); 7] = [
     (0xa8c4c8, &[(0xa8c4a0, true, 0x20000), (0xa8c478, true, 0x8000), (0xa8c450, true, 0x10000)]),
     (0xa8bf4c, &[(0xa8bd7c, true, 1), (0xa8bd50, true, 2), (0xa8bd24, true, 4), (0xa8bcf8, true, 8)]),
     (0xa8bf40, &[(0xa8bcb8, true, 0x10), (0xa8bc98, true, 0x20), (0xa8bc78, true, 0x40)]),
@@ -5645,7 +5645,7 @@ pub(crate) const TEAM_TAKER_CHOICES: [(u32, u32, u32); 8] = [(0, 0, 4), (0, 1, 5
 /// the 64-bit player instructions, flag bit)]): Passing, Tackling, Pressing, Pass To, Set Pieces (A), Set Pieces (D),
 /// Free Role, Forward Runs, Run With Ball, Hold Up Ball, Long Shots, Try Through Balls and Cross Ball. A low-dword
 /// choice is event 4, a high-dword one event 7, the bit the value.
-pub(crate) const PLAYER_INSTRUCTION_ROWS: [(usize, &[(usize, bool, bool, u32)]); 13] = [
+pub(crate) const PLAYER_INSTRUCTION_ROWS: [(u32, &[(u32, bool, bool, u32)]); 13] = [
     (0xa8bf4c, &[(0xa8bda8, true, false, 1), (0xa8bd7c, true, false, 2), (0xa8bd50, true, false, 4), (0xa8bd24, true, false, 8), (0xa8bcf8, true, false, 0x10)]),
     (0xa8bf40, &[(0xa8bcd8, true, false, 0x200), (0xa8bcb8, true, false, 0x400), (0xa8bc98, true, false, 0x800), (0xa8bc78, true, false, 0x1000)]),
     (0xa8bf34, &[(0xa8bc58, true, false, 0x2000), (0xa8bc3c, true, false, 0x4000), (0xa8bc1c, true, false, 0x8000)]),
@@ -5662,7 +5662,7 @@ pub(crate) const PLAYER_INSTRUCTION_ROWS: [(usize, &[(usize, bool, bool, u32)]);
 ];
 
 /// "\n\n", the paragraph break of the screen messages.
-pub(crate) const TACTICS_PARAGRAPH: usize = 0x9ed918;
+pub(crate) const TACTICS_PARAGRAPH: u32 = 0x9ed918;
 
 /// 22.0, the half width of the penalty area in pitch units (`g_f64_22_0`).
-pub(crate) const PITCH_F64_22: usize = 0x96af40;
+pub(crate) const PITCH_F64_22: u32 = 0x96af40;

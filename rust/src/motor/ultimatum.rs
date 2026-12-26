@@ -8,10 +8,10 @@ use super::*;
 /// instance, the no-op leave routine 0x5a8f60 and 0; when it opens: parameter 0 = the person's id, 1 = slot 1 of the
 /// news item (the kind), 2 = the club's id, 3 = `news_id`.
 /// Original: `ultimatum_news_issue_ultimatum_action` (0x9064a0, ultimatum.cpp, cdecl).
-pub(crate) unsafe extern "C" fn ultimatum_news_issue_ultimatum_action(person: usize, news_id: u32) {
+pub(crate) unsafe extern "C" fn ultimatum_news_issue_ultimatum_action(person: u32, news_id: u32) {
     let person = Staff(person);
     let mut item = [0u32; 0xb8];
-    let item_at = item.as_mut_ptr() as usize;
+    let item_at = item.as_mut_ptr() as u32;
     exe::new_newsitem(item_at, 0, 0);
     if person.is_null() || person.club_job().addr() == 0 {
         return;
@@ -20,14 +20,14 @@ pub(crate) unsafe extern "C" fn ultimatum_news_issue_ultimatum_action(person: us
         covered!("tel36_2 ultimatum news item not found");
         return tel26_error_box(0xaa1b90, 0x45);
     }
-    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x906610usize, 0x906830usize, 1, 0x5a8f60usize, 0) == 0 {
+    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x906610u32, 0x906830u32, 1, 0x5a8f60u32, 0) == 0 {
         return;
     }
     covered!("tel36_2 open the ultimatum");
-    set_screen_param(0, read_u32(person.addr()) as usize);
-    set_screen_param(1, exe::newsitem_get_slot(item_at, 1) as usize);
-    set_screen_param(2, read_u32(person.club_job().addr()) as usize);
-    set_screen_param(3, news_id as usize);
+    set_screen_param(0, read_u32(person.addr()) as u32);
+    set_screen_param(1, exe::newsitem_get_slot(item_at, 1) as u32);
+    set_screen_param(2, read_u32(person.club_job().addr()) as u32);
+    set_screen_param(3, news_id as u32);
 }
 
 /// Rule: the ultimatum screen asks whether to issue the board of the club an ultimatum: expand the stadium, improve
@@ -70,31 +70,31 @@ pub(crate) unsafe extern "C" fn ultimatum_screen_handle_event(raw: u32) -> i32 {
         if club != 0 {
             exe::manager_manager_handle_manager_ultimatum(read_usize(G_MANAGER_MANAGER), person, club, kind as u32);
         }
-        exe::news_set_item_slot(read_usize(G_NEWS), person, (news_id) as u32 as usize, 5, 1, 0);
+        exe::news_set_item_slot(read_usize(G_NEWS), person, (news_id) as u32 as u32, 5, 1, 0);
     })
 }
 
 /// Comparer for `ultimatum_news_issue_ultimatum_action`.
-pub(crate) unsafe extern "C" fn compare_ultimatum_news_issue_ultimatum_action(person: usize, news_id: u32) {
+pub(crate) unsafe extern "C" fn compare_ultimatum_news_issue_ultimatum_action(person: u32, news_id: u32) {
     // simplification: opening a screen does not run twice; proven in Rust mode
-    original_fn::<unsafe extern "C" fn(usize, u32)>(IDX_ULTIMATUM_NEWS_ISSUE_ULTIMATUM_ACTION)(person, news_id)
+    original_fn::<unsafe extern "C" fn(u32, u32)>(IDX_ULTIMATUM_NEWS_ISSUE_ULTIMATUM_ACTION as u32)(person, news_id)
 }
 
 /// Comparer for `ultimatum_screen_draw`: the screen side by side over the display list.
 pub(crate) unsafe extern "C" fn compare_ultimatum_screen_draw() {
-    let o = original_fn::<unsafe extern "C" fn()>(IDX_ULTIMATUM_SCREEN_DRAW);
+    let o = original_fn::<unsafe extern "C" fn()>(IDX_ULTIMATUM_SCREEN_DRAW as u32);
     compare_by_display_list_with("ultimatum screen (ultimatum_screen_draw)", &[], || o(), || ultimatum_screen_draw());
 }
 
 /// Comparer for `ultimatum_screen_handle_event`.
 pub(crate) unsafe extern "C" fn compare_ultimatum_screen_handle_event(item: u32) -> i32 {
     // simplification: the ultimatum, the news slot and the menu bar commands do not run twice; proven in Rust mode
-    original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_ULTIMATUM_SCREEN_HANDLE_EVENT)(item)
+    original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_ULTIMATUM_SCREEN_HANDLE_EVENT as u32)(item)
 }
 
 /// The club record of screen parameter `k` (a club id): `club::SIZE` × id into the club table.
-pub(crate) unsafe fn tel36_club_param(k: u32) -> usize {
-    read_usize(G_CLUB_TABLE).wrapping_add((get_screen_param(k) as u32).wrapping_mul(club::SIZE as u32) as usize)
+pub(crate) unsafe fn tel36_club_param(k: u32) -> u32 {
+    read_usize(G_CLUB_TABLE).wrapping_add((get_screen_param(k) as u32).wrapping_mul(club::SIZE as u32) as u32)
 }
 
 /// The ultimatum kinds (screen parameter 1): 1 the stadium, 2 the training facilities, 3 the transfer funds, another

@@ -3,9 +3,9 @@ use super::*;
 // The comparers of the routines in ../comp/eurocomp/conmebol_merc.rs.
 
 /// Comparer for `conmebol_merc_update_for_date`.
-pub(crate) unsafe extern "thiscall" fn compare_conmebol_merc_update_for_date(this: usize, today: usize, full: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_conmebol_merc_update_for_date(this: u32, today: u32, full: u32) -> u32 {
     let this = League(this);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> u32>(IDX_CONMEBOL_MERC_UPDATE_FOR_DATE);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONMEBOL_MERC_UPDATE_FOR_DATE as u32);
     let draws = this.active() == 0
         && full != 0
         && (this.next_draw_year_offset() as u16).wrapping_add(this.year() as u16) == read_u16(today + 2)
@@ -25,20 +25,20 @@ pub(crate) unsafe extern "thiscall" fn compare_conmebol_merc_update_for_date(thi
 }
 
 /// Comparer for `conmebol_merc_create_first_group_table`.
-pub(crate) unsafe extern "thiscall" fn compare_conmebol_merc_create_first_group_table(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_conmebol_merc_create_first_group_table(this: u32) -> u32 {
     let this = League(this);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_CONMEBOL_MERC_CREATE_FIRST_GROUP_TABLE);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_CONMEBOL_MERC_CREATE_FIRST_GROUP_TABLE as u32);
     let list = read_usize(this.addr() + conmebol_merc::DRAWN_CLUBS);
     if list == 0 {
         return o(this.addr());
     }
-    let predicted: [usize; 4] = core::array::from_fn(|i| read_usize(list + i * 4));
+    let predicted: [u32; 4] = core::array::from_fn(|i| read_usize(list + ((i * 4) as u32)));
     let r = o(this.addr());
     let t = this.table();
-    let mut read = [(0usize, 0u8); 4];
+    let mut read = [(0u32, 0u8); 4];
     if t != 0 {
         for (i, l) in read.iter_mut().enumerate() {
-            *l = (read_usize(t + i * 0x3b), read_u8(t + i * 0x3b + 4));
+            *l = (read_usize(t + ((i * 0x3b) as u32)), read_u8(t + ((i * 0x3b) as u32) + 4));
         }
     }
     let same = r == 1 && this.club_count() == 4 && t != 0 && (0..4).all(|i| read[i] == (predicted[i], i as u8));
@@ -47,19 +47,19 @@ pub(crate) unsafe extern "thiscall" fn compare_conmebol_merc_create_first_group_
 }
 
 /// Comparer for `conmebol_merc_create_group_stage`.
-pub(crate) unsafe extern "thiscall" fn compare_conmebol_merc_create_group_stage(this: usize, g: i32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_conmebol_merc_create_group_stage(this: u32, g: i32) -> u32 {
     let this = League(this);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, i32) -> u32>(IDX_CONMEBOL_MERC_CREATE_GROUP_STAGE);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, i32) -> u32>(IDX_CONMEBOL_MERC_CREATE_GROUP_STAGE as u32);
     let list = read_usize(this.addr() + conmebol_merc::DRAWN_CLUBS);
     if list == 0 || !(0..4).contains(&g) {
         return o(this.addr(), g);
     }
-    let mut plan: Vec<usize> = (0..4).map(|k| read_usize(list + (g as usize * 4 + 4 + k) * 4)).collect();
+    let mut plan: Vec<u32> = (0..4).map(|k| read_usize(list + (g as u32 * 4 + 4 + k) * 4)).collect();
     let r = o(this.addr(), g);
     if r == 1 {
-        let f = League(read_usize(this.stages() + g as usize * 4));
+        let f = League(read_usize(this.stages() + g as u32 * 4));
         let t = if !f.is_null() { f.table() } else { 0 };
-        let mut a: Vec<usize> = if t != 0 { (0..4).map(|k| read_usize(t + k * 0x3b)).collect() } else { Vec::new() };
+        let mut a: Vec<u32> = if t != 0 { (0..4).map(|k| read_usize(t + k * 0x3b)).collect() } else { Vec::new() };
         a.sort_unstable();
         plan.sort_unstable();
         let ok = !f.is_null() && this.current_stage() as i32 == g && f.club_count() == 4 && f.year() == this.year() && a == plan;
@@ -69,20 +69,20 @@ pub(crate) unsafe extern "thiscall" fn compare_conmebol_merc_create_group_stage(
 }
 
 /// Comparer for `conmebol_merc_create_schedule`.
-pub(crate) unsafe extern "thiscall" fn compare_conmebol_merc_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_CONMEBOL_MERC_CREATE_SCHEDULE);
+pub(crate) unsafe extern "thiscall" fn compare_conmebol_merc_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_CONMEBOL_MERC_CREATE_SCHEDULE as u32);
     compare_south_american_cup_schedule("conmebol_merc_create_schedule", stage, rounds, extra, league, 4, &MERCOSUR_FINAL_EXTRA_WRITES, || o(this, stage, rounds, extra, league),
         |r, e, l| conmebol_merc_create_schedule(this, stage, r, e, l))
 }
 
 /// Comparer for `conmebol_merc_select_invited_clubs`.
-pub(crate) unsafe extern "thiscall" fn compare_conmebol_merc_select_invited_clubs(this: usize) -> i32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> i32>(IDX_CONMEBOL_MERC_SELECT_INVITED_CLUBS);
-    let lo = core::cell::Cell::new(0usize);
-    let lr = core::cell::Cell::new(0usize);
+pub(crate) unsafe extern "thiscall" fn compare_conmebol_merc_select_invited_clubs(this: u32) -> i32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> i32>(IDX_CONMEBOL_MERC_SELECT_INVITED_CLUBS as u32);
+    let lo = core::cell::Cell::new(0u32);
+    let lr = core::cell::Cell::new(0u32);
     let nr = core::cell::Cell::new(0i32);
     let a_ = crate::rng::STATE_REGIONS;
-    let reg = [(this + conmebol_merc::DRAWN_CLUB_COUNT, 4usize), (G_MOUSE_LEFT_BUTTON_DOWN, 4), a_[0], a_[1]];
+    let reg = [(this + conmebol_merc::DRAWN_CLUB_COUNT, 4u32), (G_MOUSE_LEFT_BUTTON_DOWN, 4), a_[0], a_[1]];
     let (a, b, igual, _, _) = crate::comparison::side_by_side(&reg, || {
         let r = o(this);
         lo.set(read_usize(this + conmebol_merc::DRAWN_CLUBS));
@@ -95,9 +95,9 @@ pub(crate) unsafe extern "thiscall" fn compare_conmebol_merc_select_invited_club
         r
     });
     let (lo, lr) = (lo.get(), lr.get());
-    let k = nr.get().max(0) as usize * 4;
+    let k = nr.get().max(0) as u32 * 4;
     let list = if lo != 0 && lr != 0 {
-        core::slice::from_raw_parts(lo as *const u8, k) == core::slice::from_raw_parts(lr as *const u8, k)
+        core::slice::from_raw_parts(lo as *const u8, k as usize) == core::slice::from_raw_parts(lr as *const u8, k as usize)
     } else {
         lo == 0 && lr == 0
     };
@@ -109,7 +109,7 @@ pub(crate) unsafe extern "thiscall" fn compare_conmebol_merc_select_invited_club
 }
 
 /// Comparer for `conmebol_merc_advance_stage`.
-pub(crate) unsafe extern "thiscall" fn compare_conmebol_merc_advance_stage(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_CONMEBOL_MERC_ADVANCE_STAGE);
+pub(crate) unsafe extern "thiscall" fn compare_conmebol_merc_advance_stage(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_CONMEBOL_MERC_ADVANCE_STAGE as u32);
     con_merc_cup_compare_advance_stage("conmebol_merc_advance_stage", League(this), || o(this))
 }

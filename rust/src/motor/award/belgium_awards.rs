@@ -3,8 +3,8 @@ use super::*;
 /// Builds the Belgian awards (`nation_awards_construct` with `BELGIUM_AWARDS`): the saved awards with a file, else
 /// `BelgiumAwards::init_awards(file)`. Returns this.
 /// Original: `BelgiumAwards::BelgiumAwards` (0x424480, belgium_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn belgium_awards_construct(this: usize, file: usize) -> usize {
-    nation_awards_construct(this, &BELGIUM_AWARDS, file, core::mem::transmute(FN_BELGIUM_AWARDS_INIT))
+pub(crate) unsafe extern "thiscall" fn belgium_awards_construct(this: u32, file: u32) -> u32 {
+    nation_awards_construct(this, &BELGIUM_AWARDS, file, core::mem::transmute(FN_BELGIUM_AWARDS_INIT as usize))
 }
 
 /// Builds the eleven Belgian awards (`nation_awards_build`, the error box at line 0x69), no scope: the manager of the
@@ -15,13 +15,13 @@ pub(crate) unsafe extern "thiscall" fn belgium_awards_construct(this: usize, fil
 /// Third Division the team of the week and the top goalscorer (750/350); the year awards but the golden boot are kind
 /// 1.
 /// Original: `BelgiumAwards::init_awards` (0x424510, belgium_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn belgium_awards_init(this: usize, file: usize) {
+pub(crate) unsafe extern "thiscall" fn belgium_awards_init(this: u32, file: u32) {
     let n = read_u32(this + nation_awards_fields::NATION_ID);
     let f = file as u32;
-    let k = |key: usize| read_u32(key);
+    let k = |key: u32| read_u32(key);
     let (d1, d2, d3) = (k(KEY_CLUB_COMP_BELGIAN_FIRST_DIVISION), k(KEY_CLUB_COMP_BELGIAN_SECOND_DIVISION), k(KEY_CLUB_COMP_BELGIAN_THIRD_DIVISION));
-    let year = |i: u32, key: usize, national: u32, world: u32, comp: u32, option: u32| AwardSpec::Year([n, i, k(key), national, world, comp, 1, 0, option, f, 1]);
-    let team = |i: u32, key: usize, comp: u32| AwardSpec::Team([n, i, k(key), 0, 0, comp, 1, 0, f, 1]);
+    let year = |i: u32, key: u32, national: u32, world: u32, comp: u32, option: u32| AwardSpec::Year([n, i, k(key), national, world, comp, 1, 0, option, f, 1]);
+    let team = |i: u32, key: u32, comp: u32| AwardSpec::Team([n, i, k(key), 0, 0, comp, 1, 0, f, 1]);
     let specs = [
         AwardSpec::Year([n, 0, k(KEY_STAFF_COMP_BELGIAN_MANAGER_OF_THE_YEAR), 6000, 1500, u32::MAX, 1, 0, 0, f, 0]),
         AwardSpec::Year([n, 1, k(KEY_STAFF_COMP_BELGIAN_GOLDEN_BOOT), 5000, 2500, u32::MAX, 0, 0, 0, f, 1]), // rx12_7: the golden boot
@@ -46,7 +46,7 @@ pub(crate) unsafe extern "thiscall" fn belgium_awards_init(this: usize, file: us
 /// the Second and Third Division top goalscorers and the Second Division revelation (up to 23); then, every day, the
 /// base daily update.
 /// Original: `BelgiumAwards::daily_update` (0x4249c0, belgium_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn belgium_awards_daily_update(this: usize, today: usize) {
+pub(crate) unsafe extern "thiscall" fn belgium_awards_daily_update(this: u32, today: u32) {
     if awards_day_is(today, 0x1d, 0xb) { // rx12_7: 29 December
         covered!("rx12_7 belgian golden boot");
         award_player_of_year_from_ratings(this, today, nation_award(this, 1), [-1, read_i32(KEY_NATION_BELGIUM), -1, -1, -1, 0, -1]);
@@ -65,39 +65,39 @@ pub(crate) unsafe extern "thiscall" fn belgium_awards_daily_update(this: usize, 
     nation_awards_base_daily_update(this, today);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_belgium_awards_construct(this: usize, file: usize) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_BELGIUM_AWARDS_CONSTRUCT)(this, file);
+pub(crate) unsafe extern "thiscall" fn compare_belgium_awards_construct(this: u32, file: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_BELGIUM_AWARDS_CONSTRUCT as u32)(this, file);
     compare_nation_awards_built(r, this, file, &BELGIUM_AWARDS, 11, "belgium_awards_construct")
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_belgium_awards_init(this: usize, file: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_BELGIUM_AWARDS_INIT);
+pub(crate) unsafe extern "thiscall" fn compare_belgium_awards_init(this: u32, file: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_BELGIUM_AWARDS_INIT as u32);
     compare_nation_awards_init(this, || o(this, file), "belgium_awards_init");
 }
 
 /// Comparer for `belgium_awards_daily_update`: the awards cannot be given twice; only the original runs (the copy is
 /// proven by the career).
-pub(crate) unsafe extern "thiscall" fn compare_belgium_awards_daily_update(this: usize, today: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_BELGIUM_AWARDS_DAILY_UPDATE)(this, today)
+pub(crate) unsafe extern "thiscall" fn compare_belgium_awards_daily_update(this: u32, today: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_BELGIUM_AWARDS_DAILY_UPDATE as u32)(this, today)
 }
 
 /// Builds the team of the week of a Belgian team award: only for the three divisions' teams of the week (awards 2, 6
 /// and 9 of the table).
 /// Original: `BelgiumAwards::update_team_of_the_week` (0x424b60, belgium_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn belgium_awards_team_of_the_week(this: usize, award: usize) {
+pub(crate) unsafe extern "thiscall" fn belgium_awards_team_of_the_week(this: u32, award: u32) {
     nation_awards_team_of_the_week_of(this, award, &[2, 6, 9]);
 }
 
 /// Comparer for `belgium_awards_team_of_the_week`: the team of the week cannot be built twice; only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_belgium_awards_team_of_the_week(this: usize, award: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_BELGIUM_AWARDS_TEAM_OF_THE_WEEK)(this, award)
+pub(crate) unsafe extern "thiscall" fn compare_belgium_awards_team_of_the_week(this: u32, award: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_BELGIUM_AWARDS_TEAM_OF_THE_WEEK as u32)(this, award)
 }
 
 /// "E:\dev\CM3\cm3 00-01\cm3\code\award\belgium_awards.cpp" (the error box).
-pub(crate) const BELGIUM_AWARDS_CPP: usize = 0x989dfc;
+pub(crate) const BELGIUM_AWARDS_CPP: u32 = 0x989dfc;
 
 /// `BelgiumAwards::init_awards(file)` (0x424510, thiscall, ret 4), through its hook.
-pub(crate) const FN_BELGIUM_AWARDS_INIT: usize = 0x424510;
+pub(crate) const FN_BELGIUM_AWARDS_INIT: u32 = 0x424510;
 
 /// The Belgian awards' class: the vtable 0x967bfc, Belgium (`KEY_NATION_BELGIUM`), nation id 4, type 1, no month
 /// ratings.

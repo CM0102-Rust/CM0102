@@ -6,7 +6,7 @@ use super::*;
 /// with fewer than four numbers leaves stack residue in the missing address bytes (the first one is the low byte of
 /// the text's own pointer); the copy writes 0.
 /// Original: `parse_ipv4_address` (0x8ae0d0, tcpip.cpp, thiscall with `this` unused, ret 8).
-pub(crate) unsafe extern "thiscall" fn tcpip_parse_ipv4_address(_this: usize, out: usize, text: usize) {
+pub(crate) unsafe extern "thiscall" fn tcpip_parse_ipv4_address(_this: u32, out: u32, text: u32) {
     covered!("tel47_1 address parsed");
     fill_ipv4_sockaddr(out, text, 0);
 }
@@ -15,9 +15,9 @@ pub(crate) unsafe extern "thiscall" fn tcpip_parse_ipv4_address(_this: usize, ou
 ///
 /// `sprintf(out, "%d.%d.%d.%d", the bytes at +4..+7)`.
 /// Original: `format_ipv4_address` (0x8ae140, tcpip.cpp, thiscall with `this` unused, ret 8).
-pub(crate) unsafe extern "thiscall" fn tcpip_format_ipv4_address(_this: usize, address: usize, out: usize) {
+pub(crate) unsafe extern "thiscall" fn tcpip_format_ipv4_address(_this: u32, address: u32, out: u32) {
     covered!("tel47_1 address formatted");
-    let sprintf: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+    let sprintf: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
     sprintf(out, IPV4_FORMAT, read_u8(address + 4) as u32, read_u8(address + 5) as u32, read_u8(address + 6) as u32,
         read_u8(address + 7) as u32); // tel47_1: the four bytes
 }
@@ -30,7 +30,7 @@ pub(crate) unsafe extern "thiscall" fn tcpip_format_ipv4_address(_this: usize, a
 /// original: when the allocation fails it shows the "tcpip.cpp 124" box (left button let go) and then still fills the
 /// null table (a crash).
 /// Original: `TcpIp::TcpIp` (0x8ae180, tcpip.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn tcpip_construct(this: usize, count: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn tcpip_construct(this: u32, count: u32) -> u32 {
     use tcpip_object as t;
     covered!("tel47_1 TcpIp built");
     write_i16(this + t::CONNECTION_COUNT, count as i16);
@@ -45,7 +45,7 @@ pub(crate) unsafe extern "thiscall" fn tcpip_construct(this: usize, count: u32) 
     if table == 0 {
         tel26_error_box(TCPIP_CPP, 0x7c);
     }
-    for k in 0..n.max(0) as usize {
+    for k in 0..n.max(0) as u32 {
         write_u32(table + 4 * k, INVALID_SOCKET);
     }
     this
@@ -56,7 +56,7 @@ pub(crate) unsafe extern "thiscall" fn tcpip_construct(this: usize, count: u32) 
 /// Not started: WSAStartup(1.1, `WSA_DATA`); an error returns 0, otherwise `WINSOCK_STARTED` = 1. Then, started or
 /// not, `TcpIp::test_loopback_connection` decides (1 or 0).
 /// Original: `TcpIp::start_winsock` (0x8ae260, tcpip.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn tcpip_start_winsock(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn tcpip_start_winsock(this: u32) -> u32 {
     covered!("tel47_1 Winsock started");
     if read_u32(this + tcpip_object::WINSOCK_STARTED) == 0 {
         if ws_wsa_startup(WINSOCK_VERSION_1_1, this + tcpip_object::WSA_DATA) != 0 {
@@ -64,7 +64,7 @@ pub(crate) unsafe extern "thiscall" fn tcpip_start_winsock(this: usize) -> u32 {
         }
         write_u32(this + tcpip_object::WINSOCK_STARTED, 1);
     }
-    let test: unsafe extern "thiscall" fn(usize) -> u32 = tcpip_fn(FN_TCPIP_TEST_LOOPBACK_CONNECTION);
+    let test: unsafe extern "thiscall" fn(u32) -> u32 = tcpip_fn(FN_TCPIP_TEST_LOOPBACK_CONNECTION);
     (test(this) != 0) as u32
 }
 
@@ -73,7 +73,7 @@ pub(crate) unsafe extern "thiscall" fn tcpip_start_winsock(this: usize) -> u32 {
 /// Each connection slot (`tcpip_close_slot`, the table length re-read each turn), the 20 listen sockets, the 20
 /// broadcast sockets (open ones closed and marked −1); `WINSOCK_STARTED`: WSACleanup and the flag 0.
 /// Original: `TcpIp::close_all_sockets` (0x8ae2a0, tcpip.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn tcpip_close_all_sockets(this: usize) {
+pub(crate) unsafe extern "thiscall" fn tcpip_close_all_sockets(this: u32) {
     use tcpip_object as t;
     covered!("tel47_1 every socket closed");
     let mut k = 0i16;
@@ -97,7 +97,7 @@ pub(crate) unsafe extern "thiscall" fn tcpip_close_all_sockets(this: usize) {
 ///
 /// `tcpip_close_slot(slot)` (a short; nothing without a connection table or with the slot already free).
 /// Original: `TcpIp::close_connection` (0x8ae340, tcpip.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn tcpip_close_connection(this: usize, slot: u32) {
+pub(crate) unsafe extern "thiscall" fn tcpip_close_connection(this: u32, slot: u32) {
     covered!("tel47_1 connection closed");
     tcpip_close_slot(this, slot as i16);
 }
@@ -106,7 +106,7 @@ pub(crate) unsafe extern "thiscall" fn tcpip_close_connection(this: usize, slot:
 ///
 /// Each open one of `tcpip_object::BROADCAST_SOCKETS` closed and marked −1.
 /// Original: `TcpIp::close_broadcast_sockets` (0x8aec60, tcpip.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn tcpip_close_broadcast_sockets(this: usize) {
+pub(crate) unsafe extern "thiscall" fn tcpip_close_broadcast_sockets(this: u32) {
     covered!("tel47_1 broadcast sockets closed");
     for k in 0..tcpip_object::SOCKET_SLOTS {
         tcpip_close_socket_at(this + tcpip_object::BROADCAST_SOCKETS + 4 * k);
@@ -117,7 +117,7 @@ pub(crate) unsafe extern "thiscall" fn tcpip_close_broadcast_sockets(this: usize
 ///
 /// `gethostbyaddr(address + 4, 4, AF_INET)` not null: 1, else 0.
 /// Original: `TcpIp::can_resolve_address` (0x8aee00, tcpip.cpp, thiscall with `this` unused, ret 4).
-pub(crate) unsafe extern "thiscall" fn tcpip_can_resolve_address(_this: usize, address: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn tcpip_can_resolve_address(_this: u32, address: u32) -> u32 {
     covered!("tel47_1 address resolved");
     (ws_gethostbyaddr(address + 4, 4, AF_INET as u32) != 0) as u32
 }
@@ -130,7 +130,7 @@ pub(crate) unsafe extern "thiscall" fn tcpip_can_resolve_address(_this: usize, a
 /// backlog (a failure closes it, 0). The client socket (stream; invalid: the server closed, 0): `SO_REUSEADDR` with
 /// the option (15000 now), then `connect` to the same address. Both closed; 1 when the client connected, else 0.
 /// Original: `TcpIp::test_loopback_connection` (0x8af290, tcpip.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn tcpip_test_loopback_connection(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn tcpip_test_loopback_connection(this: u32) -> u32 {
     if read_u32(this + tcpip_object::WINSOCK_STARTED) == 0 {
         return 0;
     }
@@ -142,16 +142,16 @@ pub(crate) unsafe extern "thiscall" fn tcpip_test_loopback_connection(this: usiz
     let mut option = 1u32;
     let mut non_blocking = 1u32;
     let linger = [0u16; 2];
-    if ws_setsockopt(server, SO_REUSEADDR, &mut option as *mut u32 as usize) == -1
+    if ws_setsockopt(server, SO_REUSEADDR, &mut option as *mut u32 as u32) == -1
         || ws_ioctlsocket(server, FIONBIO, &mut non_blocking) == -1
-        || ws_setsockopt(server, SO_LINGER, linger.as_ptr() as usize) == -1
+        || ws_setsockopt(server, SO_LINGER, linger.as_ptr() as u32) == -1
     {
         ws_closesocket(server);
         return 0;
     }
     tcpip_tune_stream_socket(server, &mut option);
     let mut address = [0u8; 16];
-    let a = address.as_mut_ptr() as usize;
+    let a = address.as_mut_ptr() as u32;
     fill_ipv4_sockaddr(a, LOOPBACK_ADDRESS, NETWORK_PORT);
     if ws_bind(server, a, 16) == -1 || ws_listen(server, read_i16(this + tcpip_object::CONNECTION_COUNT) as i32) == -1 {
         ws_closesocket(server);
@@ -162,7 +162,7 @@ pub(crate) unsafe extern "thiscall" fn tcpip_test_loopback_connection(this: usiz
         ws_closesocket(server);
         return 0;
     }
-    let connected = ws_setsockopt(client, SO_REUSEADDR, &mut option as *mut u32 as usize) != -1 && {
+    let connected = ws_setsockopt(client, SO_REUSEADDR, &mut option as *mut u32 as u32) != -1 && {
         fill_ipv4_sockaddr(a, LOOPBACK_ADDRESS, NETWORK_PORT);
         ws_connect(client, a, 16) != -1 // tel47_1: the loopback connection made
     };
@@ -173,79 +173,79 @@ pub(crate) unsafe extern "thiscall" fn tcpip_test_loopback_connection(this: usiz
 
 /// Comparer for `tcpip_parse_ipv4_address`: side by side. The copy fills a local copy of `out`; family, port and the
 /// address bytes sscanf read must match (the others are the original's stack residue).
-pub(crate) unsafe extern "thiscall" fn compare_tcpip_parse_ipv4_address(this: usize, out: usize, text: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_tcpip_parse_ipv4_address(this: u32, out: u32, text: u32) {
     let mut copy = [0u8; 16];
     core::ptr::copy(out as *const u8, copy.as_mut_ptr(), 16);
-    let fields = fill_ipv4_sockaddr(copy.as_mut_ptr() as usize, text, 0);
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_TCPIP_PARSE_IPV4_ADDRESS)(this, out, text);
-    let n = 4 + fields.clamp(0, 4) as usize;
+    let fields = fill_ipv4_sockaddr(copy.as_mut_ptr() as u32, text, 0);
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_TCPIP_PARSE_IPV4_ADDRESS as u32)(this, out, text);
+    let n = 4 + fields.clamp(0, 4) as u32;
     let original = core::slice::from_raw_parts(out as *const u8, 16);
-    SCOREBOARD.record(original[..n] == copy[..n], || format!("parse_ipv4_address({:?}): original {:02x?}, copy {:02x?}",
+    SCOREBOARD.record(original[..n as usize] == copy[..n as usize], || format!("parse_ipv4_address({:?}): original {:02x?}, copy {:02x?}",
         String::from_utf8_lossy(&c_string_bytes(text)), original, copy));
 }
 
 /// Comparer for `tcpip_format_ipv4_address`: side by side, the copy into a local text.
-pub(crate) unsafe extern "thiscall" fn compare_tcpip_format_ipv4_address(this: usize, address: usize, out: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_tcpip_format_ipv4_address(this: u32, address: u32, out: u32) {
     let mut copy = [0u8; 32];
-    tcpip_format_ipv4_address(this, address, copy.as_mut_ptr() as usize);
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_TCPIP_FORMAT_IPV4_ADDRESS)(this, address, out);
-    let (o, c) = (c_string_bytes(out), c_string_bytes(copy.as_ptr() as usize));
+    tcpip_format_ipv4_address(this, address, copy.as_mut_ptr() as u32);
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_TCPIP_FORMAT_IPV4_ADDRESS as u32)(this, address, out);
+    let (o, c) = (c_string_bytes(out), c_string_bytes(copy.as_ptr() as u32));
     SCOREBOARD.record(o == c, || format!("format_ipv4_address({:02x?}): original {:?}, copy {:?}",
         core::slice::from_raw_parts((address + 4) as *const u8, 4), String::from_utf8_lossy(&o), String::from_utf8_lossy(&c)));
 }
 
 /// Comparer for `tcpip_construct`.
-pub(crate) unsafe extern "thiscall" fn compare_tcpip_construct(this: usize, count: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn compare_tcpip_construct(this: u32, count: u32) -> u32 {
     use tcpip_object as t;
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_TCPIP_CONSTRUCT)(this, count);
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_TCPIP_CONSTRUCT as u32)(this, count);
     let n = read_i16(this + t::CONNECTION_COUNT);
     let table = read_usize(this + TCPIP_CONNECTIONS);
     SCOREBOARD.record(r == this && n == count as i16 && read_u32(this + t::WINSOCK_STARTED) == 0
-        && tcpip_all_closed(this + t::BROADCAST_SOCKETS, 2 * t::SOCKET_SLOTS) && table != 0 && tcpip_all_closed(table, n.max(0) as usize),
+        && tcpip_all_closed(this + t::BROADCAST_SOCKETS, 2 * t::SOCKET_SLOTS) && table != 0 && tcpip_all_closed(table, n.max(0) as u32),
         || format!("TcpIp::TcpIp({}): returned {:#x}, length {}, started {}, table {:#x}", count as i16, r, n,
             read_u32(this + t::WINSOCK_STARTED), table));
     r
 }
 
 /// Comparer for `tcpip_start_winsock`.
-pub(crate) unsafe extern "thiscall" fn compare_tcpip_start_winsock(this: usize) -> u32 {
-    original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_TCPIP_START_WINSOCK)(this)
+pub(crate) unsafe extern "thiscall" fn compare_tcpip_start_winsock(this: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_TCPIP_START_WINSOCK as u32)(this)
 }
 
 /// Comparer for `tcpip_close_all_sockets`.
-pub(crate) unsafe extern "thiscall" fn compare_tcpip_close_all_sockets(this: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_tcpip_close_all_sockets(this: u32) {
     use tcpip_object as t;
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_TCPIP_CLOSE_ALL_SOCKETS)(this);
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_TCPIP_CLOSE_ALL_SOCKETS as u32)(this);
     let table = read_usize(this + TCPIP_CONNECTIONS);
-    let n = read_i16(this + t::CONNECTION_COUNT).max(0) as usize;
+    let n = read_i16(this + t::CONNECTION_COUNT).max(0) as u32;
     SCOREBOARD.record((table == 0 || tcpip_all_closed(table, n)) && tcpip_all_closed(this + t::BROADCAST_SOCKETS, 2 * t::SOCKET_SLOTS)
         && read_u32(this + t::WINSOCK_STARTED) == 0,
         || format!("TcpIp::close_all_sockets: started {}, table {:#x}", read_u32(this + t::WINSOCK_STARTED), table));
 }
 
 /// Comparer for `tcpip_close_connection`.
-pub(crate) unsafe extern "thiscall" fn compare_tcpip_close_connection(this: usize, slot: u32) {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32)>(IDX_TCPIP_CLOSE_CONNECTION)(this, slot);
+pub(crate) unsafe extern "thiscall" fn compare_tcpip_close_connection(this: u32, slot: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_TCPIP_CLOSE_CONNECTION as u32)(this, slot);
     let table = read_usize(this + TCPIP_CONNECTIONS);
     SCOREBOARD.record(table == 0 || read_u32(tcpip_connection_at(this, slot as i16)) == INVALID_SOCKET,
         || format!("TcpIp::close_connection({}): slot left {:#x}", slot as i16, read_u32(tcpip_connection_at(this, slot as i16))));
 }
 
 /// Comparer for `tcpip_close_broadcast_sockets`.
-pub(crate) unsafe extern "thiscall" fn compare_tcpip_close_broadcast_sockets(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_TCPIP_CLOSE_BROADCAST_SOCKETS)(this);
+pub(crate) unsafe extern "thiscall" fn compare_tcpip_close_broadcast_sockets(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_TCPIP_CLOSE_BROADCAST_SOCKETS as u32)(this);
     SCOREBOARD.record(tcpip_all_closed(this + tcpip_object::BROADCAST_SOCKETS, tcpip_object::SOCKET_SLOTS),
         || format!("TcpIp::close_broadcast_sockets: {:x?}", core::slice::from_raw_parts((this + tcpip_object::BROADCAST_SOCKETS) as *const u32, 20)));
 }
 
 /// Comparer for `tcpip_can_resolve_address`.
-pub(crate) unsafe extern "thiscall" fn compare_tcpip_can_resolve_address(this: usize, address: usize) -> u32 {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_TCPIP_CAN_RESOLVE_ADDRESS)(this, address)
+pub(crate) unsafe extern "thiscall" fn compare_tcpip_can_resolve_address(this: u32, address: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_TCPIP_CAN_RESOLVE_ADDRESS as u32)(this, address)
 }
 
 /// Comparer for `tcpip_test_loopback_connection`.
-pub(crate) unsafe extern "thiscall" fn compare_tcpip_test_loopback_connection(this: usize) -> u32 {
-    original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_TCPIP_TEST_LOOPBACK_CONNECTION)(this)
+pub(crate) unsafe extern "thiscall" fn compare_tcpip_test_loopback_connection(this: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_TCPIP_TEST_LOOPBACK_CONNECTION as u32)(this)
 }
 
 /// Rule: the game listens for connections on every local adapter at the given port; true when at least one listen
@@ -256,7 +256,7 @@ pub(crate) unsafe extern "thiscall" fn compare_tcpip_test_loopback_connection(th
 /// socket in slot k (`tcpip_open_listen_socket`; the option of 1 becomes 15000 after the first socket tuned and stays
 /// so). Defect of the original: more than 20 adapters overflow the local table and the listen socket array.
 /// Original: `TcpIp::open_listen_sockets` (0x8ae370, tcpip.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn tcpip_open_listen_sockets(this: usize, port: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn tcpip_open_listen_sockets(this: u32, port: u32) -> u32 {
     if read_usize(this + TCPIP_CONNECTIONS) == 0 || !tcpip_ensure_winsock(this) {
         return 0;
     }
@@ -264,16 +264,16 @@ pub(crate) unsafe extern "thiscall" fn tcpip_open_listen_sockets(this: usize, po
     for k in 0..tcpip_object::SOCKET_SLOTS {
         tcpip_close_socket_at(this + tcpip_object::LISTEN_SOCKETS + 4 * k);
     }
-    let mut adapters = [0u8; 20 * tcpip_object::ADAPTER_SIZE];
+    let mut adapters = [0u8; (20 * tcpip_object::ADAPTER_SIZE) as usize];
     let mut count = 0i16;
-    let scan: unsafe extern "thiscall" fn(usize, usize, *mut i16) = tcpip_fn(FN_TCPIP_SCAN_ADAPTER_ADDRESSES);
-    scan(this, adapters.as_mut_ptr() as usize, &mut count);
+    let scan: unsafe extern "thiscall" fn(u32, u32, *mut i16) = tcpip_fn(FN_TCPIP_SCAN_ADAPTER_ADDRESSES);
+    scan(this, adapters.as_mut_ptr() as u32, &mut count);
     let mut option = 1u32;
     let mut opened = 0;
     let mut k = 0i16;
     while k < count {
-        let at = this + tcpip_object::LISTEN_SOCKETS + 4 * k as usize;
-        let adapter = adapters.as_ptr() as usize + k as usize * tcpip_object::ADAPTER_SIZE;
+        let at = this + tcpip_object::LISTEN_SOCKETS + 4 * k as u32;
+        let adapter = adapters.as_ptr() as u32 + k as u32 * tcpip_object::ADAPTER_SIZE;
         if tcpip_open_listen_socket(this, at, adapter, port, &mut option) {
             opened = 1;
         }
@@ -292,7 +292,7 @@ pub(crate) unsafe extern "thiscall" fn tcpip_open_listen_sockets(this: usize, po
 /// socket; the `connect` failure calls `closesocket` on the slot number instead of the socket (the socket leaks); the
 /// last 8 bytes of the sockaddr_in are stack residue (the copy sends zeros).
 /// Original: `TcpIp::connect_to_host` (0x8ae640, tcpip.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn tcpip_connect_to_host(this: usize, port: u32, address: usize) -> u16 {
+pub(crate) unsafe extern "thiscall" fn tcpip_connect_to_host(this: u32, port: u32, address: u32) -> u16 {
     if read_usize(this + TCPIP_CONNECTIONS) == 0 || !tcpip_ensure_winsock(this) {
         return 0xffff;
     }
@@ -308,7 +308,7 @@ pub(crate) unsafe extern "thiscall" fn tcpip_connect_to_host(this: usize, port: 
         return 0xffff;
     }
     let mut option = 1u32;
-    if ws_setsockopt(s, SO_REUSEADDR, &mut option as *mut u32 as usize) == -1 {
+    if ws_setsockopt(s, SO_REUSEADDR, &mut option as *mut u32 as u32) == -1 {
         write_u32(at, INVALID_SOCKET);
         return 0xffff;
     }
@@ -316,7 +316,7 @@ pub(crate) unsafe extern "thiscall" fn tcpip_connect_to_host(this: usize, port: 
     host[..2].copy_from_slice(&AF_INET.to_le_bytes());
     host[2..4].copy_from_slice(&(port as u16).to_be_bytes());
     host[4..8].copy_from_slice(&read_u32(address + 4).to_le_bytes());
-    if ws_connect(s, host.as_ptr() as usize, 16) == -1 {
+    if ws_connect(s, host.as_ptr() as u32, 16) == -1 {
         ws_closesocket(slot as u32);
         write_u32(at, INVALID_SOCKET);
         return 0xffff;
@@ -324,7 +324,7 @@ pub(crate) unsafe extern "thiscall" fn tcpip_connect_to_host(this: usize, port: 
     let mut non_blocking = 1u32;
     let linger = [0u16; 2];
     ws_ioctlsocket(s, FIONBIO, &mut non_blocking);
-    ws_setsockopt(s, SO_LINGER, linger.as_ptr() as usize);
+    ws_setsockopt(s, SO_LINGER, linger.as_ptr() as u32);
     tcpip_tune_stream_socket(s, &mut option);
     slot as u16
 }
@@ -337,7 +337,7 @@ pub(crate) unsafe extern "thiscall" fn tcpip_connect_to_host(this: usize, port: 
 /// a free slot that is the last of the table is found but the connection is closed; once found that way the slot stays
 /// held, and the next accepted connection takes it with no search. None: −1.
 /// Original: `TcpIp::accept_connection` (0x8ae840, tcpip.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn tcpip_accept_connection(this: usize) -> u16 {
+pub(crate) unsafe extern "thiscall" fn tcpip_accept_connection(this: u32) -> u16 {
     if read_usize(this + TCPIP_CONNECTIONS) == 0 {
         return 0xffff;
     }
@@ -377,7 +377,7 @@ pub(crate) unsafe extern "thiscall" fn tcpip_accept_connection(this: usize) -> u
 /// the slot closed (`tcpip_close_slot`), −2. (The original keeps a sent count for the retries, but only adds to it on
 /// a path that never runs.)
 /// Original: `TcpIp::send_to_connection` (0x8ae8d0, tcpip.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn tcpip_send_to_connection(this: usize, slot: u32, data: usize, length: i32) -> i32 {
+pub(crate) unsafe extern "thiscall" fn tcpip_send_to_connection(this: u32, slot: u32, data: u32, length: i32) -> i32 {
     let slot = slot as i16;
     if read_usize(this + TCPIP_CONNECTIONS) == 0 {
         return -2;
@@ -403,7 +403,7 @@ pub(crate) unsafe extern "thiscall" fn tcpip_send_to_connection(this: usize, slo
 /// No connection table: −2. The slot free, no buffer or a length of 0 or less: −1. `recv`: −1 with
 /// `WSAEWOULDBLOCK`: 0; −1 otherwise or 0 (closed by the other side): the slot closed, −2; else the count.
 /// Original: `TcpIp::receive_from_connection` (0x8ae9c0, tcpip.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn tcpip_receive_from_connection(this: usize, slot: u32, buffer: usize, length: i32) -> i32 {
+pub(crate) unsafe extern "thiscall" fn tcpip_receive_from_connection(this: u32, slot: u32, buffer: u32, length: i32) -> i32 {
     let slot = slot as i16;
     if read_usize(this + TCPIP_CONNECTIONS) == 0 {
         return -2;
@@ -431,7 +431,7 @@ pub(crate) unsafe extern "thiscall" fn tcpip_receive_from_connection(this: usize
 /// (`tcpip_open_broadcast_socket`, the option 1). Defect of the original: more than 20 adapters overflow the adapter
 /// table into the socket arrays.
 /// Original: `TcpIp::open_broadcast_sockets` (0x8aea80, tcpip.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn tcpip_open_broadcast_sockets(this: usize, port: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn tcpip_open_broadcast_sockets(this: u32, port: u32) -> u32 {
     if !tcpip_ensure_winsock(this) {
         return 0;
     }
@@ -439,13 +439,13 @@ pub(crate) unsafe extern "thiscall" fn tcpip_open_broadcast_sockets(this: usize,
     for k in 0..tcpip_object::SOCKET_SLOTS {
         tcpip_close_socket_at(this + tcpip_object::BROADCAST_SOCKETS + 4 * k);
     }
-    let scan: unsafe extern "thiscall" fn(usize, usize, *mut i16) = tcpip_fn(FN_TCPIP_SCAN_ADAPTER_ADDRESSES);
+    let scan: unsafe extern "thiscall" fn(u32, u32, *mut i16) = tcpip_fn(FN_TCPIP_SCAN_ADAPTER_ADDRESSES);
     scan(this, this + tcpip_object::ADAPTERS, (this + tcpip_object::ADAPTER_COUNT) as *mut i16);
     let mut option = 1u32;
     let mut opened = 0;
     let mut k = 0i16;
     while k < read_i16(this + tcpip_object::ADAPTER_COUNT) {
-        if tcpip_open_broadcast_socket(this, k as usize, port, &mut option) {
+        if tcpip_open_broadcast_socket(this, k as u32, port, &mut option) {
             opened = 1;
         }
         k += 1;
@@ -460,14 +460,14 @@ pub(crate) unsafe extern "thiscall" fn tcpip_open_broadcast_sockets(this: usize,
 /// (`to_length`), its result. Without: each open broadcast socket k sends to adapter k's broadcast address
 /// (`tcpip_object::ADAPTER_BROADCAST`) at `port`; the results (−1 included) are added and returned as a short.
 /// Original: `TcpIp::send_datagram` (0x8aec90, tcpip.cpp, thiscall, ret 0x18).
-pub(crate) unsafe extern "thiscall" fn tcpip_send_datagram(this: usize, data: usize, length: i32, port: u32, to: usize, to_length: u32, index: u32) -> i32 {
+pub(crate) unsafe extern "thiscall" fn tcpip_send_datagram(this: u32, data: u32, length: i32, port: u32, to: u32, to_length: u32, index: u32) -> i32 {
     use tcpip_object as t;
     if data == 0 || length <= 0 {
         return 0;
     }
     if to != 0 {
         covered!("tel47_2 datagram to one address");
-        let s = read_u32((this as isize + t::BROADCAST_SOCKETS as isize + 4 * index as i16 as isize) as usize);
+        let s = read_u32((this as i32 + t::BROADCAST_SOCKETS as i32 + 4 * index as i16 as i32) as u32);
         return ws_sendto(s, data, length, to, to_length);
     }
     covered!("tel47_2 datagram broadcast");
@@ -478,7 +478,7 @@ pub(crate) unsafe extern "thiscall" fn tcpip_send_datagram(this: usize, data: us
             continue;
         }
         let address = tcpip_adapter_sockaddr(this + t::ADAPTERS + k * t::ADAPTER_SIZE + t::ADAPTER_BROADCAST, port);
-        sent = sent.wrapping_add(ws_sendto(s, data, length, address.as_ptr() as usize, 16)); // tel47_2: each adapter's broadcast
+        sent = sent.wrapping_add(ws_sendto(s, data, length, address.as_ptr() as u32, 16)); // tel47_2: each adapter's broadcast
     }
     sent as i16 as i32
 }
@@ -489,7 +489,7 @@ pub(crate) unsafe extern "thiscall" fn tcpip_send_datagram(this: usize, data: us
 /// `buffer`, `from` and `from_length`; `*index` = k (written whatever the result); a result whose low word is
 /// positive is returned (as that short). None: 0.
 /// Original: `TcpIp::receive_datagram` (0x8aed80, tcpip.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn tcpip_receive_datagram(this: usize, buffer: usize, length: i32, from: usize, from_length: *mut i32, index: *mut u16) -> i32 {
+pub(crate) unsafe extern "thiscall" fn tcpip_receive_datagram(this: u32, buffer: u32, length: i32, from: u32, from_length: *mut i32, index: *mut u16) -> i32 {
     if buffer == 0 || length <= 0 || from == 0 {
         return 0;
     }
@@ -518,7 +518,7 @@ pub(crate) unsafe extern "thiscall" fn tcpip_receive_datagram(this: usize, buffe
 /// 20 adapters overflow the caller's table (no bound); the colon count runs over every line, so a report with extra
 /// colon lines (IPv6, newer ipconfig layouts) puts the residues on the wrong lines.
 /// Original: `tcpip_scan_adapter_addresses` (0x8aee20, tcpip.cpp, thiscall with `this` unused, ret 8).
-pub(crate) unsafe extern "thiscall" fn tcpip_scan_adapter_addresses(_this: usize, out: usize, count: *mut i16) {
+pub(crate) unsafe extern "thiscall" fn tcpip_scan_adapter_addresses(_this: u32, out: u32, count: *mut i16) {
     covered!("tel47_2 adapters scanned");
     *count = 0;
     let report = tcpip_write_adapter_report();
@@ -526,8 +526,8 @@ pub(crate) unsafe extern "thiscall" fn tcpip_scan_adapter_addresses(_this: usize
     if file == 0 {
         return;
     }
-    let mut buffer = [0u8; 1 + ADAPTER_REPORT_LINE as usize]; // [0]: the byte before the line, cut when a line is empty
-    let line = buffer.as_mut_ptr() as usize + 1;
+    let mut buffer = [0u8; (1 + ADAPTER_REPORT_LINE as u32) as usize]; // [0]: the byte before the line, cut when a line is empty
+    let line = buffer.as_mut_ptr() as u32 + 1;
     let mut colons = 0i32;
     let mut awaiting_mask = false;
     while read_u8(file + FILE_FLAGS) & FILE_EOF == 0 {
@@ -539,128 +539,128 @@ pub(crate) unsafe extern "thiscall" fn tcpip_scan_adapter_addresses(_this: usize
 }
 
 /// Comparer for `tcpip_open_listen_sockets`.
-pub(crate) unsafe extern "thiscall" fn compare_tcpip_open_listen_sockets(this: usize, port: u32) -> u32 {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> u32>(IDX_TCPIP_OPEN_LISTEN_SOCKETS)(this, port)
+pub(crate) unsafe extern "thiscall" fn compare_tcpip_open_listen_sockets(this: u32, port: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_TCPIP_OPEN_LISTEN_SOCKETS as u32)(this, port)
 }
 
 /// Comparer for `tcpip_connect_to_host`.
-pub(crate) unsafe extern "thiscall" fn compare_tcpip_connect_to_host(this: usize, port: u32, address: usize) -> u16 {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> u16>(IDX_TCPIP_CONNECT_TO_HOST)(this, port, address)
+pub(crate) unsafe extern "thiscall" fn compare_tcpip_connect_to_host(this: u32, port: u32, address: u32) -> u16 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u16>(IDX_TCPIP_CONNECT_TO_HOST as u32)(this, port, address)
 }
 
 /// Comparer for `tcpip_accept_connection`.
-pub(crate) unsafe extern "thiscall" fn compare_tcpip_accept_connection(this: usize) -> u16 {
-    original_fn::<unsafe extern "thiscall" fn(usize) -> u16>(IDX_TCPIP_ACCEPT_CONNECTION)(this)
+pub(crate) unsafe extern "thiscall" fn compare_tcpip_accept_connection(this: u32) -> u16 {
+    original_fn::<unsafe extern "thiscall" fn(u32) -> u16>(IDX_TCPIP_ACCEPT_CONNECTION as u32)(this)
 }
 
 /// Comparer for `tcpip_send_to_connection`.
-pub(crate) unsafe extern "thiscall" fn compare_tcpip_send_to_connection(this: usize, slot: u32, data: usize, length: i32) -> i32 {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32, usize, i32) -> i32>(IDX_TCPIP_SEND_TO_CONNECTION)(this, slot, data, length)
+pub(crate) unsafe extern "thiscall" fn compare_tcpip_send_to_connection(this: u32, slot: u32, data: u32, length: i32) -> i32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, i32) -> i32>(IDX_TCPIP_SEND_TO_CONNECTION as u32)(this, slot, data, length)
 }
 
 /// Comparer for `tcpip_receive_from_connection`.
-pub(crate) unsafe extern "thiscall" fn compare_tcpip_receive_from_connection(this: usize, slot: u32, buffer: usize, length: i32) -> i32 {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32, usize, i32) -> i32>(IDX_TCPIP_RECEIVE_FROM_CONNECTION)(this, slot, buffer, length)
+pub(crate) unsafe extern "thiscall" fn compare_tcpip_receive_from_connection(this: u32, slot: u32, buffer: u32, length: i32) -> i32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, i32) -> i32>(IDX_TCPIP_RECEIVE_FROM_CONNECTION as u32)(this, slot, buffer, length)
 }
 
 /// Comparer for `tcpip_open_broadcast_sockets`.
-pub(crate) unsafe extern "thiscall" fn compare_tcpip_open_broadcast_sockets(this: usize, port: u32) -> u32 {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> u32>(IDX_TCPIP_OPEN_BROADCAST_SOCKETS)(this, port)
+pub(crate) unsafe extern "thiscall" fn compare_tcpip_open_broadcast_sockets(this: u32, port: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_TCPIP_OPEN_BROADCAST_SOCKETS as u32)(this, port)
 }
 
 /// Comparer for `tcpip_send_datagram`.
-pub(crate) unsafe extern "thiscall" fn compare_tcpip_send_datagram(this: usize, data: usize, length: i32, port: u32, to: usize, to_length: u32, index: u32) -> i32 {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, i32, u32, usize, u32, u32) -> i32>(IDX_TCPIP_SEND_DATAGRAM)(this, data, length, port, to, to_length, index)
+pub(crate) unsafe extern "thiscall" fn compare_tcpip_send_datagram(this: u32, data: u32, length: i32, port: u32, to: u32, to_length: u32, index: u32) -> i32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, i32, u32, u32, u32, u32) -> i32>(IDX_TCPIP_SEND_DATAGRAM as u32)(this, data, length, port, to, to_length, index)
 }
 
 /// Comparer for `tcpip_receive_datagram`.
-pub(crate) unsafe extern "thiscall" fn compare_tcpip_receive_datagram(this: usize, buffer: usize, length: i32, from: usize, from_length: *mut i32, index: *mut u16) -> i32 {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, i32, usize, *mut i32, *mut u16) -> i32>(IDX_TCPIP_RECEIVE_DATAGRAM)(this, buffer, length, from, from_length, index)
+pub(crate) unsafe extern "thiscall" fn compare_tcpip_receive_datagram(this: u32, buffer: u32, length: i32, from: u32, from_length: *mut i32, index: *mut u16) -> i32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, i32, u32, *mut i32, *mut u16) -> i32>(IDX_TCPIP_RECEIVE_DATAGRAM as u32)(this, buffer, length, from, from_length, index)
 }
 
 /// Comparer for `tcpip_scan_adapter_addresses`.
-pub(crate) unsafe extern "thiscall" fn compare_tcpip_scan_adapter_addresses(this: usize, out: usize, count: *mut i16) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, *mut i16)>(IDX_TCPIP_SCAN_ADAPTER_ADDRESSES)(this, out, count)
+pub(crate) unsafe extern "thiscall" fn compare_tcpip_scan_adapter_addresses(this: u32, out: u32, count: *mut i16) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16)>(IDX_TCPIP_SCAN_ADAPTER_ADDRESSES as u32)(this, out, count)
 }
 
 pub(crate) unsafe fn ws_socket(family: u32, kind: u32, protocol: u32) -> u32 {
-    let f: unsafe extern "system" fn(u32, u32, u32) -> u32 = core::mem::transmute(FN_WS_SOCKET);
+    let f: unsafe extern "system" fn(u32, u32, u32) -> u32 = core::mem::transmute(FN_WS_SOCKET as usize);
     f(family, kind, protocol)
 }
 
 /// `setsockopt(s, SOL_SOCKET, name, value, 4)`: every option the TcpIp sets is a 4-byte socket-level one.
-pub(crate) unsafe fn ws_setsockopt(s: u32, name: u32, value: usize) -> i32 {
-    let f: unsafe extern "system" fn(u32, u32, u32, usize, i32) -> i32 = core::mem::transmute(FN_WS_SETSOCKOPT);
+pub(crate) unsafe fn ws_setsockopt(s: u32, name: u32, value: u32) -> i32 {
+    let f: unsafe extern "system" fn(u32, u32, u32, u32, i32) -> i32 = core::mem::transmute(FN_WS_SETSOCKOPT as usize);
     f(s, SOL_SOCKET, name, value, 4)
 }
 
 pub(crate) unsafe fn ws_ioctlsocket(s: u32, command: u32, argument: *mut u32) -> i32 {
-    let f: unsafe extern "system" fn(u32, u32, *mut u32) -> i32 = core::mem::transmute(FN_WS_IOCTLSOCKET);
+    let f: unsafe extern "system" fn(u32, u32, *mut u32) -> i32 = core::mem::transmute(FN_WS_IOCTLSOCKET as usize);
     f(s, command, argument)
 }
 
-pub(crate) unsafe fn ws_bind(s: u32, address: usize, length: i32) -> i32 {
-    let f: unsafe extern "system" fn(u32, usize, i32) -> i32 = core::mem::transmute(FN_WS_BIND);
+pub(crate) unsafe fn ws_bind(s: u32, address: u32, length: i32) -> i32 {
+    let f: unsafe extern "system" fn(u32, u32, i32) -> i32 = core::mem::transmute(FN_WS_BIND as usize);
     f(s, address, length)
 }
 
 pub(crate) unsafe fn ws_listen(s: u32, backlog: i32) -> i32 {
-    let f: unsafe extern "system" fn(u32, i32) -> i32 = core::mem::transmute(FN_WS_LISTEN);
+    let f: unsafe extern "system" fn(u32, i32) -> i32 = core::mem::transmute(FN_WS_LISTEN as usize);
     f(s, backlog)
 }
 
-pub(crate) unsafe fn ws_connect(s: u32, address: usize, length: i32) -> i32 {
-    let f: unsafe extern "system" fn(u32, usize, i32) -> i32 = core::mem::transmute(FN_WS_CONNECT);
+pub(crate) unsafe fn ws_connect(s: u32, address: u32, length: i32) -> i32 {
+    let f: unsafe extern "system" fn(u32, u32, i32) -> i32 = core::mem::transmute(FN_WS_CONNECT as usize);
     f(s, address, length)
 }
 
 pub(crate) unsafe fn ws_accept(s: u32) -> u32 {
-    let f: unsafe extern "system" fn(u32, usize, usize) -> u32 = core::mem::transmute(FN_WS_ACCEPT);
+    let f: unsafe extern "system" fn(u32, u32, u32) -> u32 = core::mem::transmute(FN_WS_ACCEPT as usize);
     f(s, 0, 0)
 }
 
 pub(crate) unsafe fn ws_closesocket(s: u32) -> i32 {
-    let f: unsafe extern "system" fn(u32) -> i32 = core::mem::transmute(FN_WS_CLOSESOCKET);
+    let f: unsafe extern "system" fn(u32) -> i32 = core::mem::transmute(FN_WS_CLOSESOCKET as usize);
     f(s)
 }
 
-pub(crate) unsafe fn ws_send(s: u32, data: usize, length: i32) -> i32 {
-    let f: unsafe extern "system" fn(u32, usize, i32, i32) -> i32 = core::mem::transmute(FN_WS_SEND);
+pub(crate) unsafe fn ws_send(s: u32, data: u32, length: i32) -> i32 {
+    let f: unsafe extern "system" fn(u32, u32, i32, i32) -> i32 = core::mem::transmute(FN_WS_SEND as usize);
     f(s, data, length, 0)
 }
 
-pub(crate) unsafe fn ws_recv(s: u32, buffer: usize, length: i32) -> i32 {
-    let f: unsafe extern "system" fn(u32, usize, i32, i32) -> i32 = core::mem::transmute(FN_WS_RECV);
+pub(crate) unsafe fn ws_recv(s: u32, buffer: u32, length: i32) -> i32 {
+    let f: unsafe extern "system" fn(u32, u32, i32, i32) -> i32 = core::mem::transmute(FN_WS_RECV as usize);
     f(s, buffer, length, 0)
 }
 
-pub(crate) unsafe fn ws_sendto(s: u32, data: usize, length: i32, to: usize, to_length: u32) -> i32 {
-    let f: unsafe extern "system" fn(u32, usize, i32, i32, usize, u32) -> i32 = core::mem::transmute(FN_WS_SENDTO);
+pub(crate) unsafe fn ws_sendto(s: u32, data: u32, length: i32, to: u32, to_length: u32) -> i32 {
+    let f: unsafe extern "system" fn(u32, u32, i32, i32, u32, u32) -> i32 = core::mem::transmute(FN_WS_SENDTO as usize);
     f(s, data, length, 0, to, to_length)
 }
 
-pub(crate) unsafe fn ws_recvfrom(s: u32, buffer: usize, length: i32, from: usize, from_length: *mut i32) -> i32 {
-    let f: unsafe extern "system" fn(u32, usize, i32, i32, usize, *mut i32) -> i32 = core::mem::transmute(FN_WS_RECVFROM);
+pub(crate) unsafe fn ws_recvfrom(s: u32, buffer: u32, length: i32, from: u32, from_length: *mut i32) -> i32 {
+    let f: unsafe extern "system" fn(u32, u32, i32, i32, u32, *mut i32) -> i32 = core::mem::transmute(FN_WS_RECVFROM as usize);
     f(s, buffer, length, 0, from, from_length)
 }
 
-pub(crate) unsafe fn ws_wsa_startup(version: u32, data: usize) -> i32 {
-    let f: unsafe extern "system" fn(u32, usize) -> i32 = core::mem::transmute(FN_WS_WSA_STARTUP);
+pub(crate) unsafe fn ws_wsa_startup(version: u32, data: u32) -> i32 {
+    let f: unsafe extern "system" fn(u32, u32) -> i32 = core::mem::transmute(FN_WS_WSA_STARTUP as usize);
     f(version, data)
 }
 
 pub(crate) unsafe fn ws_wsa_cleanup() -> i32 {
-    let f: unsafe extern "system" fn() -> i32 = core::mem::transmute(FN_WS_WSA_CLEANUP);
+    let f: unsafe extern "system" fn() -> i32 = core::mem::transmute(FN_WS_WSA_CLEANUP as usize);
     f()
 }
 
 pub(crate) unsafe fn ws_wsa_get_last_error() -> i32 {
-    let f: unsafe extern "system" fn() -> i32 = core::mem::transmute(FN_WS_WSA_GET_LAST_ERROR);
+    let f: unsafe extern "system" fn() -> i32 = core::mem::transmute(FN_WS_WSA_GET_LAST_ERROR as usize);
     f()
 }
 
-pub(crate) unsafe fn ws_gethostbyaddr(address: usize, length: i32, family: u32) -> usize {
-    let f: unsafe extern "system" fn(usize, i32, u32) -> usize = core::mem::transmute(FN_WS_GETHOSTBYADDR);
+pub(crate) unsafe fn ws_gethostbyaddr(address: u32, length: i32, family: u32) -> u32 {
+    let f: unsafe extern "system" fn(u32, i32, u32) -> u32 = core::mem::transmute(FN_WS_GETHOSTBYADDR as usize);
     f(address, length, family)
 }
 
@@ -668,12 +668,12 @@ pub(crate) unsafe fn ws_gethostbyaddr(address: usize, length: i32, family: u32) 
 /// address, family AF_INET, port `htons(port)`; the last 8 bytes are left alone. Returns the sscanf count. The
 /// original's four ints are uninitialised stack (in `parse_ipv4_address` the first one is the text's own argument
 /// slot): when the text has fewer than four numbers the missing bytes are stack residue; the copy writes 0 there.
-pub(crate) unsafe fn fill_ipv4_sockaddr(address: usize, text: usize, port: u32) -> i32 {
-    let sscanf: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_946FD8);
+pub(crate) unsafe fn fill_ipv4_sockaddr(address: u32, text: u32, port: u32) -> i32 {
+    let sscanf: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_946FD8 as usize);
     let mut b = [0i32; 4];
     let fields = sscanf(text, IPV4_FORMAT, &mut b[0] as *mut i32, &mut b[1] as *mut i32, &mut b[2] as *mut i32, &mut b[3] as *mut i32);
     for k in 0..4 {
-        write_u8(address + 4 + k, b[k] as u8); // tel47_1: the address bytes in order
+        write_u8(address + 4 + k, b[k as usize] as u8); // tel47_1: the address bytes in order
     }
     write_u16(address, AF_INET);
     write_u16(address + 2, (port as u16).to_be());
@@ -681,7 +681,7 @@ pub(crate) unsafe fn fill_ipv4_sockaddr(address: usize, text: usize, port: u32) 
 }
 
 /// Closes the socket held in a u32 slot when it is open and marks the slot −1.
-pub(crate) unsafe fn tcpip_close_socket_at(at: usize) {
+pub(crate) unsafe fn tcpip_close_socket_at(at: u32) {
     let s = read_u32(at);
     if s != INVALID_SOCKET {
         ws_closesocket(s);
@@ -690,12 +690,12 @@ pub(crate) unsafe fn tcpip_close_socket_at(at: usize) {
 }
 
 /// The address of connection slot `slot` (a short) in the connection table.
-pub(crate) unsafe fn tcpip_connection_at(this: usize, slot: i16) -> usize {
-    (read_usize(this + TCPIP_CONNECTIONS) as isize + slot as isize * 4) as usize
+pub(crate) unsafe fn tcpip_connection_at(this: u32, slot: i16) -> u32 {
+    (read_usize(this + TCPIP_CONNECTIONS) as i32 + slot as i32 * 4) as u32
 }
 
 /// `TcpIp::close_connection`'s body: with a connection table, the slot's socket closed and marked −1.
-pub(crate) unsafe fn tcpip_close_slot(this: usize, slot: i16) {
+pub(crate) unsafe fn tcpip_close_slot(this: u32, slot: i16) {
     if read_usize(this + TCPIP_CONNECTIONS) != 0 {
         tcpip_close_socket_at(tcpip_connection_at(this, slot));
     }
@@ -704,7 +704,7 @@ pub(crate) unsafe fn tcpip_close_slot(this: usize, slot: i16) {
 /// The inline start of `open_listen_sockets`, `connect_to_host` and `open_broadcast_sockets`: Winsock already
 /// started, true (no test); otherwise WSAStartup(1.1) into the object's WSADATA, the started flag, and the loopback
 /// test (`TcpIp::test_loopback_connection`); false when either fails (the flag stays set after a failed test).
-pub(crate) unsafe fn tcpip_ensure_winsock(this: usize) -> bool {
+pub(crate) unsafe fn tcpip_ensure_winsock(this: u32) -> bool {
     if read_u32(this + tcpip_object::WINSOCK_STARTED) != 0 {
         return true;
     }
@@ -712,27 +712,27 @@ pub(crate) unsafe fn tcpip_ensure_winsock(this: usize) -> bool {
         return false;
     }
     write_u32(this + tcpip_object::WINSOCK_STARTED, 1);
-    let test: unsafe extern "thiscall" fn(usize) -> u32 = tcpip_fn(FN_TCPIP_TEST_LOOPBACK_CONNECTION);
+    let test: unsafe extern "thiscall" fn(u32) -> u32 = tcpip_fn(FN_TCPIP_TEST_LOOPBACK_CONNECTION);
     test(this) != 0
 }
 
 /// The common tail of a stream socket's options: keep-alive and debug with `option` (whatever it holds), then
 /// `option` = 15000 for the send and receive buffers. The caller's `option` keeps 15000 afterwards.
 pub(crate) unsafe fn tcpip_tune_stream_socket(s: u32, option: &mut u32) {
-    ws_setsockopt(s, SO_KEEPALIVE, option as *mut u32 as usize);
-    ws_setsockopt(s, SO_DEBUG, option as *mut u32 as usize);
+    ws_setsockopt(s, SO_KEEPALIVE, option as *mut u32 as u32);
+    ws_setsockopt(s, SO_DEBUG, option as *mut u32 as u32);
     *option = TCPIP_SOCKET_BUFFER;
-    ws_setsockopt(s, SO_SNDBUF, option as *mut u32 as usize);
-    ws_setsockopt(s, SO_RCVBUF, option as *mut u32 as usize);
+    ws_setsockopt(s, SO_SNDBUF, option as *mut u32 as u32);
+    ws_setsockopt(s, SO_RCVBUF, option as *mut u32 as u32);
 }
 
 /// Whether `n` u32 socket slots from `at` are all −1 (the comparers' plan).
-pub(crate) unsafe fn tcpip_all_closed(at: usize, n: usize) -> bool {
+pub(crate) unsafe fn tcpip_all_closed(at: u32, n: u32) -> bool {
     (0..n).all(|k| read_u32(at + 4 * k) == INVALID_SOCKET)
 }
 
 /// An adapter's sockaddr_in for `bind`/`sendto`: the 16 bytes at `entry` with family AF_INET and port `htons(port)`.
-pub(crate) unsafe fn tcpip_adapter_sockaddr(entry: usize, port: u32) -> [u8; 16] {
+pub(crate) unsafe fn tcpip_adapter_sockaddr(entry: u32, port: u32) -> [u8; 16] {
     let mut a = [0u8; 16];
     core::ptr::copy(entry as *const u8, a.as_mut_ptr(), 16);
     a[..2].copy_from_slice(&AF_INET.to_le_bytes());
@@ -743,7 +743,7 @@ pub(crate) unsafe fn tcpip_adapter_sockaddr(entry: usize, port: u32) -> [u8; 16]
 /// One adapter's listen socket into `at`: a stream socket (invalid: stays −1, false); `SO_REUSEADDR` with `option`,
 /// non-blocking, `SO_LINGER` off (a failure closes it, false); `tcpip_tune_stream_socket`; bound to the adapter's
 /// address at `port` and listening with the connection table length as the backlog (a failure closes it, false).
-pub(crate) unsafe fn tcpip_open_listen_socket(this: usize, at: usize, adapter: usize, port: u32, option: &mut u32) -> bool {
+pub(crate) unsafe fn tcpip_open_listen_socket(this: u32, at: u32, adapter: u32, port: u32, option: &mut u32) -> bool {
     let s = ws_socket(AF_INET as u32, SOCK_STREAM, 0);
     write_u32(at, s);
     if s == INVALID_SOCKET {
@@ -751,16 +751,16 @@ pub(crate) unsafe fn tcpip_open_listen_socket(this: usize, at: usize, adapter: u
     }
     let mut non_blocking = 1u32;
     let linger = [0u16; 2];
-    if ws_setsockopt(s, SO_REUSEADDR, option as *mut u32 as usize) == -1
+    if ws_setsockopt(s, SO_REUSEADDR, option as *mut u32 as u32) == -1
         || ws_ioctlsocket(s, FIONBIO, &mut non_blocking) == -1
-        || ws_setsockopt(s, SO_LINGER, linger.as_ptr() as usize) == -1
+        || ws_setsockopt(s, SO_LINGER, linger.as_ptr() as u32) == -1
     {
         tcpip_close_socket_at(at);
         return false;
     }
     tcpip_tune_stream_socket(s, option);
     let address = tcpip_adapter_sockaddr(adapter, port);
-    if ws_bind(s, address.as_ptr() as usize, 16) == -1 || ws_listen(s, read_i16(this + tcpip_object::CONNECTION_COUNT) as i32) == -1 {
+    if ws_bind(s, address.as_ptr() as u32, 16) == -1 || ws_listen(s, read_i16(this + tcpip_object::CONNECTION_COUNT) as i32) == -1 {
         tcpip_close_socket_at(at);
         return false;
     }
@@ -770,24 +770,24 @@ pub(crate) unsafe fn tcpip_open_listen_socket(this: usize, at: usize, adapter: u
 /// One adapter's broadcast socket into slot k: a UDP socket (invalid: stays −1, false); `SO_BROADCAST` with `option`
 /// (a failure closes it, false); non-blocking, `SO_LINGER` on with 0 seconds and `SO_DEBUG` (unchecked); bound to the
 /// adapter's address at `port`. Defect of the original: a failed `bind` closes the socket twice.
-pub(crate) unsafe fn tcpip_open_broadcast_socket(this: usize, k: usize, port: u32, option: &mut u32) -> bool {
+pub(crate) unsafe fn tcpip_open_broadcast_socket(this: u32, k: u32, port: u32, option: &mut u32) -> bool {
     let at = this + tcpip_object::BROADCAST_SOCKETS + 4 * k;
     let s = ws_socket(AF_INET as u32, SOCK_DGRAM, IPPROTO_UDP);
     write_u32(at, s);
     if s == INVALID_SOCKET {
         return false;
     }
-    if ws_setsockopt(s, SO_BROADCAST, option as *mut u32 as usize) == -1 {
+    if ws_setsockopt(s, SO_BROADCAST, option as *mut u32 as u32) == -1 {
         tcpip_close_socket_at(at);
         return false;
     }
     let mut non_blocking = 1u32;
     let linger = [1u16, 0];
     ws_ioctlsocket(s, FIONBIO, &mut non_blocking);
-    ws_setsockopt(s, SO_LINGER, linger.as_ptr() as usize);
-    ws_setsockopt(s, SO_DEBUG, option as *mut u32 as usize);
+    ws_setsockopt(s, SO_LINGER, linger.as_ptr() as u32);
+    ws_setsockopt(s, SO_DEBUG, option as *mut u32 as u32);
     let address = tcpip_adapter_sockaddr(this + tcpip_object::ADAPTERS + k * tcpip_object::ADAPTER_SIZE, port);
-    if ws_bind(s, address.as_ptr() as usize, 16) == -1 {
+    if ws_bind(s, address.as_ptr() as u32, 16) == -1 {
         ws_closesocket(s);
         tcpip_close_socket_at(at);
         return false;
@@ -802,25 +802,25 @@ pub(crate) unsafe fn tcpip_open_broadcast_socket(this: usize, k: usize, port: u3
 pub(crate) unsafe fn tcpip_write_adapter_report() -> AdapterReport {
     let mut version = [0u32; 0x25];
     version[0] = 0x94; // dwOSVersionInfoSize
-    let get_version: unsafe extern "system" fn(*mut u32) -> i32 = core::mem::transmute(read_usize(IAT_GET_VERSION_EX_A));
+    let get_version: unsafe extern "system" fn(*mut u32) -> i32 = core::mem::transmute(read_usize(IAT_GET_VERSION_EX_A) as usize);
     if get_version(version.as_mut_ptr()) == 0 {
         return WINIPCFG_REPORT;
     }
-    let spawn: unsafe extern "C" fn(u32, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPAWNL);
+    let spawn: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPAWNL as usize);
     let (major, platform) = (version[1], version[4]);
     if platform == 1 {
-        spawn(0, WINIPCFG, WINIPCFG_BATCH, NET_OUT_FILE, 0usize);
+        spawn(0, WINIPCFG, WINIPCFG_BATCH, NET_OUT_FILE, 0u32);
         return WINIPCFG_REPORT;
     }
     if major <= 4 {
-        spawn(0, IP_EXE, SPACE_TEXT, 0usize);
+        spawn(0, IP_EXE, SPACE_TEXT, 0u32);
         return WINIPCFG_REPORT;
     }
     tcpip_leave_fullscreen();
-    let getenv: unsafe extern "C" fn(usize) -> usize = core::mem::transmute(FN_CRT_GETENV);
-    let system: unsafe extern "C" fn(usize) -> i32 = core::mem::transmute(FN_CRT_SYSTEM);
+    let getenv: unsafe extern "C" fn(u32) -> u32 = core::mem::transmute(FN_CRT_GETENV as usize);
+    let system: unsafe extern "C" fn(u32) -> i32 = core::mem::transmute(FN_CRT_SYSTEM as usize);
     let mut command = [0u8; 0x104];
-    let c = command.as_mut_ptr() as usize;
+    let c = command.as_mut_ptr() as u32;
     network_copy(c, getenv(WINDIR));
     network_copy(c + network_strlen(c), IPCONFIG_COMMAND);
     system(c);
@@ -833,7 +833,7 @@ pub(crate) unsafe fn tcpip_write_adapter_report() -> AdapterReport {
 /// residue, with an address kept and waiting: the value parsed into that adapter's second sockaddr, whose address
 /// becomes the broadcast address (address AND mask) OR NOT mask; the wait is not cleared (a later mask line of the
 /// same adapter parses again).
-pub(crate) unsafe fn scan_adapter_line(line: usize, out: usize, count: *mut i16, colons: &mut i32, awaiting_mask: &mut bool, report: AdapterReport) {
+pub(crate) unsafe fn scan_adapter_line(line: u32, out: u32, count: *mut i16, colons: &mut i32, awaiting_mask: &mut bool, report: AdapterReport) {
     let mut has_colon = false;
     let mut k = 0;
     while read_u8(line + k) != 0 {
@@ -850,7 +850,7 @@ pub(crate) unsafe fn scan_adapter_line(line: usize, out: usize, count: *mut i16,
     let n = *count;
     if phase == report.residue as i32 {
         let value = adapter_report_value(line);
-        let entry = out + n as usize * tcpip_object::ADAPTER_SIZE;
+        let entry = out + n as u32 * tcpip_object::ADAPTER_SIZE;
         fill_ipv4_sockaddr(entry, value, 0);
         if read_u32(entry + 4) != 0 && !network_same(value, LOOPBACK_ADDRESS) {
             covered!("tel47_2 adapter address");
@@ -861,7 +861,7 @@ pub(crate) unsafe fn scan_adapter_line(line: usize, out: usize, count: *mut i16,
         }
     } else if phase == report.residue as i32 + 1 && n > 0 && *awaiting_mask {
         covered!("tel47_2 adapter mask");
-        let entry = out + (n - 1) as usize * tcpip_object::ADAPTER_SIZE;
+        let entry = out + (n - 1) as u32 * tcpip_object::ADAPTER_SIZE;
         let mask = entry + tcpip_object::ADAPTER_BROADCAST;
         fill_ipv4_sockaddr(mask, adapter_report_value(line), 0);
         let (address, bits) = (read_u32(entry + 4), read_u32(mask + 4));
@@ -873,12 +873,12 @@ pub(crate) unsafe fn scan_adapter_line(line: usize, out: usize, count: *mut i16,
 /// the exe's first call and flag 0, then flag 1 with the second's; both failing: the "tcpip.cpp 999" box, the fatal
 /// cleanup and `exit(-1)`.
 pub(crate) unsafe fn tcpip_leave_fullscreen() {
-    let fullscreen: unsafe extern "C" fn() -> u32 = core::mem::transmute(FN_GRAPHICS_IS_FULLSCREEN);
+    let fullscreen: unsafe extern "C" fn() -> u32 = core::mem::transmute(FN_GRAPHICS_IS_FULLSCREEN as usize);
     if fullscreen() == 0 {
         return;
     }
-    let init: unsafe extern "C" fn(u32, u32, u32, u32, u32, usize) -> u32 = core::mem::transmute(FN_GRAPHICS_INIT_DISPLAY);
-    let size = |width: usize, height: usize| ((width as *const u32).read_unaligned(), (height as *const u32).read_unaligned());
+    let init: unsafe extern "C" fn(u32, u32, u32, u32, u32, u32) -> u32 = core::mem::transmute(FN_GRAPHICS_INIT_DISPLAY as usize);
+    let size = |width: u32, height: u32| ((width as *const u32).read_unaligned(), (height as *const u32).read_unaligned());
     let (w, h) = size(ADAPTER_SCAN_WIDTH_1, ADAPTER_SCAN_HEIGHT_1);
     if init(w, h, 2, read_u32(G_FONT_MODE), 0, GAME_TITLE) != 0 {
         return;
@@ -895,7 +895,7 @@ pub(crate) unsafe fn tcpip_leave_fullscreen() {
 
 /// Where a report line's value starts: after its first colon (the colon itself when it is the first character),
 /// past the spaces.
-pub(crate) unsafe fn adapter_report_value(line: usize) -> usize {
+pub(crate) unsafe fn adapter_report_value(line: u32) -> u32 {
     let mut k = 0;
     while read_u8(line + k) != b':' && read_u8(line + k) != 0 {
         k += 1;
@@ -910,51 +910,51 @@ pub(crate) unsafe fn adapter_report_value(line: usize) -> usize {
 }
 
 /// The exe's Winsock import thunks (`jmp [IAT]`, wsock32, stdcall): tcpip.cpp reaches Winsock only through them.
-pub(crate) const FN_WS_WSA_STARTUP: usize = 0x944c2e;
+pub(crate) const FN_WS_WSA_STARTUP: u32 = 0x944c2e;
 
-pub(crate) const FN_WS_WSA_CLEANUP: usize = 0x944c34;
+pub(crate) const FN_WS_WSA_CLEANUP: u32 = 0x944c34;
 
-pub(crate) const FN_WS_CLOSESOCKET: usize = 0x944c3a;
+pub(crate) const FN_WS_CLOSESOCKET: u32 = 0x944c3a;
 
-pub(crate) const FN_WS_ACCEPT: usize = 0x944c40;
+pub(crate) const FN_WS_ACCEPT: u32 = 0x944c40;
 
-pub(crate) const FN_WS_GETHOSTBYADDR: usize = 0x944c46;
+pub(crate) const FN_WS_GETHOSTBYADDR: u32 = 0x944c46;
 
-pub(crate) const FN_WS_WSA_GET_LAST_ERROR: usize = 0x944c4c;
+pub(crate) const FN_WS_WSA_GET_LAST_ERROR: u32 = 0x944c4c;
 
-pub(crate) const FN_WS_SEND: usize = 0x944c52;
+pub(crate) const FN_WS_SEND: u32 = 0x944c52;
 
-pub(crate) const FN_WS_RECV: usize = 0x944c58;
+pub(crate) const FN_WS_RECV: u32 = 0x944c58;
 
-pub(crate) const FN_WS_SENDTO: usize = 0x944c5e;
+pub(crate) const FN_WS_SENDTO: u32 = 0x944c5e;
 
-pub(crate) const FN_WS_RECVFROM: usize = 0x944c6a;
+pub(crate) const FN_WS_RECVFROM: u32 = 0x944c6a;
 
-pub(crate) const FN_WS_LISTEN: usize = 0x944c70;
+pub(crate) const FN_WS_LISTEN: u32 = 0x944c70;
 
-pub(crate) const FN_WS_BIND: usize = 0x944c76;
+pub(crate) const FN_WS_BIND: u32 = 0x944c76;
 
-pub(crate) const FN_WS_IOCTLSOCKET: usize = 0x944c7c;
+pub(crate) const FN_WS_IOCTLSOCKET: u32 = 0x944c7c;
 
-pub(crate) const FN_WS_CONNECT: usize = 0x944c82;
+pub(crate) const FN_WS_CONNECT: u32 = 0x944c82;
 
-pub(crate) const FN_WS_SETSOCKOPT: usize = 0x944c88;
+pub(crate) const FN_WS_SETSOCKOPT: u32 = 0x944c88;
 
-pub(crate) const FN_WS_SOCKET: usize = 0x944c8e;
+pub(crate) const FN_WS_SOCKET: u32 = 0x944c8e;
 
 /// The TcpIp methods the copies call back through the exe (thiscall): the adapter scan (out, &count) and the loopback test.
-pub(crate) const FN_TCPIP_SCAN_ADAPTER_ADDRESSES: usize = 0x8aee20;
+pub(crate) const FN_TCPIP_SCAN_ADAPTER_ADDRESSES: u32 = 0x8aee20;
 
-pub(crate) const FN_TCPIP_TEST_LOOPBACK_CONNECTION: usize = 0x8af290;
+pub(crate) const FN_TCPIP_TEST_LOOPBACK_CONNECTION: u32 = 0x8af290;
 
 /// "E:\dev\CM3\cm3 00-01\si\code\tcpip.cpp" (the error boxes of this file).
-pub(crate) const TCPIP_CPP: usize = 0xa8c6d4;
+pub(crate) const TCPIP_CPP: u32 = 0xa8c6d4;
 
 /// "%d.%d.%d.%d".
-pub(crate) const IPV4_FORMAT: usize = 0xa695e4;
+pub(crate) const IPV4_FORMAT: u32 = 0xa695e4;
 
 /// "127.0.0.1".
-pub(crate) const LOOPBACK_ADDRESS: usize = 0xa8c6fc;
+pub(crate) const LOOPBACK_ADDRESS: u32 = 0xa8c6fc;
 
 /// Winsock values the TcpIp uses.
 pub(crate) const INVALID_SOCKET: u32 = 0xffff_ffff;
@@ -993,49 +993,49 @@ pub(crate) const WSAEWOULDBLOCK: i32 = 0x2733;
 pub(crate) const TCPIP_SOCKET_BUFFER: u32 = 15000;
 
 /// GetVersionExA's slot in the exe's import table (the scan calls it through the IAT).
-pub(crate) const IAT_GET_VERSION_EX_A: usize = 0x9670c8;
+pub(crate) const IAT_GET_VERSION_EX_A: u32 = 0x9670c8;
 
 /// The C runtime the scan uses (cdecl): `_spawnl(mode, command, args..., 0)`, `getenv`, `system`.
-pub(crate) const FN_CRT_SPAWNL: usize = 0x9533ca;
+pub(crate) const FN_CRT_SPAWNL: u32 = 0x9533ca;
 
-pub(crate) const FN_CRT_SYSTEM: usize = 0x9473ea;
+pub(crate) const FN_CRT_SYSTEM: u32 = 0x9473ea;
 
 /// The display (goldcup.cpp): whether the game is full screen (`[0xae319c]`), and `graphics_init_display(width,
 /// height, 2, G_FONT_MODE, flag, title)` (cdecl; 0 = failed).
-pub(crate) const FN_GRAPHICS_IS_FULLSCREEN: usize = 0x5e2ea0;
+pub(crate) const FN_GRAPHICS_IS_FULLSCREEN: u32 = 0x5e2ea0;
 
-pub(crate) const FN_GRAPHICS_INIT_DISPLAY: usize = 0x5e2620;
+pub(crate) const FN_GRAPHICS_INIT_DISPLAY: u32 = 0x5e2620;
 
 /// The width and height pushed by the scan's two `graphics_init_display` calls, read from the running exe (the
 /// cm0102-1080.exe has 1920 × 1080 there).
-pub(crate) const ADAPTER_SCAN_WIDTH_1: usize = 0x8aeed9;
+pub(crate) const ADAPTER_SCAN_WIDTH_1: u32 = 0x8aeed9;
 
-pub(crate) const ADAPTER_SCAN_HEIGHT_1: usize = 0x8aeed4;
+pub(crate) const ADAPTER_SCAN_HEIGHT_1: u32 = 0x8aeed4;
 
-pub(crate) const ADAPTER_SCAN_WIDTH_2: usize = 0x8aef01;
+pub(crate) const ADAPTER_SCAN_WIDTH_2: u32 = 0x8aef01;
 
-pub(crate) const ADAPTER_SCAN_HEIGHT_2: usize = 0x8aeefc;
+pub(crate) const ADAPTER_SCAN_HEIGHT_2: u32 = 0x8aeefc;
 
 /// "Championship Manager 01/02".
-pub(crate) const GAME_TITLE: usize = 0x9cd328;
+pub(crate) const GAME_TITLE: u32 = 0x9cd328;
 
 /// "winipcfg", " /batch", "~net.out", "ip.exe", " ", "windir", "\system32\ipconfig > ~net.out", "r".
-pub(crate) const WINIPCFG: usize = 0xa8c738;
+pub(crate) const WINIPCFG: u32 = 0xa8c738;
 
-pub(crate) const WINIPCFG_BATCH: usize = 0xa8c744;
+pub(crate) const WINIPCFG_BATCH: u32 = 0xa8c744;
 
-pub(crate) const NET_OUT_FILE: usize = 0xa8c74c;
+pub(crate) const NET_OUT_FILE: u32 = 0xa8c74c;
 
-pub(crate) const IP_EXE: usize = 0xa8c730;
+pub(crate) const IP_EXE: u32 = 0xa8c730;
 
-pub(crate) const SPACE_TEXT: usize = 0x9f1308;
+pub(crate) const SPACE_TEXT: u32 = 0x9f1308;
 
-pub(crate) const WINDIR: usize = 0xa8c728;
+pub(crate) const WINDIR: u32 = 0xa8c728;
 
-pub(crate) const IPCONFIG_COMMAND: usize = 0xa8c708;
+pub(crate) const IPCONFIG_COMMAND: u32 = 0xa8c708;
 
 /// The FILE flag of the end of the file (`_IOEOF` in `_flag`, +0xc).
-pub(crate) const FILE_FLAGS: usize = 0xc;
+pub(crate) const FILE_FLAGS: u32 = 0xc;
 
 pub(crate) const FILE_EOF: u8 = 0x10;
 

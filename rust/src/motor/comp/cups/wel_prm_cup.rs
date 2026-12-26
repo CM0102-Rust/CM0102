@@ -10,14 +10,14 @@ use super::*;
 /// WelLgeCup::create_schedule, read instruction by instruction; the last group matchday has a year offset). Above stage
 /// 1: 0.
 /// Original: `WelPrmCup::create_schedule` (0x927b30, wel_prm_cup.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn wel_prm_cup_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn wel_prm_cup_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
     create_schedule_with_years(League(this), stage, rounds, extra, league, 1, 0x420, &WELSH_PREMIER_CUP_GROUP_ROUNDS, &WELSH_PREMIER_CUP_KNOCKOUT_ROUNDS, 0xad572c, (0xbf, 0xea),
         ("mwb_23 welsh premier cup groups", "mwb_23 welsh premier cup knockout rounds"))
 }
 
 /// Comparer for `wel_prm_cup_create_schedule` (side by side: `ita_cup_compare_schedule`).
-pub(crate) unsafe extern "thiscall" fn compare_wel_prm_cup_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_WEL_PRM_CUP_CREATE_SCHEDULE);
+pub(crate) unsafe extern "thiscall" fn compare_wel_prm_cup_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_WEL_PRM_CUP_CREATE_SCHEDULE as u32);
     ita_cup_compare_schedule("wel_prm_cup_create_schedule", stage, rounds, extra, league, || o(this, stage, rounds, extra, league),
         |r, e, l| wel_prm_cup_create_schedule(this, stage, r, e, l), 1)
 }
@@ -31,13 +31,13 @@ pub(crate) unsafe extern "thiscall" fn compare_wel_prm_cup_create_schedule(this:
 /// (read instruction by instruction against IreLgeCup::start_new_season: the registers differ; the group loop is a
 /// single call, whose return the routine passes on).
 /// Original: `WelPrmCup::start_new_season` (0x9281f0, wel_prm_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn wel_prm_cup_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn wel_prm_cup_start_new_season(this: u32) -> u32 {
     start_irish_league_cup_season(League(this), 0x928860, 0x928060, 0x928450, 1, 0xad572c, [0x1f3, 0x1fa, 0x200, 0x207], 1) // mwb23: the Premier Cup turnover
 }
 
 /// Comparer for `wel_prm_cup_start_new_season` (original only: `compare_state_league_new_season`, the year up by one).
-pub(crate) unsafe extern "thiscall" fn compare_wel_prm_cup_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_WEL_PRM_CUP_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_wel_prm_cup_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_WEL_PRM_CUP_START_NEW_SEASON as u32);
     compare_state_league_new_season("wel_prm_cup_start_new_season", League(this), || o(this))
 }
 
@@ -50,13 +50,13 @@ pub(crate) unsafe extern "thiscall" fn compare_wel_prm_cup_start_new_season(this
 /// WelLgeCup::WelLgeCup: the registers differ and the group loop is a single call; only the vtable, the discipline
 /// rule, the stage and group counts, the routines and the file change).
 /// Original: `WelPrmCup::WelPrmCup` (0x9277f0, wel_prm_cup.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_wel_prm_cup(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_wel_prm_cup(this: u32, year: u32, record: u32) -> u32 {
     construct_welsh_group_cup(League(this), year, record, &WELSH_PREMIER_CUP_CONSTRUCTOR, WELSH_GROUP_CUP_CONSTRUCTOR_ROWS, "mwb_24 welsh premier cup new")
 }
 
 /// Comparer for `construct_wel_prm_cup` (original only, the plan: `compare_welsh_group_cup_constructor`).
-pub(crate) unsafe extern "thiscall" fn compare_construct_wel_prm_cup(this: usize, year: u32, record: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_WEL_PRM_CUP);
+pub(crate) unsafe extern "thiscall" fn compare_construct_wel_prm_cup(this: u32, year: u32, record: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_WEL_PRM_CUP as u32);
     compare_welsh_group_cup_constructor("construct_wel_prm_cup", this, year, record, &WELSH_PREMIER_CUP_CONSTRUCTOR, || o(this, year, record))
 }
 
@@ -65,7 +65,7 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_wel_prm_cup(this: usize
 /// rest, then this season's League of Wales clubs) until there are eight, shuffled; and the four Welsh clubs of the
 /// English league (Cardiff City, Swansea City, Wrexham and Merthyr Tydfil), shuffled among themselves.
 /// Original: `WelPrmCup::build_entrant_list` (0x928860, wel_prm_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn wel_prm_cup_build_entrant_list(this: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn wel_prm_cup_build_entrant_list(this: u32) -> i32 {
     build_welsh_premier_cup_entrants(League(this)).0
 }
 
@@ -74,11 +74,11 @@ pub(crate) unsafe extern "thiscall" fn wel_prm_cup_build_entrant_list(this: usiz
 /// global competition history (`[0xae23d4]`, `[0xae237c]` records of 0x1a bytes) with the CRT's unstable qsort on every
 /// call: the copy runs on the history as the original saw it, and the original's history is put back after it (as
 /// `compare_ger_lge_cup_collect_entrants`).
-pub(crate) unsafe extern "thiscall" fn compare_wel_prm_cup_build_entrant_list(this: usize) -> i32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> i32>(IDX_WEL_PRM_CUP_BUILD_ENTRANT_LIST);
+pub(crate) unsafe extern "thiscall" fn compare_wel_prm_cup_build_entrant_list(this: u32) -> i32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> i32>(IDX_WEL_PRM_CUP_BUILD_ENTRANT_LIST as u32);
     let hist = || (read_usize(0xae23d4), read_usize(0xae237c) * 0x1a);
-    let snap = |(p, n): (usize, usize)| if p == 0 { Vec::new() } else { core::slice::from_raw_parts(p as *const u8, n).to_vec() };
-    let put = |p: usize, v: &[u8]| if p != 0 && !v.is_empty() { core::ptr::copy_nonoverlapping(v.as_ptr(), p as *mut u8, v.len()) };
+    let snap = |(p, n): (u32, u32)| if p == 0 { Vec::new() } else { core::slice::from_raw_parts(p as *const u8, n as usize).to_vec() };
+    let put = |p: u32, v: &[u8]| if p != 0 && !v.is_empty() { core::ptr::copy_nonoverlapping(v.as_ptr(), p as *mut u8, v.len()) };
     let before = core::cell::RefCell::new(Vec::new());
     let after = core::cell::RefCell::new(Vec::new());
     compare_select_entrants("wel_prm_cup_build_entrant_list", this, || {
@@ -102,26 +102,26 @@ pub(crate) unsafe extern "thiscall" fn compare_wel_prm_cup_build_entrant_list(th
 /// wel_prm_cup.cpp (read instruction by instruction against ItaCCup::set_predicted_positions: the frame and the
 /// registers differ, the same steps; only the file, the lines, the stage and the band change).
 /// Original: `WelPrmCup::set_predicted_positions` (0x928e00, wel_prm_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn wel_prm_cup_set_predicted_positions(this: usize) {
+pub(crate) unsafe extern "thiscall" fn wel_prm_cup_set_predicted_positions(this: u32) {
     italian_cup_predicted_positions(this, 0xad572c, (0x3db, 0x3e3), 1, 2, "mwb_25 welsh premier cup predicted") // mwb25: the Premier Cup bands of 2
 }
 
 /// Comparer for `wel_prm_cup_set_predicted_positions` (`compare_italian_cup_predicted`, side by side).
-pub(crate) unsafe extern "thiscall" fn compare_wel_prm_cup_set_predicted_positions(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_WEL_PRM_CUP_SET_PREDICTED_POSITIONS);
+pub(crate) unsafe extern "thiscall" fn compare_wel_prm_cup_set_predicted_positions(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_WEL_PRM_CUP_SET_PREDICTED_POSITIONS as u32);
     compare_italian_cup_predicted("wel_prm_cup_set_predicted_positions", this, wel_prm_cup_set_predicted_positions, || o(this));
 }
 
 /// rule: the Welsh Premier Cup's own table holds the first group of four: pool entries 0, 2, 4 and 6, taken out of the
 /// pool; then the group draw news; out of memory, the box of line 0x181 and 0 (`welsh_cup_group_table`, mwb_18)
 /// Original: `WelPrmCup::create_group_table` (0x928060, wel_prm_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn wel_prm_cup_create_group_table(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn wel_prm_cup_create_group_table(this: u32) -> u32 {
     welsh_cup_group_table(League(this), 4, 2, 0xad572c, 0x181, 0, "mwb_20 welsh premier cup table") // mwb20: the Premier Cup first group
 }
 
 /// Comparer for `wel_prm_cup_create_group_table` (the plan, original only).
-pub(crate) unsafe extern "thiscall" fn compare_wel_prm_cup_create_group_table(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_WEL_PRM_CUP_CREATE_GROUP_TABLE);
+pub(crate) unsafe extern "thiscall" fn compare_wel_prm_cup_create_group_table(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_WEL_PRM_CUP_CREATE_GROUP_TABLE as u32);
     compare_welsh_cup_group_table("wel_prm_cup_create_group_table", League(this), 4, 2, || o(this))
 }
 
@@ -129,14 +129,14 @@ pub(crate) unsafe extern "thiscall" fn compare_wel_prm_cup_create_group_table(th
 /// group go through; tie-breaks codes 1, 2 and 4 [inference: goal difference, goals for, head-to-head]; a prize fund of
 /// 100,000; builds the round schedule of the main stage (virtual +0x3c); returns 1
 /// Original: `WelPrmCup::set_up_rules` (0x928160, wel_prm_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn wel_prm_cup_set_up_rules(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn wel_prm_cup_set_up_rules(this: u32) -> u32 {
     covered!("mwb_20 welsh premier cup rules");
     eng_prm_apply_league_rules(League(this), &welsh_premier_cup_rules())
 }
 
 /// Comparer for `wel_prm_cup_set_up_rules` (side by side on the rule bytes, the copy without the round table).
-pub(crate) unsafe extern "thiscall" fn compare_wel_prm_cup_set_up_rules(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_WEL_PRM_CUP_SET_UP_RULES);
+pub(crate) unsafe extern "thiscall" fn compare_wel_prm_cup_set_up_rules(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_WEL_PRM_CUP_SET_UP_RULES as u32);
     eng_prm_compare_league_rules("wel_prm_cup_set_up_rules", League(this), welsh_premier_cup_rules(), || o(this), || wel_prm_cup_set_up_rules(this))
 }
 
@@ -144,14 +144,14 @@ pub(crate) unsafe extern "thiscall" fn compare_wel_prm_cup_set_up_rules(this: us
 /// stage 1, builds the knockout stage of the eight (WelPrmCup::create_knockout_stage 0x928650); past the last stage,
 /// the box of line 0x220 (`welsh_cup_advance_stage`, mwb_18)
 /// Original: `WelPrmCup::advance_stage` (0x9283c0, wel_prm_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn wel_prm_cup_advance_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn wel_prm_cup_advance_stage(this: u32) {
     welsh_cup_advance_stage(League(this), 0xad572c, 0x220, 1, 0x928650)
 }
 
 /// Comparer for `wel_prm_cup_advance_stage`: only the original runs (the knockout builds a stage); the current stage
 /// stays at the last stage, otherwise goes up by one.
-pub(crate) unsafe extern "thiscall" fn compare_wel_prm_cup_advance_stage(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_WEL_PRM_CUP_ADVANCE_STAGE);
+pub(crate) unsafe extern "thiscall" fn compare_wel_prm_cup_advance_stage(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_WEL_PRM_CUP_ADVANCE_STAGE as u32);
     compare_state_league_advance_stage("wel_prm_cup_advance_stage", League(this), || o(this))
 }
 
@@ -160,14 +160,14 @@ pub(crate) unsafe extern "thiscall" fn compare_wel_prm_cup_advance_stage(this: u
 /// qualification by round and one going out the knocked-out record (weight 50 to 100 over 3 rounds), and the winner
 /// and the runner-up their final records (`welsh_cup_staff_records`, mwb_19)
 /// Original: `WelPrmCup::update_staff_records_for_status` (0x928af0, wel_prm_cup.cpp, thiscall, ret 0x18).
-pub(crate) unsafe extern "thiscall" fn wel_prm_cup_update_staff_records_for_status(this: usize, club: usize, outcome: u32, stage: u32, _a4: u32, game: usize, a6: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn wel_prm_cup_update_staff_records_for_status(this: u32, club: u32, outcome: u32, stage: u32, _a4: u32, game: u32, a6: u32) -> u32 {
     covered!("mwb_21 welsh premier cup staff records");
     welsh_cup_staff_records(League(this), club, outcome, stage, game, a6, 1, 3) // mwb21: the Premier Cup knockout over 3 rounds
 }
 
 /// Comparer for `wel_prm_cup_update_staff_records_for_status` (original only, the return 0).
-pub(crate) unsafe extern "thiscall" fn compare_wel_prm_cup_update_staff_records_for_status(this: usize, club: usize, outcome: u32, stage: u32, a4: u32, game: usize, a6: u32) -> u32 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, usize, u32) -> u32>(IDX_WEL_PRM_CUP_UPDATE_STAFF_RECORDS_FOR_STATUS)(this, club, outcome, stage, a4, game, a6);
+pub(crate) unsafe extern "thiscall" fn compare_wel_prm_cup_update_staff_records_for_status(this: u32, club: u32, outcome: u32, stage: u32, a4: u32, game: u32, a6: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32) -> u32>(IDX_WEL_PRM_CUP_UPDATE_STAFF_RECORDS_FOR_STATUS as u32)(this, club, outcome, stage, a4, game, a6);
     SCOREBOARD.record(r == 0, || format!("wel_prm_cup_update_staff_records_for_status({:#x}) returned {}", this, r));
     r
 }
@@ -176,13 +176,13 @@ pub(crate) unsafe extern "thiscall" fn compare_wel_prm_cup_update_staff_records_
 /// their own with tie-break list (2, 0, 0, 0); then the group draw news; out of memory the box of line 0x247, without
 /// the stage that of 0x25d (and 0) (`welsh_cup_group_stage`, mwb_19)
 /// Original: `WelPrmCup::create_group_stage` (0x928450, wel_prm_cup.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn wel_prm_cup_create_group_stage(this: usize, g: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn wel_prm_cup_create_group_stage(this: u32, g: u32) -> u32 {
     welsh_cup_group_stage(League(this), g, 4, 2, 2, 0xad572c, (0x247, 0x25d), "mwb_21 welsh premier cup group")
 }
 
 /// Comparer for `wel_prm_cup_create_group_stage` (original only, the plan).
-pub(crate) unsafe extern "thiscall" fn compare_wel_prm_cup_create_group_stage(this: usize, g: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32) -> u32>(IDX_WEL_PRM_CUP_CREATE_GROUP_STAGE);
+pub(crate) unsafe extern "thiscall" fn compare_wel_prm_cup_create_group_stage(this: u32, g: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_WEL_PRM_CUP_CREATE_GROUP_STAGE as u32);
     compare_welsh_cup_group_stage("wel_prm_cup_create_group_stage", League(this), g, 4, 2, || o(this, g))
 }
 
@@ -191,7 +191,7 @@ pub(crate) unsafe extern "thiscall" fn compare_wel_prm_cup_create_group_stage(th
 /// with their own year offset.
 #[allow(clippy::too_many_arguments)]
 pub(crate) unsafe fn create_schedule_with_years(this: League, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32, limit: i8, id: i16, groups: &[WelshGroupRound],
-    knockout: &[EngCcCupCupRound], file: usize, rows: (u32, u32), branches: (&'static str, &'static str)) -> usize {
+    knockout: &[EngCcCupCupRound], file: u32, rows: (u32, u32), branches: (&'static str, &'static str)) -> u32 {
     let f = stage as u8 as i8;
     if f < limit {
         if !league.is_null() {
@@ -257,7 +257,7 @@ pub(crate) unsafe fn build_welsh_premier_cup_entrants(this: League) -> (i32, i32
     }
     let holder = exe::comp_util_get_latest_placed_club(comp_record_of(KEY_CLUB_COMP_WELSH_CUP), 0);
     let cut = if holder != 0 && (Club(holder).last_position() as i8) < 9 { 8i8 } else { 7 }; // mwb25: the cut-off place
-    let mut n = 0usize;
+    let mut n = 0u32;
     if holder != 0 {
         write_usize(read_usize(t + ita_cup_fields::ENTRANT_CLUBS), holder);
         n = 1;
@@ -273,7 +273,7 @@ pub(crate) unsafe fn build_welsh_premier_cup_entrants(this: League) -> (i32, i32
     for pass in passes.iter() {
         let mut i = 0i16;
         while (i as i32) < read_i32(G_CLUB_COUNT) && n < 8 {
-            let c = club_at(i as isize);
+            let c = club_at(i as i32);
             if pass(c) && c.addr() != holder {
                 write_usize(read_usize(t + ita_cup_fields::ENTRANT_CLUBS) + 4 * n, c.addr());
                 n += 1;
@@ -283,7 +283,7 @@ pub(crate) unsafe fn build_welsh_premier_cup_entrants(this: League) -> (i32, i32
     }
     exe::comp_util_shuffle_pointer_array(read_usize(t + ita_cup_fields::ENTRANT_CLUBS), n as u32);
     for (k, &key) in WELSH_PREMIER_CUP_GUESTS.iter().enumerate() {
-        write_usize(read_usize(t + ita_cup_fields::ENTRANT_CLUBS) + 4 * (n + k), club_at(read_usize(key) as i32 as isize).addr()); // mwb25: the four guests
+        write_usize(read_usize(t + ita_cup_fields::ENTRANT_CLUBS) + 4 * (n + (k as u32)), club_at(read_usize(key) as i32 as i32).addr()); // mwb25: the four guests
     }
     exe::comp_util_shuffle_pointer_array(read_usize(t + ita_cup_fields::ENTRANT_CLUBS) + 0x20, 4);
     (1, 0xc)
@@ -294,7 +294,7 @@ pub(crate) unsafe fn build_welsh_premier_cup_entrants(this: League) -> (i32, i32
 /// (`exe::league_init_table_row(this, k, club, 0, 0)`) and that pool entry is zeroed; then the group draw news
 /// (League::send_group_draw_news 0x684230, thiscall, ret 0); returns 1 (`rotate` is 0 in the original: row k gets the
 /// k-th club; it exists only for the mutations).
-pub(crate) unsafe fn welsh_cup_group_table(this: League, n: i16, stride: usize, file: usize, row: u32, rotate: u8, ramo: &'static str) -> u32 {
+pub(crate) unsafe fn welsh_cup_group_table(this: League, n: i16, stride: u32, file: u32, row: u32, rotate: u8, ramo: &'static str) -> u32 {
     this.set_club_count(n);
     let t = exe::crt_malloc((n as i32 as u32).wrapping_mul(0x3b));
     this.set_table(t);
@@ -305,7 +305,7 @@ pub(crate) unsafe fn welsh_cup_group_table(this: League, n: i16, stride: usize, 
     covered!(ramo);
     let mut k: u8 = 0;
     while (k as i8 as i16) < this.club_count() {
-        let e = read_usize(this.addr() + WELSH_CUP_POOL) + k as i8 as usize * stride * 4;
+        let e = read_usize(this.addr() + WELSH_CUP_POOL) + k as i8 as u32 * stride * 4;
         // simplification: the original pushes the row as a stack dword with stale high bytes; 0x687430 reads the byte
         exe::league_init_table_row(this, ((k as u32 + rotate as u32) % n as u32) as u8 as u32, read_usize(e), 0, 0);
         write_usize(e, 0);
@@ -318,16 +318,16 @@ pub(crate) unsafe fn welsh_cup_group_table(this: League, n: i16, stride: usize, 
 /// The next stage of a Welsh group cup: at the last stage (`league::CURRENT_STAGE` ≥ `league::STAGE_COUNT` − 1,
 /// signed) the error box and nothing else; otherwise the current stage goes up by one and, on reaching `at`, the
 /// knockout stage is built (`knockout`, thiscall, ret 0).
-pub(crate) unsafe fn welsh_cup_advance_stage(this: League, file: usize, row: u32, at: i32, knockout: usize) {
+pub(crate) unsafe fn welsh_cup_advance_stage(this: League, file: u32, row: u32, at: i32, knockout: u32) {
     let stage = this.current_stage() as i32;
     if stage >= (this.stage_count() as i32).wrapping_sub(1) {
         return show_error_at(file, row);
     }
     let stage = stage + 1;
-    this.set_current_stage(stage as usize);
+    this.set_current_stage(stage as u32);
     if stage == at {
         covered!("mwb_18 welsh cup knockout stage");
-        let f: unsafe extern "thiscall" fn(usize) = core::mem::transmute(knockout);
+        let f: unsafe extern "thiscall" fn(u32) = core::mem::transmute(knockout as usize);
         f(this.addr());
     }
 }
@@ -343,11 +343,11 @@ pub(crate) unsafe fn welsh_cup_advance_stage(this: League, file: usize, row: u32
 /// list and the round table freed; no stage: the box of the second line and 0; otherwise the group draw news of the
 /// stage (League::send_group_draw_news), the current stage = `g` and 1.
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe fn welsh_cup_group_stage(this: League, g: u32, n: u32, stride: usize, first_tiebreak: u8, file: usize, rows: (u32, u32), ramo: &'static str) -> u32 {
+pub(crate) unsafe fn welsh_cup_group_stage(this: League, g: u32, n: u32, stride: u32, first_tiebreak: u8, file: u32, rows: (u32, u32), ramo: &'static str) -> u32 {
     let t = this;
     let tiebreaks: [u8; 4] = [first_tiebreak, 0, 0, 0];
     let (mut rounds, mut label) = (0i16, 0i16);
-    let schedule: unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, usize) -> usize = core::mem::transmute(read_usize(read_usize(t.addr()) + comp_vtable::CREATE_SCHEDULE));
+    let schedule: unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, u32) -> u32 = core::mem::transmute((read_usize(read_usize(t.addr()) + comp_vtable::CREATE_SCHEDULE)) as usize);
     let table = schedule(t.addr(), g, &mut rounds, &mut label, 0);
     let clubs = exe::crt_malloc(4 * n);
     if clubs == 0 {
@@ -355,38 +355,38 @@ pub(crate) unsafe fn welsh_cup_group_stage(this: League, g: u32, n: u32, stride:
         return 0;
     }
     covered!(ramo);
-    for k in 0..n as usize {
-        let e = read_usize(t.addr() + WELSH_CUP_POOL) + (g as usize + 1 + k * stride) * 4; // mwb19: the group clubs in pool order
+    for k in 0..n as u32 {
+        let e = read_usize(t.addr() + WELSH_CUP_POOL) + (g as u32 + 1 + k * stride) * 4; // mwb19: the group clubs in pool order
         write_usize(clubs + 4 * k, read_usize(e));
         write_usize(e, 0);
     }
     let p = exe::crt_operator_new(0xee);
-    let mut s = 0usize;
+    let mut s = 0u32;
     if p != 0 {
-        type LeagueStageCtor = unsafe extern "thiscall" fn(usize, usize, u32, usize, u32, usize, usize, u32, u32, u32, u32, usize, usize, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> usize;
-        let ctor: LeagueStageCtor = core::mem::transmute(FN_LEAGUE_STAGE_LEAGUE_STAGE);
+        type LeagueStageCtor = unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32;
+        let ctor: LeagueStageCtor = core::mem::transmute(FN_LEAGUE_STAGE_LEAGUE_STAGE as usize);
         // simplification: the original pushes the round count, the stage label and the flags as stack or register
         // dwords with stale high bytes; League_Stage::League_Stage reads the words and bytes
         s = ctor(p, t.addr(), n, clubs, 2, t.competition().addr(), table, rounds as u16 as u32, t.win_points() as u32,
-            t.draw_points() as u32, t.match_category() as u32, t.addr() + league::TIEBREAKS, tiebreaks.as_ptr() as usize,
+            t.draw_points() as u32, t.match_category() as u32, t.addr() + league::TIEBREAKS, tiebreaks.as_ptr() as u32,
             this.year() as u16 as u32, g, label as u16 as u32, t.importance() as u32, 1, 0, (t.league_flags() as u16) as u32, 0xffff_ffff, 0, 2);
     }
-    write_usize(this.stages() + 4 * g as usize, s);
+    write_usize(this.stages() + 4 * g as u32, s);
     exe::crt_free(clubs);
     exe::crt_free(table);
-    let s = read_usize(this.stages() + 4 * g as usize);
+    let s = read_usize(this.stages() + 4 * g as u32);
     if s == 0 {
         show_error_at(file, rows.1);
         return 0;
     }
     exe::league_send_group_draw_news(s);
-    this.set_current_stage(g as usize);
+    this.set_current_stage(g as u32);
     1
 }
 
 /// The Welsh Premier Cup rule writes: the top 2 of each group go through, tie-breaks 1, 2, 4 [inference: goal
 /// difference, goals for, head-to-head].
-pub(crate) fn welsh_premier_cup_rules() -> Vec<(usize, u8, u32)> {
+pub(crate) fn welsh_premier_cup_rules() -> Vec<(u32, u8, u32)> {
     welsh_cup_rules(2, [1, 2, 4]) // mwb20: the Premier Cup group rules
 }
 
@@ -413,7 +413,7 @@ pub(crate) const WELSH_PREMIER_CUP_CONSTRUCTOR: IrishLeagueCupConstructor = Iris
 
 /// The four clubs that enter the Welsh Premier Cup from the English league system, in the order the original adds
 /// them: Cardiff City, Swansea City, Wrexham and Merthyr Tydfil (their key ids, index.cpp).
-pub(crate) const WELSH_PREMIER_CUP_GUESTS: [usize; 4] = [0x9d0434, 0x9d0430, 0x9d043c, 0x9d0438];
+pub(crate) const WELSH_PREMIER_CUP_GUESTS: [u32; 4] = [0x9d0434, 0x9d0430, 0x9d043c, 0x9d0438];
 
 /// A group matchday with its year offset: (day, month from 0, years after the cup's year, weekday, code).
 pub(crate) type WelshGroupRound = (u32, u32, u32, u32, u32);
@@ -421,46 +421,46 @@ pub(crate) type WelshGroupRound = (u32, u32, u32, u32, u32);
 /// Reads the Welsh Premier Cup's entrants from its temporary file (`load_welsh_cup_entrants`, the boxes of lines 0x36e,
 /// 0x376 and 0x37e of wel_prm_cup.cpp).
 /// Original: `WelPrmCup::load_extra_data` (0x928c40, wel_prm_cup.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn wel_prm_cup_load_extra_data(this: usize, file: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn wel_prm_cup_load_extra_data(this: u32, file: u32) -> u32 {
     load_welsh_cup_entrants(this, file, 0xad572c, [0x36e, 0x376, 0x37e], "cx03_11 welsh premier cup entrants loaded")
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_wel_prm_cup_load_extra_data(this: usize, file: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_WEL_PRM_CUP_LOAD_EXTRA_DATA);
+pub(crate) unsafe extern "thiscall" fn compare_wel_prm_cup_load_extra_data(this: u32, file: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_WEL_PRM_CUP_LOAD_EXTRA_DATA as u32);
     compare_welsh_cup_entrants("wel_prm_cup_load_extra_data", this, file, || o(this, file), || wel_prm_cup_load_extra_data(this, file))
 }
 
 /// Destroys the Welsh Premier Cup (`drop_group_cup` with its entrant list).
 /// Original: `WelPrmCup::~WelPrmCup` (0x927a50, wel_prm_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_wel_prm_cup(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_wel_prm_cup(this: u32) {
     drop_group_cup(this, 0x9710e8, true);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_wel_prm_cup(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_WEL_PRM_CUP)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_wel_prm_cup(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_WEL_PRM_CUP as u32)(this)
 }
 
 /// The scalar deleting destructor of the Welsh Premier Cup: `WelPrmCup::~WelPrmCup` and, with bit 0 of `flags`, the object (`delete_through`).
 /// Original: `WelPrmCup::scalar_deleting_destructor` (0x927a30, wel_prm_cup.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_wel_prm_cup(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_wel_prm_cup(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x927a50)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_wel_prm_cup(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_WEL_PRM_CUP)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_wel_prm_cup(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_WEL_PRM_CUP as u32)(this, flags)
 }
 
 /// rule: the Welsh Premier Cup news of a club's fate: as the Welsh League Cup's, with the knockout at stage 1
 /// (`write_group_cup_fate_news`, "{club} through to quarter finals").
 /// Original: `WelPrmCup::build_fate_news_text` (0x927f40, wel_prm_cup.cpp, thiscall, ret 0x28).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn wel_prm_cup_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, _a7: u32, a8: u32, news: u32, text: usize) {
+pub(crate) unsafe extern "thiscall" fn wel_prm_cup_build_fate_news_text(this: u32, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, _a7: u32, a8: u32, news: u32, text: u32) {
     write_group_cup_fate_news(this, club_id, outcome, stage, a4, a5, a6, a8, news, text, 1, 0x9a7e9c, "cx03_9 welsh premier cup through to quarter finals") // cx03_9: the Welsh Premier Cup knockout
 }
 
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn compare_wel_prm_cup_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, a7: u32, a8: u32, news: u32, text: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32, u32, u32, u32, u32, usize)>(IDX_WEL_PRM_CUP_BUILD_FATE_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_wel_prm_cup_build_fate_news_text(this: u32, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, a7: u32, a8: u32, news: u32, text: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32)>(IDX_WEL_PRM_CUP_BUILD_FATE_NEWS_TEXT as u32);
     compare_group_cup_fate_news("wel_prm_cup_build_fate_news_text", 1, club_id, outcome, stage, news, text, || o(this, club_id, outcome, stage, a4, a5, a6, a7, a8, news, text),
         |t| wel_prm_cup_build_fate_news_text(this, club_id, outcome, stage, a4, a5, a6, a7, a8, news, t));
 }
@@ -472,7 +472,7 @@ pub(crate) unsafe extern "thiscall" fn compare_wel_prm_cup_build_fate_news_text(
 /// `set_club_progress(club, stage, current, best, worst)` (virtual `comp_vtable::SET_CLUB_PROGRESS`, ret 0x14), the
 /// codes are bytes (`store_club_progress`).
 /// Original: `WelPrmCup::set_club_progress` (0x9290b0, wel_prm_cup.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn wel_prm_cup_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
+pub(crate) unsafe extern "thiscall" fn wel_prm_cup_set_club_progress(this: u32, club: u32, stage: u32, current: u32, best: u32, worst: u32) {
     let (mut current, mut best, mut worst) = (current as u8, best as u8, worst as u8);
     if (stage as u8 as i8) < 1 {
         covered!("cx03_10 welsh premier cup group progress");
@@ -497,7 +497,7 @@ pub(crate) unsafe extern "thiscall" fn wel_prm_cup_set_club_progress(this: usize
 /// 10, the second row of the own table, entrant 11 (`exe::league_get_table_row`); then stage 1 (`create_knockout_stage`:
 /// 8 clubs, the seeds 2, 1, 2, 1, 2, 1, 2, 1, the box of line 0x297).
 /// Original: `WelPrmCup::create_knockout_stage` (0x928650, wel_prm_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn wel_prm_cup_create_knockout_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn wel_prm_cup_create_knockout_stage(this: u32) {
     let this = League(this);
     let seeds: [u8; 8] = [2, 1, 2, 1, 2, 1, 2, 1];
     let teams = exe::crt_malloc(0x20);
@@ -505,7 +505,7 @@ pub(crate) unsafe extern "thiscall" fn wel_prm_cup_create_knockout_stage(this: u
         return show_error_at(0xad572c, 0x27c);
     }
     covered!("cx03_10 welsh premier cup knockout");
-    let entrant = |k: usize| read_usize(ItaCupFields(this.addr()).entrant_clubs() + k * 4);
+    let entrant = |k: u32| read_usize(ItaCupFields(this.addr()).entrant_clubs() + k * 4);
     let first_group = read_usize(this.stages());
     write_usize(teams, read_usize(this.table()));
     write_usize(teams + 4, entrant(8));
@@ -518,14 +518,14 @@ pub(crate) unsafe extern "thiscall" fn wel_prm_cup_create_knockout_stage(this: u
     create_knockout_stage(this, 8, teams, 1, seeds.as_ptr(), 0xad572c, 0x297);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_wel_prm_cup_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32)>(IDX_WEL_PRM_CUP_SET_CLUB_PROGRESS);
+pub(crate) unsafe extern "thiscall" fn compare_wel_prm_cup_set_club_progress(this: u32, club: u32, stage: u32, current: u32, best: u32, worst: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32)>(IDX_WEL_PRM_CUP_SET_CLUB_PROGRESS as u32);
     compare_club_progress("wel_prm_cup_set_club_progress", this, club, stage, || o(this, club, stage, current, best, worst),
         || wel_prm_cup_set_club_progress(this, club, stage, current, best, worst));
 }
 
 /// Comparer for `wel_prm_cup_create_knockout_stage` (original only; the stage in slot 1).
-pub(crate) unsafe extern "thiscall" fn compare_wel_prm_cup_create_knockout_stage(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_WEL_PRM_CUP_CREATE_KNOCKOUT_STAGE);
+pub(crate) unsafe extern "thiscall" fn compare_wel_prm_cup_create_knockout_stage(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_WEL_PRM_CUP_CREATE_KNOCKOUT_STAGE as u32);
     ita_cup_compare_knockout_stage("wel_prm_cup_create_knockout_stage", League(this), 1, 0, || o(this));
 }

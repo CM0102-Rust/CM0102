@@ -113,7 +113,7 @@ pub(crate) mod comp_type {
 #[allow(dead_code)]
 pub(crate) mod current_stage {
     /// Before the first extra stage (still in the main league/cup stage). Name: read.
-    pub(crate) const NONE: usize = 4294967295;
+    pub(crate) const NONE: u32 = 4294967295;
 }
 
 /// Values of `League::discipline_rule()`.

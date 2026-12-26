@@ -10,7 +10,7 @@ use super::*;
 /// the table `NorPrm::create_table` (0x7925e0) and the boxes of nor_prm.cpp (0xa6977c) at 0x212, 0x219, 0x21f, 0x226;
 /// after, the Norwegian First Division's start_new_season (`KEY_CLUB_COMP_NORWEGIAN_FIRST_DIVISION`, no null check).
 /// Original: `NorPrm::start_new_season` (0x7927a0, nor_prm.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn nor_prm_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn nor_prm_start_new_season(this: u32) -> u32 {
     let this = League(this);
     top_division_turnover(this, || {
         covered!("mwe_14 norwegian turnover");
@@ -23,8 +23,8 @@ pub(crate) unsafe extern "thiscall" fn nor_prm_start_new_season(this: usize) -> 
 }
 
 /// Comparer for `nor_prm_start_new_season`.
-pub(crate) unsafe extern "thiscall" fn compare_nor_prm_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_NOR_PRM_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_nor_prm_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_NOR_PRM_START_NEW_SEASON as u32);
     compare_state_league_new_season("nor_prm_start_new_season", League(this), || o(this))
 }
 
@@ -42,15 +42,15 @@ pub(crate) unsafe extern "thiscall" fn compare_nor_prm_start_new_season(this: us
 /// `exe::league_set_predicted_positions`; each step that fails shows the box of its line (nor_prm.cpp 0x45, 0x4c, 0x53,
 /// 0x5c, 0x63) and returns. Returns this.
 /// Original: `NorPrm::NorPrm` (0x791500, nor_prm.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_nor_prm(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_nor_prm(this: u32, year: u32, record: u32) -> u32 {
     covered!("mwe_1 norwegian premier division");
     construct_division_league(League(this), year, record, &NORWEGIAN_PREMIER_DIVISION)
 }
 
 /// Comparer for `construct_nor_prm`: only the original runs (it allocates the league), then the fields
 /// (`compare_division_league_ctor`).
-pub(crate) unsafe extern "thiscall" fn compare_construct_nor_prm(this: usize, year: u32, record: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_NOR_PRM);
+pub(crate) unsafe extern "thiscall" fn compare_construct_nor_prm(this: u32, year: u32, record: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_NOR_PRM as u32);
     compare_division_league_ctor("construct_nor_prm", League(this), year, record, &NORWEGIAN_PREMIER_DIVISION, || o(this, year, record))
 }
 
@@ -63,15 +63,15 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_nor_prm(this: usize, ye
 /// substitutes) and the main-stage round table (virtual `comp_vtable::CREATE_SCHEDULE`: push 0; push &+0x3a; push
 /// &+0xa9; push −1; mov ecx -> thiscall, ret 0x10) into `league::ROUND_DATES`. Returns 1.
 /// Original: `NorPrm::set_up_rules` (0x792700, nor_prm.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn nor_prm_set_up_rules(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn nor_prm_set_up_rules(this: u32) -> u32 {
     covered!("mwe_3 norwegian premier rules");
     eng_prm_apply_league_rules(League(this), &norwegian_premier_rules())
 }
 
 /// Comparer for `nor_prm_set_up_rules`: the dry run of `eng_prm_compare_league_rules` (the original builds the round
 /// table; the copy writes the rules only).
-pub(crate) unsafe extern "thiscall" fn compare_nor_prm_set_up_rules(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_NOR_PRM_SET_UP_RULES);
+pub(crate) unsafe extern "thiscall" fn compare_nor_prm_set_up_rules(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_NOR_PRM_SET_UP_RULES as u32);
     eng_prm_compare_league_rules("nor_prm_set_up_rules", League(this), norwegian_premier_rules(), || o(this), || nor_prm_set_up_rules(this))
 }
 
@@ -85,7 +85,7 @@ pub(crate) unsafe extern "thiscall" fn compare_nor_prm_set_up_rules(this: usize)
 /// push 0; push 0; push club; push row -> thiscall, ret 0x10) until full; not full: 0. Full: the prize fund
 /// (`exe::league_calc_prize_fund`, push 50,000), `.set_prize_mode()` = 1 and 1.
 /// Original: `NorPrm::create_table` (0x7925e0, nor_prm.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn nor_prm_create_table(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn nor_prm_create_table(this: u32) -> u32 {
     covered!("mwe_6 tippeligaen table");
     eng_prm_fill_league_table(League(this), 0xe, 0xa6977c, 0x1a7, KEY_CLUB_COMP_NORWEGIAN_PREMIER_DIVISION, 0xc350, || ()) // mwe6: the Tippeligaen prize share
 }
@@ -93,8 +93,8 @@ pub(crate) unsafe extern "thiscall" fn nor_prm_create_table(this: usize) -> u32 
 /// Comparer for `nor_prm_create_table`: only the original runs (it allocates the table), against the plan of
 /// `eng_prm_compare_league_table` (the division's clubs in database order, the count, the return value and the prize
 /// fund).
-pub(crate) unsafe extern "thiscall" fn compare_nor_prm_create_table(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_NOR_PRM_CREATE_TABLE);
+pub(crate) unsafe extern "thiscall" fn compare_nor_prm_create_table(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_NOR_PRM_CREATE_TABLE as u32);
     eng_prm_compare_league_table("nor_prm_create_table", League(this), 0xe, KEY_CLUB_COMP_NORWEGIAN_PREMIER_DIVISION, 0xc350, || o(this))
 }
 
@@ -104,7 +104,7 @@ pub(crate) unsafe extern "thiscall" fn compare_nor_prm_create_table(this: usize)
 /// and no round draw rules, club sides; tie-breaks goal difference, goals for and code 3; nobody goes up (no division
 /// above: −1), no promotion play-off, 1 club to the relegation play-off against the First Division (the 12th) and 2
 /// relegated directly; the First Division below; 3 substitutions, the squad flags 2 and 7 substitutes named.
-pub(crate) unsafe fn norwegian_premier_rules() -> Vec<(usize, u8, u32)> {
+pub(crate) unsafe fn norwegian_premier_rules() -> Vec<(u32, u8, u32)> {
     let mut v = vec![(league::LEGS, 2, 2), (league::WIN_POINTS, 1, 3), (league::DRAW_POINTS, 1, 1), (league::MATCH_CATEGORY, 1, 2), (league::MATCH_RULES, 2, 0), (league::ROUND_DRAW_RULES, 2, 0), (league::CLUB_SIDES, 1, 1)];
     v.extend_from_slice(&[(league::TIEBREAKS, 1, 1), (league::TIEBREAKS + 1, 1, 2), (league::TIEBREAKS + 2, 1, 3)]);
     v.extend_from_slice(&[(league::PROMOTED_COUNT, 1, 0), (league::PROMOTION_PLAYOFF_COUNT, 1, 0)]);
@@ -131,22 +131,22 @@ pub(crate) const NORWEGIAN_PREMIER_DIVISION: LeagueDivision = LeagueDivision {
 /// Destroys the Norwegian Premier Division: the table, the round dates and the statistics (no stages), then
 /// League::~League (`drop_plain_league` with the vtable 0x96ded4).
 /// Original: `NorPrm::~NorPrm` (0x791730, nor_prm.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_nor_prm(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_nor_prm(this: u32) {
     drop_plain_league((League(this)).addr(), 0x96ded4);
 }
 
 /// The scalar deleting destructor of the Norwegian Premier Division (`delete_through`).
 /// Original: `NorPrm::scalar_deleting_destructor` (0x791710, nor_prm.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_nor_prm(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_nor_prm(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x791730)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_nor_prm(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_NOR_PRM)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_nor_prm(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_NOR_PRM as u32)(this)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_nor_prm(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_NOR_PRM)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_nor_prm(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_NOR_PRM as u32)(this, flags)
 }
 
 /// The Norwegian Premier Division schedule: only stage −1 (the byte; otherwise 0 with nothing written), 26 rounds from
@@ -155,7 +155,7 @@ pub(crate) unsafe extern "thiscall" fn compare_delete_nor_prm(this: usize, flags
 /// Defect of the original: in odd years round 0's first match slot is written twice, the fixed match (5, 1, 1) and then
 /// the terminator over it, so that round keeps no fixed match.
 /// Original: `NorPrm::create_schedule` (0x7917c0, nor_prm.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn nor_prm_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn nor_prm_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> u32 {
     if stage as u8 != 0xff {
         return 0;
     }
@@ -171,8 +171,8 @@ pub(crate) unsafe extern "thiscall" fn nor_prm_create_schedule(this: usize, stag
 }
 
 /// Comparer for `nor_prm_create_schedule`: side by side over the outputs and the written table (`compare_c1_schedule`).
-pub(crate) unsafe extern "thiscall" fn compare_nor_prm_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_NOR_PRM_CREATE_SCHEDULE);
+pub(crate) unsafe extern "thiscall" fn compare_nor_prm_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_NOR_PRM_CREATE_SCHEDULE as u32);
     compare_c1_schedule("nor_prm_create_schedule", stage, rounds, extra, out, || o(this, stage, rounds, extra, out), |r, e, l| nor_prm_create_schedule(this, stage, r, e, l))
 }
 
@@ -235,7 +235,7 @@ pub(crate) const NORWEGIAN_PREMIER_EVEN_END: [NorwayRound; 15] = [
 /// The club's progress codes in the Norwegian Premier Division (`premier_play_off_progress`): code 12 (the play-off
 /// place) becomes 11 as the best and 14 as the worst.
 /// Original: `NorPrm::set_club_progress` (0x792d40, nor_prm.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn nor_prm_set_club_progress(this: usize, club: usize, _stage: u32, current: u32, best: u32, worst: u32) {
+pub(crate) unsafe extern "thiscall" fn nor_prm_set_club_progress(this: u32, club: u32, _stage: u32, current: u32, best: u32, worst: u32) {
     covered!("cx12_12 norwegian premier progress");
     premier_play_off_progress(this, club, current, best, worst, 0xc, 0xb, 0xe) // cx12_12: the play-off place
 }
@@ -254,7 +254,7 @@ pub(crate) unsafe extern "thiscall" fn nor_prm_set_club_progress(this: usize, cl
 /// allocation).
 /// Original: `nor_prm_swap_first_and_second_division_clubs` (0x792960, nor_prm.cpp, called with ecx = the Premier
 /// Division object and no arguments, ret 0).
-pub(crate) unsafe extern "thiscall" fn nor_prm_swap_first_and_second_division_clubs(this: usize) {
+pub(crate) unsafe extern "thiscall" fn nor_prm_swap_first_and_second_division_clubs(this: u32) {
     let first = League(comp_object_of_key(KEY_CLUB_COMP_NORWEGIAN_FIRST_DIVISION));
     let list = exe::crt_malloc(read_u32(G_CLUB_COUNT).wrapping_mul(4));
     if list == 0 {
@@ -263,10 +263,10 @@ pub(crate) unsafe extern "thiscall" fn nor_prm_swap_first_and_second_division_cl
     let mut n = 0u32;
     let mut k = 0i32;
     while k < read_i32(G_CLUB_COUNT) {
-        let club = club_at(k as isize);
+        let club = club_at(k as i32);
         let (division, nation) = (club.division().addr(), club.nation().addr());
         if division != 0 && nation != 0 && is_norwegian_second_division(read_u32(division)) && read_u32(nation) == read_u32(KEY_NATION_NORWAY) {
-            write_usize(list + n as usize * 4, club.addr());
+            write_usize(list + n as u32 * 4, club.addr());
             n += 1;
         }
         k += 1;
@@ -281,7 +281,7 @@ pub(crate) unsafe extern "thiscall" fn nor_prm_swap_first_and_second_division_cl
         while row < first.club_count() as i32 {
             let r = LeagueTableRow(exe::league_get_table_row(first, row));
             if r.status() == 3 {
-                exe::league_relegate_club_to_division(this, r.club() as usize, comp_record_of_key(NORWEGIAN_SECOND_DIVISION_GROUPS[0]), 1);
+                exe::league_relegate_club_to_division(this, r.club() as u32, comp_record_of_key(NORWEGIAN_SECOND_DIVISION_GROUPS[0]), 1);
             }
             row += 1;
         }
@@ -294,33 +294,33 @@ pub(crate) unsafe extern "thiscall" fn nor_prm_swap_first_and_second_division_cl
 /// club's `club::DIVISION` set to its group's competition record.
 /// Original: `nor_prm_regroup_second_division_clubs` (0x792b40, nor_prm.cpp, called with ecx = the Premier Division
 /// object and no arguments, ret 0).
-pub(crate) unsafe extern "thiscall" fn nor_prm_regroup_second_division_clubs(_this: usize) {
+pub(crate) unsafe extern "thiscall" fn nor_prm_regroup_second_division_clubs(_this: u32) {
     let (list, n) = norwegian_second_division_clubs();
     covered!("cx12_12 norwegian second division regrouping");
     for k in 0..n as i16 {
-        Club(list[k as usize]).set_division(Competition(comp_record_of_key(norwegian_second_division_group(k)))); // cx12_12: by latitude
+        Club(list[k as u32 as usize]).set_division(Competition(comp_record_of_key(norwegian_second_division_group(k)))); // cx12_12: by latitude
     }
 }
 
 /// Comparer for `nor_prm_set_club_progress`: side by side on the 3 bytes of the club's entry (`compare_c1_club_progress`).
-pub(crate) unsafe extern "thiscall" fn compare_nor_prm_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32)>(IDX_NOR_PRM_SET_CLUB_PROGRESS);
+pub(crate) unsafe extern "thiscall" fn compare_nor_prm_set_club_progress(this: u32, club: u32, stage: u32, current: u32, best: u32, worst: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32)>(IDX_NOR_PRM_SET_CLUB_PROGRESS as u32);
     compare_c1_club_progress("nor_prm_set_club_progress", this, club, || o(this, club, stage, current, best, worst), || nor_prm_set_club_progress(this, club, stage, current, best, worst))
 }
 
 /// Comparer for `nor_prm_swap_first_and_second_division_clubs`: only the original (it moves clubs after a shuffle).
-pub(crate) unsafe extern "thiscall" fn compare_nor_prm_swap_first_and_second_division_clubs(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_NOR_PRM_SWAP_FIRST_AND_SECOND_DIVISION_CLUBS)(this)
+pub(crate) unsafe extern "thiscall" fn compare_nor_prm_swap_first_and_second_division_clubs(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_NOR_PRM_SWAP_FIRST_AND_SECOND_DIVISION_CLUBS as u32)(this)
 }
 
 /// Comparer for `nor_prm_regroup_second_division_clubs`: only the original (it moves the clubs); the plan, made before
 /// (the same sorted list), must match every club's new division.
-pub(crate) unsafe extern "thiscall" fn compare_nor_prm_regroup_second_division_clubs(this: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_nor_prm_regroup_second_division_clubs(this: u32) {
     let (list, n) = norwegian_second_division_clubs();
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_NOR_PRM_REGROUP_SECOND_DIVISION_CLUBS)(this);
-    let wrong: Vec<(usize, usize)> = (0..n.max(0) as i16)
-        .filter(|&k| Club(list[k as usize]).division().addr() != comp_record_of_key(norwegian_second_division_group(k)))
-        .map(|k| (list[k as usize], Club(list[k as usize]).division().addr())).collect();
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_NOR_PRM_REGROUP_SECOND_DIVISION_CLUBS as u32)(this);
+    let wrong: Vec<(u32, u32)> = (0..n.max(0) as i16)
+        .filter(|&k| Club(list[k as u32 as usize]).division().addr() != comp_record_of_key(norwegian_second_division_group(k)))
+        .map(|k| (list[k as u32 as usize], Club(list[k as u32 as usize]).division().addr())).collect();
     SCOREBOARD.record(wrong.is_empty(), || format!("nor_prm_regroup_second_division_clubs: {} clubs, (club, division) out of plan {:x?}", n, wrong));
 }
 
@@ -331,23 +331,23 @@ pub(crate) unsafe fn is_norwegian_second_division(id: u32) -> bool {
 
 /// The Second Division group of the k-th club from the north: blocks of twelve, Group 1 for the first twelve and so on,
 /// Group 8 for the 85th on.
-pub(crate) fn norwegian_second_division_group(k: i16) -> usize {
-    NORWEGIAN_SECOND_DIVISION_GROUPS[(k / 12).clamp(0, 7) as usize]
+pub(crate) fn norwegian_second_division_group(k: i16) -> u32 {
+    NORWEGIAN_SECOND_DIVISION_GROUPS[(k / 12).clamp(0, 7) as u32 as usize]
 }
 
 /// The Norwegian Second Division clubs, in club table order (the index a word compared with `G_CLUB_COUNT`, re-read
 /// each turn; nothing when the count is not positive), whose `club::DIVISION` is one of the eight group records, up to
 /// 96 (the count a signed byte), sorted by their city's latitude (`exe::crt_qsort` with the comparer 0x53fd40).
-pub(crate) unsafe fn norwegian_second_division_clubs() -> ([usize; 0x60], i8) {
+pub(crate) unsafe fn norwegian_second_division_clubs() -> ([u32; 0x60], i8) {
     let records = NORWEGIAN_SECOND_DIVISION_GROUPS.map(|k| comp_record_of_key(k));
-    let mut list = [0usize; 0x60];
+    let mut list = [0u32; 0x60];
     let mut n = 0i8;
     if read_i32(G_CLUB_COUNT) > 0 {
         let mut k = 0i16;
         while n < 0x60 {
-            let club = club_at(k as isize);
+            let club = club_at(k as i32);
             if records.contains(&club.division().addr()) {
-                list[n as usize] = club.addr();
+                list[n as u32 as usize] = club.addr();
                 n += 1;
             }
             k = k.wrapping_add(1);
@@ -356,9 +356,9 @@ pub(crate) unsafe fn norwegian_second_division_clubs() -> ([usize; 0x60], i8) {
             }
         }
     }
-    exe::crt_qsort(list.as_mut_ptr() as usize, n as i32 as u32, 4, 0x53fd40usize);
+    exe::crt_qsort(list.as_mut_ptr() as u32, n as i32 as u32, 4, 0x53fd40u32);
     (list, n)
 }
 
 /// The eight groups of the Norwegian Second Division, by key.
-pub(crate) const NORWEGIAN_SECOND_DIVISION_GROUPS: [usize; 8] = [0x9cf6c4, 0x9cf6c8, 0x9cf6cc, 0x9cf6d0, 0x9cf6d4, 0x9cf6d8, 0x9cf6dc, 0x9cf6e0];
+pub(crate) const NORWEGIAN_SECOND_DIVISION_GROUPS: [u32; 8] = [0x9cf6c4, 0x9cf6c8, 0x9cf6cc, 0x9cf6d0, 0x9cf6d4, 0x9cf6d8, 0x9cf6dc, 0x9cf6e0];

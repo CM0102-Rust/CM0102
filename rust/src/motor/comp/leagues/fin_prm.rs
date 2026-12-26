@@ -1,7 +1,7 @@
 use super::*;
 
 /// Adds v to the month and year expense accumulators of a finance record and subtracts it from the i64 balance.
-pub(crate) unsafe fn charge_expense(fin: Finance, month: usize, year: usize, v: i32) {
+pub(crate) unsafe fn charge_expense(fin: Finance, month: u32, year: u32, v: i32) {
     add_to_i32(fin.addr() + month, v);
     add_to_i32(fin.addr() + year, v);
     write_i64(fin.addr(), balance(fin).wrapping_sub(v as i64));
@@ -14,26 +14,26 @@ pub(crate) unsafe fn fin_prm_is_human_club(club: Club) -> u32 {
 
 /// Finance record (0x167 bytes) of the club, using the linked parent when the club is a B team (`exe::club_get_linked_b_team`); writes the
 /// original's local flag.
-pub(crate) unsafe fn finance_of_parent_club(this: usize, club: Club, a: &mut u32) -> Finance {
+pub(crate) unsafe fn finance_of_parent_club(this: u32, club: Club, a: &mut u32) -> Finance {
     let p = exe::club_get_linked_b_team(club, a, 1);
     let c = if p != 0 && *a == 0 { p } else { club.addr() };
-    Finance(read_usize(this).wrapping_add((read_i32(c) as u32).wrapping_mul(0x167) as usize))
+    Finance(read_usize(this).wrapping_add((read_i32(c) as u32).wrapping_mul(0x167) as u32))
 }
 
 /// Posts the stadium works / training news (FN_FINANCE_POST_STADIUM_WORKS_NEWS) with club, value and type.
-pub(crate) unsafe fn post_works_news(this: usize, club: Club, value: i32, kind: i32) {
+pub(crate) unsafe fn post_works_news(this: u32, club: Club, value: i32, kind: i32) {
     exe::finance_post_stadium_works_news(this, club, value, kind);
 }
 
 /// Posts the refused/cancelled works news (FN_FINANCE_POST_WORKS_CANCELLED_NEWS, may draw random numbers).
-pub(crate) unsafe fn post_works_refused_news(this: usize, club: Club, subject: i32, reason: i32) {
+pub(crate) unsafe fn post_works_refused_news(this: u32, club: Club, subject: i32, reason: i32) {
     exe::finance_post_works_cancelled_news(this, club, subject, reason);
 }
 
 /// Club's row in the MANAGER_MANAGER board table ([[G_MANAGER_MANAGER]] + id × 0x49); byte +2 holds the board requests
 /// (bit 6 stadium, bit 7 training ground).
-pub(crate) unsafe fn board_requests_row(club: Club) -> usize {
-    read_usize(read_usize(G_MANAGER_MANAGER)).wrapping_add((read_i32(club.addr()) as u32).wrapping_mul(0x49) as usize)
+pub(crate) unsafe fn board_requests_row(club: Club) -> u32 {
+    read_usize(read_usize(G_MANAGER_MANAGER)).wrapping_add((read_i32(club.addr()) as u32).wrapping_mul(0x49) as u32)
 }
 
 /// True if the club's manager (club::MANAGER) is one of the 16 human managers.
@@ -58,7 +58,7 @@ pub(crate) unsafe fn fin_prm_has_human_manager(club: Club) -> bool {
 /// the year's totals (`finance::SEASON_PLAYERS_BOUGHT`, 0x50 bytes) move into the previous year's
 /// (`finance::LAST_SEASON_TOTALS`) and are cleared, in the record whose index equals the club's.
 /// Original: `FinanceTable::end_season_for_nation` (0x59cdd0, fin_prm.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn fin_prm_end_season_for_nation(this: usize, entry: usize) {
+pub(crate) unsafe extern "thiscall" fn fin_prm_end_season_for_nation(this: u32, entry: u32) {
     if exe::date_operator_3c(G_CURRENT_DATE, read_usize(G_GAME_START_DATE) as u32, read_usize(G_GAME_START_DATE_FLAGS) as u32) != 0 {
         return;
     }
@@ -67,7 +67,7 @@ pub(crate) unsafe extern "thiscall" fn fin_prm_end_season_for_nation(this: usize
     }
     let mut club = read_usize(G_CLUB_TABLE);
     let mut k = 0i32;
-    let mut desloc = 0usize;
+    let mut desloc = 0u32;
     while k < read_i32(G_CLUB_COUNT) {
         if exe::database_is_national_team(club) != 0 {
             return;
@@ -77,7 +77,7 @@ pub(crate) unsafe extern "thiscall" fn fin_prm_end_season_for_nation(this: usize
             let active = nation.league_selected() != 0;
             if active || read_i16(club + club::REPUTATION) >= 0x1388 { // cqc1: the club of an inactive nation by reputation
                 let l = exe::key_nation_index_of_club(club) as i8 as i32;
-                if (0xb63d60 + l * 72) as usize == entry {
+                if (0xb63d60 + l * 72) as u32 == entry {
                     if !active && read_i16(club + club::REPUTATION) < 0x1770 {
                         covered!("cqc_1 inactive nation below 6000");
                     }
@@ -132,7 +132,7 @@ pub(crate) unsafe extern "thiscall" fn fin_prm_end_season_for_nation(this: usize
 /// `exe::finance_post_dividend_news`: ecx = table; 2 pushes -> thiscall, ret 8) by reputation, balance and chairman
 /// (`.chairman()`), with random(501) in the two larger branches.
 /// Original: `FinanceTable::season_end_club_update` (0x59cfa0, fin_prm.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn season_end_club_update(this: usize, club_addr: usize) {
+pub(crate) unsafe extern "thiscall" fn season_end_club_update(this: u32, club_addr: u32) {
     let club = Club(club_addr);
     if exe::database_is_national_team(club) != 0 {
         return;
@@ -336,7 +336,7 @@ pub(crate) unsafe extern "thiscall" fn season_end_club_update(this: usize, club_
 
 /// End-of-season training ground upgrade for AI clubs (part of `season_end_club_update`): raises club::TRAINING by chance and
 /// reputation and charges the cost to the club's own finances.
-pub(crate) unsafe fn upgrade_ai_training_ground(this: usize, club: Club, goal_difference: i32) {
+pub(crate) unsafe fn upgrade_ai_training_ground(this: u32, club: Club, goal_difference: i32) {
     let manager = club.manager();
     if manager.is_null() || club.reputation() == 0 || (club.training() as u8) as i8 >= 0x14 || manager.non_player().is_null() {
         return;
@@ -352,7 +352,7 @@ pub(crate) unsafe fn upgrade_ai_training_ground(this: usize, club: Club, goal_di
         return;
     }
     let level = (club.addr() + club::TRAINING) as *mut i8;
-    let own = || read_usize(this).wrapping_add((read_i32(club.addr()) as u32).wrapping_mul(0x167) as usize);
+    let own = || read_usize(this).wrapping_add((read_i32(club.addr()) as u32).wrapping_mul(0x167) as u32);
     let cl = *level;
     let cost = (cl as i32) * 50000 + 75000;
     if cl < 0x14 {
@@ -376,7 +376,7 @@ pub(crate) unsafe fn upgrade_ai_training_ground(this: usize, club: Club, goal_di
 
 /// End-of-season dividend (part of `season_end_club_update`) by the i64 balance, reputation, PLC flag and chairman, charged to the
 /// finance record.
-pub(crate) unsafe fn pay_dividend(this: usize, club: Club, fin: Finance) {
+pub(crate) unsafe fn pay_dividend(this: u32, club: Club, fin: Finance) {
     let rep = club.reputation() as i32;
     let mut lim = rep.wrapping_mul(8000);
     if lim < 0x7a120 {
@@ -431,10 +431,10 @@ pub(crate) unsafe fn pay_dividend(this: usize, club: Club, fin: Finance) {
 /// ecx = local; 2 pushes -> thiscall, ret 8), delivered to the club's manager (`exe::news_send_to_club_manager`: ecx =
 /// `[G_NEWS]`; 2 pushes -> thiscall, ret 8).
 /// Original: `FinanceTable::news_dividend` (0x59fe10, fin_prm.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn news_dividend(_this: usize, club: usize, value: i32) {
+pub(crate) unsafe extern "thiscall" fn news_dividend(_this: u32, club: u32, value: i32) {
     let club = Club(club);
     let mut n = [0u8; 0xe0];
-    let p = n.as_mut_ptr() as usize;
+    let p = n.as_mut_ptr() as u32;
     exe::new_newsitem(p, 0x177c, 0);
     exe::newsitem_set_slot(p, 0, read_usize(club.addr()) as u32);
     exe::newsitem_set_slot(p, 1, value as u32);
@@ -443,7 +443,7 @@ pub(crate) unsafe extern "thiscall" fn news_dividend(_this: usize, club: usize, 
 }
 
 /// Multiplies v by the exe double constant at k and truncates (_ftol).
-pub(crate) unsafe fn mul_exe_f64(v: i32, k: usize) -> i32 {
+pub(crate) unsafe fn mul_exe_f64(v: i32, k: u32) -> i32 {
     ftol(v as f64 * read_f64(k))
 }
 
@@ -550,17 +550,17 @@ pub(crate) unsafe fn human_manager_wage_cap(person: Staff, np: PlayerSheet, job:
 /// band and the nation. Then the club with `.professional_status()` 1 and 2, the league minimum + 100 and the lower of
 /// the two.
 /// Original: `Finance::get_max_wage` (0x5968d0, fin_prm.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn get_max_wage(fin: usize, person: usize, job_arg: u32) -> i32 {
+pub(crate) unsafe extern "thiscall" fn get_max_wage(fin: u32, person: u32, job_arg: u32) -> i32 {
     let fin = Finance(fin);
     let person = Staff(person);
     let mut job = job_arg as u8;
-    let club = club_at(fin.club_id() as i32 as isize);
+    let club = club_at(fin.club_id() as i32 as i32);
     // fix (DEFEITOS_DO_ORIGINAL 0x5968ee, 0x597019): the original keeps only eax of ftol(1.3 x balance) and adds in 32
     // bits before dividing by 52; above ~1.65 billion the club's maximum wage came out wrong; 64 bits here
     let budget = ftol_i64(read_i64(fin.addr()) as f64 * read_f64(rdata::F64_1_3));
     let mut league: i32 = 100;
     let mut factor: f64 = 0.25; // [esp + 0x3c]: 0x3fd00000_00000000
-    let mut contract: usize = 0;
+    let mut contract: u32 = 0;
     if club.professional_status() == professional_status::AMATEUR {
         return 0;
     }
@@ -568,8 +568,8 @@ pub(crate) unsafe extern "thiscall" fn get_max_wage(fin: usize, person: usize, j
     let mut di: i32 = rep as i32 / 50;
     let band: i8 = if fin_prm_is_national_team(club) { 0 } else { wealth_band(fin) };
     let nation = club.nation();
-    let e = |g: usize| read_i32(nation.addr()) == read_i32(g);
-    let wage_table: usize = if nation.is_null() || e(KEY_NATION_WALES) || e(KEY_NATION_REPUBLIC_OF_IRELAND) || e(KEY_NATION_NORTHERN_IRELAND) || e(KEY_NATION_AUSTRALIA) {
+    let e = |g: u32| read_i32(nation.addr()) == read_i32(g);
+    let wage_table: u32 = if nation.is_null() || e(KEY_NATION_WALES) || e(KEY_NATION_REPUBLIC_OF_IRELAND) || e(KEY_NATION_NORTHERN_IRELAND) || e(KEY_NATION_AUSTRALIA) {
         0x9c8498
     } else if [KEY_NATION_JAPAN, KEY_NATION_SWEDEN, KEY_NATION_CROATIA, KEY_NATION_POLAND, KEY_NATION_NORWAY, KEY_NATION_UNITED_STATES, KEY_NATION_PORTUGAL, KEY_NATION_DENMARK, KEY_NATION_FINLAND, KEY_NATION_SCOTLAND, KEY_NATION_GERMANY].iter().any(|&g| e(g)) {
         0x9c8548
@@ -705,9 +705,9 @@ pub(crate) unsafe extern "thiscall" fn get_max_wage(fin: usize, person: usize, j
             fixed!("0x597019", "maximum wage from {} in 64 bits (the original would take {})", t as i64 + budget, t.wrapping_add(budget as i32));
         }
         let minus = fin.wage_bill().wrapping_sub(((t as i64 + budget) / 52) as i32); // cqc2: the payroll and the budget per week
-        let idx = ((d16 / 10) * 8) as isize as usize;
+        let idx = ((d16 / 10) * 8) as i32 as u32;
         let vv = read_i64(wage_table.wrapping_add(idx)).wrapping_sub(minus as i64) as f64 * f;
-        let floor = read_i64((if default { 0x9c83e8usize } else { 0x9c8338 }).wrapping_add(idx)) as f64 * f;
+        let floor = read_i64((if default { 0x9c83e8u32 } else { 0x9c8338 }).wrapping_add(idx)) as f64 * f;
         r = if vv <= floor { ftol(floor) } else { ftol(vv) };
         if !fin_prm_is_national_team(club) {
             match wealth_band(fin) {
@@ -780,7 +780,7 @@ pub(crate) unsafe extern "thiscall" fn get_max_wage(fin: usize, person: usize, j
                     let rr = club.reputation();
                     let div: i32 = if rr < 0x3e8 { 0x3e8 } else { rr as i32 };
                     let table = read_usize(read_usize(tm + transfer_manager_fields::SHORTLIST_MANAGER) + shortlist_manager_fields::CLUB_SHORTLISTS);
-                    let x = read_i16(table.wrapping_add((read_i32(club.addr()) as usize).wrapping_mul(9)) + 5) as i32;
+                    let x = read_i16(table.wrapping_add((read_i32(club.addr()) as u32).wrapping_mul(9)) + 5) as i32;
                     let mut m = x as f64 / div as f64;
                     if !(read_f64(rdata::F64_1) < m || read_f64(rdata::F64_1) == m) {
                         m = read_f64(rdata::F64_1);
@@ -795,7 +795,7 @@ pub(crate) unsafe extern "thiscall" fn get_max_wage(fin: usize, person: usize, j
                     contract != 0 && person.club_job() == club && exe::date_days_since(contract + contract::CONTRACT_EXPIRES, read_usize(G_CURRENT_DATE) as u32, read_usize(G_CURRENT_DATE_LEAP) as u32) < 0xc8
                 };
                 let rr = club.reputation();
-                let k: Option<usize> = if rr > 0x186a {
+                let k: Option<u32> = if rr > 0x186a {
                     let np = person.player();
                     if near() {
                         let np = person.player();
@@ -982,9 +982,9 @@ pub(crate) unsafe extern "thiscall" fn get_max_wage(fin: usize, person: usize, j
 /// kind (signed byte; `exe::newsitem_set_slot`: lea ecx, local; 2 pushes -> thiscall, ret 8), delivered to the club's
 /// manager (`exe::news_send_to_club_manager`: ecx = `[G_NEWS]`; push club; push &local -> thiscall, ret 8).
 /// Original: `FinanceTable::news_ground_works` (0x59ffb0, fin_prm.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn news_ground_works(_this: usize, club: usize, value: u32, kind: u32) {
+pub(crate) unsafe extern "thiscall" fn news_ground_works(_this: u32, club: u32, value: u32, kind: u32) {
     let mut n = [0u8; 0xe0];
-    let p = n.as_mut_ptr() as usize;
+    let p = n.as_mut_ptr() as u32;
     exe::new_newsitem(p, 0x177d, 0);
     exe::newsitem_set_slot(p, 0, read_usize(club) as u32);
     exe::newsitem_set_slot(p, 1, value);
@@ -1001,12 +1001,12 @@ pub(crate) unsafe extern "thiscall" fn news_ground_works(_this: usize, club: usi
 /// and, in data slot 2, reason 2 or random(2) (`exe::utils_random`: push 2; add esp, 4 -> cdecl; the signed word),
 /// delivered to the club's manager (`exe::news_send_to_club_manager`).
 /// Original: `FinanceTable::news_request_refused` (0x59fae0, fin_prm.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn news_request_refused(_this: usize, club: usize, subject: u32, reason: u32) {
+pub(crate) unsafe extern "thiscall" fn news_request_refused(_this: u32, club: u32, subject: u32, reason: u32) {
     if club == 0 {
         return;
     }
     let mut n = [0u8; 0xe0];
-    let p = n.as_mut_ptr() as usize;
+    let p = n.as_mut_ptr() as u32;
     exe::new_newsitem(p, 0x1788, 0);
     exe::newsitem_set_slot(p, 1, subject as u16 as i16 as i32 as u32);
     let v = if reason as u16 == 2 { 2 } else { exe::utils_random(2) };
@@ -1022,7 +1022,7 @@ pub(crate) unsafe fn club_count() -> u32 {
 /// writes the finances of every club into the finance.dat item (0x167 bytes × [`G_CLUB_COUNT`] (`club_count()`) from
 /// [this]); no container, nothing; on error the "Error" box (finance.CPP 0x115e, 0x1166) without closing the item
 /// Original: `FinanceTable::save_finance_dat` (0x59b3b0, fin_prm.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn save_finance_dat(this: usize, save: usize) {
+pub(crate) unsafe extern "thiscall" fn save_finance_dat(this: u32, save: u32) {
     covered!("cpx_5 save finances");
     if save == 0 {
         return;
@@ -1047,7 +1047,7 @@ pub(crate) unsafe extern "thiscall" fn save_finance_dat(this: usize, save: usize
 /// error on open or short read: the "Error" box (finance.CPP 0x1137, 0x113f), 0, and the item stays open (as the
 /// original). With 0, the constructor (0x59a55c) rebuilds each club's finances from scratch (0x5961d0).
 /// Original: `FinanceTable::load_from_save` (0x59b2a0, fin_prm.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn load_from_save(this: usize, save: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn load_from_save(this: u32, save: u32) -> u32 {
     covered!("cpx_5 load finances");
     if save == 0 {
         return 0;
@@ -1071,7 +1071,7 @@ pub(crate) unsafe extern "thiscall" fn load_from_save(this: usize, save: usize) 
 /// Uses the partner club (`0x540a50`: 3 pushes; add esp, 0xc -> cdecl(club, &a, 1)) if it exists and the club is the B
 /// team (a = 0), and [table] + id × 0x167. Some(0) without a club; None if it is a national team (`0x53b900`: push; add
 /// esp, 4 -> cdecl): the original routine exits without doing anything.
-pub(crate) unsafe fn match_club_finance(table: usize, fixture: Fixture, field: usize) -> Option<usize> {
+pub(crate) unsafe fn match_club_finance(table: u32, fixture: Fixture, field: u32) -> Option<u32> {
     let club = read_usize(fixture.addr() + field);
     if club == 0 {
         return Some(0);
@@ -1082,7 +1082,7 @@ pub(crate) unsafe fn match_club_finance(table: usize, fixture: Fixture, field: u
     let mut eh_a = 0u32;
     let p = exe::club_get_linked_b_team(club, &mut eh_a, 1);
     let c = if p != 0 && eh_a == 0 { p } else { club };
-    Some(read_usize(table).wrapping_add((read_i32(c) as usize).wrapping_mul(0x167)))
+    Some(read_usize(table).wrapping_add((read_i32(c) as u32).wrapping_mul(0x167)))
 }
 
 /// Signed division truncated toward zero, as the original's magic-number divisions.
@@ -1112,7 +1112,7 @@ pub(crate) fn div_trunc(a: i32, b: i32) -> i32 {
 /// the stadium's `stadium::CAPACITY` (`finance::SEASON_GROUND_COSTS`, `finance::MONTH_GROUND_COSTS`, subtracted from
 /// the balance). Outside it: half of each to both.
 /// Original: `FinanceTable::process_match_income` (0x59a5d0, fin_prm.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn process_match_income(table: usize, fixture: usize, result: usize) {
+pub(crate) unsafe extern "thiscall" fn process_match_income(table: u32, fixture: u32, result: u32) {
     let result = MatchRecord(result);
     let fixture = Fixture(fixture);
     if result.is_null() || fixture.is_null() {
@@ -1242,7 +1242,7 @@ pub(crate) unsafe extern "thiscall" fn process_match_income(table: usize, fixtur
         }
     }
     let net = tv.wrapping_sub(gastos).wrapping_sub(cost).wrapping_add(renda);
-    let add = |fin: usize, a: usize, b: usize, v: i32| {
+    let add = |fin: u32, a: u32, b: u32, v: i32| {
         fin_prm_add_i32(fin + a, v);
         fin_prm_add_i32(fin + b, v);
         add_to_balance(Finance(fin), v as i64);
@@ -1289,7 +1289,7 @@ pub(crate) unsafe extern "thiscall" fn process_match_income(table: usize, fixtur
 /// by the clubs of `G_KEY_CLUB_CHELSEA` (1.5), `G_KEY_CLUB_ARSENAL` and `G_KEY_CLUB_TOTTENHAM_HOTSPUR` (1.3),
 /// `G_KEY_CLUB_EVERTON` (0.75) and `G_KEY_CLUB_LIVERPOOL` (0.9), and × 1.2 in the nation of `KEY_NATION_GERMANY`.
 /// Original: `FinanceTable::calc_gate_receipts` (0x59af40, fin_prm.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn calc_gate_receipts(table: usize, fixture: usize, attendance: i32) -> i32 {
+pub(crate) unsafe extern "thiscall" fn calc_gate_receipts(table: u32, fixture: u32, attendance: i32) -> i32 {
     let fixture = Fixture(fixture);
     if fixture.is_null() {
         show_error_at(0x9c8784, 0x10a6); // fin_prm.cpp
@@ -1360,7 +1360,7 @@ pub(crate) unsafe extern "thiscall" fn calc_gate_receipts(table: usize, fixture:
 
 /// adds the fine to the season (`.season_fines()`) and month (`.month_fines()`) fines and takes it from the balance
 /// Original: `Finance::pay_league_fine` (0x599850, fin_prm.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn pay_league_fine(this: usize, value: i32) {
+pub(crate) unsafe extern "thiscall" fn pay_league_fine(this: u32, value: i32) {
     let this = Finance(this);
     this.set_season_fines(this.season_fines().wrapping_add(value));
     this.set_month_fines(this.month_fines().wrapping_add(value));
@@ -1412,7 +1412,7 @@ pub(crate) unsafe fn is_scandinavian_club(club: Club) -> bool {
 /// of 4: 3, 5, 6, 7 with `.set_plc(1)`, or 1); with the record, its `.resources()` drops by 1 above 5; ends the crisis
 /// (`.set_crisis_state(0)`); returns 1.
 /// Original: `FinanceTable::try_finance_boost_event` (0x59e050, fin_prm.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn try_finance_boost_event(this: usize, club: usize, fin: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn try_finance_boost_event(this: u32, club: u32, fin: u32) -> u32 {
     let fin = Finance(fin);
     let club = Club(club);
     if !club.is_null() {
@@ -1430,7 +1430,7 @@ pub(crate) unsafe extern "thiscall" fn try_finance_boost_event(this: usize, club
     }
     let rep = club.reputation();
     let presence = club.chairman();
-    let strong = |a: usize, b: usize| a != 0 && b != 0; // (pointers checked before the bytes)
+    let strong = |a: u32, b: u32| a != 0 && b != 0; // (pointers checked before the bytes)
     let div = match wealth_band(fin) {
         -2 => read_f64(if rep > 0xea6 { 0x968fd0 } else { 0x96a730 }),
         -1 => read_f64(if rep > 0x1482 { 0x967880 } else if rep > 0xcb2 { 0x96a730 } else { 0x967878 }),
@@ -1560,7 +1560,7 @@ pub(crate) unsafe extern "thiscall" fn try_finance_boost_event(this: usize, club
 /// The copy and the original start from the same state (the finance record, the random draw and the `extras`). With no
 /// event: everything equal; with an event: the return value, the balance, +0xb4, +0x154, +0x165 and the `conferir`
 /// regions (the news type and the +0x82 mark depend on the budget, and so do the random draws after it).
-pub(crate) unsafe fn compare_rare_finance_event(name: &str, fin: usize, extras: &[(usize, usize)], check: &[usize], original: impl FnOnce() -> u32, copy: impl FnOnce() -> u32) -> u32 {
+pub(crate) unsafe fn compare_rare_finance_event(name: &str, fin: u32, extras: &[(u32, u32)], check: &[u32], original: impl FnOnce() -> u32, copy: impl FnOnce() -> u32) -> u32 {
     let mut regions = vec![(fin, 0x167)];
     regions.extend(crate::rng::STATE_REGIONS);
     regions.extend_from_slice(extras);
@@ -1577,7 +1577,7 @@ pub(crate) unsafe fn compare_rare_finance_event(name: &str, fin: usize, extras: 
     } else {
         let (a, b) = (&mo.0[0].1, &mr.0[0].1);
         let fields = r == n && a[..8] == b[..8] && a[0xb4..0xb8] == b[0xb4..0xb8] && a[0x154..0x158] == b[0x154..0x158] && a[0x165] == b[0x165];
-        fields && check.iter().all(|&k| mo.0[3 + k].1 == mr.0[3 + k].1)
+        fields && check.iter().all(|&k| mo.0[(3 + k) as usize].1 == mr.0[(3 + k) as usize].1)
     };
     SCOREBOARD.record(same, || format!("{}(fin {:#x}) original={} {:x?} rust={} {:x?}", name, fin, r, mo, n, mr));
     r
@@ -1602,7 +1602,7 @@ pub(crate) unsafe fn compare_rare_finance_event(name: &str, fin: usize, extras: 
 /// `exe::finance_post_finance_boost_news`, type 2, with the budget `transfer_budget`); ends the crisis
 /// (`.set_crisis_state(0)`); returns 1.
 /// Original: `FinanceTable::try_board_takeover` (0x59e940, fin_prm.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn try_board_takeover(this: usize, club: usize, fin: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn try_board_takeover(this: u32, club: u32, fin: u32) -> u32 {
     let fin = Finance(fin);
     let club = Club(club);
     let rep = club.reputation();
@@ -1650,18 +1650,18 @@ pub(crate) unsafe extern "thiscall" fn try_board_takeover(this: usize, club: usi
             nation
         } else {
             let k = friendly_random(read_i32(G_NATION_COUNT));
-            read_usize(G_NATION_TABLE).wrapping_add((k as usize).wrapping_mul(nation::SIZE))
+            read_usize(G_NATION_TABLE).wrapping_add((k as u32).wrapping_mul(nation::SIZE))
         };
         write_usize(presence + staff::NATION, new);
         // 0x539c60, 0x53a5b0, 0x53a1b0: push nation; call (add esp, 0xc after the three) -> cdecl(nation)
         let x = exe::database_pick_first_name_for_nation(club.chairman().nation().addr()) as u32;
-        club.chairman().set_first_name((x) as usize);
+        club.chairman().set_first_name((x) as u32);
         let x = exe::database_get_empty_common_name(club.chairman().nation().addr()) as u32;
-        club.chairman().set_common_name((x) as usize);
+        club.chairman().set_common_name((x) as u32);
         let x = exe::database_pick_second_name_for_nation(club.chairman().nation().addr()) as u32;
-        club.chairman().set_second_name((x) as usize);
+        club.chairman().set_second_name((x) as u32);
         if !club.chairman().non_player().is_null() {
-            for o in [0x1dusize, 0xf, 0x16, 0x20] {
+            for o in [0x1du32, 0xf, 0x16, 0x20] {
                 let x = (friendly_random(0x14) as u8).wrapping_add(1);
                 write_u8(club.chairman().non_player().addr() + o, x);
             }
@@ -1679,7 +1679,7 @@ pub(crate) unsafe extern "thiscall" fn try_board_takeover(this: usize, club: usi
 /// adds the amount to the season (`.season_other_costs()`) and month (`.month_other_costs()`) other costs and takes it
 /// from the balance
 /// Original: `Finance::pay_other_costs` (0x5999e0, fin_prm.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn pay_other_costs(this: usize, value: i32) {
+pub(crate) unsafe extern "thiscall" fn pay_other_costs(this: u32, value: i32) {
     let this = Finance(this);
     this.set_season_other_costs(this.season_other_costs().wrapping_add(value));
     this.set_month_other_costs(this.month_other_costs().wrapping_add(value));
@@ -1706,14 +1706,14 @@ pub(crate) unsafe extern "thiscall" fn pay_other_costs(this: usize, value: i32) 
 /// truncated. The wage ceiling (`finance::WAGE_CEILING`) is redone by Finance::get_max_wage (`FN_FINANCE_GET_MAX_WAGE`,
 /// 0, −1).
 /// Original: `Finance::update_wage_bill` (0x598370, finance.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn update_wage_bill(this: usize) {
+pub(crate) unsafe extern "thiscall" fn update_wage_bill(this: u32) {
     let this = Finance(this);
-    let ceiling: unsafe extern "thiscall" fn(usize, u32, i32) -> i32 = core::mem::transmute(FN_FINANCE_GET_MAX_WAGE);
+    let ceiling: unsafe extern "thiscall" fn(u32, u32, i32) -> i32 = core::mem::transmute(FN_FINANCE_GET_MAX_WAGE as usize);
     write_i32(this.addr() + finance::HIGHEST_WAGE, 0);
     this.set_wage_bill(0);
     let club = Club(read_usize(G_CLUB_TABLE).wrapping_add(read_usize(this.addr() + finance::CLUB_ID).wrapping_mul(club::SIZE)));
     let mut ocupadas: i8 = 0;
-    for k in 0..50usize {
+    for k in 0..50u32 {
         let p = club.squad(k);
         if p == 0 {
             continue;
@@ -1737,7 +1737,7 @@ pub(crate) unsafe extern "thiscall" fn update_wage_bill(this: usize) {
     }
     // the staff: the sum goes to the payroll after the three lists (the same sum, in 32 bits)
     let mut staff = 0i32;
-    for (base, n) in [(0x19fusize, 5usize), (0x1b3, 7), (0x1cf, 3)] {
+    for (base, n) in [(0x19fu32, 5u32), (0x1b3, 7), (0x1cf, 3)] {
         for k in 0..n {
             let p = read_usize(club.addr() + base + 4 * k);
             if p == 0 {
@@ -1805,11 +1805,11 @@ pub(crate) unsafe extern "thiscall" fn update_wage_bill(this: usize) {
 
 /// at game creation, the wage bill of every club up to the first national team
 /// Original: `FinanceTable::refresh_all_wage_bills` (0x59cf50, finance.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn refresh_all_wage_bills(this: usize) {
+pub(crate) unsafe extern "thiscall" fn refresh_all_wage_bills(this: u32) {
     let mut fin = read_usize(this);
     let mut i = 0i32;
     while i < read_i32(G_CLUB_COUNT) {
-        let club = read_usize(G_CLUB_TABLE).wrapping_add((i as usize).wrapping_mul(club::SIZE));
+        let club = read_usize(G_CLUB_TABLE).wrapping_add((i as u32).wrapping_mul(club::SIZE));
         if exe::database_is_national_team(club) != 0 {
             break;
         }
@@ -1831,14 +1831,14 @@ pub(crate) unsafe extern "thiscall" fn refresh_all_wage_bills(this: usize) {
 /// the start month; otherwise, only 0..2 months before the start. Inside the window, the days until the start date
 /// (`key_nation_record::START_DATE`, `exe::date_days_since`) if positive; outside, 0.
 /// Original: `finance_get_days_to_season_start` (0x59b4c0, finance.cpp, thiscall, ret 8 (o ecx não é lido)).
-pub(crate) unsafe extern "thiscall" fn finance_get_days_to_season_start(_this: usize, club: usize, passed: *mut u32) -> i32 {
+pub(crate) unsafe extern "thiscall" fn finance_get_days_to_season_start(_this: u32, club: u32, passed: *mut u32) -> i32 {
     *passed = 0;
     let k = exe::key_nation_index_of_club(club) as i8;
     if k < 0 {
         show_error_at(0x9c8784, 0x1185);
         return 0;
     }
-    let e = 0xb63d60usize.wrapping_add((k as isize * 72) as usize);
+    let e = 0xb63d60u32.wrapping_add((k as i32 * 72) as u32);
     let year: u16 = if read_usize(e + key_nation_record::SPLIT_SEASON_FLAG) != 0 { 0x7d2 } else { (read_i16(G_GAME_START_DATE_YEAR) as u16).wrapping_add(1) };
     if read_i16(G_CURRENT_DATE_YEAR) as u16 >= year {
         *passed = 1;
@@ -1873,7 +1873,7 @@ pub(crate) unsafe fn fin_prm_add_i64(a: Finance, v: i64) {
 }
 
 /// Adds v to the i32 at address a.
-pub(crate) unsafe fn fin_prm_add_i32(a: usize, v: i32) {
+pub(crate) unsafe fn fin_prm_add_i32(a: u32, v: i32) {
     write_i32(a, read_i32(a).wrapping_add(v));
 }
 
@@ -1891,7 +1891,7 @@ pub(crate) fn i64_from_halves(low: u32, high: u32) -> i64 {
 /// (`.month_players_sold()`) and of the year (`.season_players_sold()`), in 64 bits, and to the balance (i64 at +0,
 /// `fin_prm_add_i64`).
 /// Original: `Finance::add_players_sold` (0x599800, finance.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn add_players_sold(this: usize, low: u32, high: u32) {
+pub(crate) unsafe extern "thiscall" fn add_players_sold(this: u32, low: u32, high: u32) {
     let this = Finance(this);
     let v = i64_from_halves(low, high);
     this.set_month_players_sold(this.month_players_sold().wrapping_add(v));
@@ -1909,7 +1909,7 @@ pub(crate) unsafe extern "thiscall" fn add_players_sold(this: usize, low: u32, h
 /// the instalments (0x8caf.., 0x8cb3..): adds the amount to the purchases of the month (`.month_players_bought()`) and
 /// of the year (`.season_players_bought()`), in 64 bits, and subtracts it from the balance.
 /// Original: `Finance::pay_players_bought` (0x599890, finance.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn pay_players_bought(this: usize, low: u32, high: u32) {
+pub(crate) unsafe extern "thiscall" fn pay_players_bought(this: u32, low: u32, high: u32) {
     let this = Finance(this);
     let v = i64_from_halves(low, high);
     this.set_month_players_bought(this.month_players_bought().wrapping_add(v));
@@ -1928,7 +1928,7 @@ pub(crate) unsafe extern "thiscall" fn pay_players_bought(this: usize, low: u32,
 /// year (`.season_sign_on_fees()`) and of the month (`.month_sign_on_fees()`) and subtracts it from the balance
 /// (sign-extended).
 /// Original: `Finance::pay_sign_on_fee` (0x5998e0, finance.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn pay_sign_on_fee(this: usize, value: i32) {
+pub(crate) unsafe extern "thiscall" fn pay_sign_on_fee(this: u32, value: i32) {
     let this = Finance(this);
     this.set_season_sign_on_fees(this.season_sign_on_fees().wrapping_add(value));
     this.set_month_sign_on_fees(this.month_sign_on_fees().wrapping_add(value));
@@ -1951,7 +1951,7 @@ pub(crate) unsafe fn add_to_balance(fin: Finance, v: i64) {
 /// `pay_prize_money`) and the season honours: adds the amount to the prize money of the year (`.season_prize_money()`)
 /// and of the month (`.month_prize_money()`) and to the balance.
 /// Original: `Finance::add_prize_money` (0x5999a0, finance.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn add_prize_money(this: usize, value: i32) {
+pub(crate) unsafe extern "thiscall" fn add_prize_money(this: u32, value: i32) {
     let this = Finance(this);
     this.set_season_prize_money(this.season_prize_money().wrapping_add(value));
     this.set_month_prize_money(this.month_prize_money().wrapping_add(value));
@@ -1968,7 +1968,7 @@ pub(crate) unsafe extern "thiscall" fn add_prize_money(this: usize, value: i32) 
 /// league's table is built for the new season): adds the amount to the TV income of the year (`.season_tv_revenue()`)
 /// and of the month (`.month_tv_revenue()`) and to the balance.
 /// Original: `Finance::add_tv_revenue` (0x5987c0, finance.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn add_tv_revenue(this: usize, value: i32) {
+pub(crate) unsafe extern "thiscall" fn add_tv_revenue(this: u32, value: i32) {
     let this = Finance(this);
     this.set_season_tv_revenue(this.season_tv_revenue().wrapping_add(value));
     this.set_month_tv_revenue(this.month_tv_revenue().wrapping_add(value));
@@ -1981,7 +1981,7 @@ pub(crate) unsafe extern "thiscall" fn add_tv_revenue(this: usize, value: i32) {
 /// adds the amount to the wages of the month (`.month_wages()`) and of the year (`.season_wages()`) and takes it from
 /// the balance (the free release compensation)
 /// Original: `Finance::pay_wages` (0x599920, finance.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn pay_wages(this: usize, value: i32) {
+pub(crate) unsafe extern "thiscall" fn pay_wages(this: u32, value: i32) {
     let this = Finance(this);
     this.set_season_wages(this.season_wages().wrapping_add(value));
     this.set_month_wages(this.month_wages().wrapping_add(value));
@@ -1992,19 +1992,19 @@ pub(crate) unsafe extern "thiscall" fn pay_wages(this: usize, value: i32) {
 }
 
 /// Adds v to the i32 at address a (duplicate of fin_prm_add_i32).
-pub(crate) unsafe fn add_to_i32(a: usize, v: i32) {
+pub(crate) unsafe fn add_to_i32(a: u32, v: i32) {
     write_i32(a, read_i32(a).wrapping_add(v));
 }
 
 /// Adds sign-extended v to the i64 balance at +0 of a finance record (i32 amount).
-pub(crate) unsafe fn add_i32_to_balance(fin: usize, v: i32) {
+pub(crate) unsafe fn add_i32_to_balance(fin: u32, v: i32) {
     let s = read_i64(fin);
     write_i64(fin, s.wrapping_add(v as i64));
 }
 
 /// Returns the club's finance record (0x167 bytes) in FinanceTable this: [this] + club id × 0x167.
-pub(crate) unsafe fn fin_prm_club_finance(this: usize, club: Club) -> usize {
-    read_usize(this).wrapping_add((read_usize(club.addr()) as u32).wrapping_mul(0x167) as usize)
+pub(crate) unsafe fn fin_prm_club_finance(this: u32, club: Club) -> u32 {
+    read_usize(this).wrapping_add((read_usize(club.addr()) as u32).wrapping_mul(0x167) as u32)
 }
 
 /// Adds the weekly merchandising income: attendance × reputation × factor (by the chairman's business level or by
@@ -2019,7 +2019,7 @@ pub(crate) unsafe fn fin_prm_club_finance(this: usize, club: Club) -> usize {
 /// (random(11) + 95) × 0.01, truncated, added to `finance::MONTH_MERCHANDISING`, `finance::SEASON_MERCHANDISING` and
 /// the balance.
 /// Original: `FinanceTable::add_weekly_merchandising_income` (0x59b7e0, finance.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn add_weekly_merchandising_income(this: usize, club: usize) {
+pub(crate) unsafe extern "thiscall" fn add_weekly_merchandising_income(this: u32, club: u32) {
     let club = Club(club);
     let other = club.chairman();
     let est = NonPlayer(if !other.is_null() { other.non_player().addr() } else { 0 });
@@ -2078,7 +2078,7 @@ pub(crate) unsafe extern "thiscall" fn add_weekly_merchandising_income(this: usi
 /// `.season_season_tickets()` and the balance); then (random(rep) + random(rep) + 1) × 0.001 + 1, × new ones, into
 /// `.season_merchandising()`, `.month_merchandising()` and the balance.
 /// Original: `Finance::sell_season_tickets` (0x599a20, finance.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn sell_season_tickets(this: usize, apply: i32) {
+pub(crate) unsafe extern "thiscall" fn sell_season_tickets(this: u32, apply: i32) {
     let this = Finance(this);
     let id = this.club_id();
     let club = Club(read_usize(G_CLUB_TABLE).wrapping_add(id.wrapping_mul(club::SIZE)));
@@ -2098,7 +2098,7 @@ pub(crate) unsafe extern "thiscall" fn sell_season_tickets(this: usize, apply: i
         }
     }
     let manager = read_usize(read_usize(G_MANAGER_MANAGER));
-    let value = read_i16(manager.wrapping_add((read_usize(club.addr()) as u32).wrapping_mul(73) as usize) + 8);
+    let value = read_i16(manager.wrapping_add((read_usize(club.addr()) as u32).wrapping_mul(73) as u32) + 8);
     let mut f = value as f64 * read_f64(rdata::F64_0_0001);
     if !(f > read_f64(rdata::F64_0_15)) {
         f = read_f64(rdata::F64_0_15);
@@ -2110,7 +2110,7 @@ pub(crate) unsafe extern "thiscall" fn sell_season_tickets(this: usize, apply: i
     }
     let u = ftol(t as f64 * g);
     let est = club.stadium().addr();
-    let ceiling = |e: usize| if e != 0 { read_i32(e + stadium::CAPACITY) as f64 * read_f64(rdata::F64_0_875) } else { read_f64(rdata::F64_1250) };
+    let ceiling = |e: u32| if e != 0 { read_i32(e + stadium::CAPACITY) as f64 * read_f64(rdata::F64_0_875) } else { read_f64(rdata::F64_1250) };
     let n = ftol(if (u as f64) < ceiling(est) { u as f64 } else { ceiling(est) });
     if n == 0 {
         return;
@@ -2124,7 +2124,7 @@ pub(crate) unsafe extern "thiscall" fn sell_season_tickets(this: usize, apply: i
         step_towards = 8;
     }
     this.set_season_ticket_step((step_towards) as u8);
-    let b = ftol(n.wrapping_sub(ja) as f64 * read_f32(0x9c8758 + step_towards as usize * 4) as f64);
+    let b = ftol(n.wrapping_sub(ja) as f64 * read_f32(0x9c8758 + step_towards as u32 * 4) as f64);
     covered!("cpv_5 tickets sold");
     let r = friendly_random(0xb);
     let new = (r + 0x5f).wrapping_mul(b) / 100;
@@ -2184,7 +2184,7 @@ pub(crate) unsafe extern "thiscall" fn sell_season_tickets(this: usize, apply: i
 }
 
 /// Charges a works cost to the club's finance record (+0x8c, +0x12c and minus the balance).
-pub(crate) unsafe fn charge_works_cost(this: usize, club: Club, cost: i32) {
+pub(crate) unsafe fn charge_works_cost(this: u32, club: Club, cost: i32) {
     let fin = fin_prm_club_finance(this, club);
     add_to_i32(fin + finance::SEASON_GROUND_COSTS, cost);
     add_to_i32(fin + finance::MONTH_GROUND_COSTS, cost);
@@ -2202,7 +2202,7 @@ pub(crate) unsafe fn charge_works_cost(this: usize, club: Club, cost: i32) {
 /// above 7250: above 7250 it goes to 20, otherwise up by 2 (minimum 12), and charges the new level × 50000 + 75000.
 /// Ceiling 20.
 /// Original: `FinanceTable::upgrade_training_facilities` (0x59b630, finance.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn upgrade_training_facilities(this: usize, club: usize) {
+pub(crate) unsafe extern "thiscall" fn upgrade_training_facilities(this: u32, club: u32) {
     let club = Club(club);
     let level = (club.addr() + club::TRAINING) as *mut i8;
     let cost = (*level as i32).wrapping_mul(50000).wrapping_add(75000);
@@ -2257,8 +2257,8 @@ pub(crate) unsafe fn wealth_band(fin: Finance) -> i8 {
 }
 
 /// Calls a weekly finance event routine (thiscall(table, club, finance)); returns 1 if it happened.
-pub(crate) unsafe fn run_weekly_event(routine: usize, this: usize, club: Club, fin: usize) -> u32 {
-    let f: unsafe extern "thiscall" fn(usize, usize, usize) -> u32 = core::mem::transmute(routine);
+pub(crate) unsafe fn run_weekly_event(routine: u32, this: u32, club: Club, fin: u32) -> u32 {
+    let f: unsafe extern "thiscall" fn(u32, u32, u32) -> u32 = core::mem::transmute(routine as usize);
     f(this, club.addr(), fin)
 }
 
@@ -2267,7 +2267,7 @@ pub(crate) unsafe fn run_weekly_event(routine: usize, this: usize, club: Club, f
 pub(crate) static RARE_FINANCE_EVENT_DRY_RUN: AtomicBool = AtomicBool::new(false);
 
 /// Posts the finance event news (FN_FINANCE_POST_FINANCE_BOOST_NEWS); nothing in rehearsal.
-pub(crate) unsafe fn post_finance_boost_news(this: usize, club: Club, value: i32, budget: u32, kind: u32) {
+pub(crate) unsafe fn post_finance_boost_news(this: u32, club: Club, value: i32, budget: u32, kind: u32) {
     if RARE_FINANCE_EVENT_DRY_RUN.load(Relaxed) {
         return;
     }
@@ -2283,12 +2283,12 @@ pub(crate) unsafe fn transfer_budget(fin: Finance) -> u32 {
 }
 
 /// Posts the end-of-crisis news (`exe::finance_post_receivers_appeased_news`, receivers appeased) for the club id.
-pub(crate) unsafe fn post_receivers_appeased(this: usize, club: Club) {
+pub(crate) unsafe fn post_receivers_appeased(this: u32, club: Club) {
     exe::finance_post_receivers_appeased_news(this, read_usize(club.addr()) as u32);
 }
 
 /// Resets the finance state (+0x165) to 0 from 1 or 2; from 1 (crisis) posts the end-of-crisis news first.
-pub(crate) unsafe fn leave_crisis(this: usize, club: Club, fin: Finance) {
+pub(crate) unsafe fn leave_crisis(this: u32, club: Club, fin: Finance) {
     let s = fin.crisis_state();
     if s == 1 {
         post_receivers_appeased(this, club);
@@ -2326,7 +2326,7 @@ pub(crate) unsafe fn decay_training_ground(club: Club) {
 /// closes 10% of the places (`stadium::CAPACITY` to `stadium::EXPANSION_CAPACITY`,
 /// `exe::finance_post_stand_closed_news`, squeeze 20); the training facilities drop by random draw.
 /// Original: `FinanceTable::process_club_finance_events` (0x59ed70, finance.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn process_club_finance_events(this: usize, club: usize, week: u32) {
+pub(crate) unsafe extern "thiscall" fn process_club_finance_events(this: u32, club: u32, week: u32) {
     let club = Club(club);
     if club.is_null() {
         // the box, then the original goes on with null finances: the wealth band (0x5986b0) faults reading their club id
@@ -2337,7 +2337,7 @@ pub(crate) unsafe extern "thiscall" fn process_club_finance_events(this: usize, 
     let mut eh_a: u32 = 0;
     let p = exe::club_get_linked_b_team(club, &mut eh_a, 1);
     let c = if p != 0 && eh_a == 0 { p } else { club.addr() };
-    let fin = read_usize(this).wrapping_add((read_usize(c) as u32).wrapping_mul(0x167) as usize);
+    let fin = read_usize(this).wrapping_add((read_usize(c) as u32).wrapping_mul(0x167) as u32);
     let aperto = (fin + finance::SQUEEZE_COUNTER) as *mut i8;
     match wealth_band(Finance(fin)) {
         -1 => {
@@ -2369,7 +2369,7 @@ pub(crate) unsafe extern "thiscall" fn process_club_finance_events(this: usize, 
                 if exe::human_manager_is_human_club(club, 1, (1) as u32, (0) as u32, 0) == 0 {
                     return;
                 }
-                let mut squad = [0usize; 64];
+                let mut squad = [0u32; 64];
                 exe::database_collect_club_squad(club, squad.as_mut_ptr(), 0);
                 for &j in squad.iter().take(50) {
                     if j == 0 || read_usize(j + staff::PLAYER) == 0 {
@@ -2507,7 +2507,7 @@ pub(crate) unsafe extern "thiscall" fn process_club_finance_events(this: usize, 
 /// −300 × reputation) or 150 ×: into `.season_other_income()`, `.month_other_income()` and the balance; the news
 /// (`post_finance_boost_news`, `exe::finance_post_finance_boost_news`, type 4); returns 1.
 /// Original: `FinanceTable::try_board_debt_payment` (0x59dd40, finance.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn try_board_debt_payment(this: usize, club: usize, fin: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn try_board_debt_payment(this: u32, club: u32, fin: u32) -> u32 {
     let fin = Finance(fin);
     let club = Club(club);
     let rep = club.reputation() as i32;
@@ -2572,7 +2572,7 @@ pub(crate) unsafe extern "thiscall" fn try_board_debt_payment(this: usize, club:
 ///
 /// With no event: everything equal, including the random draws. With an event: the return value and the fields the
 /// event writes (balance, +0xb4, +0x154, +0x165), because the original's news item and budget may draw and write.
-pub(crate) unsafe fn compare_finance_event(name: &str, fin: usize, original: impl FnOnce() -> u32, copy: impl FnOnce() -> u32) -> u32 {
+pub(crate) unsafe fn compare_finance_event(name: &str, fin: u32, original: impl FnOnce() -> u32, copy: impl FnOnce() -> u32) -> u32 {
     let mut regions = vec![(fin, 0x167)];
     regions.extend(crate::rng::STATE_REGIONS);
     let before = crate::comparison::MemorySnapshot::read(&regions);
@@ -2608,7 +2608,7 @@ pub(crate) unsafe fn compare_finance_event(name: &str, fin: usize, original: imp
 /// `exe::finance_post_finance_boost_news`, type 3, with the budget `transfer_budget`); ends the crisis
 /// (`.set_crisis_state(0)`); returns 1.
 /// Original: `FinanceTable::try_cash_injection` (0x59e5a0, finance.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn try_cash_injection(this: usize, club: usize, fin: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn try_cash_injection(this: u32, club: u32, fin: u32) -> u32 {
     let fin = Finance(fin);
     let club = Club(club);
     if club.reputation() < 0x128e { // cpv6: the injection filter
@@ -2694,7 +2694,7 @@ pub(crate) unsafe extern "thiscall" fn try_cash_injection(this: usize, club: usi
 /// (`.division()`), × the league weight (`.reputation()`) × 0.2. By the finance band (`exe::finance_get_wealth_band`):
 /// −2 × 0.75, −1 × 0.95, 1 × 1.5, 2 × 2. Limited to the club's ceiling (`.wage_ceiling()`) and to the job's range.
 /// Original: `Finance::get_max_staff_wage` (0x597db0, finance.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn get_max_staff_wage(this: usize, job: i8) -> i32 {
+pub(crate) unsafe extern "thiscall" fn get_max_staff_wage(this: u32, job: i8) -> i32 {
     let this = Finance(this);
     let id = this.club_id();
     let club = Club(read_usize(G_CLUB_TABLE).wrapping_add(id.wrapping_mul(club::SIZE)));
@@ -2723,7 +2723,7 @@ pub(crate) unsafe extern "thiscall" fn get_max_staff_wage(this: usize, job: i8) 
         w = ftol(k as f64 / (kind as i32 * 20) as f64 * default as f64);
         if kind == 1 {
             let n = read_i32(nation.addr());
-            let e = |a: usize| n == read_i32(a);
+            let e = |a: u32| n == read_i32(a);
             if e(KEY_NATION_ENGLAND) || e(KEY_NATION_ITALY) || e(KEY_NATION_SPAIN) {
                 if club.reputation() > 0x1c52 {
                     covered!("cpv_7 big club");
@@ -2795,8 +2795,8 @@ pub(crate) unsafe extern "thiscall" fn get_max_staff_wage(this: usize, job: i8) 
 /// `update_after_match`, three calls): adds the amount to the bonus expenses (+0x138 and +0x98) and subtracts it from the balance
 /// (i64 at +0, sign-extended).
 /// Original: `Finance::pay_bonuses` (0x599960, finance.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn pay_bonuses(this: usize, value: i32) {
-    for o in [0x138usize, 0x98] {
+pub(crate) unsafe extern "thiscall" fn pay_bonuses(this: u32, value: i32) {
+    for o in [0x138u32, 0x98] {
         write_i32(this + o, read_i32(this + o).wrapping_add(value));
     }
     covered!("cpv_7 bonuses paid");
@@ -2806,7 +2806,7 @@ pub(crate) unsafe extern "thiscall" fn pay_bonuses(this: usize, value: i32) {
 
 /// wage ceiling (`.wage_ceiling()`) × (percentage + 100)%, truncated
 /// Original: `Finance::adjust_max_wage` (0x598340, finance.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn adjust_max_wage(this: usize, percentage: i8) {
+pub(crate) unsafe extern "thiscall" fn adjust_max_wage(this: u32, percentage: i8) {
     let this = Finance(this);
     let v = ftol((percentage as i32 + 100) as f64 * read_f64(rdata::F64_0_01) * this.wage_ceiling() as f64);
     this.set_wage_ceiling(v);
@@ -2821,10 +2821,10 @@ pub(crate) unsafe extern "thiscall" fn adjust_max_wage(this: usize, percentage: 
 /// postponement. National team (`exe::database_is_national_team`): 0. Above 2500·R + 5,000,000: 2; above 1000·R +
 /// 3,500,000: 1; below −2,500,000 − 1500·R: −2; below −250·R (R < 5000) or (3750 − R)·1000 (R ≥ 5000): −1; otherwise 0.
 /// Original: `Finance::get_wealth_band` (0x5986b0, finance.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn get_wealth_band(this: usize) -> u8 {
+pub(crate) unsafe extern "thiscall" fn get_wealth_band(this: u32) -> u8 {
     let this = Finance(this);
     let id = this.club_id() as u32;
-    let club = club_at(id as isize);
+    let club = club_at(id as i32);
     if exe::database_is_national_team(club) != 0 {
         return 0;
     }
@@ -2860,7 +2860,7 @@ pub(crate) unsafe extern "thiscall" fn get_wealth_band(this: usize) -> u8 {
 /// the table `FinPrm::create_table` (0x595b70) and the boxes of fin_prm.cpp (0x9c8254) at 0x1c7, 0x1ce, 0x1d4, 0x1db;
 /// after, the Ykkönen's start_new_season (`KEY_CLUB_COMP_FINNISH_FIRST_DIVISION`, called without a null check).
 /// Original: `FinPrm::start_new_season` (0x595d40, fin_prm.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn fin_prm_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn fin_prm_start_new_season(this: u32) -> u32 {
     let this = League(this);
     top_division_turnover(this, || {
         covered!("mwe_14 finnish turnover");
@@ -2874,8 +2874,8 @@ pub(crate) unsafe extern "thiscall" fn fin_prm_start_new_season(this: usize) -> 
 
 /// Comparer for `fin_prm_start_new_season`: only the original runs (it frees, allocates and moves clubs); the year must
 /// go up by one (`compare_state_league_new_season`).
-pub(crate) unsafe extern "thiscall" fn compare_fin_prm_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_FIN_PRM_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_fin_prm_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_FIN_PRM_START_NEW_SEASON as u32);
     compare_state_league_new_season("fin_prm_start_new_season", League(this), || o(this))
 }
 
@@ -2887,14 +2887,14 @@ pub(crate) unsafe extern "thiscall" fn compare_fin_prm_start_new_season(this: us
 /// `comp_vtable::CREATE_SCHEDULE`: push 0; push &+0x3a; push &+0xa9; push −1; mov ecx -> thiscall, ret 0x10) into
 /// `league::ROUND_DATES`. Returns 1.
 /// Original: `FinPrm::set_up_rules` (0x595c90, fin_prm.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn fin_prm_set_up_rules(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn fin_prm_set_up_rules(this: u32) -> u32 {
     covered!("mwe_5 veikkausliiga rules");
     eng_prm_apply_league_rules(League(this), &finnish_premier_rules())
 }
 
 /// Comparer for `fin_prm_set_up_rules`: the dry run of `eng_prm_compare_league_rules`.
-pub(crate) unsafe extern "thiscall" fn compare_fin_prm_set_up_rules(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_FIN_PRM_SET_UP_RULES);
+pub(crate) unsafe extern "thiscall" fn compare_fin_prm_set_up_rules(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_FIN_PRM_SET_UP_RULES as u32);
     eng_prm_compare_league_rules("fin_prm_set_up_rules", League(this), finnish_premier_rules(), || o(this), || fin_prm_set_up_rules(this))
 }
 
@@ -2904,14 +2904,14 @@ pub(crate) unsafe extern "thiscall" fn compare_fin_prm_set_up_rules(this: usize)
 /// `FinPrm::create_table()`: the same body (`eng_prm_fill_league_table`) with 12 rows,
 /// `KEY_CLUB_COMP_FINNISH_PREMIER_DIVISION`, the box of fin_prm.cpp (0x9c8254) line 0x157 and the share 35,000.
 /// Original: `FinPrm::create_table` (0x595b70, fin_prm.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn fin_prm_create_table(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn fin_prm_create_table(this: u32) -> u32 {
     covered!("mwe_6 veikkausliiga table");
     eng_prm_fill_league_table(League(this), 0xc, 0x9c8254, 0x157, KEY_CLUB_COMP_FINNISH_PREMIER_DIVISION, 0x88b8, || ()) // mwe6: the Veikkausliiga prize share
 }
 
 /// Comparer for `fin_prm_create_table`.
-pub(crate) unsafe extern "thiscall" fn compare_fin_prm_create_table(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_FIN_PRM_CREATE_TABLE);
+pub(crate) unsafe extern "thiscall" fn compare_fin_prm_create_table(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_FIN_PRM_CREATE_TABLE as u32);
     eng_prm_compare_league_table("fin_prm_create_table", League(this), 0xc, KEY_CLUB_COMP_FINNISH_PREMIER_DIVISION, 0x88b8, || o(this))
 }
 
@@ -2924,7 +2924,7 @@ pub(crate) unsafe extern "thiscall" fn compare_fin_prm_create_table(this: usize)
 /// c, 0), the list closed by (−1, −1, −1); both cdecl); the year is the league's (`.year()`, the original pushes the
 /// word with garbage above it: the date only reads the word). Any other stage: 0 and nothing written. 
 /// Original: `FinPrm::create_schedule` (0x5954b0, fin_prm.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn fin_prm_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn fin_prm_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
     if stage as u8 != 0xff {
         return 0;
     }
@@ -2946,8 +2946,8 @@ pub(crate) unsafe extern "thiscall" fn fin_prm_create_schedule(this: usize, stag
 
 /// Comparer for `fin_prm_create_schedule`: side by side (`compare_league_round_table`: the original with the caller's outputs, the copy
 /// with its own; the outputs and the written round bytes equal; the copy's table freed).
-pub(crate) unsafe extern "thiscall" fn compare_fin_prm_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_FIN_PRM_CREATE_SCHEDULE);
+pub(crate) unsafe extern "thiscall" fn compare_fin_prm_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_FIN_PRM_CREATE_SCHEDULE as u32);
     compare_league_round_table("fin_prm_create_schedule", stage, rounds, extra, league, || o(this, stage, rounds, extra, league), |r, e, l| fin_prm_create_schedule(this, stage, r, e, l))
 }
 
@@ -3006,7 +3006,7 @@ pub(crate) unsafe extern "thiscall" fn compare_fin_prm_create_schedule(this: usi
 ///     so V is 0 and the budget ends at an eighth when that is at most 125000, else 0); for a non-player V × 0.65. Above
 ///     V the budget becomes V + an eighth of the excess, at most 1.75 V when that passes 125000, and `adjusted` = 1.
 /// Original: `Finance::get_transfer_budget` (0x598800, fin_prm.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn get_transfer_budget(fin: usize, player: usize, add_listed: u32, adjusted: *mut u32, fog: u32, pending: u32) -> i64 {
+pub(crate) unsafe extern "thiscall" fn get_transfer_budget(fin: u32, player: u32, add_listed: u32, adjusted: *mut u32, fog: u32, pending: u32) -> i64 {
     // fix (DEFEITOS_DO_ORIGINAL 0x599135): 23 callers keep only eax of the 64-bit budget (negative becomes 0); as
     // cm0102-bosman-edition does, the budget is limited to 2,147,483,647
     let b = transfer_budget_64(fin, player, add_listed, adjusted, fog, pending);
@@ -3018,17 +3018,17 @@ pub(crate) unsafe extern "thiscall" fn get_transfer_budget(fin: usize, player: u
 }
 
 /// The body of `get_transfer_budget`, in 64 bits.
-pub(crate) unsafe fn transfer_budget_64(fin: usize, player: usize, add_listed: u32, adjusted: *mut u32, fog: u32, pending: u32) -> i64 {
+pub(crate) unsafe fn transfer_budget_64(fin: u32, player: u32, add_listed: u32, adjusted: *mut u32, fog: u32, pending: u32) -> i64 {
     use budget_list_rows::*;
     let fin = Finance(fin);
-    let club = club_at(fin.club_id() as isize);
+    let club = club_at(fin.club_id() as i32);
     let mut budget = fin.balance();
     let mut fees: i32 = 0;
     let mut wages: i32 = 0;
     if add_listed != 0 {
         for k in 0..50 {
             let s = club.squad(k);
-            if s != 0 && read_i32(s) < read_i32(G_STAFF_COUNT) && exe::staff_is_transfer_listed(s, 0usize) != 0 {
+            if s != 0 && read_i32(s) < read_i32(G_STAFF_COUNT) && exe::staff_is_transfer_listed(s, 0u32) != 0 {
                 covered!("mka_1 listed squad value");
                 budget = budget.wrapping_add(Staff(s).value() as i32 as i64);
             }
@@ -3040,9 +3040,9 @@ pub(crate) unsafe fn transfer_budget_64(fin: usize, player: usize, add_listed: u
     if pending != 0 && exe::human_manager_is_human_club(club, 1, 1, 0, 0) != 0 {
         covered!("mka_1 pending deals");
         // ponytail: no exe:: wrapper for these two list builders yet
-        let mut list: usize = 0;
+        let mut list: u32 = 0;
         let n = exe::transfer_manager_get_club_future_transfer_list(read_usize(G_TRANSFER_MANAGER), club, &mut list) as i8 as i32;
-        for i in 0..n.max(0) as usize {
+        for i in 0..n.max(0) as u32 {
             let row = list + i * FUTURE_SIZE;
             let person_id = read_i32(row + FUTURE_PERSON_ID);
             if read_u32(row + FUTURE_OUTGOING) == 0 {
@@ -3054,7 +3054,7 @@ pub(crate) unsafe fn transfer_budget_64(fin: usize, player: usize, add_listed: u
             if !(3..=6).contains(&read_u8(row + FUTURE_STAGE)) {
                 continue;
             }
-            let mut j = 0usize;
+            let mut j = 0u32;
             let mut repeated = false;
             while j < i && !repeated {
                 repeated = read_i32(list + j * FUTURE_SIZE + FUTURE_PERSON_ID) == person_id;
@@ -3069,7 +3069,7 @@ pub(crate) unsafe fn transfer_budget_64(fin: usize, player: usize, add_listed: u
                 fixed!("0x598800 wage", "person {} repeated in the future transfers: wage taken off once", person_id);
                 continue;
             }
-            let who = staff_at(person_id as isize);
+            let who = staff_at(person_id as i32);
             let c = exe::contract_manager_get_contract_for_club(read_usize(G_CONTRACT_MANAGER), who, club);
             if c != 0 {
                 wages = wages.wrapping_sub(Contract(c).wage());
@@ -3078,17 +3078,17 @@ pub(crate) unsafe fn transfer_budget_64(fin: usize, player: usize, add_listed: u
         if list != 0 {
             exe::crt_free(list);
         }
-        let mut offers: usize = 0;
+        let mut offers: u32 = 0;
         let n = exe::contract_manager_get_current_contract_offers(read_usize(G_CONTRACT_MANAGER), club, &mut offers) as i8 as i32;
-        for i in 0..n.max(0) as usize {
+        for i in 0..n.max(0) as u32 {
             let row = offers + i * OFFER_SIZE;
             if read_u8(row + OFFER_STATE) == 4 {
                 continue;
             }
-            let who = staff_at(read_i32(row + OFFER_PERSON_ID) as isize);
+            let who = staff_at(read_i32(row + OFFER_PERSON_ID) as i32);
             let c = exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), who);
             write_usize(G_CONTRACT_LOOKUP_RESULT, c);
-            let at = if c != 0 { club_at(Contract(c).club() as isize).addr() } else { 0 };
+            let at = if c != 0 { club_at(Contract(c).club() as i32).addr() } else { 0 };
             if at == club.addr() {
                 let c2 = exe::contract_manager_get_contract_for_club(read_usize(G_CONTRACT_MANAGER), who, club);
                 if c2 != 0 {
@@ -3103,7 +3103,7 @@ pub(crate) unsafe fn transfer_budget_64(fin: usize, player: usize, add_listed: u
         }
     }
     let division = club.division();
-    if division.is_null() || read_usize(read_usize(G_COMP_OBJECT_TABLE).wrapping_add((read_i32(division.addr()) as usize).wrapping_mul(4))) == 0 {
+    if division.is_null() || read_usize(read_usize(G_COMP_OBJECT_TABLE).wrapping_add((read_i32(division.addr()) as u32).wrapping_mul(4))) == 0 {
         return budget;
     }
     let chairman = club.chairman();
@@ -3118,7 +3118,7 @@ pub(crate) unsafe fn transfer_budget_64(fin: usize, player: usize, add_listed: u
         16
     };
     let nation = club.nation();
-    let is = |g: usize| !nation.is_null() && read_i32(nation.addr()) == read_i32(g);
+    let is = |g: u32| !nation.is_null() && read_i32(nation.addr()) == read_i32(g);
     if is(KEY_NATION_GERMANY) {
         m = m.wrapping_add(5);
     }
@@ -3260,7 +3260,7 @@ pub(crate) unsafe fn transfer_budget_64(fin: usize, player: usize, add_listed: u
     if budget < 0 {
         budget = 0;
     }
-    let keep = |b: i64, above: i64, part: f64, base: usize| -> i64 {
+    let keep = |b: i64, above: i64, part: f64, base: u32| -> i64 {
         if b > above { ftol_i64(b.wrapping_sub(above) as f64 * part + read_f64(base)) } else { b }
     };
     if [KEY_NATION_SWEDEN, KEY_NATION_NORWAY, KEY_NATION_DENMARK, KEY_NATION_WALES, KEY_NATION_UNITED_STATES, KEY_NATION_FINLAND, KEY_NATION_REPUBLIC_OF_IRELAND, KEY_NATION_NORTHERN_IRELAND, KEY_NATION_ARGENTINA].iter().any(|&g| is(g)) {
@@ -3346,12 +3346,12 @@ pub(crate) unsafe fn transfer_budget_64(fin: usize, player: usize, add_listed: u
 
 /// Comparer for `get_transfer_budget`: side by side from the same draw state (the lists the callees allocate are
 /// freed by each run), checking the result, `adjusted` and `G_CONTRACT_LOOKUP_RESULT`.
-pub(crate) unsafe extern "thiscall" fn compare_get_transfer_budget(fin: usize, player: usize, add_listed: u32, adjusted: *mut u32, fog: u32, pending: u32) -> i64 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, *mut u32, u32, u32) -> i64>(IDX_GET_TRANSFER_BUDGET);
+pub(crate) unsafe extern "thiscall" fn compare_get_transfer_budget(fin: u32, player: u32, add_listed: u32, adjusted: *mut u32, fog: u32, pending: u32) -> i64 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, *mut u32, u32, u32) -> i64>(IDX_GET_TRANSFER_BUDGET as u32);
     let mut reg = crate::rng::STATE_REGIONS.to_vec();
     reg.push((G_CONTRACT_LOOKUP_RESULT, 4));
     if !adjusted.is_null() {
-        reg.push((adjusted as usize, 4));
+        reg.push((adjusted as u32, 4));
     }
     let (r, n, equal, mo, mr) = crate::comparison::side_by_side(&reg, || o(fin, player, add_listed, adjusted, fog, pending),
         || crate::rng::without_counting(|| get_transfer_budget(fin, player, add_listed, adjusted, fog, pending)));
@@ -3366,7 +3366,7 @@ pub(crate) unsafe extern "thiscall" fn compare_get_transfer_budget(fin: usize, p
 /// to the relegation play-off (the 11th, against the First Division) and 1 relegated; `league::LEAGUE_FLAGS` = 3 (the
 /// champion status and promotion status 0); 7 substitutes named, 3 substitutions, no division above, the First
 /// Division below and the squad flags 2.
-pub(crate) unsafe fn finnish_premier_rules() -> Vec<(usize, u8, u32)> {
+pub(crate) unsafe fn finnish_premier_rules() -> Vec<(u32, u8, u32)> {
     let mut v = vec![(league::LEGS, 2, 3)];
     v.extend_from_slice(&[(league::WIN_POINTS, 1, 3), (league::DRAW_POINTS, 1, 1), (league::MATCH_CATEGORY, 1, 2), (league::MATCH_RULES, 2, 0), (league::ROUND_DRAW_RULES, 2, 0), (league::CLUB_SIDES, 1, 1)]);
     v.extend_from_slice(&[(league::TIEBREAKS, 1, 1), (league::TIEBREAKS + 1, 1, 2), (league::TIEBREAKS + 2, 1, 3)]);
@@ -3433,7 +3433,7 @@ pub(crate) const VEIKKAUSLIIGA_ROUNDS: [EngFirstScheduleRound; 33] = [
 /// Defect of the original: on 16/05/2004 the Kings Dock move looks for Southampton's fixtures (`[0x9d0260]`), not
 /// Everton's, so Everton's home fixtures keep the old ground.
 /// Original: `FinanceTable::daily_update` (0x59b9c0, fin_prm.cpp (finance.CPP), thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn finance_daily_update(this: usize, today: usize) {
+pub(crate) unsafe extern "thiscall" fn finance_daily_update(this: u32, today: u32) {
     let (start_day, start_year) = (read_i16(G_GAME_START_DATE), read_u16(G_GAME_START_DATE + 2));
     let (day, year) = (read_i16(today), read_u16(today + 2));
     if start_year > year || (start_year == year && start_day > day) {
@@ -3444,8 +3444,8 @@ pub(crate) unsafe extern "thiscall" fn finance_daily_update(this: usize, today: 
     if read_u16(d + 2) == year && read_i16(d) == day {
         finance_stadium_moves(today);
     }
-    for k in 0..read_i32(G_CLUB_COUNT).max(0) as usize {
-        let club = club_at(k as isize);
+    for k in 0..read_i32(G_CLUB_COUNT).max(0) as u32 {
+        let club = club_at(k as i32);
         if club.nation().is_null() {
             continue;
         }
@@ -3460,10 +3460,10 @@ pub(crate) unsafe extern "thiscall" fn finance_daily_update(this: usize, today: 
         }
     }
     let mut tomorrow = [0u16; 4];
-    let next = exe::date_add_days(today, &mut tomorrow as *mut [u16; 4] as usize, 1);
+    let next = exe::date_add_days(today, &mut tomorrow as *mut [u16; 4] as u32, 1);
     let month_end = exe::date_get_month(today) != exe::date_get_month(next);
-    for k in 0..read_i32(G_CLUB_COUNT).max(0) as usize {
-        let club = club_at(k as isize);
+    for k in 0..read_i32(G_CLUB_COUNT).max(0) as u32 {
+        let club = club_at(k as i32);
         if exe::database_is_national_team(club) != 0 {
             return;
         }
@@ -3481,18 +3481,18 @@ pub(crate) unsafe extern "thiscall" fn finance_daily_update(this: usize, today: 
 /// Comparer for `finance_daily_update`: only the original runs (the pass sends news, fixes contracts and runs every
 /// club's finance events). On a month end it checks what no later call undoes: the last club that the month pass
 /// reaches has its month block (`finance::MONTH_PLAYERS_BOUGHT`, 0x50 bytes) zeroed.
-pub(crate) unsafe extern "thiscall" fn compare_finance_daily_update(this: usize, today: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_FINANCE_DAILY_UPDATE);
+pub(crate) unsafe extern "thiscall" fn compare_finance_daily_update(this: u32, today: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_FINANCE_DAILY_UPDATE as u32);
     let (start_day, start_year) = (read_i16(G_GAME_START_DATE), read_u16(G_GAME_START_DATE + 2));
     let (day, year) = (read_i16(today), read_u16(today + 2));
     let mut tomorrow = [0u16; 4];
-    let next = exe::date_add_days(today, &mut tomorrow as *mut [u16; 4] as usize, 1);
+    let next = exe::date_add_days(today, &mut tomorrow as *mut [u16; 4] as u32, 1);
     if start_year > year || (start_year == year && start_day > day) || exe::date_get_month(today) == exe::date_get_month(next) {
         return o(this, today);
     }
     let mut last = None;
-    for k in 0..read_i32(G_CLUB_COUNT).max(0) as usize {
-        let club = club_at(k as isize);
+    for k in 0..read_i32(G_CLUB_COUNT).max(0) as u32 {
+        let club = club_at(k as i32);
         if exe::database_is_national_team(club) != 0 {
             break;
         }
@@ -3526,7 +3526,7 @@ pub(crate) unsafe extern "thiscall" fn compare_finance_daily_update(this: usize,
 /// under 5750, else v × 8 - 10000 in band 1 or (v - 1250) × 10; any other the same from 750 and 6000; else 0.
 /// Without a club: the error box (finance.CPP 0x8e) and the game ends.
 /// Original: `Finance::init_for_club` (0x5961d0, fin_prm.cpp (finance.CPP), thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn init_for_club(this: usize, club: usize) {
+pub(crate) unsafe extern "thiscall" fn init_for_club(this: u32, club: u32) {
     let (fin, club) = (Finance(this), Club(club));
     if club.is_null() {
         fatal_error_at(0x9c8784, 0x8e);
@@ -3540,7 +3540,7 @@ pub(crate) unsafe extern "thiscall" fn init_for_club(this: usize, club: usize) {
         return;
     }
     let comps = read_usize(G_COMP_OBJECT_TABLE);
-    let has_object = |c: Competition| !c.is_null() && comps != 0 && read_usize(comps + read_i32(c.addr()) as usize * 4) != 0;
+    let has_object = |c: Competition| !c.is_null() && comps != 0 && read_usize(comps + read_i32(c.addr()) as u32 * 4) != 0;
     if club.professional_status() == 3 && (has_object(club.division()) || has_object(club.reserve_division())) {
         club.set_professional_status(2);
     }
@@ -3568,7 +3568,7 @@ pub(crate) unsafe extern "thiscall" fn init_for_club(this: usize, club: usize) {
 /// (`FinanceTable::load_from_save`); when that fails, or for a new game, each club's record is set up
 /// (`Finance::init_for_club`), in club order. Returns `this`.
 /// Original: `FinanceTable::FinanceTable` (0x59a370, fin_prm.cpp (finance.CPP), thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn new_finance_table(this: usize, save: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn new_finance_table(this: u32, save: u32) -> u32 {
     find_game_cd(0x59a3c3, 0x59a406);
     let count = read_i32(G_CLUB_COUNT);
     let mem = exe::crt_operator_new((count as u32).wrapping_mul(FINANCE_SIZE as u32).wrapping_add(4));
@@ -3586,8 +3586,8 @@ pub(crate) unsafe extern "thiscall" fn new_finance_table(this: usize, save: usiz
     if save != 0 && load_from_save(this, save) != 0 {
         return this;
     }
-    for k in 0..read_i32(G_CLUB_COUNT).max(0) as usize {
-        init_for_club(table + k * FINANCE_SIZE, club_at(k as isize).addr());
+    for k in 0..read_i32(G_CLUB_COUNT).max(0) as u32 {
+        init_for_club(table + k * FINANCE_SIZE, club_at(k as i32).addr());
     }
     this
 }
@@ -3611,9 +3611,9 @@ pub(crate) unsafe extern "thiscall" fn new_finance_table(this: usize, save: usiz
 /// when only converting places, else 1), and an all-seater requirement makes the seating the whole capacity. The
 /// mandatory way does it without asking.
 /// Original: `Finance::upgrade_stadium_for_league` (0x599e00, fin_prm.cpp (finance.CPP), thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn upgrade_stadium_for_league(this: usize, min_seats: i32, min_capacity: i32, comp: u32, optional: u8) -> u8 {
+pub(crate) unsafe extern "thiscall" fn upgrade_stadium_for_league(this: u32, min_seats: i32, min_capacity: i32, comp: u32, optional: u8) -> u8 {
     let fin = Finance(this);
-    let club = club_at(fin.club_id() as isize);
+    let club = club_at(fin.club_id() as i32);
     if exe::database_is_national_team(club) != 0 {
         return 0;
     }
@@ -3682,7 +3682,7 @@ pub(crate) unsafe extern "thiscall" fn upgrade_stadium_for_league(this: usize, m
     add_to_i32(fin.addr() + finance::SEASON_GROUND_COSTS, cost);
     add_i32_to_balance(fin.addr(), cost.wrapping_neg());
     let kind = if converted as i16 != 0 && more == 0 { 0 } else { 1 };
-    let news: unsafe extern "thiscall" fn(usize, u32, u32, u32) = core::mem::transmute(FN_FINANCE_POST_GROUND_UPGRADE_PLANS_NEWS);
+    let news: unsafe extern "thiscall" fn(u32, u32, u32, u32) = core::mem::transmute(FN_FINANCE_POST_GROUND_UPGRADE_PLANS_NEWS as usize);
     news(read_usize(G_FINANCE_TABLE), fin.club_id() as u32, comp, kind);
     if min_seats == min_capacity {
         let s = club.stadium();
@@ -3693,9 +3693,9 @@ pub(crate) unsafe extern "thiscall" fn upgrade_stadium_for_league(this: usize, m
 
 /// Comparer for `init_for_club`: side by side on the finance record, the club's professional status and the random
 /// state (the copy without counting the draws). Without a club only the original runs (it ends the game).
-pub(crate) unsafe extern "thiscall" fn compare_init_for_club(this: usize, club: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_init_for_club(this: u32, club: u32) {
     let club = Club(club);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_INIT_FOR_CLUB);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_INIT_FOR_CLUB as u32);
     if club.is_null() {
         return o(this, club.addr());
     }
@@ -3707,8 +3707,8 @@ pub(crate) unsafe extern "thiscall" fn compare_init_for_club(this: usize, club: 
 
 /// Comparer for `new_finance_table`: only the original runs (it allocates the table and draws each club's balance);
 /// it checks the table it leaves: one record per club, the count in front.
-pub(crate) unsafe extern "thiscall" fn compare_new_finance_table(this: usize, save: usize) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_NEW_FINANCE_TABLE)(this, save);
+pub(crate) unsafe extern "thiscall" fn compare_new_finance_table(this: u32, save: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_NEW_FINANCE_TABLE as u32)(this, save);
     let table = read_usize(this);
     SCOREBOARD.record(r == this && table != 0 && read_i32(table - 4) == read_i32(G_CLUB_COUNT),
         || format!("new_finance_table(save {:#x}): table {:#x}, count {}", save, table, if table != 0 { read_i32(table - 4) } else { -1 }));
@@ -3718,9 +3718,9 @@ pub(crate) unsafe extern "thiscall" fn compare_new_finance_table(this: usize, sa
 /// Comparer for `upgrade_stadium_for_league`: side by side on the finance record, the stadium, the chairman's
 /// resources and the random state (the copy without counting the draws), with the result. The plans news goes only to
 /// a human manager: with one (or a national team, or no stadium) only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_upgrade_stadium_for_league(this: usize, min_seats: i32, min_capacity: i32, comp: u32, optional: u8) -> u8 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, i32, i32, u32, u8) -> u8>(IDX_UPGRADE_STADIUM_FOR_LEAGUE);
-    let club = club_at(Finance(this).club_id() as isize);
+pub(crate) unsafe extern "thiscall" fn compare_upgrade_stadium_for_league(this: u32, min_seats: i32, min_capacity: i32, comp: u32, optional: u8) -> u8 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, i32, i32, u32, u8) -> u8>(IDX_UPGRADE_STADIUM_FOR_LEAGUE as u32);
+    let club = club_at(Finance(this).club_id() as i32);
     let stadium = club.stadium();
     if stadium.is_null() || exe::database_is_national_team(club) != 0 || fin_prm_has_human_manager(club) {
         return o(this, min_seats, min_capacity, comp, optional);
@@ -3744,7 +3744,7 @@ pub(crate) unsafe extern "thiscall" fn compare_upgrade_stadium_for_league(this: 
 }
 
 /// The club's finance record in the finance table `this`: the k-th one, in club order.
-pub(crate) unsafe fn finance_at(this: usize, k: usize) -> Finance {
+pub(crate) unsafe fn finance_at(this: u32, k: u32) -> Finance {
     Finance(read_usize(this).wrapping_add(k.wrapping_mul(FINANCE_SIZE)))
 }
 
@@ -3767,17 +3767,17 @@ pub(crate) unsafe fn club_has_finances(club: Club) -> bool {
 /// The two stadium moves of 16/05/2004: Brighton to the first stadium named "Falmer" (6 letters) and Everton to the
 /// first not yet built (`stadium::CAPACITY` below -10000) named "Kings Do" (8 letters), each only when the key club
 /// exists and is not there already.
-pub(crate) unsafe fn finance_stadium_moves(today: usize) {
+pub(crate) unsafe fn finance_stadium_moves(today: u32) {
     let brighton = read_i32(0x9d025c); // the Brighton and Hove Albion key
     let everton = read_i32(G_KEY_CLUB_EVERTON);
     if brighton == -1 || everton == -1 {
         return;
     }
     let (count, stadiums) = (read_i32(G_STADIUM_COUNT), read_usize(G_STADIUM_TABLE));
-    let stadium_at = |k: i32| Stadium(stadiums.wrapping_add((k as usize).wrapping_mul(stadium::SIZE)));
+    let stadium_at = |k: i32| Stadium(stadiums.wrapping_add((k as u32).wrapping_mul(stadium::SIZE)));
     let falmer = (0..count).find(|&k| exe::crt_strncmp(stadium_at(k).addr() + stadium::NAME, 0x9c87c8, 6) == 0); // "Falmer"
     if let Some(k) = falmer {
-        let club = club_at(brighton as isize);
+        let club = club_at(brighton as i32);
         if read_i32(club.stadium().addr()) != k {
             club.set_own_stadium(1);
             club.set_stadium(stadium_at(k));
@@ -3787,7 +3787,7 @@ pub(crate) unsafe fn finance_stadium_moves(today: usize) {
     }
     let kings_dock = (0..count).find(|&k| stadium_at(k).capacity() < -10000 && exe::crt_strncmp(stadium_at(k).addr() + stadium::NAME, 0x9c87bc, 8) == 0); // "Kings Dock"
     if let Some(k) = kings_dock {
-        let club = club_at(everton as isize);
+        let club = club_at(everton as i32);
         let old = club.stadium();
         if read_i32(old.addr()) != k {
             club.set_own_stadium(1);
@@ -3807,22 +3807,22 @@ pub(crate) unsafe fn finance_stadium_moves(today: usize) {
 /// step's minimum), the minimum and maximum attendances are set, the manager gets the news 0x177f (slots: 0 the club,
 /// 1 the stadium's city, 2 the stadium) and the home fixtures of `fixtures_club` from today to day 200 of next year
 /// move to the new stadium (`FIXTURE_MANAGER::remove_fixture`, stadium and its id, `add_fixture` with 1).
-pub(crate) unsafe fn finance_move_to_new_stadium(club: Club, steps: [(i32, i32, i32); 3], min: i32, max: i32, fixtures_club: i32, today: usize) {
+pub(crate) unsafe fn finance_move_to_new_stadium(club: Club, steps: [(i32, i32, i32); 3], min: i32, max: i32, fixtures_club: i32, today: u32) {
     let rep = club.reputation() as i32;
     let &(_, add, floor) = steps.iter().find(|s| rep > s.0).unwrap_or(&steps[2]);
     club.set_attendance(club.attendance().wrapping_add(add).max(floor));
     club.set_min_attendance(min);
     club.set_max_attendance(max);
     let stadium = club.stadium();
-    let mut item = [0u8; NEWS_NEWS_ITEM_SIZE + 1];
-    let it = item.as_mut_ptr() as usize;
+    let mut item = [0u8; (NEWS_NEWS_ITEM_SIZE + 1) as usize];
+    let it = item.as_mut_ptr() as u32;
     exe::new_newsitem(it, 0x177f, 0);
     exe::newsitem_set_slot(it, 0, read_u32(club.addr()));
     exe::newsitem_set_slot(it, 1, read_u32(stadium.city()));
     exe::newsitem_set_slot(it, 2, read_u32(stadium.addr()));
     exe::news_send_to_club_manager(read_usize(G_NEWS), it, club);
     let mut list = [0u8; 0x10];
-    let l = list.as_mut_ptr() as usize;
+    let l = list.as_mut_ptr() as u32;
     exe::new_llist(l);
     let (day, year) = (read_u16(today) as u32, read_u16(today + 2) as u32);
     // simplification: the original pushes day and year with whatever its registers held above the low word
@@ -3836,7 +3836,7 @@ pub(crate) unsafe fn finance_move_to_new_stadium(club: Club, steps: [(i32, i32, 
         if f.home_club() == club {
             exe::fixture_manager_remove_fixture(read_usize(G_FIXTURE_MANAGER), f);
             f.set_stadium(club.stadium().addr());
-            f.set_stadium_id((read_i32(club.stadium().addr())) as usize);
+            f.set_stadium_id((read_i32(club.stadium().addr())) as u32);
             exe::fixture_manager_add_fixture(read_usize(G_FIXTURE_MANAGER), f, 1);
         }
     }
@@ -3880,7 +3880,7 @@ pub(crate) unsafe fn finance_clamp_balance(club: Club, fin: Finance) {
 /// wages, out of the balance); the weekly merchandising comes in; while the season is still to start
 /// (`finance_get_days_to_season_start`) season tickets are sold with the days passed, else the tickets sold and the
 /// sales step go back to 0.
-pub(crate) unsafe fn finance_weekly_pass(this: usize, club: Club, fin: Finance) {
+pub(crate) unsafe fn finance_weekly_pass(this: u32, club: Club, fin: Finance) {
     update_wage_bill(fin.addr());
     let wages = fin.wage_bill();
     add_to_i32(fin.addr() + finance::SEASON_WAGES, wages);
@@ -3904,7 +3904,7 @@ pub(crate) unsafe fn finance_weekly_pass(this: usize, club: Club, fin: Finance) 
 /// maintenance (`finance_ground_maintenance`), the finance events of the month (`FinanceTable::process_club_finance_events`
 /// with 1) and the month rollover: the month block (`finance::MONTH_PLAYERS_BOUGHT`, 0x50 bytes) is copied to last
 /// month's (+0x20) and zeroed.
-pub(crate) unsafe fn finance_month_end(this: usize, club: Club, fin: Finance) {
+pub(crate) unsafe fn finance_month_end(this: u32, club: Club, fin: Finance) {
     let mut b_team: u32 = 0;
     if exe::club_get_linked_b_team(club, &mut b_team, 1) != 0 && b_team == 0 {
         return;
@@ -3934,7 +3934,7 @@ pub(crate) unsafe fn finance_month_end(this: usize, club: Club, fin: Finance) {
         (t - 12).wrapping_mul(4000)
     };
     finance_add_ground_cost(fin, training);
-    let division_id = read_i32(club.division().addr()) as usize;
+    let division_id = read_i32(club.division().addr()) as u32;
     if read_usize(read_usize(G_COMP_OBJECT_TABLE) + division_id * 4) == 0 {
         let v = ftol(rep.wrapping_mul(club.attendance()) as f64 * read_f64(rdata::F64_0_005));
         add_to_i32(fin.addr() + finance::SEASON_GATE_RECEIPTS, v);
@@ -3961,10 +3961,10 @@ pub(crate) unsafe fn finance_month_end(this: usize, club: Club, fin: Finance) {
 /// finance events, weekly with a chance of 1 in max((11000 - reputation) / 1000, 10)
 /// (`FinanceTable::process_club_finance_events`). A club below 4250 of reputation in a division without a competition
 /// object (id from 1 to the club competition count - 2) is left out.
-pub(crate) unsafe fn finance_daily_events(this: usize, club: Club, fin: Finance) {
+pub(crate) unsafe fn finance_daily_events(this: u32, club: Club, fin: Finance) {
     let comps = read_usize(G_COMP_OBJECT_TABLE);
     let id = read_i32(club.division().addr());
-    if comps != 0 && id > 0 && id < read_i32(G_CLUB_COMP_COUNT) - 1 && club.reputation() < 4250 && read_usize(comps + id as usize * 4) == 0 {
+    if comps != 0 && id > 0 && id < read_i32(G_CLUB_COMP_COUNT) - 1 && club.reputation() < 4250 && read_usize(comps + id as u32 * 4) == 0 {
         return;
     }
     if matches!(fin.crisis_state(), 1 | 2) {
@@ -3978,7 +3978,7 @@ pub(crate) unsafe fn finance_daily_events(this: usize, club: Club, fin: Finance)
 /// reputation, from -450000 to 27500000): row reputation / 500 - 1, at least 0.
 pub(crate) unsafe fn starting_balance_base(reputation: i16) -> f64 {
     let row = ((reputation as i32 / 500) as u8).wrapping_sub(1) as i8;
-    read_f64(0x9c8290 + row.max(0) as usize * 8)
+    read_f64(0x9c8290 + row.max(0) as u32 * 8)
 }
 
 /// The starting balance (before truncation): see `init_for_club`.
@@ -4005,7 +4005,7 @@ pub(crate) unsafe fn starting_balance(fin: Finance, club: Club) -> f64 {
             let n = (nation.state_of_development() as i8 as f64).clamp(read_f64(rdata::F64_1), read_f64(rdata::F64_3));
             let standard = nation.league_standard() as i8 as i32;
             b = (standard.wrapping_mul(standard) as f64 * read_f64(rdata::F64_0_05263157895)) * (b * read_f64(rdata::F64_0_05)) / n;
-            let own = club_at(fin.club_id() as isize).reputation() as i32;
+            let own = club_at(fin.club_id() as i32).reputation() as i32;
             let most = ftol(own.wrapping_mul(own) as f64 * read_f64(rdata::F64_0_5)) as f64;
             if b > most {
                 b = most;
@@ -4269,9 +4269,9 @@ pub(crate) unsafe fn finance_ground_maintenance(club: Club, fin: Finance) {
 /// The stadium's capacity factor of a professional club that owns its ground, by the financial state
 /// (`finance::CRISIS_STATE`) and the capacity steps 70000, 50000, 27500, 21000 and 10000 (0 = None: the capacity as it
 /// is).
-pub(crate) unsafe fn finance_ground_factor(state: u8, capacity: i32) -> Option<usize> {
+pub(crate) unsafe fn finance_ground_factor(state: u8, capacity: i32) -> Option<u32> {
     let step = [70000, 50000, 27500, 21000, 10000].iter().position(|&s| capacity > s).unwrap_or(5);
-    let row: [usize; 6] = match state {
+    let row: [u32; 6] = match state {
         0 => [0x96a700, 0x968fa8, 0x96a6f8, 0x96a5a8, 0, 0x96a678], // 1.425 1.375 1.325 1.125 (1) 0.875
         1 => [0x96a6f8, 0x96a6f0, 0x96a6e0, 0x96a6d8, 0x969520, 0x96a6a0], // 1.325 1.275 1.225 0.975 0.85 0.725
         _ => [0x968fa8, 0x96a6f8, 0x96a6f0, 0x968fa0, 0x9689d8, 0x96a6e8], // 1.375 1.325 1.275 1.025 0.9 0.775
@@ -4280,22 +4280,22 @@ pub(crate) unsafe fn finance_ground_factor(state: u8, capacity: i32) -> Option<u
 }
 
 /// The size of a club's finance record in the finance table (`[G_FINANCE_TABLE]`, one per club, by club id).
-pub(crate) const FINANCE_SIZE: usize = 0x167;
+pub(crate) const FINANCE_SIZE: u32 = 0x167;
 
 /// `finance_post_ground_upgrade_plans_news(club id, competition, kind)` (0x5a0410, thiscall on the finance table, ret
 /// 0xc): the manager's news that the board plans the ground works a competition requires.
-pub(crate) const FN_FINANCE_POST_GROUND_UPGRADE_PLANS_NEWS: usize = 0x5a0410;
+pub(crate) const FN_FINANCE_POST_GROUND_UPGRADE_PLANS_NEWS: u32 = 0x5a0410;
 
 /// Destroys the Finnish Premier Division (`drop_plain_league` with the vtable 0x96a4c0).
 /// Original: `FinPrm::~FinPrm` (0x595420, fin_prm.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_fin_prm(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_fin_prm(this: u32) {
     covered!("cx10_1 finnish premier destroyed");
     drop_plain_league((League(this)).addr(), 0x96a4c0);
 }
 
 /// The scalar deleting destructor of the Finnish Premier Division (`delete_through`).
 /// Original: `FinPrm::scalar_deleting_destructor` (0x595400, fin_prm.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_fin_prm(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_fin_prm(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x595420)
 }
 
@@ -4303,7 +4303,7 @@ pub(crate) unsafe extern "thiscall" fn delete_fin_prm(this: usize, flags: u32) -
 /// the operator delete, its pointer left as it is. The original first runs the CRT vector destructor iterator over the
 /// records with Finance::~Finance (0x5a8f60), an empty body: the copy does not call it.
 /// Original: `FinanceTable::~FinanceTable` (0x59a5a0, fin_prm.cpp (finance.CPP), thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_finance_table(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_finance_table(this: u32) {
     let records = read_usize(this);
     if records != 0 {
         exe::crt_operator_delete(records - 4);
@@ -4311,16 +4311,16 @@ pub(crate) unsafe extern "thiscall" fn drop_finance_table(this: usize) {
 }
 
 /// Comparers of the destructors: they free memory (they cannot run twice); only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_drop_fin_prm(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_FIN_PRM)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_fin_prm(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_FIN_PRM as u32)(this)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_fin_prm(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_FIN_PRM)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_fin_prm(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_FIN_PRM as u32)(this, flags)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_finance_table(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_FINANCE_TABLE)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_finance_table(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_FINANCE_TABLE as u32)(this)
 }
 
 /// Posts the board finance news 0x1779 (slots: 0 the club id, 1 `amount`, 2 `budget`, 3 `kind` as a signed byte).
@@ -4333,7 +4333,7 @@ pub(crate) unsafe extern "thiscall" fn compare_drop_finance_table(this: usize) {
 /// push 0x1779 -> thiscall, ret 8), `exe::newsitem_set_slot` (2 pushes -> thiscall, ret 8), the two senders (ecx =
 /// `[G_NEWS]`; 2 pushes -> thiscall, ret 8).
 /// Original: `finance_post_finance_boost_news` (0x59f300, fin_prm.cpp (finance.CPP), thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn finance_post_finance_boost_news(_this: usize, club: usize, amount: u32, budget: u32, kind: u32) {
+pub(crate) unsafe extern "thiscall" fn finance_post_finance_boost_news(_this: u32, club: u32, amount: u32, budget: u32, kind: u32) {
     let club = Club(club);
     let kind = kind as u8 as i8;
     let mut n = [0u8; 0xe0];
@@ -4359,7 +4359,7 @@ pub(crate) unsafe extern "thiscall" fn finance_post_finance_boost_news(_this: us
 /// (`process_club_finance_events`, squeeze above 50). `exe::new_newsitem`, `exe::newsitem_set_slot` and
 /// `exe::news_send_to_club_manager` as in the boost news.
 /// Original: `finance_post_stand_closed_news` (0x59f900, fin_prm.cpp (finance.CPP), thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn finance_post_stand_closed_news(_this: usize, club: usize, seats: u32, kind: u32) {
+pub(crate) unsafe extern "thiscall" fn finance_post_stand_closed_news(_this: u32, club: u32, seats: u32, kind: u32) {
     let club = Club(club);
     let mut n = [0u8; 0xe0];
     let p = finance_news_item(&mut n, 0x177a, read_u32(club.addr()));
@@ -4376,7 +4376,7 @@ pub(crate) unsafe extern "thiscall" fn finance_post_stand_closed_news(_this: usi
 /// SEH frame only for the local news item, no destructor on the normal path. Called from the week's finance events
 /// (`process_club_finance_events`, finance band -2). `exe::utils_random` (push 2; add esp, 4 -> cdecl).
 /// Original: `finance_post_financial_crisis_news` (0x59fc60, fin_prm.cpp (finance.CPP), thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn finance_post_financial_crisis_news(_this: usize, club: usize) {
+pub(crate) unsafe extern "thiscall" fn finance_post_financial_crisis_news(_this: u32, club: u32) {
     covered!("cx10_5 financial crisis news");
     let mut n = [0u8; 0xe0];
     let p = finance_news_item(&mut n, 0x177b, read_u32(club));
@@ -4386,16 +4386,16 @@ pub(crate) unsafe extern "thiscall" fn finance_post_financial_crisis_news(_this:
 }
 
 /// Comparers: the posters send news (they cannot run twice); only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_finance_post_finance_boost_news(this: usize, club: usize, amount: u32, budget: u32, kind: u32) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32)>(IDX_FINANCE_POST_FINANCE_BOOST_NEWS)(this, club, amount, budget, kind)
+pub(crate) unsafe extern "thiscall" fn compare_finance_post_finance_boost_news(this: u32, club: u32, amount: u32, budget: u32, kind: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32)>(IDX_FINANCE_POST_FINANCE_BOOST_NEWS as u32)(this, club, amount, budget, kind)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_finance_post_stand_closed_news(this: usize, club: usize, seats: u32, kind: u32) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32)>(IDX_FINANCE_POST_STAND_CLOSED_NEWS)(this, club, seats, kind)
+pub(crate) unsafe extern "thiscall" fn compare_finance_post_stand_closed_news(this: u32, club: u32, seats: u32, kind: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_FINANCE_POST_STAND_CLOSED_NEWS as u32)(this, club, seats, kind)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_finance_post_financial_crisis_news(this: usize, club: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_FINANCE_POST_FINANCIAL_CRISIS_NEWS)(this, club)
+pub(crate) unsafe extern "thiscall" fn compare_finance_post_financial_crisis_news(this: u32, club: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_FINANCE_POST_FINANCIAL_CRISIS_NEWS as u32)(this, club)
 }
 
 /// Posts the news 0x1783 that the club's bankers are satisfied (slot 0 the club id) to the club's manager.
@@ -4405,13 +4405,13 @@ pub(crate) unsafe extern "thiscall" fn compare_finance_post_financial_crisis_new
 /// `exe::newsitem_set_slot` (thiscall, ret 8), `exe::news_send_to_club_manager` (ecx = `[G_NEWS]`; push club; push
 /// &local -> thiscall, ret 8) with the club of the id (`club_at`).
 /// Original: `finance_post_receivers_appeased_news` (0x5a02f0, fin_prm.cpp (finance.CPP), thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn finance_post_receivers_appeased_news(_this: usize, club_id: u32) {
+pub(crate) unsafe extern "thiscall" fn finance_post_receivers_appeased_news(_this: u32, club_id: u32) {
     covered!("cx10_6 receivers appeased news");
     let mut n = [0u8; 0xe0];
-    let p = n.as_mut_ptr() as usize;
+    let p = n.as_mut_ptr() as u32;
     exe::new_newsitem(p, 0x1783, 0);
     exe::newsitem_set_slot(p, 0, club_id);
-    exe::news_send_to_club_manager(read_usize(G_NEWS), p, club_at(club_id as i32 as isize));
+    exe::news_send_to_club_manager(read_usize(G_NEWS), p, club_at(club_id as i32 as i32));
 }
 
 /// Posts the news 0x1780 that the board plans to enlarge or redevelop the ground so the club can enter a competition
@@ -4420,24 +4420,24 @@ pub(crate) unsafe extern "thiscall" fn finance_post_receivers_appeased_news(_thi
 /// SEH frame only for the local news item, no destructor on the normal path. Called twice from the stadium upgrade for
 /// a league's minimums (`Finance::upgrade_stadium_for_league`, 0x599e00). Calls as in the receivers news.
 /// Original: `finance_post_ground_upgrade_plans_news` (0x5a0410, fin_prm.cpp (finance.CPP), thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn finance_post_ground_upgrade_plans_news(_this: usize, club_id: u32, comp: u32, kind: u32) {
+pub(crate) unsafe extern "thiscall" fn finance_post_ground_upgrade_plans_news(_this: u32, club_id: u32, comp: u32, kind: u32) {
     let mut n = [0u8; 0xe0];
-    let p = n.as_mut_ptr() as usize;
+    let p = n.as_mut_ptr() as u32;
     exe::new_newsitem(p, 0x1780, 0);
     exe::newsitem_set_slot(p, 0, club_id);
     exe::newsitem_set_slot(p, 1, comp);
     exe::newsitem_set_slot(p, 2, kind as u8 as i8 as i32 as u32);
-    exe::news_send_to_club_manager(read_usize(G_NEWS), p, club_at(club_id as i32 as isize));
+    exe::news_send_to_club_manager(read_usize(G_NEWS), p, club_at(club_id as i32 as i32));
 }
 
 /// Comparers: the posters send news (they cannot run twice), only the original runs; the constructor side by side,
 /// the original on the record and the copy on a local 16-byte record (the Date's 8 bytes and the return).
-pub(crate) unsafe extern "thiscall" fn compare_finance_post_receivers_appeased_news(this: usize, club_id: u32) {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32)>(IDX_FINANCE_POST_RECEIVERS_APPEASED_NEWS)(this, club_id)
+pub(crate) unsafe extern "thiscall" fn compare_finance_post_receivers_appeased_news(this: u32, club_id: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_FINANCE_POST_RECEIVERS_APPEASED_NEWS as u32)(this, club_id)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_finance_post_ground_upgrade_plans_news(this: usize, club_id: u32, comp: u32, kind: u32) {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32)>(IDX_FINANCE_POST_GROUND_UPGRADE_PLANS_NEWS)(this, club_id, comp, kind)
+pub(crate) unsafe extern "thiscall" fn compare_finance_post_ground_upgrade_plans_news(this: u32, club_id: u32, comp: u32, kind: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_FINANCE_POST_GROUND_UPGRADE_PLANS_NEWS as u32)(this, club_id, comp, kind)
 }
 
 /// Writes the headline or the body of the news that the safety inspector closed part of the ground (slots: 1 the
@@ -4452,7 +4452,7 @@ pub(crate) unsafe extern "thiscall" fn compare_finance_post_ground_upgrade_plans
 /// Defect of the original: without a stadium (id -1) the body reads the seating of the record before the stadium table
 /// (`[G_STADIUM_TABLE] - 0xe`) and prints the kind (1) as the remaining seating.
 /// Original: `FinanceTable::write_stand_closed_news_text` (0x59f9c0, fin_prm.cpp (finance.CPP), thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn write_stand_closed_news_text(_this: usize, news: usize, full: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn write_stand_closed_news_text(_this: u32, news: u32, full: u32, out: u32) {
     let fmt = news_text_format();
     finance_news_text(out, |buf| {
         if full == 0 {
@@ -4467,7 +4467,7 @@ pub(crate) unsafe extern "thiscall" fn write_stand_closed_news_text(_this: usize
         let seats = exe::newsitem_get_slot(news, 2) as i32;
         let kind = exe::newsitem_get_slot(news, 3) as u8 as i8 as i32;
         if stadium_id != -1 {
-            let s = Stadium(read_usize(G_STADIUM_TABLE).wrapping_add((stadium_id as isize as usize).wrapping_mul(stadium::SIZE)));
+            let s = Stadium(read_usize(G_STADIUM_TABLE).wrapping_add((stadium_id as i32 as u32).wrapping_mul(stadium::SIZE)));
             if kind != 0 {
                 if s.seating_capacity() != 0 {
                     fmt(buf, 0x9c9250, seats); // the west stand, seating reduced by <seats>
@@ -4501,7 +4501,7 @@ pub(crate) unsafe extern "thiscall" fn write_stand_closed_news_text(_this: usize
 /// on hold for lack of funding, other the planning permission denied; else the training plans cancelled for lack of
 /// funds. Both slots are read for the headline too. No links.
 /// Original: `FinanceTable::write_works_cancelled_news_text` (0x59fb90, fin_prm.cpp (finance.CPP), thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn write_works_cancelled_news_text(_this: usize, news: usize, full: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn write_works_cancelled_news_text(_this: u32, news: u32, full: u32, out: u32) {
     let fmt = news_text_format();
     let subject = exe::newsitem_get_slot(news, 1) as i32;
     let reason = exe::newsitem_get_slot(news, 2) as i32;
@@ -4532,10 +4532,10 @@ pub(crate) unsafe extern "thiscall" fn write_works_cancelled_news_text(_this: us
 /// Defect of the original: a wording other than 0 or 1 formats nothing and the text is whatever its stack buffer held
 /// (the wording is random(2), so it never happens); the copy leaves it empty.
 /// Original: `FinanceTable::write_financial_crisis_news_text` (0x59fcf0, fin_prm.cpp (finance.CPP), thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn write_financial_crisis_news_text(_this: usize, news: usize, full: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn write_financial_crisis_news_text(_this: u32, news: u32, full: u32, out: u32) {
     let fmt = news_text_format();
-    let mut text = [0u8; FINANCE_TEXT_SIZE];
-    let buf = text.as_mut_ptr() as usize;
+    let mut text = [0u8; FINANCE_TEXT_SIZE as usize];
+    let buf = text.as_mut_ptr() as u32;
     if full == 0 {
         if exe::newsitem_get_slot(news, 1) as u16 != 0 {
             fmt(buf, 0x9c96a4); // "Receivers called in"
@@ -4551,26 +4551,26 @@ pub(crate) unsafe extern "thiscall" fn write_financial_crisis_news_text(_this: u
             1 => fmt(buf, 0x9c95c4, g, g, name), // the receivers appointed
             _ => 0,
         };
-        let club = club_at(id as i32 as isize);
+        let club = club_at(id as i32 as i32);
         exe::text_add_link(out, (club.addr() + club::NAME) as *const u8, 0x7d5, club);
     }
     exe::text_set_string(out, buf as *const u8);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_write_stand_closed_news_text(this: usize, news: usize, full: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_STAND_CLOSED_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_stand_closed_news_text(this: u32, news: u32, full: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_STAND_CLOSED_NEWS_TEXT as u32);
     compare_text_writer(out, || o(this, news, full, out), |t| write_stand_closed_news_text(this, news, full, t),
         || format!("write_stand_closed_news_text(news {:#x}, full {})", news, full));
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_write_works_cancelled_news_text(this: usize, news: usize, full: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_WORKS_CANCELLED_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_works_cancelled_news_text(this: u32, news: u32, full: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_WORKS_CANCELLED_NEWS_TEXT as u32);
     compare_text_writer(out, || o(this, news, full, out), |t| write_works_cancelled_news_text(this, news, full, t),
         || format!("write_works_cancelled_news_text(news {:#x}, full {})", news, full));
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_write_financial_crisis_news_text(this: usize, news: usize, full: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_FINANCIAL_CRISIS_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_financial_crisis_news_text(this: u32, news: u32, full: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_FINANCIAL_CRISIS_NEWS_TEXT as u32);
     compare_text_writer(out, || o(this, news, full, out), |t| write_financial_crisis_news_text(this, news, full, t),
         || format!("write_financial_crisis_news_text(news {:#x}, full {})", news, full));
 }
@@ -4582,7 +4582,7 @@ pub(crate) unsafe extern "thiscall" fn compare_write_financial_crisis_news_text(
 /// the PLC flag picks between two calls with the same line, so it changes nothing. No links. The text goes through a
 /// local buffer (`FINANCE_TEXT_SIZE`).
 /// Original: `FinanceTable::write_dividend_news_text` (0x59feb0, fin_prm.cpp (finance.CPP), thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn write_dividend_news_text(_this: usize, news: usize, full: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn write_dividend_news_text(_this: u32, news: u32, full: u32, out: u32) {
     let fmt = news_text_format();
     finance_news_text(out, |buf| {
         if full == 0 {
@@ -4592,7 +4592,7 @@ pub(crate) unsafe extern "thiscall" fn write_dividend_news_text(_this: usize, ne
         let amount = exe::newsitem_get_slot(news, 1);
         let _plc = exe::newsitem_get_slot(news, 2) as u8;
         let mut money = [0u8; 0x3e8];
-        let mp = money.as_mut_ptr() as usize;
+        let mp = money.as_mut_ptr() as u32;
         exe::cash_format_money(mp, 0x3e8, exe::cash_get_display_amount(&amount, 4), 4);
         fmt(buf, 0x9c96b8, mp); // "The board have announced dividends totalling <amount> ..."
     });
@@ -4608,7 +4608,7 @@ pub(crate) unsafe extern "thiscall" fn write_dividend_news_text(_this: usize, ne
 /// Defect of the original: a body kind outside 1..8 formats nothing and the text is whatever its stack buffer held; the
 /// copy leaves it empty.
 /// Original: `FinanceTable::write_stadium_works_news_text` (0x5a0050, fin_prm.cpp (finance.CPP), thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn write_stadium_works_news_text(_this: usize, news: usize, full: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn write_stadium_works_news_text(_this: u32, news: u32, full: u32, out: u32) {
     let fmt = news_text_format();
     finance_news_text(out, |buf| {
         if full == 0 {
@@ -4652,7 +4652,7 @@ pub(crate) unsafe extern "thiscall" fn write_stadium_works_news_text(_this: usiz
 /// The headline: "Club relocation plans completed". The body: the club's board (long name) announces the move to its
 /// new stadium (name). No links.
 /// Original: `FinanceTable::write_club_relocation_news_text` (0x5a0230, fin_prm.cpp (finance.CPP), thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn write_club_relocation_news_text(_this: usize, news: usize, full: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn write_club_relocation_news_text(_this: u32, news: u32, full: u32, out: u32) {
     let fmt = news_text_format();
     finance_news_text(out, |buf| {
         if full == 0 {
@@ -4668,20 +4668,20 @@ pub(crate) unsafe extern "thiscall" fn write_club_relocation_news_text(_this: us
     });
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_write_dividend_news_text(this: usize, news: usize, full: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_DIVIDEND_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_dividend_news_text(this: u32, news: u32, full: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_DIVIDEND_NEWS_TEXT as u32);
     compare_text_writer(out, || o(this, news, full, out), |t| write_dividend_news_text(this, news, full, t),
         || format!("write_dividend_news_text(news {:#x}, full {})", news, full));
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_write_stadium_works_news_text(this: usize, news: usize, full: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_STADIUM_WORKS_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_stadium_works_news_text(this: u32, news: u32, full: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_STADIUM_WORKS_NEWS_TEXT as u32);
     compare_text_writer(out, || o(this, news, full, out), |t| write_stadium_works_news_text(this, news, full, t),
         || format!("write_stadium_works_news_text(news {:#x}, full {})", news, full));
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_write_club_relocation_news_text(this: usize, news: usize, full: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_CLUB_RELOCATION_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_club_relocation_news_text(this: u32, news: u32, full: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_CLUB_RELOCATION_NEWS_TEXT as u32);
     compare_text_writer(out, || o(this, news, full, out), |t| write_club_relocation_news_text(this, news, full, t),
         || format!("write_club_relocation_news_text(news {:#x}, full {})", news, full));
 }
@@ -4691,7 +4691,7 @@ pub(crate) unsafe extern "thiscall" fn compare_write_club_relocation_news_text(t
 /// The headline: "Receivers appeased". The body: the club's bankers (long name) let it refuse and negotiate transfer
 /// offers again. No links.
 /// Original: `FinanceTable::write_receivers_appeased_news_text` (0x5a0380, fin_prm.cpp (finance.CPP), thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn write_receivers_appeased_news_text(_this: usize, news: usize, full: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn write_receivers_appeased_news_text(_this: u32, news: u32, full: u32, out: u32) {
     let fmt = news_text_format();
     finance_news_text(out, |buf| {
         if full == 0 {
@@ -4712,7 +4712,7 @@ pub(crate) unsafe extern "thiscall" fn write_receivers_appeased_news_text(_this:
 /// Defect of the original: a kind other than 0 or 1 formats nothing and the text is whatever its stack buffer held; the
 /// copy leaves it empty.
 /// Original: `FinanceTable::write_ground_upgrade_plans_news_text` (0x5a04c0, fin_prm.cpp (finance.CPP), thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn write_ground_upgrade_plans_news_text(_this: usize, news: usize, full: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn write_ground_upgrade_plans_news_text(_this: u32, news: u32, full: u32, out: u32) {
     let fmt = news_text_format();
     finance_news_text(out, |buf| {
         if full == 0 {
@@ -4721,7 +4721,7 @@ pub(crate) unsafe extern "thiscall" fn write_ground_upgrade_plans_news_text(_thi
         }
         let comp_id = exe::newsitem_get_slot(news, 1);
         let kind = exe::newsitem_get_slot(news, 2) as u8 as i8;
-        let comp = read_usize(G_CLUB_COMP_TABLE).wrapping_add((comp_id as i32 as isize as usize).wrapping_mul(0x6b)); // the club competition record size
+        let comp = read_usize(G_CLUB_COMP_TABLE).wrapping_add((comp_id as i32 as i32 as u32).wrapping_mul(0x6b)); // the club competition record size
         let (name, g) = (comp + competition::NAME, read_u8(comp + competition::GENDER_NAME) as i8 as i32 as u32);
         match kind {
             0 => fmt(buf, 0x9c9db4, g, g, name), // redevelop the stadium to enter <comp>
@@ -4731,14 +4731,14 @@ pub(crate) unsafe extern "thiscall" fn write_ground_upgrade_plans_news_text(_thi
     });
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_write_receivers_appeased_news_text(this: usize, news: usize, full: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_RECEIVERS_APPEASED_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_receivers_appeased_news_text(this: u32, news: u32, full: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_RECEIVERS_APPEASED_NEWS_TEXT as u32);
     compare_text_writer(out, || o(this, news, full, out), |t| write_receivers_appeased_news_text(this, news, full, t),
         || format!("write_receivers_appeased_news_text(news {:#x}, full {})", news, full));
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_write_ground_upgrade_plans_news_text(this: usize, news: usize, full: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_GROUND_UPGRADE_PLANS_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_ground_upgrade_plans_news_text(this: u32, news: u32, full: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_GROUND_UPGRADE_PLANS_NEWS_TEXT as u32);
     compare_text_writer(out, || o(this, news, full, out), |t| write_ground_upgrade_plans_news_text(this, news, full, t),
         || format!("write_ground_upgrade_plans_news_text(news {:#x}, full {})", news, full));
 }
@@ -4757,15 +4757,15 @@ pub(crate) unsafe extern "thiscall" fn compare_write_ground_upgrade_plans_news_t
 /// Defect of the original: a kind outside 1 to 7 formats nothing and the text is whatever its stack buffer held (the
 /// kinds the game posts are 1 to 7); the copy leaves it empty.
 /// Original: `FinanceTable::write_finance_boost_news_text` (0x59f3e0, fin_prm.cpp (finance.CPP), thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn write_finance_boost_news_text(_this: usize, news: usize, full: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn write_finance_boost_news_text(_this: u32, news: u32, full: u32, out: u32) {
     let fmt = news_text_format();
-    let mut text = [0u8; FINANCE_TEXT_SIZE];
-    let buf = text.as_mut_ptr() as usize;
+    let mut text = [0u8; FINANCE_TEXT_SIZE as usize];
+    let buf = text.as_mut_ptr() as u32;
     if full == 0 {
         let id = exe::newsitem_get_slot(news, 0);
         let first = exe::newsitem_get_slot(news, 1);
         let kind = exe::newsitem_get_slot(news, 3);
-        let club = club_at(id as i32 as isize);
+        let club = club_at(id as i32 as i32);
         let short = club.addr() + club::SHORT_NAME;
         let g = club.short_gender_name() as i8 as i32 as u32;
         match kind {
@@ -4795,8 +4795,8 @@ pub(crate) unsafe extern "thiscall" fn write_finance_boost_news_text(_this: usiz
         let (mut a, mut b) = ([0u8; 1000], [0u8; 1000]);
         finance_news_money(first, &mut a);
         finance_news_money(second as u32, &mut b);
-        let (a, b) = (a.as_ptr() as usize, b.as_ptr() as usize);
-        let club = club_at(id as i32 as isize);
+        let (a, b) = (a.as_ptr() as u32, b.as_ptr() as u32);
+        let club = club_at(id as i32 as i32);
         let rep = club.reputation() as f64;
         let limit = || ftol(rep * rep * read_f64(rdata::F64_0_025));
         let (name, g) = club_long_name_by_id(id);
@@ -4839,16 +4839,16 @@ pub(crate) unsafe extern "thiscall" fn write_finance_boost_news_text(_this: usiz
     exe::text_set_string(out, buf as *const u8);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_write_finance_boost_news_text(this: usize, news: usize, full: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_FINANCE_BOOST_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_finance_boost_news_text(this: u32, news: u32, full: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_FINANCE_BOOST_NEWS_TEXT as u32);
     compare_text_writer(out, || o(this, news, full, out), |t| write_finance_boost_news_text(this, news, full, t),
         || format!("write_finance_boost_news_text(news {:#x}, full {})", news, full));
 }
 
 /// A local news item of `kind` (`exe::new_newsitem` with 0) with the club id in data slot 0, as the finance news
 /// posters build it; the 0xe0-byte frame of the original's local NewsItem.
-pub(crate) unsafe fn finance_news_item(n: &mut [u8; 0xe0], kind: u32, club_id: u32) -> usize {
-    let p = n.as_mut_ptr() as usize;
+pub(crate) unsafe fn finance_news_item(n: &mut [u8; 0xe0], kind: u32, club_id: u32) -> u32 {
+    let p = n.as_mut_ptr() as u32;
     exe::new_newsitem(p, kind, 0);
     exe::newsitem_set_slot(p, 0, club_id);
     p
@@ -4857,9 +4857,9 @@ pub(crate) unsafe fn finance_news_item(n: &mut [u8; 0xe0], kind: u32, club_id: u
 /// Runs `write` on a zeroed local text buffer of the finance news writers and gives it to Text `out`
 /// (`exe::text_set_string`). A line the original never formats leaves its stack buffer as it was; the copy leaves it
 /// empty (see each writer's defect).
-pub(crate) unsafe fn finance_news_text(out: usize, write: impl FnOnce(usize)) {
-    let mut text = [0u8; FINANCE_TEXT_SIZE];
-    let tp = text.as_mut_ptr() as usize;
+pub(crate) unsafe fn finance_news_text(out: u32, write: impl FnOnce(u32)) {
+    let mut text = [0u8; FINANCE_TEXT_SIZE as usize];
+    let tp = text.as_mut_ptr() as u32;
     write(tp);
     exe::text_set_string(out, tp as *const u8);
 }
@@ -4868,11 +4868,11 @@ pub(crate) unsafe fn finance_news_text(out: usize, write: impl FnOnce(usize)) {
 /// 1000-byte buffer.
 pub(crate) unsafe fn finance_news_money(amount: u32, buf: &mut [u8; 1000]) {
     let cash = [amount];
-    exe::cash_format_money(buf.as_mut_ptr() as usize, 1000, exe::cash_get_display_amount(cash.as_ptr(), 4), 4);
+    exe::cash_format_money(buf.as_mut_ptr() as u32, 1000, exe::cash_get_display_amount(cash.as_ptr(), 4), 4);
 }
 
 /// The size of the local text buffer of the finance news text writers (`_chkstk` 0x1388).
-pub(crate) const FINANCE_TEXT_SIZE: usize = 0x1388;
+pub(crate) const FINANCE_TEXT_SIZE: u32 = 0x1388;
 
 /// Rule: at the Finnish turnover, the play-off winners and the four clubs kept by the Ykkönen go into the Ykkönen, and
 /// the Ykkönen's relegated clubs (its North group table and its South group stage) go down to the Kakkonen North.
@@ -4886,12 +4886,12 @@ pub(crate) const FINANCE_TEXT_SIZE: usize = 0x1388;
 /// `KEY_CLUB_COMP_FINNISH_SECOND_DIVISION_NORTH`, 1)). Last, the four clubs whose indices are at
 /// `FIN_FIRST_KEPT_CLUBS` are moved to the Ykkönen's record (without checking where they are).
 /// Original: `FinPrm::refresh_first_division_clubs` (0x595f00, fin_prm.cpp, thiscall: ecx = the Veikkausliiga, ret 0).
-pub(crate) unsafe extern "thiscall" fn fin_prm_refresh_first_division_clubs(this: usize) {
+pub(crate) unsafe extern "thiscall" fn fin_prm_refresh_first_division_clubs(this: u32) {
     let first = League(comp_by_global(KEY_CLUB_COMP_FINNISH_FIRST_DIVISION));
     let play_off = Cup(read_usize(first.stages() + 8));
     let mut k: i16 = 0;
     while k < play_off.team_count() {
-        let entry = play_off.team_table() + 6 * k as usize;
+        let entry = play_off.team_table() + 6 * k as u32;
         let club = read_usize(entry);
         if read_u8(entry + 5) == 1 && read_usize(club + club::DIVISION) != first.competition().addr() {
             covered!("sbE_1 finnish play-off winner up");
@@ -4900,28 +4900,28 @@ pub(crate) unsafe extern "thiscall" fn fin_prm_refresh_first_division_clubs(this
         k += 1;
     }
     for group in [-1i8, 0] {
-        let g = if group == -1 { first } else { League(read_usize(first.stages() + 4 * group as usize)) };
+        let g = if group == -1 { first } else { League(read_usize(first.stages() + 4 * group as u32)) };
         let mut k: i16 = 0;
         while k < g.club_count() {
-            let row = LeagueTableRow(g.table() + k as usize * league_table_row::SIZE);
+            let row = LeagueTableRow(g.table() + k as u32 * league_table_row::SIZE);
             if row.status() == 3 { // sbE_1: the Ykkonen's relegated clubs
-                exe::league_relegate_club_to_division(this, row.club() as usize, comp_record_of(KEY_CLUB_COMP_FINNISH_SECOND_DIVISION_NORTH), 1);
+                exe::league_relegate_club_to_division(this, row.club() as u32, comp_record_of(KEY_CLUB_COMP_FINNISH_SECOND_DIVISION_NORTH), 1);
             }
             k += 1;
         }
     }
     for i in 0..4 {
-        let club = club_at(read_i32(first.addr() + FIN_FIRST_KEPT_CLUBS + 4 * i) as isize);
+        let club = club_at(read_i32(first.addr() + FIN_FIRST_KEPT_CLUBS + 4 * i) as i32);
         exe::league_move_club_to_division(this, club, comp_record_of(KEY_CLUB_COMP_FINNISH_FIRST_DIVISION), 1);
     }
 }
 
 /// Comparer for `fin_prm_refresh_first_division_clubs`: only the original runs (it moves clubs between divisions);
 /// afterwards the four kept clubs must be in the Ykkönen.
-pub(crate) unsafe extern "thiscall" fn compare_fin_prm_refresh_first_division_clubs(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_FIN_PRM_REFRESH_FIRST_DIVISION_CLUBS)(this);
+pub(crate) unsafe extern "thiscall" fn compare_fin_prm_refresh_first_division_clubs(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_FIN_PRM_REFRESH_FIRST_DIVISION_CLUBS as u32)(this);
     let first = League(comp_by_global(KEY_CLUB_COMP_FINNISH_FIRST_DIVISION));
-    let wrong: Vec<usize> = (0..4).map(|i| club_at(read_i32(first.addr() + FIN_FIRST_KEPT_CLUBS + 4 * i) as isize))
+    let wrong: Vec<u32> = (0..4).map(|i| club_at(read_i32(first.addr() + FIN_FIRST_KEPT_CLUBS + 4 * i) as i32))
         .filter(|c| c.division().addr() != comp_record_of(KEY_CLUB_COMP_FINNISH_FIRST_DIVISION)).map(|c| c.addr()).collect();
     SCOREBOARD.record(wrong.is_empty(), || format!("fin_prm_refresh_first_division_clubs({:#x}): kept clubs outside the Ykkonen {:x?}", this, wrong));
 }
@@ -4934,11 +4934,11 @@ pub(crate) unsafe extern "thiscall" fn compare_fin_prm_refresh_first_division_cl
 /// (here the regional group) is the record of `KEY_CLUB_COMP_FINNISH_FIRST_DIVISION_SOUTH` for the first ten (16-bit
 /// index) and of `KEY_CLUB_COMP_FINNISH_FIRST_DIVISION_NORTH` for the others. The object it is called on is not read.
 /// Original: `FinPrm::assign_first_division_groups` (0x596050, fin_prm.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn fin_prm_assign_first_division_groups(_this: usize) {
+pub(crate) unsafe extern "thiscall" fn fin_prm_assign_first_division_groups(_this: u32) {
     let north = comp_record_of(KEY_CLUB_COMP_FINNISH_FIRST_DIVISION_NORTH);
     let south = comp_record_of(KEY_CLUB_COMP_FINNISH_FIRST_DIVISION_SOUTH);
     let mut list = finnish_first_division_clubs();
-    exe::crt_qsort(list.as_mut_ptr() as usize, list.len() as u32, 4, 0x53fd40usize);
+    exe::crt_qsort(list.as_mut_ptr() as u32, list.len() as u32, 4, 0x53fd40u32);
     covered!("sbE_1 finnish groups by latitude");
     for (k, &club) in list.iter().enumerate() {
         let group = if k < 10 { south } else { north }; // sbE_1: the ten southernmost
@@ -4948,9 +4948,9 @@ pub(crate) unsafe extern "thiscall" fn fin_prm_assign_first_division_groups(_thi
 
 /// Comparer for `fin_prm_assign_first_division_groups`: side by side on the reserve division of the Ykkönen's clubs
 /// (the sort only reads, so both run).
-pub(crate) unsafe extern "thiscall" fn compare_fin_prm_assign_first_division_groups(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_FIN_PRM_ASSIGN_FIRST_DIVISION_GROUPS);
-    let regions: Vec<(usize, usize)> = finnish_first_division_clubs().iter().map(|&c| (c + club::RESERVE_DIVISION, 4)).collect();
+pub(crate) unsafe extern "thiscall" fn compare_fin_prm_assign_first_division_groups(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_FIN_PRM_ASSIGN_FIRST_DIVISION_GROUPS as u32);
+    let regions: Vec<(u32, u32)> = finnish_first_division_clubs().iter().map(|&c| (c + club::RESERVE_DIVISION, 4)).collect();
     let (_, _, same, mo, mr) = crate::comparison::side_by_side(&regions, || o(this), || fin_prm_assign_first_division_groups(this));
     SCOREBOARD.record(same, || format!("fin_prm_assign_first_division_groups: original={:x?} rust={:x?}", mo, mr));
 }
@@ -4963,7 +4963,7 @@ pub(crate) unsafe extern "thiscall" fn compare_fin_prm_assign_first_division_gro
 /// (`exe::league_promote_and_relegate`(this, above, below, 1, 1, −1, −1), thiscall, ret 0x18) Veikkausliiga / Ykkönen
 /// and Veikkausliiga / Ykkönen stage 0, whose eax is returned. The argument is not read.
 /// Original: `FinPrm::process_promotion_relegation_chain` (0x596110, fin_prm.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn fin_prm_process_promotion_relegation_chain(this: usize, _pairs: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn fin_prm_process_promotion_relegation_chain(this: u32, _pairs: u32) -> u32 {
     let premier = || comp_by_global(KEY_CLUB_COMP_FINNISH_PREMIER_DIVISION);
     let first = || comp_by_global(KEY_CLUB_COMP_FINNISH_FIRST_DIVISION);
     bra_nat_first_call_virtual_no_args(premier(), league_vtable::RECORD_FINAL_POSITIONS);
@@ -4975,8 +4975,8 @@ pub(crate) unsafe extern "thiscall" fn fin_prm_process_promotion_relegation_chai
 }
 
 /// Comparer for `fin_prm_process_promotion_relegation_chain`: only the original runs (it moves clubs between divisions).
-pub(crate) unsafe extern "thiscall" fn compare_fin_prm_process_promotion_relegation_chain(this: usize, pairs: u32) -> u32 {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> u32>(IDX_FIN_PRM_PROCESS_PROMOTION_RELEGATION_CHAIN)(this, pairs)
+pub(crate) unsafe extern "thiscall" fn compare_fin_prm_process_promotion_relegation_chain(this: u32, pairs: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_FIN_PRM_PROCESS_PROMOTION_RELEGATION_CHAIN as u32)(this, pairs)
 }
 
 /// Rule: the Finnish Premier Division (Veikkausliiga) at career creation: the Finnish league discipline rule and, with
@@ -4988,7 +4988,7 @@ pub(crate) unsafe extern "thiscall" fn compare_fin_prm_process_promotion_relegat
 /// `build_new_nation_division` and, when it went through, League::set_predicted_positions
 /// (`exe::league_set_predicted_positions`). Returns this.
 /// Original: `FinPrm::FinPrm` (0x595170, fin_prm.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_fin_prm(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_fin_prm(this: u32, year: u32, record: u32) -> u32 {
     let l = League(this);
     if open_nation_division(l, year, record, &FIN_PRM_DIVISION, || {}) {
         return this;
@@ -5003,13 +5003,13 @@ pub(crate) unsafe extern "thiscall" fn construct_fin_prm(this: usize, year: u32,
 
 /// Comparer for `construct_fin_prm`: only the original runs (`compare_nation_division_ctor`); afterwards, in a new
 /// league, no club may still be in the Ykkönen's North or South group.
-pub(crate) unsafe extern "thiscall" fn compare_construct_fin_prm(this: usize, year: u32, record: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_FIN_PRM);
+pub(crate) unsafe extern "thiscall" fn compare_construct_fin_prm(this: u32, year: u32, record: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_FIN_PRM as u32);
     let loaded = league_will_load_saved_state(record);
     let r = compare_nation_division_ctor("construct_fin_prm", League(this), year, record, &FIN_PRM_DIVISION, || o(this, year, record));
     if !loaded {
         let groups = [read_u32(KEY_CLUB_COMP_FINNISH_FIRST_DIVISION_NORTH), read_u32(KEY_CLUB_COMP_FINNISH_FIRST_DIVISION_SOUTH)];
-        let left = (0..injury_club_count_without_nations()).map(|i| club_at(i as isize)).filter(|c| !c.division().is_null() && groups.contains(&read_u32(c.division().addr()))).count();
+        let left = (0..injury_club_count_without_nations()).map(|i| club_at(i as i32)).filter(|c| !c.division().is_null() && groups.contains(&read_u32(c.division().addr()))).count();
         SCOREBOARD.record(left == 0, || format!("construct_fin_prm({:#x}): {} clubs left in the Ykkonen groups", this, left));
     }
     r
@@ -5017,11 +5017,11 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_fin_prm(this: usize, ye
 
 /// The Ykkönen clubs in database order (16-bit index up to `G_CLUB_COUNT`, at most 20): those whose division
 /// (`club::DIVISION`) has the id of `KEY_CLUB_COMP_FINNISH_FIRST_DIVISION`.
-pub(crate) unsafe fn finnish_first_division_clubs() -> Vec<usize> {
+pub(crate) unsafe fn finnish_first_division_clubs() -> Vec<u32> {
     let mut v = Vec::new();
     let mut i: i16 = 0;
     while (i as i32) < read_i32(G_CLUB_COUNT) && v.len() < 0x14 {
-        let c = club_at(i as isize);
+        let c = club_at(i as i32);
         let d = c.division().addr();
         if d != 0 && read_u32(d) == read_u32(KEY_CLUB_COMP_FINNISH_FIRST_DIVISION) {
             v.push(c.addr());
@@ -5035,7 +5035,7 @@ pub(crate) unsafe fn finnish_first_division_clubs() -> Vec<usize> {
 /// competition record (`league::COMPETITION`), the vtable, the year (`league::YEAR`, word), the discipline rule and the
 /// class's own fields (`before_load`); then the saved state (League::load_from_temp_file
 /// `exe::league_load_from_temp_file`(this, 1), thiscall, ret 4). Returns true when it loaded.
-pub(crate) unsafe fn open_nation_division(this: League, year: u32, record: usize, p: &NationDivision, before_load: impl FnOnce()) -> bool {
+pub(crate) unsafe fn open_nation_division(this: League, year: u32, record: u32, p: &NationDivision, before_load: impl FnOnce()) -> bool {
     exe::new_league(this);
     write_usize(this.addr() + league::COMPETITION, record);
     write_usize(this.addr(), p.vtable);
@@ -5052,15 +5052,15 @@ pub(crate) unsafe fn open_nation_division(this: League, year: u32, record: usize
 /// fails shows the box of its line and gives false. The same steps as `construct_nation_division`, for the
 /// constructors that do something else between the load and these steps or after them.
 pub(crate) unsafe fn build_new_nation_division(this: League, p: &NationDivision) -> bool {
-    let set_up_rules: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(p.set_up_rules);
-    let create_table: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(p.create_table);
+    let set_up_rules: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(p.set_up_rules as usize);
+    let create_table: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(p.create_table as usize);
     this.set_stage_index(stage_index::MAIN);
     this.set_current_stage(0xffff_ffff);
-    this.set_stage_count(p.stages as usize);
+    this.set_stage_count(p.stages as u32);
     this.set_stages(if p.stages != 0 { exe::crt_malloc(p.stages * 4) } else { 0 });
-    let step = |done: bool, k: usize| {
+    let step = |done: bool, k: u32| {
         if !done {
-            show_error_at(p.source_file, p.box_lines[k]);
+            show_error_at(p.source_file, p.box_lines[k as usize]);
         }
         done
     };
@@ -5081,10 +5081,10 @@ pub(crate) unsafe fn build_new_nation_division(this: League, p: &NationDivision)
 /// Moves into the division of key `target` every club (index up to `injury_club_count_without_nations`, read again at
 /// each step) whose division (`club::DIVISION`) has the id of one of the `groups` keys: its old division is kept as its
 /// reserve division (`club::RESERVE_DIVISION`) and the target's competition record becomes its division.
-pub(crate) unsafe fn move_group_clubs_to_division(groups: &[usize], target: usize) {
+pub(crate) unsafe fn move_group_clubs_to_division(groups: &[u32], target: u32) {
     let mut i = 0i32;
     while i < injury_club_count_without_nations() {
-        let c = club_at(i as isize);
+        let c = club_at(i as i32);
         let d = c.division();
         if !d.is_null() && groups.iter().any(|&g| read_u32(d.addr()) == read_u32(g)) {
             c.set_reserve_division(d);
@@ -5096,7 +5096,7 @@ pub(crate) unsafe fn move_group_clubs_to_division(groups: &[usize], target: usiz
 
 /// The Ykkönen field holding the indices of four clubs (four dwords) [inference: the four clubs the Ykkönen's
 /// create_play_off_stages (0x594080) keeps for the Premier Division].
-pub(crate) const FIN_FIRST_KEPT_CLUBS: usize = 0xee;
+pub(crate) const FIN_FIRST_KEPT_CLUBS: u32 = 0xee;
 
 /// The Finnish Premier Division (Veikkausliiga) as a nation division: no bench written, the Finnish league discipline
 /// rule, no stages; FinPrm::set_up_rules and FinPrm::create_table; fin_prm.cpp (0x9c8254) with the boxes of the rules,
@@ -5118,7 +5118,7 @@ pub(crate) const FIN_PRM_DIVISION: NationDivision = NationDivision {
 /// `set_club_progress(club, stage, current, best, worst)` (virtual `comp_vtable::SET_CLUB_PROGRESS`, ret 0x14), the
 /// codes are bytes; the stage is not read.
 /// Original: `FinPrm::set_club_progress` (0x596020, fin_prm.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn fin_prm_set_club_progress(this: usize, club: usize, _stage: u32, current: u32, best: u32, worst: u32) {
+pub(crate) unsafe extern "thiscall" fn fin_prm_set_club_progress(this: u32, club: u32, _stage: u32, current: u32, best: u32, worst: u32) {
     let mut worst = worst as u8;
     if worst == 0xb {
         covered!("cx10_11 finnish worst code 11");
@@ -5127,8 +5127,8 @@ pub(crate) unsafe extern "thiscall" fn fin_prm_set_club_progress(this: usize, cl
     store_club_progress(this, club, current as u8, best as u8, worst);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_fin_prm_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32)>(IDX_FIN_PRM_SET_CLUB_PROGRESS);
+pub(crate) unsafe extern "thiscall" fn compare_fin_prm_set_club_progress(this: u32, club: u32, stage: u32, current: u32, best: u32, worst: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32)>(IDX_FIN_PRM_SET_CLUB_PROGRESS as u32);
     compare_club_progress("fin_prm_set_club_progress", this, club, stage, || o(this, club, stage, current, best, worst),
         || fin_prm_set_club_progress(this, club, stage, current, best, worst));
 }

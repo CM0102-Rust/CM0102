@@ -21,7 +21,7 @@ pub(crate) unsafe fn set_up_rules(this: League) -> u32 {
     this.set_match_category(match_category::NATIONAL_TEAMS);
     this.set_comp_type(comp_type::LEAGUE);
     for (k, v) in [1u8, 2, 4, 5].into_iter().enumerate() {
-        write_u8(this.addr() + league::TIEBREAKS + k, v);
+        write_u8(this.addr() + league::TIEBREAKS + (k as u32), v);
     }
     this.set_promoted_count(1);
     this.set_promotion_playoff_count(1);
@@ -35,15 +35,15 @@ pub(crate) unsafe fn set_up_rules(this: League) -> u32 {
     this.set_next_draw_day((data[0] as u16) as i16);
     this.set_next_draw_year_offset((0) as i16);
     covered!("cqs_8 euro rules");
-    let rounds: unsafe extern "thiscall" fn(usize, u32, usize, usize, usize) -> usize = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE));
+    let rounds: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE)) as usize);
     let t = rounds(this.addr(), 0xffff_ffff, this.addr() + league::ROUND_COUNT, this.addr() + league::STAGE_ID, 0);
-    this.set_round_dates((t as u32) as usize);
+    this.set_round_dates((t as u32) as u32);
     1
 }
 
 /// EuroChampQual::set_up_rules hook entry: sets the European Championship qualifying rules (points, two legs,
 /// tiebreaks, one direct and one play-off place, draw date) and builds the round table (see set_up_rules); returns 1.
-pub(crate) unsafe extern "thiscall" fn euro_champ_qual_set_up_rules(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn euro_champ_qual_set_up_rules(this: u32) -> u32 {
     set_up_rules(League(this))
 }
 
@@ -53,7 +53,7 @@ pub(crate) unsafe extern "thiscall" fn euro_champ_qual_set_up_rules(this: usize)
 /// With format 1 (9 groups [inference]), groups 0, 2 and 5 have 6 national teams and the others 5; with format 2 (10
 /// groups [inference]), groups 0, 2, 5 and 7 have 6 and the others 5; any other format shows the error box for line
 /// 0x245 and returns 5. `g` is the argument's byte.
-pub(crate) unsafe fn group_team_count(this: usize, g: u32) -> i16 {
+pub(crate) unsafe fn group_team_count(this: u32, g: u32) -> i16 {
     let g = g as u8;
     match read_i8(this + euro_champ_qual::GROUP_FORMAT) {
         1 => if matches!(g, 0 | 2 | 5) { 6 } else { 5 }, // cqs8: the groups of 6 in format 1
@@ -67,7 +67,7 @@ pub(crate) unsafe fn group_team_count(this: usize, g: u32) -> i16 {
 
 /// g.get_group_team_count(): number of nations in qualifying group g of the European Championship (6 or 5
 /// depending on the format at +0xf6; see group_team_count).
-pub(crate) unsafe extern "thiscall" fn get_group_team_count(this: usize, g: u32) -> i16 {
+pub(crate) unsafe extern "thiscall" fn get_group_team_count(this: u32, g: u32) -> i16 {
     group_team_count(this, g)
 }
 
@@ -77,14 +77,14 @@ pub(crate) unsafe extern "thiscall" fn get_group_team_count(this: usize, g: u32)
 /// Reads the club's stat `0x12` from the cup statistics (Comp_Stats::get_club_stat `0x4a2e10`: push 0x12; push club;
 /// mov ecx, [this+8] -> thiscall, ret 8, returns a float), truncated (_ftol `0x945640`): with the low byte below 14
 /// (signed), −2; otherwise −3 (word).
-pub(crate) unsafe fn qualification_status(this: usize, club: usize) -> i16 {
+pub(crate) unsafe fn qualification_status(this: u32, club: u32) -> i16 {
     let x = ftol(exe::comp_stats_get_club_stat(read_usize(this + 8), club, 0x12));
     ((((x as u8 as i8) < 0xe) as i32) - 3) as i16 // cqs8: the situation by statistic 0x12
 }
 
 /// club.get_qualification_status(): the club's qualification status in the European Championship
 /// qualifiers, from its competition stat 0x12 (Comp_Stats): -2 if that value (low byte, signed) is below 14, else -3.
-pub(crate) unsafe extern "thiscall" fn get_qualification_status(this: usize, club: usize) -> i16 {
+pub(crate) unsafe extern "thiscall" fn get_qualification_status(this: u32, club: u32) -> i16 {
     qualification_status(this, club)
 }
 
@@ -92,12 +92,12 @@ pub(crate) unsafe extern "thiscall" fn get_qualification_status(this: usize, clu
 /// stores the group size (+0x3e), allocates the league table (one 0x3b-byte row per team at +0xb1), sets the cached
 /// match count (+0xa7) to (teams - 1) x rounds (+0x3c), fills one table row per national team from the list at +0xf7
 /// and sends the group-draw news. Returns 1, or 0 out of memory.
-pub(crate) unsafe extern "thiscall" fn init_group_one_table(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn init_group_one_table(this: u32) -> u32 {
     let this = League(this);
     let n = exe::eurochampqual_get_group_team_count(this, 0xffff_ffff);
     this.set_club_count(n);
     let t = exe::crt_malloc((n as i32 * 0x3b) as u32);
-    this.set_table((t as u32) as usize);
+    this.set_table((t as u32) as u32);
     if t == 0 {
         show_error_at(0x9c4674, 0x2d2);
         return 0;
@@ -108,7 +108,7 @@ pub(crate) unsafe extern "thiscall" fn init_group_one_table(this: usize) -> u32 
     let mut i: i8 = 0;
     if n > 0 {
         loop {
-            let c = read_usize(read_usize(this.addr() + euro_champ_qual::DRAWN_TEAMS) + i as isize as usize * 4);
+            let c = read_usize(read_usize(this.addr() + euro_champ_qual::DRAWN_TEAMS) + i as i32 as u32 * 4);
             exe::league_init_table_row(this, i as u8 as u32, c, 0, 0);
             i = i.wrapping_add(1);
             if (i as i16) >= this.club_count() {
@@ -128,7 +128,7 @@ pub(crate) unsafe extern "thiscall" fn init_group_one_table(this: usize) -> u32 
 /// + 2: `exe::crt_malloc`, cdecl; out of memory: the error box at line 0x262 and nothing more) and fills it
 /// (`draw_groups_into`). The slots no entrant reaches keep what the allocation left.
 /// Original: `EuroChampQual::draw_groups` (0x57dab0, euro_champ_qual.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn euro_champ_qual_draw_groups(this: usize) {
+pub(crate) unsafe extern "thiscall" fn euro_champ_qual_draw_groups(this: u32) {
     let groups = read_u8(this + euro_champ_qual::LAST_GROUP_STAGE).wrapping_add(2);
     let a = exe::crt_malloc(((groups.wrapping_mul(6) as i8 as i32) << 2) as u32);
     write_usize(this + euro_champ_qual::DRAWN_TEAMS, a);
@@ -143,21 +143,21 @@ pub(crate) unsafe extern "thiscall" fn euro_champ_qual_draw_groups(this: usize) 
 /// before it, the copy draws again into a local array without counting the draws; the generator state after both and
 /// every dword the copy wrote must equal the original's array. (In 1998 the copy also rewrites the entrants with the same
 /// national teams.)
-pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_draw_groups(this: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_draw_groups(this: u32) {
     let rng_before = crate::comparison::MemorySnapshot::read(&crate::rng::STATE_REGIONS);
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_EURO_CHAMP_QUAL_DRAW_GROUPS)(this);
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_EURO_CHAMP_QUAL_DRAW_GROUPS as u32)(this);
     let a = read_usize(this + euro_champ_qual::DRAWN_TEAMS);
     if a == 0 {
         return;
     }
     let rng_after = crate::comparison::MemorySnapshot::read(&crate::rng::STATE_REGIONS);
     rng_before.write_back();
-    let slots = (read_u8(this + euro_champ_qual::LAST_GROUP_STAGE).wrapping_add(2) as usize * 6).max(54);
-    let local = vec![0u32; slots];
-    let written = crate::rng::pause_trace(|| crate::rng::without_counting(|| draw_groups_into(this, local.as_ptr() as usize)));
+    let slots = (read_u8(this + euro_champ_qual::LAST_GROUP_STAGE).wrapping_add(2) as u32 * 6).max(54);
+    let local = vec![0u32; slots as usize];
+    let written = crate::rng::pause_trace(|| crate::rng::without_counting(|| draw_groups_into(this, local.as_ptr() as u32)));
     let rng_copy = crate::comparison::MemorySnapshot::read(&crate::rng::STATE_REGIONS);
     rng_after.write_back();
-    let bad = written.iter().find(|&&k| local[k] as usize != read_usize(a + 4 * k)).copied();
+    let bad = written.iter().find(|&&k| local[k as usize] as u32 != read_usize(a + 4 * k)).copied();
     SCOREBOARD.record(bad.is_none() && rng_copy == rng_after, || format!("euro_champ_qual_draw_groups({:#x}): {} slots written, first different {:?}, generator equal {}",
         this, written.len(), bad, rng_copy == rng_after));
 }
@@ -175,17 +175,17 @@ pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_draw_groups(this:
 /// `EuroChampQual::get_group_team_count`(g − 1) (`exe::eurochampqual_get_group_team_count`: push; ecx = this ->
 /// thiscall, ret 4; the byte g − 1, a defect of the original: the capacity of the previous group, so in format 1 the
 /// groups of six are 1, 3 and 6, and group 0 asks for group −1), at slot g × 6 + fill; then i + 1 and fill + 1.
-pub(crate) unsafe fn draw_groups_into(this: usize, drawn: usize) -> Vec<usize> {
+pub(crate) unsafe fn draw_groups_into(this: u32, drawn: u32) -> Vec<u32> {
     let this = League(this);
     let mut written = Vec::new();
     let entrants = read_usize(this.addr() + euro_champ_qual::ENTRY_POOL);
     if (this.year() as u16) == 0x7ce {
         covered!("gra_22 the fixed 1998 draw");
         for (k, &(key, slot)) in EURO_QUAL_1998_DRAW.iter().enumerate() {
-            let team = exe::database_get_national_team(read_usize(G_NATION_TABLE).wrapping_add((read_u32(key) as usize).wrapping_mul(nation::SIZE)));
-            write_usize(entrants + 4 * k, team);
-            write_usize(drawn + 4 * slot as usize, read_usize(entrants + 4 * k));
-            written.push(slot as usize);
+            let team = exe::database_get_national_team(read_usize(G_NATION_TABLE).wrapping_add((read_u32(key) as u32).wrapping_mul(nation::SIZE)));
+            write_usize(entrants + ((4 * k) as u32), team);
+            write_usize(drawn + 4 * slot as u32, read_usize(entrants + ((4 * k) as u32)));
+            written.push(slot as u32);
         }
         return written;
     }
@@ -200,9 +200,9 @@ pub(crate) unsafe fn draw_groups_into(this: usize, drawn: usize) -> Vec<usize> {
             break;
         }
         for _ in 0..0x14 { // gra22: 20 swaps per pot
-            let a = exe::utils_random(groups as i32) as i8 as usize;
-            let b = exe::utils_random(groups as i32) as i8 as usize;
-            order.swap(a, b);
+            let a = exe::utils_random(groups as i32) as i8 as u32;
+            let b = exe::utils_random(groups as i32) as i8 as u32;
+            order.swap(a as usize, b as usize);
         }
         covered!("gra_22 pot drawn");
         let mut j: i8 = 0;
@@ -210,16 +210,16 @@ pub(crate) unsafe fn draw_groups_into(this: usize, drawn: usize) -> Vec<usize> {
             if i as i32 >= count {
                 break;
             }
-            let g = order[j as usize];
+            let g = order[j as u32 as usize];
             if g < groups {
-                let c = fill[g as usize];
+                let c = fill[g as u32 as usize];
                 let cap = exe::eurochampqual_get_group_team_count(this, g.wrapping_sub(1) as u8 as u32); // gra22: the capacity asked for g - 1
                 if (c as i16) < cap {
-                    let slot = (c as i32 + g as i32 * 6) as usize;
-                    write_usize(drawn + 4 * slot, read_usize(entrants + 4 * i as usize));
+                    let slot = (c as i32 + g as i32 * 6) as u32;
+                    write_usize(drawn + 4 * slot, read_usize(entrants + 4 * i as u32));
                     written.push(slot);
                     i += 1;
-                    fill[g as usize] = c + 1;
+                    fill[g as u32 as usize] = c + 1;
                 }
             }
             j += 1;
@@ -230,7 +230,7 @@ pub(crate) unsafe fn draw_groups_into(this: usize, drawn: usize) -> Vec<usize> {
 
 /// The fixed draw of the 1998 edition (the qualifiers of Euro 2000): for each entrant k, its nation key and its slot in
 /// the drawn array (group × 6 + place; 9 groups, groups 1, 3, 6 and 8 with six teams).
-pub(crate) const EURO_QUAL_1998_DRAW: [(usize, u8); 49] = [
+pub(crate) const EURO_QUAL_1998_DRAW: [(u32, u8); 49] = [
     (KEY_NATION_BELARUS, 0), (KEY_NATION_WALES, 1), (KEY_NATION_SWITZERLAND, 2), (KEY_NATION_DENMARK, 3), (KEY_NATION_ITALY, 4),
     (KEY_NATION_SLOVENIA, 6), (KEY_NATION_LATVIA, 7), (KEY_NATION_GEORGIA, 8), (KEY_NATION_GREECE, 9), (KEY_NATION_NORWAY, 10),
     (KEY_NATION_ALBANIA, 11), (KEY_NATION_MOLDOVA, 12), (KEY_NATION_NORTHERN_IRELAND, 13), (KEY_NATION_FINLAND, 14),
@@ -261,7 +261,7 @@ pub(crate) const EURO_QUAL_1998_DRAW: [(usize, u8); 49] = [
 /// Euro 2000 groups and results (EuroChampQual::create_groups_and_results 0x580bd0). When the edition is more than two
 /// years after `year`, `active` 0 again. Returns this.
 /// Original: `EuroChampQual::EuroChampQual` (0x57ce10, euro_champ_qual.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_euro_champ_qual(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_euro_champ_qual(this: u32, year: u32, record: u32) -> u32 {
     let this = League(this);
     let l = this;
     exe::new_league(this);
@@ -307,7 +307,7 @@ pub(crate) unsafe extern "thiscall" fn construct_euro_champ_qual(this: usize, ye
     l.set_stages(exe::crt_malloc(0x28));
     if season > l.year() {
         covered!("cx06_3 the 1998 edition");
-        let groups_and_results: unsafe extern "thiscall" fn(usize) = core::mem::transmute(FN_EUROCHAMPQUAL_CREATE_GROUPS_AND_RESULTS); // EuroChampQual::create_groups_and_results
+        let groups_and_results: unsafe extern "thiscall" fn(u32) = core::mem::transmute(FN_EUROCHAMPQUAL_CREATE_GROUPS_AND_RESULTS as usize); // EuroChampQual::create_groups_and_results
         groups_and_results(this.addr());
     }
     if (l.year() as i32) - (season as i32) > 2 {
@@ -328,29 +328,29 @@ pub(crate) unsafe extern "thiscall" fn construct_euro_champ_qual(this: usize, ye
 /// its national team (`exe::database_get_national_team`) unless its id is one of the two hosts. A short list: the box at
 /// line 0x506 and 0. The list is sorted by reputation (`exe::crt_qsort` with 0x4b07d0). Returns 1.
 /// Original: `EuroChampQual::collect_entrants` (0x57f600, euro_champ_qual.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn euro_champ_qual_collect_entrants(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn euro_champ_qual_collect_entrants(this: u32) -> u32 {
     let l = League(this);
     write_u32(this + euro_champ_qual::ENTRY_POOL_COUNT, 0x33); // the entrant count
     write_u8(this + euro_champ_qual::GROUP_FORMAT, 0);
     let mut hosts = [-1i32; 2];
-    let is_european = |nation: usize| {
+    let is_european = |nation: u32| {
         let continent = read_usize(nation + nation::CONTINENT);
         continent != 0 && read_u32(continent) == read_u32(KEY_CONTINENT_EUROPE)
     };
-    let nation_at = |id: usize| read_usize(G_NATION_TABLE).wrapping_add(id.wrapping_mul(nation::SIZE));
+    let nation_at = |id: u32| read_usize(G_NATION_TABLE).wrapping_add(id.wrapping_mul(nation::SIZE));
     if read_usize(G_HOST_COUNTRY) == 0 {
         show_error_at(0x9c4674, 0x4c3); // euro_champ_qual.cpp
     } else {
         let (first, second) = hosts.split_at_mut(1);
-        let n = exe::hostcountry_find_hosts(read_usize(G_HOST_COUNTRY), read_u32(KEY_CLUB_COMP_EUROPEAN_FOOTBALL_CHAMPIONSHIP) as usize,
+        let n = exe::hostcountry_find_hosts(read_usize(G_HOST_COUNTRY), read_u32(KEY_CLUB_COMP_EUROPEAN_FOOTBALL_CHAMPIONSHIP) as u32,
             l.year().wrapping_add(2) as u16 as u32, &mut first[0], &mut second[0], 1) as i8;
         let mut k = 0i8;
         while k < n {
-            let Some(&host) = hosts.get(k as usize) else { break };
+            let Some(&host) = hosts.get(k as u32 as usize) else { break };
             if host == -1 {
                 break;
             }
-            if is_european(nation_at(host as usize)) {
+            if is_european(nation_at(host as u32)) {
                 covered!("cx06_3 european host");
                 write_u8(this + euro_champ_qual::GROUP_FORMAT, read_u8(this + euro_champ_qual::GROUP_FORMAT).wrapping_add(1));
             }
@@ -376,12 +376,12 @@ pub(crate) unsafe extern "thiscall" fn euro_champ_qual_collect_entrants(this: us
     let mut added = 0i32;
     let mut k: i16 = 0;
     while (k as i32) < read_i32(G_NATION_COUNT) {
-        let nation = nation_at(k as usize);
+        let nation = nation_at(k as u32);
         if is_european(nation) && added < read_i32(this + euro_champ_qual::ENTRY_POOL_COUNT) {
             let team = exe::database_get_national_team(nation);
             let id = read_i32(nation);
             if id != hosts[0] && id != hosts[1] {
-                write_usize(read_usize(this + euro_champ_qual::ENTRY_POOL) + 4 * added as usize, team);
+                write_usize(read_usize(this + euro_champ_qual::ENTRY_POOL) + 4 * added as u32, team);
                 added += 1;
             }
         }
@@ -392,7 +392,7 @@ pub(crate) unsafe extern "thiscall" fn euro_champ_qual_collect_entrants(this: us
         return 0;
     }
     covered!("cx06_3 qualifiers entrants");
-    exe::crt_qsort(read_usize(this + euro_champ_qual::ENTRY_POOL), added as u32, 4, 0x4b07d0usize); // by reputation, descending
+    exe::crt_qsort(read_usize(this + euro_champ_qual::ENTRY_POOL), added as u32, 4, 0x4b07d0u32); // by reputation, descending
     1
 }
 
@@ -404,18 +404,18 @@ pub(crate) unsafe extern "thiscall" fn euro_champ_qual_collect_entrants(this: us
 /// set_club_final_position `exe::comp_stats_set_club_final_position`) and the qualifiers as its nation's current
 /// competition (NationalTeams::set_current_competition `exe::nationalteams_set_current_competition`).
 /// Original: `EuroChampQual::set_predicted_positions` (0x5806d0, euro_champ_qual.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn euro_champ_qual_set_predicted_positions(this: usize) {
+pub(crate) unsafe extern "thiscall" fn euro_champ_qual_set_predicted_positions(this: u32) {
     let l = League(this);
     if l.comp_stats() == 0 {
         show_error_at(0x9c4674, 0x6f3); // euro_champ_qual.cpp
         return;
     }
-    exe::crt_qsort(read_usize(this + euro_champ_qual::ENTRY_POOL), read_u32(this + euro_champ_qual::ENTRY_POOL_COUNT), 4, 0x4b07d0usize);
-    let europe = read_usize(G_CONTINENT_TABLE).wrapping_add((read_u32(KEY_CONTINENT_EUROPE) as usize).wrapping_mul(0xc6)); // continent records
+    exe::crt_qsort(read_usize(this + euro_champ_qual::ENTRY_POOL), read_u32(this + euro_champ_qual::ENTRY_POOL_COUNT), 4, 0x4b07d0u32);
+    let europe = read_usize(G_CONTINENT_TABLE).wrapping_add((read_u32(KEY_CONTINENT_EUROPE) as u32).wrapping_mul(0xc6)); // continent records
     exe::nationalteams_release_competitions_of_continent(read_usize(G_NATIONAL_TEAMS), europe, 1);
     let mut k: i16 = 0;
     while (k as i32) < read_i32(this + euro_champ_qual::ENTRY_POOL_COUNT) {
-        let team = Club(read_usize(read_usize(this + euro_champ_qual::ENTRY_POOL) + 4 * k as usize));
+        let team = Club(read_usize(read_usize(this + euro_champ_qual::ENTRY_POOL) + 4 * k as u32));
         if let Some(band) = euro_qual_predicted_band(read_u8(this + euro_champ_qual::GROUP_FORMAT), k) {
             covered!("cx06_3 qualifiers predicted band");
             exe::comp_stats_set_club_final_position(l.comp_stats(), team, band);
@@ -428,21 +428,21 @@ pub(crate) unsafe extern "thiscall" fn euro_champ_qual_set_predicted_positions(t
 /// Comparer for `construct_euro_champ_qual`: only the original runs (it allocates and loads); the plan: this returned,
 /// the vtable, the record, the edition year (`euro_qual_edition`; any year when loading a saved game) and importance
 /// 0xf (`compare_nations_tournament_ctor`).
-pub(crate) unsafe extern "thiscall" fn compare_construct_euro_champ_qual(this: usize, year: u32, record: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_EURO_CHAMP_QUAL);
+pub(crate) unsafe extern "thiscall" fn compare_construct_euro_champ_qual(this: u32, year: u32, record: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_EURO_CHAMP_QUAL as u32);
     compare_nations_tournament_ctor("construct_euro_champ_qual", League(this), record, 0x96a0d4, euro_qual_edition((year as u16 as i16).wrapping_sub(1)), || o(this, year, record))
 }
 
 /// Comparer for `euro_champ_qual_collect_entrants`: only the original runs (it frees and allocates the list); the plan:
 /// on success the count is 51 minus the hosts (0 to 2), every entrant a national team, sorted by reputation
 /// (`club::REPUTATION`, descending).
-pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_collect_entrants(this: usize) -> u32 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_EURO_CHAMP_QUAL_COLLECT_ENTRANTS)(this);
+pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_collect_entrants(this: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_EURO_CHAMP_QUAL_COLLECT_ENTRANTS as u32)(this);
     if r != 1 {
         return r;
     }
     let (list, count, hosts) = (read_usize(this + euro_champ_qual::ENTRY_POOL), read_i32(this + euro_champ_qual::ENTRY_POOL_COUNT), read_u8(this + euro_champ_qual::GROUP_FORMAT) as i32);
-    let teams: Vec<Club> = (0..count.clamp(0, 64) as usize).map(|k| Club(read_usize(list + 4 * k))).collect();
+    let teams: Vec<Club> = (0..count.clamp(0, 64) as u32).map(|k| Club(read_usize(list + 4 * k))).collect();
     let sorted = teams.windows(2).all(|w| w[0].reputation() >= w[1].reputation());
     let ok = count == 0x33 - hosts && (0..=2).contains(&hosts) && teams.iter().all(|t| t.addr() != 0) && sorted;
     SCOREBOARD.record(ok, || format!("euro_champ_qual_collect_entrants({:#x}): {} entrants, {} hosts, sorted {}", this, count, hosts, sorted));
@@ -451,10 +451,10 @@ pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_collect_entrants(
 
 /// Comparer for `euro_champ_qual_set_predicted_positions`: only the original runs (the national teams' competitions
 /// change); the plan: by reputation the entrants' final positions make the bands (`predicted_by_reputation_check`).
-pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_set_predicted_positions(this: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_set_predicted_positions(this: u32) {
     let (list, count) = (read_usize(this + euro_champ_qual::ENTRY_POOL), read_i32(this + euro_champ_qual::ENTRY_POOL_COUNT));
-    let clubs: Vec<usize> = if list != 0 && (0..=64).contains(&count) { (0..count as usize).map(|k| read_usize(list + 4 * k)).collect() } else { Vec::new() };
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_EURO_CHAMP_QUAL_SET_PREDICTED_POSITIONS)(this);
+    let clubs: Vec<u32> = if list != 0 && (0..=64).contains(&count) { (0..count as u32).map(|k| read_usize(list + 4 * k)).collect() } else { Vec::new() };
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_EURO_CHAMP_QUAL_SET_PREDICTED_POSITIONS as u32)(this);
     let format = read_u8(this + euro_champ_qual::GROUP_FORMAT);
     let bands: Vec<u32> = (0..clubs.len() as i16).filter_map(|k| euro_qual_predicted_band(format, k)).collect();
     if bands.len() == clubs.len() {
@@ -466,7 +466,7 @@ pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_set_predicted_pos
 /// ten group matchdays for each group, one play-off round of two legs for 6 or 8 nations. With the play-off and a
 /// format other than 1 or 2, the box at line 0x11b after the table (which is still returned).
 /// Original: `EuroChampQual::create_schedule` (0x57d190, euro_champ_qual.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn euro_champ_qual_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn euro_champ_qual_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
     let plan = euro_qual_phase(this, stage);
     let unknown_format = plan.is_some_and(|p| p.league == 0) && !matches!(read_u8(this + euro_champ_qual::GROUP_FORMAT), 1 | 2);
     let table = build_phase_table(League(this), plan, rounds, extra, league, 0x9c4674);
@@ -488,10 +488,10 @@ pub(crate) unsafe extern "thiscall" fn euro_champ_qual_create_schedule(this: usi
 /// 0x3d0 and 0 (the list and the round table are not freed). Then the own list and the round table freed,
 /// `.current_stage()` = g, the group draw news (`exe::league_send_group_draw_news` on the stage) and 1.
 /// Original: `EuroChampQual::create_group_stage` (0x57ed10, euro_champ_qual.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn euro_champ_qual_create_group_stage(this: usize, g: u32, list: usize, count: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn euro_champ_qual_create_group_stage(this: u32, g: u32, list: u32, count: u32) -> u32 {
     let this = League(this);
     let l = this;
-    let schedule: unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, usize) -> usize = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE));
+    let schedule: unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE)) as usize);
     let (mut rounds, mut id) = (0i16, 0i16);
     let mut table = schedule(this.addr(), g, &mut rounds, &mut id, 0);
     let (teams, n) = if list == 0 {
@@ -503,8 +503,8 @@ pub(crate) unsafe extern "thiscall" fn euro_champ_qual_create_group_stage(this: 
         }
         covered!("cx06_4 group drawn teams");
         let drawn = read_usize(this.addr() + euro_champ_qual::DRAWN_TEAMS);
-        for k in 0..n.max(0) as usize {
-            write_usize(teams + 4 * k, read_usize(drawn + 4 * (6 * (g as usize + 1) + k)));
+        for k in 0..n.max(0) as u32 {
+            write_usize(teams + 4 * k, read_usize(drawn + 4 * (6 * (g as u32 + 1) + k)));
         }
         (teams, n as u16 as u32)
     } else {
@@ -515,8 +515,8 @@ pub(crate) unsafe extern "thiscall" fn euro_champ_qual_create_group_stage(this: 
         (list, count as u16 as u32)
     };
     #[allow(clippy::type_complexity)]
-    let construct: unsafe extern "thiscall" fn(usize, usize, u32, usize, u32, usize, usize, u32, u32, u32, u32, usize, usize, u32, u32, u32, u32, u32, u32, u32, i32, u32, u32) -> usize =
-        core::mem::transmute(FN_LEAGUE_STAGE_LEAGUE_STAGE);
+    let construct: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, i32, u32, u32) -> u32 =
+        core::mem::transmute(FN_LEAGUE_STAGE_LEAGUE_STAGE as usize);
     let p = exe::crt_operator_new(0xee);
     let stage = if p != 0 {
         construct(p, this.addr(), n, teams, 2, l.competition().addr(), table, rounds as u16 as u32, l.win_points() as u32, l.draw_points() as u32,
@@ -525,8 +525,8 @@ pub(crate) unsafe extern "thiscall" fn euro_champ_qual_create_group_stage(this: 
     } else {
         0
     };
-    write_usize(l.stages() + 4 * g as usize, stage);
-    if read_usize(l.stages() + 4 * g as usize) == 0 {
+    write_usize(l.stages() + 4 * g as u32, stage);
+    if read_usize(l.stages() + 4 * g as u32) == 0 {
         show_error_at(0x9c4674, 0x3d0);
         return 0;
     }
@@ -536,8 +536,8 @@ pub(crate) unsafe extern "thiscall" fn euro_champ_qual_create_group_stage(this: 
     if table != 0 {
         exe::crt_free(table);
     }
-    l.set_current_stage(g as usize);
-    exe::league_send_group_draw_news(read_usize(l.stages() + 4 * g as usize));
+    l.set_current_stage(g as u32);
+    exe::league_send_group_draw_news(read_usize(l.stages() + 4 * g as u32));
     1
 }
 
@@ -556,7 +556,7 @@ pub(crate) unsafe extern "thiscall" fn euro_champ_qual_create_group_stage(this: 
 /// (EuroChampQual::update_runners_up_table 0x57fa10). Then the League day (`exe::league_update_for_date`(this, today,
 /// `full`)), whose result it returns.
 /// Original: `EuroChampQual::update_for_date` (0x57fd60, euro_champ_qual.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn euro_champ_qual_update_for_date(this: usize, today: usize, full: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn euro_champ_qual_update_for_date(this: u32, today: u32, full: u32) -> u32 {
     let l = League(this);
     let (draw_day, draw_year) = oceania_nations_draw_date(l);
     let (day, year) = (read_i16(today), read_u16(today + 2));
@@ -565,7 +565,7 @@ pub(crate) unsafe extern "thiscall" fn euro_champ_qual_update_for_date(this: usi
     }
     if year == draw_year && day as u16 == draw_day && l.active() == 0 && full != 0 {
         covered!("cx06_4 qualifiers draw day");
-        let collect_entrants: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(FN_EUROCHAMPQUAL_COLLECT_ENTRANTS); // EuroChampQual::collect_entrants
+        let collect_entrants: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(FN_EUROCHAMPQUAL_COLLECT_ENTRANTS as usize); // EuroChampQual::collect_entrants
         collect_entrants(this);
         euro_champ_qual_draw_groups(this);
         if init_group_one_table(this) == 0 {
@@ -585,9 +585,9 @@ pub(crate) unsafe extern "thiscall" fn euro_champ_qual_update_for_date(this: usi
         }
         exe::crt_free(read_usize(this + euro_champ_qual::DRAWN_TEAMS));
         write_usize(this + euro_champ_qual::DRAWN_TEAMS, 0);
-        let create_runners_up_stage: unsafe extern "thiscall" fn(usize) = core::mem::transmute(FN_EUROCHAMPQUAL_CREATE_RUNNERS_UP_STAGE); // EuroChampQual::create_runners_up_stage
+        let create_runners_up_stage: unsafe extern "thiscall" fn(u32) = core::mem::transmute(FN_EUROCHAMPQUAL_CREATE_RUNNERS_UP_STAGE as usize); // EuroChampQual::create_runners_up_stage
         create_runners_up_stage(this);
-        let predicted: unsafe extern "thiscall" fn(usize) = core::mem::transmute(read_usize(read_usize(this) + comp_vtable::SET_PREDICTED_POSITIONS));
+        let predicted: unsafe extern "thiscall" fn(u32) = core::mem::transmute((read_usize(read_usize(this) + comp_vtable::SET_PREDICTED_POSITIONS)) as usize);
         predicted(this);
         exe::crt_free(read_usize(this + euro_champ_qual::ENTRY_POOL)); // the entrants
         write_usize(this + euro_champ_qual::ENTRY_POOL, 0);
@@ -595,9 +595,9 @@ pub(crate) unsafe extern "thiscall" fn euro_champ_qual_update_for_date(this: usi
         l.set_active(1);
     } else {
         let date = [read_u32(today), read_u32(today + 4)];
-        if fix_man_comp_has_fixture_on_date(date.as_ptr() as usize, read_u32(l.competition().addr())) != 0 {
+        if fix_man_comp_has_fixture_on_date(date.as_ptr() as u32, read_u32(l.competition().addr())) != 0 {
             covered!("cx06_4 qualifiers match day");
-            let update_runners_up_table: unsafe extern "thiscall" fn(usize) = core::mem::transmute(FN_EUROCHAMPQUAL_UPDATE_RUNNERS_UP_TABLE); // EuroChampQual::update_runners_up_table
+            let update_runners_up_table: unsafe extern "thiscall" fn(u32) = core::mem::transmute(FN_EUROCHAMPQUAL_UPDATE_RUNNERS_UP_TABLE as usize); // EuroChampQual::update_runners_up_table
             update_runners_up_table(this);
         }
     }
@@ -606,8 +606,8 @@ pub(crate) unsafe extern "thiscall" fn euro_champ_qual_update_for_date(this: usi
 
 /// Comparer for `euro_champ_qual_create_schedule`: side by side (`compare_phase_table`: the outputs and the bytes
 /// written to the two tables).
-pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_EURO_CHAMP_QUAL_CREATE_SCHEDULE);
+pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_EURO_CHAMP_QUAL_CREATE_SCHEDULE as u32);
     compare_phase_table("euro_champ_qual_create_schedule", stage, euro_qual_phase(this, stage), rounds, extra, league, || o(this, stage, rounds, extra, league),
         |r, e, l| euro_champ_qual_create_schedule(this, stage, r, e, l))
 }
@@ -615,38 +615,38 @@ pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_create_schedule(t
 /// Comparer for `euro_champ_qual_create_group_stage`: it allocates the stage and sends the draw news (it cannot run
 /// twice), so only the original runs; the plan: on success the stage at `.stages()`[g] with the group's teams (the
 /// drawn ones or the list, as a set: the stage sorts its table), `.current_stage()` = g.
-pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_create_group_stage(this: usize, g: u32, list: usize, count: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_create_group_stage(this: u32, g: u32, list: u32, count: u32) -> u32 {
     let l = League(this);
-    let expected: Vec<usize> = if list == 0 {
+    let expected: Vec<u32> = if list == 0 {
         let drawn = read_usize(this + euro_champ_qual::DRAWN_TEAMS);
-        let n = exe::eurochampqual_get_group_team_count(this, g).clamp(0, 6) as usize;
-        if drawn != 0 { (0..n).map(|k| read_usize(drawn + 4 * (6 * (g as usize + 1) + k))).collect() } else { Vec::new() }
+        let n = exe::eurochampqual_get_group_team_count(this, g).clamp(0, 6) as u32;
+        if drawn != 0 { (0..n).map(|k| read_usize(drawn + 4 * (6 * (g as u32 + 1) + k))).collect() } else { Vec::new() }
     } else {
-        (0..(count as u16 as i16).clamp(0, 8) as usize).map(|k| read_usize(list + 4 * k)).collect()
+        (0..(count as u16 as i16).clamp(0, 8) as u32).map(|k| read_usize(list + 4 * k)).collect()
     };
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize, u32) -> u32>(IDX_EURO_CHAMP_QUAL_CREATE_GROUP_STAGE)(this, g, list, count);
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32) -> u32>(IDX_EURO_CHAMP_QUAL_CREATE_GROUP_STAGE as u32)(this, g, list, count);
     if r != 1 {
         return r;
     }
-    let stage = League(read_usize(l.stages() + 4 * g as usize));
-    let mut got: Vec<usize> = (0..stage.club_count().clamp(0, 8) as usize).map(|k| read_usize(stage.table() + k * league_table_row::SIZE)).collect();
+    let stage = League(read_usize(l.stages() + 4 * g as u32));
+    let mut got: Vec<u32> = (0..stage.club_count().clamp(0, 8) as u32).map(|k| read_usize(stage.table() + k * league_table_row::SIZE)).collect();
     let mut want = expected.clone();
     got.sort_unstable();
     want.sort_unstable();
-    SCOREBOARD.record(got == want && l.current_stage() == g as usize, || format!("euro_champ_qual_create_group_stage({:#x}, {}): teams {:x?} expected {:x?}", this, g, got, want));
+    SCOREBOARD.record(got == want && l.current_stage() == g as u32, || format!("euro_champ_qual_create_group_stage({:#x}, {}): teams {:x?} expected {:x?}", this, g, got, want));
     r
 }
 
 /// Comparer for `euro_champ_qual_update_for_date`: the day draws, allocates and updates the league (it cannot run
 /// twice), so only the original runs; the plan: after the draw day, `active` 1, the drawn teams and the entrants
 /// cleared and group 1's table built.
-pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_update_for_date(this: usize, today: usize, full: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_update_for_date(this: u32, today: u32, full: u32) -> u32 {
     let l = League(this);
     let draws = full != 0 && l.active() == 0 && {
         let (day, year) = oceania_nations_draw_date(l);
         read_u16(today) == day && read_u16(today + 2) == year
     };
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> u32>(IDX_EURO_CHAMP_QUAL_UPDATE_FOR_DATE)(this, today, full);
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_EURO_CHAMP_QUAL_UPDATE_FOR_DATE as u32)(this, today, full);
     if draws {
         let ok = l.active() == 1 && read_usize(this + euro_champ_qual::DRAWN_TEAMS) == 0 && read_usize(this + euro_champ_qual::ENTRY_POOL) == 0 && l.table() != 0;
         SCOREBOARD.record(ok, || format!("euro_champ_qual_update_for_date({:#x}): the draw day left active {}, table {:#x}", this, l.active(), l.table()));
@@ -681,7 +681,7 @@ pub(crate) fn euro_qual_predicted_band(format: u8, k: i16) -> Option<u32> {
 /// (a league, 10 rounds, the stage id 0x3e9 + stage, 0x28a bytes, box line 0xbb); the play-off stage (+0x101, unless
 /// it is also the runners-up stage +0x100) the play-off round (not a league, 1 round, id 0, 0x68 bytes, box line 0xf5)
 /// with the size of the format (`euro_champ_qual::GROUP_FORMAT` 1 or 2); any other stage none.
-pub(crate) unsafe fn euro_qual_phase(this: usize, stage: u32) -> Option<GoldcupStagePlan> {
+pub(crate) unsafe fn euro_qual_phase(this: u32, stage: u32) -> Option<GoldcupStagePlan> {
     let f = stage as u8 as i8;
     if f <= read_u8(this + euro_champ_qual::LAST_GROUP_STAGE) as i8 { // the last group stage
         return Some(GoldcupStagePlan { league: 1, rounds: 10, extra: (f as i16).wrapping_add(0x3e9), extra_check: false, size: 0x28a, row: 0xbb,
@@ -732,14 +732,14 @@ pub(crate) const EURO_QUAL_PLAYOFF_EIGHT: [GoldcupScheduleOp; 3] = [Cqp12W(0x18,
 /// qualified flag (+0xfb, 4 bytes). A short read, or a result with no home club, away club or competition (id −1), shows
 /// the euro_champ_qual.cpp box (lines 0x64a, 0x652, 0x65a, 0x661, 0x669, 0x683, 0x68a) and returns 0; otherwise 1.
 /// Original: `EuroChampQual::load_extra_data` (0x580130, euro_champ_qual.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn euro_champ_qual_load_extra_data(this: usize, file: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn euro_champ_qual_load_extra_data(this: u32, file: u32) -> u32 {
     let mut count = 0i32;
-    if exe::crt_fread(&mut count as *mut i32 as usize, 4, 1, file) != 1 {
+    if exe::crt_fread(&mut count as *mut i32 as u32, 4, 1, file) != 1 {
         show_error_at(0x9c4674, 0x64a); // euro_champ_qual.cpp
         return 0;
     }
-    let mut result = [0u8; fixture::SIZE];
-    let f = Fixture(result.as_mut_ptr() as usize);
+    let mut result = [0u8; fixture::SIZE as usize];
+    let f = Fixture(result.as_mut_ptr() as u32);
     for _ in 0..count.max(0) {
         if exe::crt_fread(f, fixture::SIZE as u32, 1, file) != 1 {
             show_error_at(0x9c4674, 0x652);
@@ -750,21 +750,21 @@ pub(crate) unsafe extern "thiscall" fn euro_champ_qual_load_extra_data(this: usi
             show_error_at(0x9c4674, 0x65a);
             return 0;
         }
-        write_usize(f.addr() + fixture::HOME_CLUB, club_at(home as isize).addr());
+        write_usize(f.addr() + fixture::HOME_CLUB, club_at(home as i32).addr());
         let away = f.away_club_id() as i32;
         if away == -1 {
             show_error_at(0x9c4674, 0x661);
             return 0;
         }
-        write_usize(f.addr() + fixture::AWAY_CLUB, club_at(away as isize).addr());
+        write_usize(f.addr() + fixture::AWAY_CLUB, club_at(away as i32).addr());
         let comp = f.comp_id();
         if comp == -1 {
             show_error_at(0x9c4674, 0x669);
             return 0;
         }
-        write_usize(f.addr() + fixture::COMPETITION, club_comp_record(comp as usize));
+        write_usize(f.addr() + fixture::COMPETITION, club_comp_record(comp as u32));
         let stadium = f.stadium_id() as i32;
-        f.set_stadium(if stadium == -1 { 0 } else { read_usize(G_STADIUM_TABLE).wrapping_add((stadium as usize).wrapping_mul(stadium::SIZE)) });
+        f.set_stadium(if stadium == -1 { 0 } else { read_usize(G_STADIUM_TABLE).wrapping_add((stadium as u32).wrapping_mul(stadium::SIZE)) });
         covered!("cx06_2 qualifiers result loaded");
         exe::llist_add_tail(read_usize(this + euro_champ_qual::STORED_RESULTS), f, fixture::SIZE as u32); // the stored group results
     }
@@ -787,9 +787,9 @@ pub(crate) unsafe extern "thiscall" fn euro_champ_qual_load_extra_data(this: usi
 /// euro_champ_qual.cpp box (lines 0x6a2, 0x6ac, 0x6bb, 0x6c2, 0x6c7, 0x6ce, 0x6d5, 0x6dc) and returns 0 (the original
 /// leaves the box's eax); otherwise 1 (the last write's count).
 /// Original: `EuroChampQual::save_extra_data` (0x580410, euro_champ_qual.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn euro_champ_qual_save_extra_data(this: usize, file: usize) -> u32 {
-    let getpos: unsafe extern "C" fn(usize, *mut i64) -> i32 = core::mem::transmute(FN_CRT_FGETPOS);
-    let setpos: unsafe extern "C" fn(usize, *const i64) -> i32 = core::mem::transmute(FN_CRT_FSETPOS);
+pub(crate) unsafe extern "thiscall" fn euro_champ_qual_save_extra_data(this: u32, file: u32) -> u32 {
+    let getpos: unsafe extern "C" fn(u32, *mut i64) -> i32 = core::mem::transmute(FN_CRT_FGETPOS as usize);
+    let setpos: unsafe extern "C" fn(u32, *const i64) -> i32 = core::mem::transmute(FN_CRT_FSETPOS as usize);
     let mut count = 0i32;
     let (mut count_at, mut end) = (0i64, 0i64);
     let fail = |row: u32| {
@@ -799,7 +799,7 @@ pub(crate) unsafe extern "thiscall" fn euro_champ_qual_save_extra_data(this: usi
     if getpos(file, &mut count_at) != 0 {
         return fail(0x6a2);
     }
-    if exe::crt_fwrite(&count as *const i32 as usize, 4, 1, file) != 1 {
+    if exe::crt_fwrite(&count as *const i32 as u32, 4, 1, file) != 1 {
         return fail(0x6ac);
     }
     let results = read_usize(this + euro_champ_qual::STORED_RESULTS); // the stored group results
@@ -819,7 +819,7 @@ pub(crate) unsafe extern "thiscall" fn euro_champ_qual_save_extra_data(this: usi
     if setpos(file, &count_at) != 0 {
         return fail(0x6c2);
     }
-    if exe::crt_fwrite(&count as *const i32 as usize, 4, 1, file) != 1 {
+    if exe::crt_fwrite(&count as *const i32 as u32, 4, 1, file) != 1 {
         return fail(0x6c7);
     }
     if setpos(file, &end) != 0 {
@@ -838,8 +838,8 @@ pub(crate) unsafe extern "thiscall" fn euro_champ_qual_save_extra_data(this: usi
 /// Comparer for `euro_champ_qual_load_extra_data`: the reading adds to the results list (it cannot run twice), so only
 /// the original runs; the plan: on success the stream moved by the count, the results (`fixture::SIZE` each) and the 5
 /// trailing bytes, and the list grew by the count read.
-pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_load_extra_data(this: usize, file: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_EURO_CHAMP_QUAL_LOAD_EXTRA_DATA);
+pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_load_extra_data(this: u32, file: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_EURO_CHAMP_QUAL_LOAD_EXTRA_DATA as u32);
     let results = read_usize(this + euro_champ_qual::STORED_RESULTS);
     let at = exe::crt_ftell(file);
     let before = if results != 0 { read_u16(results + llist::COUNT) } else { 0 };
@@ -850,7 +850,7 @@ pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_load_extra_data(t
     let end = exe::crt_ftell(file);
     let mut count = 0i32;
     exe::crt_fseek(file, at, 0);
-    exe::crt_fread(&mut count as *mut i32 as usize, 4, 1, file);
+    exe::crt_fread(&mut count as *mut i32 as u32, 4, 1, file);
     exe::crt_fseek(file, end, 0);
     let added = read_u16(results + llist::COUNT).wrapping_sub(before) as i32;
     let moved = end.wrapping_sub(at) as i32;
@@ -860,15 +860,15 @@ pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_load_extra_data(t
 
 /// Comparer for `euro_champ_qual_save_extra_data`: it writes the saved game (it cannot run twice), so only the original
 /// runs; the copy is proven by the save proof.
-pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_save_extra_data(this: usize, file: usize) -> u32 {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_EURO_CHAMP_QUAL_SAVE_EXTRA_DATA)(this, file)
+pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_save_extra_data(this: u32, file: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_EURO_CHAMP_QUAL_SAVE_EXTRA_DATA as u32)(this, file)
 }
 
 /// `fgetpos` of the CRT (cdecl: the stream and the position to fill, 8 bytes); 0 on success.
-pub(crate) const FN_CRT_FGETPOS: usize = 0x946c1e;
+pub(crate) const FN_CRT_FGETPOS: u32 = 0x946c1e;
 
 /// `fsetpos` of the CRT (cdecl: the stream and the position to go back to, 8 bytes); 0 on success.
-pub(crate) const FN_CRT_FSETPOS: usize = 0x946c06;
+pub(crate) const FN_CRT_FSETPOS: u32 = 0x946c06;
 
 /// Creates the qualifiers' runners-up stage (`.stages()`[+0x100]): a League_Stage of the 9 group runners-up, with no
 /// teams, round table or rounds of its own, the tie-breaks 1, 2 and 5 (a local array), id 0x3fc. While it is built
@@ -878,26 +878,26 @@ pub(crate) const FN_CRT_FSETPOS: usize = 0x946c06;
 /// stage index, 0x3fc, 0, 1, 0, 2, −1, 0, 2; null if out of memory) goes into its slot, `.current_stage()` becomes its
 /// index and the table is filled (`euro_champ_qual_update_runners_up_table`).
 /// Original: `EuroChampQual::create_runners_up_stage` (0x57f920, euro_champ_qual.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn euro_champ_qual_create_runners_up_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn euro_champ_qual_create_runners_up_stage(this: u32) {
     let this = League(this);
     let l = this;
     let tiebreaks: [u8; 4] = [1, 2, 5, 0];
     l.set_promoted_count(0);
     #[allow(clippy::type_complexity)]
-    let construct: unsafe extern "thiscall" fn(usize, usize, u32, usize, u32, usize, usize, u32, u32, u32, u32, usize, usize, u32, u32, u32, u32, u32, u32, u32, i32, u32, u32) -> usize =
-        core::mem::transmute(FN_LEAGUE_STAGE_LEAGUE_STAGE);
+    let construct: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, i32, u32, u32) -> u32 =
+        core::mem::transmute(FN_LEAGUE_STAGE_LEAGUE_STAGE as usize);
     let index = read_u8(this.addr() + euro_champ_qual::RUNNERS_UP_STAGE) as i8; // the runners-up stage index
     let p = exe::crt_operator_new(0xee);
     let stage = if p != 0 {
         covered!("cx06_5 runners-up stage built");
         construct(p, this.addr(), 9, 0, 0, l.competition().addr(), 0, 0, l.win_points() as u32, l.draw_points() as u32, l.match_category() as u32,
-            tiebreaks.as_ptr() as usize, this.addr() + league::PROMOTED_COUNT, l.year() as u16 as u32, index as u8 as u32, 0x3fc, 0, 1, 0, 2, -1, 0, 2)
+            tiebreaks.as_ptr() as u32, this.addr() + league::PROMOTED_COUNT, l.year() as u16 as u32, index as u8 as u32, 0x3fc, 0, 1, 0, 2, -1, 0, 2)
     } else {
         0
     };
-    write_usize(l.stages() + 4 * index as isize as usize, stage);
+    write_usize(l.stages() + 4 * index as i32 as u32, stage);
     l.set_promoted_count(1);
-    l.set_current_stage(index as isize as usize);
+    l.set_current_stage(index as i32 as u32);
     euro_champ_qual_update_runners_up_table(this.addr());
 }
 
@@ -914,26 +914,26 @@ pub(crate) unsafe extern "thiscall" fn euro_champ_qual_create_runners_up_stage(t
 /// 0 with 1; a null sub-league is read as one, a defect of the original out of memory) and the list freed. At the end
 /// the runners-up table sorted.
 /// Original: `EuroChampQual::update_runners_up_table` (0x57fa10, euro_champ_qual.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn euro_champ_qual_update_runners_up_table(this: usize) {
+pub(crate) unsafe extern "thiscall" fn euro_champ_qual_update_runners_up_table(this: u32) {
     let l = League(this);
     let (mut from, mut to, mut copy, mut date) = ([0u8; 8], [0u8; 8], [0u8; 8], [0u16; 4]);
-    exe::date_date_54a110(from.as_mut_ptr() as usize);
-    exe::date_date_54a110(to.as_mut_ptr() as usize);
+    exe::date_date_54a110(from.as_mut_ptr() as u32);
+    exe::date_date_54a110(to.as_mut_ptr() as u32);
     if l.year() == 0x7ce {
         exe::date_date_549f70(&mut date, 1, 5, 0x7ce, 0xffff_ffff); // 1 June 1998
     } else {
         let first = l.round_dates();
-        exe::new_date(date.as_mut_ptr() as usize, read_u16(first) as u32, read_u16(first + 2).wrapping_add(l.year() as u16) as u32);
+        exe::new_date(date.as_mut_ptr() as u32, read_u16(first) as u32, read_u16(first + 2).wrapping_add(l.year() as u16) as u32);
     }
-    exe::date_operator_3d(from.as_mut_ptr() as usize, copy.as_mut_ptr() as usize, date.as_ptr() as usize);
-    let last = l.round_dates().wrapping_add((l.round_count() as i32 as usize).wrapping_mul(league_round_date::SIZE)).wrapping_sub(league_round_date::SIZE);
-    exe::new_date(date.as_mut_ptr() as usize, read_u16(last) as u32, read_u16(last + 2).wrapping_add(l.year() as u16) as u32);
+    exe::date_operator_3d(from.as_mut_ptr() as u32, copy.as_mut_ptr() as u32, date.as_ptr() as u32);
+    let last = l.round_dates().wrapping_add((l.round_count() as i32 as u32).wrapping_mul(league_round_date::SIZE)).wrapping_sub(league_round_date::SIZE);
+    exe::new_date(date.as_mut_ptr() as u32, read_u16(last) as u32, read_u16(last + 2).wrapping_add(l.year() as u16) as u32);
     let mut later = [0u8; 8];
-    let week_after = exe::date_add_weeks(date.as_ptr() as usize, &mut later, 1);
-    exe::date_operator_3d(to.as_mut_ptr() as usize, copy.as_mut_ptr() as usize, week_after);
-    let runners_up_stage = || League(read_usize(l.stages() + 4 * read_u8(this + euro_champ_qual::RUNNERS_UP_STAGE) as i8 as isize as usize));
+    let week_after = exe::date_add_weeks(date.as_ptr() as u32, &mut later, 1);
+    exe::date_operator_3d(to.as_mut_ptr() as u32, copy.as_mut_ptr() as u32, week_after);
+    let runners_up_stage = || League(read_usize(l.stages() + 4 * read_u8(this + euro_champ_qual::RUNNERS_UP_STAGE) as i8 as i32 as u32));
     for k in -1i32..8 {
-        let group = if k <= -1 { l } else { League(read_usize(l.stages() + 4 * k as usize)) };
+        let group = if k <= -1 { l } else { League(read_usize(l.stages() + 4 * k as u32)) };
         exe::league_sort_table(group, 0);
         let runner = read_usize(exe::league_get_table_row(group, 1)); // cx06_5: the group runner-up
         let ids = exe::crt_malloc(0x10);
@@ -942,21 +942,21 @@ pub(crate) unsafe extern "thiscall" fn euro_champ_qual_update_runners_up_table(t
             return;
         }
         for i in 0..4 {
-            write_u32(ids + 4 * i as usize, read_u32(read_usize(exe::league_get_table_row(group, i))));
+            write_u32(ids + 4 * i as u32, read_u32(read_usize(exe::league_get_table_row(group, i))));
         }
-        let sub = runners_up_sub_league(l, group, ids, from.as_ptr() as usize, to.as_ptr() as usize);
+        let sub = runners_up_sub_league(l, group, ids, from.as_ptr() as u32, to.as_ptr() as u32);
         for j in 0..4 {
             if read_usize(exe::league_get_table_row(sub, j)) == runner {
                 covered!("cx06_5 runner-up row copied");
-                let row = runners_up_stage().table() + (k + 1) as usize * league_table_row::SIZE;
-                core::ptr::copy_nonoverlapping((League(sub).table() + j as usize * league_table_row::SIZE) as *const u8, row as *mut u8, league_table_row::SIZE);
+                let row = runners_up_stage().table() + (k + 1) as u32 * league_table_row::SIZE;
+                core::ptr::copy_nonoverlapping((League(sub).table() + j as u32 * league_table_row::SIZE) as *const u8, row as *mut u8, league_table_row::SIZE as usize);
                 write_u32(row + league_table_row::POSITION_HISTORY, 0);
                 write_u32(row + league_table_row::H2H_ENTRIES, 0);
                 break;
             }
         }
         if sub != 0 {
-            let destroy: unsafe extern "thiscall" fn(usize, u32) -> usize = core::mem::transmute(read_usize(read_usize(sub) + comp_vtable::SCALAR_DELETING_DESTRUCTOR));
+            let destroy: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute((read_usize(read_usize(sub) + comp_vtable::SCALAR_DELETING_DESTRUCTOR)) as usize);
             destroy(sub, 1);
         }
         exe::crt_free(ids);
@@ -966,10 +966,10 @@ pub(crate) unsafe extern "thiscall" fn euro_champ_qual_update_runners_up_table(t
 
 /// Comparer for `euro_champ_qual_create_runners_up_stage`: it allocates the stage (it cannot run twice), so only the
 /// original runs; the plan: the stage in its slot with 9 rows, `.promoted_count()` 1 and `.current_stage()` its index.
-pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_create_runners_up_stage(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_EURO_CHAMP_QUAL_CREATE_RUNNERS_UP_STAGE)(this);
+pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_create_runners_up_stage(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_EURO_CHAMP_QUAL_CREATE_RUNNERS_UP_STAGE as u32)(this);
     let l = League(this);
-    let index = read_u8(this + euro_champ_qual::RUNNERS_UP_STAGE) as i8 as isize as usize;
+    let index = read_u8(this + euro_champ_qual::RUNNERS_UP_STAGE) as i8 as i32 as u32;
     let stage = League(read_usize(l.stages() + 4 * index));
     let ok = stage.addr() != 0 && stage.club_count() == 9 && l.promoted_count() == 1 && l.current_stage() == index;
     SCOREBOARD.record(ok, || format!("euro_champ_qual_create_runners_up_stage({:#x}): stage {:#x}, current stage {}", this, stage.addr(), l.current_stage() as i32));
@@ -977,14 +977,14 @@ pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_create_runners_up
 
 /// Comparer for `euro_champ_qual_update_runners_up_table`: side by side on the runners-up table (its 9 rows); the
 /// groups' sorts and the sub-leagues are the same on both sides.
-pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_update_runners_up_table(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_EURO_CHAMP_QUAL_UPDATE_RUNNERS_UP_TABLE);
+pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_update_runners_up_table(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_EURO_CHAMP_QUAL_UPDATE_RUNNERS_UP_TABLE as u32);
     let l = League(this);
-    let stage = League(read_usize(l.stages() + 4 * read_u8(this + euro_champ_qual::RUNNERS_UP_STAGE) as i8 as isize as usize));
+    let stage = League(read_usize(l.stages() + 4 * read_u8(this + euro_champ_qual::RUNNERS_UP_STAGE) as i8 as i32 as u32));
     if stage.addr() == 0 || stage.table() == 0 {
         return o(this);
     }
-    let regions = [(stage.table(), stage.club_count().clamp(0, 9) as usize * league_table_row::SIZE)];
+    let regions = [(stage.table(), stage.club_count().clamp(0, 9) as u32 * league_table_row::SIZE)];
     let (_, _, same, mo, mr) = crate::comparison::side_by_side(&regions, || o(this), || euro_champ_qual_update_runners_up_table(this));
     SCOREBOARD.record(same, || format!("euro_champ_qual_update_runners_up_table({:#x}): {}", this, first_differences(&mo, &mr).join(", ")));
 }
@@ -1002,7 +1002,7 @@ pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_update_runners_up
 /// (`comp_vtable::SET_PREDICTED_POSITIONS`), the entrant list freed and cleared (its count is kept), `active` 1, and every
 /// result of `EURO_2000_RESULTS` in order (`euro_champ_qual_add_historic_fixture`).
 /// Original: `EuroChampQual::create_groups_and_results` (0x580bd0, euro_champ_qual.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn euro_champ_qual_create_groups_and_results(this: usize) {
+pub(crate) unsafe extern "thiscall" fn euro_champ_qual_create_groups_and_results(this: u32) {
     let l = League(this);
     let ids: Vec<[i32; 6]> = EURO_2000_GROUPS.iter().map(|g| g.map(|key| key.map_or(-1, |k| read_i32(k)))).collect();
     write_u8(this + euro_champ_qual::GROUP_FORMAT, 2);
@@ -1014,16 +1014,16 @@ pub(crate) unsafe extern "thiscall" fn euro_champ_qual_create_groups_and_results
     }
     write_u32(this + euro_champ_qual::ENTRY_POOL_COUNT, 0);
     for (g, group) in ids.iter().enumerate() {
-        let mut teams = [0usize; 6];
+        let mut teams = [0u32; 6];
         let mut n = 0i8;
         for &id in group {
             if id == -1 {
                 continue;
             }
-            teams[n as usize] = national_team_of_id(id as usize);
+            teams[n as u32 as usize] = national_team_of_id(id as u32);
             n += 1;
             let count = read_u32(this + euro_champ_qual::ENTRY_POOL_COUNT);
-            write_usize(read_usize(this + euro_champ_qual::ENTRY_POOL) + 4 * count as usize, national_team_of_id(id as usize));
+            write_usize(read_usize(this + euro_champ_qual::ENTRY_POOL) + 4 * count as u32, national_team_of_id(id as u32));
             write_u32(this + euro_champ_qual::ENTRY_POOL_COUNT, count + 1);
         }
         if g == 0 {
@@ -1035,18 +1035,18 @@ pub(crate) unsafe extern "thiscall" fn euro_champ_qual_create_groups_and_results
             }
             let mut row = 0i8;
             while (row as i16) < l.club_count() {
-                exe::league_init_table_row(this, row as u8 as u32, teams[row as usize], 0, 0);
+                exe::league_init_table_row(this, row as u8 as u32, teams[row as u32 as usize], 0, 0);
                 row += 1;
             }
         } else {
-            let create_group_stage: unsafe extern "thiscall" fn(usize, u32, usize, u32) -> u32 = core::mem::transmute(FN_EUROCHAMPQUAL_CREATE_GROUP_STAGE); // EuroChampQual::create_group_stage
-            create_group_stage(this, g as u32 - 1, teams.as_ptr() as usize, n as i16 as u16 as u32);
+            let create_group_stage: unsafe extern "thiscall" fn(u32, u32, u32, u32) -> u32 = core::mem::transmute(FN_EUROCHAMPQUAL_CREATE_GROUP_STAGE as usize); // EuroChampQual::create_group_stage
+            create_group_stage(this, g as u32 - 1, teams.as_ptr() as u32, n as i16 as u16 as u32);
         }
     }
     covered!("cx06_15 euro 2000 groups");
-    let create_runners_up_stage: unsafe extern "thiscall" fn(usize) = core::mem::transmute(FN_EUROCHAMPQUAL_CREATE_RUNNERS_UP_STAGE); // EuroChampQual::create_runners_up_stage
+    let create_runners_up_stage: unsafe extern "thiscall" fn(u32) = core::mem::transmute(FN_EUROCHAMPQUAL_CREATE_RUNNERS_UP_STAGE as usize); // EuroChampQual::create_runners_up_stage
     create_runners_up_stage(this);
-    let predicted: unsafe extern "thiscall" fn(usize) = core::mem::transmute(read_usize(read_usize(this) + comp_vtable::SET_PREDICTED_POSITIONS));
+    let predicted: unsafe extern "thiscall" fn(u32) = core::mem::transmute((read_usize(read_usize(this) + comp_vtable::SET_PREDICTED_POSITIONS)) as usize);
     predicted(this);
     exe::crt_free(read_usize(this + euro_champ_qual::ENTRY_POOL));
     write_usize(this + euro_champ_qual::ENTRY_POOL, 0);
@@ -1079,19 +1079,19 @@ pub(crate) unsafe extern "thiscall" fn euro_champ_qual_create_groups_and_results
 /// rules keep what the stack held; the copy's record starts at zero.
 /// Original: `EuroChampQual::add_historic_fixture` (0x582ef0, euro_champ_qual.cpp, thiscall, ret 0x20).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn euro_champ_qual_add_historic_fixture(this: usize, stage: u32, day: u32, month: u32, year: u32, home: u32, home_goals: u32, away: u32,
+pub(crate) unsafe extern "thiscall" fn euro_champ_qual_add_historic_fixture(this: u32, stage: u32, day: u32, month: u32, year: u32, home: u32, home_goals: u32, away: u32,
     away_goals: u32) {
     let l = League(this);
     let stage = stage as u8 as i8;
-    let stage_of = |s: i8| read_usize(l.stages() + 4 * s as isize as usize);
+    let stage_of = |s: i8| read_usize(l.stages() + 4 * s as i32 as u32);
     if l.stages() == 0 || stage as i32 > l.current_stage() as i32 || (stage != -1 && stage_of(stage) == 0) {
         return show_error_at(0x9c4674, 0x936); // euro_champ_qual.cpp
     }
     if !(0x7ce..=0x7cf).contains(&(year as u16)) || !(-1..=7).contains(&stage) {
         return show_error_at(0x9c4674, 0x93d);
     }
-    let mut record = [0u8; fixture::SIZE];
-    let f = record.as_mut_ptr() as usize;
+    let mut record = [0u8; fixture::SIZE as usize];
+    let f = record.as_mut_ptr() as u32;
     let squad = (l.substitutes_named() & 0xf) as u16 | (((l.substitutions_allowed() & 0xf) as u16) << 4);
     write_u16(f + fixture::SQUAD_RULES, squad);
     write_usize(f + fixture::COMPETITION, l.competition().addr());
@@ -1119,18 +1119,18 @@ pub(crate) unsafe extern "thiscall" fn euro_champ_qual_add_historic_fixture(this
     exe::date_date_549f70(&mut date, day, month, year, 0xffff_ffff);
     write_u16(f + fixture::DAY, date[0]);
     write_u16(f + fixture::YEAR, date[1]);
-    let weekday = exe::date_get_weekday(date.as_ptr() as usize) as u16;
-    let weekend = weekday == 5 || exe::date_get_weekday(date.as_ptr() as usize) as u16 == 6;
+    let weekday = exe::date_get_weekday(date.as_ptr() as u32) as u16;
+    let weekend = weekday == 5 || exe::date_get_weekday(date.as_ptr() as u32) as u16 == 6;
     write_u8(f + fixture::TIME_SLICE, if weekend { 1 } else { 2 });
     write_u16(f + fixture::NEXT_ROUND_DAY, date[0]);
     write_u16(f + fixture::NEXT_ROUND_YEAR, date[1]);
     write_u16(f + fixture::ROUND_NUMBER, 0);
-    let (home_team, away_team) = (national_team_of_id(home as usize), national_team_of_id(away as usize));
+    let (home_team, away_team) = (national_team_of_id(home as u32), national_team_of_id(away as u32));
     write_usize(f + fixture::HOME_CLUB, home_team);
     write_usize(f + fixture::AWAY_CLUB, away_team);
     write_u32(f + fixture::HOME_CLUB_ID, read_u32(home_team));
     write_u32(f + fixture::AWAY_CLUB_ID, read_u32(away_team));
-    exe::stadium_set_fixture_venue(read_usize(G_STADIUM), 0, f, 0xffff_ffffusize);
+    exe::stadium_set_fixture_venue(read_usize(G_STADIUM), 0, f, 0xffff_ffffu32);
     let (start_day, start_year) = (read_i16(G_GAME_START_DATE), read_u16(G_GAME_START_DATE + 2));
     if start_year < date[1] || (start_year == date[1] && start_day < date[0] as i16) {
         covered!("cx06_15 fixture after the start");
@@ -1140,18 +1140,18 @@ pub(crate) unsafe extern "thiscall" fn euro_champ_qual_add_historic_fixture(this
     exe::fixture_manager_add_fixture(read_usize(G_FIXTURE_MANAGER), f, 1);
     if read_u8(f + fixture::HOME_GOALS) != 0xff {
         covered!("cx06_15 past result");
-        let add_result: unsafe extern "thiscall" fn(usize, usize, u32) -> u32 = core::mem::transmute(read_usize(read_usize(this) + comp_vtable::ADD_RESULT));
+        let add_result: unsafe extern "thiscall" fn(u32, u32, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this) + comp_vtable::ADD_RESULT)) as usize);
         add_result(this, f, 0);
         exe::league_sort_table(if read_u8(f + fixture::STAGE_INDEX) as i8 == -1 { this } else { stage_of(read_u8(f + fixture::STAGE_INDEX) as i8) }, 0);
     }
-    let update_runners_up_table: unsafe extern "thiscall" fn(usize) = core::mem::transmute(FN_EUROCHAMPQUAL_UPDATE_RUNNERS_UP_TABLE); // EuroChampQual::update_runners_up_table
+    let update_runners_up_table: unsafe extern "thiscall" fn(u32) = core::mem::transmute(FN_EUROCHAMPQUAL_UPDATE_RUNNERS_UP_TABLE as usize); // EuroChampQual::update_runners_up_table
     update_runners_up_table(this);
 }
 
 /// Comparer for `euro_champ_qual_create_groups_and_results`: it allocates the groups and enters fixtures (it cannot run
 /// twice), so only the original runs; the plan: 9 groups (group 1 with its rows, stages 0 to 7) and `active` 1.
-pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_create_groups_and_results(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_EURO_CHAMP_QUAL_CREATE_GROUPS_AND_RESULTS)(this);
+pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_create_groups_and_results(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_EURO_CHAMP_QUAL_CREATE_GROUPS_AND_RESULTS as u32)(this);
     let l = League(this);
     let ok = l.table() != 0 && (0..8).all(|g| read_usize(l.stages() + 4 * g) != 0) && l.active() == 1;
     SCOREBOARD.record(ok, || format!("euro_champ_qual_create_groups_and_results({:#x}): table {:#x}, active {}", this, l.table(), l.active()));
@@ -1160,9 +1160,9 @@ pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_create_groups_and
 /// Comparer for `euro_champ_qual_add_historic_fixture`: it adds a fixture and a result (it cannot run twice), so only the
 /// original runs.
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_add_historic_fixture(this: usize, stage: u32, day: u32, month: u32, year: u32, home: u32, home_goals: u32,
+pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_add_historic_fixture(this: u32, stage: u32, day: u32, month: u32, year: u32, home: u32, home_goals: u32,
     away: u32, away_goals: u32) {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32, u32, u32, u32)>(IDX_EURO_CHAMP_QUAL_ADD_HISTORIC_FIXTURE)(this, stage, day, month, year, home, home_goals, away, away_goals)
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32)>(IDX_EURO_CHAMP_QUAL_ADD_HISTORIC_FIXTURE as u32)(this, stage, day, month, year, home, home_goals, away, away_goals)
 }
 
 /// The record of a group's runner-up against the top four of its group, built as a sub-league of their games.
@@ -1170,7 +1170,7 @@ pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_add_historic_fixt
 /// SubLeague::SubLeague (`exe::crt_operator_new`(0xee) and `FN_SUBLEAGUE_SUBLEAGUE`, thiscall, ret 0x30): the 4 club
 /// ids `ids`, −1, −1, the dates `from` and `to`, the competition id, the win and draw points, &tie-breaks, 9 × n × (n −
 /// 1) (n = the group's `.club_count()`) and the stored group results (+0x10). Null if out of memory.
-pub(crate) unsafe fn runners_up_sub_league(this: League, group: League, ids: usize, from: usize, to: usize) -> usize {
+pub(crate) unsafe fn runners_up_sub_league(this: League, group: League, ids: u32, from: u32, to: u32) -> u32 {
     #[allow(clippy::type_complexity)]
     let p = exe::crt_operator_new(0xee);
     if p == 0 {
@@ -1181,7 +1181,7 @@ pub(crate) unsafe fn runners_up_sub_league(this: League, group: League, ids: usi
 }
 
 /// The Euro 2000 qualifying groups (the 1998 edition), group 1 first, by nation key (`None`: an empty slot).
-pub(crate) const EURO_2000_GROUPS: [[Option<usize>; 6]; 9] = [
+pub(crate) const EURO_2000_GROUPS: [[Option<u32>; 6]; 9] = [
     [Some(KEY_NATION_ITALY), Some(KEY_NATION_DENMARK), Some(KEY_NATION_SWITZERLAND), Some(KEY_NATION_WALES), Some(KEY_NATION_BELARUS), None],
     [Some(KEY_NATION_NORWAY), Some(KEY_NATION_SLOVENIA), Some(KEY_NATION_LATVIA), Some(KEY_NATION_GREECE), Some(KEY_NATION_GEORGIA), Some(KEY_NATION_ALBANIA)],
     [Some(KEY_NATION_GERMANY), Some(KEY_NATION_TURKEY), Some(KEY_NATION_FINLAND), Some(KEY_NATION_NORTHERN_IRELAND), Some(KEY_NATION_MOLDOVA), None],
@@ -1314,7 +1314,7 @@ pub(crate) const EURO_2000_RESULTS: [HistoricFixture; 220] = [
 /// operator delete), the statistics (`delete_comp_stats`), the entrant list (+0xee, freed but not cleared), then
 /// League::~League (`exe::drop_league`). The pointers of the list, the statistics and the entrants are left as they are.
 /// Original: `EuroChampQual::~EuroChampQual` (0x57d0a0, euro_champ_qual.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_euro_champ_qual(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_euro_champ_qual(this: u32) {
     let l = League(this);
     covered!("cx06_1 euro qualifiers destroyed");
     write_usize(this, 0x96a0d4); // the qualifiers' vtable
@@ -1340,7 +1340,7 @@ pub(crate) unsafe extern "thiscall" fn drop_euro_champ_qual(this: usize) {
 /// The scalar deleting destructor of the European Championship qualifiers: `EuroChampQual::~EuroChampQual` and, with
 /// bit 0 of `flags`, the object (`delete_through`).
 /// Original: `EuroChampQual::scalar_deleting_destructor` (0x57d080, euro_champ_qual.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_euro_champ_qual(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_euro_champ_qual(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x57d0a0)
 }
 
@@ -1351,13 +1351,13 @@ pub(crate) unsafe extern "thiscall" fn delete_euro_champ_qual(this: usize, flags
 /// 0x31d) and writes nothing. Returns what the writer returned (the original leaves it in eax; 0 after the box). `this`
 /// and `sub_round` are not read.
 /// Original: `EuroChampQual::write_progress_text` (0x57e9d0, euro_champ_qual.cpp, thiscall, ret 0x18).
-pub(crate) unsafe extern "thiscall" fn euro_champ_qual_write_progress_text(_this: usize, buf: usize, size: i32, round: u32, _sub_round: u32, status: u32, comp: usize) -> i32 {
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+pub(crate) unsafe extern "thiscall" fn euro_champ_qual_write_progress_text(_this: u32, buf: u32, size: i32, round: u32, _sub_round: u32, status: u32, comp: u32) -> i32 {
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     if size < 0x1e {
         show_error_at(0x9c4674, 0x31d); // euro_champ_qual.cpp
         return 0;
     }
-    let qualified_for_finals = || format(buf, 0x9c48a4, read_u8(comp + competition::GENDER_NAME) as i8 as i32, 0xad9c64usize); // "Qualified For Finals"
+    let qualified_for_finals = || format(buf, 0x9c48a4, read_u8(comp + competition::GENDER_NAME) as i8 as i32, 0xad9c64u32); // "Qualified For Finals"
     let status = status as u8;
     if (0x3e8..=0x3f5).contains(&(round as u16 as i16)) {
         covered!("cx06_1 qualifiers group progress");
@@ -1369,14 +1369,14 @@ pub(crate) unsafe extern "thiscall" fn euro_champ_qual_write_progress_text(_this
 
 /// Comparer for `euro_champ_qual_write_progress_text`: the original into the caller's buffer, the copy into a local one
 /// of the same size (up to 4 KB) side by side; the texts must match. Below 30 bytes (the box) only the original.
-pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_write_progress_text(this: usize, buf: usize, size: i32, round: u32, sub_round: u32, status: u32, comp: usize) -> i32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, i32, u32, u32, u32, usize) -> i32>(IDX_EURO_CHAMP_QUAL_WRITE_PROGRESS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_write_progress_text(this: u32, buf: u32, size: i32, round: u32, sub_round: u32, status: u32, comp: u32) -> i32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, i32, u32, u32, u32, u32) -> i32>(IDX_EURO_CHAMP_QUAL_WRITE_PROGRESS_TEXT as u32);
     let r = o(this, buf, size, round, sub_round, status, comp);
     if size < 0x1e || buf == 0 {
         return r;
     }
-    let mut local = vec![0u8; (size as usize).min(0x1000)];
-    euro_champ_qual_write_progress_text(this, local.as_mut_ptr() as usize, local.len() as i32, round, sub_round, status, comp);
+    let mut local = vec![0u8; (size as u32).min(0x1000) as usize];
+    euro_champ_qual_write_progress_text(this, local.as_mut_ptr() as u32, local.len() as i32, round, sub_round, status, comp);
     let c = |p: *const u8| core::ffi::CStr::from_ptr(p as *const core::ffi::c_char).to_bytes().to_vec();
     let (mo, mr) = (c(buf as *const u8), c(local.as_ptr()));
     SCOREBOARD.record(mo == mr, || format!("euro_champ_qual_write_progress_text(round {:#x}, status {}): original {:?} rust {:?}", round as u16, status as u8, String::from_utf8_lossy(&mo), String::from_utf8_lossy(&mr)));
@@ -1384,16 +1384,16 @@ pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_write_progress_te
 }
 
 /// Comparers of the destructors: they free memory (they cannot run twice); only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_drop_euro_champ_qual(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_EURO_CHAMP_QUAL)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_euro_champ_qual(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_EURO_CHAMP_QUAL as u32)(this)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_euro_champ_qual(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_EURO_CHAMP_QUAL)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_euro_champ_qual(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_EURO_CHAMP_QUAL as u32)(this, flags)
 }
 
 /// Destroys a statistics object (`Comp_Stats::~Comp_Stats` and the operator delete).
-pub(crate) unsafe fn delete_comp_stats(stats: usize) {
+pub(crate) unsafe fn delete_comp_stats(stats: u32) {
     if stats != 0 {
         cup_load_delete_comp_stats(stats);
     }
@@ -1404,7 +1404,7 @@ pub(crate) unsafe fn delete_comp_stats(stats: usize) {
 /// `fixture::SIZE` bytes), for the runners-up table; then League::add_result (`exe::league_add_result`), whose result
 /// it returns.
 /// Original: `EuroChampQual::add_result` (0x57ffd0, euro_champ_qual.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn euro_champ_qual_add_result(this: usize, fixture: usize, update_stats: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn euro_champ_qual_add_result(this: u32, fixture: u32, update_stats: u32) -> u32 {
     let fixture = Fixture(fixture);
     if fixture.stage_index() as i8 <= read_u8(this + 0xff) as i8 { // the last group stage
         covered!("cx06_10 group result kept");
@@ -1417,17 +1417,17 @@ pub(crate) unsafe extern "thiscall" fn euro_champ_qual_add_result(this: usize, f
 /// qualified flag (+0xfb) is clear and the competition is complete (`comp_vtable::CHECK_COMPLETE` with 1, 0), marks the
 /// qualified nations (EuroChampQual::mark_qualified_teams 0x580040).
 /// Original: `EuroChampQual::update_positions_and_status` (0x580010, euro_champ_qual.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn euro_champ_qual_update_positions_and_status(this: usize) {
+pub(crate) unsafe extern "thiscall" fn euro_champ_qual_update_positions_and_status(this: u32) {
     covered!("cx06_10 qualifiers positions");
-    let update: unsafe extern "thiscall" fn(usize) = core::mem::transmute(FN_LEAGUE_UPDATE_POSITIONS_AND_STATUS); // League::update_positions_and_status
+    let update: unsafe extern "thiscall" fn(u32) = core::mem::transmute(FN_LEAGUE_UPDATE_POSITIONS_AND_STATUS as usize); // League::update_positions_and_status
     update(this);
     if read_u32(this + 0xfb) != 0 { // already marked
         return;
     }
-    let complete: unsafe extern "thiscall" fn(usize, u32, u32) -> u8 = core::mem::transmute(read_usize(read_usize(this) + comp_vtable::CHECK_COMPLETE));
+    let complete: unsafe extern "thiscall" fn(u32, u32, u32) -> u8 = core::mem::transmute((read_usize(read_usize(this) + comp_vtable::CHECK_COMPLETE)) as usize);
     if complete(this, 1, 0) != 0 {
         covered!("cx06_10 qualifiers complete");
-        let mark_qualified_teams: unsafe extern "thiscall" fn(usize) = core::mem::transmute(FN_EUROCHAMPQUAL_MARK_QUALIFIED_TEAMS); // EuroChampQual::mark_qualified_teams
+        let mark_qualified_teams: unsafe extern "thiscall" fn(u32) = core::mem::transmute(FN_EUROCHAMPQUAL_MARK_QUALIFIED_TEAMS as usize); // EuroChampQual::mark_qualified_teams
         mark_qualified_teams(this);
     }
 }
@@ -1438,12 +1438,12 @@ pub(crate) unsafe extern "thiscall" fn euro_champ_qual_update_positions_and_stat
 /// and 2 become 13 and 16; other codes and stages stay. The bytes go to `comp_stats_club::BEST_POSITION`,
 /// `CURRENT_POSITION` and `WORST_POSITION`, in that order.
 /// Original: `EuroChampQual::set_club_progress` (0x580980, euro_champ_qual.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn euro_champ_qual_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
+pub(crate) unsafe extern "thiscall" fn euro_champ_qual_set_club_progress(this: u32, club: u32, stage: u32, current: u32, best: u32, worst: u32) {
     let e = exe::comp_stats_find_club_entry(League(this).comp_stats(), club);
     let stage = stage as u8 as i8;
     let code = |c: u32, table: &[u8]| {
         let c = c as u8;
-        if (1..=table.len()).contains(&(c as usize)) { table[c as usize - 1] } else { c }
+        if (1..=table.len()).contains(&(c as usize)) { table[(c as u32 - 1) as usize] } else { c }
     };
     let (best, current, worst) = if stage <= read_u8(this + 0xff) as i8 {
         covered!("cx06_10 qualifiers group progress");
@@ -1459,12 +1459,12 @@ pub(crate) unsafe extern "thiscall" fn euro_champ_qual_set_club_progress(this: u
 
 /// Comparer for `euro_champ_qual_add_result`: the league result cannot be applied twice, so only the original runs; the
 /// plan: a group stage result adds one item to the stored results.
-pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_add_result(this: usize, fixture: usize, update_stats: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_add_result(this: u32, fixture: u32, update_stats: u32) -> u32 {
     let fixture = Fixture(fixture);
     let results = read_usize(this + 0x10);
     let kept = results != 0 && fixture.stage_index() as i8 <= read_u8(this + 0xff) as i8;
     let before = if results != 0 { read_u16(results + llist::COUNT) } else { 0 };
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> u32>(IDX_EURO_CHAMP_QUAL_ADD_RESULT)(this, fixture.addr(), update_stats);
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_EURO_CHAMP_QUAL_ADD_RESULT as u32)(this, fixture.addr(), update_stats);
     if results != 0 {
         let added = read_u16(results + llist::COUNT).wrapping_sub(before);
         SCOREBOARD.record(added == kept as u16, || format!("euro_champ_qual_add_result({:#x}, stage {}): {} results kept", this, fixture.stage_index() as i8, added));
@@ -1474,16 +1474,16 @@ pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_add_result(this: 
 
 /// Comparer for `euro_champ_qual_update_positions_and_status`: the statuses are announced (they cannot be set twice),
 /// so only the original runs; the plan: the qualified flag (+0xfb), once set, stays set.
-pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_update_positions_and_status(this: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_update_positions_and_status(this: u32) {
     let marked = read_u32(this + 0xfb) != 0;
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_EURO_CHAMP_QUAL_UPDATE_POSITIONS_AND_STATUS)(this);
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_EURO_CHAMP_QUAL_UPDATE_POSITIONS_AND_STATUS as u32)(this);
     SCOREBOARD.record(!marked || read_u32(this + 0xfb) != 0, || format!("euro_champ_qual_update_positions_and_status({:#x}): the qualified flag was cleared", this));
 }
 
 /// Comparer for `euro_champ_qual_set_club_progress`: side by side on the 3 bytes of the entry; only the original without
 /// an entry (`compare_group_championship_progress`).
-pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32)>(IDX_EURO_CHAMP_QUAL_SET_CLUB_PROGRESS);
+pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_set_club_progress(this: u32, club: u32, stage: u32, current: u32, best: u32, worst: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32)>(IDX_EURO_CHAMP_QUAL_SET_CLUB_PROGRESS as u32);
     compare_group_championship_progress("euro_champ_qual_set_club_progress", this, club, || o(this, club, stage, current, best, worst),
         || euro_champ_qual_set_club_progress(this, club, stage, current, best, worst));
 }
@@ -1492,14 +1492,14 @@ pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_set_club_progress
 /// euro_champ_qual.cpp box at line 0x38b and nothing else; otherwise `.current_stage()` + 1 and, entering the runners-up
 /// stage (+0x100) or the play-off stage (+0x101), the play-off (`euro_champ_qual_create_playoff_stage`).
 /// Original: `EuroChampQual::advance_stage` (0x57ec60, euro_champ_qual.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn euro_champ_qual_advance_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn euro_champ_qual_advance_stage(this: u32) {
     let l = League(this);
     let stage = l.current_stage() as i32;
     if stage >= (l.stage_count() as i32).wrapping_sub(1) {
         return show_error_at(0x9c4674, 0x38b); // euro_champ_qual.cpp
     }
     let stage = stage + 1;
-    l.set_current_stage(stage as usize);
+    l.set_current_stage(stage as u32);
     if stage == read_u8(this + 0x100) as i8 as i32 || stage == read_u8(this + 0x101) as i8 as i32 { // the runners-up / play-off stages
         covered!("cx06_11 qualifiers play-off stage");
         euro_champ_qual_create_playoff_stage(this);
@@ -1530,7 +1530,7 @@ pub(crate) unsafe extern "thiscall" fn euro_champ_qual_advance_stage(this: usize
 /// round table freed; no stage: the box at line 0x4a3 and return; with it, its first round set up (`exe::cup_set_up_round`
 /// with 0) and `.current_stage()` the play-off stage index.
 /// Original: `EuroChampQual::create_playoff_stage` (0x57ef50, euro_champ_qual.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn euro_champ_qual_create_playoff_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn euro_champ_qual_create_playoff_stage(this: u32) {
     let l = League(this);
     let last = read_u8(this + 0xff) as i8 as i32; // the last group stage
     let row = |group: League, r: i32| exe::league_get_table_row(group, r);
@@ -1539,7 +1539,7 @@ pub(crate) unsafe extern "thiscall" fn euro_champ_qual_create_playoff_stage(this
         while g <= last {
             let group = euro_qual_group(l, g);
             for r in 0..group.club_count() as i32 {
-                let at = group.table() + r as usize * league_table_row::SIZE;
+                let at = group.table() + r as u32 * league_table_row::SIZE;
                 if read_u8(at + league_table_row::STATUS) != 7 {
                     euro_qual_failed(l, read_usize(at));
                 }
@@ -1550,7 +1550,7 @@ pub(crate) unsafe extern "thiscall" fn euro_champ_qual_create_playoff_stage(this
     }
     let one_host = read_u8(this + euro_champ_qual::GROUP_FORMAT) == 1;
     let best_runners_up: i8 = if one_host { 3 } else { 1 };
-    let runners_up = || League(read_usize(l.stages() + 4 * read_u8(this + 0x100) as i8 as isize as usize));
+    let runners_up = || League(read_usize(l.stages() + 4 * read_u8(this + 0x100) as i8 as i32 as u32));
     let mut qualified = 0;
     let mut g = -1;
     while g <= last {
@@ -1561,7 +1561,7 @@ pub(crate) unsafe extern "thiscall" fn euro_champ_qual_create_playoff_stage(this
                 if read_usize(row(group, r)) == read_usize(candidate) {
                     covered!("cx06_11 best runner-up qualified");
                     write_u8(row(group, r) + league_table_row::STATUS, 7);
-                    let announce: unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32) = core::mem::transmute(read_usize(read_usize(this) + comp_vtable::ANNOUNCE_TEAM_STATUS));
+                    let announce: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32) = core::mem::transmute((read_usize(read_usize(this) + comp_vtable::ANNOUNCE_TEAM_STATUS)) as usize);
                     announce(this, read_usize(row(group, r)), 7, read_u8(this + 0x100) as u32, 0, 0);
                     group.set_promoted_count(2);
                     group.set_promotion_playoff_count(0);
@@ -1592,11 +1592,11 @@ pub(crate) unsafe extern "thiscall" fn euro_champ_qual_create_playoff_stage(this
         let group = euro_qual_group(l, g);
         scanned = group;
         for r in 0..group.club_count() as i32 {
-            let at = group.table() + r as usize * league_table_row::SIZE;
-            if (0..size as usize).any(|k| read_usize(list + 4 * k) == read_usize(at)) {
+            let at = group.table() + r as u32 * league_table_row::SIZE;
+            if (0..size as u32).any(|k| read_usize(list + 4 * k) == read_usize(at)) {
                 covered!("cx06_11 play-off nation");
                 write_u8(at + league_table_row::STATUS, 1);
-                european_cup_add_qualified_record(read_usize(group.table() + r as usize * league_table_row::SIZE), l.competition().addr(), 0, 0xa0, 0x1e);
+                european_cup_add_qualified_record(read_usize(group.table() + r as u32 * league_table_row::SIZE), l.competition().addr(), 0, 0xa0, 0x1e);
                 continue;
             }
             if read_u8(at + league_table_row::STATUS) != 7 {
@@ -1605,13 +1605,13 @@ pub(crate) unsafe extern "thiscall" fn euro_champ_qual_create_playoff_stage(this
         }
         g += 1;
     }
-    let progress: unsafe extern "thiscall" fn(usize, usize, i32, u32, u32, u32) = core::mem::transmute(read_usize(read_usize(this) + comp_vtable::SET_CLUB_PROGRESS));
+    let progress: unsafe extern "thiscall" fn(u32, u32, i32, u32, u32, u32) = core::mem::transmute((read_usize(read_usize(this) + comp_vtable::SET_CLUB_PROGRESS)) as usize);
     let mut r = 0i32;
     while r < scanned.club_count() as i32 - size as i32 {
-        progress(this, read_usize(scanned.table() + r as usize * league_table_row::SIZE), -1, 1, 1, 1);
+        progress(this, read_usize(scanned.table() + r as u32 * league_table_row::SIZE), -1, 1, 1, 1);
         r += 1;
     }
-    let schedule: unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, usize) -> usize = core::mem::transmute(read_usize(read_usize(this) + comp_vtable::CREATE_SCHEDULE));
+    let schedule: unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this) + comp_vtable::CREATE_SCHEDULE)) as usize);
     let (mut rounds, mut id) = (0i16, 0i16);
     let index = read_u8(this + 0x101); // the play-off stage index
     let table = schedule(this, index as u32, &mut rounds, &mut id, 0);
@@ -1621,49 +1621,49 @@ pub(crate) unsafe extern "thiscall" fn euro_champ_qual_create_playoff_stage(this
     if historic {
         covered!("cx06_11 the euro 2000 play-off");
         for (k, &key) in EURO_2000_PLAYOFF.iter().enumerate() {
-            write_usize(list + 4 * k, national_team_of_id(read_u32(key) as usize));
+            write_usize(list + ((4 * k) as u32), national_team_of_id(read_u32(key) as u32));
         }
         write_u8(table + 0xe, read_u8(table + 0xe) | 2); // the round's fixed-pairs bit
     }
     let p = exe::crt_operator_new(0xb2);
     let stage = if p != 0 {
         #[allow(clippy::type_complexity)]
-        let construct: unsafe extern "thiscall" fn(usize, usize, u32, usize, u32, usize, usize, u32, u32, u32, u32, u32, u32, u32, u32, *const u8) -> usize =
-            core::mem::transmute(FN_CUP_STAGE_CUP_STAGE);
+        let construct: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, *const u8) -> u32 =
+            core::mem::transmute(FN_CUP_STAGE_CUP_STAGE as usize);
         construct(p, this, size as u16 as u32, list, rounds as u16 as u32, l.competition().addr(), table, l.year() as u16 as u32, index as u32, 4, 0, 0x14,
             historic as u32, 0, 0, core::ptr::null())
     } else {
         0
     };
-    write_usize(l.stages() + 4 * index as i8 as isize as usize, stage);
+    write_usize(l.stages() + 4 * index as i8 as i32 as u32, stage);
     exe::crt_free(list);
     exe::crt_free(table);
-    let stage = read_usize(l.stages() + 4 * index as i8 as isize as usize);
+    let stage = read_usize(l.stages() + 4 * index as i8 as i32 as u32);
     if stage == 0 {
         return show_error_at(0x9c4674, 0x4a3);
     }
     exe::cup_set_up_round(stage, 0);
-    l.set_current_stage(index as i8 as isize as usize);
+    l.set_current_stage(index as i8 as i32 as u32);
 }
 
 /// Marks the nations qualified through the play-off, once (the qualified flag +0xfb set first): in every group (the
 /// qualifiers and `.stages()`[0..=+0xff]) the row of each nation flagged as through (+5 = 1) in the play-off's team
 /// table (`.stages()`[+0x101], 6-byte entries) gets status 7 (`league_table_row::STATUS`).
 /// Original: `EuroChampQual::mark_qualified_teams` (0x580040, euro_champ_qual.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn euro_champ_qual_mark_qualified_teams(this: usize) {
+pub(crate) unsafe extern "thiscall" fn euro_champ_qual_mark_qualified_teams(this: u32) {
     if read_u32(this + 0xfb) != 0 { // already marked
         return;
     }
     write_u32(this + 0xfb, 1);
     let l = League(this);
     let last = read_u8(this + 0xff) as i8 as i32;
-    let playoff = || Cup(read_usize(l.stages() + 4 * read_u8(this + 0x101) as i8 as isize as usize));
+    let playoff = || Cup(read_usize(l.stages() + 4 * read_u8(this + 0x101) as i8 as i32 as u32));
     let mut g = -1;
     while g <= last {
         let group = euro_qual_group(l, g);
         let mut i = 0i32;
         while i < playoff().team_count() as i32 {
-            let entry = playoff().team_table() + 6 * i as usize;
+            let entry = playoff().team_table() + 6 * i as u32;
             if read_u8(entry + 5) == 1 { // through
                 for r in 0..group.club_count() as i32 {
                     if read_usize(exe::league_get_table_row(group, r)) == read_usize(entry) {
@@ -1681,11 +1681,11 @@ pub(crate) unsafe extern "thiscall" fn euro_champ_qual_mark_qualified_teams(this
 
 /// Comparer for `euro_champ_qual_advance_stage`: the play-off allocates and draws (it cannot run twice), so only the
 /// original runs; the plan: `.current_stage()` one up (unchanged past the last stage; the play-off sets it again).
-pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_advance_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_advance_stage(this: u32) {
     let l = League(this);
     let before = l.current_stage() as i32;
     let last = (l.stage_count() as i32).wrapping_sub(1);
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_EURO_CHAMP_QUAL_ADVANCE_STAGE)(this);
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_EURO_CHAMP_QUAL_ADVANCE_STAGE as u32)(this);
     let now = l.current_stage() as i32;
     let ok = if before >= last { now == before } else { now == before + 1 || now == read_u8(this + 0x101) as i8 as i32 };
     SCOREBOARD.record(ok, || format!("euro_champ_qual_advance_stage({:#x}): stage {} -> {}", this, before, now));
@@ -1694,13 +1694,13 @@ pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_advance_stage(thi
 /// Comparer for `euro_champ_qual_create_playoff_stage`: it writes records, announces and allocates the play-off (it
 /// cannot run twice), so only the original runs; the plan: with a runners-up stage, the play-off stage built with 6 or 8
 /// nations and `.current_stage()` its index.
-pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_create_playoff_stage(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_EURO_CHAMP_QUAL_CREATE_PLAYOFF_STAGE)(this);
+pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_create_playoff_stage(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_EURO_CHAMP_QUAL_CREATE_PLAYOFF_STAGE as u32)(this);
     let l = League(this);
     if read_u8(this + 0x100) as i8 == -1 {
         return;
     }
-    let index = read_u8(this + 0x101) as i8 as isize as usize;
+    let index = read_u8(this + 0x101) as i8 as i32 as u32;
     let stage = Cup(read_usize(l.stages() + 4 * index));
     let size = if read_u8(this + euro_champ_qual::GROUP_FORMAT) == 1 { 6 } else { 8 };
     let ok = stage.addr() != 0 && stage.team_count() == size && l.current_stage() == index;
@@ -1709,16 +1709,16 @@ pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_create_playoff_st
 
 /// Comparer for `euro_champ_qual_mark_qualified_teams`: side by side on the qualified flag and every group table (the
 /// statuses).
-pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_mark_qualified_teams(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_EURO_CHAMP_QUAL_MARK_QUALIFIED_TEAMS);
+pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_mark_qualified_teams(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_EURO_CHAMP_QUAL_MARK_QUALIFIED_TEAMS as u32);
     let l = League(this);
-    let mut regions = vec![(this + 0xfb, 4usize)];
+    let mut regions = vec![(this + 0xfb, 4u32)];
     for g in -1..=read_u8(this + 0xff) as i8 as i32 {
         let group = euro_qual_group(l, g);
         if group.addr() == 0 || group.table() == 0 {
             return o(this);
         }
-        regions.push((group.table(), group.club_count().clamp(0, 8) as usize * league_table_row::SIZE));
+        regions.push((group.table(), group.club_count().clamp(0, 8) as u32 * league_table_row::SIZE));
     }
     let (_, _, same, mo, mr) = crate::comparison::side_by_side(&regions, || o(this), || euro_champ_qual_mark_qualified_teams(this));
     SCOREBOARD.record(same, || format!("euro_champ_qual_mark_qualified_teams({:#x}): {}", this, first_differences(&mo, &mr).join(", ")));
@@ -1733,7 +1733,7 @@ pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_mark_qualified_te
 /// (out), knocked out (`european_cup_add_knocked_out_record` with the fixture's `round_prefix` and `round_name`, weight
 /// 0x28) and the national team's competition ended (`clear_national_team_competition`); returns 0.
 /// Original: `EuroChampQual::update_staff_records_for_status` (0x57d5b0, euro_champ_qual.cpp, thiscall, ret 0x18).
-pub(crate) unsafe extern "thiscall" fn euro_champ_qual_update_staff_records_for_status(this: usize, club: usize, outcome: u32, stage: u32, left: usize, game: usize, _a6: u32) -> i32 {
+pub(crate) unsafe extern "thiscall" fn euro_champ_qual_update_staff_records_for_status(this: u32, club: u32, outcome: u32, stage: u32, left: u32, game: u32, _a6: u32) -> i32 {
     let (outcome, stage) = (outcome as u8, stage as u8 as i8);
     if stage < read_u8(this + 0x101) as i8 { // the play-off stage
         return match outcome {
@@ -1743,7 +1743,7 @@ pub(crate) unsafe extern "thiscall" fn euro_champ_qual_update_staff_records_for_
                 if left != 0 {
                     write_u8(left, 3);
                 }
-                let add_qualified_nation: unsafe extern "thiscall" fn(usize, usize, usize) = core::mem::transmute(FN_NATIONALTEAMS_ADD_QUALIFIED_NATION); // NationalTeams::add_qualified_nation
+                let add_qualified_nation: unsafe extern "thiscall" fn(u32, u32, u32) = core::mem::transmute(FN_NATIONALTEAMS_ADD_QUALIFIED_NATION as usize); // NationalTeams::add_qualified_nation
                 add_qualified_nation(read_usize(G_NATIONAL_TEAMS), club, euro_finals_record());
                 -1
             }
@@ -1780,7 +1780,7 @@ pub(crate) unsafe extern "thiscall" fn euro_champ_qual_update_staff_records_for_
 /// otherwise 1 "qualify for" and other outcomes "out of {finals}" (0x9c46b8). Nothing in the other cases.
 /// Original: `EuroChampQual::build_fate_news_text` (0x57d700, euro_champ_qual.cpp, thiscall, ret 0x28).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn euro_champ_qual_build_fate_news_text(this: usize, club_id: u32, outcome: u32, _stage: u32, group: u32, fixture: usize, a6: u32, _a7: u32, a8: u32, news: u32, text: usize) {
+pub(crate) unsafe extern "thiscall" fn euro_champ_qual_build_fate_news_text(this: u32, club_id: u32, outcome: u32, _stage: u32, group: u32, fixture: u32, a6: u32, _a7: u32, a8: u32, news: u32, text: u32) {
     let this = League(this);
     let fixture = Fixture(fixture);
     let d = outcome as u8;
@@ -1825,7 +1825,7 @@ pub(crate) unsafe extern "thiscall" fn euro_champ_qual_build_fate_news_text(this
 /// now 14 or more, 1 if it was below, else 0. The original keeps the high bytes of the current code's dword in eax
 /// (0 for the codes of the statistics), and so does the copy.
 /// Original: `EuroChampQual::get_qualification_status_change` (0x580b80, euro_champ_qual.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn euro_champ_qual_get_qualification_status_change(this: usize, club: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn euro_champ_qual_get_qualification_status_change(this: u32, club: u32) -> i32 {
     covered!("cx06_12 status change");
     let stats = League(this).comp_stats();
     let before = ftol(exe::comp_stats_get_club_stat(stats, club, 0x13)) as u8 as i8;
@@ -1838,8 +1838,8 @@ pub(crate) unsafe extern "thiscall" fn euro_champ_qual_get_qualification_status_
 /// Comparer for `euro_champ_qual_update_staff_records_for_status`: the records go to the managers' histories, the nation
 /// to the finals and its call-ups end (they cannot run twice), so only the original runs; the plan: the return value of
 /// the outcome and `left` 3 for the qualified.
-pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_update_staff_records_for_status(this: usize, club: usize, outcome: u32, stage: u32, left: usize, game: usize, a6: u32) -> i32 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, usize, usize, u32) -> i32>(IDX_EURO_CHAMP_QUAL_UPDATE_STAFF_RECORDS_FOR_STATUS)(this, club, outcome, stage, left, game, a6);
+pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_update_staff_records_for_status(this: u32, club: u32, outcome: u32, stage: u32, left: u32, game: u32, a6: u32) -> i32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32) -> i32>(IDX_EURO_CHAMP_QUAL_UPDATE_STAFF_RECORDS_FOR_STATUS as u32)(this, club, outcome, stage, left, game, a6);
     let groups = (stage as u8 as i8) < read_u8(this + 0x101) as i8;
     let (d, want) = (outcome as u8, if groups && matches!(outcome as u8, 7 | 1 | 0xfe) { -1 } else { 0 });
     let qualified = (groups && d == 7) || (!groups && d == 1);
@@ -1850,8 +1850,8 @@ pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_update_staff_reco
 /// Comparer for `euro_champ_qual_build_fate_news_text`: the text-only paths side by side (`compare_text_writer`); the
 /// group and tie news only the original.
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, group: u32, fixture: usize, a6: u32, a7: u32, a8: u32, news: u32, text: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, usize, u32, u32, u32, u32, usize)>(IDX_EURO_CHAMP_QUAL_BUILD_FATE_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_build_fate_news_text(this: u32, club_id: u32, outcome: u32, stage: u32, group: u32, fixture: u32, a6: u32, a7: u32, a8: u32, news: u32, text: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32)>(IDX_EURO_CHAMP_QUAL_BUILD_FATE_NEWS_TEXT as u32);
     if !euro_qual_fate_text_only(outcome, group, fixture, news, text) {
         return o(this, club_id, outcome, stage, group, fixture, a6, a7, a8, news, text);
     }
@@ -1861,8 +1861,8 @@ pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_build_fate_news_t
 }
 
 /// Comparer for `euro_champ_qual_get_qualification_status_change`: side by side (it only reads), the values must match.
-pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_get_qualification_status_change(this: usize, club: usize) -> i32 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> i32>(IDX_EURO_CHAMP_QUAL_GET_QUALIFICATION_STATUS_CHANGE)(this, club);
+pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_get_qualification_status_change(this: u32, club: u32) -> i32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> i32>(IDX_EURO_CHAMP_QUAL_GET_QUALIFICATION_STATUS_CHANGE as u32)(this, club);
     let c = euro_champ_qual_get_qualification_status_change(this, club);
     SCOREBOARD.record(r == c, || format!("euro_champ_qual_get_qualification_status_change({:#x}, club {:#x}): original {} rust {}", this, club, r, c));
     r
@@ -1876,7 +1876,7 @@ pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_get_qualification
 /// with 1) and the rules set up again (`comp_vtable::SET_UP_RULES`; 0: the box at line 0x378 and 0). Returns what the
 /// rules returned.
 /// Original: `EuroChampQual::start_new_season` (0x57eb20, euro_champ_qual.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn euro_champ_qual_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn euro_champ_qual_start_new_season(this: u32) -> u32 {
     let l = League(this);
     covered!("cx06_13 qualifiers new season");
     l.set_season_closed(0);
@@ -1887,9 +1887,9 @@ pub(crate) unsafe extern "thiscall" fn euro_champ_qual_start_new_season(this: us
     }
     let mut k = 0i32;
     while k <= l.current_stage() as i32 {
-        let stage = read_usize(l.stages() + 4 * k as usize);
+        let stage = read_usize(l.stages() + 4 * k as u32);
         if stage != 0 {
-            let destroy: unsafe extern "thiscall" fn(usize, u32) -> usize = core::mem::transmute(read_usize(read_usize(stage) + comp_vtable::SCALAR_DELETING_DESTRUCTOR));
+            let destroy: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute((read_usize(read_usize(stage) + comp_vtable::SCALAR_DELETING_DESTRUCTOR)) as usize);
             destroy(stage, 1);
         }
         k += 1;
@@ -1912,7 +1912,7 @@ pub(crate) unsafe extern "thiscall" fn euro_champ_qual_start_new_season(this: us
     if l.comp_stats() != 0 {
         exe::comp_stats_archive_season_and_reset(l.comp_stats(), 1);
     }
-    let set_up_rules: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(read_usize(read_usize(this) + comp_vtable::SET_UP_RULES));
+    let set_up_rules: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute((read_usize(read_usize(this) + comp_vtable::SET_UP_RULES)) as usize);
     let r = set_up_rules(this);
     if r == 0 {
         show_error_at(0x9c4674, 0x378); // euro_champ_qual.cpp
@@ -1923,7 +1923,7 @@ pub(crate) unsafe extern "thiscall" fn euro_champ_qual_start_new_season(this: us
 /// Stops the qualifiers at the season's turn (`stopped` 1) and returns 1, so that the daily pass does not restart the
 /// competition while it spans two seasons.
 /// Original: `EuroChampQual::skip_season_reset` (0x57eb10, euro_champ_qual.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn euro_champ_qual_skip_season_reset(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn euro_champ_qual_skip_season_reset(this: u32) -> u32 {
     covered!("cx06_13 qualifiers season stop");
     League(this).set_stopped(1);
     1
@@ -1932,7 +1932,7 @@ pub(crate) unsafe extern "thiscall" fn euro_champ_qual_skip_season_reset(this: u
 /// The competition record of the European Championship finals, the competition the qualifiers feed
 /// (`comp_record_of_key` with `KEY_CLUB_COMP_EUROPEAN_FOOTBALL_CHAMPIONSHIP`; `this` is not read).
 /// Original: `EuroChampQual::get_finals_comp` (0x57d060, euro_champ_qual.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn euro_champ_qual_get_finals_comp(_this: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn euro_champ_qual_get_finals_comp(_this: u32) -> u32 {
     covered!("cx06_13 qualifiers finals record");
     comp_record_of_key(KEY_CLUB_COMP_EUROPEAN_FOOTBALL_CHAMPIONSHIP)
 }
@@ -1940,10 +1940,10 @@ pub(crate) unsafe extern "thiscall" fn euro_champ_qual_get_finals_comp(_this: us
 /// Comparer for `euro_champ_qual_start_new_season`: it frees the stages and lists (it cannot run twice), so only the
 /// original runs; the plan: the edition not before the current year and on the 4-year step, `.current_stage()` −1, not
 /// active and the qualified flag clear.
-pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_start_new_season(this: u32) -> u32 {
     let l = League(this);
     let before = l.year() as i32;
-    let r = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_EURO_CHAMP_QUAL_START_NEW_SEASON)(this);
+    let r = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_EURO_CHAMP_QUAL_START_NEW_SEASON as u32)(this);
     let year = l.year() as i32;
     let ok = (year == before || year >= read_u16(G_CURRENT_DATE_YEAR) as i32) && (year - before) % 4 == 0 && l.current_stage() as i32 == -1 && l.active() == 0
         && read_u32(this + 0xfb) == 0;
@@ -1952,17 +1952,17 @@ pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_start_new_season(
 }
 
 /// Comparer for `euro_champ_qual_skip_season_reset`: side by side on `stopped`; the return values must match.
-pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_skip_season_reset(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_skip_season_reset(this: u32) -> u32 {
     let this = League(this);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_EURO_CHAMP_QUAL_SKIP_SEASON_RESET);
-    let (r, c, same, _, _) = crate::comparison::side_by_side_light(&[(this.addr() + league::STOPPED, 1)], || o(this.addr()), || euro_champ_qual_skip_season_reset(this.addr()));
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_EURO_CHAMP_QUAL_SKIP_SEASON_RESET as u32);
+    let (r, c, same, _, _) = crate::comparison::side_by_side_light(&[((this.addr() + league::STOPPED) as usize as u32, 1)], || o(this.addr()), || euro_champ_qual_skip_season_reset(this.addr()));
     SCOREBOARD.record(same && r == c, || format!("euro_champ_qual_skip_season_reset({:#x}): {} x {}", this.addr(), r, c));
     r
 }
 
 /// Comparer for `euro_champ_qual_get_finals_comp`: side by side (it only reads); the records must match.
-pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_get_finals_comp(this: usize) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize) -> usize>(IDX_EURO_CHAMP_QUAL_GET_FINALS_COMP)(this);
+pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_get_finals_comp(this: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_EURO_CHAMP_QUAL_GET_FINALS_COMP as u32)(this);
     let c = euro_champ_qual_get_finals_comp(this);
     SCOREBOARD.record(r == c, || format!("euro_champ_qual_get_finals_comp: original {:#x} rust {:#x}", r, c));
     r
@@ -1970,42 +1970,42 @@ pub(crate) unsafe extern "thiscall" fn compare_euro_champ_qual_get_finals_comp(t
 
 /// The league of group stage `g` of the qualifiers: −1 the qualifiers themselves (group 1), otherwise `.stages()`[g].
 pub(crate) unsafe fn euro_qual_group(this: League, g: i32) -> League {
-    if g == -1 { this } else { League(read_usize(this.stages() + 4 * g as usize)) }
+    if g == -1 { this } else { League(read_usize(this.stages() + 4 * g as u32)) }
 }
 
 /// A nation that failed to qualify: the failed-to-qualify record (`european_cup_add_failed_to_qualify_record`: round
 /// 0x41c, weight 0x64) and its national team's competition ended (`clear_national_team_competition`).
-pub(crate) unsafe fn euro_qual_failed(this: League, club: usize) {
+pub(crate) unsafe fn euro_qual_failed(this: League, club: u32) {
     european_cup_add_failed_to_qualify_record(club, this.competition().addr(), 0x41c, 0x64);
     clear_national_team_competition(Club(club));
 }
 
 /// The European Championship finals' competition record (`comp_record_of_key` with
 /// `KEY_CLUB_COMP_EUROPEAN_FOOTBALL_CHAMPIONSHIP`).
-pub(crate) unsafe fn euro_finals_record() -> usize {
+pub(crate) unsafe fn euro_finals_record() -> u32 {
     comp_record_of_key(KEY_CLUB_COMP_EUROPEAN_FOOTBALL_CHAMPIONSHIP)
 }
 
 /// A nation qualified for the European Championship finals: the qualified-for-round record for the finals (stage 0,
 /// round 0, `weight`; `european_cup_add_qualified_record`) and the nation added to the finals (EuroChamp::add_qualified_team
 /// 0x57c120 on the finals' object, `G_COMP_OBJECT_TABLE`[the finals' id]).
-pub(crate) unsafe fn euro_qual_qualified(club: usize, weight: u32) {
+pub(crate) unsafe fn euro_qual_qualified(club: u32, weight: u32) {
     european_cup_add_qualified_record(club, euro_finals_record(), 0, 0, weight);
-    let finals = read_usize(read_usize(G_COMP_OBJECT_TABLE) + 4 * read_u32(KEY_CLUB_COMP_EUROPEAN_FOOTBALL_CHAMPIONSHIP) as usize);
-    let add_qualified_team: unsafe extern "thiscall" fn(usize, usize) = core::mem::transmute(FN_EUROCHAMP_ADD_QUALIFIED_TEAM); // EuroChamp::add_qualified_team
+    let finals = read_usize(read_usize(G_COMP_OBJECT_TABLE) + 4 * read_u32(KEY_CLUB_COMP_EUROPEAN_FOOTBALL_CHAMPIONSHIP) as u32);
+    let add_qualified_team: unsafe extern "thiscall" fn(u32, u32) = core::mem::transmute(FN_EUROCHAMP_ADD_QUALIFIED_TEAM as usize); // EuroChamp::add_qualified_team
     add_qualified_team(finals, club);
 }
 
 /// The fate texts against the finals: "{nation} qualify for {finals}" / "out of {finals}" with the finals' short name and
 /// link (`european_cup_fate_text`).
-pub(crate) unsafe fn euro_qual_finals_text(text: usize, club_id: u32, format: usize) {
+pub(crate) unsafe fn euro_qual_finals_text(text: u32, club_id: u32, format: u32) {
     let finals = euro_finals_record();
     european_cup_fate_text(text, club_id, format, read_u8(finals + competition::SHORT_GENDER_NAME), finals + competition::SHORT_NAME, finals);
 }
 
 /// Whether `euro_champ_qual_build_fate_news_text` only writes the text on this call (what its comparer compares side
 /// by side).
-pub(crate) unsafe fn euro_qual_fate_text_only(outcome: u32, group: u32, fixture: usize, news: u32, text: usize) -> bool {
+pub(crate) unsafe fn euro_qual_fate_text_only(outcome: u32, group: u32, fixture: u32, news: u32, text: u32) -> bool {
     let fixture = Fixture(fixture);
     let (d, id) = (outcome as u8, group as u16 as i16);
     if text == 0 {
@@ -2031,5 +2031,5 @@ pub(crate) const EURO_QUAL_PLAYOFF_CODES: [u8; 2] = [0xd, 0x10];
 
 /// The fixed Euro 2000 play-off (the 1998 edition, before the game starts), in pairs: Scotland × England, Israel ×
 /// Denmark, Slovenia × Ukraine, Republic of Ireland × Turkey.
-pub(crate) const EURO_2000_PLAYOFF: [usize; 8] = [KEY_NATION_SCOTLAND, KEY_NATION_ENGLAND, KEY_NATION_ISRAEL, KEY_NATION_DENMARK, KEY_NATION_SLOVENIA,
+pub(crate) const EURO_2000_PLAYOFF: [u32; 8] = [KEY_NATION_SCOTLAND, KEY_NATION_ENGLAND, KEY_NATION_ISRAEL, KEY_NATION_DENMARK, KEY_NATION_SLOVENIA,
     KEY_NATION_UKRAINE, KEY_NATION_REPUBLIC_OF_IRELAND, KEY_NATION_TURKEY];

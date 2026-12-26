@@ -4,7 +4,7 @@ use super::*;
 /// saved state, the 48 entrants, a 100,000 prize fund, the six rounds, the fixture tree, the statistics and the
 /// predicted positions (`construct_east_nation_cup`).
 /// Original: `CroCup::CroCup` (0x517480, cro_cup.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_cro_cup(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_cro_cup(this: u32, year: u32, record: u32) -> u32 {
     construct_east_nation_cup(Cup(this), year, record, &CROATIAN_CUP, "mwd_8 croatian cup new")
 }
 
@@ -14,7 +14,7 @@ pub(crate) unsafe extern "thiscall" fn construct_cro_cup(this: usize, year: u32,
 /// the semi-finals, two legs 14 days apart (two-leg tie-break 3), drawn 23/11, played 20/3 of the next year; the
 /// final, two legs 7 days apart, drawn 4/4, played 24/5 (category 6); no prize per round won (a share of the fund).
 /// Original: `CroCup::create_round_table` (0x517740, cro_cup.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn cro_cup_create_round_table(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn cro_cup_create_round_table(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> u32 {
     fra_super_create_single_stage_round_table(Cup(this), stage, rounds, extra, out, &CROATIAN_CUP_ROUNDS, 0x9b5468, 0x99, "mwd_8 croatian cup rounds", |_| {})
 }
 
@@ -27,7 +27,7 @@ pub(crate) unsafe extern "thiscall" fn cro_cup_create_round_table(this: usize, s
 /// teams [inference]); there is no bound on the list (the database fills it exactly). The First Division clubs' seed
 /// byte (+4) is not written: it keeps what the allocation had (as the original). Returns 1.
 /// Original: `CroCup::collect_entrants` (0x517bb0, cro_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn cro_cup_collect_entrants(this: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn cro_cup_collect_entrants(this: u32) -> i32 {
     let this = Cup(this);
     this.set_team_count(0x30);
     let l = exe::crt_malloc(0x120);
@@ -37,7 +37,7 @@ pub(crate) unsafe extern "thiscall" fn cro_cup_collect_entrants(this: usize) -> 
         return -1;
     }
     let limit = || (read_usize(G_CLUB_COUNT) as i32).wrapping_sub((read_usize(G_NATION_COUNT) as i32).wrapping_mul(2));
-    let mut k = 0usize;
+    let mut k = 0u32;
     let mut club = read_usize(G_CLUB_TABLE);
     let mut i = 0i32;
     while i < limit() {
@@ -69,20 +69,20 @@ pub(crate) unsafe extern "thiscall" fn cro_cup_collect_entrants(this: usize) -> 
 }
 
 /// Comparer for `construct_cro_cup`.
-pub(crate) unsafe extern "thiscall" fn compare_construct_cro_cup(this: usize, year: u32, record: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_CRO_CUP);
+pub(crate) unsafe extern "thiscall" fn compare_construct_cro_cup(this: u32, year: u32, record: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_CRO_CUP as u32);
     compare_east_nation_cup_ctor("construct_cro_cup", Cup(this), year, record, &CROATIAN_CUP, || o(this, year, record))
 }
 
 /// Comparer for `cro_cup_create_round_table` (side by side, the written rounds compared).
-pub(crate) unsafe extern "thiscall" fn compare_cro_cup_create_round_table(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_CRO_CUP_CREATE_ROUND_TABLE);
+pub(crate) unsafe extern "thiscall" fn compare_cro_cup_create_round_table(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_CRO_CUP_CREATE_ROUND_TABLE as u32);
     compare_cup_round_table("cro_cup_create_round_table", stage, rounds, extra, out, || o(this, stage, rounds, extra, out), |r, e, s| cro_cup_create_round_table(this, stage, r, e, s))
 }
 
 /// Comparer for `cro_cup_collect_entrants` (the seeds compared only for the second division clubs).
-pub(crate) unsafe extern "thiscall" fn compare_cro_cup_collect_entrants(this: usize) -> i32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> i32>(IDX_CRO_CUP_COLLECT_ENTRANTS);
+pub(crate) unsafe extern "thiscall" fn compare_cro_cup_collect_entrants(this: u32) -> i32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> i32>(IDX_CRO_CUP_COLLECT_ENTRANTS as u32);
     let c = Cup(this);
     let first = KEY_CLUB_COMP_CROATIAN_FIRST_DIVISION_9CF8A4;
     compare_entrants_with_seeds("cro_cup_collect_entrants", c, || o(this), || cro_cup_collect_entrants(this), |k| {
@@ -96,13 +96,13 @@ pub(crate) unsafe extern "thiscall" fn compare_cro_cup_collect_entrants(this: us
 /// entrants (`cro_cup_collect_entrants`), the rounds, the fixture tree and the predicted positions
 /// (`start_new_cup_season`, the template of the knockout cups; lines 0x1a5, 0x1ac, 0x1b3 of cro_cup.cpp).
 /// Original: `CroCup::start_new_season` (0x517d60, cro_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn cro_cup_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn cro_cup_start_new_season(this: u32) -> u32 {
     start_new_cup_season(Cup(this), 0x517bb0, 0x9b5468, [0x1a5, 0x1ac, 0x1b3], 1, "mwd_9 croatian cup turnover") // mwd9: the Croatian Cup turnover
 }
 
 /// Comparer for `cro_cup_start_new_season` (only the original; the year went up by one).
-pub(crate) unsafe extern "thiscall" fn compare_cro_cup_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_CRO_CUP_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_cro_cup_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_CRO_CUP_START_NEW_SEASON as u32);
     compare_cup_new_season("cro_cup_start_new_season", Cup(this), || o(this))
 }
 
@@ -121,8 +121,8 @@ pub(crate) unsafe extern "thiscall" fn compare_cro_cup_start_new_season(this: us
 /// `exe::crt_operator_new` of 0x5ce and Comp_Stats::Comp_Stats `exe::new_comp_stats`(this); 0: the box `rows[2]` and
 /// this) into +8; last, when `rank`, the predicted positions (Cup::rank_teams 0x5223a0, thiscall, ret 0). Returns
 /// this.
-pub(crate) unsafe fn construct_east_nation_cup(this: Cup, year: u32, record: usize, p: &EastNationCup, branch: &'static str) -> usize {
-    let entrants: unsafe extern "thiscall" fn(usize) -> i32 = core::mem::transmute(p.entrants);
+pub(crate) unsafe fn construct_east_nation_cup(this: Cup, year: u32, record: u32, p: &EastNationCup, branch: &'static str) -> u32 {
+    let entrants: unsafe extern "thiscall" fn(u32) -> i32 = core::mem::transmute(p.entrants as usize);
     exe::new_cup(this);
     write_usize(this.addr() + 4, record);
     write_usize(this.addr(), p.vtable);
@@ -154,7 +154,7 @@ pub(crate) unsafe fn construct_east_nation_cup(this: Cup, year: u32, record: usi
     if let Some(v) = p.prize {
         write_u32(this.addr() + cup::PRIZE_FUND, v);
     }
-    let schedule: unsafe extern "thiscall" fn(usize, u32, usize, usize, usize) -> usize = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE));
+    let schedule: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE)) as usize);
     let t = schedule(this.addr(), 0xffff_ffff, this.addr() + cup::ROUND_COUNT, this.addr() + cup::STAGE_LABEL, 0);
     write_usize(this.addr() + cup::ROUND_TABLE, t);
     if p.late_substitutes {
@@ -181,7 +181,7 @@ pub(crate) unsafe fn construct_east_nation_cup(this: Cup, year: u32, record: usi
 /// Comparer for the national cup constructors: only the original runs; checks the return, vtable, year, record,
 /// discipline rule, substitutes and, for a new cup (not loaded, with statistics), the team and round tables and the
 /// prize fund.
-pub(crate) unsafe fn compare_east_nation_cup_ctor(name: &str, this: Cup, year: u32, record: usize, p: &EastNationCup, original: impl FnOnce() -> usize) -> usize {
+pub(crate) unsafe fn compare_east_nation_cup_ctor(name: &str, this: Cup, year: u32, record: u32, p: &EastNationCup, original: impl FnOnce() -> u32) -> u32 {
     let loaded = league_will_load_saved_state(record);
     let r = original();
     let mut ok = r == this.addr() && read_usize(this.addr()) == p.vtable && built_year_ok(this.year() as u16, year as u16) && read_usize(this.addr() + 4) == record
@@ -195,8 +195,8 @@ pub(crate) unsafe fn compare_east_nation_cup_ctor(name: &str, this: Cup, year: u
 }
 
 /// Calls the exe routine at `f` as thiscall(c) with no arguments (ret 0) and returns its eax.
-pub(crate) unsafe fn call_thiscall_no_args(f: usize, c: usize) -> u32 {
-    let f: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(f);
+pub(crate) unsafe fn call_thiscall_no_args(f: u32, c: u32) -> u32 {
+    let f: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(f as usize);
     f(c)
 }
 
@@ -225,24 +225,24 @@ pub(crate) const CROATIAN_CUP_ROUNDS: [FraSuperCupRound; 6] = [
 
 /// Destroys the Croatian Cup (`drop_national_cup`).
 /// Original: `CroCup::~CroCup` (0x517670, cro_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_cro_cup(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_cro_cup(this: u32) {
     drop_national_cup(this, CRO_CUP_VTABLE);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_cro_cup(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_CRO_CUP)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_cro_cup(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_CRO_CUP as u32)(this)
 }
 
 /// The scalar deleting destructor of the Croatian Cup: `CroCup::~CroCup` (0x517670),
 /// called through its detour, and, with bit 0 of `flags`, the object (`delete_through`). Returns the object.
 /// Original: `CroCup::scalar_deleting_destructor` (0x517650, cro_cup.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_cro_cup(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_cro_cup(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x517670)
 }
 
 /// Comparers of the scalar deleting destructors: they free memory (they cannot run twice); only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_delete_cro_cup(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_CRO_CUP)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_cro_cup(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_CRO_CUP as u32)(this, flags)
 }
 
-pub(crate) const CRO_CUP_VTABLE: usize = 0x9692e0;
+pub(crate) const CRO_CUP_VTABLE: u32 = 0x9692e0;

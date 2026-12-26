@@ -3,9 +3,9 @@ use super::*;
 // The comparers of the routines in ../comp/cups/fra_super.rs.
 
 /// Comparer for `fra_super_create_round_table`.
-pub(crate) unsafe extern "thiscall" fn compare_fra_super_create_round_table(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn compare_fra_super_create_round_table(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> u32 {
     let this = Cup(this);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_FRA_SUPER_CREATE_ROUND_TABLE);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_FRA_SUPER_CREATE_ROUND_TABLE as u32);
     if this.year() != 0x7d1 {
         return o(this.addr(), stage, rounds, extra, out);
     }
@@ -14,9 +14,9 @@ pub(crate) unsafe extern "thiscall" fn compare_fra_super_create_round_table(this
 }
 
 /// Comparer for `fra_super_select_teams`.
-pub(crate) unsafe extern "thiscall" fn compare_fra_super_select_teams(this: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn compare_fra_super_select_teams(this: u32) -> i32 {
     let this = Cup(this);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> i32>(IDX_FRA_SUPER_SELECT_TEAMS);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> i32>(IDX_FRA_SUPER_SELECT_TEAMS as u32);
     eng_cc_cup_compare_entrant_list("fra_super_select_teams", this, &[(this.addr() + cup::TEAM_COUNT, 2), (G_MOUSE_LEFT_BUTTON_DOWN, 4)], || o(this.addr()), || french_super_cup_select_teams(this),
         |r, _| if r == 1 { 12 } else { 0 })
 }

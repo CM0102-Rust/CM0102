@@ -10,7 +10,7 @@ use super::*;
 /// (`pundit::MEDIA_TYPE`) and the nation (`pundit::NATION_ID`; −1 accepts any). Up to 20; none: −1; otherwise the id
 /// (word +0, signed) of one of them by random(n).
 /// Original: `PunditList::pick_random_pundit` (0x7dab90, printouts.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn pick_random_pundit(this: usize, club: usize, kind: u32, nation: i32) -> i32 {
+pub(crate) unsafe extern "thiscall" fn pick_random_pundit(this: u32, club: u32, kind: u32, nation: i32) -> i32 {
     let club = Club(club);
     let mut t = kind as i8;
     if t == 1 {
@@ -19,7 +19,7 @@ pub(crate) unsafe extern "thiscall" fn pick_random_pundit(this: usize, club: usi
         }
     }
     let mut ids = [0i16; 20];
-    let mut n = 0usize;
+    let mut n = 0u32;
     if t == 2 || t == 4 {
         let est = club.stadium();
         if est.is_null() || est.city() == 0 {
@@ -38,7 +38,7 @@ pub(crate) unsafe extern "thiscall" fn pick_random_pundit(this: usize, club: usi
             }
             if read_u32(p + pundit::CITY_ID) == read_u32(club.stadium().city()) { // cpz10: o comentarista local
                 covered!("cpz_10 local commentator");
-                ids[n] = read_i16_as_i32(p) as i16;
+                ids[n as usize] = read_i16_as_i32(p) as i16;
                 n += 1;
                 if n >= 20 {
                     break;
@@ -69,7 +69,7 @@ pub(crate) unsafe extern "thiscall" fn pick_random_pundit(this: usize, club: usi
                     read_u32(p + pundit::NATION_ID) as i32 == nation
                 };
                 if accepted {
-                    ids[n] = read_i16_as_i32(p) as i16;
+                    ids[n as usize] = read_i16_as_i32(p) as i16;
                     n += 1;
                     if n >= 20 {
                         break;
@@ -87,11 +87,11 @@ pub(crate) unsafe extern "thiscall" fn pick_random_pundit(this: usize, club: usi
     }
     covered!("cpz_10 commentator draw");
     let r = exe::utils_random(n as i32); // cpz10: the commentator random draw
-    ids[r as usize] as i32
+    ids[r as u32 as usize] as i32
 }
 
 /// Default media outlet name by type: 2 local paper, 3 radio, 4 local radio, 5 magazine, else national paper.
-pub(crate) fn default_media_name(kind: i8) -> usize {
+pub(crate) fn default_media_name(kind: i8) -> u32 {
     match kind {
         2 => 0xa24284,
         3 => 0xa794cc,
@@ -109,12 +109,12 @@ pub(crate) fn default_media_name(kind: i8) -> usize {
 /// `[this]`: the name (+2, sprintf "%s" `FN_CRT_SPRINTF`) and the flag (`pundit::GENDER`); without him, the default
 /// name and flag 0.
 /// Original: `PunditList::get_pundit_name` (0x7dad20, printouts.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn get_pundit_name(this: usize, kind: u32, id: u32, name: usize, mark: *mut u8) {
+pub(crate) unsafe extern "thiscall" fn get_pundit_name(this: u32, kind: u32, id: u32, name: u32, mark: *mut u8) {
     if name == 0 {
         *mark = 0;
         return;
     }
-    let sprintf: unsafe extern "C" fn(usize, usize, usize) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+    let sprintf: unsafe extern "C" fn(u32, u32, u32) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
     let t = kind as i8;
     let id = id as i16;
     if id != -1 {
@@ -157,7 +157,7 @@ pub(crate) unsafe extern "thiscall" fn get_pundit_name(this: usize, kind: u32, i
 /// local pundit (gender, type, serial, name, the city and the nation when set), one per national pundit (the same
 /// four cases), the end line, and is closed. Returns `this`.
 /// Original: `PunditList::PunditList` (0x7da190, printouts.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn pundit_list_construct(this: usize, language: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn pundit_list_construct(this: u32, language: u32) -> u32 {
     write_u16(this + PUNDIT_LIST_SERIAL, 0);
     let new_list = || {
         let l = exe::crt_operator_new(0xe);
@@ -170,13 +170,13 @@ pub(crate) unsafe extern "thiscall" fn pundit_list_construct(this: usize, langua
     }
     covered!("tel39_8 pundit list");
     let lang = language as u8 as i8;
-    let name = if (0..=12).contains(&lang) { PUNDIT_FILES[lang as usize] } else { PUNDIT_FILE_ENGLISH };
-    let open = |file: usize| {
+    let name = if (0..=12).contains(&lang) { PUNDIT_FILES[lang as u32 as usize] } else { PUNDIT_FILE_ENGLISH };
+    let open = |file: u32| {
         let mut path = [0u8; 0x1f4];
         let p = exe::utils_build_file_path(PUNDIT_DATA_FOLDER, file);
         let n = core::ffi::CStr::from_ptr(p as *const core::ffi::c_char).to_bytes_with_nul().len();
         core::ptr::copy_nonoverlapping(p as *const u8, path.as_mut_ptr(), n.min(path.len()));
-        exe::crt_fopen(path.as_ptr() as usize, PUNDIT_READ)
+        exe::crt_fopen(path.as_ptr() as u32, PUNDIT_READ)
     };
     let mut file = open(name);
     if file == 0 {
@@ -190,7 +190,7 @@ pub(crate) unsafe extern "thiscall" fn pundit_list_construct(this: usize, langua
         }
     }
     let mut line = [0u8; 0x3e8];
-    while pundit_list_read_pundit_line(this, file, line.as_mut_ptr() as usize) != 0 {}
+    while pundit_list_read_pundit_line(this, file, line.as_mut_ptr() as u32) != 0 {}
     exe::crt_fclose(file);
     if exe::crt_strstr(PUNDIT_COMMAND_LINE, PUNDIT_MEDIA_OPTION) == 0 {
         return this;
@@ -200,7 +200,7 @@ pub(crate) unsafe extern "thiscall" fn pundit_list_construct(this: usize, langua
         return this;
     }
     covered!("tel39_8 media pundit list");
-    let fprintf: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_9464F0);
+    let fprintf: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_9464F0 as usize);
     fprintf(out, PUNDIT_MEDIA_START);
     pundit_list_print(out, read_usize(this + PUNDIT_LIST_LOCAL), |e| {
         let (city, nation) = (read_i32(e + PUNDIT_CITY), read_i32(e + PUNDIT_NATION));
@@ -229,7 +229,7 @@ pub(crate) unsafe extern "thiscall" fn pundit_list_construct(this: usize, langua
 /// Destroys the pundit lists: each list (national, then local) is destroyed (`LLIST::~LLIST`), freed and its pointer
 /// cleared.
 /// Original: `PunditList::~PunditList` (0x7da690, printouts.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn pundit_list_destruct(this: usize) {
+pub(crate) unsafe extern "thiscall" fn pundit_list_destruct(this: u32) {
     covered!("tel39_8 pundit list destroyed");
     for k in [PUNDIT_LIST_NATIONAL, PUNDIT_LIST_LOCAL] {
         let l = read_usize(this + k);
@@ -255,7 +255,7 @@ pub(crate) unsafe extern "thiscall" fn pundit_list_destruct(this: usize) {
 /// with the person, the club and the fixture), `Discipline::add_ban(id, ban)` and the other club of the fixture
 /// (the away club when the club is at home, else the home club) dislikes the person (`club_add_disliked_staff(.., 1)`).
 /// Original: `apply_obscene_gesture_ban` (0x7daf50, printouts.cpp, cdecl).
-pub(crate) unsafe extern "C" fn apply_obscene_gesture_ban(person: usize, club: usize, fixture: usize) {
+pub(crate) unsafe extern "C" fn apply_obscene_gesture_ban(person: u32, club: u32, fixture: u32) {
     let fixture = Fixture(fixture);
     let person = Staff(person);
     if person.is_null() || club == 0 || fixture.is_null() {
@@ -273,24 +273,24 @@ pub(crate) unsafe extern "C" fn apply_obscene_gesture_ban(person: usize, club: u
     if id >= read_i32(G_STAFF_COUNT) {
         return;
     }
-    let comp_object = read_usize(read_usize(G_COMP_OBJECT_TABLE) + comp_id as usize * 4);
+    let comp_object = read_usize(read_usize(G_COMP_OBJECT_TABLE) + comp_id as u32 * 4);
     if comp_object == 0 {
         return;
     }
-    let state = read_usize(G_STAFF_STATE_TABLE).wrapping_add((id as usize).wrapping_mul(STAFF_STATE_SIZE));
+    let state = read_usize(G_STAFF_STATE_TABLE).wrapping_add((id as u32).wrapping_mul(STAFF_STATE_SIZE));
     if read_u8(state + STAFF_STATE_FLAGS) & STAFF_STATE_BAN_BIT == 0 {
         return;
     }
     covered!("tel39_8 obscene gesture ban");
     let mut ban = [0u8; 0x14];
-    let b = ban.as_mut_ptr() as usize;
+    let b = ban.as_mut_ptr() as u32;
     write_u8(b + ban_record::MATCHES, 1);
     write_u8(b + ban_record::MATCHES_SERVED, 0);
     write_u16(b + ban_record::DAYS, 0xffff);
     let mut start = [0u8; 8];
     // tel39_8: the ban starts two weeks on
-    exe::date_add_days(G_CURRENT_DATE, start.as_mut_ptr() as usize, OBSCENE_BAN_DELAY_DAYS);
-    copy_record_date(b + ban_record::START_DATE, start.as_ptr() as usize);
+    exe::date_add_days(G_CURRENT_DATE, start.as_mut_ptr() as u32, OBSCENE_BAN_DELAY_DAYS);
+    copy_record_date(b + ban_record::START_DATE, start.as_ptr() as u32);
     write_u8(b + ban_record::REASON, OBSCENE_BAN_REASON);
     write_u16(b + ban_record::REASON_AMOUNT, 1);
     write_u8(b + ban_record::RULES, read_u8(comp_object + COMP_OBJECT_RULING_BODY));
@@ -299,7 +299,7 @@ pub(crate) unsafe extern "C" fn apply_obscene_gesture_ban(person: usize, club: u
     }
     let banned = exe::discipline_is_player_banned(read_usize(G_DISCIPLINE), person, fixture.competition().addr(), 1, 0) != 0;
     write_u8(b + ban_record::FLAGS, banned as u8);
-    let story: unsafe extern "thiscall" fn(usize, usize, usize, usize) = core::mem::transmute(FN_MEDIA_OBSCENE_GESTURE_STORY);
+    let story: unsafe extern "thiscall" fn(u32, u32, u32, u32) = core::mem::transmute(FN_MEDIA_OBSCENE_GESTURE_STORY as usize);
     story(read_usize(G_MEDIA), person.addr(), club, fixture.addr());
     add_ban(read_usize(G_DISCIPLINE), id as u32, b);
     let home = fixture.home_club().addr();
@@ -309,13 +309,13 @@ pub(crate) unsafe extern "C" fn apply_obscene_gesture_ban(person: usize, club: u
 
 /// Comparer for `pundit_list_construct`: the copy builds a local pundit list first (reading the same file), then the
 /// original builds the real one; both lists and the serial counter must match. The local lists are freed.
-pub(crate) unsafe extern "thiscall" fn compare_pundit_list_construct(this: usize, language: u32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_PUNDIT_LIST_CONSTRUCT);
-    let mut local = [0usize; 3];
-    let lp = local.as_mut_ptr() as usize;
+pub(crate) unsafe extern "thiscall" fn compare_pundit_list_construct(this: u32, language: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_PUNDIT_LIST_CONSTRUCT as u32);
+    let mut local = [0u32; 3];
+    let lp = local.as_mut_ptr() as u32;
     pundit_list_construct(lp, language);
     let r = o(this, language);
-    let side = |t: usize| (pundit_list_contents(read_usize(t + PUNDIT_LIST_NATIONAL)), pundit_list_contents(read_usize(t + PUNDIT_LIST_LOCAL)),
+    let side = |t: u32| (pundit_list_contents(read_usize(t + PUNDIT_LIST_NATIONAL)), pundit_list_contents(read_usize(t + PUNDIT_LIST_LOCAL)),
         read_u16(t + PUNDIT_LIST_SERIAL));
     let (mo, mr) = (side(this), side(lp));
     pundit_list_destruct(lp);
@@ -326,16 +326,16 @@ pub(crate) unsafe extern "thiscall" fn compare_pundit_list_construct(this: usize
 
 /// Comparer for `pundit_list_destruct`: only the original runs (freeing does not run twice); then both pointers must
 /// be null.
-pub(crate) unsafe extern "thiscall" fn compare_pundit_list_destruct(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_PUNDIT_LIST_DESTRUCT)(this);
+pub(crate) unsafe extern "thiscall" fn compare_pundit_list_destruct(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_PUNDIT_LIST_DESTRUCT as u32)(this);
     let (a, b) = (read_usize(this + PUNDIT_LIST_NATIONAL), read_usize(this + PUNDIT_LIST_LOCAL));
     SCOREBOARD.record(a == 0 && b == 0, || format!("PunditList::~PunditList: lists left {:#x} {:#x}", a, b));
 }
 
 /// Comparer for `apply_obscene_gesture_ban`: only the original runs (the ban, the press story and the dislike do not
 /// run twice; `add_ban` and `club_add_disliked_staff` compare themselves); proven in Rust mode by the career.
-pub(crate) unsafe extern "C" fn compare_apply_obscene_gesture_ban(person: usize, club: usize, fixture: usize) {
-    original_fn::<unsafe extern "C" fn(usize, usize, usize)>(IDX_APPLY_OBSCENE_GESTURE_BAN)(person, club, fixture)
+pub(crate) unsafe extern "C" fn compare_apply_obscene_gesture_ban(person: u32, club: u32, fixture: u32) {
+    original_fn::<unsafe extern "C" fn(u32, u32, u32)>(IDX_APPLY_OBSCENE_GESTURE_BAN as u32)(person, club, fixture)
 }
 
 /// Rule: a text is padded with spaces up to a width, or cut at it.
@@ -344,12 +344,12 @@ pub(crate) unsafe extern "C" fn compare_apply_obscene_gesture_ban(person: usize,
 /// (each followed by the terminator) up to it; a longer or equal one is cut at the width (the terminator written
 /// there). Returns the text.
 /// Original: `printouts_pad_string` (0x7da070, printouts.cpp, cdecl)
-pub(crate) unsafe extern "C" fn printouts_pad_string(text: usize, width: u32) -> usize {
+pub(crate) unsafe extern "C" fn printouts_pad_string(text: u32, width: u32) -> u32 {
     if text == 0 || width < 1 {
         tel26_error_box(PRINTOUTS_CPP, 0x640);
         return 0;
     }
-    let width = width as usize;
+    let width = width as u32;
     let mut n = printout_text_length(text);
     if n >= width {
         write_u8(text + width, 0);
@@ -366,12 +366,12 @@ pub(crate) unsafe extern "C" fn printouts_pad_string(text: usize, width: u32) ->
 
 /// Comparer for `printouts_pad_string`: side by side over the text (up to the longer of its length and the width, and
 /// the terminator) and the return; the error box (no text or no width) runs the original only.
-pub(crate) unsafe extern "C" fn compare_printouts_pad_string(text: usize, width: u32) -> usize {
-    let o = original_fn::<unsafe extern "C" fn(usize, u32) -> usize>(IDX_PRINTOUTS_PAD_STRING);
+pub(crate) unsafe extern "C" fn compare_printouts_pad_string(text: u32, width: u32) -> u32 {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32) -> u32>(IDX_PRINTOUTS_PAD_STRING as u32);
     if text == 0 || width < 1 {
         return o(text, width);
     }
-    let regions = [(text, printout_text_length(text).max(width as usize) + 1)];
+    let regions = [(text, printout_text_length(text).max(width as u32) + 1)];
     let (ro, rr, equal, mo, mr) = crate::comparison::side_by_side(&regions, || o(text, width), || printouts_pad_string(text, width));
     SCOREBOARD.record(equal && ro == rr, || format!("printouts_pad_string(width {}): return {:#x} x {:#x}, differences in {:?}", width, ro, rr, first_differences(&mo, &mr)));
     ro
@@ -383,8 +383,8 @@ pub(crate) unsafe extern "C" fn compare_printouts_pad_string(text: usize, width:
 /// the dates at +0x1d (8 bytes): the first earlier than the second (`Date::operator<` 0x456770): −1; later
 /// (`Date::operator>` 0x456740): 1; the same day: 0.
 /// Original: `printouts_compare_by_date` (0x7da130, printouts.cpp, cdecl)
-pub(crate) unsafe extern "C" fn printouts_compare_by_date(a: *const usize, b: *const usize) -> i32 {
-    let (a, b) = (a as usize, b as usize);
+pub(crate) unsafe extern "C" fn printouts_compare_by_date(a: *const u32, b: *const u32) -> i32 {
+    let (a, b) = (a as u32, b as u32);
     if a == 0 {
         return 1;
     }
@@ -413,33 +413,33 @@ pub(crate) unsafe extern "C" fn printouts_compare_by_date(a: *const usize, b: *c
 /// becomes a page break when it is a single space, otherwise a printed line; then the job is printed and ended and the
 /// file closed. Without a file given, "~printout.txt" is removed. Returns the result.
 /// Original: `printouts_print_comp_report` (0x7d7c80, printouts.cpp, cdecl)
-pub(crate) unsafe extern "C" fn printouts_print_comp_report(comp: usize, kind: u32, file: usize, print: u32) -> u32 {
+pub(crate) unsafe extern "C" fn printouts_print_comp_report(comp: u32, kind: u32, file: u32, print: u32) -> u32 {
     if comp == 0 {
         tel26_error_box(PRINTOUTS_CPP, 0x3e8);
         return 0;
     }
     let (day, year) = printout_comp_period_start(comp);
     let (mut date, mut out) = ([0u8; 8], [0u8; 8]);
-    exe::new_date(date.as_mut_ptr() as usize, day, year);
-    exe::date_operator_3d(PRINTOUT_PERIOD_START, out.as_mut_ptr() as usize, date.as_ptr() as usize);
-    exe::new_date(date.as_mut_ptr() as usize, read_u16(PRINTOUT_PERIOD_START) as u32, read_u16(PRINTOUT_PERIOD_START + 2).wrapping_add(1) as u32);
-    exe::date_operator_3d(PRINTOUT_PERIOD_END, out.as_mut_ptr() as usize, date.as_ptr() as usize);
+    exe::new_date(date.as_mut_ptr() as u32, day, year);
+    exe::date_operator_3d(PRINTOUT_PERIOD_START, out.as_mut_ptr() as u32, date.as_ptr() as u32);
+    exe::new_date(date.as_mut_ptr() as u32, read_u16(PRINTOUT_PERIOD_START) as u32, read_u16(PRINTOUT_PERIOD_START + 2).wrapping_add(1) as u32);
+    exe::date_operator_3d(PRINTOUT_PERIOD_END, out.as_mut_ptr() as u32, date.as_ptr() as u32);
     let name = if file != 0 { file } else { PRINTOUT_TEMP_FILE };
-    let f = exe::crt_fopen(name, 0x99c370usize);
+    let f = exe::crt_fopen(name, 0x99c370u32);
     if f == 0 {
         tel26_error_box(PRINTOUTS_CPP, 0x401);
         return 0;
     }
     covered!("tel25_3 competition printout");
     let mut today = [0u8; 0xc8];
-    exe::date_get_long_date_string(G_CURRENT_DATE, today.as_mut_ptr() as usize, 0xc8, 0xff);
+    exe::date_get_long_date_string(G_CURRENT_DATE, today.as_mut_ptr() as u32, 0xc8, 0xff);
     comp_lang_format()(PRINTOUT_LINE, 0xa78ef0, 0x64u32, comp + 4, today.as_ptr());
     for text in [PRINTOUT_STARS, PRINTOUT_NEWLINE, PRINTOUT_LINE, PRINTOUT_NEWLINE, PRINTOUT_STARS, PRINTOUT_NEWLINE, PRINTOUT_NEWLINE, PRINTOUT_NEWLINE] {
         printout_put(text, f);
     }
     let mut result = 1;
     if kind & 1 != 0 {
-        let tables: unsafe extern "C" fn(usize, usize) -> u32 = core::mem::transmute(FN_PRINTOUTS_WRITE_LEAGUE_TABLES);
+        let tables: unsafe extern "C" fn(u32, u32) -> u32 = core::mem::transmute(FN_PRINTOUTS_WRITE_LEAGUE_TABLES as usize);
         if tables(comp, f) == 0 {
             result = 0;
         }
@@ -451,7 +451,7 @@ pub(crate) unsafe extern "C" fn printouts_print_comp_report(comp: usize, kind: u
     }
     exe::crt_fclose(f);
     if print != 0 {
-        let f = exe::crt_fopen(name, 0x9899fcusize);
+        let f = exe::crt_fopen(name, 0x9899fcu32);
         if f == 0 {
             tel26_error_box(PRINTOUTS_CPP, 0x446);
             return 0;
@@ -481,8 +481,8 @@ pub(crate) unsafe extern "C" fn printouts_print_comp_report(comp: usize, kind: u
 
 /// Comparer for `printouts_print_comp_report`: only the original runs (it writes a file and may print), and the period
 /// it leaves ([`PRINTOUT_PERIOD_START`], [`PRINTOUT_PERIOD_END`]) is checked against the plan afterwards.
-pub(crate) unsafe extern "C" fn compare_printouts_print_comp_report(comp: usize, kind: u32, file: usize, print: u32) -> u32 {
-    let o = original_fn::<unsafe extern "C" fn(usize, u32, usize, u32) -> u32>(IDX_PRINTOUTS_PRINT_COMP_REPORT);
+pub(crate) unsafe extern "C" fn compare_printouts_print_comp_report(comp: u32, kind: u32, file: u32, print: u32) -> u32 {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32, u32, u32) -> u32>(IDX_PRINTOUTS_PRINT_COMP_REPORT as u32);
     if comp == 0 {
         return o(comp, kind, file, print);
     }
@@ -509,8 +509,8 @@ pub(crate) unsafe extern "C" fn compare_printouts_print_comp_report(comp: usize,
 /// 1 with the substitutes split, 7 wide) and the statistic itself (5 wide). The table is freed and the section ends
 /// (two newlines and a lone space). Returns 1.
 /// Original: `printouts_write_comp_stat_table` (0x7d9720, printouts.cpp, cdecl)
-pub(crate) unsafe extern "C" fn printouts_write_comp_stat_table(comp: usize, table: u32, file: usize) -> u32 {
-    let object = League(read_usize(read_usize(G_COMP_OBJECT_TABLE) + read_u32(comp) as usize * 4));
+pub(crate) unsafe extern "C" fn printouts_write_comp_stat_table(comp: u32, table: u32, file: u32) -> u32 {
+    let object = League(read_usize(read_usize(G_COMP_OBJECT_TABLE) + read_u32(comp) as u32 * 4));
     if object.is_null() {
         tel26_error_box(PRINTOUTS_CPP, 0x5b6);
         return 0;
@@ -522,7 +522,7 @@ pub(crate) unsafe extern "C" fn printouts_write_comp_stat_table(comp: usize, tab
     }
     covered!("tel25_7 competition statistics table");
     let mut text = [0u8; 0x200];
-    let t = text.as_mut_ptr() as usize;
+    let t = text.as_mut_ptr() as u32;
     printout_comp_season(read_u16(PRINTOUT_PERIOD_START + 2) as u32, comp, t, 0xc8);
     printout_stat_label(stats, table, PRINTOUT_SCRATCH_TEXT, 0x7d0);
     comp_lang_format()(PRINTOUT_LINE, 0xa791a4, t, PRINTOUT_SCRATCH_TEXT);
@@ -543,12 +543,12 @@ pub(crate) unsafe extern "C" fn printouts_write_comp_stat_table(comp: usize, tab
         printout_write_row(file);
     } else {
         for k in 0..count.max(0) {
-            let row = rows + k as usize * 0x2d;
+            let row = rows + k as u32 * 0x2d;
             let id = read_i32(row + 4);
             if id == -1 {
                 continue;
             }
-            let person = Staff(read_usize(G_STAFF_TABLE) + id as isize as usize * staff::SIZE);
+            let person = Staff(read_usize(G_STAFF_TABLE) + id as i32 as u32 * staff::SIZE);
             write_u8(PRINTOUT_LINE, 0);
             printout_copy(t, exe::utils_format_ordinal(k + 1, -1));
             printout_column(t, 4);
@@ -577,9 +577,9 @@ pub(crate) unsafe extern "C" fn printouts_write_comp_stat_table(comp: usize, tab
 
 /// Comparer for `printouts_write_comp_stat_table`: side by side over the text written (`compare_printout_text`);
 /// without the competition object or its statistics (the error boxes) only the original runs.
-pub(crate) unsafe extern "C" fn compare_printouts_write_comp_stat_table(comp: usize, table: u32, file: usize) -> u32 {
-    let o = original_fn::<unsafe extern "C" fn(usize, u32, usize) -> u32>(IDX_PRINTOUTS_WRITE_COMP_STAT_TABLE);
-    let object = read_usize(read_usize(G_COMP_OBJECT_TABLE) + read_u32(comp) as usize * 4);
+pub(crate) unsafe extern "C" fn compare_printouts_write_comp_stat_table(comp: u32, table: u32, file: u32) -> u32 {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32, u32) -> u32>(IDX_PRINTOUTS_WRITE_COMP_STAT_TABLE as u32);
+    let object = read_usize(read_usize(G_COMP_OBJECT_TABLE) + read_u32(comp) as u32 * 4);
     if object == 0 || read_usize(object + 8) == 0 {
         return o(comp, table, file);
     }
@@ -603,8 +603,8 @@ pub(crate) unsafe extern "C" fn compare_printouts_write_comp_stat_table(comp: us
 /// kind (`+0x42`) is 2 (3 wide), and the numbers of `PRINTOUT_TABLE_COLUMNS` (3 wide each). Each stage printed ends
 /// with two newlines; the printout ends with a lone space. Returns 1.
 /// Original: `printouts_write_league_tables` (0x7d8120, printouts.cpp, cdecl)
-pub(crate) unsafe extern "C" fn printouts_write_league_tables(comp: usize, file: usize) -> u32 {
-    let object = League(read_usize(read_usize(G_COMP_OBJECT_TABLE) + read_u32(comp) as usize * 4));
+pub(crate) unsafe extern "C" fn printouts_write_league_tables(comp: u32, file: u32) -> u32 {
+    let object = League(read_usize(read_usize(G_COMP_OBJECT_TABLE) + read_u32(comp) as u32 * 4));
     if object.is_null() {
         tel26_error_box(PRINTOUTS_CPP, 0x483);
         return 0;
@@ -624,7 +624,7 @@ pub(crate) unsafe extern "C" fn printouts_write_league_tables(comp: usize, file:
         }
     }
     let mut text = [0u8; 0x200];
-    let t = text.as_mut_ptr() as usize;
+    let t = text.as_mut_ptr() as u32;
     printout_comp_season(read_u16(PRINTOUT_PERIOD_START + 2) as u32, comp, t, 0xc8);
     comp_lang_format()(PRINTOUT_LINE, if leagues > 1 { 0xa79084 } else { 0xa7906c }, t);
     printout_write_heading(file);
@@ -651,7 +651,7 @@ pub(crate) unsafe extern "C" fn printouts_write_league_tables(comp: usize, file:
                 if draw_day != 0xffff {
                     let mut date = [0u8; 8];
                     let year = read_u16(stage + league::NEXT_DRAW_YEAR_OFFSET).wrapping_add(read_u16(stage + league::YEAR));
-                    let d = exe::new_date(date.as_mut_ptr() as usize, draw_day as u32, year as u32);
+                    let d = exe::new_date(date.as_mut_ptr() as u32, draw_day as u32, year as u32);
                     let (today_day, today_year) = (read_i16(G_CURRENT_DATE), read_u16(G_CURRENT_DATE + 2));
                     not_drawn = today_year < read_u16(d + 2) || (today_year == read_u16(d + 2) && today_day < read_i16(d));
                 }
@@ -712,9 +712,9 @@ pub(crate) unsafe extern "C" fn printouts_write_league_tables(comp: usize, file:
 /// Comparer for `printouts_write_league_tables`: side by side over the text written (`compare_printout_text`); the
 /// original sorts the tables first and the copy sorts them again, finding them in order. Without the competition
 /// object (the error box) only the original runs.
-pub(crate) unsafe extern "C" fn compare_printouts_write_league_tables(comp: usize, file: usize) -> u32 {
-    let o = original_fn::<unsafe extern "C" fn(usize, usize) -> u32>(IDX_PRINTOUTS_WRITE_LEAGUE_TABLES);
-    if read_usize(read_usize(G_COMP_OBJECT_TABLE) + read_u32(comp) as usize * 4) == 0 {
+pub(crate) unsafe extern "C" fn compare_printouts_write_league_tables(comp: u32, file: u32) -> u32 {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32) -> u32>(IDX_PRINTOUTS_WRITE_LEAGUE_TABLES as u32);
+    if read_usize(read_usize(G_COMP_OBJECT_TABLE) + read_u32(comp) as u32 * 4) == 0 {
         return o(comp, file);
     }
     compare_printout_text(file, || format!("league tables printout ({:#x})", comp), |f| o(comp, f), |f| printouts_write_league_tables(comp, f))
@@ -733,33 +733,33 @@ pub(crate) unsafe extern "C" fn compare_printouts_write_league_tables(comp: usiz
 /// "Free" (8 wide). A pass without rows prints "None". Each pass ends with a newline; the array is freed and the
 /// section ends. Returns 1.
 /// Original: `printouts_write_club_transfers` (0x7d60c0, printouts.cpp, cdecl)
-pub(crate) unsafe extern "C" fn printouts_write_club_transfers(club: usize, _reserves: u32, file: usize) -> u32 {
+pub(crate) unsafe extern "C" fn printouts_write_club_transfers(club: u32, _reserves: u32, file: u32) -> u32 {
     if exe::database_is_national_team(club) != 0 {
         return 0;
     }
-    let (mut list, mut count) = (0usize, 0i32);
+    let (mut list, mut count) = (0u32, 0i32);
     let end_month = exe::date_get_month(PRINTOUT_PERIOD_END) as u32;
     let start_month = exe::date_get_month(PRINTOUT_PERIOD_START) as u32;
     printout_past_transfers(start_month, read_u16(PRINTOUT_PERIOD_START + 2) as u32, end_month, read_u16(PRINTOUT_PERIOD_END + 2) as u32, &mut list, &mut count);
     let id = read_u32(club);
     let mut k = 0i32;
     while k < count {
-        let r = list + k as usize * PAST_TRANSFER_SIZE;
+        let r = list + k as u32 * PAST_TRANSFER_SIZE;
         if read_u32(r + past_transfer::TO_CLUB_ID) != id && read_u32(r + past_transfer::FROM_CLUB_ID) != id {
             count -= 1;
-            let last = list + count as usize * PAST_TRANSFER_SIZE;
-            core::ptr::copy(last as *const u8, r as *mut u8, past_transfer::DATE);
+            let last = list + count as u32 * PAST_TRANSFER_SIZE;
+            core::ptr::copy(last as *const u8, r as *mut u8, past_transfer::DATE as usize);
             let mut out = [0u8; 8];
-            exe::date_operator_3d(r + past_transfer::DATE, out.as_mut_ptr() as usize, last + past_transfer::DATE);
+            exe::date_operator_3d(r + past_transfer::DATE, out.as_mut_ptr() as u32, last + past_transfer::DATE);
             k -= 1;
         }
         k += 1;
     }
     if count != 0 {
-        exe::crt_qsort(list, count as u32, PAST_TRANSFER_SIZE as u32, 0x7da130usize);
+        exe::crt_qsort(list, count as u32, PAST_TRANSFER_SIZE as u32, 0x7da130u32);
     }
     let mut text = [0u8; 0x200];
-    let t = text.as_mut_ptr() as usize;
+    let t = text.as_mut_ptr() as u32;
     printout_club_season(read_u16(PRINTOUT_PERIOD_START + 2) as u32, club, t, 0xc8);
     comp_lang_format()(PRINTOUT_LINE, 0xa78c90, t);
     printout_write_heading(file);
@@ -767,7 +767,7 @@ pub(crate) unsafe extern "C" fn printouts_write_club_transfers(club: usize, _res
         printout_write_titles(file, if pass == 1 { 0xa78c4c } else { 0xa78c08 }, 0, PRINTOUT_TRANSFER_DASHES);
         let mut any = false;
         for k in 0..count.max(0) {
-            let r = list + k as usize * PAST_TRANSFER_SIZE;
+            let r = list + k as u32 * PAST_TRANSFER_SIZE;
             let ours = if pass == 1 { read_u32(r + past_transfer::TO_CLUB_ID) } else { read_u32(r + past_transfer::FROM_CLUB_ID) };
             if ours != id {
                 continue;
@@ -779,7 +779,7 @@ pub(crate) unsafe extern "C" fn printouts_write_club_transfers(club: usize, _res
             printout_column(t, 0x19);
             let other = if pass == 1 { read_i32(r + past_transfer::FROM_CLUB_ID) } else { read_i32(r + past_transfer::TO_CLUB_ID) };
             if other > -1 {
-                printout_copy(t, read_usize(G_CLUB_TABLE) + other as usize * club::SIZE + club::SHORT_NAME);
+                printout_copy(t, read_usize(G_CLUB_TABLE) + other as u32 * club::SIZE + club::SHORT_NAME);
             } else if pass == 1 {
                 comp_lang_format()(t, 0x98e604);
             } else {
@@ -826,8 +826,8 @@ pub(crate) unsafe extern "C" fn printouts_write_club_transfers(club: usize, _res
 }
 
 /// Comparer for `printouts_write_club_transfers`: side by side over the text written (`compare_printout_text`).
-pub(crate) unsafe extern "C" fn compare_printouts_write_club_transfers(club: usize, reserves: u32, file: usize) -> u32 {
-    let o = original_fn::<unsafe extern "C" fn(usize, u32, usize) -> u32>(IDX_PRINTOUTS_WRITE_CLUB_TRANSFERS);
+pub(crate) unsafe extern "C" fn compare_printouts_write_club_transfers(club: u32, reserves: u32, file: u32) -> u32 {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32, u32) -> u32>(IDX_PRINTOUTS_WRITE_CLUB_TRANSFERS as u32);
     compare_printout_text(file, || format!("club transfers printout ({:#x})", club), |f| o(club, reserves, f), |f| printouts_write_club_transfers(club, reserves, f))
 }
 
@@ -841,14 +841,14 @@ pub(crate) unsafe extern "C" fn compare_printouts_write_club_transfers(club: usi
 /// (7), assists, yellow and red cards, man of the match and the average rating (5 each). The section ends and the list
 /// is freed. Returns 1.
 /// Original: `printouts_write_club_squad_stats` (0x7d5280, printouts.cpp, cdecl)
-pub(crate) unsafe extern "C" fn printouts_write_club_squad_stats(club: usize, _reserves: u32, file: usize) -> u32 {
+pub(crate) unsafe extern "C" fn printouts_write_club_squad_stats(club: u32, _reserves: u32, file: u32) -> u32 {
     let mut list = [0u8; 16];
-    let l = list.as_mut_ptr() as usize;
+    let l = list.as_mut_ptr() as u32;
     exe::new_llist(l);
     exe::build_squad_list_by_name_for_printout(club, l);
     let scope = if exe::database_is_national_team(club) != 0 { PRINTOUT_SCOPE_NATIONAL } else { PRINTOUT_SCOPE_CLUB } as u32;
     let mut text = [0u8; 0x200];
-    let t = text.as_mut_ptr() as usize;
+    let t = text.as_mut_ptr() as u32;
     printout_club_season(read_u16(PRINTOUT_PERIOD_START + 2) as u32, club, t, 0xc8);
     printout_stats_scope_label(scope, PRINTOUT_SCRATCH_TEXT, 0x7d0);
     comp_lang_format()(PRINTOUT_LINE, 0xa78b40, t, PRINTOUT_SCRATCH_TEXT);
@@ -875,8 +875,8 @@ pub(crate) unsafe extern "C" fn printouts_write_club_squad_stats(club: usize, _r
 }
 
 /// Comparer for `printouts_write_club_squad_stats`: side by side over the text written (`compare_printout_text`).
-pub(crate) unsafe extern "C" fn compare_printouts_write_club_squad_stats(club: usize, reserves: u32, file: usize) -> u32 {
-    let o = original_fn::<unsafe extern "C" fn(usize, u32, usize) -> u32>(IDX_PRINTOUTS_WRITE_CLUB_SQUAD_STATS);
+pub(crate) unsafe extern "C" fn compare_printouts_write_club_squad_stats(club: u32, reserves: u32, file: u32) -> u32 {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32, u32) -> u32>(IDX_PRINTOUTS_WRITE_CLUB_SQUAD_STATS as u32);
     compare_printout_text(file, || format!("club squad statistics printout ({:#x})", club), |f| o(club, reserves, f), |f| printouts_write_club_squad_stats(club, reserves, f))
 }
 
@@ -899,26 +899,26 @@ pub(crate) unsafe extern "C" fn compare_printouts_write_club_squad_stats(club: u
 /// its final newline cut) becomes a page break when it is a single space, otherwise a printed line; then the job is
 /// printed and ended and the file closed. Without a file given, "~printout.txt" is removed. Returns the result.
 /// Original: `printouts_print_club_report` (0x7d4460, printouts.cpp, cdecl) [name: none in the map]
-pub(crate) unsafe extern "C" fn printouts_print_club_report(club: usize, reserves: u32, kind: u32, file: usize, print: u32) -> u32 {
+pub(crate) unsafe extern "C" fn printouts_print_club_report(club: u32, reserves: u32, kind: u32, file: u32, print: u32) -> u32 {
     if club == 0 {
         tel26_error_box(PRINTOUTS_CPP, 0x58);
         return 0;
     }
     let (day, year) = printout_club_period_start(club);
     let (mut date, mut out) = ([0u8; 8], [0u8; 8]);
-    exe::new_date(date.as_mut_ptr() as usize, day, year);
-    exe::date_operator_3d(PRINTOUT_PERIOD_START, out.as_mut_ptr() as usize, date.as_ptr() as usize);
-    exe::new_date(date.as_mut_ptr() as usize, read_u16(PRINTOUT_PERIOD_START) as u32, read_u16(PRINTOUT_PERIOD_START + 2).wrapping_add(1) as u32);
-    exe::date_operator_3d(PRINTOUT_PERIOD_END, out.as_mut_ptr() as usize, date.as_ptr() as usize);
+    exe::new_date(date.as_mut_ptr() as u32, day, year);
+    exe::date_operator_3d(PRINTOUT_PERIOD_START, out.as_mut_ptr() as u32, date.as_ptr() as u32);
+    exe::new_date(date.as_mut_ptr() as u32, read_u16(PRINTOUT_PERIOD_START) as u32, read_u16(PRINTOUT_PERIOD_START + 2).wrapping_add(1) as u32);
+    exe::date_operator_3d(PRINTOUT_PERIOD_END, out.as_mut_ptr() as u32, date.as_ptr() as u32);
     let name = if file != 0 { file } else { PRINTOUT_TEMP_FILE };
-    let f = exe::crt_fopen(name, 0x99c370usize);
+    let f = exe::crt_fopen(name, 0x99c370u32);
     if f == 0 {
         tel26_error_box(PRINTOUTS_CPP, 0x71);
         return 0;
     }
     covered!("tel25_8 club printout");
     let mut club_name = [0u8; 0xc8];
-    (exe::club_get_national_team_name(club, (0) as u32 as usize, club_name.as_mut_ptr() as usize, 0xc8, 3, 1) as u32);
+    (exe::club_get_national_team_name(club, (0) as u32 as u32, club_name.as_mut_ptr() as u32, 0xc8, 3, 1) as u32);
     exe::date_get_long_date_string(G_CURRENT_DATE, PRINTOUT_SCRATCH_TEXT, 0x7d0, 0xff);
     comp_lang_format()(PRINTOUT_LINE, 0xa78a20, 0x64u32, club_name.as_ptr(), PRINTOUT_SCRATCH_TEXT);
     printout_write_all(f, &[PRINTOUT_STARS, PRINTOUT_NEWLINE, PRINTOUT_LINE, PRINTOUT_NEWLINE, PRINTOUT_STARS, PRINTOUT_NEWLINE, PRINTOUT_NEWLINE, PRINTOUT_NEWLINE]);
@@ -927,9 +927,9 @@ pub(crate) unsafe extern "C" fn printouts_print_club_report(club: usize, reserve
     if kind & 1 != 0 {
         printout_club_squad(club, f);
     }
-    for (bit, writer) in [(2u8, 0x7d5280usize), (4, 0x7d60c0), (8, 0x7d69f0)] {
+    for (bit, writer) in [(2u8, 0x7d5280u32), (4, 0x7d60c0), (8, 0x7d69f0)] {
         if kind & bit != 0 {
-            let w: unsafe extern "C" fn(usize, u32, usize) -> u32 = core::mem::transmute(writer);
+            let w: unsafe extern "C" fn(u32, u32, u32) -> u32 = core::mem::transmute(writer as usize);
             if w(club, reserves, f) == 0 {
                 result = 0;
             }
@@ -937,7 +937,7 @@ pub(crate) unsafe extern "C" fn printouts_print_club_report(club: usize, reserve
     }
     exe::crt_fclose(f);
     if print != 0 {
-        let f = exe::crt_fopen(name, 0x9899fcusize);
+        let f = exe::crt_fopen(name, 0x9899fcu32);
         if f == 0 {
             tel26_error_box(PRINTOUTS_CPP, 0xaf);
             return 0;
@@ -970,8 +970,8 @@ pub(crate) unsafe extern "C" fn printouts_print_club_report(club: usize, reserve
 /// original writes the real one, and the two files (and the returns and the period) must match; the scratch file is
 /// removed. Otherwise (the temporary file or the printer) only the original runs, and the period it leaves
 /// ([`PRINTOUT_PERIOD_START`], [`PRINTOUT_PERIOD_END`]) is checked against the plan afterwards.
-pub(crate) unsafe extern "C" fn compare_printouts_print_club_report(club: usize, reserves: u32, kind: u32, file: usize, print: u32) -> u32 {
-    let o = original_fn::<unsafe extern "C" fn(usize, u32, u32, usize, u32) -> u32>(IDX_PRINTOUTS_PRINT_CLUB_REPORT);
+pub(crate) unsafe extern "C" fn compare_printouts_print_club_report(club: u32, reserves: u32, kind: u32, file: u32, print: u32) -> u32 {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32, u32, u32, u32) -> u32>(IDX_PRINTOUTS_PRINT_CLUB_REPORT as u32);
     if club == 0 {
         return o(club, reserves, kind, file, print);
     }
@@ -985,7 +985,7 @@ pub(crate) unsafe extern "C" fn compare_printouts_print_club_report(club: usize,
         SCOREBOARD.record(got == plan, || format!("club printout ({:#x}, kind {:#x}): period {:?} x plan {:?}", club, kind, got, plan));
         return r;
     }
-    let copy_name = PRINTOUT_CLUB_COPY_FILE.as_ptr() as usize;
+    let copy_name = PRINTOUT_CLUB_COPY_FILE.as_ptr() as u32;
     let rr = printouts_print_club_report(club, reserves, kind, copy_name, 0);
     let got_r = period();
     let ro = o(club, reserves, kind, file, print);
@@ -996,7 +996,7 @@ pub(crate) unsafe extern "C" fn compare_printouts_print_club_report(club: usize,
     let k = to.iter().zip(tr.iter()).position(|(x, y)| x != y).unwrap_or(to.len().min(tr.len()));
     SCOREBOARD.record(ro == rr && got == plan && got_r == plan && to == tr, || {
         format!("club printout ({:#x}, kind {:#x}): return {} x {}, period {:?} / {:?} x plan {:?}, text {} x {} bytes, first difference at {} ({:?} x {:?})",
-                club, kind, ro, rr, got, got_r, plan, to.len(), tr.len(), k, printout_snippet(&to, k), printout_snippet(&tr, k))
+                club, kind, ro, rr, got, got_r, plan, to.len(), tr.len(), k, printout_snippet(&to, k as u32), printout_snippet(&tr, k as u32))
     });
     ro
 }
@@ -1025,15 +1025,15 @@ pub(crate) unsafe extern "C" fn compare_printouts_print_club_report(club: usize,
 /// spaces up to the scorers column and the last scorer. Any other fixture shows "-----" (6 wide) as its attendance.
 /// The record is destroyed and the section ends (two newlines and a lone space). Returns 1.
 /// Original: `printouts_write_club_fixtures` (0x7d69f0, printouts.cpp, cdecl)
-pub(crate) unsafe extern "C" fn printouts_write_club_fixtures(club: usize, reserves: u32, file: usize) -> u32 {
+pub(crate) unsafe extern "C" fn printouts_write_club_fixtures(club: u32, reserves: u32, file: u32) -> u32 {
     let club = Club(club);
     let mut list = [0u8; 16];
-    let l = list.as_mut_ptr() as usize;
+    let l = list.as_mut_ptr() as u32;
     exe::new_llist(l);
     exe::fixture_manager_find_fixtures(read_usize(G_FIXTURE_MANAGER), read_u16(PRINTOUT_PERIOD_START) as u32, read_u16(PRINTOUT_PERIOD_START + 2) as u32,
                                        read_u16(PRINTOUT_PERIOD_END) as u32, read_u16(PRINTOUT_PERIOD_END + 2) as u32, read_u32(club.addr()), l, u32::MAX, 0xffff_fffe, (reserves == 0) as u32);
     let mut text = [0u8; 0x200];
-    let t = text.as_mut_ptr() as usize;
+    let t = text.as_mut_ptr() as u32;
     printout_club_season(read_u16(PRINTOUT_PERIOD_START + 2) as u32, club.addr(), t, 0xc8);
     comp_lang_format()(PRINTOUT_LINE, 0xa78ed8, t);
     printout_write_heading(file);
@@ -1054,7 +1054,7 @@ pub(crate) unsafe extern "C" fn printouts_write_club_fixtures(club: usize, reser
         }
         write_u8(PRINTOUT_LINE, 0);
         let mut date = [0u8; 8];
-        let d = exe::new_date(date.as_mut_ptr() as usize, game.day() as u32, game.year() as u32);
+        let d = exe::new_date(date.as_mut_ptr() as u32, game.day() as u32, game.year() as u32);
         printout_short_date(d, t, 0xc8, 0xff);
         printout_column(t, 8);
         let home = game.home_club() == club;
@@ -1121,8 +1121,8 @@ pub(crate) unsafe extern "C" fn printouts_write_club_fixtures(club: usize, reser
 
 /// Comparer for `printouts_write_club_fixtures`: side by side over the text written (`compare_printout_text`); the
 /// original and the copy each build and destroy their own match statistics record (no global effect).
-pub(crate) unsafe extern "C" fn compare_printouts_write_club_fixtures(club: usize, reserves: u32, file: usize) -> u32 {
-    let o = original_fn::<unsafe extern "C" fn(usize, u32, usize) -> u32>(IDX_PRINTOUTS_WRITE_CLUB_FIXTURES);
+pub(crate) unsafe extern "C" fn compare_printouts_write_club_fixtures(club: u32, reserves: u32, file: u32) -> u32 {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32, u32) -> u32>(IDX_PRINTOUTS_WRITE_CLUB_FIXTURES as u32);
     compare_printout_text(file, || format!("club fixtures printout ({:#x}, reserves {})", club, reserves),
                           |f| o(club, reserves, f), |f| printouts_write_club_fixtures(club, reserves, f))
 }
@@ -1132,8 +1132,8 @@ pub(crate) unsafe extern "C" fn compare_printouts_write_club_fixtures(club: usiz
 /// `printouts_static_init_date_b74360()`: `Date::Date` on 0xb74360 and its empty destructor registered with `atexit`.
 /// Original: `printouts_static_init_date_b74360` (0x7d4400, printouts.cpp, cdecl).
 pub(crate) unsafe extern "C" fn printouts_static_init_date_b74360() {
-    exe::date_date_54a110(0xb74360usize);
-    exe::crt_atexit(0x7d4420usize);
+    exe::date_date_54a110(0xb74360u32);
+    exe::crt_atexit(0x7d4420u32);
 }
 
 /// The destructor of the date 0xb74360: nothing.
@@ -1145,8 +1145,8 @@ pub(crate) unsafe extern "C" fn printouts_static_destroy_date_b74360() {}
 /// `printouts_static_init_date_b74358()`: `Date::Date` on 0xb74358 and its empty destructor registered with `atexit`.
 /// Original: `printouts_static_init_date_b74358` (0x7d4430, printouts.cpp, cdecl).
 pub(crate) unsafe extern "C" fn printouts_static_init_date_b74358() {
-    exe::date_date_54a110(0xb74358usize);
-    exe::crt_atexit(0x7d4450usize);
+    exe::date_date_54a110(0xb74358u32);
+    exe::crt_atexit(0x7d4450u32);
 }
 
 /// The destructor of the date 0xb74358: nothing.
@@ -1154,16 +1154,16 @@ pub(crate) unsafe extern "C" fn printouts_static_init_date_b74358() {
 pub(crate) unsafe extern "C" fn printouts_static_destroy_date_b74358() {}
 
 /// The media type names of the pundit file and their codes.
-pub(crate) const PUNDIT_MEDIA_TYPES: [(usize, i8); 6] = [(0xa794a8, 1), (0xa79498, 7), (0xa79490, 0), (0xa79488, 3), (0xa7947c, 5), (0xa79470, 4)];
+pub(crate) const PUNDIT_MEDIA_TYPES: [(u32, i8); 6] = [(0xa794a8, 1), (0xa79498, 7), (0xa79490, 0), (0xa79488, 3), (0xa7947c, 5), (0xa79470, 4)];
 /// "LOCAL_DAILY" (code 2; the last test).
-pub(crate) const PUNDIT_LOCAL_DAILY: usize = 0xa79464;
+pub(crate) const PUNDIT_LOCAL_DAILY: u32 = 0xa79464;
 
 /// Rule: a pundit's media type name gives its code: NATIONAL_DAILY 1, NATIONAL_SUNDAY 7, WEBSITE 0, RADIO 3, MAGAZINE
 /// 5, LOCAL_RADIO 4, LOCAL_DAILY 2; any other name -1.
 ///
 /// `parse_media_type_name(name)`: `strncmp` (100 characters) against each name in that order.
 /// Original: `parse_media_type_name` (0x7daa70, printouts.cpp, thiscall, ret 4; `this` is not read).
-pub(crate) unsafe extern "thiscall" fn parse_media_type_name(_this: usize, name: usize) -> i8 {
+pub(crate) unsafe extern "thiscall" fn parse_media_type_name(_this: u32, name: u32) -> i8 {
     for (text, code) in PUNDIT_MEDIA_TYPES {
         if exe::crt_strncmp(name, text, 0x64) == 0 {
             return code;
@@ -1181,8 +1181,8 @@ pub(crate) unsafe extern "thiscall" fn parse_media_type_name(_this: usize, name:
 /// kept. `out` is terminated and the address one past the character after the end comes back (one past the closing
 /// quote's next character).
 /// Original: `PunditList::parse_quoted_token` (0x7dab30, printouts.cpp, thiscall, ret 8; `this` is not read).
-pub(crate) unsafe extern "thiscall" fn pundit_list_parse_quoted_token(_this: usize, src: usize, out: usize) -> usize {
-    let (mut n, mut i, mut inside) = (0i32, 0usize, false);
+pub(crate) unsafe extern "thiscall" fn pundit_list_parse_quoted_token(_this: u32, src: u32, out: u32) -> u32 {
+    let (mut n, mut i, mut inside) = (0i32, 0u32, false);
     loop {
         let c = read_u8(src + i);
         i += 1;
@@ -1203,11 +1203,11 @@ pub(crate) unsafe extern "thiscall" fn pundit_list_parse_quoted_token(_this: usi
             break;
         }
         if inside {
-            write_u8(out + n as usize, c);
+            write_u8(out + n as u32, c);
             n += 1;
         }
     }
-    write_u8(out + n as usize, 0);
+    write_u8(out + n as u32, 0);
     src + i + 1
 }
 
@@ -1227,7 +1227,7 @@ pub(crate) unsafe extern "thiscall" fn pundit_list_parse_quoted_token(_this: usi
 /// local or the national list (`LLIST::add_tail`, 0xd4 bytes); 1 back. The buffer tests on the token addresses of the
 /// original are always true.
 /// Original: `PunditList::read_pundit_line` (0x7da6e0, printouts.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn pundit_list_read_pundit_line(this: usize, file: usize, line: usize) -> u8 {
+pub(crate) unsafe extern "thiscall" fn pundit_list_read_pundit_line(this: u32, file: u32, line: u32) -> u8 {
     if exe::utils_read_config_line(file, line as *mut u8) == 0 {
         return 0;
     }
@@ -1239,7 +1239,7 @@ pub(crate) unsafe extern "thiscall" fn pundit_list_read_pundit_line(this: usize,
             covered!("tel36_13 pundit added");
             write_u16(this + PUNDIT_LIST_SERIAL, serial.wrapping_add(1));
             let list = read_usize(this + if local { PUNDIT_LIST_LOCAL } else { PUNDIT_LIST_NATIONAL });
-            exe::llist_add_tail(list, record.as_ptr() as usize, PUNDIT_RECORD_SIZE as u32);
+            exe::llist_add_tail(list, record.as_ptr() as u32, PUNDIT_RECORD_SIZE as u32);
             1
         }
     }
@@ -1248,31 +1248,31 @@ pub(crate) unsafe extern "thiscall" fn pundit_list_read_pundit_line(this: usize,
 /// Comparer for `printouts_static_init_date_b74360`.
 pub(crate) unsafe extern "C" fn compare_printouts_static_init_date_b74360() {
     // simplification: the atexit registration does not run twice
-    original_fn::<unsafe extern "C" fn()>(IDX_PRINTOUTS_STATIC_INIT_DATE_B74360)()
+    original_fn::<unsafe extern "C" fn()>(IDX_PRINTOUTS_STATIC_INIT_DATE_B74360 as u32)()
 }
 
 /// Comparer for `printouts_static_destroy_date_b74360`.
 pub(crate) unsafe extern "C" fn compare_printouts_static_destroy_date_b74360() {
-    original_fn::<unsafe extern "C" fn()>(IDX_PRINTOUTS_STATIC_DESTROY_DATE_B74360)()
+    original_fn::<unsafe extern "C" fn()>(IDX_PRINTOUTS_STATIC_DESTROY_DATE_B74360 as u32)()
 }
 
 /// Comparer for `printouts_static_init_date_b74358`.
 pub(crate) unsafe extern "C" fn compare_printouts_static_init_date_b74358() {
     // simplification: the atexit registration does not run twice
-    original_fn::<unsafe extern "C" fn()>(IDX_PRINTOUTS_STATIC_INIT_DATE_B74358)()
+    original_fn::<unsafe extern "C" fn()>(IDX_PRINTOUTS_STATIC_INIT_DATE_B74358 as u32)()
 }
 
 /// Comparer for `printouts_static_destroy_date_b74358`.
 pub(crate) unsafe extern "C" fn compare_printouts_static_destroy_date_b74358() {
-    original_fn::<unsafe extern "C" fn()>(IDX_PRINTOUTS_STATIC_DESTROY_DATE_B74358)()
+    original_fn::<unsafe extern "C" fn()>(IDX_PRINTOUTS_STATIC_DESTROY_DATE_B74358 as u32)()
 }
 
 /// Comparer for `pundit_list_read_pundit_line`: reading the file does not run twice, so the original runs and the
 /// record it added (the tail of the list that grew) is checked against `pundit_parse_line` on the line it read; a line
 /// it skipped must add nothing.
-pub(crate) unsafe extern "thiscall" fn compare_pundit_list_read_pundit_line(this: usize, file: usize, line: usize) -> u8 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> u8>(IDX_PUNDIT_LIST_READ_PUNDIT_LINE);
-    let count = |k: usize| {
+pub(crate) unsafe extern "thiscall" fn compare_pundit_list_read_pundit_line(this: u32, file: u32, line: u32) -> u8 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u8>(IDX_PUNDIT_LIST_READ_PUNDIT_LINE as u32);
+    let count = |k: u32| {
         let l = read_usize(this + k);
         if l == 0 { 0 } else { read_u16(l + llist::COUNT) }
     };
@@ -1292,9 +1292,9 @@ pub(crate) unsafe extern "thiscall" fn compare_pundit_list_read_pundit_line(this
             let list = read_usize(this + if is_local { PUNDIT_LIST_LOCAL } else { PUNDIT_LIST_NATIONAL });
             let node = read_usize(list + llist::TAIL);
             let theirs = if node != 0 { read_usize(node + llist_node::DATA) } else { 0 };
-            let equal = |a: usize, b: usize| theirs != 0 && (a..b).all(|k| read_u8(theirs + k) == mine[k]);
+            let equal = |a: u32, b: u32| theirs != 0 && (a..b).all(|k| read_u8(theirs + k) == mine[k as usize]);
             (grew == (!is_local, is_local) && equal(0, 0x66) && equal(PUNDIT_MEDIA, PUNDIT_RECORD_SIZE),
-                format!("the copy adds to the {} list: {:x?}", if is_local { "local" } else { "national" }, &mine[PUNDIT_MEDIA..]))
+                format!("the copy adds to the {} list: {:x?}", if is_local { "local" } else { "national" }, &mine[PUNDIT_MEDIA as usize..]))
         }
     };
     SCOREBOARD.record(same, || format!("PunditList::read_pundit_line(line {:?}): {}", tel36_c_string(line, 0x80), what));
@@ -1302,25 +1302,25 @@ pub(crate) unsafe extern "thiscall" fn compare_pundit_list_read_pundit_line(this
 }
 
 /// Comparer for `parse_media_type_name`.
-pub(crate) unsafe extern "thiscall" fn compare_parse_media_type_name(this: usize, name: usize) -> i8 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> i8>(IDX_PARSE_MEDIA_TYPE_NAME)(this, name);
+pub(crate) unsafe extern "thiscall" fn compare_parse_media_type_name(this: u32, name: u32) -> i8 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> i8>(IDX_PARSE_MEDIA_TYPE_NAME as u32)(this, name);
     let n = parse_media_type_name(this, name);
     SCOREBOARD.record(r == n, || format!("parse_media_type_name({:?}): original={} rust={}", tel36_c_string(name, 0x64), r, n));
     r
 }
 
 /// Comparer for `pundit_list_parse_quoted_token`: the token written (100 bytes) and the address back, side by side.
-pub(crate) unsafe extern "thiscall" fn compare_pundit_list_parse_quoted_token(this: usize, src: usize, out: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> usize>(IDX_PUNDIT_LIST_PARSE_QUOTED_TOKEN);
-    let (r, n, same, mo, mr) = crate::comparison::side_by_side_light(&[(out, 0x64)], || o(this, src, out), || pundit_list_parse_quoted_token(this, src, out));
+pub(crate) unsafe extern "thiscall" fn compare_pundit_list_parse_quoted_token(this: u32, src: u32, out: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_PUNDIT_LIST_PARSE_QUOTED_TOKEN as u32);
+    let (r, n, same, mo, mr) = crate::comparison::side_by_side_light(&[(out as usize as u32, 0x64)], || o(this, src, out), || pundit_list_parse_quoted_token(this, src, out));
     SCOREBOARD.record(same && r == n, || format!("PunditList::parse_quoted_token({:?}): original={:#x} rust={:#x} differences {:?}", tel36_c_string(src, 0x80), r, n, first_differences(&mo, &mr)));
     r
 }
 
 /// One media.out line per pundit of a list: `line(record)` gives the format and its place names.
-pub(crate) unsafe fn pundit_list_print(file: usize, list: usize, line: impl Fn(usize) -> (usize, Option<usize>, Option<usize>)) {
-    let sprintf: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
-    let fprintf: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_9464F0);
+pub(crate) unsafe fn pundit_list_print(file: u32, list: u32, line: impl Fn(u32) -> (u32, Option<u32>, Option<u32>)) {
+    let sprintf: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
+    let fprintf: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_9464F0 as usize);
     list_rewind(list);
     let mut k = 0i32;
     while k < read_i16(list + llist::COUNT) as i32 {
@@ -1341,16 +1341,16 @@ pub(crate) unsafe fn pundit_list_print(file: usize, list: usize, line: impl Fn(u
 }
 
 /// The name of city `k` and of nation `k`.
-pub(crate) unsafe fn pundit_city_name(k: i32) -> usize {
-    read_usize(G_CITY_TABLE).wrapping_add((k as usize).wrapping_mul(PUNDIT_CITY_SIZE)) + PUNDIT_PLACE_NAME
+pub(crate) unsafe fn pundit_city_name(k: i32) -> u32 {
+    read_usize(G_CITY_TABLE).wrapping_add((k as u32).wrapping_mul(PUNDIT_CITY_SIZE)) + PUNDIT_PLACE_NAME
 }
 
-pub(crate) unsafe fn pundit_nation_name(k: i32) -> usize {
-    read_usize(G_NATION_TABLE).wrapping_add((k as usize).wrapping_mul(PUNDIT_NATION_SIZE)) + PUNDIT_PLACE_NAME
+pub(crate) unsafe fn pundit_nation_name(k: i32) -> u32 {
+    read_usize(G_NATION_TABLE).wrapping_add((k as u32).wrapping_mul(PUNDIT_NATION_SIZE)) + PUNDIT_PLACE_NAME
 }
 
 /// The contents of a pundit list (the bytes the original writes: 0..0x66 and 0xca..0xd4 of each record).
-pub(crate) unsafe fn pundit_list_contents(list: usize) -> Vec<Vec<u8>> {
+pub(crate) unsafe fn pundit_list_contents(list: u32) -> Vec<Vec<u8>> {
     let mut v = Vec::new();
     if list == 0 {
         return v;
@@ -1361,25 +1361,25 @@ pub(crate) unsafe fn pundit_list_contents(list: usize) -> Vec<Vec<u8>> {
         if e == 0 {
             break;
         }
-        let r = core::slice::from_raw_parts(e as *const u8, PUNDIT_RECORD_SIZE);
-        v.push([&r[..0x66], &r[PUNDIT_MEDIA..]].concat());
+        let r = core::slice::from_raw_parts(e as *const u8, PUNDIT_RECORD_SIZE as usize);
+        v.push([&r[..0x66], &r[PUNDIT_MEDIA as usize..]].concat());
     }
     v
 }
 
 /// The text into the file through the exe's `fprintf` (0x9464f0, cdecl: the file, then the text as the format).
-pub(crate) unsafe fn printout_put(text: usize, file: usize) {
+pub(crate) unsafe fn printout_put(text: u32, file: u32) {
     // fprintf(file, format) (0x9464f0, cdecl): at 0x7d7e6e the original pushes the text, then the file (esi)
     exe::at_9464f0(file, text);
 }
 
 /// `fgets` (0x94700c, cdecl): a line of at most `size` − 1 bytes into `buffer`; 0 at the end of the file.
-pub(crate) unsafe fn printout_get_line(buffer: usize, size: u32, file: usize) -> usize {
+pub(crate) unsafe fn printout_get_line(buffer: u32, size: u32, file: u32) -> u32 {
     exe::at_94700c(buffer, size, file)
 }
 
 /// The length of the C string at `s`.
-pub(crate) unsafe fn printout_text_length(s: usize) -> usize {
+pub(crate) unsafe fn printout_text_length(s: u32) -> u32 {
     let mut n = 0;
     while read_u8(s + n) != 0 {
         n += 1;
@@ -1391,8 +1391,8 @@ pub(crate) unsafe fn printout_text_length(s: usize) -> usize {
 /// season end day (`key_nation_record::SEASON_END_DAY` of the competition's entry in [`G_LEAGUE_TABLE`], 0x48 bytes
 /// each, when the entry has its first dword and `SPLIT_SEASON_FLAG`): the last such day not after today (today before
 /// it: last year's); without them, day 0 of this year.
-pub(crate) unsafe fn printout_comp_period_start(comp: usize) -> (u32, u32) {
-    let entry = G_LEAGUE_TABLE + exe::key_nation_index_of_comp(comp) as i8 as isize as usize * 0x48;
+pub(crate) unsafe fn printout_comp_period_start(comp: u32) -> (u32, u32) {
+    let entry = G_LEAGUE_TABLE + exe::key_nation_index_of_comp(comp) as i8 as i32 as u32 * 0x48;
     let year = read_u16(G_CURRENT_DATE_YEAR) as u32;
     if read_usize(entry) != 0 && read_u32(entry + key_nation_record::SPLIT_SEASON_FLAG) != 0 {
         let day = read_u16(entry + key_nation_record::SEASON_END_DAY);
@@ -1405,68 +1405,68 @@ pub(crate) unsafe fn printout_comp_period_start(comp: usize) -> (u32, u32) {
 }
 
 /// The exe's `fprintf` (0x9464f0, cdecl): the file, the format and its arguments.
-pub(crate) unsafe fn printout_fprintf() -> unsafe extern "C" fn(usize, usize, ...) -> i32 {
-    core::mem::transmute(FN_9464F0)
+pub(crate) unsafe fn printout_fprintf() -> unsafe extern "C" fn(u32, u32, ...) -> i32 {
+    core::mem::transmute(FN_9464F0 as usize)
 }
 
 /// A text into the printout file. The original passes the text itself as the format of `fprintf` (a '%' in a name
 /// would be read as a conversion): so does the copy.
-pub(crate) unsafe fn printout_write(file: usize, text: usize) {
+pub(crate) unsafe fn printout_write(file: u32, text: u32) {
     printout_fprintf()(file, text);
 }
 
 /// The texts of `texts` into the printout file, in order.
-pub(crate) unsafe fn printout_write_all(file: usize, texts: &[usize]) {
+pub(crate) unsafe fn printout_write_all(file: u32, texts: &[u32]) {
     for &t in texts {
         printout_write(file, t);
     }
 }
 
 /// The end of a printout section: two newlines and a line with one space ("%s\n").
-pub(crate) unsafe fn printout_end_section(file: usize) {
+pub(crate) unsafe fn printout_end_section(file: u32) {
     printout_write(file, PRINTOUT_NEWLINE);
     printout_write(file, PRINTOUT_NEWLINE);
     printout_fprintf()(file, PRINTOUT_FORMAT_LINE, PRINTOUT_PAGE_BREAK);
 }
 
 /// A section heading already in [`PRINTOUT_LINE`]: equals, newline, the heading, newline, equals, two newlines.
-pub(crate) unsafe fn printout_write_heading(file: usize) {
+pub(crate) unsafe fn printout_write_heading(file: u32) {
     printout_write_all(file, &[PRINTOUT_EQUALS, PRINTOUT_NEWLINE, PRINTOUT_LINE, PRINTOUT_NEWLINE, PRINTOUT_EQUALS, PRINTOUT_NEWLINE, PRINTOUT_NEWLINE]);
 }
 
 /// The column titles `titles` (a format with up to one argument) and the dashes `dashes` under them.
-pub(crate) unsafe fn printout_write_titles(file: usize, titles: usize, argument: usize, dashes: usize) {
+pub(crate) unsafe fn printout_write_titles(file: u32, titles: u32, argument: u32, dashes: u32) {
     comp_lang_format()(PRINTOUT_LINE, titles, argument);
     printout_write_all(file, &[PRINTOUT_LINE, PRINTOUT_NEWLINE, dashes, PRINTOUT_NEWLINE]);
 }
 
 /// `strcpy`.
-pub(crate) unsafe fn printout_copy(dest: usize, src: usize) {
-    core::ptr::copy(src as *const u8, dest as *mut u8, printout_text_length(src) + 1);
+pub(crate) unsafe fn printout_copy(dest: u32, src: u32) {
+    core::ptr::copy(src as *const u8, dest as *mut u8, (printout_text_length(src) + 1) as usize);
 }
 
 /// `strcat`.
-pub(crate) unsafe fn printout_append(dest: usize, src: usize) {
+pub(crate) unsafe fn printout_append(dest: u32, src: u32) {
     printout_copy(dest + printout_text_length(dest), src);
 }
 
 /// A column of a printout row: `text` padded (or cut) to `width` (the inlined `printouts_pad_string`), appended to
 /// [`PRINTOUT_LINE`] with the two spaces after it.
-pub(crate) unsafe fn printout_column(text: usize, width: u32) {
+pub(crate) unsafe fn printout_column(text: u32, width: u32) {
     printouts_pad_string(text, width);
     printout_append(PRINTOUT_LINE, text);
     printout_append(PRINTOUT_LINE, PRINTOUT_GAP);
 }
 
 /// The row in [`PRINTOUT_LINE`] into the file, and a newline.
-pub(crate) unsafe fn printout_write_row(file: usize) {
+pub(crate) unsafe fn printout_write_row(file: u32) {
     printout_write(file, PRINTOUT_LINE);
     printout_write(file, PRINTOUT_NEWLINE);
 }
 
 /// Up to 40 bytes of a printout text from `k`, for the divergence message.
-pub(crate) fn printout_snippet(t: &[u8], k: usize) -> String {
-    String::from_utf8_lossy(&t[k.min(t.len())..(k + 40).min(t.len())]).into_owned()
+pub(crate) fn printout_snippet(t: &[u8], k: u32) -> String {
+    String::from_utf8_lossy(&t[k.min(t.len() as u32) as usize..(k + 40).min(t.len() as u32) as usize]).into_owned()
 }
 
 /// Side-by-side comparison of a printout writer: the original writes into one scratch file and the copy into
@@ -1474,10 +1474,10 @@ pub(crate) fn printout_snippet(t: &[u8], k: usize) -> String {
 /// and [`PRINTOUT_SCRATCH_TEXT`]; the two texts, the returns and those two buffers must match. Then the original's
 /// text is copied into the real file (`fwrite`, which translates the newlines as the original's `fprintf` would have)
 /// and the scratch files are removed: the real file gets the text once. Without scratch files only the original runs.
-pub(crate) unsafe fn compare_printout_text(file: usize, what: impl FnOnce() -> String, original: impl FnOnce(usize) -> u32, rust: impl FnOnce(usize) -> u32) -> u32 {
+pub(crate) unsafe fn compare_printout_text(file: u32, what: impl FnOnce() -> String, original: impl FnOnce(u32) -> u32, rust: impl FnOnce(u32) -> u32) -> u32 {
     let (name_o, name_r) = (PRINTOUT_SCRATCH_ORIGINAL.as_ptr(), PRINTOUT_SCRATCH_COPY.as_ptr());
-    let a = exe::crt_fopen(name_o as usize, b"w+b\0".as_ptr() as usize);
-    let b = if a != 0 { exe::crt_fopen(name_r as usize, b"w+b\0".as_ptr() as usize) } else { 0 };
+    let a = exe::crt_fopen(name_o as u32, b"w+b\0".as_ptr() as u32);
+    let b = if a != 0 { exe::crt_fopen(name_r as u32, b"w+b\0".as_ptr() as u32) } else { 0 };
     if b == 0 {
         if a != 0 {
             exe::crt_fclose(a);
@@ -1491,10 +1491,10 @@ pub(crate) unsafe fn compare_printout_text(file: usize, what: impl FnOnce() -> S
     let k = to.iter().zip(tr.iter()).position(|(x, y)| x != y).unwrap_or(to.len().min(tr.len()));
     SCOREBOARD.record(equal && ro == rr && to == tr, || {
         format!("{}: return {} x {}, text {} x {} bytes, first difference at {} ({:?} x {:?}), buffers {:?}",
-                what(), ro, rr, to.len(), tr.len(), k, printout_snippet(&to, k), printout_snippet(&tr, k), first_differences(&mo, &mr))
+                what(), ro, rr, to.len(), tr.len(), k, printout_snippet(&to, k as u32), printout_snippet(&tr, k as u32), first_differences(&mo, &mr))
     });
     if !to.is_empty() {
-        exe::crt_fwrite(to.as_ptr() as usize, 1, to.len() as u32, file);
+        exe::crt_fwrite(to.as_ptr() as u32, 1, to.len() as u32, file);
     }
     exe::crt_fclose(a);
     exe::crt_fclose(b);
@@ -1505,7 +1505,7 @@ pub(crate) unsafe fn compare_printout_text(file: usize, what: impl FnOnce() -> S
 
 /// The competition's season label (0x6697c0, key_nation.cpp, cdecl): the start year, the competition, the buffer and
 /// its size.
-pub(crate) unsafe fn printout_comp_season(year: u32, comp: usize, out: usize, size: u32) {
+pub(crate) unsafe fn printout_comp_season(year: u32, comp: u32, out: u32, size: u32) {
     exe::key_nation_format_comp_season(year, comp, out, size);
 }
 
@@ -1513,15 +1513,15 @@ pub(crate) unsafe fn printout_comp_season(year: u32, comp: usize, out: usize, si
 /// ret 0xc: the statistic, the buffer, its size), `get_sorted_player_table` (0x4a4dc0, ret 0x10: the statistic, the
 /// count out, the most rows, the position mask; a malloc'd array of 0x2d-byte rows or null) and `format_player_stat`
 /// (0x4a3ee0, ret 0x14: the row, the statistic, the buffer, its size, the substitutes split).
-pub(crate) unsafe fn printout_stat_label(stats: usize, stat: u32, out: usize, size: u32) {
+pub(crate) unsafe fn printout_stat_label(stats: u32, stat: u32, out: u32, size: u32) {
     exe::comp_stats_get_player_stat_label(stats, stat, out, size);
 }
 
-pub(crate) unsafe fn printout_sorted_stat_table(stats: usize, stat: u32, count: *mut i32, most: u32, positions: u32) -> usize {
+pub(crate) unsafe fn printout_sorted_stat_table(stats: u32, stat: u32, count: *mut i32, most: u32, positions: u32) -> u32 {
     exe::comp_stats_get_sorted_player_table(stats, stat, count, most, positions)
 }
 
-pub(crate) unsafe fn printout_format_stat(stats: usize, row: usize, stat: u32, out: usize, size: u32, split: u32) {
+pub(crate) unsafe fn printout_format_stat(stats: u32, row: u32, stat: u32, out: u32, size: u32, split: u32) {
     exe::comp_stats_format_player_stat(stats, row, stat, out, size, split);
 }
 
@@ -1529,7 +1529,7 @@ pub(crate) unsafe fn printout_format_stat(stats: usize, row: usize, stat: u32, o
 /// has no promotion places (`+0xbe`) and flag 1 of `+0xd9`; after the promotion places (`+0xbe`), after the play-off
 /// places that follow them (`+0xbf`), before the relegation play-off places (`+0xc0`) and before the relegation
 /// places (`+0xc1`) [inference from the row marks].
-pub(crate) unsafe fn printout_table_rule_before(stage: usize, k: i8, rows: i16) -> bool {
+pub(crate) unsafe fn printout_table_rule_before(stage: u32, k: i8, rows: i16) -> bool {
     let stage = League(stage);
     let (k, rows) = (k as i32, rows as i32);
     let up = (stage.promoted_count() as i8) as i32;
@@ -1544,7 +1544,7 @@ pub(crate) unsafe fn printout_table_rule_before(stage: usize, k: i8, rows: i16) 
 
 /// The mark of a league table row by its fate (`+0x37` of the row): 5 champions "C", 6/7/8 qualified "Q", 0
 /// promoted "P", 1/2 play-offs "Pl", 3 relegated "R", any other none.
-pub(crate) unsafe fn printout_table_mark(fate: u8, t: usize) {
+pub(crate) unsafe fn printout_table_mark(fate: u8, t: u32) {
     let format = match fate {
         5 => 0xa78f10,
         6 | 7 | 8 => 0x99c1b8,
@@ -1561,34 +1561,34 @@ pub(crate) unsafe fn printout_table_mark(fate: u8, t: usize) {
 
 /// `TRANSFER_MANAGER::get_past_transfers` (0x8cc030, thiscall, ret 0x18): the start month and year, the end month
 /// and year, the array out (malloc'd 0x25-byte records) and the count out.
-pub(crate) unsafe fn printout_past_transfers(start_month: u32, start_year: u32, end_month: u32, end_year: u32, list: *mut usize, count: *mut i32) {
+pub(crate) unsafe fn printout_past_transfers(start_month: u32, start_year: u32, end_month: u32, end_year: u32, list: *mut u32, count: *mut i32) {
     exe::transfer_manager_get_past_transfers(read_usize(G_TRANSFER_MANAGER), start_month, start_year, end_month, end_year, list, count);
 }
 
 /// `key_nation_format_club_season` (0x669630, cdecl): the year, the club, the buffer and its size.
-pub(crate) unsafe fn printout_club_season(year: u32, club: usize, out: usize, size: u32) {
+pub(crate) unsafe fn printout_club_season(year: u32, club: u32, out: u32, size: u32) {
     (exe::key_nation_format_club_season(year, club, out, size) as u32);
 }
 
 /// `Date::get_short_date_string` (0x54a650, thiscall, ret 0xc): the date, the buffer, its size and the time of day
 /// (0xff: none).
-pub(crate) unsafe fn printout_short_date(date: usize, out: usize, size: u32, team: u32) {
+pub(crate) unsafe fn printout_short_date(date: u32, out: u32, size: u32, team: u32) {
     (exe::date_get_short_date_string(date, out, size, team) as u32);
 }
 
 /// `LLIST` (14 bytes): its constructor, the item under the cursor without moving it (0x68d2e0) and the rewind (the
 /// cursor `+0xa` back to the head `+2`).
-pub(crate) unsafe fn printout_list_peek(list: usize) -> usize {
+pub(crate) unsafe fn printout_list_peek(list: u32) -> u32 {
     exe::llist_get_current(list)
 }
 
-pub(crate) unsafe fn printout_list_rewind(list: usize) {
+pub(crate) unsafe fn printout_list_rewind(list: u32) {
     write_u32(list + llist::CURSOR, read_u32(list + 2));
 }
 
 /// The squad number column of a squad row: the absolute number when the club uses squad numbers and the player has
 /// one (`get_squad_number`, asked twice as in the original), else "-"; 2 wide.
-pub(crate) unsafe fn printout_squad_number(club: usize, person: usize, t: usize) {
+pub(crate) unsafe fn printout_squad_number(club: u32, person: u32, t: u32) {
     let manager = read_usize(G_SQUAD_MANAGER);
     if exe::squad_manager_club_uses_squad_numbers(manager, club, 0) != 0 && exe::squad_manager_get_squad_number(manager, person, club) != 0 {
         let n = exe::squad_manager_get_squad_number(manager, person, club) as i32;
@@ -1602,11 +1602,11 @@ pub(crate) unsafe fn printout_squad_number(club: usize, person: usize, t: usize)
 /// `PlayerStats` (at [`G_PLAYER_STATS`]): the scope's label (0x7c14b0, ret 0xc: the scope, the buffer, its size) and
 /// a statistic of a player (0x7c25b0, ret 0x20: the player, the scope, the statistic, the buffer, its size and three
 /// options) [names from player_stats.cpp's asserts; the options' meaning unknown].
-pub(crate) unsafe fn printout_stats_scope_label(scope: u32, out: usize, size: u32) {
-    exe::player_stats_get_category_name(read_usize(G_PLAYER_STATS), scope, (out) as usize as *mut u8, size);
+pub(crate) unsafe fn printout_stats_scope_label(scope: u32, out: u32, size: u32) {
+    exe::player_stats_get_category_name(read_usize(G_PLAYER_STATS), scope, (out) as u32 as *mut u8, size);
 }
 
-pub(crate) unsafe fn printout_player_stat(player: usize, scope: u32, stat: u32, out: usize, options: [u32; 3]) {
+pub(crate) unsafe fn printout_player_stat(player: u32, scope: u32, stat: u32, out: u32, options: [u32; 3]) {
     exe::playerstats_format_player_stat(read_usize(G_PLAYER_STATS), player, scope, stat, out, 0xc8, options[0], options[1], options[2]);
 }
 
@@ -1614,8 +1614,8 @@ pub(crate) unsafe fn printout_player_stat(player: usize, scope: u32, stat: u32, 
 /// (`key_nation_record::SEASON_END_DAY` of the entry of [`G_LEAGUE_TABLE`] for `key_nation_index_of_club`) when the
 /// club is no national team and the entry has `SPLIT_SEASON_FLAG`: the last such day not after today (today before
 /// it: last year's); otherwise day 0 of this year.
-pub(crate) unsafe fn printout_club_period_start(club: usize) -> (u32, u32) {
-    let entry = G_LEAGUE_TABLE + exe::key_nation_index_of_club(club) as i8 as isize as usize * 0x48;
+pub(crate) unsafe fn printout_club_period_start(club: u32) -> (u32, u32) {
+    let entry = G_LEAGUE_TABLE + exe::key_nation_index_of_club(club) as i8 as i32 as u32 * 0x48;
     let year = read_u16(G_CURRENT_DATE_YEAR) as u32;
     if exe::database_is_national_team(club) != 0 || read_u32(entry + key_nation_record::SPLIT_SEASON_FLAG) == 0 {
         return (0, year);
@@ -1627,22 +1627,22 @@ pub(crate) unsafe fn printout_club_period_start(club: usize) -> (u32, u32) {
 
 /// The squad section of a club's printout (bit 1): the squad by name, one row per player with his number, name,
 /// positions, nation, birth date, age, caps, international goals, wages, contract end and value.
-pub(crate) unsafe fn printout_club_squad(club: usize, file: usize) {
+pub(crate) unsafe fn printout_club_squad(club: u32, file: u32) {
     let mut list = [0u8; 16];
-    let l = list.as_mut_ptr() as usize;
+    let l = list.as_mut_ptr() as u32;
     exe::new_llist(l);
     exe::build_squad_list_by_name_for_printout(club, l);
     comp_lang_format()(PRINTOUT_LINE, 0xa789b4);
     printout_write_heading(file);
     printout_write_titles(file, 0xa788ec, 0, PRINTOUT_SQUAD_DASHES);
     printout_list_rewind(l);
-    let column = |t: usize, width: u32| {
+    let column = |t: u32, width: u32| {
         let s = exe::printouts_pad_string(t, width);
         printout_append(PRINTOUT_LINE, s);
         printout_append(PRINTOUT_LINE, PRINTOUT_GAP);
     };
     let mut text = [0u8; 0x200];
-    let t = text.as_mut_ptr() as usize;
+    let t = text.as_mut_ptr() as u32;
     while printout_list_peek(l) != 0 {
         covered!("tel25_8 club printout squad row");
         let person = Staff(read_usize(exe::llist_get_next(l)));
@@ -1707,8 +1707,8 @@ pub(crate) unsafe fn printout_club_squad(club: usize, file: usize) {
 }
 
 /// The whole text of a closed file by name ("rb"), or None.
-pub(crate) unsafe fn printout_named_file_text(name: usize) -> Option<Vec<u8>> {
-    let f = exe::crt_fopen(name, b"rb\0".as_ptr() as usize);
+pub(crate) unsafe fn printout_named_file_text(name: u32) -> Option<Vec<u8>> {
+    let f = exe::crt_fopen(name, b"rb\0".as_ptr() as u32);
     if f == 0 {
         return None;
     }
@@ -1719,13 +1719,13 @@ pub(crate) unsafe fn printout_named_file_text(name: usize) -> Option<Vec<u8>> {
 
 /// The scorers of the club's side in the match record `record` (the club `side` 0 home, 1 away) appended to
 /// [`PRINTOUT_LINE`], breaking lines into the file: see `printouts_write_club_fixtures`.
-pub(crate) unsafe fn printout_scorers(record: usize, side: u8, file: usize) {
+pub(crate) unsafe fn printout_scorers(record: u32, side: u8, file: u32) {
     let mut scorers = [0u8; 0x400];
     let mut name = [0u8; 0x100];
     let mut entry = [0u8; 0x200];
-    let (s, n, t) = (scorers.as_mut_ptr() as usize, name.as_mut_ptr() as usize, entry.as_mut_ptr() as usize);
+    let (s, n, t) = (scorers.as_mut_ptr() as u32, name.as_mut_ptr() as u32, entry.as_mut_ptr() as u32);
     let indent = printout_text_length(PRINTOUT_LINE) as i16;
-    let mut done = [0u32; PRINTOUT_EVENT_SLOTS];
+    let mut done = [0u32; PRINTOUT_EVENT_SLOTS as usize];
     let mut cut = 0i16;
     for k in 0..PRINTOUT_EVENT_SLOTS {
         let event = record + k * 4;
@@ -1733,7 +1733,7 @@ pub(crate) unsafe fn printout_scorers(record: usize, side: u8, file: usize) {
         if who == 0xff {
             break;
         }
-        if done[k] != 0 {
+        if done[k as usize] != 0 {
             continue;
         }
         let kind = read_u8(event + match_record::EVENT_KIND);
@@ -1745,7 +1745,7 @@ pub(crate) unsafe fn printout_scorers(record: usize, side: u8, file: usize) {
         let player = read_u8(event + match_record::EVENT_PLAYER);
         let (mut count, mut pens) = (0i8, 0i8);
         for (j, flag) in done.iter_mut().enumerate() {
-            let other = record + j * 4;
+            let other = record + ((j * 4) as u32);
             let other_kind = read_u8(other + match_record::EVENT_KIND);
             let same = if own_goal { other_kind == PRINTOUT_EVENT_OWN_GOAL } else { other_kind == PRINTOUT_EVENT_GOAL || other_kind == PRINTOUT_EVENT_PENALTY_GOAL };
             if read_u8(other + match_record::EVENTS) == who && read_u8(other + match_record::EVENT_PLAYER) == player && same {
@@ -1767,15 +1767,15 @@ pub(crate) unsafe fn printout_scorers(record: usize, side: u8, file: usize) {
         printout_append(s, t);
         if printout_text_length(s) > PRINTOUT_SCORERS_WIDTH {
             covered!("tel25_9 scorers line break");
-            write_u8((s as isize + cut as isize) as usize, 0);
+            write_u8((s as i32 + cut as i32) as u32, 0);
             printout_append(PRINTOUT_LINE, s);
             printout_write_row(file);
             let mut end = 0i16;
             if indent > 0 {
-                core::ptr::write_bytes(PRINTOUT_LINE as *mut u8, b' ', indent as usize);
+                core::ptr::write_bytes(PRINTOUT_LINE as *mut u8, b' ', indent as u32 as usize);
                 end = indent;
             }
-            write_u8((PRINTOUT_LINE as isize + end as isize) as usize, 0);
+            write_u8((PRINTOUT_LINE as i32 + end as i32) as u32, 0);
             printout_copy(s, t);
         }
         cut = printout_text_length(s) as i16;
@@ -1784,38 +1784,38 @@ pub(crate) unsafe fn printout_scorers(record: usize, side: u8, file: usize) {
 }
 
 /// The parsing of one pundit line (`PunditList::read_pundit_line` after the read), with the serial the record gets.
-pub(crate) unsafe fn pundit_parse_line(this: usize, line: usize, serial: u16) -> PunditLine {
-    let scan: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_946FD8);
+pub(crate) unsafe fn pundit_parse_line(this: u32, line: u32, serial: u16) -> PunditLine {
+    let scan: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_946FD8 as usize);
     let mut token = [0u8; 0x64];
     let mut id = 0i16;
     let mut name = [0u8; 0x64];
     let mut average_name = [0u8; 0x64];
     let mut place = [0u8; 0x64];
     let mut country = [0u8; 0x64];
-    let mut p = pundit_list_parse_quoted_token(this, line, token.as_mut_ptr() as usize);
-    if scan(token.as_ptr() as usize, 0xa6bc70, &mut id as *mut i16) == 0 {
+    let mut p = pundit_list_parse_quoted_token(this, line, token.as_mut_ptr() as u32);
+    if scan(token.as_ptr() as u32, 0xa6bc70, &mut id as *mut i16) == 0 {
         return PunditLine::Fail;
     }
-    p = pundit_list_parse_quoted_token(this, p, token.as_mut_ptr() as usize);
-    exe::at_9466d0(name.as_mut_ptr() as usize, (token.as_ptr() as usize) as usize as *const u8, 0x64);
+    p = pundit_list_parse_quoted_token(this, p, token.as_mut_ptr() as u32);
+    exe::at_9466d0(name.as_mut_ptr() as u32, (token.as_ptr() as u32) as u32 as *const u8, 0x64);
     name[0x63] = 0;
-    p = pundit_list_parse_quoted_token(this, p, average_name.as_mut_ptr() as usize);
-    let average = parse_media_type_name(this, average_name.as_ptr() as usize);
+    p = pundit_list_parse_quoted_token(this, p, average_name.as_mut_ptr() as u32);
+    let average = parse_media_type_name(this, average_name.as_ptr() as u32);
     let local = average == 2 || average == 4;
     let mut city = -1i32;
     if local {
         covered!("tel36_13 local pundit");
-        p = pundit_list_parse_quoted_token(this, p, place.as_mut_ptr() as usize);
+        p = pundit_list_parse_quoted_token(this, p, place.as_mut_ptr() as u32);
         if place[0] == 0 {
             return PunditLine::Skip;
         }
         let found = (0..read_i32(G_CITY_COUNT)).find(|&k| {
-            pundit_name_matches(read_usize(G_CITY_TABLE) + k as usize * PUNDIT_CITY_SIZE + PUNDIT_PLACE_NAME, &place)
+            pundit_name_matches(read_usize(G_CITY_TABLE) + k as u32 * PUNDIT_CITY_SIZE + PUNDIT_PLACE_NAME, &place)
         });
         city = match found {
             Some(k) => k,
             None => {
-                let club = (0..read_i32(G_CLUB_COUNT)).map(|k| read_usize(G_CLUB_TABLE) + k as usize * club::SIZE)
+                let club = (0..read_i32(G_CLUB_COUNT)).map(|k| read_usize(G_CLUB_TABLE) + k as u32 * club::SIZE)
                     .find(|&c| pundit_name_matches(c + club::NAME, &place) || pundit_name_matches(c + club::SHORT_NAME, &place));
                 let Some(club) = club else { return PunditLine::Skip };
                 let stadium = read_usize(club + club::STADIUM);
@@ -1830,18 +1830,18 @@ pub(crate) unsafe fn pundit_parse_line(this: usize, line: usize, serial: u16) ->
             }
         };
     }
-    pundit_list_parse_quoted_token(this, p, country.as_mut_ptr() as usize);
+    pundit_list_parse_quoted_token(this, p, country.as_mut_ptr() as u32);
     let nation = if country[0] == 0 {
         read_i32(KEY_NATION_ENGLAND)
     } else {
         (0..read_i32(G_NATION_COUNT)).find(|&k| {
-            let n = read_usize(G_NATION_TABLE) + k as usize * nation::SIZE;
+            let n = read_usize(G_NATION_TABLE) + k as u32 * nation::SIZE;
             pundit_name_matches(n + PUNDIT_PLACE_NAME, &country) || pundit_name_matches(n + PUNDIT_PLACE_SHORT_NAME, &country)
         }).unwrap_or(read_i32(KEY_NATION_ENGLAND))
     };
-    let mut record = [0u8; PUNDIT_RECORD_SIZE];
-    let r = record.as_mut_ptr() as usize;
-    exe::at_9466d0(r + PUNDIT_NAME, (name.as_ptr() as usize) as usize as *const u8, 0x64);
+    let mut record = [0u8; PUNDIT_RECORD_SIZE as usize];
+    let r = record.as_mut_ptr() as u32;
+    exe::at_9466d0(r + PUNDIT_NAME, (name.as_ptr() as u32) as u32 as *const u8, 0x64);
     write_u16(r, serial);
     write_u8(r + PUNDIT_NAME + 0x63, 0);
     write_u8(r + PUNDIT_MEDIA, average as u8);
@@ -1852,33 +1852,33 @@ pub(crate) unsafe fn pundit_parse_line(this: usize, line: usize, serial: u16) ->
 }
 
 /// The C string at `a` (at most `n` bytes), for the messages.
-pub(crate) unsafe fn tel36_c_string(a: usize, n: usize) -> String {
+pub(crate) unsafe fn tel36_c_string(a: u32, n: u32) -> String {
     let bytes: Vec<u8> = (0..n).map(|k| read_u8(a + k)).take_while(|&b| b != 0).collect();
     String::from_utf8_lossy(&bytes).into_owned()
 }
 
 /// The whole text of an open scratch file.
-pub(crate) unsafe fn printout_file_text(f: usize) -> Vec<u8> {
+pub(crate) unsafe fn printout_file_text(f: u32) -> Vec<u8> {
     exe::crt_fseek(f, 0, 2);
-    let n = exe::crt_ftell(f).max(0) as usize;
+    let n = exe::crt_ftell(f).max(0) as u32;
     exe::crt_fseek(f, 0, 0);
-    let mut v = vec![0u8; n];
+    let mut v = vec![0u8; n as usize];
     if n > 0 {
-        let got = exe::crt_fread(v.as_mut_ptr() as usize, 1, n as u32, f) as usize;
-        v.truncate(got);
+        let got = exe::crt_fread(v.as_mut_ptr() as u32, 1, n as u32, f) as u32;
+        v.truncate(got as usize);
     }
     v
 }
 
 /// A contract's wage as text (0x85e750, staff_contracts.cpp, thiscall, ret 0xc): the buffer, a second argument (0
 /// at both calls) and the style (2 and 1) [inference: the printout keeps the shorter of the two].
-pub(crate) unsafe fn printout_contract_wage(contract: usize, out: usize, second: u32, style: u32) {
+pub(crate) unsafe fn printout_contract_wage(contract: u32, out: u32, second: u32, style: u32) {
     exe::staff_contract_format_wage_text(contract, out, second, style);
 }
 
 /// A scorer's entry in `t`: the player's name `name` with his `count` goals (`pens` of them penalties), or his own
 /// goals; an impossible count gives "???".
-pub(crate) unsafe fn printout_scorer_entry(t: usize, name: usize, own_goal: bool, count: i8, pens: i8) {
+pub(crate) unsafe fn printout_scorer_entry(t: u32, name: u32, own_goal: bool, count: i8, pens: i8) {
     let (count, pens) = (count as i32, pens as i32);
     if own_goal {
         match count {
@@ -1912,53 +1912,53 @@ pub(crate) unsafe fn printout_scorer_entry(t: usize, name: usize, own_goal: bool
 }
 
 /// Whether a place name field matches the token (non-empty and `strncmp` of 26 characters).
-pub(crate) unsafe fn pundit_name_matches(field: usize, token: &[u8]) -> bool {
-    read_u8(field) != 0 && exe::crt_strncmp(field, token.as_ptr() as usize, 0x1a) == 0
+pub(crate) unsafe fn pundit_name_matches(field: u32, token: &[u8]) -> bool {
+    read_u8(field) != 0 && exe::crt_strncmp(field, token.as_ptr() as u32, 0x1a) == 0
 }
 
 /// The pundit files by language (pundit.eng for English, 1, 11, 12 and any other value), the fallback pundit.cfg,
 /// the folder key, the open modes, the media debug option and its file, and its header and footer lines.
-pub(crate) const PUNDIT_FILES: [usize; 13] = [0xa793ec, 0xa793ec, 0xa7944c, 0xa79440, 0xa79434, 0xa79410, 0xa793f8, 0xa79458, 0xa7941c, 0xa79428,
+pub(crate) const PUNDIT_FILES: [u32; 13] = [0xa793ec, 0xa793ec, 0xa7944c, 0xa79440, 0xa79434, 0xa79410, 0xa793f8, 0xa79458, 0xa7941c, 0xa79428,
     0xa79404, 0xa793ec, 0xa793ec];
 
-pub(crate) const PUNDIT_FILE_ENGLISH: usize = 0xa793ec;
+pub(crate) const PUNDIT_FILE_ENGLISH: u32 = 0xa793ec;
 
-pub(crate) const PUNDIT_FILE_DEFAULT: usize = 0xa793e0;
+pub(crate) const PUNDIT_FILE_DEFAULT: u32 = 0xa793e0;
 
-pub(crate) const PUNDIT_DATA_FOLDER: usize = 0x9b5348;
+pub(crate) const PUNDIT_DATA_FOLDER: u32 = 0x9b5348;
 
-pub(crate) const PUNDIT_READ: usize = 0x9899fc;
+pub(crate) const PUNDIT_READ: u32 = 0x9899fc;
 
-pub(crate) const PUNDIT_MEDIA_OPTION: usize = 0xa793d8;
+pub(crate) const PUNDIT_MEDIA_OPTION: u32 = 0xa793d8;
 
-pub(crate) const PUNDIT_COMMAND_LINE: usize = 0xae2c98;
+pub(crate) const PUNDIT_COMMAND_LINE: u32 = 0xae2c98;
 
-pub(crate) const PUNDIT_MEDIA_OUT: usize = 0xa793c8;
+pub(crate) const PUNDIT_MEDIA_OUT: u32 = 0xa793c8;
 
-pub(crate) const PUNDIT_MEDIA_OUT_MODE: usize = 0xa793d4;
+pub(crate) const PUNDIT_MEDIA_OUT_MODE: u32 = 0xa793d4;
 
-pub(crate) const PUNDIT_MEDIA_START: usize = 0xa793ac;
+pub(crate) const PUNDIT_MEDIA_START: u32 = 0xa793ac;
 
-pub(crate) const PUNDIT_MEDIA_END: usize = 0xa791c0;
+pub(crate) const PUNDIT_MEDIA_END: u32 = 0xa791c0;
 
 /// The media.out lines: local with city and nation, with the city only, with neither; national with both, with the
 /// nation only, with the city only, with neither (gender, type, serial, name, then the places).
-pub(crate) const PUNDIT_LOCAL_BOTH: usize = 0xa7936c;
+pub(crate) const PUNDIT_LOCAL_BOTH: u32 = 0xa7936c;
 
-pub(crate) const PUNDIT_LOCAL_CITY: usize = 0xa7932c;
+pub(crate) const PUNDIT_LOCAL_CITY: u32 = 0xa7932c;
 
-pub(crate) const PUNDIT_LOCAL_NONE: usize = 0xa792e8;
+pub(crate) const PUNDIT_LOCAL_NONE: u32 = 0xa792e8;
 
-pub(crate) const PUNDIT_NATIONAL_BOTH: usize = 0xa792a8;
+pub(crate) const PUNDIT_NATIONAL_BOTH: u32 = 0xa792a8;
 
-pub(crate) const PUNDIT_NATIONAL_NATION: usize = 0xa79264;
+pub(crate) const PUNDIT_NATIONAL_NATION: u32 = 0xa79264;
 
-pub(crate) const PUNDIT_NATIONAL_CITY: usize = 0xa79220;
+pub(crate) const PUNDIT_NATIONAL_CITY: u32 = 0xa79220;
 
-pub(crate) const PUNDIT_NATIONAL_NONE: usize = 0xa791dc;
+pub(crate) const PUNDIT_NATIONAL_NONE: u32 = 0xa791dc;
 
 /// The nation record size (`G_NATION_TABLE`).
-pub(crate) const PUNDIT_NATION_SIZE: usize = 0x122;
+pub(crate) const PUNDIT_NATION_SIZE: u32 = 0x122;
 
 /// The match incident code of an obscene gesture (the caller, `MATCH_DAY`, only calls on it) and the ban it gives.
 pub(crate) const OBSCENE_BAN_DELAY_DAYS: u32 = 14;
@@ -1966,52 +1966,52 @@ pub(crate) const OBSCENE_BAN_DELAY_DAYS: u32 = 14;
 pub(crate) const OBSCENE_BAN_REASON: u8 = 5;
 
 /// The competition object's ruling body byte (the first rule of the ban).
-pub(crate) const COMP_OBJECT_RULING_BODY: usize = 0x50;
+pub(crate) const COMP_OBJECT_RULING_BODY: u32 = 0x50;
 
 /// The 79-byte staff state record ([G_STAFF_STATE_TABLE]) and its flags byte with the bit the ban needs (the bit
 /// docs/MARCA_DO_REGEN.md reads as the regen mark).
-pub(crate) const STAFF_STATE_SIZE: usize = 0x4f;
+pub(crate) const STAFF_STATE_SIZE: u32 = 0x4f;
 
-pub(crate) const STAFF_STATE_FLAGS: usize = 0xb;
+pub(crate) const STAFF_STATE_FLAGS: u32 = 0xb;
 
 pub(crate) const STAFF_STATE_BAN_BIT: u8 = 0x40;
 
 /// `Media::queue_obscene_gesture_story` (0x7570b0, media.cpp, thiscall, ret 0xc) [inference: the name, from the
 /// caller].
-pub(crate) const FN_MEDIA_OBSCENE_GESTURE_STORY: usize = 0x7570b0;
+pub(crate) const FN_MEDIA_OBSCENE_GESTURE_STORY: u32 = 0x7570b0;
 
 /// "E:\dev\CM3\cm3 00-01\cm3\code\printouts.cpp", the path the printouts.cpp error boxes print.
-pub(crate) const PRINTOUTS_CPP: usize = 0xa78a50;
+pub(crate) const PRINTOUTS_CPP: u32 = 0xa78a50;
 
 /// "~printout.txt", the file a printout goes to when no file is given (it is printed and removed).
-pub(crate) const PRINTOUT_TEMP_FILE: usize = 0xa78a40;
+pub(crate) const PRINTOUT_TEMP_FILE: u32 = 0xa78a40;
 
 /// The period a printout covers: its start [0xb74360] and end [0xb74358] (8-byte dates, the end a year after the
 /// start), and the printout's line buffer [0xb74368] (0xc8 bytes).
-pub(crate) const PRINTOUT_PERIOD_START: usize = 0xb74360;
+pub(crate) const PRINTOUT_PERIOD_START: u32 = 0xb74360;
 
-pub(crate) const PRINTOUT_PERIOD_END: usize = 0xb74358;
+pub(crate) const PRINTOUT_PERIOD_END: u32 = 0xb74358;
 
-pub(crate) const PRINTOUT_LINE: usize = 0xb74368;
+pub(crate) const PRINTOUT_LINE: u32 = 0xb74368;
 
 /// The row of asterisks above and below a printout's heading (0xa789bc) and "\n" (0x99cae4).
-pub(crate) const PRINTOUT_STARS: usize = 0xa789bc;
+pub(crate) const PRINTOUT_STARS: u32 = 0xa789bc;
 
-pub(crate) const PRINTOUT_NEWLINE: usize = 0x99cae4;
+pub(crate) const PRINTOUT_NEWLINE: u32 = 0x99cae4;
 
 /// The row of equals signs under and over a printout section's heading (0xa78950).
-pub(crate) const PRINTOUT_EQUALS: usize = 0xa78950;
+pub(crate) const PRINTOUT_EQUALS: u32 = 0xa78950;
 
 /// The two spaces between a printout row's columns (0xa78880).
-pub(crate) const PRINTOUT_GAP: usize = 0xa78880;
+pub(crate) const PRINTOUT_GAP: u32 = 0xa78880;
 
 /// "%s\n" (0x9a7d28) and " " (0x9f1308): a section ends with a line holding one space (a page break when printed).
-pub(crate) const PRINTOUT_FORMAT_LINE: usize = 0x9a7d28;
+pub(crate) const PRINTOUT_FORMAT_LINE: u32 = 0x9a7d28;
 
-pub(crate) const PRINTOUT_PAGE_BREAK: usize = 0x9f1308;
+pub(crate) const PRINTOUT_PAGE_BREAK: u32 = 0x9f1308;
 
 /// The exe's money text buffer (0xde1f64, 0x7d0 bytes): the printouts write long dates, labels and money there.
-pub(crate) const PRINTOUT_SCRATCH_TEXT: usize = 0xde1f64;
+pub(crate) const PRINTOUT_SCRATCH_TEXT: u32 = 0xde1f64;
 
 /// The scratch files of the side-by-side comparison of a printout writer.
 pub(crate) const PRINTOUT_SCRATCH_ORIGINAL: &[u8] = b"~printout_original.tmp\0";
@@ -2023,14 +2023,14 @@ pub(crate) const PRINTOUT_SCRATCH_COPY: &[u8] = b"~printout_copy.tmp\0";
 pub(crate) const PRINTOUT_NATIONAL_COMP: u8 = 4;
 
 /// "%d" (0x98806c), "-" (0x98ba0c) and the empty text (0xad9c64) the comments of the language files take.
-pub(crate) const PRINTOUT_FORMAT_NUMBER: usize = 0x98806c;
+pub(crate) const PRINTOUT_FORMAT_NUMBER: u32 = 0x98806c;
 
-pub(crate) const PRINTOUT_DASH: usize = 0x98ba0c;
+pub(crate) const PRINTOUT_DASH: u32 = 0x98ba0c;
 
-pub(crate) const PRINTOUT_NO_TEXT: usize = 0xad9c64;
+pub(crate) const PRINTOUT_NO_TEXT: u32 = 0xad9c64;
 
 /// The dashes under the league tables' and the squad statistics' column titles (0xa78a7c).
-pub(crate) const PRINTOUT_WIDE_DASHES: usize = 0xa78a7c;
+pub(crate) const PRINTOUT_WIDE_DASHES: u32 = 0xa78a7c;
 
 /// The kind of competition object whose league tables show each club's nation (`+0x42`: 2) [inference: the
 /// three-letter column only filled there].
@@ -2043,19 +2043,19 @@ pub(crate) const PRINTOUT_LEAGUE_STAGE: u8 = 2;
 /// home won, drawn (or won on penalties, or by shoot-out), lost, for and against (`+0x20`, `+0x21`, `+0x22` bytes,
 /// `+0x23`, `+0x25` words), away the same (`+0x2e`, `+0x2f`, `+0x30` bytes, `+0x31`, `+0x33` words) and the points
 /// (`+0x19` word): (offset, is a word) [inference from the column titles].
-pub(crate) const PRINTOUT_TABLE_COLUMNS: [(usize, bool); 12] = [
+pub(crate) const PRINTOUT_TABLE_COLUMNS: [(u32, bool); 12] = [
     (0x11, false), (0x20, false), (0x21, false), (0x22, false), (0x23, true), (0x25, true),
     (0x2e, false), (0x2f, false), (0x30, false), (0x31, true), (0x33, true), (0x19, true),
 ];
 
 /// The dashes under the transfers' column titles (0xa78bc0) and under the squad's (0xa78884).
-pub(crate) const PRINTOUT_TRANSFER_DASHES: usize = 0xa78bc0;
+pub(crate) const PRINTOUT_TRANSFER_DASHES: u32 = 0xa78bc0;
 
-pub(crate) const PRINTOUT_SQUAD_DASHES: usize = 0xa78884;
+pub(crate) const PRINTOUT_SQUAD_DASHES: u32 = 0xa78884;
 
 /// The size of a past transfer record (`get_past_transfers`; its first dword is the staff index the name routine
 /// takes) [inference from this routine].
-pub(crate) const PAST_TRANSFER_SIZE: usize = 0x25;
+pub(crate) const PAST_TRANSFER_SIZE: u32 = 0x25;
 
 /// The statistics columns of the squad statistics printout: (statistic, options, width): appearances, goals,
 /// conceded, penalties, assists, yellow cards, red cards, man of the match and the average rating.
@@ -2073,12 +2073,12 @@ pub(crate) const PRINTOUT_SCOPE_CLUB: u8 = 6;
 pub(crate) const PRINTOUT_CLUB_COPY_FILE: &[u8] = b"~printout_club_copy.txt\0";
 
 /// The fixtures' column titles (0xa78e74) and the dashes under them (0xa78e04).
-pub(crate) const PRINTOUT_FIXTURE_TITLES: usize = 0xa78e74;
+pub(crate) const PRINTOUT_FIXTURE_TITLES: u32 = 0xa78e74;
 
-pub(crate) const PRINTOUT_FIXTURE_DASHES: usize = 0xa78e04;
+pub(crate) const PRINTOUT_FIXTURE_DASHES: u32 = 0xa78e04;
 
 /// The longest scorers text on one line: past it the line is written and the scorers go on under the column.
-pub(crate) const PRINTOUT_SCORERS_WIDTH: usize = 50;
+pub(crate) const PRINTOUT_SCORERS_WIDTH: u32 = 50;
 
 /// The match statistics record (`Match_Stats`, `MATCH_STATS_RECORD_SIZE` bytes) the fixtures printout reads each
 /// played match into: only its two team blocks (`match_record::HOME_TEAM`, 0x625 bytes each) are constructed
@@ -2086,9 +2086,9 @@ pub(crate) const PRINTOUT_SCORERS_WIDTH: usize = 50;
 /// effect, so the comparer lets the original and the copy each build their own.
 pub(crate) const PRINTOUT_TEAM_BLOCK_SIZE: u32 = 0x625;
 
-pub(crate) const PRINTOUT_TEAM_BLOCK_CONSTRUCTOR: usize = 0x453c30;
+pub(crate) const PRINTOUT_TEAM_BLOCK_CONSTRUCTOR: u32 = 0x453c30;
 
-pub(crate) const PRINTOUT_TEAM_BLOCK_DESTRUCTOR: usize = 0x453c10;
+pub(crate) const PRINTOUT_TEAM_BLOCK_DESTRUCTOR: u32 = 0x453c10;
 
 /// The kinds of a match record's events the scorers list (`match_record::EVENT_KIND`).
 pub(crate) const PRINTOUT_EVENT_GOAL: u8 = 1;
@@ -2098,41 +2098,41 @@ pub(crate) const PRINTOUT_EVENT_OWN_GOAL: u8 = 2;
 pub(crate) const PRINTOUT_EVENT_PENALTY_GOAL: u8 = 3;
 
 /// The number of event slots of a match record (`match_record::EVENTS`, 4 bytes each; side 0xff ends the list).
-pub(crate) const PRINTOUT_EVENT_SLOTS: usize = 50;
+pub(crate) const PRINTOUT_EVENT_SLOTS: u32 = 50;
 
-pub(crate) const PUNDIT_NAME: usize = 0x2;
+pub(crate) const PUNDIT_NAME: u32 = 0x2;
 
-pub(crate) const PUNDIT_MEDIA: usize = 0xca;
+pub(crate) const PUNDIT_MEDIA: u32 = 0xca;
 
-pub(crate) const PUNDIT_CITY: usize = 0xcb;
+pub(crate) const PUNDIT_CITY: u32 = 0xcb;
 
-pub(crate) const PUNDIT_NATION: usize = 0xcf;
+pub(crate) const PUNDIT_NATION: u32 = 0xcf;
 
-pub(crate) const PUNDIT_ID: usize = 0xd3;
+pub(crate) const PUNDIT_ID: u32 = 0xd3;
 
 /// The PunditList fields: the national list (+0, an LLIST pointer), the local list (+4) and the serial counter (+8).
-pub(crate) const PUNDIT_LIST_NATIONAL: usize = 0x0;
+pub(crate) const PUNDIT_LIST_NATIONAL: u32 = 0x0;
 
-pub(crate) const PUNDIT_LIST_LOCAL: usize = 0x4;
+pub(crate) const PUNDIT_LIST_LOCAL: u32 = 0x4;
 
-pub(crate) const PUNDIT_LIST_SERIAL: usize = 0x8;
+pub(crate) const PUNDIT_LIST_SERIAL: u32 = 0x8;
 
 /// The city record (0x38 bytes, name at +4) and the nation record name fields (+4 and +0x38).
-pub(crate) const PUNDIT_CITY_SIZE: usize = 0x38;
+pub(crate) const PUNDIT_CITY_SIZE: u32 = 0x38;
 
-pub(crate) const PUNDIT_PLACE_NAME: usize = 0x4;
+pub(crate) const PUNDIT_PLACE_NAME: u32 = 0x4;
 
-pub(crate) const PUNDIT_PLACE_SHORT_NAME: usize = 0x38;
+pub(crate) const PUNDIT_PLACE_SHORT_NAME: u32 = 0x38;
 
 /// What a pundit line gives: 0 back (no line, or no number), 1 back without a record, or a record for the local (true)
 /// or national list.
 pub(crate) enum PunditLine {
     Fail,
     Skip,
-    Add(bool, [u8; PUNDIT_RECORD_SIZE]),
+    Add(bool, [u8; PUNDIT_RECORD_SIZE as usize]),
 }
 
 /// A pundit list record (0xd4 bytes, LLIST items): the serial (+0), the name (+2, 100 bytes), the media type (+0xca),
 /// the city (+0xcb), the nation (+0xcf) and the id's low byte (+0xd3). Bytes 0x66..0xc9 are never written by the
 /// original (stack garbage); the copy leaves them 0.
-pub(crate) const PUNDIT_RECORD_SIZE: usize = 0xd4;
+pub(crate) const PUNDIT_RECORD_SIZE: u32 = 0xd4;

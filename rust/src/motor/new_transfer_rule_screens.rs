@@ -11,11 +11,11 @@ use super::*;
 /// parameter 1 = the item's slot 0 (`exe::newsitem_get_slot`) with a manager, 0 without. The original keeps the item
 /// under an SEH frame; nothing here throws.
 /// Original: `transfer_rules_info_screen_open` (0x77b700, new_transfer_rule_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn transfer_rules_info_screen_open(manager: usize, news_id: u32) {
+pub(crate) unsafe extern "C" fn transfer_rules_info_screen_open(manager: u32, news_id: u32) {
     let mut news = [0u32; 0x38];
-    let item = news.as_mut_ptr() as usize;
+    let item = news.as_mut_ptr() as u32;
     exe::new_newsitem(item, 0, 0);
-    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, FN_TRANSFER_RULES_INFO_SCREEN_DISPLAY, FN_TRANSFER_RULES_INFO_SCREEN_HANDLE_CLICK, 0, 0usize, 0) == 0 {
+    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, FN_TRANSFER_RULES_INFO_SCREEN_DISPLAY, FN_TRANSFER_RULES_INFO_SCREEN_HANDLE_CLICK, 0, 0u32, 0) == 0 {
         return;
     }
     if manager != 0 {
@@ -25,15 +25,15 @@ pub(crate) unsafe extern "C" fn transfer_rules_info_screen_open(manager: usize, 
         }
     }
     covered!("tel29_4 transfer rules screen opened");
-    exe::screenmanager_set_screen_param(G_SCREEN_MANAGER, 0, 1usize, 0); // tel29_4: the first page
+    exe::screenmanager_set_screen_param(G_SCREEN_MANAGER, 0, 1u32, 0); // tel29_4: the first page
     let slot = if manager != 0 { exe::newsitem_get_slot(item, 0) } else { 0 };
-    exe::screenmanager_set_screen_param(G_SCREEN_MANAGER, 1, slot as usize, 0);
+    exe::screenmanager_set_screen_param(G_SCREEN_MANAGER, 1, slot as u32, 0);
 }
 
 /// Comparer for `transfer_rules_info_screen_open`.
-pub(crate) unsafe extern "C" fn compare_transfer_rules_info_screen_open(manager: usize, news_id: u32) {
-    original_fn::<unsafe extern "C" fn(usize, u32)>(IDX_TRANSFER_RULES_INFO_SCREEN_OPEN)(manager, news_id);
-    let node = read_usize(G_SCREEN_MANAGER + read_i16(G_SCREEN_MANAGER + screen_manager::CURRENT_SLOT) as isize as usize * 0x300 + screen_manager::PARAM_BLOCK);
+pub(crate) unsafe extern "C" fn compare_transfer_rules_info_screen_open(manager: u32, news_id: u32) {
+    original_fn::<unsafe extern "C" fn(u32, u32)>(IDX_TRANSFER_RULES_INFO_SCREEN_OPEN as u32)(manager, news_id);
+    let node = read_usize(G_SCREEN_MANAGER + read_i16(G_SCREEN_MANAGER + screen_manager::CURRENT_SLOT) as i32 as u32 * 0x300 + screen_manager::PARAM_BLOCK);
     if node == 0 || read_usize(node) != FN_TRANSFER_RULES_INFO_SCREEN_DISPLAY {
         return; // not opened (or the news item was not found before the parameters)
     }
@@ -57,18 +57,18 @@ pub(crate) unsafe extern "C" fn compare_transfer_rules_info_screen_open(manager:
 /// Original: `transfer_rules_info_screen_display` (0x77b850, new_transfer_rule_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn transfer_rules_info_screen_display() {
     let text = tel36_langlib();
-    let mut tabs = [0u8; TRANSFER_RULES_TAB_SIZE * 4];
-    let t = tabs.as_mut_ptr() as usize;
-    exe::crt_vector_constructor_iterator(t, TRANSFER_RULES_TAB_SIZE as u32, 4, 0x4568f0usize, 0x5a53c0usize);
+    let mut tabs = [0u8; (TRANSFER_RULES_TAB_SIZE * 4) as usize];
+    let t = tabs.as_mut_ptr() as u32;
+    exe::crt_vector_constructor_iterator(t, TRANSFER_RULES_TAB_SIZE as u32, 4, 0x4568f0u32, 0x5a53c0u32);
     let table = get_screen_param(0) as u8 as i8;
     let current = get_screen_param(1);
-    let slot = read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize;
-    let human = Staff(read_usize((G_SCREEN_RECORDS_MANAGER as isize + slot * 0x300) as usize));
+    let slot = read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32;
+    let human = Staff(read_usize((G_SCREEN_RECORDS_MANAGER as i32 + slot * 0x300) as u32));
     let own = human.club_job().addr();
     let shown = Club(if own != 0 {
         own
     } else {
-        read_usize(G_CLUB_TABLE).wrapping_add(read_u32(TRANSFER_RULES_DEFAULT_CLUB_KEY).wrapping_mul(club::SIZE as u32) as usize)
+        read_usize(G_CLUB_TABLE).wrapping_add(read_u32(TRANSFER_RULES_DEFAULT_CLUB_KEY).wrapping_mul(club::SIZE as u32) as u32)
     });
     covered!("tel36_5 transfer regulations screen");
     exe::menubar_build(4, 0);
@@ -79,9 +79,9 @@ pub(crate) unsafe extern "C" fn transfer_rules_info_screen_display() {
     text(JOB_TEXT, if current == 0 { 0xa6541c } else { 0xa653fc });
     exe::screenmanager_add_screen_subtitle(G_SCREEN_MANAGER, JOB_TEXT, 1);
     let (mut top, mut bottom) = (0x8ci32, 0x221i32);
-    for (k, name) in [0xa653bcusize, 0xa653a8, 0xa65398, 0xa65384].into_iter().enumerate() {
-        let item = t + k * TRANSFER_RULES_TAB_SIZE;
-        text(item + TRANSFER_RULES_TAB_TEXT, name, 0xad9c64usize);
+    for (k, name) in [0xa653bcu32, 0xa653a8, 0xa65398, 0xa65384].into_iter().enumerate() {
+        let item = t + ((k * (TRANSFER_RULES_TAB_SIZE as usize)) as u32);
+        text(item + TRANSFER_RULES_TAB_TEXT, name, 0xad9c64u32);
         write_u32(item + TRANSFER_RULES_TAB_LINK, 1);
         write_u32(item + TRANSFER_RULES_TAB_VALUE, k as u32 + 1);
     }
@@ -92,8 +92,8 @@ pub(crate) unsafe extern "C" fn transfer_rules_info_screen_display() {
         4 => Some(0xa64c24),
         2 => {
             if exe::langlib_get_language() == 0 {
-                let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
-                format(JOB_TEXT, 0xa64b24usize);
+                let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
+                format(JOB_TEXT, 0xa64b24u32);
                 Some(0)
             } else {
                 Some(0xa64a24)
@@ -108,7 +108,7 @@ pub(crate) unsafe extern "C" fn transfer_rules_info_screen_display() {
         tel26_text_area([0x6e, top as u32, 0x30c, bottom as u32, 2, 0, 0x10, 4, job_colour(JOB_COLOUR_3184), JOB_TEXT as u32, 0]);
     }
     tel26_back_next();
-    exe::crt_vector_destructor_iterator(t, TRANSFER_RULES_TAB_SIZE as u32, 4, 0x5a53c0usize);
+    exe::crt_vector_destructor_iterator(t, TRANSFER_RULES_TAB_SIZE as u32, 4, 0x5a53c0u32);
 }
 
 /// Rule: a tab click on the transfer regulations screen shows that tab.
@@ -120,7 +120,7 @@ pub(crate) unsafe extern "C" fn transfer_rules_info_screen_handle_click(raw: u32
     let item = raw as i16;
     if tel26_item_id(item) == 1 {
         covered!("tel36_5 transfer regulations tab");
-        set_screen_param(0, tel26_item_value(item) as usize);
+        set_screen_param(0, tel26_item_value(item) as u32);
         return -11;
     }
     manager_menu_bar(raw)
@@ -128,14 +128,14 @@ pub(crate) unsafe extern "C" fn transfer_rules_info_screen_handle_click(raw: u32
 
 /// Comparer for `transfer_rules_info_screen_display`: the screen side by side over the display list.
 pub(crate) unsafe extern "C" fn compare_transfer_rules_info_screen_display() {
-    let o = original_fn::<unsafe extern "C" fn()>(IDX_TRANSFER_RULES_INFO_SCREEN_DISPLAY);
+    let o = original_fn::<unsafe extern "C" fn()>(IDX_TRANSFER_RULES_INFO_SCREEN_DISPLAY as u32);
     compare_by_display_list_with("transfer regulations screen (transfer_rules_info_screen_display)", &[], || o(), || transfer_rules_info_screen_display());
 }
 
 /// Comparer for `transfer_rules_info_screen_handle_click`: the tab choice side by side over the screen params; the
 /// menu bar only the original.
 pub(crate) unsafe extern "C" fn compare_transfer_rules_info_screen_handle_click(item: u32) -> i32 {
-    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_TRANSFER_RULES_INFO_SCREEN_HANDLE_CLICK);
+    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_TRANSFER_RULES_INFO_SCREEN_HANDLE_CLICK as u32);
     if tel26_item_id(item as i16) != 1 {
         // simplification: the menu bar commands do not run twice; proven in Rust mode
         return o(item);
@@ -147,18 +147,18 @@ pub(crate) unsafe extern "C" fn compare_transfer_rules_info_screen_handle_click(
 
 /// "E:\dev\CM3\cm3 00-01\cm3\code\new_transfer_rule_screens.cpp" (the error box) and the screen's build and input
 /// functions (transfer_rules_info_screen_display, transfer_rules_info_screen_handle_click).
-pub(crate) const NEW_TRANSFER_RULE_SCREENS_CPP: usize = 0xa649e8;
+pub(crate) const NEW_TRANSFER_RULE_SCREENS_CPP: u32 = 0xa649e8;
 
-pub(crate) const FN_TRANSFER_RULES_INFO_SCREEN_DISPLAY: usize = 0x77b850;
+pub(crate) const FN_TRANSFER_RULES_INFO_SCREEN_DISPLAY: u32 = 0x77b850;
 
-pub(crate) const FN_TRANSFER_RULES_INFO_SCREEN_HANDLE_CLICK: usize = 0x77bb30;
+pub(crate) const FN_TRANSFER_RULES_INFO_SCREEN_HANDLE_CLICK: u32 = 0x77bb30;
 
 /// The MenuItem (club_screens.cpp, 0xd4 bytes) of a tab bar: its constructor and the no-op destructor, run by the CRT
 /// vector iterators; the text at +4, the link kind at +0xcc and the tab's value at +0xd0.
-pub(crate) const TRANSFER_RULES_TAB_SIZE: usize = 0xd4;
+pub(crate) const TRANSFER_RULES_TAB_SIZE: u32 = 0xd4;
 
-pub(crate) const TRANSFER_RULES_TAB_TEXT: usize = 0x4;
+pub(crate) const TRANSFER_RULES_TAB_TEXT: u32 = 0x4;
 
-pub(crate) const TRANSFER_RULES_TAB_LINK: usize = 0xcc;
+pub(crate) const TRANSFER_RULES_TAB_LINK: u32 = 0xcc;
 
-pub(crate) const TRANSFER_RULES_TAB_VALUE: usize = 0xd0;
+pub(crate) const TRANSFER_RULES_TAB_VALUE: u32 = 0xd0;

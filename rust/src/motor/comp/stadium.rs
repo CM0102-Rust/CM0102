@@ -1,23 +1,23 @@
 use super::*;
 
 /// Returns nation id's record ([G_NATION_TABLE] + id × 0x122).
-pub(crate) unsafe fn nation_by_id(id: usize) -> usize {
+pub(crate) unsafe fn nation_by_id(id: u32) -> u32 {
     read_usize(G_NATION_TABLE).wrapping_add(id.wrapping_mul(nation::SIZE))
 }
 
 /// Calls Stadium::add_booking (`add_booking`): books the stadium on the date.
-pub(crate) unsafe fn add_stadium_booking(this: usize, stadium: usize, data: usize) {
+pub(crate) unsafe fn add_stadium_booking(this: u32, stadium: u32, data: u32) {
     exe::stadium_add_booking(this, stadium, data)
 }
 
 /// Calls Stadium::is_stadium_free_on_date (`is_stadium_free_on_date`).
-pub(crate) unsafe fn is_stadium_free(this: usize, stadium: usize, data: usize) -> bool {
+pub(crate) unsafe fn is_stadium_free(this: u32, stadium: u32, data: u32) -> bool {
     exe::stadium_is_stadium_free_on_date(this, stadium, data) != 0
 }
 
 /// Calls a cdecl list comparer (0x85e2f0 by nation, 0x85e320 by continent, `stadium_compare_venues_by_capacity` by capacity) on (a, b).
-pub(crate) unsafe fn call_stadium_compare(f: usize, a: usize, b: usize) -> i32 {
-    let f: unsafe extern "C" fn(usize, usize) -> i32 = core::mem::transmute(f);
+pub(crate) unsafe fn call_stadium_compare(f: u32, a: u32, b: u32) -> i32 {
+    let f: unsafe extern "C" fn(u32, u32) -> i32 = core::mem::transmute(f as usize);
     f(a, b)
 }
 
@@ -41,14 +41,14 @@ pub(crate) unsafe fn call_stadium_compare(f: usize, a: usize, b: usize) -> i32 {
 /// with a nation, flags without 2 and with 4/8/`0x20`, that nation's national stadium (`national_stadium()`); otherwise
 /// 0.
 /// Original: `Stadium::find_available_venue` (0x85c800, stadium.cpp, thiscall, ret 0x1c).
-pub(crate) unsafe extern "thiscall" fn find_available_venue(this: usize, marks: u32, cont: usize, nation: usize, data: usize, home: usize, away: usize, fixture: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn find_available_venue(this: u32, marks: u32, cont: u32, nation: u32, data: u32, home: u32, away: u32, fixture: u32) -> u32 {
     let nation = Nation(nation);
     let home = Club(home);
     let away = Club(away);
     let state = (this + stadium_obj::VENUE_SORT) as *mut u8;
     // the key: only the order field and +0xc (0) matter to the comparers
     let mut key = [0u32; 4];
-    let mut cmp = 0usize;
+    let mut cmp = 0u32;
     let mut e;
     if !nation.is_null() {
         if *state != 1 {
@@ -70,7 +70,7 @@ pub(crate) unsafe extern "thiscall" fn find_available_venue(this: usize, marks: 
             *state = 3;
         }
     }
-    let k = key.as_ptr() as usize;
+    let k = key.as_ptr() as u32;
     if cmp != 0 {
         e = exe::crt_bsearch(k, read_usize(this + stadium_obj::VENUES), read_usize(this + stadium_obj::VENUE_COUNT) as u32, 0x10, cmp);
         if e != 0 {
@@ -95,7 +95,7 @@ pub(crate) unsafe extern "thiscall" fn find_available_venue(this: usize, marks: 
     if e != 0 {
         let mut i: i16 = 0;
         let mut best = 0i32;
-        let mut chosen = 0usize;
+        let mut chosen = 0u32;
         loop {
             if i >= 0x1e {
                 break;
@@ -188,12 +188,12 @@ pub(crate) unsafe extern "thiscall" fn find_available_venue(this: usize, marks: 
 
 /// Memory regions of the stadium choice: RNG state, header, stadium list and bookings; None when a booking could
 /// allocate.
-pub(crate) unsafe fn stadium_choice_regions(this: usize, extra: Option<(usize, usize)>) -> Option<([(usize, usize); 6], usize)> {
+pub(crate) unsafe fn stadium_choice_regions(this: u32, extra: Option<(u32, u32)>) -> Option<([(u32, u32); 6], u32)> {
     let nr = read_usize(this + stadium_obj::BOOKING_COUNT);
     if read_usize(this) == 0 || nr == read_usize(this + stadium_obj::BOOKING_CAPACITY) {
         return None;
     }
-    let mut r = [(0usize, 0usize); 6];
+    let mut r = [(0u32, 0u32); 6];
     let mut m = 0;
     // the neutral stadium rating (0x85da00) rolls: the roller state goes in (and the copy runs without counting)
     for x in crate::rng::STATE_REGIONS {
@@ -213,7 +213,7 @@ pub(crate) unsafe fn stadium_choice_regions(this: usize, extra: Option<(usize, u
         r[m] = x;
         m += 1;
     }
-    Some((r, m))
+    Some((r, m as u32))
 }
 
 /// Sets the fixture venue (`set_stadium` the pointer, `set_stadium_id` the id, -1 if none; `fixture::NEUTRAL_VENUE` 1
@@ -238,17 +238,17 @@ pub(crate) unsafe fn stadium_choice_regions(this: usize, extra: Option<(usize, u
 /// neutral venue search (`FN_STADIUM_FIND_AVAILABLE_VENUE`) in the nation and, failing that, in the alternative (flags
 /// `0x40..0x200` → `0x400..0x2000`).
 /// Original: `Stadium::set_fixture_venue` (0x85c260, stadium.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn set_fixture_venue(this: usize, marks: u32, fixture: usize, estadio: u32) {
+pub(crate) unsafe extern "thiscall" fn set_fixture_venue(this: u32, marks: u32, fixture: u32, estadio: u32) {
     if fixture == 0 {
         return show_error_at(0xa835b0, 0x1f0);
     }
     let fx = Fixture(fixture);
     fx.set_stadium(0);
-    fx.set_stadium_id(u32::MAX as usize);
+    fx.set_stadium_id(u32::MAX as u32);
     let ano = fx.year();
     let d = crate::date::Data { day: (fx.day() as i16), year: ano, is_leap_year: crate::date::is_leap_year(ano) };
-    let pd = &d as *const crate::date::Data as usize;
-    let fixar = |st: usize| {
+    let pd = &d as *const crate::date::Data as u32;
+    let fixar = |st: u32| {
         fx.set_stadium(st);
         fx.set_stadium_id(read_usize(st));
     };
@@ -278,14 +278,14 @@ pub(crate) unsafe extern "thiscall" fn set_fixture_venue(this: usize, marks: u32
             let st = read_usize(nation_by_id(fin) + nation::NATIONAL_STADIUM);
             let mut free = true;
             if read_usize(this) != 0 {
-                let search: unsafe extern "C" fn(usize, usize, u32, u32, usize) -> usize = core::mem::transmute(FN_CRT_BSEARCH);
+                let search: unsafe extern "C" fn(u32, u32, u32, u32, u32) -> u32 = core::mem::transmute(FN_CRT_BSEARCH as usize);
                 let mut key = [0u32; 3];
                 key[0] = read_usize(st) as u32;
                 key[1] = (d.day as u16 as u32) | ((d.year as u32) << 16);
                 key[2] = d.is_leap_year as u32;
-                free = search(key.as_ptr() as usize, read_usize(this), read_usize(this + stadium_obj::BOOKING_COUNT) as u32, 0xc, 0x85e380) == 0;
+                free = search(key.as_ptr() as u32, read_usize(this), read_usize(this + stadium_obj::BOOKING_COUNT) as u32, 0xc, 0x85e380) == 0;
             }
-            if free && ((fx.home_club().stadium().capacity() as usize) as i32) < 40000 {
+            if free && ((fx.home_club().stadium().capacity() as u32) as i32) < 40000 {
                 *neutro = 1;
                 fixar(read_usize(nation_by_id(fin) + nation::NATIONAL_STADIUM));
                 add_stadium_booking(this, fx.stadium(), pd);
@@ -307,7 +307,7 @@ pub(crate) unsafe extern "thiscall" fn set_fixture_venue(this: usize, marks: u32
             }
         } else if !fin_prm_is_national_team(fx.home_club()) {
             fx.set_stadium(0);
-            fx.set_stadium_id(u32::MAX as usize);
+            fx.set_stadium_id(u32::MAX as u32);
             return;
         }
         f = 0x20;
@@ -328,26 +328,26 @@ pub(crate) unsafe extern "thiscall" fn set_fixture_venue(this: usize, marks: u32
     if f & 0x10 != 0 {
         if estadio as i32 == -1 {
             fx.set_stadium(0);
-            fx.set_stadium_id(u32::MAX as usize);
+            fx.set_stadium_id(u32::MAX as u32);
             return;
         }
-        fx.set_stadium_id(estadio as usize);
-        fx.set_stadium(read_usize(G_STADIUM_TABLE).wrapping_add((estadio as usize).wrapping_mul(0x4e)));
+        fx.set_stadium_id(estadio as u32);
+        fx.set_stadium(read_usize(G_STADIUM_TABLE).wrapping_add((estadio as u32).wrapping_mul(0x4e)));
         return;
     }
     if f == 1 {
         fx.set_stadium(0);
-        fx.set_stadium_id(u32::MAX as usize);
+        fx.set_stadium_id(u32::MAX as u32);
         return;
     }
     let comp = fx.competition();
     let (mut a, mut b) = (0u32, 0u32);
     // simplification: the original pushes eax with the year (word +0x2c) in the low 16 bits and leftover in the high ones; 0x5fa730 only reads the word
-    let r = exe::hostcountry_find_hosts(read_usize(G_HOST_COUNTRY), (read_usize(comp.addr()) as u32) as u32 as usize, fx.season_year() as u32, (&mut a) as *mut u32 as *mut i32, (&mut b) as *mut u32 as *mut i32, 1) as u8;
+    let r = exe::hostcountry_find_hosts(read_usize(G_HOST_COUNTRY), (read_usize(comp.addr()) as u32) as u32 as u32, fx.season_year() as u32, (&mut a) as *mut u32 as *mut i32, (&mut b) as *mut u32 as *mut i32, 1) as u8;
     let mut target;
-    let mut alt = 0usize;
+    let mut alt = 0u32;
     if r == 2 {
-        let (na, nb) = (nation_by_id(a as usize), nation_by_id(b as usize));
+        let (na, nb) = (nation_by_id(a as u32), nation_by_id(b as u32));
         target = nb;
         if f & 0x80 == 0 && f & 0x2a00 == 0 {
             if f & 0x40 != 0 || f & 0x5500 != 0 {
@@ -379,7 +379,7 @@ pub(crate) unsafe extern "thiscall" fn set_fixture_venue(this: usize, marks: u32
         }
     } else if r == 1 {
         covered!("cqo_1 single host");
-        target = nation_by_id(a as usize); // cqo1: a sede única
+        target = nation_by_id(a as u32); // cqo1: a sede única
     } else {
         target = comp.nation().addr();
     }
@@ -396,7 +396,7 @@ pub(crate) unsafe extern "thiscall" fn set_fixture_venue(this: usize, marks: u32
         }
         f = if fin_prm_is_national_team(fx.home_club()) { 0x20 } else { 0x40 };
     }
-    let search: unsafe extern "thiscall" fn(usize, u32, usize, usize, usize, usize, usize, usize) -> usize = core::mem::transmute(FN_STADIUM_FIND_AVAILABLE_VENUE);
+    let search: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32) -> u32 = core::mem::transmute(FN_STADIUM_FIND_AVAILABLE_VENUE as usize);
     let r = search(this, f, comp.continent(), target, pd, fx.home_club().addr(), fx.away_club().addr(), fx.addr());
     fx.set_stadium(r);
     if r == 0 && alt != 0 {
@@ -412,7 +412,7 @@ pub(crate) unsafe extern "thiscall" fn set_fixture_venue(this: usize, marks: u32
     }
     let st = fx.stadium();
     if st == 0 {
-        fx.set_stadium_id(u32::MAX as usize);
+        fx.set_stadium_id(u32::MAX as u32);
     } else {
         fx.set_stadium_id(read_usize(st));
     }
@@ -424,13 +424,13 @@ pub(crate) unsafe fn random_below(n: u32) -> i32 {
 }
 
 /// Returns the stadium's city (+0x38); without stadium or city, a random city from G_CITY_TABLE.
-pub(crate) unsafe fn stadium_city(est: usize) -> usize {
+pub(crate) unsafe fn stadium_city(est: u32) -> u32 {
     let est = Stadium(est);
     if !est.is_null() && est.city() != 0 {
         return est.city();
     }
     let r = random_below(read_usize(G_CITY_COUNT) as u32);
-    read_usize(G_CITY_TABLE).wrapping_add((r as usize).wrapping_mul(0x38))
+    read_usize(G_CITY_TABLE).wrapping_add((r as u32).wrapping_mul(0x38))
 }
 
 /// Raises the side's factor to a floor by competition type (+0x3a), stage limits (+0x30/+0x32) and the side club's
@@ -438,7 +438,7 @@ pub(crate) unsafe fn stadium_city(est: usize) -> usize {
 pub(crate) unsafe fn apply_side_factor_floor(game: Fixture, side: u8, f: &mut [f64; 2]) {
     let t = game.category();
     let rep = |l: u8| read_i16(read_usize(game.addr() + if l == 0 { 0x1c } else { 0x20 }) + club::REPUTATION);
-    let k = side as usize;
+    let k = side as u32;
     let floor = |f: &mut f64, m: f64| {
         if *f < m {
             *f = m;
@@ -452,42 +452,42 @@ pub(crate) unsafe fn apply_side_factor_floor(game: Fixture, side: u8, f: &mut [f
         let a = game.round_name() as u16;
         if a == 0x96 {
             if high(0x1676) {
-                floor(&mut f[k], read_f64(rdata::F64_2_75));
+                floor(&mut f[k as usize], read_f64(rdata::F64_2_75));
             } else {
-                floor(&mut f[k], read_f64(rdata::F64_3_5));
+                floor(&mut f[k as usize], read_f64(rdata::F64_3_5));
             }
-        } else if a == 0x82 && f[k] < read_f64(rdata::F64_2_5) {
+        } else if a == 0x82 && f[k as usize] < read_f64(rdata::F64_2_5) {
             if high(0x1676) {
-                floor(&mut f[k], read_f64(rdata::F64_2_25));
+                floor(&mut f[k as usize], read_f64(rdata::F64_2_25));
             } else {
-                floor(&mut f[k], read_f64(rdata::F64_3));
+                floor(&mut f[k as usize], read_f64(rdata::F64_3));
             }
         } else if side > 1 || rep(side) >= 0x1676 {
-            floor(&mut f[k], read_f64(rdata::F64_1_05));
+            floor(&mut f[k as usize], read_f64(rdata::F64_1_05));
         } else if rep(side) >= 0x109a {
-            floor(&mut f[k], read_f64(rdata::F64_1_25));
+            floor(&mut f[k as usize], read_f64(rdata::F64_1_25));
         } else {
-            floor(&mut f[k], read_f64(rdata::F64_1_75));
+            floor(&mut f[k as usize], read_f64(rdata::F64_1_75));
         }
     }
     if t == 6 {
         let a = game.round_name() as u16;
         if a == 0x96 {
             if high(0x109a) {
-                floor(&mut f[k], read_f64(rdata::F64_2_75));
+                floor(&mut f[k as usize], read_f64(rdata::F64_2_75));
             } else {
-                floor(&mut f[k], read_f64(rdata::F64_3_5));
+                floor(&mut f[k as usize], read_f64(rdata::F64_3_5));
             }
-        } else if a == 0x82 && f[k] < read_f64(rdata::F64_2_5) {
-            f[k] = read_f64(rdata::F64_2_5);
+        } else if a == 0x82 && f[k as usize] < read_f64(rdata::F64_2_5) {
+            f[k as usize] = read_f64(rdata::F64_2_5);
         } else {
-            floor(&mut f[k], read_f64(rdata::F64_1_25));
+            floor(&mut f[k as usize], read_f64(rdata::F64_1_25));
         }
     } else if game.round_name() as u16 == 0x96 && t == 5 {
         if high(0x109a) {
-            floor(&mut f[k], read_f64(rdata::F64_2_75));
+            floor(&mut f[k as usize], read_f64(rdata::F64_2_75));
         } else {
-            floor(&mut f[k], read_f64(rdata::F64_3_5));
+            floor(&mut f[k as usize], read_f64(rdata::F64_3_5));
         }
     } else if game.round_prefix() as u16 == 0xa0 && t == 5 {
         if side == 0 {
@@ -497,14 +497,14 @@ pub(crate) unsafe fn apply_side_factor_floor(game: Fixture, side: u8, f: &mut [f
                 floor(&mut f[0], read_f64(rdata::F64_2_5));
             }
         } else {
-            floor(&mut f[k], read_f64(rdata::F64_2_5));
+            floor(&mut f[k as usize], read_f64(rdata::F64_2_5));
         }
-    } else if t == 10 && f[k] < read_f64(rdata::F64_1_25) {
-        f[k] = read_f64(rdata::F64_1_25);
-    } else if t == 9 && f[k] < read_f64(rdata::F64_0_8) {
-        f[k] = read_f64(rdata::F64_0_8);
+    } else if t == 10 && f[k as usize] < read_f64(rdata::F64_1_25) {
+        f[k as usize] = read_f64(rdata::F64_1_25);
+    } else if t == 9 && f[k as usize] < read_f64(rdata::F64_0_8) {
+        f[k as usize] = read_f64(rdata::F64_0_8);
     } else {
-        floor(&mut f[k], read_f64(rdata::F64_0_1));
+        floor(&mut f[k as usize], read_f64(rdata::F64_0_1));
     }
 }
 
@@ -533,14 +533,14 @@ pub(crate) unsafe fn apply_side_factor_floor(game: Fixture, side: u8, f: &mut [f
 /// min(capacity − away average × home factor, 15%)) and the home side the rest; neutral half), with no stadium 40,000
 /// and 25,000; with no crowd, 1 to 50 and 1 to 15. Total = home + away − random(50) (negative: 45 to 194).
 /// Original: `Stadium::calculate_match_attendance` (0x85cba0, stadium.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn calculate_match_attendance(this: usize, game: usize, out: *mut i32) -> i32 {
+pub(crate) unsafe extern "thiscall" fn calculate_match_attendance(this: u32, game: u32, out: *mut i32) -> i32 {
     let game = Fixture(game);
     if game.is_null() {
         return read_i32(G_STADIUM_DEFAULT_ATTENDANCE);
     }
     let home = game.home_club();
     let away = game.away_club();
-    let r500 = |c: usize| -> i8 { (read_i16(c + club::REPUTATION) as i32 / 500) as i8 };
+    let r500 = |c: u32| -> i8 { (read_i16(c + club::REPUTATION) as i32 / 500) as i8 };
     let mut rc = r500(home.addr());
     let mut rf = r500(away.addr());
     if rc < 1 {
@@ -552,23 +552,23 @@ pub(crate) unsafe extern "thiscall" fn calculate_match_attendance(this: usize, g
     let mut f = [0f64; 2];
     let mut side: u8 = 0;
     while side < 2 {
-        let k = side as usize;
+        let k = side as u32;
         let comp = game.competition();
         if !comp.is_null() {
-            f[k] = comp.reputation() as i32 as f64;
-            if f[k] < read_f64(rdata::F64_1) {
-                f[k] = 1.0;
+            f[k as usize] = comp.reputation() as i32 as f64;
+            if f[k as usize] < read_f64(rdata::F64_1) {
+                f[k as usize] = 1.0;
             }
         } else {
-            f[k] = 1.0;
+            f[k as usize] = 1.0;
         }
         let t = game.category();
         if t == 8 || t == 10 || t == 6 {
-            f[k] += read_f64(rdata::F64_2);
+            f[k as usize] += read_f64(rdata::F64_2);
         }
         let mut adjust = read_f64(rdata::F64_0);
         if exe::friendly_is_friendly_competition(read_usize(G_FRIENDLY), comp) == 0 && read_usize(G_COMP_OBJECT_TABLE) != 0 && read_usize(read_usize(G_COMP_OBJECT_TABLE) + read_usize(comp.addr()) * 4) != 0 && read_usize(G_RESERVE_COMP) != 0 {
-            let group: unsafe extern "stdcall" fn(usize) -> u32 = core::mem::transmute(FN_COMP_IS_RESERVE_OR_MINOR_COMP);
+            let group: unsafe extern "stdcall" fn(u32) -> u32 = core::mem::transmute(FN_COMP_IS_RESERVE_OR_MINOR_COMP as usize);
             if group(game.competition().addr()) == 0 {
                 let league = read_usize(read_usize(G_COMP_OBJECT_TABLE) + read_usize(game.competition().addr()) * 4);
                 if read_u8(league + league::COMP_TYPE) != 2 {
@@ -583,28 +583,28 @@ pub(crate) unsafe extern "thiscall" fn calculate_match_attendance(this: usize, g
                 }
             }
         }
-        let v = adjust + f[k];
-        f[k] = v;
+        let v = adjust + f[k as usize];
+        f[k as usize] = v;
         if side <= 1 {
             // the home team (side 0) against the away team; the away team with the roles swapped
             let (eu, outro, clube) = if side == 0 { (rc, rf, home) } else { (rf, rc, away) };
             if eu < 0xf || eu < outro {
-                f[k] = outro as i32 as f64 / eu as i32 as f64 * v;
+                f[k as usize] = outro as i32 as f64 / eu as i32 as f64 * v;
             }
             if outro > 0x11 {
-                f[k] *= read_f64(rdata::F64_1_1);
+                f[k as usize] *= read_f64(rdata::F64_1_1);
             }
             if outro > 0xc && eu < 0xe {
-                f[k] *= read_f64(rdata::F64_1_25);
+                f[k as usize] *= read_f64(rdata::F64_1_25);
             }
             let _ = clube;
             let lg = Competition(read_usize(read_usize(game.addr() + if side == 0 { 0x1c } else { 0x20 }) + club::DIVISION));
             if !lg.is_null() && lg.reputation() != 0 {
-                f[k] /= lg.reputation() as i32 as f64;
+                f[k as usize] /= lg.reputation() as i32 as f64;
             } else if game.category() == match_category::NATIONAL_TEAMS {
-                f[k] *= read_f64(rdata::F64_0_2);
+                f[k as usize] *= read_f64(rdata::F64_0_2);
             } else {
-                f[k] *= read_f64(rdata::F64_0_05); // cqo2: the factor without the club league;
+                f[k as usize] *= read_f64(rdata::F64_0_05); // cqo2: the factor without the club league;
             }
         }
         apply_side_factor_floor(game, side, &mut f);
@@ -693,7 +693,7 @@ pub(crate) unsafe extern "thiscall" fn calculate_match_attendance(this: usize, g
     }
     // the derbies
     let (home, away) = (game.home_club(), game.away_club());
-    let rival = |a: usize, b: usize| read_usize(a + club::RIVAL1) == b || read_usize(a + club::RIVAL2) == b || read_usize(a + club::RIVAL3) == b;
+    let rival = |a: u32, b: u32| read_usize(a + club::RIVAL1) == b || read_usize(a + club::RIVAL2) == b || read_usize(a + club::RIVAL3) == b;
     if rival(home.addr(), away.addr()) {
         covered!("cqo_2 derby");
         pc = ftol(pc as f64 * read_f64(rdata::F64_1_5)); // cqo2: o clássico;
@@ -788,7 +788,7 @@ pub(crate) unsafe extern "thiscall" fn calculate_match_attendance(this: usize, g
 }
 
 /// Distance between two cities (x at +0x23, y at +0x2b, doubles) × 44.44, truncated.
-pub(crate) unsafe fn stadium_city_distance(a: usize, b: usize) -> i32 {
+pub(crate) unsafe fn stadium_city_distance(a: u32, b: u32) -> i32 {
     let dx = (read_f64(a + city::LATITUDE) - read_f64(b + city::LATITUDE)).abs();
     let dy = (read_f64(a + city::LONGITUDE) - read_f64(b + city::LONGITUDE)).abs();
     ftol((dy * dy + dx * dx).sqrt() * read_f64(rdata::F64_44_44444444))
@@ -808,7 +808,7 @@ pub(crate) unsafe fn stadium_city_distance(a: usize, b: usize) -> i32 {
 /// 1.5·expected)·8.33e-5 + 1); below 0.3/0.5/0.7/0.9 of it: × 0.1/0.3/0.7/0.9. Otherwise, with flags & 4: the score is
 /// random(seats). At the end, score × (random(100) × 0.004 + 0.8), truncated.
 /// Original: `Stadium::score_venue_for_fixture` (0x85da00, stadium.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn score_venue_for_fixture(_this: usize, est: usize, marks: u32, home: usize, away: usize, game: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn score_venue_for_fixture(_this: u32, est: u32, marks: u32, home: u32, away: u32, game: u32) -> i32 {
     let est = Stadium(est);
     let game = Fixture(game);
     let home = Club(home);
@@ -912,7 +912,7 @@ pub(crate) unsafe extern "thiscall" fn score_venue_for_fixture(_this: usize, est
 /// − base)·`rdata::F64_0_15`; with `category()` = 10, the minimum 0.2; with both clubs of the same nation, 0.05; and
 /// always `rdata::F64_0_03`.
 /// Original: `Stadium::get_travel_distance_factor` (0x85d8a0, stadium.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn get_travel_distance_factor(_this: usize, game: usize, cid_est: usize, cid_club: usize, base: f64) -> f64 {
+pub(crate) unsafe extern "thiscall" fn get_travel_distance_factor(_this: u32, game: u32, cid_est: u32, cid_club: u32, base: f64) -> f64 {
     let game = Fixture(game);
     let nation = game.away_club().nation();
     // fix (DEFEITOS_DO_ORIGINAL 0x85d8a0, "virtual staff 195"): the original reads [nation +0x7e] without checking;
@@ -959,22 +959,22 @@ pub(crate) unsafe extern "thiscall" fn get_travel_distance_factor(_this: usize, 
 // simplification: opens the file, allocates and rolls: original only; the copy takes the branch.
 
 /// Returns England's nation record ([G_NATION_TABLE] + KEY_NATION_ENGLAND × 0x122).
-pub(crate) unsafe fn england_nation() -> usize {
+pub(crate) unsafe fn england_nation() -> u32 {
     read_usize(G_NATION_TABLE).wrapping_add(read_usize(KEY_NATION_ENGLAND).wrapping_mul(nation::SIZE))
 }
 
 /// Returns the nation's main national team (FN_DATABASE_GET_NATIONAL_TEAM, `exe::database_get_national_team`).
-pub(crate) unsafe fn nation_national_team(nation: usize) -> usize {
+pub(crate) unsafe fn nation_national_team(nation: u32) -> u32 {
     exe::database_get_national_team(nation)
 }
 
 /// Returns stadium id's record ([G_STADIUM_TABLE] + id × 0x4e).
-pub(crate) unsafe fn stadium_by_id(id: usize) -> usize {
+pub(crate) unsafe fn stadium_by_id(id: u32) -> u32 {
     read_usize(G_STADIUM_TABLE).wrapping_add(id.wrapping_mul(0x4e))
 }
 
 /// qsorts a list of n 12-byte stadium entries with the comparer `stadium_compare_bookings`.
-pub(crate) unsafe fn sort_stadium_list(list: usize, n: u32) {
+pub(crate) unsafe fn sort_stadium_list(list: u32, n: u32) {
     exe::crt_qsort(list, n, 0xc, 0x85e380);
 }
 
@@ -989,7 +989,7 @@ pub(crate) unsafe fn sort_stadium_list(list: usize, n: u32) {
 /// unsigned, day signed), copies over them, moving forward, the k that start at n − k − 1 (not at n − k) and re-sorts
 /// the n − k (`sort_stadium_list`: `0x945333` with `0x85e380`).
 /// Original: `Stadium::daily_update` (0x85b820, stadium.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn stadium_daily_update(this: usize, today: usize) {
+pub(crate) unsafe extern "thiscall" fn stadium_daily_update(this: u32, today: u32) {
     if read_u16(today) == 0 {
         exe::stadium_build_venue_list(this);
     }
@@ -1004,7 +1004,7 @@ pub(crate) unsafe extern "thiscall" fn stadium_daily_update(this: usize, today: 
         }
     }
     let mut t = [0u8; 8];
-    let r = exe::date_date_549f70((t.as_mut_ptr() as usize) as *mut [u16; 4], 1, 6, 0x7d3, 0xffff_ffff);
+    let r = exe::date_date_549f70((t.as_mut_ptr() as u32) as *mut [u16; 4], 1, 6, 0x7d3, 0xffff_ffff);
     let reabre = read_usize(r) as u32;
     if (reabre >> 16) as u16 == read_u16(today + 2) && reabre as u16 == read_u16(today) && read_usize(G_STADIUM_STASHED_VENUE_ID) as i32 != -1 {
         covered!("cps_7 reopens the national stadium");
@@ -1027,7 +1027,7 @@ pub(crate) unsafe extern "thiscall" fn stadium_daily_update(this: usize, today: 
     let mut k = 0u32;
     let mut i = 0i16;
     loop {
-        let e = list.wrapping_add((i as i32 as usize).wrapping_mul(12));
+        let e = list.wrapping_add((i as i32 as u32).wrapping_mul(12));
         let year_and = read_u16(e + 6);
         let before = year > year_and || (year == year_and && day > read_u16(e + 4) as i16);
         if !before {
@@ -1046,9 +1046,9 @@ pub(crate) unsafe extern "thiscall" fn stadium_daily_update(this: usize, today: 
     let k = k as i16 as i32;
     let n = read_usize(this + stadium_obj::BOOKING_COUNT) as i32;
     if k < n {
-        let of = list.wrapping_add(((n - k - 1) as usize).wrapping_mul(12));
+        let of = list.wrapping_add(((n - k - 1) as u32).wrapping_mul(12));
         // forward rep movsd: the regions may overlap
-        for j in 0..(k as usize * 3) {
+        for j in 0..(k as u32 * 3) {
             write_u32(list + j * 4, read_usize(of + j * 4) as u32);
         }
     }
@@ -1063,7 +1063,7 @@ pub(crate) unsafe extern "thiscall" fn stadium_daily_update(this: usize, today: 
 /// (`exe::crt_realloc`), and re-sorts (`sort_stadium_list`: `0x945333` with `0x85e380`). Null stadium or date, or out
 /// of memory: the "Error" box (lines `0x810`, `0x81b`, `0x82b`). Called by the venue choice (`0x85c260`, `0x85c800`).
 /// Original: `Stadium::add_booking` (0x85de20, stadium.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn add_booking(this: usize, stadium: usize, data: usize) {
+pub(crate) unsafe extern "thiscall" fn add_booking(this: u32, stadium: u32, data: u32) {
     if stadium == 0 || data == 0 {
         return show_error_at(0xa835b0, 0x810);
     }
@@ -1085,7 +1085,7 @@ pub(crate) unsafe extern "thiscall" fn add_booking(this: usize, stadium: usize, 
     let e = read_usize(this).wrapping_add(read_usize(this + stadium_obj::BOOKING_COUNT).wrapping_mul(12));
     write_u32(e, read_usize(stadium) as u32);
     let mut t = [0u8; 8];
-    exe::date_operator_3d(e + 4, t.as_mut_ptr() as usize, data);
+    exe::date_operator_3d(e + 4, t.as_mut_ptr() as u32, data);
     let n = (read_usize(this + stadium_obj::BOOKING_COUNT) as u32).wrapping_add(1);
     write_u32(this + stadium_obj::BOOKING_COUNT, n);
     sort_stadium_list(read_usize(this), n);
@@ -1095,22 +1095,22 @@ pub(crate) unsafe extern "thiscall" fn add_booking(this: usize, stadium: usize, 
 /// date): 1 with no booking list; otherwise 1 if the binary search (`exe::crt_bsearch` with `0x85e380`) does not find
 /// the booking (stadium id, date copied via `exe::date_operator_3d`). Called by the neutral venue choice (`0x85c800`).
 /// Original: `Stadium::is_stadium_free_on_date` (0x85ddb0, stadium.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn is_stadium_free_on_date(this: usize, stadium: usize, data: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn is_stadium_free_on_date(this: u32, stadium: u32, data: u32) -> u32 {
     if read_usize(this) == 0 {
         return 1;
     }
     let mut key = [0u8; 12];
     let mut t = [0u8; 8];
     core::ptr::write_unaligned(key.as_mut_ptr() as *mut u32, read_usize(stadium) as u32);
-    exe::date_operator_3d(key.as_mut_ptr() as usize + 4, t.as_mut_ptr() as usize, data);
-    let r = exe::crt_bsearch(key.as_ptr() as usize, read_usize(this), read_usize(this + stadium_obj::BOOKING_COUNT) as u32, 0xc, 0x85e380);
+    exe::date_operator_3d(key.as_mut_ptr() as u32 + 4, t.as_mut_ptr() as u32, data);
+    let r = exe::crt_bsearch(key.as_ptr() as u32, read_usize(this), read_usize(this + stadium_obj::BOOKING_COUNT) as u32, 0xc, 0x85e380);
     covered!("cps_7 reservation checked");
     (r == 0) as u32 // cps7: free without the reservation
 }
 
 /// bookings qsort: by date (+4), then by stadium id (+0)
 /// Original: `stadium_compare_bookings` (0x85e380, stadium.cpp, cdecl).
-pub(crate) unsafe extern "C" fn stadium_compare_bookings(a: usize, b: usize) -> i32 {
+pub(crate) unsafe extern "C" fn stadium_compare_bookings(a: u32, b: u32) -> i32 {
     let (d0, d1) = (read_usize(b + 4) as u32, read_usize(b + 8) as u32);
     if exe::date_operator_3c(a + 4, d0, d1) != 0 {
         return -1;
@@ -1137,33 +1137,33 @@ pub(crate) unsafe extern "C" fn stadium_compare_bookings(a: usize, b: usize) -> 
 /// time (`exe::crt_malloc`, realloc `exe::crt_realloc`; out of memory, the boxes of lines `0x89c` and `0x8ac`, and it
 /// stops). At the end it is sorted (`exe::crt_qsort` with `0x85e2f0`) and `stadium_obj::VENUE_SORT` = 1.
 /// Original: `Stadium::build_venue_list` (0x85dfc0, stadium.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn build_venue_list(this: usize) {
-    let (lista, conta, cap) = ((this + stadium_obj::VENUES) as *mut usize, (this + stadium_obj::VENUE_COUNT) as *mut i32, (this + stadium_obj::VENUE_CAPACITY) as *mut i32);
+pub(crate) unsafe extern "thiscall" fn build_venue_list(this: u32) {
+    let (lista, conta, cap) = ((this + stadium_obj::VENUES) as *mut u32, (this + stadium_obj::VENUE_COUNT) as *mut i32, (this + stadium_obj::VENUE_CAPACITY) as *mut i32);
     if *lista != 0 {
         exe::crt_free(*lista);
         *lista = 0;
         *cap = 0;
         *conta = 0;
     }
-    let hc = read_u32(G_HOST_COUNTRY) as usize;
+    let hc = read_u32(G_HOST_COUNTRY) as u32;
     if hc == 0 {
         show_error_at(0xa835b0, 0x858);
     } else {
         // the venues: only found (the original does not use them afterwards); the outputs overlap as in the original
         let mut s = [0u32; 8];
         let mut b = exe::hostcountry_find_next_hosts(hc, read_u32(KEY_CLUB_COMP_FIFA_WORLD_CUP), s.as_mut_ptr(), s.as_mut_ptr().add(1)) as i8;
-        b = b.wrapping_add(exe::hostcountry_find_next_hosts(hc, read_u32(KEY_CLUB_COMP_EUROPEAN_FOOTBALL_CHAMPIONSHIP), s.as_mut_ptr().add(b as usize), s.as_mut_ptr().add(b as usize + 1)) as i8);
-        exe::hostcountry_find_next_hosts(hc, read_u32(KEY_CLUB_COMP_AFRICAN_CUP_OF_NATIONS), s.as_mut_ptr().add(b as usize), s.as_mut_ptr().add(b as usize + 1));
+        b = b.wrapping_add(exe::hostcountry_find_next_hosts(hc, read_u32(KEY_CLUB_COMP_EUROPEAN_FOOTBALL_CHAMPIONSHIP), s.as_mut_ptr().add(b as u32 as usize), s.as_mut_ptr().add((b as u32 + 1) as usize)) as i8);
+        exe::hostcountry_find_next_hosts(hc, read_u32(KEY_CLUB_COMP_AFRICAN_CUP_OF_NATIONS), s.as_mut_ptr().add(b as u32 as usize), s.as_mut_ptr().add((b as u32 + 1) as usize));
     }
     let mut k = 0i32;
     while k < read_u32(G_STADIUM_COUNT) as i32 {
-        let e = Stadium(read_u32(G_STADIUM_TABLE) as usize + 0x4e * k as usize);
+        let e = Stadium(read_u32(G_STADIUM_TABLE) as u32 + 0x4e * k as u32);
         k = (k as i16).wrapping_add(1) as i32;
-        let city = (e.city() as u32) as usize;
+        let city = (e.city() as u32) as u32;
         if city == 0 {
             continue;
         }
-        let nation = Nation(read_u32(city + city::NATION) as usize);
+        let nation = Nation(read_u32(city + city::NATION) as u32);
         if nation.is_null() || (nation.continent() as u32) == 0 {
             continue;
         }
@@ -1189,12 +1189,12 @@ pub(crate) unsafe extern "thiscall" fn build_venue_list(this: usize) {
             }
             *cap += 0x1e;
         }
-        let r = *lista + 16 * *conta as usize;
+        let r = *lista + 16 * *conta as u32;
         write_u32(r, read_u32(nation.addr()));
-        write_u32(r + 4, read_u32((nation.continent() as u32) as usize));
+        write_u32(r + 4, read_u32((nation.continent() as u32) as u32));
         write_usize(r + stadium_venue::STADIUM, e.addr());
         covered!("cqn_3 enters the list");
-        write_u32(r + 8, ((nation.national_stadium() as u32) as usize == e.addr()) as u32); // cqn3: o estádio nacional
+        write_u32(r + 8, ((nation.national_stadium() as u32) as u32 == e.addr()) as u32); // cqn3: o estádio nacional
         *conta += 1;
     }
     exe::crt_qsort(*lista, *conta as u32, 0x10, 0x85e2f0);
@@ -1203,7 +1203,7 @@ pub(crate) unsafe extern "thiscall" fn build_venue_list(this: usize) {
 
 /// venue qsort: places (`capacity()`) of the stadium (`stadium_venue::STADIUM`), largest first; without a stadium, 0
 /// Original: `stadium_compare_venues_by_capacity` (0x85e350, stadium.cpp, cdecl).
-pub(crate) unsafe extern "C" fn stadium_compare_venues_by_capacity(a: usize, b: usize) -> i32 {
+pub(crate) unsafe extern "C" fn stadium_compare_venues_by_capacity(a: u32, b: u32) -> i32 {
     let ea = Stadium(read_usize(a + stadium_venue::STADIUM));
     if ea.is_null() {
         return 0;
@@ -1230,7 +1230,7 @@ pub(crate) unsafe extern "C" fn stadium_compare_venues_by_capacity(a: usize, b: 
 /// (`exe::crt_fclose`) and 1; on the other boxes the file is closed and it returns 0. (The old arrays are not freed
 /// before the new ones, as the original.)
 /// Original: `Stadium::load_from_temp_file` (0x85ba40, stadium.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn stadium_load_from_temp_file(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn stadium_load_from_temp_file(this: u32) -> u32 {
     let f = temp_file_open_for_read(0xa835e0);
     if f == 0 {
         covered!("cqx_13 stadium without the file");
@@ -1280,9 +1280,9 @@ pub(crate) unsafe extern "thiscall" fn stadium_load_from_temp_file(this: usize) 
         covered!("cqx_13 stadium venues read");
         let mut i = 0i32;
         while i < read_i32(this + stadium_obj::VENUE_COUNT) {
-            let p = read_usize(this + 0xc) + 0x10 * i as usize + 0xc;
+            let p = read_usize(this + 0xc) + 0x10 * i as u32 + 0xc;
             let id = read_i32(p);
-            write_usize(p, if id == -1 { 0 } else { read_usize(G_STADIUM_TABLE).wrapping_add((id as usize).wrapping_mul(0x4e)) }); // cqx13: the venue's stadium
+            write_usize(p, if id == -1 { 0 } else { read_usize(G_STADIUM_TABLE).wrapping_add((id as u32).wrapping_mul(0x4e)) }); // cqx13: the venue's stadium
             i += 1;
         }
     }
@@ -1298,15 +1298,15 @@ pub(crate) unsafe extern "thiscall" fn stadium_load_from_temp_file(this: usize) 
 /// which reads the same file again into new arrays; the counts, capacities and flag (+4..+0x19 without the venue
 /// pointer), the bookings, the venues and the stashed venue id must be equal, and the return; the copy's arrays are
 /// freed and the original's put back.
-pub(crate) unsafe extern "thiscall" fn compare_stadium_load_from_temp_file(this: usize) -> u32 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_STADIUM_LOAD_FROM_TEMP_FILE)(this);
-    let read = |this: usize| -> Vec<u8> {
-        let mut v: Vec<u8> = (4..0xcusize).chain(0x10..0x19).map(|k| read_u8(this + k)).collect();
-        let (b, n) = (read_usize(this), read_i32(this + 4).clamp(0, 0x10000) as usize);
+pub(crate) unsafe extern "thiscall" fn compare_stadium_load_from_temp_file(this: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_STADIUM_LOAD_FROM_TEMP_FILE as u32)(this);
+    let read = |this: u32| -> Vec<u8> {
+        let mut v: Vec<u8> = (4..0xcu32).chain(0x10..0x19).map(|k| read_u8(this + k)).collect();
+        let (b, n) = (read_usize(this), read_i32(this + 4).clamp(0, 0x10000) as u32);
         if b != 0 {
             v.extend((0..12 * n).map(|k| read_u8(b + k)));
         }
-        let (s, m) = (read_usize(this + stadium_obj::VENUES), read_i32(this + stadium_obj::VENUE_COUNT).clamp(0, 0x10000) as usize);
+        let (s, m) = (read_usize(this + stadium_obj::VENUES), read_i32(this + stadium_obj::VENUE_COUNT).clamp(0, 0x10000) as u32);
         if s != 0 {
             v.extend((0..16 * m).map(|k| read_u8(s + k)));
         }
@@ -1317,7 +1317,7 @@ pub(crate) unsafe extern "thiscall" fn compare_stadium_load_from_temp_file(this:
     let (b, s) = (read_usize(this), read_usize(this + stadium_obj::VENUES));
     let c = stadium_load_from_temp_file(this);
     let copy = read(this);
-    for (o, mine) in [(0usize, b), (0xc, s)] {
+    for (o, mine) in [(0u32, b), (0xc, s)] {
         let p = read_usize(this + o);
         if p != mine && p != 0 {
             exe::crt_free(p);
@@ -1338,14 +1338,14 @@ pub(crate) unsafe extern "thiscall" fn compare_stadium_load_from_temp_file(this:
 /// closed. After a box the file stays open, and a short venue write leaves the venues with ids in place of the
 /// stadiums (a defect of the original). The reverse of `stadium_load_from_temp_file`.
 /// Original: `Stadium::save_to_temp_file` (0x85bea0, stadium.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn stadium_save_to_temp_file(this: usize) {
-    const STADIUM_CPP: usize = 0xa835b0; // "...\comp\stadium.cpp"
+pub(crate) unsafe extern "thiscall" fn stadium_save_to_temp_file(this: u32) {
+    const STADIUM_CPP: u32 = 0xa835b0; // "...\comp\stadium.cpp"
     let f = open_temp_file_for_write(0xa835e0); // "Stadium.tmp"
     if f == 0 {
         show_error_at(STADIUM_CPP, 0x179);
         return;
     }
-    let one = |at: usize, size: u32, row: u32| -> bool {
+    let one = |at: u32, size: u32, row: u32| -> bool {
         if exe::crt_fwrite(at, size, 1, f) != 1 {
             show_error_at(STADIUM_CPP, row);
             return false;
@@ -1365,7 +1365,7 @@ pub(crate) unsafe extern "thiscall" fn stadium_save_to_temp_file(this: usize) {
     }
     if read_u32(this + stadium_obj::VENUE_COUNT) != 0 {
         covered!("cx15_14 stadium venues saved");
-        let venue = |k: i32| read_usize(this + stadium_obj::VENUES) + 0x10 * k as usize + stadium_venue::STADIUM;
+        let venue = |k: i32| read_usize(this + stadium_obj::VENUES) + 0x10 * k as u32 + stadium_venue::STADIUM;
         let mut k = 0i32;
         while k < read_i32(this + stadium_obj::VENUE_COUNT) {
             let s = read_usize(venue(k));
@@ -1379,7 +1379,7 @@ pub(crate) unsafe extern "thiscall" fn stadium_save_to_temp_file(this: usize) {
         let mut k = 0i32;
         while k < read_i32(this + stadium_obj::VENUE_COUNT) {
             let id = read_i32(venue(k));
-            write_usize(venue(k), if id != -1 { stadium_by_id(id as usize) } else { 0 });
+            write_usize(venue(k), if id != -1 { stadium_by_id(id as u32) } else { 0 });
             k += 1;
         }
     }
@@ -1391,19 +1391,19 @@ pub(crate) unsafe extern "thiscall" fn stadium_save_to_temp_file(this: usize) {
 
 /// Comparer for `stadium_save_to_temp_file`: it writes the temporary file (it cannot run twice), so only the original
 /// runs; then the plan: the venues' stadiums are back as they were.
-pub(crate) unsafe extern "thiscall" fn compare_stadium_save_to_temp_file(this: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_stadium_save_to_temp_file(this: u32) {
     let venues = read_usize(this + stadium_obj::VENUES);
-    let n = if venues == 0 { 0 } else { read_i32(this + stadium_obj::VENUE_COUNT).max(0) as usize };
-    let before: Vec<usize> = (0..n).map(|k| read_usize(venues + 0x10 * k + stadium_venue::STADIUM)).collect();
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_STADIUM_SAVE_TO_TEMP_FILE)(this);
-    let after: Vec<usize> = (0..n).map(|k| read_usize(venues + 0x10 * k + stadium_venue::STADIUM)).collect();
+    let n = if venues == 0 { 0 } else { read_i32(this + stadium_obj::VENUE_COUNT).max(0) as u32 };
+    let before: Vec<u32> = (0..n).map(|k| read_usize(venues + 0x10 * k + stadium_venue::STADIUM)).collect();
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_STADIUM_SAVE_TO_TEMP_FILE as u32)(this);
+    let after: Vec<u32> = (0..n).map(|k| read_usize(venues + 0x10 * k + stadium_venue::STADIUM)).collect();
     SCOREBOARD.record(before == after, || format!("stadium_save_to_temp_file({:#x}): the venues changed", this));
 }
 
 /// Destroys the stadium object: the booking list (`stadium_obj::BOOKINGS`) and the neutral venue list
 /// (`stadium_obj::VENUES`) freed, each only when there is one, both left as they are.
 /// Original: `Stadium::~Stadium` (0x85b7f0, stadium.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_stadium(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_stadium(this: u32) {
     for list in [read_usize(this + stadium_obj::BOOKINGS), read_usize(this + stadium_obj::VENUES)] {
         if list != 0 {
             exe::crt_free(list);
@@ -1411,15 +1411,15 @@ pub(crate) unsafe extern "thiscall" fn drop_stadium(this: usize) {
     }
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_stadium(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_STADIUM)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_stadium(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_STADIUM as u32)(this)
 }
 
 /// qsort order of the 16-byte neutral venues by nation id (+0, the dword difference), then by stadium capacity, the
 /// largest first (`stadium_compare_venues_by_capacity`). The order `build_venue_list` leaves (`stadium_obj::VENUE_SORT` 1) and that
 /// `find_available_venue` sorts back to before looking in a nation.
 /// Original: `stadium_compare_venues_by_nation` (0x85e2f0, stadium.cpp, cdecl).
-pub(crate) unsafe extern "C" fn stadium_compare_venues_by_nation(a: usize, b: usize) -> i32 {
+pub(crate) unsafe extern "C" fn stadium_compare_venues_by_nation(a: u32, b: u32) -> i32 {
     let nation = read_u32(a).wrapping_sub(read_u32(b)) as i32; // the venue's nation id
     if nation != 0 {
         return nation;
@@ -1432,7 +1432,7 @@ pub(crate) unsafe extern "C" fn stadium_compare_venues_by_nation(a: usize, b: us
 /// largest first (`stadium_compare_venues_by_capacity`). `find_available_venue` sorts the list this way (`stadium_obj::VENUE_SORT` 2)
 /// before looking in a continent.
 /// Original: `stadium_compare_venues_by_continent` (0x85e320, stadium.cpp, cdecl).
-pub(crate) unsafe extern "C" fn stadium_compare_venues_by_continent(a: usize, b: usize) -> i32 {
+pub(crate) unsafe extern "C" fn stadium_compare_venues_by_continent(a: u32, b: u32) -> i32 {
     let continent = read_u32(a + 4).wrapping_sub(read_u32(b + 4)) as i32; // the venue's continent id
     if continent != 0 {
         return continent;
@@ -1442,15 +1442,15 @@ pub(crate) unsafe extern "C" fn stadium_compare_venues_by_continent(a: usize, b:
 }
 
 /// Comparers of the two orders: both run on the same pair and the results must be equal.
-pub(crate) unsafe extern "C" fn compare_stadium_compare_venues_by_nation(a: usize, b: usize) -> i32 {
-    let r = original_fn::<unsafe extern "C" fn(usize, usize) -> i32>(IDX_STADIUM_COMPARE_VENUES_BY_NATION)(a, b);
+pub(crate) unsafe extern "C" fn compare_stadium_compare_venues_by_nation(a: u32, b: u32) -> i32 {
+    let r = original_fn::<unsafe extern "C" fn(u32, u32) -> i32>(IDX_STADIUM_COMPARE_VENUES_BY_NATION as u32)(a, b);
     let n = stadium_compare_venues_by_nation(a, b);
     SCOREBOARD.record(r == n, || format!("stadium_compare_venues_by_nation({:#x}, {:#x}) original={} rust={}", a, b, r, n));
     r
 }
 
-pub(crate) unsafe extern "C" fn compare_stadium_compare_venues_by_continent(a: usize, b: usize) -> i32 {
-    let r = original_fn::<unsafe extern "C" fn(usize, usize) -> i32>(IDX_STADIUM_COMPARE_VENUES_BY_CONTINENT)(a, b);
+pub(crate) unsafe extern "C" fn compare_stadium_compare_venues_by_continent(a: u32, b: u32) -> i32 {
+    let r = original_fn::<unsafe extern "C" fn(u32, u32) -> i32>(IDX_STADIUM_COMPARE_VENUES_BY_CONTINENT as u32)(a, b);
     let n = stadium_compare_venues_by_continent(a, b);
     SCOREBOARD.record(r == n, || format!("stadium_compare_venues_by_continent({:#x}, {:#x}) original={} rust={}", a, b, r, n));
     r
@@ -1469,7 +1469,7 @@ pub(crate) unsafe extern "C" fn compare_stadium_compare_venues_by_continent(a: u
 ///
 /// Returns this.
 /// Original: `Stadium::Stadium` (0x85b670, stadium.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn new_stadium_manager(this: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn new_stadium_manager(this: u32) -> u32 {
     find_game_cd(0x85b6b0, 0x85b6f4);
     for field in [stadium_obj::BOOKINGS, stadium_obj::BOOKING_COUNT, stadium_obj::BOOKING_CAPACITY,
                   stadium_obj::VENUES, stadium_obj::VENUE_COUNT, stadium_obj::VENUE_CAPACITY] {
@@ -1482,7 +1482,7 @@ pub(crate) unsafe extern "thiscall" fn new_stadium_manager(this: usize) -> usize
     covered!("sbI_3 new stadium object");
     let mut i = read_i32(G_CLUB_COUNT) - 1;
     while i >= read_i32(G_CLUB_COUNT) - read_i32(G_NATION_COUNT) {
-        let club = club_at(i as isize);
+        let club = club_at(i as i32);
         if exe::club_is_national_team(club) != 0 {
             club.set_stadium(Stadium(0)); // sbI_3: a national team without a ground
         }
@@ -1494,8 +1494,8 @@ pub(crate) unsafe extern "thiscall" fn new_stadium_manager(this: usize) -> usize
 
 /// Comparer for `new_stadium_manager`: only the original runs (it waits for the CD, reads the temporary file and
 /// allocates the venues); the bookings must be within their capacity and the venues there.
-pub(crate) unsafe extern "thiscall" fn compare_new_stadium_manager(this: usize) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize) -> usize>(IDX_NEW_STADIUM_MANAGER)(this);
+pub(crate) unsafe extern "thiscall" fn compare_new_stadium_manager(this: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_NEW_STADIUM_MANAGER as u32)(this);
     let (bookings, capacity) = (read_i32(this + stadium_obj::BOOKING_COUNT), read_i32(this + stadium_obj::BOOKING_CAPACITY));
     let (venues, count) = (read_usize(this + stadium_obj::VENUES), read_i32(this + stadium_obj::VENUE_COUNT));
     SCOREBOARD.record(r == this && bookings <= capacity && venues != 0 && count > 0,

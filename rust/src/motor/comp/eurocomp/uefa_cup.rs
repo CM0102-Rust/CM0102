@@ -27,7 +27,7 @@ pub(crate) unsafe fn entrants_minus_half_prelim(this: Cup, k: i16) -> i32 {
 /// memory, the error box for line 0x21a and 0) with the class-1 entrants, each set to class 3 and counted in +0x36;
 /// +0x3e = +0x38; returns 1. With +0xb2 odd or negative, 0.
 pub(crate) unsafe fn uefa_cup_build_entrants(this: Cup) -> i32 {
-    const F: usize = 0xaa19e0;
+    const F: u32 = 0xaa19e0;
     this.set_team_count(0x91);
     let l = exe::crt_calloc(0xa1, 6);
     this.set_team_table(l);
@@ -41,9 +41,9 @@ pub(crate) unsafe fn uefa_cup_build_entrants(this: Cup) -> i32 {
     let mut i: i16 = 0;
     if (read_usize(G_CLUB_COUNT) as i32) > 0 {
         loop {
-            let c = base + i as u16 as usize * club::SIZE;
+            let c = base + i as u16 as u32 * club::SIZE;
             if read_usize(c + club::CONTINENTAL_COMP_ID) == read_usize(KEY_CLUB_COMP_UEFA_CUP) {
-                let e = k as i32 as usize * 6;
+                let e = k as i32 as u32 * 6;
                 k = k.wrapping_add(1);
                 write_usize(this.team_table() + e, c);
                 write_u8(this.team_table() + e + 4, read_u8(c + club::EURO_SEEDING));
@@ -66,11 +66,11 @@ pub(crate) unsafe fn uefa_cup_build_entrants(this: Cup) -> i32 {
                 if entrants_minus_half_prelim(this, k) >= 0x76 { // cqs9: fills up to 118
                     break;
                 }
-                let c = base + j as u16 as usize * club::SIZE;
+                let c = base + j as u16 as u32 * club::SIZE;
                 let nation = Nation(read_usize(c + club::NATION));
                 if !nation.is_null() && nation.league_selected() == 0 && nation.reputation() < 0x7d0 && read_usize(c + club::CONTINENTAL_COMP_ID) as i32 == -1 {
                     covered!("cqs_9 club filling uefa");
-                    let e = k as i32 as usize * 6;
+                    let e = k as i32 as u32 * 6;
                     k = k.wrapping_add(1);
                     write_usize(this.team_table() + e, c);
                     write_u8(this.team_table() + e + 4, 3); // cqs9: the class of those who complete it
@@ -85,7 +85,7 @@ pub(crate) unsafe fn uefa_cup_build_entrants(this: Cup) -> i32 {
         }
     }
     while entrants_minus_half_prelim(this, k) > 0x76 {
-        write_usize(this.team_table() + k as i32 as usize * 6 - 6, 0);
+        write_usize(this.team_table() + k as i32 as u32 * 6 - 6, 0);
         k = k.wrapping_sub(1);
     }
     exe::crt_qsort(this.team_table(), k as i32 as u32, 6, 0x522190);
@@ -104,13 +104,13 @@ pub(crate) unsafe fn uefa_cup_build_entrants(this: Cup) -> i32 {
         return 0;
     }
     if k > 0 {
-        for q in 0..k as usize {
+        for q in 0..k as u32 {
             let e = this.team_table() + q * 6;
             let c = read_usize(e);
             if read_u8(e + 4) == 1 && c != 0 {
-                let m = this.entrant_count() as i32 as usize * 6;
+                let m = this.entrant_count() as i32 as u32 * 6;
                 write_usize(this.entrant_book() + m, c);
-                write_u8(this.entrant_book() + this.entrant_count() as i32 as usize * 6 + 4, 3);
+                write_u8(this.entrant_book() + this.entrant_count() as i32 as u32 * 6 + 4, 3);
                 this.set_entrant_count(this.entrant_count().wrapping_add(1));
             }
         }
@@ -121,7 +121,7 @@ pub(crate) unsafe fn uefa_cup_build_entrants(this: Cup) -> i32 {
 
 /// UefaCup::build_entrants hook entry: builds and sorts the 118-club UEFA Cup entrants list and the Intertoto list (see
 /// uefa_cup_build_entrants); returns 1, 0 or -1.
-pub(crate) unsafe extern "thiscall" fn build_entrants(this: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn build_entrants(this: u32) -> i32 {
     uefa_cup_build_entrants(Cup(this))
 }
 
@@ -132,7 +132,7 @@ pub(crate) unsafe extern "thiscall" fn build_entrants(this: usize) -> i32 {
 /// quarter-finals on 5/4 and the single-match final on 16/5 (venue 4, prize of 1.5 million to the winner); two legs 14
 /// days apart (7 in the 3rd round and the round of 16); category 7 in qualifying and 8 after
 /// Original: `UefaCup::create_round_table` (0x9025c0, uefa_cup.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn uefa_cup_create_round_table(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn uefa_cup_create_round_table(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> u32 {
     let this = Cup(this);
     if stage as u8 != 0xff {
         return 0;
@@ -150,7 +150,7 @@ pub(crate) unsafe extern "thiscall" fn uefa_cup_create_round_table(this: usize, 
     covered!("cqq_10 uefa fixtures");
     let year = this.year() as i32 as u32;
     let (tab, n) = uefa_cup_rounds(read_i8(this.addr() + uefa_cup::PRELIMINARY_CLUB_COUNT));
-    for (i, r) in tab[..n].iter().enumerate() {
+    for (i, r) in tab[..n as usize].iter().enumerate() {
         eng_cc_cup_write_cup_round(t, i as u32, r, year);
     }
     *rounds = n as i16;
@@ -161,7 +161,7 @@ pub(crate) unsafe extern "thiscall" fn uefa_cup_create_round_table(this: usize, 
 /// mark goes back to −1); the career records are the base cup ones (winner, runner-up, qualification and knock-out by
 /// round)
 /// Original: `UefaCup::update_staff_records_for_status` (0x9030e0, uefa_cup.cpp, thiscall, ret 0x18).
-pub(crate) unsafe extern "thiscall" fn uefa_cup_update_staff_records_for_status(this: usize, club: usize, outcome: u32, a3: u32, a4: u32, game: usize, a6: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn uefa_cup_update_staff_records_for_status(this: u32, club: u32, outcome: u32, a3: u32, a4: u32, game: u32, a6: u32) -> u32 {
     let club = Club(club);
     let d = outcome as u8;
     if d == 1 || d == 2 || d == 0xff {
@@ -184,7 +184,7 @@ pub(crate) unsafe extern "thiscall" fn uefa_cup_update_staff_records_for_status(
 /// the predicted positions (virtual `comp_vtable::SET_PREDICTED_POSITIONS`), whose eax it returns. After a box the copy
 /// returns 0 (the original returns the box's eax; the caller does not read it).
 /// Original: `UefaCup::start_new_season` (0x902ee0, uefa_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn uefa_cup_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn uefa_cup_start_new_season(this: u32) -> u32 {
     use european_turnover_consts as et;
     let this = Cup(this);
     european_cup_free_season(this, true, false);
@@ -207,8 +207,8 @@ pub(crate) unsafe extern "thiscall" fn uefa_cup_start_new_season(this: usize) ->
 
 /// Comparer for `uefa_cup_start_new_season`: only the original runs (it frees and rebuilds the cup); the year must go
 /// up by one.
-pub(crate) unsafe extern "thiscall" fn compare_uefa_cup_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_UEFA_CUP_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_uefa_cup_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_UEFA_CUP_START_NEW_SEASON as u32);
     compare_cup_new_season("uefa_cup_start_new_season", Cup(this), || o(this))
 }
 
@@ -221,10 +221,10 @@ pub(crate) unsafe extern "thiscall" fn compare_uefa_cup_start_new_season(this: u
 /// fund after pushing the arguments, before the call). The same routine as the CONCACAF Champions' Cup's with another
 /// fund.
 /// Original: `UefaCup::set_up_rounds` (0x9030b0, uefa_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn uefa_cup_set_up_rounds(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn uefa_cup_set_up_rounds(this: u32) -> u32 {
     let this = Cup(this);
     this.set_prize_fund(UEFA_CUP_PRIZE_FUND); // mwg10: the UEFA Cup's prize fund
-    let table: unsafe extern "thiscall" fn(usize, u32, usize, usize, u32) -> usize = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE));
+    let table: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE)) as usize);
     let t = table(this.addr(), 0xffff_ffff, this.addr() + cup::ROUND_COUNT, this.addr() + cup::STAGE_LABEL, 0);
     this.set_round_table(t);
     covered!("mwg_10 uefa cup rounds");
@@ -232,9 +232,9 @@ pub(crate) unsafe extern "thiscall" fn uefa_cup_set_up_rounds(this: usize) -> u3
 }
 
 /// Comparer for `uefa_cup_set_up_rounds`.
-pub(crate) unsafe extern "thiscall" fn compare_uefa_cup_set_up_rounds(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_uefa_cup_set_up_rounds(this: u32) -> u32 {
     let this = Cup(this);
-    let r = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_UEFA_CUP_SET_UP_ROUNDS)(this.addr());
+    let r = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_UEFA_CUP_SET_UP_ROUNDS as u32)(this.addr());
     SCOREBOARD.record(r == 1 && this.prize_fund() == UEFA_CUP_PRIZE_FUND, || format!("uefa_cup_set_up_rounds({:#x}) returned {} prize fund {}", this.addr(), r, this.prize_fund()));
     r
 }
@@ -251,7 +251,7 @@ pub(crate) unsafe extern "thiscall" fn compare_uefa_cup_set_up_rounds(this: usiz
 /// turn), while the count is below the table size. `out` = the list; returns the count in the low word (the high word
 /// is `out`'s, as the original's eax).
 /// Original: `UefaCup::collect_club_list` (0x903120, uefa_cup.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn uefa_cup_collect_club_list(this: usize, out: usize, kind: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn uefa_cup_collect_club_list(this: u32, out: u32, kind: u32) -> u32 {
     let cup = Cup(this);
     let n = cup.team_count();
     let v = exe::crt_malloc(((n as i32) << 2) as u32);
@@ -267,24 +267,24 @@ pub(crate) unsafe extern "thiscall" fn uefa_cup_collect_club_list(this: usize, o
         3 => Some(cup.round_count().wrapping_sub(4)),
         _ => None,
     };
-    let push = |c: usize, count: &mut i16| {
-        write_usize(v + 4 * *count as usize, c);
+    let push = |c: u32, count: &mut i16| {
+        write_usize(v + 4 * *count as u32, c);
         *count = count.wrapping_add(1);
     };
     match round {
         Some(r) if r > -1 => {
             covered!("cqx_12 uefa cup round clubs");
-            let r = r as usize;
+            let r = r as u32;
             let mut k = 0i16;
             while k < read_i16(cup.round_table().wrapping_add(r * cup_round::SIZE) + cup_round::TIES) {
-                let tie = read_usize(cup.tie_tables() + 4 * r).wrapping_add(0x35 * k as usize);
+                let tie = read_usize(cup.tie_tables() + 4 * r).wrapping_add(0x35 * k as u32);
                 let home = read_i16(tie);
                 if home != -1 {
-                    push(read_usize(cup.team_table().wrapping_add(6 * home as isize as usize)), &mut count);
+                    push(read_usize(cup.team_table().wrapping_add(6 * home as i32 as u32)), &mut count);
                 }
                 let away = read_i16(tie + 2);
                 if away != -1 { // cqx12: the away club of the tie
-                    push(read_usize(cup.team_table().wrapping_add(6 * away as isize as usize)), &mut count);
+                    push(read_usize(cup.team_table().wrapping_add(6 * away as i32 as u32)), &mut count);
                 }
                 k += 1;
             }
@@ -292,7 +292,7 @@ pub(crate) unsafe extern "thiscall" fn uefa_cup_collect_club_list(this: usize, o
         _ => {
             let mut i = 0i16;
             while i < cup.team_count() {
-                let c = read_usize(cup.team_table() + 6 * i as usize);
+                let c = read_usize(cup.team_table() + 6 * i as u32);
                 if c != 0 && count < n {
                     push(c, &mut count);
                 }
@@ -307,12 +307,12 @@ pub(crate) unsafe extern "thiscall" fn uefa_cup_collect_club_list(this: usize, o
 /// Comparer for `uefa_cup_collect_club_list`: side by side (it only allocates its own list): the original with the
 /// caller's `out`, the copy with its own; the counts (the low word) and the clubs of the two lists must be equal; the
 /// copy's list is freed.
-pub(crate) unsafe extern "thiscall" fn compare_uefa_cup_collect_club_list(this: usize, out: usize, kind: u32) -> u32 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> u32>(IDX_UEFA_CUP_COLLECT_CLUB_LIST)(this, out, kind);
-    let mut mine = 0usize;
-    let c = uefa_cup_collect_club_list(this, &mut mine as *mut usize as usize, kind);
+pub(crate) unsafe extern "thiscall" fn compare_uefa_cup_collect_club_list(this: u32, out: u32, kind: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_UEFA_CUP_COLLECT_CLUB_LIST as u32)(this, out, kind);
+    let mut mine = 0u32;
+    let c = uefa_cup_collect_club_list(this, &mut mine as *mut u32 as u32, kind);
     let theirs = read_usize(out);
-    let n = (r as u16 as i16).max(0) as usize;
+    let n = (r as u16 as i16).max(0) as u32;
     let same = r as u16 == c as u16 && (theirs == 0) == (mine == 0) && (theirs == 0 || (0..n).all(|k| read_usize(theirs + 4 * k) == read_usize(mine + 4 * k)));
     if mine != 0 {
         exe::crt_free(mine);
@@ -334,20 +334,20 @@ pub(crate) unsafe extern "thiscall" fn compare_uefa_cup_collect_club_list(this: 
 /// 0x5223a0, thiscall, ret 0, unchecked). Every failure returns this. [the bench, substitutions, discipline and type
 /// fields read from the competitions reference, §2.1]
 /// Original: `UefaCup::UefaCup` (0x9022e0, uefa_cup.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_uefa_cup(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_uefa_cup(this: u32, year: u32, record: u32) -> u32 {
     construct_uefa_cup_body(this, year, record) // cqu9: the UEFA Cup
 }
 
 /// Runs only the original (it allocates, draws and reads the save file), checking the plan (`uefa_cup_ctor_plan_error`).
-pub(crate) unsafe extern "thiscall" fn compare_construct_uefa_cup(this: usize, year: u32, record: usize) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_UEFA_CUP)(this, year, record);
+pub(crate) unsafe extern "thiscall" fn compare_construct_uefa_cup(this: u32, year: u32, record: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_UEFA_CUP as u32)(this, year, record);
     let error = uefa_cup_ctor_plan_error(this, r, year, record, UEFA_CUP_VTABLE, &UEFA_CUP_CTOR_FIELDS, true);
     SCOREBOARD.record(error.is_none(), || format!("construct_uefa_cup({:#x}, {}, {:#x}): {}", this, year as u16, record, error.clone().unwrap_or_default()));
     r
 }
 
 /// The body of the UEFA Cup constructor (see `construct_uefa_cup`).
-pub(crate) unsafe fn construct_uefa_cup_body(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe fn construct_uefa_cup_body(this: u32, year: u32, record: u32) -> u32 {
     let this = League(this);
     let cup = Cup(this.addr());
     exe::new_cup(this);
@@ -394,16 +394,16 @@ pub(crate) unsafe fn construct_uefa_cup_body(this: usize, year: u32, record: usi
 /// The UEFA Cup's prize fund (3,000,000).
 pub(crate) const UEFA_CUP_PRIZE_FUND: i32 = 3_000_000;
 
-pub(crate) const UEFA_CUP_VTABLE: usize = 0x970790;
+pub(crate) const UEFA_CUP_VTABLE: u32 = 0x970790;
 
 /// The fixed fields the UEFA Cup constructor writes on a new cup (offset, width, value).
-pub(crate) const UEFA_CUP_CTOR_FIELDS: [(usize, u8, u32); 11] = [(cup::PRIZE_FUND, 4, 0x2dc6c0), (cup::STAGE_COUNT, 4, 0x0), (cup::CURRENT_STAGE, 4, 0xffffffff), (cup::CLUB_SIDES, 1, 0x2), (cup::STAGE_INDEX, 1, 0xff), (cup::SUBSTITUTES_NAMED, 1, 0x7), (cup::SUBSTITUTIONS_ALLOWED, 1, 0x3), (cup::DISCIPLINE_INDEX, 1, 0x1), (0x52, 1, 0x3), (cup::CURRENT_ROUND, 1, 0x0), (cup::RUN_BY_STAGES, 1, 0x0)];
+pub(crate) const UEFA_CUP_CTOR_FIELDS: [(u32, u8, u32); 11] = [(cup::PRIZE_FUND, 4, 0x2dc6c0), (cup::STAGE_COUNT, 4, 0x0), (cup::CURRENT_STAGE, 4, 0xffffffff), (cup::CLUB_SIDES, 1, 0x2), (cup::STAGE_INDEX, 1, 0xff), (cup::SUBSTITUTES_NAMED, 1, 0x7), (cup::SUBSTITUTIONS_ALLOWED, 1, 0x3), (cup::DISCIPLINE_INDEX, 1, 0x1), (0x52, 1, 0x3), (cup::CURRENT_ROUND, 1, 0x0), (cup::RUN_BY_STAGES, 1, 0x0)];
 
 /// Reads the UEFA Cup's own data from the saved game: when the saved game's data version (`G_GAME_DATA_VERSION`,
 /// absolute value) is above 0x3e003, the count of clubs in the preliminary round (`uefa_cup::PRELIMINARY_CLUB_COUNT`, 1
 /// byte; `exe::crt_fread`, unchecked); in older saves that byte becomes 0. Returns 1.
 /// Original: `UefaCup::load_extra_data` (0x903300, uefa_cup.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn uefa_cup_load_extra_data(this: usize, file: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn uefa_cup_load_extra_data(this: u32, file: u32) -> u32 {
     if read_i32(G_GAME_DATA_VERSION).wrapping_abs() > 0x3e003 {
         covered!("cx04_2 uefa cup data loaded");
         exe::crt_fread(this + uefa_cup::PRELIMINARY_CLUB_COUNT, 1, 1, file);
@@ -413,41 +413,41 @@ pub(crate) unsafe extern "thiscall" fn uefa_cup_load_extra_data(this: usize, fil
     1
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_uefa_cup_load_extra_data(this: usize, file: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_UEFA_CUP_LOAD_EXTRA_DATA);
+pub(crate) unsafe extern "thiscall" fn compare_uefa_cup_load_extra_data(this: u32, file: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_UEFA_CUP_LOAD_EXTRA_DATA as u32);
     compare_cup_extra_data_load("uefa_cup_load_extra_data", this, file, &[(uefa_cup::PRELIMINARY_CLUB_COUNT, 1)], || o(this, file), || uefa_cup_load_extra_data(this, file))
 }
 
 /// Writes the UEFA Cup's own data to the saved game: the count of clubs in the preliminary round
 /// (`uefa_cup::PRELIMINARY_CLUB_COUNT`, 1 byte; `exe::crt_fwrite`, unchecked). Returns the write's count.
 /// Original: `UefaCup::save_extra_data` (0x903340, uefa_cup.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn uefa_cup_save_extra_data(this: usize, file: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn uefa_cup_save_extra_data(this: u32, file: u32) -> u32 {
     covered!("cx04_3 uefa cup data saved");
     exe::crt_fwrite(this + uefa_cup::PRELIMINARY_CLUB_COUNT, 1, 1, file)
 }
 
 /// Comparer for `uefa_cup_save_extra_data`: it writes the saved game; only the original runs (the save proof).
-pub(crate) unsafe extern "thiscall" fn compare_uefa_cup_save_extra_data(this: usize, file: usize) -> u32 {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_UEFA_CUP_SAVE_EXTRA_DATA)(this, file)
+pub(crate) unsafe extern "thiscall" fn compare_uefa_cup_save_extra_data(this: u32, file: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_UEFA_CUP_SAVE_EXTRA_DATA as u32)(this, file)
 }
 
 /// Destroys the UEFA Cup (`drop_national_cup`).
 /// Original: `UefaCup::~UefaCup` (0x9024f0, uefa_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_uefa_cup(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_uefa_cup(this: u32) {
     drop_national_cup(this, UEFA_CUP_VTABLE);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_uefa_cup(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_UEFA_CUP)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_uefa_cup(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_UEFA_CUP as u32)(this)
 }
 
 /// The scalar deleting destructor of the UEFA Cup: `UefaCup::~UefaCup` (0x9024f0) and, with bit 0 of `flags`, the object
 /// (`delete_through`). Returns the object.
 /// Original: `UefaCup::scalar_deleting_destructor` (0x9024d0, uefa_cup.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_uefa_cup(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_uefa_cup(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x9024f0)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_uefa_cup(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_UEFA_CUP)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_uefa_cup(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_UEFA_CUP as u32)(this, flags)
 }

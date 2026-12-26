@@ -3,8 +3,8 @@ use super::*;
 /// Builds the Scottish awards (`nation_awards_construct` with `SCOTLAND_AWARDS`): the saved awards with a file, else
 /// the month ratings and `ScotlandAwards::init_awards(file)`. Returns this.
 /// Original: `ScotlandAwards::ScotlandAwards` (0x7f5170, scotland_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn scotland_awards_construct(this: usize, file: usize) -> usize {
-    nation_awards_construct(this, &SCOTLAND_AWARDS, file, core::mem::transmute(FN_SCOTLAND_AWARDS_INIT))
+pub(crate) unsafe extern "thiscall" fn scotland_awards_construct(this: u32, file: u32) -> u32 {
+    nation_awards_construct(this, &SCOTLAND_AWARDS, file, core::mem::transmute(FN_SCOTLAND_AWARDS_INIT as usize))
 }
 
 /// Builds the 27 Scottish awards (`nation_awards_build`, the error box at line 0x88), kind 1, no scope: the Scottish
@@ -15,15 +15,15 @@ pub(crate) unsafe extern "thiscall" fn scotland_awards_construct(this: usize, fi
 /// order: Premier Division 2000/0, 3000/1000, 3500/500, 2500/0, 5000/1500, 4000/500; First Division 1000, 2000, 1500,
 /// 1000, 3000, 3000; Second Division 0, 500, 500, 200, 1000, 1000; Third Division 0, 200, 200, 100, 500, 500 (world 0).
 /// Original: `ScotlandAwards::init_awards` (0x7f52b0, scotland_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn scotland_awards_init(this: usize, file: usize) {
+pub(crate) unsafe extern "thiscall" fn scotland_awards_init(this: u32, file: u32) {
     let y = read_u16(G_CURRENT_DATE_YEAR) as u32;
     let n = read_u32(this + nation_awards_fields::NATION_ID);
     let f = file as u32;
-    let k = |key: usize| read_u32(key);
+    let k = |key: u32| read_u32(key);
     let (d1, d2, d3, d4) = (k(SCOTLAND_DIVISIONS[0]), k(SCOTLAND_DIVISIONS[1]), k(SCOTLAND_DIVISIONS[2]), k(SCOTLAND_DIVISIONS[3]));
-    let year = |i: u32, key: usize, national: u32, world: u32, comp: u32, option: u32, players: u32| AwardSpec::Year([n, i, k(key), national, world, comp, 1, 0, option, f, players]);
-    let team = |i: u32, key: usize, national: u32, world: u32, comp: u32| AwardSpec::Team([n, i, k(key), national, world, comp, 1, 0, f, 1]);
-    let month = |i: u32, key: usize, national: u32, world: u32, comp: u32, players: u32| AwardSpec::Month([n, i, k(key), national, world, comp, 7, y, 4, y + 1, f, players]);
+    let year = |i: u32, key: u32, national: u32, world: u32, comp: u32, option: u32, players: u32| AwardSpec::Year([n, i, k(key), national, world, comp, 1, 0, option, f, players]);
+    let team = |i: u32, key: u32, national: u32, world: u32, comp: u32| AwardSpec::Team([n, i, k(key), national, world, comp, 1, 0, f, 1]);
+    let month = |i: u32, key: u32, national: u32, world: u32, comp: u32, players: u32| AwardSpec::Month([n, i, k(key), national, world, comp, 7, y, 4, y + 1, f, players]);
     let specs = [
         year(0, KEY_STAFF_COMP_SCOTTISH_PLAYER_OF_THE_YEAR, 6000, 2000, u32::MAX, 0, 1),
         year(1, KEY_STAFF_COMP_SCOTTISH_TOP_GOALSCORER, 5000, 1500, u32::MAX, 1, 1),
@@ -64,18 +64,18 @@ pub(crate) unsafe extern "thiscall" fn scotland_awards_init(this: usize, file: u
 /// nation's season end day (`is_season_end_day`), the twelve month awards move on (`month_award_start_new_season` with
 /// today's year); then the base daily update.
 /// Original: `ScotlandAwards::daily_update` (0x7f5dc0, scotland_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn scotland_awards_daily_update(this: usize, today: usize) {
+pub(crate) unsafe extern "thiscall" fn scotland_awards_daily_update(this: u32, today: u32) {
     if is_date_today(make_date_dword(0x17, 4, read_u16(today + cm_date::YEAR) as u32, 6), today) {
         covered!("sx04c_14 scottish awards day");
         for (d, key) in SCOTLAND_DIVISIONS.iter().enumerate() {
-            award_manager_of_year(this, today, nation_award(this, scotland_block(d) + 4), *key);
+            award_manager_of_year(this, today, nation_award(this, scotland_block(d as u32) + 4), *key);
         }
         let scotland = read_i32(KEY_NATION_SCOTLAND);
         for (k, age, mode) in [(0, -1, 0x11), (2, 0x15, 0x11), (1, -1, 2)] {
             award_top_three_from_ratings(this, today, nation_award(this, k), [scotland, -1, -1, -1, age, 0, mode]);
         }
         for (d, key) in SCOTLAND_DIVISIONS.iter().enumerate() {
-            award_team_of_season(this, *key, nation_award(this, scotland_block(d) + 5));
+            award_team_of_season(this, *key, nation_award(this, scotland_block(d as u32) + 5));
         }
     }
     if is_season_end_day(read_usize(this + nation_awards_fields::NATION), today) {
@@ -89,28 +89,28 @@ pub(crate) unsafe extern "thiscall" fn scotland_awards_daily_update(this: usize,
     nation_awards_base_daily_update(this, today);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_scotland_awards_construct(this: usize, file: usize) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_SCOTLAND_AWARDS_CONSTRUCT)(this, file);
+pub(crate) unsafe extern "thiscall" fn compare_scotland_awards_construct(this: u32, file: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_SCOTLAND_AWARDS_CONSTRUCT as u32)(this, file);
     compare_nation_awards_built(r, this, file, &SCOTLAND_AWARDS, 27, "scotland_awards_construct")
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_scotland_awards_init(this: usize, file: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_SCOTLAND_AWARDS_INIT);
+pub(crate) unsafe extern "thiscall" fn compare_scotland_awards_init(this: u32, file: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_SCOTLAND_AWARDS_INIT as u32);
     compare_nation_awards_init(this, || o(this, file), "scotland_awards_init");
 }
 
 /// Comparer for `scotland_awards_daily_update`: the awards cannot be given twice; only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_scotland_awards_daily_update(this: usize, today: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_SCOTLAND_AWARDS_DAILY_UPDATE)(this, today)
+pub(crate) unsafe extern "thiscall" fn compare_scotland_awards_daily_update(this: u32, today: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_SCOTLAND_AWARDS_DAILY_UPDATE as u32)(this, today)
 }
 
 /// The first slot of a Scottish division's block.
-pub(crate) fn scotland_block(division: usize) -> usize {
+pub(crate) fn scotland_block(division: u32) -> u32 {
     3 + 6 * division
 }
 
 /// `ScotlandAwards::init_awards(file)` (0x7f52b0, thiscall, ret 4), through its hook.
-pub(crate) const FN_SCOTLAND_AWARDS_INIT: usize = 0x7f52b0;
+pub(crate) const FN_SCOTLAND_AWARDS_INIT: u32 = 0x7f52b0;
 
 /// The Scottish awards' class: the vtable 0x96f824, Scotland (`KEY_NATION_SCOTLAND`), nation id 0x11, type 1, with
 /// month ratings (the error box at line 0x60 when they cannot be built).
@@ -119,43 +119,43 @@ pub(crate) const SCOTLAND_AWARDS: NationAwardsClass = NationAwardsClass { vtable
 
 /// Scotland's four divisions in award order: each a block of six slots from 3 + 6 × division (team of the week, manager
 /// of the month, player of the month, young player of the month, manager of the year, team of the year).
-pub(crate) const SCOTLAND_DIVISIONS: [usize; 4] = [KEY_CLUB_COMP_SCOTTISH_PREMIER_DIVISION, KEY_CLUB_COMP_SCOTTISH_FIRST_DIVISION,
+pub(crate) const SCOTLAND_DIVISIONS: [u32; 4] = [KEY_CLUB_COMP_SCOTTISH_PREMIER_DIVISION, KEY_CLUB_COMP_SCOTTISH_FIRST_DIVISION,
     KEY_CLUB_COMP_SCOTTISH_SECOND_DIVISION, KEY_CLUB_COMP_SCOTTISH_THIRD_DIVISION];
 
 /// "E:\dev\CM3\cm3 00-01\cm3\code\award\scotland_awards.cpp" (the error boxes).
-pub(crate) const SCOTLAND_AWARDS_CPP: usize = 0xa7b020;
+pub(crate) const SCOTLAND_AWARDS_CPP: u32 = 0xa7b020;
 
 /// Builds the team of the week of a team award of Scotland: only for the four divisions' teams of the week (awards 3, 9, 15 and 21) (`SCOTLAND_TEAMS_OF_THE_WEEK`).
 /// Original: `ScotlandAwards::update_team_of_the_week` (0x7f6360, scotland_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn scotland_awards_team_of_the_week(this: usize, award: usize) {
+pub(crate) unsafe extern "thiscall" fn scotland_awards_team_of_the_week(this: u32, award: u32) {
     nation_awards_team_of_the_week_of(this, award, &SCOTLAND_TEAMS_OF_THE_WEEK);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_scotland_awards_team_of_the_week(this: usize, award: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_SCOTLAND_AWARDS_TEAM_OF_THE_WEEK);
+pub(crate) unsafe extern "thiscall" fn compare_scotland_awards_team_of_the_week(this: u32, award: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_SCOTLAND_AWARDS_TEAM_OF_THE_WEEK as u32);
     compare_team_of_the_week_of(this, award, &SCOTLAND_TEAMS_OF_THE_WEEK, || o(this, award), "scotland_awards_team_of_the_week");
 }
 
 /// The team awards of Scotland: the four divisions' teams of the week (awards 3, 9, 15 and 21).
-pub(crate) const SCOTLAND_TEAMS_OF_THE_WEEK: [usize; 4] = [3, 9, 15, 21];
+pub(crate) const SCOTLAND_TEAMS_OF_THE_WEEK: [u32; 4] = [3, 9, 15, 21];
 
 /// The Scottish month: the manager of the month of each division (`award_month_manager`, awards 4, 10, 16 and 22),
 /// then, division by division, the player of the month (no age limit) and the young player of the month (up to 21),
 /// each the best of the month ratings in its division (`award_month_best_player`; awards 5 and 6, 11 and 12, 17 and
 /// 18, 23 and 24).
 /// Original: `ScotlandAwards::on_month_change` (0x7f6010, scotland_awards.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn scotland_awards_on_month_change(this: usize) {
+pub(crate) unsafe extern "thiscall" fn scotland_awards_on_month_change(this: u32) {
     covered!("sx04c_15 scottish month awards");
     for (d, key) in SCOTLAND_DIVISIONS.iter().enumerate() {
-        award_month_manager(nation_award(this, scotland_block(d) + 1), *key);
+        award_month_manager(nation_award(this, scotland_block(d as u32) + 1), *key);
     }
     for (d, key) in SCOTLAND_DIVISIONS.iter().enumerate() {
-        award_month_best_player(this, nation_award(this, scotland_block(d) + 2), *key, -1);
-        award_month_best_player(this, nation_award(this, scotland_block(d) + 3), *key, 0x15);
+        award_month_best_player(this, nation_award(this, scotland_block(d as u32) + 2), *key, -1);
+        award_month_best_player(this, nation_award(this, scotland_block(d as u32) + 3), *key, 0x15);
     }
 }
 
 /// Comparer for `scotland_awards_on_month_change`: the awards cannot be given twice; only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_scotland_awards_on_month_change(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_SCOTLAND_AWARDS_ON_MONTH_CHANGE)(this)
+pub(crate) unsafe extern "thiscall" fn compare_scotland_awards_on_month_change(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_SCOTLAND_AWARDS_ON_MONTH_CHANGE as u32)(this)
 }

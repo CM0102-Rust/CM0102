@@ -20,17 +20,17 @@ use super::*;
 /// draw); if negative, the box for line 0x62 or 0x6a. Returns this.
 /// Original: `Cup_Stage::Cup_Stage` (0x522e00, cup_stage.cpp, thiscall, ret 0x3c).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn construct_cup_stage(this: usize, parent: usize, n: u32, teams: usize, rounds: u32, a5: u32, template: usize, year: u32, stage: u32, b2: u32,
-    id: u32, b3: u32, arvore: u32, by_order: u32, a14: u32, seeds: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_cup_stage(this: u32, parent: u32, n: u32, teams: u32, rounds: u32, a5: u32, template: u32, year: u32, stage: u32, b2: u32,
+    id: u32, b3: u32, arvore: u32, by_order: u32, a14: u32, seeds: u32) -> u32 {
     let this = Cup(this);
-    const F: usize = 0x9b5944;
+    const F: u32 = 0x9b5944;
     exe::new_cup(this);
-    write_usize(this.addr() + 4, a5 as usize);
+    write_usize(this.addr() + 4, a5 as u32);
     this.set_year((year as u16) as i16); // cqs7: the stage year
     this.set_club_sides(b2 as u8);
     this.set_stage_index(stage as u8);
-    this.set_current_stage(usize::MAX);
-    this.set_stage_count(usize::MAX);
+    this.set_current_stage(u32::MAX);
+    this.set_stage_count(u32::MAX);
     this.set_importance_bias(b3 as u8);
     write_usize(this.addr(), 0x969468);
     this.set_comp_type(comp_type::CUP);
@@ -41,7 +41,7 @@ pub(crate) unsafe extern "thiscall" fn construct_cup_stage(this: usize, parent: 
     this.set_stage_label((id as u16) as i16);
     this.set_substitutes_named(read_u8(parent + cup::SUBSTITUTES_NAMED));
     this.set_substitutions_allowed(read_u8(parent + cup::SUBSTITUTIONS_ALLOWED));
-    this.set_prize_fund((a14 as usize) as i32);
+    this.set_prize_fund((a14 as u32) as i32);
     let size = (rounds as u16 as i16 as i32 * 0x68) as u32;
     let t = exe::crt_malloc(size);
     this.set_round_table(t);
@@ -49,7 +49,7 @@ pub(crate) unsafe extern "thiscall" fn construct_cup_stage(this: usize, parent: 
         show_error_at(F, 0x48);
         return this.addr();
     }
-    core::ptr::copy_nonoverlapping(template as *const u8, t as *mut u8, size as usize);
+    core::ptr::copy_nonoverlapping(template as *const u8, t as *mut u8, size as u32 as usize);
     this.set_team_count((n as u16) as i16);
     let l = exe::crt_calloc(n as u16 as i16 as i32 as u32, 6);
     this.set_team_table(l);
@@ -61,11 +61,11 @@ pub(crate) unsafe extern "thiscall" fn construct_cup_stage(this: usize, parent: 
     let m = this.team_count() as i32;
     let mut i = 0i32;
     while i < m {
-        let e = i as usize * 6;
-        write_usize(this.team_table() + e, read_usize(teams + i as usize * 4)); // cqs7: o time i
+        let e = i as u32 * 6;
+        write_usize(this.team_table() + e, read_usize(teams + i as u32 * 4)); // cqs7: o time i
         write_u8(this.team_table() + e + 5, 0);
         let s = if seeds != 0 {
-            read_u8(seeds + i as usize) // cqs7: the vector seed
+            read_u8(seeds + i as u32) // cqs7: the vector seed
         } else if by_order != 0 {
             i as u8
         } else {
@@ -74,8 +74,8 @@ pub(crate) unsafe extern "thiscall" fn construct_cup_stage(this: usize, parent: 
         write_u8(this.team_table() + e + 4, s);
         i += 1;
     }
-    let (map, row) = if arvore != 0 { (0x5241e0usize, 0x62) } else { (0x518790usize, 0x6a) };
-    let map: unsafe extern "thiscall" fn(usize) -> i32 = core::mem::transmute(map);
+    let (map, row) = if arvore != 0 { (0x5241e0u32, 0x62) } else { (0x518790u32, 0x6a) };
+    let map: unsafe extern "thiscall" fn(u32) -> i32 = core::mem::transmute(map as usize);
     if map(this.addr()) < 0 {
         show_error_at(F, row);
     }
@@ -89,7 +89,7 @@ pub(crate) unsafe extern "thiscall" fn construct_cup_stage(this: usize, parent: 
 /// vector of the `.round_count()` rounds and the vector itself are freed (`exe::crt_free`, cdecl; the pointers are left
 /// in place); finally the base (Cup::~Cup `exe::drop_cup`, mov ecx -> thiscall, ret 0), whose eax it returns.
 /// Original: `Cup_Stage::~Cup_Stage` (0x523300, cup_stage.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn destroy_cup_stage(this: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn destroy_cup_stage(this: u32) -> u32 {
     let this = Cup(this);
     write_usize(this.addr(), 0x969468);
     if this.team_table() != 0 {
@@ -101,7 +101,7 @@ pub(crate) unsafe extern "thiscall" fn destroy_cup_stage(this: usize) -> usize {
     if this.tie_tables() != 0 {
         let mut i = 0i32;
         while i < this.round_count() as i32 {
-            let p = read_usize(this.tie_tables() + i as usize * 4);
+            let p = read_usize(this.tie_tables() + i as u32 * 4);
             if p != 0 {
                 exe::crt_free(p);
             }
@@ -146,7 +146,7 @@ pub(crate) unsafe extern "thiscall" fn destroy_cup_stage(this: usize) -> usize {
 /// third-place round, from the round before the final, starting at 5; otherwise from the final's round − 1, starting
 /// at the last round's +0x18 byte + 1; each round adds its ties (byte). Returns 1.
 /// Original: `Cup_Stage::map_fixture_tree` (0x5241e0, cup_stage.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn cup_stage_map_fixture_tree(this: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn cup_stage_map_fixture_tree(this: u32) -> i32 {
     let this = Cup(this);
     let t = exe::crt_malloc((this.round_count() as i32 as u32) << 2);
     this.set_tie_tables(t);
@@ -157,8 +157,8 @@ pub(crate) unsafe extern "thiscall" fn cup_stage_map_fixture_tree(this: usize) -
     let mut i = 0i32;
     while i < this.round_count() as i32 {
         let n = read_i16(comp_cup_round(this, i) + cup_round::TIES) as i32;
-        write_usize(this.tie_tables() + i as usize * 4, exe::crt_malloc((n * 0x35) as u32));
-        if read_usize(this.tie_tables() + i as usize * 4) == 0 {
+        write_usize(this.tie_tables() + i as u32 * 4, exe::crt_malloc((n * 0x35) as u32));
+        if read_usize(this.tie_tables() + i as u32 * 4) == 0 {
             show_error_at(CUP_STAGE_SOURCE, 0x20b);
             return -1;
         }
@@ -167,7 +167,7 @@ pub(crate) unsafe extern "thiscall" fn cup_stage_map_fixture_tree(this: usize) -
     if this.team_table() != 0 {
         let mut k = 0i32;
         while k < this.team_count() as i32 {
-            write_u8(this.team_table() + k as usize * 6 + 5, 0);
+            write_u8(this.team_table() + k as u32 * 6 + 5, 0);
             k += 1;
         }
     }
@@ -181,11 +181,11 @@ pub(crate) unsafe extern "thiscall" fn cup_stage_map_fixture_tree(this: usize) -
         let mut j = 0i32;
         while j < read_i16(comp_cup_round(this, i) + cup_round::TIES) as i32 {
             let c = cup_tie(this, i, j);
-            for k in [0usize, 2, 6, 0xa, 0xc, 0xe, 0x10, 0x12] {
+            for k in [0u32, 2, 6, 0xa, 0xc, 0xe, 0x10, 0x12] {
                 write_u16(c + k, 0xffff);
             }
             write_u16(c + cup_tie::FEEDER_SIDE, 0);
-            for k in 0x14..=0x31usize {
+            for k in 0x14..=0x31u32 {
                 write_u8(c + k, 0xff);
             }
             write_u8(c + cup_tie::REPLAYS_PLAYED, 0);
@@ -249,7 +249,7 @@ pub(crate) unsafe extern "thiscall" fn cup_stage_map_fixture_tree(this: usize) -
                 }
                 let away = read_i16(c + cup_tie::AWAY_TEAM);
                 if this.venue_stadium_id() as u32 != u32::MAX && home != -1 && away != -1 {
-                    let club = Club(read_usize(this.team_table() + (away as isize * 6) as usize));
+                    let club = Club(read_usize(this.team_table() + (away as i32 * 6) as u32));
                     if !club.is_null() {
                         let stadium = club.stadium().addr();
                         if stadium != 0 && read_usize(stadium) == this.venue_stadium_id() {
@@ -293,8 +293,8 @@ pub(crate) unsafe extern "thiscall" fn cup_stage_map_fixture_tree(this: usize) -
 
 /// Comparer for `cup_stage_map_fixture_tree`: only the original runs (it allocates and draws); afterwards, on a season
 /// set up and a return of 1, the plan (`cup_stage_tree_mismatch`).
-pub(crate) unsafe extern "thiscall" fn compare_cup_stage_map_fixture_tree(this: usize) -> i32 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize) -> i32>(IDX_CUP_STAGE_MAP_FIXTURE_TREE)(this);
+pub(crate) unsafe extern "thiscall" fn compare_cup_stage_map_fixture_tree(this: u32) -> i32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32) -> i32>(IDX_CUP_STAGE_MAP_FIXTURE_TREE as u32)(this);
     let cup = Cup(this);
     if r != 1 || cup.season_set_up() == 0 {
         return r;
@@ -376,7 +376,7 @@ pub(crate) unsafe fn cup_stage_tree_mismatch(this: Cup) -> Option<String> {
 }
 
 /// The cup_stage.cpp source path of the error boxes.
-pub(crate) const CUP_STAGE_SOURCE: usize = 0x9b5944;
+pub(crate) const CUP_STAGE_SOURCE: u32 = 0x9b5944;
 
 /// Builds an empty cup stage for loading: the Cup base (`exe::new_cup`), the Cup_Stage vtable, the team table of
 /// `teams` 6-byte entries (`cup::TEAM_TABLE`), the round table of `rounds` 0x68-byte rounds (`cup::ROUND_TABLE`), the
@@ -385,7 +385,7 @@ pub(crate) const CUP_STAGE_SOURCE: usize = 0x9b5944;
 /// them). An allocation that fails shows the cup_stage.cpp box (lines 0x7e, 0x85, 0x8d, 0x97 for a round's ties) and
 /// stops there. Returns the object.
 /// Original: `Cup_Stage::Cup_Stage` (0x5230e0, cup_stage.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn new_cup_stage_for_load(this: usize, teams: u32, rounds: u32, tie_counts: *const i16) -> usize {
+pub(crate) unsafe extern "thiscall" fn new_cup_stage_for_load(this: u32, teams: u32, rounds: u32, tie_counts: *const i16) -> u32 {
     let cup = Cup(this);
     exe::new_cup(this);
     write_usize(this, CUP_STAGE_VTABLE);
@@ -406,8 +406,8 @@ pub(crate) unsafe extern "thiscall" fn new_cup_stage_for_load(this: usize, teams
         return this;
     }
     covered!("cx02_17 cup stage built for loading");
-    for r in 0..rounds.max(0) as usize {
-        let ties = exe::crt_malloc((*tie_counts.add(r) as i32 * TIE_SIZE as i32) as u32);
+    for r in 0..rounds.max(0) as u32 {
+        let ties = exe::crt_malloc((*tie_counts.add(r as usize) as i32 * TIE_SIZE as i32) as u32);
         write_usize(cup.tie_tables() + 4 * r, ties);
         if ties == 0 {
             show_error_at(CUP_STAGE_SOURCE, 0x97);
@@ -425,15 +425,15 @@ pub(crate) unsafe extern "thiscall" fn new_cup_stage_for_load(this: usize, teams
 /// Defect of the original: the team table's read is checked against the round table's count read (the check of line
 /// 0x163 repeats the round table's), so a short team table goes unnoticed.
 /// Original: `Cup_Stage::load_from_file` (0x523380, cup_stage.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn cup_stage_load_from_file(this: usize, file: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn cup_stage_load_from_file(this: u32, file: u32) -> u32 {
     let this = League(this);
     let cup = Cup(this.addr());
     for (field, size, line) in CUP_STAGE_FILE_FIELDS {
         cup_stage_read(this.addr() + field, size, 1, file, 1, line);
     }
     let mut competition = 0i32;
-    cup_stage_read(&mut competition as *mut i32 as usize, 4, 1, file, 1, 0x14b);
-    write_usize(this.addr() + league::COMPETITION, if competition == -1 { 0 } else { read_usize(G_CLUB_COMP_TABLE).wrapping_add((competition as usize).wrapping_mul(0x6b)) });
+    cup_stage_read(&mut competition as *mut i32 as u32, 4, 1, file, 1, 0x14b);
+    write_usize(this.addr() + league::COMPETITION, if competition == -1 { 0 } else { read_usize(G_CLUB_COMP_TABLE).wrapping_add((competition as u32).wrapping_mul(0x6b)) });
     let rounds = cup.round_count() as i32 as u32;
     cup_stage_read(cup.round_table(), cup_round::SIZE as u32, rounds, file, rounds, 0x15b);
     exe::crt_fread(cup.team_table(), 6, cup.team_count() as i32 as u32, file); // checked against the round count: passes
@@ -441,8 +441,8 @@ pub(crate) unsafe extern "thiscall" fn cup_stage_load_from_file(this: usize, fil
     covered!("cx02_17 cup stage loaded");
     let mut r = 0i32;
     while r < cup.round_count() as i32 {
-        let ties = read_i16(cup.round_table() + r as usize * cup_round::SIZE + cup_round::TIES) as i32;
-        cup_stage_read(read_usize(cup.tie_tables() + 4 * r as usize), (ties * TIE_SIZE as i32) as u32, 1, file, 1, 0x17a);
+        let ties = read_i16(cup.round_table() + r as u32 * cup_round::SIZE + cup_round::TIES) as i32;
+        cup_stage_read(read_usize(cup.tie_tables() + 4 * r as u32), (ties * TIE_SIZE as i32) as u32, 1, file, 1, 0x17a);
         r += 1;
     }
     1
@@ -454,7 +454,7 @@ pub(crate) unsafe extern "thiscall" fn cup_stage_load_from_file(this: usize, fil
 /// record the box of line 0x1b9 and −1), the round table, the team table with its clubs written as ids and turned back
 /// into clubs, and each round's ties.
 /// Original: `Cup_Stage::save_to_file` (0x523eb0, cup_stage.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn cup_stage_save_to_file(this: usize, file: usize) {
+pub(crate) unsafe extern "thiscall" fn cup_stage_save_to_file(this: u32, file: u32) {
     let this = League(this);
     let cup = Cup(this.addr());
     let in_the_competition = u32::MAX;
@@ -471,7 +471,7 @@ pub(crate) unsafe extern "thiscall" fn cup_stage_save_to_file(this: usize, file:
         exe::crt_fwrite(competition, 4, 1, file);
     } else {
         show_error_at(CUP_STAGE_SOURCE, 0x1b9);
-        exe::crt_fwrite(&in_the_competition as *const u32 as usize, 4, 1, file);
+        exe::crt_fwrite(&in_the_competition as *const u32 as u32, 4, 1, file);
     }
     exe::crt_fwrite(cup.round_table(), cup_round::SIZE as u32, cup.round_count() as i32 as u32, file);
     club_entries_to_ids(cup.team_table(), cup.team_count());
@@ -479,16 +479,16 @@ pub(crate) unsafe extern "thiscall" fn cup_stage_save_to_file(this: usize, file:
     club_entries_from_ids(cup.team_table(), cup.team_count());
     let mut r = 0i32;
     while r < cup.round_count() as i32 {
-        let ties = read_i16(cup.round_table() + r as usize * cup_round::SIZE + cup_round::TIES) as i32;
-        exe::crt_fwrite(read_usize(cup.tie_tables() + 4 * r as usize), (ties * TIE_SIZE as i32) as u32, 1, file);
+        let ties = read_i16(cup.round_table() + r as u32 * cup_round::SIZE + cup_round::TIES) as i32;
+        exe::crt_fwrite(read_usize(cup.tie_tables() + 4 * r as u32), (ties * TIE_SIZE as i32) as u32, 1, file);
         r += 1;
     }
 }
 
 /// Comparer for `new_cup_stage_for_load`: it allocates (it cannot run twice), so only the original runs; the vtable,
 /// the return and the three tables must be there.
-pub(crate) unsafe extern "thiscall" fn compare_new_cup_stage_for_load(this: usize, teams: u32, rounds: u32, tie_counts: *const i16) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, *const i16) -> usize>(IDX_NEW_CUP_STAGE_FOR_LOAD)(this, teams, rounds, tie_counts);
+pub(crate) unsafe extern "thiscall" fn compare_new_cup_stage_for_load(this: u32, teams: u32, rounds: u32, tie_counts: *const i16) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, *const i16) -> u32>(IDX_NEW_CUP_STAGE_FOR_LOAD as u32)(this, teams, rounds, tie_counts);
     let cup = Cup(this);
     SCOREBOARD.record(r == this && read_usize(this) == CUP_STAGE_VTABLE && cup.team_table() != 0 && cup.round_table() != 0 && cup.tie_tables() != 0,
         || format!("new_cup_stage_for_load({:#x}, {}, {}) returned {:#x}, vtable {:#x}", this, teams as i16, rounds as i16, r, read_usize(this)));
@@ -498,9 +498,9 @@ pub(crate) unsafe extern "thiscall" fn compare_new_cup_stage_for_load(this: usiz
 /// Comparer for `cup_stage_load_from_file`: the original reads; the file goes back to where it was and the copy reads
 /// the same bytes again over the same tables; the object, the tables, the return and the file position must match.
 /// The original's state is put back.
-pub(crate) unsafe extern "thiscall" fn compare_cup_stage_load_from_file(this: usize, file: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_cup_stage_load_from_file(this: u32, file: u32) -> u32 {
     let at = exe::crt_ftell(file);
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_CUP_STAGE_LOAD_FROM_FILE)(this, file);
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_CUP_STAGE_LOAD_FROM_FILE as u32)(this, file);
     let end = exe::crt_ftell(file);
     let regions = cup_stage_loaded_regions(this);
     let original = crate::comparison::MemorySnapshot::read(&regions);
@@ -517,27 +517,27 @@ pub(crate) unsafe extern "thiscall" fn compare_cup_stage_load_from_file(this: us
 /// Comparer for `cup_stage_save_to_file`: it writes the cup's temporary file (it cannot run twice), so only the
 /// original runs; the team table must come back with its clubs. The copy is proven by the save proof (and by the
 /// cup's file comparer of `cup_save_cup_to_disk`, which calls it).
-pub(crate) unsafe extern "thiscall" fn compare_cup_stage_save_to_file(this: usize, file: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_cup_stage_save_to_file(this: u32, file: u32) {
     let cup = Cup(this);
-    let n = if cup.team_table() != 0 { cup.team_count().max(0) as usize } else { 0 };
-    let before: Vec<usize> = (0..n).map(|k| read_usize(cup.team_table() + 6 * k)).collect();
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_CUP_STAGE_SAVE_TO_FILE)(this, file);
-    let after: Vec<usize> = (0..n).map(|k| read_usize(cup.team_table() + 6 * k)).collect();
+    let n = if cup.team_table() != 0 { cup.team_count().max(0) as u32 } else { 0 };
+    let before: Vec<u32> = (0..n).map(|k| read_usize(cup.team_table() + 6 * k)).collect();
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_CUP_STAGE_SAVE_TO_FILE as u32)(this, file);
+    let after: Vec<u32> = (0..n).map(|k| read_usize(cup.team_table() + 6 * k)).collect();
     SCOREBOARD.record(before == after, || format!("cup_stage_save_to_file({:#x}): the team table changed", this));
 }
 
 /// Turns the ids of the first `count` 6-byte entries of `book` back into club pointers (null for −1), in place.
-pub(crate) unsafe fn club_entries_from_ids(book: usize, count: i16) {
-    for i in 0..count.max(0) as usize {
+pub(crate) unsafe fn club_entries_from_ids(book: u32, count: i16) {
+    for i in 0..count.max(0) as u32 {
         let e = book + 6 * i;
         let id = read_i32(e);
-        write_usize(e, if id != -1 { club_at(id as isize).addr() } else { 0 });
+        write_usize(e, if id != -1 { club_at(id as i32).addr() } else { 0 });
     }
 }
 
 /// One read of a cup stage's load: `count` items of `size` bytes at `at` (`exe::crt_fread`); fewer than `expected`
 /// shows the cup_stage.cpp box at `line` and the game stops (`fatal_error_at`).
-pub(crate) unsafe fn cup_stage_read(at: usize, size: u32, count: u32, file: usize, expected: u32, line: u32) {
+pub(crate) unsafe fn cup_stage_read(at: u32, size: u32, count: u32, file: u32, expected: u32, line: u32) {
     if exe::crt_fread(at, size, count, file) != expected {
         fatal_error_at(CUP_STAGE_SOURCE, line);
     }
@@ -545,25 +545,25 @@ pub(crate) unsafe fn cup_stage_read(at: usize, size: u32, count: u32, file: usiz
 
 /// The bytes a cup stage's load leaves: the object's first 0xb2 bytes, the round table, the team table and each
 /// round's ties.
-pub(crate) unsafe fn cup_stage_loaded_regions(this: usize) -> Vec<(usize, usize)> {
+pub(crate) unsafe fn cup_stage_loaded_regions(this: u32) -> Vec<(u32, u32)> {
     let cup = Cup(this);
-    let rounds = cup.round_count().max(0) as usize;
-    let mut regions = vec![(this, 0xb2usize), (cup.round_table(), rounds * cup_round::SIZE), (cup.team_table(), cup.team_count().max(0) as usize * 6)];
+    let rounds = cup.round_count().max(0) as u32;
+    let mut regions = vec![(this, 0xb2u32), (cup.round_table(), rounds * cup_round::SIZE), (cup.team_table(), cup.team_count().max(0) as u32 * 6)];
     for r in 0..rounds {
-        let ties = read_i16(cup.round_table() + r * cup_round::SIZE + cup_round::TIES).max(0) as usize;
+        let ties = read_i16(cup.round_table() + r * cup_round::SIZE + cup_round::TIES).max(0) as u32;
         regions.push((read_usize(cup.tie_tables() + 4 * r), ties * TIE_SIZE));
     }
     regions
 }
 
 /// The Cup_Stage vtable.
-pub(crate) const CUP_STAGE_VTABLE: usize = 0x969468;
+pub(crate) const CUP_STAGE_VTABLE: u32 = 0x969468;
 
 /// The size of a cup tie (the records of `cup::TIE_TABLES`).
-pub(crate) const TIE_SIZE: usize = 0x35;
+pub(crate) const TIE_SIZE: u32 = 0x35;
 
 /// The fields of a cup stage in its file, in order: (field, size, the box line of a short read).
-pub(crate) const CUP_STAGE_FILE_FIELDS: [(usize, u32, u32); 15] = [(cup::PRIZE_FUND, 4, 0xe9), (cup::IMPORTANCE_BIAS, 1, 0xef), (cup::SUBSTITUTES_NAMED, 1, 0xf5),
+pub(crate) const CUP_STAGE_FILE_FIELDS: [(u32, u32, u32); 15] = [(cup::PRIZE_FUND, 4, 0xe9), (cup::IMPORTANCE_BIAS, 1, 0xef), (cup::SUBSTITUTES_NAMED, 1, 0xf5),
     (cup::SUBSTITUTIONS_ALLOWED, 1, 0xfb), (cup::RUN_BY_STAGES, 1, 0x101), (cup::ROUND_COUNT, 2, 0x107), (cup::TEAM_COUNT, 2, 0x10d), (cup::YEAR, 2, 0x113),
     (cup::CURRENT_ROUND, 1, 0x11a), (cup::NEXT_DRAW_ROUND, 1, 0x121), (cup::STAGE_INDEX, 1, 0x128), (cup::CLUB_SIDES, 1, 0x12f), (cup::STAGE_LABEL, 2, 0x136),
     (league::UPPER_DIVISION_ID, 4, 0x13d), (league::LOWER_DIVISION_ID, 4, 0x144)];
@@ -572,12 +572,12 @@ pub(crate) const CUP_STAGE_FILE_FIELDS: [(usize, u32, u32); 15] = [(cup::PRIZE_F
 /// called through its detour, and, with bit 0 of `flags`, the object (`delete_through`). Returns the object.
 /// Runs in the career whenever a knockout stage is deleted (vtable 0x969468, slot 0).
 /// Original: `Cup_Stage::scalar_deleting_destructor` (0x5230c0, cup_stage.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_cup_stage(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_cup_stage(this: u32, flags: u32) -> u32 {
     covered!("rx14_5 cup stage scalar delete");
     delete_through(this, flags, 0x523300) // rx14_5: the stage
 }
 
 /// Comparers of the scalar deleting destructors: they free memory (they cannot run twice); only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_delete_cup_stage(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_CUP_STAGE)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_cup_stage(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_CUP_STAGE as u32)(this, flags)
 }

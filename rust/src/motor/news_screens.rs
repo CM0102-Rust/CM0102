@@ -9,8 +9,8 @@ use super::*;
 /// "#;.,234-][+-=-" printed at its start. For the record (`set_screen_param_for_each_record`): parameter 0 = the
 /// second argument, 1 to 7 = 0, 8 = the buffer (with the flag 1: freed with the screen), 9 to 0x20 = 0 and 0x3b = 0.
 /// Original: `news_screens_open_news_screen` (0x788010, news_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn news_screens_open_news_screen(record: usize, category: u32) {
-    if exe::screenmanager_open_screen_for_each_record(G_SCREEN_MANAGER, record as u32, 0x7881e0usize, 0x7892b0usize, 0, 0x7897a0usize, 0) == 0 {
+pub(crate) unsafe extern "C" fn news_screens_open_news_screen(record: u32, category: u32) {
+    if exe::screenmanager_open_screen_for_each_record(G_SCREEN_MANAGER, record as u32, 0x7881e0u32, 0x7892b0u32, 0, 0x7897a0u32, 0) == 0 {
         return;
     }
     let filter = exe::crt_operator_new(0x1e);
@@ -23,8 +23,8 @@ pub(crate) unsafe extern "C" fn news_screens_open_news_screen(record: usize, cat
         write_u8(filter + k, if k == 0x1d { 0 } else { 0x20 });
     }
     tel28_crt()(filter, NEWS_FILTER_PLACEHOLDER);
-    let set = |k: u32, v: usize, flag: u32| exe::screenmanager_set_screen_param_for_each_record(G_SCREEN_MANAGER, record as u32, k, v, flag);
-    set(0, category as usize, 0);
+    let set = |k: u32, v: u32, flag: u32| exe::screenmanager_set_screen_param_for_each_record(G_SCREEN_MANAGER, record as u32, k, v, flag);
+    set(0, category as u32, 0);
     for k in 1..8 {
         set(k, 0, 0);
     }
@@ -38,12 +38,12 @@ pub(crate) unsafe extern "C" fn news_screens_open_news_screen(record: usize, cat
 /// Comparer for `news_screens_open_news_screen`: only the original runs (it opens a screen and allocates the filter);
 /// when the record's screen is the current one, its parameters are checked against the plan (the filter buffer as
 /// the original left it, holding the placeholder).
-pub(crate) unsafe extern "C" fn compare_news_screens_open_news_screen(record: usize, category: u32) {
-    original_fn::<unsafe extern "C" fn(usize, u32)>(IDX_NEWS_SCREENS_OPEN_NEWS_SCREEN)(record, category);
+pub(crate) unsafe extern "C" fn compare_news_screens_open_news_screen(record: u32, category: u32) {
+    original_fn::<unsafe extern "C" fn(u32, u32)>(IDX_NEWS_SCREENS_OPEN_NEWS_SCREEN as u32)(record, category);
     let filter = get_screen_param(8);
-    if filter != 0 && get_screen_param(0) == category as usize && exe::crt_strstr(filter, NEWS_FILTER_PLACEHOLDER) == filter {
+    if filter != 0 && get_screen_param(0) == category as u32 && exe::crt_strstr(filter, NEWS_FILTER_PLACEHOLDER) == filter {
         let plan = news_screen_planned_params(category, filter);
-        let mut got = [0usize; 0x3c];
+        let mut got = [0u32; 0x3c];
         for (k, v) in got.iter_mut().enumerate() {
             *v = if (0x21..0x3b).contains(&k) { 0 } else { get_screen_param(k as u32) };
         }
@@ -80,9 +80,9 @@ pub(crate) unsafe extern "C" fn news_screens_build_news_screen() {
         it[1] = 0xff;
     }
     let weights: [u8; 4] = [1, 3, 1, 4];
-    let (mut text_a, mut text_b) = ([0usize; 2], [0usize; 2]);
-    exe::new_text(text_a.as_mut_ptr(), 0usize);
-    exe::new_text(text_b.as_mut_ptr(), 0usize);
+    let (mut text_a, mut text_b) = ([0u32; 2], [0u32; 2]);
+    exe::new_text(text_a.as_mut_ptr(), 0u32);
+    exe::new_text(text_b.as_mut_ptr(), 0u32);
     let manager = tel26_slot_manager();
     let refresh = get_screen_param(0);
     let table = get_screen_param(1) as u8;
@@ -91,14 +91,14 @@ pub(crate) unsafe extern "C" fn news_screens_build_news_screen() {
     let reset = get_screen_param(4) as u32;
     let filter = get_screen_param(8);
     if exe::crt_strstr(filter, NEWS_FILTER_PLACEHOLDER) != 0 {
-        tel28_crt()(filter, 0xad9c64usize);
+        tel28_crt()(filter, 0xad9c64u32);
     }
     let k = (table as i8 as i32 * 3 + 9) as u32;
     let mut sel = get_screen_param(k) as u32;
     if refresh != 0 {
         if exe::news_has_urgent_items(read_usize(G_NEWS), manager, 1) == 0 && exe::screenmanager_is_manager_done(G_SCREEN_MANAGER, manager.addr() as u32) == 0 {
             covered!("tel28_3 inbox refresh with nothing urgent");
-            exe::background_set_picture(0usize);
+            exe::background_set_picture(0u32);
             exe::drop_text(text_b.as_mut_ptr());
             exe::drop_text(text_a.as_mut_ptr());
             return;
@@ -118,7 +118,7 @@ pub(crate) unsafe extern "C" fn news_screens_build_news_screen() {
     if list == 0 {
         list = exe::news_get_inbox_items(read_usize(G_NEWS), manager, &mut count, table as u32);
         set_screen_param(2, list);
-        set_screen_param(3, count as isize as usize);
+        set_screen_param(3, count as i32 as u32);
     }
     exe::background_set_random_picture();
     let (mut front, mut back) = (0u32, 0u32);
@@ -130,41 +130,41 @@ pub(crate) unsafe extern "C" fn news_screens_build_news_screen() {
         back = exe::get_heading_colour(0) as u32;
     }
     let mut name = [0u8; 0x190];
-    exe::database_format_staff_name(manager, name.as_mut_ptr() as usize, 0x190, 1);
+    exe::database_format_staff_name(manager, name.as_mut_ptr() as u32, 0x190, 1);
     if exe::langlib_get_language() == 2 {
         let vowel = b"AEIOUYaeiouy".contains(&name[0]);
         tel28_crt()(JOB_TEXT, if vowel { 0xa69598 } else { 0xa6958c }, name.as_ptr()); // "Infos d'%s" / "Infos de %s"
     } else {
         tel28_lang()(JOB_TEXT, 0xa69560, name.as_ptr()); // "<%s - Manager Name(e.g.Walter Smith)> News"
     }
-    exe::text_set_string(text_a.as_mut_ptr() as usize, JOB_TEXT as *const u8);
-    exe::text_add_link(text_a.as_mut_ptr() as usize, name.as_ptr(), 0x7d7, manager);
+    exe::text_set_string(text_a.as_mut_ptr() as u32, JOB_TEXT as *const u8);
+    exe::text_add_link(text_a.as_mut_ptr() as u32, name.as_ptr(), 0x7d7, manager);
     tel26_add_area(current_human_display(), [0x64, 0xa, 0x316, 0x46, 1, 0, 1, 0, 0x30, back, u32::MAX]);
     let mut row: i32 = 0;
     let banner = tel26_add_area(current_human_display(), [0x64, 0x19, 0x316, 0x37, 1, 0, 1, 0, 1, back, u32::MAX]);
     news_text_draw(&mut text_a, banner, 0x64, 0x316, &mut row, 7, front, 3);
     exe::screenmanager_add_screen_title(G_SCREEN_MANAGER, back, front, JOB_TEXT);
-    let tabs: [(usize, u32); 8] = [(0xa6952c, 1), (0x98ed18, 2), (0xa69518, 3), (0xa69504, 4), (0x98e880, 5), (0xa694fc, 6), (0x990ab4, 7), (0, 0)];
+    let tabs: [(u32, u32); 8] = [(0xa6952c, 1), (0x98ed18, 2), (0xa69518, 3), (0xa69504, 4), (0x98e880, 5), (0xa694fc, 6), (0x990ab4, 7), (0, 0)];
     let set_kind = |item: &mut [u8; 0xd4], value: u32| {
         item[0xcc..0xd0].copy_from_slice(&1u32.to_le_bytes());
         item[0xd0..0xd4].copy_from_slice(&value.to_le_bytes());
     };
-    tel28_lang()(items[0][4..].as_mut_ptr() as usize, 0xa69538, 0xad9c64usize); // "All<%s - COMMENT - all news categories>"
+    tel28_lang()(items[0][4..].as_mut_ptr() as u32, 0xa69538, 0xad9c64u32); // "All<%s - COMMENT - all news categories>"
     set_kind(&mut items[0], 0);
     for (j, (fmt, value)) in tabs.iter().take(7).enumerate() {
         // "Messages", "Competitions", "Injuries and Bans", "Contracts and Media", "Transfers", "Jobs", "Records"
-        tel28_lang()(items[j + 1][4..].as_mut_ptr() as usize, *fmt);
+        tel28_lang()(items[j + 1][4..].as_mut_ptr() as u32, *fmt);
         set_kind(&mut items[j + 1], *value);
     }
     let (mut top, mut bottom) = (0x50i32, 0x221i32);
-    exe::gui_add_tab_bar(items.as_mut_ptr() as usize, 8, table as i8 as i32, &mut top, &mut bottom, 1);
+    exe::gui_add_tab_bar(items.as_mut_ptr() as u32, 8, table as i8 as i32, &mut top, &mut bottom, 1);
     let visible = (0x5a / exe::font_get_height(2)) as u8;
     // the original stores the row count over the reset parameter's slot: the dword carries its upper bytes
     let rows = (reset & 0xffff_ff00) | visible as u32;
     let area = tel26_add_area(current_human_display(), [0x6e, top as u32, 0x30c, (top + 0x5a) as u32, 2, weights[2..].as_ptr() as u32, rows, 0, 1, 0, u32::MAX]);
     row = 0;
     let mut sel_row: i32 = -1;
-    let mut shown = 0usize;
+    let mut shown = 0u32;
     let mut data = 0u32;
     set_screen_param(5, 0);
     if list != 0 {
@@ -187,13 +187,13 @@ pub(crate) unsafe extern "C" fn news_screens_build_news_screen() {
         let low = sel_row - visible as i32 + 1;
         let kept = |low: i32| if get_screen_param(p) as i32 > low { get_screen_param(p) as i32 } else { low };
         let x = if kept(low) < sel_row { kept(low) } else { sel_row };
-        set_screen_param(p, x as isize as usize);
+        set_screen_param(p, x as i32 as u32);
     }
     let scroll = get_screen_param(k + 1);
     if area as i16 != -1 {
-        exe::area_set_scroll_row(current_human_display() + 4 + (area as i16 as isize as usize).wrapping_mul(0xbf1), scroll);
+        exe::area_set_scroll_row(current_human_display() + 4 + (area as i16 as i32 as u32).wrapping_mul(0xbf1), scroll);
     }
-    set_screen_param(k + 2, area as i16 as isize as usize);
+    set_screen_param(k + 2, area as i16 as i32 as u32);
     news_screen_lower(top, bottom, manager.addr(), filter, shown, weights.as_ptr() as u32, &mut text_a, &mut data, reset);
     exe::drop_text(text_b.as_mut_ptr());
     exe::drop_text(text_a.as_mut_ptr());
@@ -203,7 +203,7 @@ pub(crate) unsafe extern "C" fn news_screens_build_news_screen() {
 /// open list with a read item selected); otherwise only the original (it marks news read, allocates or frees the list
 /// or stops on a refresh).
 pub(crate) unsafe extern "C" fn compare_news_screens_build_news_screen() {
-    let o = original_fn::<unsafe extern "C" fn()>(IDX_NEWS_SCREENS_BUILD_NEWS_SCREEN);
+    let o = original_fn::<unsafe extern "C" fn()>(IDX_NEWS_SCREENS_BUILD_NEWS_SCREEN as u32);
     if news_screen_build_changes_game() {
         // simplification: marking news read, the list allocation and the refresh do not run twice; proven in Rust
         // mode and on the next build of the same screen
@@ -217,7 +217,7 @@ pub(crate) unsafe extern "C" fn compare_news_screens_build_news_screen() {
 /// `NewsItem::get_date(out)`: copies the 8 bytes at `NEWS_ITEM_DATE` (the day/year dword and the leap-year dword) to
 /// `out` and returns `out`.
 /// Original: `NewsItem::get_date` (0x789280, news_screens.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn news_item_get_date(item: usize, out: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn news_item_get_date(item: u32, out: u32) -> u32 {
     covered!("tel36_6 news item date");
     write_u32(out, read_u32(item + NEWS_ITEM_DATE));
     write_u32(out + 4, read_u32(item + NEWS_ITEM_DATE + 4));
@@ -241,8 +241,8 @@ pub(crate) unsafe extern "thiscall" fn news_item_get_date(item: usize, out: usiz
 /// 9 = 0, 7 = 1 and 4 = 1; -11. Otherwise the menu bar's command, then its object link.
 /// Original: `news_screens_news_input` (0x7892b0, news_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn news_screens_news_input(raw: u32) -> i32 {
-    let slot = read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize;
-    let human = read_usize((G_SCREEN_RECORDS_MANAGER as isize + slot * 0x300) as usize);
+    let slot = read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32;
+    let human = read_usize((G_SCREEN_RECORDS_MANAGER as i32 + slot * 0x300) as u32);
     let mode = get_screen_param(0);
     let filter = get_screen_param(1) as u8;
     let shown = get_screen_param(5);
@@ -264,12 +264,12 @@ pub(crate) unsafe extern "C" fn news_screens_news_input(raw: u32) -> i32 {
     let id = || tel26_item_id(item);
     if id() == 1 && tel26_item_value(item) as u8 != filter {
         covered!("tel36_6 news filter");
-        set_screen_param(1, tel26_item_value(item) as usize);
+        set_screen_param(1, tel26_item_value(item) as u32);
         set_screen_param(4, 1);
         return -11;
     }
     if id() == 2 {
-        set_screen_param(k, tel26_item_value(item) as usize);
+        set_screen_param(k, tel26_item_value(item) as u32);
         return -11;
     }
     if id() == 9 {
@@ -282,7 +282,7 @@ pub(crate) unsafe extern "C" fn news_screens_news_input(raw: u32) -> i32 {
     if !urgent {
         if id() == 3 {
             covered!("tel36_6 news action");
-            let action: unsafe extern "C" fn(usize, u32) = core::mem::transmute(tel26_item_value(item) as usize);
+            let action: unsafe extern "C" fn(u32, u32) = core::mem::transmute((tel26_item_value(item) as u32) as usize);
             action(human, read_u32(shown + news_item::ID));
             return -4;
         }
@@ -321,8 +321,8 @@ pub(crate) unsafe extern "C" fn news_screens_news_exit() {
 /// `news_screens_open_send_message(addressee, news_id)`: `open_screen` with the builder 0x789990, the handler
 /// 0x789bb0, single instance, no leave routine and 0; when it opens, `send_message_params`.
 /// Original: `news_screens_open_send_message` (0x7897f0, news_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn news_screens_open_send_message(addressee: usize, news_id: u32) {
-    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x789990usize, 0x789bb0usize, 1, 0usize, 0) == 0 {
+pub(crate) unsafe extern "C" fn news_screens_open_send_message(addressee: u32, news_id: u32) {
+    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x789990u32, 0x789bb0u32, 1, 0u32, 0) == 0 {
         return;
     }
     covered!("tel36_6 open send message");
@@ -337,18 +337,18 @@ pub(crate) unsafe extern "C" fn news_screens_open_send_message(addressee: usize,
 /// staff id; with slot 1 set the screen opens with the sender's record, otherwise with 0; when it opens,
 /// `send_message_params`.
 /// Original: `news_screens_reply_to_news_item` (0x789860, news_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn news_screens_reply_to_news_item(manager: usize, news_id: u32) {
+pub(crate) unsafe extern "C" fn news_screens_reply_to_news_item(manager: u32, news_id: u32) {
     let mut item: TelNewsItem = [0; 0x40];
-    let at = item.as_mut_ptr() as usize;
+    let at = item.as_mut_ptr() as u32;
     exe::new_newsitem(at, 0, 0);
     exe::news_find_item_by_id(read_usize(G_NEWS), manager, news_id, at);
     let sender = exe::newsitem_get_slot(at, 0);
     let addressee = if exe::newsitem_get_slot(at, 1) != 0 {
-        read_usize(G_STAFF_TABLE).wrapping_add(sender.wrapping_mul(staff::SIZE as u32) as usize)
+        read_usize(G_STAFF_TABLE).wrapping_add(sender.wrapping_mul(staff::SIZE as u32) as u32)
     } else {
         0
     };
-    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x789990usize, 0x789bb0usize, 1, 0usize, 0) == 0 {
+    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x789990u32, 0x789bb0u32, 1, 0u32, 0) == 0 {
         return;
     }
     covered!("tel36_6 reply to a news item");
@@ -380,7 +380,7 @@ pub(crate) unsafe extern "C" fn news_screens_build_send_message() {
     exe::menubar_build(4, 0);
     if addressee != 0 {
         let mut name = [0u8; 0xc8];
-        exe::database_format_staff_name(addressee, name.as_mut_ptr() as usize, 0xc8, 1);
+        exe::database_format_staff_name(addressee, name.as_mut_ptr() as u32, 0xc8, 1);
         text(JOB_TEXT, 0xa695c0, name.as_ptr());
     } else {
         text(JOB_TEXT, 0xa695ac);
@@ -413,8 +413,8 @@ pub(crate) unsafe extern "C" fn news_screens_build_send_message() {
 /// pointer stays in parameter 1 after the delete (the screen closes).
 /// Original: `news_screens_send_message_input` (0x789bb0, news_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn news_screens_send_message_input(raw: u32) -> i32 {
-    let slot = read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize;
-    let human = read_usize((G_SCREEN_RECORDS_MANAGER as isize + slot * 0x300) as usize);
+    let slot = read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32;
+    let human = read_usize((G_SCREEN_RECORDS_MANAGER as i32 + slot * 0x300) as u32);
     let addressee = get_screen_param(0);
     let message = get_screen_param(1);
     let news_id = get_screen_param(2) as u32;
@@ -431,7 +431,7 @@ pub(crate) unsafe extern "C" fn news_screens_send_message_input(raw: u32) -> i32
         8 => {
             covered!("tel36_6 send the message");
             let mut news: TelNewsItem = [0; 0x40];
-            let at = news.as_mut_ptr() as usize;
+            let at = news.as_mut_ptr() as u32;
             exe::new_newsitem(at, 0x1388, 0);
             exe::newsitem_set_slot(at, 0, read_u32(human));
             exe::newsitem_set_slot(at, 1, (addressee != 0) as u32);
@@ -442,7 +442,7 @@ pub(crate) unsafe extern "C" fn news_screens_send_message_input(raw: u32) -> i32
             } else {
                 for k in 0..0x10u32 {
                     let id = (read_u32(G_STAFF_COUNT)).wrapping_sub(k).wrapping_sub(1);
-                    let manager = Staff(read_usize(G_STAFF_TABLE).wrapping_add(id.wrapping_mul(staff::SIZE as u32) as usize));
+                    let manager = Staff(read_usize(G_STAFF_TABLE).wrapping_add(id.wrapping_mul(staff::SIZE as u32) as u32));
                     if manager.classification() == 1 && manager.addr() != human {
                         exe::news_deliver_to_manager(read_usize(G_NEWS), at, manager, 0);
                     }
@@ -455,69 +455,69 @@ pub(crate) unsafe extern "C" fn news_screens_send_message_input(raw: u32) -> i32
 }
 
 /// Comparer for `news_item_get_date`: the date written side by side.
-pub(crate) unsafe extern "thiscall" fn compare_news_item_get_date(item: usize, out: usize) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_NEWS_ITEM_GET_DATE)(item, out);
+pub(crate) unsafe extern "thiscall" fn compare_news_item_get_date(item: u32, out: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_NEWS_ITEM_GET_DATE as u32)(item, out);
     let mut mine = [0u32; 2];
-    let n = news_item_get_date(item, mine.as_mut_ptr() as usize);
+    let n = news_item_get_date(item, mine.as_mut_ptr() as u32);
     let theirs = [read_u32(out), read_u32(out + 4)];
-    SCOREBOARD.record(theirs == mine && r == out && n == mine.as_ptr() as usize, || format!("NewsItem::get_date({:#x}): original={:x?} rust={:x?}", item, theirs, mine));
+    SCOREBOARD.record(theirs == mine && r == out && n == mine.as_ptr() as u32, || format!("NewsItem::get_date({:#x}): original={:x?} rust={:x?}", item, theirs, mine));
     r
 }
 
 /// Comparer for `news_screens_news_input`.
 pub(crate) unsafe extern "C" fn compare_news_screens_news_input(item: u32) -> i32 {
     // simplification: the actions, the redraws and the menu bar commands do not run twice; proven in Rust mode
-    original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_NEWS_SCREENS_NEWS_INPUT)(item)
+    original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_NEWS_SCREENS_NEWS_INPUT as u32)(item)
 }
 
 /// Comparer for `news_screens_news_exit`.
 pub(crate) unsafe extern "C" fn compare_news_screens_news_exit() {
     // simplification: freeing the list does not run twice; proven in Rust mode
-    original_fn::<unsafe extern "C" fn()>(IDX_NEWS_SCREENS_NEWS_EXIT)()
+    original_fn::<unsafe extern "C" fn()>(IDX_NEWS_SCREENS_NEWS_EXIT as u32)()
 }
 
 /// Comparer for `news_screens_open_send_message`.
-pub(crate) unsafe extern "C" fn compare_news_screens_open_send_message(addressee: usize, news_id: u32) {
+pub(crate) unsafe extern "C" fn compare_news_screens_open_send_message(addressee: u32, news_id: u32) {
     // simplification: opening a screen does not run twice; proven in Rust mode
-    original_fn::<unsafe extern "C" fn(usize, u32)>(IDX_NEWS_SCREENS_OPEN_SEND_MESSAGE)(addressee, news_id)
+    original_fn::<unsafe extern "C" fn(u32, u32)>(IDX_NEWS_SCREENS_OPEN_SEND_MESSAGE as u32)(addressee, news_id)
 }
 
 /// Comparer for `news_screens_reply_to_news_item`.
-pub(crate) unsafe extern "C" fn compare_news_screens_reply_to_news_item(manager: usize, news_id: u32) {
+pub(crate) unsafe extern "C" fn compare_news_screens_reply_to_news_item(manager: u32, news_id: u32) {
     // simplification: opening a screen does not run twice; proven in Rust mode
-    original_fn::<unsafe extern "C" fn(usize, u32)>(IDX_NEWS_SCREENS_REPLY_TO_NEWS_ITEM)(manager, news_id)
+    original_fn::<unsafe extern "C" fn(u32, u32)>(IDX_NEWS_SCREENS_REPLY_TO_NEWS_ITEM as u32)(manager, news_id)
 }
 
 /// Comparer for `news_screens_build_send_message`: the screen side by side over the display list.
 pub(crate) unsafe extern "C" fn compare_news_screens_build_send_message() {
-    let o = original_fn::<unsafe extern "C" fn()>(IDX_NEWS_SCREENS_BUILD_SEND_MESSAGE);
+    let o = original_fn::<unsafe extern "C" fn()>(IDX_NEWS_SCREENS_BUILD_SEND_MESSAGE as u32);
     compare_by_display_list_with("send message screen (news_screens_build_send_message)", &[(0xdd70a8, 0x100)], || o(), || news_screens_build_send_message());
 }
 
 /// Comparer for `news_screens_send_message_input`.
 pub(crate) unsafe extern "C" fn compare_news_screens_send_message_input(item: u32) -> i32 {
     // simplification: posting the news and deleting the text do not run twice; proven in Rust mode
-    original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_NEWS_SCREENS_SEND_MESSAGE_INPUT)(item)
+    original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_NEWS_SCREENS_SEND_MESSAGE_INPUT as u32)(item)
 }
 
 /// `crt_sprintf` (0x944c9f, cdecl).
 pub(crate) unsafe fn tel28_crt() -> Tel28FormatFn {
-    core::mem::transmute(FN_CRT_SPRINTF)
+    core::mem::transmute(FN_CRT_SPRINTF as usize)
 }
 
 /// The 0x3c parameters of the news screen as `news_screens_open_news_screen` leaves them for a record: 0 the
 /// category (the second argument), 8 the filter buffer, every other one 0.
-pub(crate) fn news_screen_planned_params(category: u32, filter: usize) -> [usize; 0x3c] {
-    let mut p = [0usize; 0x3c];
-    p[0] = category as usize;
+pub(crate) fn news_screen_planned_params(category: u32, filter: u32) -> [u32; 0x3c] {
+    let mut p = [0u32; 0x3c];
+    p[0] = category as u32;
     p[8] = filter;
     p
 }
 
 /// `Text::draw_wrapped` (0x4aeaf0, thiscall, ret 0x20): the Text into `area` from `x1` to `x2` from row `*row`
 /// (moved on), with the font, the colour, the style and the last flag.
-pub(crate) unsafe fn news_text_draw(text: &mut [usize; 2], area: u32, x1: u32, x2: u32, row: &mut i32, font: u32, colour: u32, style: u32) {
-    (exe::text_draw_wrapped((text.as_mut_ptr()) as *mut usize as usize, area, (x1) as u32 as i32, (x2) as u32 as i32, row, font, colour, style, 0) as u32);
+pub(crate) unsafe fn news_text_draw(text: &mut [u32; 2], area: u32, x1: u32, x2: u32, row: &mut i32, font: u32, colour: u32, style: u32) {
+    (exe::text_draw_wrapped((text.as_mut_ptr()) as *mut u32 as u32, area, (x1) as u32 as i32, (x2) as u32 as i32, row, font, colour, style, 0) as u32);
 }
 
 /// The inbox's default selection (no news item selected for the category): the last of the highest priority among
@@ -530,7 +530,7 @@ pub(crate) unsafe fn news_text_draw(text: &mut [usize; 2], area: u32, x1: u32, x
 /// item at least as urgent as the best so far becomes the selection (parameter `k`, the row). With no selection at the
 /// end, parameter `k` = the first id.
 /// Original: part of `news_screens_build_news_screen` (0x7881e0, news_screens.cpp).
-pub(crate) unsafe fn news_screen_pick_default(list: usize, count: i32, manager: usize, filter: usize, k: u32, text_a: &mut [usize; 2], data: &mut u32) -> (u32, i32, u32) {
+pub(crate) unsafe fn news_screen_pick_default(list: u32, count: i32, manager: u32, filter: u32, k: u32, text_a: &mut [u32; 2], data: &mut u32) -> (u32, i32, u32) {
     let (mut sel, mut sel_row, mut first): (u32, i32, u32) = (0, 0, u32::MAX);
     let mut best: i8 = 0;
     let mut item = list;
@@ -572,7 +572,7 @@ pub(crate) unsafe fn news_screen_pick_default(list: usize, count: i32, manager: 
             }
             if priority >= best {
                 sel = read_u32(item + news_item::ID);
-                set_screen_param(k, sel as usize);
+                set_screen_param(k, sel as u32);
                 sel_row = i;
                 best = priority;
             }
@@ -580,7 +580,7 @@ pub(crate) unsafe fn news_screen_pick_default(list: usize, count: i32, manager: 
         item += NEWS_ITEM_SIZE;
     }
     if sel == 0 {
-        set_screen_param(k, first as usize);
+        set_screen_param(k, first as u32);
         sel = first;
     }
     (sel, sel_row, first)
@@ -593,9 +593,9 @@ pub(crate) unsafe fn news_screen_pick_default(list: usize, count: i32, manager: 
 /// show it), the others as buttons (id 2, the item's id), pale grey or the read colour. Returns the open item.
 /// Original: part of `news_screens_build_news_screen` (0x7881e0, news_screens.cpp).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe fn news_screen_list_rows(list: usize, count: i32, manager: usize, filter: usize, k: u32, sel: u32, area: u32, visible: i32, first: u32,
-    row: &mut i32, text_a: &mut [usize; 2], text_b: &mut [usize; 2]) -> usize {
-    let mut shown = 0usize;
+pub(crate) unsafe fn news_screen_list_rows(list: u32, count: i32, manager: u32, filter: u32, k: u32, sel: u32, area: u32, visible: i32, first: u32,
+    row: &mut i32, text_a: &mut [u32; 2], text_b: &mut [u32; 2]) -> u32 {
+    let mut shown = 0u32;
     let mut item = list;
     for _ in 0..count.max(0) {
         news_write_text(item, manager, text_a, 0, 0);
@@ -616,7 +616,7 @@ pub(crate) unsafe fn news_screen_list_rows(list: usize, count: i32, manager: usi
                 // pointer's upper bytes)
                 let slice = (list as u32 & 0xffff_ff00) | read_u8(item + news_item::DAY_SLICE) as u32;
                 let d = news_item_date(item, &mut shown_date);
-                (exe::date_get_short_weekday_date_string_no_year((d) as usize as *mut u32, JOB_TEXT, 0x7d0, slice) as u32);
+                (exe::date_get_short_weekday_date_string_no_year((d) as u32 as *mut u32, JOB_TEXT, 0x7d0, slice) as u32);
                 NEWS_DATE_FONT_TODAY.read()
             } else {
                 let d = news_item_date(item, &mut shown_date);
@@ -640,10 +640,10 @@ pub(crate) unsafe fn news_screen_list_rows(list: usize, count: i32, manager: usi
                 shown = item;
                 let p = k + 1;
                 while (get_screen_param(p) as i32) > *row {
-                    set_screen_param(p, (get_screen_param(p) as i32 - 1) as isize as usize);
+                    set_screen_param(p, (get_screen_param(p) as i32 - 1) as i32 as u32);
                 }
                 while (get_screen_param(p) as i32) + visible - 1 < *row {
-                    set_screen_param(p, (get_screen_param(p) as i32 + 1) as isize as usize);
+                    set_screen_param(p, (get_screen_param(p) as i32 + 1) as i32 as u32);
                 }
             } else {
                 tel28_crt()(JOB_TEXT, 0xa694f4, text_a[0]); // "   %s"
@@ -660,7 +660,7 @@ pub(crate) unsafe fn news_screen_list_rows(list: usize, count: i32, manager: usi
 /// menu bar, Back/Next and the unread count (parameter 6).
 /// Original: part of `news_screens_build_news_screen` (0x7881e0, news_screens.cpp).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe fn news_screen_lower(top: i32, bottom: i32, manager: usize, filter: usize, shown: usize, weights: u32, text_a: &mut [usize; 2], data: &mut u32, reset: u32) {
+pub(crate) unsafe fn news_screen_lower(top: i32, bottom: i32, manager: u32, filter: u32, shown: u32, weights: u32, text_a: &mut [u32; 2], data: &mut u32, reset: u32) {
     let y2 = top + 0x5f;
     let filter_area = tel26_add_area(current_human_display(), [0x195, y2 as u32, 0x28f, (y2 + 0x14) as u32, 2, weights, 1, 0, 2, 0, u32::MAX]);
     tel28_lang()(JOB_TEXT, 0xa694e8); // "Filter :"
@@ -692,8 +692,8 @@ pub(crate) unsafe fn news_screen_lower(top: i32, bottom: i32, manager: usize, fi
         match news_item_action(shown, manager, data) {
             0 => {}
             2 => {
-                let slot = read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize;
-                if read_u16((NEWS_SLOT_REPLY_LOCK as isize + slot * 0x300) as usize) == 0 {
+                let slot = read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32;
+                if read_u16((NEWS_SLOT_REPLY_LOCK as i32 + slot * 0x300) as u32) == 0 {
                     covered!("tel28_3 inbox reply button");
                     let style = if read_u32(read_usize(G_CONFIG) + 4) & NEWS_CONFIG_REPLY_STYLE != 0 { 0x802 } else { 2 };
                     tel26_add_item(current_human_display(), [style, 0x6e, y2 as u32, 0xeb, (y2 + 0x14) as u32, 0, 0, 0x30, job_colour(JOB_COLOUR_317E), job_colour(JOB_COLOUR_317E),
@@ -711,7 +711,7 @@ pub(crate) unsafe fn news_screen_lower(top: i32, bottom: i32, manager: usize, fi
     }
     exe::menubar_build(4, reply);
     tel26_back_next();
-    set_screen_param(6, exe::news_count_unread(read_usize(G_NEWS), manager, 0) as isize as usize);
+    set_screen_param(6, exe::news_count_unread(read_usize(G_NEWS), manager, 0) as i32 as u32);
 }
 
 /// Whether the inbox build would change the game or run only once: a refresh, a reset, no list yet (it allocates
@@ -726,7 +726,7 @@ pub(crate) unsafe fn news_screen_build_changes_game() -> bool {
         return true;
     }
     let (list, count) = (get_screen_param(2), get_screen_param(3) as i32);
-    (0..count.max(0) as usize).any(|i| {
+    (0..count.max(0) as u32).any(|i| {
         let item = list + i * NEWS_ITEM_SIZE;
         read_u32(item + news_item::ID) == sel && read_u32(item + news_item::READ) == 0
     })
@@ -734,23 +734,23 @@ pub(crate) unsafe fn news_screen_build_changes_game() -> bool {
 
 /// The parameters of the send message screen once it is open: 0 = the addressee (a staff record, 0 for all), 1 = a new
 /// 101-byte text buffer, empty, 2 = the news item answered.
-pub(crate) unsafe fn send_message_params(addressee: usize, news_id: u32) {
+pub(crate) unsafe fn send_message_params(addressee: u32, news_id: u32) {
     set_screen_param(0, addressee);
     set_screen_param(1, exe::crt_operator_new(0x65));
-    set_screen_param(2, news_id as usize);
+    set_screen_param(2, news_id as u32);
     write_u8(get_screen_param(1), 0);
 }
 
 /// `ScreenManager::add_text_item` (0x803fd0, thiscall, ret 0x2c): x1, y1, x2, y2, the font, the flags, the style, the
 /// colour, the text, the id and the value; returns eax.
 pub(crate) unsafe fn tel28_text_item(f: [u32; 11]) -> u32 {
-    type TextItem = unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32;
-    let g: TextItem = core::mem::transmute(FN_SCREENMANAGER_ADD_TEXT_ITEM);
+    type TextItem = unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32;
+    let g: TextItem = core::mem::transmute(FN_SCREENMANAGER_ADD_TEXT_ITEM as usize);
     g(G_SCREEN_MANAGER, f[0], f[1], f[2], f[3], f[4], f[5], f[6], f[7], f[8], f[9], f[10])
 }
 
 /// The length of the C string at `s` (the original's `repne scasb`).
-pub(crate) unsafe fn news_strlen(s: usize) -> usize {
+pub(crate) unsafe fn news_strlen(s: u32) -> u32 {
     let mut n = 0;
     while read_u8(s + n) != 0 {
         n += 1;
@@ -760,45 +760,45 @@ pub(crate) unsafe fn news_strlen(s: usize) -> usize {
 
 /// `NewsItem::write_text` (0x77bc80, thiscall, ret 0x10): the headline (`body` 0) or the body of a news item for the
 /// manager into the Text `text`.
-pub(crate) unsafe fn news_write_text(item: usize, manager: usize, text: &mut [usize; 2], body: u32, flag: u32) {
+pub(crate) unsafe fn news_write_text(item: u32, manager: u32, text: &mut [u32; 2], body: u32, flag: u32) {
     exe::newsitem_write_text(item, manager, text.as_mut_ptr(), body, flag);
 }
 
 /// `Text::clear` (0x4afa40, thiscall).
-pub(crate) unsafe fn news_text_clear(text: &mut [usize; 2]) {
+pub(crate) unsafe fn news_text_clear(text: &mut [u32; 2]) {
     exe::text_clear(text.as_mut_ptr());
 }
 
 /// The filter test of the inbox (search_eng 0x806260, cdecl(text, filter, 0)): whether the Text's string matches.
-pub(crate) unsafe fn news_text_matches(text: &[usize; 2], filter: usize) -> bool {
+pub(crate) unsafe fn news_text_matches(text: &[u32; 2], filter: u32) -> bool {
     exe::search_text_contains(text[0], filter, 0) != 0
 }
 
 /// The news item's date (`NewsItem::get_date` 0x789280, thiscall, ret 4) into `out`; returns the date.
-pub(crate) unsafe fn news_item_date(item: usize, out: &mut [u8; 8]) -> usize {
-    exe::newsitem_get_date(item, out.as_mut_ptr() as usize)
+pub(crate) unsafe fn news_item_date(item: u32, out: &mut [u8; 8]) -> u32 {
+    exe::newsitem_get_date(item, out.as_mut_ptr() as u32)
 }
 
 /// The action button of a news item (`NewsItem::get_action_button`, its label in [`JOB_TEXT`], its data in `data`):
 /// 0 none, 2 a reply.
-pub(crate) unsafe fn news_item_action(item: usize, manager: usize, data: &mut u32) -> u8 {
+pub(crate) unsafe fn news_item_action(item: u32, manager: u32, data: &mut u32) -> u8 {
     exe::newsitem_get_action_button(item, manager, JOB_TEXT, 0x7d0, data)
 }
 
 /// "E:\dev\CM3\cm3 00-01\cm3\code\news_screens.cpp", the path the news_screens.cpp error boxes print.
-pub(crate) const NEWS_SCREENS_CPP: usize = 0xa694ac;
+pub(crate) const NEWS_SCREENS_CPP: u32 = 0xa694ac;
 
 /// The placeholder the inbox's filter buffer starts with ("#;.,234-][+-=-"): the build clears a filter holding it.
-pub(crate) const NEWS_FILTER_PLACEHOLDER: usize = 0xa6949c;
+pub(crate) const NEWS_FILTER_PLACEHOLDER: u32 = 0xa6949c;
 
 /// The colours of the inbox list: a read news item (0xae3154) and the open item's date (0xaebdcc) [inference].
-pub(crate) const NEWS_COLOUR_READ: usize = 0xae3154;
+pub(crate) const NEWS_COLOUR_READ: u32 = 0xae3154;
 
-pub(crate) const NEWS_COLOUR_OPEN: usize = 0xaebdcc;
+pub(crate) const NEWS_COLOUR_OPEN: u32 = 0xaebdcc;
 
 /// A word per screen slot (0x300 bytes each) at 0xb74c36: when set, the inbox's reply button is drawn as plain text
 /// and parameter 0x3b raised [inference: a reply already pending for the slot].
-pub(crate) const NEWS_SLOT_REPLY_LOCK: usize = 0xb74c36;
+pub(crate) const NEWS_SLOT_REPLY_LOCK: u32 = 0xb74c36;
 
 /// The game options' flag (+4 of [`G_CONFIG`]) that gives the reply button the 0x800 style [inference].
 pub(crate) const NEWS_CONFIG_REPLY_STYLE: u32 = 0x20000;
@@ -812,10 +812,10 @@ pub(crate) const NEWS_DATE_FONT_OTHER: *const u8 = 0x788a86 as *const u8;
 pub(crate) const NEWS_BODY_X2: *const u32 = 0x78900f as *const u32;
 
 /// A news item's size in the inbox vector (0xdf bytes, `news_item`).
-pub(crate) const NEWS_ITEM_SIZE: usize = 0xdf;
+pub(crate) const NEWS_ITEM_SIZE: u32 = 0xdf;
 
 /// The NewsItem (news.cpp) date: the Date (8 bytes) at +0xcd.
-pub(crate) const NEWS_ITEM_DATE: usize = 0xcd;
+pub(crate) const NEWS_ITEM_DATE: u32 = 0xcd;
 
 /// A local NewsItem buffer (the item is 0xda bytes and more; the originals keep it in frames of 0xe0 bytes and up).
 pub(crate) type TelNewsItem = [u32; 0x40];

@@ -34,7 +34,7 @@ pub(crate) unsafe fn postpone_if_draw_nonzero(n: i32) -> u8 {
 /// (without under-soil heating, up to 15000 places) and 9 (ice; by wind 4 and by 10000 places): a chain of random draws
 /// that returns 0, 5 or 6.
 /// Original: `Weather::check_postponement` (0x923630, weather.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn check_postponement(this: usize, game: usize) -> u8 {
+pub(crate) unsafe extern "thiscall" fn check_postponement(this: u32, game: u32) -> u8 {
     let game = Fixture(game);
     let est = game.stadium();
     if est == 0 || read_usize(est + stadium::CITY) == 0 || read_usize(est + stadium::CAPACITY) == 0 || game.competition().is_null() {
@@ -49,7 +49,7 @@ pub(crate) unsafe extern "thiscall" fn check_postponement(this: usize, game: usi
         return 0;
     }
     if (0..0x23).contains(&k) {
-        let e = k as usize * 0x48;
+        let e = k as u32 * 0x48;
         let end = read_i16(G_LEAGUE_WORLD_CUP_END_DATE + e);
         let year = read_u16(0xb63d9b + e);
         let day = read_i16(G_CURRENT_DATE);
@@ -82,7 +82,7 @@ pub(crate) unsafe extern "thiscall" fn check_postponement(this: usize, game: usi
     // simplification: the original writes the weather into the slot of its own argument; if the weather is not written (no regions), what remains are the
     // bytes of the game pointer, as here.
     let mut cl = game.addr() as u32;
-    exe::weather_get_match_weather(this, &mut cl as *mut u32 as usize, game);
+    exe::weather_get_match_weather(this, &mut cl as *mut u32 as u32, game);
     let [vento, chuva, temp, _] = cl.to_le_bytes();
     let temp = temp as i8;
     let est = game.stadium();
@@ -174,7 +174,7 @@ pub(crate) unsafe extern "thiscall" fn check_postponement(this: usize, game: usi
 /// (+0); a B club with an A partner (`exe::club_get_linked_b_team` with the returned byte 0): the A one's. Null club: the error box
 /// (`finance.CPP 8373`) and 0.
 /// Original: `FinanceTable::get_club_finance` (0x5a0590, finance.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn get_club_finance(this: usize, club: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn get_club_finance(this: u32, club: u32) -> u32 {
     if club == 0 {
         show_error_at(0x9c8784, 0x20b5); // finance.CPP
         return 0;
@@ -185,14 +185,14 @@ pub(crate) unsafe extern "thiscall" fn get_club_finance(this: usize, club: usize
     if p != 0 && eh_a == 0 {
         c = p;
     }
-    read_usize(this).wrapping_add((read_usize(c) as u32).wrapping_mul(0x167) as usize)
+    read_usize(this).wrapping_add((read_usize(c) as u32).wrapping_mul(0x167) as u32)
 }
 
 /// City's weather region record ([this] + r x 0x6e) if 0 <= r < [this+8].
-pub(crate) unsafe fn weather_region(this: usize, city: usize) -> Option<usize> {
+pub(crate) unsafe fn weather_region(this: u32, city: u32) -> Option<u32> {
     let r = read_i32(city + city::WEATHER);
     if r >= 0 && r < read_i32(this + 8) {
-        Some(read_usize(this).wrapping_add(r as usize * 0x6e))
+        Some(read_usize(this).wrapping_add(r as u32 * 0x6e))
     } else {
         None
     }
@@ -214,12 +214,12 @@ pub(crate) unsafe fn weather_region(this: usize, city: usize) -> Option<usize> {
 /// band 2. s[2] = the temperature (`exe::weather_get_temperature`); below zero, the rain becomes snow/ice: 1 → 6, 2 and
 /// 3 → 6/7/8 and 5 → 8/7/9 by the city's wind 0/1/other.
 /// Original: `Weather::get_match_weather` (0x923010, weather.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn get_match_weather(this: usize, s: *mut u8, game: usize) {
+pub(crate) unsafe extern "thiscall" fn get_match_weather(this: u32, s: *mut u8, game: u32) {
     let game = Fixture(game);
     if read_usize(this) == 0 || read_usize(this + 8) == 0 {
         return;
     }
-    let mut cid = 0usize;
+    let mut cid = 0u32;
     if !game.is_null() {
         let est = Stadium(game.stadium());
         if !est.is_null() {
@@ -266,8 +266,8 @@ pub(crate) unsafe extern "thiscall" fn get_match_weather(this: usize, s: *mut u8
     } else {
         read_i16(G_CURRENT_DATE)
     };
-    let limit = |o: usize| read_i16(reg + o);
-    let p: usize = if day < limit(weather_region::PERIOD_START_DAY) {
+    let limit = |o: u32| read_i16(reg + o);
+    let p: u32 = if day < limit(weather_region::PERIOD_START_DAY) {
         3
     } else if day < limit(0x31) {
         0
@@ -284,8 +284,8 @@ pub(crate) unsafe extern "thiscall" fn get_match_weather(this: usize, s: *mut u8
         2
     } else {
         let per = reg + 19 * p;
-        let lim = |o: usize| read_i8(per + o);
-        let leitura = |k: usize| read_i8(cidades.wrapping_add(read_usize(cid).wrapping_mul(4)) + k);
+        let lim = |o: u32| read_i8(per + o);
+        let leitura = |k: u32| read_i8(cidades.wrapping_add(read_usize(cid).wrapping_mul(4)) + k);
         let a = leitura(2);
         *s = if a < lim(0x20) {
             0
@@ -366,7 +366,7 @@ pub(crate) unsafe extern "thiscall" fn get_match_weather(this: usize, s: *mut u8
 /// % 7 + 22; 5: x % 6 + 29; 6: x % 6 + 35; other: −100. A match in the evening slot (`.time_slice()` = 2): below 10, −
 /// 2; otherwise × 0.8 truncated. (It reads the match's `.time_slice()` even without a match, as the original does.)
 /// Original: `Weather::get_temperature` (0x9232c0, weather.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn get_temperature(_this: usize, band: u32, game: usize) -> u8 {
+pub(crate) unsafe extern "thiscall" fn get_temperature(_this: u32, band: u32, game: u32) -> u8 {
     let game = Fixture(game);
     let f = band as u8 as i8 as i32;
     let d: i32 = if !game.is_null() {
@@ -405,7 +405,7 @@ pub(crate) unsafe extern "thiscall" fn get_temperature(_this: usize, band: u32, 
 /// below 1 degree, rain 1 and 8: 2, 0x10 or 1; rain 9: 2, 1 or 0x20/1; no rain at 29 degrees or more: 0x40 or 4;
 /// otherwise 0.
 /// Original: `Weather::get_pitch_condition` (0x923970, weather.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn get_pitch_condition(_this: usize, clima: *const u8, game: usize) -> u8 {
+pub(crate) unsafe extern "thiscall" fn get_pitch_condition(_this: u32, clima: *const u8, game: u32) -> u8 {
     let game = Fixture(game);
     if game.is_null() {
         return 0;
@@ -474,7 +474,7 @@ pub(crate) unsafe extern "thiscall" fn get_pitch_condition(_this: usize, clima: 
 }
 
 /// Next line of the file into buf (utils read_config_line `exe::utils_read_config_line`); 0 at end.
-pub(crate) unsafe fn read_config_line(f: usize, buf: *mut u8) -> i32 {
+pub(crate) unsafe fn read_config_line(f: u32, buf: *mut u8) -> i32 {
     exe::utils_read_config_line(f, buf)
 }
 
@@ -486,14 +486,14 @@ pub(crate) unsafe fn read_config_line(f: usize, buf: *mut u8) -> i32 {
 /// become (reading + random(100)) × 0.5 truncated, clamped to 0..100; random(10) zero gives the new wind (+3) =
 /// random(3).
 /// Original: `Weather::update_city_weather` (0x922ee0, weather.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn update_city_weather(this: usize) {
+pub(crate) unsafe extern "thiscall" fn update_city_weather(this: u32) {
     if read_usize(this + 4) == 0 || read_usize(G_CITY_COUNT) as i32 <= 0 {
         return;
     }
     covered!("cpt_5 weather of the day");
-    let mut i = 0usize;
+    let mut i = 0u32;
     loop {
-        for k in 0..3usize { // cpt5: as três medidas
+        for k in 0..3u32 { // cpt5: as três medidas
             let p = read_usize(this + 4) + i * 4 + k;
             let r = friendly_random(100);
             write_u8(p, ftol((r as i16 as i32 + read_i8(p) as i32) as f64 * read_f64(rdata::F64_0_5)) as u8);
@@ -527,8 +527,8 @@ pub(crate) unsafe extern "thiscall" fn update_city_weather(this: usize) {
 /// (`exe::weather_read_region_period`) at +0x1e, +0x31, +0x44 and +0x57. Returns 1 if it read everything (only al, as
 /// in the original).
 /// Original: `Weather::read_region` (0x922c40, weather.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn read_region(this: usize, f: usize, region: usize) -> u8 {
-    let read: unsafe extern "C" fn(*const u8, usize, ...) -> i32 = core::mem::transmute(FN_946FD8);
+pub(crate) unsafe extern "thiscall" fn read_region(this: u32, f: u32, region: u32) -> u8 {
+    let read: unsafe extern "C" fn(*const u8, u32, ...) -> i32 = core::mem::transmute(FN_946FD8 as usize);
     covered!("cpt_5 weather region");
     let mut row = [0u8; 2000];
     if read_config_line(f, row.as_mut_ptr()) == 0 {
@@ -555,8 +555,8 @@ pub(crate) unsafe extern "thiscall" fn read_region(this: usize, f: usize, region
 /// with all 19 read, the period (0x13 bytes) receives the day (word at +0) and the next 17 bytes (+2..+0x12). Returns 1
 /// if read (only al).
 /// Original: `Weather::read_region_period` (0x922d20, weather.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn read_region_period(_this: usize, f: usize, period: usize) -> u8 {
-    let read: unsafe extern "C" fn(*const u8, usize, ...) -> i32 = core::mem::transmute(FN_946FD8);
+pub(crate) unsafe extern "thiscall" fn read_region_period(_this: u32, f: u32, period: u32) -> u8 {
+    let read: unsafe extern "C" fn(*const u8, u32, ...) -> i32 = core::mem::transmute(FN_946FD8 as usize);
     if f == 0 {
         show_error_at(0xad4dec, 0xea);
         return 0;
@@ -577,8 +577,8 @@ pub(crate) unsafe extern "thiscall" fn read_region_period(_this: usize, f: usize
         return 0;
     }
     write_u16(period, v[0] as u16);
-    for k in 1..18usize {
-        write_u8(period + 1 + k, v[k] as u8);
+    for k in 1..18u32 {
+        write_u8(period + 1 + k, v[k as usize] as u8);
     }
     1
 }
@@ -596,8 +596,8 @@ pub(crate) unsafe extern "thiscall" fn read_region_period(_this: usize, f: usize
 /// random(100)) × 0.5) and the wind (random(3)). Closes the file (`exe::crt_fclose`). The errors (file, line, count,
 /// memory) give the "Error" box of weather.cpp and the game stops.
 /// Original: `Weather::load_config` (0x922810, weather.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn load_config(this: usize) {
-    let read: unsafe extern "C" fn(*const u8, usize, ...) -> i32 = core::mem::transmute(FN_946FD8);
+pub(crate) unsafe extern "thiscall" fn load_config(this: u32) {
+    let read: unsafe extern "C" fn(*const u8, u32, ...) -> i32 = core::mem::transmute(FN_946FD8 as usize);
     let f = exe::crt_fopen(exe::utils_build_file_path(0x9b5348, 0xad4e18), 0x9899fc);
     if f == 0 {
         fatal_error_at(0xad4dec, 0x68);
@@ -621,7 +621,7 @@ pub(crate) unsafe extern "thiscall" fn load_config(this: usize) {
     }
     let mut i = 0i32;
     while i < read_i32(this + 8) {
-        if exe::weather_read_region(this, f, read_usize(this) + i as usize * 0x6e) == 0 {
+        if exe::weather_read_region(this, f, read_usize(this) + i as u32 * 0x6e) == 0 {
             if i == 0 {
                 fatal_error_at(0xad4dec, 0x92);
             }
@@ -629,10 +629,10 @@ pub(crate) unsafe extern "thiscall" fn load_config(this: usize) {
         }
         i += 1;
     }
-    let mut k = 0usize;
+    let mut k = 0u32;
     while (k as i32) < read_i32(G_CITY_COUNT) {
         covered!("cpt_7 initial weather");
-        for j in 0..3usize {
+        for j in 0..3u32 {
             let a = friendly_random(100);
             let b = friendly_random(100); // cpt7: the second random draw of the measure
             write_u8(read_usize(this + 4) + k * 4 + j, ftol(a.wrapping_add(b) as f64 * read_f64(rdata::F64_0_5)) as u8);
@@ -647,7 +647,7 @@ pub(crate) unsafe extern "thiscall" fn load_config(this: usize) {
 /// Posts the news that a league match was postponed (kind 2), for the managers of both clubs, from the match day's
 /// set-up (`set_up_the_day`) when `Weather::check_postponement` stops the match: `post_weather_news`.
 /// Original: `Weather::post_postponed_news` (0x923cc0, weather.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn post_postponed_news(_this: usize, fixture: usize, reason: u32) {
+pub(crate) unsafe extern "thiscall" fn post_postponed_news(_this: u32, fixture: u32, reason: u32) {
     covered!("sx22_1 postponed news");
     post_weather_news(2, fixture, reason);
 }
@@ -655,7 +655,7 @@ pub(crate) unsafe extern "thiscall" fn post_postponed_news(_this: usize, fixture
 /// Posts the news that a league match was abandoned (kind 0x2a), for the managers of both clubs, from the end of the
 /// match day (`close_day_match`): `post_weather_news`.
 /// Original: `Weather::post_abandoned_news` (0x924050, weather.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn post_abandoned_news(_this: usize, fixture: usize, reason: u32) {
+pub(crate) unsafe extern "thiscall" fn post_abandoned_news(_this: u32, fixture: u32, reason: u32) {
     covered!("sx22_1 abandoned news");
     post_weather_news(0x2a, fixture, reason);
 }
@@ -669,7 +669,7 @@ pub(crate) unsafe extern "thiscall" fn post_abandoned_news(_this: usize, fixture
 /// Defect of the original: with none of the three bits the body formats nothing, so the text is whatever the shared
 /// buffer 0xde1f64 last held.
 /// Original: `weather_write_postponed_news_text` (0x923dd0, weather.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn write_postponed_news_text(_this: usize, news: usize, full: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn write_postponed_news_text(_this: u32, news: u32, full: u32, out: u32) {
     if full == 0 {
         weather_news_headline(news, out, 0xad5220); // sx22_1: "<home> vs <away> <league> match postponed"
         return;
@@ -689,20 +689,20 @@ pub(crate) unsafe extern "thiscall" fn write_postponed_news_text(_this: usize, n
 }
 
 /// Comparer for `post_postponed_news`: only the original (it posts the news).
-pub(crate) unsafe extern "thiscall" fn compare_post_postponed_news(this: usize, fixture: usize, reason: u32) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, u32)>(IDX_POST_POSTPONED_NEWS)(this, fixture, reason)
+pub(crate) unsafe extern "thiscall" fn compare_post_postponed_news(this: u32, fixture: u32, reason: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_POST_POSTPONED_NEWS as u32)(this, fixture, reason)
 }
 
 /// Comparer for `write_postponed_news_text`: side by side into two Texts (`compare_text_writer`).
-pub(crate) unsafe extern "thiscall" fn compare_write_postponed_news_text(this: usize, news: usize, full: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_POSTPONED_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_postponed_news_text(this: u32, news: u32, full: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_POSTPONED_NEWS_TEXT as u32);
     compare_text_writer(out, || o(this, news, full, out), |t| write_postponed_news_text(this, news, full, t),
         || format!("write_postponed_news_text(news {:#x}, full {})", news, full));
 }
 
 /// Comparer for `post_abandoned_news`: only the original (it posts the news).
-pub(crate) unsafe extern "thiscall" fn compare_post_abandoned_news(this: usize, fixture: usize, reason: u32) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, u32)>(IDX_POST_ABANDONED_NEWS)(this, fixture, reason)
+pub(crate) unsafe extern "thiscall" fn compare_post_abandoned_news(this: u32, fixture: u32, reason: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_POST_ABANDONED_NEWS as u32)(this, fixture, reason)
 }
 
 /// Writes the headline or the body of the abandoned match news (slots: 0 home club, 1 away club, 2 competition, 3 the
@@ -713,7 +713,7 @@ pub(crate) unsafe extern "thiscall" fn compare_post_abandoned_news(this: usize, 
 /// water-logged condition of the pitch", otherwise "was abandoned and will be replayed at a later date"; then the links
 /// of both clubs (`weather_news_body`).
 /// Original: `weather_write_abandoned_news_text` (0x924160, weather.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn write_abandoned_news_text(_this: usize, news: usize, full: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn write_abandoned_news_text(_this: u32, news: u32, full: u32, out: u32) {
     if full == 0 {
         weather_news_headline(news, out, 0xad55f4); // "<home> vs <away> <league> match abandoned"
         return;
@@ -734,7 +734,7 @@ pub(crate) unsafe extern "thiscall" fn write_abandoned_news_text(_this: usize, n
 
 /// Frees the weather's two tables (+0 and +4, each with the C runtime's `free` when not null) and clears both pointers.
 /// Original: `Weather::~Weather` (0x9227d0, weather.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn weather_free_tables(this: usize) {
+pub(crate) unsafe extern "thiscall" fn weather_free_tables(this: u32) {
     for table in [this, this + 4] {
         let p = read_usize(table);
         if p != 0 {
@@ -745,15 +745,15 @@ pub(crate) unsafe extern "thiscall" fn weather_free_tables(this: usize) {
 }
 
 /// Comparer for `write_abandoned_news_text`: side by side into two Texts (`compare_text_writer`).
-pub(crate) unsafe extern "thiscall" fn compare_write_abandoned_news_text(this: usize, news: usize, full: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_ABANDONED_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_abandoned_news_text(this: u32, news: u32, full: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_ABANDONED_NEWS_TEXT as u32);
     compare_text_writer(out, || o(this, news, full, out), |t| write_abandoned_news_text(this, news, full, t),
         || format!("write_abandoned_news_text(news {:#x}, full {})", news, full));
 }
 
 /// Comparer for `weather_free_tables`: only the original (it frees); both pointers end null.
-pub(crate) unsafe extern "thiscall" fn compare_weather_free_tables(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_WEATHER_FREE_TABLES)(this);
+pub(crate) unsafe extern "thiscall" fn compare_weather_free_tables(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_WEATHER_FREE_TABLES as u32)(this);
     SCOREBOARD.record(read_usize(this) == 0 && read_usize(this + 4) == 0,
         || format!("weather_free_tables({:#x}): tables {:#x} {:#x}", this, read_usize(this), read_usize(this + 4)));
 }
@@ -762,7 +762,7 @@ pub(crate) unsafe extern "thiscall" fn compare_weather_free_tables(this: usize) 
 /// fixture or before the news date (`G_GAME_START_DATE`: the year unsigned, then the day signed). The local news item
 /// holds the home club's id (slot 0), the away club's (1), the competition's (2) and the reason bits (3, the signed
 /// byte), and goes to the managers of the home club and then of the away club.
-pub(crate) unsafe fn post_weather_news(kind: u32, fixture: usize, reason: u32) {
+pub(crate) unsafe fn post_weather_news(kind: u32, fixture: u32, reason: u32) {
     let game = Fixture(fixture);
     if game.is_null() {
         return;
@@ -774,7 +774,7 @@ pub(crate) unsafe fn post_weather_news(kind: u32, fixture: usize, reason: u32) {
         return;
     }
     let mut local = [0u32; 0x38]; // the local news item (0xe0 bytes)
-    let n = local.as_mut_ptr() as usize;
+    let n = local.as_mut_ptr() as u32;
     exe::new_newsitem(n, kind, 0);
     exe::newsitem_set_slot(n, 0, read_u32(game.home_club().addr())); // the record's id (+0)
     exe::newsitem_set_slot(n, 1, read_u32(game.away_club().addr()));
@@ -787,7 +787,7 @@ pub(crate) unsafe fn post_weather_news(kind: u32, fixture: usize, reason: u32) {
 /// The headline of a weather news item ("<home> vs <away> <league> match postponed/abandoned", `format`): the clubs'
 /// short names and the competition's name, each with its gender byte, into the shared buffer and then the text. The
 /// headline links nothing.
-pub(crate) unsafe fn weather_news_headline(news: usize, out: usize, format: usize) {
+pub(crate) unsafe fn weather_news_headline(news: u32, out: u32, format: u32) {
     let s: [u32; 3] = awol_news_slots(news);
     let (home, away, comp) = weather_news_parties(s[0], s[1], s[2]);
     let (h, a) = (home.addr(), away.addr());
@@ -800,7 +800,7 @@ pub(crate) unsafe fn weather_news_headline(news: usize, out: usize, format: usiz
 /// The body of a weather news item: with a `format` ("The <league> match between <home> and <away> has been ..."), the
 /// competition's and the clubs' long names with their gender bytes into the shared buffer; the text takes the buffer
 /// (without a format, whatever it last held) and links the home club and the away club (long names).
-pub(crate) unsafe fn weather_news_body(s: [u32; 4], out: usize, format: Option<usize>) {
+pub(crate) unsafe fn weather_news_body(s: [u32; 4], out: u32, format: Option<u32>) {
     let (home, away, comp) = weather_news_parties(s[0], s[1], s[2]);
     let (h, a) = (home.addr(), away.addr());
     if let Some(f) = format {
@@ -814,13 +814,13 @@ pub(crate) unsafe fn weather_news_body(s: [u32; 4], out: usize, format: Option<u
 }
 
 /// The clubs and the competition of a weather news item from its slots 0 (home club id), 1 (away) and 2 (competition).
-pub(crate) unsafe fn weather_news_parties(home: u32, away: u32, comp: u32) -> (Club, Club, usize) {
-    let competition = read_usize(G_CLUB_COMP_TABLE).wrapping_add((comp as usize).wrapping_mul(0x6b)); // 107-byte records
-    (club_at(home as i32 as isize), club_at(away as i32 as isize), competition)
+pub(crate) unsafe fn weather_news_parties(home: u32, away: u32, comp: u32) -> (Club, Club, u32) {
+    let competition = read_usize(G_CLUB_COMP_TABLE).wrapping_add((comp as u32).wrapping_mul(0x6b)); // 107-byte records
+    (club_at(home as i32 as i32), club_at(away as i32 as i32), competition)
 }
 
 /// A gender byte of a name as the language table's `{}` reads it (sign-extended).
-pub(crate) unsafe fn weather_news_gender(at: usize) -> u32 {
+pub(crate) unsafe fn weather_news_gender(at: u32) -> u32 {
     read_i8(at) as i32 as u32
 }
 
@@ -835,13 +835,13 @@ pub(crate) unsafe fn weather_news_gender(at: usize) -> u32 {
 /// Defect of the original: an invalid wind (above 4 or negative) writes "Invalid Wind: %d" into the temperature buffer,
 /// which the temperature then overwrites, and leaves the wind text as the stack held it (here empty).
 /// Original: `weather_format_description` (0x9233a0, weather.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn weather_format_description(_this: usize, out: usize, weather: usize) {
+pub(crate) unsafe extern "thiscall" fn weather_format_description(_this: u32, out: u32, weather: u32) {
     let fmt = news_text_format();
     let crt = background_sprintf();
     let mut rain = [0u8; 0x1f4];
     let mut wind = [0u8; 0x1f4];
     let mut temperature = [0u8; 0x1f4];
-    let (rp, wp, tp) = (rain.as_mut_ptr() as usize, wind.as_mut_ptr() as usize, temperature.as_mut_ptr() as usize);
+    let (rp, wp, tp) = (rain.as_mut_ptr() as u32, wind.as_mut_ptr() as u32, temperature.as_mut_ptr() as u32);
     let wind_word = match read_i8(weather) { // +0: the wind
         1 => 0xad4f54, // "Breezy"
         2 => 0xad4f4c, // "Gusty"
@@ -887,7 +887,7 @@ pub(crate) unsafe extern "thiscall" fn weather_format_description(_this: usize, 
 /// "Water-logged", 0x10 "Frozen", 0x20 "Snowy", 0x40 "Hard"; 0 and any other value "Normal" (the two commented lines
 /// take the empty string).
 /// Original: `pitch_condition_text` (0x923b60, weather.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn pitch_condition_text(_this: usize, out: usize, condition: u32) {
+pub(crate) unsafe extern "thiscall" fn pitch_condition_text(_this: u32, out: u32, condition: u32) {
     let fmt = news_text_format();
     match condition as i8 {
         1 => fmt(out, 0xad4fac), // "Muddy"
@@ -903,24 +903,24 @@ pub(crate) unsafe extern "thiscall" fn pitch_condition_text(_this: usize, out: u
 
 /// Comparer for `weather_format_description`: the original into `out`, the copy into a local buffer, the texts equal.
 /// An invalid wind is not compared (the original's wind text is stack garbage).
-pub(crate) unsafe extern "thiscall" fn compare_weather_format_description(this: usize, out: usize, weather: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_WEATHER_FORMAT_DESCRIPTION)(this, out, weather);
+pub(crate) unsafe extern "thiscall" fn compare_weather_format_description(this: u32, out: u32, weather: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_WEATHER_FORMAT_DESCRIPTION as u32)(this, out, weather);
     if read_u8(weather) > 4 {
         return;
     }
     let mut mine = [0u8; 0x600];
-    weather_format_description(this, mine.as_mut_ptr() as usize, weather);
-    let (o, r) = (c_string_bytes(out), c_string_bytes(mine.as_ptr() as usize));
+    weather_format_description(this, mine.as_mut_ptr() as u32, weather);
+    let (o, r) = (c_string_bytes(out), c_string_bytes(mine.as_ptr() as u32));
     SCOREBOARD.record(o == r, || format!("weather_format_description(weather {:02x?}) original {:?} rust {:?}",
         core::slice::from_raw_parts(weather as *const u8, 3), String::from_utf8_lossy(&o), String::from_utf8_lossy(&r)));
 }
 
 /// Comparer for `pitch_condition_text`: the original into `out`, the copy into a local buffer, the texts equal.
-pub(crate) unsafe extern "thiscall" fn compare_pitch_condition_text(this: usize, out: usize, condition: u32) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, u32)>(IDX_PITCH_CONDITION_TEXT)(this, out, condition);
+pub(crate) unsafe extern "thiscall" fn compare_pitch_condition_text(this: u32, out: u32, condition: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_PITCH_CONDITION_TEXT as u32)(this, out, condition);
     let mut mine = [0u8; 0x400];
-    pitch_condition_text(this, mine.as_mut_ptr() as usize, condition);
-    let (o, r) = (c_string_bytes(out), c_string_bytes(mine.as_ptr() as usize));
+    pitch_condition_text(this, mine.as_mut_ptr() as u32, condition);
+    let (o, r) = (c_string_bytes(out), c_string_bytes(mine.as_ptr() as u32));
     SCOREBOARD.record(o == r, || format!("pitch_condition_text({:#x}) original {:?} rust {:?}", condition as i8, String::from_utf8_lossy(&o),
         String::from_utf8_lossy(&r)));
 }
@@ -929,7 +929,7 @@ pub(crate) unsafe extern "thiscall" fn compare_pitch_condition_text(this: usize,
 /// count (+8), the regions (+0) and the city table (+4) zeroed, and the regions and the cities' weather from
 /// CM3_DATA\weather.cfg (`load_config`). Returns this.
 /// Original: `Weather::Weather` (0x9226c0, weather.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn new_weather(this: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn new_weather(this: u32) -> u32 {
     find_game_cd(0x9226fe, 0x922741);
     write_u32(this + 8, 0); // +8: the region count
     write_u32(this, 0); // +0: the regions
@@ -941,8 +941,8 @@ pub(crate) unsafe extern "thiscall" fn new_weather(this: usize) -> usize {
 
 /// Comparer for `new_weather`: only the original runs (it reads weather.cfg and draws each city's weather); the regions,
 /// the city table and the region count must be there.
-pub(crate) unsafe extern "thiscall" fn compare_new_weather(this: usize) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize) -> usize>(IDX_NEW_WEATHER)(this);
+pub(crate) unsafe extern "thiscall" fn compare_new_weather(this: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_NEW_WEATHER as u32)(this);
     SCOREBOARD.record(r == this && read_usize(this) != 0 && read_usize(this + 4) != 0 && read_i32(this + 8) > 0,
         || format!("new_weather: regions {:#x}, cities {:#x}, {} regions", read_usize(this), read_usize(this + 4), read_i32(this + 8)));
     r

@@ -1,7 +1,7 @@
 use super::*;
 
 /// The two match event file names in CM3_TEMP (human or computer).
-pub(crate) fn match_event_files(human: bool) -> (usize, usize) {
+pub(crate) fn match_event_files(human: bool) -> (u32, u32) {
     if human { (0xa15a8c, 0xa15a78) } else { (0xa15a60, 0xa15a48) }
 }
 
@@ -9,23 +9,23 @@ pub(crate) fn match_event_files(human: bool) -> (usize, usize) {
 /// or computer) in CM3_TEMP; header version 1, number, count; with both full (2500), recreates the oldest. In `desc`:
 /// position, count, number, human
 /// Original: `record_events` (0x6d98b0, match_events.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn record_events(e: usize, desc: *mut u32, human: u8) -> u8 {
+pub(crate) unsafe extern "thiscall" fn record_events(e: u32, desc: *mut u32, human: u8) -> u8 {
     if desc.is_null() {
         return 0;
     }
     let (um, dois) = match_event_files(human != 0);
     let (mut versao, mut how_many, mut numero) = (0i32, 0i32, 0i32);
     let mut ids = [-1i32, -1];
-    let mut aberto = 0usize;
+    let mut aberto = 0u32;
     for (k, name) in [um, dois].into_iter().enumerate() {
         let f = exe::crt_fopen(exe::utils_build_file_path(0x987da0, name), 0x9c7848);
         if f == 0 {
             continue;
         }
         exe::crt_fseek(f, 0, 0);
-        exe::crt_fread((&mut versao) as *mut i32 as usize, 4, 1, f);
-        exe::crt_fread((&mut ids[k]) as *mut i32 as usize, 4, 1, f);
-        exe::crt_fread((&mut how_many) as *mut i32 as usize, 4, 1, f);
+        exe::crt_fread((&mut versao) as *mut i32 as u32, 4, 1, f);
+        exe::crt_fread((&mut ids[k]) as *mut i32 as u32, 4, 1, f);
+        exe::crt_fread((&mut how_many) as *mut i32 as u32, 4, 1, f);
         numero = ids[k];
         if versao != 1 {
             show_error_at(0xa159b0, if k == 0 { 0xb5c } else { 0xb7b });
@@ -51,12 +51,12 @@ pub(crate) unsafe extern "thiscall" fn record_events(e: usize, desc: *mut u32, h
         versao = 1;
         covered!("events new file");
         how_many = 0;
-        let r = *(G_MATCH_STATS as *const usize) + match_stats::EVENT_FILE_NUMBER;
+        let r = *(G_MATCH_STATS as *const u32) + match_stats::EVENT_FILE_NUMBER;
         numero = *(r as *const i32) + 1;
         *(r as *mut i32) = numero;
-        exe::crt_fwrite(&versao as *const i32 as usize, 4, 1, f);
-        exe::crt_fwrite(&numero as *const i32 as usize, 4, 1, f);
-        exe::crt_fwrite(&how_many as *const i32 as usize, 4, 1, f);
+        exe::crt_fwrite(&versao as *const i32 as u32, 4, 1, f);
+        exe::crt_fwrite(&numero as *const i32 as u32, 4, 1, f);
+        exe::crt_fwrite(&how_many as *const i32 as u32, 4, 1, f);
         f
     };
     exe::crt_fseek(f, 0, 2);
@@ -68,7 +68,7 @@ pub(crate) unsafe extern "thiscall" fn record_events(e: usize, desc: *mut u32, h
     let r = exe::crt_fwrite(e + match_events_fields::ENTRIES, 0xe, *((e + 6) as *const i16) as i32 as u32, f);
     how_many += 1;
     exe::crt_fseek(f, 8, 0);
-    exe::crt_fwrite(&how_many as *const i32 as usize, 4, 1, f);
+    exe::crt_fwrite(&how_many as *const i32 as u32, 4, 1, f);
     exe::crt_fclose(f);
     (r != 0) as u8
 }
@@ -79,7 +79,7 @@ pub(crate) unsafe extern "thiscall" fn record_events(e: usize, desc: *mut u32, h
 /// `match_events_fields::ENTRIES` of record `e` (+6 = count): looks for the file with the number (version 1, otherwise
 /// error 0xbf6/0xc11, with the file left open as in the original). Returns whether it read them.
 /// Original: `read_events` (0x6d9c40, match_events.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn read_events(e: usize, desc: *const u32) -> u8 {
+pub(crate) unsafe extern "thiscall" fn read_events(e: u32, desc: *const u32) -> u8 {
     if desc.is_null() {
         return 0;
     }
@@ -93,8 +93,8 @@ pub(crate) unsafe extern "thiscall" fn read_events(e: usize, desc: *const u32) -
             }
             return 0;
         }
-        exe::crt_fread(&mut versao as *mut i32 as usize, 4, 1, f);
-        exe::crt_fread(&mut numero as *mut i32 as usize, 4, 1, f);
+        exe::crt_fread(&mut versao as *mut i32 as u32, 4, 1, f);
+        exe::crt_fread(&mut numero as *mut i32 as u32, 4, 1, f);
         if versao != 1 {
             // as in the original: the file stays open
             show_error_at(0xa159b0, if k == 0 { 0xbf6 } else { 0xc11 });
@@ -117,8 +117,8 @@ pub(crate) unsafe extern "thiscall" fn read_events(e: usize, desc: *const u32) -
 // own comparison, validated by the career (Rust x original).
 
 /// Like show_error_at (error box at file/line), then cleanup and exit(-1) like the original.
-pub(crate) unsafe fn fatal_error_at(file: usize, row: u32) -> ! {
-    let exit: unsafe extern "C" fn(i32) -> ! = core::mem::transmute(FN_CRT_EXIT);
+pub(crate) unsafe fn fatal_error_at(file: u32, row: u32) -> ! {
+    let exit: unsafe extern "C" fn(i32) -> ! = core::mem::transmute(FN_CRT_EXIT as usize);
     show_error_at(file, row);
     exe::game_fatal_cleanup();
     exe::shared_noop_ret0_5a8f60();
@@ -143,16 +143,16 @@ pub(crate) unsafe fn fatal_error_at(file: usize, row: u32) -> ! {
 /// the original.
 /// Original: `read_events_cfg` (0x6d9e50, match_events.cpp (~5.2 KB), cdecl).
 pub(crate) unsafe extern "C" fn read_events_cfg() {
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
-    let format_text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
-    const FONTE: usize = 0xa159b0; // match_events.cpp
-    const TABELA: usize = 0xb68788;
-    const FIM: usize = G_MATCH_EVENT_CONFIG_LOADED_FLAG;
-    const BUF: usize = 0xde1f64;
-    let event = |k: i32| TABELA.wrapping_add((k as isize * 0x12) as usize);
-    let sons = |e: usize| read_usize(e + event_type::VARIANTS);
-    let how_many = |e: usize| read_i16(e + event_type::VARIANT_COUNT);
-    let weight = |e: usize| (e + event_type::TOTAL_WEIGHT) as *mut i32;
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
+    let format_text: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
+    const FONTE: u32 = 0xa159b0; // match_events.cpp
+    const TABELA: u32 = 0xb68788;
+    const FIM: u32 = G_MATCH_EVENT_CONFIG_LOADED_FLAG;
+    const BUF: u32 = 0xde1f64;
+    let event = |k: i32| TABELA.wrapping_add((k as i32 * 0x12) as u32);
+    let sons = |e: u32| read_usize(e + event_type::VARIANTS);
+    let how_many = |e: u32| read_i16(e + event_type::VARIANT_COUNT);
+    let weight = |e: u32| (e + event_type::TOTAL_WEIGHT) as *mut i32;
 
     if read_i32(G_MATCH_EVENTS_CONFIG_LANGUAGE) != exe::langlib_get_language() {
         exe::match_events_free_event_tables();
@@ -210,7 +210,7 @@ pub(crate) unsafe extern "C" fn read_events_cfg() {
     // a field up to the comma or the end of the line, into the buffer; returns the last character read
     let field = || {
         let mut c = pula_brancos_e_le();
-        let mut n = 0usize;
+        let mut n = 0u32;
         while c != 0x2c && c != 0xa && c != -1 {
             write_u8(BUF + n, c as u8);
             n += 1;
@@ -220,9 +220,9 @@ pub(crate) unsafe extern "C" fn read_events_cfg() {
         c
     };
     // the whole line (commas included) into an allocated text; unknown `<X` marks warn
-    let text = |row_allocation: u32, row_mark: u32| -> usize {
+    let text = |row_allocation: u32, row_mark: u32| -> u32 {
         let mut c = pula_brancos_e_le();
-        let mut n = 0usize;
+        let mut n = 0u32;
         while c != 0xa && c != -1 {
             write_u8(BUF + n, c as u8);
             n += 1;
@@ -233,8 +233,8 @@ pub(crate) unsafe extern "C" fn read_events_cfg() {
         if t == 0 {
             fatal_error_at(FONTE, row_allocation);
         }
-        core::ptr::copy_nonoverlapping(BUF as *const u8, t as *mut u8, n + 1);
-        let mut i = 0usize;
+        core::ptr::copy_nonoverlapping(BUF as *const u8, t as *mut u8, (n + 1) as usize);
+        let mut i = 0u32;
         while read_u8(t + i) != 0 {
             if read_u8(t + i) == b'<' {
                 let x = read_i8(t + i + 1);
@@ -265,7 +265,7 @@ pub(crate) unsafe extern "C" fn read_events_cfg() {
                         format(BUF, 0xa15b38, current);
                         fatal_error_at(FONTE, 0xcdf);
                     }
-                    for j in 0..how_many(e).max(0) as usize {
+                    for j in 0..how_many(e).max(0) as u32 {
                         if read_usize(s + 0x110 * j + event_variant::LIVE_TEXT) == 0 {
                             format(BUF, 0xa15af0, current);
                             fatal_error_at(FONTE, 0xcea);
@@ -280,7 +280,7 @@ pub(crate) unsafe extern "C" fn read_events_cfg() {
                 }
                 let e = event(current);
                 let mut c = 0;
-                for o in 0..8usize { // (without the last one no event ever blanked the older comments still queued: `add_event`)
+                for o in 0..8u32 { // (without the last one no event ever blanked the older comments still queued: `add_event`)
                     c = field();
                     let v = (exe::at_94739c(BUF) as i32) as u8;
                     write_u8(e + o, v);
@@ -313,7 +313,7 @@ pub(crate) unsafe extern "C" fn read_events_cfg() {
                     fatal_error_at(FONTE, 0xd50);
                 }
                 write_usize(e + event_type::VARIANTS, new);
-                let s = new + 0x110 * how_many(e) as usize;
+                let s = new + 0x110 * how_many(e) as u32;
                 field();
                 write_i16(s, (exe::at_94739c(BUF) as i32) as i16);
                 let p = (read_i16(s) as i32).max(*weight(e));
@@ -325,7 +325,7 @@ pub(crate) unsafe extern "C" fn read_events_cfg() {
                 while (c == 0x20 || c == 0xd) && c != -1 {
                     c = exe::at_9469e0(f);
                 }
-                let mut n = 0usize;
+                let mut n = 0u32;
                 while c != 0xa && c != -1 {
                     n += 1;
                     write_u8(s + 3 + n, c as u8);
@@ -343,7 +343,7 @@ pub(crate) unsafe extern "C" fn read_events_cfg() {
             0x47 | 0x67 | 0x52 | 0x72 => {
                 // `G`/`R`: the two texts of the last sound
                 let (o, sem, cheio, ja, alocacao, marca) = if c == 0x47 || c == 0x67 {
-                    (0x108usize, 0xd80, 0xd82, 0xd84, 0xd97, 0xdc3)
+                    (0x108u32, 0xd80, 0xd82, 0xd84, 0xd97, 0xdc3)
                 } else {
                     (0x10c, 0xdcf, 0xdd1, 0xdd3, 0xde6, 0xe12)
                 };
@@ -354,7 +354,7 @@ pub(crate) unsafe extern "C" fn read_events_cfg() {
                 if how_many(e) == 0 {
                     fatal_error_at(FONTE, cheio);
                 }
-                let field_text = (sons(e) as isize + how_many(e) as isize * 0x110 - 0x110 + o as isize) as usize;
+                let field_text = (sons(e) as i32 + how_many(e) as i32 * 0x110 - 0x110 + o as i32) as u32;
                 if read_usize(field_text) != 0 {
                     fatal_error_at(FONTE, ja);
                 }
@@ -383,7 +383,7 @@ pub(crate) unsafe extern "C" fn read_events_cfg() {
             let total = (*weight(e)).wrapping_mul(10);
             core::ptr::write_unaligned(weight(e), total);
             let mut sum = 0i32;
-            for j in 0..how_many(e).max(0) as usize {
+            for j in 0..how_many(e).max(0) as u32 {
                 let s = (sons(e) + 0x110 * j) as *mut i16;
                 *s = (core::ptr::read_unaligned(weight(e)) / *s as i32) as i16;
                 sum += *s as i32;
@@ -414,18 +414,18 @@ pub(crate) unsafe extern "C" fn read_events_cfg() {
 /// length with `strlen` after each token, as the original; without an event, without text or without the requested
 /// segment, 0. An unknown token warns 0xb10.
 /// Original: `event_text` (0x6d8d10, match_events.cpp, stdcall, ret 0x10).
-pub(crate) unsafe extern "stdcall" fn event_text(ev: usize, ctx: usize, comp: i32, variant: u32) -> usize {
+pub(crate) unsafe extern "stdcall" fn event_text(ev: u32, ctx: u32, comp: i32, variant: u32) -> u32 {
     let ctx = MatchRecord(ctx);
-    const BUF: usize = 0xb67ea0;
-    const TEMP: usize = 0xb67dd8;
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
-    let format_text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    const BUF: u32 = 0xb67ea0;
+    const TEMP: u32 = 0xb67dd8;
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
+    let format_text: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     if ev == 0 || ctx.is_null() {
         return 0;
     }
-    let k = (((*(ev as *const u16) & 0x7fff) as i32 - 0x1f40) as i16) as isize;
-    let e = (0xb68788isize + k * 18) as usize;
-    let sons = core::ptr::read_unaligned((e + event_type::VARIANTS) as *const usize);
+    let k = (((*(ev as *const u16) & 0x7fff) as i32 - 0x1f40) as i16) as i32;
+    let e = (0xb68788i32 + k * 18) as u32;
+    let sons = core::ptr::read_unaligned((e + event_type::VARIANTS) as *const u32);
     if sons == 0 {
         return 0;
     }
@@ -434,7 +434,7 @@ pub(crate) unsafe extern "stdcall" fn event_text(ev: usize, ctx: usize, comp: i3
     if *which as i32 > n as i32 - 1 {
         *which = n.wrapping_sub(1);
     }
-    let mut s = core::ptr::read_unaligned((sons as isize + *which as isize * 0x110 + (event_variant::REPORT_TEXT as isize)) as *const usize);
+    let mut s = core::ptr::read_unaligned((sons as i32 + *which as i32 * 0x110 + (event_variant::REPORT_TEXT as i32)) as *const u32);
     if s == 0 {
         return 0;
     }
@@ -463,9 +463,9 @@ pub(crate) unsafe extern "stdcall" fn event_text(ev: usize, ctx: usize, comp: i3
         }
     }
     covered!("event text");
-    let t = |i: i16| *((s as isize + i as isize) as *const u8);
-    let dest = |o: i16| (BUF as isize + o as isize) as usize;
-    let b = |o: usize| *((ev + o) as *const u8);
+    let t = |i: i16| *((s as i32 + i as i32) as *const u8);
+    let dest = |o: i16| (BUF as i32 + o as i32) as u32;
+    let b = |o: u32| *((ev + o) as *const u8);
     let mut pos: i16 = 0;
     let mut out: i16 = 0;
     // the `{...}` prefix right before the mark
@@ -480,10 +480,10 @@ pub(crate) unsafe extern "stdcall" fn event_text(ev: usize, ctx: usize, comp: i3
             let end = pos as i32 - j - 1;
             let mut c = 1i32;
             while c < end {
-                p[(c - 1) as usize] = t((j + c) as i16);
+                p[(c - 1) as u32 as usize] = t((j + c) as i16);
                 c += 1;
             }
-            p[(c - 1) as usize] = 0;
+            p[(c - 1) as u32 as usize] = 0;
         }
     };
     // the `{...}` suffix right after the tag’s `>` (the search starts at `inicio`)
@@ -496,19 +496,19 @@ pub(crate) unsafe extern "stdcall" fn event_text(ev: usize, ctx: usize, comp: i3
         if t(fe + 1) == b'{' || t(fe + 1) == b'[' {
             let mut j = fe + 2;
             while t(j) != b'}' && t(j) != 0 {
-                x[(j - fe - 2) as usize] = t(j);
+                x[(j - fe - 2) as u32 as usize] = t(j);
                 j += 1;
             }
-            x[(j - fe - 2) as usize] = 0;
+            x[(j - fe - 2) as u32 as usize] = 0;
         }
     };
-    let write = |out: i16, r: usize| {
+    let write = |out: i16, r: u32| {
         format(dest(out), 0x991944, r);
     };
-    let em_maiusculas = |out: i16, r: usize| {
+    let em_maiusculas = |out: i16, r: u32| {
         let mut j: i16 = 0;
-        while *((r as isize + j as isize) as *const u8) != 0 {
-            let c = exe::utils_char_to_upper(*((r as isize + j as isize) as *const u8) as i32);
+        while *((r as i32 + j as i32) as *const u8) != 0 {
+            let c = exe::utils_char_to_upper(*((r as i32 + j as i32) as *const u8) as i32);
             *(dest(out + j) as *mut u8) = c;
             j += 1;
         }
@@ -554,7 +554,7 @@ pub(crate) unsafe extern "stdcall" fn event_text(ev: usize, ctx: usize, comp: i3
                         if side != 0xff {
                             exe::match_events_format_player_name(ctx, side as i8 as i32, idx as i8 as i32, name.as_mut_ptr(), 0xc8, 0, 0, 1);
                             sufixo(pos + 3, &mut suf);
-                            let r = exe::langlib_apply_grammar_modifier(name.as_ptr() as usize, 0xad9c64 as *const u8, suf.as_ptr(), 0x64, 0x64);
+                            let r = exe::langlib_apply_grammar_modifier(name.as_ptr() as u32, 0xad9c64 as *const u8, suf.as_ptr(), 0x64, 0x64);
                             if t(pos + 3) == b'C' || t(pos + 3) == b'c' {
                                 em_maiusculas(out, r);
                             } else {
@@ -565,8 +565,8 @@ pub(crate) unsafe extern "stdcall" fn event_text(ev: usize, ctx: usize, comp: i3
                     b'T' | b't' => {
                         let two = t(pos + 2) == b'2';
                         let home = b(6) != 0;
-                        let id = if two == home { *(ctx.addr() as *const usize) } else { *((ctx.addr() + 4) as *const usize) };
-                        let club = Club((*(G_CLUB_TABLE as *const usize)).wrapping_add(id.wrapping_mul(club::SIZE)));
+                        let id = if two == home { *(ctx.addr() as *const u32) } else { *((ctx.addr() + 4) as *const u32) };
+                        let club = Club((*(G_CLUB_TABLE as *const u32)).wrapping_add(id.wrapping_mul(club::SIZE)));
                         prefixo(pos, &mut pre);
                         sufixo(pos + 2, &mut suf);
                         let g = club.short_gender_name() as u32;
@@ -579,7 +579,7 @@ pub(crate) unsafe extern "stdcall" fn event_text(ev: usize, ctx: usize, comp: i3
                     }
                     b'C' | b'c' | b'F' | b'f' => {
                         if comp >= 0 {
-                            let cp = Competition((*(G_CLUB_COMP_TABLE as *const usize)).wrapping_add((comp as usize).wrapping_mul(0x6b)));
+                            let cp = Competition((*(G_CLUB_COMP_TABLE as *const u32)).wrapping_add((comp as u32).wrapping_mul(0x6b)));
                             prefixo(pos, &mut pre);
                             sufixo(pos + 2, &mut suf);
                             let r = if x as u8 == b'C' || x as u8 == b'c' {
@@ -588,7 +588,7 @@ pub(crate) unsafe extern "stdcall" fn event_text(ev: usize, ctx: usize, comp: i3
                             } else {
                                 exe::comp_util_format_comp_stage_round_label(cp, 0, 0x96, 3, text_stage.as_mut_ptr(), 0x7d0);
                                 let g = exe::comp_util_get_label_gender(0, 0, 0x96, 3) as u32;
-                                exe::langlib_apply_grammar_modifier(text_stage.as_ptr() as usize, pre.as_ptr(), suf.as_ptr(), g, g)
+                                exe::langlib_apply_grammar_modifier(text_stage.as_ptr() as u32, pre.as_ptr(), suf.as_ptr(), g, g)
                             };
                             write(out, r);
                         }
@@ -603,13 +603,13 @@ pub(crate) unsafe extern "stdcall" fn event_text(ev: usize, ctx: usize, comp: i3
                     }
                     b'R' | b'r' => {
                         if t(pos + 2) == b'f' {
-                            let fixed = if x as u8 == b'R' { 0xa15a14usize } else { 0xa159e0 };
+                            let fixed = if x as u8 == b'R' { 0xa15a14u32 } else { 0xa159e0 };
                             let referee = ctx.referee_id();
                             if referee <= -1 {
                                 format_text(dest(out), fixed);
                             } else {
                                 let rest = ((b(7) as i8 as i32 + b(5) as i8 as i32 + core::ptr::read_unaligned((ctx.addr() + 4) as *const i32)) % 5) as i8;
-                                let sheet = (*(G_OFFICIAL_TABLE as *const usize)).wrapping_add((referee as usize).wrapping_mul(0x2b));
+                                let sheet = (*(G_OFFICIAL_TABLE as *const u32)).wrapping_add((referee as u32).wrapping_mul(0x2b));
                                 let mode = if exe::langlib_get_language() == 4 && rest == 0 {
                                     1
                                 } else if rest == 0 {
@@ -657,7 +657,7 @@ pub(crate) unsafe extern "stdcall" fn event_text(ev: usize, ctx: usize, comp: i3
                 if t(pos) == 0 {
                     pos -= 1;
                 }
-                let mut l = 0usize;
+                let mut l = 0u32;
                 while *((BUF + l) as *const u8) != 0 {
                     l += 1;
                 }
@@ -699,31 +699,31 @@ pub(crate) unsafe extern "stdcall" fn event_text(ev: usize, ctx: usize, comp: i3
 /// duration (`commentary_queue::SOUND_START_TIMES`, `commentary_queue::SOUND_DURATION` = weight × volume / 100).
 /// Original: `commentate_on_panel` (0x6d7b00, match_events.cpp (~4.4 KB), thiscall, ret 0x20).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn commentate_on_panel(nar: usize, ev: usize, ctx: usize, comp: i32, panel: u32, width: i32, quebrar: u32, font: usize, mode: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn commentate_on_panel(nar: u32, ev: u32, ctx: u32, comp: i32, panel: u32, width: i32, quebrar: u32, font: u32, mode: u32) -> u32 {
     let ctx = MatchRecord(ctx);
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
-    let format_text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
-    const SOM: usize = G_SCREEN_MANAGER;
-    const TABELA: isize = 0xb68788;
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
+    let format_text: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
+    const SOM: u32 = G_SCREEN_MANAGER;
+    const TABELA: i32 = 0xb68788;
 
     if ev == 0 || ctx.is_null() || panel as u16 == 0xffff {
         return 0;
     }
-    let eu = || *(G_SCREEN_MANAGER_CURRENT_SLOT as *const i16) as isize;
-    let goal_crowd_reaction = |n: usize| ((n as isize) + eu() + (commentary_queue::LOOP_CHANNELS as isize)) as *mut u8;
+    let eu = || *(G_SCREEN_MANAGER_CURRENT_SLOT as *const i16) as i32;
+    let goal_crowd_reaction = |n: u32| ((n as i32) + eu() + (commentary_queue::LOOP_CHANNELS as i32)) as *mut u8;
     if *goal_crowd_reaction(nar) != 0xff && exe::screenmanager_is_sound_playing(SOM, *goal_crowd_reaction(nar) as u32) == 0 {
         exe::screenmanager_stop_sound(SOM, *goal_crowd_reaction(nar) as u32);
         *goal_crowd_reaction(nar) = 0xff;
     }
     if *goal_crowd_reaction(nar) == 0xff {
         let p = exe::utils_build_file_path(0x9c382c, 0xa159a0);
-        exe::screenmanager_play_sound(SOM, goal_crowd_reaction(nar) as usize, 2, p, 1);
+        exe::screenmanager_play_sound(SOM, goal_crowd_reaction(nar) as u32, 2, p, 1);
     }
-    let b = |o: usize| *((ev + o) as *const u8);
+    let b = |o: u32| *((ev + o) as *const u8);
     let k = ((*(ev as *const u16) & 0x7fff) as i32 - 0x1f40) as i16;
-    let e = (TABELA + k as isize * 18) as usize;
-    let which = || *((ev + 2) as *const i16) as isize;
-    let sons = || core::ptr::read_unaligned((e + 8) as *const usize);
+    let e = (TABELA + k as i32 * 18) as u32;
+    let which = || *((ev + 2) as *const i16) as i32;
+    let sons = || core::ptr::read_unaligned((e + 8) as *const u32);
     let mut cor1 = [0u8; 4];
     let mut cor2 = [0u8; 4];
 
@@ -733,15 +733,15 @@ pub(crate) unsafe extern "thiscall" fn commentate_on_panel(nar: usize, ev: usize
         if sons() == 0 {
             return 0;
         }
-        if core::ptr::read_unaligned((sons() as isize + which() * 0x110 + (event_variant::LIVE_TEXT as isize)) as *const usize) == 0 {
+        if core::ptr::read_unaligned((sons() as i32 + which() * 0x110 + (event_variant::LIVE_TEXT as i32)) as *const u32) == 0 {
             return 0;
         }
         // the colours of the move’s club (the side’s kit)
         let side = b(6);
-        let mut club_id = if side != 0 { *((ctx.addr() + 4) as *const usize) } else { *(ctx.addr() as *const usize) };
-        let kit = *((ctx.addr() as isize + side as i8 as isize * (match_record::SIDE_SIZE as isize) + (match_record::HOME_KIT as isize)) as *const u8) as u32;
-        exe::database_get_club_kit_colours((*(G_CLUB_TABLE as *const usize)).wrapping_add(club_id.wrapping_mul(club::SIZE)), kit, (cor1.as_mut_ptr()) as *mut u32, (cor2.as_mut_ptr()) as *mut u32);
-        let mut s = core::ptr::read_unaligned((sons() as isize + which() * 0x110 + (event_variant::LIVE_TEXT as isize)) as *const usize);
+        let mut club_id = if side != 0 { *((ctx.addr() + 4) as *const u32) } else { *(ctx.addr() as *const u32) };
+        let kit = *((ctx.addr() as i32 + side as i8 as i32 * (match_record::SIDE_SIZE as i32) + (match_record::HOME_KIT as i32)) as *const u8) as u32;
+        exe::database_get_club_kit_colours((*(G_CLUB_TABLE as *const u32)).wrapping_add(club_id.wrapping_mul(club::SIZE)), kit, (cor1.as_mut_ptr()) as *mut u32, (cor2.as_mut_ptr()) as *mut u32);
+        let mut s = core::ptr::read_unaligned((sons() as i32 + which() * 0x110 + (event_variant::LIVE_TEXT as i32)) as *const u32);
         let v = b(commentary_slot::CURRENT_PART) as i8;
         if v > 0 {
             let mut left = v;
@@ -766,10 +766,10 @@ pub(crate) unsafe extern "thiscall" fn commentate_on_panel(nar: usize, ev: usize
                 return 0;
             }
         }
-        let t = |i: i16| *((s as isize + i as isize) as *const u8);
+        let t = |i: i16| *((s as i32 + i as i32) as *const u8);
         let mut row = [0u8; 0x800];
-        let l = row.as_mut_ptr() as usize;
-        let dest = |o: i16| (l as isize + o as isize) as usize;
+        let l = row.as_mut_ptr() as u32;
+        let dest = |o: i16| (l as i32 + o as i32) as u32;
         let mut pos: i16 = 0;
         let mut out: i16 = 0;
         let prefixo = |pos: i16, p: &mut [u8; 0x100]| {
@@ -783,10 +783,10 @@ pub(crate) unsafe extern "thiscall" fn commentate_on_panel(nar: usize, ev: usize
                 let end = pos as i32 - j - 1;
                 let mut c = 1i32;
                 while c < end {
-                    p[(c - 1) as usize] = t((j + c) as i16);
+                    p[(c - 1) as u32 as usize] = t((j + c) as i16);
                     c += 1;
                 }
-                p[(c - 1) as usize] = 0;
+                p[(c - 1) as u32 as usize] = 0;
             }
         };
         let sufixo = |start: i16, x: &mut [u8; 0x100]| {
@@ -798,19 +798,19 @@ pub(crate) unsafe extern "thiscall" fn commentate_on_panel(nar: usize, ev: usize
             if t(fe + 1) == b'{' || t(fe + 1) == b'[' {
                 let mut j = fe + 2;
                 while t(j) != b'}' && t(j) != 0 {
-                    x[(j - fe - 2) as usize] = t(j);
+                    x[(j - fe - 2) as u32 as usize] = t(j);
                     j += 1;
                 }
-                x[(j - fe - 2) as usize] = 0;
+                x[(j - fe - 2) as u32 as usize] = 0;
             }
         };
-        let write = |out: i16, r: usize| {
+        let write = |out: i16, r: u32| {
             format(dest(out), 0x991944, r);
         };
-        let em_maiusculas = |out: i16, r: usize| {
+        let em_maiusculas = |out: i16, r: u32| {
             let mut j: i16 = 0;
-            while *((r as isize + j as isize) as *const u8) != 0 {
-                let c = exe::utils_char_to_upper(*((r as isize + j as isize) as *const u8) as i32);
+            while *((r as i32 + j as i32) as *const u8) != 0 {
+                let c = exe::utils_char_to_upper(*((r as i32 + j as i32) as *const u8) as i32);
                 *(dest(out + j) as *mut u8) = c;
                 j += 1;
             }
@@ -822,7 +822,7 @@ pub(crate) unsafe extern "thiscall" fn commentate_on_panel(nar: usize, ev: usize
         let mut whole = [0u8; 0x800];
         let mut arb = [0u8; 0xd0];
         let mut text_stage = [0u8; 0x800];
-        let colours_default = |c1: &mut [u8; 4], c2: &mut [u8; 4], second: usize| {
+        let colours_default = |c1: &mut [u8; 4], c2: &mut [u8; 4], second: u32| {
             core::ptr::write_unaligned(c1.as_mut_ptr() as *mut u16, *(G_GUI_COLOUR_BLACK as *const u16));
             core::ptr::write_unaligned(c2.as_mut_ptr() as *mut u16, *(second as *const u16));
         };
@@ -859,16 +859,16 @@ pub(crate) unsafe extern "thiscall" fn commentate_on_panel(nar: usize, ev: usize
                             let (lado_j, idx) = if t(pos + 2) == b'1' && b(5) != 0xff { (b(5), b(6)) } else { (b(7), b(8)) };
                             if lado_j != 0xff {
                                 // the width of the whole text (up to the `|`) decides the short name
-                                let mut n = 0usize;
+                                let mut n = 0u32;
                                 while *((s + n) as *const u8) != 0 && *((s + n) as *const u8) != b'|' {
-                                    whole[n] = *((s + n) as *const u8);
+                                    whole[n as usize] = *((s + n) as *const u8);
                                     n += 1;
                                 }
-                                whole[n] = 0;
+                                whole[n as usize] = 0;
                                 let short = (exe::font_text_width(font, whole.as_ptr()) as i16) < 0x12c;
                                 exe::match_events_format_player_name(ctx, lado_j as i8 as i32, idx as i8 as i32, name.as_mut_ptr(), 0xc8, short as u32, mode, 1);
                                 sufixo(pos + 3, &mut suf);
-                                let r = exe::langlib_apply_grammar_modifier(name.as_ptr() as usize, 0xad9c64 as *const u8, suf.as_ptr(), 0x64, 0x64);
+                                let r = exe::langlib_apply_grammar_modifier(name.as_ptr() as u32, 0xad9c64 as *const u8, suf.as_ptr(), 0x64, 0x64);
                                 if t(pos + 3) == b'C' || t(pos + 3) == b'c' {
                                     em_maiusculas(out, r);
                                 } else {
@@ -879,8 +879,8 @@ pub(crate) unsafe extern "thiscall" fn commentate_on_panel(nar: usize, ev: usize
                         b'T' | b't' => {
                             let two = t(pos + 2) == b'2';
                             let home = b(6) != 0;
-                            let id = if two == home { *(ctx.addr() as *const usize) } else { *((ctx.addr() + 4) as *const usize) };
-                            let club = Club((*(G_CLUB_TABLE as *const usize)).wrapping_add(id.wrapping_mul(club::SIZE)));
+                            let id = if two == home { *(ctx.addr() as *const u32) } else { *((ctx.addr() + 4) as *const u32) };
+                            let club = Club((*(G_CLUB_TABLE as *const u32)).wrapping_add(id.wrapping_mul(club::SIZE)));
                             prefixo(pos, &mut pre);
                             sufixo(pos + 2, &mut suf);
                             let g = club.short_gender_name() as u32;
@@ -893,7 +893,7 @@ pub(crate) unsafe extern "thiscall" fn commentate_on_panel(nar: usize, ev: usize
                         }
                         b'C' | b'c' | b'F' | b'f' => {
                             if comp >= 0 {
-                                let cp = Competition((*(G_CLUB_COMP_TABLE as *const usize)).wrapping_add((comp as usize).wrapping_mul(0x6b)));
+                                let cp = Competition((*(G_CLUB_COMP_TABLE as *const u32)).wrapping_add((comp as u32).wrapping_mul(0x6b)));
                                 prefixo(pos, &mut pre);
                                 sufixo(pos + 2, &mut suf);
                                 let r = if x == b'C' || x == b'c' {
@@ -902,7 +902,7 @@ pub(crate) unsafe extern "thiscall" fn commentate_on_panel(nar: usize, ev: usize
                                 } else {
                                     exe::comp_util_format_comp_stage_round_label(cp, 0, 0x96, 3, text_stage.as_mut_ptr(), 0x7d0);
                                     let g = exe::comp_util_get_label_gender(0, 0, 0x96, 3) as u32;
-                                    exe::langlib_apply_grammar_modifier(text_stage.as_ptr() as usize, pre.as_ptr(), suf.as_ptr(), g, g)
+                                    exe::langlib_apply_grammar_modifier(text_stage.as_ptr() as u32, pre.as_ptr(), suf.as_ptr(), g, g)
                                 };
                                 write(out, r);
                             }
@@ -919,10 +919,10 @@ pub(crate) unsafe extern "thiscall" fn commentate_on_panel(nar: usize, ev: usize
                         b'O' | b'o' => {
                             // the other club’s colours
                             let side = b(6);
-                            club_id = if side != 0 { *(ctx.addr() as *const usize) } else { *((ctx.addr() + 4) as *const usize) };
-                            let a = (side == 0) as isize;
-                            let kit = *((ctx.addr() as isize + a * (match_record::SIDE_SIZE as isize) + (match_record::HOME_KIT as isize)) as *const u8) as u32;
-                            exe::database_get_club_kit_colours((*(G_CLUB_TABLE as *const usize)).wrapping_add(club_id.wrapping_mul(club::SIZE)), kit, (cor1.as_mut_ptr()) as *mut u32, (cor2.as_mut_ptr()) as *mut u32);
+                            club_id = if side != 0 { *(ctx.addr() as *const u32) } else { *((ctx.addr() + 4) as *const u32) };
+                            let a = (side == 0) as i32;
+                            let kit = *((ctx.addr() as i32 + a * (match_record::SIDE_SIZE as i32) + (match_record::HOME_KIT as i32)) as *const u8) as u32;
+                            exe::database_get_club_kit_colours((*(G_CLUB_TABLE as *const u32)).wrapping_add(club_id.wrapping_mul(club::SIZE)), kit, (cor1.as_mut_ptr()) as *mut u32, (cor2.as_mut_ptr()) as *mut u32);
                             *(dest(out) as *mut u8) = 0;
                         }
                         b'Y' | b'y' => {
@@ -934,7 +934,7 @@ pub(crate) unsafe extern "thiscall" fn commentate_on_panel(nar: usize, ev: usize
                                 colours_default(&mut cor1, &mut cor2, G_GUI_COLOUR_RED);
                                 *(dest(out) as *mut u8) = 0;
                             } else {
-                                let fixed = if x == b'R' { 0xa15a14usize } else { 0xa159e0 };
+                                let fixed = if x == b'R' { 0xa15a14u32 } else { 0xa159e0 };
                                 let referee = ctx.referee_id();
                                 if referee <= -1 {
                                     format_text(dest(out), fixed);
@@ -944,7 +944,7 @@ pub(crate) unsafe extern "thiscall" fn commentate_on_panel(nar: usize, ev: usize
                                         .wrapping_add(core::ptr::read_unaligned((ctx.addr() + 4) as *const i32))
                                         .wrapping_add(club_id as i32);
                                     let rest = (sum % 5) as i8;
-                                    let sheet = (*(G_OFFICIAL_TABLE as *const usize)).wrapping_add((referee as usize).wrapping_mul(0x2b));
+                                    let sheet = (*(G_OFFICIAL_TABLE as *const u32)).wrapping_add((referee as u32).wrapping_mul(0x2b));
                                     let mode_name = if exe::langlib_get_language() == 4 && rest == 0 {
                                         1
                                     } else if rest == 0 {
@@ -989,8 +989,8 @@ pub(crate) unsafe extern "thiscall" fn commentate_on_panel(nar: usize, ev: usize
                     if t(pos) == 0 {
                         pos -= 1;
                     }
-                    let mut n = 0usize;
-                    while row[n] != 0 {
+                    let mut n = 0u32;
+                    while row[n as usize] != 0 {
                         n += 1;
                     }
                     out = n as i16;
@@ -1004,8 +1004,8 @@ pub(crate) unsafe extern "thiscall" fn commentate_on_panel(nar: usize, ev: usize
         *(dest(out) as *mut u8) = 0;
         // too wide: wraps or cuts at a word with ”...”
         if exe::font_text_width(font, row.as_ptr()) > width - 0x10 {
-            let mut n = 0usize;
-            while row[n] != 0 {
+            let mut n = 0u32;
+            while row[n as usize] != 0 {
                 n += 1;
             }
             let mut si = n as i16;
@@ -1038,30 +1038,30 @@ pub(crate) unsafe extern "thiscall" fn commentate_on_panel(nar: usize, ev: usize
                         break;
                     }
                 }
-                let mut n = 0usize;
-                while row[n] != 0 {
+                let mut n = 0u32;
+                while row[n as usize] != 0 {
                     n += 1;
                 }
                 for (i, c) in b"...\0".iter().enumerate() {
-                    row[n + i] = *c;
+                    row[(n + (i as u32)) as usize] = *c;
                 }
             }
         }
         exe::screenmanager_set_widget_colour(SOM, panel, core::ptr::read_unaligned(cor2.as_ptr() as *const u32));
         exe::screenmanager_set_widget_font(SOM, panel, font);
         exe::screenmanager_set_widget_text_colour(SOM, panel, core::ptr::read_unaligned(cor1.as_ptr() as *const u32));
-        exe::screenmanager_set_widget_text(SOM, panel, (row.as_ptr()) as usize);
+        exe::screenmanager_set_widget_text(SOM, panel, (row.as_ptr()) as u32);
         exe::screenmanager_set_widget_style(SOM, panel, 0x30);
-        exe::screenmanager_set_widget_flags(SOM, (panel) as u32 as usize, if *((e + 3) as *const u8) != 0 { 0x1001 } else { 1 });
+        exe::screenmanager_set_widget_flags(SOM, (panel) as u32 as u32, if *((e + 3) as *const u8) != 0 { 0x1001 } else { 1 });
     }
 
     // the event sound
-    *(((nar as isize) + eu() + (commentary_queue::SOUND_CHANNELS as isize)) as *mut u8) = 0xff;
+    *(((nar as i32) + eu() + (commentary_queue::SOUND_CHANNELS as i32)) as *mut u8) = 0xff;
     if b(commentary_slot::CURRENT_PART) as i8 <= 0 && *((nar + commentary_queue::COMMENTARY_SPEED) as *const u8) >= 0x65 {
-        let sound = (sons() as isize + which() * 0x110) as usize;
+        let sound = (sons() as i32 + which() * 0x110) as u32;
         if *((sound + 4) as *const u8) != 0 {
-            let canal = if *((e + 6) as *const u8) == 0 { 0xb6b722usize } else { ((nar as isize) + eu() + (commentary_queue::SOUND_CHANNELS as isize)) as usize };
-            *(G_MATCH_EVENTS_CURRENT_SLOT_PTR as *mut usize) = canal;
+            let canal = if *((e + 6) as *const u8) == 0 { 0xb6b722u32 } else { ((nar as i32) + eu() + (commentary_queue::SOUND_CHANNELS as i32)) as u32 };
+            *(G_MATCH_EVENTS_CURRENT_SLOT_PTR as *mut u32) = canal;
             if canal != 0 {
                 *(canal as *mut u8) = 0xfe;
                 let side = match *((e + 5) as *const u8) {
@@ -1070,13 +1070,13 @@ pub(crate) unsafe extern "thiscall" fn commentate_on_panel(nar: usize, ev: usize
                     _ => 2,
                 };
                 let p = exe::utils_build_file_path(0x9c382c, sound + 4);
-                exe::screenmanager_play_sound(SOM, *(G_MATCH_EVENTS_CURRENT_SLOT_PTR as *const usize), side, p, 0);
+                exe::screenmanager_play_sound(SOM, *(G_MATCH_EVENTS_CURRENT_SLOT_PTR as *const u32), side, p, 0);
             }
         }
     }
     let now = exe::utils_get_time_ms();
-    core::ptr::write_unaligned(((nar as isize) + eu() * 4 + (commentary_queue::SOUND_START_TIMES as isize)) as *mut u32, now);
-    let weight = *((sons() as isize + which() * 0x110 + 2) as *const i16) as i32;
+    core::ptr::write_unaligned(((nar as i32) + eu() * 4 + (commentary_queue::SOUND_START_TIMES as i32)) as *mut u32, now);
+    let weight = *((sons() as i32 + which() * 0x110 + 2) as *const i16) as i32;
     let volume = *((nar + commentary_queue::COMMENTARY_SPEED) as *const u8) as i32;
     core::ptr::write_unaligned((nar + commentary_queue::SOUND_DURATION) as *mut i32, (weight.wrapping_mul(volume) / 100) as i16 as i32);
     0
@@ -1086,10 +1086,10 @@ pub(crate) unsafe extern "thiscall" fn commentate_on_panel(nar: usize, ev: usize
 
 /// Advances the commentary queue read position (+0xc, ring of 12), marks the slot and switches the queue off on
 /// reaching write/saved position; returns whether it did.
-pub(crate) unsafe fn advance_commentary_read(t: usize) -> bool {
+pub(crate) unsafe fn advance_commentary_read(t: u32) -> bool {
     let c = (t + commentary_queue::READ_POS) as *mut i16;
     *c = if c.read().wrapping_add(1) > 0xb { 0 } else { c.read().wrapping_add(1) };
-    let p = t + commentary_queue::SLOTS + *c as usize * 14;
+    let p = t + commentary_queue::SLOTS + *c as u32 * 14;
     write_u8(p + commentary_slot::CURRENT_PART, 0xff);
     *(p as *mut u16) &= 0x7fff;
     let mut desligou = false;
@@ -1113,15 +1113,15 @@ pub(crate) unsafe fn advance_commentary_read(t: usize) -> bool {
 /// `commentary_slot::CURRENT_PART`; bit 0x8000 marks that there is more) and, when the text is finished, advances the
 /// reading (`advance_commentary_read`). In `out`, the slot's 0x86-byte record (`commentary_queue::SLOT_RECORDS`).
 /// Original: `next_event` (0x6d78b0, match_events.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn next_event(t: usize, out: *mut usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn next_event(t: u32, out: *mut u32) -> u32 {
     if read_u8(t + commentary_queue::ACTIVE) == 0 {
         return 0;
     }
     covered!("commentary next event");
     if !out.is_null() {
-        *out = (t as isize + (commentary_queue::SLOT_RECORDS as isize) + read_i16(t + commentary_queue::READ_POS) as isize * 0x86) as usize;
+        *out = (t as i32 + (commentary_queue::SLOT_RECORDS as i32) + read_i16(t + commentary_queue::READ_POS) as i32 * 0x86) as u32;
     }
-    let slot = |t: usize| t + commentary_queue::SLOTS + read_i16(t + commentary_queue::READ_POS) as usize * 14;
+    let slot = |t: u32| t + commentary_queue::SLOTS + read_i16(t + commentary_queue::READ_POS) as u32 * 14;
     let mut p = slot(t);
     while read_u16(p) == 0 {
         if advance_commentary_read(t) {
@@ -1129,17 +1129,17 @@ pub(crate) unsafe extern "thiscall" fn next_event(t: usize, out: *mut usize) -> 
         }
         p = slot(t);
     }
-    let event = (read_u16(p) & 0x7fff).wrapping_add(0xe0c0) as i16 as isize;
-    let record = *(p as *const i16).add(1) as isize;
-    let table = *((0xb68790 + event * 0x12) as *const isize);
-    let mut text = *((table + record * 0x110 + (event_variant::LIVE_TEXT as isize)) as *const *const u8);
+    let event = (read_u16(p) & 0x7fff).wrapping_add(0xe0c0) as i16 as i32;
+    let record = *(p as *const i16).add(1) as i32;
+    let table = *((0xb68790 + event * 0x12) as *const i32);
+    let mut text = *((table + record * 0x110 + (event_variant::LIVE_TEXT as i32)) as *const *const u8);
     if text.is_null() {
         fixed!("0x6d79a0", "match event {} has no text: an empty line (the original closes the game)", event);
         text = c"".as_ptr() as *const u8;
     }
     let n = {
-        let mut k = 0usize;
-        while *text.add(k) != 0 {
+        let mut k = 0u32;
+        while *text.add(k as usize) != 0 {
             k += 1;
         }
         k as i16
@@ -1148,7 +1148,7 @@ pub(crate) unsafe extern "thiscall" fn next_event(t: usize, out: *mut usize) -> 
     let mut c = *part;
     let mut s = 0i16;
     while s < n {
-        if *text.offset(s as isize) == b'|' {
+        if *text.offset(s as i32 as isize) == b'|' {
             if c == -1 {
                 *part = 0;
                 break;
@@ -1165,7 +1165,7 @@ pub(crate) unsafe extern "thiscall" fn next_event(t: usize, out: *mut usize) -> 
         s += 1;
     }
     if *part != -1 {
-        while s < n && *text.offset(s as isize) != b'|' {
+        while s < n && *text.offset(s as i32 as isize) != b'|' {
             s += 1;
         }
     }
@@ -1186,9 +1186,9 @@ pub(crate) unsafe extern "thiscall" fn next_event(t: usize, out: *mut usize) -> 
 /// has the same form 5, the `longa` form.
 /// Original: `commentary_player_name` (0x6db2d0, match_events.cpp, cdecl).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "C" fn commentary_player_name(pt: usize, player: i8, side: i8, buf: *mut u8, size: u32, short: u8, _x: u32, longa: u32) {
-    let r = (pt as isize + player as isize * 0x49 + side as isize * 0x625) as usize;
-    let d = |o: usize| read_u32(r + o);
+pub(crate) unsafe extern "C" fn commentary_player_name(pt: u32, player: i8, side: i8, buf: *mut u8, size: u32, short: u8, _x: u32, longa: u32) {
+    let r = (pt as i32 + player as i32 * 0x49 + side as i32 * 0x625) as u32;
+    let d = |o: u32| read_u32(r + o);
     if short != 0 && random(5) == 0 {
         exe::database_format_name_from_ids(d(match_record::ROW_FIRST_NAME_ID), d(match_record::ROW_SECOND_NAME_ID), d(match_record::ROW_COMMON_NAME_ID), buf, size, 1, d(match_record::ROW_STAFF_ID));
         return;
@@ -1196,14 +1196,14 @@ pub(crate) unsafe extern "C" fn commentary_player_name(pt: usize, player: i8, si
     covered!("commentary short name");
     exe::database_format_name_from_ids(d(match_record::ROW_FIRST_NAME_ID), d(match_record::ROW_SECOND_NAME_ID), d(match_record::ROW_COMMON_NAME_ID), buf, size, 5, d(match_record::ROW_STAFF_ID));
     for k in 0..2 {
-        let club = read_u32(pt + 4 * k) as usize;
-        let mut l = [0usize; 100];
+        let club = read_u32(pt + 4 * k) as u32;
+        let mut l = [0u32; 100];
         exe::database_collect_club_squad(read_usize(G_CLUB_TABLE) + club * club::SIZE, l.as_mut_ptr(), 1);
         for &q in l.iter() {
             if q == 0 {
                 continue;
             }
-            let n = |i: usize| read_u32(read_usize(q + 4 * i) + names::ID);
+            let n = |i: u32| read_u32(read_usize(q + 4 * i) + names::ID);
             if read_u32(q) == d(match_record::ROW_STAFF_ID) && n(1) == d(match_record::ROW_FIRST_NAME_ID) && n(2) == d(match_record::ROW_SECOND_NAME_ID) && n(3) == d(match_record::ROW_COMMON_NAME_ID) {
                 continue;
             }
@@ -1242,18 +1242,18 @@ pub(crate) enum BranchLabel {
 /// it gives the side in possession (`engine::LAST_POSSESSION_SIDE`) and the ball in the area (`ball_goal_end`). The
 /// original's two calls to `band` have no effect and their value is discarded (they are left out).
 /// Original: `combine_with_previous` (0x6d60b0, match_events.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn combine_with_previous(t: usize, e: usize, m: usize) -> i16 {
+pub(crate) unsafe extern "thiscall" fn combine_with_previous(t: u32, e: u32, m: u32) -> i16 {
     let m = Engine(m);
-    let w = |p: usize| read_i16(p);
+    let w = |p: u32| read_i16(p);
     let s2 = w(e);
     let (posse, area) = if m.is_null() { (0, 0) } else { (m.last_possession_side(), ball_goal_end(m.addr())) };
     if w(t + 8) == w(t + 6) {
         return 0;
     }
     let k = if w(t + 8) == 0 { 0xb } else { read_i8(t + 8).wrapping_sub(1) };
-    let q = (t as isize + (commentary_queue::SLOTS as isize) + k as isize * 14) as usize;
+    let q = (t as i32 + (commentary_queue::SLOTS as i32) + k as i32 * 14) as u32;
     let s3 = w(q);
-    let same = |o: usize| read_i8(q + o) == read_i8(e + o);
+    let same = |o: u32| read_i8(q + o) == read_i8(e + o);
     let copiar = || core::ptr::copy((q as *const u8).add(5), (e as *mut u8).add(5), 8);
     // the previous one becomes the main one and the new one becomes the other (+7, +8)
     let swap = |whole: bool| {
@@ -1575,7 +1575,7 @@ pub(crate) unsafe extern "thiscall" fn combine_with_previous(t: usize, e: usize,
 /// The random generator state and the ratings are restored, and the random draws are neither counted nor recorded in
 /// the trace of an ongoing tape comparison (the shot, `shoot`, calls this routine from inside): the trajectory of the
 /// game while comparing does not change.
-pub(crate) unsafe fn probe_context_commentary(m: Engine, o: unsafe extern "thiscall" fn(usize, u32, u32, *mut i32) -> u32) {
+pub(crate) unsafe fn probe_context_commentary(m: Engine, o: unsafe extern "thiscall" fn(u32, u32, u32, *mut i32) -> u32) {
     let state = crate::comparison::MemorySnapshot::read(&crate::rng::STATE_REGIONS);
     // the fake media: in the news log (0x757da0 searches by subject -1, club id, type -1 and
     // subtype, records of 0x17 bytes in order), one of today’s news items of each subtype that the
@@ -1602,16 +1602,16 @@ pub(crate) unsafe fn probe_context_commentary(m: Engine, o: unsafe extern "thisc
     let key = |r: &[u8; 0x17]| (i32::from_le_bytes(r[0xc..0x10].try_into().unwrap()), i16::from_le_bytes(r[0x11..0x13].try_into().unwrap()));
     records.sort_by_key(key);
     records.dedup_by_key(|r| key(r));
-    let falsa: [usize; 3] = [records.as_ptr() as usize, 0, records.len()];
+    let falsa: [u32; 3] = [records.as_ptr() as u32, 0, records.len() as u32];
     let average = read_usize(G_MEDIA);
     let minute = m.clock();
     crate::rng::pause_trace(|| crate::rng::without_counting(|| {
         // 0: the real state; 1: with the news; 2: with the news at minute 31
         for cenario in 0..3 {
-            write_usize(G_MEDIA, if cenario == 0 { average } else { falsa.as_ptr() as usize });
+            write_usize(G_MEDIA, if cenario == 0 { average } else { falsa.as_ptr() as u32 });
             m.set_clock(if cenario == 2 { 31 * 11 } else { minute });
             for side in 0..2u32 {
-                let notes: Vec<(usize, usize)> = (0..20).map(|k| (m.player(side as i8, k).addr() + match_player::MATCH_RATING, 2)).collect();
+                let notes: Vec<(u32, u32)> = (0..20).map(|k| (m.player(side as i8, k).addr() + match_player::MATCH_RATING, 2)).collect();
                 let guardadas = crate::comparison::MemorySnapshot::read(&notes);
                 for limit in [None, Some(0x1d4di16), Some(0x1b59), Some(8000), Some(0x1e46), Some(0x1a2b)] {
                     if let Some(v) = limit {
@@ -1623,7 +1623,7 @@ pub(crate) unsafe fn probe_context_commentary(m: Engine, o: unsafe extern "thisc
                         let mut out = 0i32;
                         let ps = &mut out as *mut i32;
                         let mut reg = crate::rng::STATE_REGIONS.to_vec();
-                        reg.push((ps as usize, 4));
+                        reg.push((ps as u32, 4));
                         let (r, n, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(m.addr(), side, evento, ps), || context_commentary(m.addr(), side, evento, ps));
                         SCOREBOARD.record(igual && r == n, || format!("sonda context_commentary(cenario {}, {}, {:#x}, average {:?}) original={} rust={} {:x?} x {:x?}", cenario, side, evento, limit, r, n, mo, mr));
                     }
@@ -1644,12 +1644,12 @@ pub(crate) unsafe fn probe_context_commentary(m: Engine, o: unsafe extern "thisc
 /// queue (+6 items, word +0x712 of 14 bytes) is the same event as at the new position (+0x30), the queue loses one;
 /// then queues through `exe::match_events_add_event` with the same 7 arguments.
 /// Original: `event_at_front` (0x6d5d00, match_events.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn event_at_front(t: usize, a: u32, b: u32, c: u32, d: u32, e: u32, f: u32, g: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn event_at_front(t: u32, a: u32, b: u32, c: u32, d: u32, e: u32, f: u32, g: u32) -> u32 {
     let pos = read_i16(t + 8);
     let pos = if pos == 0 { 0xb } else { pos.wrapping_sub(1) };
     write_i16(t + 8, pos);
     let n = read_i16(t + 6);
-    if n > 0 && read_i16(t + (0x712 + n as usize * 14)) == read_i16(t + (0x30 + pos as usize * 14)) {
+    if n > 0 && read_i16(t + (0x712 + n as u32 * 14)) == read_i16(t + (0x30 + pos as u32 * 14)) {
         write_i16(t + 6, n - 1);
     }
     exe::match_events_add_event(t, a, b, c, d, e, f, g)
@@ -1663,9 +1663,9 @@ pub(crate) unsafe extern "thiscall" fn event_at_front(t: usize, a: u32, b: u32, 
 /// (`commentary_queue::SOUND_START_TIMES`); with `goal_crowd_reaction`, plays the crowd loop of the side whose turn it
 /// is (`G_SCREEN_MANAGER_CURRENT_SLOT`) through `exe::screenmanager_play_sound`. Returns `this`.
 /// Original: `construct_commentary_queue` (0x6d5bf0, match_events.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn construct_commentary_queue(t: usize, goal_crowd_reaction: u8) -> usize {
-    let b = |o: usize, v: u8| write_u8(t + o, v);
-    let w = |o: usize, v: u16| write_u16(t + o, v);
+pub(crate) unsafe extern "thiscall" fn construct_commentary_queue(t: u32, goal_crowd_reaction: u8) -> u32 {
+    let b = |o: u32, v: u8| write_u8(t + o, v);
+    let w = |o: u32, v: u16| write_u16(t + o, v);
     w(commentary_queue::SAVED_POS, 0xffff);
     write_u32(t + commentary_queue::LAST_PERIOD_END, u32::MAX);
     for o in [6, 8, 0xc, 0xe] {
@@ -1691,9 +1691,9 @@ pub(crate) unsafe extern "thiscall" fn construct_commentary_queue(t: usize, goal
         write_u32(t + commentary_queue::SOUND_START_TIMES + 4 * k, 0);
     }
     if goal_crowd_reaction != 0 {
-        let side = read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize;
+        let side = read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32;
         let name = exe::utils_build_file_path(0x9c382c, 0xa159a0);
-        exe::screenmanager_play_sound(G_SCREEN_MANAGER, (t as isize + (commentary_queue::LOOP_CHANNELS as isize) + side) as usize, 2, name, 1);
+        exe::screenmanager_play_sound(G_SCREEN_MANAGER, (t as i32 + (commentary_queue::LOOP_CHANNELS as i32) + side) as u32, 2, name, 1);
     }
     t
 }
@@ -1705,13 +1705,13 @@ pub(crate) unsafe extern "thiscall" fn construct_commentary_queue(t: usize, goal
 /// table; then zeroes `G_MATCH_EVENT_CONFIG_LOADED_FLAG` and puts −1 in `G_MATCH_EVENTS_CONFIG_LANGUAGE`.
 /// Original: `free_event_tables` (0x6d5b50, match_events.cpp, cdecl).
 pub(crate) unsafe extern "C" fn free_event_tables() {
-    let mut e = 0xb68790usize;
+    let mut e = 0xb68790u32;
     while e < G_MATCH_EVENT_TABLE_END_MARKER {
         let table = read_usize(e);
         if table != G_MATCH_EVENT_DEFAULT_VARIANT && table != 0 {
             let mut k = 0i32;
             while k < read_i16(e + 4) as i32 {
-                let r = table + k as usize * 0x110;
+                let r = table + k as u32 * 0x110;
                 for o in [0x108, 0x10c] {
                     let p = read_usize(r + o);
                     if p != 0 {
@@ -1742,11 +1742,11 @@ pub(crate) unsafe extern "C" fn free_event_tables() {
 /// (`commentary_queue::SOUND_START_TIMES` + 4k up to + `commentary_queue::SOUND_DURATION`, by clock
 /// `exe::utils_get_time_ms`).
 /// Original: `sounds_finished` (0x6d8c70, match_events.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn sounds_finished(e: usize, ativos: *const u32) -> u8 {
+pub(crate) unsafe extern "thiscall" fn sounds_finished(e: u32, ativos: *const u32) -> u8 {
     let now = exe::utils_get_time_ms();
     covered!("event sounds");
-    for k in 0..16usize {
-        if *ativos.add(k) == 0 {
+    for k in 0..16u32 {
+        if *ativos.add(k as usize) == 0 {
             continue;
         }
         let start = read_u32(e + commentary_queue::SOUND_START_TIMES + 4 * k);
@@ -1819,8 +1819,8 @@ pub(crate) unsafe extern "system" fn event_variant(e: *const i16, sides: u32, ki
 /// Original: `Match_Events::add_event` (0x6d6f70, match_events.cpp, thiscall, ret 0x1c). In the DLL it stays with the
 /// original (pass-through gate `port_6d6f70`); this port is hooked only in the standalone exe.
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn match_events_add_event(t: usize, a1: u32, engine: usize, a3: u32, a4: u32, a5: u32, a6: u32, a7: u32) -> u32 {
-    const TABLE: usize = 0xb68788; // 0x12-byte entries: +0 category, +2, +4 run, +7 clear, +8 variants, +0xc count, +0xe weight
+pub(crate) unsafe extern "thiscall" fn match_events_add_event(t: u32, a1: u32, engine: u32, a3: u32, a4: u32, a5: u32, a6: u32, a7: u32) -> u32 {
+    const TABLE: u32 = 0xb68788; // 0x12-byte entries: +0 category, +2, +4 run, +7 clear, +8 variants, +0xc count, +0xe weight
     let side = a4 as u8 as i8;
     let a6b = a6 as u8 as i8;
     if !(0..=1).contains(&side) || !(-1..=1).contains(&a6b) {
@@ -1840,8 +1840,8 @@ pub(crate) unsafe extern "thiscall" fn match_events_add_event(t: usize, a1: u32,
     rec[8] = a6 as u8;
     rec[9..0xd].copy_from_slice(&a7.to_le_bytes());
     rec[0xd] = 0xff;
-    let r = rec.as_mut_ptr() as usize;
-    let d = |o: usize| read_u32(r + o); // dword of the record from byte o (the original pushes overlapping dwords)
+    let r = rec.as_mut_ptr() as u32;
+    let d = |o: u32| read_u32(r + o); // dword of the record from byte o (the original pushes overlapping dwords)
     if read_u8(engine + 0x8eb3) != 2 {
         let c = combine_with_previous(t, r, engine);
         if c > 0 {
@@ -1859,10 +1859,10 @@ pub(crate) unsafe extern "thiscall" fn match_events_add_event(t: usize, a1: u32,
         }
     }
     let idx = ((code as u16 & 0x7fff).wrapping_sub(0x1f40)) as i16;
-    let category = if (0..0x2a5).contains(&idx) { read_u8(TABLE + idx as usize * 18) } else { 0 };
+    let category = if (0..0x2a5).contains(&idx) { read_u8(TABLE + idx as u32 * 18) } else { 0 };
     let code32 = code as i32;
     // the side's highlight mark: engine + 4 * (code + 1000 * side) - 0x7ae2
-    write_u32(engine.wrapping_add((code32.wrapping_add(side as i32 * 1000) as usize).wrapping_mul(4)).wrapping_sub(0x7ae2), 1);
+    write_u32(engine.wrapping_add((code32.wrapping_add(side as i32 * 1000) as u32).wrapping_mul(4)).wrapping_sub(0x7ae2), 1);
     let id = read_i16(engine + 0x8ed4) as i32;
     let limit = if read_u8(engine) != 0 { read_u8(engine + 0x8ed0) } else { (read_i16(engine + 0x8ed0) as i32 / 11) as u8 };
     if id != read_i32(t + 0x2d68) {
@@ -1884,9 +1884,9 @@ pub(crate) unsafe extern "thiscall" fn match_events_add_event(t: usize, a1: u32,
     if minute as i8 as i32 >= limit as i32 {
         minute = limit;
     }
-    let slot = |o: usize| t.wrapping_add((read_i16(t + 8) as isize * 14) as usize) + o;
+    let slot = |o: u32| t.wrapping_add((read_i16(t + 8) as i32 * 14) as u32) + o;
     write_u8(slot(0x34), minute);
-    let tbl = (code32 - 8000).wrapping_mul(18) as usize; // the original's [esp+0x14]
+    let tbl = (code32 - 8000).wrapping_mul(18) as u32; // the original's [esp+0x14]
     write_u16(slot(0x32), 0);
     if read_i16(TABLE + 0xc + tbl) > 1 {
         let roll = exe::utils_random(read_i32(TABLE + 0xe + tbl));
@@ -1896,7 +1896,7 @@ pub(crate) unsafe extern "thiscall" fn match_events_add_event(t: usize, a1: u32,
         if n > 0 {
             let base = read_usize(TABLE + 8 + tbl);
             loop {
-                sum = sum.wrapping_add(read_i16(base.wrapping_add((k as isize * 0x110) as usize)) as i32);
+                sum = sum.wrapping_add(read_i16(base.wrapping_add((k as i32 * 0x110) as u32)) as i32);
                 if roll < sum {
                     write_i16(slot(0x32), k);
                     break;
@@ -1917,7 +1917,7 @@ pub(crate) unsafe extern "thiscall" fn match_events_add_event(t: usize, a1: u32,
     write_u8(slot(0x3d), 0xff);
     if read_u8(t + 3) != 0 {
         // the pitch snapshot of the slot: 0x86 bytes each from +0xd8
-        fine_positions(engine, (t.wrapping_add((read_i16(t + 8) as isize * 0x86) as usize) + 0xd8) as *mut u8);
+        fine_positions(engine, (t.wrapping_add((read_i16(t + 8) as i32 * 0x86) as u32) + 0xd8) as *mut u8);
     }
 
     // the visible run: copies the slots shown since the last one (+0xe) into the history (+0x720, up to 700)
@@ -1943,10 +1943,10 @@ pub(crate) unsafe extern "thiscall" fn match_events_add_event(t: usize, a1: u32,
             }
         }
         while read_i16(t + 6) < 0x2bc {
-            let src = t + dx as usize * 14;
+            let src = t + dx as u32 * 14;
             let c = read_i16(src + 0x30);
             if (0x1f40..0x21e5).contains(&c) {
-                let dst = t.wrapping_add((read_i16(t + 6) as isize * 14) as usize) + 0x720;
+                let dst = t.wrapping_add((read_i16(t + 6) as i32 * 14) as u32) + 0x720;
                 write_u8(dst + 4, read_u8(src + 0x34));
                 write_u16(dst, read_u16(src + 0x30));
                 write_u8(dst + 5, read_u8(src + 0x35));
@@ -1983,9 +1983,9 @@ pub(crate) unsafe extern "thiscall" fn match_events_add_event(t: usize, a1: u32,
         let stop = if read_u8(t + 2) != 0 { dx } else { 0 };
         if read_u8(t + 2) != 0 || dx != di {
             loop {
-                let e = t.wrapping_add((cx as isize * 14) as usize) + 0x30;
+                let e = t.wrapping_add((cx as i32 * 14) as u32) + 0x30;
                 let ax = (read_u16(e) & 0x7fff).wrapping_sub(0x1f40) as i16;
-                if (0..0x2a5).contains(&ax) && matches!(read_i8(TABLE + ax as usize * 18), 1 | 2) {
+                if (0..0x2a5).contains(&ax) && matches!(read_i8(TABLE + ax as u32 * 18), 1 | 2) {
                     break;
                 }
                 if read_u8(t) == 0 {
@@ -2012,7 +2012,7 @@ pub(crate) unsafe extern "thiscall" fn match_events_add_event(t: usize, a1: u32,
         if ax >= 0xc {
             write_i16(t + 0xc, 0);
         }
-        let k = read_i16(t + 0xc) as usize * 14;
+        let k = read_i16(t + 0xc) as u32 * 14;
         write_u8(t + k + 0x3d, 0xff);
         write_u16(t + k + 0x30, read_u16(t + k + 0x30) & 0x7fff);
     }
@@ -2101,11 +2101,11 @@ pub(crate) unsafe extern "thiscall" fn match_events_add_event(t: usize, a1: u32,
 }
 
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn port_6d6f70(this: usize, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32, a7: u32) {
+pub(crate) unsafe extern "thiscall" fn port_6d6f70(this: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32, a7: u32) {
     use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
     // 0x6d6f70 may call itself (one comment triggers another): only the outer call is recorded
     static DEPTH: AtomicU32 = AtomicU32::new(0);
-    let f: unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32, u32, u32) = core::mem::transmute(PORT_6D6F70.load(Relaxed));
+    let f: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32) = core::mem::transmute(PORT_6D6F70.load(Relaxed) as usize);
     // inside a tape recording (the last two arguments are -1 and 0 in the ported callers)
     if is_recording() {
         let code = if RECORD_A7.load(Relaxed) { a1 & 0xffff | (a7 & 0xff) << 16 } else { a1 };

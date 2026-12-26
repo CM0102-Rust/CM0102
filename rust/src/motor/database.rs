@@ -1,12 +1,12 @@
 use super::*;
 
 /// Database.cpp's path, for the error boxes.
-pub(crate) const DATABASE_CPP: usize = 0x9b5ac8;
+pub(crate) const DATABASE_CPP: u32 = 0x9b5ac8;
 
 /// The eng.lng name tables ([`G_ENGLISH_NAME_TABLES`]), loaded on first use as the `*_get_english_*` routines do: a
 /// 0x40-byte object (`new`, the row pointers +0x20..+0x3c zeroed) filled by `eng_lng_load_tables`, stored even when
 /// `new` failed (0). The original's SEH frame only frees the object if the load throws.
-pub(crate) unsafe fn english_name_tables() -> usize {
+pub(crate) unsafe fn english_name_tables() -> u32 {
     let mut t = read_usize(G_ENGLISH_NAME_TABLES);
     if t == 0 {
         t = exe::crt_operator_new(0x40);
@@ -23,7 +23,7 @@ pub(crate) unsafe fn english_name_tables() -> usize {
 
 /// does `b` have `a` among its three favourites (+0x9b, +0x9f, +0xa3)? Compared by the result
 /// Original: `favourite_of` (0x547790, cdecl).
-pub(crate) unsafe extern "C" fn favourite_of(a: usize, b: usize) -> u32 {
+pub(crate) unsafe extern "C" fn favourite_of(a: u32, b: u32) -> u32 {
     if a == 0 || b == 0 {
         return 0;
     }
@@ -32,7 +32,7 @@ pub(crate) unsafe extern "C" fn favourite_of(a: usize, b: usize) -> u32 {
 
 /// does `b` have `a` among its three rejected (+0xa7, +0xab, +0xaf)? Compared by the result
 /// Original: `rejected_by` (0x5477d0, cdecl).
-pub(crate) unsafe extern "C" fn rejected_by(a: usize, b: usize) -> u32 {
+pub(crate) unsafe extern "C" fn rejected_by(a: u32, b: u32) -> u32 {
     if a == 0 || b == 0 {
         return 0;
     }
@@ -71,19 +71,19 @@ pub(crate) fn is_recording_wrap_up_calls() -> bool {
 /// The average of the ratings by minutes played (90 in the fast engine; `+0x21`/`+0x20`/minute, minus the entry
 /// `+0x1f`), −0.25 at home (`+0x18`) or +0.25 away, goes to `0x6d3610` and, outside national teams, `0x6d3de0`. Without
 /// minutes the average is 0 (the original kept the previous side's, stack garbage for the 1st side; fixed).
-pub(crate) unsafe fn match_wrap_up_with(m: Engine, call: &mut dyn FnMut(usize, usize, [u32; 5]) -> u32) {
-    let contract: unsafe extern "thiscall" fn(usize, usize, usize) -> usize = core::mem::transmute(FN_CONTRACT_MANAGER_GET_CONTRACT_FOR_CLUB);
+pub(crate) unsafe fn match_wrap_up_with(m: Engine, call: &mut dyn FnMut(u32, u32, [u32; 5]) -> u32) {
+    let contract: unsafe extern "thiscall" fn(u32, u32, u32) -> u32 = core::mem::transmute(FN_CONTRACT_MANAGER_GET_CONTRACT_FOR_CLUB as usize);
     let list_global = || read_usize(G_MATCH_DAY_PLAYER_INCIDENT_LIST);
     // puts a copy of the block (0x19 bytes) in the events list (the content is checked on the tape)
-    let event = |call: &mut dyn FnMut(usize, usize, [u32; 5]) -> u32, p: usize| {
+    let event = |call: &mut dyn FnMut(u32, u32, [u32; 5]) -> u32, p: u32| {
         request_buffers(&[(p, 0x19)], &[]);
         call(FN_LLIST_ADD_TAIL, list_global(), [0, 0x19, 0, 0, 0]);
     };
     let fixture = || m.r#match();
-    let person_of = |id: i32| read_usize(G_STAFF_TABLE).wrapping_add(id as usize * staff::SIZE);
+    let person_of = |id: i32| read_usize(G_STAFF_TABLE).wrapping_add(id as u32 * staff::SIZE);
     let list = Llist(m.event_list());
     if !list.is_null() && list_global() != 0 && fixture() != 0 && read_i8(fixture() + fixture::HOME_SIDE_MARK) != 0 {
-        list.set_cursor(((list.head() as u32)) as usize);
+        list.set_cursor(((list.head() as u32)) as u32);
         let mut i: i8 = 0;
         while (i as i16) < read_i16(list.addr()) {
             let e = exe::llist_get_next(list);
@@ -146,7 +146,7 @@ pub(crate) unsafe fn match_wrap_up_with(m: Engine, call: &mut dyn FnMut(usize, u
                 let person = person_of(read_i32(e));
                 if person != 0 {
                     // the event’s player on one of the two sides
-                    let achar = |side: usize| (0..20usize).find(|&k| {
+                    let achar = |side: u32| (0..20u32).find(|&k| {
                         let p = m.player(side as i8, k).addr();
                         read_usize(p + match_player::STAFF) == person && read_i8(p + match_player::POSITION) >= 0
                     });
@@ -171,11 +171,11 @@ pub(crate) unsafe fn match_wrap_up_with(m: Engine, call: &mut dyn FnMut(usize, u
         }
     }
     let mut average = 0f64;
-    for side in 0..2usize {
+    for side in 0..2u32 {
         let (mut soma, mut somap) = (0i32, 0i32);
         let pt = fixture();
         let (meu, outro) = if side == 0 { (read_usize(pt + fixture::HOME_CLUB), read_usize(pt + fixture::AWAY_CLUB)) } else { (read_usize(pt + fixture::AWAY_CLUB), read_usize(pt + fixture::HOME_CLUB)) };
-        for k in 0..20usize {
+        for k in 0..20u32 {
             let p = m.player(side as i8, k).addr();
             if k > 10 && read_i8(p + match_player::MINUTE_ON) == -1 {
                 continue;
@@ -215,7 +215,7 @@ pub(crate) unsafe fn match_wrap_up_with(m: Engine, call: &mut dyn FnMut(usize, u
                                             ev[0xd] = side as u8;
                                             ev[0xf..0x13].copy_from_slice(&u32::MAX.to_le_bytes());
                                             ev[0x13..0x15].copy_from_slice(&10u16.to_le_bytes());
-                                            event(call, ev.as_ptr() as usize);
+                                            event(call, ev.as_ptr() as u32);
                                         }
                                     }
                                 }
@@ -248,7 +248,7 @@ pub(crate) unsafe fn match_wrap_up_with(m: Engine, call: &mut dyn FnMut(usize, u
                             ev[0xd] = side as u8;
                             ev[0xf..0x13].copy_from_slice(&u32::MAX.to_le_bytes());
                             ev[0x13..0x15].copy_from_slice(&11u16.to_le_bytes());
-                            event(call, ev.as_ptr() as usize);
+                            event(call, ev.as_ptr() as u32);
                         }
                     }
                 }
@@ -299,31 +299,31 @@ pub(crate) unsafe fn match_wrap_up_with(m: Engine, call: &mut dyn FnMut(usize, u
 
 /// Real dispatcher for the calls injected into fechamento: player/manager reputation updates (`exe::update_player_reputation_after_match`, `exe::update_manager_reputation_after_match`),
 /// club reputation (`exe::match_eng_compute_club_reputation`) or adding the requested block to the incident list (0x68d0d0).
-pub(crate) unsafe fn dispatch_wrap_up_call(routine: usize, this: usize, a: [u32; 5]) -> u32 {
+pub(crate) unsafe fn dispatch_wrap_up_call(routine: u32, this: u32, a: [u32; 5]) -> u32 {
     let m = |p: MatchPlayer| p.engine();
     match routine {
         0x6d26b0 => {
-            let f: unsafe extern "C" fn(usize, usize, usize, usize, usize, f32, u32, u32) = core::mem::transmute(FN_UPDATE_PLAYER_REPUTATION_AFTER_MATCH);
-            f(this, a[0] as usize, a[1] as usize, a[2] as usize, read_usize((m(MatchPlayer(this))).addr() + engine::MATCH), f32::from_bits(a[3]), a[4] & 0xff, (a[4] >> 8) & 0xff);
+            let f: unsafe extern "C" fn(u32, u32, u32, u32, u32, f32, u32, u32) = core::mem::transmute(FN_UPDATE_PLAYER_REPUTATION_AFTER_MATCH as usize);
+            f(this, a[0] as u32, a[1] as u32, a[2] as u32, read_usize((m(MatchPlayer(this))).addr() + engine::MATCH), f32::from_bits(a[3]), a[4] & 0xff, (a[4] >> 8) & 0xff);
         }
         0x6d3610 => {
-            let f: unsafe extern "C" fn(usize, usize, usize, usize, f32, u8, u8) = core::mem::transmute(FN_UPDATE_MANAGER_REPUTATION_AFTER_MATCH);
-            f(this, a[0] as usize, a[1] as usize, a[2] as usize, f32::from_bits(a[3]), a[4] as u8, (a[4] >> 8) as u8);
+            let f: unsafe extern "C" fn(u32, u32, u32, u32, f32, u8, u8) = core::mem::transmute(FN_UPDATE_MANAGER_REPUTATION_AFTER_MATCH as usize);
+            f(this, a[0] as u32, a[1] as u32, a[2] as u32, f32::from_bits(a[3]), a[4] as u8, (a[4] >> 8) as u8);
         }
         0x6d3de0 => {
-            let f: unsafe extern "C" fn(usize, i8, f32, u8, u8) = core::mem::transmute(FN_MATCH_ENG_COMPUTE_CLUB_REPUTATION);
+            let f: unsafe extern "C" fn(u32, i8, f32, u8, u8) = core::mem::transmute(FN_MATCH_ENG_COMPUTE_CLUB_REPUTATION as usize);
             f(this, a[0] as u8 as i8, f32::from_bits(a[1]), a[2] as u8, (a[2] >> 8) as u8);
         }
         _ => {
             // 0x68d0d0: the block requested last (request_buffers) is the one that goes to the list
             let p = requested_buffers().take().map_or(0, |v| v.0[0].0);
-            let f: unsafe extern "thiscall" fn(usize, usize, u32) = core::mem::transmute(FN_LLIST_ADD_TAIL);
+            let f: unsafe extern "thiscall" fn(u32, u32, u32) = core::mem::transmute(FN_LLIST_ADD_TAIL as usize);
             if crate::parallel::in_task() && this == read_usize(G_MATCH_DAY_PLAYER_INCIDENT_LIST) {
                 // performance (branch desempenho): the day's incident list is shared; a match played on another
                 // thread appends after all of them, in order
-                let bytes = core::slice::from_raw_parts(p as *const u8, a[1] as usize).to_vec();
+                let bytes = core::slice::from_raw_parts(p as *const u8, a[1] as u32 as usize).to_vec();
                 let size = a[1];
-                crate::parallel::defer(Box::new(move || f(this, bytes.as_ptr() as usize, size)));
+                crate::parallel::defer(Box::new(move || f(this, bytes.as_ptr() as u32, size)));
                 return 0;
             }
             f(this, p, a[1]);
@@ -342,7 +342,7 @@ pub(crate) fn zero_stack_below() {
 
 /// Memory regions compared for fechamento: RNG state, the match engine, the day's incident list header/cursor and
 /// each 0x19-byte incident in it.
-pub(crate) unsafe fn wrap_up_regions(m: Engine) -> Vec<(usize, usize)> {
+pub(crate) unsafe fn wrap_up_regions(m: Engine) -> Vec<(u32, u32)> {
     let mut reg = crate::rng::STATE_REGIONS.to_vec();
     reg.extend([(m.addr(), ENGINE_SIZE), (G_MOUSE_LEFT_BUTTON_DOWN, 4)]);
     let list = m.event_list();
@@ -375,7 +375,7 @@ pub(crate) unsafe extern "C" fn type_11_to_15(kind: i8) -> u32 {
 
 /// Class of a national side for the national-teams blocks: 1 when `flag` is set, otherwise 2 for a nation's second team
 /// and 0 for any other club.
-pub(crate) unsafe extern "stdcall" fn national_side_class(club: usize, flag: u32) -> u8 {
+pub(crate) unsafe extern "stdcall" fn national_side_class(club: u32, flag: u32) -> u8 {
     let and_second = exe::club_is_national_team(club) != 0;
     if flag != 0 {
         1
@@ -387,45 +387,45 @@ pub(crate) unsafe extern "stdcall" fn national_side_class(club: usize, flag: u32
 }
 
 /// Pointer to the per-person flag byte: [this+4] + staff id x 110 + k x 20 + 0x45.
-pub(crate) unsafe fn person_flag_byte(this: usize, person: usize, k: i8) -> *mut u8 {
+pub(crate) unsafe fn person_flag_byte(this: u32, person: u32, k: i8) -> *mut u8 {
     read_usize(this + 4)
-        .wrapping_add((read_i32(person) as usize).wrapping_mul(110))
-        .wrapping_add((k as isize * 20) as usize)
+        .wrapping_add((read_i32(person) as u32).wrapping_mul(110))
+        .wrapping_add((k as i32 * 20) as u32)
         .wrapping_add(0x45) as *mut u8
 }
 
 /// Returns flag `k` of the person in the national-teams table (`this`; byte at [this+4] + id x 110 + k x 20 + 0x45).
-pub(crate) unsafe extern "thiscall" fn read_person_mark(this: usize, person: usize, k: i8) -> u8 {
+pub(crate) unsafe extern "thiscall" fn read_person_mark(this: u32, person: u32, k: i8) -> u8 {
     *person_flag_byte(this, person, k)
 }
 
 /// Clears flag `k` of the person in the national-teams table (`this`; byte at [this+4] + id x 110 + k x 20 + 0x45).
-pub(crate) unsafe extern "thiscall" fn clear_person_mark(this: usize, person: usize, k: i8) {
+pub(crate) unsafe extern "thiscall" fn clear_person_mark(this: u32, person: u32, k: i8) {
     *person_flag_byte(this, person, k) = 0;
 }
 
 /// the first record with +0 zero in table [`G_COMMON_NAME_TABLE`] (60 bytes, [`G_COMMON_NAME_COUNT`] records), cached
 /// at `G_EMPTY_COMMON_NAME_INDEX`; with none, a random one (`random`)
 /// Original: `free_record` (0x53a5b0, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn free_record() -> usize {
+pub(crate) unsafe extern "C" fn free_record() -> u32 {
     let base = || read_usize(G_COMMON_NAME_TABLE);
     let mut i = read_i32(G_EMPTY_COMMON_NAME_INDEX);
     if i == -1 {
         let n = read_i32(G_COMMON_NAME_COUNT);
-        match (0..n.max(0)).find(|&k| read_u8(base().wrapping_add(k as usize * 60)) == 0) {
+        match (0..n.max(0)).find(|&k| read_u8(base().wrapping_add(k as u32 * 60)) == 0) {
             Some(k) => {
                 write_i32(G_EMPTY_COMMON_NAME_INDEX, k);
-                return base().wrapping_add(k as usize * 60);
+                return base().wrapping_add(k as u32 * 60);
             }
             None => i = random(n),
         }
     }
-    base().wrapping_add((i as usize).wrapping_mul(60))
+    base().wrapping_add((i as u32).wrapping_mul(60))
 }
 
 /// Pairs of globals with the ids of clubs A and B (Spanish B teams and others), in the order of the original's tests
 /// (`exe::club_get_linked_b_team`); extracted from the disassembly.
-pub(crate) const A_B_CLUB_PAIRS: [(usize, usize); 82] = [
+pub(crate) const A_B_CLUB_PAIRS: [(u32, u32); 82] = [
     (0x9d012c, 0x9d0130), (0x9d0120, 0x9d0134), (0x9d0138, 0x9d013c), (0x9d0140, 0x9d0144), (0x9d0148, 0x9d014c), (0x9d0150, 0x9d0154),
     (0x9d0158, 0x9d015c), (0x9d0160, 0x9d0164), (0x9d0168, 0x9d016c), (0x9d0170, 0x9d0174), (0x9d0178, 0x9d017c), (0x9d0180, 0x9d0184),
     (0x9d0188, 0x9d018c), (0x9d0190, 0x9d0194), (0x9d0198, 0x9d019c), (G_KEY_CLUB_REAL_SOCIEDAD_C_F, G_KEY_CLUB_REAL_SOCIEDAD_C_F_B), (0x9d0254, 0x9d0258), (0x9d02e4, 0x9d0328),
@@ -441,7 +441,7 @@ pub(crate) const A_B_CLUB_PAIRS: [(usize, usize); 82] = [
     (0x9d04d8, 0x9d04dc), (0x9d04e0, 0x9d04e4), (0x9d04e8, 0x9d04ec), (0x9d04f0, 0x9d04f4), (0x9d04f8, 0x9d04fc), (0x9d0500, 0x9d0504),
     (0x9d0508, 0x9d050c), (0x9d0510, 0x9d0514), (0x9d0518, 0x9d051c), (0x9d0520, 0x9d0524),
 ];
-pub(crate) const CLUB_PAIRS_B_A: [(usize, usize); 82] = [
+pub(crate) const CLUB_PAIRS_B_A: [(u32, u32); 82] = [
     (0x9d0130, 0x9d012c), (0x9d0134, 0x9d0120), (0x9d013c, 0x9d0138), (0x9d0144, 0x9d0140), (0x9d014c, 0x9d0148), (0x9d0154, 0x9d0150),
     (0x9d015c, 0x9d0158), (0x9d0164, 0x9d0160), (0x9d016c, 0x9d0168), (0x9d0174, 0x9d0170), (0x9d017c, 0x9d0178), (0x9d0184, 0x9d0180),
     (0x9d018c, 0x9d0188), (0x9d0194, 0x9d0190), (0x9d019c, 0x9d0198), (G_KEY_CLUB_REAL_SOCIEDAD_C_F_B, G_KEY_CLUB_REAL_SOCIEDAD_C_F), (0x9d0258, 0x9d0254), (0x9d0328, 0x9d02e4),
@@ -462,7 +462,7 @@ pub(crate) const CLUB_PAIRS_B_A: [(usize, usize); 82] = [
 /// `ativo`, only if the club's linked-club flag +0x244 is set). For an A club sets `*eh_a` = 1 and returns its B club;
 /// for a B club sets `*eh_a` = 0 and returns its A club; a missing partner clears +0x244 and returns 0. Null club:
 /// the error box `Database.cpp 17353` and 0.
-pub(crate) unsafe extern "C" fn partner_club(club: usize, eh_a: *mut u32, active: u32) -> usize {
+pub(crate) unsafe extern "C" fn partner_club(club: u32, eh_a: *mut u32, active: u32) -> u32 {
     let club = Club(club);
     if club.is_null() {
         database_error_box(0x43c9);
@@ -472,7 +472,7 @@ pub(crate) unsafe extern "C" fn partner_club(club: usize, eh_a: *mut u32, active
     if nation == 0 || (active != 0 && (club.has_linked_club() as i8) == 0) {
         return 0;
     }
-    let g = |a: usize| read_u32(a);
+    let g = |a: u32| read_u32(a);
     let n = read_u32(nation);
     if n != g(KEY_NATION_SPAIN) && n != g(KEY_NATION_GERMANY) && n != g(KEY_NATION_PORTUGAL) {
         return 0;
@@ -494,7 +494,7 @@ pub(crate) unsafe extern "C" fn partner_club(club: usize, eh_a: *mut u32, active
         return 0;
     };
     match partner {
-        Some(v) => read_usize(G_CLUB_TABLE).wrapping_add((v as usize).wrapping_mul(club::SIZE)),
+        Some(v) => read_usize(G_CLUB_TABLE).wrapping_add((v as u32).wrapping_mul(club::SIZE)),
         None => {
             club.set_has_linked_club(0);
             0
@@ -507,7 +507,7 @@ pub(crate) unsafe extern "C" fn partner_club(club: usize, eh_a: *mut u32, active
 /// Returns the referee's decision.
 #[allow(clippy::too_many_arguments)]
 pub(crate) unsafe extern "thiscall" fn foul_in_engine(
-    m: usize, j: usize, other: usize, kind: i8, who: i8, card: *mut u8, grav: *mut i8, advantage: *mut u8,
+    m: u32, j: u32, other: u32, kind: i8, who: i8, card: *mut u8, grav: *mut i8, advantage: *mut u8,
 ) -> u8 {
     let m = Engine(m);
     exe::match_official_judge_tackle(m.addr() + engine::REFEREE, j, other, kind, who, card, grav, advantage)
@@ -516,9 +516,9 @@ pub(crate) unsafe extern "thiscall" fn foul_in_engine(
 /// Returns holiday option `i` (byte +0x9b23 + i) of the human manager record for the person (or the current human
 /// manager). Without a person or out of range: the error box (`human_manager.cpp 1937` without a
 /// person, `1949` out of range) and 0.
-pub(crate) unsafe extern "thiscall" fn manager_9b23(this: usize, i: i8, person: usize) -> u8 {
+pub(crate) unsafe extern "thiscall" fn manager_9b23(this: u32, i: i8, person: u32) -> u8 {
     match human_manager_record_checked(this, person) {
-        Ok(r) => *((r as isize + (human_manager_record::HOLIDAY_OPTIONS as isize) + i as isize) as *const u8),
+        Ok(r) => *((r as i32 + (human_manager_record::HOLIDAY_OPTIONS as i32) + i as i32) as *const u8),
         Err(no_person) => {
             show_error_at(HUMAN_MANAGER_CPP, if no_person { 0x791 } else { 0x79d });
             0
@@ -527,19 +527,19 @@ pub(crate) unsafe extern "thiscall" fn manager_9b23(this: usize, i: i8, person: 
 }
 
 /// Is the club among the person's favourite clubs (preference slots +0x04, +0x08, +0x0c)? Returns 1 or 0.
-pub(crate) unsafe extern "C" fn likes_club(person: usize, club: usize) -> u32 {
+pub(crate) unsafe extern "C" fn likes_club(person: u32, club: u32) -> u32 {
     is_in_preferences(club, Staff(person), 4)
 }
 
 /// Is the club among the person's disliked clubs (preference slots +0x10, +0x14, +0x18)? Returns 1 or 0.
-pub(crate) unsafe extern "C" fn dislikes_club(person: usize, club: usize) -> u32 {
+pub(crate) unsafe extern "C" fn dislikes_club(person: u32, club: u32) -> u32 {
     is_in_preferences(club, Staff(person), 0x10)
 }
 
 /// Club record of a nation's national team (or B team) at the end of the club table (581 bytes each), counted back
 /// `nacoes_antes` nations. A null nation, club table or nation table: the error box `Database.cpp` at `first_line`,
 /// `+ 7` or `+ 14` (the routine's three checks, in that order) and 0.
-pub(crate) unsafe fn national_team_club(nation: usize, nations_before: i32, first_line: u32) -> usize {
+pub(crate) unsafe fn national_team_club(nation: u32, nations_before: i32, first_line: u32) -> u32 {
     let base = read_usize(G_CLUB_TABLE);
     for (k, missing) in [nation == 0, base == 0, read_usize(G_NATION_TABLE) == 0].into_iter().enumerate() {
         if missing {
@@ -550,30 +550,30 @@ pub(crate) unsafe fn national_team_club(nation: usize, nations_before: i32, firs
     let i = read_i32(nation)
         .wrapping_sub(nations_before.wrapping_mul(read_i32(G_NATION_COUNT)))
         .wrapping_add(read_i32(G_CLUB_COUNT));
-    base.wrapping_add((i as usize).wrapping_mul(581))
+    base.wrapping_add((i as u32).wrapping_mul(581))
 }
 
 /// Returns the club record of nation `nacao`'s main national team (stored near the end of the club table).
-pub(crate) unsafe extern "C" fn main_national_team(nation: usize) -> usize {
+pub(crate) unsafe extern "C" fn main_national_team(nation: u32) -> u32 {
     national_team_club(nation, 2, 0x3346)
 }
 
 /// Returns the club record of the nation's B national team (the national sides sit at the end of the club table).
-pub(crate) unsafe extern "C" fn b_national_team(nation: usize) -> usize {
+pub(crate) unsafe extern "C" fn b_national_team(nation: u32) -> u32 {
     national_team_club(nation, 1, 0x3368)
 }
 
 /// Match engine: checks whether the ball is out of play; if so releases it, sets the restart (throw-in, goal kick or
 /// corner, +0x8eb2) and the side taking it (+0x8eae), adds the commentary and returns 1; ball in play returns 0.
 /// `lado_b` is the side that last touched it. Wrapper of `ball_out_with` with the real commentary call.
-pub(crate) unsafe extern "thiscall" fn ball_out(this: usize, side_b: u8) -> u8 {
+pub(crate) unsafe extern "thiscall" fn ball_out(this: u32, side_b: u8) -> u8 {
     ball_out_with(Engine(this), side_b, &mut |t, a| add_match_event(t, a))
 }
 
 /// Returns 1 if the club belongs to the second set of national teams (id at least club count minus nation count)
 /// [inference: the under-21/B national sides]. A null club: the error box `Database.cpp 17320` and 0
 /// (the real game calls it with a null club, so the box is part of the career).
-pub(crate) unsafe extern "C" fn is_second_national_team(club: usize) -> u32 {
+pub(crate) unsafe extern "C" fn is_second_national_team(club: u32) -> u32 {
     if club == 0 {
         // the real game calls it with a null club: the box is part of the career
         database_error_box(0x43a8);
@@ -588,7 +588,7 @@ pub(crate) unsafe extern "C" fn is_second_national_team(club: usize) -> u32 {
 /// `ida`), sets `fase3` when the round variant is 3, and on a level aggregate (with optional `bonus` goal) decides on
 /// away goals (`classificado`). Returns 1 if qualified on away goals, else home minus away (byte).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn aggregate_score(this: usize, side_b: i8, home: *mut i8, away: *mut i8, qualified: *mut u8, first_leg: *mut u8, fase3: *mut u8, bonus: u8) -> u8 {
+pub(crate) unsafe extern "thiscall" fn aggregate_score(this: u32, side_b: i8, home: *mut i8, away: *mut i8, qualified: *mut u8, first_leg: *mut u8, fase3: *mut u8, bonus: u8) -> u8 {
     let this = Engine(this);
     *home = 0;
     *away = 0;
@@ -636,7 +636,7 @@ pub(crate) unsafe extern "thiscall" fn aggregate_score(this: usize, side_b: i8, 
 
 /// 1 if `alvo` is one of the three people at offset `base` of the person's STAFF_PREFERENCES record, else 0 (0 on any
 /// null pointer).
-pub(crate) unsafe fn is_in_preferences(target: usize, person: Staff, base: usize) -> u32 {
+pub(crate) unsafe fn is_in_preferences(target: u32, person: Staff, base: u32) -> u32 {
     if target == 0 || person.is_null() {
         return 0;
     }
@@ -649,40 +649,40 @@ pub(crate) unsafe fn is_in_preferences(target: usize, person: Staff, base: usize
 
 /// Does `pessoa` like `alvo`? True if `alvo` is one of the three favoured people in the person's preferences record
 /// (+0x1c, +0x20, +0x24). Returns 1 or 0.
-pub(crate) unsafe extern "C" fn likes(target: usize, person: usize) -> u32 {
+pub(crate) unsafe extern "C" fn likes(target: u32, person: u32) -> u32 {
     is_in_preferences(target, Staff(person), 0x1c)
 }
 
 /// Does `pessoa` dislike `alvo`? True if `alvo` is one of the three disliked people in the person's preferences record
 /// (+0x28, +0x2c, +0x30). Returns 1 or 0.
-pub(crate) unsafe extern "C" fn dislikes(target: usize, person: usize) -> u32 {
+pub(crate) unsafe extern "C" fn dislikes(target: u32, person: u32) -> u32 {
     is_in_preferences(target, Staff(person), 0x28)
 }
 
 /// Formation: stores the value pointed to by `ficha` (or -1 with none) in the per-position table (+0x5bf + 4 x
 /// position) and clears the changed flag (+0x187f). Returns 1.
-pub(crate) unsafe extern "thiscall" fn mark_position(this: usize, position: i8, sheet: *const u32) -> u32 {
-    let target = (this as isize + (formation_fields::DESIGNATED_PEOPLE as isize) + 4 * position as isize) as *mut u32;
+pub(crate) unsafe extern "thiscall" fn mark_position(this: u32, position: i8, sheet: *const u32) -> u32 {
+    let target = (this as i32 + (formation_fields::DESIGNATED_PEOPLE as i32) + 4 * position as i32) as *mut u32;
     *target = if sheet.is_null() { u32::MAX } else { *sheet };
     write_u32(this + formation_fields::CHANGED_FLAG, 0);
     1
 }
 
 /// Reads the signed 16-bit value of cell k of a 3-byte-per-cell attribute vector (as built by `database_player_initialisation`).
-pub(crate) fn attr_cell_value(v: &[u8; 189], k: isize) -> i16 {
-    let i = (k * 3) as usize;
-    i16::from_le_bytes([v[i], v[i + 1]])
+pub(crate) fn attr_cell_value(v: &[u8; 189], k: i32) -> i16 {
+    let i = (k * 3) as u32;
+    i16::from_le_bytes([v[i as usize], v[(i + 1) as usize]])
 }
 
 /// Writes the signed 16-bit value of cell k of an attribute vector.
-pub(crate) fn set_attr_cell_value(v: &mut [u8; 189], k: isize, x: i16) {
-    let i = (k * 3) as usize;
-    v[i..i + 2].copy_from_slice(&x.to_le_bytes());
+pub(crate) fn set_attr_cell_value(v: &mut [u8; 189], k: i32, x: i16) {
+    let i = (k * 3) as u32;
+    v[i as usize..(i + 2) as usize].copy_from_slice(&x.to_le_bytes());
 }
 
 /// Reads the weight byte of cell k of an attribute vector.
-pub(crate) fn attr_cell_weight(v: &[u8; 189], k: isize) -> u8 {
-    v[(k * 3) as usize + 2]
+pub(crate) fn attr_cell_weight(v: &[u8; 189], k: i32) -> u8 {
+    v[((k * 3) as u32 + 2) as usize]
 }
 
 /// Weight that triggers a re-roll: 2 when cell 0 (goalkeeper) is at least 15, else 1.
@@ -691,7 +691,7 @@ pub(crate) fn reroll_weight(v: &[u8; 189]) -> u8 {
 }
 
 /// Fills the 63 attribute-vector cells with terminators (value 0xff81, weight 0x81) as `database_player_initialisation` prepares them.
-pub(crate) unsafe fn clear_attr_vector(v: usize) {
+pub(crate) unsafe fn clear_attr_vector(v: u32) {
     for k in 0..63 {
         write_u16(v + 3 * k, 0xff81);
         write_u8(v + 3 * k + 2, 0x81);
@@ -700,7 +700,7 @@ pub(crate) unsafe fn clear_attr_vector(v: usize) {
 
 /// Age of a person at a date as `database_player_initialisation` computes it: date year byte minus birth year byte (+0x12), minus 1 if the
 /// birth day-of-year (+0x10) is later.
-pub(crate) unsafe fn age_at_date(p: Staff, data: usize) -> i8 {
+pub(crate) unsafe fn age_at_date(p: Staff, data: u32) -> i8 {
     let a = read_u8(data + 2).wrapping_sub(p.date_of_birth_year() as u8);
     let d = p.date_of_birth() as i32 - read_i16(data) as i32;
     (if d > 0 { a.wrapping_sub(1) } else { a }) as i8
@@ -755,33 +755,33 @@ pub(crate) fn in_range(x: i16, a: i16, b: i16) -> bool {
 /// the original; the best score ([esp+0x40], −31073 on entry) too. No people: the error box `Database.cpp 8682` and the
 /// game exits (`database_fatal_error`); a null staff table with people faults in the original as in the copy. The local at [esp+0x114] (1, zeroed with a club of reputation 0) is never read.
 /// Original: `database_player_initialisation` (0x535a80, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn database_player_initialisation(data: usize) {
+pub(crate) unsafe extern "C" fn database_player_initialisation(data: u32) {
     if read_i32(G_STAFF_COUNT) == 0 {
         database_fatal_error(0x21ea);
     }
-    let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
-    let gi = |a: usize| read_i32(a);
-    let rd = |a: usize| read_usize(a);
-    let w = |a: usize| read_i16(a);
-    let signed_byte_at = |a: usize| read_i8(a);
-    let b = |a: usize| read_u8(a);
-    let wd = |a: usize, v: usize| write_usize(a, v);
-    let ww = |a: usize, v: i16| write_i16(a, v);
-    let wb = |a: usize, v: u8| write_u8(a, v);
+    let text: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
+    let gi = |a: u32| read_i32(a);
+    let rd = |a: u32| read_usize(a);
+    let w = |a: u32| read_i16(a);
+    let signed_byte_at = |a: u32| read_i8(a);
+    let b = |a: u32| read_u8(a);
+    let wd = |a: u32, v: u32| write_usize(a, v);
+    let ww = |a: u32, v: i16| write_i16(a, v);
+    let wb = |a: u32, v: u8| write_u8(a, v);
     // the random roll as a byte (al) and as a word (ax)
     let s8 = |n: i32| exe::utils_random(n) as i8;
     let s16 = |n: i32| exe::utils_random(n) as i16;
     let mut lixo = [[0u32; 2]; 12]; // the stack-passed dates (nobody reads them afterwards)
-    let l = |k: usize, t: &mut [[u32; 2]; 12]| t[k].as_mut_ptr() as usize;
+    let l = |k: u32, t: &mut [[u32; 2]; 12]| t[k as usize].as_mut_ptr() as u32;
 
     let cent = gi(G_STAFF_COUNT) / 100;
     text(0xde1f64, 0x9b6414);
     exe::screenmanager_send_network_status_message(G_SCREEN_MANAGER, 0xde1f64, 0, 100, -1);
     let mut v1 = [0u8; 189];
     let mut v2 = [0u8; 189];
-    clear_attr_vector(v1.as_mut_ptr() as usize);
-    clear_attr_vector(v2.as_mut_ptr() as usize);
+    clear_attr_vector(v1.as_mut_ptr() as u32);
+    clear_attr_vector(v2.as_mut_ptr() as u32);
     let (mut barra, mut e0c, mut e10) = (0i8, 0i32, -0x7961i32);
     let (mut e19, mut e05, mut e11, mut e1a) = (0u8, 0u8, 0u8, 0u8);
 
@@ -797,7 +797,7 @@ pub(crate) unsafe extern "C" fn database_player_initialisation(data: usize) {
                 let mut j = 0i32;
                 let mut found = false;
                 while j < n {
-                    if b(base.wrapping_add((j as usize).wrapping_mul(0x3c))) == 0 {
+                    if b(base.wrapping_add((j as u32).wrapping_mul(0x3c))) == 0 {
                         write_i32(G_EMPTY_COMMON_NAME_INDEX, j);
                         found = true;
                         break;
@@ -806,7 +806,7 @@ pub(crate) unsafe extern "C" fn database_player_initialisation(data: usize) {
                 }
                 k = if found { j } else { exe::utils_random(n) };
             }
-            wd(p + staff::COMMON_NAME, rd(G_COMMON_NAME_TABLE).wrapping_add((k as usize).wrapping_mul(0x3c)));
+            wd(p + staff::COMMON_NAME, rd(G_COMMON_NAME_TABLE).wrapping_add((k as u32).wrapping_mul(0x3c)));
         }
         if read_i32(p + staff::FIRST_NAME) == -2 {
             wd(p + staff::FIRST_NAME, exe::database_pick_first_name_for_nation(read_usize(p + staff::NATION)));
@@ -844,7 +844,7 @@ pub(crate) unsafe extern "C" fn database_player_initialisation(data: usize) {
             let d = exe::date_sub_weeks(G_GAME_START_DATE, (l(4, &mut lixo)) as *mut [u8; 8], 5);
             exe::date_operator_3d(p + staff::DATE_JOINED_CLUB, l(5, &mut lixo), d);
         }
-        for &(o, k) in &[(0x46usize, 6usize), (0x31, 8)] {
+        for &(o, k) in &[(0x46u32, 6u32), (0x31, 8)] {
             let a = w(p + o + 2) as u16;
             if a < 0x7cf || a > 0x7da {
                 let d = exe::new_date(l(k, &mut lixo), 0x1f, 0x76c);
@@ -864,7 +864,7 @@ pub(crate) unsafe extern "C" fn database_player_initialisation(data: usize) {
             exe::screenmanager_send_network_status_message(G_SCREEN_MANAGER, 0xde1f64, barra as i32, 100, -1);
         }
         // person attributes: −1 draws 5..20; outside 1..20, the smaller (min) or the average of two draws
-        for &(o, min) in &[(0x56usize, true), (0x57, false), (0x58, false), (0x59, true), (0x5a, false), (0x5b, false), (0x5c, true)] {
+        for &(o, min) in &[(0x56u32, true), (0x57, false), (0x58, false), (0x59, true), (0x5a, false), (0x5b, false), (0x5c, true)] {
             let v = signed_byte_at(p + o);
             if v < 1 || v > 20 {
                 let n = if v == -1 {
@@ -895,8 +895,8 @@ pub(crate) unsafe extern "C" fn database_player_initialisation(data: usize) {
         // the adjustment by the nation’s region (+0x76)
         let nation = read_usize(p + staff::NATION);
         if nation != 0 {
-            let minus = |o: usize, n: i32| wb(p + o, b(p + o).wrapping_sub(exe::utils_random(n) as u8));
-            let more = |o: usize, n: i32| wb(p + o, b(p + o).wrapping_add(exe::utils_random(n) as u8));
+            let minus = |o: u32, n: i32| wb(p + o, b(p + o).wrapping_sub(exe::utils_random(n) as u8));
+            let more = |o: u32, n: i32| wb(p + o, b(p + o).wrapping_add(exe::utils_random(n) as u8));
             let t = read_i8(nation + nation::ACTUAL_REGION) as i32;
             if (t - 4) as u32 <= 9 {
                 match t {
@@ -916,12 +916,12 @@ pub(crate) unsafe extern "C" fn database_player_initialisation(data: usize) {
                     _ => {}
                 }
             }
-            for o in [0x5cusize, 0x5d] {
+            for o in [0x5cu32, 0x5d] {
                 let v = signed_byte_at(p + o);
                 wb(p + o, if v < 1 { 1 } else if v > 20 { 20 } else { v as u8 });
             }
         }
-        let t79 = rd(G_STAFF_STATE_TABLE).wrapping_add((i as usize).wrapping_mul(staff_state::SIZE)) + staff_state::STATUS_FLAGS;
+        let t79 = rd(G_STAFF_STATE_TABLE).wrapping_add((i as u32).wrapping_mul(staff_state::SIZE)) + staff_state::STATUS_FLAGS;
         wb(t79, b(t79) & 0xf0);
         if read_usize(p + staff::NATION) == 0 {
             let s = read_usize(p + staff::NATIONAL_JOB);
@@ -932,7 +932,7 @@ pub(crate) unsafe extern "C" fn database_player_initialisation(data: usize) {
                 wd(p + staff::NATION, read_usize(c + club::NATION));
             } else {
                 let r = exe::utils_random(gi(G_NATION_COUNT));
-                wd(p + staff::NATION, rd(G_NATION_TABLE).wrapping_add((r as usize).wrapping_mul(0x122)));
+                wd(p + staff::NATION, rd(G_NATION_TABLE).wrapping_add((r as u32).wrapping_mul(0x122)));
             }
         }
 
@@ -1081,7 +1081,7 @@ pub(crate) unsafe extern "C" fn database_player_initialisation(data: usize) {
                     k = s8(10).wrapping_add(3);
                 }
                 let r = s16(0x3c);
-                let s = r.wrapping_add(w((0x9b5988isize + k as isize * 2) as usize).wrapping_sub(0x1e));
+                let s = r.wrapping_add(w((0x9b5988i32 + k as i32 * 2) as u32).wrapping_sub(0x1e));
                 e24 = ceiling(s, ca0);
             }
             // a atual (+5)
@@ -1118,12 +1118,12 @@ pub(crate) unsafe extern "C" fn database_player_initialisation(data: usize) {
             ww(j + player_sheet::CURRENT_REPUTATION, e20.wrapping_mul(50));
             ww(j + player_sheet::HOME_REPUTATION, e2c.wrapping_mul(50));
             ww(j + player_sheet::WORLD_REPUTATION, e34.wrapping_mul(50));
-            wb(rd(G_STAFF_STATE_TABLE).wrapping_add((gi(p) as usize).wrapping_mul(staff_state::SIZE)) + 9, 0x9c);
+            wb(rd(G_STAFF_STATE_TABLE).wrapping_add((gi(p) as u32).wrapping_mul(staff_state::SIZE)) + 9, 0x9c);
             // ---- the positions (cells 0..8) and the sides (9..11) ----
-            exe::database_player_to_attribute_vector(j, p, v1.as_mut_ptr() as usize, &mut e19, &mut e05, &mut e11);
+            exe::database_player_to_attribute_vector(j, p, v1.as_mut_ptr() as u32, &mut e19, &mut e05, &mut e11);
             if attr_cell_value(&v1, 0) > 0xf && attr_cell_value(&v1, 0) < 0x14 {
                 set_attr_cell_value(&mut v1, 0, 0x14);
-                for k in [1isize, 2, 3, 4, 5, 6, 10, 11, 9] {
+                for k in [1i32, 2, 3, 4, 5, 6, 10, 11, 9] {
                     set_attr_cell_value(&mut v1, k, 1);
                 }
             }
@@ -1132,29 +1132,29 @@ pub(crate) unsafe extern "C" fn database_player_initialisation(data: usize) {
             let mut ac: Option<(i16, i16)> = None;
             let mut best: i8 = -1;
             let mut tem20 = false;
-            for k in 0..8isize {
+            for k in 0..8i32 {
                 let a = attr_cell_value(&v1, k);
                 if a == 0x14 {
                     tem20 = true;
                     break;
                 }
-                if a > 5 && a < 0x14 && (best == -1 || a > attr_cell_value(&v1, best as isize)) {
+                if a > 5 && a < 0x14 && (best == -1 || a > attr_cell_value(&v1, best as i32)) {
                     best = k as i8;
                 }
             }
             if !tem20 {
                 if best > -1 {
-                    set_attr_cell_value(&mut v1, best as isize, 0x14);
+                    set_attr_cell_value(&mut v1, best as i32, 0x14);
                 } else if exe::utils_random(0x14) == 0 {
                     set_attr_cell_value(&mut v1, 0, 0x14);
-                    for k in [1isize, 2, 3, 5, 6, 10, 11, 9] {
+                    for k in [1i32, 2, 3, 5, 6, 10, 11, 9] {
                         set_attr_cell_value(&mut v1, k, 1);
                     }
                     ac = Some((1, 1));
                 } else {
                     let r = s16(0xb6);
                     // each draw band: the drawn cells (15..20, in this order) and those that become 20
-                    let (sorteadas, vinte): (&[isize], &[isize]) = if r < 1 {
+                    let (sorteadas, vinte): (&[i32], &[i32]) = if r < 1 {
                         (&[], &[1])
                     } else if r < 7 {
                         (&[1], &[2])
@@ -1313,7 +1313,7 @@ pub(crate) unsafe extern "C" fn database_player_initialisation(data: usize) {
             // ---- attributes outside 1..20 (from cell 12 on): by the template ----
             let mut away = false;
             if a != -0x7f {
-                let mut k = 12isize;
+                let mut k = 12i32;
                 loop {
                     let x = attr_cell_value(&v1, k);
                     if x < 1 || x > 20 {
@@ -1327,11 +1327,11 @@ pub(crate) unsafe extern "C" fn database_player_initialisation(data: usize) {
                 }
             }
             if away {
-                let mut molde = 0usize;
+                let mut molde = 0u32;
                 let mut count = 0xfai32;
                 loop {
                     let r = exe::utils_random(gi(G_STAFF_COUNT));
-                    let q = rd(G_STAFF_TABLE).wrapping_add((r as usize).wrapping_mul(staff::SIZE));
+                    let q = rd(G_STAFF_TABLE).wrapping_add((r as u32).wrapping_mul(staff::SIZE));
                     let cj = read_usize(q + staff::PLAYER);
                     if cj != 0 && in_range(w(cj + 5), 1, 200) {
                         let mut e35 = 0i8;
@@ -1356,13 +1356,13 @@ pub(crate) unsafe extern "C" fn database_player_initialisation(data: usize) {
                             g0 != -0x7f
                         };
                         if comparar {
-                            let mut o = 0isize;
+                            let mut o = 0i32;
                             loop {
-                                let dv = w((0xae2114 + o) as usize);
+                                let dv = w((0xae2114 + o) as u32);
                                 if dv < 1 || dv > 20 {
                                     esc += 100;
                                 } else {
-                                    let sv = w((0xae2044 + o) as usize);
+                                    let sv = w((0xae2044 + o) as u32);
                                     if in_range(sv, 1, 20) {
                                         if e35 == 0 {
                                             esc += (g0 as i32 - w(G_PLAYER_INIT_ATTRIBUTE_VECTOR_B) as i32).abs() * 1000;
@@ -1374,8 +1374,8 @@ pub(crate) unsafe extern "C" fn database_player_initialisation(data: usize) {
                                     }
                                 }
                                 e35 = e35.wrapping_add(1);
-                                o = e35 as isize * 3;
-                                if w((0xae2044 + o) as usize) == -0x7f {
+                                o = e35 as i32 * 3;
+                                if w((0xae2044 + o) as u32) == -0x7f {
                                     break;
                                 }
                             }
@@ -1390,7 +1390,7 @@ pub(crate) unsafe extern "C" fn database_player_initialisation(data: usize) {
                         break;
                     }
                 }
-                let start = e19 as i8 as isize;
+                let start = e19 as i8 as i32;
                 if molde == 0 {
                     let mut k = start;
                     while attr_cell_value(&v1, k) != -0x7f {
@@ -1407,7 +1407,7 @@ pub(crate) unsafe extern "C" fn database_player_initialisation(data: usize) {
                         k += 1;
                     }
                 } else {
-                    exe::database_player_to_attribute_vector(molde, p, v2.as_mut_ptr() as usize, core::ptr::null_mut(), core::ptr::null_mut(), core::ptr::null_mut());
+                    exe::database_player_to_attribute_vector(molde, p, v2.as_mut_ptr() as u32, core::ptr::null_mut(), core::ptr::null_mut(), core::ptr::null_mut());
                     let mut hj = read_i16(j + player_sheet::CURRENT_ABILITY);
                     if !in_range(hj, 1, 200) {
                         hj = s16(100).wrapping_add(1);
@@ -1426,7 +1426,7 @@ pub(crate) unsafe extern "C" fn database_player_initialisation(data: usize) {
                         } else {
                             let t = attr_cell_value(&v2, k);
                             let n = if t > 0 && t < 0x15 {
-                                let mut c: i8 = if k < e11 as i8 as isize {
+                                let mut c: i8 = if k < e11 as i8 as i32 {
                                     (((hj as i32 - hm as i32) / 10) as i8).wrapping_add(t as u8 as i8)
                                 } else {
                                     let c = t as u8 as i8;
@@ -1464,7 +1464,7 @@ pub(crate) unsafe extern "C" fn database_player_initialisation(data: usize) {
                     }
                 }
             }
-            (exe::database_attribute_vector_to_player(j, p, v1.as_mut_ptr() as usize) as u32);
+            (exe::database_attribute_vector_to_player(j, p, v1.as_mut_ptr() as u32) as u32);
             if read_u8(j + player_sheet::GOALKEEPER) == 0x14 && read_i8(j + player_sheet::JUMPING) < 8 {
                 wb(j + player_sheet::JUMPING, (exe::utils_random(6) as u8).wrapping_add(5));
             }
@@ -1490,8 +1490,8 @@ pub(crate) unsafe extern "C" fn database_player_initialisation(data: usize) {
             ww(nj.addr() + non_player::CURRENT_REPUTATION, di);
             ww(nj.addr() + non_player::WORLD_REPUTATION, a);
             ww(nj.addr() + non_player::HOME_REPUTATION, bp);
-            let rep = |x: usize| w(x + club::REPUTATION);
-            let vezes = |x: usize, k: usize| ftol(rep(x) as f64 * read_f64(k)) as i16;
+            let rep = |x: u32| w(x + club::REPUTATION);
+            let vezes = |x: u32, k: u32| ftol(rep(x) as f64 * read_f64(k)) as i16;
             if !in_range(a, 1, 10000) {
                 let c = read_usize(p + staff::CLUB_JOB);
                 let s = read_usize(p + staff::NATIONAL_JOB);
@@ -1575,10 +1575,10 @@ pub(crate) unsafe extern "C" fn database_player_initialisation(data: usize) {
                 wb(nj.addr() + non_player::DIRECTNESS, v);
             }
             // ---- attributes outside 1..20: from the template ----
-            exe::database_non_player_to_attribute_vector(nj, p, v1.as_mut_ptr() as usize, core::ptr::null_mut());
+            exe::database_non_player_to_attribute_vector(nj, p, v1.as_mut_ptr() as u32, core::ptr::null_mut());
             let mut away = false;
             if attr_cell_value(&v1, 0) != -0x7f {
-                let mut k = 0isize;
+                let mut k = 0i32;
                 loop {
                     let x = attr_cell_value(&v1, k);
                     if x < 1 || x > 20 {
@@ -1596,7 +1596,7 @@ pub(crate) unsafe extern "C" fn database_player_initialisation(data: usize) {
                 if read_u8(p + staff::JOB_FOR_CLUB) == 5 && c != 0 && rep(c) > 0x186a {
                     // the big club’s coach
                     let e_360 = || read_usize(p + staff::NATION) != 0 && gi(read_usize(p + staff::NATION)) == gi(KEY_NATION_ITALY);
-                    let fora20 = |o: usize| signed_byte_at(nj.addr() + o) < 1 || signed_byte_at(nj.addr() + o) > 20;
+                    let fora20 = |o: u32| signed_byte_at(nj.addr() + o) < 1 || signed_byte_at(nj.addr() + o) > 20;
                     if fora20(non_player::DIRECTNESS) {
                         wb(nj.addr() + non_player::DIRECTNESS, (if e_360() { s8(0x10).wrapping_add(1) } else { s8(0xe).wrapping_add(7) }) as u8);
                     }
@@ -1623,12 +1623,12 @@ pub(crate) unsafe extern "C" fn database_player_initialisation(data: usize) {
                         }) as u8);
                     }
                 }
-                let mut molde = 0usize;
+                let mut molde = 0u32;
                 let mut best = e10;
                 let mut count = 0xfai32;
                 loop {
                     let r = exe::utils_random(gi(G_STAFF_COUNT));
-                    let q = rd(G_STAFF_TABLE).wrapping_add((r as usize).wrapping_mul(staff::SIZE));
+                    let q = rd(G_STAFF_TABLE).wrapping_add((r as u32).wrapping_mul(staff::SIZE));
                     let cn = read_usize(q + staff::NON_PLAYER);
                     if cn != 0 && in_range(w(cn + 4), 1, 200) {
                         let mut e35 = 0i8;
@@ -1642,20 +1642,20 @@ pub(crate) unsafe extern "C" fn database_player_initialisation(data: usize) {
                         let dif = (nj.current_ability() as i32 - w(cn + 4) as i32).abs();
                         let mut esc = ftol(dif as f64 * read_f64(rdata::F64_2_5));
                         if w(G_NON_PLAYER_ATTRIBUTE_VECTOR) != -0x7f {
-                            let mut o = 0isize;
+                            let mut o = 0i32;
                             loop {
-                                let dv = w((0xae2238 + o) as usize);
+                                let dv = w((0xae2238 + o) as u32);
                                 if dv < 1 || dv > 20 {
                                     esc += 100;
                                 } else {
-                                    let sv = w((0xae18bc + o) as usize);
+                                    let sv = w((0xae18bc + o) as u32);
                                     if in_range(sv, 1, 20) {
                                         esc += (sv as i32 - dv as i32).abs() * 16;
                                     }
                                 }
                                 e35 = e35.wrapping_add(1);
-                                o = e35 as isize * 3;
-                                if w((0xae18bc + o) as usize) == -0x7f {
+                                o = e35 as i32 * 3;
+                                if w((0xae18bc + o) as u32) == -0x7f {
                                     break;
                                 }
                             }
@@ -1672,7 +1672,7 @@ pub(crate) unsafe extern "C" fn database_player_initialisation(data: usize) {
                 }
                 e10 = best;
                 if molde != 0 {
-                    exe::database_non_player_to_attribute_vector(molde, p, v2.as_mut_ptr() as usize, core::ptr::null_mut());
+                    exe::database_non_player_to_attribute_vector(molde, p, v2.as_mut_ptr() as u32, core::ptr::null_mut());
                     let mut hn = nj.current_ability();
                     if !in_range(hn, 1, 200) {
                         hn = s16(100).wrapping_add(1);
@@ -1682,7 +1682,7 @@ pub(crate) unsafe extern "C" fn database_player_initialisation(data: usize) {
                         hm = hn;
                     }
                     if attr_cell_value(&v1, 0) != -0x7f {
-                        let mut k = 0isize;
+                        let mut k = 0i32;
                         loop {
                             let x = attr_cell_value(&v1, k);
                             if x < 1 || x > 20 {
@@ -1703,7 +1703,7 @@ pub(crate) unsafe extern "C" fn database_player_initialisation(data: usize) {
                         }
                     }
                 } else if attr_cell_value(&v1, 0) != -0x7f {
-                    let mut k = 0isize;
+                    let mut k = 0i32;
                     loop {
                         let x = attr_cell_value(&v1, k);
                         if x < 1 || x > 20 {
@@ -1718,9 +1718,9 @@ pub(crate) unsafe extern "C" fn database_player_initialisation(data: usize) {
                     }
                 }
             }
-            (exe::database_attribute_vector_to_non_player(nj, p, v1.as_mut_ptr() as usize) as u32);
+            (exe::database_attribute_vector_to_non_player(nj, p, v1.as_mut_ptr() as u32) as u32);
             // ---- the job: scout (9), physio (8), coach (10) ----
-            let ate = |o: usize, max: i8, n: i32, base: u8| {
+            let ate = |o: u32, max: i8, n: i32, base: u8| {
                 if signed_byte_at(nj.addr() + o) > max {
                     wb(nj.addr() + o, (exe::utils_random(n) as u8).wrapping_add(base));
                 }
@@ -1750,12 +1750,12 @@ pub(crate) unsafe extern "C" fn database_player_initialisation(data: usize) {
                 if a1e < 5 {
                     wb(nj.addr() + non_player::PHYSIOTHERAPY, (exe::utils_random(10) as u8).wrapping_add(4));
                 }
-                for o in [0x10usize, 0x11, 0x12, 0x13, 0x17, 0x18, 0x1a] {
+                for o in [0x10u32, 0x11, 0x12, 0x13, 0x17, 0x18, 0x1a] {
                     ate(o, 5, 5, 1);
                 }
             }
             // ---- the famous names (+0x43) ----
-            let name = |s: usize| exe::staff_name_equals(p, s) != 0;
+            let name = |s: u32| exe::staff_name_equals(p, s) != 0;
             if name(0x9b63e0) {
                 wb(nj.addr() + non_player::FORMATION, 3);
                 wb(nj.addr() + non_player::DIRECTNESS, 7);
@@ -1772,7 +1772,7 @@ pub(crate) unsafe extern "C" fn database_player_initialisation(data: usize) {
                     let r = exe::utils_random(0x1a);
                     if (r as u32) <= 0x19 {
                         const TABELA: [u8; 26] = [0, 1, 1, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 4, 4, 5, 5, 5, 6, 6, 6, 7, 7, 8];
-                        wb(nj.addr() + non_player::FORMATION, TABELA[r as usize]);
+                        wb(nj.addr() + non_player::FORMATION, TABELA[r as u32 as usize]);
                     }
                 }
             }
@@ -1808,34 +1808,34 @@ pub(crate) unsafe extern "C" fn database_player_initialisation(data: usize) {
         let jj = read_usize(q + staff::PLAYER);
         let nn = read_usize(q + staff::NON_PLAYER);
         if jj != 0 {
-            clear_attr_vector(v3.as_mut_ptr() as usize);
+            clear_attr_vector(v3.as_mut_ptr() as u32);
             let (mut fim_l, mut fim_p, mut fim_q) = (0u8, 0u8, 0u8);
-            exe::database_player_to_attribute_vector(jj, q, v3.as_mut_ptr() as usize, &mut fim_l, &mut fim_p, &mut fim_q);
+            exe::database_player_to_attribute_vector(jj, q, v3.as_mut_ptr() as u32, &mut fim_l, &mut fim_p, &mut fim_q);
             let a = fim_l.wrapping_add(2) as i8;
             let f = fim_q as i8;
             if a < f {
-                for c in a as isize..f as isize {
+                for c in a as i32..f as i32 {
                     let x = attr_cell_value(&v3, c).wrapping_mul(10).wrapping_sub(w(jj + 5));
                     let x = if x > 200 { 200 } else if x < -200 { -200 } else { x };
                     set_attr_cell_value(&mut v3, c, (x as i32 / 2) as i16);
                 }
             }
-            (exe::database_attribute_vector_to_player(jj, q, v3.as_mut_ptr() as usize) as u32);
+            (exe::database_attribute_vector_to_player(jj, q, v3.as_mut_ptr() as u32) as u32);
             exe::staff_normalise_player_physical_attributes(q);
             exe::staff_normalise_player_attributes(q);
         }
         if nn != 0 {
-            clear_attr_vector(v3.as_mut_ptr() as usize);
+            clear_attr_vector(v3.as_mut_ptr() as u32);
             let mut end = 0u8;
-            exe::database_non_player_to_attribute_vector(nn, q, v3.as_mut_ptr() as usize, &mut end);
+            exe::database_non_player_to_attribute_vector(nn, q, v3.as_mut_ptr() as u32, &mut end);
             let mut c = end as i8;
-            while attr_cell_value(&v3, c as isize) != -0x7f {
-                let x = attr_cell_value(&v3, c as isize).wrapping_mul(10).wrapping_sub(w(nn + 4));
+            while attr_cell_value(&v3, c as i32) != -0x7f {
+                let x = attr_cell_value(&v3, c as i32).wrapping_mul(10).wrapping_sub(w(nn + 4));
                 let x = if x > 200 { 200 } else if x < -200 { -200 } else { x };
-                set_attr_cell_value(&mut v3, c as isize, (x as i32 / 2) as i16);
+                set_attr_cell_value(&mut v3, c as i32, (x as i32 / 2) as i16);
                 c = c.wrapping_add(1);
             }
-            (exe::database_attribute_vector_to_non_player(nn, q, v3.as_mut_ptr() as usize) as u32);
+            (exe::database_attribute_vector_to_non_player(nn, q, v3.as_mut_ptr() as u32) as u32);
             exe::staff_normalise_non_player_attributes(q);
         }
         k += 1;
@@ -1857,7 +1857,7 @@ pub(crate) unsafe extern "C" fn database_player_initialisation(data: usize) {
 /// TapeCall through `database_format_name_from_ids` (already in Rust, through the game's address: the hook applies there too), through the
 /// club screens (0x45ccf0) and through manager_manager.
 /// Original: `database_format_name_from_strings` (0x53e2e0, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn database_format_name_from_strings(name: usize, surname: usize, common: usize, text: usize, size: u32, form: u32) -> u32 {
+pub(crate) unsafe extern "C" fn database_format_name_from_strings(name: u32, surname: u32, common: u32, text: u32, size: u32, form: u32) -> u32 {
     let f = form as u8;
     if text == 0 || (size as u16 as i16) < 0x69 {
         database_error_box(0x3d0a);
@@ -1868,13 +1868,13 @@ pub(crate) unsafe extern "C" fn database_format_name_from_strings(name: usize, s
         database_error_box(0x3d78);
         return 0;
     }
-    let sprintf: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+    let sprintf: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
     let (a, b, c) = (name, surname, common);
-    let initial = |t: usize| read_i8(t) as i32;
+    let initial = |t: u32| read_i8(t) as i32;
     write_u8(text, 0);
     let two = is_nonempty_text(a) && is_nonempty_text(b);
     // what remains: the first full one in the list
-    let one_of = |list: &[usize]| {
+    let one_of = |list: &[u32]| {
         if let Some(&t) = list.iter().find(|&&t| is_nonempty_text(t)) {
             copy_c_string(text, t);
         }
@@ -1922,7 +1922,7 @@ pub(crate) unsafe extern "C" fn database_format_name_from_strings(name: usize, s
 ///
 /// The short ones use the empty text 0xad9c64 ("<%s - COMMENT - short name>"); of the full ones, only the player's
 /// (11). Role 14 does not exist (0).
-pub(crate) const JOB_TITLE_TEXTS: [(usize, usize, usize, usize, u8); 18] = [
+pub(crate) const JOB_TITLE_TEXTS: [(u32, u32, u32, u32, u8); 18] = [
     (0x9b6b10, 0x9b6b38, 0x9b6af8, 0x9b6b04, 1), // unemployed
     (0x9b6ab0, 0x9b6ad4, 0x9b6aa4, 0x9b1234, 1), // chairman
     (0x9b6a54, 0x9b6a7c, 0x9b6a2c, 0x9b6a40, 4), // managing director
@@ -1954,17 +1954,17 @@ pub(crate) const JOB_TITLE_TEXTS: [(usize, usize, usize, usize, u8); 18] = [
 /// Used in the club, contract, person and search screens, in the media (0x744f80, 0x74bbd0), in the regens (0x7a9650,
 /// 0x7aa4c0) and in transfers (0x8d3520, 0x8dc370).
 /// Original: `database_get_job_name` (0x53ad00, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn database_get_job_name(job: u32, short: u32, capital: u32, gender: usize) -> usize {
+pub(crate) unsafe extern "C" fn database_get_job_name(job: u32, short: u32, capital: u32, gender: u32) -> u32 {
     let j = job as u8 as i8;
     if !(0..=0x11).contains(&j) || j == 14 {
         return 0;
     }
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
-    let (cm, cg, im, ig, g) = JOB_TITLE_TEXTS[j as usize];
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
+    let (cm, cg, im, ig, g) = JOB_TITLE_TEXTS[j as u32 as usize];
     if short != 0 {
-        format(G_JOB_NAME_BUFFER, if capital != 0 { cg } else { cm }, 0xad9c64usize);
+        format(G_JOB_NAME_BUFFER, if capital != 0 { cg } else { cm }, 0xad9c64u32);
     } else if j == 11 {
-        format(G_JOB_NAME_BUFFER, if capital != 0 { ig } else { im }, 0xad9c64usize); // "<%s - COMMENT - job name>"
+        format(G_JOB_NAME_BUFFER, if capital != 0 { ig } else { im }, 0xad9c64u32); // "<%s - COMMENT - job name>"
     } else {
         format(G_JOB_NAME_BUFFER, if capital != 0 { ig } else { im });
     }
@@ -1976,7 +1976,7 @@ pub(crate) unsafe extern "C" fn database_get_job_name(job: u32, short: u32, capi
 
 /// The names of languages 1..64 of `database_get_language_name` (code immediates, by their addresses in the exe; 34 repeats Albanian), all
 /// with the empty 0xad9c64 ("<%s - COMMENT - language>").
-pub(crate) const LANGUAGE_NAMES: [usize; 64] = [
+pub(crate) const LANGUAGE_NAMES: [u32; 64] = [
     0x9b73dc, 0x9b73bc, 0x9b7398, 0x9b7374, 0x9b7350, 0x9b7330, 0x9b7310, 0x9b72ec, // Albanian .. English
     0x9b72c8, 0x9b72a8, 0x9b7288, 0x9b7268, 0x9b7248, 0x9b7224, 0x9b7200, 0x9b71dc, // Finnish .. Japanese
     0x9b71bc, 0x9b719c, 0x9b7178, 0x9b7154, 0x9b7130, 0x9b710c, 0x9b70e8, 0x9b70c4, // Korean .. Spanish
@@ -1992,16 +1992,16 @@ pub(crate) const LANGUAGE_NAMES: [usize; 64] = [
 ///
 /// Used in the search (0x813210) and in the person screen (0x87dd80).
 /// Original: `database_get_language_name` (0x53cee0, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn database_get_language_name(language: u32) -> usize {
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+pub(crate) unsafe extern "C" fn database_get_language_name(language: u32) -> u32 {
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     let x = language as u8 as i8;
-    let s = if (1..=64).contains(&x) { LANGUAGE_NAMES[x as usize - 1] } else { 0x9b6b60 }; // Unknown (dbu)
-    format(0xae21d4, s, 0xad9c64usize);
+    let s = if (1..=64).contains(&x) { LANGUAGE_NAMES[(x as u32 - 1) as usize] } else { 0x9b6b60 }; // Unknown (dbu)
+    format(0xae21d4, s, 0xad9c64u32);
     0xae21d4
 }
 
 /// True if the text's first byte is 0.
-pub(crate) unsafe fn is_empty_text(t: usize) -> bool {
+pub(crate) unsafe fn is_empty_text(t: u32) -> bool {
     read_u8(t) == 0
 }
 
@@ -2022,7 +2022,7 @@ pub(crate) unsafe fn is_empty_text(t: usize) -> bool {
 /// screens, in the match line-up (`match_screens_open_team_selection`, in Rust), in the hall of fame, in the printouts
 /// and in Setup.
 /// Original: `club_get_national_team_name` (0x542100, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn club_get_national_team_name(club: usize, variant: u32, text: usize, size: i32, form: u32, aspas: u32) -> u32 {
+pub(crate) unsafe extern "C" fn club_get_national_team_name(club: u32, variant: u32, text: u32, size: i32, form: u32, aspas: u32) -> u32 {
     let club = Club(club);
     let f = form as u8 as i8;
     if size < 0x47 {
@@ -2037,7 +2037,7 @@ pub(crate) unsafe extern "C" fn club_get_national_team_name(club: usize, variant
     if !(1..=4).contains(&f) {
         return 1;
     }
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     let id = read_usize(club.addr()) as i32;
     let nations = read_usize(G_NATION_COUNT) as i32;
     let clubs = read_usize(G_CLUB_COUNT) as i32;
@@ -2046,7 +2046,7 @@ pub(crate) unsafe extern "C" fn club_get_national_team_name(club: usize, variant
         if variant == 0 {
             if f == 4 { Some(0x9b7634) } else { None } // Main Squad
         } else {
-            Some([0x9b784c, 0x9b77ac, 0x9b784c, 0x9b770c][f as usize - 1]) // Reserves, Reserve, Reserves, Reserve Squad
+            Some([0x9b784c, 0x9b77ac, 0x9b784c, 0x9b770c][(f as u32 - 1) as usize]) // Reserves, Reserve, Reserves, Reserve Squad
         }
     } else if variant != 0 {
         Some(match (f == 4, aspas != 0) {
@@ -2085,7 +2085,7 @@ pub(crate) unsafe extern "C" fn club_get_national_team_name(club: usize, variant
 
 /// Os nomes dos 31 atributos de jogador da `database_get_player_attribute_name` (imediatos do código, pelos endereços no exe): (abreviado, leva o
 /// vazio 0xad9c64, inteiro, leva o vazio).
-pub(crate) const PLAYER_ATTRIBUTE_NAMES: [(usize, bool, usize, bool); 31] = [
+pub(crate) const PLAYER_ATTRIBUTE_NAMES: [(u32, bool, u32, bool); 31] = [
     (0x9b7b60, false, 0x9b7b50, false), // Acc / Acceleration
     (0x9b7af4, false, 0x9b7ae8, false), // Agg / Aggression
     (0x9b7ae4, false, 0x9b7adc, false), // Agi / Agility
@@ -2127,18 +2127,18 @@ pub(crate) const PLAYER_ATTRIBUTE_NAMES: [(usize, bool, usize, bool); 31] = [
 /// `staff_get_player_attribute`. Attribute out of range, null text or size (signed short) < 100: the error box
 /// `Database.cpp 18237` and 0. Used in the club, search, person and training screens.
 /// Original: `database_get_player_attribute_name` (0x5428a0, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn database_get_player_attribute_name(attribute: u32, text: usize, size: u32, abbreviated: u32) -> u32 {
+pub(crate) unsafe extern "C" fn database_get_player_attribute_name(attribute: u32, text: u32, size: u32, abbreviated: u32) -> u32 {
     let x = attribute as u8 as i8;
     if !(1..=0x1f).contains(&x) || text == 0 || (size as u16 as i16) < 100 {
         database_error_box(0x473d);
         return 0;
     }
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     write_u8(text, 0);
-    let (c, cv, l, lv) = PLAYER_ATTRIBUTE_NAMES[x as usize - 1];
+    let (c, cv, l, lv) = PLAYER_ATTRIBUTE_NAMES[(x as u32 - 1) as usize];
     let (s, vazio) = if abbreviated != 0 { (c, cv) } else { (l, lv) }; // (dbu)
     if vazio {
-        format(text, s, 0xad9c64usize);
+        format(text, s, 0xad9c64u32);
     } else {
         format(text, s);
     }
@@ -2147,14 +2147,14 @@ pub(crate) unsafe extern "C" fn database_get_player_attribute_name(attribute: u3
 
 /// Appends one position to the position text built by `database_format_player_positions`: short or long form (translated via the global buffer
 /// 0xde1f64) with a "/" separator, or a single letter only while the text is empty.
-pub(crate) unsafe fn append_position_text(buf: usize, f: u8, short: usize, long: usize, long_empty: bool, letra: usize) {
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+pub(crate) unsafe fn append_position_text(buf: u32, f: u8, short: u32, long: u32, long_empty: bool, letra: u32) {
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     match f {
         1 => {
             if !is_empty_text(buf) {
                 append_c_string(buf, 0x9b7630); // "/"
             }
-            format(0xde1f64, short, 0xad9c64usize);
+            format(0xde1f64, short, 0xad9c64u32);
             append_c_string(buf, 0xde1f64);
         }
         2 | 3 => {
@@ -2162,7 +2162,7 @@ pub(crate) unsafe fn append_position_text(buf: usize, f: u8, short: usize, long:
                 append_c_string(buf, 0x9b7630);
             }
             if long_empty {
-                format(0xde1f64, long, 0xad9c64usize);
+                format(0xde1f64, long, 0xad9c64u32);
             } else {
                 format(0xde1f64, long);
             }
@@ -2177,14 +2177,14 @@ pub(crate) unsafe fn append_position_text(buf: usize, f: u8, short: usize, long:
 }
 
 /// As posições da `database_format_player_positions` (abreviado, inteiro, o inteiro leva o vazio, letra), imediatos do código.
-pub(crate) const POSITION_GOALKEEPER: (usize, usize, bool, usize) = (0x9b7610, 0x9b7600, false, 0x9b760c); // GK, Goalkeeper, A
-pub(crate) const POSITION_SWEEPER: (usize, usize, bool, usize) = (0x9b75e4, 0x9b75dc, false, 0x98b3f0); // SW, Sweeper, B
-pub(crate) const POSITION_DEFENDER: (usize, usize, bool, usize) = (0x9b75c0, 0x9b75b0, false, 0x9b75bc); // D, Defender, C
-pub(crate) const POSITION_DEFENSIVE_MIDFIELDER: (usize, usize, bool, usize) = (0x9b7588, 0x9b756c, false, 0x9b7584); // DM, Defensive Midfielder, D
-pub(crate) const POSITION_ATTACKING_MIDFIELDER: (usize, usize, bool, usize) = (0x9b7544, 0x9b7528, false, 0x9b7540); // AM, Attacking Midfielder, F
-pub(crate) const POSITION_MIDFIELDER: (usize, usize, bool, usize) = (0x9b7508, 0x9b74f8, false, 0x9b7504); // M, Midfielder, E
-pub(crate) const POSITION_STRIKER: (usize, usize, bool, usize) = (0x9b74dc, 0x9b74d0, false, 0x9b74d8); // S, Striker, H
-pub(crate) const POSITION_FORWARD: (usize, usize, bool, usize) = (0x9b74b4, 0x9b7484, true, 0x9b74b0); // F, Forward<%s>, G
+pub(crate) const POSITION_GOALKEEPER: (u32, u32, bool, u32) = (0x9b7610, 0x9b7600, false, 0x9b760c); // GK, Goalkeeper, A
+pub(crate) const POSITION_SWEEPER: (u32, u32, bool, u32) = (0x9b75e4, 0x9b75dc, false, 0x98b3f0); // SW, Sweeper, B
+pub(crate) const POSITION_DEFENDER: (u32, u32, bool, u32) = (0x9b75c0, 0x9b75b0, false, 0x9b75bc); // D, Defender, C
+pub(crate) const POSITION_DEFENSIVE_MIDFIELDER: (u32, u32, bool, u32) = (0x9b7588, 0x9b756c, false, 0x9b7584); // DM, Defensive Midfielder, D
+pub(crate) const POSITION_ATTACKING_MIDFIELDER: (u32, u32, bool, u32) = (0x9b7544, 0x9b7528, false, 0x9b7540); // AM, Attacking Midfielder, F
+pub(crate) const POSITION_MIDFIELDER: (u32, u32, bool, u32) = (0x9b7508, 0x9b74f8, false, 0x9b7504); // M, Midfielder, E
+pub(crate) const POSITION_STRIKER: (u32, u32, bool, u32) = (0x9b74dc, 0x9b74d0, false, 0x9b74d8); // S, Striker, H
+pub(crate) const POSITION_FORWARD: (u32, u32, bool, u32) = (0x9b74b4, 0x9b7484, true, 0x9b74b0); // F, Forward<%s>, G
 
 /// `database_format_player_positions(player, text, size, style)`: the text of the player's positions (ratings
 /// +0xf..+0x1a, signed bytes) by style (`form`, byte): 1 abbreviated ("D/DM RC"), 2 full with the sides in parentheses,
@@ -2207,7 +2207,7 @@ pub(crate) const POSITION_FORWARD: (usize, usize, bool, usize) = (0x9b74b4, 0x9b
 /// short) < 30 `15975`; 0 in all three. The locals (line and sides, 2 KB each) are
 /// written before being read. Used in the club, search, person, tactics and training screens and in the printouts.
 /// Original: `database_format_player_positions` (0x53ee50, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn database_format_player_positions(player: usize, text: usize, size: u32, form: u32) -> u32 {
+pub(crate) unsafe extern "C" fn database_format_player_positions(player: u32, text: u32, size: u32, form: u32) -> u32 {
     let player = PlayerSheet(player);
     if text == 0 {
         database_error_box(0x3e54);
@@ -2218,13 +2218,13 @@ pub(crate) unsafe extern "C" fn database_format_player_positions(player: usize, 
         database_error_box(if player.is_null() { 0x3e5f } else { 0x3e67 });
         return 0;
     }
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
-    let sprintf: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
+    let sprintf: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
     let f = form as u8;
     let mut row = [0u8; 0x7d0];
     let mut sides = [0u8; 0x7c0];
-    let buf = row.as_mut_ptr() as usize;
-    let pos = |p: (usize, usize, bool, usize)| append_position_text(buf, f, p.0, p.1, p.2, p.3);
+    let buf = row.as_mut_ptr() as u32;
+    let pos = |p: (u32, u32, bool, u32)| append_position_text(buf, f, p.0, p.1, p.2, p.3);
     let mut minimum: u8 = 0xf;
     loop {
         write_u8(buf, 0);
@@ -2270,11 +2270,11 @@ pub(crate) unsafe extern "C" fn database_format_player_positions(player: usize, 
         if f == 2 || f == 3 {
             format(0xde1f64, POSITION_ATTACKING_MIDFIELDER.1);
         } else {
-            format(0xde1f64, POSITION_ATTACKING_MIDFIELDER.0, 0xad9c64usize);
+            format(0xde1f64, POSITION_ATTACKING_MIDFIELDER.0, 0xad9c64u32);
         }
         append_c_string(buf, 0xde1f64);
     }
-    let side = sides.as_mut_ptr() as usize;
+    let side = sides.as_mut_ptr() as u32;
     let mut passes_left: u8 = 0xf;
     loop {
         write_u8(side, 0);
@@ -2284,7 +2284,7 @@ pub(crate) unsafe extern "C" fn database_format_player_positions(player: usize, 
             }
             match f {
                 1 => {
-                    format(0xde1f64, curto, 0xad9c64usize); // R, L, C
+                    format(0xde1f64, curto, 0xad9c64u32); // R, L, C
                     append_c_string(side, 0xde1f64);
                 }
                 2 => {
@@ -2320,7 +2320,7 @@ pub(crate) unsafe extern "C" fn database_format_player_positions(player: usize, 
 }
 
 /// Text pointer is non-null and the text is not empty.
-pub(crate) unsafe fn is_nonempty_text(t: usize) -> bool {
+pub(crate) unsafe fn is_nonempty_text(t: u32) -> bool {
     t != 0 && *(t as *const u8) != 0
 }
 
@@ -2336,18 +2336,18 @@ pub(crate) unsafe fn is_nonempty_text(t: usize) -> bool {
 /// Null text or size (word) < 0x69: the error box `Database.cpp 15575` and 0. The 0x200-byte locals serve only the box message. Called
 /// through the game's address. ~126 callers (news, screens, contracts).
 /// Original: `database_format_name_from_ids` (0x53e140, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn database_format_name_from_ids(name: i32, surname: i32, common: i32, text: usize, size: u32, form: u32, person: i32) -> u32 {
+pub(crate) unsafe extern "C" fn database_format_name_from_ids(name: i32, surname: i32, common: i32, text: u32, size: u32, form: u32, person: i32) -> u32 {
     if text == 0 || (size as i16) < 0x69 {
         database_error_box(0x3cd7);
         return 0;
     }
-    let record = |table: usize, i: i32| if i > -1 { read_usize(table).wrapping_add((i as usize).wrapping_mul(60)) } else { 0 };
+    let record = |table: u32, i: i32| if i > -1 { read_usize(table).wrapping_add((i as u32).wrapping_mul(60)) } else { 0 };
     let (n, s) = (record(G_FIRST_NAME_TABLE, name), record(G_SECOND_NAME_TABLE, surname));
     let apelidos = read_usize(G_HUMAN_MANAGER);
     let mut third = None;
     if person > -1 && apelidos != 0 {
-        let p = read_usize(G_STAFF_TABLE).wrapping_add((person as usize).wrapping_mul(staff::SIZE));
-        if exe::human_manager_has_nickname(apelidos, p, 0) != 0 && exe::database_staff_matches_names(p, (name) as u32, (surname) as u32, (common) as u32, (0) as usize) != 0 {
+        let p = read_usize(G_STAFF_TABLE).wrapping_add((person as u32).wrapping_mul(staff::SIZE));
+        if exe::human_manager_has_nickname(apelidos, p, 0) != 0 && exe::database_staff_matches_names(p, (name) as u32, (surname) as u32, (common) as u32, (0) as u32) != 0 {
             third = Some(exe::human_manager_get_nickname(apelidos, p, 0));
         }
     }
@@ -2366,7 +2366,7 @@ pub(crate) unsafe extern "C" fn database_format_name_from_ids(name: i32, surname
 /// Spanish): the text emptied, the box `15913` and 0. Used in the events and
 /// the match panel (`event_text`, `commentate_on_panel`, `draw_match_overview_panel`).
 /// Original: `database_format_official_name` (0x53eab0, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn database_format_official_name(oficial: usize, text: usize, size: u32, form: u32) -> u32 {
+pub(crate) unsafe extern "C" fn database_format_official_name(oficial: u32, text: u32, size: u32, form: u32) -> u32 {
     if oficial == 0 || text == 0 || (size as i16) < 0x69 {
         database_error_box(0x3dc7);
         return 0;
@@ -2380,9 +2380,9 @@ pub(crate) unsafe extern "C" fn database_format_official_name(oficial: usize, te
         database_error_box(0x3e29);
         return 0;
     }
-    let sprintf: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
-    let initial = |t: usize| read_i8(t) as i32;
-    let copy = |t: usize| {
+    let sprintf: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
+    let initial = |t: u32| read_i8(t) as i32;
+    let copy = |t: u32| {
         let mut k = 0;
         loop {
             let c = read_u8(t + k);
@@ -2436,17 +2436,17 @@ pub(crate) unsafe extern "C" fn database_format_official_name(oficial: usize, te
 /// Returns the gender byte by language (`exe::langlib_get_language`): 2 gives 2 or 5, 5 gives 1, 4 gives 1 or 4, the
 /// others 0 (substitute: always 0). Null text: 0. Used in the media (0x72d270) and in the person screen (0x87dd80).
 /// Original: `position_mask_get_text` (0x5482f0, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn position_mask_get_text(mask: u32, text: usize, capital: u32) -> u8 {
+pub(crate) unsafe extern "C" fn position_mask_get_text(mask: u32, text: u32, capital: u32) -> u8 {
     if text == 0 {
         return 0;
     }
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     let i = exe::langlib_get_language();
     let m = mask;
     let has = |x: u32| m & x == x;
     let middle = m & 0x700 != 0; // 0x100, 0x200 or 0x400
     // (lowercase, uppercase), gender with language 2 and with 4
-    let (t, g2, g4): ((usize, usize), u8, u8) = if m & 1 != 0 {
+    let (t, g2, g4): ((u32, u32), u8, u8) = if m & 1 != 0 {
         ((0x9b841c, 0x9b83f0), 2, 1) // goalkeeper
     } else if has(0x260) || has(0x160) || has(0x460) {
         ((0x9b7f60, 0x9b7f30), 5, 4) // support player
@@ -2499,17 +2499,17 @@ pub(crate) unsafe extern "C" fn position_mask_get_text(mask: u32, text: usize, c
 /// gives 1 or 4; the others do not change it (starts at 0). Size < 30: the error box `Database.cpp 21281` and 0. Used in the media,
 /// contracts, player search, scouts and transfers (0x8dc370).
 /// Original: `write_position_name` (0x5461b0, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn write_position_name(mask: u32, text: usize, size: i32) -> u8 {
+pub(crate) unsafe extern "C" fn write_position_name(mask: u32, text: u32, size: i32) -> u8 {
     if size < 0x1e {
         database_error_box(0x5321);
         return 0;
     }
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     let i = exe::langlib_get_language();
     let m = mask;
     let mut g = 0u8;
     // the text and the gender with language 2 and with 4 (5 always gives 1)
-    let mut write = |s: usize, a: u8, c: u8| {
+    let mut write = |s: u32, a: u8, c: u8| {
         format(text, s);
         match i {
             2 => g = a,
@@ -2590,18 +2590,18 @@ pub(crate) unsafe extern "C" fn write_position_name(mask: u32, text: usize, size
 /// 5, which the original also writes into the argument itself; the copy does not write). Size < 30: the error box
 /// `Database.cpp 21564` and 0.
 /// Original: `write_player_description` (0x5465a0, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn write_player_description(person: i32, position: u32, qualidades: u32, text: usize, size: i32, gender: u32) -> u8 {
+pub(crate) unsafe extern "C" fn write_player_description(person: i32, position: u32, qualidades: u32, text: u32, size: i32, gender: u32) -> u8 {
     if size < 0x1e {
         database_error_box(0x543c);
         return 0;
     }
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     let i = exe::langlib_get_language();
     let g = if i == 5 { 1 } else { gender as u8 };
     let q = qualidades;
     let has = |m: u32| q & m == m;
     // the text and the gender with language 4
-    let write = |s: usize, com_4: u8| {
+    let write = |s: u32, com_4: u8| {
         format(text, s);
         if i == 4 { com_4 } else { g }
     };
@@ -2671,7 +2671,7 @@ pub(crate) unsafe extern "C" fn write_player_description(person: i32, position: 
     if person <= -1 {
         return g;
     }
-    let p = Staff(read_usize(G_STAFF_TABLE).wrapping_add((person as usize).wrapping_mul(staff::SIZE)));
+    let p = Staff(read_usize(G_STAFF_TABLE).wrapping_add((person as u32).wrapping_mul(staff::SIZE)));
     let age = (p.age() as i8) as i32;
     if q & 1 == 0 && age > person % 3 + 0x21 {
         return write(0x9b7d70, 4); // veteran
@@ -2752,7 +2752,7 @@ pub(crate) unsafe fn favourite_colleague_score(person: Staff, club: Club, o: Sta
     }
     let nation = person.nation();
     if nation != club.nation() && o.nation() == nation {
-        if (contract.grievances() as usize) & 0x20020 != 0 {
+        if (contract.grievances() as u32) & 0x20020 != 0 {
             n += 1750;
         } else if exe::date_days_since(G_CURRENT_DATE, (person.date_joined_club()) as u32, (person.date_joined_club_leap_year()) as u32) < 350 && ((person.age() as i8) as i32) < 24 {
             n += 250;
@@ -2773,7 +2773,7 @@ pub(crate) unsafe fn favourite_colleague_score(person: Staff, club: Club, o: Sta
 /// a float in `candidate` (written before being read); the copy does not. Only `al`. Used in the media
 /// (`process_transfer_squad_reactions`).
 /// Original: `staff_is_best_favoured_candidate` (0x548810, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn staff_is_best_favoured_candidate(person: usize, club: usize, candidate: usize) -> u8 {
+pub(crate) unsafe extern "C" fn staff_is_best_favoured_candidate(person: u32, club: u32, candidate: u32) -> u8 {
     let person = Staff(person);
     let club = Club(club);
     if person.is_null() || club.is_null() || candidate == 0 || read_usize(G_PLAYER_STATS) == 0 {
@@ -2784,7 +2784,7 @@ pub(crate) unsafe extern "C" fn staff_is_best_favoured_candidate(person: usize, 
     if (person.loyalty() as i32) < r6 + 6 || (person.ambition() as i32) > 15 - r6 {
         return 0;
     }
-    if exe::date_days_since(G_CURRENT_DATE, (person.date_joined_club()) as usize as u32, (person.date_joined_club_leap_year()) as usize as u32) < id % 28 + 14 {
+    if exe::date_days_since(G_CURRENT_DATE, (person.date_joined_club()) as u32 as u32, (person.date_joined_club_leap_year()) as u32 as u32) < id % 28 + 14 {
         return 0;
     }
     let target = match favourite_colleague_score(person, club, Staff(candidate)) {
@@ -2818,8 +2818,8 @@ pub(crate) unsafe fn computed_player_attribute(person: Staff, attribute: u32) ->
 
 /// Bit mask of the positions where the player is natural (rating 20) - goalkeeper, wing-backs, defenders, midfielders -
 /// plus `soma` when the ten position ratings sum above 110.
-pub(crate) unsafe fn natural_position_bits(j: usize, bits: [u32; 7], sum: u32) -> u32 {
-    let b = |k: usize| signed_byte_at(j, k);
+pub(crate) unsafe fn natural_position_bits(j: u32, bits: [u32; 7], sum: u32) -> u32 {
+    let b = |k: u32| signed_byte_at(j, k);
     let mut f = 0;
     if b(player_sheet::GOALKEEPER) == 20 {
         f |= bits[0];
@@ -2867,18 +2867,18 @@ pub(crate) unsafe fn natural_position_bits(j: usize, bits: [u32; 7], sum: u32) -
 ///
 /// The original stores floats in the arguments themselves (written before being read); the copy does not. Nulls: 0.
 /// Original: `staff_get_player_strength_flags` (0x546ab0, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn staff_get_player_strength_flags(person: usize, other: usize) -> u32 {
+pub(crate) unsafe extern "C" fn staff_get_player_strength_flags(person: u32, other: u32) -> u32 {
     let person = Staff(person);
     if other == 0 || person.is_null() {
         return 0;
     }
     let j = || person.player();
-    let b = |k: usize| signed_byte_at(j().addr(), k);
+    let b = |k: u32| signed_byte_at(j().addr(), k);
     let m = |kind: u32, attribute: u32| player_stat_average(person, kind, attribute);
     let mut f = natural_position_bits(j().addr(), [1, 4, 2, 8, 0x10, 0x20, 0x40], 0);
     let r = random(3);
     let id = read_usize(person.addr()) as u32;
-    let nibble = (read_u8(read_usize(G_STAFF_STATE_TABLE).wrapping_add(id.wrapping_mul(staff_state::SIZE as u32) as usize).wrapping_add(0xb)) & 0xf) as i32;
+    let nibble = (read_u8(read_usize(G_STAFF_STATE_TABLE).wrapping_add(id.wrapping_mul(staff_state::SIZE as u32) as u32).wrapping_add(0xb)) & 0xf) as i32;
     if nibble > r && read_usize(G_TRANSFER_MANAGER) != 0 && exe::transfer_manager_get_future_transfer(read_usize(G_TRANSFER_MANAGER), person, 0) == 0 {
         f += 0x1000000;
     }
@@ -2974,13 +2974,13 @@ pub(crate) unsafe extern "C" fn staff_get_player_strength_flags(person: usize, o
 /// same way); the copy does not write into them. Nulls: 0. Used in the media (`exe::media_create_player_media_story`,
 /// 0x487c70).
 /// Original: `staff_get_player_weakness_flags` (0x5470d0, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn staff_get_player_weakness_flags(person: usize, club: usize) -> u32 {
+pub(crate) unsafe extern "C" fn staff_get_player_weakness_flags(person: u32, club: u32) -> u32 {
     let person = Staff(person);
     if club == 0 || person.is_null() {
         return 0;
     }
     let j = || person.player();
-    let b = |k: usize| signed_byte_at(j().addr(), k);
+    let b = |k: u32| signed_byte_at(j().addr(), k);
     let m = |kind: u32, attribute: u32| player_stat_average(person, kind, attribute);
     let mut f = natural_position_bits(j().addr(), [0, 0x20, 0x10, 0x40, 0x80, 0x100, 0x200], 0x800000);
     if (person.temperament() as i32) < random(4) + 5 && (b(player_sheet::AGGRESSION) > 15 || b(player_sheet::DIRTINESS) < 6) {
@@ -3117,7 +3117,7 @@ pub(crate) unsafe fn compare_with_rng_retry(o: impl Fn() -> u32, n: impl Fn() ->
 ///
 /// When refused, `exe::club_get_linked_b_team` clears the club's mark +0x244: in the comparison the original routine comes first and the
 /// copy finds the mark already cleared (also 0).
-pub(crate) unsafe fn database_linked_b_team(club: usize, eh_a: *mut u32) -> usize {
+pub(crate) unsafe fn database_linked_b_team(club: u32, eh_a: *mut u32) -> u32 {
     exe::club_get_linked_b_team(club, eh_a, 1)
 }
 
@@ -3127,7 +3127,7 @@ pub(crate) unsafe fn database_linked_b_team(club: usize, eh_a: *mut u32) -> usiz
 /// Null club: the error box `Database.cpp 14612` and 0. Used in the person screens (staff_screens, 0x8740c8 and
 /// 0x87412b).
 /// Original: `database_count_club_physios` (0x53c9b0, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn database_count_club_physios(club: usize) -> u8 {
+pub(crate) unsafe extern "C" fn database_count_club_physios(club: u32) -> u8 {
     if club == 0 {
         database_error_box(0x3914);
         return 0;
@@ -3148,7 +3148,7 @@ pub(crate) unsafe extern "C" fn database_count_club_physios(club: usize) -> u8 {
 /// The local `is_a` is only read when there is a partner, and then `database_linked_b_team` has written it. Null club:
 /// the error box `Database.cpp 19564` and 0. Used in the person screen (staff_screens, 0x87272d).
 /// Original: `club_is_b_team` (0x5448c0, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn club_is_b_team(club: usize) -> u32 {
+pub(crate) unsafe extern "C" fn club_is_b_team(club: u32) -> u32 {
     if club == 0 {
         database_error_box(0x4c6c);
         return 0;
@@ -3165,7 +3165,7 @@ pub(crate) unsafe extern "C" fn club_is_b_team(club: usize) -> u32 {
 /// Null club: the error box `Database.cpp 19785` and 0. Used in the info tab of the club screen (club_screen_draw_info_tab
 /// 0x460590, 0x4616fa).
 /// Original: `club_collect_non_playing_staff` (0x544c70, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn club_collect_non_playing_staff(club: usize, out: *mut usize, max: u32) -> u8 {
+pub(crate) unsafe extern "C" fn club_collect_non_playing_staff(club: u32, out: *mut u32, max: u32) -> u8 {
     if club == 0 {
         database_error_box(0x4d49);
         return 0;
@@ -3180,7 +3180,7 @@ pub(crate) unsafe extern "C" fn club_collect_non_playing_staff(club: usize, out:
         for d in (0..6).map(|k| 0xbf + 4 * k).chain((0..15).map(|k| 0x19f + 4 * k)) {
             let p = read_usize(c + d);
             if p != 0 && n < max {
-                *out.add(n as usize) = p; // (dbt)
+                *out.add(n as u32 as usize) = p; // (dbt)
                 n += 1;
             }
         }
@@ -3201,7 +3201,7 @@ pub(crate) unsafe extern "C" fn club_collect_non_playing_staff(club: usize, out:
 /// `exe::fog_of_war_map_get_knowledge_level` stores the last club found in [0xae1080] (the same value in both). Used in
 /// the search and filter screens (search_screens, SearchFilters 0x807450), the person screen and the club screen.
 /// Original: `staff_is_player_attribute_visible` (0x543280, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn staff_is_player_attribute_visible(who_ve: usize, person: usize, attribute: u32) -> u8 {
+pub(crate) unsafe extern "C" fn staff_is_player_attribute_visible(who_ve: u32, person: u32, attribute: u32) -> u8 {
     let table = read_usize(G_FOG_OF_WAR);
     if who_ve == 0 || person == 0 || table == 0 || read_u8(G_ATTRIBUTE_MASKING_ENABLED) == 0 {
         return 1;
@@ -3241,7 +3241,7 @@ pub(crate) unsafe extern "C" fn staff_is_player_attribute_visible(who_ve: usize,
 /// (`exe::staff_compute_player_attribute`). Only `al`. Null person or attribute out of range: the error box
 /// `Database.cpp 18638` and 0xff. Used in the player comparison and the person profile (staff_screens 0x877470, 0x879ac0, 0x87a754).
 /// Original: `staff_get_player_attribute_for_viewer` (0x543440, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn staff_get_player_attribute_for_viewer(who_ve: usize, person: usize, attribute: u32) -> u8 {
+pub(crate) unsafe extern "C" fn staff_get_player_attribute_for_viewer(who_ve: u32, person: u32, attribute: u32) -> u8 {
     let person = Staff(person);
     let x = attribute as u8 as i8;
     if person.is_null() || !(1..=0x1f).contains(&x) {
@@ -3259,7 +3259,7 @@ pub(crate) unsafe extern "C" fn staff_get_player_attribute_for_viewer(who_ve: us
 
 /// The names of the 12 manager attributes (abbreviated, full) of `database_get_non_player_attribute_name`, through the addresses of the texts in the
 /// exe. The abbreviated 8th (man management) is a format with the text of [0xad9c64].
-pub(crate) const STAFF_ATTRIBUTE_NAMES: [(usize, usize); 12] = [
+pub(crate) const STAFF_ATTRIBUTE_NAMES: [(u32, u32); 12] = [
     (0x9b7c90, 0x9b7c80), // Ada / Adaptability
     (0x9b7c7c, 0x9b7c64), // CGk / Coaching Goalkeepers
     (0x9b7c60, 0x9b7c44), // Coa / Coaching Outfield Players
@@ -3281,19 +3281,19 @@ pub(crate) const STAFF_ATTRIBUTE_NAMES: [(usize, usize); 12] = [
 /// Attribute out of range, null text or size (signed short) below 100: the error box `Database.cpp 18872` and 0. Used in the
 /// search screens (search_screens) and the person profile (staff_screens 0x87ad97).
 /// Original: `database_get_non_player_attribute_name` (0x543b10, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn database_get_non_player_attribute_name(attribute: u32, text: usize, size: u32, abbreviated: u32) -> u32 {
+pub(crate) unsafe extern "C" fn database_get_non_player_attribute_name(attribute: u32, text: u32, size: u32, abbreviated: u32) -> u32 {
     let x = attribute as u8 as i8;
     if !(1..=12).contains(&x) || text == 0 || (size as u16 as i16) < 100 {
         database_error_box(0x49b8);
         return 0;
     }
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     write_u8(text, 0);
-    let (curto, longo) = STAFF_ATTRIBUTE_NAMES[x as usize - 1];
+    let (curto, longo) = STAFF_ATTRIBUTE_NAMES[(x as u32 - 1) as usize];
     if abbreviated == 0 {
         format(text, longo);
     } else if x == 8 {
-        format(text, curto, 0xad9c64usize);
+        format(text, curto, 0xad9c64u32);
     } else {
         format(text, curto); // (dbt)
     }
@@ -3307,15 +3307,15 @@ pub(crate) unsafe extern "C" fn database_get_non_player_attribute_name(attribute
 /// A null person counts as the empty text (the original zeroes the first byte of both locals beforehand). Used in the
 /// contract offer screen (contract_screens 0x4de5d0).
 /// Original: `database_compare_staff_by_surname` (0x53ff60, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn database_compare_staff_by_surname(a: usize, b: usize) -> i32 {
+pub(crate) unsafe extern "C" fn database_compare_staff_by_surname(a: u32, b: u32) -> i32 {
     let mut na = [0u8; 0x7d0];
     let mut nb = [0u8; 0x7d0];
     let (pa, pb) = (read_usize(a), read_usize(b));
     if pa != 0 {
-        exe::database_format_staff_name(pa, na.as_mut_ptr() as usize, 0x7d0, 4); // "sobrenome, nome" (dbt)
+        exe::database_format_staff_name(pa, na.as_mut_ptr() as u32, 0x7d0, 4); // "sobrenome, nome" (dbt)
     }
     if pb != 0 {
-        exe::database_format_staff_name(pb, nb.as_mut_ptr() as usize, 0x7d0, 4);
+        exe::database_format_staff_name(pb, nb.as_mut_ptr() as u32, 0x7d0, 4);
     }
     compare_text_nocase(na.as_ptr(), nb.as_ptr())
 }
@@ -3326,8 +3326,8 @@ pub(crate) unsafe extern "C" fn database_compare_staff_by_surname(a: usize, b: u
 /// (0x540020, already in Rust, is the same order over ids.) Used in the club's teams menu (0x482070) and the Arrange
 /// Friendlies tabs (find_screens 0x5a1480, 0x5a1e10, 0x5a2250).
 /// Original: `database_compare_clubs_by_reputation` (0x53ffe0, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn database_compare_clubs_by_reputation(a: usize, b: usize) -> i32 {
-    let injury_word_0c = |p: usize| {
+pub(crate) unsafe extern "C" fn database_compare_clubs_by_reputation(a: u32, b: u32) -> i32 {
+    let injury_word_0c = |p: u32| {
         let c = Club(read_usize(p));
         if c.is_null() { 0 } else { c.reputation() }
     };
@@ -3347,7 +3347,7 @@ pub(crate) unsafe extern "C" fn database_compare_clubs_by_reputation(a: usize, b
 /// The club is not checked (the original reads its `nation()`). Used in the info tab of the club screen (club_screens
 /// 0x462070, the foreigners).
 /// Original: `database_club_nation_is_eec` (0x53d7d0, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn database_club_nation_is_eec(club: usize) -> u32 {
+pub(crate) unsafe extern "C" fn database_club_nation_is_eec(club: u32) -> u32 {
     let club = Club(club);
     let nation = club.nation();
     (!nation.is_null() && nation.group_membership() == nation_group::EEC) as u32 // in the EEC (dbt)
@@ -3359,9 +3359,9 @@ pub(crate) unsafe extern "C" fn database_club_nation_is_eec(club: usize) -> u32 
 ///
 /// Used in the search screens (search_screens 0x80970c, 0x814b7e, 0x815d5e: the region filter).
 /// Original: `get_regions_sorted_by_name` (0x545dc0, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn get_regions_sorted_by_name(language: u32) -> usize {
+pub(crate) unsafe extern "C" fn get_regions_sorted_by_name(language: u32) -> u32 {
     for k in 0..14u8 {
-        write_u8(G_REGIONS_SORTED_BY_NAME + k as usize, k + 1);
+        write_u8(G_REGIONS_SORTED_BY_NAME + k as u32, k + 1);
     }
     write_u8(G_REGION_NAME_FORM, language as u8);
     exe::crt_qsort(G_REGIONS_SORTED_BY_NAME, 14, 1, 0x545e00); // (dbt)
@@ -3375,7 +3375,7 @@ pub(crate) unsafe extern "C" fn get_regions_sorted_by_name(language: u32) -> usi
 /// `exe::get_region_name` zeroes the first byte of the text before anything else (the locals are never read unset).
 /// Called by `get_regions_sorted_by_name`.
 /// Original: `compare_region_names` (0x545e00, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn compare_region_names(a: usize, b: usize) -> i32 {
+pub(crate) unsafe extern "C" fn compare_region_names(a: u32, b: u32) -> i32 {
     if a == 0 {
         return 1;
     }
@@ -3385,8 +3385,8 @@ pub(crate) unsafe extern "C" fn compare_region_names(a: usize, b: usize) -> i32 
     let language = read_u8(G_REGION_NAME_FORM) as u32;
     let mut na = [0u8; 0xc8];
     let mut nb = [0u8; 0xc8];
-    exe::get_region_name(read_u8(a) as u32, na.as_mut_ptr() as usize, 0xc8, language);
-    exe::get_region_name(read_u8(b) as u32, nb.as_mut_ptr() as usize, 0xc8, language);
+    exe::get_region_name(read_u8(a) as u32, na.as_mut_ptr() as u32, 0xc8, language);
+    exe::get_region_name(read_u8(b) as u32, nb.as_mut_ptr() as u32, 0xc8, language);
     compare_text_nocase(na.as_ptr(), nb.as_ptr()) // (dbt)
 }
 
@@ -3398,7 +3398,7 @@ pub(crate) unsafe extern "C" fn compare_region_names(a: usize, b: usize) -> i32 
 /// `OPINION_LINK_FLAG` + 0x14, the one of index `OPINION_LINK_STAFF_ID` + 0x14; otherwise 0. Used in the transfers tab
 /// of the person profile (staff_screens 0x87dd80).
 /// Original: `staff_get_opinion_link_staff` (0x549dd0, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn staff_get_opinion_link_staff(person: usize, target: u32) -> usize {
+pub(crate) unsafe extern "C" fn staff_get_opinion_link_staff(person: u32, target: u32) -> u32 {
     if person == 0 {
         return 0;
     }
@@ -3406,8 +3406,8 @@ pub(crate) unsafe extern "C" fn staff_get_opinion_link_staff(person: usize, targ
     if id >= read_i32(G_STAFF_COUNT) {
         return 0;
     }
-    let reg = read_usize(G_STAFF_STATE_TABLE).wrapping_add((id as usize).wrapping_mul(staff_state::SIZE));
-    let read = |d: usize| read_u32(reg + d);
+    let reg = read_usize(G_STAFF_STATE_TABLE).wrapping_add((id as u32).wrapping_mul(staff_state::SIZE));
+    let read = |d: u32| read_u32(reg + d);
     let persons = read_usize(G_STAFF_TABLE);
     if read(staff_state::OPINION_LINK_STAFF_ID) == u32::MAX {
         return 0;
@@ -3419,17 +3419,17 @@ pub(crate) unsafe extern "C" fn staff_get_opinion_link_staff(person: usize, targ
     } else {
         return 0;
     };
-    persons.wrapping_add((index as usize).wrapping_mul(110))
+    persons.wrapping_add((index as u32).wrapping_mul(110))
 }
 
 /// True if the three-dword list at `lista` contains `quem`.
-pub(crate) unsafe fn list3_contains(list: usize, who: usize) -> bool {
+pub(crate) unsafe fn list3_contains(list: u32, who: u32) -> bool {
     (0..3).any(|k| read_usize(list + 4 * k) == who)
 }
 
 /// Core of the add-to-preferences routines: if already present do nothing; if in the opposite list remove it from
 /// there; else put it in the first free slot, or with `forcar` replace a random slot (rand 3).
-pub(crate) unsafe fn database_add_to_preference_list(list: usize, other: usize, who: usize, ja: bool, force: u32) {
+pub(crate) unsafe fn database_add_to_preference_list(list: u32, other: u32, who: u32, ja: bool, force: u32) {
     if ja {
         return;
     }
@@ -3446,13 +3446,13 @@ pub(crate) unsafe fn database_add_to_preference_list(list: usize, other: usize, 
     }
     let k = random(3);
     if (0..3).contains(&k) {
-        write_usize(list + 4 * k as usize, who);
+        write_usize(list + 4 * k as u32, who);
     }
 }
 
 /// Regions compared for the preference routines: RNG state plus the 24 bytes of favourite/disliked people at `base` (if
 /// non-null).
-pub(crate) unsafe fn preference_regions(base: usize) -> Vec<(usize, usize)> {
+pub(crate) unsafe fn preference_regions(base: u32) -> Vec<(u32, u32)> {
     let mut reg = crate::rng::STATE_REGIONS.to_vec();
     if base != 0 {
         reg.push((base, 24));
@@ -3464,7 +3464,7 @@ pub(crate) unsafe fn preference_regions(base: usize) -> Vec<(usize, usize)> {
 /// disliked (`club::DIS_STAFF1`..+0xaf), stops being; otherwise the first free slot; no free slot and the third
 /// argument set, a random slot (3) (`database_add_to_preference_list`)
 /// Original: `club_add_favoured_staff` (0x547870, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn club_add_favoured_staff(club: usize, person: usize, force: u32) {
+pub(crate) unsafe extern "C" fn club_add_favoured_staff(club: u32, person: u32, force: u32) {
     let club = Club(club);
     if club.is_null() || person == 0 {
         return;
@@ -3476,7 +3476,7 @@ pub(crate) unsafe extern "C" fn club_add_favoured_staff(club: usize, person: usi
 /// favoured (`club::FAV_STAFF1`..+0xa3), stops being; otherwise the first free slot; no free slot and the third
 /// argument set, a random slot (3) (`database_add_to_preference_list`)
 /// Original: `club_add_disliked_staff` (0x547940, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn club_add_disliked_staff(club: usize, person: usize, force: u32) {
+pub(crate) unsafe extern "C" fn club_add_disliked_staff(club: u32, person: u32, force: u32) {
     let club = Club(club);
     if club.is_null() || person == 0 {
         return;
@@ -3489,7 +3489,7 @@ pub(crate) unsafe extern "C" fn club_add_disliked_staff(club: usize, person: usi
 /// (`preferences::STAFF_DISLIKED_STAFF1`..+0x30), stops being; otherwise the first free slot; no free slot and the
 /// third argument set, a random slot (3) (`database_add_to_preference_list`)
 /// Original: `staff_add_favoured_staff` (0x547a10, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn staff_add_favoured_staff(person: usize, other: usize, force: u32) {
+pub(crate) unsafe extern "C" fn staff_add_favoured_staff(person: u32, other: u32, force: u32) {
     let person = Staff(person);
     if person.is_null() {
         return;
@@ -3512,7 +3512,7 @@ pub(crate) unsafe extern "C" fn staff_add_favoured_staff(person: usize, other: u
 /// Used in the daily person update (game_daily_staff_update 0x5ce2d0, two calls), `exe::fine_fine_player`,
 /// MANAGER_MANAGER (0x69c030) and others.
 /// Original: `staff_add_disliked_club` (0x547e70, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn staff_add_disliked_club(person: usize, club: usize, force: u32) {
+pub(crate) unsafe extern "C" fn staff_add_disliked_club(person: u32, club: u32, force: u32) {
     let person = Staff(person);
     let club = Club(club);
     if person.is_null() {
@@ -3539,7 +3539,7 @@ pub(crate) unsafe extern "C" fn staff_add_disliked_club(person: usize, club: usi
     }
     let k = random(3);
     if (0..3).contains(&k) {
-        write_usize(list + 4 * k as usize, club.addr());
+        write_usize(list + 4 * k as u32, club.addr());
     }
 }
 
@@ -3551,7 +3551,7 @@ pub(crate) unsafe extern "C" fn staff_add_disliked_club(person: usize, club: usi
 /// One draw per occupied slot, in order. Null person or preferences (`staff_preferences()`): nothing. Used in the daily
 /// person update (game_daily_staff_update 0x5ce2d0).
 /// Original: `staff_fade_staff_relationships` (0x547f90, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn staff_fade_staff_relationships(person: usize) {
+pub(crate) unsafe extern "C" fn staff_fade_staff_relationships(person: u32) {
     let person = Staff(person);
     if person.is_null() || person.staff_preferences() == 0 {
         return;
@@ -3578,7 +3578,7 @@ pub(crate) unsafe extern "C" fn staff_fade_staff_relationships(person: usize) {
 /// Null person, preferences or output: only the zero. Returns `n` (the original's eax); callers read only the byte.
 /// Used in the daily person update (0x5ce2d0, two calls), MANAGER_MANAGER (0x693850), the media and the person screens.
 /// Original: `staff_get_disliked_staff` (0x5480f0, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn staff_get_disliked_staff(person: usize, out: usize, n: usize) -> usize {
+pub(crate) unsafe extern "C" fn staff_get_disliked_staff(person: u32, out: u32, n: u32) -> u32 {
     let person = Staff(person);
     let count = n as *mut i8;
     *count = 0;
@@ -3589,7 +3589,7 @@ pub(crate) unsafe extern "C" fn staff_get_disliked_staff(person: usize, out: usi
     for k in 0..3 {
         let p = read_usize(pref + preferences::STAFF_DISLIKED_STAFF1 + 4 * k); // the rejected ones
         if p != 0 {
-            *((out as isize + 4 * *count as isize) as *mut usize) = p;
+            *((out as i32 + 4 * *count as i32) as *mut u32) = p;
             *count = (*count).wrapping_add(1);
         }
     }
@@ -3612,7 +3612,7 @@ pub(crate) unsafe extern "C" fn staff_get_disliked_staff(person: usize, out: usi
 /// (`warn_squad_of_position_rival`/`process_transfer_squad_reactions`, `exe::media_create_player_media_story`), awards
 /// (0x768cf0) and the person screens.
 /// Original: `staff_get_natural_position_mask` (0x5481a0, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn staff_get_natural_position_mask(person: usize) -> u32 {
+pub(crate) unsafe extern "C" fn staff_get_natural_position_mask(person: u32) -> u32 {
     let person = Staff(person);
     if person.is_null() {
         return 0;
@@ -3621,7 +3621,7 @@ pub(crate) unsafe extern "C" fn staff_get_natural_position_mask(person: usize) -
     if j.is_null() {
         return 0;
     }
-    let b = |k: usize| read_i8(j.addr() + k);
+    let b = |k: u32| read_i8(j.addr() + k);
     if b(player_sheet::GOALKEEPER) == 20 {
         return 1;
     }
@@ -3668,7 +3668,7 @@ pub(crate) unsafe extern "C" fn staff_get_natural_position_mask(person: usize) -
 /// Only `al` (the three callers, `warn_squad_of_position_rival` and `process_transfer_squad_reactions`, read the byte).
 /// Used in the media.
 /// Original: `club_count_squad_with_position_mask` (0x548150, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn club_count_squad_with_position_mask(club: usize, mask: u32) -> u8 {
+pub(crate) unsafe extern "C" fn club_count_squad_with_position_mask(club: u32, mask: u32) -> u8 {
     let club = Club(club);
     let mut n = 0u8;
     for k in 0..50 {
@@ -3705,13 +3705,13 @@ pub(crate) unsafe extern "C" fn club_count_squad_with_position_mask(club: usize,
 /// game's address. All locals are written before being read (the original uses the argument itself as a cursor). Used
 /// in the daily person update (game_daily_staff_update 0x5ce2d0) and the person screen (0x87dd80).
 /// Original: `staff_pick_favoured_team_mate` (0x548da0, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn staff_pick_favoured_team_mate(person: usize, club: usize) -> usize {
+pub(crate) unsafe extern "C" fn staff_pick_favoured_team_mate(person: u32, club: u32) -> u32 {
     let person = Staff(person);
     let club = Club(club);
     if person.is_null() || club.is_null() || read_usize(G_PLAYER_STATS) == 0 {
         return 0;
     }
-    let age: unsafe extern "thiscall" fn(usize, usize, usize) -> i32 = core::mem::transmute(FN_DATE_DAYS_SINCE);
+    let age: unsafe extern "thiscall" fn(u32, u32, u32) -> i32 = core::mem::transmute(FN_DATE_DAYS_SINCE as usize);
     let id = read_usize(person.addr()) as i32;
     let r6 = id % 6;
     if (person.loyalty() as i32) < r6 + 6 || person.ambition() as i32 > 15 - r6 {
@@ -3720,7 +3720,7 @@ pub(crate) unsafe extern "C" fn staff_pick_favoured_team_mate(person: usize, clu
     if age(G_CURRENT_DATE, person.date_joined_club(), person.date_joined_club_leap_year()) < id % 28 + 14 {
         return 0;
     }
-    let (mut melhor, mut nota_melhor) = (0usize, -10000i32);
+    let (mut melhor, mut nota_melhor) = (0u32, -10000i32);
     for k in 0..50 {
         let o = Staff(club.squad(k));
         if o.is_null() || o.player().is_null() {
@@ -3789,7 +3789,7 @@ pub(crate) unsafe extern "C" fn staff_pick_favoured_team_mate(person: usize, clu
         }
         let nation = person.nation();
         if nation != club.nation() && o.nation() == nation {
-            if (contract.grievances() as usize) & 0x20020 != 0 {
+            if (contract.grievances() as u32) & 0x20020 != 0 {
                 rating += 1750;
             } else if age(G_CURRENT_DATE, person.date_joined_club(), person.date_joined_club_leap_year()) < 350 && (person.age() as i8) < 24 {
                 rating += 250;
@@ -3824,7 +3824,7 @@ pub(crate) unsafe fn database_club_nation_id(club: Club) -> Option<u32> {
 /// original. In the career: discipline (0x55e300), the daily manager update (manager_manager 0x6ab800) and the news
 /// (0x782f70).
 /// Original: `club_nation_is_not_argentina` (0x5487b0, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn club_nation_is_not_argentina(club: usize) -> u32 {
+pub(crate) unsafe extern "C" fn club_nation_is_not_argentina(club: u32) -> u32 {
     match database_club_nation_id(Club(club)) {
         None => 0,
         Some(id) => (id & 0xffff_ff00) | (id != read_u32(KEY_NATION_ARGENTINA)) as u32, // a Argentina
@@ -3838,7 +3838,7 @@ pub(crate) unsafe extern "C" fn club_nation_is_not_argentina(club: usize) -> u32
 /// In `al`; the rest of eax is that of the id. In the career, through the daily manager update (manager_manager
 /// 0x6ab800).
 /// Original: `club_nation_not_argentina_france_croatia` (0x5487d0, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn club_nation_not_argentina_france_croatia(club: usize) -> u32 {
+pub(crate) unsafe extern "C" fn club_nation_not_argentina_france_croatia(club: u32) -> u32 {
     match database_club_nation_id(Club(club)) {
         None => 0,
         Some(id) => {
@@ -3849,7 +3849,7 @@ pub(crate) unsafe extern "C" fn club_nation_not_argentina_france_croatia(club: u
 }
 
 /// 1 if the nation's id matches the id of any of the given KEY_* nations, else 0.
-pub(crate) unsafe fn nation_is_one_of(nation: usize, keys: &[usize]) -> u32 {
+pub(crate) unsafe fn nation_is_one_of(nation: u32, keys: &[u32]) -> u32 {
     let id = read_u32(nation);
     keys.iter().any(|&k| read_u32(k) == id) as u32
 }
@@ -3860,7 +3860,7 @@ pub(crate) unsafe fn nation_is_one_of(nation: usize, keys: &[usize]) -> u32 {
 ///
 /// Used in the Oceania cups (oceania_club_champ `oceania_club_champ_select_qualified_clubs`, oceania_nations 0x799e30).
 /// Original: `database_is_melanesian_nation` (0x53d900, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn database_is_melanesian_nation(nation: usize) -> u32 {
+pub(crate) unsafe extern "C" fn database_is_melanesian_nation(nation: u32) -> u32 {
     nation_is_one_of(nation, &[KEY_NATION_PAPUA_NEW_GUINEA, KEY_NATION_SOLOMON_ISLANDS, KEY_NATION_NEW_CALEDONIA, KEY_NATION_FIJI, KEY_NATION_VANUATU]) // Melanesian
 }
 
@@ -3870,7 +3870,7 @@ pub(crate) unsafe extern "C" fn database_is_melanesian_nation(nation: usize) -> 
 ///
 /// Used in the Oceania cups (oceania_club_champ `oceania_club_champ_select_qualified_clubs`, oceania_nations 0x799e30).
 /// Original: `database_is_polynesian_nation` (0x53d940, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn database_is_polynesian_nation(nation: usize) -> u32 {
+pub(crate) unsafe extern "C" fn database_is_polynesian_nation(nation: u32) -> u32 {
     let id = read_u32(nation);
     let keys = [KEY_NATION_TONGA, KEY_NATION_AMERICAN_SAMOA, KEY_NATION_TAHITI, KEY_NATION_COOK_ISLANDS, KEY_NATION_WESTERN_SAMOA]; // Polynesian
     keys.iter().any(|&k| read_u32(k) == id) as u32
@@ -3883,9 +3883,9 @@ pub(crate) unsafe extern "C" fn database_is_polynesian_nation(nation: usize) -> 
 /// With `gender` not null and the language (`exe::langlib_get_language`) 4, writes into it 4 (manager, assistant) or 1
 /// (coach). Returns `G_COACHING_JOB_NAME_BUFFER`. Used in the regeneration (player_regen 0x7a9650).
 /// Original: `database_get_coaching_job_name` (0x53ac40, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn database_get_coaching_job_name(job: u32, gender: usize) -> usize {
+pub(crate) unsafe extern "C" fn database_get_coaching_job_name(job: u32, gender: u32) -> u32 {
     let (texto, marca) = match (job as i8 as i32).wrapping_sub(5) {
-        0 | 7 => (0x9b6440usize, 4u8), // "Manager"
+        0 | 7 => (0x9b6440u32, 4u8), // "Manager"
         1 | 8 => (0x9b642c, 4),        // "Assistant Manager"
         3 | 10 => (0x9b6448, 1),       // "Coach"
         _ => {
@@ -3893,7 +3893,7 @@ pub(crate) unsafe extern "C" fn database_get_coaching_job_name(job: u32, gender:
             return G_COACHING_JOB_NAME_BUFFER;
         }
     };
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     format(G_COACHING_JOB_NAME_BUFFER, texto);
     if gender != 0 && exe::langlib_get_language() == 4 {
         write_u8(gender, marca);
@@ -3909,7 +3909,7 @@ pub(crate) unsafe extern "C" fn database_get_coaching_job_name(job: u32, gender:
 /// (end) or `16977` (start) and 0. Used in the club and competition
 /// records screens (0x44aa20, 0x4a5690, 0x4a7f50).
 /// Original: `database_format_years_between_dates` (0x540340, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn database_format_years_between_dates(end: usize, start: usize, text: usize, size: i32) -> u32 {
+pub(crate) unsafe extern "C" fn database_format_years_between_dates(end: u32, start: u32, text: u32, size: i32) -> u32 {
     if text == 0 || size < 5 {
         database_error_box(0x423e);
         return 0;
@@ -3923,7 +3923,7 @@ pub(crate) unsafe extern "C" fn database_format_years_between_dates(end: usize, 
     if read_i16(start + 0) > read_i16(end + 0) {
         years = years.wrapping_sub(1); // the birthday has not come yet
     }
-    let fmt: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+    let fmt: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
     fmt(text, 0x98806c, years as u16 as u32);
     1
 }
@@ -3941,8 +3941,8 @@ pub(crate) unsafe fn compare_text_nocase(a: *const u8, b: *const u8) -> i32 {
 /// (`exe::utils_string_compare` only reads). Used in the club and search screens, in Setup (0x822260) and in the UEFA
 /// seeding (0x906410).
 /// Original: `database_compare_clubs_by_short_name` (0x540080, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn database_compare_clubs_by_short_name(a: usize, b: usize) -> i32 {
-    let name = |p: usize| {
+pub(crate) unsafe extern "C" fn database_compare_clubs_by_short_name(a: u32, b: u32) -> i32 {
+    let name = |p: u32| {
         let c = Club(read_usize(p));
         if c.is_null() { b"\0".as_ptr() } else { (c.addr() + club::SHORT_NAME) as *const u8 } // o nome curto
     };
@@ -3955,15 +3955,15 @@ pub(crate) unsafe extern "C" fn database_compare_clubs_by_short_name(a: usize, b
 ///
 /// Used in the menu (0x7612c0) and the transfer manager (0x8e55f0).
 /// Original: `database_compare_staff_by_full_name` (0x540270, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn database_compare_staff_by_full_name(a: usize, b: usize) -> i32 {
+pub(crate) unsafe extern "C" fn database_compare_staff_by_full_name(a: u32, b: u32) -> i32 {
     let mut na = [0u8; 0x7d0];
     let mut nb = [0u8; 0x7d0];
     let (pa, pb) = (read_usize(a), read_usize(b));
     if pa != 0 {
-        exe::database_format_staff_name(pa, na.as_mut_ptr() as usize, 0x7d0, 1); // "nome sobrenome"
+        exe::database_format_staff_name(pa, na.as_mut_ptr() as u32, 0x7d0, 1); // "nome sobrenome"
     }
     if pb != 0 {
-        exe::database_format_staff_name(pb, nb.as_mut_ptr() as usize, 0x7d0, 1);
+        exe::database_format_staff_name(pb, nb.as_mut_ptr() as u32, 0x7d0, 1);
     }
     compare_text_nocase(na.as_ptr(), nb.as_ptr())
 }
@@ -3976,7 +3976,7 @@ pub(crate) unsafe extern "C" fn database_compare_staff_by_full_name(a: usize, b:
 ///
 /// Null person: the error box `Database.cpp 15760` and 0. Used by screens, regeneration and transfers (~137 callers).
 /// Original: `database_staff_matches_names` (0x53e990, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn database_staff_matches_names(person: usize, name: u32, surname: u32, common: u32, data: usize) -> u32 {
+pub(crate) unsafe extern "C" fn database_staff_matches_names(person: u32, name: u32, surname: u32, common: u32, data: u32) -> u32 {
     let person = Staff(person);
     if person.is_null() {
         database_error_box(0x3d90);
@@ -4001,7 +4001,7 @@ pub(crate) unsafe extern "C" fn database_staff_matches_names(person: usize, name
 
 /// Orders two clubs by the f64 coordinate at offset d of their stadium's (+0x69) city (+0x38): -1, 0 or 1; a missing
 /// city uses [0x9689a0] for ca and 0 for cb.
-pub(crate) unsafe fn order_by_city_coordinate(ca: usize, cb: usize, d: usize) -> i32 {
+pub(crate) unsafe fn order_by_city_coordinate(ca: u32, cb: u32, d: u32) -> i32 {
     let city = |c: Club| {
         let e = c.stadium();
         if e.is_null() { 0 } else { e.city() }
@@ -4024,7 +4024,7 @@ pub(crate) unsafe fn order_by_city_coordinate(ca: usize, cb: usize, d: usize) ->
 /// Null club: the error box `Database.cpp 16359` (latitude; longitude `16398`) and 0. Used in the cups drawn by region (eng_auto_cup `select_section_clubs`, cro_a1, fin_prm,
 /// ita_ser_a, nor_prm, por_prm, spa_first, swe_cup).
 /// Original: `database_compare_clubs_by_latitude` (0x53fd40, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn database_compare_clubs_by_latitude(a: usize, b: usize) -> i32 {
+pub(crate) unsafe extern "C" fn database_compare_clubs_by_latitude(a: u32, b: u32) -> i32 {
     let (ca, cb) = (read_usize(a), read_usize(b));
     if ca == 0 || cb == 0 {
         database_error_box(0x3fe7);
@@ -4035,7 +4035,7 @@ pub(crate) unsafe extern "C" fn database_compare_clubs_by_latitude(a: usize, b: 
 
 /// the same comparison by longitude (+0x2b, f64)
 /// Original: `database_compare_clubs_by_longitude` (0x53fe50, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn database_compare_clubs_by_longitude(a: usize, b: usize) -> i32 {
+pub(crate) unsafe extern "C" fn database_compare_clubs_by_longitude(a: u32, b: u32) -> i32 {
     let (ca, cb) = (read_usize(a), read_usize(b));
     if ca == 0 || cb == 0 {
         database_error_box(0x400e);
@@ -4052,8 +4052,8 @@ pub(crate) unsafe extern "C" fn database_compare_clubs_by_longitude(a: usize, b:
 ///
 /// The order of the tests is the original routine's (`get_player_injury_status` is only called for those of the position). 8-bit counter
 /// (at most 50).
-pub(crate) unsafe fn count_squad_above_ability(club: Club, limit: i32, position: impl Fn(usize) -> bool) -> u8 {
-    let rd = |a: usize| read_usize(a);
+pub(crate) unsafe fn count_squad_above_ability(club: Club, limit: i32, position: impl Fn(u32) -> bool) -> u8 {
+    let rd = |a: u32| read_usize(a);
     let mut n = 0u8;
     for k in 0..50 {
         let p = Staff(rd(club.addr() + club::SQUAD + 4 * k));
@@ -4086,8 +4086,8 @@ pub(crate) unsafe fn squad_ability_threshold(club: Club, ceiling: i32) -> i32 {
 ///
 /// `exe::comp_stats_find_club_entry` sorts the competition table on the first call (mark +0x18) and stores the competition in [0xadae10]: in the
 /// comparison the original comes first and the copy finds the table already sorted.
-pub(crate) unsafe fn club_goals_per_game(club: Club, field: usize) -> Option<i32> {
-    let rd = |a: usize| read_usize(a);
+pub(crate) unsafe fn club_goals_per_game(club: Club, field: u32) -> Option<i32> {
+    let rd = |a: u32| read_usize(a);
     let comp = club.division().addr();
     if comp == 0 {
         return None;
@@ -4115,7 +4115,7 @@ pub(crate) unsafe fn club_goals_per_game(club: Club, field: usize) -> Option<i32
 /// `count_squad_above_ability`). Only `al`. Only by the scout (PLAYER_SEARCH::run_scout_day
 /// `exe::player_search_run_scout_day`, report on a club).
 /// Original: `club_has_enough_defenders` (0x549100, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn club_has_enough_defenders(club: usize) -> u8 {
+pub(crate) unsafe extern "C" fn club_has_enough_defenders(club: u32) -> u8 {
     if club == 0 {
         return 0;
     }
@@ -4132,12 +4132,12 @@ pub(crate) unsafe extern "C" fn club_has_enough_defenders(club: usize) -> u8 {
 /// `player_sheet::MIDFIELDER` = 20) without serious injury are above the limit (reputation/65 + 40, 40 to 145,
 /// `squad_ability_threshold`)
 /// Original: `club_has_enough_midfielders` (0x549200, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn club_has_enough_midfielders(club: usize) -> u8 {
+pub(crate) unsafe extern "C" fn club_has_enough_midfielders(club: u32) -> u8 {
     if club == 0 {
         return 0;
     }
     let limit = squad_ability_threshold(Club(club), 0x91);
-    let half = |j: usize| read_u8(j + player_sheet::ATTACKING_MIDFIELDER) == 20 || read_u8(j + player_sheet::DEFENSIVE_MIDFIELDER) == 20 || read_u8(j + player_sheet::MIDFIELDER) == 20;
+    let half = |j: u32| read_u8(j + player_sheet::ATTACKING_MIDFIELDER) == 20 || read_u8(j + player_sheet::DEFENSIVE_MIDFIELDER) == 20 || read_u8(j + player_sheet::MIDFIELDER) == 20;
     (count_squad_above_ability(Club(club), limit, half) > 2) as u8 // meias (dbo)
 }
 
@@ -4145,7 +4145,7 @@ pub(crate) unsafe extern "C" fn club_has_enough_midfielders(club: usize) -> u8 {
 /// (`player_sheet::ATTACKER` = 20) without serious injury is above the limit (reputation/65 + 40, 40 to 150,
 /// `squad_ability_threshold`)
 /// Original: `club_has_enough_strikers` (0x5492c0, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn club_has_enough_strikers(club: usize) -> u8 {
+pub(crate) unsafe extern "C" fn club_has_enough_strikers(club: u32) -> u8 {
     if club == 0 {
         return 0;
     }
@@ -4164,8 +4164,8 @@ pub(crate) unsafe extern "C" fn club_has_enough_strikers(club: usize) -> u8 {
 ///
 /// Like count_squad_above_ability but also requiring `extra`. In the original's order (`get_player_injury_status` only for those of the
 /// position). 8-bit counter (at most 50).
-pub(crate) unsafe fn count_squad_above_ability_with(club: Club, limit: i32, position: impl Fn(usize) -> bool, extra: impl Fn(usize) -> bool) -> u8 {
-    let rd = |a: usize| read_usize(a);
+pub(crate) unsafe fn count_squad_above_ability_with(club: Club, limit: i32, position: impl Fn(u32) -> bool, extra: impl Fn(u32) -> bool) -> u8 {
+    let rd = |a: u32| read_usize(a);
     let mut n = 0u8;
     for k in 0..50 {
         let p = Staff(rd(club.addr() + club::SQUAD + 4 * k));
@@ -4197,7 +4197,7 @@ pub(crate) unsafe fn club_reputation(club: Club) -> i32 {
 ///
 /// Only `al`. Only by the scout (PLAYER_SEARCH::run_scout_day `exe::player_search_run_scout_day`, report on a club).
 /// Original: `club_has_enough_hard_workers` (0x5493c0, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn club_has_enough_hard_workers(club: usize) -> u8 {
+pub(crate) unsafe extern "C" fn club_has_enough_hard_workers(club: u32) -> u8 {
     if club == 0 {
         return 0;
     }
@@ -4212,12 +4212,12 @@ pub(crate) unsafe extern "C" fn club_has_enough_hard_workers(club: usize) -> u8 
 ///
 /// No ability limit. Only `al`. Only by the scout.
 /// Original: `club_has_fit_goalkeeper` (0x549470, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn club_has_fit_goalkeeper(club: usize) -> u8 {
+pub(crate) unsafe extern "C" fn club_has_fit_goalkeeper(club: u32) -> u8 {
     let club = Club(club);
     if club.is_null() {
         return 0;
     }
-    let rd = |a: usize| read_usize(a);
+    let rd = |a: u32| read_usize(a);
     for k in 0..50 {
         let p = Staff(rd(club.addr() + club::SQUAD + 4 * k));
         if p.is_null() {
@@ -4239,14 +4239,14 @@ pub(crate) unsafe extern "C" fn club_has_fit_goalkeeper(club: usize) -> u8 {
 /// attributes `player_sheet::WORK_RATE` and `player_sheet::TACKLING` above reputation/500 + 5 (at most 14)
 /// (`count_squad_above_ability_with`)
 /// Original: `club_has_ball_winning_midfielders` (0x549850, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn club_has_ball_winning_midfielders(club: usize) -> u8 {
+pub(crate) unsafe extern "C" fn club_has_ball_winning_midfielders(club: u32) -> u8 {
     if club == 0 {
         return 0;
     }
     let rep = club_reputation(Club(club));
     let limit = (rep / 75 + 25).clamp(40, 0x87);
     let a = (rep / 500 + 5).min(14);
-    let half = |j: usize| read_u8(j + player_sheet::ATTACKING_MIDFIELDER) == 20 || read_u8(j + player_sheet::DEFENSIVE_MIDFIELDER) == 20 || read_u8(j + player_sheet::MIDFIELDER) == 20;
+    let half = |j: u32| read_u8(j + player_sheet::ATTACKING_MIDFIELDER) == 20 || read_u8(j + player_sheet::DEFENSIVE_MIDFIELDER) == 20 || read_u8(j + player_sheet::MIDFIELDER) == 20;
     let n = count_squad_above_ability_with(Club(club), limit, half, |j| read_i8(j + player_sheet::WORK_RATE) as i32 > a && *((j + player_sheet::TACKLING) as *const i8) as i32 > a);
     (n > 1) as u8 // midfielders who steal the ball (dbo)
 }
@@ -4260,8 +4260,8 @@ pub(crate) unsafe extern "C" fn club_has_ball_winning_midfielders(club: usize) -
 /// +0x80, signed short.
 ///
 /// In the original routine's order. 8-bit counter (at most 50).
-pub(crate) unsafe fn count_natural_at_position(club: Club, position: usize, attribute: usize, ceiling: i32) -> u8 {
-    let rd = |a: usize| read_usize(a);
+pub(crate) unsafe fn count_natural_at_position(club: Club, position: u32, attribute: u32, ceiling: i32) -> u8 {
+    let rd = |a: u32| read_usize(a);
     let rep = club.reputation() as i32;
     let limit = (rep / 75 + 25).clamp(40, 0x87);
     let a = (rep / 500 + 5).min(ceiling);
@@ -4288,7 +4288,7 @@ pub(crate) unsafe fn count_natural_at_position(club: Club, position: usize, attr
 /// 1 when at most 1 striker (+0x15 = 20) without serious injury is above the ability limit (reputation/75 + 25, 40 to
 /// 135) with attribute +0x2e above reputation/500 + 5 (at most 13)
 /// Original: `club_lacks_aerial_strikers` (0x5494d0, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn club_lacks_aerial_strikers(club: usize) -> u8 {
+pub(crate) unsafe extern "C" fn club_lacks_aerial_strikers(club: u32) -> u8 {
     if club == 0 {
         return 0;
     }
@@ -4297,7 +4297,7 @@ pub(crate) unsafe extern "C" fn club_lacks_aerial_strikers(club: usize) -> u8 {
 
 /// the same with defenders (+0x11 = 20) and attribute +0x2e (at most 13)
 /// Original: `club_lacks_aerial_defenders` (0x5495b0, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn club_lacks_aerial_defenders(club: usize) -> u8 {
+pub(crate) unsafe extern "C" fn club_lacks_aerial_defenders(club: u32) -> u8 {
     if club == 0 {
         return 0;
     }
@@ -4309,7 +4309,7 @@ pub(crate) unsafe extern "C" fn club_lacks_aerial_defenders(club: usize) -> u8 {
 ///
 /// Only `al`. Only by the scout.
 /// Original: `club_lacks_fast_defenders` (0x549690, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn club_lacks_fast_defenders(club: usize) -> u8 {
+pub(crate) unsafe extern "C" fn club_lacks_fast_defenders(club: u32) -> u8 {
     if club == 0 {
         return 0;
     }
@@ -4321,8 +4321,8 @@ pub(crate) unsafe extern "C" fn club_lacks_fast_defenders(club: usize) -> u8 {
 /// 25 (from 40 to 135), and pass `extra` with the attribute threshold reputation/500 + 5 (at most `teto`).
 ///
 /// Reputation: the club's +0x80, signed short. In the original's order. 8-bit counter (at most 50).
-pub(crate) unsafe fn count_squad_by_rep_thresholds(club: Club, ceiling: i32, position: impl Fn(usize) -> bool, extra: impl Fn(usize, i32) -> bool) -> u8 {
-    let rd = |a: usize| read_usize(a);
+pub(crate) unsafe fn count_squad_by_rep_thresholds(club: Club, ceiling: i32, position: impl Fn(u32) -> bool, extra: impl Fn(u32, i32) -> bool) -> u8 {
+    let rd = |a: u32| read_usize(a);
     let rep = club.reputation() as i32;
     let limit = (rep / 75 + 25).clamp(40, 0x87);
     let a = (rep / 500 + 5).min(ceiling);
@@ -4350,7 +4350,7 @@ pub(crate) unsafe fn count_squad_by_rep_thresholds(club: Club, ceiling: i32, pos
 /// + 25, 40 to 135) with attribute `player_sheet::PLAYER_PACE` above reputation/500 + 5 (at most 17)
 /// (`count_squad_by_rep_thresholds`)
 /// Original: `club_has_fast_striker` (0x549770, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn club_has_fast_striker(club: usize) -> u8 {
+pub(crate) unsafe extern "C" fn club_has_fast_striker(club: u32) -> u8 {
     if club == 0 {
         return 0;
     }
@@ -4365,11 +4365,11 @@ pub(crate) unsafe extern "C" fn club_has_fast_striker(club: usize) -> u8 {
 ///
 /// Only `al`. Only by the scout.
 /// Original: `club_has_two_creative_midfielders` (0x549940, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn club_has_two_creative_midfielders(club: usize) -> u8 {
+pub(crate) unsafe extern "C" fn club_has_two_creative_midfielders(club: u32) -> u8 {
     if club == 0 {
         return 0;
     }
-    let half = |j: usize| read_u8(j + player_sheet::ATTACKING_MIDFIELDER) == 20 || read_u8(j + player_sheet::DEFENSIVE_MIDFIELDER) == 20 || read_u8(j + player_sheet::MIDFIELDER) == 20;
+    let half = |j: u32| read_u8(j + player_sheet::ATTACKING_MIDFIELDER) == 20 || read_u8(j + player_sheet::DEFENSIVE_MIDFIELDER) == 20 || read_u8(j + player_sheet::MIDFIELDER) == 20;
     let n = count_squad_by_rep_thresholds(Club(club), 14, half, |j, a| read_i8(j + player_sheet::VISION) as i32 > a && *((j + player_sheet::PASSING) as *const i8) as i32 > a);
     (n > 1) as u8 // meias criativos (dbo)
 }
@@ -4389,29 +4389,29 @@ pub(crate) unsafe extern "C" fn club_has_two_creative_midfielders(club: usize) -
 /// [`G_CLUB_STATE_TABLE`] of 6 bytes per id: the other's ≥ 0 and the club's ≤ 0); < 1250 adds 1 (band < 5, the club's ≥
 /// 0 and the other's ≤ 0). At the end, between 0 and 6. Only `al`. Only by the scout.
 /// Original: `club_squad_strength_band` (0x549a30, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn club_squad_strength_band(club: usize, other: usize) -> u8 {
+pub(crate) unsafe extern "C" fn club_squad_strength_band(club: u32, other: u32) -> u8 {
     let other = Club(other);
     let club = Club(club);
     if club.is_null() {
         return 3;
     }
-    let rd = |a: usize| read_usize(a);
-    let rd16 = |a: usize| read_i16(a);
-    let id = |a: usize| read_i32(a);
+    let rd = |a: u32| read_usize(a);
+    let rd16 = |a: u32| read_i16(a);
+    let id = |a: u32| read_i32(a);
     let total = read_i32(G_STAFF_COUNT);
-    let mut v = [0usize; 50];
-    let mut n = 0usize;
+    let mut v = [0u32; 50];
+    let mut n = 0u32;
     for k in 0..50 {
         let p = rd(club.addr() + club::SQUAD + 4 * k);
         if p != 0 && read_usize(p + staff::PLAYER) != 0 && id(p) < total {
-            v[n] = p;
+            v[n as usize] = p;
             n += 1;
         }
     }
-    exe::crt_qsort(v.as_mut_ptr() as usize, n as u32, 4, 0x549c30); // the best first (dbo)
-    let m = (n as i32 - 1).clamp(0, 16) as usize;
+    exe::crt_qsort(v.as_mut_ptr() as u32, n as u32, 4, 0x549c30); // the best first (dbo)
+    let m = (n as i32 - 1).clamp(0, 16) as u32;
     let mut sum = 0i32;
-    for &p in &v[..m] {
+    for &p in &v[..m as usize] {
         sum = sum.wrapping_add(rd16(read_usize(p + staff::PLAYER) + 5) as i32);
     }
     let rep = club.reputation();
@@ -4448,7 +4448,7 @@ pub(crate) unsafe extern "C" fn club_squad_strength_band(club: usize, other: usi
         if other.division() == club.division() {
             let d = ro.wrapping_sub(rep);
             let table = rd(G_CLUB_STATE_TABLE);
-            let mark = |c: usize| read_i8(table.wrapping_add((id(c).wrapping_mul(6) as usize).wrapping_add(4)));
+            let mark = |c: u32| read_i8(table.wrapping_add((id(c).wrapping_mul(6) as u32).wrapping_add(4)));
             if d > 0x4e2 && f > 0 && mark(other.addr()) >= 0 && mark(club.addr()) <= 0 {
                 f -= 1;
             } else if d < 0x4e2 && f < 5 && mark(club.addr()) >= 0 && mark(other.addr()) <= 0 {
@@ -4461,7 +4461,7 @@ pub(crate) unsafe extern "C" fn club_squad_strength_band(club: usize, other: usi
 
 /// Club of the person's contract as `club_reputation_for_staff` finds it (contract via `exe::contract_manager_get_contract`, stored in G_CONTRACT_LOOKUP_RESULT; club
 /// id at contract +4); 0 without contract.
-pub(crate) unsafe fn database_club_of_contract(person: Staff) -> usize {
+pub(crate) unsafe fn database_club_of_contract(person: Staff) -> u32 {
     let c = Contract(exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), person));
     write_usize(G_CONTRACT_LOOKUP_RESULT, c.addr());
     if c.is_null() {
@@ -4502,7 +4502,7 @@ pub(crate) unsafe fn club_preference_bonus(club: Club, person: Staff) -> i32 {
 /// [`G_CONTRACT_LOOKUP_RESULT`] (the contract found). Used in the daily person update (game_daily_staff_update
 /// 0x5ce2d0, two calls).
 /// Original: `club_reputation_for_staff` (0x545e90, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn club_reputation_for_staff(club: usize, person: usize) -> u32 {
+pub(crate) unsafe extern "C" fn club_reputation_for_staff(club: u32, person: u32) -> u32 {
     let person = Staff(person);
     let club = Club(club);
     let rep = club.reputation();
@@ -4519,7 +4519,7 @@ pub(crate) unsafe extern "C" fn club_reputation_for_staff(club: usize, person: u
             return 0;
         }
         let n = league.club_count() as i32;
-        let weight = |k: i32| read_f64(0x9b59c0 + 8 * k.clamp(0, 19) as usize);
+        let weight = |k: i32| read_f64(0x9b59c0 + 8 * k.clamp(0, 19) as u32);
         let mut position = e.current_position() as i32 - 1;
         if n != 0 && n != 20 {
             position = position * 20 / n;
@@ -4557,7 +4557,7 @@ pub(crate) unsafe extern "C" fn club_reputation_for_staff(club: usize, person: u
         return (ftol(r) as u32).wrapping_add(bonus as u32);
     }
     // no league, or the club already at the division’s level: reputation ±500; the high part of eax is leftover
-    let mut eax = if league.is_null() { comp.addr() } else { high as usize };
+    let mut eax = if league.is_null() { comp.addr() } else { high as u32 };
     let mut bonus = 0;
     if !person.is_null() {
         eax = person.player().addr();
@@ -4575,7 +4575,7 @@ pub(crate) unsafe extern "C" fn club_reputation_for_staff(club: usize, person: u
 }
 
 /// How many of the three people in the preference list at `base` belong (+0x39) to `clube`; 0 on null inputs.
-pub(crate) unsafe fn count_preferred_people_at_club(person: Staff, club: usize, base: usize) -> u8 {
+pub(crate) unsafe fn count_preferred_people_at_club(person: Staff, club: u32, base: u32) -> u8 {
     if person.is_null() {
         return 0;
     }
@@ -4595,20 +4595,20 @@ pub(crate) unsafe fn count_preferred_people_at_club(person: Staff, club: usize, 
 
 /// how many of the three disliked staff (preferences +0x28..+0x30) are at the club (+0x39)
 /// Original: `staff_count_disliked_staff_at_club` (0x547c90, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn staff_count_disliked_staff_at_club(person: usize, club: usize) -> u8 {
+pub(crate) unsafe extern "C" fn staff_count_disliked_staff_at_club(person: u32, club: u32) -> u8 {
     count_preferred_people_at_club(Staff(person), club, 0x28) // the rejected ones
 }
 
 /// how many of the three favoured staff (preferences +0x1c..+0x24) are at the club (+0x39)
 /// Original: `staff_count_favoured_staff_at_club` (0x547ce0, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn staff_count_favoured_staff_at_club(person: usize, club: usize) -> u8 {
+pub(crate) unsafe extern "C" fn staff_count_favoured_staff_at_club(person: u32, club: u32) -> u8 {
     count_preferred_people_at_club(Staff(person), club, 0x1c) // the favorites
 }
 
 /// Zeroes the first of three dword slots that holds `alvo`.
-pub(crate) unsafe fn remove_from_list3(reg: usize, target: usize) {
+pub(crate) unsafe fn remove_from_list3(reg: u32, target: u32) {
     for k in 0..3 {
-        let a = (reg + 4 * k) as *mut usize;
+        let a = (reg + 4 * k) as *mut u32;
         if core::ptr::read_unaligned(a) == target {
             core::ptr::write_unaligned(a, 0);
             return;
@@ -4617,7 +4617,7 @@ pub(crate) unsafe fn remove_from_list3(reg: usize, target: usize) {
 }
 
 /// The person's STAFF_PREFERENCES pointer (+0x65), or 0 for a null person.
-pub(crate) unsafe fn staff_preferences(person: Staff) -> usize {
+pub(crate) unsafe fn staff_preferences(person: Staff) -> u32 {
     if person.is_null() {
         0
     } else {
@@ -4631,7 +4631,7 @@ pub(crate) unsafe fn staff_preferences(person: Staff) -> usize {
 /// Null person, preferences or club: nothing. Returns the original's eax (the preferences; null person: 0). Used in the
 /// daily person update (0x5ce2d0), when the attachment to the club ends.
 /// Original: `staff_remove_favoured_club` (0x547f50, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn staff_remove_favoured_club(person: usize, club: usize) -> usize {
+pub(crate) unsafe extern "C" fn staff_remove_favoured_club(person: u32, club: u32) -> u32 {
     let pref = staff_preferences(Staff(person));
     if pref != 0 && club != 0 {
         remove_from_list3(pref + 4, club); // the favorite clubs
@@ -4645,7 +4645,7 @@ pub(crate) unsafe extern "C" fn staff_remove_favoured_club(person: usize, club: 
 /// Null club or person: nothing. Returns the club (the original's eax). Used in the dispute hearings
 /// (DISPUTE::process_hearings 0x569ed0).
 /// Original: `club_remove_favoured_staff` (0x547bd0, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn club_remove_favoured_staff(club: usize, person: usize) -> usize {
+pub(crate) unsafe extern "C" fn club_remove_favoured_staff(club: u32, person: u32) -> u32 {
     let club = Club(club);
     if !club.is_null() && person != 0 {
         remove_from_list3(club.addr() + club::FAV_STAFF1, person); // the club’s favorites
@@ -4660,7 +4660,7 @@ pub(crate) unsafe extern "C" fn club_remove_favoured_staff(club: usize, person: 
 /// disputes (0x569ed0), squad relationships (game_update_squad_relationships `game_update_squad_relationships`, daily),
 /// the return from injury (`post_recovery_news`), MANAGER_MANAGER (0x697a7a) and the media (0x75a340).
 /// Original: `staff_remove_favoured_staff` (0x547c10, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn staff_remove_favoured_staff(person: usize, target: usize) -> usize {
+pub(crate) unsafe extern "C" fn staff_remove_favoured_staff(person: u32, target: u32) -> u32 {
     let pref = staff_preferences(Staff(person));
     if pref != 0 && target != 0 {
         remove_from_list3(pref + preferences::STAFF_FAVOURITE_STAFF1, target); // the favorite people
@@ -4675,7 +4675,7 @@ pub(crate) unsafe extern "C" fn staff_remove_favoured_staff(person: usize, targe
 /// squad relationships (game_update_squad_relationships `game_update_squad_relationships`, daily), the return from
 /// injury (`post_recovery_news`) and the media (0x7414ac, 0x75a340).
 /// Original: `staff_remove_disliked_staff` (0x547c50, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn staff_remove_disliked_staff(person: usize, target: usize) -> usize {
+pub(crate) unsafe extern "C" fn staff_remove_disliked_staff(person: u32, target: u32) -> u32 {
     let person = Staff(person);
     if person.is_null() {
         return 0;
@@ -4684,7 +4684,7 @@ pub(crate) unsafe extern "C" fn staff_remove_disliked_staff(person: usize, targe
     if pref != 0 && target != 0 {
         let reg = pref + preferences::STAFF_DISLIKED_STAFF1; // the rejected people
         for k in 0..3 {
-            let a = (reg + 4 * k) as *mut usize;
+            let a = (reg + 4 * k) as *mut u32;
             if core::ptr::read_unaligned(a) == target {
                 core::ptr::write_unaligned(a, 0);
                 break;
@@ -4701,7 +4701,7 @@ pub(crate) unsafe extern "C" fn staff_remove_disliked_staff(person: usize, targe
 /// Returns `n` (the original's eax). Used in MANAGER_MANAGER: the board's opinion of the squad (0x693850) and its
 /// reaction to the match (`board_named_players_after_match`).
 /// Original: `staff_get_favoured_staff` (0x548090, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn staff_get_favoured_staff(person: usize, array: usize, n: *mut i8) -> *mut i8 {
+pub(crate) unsafe extern "C" fn staff_get_favoured_staff(person: u32, array: u32, n: *mut i8) -> *mut i8 {
     *n = 0;
     if person == 0 {
         return n;
@@ -4710,11 +4710,11 @@ pub(crate) unsafe extern "C" fn staff_get_favoured_staff(person: usize, array: u
     if pref(Staff(person)) == 0 || array == 0 {
         return n;
     }
-    for (k, d) in [0x1cusize, 0x20, 0x24].into_iter().enumerate() { // the three favorites
-        let p = core::ptr::read_unaligned((pref(Staff(person)) + d) as *const usize);
+    for (k, d) in [0x1cu32, 0x20, 0x24].into_iter().enumerate() { // the three favorites
+        let p = core::ptr::read_unaligned((pref(Staff(person)) + d) as *const u32);
         if p != 0 {
-            let i = if k == 0 { 0 } else { *n as isize };
-            core::ptr::write_unaligned((array as isize + 4 * i) as *mut usize, p);
+            let i = if k == 0 { 0 } else { *n as i32 };
+            core::ptr::write_unaligned((array as i32 + 4 * i) as *mut u32, p);
             *n = (*n).wrapping_add(1);
         }
     }
@@ -4729,7 +4729,7 @@ pub(crate) unsafe extern "C" fn staff_get_favoured_staff(person: usize, array: u
 /// `exe::staff_contract_default_staff_contract`) and the default wage of the initial lists (0x83a1b0 →
 /// `exe::staff_contract_calc_unset_default_wage`).
 /// Original: `club_is_in_season` (0x547770, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn club_is_in_season(club: usize) -> u32 {
+pub(crate) unsafe extern "C" fn club_is_in_season(club: u32) -> u32 {
     if club == 0 {
         return 0;
     }
@@ -4743,7 +4743,7 @@ pub(crate) unsafe extern "C" fn club_is_in_season(club: usize) -> u32 {
 /// Only `al` (the rest of eax is the nation's id). At creation, through the default contract
 /// (`exe::staff_contract_default_staff_contract`) and the default wage (`exe::staff_contract_calc_unset_default_wage`).
 /// Original: `club_is_in_major_nation` (0x549e50, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn club_is_in_major_nation(club: usize) -> u8 {
+pub(crate) unsafe extern "C" fn club_is_in_major_nation(club: u32) -> u8 {
     let club = Club(club);
     if club.is_null() {
         return 0;
@@ -4761,7 +4761,7 @@ pub(crate) unsafe extern "C" fn club_is_in_major_nation(club: usize) -> u8 {
 ///
 /// Only `al`. In the career, through the youth regeneration (PLAYER_REGEN::regenerate_as_youth_player `regenerate_as_youth_player`).
 /// Original: `nation_is_major_nation` (0x549ea0, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn nation_is_major_nation(nation: usize) -> u8 {
+pub(crate) unsafe extern "C" fn nation_is_major_nation(nation: u32) -> u8 {
     if nation == 0 {
         return 0;
     }
@@ -4772,7 +4772,7 @@ pub(crate) unsafe extern "C" fn nation_is_major_nation(nation: usize) -> u8 {
 
 /// The person's 79-byte record in the staff state table (G_STAFF_STATE_TABLE) holding the two relationship links
 /// (+0x27/+0x37, +0x3b/+0x4b); None for a null person or id >= staff count.
-pub(crate) unsafe fn database_staff_state_record(person: usize) -> Option<usize> {
+pub(crate) unsafe fn database_staff_state_record(person: u32) -> Option<u32> {
     if person == 0 {
         return None;
     }
@@ -4780,16 +4780,16 @@ pub(crate) unsafe fn database_staff_state_record(person: usize) -> Option<usize>
     if id >= read_i32(G_STAFF_COUNT) {
         return None;
     }
-    Some(read_usize(G_STAFF_STATE_TABLE).wrapping_add((id as usize).wrapping_mul(staff_state::SIZE)))
+    Some(read_usize(G_STAFF_STATE_TABLE).wrapping_add((id as u32).wrapping_mul(staff_state::SIZE)))
 }
 
 /// Reads an i32 at offset d of a staff state record.
-pub(crate) unsafe fn read_state_i32(c: usize, d: usize) -> i32 {
+pub(crate) unsafe fn read_state_i32(c: u32, d: u32) -> i32 {
     read_i32(c.wrapping_add(d))
 }
 
 /// Writes an i32 at offset d of a staff state record.
-pub(crate) unsafe fn write_state_i32(c: usize, d: usize, v: i32) {
+pub(crate) unsafe fn write_state_i32(c: u32, d: u32, v: i32) {
     write_i32(c.wrapping_add(d), v)
 }
 
@@ -4800,9 +4800,9 @@ pub(crate) unsafe fn write_state_i32(c: usize, d: usize, v: i32) {
 /// At creation, for each generated contract (0x85e960, through CONTRACT_MANAGER::initialise_all_staff_contracts); in
 /// the career, in offers and complaints.
 /// Original: `staff_clear_opinion_links` (0x549c90, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn staff_clear_opinion_links(person: usize) {
+pub(crate) unsafe extern "C" fn staff_clear_opinion_links(person: u32) {
     if let Some(c) = database_staff_state_record(person) {
-        for k in [0usize, 0x14] {
+        for k in [0u32, 0x14] {
             write_state_i32(c, k + staff_state::OPINION_LINK_STAFF_ID, -1);
             write_state_i32(c, k + staff_state::OPINION_LINK_FLAG, -1); // the value of the empty link
         }
@@ -4815,7 +4815,7 @@ pub(crate) unsafe extern "C" fn staff_clear_opinion_links(person: usize) {
 ///
 /// In the career, through the contract events (`exe::staff_contract_apply_event_flags`).
 /// Original: `staff_add_opinion_link` (0x549cf0, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn staff_add_opinion_link(person: usize, other: usize, value: i32) {
+pub(crate) unsafe extern "C" fn staff_add_opinion_link(person: u32, other: u32, value: i32) {
     let Some(c) = database_staff_state_record(person) else { return };
     if other == 0 {
         return;
@@ -4838,7 +4838,7 @@ pub(crate) unsafe extern "C" fn staff_add_opinion_link(person: usize, other: usi
 ///
 /// In the career, when the complaint passes (`check_transfer_request_withdrawal`, `exe::staff_contract_clear_grievances`).
 /// Original: `staff_remove_opinion_link` (0x549d60, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn staff_remove_opinion_link(person: usize, value: i32) {
+pub(crate) unsafe extern "C" fn staff_remove_opinion_link(person: u32, value: i32) {
     let Some(c) = database_staff_state_record(person) else { return };
     if read_state_i32(c, 0x37) == value {
         write_state_i32(c, 0x27, -1);
@@ -4856,13 +4856,13 @@ pub(crate) unsafe extern "C" fn staff_remove_opinion_link(person: usize, value: 
 /// Null club: the error box `Database.cpp 14707` and 0. In the career, through the coach distribution
 /// (`update_coach_assignments`, in hirings and transfers), the regeneration (`process_regen_queue`) and the screens.
 /// Original: `database_get_club_assistant` (0x53cb80, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn database_get_club_assistant(club: usize) -> usize {
+pub(crate) unsafe extern "C" fn database_get_club_assistant(club: u32) -> u32 {
     let club = Club(club);
     if club.is_null() {
         database_error_box(0x3973);
         return 0;
     }
-    let _rd = |a: usize| read_usize(a);
+    let _rd = |a: u32| read_usize(a);
     let a = club.assistant_manager();
     if a != 0 {
         return a;
@@ -4881,26 +4881,26 @@ pub(crate) unsafe extern "C" fn database_get_club_assistant(club: usize) -> usiz
 /// 8-bit counter in the original (at most 5). Returns 1. Null club: the error box `Database.cpp 14743` and 0. In the
 /// career, through the coach distribution (`update_coach_assignments`).
 /// Original: `database_get_club_coaches` (0x53cc30, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn database_get_club_coaches(club: usize, array: *mut usize) -> u32 {
+pub(crate) unsafe extern "C" fn database_get_club_coaches(club: u32, array: *mut u32) -> u32 {
     let club = Club(club);
     if club.is_null() {
         database_error_box(0x3997);
         return 0;
     }
-    let partner: unsafe extern "C" fn(usize, usize, u32) -> usize = core::mem::transmute(FN_CLUB_GET_LINKED_B_TEAM);
-    let rd = |a: usize| read_usize(a);
+    let partner: unsafe extern "C" fn(u32, u32, u32) -> u32 = core::mem::transmute(FN_CLUB_GET_LINKED_B_TEAM as usize);
+    let rd = |a: u32| read_usize(a);
     let p = Club(partner(club.addr(), 0, 1));
     if p.is_null() {
         for j in 0..5 {
-            core::ptr::write_unaligned(array.add(j), rd(club.addr() + club::COACHES + 4 * j));
+            core::ptr::write_unaligned(array.add(j), rd(club.addr() + club::COACHES + ((4 * j) as u32)));
         }
         return 1;
     }
-    let mut n = 0usize;
+    let mut n = 0u32;
     for j in 0..5 {
         let t = rd(club.addr() + club::COACHES + 4 * j);
         if t != 0 {
-            core::ptr::write_unaligned(array.add(n), t);
+            core::ptr::write_unaligned(array.add(n as usize), t);
             n += 1;
         }
     }
@@ -4910,12 +4910,12 @@ pub(crate) unsafe extern "C" fn database_get_club_coaches(club: usize, array: *m
         }
         let t = rd(p.addr() + club::COACHES + 4 * j); // the partner’s coaches
         if t != 0 {
-            core::ptr::write_unaligned(array.add(n), t);
+            core::ptr::write_unaligned(array.add(n as usize), t);
             n += 1;
         }
     }
     for k in n..5 {
-        core::ptr::write_unaligned(array.add(k), 0);
+        core::ptr::write_unaligned(array.add(k as usize), 0);
     }
     1
 }
@@ -4927,7 +4927,7 @@ pub(crate) unsafe extern "C" fn database_get_club_coaches(club: usize, array: *m
 /// Only `al` (the rest of eax is the partner's). Null club: the error box `Database.cpp 14500` and 0. In the career, through
 /// the regeneration queue (PLAYER_REGEN::process_regen_queue `process_regen_queue`).
 /// Original: `database_count_club_coaches` (0x53c8d0, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn database_count_club_coaches(club: usize) -> u8 {
+pub(crate) unsafe extern "C" fn database_count_club_coaches(club: u32) -> u8 {
     if club == 0 {
         database_error_box(0x38a4);
         return 0;
@@ -4954,7 +4954,7 @@ pub(crate) unsafe extern "C" fn database_count_club_coaches(club: usize) -> u8 {
 /// ([`G_ENGLISH_NAME_TABLES`]): nations in 109-byte rows from `english_name_tables::NATION_ROWS`, by id (without
 /// checking the count), the code at +0x4f of the row. SEH frame only on first use.
 /// Original: `nation_get_english_three_letter_name` (0x5454c0, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn nation_get_english_three_letter_name(nation: usize) -> usize {
+pub(crate) unsafe extern "C" fn nation_get_english_three_letter_name(nation: u32) -> u32 {
     let language = read_u32(G_DATABASE_NAMES_LANGUAGE);
     if language == 0 || language == 1 {
         return nation.wrapping_add(0x53); // nation abbreviation
@@ -4964,13 +4964,13 @@ pub(crate) unsafe extern "C" fn nation_get_english_three_letter_name(nation: usi
         return 0;
     }
     let id = read_i32(nation);
-    read_usize(t + english_name_tables::NATION_ROWS).wrapping_add((id as usize).wrapping_mul(109)).wrapping_add(0x4f) // abbreviation in the row
+    read_usize(t + english_name_tables::NATION_ROWS).wrapping_add((id as u32).wrapping_mul(109)).wrapping_add(0x4f) // abbreviation in the row
 }
 
 /// the competition's name, or its English one from eng.lng (83-byte rows: club ones by id, nation ones by id minus the
 /// club count) when another language is loaded
 /// Original: `comp_get_english_name` (0x5455a0, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn comp_get_english_name(comp: usize) -> usize {
+pub(crate) unsafe extern "C" fn comp_get_english_name(comp: u32) -> u32 {
     let language = read_u32(G_DATABASE_NAMES_LANGUAGE);
     if language == 0 || language == 1 {
         return comp.wrapping_add(4); // competition name
@@ -4982,15 +4982,15 @@ pub(crate) unsafe extern "C" fn comp_get_english_name(comp: usize) -> usize {
     let id = read_i32(comp);
     let of_club = read_i32(t + english_name_tables::CLUB_COMP_COUNT);
     if id >= of_club {
-        read_usize(t + english_name_tables::NATION_COMP_ROWS).wrapping_add((id.wrapping_sub(of_club) as usize).wrapping_mul(83)) // nation competition
+        read_usize(t + english_name_tables::NATION_COMP_ROWS).wrapping_add((id.wrapping_sub(of_club) as u32).wrapping_mul(83)) // nation competition
     } else {
-        read_usize(t + english_name_tables::CLUB_COMP_ROWS).wrapping_add((id as usize).wrapping_mul(83)) // club competition
+        read_usize(t + english_name_tables::CLUB_COMP_ROWS).wrapping_add((id as u32).wrapping_mul(83)) // club competition
     }
 }
 
 /// the staff competition's name, or its English one from eng.lng (79-byte rows, by id) when another language is loaded
 /// Original: `staff_comp_get_english_name` (0x5456a0, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn staff_comp_get_english_name(comp: usize) -> usize {
+pub(crate) unsafe extern "C" fn staff_comp_get_english_name(comp: u32) -> u32 {
     let language = read_u32(G_DATABASE_NAMES_LANGUAGE);
     if language == 0 || language == 1 {
         return comp.wrapping_add(4); // staff competition name
@@ -5000,7 +5000,7 @@ pub(crate) unsafe extern "C" fn staff_comp_get_english_name(comp: usize) -> usiz
         return 0;
     }
     let id = read_i32(comp);
-    read_usize(t + english_name_tables::STAFF_COMP_ROWS).wrapping_add((id as usize).wrapping_mul(79)) // staff competition in the table
+    read_usize(t + english_name_tables::STAFF_COMP_ROWS).wrapping_add((id as u32).wrapping_mul(79)) // staff competition in the table
 }
 
 /// Self-test (CM_AUTOTESTE=1 or =banco, comparison mode): neither the career nor the save goes through the eng.lng path
@@ -5011,26 +5011,26 @@ pub(crate) unsafe extern "C" fn staff_comp_get_english_name(comp: usize) -> usiz
 pub unsafe fn autoteste_dbm_1() {
     let (t0, d0) = SCOREBOARD.counts();
     let mut s = TestRng(0x4442_4d31_6964_696f);
-    let globais = [0x9b5984usize, G_ENGLISH_NAME_TABLES];
-    let antes: Vec<usize> = globais.iter().map(|&a| *(a as *const usize)).collect();
-    let mut tabela = [0usize; 16]; // the eng.lng table (new 0x40): +0 .. +0x1c counts, +0x20 .. +0x3c rows
+    let globais = [0x9b5984u32, G_ENGLISH_NAME_TABLES];
+    let antes: Vec<u32> = globais.iter().map(|&a| *(a as *const u32)).collect();
+    let mut tabela = [0u32; 16]; // the eng.lng table (new 0x40): +0 .. +0x1c counts, +0x20 .. +0x3c rows
     let mut record = [0u8; 0x60];
     for _ in 0..512 {
         let z = s.next_u64();
         *(G_DATABASE_NAMES_LANGUAGE as *mut u32) = (z % 14) as u32;
-        tabela[5] = ((z >> 4) % 10) as usize;
+        tabela[5] = ((z >> 4) % 10) as u32;
         for k in 8..16 {
-            tabela[k] = 0x1000_0000 * (k - 7) + ((z >> (8 + k)) as usize & 0xffff0);
+            tabela[k] = (0x1000_0000 * (k - 7) + (((z >> (8 + k)) as u32 & 0xffff0) as usize)) as u32;
         }
-        *(G_ENGLISH_NAME_TABLES as *mut usize) = tabela.as_mut_ptr() as usize;
+        *(G_ENGLISH_NAME_TABLES as *mut u32) = tabela.as_mut_ptr() as u32;
         *(record.as_mut_ptr() as *mut i32) = ((z >> 32) % 16) as i32 - 2;
-        let r = record.as_ptr() as usize;
+        let r = record.as_ptr() as u32;
         compare_nation_get_english_three_letter_name(r);
         compare_comp_get_english_name(r);
         compare_staff_comp_get_english_name(r);
     }
     for (i, &a) in globais.iter().enumerate() {
-        *(a as *mut usize) = antes[i];
+        *(a as *mut u32) = antes[i];
     }
     let (t1, d1) = SCOREBOARD.counts();
     linha(&format!("database language (English names 1): SELFTEST {} cases, {} divergences", t1 - t0, d1 - d0));
@@ -5043,7 +5043,7 @@ pub unsafe fn autoteste_dbm_1() {
 /// ([`G_ENGLISH_NAME_TABLES`]), 52-byte rows at [t + `english_name_tables::STADIUM_ROWS`], by id. SEH frame only on
 /// first use (new 0x40 and the load 0x544fc0: `english_name_tables`).
 /// Original: `stadium_get_english_name` (0x545990, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn stadium_get_english_name(stadium: usize) -> usize {
+pub(crate) unsafe extern "C" fn stadium_get_english_name(stadium: u32) -> u32 {
     let language = read_u32(G_DATABASE_NAMES_LANGUAGE);
     if language == 0 || language == 1 {
         return stadium.wrapping_add(4); // stadium name
@@ -5053,26 +5053,26 @@ pub(crate) unsafe extern "C" fn stadium_get_english_name(stadium: usize) -> usiz
         return 0;
     }
     let id = read_i32(stadium);
-    read_usize(t + english_name_tables::STADIUM_ROWS).wrapping_add((id as usize).wrapping_mul(52)) // stadium in the table
+    read_usize(t + english_name_tables::STADIUM_ROWS).wrapping_add((id as u32).wrapping_mul(52)) // stadium in the table
 }
 
 /// Os nomes dos `.lng` no .rdata do exe por idioma: 0, 1, 11 e 12 "eng.lng"; 2 fra, 3 ger, 4 ita, 5 esp, 6 dan,
 /// 7 hol, 8 nor, 9 por, 10 swe; os outros (13, negativos...) nenhum.
-pub(crate) const LANGUAGE_FILES: [usize; 13] = [0x9b632c, 0x9b632c, 0x9b633c, 0x9b6334, 0x9b6324, 0x9b630c, 0x9b62fc,
+pub(crate) const LANGUAGE_FILES: [u32; 13] = [0x9b632c, 0x9b632c, 0x9b633c, 0x9b6334, 0x9b6324, 0x9b630c, 0x9b62fc,
     0x9b6344, 0x9b6314, 0x9b631c, 0x9b6304, 0x9b632c, 0x9b632c];
 
 /// builds CM3_TEMP\<language>.lng (0, 1, 11 and 12: eng.lng; 2 to 10: fra, ger, ita, esp, dan, hol, nor, por, swe) and
 /// tells whether it exists; any other language, 0
 /// Original: `database_language_file_exists` (0x535930, Database.cpp, cdecl).
 pub(crate) unsafe extern "C" fn database_language_file_exists(language: i32) -> i32 {
-    match LANGUAGE_FILES.get(language as u32 as usize) {
+    match LANGUAGE_FILES.get(language as u32 as u32 as usize) {
         Some(&nome) => exe::utils_file_exists(exe::utils_build_file_path(0x987da0, nome)), // "CM3_TEMP"
         None => 0,
     }
 }
 
 /// Calls `soltar` on each non-null of the 8 eng.lng table rows (+0x20..+0x3c) of the table.
-pub(crate) unsafe fn for_each_english_table(t: usize, mut soltar: impl FnMut(usize)) {
+pub(crate) unsafe fn for_each_english_table(t: u32, mut soltar: impl FnMut(u32)) {
     for k in 0..8 {
         let p = read_usize(t + english_name_tables::CLUB_ROWS + 4 * k); // table row in English
         if p != 0 {
@@ -5086,7 +5086,7 @@ pub(crate) unsafe fn for_each_english_table(t: usize, mut soltar: impl FnMut(usi
 /// The pointers stay; the callers, `load_database` 0x528503 and the language switch 0x533aa6, delete the table with
 /// `delete` `exe::crt_operator_delete` and zero [0xae2408].
 /// Original: `eng_lng_free_tables` (0x544f30, Database.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn eng_lng_free_tables(t: usize) {
+pub(crate) unsafe extern "thiscall" fn eng_lng_free_tables(t: u32) {
     for_each_english_table(t, |p| exe::crt_free(p));
 }
 
@@ -5107,20 +5107,20 @@ pub(crate) unsafe extern "thiscall" fn eng_lng_free_tables(t: usize) {
 pub unsafe fn autoteste_dbm_2() {
     let (t0, d0) = SCOREBOARD.counts();
     let mut s = TestRng(0x4442_4d32_6573_7461);
-    let globais = [0x9b5984usize, G_ENGLISH_NAME_TABLES];
-    let antes: Vec<usize> = globais.iter().map(|&a| *(a as *const usize)).collect();
-    let mut table = [0usize; 16];
+    let globais = [0x9b5984u32, G_ENGLISH_NAME_TABLES];
+    let antes: Vec<u32> = globais.iter().map(|&a| *(a as *const u32)).collect();
+    let mut table = [0u32; 16];
     let mut registro = [0u8; 0x40];
     for _ in 0..256 {
         let z = s.next_u64();
         *(G_DATABASE_NAMES_LANGUAGE as *mut u32) = (z % 14) as u32;
-        table[13] = 0x3000_0000 + ((z >> 8) as usize & 0xffff0);
-        *(G_ENGLISH_NAME_TABLES as *mut usize) = table.as_mut_ptr() as usize;
+        table[13] = 0x3000_0000 + ((z >> 8) as u32 & 0xffff0);
+        *(G_ENGLISH_NAME_TABLES as *mut u32) = table.as_mut_ptr() as u32;
         *(registro.as_mut_ptr() as *mut i32) = ((z >> 32) % 16) as i32 - 2;
-        compare_stadium_get_english_name(registro.as_ptr() as usize);
+        compare_stadium_get_english_name(registro.as_ptr() as u32);
     }
     for (i, &a) in globais.iter().enumerate() {
-        *(a as *mut usize) = antes[i];
+        *(a as *mut u32) = antes[i];
     }
     for idioma in -3..=16 {
         compare_database_language_file_exists(idioma);
@@ -5128,11 +5128,11 @@ pub unsafe fn autoteste_dbm_2() {
     for _ in 0..64 {
         let z = s.next_u64();
         for k in 0..8 {
-            table[8 + k] = if (z >> k) & 1 == 0 { 0 } else { 0x1000_0000 * (k + 1) + ((z >> (8 + k)) as usize & 0xffff0) };
+            table[8 + k] = if (z >> k) & 1 == 0 { 0 } else { (0x1000_0000 * (k + 1) + (((z >> (8 + k)) as u32 & 0xffff0) as usize)) as u32 };
         }
-        let expected: Vec<usize> = table[8..].iter().copied().filter(|&p| p != 0).collect();
+        let expected: Vec<u32> = table[8..].iter().copied().filter(|&p| p != 0).collect();
         let mut soltos = Vec::new();
-        for_each_english_table(table.as_ptr() as usize, |p| soltos.push(p));
+        for_each_english_table(table.as_ptr() as u32, |p| soltos.push(p));
         SCOREBOARD.record(soltos == expected, || format!("eng_lng_free_tables: soltos {:x?} esperados {:x?}", soltos, expected));
     }
     let (t1, d1) = SCOREBOARD.counts();
@@ -5147,7 +5147,7 @@ pub(crate) unsafe fn database_error_box(row: u32) {
 
 /// Database.cpp error box followed by fatal cleanup and exit(-1).
 pub(crate) unsafe fn database_fatal_error(row: u32) -> ! {
-    let exit: unsafe extern "C" fn(i32) -> ! = core::mem::transmute(FN_CRT_EXIT);
+    let exit: unsafe extern "C" fn(i32) -> ! = core::mem::transmute(FN_CRT_EXIT as usize);
     database_error_box(row);
     exe::game_fatal_cleanup();
     exe::shared_noop_ret0_5a8f60();
@@ -5164,7 +5164,7 @@ pub(crate) unsafe fn is_weak_english_club(c: Club) -> bool {
 /// Initial check of `database_generate_extra_non_playing_staff`: the people with job 8 (+0x3d) and a club (+0x39) that are not in that club's 5 coach
 /// slots (+0x19f) [inference: job 8 = coach].
 pub(crate) unsafe fn coaches_missing_from_club() -> impl Iterator<Item = Staff> {
-    (0..read_i32(G_STAFF_COUNT) as isize).map(|i| staff_at(i)).filter(|s| {
+    (0..read_i32(G_STAFF_COUNT) as i32).map(|i| staff_at(i)).filter(|s| {
         let c = s.club_job();
         s.job_for_club() == job_kind::COACH && !c.is_null() && !(0..5).any(|j| c.coaches(j) == s.addr())
     })
@@ -5172,11 +5172,11 @@ pub(crate) unsafe fn coaches_missing_from_club() -> impl Iterator<Item = Staff> 
 
 /// Fills an extra staff person (row staff_count - generated - 17): first and second names for the nation and a common
 /// name (stored row, first empty common name, or a random one); returns the record.
-pub(crate) unsafe fn make_extra_staff(nation: usize, gerados: i32) -> usize {
-    let s = Staff(read_usize(G_STAFF_TABLE).wrapping_add((read_i32(G_STAFF_COUNT) - gerados - 0x11) as usize * staff::SIZE));
+pub(crate) unsafe fn make_extra_staff(nation: u32, gerados: i32) -> u32 {
+    let s = Staff(read_usize(G_STAFF_TABLE).wrapping_add((read_i32(G_STAFF_COUNT) - gerados - 0x11) as u32 * staff::SIZE));
     s.set_first_name(exe::database_pick_first_name_for_nation(nation));
     s.set_second_name(exe::database_pick_second_name_for_nation(nation));
-    let common = |k: i32| read_usize(G_COMMON_NAME_TABLE).wrapping_add((k as usize).wrapping_mul(0x3c));
+    let common = |k: i32| read_usize(G_COMMON_NAME_TABLE).wrapping_add((k as u32).wrapping_mul(0x3c));
     let stored = read_i32(G_EMPTY_COMMON_NAME_INDEX);
     let name = if stored != -1 {
         common(stored)
@@ -5225,22 +5225,22 @@ pub(crate) unsafe fn set_extra_staff_birth_date(s: Staff) {
 /// returns 1. The pair local is only read when `exe::club_get_linked_b_team` returns a partner.
 /// Original: `database_generate_extra_non_playing_staff` (0x527240, Database.cpp, cdecl).
 pub(crate) unsafe extern "C" fn database_generate_extra_non_playing_staff() -> u32 {
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
-    let gi = |a: usize| read_i32(a);
-    let rd = |a: usize| read_usize(a);
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
+    let gi = |a: u32| read_i32(a);
+    let rd = |a: u32| read_usize(a);
     let rep = |c: Club| c.reputation() as i32;
-    let _byte = |a: usize| read_u8(a);
+    let _byte = |a: u32| read_u8(a);
     for s in coaches_missing_from_club() {
-        let text = |a: usize| if a == 0 { String::new() } else { c_string_bytes(a).iter().map(|&b| b as char).collect() };
+        let text = |a: u32| if a == 0 { String::new() } else { c_string_bytes(a).iter().map(|&b| b as char).collect() };
         fixed!("0x527240", "coach {} ({} {}) is in none of the five places of his club, {}: the career goes on (the original shows an error box)",
             read_i32(s.addr()), text(s.first_name()), text(s.second_name()), text(s.club_job().addr() + club::NAME));
     }
-    let national_team = |c: usize| gi(c) >= gi(G_CLUB_COUNT) - 2 * gi(G_NATION_COUNT);
+    let national_team = |c: u32| gi(c) >= gi(G_CLUB_COUNT) - 2 * gi(G_NATION_COUNT);
     let mut gerados = 0i32;
-    for &(d, k, cargo, row) in &[(0x19fusize, 5usize, 8u8, 0x65fu32), (0x1b3, 7, 9, 0x6aa), (0x1cf, 3, 10, 0x6f5)] {
+    for &(d, k, cargo, row) in &[(0x19fu32, 5u32, 8u8, 0x65fu32), (0x1b3, 7, 9, 0x6aa), (0x1cf, 3, 10, 0x6f5)] {
         let mut i = 0i32;
         while i < gi(G_CLUB_COUNT) {
-            let c = rd(G_CLUB_TABLE) + i as usize * club::SIZE;
+            let c = rd(G_CLUB_TABLE) + i as u32 * club::SIZE;
             i += 1;
             if is_weak_english_club(Club(c)) || national_team(c) {
                 continue;
@@ -5276,7 +5276,7 @@ pub(crate) unsafe extern "C" fn database_generate_extra_non_playing_staff() -> u
     }
     let mut i = 0i32;
     while i < gi(G_CLUB_COUNT) {
-        let c = rd(G_CLUB_TABLE) + i as usize * club::SIZE;
+        let c = rd(G_CLUB_TABLE) + i as u32 * club::SIZE;
         i += 1;
         if is_weak_english_club(Club(c)) {
             continue;
@@ -5325,14 +5325,14 @@ pub(crate) unsafe extern "C" fn database_generate_extra_non_playing_staff() -> u
 /// Original: `database_trim_club_table` (0x5267c0, Database.cpp, cdecl).
 pub(crate) unsafe extern "C" fn database_trim_club_table(size: u32) {
     covered!("creation trim the club table");
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
-    let gi = |a: usize| read_i32(a);
-    let rd = |a: usize| read_usize(a);
-    let wi = |a: usize, v: i32| write_i32(a, v);
-    let wr = |a: usize, v: usize| write_usize(a, v);
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
+    let gi = |a: u32| read_i32(a);
+    let rd = |a: u32| read_usize(a);
+    let wi = |a: u32, v: i32| write_i32(a, v);
+    let wr = |a: u32, v: u32| write_usize(a, v);
     let rep = |c: Club| c.reputation();
-    let rep_id = |id: i32| rep(Club(rd(G_CLUB_TABLE).wrapping_add((id as usize).wrapping_mul(club::SIZE))));
-    let _byte = |a: usize| read_u8(a);
+    let rep_id = |id: i32| rep(Club(rd(G_CLUB_TABLE).wrapping_add((id as u32).wrapping_mul(club::SIZE))));
+    let _byte = |a: u32| read_u8(a);
     let new = exe::crt_operator_new((gi(G_CLUB_COUNT) as u32).wrapping_mul(4));
     if new == 0 {
         return;
@@ -5348,8 +5348,8 @@ pub(crate) unsafe extern "C" fn database_trim_club_table(size: u32) {
     if marked == 0 {
         database_fatal_error(0x513);
     }
-    let mark = |id: i32| wi(marked.wrapping_add((id as usize).wrapping_mul(4)), 1);
-    let last = rd(G_CLUB_TABLE).wrapping_add((gi(G_CLUB_COUNT) as usize).wrapping_mul(club::SIZE)).wrapping_sub(581);
+    let mark = |id: i32| wi(marked.wrapping_add((id as u32).wrapping_mul(4)), 1);
+    let last = rd(G_CLUB_TABLE).wrapping_add((gi(G_CLUB_COUNT) as u32).wrapping_mul(club::SIZE)).wrapping_sub(581);
     let nations = exe::crt_calloc(gi(G_NATION_COUNT) as u32, 0xd0);
     if nations == 0 {
         database_fatal_error(0x51b);
@@ -5362,7 +5362,7 @@ pub(crate) unsafe extern "C" fn database_trim_club_table(size: u32) {
         let nation = read_usize(c + club::NATION);
         if nation != 0 {
             let id = gi(nation);
-            let l = nations.wrapping_add((id as usize).wrapping_mul(0xd0));
+            let l = nations.wrapping_add((id as u32).wrapping_mul(0xd0));
             let cont = read_i32(l + nation_club_bucket::CLUB_COUNT);
             let strong = read_u8(nation + nation::LEAGUE_SELECTED) != 0 || keys.iter().any(|&k| id == gi(k));
             let enters = strong || match t {
@@ -5372,15 +5372,15 @@ pub(crate) unsafe extern "C" fn database_trim_club_table(size: u32) {
             };
             if enters {
                 if cont < limit {
-                    wi(l + cont as usize * 4, gi(c));
-                    if cont == 0 || rep(Club(c)) < rep_id(gi(l + read_i32(l + nation_club_bucket::WEAKEST_SLOT) as usize * 4)) {
+                    wi(l + cont as u32 * 4, gi(c));
+                    if cont == 0 || rep(Club(c)) < rep_id(gi(l + read_i32(l + nation_club_bucket::WEAKEST_SLOT) as u32 * 4)) {
                         wi(l + nation_club_bucket::WEAKEST_SLOT, cont);
                     }
                     wi(l + nation_club_bucket::CLUB_COUNT, cont + 1);
-                } else if rep(Club(c)) > rep_id(gi(l + read_i32(l + nation_club_bucket::WEAKEST_SLOT) as usize * 4)) {
-                    wi(l + read_i32(l + nation_club_bucket::WEAKEST_SLOT) as usize * 4, gi(c));
+                } else if rep(Club(c)) > rep_id(gi(l + read_i32(l + nation_club_bucket::WEAKEST_SLOT) as u32 * 4)) {
+                    wi(l + read_i32(l + nation_club_bucket::WEAKEST_SLOT) as u32 * 4, gi(c));
                     for j in 0..cont {
-                        if j == 0 || rep_id(gi(l + j as usize * 4)) < rep_id(gi(l + read_i32(l + nation_club_bucket::WEAKEST_SLOT) as usize * 4)) {
+                        if j == 0 || rep_id(gi(l + j as u32 * 4)) < rep_id(gi(l + read_i32(l + nation_club_bucket::WEAKEST_SLOT) as u32 * 4)) {
                             wi(l + nation_club_bucket::WEAKEST_SLOT, j);
                         }
                     }
@@ -5391,17 +5391,17 @@ pub(crate) unsafe extern "C" fn database_trim_club_table(size: u32) {
     }
     let mut k = 0i32;
     while k < gi(G_NATION_COUNT) {
-        let l = nations + k as usize * 0xd0;
+        let l = nations + k as u32 * 0xd0;
         for j in 0..gi(l + nation_club_bucket::CLUB_COUNT) {
-            mark(gi(l + j as usize * 4));
+            mark(gi(l + j as u32 * 4));
         }
         k += 1;
     }
     exe::crt_free(nations);
     let mut s = rd(G_STAFF_TABLE);
-    let end = s.wrapping_add((gi(G_STAFF_COUNT) as usize).wrapping_mul(110)).wrapping_sub(110);
+    let end = s.wrapping_add((gi(G_STAFF_COUNT) as u32).wrapping_mul(110)).wrapping_sub(110);
     while s <= end {
-        for &d in &[0x39usize, 0x24] { // the person’s club and national team stay
+        for &d in &[0x39u32, 0x24] { // the person’s club and national team stay
             let p = rd(s + d);
             if p != 0 {
                 mark(gi(p));
@@ -5410,9 +5410,9 @@ pub(crate) unsafe extern "C" fn database_trim_club_table(size: u32) {
         s += 110;
     }
     let mut h = rd(G_CLUB_COMP_HISTORY_TABLE);
-    let end = h.wrapping_add((gi(G_CLUB_COMP_HISTORY_COUNT) as usize).wrapping_mul(0x1a)).wrapping_sub(0x1a);
+    let end = h.wrapping_add((gi(G_CLUB_COMP_HISTORY_COUNT) as u32).wrapping_mul(0x1a)).wrapping_sub(0x1a);
     while h <= end {
-        for &d in &[0xausize, 0xe, 0x12] {
+        for &d in &[0xau32, 0xe, 0x12] {
             let p = rd(h + d);
             if p != 0 {
                 let id = gi(p);
@@ -5425,7 +5425,7 @@ pub(crate) unsafe extern "C" fn database_trim_club_table(size: u32) {
     }
     if !pequena {
         let mut h = rd(G_STAFF_HISTORY_TABLE);
-        let end = h.wrapping_add((gi(G_STAFF_HISTORY_COUNT) as usize).wrapping_mul(0x11)).wrapping_sub(0x11);
+        let end = h.wrapping_add((gi(G_STAFF_HISTORY_COUNT) as u32).wrapping_mul(0x11)).wrapping_sub(0x11);
         while h <= end {
             let club = Club(rd(h + staff_history::CLUB));
             let q = Staff(rd(h + 4));
@@ -5445,7 +5445,7 @@ pub(crate) unsafe extern "C" fn database_trim_club_table(size: u32) {
     while c <= last {
         let id = gi(c);
         let stays = if exe::remap_club_key_id(id, (target.wrapping_sub(table) as i32) / 581) != 0
-            || gi(marked.wrapping_add((id as usize).wrapping_mul(4))) != 0
+            || gi(marked.wrapping_add((id as u32).wrapping_mul(4))) != 0
             || id >= gi(G_CLUB_COUNT) - 2 * gi(G_NATION_COUNT)
         {
             true
@@ -5453,7 +5453,7 @@ pub(crate) unsafe extern "C" fn database_trim_club_table(size: u32) {
             let nation = read_usize(c + club::NATION);
             !(nation == 0 || read_u8(nation + nation::LEAGUE_SELECTED) == 0 || (gi(nation) == gi(KEY_NATION_ENGLAND) && rep(Club(c)) <= 500 && pequena))
         };
-        let home = new.wrapping_add((id as usize).wrapping_mul(4));
+        let home = new.wrapping_add((id as u32).wrapping_mul(4));
         if stays {
             wr(home, target);
             target += 581;
@@ -5464,12 +5464,12 @@ pub(crate) unsafe extern "C" fn database_trim_club_table(size: u32) {
     }
     exe::crt_free(marked);
     // the club pointers by the new ones (the old id is at +0 of the target, still in the old place)
-    let swap = |field: usize| {
+    let swap = |field: u32| {
         let p = rd(field);
-        wr(field, if p == 0 { 0 } else { rd(new.wrapping_add((gi(p) as usize).wrapping_mul(4))) });
+        wr(field, if p == 0 { 0 } else { rd(new.wrapping_add((gi(p) as u32).wrapping_mul(4))) });
     };
     for &(cont, base, tam, campos) in &[
-        (0xae235cusize, G_CLUB_TABLE, 581usize, &[0xb3usize, 0xb7, 0xbb][..]),
+        (0xae235cu32, G_CLUB_TABLE, 581u32, &[0xb3u32, 0xb7, 0xbb][..]),
         (G_STAFF_COUNT, G_STAFF_TABLE, 110, &[0x39, 0x24][..]),
         (0xae2370, G_PREFERENCES_TABLE, 0x34, &[4, 8, 0xc, 0x10, 0x14, 0x18][..]),
         (G_STAFF_HISTORY_COUNT, G_STAFF_HISTORY_TABLE, 0x11, &[0xa][..]),
@@ -5478,13 +5478,13 @@ pub(crate) unsafe extern "C" fn database_trim_club_table(size: u32) {
         let mut i = 0i32;
         while i < gi(cont) {
             for &d in campos {
-                swap(rd(base) + i as usize * tam + d);
+                swap(rd(base) + i as u32 * tam + d);
             }
             i += 1;
         }
     }
     let n = gi(G_CLUB_COUNT);
-    let ficam = (0..n).filter(|&i| rd(new + i as usize * 4) != 0).count();
+    let ficam = (0..n).filter(|&i| rd(new + i as u32 * 4) != 0).count();
     let ids = exe::crt_malloc((ficam as u32) << 2);
     write_usize(G_CLUB_ENGLISH_NAME_INDEX_TABLE, ids);
     if ids == 0 {
@@ -5493,18 +5493,18 @@ pub(crate) unsafe extern "C" fn database_trim_club_table(size: u32) {
     }
     let mut row = 0i32;
     for i in 0..n {
-        let d = rd(new + i as usize * 4);
+        let d = rd(new + i as u32 * 4);
         if d != 0 {
             // forward over the table itself (destination ≤ source), like the original’s rep movsd
-            core::ptr::copy((rd(G_CLUB_TABLE) + i as usize * club::SIZE) as *const u8, d as *mut u8, 581);
-            wi(rd(G_CLUB_ENGLISH_NAME_INDEX_TABLE) + row as usize * 4, i);
+            core::ptr::copy((rd(G_CLUB_TABLE) + i as u32 * club::SIZE) as *const u8, d as *mut u8, 581);
+            wi(rd(G_CLUB_ENGLISH_NAME_INDEX_TABLE) + row as u32 * 4, i);
             wi(d, row);
             row += 1;
         }
     }
     write_i32(G_CLUB_COUNT, row);
     let r = exe::crt_realloc(rd(G_CLUB_TABLE), (row as u32).wrapping_mul(club::SIZE as u32));
-    write_usize(G_NAT_CLUB_TABLE, rd(G_CLUB_TABLE).wrapping_add(((row - gi(0xae2360)) as usize).wrapping_mul(club::SIZE)));
+    write_usize(G_NAT_CLUB_TABLE, rd(G_CLUB_TABLE).wrapping_add(((row - gi(0xae2360)) as u32).wrapping_mul(club::SIZE)));
     if r != rd(G_CLUB_TABLE) {
         database_fatal_error(0x4ca);
     }
@@ -5522,10 +5522,10 @@ pub(crate) unsafe extern "C" fn database_trim_club_table(size: u32) {
 /// Original: `database_prune_comp_history_table` (0x539ae0, Database.cpp, cdecl).
 pub(crate) unsafe extern "C" fn database_prune_comp_history_table() {
     covered!("creation prune the competition history");
-    let mut k = 0usize;
+    let mut k = 0u32;
     let mut i = 0i32;
     while i < read_i32(G_CLUB_COMP_HISTORY_COUNT) {
-        let l = read_usize(G_CLUB_COMP_HISTORY_TABLE) + i as usize * 0x1a;
+        let l = read_usize(G_CLUB_COMP_HISTORY_TABLE) + i as u32 * 0x1a;
         let comp = Competition(read_usize(l + 4));
         if !comp.is_null() {
             let nation = comp.nation();
@@ -5540,13 +5540,13 @@ pub(crate) unsafe extern "C" fn database_prune_comp_history_table() {
     let national_teams = (k as i32).wrapping_sub(read_i32(G_NATION_COMP_HISTORY_COUNT));
     write_usize(G_CLUB_COMP_HISTORY_TABLE, t);
     write_i32(G_CLUB_COMP_HISTORY_COUNT, k as i32);
-    write_usize(G_NATION_COMP_HISTORY_TABLE, t.wrapping_add((national_teams as usize).wrapping_mul(0x1a)));
+    write_usize(G_NATION_COMP_HISTORY_TABLE, t.wrapping_add((national_teams as u32).wrapping_mul(0x1a)));
     exe::crt_qsort(t, k as u32, 0x1a, 0x540780);
 }
 
 /// First differing byte between the original's and the port's memory snapshots: (address, original, port).
-pub(crate) fn first_memory_difference(mo: &crate::comparison::MemorySnapshot, mr: &crate::comparison::MemorySnapshot) -> Option<(usize, u8, u8)> {
-    mo.0.iter().zip(&mr.0).find_map(|((e, x), (_, y))| x.iter().zip(y).position(|(a, b)| a != b).map(|k| (e + k, x[k], y[k])))
+pub(crate) fn first_memory_difference(mo: &crate::comparison::MemorySnapshot, mr: &crate::comparison::MemorySnapshot) -> Option<(u32, u8, u8)> {
+    mo.0.iter().zip(&mr.0).find_map(|((e, x), (_, y))| x.iter().zip(y).position(|(a, b)| a != b).map(|k| (e + (k as u32), x[k], y[k])))
 }
 
 // simplification: compacts and reallocates the club table, allocates [0xae23fc] and swaps the club keys; does not run twice
@@ -5556,14 +5556,14 @@ pub(crate) fn first_memory_difference(mo: &crate::comparison::MemorySnapshot, mr
 // by the save proof (the pruned history goes into the .qst).
 
 /// As tabelas do banco: (ponteiro, quantidade, bytes por linha).
-pub(crate) const DATABASE_TABLES: [(usize, usize, usize); 12] = [
+pub(crate) const DATABASE_TABLES: [(u32, u32, u32); 12] = [
     (G_CLUB_TABLE, G_CLUB_COUNT, 581), (G_NATION_TABLE, G_NATION_COUNT, 0x122), (G_OFFICIAL_TABLE, G_OFFICIAL_COUNT, 0x2b), (G_STADIUM_TABLE, G_STADIUM_COUNT, 0x4e),
     (G_PREFERENCES_TABLE, 0xae2370, 0x34), (G_NON_PLAYER_TABLE, G_NON_PLAYER_COUNT, 0x44), (G_STAFF_TABLE, G_STAFF_COUNT, 0x6e), (G_STAFF_COMP_TABLE, 0xae2388, 0x65),
     (G_STAFF_HISTORY_TABLE, G_STAFF_HISTORY_COUNT, 0x11), (G_CITY_TABLE, G_CITY_COUNT, 0x38), (G_CLUB_COMP_HISTORY_TABLE, G_CLUB_COMP_HISTORY_COUNT, 0x1a), (G_CLUB_COMP_TABLE, G_CLUB_COMP_COUNT, 0x6b),
 ];
 
 /// Os campos de pessoa que, fora da faixa, abrem a caixa na `resolve_database_indexes`: (campo, teto, tabela, bytes, texto, linha).
-pub(crate) const PERSON_RANGE_CHECK_FIELDS: [(usize, usize, usize, usize, usize, u32); 3] = [
+pub(crate) const PERSON_RANGE_CHECK_FIELDS: [(u32, u32, u32, u32, u32, u32); 3] = [
     (0x61, G_PLAYER_DATA_COUNT, G_PLAYER_DATA_TABLE, 0x46, 0x9b60b4, 0x18f6), // player
     (0x65, 0xae2370, G_PREFERENCES_TABLE, 0x34, 0x9b6088, 0x1907), // preferences
     (0x69, G_NON_PLAYER_COUNT, G_NON_PLAYER_TABLE, 0x44, 0x9b605c, 0x1918), // non-player
@@ -5587,18 +5587,18 @@ pub(crate) const PERSON_RANGE_CHECK_FIELDS: [(usize, usize, usize, usize, usize,
 /// allocate.
 /// Original: `resolve_database_indexes` (0x5315a0, Database.cpp, cdecl).
 pub(crate) unsafe extern "C" fn resolve_database_indexes(leniente: u32) {
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
-    let gi = |a: usize| read_i32(a);
-    let rd = |a: usize| read_usize(a);
-    let wr = |a: usize, v: usize| write_usize(a, v);
-    let target = |base: usize, v: i32, size: usize| rd(base).wrapping_add((v as usize).wrapping_mul(size));
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
+    let gi = |a: u32| read_i32(a);
+    let rd = |a: u32| read_usize(a);
+    let wr = |a: u32, v: u32| write_usize(a, v);
+    let target = |base: u32, v: i32, size: u32| rd(base).wrapping_add((v as u32).wrapping_mul(size));
     // no cap: negative → null
-    let a = |f: usize, base: usize, size: usize| {
+    let a = |f: u32, base: u32, size: u32| {
         let v = gi(f);
         wr(f, if v < 0 { 0 } else { target(base, v, size) });
     };
     // inclusive ceiling: negative → null; above [ceiling] → Some(v), the caller decides; otherwise the record
-    let b = |f: usize, ceiling: usize, base: usize, size: usize| -> Option<i32> {
+    let b = |f: u32, ceiling: u32, base: u32, size: u32| -> Option<i32> {
         let v = gi(f);
         if v < 0 {
             wr(f, 0);
@@ -5611,7 +5611,7 @@ pub(crate) unsafe extern "C" fn resolve_database_indexes(leniente: u32) {
         }
     };
     // exclusive ceiling: from [teto] up → Some(v), the caller decides; negative → null; otherwise the record
-    let c = |f: usize, ceiling: usize, base: usize, size: usize| -> Option<i32> {
+    let c = |f: u32, ceiling: u32, base: u32, size: u32| -> Option<i32> {
         let v = gi(f);
         if v >= gi(ceiling) {
             Some(v)
@@ -5620,10 +5620,10 @@ pub(crate) unsafe extern "C" fn resolve_database_indexes(leniente: u32) {
             None
         }
     };
-    let rows = |count: usize, base: usize, size: usize, f: &dyn Fn(usize, i32)| {
+    let rows = |count: u32, base: u32, size: u32, f: &dyn Fn(u32, i32)| {
         let mut i = 0i32;
         while i < gi(count) {
-            f(rd(base) + i as usize * size, i);
+            f(rd(base) + i as u32 * size, i);
             i += 1;
         }
     };
@@ -5650,7 +5650,7 @@ pub(crate) unsafe extern "C" fn resolve_database_indexes(leniente: u32) {
             wr(e + club::STADIUM, 0);
         }
         for &(d, ceiling, base, size) in &[
-            (0x6eusize, 0xae2358usize, G_STADIUM_TABLE, 0x4eusize),
+            (0x6eu32, 0xae2358u32, G_STADIUM_TABLE, 0x4eu32),
             (0x83, 0xae2394, G_COLOUR_TABLE, 0x3a), (0x8b, 0xae2394, G_COLOUR_TABLE, 0x3a), (0x93, 0xae2394, G_COLOUR_TABLE, 0x3a),
             (0x87, 0xae2394, G_COLOUR_TABLE, 0x3a), (0x8f, 0xae2394, G_COLOUR_TABLE, 0x3a), (0x97, 0xae2394, G_COLOUR_TABLE, 0x3a),
             (0x9b, G_STAFF_COUNT, G_STAFF_TABLE, 0x6e), (0x9f, G_STAFF_COUNT, G_STAFF_TABLE, 0x6e), (0xa3, G_STAFF_COUNT, G_STAFF_TABLE, 0x6e),
@@ -5674,7 +5674,7 @@ pub(crate) unsafe extern "C" fn resolve_database_indexes(leniente: u32) {
             }
         }
         // scouts, coaches, physios, directors, coach, chairman, assistant, the 20 selected
-        for &(d, k, texto) in &[(0x1b3usize, 7usize, 0x9b61f4usize), (0x19f, 5, 0x9b61d0), (0x1cf, 3, 0x9b61ac), (0xc3, 3, 0x9b6188),
+        for &(d, k, texto) in &[(0x1b3u32, 7u32, 0x9b61f4u32), (0x19f, 5, 0x9b61d0), (0x1cf, 3, 0x9b61ac), (0xc3, 3, 0x9b6188),
             (0xcf, 1, 0x9b6164), (0xbf, 1, 0x9b6140), (0xd3, 1, 0x9b6110), (0x1e0, 20, 0x9b60dc)]
         {
             for j in 0..k {
@@ -5687,7 +5687,7 @@ pub(crate) unsafe extern "C" fn resolve_database_indexes(leniente: u32) {
         }
     });
     rows(G_NATION_COUNT, G_NATION_TABLE, 0x122, &|e, _| {
-        for &(d, base, size) in &[(0x71usize, G_CONTINENT_TABLE, 0xc6usize), (0x7a, G_CITY_TABLE, 0x38), (0x80, G_STADIUM_TABLE, 0x4e),
+        for &(d, base, size) in &[(0x71u32, G_CONTINENT_TABLE, 0xc6u32), (0x7a, G_CITY_TABLE, 0x38), (0x80, G_STADIUM_TABLE, 0x4e),
             (0x90, G_COLOUR_TABLE, 0x3a), (0x98, G_COLOUR_TABLE, 0x3a), (0xa0, G_COLOUR_TABLE, 0x3a), (0x94, G_COLOUR_TABLE, 0x3a),
             (0x9c, G_COLOUR_TABLE, 0x3a), (0xa4, G_COLOUR_TABLE, 0x3a), (0x110, G_NATION_TABLE, 0x122), (0x114, G_NATION_TABLE, 0x122),
             (0x118, G_NATION_TABLE, 0x122)]
@@ -5696,7 +5696,7 @@ pub(crate) unsafe extern "C" fn resolve_database_indexes(leniente: u32) {
         }
     });
     rows(G_OFFICIAL_COUNT, G_OFFICIAL_TABLE, 0x2b, &|e, _| {
-        for &(d, base, size) in &[(4usize, G_FIRST_NAME_TABLE, 0x3cusize), (8, G_SECOND_NAME_TABLE, 0x3c), (0x16, G_NATION_TABLE, 0x122), (0x1a, G_CITY_TABLE, 0x38)] {
+        for &(d, base, size) in &[(4u32, G_FIRST_NAME_TABLE, 0x3cu32), (8, G_SECOND_NAME_TABLE, 0x3c), (0x16, G_NATION_TABLE, 0x122), (0x1a, G_CITY_TABLE, 0x38)] {
             a(e + d, base, size);
         }
     });
@@ -5727,7 +5727,7 @@ pub(crate) unsafe extern "C" fn resolve_database_indexes(leniente: u32) {
         }
     });
     rows(G_STAFF_COUNT, G_STAFF_TABLE, 0x6e, &|e, i| {
-        for &(d, base, size) in &[(4usize, G_FIRST_NAME_TABLE, 0x3cusize), (8, G_SECOND_NAME_TABLE, 0x3c), (0xc, G_COMMON_NAME_TABLE, 0x3c),
+        for &(d, base, size) in &[(4u32, G_FIRST_NAME_TABLE, 0x3cu32), (8, G_SECOND_NAME_TABLE, 0x3c), (0xc, G_COMMON_NAME_TABLE, 0x3c),
             (0x1a, G_NATION_TABLE, 0x122), (0x39, G_CLUB_TABLE, 581), (0x1e, G_NATION_TABLE, 0x122), (0x24, G_CLUB_TABLE, 581)]
         {
             a(e + d, base, size);
@@ -5741,7 +5741,7 @@ pub(crate) unsafe extern "C" fn resolve_database_indexes(leniente: u32) {
         }
     });
     rows(0xae2388, G_STAFF_COMP_TABLE, 0x65, &|e, _| {
-        for &(d, ceiling, base, size) in &[(0x53usize, 0xae234cusize, G_CONTINENT_TABLE, 0xc6usize), (0x57, G_NATION_COUNT, G_NATION_TABLE, 0x122),
+        for &(d, ceiling, base, size) in &[(0x53u32, 0xae234cu32, G_CONTINENT_TABLE, 0xc6u32), (0x57, G_NATION_COUNT, G_NATION_TABLE, 0x122),
             (0x5b, 0xae2394, G_COLOUR_TABLE, 0x3a), (0x5f, 0xae2394, G_COLOUR_TABLE, 0x3a)]
         {
             if c(e + d, ceiling, base, size).is_some() {
@@ -5760,14 +5760,14 @@ pub(crate) unsafe extern "C" fn resolve_database_indexes(leniente: u32) {
         a(e + 4, G_CLUB_COMP_TABLE, 0x6b);
         a(e + comp_history_row::CHAMPION, G_CLUB_TABLE, 581);
         a(e + comp_history_row::RUNNER_UP, G_CLUB_TABLE, 581);
-        for &d in &[0x12usize, 0x16] {
+        for &d in &[0x12u32, 0x16] {
             if b(e + d, G_CLUB_COUNT, G_CLUB_TABLE, 581).is_some() {
                 wr(e + d, 0);
             }
         }
     });
     rows(G_CLUB_COMP_COUNT, G_CLUB_COMP_TABLE, 0x6b, &|e, _| {
-        for &(d, base, size) in &[(0x5dusize, G_NATION_TABLE, 0x122usize), (0x59, G_CONTINENT_TABLE, 0xc6), (0x61, G_COLOUR_TABLE, 0x3a), (0x65, G_COLOUR_TABLE, 0x3a)] {
+        for &(d, base, size) in &[(0x5du32, G_NATION_TABLE, 0x122u32), (0x59, G_CONTINENT_TABLE, 0xc6), (0x61, G_COLOUR_TABLE, 0x3a), (0x65, G_COLOUR_TABLE, 0x3a)] {
             a(e + d, base, size);
         }
     });
@@ -5780,12 +5780,12 @@ pub(crate) unsafe extern "C" fn resolve_database_indexes(leniente: u32) {
 /// in table order; then qsort (`exe::crt_qsort`) of the [`G_CLUB_COUNT`] ids with 0x540020 (by reputation).
 /// Original: `database_sort_clubs_by_reputation` (0x53db40, Database.cpp, cdecl).
 pub(crate) unsafe extern "C" fn database_sort_clubs_by_reputation(redo: u32) {
-    let gi = |a: usize| read_i32(a);
-    let rd = |a: usize| read_usize(a);
+    let gi = |a: u32| read_i32(a);
+    let rd = |a: u32| read_usize(a);
     if redo as u8 != 0 {
         let mut i = 0i32;
         while i < gi(G_CLUB_COUNT) {
-            write_i32(rd(G_CLUB_REPUTATION_ORDER) + i as usize * 4, gi(rd(G_CLUB_TABLE) + i as usize * club::SIZE));
+            write_i32(rd(G_CLUB_REPUTATION_ORDER) + i as u32 * 4, gi(rd(G_CLUB_TABLE) + i as u32 * club::SIZE));
             i += 1;
         }
     }
@@ -5794,9 +5794,9 @@ pub(crate) unsafe extern "C" fn database_sort_clubs_by_reputation(redo: u32) {
 
 /// Frees a database table with GlobalFree when the database uses the shared block (G_DATABASE_SHARED_ALLOC_MODE), else
 /// with CRT free.
-pub(crate) unsafe fn free_database_table(table: usize) {
+pub(crate) unsafe fn free_database_table(table: u32) {
     if read_u32(G_DATABASE_SHARED_ALLOC_MODE) != 0 {
-        let global_free: unsafe extern "system" fn(usize) -> usize = core::mem::transmute(read_usize(0x9670f4));
+        let global_free: unsafe extern "system" fn(u32) -> u32 = core::mem::transmute(read_usize(0x9670f4) as usize);
         global_free(table);
     } else {
         exe::crt_free(table);
@@ -5852,17 +5852,17 @@ pub(crate) unsafe extern "C" fn database_free_staff_comp_history_table() {
 pub(crate) unsafe extern "C" fn database_grow_comp_history_table(n: i32) -> u32 {
     covered!("database grow competition history");
     let total = (*(G_CLUB_COMP_HISTORY_COUNT as *const i32)).wrapping_add(n);
-    let new = exe::crt_realloc(*(G_CLUB_COMP_HISTORY_TABLE as *const usize), (total as u32).wrapping_mul(26));
+    let new = exe::crt_realloc(*(G_CLUB_COMP_HISTORY_TABLE as *const u32), (total as u32).wrapping_mul(26));
     if new == 0 {
         return 0;
     }
     *(G_CLUB_COMP_HISTORY_COUNT as *mut i32) = total;
-    *(G_CLUB_COMP_HISTORY_TABLE as *mut usize) = new;
+    *(G_CLUB_COMP_HISTORY_TABLE as *mut u32) = new;
     let national_teams = total.wrapping_sub(*(G_NATION_COMP_HISTORY_COUNT as *const i32));
-    *(G_NATION_COMP_HISTORY_TABLE as *mut usize) = new.wrapping_add((national_teams as usize).wrapping_mul(26));
+    *(G_NATION_COMP_HISTORY_TABLE as *mut u32) = new.wrapping_add((national_teams as u32).wrapping_mul(26));
     for k in 1..=n {
         let i = total.wrapping_sub(k);
-        let row = new.wrapping_add((i as usize).wrapping_mul(26)) as *mut u8;
+        let row = new.wrapping_add((i as u32).wrapping_mul(26)) as *mut u8;
         core::ptr::write_bytes(row, 0, 26);
         core::ptr::write_unaligned(row as *mut i32, i); // the new row stores its own index
     }
@@ -5877,11 +5877,11 @@ pub(crate) unsafe extern "C" fn database_grow_comp_history_table(n: i32) -> u32 
 /// By the reputation (+0x80, signed word) of the club ([`G_CLUB_TABLE`] + id × 581; id −1 or lower = reputation 0):
 /// `a`'s lower than `b`'s: 1; higher: −1; equal: 0.
 /// Original: `qsort comparator (club ids by reputation)` (0x540020, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn qsort_comparator_club_ids_by_reputation(a: usize, b: usize) -> i32 {
+pub(crate) unsafe extern "C" fn qsort_comparator_club_ids_by_reputation(a: u32, b: u32) -> i32 {
     let clubs = read_usize(G_CLUB_TABLE);
-    let injury_word_0c = |p: usize| {
+    let injury_word_0c = |p: u32| {
         let id = read_i32(p);
-        if id > -1 { read_i16(clubs.wrapping_add((id as usize).wrapping_mul(581)).wrapping_add(0x80)) } else { 0 }
+        if id > -1 { read_i16(clubs.wrapping_add((id as u32).wrapping_mul(581)).wrapping_add(0x80)) } else { 0 }
     };
     let (ra, rb) = (injury_word_0c(a), injury_word_0c(b));
     if ra < rb {
@@ -5899,7 +5899,7 @@ pub(crate) unsafe extern "C" fn qsort_comparator_club_ids_by_reputation(a: usize
 /// A null person goes last (a null and b not: 1; a not and b null: −1; both: 0); then by the player's word
 /// `current_reputation()` (person `player()`; no player, 0), highest first (b − a).
 /// Original: `qsort comparator (squad by player +0xb)` (0x5402f0, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn qsort_comparator_squad_by_player_0xb(a: usize, b: usize) -> i32 {
+pub(crate) unsafe extern "C" fn qsort_comparator_squad_by_player_0xb(a: u32, b: u32) -> i32 {
     let pa = read_usize(a);
     let pb = read_usize(b);
     if pa == 0 {
@@ -5921,8 +5921,8 @@ pub(crate) unsafe extern "C" fn qsort_comparator_squad_by_player_0xb(a: usize, b
 /// No person or no player record (`player()`) in `a`: 1 (even if `b` is the same); in `b`: −1; then by current ability
 /// (`current_ability()`, signed word) and, when tied, by the word `current_reputation()`, highest first (b − a).
 /// Original: `compare_staff_by_player_ability_desc` (0x549c30, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn compare_staff_by_player_ability_desc(a: usize, b: usize) -> i32 {
-    let player = |p: usize| {
+pub(crate) unsafe extern "C" fn compare_staff_by_player_ability_desc(a: u32, b: u32) -> i32 {
+    let player = |p: u32| {
         let s = Staff(read_usize(p));
         if s.is_null() { 0 } else { s.player().addr() }
     };
@@ -5971,9 +5971,9 @@ pub(crate) unsafe fn subtract_mean_2a_3a(player: PlayerSheet) {
 /// The original's frame is not read uninitialised: the cells of the range all come from `database_player_to_attribute_vector`.
 pub(crate) unsafe fn rebalance_attr_vector(v: *mut u8, start: i8, end: i8, player: PlayerSheet, target: i32, skip: &[i8],
                                         excesso: impl Fn(i16) -> i32) {
-    let w = |i: i8| core::ptr::read_unaligned(v.add(3 * i as usize) as *const i16);
-    let pw = |i: i8, x: i16| core::ptr::write_unaligned(v.add(3 * i as usize) as *mut i16, x);
-    let weight = |i: i8| *v.add(3 * i as usize + 2);
+    let w = |i: i8| core::ptr::read_unaligned(v.add((3 * i as u32) as usize) as *const i16);
+    let pw = |i: i8, x: i16| core::ptr::write_unaligned(v.add((3 * i as u32) as usize) as *mut i16, x);
+    let weight = |i: i8| *v.add((3 * i as u32 + 2) as usize);
     let away = |c: i8| skip.contains(&c);
     let jovem = player.goalkeeper() < 0xf;
     let mut mark = [0u32; 64];
@@ -5993,9 +5993,9 @@ pub(crate) unsafe fn rebalance_attr_vector(v: *mut u8, start: i8, end: i8, playe
                         if (x as i32).abs() <= limit as i16 as i32 {
                             total = total.wrapping_add(x as i32);
                             n = n.wrapping_add(1);
-                            mark[c as usize] = 1;
+                            mark[c as u32 as usize] = 1;
                         } else {
-                            mark[c as usize] = 0;
+                            mark[c as u32 as usize] = 0;
                             if melhor == -1 || x > w(melhor) {
                                 melhor = c;
                             }
@@ -6011,19 +6011,19 @@ pub(crate) unsafe fn rebalance_attr_vector(v: *mut u8, start: i8, end: i8, playe
             limit += 5;
         }
         if melhor > -1 {
-            mark[melhor as usize] = 1;
+            mark[melhor as u32 as usize] = 1;
         }
         let delta = target.wrapping_sub(total / n as i32) as i16;
         let mut c = start;
         while c < end {
             if !away(c) && c != melhor {
-                if mark[c as usize] == 1 {
+                if mark[c as u32 as usize] == 1 {
                     pw(c, w(c).wrapping_add(delta).clamp(-0x7d, 0x7d));
                 } else if step_towards == 0 && w(c) > 0 && jovem {
                     quantas += 1;
                     soma = soma.wrapping_add(if c == 0x11 || c == 0x12 { excesso(w(c)) } else { w(c) as i32 });
                 } else {
-                    mark[c as usize] = 1;
+                    mark[c as u32 as usize] = 1;
                 }
                 if w(0) < 0xf && weight(c) == 1 {
                     pw(c, -0x78);
@@ -6035,7 +6035,7 @@ pub(crate) unsafe fn rebalance_attr_vector(v: *mut u8, start: i8, end: i8, playe
             let remove = ((soma - 0x55) / quantas) as i16;
             let mut c = start;
             while c < end {
-                if !away(c) && mark[c as usize] != 1 {
+                if !away(c) && mark[c as u32 as usize] != 1 {
                     let x = w(c).wrapping_sub(remove);
                     pw(c, if x < 0 { 0 } else { x });
                 }
@@ -6048,7 +6048,7 @@ pub(crate) unsafe fn rebalance_attr_vector(v: *mut u8, start: i8, end: i8, playe
 /// Fills the player's attribute vector (`database_player_to_attribute_vector`) and returns the group ends (sides end, weighted end).
 pub(crate) unsafe fn player_attr_vector(player: PlayerSheet, person: Staff, v: *mut u8) -> (u8, u8) {
     let (mut lados, mut posicoes, mut ponderados) = (0u8, 0u8, 0u8);
-    exe::database_player_to_attribute_vector(player, person, v as usize, &mut lados, &mut posicoes, &mut ponderados);
+    exe::database_player_to_attribute_vector(player, person, v as u32, &mut lados, &mut posicoes, &mut ponderados);
     (lados, ponderados)
 }
 
@@ -6067,7 +6067,7 @@ pub(crate) unsafe fn player_attr_vector(player: PlayerSheet, person: Staff, v: *
 /// (`subtract_mean_2a_3a`) and the third of `player_sheet::ANTICIPATION`, `player_sheet::DECISIONS`,
 /// `player_sheet::POSITIONING` (pair and trio averages); restores the training progress.
 /// Original: `staff_normalise_player_physical_attributes` (0x538ec0, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn staff_normalise_player_physical_attributes(person: usize) {
+pub(crate) unsafe extern "C" fn staff_normalise_player_physical_attributes(person: u32) {
     let person = Staff(person);
     if person.is_null() {
         return;
@@ -6077,8 +6077,8 @@ pub(crate) unsafe extern "C" fn staff_normalise_player_physical_attributes(perso
         return;
     }
     remove_or_restore_training(person, 0);
-    let b = |d: usize| read_i8(player.addr() + d) as i32;
-    let f = |x: i32, k: usize| ftol(x as f64 * read_f64(k));
+    let b = |d: u32| read_i8(player.addr() + d) as i32;
+    let f = |x: i32, k: u32| ftol(x as f64 * read_f64(k));
     let smaller = b(player_sheet::RIGHT_FOOT).min(b(player_sheet::LEFT_FOOT));
     let t = f(b(player_sheet::PLAYER_PACE), 0x968940) - f(b(player_sheet::LEADERSHIP), 0x969548) - f(b(player_sheet::JUMPING), 0x969540) - f(b(player_sheet::ACCELERATION), 0x969538)
         + (f(b(player_sheet::TEAMWORK), 0x9689b0) - f(b(player_sheet::TECHNIQUE), 0x969548) - f(smaller, 0x969530)) + b(player_sheet::WORK_RATE);
@@ -6105,7 +6105,7 @@ pub(crate) unsafe extern "C" fn staff_normalise_player_physical_attributes(perso
     let (lados, ponderados) = player_attr_vector(player, person, v);
     rebalance_attr_vector(v, (lados as i8).wrapping_add(2), ponderados as i8, player, target, &[0x1e, 0x18],
         |x| 2 * x as i32);
-    (exe::database_attribute_vector_to_player(player, person, v as usize) as u32);
+    (exe::database_attribute_vector_to_player(player, person, v as u32) as u32);
     if player.goalkeeper() == 0x14 {
         subtract_mean_2a_3a(player);
         let third = ((b(player_sheet::ANTICIPATION) + b(player_sheet::DECISIONS) + b(player_sheet::POSITIONING)) / 3) as u8;
@@ -6124,8 +6124,8 @@ pub(crate) unsafe extern "C" fn staff_normalise_player_physical_attributes(perso
 /// most 0x7fff). Only the CRT rand() (`scaled_crt_rand`). TapeCall through OfficialsManager::add_random_officials
 /// (0x79c6b4), when creating the referees of a new game.
 /// Original: `database_pick_second_name_by_weight` (0x53a0e0, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn database_pick_second_name_by_weight(nation: usize) -> usize {
-    let row = |i: i32| read_usize(G_SECOND_NAME_TABLE).wrapping_add((i as usize).wrapping_mul(60));
+pub(crate) unsafe extern "C" fn database_pick_second_name_by_weight(nation: u32) -> u32 {
+    let row = |i: i32| read_usize(G_SECOND_NAME_TABLE).wrapping_add((i as u32).wrapping_mul(60));
     if nation != 0 {
         let e = nation_name_index(nation);
         let how_many = read_i32(e + nation_name_index::SECOND_NAME_COUNT);
@@ -6156,7 +6156,7 @@ pub(crate) unsafe extern "C" fn database_pick_second_name_by_weight(nation: usiz
 ///
 /// Runs at creation (after `staff_normalise_player_physical_attributes`), at load and in training.
 /// Original: `staff_normalise_player_attributes` (0x538bc0, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn staff_normalise_player_attributes(person: usize) {
+pub(crate) unsafe extern "C" fn staff_normalise_player_attributes(person: u32) {
     let person = Staff(person);
     if person.is_null() {
         return;
@@ -6171,7 +6171,7 @@ pub(crate) unsafe extern "C" fn staff_normalise_player_attributes(person: usize)
     let (lados, ponderados) = player_attr_vector(player, person, v);
     rebalance_attr_vector(v, (lados as i8).wrapping_add(2), ponderados as i8, player, -20, &[],
         |x| ftol(x as f64 * read_f64(rdata::F64_1_75)));
-    (exe::database_attribute_vector_to_player(player, person, v as usize) as u32);
+    (exe::database_attribute_vector_to_player(player, person, v as u32) as u32);
     if player.goalkeeper() >= 0xf {
         subtract_mean_2a_3a(player);
     }
@@ -6182,7 +6182,7 @@ pub(crate) unsafe extern "C" fn staff_normalise_player_attributes(person: usize)
 /// tamanho, quantos)` in file order.
 ///
 /// Gaps at +0x37 and +0x52; size 0 = the reputation in one byte, u16 at +0x69.
-pub(crate) const COMPETITION_V1_LAYOUT: [(usize, u32, usize); 7] = [(0, 4, 1), (4, 0x33, 1), (0x38, 0x1a, 1), (0x53, 4, 1), (0x57, 1, 2), (0x59, 4, 4), (0x69, 0, 1)];
+pub(crate) const COMPETITION_V1_LAYOUT: [(u32, u32, u32); 7] = [(0, 4, 1), (4, 0x33, 1), (0x38, 0x1a, 1), (0x53, 4, 1), (0x57, 1, 2), (0x59, 4, 4), (0x69, 0, 1)];
 
 /// Comparer: with `fread` (use_zip = 0), the original routine reads, the file is rewound (`fseek` `exe::crt_fseek` to the
 /// position from `ftell` `exe::crt_ftell`) and the Rust routine reads again; it compares the records, the answer and where the
@@ -6191,7 +6191,7 @@ pub(crate) const COMPETITION_V1_LAYOUT: [(usize, u32, usize); 7] = [(0, 4, 1), (
 
 /// the nation's name, or its English one from eng.lng (109-byte rows, by id) when another language is loaded
 /// Original: `nation_get_english_name` (0x5453f0, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn nation_get_english_name(nation: usize) -> usize {
+pub(crate) unsafe extern "C" fn nation_get_english_name(nation: u32) -> u32 {
     let language = read_u32(G_DATABASE_NAMES_LANGUAGE);
     if language == 0 || language == 1 {
         return nation.wrapping_add(4); // language 0 or 1 (nation)
@@ -6201,7 +6201,7 @@ pub(crate) unsafe extern "C" fn nation_get_english_name(nation: usize) -> usize 
         return 0;
     }
     let id = read_i32(nation);
-    read_usize(t + english_name_tables::NATION_ROWS).wrapping_add((id as usize).wrapping_mul(109))
+    read_usize(t + english_name_tables::NATION_ROWS).wrapping_add((id as u32).wrapping_mul(109))
 }
 
 /// `club_get_english_short_name(club)`: the club's short name, or its English one from eng.lng when another language is
@@ -6211,7 +6211,7 @@ pub(crate) unsafe extern "C" fn nation_get_english_name(nation: usize) -> usize 
 /// ([`G_ENGLISH_NAME_TABLES`], 79-byte rows from `english_name_tables::CLUB_ROWS`, the short name at +0x34 of the row):
 /// through the id map [`G_CLUB_ENGLISH_NAME_INDEX_TABLE`] if present, otherwise by id if < the count (+0), otherwise 0.
 /// Original: `club_get_english_short_name` (0x545770, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn club_get_english_short_name(club: usize) -> usize {
+pub(crate) unsafe extern "C" fn club_get_english_short_name(club: u32) -> u32 {
     let language = read_u32(G_DATABASE_NAMES_LANGUAGE);
     if language == 0 || language == 1 {
         return club.wrapping_add(0x38);
@@ -6224,13 +6224,13 @@ pub(crate) unsafe extern "C" fn club_get_english_short_name(club: usize) -> usiz
     let id = read_i32(club);
     let map = read_usize(G_CLUB_ENGLISH_NAME_INDEX_TABLE);
     let i = if map != 0 {
-        read_i32(map.wrapping_add((id as usize).wrapping_mul(4)))
+        read_i32(map.wrapping_add((id as u32).wrapping_mul(4)))
     } else if id < read_i32(t) {
         id
     } else {
         return 0;
     };
-    rows.wrapping_add((i as usize).wrapping_mul(79)).wrapping_add(0x34) // short name in the row
+    rows.wrapping_add((i as u32).wrapping_mul(79)).wrapping_add(0x34) // short name in the row
 }
 
 /// Self-test (`CM_AUTOTESTE=1`, comparison mode) of three routines that neither the career nor the save goes through
@@ -6245,52 +6245,52 @@ pub(crate) unsafe extern "C" fn club_get_english_short_name(club: usize) -> usiz
 /// are restored at the end.
 pub unsafe fn autoteste_dbj_2() {
     const ARQ: &str = "autoteste_banco_v1c.tmp";
-    let fopen: unsafe extern "C" fn(usize, usize) -> usize = core::mem::transmute(FN_CRT_FOPEN);
-    let fclose: unsafe extern "C" fn(usize) -> i32 = core::mem::transmute(FN_CRT_FCLOSE);
+    let fopen: unsafe extern "C" fn(u32, u32) -> u32 = core::mem::transmute(FN_CRT_FOPEN as usize);
+    let fclose: unsafe extern "C" fn(u32) -> i32 = core::mem::transmute(FN_CRT_FCLOSE as usize);
     let (t0, d0) = SCOREBOARD.counts();
     let mut s = TestRng(0x5631_4442_4a32);
-    let v1: usize = COMPETITION_V1_LAYOUT.iter().map(|&(_, t, q)| t.max(1) as usize * q).sum();
+    let v1: u32 = COMPETITION_V1_LAYOUT.iter().map(|&(_, t, q)| t.max(1) as u32 * q).sum();
     for caso in 0..64u64 {
-        let n = 1 + (s.next_u64() % 6) as usize;
+        let n = 1 + (s.next_u64() % 6) as u32;
         let total = n * v1;
-        let corte = if caso % 3 == 0 { total } else { (s.next_u64() % (total as u64 + 1)) as usize };
+        let corte = if caso % 3 == 0 { total } else { (s.next_u64() % (total as u64 + 1)) as u32 };
         let bytes: Vec<u8> = (0..corte).map(|_| if caso % 4 == 1 { 0 } else { s.next_u64() as u8 }).collect();
         if std::fs::write(ARQ, &bytes).is_err() {
             continue;
         }
-        let f = fopen(b"autoteste_banco_v1c.tmp\0".as_ptr() as usize, b"rb\0".as_ptr() as usize);
+        let f = fopen(b"autoteste_banco_v1c.tmp\0".as_ptr() as u32, b"rb\0".as_ptr() as u32);
         if f == 0 {
             continue;
         }
         let mut buf: Vec<u8> = (0..n * 107).map(|_| s.next_u64() as u8).collect();
-        compare_db_files_read_comps_v1(f, 0, buf.as_mut_ptr() as usize, n as u32);
+        compare_db_files_read_comps_v1(f, 0, buf.as_mut_ptr() as u32, n as u32);
         fclose(f);
     }
     let _ = std::fs::remove_file(ARQ);
-    let globais = [0x9b5984usize, G_ENGLISH_NAME_TABLES, G_CLUB_ENGLISH_NAME_INDEX_TABLE];
-    let antes: Vec<usize> = globais.iter().map(|&a| *(a as *const usize)).collect();
-    let mut tabela = [0usize; 16]; // the eng.lng table (new 0x40): +0 how many clubs, +0x20 clubs, +0x2c nations
+    let globais = [0x9b5984u32, G_ENGLISH_NAME_TABLES, G_CLUB_ENGLISH_NAME_INDEX_TABLE];
+    let antes: Vec<u32> = globais.iter().map(|&a| *(a as *const u32)).collect();
+    let mut tabela = [0u32; 16]; // the eng.lng table (new 0x40): +0 how many clubs, +0x20 clubs, +0x2c nations
     let mut mapa = [0i32; 8];
     let mut record = [0u8; 0x40];
     for _ in 0..256 {
         let z = s.next_u64();
-        *(G_DATABASE_NAMES_LANGUAGE as *mut u32) = [0u32, 1, 2, 3, 13][(z % 5) as usize];
-        tabela[0] = ((z >> 4) % 10) as usize;
-        tabela[8] = 0x1000_0000 + ((z >> 8) as usize & 0xffff0);
-        tabela[11] = 0x2000_0000 + ((z >> 24) as usize & 0xffff0);
-        *(G_ENGLISH_NAME_TABLES as *mut usize) = tabela.as_mut_ptr() as usize;
+        *(G_DATABASE_NAMES_LANGUAGE as *mut u32) = [0u32, 1, 2, 3, 13][(z % 5) as u32 as usize];
+        tabela[0] = ((z >> 4) % 10) as u32;
+        tabela[8] = 0x1000_0000 + ((z >> 8) as u32 & 0xffff0);
+        tabela[11] = 0x2000_0000 + ((z >> 24) as u32 & 0xffff0);
+        *(G_ENGLISH_NAME_TABLES as *mut u32) = tabela.as_mut_ptr() as u32;
         for (k, m) in mapa.iter_mut().enumerate() {
             *m = ((z >> (40 + k)) % 9) as i32 - 1;
         }
         let com_mapa = (z >> 50) % 2 == 0;
-        *(G_CLUB_ENGLISH_NAME_INDEX_TABLE as *mut usize) = if com_mapa { mapa.as_ptr() as usize } else { 0 };
+        *(G_CLUB_ENGLISH_NAME_INDEX_TABLE as *mut u32) = if com_mapa { mapa.as_ptr() as u32 } else { 0 };
         let id = if com_mapa { ((z >> 52) % 8) as i32 } else { ((z >> 52) % 14) as i32 - 2 };
         *(record.as_mut_ptr() as *mut i32) = id;
-        compare_nation_get_english_name(record.as_ptr() as usize);
-        compare_club_get_english_short_name(record.as_ptr() as usize);
+        compare_nation_get_english_name(record.as_ptr() as u32);
+        compare_club_get_english_short_name(record.as_ptr() as u32);
     }
     for (i, &a) in globais.iter().enumerate() {
-        *(a as *mut usize) = antes[i];
+        *(a as *mut u32) = antes[i];
     }
     let (t1, d1) = SCOREBOARD.counts();
     linha(&format!("database v1 and English names: SELFTEST {} cases, {} divergences", t1 - t0, d1 - d0));
@@ -6310,8 +6310,8 @@ pub unsafe fn autoteste_dbj_2() {
 /// returns a partner (and then it was written).
 /// Original: `database_trim_senior_and_b_team_squads` (0x541e60, Database.cpp, cdecl).
 pub(crate) unsafe extern "C" fn database_trim_senior_and_b_team_squads() {
-    let partner: unsafe extern "C" fn(usize, *mut u32, u32) -> usize = core::mem::transmute(FN_CLUB_GET_LINKED_B_TEAM);
-    let _rd = |a: usize| read_usize(a);
+    let partner: unsafe extern "C" fn(u32, *mut u32, u32) -> u32 = core::mem::transmute(FN_CLUB_GET_LINKED_B_TEAM as usize);
+    let _rd = |a: u32| read_usize(a);
     let goalkeeper = |q: Staff| {
         let j = q.player();
         !j.is_null() && j.goalkeeper() >= 0xf
@@ -6326,9 +6326,9 @@ pub(crate) unsafe extern "C" fn database_trim_senior_and_b_team_squads() {
         } else {
             write_u8(club + club::HAS_LINKED_CLUB, 1);
             if eh_a != 0 {
-                let mut v = [0usize; 100];
+                let mut v = [0u32; 100];
                 exe::database_collect_club_squad(club, v.as_mut_ptr(), 1);
-                exe::crt_qsort(v.as_mut_ptr() as usize, 100, 4, 0x5402f0);
+                exe::crt_qsort(v.as_mut_ptr() as u32, 100, 4, 0x5402f0);
                 let (mut total, mut goleiros) = (0i8, 0i8);
                 for &q in v.iter() {
                     if q != 0 {
@@ -6340,7 +6340,7 @@ pub(crate) unsafe extern "C" fn database_trim_senior_and_b_team_squads() {
                 }
                 let mut k = 99i8;
                 while k >= 0 && total > 48 { // the combined squad at 48
-                    let q = v[k as usize];
+                    let q = v[k as u32 as usize];
                     if q != 0 {
                         let g = goalkeeper(Staff(q));
                         if !(g && goleiros < 3) {
@@ -6376,9 +6376,9 @@ pub(crate) unsafe extern "C" fn database_trim_senior_and_b_team_squads() {
 /// (`club::ASSISTANT_MANAGER`, `assistant_manager()`): with both, B's leaves. No draw.
 /// Original: `database_merge_b_team_staff` (0x544970, Database.cpp, cdecl).
 pub(crate) unsafe extern "C" fn database_merge_b_team_staff() {
-    let rd = |a: usize| read_usize(a);
-    let valid = |p: usize| p != 0 && *(p as *const i32) < read_i32(G_STAFF_COUNT);
-    let contar = |c: usize, d: usize, k: usize| (0..k).filter(|&j| valid(rd(c + d + 4 * j))).count() as i32;
+    let rd = |a: u32| read_usize(a);
+    let valid = |p: u32| p != 0 && *(p as *const i32) < read_i32(G_STAFF_COUNT);
+    let contar = |c: u32, d: u32, k: u32| (0..k).filter(|&j| valid(rd(c + d + 4 * j))).count() as i32;
     let mut club = read_usize(G_CLUB_TABLE);
     let mut i = 0i32;
     while i < read_i32(G_CLUB_COUNT) {
@@ -6396,7 +6396,7 @@ pub(crate) unsafe extern "C" fn database_merge_b_team_staff() {
                     }
                 }
             }
-            for &(d, k, cargo) in &[(0x19fusize, 5usize, 8u32), (0x1b3, 7, 9), (0x1cf, 3, 10)] {
+            for &(d, k, cargo) in &[(0x19fu32, 5u32, 8u32), (0x1b3, 7, 9), (0x1cf, 3, 10)] {
                 let mut n = contar(club, d, k);
                 for j in 0..k {
                     let p = rd(b.addr() + d + 4 * j);
@@ -6452,28 +6452,28 @@ pub(crate) unsafe extern "C" fn database_build_nation_name_index() {
 
 /// Body of `database_build_nation_name_index`: resets the per-nation name index table and, for the first/second/common name tables, records each
 /// nation's first row, weight sum and count.
-pub(crate) unsafe fn fill_nation_name_index(t: usize) {
+pub(crate) unsafe fn fill_nation_name_index(t: u32) {
     let mut k = 0i32;
     while k < read_i32(G_NATION_COUNT) {
-        let e = t + k as usize * 0x24;
-        for &(d, v) in &[(0usize, -1i32), (4, -1), (8, -1), (0xc, 0), (0x10, 0), (0x14, 0), (0x18, 0), (0x1c, 0), (0x20, 0)] {
+        let e = t + k as u32 * 0x24;
+        for &(d, v) in &[(0u32, -1i32), (4, -1), (8, -1), (0xc, 0), (0x10, 0), (0x14, 0), (0x18, 0), (0x1c, 0), (0x20, 0)] {
             write_i32(e + d, v);
         }
         k += 1;
     }
     // (count, table, +first row, +sum of weights, +count), in the original’s order
     for &(qtd, tabela, d_inicio, d_soma, d_quantos) in &[
-        (0xae239cusize, G_SECOND_NAME_TABLE, 4usize, 0x10usize, 0x1cusize),
+        (0xae239cu32, G_SECOND_NAME_TABLE, 4u32, 0x10u32, 0x1cu32),
         (0xae2398, G_FIRST_NAME_TABLE, 0, 0xc, 0x18),
         (G_COMMON_NAME_COUNT, G_COMMON_NAME_TABLE, 8, 0x14, 0x20),
     ] {
-        let (mut atual, mut inicio, mut soma, mut how_many) = (0usize, -1i32, 0i32, 0i32);
+        let (mut atual, mut inicio, mut soma, mut how_many) = (0u32, -1i32, 0i32, 0i32);
         // fix (DEFEITOS_DO_ORIGINAL 0x539750, and the cm0102-bosman-edition row of 0x539750): the group is written
         // only when it is the nation's longest stretch (a nation with rows in two places kept the last one), and the
         // last group of the table is written too (the original never wrote it)
-        let write_group = |atual: usize, inicio: i32, soma: i32, how_many: i32, last: bool| {
+        let write_group = |atual: u32, inicio: i32, soma: i32, how_many: i32, last: bool| {
             let id = read_i32(atual);
-            let e = read_usize(G_NATION_NAME_INDEX_TABLE).wrapping_add(id.wrapping_mul(0x24) as usize);
+            let e = read_usize(G_NATION_NAME_INDEX_TABLE).wrapping_add(id.wrapping_mul(0x24) as u32);
             let before = read_i32(e + d_quantos);
             if before >= how_many {
                 fixed!("0x539750", "nation {} keeps its longest name stretch ({} rows, not {})", id, before, how_many);
@@ -6488,10 +6488,10 @@ pub(crate) unsafe fn fill_nation_name_index(t: usize) {
         };
         let mut l = 0i32;
         while l < read_i32(qtd) {
-            let row = read_usize(tabela) + l as usize * 0x3c;
+            let row = read_usize(tabela) + l as u32 * 0x3c;
             let nation = read_i32(row + names::NATION);
             if nation > -1 && nation < read_i32(G_NATION_COUNT) {
-                let record = read_usize(G_NATION_TABLE).wrapping_add((nation as usize).wrapping_mul(nation::SIZE));
+                let record = read_usize(G_NATION_TABLE).wrapping_add((nation as u32).wrapping_mul(nation::SIZE));
                 let weight = read_i8(row + names::WEIGHT) as i32;
                 if atual == record {
                     soma = soma.wrapping_add(weight);
@@ -6519,10 +6519,10 @@ pub(crate) unsafe fn fill_nation_name_index(t: usize) {
 /// The whole club table (581 bytes per row: everyone's +0x244 mark and the pairs' slots) and the persons (110 bytes) in
 /// the slots of the A and B clubs of the `exe::club_get_linked_b_team` pairs, the only ones the two routines remove, add or switch off
 /// (`database_remove_staff_from_club` and `database_add_staff_to_club` only touch the club and the person).
-pub(crate) unsafe fn ab_team_regions() -> Vec<(usize, usize)> {
+pub(crate) unsafe fn ab_team_regions() -> Vec<(u32, u32)> {
     let table = read_usize(G_CLUB_TABLE);
     let n = read_i32(G_CLUB_COUNT);
-    let mut regions = vec![(table, n.max(0) as usize * 581)];
+    let mut regions = vec![(table, n.max(0) as u32 * 581)];
     let mut persons = Vec::new();
     for &(a, b) in A_B_CLUB_PAIRS.iter() {
         for g in [a, b] {
@@ -6530,8 +6530,8 @@ pub(crate) unsafe fn ab_team_regions() -> Vec<(usize, usize)> {
             if row < 0 || row >= n {
                 continue;
             }
-            let c = table + row as usize * 581;
-            for &(d, k) in &[(0xbfusize, 1usize), (0xc3, 3), (0xcf, 1), (0xd3, 1), (0xd7, 50), (0x19f, 5), (0x1b3, 7), (0x1cf, 3)] {
+            let c = table + row as u32 * 581;
+            for &(d, k) in &[(0xbfu32, 1u32), (0xc3, 3), (0xcf, 1), (0xd3, 1), (0xd7, 50), (0x19f, 5), (0x1b3, 7), (0x1cf, 3)] {
                 for j in 0..k {
                     let p = read_usize(c + d + 4 * j);
                     if p != 0 {
@@ -6568,7 +6568,7 @@ pub(crate) unsafe fn ab_team_regions() -> Vec<(usize, usize)> {
 /// already zeroed, stays so). With `disable`: clears the club in the person (`set_national_job` for a national team,
 /// `set_club_job` for a club). Returns 1. Null club: 0. Null person: the error box `Database.cpp 14058` and 0.
 /// Original: `database_remove_staff_from_club` (0x53c190, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn database_remove_staff_from_club(club: usize, person: usize, data: usize, disable: u32, how_player: u32) -> u32 {
+pub(crate) unsafe extern "C" fn database_remove_staff_from_club(club: u32, person: u32, data: u32, disable: u32, how_player: u32) -> u32 {
     let club = Club(club);
     let person = Staff(person);
     if club.is_null() {
@@ -6578,7 +6578,7 @@ pub(crate) unsafe extern "C" fn database_remove_staff_from_club(club: usize, per
         database_error_box(0x36ea);
         return 0;
     }
-    let gi = |a: usize| read_i32(a);
+    let gi = |a: u32| read_i32(a);
     let national_team = || gi(club.addr()) >= gi(G_CLUB_COUNT).wrapping_sub(gi(G_NATION_COUNT).wrapping_mul(2));
     if data != 0 {
         let d = if national_team() { person.addr() + staff::DATE_JOINED_NATION } else { person.addr() + staff::DATE_JOINED_CLUB };
@@ -6590,12 +6590,12 @@ pub(crate) unsafe extern "C" fn database_remove_staff_from_club(club: usize, per
     if how_player != 0 {
         job = if matches!(job, 0xb | 0xc | 0xd | 0xf) { 0xb } else { 0 };
     }
-    let clear = |d: usize| write_usize(club.addr() + d, 0);
+    let clear = |d: u32| write_usize(club.addr() + d, 0);
     // the first of the `k` slots starting at +d that holds the person, cleared; false if none does
     // fix (DEFEITOS_DO_ORIGINAL 0x53c190): the original clears only the first slot holding the person and leaves the
     // repeated ones as ghosts; every one is cleared
-    let remove_of_home = |d: usize, k: usize| {
-        let found: Vec<usize> = (0..k).filter(|&j| read_usize(club.addr() + (d + 4 * j)) == person.addr()).collect();
+    let remove_of_home = |d: u32, k: u32| {
+        let found: Vec<u32> = (0..k).filter(|&j| read_usize(club.addr() + (d + 4 * j)) == person.addr()).collect();
         if found.len() > 1 {
             fixed!("0x53c190", "person {:#x} cleared from {} slots of club {:#x} (the original would clear 1)", person.addr(), found.len(), club.addr());
         }
@@ -6651,25 +6651,25 @@ pub(crate) unsafe extern "C" fn database_remove_staff_from_club(club: usize, per
 /// Returns 1. Null club: the error box `Database.cpp 14805` and 0. In the career, through `sync_scout_lists` (the scouts'
 /// lists, in transfers and hirings).
 /// Original: `database_get_club_scouts` (0x53cd60, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn database_get_club_scouts(club: usize, array: *mut usize) -> u32 {
+pub(crate) unsafe extern "C" fn database_get_club_scouts(club: u32, array: *mut u32) -> u32 {
     let club = Club(club);
     if club.is_null() {
         database_error_box(0x39d5);
         return 0;
     }
-    let rd = |a: usize| read_usize(a);
+    let rd = |a: u32| read_usize(a);
     let p = Club(exe::club_get_linked_b_team(club, core::ptr::null_mut(), 1));
     if p.is_null() {
         for j in 0..7 {
-            core::ptr::write_unaligned(array.add(j), rd(club.addr() + club::SCOUTS + 4 * j));
+            core::ptr::write_unaligned(array.add(j), rd(club.addr() + club::SCOUTS + ((4 * j) as u32)));
         }
         return 1;
     }
-    let mut n = 0usize;
+    let mut n = 0u32;
     for j in 0..7 {
         let o = rd(club.addr() + club::SCOUTS + 4 * j);
         if o != 0 {
-            core::ptr::write_unaligned(array.add(n), o);
+            core::ptr::write_unaligned(array.add(n as usize), o);
             n += 1;
         }
     }
@@ -6679,12 +6679,12 @@ pub(crate) unsafe extern "C" fn database_get_club_scouts(club: usize, array: *mu
         }
         let o = rd(p.addr() + club::SCOUTS + 4 * j); // the partner’s scouts
         if o != 0 {
-            core::ptr::write_unaligned(array.add(n), o);
+            core::ptr::write_unaligned(array.add(n as usize), o);
             n += 1;
         }
     }
     for k in n..7 {
-        core::ptr::write_unaligned(array.add(k), 0);
+        core::ptr::write_unaligned(array.add(k as usize), 0);
     }
     1
 }
@@ -6719,13 +6719,13 @@ pub(crate) unsafe extern "C" fn get_adjective_form_index(index: u32, language: u
     if i > 0x22 {
         return 0xff;
     }
-    row[i as usize]
+    row[i as u32 as usize]
 }
 
 /// the person's coaching attribute 1..12: `exe::staff_compute_non_player_attribute` with their non-player record
 /// (`non_player()`). Null person or attribute outside 1..12: the error box `Database.cpp 19049` and 0xff.
 /// Original: `staff_get_non_player_attribute` (0x543f30, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn staff_get_non_player_attribute(person: usize, attribute: u32) -> u8 {
+pub(crate) unsafe extern "C" fn staff_get_non_player_attribute(person: u32, attribute: u32) -> u8 {
     let person = Staff(person);
     let a = attribute as u8 as i8;
     if person.is_null() || !(1..=12).contains(&a) {
@@ -6738,7 +6738,7 @@ pub(crate) unsafe extern "C" fn staff_get_non_player_attribute(person: usize, at
 
 /// the 1-to-20 rating of 2 × value + current ability × 0.1 (`player_attribute_rating` with the ability scaled down)
 /// Original: `player_attribute_rating_with_scaled_ability` (0x5442f0, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn player_attribute_rating_with_scaled_ability(player: usize, value: u32) -> u32 {
+pub(crate) unsafe extern "C" fn player_attribute_rating_with_scaled_ability(player: u32, value: u32) -> u32 {
     let ability = read_i16(player + 5) as f64;
     let v = (value as u8 as i8) as f64;
     attribute_rating(ability * read_f64(rdata::F64_0_1) + (v + v)) as u32
@@ -6751,8 +6751,8 @@ pub(crate) unsafe extern "C" fn player_attribute_rating_with_scaled_ability(play
 /// nation or up to 15: a draw over the whole table ([0xae2398], at most 0x7fff). Only the CRT rand()
 /// (`scaled_crt_rand`).
 /// Original: `database_pick_first_name_by_weight` (0x539b90, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn database_pick_first_name_by_weight(nation: usize) -> usize {
-    let row = |i: i32| read_usize(G_FIRST_NAME_TABLE).wrapping_add((i as usize).wrapping_mul(60));
+pub(crate) unsafe extern "C" fn database_pick_first_name_by_weight(nation: u32) -> u32 {
+    let row = |i: i32| read_usize(G_FIRST_NAME_TABLE).wrapping_add((i as u32).wrapping_mul(60));
     if nation != 0 {
         let e = nation_name_index(nation);
         let how_many = read_i32(e + nation_name_index::FIRST_NAME_COUNT);
@@ -6781,7 +6781,7 @@ pub(crate) unsafe extern "C" fn database_pick_first_name_by_weight(nation: usize
 /// from the competition itself (`foreground_colour()` and `background_colour()`); a null colour leaves the default.
 /// Returns 1. Null competition: the defaults, the error box `Database.cpp 13418` and 0.
 /// Original: `database_get_comp_colours` (0x53b7c0, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn database_get_comp_colours(competition: usize, front: *mut u16, bottom: *mut u16) -> u32 {
+pub(crate) unsafe extern "C" fn database_get_comp_colours(competition: u32, front: *mut u16, bottom: *mut u16) -> u32 {
     let competition = Competition(competition);
     // simplification: the original pushes dwords with only the low byte written (the rest is stack garbage);
     // 0x5e4800 does & 0xff on all three, so the extended bytes give the same pixel (as in 0x53b640)
@@ -6793,7 +6793,7 @@ pub(crate) unsafe extern "C" fn database_get_comp_colours(competition: usize, fr
     }
     let owner = competition.nation();
     let (a, b) = if !owner.is_null() { (owner.foreground_colour1(), owner.background_colour1()) } else { (competition.foreground_colour(), competition.background_colour()) };
-    let pixel = |c: usize| {
+    let pixel = |c: u32| {
         exe::graphics_rgb_to_pixel(read_u8(c + colour::RED) as u32 , read_u8(c + colour::GREEN) as u32 , read_u8(c + colour::BLUE) as u32 , (0) as u32) as u16
     };
     if a != 0 {
@@ -6806,7 +6806,7 @@ pub(crate) unsafe extern "C" fn database_get_comp_colours(competition: usize, fr
 }
 
 /// True if any of the n club slots at clube+d is empty or already holds the person.
-pub(crate) unsafe fn has_slot_for(club: usize, d: usize, n: usize, person: usize) -> bool {
+pub(crate) unsafe fn has_slot_for(club: u32, d: u32, n: u32, person: u32) -> bool {
     (0..n).any(|i| {
         let v = read_usize(club + d + 4 * i);
         v == 0 || v == person
@@ -6819,13 +6819,13 @@ pub(crate) unsafe fn has_slot_for(club: usize, d: usize, n: usize, person: usize
 /// 13: +0xcf / +0xd3 free or hers and room in the squad; 15: room in +0x19f and in the squad. Null club, null person, job
 /// 14 or outside 1..15: the error box `Database.cpp 13502`, `13509` or `13700` and 0.
 /// Original: `database_club_has_room_for_job` (0x53b9a0, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn database_club_has_room_for_job(club: usize, job: u32, person: usize) -> u32 {
+pub(crate) unsafe extern "C" fn database_club_has_room_for_job(club: u32, job: u32, person: u32) -> u32 {
     let c = job as u8 as i8;
     if club == 0 || person == 0 || !(1..=15).contains(&c) || c == 14 {
         database_error_box(if club == 0 { 0x34be } else if person == 0 { 0x34c5 } else { 0x3584 });
         return 0;
     }
-    let slot = |d: usize, n: usize| has_slot_for(club, d, n, person);
+    let slot = |d: u32, n: u32| has_slot_for(club, d, n, person);
     let has = match c {
         1 => slot(0xbf, 1),
         2..=4 => slot(0xc3, 3),
@@ -6843,8 +6843,8 @@ pub(crate) unsafe extern "C" fn database_club_has_room_for_job(club: usize, job:
 }
 
 /// Puts the person in the first empty of the n club slots at clube+d; false if none.
-pub(crate) unsafe fn fill_club_slot(club: usize, d: usize, n: usize, person: Staff) -> bool {
-    let home = |i: usize| (club + d + 4 * i) as *mut usize;
+pub(crate) unsafe fn fill_club_slot(club: u32, d: u32, n: u32, person: Staff) -> bool {
+    let home = |i: u32| (club + d + 4 * i) as *mut u32;
     // fix (DEFEITOS_DO_ORIGINAL 0x53bd10, 0x4cbd20, 0x4d041f): the original does not check whether the person is
     // already in the list and puts a second copy in the next empty slot
     if (0..n).any(|i| core::ptr::read_unaligned(home(i)) == person.addr()) {
@@ -6878,13 +6878,13 @@ pub(crate) unsafe fn fill_club_slot(club: usize, d: usize, n: usize, person: Sta
 /// With `write`: club and job into the person (`set_national_job`/`set_job_for_nation` national team,
 /// `set_club_job`/`set_job_for_club` club). Returns 1. Null club or person: the error box `Database.cpp 13728` or `13735` and 0.
 /// Original: `database_add_staff_to_club` (0x53bd10, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn database_add_staff_to_club(club: usize, person: usize, job: u32, data: usize, write: u32, reduzir: u32) -> u32 {
+pub(crate) unsafe extern "C" fn database_add_staff_to_club(club: u32, person: u32, job: u32, data: u32, write: u32, reduzir: u32) -> u32 {
     let person = Staff(person);
     if club == 0 || person.is_null() {
         database_error_box(if club == 0 { 0x35a0 } else { 0x35a7 });
         return 0;
     }
-    let gi = |a: usize| read_i32(a);
+    let gi = |a: u32| read_i32(a);
     let national_team = || gi(club) >= gi(G_CLUB_COUNT).wrapping_sub(gi(G_NATION_COUNT).wrapping_mul(2));
     if gi(person.addr()) >= gi(G_STAFF_COUNT).wrapping_sub(16) && job as u8 != 5 {
         return 0;
@@ -6911,9 +6911,9 @@ pub(crate) unsafe extern "C" fn database_add_staff_to_club(club: usize, person: 
             }
         }
     }
-    let ocupar = |d: usize, n: usize| fill_club_slot(club, d, n, person);
-    let unica = |d: usize| {
-        let p = (club + d) as *mut usize;
+    let ocupar = |d: u32, n: u32| fill_club_slot(club, d, n, person);
+    let unica = |d: u32| {
+        let p = (club + d) as *mut u32;
         if core::ptr::read_unaligned(p) != 0 {
             return false;
         }
@@ -6967,12 +6967,12 @@ pub(crate) unsafe extern "C" fn database_add_staff_to_club(club: usize, person: 
 }
 
 /// Person pointer in squad slot i (+0xd7) of the club.
-pub(crate) unsafe fn squad_slot(club: Club, i: usize) -> usize {
+pub(crate) unsafe fn squad_slot(club: Club, i: u32) -> u32 {
     club.squad(i)
 }
 
 /// Person is non-null and its id is below the staff count.
-pub(crate) unsafe fn is_valid_squad_person(p: usize) -> bool {
+pub(crate) unsafe fn is_valid_squad_person(p: u32) -> bool {
     p != 0 && *(p as *const i32) < read_i32(G_STAFF_COUNT)
 }
 
@@ -6988,13 +6988,13 @@ pub(crate) unsafe fn is_valid_squad_person(p: usize) -> bool {
 /// stored in [`G_CONTRACT_LOOKUP_RESULT`]; `club()` = id) is also another one (the loanee filter). Null club: the
 /// error box `Database.cpp 14382` and 0.
 /// Original: `database_count_club_squad` (0x53c590, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn database_count_club_squad(club: usize, mode: u32, filter: u32) -> u8 {
+pub(crate) unsafe extern "C" fn database_count_club_squad(club: u32, mode: u32, filter: u32) -> u8 {
     if club == 0 {
         database_error_box(0x382e);
         return 0;
     }
     let mode = mode as u8;
-    let count = |c: usize, marks: u8| -> u8 {
+    let count = |c: u32, marks: u8| -> u8 {
         let mut n = 0u8;
         for i in 0..50 {
             let p = squad_slot(Club(c), i);
@@ -7008,7 +7008,7 @@ pub(crate) unsafe extern "C" fn database_count_club_squad(club: usize, mode: u32
                 let owner = if k.is_null() {
                     0
                 } else {
-                    read_usize(G_CLUB_TABLE).wrapping_add(((k.club() as u32) as usize).wrapping_mul(club::SIZE))
+                    read_usize(G_CLUB_TABLE).wrapping_add(((k.club() as u32) as u32).wrapping_mul(club::SIZE))
                 };
                 if owner == club {
                     continue;
@@ -7043,7 +7043,7 @@ pub(crate) unsafe extern "C" fn database_count_club_squad(club: usize, mode: u32
 /// more zeros. With a partner: only the valid people of the club and then those of the partner, up to the limit (100
 /// with `dobro`, otherwise 50), the rest up to the limit zeroed. Returns 1. Null club: the error box `Database.cpp 17863` and 0.
 /// Original: `database_collect_club_squad` (0x541f90, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn database_collect_club_squad(club: usize, array: *mut usize, dobro: u32) -> u32 {
+pub(crate) unsafe extern "C" fn database_collect_club_squad(club: u32, array: *mut u32, dobro: u32) -> u32 {
     if club == 0 {
         database_error_box(0x45c7);
         return 0;
@@ -7052,7 +7052,7 @@ pub(crate) unsafe extern "C" fn database_collect_club_squad(club: usize, array: 
     let p = exe::club_get_linked_b_team(club, core::ptr::null_mut(), 1);
     if p == 0 {
         for i in 0..50 {
-            core::ptr::write_unaligned(array.add(i), squad_slot(Club(club), i));
+            core::ptr::write_unaligned(array.add(i), squad_slot(Club(club), i as u32));
         }
         if dobro != 0 {
             for i in 50..100 {
@@ -7065,7 +7065,7 @@ pub(crate) unsafe extern "C" fn database_collect_club_squad(club: usize, array: 
     for i in 0..50 {
         let q = squad_slot(Club(club), i);
         if is_valid_squad_person(q) {
-            core::ptr::write_unaligned(array.add(n as usize), q);
+            core::ptr::write_unaligned(array.add(n as u32 as usize), q);
             n += 1;
         }
     }
@@ -7075,12 +7075,12 @@ pub(crate) unsafe extern "C" fn database_collect_club_squad(club: usize, array: 
         }
         let q = squad_slot(Club(p), i);
         if is_valid_squad_person(q) {
-            core::ptr::write_unaligned(array.add(n as usize), q);
+            core::ptr::write_unaligned(array.add(n as u32 as usize), q);
             n += 1;
         }
     }
     for k in n..limit {
-        core::ptr::write_unaligned(array.add(k as usize), 0);
+        core::ptr::write_unaligned(array.add(k as u32 as usize), 0);
     }
     1
 }
@@ -7093,7 +7093,7 @@ pub(crate) unsafe extern "C" fn database_collect_club_squad(club: usize, array: 
 /// [[`G_COMP_OBJECT_TABLE`] + id × 4] (active) and the nation with bit 2 of `nation::LEAGUE_SELECTED`
 /// (`league_selected::PLAYABLE`, flagged).
 /// Original: `club_can_be_managed` (0x544820, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn club_can_be_managed(club: usize) -> u8 {
+pub(crate) unsafe extern "C" fn club_can_be_managed(club: u32) -> u8 {
     let club = Club(club);
     if club.is_null() || club.nation().addr() == 0 {
         return 0;
@@ -7116,12 +7116,12 @@ pub(crate) unsafe extern "C" fn club_can_be_managed(club: usize) -> u8 {
     if exe::club_get_linked_b_team(club, &mut eh_a, 1) != 0 && eh_a == 0 {
         return 0; // time B
     }
-    let table = *(G_COMP_OBJECT_TABLE as *const usize);
+    let table = *(G_COMP_OBJECT_TABLE as *const u32);
     if table == 0 {
         return 0;
     }
     let comp = *(club.division().addr() as *const i32);
-    if *((table as isize).wrapping_add((comp as isize).wrapping_mul(4)) as *const u32) == 0 {
+    if *((table as i32).wrapping_add((comp as i32).wrapping_mul(4)) as *const u32) == 0 {
         return 0;
     }
     (*((club.nation().addr() + nation::LEAGUE_SELECTED) as *const u8) & league_selected::PLAYABLE != 0) as u8
@@ -7132,10 +7132,10 @@ pub(crate) unsafe extern "C" fn club_can_be_managed(club: usize) -> u8 {
 ///
 /// The person is not used. eax on exit: the vector with the last copied byte in the low byte (callers do not use it).
 /// Original: `database_vector_to_non_player` (0x53a980, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn database_vector_to_non_player(not_player: usize, _person: usize, array: usize) -> u32 {
+pub(crate) unsafe extern "C" fn database_vector_to_non_player(not_player: u32, _person: u32, array: u32) -> u32 {
     let mut last = 0u8;
     for (k, &d) in NON_PLAYER_ATTRIBUTE_ORDER.iter().enumerate() {
-        last = read_u8(array + 3 * k);
+        last = read_u8(array + ((3 * k) as u32));
         write_u8(not_player + d, last);
     }
     (array as u32 & 0xffff_ff00) | last as u32
@@ -7146,10 +7146,10 @@ pub(crate) unsafe extern "C" fn database_vector_to_non_player(not_player: usize,
 ///
 /// eax on exit: the vector with the last byte in the low byte (callers do not use it).
 /// Original: `database_vector_to_player` (0x53aa10, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn database_vector_to_player(player: usize, person: usize, array: usize) -> u32 {
+pub(crate) unsafe extern "C" fn database_vector_to_player(player: u32, person: u32, array: u32) -> u32 {
     let person = Staff(person);
     for (i, &(d, _)) in ATTRIBUTE_VECTOR_CELLS.iter().enumerate() {
-        write_u8(player + d as usize, read_u8(array + 3 * i));
+        write_u8(player + d as u32, read_u8(array + ((3 * i) as u32)));
     }
     let last = read_u8(array + 3 * 54);
     person.set_determination((last) as i8);
@@ -7167,7 +7167,7 @@ pub(crate) unsafe extern "C" fn database_vector_to_player(player: usize, person:
 ///
 /// At the end, `exe::database_attribute_vector_to_non_player` writes back. Null person or non-player: nothing.
 /// Original: `staff_normalise_non_player_attributes` (0x539490, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn staff_normalise_non_player_attributes(person: usize) {
+pub(crate) unsafe extern "C" fn staff_normalise_non_player_attributes(person: u32) {
     let person = Staff(person);
     if person.is_null() {
         return;
@@ -7182,9 +7182,9 @@ pub(crate) unsafe extern "C" fn staff_normalise_non_player_attributes(person: us
     }
     let v = array.as_mut_ptr();
     let mut end = 0u8;
-    exe::database_non_player_to_attribute_vector(nj, person, v as usize, &mut end);
-    let w = |i: i8| core::ptr::read_unaligned(v.add(3 * i as usize) as *const i16);
-    let pw = |i: i8, x: i16| core::ptr::write_unaligned(v.add(3 * i as usize) as *mut i16, x);
+    exe::database_non_player_to_attribute_vector(nj, person, v as u32, &mut end);
+    let w = |i: i8| core::ptr::read_unaligned(v.add((3 * i as u32) as usize) as *const i16);
+    let pw = |i: i8, x: i16| core::ptr::write_unaligned(v.add((3 * i as u32) as usize) as *mut i16, x);
     let end = end as i8;
     let mut mark = [0u32; 64];
     let job_10 = person.job_for_club() == job_kind::PHYSIO || person.job_for_nation() == job_kind::PHYSIO;
@@ -7204,9 +7204,9 @@ pub(crate) unsafe extern "C" fn staff_normalise_non_player_attributes(person: us
                     if x.abs() <= limit as i16 as i32 {
                         total += x;
                         n += 1;
-                        mark[c as usize] = 1;
+                        mark[c as u32 as usize] = 1;
                     } else {
-                        mark[c as usize] = 0;
+                        mark[c as u32 as usize] = 0;
                         if c == 0x13 && (melhor == -1 || w(0x13) > w(melhor)) {
                             melhor = 0x13;
                         }
@@ -7224,21 +7224,21 @@ pub(crate) unsafe extern "C" fn staff_normalise_non_player_attributes(person: us
             limit += 10;
         }
         if melhor > -1 {
-            mark[melhor as usize] = 1;
+            mark[melhor as u32 as usize] = 1;
         }
         let delta = (-5i32).wrapping_sub(total / n as i32) as i16;
         if bp != -0x7f {
             let mut c = end;
             loop {
                 if c != melhor {
-                    if mark[c as usize] == 1 {
+                    if mark[c as u32 as usize] == 1 {
                         let x = w(c).wrapping_add(delta);
                         pw(c, if x < -0x7d { -0x7d } else if x > 0x7d { 0x7d } else { x });
                     } else if step_towards == 0 && w(c) > 0 {
                         quantas += 1;
                         soma += w(c) as i32;
                     } else {
-                        mark[c as usize] = 1;
+                        mark[c as u32 as usize] = 1;
                     }
                     if job_10 {
                         if c != 0x13 {
@@ -7257,7 +7257,7 @@ pub(crate) unsafe extern "C" fn staff_normalise_non_player_attributes(person: us
         if w(end) != -0x7f {
             let mut c = end;
             while quantas != 0 && soma > 0x1c {
-                if mark[c as usize] != 1 {
+                if mark[c as u32 as usize] != 1 {
                     let x = w(c).wrapping_sub(((soma - 0x1c) / quantas) as i16);
                     pw(c, if x < 0 { 0 } else { x });
                 }
@@ -7268,12 +7268,12 @@ pub(crate) unsafe extern "C" fn staff_normalise_non_player_attributes(person: us
             }
         }
     }
-    (exe::database_attribute_vector_to_non_player(nj, person, v as usize) as u32);
+    (exe::database_attribute_vector_to_non_player(nj, person, v as u32) as u32);
 }
 
 /// The fixed colours (index.cpp keys at 0x9cf178..0x9cf1fc, ids) and the family of each one, in the order of the
 /// comparisons in `database_get_colour_family`.
-pub(crate) const COLOUR_FAMILIES: [(usize, u8); 34] = [
+pub(crate) const COLOUR_FAMILIES: [(u32, u8); 34] = [
     (KEY_COLOUR_BROWN_1, 10), (KEY_COLOUR_BROWN_2, 10), (KEY_COLOUR_BLACK, 1), (KEY_COLOUR_BLUE_5, 1), (KEY_COLOUR_WHITE, 2), (KEY_COLOUR_GREY_1, 3), (KEY_COLOUR_GREY_2, 3),
     (KEY_COLOUR_GREY_3, 3), (KEY_COLOUR_RED_1, 8), (KEY_COLOUR_RED_2, 8), (KEY_COLOUR_RED_3, 8), (KEY_COLOUR_RED_4, 8), (KEY_COLOUR_ORANGE_1, 9), (KEY_COLOUR_ORANGE_2, 9),
     (KEY_COLOUR_GOLD, 4), (KEY_COLOUR_YELLOW_1, 4), (KEY_COLOUR_YELLOW_2, 4), (KEY_COLOUR_AMBER, 4), (KEY_COLOUR_GREEN_1, 5), (KEY_COLOUR_GREEN_2, 5), (KEY_COLOUR_GREEN_3, 5),
@@ -7282,7 +7282,7 @@ pub(crate) const COLOUR_FAMILIES: [(usize, u8); 34] = [
 ];
 
 /// Colour family of a colour record via COLOUR_FAMILIES; None if its id matches no key.
-pub(crate) unsafe fn colour_family(colour: usize) -> Option<u8> {
+pub(crate) unsafe fn colour_family(colour: u32) -> Option<u8> {
     let id = read_u32(colour);
     COLOUR_FAMILIES.iter().find(|&&(a, _)| read_u32(a) == id).map(|&(_, f)| f)
 }
@@ -7290,7 +7290,7 @@ pub(crate) unsafe fn colour_family(colour: usize) -> Option<u8> {
 /// the colour's family (1..10) from the index.cpp colour keys; no key matches: the error box `Database.cpp 17093` and
 /// 2
 /// Original: `database_get_colour_family` (0x540520, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn database_get_colour_family(colour: usize) -> u8 {
+pub(crate) unsafe extern "C" fn database_get_colour_family(colour: u32) -> u8 {
     match colour_family(colour) {
         Some(f) => f,
         None => {
@@ -7303,7 +7303,7 @@ pub(crate) unsafe extern "C" fn database_get_colour_family(colour: usize) -> u8 
 /// whether two colours clash (`exe::database_get_colour_family`): same family or the pairs 8-9, 8-7, 6-7 and family 6
 /// against the colour keyed at [`KEY_COLOUR_PURPLE_3`]
 /// Original: `database_colours_clash` (0x540490, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn database_colours_clash(a: usize, b: usize) -> u8 {
+pub(crate) unsafe extern "C" fn database_colours_clash(a: u32, b: u32) -> u8 {
     let fa = exe::database_get_colour_family(a);
     let fb = exe::database_get_colour_family(b);
     let par = |x: u8, y: u8| (fa == x && fb == y) || (fb == x && fa == y);
@@ -7329,7 +7329,7 @@ pub(crate) unsafe extern "C" fn database_colours_clash(a: usize, b: usize) -> u8
 ///
 /// Null person or attribute outside 1..12: the error box `Database.cpp 19074`; null non-player: `19081`; −1 in both.
 /// Original: `staff_compute_non_player_attribute` (0x543fd0, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn staff_compute_non_player_attribute(person: usize, not_player: usize, attribute: u32) -> u8 {
+pub(crate) unsafe extern "C" fn staff_compute_non_player_attribute(person: u32, not_player: u32, attribute: u32) -> u8 {
     let not_player = NonPlayer(not_player);
     let person = Staff(person);
     let a = attribute as u8 as i8;
@@ -7337,7 +7337,7 @@ pub(crate) unsafe extern "C" fn staff_compute_non_player_attribute(person: usize
         database_error_box(if not_player.is_null() && !person.is_null() && (1..=12).contains(&a) { 0x4a89 } else { 0x4a82 });
         return 0xff;
     }
-    let formula = |d: usize| {
+    let formula = |d: u32| {
         let b = read_i8(not_player.addr() + d) as f64;
         let x = (not_player.current_ability() as f64 + (b + b)) * 0.05 + 10.0;
         let y = (x * x * 0.1 + x) * read_f64(rdata::F64_0_3333333333) + 0.5;
@@ -7365,19 +7365,19 @@ pub(crate) unsafe fn scaled_crt_rand(n: i32) -> i32 {
 }
 
 /// Name count in the global at `a` (first or second names), capped at 0x7fff.
-pub(crate) unsafe fn name_count_capped(a: usize) -> i32 {
+pub(crate) unsafe fn name_count_capped(a: u32) -> i32 {
     let t = read_i32(a);
     if t > 0x7fff { 0x7fff } else { t }
 }
 
 /// Nation's entry in the name index table ([0xae2338] + id x 36: first rows and counts of first/second names).
-pub(crate) unsafe fn nation_name_index(n: usize) -> usize {
-    read_usize(G_NATION_NAME_INDEX_TABLE).wrapping_add((read_i32(n) as usize).wrapping_mul(36))
+pub(crate) unsafe fn nation_name_index(n: u32) -> u32 {
+    read_usize(G_NATION_NAME_INDEX_TABLE).wrapping_add((read_i32(n) as u32).wrapping_mul(36))
 }
 
 /// The nation that lends names to each language group (nation +0x77, 1..32): jump tables 0x53a060 and 0x53a528
 /// (identical). Group 17 (0) draws at random between [0x9cf484] and [0x9cf404].
-pub(crate) const LANGUAGE_GROUP_NATIONS: [usize; 32] = [
+pub(crate) const LANGUAGE_GROUP_NATIONS: [u32; 32] = [
     KEY_NATION_ALBANIA, KEY_NATION_SAUDI_ARABIA, KEY_NATION_RUSSIA, KEY_NATION_CHINA, KEY_NATION_CROATIA, KEY_NATION_CZECH_REPUBLIC, KEY_NATION_HOLLAND, KEY_NATION_ENGLAND, KEY_NATION_FINLAND, KEY_NATION_FRANCE, KEY_NATION_GERMANY,
     KEY_NATION_GREECE, KEY_NATION_ISRAEL, KEY_NATION_HUNGARY, KEY_NATION_ITALY, KEY_NATION_JAPAN, 0, KEY_NATION_POLAND, KEY_NATION_PORTUGAL, KEY_NATION_ROMANIA, KEY_NATION_RUSSIA, KEY_NATION_NORWAY,
     KEY_NATION_CROATIA, KEY_NATION_SPAIN, KEY_NATION_TURKEY, KEY_NATION_BURMA, KEY_NATION_MALAYSIA, KEY_NATION_PERU, KEY_NATION_SLOVAKIA, KEY_NATION_SWEDEN, KEY_NATION_ICELAND, KEY_NATION_DENMARK,
@@ -7393,19 +7393,19 @@ pub(crate) const LANGUAGE_GROUP_NATIONS: [usize; 32] = [
 ///
 /// Returns (how many in `conta`, first in `inicio`) if the chosen nation has ≥ 5 names; otherwise `None` (draw from the
 /// whole table).
-pub(crate) unsafe fn name_donor_nation(nation: Nation, count: usize, start: usize) -> Option<(i32, i32)> {
-    let g = |a: usize| read_i32(a);
+pub(crate) unsafe fn name_donor_nation(nation: Nation, count: u32, start: u32) -> Option<(i32, i32)> {
+    let g = |a: u32| read_i32(a);
     let nations = read_usize(G_NATION_TABLE);
-    let nation_of = |id: i32| nations.wrapping_add((id as usize).wrapping_mul(nation::SIZE));
+    let nation_of = |id: i32| nations.wrapping_add((id as u32).wrapping_mul(nation::SIZE));
     let group = nation.first_language();
     let k = (group as i32).wrapping_sub(1) as u32;
-    let mut esi = 0usize;
+    let mut esi = 0u32;
     let mut direct = false;
     if k <= 0x1f {
         let id = if k == 16 {
             if scaled_crt_rand(2) != 0 { g(KEY_NATION_SOUTH_KOREA) } else { g(KEY_NATION_NORTH_KOREA) }
         } else {
-            g(LANGUAGE_GROUP_NATIONS[k as usize])
+            g(LANGUAGE_GROUP_NATIONS[k as u32 as usize])
         };
         esi = nation_of(id);
         if esi != 0 {
@@ -7433,7 +7433,7 @@ pub(crate) unsafe fn name_donor_nation(nation: Nation, count: usize, start: usiz
 }
 
 /// Name accepted by `database_pick_first_name_for_nation`'s draw: null/empty yes; a single letter or one containing '.' no.
-pub(crate) unsafe fn is_acceptable_name(name: usize) -> bool {
+pub(crate) unsafe fn is_acceptable_name(name: u32) -> bool {
     if name == 0 || read_u8(name) == 0 {
         return true;
     }
@@ -7450,9 +7450,9 @@ pub(crate) unsafe fn is_acceptable_name(name: usize) -> bool {
 /// original); otherwise borrows from `name_donor_nation` (the language group). Only the CRT rand() (`scaled_crt_rand`,
 /// not `exe::utils_random`).
 /// Original: `database_pick_first_name_for_nation` (0x539c60, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn database_pick_first_name_for_nation(nation: usize) -> usize {
+pub(crate) unsafe extern "C" fn database_pick_first_name_for_nation(nation: u32) -> u32 {
     let nation = Nation(nation);
-    let row = |t: usize, i: i32| read_usize(t).wrapping_add((i as usize).wrapping_mul(60));
+    let row = |t: u32, i: i32| read_usize(t).wrapping_add((i as u32).wrapping_mul(60));
     if nation.is_null() {
         return row(G_FIRST_NAME_TABLE, scaled_crt_rand(name_count_capped(0xae2398)));
     }
@@ -7483,9 +7483,9 @@ pub(crate) unsafe extern "C" fn database_pick_first_name_for_nation(nation: usiz
 
 /// draws a second name for the nation, the same way
 /// Original: `database_pick_second_name_for_nation` (0x53a1b0, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn database_pick_second_name_for_nation(nation: usize) -> usize {
+pub(crate) unsafe extern "C" fn database_pick_second_name_for_nation(nation: u32) -> u32 {
     let nation = Nation(nation);
-    let row = |i: i32| read_usize(G_SECOND_NAME_TABLE).wrapping_add((i as usize).wrapping_mul(60));
+    let row = |i: i32| read_usize(G_SECOND_NAME_TABLE).wrapping_add((i as u32).wrapping_mul(60));
     if nation.is_null() {
         return row(scaled_crt_rand(name_count_capped(0xae239c)));
     }
@@ -7514,12 +7514,12 @@ pub(crate) unsafe extern "C" fn database_pick_second_name_for_nation(nation: usi
 }
 
 /// Text pointer is non-null and the text is not empty.
-pub(crate) unsafe fn has_text(p: usize) -> bool {
+pub(crate) unsafe fn has_text(p: u32) -> bool {
     p != 0 && *(p as *const u8) != 0
 }
 
 /// strcpy of the formatted name into destino.
-pub(crate) unsafe fn copy_formatted_name(target: usize, source: usize) {
+pub(crate) unsafe fn copy_formatted_name(target: u32, source: u32) {
     let mut i = 0;
     loop {
         let b = read_u8(source + i);
@@ -7541,14 +7541,14 @@ pub(crate) unsafe fn copy_formatted_name(target: usize, source: usize) {
 /// Null person or destination, size (i16) < 0x69: the error box `Database.cpp 15422` and 0; style outside 1..7:
 /// the text emptied (after the nickname lookup), the box `15545` and 0.
 /// Original: `database_format_staff_name` (0x53dba0, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn database_format_staff_name(person: usize, target: usize, size: u32, style: u32) -> u32 {
+pub(crate) unsafe extern "C" fn database_format_staff_name(person: u32, target: u32, size: u32, style: u32) -> u32 {
     let person = Staff(person);
     let e = style as u8;
     if person.is_null() || target == 0 || (size as i16) < 0x69 {
         database_error_box(0x3c3e);
         return 0;
     }
-    let fmt: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+    let fmt: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
     let (nome, sobrenome) = (read_usize(person.addr() + 4), read_usize(person.addr() + 8));
     let apelidos = read_usize(G_HUMAN_MANAGER);
     let common = if apelidos != 0 && exe::human_manager_has_nickname(apelidos, person, (0) as u32) != 0 { exe::human_manager_get_nickname(apelidos, person, (0) as u32) } else { person.common_name() };
@@ -7558,8 +7558,8 @@ pub(crate) unsafe extern "C" fn database_format_staff_name(person: usize, target
         return 0;
     }
     let (c, n, s) = (has_text(common), has_text(nome), has_text(sobrenome));
-    let letra = |p: usize| read_i8(p) as i32;
-    let copy = |p: usize| copy_formatted_name(target, p);
+    let letra = |p: u32| read_i8(p) as i32;
+    let copy = |p: u32| copy_formatted_name(target, p);
     // the original’s fallbacks test the common name again after the surname: no effect (it was already empty)
     match e {
         1 | 7 => {
@@ -7622,7 +7622,7 @@ pub(crate) unsafe extern "C" fn database_format_staff_name(person: usize, target
 ///
 /// Any other kit: only the defaults. Returns 1. Null club: the defaults, the error box `Database.cpp 13328` and 0.
 /// Original: `database_get_club_kit_colours` (0x53b640, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn database_get_club_kit_colours(club: usize, kit: u32, front: *mut u16, bottom: *mut u16) -> u32 {
+pub(crate) unsafe extern "C" fn database_get_club_kit_colours(club: u32, kit: u32, front: *mut u16, bottom: *mut u16) -> u32 {
     let club = Club(club);
     if club.is_null() {
         core::ptr::write_unaligned(front, read_u16(G_GUI_COLOUR_BLUE));
@@ -7643,7 +7643,7 @@ pub(crate) unsafe extern "C" fn database_get_club_kit_colours(club: usize, kit: 
         }
         _ => return 1,
     };
-    let pixel = |c: usize| {
+    let pixel = |c: u32| {
         exe::graphics_rgb_to_pixel(read_u8(c + colour::RED) as u32 , read_u8(c + colour::GREEN) as u32 , read_u8(c + colour::BLUE) as u32 , (0) as u32) as u16
     };
     if a != 0 {
@@ -7663,8 +7663,8 @@ pub(crate) unsafe extern "C" fn database_get_club_kit_colours(club: usize, kit: 
 /// Null club (at the start or coming from `exe::database_get_national_team`): the error box `Database.cpp 14666` and
 /// 0.
 /// Original: `database_get_club_manager` (0x53ca90, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn database_get_club_manager(club: usize) -> usize {
-    let partner: unsafe extern "C" fn(usize, u32, u32) -> usize = core::mem::transmute(FN_CLUB_GET_LINKED_B_TEAM);
+pub(crate) unsafe extern "C" fn database_get_club_manager(club: u32) -> u32 {
+    let partner: unsafe extern "C" fn(u32, u32, u32) -> u32 = core::mem::transmute(FN_CLUB_GET_LINKED_B_TEAM as usize);
     let manager = |c: Club| c.manager().addr();
     let mut c = club;
     loop {
@@ -7693,7 +7693,7 @@ pub(crate) unsafe extern "C" fn database_get_club_manager(club: usize) -> usize 
 /// ([`G_ENGLISH_NAME_TABLES`], 79-byte rows from `english_name_tables::CLUB_ROWS`): through the id map
 /// [`G_CLUB_ENGLISH_NAME_INDEX_TABLE`] if present, otherwise by id if < the count (+0), otherwise 0.
 /// Original: `club_get_english_name` (0x545880, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn club_get_english_name(club: usize) -> usize {
+pub(crate) unsafe extern "C" fn club_get_english_name(club: u32) -> u32 {
     let language = read_u32(G_DATABASE_NAMES_LANGUAGE);
     if language == 0 || language == 1 {
         return club.wrapping_add(4); // language 0 or 1
@@ -7706,11 +7706,11 @@ pub(crate) unsafe extern "C" fn club_get_english_name(club: usize) -> usize {
     let id = read_i32(club);
     let map = read_usize(G_CLUB_ENGLISH_NAME_INDEX_TABLE);
     if map != 0 {
-        let i = read_i32(map.wrapping_add((id as usize).wrapping_mul(4)));
-        return rows.wrapping_add((i as usize).wrapping_mul(79));
+        let i = read_i32(map.wrapping_add((id as u32).wrapping_mul(4)));
+        return rows.wrapping_add((i as u32).wrapping_mul(79));
     }
     if id < read_i32(t) {
-        rows.wrapping_add((id as usize).wrapping_mul(79))
+        rows.wrapping_add((id as u32).wrapping_mul(79))
     } else {
         0
     }
@@ -7725,7 +7725,7 @@ pub(crate) unsafe extern "C" fn club_get_english_name(club: usize) -> usize {
 /// with the club (`exe::contract_manager_get_contract_for_club`, person `club_job()`) with `contract::GRIEVANCES` not
 /// null prevents going up. Returns 1 if the morale changed. Delta 0: 0, without reading anything.
 /// Original: `staff_adjust_morale` (0x544710, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn staff_adjust_morale(person: usize, delta: u32, limitar: u32) -> u32 {
+pub(crate) unsafe extern "C" fn staff_adjust_morale(person: u32, delta: u32, limitar: u32) -> u32 {
     let person = Staff(person);
     let d = delta as u8 as i8;
     if d == 0 {
@@ -7738,7 +7738,7 @@ pub(crate) unsafe extern "C" fn staff_adjust_morale(person: usize, delta: u32, l
     let mut new = if d > 0 {
         if sum > 10 && exe::utils_random(0x15) < sum { morale.wrapping_add(exe::utils_random(d as i32 + 1) as i8) } else { simples }
     } else if sum < 10 {
-        let b = |a: usize| read_i8(a) as i32;
+        let b = |a: u32| read_i8(a) as i32;
         let ceiling = (b(player.addr() + player_sheet::LEADERSHIP) + b(person.addr() + staff::PRESSURE) + b(person.addr() + staff::DETERMINATION)) / 3;
         if exe::utils_random(ceiling) > sum { morale.wrapping_add(exe::utils_random(d as i32 - 1) as i8) } else { simples }
     } else {
@@ -7756,7 +7756,7 @@ pub(crate) unsafe extern "C" fn staff_adjust_morale(person: usize, delta: u32, l
 }
 
 /// The non-player's bytes (+0x0e..+0x22) in the order of the 21 cells of `database_non_player_to_attribute_vector`'s array (13 before the cut, 8 after).
-pub(crate) const NON_PLAYER_ATTRIBUTE_ORDER: [usize; 21] = [
+pub(crate) const NON_PLAYER_ATTRIBUTE_ORDER: [u32; 21] = [
     0x0e, 0x0f, 0x12, 0x13, 0x14, 0x15, 0x16, 0x1a, 0x1c, 0x1d, 0x1f, 0x20, 0x22, 0x11, 0x10, 0x17, 0x18, 0x19, 0x1b,
     0x1e, 0x21,
 ];
@@ -7767,14 +7767,14 @@ pub(crate) const NON_PLAYER_ATTRIBUTE_ORDER: [usize; 21] = [
 /// The person is not used. eax on exit: the high 16 bits of the non-player pointer and the last widened attribute
 /// (callers do not use it).
 /// Original: `database_non_player_to_attribute_vector` (0x53a8b0, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn database_non_player_to_attribute_vector(not_player: usize, _person: usize, array: usize, end: *mut u8) -> u32 {
+pub(crate) unsafe extern "C" fn database_non_player_to_attribute_vector(not_player: u32, _person: u32, array: u32, end: *mut u8) -> u32 {
     let mut last = 0u16;
     for (k, &d) in NON_PLAYER_ATTRIBUTE_ORDER.iter().enumerate() {
         if k == 13 && !end.is_null() {
             *end = 0xd;
         }
         last = read_i8(not_player + d) as i16 as u16;
-        write_u16(array + 3 * k, last);
+        write_u16(array + ((3 * k) as u32), last);
     }
     (not_player as u32 & 0xffff_0000) | last as u32
 }
@@ -7784,7 +7784,7 @@ pub(crate) unsafe extern "C" fn database_non_player_to_attribute_vector(not_play
 ///
 /// The original writes twice (the mask and the result). Returns the person (eax).
 /// Original: `staff_set_squad_flags` (0x540980, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn staff_set_squad_flags(person: usize, squad: u32) -> usize {
+pub(crate) unsafe extern "C" fn staff_set_squad_flags(person: u32, squad: u32) -> u32 {
     let person = Staff(person);
     let e = squad as u8;
     let p = (person.addr() + staff::PLAYING_SQUAD) as *mut u8;
@@ -7800,7 +7800,7 @@ pub(crate) unsafe extern "C" fn staff_set_squad_flags(person: usize, squad: u32)
 /// then by the competition id (a − b); within the same one, by season (+8, word) from newest to oldest (b − a), unless
 /// one of them is −1 (0).
 /// Original: `database_compare_comp_history_rows` (0x540780, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn database_compare_comp_history_rows(a: usize, b: usize) -> i32 {
+pub(crate) unsafe extern "C" fn database_compare_comp_history_rows(a: u32, b: u32) -> i32 {
     let ca = read_usize(a + 4);
     if ca == 0 {
         return (read_usize(b + 4) != 0) as i32;
@@ -7840,15 +7840,15 @@ pub(crate) const ATTRIBUTE_VECTOR_CELLS: [(u8, u8); 54] = [
 /// attributes, weight 2 on those that count and 1 on +0x2a); cell 54 is `determination()` (+0x58) of `person`. The
 /// group ends go to the non-null outputs: positions 9, sides 0xc, weighted 0x20. Returns the vector (eax).
 /// Original: `database_player_to_attribute_vector` (0x53a610, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn database_player_to_attribute_vector(player: usize, person: usize, array: usize, end_of_sides: *mut u8,
-                                                   end_of_positions: *mut u8, end_of_the_weighted: *mut u8) -> usize {
+pub(crate) unsafe extern "C" fn database_player_to_attribute_vector(player: u32, person: u32, array: u32, end_of_sides: *mut u8,
+                                                   end_of_positions: *mut u8, end_of_the_weighted: *mut u8) -> u32 {
     let person = Staff(person);
     for i in 0..0x3f {
         write_u8(array + 3 * i + 2, 0);
     }
     for (i, &(d, peso)) in ATTRIBUTE_VECTOR_CELLS.iter().enumerate() {
-        write_i16(array + 3 * i, read_i8(player + d as usize) as i16);
-        write_u8(array + 3 * i + 2, peso);
+        write_i16(array + ((3 * i) as u32), read_i8(player + d as u32) as i16);
+        write_u8(array + ((3 * i) as u32) + 2, peso);
         match i {
             8 if !end_of_positions.is_null() => *end_of_positions = 9,
             11 if !end_of_sides.is_null() => *end_of_sides = 0xc,
@@ -7862,14 +7862,14 @@ pub(crate) unsafe extern "C" fn database_player_to_attribute_vector(player: usiz
 
 /// whether the nation is England, Scotland, Ireland, Wales or Northern Ireland
 /// Original: `nation_is_uk_or_ireland` (0x5446d0, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn nation_is_uk_or_ireland(nation: usize) -> u32 {
-    let g = |a: usize| read_u32(a);
+pub(crate) unsafe extern "C" fn nation_is_uk_or_ireland(nation: u32) -> u32 {
+    let g = |a: u32| read_u32(a);
     let id = g(nation);
     (id == g(KEY_NATION_ENGLAND) || id == g(KEY_NATION_SCOTLAND) || id == g(KEY_NATION_REPUBLIC_OF_IRELAND) || id == g(KEY_NATION_WALES) || id == g(KEY_NATION_NORTHERN_IRELAND)) as u32
 }
 
 /// Os 23 clubes bascos de `database_is_basque_club` (ponteiros fixos da área 0x9d00a4..), na ordem da original.
-pub(crate) const BASQUE_CLUBS: [usize; 23] = [
+pub(crate) const BASQUE_CLUBS: [u32; 23] = [
     0x9d0120, 0x9d0134, 0x9d02e4, 0x9d02e8, 0x9d02ec, 0x9d02f0, 0x9d02f4, 0x9d02f8, 0x9d02fc, 0x9d0304, 0x9d0308,
     0x9d030c, 0x9d0310, 0x9d0314, 0x9d0318, 0x9d031c, 0x9d0320, 0x9d0324, 0x9d0328, 0x9d032c, 0x9d0330, 0x9d0334,
     0x9d0338,
@@ -7877,9 +7877,9 @@ pub(crate) const BASQUE_CLUBS: [usize; 23] = [
 
 /// whether the club is Spanish and one of the 23 Basque clubs named in the code
 /// Original: `database_is_basque_club` (0x53d7f0, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn database_is_basque_club(club: usize) -> u32 {
+pub(crate) unsafe extern "C" fn database_is_basque_club(club: u32) -> u32 {
     let club = Club(club);
-    let g = |a: usize| read_u32(a);
+    let g = |a: u32| read_u32(a);
     if club.is_null() {
         return 0;
     }
@@ -7893,7 +7893,7 @@ pub(crate) unsafe extern "C" fn database_is_basque_club(club: usize) -> u32 {
 
 /// Contract link (`exe::contract_manager_get_contract_for_club`) of the person with the club; with no club given, uses the club of the person's contract
 /// (stored in G_CONTRACT_LOOKUP_RESULT); returns (link, club) or (0, 0).
-pub(crate) unsafe fn contract_link_for_club(person: usize, club: usize) -> (usize, usize) {
+pub(crate) unsafe fn contract_link_for_club(person: u32, club: u32) -> (u32, u32) {
     let mut club = club;
     if club == 0 {
         let c = Contract(exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), person));
@@ -7901,7 +7901,7 @@ pub(crate) unsafe fn contract_link_for_club(person: usize, club: usize) -> (usiz
         if c.is_null() {
             return (0, 0);
         }
-        let id = (c.club() as u32) as usize;
+        let id = (c.club() as u32) as u32;
         club = read_usize(G_CLUB_TABLE).wrapping_add(id.wrapping_mul(club::SIZE));
         if club == 0 {
             return (0, 0);
@@ -7913,7 +7913,7 @@ pub(crate) unsafe fn contract_link_for_club(person: usize, club: usize) -> (usiz
 /// whether the person's link with the club (or the contract club) is transfer listed by the club; job 0xf at a club
 /// without a human manager does not count
 /// Original: `staff_is_transfer_listed` (0x5444a0, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn staff_is_transfer_listed(person: usize, club: usize) -> u32 {
+pub(crate) unsafe extern "C" fn staff_is_transfer_listed(person: u32, club: u32) -> u32 {
     let person = Staff(person);
     if person.is_null() {
         return 0;
@@ -7930,7 +7930,7 @@ pub(crate) unsafe extern "C" fn staff_is_transfer_listed(person: usize, club: us
 
 /// whether the person's link with the club (or the contract club) is loan listed
 /// Original: `staff_is_loan_listed` (0x544590, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn staff_is_loan_listed(person: usize, club: usize) -> u32 {
+pub(crate) unsafe extern "C" fn staff_is_loan_listed(person: u32, club: u32) -> u32 {
     if person == 0 {
         return 0;
     }
@@ -7944,7 +7944,7 @@ pub(crate) unsafe extern "C" fn staff_is_loan_listed(person: usize, club: usize)
 /// Without a club, the contract's club (`exe::contract_manager_get_contract` on [`G_CONTRACT_MANAGER`], stored in
 /// [`G_CONTRACT_LOOKUP_RESULT`]; contract `club()` = id in table [`G_CLUB_TABLE`], 581 bytes per club).
 /// Original: `staff_is_listed_by_request` (0x544600, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn staff_is_listed_by_request(person: usize, club: usize) -> u32 {
+pub(crate) unsafe extern "C" fn staff_is_listed_by_request(person: u32, club: u32) -> u32 {
     if person == 0 {
         return 0;
     }
@@ -7955,7 +7955,7 @@ pub(crate) unsafe extern "C" fn staff_is_listed_by_request(person: usize, club: 
         if c.is_null() {
             return 0;
         }
-        let id = (c.club() as u32) as usize;
+        let id = (c.club() as u32) as u32;
         club = read_usize(G_CLUB_TABLE).wrapping_add(id.wrapping_mul(club::SIZE));
         if club == 0 {
             return 0;
@@ -7967,7 +7967,7 @@ pub(crate) unsafe extern "C" fn staff_is_listed_by_request(person: usize, club: 
 
 /// the 1 to 20 rating of 2 × the attribute byte + the player's current ability
 /// Original: `player_attribute_rating` (0x544380, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn player_attribute_rating(player: usize, value: u32) -> u32 {
+pub(crate) unsafe extern "C" fn player_attribute_rating(player: u32, value: u32) -> u32 {
     let ability = read_i16(player + 5) as i32;
     attribute_rating((ability + 2 * (value as u8 as i8 as i32)) as f64) as u32
 }
@@ -7980,14 +7980,14 @@ pub(crate) unsafe extern "C" fn player_attribute_rating(player: usize, value: u3
 /// [`KEY_CONTINENT_OCEANIA`] or [`KEY_CONTINENT_AFRICA`]; in the others, nation Spain, Germany or Portugal. Null club:
 /// the error box `Database.cpp 18170` and 0.
 /// Original: `database_club_has_reserve_squad` (0x542740, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn database_club_has_reserve_squad(club: usize) -> u32 {
+pub(crate) unsafe extern "C" fn database_club_has_reserve_squad(club: u32) -> u32 {
     let club = Club(club);
     if club.is_null() {
         database_error_box(0x46fa);
         return 0;
     }
-    let g = |a: usize| read_u32(a);
-    let gi = |a: usize| read_i32(a);
+    let g = |a: u32| read_u32(a);
+    let gi = |a: u32| read_i32(a);
     let id = gi(club.addr());
     if id >= gi(G_CLUB_COUNT).wrapping_sub(gi(G_NATION_COUNT)) {
         return 0; // national team
@@ -8026,7 +8026,7 @@ pub(crate) unsafe extern "C" fn database_club_has_reserve_squad(club: usize) -> 
 ///
 /// Only al is returned (callers use al).
 /// Original: `database_get_reputation_scope` (0x5408c0, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn database_get_reputation_scope(person: usize, who_ve: usize) -> u8 {
+pub(crate) unsafe extern "C" fn database_get_reputation_scope(person: u32, who_ve: u32) -> u8 {
     let who_ve = Staff(who_ve);
     let person = Staff(person);
     if who_ve.is_null() {
@@ -8080,7 +8080,7 @@ pub(crate) unsafe extern "C" fn database_get_reputation_scope(person: usize, who
 /// 4 → world, 2 → home, 0 → current, 3 → half the world + half the home, other → half the current + half the home
 /// (truncating divisions). Only ax is returned.
 /// Original: `database_get_staff_reputation_for_viewer` (0x5407e0, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn database_get_staff_reputation_for_viewer(person: usize, who_ve: usize, not_player: u32) -> u16 {
+pub(crate) unsafe extern "C" fn database_get_staff_reputation_for_viewer(person: u32, who_ve: u32, not_player: u32) -> u16 {
     let person = Staff(person);
     let e = exe::database_get_reputation_scope(person, who_ve);
     let (dados, atual) = if not_player != 0 {
@@ -8089,7 +8089,7 @@ pub(crate) unsafe extern "C" fn database_get_staff_reputation_for_viewer(person:
         (person.player().addr(), 9)
     };
     // r(0) atual, r(2) nacional, r(4) mundial
-    let r = |d: usize| read_i16(dados + atual + d) as i32;
+    let r = |d: u32| read_i16(dados + atual + d) as i32;
     (match e {
         4 => r(4),
         2 => r(0), // escopo 2: a atual
@@ -8108,9 +8108,9 @@ pub(crate) unsafe extern "C" fn database_get_staff_reputation_for_viewer(person:
 /// on [`G_CONTRACT_MANAGER`]) that started up to 1/1/1998 (Date `exe::date_date_549f70`; contract `date_started()` day,
 /// `date_started_year()` year).
 /// Original: `database_is_staff_foreign` (0x53d980, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn database_is_staff_foreign(person: usize, nation: usize, groups: u32) -> u32 {
+pub(crate) unsafe extern "C" fn database_is_staff_foreign(person: u32, nation: u32, groups: u32) -> u32 {
     let person = Staff(person);
-    let g = |a: usize| read_u32(a);
+    let g = |a: u32| read_u32(a);
     if nation == 0 {
         return 1;
     }
@@ -8168,7 +8168,7 @@ pub(crate) unsafe extern "C" fn database_is_staff_foreign(person: usize, nation:
 ///
 /// Null person: the error box `Database.cpp 12590` and 0xff. Only ax is returned (callers use al).
 /// Original: `database_get_staff_age` (0x53ab90, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn database_get_staff_age(person: usize, data: *const u16) -> u16 {
+pub(crate) unsafe extern "C" fn database_get_staff_age(person: u32, data: *const u16) -> u16 {
     let person = Staff(person);
     if person.is_null() {
         database_error_box(0x312e);
@@ -8192,9 +8192,9 @@ pub(crate) unsafe extern "C" fn database_get_staff_age(person: usize, data: *con
 
 /// whether the nation has free transfers: new FIFA rules, Brazil, or Europe except Poland, Turkey, Croatia and Russia
 /// Original: `nation_allows_free_transfers` (0x544670, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn nation_allows_free_transfers(nation: usize) -> u32 {
+pub(crate) unsafe extern "C" fn nation_allows_free_transfers(nation: u32) -> u32 {
     let nation = Nation(nation);
-    let g = |a: usize| read_u32(a);
+    let g = |a: u32| read_u32(a);
     if read_u8(G_FIFA_TRANSFER_RULES_IN_FORCE) == 1 {
         return 1;
     }
@@ -8219,9 +8219,9 @@ pub(crate) unsafe extern "C" fn nation_allows_free_transfers(nation: usize) -> u
 /// the continent [`KEY_CONTINENT_EUROPE`] in table [`G_CONTINENT_TABLE`], 198 bytes); in [`KEY_NATION_ITALY`],
 /// everyone; in Denmark, [`KEY_NATION_ICELAND`], Norway and [`KEY_NATION_LIECHTENSTEIN`].
 /// Original: `database_is_staff_eu_national` (0x53d740, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn database_is_staff_eu_national(person: usize, nation_of_club: usize) -> u32 {
+pub(crate) unsafe extern "C" fn database_is_staff_eu_national(person: u32, nation_of_club: u32) -> u32 {
     let person = Staff(person);
-    let g = |a: usize| read_u32(a);
+    let g = |a: u32| read_u32(a);
     let n = person.nation();
     if n.group_membership() == nation_group::EEC { return 1; } // EU nationality
     let id = g(n.addr());
@@ -8237,7 +8237,7 @@ pub(crate) unsafe extern "C" fn database_is_staff_eu_national(person: usize, nat
     }
     let c = g(nation_of_club);
     if c == g(KEY_NATION_GERMANY) {
-        let europa = read_usize(G_CONTINENT_TABLE).wrapping_add((g(KEY_CONTINENT_EUROPE) as usize).wrapping_mul(0xc6));
+        let europa = read_usize(G_CONTINENT_TABLE).wrapping_add((g(KEY_CONTINENT_EUROPE) as u32).wrapping_mul(0xc6));
         if n.continent() == europa {
             return 1;
         }
@@ -8257,7 +8257,7 @@ pub(crate) unsafe extern "C" fn database_is_staff_eu_national(person: usize, nat
 /// Without a club, the contract's club (`exe::contract_manager_get_contract` on [`G_CONTRACT_MANAGER`], stored in
 /// [`G_CONTRACT_LOOKUP_RESULT`]; contract `club()` = club id in table [`G_CLUB_TABLE`], 581 bytes per club).
 /// Original: `staff_is_transfer_listed_or_requested` (0x544520, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn staff_is_transfer_listed_or_requested(person: usize, club: usize) -> u32 {
+pub(crate) unsafe extern "C" fn staff_is_transfer_listed_or_requested(person: u32, club: u32) -> u32 {
     if person == 0 {
         return 0;
     }
@@ -8268,7 +8268,7 @@ pub(crate) unsafe extern "C" fn staff_is_transfer_listed_or_requested(person: us
         if c.is_null() {
             return 0;
         }
-        let id = (c.club() as u32) as usize;
+        let id = (c.club() as u32) as u32;
         club = read_usize(G_CLUB_TABLE).wrapping_add(id.wrapping_mul(club::SIZE));
         if club == 0 {
             return 0;
@@ -8303,7 +8303,7 @@ pub(crate) unsafe fn attribute_rating(v: f64) -> u8 {
 /// attribute out of range: the error box `Database.cpp 18684` (no person or attribute) or `18691` (no player) and
 /// 0xff. Only al is returned.
 /// Original: `staff_compute_player_attribute` (0x543540, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn staff_compute_player_attribute(person: usize, player: usize, attribute: u32) -> u8 {
+pub(crate) unsafe extern "C" fn staff_compute_player_attribute(person: u32, player: u32, attribute: u32) -> u8 {
     let player = PlayerSheet(player);
     let person = Staff(person);
     let a = attribute as u8 as i8;
@@ -8312,10 +8312,10 @@ pub(crate) unsafe extern "C" fn staff_compute_player_attribute(person: usize, pl
         return 0xff;
     }
     // simplification: the original pushes the whole register with the byte at the bottom; both only read the byte
-    let byte = |d: usize| read_i8(player.addr() + d) as u8;
+    let byte = |d: u32| read_i8(player.addr() + d) as u8;
     let ability = read_i16(player.addr() + 5) as i32;
-    let rating = |d: usize| attribute_rating((2 * read_i8(player.addr() + d) as i32 + ability) as f64);
-    let rating_h = |d: usize| attribute_rating(ability as f64 * read_f64(rdata::F64_0_1) + (2 * read_i8(player.addr() + d) as i32) as f64);
+    let rating = |d: u32| attribute_rating((2 * read_i8(player.addr() + d) as i32 + ability) as f64);
+    let rating_h = |d: u32| attribute_rating(ability as f64 * read_f64(rdata::F64_0_1) + (2 * read_i8(player.addr() + d) as i32) as f64);
     let goalkeeper = player.goalkeeper();
     match a {
         1 => byte(player_sheet::ACCELERATION),
@@ -8355,7 +8355,7 @@ pub(crate) unsafe extern "C" fn staff_compute_player_attribute(person: usize, pl
 /// a player attribute of the person, from the person's player data (`staff_compute_player_attribute`); null person
 /// or attribute outside 1..0x1f: the error box `Database.cpp 18454` and 0xff
 /// Original: `staff_get_player_attribute` (0x5431e0, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn staff_get_player_attribute(person: usize, attribute: u32) -> u8 {
+pub(crate) unsafe extern "C" fn staff_get_player_attribute(person: u32, attribute: u32) -> u8 {
     let person = Staff(person);
     let a = attribute as u8 as i8;
     if person.is_null() || !(1..=0x1f).contains(&a) {
@@ -8373,7 +8373,7 @@ pub(crate) unsafe extern "C" fn staff_get_player_attribute(person: usize, attrib
 /// from +0x5cb); called from this copy it runs on the private stack and the garbage written changes (proof of the save
 /// of the 219th batch). It came back with the new criterion.
 /// Original: `save_database_for_game` (0x524d30, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn save_database_for_game(save: usize, a4: u32, kind: u32) -> u32 {
+pub(crate) unsafe extern "C" fn save_database_for_game(save: u32, a4: u32, kind: u32) -> u32 {
     covered!("save write database");
     exe::save_database(save, 1, a4, kind)
 }
@@ -8383,7 +8383,7 @@ pub(crate) unsafe extern "C" fn save_database_for_game(save: usize, a4: u32, kin
 
 /// load_game_data step 2: load_database(save, shared, 1), the database read from the container
 /// Original: `load_database_from_stream` (0x524d10, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn load_database_from_stream(save: usize, shared: u32) -> u32 {
+pub(crate) unsafe extern "C" fn load_database_from_stream(save: u32, shared: u32) -> u32 {
     covered!("save load database");
     exe::load_database(save, shared, 1)
 }
@@ -8401,12 +8401,12 @@ pub(crate) unsafe extern "C" fn database_global_9b5984() -> u32 {
 }
 
 /// Appends the C string at `src` to the C string at `dst`.
-pub(crate) unsafe fn append_c_string(dst: usize, src: usize) {
+pub(crate) unsafe fn append_c_string(dst: u32, src: u32) {
     copy_c_string(dst + c_string_len(dst), src);
 }
 
 /// Like `compare_com_comentarios`, also comparing the `extra` regions (besides the RNG state).
-pub(crate) unsafe fn compare_with_commentary_at(extra: &[(usize, usize)], original: impl FnOnce(), rust: impl FnOnce(AddEventCall)) -> (bool, usize) {
+pub(crate) unsafe fn compare_with_commentary_at(extra: &[(u32, u32)], original: impl FnOnce(), rust: impl FnOnce(AddEventCall)) -> (bool, u32) {
     use std::sync::atomic::Ordering::Relaxed;
     // inside another comparison that is recording (a ported routine calls another that narrates, or a
     // tape recording is open): only the original runs, and its comments go into the outer recording
@@ -8442,7 +8442,7 @@ pub(crate) unsafe fn compare_with_commentary_at(extra: &[(usize, usize)], origin
         },
     );
     let n = tape_lock.borrow().len();
-    (igual && sequencia.get(), n)
+    (igual && sequencia.get(), n as u32)
 }
 
 pub(crate) fn same_arguments(a: &[u32; 7], b: &[u32; 7]) -> bool {
@@ -8462,8 +8462,8 @@ pub(crate) const MASK_6D6F70: [u32; 7] = [0xffff, u32::MAX, 0xff, 0xff, 0xff, 0x
 /// "youngest first"; the disassembly sorts the oldest first. Used by the squad numbers
 /// (`SQUAD_MANAGER::allocate_squad_number` and the squad number list of squad_manager.cpp).
 /// Original: `database_compare_staff_by_birth_date` (0x540130, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn database_compare_staff_by_birth_date(a: usize, b: usize) -> i32 {
-    let birth = |p: usize| {
+pub(crate) unsafe extern "C" fn database_compare_staff_by_birth_date(a: u32, b: u32) -> i32 {
+    let birth = |p: u32| {
         let s = Staff(read_usize(p));
         if s.is_null() { (40i16, 1972u16) } else { (s.date_of_birth(), s.date_of_birth_year()) } // the default Date
     };
@@ -8478,17 +8478,17 @@ pub(crate) unsafe extern "C" fn database_compare_staff_by_birth_date(a: usize, b
     let mut name_b = [0u8; 0x7d0];
     let (pa, pb) = (read_usize(a), read_usize(b));
     if pa != 0 {
-        exe::database_format_staff_name(pa, name_a.as_mut_ptr() as usize, 0x7d0, 4); // "surname, first name"
+        exe::database_format_staff_name(pa, name_a.as_mut_ptr() as u32, 0x7d0, 4); // "surname, first name"
     }
     if pb != 0 {
-        exe::database_format_staff_name(pb, name_b.as_mut_ptr() as usize, 0x7d0, 4);
+        exe::database_format_staff_name(pb, name_b.as_mut_ptr() as u32, 0x7d0, 4);
     }
     compare_text_nocase(name_a.as_ptr(), name_b.as_ptr())
 }
 
 /// Comparer for `database_compare_staff_by_birth_date`: the order of the original and of the copy.
-pub(crate) unsafe extern "C" fn compare_database_compare_staff_by_birth_date(a: usize, b: usize) -> i32 {
-    let r = original_fn::<unsafe extern "C" fn(usize, usize) -> i32>(IDX_DATABASE_COMPARE_STAFF_BY_BIRTH_DATE)(a, b);
+pub(crate) unsafe extern "C" fn compare_database_compare_staff_by_birth_date(a: u32, b: u32) -> i32 {
+    let r = original_fn::<unsafe extern "C" fn(u32, u32) -> i32>(IDX_DATABASE_COMPARE_STAFF_BY_BIRTH_DATE as u32)(a, b);
     let n = database_compare_staff_by_birth_date(a, b);
     SCOREBOARD.record(r == n, || format!("database_compare_staff_by_birth_date({:x}, {:x}) original={} rust={}", a, b, r, n));
     r
@@ -8503,16 +8503,16 @@ pub(crate) unsafe extern "C" fn compare_database_compare_staff_by_birth_date(a: 
 /// Original: `init_transfer_rule_change_date` (0x524cd0, Database.cpp, cdecl).
 pub(crate) unsafe extern "C" fn init_transfer_rule_change_date() {
     set_transfer_rule_change_date(G_TRANSFER_RULE_CHANGE_DATE);
-    exe::crt_atexit(0x524d00usize); // destroy_transfer_rule_change_date: an empty body
+    exe::crt_atexit(0x524d00u32); // destroy_transfer_rule_change_date: an empty body
 }
 
 /// Comparer for `init_transfer_rule_change_date`: the original runs (it registers the destructor once); the copy writes
 /// the date into a local and its 8 bytes are compared with the global's.
 pub(crate) unsafe extern "C" fn compare_init_transfer_rule_change_date() {
-    original_fn::<unsafe extern "C" fn()>(IDX_INIT_TRANSFER_RULE_CHANGE_DATE)();
+    original_fn::<unsafe extern "C" fn()>(IDX_INIT_TRANSFER_RULE_CHANGE_DATE as u32)();
     let mut copy = [0u16; 4];
-    set_transfer_rule_change_date(copy.as_mut_ptr() as usize);
-    let original: [u16; 4] = core::array::from_fn(|k| read_u16(G_TRANSFER_RULE_CHANGE_DATE + 2 * k));
+    set_transfer_rule_change_date(copy.as_mut_ptr() as u32);
+    let original: [u16; 4] = core::array::from_fn(|k| read_u16(G_TRANSFER_RULE_CHANGE_DATE + ((2 * k) as u32)));
     SCOREBOARD.record(copy == original, || format!("init_transfer_rule_change_date: original={:x?} rust={:x?}", original, copy));
 }
 
@@ -8525,7 +8525,7 @@ pub(crate) unsafe extern "C" fn compare_init_transfer_rule_change_date() {
 /// (`database_add_to_preference_list`). Used after the match (the media's ratings of a player, the fights and the
 /// reserves' complaints), by the injuries and the transfers.
 /// Original: `staff_add_disliked_staff` (0x547af0, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn staff_add_disliked_staff(person: usize, other: usize, force: u32) {
+pub(crate) unsafe extern "C" fn staff_add_disliked_staff(person: u32, other: u32, force: u32) {
     let person = Staff(person);
     if person.addr() == other || person.is_null() {
         return;
@@ -8540,8 +8540,8 @@ pub(crate) unsafe extern "C" fn staff_add_disliked_staff(person: usize, other: u
 
 /// Comparer for `staff_add_disliked_staff`: the favoured and disliked staff (24 bytes) and the random generator, side by
 /// side.
-pub(crate) unsafe extern "C" fn compare_staff_add_disliked_staff(person: usize, other: usize, force: u32) {
-    let o = original_fn::<unsafe extern "C" fn(usize, usize, u32)>(IDX_STAFF_ADD_DISLIKED_STAFF);
+pub(crate) unsafe extern "C" fn compare_staff_add_disliked_staff(person: u32, other: u32, force: u32) {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32, u32)>(IDX_STAFF_ADD_DISLIKED_STAFF as u32);
     let pref = if person != 0 { Staff(person).staff_preferences() } else { 0 };
     let reg = preference_regions(if pref != 0 { pref + preferences::STAFF_FAVOURITE_STAFF1 } else { 0 });
     let (_, _, same, mo, mr) = crate::comparison::side_by_side_light(&reg, || o(person, other, force),
@@ -8558,7 +8558,7 @@ pub(crate) unsafe extern "C" fn compare_staff_add_disliked_staff(person: usize, 
 /// among the favoured, as in the original); with no free slot, with `force`, a random slot (`random`, 3)
 /// (`database_add_to_preference_list`). Used after the match (the player pleased with his club) and by the transfers.
 /// Original: `staff_add_favoured_club` (0x547d90, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn staff_add_favoured_club(person: usize, club: usize, force: u32) {
+pub(crate) unsafe extern "C" fn staff_add_favoured_club(person: u32, club: u32, force: u32) {
     let person = Staff(person);
     let club = Club(club);
     if person.is_null() {
@@ -8574,8 +8574,8 @@ pub(crate) unsafe extern "C" fn staff_add_favoured_club(person: usize, club: usi
 
 /// Comparer for `staff_add_favoured_club`: the favoured and disliked clubs (24 bytes) and the random generator, side by
 /// side.
-pub(crate) unsafe extern "C" fn compare_staff_add_favoured_club(person: usize, club: usize, force: u32) {
-    let o = original_fn::<unsafe extern "C" fn(usize, usize, u32)>(IDX_STAFF_ADD_FAVOURED_CLUB);
+pub(crate) unsafe extern "C" fn compare_staff_add_favoured_club(person: u32, club: u32, force: u32) {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32, u32)>(IDX_STAFF_ADD_FAVOURED_CLUB as u32);
     let pref = if person != 0 { Staff(person).staff_preferences() } else { 0 };
     let reg = preference_regions(if pref != 0 { pref + preferences::STAFF_FAVOURITE_CLUBS1 } else { 0 });
     let (_, _, same, mo, mr) = crate::comparison::side_by_side_light(&reg, || o(person, club, force),
@@ -8594,9 +8594,9 @@ pub(crate) unsafe extern "C" fn compare_staff_add_favoured_club(person: usize, c
 /// English name (`nation_get_english_name` and its sisters build the 0x40-byte object with the row pointers at zero
 /// and keep it in [`G_ENGLISH_NAME_TABLES`]).
 /// Original: `eng_lng_load_tables` (0x544fc0, Database.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn eng_lng_load_tables(t: usize) -> u32 {
-    let path = exe::utils_build_file_path(0x987da0usize, 0x9b632cusize); // "CM3_TEMP", "eng.lng"
-    let file = exe::crt_fopen(path, 0x98f928usize); // "rb"
+pub(crate) unsafe extern "thiscall" fn eng_lng_load_tables(t: u32) -> u32 {
+    let path = exe::utils_build_file_path(0x987da0u32, 0x9b632cu32); // "CM3_TEMP", "eng.lng"
+    let file = exe::crt_fopen(path, 0x98f928u32); // "rb"
     if file == 0 {
         database_error_box(0x4dd2);
         return 0;
@@ -8628,19 +8628,19 @@ pub(crate) unsafe extern "thiscall" fn eng_lng_load_tables(t: usize) -> u32 {
 /// Comparer for `eng_lng_load_tables`: the original loads into the game's object; the copy loads into a local
 /// 0x40-byte object (row pointers at zero, as the callers build it). The answer, the header and each table's rows
 /// must match; then the copy's rows are freed (`eng_lng_free_tables`).
-pub(crate) unsafe extern "thiscall" fn compare_eng_lng_load_tables(t: usize) -> u32 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_ENG_LNG_LOAD_TABLES)(t);
+pub(crate) unsafe extern "thiscall" fn compare_eng_lng_load_tables(t: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_ENG_LNG_LOAD_TABLES as u32)(t);
     let mut copy = [0u8; 0x40];
-    let c = copy.as_mut_ptr() as usize;
+    let c = copy.as_mut_ptr() as u32;
     let n = eng_lng_load_tables(c);
-    let rows_equal = |count: usize, rows: usize, size: u32| {
+    let rows_equal = |count: u32, rows: u32, size: u32| {
         let (po, pc) = (read_usize(t + rows), read_usize(c + rows));
-        let len = read_u32(t + count).wrapping_mul(size) as usize;
+        let len = read_u32(t + count).wrapping_mul(size) as u32;
         (po == 0) == (pc == 0)
-            && (po == 0 || core::slice::from_raw_parts(po as *const u8, len) == core::slice::from_raw_parts(pc as *const u8, len))
+            && (po == 0 || core::slice::from_raw_parts(po as *const u8, len as usize) == core::slice::from_raw_parts(pc as *const u8, len as usize))
     };
     // without the file nothing is read: the game's header is still the garbage of `new`
-    let header_equal = r == 0 || (0..0x20).all(|k| read_u8(t + k) == copy[k]);
+    let header_equal = r == 0 || (0..0x20).all(|k| read_u8(t + k) == copy[k as usize]);
     let tables_equal = r == 0 || ENG_LNG_TABLES.iter().all(|&(count, rows, size)| rows_equal(count, rows, size));
     SCOREBOARD.record(r == n && header_equal && tables_equal,
         || format!("eng_lng_load_tables: original={} rust={} header {} tables {}", r, n, header_equal, tables_equal));
@@ -8650,14 +8650,14 @@ pub(crate) unsafe extern "thiscall" fn compare_eng_lng_load_tables(t: usize) -> 
 
 /// Writes the date the new transfer rules come into force (31 August 2001) into `date` (8 bytes, `Date::Date`
 /// `exe::date_date_549f70`(date, 31, 7, 2001, -1), months counted from 0).
-pub(crate) unsafe fn set_transfer_rule_change_date(date: usize) {
+pub(crate) unsafe fn set_transfer_rule_change_date(date: u32) {
     exe::date_date_549f70(date as *mut [u16; 4], 0x1f, 7, 0x7d1, u32::MAX); // 31 August 2001
 }
 
 /// True when the eng.lng header counts match the loaded tables: continents, nations, cities, stadiums and staff
 /// competitions one by one, and the club plus nation competitions against [`G_CLUB_COMP_COUNT`] − 127; the club
 /// count (+0) is not checked.
-pub(crate) unsafe fn eng_lng_counts_match(t: usize) -> bool {
+pub(crate) unsafe fn eng_lng_counts_match(t: u32) -> bool {
     read_u32(t + 4) == read_u32(G_CONTINENT_COUNT)
         && read_u32(t + english_name_tables::NATION_COUNT) == read_u32(G_NATION_COUNT)
         && read_u32(t + english_name_tables::CITY_COUNT) == read_u32(G_CITY_COUNT)
@@ -8668,7 +8668,7 @@ pub(crate) unsafe fn eng_lng_counts_match(t: usize) -> bool {
 
 /// The eight name tables of eng.lng in file order: (offset of the count in the header, offset of the row pointer in
 /// the table object, row size). The counts are the 8 header dwords at +0..+0x1c; the rows go to +0x20..+0x3c.
-pub(crate) const ENG_LNG_TABLES: [(usize, usize, u32); 8] = [
+pub(crate) const ENG_LNG_TABLES: [(u32, u32, u32); 8] = [
     (0x0, english_name_tables::CLUB_ROWS, 0x4f),        // clubs, 79 bytes
     (0x4, 0x24, 0xba),                                  // continents, 186 bytes
     (0x8, english_name_tables::NATION_COMP_ROWS, 0x53), // nation competitions, 83 bytes
@@ -8708,7 +8708,7 @@ pub(crate) unsafe extern "C" fn database_load_language_names(language: u32, two_
     let mut path = [0u8; 0x104];
     let bar: u8;
     if matches!(language, 0 | 1 | 11 | 12) {
-        copy_c_string(path.as_mut_ptr() as usize, exe::utils_build_file_path(0x987da0usize, LANGUAGE_FILES[0])); // "CM3_TEMP"
+        copy_c_string(path.as_mut_ptr() as u32, exe::utils_build_file_path(0x987da0u32, LANGUAGE_FILES[0])); // "CM3_TEMP"
         bar = (two_part_bar != 0) as u8;
         let t = read_usize(G_ENGLISH_NAME_TABLES);
         if t != 0 {
@@ -8718,7 +8718,7 @@ pub(crate) unsafe extern "C" fn database_load_language_names(language: u32, two_
             write_usize(G_ENGLISH_NAME_TABLES, 0);
         }
     } else {
-        let file = match LANGUAGE_FILES.get(language as usize) {
+        let file = match LANGUAGE_FILES.get(language as u32 as usize) {
             Some(&f) => f,
             None => {
                 covered!("sx08b_1 unknown language");
@@ -8727,54 +8727,54 @@ pub(crate) unsafe extern "C" fn database_load_language_names(language: u32, two_
             }
         };
         database_load_language_names(0, 1); // back to the English names first
-        copy_c_string(path.as_mut_ptr() as usize, exe::utils_build_file_path(0x987da0usize, file)); // "CM3_TEMP"
+        copy_c_string(path.as_mut_ptr() as u32, exe::utils_build_file_path(0x987da0u32, file)); // "CM3_TEMP"
         bar = 2;
     }
-    let langlib: unsafe extern "C" fn(usize, usize, ...) -> usize = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    let langlib: unsafe extern "C" fn(u32, u32, ...) -> u32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     let mut text = [0u8; 200];
-    langlib(text.as_mut_ptr() as usize, 0x9b62e8usize); // "Re-loading Database"
+    langlib(text.as_mut_ptr() as u32, 0x9b62e8u32); // "Re-loading Database"
     let total: u32 = if bar != 0 { 16 } else { 8 };
     let first: i32 = if bar >= 2 { 8 } else { 0 };
-    let step = |k: i32| exe::screenmanager_send_network_status_message(G_SCREEN_MANAGER, text.as_ptr() as usize, first + k, total, -1);
+    let step = |k: i32| exe::screenmanager_send_network_status_message(G_SCREEN_MANAGER, text.as_ptr() as u32, first + k, total, -1);
     if bar < 2 {
         step(0);
     }
-    let file = exe::crt_fopen(path.as_ptr() as usize, 0x98f928usize); // "rb"
+    let file = exe::crt_fopen(path.as_ptr() as u32, 0x98f928u32); // "rb"
     if file == 0 {
         database_error_box(0x1e48);
         return;
     }
     let big_endian = exe::utils_read_file_format_marker(file) == 0xf1fffff1;
     let mut header = [0u32; 8];
-    exe::crt_fread(header.as_mut_ptr() as usize, 0x20, 1, file);
+    exe::crt_fread(header.as_mut_ptr() as u32, 0x20, 1, file);
     if big_endian {
         for v in header.iter_mut() {
             *v = v.swap_bytes();
         }
     }
-    if !eng_lng_counts_match(header.as_ptr() as usize) {
+    if !eng_lng_counts_match(header.as_ptr() as u32) {
         exe::crt_fclose(file);
         // fix (DEFEITOS_DO_ORIGINAL 0x5339a0): the language file is another database's (an update of the community), and the English
         // names stay; the original stops at an error box (line 0x1e68)
         crate::registro::linha("fix 0x5339a0: the names of this language are another database's; the English ones stay");
         return;
     }
-    let count = |k: usize| header[k] as i32;
+    let count = |k: u32| header[k as usize] as i32;
     lng_load_club_names(file, count(0), language);
     step(1);
-    lng_for_each_row(file, count(1), 0xba, |k, row| lng_apply_continent_row(read_usize(G_CONTINENT_TABLE) + k as usize * 0xc6, row));
+    lng_for_each_row(file, count(1), 0xba, |k, row| lng_apply_continent_row(read_usize(G_CONTINENT_TABLE) + k as u32 * 0xc6, row));
     step(2);
     // the nation competitions sit right before the 127 reserve rows of the club competition table
     let nation_comps = count(2);
     lng_for_each_row(file, nation_comps, 0x53, |k, row| {
         let id = k - nation_comps - 0x7f + read_i32(G_CLUB_COMP_COUNT);
-        lng_apply_comp_row(read_usize(G_CLUB_COMP_TABLE).wrapping_add((id as usize).wrapping_mul(0x6b)), row);
+        lng_apply_comp_row(read_usize(G_CLUB_COMP_TABLE).wrapping_add((id as u32).wrapping_mul(0x6b)), row);
     });
     step(3);
-    lng_for_each_row(file, count(3), 0x6d, |k, row| lng_apply_nation_row(Nation(read_usize(G_NATION_TABLE) + k as usize * nation::SIZE), row));
+    lng_for_each_row(file, count(3), 0x6d, |k, row| lng_apply_nation_row(Nation(read_usize(G_NATION_TABLE) + k as u32 * nation::SIZE), row));
     step(4);
     lng_for_each_row(file, count(6), 0x34, |k, row| {
-        let s = read_usize(G_STADIUM_TABLE) + k as usize * stadium::SIZE;
+        let s = read_usize(G_STADIUM_TABLE) + k as u32 * stadium::SIZE;
         if read_u8(row) != 0 {
             lng_strncpy(s + stadium::NAME, row, 0x33);
         }
@@ -8783,7 +8783,7 @@ pub(crate) unsafe extern "C" fn database_load_language_names(language: u32, two_
     });
     step(5);
     lng_for_each_row(file, count(4), 0x34, |k, row| {
-        let c = read_usize(G_CITY_TABLE) + k as usize * 0x38; // city record, 56 bytes
+        let c = read_usize(G_CITY_TABLE) + k as u32 * 0x38; // city record, 56 bytes
         if read_u8(row) != 0 {
             lng_strncpy(c + 4, row, 0x1a); // name
         }
@@ -8792,13 +8792,13 @@ pub(crate) unsafe extern "C" fn database_load_language_names(language: u32, two_
     });
     step(6);
     lng_for_each_row(file, count(7), 0x4f, |k, row| {
-        let s = read_usize(G_STAFF_COMP_TABLE) + k as usize * 0x65; // staff competition record, 101 bytes
+        let s = read_usize(G_STAFF_COMP_TABLE) + k as u32 * 0x65; // staff competition record, 101 bytes
         lng_apply_named_row(s, row);
         lng_clamp_gender(s + competition::GENDER_NAME);
         lng_clamp_gender(s + competition::SHORT_GENDER_NAME);
     });
     step(7);
-    lng_for_each_row(file, count(5), 0x53, |k, row| lng_apply_comp_row(read_usize(G_CLUB_COMP_TABLE) + k as usize * 0x6b, row));
+    lng_for_each_row(file, count(5), 0x53, |k, row| lng_apply_comp_row(read_usize(G_CLUB_COMP_TABLE) + k as u32 * 0x6b, row));
     exe::crt_fclose(file);
     step(8);
     let pundits = read_usize(G_PUNDIT_LIST);
@@ -8821,7 +8821,7 @@ pub(crate) unsafe extern "C" fn database_load_language_names(language: u32, two_
 pub(crate) unsafe extern "C" fn compare_database_load_language_names(language: u32, two_part_bar: u32) {
     let before = lng_snapshot();
     let language_before = read_u32(G_DATABASE_NAMES_LANGUAGE);
-    original_fn::<unsafe extern "C" fn(u32, u32)>(IDX_DATABASE_LOAD_LANGUAGE_NAMES)(language, two_part_bar);
+    original_fn::<unsafe extern "C" fn(u32, u32)>(IDX_DATABASE_LOAD_LANGUAGE_NAMES as u32)(language, two_part_bar);
     let original = lng_snapshot();
     let (language_original, english_original, pundits_original) =
         (read_u32(G_DATABASE_NAMES_LANGUAGE), read_usize(G_ENGLISH_NAME_TABLES), read_usize(G_PUNDIT_LIST) != 0);
@@ -8841,12 +8841,12 @@ pub(crate) unsafe extern "C" fn compare_database_load_language_names(language: u
 }
 
 /// `strncpy(dst, src, n)` of the game's CRT (pads with NULs up to `n`).
-pub(crate) unsafe fn lng_strncpy(dst: usize, src: usize, n: u32) {
+pub(crate) unsafe fn lng_strncpy(dst: u32, src: u32, n: u32) {
     exe::at_9466d0(dst, src as *const u8, n);
 }
 
 /// A gender byte of the names: a value below 1 (signed, the "none" 0xff included) becomes 0.
-pub(crate) unsafe fn lng_clamp_gender(p: usize) {
+pub(crate) unsafe fn lng_clamp_gender(p: u32) {
     if read_i8(p) < 1 {
         write_u8(p, 0);
     }
@@ -8856,7 +8856,7 @@ pub(crate) unsafe fn lng_clamp_gender(p: usize) {
 /// GENDER_NAME +0x37, SHORT_NAME +0x38, its terminator +0x51, SHORT_GENDER_NAME +0x52) from a .lng row (name +0, gender
 /// +0x33, short name +0x34, short gender +0x4e): an empty name keeps the old one; the gender is always taken; an empty
 /// short name becomes the first 26 bytes of the name (terminated at +0x51) with the name's gender.
-pub(crate) unsafe fn lng_apply_named_row(rec: usize, row: usize) {
+pub(crate) unsafe fn lng_apply_named_row(rec: u32, row: u32) {
     if read_u8(row) != 0 {
         lng_strncpy(rec + competition::NAME, row, 0x33);
     }
@@ -8873,7 +8873,7 @@ pub(crate) unsafe fn lng_apply_named_row(rec: usize, row: usize) {
 
 /// A competition from a .lng row of 83 bytes: the names (`lng_apply_named_row`), the three-letter name (+0x53 from row
 /// +0x4f, when not empty) and both genders clamped.
-pub(crate) unsafe fn lng_apply_comp_row(comp: usize, row: usize) {
+pub(crate) unsafe fn lng_apply_comp_row(comp: u32, row: u32) {
     lng_apply_named_row(comp, row);
     if read_u8(row + lng_name_row::THREE_LETTER_NAME) != 0 {
         lng_strncpy(comp + competition::THREE_LETTER_NAME, row + lng_name_row::THREE_LETTER_NAME, 4); // three-letter name
@@ -8885,20 +8885,20 @@ pub(crate) unsafe fn lng_apply_comp_row(comp: usize, row: usize) {
 /// Reads `n` rows of `size` bytes from the .lng file and hands each (index, row) to `apply`: all at once into a
 /// `malloc` block, freed after; when `malloc` fails, one row at a time into a stack buffer (the original repeats each
 /// loop for that case).
-pub(crate) unsafe fn lng_for_each_row(file: usize, n: i32, size: u32, mut apply: impl FnMut(i32, usize)) {
+pub(crate) unsafe fn lng_for_each_row(file: u32, n: i32, size: u32, mut apply: impl FnMut(i32, u32)) {
     let rows = exe::crt_malloc((n as u32).wrapping_mul(size));
     if rows == 0 {
         covered!("sx08b_1 rows one by one");
         let mut row = [0u8; 0xba];
         for k in 0..n {
-            exe::crt_fread(row.as_mut_ptr() as usize, size, 1, file);
-            apply(k, row.as_ptr() as usize);
+            exe::crt_fread(row.as_mut_ptr() as u32, size, 1, file);
+            apply(k, row.as_ptr() as u32);
         }
         return;
     }
     exe::crt_fread(rows, size, n as u32, file);
     for k in 0..n {
-        apply(k, rows + k as usize * size as usize);
+        apply(k, rows + k as u32 * size as u32);
     }
     exe::crt_free(rows);
 }
@@ -8907,20 +8907,20 @@ pub(crate) unsafe fn lng_for_each_row(file: usize, n: i32, size: u32, mut apply:
 /// database cuts: club row → row of the file), club i takes file row index[i]: the whole block read, every club of the
 /// table; without the block, one `fseek` per club (to 0x20 + index[i] × 79) for the file's count of clubs, then to the
 /// end of the club rows. Without the index, club k takes file row k.
-pub(crate) unsafe fn lng_load_club_names(file: usize, n: i32, language: u32) {
+pub(crate) unsafe fn lng_load_club_names(file: u32, n: i32, language: u32) {
     let index = read_usize(G_CLUB_ENGLISH_NAME_INDEX_TABLE);
     if index == 0 {
-        lng_for_each_row(file, n, 0x4f, |k, row| lng_apply_club_row(language, k, club_at(k as isize), row));
+        lng_for_each_row(file, n, 0x4f, |k, row| lng_apply_club_row(language, k, club_at(k as i32), row));
         return;
     }
     covered!("sx08b_1 club names through the index");
-    let file_row = |i: i32| read_i32(index + 4 * i as usize);
+    let file_row = |i: i32| read_i32(index + 4 * i as u32);
     let rows = exe::crt_malloc((n as u32).wrapping_mul(0x4f));
     if rows != 0 {
         exe::crt_fread(rows, 0x4f, n as u32, file);
         let mut i = 0;
         while i < read_i32(G_CLUB_COUNT) {
-            lng_apply_club_row(language, i, club_at(i as isize), rows.wrapping_add((file_row(i) as usize).wrapping_mul(0x4f)));
+            lng_apply_club_row(language, i, club_at(i as i32), rows.wrapping_add((file_row(i) as u32).wrapping_mul(0x4f)));
             i += 1;
         }
         exe::crt_free(rows);
@@ -8929,8 +8929,8 @@ pub(crate) unsafe fn lng_load_club_names(file: usize, n: i32, language: u32) {
     let mut row = [0u8; 0x4f];
     for i in 0..n {
         exe::crt_fseek(file, file_row(i).wrapping_mul(0x4f).wrapping_add(0x20), 0);
-        exe::crt_fread(row.as_mut_ptr() as usize, 0x4f, 1, file);
-        lng_apply_club_row(language, i, club_at(i as isize), row.as_ptr() as usize);
+        exe::crt_fread(row.as_mut_ptr() as u32, 0x4f, 1, file);
+        lng_apply_club_row(language, i, club_at(i as i32), row.as_ptr() as u32);
     }
     exe::crt_fseek(file, n.wrapping_mul(0x4f).wrapping_add(0x20), 0);
 }
@@ -8938,7 +8938,7 @@ pub(crate) unsafe fn lng_load_club_names(file: usize, n: i32, language: u32) {
 /// A continent from a 186-byte row: name (+4, 26 bytes) when not empty, gender (+0x1e), the second name (+0x23, 26),
 /// the three-letter name (+0x1f, 4), the long name (+0x3d, 101), its gender (+0xa2), another name (+0xa3, 26) and its
 /// gender (+0xbd), each string only when not empty; the first gender clamped.
-pub(crate) unsafe fn lng_apply_continent_row(c: usize, row: usize) {
+pub(crate) unsafe fn lng_apply_continent_row(c: u32, row: u32) {
     if read_u8(row) != 0 {
         lng_strncpy(c + 4, row, 0x1a); // name
     }
@@ -8962,7 +8962,7 @@ pub(crate) unsafe fn lng_apply_continent_row(c: usize, row: usize) {
 
 /// A nation from a 109-byte row: the names (`lng_apply_named_row`), the three-letter name (+0x53 from row +0x4f) and
 /// the nationality (+0x57 from row +0x53), each when not empty; both genders clamped.
-pub(crate) unsafe fn lng_apply_nation_row(nat: Nation, row: usize) {
+pub(crate) unsafe fn lng_apply_nation_row(nat: Nation, row: u32) {
     let n = nat;
     lng_apply_named_row(n.addr(), row);
     if read_u8(row + lng_name_row::THREE_LETTER_NAME) != 0 {
@@ -8978,8 +8978,8 @@ pub(crate) unsafe fn lng_apply_nation_row(nat: Nation, row: usize) {
 /// A copy of the bytes of the seven name tables (empty for a table not allocated).
 pub(crate) unsafe fn lng_snapshot() -> Vec<Vec<u8>> {
     LNG_NAME_TABLES.iter().map(|&(table, count, size)| {
-        let (t, n) = (read_usize(table), read_i32(count).max(0) as usize);
-        if t == 0 { Vec::new() } else { core::slice::from_raw_parts(t as *const u8, n * size).to_vec() }
+        let (t, n) = (read_usize(table), read_i32(count).max(0) as u32);
+        if t == 0 { Vec::new() } else { core::slice::from_raw_parts(t as *const u8, (n * size) as usize).to_vec() }
     }).collect()
 }
 
@@ -9000,7 +9000,7 @@ pub(crate) unsafe fn lng_restore(s: &[Vec<u8>]) {
 /// theirs and get the name's gender only when the short name's first letter equals the name's and the row's short
 /// gender is 0xff ("none"), the row's short gender otherwise. Spanish names (language 5) turn a "none" gender into 1 and
 /// a "none" short gender into the gender; the other languages clamp both.
-pub(crate) unsafe fn lng_apply_club_row(language: u32, i: i32, club: Club, row: usize) {
+pub(crate) unsafe fn lng_apply_club_row(language: u32, i: i32, club: Club, row: u32) {
     let c = club;
     if read_u8(row + lng_name_row::SHORT_NAME) == 0 && read_u8(row) != 0 && lng_c_str(c.addr() + club::NAME) == lng_c_str(c.addr() + club::SHORT_NAME) && lng_c_str(row).len() < 0x1a {
         covered!("sx08b_1 club short name follows the name");
@@ -9038,12 +9038,12 @@ pub(crate) unsafe fn lng_apply_club_row(language: u32, i: i32, club: Club, row: 
 }
 
 /// The C string at `p` (up to its NUL).
-pub(crate) unsafe fn lng_c_str<'a>(p: usize) -> &'a [u8] {
+pub(crate) unsafe fn lng_c_str<'a>(p: u32) -> &'a [u8] {
     core::ffi::CStr::from_ptr(p as *const core::ffi::c_char).to_bytes()
 }
 
 /// The tables `database_load_language_names` rewrites: (table pointer, row count, record size).
-pub(crate) const LNG_NAME_TABLES: [(usize, usize, usize); 7] = [
+pub(crate) const LNG_NAME_TABLES: [(u32, u32, u32); 7] = [
     (G_CLUB_TABLE, G_CLUB_COUNT, club::SIZE),
     (G_CONTINENT_TABLE, G_CONTINENT_COUNT, 0xc6),
     (G_NATION_TABLE, G_NATION_COUNT, nation::SIZE),
@@ -9094,7 +9094,7 @@ pub(crate) unsafe extern "C" fn database_trim_staff_tables(size: u32) {
     let mut dest = read_usize(G_STAFF_TABLE);
     let mut p = dest;
     while p <= last {
-        let id = read_i32(p) as usize;
+        let id = read_i32(p) as u32;
         let row = if read_u8(p + staff::CLASSIFICATION) == 6 {
             0
         } else if trim_keeps_person(p, dest, size as u8, wide, keep_flags) {
@@ -9111,11 +9111,11 @@ pub(crate) unsafe extern "C" fn database_trim_staff_tables(size: u32) {
     let (kept, players, non_players, prefs) = trim_compact_staff(map);
     let virtual_staff = trim_resize_tables(size, read_i32(G_STAFF_COUNT), kept, players, non_players, prefs);
     for i in 0..10 {
-        let from = read_usize(G_NON_PLAYER_TABLE) + exe::utils_random(non_players) as usize * 0x44;
-        trim_copy_forward(read_usize(G_NON_PLAYER_TABLE) + (read_i32(G_NON_PLAYER_COUNT) - i - 1) as usize * 0x44, from, 0x44);
+        let from = read_usize(G_NON_PLAYER_TABLE) + exe::utils_random(non_players) as u32 * 0x44;
+        trim_copy_forward(read_usize(G_NON_PLAYER_TABLE) + (read_i32(G_NON_PLAYER_COUNT) - i - 1) as u32 * 0x44, from, 0x44);
     }
     exe::crt_operator_delete(map);
-    for k in 0..read_i32(G_NATION_COUNT).max(0) as usize {
+    for k in 0..read_i32(G_NATION_COUNT).max(0) as u32 {
         write_u32(read_usize(G_NATION_TABLE) + k * nation::SIZE + nation::NUMBER_STAFF, 0);
     }
     let mut i = 0;
@@ -9134,18 +9134,18 @@ pub(crate) unsafe extern "C" fn database_trim_staff_tables(size: u32) {
         row += 1;
     }
     trim_create_virtual_staff(virtual_staff);
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
     format(0xde1f64, 0x9b5a7c, read_i32(G_STAFF_COUNT), 0x52d); // "Staff table has %d(+%d Virtual) entries"
     format(0xde1f64, 0x9b5a60, read_i32(G_PLAYER_DATA_COUNT)); // "Player table has %d entries"
 }
 
 pub(crate) unsafe extern "C" fn compare_database_trim_staff_tables(size: u32) {
-    original_fn::<unsafe extern "C" fn(u32)>(IDX_DATABASE_TRIM_STAFF_TABLES)(size)
+    original_fn::<unsafe extern "C" fn(u32)>(IDX_DATABASE_TRIM_STAFF_TABLES as u32)(size)
 }
 
 /// Copies `bytes` bytes forward, a dword at a time and the rest a byte at a time (`rep movsd` then `movsw`/`movsb`):
 /// the original's record copies, whose source and destination may overlap.
-pub(crate) unsafe fn trim_copy_forward(dst: usize, src: usize, bytes: usize) {
+pub(crate) unsafe fn trim_copy_forward(dst: u32, src: u32, bytes: u32) {
     let mut k = 0;
     while k + 4 <= bytes {
         write_u32(dst + k, read_u32(src + k));
@@ -9158,8 +9158,8 @@ pub(crate) unsafe fn trim_copy_forward(dst: usize, src: usize, bytes: usize) {
 }
 
 /// The person record with id `id` (the staff table before the cut, `staff::SIZE` bytes each).
-pub(crate) unsafe fn trim_staff(id: i32) -> usize {
-    read_usize(G_STAFF_TABLE).wrapping_add((id as usize).wrapping_mul(staff::SIZE))
+pub(crate) unsafe fn trim_staff(id: i32) -> u32 {
+    read_usize(G_STAFF_TABLE).wrapping_add((id as u32).wrapping_mul(staff::SIZE))
 }
 
 /// The smaller databases (size not 1 or 2): each nation keeps its best non-players (up to weight × 10 / 15, by current
@@ -9167,7 +9167,7 @@ pub(crate) unsafe fn trim_staff(id: i32) -> usize {
 /// player sheet), the weight being the nation's reputation clamped to 5..15; those people are marked in `keep_flags`
 /// (one dword per person id). The per-nation lists (0x1c8 bytes each: 10 non-player ids, count, weakest slot, 100
 /// player ids, count, weakest slot) come from `calloc`; without them, the fatal Database.cpp box (line 0x2ad).
-pub(crate) unsafe fn trim_mark_best_staff_per_nation(keep_flags: usize, last: usize) {
+pub(crate) unsafe fn trim_mark_best_staff_per_nation(keep_flags: u32, last: u32) {
     let lists = exe::crt_calloc(read_u32(G_NATION_COUNT), 0x1c8);
     if lists == 0 {
         database_fatal_error(0x2ad);
@@ -9178,7 +9178,7 @@ pub(crate) unsafe fn trim_mark_best_staff_per_nation(keep_flags: usize, last: us
     while p <= last {
         let nation = read_usize(p + staff::NATION);
         if nation != 0 {
-            let l = lists + read_i32(nation) as usize * 0x1c8;
+            let l = lists + read_i32(nation) as u32 * 0x1c8;
             let kind = read_u8(p + staff::CLASSIFICATION);
             let non_player = read_usize(p + staff::NON_PLAYER);
             if (kind == 1 || kind == 3) && non_player != 0 {
@@ -9194,12 +9194,12 @@ pub(crate) unsafe fn trim_mark_best_staff_per_nation(keep_flags: usize, last: us
         }
         p += staff::SIZE;
     }
-    for k in 0..read_i32(G_NATION_COUNT).max(0) as usize {
+    for k in 0..read_i32(G_NATION_COUNT).max(0) as u32 {
         let l = lists + k * 0x1c8;
         for (ids, count) in [(l, l + trim_nation_list::NON_PLAYER_COUNT), (l + trim_nation_list::PLAYER_IDS, l + trim_nation_list::PLAYER_COUNT)] {
             let mut i = 0;
             while i < read_i32(count) {
-                write_u32(keep_flags + 4 * read_i32(ids + 4 * i as usize) as usize, 1);
+                write_u32(keep_flags + 4 * read_i32(ids + 4 * i as u32) as u32, 1);
                 i += 1;
             }
         }
@@ -9229,11 +9229,11 @@ pub(crate) unsafe fn trim_mark_best_staff_per_nation(keep_flags: usize, last: us
 ///
 /// Defect of the original: three tests read the nation and the player sheet of the `dest` row (a person already kept
 /// or about to be overwritten), not those of the person judged.
-pub(crate) unsafe fn trim_keeps_person(p: usize, dest: usize, size: u8, wide: bool, keep_flags: usize) -> bool {
+pub(crate) unsafe fn trim_keeps_person(p: u32, dest: u32, size: u8, wide: bool, keep_flags: u32) -> bool {
     let dest = Staff(dest);
     let p = Staff(p);
     let id = read_i32(p.addr());
-    if read_u32(keep_flags + 4 * id as usize) != 0 || id >= read_i32(G_STAFF_COUNT) - 16 {
+    if read_u32(keep_flags + 4 * id as u32) != 0 || id >= read_i32(G_STAFF_COUNT) - 16 {
         return true;
     }
     if p.first_name() != 0 && p.second_name() != 0
@@ -9243,7 +9243,7 @@ pub(crate) unsafe fn trim_keeps_person(p: usize, dest: usize, size: u8, wide: bo
         return true;
     }
     let random = |n: i32| exe::utils_random(n);
-    let selected = |n: usize| n != 0 && read_u8(n + nation::LEAGUE_SELECTED) != 0;
+    let selected = |n: u32| n != 0 && read_u8(n + nation::LEAGUE_SELECTED) != 0;
     let nation = p.nation().addr();
     let second_nation = p.second_nation().addr();
     let club = p.club_job();
@@ -9279,9 +9279,9 @@ pub(crate) unsafe fn trim_keeps_person(p: usize, dest: usize, size: u8, wide: bo
     let kind = p.classification();
     let non_player = p.non_player().addr();
     let player = p.player();
-    let np_at_least = |o: usize, v: i16| (kind == 1 || kind == 3) && non_player != 0 && read_i16(non_player + o) >= v;
-    let pl_at_least = |o: usize, v: i16| (kind == 2 || kind == 3) && !player.is_null() && read_i16(player.addr() + o) >= v;
-    let unknown = |a: usize| matches!(read_i16(a), -1 | -2); // potential not set
+    let np_at_least = |o: u32, v: i16| (kind == 1 || kind == 3) && non_player != 0 && read_i16(non_player + o) >= v;
+    let pl_at_least = |o: u32, v: i16| (kind == 2 || kind == 3) && !player.is_null() && read_i16(player.addr() + o) >= v;
+    let unknown = |a: u32| matches!(read_i16(a), -1 | -2); // potential not set
     if p.int_apps() != 0 {
         if !wide {
             return true;
@@ -9349,16 +9349,16 @@ pub(crate) unsafe fn trim_keeps_person(p: usize, dest: usize, size: u8, wide: bo
 /// non-players' 8 staff links (+0x23..+0x3f); the preferences' 6 staff links (+0x1c..+0x30); the staff history's
 /// person (+4). The staff competition history keeps ids (+0x12, +0x22, +0x32): the id at the new row, −1 when negative
 /// or cut.
-pub(crate) unsafe fn trim_remap_staff_links(map: usize) {
-    let remap = |a: usize| {
+pub(crate) unsafe fn trim_remap_staff_links(map: u32) {
+    let remap = |a: u32| {
         let s = read_usize(a);
-        write_usize(a, if s == 0 { 0 } else { read_usize(map + 4 * read_i32(s) as usize) });
+        write_usize(a, if s == 0 { 0 } else { read_usize(map + 4 * read_i32(s) as u32) });
     };
-    let each = |table: usize, count: usize, size: usize, fields: &[usize]| {
+    let each = |table: u32, count: u32, size: u32, fields: &[u32]| {
         let mut i = 0;
         while i < read_i32(count) {
             for &f in fields {
-                remap(read_usize(table) + i as usize * size + f);
+                remap(read_usize(table) + i as u32 * size + f);
             }
             i += 1;
         }
@@ -9375,9 +9375,9 @@ pub(crate) unsafe fn trim_remap_staff_links(map: usize) {
     let mut i = 0;
     while i < read_i32(G_STAFF_COMP_HISTORY_COUNT) {
         for f in [0x12, 0x22, 0x32] { // winner ids
-            let a = read_usize(G_STAFF_COMP_HISTORY_TABLE) + i as usize * 0x3a + f;
+            let a = read_usize(G_STAFF_COMP_HISTORY_TABLE) + i as u32 * 0x3a + f;
             let id = read_i32(a);
-            let row = if id < 0 { 0 } else { read_usize(map + 4 * id as usize) };
+            let row = if id < 0 { 0 } else { read_usize(map + 4 * id as u32) };
             write_i32(a, if row == 0 { -1 } else { read_i32(row) });
         }
         i += 1;
@@ -9387,13 +9387,13 @@ pub(crate) unsafe fn trim_remap_staff_links(map: usize) {
 /// Moves each kept person to its new row (`map[id]`) with the new id, and its player sheet, non-player sheet and
 /// preferences to the next rows of their tables (each with its new id, the person pointing at it). Returns the new
 /// counts: (staff, players, non-players, preferences).
-pub(crate) unsafe fn trim_compact_staff(map: usize) -> (i32, i32, i32, i32) {
+pub(crate) unsafe fn trim_compact_staff(map: u32) -> (i32, i32, i32, i32) {
     let (mut kept, mut players, mut non_players, mut prefs) = (0, 0, 0, 0);
     let (mut player_row, mut non_player_row, mut prefs_row) =
         (read_usize(G_PLAYER_DATA_TABLE), read_usize(G_NON_PLAYER_TABLE), read_usize(G_PREFERENCES_TABLE));
     let mut k = 0;
     while k < read_i32(G_STAFF_COUNT) {
-        let dest = read_usize(map + 4 * k as usize);
+        let dest = read_usize(map + 4 * k as u32);
         if dest != 0 {
             trim_copy_forward(dest, trim_staff(k), staff::SIZE);
             write_i32(dest, kept);
@@ -9435,12 +9435,12 @@ pub(crate) unsafe fn trim_resize_tables(size: u32, old_count: i32, kept: i32, pl
     write_i32(G_STAFF_COUNT, kept + virtual_staff);
     write_i32(0xae2370, virtual_staff + prefs); // preferences count
     write_i32(G_NON_PLAYER_COUNT, non_players + 10);
-    let count = |g: usize| read_i32(g) as u32;
+    let count = |g: u32| read_i32(g) as u32;
     // performance (branch desempenho): the rows of the matches played at once kept too, when the table had them (a
     // shrink stays in place; a table that would grow is left as the original sizes it)
-    let rows = |table: usize, n: u32, size: u32| {
+    let rows = |table: u32, n: u32, size: u32| {
         let with = (n + 0x52d + PARALLEL_VIRTUAL_ROWS as u32).wrapping_mul(size);
-        if with as usize <= crate::vc6crt::msize(read_usize(table)) { with } else { (n + 0x52d).wrapping_mul(size) }
+        if with as u32 <= crate::vc6crt::msize(read_usize(table)) { with } else { (n + 0x52d).wrapping_mul(size) }
     };
     let moved = [
         (G_STAFF_TABLE, exe::crt_realloc(read_usize(G_STAFF_TABLE), rows(G_STAFF_TABLE, count(G_STAFF_COUNT), staff::SIZE as u32))),
@@ -9465,7 +9465,7 @@ pub(crate) unsafe fn trim_resize_tables(size: u32, old_count: i32, kept: i32, pl
 pub(crate) unsafe fn trim_create_virtual_staff(virtual_staff: i32) {
     let count = read_i32(G_STAFF_COUNT);
     let mut temp = [0u8; 8];
-    let set_date = |field: usize, date: usize, temp: &mut [u8; 8]| { exe::date_operator_3d(field, temp.as_mut_ptr() as usize, date); };
+    let set_date = |field: u32, date: u32, temp: &mut [u8; 8]| { exe::date_operator_3d(field, temp.as_mut_ptr() as u32, date); };
     for j in 0..virtual_staff {
         let row = count - j - 0x11;
         let s = Staff(trim_staff(row));
@@ -9476,7 +9476,7 @@ pub(crate) unsafe fn trim_create_virtual_staff(virtual_staff: i32) {
         s.set_year_of_birth(0x7be);
         let day = ((exe::crt_rand() as i64 * 0x16d) / 0x8000) as u32;
         let mut birth = [0u8; 8];
-        let d = exe::new_date(birth.as_mut_ptr() as usize, day, 0x7be);
+        let d = exe::new_date(birth.as_mut_ptr() as u32, day, 0x7be);
         set_date(s.addr() + staff::DATE_OF_BIRTH, d, &mut temp);
         let nation = Nation(loop {
             let n = read_usize(trim_staff(exe::utils_random(read_i32(G_STAFF_COUNT) - virtual_staff - 0x10)) + staff::NATION);
@@ -9491,9 +9491,9 @@ pub(crate) unsafe fn trim_create_virtual_staff(virtual_staff: i32) {
         s.set_int_goals(0);
         write_u32(s.addr() + staff::NATIONAL_JOB, 0);
         s.set_job_for_nation(0);
-        let mut default_date = |field: usize| {
+        let mut default_date = |field: u32| {
             let mut default = [0u8; 8];
-            let d = exe::date_date_54a110(default.as_mut_ptr() as usize);
+            let d = exe::date_date_54a110(default.as_mut_ptr() as u32);
             set_date(s.addr() + field, d, &mut temp);
         };
         default_date(staff::DATE_JOINED_NATION);
@@ -9502,18 +9502,18 @@ pub(crate) unsafe fn trim_create_virtual_staff(virtual_staff: i32) {
         s.set_job_for_club(0xb);
         default_date(staff::DATE_JOINED_CLUB);
         default_date(staff::DATE_EXPIRES_CLUB);
-        s.set_wage((0) as usize);
-        s.set_value((0) as usize);
+        s.set_wage((0) as u32);
+        s.set_value((0) as u32);
         for f in staff::ADAPTABILITY..=staff::TEMPERAMENT {
             write_u8(s.addr() + f, 0);
         }
         s.set_playing_squad(2);
         s.set_classification(2);
         write_u8(s.addr() + staff::CLUB_VALUATION, 0); // the byte after the classification
-        let player = PlayerSheet(read_usize(G_PLAYER_DATA_TABLE) + (read_i32(G_PLAYER_DATA_COUNT) - j - 1) as usize * 0x46);
+        let player = PlayerSheet(read_usize(G_PLAYER_DATA_TABLE) + (read_i32(G_PLAYER_DATA_COUNT) - j - 1) as u32 * 0x46);
         write_usize(s.addr() + staff::PLAYER, player.addr());
         let prefs_id = read_i32(0xae2370) - j - 1; // preferences count
-        let prefs = read_usize(G_PREFERENCES_TABLE) + prefs_id as usize * 0x34;
+        let prefs = read_usize(G_PREFERENCES_TABLE) + prefs_id as u32 * 0x34;
         write_u32(s.addr() + staff::NON_PLAYER, 0);
         s.set_staff_preferences(prefs);
         s.set_squad_selected_for(0);
@@ -9521,10 +9521,10 @@ pub(crate) unsafe fn trim_create_virtual_staff(virtual_staff: i32) {
         write_u32(prefs + preferences::STAFF_FAVOURITE_CLUBS1, 0);
         if exe::utils_random(10) == 0 {
             covered!("sx08b_2 virtual staff favourite club");
-            let mut best = 0usize;
+            let mut best = 0u32;
             for _ in 0..0x32 {
-                let c = club_at(exe::utils_random(read_i32(G_CLUB_COUNT)) as isize).addr();
-                let strength = |c: usize| read_i16(c + club::REPUTATION) as i32 + read_i32(c + club::ATTENDANCE);
+                let c = club_at(exe::utils_random(read_i32(G_CLUB_COUNT)) as i32).addr();
+                let strength = |c: u32| read_i16(c + club::REPUTATION) as i32 + read_i32(c + club::ATTENDANCE);
                 if read_usize(c + club::NATION) == s.nation().addr() && (best == 0 || strength(c) > strength(best)) {
                     best = c;
                 }
@@ -9549,7 +9549,7 @@ pub(crate) unsafe fn trim_create_virtual_staff(virtual_staff: i32) {
 }
 
 /// The nation's reputation (+0x8e) clamped to 5..15, the size of its lists of best staff.
-pub(crate) unsafe fn trim_nation_weight(nation: usize) -> i32 {
+pub(crate) unsafe fn trim_nation_weight(nation: u32) -> i32 {
     let nation = Nation(nation);
     let r = nation.reputation();
     if r <= 5 { 5 } else if r as i32 >= 15 { 15 } else { r as i32 }
@@ -9559,19 +9559,19 @@ pub(crate) unsafe fn trim_nation_weight(nation: usize) -> i32 {
 /// has room (`cap`), the person goes in, and becomes the weakest when the list was empty or the person is weaker than
 /// the weakest; when full, a person stronger than the weakest takes the weakest's slot and the weakest is searched
 /// again from the start. `own` is the person's rating and `ability(id)` that of a listed person (signed).
-pub(crate) unsafe fn trim_offer_to_list(list: usize, count_at: usize, weakest_at: usize, cap: i32, id: i32, own: i16, ability: impl Fn(i32) -> i16) {
+pub(crate) unsafe fn trim_offer_to_list(list: u32, count_at: u32, weakest_at: u32, cap: i32, id: i32, own: i16, ability: impl Fn(i32) -> i16) {
     let n = read_i32(count_at);
-    let weakest = || ability(read_i32(list + 4 * read_i32(weakest_at) as usize));
+    let weakest = || ability(read_i32(list + 4 * read_i32(weakest_at) as u32));
     if n < cap {
-        write_i32(list + 4 * n as usize, id);
+        write_i32(list + 4 * n as u32, id);
         if n == 0 || own < weakest() {
             write_i32(weakest_at, n);
         }
         write_i32(count_at, n + 1);
     } else if weakest() < own {
-        write_i32(list + 4 * read_i32(weakest_at) as usize, id);
+        write_i32(list + 4 * read_i32(weakest_at) as u32, id);
         for k in 0..n {
-            if k == 0 || ability(read_i32(list + 4 * k as usize)) < weakest() {
+            if k == 0 || ability(read_i32(list + 4 * k as u32)) < weakest() {
                 write_i32(weakest_at, k);
             }
         }
@@ -9579,9 +9579,9 @@ pub(crate) unsafe fn trim_offer_to_list(list: usize, count_at: usize, weakest_at
 }
 
 /// True when the person's first and second names are those of `first` and `second` (C strings in the exe).
-pub(crate) unsafe fn trim_has_names(p: usize, first: usize, second: usize) -> bool {
+pub(crate) unsafe fn trim_has_names(p: u32, first: u32, second: u32) -> bool {
     let p = Staff(p);
-    let s = |a: usize| core::ffi::CStr::from_ptr(a as *const core::ffi::c_char).to_bytes();
+    let s = |a: u32| core::ffi::CStr::from_ptr(a as *const core::ffi::c_char).to_bytes();
     s(p.first_name()) == s(first) && s(p.second_name()) == s(second)
 }
 
@@ -9611,11 +9611,11 @@ pub(crate) unsafe fn trim_has_names(p: usize, first: usize, second: usize) -> bo
 /// an unset local (the copy then keeps the name); a failed write of the index.dat entries closes the file twice (the
 /// copy closes it once); the temporary folder is copied into a 260-byte local without a bound (the copy cuts it).
 /// Original: `save_database` (0x52dad0, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn save_database(folder: usize, use_zip: i32, zip_a: u32, zip_b: u32) -> u32 {
+pub(crate) unsafe extern "C" fn save_database(folder: u32, use_zip: i32, zip_a: u32, zip_b: u32) -> u32 {
     covered!("rxdb_1 save database");
-    let langlib: unsafe extern "C" fn(usize, usize, ...) -> usize = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    let langlib: unsafe extern "C" fn(u32, u32, ...) -> u32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     let mut text = [0u8; 0x68];
-    let text = text.as_mut_ptr() as usize;
+    let text = text.as_mut_ptr() as u32;
     langlib(text, DATABASE_SAVE_PROGRESS_TEXT);
     let progress = |step: i32| exe::screenmanager_send_network_status_message(G_SCREEN_MANAGER, text, step, DATABASE_SAVE_STEPS, -1);
     progress(0);
@@ -9624,7 +9624,7 @@ pub(crate) unsafe extern "C" fn save_database(folder: usize, use_zip: i32, zip_a
     }
     let mut out = DatabaseSaveOutput {
         folder, use_zip, zip_a, zip_b,
-        entries: [0; DATABASE_SAVE_INDEX_SLOTS * DATABASE_SAVE_ENTRY_SIZE],
+        entries: [0; (DATABASE_SAVE_INDEX_SLOTS * DATABASE_SAVE_ENTRY_SIZE) as usize],
         used: 0,
         staff_slot: None,
     };
@@ -9656,8 +9656,8 @@ pub(crate) unsafe extern "C" fn save_database(folder: usize, use_zip: i32, zip_a
 }
 
 /// Comparer: writing the database twice would put every table twice into the container.
-pub(crate) unsafe extern "C" fn compare_save_database(folder: usize, use_zip: i32, zip_a: u32, zip_b: u32) -> u32 {
-    original_fn::<unsafe extern "C" fn(usize, i32, u32, u32) -> u32>(IDX_SAVE_DATABASE)(folder, use_zip, zip_a, zip_b) // simplification: original only
+pub(crate) unsafe extern "C" fn compare_save_database(folder: u32, use_zip: i32, zip_a: u32, zip_b: u32) -> u32 {
+    original_fn::<unsafe extern "C" fn(u32, i32, u32, u32) -> u32>(IDX_SAVE_DATABASE as u32)(folder, use_zip, zip_a, zip_b) // simplification: original only
 }
 
 /// Turns every pointer field of the database back into the id of the record it points to (the id at +0, or at
@@ -9665,7 +9665,7 @@ pub(crate) unsafe extern "C" fn compare_save_database(folder: usize, use_zip: i3
 pub(crate) unsafe fn database_save_pointers_to_ids() {
     covered!("rxdb_1 database pointers to ids");
     for &(table, count, size, fields) in DATABASE_SAVE_LINKED_TABLES.iter() {
-        for i in 0..read_i32(count).max(0) as usize {
+        for i in 0..read_i32(count).max(0) as u32 {
             let record = read_usize(table) + i * size;
             for &(offset, slots, id_at) in fields {
                 for k in 0..slots {
@@ -9684,7 +9684,7 @@ pub(crate) unsafe fn database_save_table(t: &DatabaseSaveTable, out: &mut Databa
     let found = database_save_find_entry(t.ids);
     let slot = out.used;
     if let Some(k) = found {
-        core::ptr::copy((DATABASE_SAVE_INDEX_ENTRIES + k * DATABASE_SAVE_ENTRY_SIZE) as *const u8, out.entry(slot) as *mut u8, DATABASE_SAVE_ENTRY_SIZE);
+        core::ptr::copy((DATABASE_SAVE_INDEX_ENTRIES + k * DATABASE_SAVE_ENTRY_SIZE) as *const u8, out.entry(slot) as *mut u8, DATABASE_SAVE_ENTRY_SIZE as usize);
         if t.kind == DatabaseSaveKind::Staff {
             out.staff_slot = Some(slot);
         }
@@ -9692,7 +9692,7 @@ pub(crate) unsafe fn database_save_table(t: &DatabaseSaveTable, out: &mut Databa
     if read_usize(t.table) != 0 {
         match found {
             None => {
-                let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+                let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
                 format(0xde1f64, t.no_entry_text, DATABASE_SAVE_INDEX_DAT);
                 database_error_box(t.line);
             }
@@ -9722,13 +9722,13 @@ pub(crate) unsafe fn database_save_index(out: &mut DatabaseSaveOutput) -> Result
         return Err(());
     }
     let one = 1u8;
-    out.write(&one as *const u8 as usize, 1, 1, f);
-    let tail = [0u8; DATABASE_SAVE_INDEX_TAIL];
-    out.write(tail.as_ptr() as usize, DATABASE_SAVE_INDEX_TAIL as u32, 1, f);
+    out.write(&one as *const u8 as u32, 1, 1, f);
+    let tail = [0u8; DATABASE_SAVE_INDEX_TAIL as usize];
+    out.write(tail.as_ptr() as u32, DATABASE_SAVE_INDEX_TAIL as u32, 1, f);
     let english = read_usize(G_CLUB_ENGLISH_NAME_INDEX_TABLE);
     if english == 0 {
         let none = -1i32;
-        out.write(&none as *const i32 as usize, 4, 1, f);
+        out.write(&none as *const i32 as u32, 4, 1, f);
     } else {
         out.write(G_CLUB_COUNT, 4, 1, f);
         out.write(english, (read_i32(G_CLUB_COUNT) as u32).wrapping_mul(4), 1, f);
@@ -9742,20 +9742,20 @@ pub(crate) unsafe fn database_save_index(out: &mut DatabaseSaveOutput) -> Result
 pub(crate) unsafe fn database_save_language_files(out: &DatabaseSaveOutput) {
     let path = exe::utils_build_file_path(DATABASE_SAVE_TEMP_KEY, DATABASE_SAVE_EMPTY_TEXT);
     let mut folder = [0u8; 0x104];
-    let n = c_string_len(path).min(folder.len() - 1);
-    core::ptr::copy(path as *const u8, folder.as_mut_ptr(), n);
+    let n = c_string_len(path).min((folder.len() - 1) as u32);
+    core::ptr::copy(path as *const u8, folder.as_mut_ptr(), n as usize);
     exe::zadd_matching_files(out.folder as *const u8, folder.as_ptr(), DATABASE_SAVE_LNG_PATTERN, out.zip_a, out.zip_b);
 }
 
 /// The slot of the first index.dat entry of the database with one of `ids`.
-pub(crate) unsafe fn database_save_find_entry(ids: &[i32]) -> Option<usize> {
+pub(crate) unsafe fn database_save_find_entry(ids: &[i32]) -> Option<u32> {
     (0..DATABASE_SAVE_INDEX_SLOTS)
         .find(|&k| ids.contains(&read_i32(DATABASE_SAVE_INDEX_ENTRIES + k * DATABASE_SAVE_ENTRY_SIZE + DATABASE_SAVE_ENTRY_TABLE_ID)))
 }
 
 /// Opens the file of a table (its own one when it shares the staff's), fills its entry (count, start, version) and
 /// writes the records. Err when the file did not open or the writer failed (the file closed).
-pub(crate) unsafe fn database_save_table_file(t: &DatabaseSaveTable, out: &mut DatabaseSaveOutput, slot: usize) -> Result<(), ()> {
+pub(crate) unsafe fn database_save_table_file(t: &DatabaseSaveTable, out: &mut DatabaseSaveOutput, slot: u32) -> Result<(), ()> {
     let entry = out.entry(slot);
     if let DatabaseSaveKind::OwnFile(name, _) = t.kind {
         if let Some(staff) = out.staff_slot {
@@ -9775,7 +9775,7 @@ pub(crate) unsafe fn database_save_table_file(t: &DatabaseSaveTable, out: &mut D
                 write_i32(entry + DATABASE_SAVE_ENTRY_TABLE_ID, id);
             }
             if out.use_zip != 0 {
-                let ztell: unsafe extern "C" fn(usize) -> i32 = core::mem::transmute(FN_DATABASE_SAVE_ZTELL);
+                let ztell: unsafe extern "C" fn(u32) -> i32 = core::mem::transmute(FN_DATABASE_SAVE_ZTELL as usize);
                 ztell(f)
             } else {
                 exe::crt_ftell(f)
@@ -9791,7 +9791,7 @@ pub(crate) unsafe fn database_save_table_file(t: &DatabaseSaveTable, out: &mut D
     let reserve = read_i32(DATABASE_SAVE_RESERVE_COMP_COUNT);
     if written && t.kind == DatabaseSaveKind::NationComps && reserve >= 1 {
         // the reserve competition rows, at the end of the club competition table
-        let first = read_i32(G_CLUB_COMP_COUNT).wrapping_sub(reserve) as usize;
+        let first = read_i32(G_CLUB_COMP_COUNT).wrapping_sub(reserve) as u32;
         written = db_files_write_comps(f, out.use_zip, read_usize(G_CLUB_COMP_TABLE).wrapping_add(first.wrapping_mul(DATABASE_SAVE_COMP_SIZE)), reserve as u32) != 0;
     }
     out.close(f);
@@ -9799,48 +9799,48 @@ pub(crate) unsafe fn database_save_table_file(t: &DatabaseSaveTable, out: &mut D
 }
 
 /// True when the C strings at `a` and `b` are equal.
-pub(crate) unsafe fn database_save_same_name(a: usize, b: usize) -> bool {
+pub(crate) unsafe fn database_save_same_name(a: u32, b: u32) -> bool {
     let n = c_string_len(a);
     n == c_string_len(b) && (0..n).all(|k| read_u8(a + k) == read_u8(b + k))
 }
 
 /// `g_index_dat_entries`: the 22 index.dat entries as the database loaded them (67 bytes each).
-pub(crate) const DATABASE_SAVE_INDEX_ENTRIES: usize = 0xae1a80;
+pub(crate) const DATABASE_SAVE_INDEX_ENTRIES: u32 = 0xae1a80;
 
 /// index.dat entry: the table id (4 bytes).
-pub(crate) const DATABASE_SAVE_ENTRY_TABLE_ID: usize = 0x33;
+pub(crate) const DATABASE_SAVE_ENTRY_TABLE_ID: u32 = 0x33;
 
 /// index.dat entry: where the table starts in its file (4 bytes).
-pub(crate) const DATABASE_SAVE_ENTRY_OFFSET: usize = 0x3b;
+pub(crate) const DATABASE_SAVE_ENTRY_OFFSET: u32 = 0x3b;
 
 /// The bytes after the entries in index.dat (the original writes 460 bytes of its own stack there, never set).
-pub(crate) const DATABASE_SAVE_INDEX_TAIL: usize = 0x1cc;
+pub(crate) const DATABASE_SAVE_INDEX_TAIL: u32 = 0x1cc;
 
 /// `g_reserve_manager_row_count`, written into the index.dat header.
-pub(crate) const DATABASE_SAVE_RESERVE_MANAGER_COUNT: usize = 0xae2348;
+pub(crate) const DATABASE_SAVE_RESERVE_MANAGER_COUNT: u32 = 0xae2348;
 
 /// "index.dat".
-pub(crate) const DATABASE_SAVE_INDEX_DAT: usize = 0x9b5c48;
+pub(crate) const DATABASE_SAVE_INDEX_DAT: u32 = 0x9b5c48;
 
 /// "Saving database" (the progress text, through the language library).
-pub(crate) const DATABASE_SAVE_PROGRESS_TEXT: usize = 0x9b604c;
+pub(crate) const DATABASE_SAVE_PROGRESS_TEXT: u32 = 0x9b604c;
 
 /// The progress steps: 0 at the start, one per table (1..22) and index.dat (23).
 pub(crate) const DATABASE_SAVE_STEPS: u32 = 0x18;
 
 /// "CM3_TEMP" and "": the temporary folder where the language files are.
-pub(crate) const DATABASE_SAVE_TEMP_KEY: usize = 0x987da0;
+pub(crate) const DATABASE_SAVE_TEMP_KEY: u32 = 0x987da0;
 
-pub(crate) const DATABASE_SAVE_EMPTY_TEXT: usize = 0xad9c64;
+pub(crate) const DATABASE_SAVE_EMPTY_TEXT: u32 = 0xad9c64;
 
 /// "*.lng": the language files packed into the saved game.
-pub(crate) const DATABASE_SAVE_LNG_PATTERN: usize = 0x9b5b38;
+pub(crate) const DATABASE_SAVE_LNG_PATTERN: u32 = 0x9b5b38;
 
 /// `zipdir_ztell` (0x933170, cdecl(z)): the position in the container item (`position_in_container`).
-pub(crate) const FN_DATABASE_SAVE_ZTELL: usize = 0x933170;
+pub(crate) const FN_DATABASE_SAVE_ZTELL: u32 = 0x933170;
 
 /// The tables whose pointers go back to ids, in the original's order: (table, count, record size, fields).
-pub(crate) const DATABASE_SAVE_LINKED_TABLES: [(usize, usize, usize, &[DatabaseSaveIdField]); 12] = [
+pub(crate) const DATABASE_SAVE_LINKED_TABLES: [(u32, u32, u32, &[DatabaseSaveIdField]); 12] = [
     (G_CLUB_COMP_TABLE, G_CLUB_COMP_COUNT, DATABASE_SAVE_COMP_SIZE, &DATABASE_SAVE_COMP_FIELDS),
     (G_CLUB_TABLE, G_CLUB_COUNT, club::SIZE, &DATABASE_SAVE_CLUB_FIELDS),
     (G_NATION_TABLE, G_NATION_COUNT, nation::SIZE, &DATABASE_SAVE_NATION_FIELDS),
@@ -9859,7 +9859,7 @@ pub(crate) const DATABASE_SAVE_LINKED_TABLES: [(usize, usize, usize, &[DatabaseS
 /// the original.
 pub(crate) const DATABASE_SAVE_TABLES: [DatabaseSaveTable; 22] = {
     use DatabaseSaveKind::*;
-    const fn t(ids: &'static [i32], table: usize, no_entry_text: usize, line: u32, version: i32, count: unsafe fn() -> i32,
+    const fn t(ids: &'static [i32], table: u32, no_entry_text: u32, line: u32, version: i32, count: unsafe fn() -> i32,
                writer: DatabaseSaveWriter, kind: DatabaseSaveKind) -> DatabaseSaveTable {
         DatabaseSaveTable { ids, table, no_entry_text, line, version, count, writer, kind }
     }
@@ -9894,22 +9894,22 @@ pub(crate) const DATABASE_SAVE_TABLES: [DatabaseSaveTable; 22] = {
 
 /// Where the save goes and the index.dat entries built on the way.
 pub(crate) struct DatabaseSaveOutput {
-    pub(crate) folder: usize,
+    pub(crate) folder: u32,
     pub(crate) use_zip: i32,
     pub(crate) zip_a: u32,
     pub(crate) zip_b: u32,
-    pub(crate) entries: [u8; DATABASE_SAVE_INDEX_SLOTS * DATABASE_SAVE_ENTRY_SIZE],
-    pub(crate) used: usize,
-    pub(crate) staff_slot: Option<usize>,
+    pub(crate) entries: [u8; (DATABASE_SAVE_INDEX_SLOTS * DATABASE_SAVE_ENTRY_SIZE) as usize],
+    pub(crate) used: u32,
+    pub(crate) staff_slot: Option<u32>,
 }
 
 impl DatabaseSaveOutput {
-    pub(crate) fn entry(&mut self, slot: usize) -> usize {
-        self.entries.as_mut_ptr() as usize + slot * DATABASE_SAVE_ENTRY_SIZE
+    pub(crate) fn entry(&mut self, slot: u32) -> u32 {
+        self.entries.as_mut_ptr() as u32 + slot * DATABASE_SAVE_ENTRY_SIZE
     }
 
     /// Opens (creates) a file of the save: an item of the container or a file in the folder; 0 when it failed.
-    pub(crate) unsafe fn open(&self, name: usize) -> usize {
+    pub(crate) unsafe fn open(&self, name: u32) -> u32 {
         if self.use_zip != 0 {
             exe::zopen(self.folder, name, 1, self.zip_a, self.zip_b)
         } else {
@@ -9917,7 +9917,7 @@ impl DatabaseSaveOutput {
         }
     }
 
-    pub(crate) unsafe fn write(&self, data: usize, size: u32, n: u32, f: usize) -> u32 {
+    pub(crate) unsafe fn write(&self, data: u32, size: u32, n: u32, f: u32) -> u32 {
         if self.use_zip != 0 {
             exe::zwrite(data, size, n, f)
         } else {
@@ -9925,7 +9925,7 @@ impl DatabaseSaveOutput {
         }
     }
 
-    pub(crate) unsafe fn close(&self, f: usize) {
+    pub(crate) unsafe fn close(&self, f: u32) {
         if self.use_zip != 0 {
             let mut z = f;
             exe::zclose(&mut z);
@@ -9936,16 +9936,16 @@ impl DatabaseSaveOutput {
 }
 
 /// Number of index.dat entries (one per table file).
-pub(crate) const DATABASE_SAVE_INDEX_SLOTS: usize = 22;
+pub(crate) const DATABASE_SAVE_INDEX_SLOTS: u32 = 22;
 
 /// Size of an index.dat entry: the file name (51 bytes), the table id, the count, the offset and the version.
-pub(crate) const DATABASE_SAVE_ENTRY_SIZE: usize = 0x43;
+pub(crate) const DATABASE_SAVE_ENTRY_SIZE: u32 = 0x43;
 
 /// `g_nation_comp_table` (inside the club competition table).
-pub(crate) const DATABASE_SAVE_NATION_COMP_TABLE: usize = 0xae23d8;
+pub(crate) const DATABASE_SAVE_NATION_COMP_TABLE: u32 = 0xae23d8;
 
 /// The size of a club competition record.
-pub(crate) const DATABASE_SAVE_COMP_SIZE: usize = 0x6b;
+pub(crate) const DATABASE_SAVE_COMP_SIZE: u32 = 0x6b;
 
 pub(crate) const DATABASE_SAVE_COMP_FIELDS: [DatabaseSaveIdField; 4] = [
     (competition::NATION, 1, 0), (competition::CONTINENT, 1, 0), (competition::FOREGROUND_COLOUR, 1, 0),
@@ -10004,8 +10004,8 @@ pub(crate) const DATABASE_SAVE_COMP_HISTORY_FIELDS: [DatabaseSaveIdField; 5] = [
 /// entry is missing, the entry's version, the record count, the writer and the kind.
 pub(crate) struct DatabaseSaveTable {
     pub(crate) ids: &'static [i32],
-    pub(crate) table: usize,
-    pub(crate) no_entry_text: usize,
+    pub(crate) table: u32,
+    pub(crate) no_entry_text: u32,
     pub(crate) line: u32,
     pub(crate) version: i32,
     pub(crate) count: unsafe fn() -> i32,
@@ -10015,7 +10015,7 @@ pub(crate) struct DatabaseSaveTable {
 
 /// A pointer field of a database record turned back into the target's id: (offset, consecutive slots, where the id
 /// is in the target record).
-pub(crate) type DatabaseSaveIdField = (usize, usize, usize);
+pub(crate) type DatabaseSaveIdField = (u32, u32, u32);
 
 /// How a table goes out besides the plain write.
 #[derive(Clone, Copy, PartialEq)]
@@ -10025,13 +10025,13 @@ pub(crate) enum DatabaseSaveKind {
     Staff,
     /// A table that the database keeps inside the staff file: when its entry names the staff's file, it gets its own
     /// file (the name), the table id (when given) and the position where it starts.
-    OwnFile(usize, Option<i32>),
+    OwnFile(u32, Option<i32>),
     /// The nation competitions, followed in the same file by the reserve competition rows.
     NationComps,
 }
 
 /// The writer of a table: `db_files_write_*(stream, use_zip, records, count)`, 1 when everything went out.
-pub(crate) type DatabaseSaveWriter = unsafe extern "C" fn(usize, i32, usize, u32) -> i32;
+pub(crate) type DatabaseSaveWriter = unsafe extern "C" fn(u32, i32, u32, u32) -> i32;
 
 pub(crate) unsafe fn database_save_count_continents() -> i32 { read_i32(G_CONTINENT_COUNT) }
 pub(crate) unsafe fn database_save_count_officials() -> i32 { read_i32(G_OFFICIAL_COUNT) }
@@ -10384,17 +10384,17 @@ pub(crate) const SERIE_C2B_FIXTURES: [(u8, u8, u16, u32, u32); 306] = [
 // rx04_1: the language library's state (Langlib.cpp) and the lookup of a translation.
 
 /// Debug flag (u32): when set, `langlib_sprintf` puts "~" marks instead of the arguments [inference: never set].
-pub(crate) const G_LANGLIB_MARK_ONLY: usize = 0xb679f4;
+pub(crate) const G_LANGLIB_MARK_ONLY: u32 = 0xb679f4;
 /// The scratch line (0x828 bytes): a record read from language.ldb, the argument pieces of `langlib_sprintf`.
-pub(crate) const G_LANGLIB_LINE: usize = 0xb6619c;
+pub(crate) const G_LANGLIB_LINE: u32 = 0xb6619c;
 /// The 10 pointers to the argument pieces in `G_LANGLIB_LINE` (split at the "~").
-pub(crate) const G_LANGLIB_PIECES: usize = 0xb66174;
+pub(crate) const G_LANGLIB_PIECES: u32 = 0xb66174;
 /// The grammar mark before an argument ("{upper}"), kept until the next space.
-pub(crate) const G_LANGLIB_MODIFIER_BEFORE: usize = 0xb669c4;
+pub(crate) const G_LANGLIB_MODIFIER_BEFORE: u32 = 0xb669c4;
 /// The grammar mark after an argument ("\b{s}").
-pub(crate) const G_LANGLIB_MODIFIER_AFTER: usize = 0xb671ec;
+pub(crate) const G_LANGLIB_MODIFIER_AFTER: u32 = 0xb671ec;
 
-compare_order!(compare_langlib_compare_string_ptrs, langlib_compare_string_ptrs, IDX_LANGLIB_COMPARE_STRING_PTRS);
+compare_order!(compare_langlib_compare_string_ptrs, langlib_compare_string_ptrs, IDX_LANGLIB_COMPARE_STRING_PTRS as u32);
 
 // rx04_5: the Norwegian and German forms of the player type words (Langlib.cpp, used by the grammar modifier).
 
@@ -10406,35 +10406,35 @@ compare_order!(compare_langlib_compare_string_ptrs, langlib_compare_string_ptrs,
 // ---- French
 
 /// The six forms of a verb that only agrees in number: the plural for gender 3, the singular otherwise.
-pub(crate) const fn french_verb(singular: usize, plural: usize) -> [usize; 6] {
+pub(crate) const fn french_verb(singular: u32, plural: u32) -> [u32; 6] {
     [singular, singular, singular, plural, singular, singular]
 }
 
 // ---------- cx11_12: the real 2001/02 Serie C2/B calendar (ita_ser_c2b.cpp) ----------
 
 /// `g_reserve_comp_row_count`: the reserve competition rows at the end of the club competition table.
-pub(crate) const DATABASE_SAVE_RESERVE_COMP_COUNT: usize = 0xae2344;
+pub(crate) const DATABASE_SAVE_RESERVE_COMP_COUNT: u32 = 0xae2344;
 
 /// `g_nat_club_count`: the national teams at the end of the club table.
-pub(crate) const DATABASE_SAVE_NAT_CLUB_COUNT: usize = 0xae2360;
+pub(crate) const DATABASE_SAVE_NAT_CLUB_COUNT: u32 = 0xae2360;
 
 /// `g_preferences_count`.
-pub(crate) const DATABASE_SAVE_PREFERENCES_COUNT: usize = 0xae2370;
+pub(crate) const DATABASE_SAVE_PREFERENCES_COUNT: u32 = 0xae2370;
 
 /// `g_nation_comp_count`.
-pub(crate) const DATABASE_SAVE_NATION_COMP_COUNT: usize = 0xae2380;
+pub(crate) const DATABASE_SAVE_NATION_COMP_COUNT: u32 = 0xae2380;
 
 /// `g_staff_comp_count`.
-pub(crate) const DATABASE_SAVE_STAFF_COMP_COUNT: usize = 0xae2388;
+pub(crate) const DATABASE_SAVE_STAFF_COMP_COUNT: u32 = 0xae2388;
 
 /// `g_colour_count`.
-pub(crate) const DATABASE_SAVE_COLOUR_COUNT: usize = 0xae2394;
+pub(crate) const DATABASE_SAVE_COLOUR_COUNT: u32 = 0xae2394;
 
 /// `g_first_name_count`.
-pub(crate) const DATABASE_SAVE_FIRST_NAME_COUNT: usize = 0xae2398;
+pub(crate) const DATABASE_SAVE_FIRST_NAME_COUNT: u32 = 0xae2398;
 
 /// `g_second_name_count`.
-pub(crate) const DATABASE_SAVE_SECOND_NAME_COUNT: usize = 0xae239c;
+pub(crate) const DATABASE_SAVE_SECOND_NAME_COUNT: u32 = 0xae239c;
 
 /// Copies a 110-byte staff record (`staff::SIZE`) into another and returns the destination.
 ///
@@ -10442,18 +10442,18 @@ pub(crate) const DATABASE_SAVE_SECOND_NAME_COUNT: usize = 0xae239c;
 /// `Date::operator=` (an 8-byte copy each); every byte of the record is copied. Called by the fake players' record
 /// swap (`database_shuffle_player_records`) and by `VIRTUAL_STAFF::relocate_virtual_players` (0x90e9a0).
 /// Original: `Staff::operator=` (0x5335f0, Database.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn staff_assign(dest: usize, src: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn staff_assign(dest: u32, src: u32) -> u32 {
     covered!("rxs1_10 staff record copied");
-    core::ptr::copy_nonoverlapping(src as *const u8, dest as *mut u8, staff::SIZE); // rxs1_10: the whole record
+    core::ptr::copy_nonoverlapping(src as *const u8, dest as *mut u8, staff::SIZE as usize); // rxs1_10: the whole record
     dest
 }
 
 /// Comparer for `staff_assign`: side by side, the original into `dest` and the copy into a local record from the same
 /// source; the bytes and the returned pointer must agree.
-pub(crate) unsafe extern "thiscall" fn compare_staff_assign(dest: usize, src: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn compare_staff_assign(dest: u32, src: u32) -> u32 {
     let mut mine = [0u8; 0x6e];
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_STAFF_ASSIGN)(dest, src);
-    staff_assign(mine.as_mut_ptr() as usize, src);
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_STAFF_ASSIGN as u32)(dest, src);
+    staff_assign(mine.as_mut_ptr() as u32, src);
     let theirs = core::slice::from_raw_parts(dest as *const u8, 0x6e);
     SCOREBOARD.record(r == dest && theirs == &mine[..], || format!("staff_assign(dest {:#x}, src {:#x}): original {:x?} rust {:x?}", dest, src, theirs, &mine[..]));
     r
@@ -10469,13 +10469,13 @@ pub(crate) unsafe extern "thiscall" fn compare_staff_assign(dest: usize, src: us
 /// `staff::WAGE` and `staff::VALUE` zeroed.
 /// Original: `database_apply_fake_players` (0x532e00, Database.cpp, cdecl).
 pub(crate) unsafe extern "C" fn database_apply_fake_players() {
-    let call = |f: usize| {
-        let g: unsafe extern "C" fn() = core::mem::transmute(f);
+    let call = |f: u32| {
+        let g: unsafe extern "C" fn() = core::mem::transmute(f as usize);
         g()
     };
     call(FN_DATABASE_SHUFFLE_PLAYER_RECORDS);
     for k in 0..read_i32(G_STAFF_COUNT) {
-        let s = staff_at(k as isize);
+        let s = staff_at(k as i32);
         let nation = s.nation().addr();
         if nation == 0 {
             continue;
@@ -10492,13 +10492,13 @@ pub(crate) unsafe extern "C" fn database_apply_fake_players() {
     }
     call(FN_DATABASE_SHUFFLE_SQUAD_PLAYER_ATTRIBUTES);
     for k in 0..read_i32(G_STAFF_COUNT) {
-        let s = staff_at(k as isize);
+        let s = staff_at(k as i32);
         if s.nation().addr() == 0 || s.player().is_null() {
             continue;
         }
         fake_player_caps(s);
-        s.set_wage((0) as usize);
-        s.set_value((0) as usize);
+        s.set_wage((0) as u32);
+        s.set_value((0) as u32);
     }
 }
 
@@ -10506,8 +10506,8 @@ pub(crate) unsafe extern "C" fn database_apply_fake_players() {
 /// at the setup), then what it guarantees is checked: every person with a nation and a player sheet has no wage, no
 /// value and no goals without caps.
 pub(crate) unsafe extern "C" fn compare_database_apply_fake_players() {
-    original_fn::<unsafe extern "C" fn()>(IDX_DATABASE_APPLY_FAKE_PLAYERS)(); // simplification: original only
-    let bad = (0..read_i32(G_STAFF_COUNT)).map(|k| staff_at(k as isize)).find(|&s| {
+    original_fn::<unsafe extern "C" fn()>(IDX_DATABASE_APPLY_FAKE_PLAYERS as u32)(); // simplification: original only
+    let bad = (0..read_i32(G_STAFF_COUNT)).map(|k| staff_at(k as i32)).find(|&s| {
         s.nation().addr() != 0 && !s.player().is_null()
             && ((s.wage() as u32) != 0 || (s.value() as u32) != 0
                 || (s.int_apps() == 0 && s.int_goals() != 0))
@@ -10528,7 +10528,7 @@ pub(crate) unsafe extern "C" fn compare_database_apply_fake_players() {
 /// the two player sheets swapped (so the abilities stay with the record's place).
 /// Original: `database_shuffle_player_records` (0x533080, Database.cpp, cdecl).
 pub(crate) unsafe extern "C" fn database_shuffle_player_records() {
-    let assign: unsafe extern "thiscall" fn(usize, usize) -> usize = core::mem::transmute(FN_STAFF_ASSIGN);
+    let assign: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(FN_STAFF_ASSIGN as usize);
     let tries = ftol(read_i32(G_STAFF_COUNT) as f64 * read_f64(rdata::F64_16));
     let mut left = tries;
     while left > 0 {
@@ -10537,7 +10537,7 @@ pub(crate) unsafe extern "C" fn database_shuffle_player_records() {
         if i == j {
             continue;
         }
-        let (a, b) = (staff_at(i as isize), staff_at(j as isize));
+        let (a, b) = (staff_at(i as i32), staff_at(j as i32));
         if a.player().is_null() || b.player().is_null() {
             continue;
         }
@@ -10550,9 +10550,9 @@ pub(crate) unsafe extern "C" fn database_shuffle_player_records() {
         }
         let (na, nb) = (read_u32(ca + club::NATION), read_u32(cb + club::NATION));
         if na != nb || read_u32(ca + club::DIVISION) != read_u32(cb + club::DIVISION) {
-            if exe::database_is_staff_eu_national(a, 0usize) != exe::database_is_staff_eu_national(b, 0usize)
-                || exe::database_is_staff_foreign(a, na as usize, 1) == 0
-                || exe::database_is_staff_foreign(b, nb as usize, 1) == 0
+            if exe::database_is_staff_eu_national(a, 0u32) != exe::database_is_staff_eu_national(b, 0u32)
+                || exe::database_is_staff_foreign(a, na as u32, 1) == 0
+                || exe::database_is_staff_foreign(b, nb as u32, 1) == 0
             {
                 continue;
             }
@@ -10561,7 +10561,7 @@ pub(crate) unsafe extern "C" fn database_shuffle_player_records() {
         let mut kept = [0u8; 0x6e]; // record a, by value
         core::ptr::copy_nonoverlapping(a.addr() as *const u8, kept.as_mut_ptr(), 0x6e);
         core::ptr::copy_nonoverlapping(b.addr() as *const u8, a.addr() as *mut u8, 0x6e);
-        assign(b.addr(), kept.as_ptr() as usize);
+        assign(b.addr(), kept.as_ptr() as u32);
         for field in [0, staff::CLUB_JOB] {
             let (x, y) = (read_u32(a.addr() + field), read_u32(b.addr() + field));
             write_u32(a.addr() + field, y);
@@ -10585,12 +10585,12 @@ pub(crate) unsafe extern "C" fn database_shuffle_player_records() {
 /// what it guarantees is checked: every record keeps its id (+0) and its club job.
 pub(crate) unsafe extern "C" fn compare_database_shuffle_player_records() {
     let place = |k: i32| {
-        let s = staff_at(k as isize);
+        let s = staff_at(k as i32);
         (read_u32(s.addr()), (s.club_job().addr() as u32))
     };
     let before: Vec<(u32, u32)> = (0..read_i32(G_STAFF_COUNT)).map(place).collect();
-    original_fn::<unsafe extern "C" fn()>(IDX_DATABASE_SHUFFLE_PLAYER_RECORDS)(); // simplification: original only
-    let bad = (0..before.len() as i32).find(|&k| place(k) != before[k as usize]);
+    original_fn::<unsafe extern "C" fn()>(IDX_DATABASE_SHUFFLE_PLAYER_RECORDS as u32)(); // simplification: original only
+    let bad = (0..before.len() as i32).find(|&k| place(k) != before[k as u32 as usize]);
     SCOREBOARD.record(bad.is_none(), || format!("database_shuffle_player_records: the record at {} changed its id or club job", bad.unwrap_or(-1)));
 }
 
@@ -10605,18 +10605,18 @@ pub(crate) unsafe extern "C" fn compare_database_shuffle_player_records() {
 /// `exe::staff_normalise_player_attributes`).
 /// Original: `database_shuffle_squad_player_attributes` (0x533710, Database.cpp, cdecl).
 pub(crate) unsafe extern "C" fn database_shuffle_squad_player_attributes() {
-    let swap_byte = |a: PlayerSheet, b: PlayerSheet, field: usize| {
+    let swap_byte = |a: PlayerSheet, b: PlayerSheet, field: u32| {
         let x = read_u8(a.addr() + field);
         write_u8(a.addr() + field, read_u8(b.addr() + field));
         write_u8(b.addr() + field, x);
     };
     for c in 0..read_i32(G_CLUB_COUNT) {
-        let club = club_at(c as isize);
+        let club = club_at(c as i32);
         for _ in 0..100 {
             let i = random(0x32);
-            let a = Staff(club.squad(i as usize));
+            let a = Staff(club.squad(i as u32));
             let j = random(0x32);
-            let b = Staff(club.squad(j as usize));
+            let b = Staff(club.squad(j as u32));
             if a.is_null() || a.player().is_null() || b.is_null() || b.player().is_null() {
                 continue;
             }
@@ -10648,7 +10648,7 @@ pub(crate) unsafe extern "C" fn database_shuffle_squad_player_attributes() {
         }
     }
     for k in 0..read_i32(G_STAFF_COUNT) {
-        let s = staff_at(k as isize);
+        let s = staff_at(k as i32);
         if !s.player().is_null() {
             exe::staff_normalise_player_physical_attributes(s);
             exe::staff_normalise_player_attributes(s);
@@ -10659,7 +10659,7 @@ pub(crate) unsafe extern "C" fn database_shuffle_squad_player_attributes() {
 /// Comparer for `database_shuffle_squad_player_attributes`: the original only (draws over every squad and rebalances
 /// every player once, at the setup).
 pub(crate) unsafe extern "C" fn compare_database_shuffle_squad_player_attributes() {
-    original_fn::<unsafe extern "C" fn()>(IDX_DATABASE_SHUFFLE_SQUAD_PLAYER_ATTRIBUTES)() // simplification: original only
+    original_fn::<unsafe extern "C" fn()>(IDX_DATABASE_SHUFFLE_SQUAD_PLAYER_ATTRIBUTES as u32)() // simplification: original only
 }
 
 /// The international caps and goals of a fake player, made plausible for his age, ability and reputation.
@@ -10710,10 +10710,10 @@ pub(crate) unsafe fn fake_player_caps(s: Staff) {
 }
 
 /// `database_shuffle_player_records` (0x533080, cdecl()).
-pub(crate) const FN_DATABASE_SHUFFLE_PLAYER_RECORDS: usize = 0x533080;
+pub(crate) const FN_DATABASE_SHUFFLE_PLAYER_RECORDS: u32 = 0x533080;
 
 /// `database_shuffle_squad_player_attributes` (0x533710, cdecl()).
-pub(crate) const FN_DATABASE_SHUFFLE_SQUAD_PLAYER_ATTRIBUTES: usize = 0x533710;
+pub(crate) const FN_DATABASE_SHUFFLE_SQUAD_PLAYER_ATTRIBUTES: u32 = 0x533710;
 
 /// Loads the database from index.dat and the table files, from the Data folder (`from_save` = 0, fread) or from the
 /// saved game's container (`from_save` ≠ 0, zread), in the linked layout (`shared` ≠ 0: a few big blocks with the
@@ -10732,15 +10732,15 @@ pub(crate) const FN_DATABASE_SHUFFLE_SQUAD_PLAYER_ATTRIBUTES: usize = 0x533710;
 /// the free ones is checked (`load_db_fix_person`); with no index extension the national teams and the reserve
 /// divisions are fixed (`load_db_fix_clubs`); last, the fixed keys (`set_key_ids`). Returns 1.
 /// Original: `load_database` (0x528540, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn load_database(source: usize, shared: u32, from_save: u32) -> u32 {
+pub(crate) unsafe extern "C" fn load_database(source: u32, shared: u32, from_save: u32) -> u32 {
     covered!("r7_02_1 load database");
     let zip = from_save != 0;
     let mut temp = [0u8; 0x104];
     copy_text(temp.as_mut_ptr(), exe::utils_build_file_path(LOAD_DB_TEMP_KEY, LOAD_DB_EMPTY_TEXT) as *const u8);
     exe::database_free_all_tables();
-    let progress_text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    let progress_text: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     let mut text = [0u8; 0x100];
-    progress_text(text.as_mut_ptr() as usize, LOAD_DB_PROGRESS_TEXT);
+    progress_text(text.as_mut_ptr() as u32, LOAD_DB_PROGRESS_TEXT);
     load_db_progress(&text, 0);
     load_db_language_files(source, zip, &temp);
     let extension = match load_db_read_index(source, zip) {
@@ -10757,7 +10757,7 @@ pub(crate) unsafe extern "C" fn load_database(source: usize, shared: u32, from_s
         load_db_allocate_separately(&text, &mut step);
     } else {
         covered!("r7_02_1 linked layout");
-        LOAD_DB_LAST_SPARE.store(spare.max(0) as usize, Relaxed);
+        LOAD_DB_LAST_SPARE.store(spare.max(0) as u32, Relaxed);
         let blocks = load_db_size_linked(&text, &mut step, extension, spare);
         load_db_place_linked(&blocks);
         load_db_fill_linked_rows(extension, spare);
@@ -10773,7 +10773,7 @@ pub(crate) unsafe extern "C" fn load_database(source: usize, shared: u32, from_s
         write_i32(LOAD_DB_RESERVE_COMP_ROWS, LOAD_DB_RESERVE_COMPS);
         write_i32(LOAD_DB_RESERVE_MANAGER_ROWS, read_i32(LOAD_DB_RESERVE_MANAGER_ROWS).wrapping_add(spare));
     }
-    LOAD_DB_LAST_V1_ROWS.store(read_i32(LOAD_DB_STAFF_V1_COUNT).max(0) as usize, Relaxed);
+    LOAD_DB_LAST_V1_ROWS.store(read_i32(LOAD_DB_STAFF_V1_COUNT).max(0) as u32, Relaxed);
     if read_usize(LOAD_DB_STAFF_V1_TABLE) != 0 {
         covered!("r7_02_1 version 1 people converted");
         load_db_convert_staff_v1();
@@ -10782,17 +10782,17 @@ pub(crate) unsafe extern "C" fn load_database(source: usize, shared: u32, from_s
         resolve_database_indexes(0);
     } else {
         for k in 0..read_i32(LOAD_DB_NATION_COMP_COUNT).max(0) {
-            write_i32(read_usize(LOAD_DB_NATION_COMP_TABLE) + k as usize * 0x6b, k);
+            write_i32(read_usize(LOAD_DB_NATION_COMP_TABLE) + k as u32 * 0x6b, k);
         }
         for k in 0..read_i32(G_NATION_COMP_HISTORY_COUNT).max(0) {
-            write_i32(read_usize(G_NATION_COMP_HISTORY_TABLE) + k as usize * 0x1a, k);
+            write_i32(read_usize(G_NATION_COMP_HISTORY_TABLE) + k as u32 * 0x1a, k);
         }
     }
     exe::crt_remove(LOAD_DB_DUFF_OUT as *const u8);
     let table = read_usize(G_STAFF_TABLE);
     let mut k = 0;
     while k < read_i32(G_STAFF_COUNT) {
-        let p = Staff(table + k as usize * staff::SIZE);
+        let p = Staff(table + k as u32 * staff::SIZE);
         if read_i32(p.addr()) < read_i32(G_STAFF_COUNT) - 0x10 && p.classification() != 6 {
             load_db_fix_person(p.addr(), zip);
         }
@@ -10802,7 +10802,7 @@ pub(crate) unsafe extern "C" fn load_database(source: usize, shared: u32, from_s
         load_db_fix_clubs();
     }
     let set_key_ids: unsafe extern "C" fn() -> u32 =
-        core::mem::transmute(LOAD_DB_SET_KEYS_NEXT.wrapping_add(exe_immediate(LOAD_DB_SET_KEYS_CALL as *const i32) as usize));
+        core::mem::transmute((LOAD_DB_SET_KEYS_NEXT.wrapping_add(exe_immediate(LOAD_DB_SET_KEYS_CALL as *const i32) as u32)) as usize);
     set_key_ids();
     1
 }
@@ -10810,11 +10810,11 @@ pub(crate) unsafe extern "C" fn load_database(source: usize, shared: u32, from_s
 /// Comparer: the copy loads first (its own free of every table first) and the photo is taken; the draws and the empty
 /// common name go back to before; then the original loads over it (freeing the copy's tables) and its photo is
 /// compared, the pointers by the table and offset they point to. The original's database stays.
-pub(crate) unsafe extern "C" fn compare_load_database(source: usize, shared: u32, from_save: u32) -> u32 {
-    let o = original_fn::<unsafe extern "C" fn(usize, u32, u32) -> u32>(IDX_LOAD_DATABASE);
+pub(crate) unsafe extern "C" fn compare_load_database(source: u32, shared: u32, from_save: u32) -> u32 {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32, u32) -> u32>(IDX_LOAD_DATABASE as u32);
     // the fixed keys too: the copy ends with set_key_ids, which points them at its own tables; the original must start
     // from the keys it would have seen (batch 381: a club's reserve check read a freed key)
-    let before = crate::comparison::MemorySnapshot::read(&[(0xde1f5c, 8), (0xad6c30, 4), (G_EMPTY_COMMON_NAME_INDEX, 4), (KEY_COLOUR_BLACK, 0xe88)]);
+    let before = crate::comparison::MemorySnapshot::read(&[(0xde1f5c, 8), (0xad6c30, 4), (G_EMPTY_COMMON_NAME_INDEX as usize as u32, 4), (KEY_COLOUR_BLACK as usize as u32, 0xe88)]);
     let n = crate::rng::pause_trace(|| load_database(source, shared, from_save));
     let rust = load_db_photo();
     before.write_back();
@@ -10829,32 +10829,32 @@ pub(crate) unsafe extern "C" fn compare_load_database(source: usize, shared: u32
 
 /// One step of the "Loading database" progress bar.
 pub(crate) unsafe fn load_db_progress(text: &[u8], step: i32) {
-    exe::screenmanager_send_network_status_message(G_SCREEN_MANAGER, text.as_ptr() as usize, step as i16 as i32, LOAD_DB_STEPS, -1);
+    exe::screenmanager_send_network_status_message(G_SCREEN_MANAGER, text.as_ptr() as u32, step as i16 as i32, LOAD_DB_STEPS, -1);
 }
 
 /// The language files: from the saved game's container into the temporary folder (none: the configured language goes
 /// back to 0), or every *.lng of the Data folder copied into it; then, when the configured language has no file, the
 /// language goes back to 0 (English).
-pub(crate) unsafe fn load_db_language_files(source: usize, zip: bool, temp: &[u8; 0x104]) {
+pub(crate) unsafe fn load_db_language_files(source: u32, zip: bool, temp: &[u8; 0x104]) {
     if zip {
         if exe::zextract_matching_files(source as *const u8, temp.as_ptr(), LOAD_DB_LNG_PATTERN) == 0 {
             exe::config_set_language(read_usize(G_CONFIG), 0);
         }
     } else {
-        let copy: unsafe extern "C" fn(usize, usize) = core::mem::transmute(FN_UTILS_COPY_FILE);
+        let copy: unsafe extern "C" fn(u32, u32) = core::mem::transmute(FN_UTILS_COPY_FILE as usize);
         let mut path = [0u8; 0x104];
         let mut found = [0u8; 0x114];
         let mut target = [0u8; 0x104];
-        exe::crt_makepath(path.as_mut_ptr(), 0usize, source, LOAD_DB_LNG_PATTERN, 0usize);
-        let mut r = exe::file_find_first(path.as_ptr() as usize, found.as_mut_ptr() as usize, 0);
+        exe::crt_makepath(path.as_mut_ptr(), 0u32, source, LOAD_DB_LNG_PATTERN, 0u32);
+        let mut r = exe::file_find_first(path.as_ptr() as u32, found.as_mut_ptr() as u32, 0);
         while r == 0 {
-            let name = found.as_ptr() as usize + file_find_state::FILE_NAME;
-            exe::crt_makepath(path.as_mut_ptr(), 0usize, source, name, 0usize);
+            let name = found.as_ptr() as u32 + file_find_state::FILE_NAME;
+            exe::crt_makepath(path.as_mut_ptr(), 0u32, source, name, 0u32);
             copy_text(target.as_mut_ptr(), exe::utils_build_file_path(LOAD_DB_TEMP_KEY, name) as *const u8);
-            copy(path.as_ptr() as usize, target.as_ptr() as usize);
+            copy(path.as_ptr() as u32, target.as_ptr() as u32);
             r = exe::file_find_next(found.as_mut_ptr());
         }
-        exe::file_find_close(found.as_ptr() as usize);
+        exe::file_find_close(found.as_ptr() as u32);
     }
     let config = read_usize(G_CONFIG);
     if exe::database_language_file_exists(read_u32(config + 8)) == 0 {
@@ -10866,7 +10866,7 @@ pub(crate) unsafe fn load_db_language_files(source: usize, zip: bool, temp: &[u8
 /// skipped, the clubs' English name index (a count, −1 for none, then the count of 4-byte entries, malloc'ed into
 /// `G_CLUB_ENGLISH_NAME_INDEX_TABLE`) and the names language; without it the names language is 0. Returns the
 /// extension byte, or None when the file is missing or the header or the entries come short.
-pub(crate) unsafe fn load_db_read_index(source: usize, zip: bool) -> Option<u8> {
+pub(crate) unsafe fn load_db_read_index(source: u32, zip: bool) -> Option<u8> {
     let f = LoadDbFile::open(source, LOAD_DB_INDEX_DAT, zip);
     if f.handle == 0 {
         return None;
@@ -10877,7 +10877,7 @@ pub(crate) unsafe fn load_db_read_index(source: usize, zip: bool) -> Option<u8> 
         return None;
     }
     let mut extension = 0u8;
-    f.read(&mut extension as *mut u8 as usize, 1, 1);
+    f.read(&mut extension as *mut u8 as u32, 1, 1);
     LOAD_DB_LAST_NAME_INDEX.store(0, Relaxed);
     if extension == 0 {
         covered!("r7_02_1 index without extension");
@@ -10885,16 +10885,16 @@ pub(crate) unsafe fn load_db_read_index(source: usize, zip: bool) -> Option<u8> 
     } else {
         covered!("r7_02_1 index with extension");
         let mut skipped = [0u8; 0x1cc];
-        f.read(skipped.as_mut_ptr() as usize, 0x1cc, 1);
+        f.read(skipped.as_mut_ptr() as u32, 0x1cc, 1);
         let mut n = 0u32;
-        f.read(&mut n as *mut u32 as usize, 4, 1);
+        f.read(&mut n as *mut u32 as u32, 4, 1);
         if n != u32::MAX {
             let p = exe::crt_malloc(n << 2);
             write_usize(G_CLUB_ENGLISH_NAME_INDEX_TABLE, p);
             if p == 0 {
                 database_fatal_error(0x917);
             }
-            LOAD_DB_LAST_NAME_INDEX.store(n as usize, Relaxed);
+            LOAD_DB_LAST_NAME_INDEX.store(n as u32, Relaxed);
             f.read(p, n.wrapping_mul(4), 1);
         }
         f.read(G_DATABASE_NAMES_LANGUAGE, 4, 1);
@@ -10915,7 +10915,7 @@ pub(crate) unsafe fn load_db_allocate_separately(text: &[u8], step: &mut i32) {
         let at = e + db_index_entry::RECORD_COUNT;
         let n = read_i32(at);
         let spare = read_i32(LOAD_DB_RESERVE_MANAGER_ROWS);
-        let without_spare = |count: usize| {
+        let without_spare = |count: u32| {
             let m = read_i32(at).wrapping_sub(read_i32(LOAD_DB_RESERVE_MANAGER_ROWS));
             write_i32(at, m);
             write_i32(count, m);
@@ -10968,7 +10968,7 @@ pub(crate) unsafe fn load_db_size_linked(text: &[u8], step: &mut i32, extension:
         *step += 1;
         let e = LOAD_DB_INDEX + k * LOAD_DB_ENTRY_SIZE;
         let n = read_i32(e + db_index_entry::RECORD_COUNT);
-        let mul = |rows: i32, size: usize| rows.wrapping_mul(size as i32);
+        let mul = |rows: i32, size: u32| rows.wrapping_mul(size as i32);
         match read_i32(e + LOAD_DB_ENTRY_TABLE_ID) {
             0 => { load_db_add(G_CLUB_COUNT, n); b.clubs = b.clubs.wrapping_add(mul(n, club::SIZE)); }
             1 => {
@@ -11056,12 +11056,12 @@ pub(crate) unsafe fn load_db_place_linked(b: &LoadDbBlocks) {
         database_fatal_error(0xac6);
     }
     let base = read_usize(G_CONTINENT_TABLE);
-    let count = |g: usize| read_i32(g) as isize;
+    let count = |g: u32| read_i32(g) as i32;
     // each table starts where the previous one ends: (table, the previous table's rows, its record size)
-    let mut at = 0isize;
-    let mut place = |table: usize, rows: isize, size: isize| -> isize {
+    let mut at = 0i32;
+    let mut place = |table: u32, rows: i32, size: i32| -> i32 {
         at += rows * size;
-        write_usize(table, (base as isize + at) as usize);
+        write_usize(table, (base as i32 + at) as u32);
         at
     };
     place(G_FIRST_NAME_TABLE, count(G_CONTINENT_COUNT), 0xc6);
@@ -11070,15 +11070,15 @@ pub(crate) unsafe fn load_db_place_linked(b: &LoadDbBlocks) {
     place(G_CITY_TABLE, count(G_COMMON_NAME_COUNT), 0x3c);
     place(G_STAFF_COMP_TABLE, count(G_CITY_COUNT), 0x38);
     let comps = place(G_CLUB_COMP_TABLE, count(LOAD_DB_STAFF_COMP_COUNT), 0x65);
-    let nation_rows = count(LOAD_DB_NATION_COMP_COUNT) + LOAD_DB_RESERVE_COMPS as isize;
-    write_usize(LOAD_DB_NATION_COMP_TABLE, (base as isize + comps + (count(G_CLUB_COMP_COUNT) - nation_rows) * 0x6b) as usize);
+    let nation_rows = count(LOAD_DB_NATION_COMP_COUNT) + LOAD_DB_RESERVE_COMPS as i32;
+    write_usize(LOAD_DB_NATION_COMP_TABLE, (base as i32 + comps + (count(G_CLUB_COMP_COUNT) - nation_rows) * 0x6b) as u32);
     place(G_COLOUR_TABLE, count(G_CLUB_COMP_COUNT), 0x6b);
     place(G_NATION_TABLE, count(LOAD_DB_COLOUR_COUNT), 0x3a);
-    place(G_STADIUM_TABLE, count(G_NATION_COUNT), nation::SIZE as isize);
-    let history = read_usize(G_CLUB_COMP_HISTORY_TABLE) as isize;
-    write_usize(G_NATION_COMP_HISTORY_TABLE, (history + (count(G_CLUB_COMP_HISTORY_COUNT) - count(G_NATION_COMP_HISTORY_COUNT)) * 0x1a) as usize);
-    let clubs = read_usize(G_CLUB_TABLE) as isize;
-    write_usize(G_NAT_CLUB_TABLE, (clubs + (count(G_CLUB_COUNT) - count(LOAD_DB_NAT_CLUB_COUNT)) * club::SIZE as isize) as usize);
+    place(G_STADIUM_TABLE, count(G_NATION_COUNT), nation::SIZE as i32);
+    let history = read_usize(G_CLUB_COMP_HISTORY_TABLE) as i32;
+    write_usize(G_NATION_COMP_HISTORY_TABLE, (history + (count(G_CLUB_COMP_HISTORY_COUNT) - count(G_NATION_COMP_HISTORY_COUNT)) * 0x1a) as u32);
+    let clubs = read_usize(G_CLUB_TABLE) as i32;
+    write_usize(G_NAT_CLUB_TABLE, (clubs + (count(G_CLUB_COUNT) - count(LOAD_DB_NAT_CLUB_COUNT)) * club::SIZE as i32) as u32);
     write_i32(G_STAFF_COUNT, read_i32(G_STAFF_COUNT).wrapping_sub(LOAD_DB_STAFF_SLACK));
     write_i32(G_PLAYER_DATA_COUNT, read_i32(G_PLAYER_DATA_COUNT).wrapping_sub(LOAD_DB_STAFF_SLACK));
 }
@@ -11089,7 +11089,7 @@ pub(crate) unsafe fn load_db_place_linked(b: &LoadDbBlocks) {
 pub(crate) unsafe fn load_db_fill_linked_rows(extension: u8, spare: i32) {
     for i in 1..=LOAD_DB_RESERVE_COMPS {
         let row = read_i32(G_CLUB_COMP_COUNT) - i;
-        let c = read_usize(G_CLUB_COMP_TABLE) + row as usize * 0x6b;
+        let c = read_usize(G_CLUB_COMP_TABLE) + row as u32 * 0x6b;
         write_i32(c, row);
         write_u8(c + competition::NAME, 0);
         write_u8(c + competition::SHORT_NAME, 0);
@@ -11114,7 +11114,7 @@ pub(crate) unsafe fn load_db_fill_linked_rows(extension: u8, spare: i32) {
         let names = [read_i32(LOAD_DB_FIRST_NAME_COUNT) - i, read_i32(LOAD_DB_SECOND_NAME_COUNT) - i, read_i32(G_COMMON_NAME_COUNT) - i];
         load_db_blank_person(read_i32(G_STAFF_COUNT) - i, names, read_i32(LOAD_DB_PREFERENCES_COUNT) - i, read_i32(G_NON_PLAYER_COUNT) - i, 0);
         for (table, row) in [(G_FIRST_NAME_TABLE, names[0]), (G_SECOND_NAME_TABLE, names[1]), (G_COMMON_NAME_TABLE, names[2])] {
-            let n = read_usize(table) + row as usize * 0x3c;
+            let n = read_usize(table) + row as u32 * 0x3c;
             write_u8(n, 0);
             write_i32(n + names::ID, row);
             write_i32(n + names::NATION, -1);
@@ -11123,7 +11123,7 @@ pub(crate) unsafe fn load_db_fill_linked_rows(extension: u8, spare: i32) {
         load_db_blank_non_player(read_i32(G_NON_PLAYER_COUNT) - i);
         if read_usize(G_PREFERENCES_TABLE) != 0 {
             let row = read_i32(LOAD_DB_PREFERENCES_COUNT) - i;
-            let p = read_usize(G_PREFERENCES_TABLE) + row as usize * 0x34;
+            let p = read_usize(G_PREFERENCES_TABLE) + row as u32 * 0x34;
             write_i32(p, row);
             for o in (preferences::STAFF_FAVOURITE_CLUBS1..0x34).step_by(4) {
                 write_i32(p + o, -1);
@@ -11134,12 +11134,12 @@ pub(crate) unsafe fn load_db_fill_linked_rows(extension: u8, spare: i32) {
 
 /// The second pass over index.dat: each entry's file read into its table by the Db_files.cpp reader of its table id.
 /// False when a file is missing or comes short.
-pub(crate) unsafe fn load_db_read_tables(text: &[u8], step: &mut i32, source: usize, zip: bool) -> bool {
+pub(crate) unsafe fn load_db_read_tables(text: &[u8], step: &mut i32, source: u32, zip: bool) -> bool {
     for k in 0..LOAD_DB_INDEX_SLOTS {
         load_db_progress(text, *step);
         *step += 1;
         let e = LOAD_DB_INDEX + k * LOAD_DB_ENTRY_SIZE;
-        let read = |table: usize, reader: LoadDbReader| load_db_read_table(source, zip, e, table, reader);
+        let read = |table: u32, reader: LoadDbReader| load_db_read_table(source, zip, e, table, reader);
         let ok = match read_i32(e + LOAD_DB_ENTRY_TABLE_ID) {
             0 => read(G_CLUB_TABLE, db_files_read_clubs),
             1 => read(G_NAT_CLUB_TABLE, db_files_read_clubs),
@@ -11188,8 +11188,8 @@ pub(crate) unsafe fn load_db_convert_staff_v1() {
     let n = read_i32(LOAD_DB_STAFF_V1_COUNT);
     write_i32(LOAD_DB_PREFERENCES_COUNT, n.wrapping_add(read_i32(LOAD_DB_RESERVE_MANAGER_ROWS)));
     load_db_malloc(G_PREFERENCES_TABLE, read_i32(LOAD_DB_PREFERENCES_COUNT).wrapping_mul(0x34), 0xfaa);
-    let copy = |to: usize, from: usize, bytes: usize| core::ptr::copy_nonoverlapping(from as *const u8, to as *mut u8, bytes);
-    for k in 0..n.max(0) as usize {
+    let copy = |to: u32, from: u32, bytes: u32| core::ptr::copy_nonoverlapping(from as *const u8, to as *mut u8, bytes as usize);
+    for k in 0..n.max(0) as u32 {
         let p = Staff(read_usize(G_STAFF_TABLE) + k * staff::SIZE);
         let v = read_usize(LOAD_DB_STAFF_V1_TABLE) + k * LOAD_DB_STAFF_V1_SIZE;
         copy(p.addr(), v, 0x10); // id and the three names
@@ -11203,7 +11203,7 @@ pub(crate) unsafe fn load_db_convert_staff_v1() {
         copy(p.addr() + staff::DATE_EXPIRES_NATION, v + staff::DATE_EXPIRES_NATION, 8); // the date the nation job ends
         copy(p.addr() + staff::WAGE, v + staff::WAGE, 0x12); // wage, value and the ten personality bytes
         write_i32(p.addr() + staff::PLAYER, read_i32(v + staff_v1::PLAYER));
-        p.set_staff_preferences((k as i32) as usize);
+        p.set_staff_preferences((k as i32) as u32);
         write_i32(p.addr() + staff::NON_PLAYER, read_i32(v + staff_v1::NON_PLAYER));
         write_u8(p.addr() + staff::CLASSIFICATION + 1, read_u8(v + staff::CLASSIFICATION + 1));
         let q = read_usize(G_PREFERENCES_TABLE) + k * 0x34;
@@ -11212,7 +11212,7 @@ pub(crate) unsafe fn load_db_convert_staff_v1() {
     }
     for i in 1..=read_i32(LOAD_DB_RESERVE_MANAGER_ROWS) {
         let row = read_i32(LOAD_DB_PREFERENCES_COUNT) - i;
-        let q = read_usize(G_PREFERENCES_TABLE) + row as usize * 0x34;
+        let q = read_usize(G_PREFERENCES_TABLE) + row as u32 * 0x34;
         write_i32(q, row);
         for o in (preferences::STAFF_FAVOURITE_CLUBS1..0x34).step_by(4) {
             write_i32(q + o, -1);
@@ -11227,18 +11227,18 @@ pub(crate) unsafe fn load_db_convert_staff_v1() {
 }
 
 /// The checks of one person after the load (all but the last 16 rows and the free rows, classification 6).
-pub(crate) unsafe fn load_db_fix_person(p: usize, from_save: bool) {
+pub(crate) unsafe fn load_db_fix_person(p: u32, from_save: bool) {
     let p = Staff(p);
     let club = p.club_job().addr();
     if club != 0 && read_usize(club + club::NATION) == 0 {
         covered!("r7_02_1 person of an extinct club");
-        let sprintf: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+        let sprintf: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
         let mut name = [0u8; 200];
-        exe::database_format_staff_name(p, name.as_mut_ptr() as usize, 200, 1);
+        exe::database_format_staff_name(p, name.as_mut_ptr() as u32, 200, 1);
         let nation = p.nation().addr();
         let nationality = if nation == 0 { LOAD_DB_EMPTY_TEXT } else { nation + nation::NATIONALITY };
         sprintf(LOAD_DB_LOG_LINE, LOAD_DB_LOG_EXTINCT_CLUB, name.as_ptr(), nationality, club + club::NAME);
-        exe::database_remove_staff_from_club(club, p, 0usize, 1, 0);
+        exe::database_remove_staff_from_club(club, p, 0u32, 1, 0);
         write_usize(p.addr() + staff::CLUB_JOB, 0);
     }
     let club = p.club_job().addr();
@@ -11285,12 +11285,12 @@ pub(crate) unsafe fn load_db_fix_person(p: usize, from_save: bool) {
         } else if team != 0 {
             read_usize(team + club::NATION)
         } else {
-            read_usize(G_NATION_TABLE) + exe::utils_random(read_i32(G_NATION_COUNT)) as usize * nation::SIZE
+            read_usize(G_NATION_TABLE) + exe::utils_random(read_i32(G_NATION_COUNT)) as u32 * nation::SIZE
         };
         write_usize(p.addr() + staff::NATION, nation);
-        let sprintf: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+        let sprintf: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
         let mut name = [0u8; 500];
-        exe::database_format_staff_name(p, name.as_mut_ptr() as usize, 500, 1);
+        exe::database_format_staff_name(p, name.as_mut_ptr() as u32, 500, 1);
         sprintf(LOAD_DB_LOG_LINE, LOAD_DB_LOG_NO_NATION, name.as_ptr(), read_i32(p.addr()));
     }
     load_db_check_job(p.addr(), staff::JOB_FOR_CLUB);
@@ -11303,7 +11303,7 @@ pub(crate) unsafe fn load_db_fix_person(p: usize, from_save: bool) {
     let team = p.national_job().addr();
     if !from_save && p.non_player().addr() != 0 && team != 0 && p.job_for_nation() != 5 {
         covered!("r7_02_1 national job left");
-        exe::database_remove_staff_from_club(team, p, 0usize, 1, 0);
+        exe::database_remove_staff_from_club(team, p, 0u32, 1, 0);
         p.set_job_for_nation(0);
         write_usize(p.addr() + staff::NATIONAL_JOB, 0);
     }
@@ -11325,14 +11325,14 @@ pub(crate) unsafe fn load_db_fix_person(p: usize, from_save: bool) {
 pub(crate) unsafe fn load_db_fix_clubs() {
     let mut k = read_i32(G_CLUB_COUNT) - read_i32(G_NATION_COUNT);
     while k < read_i32(G_CLUB_COUNT) {
-        let c = read_usize(G_CLUB_TABLE) + k as usize * club::SIZE;
+        let c = read_usize(G_CLUB_TABLE) + k as u32 * club::SIZE;
         let team = Club(exe::database_get_national_team(read_usize(c + club::NATION)));
         write_i16(c + club::REPUTATION, (team.reputation() as i32 / 2) as i16);
         k += 1;
     }
     let mut k = 0;
     while k < read_i32(G_CLUB_COUNT) {
-        let c = read_usize(G_CLUB_TABLE) + k as usize * club::SIZE;
+        let c = read_usize(G_CLUB_TABLE) + k as u32 * club::SIZE;
         let division = read_usize(c + club::DIVISION);
         if division != 0 && load_db_same_text(division + competition::NAME, LOAD_DB_RESERVE_TEXT) {
             covered!("r7_02_1 reserve division cleared");
@@ -11343,12 +11343,12 @@ pub(crate) unsafe fn load_db_fix_clubs() {
 }
 
 pub(crate) unsafe fn load_db_photo() -> LoadDbPhoto {
-    let bytes = |a: usize, n: usize| if a == 0 || n == 0 { Vec::new() } else { core::slice::from_raw_parts(a as *const u8, n).to_vec() };
+    let bytes = |a: u32, n: u32| if a == 0 || n == 0 { Vec::new() } else { core::slice::from_raw_parts(a as *const u8, n as usize).to_vec() };
     let mut parts = Vec::new();
     let mut ranges = Vec::new();
     for &(t, c, size) in LOAD_DB_PHOTO_TABLES.iter() {
         let base = read_usize(t);
-        let len = if base == 0 { 0 } else { read_i32(c).max(0) as usize * size };
+        let len = if base == 0 { 0 } else { read_i32(c).max(0) as u32 * size };
         ranges.push((base, len));
         parts.push((t, bytes(base, len)));
     }
@@ -11358,44 +11358,44 @@ pub(crate) unsafe fn load_db_photo() -> LoadDbPhoto {
     parts.push((G_CLUB_ENGLISH_NAME_INDEX_TABLE, bytes(index, len)));
     let mut globals = bytes(G_DATABASE_SHARED_ALLOC_MODE, 0xcc);
     let names_at = G_ENGLISH_NAME_TABLES - G_DATABASE_SHARED_ALLOC_MODE;
-    globals[names_at..names_at + 4].copy_from_slice(&((read_usize(G_ENGLISH_NAME_TABLES) != 0) as u32).to_le_bytes());
+    globals[names_at as usize..(names_at + 4) as usize].copy_from_slice(&((read_usize(G_ENGLISH_NAME_TABLES) != 0) as u32).to_le_bytes());
     parts.push((G_DATABASE_SHARED_ALLOC_MODE, globals));
     parts.push((LOAD_DB_INDEX, bytes(LOAD_DB_INDEX, LOAD_DB_INDEX_SLOTS * LOAD_DB_ENTRY_SIZE)));
     parts.push((G_DATABASE_NAMES_LANGUAGE, bytes(G_DATABASE_NAMES_LANGUAGE, 4)));
     parts.push((G_EMPTY_COMMON_NAME_INDEX, bytes(G_EMPTY_COMMON_NAME_INDEX, 4)));
     parts.push((LOAD_DB_LOG_LINE, bytes(LOAD_DB_LOG_LINE, 0x80)));
     let mut photo = LoadDbPhoto { parts, ranges };
-    let keep = |photo: &mut LoadDbPhoto, table: usize, size: usize, first: usize, rows: usize, set: &[(usize, usize)]| {
-        let mut mask = vec![false; size];
+    let keep = |photo: &mut LoadDbPhoto, table: u32, size: u32, first: u32, rows: u32, set: &[(u32, u32)]| {
+        let mut mask = vec![false; size as usize];
         for &(o, n) in set {
-            mask[o..o + n].iter_mut().for_each(|m| *m = true);
+            mask[o as usize..(o + n) as usize].iter_mut().for_each(|m| *m = true);
         }
         if let Some((_, v)) = photo.parts.iter_mut().find(|(t, _)| *t == table) {
-            for r in first..(first + rows).min(v.len() / size) {
-                let row = &mut v[r * size..(r + 1) * size];
+            for r in first..(first + rows).min((v.len() / (size as usize)) as u32) {
+                let row = &mut v[(r * size) as usize..((r + 1) * size) as usize];
                 row.iter_mut().zip(mask.iter()).filter(|(_, m)| !**m).for_each(|(b, _)| *b = 0);
             }
         }
     };
     if read_u32(G_DATABASE_SHARED_ALLOC_MODE) != 0 {
-        let comps = read_i32(G_CLUB_COMP_COUNT).max(0) as usize;
-        let reserve = (LOAD_DB_RESERVE_COMPS as usize).min(comps);
+        let comps = read_i32(G_CLUB_COMP_COUNT).max(0) as u32;
+        let reserve = (LOAD_DB_RESERVE_COMPS as u32).min(comps);
         keep(&mut photo, G_CLUB_COMP_TABLE, 0x6b, comps - reserve, reserve, &LOAD_DB_RESERVE_COMP_SET);
         let spare = LOAD_DB_LAST_SPARE.load(Relaxed);
         for (table, count) in [(G_FIRST_NAME_TABLE, LOAD_DB_FIRST_NAME_COUNT), (G_SECOND_NAME_TABLE, LOAD_DB_SECOND_NAME_COUNT), (G_COMMON_NAME_TABLE, G_COMMON_NAME_COUNT)] {
-            let n = read_i32(count).max(0) as usize;
+            let n = read_i32(count).max(0) as u32;
             keep(&mut photo, table, 0x3c, n - spare.min(n), spare.min(n), &LOAD_DB_SPARE_NAME_SET);
         }
     }
     let converted = LOAD_DB_LAST_V1_ROWS.load(Relaxed);
-    let all_but_squad: [(usize, usize); 1] = [(0, staff::SQUAD_SELECTED_FOR)];
+    let all_but_squad: [(u32, u32); 1] = [(0, staff::SQUAD_SELECTED_FOR)];
     keep(&mut photo, G_STAFF_TABLE, staff::SIZE, 0, converted, &all_but_squad);
     photo
 }
 
 /// The first difference between the two photos that is not the same pointer (the same table and offset) in both.
 pub(crate) fn load_db_first_difference(a: &LoadDbPhoto, b: &LoadDbPhoto) -> Option<String> {
-    let word = |v: &[u8], s: usize| u32::from_le_bytes([v[s], v[s + 1], v[s + 2], v[s + 3]]);
+    let word = |v: &[u8], s: u32| u32::from_le_bytes([v[s as usize], v[(s + 1) as usize], v[(s + 2) as usize], v[(s + 3) as usize]]);
     for ((label, x), (_, y)) in a.parts.iter().zip(b.parts.iter()) {
         if x.len() != y.len() {
             return Some(format!("{:#x}: {} x {} bytes", label, x.len(), y.len()));
@@ -11407,7 +11407,7 @@ pub(crate) fn load_db_first_difference(a: &LoadDbPhoto, b: &LoadDbPhoto) -> Opti
                 continue;
             }
             let same_pointer = (i.saturating_sub(3)..=i).filter(|&s| s + 4 <= x.len()).find(|&s| {
-                matches!((load_db_locate(word(x, s), &a.ranges), load_db_locate(word(y, s), &b.ranges)), (Some(m), Some(n)) if m == n)
+                matches!((load_db_locate(word(x, s as u32), &a.ranges), load_db_locate(word(y, s as u32), &b.ranges)), (Some(m), Some(n)) if m == n)
             });
             match same_pointer {
                 Some(s) => i = s + 4,
@@ -11419,7 +11419,7 @@ pub(crate) fn load_db_first_difference(a: &LoadDbPhoto, b: &LoadDbPhoto) -> Opti
 }
 
 /// `malloc` into a table global; a null block stops the game with the Database.cpp box at `line`.
-pub(crate) unsafe fn load_db_malloc(table: usize, bytes: i32, line: u32) -> usize {
+pub(crate) unsafe fn load_db_malloc(table: u32, bytes: i32, line: u32) -> u32 {
     let p = exe::crt_malloc(bytes as u32);
     write_usize(table, p);
     if p == 0 {
@@ -11429,12 +11429,12 @@ pub(crate) unsafe fn load_db_malloc(table: usize, bytes: i32, line: u32) -> usiz
 }
 
 /// A block of the linked layout: GlobalAlloc in the linked mode, malloc otherwise.
-pub(crate) unsafe fn load_db_block(bytes: i32) -> usize {
+pub(crate) unsafe fn load_db_block(bytes: i32) -> u32 {
     if read_u32(G_DATABASE_SHARED_ALLOC_MODE) != 0 { load_db_global_alloc(bytes) } else { exe::crt_malloc(bytes as u32) }
 }
 
 /// Adds `n` to a count global.
-pub(crate) unsafe fn load_db_add(count: usize, n: i32) {
+pub(crate) unsafe fn load_db_add(count: u32, n: i32) {
     write_i32(count, read_i32(count).wrapping_add(n));
 }
 
@@ -11442,11 +11442,11 @@ pub(crate) unsafe fn load_db_add(count: usize, n: i32) {
 /// (6 for the free rows, which the post-load checks skip) and the non-player sheet `non_player` (an id); `names`
 /// (first, second, common) and `preferences` are ids or −1.
 pub(crate) unsafe fn load_db_blank_person(row: i32, names: [i32; 3], preferences: i32, non_player: i32, classification: u8) {
-    let p = Staff(read_usize(G_STAFF_TABLE) + row as usize * staff::SIZE);
+    let p = Staff(read_usize(G_STAFF_TABLE) + row as u32 * staff::SIZE);
     write_i32(p.addr(), row);
-    p.set_first_name((names[0]) as usize);
-    p.set_second_name((names[1]) as usize);
-    p.set_common_name((names[2]) as usize);
+    p.set_first_name((names[0]) as u32);
+    p.set_second_name((names[1]) as u32);
+    p.set_common_name((names[2]) as u32);
     exe::date_date_54a110(p.addr() + staff::DATE_OF_BIRTH);
     p.set_year_of_birth(0x7b3); // r7_02_1: born 1971
     write_i32(p.addr() + staff::NATION, -1);
@@ -11461,22 +11461,22 @@ pub(crate) unsafe fn load_db_blank_person(row: i32, names: [i32; 3], preferences
     p.set_job_for_club(0);
     exe::date_date_54a110(p.addr() + staff::DATE_JOINED_CLUB);
     exe::date_date_54a110(p.addr() + staff::DATE_EXPIRES_CLUB);
-    p.set_wage((0) as usize);
-    p.set_value((0) as usize);
+    p.set_wage((0) as u32);
+    p.set_value((0) as u32);
     for o in staff::ADAPTABILITY..=staff::PLAYING_SQUAD {
         write_u8(p.addr() + o, 0);
     }
     p.set_classification(classification);
     write_u8(p.addr() + staff::CLASSIFICATION + 1, 0);
     write_i32(p.addr() + staff::PLAYER, -1);
-    p.set_staff_preferences((preferences) as usize);
+    p.set_staff_preferences((preferences) as u32);
     write_i32(p.addr() + staff::NON_PLAYER, non_player);
     p.set_squad_selected_for(0);
 }
 
 /// A blank non-player sheet: the id, zero abilities and reputations, zero attributes, no tactics (−1) and 0 at the end.
 pub(crate) unsafe fn load_db_blank_non_player(row: i32) {
-    let p = read_usize(G_NON_PLAYER_TABLE) + row as usize * 0x44;
+    let p = read_usize(G_NON_PLAYER_TABLE) + row as u32 * 0x44;
     write_i32(p, row);
     for o in (non_player::CURRENT_ABILITY..=non_player::WORLD_REPUTATION).step_by(2) {
         write_u16(p + o, 0);
@@ -11493,7 +11493,7 @@ pub(crate) unsafe fn load_db_blank_non_player(row: i32) {
 /// One table file: opened by its entry's name, positioned at the entry's start and read by `reader` into the table in
 /// `table` (nothing when the table is null). False when the file is missing or the reader comes short (the file is
 /// closed): the load then returns 0.
-pub(crate) unsafe fn load_db_read_table(source: usize, zip: bool, entry: usize, table: usize, reader: LoadDbReader) -> bool {
+pub(crate) unsafe fn load_db_read_table(source: u32, zip: bool, entry: u32, table: u32, reader: LoadDbReader) -> bool {
     let records = read_usize(table);
     if records == 0 {
         return true;
@@ -11514,7 +11514,7 @@ pub(crate) unsafe fn load_db_read_table(source: usize, zip: bool, entry: usize, 
 /// The nation competitions and, with reserve competition rows in index.dat, as many more rows of the same file into
 /// the reserve rows (through a local entry with the name, that count and the version; the original leaves its table id
 /// and start unset, the reader does not read them).
-pub(crate) unsafe fn load_db_read_nation_comps(source: usize, zip: bool, entry: usize) -> bool {
+pub(crate) unsafe fn load_db_read_nation_comps(source: u32, zip: bool, entry: u32) -> bool {
     let table = read_usize(LOAD_DB_NATION_COMP_TABLE);
     if table == 0 {
         return true;
@@ -11531,12 +11531,12 @@ pub(crate) unsafe fn load_db_read_nation_comps(source: usize, zip: bool, entry: 
     let reserve = read_i32(LOAD_DB_RESERVE_COMP_ROWS);
     if reserve > 0 {
         covered!("r7_02_1 reserve competitions from the file");
-        let mut local = [0u8; LOAD_DB_ENTRY_SIZE];
+        let mut local = [0u8; LOAD_DB_ENTRY_SIZE as usize];
         copy_text(local.as_mut_ptr(), entry as *const u8);
-        write_i32(local.as_mut_ptr() as usize + db_index_entry::RECORD_COUNT, reserve);
-        write_i32(local.as_mut_ptr() as usize + db_index_entry::VERSION, read_i32(entry + db_index_entry::VERSION));
-        let rows = read_usize(G_CLUB_COMP_TABLE) + (read_i32(G_CLUB_COMP_COUNT) - LOAD_DB_RESERVE_COMPS) as usize * 0x6b;
-        if db_files_read_comps(f.handle, zip as i32, rows, local.as_ptr() as usize) == 0 {
+        write_i32(local.as_mut_ptr() as u32 + db_index_entry::RECORD_COUNT, reserve);
+        write_i32(local.as_mut_ptr() as u32 + db_index_entry::VERSION, read_i32(entry + db_index_entry::VERSION));
+        let rows = read_usize(G_CLUB_COMP_TABLE) + (read_i32(G_CLUB_COMP_COUNT) - LOAD_DB_RESERVE_COMPS) as u32 * 0x6b;
+        if db_files_read_comps(f.handle, zip as i32, rows, local.as_ptr() as u32) == 0 {
             f.close();
             return false;
         }
@@ -11547,7 +11547,7 @@ pub(crate) unsafe fn load_db_read_nation_comps(source: usize, zip: bool, entry: 
 
 /// The people history and the staff competition history are optional: a missing file closes a null stream (a defect
 /// of the original, copied) and frees the table, which stays empty.
-pub(crate) unsafe fn load_db_read_optional(source: usize, zip: bool, entry: usize, table: usize, count: usize, reader: LoadDbReader) -> bool {
+pub(crate) unsafe fn load_db_read_optional(source: u32, zip: bool, entry: u32, table: u32, count: u32, reader: LoadDbReader) -> bool {
     if read_usize(table) == 0 {
         return true;
     }
@@ -11571,12 +11571,12 @@ pub(crate) unsafe fn load_db_read_optional(source: usize, zip: bool, entry: usiz
 
 /// The default name of a person without one: the first empty common name (its row kept in
 /// `G_EMPTY_COMMON_NAME_INDEX`), or a random common name when none is empty (drawn again each time).
-pub(crate) unsafe fn load_db_empty_name() -> usize {
+pub(crate) unsafe fn load_db_empty_name() -> u32 {
     let mut row = read_i32(G_EMPTY_COMMON_NAME_INDEX);
     if row == -1 {
         let n = read_i32(G_COMMON_NAME_COUNT);
         let table = read_usize(G_COMMON_NAME_TABLE);
-        match (0..n.max(0)).find(|&k| read_u8(table + k as usize * 0x3c) == 0) {
+        match (0..n.max(0)).find(|&k| read_u8(table + k as u32 * 0x3c) == 0) {
             Some(k) => {
                 write_i32(G_EMPTY_COMMON_NAME_INDEX, k);
                 row = k;
@@ -11587,14 +11587,14 @@ pub(crate) unsafe fn load_db_empty_name() -> usize {
             }
         }
     }
-    read_usize(G_COMMON_NAME_TABLE).wrapping_add((row as isize * 0x3c) as usize)
+    read_usize(G_COMMON_NAME_TABLE).wrapping_add((row as i32 * 0x3c) as u32)
 }
 
 /// Writes one warning into the load's text buffer, with the person's name.
-pub(crate) unsafe fn load_db_warn(p: usize, format: usize) {
-    let sprintf: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+pub(crate) unsafe fn load_db_warn(p: u32, format: u32) {
+    let sprintf: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
     let mut name = [0u8; 500];
-    exe::database_format_staff_name(p, name.as_mut_ptr() as usize, 500, 1);
+    exe::database_format_staff_name(p, name.as_mut_ptr() as u32, 500, 1);
     sprintf(LOAD_DB_LOG_LINE, format, name.as_ptr());
 }
 
@@ -11602,9 +11602,9 @@ pub(crate) unsafe fn load_db_warn(p: usize, format: usize) {
 /// without a non-player sheet and a player (11) without a player sheet lose the job (the player also leaves his club's
 /// squad); a player-manager (12, 13, 15) without the non-player sheet becomes a player, and without the player sheet
 /// loses the job. Each case writes its warning.
-pub(crate) unsafe fn load_db_check_job(p: usize, job: usize) {
+pub(crate) unsafe fn load_db_check_job(p: u32, job: u32) {
     let p = Staff(p);
-    let in_the_sheet = |o: usize| read_usize(p.addr() + o) == 0;
+    let in_the_sheet = |o: u32| read_usize(p.addr() + o) == 0;
     match read_i8(p.addr() + job) {
         1..=10 => {
             if in_the_sheet(staff::NON_PLAYER) {
@@ -11641,7 +11641,7 @@ pub(crate) unsafe fn load_db_check_job(p: usize, job: usize) {
 }
 
 /// `strcmp(a, b) == 0`.
-pub(crate) unsafe fn load_db_same_text(a: usize, b: usize) -> bool {
+pub(crate) unsafe fn load_db_same_text(a: u32, b: u32) -> bool {
     let mut k = 0;
     loop {
         let (x, y) = (read_u8(a + k), read_u8(b + k));
@@ -11656,98 +11656,98 @@ pub(crate) unsafe fn load_db_same_text(a: usize, b: usize) -> bool {
 }
 
 /// The table and offset a pointer falls in (the end of a table counts), by the photo's ranges.
-pub(crate) fn load_db_locate(p: u32, ranges: &[(usize, usize)]) -> Option<(usize, usize)> {
-    let p = p as usize;
-    ranges.iter().enumerate().find(|(_, &(b, n))| b != 0 && p >= b && p <= b + n).map(|(k, &(b, _))| (k, p - b))
+pub(crate) fn load_db_locate(p: u32, ranges: &[(u32, u32)]) -> Option<(u32, u32)> {
+    let p = p as u32;
+    ranges.iter().enumerate().find(|(_, &(b, n))| b != 0 && p >= b && p <= b + n).map(|(k, &(b, _))| (k as u32, p - b))
 }
 
 /// `GlobalAlloc(0, bytes)` through the exe's import (the linked database blocks).
-pub(crate) unsafe fn load_db_global_alloc(bytes: i32) -> usize {
-    let f: unsafe extern "system" fn(u32, u32) -> usize = core::mem::transmute(read_usize(LOAD_DB_IAT_GLOBAL_ALLOC));
+pub(crate) unsafe fn load_db_global_alloc(bytes: i32) -> u32 {
+    let f: unsafe extern "system" fn(u32, u32) -> u32 = core::mem::transmute(read_usize(LOAD_DB_IAT_GLOBAL_ALLOC) as usize);
     f(0, bytes as u32)
 }
 
 /// `GlobalFree(p)` through the exe's import.
-pub(crate) unsafe fn load_db_global_free(p: usize) {
-    let f: unsafe extern "system" fn(usize) -> usize = core::mem::transmute(read_usize(LOAD_DB_IAT_GLOBAL_FREE));
+pub(crate) unsafe fn load_db_global_free(p: u32) {
+    let f: unsafe extern "system" fn(u32) -> u32 = core::mem::transmute(read_usize(LOAD_DB_IAT_GLOBAL_FREE) as usize);
     f(p);
 }
 
 /// `g_index_dat_entries`: the 22 index.dat entries (67 bytes: the file name, the table id +0x33, the count
 /// `db_index_entry::RECORD_COUNT`, where the table starts +0x3b, the version `db_index_entry::VERSION`).
-pub(crate) const LOAD_DB_INDEX: usize = 0xae1a80;
+pub(crate) const LOAD_DB_INDEX: u32 = 0xae1a80;
 
 /// Number of index.dat entries.
-pub(crate) const LOAD_DB_INDEX_SLOTS: usize = 22;
+pub(crate) const LOAD_DB_INDEX_SLOTS: u32 = 22;
 
 /// Size of an index.dat entry.
-pub(crate) const LOAD_DB_ENTRY_SIZE: usize = 0x43;
+pub(crate) const LOAD_DB_ENTRY_SIZE: u32 = 0x43;
 
 /// index.dat entry: the table id (4 bytes).
-pub(crate) const LOAD_DB_ENTRY_TABLE_ID: usize = 0x33;
+pub(crate) const LOAD_DB_ENTRY_TABLE_ID: u32 = 0x33;
 
 /// index.dat entry: where the table starts in its file (4 bytes).
-pub(crate) const LOAD_DB_ENTRY_START: usize = 0x3b;
+pub(crate) const LOAD_DB_ENTRY_START: u32 = 0x3b;
 
 /// `g_reserve_comp_row_count`: the reserve competition rows at the end of the club competition table.
-pub(crate) const LOAD_DB_RESERVE_COMP_ROWS: usize = 0xae2344;
+pub(crate) const LOAD_DB_RESERVE_COMP_ROWS: u32 = 0xae2344;
 
 /// `g_reserve_manager_row_count`: the spare manager rows (index.dat header; 0x10 after a linked load).
-pub(crate) const LOAD_DB_RESERVE_MANAGER_ROWS: usize = 0xae2348;
+pub(crate) const LOAD_DB_RESERVE_MANAGER_ROWS: u32 = 0xae2348;
 
 /// The people of a version 1 staff.dat (157 bytes each) before they are turned into 110-byte records: count and table.
-pub(crate) const LOAD_DB_STAFF_V1_COUNT: usize = 0xae2400;
+pub(crate) const LOAD_DB_STAFF_V1_COUNT: u32 = 0xae2400;
 
-pub(crate) const LOAD_DB_STAFF_V1_TABLE: usize = 0xae2404;
+pub(crate) const LOAD_DB_STAFF_V1_TABLE: u32 = 0xae2404;
 
 /// Size of a version 1 person record.
-pub(crate) const LOAD_DB_STAFF_V1_SIZE: usize = 0x9d;
+pub(crate) const LOAD_DB_STAFF_V1_SIZE: u32 = 0x9d;
 
 /// The text buffer the load writes its warnings into (`sprintf`, never shown).
-pub(crate) const LOAD_DB_LOG_LINE: usize = 0xde1f64;
+pub(crate) const LOAD_DB_LOG_LINE: u32 = 0xde1f64;
 
 /// The exe's imports of GlobalAlloc and GlobalFree (the DLL's allocator replaces them, see allocator.rs).
-pub(crate) const LOAD_DB_IAT_GLOBAL_ALLOC: usize = 0x9670f0;
+pub(crate) const LOAD_DB_IAT_GLOBAL_ALLOC: u32 = 0x9670f0;
 
-pub(crate) const LOAD_DB_IAT_GLOBAL_FREE: usize = 0x9670f4;
+pub(crate) const LOAD_DB_IAT_GLOBAL_FREE: u32 = 0x9670f4;
 
 /// The call to `set_key_ids` at the end of the load: its displacement and the address after it (cm0102-1080.exe calls
 /// its own entry 0x603834; the copy follows whatever the running exe calls).
-pub(crate) const LOAD_DB_SET_KEYS_CALL: usize = 0x52d8fb;
+pub(crate) const LOAD_DB_SET_KEYS_CALL: u32 = 0x52d8fb;
 
-pub(crate) const LOAD_DB_SET_KEYS_NEXT: usize = 0x52d8ff;
+pub(crate) const LOAD_DB_SET_KEYS_NEXT: u32 = 0x52d8ff;
 
 /// Texts: "Loading database", "index.dat", "*.lng", "CM3_TEMP", "", "duff.out", "Reserve".
-pub(crate) const LOAD_DB_PROGRESS_TEXT: usize = 0x9b5c54;
+pub(crate) const LOAD_DB_PROGRESS_TEXT: u32 = 0x9b5c54;
 
-pub(crate) const LOAD_DB_INDEX_DAT: usize = 0x9b5c48;
+pub(crate) const LOAD_DB_INDEX_DAT: u32 = 0x9b5c48;
 
-pub(crate) const LOAD_DB_LNG_PATTERN: usize = 0x9b5b38;
+pub(crate) const LOAD_DB_LNG_PATTERN: u32 = 0x9b5b38;
 
-pub(crate) const LOAD_DB_TEMP_KEY: usize = 0x987da0;
+pub(crate) const LOAD_DB_TEMP_KEY: u32 = 0x987da0;
 
-pub(crate) const LOAD_DB_EMPTY_TEXT: usize = 0xad9c64;
+pub(crate) const LOAD_DB_EMPTY_TEXT: u32 = 0xad9c64;
 
-pub(crate) const LOAD_DB_DUFF_OUT: usize = 0x9b5c3c;
+pub(crate) const LOAD_DB_DUFF_OUT: u32 = 0x9b5c3c;
 
-pub(crate) const LOAD_DB_RESERVE_TEXT: usize = 0x9b5b40;
+pub(crate) const LOAD_DB_RESERVE_TEXT: u32 = 0x9b5b40;
 
 /// The warnings: "Staff %s (%s) belongs to extinct club (%s)", "'%s (%ld)' has no nation set", "No NON_PLAYER Data for
 /// %s", "No PLAYER Data for %s", "(DUO) No NON_PLAYER Data for %s", "(DUO) No PLAYER Data for %s", "(NEW) No staff
 /// nation set (despite national job) for %s".
-pub(crate) const LOAD_DB_LOG_EXTINCT_CLUB: usize = 0x9b5c10;
+pub(crate) const LOAD_DB_LOG_EXTINCT_CLUB: u32 = 0x9b5c10;
 
-pub(crate) const LOAD_DB_LOG_NO_NATION: usize = 0x9b5bf0;
+pub(crate) const LOAD_DB_LOG_NO_NATION: u32 = 0x9b5bf0;
 
-pub(crate) const LOAD_DB_LOG_NO_NON_PLAYER: usize = 0x9b5bd4;
+pub(crate) const LOAD_DB_LOG_NO_NON_PLAYER: u32 = 0x9b5bd4;
 
-pub(crate) const LOAD_DB_LOG_NO_PLAYER: usize = 0x9b5bbc;
+pub(crate) const LOAD_DB_LOG_NO_PLAYER: u32 = 0x9b5bbc;
 
-pub(crate) const LOAD_DB_LOG_DUO_NO_NON_PLAYER: usize = 0x9b5b9c;
+pub(crate) const LOAD_DB_LOG_DUO_NO_NON_PLAYER: u32 = 0x9b5b9c;
 
-pub(crate) const LOAD_DB_LOG_DUO_NO_PLAYER: usize = 0x9b5b80;
+pub(crate) const LOAD_DB_LOG_DUO_NO_PLAYER: u32 = 0x9b5b80;
 
-pub(crate) const LOAD_DB_LOG_NEW_NO_NATION: usize = 0x9b5b48;
+pub(crate) const LOAD_DB_LOG_NEW_NO_NATION: u32 = 0x9b5b48;
 
 /// The progress steps: 0, 1 after index.dat, one per entry in each of the two passes, and the last (46).
 pub(crate) const LOAD_DB_STEPS: u32 = 0x2e;
@@ -11762,29 +11762,29 @@ pub(crate) const LOAD_DB_STAFF_SLACK: i32 = 0x52d;
 
 /// The spare rows of the last load (the comparer masks the bytes the original never sets in them), the people of the
 /// version 1 staff.dat and the entries of the clubs' English name index.
-pub(crate) static LOAD_DB_LAST_SPARE: AtomicUsize = AtomicUsize::new(0);
+pub(crate) static LOAD_DB_LAST_SPARE: AtomicU32 = AtomicU32::new(0);
 
-pub(crate) static LOAD_DB_LAST_V1_ROWS: AtomicUsize = AtomicUsize::new(0);
+pub(crate) static LOAD_DB_LAST_V1_ROWS: AtomicU32 = AtomicU32::new(0);
 
-pub(crate) static LOAD_DB_LAST_NAME_INDEX: AtomicUsize = AtomicUsize::new(0);
+pub(crate) static LOAD_DB_LAST_NAME_INDEX: AtomicU32 = AtomicU32::new(0);
 
 /// A table reader of Db_files.cpp: (stream, use_zip, records, index entry) → 0 on a short read.
-pub(crate) type LoadDbReader = unsafe extern "C" fn(usize, i32, usize, usize) -> i32;
+pub(crate) type LoadDbReader = unsafe extern "C" fn(u32, i32, u32, u32) -> i32;
 
 /// A database file: a C stream of the Data folder (fread) or an item of the saved game's container (zread).
 #[derive(Clone, Copy)]
 pub(crate) struct LoadDbFile {
-    pub(crate) handle: usize,
+    pub(crate) handle: u32,
     pub(crate) zip: bool,
 }
 
 impl LoadDbFile {
     /// Opens `name` in the folder (`db_files_open_for_read`) or in the container (`zopen`(source, name, 0, 0x15, 4)).
-    pub(crate) unsafe fn open(source: usize, name: usize, zip: bool) -> LoadDbFile {
+    pub(crate) unsafe fn open(source: u32, name: u32, zip: bool) -> LoadDbFile {
         let handle = if zip { exe::zopen(source, name, 0, 0x15, 4) } else { db_files_open_for_read(source, name) };
         LoadDbFile { handle, zip }
     }
-    pub(crate) unsafe fn read(self, to: usize, size: u32, count: u32) -> u32 {
+    pub(crate) unsafe fn read(self, to: u32, size: u32, count: u32) -> u32 {
         if self.zip {
             exe::zread(to, size, count, self.handle)
         } else {
@@ -11793,7 +11793,7 @@ impl LoadDbFile {
     }
     pub(crate) unsafe fn seek(self, offset: i32) {
         if self.zip {
-            buscar_no_conteiner(self.handle, offset, 0);
+            buscar_no_conteiner(self.handle as usize, offset, 0);
         } else {
             exe::crt_fseek(self.handle, offset, 0);
         }
@@ -11823,7 +11823,7 @@ pub(crate) struct LoadDbBlocks {
 
 /// The tables of the loaded database: (global table pointer, global count, record size). The national teams, the
 /// nation competitions and their history (inside other tables in the linked layout) are listed on their own too.
-pub(crate) const LOAD_DB_PHOTO_TABLES: [(usize, usize, usize); 22] = [
+pub(crate) const LOAD_DB_PHOTO_TABLES: [(u32, u32, u32); 22] = [
     (G_CONTINENT_TABLE, G_CONTINENT_COUNT, 0xc6), (G_NATION_TABLE, G_NATION_COUNT, nation::SIZE),
     (G_CITY_TABLE, G_CITY_COUNT, 0x38), (G_STADIUM_TABLE, G_STADIUM_COUNT, 0x4e), (G_CLUB_TABLE, G_CLUB_COUNT, club::SIZE),
     (G_NAT_CLUB_TABLE, LOAD_DB_NAT_CLUB_COUNT, club::SIZE), (G_STAFF_TABLE, G_STAFF_COUNT, staff::SIZE),
@@ -11838,43 +11838,43 @@ pub(crate) const LOAD_DB_PHOTO_TABLES: [(usize, usize, usize); 22] = [
 ];
 
 /// The bytes the original sets in a reserve competition row and in a spare name row (the rest is heap leftovers).
-pub(crate) const LOAD_DB_RESERVE_COMP_SET: [(usize, usize); 6] = [(0, 5), (competition::SHORT_NAME, 1), (0x53, 1), (0x57, 2),
+pub(crate) const LOAD_DB_RESERVE_COMP_SET: [(u32, u32); 6] = [(0, 5), (competition::SHORT_NAME, 1), (0x53, 1), (0x57, 2),
     (competition::CONTINENT, 0x10), (competition::REPUTATION, 2)];
 
-pub(crate) const LOAD_DB_SPARE_NAME_SET: [(usize, usize); 2] = [(0, 1), (names::ID, 9)];
+pub(crate) const LOAD_DB_SPARE_NAME_SET: [(u32, u32); 2] = [(0, 1), (names::ID, 9)];
 
 /// What the load leaves: each table, the clubs' English name index, the count and table globals, index.dat's entries,
 /// the names language, the empty common name and the warning buffer; with the address ranges of the tables, for the
 /// pointers. The bytes the original never sets are zeroed: the reserve competition rows and the spare name rows of
 /// the linked layout but their set fields, and `staff::SQUAD_SELECTED_FOR` of the people converted from version 1.
 pub(crate) struct LoadDbPhoto {
-    pub(crate) parts: Vec<(usize, Vec<u8>)>,
-    pub(crate) ranges: Vec<(usize, usize)>,
+    pub(crate) parts: Vec<(u32, Vec<u8>)>,
+    pub(crate) ranges: Vec<(u32, u32)>,
 }
 
 /// `g_nat_club_count`: the national teams at the end of the club table.
-pub(crate) const LOAD_DB_NAT_CLUB_COUNT: usize = 0xae2360;
+pub(crate) const LOAD_DB_NAT_CLUB_COUNT: u32 = 0xae2360;
 
 /// `g_preferences_count`.
-pub(crate) const LOAD_DB_PREFERENCES_COUNT: usize = 0xae2370;
+pub(crate) const LOAD_DB_PREFERENCES_COUNT: u32 = 0xae2370;
 
 /// `g_nation_comp_count`: the nation competitions inside the club competition table.
-pub(crate) const LOAD_DB_NATION_COMP_COUNT: usize = 0xae2380;
+pub(crate) const LOAD_DB_NATION_COMP_COUNT: u32 = 0xae2380;
 
 /// `g_staff_comp_count`.
-pub(crate) const LOAD_DB_STAFF_COMP_COUNT: usize = 0xae2388;
+pub(crate) const LOAD_DB_STAFF_COMP_COUNT: u32 = 0xae2388;
 
 /// `g_colour_count`.
-pub(crate) const LOAD_DB_COLOUR_COUNT: usize = 0xae2394;
+pub(crate) const LOAD_DB_COLOUR_COUNT: u32 = 0xae2394;
 
 /// `g_first_name_count`.
-pub(crate) const LOAD_DB_FIRST_NAME_COUNT: usize = 0xae2398;
+pub(crate) const LOAD_DB_FIRST_NAME_COUNT: u32 = 0xae2398;
 
 /// `g_second_name_count`.
-pub(crate) const LOAD_DB_SECOND_NAME_COUNT: usize = 0xae239c;
+pub(crate) const LOAD_DB_SECOND_NAME_COUNT: u32 = 0xae239c;
 
 /// `g_nation_comp_table` (inside the club competition table).
-pub(crate) const LOAD_DB_NATION_COMP_TABLE: usize = 0xae23d8;
+pub(crate) const LOAD_DB_NATION_COMP_TABLE: u32 = 0xae23d8;
 
 /// Frees every database table (malloc or GlobalAlloc by the layout, see `database_free_all_tables_with`) and zeroes
 /// the counts, then the clubs' English name index, the English names object, the names language (−1) and the *.lng
@@ -11885,7 +11885,7 @@ pub(crate) unsafe extern "C" fn database_free_all_tables() {
     database_free_all_tables_with(&mut |r| match r {
         DatabaseRelease::Free(p) => exe::crt_free(p),
         DatabaseRelease::GlobalFree(p) => {
-            let f: unsafe extern "system" fn(usize) -> usize = core::mem::transmute(read_usize(FREE_DB_IAT_GLOBAL_FREE));
+            let f: unsafe extern "system" fn(u32) -> u32 = core::mem::transmute(read_usize(FREE_DB_IAT_GLOBAL_FREE) as usize);
             f(p);
         }
         DatabaseRelease::EnglishNames(t) => {
@@ -11898,7 +11898,7 @@ pub(crate) unsafe extern "C" fn database_free_all_tables() {
 
 /// Loads the database from the Data folder: `load_database`(folder, shared, 0).
 /// Original: `load_database_from_files` (0x524d50, Database.cpp, cdecl).
-pub(crate) unsafe extern "C" fn load_database_from_files(folder: usize, shared: u32) -> u32 {
+pub(crate) unsafe extern "C" fn load_database_from_files(folder: u32, shared: u32) -> u32 {
     covered!("r7_02_2 load database from files");
     exe::load_database(folder, shared, 0)
 }
@@ -11906,15 +11906,15 @@ pub(crate) unsafe extern "C" fn load_database_from_files(folder: usize, shared: 
 /// Comparer: the original frees; the copy runs on the globals as they were without letting go of anything (each block
 /// is freed once); the table and count globals, the names language must match. The original's state stays.
 pub(crate) unsafe extern "C" fn compare_database_free_all_tables() {
-    let o = original_fn::<unsafe extern "C" fn()>(IDX_DATABASE_FREE_ALL_TABLES);
+    let o = original_fn::<unsafe extern "C" fn()>(IDX_DATABASE_FREE_ALL_TABLES as u32);
     let regions = [(G_DATABASE_SHARED_ALLOC_MODE, 0xcc), (G_DATABASE_NAMES_LANGUAGE, 4)];
     let (_, _, equal, mo, mr) = crate::comparison::side_by_side(&regions, || o(), || database_free_all_tables_with(&mut |_| {}));
     SCOREBOARD.record(equal, || format!("database_free_all_tables: {:x?}", first_memory_difference(&mo, &mr)));
 }
 
 /// Comparer: a pass-through; the load has its own comparer.
-pub(crate) unsafe extern "C" fn compare_load_database_from_files(folder: usize, shared: u32) -> u32 {
-    original_fn::<unsafe extern "C" fn(usize, u32) -> u32>(IDX_LOAD_DATABASE_FROM_FILES)(folder, shared)
+pub(crate) unsafe extern "C" fn compare_load_database_from_files(folder: u32, shared: u32) -> u32 {
+    original_fn::<unsafe extern "C" fn(u32, u32) -> u32>(IDX_LOAD_DATABASE_FROM_FILES as u32)(folder, shared)
 }
 
 /// The order and the rules of `database_free_all_tables`, with what is let go of handed to `release` (the comparer
@@ -11923,7 +11923,7 @@ pub(crate) unsafe extern "C" fn compare_load_database_from_files(folder: usize, 
 /// blocks are only zeroed with their counts.
 pub(crate) unsafe fn database_free_all_tables_with(release: &mut dyn FnMut(DatabaseRelease)) {
     let linked = || read_u32(G_DATABASE_SHARED_ALLOC_MODE) != 0;
-    let by_mode = |release: &mut dyn FnMut(DatabaseRelease), table: usize, counts: &[usize]| {
+    let by_mode = |release: &mut dyn FnMut(DatabaseRelease), table: u32, counts: &[u32]| {
         let p = read_usize(table);
         if p != 0 {
             release(if linked() { DatabaseRelease::GlobalFree(p) } else { DatabaseRelease::Free(p) });
@@ -11934,7 +11934,7 @@ pub(crate) unsafe fn database_free_all_tables_with(release: &mut dyn FnMut(Datab
     by_mode(&mut *release, G_CONTINENT_TABLE, &[G_CONTINENT_COUNT]);
     by_mode(&mut *release, G_STAFF_HISTORY_TABLE, &[G_STAFF_HISTORY_COUNT]);
     by_mode(&mut *release, G_STAFF_COMP_HISTORY_TABLE, &[G_STAFF_COMP_HISTORY_COUNT]);
-    let by_free = |release: &mut dyn FnMut(DatabaseRelease), table: usize, zeroed: &[usize]| {
+    let by_free = |release: &mut dyn FnMut(DatabaseRelease), table: u32, zeroed: &[u32]| {
         let p = read_usize(table);
         if p != 0 {
             release(DatabaseRelease::Free(p));
@@ -11995,14 +11995,14 @@ pub(crate) unsafe fn database_free_all_tables_with(release: &mut dyn FnMut(Datab
 /// (`eng_lng_free_tables` and `delete`) and the *.lng files of the temporary folder.
 #[derive(Clone, Copy)]
 pub(crate) enum DatabaseRelease {
-    Free(usize),
-    GlobalFree(usize),
-    EnglishNames(usize),
+    Free(u32),
+    GlobalFree(u32),
+    EnglishNames(u32),
     LanguageFiles,
 }
 
 /// The import of GlobalFree (replaced by the DLL's allocator, see allocator.rs).
-pub(crate) const FREE_DB_IAT_GLOBAL_FREE: usize = 0x9670f4;
+pub(crate) const FREE_DB_IAT_GLOBAL_FREE: u32 = 0x9670f4;
 
 /// "*.lng".
-pub(crate) const FREE_DB_LNG_PATTERN: usize = 0x9b5b38;
+pub(crate) const FREE_DB_LNG_PATTERN: u32 = 0x9b5b38;

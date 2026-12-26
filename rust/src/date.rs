@@ -29,16 +29,16 @@ pub struct Data {
 }
 
 /// Path "E:\dev\CM3\cm3 00-01\si\code\Date.cpp" in the exe (for the error messages).
-const SOURCE_PATH: usize = 0x9b8478;
+const SOURCE_PATH: u32 = 0x9b8478;
 /// Cumulative days before each month (i16 x 12): normal and leap year.
 const NORMAL_TABLE: *const i16 = 0x9b8448 as *const i16;
 const LEAP_TABLE: *const i16 = 0x9b8460 as *const i16;
 
 /// Local static Data of an operator: value, guard byte (bit 0 = already initialized) and destructor.
 struct LocalStatic {
-    value: usize,
-    guard: usize,
-    destructor: usize,
+    value: u32,
+    guard: u32,
+    destructor: u32,
 }
 
 const ST_PLUS: LocalStatic = LocalStatic { value: 0xae2420, guard: 0xae2469, destructor: 0x54c760 };
@@ -47,7 +47,7 @@ const ST_WEEKS: LocalStatic = LocalStatic { value: 0xae2410, guard: 0xae2430, de
 const ST_DAYS: LocalStatic = LocalStatic { value: 0xae2470, guard: 0xae2418, destructor: 0x54cf60 };
 
 /// Memory the operators touch besides the arguments (for comparison mode).
-const STATICS: [(usize, usize); 6] = [(0xae2420, 8), (0xae2469, 1), (0xae24c0, 8), (0xae249e, 1), (0xae2410, 8), (0xae2430, 1)];
+const STATICS: [(u32, u32); 6] = [(0xae2420, 8), (0xae2469, 1), (0xae24c0, 8), (0xae249e, 1), (0xae2410, 8), (0xae2430, 1)];
 
 const PROLOGUES: [Prologue; 10] = [
     // 0x54a110: mov eax, ecx; mov word ptr [eax], 0x28
@@ -252,10 +252,10 @@ pub unsafe extern "thiscall" fn from_dmy(this: *mut Data, day: u32, month: u32, 
     (*this).year = year;
     if is_leap_year(year) == 1 {
         (*this).is_leap_year = 1;
-        (*this).day = (*LEAP_TABLE.add(m as usize)).wrapping_add(di);
+        (*this).day = (*LEAP_TABLE.add(m as u32 as usize)).wrapping_add(di);
     } else {
         (*this).is_leap_year = 0;
-        (*this).day = (*NORMAL_TABLE.add(m as usize)).wrapping_add(di);
+        (*this).day = (*NORMAL_TABLE.add(m as u32 as usize)).wrapping_add(di);
     }
     if weekday as u16 != 0xffff {
         adjust_week(this, weekday, this);
@@ -305,25 +305,25 @@ pub unsafe extern "thiscall" fn days_until(this: *const Data, other: Data) -> i3
 
 // ---------- comparison with the originals ----------
 
-static mut ORIGINALS: [usize; 10] = [0; 10];
+static mut ORIGINALS: [u32; 10] = [0; 10];
 static SCOREBOARD: Scoreboard = Scoreboard::new("date");
 
-unsafe fn original_fn<F>(i: usize) -> F {
-    core::mem::transmute_copy(&ORIGINALS[i])
+unsafe fn original_fn<F>(i: u32) -> F {
+    core::mem::transmute_copy(&ORIGINALS[i as usize])
 }
 
 /// The dates (8 bytes each, up to 3) and the statics, in a fixed array on the stack (no allocation: dates are
 /// compared billions of times in a career with all the leagues).
-struct Regions([(usize, usize); 9], usize);
+struct Regions([(u32, u32); 9], u32);
 
 impl core::ops::Deref for Regions {
-    type Target = [(usize, usize)];
+    type Target = [(u32, u32)];
     fn deref(&self) -> &Self::Target {
-        &self.0[..self.1]
+        &self.0[..self.1 as usize]
     }
 }
 
-fn regions(objects: &[usize]) -> Regions {
+fn regions(objects: &[u32]) -> Regions {
     let mut r = Regions([(0, 0); 9], 0);
     for (i, &o) in objects.iter().enumerate() {
         r.0[i] = (o, 8);
@@ -331,20 +331,20 @@ fn regions(objects: &[usize]) -> Regions {
     for (i, &e) in STATICS.iter().enumerate() {
         r.0[objects.len() + i] = e;
     }
-    r.1 = objects.len() + STATICS.len();
+    r.1 = (objects.len() + STATICS.len()) as u32;
     r
 }
 
 unsafe extern "thiscall" fn compare_default(this: *mut Data) -> *mut Data {
     let f: unsafe extern "thiscall" fn(*mut Data) -> *mut Data = original_fn(0);
-    let (r, rr, equal, mo, mr) = side_by_side(&regions(&[this as usize]), || f(this), || default_date(this));
+    let (r, rr, equal, mo, mr) = side_by_side(&regions(&[this as u32]), || f(this), || default_date(this));
     SCOREBOARD.record(equal && r == rr, || format!("default original={:x?} rust={:x?}", mo, mr));
     r
 }
 
 unsafe extern "thiscall" fn compare_new(this: *mut Data, day: u32, year: u32) -> *mut Data {
     let f: unsafe extern "thiscall" fn(*mut Data, u32, u32) -> *mut Data = original_fn(1);
-    let (r, rr, equal, mo, mr) = side_by_side(&regions(&[this as usize]), || f(this, day, year), || new_date(this, day, year));
+    let (r, rr, equal, mo, mr) = side_by_side(&regions(&[this as u32]), || f(this, day, year), || new_date(this, day, year));
     SCOREBOARD.record(equal && r == rr, || format!("new({:#x}, {:#x}) original={:x?} rust={:x?}", day, year, mo, mr));
     r
 }
@@ -359,7 +359,7 @@ unsafe extern "thiscall" fn compare_weekday(this: *const Data) -> i32 {
 
 unsafe extern "thiscall" fn compare_copy(this: *mut Data, ret: *mut Data, src: *const Data) -> *mut Data {
     let f: unsafe extern "thiscall" fn(*mut Data, *mut Data, *const Data) -> *mut Data = original_fn(3);
-    let reg = regions(&[this as usize, ret as usize, src as usize]);
+    let reg = regions(&[this as u32, ret as u32, src as u32]);
     let (r, rr, equal, mo, mr) = side_by_side(&reg, || f(this, ret, src), || copia(this, ret, src));
     SCOREBOARD.record(equal && r == rr, || format!("copy original={:x?} rust={:x?}", mo, mr));
     r
@@ -369,7 +369,7 @@ macro_rules! compare_operator {
     ($name:ident, $i:expr, $rust:ident, $text:literal) => {
         unsafe extern "thiscall" fn $name(this: *const Data, ret: *mut Data, n: u32) -> *mut Data {
             let f: unsafe extern "thiscall" fn(*const Data, *mut Data, u32) -> *mut Data = original_fn($i);
-            let reg = regions(&[this as usize, ret as usize]);
+            let reg = regions(&[this as u32, ret as u32]);
             let (r, rr, equal, mo, mr) = side_by_side(&reg, || f(this, ret, n), || $rust(this, ret, n));
             SCOREBOARD.record(equal && r == rr, || format!("{}({:?}, {:#x}) original={:x?} rust={:x?}", $text, *this, n, mo, mr));
             r
@@ -383,7 +383,7 @@ compare_operator!(compare_weeks, 6, add_weeks, "mais_semanas");
 
 unsafe extern "thiscall" fn compare_adjust(this: *const Data, target: u32, dest: *mut Data) -> u32 {
     let f: unsafe extern "thiscall" fn(*const Data, u32, *mut Data) -> u32 = original_fn(7);
-    let reg = regions(&[this as usize, dest as usize]);
+    let reg = regions(&[this as u32, dest as u32]);
     // The return value is the address of a temporary on the stack: it is not compared.
     let (r, _, equal, mo, mr) = side_by_side(&reg, || f(this, target, dest), || adjust_week(this, target, dest));
     SCOREBOARD.record(equal, || format!("adjust_week({:#x}) original={:x?} rust={:x?}", target, mo, mr));
@@ -396,7 +396,7 @@ unsafe extern "thiscall" fn compare_dma(this: *mut Data, day: u32, month: u32, y
         // Error path: it would show the box twice. Only the original runs.
         return f(this, day, month, year, weekday);
     }
-    let reg = regions(&[this as usize]);
+    let reg = regions(&[this as u32]);
     let (r, rr, equal, mo, mr) = side_by_side(&reg, || f(this, day, month, year, weekday), || from_dmy(this, day, month, year, weekday));
     SCOREBOARD.record(equal && r == rr, || format!("dma({:#x}, {:#x}, {:#x}, {:#x}) original={:x?} rust={:x?}", day, month, year, weekday, mo, mr));
     r
@@ -404,7 +404,7 @@ unsafe extern "thiscall" fn compare_dma(this: *mut Data, day: u32, month: u32, y
 
 unsafe extern "thiscall" fn compare_days(this: *const Data, other: Data) -> i32 {
     let f: unsafe extern "thiscall" fn(*const Data, Data) -> i32 = original_fn(9);
-    let reg = [(this as usize, 8), (ST_DAYS.value, 8), (ST_DAYS.guard, 1)];
+    let reg = [(this as u32, 8), (ST_DAYS.value, 8), (ST_DAYS.guard, 1)];
     let (r, rr, equal, mo, mr) = side_by_side(&reg, || f(this, other), || days_until(this, other));
     SCOREBOARD.record(equal && r == rr, || format!("dias_ate({:?}, {:?}) original={} {:x?} rust={} {:x?}", *this, other, r, mo, rr, mr));
     r
@@ -443,7 +443,7 @@ pub unsafe fn self_test() {
             let year = if i % 4 == 0 { (x >> 48) as u16 } else { 1900 + ((x >> 48) % 250) as u16 };
             let day = if i % 5 == 0 { (x >> 32) as i16 } else { ((x >> 32) % 400) as i16 - 20 };
             let a = Data { day: day, year: year, is_leap_year: if i % 7 == 0 { (x >> 20) as i32 } else { is_leap_year(year) } };
-            let n = if i % 3 == 0 { edges[(x as usize >> 4) % edges.len()] } else { (x >> 8) as u32 % 2000 };
+            let n = if i % 3 == 0 { edges[((x as u32 >> 4) % (edges.len() as u32)) as usize] } else { (x >> 8) as u32 % 2000 };
             let n = if i % 2 == 0 { n } else { (n as i32).wrapping_neg() as u32 };
             if n as u16 == 0x8000 {
                 continue;
@@ -467,34 +467,34 @@ pub unsafe fn self_test() {
 }
 
 pub unsafe fn install(comparing: bool) {
-    let rust: [usize; 10] = [
-        default_date as *const () as usize,
-        new_date as *const () as usize,
-        weekday as *const () as usize,
-        copia as *const () as usize,
-        mais as *const () as usize,
-        menos as *const () as usize,
-        add_weeks as *const () as usize,
-        adjust_week as *const () as usize,
-        from_dmy as *const () as usize,
-        days_until as *const () as usize,
+    let rust: [u32; 10] = [
+        default_date as *const () as u32,
+        new_date as *const () as u32,
+        weekday as *const () as u32,
+        copia as *const () as u32,
+        mais as *const () as u32,
+        menos as *const () as u32,
+        add_weeks as *const () as u32,
+        adjust_week as *const () as u32,
+        from_dmy as *const () as u32,
+        days_until as *const () as u32,
     ];
-    let comp: [usize; 10] = [
-        compare_default as *const () as usize,
-        compare_new as *const () as usize,
-        compare_weekday as *const () as usize,
-        compare_copy as *const () as usize,
-        compare_plus as *const () as usize,
-        compare_minus as *const () as usize,
-        compare_weeks as *const () as usize,
-        compare_adjust as *const () as usize,
-        compare_dma as *const () as usize,
-        compare_days as *const () as usize,
+    let comp: [u32; 10] = [
+        compare_default as *const () as u32,
+        compare_new as *const () as u32,
+        compare_weekday as *const () as u32,
+        compare_copy as *const () as u32,
+        compare_plus as *const () as u32,
+        compare_minus as *const () as u32,
+        compare_weeks as *const () as u32,
+        compare_adjust as *const () as u32,
+        compare_dma as *const () as u32,
+        compare_days as *const () as u32,
     ];
     let names = ["data_padrao", "data_nova", "dia_da_semana", "data_copia", "data_mais", "data_menos", "data_mais_semanas", "data_ajustar_semana", "data_dma", "data_dias_ate"];
     for i in 0..10 {
-        if let Some(t) = detours::hook(names[i], &PROLOGUES[i], if comparing { comp[i] } else { rust[i] }) {
-            ORIGINALS[i] = t;
+        if let Some(t) = detours::hook(names[i], &PROLOGUES[i], if comparing { comp[i] as usize } else { rust[i] as usize }) {
+            ORIGINALS[i] = t as u32;
         }
     }
     if comparing {

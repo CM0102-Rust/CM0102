@@ -3,20 +3,20 @@ use super::*;
 // The comparers of the routines in ../comp/conmebol_seeding.rs.
 
 /// Lado a lado: os clubes do jogo e a marca da caixa.
-pub(crate) unsafe extern "thiscall" fn compare_assign_libertadores_places(this: usize, clubs: usize, count: u32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32)>(IDX_ASSIGN_LIBERTADORES_PLACES);
-    let n = (read_u32(G_CLUB_COUNT) as i32).max(0) as usize;
+pub(crate) unsafe extern "thiscall" fn compare_assign_libertadores_places(this: u32, clubs: u32, count: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_ASSIGN_LIBERTADORES_PLACES as u32);
+    let n = (read_u32(G_CLUB_COUNT) as i32).max(0) as u32;
     // the competition history too: 0x4afd80 reorders it (tied rows: the previous order changes the club found)
-    let reg = [(read_u32(G_CLUB_TABLE) as usize, n * club::SIZE), (G_MOUSE_LEFT_BUTTON_DOWN, 4), (read_u32(G_CLUB_COMP_HISTORY_TABLE) as usize, (read_u32(G_CLUB_COMP_HISTORY_COUNT) as i32).max(0) as usize * 0x1a)];
+    let reg = [(read_u32(G_CLUB_TABLE) as u32, n * club::SIZE), (G_MOUSE_LEFT_BUTTON_DOWN, 4), (read_u32(G_CLUB_COMP_HISTORY_TABLE) as u32, (read_u32(G_CLUB_COMP_HISTORY_COUNT) as i32).max(0) as u32 * 0x1a)];
     let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(this, clubs, count), || assign_libertadores_places(this, clubs, count));
     SCOREBOARD.record(igual, || {
-        let base = read_u32(G_CLUB_TABLE) as usize;
+        let base = read_u32(G_CLUB_TABLE) as u32;
         let l: Vec<String> = memory_diff_addresses(&mo, &mr).iter().map(|&a| {
-            if a < base || a - base >= mo.0[0].1.len() {
+            if a < base || a - base >= (mo.0[0].1.len() as u32) {
                 return format!("{:x}", a);
             }
             let (q, k) = ((a - base) / 0x245, (a - base) % 0x245);
-            let (x, y) = (mo.0[0].1[a - base], mr.0[0].1[a - base]);
+            let (x, y) = (mo.0[0].1[(a - base) as usize], mr.0[0].1[(a - base) as usize]);
             format!("club {} +{:x}: {:02x}/{:02x}", q, k, x, y)
         }).collect();
         format!("assign_libertadores_places (year {}): {}", read_u16(G_CURRENT_DATE_YEAR), l.join(", "))
@@ -24,8 +24,8 @@ pub(crate) unsafe extern "thiscall" fn compare_assign_libertadores_places(this: 
 }
 
 /// Comparer for `find_nth_unqualified_club_of_nation`.
-pub(crate) unsafe extern "thiscall" fn compare_find_nth_unqualified_club_of_nation(this: usize, clubs: usize, count: u32, nation: u32, n: u32, without_slot: u32, without_human: u32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32, u32) -> usize>(IDX_FIND_NTH_UNQUALIFIED_CLUB_OF_NATION);
+pub(crate) unsafe extern "thiscall" fn compare_find_nth_unqualified_club_of_nation(this: u32, clubs: u32, count: u32, nation: u32, n: u32, without_slot: u32, without_human: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32) -> u32>(IDX_FIND_NTH_UNQUALIFIED_CLUB_OF_NATION as u32);
     let r = o(this, clubs, count, nation, n, without_slot, without_human);
     let c = find_nth_unqualified_club_of_nation(this, clubs, count, nation, n, without_slot, without_human);
     SCOREBOARD.record(r == c, || format!("find_nth_unqualified_club_of_nation(nation {:x}, n {}, {} {}): original {:x} rust {:x}", nation, n as u8, without_slot, without_human, r, c));
@@ -33,8 +33,8 @@ pub(crate) unsafe extern "thiscall" fn compare_find_nth_unqualified_club_of_nati
 }
 
 /// Comparer for `is_mercosur_invited_club`.
-pub(crate) unsafe extern "thiscall" fn compare_is_mercosur_invited_club(this: usize, club: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_IS_MERCOSUR_INVITED_CLUB);
+pub(crate) unsafe extern "thiscall" fn compare_is_mercosur_invited_club(this: u32, club: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_IS_MERCOSUR_INVITED_CLUB as u32);
     let r = o(this, club);
     let c = is_mercosur_invited_club(this, club);
     SCOREBOARD.record(r == c, || format!("is_mercosur_invited_club({:x}): original {} rust {}", club, r, c));
@@ -42,14 +42,14 @@ pub(crate) unsafe extern "thiscall" fn compare_is_mercosur_invited_club(this: us
 }
 
 /// Comparer for `collect_conmebol_clubs`.
-pub(crate) unsafe extern "stdcall" fn compare_collect_conmebol_clubs(out: *mut usize) -> u32 {
-    let o = original_fn::<unsafe extern "stdcall" fn(*mut usize) -> u32>(IDX_COLLECT_CONMEBOL_CLUBS);
-    let mut t2 = 0usize;
+pub(crate) unsafe extern "stdcall" fn compare_collect_conmebol_clubs(out: *mut u32) -> u32 {
+    let o = original_fn::<unsafe extern "stdcall" fn(*mut u32) -> u32>(IDX_COLLECT_CONMEBOL_CLUBS as u32);
+    let mut t2 = 0u32;
     let reg = club_seeding_regions();
     let (a, b, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(out), || collect_conmebol_clubs(&mut t2));
     let (n, m) = (a as u16 as i16, b as u16 as i16);
     let t1 = *out;
-    let table = n == m && (n <= 0 || t1 == 0 || t2 == 0 || core::slice::from_raw_parts(t1 as *const u8, n as usize * 12) == core::slice::from_raw_parts(t2 as *const u8, n as usize * 12));
+    let table = n == m && (n <= 0 || t1 == 0 || t2 == 0 || core::slice::from_raw_parts(t1 as *const u8, (n as u32 * 12) as usize) == core::slice::from_raw_parts(t2 as *const u8, (n as u32 * 12) as usize));
     if t2 != 0 {
         exe::crt_free(t2);
     }
@@ -58,8 +58,8 @@ pub(crate) unsafe extern "stdcall" fn compare_collect_conmebol_clubs(out: *mut u
 }
 
 /// Comparer for `update_for_new_season`.
-pub(crate) unsafe extern "thiscall" fn compare_update_for_new_season(this: usize, skip: u32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32)>(IDX_UPDATE_FOR_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_update_for_new_season(this: u32, skip: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_UPDATE_FOR_NEW_SEASON as u32);
     let mut reg = club_seeding_regions();
     reg.push((this + conmebol_seeding::LAST_SEASON_YEAR, 2));
     let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(this, skip), || update_for_new_season(this, skip));
@@ -67,15 +67,15 @@ pub(crate) unsafe extern "thiscall" fn compare_update_for_new_season(this: usize
 }
 
 /// Lado a lado: o +0x71.
-pub(crate) unsafe extern "thiscall" fn compare_set_bra_champ_cup_winner(this: usize, club: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_SET_BRA_CHAMP_CUP_WINNER);
+pub(crate) unsafe extern "thiscall" fn compare_set_bra_champ_cup_winner(this: u32, club: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_SET_BRA_CHAMP_CUP_WINNER as u32);
     let reg = [(this + conmebol_seeding::BRA_CHAMP_CUP_WINNER_ID, 4)];
     let (_, _, igual, _, _) = crate::comparison::side_by_side(&reg, || o(this, club), || set_bra_champ_cup_winner(this, club));
     SCOREBOARD.record(igual, || format!("set_bra_champ_cup_winner({:x})", club));
 }
 
 /// Comparer for `conmebol_seeding_save_to_temp_file`.
-pub(crate) unsafe extern "thiscall" fn compare_conmebol_seeding_save_to_temp_file(this: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_conmebol_seeding_save_to_temp_file(this: u32) {
     // simplification: writes a file to CM3_TEMP (cannot run twice); the copy is proven by the save proof
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_CONMEBOL_SEEDING_SAVE_TO_TEMP_FILE)(this)
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_CONMEBOL_SEEDING_SAVE_TO_TEMP_FILE as u32)(this)
 }

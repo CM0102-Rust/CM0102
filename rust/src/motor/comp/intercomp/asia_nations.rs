@@ -5,16 +5,16 @@ use super::*;
 /// A tail call: the stage `.stages()`[2] (the knockout) does its own `comp_vtable::RECORD_SEASON_HONOURS` (thiscall,
 /// ret 0).
 /// Original: `AsiaNations::record_season_honours` (0x40f590, asia_nations.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn asia_nations_record_season_honours(this: usize) {
+pub(crate) unsafe extern "thiscall" fn asia_nations_record_season_honours(this: u32) {
     let this = League(this);
     covered!("cqz_9 asian cup honours");
     let stage = read_usize(this.stages() + 8); // cqz9: the knockout is the third stage
-    let h: unsafe extern "thiscall" fn(usize) = core::mem::transmute(read_usize(read_usize(stage) + comp_vtable::RECORD_SEASON_HONOURS));
+    let h: unsafe extern "thiscall" fn(u32) = core::mem::transmute((read_usize(read_usize(stage) + comp_vtable::RECORD_SEASON_HONOURS)) as usize);
     h(stage);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_asia_nations_record_season_honours(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_ASIA_NATIONS_RECORD_SEASON_HONOURS)(this)
+pub(crate) unsafe extern "thiscall" fn compare_asia_nations_record_season_honours(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_ASIA_NATIONS_RECORD_SEASON_HONOURS as u32)(this)
 }
 
 /// rule: the Asian Cup groups are single round robin, 3/1 points, tiebreak 1, 2, 3, two qualifiers per group, national
@@ -28,7 +28,7 @@ pub(crate) unsafe extern "thiscall" fn compare_asia_nations_record_season_honour
 /// 0 and the round table of stage −1 (virtual +0x3c: push 0; push &+0x3a; push &+0xa9; push −1 -> thiscall, ret 0x10)
 /// into `.round_dates()` (`finish_rules_setup`). Returns 1. The SEH frame only covers the local date (no destructor).
 /// Original: `AsiaNations::set_up_rules` (0x40f4c0, asia_nations.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn asia_nations_set_up_rules(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn asia_nations_set_up_rules(this: u32) -> u32 {
     covered!("cqz_1 asian cup rules");
     let win = 3; // cqz1: the win in the Asian Cup groups
     goldcup_write_rule_fields(this, &AFRICAN_NATIONS_RULE_FIELDS, win);
@@ -39,8 +39,8 @@ pub(crate) unsafe extern "thiscall" fn asia_nations_set_up_rules(this: usize) ->
 
 /// Comparer for `asia_nations_set_up_rules`: original only (virtual +0x3c allocates the round table), then the fields,
 /// the date and the return value are checked (`check_set_up_rules`).
-pub(crate) unsafe extern "thiscall" fn compare_asia_nations_set_up_rules(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_ASIA_NATIONS_SET_UP_RULES);
+pub(crate) unsafe extern "thiscall" fn compare_asia_nations_set_up_rules(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_ASIA_NATIONS_SET_UP_RULES as u32);
     check_set_up_rules("asia_nations_set_up_rules", this, &AFRICAN_NATIONS_RULE_FIELDS, (5, 5, 0, 5), 0, || o(this))
 }
 
@@ -50,7 +50,7 @@ pub(crate) unsafe extern "thiscall" fn compare_asia_nations_set_up_rules(this: u
 /// the record, `club_sides` 4, no upper or lower division, discipline rule 0, importance 0xf; the saved state if it
 /// loads; otherwise `league_flags` 0x28, inactive, the main stage, the stage vector, the rules and the statistics).
 /// Original: `AsiaNations::AsiaNations` (0x40e860, asia_nations.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_asia_nations(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_asia_nations(this: u32, year: u32, record: u32) -> u32 {
     covered!("cqz_3 asian cup");
     let edition = four_year_edition(year as i16, 0x7cc); // cqz3: the Asian Cup of the four-year cycle from 1996
     build_nations_tournament(League(this), edition, record, 0x967614, 3, 0x40f4c0, 0x987ba0, (0x53, 0x5a))
@@ -58,22 +58,22 @@ pub(crate) unsafe extern "thiscall" fn construct_asia_nations(this: usize, year:
 
 /// Comparer for `construct_asia_nations`: only the original runs (it allocates the stages and the statistics), then the
 /// plan (`compare_nations_tournament_ctor`: this, vtable, record, edition year and importance).
-pub(crate) unsafe extern "thiscall" fn compare_construct_asia_nations(this: usize, year: u32, record: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_ASIA_NATIONS);
+pub(crate) unsafe extern "thiscall" fn compare_construct_asia_nations(this: u32, year: u32, record: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_ASIA_NATIONS as u32);
     compare_nations_tournament_ctor("construct_asia_nations", League(this), record, 0x967614, four_year_edition(year as i16, 0x7cc), || o(this, year, record))
 }
 
 /// rule: on the draw day of the Asian Cup (5 June of the cup year: day 5 of month 5, months from 0) the finalists are drawn into three groups, group A
 /// gets its table and fixtures and the other two groups their stages (`nations_tournament_day`)
 /// Original: `AsiaNations::update_for_date` (0x410170, asia_nations.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn asia_nations_update_for_date(this: usize, today: usize, full: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn asia_nations_update_for_date(this: u32, today: u32, full: u32) -> u32 {
     covered!("cqz_5 asian cup day");
     nations_tournament_day(League(this), today, full, &ASIA_NATIONS_DAY)
 }
 
 /// Comparer for `asia_nations_update_for_date` (original only, then the plan on the draw day).
-pub(crate) unsafe extern "thiscall" fn compare_asia_nations_update_for_date(this: usize, today: usize, full: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> u32>(IDX_ASIA_NATIONS_UPDATE_FOR_DATE);
+pub(crate) unsafe extern "thiscall" fn compare_asia_nations_update_for_date(this: u32, today: u32, full: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_ASIA_NATIONS_UPDATE_FOR_DATE as u32);
     compare_nations_tournament_day("asia_nations_update_for_date", League(this), today, full, &ASIA_NATIONS_DAY, || o(this, today, full))
 }
 
@@ -88,13 +88,13 @@ pub(crate) unsafe extern "thiscall" fn compare_asia_nations_update_for_date(this
 /// (`rounds`, `extra` always written, `league` only when not null), the size of the table and the error-box line when
 /// out of memory are per stage (signed byte), every stage −128..127 checked against the original by emulation.
 /// Original: `AsiaNations::create_schedule` (0x40eb00, asia_nations.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn asia_nations_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn asia_nations_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
     build_phase_table(League(this), asia_nations_phase(stage), rounds, extra, league, 0x987ba0)
 }
 
 /// Comparer for `asia_nations_create_schedule`: side by side (`compare_phase_table`: the outputs and the bytes written to the two tables).
-pub(crate) unsafe extern "thiscall" fn compare_asia_nations_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_ASIA_NATIONS_CREATE_SCHEDULE);
+pub(crate) unsafe extern "thiscall" fn compare_asia_nations_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_ASIA_NATIONS_CREATE_SCHEDULE as u32);
     compare_phase_table("asia_nations_create_schedule", stage, asia_nations_phase(stage), rounds, extra, league, || o(this, stage, rounds, extra, league),
         |r, e, l| asia_nations_create_schedule(this, stage, r, e, l))
 }
@@ -122,7 +122,7 @@ pub(crate) fn four_year_edition(start: i16, base: i32) -> i16 {
 /// (this, 0): push 0 -> thiscall, ret 4; 0: the box of `rows[2]` and 0), the other group stages, the entrant list
 /// +0xee freed (`exe::crt_free`: push; add esp -> cdecl) and zeroed, its count +0xf2 zeroed and `league::ACTIVE` = 1.
 /// Then the league day with `full`, whose return value (al; the callers read the byte) it passes on.
-pub(crate) unsafe fn nations_tournament_day(this: League, today: usize, full: u32, plan: &NationsDayPlan) -> u32 {
+pub(crate) unsafe fn nations_tournament_day(this: League, today: u32, full: u32, plan: &NationsDayPlan) -> u32 {
     // the full eax is passed on (the exe:: wrapper reads only the byte)
     if plan.light_day_first && full == 0 {
         return exe::league_update_for_date(this, today, 0) as u32;
@@ -134,10 +134,10 @@ pub(crate) unsafe fn nations_tournament_day(this: League, today: usize, full: u3
         return 0;
     }
     if today_year == year && today_day == day && this.active() == 0 && (!plan.draw_needs_light_day || full == 0) {
-        let draw: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(plan.draw);
-        let group_table: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(plan.group_table);
+        let draw: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(plan.draw as usize);
+        let group_table: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(plan.group_table as usize);
         draw(this.addr());
-        let predicted: unsafe extern "thiscall" fn(usize) = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::SET_PREDICTED_POSITIONS));
+        let predicted: unsafe extern "thiscall" fn(u32) = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::SET_PREDICTED_POSITIONS)) as usize);
         predicted(this.addr());
         if group_table(this.addr()) == 0 {
             show_error_at(plan.file, plan.rows[0]);
@@ -153,13 +153,13 @@ pub(crate) unsafe fn nations_tournament_day(this: League, today: usize, full: u3
         }
         match plan.group_stages {
             Some(n) => {
-                let stage: unsafe extern "thiscall" fn(usize, u32) -> u32 = core::mem::transmute(plan.group_stage);
+                let stage: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(plan.group_stage as usize);
                 for k in 0..n {
                     stage(this.addr(), k);
                 }
             }
             None => {
-                let stage: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(plan.group_stage);
+                let stage: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(plan.group_stage as usize);
                 stage(this.addr());
             }
         }
@@ -178,7 +178,7 @@ pub(crate) unsafe fn nations_tournament_day(this: League, today: usize, full: u3
 /// Shared comparer: the draw, the tables, the fixtures and the league day cannot run twice, so only the original runs;
 /// on the draw day (the copy's condition) the plan: `league::ACTIVE` = 1, the list +0xee and its count zeroed, the
 /// first group table and the first group stage created.
-pub(crate) unsafe fn compare_nations_tournament_day(name: &str, this: League, today: usize, full: u32, plan: &NationsDayPlan, o: impl FnOnce() -> u32) -> u32 {
+pub(crate) unsafe fn compare_nations_tournament_day(name: &str, this: League, today: u32, full: u32, plan: &NationsDayPlan, o: impl FnOnce() -> u32) -> u32 {
     let draws = !(plan.light_day_first && full == 0) && this.active() == 0 && (!plan.draw_needs_light_day || full == 0) && {
         let (day, year) = oceania_nations_draw_date(this);
         read_u16(today) == day && read_u16(today + 2) == year
@@ -214,7 +214,7 @@ pub(crate) fn asia_nations_phase(stage: u32) -> Option<GoldcupStagePlan> {
 /// Shared comparer of the three constructors. They allocate the stages and the statistics, so they cannot run twice:
 /// only the original runs, then the plan is checked: it returns this, the vtable, the record at +4
 /// (`league::COMPETITION`), the edition year and `importance` 0xf.
-pub(crate) unsafe fn compare_nations_tournament_ctor(name: &str, this: League, record: usize, vtable: usize, year: i16, o: impl FnOnce() -> usize) -> usize {
+pub(crate) unsafe fn compare_nations_tournament_ctor(name: &str, this: League, record: u32, vtable: u32, year: i16, o: impl FnOnce() -> u32) -> u32 {
     let r = o();
     let read = this.year();
     let ok = r == this.addr() && read_usize(this.addr()) == vtable && this.competition().addr() == record && built_year_ok(read as u16, year as u16) && this.importance() == 0xf;
@@ -281,27 +281,27 @@ pub(crate) const ASIA_NATIONS_OPS_5: [GoldcupScheduleOp; 80] = [
 
 /// Destroys the Asian Cup (`drop_nations_tournament` with its vtable).
 /// Original: `AsiaNations::~AsiaNations` (0x40ea40, asia_nations.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_asia_nations(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_asia_nations(this: u32) {
     covered!("cx05_1 asian cup destroyed");
     drop_nations_tournament(League(this), ASIA_NATIONS_VTABLE);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_asia_nations(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_ASIA_NATIONS)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_asia_nations(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_ASIA_NATIONS as u32)(this)
 }
 
 /// The scalar deleting destructor of the Asian Cup: `AsiaNations::~AsiaNations` (0x40ea40),
 /// called through its detour, and, with bit 0 of `flags`, the object (`delete_through`). Returns the object.
 /// Original: `AsiaNations::scalar_deleting_destructor` (0x40ea20, asia_nations.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_asia_nations(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_asia_nations(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x40ea40)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_asia_nations(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_ASIA_NATIONS)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_asia_nations(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_ASIA_NATIONS as u32)(this, flags)
 }
 
-pub(crate) const ASIA_NATIONS_VTABLE: usize = 0x967614;
+pub(crate) const ASIA_NATIONS_VTABLE: u32 = 0x967614;
 
 /// Picks the twelve Asian Cup finalists and draws them into three groups of four.
 ///
@@ -316,7 +316,7 @@ pub(crate) const ASIA_NATIONS_VTABLE: usize = 0x967614;
 /// from each pot in turn, a random team still in it (`exe::utils_random`(3) until the slot is not empty; the slot is
 /// then emptied). The old list is freed and the new one goes to +0xee. Returns 1.
 /// Original: `AsiaNations::select_and_draw_teams` (0x40fdf0, asia_nations.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn asia_nations_select_and_draw_teams(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn asia_nations_select_and_draw_teams(this: u32) -> u32 {
     let league = League(this);
     write_i16(this + 0xf2, 12); // the number of finalists
     let list = exe::crt_malloc(0x30);
@@ -328,23 +328,23 @@ pub(crate) unsafe extern "thiscall" fn asia_nations_select_and_draw_teams(this: 
     // simplification: the original leaves the two host indexes uninitialised and reads only the ones find_hosts wrote
     let mut hosts = [-1i32; 2];
     let (a, b) = hosts.split_at_mut(1);
-    let n = exe::hostcountry_find_hosts(read_usize(G_HOST_COUNTRY), read_u32(league.competition().addr()) as usize, league.year() as u16 as u32, &mut a[0], &mut b[0], 1) as i8;
-    let mut filled = 0usize;
-    for &h in hosts.iter().take(n.max(0) as usize) {
+    let n = exe::hostcountry_find_hosts(read_usize(G_HOST_COUNTRY), read_u32(league.competition().addr()) as u32, league.year() as u16 as u32, &mut a[0], &mut b[0], 1) as i8;
+    let mut filled = 0u32;
+    for &h in hosts.iter().take(n.max(0) as u32 as usize) {
         write_usize(list + filled * 4, national_team_of_nation_index(h));
         filled += 1;
     }
-    let mut candidates = [0usize; 100];
+    let mut candidates = [0u32; 100];
     let mut count = 0i16;
     let asia = read_usize(KEY_CONTINENT_ASIA);
     let mut i = 0i16;
     while (i as i32) < read_i32(G_NATION_COUNT) {
-        let nation = read_usize(G_NATION_TABLE).wrapping_add((i as isize as usize).wrapping_mul(nation::SIZE));
+        let nation = read_usize(G_NATION_TABLE).wrapping_add((i as i32 as u32).wrapping_mul(nation::SIZE));
         let continent = Nation(nation).continent();
         if continent != 0 && read_usize(continent) == asia && count < 100 {
-            let is_host = (0..n.max(0) as usize).any(|k| Club(read_usize(list + k * 4)).nation().addr() == nation);
+            let is_host = (0..n.max(0) as u32).any(|k| Club(read_usize(list + k * 4)).nation().addr() == nation);
             if !is_host {
-                candidates[count as usize] = exe::database_get_national_team(nation);
+                candidates[count as u32 as usize] = exe::database_get_national_team(nation);
                 count += 1;
             }
         }
@@ -355,10 +355,10 @@ pub(crate) unsafe extern "thiscall" fn asia_nations_select_and_draw_teams(this: 
     }
     covered!("cx05_2 asian cup finalists");
     let places = (read_u8(this + 0xf2).wrapping_sub(n as u8)) as i8 as i16; // cx05_2: the places after the hosts
-    exe::comp_util_sort_and_shuffle_top_clubs(candidates.as_mut_ptr() as usize, count as i32 as u32, places as u16 as u32);
+    exe::comp_util_sort_and_shuffle_top_clubs(candidates.as_mut_ptr() as u32, count as i32 as u32, places as u16 as u32);
     let mut c = 0i16;
     while (c as i32) < read_i16(this + 0xf2) as i32 - n as i32 {
-        write_usize(list + filled * 4, candidates[c as usize]);
+        write_usize(list + filled * 4, candidates[c as u32 as usize]);
         filled += 1;
         c += 1;
     }
@@ -368,14 +368,14 @@ pub(crate) unsafe extern "thiscall" fn asia_nations_select_and_draw_teams(this: 
         show_error_at(ASIA_NATIONS_FILE, 0x39a);
         return 0;
     }
-    for g in 0..3usize {
-        for pot in 0..4usize {
+    for g in 0..3u32 {
+        for pot in 0..4u32 {
             let first = pot * 3; // cx05_2: the pot of the group's slot
             let mut r = exe::utils_random(3) as i8 as i32;
-            while read_usize(list + (r as usize + first) * 4) == 0 {
+            while read_usize(list + (r as u32 + first) * 4) == 0 {
                 r = exe::utils_random(3) as i8 as i32;
             }
-            let slot = list + (r as usize + first) * 4;
+            let slot = list + (r as u32 + first) * 4;
             write_usize(groups + (g * 4 + pot) * 4, read_usize(slot));
             write_usize(slot, 0);
         }
@@ -387,12 +387,12 @@ pub(crate) unsafe extern "thiscall" fn asia_nations_select_and_draw_teams(this: 
 
 /// Comparer for `asia_nations_select_and_draw_teams`: it draws at random, so only the original runs; then, when it
 /// returns 1, the plan: 12 finalists, all distinct and none null.
-pub(crate) unsafe extern "thiscall" fn compare_asia_nations_select_and_draw_teams(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_ASIA_NATIONS_SELECT_AND_DRAW_TEAMS);
+pub(crate) unsafe extern "thiscall" fn compare_asia_nations_select_and_draw_teams(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_ASIA_NATIONS_SELECT_AND_DRAW_TEAMS as u32);
     let r = o(this);
     if r == 1 {
         let list = read_usize(this + 0xee);
-        let mut teams: Vec<usize> = (0..12).map(|k| read_usize(list + k * 4)).collect();
+        let mut teams: Vec<u32> = (0..12).map(|k| read_usize(list + k * 4)).collect();
         teams.sort_unstable();
         teams.dedup();
         let ok = read_i16(this + 0xf2) == 12 && teams.len() == 12 && teams[0] != 0;
@@ -405,17 +405,17 @@ pub(crate) unsafe extern "thiscall" fn compare_asia_nations_select_and_draw_team
 /// (`predicted_by_reputation_of_copy`): 1, 2, 3, 3, four 5ths, two 9ths and two 11ths; the boxes at lines 0x40f (no
 /// statistics) and 0x417 (out of memory).
 /// Original: `AsiaNations::set_predicted_positions` (0x4103a0, asia_nations.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn asia_nations_set_predicted_positions(this: usize) {
+pub(crate) unsafe extern "thiscall" fn asia_nations_set_predicted_positions(this: u32) {
     covered!("cx05_2 asian cup predicted");
     predicted_by_reputation_of_copy(this, read_usize(this + 0xee), read_i16(this + 0xf2) as i32, &ASIA_NATIONS_POSITIONS, ASIA_NATIONS_FILE, (0x40f, 0x417))
 }
 
 /// Comparer for `asia_nations_set_predicted_positions`: only the original (the statistics add the entries), then each
 /// finalist's position in the statistics by reputation (`predicted_by_reputation_check`).
-pub(crate) unsafe extern "thiscall" fn compare_asia_nations_set_predicted_positions(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_ASIA_NATIONS_SET_PREDICTED_POSITIONS);
+pub(crate) unsafe extern "thiscall" fn compare_asia_nations_set_predicted_positions(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_ASIA_NATIONS_SET_PREDICTED_POSITIONS as u32);
     let (list, n) = (read_usize(this + 0xee), read_i16(this + 0xf2));
-    let teams: Vec<usize> = if list != 0 && (0..=64).contains(&n) { (0..n as usize).map(|k| read_usize(list + k * 4)).collect() } else { Vec::new() };
+    let teams: Vec<u32> = if list != 0 && (0..=64).contains(&n) { (0..n as u32).map(|k| read_usize(list + k * 4)).collect() } else { Vec::new() };
     o(this);
     predicted_by_reputation_check("asia_nations_set_predicted_positions", this, &teams, &ASIA_NATIONS_POSITIONS);
 }
@@ -425,7 +425,7 @@ pub(crate) unsafe extern "thiscall" fn compare_asia_nations_set_predicted_positi
 /// list +0xee holds the groups one after the other) (`exe::league_init_table_row`(this, i, team, 0, 0)), the group draw
 /// news (`exe::league_send_group_draw_news`) and 1.
 /// Original: `AsiaNations::create_group_table` (0x40f3d0, asia_nations.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn asia_nations_create_group_table(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn asia_nations_create_group_table(this: u32) -> u32 {
     let league = League(this);
     league.set_club_count(4);
     let t = exe::crt_malloc(0xec);
@@ -438,7 +438,7 @@ pub(crate) unsafe extern "thiscall" fn asia_nations_create_group_table(this: usi
     let mut i = 0i8;
     while (i as i16) < league.club_count() {
         // simplification: the index goes in a dword whose 3 high bytes are stack leftovers; 0x687430 reads only the byte (char)
-        exe::league_init_table_row(league, i as u8 as u32, read_usize(read_usize(this + 0xee) + i as isize as usize * 4), 0, 0); // cx05_2: group A's team in the row
+        exe::league_init_table_row(league, i as u8 as u32, read_usize(read_usize(this + 0xee) + i as i32 as u32 * 4), 0, 0); // cx05_2: group A's team in the row
         i = i.wrapping_add(1);
     }
     exe::league_send_group_draw_news(league);
@@ -447,20 +447,20 @@ pub(crate) unsafe extern "thiscall" fn asia_nations_create_group_table(this: usi
 
 /// Comparer for `asia_nations_create_group_table`: only the original (the table and the rows allocate, the news goes
 /// out), then the plan: 1, four teams, row i with drawn team i at position i.
-pub(crate) unsafe extern "thiscall" fn compare_asia_nations_create_group_table(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_ASIA_NATIONS_CREATE_GROUP_TABLE);
+pub(crate) unsafe extern "thiscall" fn compare_asia_nations_create_group_table(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_ASIA_NATIONS_CREATE_GROUP_TABLE as u32);
     let list = read_usize(this + 0xee);
     if list == 0 {
         return o(this);
     }
-    let expected: [usize; 4] = core::array::from_fn(|i| read_usize(list + i * 4));
+    let expected: [u32; 4] = core::array::from_fn(|i| read_usize(list + ((i * 4) as u32)));
     let r = o(this);
     let league = League(this);
     let t = league.table();
-    let mut read = [(0usize, 0u8); 4];
+    let mut read = [(0u32, 0u8); 4];
     if t != 0 {
         for (i, l) in read.iter_mut().enumerate() {
-            *l = (read_usize(t + i * league_table_row::SIZE), read_u8(t + i * league_table_row::SIZE + league_table_row::POSITION));
+            *l = (read_usize(t + ((i * (league_table_row::SIZE as usize)) as u32)), read_u8(t + ((i * (league_table_row::SIZE as usize)) as u32) + league_table_row::POSITION));
         }
     }
     let same = r == 1 && league.club_count() == 4 && t != 0 && (0..4).all(|i| read[i] == (expected[i], i as u8));
@@ -472,15 +472,15 @@ pub(crate) unsafe extern "thiscall" fn compare_asia_nations_create_group_table(t
 /// out of memory: the box at line 0x2cf and 0) with drawn teams 4(g + 1) to 4(g + 1) + 3 (the list +0xee holds the
 /// groups one after the other), then `nations_group_stage` with 4 teams (no stage: the box at line 0x2e5).
 /// Original: `AsiaNations::create_group_stage` (0x40f8a0, asia_nations.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn asia_nations_create_group_stage(this: usize, g: i32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn asia_nations_create_group_stage(this: u32, g: i32) -> u32 {
     let teams = exe::crt_malloc(0x10);
     if teams == 0 {
         show_error_at(0x987ba0, 0x2cf);
         return 0;
     }
     covered!("cx05_3 asian cup group stage");
-    let first = (g + 1) as usize * 4; // cx05_3: the group's first drawn team
-    for k in 0..4usize {
+    let first = (g + 1) as u32 * 4; // cx05_3: the group's first drawn team
+    for k in 0..4u32 {
         write_usize(teams + k * 4, read_usize(read_usize(this + 0xee) + (first + k) * 4));
     }
     nations_group_stage(League(this), g, 4, teams, 0x987ba0, 0x2e5)
@@ -489,19 +489,19 @@ pub(crate) unsafe extern "thiscall" fn asia_nations_create_group_stage(this: usi
 /// Comparer for `asia_nations_create_group_stage`: only the original (the stage allocates, the news goes out); then,
 /// when it returns 1, the plan: the stage at [+0xc][g], +0x30 = g, four teams, the cup's year and, in its table, the
 /// drawn 4(g + 1) to 4(g + 1) + 3 (in any order: the constructor sorts the table).
-pub(crate) unsafe extern "thiscall" fn compare_asia_nations_create_group_stage(this: usize, g: i32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, i32) -> u32>(IDX_ASIA_NATIONS_CREATE_GROUP_STAGE);
+pub(crate) unsafe extern "thiscall" fn compare_asia_nations_create_group_stage(this: u32, g: i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, i32) -> u32>(IDX_ASIA_NATIONS_CREATE_GROUP_STAGE as u32);
     let list = read_usize(this + 0xee);
     if list == 0 || !(0..2).contains(&g) {
         return o(this, g);
     }
-    let mut plan: Vec<usize> = (0..4).map(|k| read_usize(list + ((g + 1) as usize * 4 + k) * 4)).collect();
+    let mut plan: Vec<u32> = (0..4).map(|k| read_usize(list + ((g + 1) as u32 * 4 + k) * 4)).collect();
     let r = o(this, g);
     if r == 1 {
         let league = League(this);
-        let f = League(read_usize(league.stages() + g as usize * 4));
+        let f = League(read_usize(league.stages() + g as u32 * 4));
         let t = if !f.is_null() { f.table() } else { 0 };
-        let mut read: Vec<usize> = if t != 0 { (0..4).map(|k| read_usize(t + k * league_table_row::SIZE)).collect() } else { Vec::new() };
+        let mut read: Vec<u32> = if t != 0 { (0..4).map(|k| read_usize(t + k * league_table_row::SIZE)).collect() } else { Vec::new() };
         read.sort_unstable();
         plan.sort_unstable();
         let ok = !f.is_null() && league.current_stage() as i32 == g && f.club_count() == 4 && f.year() == league.year() && read == plan;
@@ -524,11 +524,11 @@ pub(crate) unsafe extern "thiscall" fn compare_asia_nations_create_group_stage(t
 /// (virtual 0 with 1). No knockout: the box at line 0x33b. Otherwise the first round is set up
 /// (`exe::cup_set_up_round`(knockout, 0)) and `.set_current_stage(2)`.
 /// Original: `AsiaNations::create_knockout_stage` (0x40fa90, asia_nations.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn asia_nations_create_knockout_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn asia_nations_create_knockout_stage(this: u32) {
     let this = League(this);
     #[allow(clippy::type_complexity)]
-    let construct: unsafe extern "thiscall" fn(usize, usize, u32, usize, u32, usize, usize, u32, u32, u32, u32, usize, usize, u32, u32, u32, u32, u32, u32, u32, i32, u32, u32) -> usize =
-        core::mem::transmute(FN_LEAGUE_STAGE_LEAGUE_STAGE);
+    let construct: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, i32, u32, u32) -> u32 =
+        core::mem::transmute(FN_LEAGUE_STAGE_LEAGUE_STAGE as usize);
     let league = this;
     let teams = exe::crt_malloc(0x20);
     if teams == 0 {
@@ -542,15 +542,15 @@ pub(crate) unsafe extern "thiscall" fn asia_nations_create_knockout_stage(this: 
         0
     };
     // the original reads the temporary stage's table without checking the new (a null stage faults, as here)
-    for k in 0..3usize {
+    for k in 0..3u32 {
         let group_table = if k == 0 { league.table() } else { League(read_usize(league.stages() + (k - 1) * 4)).table() };
         let row = League(thirds).table() + k * league_table_row::SIZE;
-        core::ptr::copy_nonoverlapping((group_table + 2 * league_table_row::SIZE) as *const u8, row as *mut u8, league_table_row::SIZE); // cx05_3: the third of each group
+        core::ptr::copy_nonoverlapping((group_table + 2 * league_table_row::SIZE) as *const u8, row as *mut u8, league_table_row::SIZE as usize); // cx05_3: the third of each group
         write_usize(row + league_table_row::POSITION_HISTORY, 0);
         write_usize(row + league_table_row::H2H_ENTRIES, 0);
     }
     exe::league_sort_table(thirds, 0);
-    let stage = |k: usize| read_usize(league.stages() + k * 4);
+    let stage = |k: u32| read_usize(league.stages() + k * 4);
     let thirds_table = League(thirds).table();
     write_usize(teams, table_row_club(this.addr(), 0));
     write_usize(teams + 4, read_usize(thirds_table));
@@ -562,7 +562,7 @@ pub(crate) unsafe extern "thiscall" fn asia_nations_create_knockout_stage(this: 
     write_usize(teams + 0x1c, table_row_club(stage(1), 1));
     nations_knockout_stage(league, 2, teams, 0);
     if thirds != 0 {
-        let destroy: unsafe extern "thiscall" fn(usize, u32) = core::mem::transmute(read_usize(read_usize(thirds) + comp_vtable::SCALAR_DELETING_DESTRUCTOR));
+        let destroy: unsafe extern "thiscall" fn(u32, u32) = core::mem::transmute((read_usize(read_usize(thirds) + comp_vtable::SCALAR_DELETING_DESTRUCTOR)) as usize);
         destroy(thirds, 1);
     }
     let knockout = stage(2);
@@ -576,8 +576,8 @@ pub(crate) unsafe extern "thiscall" fn asia_nations_create_knockout_stage(this: 
 
 /// Comparer for `asia_nations_create_knockout_stage`: only the original (the stages allocate, the first round is
 /// drawn); then the plan: the knockout at [+0xc][2] and +0x30 = 2.
-pub(crate) unsafe extern "thiscall" fn compare_asia_nations_create_knockout_stage(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_ASIA_NATIONS_CREATE_KNOCKOUT_STAGE);
+pub(crate) unsafe extern "thiscall" fn compare_asia_nations_create_knockout_stage(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_ASIA_NATIONS_CREATE_KNOCKOUT_STAGE as u32);
     o(this);
     let league = League(this);
     let ok = league.stages() != 0 && read_usize(league.stages() + 8) != 0 && league.current_stage() as i32 == 2;
@@ -587,15 +587,15 @@ pub(crate) unsafe extern "thiscall" fn compare_asia_nations_create_knockout_stag
 /// rule: the Asian Cup moves on one stage when the current one ends; on reaching stage 2 (after the three groups) it
 /// builds the knockout; going past the last stage is an error (the box at line 0x2ad)
 /// Original: `AsiaNations::advance_stage` (0x40f810, asia_nations.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn asia_nations_advance_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn asia_nations_advance_stage(this: u32) {
     let knockout_at = 2; // cx05_3: the knockout after the groups
     con_merc_cup_advance_stage_cqs11_next_stage(League(this), 0x987ba0, 0x2ad, knockout_at, 0x40fa90, "cx05_3 asian cup next stage");
 }
 
 /// Comparer for `asia_nations_advance_stage`: only the original (the knockout allocates and draws), then +0x30 one up
 /// (unchanged on the last stage).
-pub(crate) unsafe extern "thiscall" fn compare_asia_nations_advance_stage(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_ASIA_NATIONS_ADVANCE_STAGE);
+pub(crate) unsafe extern "thiscall" fn compare_asia_nations_advance_stage(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_ASIA_NATIONS_ADVANCE_STAGE as u32);
     con_merc_cup_compare_advance_stage("asia_nations_advance_stage", League(this), || o(this))
 }
 
@@ -611,7 +611,7 @@ pub(crate) unsafe extern "thiscall" fn compare_asia_nations_advance_stage(this: 
 /// on, nothing.
 /// Original: `AsiaNations::build_fate_news_text` (0x40f130, asia_nations.cpp, thiscall, ret 0x28).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn asia_nations_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, fixture: usize, a6: u32, _a7: u32, a8: u32, news: u32, text: usize) {
+pub(crate) unsafe extern "thiscall" fn asia_nations_build_fate_news_text(this: u32, club_id: u32, outcome: u32, stage: u32, a4: u32, fixture: u32, a6: u32, _a7: u32, a8: u32, news: u32, text: u32) {
     let (s, d) = (stage as u8 as i8, outcome as u8);
     let comp = League(this).competition().addr();
     let knockout = 2i8; // cx05_4: the Asian Cup knockout stage
@@ -642,8 +642,8 @@ pub(crate) unsafe extern "thiscall" fn asia_nations_build_fate_news_text(this: u
 /// Comparer for `asia_nations_build_fate_news_text`: the text-only paths (through in the groups or any knockout fate,
 /// without `news`) side by side into two Texts (`compare_text_writer`); the group and tie news only the original.
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn compare_asia_nations_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, fixture: usize, a6: u32, a7: u32, a8: u32, news: u32, text: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, usize, u32, u32, u32, u32, usize)>(IDX_ASIA_NATIONS_BUILD_FATE_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_asia_nations_build_fate_news_text(this: u32, club_id: u32, outcome: u32, stage: u32, a4: u32, fixture: u32, a6: u32, a7: u32, a8: u32, news: u32, text: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32)>(IDX_ASIA_NATIONS_BUILD_FATE_NEWS_TEXT as u32);
     let (s, d) = (stage as u8 as i8, outcome as u8);
     if text == 0 || news != 0 || !((s < 2 && d == 6) || s == 2) {
         return o(this, club_id, outcome, stage, a4, fixture, a6, a7, a8, news, text);
@@ -659,7 +659,7 @@ pub(crate) unsafe extern "thiscall" fn compare_asia_nations_build_fate_news_text
 /// third place the final records; the fourth place gets nothing (`national_tournament_staff_records` with the knockout
 /// at 2, the Copa América's body)
 /// Original: `AsiaNations::update_staff_records_for_status` (0x40f5a0, asia_nations.cpp, thiscall, ret 0x18).
-pub(crate) unsafe extern "thiscall" fn asia_nations_update_staff_records_for_status(this: usize, club: usize, outcome: u32, stage: u32, _a4: u32, game: usize, a6: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn asia_nations_update_staff_records_for_status(this: u32, club: u32, outcome: u32, stage: u32, _a4: u32, game: u32, a6: u32) -> u32 {
     covered!("cx05_4 asian cup staff records");
     let knockout = 2i8; // cx05_4: the stage of the Asian Cup knockout records
     national_tournament_staff_records(1, League(this), club, outcome, stage, game, a6, knockout)
@@ -667,8 +667,8 @@ pub(crate) unsafe extern "thiscall" fn asia_nations_update_staff_records_for_sta
 
 /// Comparer for `asia_nations_update_staff_records_for_status`: the records go to the managers' history (they cannot
 /// run twice); only the original, checking the return of 0.
-pub(crate) unsafe extern "thiscall" fn compare_asia_nations_update_staff_records_for_status(this: usize, club: usize, outcome: u32, stage: u32, a4: u32, game: usize, a6: u32) -> u32 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, usize, u32) -> u32>(IDX_ASIA_NATIONS_UPDATE_STAFF_RECORDS_FOR_STATUS)(this, club, outcome, stage, a4, game, a6);
+pub(crate) unsafe extern "thiscall" fn compare_asia_nations_update_staff_records_for_status(this: u32, club: u32, outcome: u32, stage: u32, a4: u32, game: u32, a6: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32) -> u32>(IDX_ASIA_NATIONS_UPDATE_STAFF_RECORDS_FOR_STATUS as u32)(this, club, outcome, stage, a4, game, a6);
     SCOREBOARD.record(r == 0, || format!("asia_nations_update_staff_records_for_status({:#x}, {}, {}) returned {}", club, outcome as u8, stage as u8, r));
     r
 }
@@ -677,15 +677,15 @@ pub(crate) unsafe extern "thiscall" fn compare_asia_nations_update_staff_records
 /// stages (below 2) current 1→1, 2→3, 3→5, 4→11; best 1, 2, 3→1, 4→9; worst 1, 2→5, 3→9, 4→11; afterwards as they
 /// come.
 /// Original: `AsiaNations::set_club_progress` (0x410560, asia_nations.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn asia_nations_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
+pub(crate) unsafe extern "thiscall" fn asia_nations_set_club_progress(this: u32, club: u32, stage: u32, current: u32, best: u32, worst: u32) {
     covered!("cx05_4 asian cup progress");
     group_championship_progress(this, club, stage, current, best, worst, 2, [[1, 3, 5, 0xb], [1, 1, 1, 9], [5, 5, 9, 0xb]]); // cx05_4: the Asian Cup codes
 }
 
 /// Comparer for `asia_nations_set_club_progress`: side by side on the 3 bytes of the nation's entry
 /// (`compare_group_championship_progress` of cx04_5).
-pub(crate) unsafe extern "thiscall" fn compare_asia_nations_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32)>(IDX_ASIA_NATIONS_SET_CLUB_PROGRESS);
+pub(crate) unsafe extern "thiscall" fn compare_asia_nations_set_club_progress(this: u32, club: u32, stage: u32, current: u32, best: u32, worst: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32)>(IDX_ASIA_NATIONS_SET_CLUB_PROGRESS as u32);
     compare_group_championship_progress("asia_nations_set_club_progress", this, club, || o(this, club, stage, current, best, worst),
         || asia_nations_set_club_progress(this, club, stage, current, best, worst));
 }
@@ -694,20 +694,20 @@ pub(crate) unsafe extern "thiscall" fn compare_asia_nations_set_club_progress(th
 /// statistics history, the year goes up 4 and the rules are set up again (`nations_tournament_new_season`; the box at
 /// line 0x29b)
 /// Original: `AsiaNations::start_new_season` (0x40f720, asia_nations.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn asia_nations_start_new_season(this: usize) {
+pub(crate) unsafe extern "thiscall" fn asia_nations_start_new_season(this: u32) {
     covered!("cx05_5 asian cup new edition");
     let years = 4i16; // cx05_5: the Asian Cup every four years
     nations_tournament_new_season(League(this), years, 0x987ba0, 0x29b);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_asia_nations_start_new_season(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_ASIA_NATIONS_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_asia_nations_start_new_season(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_ASIA_NATIONS_START_NEW_SEASON as u32);
     compare_nations_new_season("asia_nations_start_new_season", League(this), 4, || o(this));
 }
 
 /// The national team of nation `index` of the nation table (`exe::database_get_national_team`, cdecl).
-pub(crate) unsafe fn national_team_of_nation_index(index: i32) -> usize {
-    exe::database_get_national_team(read_usize(G_NATION_TABLE).wrapping_add((index as usize).wrapping_mul(nation::SIZE)))
+pub(crate) unsafe fn national_team_of_nation_index(index: i32) -> u32 {
+    exe::database_get_national_team(read_usize(G_NATION_TABLE).wrapping_add((index as u32).wrapping_mul(nation::SIZE)))
 }
 
 /// The group stage `g` of a national-team tournament, from the `team_count` teams already in the vector `teams`: the
@@ -719,10 +719,10 @@ pub(crate) unsafe fn national_team_of_nation_index(index: i32) -> usize {
 /// constructor does not read) into `.stages()`[g]; the vector and the round table freed (`exe::crt_free`). No stage:
 /// the box at line `line` of `file` and 0. Otherwise `.set_current_stage(g)`, the group draw news
 /// (`exe::league_send_group_draw_news` on the stage) and 1.
-pub(crate) unsafe fn nations_group_stage(this: League, g: i32, team_count: u32, teams: usize, file: usize, line: u32) -> u32 {
+pub(crate) unsafe fn nations_group_stage(this: League, g: i32, team_count: u32, teams: u32, file: u32, line: u32) -> u32 {
     #[allow(clippy::type_complexity)]
-    let construct: unsafe extern "thiscall" fn(usize, usize, u32, usize, u32, usize, usize, u32, u32, u32, u32, usize, usize, u32, u32, u32, u32, u32, u32, u32, i32, u32, u32) -> usize =
-        core::mem::transmute(FN_LEAGUE_STAGE_LEAGUE_STAGE);
+    let construct: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, i32, u32, u32) -> u32 =
+        core::mem::transmute(FN_LEAGUE_STAGE_LEAGUE_STAGE as usize);
     let (table, rounds, id) = nations_stage_schedule(this, g);
     let p = exe::crt_operator_new(0xee);
     let stage = if p != 0 {
@@ -732,15 +732,15 @@ pub(crate) unsafe fn nations_group_stage(this: League, g: i32, team_count: u32, 
     } else {
         0
     };
-    write_usize(this.stages() + g as usize * 4, stage);
+    write_usize(this.stages() + g as u32 * 4, stage);
     exe::crt_free(teams);
     exe::crt_free(table);
-    let f = read_usize(this.stages() + g as usize * 4);
+    let f = read_usize(this.stages() + g as u32 * 4);
     if f == 0 {
         show_error_at(file, line);
         return 0;
     }
-    this.set_current_stage(g as usize);
+    this.set_current_stage(g as u32);
     exe::league_send_group_draw_news(f);
     1
 }
@@ -750,10 +750,10 @@ pub(crate) unsafe fn nations_group_stage(this: League, g: i32, team_count: u32, 
 /// `FN_CUP_STAGE_CUP_STAGE`, thiscall, ret 0x3c: the tournament, 8, the vector, the rounds, `.competition()`, the round
 /// table, `.year()`, `stage`, 4, the stage id, 0x14, `seeded`, 0, 0, no seeds) into `.stages()`[stage]; the vector and
 /// the round table freed. Returns the stage (0 when the new failed).
-pub(crate) unsafe fn nations_knockout_stage(this: League, stage: u32, teams: usize, seeded: u32) -> usize {
+pub(crate) unsafe fn nations_knockout_stage(this: League, stage: u32, teams: u32, seeded: u32) -> u32 {
     #[allow(clippy::type_complexity)]
-    let construct: unsafe extern "thiscall" fn(usize, usize, u32, usize, u32, usize, usize, u32, u32, u32, u32, u32, u32, u32, u32, *const u8) -> usize =
-        core::mem::transmute(FN_CUP_STAGE_CUP_STAGE);
+    let construct: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, *const u8) -> u32 =
+        core::mem::transmute(FN_CUP_STAGE_CUP_STAGE as usize);
     let (table, rounds, id) = nations_stage_schedule(this, stage as i32);
     let p = exe::crt_operator_new(0xb2);
     let knockout = if p != 0 {
@@ -761,7 +761,7 @@ pub(crate) unsafe fn nations_knockout_stage(this: League, stage: u32, teams: usi
     } else {
         0
     };
-    write_usize(this.stages() + stage as usize * 4, knockout);
+    write_usize(this.stages() + stage as u32 * 4, knockout);
     exe::crt_free(teams);
     exe::crt_free(table);
     knockout
@@ -769,15 +769,15 @@ pub(crate) unsafe fn nations_knockout_stage(this: League, stage: u32, teams: usi
 
 /// The round table of stage `stage` through the competition's virtual `comp_vtable::CREATE_SCHEDULE` (push 0; push
 /// &id; push &rounds; push stage; mov ecx -> thiscall, ret 0x10): (the table, the rounds, the stage id).
-pub(crate) unsafe fn nations_stage_schedule(this: League, stage: i32) -> (usize, i16, i16) {
-    let create: unsafe extern "thiscall" fn(usize, i32, *mut i16, *mut i16, usize) -> usize = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE));
+pub(crate) unsafe fn nations_stage_schedule(this: League, stage: i32) -> (u32, i16, i16) {
+    let create: unsafe extern "thiscall" fn(u32, i32, *mut i16, *mut i16, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE)) as usize);
     let (mut rounds, mut id) = (0i16, 0i16);
     let table = create(this.addr(), stage, &mut rounds, &mut id, 0);
     (table, rounds, id)
 }
 
 /// The source file of the Asian Cup's error boxes.
-pub(crate) const ASIA_NATIONS_FILE: usize = 0x987ba0;
+pub(crate) const ASIA_NATIONS_FILE: u32 = 0x987ba0;
 
 /// The predicted final places of the twelve Asian Cup finalists, by reputation.
 pub(crate) const ASIA_NATIONS_POSITIONS: [u32; 12] = [1, 2, 3, 3, 5, 5, 5, 5, 9, 9, 0xb, 0xb];

@@ -191,138 +191,138 @@ pub(crate) mod pending_play {
 #[allow(dead_code)]
 pub(crate) mod moves {
     /// Goalkeeper catches/claims the ball (keeper rating word, same formula as 0). Name: verified.
-    pub(crate) const GOALKEEPER_CATCH: usize = 1;
+    pub(crate) const GOALKEEPER_CATCH: u32 = 1;
     /// Prior action = move code 2 (a heading word); dribble then prefers to carry the ball. Name: inferred.
-    pub(crate) const HEADER_2: usize = 2;
+    pub(crate) const HEADER_2: u32 = 2;
     /// Header at goal (heading word). Name: verified.
-    pub(crate) const SHOT_HEADER: usize = 3;
+    pub(crate) const SHOT_HEADER: u32 = 3;
     /// Overhead/bicycle kick (agility, flair, technique, balance). Name: verified.
-    pub(crate) const SHOT_BICYCLE_KICK: usize = 5;
+    pub(crate) const SHOT_BICYCLE_KICK: u32 = 5;
     /// Cross (crossing word; commentated with the high-cross events like 8). Name: read.
-    pub(crate) const CROSS: usize = 6;
+    pub(crate) const CROSS: u32 = 6;
     /// Low cross (rating favours a short receiver: 3000 - jumping*100). Name: verified.
-    pub(crate) const CROSS_LOW: usize = 7;
+    pub(crate) const CROSS_LOW: u32 = 7;
     /// High cross (rating grows with the receiver jumping). Name: verified.
-    pub(crate) const CROSS_HIGH: usize = 8;
+    pub(crate) const CROSS_HIGH: u32 = 8;
     /// Long ball upfield or clearance ((passing+200)/2). Name: verified.
-    pub(crate) const LONG_BALL: usize = 9;
+    pub(crate) const LONG_BALL: u32 = 9;
     /// Short pass to feet, distance <= 2 ((2*passing+200)/3). Name: verified.
-    pub(crate) const PASS_SHORT: usize = 11;
+    pub(crate) const PASS_SHORT: u32 = 11;
     /// Kick at the ball with the foot raised: shot at a bouncing/high ball, or a defender kicking at a high ball (technique^2). Name: verified.
-    pub(crate) const HIGH_KICK: usize = 12;
+    pub(crate) const HIGH_KICK: u32 = 12;
     /// Kick at a ball on the ground in the shooter routine (technique). Name: read.
-    pub(crate) const GROUND_KICK: usize = 13;
+    pub(crate) const GROUND_KICK: u32 = 13;
     /// Turn with the ball (technique, agility, balance, strength). Name: verified.
-    pub(crate) const TURN: usize = 15;
+    pub(crate) const TURN: u32 = 15;
     /// Hold up / shield the ball (technique, balance, strength). Name: verified.
-    pub(crate) const HOLD_BALL: usize = 16;
+    pub(crate) const HOLD_BALL: u32 = 16;
     /// Start a run with the ball / take on (technique^2, technique, acceleration). Name: read.
-    pub(crate) const RUN_WITH_BALL: usize = 17;
+    pub(crate) const RUN_WITH_BALL: u32 = 17;
     /// Keep running with the ball (pace, dribbling). Name: read.
-    pub(crate) const RUN_WITH_BALL_AGAIN: usize = 18;
+    pub(crate) const RUN_WITH_BALL_AGAIN: u32 = 18;
     /// Sliding tackle on a player running with the ball (pace^2, balance, anticipation, tackling^2). Name: verified.
-    pub(crate) const SLIDE_TACKLE: usize = 19;
+    pub(crate) const SLIDE_TACKLE: u32 = 19;
     /// Jump for a high ball (jumping^2). Name: verified.
-    pub(crate) const JUMP_FOR_BALL: usize = 21;
+    pub(crate) const JUMP_FOR_BALL: u32 = 21;
     /// Low drive (finishing). Name: verified.
-    pub(crate) const SHOT_LOW_DRIVE: usize = 22;
+    pub(crate) const SHOT_LOW_DRIVE: u32 = 22;
     /// Fierce high drive (finishing). Name: verified.
-    pub(crate) const SHOT_HIGH_DRIVE: usize = 23;
+    pub(crate) const SHOT_HIGH_DRIVE: u32 = 23;
     /// Volley (technique^2, finishing). Name: verified.
-    pub(crate) const SHOT_VOLLEY: usize = 24;
+    pub(crate) const SHOT_VOLLEY: u32 = 24;
     /// Half volley (technique, finishing). Name: verified.
-    pub(crate) const SHOT_HALF_VOLLEY: usize = 25;
+    pub(crate) const SHOT_HALF_VOLLEY: u32 = 25;
     /// Chip (technique^2*2, finishing, passing). Name: verified.
-    pub(crate) const SHOT_CHIP: usize = 26;
+    pub(crate) const SHOT_CHIP: u32 = 26;
     /// Lob (same formula as 26). Name: verified.
-    pub(crate) const SHOT_LOB: usize = 27;
+    pub(crate) const SHOT_LOB: u32 = 27;
     /// Curling shot from distance >= 1.5 (flair^2, finishing, technique, passing). Name: verified.
-    pub(crate) const SHOT_BANANA: usize = 28;
+    pub(crate) const SHOT_BANANA: u32 = 28;
     /// Speculative effort (strength, finishing). Name: verified.
-    pub(crate) const SHOT_HOPE: usize = 29;
+    pub(crate) const SHOT_HOPE: u32 = 29;
     /// Long high pass, distance 4..limit (passing^2). Name: verified.
-    pub(crate) const PASS_LONG_HIGH: usize = 30;
+    pub(crate) const PASS_LONG_HIGH: u32 = 30;
     /// Chipped pass, distance 1.5..3 (technique^2, passing). Name: verified.
-    pub(crate) const PASS_CHIP: usize = 31;
+    pub(crate) const PASS_CHIP: u32 = 31;
     /// Tackle on a player turning or holding the ball (balance, anticipation, tackling^2); commentated as a slide tackle. Name: verified.
-    pub(crate) const TACKLE: usize = 33;
+    pub(crate) const TACKLE: u32 = 33;
     /// Block tackle against a kick, pass or shot (tackling^2). Name: verified.
-    pub(crate) const BLOCK_TACKLE: usize = 34;
+    pub(crate) const BLOCK_TACKLE: u32 = 34;
     /// Intercept a loose or passed ball (anticipation, agility). Name: read.
-    pub(crate) const INTERCEPT: usize = 36;
+    pub(crate) const INTERCEPT: u32 = 36;
     /// Handles the ball (fixed skill 200; rare: random(100 + 500*in box + 200*staff+0x5c) == 0). Name: verified.
-    pub(crate) const HANDBALL: usize = 37;
+    pub(crate) const HANDBALL: u32 = 37;
     /// Keeper save against a low shot ((bl^2 + handling + agility)/3). Name: verified.
-    pub(crate) const GOALKEEPER_SAVE_LOW: usize = 39;
+    pub(crate) const GOALKEEPER_SAVE_LOW: u32 = 39;
     /// Keeper save against a high shot (same formula). Name: verified.
-    pub(crate) const GOALKEEPER_SAVE_HIGH: usize = 40;
+    pub(crate) const GOALKEEPER_SAVE_HIGH: u32 = 40;
     /// Keeper dives at the feet / smothers (bravery, bl^2, handling). Name: verified.
-    pub(crate) const GOALKEEPER_SMOTHER: usize = 41;
+    pub(crate) const GOALKEEPER_SMOTHER: u32 = 41;
     /// Holds back the opponent (deliberate foul). Name: verified.
-    pub(crate) const FOUL_SHIRT_TUG: usize = 42;
+    pub(crate) const FOUL_SHIRT_TUG: u32 = 42;
     /// Obstructs the opponent. Name: verified.
-    pub(crate) const FOUL_OBSTRUCT: usize = 43;
+    pub(crate) const FOUL_OBSTRUCT: u32 = 43;
     /// Two-footed tackle (serious foul, card 10). Name: verified.
-    pub(crate) const FOUL_TWO_FOOTED_TACKLE: usize = 44;
+    pub(crate) const FOUL_TWO_FOOTED_TACKLE: u32 = 44;
     /// Trips the opponent (weak 19/33/34 become 45 half the time). Name: verified.
-    pub(crate) const FOUL_TRIP: usize = 45;
+    pub(crate) const FOUL_TRIP: u32 = 45;
     /// Pushes the opponent ((2*strength + 400)/2). Name: verified.
-    pub(crate) const PUSH: usize = 46;
+    pub(crate) const PUSH: u32 = 46;
     /// Elbows the opponent (violent conduct, card 5). Name: verified.
-    pub(crate) const ELBOW: usize = 47;
+    pub(crate) const ELBOW: u32 = 47;
     /// Punches the opponent (violent conduct, card 11). Name: read.
-    pub(crate) const PUNCH: usize = 48;
+    pub(crate) const PUNCH: u32 = 48;
     /// Headbutts the opponent (violent conduct, card 11). Name: read.
-    pub(crate) const HEADBUTT: usize = 49;
+    pub(crate) const HEADBUTT: u32 = 49;
     /// Kicks the opponent (violent conduct, card 11). Name: verified.
-    pub(crate) const KICK_OPPONENT: usize = 50;
+    pub(crate) const KICK_OPPONENT: u32 = 50;
     /// Penalty kick ((penalties + 200)/2). Name: verified.
-    pub(crate) const PENALTY: usize = 51;
+    pub(crate) const PENALTY: u32 = 51;
     /// Corner kick (corners^2). Name: verified.
-    pub(crate) const CORNER: usize = 52;
+    pub(crate) const CORNER: u32 = 52;
     /// Direct free kick at goal (free kicks^2). Name: verified.
-    pub(crate) const FREE_KICK_SHOT: usize = 53;
+    pub(crate) const FREE_KICK_SHOT: u32 = 53;
     /// Throw-in (throw-ins). Name: verified.
-    pub(crate) const THROW_IN: usize = 54;
+    pub(crate) const THROW_IN: u32 = 54;
     /// Free kick played as a pass (free kicks^2 word). Name: verified.
-    pub(crate) const FREE_KICK_PASS: usize = 55;
+    pub(crate) const FREE_KICK_PASS: u32 = 55;
     /// Physical challenge with the body (balance^2, strength^2); fouls commentated as a push. Name: inferred.
-    pub(crate) const BODY_CHALLENGE: usize = 56;
+    pub(crate) const BODY_CHALLENGE: u32 = 56;
     /// Diving header at goal (heading; agility penalty). Name: verified.
-    pub(crate) const SHOT_DIVING_HEADER: usize = 57;
+    pub(crate) const SHOT_DIVING_HEADER: u32 = 57;
     /// Finish when the keeper does not cover ((2*finishing + 300)/5 + ball control). Name: verified.
-    pub(crate) const SHOT_MADE_SURE: usize = 58;
+    pub(crate) const SHOT_MADE_SURE: u32 = 58;
     /// Go for a diving header (bravery^2, agility^2). Name: verified.
-    pub(crate) const DIVING_HEADER: usize = 59;
+    pub(crate) const DIVING_HEADER: u32 = 59;
     /// Long pass at mid height, distance 3..4 (passing^2). Name: verified.
-    pub(crate) const PASS_LONG_MID: usize = 60;
+    pub(crate) const PASS_LONG_MID: u32 = 60;
     /// Headed pass on a high ball, distance <= 2 (heading). Name: verified.
-    pub(crate) const HEADED_PASS: usize = 61;
+    pub(crate) const HEADED_PASS: u32 = 61;
     /// Keeper kicks the held ball upfield ((passing + 200)/2). Name: verified.
-    pub(crate) const GOALKEEPER_CLEARANCE: usize = 62;
+    pub(crate) const GOALKEEPER_CLEARANCE: u32 = 62;
     /// Goal kick (beyond the 63 words; rated by +0x156). Name: verified.
-    pub(crate) const GOAL_KICK: usize = 90;
+    pub(crate) const GOAL_KICK: u32 = 90;
     /// Headed clearance (rated by +0x194). Name: verified.
-    pub(crate) const HEAD_CLEAR: usize = 91;
+    pub(crate) const HEAD_CLEAR: u32 = 91;
     /// Header on (rated by +0x194). Name: verified.
-    pub(crate) const HEAD_IT: usize = 92;
+    pub(crate) const HEAD_IT: u32 = 92;
     /// Plain pass upfield (rated by +0x130). Name: verified.
-    pub(crate) const PASS_IT: usize = 93;
+    pub(crate) const PASS_IT: u32 = 93;
     /// Cross from near the goal line (rated by +0x12a). Name: verified.
-    pub(crate) const CROSS_INTO_AREA: usize = 94;
+    pub(crate) const CROSS_INTO_AREA: u32 = 94;
     /// Squares up to the opponent. Name: read.
-    pub(crate) const SQUARE_UP: usize = 95;
+    pub(crate) const SQUARE_UP: u32 = 95;
     /// Shoves the opponent in the chest. Name: read.
-    pub(crate) const SHOVE: usize = 96;
+    pub(crate) const SHOVE: u32 = 96;
     /// Spits at the opponent. Name: read.
-    pub(crate) const SPIT: usize = 97;
+    pub(crate) const SPIT: u32 = 97;
     /// Pass to a teammate (action; opposition kind). Name: verified.
-    pub(crate) const PASS: usize = 108;
+    pub(crate) const PASS: u32 = 108;
     /// Shot (action; opposition kind). Name: verified.
-    pub(crate) const SHOT: usize = 109;
+    pub(crate) const SHOT: u32 = 109;
     /// Without the ball and not facing the target: only turns this tick. Name: read.
-    pub(crate) const TURN_ONLY: usize = 111;
+    pub(crate) const TURN_ONLY: u32 = 111;
     /// Won the aerial duel in the shooter routine (height-4 header with a challenger). Name: read.
-    pub(crate) const WON_HEADER: usize = 123;
+    pub(crate) const WON_HEADER: u32 = 123;
 }
 

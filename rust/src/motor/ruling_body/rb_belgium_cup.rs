@@ -2,24 +2,24 @@ use super::*;
 
 /// Builds the Belgian cup ruling body (`ruling_body_class_construct` with `BELGIUM_CUP_RULING_BODY`). Returns this.
 /// Original: `RbBelgiumCup::RbBelgiumCup` (0x7db8f0, rb_belgium_cup.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn rb_belgium_cup_construct(this: usize, file: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn rb_belgium_cup_construct(this: u32, file: u32) -> u32 {
     covered!("sx18_12 belgian cup body built");
     ruling_body_class_construct(this, file, &BELGIUM_CUP_RULING_BODY)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_rb_belgium_cup_construct(this: usize, file: usize) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_RB_BELGIUM_CUP_CONSTRUCT)(this, file);
+pub(crate) unsafe extern "thiscall" fn compare_rb_belgium_cup_construct(this: u32, file: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_RB_BELGIUM_CUP_CONSTRUCT as u32)(this, file);
     compare_ruling_body_class_built(r, this, &BELGIUM_CUP_RULING_BODY, "rb_belgium_cup_construct")
 }
 
 /// Applies a player's cards of one match under the Belgian cup rules (`belgium_cup_card_verdict`).
 /// Original: `RbBelgiumCup::process_match_cards` (0x7db940, rb_belgium_cup.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn rb_belgium_cup_process_match_cards(this: usize, row: usize, fixture: usize) {
+pub(crate) unsafe extern "thiscall" fn rb_belgium_cup_process_match_cards(this: u32, row: u32, fixture: u32) {
     run_card_rules(this, row, fixture, |e| belgium_cup_card_verdict(this, MatchRecordRow(row), fixture, e));
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_rb_belgium_cup_process_match_cards(this: usize, row: usize, fixture: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_RB_BELGIUM_CUP_PROCESS_MATCH_CARDS);
+pub(crate) unsafe extern "thiscall" fn compare_rb_belgium_cup_process_match_cards(this: u32, row: u32, fixture: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_RB_BELGIUM_CUP_PROCESS_MATCH_CARDS as u32);
     compare_card_rules(this, row, || o(this, row, fixture), |e| belgium_cup_card_verdict(this, MatchRecordRow(row), fixture, e), "rb_belgium_cup_process_match_cards");
 }
 
@@ -27,7 +27,7 @@ pub(crate) unsafe extern "thiscall" fn compare_rb_belgium_cup_process_match_card
 /// 15th of this month (of the next when today is past it) and bans for one match on the spot (reason 2, amount 1). A
 /// booking adds one to the entry's count and every third one bans for one more match (reason 1, amount 3). The ban
 /// starts today, under the cup rule set in the second slot.
-pub(crate) unsafe fn belgium_cup_card_verdict(this: usize, row: MatchRecordRow, fixture: usize, entry: usize) -> CardVerdict {
+pub(crate) unsafe fn belgium_cup_card_verdict(this: u32, row: MatchRecordRow, fixture: u32, entry: u32) -> CardVerdict {
     let rules = [0xff, BELGIUM_CUP_RULING_BODY.rule_set, 0xff, 0xff];
     let (mut matches, mut reason, mut amount, mut pending) = (0u8, 0xffu8, 0i16, Vec::new());
     if row.red_card() == 1 {
@@ -57,11 +57,11 @@ pub(crate) const BELGIUM_CUP_RULING_BODY: RulingBodyClass = RulingBodyClass { vt
 
 /// Writes "Belgian cup" into the buffer as the body's name (`ruling_body_name`; under 20 bytes, the error box at line 0xc2).
 /// Original: `RbBelgiumCup::get_name` (0x7dbc00, rb_belgium_cup.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn rb_belgium_cup_get_name(_this: usize, out: usize, len: i32, form: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn rb_belgium_cup_get_name(_this: u32, out: u32, len: i32, form: u32) -> u32 {
     ruling_body_name(out, len, form, RulingBodyName::Text(0xa7958c), 0xa79598, 0xc2)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_rb_belgium_cup_get_name(this: usize, out: usize, len: i32, form: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, i32, u32) -> u32>(IDX_RB_BELGIUM_CUP_GET_NAME);
+pub(crate) unsafe extern "thiscall" fn compare_rb_belgium_cup_get_name(this: u32, out: u32, len: i32, form: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, i32, u32) -> u32>(IDX_RB_BELGIUM_CUP_GET_NAME as u32);
     compare_ruling_body_name(out, len, || o(this, out, len, form), |b| rb_belgium_cup_get_name(this, b, len, form), "rb_belgium_cup_get_name")
 }

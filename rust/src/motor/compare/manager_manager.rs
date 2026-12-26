@@ -3,34 +3,34 @@ use super::*;
 // The comparers of the routines in ../manager_manager.rs.
 
 /// Comparer for `update_board_confidence_after_match`.
-pub(crate) unsafe extern "thiscall" fn compare_update_board_confidence_after_match(this: usize, club: usize, fixture: usize, game: usize, home: u32) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize, u32)>(IDX_UPDATE_BOARD_CONFIDENCE_AFTER_MATCH)(this, club, fixture, game, home)
+pub(crate) unsafe extern "thiscall" fn compare_update_board_confidence_after_match(this: u32, club: u32, fixture: u32, game: u32, home: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32)>(IDX_UPDATE_BOARD_CONFIDENCE_AFTER_MATCH as u32)(this, club, fixture, game, home)
 }
 
 /// Comparer for `post_board_match_reaction_news`.
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn compare_post_board_match_reaction_news(this: usize, club: usize, other: usize, fixture: usize, marks: u32, a: i32, b: i32, c: i32, d: i32) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize, u32, i32, i32, i32, i32)>(IDX_POST_BOARD_MATCH_REACTION_NEWS)(this, club, other, fixture, marks, a, b, c, d)
+pub(crate) unsafe extern "thiscall" fn compare_post_board_match_reaction_news(this: u32, club: u32, other: u32, fixture: u32, marks: u32, a: i32, b: i32, c: i32, d: i32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, i32, i32, i32, i32)>(IDX_POST_BOARD_MATCH_REACTION_NEWS as u32)(this, club, other, fixture, marks, a, b, c, d)
 }
 
 /// Comparer for `post_fa_performance_news`.
-pub(crate) unsafe extern "thiscall" fn compare_post_fa_performance_news(this: usize, comp: usize, national_team: usize, rating: u32) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, u32)>(IDX_POST_FA_PERFORMANCE_NEWS)(this, comp, national_team, rating)
+pub(crate) unsafe extern "thiscall" fn compare_post_fa_performance_news(this: u32, comp: u32, national_team: u32, rating: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_POST_FA_PERFORMANCE_NEWS as u32)(this, comp, national_team, rating)
 }
 
 /// Comparer for `set_season_expectations`.
-pub(crate) unsafe extern "thiscall" fn compare_set_season_expectations(this: usize, club: usize, news: u32) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, u32)>(IDX_SET_SEASON_EXPECTATIONS)(this, club, news)
+pub(crate) unsafe extern "thiscall" fn compare_set_season_expectations(this: u32, club: u32, news: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_SET_SEASON_EXPECTATIONS as u32)(this, club, news)
 }
 
 /// Comparer for `add_job_vacancy`.
-pub(crate) unsafe extern "thiscall" fn compare_add_job_vacancy(this: usize, club: usize, left: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_ADD_JOB_VACANCY)(this, club, left)
+pub(crate) unsafe extern "thiscall" fn compare_add_job_vacancy(this: u32, club: u32, left: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_ADD_JOB_VACANCY as u32)(this, club, left)
 }
 
 /// Comparer for `post_job_offer_news`.
-pub(crate) unsafe extern "thiscall" fn compare_post_job_offer_news(this: usize, person: usize, club: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_POST_JOB_OFFER_NEWS)(this, person, club)
+pub(crate) unsafe extern "thiscall" fn compare_post_job_offer_news(this: u32, person: u32, club: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_POST_JOB_OFFER_NEWS as u32)(this, person, club)
 }
 
 /// Comparer for `board_named_players_after_match`.
@@ -39,20 +39,20 @@ pub(crate) unsafe extern "thiscall" fn compare_post_job_offer_news(this: usize, 
 /// outputs; the return value too (the manager's list, the league table and the match record are only read). The copy
 /// runs without counting the random draws.
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn compare_board_named_players_after_match(this: usize, game: usize, club: usize, ids: *mut i32, fixture: u32, elogio: *const u8,
+pub(crate) unsafe extern "thiscall" fn compare_board_named_players_after_match(this: u32, game: u32, club: u32, ids: *mut i32, fixture: u32, elogio: *const u8,
                                                                   a6: *mut u8, a7: *mut u8, a8: *mut u8, a9: *mut u8, a10: *mut u8) -> u8 {
-    type F = unsafe extern "thiscall" fn(usize, usize, usize, *mut i32, u32, *const u8, *mut u8, *mut u8, *mut u8, *mut u8, *mut u8) -> u8;
-    let o = original_fn::<F>(IDX_BOARD_NAMED_PLAYERS_AFTER_MATCH);
+    type F = unsafe extern "thiscall" fn(u32, u32, u32, *mut i32, u32, *const u8, *mut u8, *mut u8, *mut u8, *mut u8, *mut u8) -> u8;
+    let o = original_fn::<F>(IDX_BOARD_NAMED_PLAYERS_AFTER_MATCH as u32);
     let mut regions = crate::rng::STATE_REGIONS.to_vec();
     regions.push((G_CONTRACT_LOOKUP_RESULT, 4));
     if club != 0 {
         regions.push((club_board_row(this, Club(club)), 0x49));
     }
     if !ids.is_null() {
-        regions.push((ids as usize, 12));
+        regions.push((ids as u32, 12));
     }
     for s in [a6, a7, a8, a9, a10] {
-        regions.push((s as usize, 1));
+        regions.push((s as u32, 1));
     }
     let (r, n, igual, mo, mr) = crate::comparison::side_by_side(&regions, || o(this, game, club, ids, fixture, elogio, a6, a7, a8, a9, a10),
         || crate::rng::without_counting(|| board_named_players_after_match(this, game, club, ids, fixture, elogio, a6, a7, a8, a9, a10)));
@@ -61,20 +61,20 @@ pub(crate) unsafe extern "thiscall" fn compare_board_named_players_after_match(t
 }
 
 /// Comparer for `get_player_match_rating_verdict`.
-pub(crate) unsafe extern "thiscall" fn compare_get_player_match_rating_verdict(this: usize, person: usize, fixture: u32) -> u8 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> u8>(IDX_GET_PLAYER_MATCH_RATING_VERDICT)(this, person, fixture);
+pub(crate) unsafe extern "thiscall" fn compare_get_player_match_rating_verdict(this: u32, person: u32, fixture: u32) -> u8 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u8>(IDX_GET_PLAYER_MATCH_RATING_VERDICT as u32)(this, person, fixture);
     let n = get_player_match_rating_verdict(this, person, fixture);
     SCOREBOARD.record(r == n, || format!("get_player_match_rating_verdict({:x}, match {}) original={} rust={}", person, fixture as i32, r as i8, n as i8));
     r
 }
 
 /// Comparer for `build_board_player_performance_text`.
-pub(crate) unsafe extern "stdcall" fn compare_build_board_player_performance_text(ids: *const i32, win: u32, out: usize, variant: u32) {
-    let o = original_fn::<unsafe extern "stdcall" fn(*const i32, u32, usize, u32)>(IDX_BUILD_BOARD_PLAYER_PERFORMANCE_TEXT);
+pub(crate) unsafe extern "stdcall" fn compare_build_board_player_performance_text(ids: *const i32, win: u32, out: u32, variant: u32) {
+    let o = original_fn::<unsafe extern "stdcall" fn(*const i32, u32, u32, u32)>(IDX_BUILD_BOARD_PLAYER_PERFORMANCE_TEXT as u32);
     if ids.is_null() || (*ids == -1 && (*ids.add(1) != -1 || *ids.add(2) != -1)) {
         return o(ids, win, out, variant);
     }
-    let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&[(out, 0x200)], || o(ids, win, out, variant),
+    let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&[(out as usize as u32, 0x200)], || o(ids, win, out, variant),
         || build_board_player_performance_text(ids, win, out, variant));
     SCOREBOARD.record(igual, || format!("build_board_player_performance_text(win {}, variant {}) {:?} x {:?}", win as u8, variant,
         String::from_utf8_lossy(&mo.0[0].1[..0x40]), String::from_utf8_lossy(&mr.0[0].1[..0x40])));
@@ -89,8 +89,8 @@ pub(crate) unsafe extern "stdcall" fn compare_build_board_player_performance_tex
 ///
 /// The comparer performs that same update beforehand (the game's own, at the same point: nothing before it draws), and
 /// both start from the injury already up to date.
-pub(crate) unsafe extern "thiscall" fn compare_check_board_transfer_veto(this: usize, j: usize, club: usize, value: i32, comprando: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, i32, u32) -> u32>(IDX_CHECK_BOARD_TRANSFER_VETO);
+pub(crate) unsafe extern "thiscall" fn compare_check_board_transfer_veto(this: u32, j: u32, club: u32, value: i32, comprando: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, i32, u32) -> u32>(IDX_CHECK_BOARD_TRANSFER_VETO as u32);
     if comprando as u8 != 0 && j != 0 {
         // ecx = [0xb63d28]; push person -> thiscall, ret 4 (as in 0x62edfc); checks id and record inside
         exe::injury_update_player_fitness(read_usize(G_INJURY), j);
@@ -105,89 +105,89 @@ pub(crate) unsafe extern "thiscall" fn compare_check_board_transfer_veto(this: u
 }
 
 /// Comparer for `post_board_ultimatum_news`.
-pub(crate) unsafe extern "thiscall" fn compare_post_board_ultimatum_news(this: usize, club: usize, opponent: usize, comp: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize)>(IDX_POST_BOARD_ULTIMATUM_NEWS)(this, club, opponent, comp)
+pub(crate) unsafe extern "thiscall" fn compare_post_board_ultimatum_news(this: u32, club: u32, opponent: u32, comp: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_POST_BOARD_ULTIMATUM_NEWS as u32)(this, club, opponent, comp)
 }
 
 /// Comparer for `news_board_ultimatum_text`.
-pub(crate) unsafe extern "stdcall" fn compare_news_board_ultimatum_text(news: usize, body: u32, out: usize) {
+pub(crate) unsafe extern "stdcall" fn compare_news_board_ultimatum_text(news: u32, body: u32, out: u32) {
     // simplification: the text object cannot receive the text twice; only the original runs here
-    original_fn::<unsafe extern "stdcall" fn(usize, u32, usize)>(IDX_NEWS_BOARD_ULTIMATUM_TEXT)(news, body, out);
+    original_fn::<unsafe extern "stdcall" fn(u32, u32, u32)>(IDX_NEWS_BOARD_ULTIMATUM_TEXT as u32)(news, body, out);
 }
 
 /// Comparer for `post_manager_under_pressure_news`.
-pub(crate) unsafe extern "thiscall" fn compare_post_manager_under_pressure_news(this: usize, club: usize, kind: u32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32)>(IDX_POST_MANAGER_UNDER_PRESSURE_NEWS);
+pub(crate) unsafe extern "thiscall" fn compare_post_manager_under_pressure_news(this: u32, club: u32, kind: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_POST_MANAGER_UNDER_PRESSURE_NEWS as u32);
     let regions = if club != 0 { vec![(board_row_of(this, Club(club)), 0x49)] } else { Vec::new() };
     compare_manager_news("post_manager_under_pressure_news", regions, || o(this, club, kind), || post_manager_under_pressure_news(this, club, kind));
 }
 
 /// Comparer for `post_manager_departure_news`.
-pub(crate) unsafe extern "thiscall" fn compare_post_manager_departure_news(this: usize, manager: usize, kind: u32, reason: u32, club: usize, job: u32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, usize, u32)>(IDX_POST_MANAGER_DEPARTURE_NEWS);
+pub(crate) unsafe extern "thiscall" fn compare_post_manager_departure_news(this: u32, manager: u32, kind: u32, reason: u32, club: u32, job: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32)>(IDX_POST_MANAGER_DEPARTURE_NEWS as u32);
     compare_manager_news("post_manager_departure_news", Vec::new(), || o(this, manager, kind, reason, club, job), || post_manager_departure_news(this, manager, kind, reason, club, job));
 }
 
 /// Comparer for `post_manager_appointment_news`.
-pub(crate) unsafe extern "thiscall" fn compare_post_manager_appointment_news(this: usize, manager: usize, previous: usize, club: usize, job: u32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize, u32)>(IDX_POST_MANAGER_APPOINTMENT_NEWS);
+pub(crate) unsafe extern "thiscall" fn compare_post_manager_appointment_news(this: u32, manager: u32, previous: u32, club: u32, job: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32)>(IDX_POST_MANAGER_APPOINTMENT_NEWS as u32);
     compare_manager_news("post_manager_appointment_news", Vec::new(), || o(this, manager, previous, club, job), || post_manager_appointment_news(this, manager, previous, club, job));
 }
 
 /// Comparer for `get_league_confidence_band`.
-pub(crate) unsafe extern "thiscall" fn compare_get_league_confidence_band(this: usize, club: usize) -> u8 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u8>(IDX_GET_LEAGUE_CONFIDENCE_BAND)(this, club);
+pub(crate) unsafe extern "thiscall" fn compare_get_league_confidence_band(this: u32, club: u32) -> u8 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u8>(IDX_GET_LEAGUE_CONFIDENCE_BAND as u32)(this, club);
     let n = get_league_confidence_band(this, club);
     SCOREBOARD.record(r == n, || format!("get_league_confidence_band(club {:x}) original={} rust={}", club, r, n));
     r
 }
 
 /// Comparer for `set_board_ratings`.
-pub(crate) unsafe extern "thiscall" fn compare_set_board_ratings(this: usize, club: usize, value: u32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32)>(IDX_SET_BOARD_RATINGS);
-    let r = read_usize(this).wrapping_add((read_i32(club) as u32).wrapping_mul(0x49) as usize);
-    let (_, _, igual, mo, mr) = crate::comparison::side_by_side_light(&[(r, 0x49)], || o(this, club, value), || set_board_ratings(this, club, value));
+pub(crate) unsafe extern "thiscall" fn compare_set_board_ratings(this: u32, club: u32, value: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_SET_BOARD_RATINGS as u32);
+    let r = read_usize(this).wrapping_add((read_i32(club) as u32).wrapping_mul(0x49) as u32);
+    let (_, _, igual, mo, mr) = crate::comparison::side_by_side_light(&[(r as usize as u32, 0x49)], || o(this, club, value), || set_board_ratings(this, club, value));
     SCOREBOARD.record(igual, || format!("set_board_ratings(club {:x}, {:x}) {:x?} x {:x?}", club, value, mo, mr));
 }
 
 /// Comparer for `post_board_confidence_update_news`.
-pub(crate) unsafe extern "thiscall" fn compare_post_board_confidence_update_news(this: usize, club: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_POST_BOARD_CONFIDENCE_UPDATE_NEWS)(this, club)
+pub(crate) unsafe extern "thiscall" fn compare_post_board_confidence_update_news(this: u32, club: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_POST_BOARD_CONFIDENCE_UPDATE_NEWS as u32)(this, club)
 }
 
 /// Comparer for `post_board_expectations_news`.
-pub(crate) unsafe extern "thiscall" fn compare_post_board_expectations_news(this: usize, club: usize, expectations: u32) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, u32)>(IDX_POST_BOARD_EXPECTATIONS_NEWS)(this, club, expectations)
+pub(crate) unsafe extern "thiscall" fn compare_post_board_expectations_news(this: u32, club: u32, expectations: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_POST_BOARD_EXPECTATIONS_NEWS as u32)(this, club, expectations)
 }
 
 /// Comparer for `post_fa_expectations_news`.
-pub(crate) unsafe extern "thiscall" fn compare_post_fa_expectations_news(this: usize, national_team: usize, expectativa: u32, competition: u32) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32)>(IDX_POST_FA_EXPECTATIONS_NEWS)(this, national_team, expectativa, competition)
+pub(crate) unsafe extern "thiscall" fn compare_post_fa_expectations_news(this: u32, national_team: u32, expectativa: u32, competition: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_POST_FA_EXPECTATIONS_NEWS as u32)(this, national_team, expectativa, competition)
 }
 
 /// Comparer for `post_supporter_protest_news`.
-pub(crate) unsafe extern "thiscall" fn compare_post_supporter_protest_news(this: usize, club: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_POST_SUPPORTER_PROTEST_NEWS)(this, club)
+pub(crate) unsafe extern "thiscall" fn compare_post_supporter_protest_news(this: u32, club: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_POST_SUPPORTER_PROTEST_NEWS as u32)(this, club)
 }
 
 /// Comparer for `init_club_board_records`.
-pub(crate) unsafe extern "thiscall" fn compare_init_club_board_records(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_INIT_CLUB_BOARD_RECORDS)(this)
+pub(crate) unsafe extern "thiscall" fn compare_init_club_board_records(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_INIT_CLUB_BOARD_RECORDS as u32)(this)
 }
 
 /// Comparer for `process_ban_appeals`.
-pub(crate) unsafe extern "thiscall" fn compare_process_ban_appeals(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_PROCESS_BAN_APPEALS)(this)
+pub(crate) unsafe extern "thiscall" fn compare_process_ban_appeals(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_PROCESS_BAN_APPEALS as u32)(this)
 }
 
 /// Comparer for `consider_sacking_manager`.
-pub(crate) unsafe extern "thiscall" fn compare_consider_sacking_manager(this: usize, club: usize, check: u32) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, u32)>(IDX_CONSIDER_SACKING_MANAGER)(this, club, check)
+pub(crate) unsafe extern "thiscall" fn compare_consider_sacking_manager(this: u32, club: u32, check: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_CONSIDER_SACKING_MANAGER as u32)(this, club, check)
 }
 
 /// Comparer for `issue_board_ultimatum`.
-pub(crate) unsafe extern "thiscall" fn compare_issue_board_ultimatum(this: usize, club: usize) -> u8 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u8>(IDX_ISSUE_BOARD_ULTIMATUM);
+pub(crate) unsafe extern "thiscall" fn compare_issue_board_ultimatum(this: u32, club: u32) -> u8 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u8>(IDX_ISSUE_BOARD_ULTIMATUM as u32);
     if read_usize(this + manager_manager_fields::ULTIMATUM_LIST) == 0 {
         return o(this, club);
     }
@@ -201,9 +201,9 @@ pub(crate) unsafe extern "thiscall" fn compare_issue_board_ultimatum(this: usize
 }
 
 /// Comparer for `remove_club_manager`.
-pub(crate) unsafe extern "thiscall" fn compare_remove_club_manager(this: usize, club: usize, kind: u32, reason: u32, keep: u32) {
+pub(crate) unsafe extern "thiscall" fn compare_remove_club_manager(this: u32, club: u32, kind: u32, reason: u32, keep: u32) {
     let club = Club(club);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32)>(IDX_REMOVE_CLUB_MANAGER);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32)>(IDX_REMOVE_CLUB_MANAGER as u32);
     let tira = manager_and_role(club).is_some();
     o(this, club.addr(), kind, reason, keep);
     if !tira {
@@ -211,7 +211,7 @@ pub(crate) unsafe extern "thiscall" fn compare_remove_club_manager(this: usize, 
     }
     let mut sobra = 0u32;
     if exe::database_is_national_team(club) == 0 {
-        for k in 0..50usize {
+        for k in 0..50u32 {
             let p = Staff(club.squad(k));
             if p.is_null() || p.player().is_null() {
                 continue;
@@ -219,7 +219,7 @@ pub(crate) unsafe extern "thiscall" fn compare_remove_club_manager(this: usize, 
             let ct = Contract(exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), p));
             if !ct.is_null() {
                 // 0x10000000 is read at +0x40 (0x8676f0) and cleared at +0x45 (0x8674e0): cannot be checked
-                sobra |= (exe::staff_contract_get_flags(ct) & 0x180) | ((ct.grievances() as usize) as u32 & 0x889_2608);
+                sobra |= (exe::staff_contract_get_flags(ct) & 0x180) | ((ct.grievances() as u32) as u32 & 0x889_2608);
             }
         }
     }
@@ -230,36 +230,36 @@ pub(crate) unsafe extern "thiscall" fn compare_remove_club_manager(this: usize, 
 }
 
 /// Comparer for `review_national_team_performance`.
-pub(crate) unsafe extern "thiscall" fn compare_review_national_team_performance(this: usize, comp: usize, national_team: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_REVIEW_NATIONAL_TEAM_PERFORMANCE)(this, comp, national_team)
+pub(crate) unsafe extern "thiscall" fn compare_review_national_team_performance(this: u32, comp: u32, national_team: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_REVIEW_NATIONAL_TEAM_PERFORMANCE as u32)(this, comp, national_team)
 }
 
 /// Comparer for `is_club_in_financial_trouble`.
-pub(crate) unsafe extern "thiscall" fn compare_is_club_in_financial_trouble(this: usize, club: usize) -> u8 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u8>(IDX_IS_CLUB_IN_FINANCIAL_TROUBLE)(this, club);
+pub(crate) unsafe extern "thiscall" fn compare_is_club_in_financial_trouble(this: u32, club: u32) -> u8 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u8>(IDX_IS_CLUB_IN_FINANCIAL_TROUBLE as u32)(this, club);
     let n = is_club_in_financial_trouble(this, club);
     SCOREBOARD.record(r == n, || format!("is_club_in_financial_trouble(club {:x}) original={} rust={}", club, r, n));
     r
 }
 
 /// Comparer for `get_board_confidence_band`.
-pub(crate) unsafe extern "thiscall" fn compare_get_board_confidence_band(this: usize, club: usize) -> u8 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u8>(IDX_GET_BOARD_CONFIDENCE_BAND)(this, club);
+pub(crate) unsafe extern "thiscall" fn compare_get_board_confidence_band(this: u32, club: u32) -> u8 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u8>(IDX_GET_BOARD_CONFIDENCE_BAND as u32)(this, club);
     let n = get_board_confidence_band(this, club);
     SCOREBOARD.record(r == n, || format!("get_board_confidence_band(club {:x}) original={} rust={}", club, r, n));
     r
 }
 
 /// Comparer for `reset_board_for_new_manager`.
-pub(crate) unsafe extern "thiscall" fn compare_reset_board_for_new_manager(this: usize, club: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_reset_board_for_new_manager(this: u32, club: u32) {
     // simplification: the expectations (0x6a3770) post news and the record (0x869aa0) writes the history to a file: they do not
     // run twice; original only, the copy proves itself by the career in Rust mode (the branch)
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_RESET_BOARD_FOR_NEW_MANAGER)(this, club)
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_RESET_BOARD_FOR_NEW_MANAGER as u32)(this, club)
 }
 
 /// Comparer for `get_departure_reason`.
-pub(crate) unsafe extern "thiscall" fn compare_get_departure_reason(this: usize, id: u32) -> u8 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32) -> u8>(IDX_GET_DEPARTURE_REASON);
+pub(crate) unsafe extern "thiscall" fn compare_get_departure_reason(this: u32, id: u32) -> u8 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u8>(IDX_GET_DEPARTURE_REASON as u32);
     let (r, n, igual, mo, mr) = crate::comparison::side_by_side(&crate::rng::STATE_REGIONS, || o(this, id),
         || crate::rng::without_counting(|| get_departure_reason(this, id)));
     SCOREBOARD.record(igual && r == n, || format!("get_departure_reason(club {}) original={} rust={} {:x?} x {:x?}", id, r, n, mo, mr));
@@ -267,9 +267,9 @@ pub(crate) unsafe extern "thiscall" fn compare_get_departure_reason(this: usize,
 }
 
 /// Comparer for `assess_transfer_deal`.
-pub(crate) unsafe extern "thiscall" fn compare_assess_transfer_deal(this: usize, transf: usize, f1: usize, f2: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_assess_transfer_deal(this: u32, transf: u32, f1: u32, f2: u32) {
     let transf = Offer(transf);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize)>(IDX_ASSESS_TRANSFER_DEAL);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_ASSESS_TRANSFER_DEAL as u32);
     let mut reg = crate::rng::STATE_REGIONS.to_vec();
     reg.extend([(f1, 2), (f2, 2)]);
     let person = Staff(read_usize(G_STAFF_TABLE).wrapping_add(transf.target_staff_id().wrapping_mul(staff::SIZE)));
@@ -285,9 +285,9 @@ pub(crate) unsafe extern "thiscall" fn compare_assess_transfer_deal(this: usize,
 }
 
 /// Comparer for `apply_transfer_confidence_changes`.
-pub(crate) unsafe extern "thiscall" fn compare_apply_transfer_confidence_changes(this: usize, transf: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_apply_transfer_confidence_changes(this: u32, transf: u32) {
     let transf = Offer(transf);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_APPLY_TRANSFER_CONFIDENCE_CHANGES);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_APPLY_TRANSFER_CONFIDENCE_CHANGES as u32);
     let mut reg = crate::rng::STATE_REGIONS.to_vec();
     let person = Staff(read_usize(G_STAFF_TABLE).wrapping_add(transf.target_staff_id().wrapping_mul(staff::SIZE)));
     reg.push((board_row_at(this, read_usize(transf.addr() + 8)), 0x49));
@@ -305,8 +305,8 @@ pub(crate) unsafe extern "thiscall" fn compare_apply_transfer_confidence_changes
 }
 
 /// Comparer for `resolve_board_ultimatum`.
-pub(crate) unsafe extern "thiscall" fn compare_resolve_board_ultimatum(this: usize, club: usize) -> u8 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u8>(IDX_RESOLVE_BOARD_ULTIMATUM);
+pub(crate) unsafe extern "thiscall" fn compare_resolve_board_ultimatum(this: u32, club: u32) -> u8 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u8>(IDX_RESOLVE_BOARD_ULTIMATUM as u32);
     let outs = read_usize(this + manager_manager_fields::DEPARTURE_LIST);
     if outs == 0 || read_usize(this + manager_manager_fields::ULTIMATUM_LIST) == 0 {
         return o(this, club);
@@ -320,15 +320,15 @@ pub(crate) unsafe extern "thiscall" fn compare_resolve_board_ultimatum(this: usi
 }
 
 /// Comparer for `process_pending_departures`.
-pub(crate) unsafe extern "thiscall" fn compare_process_pending_departures(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_PROCESS_PENDING_DEPARTURES)(this)
+pub(crate) unsafe extern "thiscall" fn compare_process_pending_departures(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_PROCESS_PENDING_DEPARTURES as u32)(this)
 }
 
 /// Comparer for `manager_manager_remove_player_from_squad`.
-pub(crate) unsafe extern "thiscall" fn compare_manager_manager_remove_player_from_squad(this: usize, person: usize, club: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn compare_manager_manager_remove_player_from_squad(this: u32, person: u32, club: u32) -> u32 {
     let person = Staff(person);
     let club = Club(club);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> usize>(IDX_MANAGER_MANAGER_REMOVE_PLAYER_FROM_SQUAD);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_MANAGER_MANAGER_REMOVE_PLAYER_FROM_SQUAD as u32);
     let in_club = person.club_job() == club;
     let in_national_team = person.national_job() == club;
     let (mut f39, mut c39) = (person.job_for_club(), person.club_job());
@@ -348,7 +348,7 @@ pub(crate) unsafe extern "thiscall" fn compare_manager_manager_remove_player_fro
         }
     }
     let r = o(this, person.addr(), club.addr());
-    let away = !(in_club || in_national_team) || (0..0x32usize).all(|k| club.squad(k) != person.addr());
+    let away = !(in_club || in_national_team) || (0..0x32u32).all(|k| club.squad(k) != person.addr());
     let ok = away && person.job_for_club() == f39 && person.club_job() == c39 && person.job_for_nation() == f28 && person.national_job() == c24;
     SCOREBOARD.record(ok, || format!("manager_manager_remove_player_from_squad(person {:x}, club {:x}): function {:x}/{:x} club {:x}/{:x} (esperava {:x}/{:x} {:x}/{:x}), away das slots {}",
         read_usize(person.addr()), read_usize(club.addr()), person.job_for_club(), person.job_for_nation(), person.club_job(), person.national_job(), f39, f28, c39, c24, away));
@@ -361,9 +361,9 @@ pub(crate) unsafe extern "thiscall" fn compare_manager_manager_remove_player_fro
 /// Only it runs, and the plan made beforehand with the body (`detach_staff_from_club`) over copies of the person's
 /// fields and the club's slots is checked. A human person: only the original routine (the human's lists may touch the
 /// club).
-pub(crate) unsafe extern "thiscall" fn compare_remove_staff_from_club(this: usize, person: usize, club: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn compare_remove_staff_from_club(this: u32, person: u32, club: u32) -> u32 {
     let person = Staff(person);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> usize>(IDX_REMOVE_STAFF_FROM_CLUB);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_REMOVE_STAFF_FROM_CLUB as u32);
     if person.is_null() || club == 0 || read_i32(person.addr()) >= read_i32(G_STAFF_COUNT).wrapping_sub(0x10) {
         return o(this, person.addr(), club);
     }
@@ -372,8 +372,8 @@ pub(crate) unsafe extern "thiscall" fn compare_remove_staff_from_club(this: usiz
     let mut c = [0u8; 0x1e0];
     core::ptr::copy_nonoverlapping(person.addr() as *const u8, s.as_mut_ptr(), 0x40);
     core::ptr::copy_nonoverlapping(club as *const u8, c.as_mut_ptr(), 0x1e0);
-    detach_staff_from_club(person.addr(), Staff(s.as_mut_ptr() as usize), club, Club(c.as_mut_ptr() as usize));
-    let expected = staff_job_fields(Staff(s.as_ptr() as usize), Club(c.as_ptr() as usize));
+    detach_staff_from_club(person.addr(), Staff(s.as_mut_ptr() as u32), club, Club(c.as_mut_ptr() as u32));
+    let expected = staff_job_fields(Staff(s.as_ptr() as u32), Club(c.as_ptr() as u32));
     let r = o(this, person.addr(), club);
     let after = staff_job_fields(person, Club(club));
     SCOREBOARD.record(after == expected, || format!("remove_staff_from_club(person {:x}, function {}, club {:x}): person {:x?}{:x?} esperava {:x?}{:x?}",
@@ -382,8 +382,8 @@ pub(crate) unsafe extern "thiscall" fn compare_remove_staff_from_club(this: usiz
 }
 
 /// Comparer for `fix_missing_jobs`.
-pub(crate) unsafe extern "thiscall" fn compare_fix_missing_jobs(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_FIX_MISSING_JOBS);
+pub(crate) unsafe extern "thiscall" fn compare_fix_missing_jobs(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_FIX_MISSING_JOBS as u32);
     let l = Llist(read_usize(this + manager_manager_fields::VACANCY_LIST));
     let cursor = l.cursor();
     let mut eh_a = 0u32;
@@ -407,8 +407,8 @@ pub(crate) unsafe extern "thiscall" fn compare_fix_missing_jobs(this: usize) {
 }
 
 /// Comparer for `best_manager_candidate_score`.
-pub(crate) unsafe extern "thiscall" fn compare_best_manager_candidate_score(this: usize, club: usize, current: usize) -> i32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> i32>(IDX_BEST_MANAGER_CANDIDATE_SCORE);
+pub(crate) unsafe extern "thiscall" fn compare_best_manager_candidate_score(this: u32, club: u32, current: u32) -> i32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> i32>(IDX_BEST_MANAGER_CANDIDATE_SCORE as u32);
     let mut reg = crate::rng::STATE_REGIONS.to_vec();
     reg.push((read_usize(this + manager_manager_fields::VACANCY_LIST) + llist::CURSOR, 4));
     let (r, n, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(this, club, current), || crate::rng::without_counting(|| best_manager_candidate_score(this, club, current)));
@@ -417,27 +417,27 @@ pub(crate) unsafe extern "thiscall" fn compare_best_manager_candidate_score(this
 }
 
 /// Comparer for `update_board_after_fixture`.
-pub(crate) unsafe extern "thiscall" fn compare_update_board_after_fixture(this: usize, fixture: usize, game: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_update_board_after_fixture(this: u32, fixture: u32, game: u32) {
     covered!("update_board_after_fixture");
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_UPDATE_BOARD_AFTER_FIXTURE)(this, fixture, game)
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_UPDATE_BOARD_AFTER_FIXTURE as u32)(this, fixture, game)
 }
 
 /// Comparer for `is_staff_suitable_for_job`.
-pub(crate) unsafe extern "thiscall" fn compare_is_staff_suitable_for_job(this: usize, person: usize, club: usize, rating_minimum: f64) -> u8 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, f64) -> u8>(IDX_IS_STAFF_SUITABLE_FOR_JOB)(this, person, club, rating_minimum);
+pub(crate) unsafe extern "thiscall" fn compare_is_staff_suitable_for_job(this: u32, person: u32, club: u32, rating_minimum: f64) -> u8 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, f64) -> u8>(IDX_IS_STAFF_SUITABLE_FOR_JOB as u32)(this, person, club, rating_minimum);
     let n = is_staff_suitable_for_job(this, person, club, rating_minimum);
     SCOREBOARD.record(r == n, || format!("is_staff_suitable_for_job(person {:x}, club {:x}, {}) original={} rust={}", person, club, rating_minimum, r, n));
     r
 }
 
 /// Comparer for `manager_manager_remove`.
-pub(crate) unsafe extern "thiscall" fn compare_manager_manager_remove(this: usize, given: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_manager_manager_remove(this: u32, given: u32) -> u32 {
     let this = Llist(this);
     let in_the = find_list_node_by_bytes(this, given);
     let before: [u8; 14] = core::ptr::read_unaligned(this.addr() as *const [u8; 14]);
     let (prox, ant) = if in_the != 0 { (read_usize(in_the + llist_node::NEXT), read_usize(in_the + llist_node::PREV)) } else { (0, 0) };
     let (cabeca, cauda, cursor) = (this.head(), this.tail(), this.cursor());
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_MANAGER_MANAGER_REMOVE)(this.addr(), given);
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_MANAGER_MANAGER_REMOVE as u32)(this.addr(), given);
     let after: [u8; 14] = core::ptr::read_unaligned(this.addr() as *const [u8; 14]);
     let ok = if in_the == 0 {
         r == 0 && after == before
@@ -456,29 +456,29 @@ pub(crate) unsafe extern "thiscall" fn compare_manager_manager_remove(this: usiz
 }
 
 /// Comparer for `manager_manager_clear`.
-pub(crate) unsafe extern "thiscall" fn compare_manager_manager_clear(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_MANAGER_MANAGER_CLEAR)(this);
+pub(crate) unsafe extern "thiscall" fn compare_manager_manager_clear(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_MANAGER_MANAGER_CLEAR as u32)(this);
     let after: [u8; 14] = core::ptr::read_unaligned(this as *const [u8; 14]);
     SCOREBOARD.record(after == [0u8; 14], || format!("manager_manager_clear({:#x}) header {:x?}", this, after));
 }
 
 /// Comparer for `get_current`.
-pub(crate) unsafe extern "thiscall" fn compare_get_current(this: usize) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize) -> usize>(IDX_GET_CURRENT)(this);
+pub(crate) unsafe extern "thiscall" fn compare_get_current(this: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_GET_CURRENT as u32)(this);
     let n = get_current(this);
     SCOREBOARD.record(r == n, || format!("get_current({:#x}) original={:#x} rust={:#x}", this, r, n));
     r
 }
 
 /// Comparer for `get_current_run`.
-pub(crate) unsafe extern "thiscall" fn compare_get_current_run(this: usize, club: usize, kind: *mut u8, size: *mut u8) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, *mut u8, *mut u8)>(IDX_GET_CURRENT_RUN)(this, club, kind, size);
+pub(crate) unsafe extern "thiscall" fn compare_get_current_run(this: u32, club: u32, kind: *mut u8, size: *mut u8) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut u8, *mut u8)>(IDX_GET_CURRENT_RUN as u32)(this, club, kind, size);
     let (mut t, mut n) = (0u8, 0u8);
     get_current_run(this, club, &mut t, &mut n);
     SCOREBOARD.record(*kind == t && *size == n, || format!("get_current_run({:x}) original={}/{} rust={}/{}", club, *kind, *size, t, n));
 }
 
 /// Comparer for `post_job_rumour_news`.
-pub(crate) unsafe extern "thiscall" fn compare_post_job_rumour_news(this: usize, person: usize, club: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_POST_JOB_RUMOUR_NEWS)(this, person, club)
+pub(crate) unsafe extern "thiscall" fn compare_post_job_rumour_news(this: u32, person: u32, club: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_POST_JOB_RUMOUR_NEWS as u32)(this, person, club)
 }

@@ -4,7 +4,7 @@ use super::*;
 /// January); in nearly all, two matches in each of two TV slots (days 4 and 0, slot 2). The play-off match as in the
 /// Serie A, on 15 and 21 May
 /// Original: `ItaSerB::create_schedule` (0x645af0, ita_ser_b.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn ita_ser_b_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn ita_ser_b_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
     italian_schedule(League(this), stage, rounds, extra, league, &SERIE_B_WITH_TIEBREAK)
 }
 
@@ -16,7 +16,7 @@ pub(crate) unsafe extern "thiscall" fn ita_ser_b_create_schedule(this: usize, st
 /// is any, the tie-break stage (`.stage_count()` = 1, `.stages()` = malloc of 4, virtual `comp_vtable::ADVANCE_STAGE`).
 /// With none: `.complete()` = 0, `.tiebreak_matches()` = 0 and virtual `league_vtable::UPDATE_POSITIONS_AND_STATUS`.
 /// Original: `ItaSerB::update_for_date` (0x647050, ita_ser_b.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn ita_ser_b_update_for_date(this: usize, today: usize, full: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn ita_ser_b_update_for_date(this: u32, today: u32, full: u32) -> u32 {
     let this = League(this);
     let r = exe::league_update_for_date(this, today, full) as u32;
     if this.complete() == 0 || this.stage_count() != 0 || full == 0 || this.tiebreak_matches() == 0 {
@@ -28,9 +28,9 @@ pub(crate) unsafe extern "thiscall" fn ita_ser_b_update_for_date(this: usize, to
     let mut found = false;
     let mut i: i16 = 0;
     while (i as i32) < this.club_count() as i32 - 1 {
-        let l = LeagueTableRow(ita_ser_a_table_row(this, i as usize));
+        let l = LeagueTableRow(ita_ser_a_table_row(this, i as u32));
         let points = l.points();
-        if points == read_i16(l.addr() + league_table_row::POINTS + 0x3b) && z[(i as usize).min(63)] != z[(i as usize + 1).min(63)] { // cql4: the Serie B pair at the boundary
+        if points == read_i16(l.addr() + league_table_row::POINTS + 0x3b) && z[(i as u32).min(63) as usize] != z[(i as u32 + 1).min(63) as usize] { // cql4: the Serie B pair at the boundary
             found = true;
             exe::ita_league_sort_clubs_level_on_points(this, points as u16 as u32);
         }
@@ -40,13 +40,13 @@ pub(crate) unsafe extern "thiscall" fn ita_ser_b_update_for_date(this: usize, to
         this.set_stage_count(1);
         let v = exe::crt_malloc(4);
         this.set_stages(v);
-        let proxima: unsafe extern "thiscall" fn(usize) = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::ADVANCE_STAGE));
+        let proxima: unsafe extern "thiscall" fn(u32) = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::ADVANCE_STAGE)) as usize);
         proxima(this.addr());
         return r;
     }
     this.set_complete(0);
     this.set_tiebreak_matches(0);
-    let status: unsafe extern "thiscall" fn(usize) = core::mem::transmute(read_usize(read_usize(this.addr()) + league_vtable::UPDATE_POSITIONS_AND_STATUS));
+    let status: unsafe extern "thiscall" fn(u32) = core::mem::transmute((read_usize(read_usize(this.addr()) + league_vtable::UPDATE_POSITIONS_AND_STATUS)) as usize);
     status(this.addr());
     r
 }
@@ -58,11 +58,11 @@ pub(crate) unsafe extern "thiscall" fn ita_ser_b_update_for_date(this: usize, to
 /// the block by the head-to-head comparison (qsort `exe::crt_qsort` with `league_compare_table_rows_h2h`, rows of 0x3b:
 /// push; add esp, 0x10 -> cdecl; with no row, qsort receives 0 and 0) and renumbers the position (+4) of all rows.
 /// Original: `ita_league_sort_clubs_level_on_points` (0x6471a0, ita_ser_b.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn ita_league_sort_clubs_level_on_points(this: usize, points: u32) {
+pub(crate) unsafe extern "thiscall" fn ita_league_sort_clubs_level_on_points(this: u32, points: u32) {
     let this = League(this);
     exe::league_rank_by_head_to_head(this, this.table());
     let n = this.club_count();
-    let mut first = 0usize;
+    let mut first = 0u32;
     let mut how_many: u32 = 0;
     if n > 0 {
         let mut l = this.table();
@@ -79,33 +79,33 @@ pub(crate) unsafe extern "thiscall" fn ita_league_sort_clubs_level_on_points(thi
     exe::crt_qsort(first, (how_many as u16 as i16 as i32) as u32, 0x3b, 0x683410); // cql4: the block of tied clubs
     let mut i: i16 = 0;
     while i < this.club_count() {
-        write_u8(ita_ser_a_table_row(this, i as usize) + 4, i as u8);
+        write_u8(ita_ser_a_table_row(this, i as u32) + 4, i as u8);
         i += 1;
     }
 }
 
 /// Serie B: discipline 0x11, only the league, the real 2001/02 fixture list
 /// Original: `ItaSerB::ItaSerB` (0x645810, ita_ser_b.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_ita_ser_b(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_ita_ser_b(this: u32, year: u32, record: u32) -> u32 {
     construct_italian_division(League(this), year, record, &SERIE_B_DIVISION)
 }
 
 /// the 2001/02 Serie B: the 380 matches (38 rounds of 10) fixed, with the same rule
 /// Original: `ItaSerB::set_up_fixed_fixtures` (0x647230, ita_ser_b.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn ita_ser_b_set_up_fixed_fixtures(this: usize) {
+pub(crate) unsafe extern "thiscall" fn ita_ser_b_set_up_fixed_fixtures(this: u32) {
     set_up_fixed_fixtures(League(this), &SERIE_B_FIXTURES, 0x9ea384, 0x39a)
 }
 
 /// Serie B (20): the top 4 go up to A, the bottom 4 go down to C1; the rest as in A (tie-break match too)
 /// Original: `ItaSerB::set_up_rules` (0x6468a0, ita_ser_b.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn ita_ser_b_set_up_rules(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn ita_ser_b_set_up_rules(this: u32) -> u32 {
     covered!("cqi_6 serie b rules");
     ita_ser_a_apply_league_rules(League(this), &serie_b_rules(this))
 }
 
 /// Serie B has 20 clubs; prize fund of 70,000 per place; no TV money
 /// Original: `ItaSerB::create_table` (0x646780, ita_ser_b.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn ita_ser_b_create_table(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn ita_ser_b_create_table(this: u32) -> u32 {
     match ita_ser_a_fill_league_table(League(this), 0x14, 0x9ea384, 0x19d, KEY_CLUB_COMP_ITALIAN_SERIE_B) {
         Some(true) => {}
         _ => return 0,
@@ -134,7 +134,7 @@ pub(crate) unsafe extern "thiscall" fn ita_ser_b_create_table(this: usize) -> u3
 /// it returns. After a box the copy returns 0 (the original returns the box's eax; the turnover's caller does not read
 /// it).
 /// Original: `ItaSerB::start_new_season` (0x646960, ita_ser_b.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn ita_ser_b_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn ita_ser_b_start_new_season(this: u32) -> u32 {
     let this = League(this);
     this.set_season_closed(0);
     exe::league_free_table(this, 0);
@@ -161,7 +161,7 @@ pub(crate) unsafe extern "thiscall" fn ita_ser_b_start_new_season(this: usize) -
         show_error_at(0x9ea384, 0x20c);
         return 0;
     }
-    let table: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(FN_ITASERB_CREATE_TABLE);
+    let table: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(FN_ITASERB_CREATE_TABLE as usize);
     if table(this.addr()) == 0 {
         show_error_at(0x9ea384, 0x213);
         return 0;
@@ -180,43 +180,43 @@ pub(crate) unsafe extern "thiscall" fn ita_ser_b_start_new_season(this: usize) -
 
 /// Comparer for `ita_ser_b_start_new_season`: only the original runs (it frees and rebuilds the league); the year must
 /// go up by one.
-pub(crate) unsafe extern "thiscall" fn compare_ita_ser_b_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_ITA_SER_B_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_ita_ser_b_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_ITA_SER_B_START_NEW_SEASON as u32);
     compare_state_league_new_season("ita_ser_b_start_new_season", League(this), || o(this))
 }
 
 /// Destroys the Italian Serie B (`drop_plain_league` with the vtable 0x96c480).
 /// Original: `ItaSerB::~ItaSerB` (0x645a60, ita_ser_b.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_ita_ser_b(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_ita_ser_b(this: u32) {
     drop_plain_league((League(this)).addr(), 0x96c480);
 }
 
 /// The scalar deleting destructor of the Italian Serie B (`delete_through`).
 /// Original: `ItaSerB::scalar_deleting_destructor` (0x645a40, ita_ser_b.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_ita_ser_b(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_ita_ser_b(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x645a60)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_ita_ser_b(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_ITA_SER_B)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_ita_ser_b(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_ITA_SER_B as u32)(this)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_ita_ser_b(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_ITA_SER_B)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_ita_ser_b(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_ITA_SER_B as u32)(this, flags)
 }
 
 /// The next stage of Serie B: as Serie A's (`state_league_advance_stage`), with the box of `ita_ser_b.cpp` line 0x23d
 /// and the Serie B play-off (`ItaSerB::create_tiebreak_playoff_stage`).
 /// Original: `ItaSerB::advance_stage` (0x646b20, ita_ser_b.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn ita_ser_b_advance_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn ita_ser_b_advance_stage(this: u32) {
     covered!("rx12_14 serie b next stage");
     state_league_advance_stage(League(this), 0x9ea384, 0x23d, 0x646bb0);
 }
 
 /// Comparer for `ita_ser_b_advance_stage`: side by side on the current stage when no play-off is built; else only the
 /// original.
-pub(crate) unsafe extern "thiscall" fn compare_ita_ser_b_advance_stage(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_ITA_SER_B_ADVANCE_STAGE);
+pub(crate) unsafe extern "thiscall" fn compare_ita_ser_b_advance_stage(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_ITA_SER_B_ADVANCE_STAGE as u32);
     ita_ser_c1a_compare_advance_stage("ita_ser_b_advance_stage", League(this), || o(this), || ita_ser_b_advance_stage(this))
 }
 
@@ -225,13 +225,13 @@ pub(crate) unsafe extern "thiscall" fn compare_ita_ser_b_advance_stage(this: usi
 /// 0x28e). Unlike Serie A's, with no tie the positions are not recomputed (the play-off is only built after a tie was
 /// found, so the branch does not run).
 /// Original: `ItaSerB::create_tiebreak_playoff_stage` (0x646bb0, ita_ser_b.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn ita_ser_b_create_tiebreak_playoff_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn ita_ser_b_create_tiebreak_playoff_stage(this: u32) {
     create_italian_tiebreak_playoff(League(this), &serie_b_zones(), 0x9ea384, 0x28e, false); // rx12_15: the Serie B bands
 }
 
 /// Comparer for `ita_ser_b_create_tiebreak_playoff_stage` (`compare_italian_tiebreak_playoff` with the Serie B bands).
-pub(crate) unsafe extern "thiscall" fn compare_ita_ser_b_create_tiebreak_playoff_stage(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_ITA_SER_B_CREATE_TIEBREAK_PLAYOFF_STAGE);
+pub(crate) unsafe extern "thiscall" fn compare_ita_ser_b_create_tiebreak_playoff_stage(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_ITA_SER_B_CREATE_TIEBREAK_PLAYOFF_STAGE as u32);
     compare_italian_tiebreak_playoff("ita_ser_b_create_tiebreak_playoff_stage", League(this), &serie_b_zones(), || o(this));
 }
 
@@ -250,7 +250,7 @@ pub(crate) unsafe extern "thiscall" fn compare_ita_ser_b_create_tiebreak_playoff
 /// (virtual `comp_vtable::CHECK_COMPLETE`(0, 0)), then closed again (1). The play-off always returns −1; a loser (any
 /// other status) changes nothing. Unlike Serie A's, the table is not sorted first.
 /// Original: `ItaSerB::update_staff_records_for_status` (0x646e70, ita_ser_b.cpp, thiscall, ret 0x18).
-pub(crate) unsafe extern "thiscall" fn ita_ser_b_update_staff_records_for_status(this: usize, club: usize, status: u32, stage: u32, a4: u32, game: usize, a6: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn ita_ser_b_update_staff_records_for_status(this: u32, club: u32, status: u32, stage: u32, a4: u32, game: u32, a6: u32) -> u32 {
     let game = Fixture(game);
     if stage as u8 == 0xff {
         covered!("rx12_15 serie b staff records");
@@ -261,8 +261,8 @@ pub(crate) unsafe extern "thiscall" fn ita_ser_b_update_staff_records_for_status
     }
     covered!("rx12_15 serie b play-off winner");
     let l = League(this);
-    let in_game = |c: usize| c == game.home_club().addr() || c == game.away_club().addr();
-    let row = |k: i16| l.table() + (k as isize as usize).wrapping_mul(league_table_row::SIZE);
+    let in_game = |c: u32| c == game.home_club().addr() || c == game.away_club().addr();
+    let row = |k: i16| l.table() + (k as i32 as u32).wrapping_mul(league_table_row::SIZE);
     let mut k: i16 = 0;
     while k < l.club_count() {
         if read_usize(row(k)) == club {
@@ -291,7 +291,7 @@ pub(crate) unsafe extern "thiscall" fn ita_ser_b_update_staff_records_for_status
     l.set_tiebreak_matches(0);
     l.set_complete(0);
     bra_nat_first_call_virtual_no_args(this, league_vtable::UPDATE_POSITIONS_AND_STATUS);
-    let check: unsafe extern "thiscall" fn(usize, u32, u32) -> u32 = core::mem::transmute(read_usize(read_usize(this) + comp_vtable::CHECK_COMPLETE));
+    let check: unsafe extern "thiscall" fn(u32, u32, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this) + comp_vtable::CHECK_COMPLETE)) as usize);
     check(this, 0, 0);
     l.set_complete(1);
     0xffff_ffff
@@ -299,8 +299,8 @@ pub(crate) unsafe extern "thiscall" fn ita_ser_b_update_staff_records_for_status
 
 /// Comparer for `ita_ser_b_update_staff_records_for_status`: only the original (it adds records, or reorders the table
 /// and recomputes the statuses); in the play-off the result must be −1.
-pub(crate) unsafe extern "thiscall" fn compare_ita_ser_b_update_staff_records_for_status(this: usize, club: usize, status: u32, stage: u32, a4: u32, game: usize, a6: u32) -> u32 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, usize, u32) -> u32>(IDX_ITA_SER_B_UPDATE_STAFF_RECORDS_FOR_STATUS)(this, club, status, stage, a4, game, a6);
+pub(crate) unsafe extern "thiscall" fn compare_ita_ser_b_update_staff_records_for_status(this: u32, club: u32, status: u32, stage: u32, a4: u32, game: u32, a6: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32) -> u32>(IDX_ITA_SER_B_UPDATE_STAFF_RECORDS_FOR_STATUS as u32)(this, club, status, stage, a4, game, a6);
     SCOREBOARD.record(stage as u8 == 0xff || r == 0xffff_ffff, || format!("ita_ser_b_update_staff_records_for_status({:#x}, {:#x}, status {}, stage {}) original={}", this, club, status as u8, stage as u8 as i8, r as i32));
     r
 }

@@ -3,13 +3,13 @@ use super::*;
 /// The rounds of the FA Trophy and the Charity Shield (the same virtual): a prize fund of 300,000 and the round table
 /// (`set_up_prize_rounds`). Returns 1.
 /// Original: `EngFaTrophy::set_up_rounds` (0x571650, eng_fa_trophy.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn eng_fa_trophy_set_up_rounds(this: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn eng_fa_trophy_set_up_rounds(this: u32) -> i32 {
     covered!("cx02_4 cup rounds with a 300,000 prize fund");
     set_up_prize_rounds(Cup(this), 300_000)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_eng_fa_trophy_set_up_rounds(this: usize) -> i32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> i32>(IDX_ENG_FA_TROPHY_SET_UP_ROUNDS);
+pub(crate) unsafe extern "thiscall" fn compare_eng_fa_trophy_set_up_rounds(this: u32) -> i32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> i32>(IDX_ENG_FA_TROPHY_SET_UP_ROUNDS as u32);
     compare_set_up_prize_rounds("eng_fa_trophy_set_up_rounds", Cup(this), || o(this), || eng_fa_trophy_set_up_rounds(this))
 }
 
@@ -27,13 +27,13 @@ pub(crate) unsafe fn set_up_prize_rounds(this: Cup, prize: i32) -> i32 {
 /// round count (the two words the virtual writes) and the bench bytes, the returns and the bytes the round tables
 /// write (`eng_cc_cup_written_round_bytes`); the copy's table is freed and the original's kept.
 pub(crate) unsafe fn compare_set_up_prize_rounds(name: &str, this: Cup, original: impl FnOnce() -> i32, copy: impl FnOnce() -> i32) -> i32 {
-    let (to, tr) = (core::cell::Cell::new(0usize), core::cell::Cell::new(0usize));
+    let (to, tr) = (core::cell::Cell::new(0u32), core::cell::Cell::new(0u32));
     let before = this.round_table();
     // the generator too: FraSuper::create_round_table (0x5bf5d0) draws the venue (utils_random(6)) outside 2001, so both
     // runs start from the same state and the game goes on with the original's (batch 376); and the round count, so the
     // tables are compared over the original's
     let g = crate::rng::STATE_REGIONS;
-    let regions = [(this.addr() + cup::PRIZE_FUND, 4usize), (this.addr() + cup::STAGE_LABEL, 4), (this.addr() + cup::SUBSTITUTES_NAMED, 2),
+    let regions = [(this.addr() + cup::PRIZE_FUND, 4u32), (this.addr() + cup::STAGE_LABEL, 4), (this.addr() + cup::SUBSTITUTES_NAMED, 2),
         (this.addr() + cup::ROUND_COUNT, 2), g[0], g[1]];
     let (a, b, same, _, _) = crate::comparison::side_by_side(&regions, || {
         let r = original();
@@ -58,23 +58,23 @@ pub(crate) unsafe fn compare_set_up_prize_rounds(name: &str, this: Cup, original
 
 /// Destroys the FA Trophy (`drop_national_cup`).
 /// Original: `EngFaTrophy::~EngFaTrophy` (0x570df0, eng_fa_trophy.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_eng_fa_trophy(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_eng_fa_trophy(this: u32) {
     drop_national_cup(this, 0x969bc8);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_eng_fa_trophy(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_ENG_FA_TROPHY)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_eng_fa_trophy(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_ENG_FA_TROPHY as u32)(this)
 }
 
 /// The scalar deleting destructor of the FA Trophy: `EngFaTrophy::~EngFaTrophy` (0x570df0),
 /// called through its detour, and, with bit 0 of `flags`, the object (`delete_through`). Returns the object.
 /// Original: `EngFaTrophy::scalar_deleting_destructor` (0x570dd0, eng_fa_trophy.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_eng_fa_trophy(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_eng_fa_trophy(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x570df0)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_eng_fa_trophy(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_ENG_FA_TROPHY)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_eng_fa_trophy(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_ENG_FA_TROPHY as u32)(this, flags)
 }
 
 /// Rule: the FA Trophy (non-league clubs) has five rounds: 32 clubs in the 3rd round in late November, the 4th in
@@ -85,13 +85,13 @@ pub(crate) unsafe extern "thiscall" fn compare_delete_eng_fa_trophy(this: usize,
 /// at line 0xa4 and 0) with `FA_TROPHY_ROUNDS` and the year sign-extended (checked by emulation of the original for
 /// every stage −128..127 in an odd and an even year: the outputs, the size and every byte written). Other stages: 0.
 /// Original: `EngFaTrophy::create_round_table` (0x570ec0, eng_fa_trophy.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn eng_fa_trophy_create_round_table(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn eng_fa_trophy_create_round_table(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> u32 {
     build_fa_trophy_round_table(Cup(this), stage, rounds, extra, out)
 }
 
 /// Side by side like `compare_cup_round_table`, also comparing the word +0x11 of each round.
-pub(crate) unsafe extern "thiscall" fn compare_eng_fa_trophy_create_round_table(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_ENG_FA_TROPHY_CREATE_ROUND_TABLE);
+pub(crate) unsafe extern "thiscall" fn compare_eng_fa_trophy_create_round_table(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_ENG_FA_TROPHY_CREATE_ROUND_TABLE as u32);
     if stage as u8 != 0xff {
         let a = o(this, stage, rounds, extra, out);
         SCOREBOARD.record(a == 0, || format!("eng_fa_trophy_create_round_table(stage {}) returned {:#x}", stage as u8 as i8, a));
@@ -99,11 +99,11 @@ pub(crate) unsafe extern "thiscall" fn compare_eng_fa_trophy_create_round_table(
     }
     let (mut r2, mut e2) = (*rounds, *extra);
     let mut s2 = if out.is_null() { 0 } else { *out };
-    let reg = [(0xb67a34usize, 4usize)];
+    let reg = [(0xb67a34u32, 4u32)];
     let (a, b, equal, _, _) = crate::comparison::side_by_side(&reg, || o(this, stage, rounds, extra, out),
         || build_fa_trophy_round_table(Cup(this), stage, &mut r2, &mut e2, if out.is_null() { core::ptr::null_mut() } else { &mut s2 }));
     let outs = *rounds == r2 && *extra == e2 && (out.is_null() || *out == s2);
-    let words = |t: usize| (0..4usize).map(|r| read_u16(t + r * cup_round::SIZE + 0x11)).collect::<Vec<u16>>();
+    let words = |t: u32| (0..4u32).map(|r| read_u16(t + r * cup_round::SIZE + 0x11)).collect::<Vec<u16>>();
     let table = if a != 0 && b != 0 { eng_cc_cup_written_round_bytes(a, *rounds) == eng_cc_cup_written_round_bytes(b, r2) && words(a) == words(b) } else { a == 0 && b == 0 };
     if b != 0 {
         exe::crt_free(b);
@@ -123,7 +123,7 @@ pub(crate) unsafe extern "thiscall" fn compare_eng_fa_trophy_create_round_table(
 /// first ten into entries 0 to 9 (status 0, class 0); then the Conference clubs (`KEY_CLUB_COMP_ENGLISH_CONFERENCE`)
 /// from entry 10 until the 32 places are full. Returns 1 when they are, else 0.
 /// Original: `EngFaTrophy::select_teams` (0x5712b0, eng_fa_trophy.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn eng_fa_trophy_select_teams(this: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn eng_fa_trophy_select_teams(this: u32) -> i32 {
     let this = Cup(this);
     this.set_team_count(0x20);
     let t = exe::crt_malloc(0xc0);
@@ -135,18 +135,18 @@ pub(crate) unsafe extern "thiscall" fn eng_fa_trophy_select_teams(this: usize) -
     covered!("sbF_9 fa trophy entrants");
     // simplification: the original's pool is the uninitialised stack; with fewer than ten lower clubs it would take
     // leftovers where the copy takes nulls (only with the bigger databases, which have more)
-    let mut pool = [0usize; 100];
+    let mut pool = [0u32; 100];
     let mut count = 0i8;
     let mut k = 0i16;
     while (k as i32) < read_i32(G_CLUB_COUNT) {
-        let c = club_at(k as isize).addr();
+        let c = club_at(k as i32).addr();
         if fa_trophy_lower_club(this, c) && count < 0x64 {
-            pool[count as usize] = c;
+            pool[count as u32 as usize] = c;
             count += 1;
         }
         k = k.wrapping_add(1);
     }
-    exe::comp_util_sort_and_shuffle_top_clubs(pool.as_mut_ptr() as usize, count as i16 as u32, 0xa); // sbF9: the best ten non-league clubs
+    exe::comp_util_sort_and_shuffle_top_clubs(pool.as_mut_ptr() as u32, count as i16 as u32, 0xa); // sbF9: the best ten non-league clubs
     let mut n = 0i32;
     for &c in &pool[..0xa] {
         add_entrant(this, &mut n, c);
@@ -157,12 +157,12 @@ pub(crate) unsafe extern "thiscall" fn eng_fa_trophy_select_teams(this: usize) -
 
 /// Comparer for `eng_fa_trophy_select_teams`: only the original (it allocates the table and shuffles); returns the same
 /// as the plan (32 places filled), every Conference club of the plan in entries 10 on and ten other clubs before them.
-pub(crate) unsafe extern "thiscall" fn compare_eng_fa_trophy_select_teams(this: usize) -> i32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> i32>(IDX_ENG_FA_TROPHY_SELECT_TEAMS);
-    let conference: Vec<usize> = (0..read_i32(G_CLUB_COUNT).max(0) as isize).map(|k| club_at(k).addr()).filter(|&c| comp_id_at(c, club::DIVISION) == Some(read_usize(KEY_CLUB_COMP_ENGLISH_CONFERENCE))).take(0x16).collect();
+pub(crate) unsafe extern "thiscall" fn compare_eng_fa_trophy_select_teams(this: u32) -> i32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> i32>(IDX_ENG_FA_TROPHY_SELECT_TEAMS as u32);
+    let conference: Vec<u32> = (0..read_i32(G_CLUB_COUNT).max(0) as i32).map(|k| club_at(k).addr()).filter(|&c| comp_id_at(c, club::DIVISION) == Some(read_usize(KEY_CLUB_COMP_ENGLISH_CONFERENCE))).take(0x16).collect();
     let r = o(this);
     let t = Cup(this);
-    let got: Vec<usize> = if t.team_table() != 0 { (0..0x20).map(|k| read_usize(t.team_table() + k * 6)).collect() } else { Vec::new() };
+    let got: Vec<u32> = if t.team_table() != 0 { (0..0x20).map(|k| read_usize(t.team_table() + k * 6)).collect() } else { Vec::new() };
     let ok = r == (conference.len() == 0x16) as i32 && got.len() == 0x20 && got[0xa..0xa + conference.len()] == conference[..];
     SCOREBOARD.record(ok, || format!("eng_fa_trophy_select_teams({:#x}) returned {}; conference {}", this, r, conference.len()));
     r
@@ -175,12 +175,12 @@ pub(crate) unsafe extern "thiscall" fn compare_eng_fa_trophy_select_teams(this: 
 /// `construct_irish_cup` with `FA_TROPHY_CONSTRUCTOR` (checked instruction by instruction against NirCup::NirCup: only
 /// the vtable, the discipline rule, the entrant routine, the prize fund, the file and the box lines change).
 /// Original: `EngFaTrophy::EngFaTrophy` (0x570c00, eng_fa_trophy.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_eng_fa_trophy(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_eng_fa_trophy(this: u32, year: u32, record: u32) -> u32 {
     construct_irish_cup(Cup(this), year, record, &FA_TROPHY_CONSTRUCTOR, "sbF_10 fa trophy new")
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_construct_eng_fa_trophy(this: usize, year: u32, record: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_ENG_FA_TROPHY);
+pub(crate) unsafe extern "thiscall" fn compare_construct_eng_fa_trophy(this: u32, year: u32, record: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_ENG_FA_TROPHY as u32);
     compare_irish_cup_constructor("construct_eng_fa_trophy", this, year, record, &FA_TROPHY_CONSTRUCTOR, || o(this, year, record))
 }
 
@@ -190,21 +190,21 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_eng_fa_trophy(this: usi
 /// The knockout cups' turnover (`start_new_cup_season`, checked instruction by instruction against NirCup's: only the
 /// entrant routine, EngFaTrophy::select_teams 0x5712b0, the file and the box lines 0x1b3, 0x1ba and 0x1c1 change).
 /// Original: `EngFaTrophy::start_new_season` (0x5714a0, eng_fa_trophy.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn eng_fa_trophy_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn eng_fa_trophy_start_new_season(this: u32) -> u32 {
     start_new_cup_season(Cup(this), 0x5712b0, 0x9c4338, [0x1b3, 0x1ba, 0x1c1], 1, "sbF_10 fa trophy turnover")
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_eng_fa_trophy_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_ENG_FA_TROPHY_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_eng_fa_trophy_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_ENG_FA_TROPHY_START_NEW_SEASON as u32);
     compare_cup_new_season("eng_fa_trophy_start_new_season", Cup(this), || o(this))
 }
 
 /// The body of `eng_fa_trophy_create_round_table`: the single-stage table with `FA_TROPHY_ROUNDS` (the box at line 0xa4
 /// of eng_fa_trophy.cpp) and +0x11 = 3 in rounds 0 to 3 (the original writes it among the round's fields).
-pub(crate) unsafe fn build_fa_trophy_round_table(this: Cup, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> usize {
+pub(crate) unsafe fn build_fa_trophy_round_table(this: Cup, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> u32 {
     let t = eng_cc_cup_create_single_stage_round_table(this, stage, rounds, extra, out, &FA_TROPHY_ROUNDS, 0x9c4338, 0xa4, "sbF_9 fa trophy rounds");
     if t != 0 {
-        for r in 0..4usize {
+        for r in 0..4u32 {
             write_u16(t + r * cup_round::SIZE + 0x11, FA_TROPHY_ROUND_WORD_11); // +0x11: not named yet
         }
     }
@@ -213,7 +213,7 @@ pub(crate) unsafe fn build_fa_trophy_round_table(this: Cup, stage: u32, rounds: 
 
 /// True when a club plays in a non-league division of the FA Trophy's nation: a division that is not one of the four
 /// Football League divisions, the Conference or the amateur division.
-pub(crate) unsafe fn fa_trophy_lower_club(this: Cup, c: usize) -> bool {
+pub(crate) unsafe fn fa_trophy_lower_club(this: Cup, c: u32) -> bool {
     let c = Club(c);
     let d = c.division().addr();
     let record = read_usize(this.addr() + 4); // the competition record (Comp +4)

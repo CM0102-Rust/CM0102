@@ -1,17 +1,17 @@
 use super::*;
 
 /// Opens an item named nome in the save archive (FN_ZOPEN with 1, 0x16, 4).
-pub(crate) unsafe fn zip_open_item(save: usize, name: usize) -> usize {
+pub(crate) unsafe fn zip_open_item(save: u32, name: u32) -> u32 {
     exe::zopen(save, name, 1, 0x16, 4)
 }
 
 /// Writes count items of size bytes to an open archive item (FN_ZWRITE).
-pub(crate) unsafe fn zip_write(data: usize, size: u32, how_many: u32, z: usize) -> u32 {
+pub(crate) unsafe fn zip_write(data: u32, size: u32, how_many: u32, z: u32) -> u32 {
     exe::zwrite(data, size, how_many, z)
 }
 
 /// Closes an open archive item (FN_ZCLOSE).
-pub(crate) unsafe fn zip_close(z: &mut usize) {
+pub(crate) unsafe fn zip_close(z: &mut u32) {
     exe::zclose(z);
 }
 
@@ -19,8 +19,8 @@ pub(crate) unsafe fn zip_close(z: &mut usize) {
 /// history.dat" item and returns 1; no container the "Error" box and 0; on open or write error the box and the game
 /// stops
 /// Original: `Club_History::save` (0x443f50, club_history.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn club_history_save(this: usize, save: usize) -> u32 {
-    const FONTE: usize = 0x98b644;
+pub(crate) unsafe extern "thiscall" fn club_history_save(this: u32, save: u32) -> u32 {
+    const FONTE: u32 = 0x98b644;
     covered!("cpx_7 save club history");
     if save == 0 {
         show_error_at(FONTE, 0x329);
@@ -41,7 +41,7 @@ pub(crate) unsafe extern "thiscall" fn club_history_save(this: usize, save: usiz
 }
 
 /// Shows the officials_manager.cpp error box at the line, closes the item and returns 0.
-pub(crate) unsafe fn officials_save_error(row: u32, z: &mut usize) -> u8 {
+pub(crate) unsafe fn officials_save_error(row: u32, z: &mut u32) -> u8 {
     show_error_at(0xa6a22c, row);
     zip_close(z);
     0
@@ -55,13 +55,13 @@ pub(crate) unsafe fn officials_save_error(row: u32, z: &mut usize) -> u8 {
 /// offsets), from the newest (the tail) back, each appended (21 bytes; the list created on the first one); the node
 /// list destroyed. Returns the list or 0.
 /// Original: `Club_History::get_league_history` (0x443380, club_history.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn club_history_get_league_history(this: usize, club: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn club_history_get_league_history(this: u32, club: u32) -> u32 {
     use club_history_lists as ch;
     if club == 0 {
         show_error_at(ch::CLUB_HISTORY_CPP, 0x184);
         return 0;
     }
-    let mut list = 0usize;
+    let mut list = 0u32;
     let mut rec = [0u8; 0x15];
     // simplification: the original's flag is a stack slot it never sets; a record found in a stage the club has not
     // played yet leaves it unwritten (there the copy takes 0: the record is shown)
@@ -71,9 +71,9 @@ pub(crate) unsafe extern "thiscall" fn club_history_get_league_history(this: usi
     {
         covered!("tel42_3 current league season");
         list = club_history_new_list();
-        exe::llist_add_tail(list, rec.as_ptr() as usize, ch::LEAGUE_ENTRY_SIZE);
+        exe::llist_add_tail(list, rec.as_ptr() as u32, ch::LEAGUE_ENTRY_SIZE);
     }
-    let r = read_usize(this + ch::RECORDS) + read_u32(club) as usize * ch::RECORD_SIZE;
+    let r = read_usize(this + ch::RECORDS) + read_u32(club) as u32 * ch::RECORD_SIZE;
     club_history_append_stored(list, read_usize(this + ch::LEAGUE_LIST), r + ch::LEAGUE_FIRST, r + ch::LEAGUE_LAST, ch::LEAGUE_ENTRY_SIZE)
 }
 
@@ -86,19 +86,19 @@ pub(crate) unsafe extern "thiscall" fn club_history_get_league_history(this: usi
 /// (≥ 0) it is appended (11 bytes; the list created on the first one). Then the club's stored runs (the cup list with
 /// the club's +8/+0xc offsets) from the newest back. Returns the list or 0.
 /// Original: `Club_History::get_cup_history` (0x443520, club_history.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn club_history_get_cup_history(this: usize, club: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn club_history_get_cup_history(this: u32, club: u32) -> u32 {
     use club_history_lists as ch;
     if club == 0 {
         show_error_at(ch::CLUB_HISTORY_CPP, 0x1d0);
         return 0;
     }
-    let mut list = 0usize;
-    for i in 0..read_i32(G_COMP_OBJECT_COUNT).max(0) as usize {
+    let mut list = 0u32;
+    for i in 0..read_i32(G_COMP_OBJECT_COUNT).max(0) as u32 {
         let comp = League(read_usize(read_usize(G_COMP_OBJECT_TABLE) + i * 4));
         if comp.is_null() {
             continue;
         }
-        let is_league: unsafe extern "thiscall" fn(usize) -> u8 = core::mem::transmute(read_usize(read_usize(comp.addr()) + 0xc));
+        let is_league: unsafe extern "thiscall" fn(u32) -> u8 = core::mem::transmute((read_usize(read_usize(comp.addr()) + 0xc)) as usize);
         if is_league(comp.addr()) != 0 {
             continue;
         }
@@ -119,10 +119,10 @@ pub(crate) unsafe extern "thiscall" fn club_history_get_cup_history(this: usize,
             if list == 0 {
                 list = club_history_new_list();
             }
-            exe::llist_add_tail(list, rec.as_ptr() as usize, ch::CUP_ENTRY_SIZE);
+            exe::llist_add_tail(list, rec.as_ptr() as u32, ch::CUP_ENTRY_SIZE);
         }
     }
-    let r = read_usize(this + ch::RECORDS) + read_u32(club) as usize * ch::RECORD_SIZE;
+    let r = read_usize(this + ch::RECORDS) + read_u32(club) as u32 * ch::RECORD_SIZE;
     club_history_append_stored(list, read_usize(this + ch::CUP_LIST), r + ch::CUP_FIRST, r + ch::CUP_LAST, ch::CUP_ENTRY_SIZE)
 }
 
@@ -134,7 +134,7 @@ pub(crate) unsafe extern "thiscall" fn club_history_get_cup_history(this: usize,
 /// the ids sorted (`qsort` with `compare_int_ids`, which returns 1 for any two different ids: no real order); each one
 /// appended (4 bytes) to a new list (none: the 0x26e box and 0). The table freed. Returns the list or 0.
 /// Original: `Club_History::get_league_comp_ids` (0x443770, club_history.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn club_history_get_league_comp_ids(_this: usize, history: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn club_history_get_league_comp_ids(_this: u32, history: u32) -> u32 {
     club_history_comp_ids(history, [0x238, 0x243, 0x26e])
 }
 
@@ -143,7 +143,7 @@ pub(crate) unsafe extern "thiscall" fn club_history_get_league_comp_ids(_this: u
 /// `Club_History::get_cup_comp_ids(history)`: as `club_history_get_league_comp_ids`, with the boxes at lines 0x298,
 /// 0x2a3 and 0x2ce.
 /// Original: `Club_History::get_cup_comp_ids` (0x443a20, club_history.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn club_history_get_cup_comp_ids(_this: usize, history: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn club_history_get_cup_comp_ids(_this: u32, history: u32) -> u32 {
     club_history_comp_ids(history, [0x298, 0x2a3, 0x2ce])
 }
 
@@ -163,8 +163,8 @@ pub(crate) unsafe extern "thiscall" fn club_history_get_cup_comp_ids(_this: usiz
 /// the stage and the row and the search goes on. At the end, with a kept stage: the record from it (with the club's
 /// `club::DIVISION` id), `*stage`, 1 (`*complete` not written); otherwise 0.
 /// Original: `club_history_get_current_league_record` (0x444190, club_history.cpp, cdecl).
-pub(crate) unsafe extern "C" fn club_history_get_current_league_record(club: usize, rec: *mut u8, complete: *mut i32,
-                                                                       stage_out: *mut usize, reserve: u32) -> u32 {
+pub(crate) unsafe extern "C" fn club_history_get_current_league_record(club: u32, rec: *mut u8, complete: *mut i32,
+                                                                       stage_out: *mut u32, reserve: u32) -> u32 {
     let club = Club(club);
     use club_history_lists as ch;
     use league as l;
@@ -189,7 +189,7 @@ pub(crate) unsafe extern "C" fn club_history_get_current_league_record(club: usi
     if division == 0 {
         return 0;
     }
-    let league = read_usize(read_usize(G_COMP_OBJECT_TABLE) + read_u32(division) as usize * 4);
+    let league = read_usize(read_usize(G_COMP_OBJECT_TABLE) + read_u32(division) as u32 * 4);
     if league == 0 {
         return 0;
     }
@@ -204,22 +204,22 @@ pub(crate) unsafe extern "C" fn club_history_get_current_league_record(club: usi
             min_rounds = 0;
         }
     }
-    let fill = |stage: usize, k: usize, id: u32| {
+    let fill = |stage: u32, k: u32, id: u32| {
         let row = read_usize(stage + l::TABLE) + k * league_table_row::SIZE;
-        write_u32(rec as usize, id);
-        write_u16(rec as usize + 4, read_u16(stage + l::YEAR));
-        write_u8(rec as usize + 6, read_u8(row + league_table_row::POSITION)); // tel42_3: the position
+        write_u32(rec as u32, id);
+        write_u16(rec as u32 + 4, read_u16(stage + l::YEAR));
+        write_u8(rec as u32 + 6, read_u8(row + league_table_row::POSITION)); // tel42_3: the position
         for i in 0..14 {
-            write_u8(rec as usize + 7 + i, read_u8(row + league_table_row::TOTALS + i));
+            write_u8(rec as u32 + 7 + i, read_u8(row + league_table_row::TOTALS + i));
         }
     };
-    let (mut kept, mut kept_row) = (0usize, 0usize);
+    let (mut kept, mut kept_row) = (0u32, 0u32);
     while current >= -1 {
-        let stage = if current == -1 { league } else { read_usize(read_usize(league + l::STAGES) + current as isize as usize * 4) };
+        let stage = if current == -1 { league } else { read_usize(read_usize(league + l::STAGES) + current as i32 as u32 * 4) };
         if read_u8(stage + l::COMP_TYPE) == 2 && read_i16(stage + l::ROUND_COUNT) > min_rounds {
             write_u32(stage + l::TABLE_COLUMN, 0);
-            exe::league_sort_table(stage, 0usize);
-            for k in 0..read_i16(stage + l::CLUB_COUNT).max(0) as usize {
+            exe::league_sort_table(stage, 0u32);
+            for k in 0..read_i16(stage + l::CLUB_COUNT).max(0) as u32 {
                 let row = read_usize(stage + l::TABLE) + k * league_table_row::SIZE;
                 if read_usize(row + league_table_row::CLUB) != club.addr() {
                     continue;
@@ -229,7 +229,7 @@ pub(crate) unsafe extern "C" fn club_history_get_current_league_record(club: usi
                 {
                     covered!("tel42_3 current league row");
                     fill(stage, k, read_u32(division));
-                    let over: unsafe extern "thiscall" fn(usize, u32, u32) -> u8 = core::mem::transmute(read_usize(read_usize(league) + 0x10));
+                    let over: unsafe extern "thiscall" fn(u32, u32, u32) -> u8 = core::mem::transmute((read_usize(read_usize(league) + 0x10)) as usize);
                     *complete = over(league, 1, 1) as i8 as i32;
                     if !stage_out.is_null() {
                         *stage_out = stage;
@@ -257,8 +257,8 @@ pub(crate) unsafe extern "C" fn club_history_get_current_league_record(club: usi
 /// The qsort comparison of two competition ids (signed, ascending). The original never ordered them (1 for any two
 /// different ids); fixed.
 /// Original: `compare_int_ids` (0x444500, club_history.cpp, cdecl).
-pub(crate) unsafe extern "C" fn compare_int_ids(a: *const usize, b: *const usize) -> i32 {
-    let (x, y) = (read_i32(a as usize), read_i32(b as usize));
+pub(crate) unsafe extern "C" fn compare_int_ids(a: *const u32, b: *const u32) -> i32 {
+    let (x, y) = (read_i32(a as u32), read_i32(b as u32));
     // fix (DEFEITOS_DO_ORIGINAL 0x444500): the original returns 1 for any two different ids, so qsort never orders
     if x < y {
         fixed!("0x444500", "competition ids {} < {} ordered", x, y);
@@ -268,8 +268,8 @@ pub(crate) unsafe extern "C" fn compare_int_ids(a: *const usize, b: *const usize
 
 /// Comparer for `club_history_get_league_history`: side by side by the list contents (the sorts it asks for give the
 /// same tables twice).
-pub(crate) unsafe extern "thiscall" fn compare_club_history_get_league_history(this: usize, club: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_CLUB_HISTORY_GET_LEAGUE_HISTORY);
+pub(crate) unsafe extern "thiscall" fn compare_club_history_get_league_history(this: u32, club: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_CLUB_HISTORY_GET_LEAGUE_HISTORY as u32);
     if club == 0 {
         return o(this, club);
     }
@@ -277,8 +277,8 @@ pub(crate) unsafe extern "thiscall" fn compare_club_history_get_league_history(t
 }
 
 /// Comparer for `club_history_get_cup_history`: side by side by the list contents.
-pub(crate) unsafe extern "thiscall" fn compare_club_history_get_cup_history(this: usize, club: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_CLUB_HISTORY_GET_CUP_HISTORY);
+pub(crate) unsafe extern "thiscall" fn compare_club_history_get_cup_history(this: u32, club: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_CLUB_HISTORY_GET_CUP_HISTORY as u32);
     if club == 0 {
         return o(this, club);
     }
@@ -286,8 +286,8 @@ pub(crate) unsafe extern "thiscall" fn compare_club_history_get_cup_history(this
 }
 
 /// Comparer for `club_history_get_league_comp_ids`: side by side by the list contents and the history list's cursor.
-pub(crate) unsafe extern "thiscall" fn compare_club_history_get_league_comp_ids(this: usize, history: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_CLUB_HISTORY_GET_LEAGUE_COMP_IDS);
+pub(crate) unsafe extern "thiscall" fn compare_club_history_get_league_comp_ids(this: u32, history: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_CLUB_HISTORY_GET_LEAGUE_COMP_IDS as u32);
     if history == 0 {
         return o(this, history);
     }
@@ -295,8 +295,8 @@ pub(crate) unsafe extern "thiscall" fn compare_club_history_get_league_comp_ids(
 }
 
 /// Comparer for `club_history_get_cup_comp_ids`: side by side by the list contents and the history list's cursor.
-pub(crate) unsafe extern "thiscall" fn compare_club_history_get_cup_comp_ids(this: usize, history: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_CLUB_HISTORY_GET_CUP_COMP_IDS);
+pub(crate) unsafe extern "thiscall" fn compare_club_history_get_cup_comp_ids(this: u32, history: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_CLUB_HISTORY_GET_CUP_COMP_IDS as u32);
     if history == 0 {
         return o(this, history);
     }
@@ -305,18 +305,18 @@ pub(crate) unsafe extern "thiscall" fn compare_club_history_get_cup_comp_ids(thi
 
 /// Comparer for `club_history_get_current_league_record`: side by side over the record and the two answers given (the
 /// sorts give the same tables twice). Without a club: only the original (the box).
-pub(crate) unsafe extern "C" fn compare_club_history_get_current_league_record(club: usize, rec: *mut u8, complete: *mut i32,
-                                                                                stage_out: *mut usize, reserve: u32) -> u32 {
-    let o = original_fn::<unsafe extern "C" fn(usize, *mut u8, *mut i32, *mut usize, u32) -> u32>(IDX_CLUB_HISTORY_GET_CURRENT_LEAGUE_RECORD);
+pub(crate) unsafe extern "C" fn compare_club_history_get_current_league_record(club: u32, rec: *mut u8, complete: *mut i32,
+                                                                                stage_out: *mut u32, reserve: u32) -> u32 {
+    let o = original_fn::<unsafe extern "C" fn(u32, *mut u8, *mut i32, *mut u32, u32) -> u32>(IDX_CLUB_HISTORY_GET_CURRENT_LEAGUE_RECORD as u32);
     if club == 0 {
         return o(club, rec, complete, stage_out, reserve);
     }
-    let mut regions = vec![(rec as usize, 0x15)];
+    let mut regions = vec![(rec as u32, 0x15)];
     if !complete.is_null() {
-        regions.push((complete as usize, 4));
+        regions.push((complete as u32, 4));
     }
     if !stage_out.is_null() {
-        regions.push((stage_out as usize, 4));
+        regions.push((stage_out as u32, 4));
     }
     let (ro, rr, equal, mo, mr) = crate::comparison::side_by_side(&regions, || o(club, rec, complete, stage_out, reserve),
         || club_history_get_current_league_record(club, rec, complete, stage_out, reserve));
@@ -336,7 +336,7 @@ pub(crate) unsafe extern "C" fn compare_club_history_get_current_league_record(c
 /// each) are allocated (`malloc`; none stops the game, line 0x5e) and every offset becomes -1 (no season, no cup run).
 /// Returns the object.
 /// Original: `Club_History::Club_History` (0x442ab0, club_history.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn club_history_constructor(this: usize, save: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn club_history_constructor(this: u32, save: u32) -> u32 {
     use club_history_consts as ch;
     club_history_find_cd();
     let league = club_history_new_file_list(ch::LEAGUE_TMP, ch::LEAGUE_ENTRY_SIZE);
@@ -361,7 +361,7 @@ pub(crate) unsafe extern "thiscall" fn club_history_constructor(this: usize, sav
     if records == 0 {
         fatal_error_at(ch::CLUB_HISTORY_CPP, 0x5e);
     }
-    for k in 0..read_i32(this + club_history_fields::RECORD_COUNT).max(0) as usize {
+    for k in 0..read_i32(this + club_history_fields::RECORD_COUNT).max(0) as u32 {
         let r = records + k * ch::RECORD_SIZE;
         for field in [ch::LEAGUE_FIRST, ch::LEAGUE_LAST, ch::CUP_FIRST, ch::CUP_LAST] {
             write_u32(r + field, u32::MAX); // tel42_1: no season yet
@@ -374,8 +374,8 @@ pub(crate) unsafe extern "thiscall" fn club_history_constructor(this: usize, sav
 ///
 /// It searches the CD, builds the two file lists and allocates (or loads) the records: it cannot run twice. Only the
 /// original runs; the copy is proven by the new career (Rust mode) and by loading the holiday save (levas/N/CARGA).
-pub(crate) unsafe extern "thiscall" fn compare_club_history_constructor(this: usize, save: usize) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_CLUB_HISTORY_CONSTRUCTOR)(this, save)
+pub(crate) unsafe extern "thiscall" fn compare_club_history_constructor(this: u32, save: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_CLUB_HISTORY_CONSTRUCTOR as u32)(this, save)
 }
 
 /// Destroys the club history store: both history file lists and the per-club records.
@@ -384,9 +384,9 @@ pub(crate) unsafe extern "thiscall" fn compare_club_history_constructor(this: us
 /// (`FILE_LLIST::~FILE_LLIST`, then `operator delete`) and zeroed; the records (`RECORDS`) present are freed (`free`)
 /// and the pointer and the count (`club_history_fields::RECORD_COUNT`) zeroed.
 /// Original: `Club_History::~Club_History` (0x442e20, club_history.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn club_history_destructor(this: usize) {
+pub(crate) unsafe extern "thiscall" fn club_history_destructor(this: u32) {
     use club_history_consts as ch;
-    let destroy: unsafe extern "thiscall" fn(usize) = core::mem::transmute(ch::FILE_LLIST_DESTRUCTOR);
+    let destroy: unsafe extern "thiscall" fn(u32) = core::mem::transmute(ch::FILE_LLIST_DESTRUCTOR as usize);
     for field in [ch::LEAGUE_LIST, ch::CUP_LIST] {
         let list = read_usize(this + field);
         if list != 0 {
@@ -407,8 +407,8 @@ pub(crate) unsafe extern "thiscall" fn club_history_destructor(this: usize) {
 ///
 /// It frees the lists and the records: it cannot run twice. Only the original runs; the copy is proven by loading the
 /// holiday save (free_game_data destroys the store first).
-pub(crate) unsafe extern "thiscall" fn compare_club_history_destructor(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_CLUB_HISTORY_DESTRUCTOR)(this)
+pub(crate) unsafe extern "thiscall" fn compare_club_history_destructor(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_CLUB_HISTORY_DESTRUCTOR as u32)(this)
 }
 
 /// Reads the club history records from the saved game.
@@ -418,7 +418,7 @@ pub(crate) unsafe extern "thiscall" fn compare_club_history_destructor(this: usi
 /// bytes; short read stops the game, 0x2fd); the records (`RECORDS`, `malloc` of count × 16; none stops the game,
 /// 0x306) read in one go (count records of 16 bytes; fewer stops the game, 0x30e); the item closed. Returns 1.
 /// Original: `Club_History::load` (0x443cd0, club_history.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn club_history_load(this: usize, save: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn club_history_load(this: u32, save: u32) -> u32 {
     use club_history_consts as ch;
     if save == 0 {
         show_error_at(ch::CLUB_HISTORY_CPP, 0x2ee);
@@ -450,8 +450,8 @@ pub(crate) unsafe extern "thiscall" fn club_history_load(this: usize, save: usiz
 ///
 /// It allocates the records and reads the save item: it cannot run twice. Only the original runs; the copy is proven by
 /// loading the holiday save in the save proof (levas/N/CARGA).
-pub(crate) unsafe extern "thiscall" fn compare_club_history_load(this: usize, save: usize) -> u32 {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_CLUB_HISTORY_LOAD)(this, save)
+pub(crate) unsafe extern "thiscall" fn compare_club_history_load(this: u32, save: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_CLUB_HISTORY_LOAD as u32)(this, save)
 }
 
 /// Adds the finished season of a competition to each club's history.
@@ -477,8 +477,8 @@ pub(crate) unsafe extern "thiscall" fn compare_club_history_load(this: usize, sa
 /// `cup_round::ROUND_CODE`). Only the first record of each club (the furthest it got) goes to its cup runs (the cup
 /// list, the club's +8/+0xc offsets). The marks freed; returns 1.
 /// Original: `Club_History::record_comp_season` (0x442e80, club_history.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn club_history_record_comp_season(this: usize, comp: usize) -> u32 {
-    club_history_record_comp_season_with(this, comp, &mut |stage| { exe::league_sort_table(stage, 0usize); },
+pub(crate) unsafe extern "thiscall" fn club_history_record_comp_season(this: u32, comp: u32) -> u32 {
+    club_history_record_comp_season_with(this, comp, &mut |stage| { exe::league_sort_table(stage, 0u32); },
         &mut |list, first, last, rec| { exe::file_llist_add_node(list, first, last, rec.as_ptr()); })
 }
 
@@ -491,19 +491,19 @@ pub(crate) unsafe extern "thiscall" fn club_history_record_comp_season(this: usi
 /// for each club offset pair of the plan, the club's nodes are read back from the file (`FILE_LLIST::get_nodes`): the
 /// newest ones must be the planned records, in order, and the returns equal. Without a competition or on a stage: only
 /// the original (the error boxes).
-pub(crate) unsafe extern "thiscall" fn compare_club_history_record_comp_season(this: usize, comp: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_club_history_record_comp_season(this: u32, comp: u32) -> u32 {
     let comp = League(comp);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_CLUB_HISTORY_RECORD_COMP_SEASON);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_CLUB_HISTORY_RECORD_COMP_SEASON as u32);
     if comp.is_null() || comp.stage_index() != 0xff {
         return o(this, comp.addr());
     }
     // (list, first offset address, last offset address, record)
-    let mut plan: Vec<(usize, usize, usize, Vec<u8>)> = Vec::new();
-    let rr = club_history_record_comp_season_with(this, comp.addr(), &mut |stage| { exe::league_sort_table(stage, 0usize); },
+    let mut plan: Vec<(u32, u32, u32, Vec<u8>)> = Vec::new();
+    let rr = club_history_record_comp_season_with(this, comp.addr(), &mut |stage| { exe::league_sort_table(stage, 0u32); },
         &mut |list, first, last, rec| plan.push((list, first, last, rec.to_vec())));
     let ro = o(this, comp.addr());
     let mut wrong: Vec<String> = Vec::new();
-    let mut done: Vec<usize> = Vec::new();
+    let mut done: Vec<u32> = Vec::new();
     for (list, first, last, _) in &plan {
         if done.contains(first) {
             continue;
@@ -519,7 +519,7 @@ pub(crate) unsafe extern "thiscall" fn compare_club_history_record_comp_season(t
                 if d == 0 {
                     break;
                 }
-                got.push((0..wanted[0].len()).map(|i| read_u8(d + i)).collect());
+                got.push((0..wanted[0].len()).map(|i| read_u8(d + (i as u32))).collect());
             }
             exe::llist_scalar_deleting_destructor(nodes, 1);
         }
@@ -534,14 +534,14 @@ pub(crate) unsafe extern "thiscall" fn compare_club_history_record_comp_season(t
 }
 
 /// A new empty list (`operator new(0xe)` and `LLIST::LLIST`), or 0 when the allocation fails.
-pub(crate) unsafe fn club_history_new_list() -> usize {
+pub(crate) unsafe fn club_history_new_list() -> u32 {
     let p = exe::crt_operator_new(0xe);
     if p != 0 { exe::new_llist(p) } else { 0 }
 }
 
 /// The stored records of a club's file list from the newest to the oldest, appended to `list` (created on the first
 /// one); returns the list.
-pub(crate) unsafe fn club_history_append_stored(mut list: usize, file_list: usize, first: usize, last: usize, size: u32) -> usize {
+pub(crate) unsafe fn club_history_append_stored(mut list: u32, file_list: u32, first: u32, last: u32, size: u32) -> u32 {
     let nodes = exe::file_llist_get_nodes(file_list, read_u32(first), read_u32(last));
     if nodes == 0 {
         return list;
@@ -564,7 +564,7 @@ pub(crate) unsafe fn club_history_append_stored(mut list: usize, file_list: usiz
 
 /// The distinct competition ids of a history list (the first dword of each record), sorted with `compare_int_ids`, as
 /// a new list of ints; the two `operator new` failures give the boxes at the lines given.
-pub(crate) unsafe fn club_history_comp_ids(history: usize, lines: [u32; 3]) -> usize {
+pub(crate) unsafe fn club_history_comp_ids(history: u32, lines: [u32; 3]) -> u32 {
     use club_history_lists as ch;
     if history == 0 {
         return 0;
@@ -581,17 +581,17 @@ pub(crate) unsafe fn club_history_comp_ids(history: usize, lines: [u32; 3]) -> u
         exe::crt_operator_delete(ids);
         return 0;
     }
-    for k in 0..read_i32(G_CLUB_COMP_COUNT).max(0) as usize {
+    for k in 0..read_i32(G_CLUB_COMP_COUNT).max(0) as u32 {
         write_u32(seen + k * 4, 0);
     }
-    let mut n = 0usize;
+    let mut n = 0u32;
     write_usize(history + llist::CURSOR, read_usize(history + llist::HEAD));
     loop {
         let data = exe::llist_get_next(history);
         if data == 0 {
             break;
         }
-        let id = read_u32(data) as usize;
+        let id = read_u32(data) as u32;
         if read_u32(seen + id * 4) == 0 { // tel42_3: each competition once
             write_u32(ids + n * 4, id as u32);
             n += 1;
@@ -601,7 +601,7 @@ pub(crate) unsafe fn club_history_comp_ids(history: usize, lines: [u32; 3]) -> u
     exe::crt_operator_delete(seen);
     // the original's comparison never orders (1 for any two different ids): the order is whatever qsort leaves
     exe::crt_qsort(ids, n as u32, 4, ch::COMPARE_INT_IDS);
-    let mut list = 0usize;
+    let mut list = 0u32;
     for k in 0..n {
         if list == 0 {
             list = club_history_new_list();
@@ -619,8 +619,8 @@ pub(crate) unsafe fn club_history_comp_ids(history: usize, lines: [u32; 3]) -> u
 
 /// The side-by-side comparison of the routines that return a new list: the original's list is the game's; the copy's
 /// is compared by content (`club_history_list_contents`) and destroyed. `regions` are the other memory compared.
-pub(crate) unsafe fn club_history_compare_list(name: &str, size: usize, regions: &[(usize, usize)], original: impl FnOnce() -> usize,
-                                    rust: impl FnOnce() -> usize) -> usize {
+pub(crate) unsafe fn club_history_compare_list(name: &str, size: u32, regions: &[(u32, u32)], original: impl FnOnce() -> u32,
+                                    rust: impl FnOnce() -> u32) -> u32 {
     let (ro, rr, equal, mo, mr) = crate::comparison::side_by_side(regions, original, rust);
     let (lo, lr) = (club_history_list_contents(ro, size), club_history_list_contents(rr, size));
     if rr != 0 {
@@ -637,10 +637,10 @@ pub(crate) unsafe fn club_history_compare_list(name: &str, size: usize, regions:
 /// CD, so this copy takes the path of the portable copy (cm0102-1080), where the drive type's `jne` is a `nop` and the
 /// found test a `xor`: the first drive counts and is "found". (Addresses: 0x442b0c, 0x442b4f.)
 pub(crate) unsafe fn club_history_find_cd() {
-    let drives: unsafe extern "system" fn(u32, *mut u8) -> u32 = core::mem::transmute(read_usize(0x9670f8));
-    let kind: unsafe extern "system" fn(usize) -> u32 = core::mem::transmute(read_usize(0x967100));
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
-    let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    let drives: unsafe extern "system" fn(u32, *mut u8) -> u32 = core::mem::transmute(read_usize(0x9670f8) as usize);
+    let kind: unsafe extern "system" fn(u32) -> u32 = core::mem::transmute(read_usize(0x967100) as usize);
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
+    let text: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     // correction decided by Lucas on 15/12/2026: the Rust version never asks for the CD; every copy takes the portable path
     // (cm0102-1080: the drive type's jump at club_history_consts::CD_DRIVE_TYPE_JUMP is a nop, the found test at
     // club_history_consts::CD_FOUND_TEST a xor)
@@ -649,37 +649,37 @@ pub(crate) unsafe fn club_history_find_cd() {
         // simplification: the buffer starts zeroed (as check_game_cd)
         let mut list = [0u8; 0x100];
         if drives(200, list.as_mut_ptr()) != 0 && list[0] != 0 {
-            let mut i = 0usize;
+            let mut i = 0u32;
             loop {
-                let root = list.as_ptr() as usize + i;
+                let root = list.as_ptr() as u32 + i;
                 let t = kind(root);
                 if any_drive || t == 5 {
                     let (mut name, mut found) = ([0u8; 0x104], [0u8; 0x114]);
-                    format(name.as_mut_ptr() as usize, 0x987e00, root, 0x63u32, 0x6du32, 0x30u32, 0x31u32, 0x30u32, 0x32u32, 0x2eu32, 0x65u32, 0x78u32, 0x65u32);
-                    if exe::file_find_first(name.as_ptr() as usize, found.as_mut_ptr() as usize, 0) == 0 || always_found {
+                    format(name.as_mut_ptr() as u32, 0x987e00, root, 0x63u32, 0x6du32, 0x30u32, 0x31u32, 0x30u32, 0x32u32, 0x2eu32, 0x65u32, 0x78u32, 0x65u32);
+                    if exe::file_find_first(name.as_ptr() as u32, found.as_mut_ptr() as u32, 0) == 0 || always_found {
                         return;
                     }
-                    exe::file_find_close(found.as_mut_ptr() as usize);
+                    exe::file_find_close(found.as_mut_ptr() as u32);
                 }
                 // simplification: the original steps with a signed byte (only past 32 drives would it differ)
                 i += 4;
-                if list[i] == 0 {
+                if list[i as usize] == 0 {
                     break;
                 }
             }
         }
         covered!("tel42_1 club history insert CD");
         let (mut title, mut message) = ([0u8; 0x100], [0u8; 0x100]);
-        text(title.as_mut_ptr() as usize, 0x987df4); // "Insert CD"
-        text(message.as_mut_ptr() as usize, 0x987dc4); // "Please insert the CM01/02 CD and click on OK"
-        exe::gui_show_message_box(title.as_ptr() as usize, message.as_ptr() as usize, 1);
+        text(title.as_mut_ptr() as u32, 0x987df4); // "Insert CD"
+        text(message.as_mut_ptr() as u32, 0x987dc4); // "Please insert the CM01/02 CD and click on OK"
+        exe::gui_show_message_box(title.as_ptr() as u32, message.as_ptr() as u32, 1);
     }
 }
 
 /// A history file list in the temporary folder: `operator new(8)` and `FILE_LLIST::FILE_LLIST("CM3_TEMP\<name>",
 /// record size)`; a failed allocation gives 0.
-pub(crate) unsafe fn club_history_new_file_list(name: usize, record_size: u32) -> usize {
-    let construct: unsafe extern "thiscall" fn(usize, usize, u32) -> usize = core::mem::transmute(club_history_consts::FILE_LLIST_CONSTRUCTOR);
+pub(crate) unsafe fn club_history_new_file_list(name: u32, record_size: u32) -> u32 {
+    let construct: unsafe extern "thiscall" fn(u32, u32, u32) -> u32 = core::mem::transmute(club_history_consts::FILE_LLIST_CONSTRUCTOR as usize);
     let list = exe::crt_operator_new(8);
     if list == 0 {
         return 0;
@@ -691,8 +691,8 @@ pub(crate) unsafe fn club_history_new_file_list(name: usize, record_size: u32) -
 /// from outside (the copy appends and sorts; the comparer's dry run records the appends and sorts).
 ///
 /// See `club_history_record_comp_season`.
-pub(crate) unsafe fn club_history_record_comp_season_with(this: usize, comp: usize, sort: &mut dyn FnMut(usize),
-                                               add: &mut dyn FnMut(usize, usize, usize, &[u8])) -> u32 {
+pub(crate) unsafe fn club_history_record_comp_season_with(this: u32, comp: u32, sort: &mut dyn FnMut(u32),
+                                               add: &mut dyn FnMut(u32, u32, u32, &[u8])) -> u32 {
     use club_history_season as ch;
     use league as l;
     if comp == 0 {
@@ -726,12 +726,12 @@ pub(crate) unsafe fn club_history_record_comp_season_with(this: usize, comp: usi
                 let mut rec = [0u8; 0x15];
                 rec[0..4].copy_from_slice(&comp_id.to_le_bytes());
                 rec[4..6].copy_from_slice(&year.to_le_bytes());
-                for k in 0..read_i16(stage + l::CLUB_COUNT).max(0) as usize {
+                for k in 0..read_i16(stage + l::CLUB_COUNT).max(0) as u32 {
                     let row = read_usize(stage + l::TABLE) + k * league_table_row::SIZE;
-                    let club = records + read_u32(read_usize(row + league_table_row::CLUB)) as usize * ch::RECORD_SIZE;
+                    let club = records + read_u32(read_usize(row + league_table_row::CLUB)) as u32 * ch::RECORD_SIZE;
                     rec[6] = read_u8(row + league_table_row::POSITION); // tel42_2: the final position
                     for (i, b) in rec[7..0x15].iter_mut().enumerate() {
-                        *b = read_u8(row + league_table_row::TOTALS + i);
+                        *b = read_u8(row + league_table_row::TOTALS + (i as u32));
                     }
                     if read_u32(read_usize(stage + l::COMPETITION)) == polish {
                         // the Polish second stage counts the 14 games of the first one
@@ -765,8 +765,8 @@ pub(crate) unsafe fn club_history_record_comp_season_with(this: usize, comp: usi
     rec[0..4].copy_from_slice(&comp_id.to_le_bytes());
     rec[4..6].copy_from_slice(&year.to_le_bytes());
     // one record per club, from the last stage back to the competition itself (-1): a club keeps the furthest one
-    let mut add_club = |club: usize, status: u8, label: u16, round: u16| {
-        let id = read_u32(club) as usize;
+    let mut add_club = |club: u32, status: u8, label: u16, round: u16| {
+        let id = read_u32(club) as u32;
         if read_u32(marks + id * 4) != 0 {
             return;
         }
@@ -782,7 +782,7 @@ pub(crate) unsafe fn club_history_record_comp_season_with(this: usize, comp: usi
         let stage = exe::comp_get_stage(comp, s);
         if read_u8(stage + l::COMP_TYPE) == 2 {
             covered!("tel42_2 cup group stage");
-            for k in 0..read_i16(stage + l::CLUB_COUNT).max(0) as usize {
+            for k in 0..read_i16(stage + l::CLUB_COUNT).max(0) as u32 {
                 let row = read_usize(stage + l::TABLE) + k * league_table_row::SIZE;
                 add_club(read_usize(row + league_table_row::CLUB), read_u8(row + league_table_row::STATUS),
                          read_u16(stage + l::STAGE_ID), 0xffff);
@@ -790,16 +790,16 @@ pub(crate) unsafe fn club_history_record_comp_season_with(this: usize, comp: usi
         } else {
             let mut r = read_i16(stage + cup::ROUND_COUNT) as i32 - 1;
             while r >= 0 {
-                let round = read_usize(stage + cup::ROUND_TABLE) + r as usize * cup_round::SIZE;
-                let ties = read_usize(read_usize(stage + cup::TIE_TABLES) + r as usize * 4);
-                for t in 0..read_i16(round + cup_round::TIES).max(0) as usize {
+                let round = read_usize(stage + cup::ROUND_TABLE) + r as u32 * cup_round::SIZE;
+                let ties = read_usize(read_usize(stage + cup::TIE_TABLES) + r as u32 * 4);
+                for t in 0..read_i16(round + cup_round::TIES).max(0) as u32 {
                     let tie = ties + t * 0x35;
                     for side in [cup_tie::HOME_TEAM, cup_tie::AWAY_TEAM] {
                         let team = read_i16(tie + side);
                         if team == -1 {
                             continue;
                         }
-                        let entry = read_usize(stage + cup::TEAM_TABLE) + team as isize as usize * 6;
+                        let entry = read_usize(stage + cup::TEAM_TABLE) + team as i32 as u32 * 6;
                         // tel42_2: the team's outcome and the round it reached
                         add_club(read_usize(entry), read_u8(entry + 5), read_u16(stage + cup::STAGE_LABEL),
                                  read_u16(round + cup_round::ROUND_CODE));
@@ -815,7 +815,7 @@ pub(crate) unsafe fn club_history_record_comp_season_with(this: usize, comp: usi
 }
 
 /// The contents of a list of records of `size` bytes, from the head (the cursor moved as `LLIST::get_next` does).
-pub(crate) unsafe fn club_history_list_contents(list: usize, size: usize) -> Vec<Vec<u8>> {
+pub(crate) unsafe fn club_history_list_contents(list: u32, size: u32) -> Vec<Vec<u8>> {
     let mut v = Vec::new();
     if list == 0 {
         return v;

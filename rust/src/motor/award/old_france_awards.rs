@@ -4,8 +4,8 @@ use super::*;
 /// `OldFranceAwards::init_awards(file)`. Returns this. The award manager builds this class instead of the current
 /// French one only with a database whose newer award keys are missing (−1).
 /// Original: `OldFranceAwards::OldFranceAwards` (0x79dcf0, old_france_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn old_france_awards_construct(this: usize, file: usize) -> usize {
-    nation_awards_construct(this, &OLD_FRANCE_AWARDS, file, core::mem::transmute(FN_OLD_FRANCE_AWARDS_INIT))
+pub(crate) unsafe extern "thiscall" fn old_france_awards_construct(this: u32, file: u32) -> u32 {
+    nation_awards_construct(this, &OLD_FRANCE_AWARDS, file, core::mem::transmute(FN_OLD_FRANCE_AWARDS_INIT as usize))
 }
 
 /// Builds the fourteen old French awards (`nation_awards_build`, the error box at line 0x6b), no scope: with no
@@ -15,13 +15,13 @@ pub(crate) unsafe extern "thiscall" fn old_france_awards_construct(this: usize, 
 /// award, 0/0, span 1), the players' player of the year (First Division 6000/2000, Second 4500/1000), the player of the
 /// year (6000/2500, 4500/1500) and the goalkeeper of the year (5500/1500, 4000/500).
 /// Original: `OldFranceAwards::init_awards` (0x79dd80, old_france_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn old_france_awards_init(this: usize, file: usize) {
+pub(crate) unsafe extern "thiscall" fn old_france_awards_init(this: u32, file: u32) {
     let n = read_u32(this + nation_awards_fields::NATION_ID);
     let f = file as u32;
-    let k = |key: usize| read_u32(key);
+    let k = |key: u32| read_u32(key);
     let (d1, d2) = (k(KEY_CLUB_COMP_FRENCH_FIRST_DIVISION), k(KEY_CLUB_COMP_FRENCH_SECOND_DIVISION));
-    let year = |i: u32, key: usize, national: u32, world: u32, comp: u32, kind: u32, players: u32| AwardSpec::Year([n, i, k(key), national, world, comp, kind, 0, 0, f, players]);
-    let team = |i: u32, key: usize, comp: u32| AwardSpec::Team([n, i, k(key), 0, 0, comp, 1, 0, f, 1]);
+    let year = |i: u32, key: u32, national: u32, world: u32, comp: u32, kind: u32, players: u32| AwardSpec::Year([n, i, k(key), national, world, comp, kind, 0, 0, f, players]);
+    let team = |i: u32, key: u32, comp: u32| AwardSpec::Team([n, i, k(key), 0, 0, comp, 1, 0, f, 1]);
     let none = u32::MAX;
     let specs = [
         year(0, KEY_STAFF_COMP_FRENCH_MANAGER_OF_THE_YEAR, 6000, 2500, none, 1, 0),
@@ -51,7 +51,7 @@ pub(crate) unsafe extern "thiscall" fn old_france_awards_init(this: usize, file:
 /// stats; and the Second Division's players' player, goalkeeper and player of the year. Every day, the base daily
 /// update.
 /// Original: `OldFranceAwards::daily_update` (0x79e330, old_france_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn old_france_awards_daily_update(this: usize, today: usize) {
+pub(crate) unsafe extern "thiscall" fn old_france_awards_daily_update(this: u32, today: u32) {
     if awards_day_is(today, 0x14, 0xb) {
         covered!("sx04c_19 old french december awards");
         let fra = read_i32(KEY_NATION_FRANCE);
@@ -72,26 +72,26 @@ pub(crate) unsafe extern "thiscall" fn old_france_awards_daily_update(this: usiz
     nation_awards_base_daily_update(this, today);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_old_france_awards_construct(this: usize, file: usize) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_OLD_FRANCE_AWARDS_CONSTRUCT)(this, file);
+pub(crate) unsafe extern "thiscall" fn compare_old_france_awards_construct(this: u32, file: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_OLD_FRANCE_AWARDS_CONSTRUCT as u32)(this, file);
     compare_nation_awards_built(r, this, file, &OLD_FRANCE_AWARDS, 14, "old_france_awards_construct")
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_old_france_awards_init(this: usize, file: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_OLD_FRANCE_AWARDS_INIT);
+pub(crate) unsafe extern "thiscall" fn compare_old_france_awards_init(this: u32, file: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_OLD_FRANCE_AWARDS_INIT as u32);
     compare_nation_awards_init(this, || o(this, file), "old_france_awards_init");
 }
 
 /// Comparer for `old_france_awards_daily_update`: the awards cannot be given twice; only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_old_france_awards_daily_update(this: usize, today: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_OLD_FRANCE_AWARDS_DAILY_UPDATE)(this, today)
+pub(crate) unsafe extern "thiscall" fn compare_old_france_awards_daily_update(this: u32, today: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_OLD_FRANCE_AWARDS_DAILY_UPDATE as u32)(this, today)
 }
 
 /// "E:\dev\CM3\cm3 00-01\cm3\code\award\old_france_awards.cpp" (the error box).
-pub(crate) const OLD_FRANCE_AWARDS_CPP: usize = 0xa6a2a4;
+pub(crate) const OLD_FRANCE_AWARDS_CPP: u32 = 0xa6a2a4;
 
 /// `OldFranceAwards::init_awards(file)` (0x79dd80, thiscall, ret 4), through its hook.
-pub(crate) const FN_OLD_FRANCE_AWARDS_INIT: usize = 0x79dd80;
+pub(crate) const FN_OLD_FRANCE_AWARDS_INIT: u32 = 0x79dd80;
 
 /// The old French awards' class: the vtable 0x96e194, France (`KEY_NATION_FRANCE`), nation id 9, type 1, no month
 /// ratings.
@@ -99,14 +99,14 @@ pub(crate) const OLD_FRANCE_AWARDS: NationAwardsClass = NationAwardsClass { vtab
 
 /// Builds the team of the week of a team award of the old French awards: only for the First and Second Division teams of the week (awards 6 and 10) (`OLD_FRANCE_TEAMS_OF_THE_WEEK`).
 /// Original: `OldFranceAwards::update_team_of_the_week` (0x79e560, old_france_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn old_france_awards_team_of_the_week(this: usize, award: usize) {
+pub(crate) unsafe extern "thiscall" fn old_france_awards_team_of_the_week(this: u32, award: u32) {
     nation_awards_team_of_the_week_of(this, award, &OLD_FRANCE_TEAMS_OF_THE_WEEK);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_old_france_awards_team_of_the_week(this: usize, award: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_OLD_FRANCE_AWARDS_TEAM_OF_THE_WEEK);
+pub(crate) unsafe extern "thiscall" fn compare_old_france_awards_team_of_the_week(this: u32, award: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_OLD_FRANCE_AWARDS_TEAM_OF_THE_WEEK as u32);
     compare_team_of_the_week_of(this, award, &OLD_FRANCE_TEAMS_OF_THE_WEEK, || o(this, award), "old_france_awards_team_of_the_week");
 }
 
 /// The team awards of the old French awards: the First and Second Division teams of the week (awards 6 and 10).
-pub(crate) const OLD_FRANCE_TEAMS_OF_THE_WEEK: [usize; 2] = [6, 10];
+pub(crate) const OLD_FRANCE_TEAMS_OF_THE_WEEK: [u32; 2] = [6, 10];

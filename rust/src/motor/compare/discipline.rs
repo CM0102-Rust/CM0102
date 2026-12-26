@@ -9,7 +9,7 @@ use super::*;
 /// runs.
 ///
 /// It checks, person by person, the new counter or the released suspension (free: +0 = 0xff, +2 = −1).
-pub(crate) unsafe extern "thiscall" fn compare_serve_international_bans(this: usize, team: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_serve_international_bans(this: u32, team: u32) {
     let (ini, fim) = nation_index_range(this, Club(team));
     let mut plan = Vec::new();
     let mut e = ini;
@@ -20,7 +20,7 @@ pub(crate) unsafe extern "thiscall" fn compare_serve_international_bans(this: us
         plan.push((id, j, before));
         e += 8;
     }
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_SERVE_INTERNATIONAL_BANS)(this, team);
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_SERVE_INTERNATIONAL_BANS as u32)(this, team);
     let mut error = None;
     for (id, j, before) in &plan {
         if j.suspensao == 0 {
@@ -37,9 +37,9 @@ pub(crate) unsafe extern "thiscall" fn compare_serve_international_bans(this: us
 }
 
 /// Comparer for `apply_appeal_result`.
-pub(crate) unsafe extern "thiscall" fn compare_apply_appeal_result(this: usize, id: u32, rule: u32, reduces: u32, minus_games: u32, minus_days: u32, new: u32, days_fixed: u32, x: u32) {
+pub(crate) unsafe extern "thiscall" fn compare_apply_appeal_result(this: u32, id: u32, rule: u32, reduces: u32, minus_games: u32, minus_days: u32, new: u32, days_fixed: u32, x: u32) {
     let r = appeal_plan(this, id, rule, reduces, minus_games, minus_days, new, days_fixed);
-    original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32, u32, u32, u32)>(IDX_APPLY_APPEAL_RESULT)(this, id, rule, reduces, minus_games, minus_days, new, days_fixed, x);
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32)>(IDX_APPLY_APPEAL_RESULT as u32)(this, id, rule, reduces, minus_games, minus_days, new, days_fixed, x);
     if r.suspensao == 0 {
         return;
     }
@@ -50,8 +50,8 @@ pub(crate) unsafe extern "thiscall" fn compare_apply_appeal_result(this: usize, 
 }
 
 /// Comparer for `get_slot_text`.
-pub(crate) unsafe extern "thiscall" fn compare_get_slot_text(this: usize, person: usize, slot: u32, out: usize, size: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize, u32) -> u32>(IDX_GET_SLOT_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_get_slot_text(this: u32, person: u32, slot: u32, out: u32, size: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32) -> u32>(IDX_GET_SLOT_TEXT as u32);
     if person == 0 || (read_usize(person) as i32) < read_usize(G_STAFF_COUNT) as i32 && ban_slot_rule(this, person, slot) != 0xff {
         // simplification: the governing body’s text does not run twice; the copy only passes it on
         return o(this, person, slot, out, size);
@@ -68,12 +68,12 @@ pub(crate) unsafe extern "thiscall" fn compare_get_slot_text(this: usize, person
 /// The plan first, then the original routine runs; it checks the old ban extended (matches, days, bit 0 of both), or
 /// the new one in the slot (matches, days, the 4 rules), the count, the rule entries pointing to the slot and, with the
 /// fourth rule, the nations index with one more.
-pub(crate) unsafe extern "thiscall" fn compare_add_ban(this: usize, id: u32, ban: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_add_ban(this: u32, id: u32, ban: u32) {
     let plan = add_ban_plan(this, id, ban);
     let index = read_i16(this + discipline_fields::NATION_INDEX_COUNT);
     let mut rules = [0u8; 4];
     core::ptr::copy_nonoverlapping((ban + ban_record::RULES) as *const u8, rules.as_mut_ptr(), 4);
-    original_fn::<unsafe extern "thiscall" fn(usize, u32, usize)>(IDX_ADD_BAN)(this, id, ban);
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_ADD_BAN as u32)(this, id, ban);
     let (ok, detalhe) = match plan {
         SuspensionPlan::Caixa => return,
         SuspensionPlan::Estender { s, games: jogos, days: dias } => {
@@ -82,12 +82,12 @@ pub(crate) unsafe extern "thiscall" fn compare_add_ban(this: usize, id: u32, ban
             (ok, format!("estender: games {} (esperava {}), days {} (esperava {})", read_u8(s), jogos, read_i16(s + ban_record::DAYS), dias))
         }
         SuspensionPlan::Nova { slot: vaga, count: conta } => {
-            let s = read_usize(this + discipline_fields::BANS).wrapping_add((vaga as i32 as usize).wrapping_mul(20));
+            let s = read_usize(this + discipline_fields::BANS).wrapping_add((vaga as i32 as u32).wrapping_mul(20));
             let mut ok = read_i16(this + discipline_fields::BAN_COUNT) == conta && *(s as *const u8) == read_u8(ban) && read_i16(s + ban_record::DAYS) == read_i16(ban + ban_record::DAYS);
-            for k in 0..4usize {
-                ok &= read_u8(s + ban_record::RULES + k) == rules[k];
-                if rules[k] != 0xff {
-                    let e = ruling_body_entry(ruling_body_of_rule(this, rules[k]), id);
+            for k in 0..4u32 {
+                ok &= read_u8(s + ban_record::RULES + k) == rules[k as usize];
+                if rules[k as usize] != 0xff {
+                    let e = ruling_body_entry(ruling_body_of_rule(this, rules[k as usize]), id);
                     ok &= e != 0 && read_i16(e + ruling_body_entry::BAN_INDEX) == vaga;
                 }
             }
@@ -105,15 +105,15 @@ pub(crate) unsafe extern "thiscall" fn compare_add_ban(this: usize, id: u32, ban
 /// `clear_bans_invalid_for_club` releases bans (nation index, governing bodies): the plan beforehand (the slots the club does not cover and
 /// the entries), then the original runs; it checks the freed slots (0xff, −1, entry −1) and that the others are intact.
 /// An entry repeated in two slots is not checked for the second one.
-pub(crate) unsafe extern "thiscall" fn compare_clear_bans_invalid_for_club(this: usize, person: usize, nada: u32, club: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_clear_bans_invalid_for_club(this: u32, person: u32, nada: u32, club: u32) {
     let id = read_usize(person) as u32;
     let r = discipline_record(this, id);
     let mut before = [0u8; 29];
     core::ptr::copy_nonoverlapping(r as *const u8, before.as_mut_ptr(), 29);
-    let mut plan: [Option<usize>; 4] = [None; 4];
+    let mut plan: [Option<u32>; 4] = [None; 4];
     let mut doubt = [false; 4];
-    let (_, fix) = crate::comparison::with_fix_check(|| for k in 0..4usize {
-        let rule = before[k * 5];
+    let (_, fix) = crate::comparison::with_fix_check(|| for k in 0..4u32 {
+        let rule = before[(k * 5) as usize];
         if rule == 0xff {
             continue;
         }
@@ -121,23 +121,23 @@ pub(crate) unsafe extern "thiscall" fn compare_clear_bans_invalid_for_club(this:
         if !ruling_body_covers_club(body, Club(club)) {
             let e = ruling_body_entry(body, id);
             if e != 0 {
-                doubt[k] = plan[..k].iter().any(|x| *x == Some(e));
-                plan[k] = Some(e);
+                doubt[k as usize] = plan[..k as usize].iter().any(|x| *x == Some(e));
+                plan[k as usize] = Some(e);
             }
         }
     });
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_CLEAR_BANS_INVALID_FOR_CLUB)(this, person, nada, club);
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_CLEAR_BANS_INVALID_FOR_CLUB as u32)(this, person, nada, club);
     let mut after = [0u8; 29];
     core::ptr::copy_nonoverlapping(r as *const u8, after.as_mut_ptr(), 29);
     let mut ok = after[20..] == before[20..];
-    for k in 0..4usize {
-        if doubt[k] {
+    for k in 0..4u32 {
+        if doubt[k as usize] {
             continue;
         }
-        let v = &after[k * 5..k * 5 + 5];
-        ok &= match plan[k] {
+        let v = &after[(k * 5) as usize..(k * 5 + 5) as usize];
+        ok &= match plan[k as usize] {
             Some(e) => v == [0xff; 5] && read_usize(e) as u32 == 0xffff_ffff,
-            None => *v == before[k * 5..k * 5 + 5],
+            None => *v == before[(k * 5) as usize..(k * 5 + 5) as usize],
         };
     }
     // the approved fix 0x7e833c (a nation's body covers the clubs of its divisions) is not a divergence, here and in the
@@ -152,22 +152,22 @@ pub(crate) unsafe extern "thiscall" fn compare_clear_bans_invalid_for_club(this:
 ///
 /// It checks [0xae1080], the restored slots (the 5 stored bytes), the released ones (0xff, −1, entry −1), the count of
 /// held ones and that the other slots are intact.
-pub(crate) unsafe extern "thiscall" fn compare_restore_held_bans(this: usize, person: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_restore_held_bans(this: u32, person: u32) {
     let id = read_usize(person) as u32;
     let r = discipline_record(this, id);
     let (p, fix) = crate::comparison::with_fix_check(|| return_bans_plan(this, person));
     let mut before = [0u8; 29];
     core::ptr::copy_nonoverlapping(r as *const u8, before.as_mut_ptr(), 29);
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_RESTORE_HELD_BANS)(this, person);
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_RESTORE_HELD_BANS as u32)(this, person);
     let mut after = [0u8; 29];
     core::ptr::copy_nonoverlapping(r as *const u8, after.as_mut_ptr(), 29);
     let mut expected = before;
     for (k, b) in &p.guardadas {
-        expected[k * 5..k * 5 + 5].copy_from_slice(b);
+        expected[(k * 5) as usize..(k * 5 + 5) as usize].copy_from_slice(b);
     }
     let mut ok = read_usize(G_CONTRACT_LOOKUP_RESULT) == p.contract;
     for (k, e) in &p.soltas {
-        expected[k * 5..k * 5 + 5].copy_from_slice(&[0xff; 5]);
+        expected[(k * 5) as usize..(k * 5 + 5) as usize].copy_from_slice(&[0xff; 5]);
         ok &= read_usize(*e) as u32 == 0xffff_ffff;
     }
     expected[0x1c] = p.rest;
@@ -176,10 +176,10 @@ pub(crate) unsafe extern "thiscall" fn compare_restore_held_bans(this: usize, pe
 }
 
 /// Comparer for `update_ban_progress`.
-pub(crate) unsafe extern "thiscall" fn compare_update_ban_progress(this: usize, id: u32, rule: u32, count: u32) {
+pub(crate) unsafe extern "thiscall" fn compare_update_ban_progress(this: u32, id: u32, rule: u32, count: u32) {
     let j = serve_ban_match_plan(this, id, rule, count);
     let before = if j.suspensao != 0 { read_u8(j.suspensao + 1) } else { 0 };
-    original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32)>(IDX_UPDATE_BAN_PROGRESS)(this, id, rule, count);
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_UPDATE_BAN_PROGRESS as u32)(this, id, rule, count);
     if j.suspensao == 0 {
         return;
     }
@@ -197,18 +197,18 @@ pub(crate) unsafe extern "thiscall" fn compare_update_ban_progress(this: usize, 
 }
 
 /// Comparer for `release_ban`.
-pub(crate) unsafe extern "thiscall" fn compare_release_ban(this: usize, id: u32, index: u32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32) -> usize>(IDX_RELEASE_BAN);
-    let s = read_usize(this + discipline_fields::BANS).wrapping_add((index as u16 as i16 as i32 as usize).wrapping_mul(20));
+pub(crate) unsafe extern "thiscall" fn compare_release_ban(this: u32, id: u32, index: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_RELEASE_BAN as u32);
+    let s = read_usize(this + discipline_fields::BANS).wrapping_add((index as u16 as i16 as i32 as u32).wrapping_mul(20));
     if read_u8(s + ban_record::NATION_RULE) != 0xff && find_in_nation_index(this, id) == 0 {
         return o(this, id, index);
     }
     let mut reg = vec![(s, 20), (this + discipline_fields::NATION_INDEX_CAPACITY, 4)];
     let n = read_i16(this + discipline_fields::NATION_INDEX_COUNT);
     if n > 0 {
-        reg.push((read_usize(this + discipline_fields::NATION_INDEX), n as usize * 8));
+        reg.push((read_usize(this + discipline_fields::NATION_INDEX), n as u32 * 8));
     }
-    for k in 0..4usize {
+    for k in 0..4u32 {
         let rule = read_u8(s + ban_record::RULES + k);
         if rule != 0xff {
             let e = ruling_body_entry(ruling_body_for_rule(this, rule), id);
@@ -223,59 +223,59 @@ pub(crate) unsafe extern "thiscall" fn compare_release_ban(this: usize, id: u32,
 }
 
 /// Comparer for `clear_ban_history`.
-pub(crate) unsafe extern "thiscall" fn compare_clear_ban_history(this: usize, person: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn compare_clear_ban_history(this: u32, person: u32) -> u32 {
     let person = Staff(person);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_CLEAR_BAN_HISTORY);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_CLEAR_BAN_HISTORY as u32);
     if person.is_null() || person.player().is_null() {
         return o(this, person.addr());
     }
     let r = person_discipline_record(this, read_usize(person.addr()));
-    let (a, b, igual, mo, mr) = crate::comparison::side_by_side_light(&[(r + discipline_record::HISTORY_START, 8)], || o(this, person.addr()), || clear_ban_history(this, person.addr()));
+    let (a, b, igual, mo, mr) = crate::comparison::side_by_side_light(&[((r + discipline_record::HISTORY_START) as usize as u32, 8)], || o(this, person.addr()), || clear_ban_history(this, person.addr()));
     SCOREBOARD.record(igual && a == b, || format!("clear_ban_history({}) {:x?} x {:x?}", read_usize(person.addr()), mo, mr));
     a
 }
 
 /// Comparer for `discipline_operator`.
-pub(crate) unsafe extern "thiscall" fn compare_discipline_operator(this: usize, source: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_DISCIPLINE_OPERATOR);
-    let (r, n, igual, mo, mr) = crate::comparison::side_by_side_light(&[(this, 0x14)], || o(this, source), || discipline_operator(this, source));
+pub(crate) unsafe extern "thiscall" fn compare_discipline_operator(this: u32, source: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DISCIPLINE_OPERATOR as u32);
+    let (r, n, igual, mo, mr) = crate::comparison::side_by_side_light(&[(this as usize as u32, 0x14)], || o(this, source), || discipline_operator(this, source));
     SCOREBOARD.record(igual && r == n, || format!("discipline_operator {:x?} x {:x?}", mo, mr));
     r
 }
 
 /// Comparer for `discipline_new_season`.
-pub(crate) unsafe extern "thiscall" fn compare_discipline_new_season(this: usize, id: *const i32) {
-    original_fn::<unsafe extern "thiscall" fn(usize, *const i32)>(IDX_DISCIPLINE_NEW_SEASON)(this, id)
+pub(crate) unsafe extern "thiscall" fn compare_discipline_new_season(this: u32, id: *const i32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, *const i32)>(IDX_DISCIPLINE_NEW_SEASON as u32)(this, id)
 }
 
 /// Comparer for `discipline_daily_update`.
-pub(crate) unsafe extern "thiscall" fn compare_discipline_daily_update(this: usize, today: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_DISCIPLINE_DAILY_UPDATE)(this, today)
+pub(crate) unsafe extern "thiscall" fn compare_discipline_daily_update(this: u32, today: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_DISCIPLINE_DAILY_UPDATE as u32)(this, today)
 }
 
 /// Comparer for `discipline_set_slot`.
-pub(crate) unsafe extern "thiscall" fn compare_discipline_set_slot(this: usize, id: i32, slot: i8, kind: u8, value: u32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, i32, i8, u8, u32)>(IDX_DISCIPLINE_SET_SLOT);
-    let a = (read_usize(this + discipline_fields::PERSON_RECORDS) as isize + id as isize * 29 + slot as isize * 5) as usize;
-    let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&[(a, 5)], || o(this, id, slot, kind, value), || discipline_set_slot(this, id, slot, kind, value));
+pub(crate) unsafe extern "thiscall" fn compare_discipline_set_slot(this: u32, id: i32, slot: i8, kind: u8, value: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, i32, i8, u8, u32)>(IDX_DISCIPLINE_SET_SLOT as u32);
+    let a = (read_usize(this + discipline_fields::PERSON_RECORDS) as i32 + id as i32 * 29 + slot as i32 * 5) as u32;
+    let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&[(a as usize as u32, 5)], || o(this, id, slot, kind, value), || discipline_set_slot(this, id, slot, kind, value));
     SCOREBOARD.record(igual, || format!("discipline_set_slot({}, {}) {:x?} x {:x?}", id, slot, mo, mr));
 }
 
 /// Comparer for `is_player_suspended`.
-pub(crate) unsafe extern "thiscall" fn compare_is_player_suspended(this: usize, player: usize, comp: *const i32, extra: u32, fixture: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_is_player_suspended(this: u32, player: u32, comp: *const i32, extra: u32, fixture: u32) -> u32 {
     let player = Staff(player);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, *const i32, u32, usize) -> u32>(IDX_IS_PLAYER_SUSPENDED);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *const i32, u32, u32) -> u32>(IDX_IS_PLAYER_SUSPENDED as u32);
     let club = Club(if !player.is_null() { player.club_job().addr() } else { 0 });
-    let regions: &[(usize, usize)] = if !club.is_null() { &[(club.addr() + club::TEAM_SELECTED, 80)] } else { &[] };
+    let regions: &[(u32, u32)] = if !club.is_null() { &[(club.addr() + club::TEAM_SELECTED, 80)] } else { &[] };
     let (r, n, igual, mo, mr) = crate::comparison::side_by_side_light(regions, || o(this, player.addr(), comp, extra, fixture), || is_player_suspended(this, player.addr(), comp, extra, fixture));
     SCOREBOARD.record(igual && r == n, || format!("is_player_suspended({:x}, {}) original={} rust={} {:x?} x {:x?}", player.addr(), *comp, r, n, mo, mr));
     r
 }
 
 /// Comparer for `drop_held_bans`.
-pub(crate) unsafe extern "thiscall" fn compare_drop_held_bans(this: usize, person: *const u32) {
+pub(crate) unsafe extern "thiscall" fn compare_drop_held_bans(this: u32, person: *const u32) {
     let l = this + discipline_fields::HELD_BANS;
-    let n = stored_suspension_counter(this, *person as usize);
+    let n = stored_suspension_counter(this, *person as u32);
     let before = list_items_capped(l);
     let mut left = *n;
     let mut expected = Vec::new();
@@ -286,47 +286,47 @@ pub(crate) unsafe extern "thiscall" fn compare_drop_held_bans(this: usize, perso
             expected.push(e);
         }
     }
-    original_fn::<unsafe extern "thiscall" fn(usize, *const u32)>(IDX_DROP_HELD_BANS)(this, person);
+    original_fn::<unsafe extern "thiscall" fn(u32, *const u32)>(IDX_DROP_HELD_BANS as u32)(this, person);
     let after = list_items_capped(l);
     SCOREBOARD.record(after == expected && *n == left, || format!("drop_held_bans({}) items {} -> {} (esperava {}), counter {} (esperava {})", *person, before.len(), after.len(), expected.len(), *n, left));
 }
 
 /// Comparer for `hold_bans_for_loan`.
-pub(crate) unsafe extern "thiscall" fn compare_hold_bans_for_loan(this: usize, player: usize) {
-    let sheet = exe::contract_manager_get_loan_contract(read_usize(G_CONTRACT_MANAGER), (player as *const i32) as usize);
+pub(crate) unsafe extern "thiscall" fn compare_hold_bans_for_loan(this: u32, player: u32) {
+    let sheet = exe::contract_manager_get_loan_contract(read_usize(G_CONTRACT_MANAGER), (player as *const i32) as u32);
     if sheet == 0 {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_HOLD_BANS_FOR_LOAN)(this, player);
+        return original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_HOLD_BANS_FOR_LOAN as u32)(this, player);
     }
     let ((reg, vagas), fix) = crate::comparison::with_fix_check(|| suspensions_to_store(this, sheet, player));
     let mut expected = core::slice::from_raw_parts(reg as *const u8, 29).to_vec();
     for &k in &vagas {
-        expected[5 * k as usize..5 * k as usize + 5].fill(0xff);
+        expected[(5 * k as u32) as usize..(5 * k as u32 + 5) as usize].fill(0xff);
     }
     expected[0x1c] = expected[0x1c].wrapping_add(vagas.len() as u8);
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_HOLD_BANS_FOR_LOAN)(this, player);
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_HOLD_BANS_FOR_LOAN as u32)(this, player);
     let after = core::slice::from_raw_parts(reg as *const u8, 29).to_vec();
     SCOREBOARD.record(after == expected || fix, || format!("hold_bans_for_loan({:x}) slots {:?} {:x?} x {:x?}", player, vagas, after, expected));
 }
 
 /// Comparer for `is_one_booking_from_ban`.
-pub(crate) unsafe extern "thiscall" fn compare_is_one_booking_from_ban(this: usize, person: usize, competition: usize) -> u32 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> u32>(IDX_IS_ONE_BOOKING_FROM_BAN)(this, person, competition);
+pub(crate) unsafe extern "thiscall" fn compare_is_one_booking_from_ban(this: u32, person: u32, competition: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_IS_ONE_BOOKING_FROM_BAN as u32)(this, person, competition);
     let n = is_one_booking_from_ban(this, person, competition);
     SCOREBOARD.record(r == n, || format!("is_one_booking_from_ban(person {:x}, competition {:x}) original={:x} rust={:x}", person, competition, r, n));
     r
 }
 
 /// Comparer for `process_match`.
-pub(crate) unsafe extern "thiscall" fn compare_process_match(this: usize, fixture: usize, result: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_process_match(this: u32, fixture: u32, result: u32) -> u32 {
     covered!("process_match");
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> u32>(IDX_PROCESS_MATCH)(this, fixture, result)
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_PROCESS_MATCH as u32)(this, fixture, result)
 }
 
 /// Comparer for `discipline_remove_player`.
-pub(crate) unsafe extern "thiscall" fn compare_discipline_remove_player(this: usize, id: u32) {
-    let r = read_usize(this + discipline_fields::PERSON_RECORDS).wrapping_add((id as usize).wrapping_mul(29));
+pub(crate) unsafe extern "thiscall" fn compare_discipline_remove_player(this: u32, id: u32) {
+    let r = read_usize(this + discipline_fields::PERSON_RECORDS).wrapping_add((id as u32).wrapping_mul(29));
     let mut entries = Vec::new();
-    for k in 0..4usize {
+    for k in 0..4u32 {
         let rule = read_u8(r + k * 5);
         if rule != 0xff {
             let e = ruling_body_entry(ruling_body_of_rule(this, rule), id);
@@ -335,7 +335,7 @@ pub(crate) unsafe extern "thiscall" fn compare_discipline_remove_player(this: us
             }
         }
     }
-    original_fn::<unsafe extern "thiscall" fn(usize, u32)>(IDX_DISCIPLINE_REMOVE_PLAYER)(this, id);
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_DISCIPLINE_REMOVE_PLAYER as u32)(this, id);
     let mut after = [0u8; 29];
     core::ptr::copy_nonoverlapping(r as *const u8, after.as_mut_ptr(), 29);
     let ok = after[..0x1c].iter().all(|&b| b == 0xff) && after[0x1c] == 0
@@ -344,10 +344,10 @@ pub(crate) unsafe extern "thiscall" fn compare_discipline_remove_player(this: us
 }
 
 /// Comparer for `find_held_ban`.
-pub(crate) unsafe extern "thiscall" fn compare_find_held_ban(discipline: usize, id: i32, slot: i8) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, i32, i8) -> usize>(IDX_FIND_HELD_BAN);
+pub(crate) unsafe extern "thiscall" fn compare_find_held_ban(discipline: u32, id: i32, slot: i8) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, i32, i8) -> u32>(IDX_FIND_HELD_BAN as u32);
     // the list keeps the cursor: both start from the same one and must leave it the same
-    let (ro, rr, igual, mo, mr) = crate::comparison::side_by_side(&[(discipline + discipline_fields::HELD_BANS, 0x12)], || o(discipline, id, slot), || find_held_ban(discipline, id, slot));
+    let (ro, rr, igual, mo, mr) = crate::comparison::side_by_side(&[((discipline + discipline_fields::HELD_BANS) as usize as u32, 0x12)], || o(discipline, id, slot), || find_held_ban(discipline, id, slot));
     SCOREBOARD.record(igual && ro == rr, || format!("find_held_ban({}, {}) original={:#x} rust={:#x} {:x?} x {:x?}", id, slot, ro, rr, mo, mr));
     ro
 }

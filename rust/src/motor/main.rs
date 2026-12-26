@@ -5,13 +5,13 @@ use super::*;
 ///
 /// The size is used as in the original routine (movsx into the ecx of repe cmpsb): 0 counts as equal (the repe does not
 /// run and ZF comes from the earlier xor).
-pub(crate) unsafe fn find_list_node_by_bytes(this: Llist, given: usize) -> usize {
+pub(crate) unsafe fn find_list_node_by_bytes(this: Llist, given: u32) -> u32 {
     let mut in_the = read_usize(this.addr() + 2); // cqb10: the search starts at the head
     while in_the != 0 {
         let n = read_i16(in_the + 4) as i32 as u32;
         let item = read_usize(in_the);
         let mut k = 0u32;
-        while k < n && *((item + k as usize) as *const u8) == read_u8(given + k as usize) {
+        while k < n && *((item + k as u32) as *const u8) == read_u8(given + k as u32) {
             k += 1;
         }
         if k == n {
@@ -27,7 +27,7 @@ pub(crate) unsafe fn find_list_node_by_bytes(this: Llist, given: usize) -> usize
 /// copied into the buffer. Returns the node. Only `LLIST::add_tail` (0x68d0d0) builds nodes.
 /// Defect of the original: the allocation is not checked, so a failed `operator new` copies into address 0.
 /// Original: `LLIST_NODE::LLIST_NODE` (0x68cfc0, main.cpp, thiscall, ret 8; the size is read as a word).
-pub(crate) unsafe extern "thiscall" fn llist_node_new(this: usize, data: usize, size: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn llist_node_new(this: u32, data: u32, size: u32) -> u32 {
     let node = LlistNode(this);
     covered!("sx13_1 node built");
     let size = size as i16;
@@ -36,21 +36,21 @@ pub(crate) unsafe extern "thiscall" fn llist_node_new(this: usize, data: usize, 
     let copy = exe::crt_operator_new(size as i32 as u32);
     node.set_data_size(size);
     node.set_data(copy as i32);
-    llist_copy_bytes(data, copy, size as i32 as usize); // sx13_1: the whole item
+    llist_copy_bytes(data, copy, size as i32 as u32); // sx13_1: the whole item
     this
 }
 
 /// Frees the copy of the item that a list node owns (`operator delete` of the node's data). The data pointer stays in the
 /// node: the callers free the node right after.
 /// Original: `LLIST_NODE::~LLIST_NODE` (0x68d010, main.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn llist_node_drop(this: usize) {
-    exe::crt_operator_delete(LlistNode(this).data() as u32 as usize);
+pub(crate) unsafe extern "thiscall" fn llist_node_drop(this: u32) {
+    exe::crt_operator_delete(LlistNode(this).data() as u32 as u32);
 }
 
 /// Initialises an empty linked list: the head, the tail and the cursor are cleared and the count is zero. Returns the
 /// list.
 /// Original: `LLIST::LLIST` (0x68d020, main.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn llist_new(this: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn llist_new(this: u32) -> u32 {
     let list = Llist(this);
     list.set_head(0);
     list.set_tail(0);
@@ -61,12 +61,12 @@ pub(crate) unsafe extern "thiscall" fn llist_new(this: usize) -> usize {
 
 /// Comparer for `llist_node_new`: only the original (it allocates the copy); the node must hold cleared links, the size
 /// and a buffer with the item's bytes.
-pub(crate) unsafe extern "thiscall" fn compare_llist_node_new(this: usize, data: usize, size: u32) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> usize>(IDX_LLIST_NODE_NEW)(this, data, size);
+pub(crate) unsafe extern "thiscall" fn compare_llist_node_new(this: u32, data: u32, size: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_LLIST_NODE_NEW as u32)(this, data, size);
     let node = LlistNode(this);
-    let n = size as i16 as i32 as usize;
-    let copy = node.data() as u32 as usize;
-    let same_bytes = n == 0 || core::slice::from_raw_parts(copy as *const u8, n) == core::slice::from_raw_parts(data as *const u8, n);
+    let n = size as i16 as i32 as u32;
+    let copy = node.data() as u32 as u32;
+    let same_bytes = n == 0 || core::slice::from_raw_parts(copy as *const u8, n as usize) == core::slice::from_raw_parts(data as *const u8, n as usize);
     let ok = r == this && node.next() == 0 && node.prev() == 0 && node.data_size() == size as i16 && copy != 0 && same_bytes;
     SCOREBOARD.record(ok, || format!("llist_node_new(node {:#x}, data {:#x}, size {}) returned {:#x}: links {:#x}/{:#x}, size {}, copy {:#x}, same bytes {}",
         this, data, size as i16, r, node.next(), node.prev(), node.data_size(), copy, same_bytes));
@@ -74,17 +74,17 @@ pub(crate) unsafe extern "thiscall" fn compare_llist_node_new(this: usize, data:
 }
 
 /// Comparer for `llist_node_drop`: only the original (it frees the copy); the node itself is not touched.
-pub(crate) unsafe extern "thiscall" fn compare_llist_node_drop(this: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_llist_node_drop(this: u32) {
     let before: [u8; 14] = core::ptr::read_unaligned(this as *const [u8; 14]);
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_LLIST_NODE_DROP)(this);
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_LLIST_NODE_DROP as u32)(this);
     let after: [u8; 14] = core::ptr::read_unaligned(this as *const [u8; 14]);
     SCOREBOARD.record(after == before, || format!("llist_node_drop(node {:#x}): node {:x?} -> {:x?}", this, before, after));
 }
 
 /// Comparer for `llist_new`: side by side over the 14-byte list header and the returned list.
-pub(crate) unsafe extern "thiscall" fn compare_llist_new(this: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> usize>(IDX_LLIST_NEW);
-    let (r, n, equal, mo, mr) = crate::comparison::side_by_side_light(&[(this, 14)], || o(this), || llist_new(this));
+pub(crate) unsafe extern "thiscall" fn compare_llist_new(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_LLIST_NEW as u32);
+    let (r, n, equal, mo, mr) = crate::comparison::side_by_side_light(&[(this as usize as u32, 14)], || o(this), || llist_new(this));
     SCOREBOARD.record(equal && r == n, || format!("llist_new({:#x}) original={:#x} rust={:#x}: differences in {:?}", this, r, n, first_differences(&mo, &mr)));
     r
 }
@@ -93,7 +93,7 @@ pub(crate) unsafe extern "thiscall" fn compare_llist_new(this: usize) -> usize {
 /// (`operator delete`), the head moving to the next one each time. The count, the tail and the cursor are left as they
 /// were (the list is going away); the head ends null.
 /// Original: `LLIST::~LLIST` (0x68d040, main.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn llist_free_nodes(this: usize) {
+pub(crate) unsafe extern "thiscall" fn llist_free_nodes(this: u32) {
     let list = Llist(this);
     while list.head() != 0 {
         let node = list.head();
@@ -107,7 +107,7 @@ pub(crate) unsafe extern "thiscall" fn llist_free_nodes(this: usize) {
 /// Returns the item of the cursor node and moves the cursor to the previous node; with no cursor, 0 (the cursor stays
 /// null).
 /// Original: `LLIST::get_prev` (0x68d1d0, main.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn llist_prev_item(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn llist_prev_item(this: u32) -> u32 {
     let list = Llist(this);
     let node = LlistNode(list.cursor());
     if node.is_null() {
@@ -122,7 +122,7 @@ pub(crate) unsafe extern "thiscall" fn llist_prev_item(this: usize) -> u32 {
 /// skips it, the tail (when it is the tail) or the next node's previous link skips it, the count goes down by one, a
 /// cursor on it moves to its next node, and the item copy and the node are freed. Returns 1.
 /// Original: `LLIST::remove_node` (0x68d280, main.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn llist_unlink(this: usize, node: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn llist_unlink(this: u32, node: u32) -> u32 {
     let list = Llist(this);
     let n = LlistNode(node);
     if node == list.head() {
@@ -150,17 +150,17 @@ pub(crate) unsafe extern "thiscall" fn llist_unlink(this: usize, node: usize) ->
 
 /// Comparer for `llist_free_nodes`: only the original (it frees the nodes); the head ends null and the count, the tail
 /// and the cursor are untouched.
-pub(crate) unsafe extern "thiscall" fn compare_llist_free_nodes(this: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_llist_free_nodes(this: u32) {
     let list = Llist(this);
     let (count, tail, cursor) = (list.count(), list.tail(), list.cursor());
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_LLIST_FREE_NODES)(this);
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_LLIST_FREE_NODES as u32)(this);
     let ok = list.head() == 0 && list.count() == count && list.tail() == tail && list.cursor() == cursor;
     SCOREBOARD.record(ok, || format!("llist_free_nodes({:#x}): header {:x?}", this, core::ptr::read_unaligned(this as *const [u8; 14])));
 }
 
 /// Comparer for `llist_prev_item`: the cursor is saved and restored around each side (the game calls it very often).
-pub(crate) unsafe extern "thiscall" fn compare_llist_prev_item(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_LLIST_PREV_ITEM);
+pub(crate) unsafe extern "thiscall" fn compare_llist_prev_item(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_LLIST_PREV_ITEM as u32);
     let list = Llist(this);
     let before = list.cursor();
     let r = o(this);
@@ -175,13 +175,13 @@ pub(crate) unsafe extern "thiscall" fn compare_llist_prev_item(this: usize) -> u
 
 /// Comparer for `llist_unlink`: only the original (it frees the node), checked against the plan read before: the count
 /// down by one, the head, the tail and the cursor, and the neighbours' links.
-pub(crate) unsafe extern "thiscall" fn compare_llist_unlink(this: usize, node: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_llist_unlink(this: u32, node: u32) -> u32 {
     let list = Llist(this);
     let n = LlistNode(node);
     let before: [u8; 14] = core::ptr::read_unaligned(this as *const [u8; 14]);
     let (next, prev) = (n.next(), n.prev());
     let (count, head, tail, cursor) = (list.count(), list.head(), list.tail(), list.cursor());
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_LLIST_UNLINK)(this, node);
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_LLIST_UNLINK as u32)(this, node);
     let ok = r == 1
         && list.count() == count.wrapping_sub(1)
         && list.head() == if node == head { next } else { head }
@@ -199,7 +199,7 @@ pub(crate) unsafe extern "thiscall" fn compare_llist_unlink(this: usize, node: u
 /// and moves on before each append; the copy stops at the end or at a node with a null item, where the source cursor
 /// stays.
 /// Original: `LLIST::copy_from` (0x68d2f0, main.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn llist_assign(this: usize, source: usize) {
+pub(crate) unsafe extern "thiscall" fn llist_assign(this: u32, source: u32) {
     manager_manager_clear(this);
     let src = Llist(source);
     src.set_cursor(src.head()); // sx13_3: from the source's head
@@ -211,14 +211,14 @@ pub(crate) unsafe extern "thiscall" fn llist_assign(this: usize, source: usize) 
         covered!("sx13_3 item copied");
         src.set_cursor(node.next());
         // the original pushes the size as a word (the high half is stale); add_tail reads the word only
-        exe::llist_add_tail(this, node.data() as u32 as usize, node.data_size() as u16 as u32);
+        exe::llist_add_tail(this, node.data() as u32 as u32, node.data_size() as u16 as u32);
     }
 }
 
 /// Comparer for `llist_assign`: only the original (it frees and allocates nodes), checked against the plan read from the
 /// source before: the same items in the same order (bytes and sizes), the tail on the last node, the cursor of the copy
 /// null and the source cursor where the walk stopped.
-pub(crate) unsafe extern "thiscall" fn compare_llist_assign(this: usize, source: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_llist_assign(this: u32, source: u32) {
     let src = Llist(source);
     let mut items = Vec::new();
     let mut stop = src.head();
@@ -226,7 +226,7 @@ pub(crate) unsafe extern "thiscall" fn compare_llist_assign(this: usize, source:
         items.push((LlistNode(stop).data_size(), llist_item_bytes(LlistNode(stop))));
         stop = LlistNode(stop).next();
     }
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_LLIST_ASSIGN)(this, source);
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_LLIST_ASSIGN as u32)(this, source);
     let list = Llist(this);
     let mut copied = Vec::new();
     let (mut node, mut last) = (list.head(), 0);
@@ -236,15 +236,15 @@ pub(crate) unsafe extern "thiscall" fn compare_llist_assign(this: usize, source:
         node = LlistNode(node).next();
     }
     let ok = this == source
-        || (copied == items && list.count() as usize == items.len() && list.tail() == last && list.cursor() == 0 && src.cursor() == stop);
+        || (copied == items && list.count() as u32 == (items.len() as u32) && list.tail() == last && list.cursor() == 0 && src.cursor() == stop);
     SCOREBOARD.record(ok, || format!("llist_assign({:#x} <- {:#x}): {} items expected, {} copied (count {}), source cursor {:#x} (expected {:#x})",
         this, source, items.len(), copied.len(), list.count(), src.cursor(), stop));
 }
 
 /// Copies `n` bytes from `from` to `to` (the `rep movsd`/`rep movsb` of the list routines); nothing for 0.
-pub(crate) unsafe fn llist_copy_bytes(from: usize, to: usize, n: usize) {
+pub(crate) unsafe fn llist_copy_bytes(from: u32, to: u32, n: u32) {
     if n > 0 {
-        core::ptr::copy_nonoverlapping(from as *const u8, to as *mut u8, n);
+        core::ptr::copy_nonoverlapping(from as *const u8, to as *mut u8, n as usize);
     }
 }
 
@@ -254,7 +254,7 @@ pub(crate) unsafe fn llist_item_bytes(node: LlistNode) -> Vec<u8> {
     if n <= 0 {
         return Vec::new();
     }
-    core::slice::from_raw_parts(node.data() as u32 as *const u8, n as usize).to_vec()
+    core::slice::from_raw_parts(node.data() as u32 as *const u8, n as u32 as usize).to_vec()
 }
 
 /// The game window's procedure.
@@ -268,7 +268,7 @@ pub(crate) unsafe fn llist_item_bytes(node: LlistNode) -> Vec<u8> {
 /// positive count or 0 with the count's size; returns 1. The handled messages return 0; the others go to
 /// `DefWindowProcA`.
 /// Original: `main_window_proc` (0x68d630, main.cpp, stdcall, ret 0x10).
-pub(crate) unsafe extern "stdcall" fn main_window_proc(hwnd: usize, msg: u32, wparam: u32, lparam: u32) -> i32 {
+pub(crate) unsafe extern "stdcall" fn main_window_proc(hwnd: u32, msg: u32, wparam: u32, lparam: u32) -> i32 {
     use main_window::*;
     match msg {
         WM_ACTIVATE | WM_ACTIVATEAPP => main_window_activate(hwnd, msg, wparam),
@@ -301,7 +301,7 @@ pub(crate) unsafe extern "stdcall" fn main_window_proc(hwnd: usize, msg: u32, wp
         }
         _ => {
             if !store_window_input(msg, wparam, lparam) {
-                let def: unsafe extern "system" fn(usize, u32, u32, u32) -> i32 = core::mem::transmute(read_usize(IAT_DEF_WINDOW_PROC));
+                let def: unsafe extern "system" fn(u32, u32, u32, u32) -> i32 = core::mem::transmute(read_usize(IAT_DEF_WINDOW_PROC) as usize);
                 return def(hwnd, msg, wparam, lparam);
             }
             if msg == WM_MOUSEMOVE && read_u32(DISPLAY_SCROLL_KEY_HELD) == 0 {
@@ -318,10 +318,10 @@ pub(crate) unsafe extern "stdcall" fn main_window_proc(hwnd: usize, msg: u32, wp
 pub(crate) unsafe extern "C" fn restart_game() {
     use main_window::*;
     exe::game_fatal_cleanup();
-    let close: unsafe extern "system" fn(usize) -> i32 = core::mem::transmute(read_usize(IAT_CLOSE_HANDLE));
+    let close: unsafe extern "system" fn(u32) -> i32 = core::mem::transmute(read_usize(IAT_CLOSE_HANDLE) as usize);
     close(read_usize(G_SINGLE_INSTANCE_MUTEX));
-    let command_line: unsafe extern "system" fn() -> usize = core::mem::transmute(read_usize(IAT_GET_COMMAND_LINE));
-    let win_exec: unsafe extern "system" fn(usize, u32) -> u32 = core::mem::transmute(read_usize(IAT_WIN_EXEC));
+    let command_line: unsafe extern "system" fn() -> u32 = core::mem::transmute(read_usize(IAT_GET_COMMAND_LINE) as usize);
+    let win_exec: unsafe extern "system" fn(u32, u32) -> u32 = core::mem::transmute(read_usize(IAT_WIN_EXEC) as usize);
     win_exec(command_line(), 10);
     exe::crt_exit(0);
 }
@@ -330,10 +330,10 @@ pub(crate) unsafe extern "C" fn restart_game() {
 /// writes (`store_window_input`; for `WM_KEYDOWN` only the key code, the scrollbar key moves the mouse globals);
 /// painting, activation, the close box, the wheel and `DefWindowProcA` only the original (they draw, change the display
 /// or open a box).
-pub(crate) unsafe extern "stdcall" fn compare_main_window_proc(hwnd: usize, msg: u32, wparam: u32, lparam: u32) -> i32 {
+pub(crate) unsafe extern "stdcall" fn compare_main_window_proc(hwnd: u32, msg: u32, wparam: u32, lparam: u32) -> i32 {
     use main_window::*;
-    let o = original_fn::<unsafe extern "stdcall" fn(usize, u32, u32, u32) -> i32>(IDX_MAIN_WINDOW_PROC);
-    let regions: &[(usize, usize)] = match msg {
+    let o = original_fn::<unsafe extern "stdcall" fn(u32, u32, u32, u32) -> i32>(IDX_MAIN_WINDOW_PROC as u32);
+    let regions: &[(u32, u32)] = match msg {
         WM_KEYDOWN => &[(DISPLAY_KEY_CODE, 4)],
         WM_CHAR | WM_MOUSEMOVE | WM_LBUTTONDOWN | WM_LBUTTONUP | WM_RBUTTONDOWN | WM_RBUTTONUP => &[(G_LEFT_CLICK_PENDING, 4),
             (DISPLAY_MOUSE_Y, 4), (G_RIGHT_CLICK_PENDING, 4), (DISPLAY_MOUSE_X, 4), (G_LAST_CHAR_CODE, 1),
@@ -349,12 +349,12 @@ pub(crate) unsafe extern "stdcall" fn compare_main_window_proc(hwnd: usize, msg:
 
 /// Comparer for `restart_game`: only the original (the process ends).
 pub(crate) unsafe extern "C" fn compare_restart_game() {
-    original_fn::<unsafe extern "C" fn()>(IDX_RESTART_GAME)()
+    original_fn::<unsafe extern "C" fn()>(IDX_RESTART_GAME as u32)()
 }
 
 /// An exe routine with no argument and an int result (cdecl).
-pub(crate) unsafe fn main_window_call(f: usize) -> u32 {
-    let g: unsafe extern "C" fn() -> u32 = core::mem::transmute(f);
+pub(crate) unsafe fn main_window_call(f: u32) -> u32 {
+    let g: unsafe extern "C" fn() -> u32 = core::mem::transmute(f as usize);
     g()
 }
 
@@ -393,8 +393,8 @@ pub(crate) unsafe fn store_window_input(msg: u32, wparam: u32, lparam: u32) -> b
 pub(crate) unsafe fn main_window_paint() {
     use main_window::*;
     let mut paint = [0u8; 0x40]; // PAINTSTRUCT
-    let begin: unsafe extern "system" fn(usize, *mut u8) -> usize = core::mem::transmute(read_usize(IAT_BEGIN_PAINT));
-    let end: unsafe extern "system" fn(usize, *mut u8) -> u32 = core::mem::transmute(read_usize(IAT_END_PAINT));
+    let begin: unsafe extern "system" fn(u32, *mut u8) -> u32 = core::mem::transmute(read_usize(IAT_BEGIN_PAINT) as usize);
+    let end: unsafe extern "system" fn(u32, *mut u8) -> u32 = core::mem::transmute(read_usize(IAT_END_PAINT) as usize);
     begin(read_usize(G_MAIN_WINDOW), paint.as_mut_ptr());
     main_window_redraw();
     end(read_usize(G_MAIN_WINDOW), paint.as_mut_ptr());
@@ -409,16 +409,16 @@ pub(crate) unsafe fn main_window_paint() {
 /// the window shown (`SW_SHOW`).
 /// Defect of the original: only `dmSize`, `dmFields`, `dmBitsPerPel`, `dmPelsWidth` and `dmPelsHeight` of the
 /// DEVMODE are set; `dmDriverExtra` and the rest are stack garbage (here zero).
-pub(crate) unsafe fn main_window_activate(hwnd: usize, msg: u32, wparam: u32) {
+pub(crate) unsafe fn main_window_activate(hwnd: u32, msg: u32, wparam: u32) {
     use main_window::*;
     let active = if msg == WM_ACTIVATE { (wparam as u16 != 0) as u32 } else { wparam };
-    let change: unsafe extern "system" fn(*mut u8, u32) -> i32 = core::mem::transmute(read_usize(IAT_CHANGE_DISPLAY_SETTINGS));
+    let change: unsafe extern "system" fn(*mut u8, u32) -> i32 = core::mem::transmute(read_usize(IAT_CHANGE_DISPLAY_SETTINGS) as usize);
     let full_screen_ready = || main_window_call(FN_GRAPHICS_IS_FULL_SCREEN) != 0 && read_u32(G_DISPLAY_NOT_READY) == 0;
     if active == 0 {
         if full_screen_ready() {
             change(core::ptr::null_mut(), 0);
             exe::shared_noop_ret0_5a8f60();
-            let close: unsafe extern "system" fn(usize) -> i32 = core::mem::transmute(read_usize(IAT_CLOSE_WINDOW));
+            let close: unsafe extern "system" fn(u32) -> i32 = core::mem::transmute(read_usize(IAT_CLOSE_WINDOW) as usize);
             close(read_usize(G_MAIN_WINDOW));
         }
         return;
@@ -435,7 +435,7 @@ pub(crate) unsafe fn main_window_activate(hwnd: usize, msg: u32, wparam: u32) {
         mode[0x6c..0x70].copy_from_slice(&read_u32(RESTORE_WIDTH_IMMEDIATE).to_le_bytes());
         mode[0x70..0x74].copy_from_slice(&read_u32(RESTORE_HEIGHT_IMMEDIATE).to_le_bytes());
         change(mode.as_mut_ptr(), 0);
-        let show: unsafe extern "system" fn(usize, i32) -> i32 = core::mem::transmute(read_usize(IAT_SHOW_WINDOW));
+        let show: unsafe extern "system" fn(u32, i32) -> i32 = core::mem::transmute(read_usize(IAT_SHOW_WINDOW) as usize);
         show(hwnd, 5);
     }
 }
@@ -446,9 +446,9 @@ pub(crate) unsafe fn main_window_close_box() {
     let fmt = news_text_format();
     let mut text = [0u8; 0xc8];
     let mut title = [0u8; 0x110];
-    fmt(text.as_mut_ptr() as usize, 0x9f186c); // "Please use the 'Exit Game' option on the menubar"
-    fmt(title.as_mut_ptr() as usize, 0x9f1864); // "Exit"
-    exe::gui_show_message_box(title.as_ptr() as usize, text.as_ptr() as usize, 0);
+    fmt(text.as_mut_ptr() as u32, 0x9f186c); // "Please use the 'Exit Game' option on the menubar"
+    fmt(title.as_mut_ptr() as u32, 0x9f1864); // "Exit"
+    exe::gui_show_message_box(title.as_ptr() as u32, text.as_ptr() as u32, 0);
 }
 
 /// Redraws the whole current screen: the screen manager's slot word cleared around `Display::draw_screen(-1, -1, -1,
@@ -466,14 +466,14 @@ pub(crate) unsafe fn main_window_redraw() {
 /// buffer of its own (`operator new` of the size, the size read as a signed word) at +0 and the size at +4. Returns
 /// the node.
 /// Original: `LLIST_NODE::LLIST_NODE` (0x68cfc0, main.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn llist_node_construct(node: usize, src: usize, size: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn llist_node_construct(node: u32, src: u32, size: u32) -> u32 {
     let n = size as u16 as i16 as i32;
     write_u32(node + 0xa, 0);
     write_u32(node + 6, 0);
     let buffer = exe::crt_operator_new(n as u32);
     write_u16(node + 4, size as u16);
     write_usize(node, buffer);
-    core::ptr::copy(src as *const u8, buffer as *mut u8, n as u32 as usize);
+    core::ptr::copy(src as *const u8, buffer as *mut u8, n as u32 as u32 as usize);
     node
 }
 
@@ -482,7 +482,7 @@ pub(crate) unsafe extern "thiscall" fn llist_node_construct(node: usize, src: us
 /// and the tail moves. Returns the node's buffer, or 0 when the node could not be made (nothing else changes, except
 /// the head or the old tail's next link, which get the 0 as in the original).
 /// Original: `LLIST::add_tail` (0x68d0d0, main.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn llist_add_tail(list: usize, src: usize, size: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn llist_add_tail(list: u32, src: u32, size: u32) -> u32 {
     let make = || {
         let n = exe::crt_operator_new(0xe);
         if n != 0 { llist_node_construct(n, src, size) } else { 0 }

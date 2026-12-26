@@ -27,21 +27,21 @@ pub(crate) unsafe extern "thiscall" fn date_set(this: *mut GameDate, day: u32, m
     let leap = crate::date::is_leap_year(year) != 0;
     (*this).year = year;
     (*this).is_leap_year = leap as i32;
-    (*this).day = days_before_month(leap, month as usize).wrapping_add(day); // sx09_1: the day of the year
+    (*this).day = days_before_month(leap, month as u32).wrapping_add(day); // sx09_1: the day of the year
     if weekday as u16 == 0xffff {
         return weekday;
     }
-    exe::date_get_nearest_weekday(this as usize, weekday, this as usize)
+    exe::date_get_nearest_weekday(this as u32, weekday, this as u32)
 }
 
 /// Comparer for `date_set`: the date and `Date::sub_days`' static side by side (the return is the adjustment's leftover
 /// and is not compared). A bad day or month: only the original (the error box).
 pub(crate) unsafe extern "thiscall" fn compare_date_set(this: *mut GameDate, day: u32, month: u32, year: u32, weekday: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(*mut GameDate, u32, u32, u32, u32) -> u32>(IDX_DATE_SET);
+    let o = original_fn::<unsafe extern "thiscall" fn(*mut GameDate, u32, u32, u32, u32) -> u32>(IDX_DATE_SET as u32);
     if !(1..=31).contains(&(day as i16)) || !(0..=11).contains(&(month as u8 as i8)) {
         return o(this, day, month, year, weekday);
     }
-    let regions = [(this as usize, 8), (SUB_DAYS_RESULT, 8), (SUB_DAYS_GUARD, 1)];
+    let regions = [(this as u32, 8), (SUB_DAYS_RESULT, 8), (SUB_DAYS_GUARD, 1)];
     let (r, _, equal, mo, mr) = crate::comparison::side_by_side_light(&regions, || o(this, day, month, year, weekday), || date_set(this, day, month, year, weekday));
     SCOREBOARD.record(equal, || format!("date_set({}, {}, {}, weekday {:#x}) original {:x?} rust {:x?}", day as i16, month as u8 as i8, year as u16, weekday as u16, mo, mr));
     r
@@ -70,9 +70,9 @@ pub(crate) unsafe extern "thiscall" fn date_sub_weeks(this: *const GameDate, out
 
 /// Comparer for `date_sub_weeks`: the result, the static and its guard side by side, and the return.
 pub(crate) unsafe extern "thiscall" fn compare_date_sub_weeks(this: *const GameDate, out: *mut GameDate, weeks: u32) -> *mut GameDate {
-    let o = original_fn::<unsafe extern "thiscall" fn(*const GameDate, *mut GameDate, u32) -> *mut GameDate>(IDX_DATE_SUB_WEEKS);
+    let o = original_fn::<unsafe extern "thiscall" fn(*const GameDate, *mut GameDate, u32) -> *mut GameDate>(IDX_DATE_SUB_WEEKS as u32);
     let date = *this;
-    let regions = [(out as usize, 8), (SUB_WEEKS_RESULT, 8), (SUB_WEEKS_GUARD, 1)];
+    let regions = [(out as u32, 8), (SUB_WEEKS_RESULT, 8), (SUB_WEEKS_GUARD, 1)];
     let (ro, rr, equal, mo, mr) = crate::comparison::side_by_side_light(&regions, || o(this, out, weeks), || date_sub_weeks(this, out, weeks));
     SCOREBOARD.record(equal && ro == rr, || format!("date_sub_weeks({:?}, {} weeks) original {:x?} rust {:x?}", date, weeks as u8, mo, mr));
     ro
@@ -108,9 +108,9 @@ pub(crate) unsafe extern "thiscall" fn date_get_difference(this: *const GameDate
 
 /// Comparer for `date_get_difference`: the result, the static and its guard side by side, and the return.
 pub(crate) unsafe extern "thiscall" fn compare_date_get_difference(this: *const GameDate, out: *mut GameDate, other: GameDate) -> *mut GameDate {
-    let o = original_fn::<unsafe extern "thiscall" fn(*const GameDate, *mut GameDate, GameDate) -> *mut GameDate>(IDX_DATE_GET_DIFFERENCE);
+    let o = original_fn::<unsafe extern "thiscall" fn(*const GameDate, *mut GameDate, GameDate) -> *mut GameDate>(IDX_DATE_GET_DIFFERENCE as u32);
     let date = *this;
-    let regions = [(out as usize, 8), (DIFFERENCE_RESULT, 8), (DIFFERENCE_GUARD, 1)];
+    let regions = [(out as u32, 8), (DIFFERENCE_RESULT, 8), (DIFFERENCE_GUARD, 1)];
     let (ro, rr, equal, mo, mr) = crate::comparison::side_by_side_light(&regions, || o(this, out, other), || date_get_difference(this, out, other));
     SCOREBOARD.record(equal && ro == rr, || format!("date_get_difference({:?}, {:?}) original {:x?} rust {:x?}", date, other, mo, mr));
     ro
@@ -159,7 +159,7 @@ pub(crate) unsafe extern "C" fn date_is_leap_year(year: u32) -> u32 {
 
 /// Comparer for `date_get_day_of_month`: the whole eax, side by side (the routine only reads).
 pub(crate) unsafe extern "thiscall" fn compare_date_get_day_of_month(this: *const GameDate) -> u32 {
-    let r = original_fn::<unsafe extern "thiscall" fn(*const GameDate) -> u32>(IDX_DATE_GET_DAY_OF_MONTH)(this);
+    let r = original_fn::<unsafe extern "thiscall" fn(*const GameDate) -> u32>(IDX_DATE_GET_DAY_OF_MONTH as u32)(this);
     let n = date_get_day_of_month(this);
     SCOREBOARD.record(r == n, || format!("date_get_day_of_month({:?}) original {:#x} rust {:#x}", *this, r, n));
     r
@@ -167,7 +167,7 @@ pub(crate) unsafe extern "thiscall" fn compare_date_get_day_of_month(this: *cons
 
 /// Comparer for `date_get_month`: the return, side by side.
 pub(crate) unsafe extern "thiscall" fn compare_date_get_month(this: *const GameDate) -> u32 {
-    let r = original_fn::<unsafe extern "thiscall" fn(*const GameDate) -> u32>(IDX_DATE_GET_MONTH)(this);
+    let r = original_fn::<unsafe extern "thiscall" fn(*const GameDate) -> u32>(IDX_DATE_GET_MONTH as u32)(this);
     let n = date_get_month(this);
     SCOREBOARD.record(r == n, || format!("date_get_month({:?}) original {:#x} rust {:#x}", *this, r, n));
     r
@@ -175,26 +175,26 @@ pub(crate) unsafe extern "thiscall" fn compare_date_get_month(this: *const GameD
 
 /// Comparer for `date_is_leap_year`: the return, side by side.
 pub(crate) unsafe extern "C" fn compare_date_is_leap_year(year: u32) -> u32 {
-    let r = original_fn::<unsafe extern "C" fn(u32) -> u32>(IDX_DATE_IS_LEAP_YEAR)(year);
+    let r = original_fn::<unsafe extern "C" fn(u32) -> u32>(IDX_DATE_IS_LEAP_YEAR as u32)(year);
     let n = date_is_leap_year(year);
     SCOREBOARD.record(r == n, || format!("date_is_leap_year({}) original {} rust {}", year as u16, r, n));
     r
 }
 
 /// The days before `month` (0..11) in an ordinary or a leap year.
-pub(crate) unsafe fn days_before_month(leap: bool, month: usize) -> i16 {
+pub(crate) unsafe fn days_before_month(leap: bool, month: u32) -> i16 {
     read_i16(if leap { DAYS_BEFORE_MONTH_LEAP } else { DAYS_BEFORE_MONTH } + 2 * month)
 }
 
 /// The month (0..11) of a date: the last month whose days before it are fewer than the date's day of the year; none
 /// when the day is -1 or less (the tables start at -1).
-pub(crate) unsafe fn date_month_index(d: &GameDate) -> Option<usize> {
+pub(crate) unsafe fn date_month_index(d: &GameDate) -> Option<u32> {
     (0..12).rev().find(|&k| days_before_month(d.is_leap_year != 0, k) < d.day)
 }
 
 /// The local static result date of a Date routine, built on the first call as the original does: the guard bit set,
 /// the default date (`crate::date::default_date`) and the empty destructor registered at exit.
-pub(crate) unsafe fn date_local_static(value: usize, guard: usize, destructor: usize) -> *mut GameDate {
+pub(crate) unsafe fn date_local_static(value: u32, guard: u32, destructor: u32) -> *mut GameDate {
     if read_u8(guard) & 1 == 0 {
         write_u8(guard, read_u8(guard) | 1);
         crate::date::default_date(value as *mut GameDate);
@@ -207,38 +207,38 @@ pub(crate) unsafe fn date_local_static(value: usize, guard: usize, destructor: u
 pub(crate) type GameDate = crate::date::Data;
 
 /// Date.cpp's source path in the exe, for the error boxes of the date routines.
-pub(crate) const DATE_CPP: usize = 0x9b8478;
+pub(crate) const DATE_CPP: u32 = 0x9b8478;
 
 /// The days before each month (12 `i16` from January, starting at -1): an ordinary year and a leap year.
-pub(crate) const DAYS_BEFORE_MONTH: usize = 0x9b8448;
+pub(crate) const DAYS_BEFORE_MONTH: u32 = 0x9b8448;
 
-pub(crate) const DAYS_BEFORE_MONTH_LEAP: usize = 0x9b8460;
+pub(crate) const DAYS_BEFORE_MONTH_LEAP: u32 = 0x9b8460;
 
 /// The local static result of `date_sub_weeks` (its guard byte and the empty destructor registered at exit).
-pub(crate) const SUB_WEEKS_RESULT: usize = 0xae24c8;
+pub(crate) const SUB_WEEKS_RESULT: u32 = 0xae24c8;
 
-pub(crate) const SUB_WEEKS_GUARD: usize = 0xae24aa;
+pub(crate) const SUB_WEEKS_GUARD: u32 = 0xae24aa;
 
-pub(crate) const SUB_WEEKS_DESTRUCTOR: usize = 0x54cc20;
+pub(crate) const SUB_WEEKS_DESTRUCTOR: u32 = 0x54cc20;
 
 /// The local static result of `date_get_difference`.
-pub(crate) const DIFFERENCE_RESULT: usize = 0xae2428;
+pub(crate) const DIFFERENCE_RESULT: u32 = 0xae2428;
 
-pub(crate) const DIFFERENCE_GUARD: usize = 0xae249d;
+pub(crate) const DIFFERENCE_GUARD: u32 = 0xae249d;
 
-pub(crate) const DIFFERENCE_DESTRUCTOR: usize = 0x54cda0;
+pub(crate) const DIFFERENCE_DESTRUCTOR: u32 = 0x54cda0;
 
 /// The local static result of `Date::sub_days` (0x54c8e0), which `date_set` reaches through the weekday adjustment.
-pub(crate) const SUB_DAYS_RESULT: usize = 0xae24c0;
+pub(crate) const SUB_DAYS_RESULT: u32 = 0xae24c0;
 
-pub(crate) const SUB_DAYS_GUARD: usize = 0xae249e;
+pub(crate) const SUB_DAYS_GUARD: u32 = 0xae249e;
 
 /// Writes the name of a weekday to the shared buffer and returns it.
 ///
 /// `date_get_weekday_name(weekday)` (the weekday as `i16`, 0 for Monday to 6 for Sunday): the translated name
 /// (`WEEKDAY_NAMES`, langlib) in `WEEKDAY_NAME_BUFFER`; any other value leaves the empty string there.
 /// Original: `date_get_weekday_name` (0x54d170, Date.cpp, cdecl).
-pub(crate) unsafe extern "C" fn date_get_weekday_name(weekday: u32) -> usize {
+pub(crate) unsafe extern "C" fn date_get_weekday_name(weekday: u32) -> u32 {
     covered!("sx09_3 weekday name");
     write_date_name(WEEKDAY_NAME_BUFFER, date_name_template(&WEEKDAY_NAMES, weekday as i16 as i32)) // sx09_3: the weekday
 }
@@ -248,7 +248,7 @@ pub(crate) unsafe extern "C" fn date_get_weekday_name(weekday: u32) -> usize {
 /// `date_get_short_month_name(month)` (the month as a signed byte, 0 for January): the translated name
 /// (`SHORT_MONTH_NAMES`, langlib) in `SHORT_MONTH_NAME_BUFFER`; any other value leaves the empty string there.
 /// Original: `date_get_short_month_name` (0x54d210, Date.cpp, cdecl).
-pub(crate) unsafe extern "C" fn date_get_short_month_name(month: u32) -> usize {
+pub(crate) unsafe extern "C" fn date_get_short_month_name(month: u32) -> u32 {
     covered!("sx09_3 short month name");
     write_date_name(SHORT_MONTH_NAME_BUFFER, date_name_template(&SHORT_MONTH_NAMES, month as i8 as i32)) // sx09_3: the short month
 }
@@ -258,26 +258,26 @@ pub(crate) unsafe extern "C" fn date_get_short_month_name(month: u32) -> usize {
 /// `date_get_month_name(month)` (the month as a signed byte, 0 for January): the translated name (`MONTH_NAMES`,
 /// langlib) in `MONTH_NAME_BUFFER`; any other value leaves the empty string there.
 /// Original: `date_get_month_name` (0x54d3b0, Date.cpp, cdecl).
-pub(crate) unsafe extern "C" fn date_get_month_name(month: u32) -> usize {
+pub(crate) unsafe extern "C" fn date_get_month_name(month: u32) -> u32 {
     covered!("sx09_3 month name");
     write_date_name(MONTH_NAME_BUFFER, date_name_template(&MONTH_NAMES, month as i8 as i32)) // sx09_3: the month
 }
 
 /// Comparer for `date_get_weekday_name`.
-pub(crate) unsafe extern "C" fn compare_date_get_weekday_name(weekday: u32) -> usize {
-    let o = original_fn::<unsafe extern "C" fn(u32) -> usize>(IDX_DATE_GET_WEEKDAY_NAME);
+pub(crate) unsafe extern "C" fn compare_date_get_weekday_name(weekday: u32) -> u32 {
+    let o = original_fn::<unsafe extern "C" fn(u32) -> u32>(IDX_DATE_GET_WEEKDAY_NAME as u32);
     compare_date_name("date_get_weekday_name", (WEEKDAY_NAME_BUFFER, 0x1c), weekday, || o(weekday), || date_get_weekday_name(weekday))
 }
 
 /// Comparer for `date_get_short_month_name`.
-pub(crate) unsafe extern "C" fn compare_date_get_short_month_name(month: u32) -> usize {
-    let o = original_fn::<unsafe extern "C" fn(u32) -> usize>(IDX_DATE_GET_SHORT_MONTH_NAME);
+pub(crate) unsafe extern "C" fn compare_date_get_short_month_name(month: u32) -> u32 {
+    let o = original_fn::<unsafe extern "C" fn(u32) -> u32>(IDX_DATE_GET_SHORT_MONTH_NAME as u32);
     compare_date_name("date_get_short_month_name", (SHORT_MONTH_NAME_BUFFER, 0xa), month, || o(month), || date_get_short_month_name(month))
 }
 
 /// Comparer for `date_get_month_name`.
-pub(crate) unsafe extern "C" fn compare_date_get_month_name(month: u32) -> usize {
-    let o = original_fn::<unsafe extern "C" fn(u32) -> usize>(IDX_DATE_GET_MONTH_NAME);
+pub(crate) unsafe extern "C" fn compare_date_get_month_name(month: u32) -> u32 {
+    let o = original_fn::<unsafe extern "C" fn(u32) -> u32>(IDX_DATE_GET_MONTH_NAME as u32);
     compare_date_name("date_get_month_name", (MONTH_NAME_BUFFER, 0x19), month, || o(month), || date_get_month_name(month))
 }
 
@@ -287,10 +287,10 @@ pub(crate) unsafe extern "C" fn compare_date_get_month_name(month: u32) -> usize
 /// "Afternoon" or "Evening" (capitalised when `capital` is not 0, else in lower case; langlib) in
 /// `TIME_OF_DAY_BUFFER`; any other time leaves the empty string there.
 /// Original: `date_get_time_of_day_name` (0x54d040, Date.cpp, cdecl).
-pub(crate) unsafe extern "C" fn date_get_time_of_day_name(time: u32, capital: u32) -> usize {
+pub(crate) unsafe extern "C" fn date_get_time_of_day_name(time: u32, capital: u32) -> u32 {
     covered!("sx09_4 time of day name");
     let names = if capital != 0 { &TIME_OF_DAY_NAMES } else { &TIME_OF_DAY_NAMES_LOWER }; // sx09_4: the case
-    write_date_name(TIME_OF_DAY_BUFFER, names.get(time as u8 as usize).copied())
+    write_date_name(TIME_OF_DAY_BUFFER, names.get(time as u8 as u32 as usize).copied())
 }
 
 /// Returns the grammar code of the time of day word in the current language, which picks the matching article.
@@ -328,16 +328,16 @@ pub(crate) unsafe extern "C" fn date_get_weekday_gender(language: u32, weekday: 
 }
 
 /// Comparer for `date_get_time_of_day_name`: the buffer and the returned address side by side.
-pub(crate) unsafe extern "C" fn compare_date_get_time_of_day_name(time: u32, capital: u32) -> usize {
-    let o = original_fn::<unsafe extern "C" fn(u32, u32) -> usize>(IDX_DATE_GET_TIME_OF_DAY_NAME);
-    let (ro, rr, equal, mo, mr) = crate::comparison::side_by_side_light(&[(TIME_OF_DAY_BUFFER, 0x19)], || o(time, capital), || date_get_time_of_day_name(time, capital));
+pub(crate) unsafe extern "C" fn compare_date_get_time_of_day_name(time: u32, capital: u32) -> u32 {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32) -> u32>(IDX_DATE_GET_TIME_OF_DAY_NAME as u32);
+    let (ro, rr, equal, mo, mr) = crate::comparison::side_by_side_light(&[(TIME_OF_DAY_BUFFER as usize as u32, 0x19)], || o(time, capital), || date_get_time_of_day_name(time, capital));
     SCOREBOARD.record(equal && ro == rr, || format!("date_get_time_of_day_name({}, {}) original {:x?} rust {:x?}", time as u8, capital, mo, mr));
     ro
 }
 
 /// Comparer for `date_get_time_of_day_gender`: the low byte, side by side.
 pub(crate) unsafe extern "C" fn compare_date_get_time_of_day_gender(time: u32) -> u32 {
-    let r = original_fn::<unsafe extern "C" fn(u32) -> u32>(IDX_DATE_GET_TIME_OF_DAY_GENDER)(time);
+    let r = original_fn::<unsafe extern "C" fn(u32) -> u32>(IDX_DATE_GET_TIME_OF_DAY_GENDER as u32)(time);
     let n = date_get_time_of_day_gender(time);
     SCOREBOARD.record(r as u8 == n as u8, || format!("date_get_time_of_day_gender({}) original {} rust {}", time as u8, r as u8, n as u8));
     r
@@ -345,7 +345,7 @@ pub(crate) unsafe extern "C" fn compare_date_get_time_of_day_gender(time: u32) -
 
 /// Comparer for `date_get_weekday_gender`: the low byte, side by side.
 pub(crate) unsafe extern "C" fn compare_date_get_weekday_gender(language: u32, weekday: u32) -> u32 {
-    let r = original_fn::<unsafe extern "C" fn(u32, u32) -> u32>(IDX_DATE_GET_WEEKDAY_GENDER)(language, weekday);
+    let r = original_fn::<unsafe extern "C" fn(u32, u32) -> u32>(IDX_DATE_GET_WEEKDAY_GENDER as u32)(language, weekday);
     let n = date_get_weekday_gender(language, weekday);
     SCOREBOARD.record(r as u8 == n as u8, || format!("date_get_weekday_gender({}, {}) original {} rust {}", language, weekday as i16, r as u8, n as u8));
     r
@@ -359,7 +359,7 @@ pub(crate) unsafe extern "C" fn compare_date_get_weekday_gender(language: u32, w
 /// month (`date_ordinal`) and, langlib in `out`, "<Sat> <10th> <Feb> <1972>" or, with the time, "<Sat> <10th> <Feb>
 /// <1972> <AM>". Returns 1.
 /// Original: `Date::get_short_weekday_date_string` (0x54ae10, Date.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn date_get_short_weekday_date_string(this: *const GameDate, out: usize, size: u32, time: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn date_get_short_weekday_date_string(this: *const GameDate, out: u32, size: u32, time: u32) -> u32 {
     if !date_text_buffer_ok(out, size, 0x12, 0x1bf, 0x1c6) {
         return 0;
     }
@@ -389,7 +389,7 @@ pub(crate) unsafe extern "thiscall" fn date_get_short_weekday_date_string(this: 
 /// in `out`, "<Saturday>{} <10th> <February> <1972>" or, with the time, the same followed by "(<Morning>)" (the `{}`
 /// takes `DATE_TEXT_GRAMMAR`). Returns 1.
 /// Original: `Date::get_long_date_string` (0x54ba20, Date.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn date_get_long_date_string(this: *const GameDate, out: usize, size: u32, time: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn date_get_long_date_string(this: *const GameDate, out: u32, size: u32, time: u32) -> u32 {
     if !date_text_buffer_ok(out, size, 0x32, 0x270, 0x277) {
         return 0;
     }
@@ -415,7 +415,7 @@ pub(crate) unsafe extern "thiscall" fn date_get_long_date_string(this: *const Ga
 /// `Date::get_long_date_string_no_year(out, size, time)`: as `date_get_long_date_string` (error lines 0x2af and 0x2b6),
 /// with "<Saturday>{} <10th> <February>" or, with the time, the same followed by "(<Morning>)". Returns 1.
 /// Original: `Date::get_long_date_string_no_year` (0x54bef0, Date.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn date_get_long_date_string_no_year(this: *const GameDate, out: usize, size: u32, time: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn date_get_long_date_string_no_year(this: *const GameDate, out: u32, size: u32, time: u32) -> u32 {
     if !date_text_buffer_ok(out, size, 0x32, 0x2af, 0x2b6) {
         return 0;
     }
@@ -436,20 +436,20 @@ pub(crate) unsafe extern "thiscall" fn date_get_long_date_string_no_year(this: *
 }
 
 /// Comparer for `date_get_short_weekday_date_string`.
-pub(crate) unsafe extern "thiscall" fn compare_date_get_short_weekday_date_string(this: *const GameDate, out: usize, size: u32, time: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(*const GameDate, usize, u32, u32) -> u32>(IDX_DATE_GET_SHORT_WEEKDAY_DATE_STRING);
+pub(crate) unsafe extern "thiscall" fn compare_date_get_short_weekday_date_string(this: *const GameDate, out: u32, size: u32, time: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(*const GameDate, u32, u32, u32) -> u32>(IDX_DATE_GET_SHORT_WEEKDAY_DATE_STRING as u32);
     compare_date_text("date_get_short_weekday_date_string", this, out, size, 0x12, time, || o(this, out, size, time), || date_get_short_weekday_date_string(this, out, size, time))
 }
 
 /// Comparer for `date_get_long_date_string`.
-pub(crate) unsafe extern "thiscall" fn compare_date_get_long_date_string(this: *const GameDate, out: usize, size: u32, time: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(*const GameDate, usize, u32, u32) -> u32>(IDX_DATE_GET_LONG_DATE_STRING);
+pub(crate) unsafe extern "thiscall" fn compare_date_get_long_date_string(this: *const GameDate, out: u32, size: u32, time: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(*const GameDate, u32, u32, u32) -> u32>(IDX_DATE_GET_LONG_DATE_STRING as u32);
     compare_date_text("date_get_long_date_string", this, out, size, 0x32, time, || o(this, out, size, time), || date_get_long_date_string(this, out, size, time))
 }
 
 /// Comparer for `date_get_long_date_string_no_year`.
-pub(crate) unsafe extern "thiscall" fn compare_date_get_long_date_string_no_year(this: *const GameDate, out: usize, size: u32, time: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(*const GameDate, usize, u32, u32) -> u32>(IDX_DATE_GET_LONG_DATE_STRING_NO_YEAR);
+pub(crate) unsafe extern "thiscall" fn compare_date_get_long_date_string_no_year(this: *const GameDate, out: u32, size: u32, time: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(*const GameDate, u32, u32, u32) -> u32>(IDX_DATE_GET_LONG_DATE_STRING_NO_YEAR as u32);
     compare_date_text("date_get_long_date_string_no_year", this, out, size, 0x32, time, || o(this, out, size, time), || date_get_long_date_string_no_year(this, out, size, time))
 }
 
@@ -461,7 +461,7 @@ pub(crate) unsafe extern "thiscall" fn compare_date_get_long_date_string_no_year
 /// the ordinal day of the month (`date_ordinal`) and, langlib in `out`, "<10th> <February> <1972>" or, with the time,
 /// the same followed by "(<Morning>)". Returns 1.
 /// Original: `Date::get_date_string_no_weekday` (0x54c3b0, Date.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn date_get_date_string_no_weekday(this: *const GameDate, out: usize, size: u32, time: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn date_get_date_string_no_weekday(this: *const GameDate, out: u32, size: u32, time: u32) -> u32 {
     if !date_text_buffer_ok(out, size, 0x32, 0x2ed, 0x2f4) {
         return 0;
     }
@@ -481,18 +481,18 @@ pub(crate) unsafe extern "thiscall" fn date_get_date_string_no_weekday(this: *co
 }
 
 /// Comparer for `date_get_date_string_no_weekday` (`compare_date_text`).
-pub(crate) unsafe extern "thiscall" fn compare_date_get_date_string_no_weekday(this: *const GameDate, out: usize, size: u32, time: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(*const GameDate, usize, u32, u32) -> u32>(IDX_DATE_GET_DATE_STRING_NO_WEEKDAY);
+pub(crate) unsafe extern "thiscall" fn compare_date_get_date_string_no_weekday(this: *const GameDate, out: u32, size: u32, time: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(*const GameDate, u32, u32, u32) -> u32>(IDX_DATE_GET_DATE_STRING_NO_WEEKDAY as u32);
     compare_date_text("date_get_date_string_no_weekday", this, out, size, 0x32, time, || o(this, out, size, time), || date_get_date_string_no_weekday(this, out, size, time))
 }
 
 /// The template of entry `k` of a name table, none when `k` is negative or past the end.
-pub(crate) fn date_name_template(names: &[usize], k: i32) -> Option<usize> {
-    usize::try_from(k).ok().and_then(|k| names.get(k).copied())
+pub(crate) fn date_name_template(names: &[u32], k: i32) -> Option<u32> {
+    u32::try_from(k).ok().and_then(|k| names.get(k as usize).copied())
 }
 
 /// The comparer of a date name routine: the buffer (up to the next variable) and the returned address side by side.
-pub(crate) unsafe fn compare_date_name(name: &str, buffer: (usize, usize), arg: u32, original: impl FnOnce() -> usize, rust: impl FnOnce() -> usize) -> usize {
+pub(crate) unsafe fn compare_date_name(name: &str, buffer: (u32, u32), arg: u32, original: impl FnOnce() -> u32, rust: impl FnOnce() -> u32) -> u32 {
     let (ro, rr, equal, mo, mr) = crate::comparison::side_by_side_light(&[buffer], original, rust);
     SCOREBOARD.record(equal && ro == rr, || format!("{}({}) original {:x?} rust {:x?}", name, arg as i32, mo, mr));
     ro
@@ -500,7 +500,7 @@ pub(crate) unsafe fn compare_date_name(name: &str, buffer: (usize, usize), arg: 
 
 /// The checks every date text routine makes first: a null buffer gives the error box (Date.cpp, `null_line`) and a
 /// size below `min` (read as `i16`) gives the error box (`size_line`); either way the routine returns 0.
-pub(crate) unsafe fn date_text_buffer_ok(out: usize, size: u32, min: i16, null_line: u32, size_line: u32) -> bool {
+pub(crate) unsafe fn date_text_buffer_ok(out: u32, size: u32, min: i16, null_line: u32, size_line: u32) -> bool {
     if out == 0 {
         crate::crt::error_box(DATE_CPP, null_line);
         return false;
@@ -515,7 +515,7 @@ pub(crate) unsafe fn date_text_buffer_ok(out: usize, size: u32, min: i16, null_l
 /// The month (0..11) and the day of the month a date text writes. With the day of the year -1 or less the original reads
 /// the month from a stack byte it never wrote (and may index past the month table); corrected (Lucas, 15/12/2026, see
 /// docs/DEFEITOS_DO_ORIGINAL.md): the 1st of January.
-pub(crate) unsafe fn date_text_parts(d: &GameDate) -> (usize, i16) {
+pub(crate) unsafe fn date_text_parts(d: &GameDate) -> (u32, i16) {
     match date_month_index(d) {
         Some(month) => (month, d.day.wrapping_sub(days_before_month(d.is_leap_year != 0, month))),
         None => (0, 1),
@@ -530,36 +530,36 @@ pub(crate) fn date_text_has_time(time: u32) -> bool {
 /// Writes "AM", "PM" or "EVE" for the time of day to `TIME_SUFFIX_BUFFER` (langlib, with the empty string for the
 /// comment); a time outside 0..2 leaves the empty string.
 pub(crate) unsafe fn write_time_suffix(time: u32) {
-    write_date_name(TIME_SUFFIX_BUFFER, TIME_SUFFIXES.get(time as u8 as usize).copied());
+    write_date_name(TIME_SUFFIX_BUFFER, TIME_SUFFIXES.get(time as u8 as u32 as usize).copied());
 }
 
 /// Writes the short weekday name of a date ("Mon" .. "Sun" by `crate::date::weekday`, langlib) to
 /// `SHORT_WEEKDAY_BUFFER`; a weekday outside 0..6 (a year before 1600) leaves the empty string.
 pub(crate) unsafe fn write_short_weekday(d: *const GameDate) {
     let weekday = crate::date::weekday(d);
-    write_date_name(SHORT_WEEKDAY_BUFFER, usize::try_from(weekday).ok().and_then(|k| SHORT_WEEKDAY_NAMES.get(k).copied()));
+    write_date_name(SHORT_WEEKDAY_BUFFER, u32::try_from(weekday).ok().and_then(|k| SHORT_WEEKDAY_NAMES.get(k as usize).copied()));
 }
 
 /// The short month name (`FN_DATE_GET_SHORT_MONTH_NAME`).
-pub(crate) unsafe fn date_short_month_name(month: usize) -> usize {
-    let f: unsafe extern "C" fn(u32) -> usize = core::mem::transmute(FN_DATE_GET_SHORT_MONTH_NAME);
+pub(crate) unsafe fn date_short_month_name(month: u32) -> u32 {
+    let f: unsafe extern "C" fn(u32) -> u32 = core::mem::transmute(FN_DATE_GET_SHORT_MONTH_NAME as usize);
     f(month as u32)
 }
 
 /// The day of the month as an ordinal ("10th", `exe::utils_format_ordinal` with 1).
-pub(crate) unsafe fn date_ordinal(day: i16) -> usize {
+pub(crate) unsafe fn date_ordinal(day: i16) -> u32 {
     exe::utils_format_ordinal(day as i32, 1)
 }
 
 /// The comparer of a date text routine: `out` (up to its size, at most 0x400 bytes), the shared name buffers and the
 /// return side by side. A null buffer, a short size or a day of -1 or less: only the original (the error box, or the
 /// uninitialised month the Rust corrects).
-pub(crate) unsafe fn compare_date_text(name: &str, this: *const GameDate, out: usize, size: u32, min: i16, time: u32, original: impl FnOnce() -> u32, rust: impl FnOnce() -> u32) -> u32 {
+pub(crate) unsafe fn compare_date_text(name: &str, this: *const GameDate, out: u32, size: u32, min: i16, time: u32, original: impl FnOnce() -> u32, rust: impl FnOnce() -> u32) -> u32 {
     if out == 0 || (size as i16) < min || date_month_index(&*this).is_none() {
         return original();
     }
     let mut regions = DATE_TEXT_BUFFERS.to_vec();
-    regions.push((out, (size as i16 as usize).min(0x400)));
+    regions.push((out, (size as i16 as u32).min(0x400)));
     let (ro, rr, equal, mo, mr) = crate::comparison::side_by_side(&regions, original, rust);
     SCOREBOARD.record(equal && ro == rr, || {
         let text = |m: &crate::comparison::MemorySnapshot| m.0.last().map(|(_, b)| String::from_utf8_lossy(&b[..b.iter().position(|&c| c == 0).unwrap_or(b.len())]).into_owned());
@@ -569,29 +569,29 @@ pub(crate) unsafe fn compare_date_text(name: &str, this: *const GameDate, out: u
 }
 
 /// The shared buffers of the date names.
-pub(crate) const WEEKDAY_NAME_BUFFER: usize = 0xae2434;
+pub(crate) const WEEKDAY_NAME_BUFFER: u32 = 0xae2434;
 
-pub(crate) const SHORT_MONTH_NAME_BUFFER: usize = 0xae24a0;
+pub(crate) const SHORT_MONTH_NAME_BUFFER: u32 = 0xae24a0;
 
-pub(crate) const MONTH_NAME_BUFFER: usize = 0xae2450;
+pub(crate) const MONTH_NAME_BUFFER: u32 = 0xae2450;
 
 /// The weekday names as langlib templates, 0 for Monday to 6 for Sunday ("Monday" .. "Sunday").
-pub(crate) const WEEKDAY_NAMES: [usize; 7] = [0x9b8790, 0x9b8788, 0x9b877c, 0x9b8770, 0x9b8768, 0x9b875c, 0x9b8798];
+pub(crate) const WEEKDAY_NAMES: [u32; 7] = [0x9b8790, 0x9b8788, 0x9b877c, 0x9b8770, 0x9b8768, 0x9b875c, 0x9b8798];
 
 /// The three-letter month names, January to December ("Jan" .. "Dec"; March and December carry a translator's
 /// comment).
-pub(crate) const SHORT_MONTH_NAMES: [usize; 12] = [0x9b8d2c, 0x9b8d28, 0x9b8d00, 0x9b8cfc, 0x9b8cf8, 0x9b8cf4, 0x9b8cf0, 0x9b8cec, 0x9b8ce8, 0x9b8ce4, 0x9b8ce0, 0x9b8cb8];
+pub(crate) const SHORT_MONTH_NAMES: [u32; 12] = [0x9b8d2c, 0x9b8d28, 0x9b8d00, 0x9b8cfc, 0x9b8cf8, 0x9b8cf4, 0x9b8cf0, 0x9b8cec, 0x9b8ce8, 0x9b8ce4, 0x9b8ce0, 0x9b8cb8];
 
 /// The full month names, January to December (May carries a translator's comment).
-pub(crate) const MONTH_NAMES: [usize; 12] = [0x9b8db8, 0x9b8dac, 0x9b8da4, 0x9b8d9c, 0x9b8d74, 0x9b8d6c, 0x9b8d64, 0x9b8d5c, 0x9b8d50, 0x9b8d48, 0x9b8d3c, 0x9b8d30];
+pub(crate) const MONTH_NAMES: [u32; 12] = [0x9b8db8, 0x9b8dac, 0x9b8da4, 0x9b8d9c, 0x9b8d74, 0x9b8d6c, 0x9b8d64, 0x9b8d5c, 0x9b8d50, 0x9b8d48, 0x9b8d3c, 0x9b8d30];
 
 /// The shared buffer of the time of day name.
-pub(crate) const TIME_OF_DAY_BUFFER: usize = 0xae2484;
+pub(crate) const TIME_OF_DAY_BUFFER: u32 = 0xae2484;
 
 /// The times of day (morning, afternoon, evening) capitalised and in lower case.
-pub(crate) const TIME_OF_DAY_NAMES: [usize; 3] = [0x9b8a84, 0x9b8a8c, 0x9b8a98];
+pub(crate) const TIME_OF_DAY_NAMES: [u32; 3] = [0x9b8a84, 0x9b8a8c, 0x9b8a98];
 
-pub(crate) const TIME_OF_DAY_NAMES_LOWER: [usize; 3] = [0x9b8c9c, 0x9b8ca4, 0x9b8cb0];
+pub(crate) const TIME_OF_DAY_NAMES_LOWER: [u32; 3] = [0x9b8c9c, 0x9b8ca4, 0x9b8cb0];
 
 /// The languages whose date words have grammatical gender (`exe::langlib_get_language`).
 pub(crate) const LANGUAGE_3: i32 = 3;
@@ -603,38 +603,38 @@ pub(crate) const LANGUAGE_5: i32 = 5;
 pub(crate) const LANGUAGE_9: i32 = 9;
 
 /// `date_get_short_month_name(month)` (0x54d210, Date.cpp, cdecl): "Jan".."Dec" in its shared buffer.
-pub(crate) const FN_DATE_GET_SHORT_MONTH_NAME: usize = 0x54d210;
+pub(crate) const FN_DATE_GET_SHORT_MONTH_NAME: u32 = 0x54d210;
 
 /// The shared buffers of the date texts: the short weekday name and the AM, PM or EVE suffix.
-pub(crate) const SHORT_WEEKDAY_BUFFER: usize = 0xae2478;
+pub(crate) const SHORT_WEEKDAY_BUFFER: u32 = 0xae2478;
 
-pub(crate) const TIME_SUFFIX_BUFFER: usize = 0xae24ac;
+pub(crate) const TIME_SUFFIX_BUFFER: u32 = 0xae24ac;
 
 /// The short weekday names, 0 for Monday to 6 for Sunday ("Mon" .. "Sun").
-pub(crate) const SHORT_WEEKDAY_NAMES: [usize; 7] = [0x9b8890, 0x9b888c, 0x9b8888, 0x9b8884, 0x9b8880, 0x9b887c, 0x9b8894];
+pub(crate) const SHORT_WEEKDAY_NAMES: [u32; 7] = [0x9b8890, 0x9b888c, 0x9b8888, 0x9b8884, 0x9b8880, 0x9b887c, 0x9b8894];
 
 /// The time suffixes of the numeric dates: "AM", "PM" and "EVE" (each with a translator's comment).
-pub(crate) const TIME_SUFFIXES: [usize; 3] = [0x9b8508, 0x9b8524, 0x9b8544];
+pub(crate) const TIME_SUFFIXES: [u32; 3] = [0x9b8508, 0x9b8524, 0x9b8544];
 
 /// The argument of the `{}` grammar code that the long date templates carry after the weekday.
 pub(crate) const DATE_TEXT_GRAMMAR: u32 = 0x64;
 
 /// The shared buffers a date text may write besides its own (the weekday, month, short weekday, short month, time
 /// of day and suffix names, and the ordinal's at 0xde2734).
-pub(crate) const DATE_TEXT_BUFFERS: [(usize, usize); 7] = [(0xae2434, 0x1c), (0xae2450, 0x19), (0xae2478, 0xc), (0xae2484, 0x19), (0xae24a0, 0xa), (0xae24ac, 0x14), (0xde2734, 0x20)];
+pub(crate) const DATE_TEXT_BUFFERS: [(u32, u32); 7] = [(0xae2434, 0x1c), (0xae2450, 0x19), (0xae2478, 0xc), (0xae2484, 0x19), (0xae24a0, 0xa), (0xae24ac, 0x14), (0xde2734, 0x20)];
 
 /// Day `day` of the current month (`Date::set` with today's month and year); when today is past it, day `day` of the
 /// next month (January of the next year after December).
 pub(crate) unsafe fn day_of_this_or_next_month(day: u32) -> [u8; 8] {
     let year = read_u16(G_CURRENT_DATE_YEAR) as u32;
     let mut d = [0u8; 8];
-    exe::date_set(d.as_mut_ptr() as usize, day, exe::date_get_month(G_CURRENT_DATE) as u32, year, -1);
-    if cm_date_after(G_CURRENT_DATE, d.as_ptr() as usize) {
+    exe::date_set(d.as_mut_ptr() as u32, day, exe::date_get_month(G_CURRENT_DATE) as u32, year, -1);
+    if cm_date_after(G_CURRENT_DATE, d.as_ptr() as u32) {
         let month = exe::date_get_month(G_CURRENT_DATE).wrapping_add(1);
         if (month as i8) < 0xc {
-            exe::date_set(d.as_mut_ptr() as usize, day, month as u32, year, -1);
+            exe::date_set(d.as_mut_ptr() as u32, day, month as u32, year, -1);
         } else {
-            exe::date_set(d.as_mut_ptr() as usize, day, 0, (year as u16).wrapping_add(1) as u32, -1);
+            exe::date_set(d.as_mut_ptr() as u32, day, 0, (year as u16).wrapping_add(1) as u32, -1);
         }
     }
     d
@@ -647,7 +647,7 @@ pub(crate) unsafe fn day_of_this_or_next_month(day: u32) -> [u8; 8] {
 /// (`write_time_suffix`); then, langlib in `out`, "<10>.<02>.<1972>" (the day of the month, the month from 1 and the
 /// year) or, with the time, the same followed by " <AM>". Returns 1.
 /// Original: `Date::get_numeric_date_string` (0x54a470, Date.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn date_get_numeric_date_string(this: *const GameDate, out: usize, size: u32, time: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn date_get_numeric_date_string(this: *const GameDate, out: u32, size: u32, time: u32) -> u32 {
     if !date_text_buffer_ok(out, size, 9, 0xf8, 0xff) {
         return 0;
     }
@@ -670,7 +670,7 @@ pub(crate) unsafe extern "thiscall" fn date_get_numeric_date_string(this: *const
 /// year, the month from 1, the day), with " %s" and the suffix for the time; in the others, langlib:
 /// "<10>.<2>.<72>" (day, month, two-digit year), with " <AM>" for the time. Returns 1.
 /// Original: `Date::get_short_date_string` (0x54a650, Date.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn date_get_short_date_string(this: *const GameDate, out: usize, size: u32, time: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn date_get_short_date_string(this: *const GameDate, out: u32, size: u32, time: u32) -> u32 {
     if !date_text_buffer_ok(out, size, 9, 0x132, 0x139) {
         return 0;
     }
@@ -699,7 +699,7 @@ pub(crate) unsafe extern "thiscall" fn date_get_short_date_string(this: *const G
 /// the weekday name (`exe::date_get_weekday_name` of `crate::date::weekday`) and, langlib in `out`,
 /// "<Saturday>{}\n<10>.<2>.<72>" (the `{}` takes `DATE_TEXT_GRAMMAR`), with " <AM>" for the time. Returns 1.
 /// Original: `Date::get_weekday_numeric_date_string` (0x54a950, Date.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn date_get_weekday_numeric_date_string(this: *const GameDate, out: usize, size: u32, time: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn date_get_weekday_numeric_date_string(this: *const GameDate, out: u32, size: u32, time: u32) -> u32 {
     if !date_text_buffer_ok(out, size, 0x12, 0x181, 0x188) {
         return 0;
     }
@@ -724,7 +724,7 @@ pub(crate) unsafe extern "thiscall" fn date_get_weekday_numeric_date_string(this
 /// short month name, the ordinal day (`date_ordinal`) and, langlib in `out`, "<10th> <Feb> <1972>", with " <AM>" for
 /// the time. Returns 1.
 /// Original: `Date::get_short_month_date_string` (0x54b2f0, Date.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn date_get_short_month_date_string(this: *const GameDate, out: usize, size: u32, time: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn date_get_short_month_date_string(this: *const GameDate, out: u32, size: u32, time: u32) -> u32 {
     if !date_text_buffer_ok(out, size, 0x12, 0x1fb, 0x202) {
         return 0;
     }
@@ -748,7 +748,7 @@ pub(crate) unsafe extern "thiscall" fn date_get_short_month_date_string(this: *c
 /// Then the short weekday (`write_short_weekday`), the short month name, the ordinal day and, langlib in `out`,
 /// "<Sat> <10th> <Feb>", with " <AM>" for the time. Returns 1.
 /// Original: `Date::get_short_weekday_date_string_no_year` (0x54b550, Date.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn date_get_short_weekday_date_string_no_year(this: *const GameDate, out: usize, size: u32, time: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn date_get_short_weekday_date_string_no_year(this: *const GameDate, out: u32, size: u32, time: u32) -> u32 {
     if !date_text_buffer_ok(out, size, 0x12, 0x234, 0x23b) {
         return 0;
     }
@@ -768,32 +768,32 @@ pub(crate) unsafe extern "thiscall" fn date_get_short_weekday_date_string_no_yea
 }
 
 /// Comparer for `date_get_numeric_date_string` (`compare_date_text`).
-pub(crate) unsafe extern "thiscall" fn compare_date_get_numeric_date_string(this: *const GameDate, out: usize, size: u32, time: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(*const GameDate, usize, u32, u32) -> u32>(IDX_DATE_GET_NUMERIC_DATE_STRING);
+pub(crate) unsafe extern "thiscall" fn compare_date_get_numeric_date_string(this: *const GameDate, out: u32, size: u32, time: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(*const GameDate, u32, u32, u32) -> u32>(IDX_DATE_GET_NUMERIC_DATE_STRING as u32);
     compare_date_text("date_get_numeric_date_string", this, out, size, 9, time, || o(this, out, size, time), || date_get_numeric_date_string(this, out, size, time))
 }
 
 /// Comparer for `date_get_short_date_string` (`compare_date_text`).
-pub(crate) unsafe extern "thiscall" fn compare_date_get_short_date_string(this: *const GameDate, out: usize, size: u32, time: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(*const GameDate, usize, u32, u32) -> u32>(IDX_DATE_GET_SHORT_DATE_STRING);
+pub(crate) unsafe extern "thiscall" fn compare_date_get_short_date_string(this: *const GameDate, out: u32, size: u32, time: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(*const GameDate, u32, u32, u32) -> u32>(IDX_DATE_GET_SHORT_DATE_STRING as u32);
     compare_date_text("date_get_short_date_string", this, out, size, 9, time, || o(this, out, size, time), || date_get_short_date_string(this, out, size, time))
 }
 
 /// Comparer for `date_get_weekday_numeric_date_string` (`compare_date_text`).
-pub(crate) unsafe extern "thiscall" fn compare_date_get_weekday_numeric_date_string(this: *const GameDate, out: usize, size: u32, time: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(*const GameDate, usize, u32, u32) -> u32>(IDX_DATE_GET_WEEKDAY_NUMERIC_DATE_STRING);
+pub(crate) unsafe extern "thiscall" fn compare_date_get_weekday_numeric_date_string(this: *const GameDate, out: u32, size: u32, time: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(*const GameDate, u32, u32, u32) -> u32>(IDX_DATE_GET_WEEKDAY_NUMERIC_DATE_STRING as u32);
     compare_date_text("date_get_weekday_numeric_date_string", this, out, size, 0x12, time, || o(this, out, size, time), || date_get_weekday_numeric_date_string(this, out, size, time))
 }
 
 /// Comparer for `date_get_short_month_date_string` (`compare_date_text`).
-pub(crate) unsafe extern "thiscall" fn compare_date_get_short_month_date_string(this: *const GameDate, out: usize, size: u32, time: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(*const GameDate, usize, u32, u32) -> u32>(IDX_DATE_GET_SHORT_MONTH_DATE_STRING);
+pub(crate) unsafe extern "thiscall" fn compare_date_get_short_month_date_string(this: *const GameDate, out: u32, size: u32, time: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(*const GameDate, u32, u32, u32) -> u32>(IDX_DATE_GET_SHORT_MONTH_DATE_STRING as u32);
     compare_date_text("date_get_short_month_date_string", this, out, size, 0x12, time, || o(this, out, size, time), || date_get_short_month_date_string(this, out, size, time))
 }
 
 /// Comparer for `date_get_short_weekday_date_string_no_year` (`compare_date_text`).
-pub(crate) unsafe extern "thiscall" fn compare_date_get_short_weekday_date_string_no_year(this: *const GameDate, out: usize, size: u32, time: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(*const GameDate, usize, u32, u32) -> u32>(IDX_DATE_GET_SHORT_WEEKDAY_DATE_STRING_NO_YEAR);
+pub(crate) unsafe extern "thiscall" fn compare_date_get_short_weekday_date_string_no_year(this: *const GameDate, out: u32, size: u32, time: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(*const GameDate, u32, u32, u32) -> u32>(IDX_DATE_GET_SHORT_WEEKDAY_DATE_STRING_NO_YEAR as u32);
     compare_date_text("date_get_short_weekday_date_string_no_year", this, out, size, 0x12, time, || o(this, out, size, time), || date_get_short_weekday_date_string_no_year(this, out, size, time))
 }
 

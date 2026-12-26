@@ -7,12 +7,12 @@ use super::*;
 /// `start_irish_premier_season` with the chain argument 1, NirPrm::create_table (0x78ec60), the Northern Irish First
 /// Division and the error box lines 0x1c0, 0x1c7, 0x1cd and 0x1d4 of nir_prm.cpp.
 /// Original: `NirPrm::start_new_season` (0x78ee30, nir_prm.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn nir_prm_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn nir_prm_start_new_season(this: u32) -> u32 {
     start_irish_premier_season(League(this), 1, 0x78ec60, KEY_CLUB_COMP_NORTHERN_IRELAND_FIRST_DIVISION, 0xa696d0, [0x1c0, 0x1c7, 0x1cd, 0x1d4], 1) // mwa15: the Northern Irish turnover
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_nir_prm_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_NIR_PRM_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_nir_prm_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_NIR_PRM_START_NEW_SEASON as u32);
     compare_state_league_new_season("nir_prm_start_new_season", League(this), || o(this))
 }
 
@@ -23,15 +23,15 @@ pub(crate) unsafe extern "thiscall" fn compare_nir_prm_start_new_season(this: us
 /// Only stage −1 (the byte; otherwise 0 with nothing written): `northern_irish_league_schedule` with
 /// `NORTHERN_IRISH_PREMIER_END` and the error box at line 0xa0 of nir_prm.cpp.
 /// Original: `NirPrm::create_schedule` (0x78e330, nir_prm.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn nir_prm_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn nir_prm_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> u32 {
     if stage as u8 != 0xff {
         return 0;
     }
     northern_irish_league_schedule(League(this), rounds, extra, out, &NORTHERN_IRISH_PREMIER_END, 0xa696d0, 0xa0, "mwa_20 northern irish premier schedule")
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_nir_prm_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_NIR_PRM_CREATE_SCHEDULE);
+pub(crate) unsafe extern "thiscall" fn compare_nir_prm_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_NIR_PRM_CREATE_SCHEDULE as u32);
     compare_c1_schedule("nir_prm_create_schedule", stage, rounds, extra, out, || o(this, stage, rounds, extra, out), |r, e, l| nir_prm_create_schedule(this, stage, r, e, l))
 }
 
@@ -42,12 +42,12 @@ pub(crate) unsafe extern "thiscall" fn compare_nir_prm_create_schedule(this: usi
 /// `construct_irish_league` with `NORTHERN_IRISH_PREMIER_CONSTRUCTOR` (checked instruction by instruction against
 /// JapJ2::JapJ2 0x6644c0: only the vtable, the discipline rule, the two routines, the file and the lines change).
 /// Original: `NirPrm::NirPrm` (0x78e070, nir_prm.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_nir_prm(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_nir_prm(this: u32, year: u32, record: u32) -> u32 {
     construct_irish_league(League(this), year, record, &NORTHERN_IRISH_PREMIER_CONSTRUCTOR, "mwa_9 northern irish premier new") // mwa9: the Northern Irish Premier
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_construct_nir_prm(this: usize, year: u32, record: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_NIR_PRM);
+pub(crate) unsafe extern "thiscall" fn compare_construct_nir_prm(this: u32, year: u32, record: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_NIR_PRM as u32);
     compare_irish_league_constructor("construct_nir_prm", League(this), year, record, &NORTHERN_IRISH_PREMIER_CONSTRUCTOR, || o(this, year, record))
 }
 
@@ -58,13 +58,13 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_nir_prm(this: usize, ye
 /// `set_up_irish_league_rules` with `NORTHERN_IRISH_PREMIER_RULES` (the fields, then the round table of the main stage
 /// into `league::ROUND_DATES`). Returns 1.
 /// Original: `NirPrm::set_up_rules` (0x78ed80, nir_prm.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn nir_prm_set_up_rules(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn nir_prm_set_up_rules(this: u32) -> u32 {
     covered!("mwa_9 northern irish premier rules");
     set_up_irish_league_rules(League(this), &NORTHERN_IRISH_PREMIER_RULES)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_nir_prm_set_up_rules(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_NIR_PRM_SET_UP_RULES);
+pub(crate) unsafe extern "thiscall" fn compare_nir_prm_set_up_rules(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_NIR_PRM_SET_UP_RULES as u32);
     compare_irish_league_rules("nir_prm_set_up_rules", this, &NORTHERN_IRISH_PREMIER_RULES, || o(this))
 }
 
@@ -76,7 +76,7 @@ pub(crate) unsafe extern "thiscall" fn compare_nir_prm_set_up_rules(this: usize)
 /// without the TV money); not full, 0; full, the prize fund (League::calc_prize_fund `exe::league_calc_prize_fund`(this,
 /// 500), thiscall, ret 4) in `league::PRIZE_FUND`, `league::PRIZE_MODE` = 1 and 1.
 /// Original: `NirPrm::create_table` (0x78ec60, nir_prm.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn nir_prm_create_table(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn nir_prm_create_table(this: u32) -> u32 {
     if ita_ser_a_fill_league_table(League(this), 0xa, 0xa696d0, 0x15a, KEY_CLUB_COMP_NORTHERN_IRELAND_PREMIER_DIVISION) != Some(true) {
         return 0;
     }
@@ -85,8 +85,8 @@ pub(crate) unsafe extern "thiscall" fn nir_prm_create_table(this: usize) -> u32 
     1
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_nir_prm_create_table(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_NIR_PRM_CREATE_TABLE);
+pub(crate) unsafe extern "thiscall" fn compare_nir_prm_create_table(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_NIR_PRM_CREATE_TABLE as u32);
     ita_ser_a_compare_league_table("nir_prm_create_table", League(this), 0xa, KEY_CLUB_COMP_NORTHERN_IRELAND_PREMIER_DIVISION, Some(0x1f4), || o(this))
 }
 
@@ -132,35 +132,35 @@ pub(crate) const NORTHERN_IRISH_PREMIER_RULES: IrishLeagueRules = IrishLeagueRul
 /// Destroys the Northern Irish Premier Division: the table, the round dates and the statistics (no stages), then
 /// League::~League (`drop_plain_league` with the vtable 0x96dccc).
 /// Original: `NirPrm::~NirPrm` (0x78e2a0, nir_prm.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_nir_prm(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_nir_prm(this: u32) {
     drop_plain_league((League(this)).addr(), 0x96dccc);
 }
 
 /// The scalar deleting destructor of the Northern Irish Premier Division (`delete_through`).
 /// Original: `NirPrm::scalar_deleting_destructor` (0x78e280, nir_prm.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_nir_prm(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_nir_prm(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x78e2a0)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_nir_prm(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_NIR_PRM)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_nir_prm(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_NIR_PRM as u32)(this)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_nir_prm(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_NIR_PRM)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_nir_prm(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_NIR_PRM as u32)(this, flags)
 }
 
 /// The club's progress codes in the Northern Irish Premier Division (`premier_play_off_progress`): code 9 (the
 /// play-off place) becomes 8 as the best and 10 as the worst.
 /// Original: `NirPrm::set_club_progress` (0x78efe0, nir_prm.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn nir_prm_set_club_progress(this: usize, club: usize, _stage: u32, current: u32, best: u32, worst: u32) {
+pub(crate) unsafe extern "thiscall" fn nir_prm_set_club_progress(this: u32, club: u32, _stage: u32, current: u32, best: u32, worst: u32) {
     covered!("cx12_10 northern irish premier progress");
     premier_play_off_progress(this, club, current, best, worst, 9, 8, 0xa) // cx12_10: the play-off place
 }
 
 /// Comparer for `nir_prm_set_club_progress`: side by side on the 3 bytes of the club's entry (`compare_c1_club_progress`).
-pub(crate) unsafe extern "thiscall" fn compare_nir_prm_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32)>(IDX_NIR_PRM_SET_CLUB_PROGRESS);
+pub(crate) unsafe extern "thiscall" fn compare_nir_prm_set_club_progress(this: u32, club: u32, stage: u32, current: u32, best: u32, worst: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32)>(IDX_NIR_PRM_SET_CLUB_PROGRESS as u32);
     compare_c1_club_progress("nir_prm_set_club_progress", this, club, || o(this, club, stage, current, best, worst), || nir_prm_set_club_progress(this, club, stage, current, best, worst))
 }
 
@@ -168,7 +168,7 @@ pub(crate) unsafe extern "thiscall" fn compare_nir_prm_set_club_progress(this: u
 /// Ireland, Norway): the club's entry in this competition's statistics (`exe::comp_stats_find_club_entry`)
 /// gets the current code as it comes, the best code `play_off` becoming `best` and the worst code
 /// `play_off` becoming `worst`, whatever the stage.
-pub(crate) unsafe fn premier_play_off_progress(this: usize, club: usize, current: u32, best_code: u32, worst_code: u32, play_off: u8, best: u8, worst: u8) {
+pub(crate) unsafe fn premier_play_off_progress(this: u32, club: u32, current: u32, best_code: u32, worst_code: u32, play_off: u8, best: u8, worst: u8) {
     let e = exe::comp_stats_find_club_entry(League(this).comp_stats(), club);
     let b = if best_code as u8 == play_off { best } else { best_code as u8 };
     let w = if worst_code as u8 == play_off { worst } else { worst_code as u8 };

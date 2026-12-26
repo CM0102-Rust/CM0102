@@ -8,13 +8,13 @@ use super::*;
 /// (no list), 3 and 4 = 1 (page 1 of 1), 5 and 6 = 0, 7 = 1 (scroll to the human) and 8 = 1 (the first statistic).
 /// Original: `open_manager_stats_screen` (0x6ae1a0, manager_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn open_manager_stats_screen() {
-    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x6ae2a0usize, 0x6b05e0usize, 0, 0x6b09d0usize, 0) == 0 {
+    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x6ae2a0u32, 0x6b05e0u32, 0, 0x6b09d0u32, 0) == 0 {
         return;
     }
     covered!("tel26_3 open manager stats");
     let m = tel26_slot_manager();
     let nation = if m.is_null() {
-        usize::MAX
+        u32::MAX
     } else if !m.club_job().is_null() {
         tel26_nation_id(m.club_job().nation())
     } else if !m.national_job().is_null() {
@@ -22,7 +22,7 @@ pub(crate) unsafe extern "C" fn open_manager_stats_screen() {
     } else if m.nation().league_selected() & 2 != 0 {
         tel26_nation_id(m.nation())
     } else {
-        usize::MAX
+        u32::MAX
     };
     for (k, v) in [(0u32, nation), (1, 0), (2, 0), (3, 1), (4, 1), (5, 0), (6, 0), (7, 1), (8, 1)] {
         set_screen_param(k, v);
@@ -52,16 +52,16 @@ pub(crate) unsafe extern "C" fn manager_stats_screen_handle_action(raw: u32) -> 
     match id {
         1 | 2 => {
             covered!("tel26_3 manager stats filter");
-            set_screen_param(if id == 1 { 0 } else { 8 }, tel26_item_value(item) as usize);
+            set_screen_param(if id == 1 { 0 } else { 8 }, tel26_item_value(item) as u32);
             tel26_free_list();
             for k in [3u32, 4, 7] {
                 set_screen_param(k, 1);
             }
         }
-        3 => set_screen_param(3, (page - 10).max(1) as usize),
-        4 => set_screen_param(3, (page - 1).max(1) as usize),
-        5 => set_screen_param(3, (page + 1).min(pages) as usize),
-        6 => set_screen_param(3, (page + 10).min(pages) as usize),
+        3 => set_screen_param(3, (page - 10).max(1) as u32),
+        4 => set_screen_param(3, (page - 1).max(1) as u32),
+        5 => set_screen_param(3, (page + 1).min(pages) as u32),
+        6 => set_screen_param(3, (page + 10).min(pages) as u32),
         _ => {
             let r = exe::menubar_handle_command(raw);
             return if r != 0 { r } else { exe::menubar_handle_object_link(raw) };
@@ -84,13 +84,13 @@ pub(crate) unsafe extern "C" fn manager_stats_screen_close() {
 /// 0; 7 = 1.
 /// Original: `open_job_information_screen` (0x6b0a10, manager_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn open_job_information_screen() {
-    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x6b0b10usize, 0x6b1790usize, 0, 0x6b1980usize, 0) == 0 {
+    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x6b0b10u32, 0x6b1790u32, 0, 0x6b1980u32, 0) == 0 {
         return;
     }
     covered!("tel26_3 open job information");
     let m = tel26_slot_manager();
     let nation = if m.is_null() {
-        usize::MAX
+        u32::MAX
     } else if !m.club_job().is_null() {
         tel26_nation_id(m.club_job().nation())
     } else if m.nation().league_selected() & 2 != 0 {
@@ -98,7 +98,7 @@ pub(crate) unsafe extern "C" fn open_job_information_screen() {
     } else if !m.national_job().is_null() && m.national_job().nation().league_selected() & 2 != 0 {
         tel26_nation_id(m.national_job().nation())
     } else {
-        usize::MAX
+        u32::MAX
     };
     for (k, v) in [(0u32, nation), (1, 0), (2, 0), (3, 1), (4, 1), (5, 0), (6, 0), (7, 1)] {
         set_screen_param(k, v);
@@ -130,8 +130,8 @@ pub(crate) unsafe extern "C" fn open_job_information_screen() {
 /// time, else parameter 5), the area in parameter 6, and the Back/Next buttons.
 /// Original: `job_information_screen_build` (0x6b0b10, manager_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn job_information_screen_build() {
-    let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+    let text: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
     covered!("tel26_3 job information");
     let weights: [u8; 5] = [10, 6, 5, 2, 5];
     let mut b_team_flag: u32 = 0;
@@ -146,39 +146,39 @@ pub(crate) unsafe extern "C" fn job_information_screen_build() {
     exe::screenmanager_add_screen_title(G_SCREEN_MANAGER, job_colour(JOB_COLOUR_BE04), job_colour(JOB_COLOUR_3184), JOB_TEXT);
     exe::menubar_build(4, 0);
     if nation == u32::MAX {
-        text(JOB_TEXT, 0xa153e8, 0xad9c64usize);
+        text(JOB_TEXT, 0xa153e8, 0xad9c64u32);
     } else {
-        tel26_copy_text(JOB_TEXT as *mut u8, (read_usize(G_NATION_TABLE) + nation as usize * 0x122 + nation::SHORT_NAME) as *const u8);
+        tel26_copy_text(JOB_TEXT as *mut u8, (read_usize(G_NATION_TABLE) + nation as u32 * 0x122 + nation::SHORT_NAME) as *const u8);
     }
     exe::screenmanager_add_screen_subtitle(G_SCREEN_MANAGER, JOB_TEXT, 0);
     text(JOB_TEXT, 0x988004);
     let d = current_human_display();
     let view = tel26_add_button([0x6e, 0x91, 0xeb, 0xa5, 0x30, job_colour(JOB_COLOUR_317E), 0xc, 1, job_colour(JOB_COLOUR_3184), JOB_TEXT as u32, 0, 0]);
     let menu = tel26_add_area(d, [0, 0, 0, 0, 0, 0, 0, 0, 0x130, job_colour(JOB_COLOUR_31AA), view]);
-    text(JOB_TEXT, 0xa153e8, 0xad9c64usize);
+    text(JOB_TEXT, 0xa153e8, 0xad9c64u32);
     job_nation_line(d, nation == u32::MAX, u32::MAX, menu);
     tel26_add_item(d, [1, 0, 0, 0, 0, 0, 0, 0x1000010, job_colour(JOB_COLOUR_31AA), job_colour(JOB_COLOUR_BDEC), 1, 1,
         job_colour(JOB_COLOUR_BDEA), 0, 0, 0, 0, menu]);
     let order = exe::key_nation_sorted_order(1);
     let mut split = [0u8; 16];
-    exe::new_nation_menu_split((split.as_mut_ptr()) as *mut u8 as usize, 0, order, 1);
+    exe::new_nation_menu_split((split.as_mut_ptr()) as *mut u8 as u32, 0, order, 1);
     // the original's part area starts uninitialised; it is always set before use when the split has 1 or 2 parts
     let mut part_area: u32 = 0;
-    for i in 0..0x23usize {
-        let n = Nation(read_usize((G_LEAGUE_TABLE as isize + read_u8(order + i) as i8 as isize * 0x48) as usize));
+    for i in 0..0x23u32 {
+        let n = Nation(read_usize((G_LEAGUE_TABLE as i32 + read_u8(order + i) as i8 as i32 * 0x48) as u32));
         if n.is_null() || n.league_selected() & 3 == 0 {
             continue;
         }
         let mut header = false;
-        if (exe::nation_menu_split_part_count((split.as_mut_ptr()) as *mut u8 as usize) as i8) > 1 && exe::nation_menu_split_in_second_part((split.as_mut_ptr()) as *mut u8 as usize, n) != group {
+        if (exe::nation_menu_split_part_count((split.as_mut_ptr()) as *mut u8 as u32) as i8) > 1 && exe::nation_menu_split_in_second_part((split.as_mut_ptr()) as *mut u8 as u32, n) != group {
             header = true;
-            group = exe::nation_menu_split_in_second_part((split.as_mut_ptr()) as *mut u8 as usize, n);
-            exe::nation_menu_split_format_header((split.as_mut_ptr()) as *mut u8 as usize, JOB_TEXT, 0x7d0, group as u32);
+            group = exe::nation_menu_split_in_second_part((split.as_mut_ptr()) as *mut u8 as u32, n);
+            exe::nation_menu_split_format_header((split.as_mut_ptr()) as *mut u8 as u32, JOB_TEXT, 0x7d0, group as u32);
             let item = tel26_add_item(d, [2, 0, 0, 0, 0, 0, 0, 0x10, job_colour(JOB_COLOUR_31AA), job_colour(JOB_COLOUR_BDEC), 1, 1,
                 job_colour(JOB_COLOUR_BDEA), JOB_TEXT as u32, 0, 0, 0, menu]);
             part_area = tel26_add_area(d, [0, 0, 0, 0, 0, 0, 0, 0, 0x30, (item & 0xffff_0000) | job_colour(JOB_COLOUR_31AA), item]);
         }
-        if !header && (exe::nation_menu_split_part_count((split.as_mut_ptr()) as *mut u8 as usize) as i8) == 1 {
+        if !header && (exe::nation_menu_split_part_count((split.as_mut_ptr()) as *mut u8 as u32) as i8) == 1 {
             part_area = menu;
         }
         format(JOB_TEXT, 0x98ed14, n.addr() + nation::SHORT_NAME);
@@ -188,8 +188,8 @@ pub(crate) unsafe extern "C" fn job_information_screen_build() {
     if list == 0 {
         let clubs = read_i32(G_CLUB_COUNT);
         let mut offset = count.wrapping_mul(10);
-        for j in 0..clubs.max(0) as usize {
-            let club = club_at(j as isize).addr();
+        for j in 0..clubs.max(0) as u32 {
+            let club = club_at(j as i32).addr();
             if exe::club_can_be_managed(club) == 0 {
                 continue;
             }
@@ -200,7 +200,7 @@ pub(crate) unsafe extern "C" fn job_information_screen_build() {
             if exe::database_is_national_team(club) == 0 {
                 let comp = read_usize(club + club::DIVISION);
                 if nation == u32::MAX || comp == 0
-                    || read_u32((read_usize(0xadadfc) as isize + read_i32(comp) as isize * 4) as usize) == 0
+                    || read_u32((read_usize(0xadadfc) as i32 + read_i32(comp) as i32 * 4) as u32) == 0
                     || read_u32(read_usize(club + club::NATION)) != nation {
                     continue;
                 }
@@ -221,7 +221,7 @@ pub(crate) unsafe extern "C" fn job_information_screen_build() {
             let security = if manager == 0 || club == 0 {
                 0
             } else {
-                let s = read_i16((read_usize(read_usize(0xb67a44)) as isize + read_i32(club) as isize * 0x49 + 6) as usize);
+                let s = read_i16((read_usize(read_usize(0xb67a44)) as i32 + read_i32(club) as i32 * 0x49 + 6) as u32);
                 if s >= 0xfd2 {
                     continue;
                 }
@@ -234,17 +234,17 @@ pub(crate) unsafe extern "C" fn job_information_screen_build() {
                     return;
                 }
             }
-            write_usize(list + offset as usize + 4, manager);
-            write_usize(list + offset as usize, club);
+            write_usize(list + offset as u32 + 4, manager);
+            write_usize(list + offset as u32, club);
             count += 1;
-            write_i16(list + offset as usize + 8, security);
+            write_i16(list + offset as u32 + 8, security);
             offset += 10;
         }
         if count != 0 {
-            exe::crt_qsort(list, count as u32, 10, 0x6b3be0usize);
+            exe::crt_qsort(list, count as u32, 10, 0x6b3be0u32);
         }
         set_screen_param(1, list);
-        set_screen_param(2, count as usize);
+        set_screen_param(2, count as u32);
         if list == 0 {
             let rows = (0x15d / exe::font_get_height(3)) as u8;
             text(JOB_TEXT, 0xa15334);
@@ -257,7 +257,7 @@ pub(crate) unsafe extern "C" fn job_information_screen_build() {
     let mut human_row: i32 = -1;
     let mut k = 0;
     while k < count && human_row == -1 {
-        if exe::human_manager_is_human_club(read_usize(list + k as usize * 10), 0, 1, 0, 0) != 0 {
+        if exe::human_manager_is_human_club(read_usize(list + k as u32 * 10), 0, 1, 0, 0) != 0 {
             human_row = k;
         }
         k += 1;
@@ -266,12 +266,12 @@ pub(crate) unsafe extern "C" fn job_information_screen_build() {
     if count > 100 {
         if scroll_to_human != 0 {
             page = human_row.max(0) / per + 1;
-            set_screen_param(3, page as i16 as i32 as usize);
+            set_screen_param(3, page as i16 as i32 as u32);
             scroll_to_human = 0;
             set_screen_param(7, 0);
         }
         let pages = count / per + (count % per != 0) as i32;
-        set_screen_param(4, pages as i16 as i32 as usize);
+        set_screen_param(4, pages as i16 as i32 as u32);
         exe::gui_add_page_buttons(0x30c, 0x91, page as u32, pages as u32, 0, 2, 3, 0);
     }
     // the original keeps the rows in the low byte of the nation parameter's local and pushes the whole dword
@@ -280,12 +280,12 @@ pub(crate) unsafe extern "C" fn job_information_screen_build() {
     let start = (page as i16 as i32 - 1).wrapping_mul(per);
     let mut row = 0;
     while (row < per || count < 100) && start + row < count {
-        let entry = list + (start + row) as usize * 10;
+        let entry = list + (start + row) as u32 * 10;
         let manager = read_usize(entry + 4);
         let r = row as u32;
         if manager != 0 {
             let mut name = [0u8; 200];
-            exe::database_format_staff_name(manager, name.as_mut_ptr() as usize, 200, 4);
+            exe::database_format_staff_name(manager, name.as_mut_ptr() as u32, 200, 4);
             format(JOB_TEXT, 0x987ff0, name.as_ptr());
             let id = read_u32(manager);
             let colour = if (id as i32) < read_i32(G_STAFF_COUNT) - 0x10 { (id & 0xffff_0000) | job_colour(JOB_COLOUR_3184) } else { job_colour(JOB_COLOUR_BDEC) };
@@ -321,7 +321,7 @@ pub(crate) unsafe extern "C" fn job_information_screen_build() {
             if s <= 0xbb8 {
                 text(JOB_TEXT, 0xa153a4);
             } else if s <= 0xdac {
-                text(JOB_TEXT, 0xa1537c, 0xad9c64usize);
+                text(JOB_TEXT, 0xa1537c, 0xad9c64u32);
             } else if s <= 0x10b3 {
                 text(JOB_TEXT, 0xa15368);
             } else if s < 0x2134 {
@@ -337,16 +337,16 @@ pub(crate) unsafe extern "C" fn job_information_screen_build() {
     if scroll_to_human != 0 {
         let to = (human_row.max(0) - (per >> 1)).max(0);
         if area16 != -1 {
-            exe::area_set_scroll_row(display_area_at(d, area16), to as usize);
+            exe::area_set_scroll_row(display_area_at(d, area16), to as u32);
         }
-        set_screen_param(6, area16 as i32 as usize);
+        set_screen_param(6, area16 as i32 as u32);
         set_screen_param(7, 0);
     } else {
         let to = get_screen_param(5);
         if area16 != -1 {
             exe::area_set_scroll_row(display_area_at(d, area16), to);
         }
-        set_screen_param(6, area16 as i32 as usize);
+        set_screen_param(6, area16 as i32 as u32);
     }
     tel26_back_next();
 }
@@ -368,14 +368,14 @@ pub(crate) unsafe extern "C" fn job_information_screen_handle_action(raw: u32) -
     match tel26_item_id(item) {
         1 => {
             covered!("tel26_3 job information nation");
-            set_screen_param(0, tel26_item_value(item) as usize);
+            set_screen_param(0, tel26_item_value(item) as u32);
             if get_screen_param(1) != 0 {
                 tel26_free_list();
                 set_screen_param(3, 1);
             }
         }
-        2 => set_screen_param(3, (page - 1).max(1) as usize),
-        3 => set_screen_param(3, (page + 1).min(pages) as usize),
+        2 => set_screen_param(3, (page - 1).max(1) as u32),
+        3 => set_screen_param(3, (page + 1).min(pages) as u32),
         _ => {
             let r = exe::menubar_handle_command(raw);
             return if r != 0 { r } else { exe::menubar_handle_object_link(raw) };
@@ -396,57 +396,57 @@ pub(crate) unsafe extern "C" fn job_information_screen_close() {
 /// Comparer for `open_manager_stats_screen`.
 pub(crate) unsafe extern "C" fn compare_open_manager_stats_screen() {
     // simplification: opening a screen does not run twice; proven in Rust mode
-    original_fn::<unsafe extern "C" fn()>(IDX_OPEN_MANAGER_STATS_SCREEN)()
+    original_fn::<unsafe extern "C" fn()>(IDX_OPEN_MANAGER_STATS_SCREEN as u32)()
 }
 
 /// Comparer for `manager_stats_screen_handle_action`.
 pub(crate) unsafe extern "C" fn compare_manager_stats_screen_handle_action(item: u32) -> i32 {
     // simplification: freeing the list and the menu bar commands do not run twice; proven in Rust mode
-    original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_MANAGER_STATS_SCREEN_HANDLE_ACTION)(item)
+    original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_MANAGER_STATS_SCREEN_HANDLE_ACTION as u32)(item)
 }
 
 /// Comparer for `manager_stats_screen_close`.
 pub(crate) unsafe extern "C" fn compare_manager_stats_screen_close() {
     // simplification: the free does not run twice
-    original_fn::<unsafe extern "C" fn()>(IDX_MANAGER_STATS_SCREEN_CLOSE)()
+    original_fn::<unsafe extern "C" fn()>(IDX_MANAGER_STATS_SCREEN_CLOSE as u32)()
 }
 
 /// Comparer for `open_job_information_screen`.
 pub(crate) unsafe extern "C" fn compare_open_job_information_screen() {
     // simplification: opening a screen does not run twice; proven in Rust mode
-    original_fn::<unsafe extern "C" fn()>(IDX_OPEN_JOB_INFORMATION_SCREEN)()
+    original_fn::<unsafe extern "C" fn()>(IDX_OPEN_JOB_INFORMATION_SCREEN as u32)()
 }
 
 /// Comparer for `job_information_screen_build`: the Job Information screen side by side over the display list,
 /// with the list (parameter 1); without a list (it is allocated here) only the original.
 pub(crate) unsafe extern "C" fn compare_job_information_screen_build() {
-    let o = original_fn::<unsafe extern "C" fn()>(IDX_JOB_INFORMATION_SCREEN_BUILD);
+    let o = original_fn::<unsafe extern "C" fn()>(IDX_JOB_INFORMATION_SCREEN_BUILD as u32);
     let list = get_screen_param(1);
     if list == 0 {
         // simplification: the list is allocated and sorted here; proven in Rust mode
         return o();
     }
     let n = get_screen_param(2) as i32;
-    let extra = if n > 0 { vec![(list, n as usize * 10)] } else { Vec::new() };
+    let extra = if n > 0 { vec![(list, n as u32 * 10)] } else { Vec::new() };
     compare_by_display_list_with("Job Information screen (job_information_screen_build)", &extra, || o(), || job_information_screen_build());
 }
 
 /// Comparer for `job_information_screen_handle_action`.
 pub(crate) unsafe extern "C" fn compare_job_information_screen_handle_action(item: u32) -> i32 {
     // simplification: freeing the list and the menu bar commands do not run twice; proven in Rust mode
-    original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_JOB_INFORMATION_SCREEN_HANDLE_ACTION)(item)
+    original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_JOB_INFORMATION_SCREEN_HANDLE_ACTION as u32)(item)
 }
 
 /// Comparer for `job_information_screen_close`.
 pub(crate) unsafe extern "C" fn compare_job_information_screen_close() {
     // simplification: the free does not run twice
-    original_fn::<unsafe extern "C" fn()>(IDX_JOB_INFORMATION_SCREEN_CLOSE)()
+    original_fn::<unsafe extern "C" fn()>(IDX_JOB_INFORMATION_SCREEN_CLOSE as u32)()
 }
 
 /// Opens the confirm screen asking to apply for `club`'s job (builder 0x6b1a80, handler 0x6b1c30); a null club
 /// shows the manager_screens.cpp 1319 box.
 /// Original: `open_apply_for_job_screen` (0x6b19d0, manager_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn open_apply_for_job_screen(club: usize) {
+pub(crate) unsafe extern "C" fn open_apply_for_job_screen(club: u32) {
     covered!("tel26_4 open apply for job");
     manager_confirm_open(club, 0x6b1a80, 0x6b1c30, 1, 0x527);
 }
@@ -476,7 +476,7 @@ pub(crate) unsafe extern "C" fn apply_for_job_screen_handle_action(raw: u32) -> 
 /// Opens the confirm screen asking to resign from `club` (builder 0x6b1dc0, handler 0x6b1f70); a null club shows
 /// the manager_screens.cpp 1428 box.
 /// Original: `open_resign_job_screen` (0x6b1d10, manager_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn open_resign_job_screen(club: usize) {
+pub(crate) unsafe extern "C" fn open_resign_job_screen(club: u32) {
     covered!("tel26_4 open resign");
     manager_confirm_open(club, 0x6b1dc0, 0x6b1f70, 1, 0x594);
 }
@@ -513,7 +513,7 @@ pub(crate) unsafe extern "C" fn resign_job_screen_handle_action(raw: u32) -> i32
 /// Opens the Board Confidence screen of `club` (builder 0x6b2130, handler 0x6b2370); a null club shows the
 /// manager_screens.cpp 1548 box.
 /// Original: `open_board_confidence_screen` (0x6b2080, manager_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn open_board_confidence_screen(club: usize) {
+pub(crate) unsafe extern "C" fn open_board_confidence_screen(club: u32) {
     covered!("tel26_4 open board confidence");
     manager_confirm_open(club, 0x6b2130, 0x6b2370, 0, 0x60c);
 }
@@ -528,8 +528,8 @@ pub(crate) unsafe extern "C" fn open_board_confidence_screen(club: usize) {
 /// ("%s" twice, 0x991948) or only the first ("%s") in a text area; then the Back/Next buttons.
 /// Original: `board_confidence_screen_build` (0x6b2130, manager_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn board_confidence_screen_build() {
-    let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+    let text: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
     covered!("tel26_4 board confidence");
     // the original's frame: the confidence text at +8 (2000 bytes) and the squad opinion at +0x3f0, overlapping
     let mut frame = [0u8; 0x7d8];
@@ -568,11 +568,11 @@ pub(crate) unsafe extern "C" fn board_confidence_screen_build() {
 /// Original: `board_confidence_screen_handle_action` (0x6b2370, manager_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn board_confidence_screen_handle_action(raw: u32) -> i32 {
     let target = match tel26_item_id(raw as i16) {
-        1 => 0x425390usize,
+        1 => 0x425390u32,
         0x145 => 0x58acd0,
         _ => return manager_menu_bar(raw),
     };
-    let open: unsafe extern "C" fn(usize) = core::mem::transmute(target);
+    let open: unsafe extern "C" fn(u32) = core::mem::transmute(target as usize);
     open(get_screen_param(0));
     -4
 }
@@ -582,24 +582,24 @@ pub(crate) unsafe extern "C" fn board_confidence_screen_handle_action(raw: u32) 
 /// manager_screens.cpp 1678 / 1685 box. When the screen opens (builder 0x6b25e0, handler 0x6b2790, 1): parameter
 /// 0 = the news id and 1 = the offering club (the club table entry of the item's slot 0).
 /// Original: `open_job_offer_screen` (0x6b2450, manager_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn open_job_offer_screen(manager: usize, news_id: u32) {
+pub(crate) unsafe extern "C" fn open_job_offer_screen(manager: u32, news_id: u32) {
     covered!("tel26_4 open job offer");
     let mut item = [0u8; 0x100];
-    exe::new_newsitem(item.as_mut_ptr() as usize, 0, 0);
+    exe::new_newsitem(item.as_mut_ptr() as u32, 0, 0);
     if manager == 0 {
         tel26_error_box(MANAGER_SCREENS_CPP, 0x68e);
         return;
     }
-    if exe::news_find_item_by_id(read_usize(0xb7431c), manager, news_id, (item.as_mut_ptr()) as *mut u8 as usize) == 0 {
+    if exe::news_find_item_by_id(read_usize(0xb7431c), manager, news_id, (item.as_mut_ptr()) as *mut u8 as u32) == 0 {
         tel26_error_box(MANAGER_SCREENS_CPP, 0x695);
         return;
     }
-    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x6b25e0usize, 0x6b2790usize, 1, 0usize, 0) == 0 {
+    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x6b25e0u32, 0x6b2790u32, 1, 0u32, 0) == 0 {
         return;
     }
-    let slot = exe::newsitem_get_slot(item.as_mut_ptr() as usize, 0);
-    let club = read_usize(G_CLUB_TABLE).wrapping_add(slot.wrapping_mul(0x245) as usize);
-    set_screen_param(0, news_id as usize);
+    let slot = exe::newsitem_get_slot(item.as_mut_ptr() as u32, 0);
+    let club = read_usize(G_CLUB_TABLE).wrapping_add(slot.wrapping_mul(0x245) as u32);
+    set_screen_param(0, news_id as u32);
     set_screen_param(1, club);
 }
 
@@ -635,75 +635,75 @@ pub(crate) unsafe extern "C" fn job_offer_screen_handle_action(raw: u32) -> i32 
 }
 
 /// Comparer for `open_apply_for_job_screen`.
-pub(crate) unsafe extern "C" fn compare_open_apply_for_job_screen(club: usize) {
+pub(crate) unsafe extern "C" fn compare_open_apply_for_job_screen(club: u32) {
     // simplification: opening a screen does not run twice; proven in Rust mode
-    original_fn::<unsafe extern "C" fn(usize)>(IDX_OPEN_APPLY_FOR_JOB_SCREEN)(club)
+    original_fn::<unsafe extern "C" fn(u32)>(IDX_OPEN_APPLY_FOR_JOB_SCREEN as u32)(club)
 }
 
 /// Comparer for `apply_for_job_screen_build`: the confirm screen side by side over the display list.
 pub(crate) unsafe extern "C" fn compare_apply_for_job_screen_build() {
-    let o = original_fn::<unsafe extern "C" fn()>(IDX_APPLY_FOR_JOB_SCREEN_BUILD);
+    let o = original_fn::<unsafe extern "C" fn()>(IDX_APPLY_FOR_JOB_SCREEN_BUILD as u32);
     compare_by_display_list_with("Apply for job screen (apply_for_job_screen_build)", &[], || o(), || apply_for_job_screen_build());
 }
 
 /// Comparer for `apply_for_job_screen_handle_action`.
 pub(crate) unsafe extern "C" fn compare_apply_for_job_screen_handle_action(item: u32) -> i32 {
     // simplification: the application and the menu bar commands do not run twice; proven in Rust mode
-    original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_APPLY_FOR_JOB_SCREEN_HANDLE_ACTION)(item)
+    original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_APPLY_FOR_JOB_SCREEN_HANDLE_ACTION as u32)(item)
 }
 
 /// Comparer for `open_resign_job_screen`.
-pub(crate) unsafe extern "C" fn compare_open_resign_job_screen(club: usize) {
+pub(crate) unsafe extern "C" fn compare_open_resign_job_screen(club: u32) {
     // simplification: opening a screen does not run twice; proven in Rust mode
-    original_fn::<unsafe extern "C" fn(usize)>(IDX_OPEN_RESIGN_JOB_SCREEN)(club)
+    original_fn::<unsafe extern "C" fn(u32)>(IDX_OPEN_RESIGN_JOB_SCREEN as u32)(club)
 }
 
 /// Comparer for `resign_job_screen_build`: the confirm screen side by side over the display list.
 pub(crate) unsafe extern "C" fn compare_resign_job_screen_build() {
-    let o = original_fn::<unsafe extern "C" fn()>(IDX_RESIGN_JOB_SCREEN_BUILD);
+    let o = original_fn::<unsafe extern "C" fn()>(IDX_RESIGN_JOB_SCREEN_BUILD as u32);
     compare_by_display_list_with("Resign screen (resign_job_screen_build)", &[], || o(), || resign_job_screen_build());
 }
 
 /// Comparer for `resign_job_screen_handle_action`.
 pub(crate) unsafe extern "C" fn compare_resign_job_screen_handle_action(item: u32) -> i32 {
     // simplification: the resignation and the menu bar commands do not run twice; proven in Rust mode
-    original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_RESIGN_JOB_SCREEN_HANDLE_ACTION)(item)
+    original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_RESIGN_JOB_SCREEN_HANDLE_ACTION as u32)(item)
 }
 
 /// Comparer for `open_board_confidence_screen`.
-pub(crate) unsafe extern "C" fn compare_open_board_confidence_screen(club: usize) {
+pub(crate) unsafe extern "C" fn compare_open_board_confidence_screen(club: u32) {
     // simplification: opening a screen does not run twice; proven in Rust mode
-    original_fn::<unsafe extern "C" fn(usize)>(IDX_OPEN_BOARD_CONFIDENCE_SCREEN)(club)
+    original_fn::<unsafe extern "C" fn(u32)>(IDX_OPEN_BOARD_CONFIDENCE_SCREEN as u32)(club)
 }
 
 /// Comparer for `board_confidence_screen_build`: the Board Confidence screen side by side over the display list.
 pub(crate) unsafe extern "C" fn compare_board_confidence_screen_build() {
-    let o = original_fn::<unsafe extern "C" fn()>(IDX_BOARD_CONFIDENCE_SCREEN_BUILD);
+    let o = original_fn::<unsafe extern "C" fn()>(IDX_BOARD_CONFIDENCE_SCREEN_BUILD as u32);
     compare_by_display_list_with("Board Confidence screen (board_confidence_screen_build)", &[], || o(), || board_confidence_screen_build());
 }
 
 /// Comparer for `board_confidence_screen_handle_action`.
 pub(crate) unsafe extern "C" fn compare_board_confidence_screen_handle_action(item: u32) -> i32 {
     // simplification: opening the next screen does not run twice; proven in Rust mode
-    original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_BOARD_CONFIDENCE_SCREEN_HANDLE_ACTION)(item)
+    original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_BOARD_CONFIDENCE_SCREEN_HANDLE_ACTION as u32)(item)
 }
 
 /// Comparer for `open_job_offer_screen`.
-pub(crate) unsafe extern "C" fn compare_open_job_offer_screen(manager: usize, news_id: u32) {
+pub(crate) unsafe extern "C" fn compare_open_job_offer_screen(manager: u32, news_id: u32) {
     // simplification: opening a screen does not run twice; proven in Rust mode
-    original_fn::<unsafe extern "C" fn(usize, u32)>(IDX_OPEN_JOB_OFFER_SCREEN)(manager, news_id)
+    original_fn::<unsafe extern "C" fn(u32, u32)>(IDX_OPEN_JOB_OFFER_SCREEN as u32)(manager, news_id)
 }
 
 /// Comparer for `job_offer_screen_build`: the confirm screen side by side over the display list.
 pub(crate) unsafe extern "C" fn compare_job_offer_screen_build() {
-    let o = original_fn::<unsafe extern "C" fn()>(IDX_JOB_OFFER_SCREEN_BUILD);
+    let o = original_fn::<unsafe extern "C" fn()>(IDX_JOB_OFFER_SCREEN_BUILD as u32);
     compare_by_display_list_with("Job offer screen (job_offer_screen_build)", &[], || o(), || job_offer_screen_build());
 }
 
 /// Comparer for `job_offer_screen_handle_action`.
 pub(crate) unsafe extern "C" fn compare_job_offer_screen_handle_action(item: u32) -> i32 {
     // simplification: answering the offer and the menu bar commands do not run twice; proven in Rust mode
-    original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_JOB_OFFER_SCREEN_HANDLE_ACTION)(item)
+    original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_JOB_OFFER_SCREEN_HANDLE_ACTION as u32)(item)
 }
 
 /// Builds the Manager Stats screen, which lists managers ranked by a chosen statistic with a nation filter.
@@ -727,11 +727,11 @@ pub(crate) unsafe extern "C" fn compare_job_offer_screen_handle_action(item: u32
 /// (the one-page test is "at most 100", the row loop's "fewer than 100").
 /// Original: manager_stats_screen_build (0x6ae2a0, manager_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn manager_stats_screen_build() {
-    let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
-    let list_area: DisplayListFn = core::mem::transmute(FN_DISPLAY_ADD_AREA);
-    let message: unsafe extern "C" fn(usize, usize, usize, usize, usize, usize, usize, usize, usize, usize, usize) -> usize =
-        core::mem::transmute(FN_GUI_ADD_TEXT_AREA);
-    let sx16 = |v: usize| v as i16 as i32 as usize;
+    let text: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
+    let list_area: DisplayListFn = core::mem::transmute(FN_DISPLAY_ADD_AREA as usize);
+    let message: unsafe extern "C" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32 =
+        core::mem::transmute(FN_GUI_ADD_TEXT_AREA as usize);
+    let sx16 = |v: u32| v as i16 as i32 as u32;
     // the four column weights and, in the original's next stack bytes, the last nation menu part / the first human
     let mut cols: [u8; 8] = [2, 0xc, 0xa, 3, 0xff, 0, 0, 0];
     let nation = get_screen_param(0) as i32;
@@ -752,12 +752,12 @@ pub(crate) unsafe extern "C" fn manager_stats_screen_build() {
             }
         }
         set_screen_param(1, list);
-        set_screen_param(2, count as usize);
+        set_screen_param(2, count as u32);
         if list == 0 {
             covered!("tel26_5 manager stats empty");
             let rows = (0x15d / exe::font_get_height(3)) as u8;
             text(0xde1f64, 0xa14f5c);
-            message(0x6e, 0xaa, 0x30c, 0x217, 2, 0, rows as usize, 3, colour_word(G_GUI_COLOUR_PALE_GREY), 0xde1f64, 0);
+            message(0x6e, 0xaa, 0x30c, 0x217, 2, 0, rows as u32, 3, colour_word(G_GUI_COLOUR_PALE_GREY), 0xde1f64, 0);
             manager_stats_back_next();
             return;
         }
@@ -768,7 +768,7 @@ pub(crate) unsafe extern "C" fn manager_stats_screen_build() {
     let human_from = read_i32(G_STAFF_COUNT) - 0x10;
     let mut i = 0;
     while i < count && first == -1 {
-        if read_i32(list + i as usize * MANAGER_STATS_RECORD_SIZE + manager_record::OWNER) >= human_from {
+        if read_i32(list + i as u32 * MANAGER_STATS_RECORD_SIZE + manager_record::OWNER) >= human_from {
             first = i;
         }
         i += 1;
@@ -777,21 +777,21 @@ pub(crate) unsafe extern "C" fn manager_stats_screen_build() {
     if count > 100 {
         covered!("tel26_5 manager stats pages");
         if scroll_to_human != 0 {
-            page = (first.max(0) / rows + 1) as usize;
+            page = (first.max(0) / rows + 1) as u32;
             set_screen_param(3, sx16(page));
             scroll_to_human = 0;
             set_screen_param(7, 0);
         }
-        let pages = (count / rows + (count % rows != 0) as i32) as usize;
+        let pages = (count / rows + (count % rows != 0) as i32) as u32;
         set_screen_param(4, sx16(pages));
         if page as i16 > pages as i16 {
             set_screen_param(3, sx16(pages));
             page = pages;
         }
         if pages as i16 > 10 {
-            exe::gui_add_page_buttons((0x30c) as i32 as u32, (0x91) as i32 as u32, (page) as usize as u32, (pages) as usize as u32, 3, 4, 5, 6);
+            exe::gui_add_page_buttons((0x30c) as i32 as u32, (0x91) as i32 as u32, (page) as u32 as u32, (pages) as u32 as u32, 3, 4, 5, 6);
         } else {
-            exe::gui_add_page_buttons((0x30c) as i32 as u32, (0x91) as i32 as u32, (page) as usize as u32, (pages) as usize as u32, 0, 4, 5, 0);
+            exe::gui_add_page_buttons((0x30c) as i32 as u32, (0x91) as i32 as u32, (page) as u32 as u32, (pages) as u32 as u32, 0, 4, 5, 0);
         }
     } else {
         set_screen_param(4, 1);
@@ -800,15 +800,15 @@ pub(crate) unsafe extern "C" fn manager_stats_screen_build() {
             page = 1;
         }
     }
-    let area = list_area(current_human_display(), 0x6e, 0xaa, 0x30c, 0x217, 4, cols.as_ptr() as usize, rpp as usize, 0, 2, 0, usize::MAX);
+    let area = list_area(current_human_display(), 0x6e, 0xaa, 0x30c, 0x217, 4, cols.as_ptr() as u32, rpp as u32, 0, 2, 0, u32::MAX);
     let mut row = 0i32;
     let mut idx = (page as i16 as i32 - 1) * rows;
     while (row < rows || count < 100) && idx < count {
-        manager_stats_row(stat, nation, area, row, idx, list + idx as usize * MANAGER_STATS_RECORD_SIZE);
+        manager_stats_row(stat, nation, area, row, idx, list + idx as u32 * MANAGER_STATS_RECORD_SIZE);
         idx += 1;
         row += 1;
     }
-    let area_obj = || current_human_display().wrapping_add((area as i16 as isize * 0xbf1) as usize) + 4;
+    let area_obj = || current_human_display().wrapping_add((area as i16 as i32 * 0xbf1) as u32) + 4;
     if scroll_to_human != 0 {
         covered!("tel26_5 manager stats scroll to the human");
         let scroll = (first.max(0) - (rows >> 1)).max(0);
@@ -833,7 +833,7 @@ pub(crate) unsafe extern "C" fn manager_stats_screen_build() {
 /// the screen parameters, the work text) plus the list of parameter 1 (count x 210 bytes). Without a list the routine
 /// builds it (allocation, the sort statics, parameters 1 and 2): only the original runs.
 pub(crate) unsafe extern "C" fn compare_manager_stats_screen_build() {
-    let o = original_fn::<unsafe extern "C" fn()>(IDX_MANAGER_STATS_SCREEN_BUILD);
+    let o = original_fn::<unsafe extern "C" fn()>(IDX_MANAGER_STATS_SCREEN_BUILD as u32);
     let list = get_screen_param(1);
     if list == 0 {
         // simplification: building the list allocates it (crt_realloc) and writes parameters 1 and 2: does not run
@@ -843,7 +843,7 @@ pub(crate) unsafe extern "C" fn compare_manager_stats_screen_build() {
     let n = get_screen_param(2) as i32;
     let mut extra = Vec::new();
     if n > 0 {
-        extra.push((list, n as usize * MANAGER_STATS_RECORD_SIZE));
+        extra.push((list, n as u32 * MANAGER_STATS_RECORD_SIZE));
     }
     compare_by_display_list_with("Manager Stats screen (manager_stats_screen_build)", &extra, || o(), || manager_stats_screen_build());
 }
@@ -855,7 +855,7 @@ pub(crate) unsafe extern "C" fn compare_manager_stats_screen_build() {
 /// Original: `open_retire_screen` (0x6b28b0, manager_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn open_retire_screen() {
     covered!("tel35_3 open retire");
-    exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x6b28d0usize, 0x6b2b40usize, 1, 0usize, 0);
+    exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x6b28d0u32, 0x6b2b40u32, 1, 0u32, 0);
 }
 
 /// Rule: the retire screen asks the human manager to confirm resigning his club and national jobs and retiring.
@@ -868,7 +868,7 @@ pub(crate) unsafe extern "C" fn open_retire_screen() {
 /// Yes.
 /// Original: `retire_screen_build` (0x6b28d0, manager_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn retire_screen_build() {
-    let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    let text: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     covered!("tel35_3 retire");
     let weights: [u8; 2] = [3, 1];
     let manager = tel26_slot_manager();
@@ -888,7 +888,7 @@ pub(crate) unsafe extern "C" fn retire_screen_build() {
     exe::screenmanager_add_screen_subtitle(G_SCREEN_MANAGER, JOB_TEXT, 1);
     let club = manager.club_job();
     let nation = manager.national_job();
-    let gender = |t: usize, at: usize| read_u8(t + at) as i8 as i32;
+    let gender = |t: u32, at: u32| read_u8(t + at) as i8 as i32;
     if !club.is_null() && !nation.is_null() {
         text(JOB_TEXT, 0xa15590, gender(club.addr(), 0x52), gender(club.addr(), 0x52), gender(nation.addr(), 0x52), gender(nation.addr(), 0x52), club.addr() + club::SHORT_NAME, nation.addr() + club::SHORT_NAME);
     } else if !club.is_null() {
@@ -970,7 +970,7 @@ pub(crate) unsafe extern "C" fn retire_screen_handle_action(raw: u32) -> i32 {
 /// Original: `open_holiday_screen` (0x6b2d60, manager_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn open_holiday_screen() {
     covered!("tel35_3 open holiday");
-    exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x6b2d80usize, 0x6b3440usize, 1, 0usize, 0);
+    exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x6b2d80u32, 0x6b3440u32, 1, 0u32, 0);
 }
 
 /// Rule: the holiday screen asks to confirm going on holiday and shows the holiday settings, the ones on in pale grey.
@@ -983,12 +983,12 @@ pub(crate) unsafe extern "C" fn open_holiday_screen() {
 /// (`HUMAN_MANAGER::get_holiday_option`) and grey when off, rows skipped as the table says; No and Yes.
 /// Original: `holiday_screen_build` (0x6b2d80, manager_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn holiday_screen_build() {
-    let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    let text: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     covered!("tel35_3 holiday");
     let weights: [u8; 2] = [3, 1];
     let mut tx = [0u32; 8];
-    let t = tx.as_mut_ptr() as usize;
-    exe::new_text(tx.as_mut_ptr() as *mut usize, 0usize);
+    let t = tx.as_mut_ptr() as u32;
+    exe::new_text(tx.as_mut_ptr() as *mut u32, 0u32);
     let manager = tel26_slot_manager().addr();
     manager_job_background(manager);
     exe::menubar_build(4, 0);
@@ -1011,17 +1011,17 @@ pub(crate) unsafe extern "C" fn holiday_screen_build() {
         line += skip;
         text(JOB_TEXT, label);
         exe::text_set_string(t, JOB_TEXT as *const u8);
-        exe::text_add_link(t, JOB_TEXT as *const u8, 3, link as usize);
+        exe::text_add_link(t, JOB_TEXT as *const u8, 3, link as u32);
         let current = holiday_option(option);
         let on = if value == -1 { current != 0 } else { current as i32 == value };
         let colour = if on { pale } else { tel35_colour(G_GUI_COLOUR_GREY) };
         tel35_text_draw_wrapped(t, area, 0x96, 0x2f8, &mut line, 3, colour, 2, 0);
         // Text::clear takes no stack argument (plain ret): an extra one shifted esp each row, and the
         // standalone exe read the next label from the wrong slot (crash on the holiday screen)
-        exe::text_clear(t as *mut usize);
+        exe::text_clear(t as *mut u32);
     }
     manager_no_yes(&weights);
-    exe::drop_text(tx.as_mut_ptr() as *mut usize);
+    exe::drop_text(tx.as_mut_ptr() as *mut u32);
 }
 
 /// Rule: on the holiday screen No and Yes leave with the holiday answer pending, and a setting click switches it.
@@ -1082,8 +1082,8 @@ pub(crate) unsafe extern "C" fn holiday_screen_handle_action(raw: u32) -> i32 {
 /// other statistic returns the address of a's staff record (a defect kept). A tie: the names (style 3, 200 bytes)
 /// compared (`utils_string_compare`, 1).
 /// Original: `compare_manager_stats_rows` (0x6b36f0, manager_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn compare_manager_stats_rows(a: *const usize, b: *const usize) -> i32 {
-    let (a, b) = (a as usize, b as usize);
+pub(crate) unsafe extern "C" fn compare_manager_stats_rows(a: *const u32, b: *const u32) -> i32 {
+    let (a, b) = (a as u32, b as u32);
     if a == 0 {
         return 1;
     }
@@ -1092,19 +1092,19 @@ pub(crate) unsafe extern "C" fn compare_manager_stats_rows(a: *const usize, b: *
     }
     let staff_table = read_usize(G_STAFF_TABLE);
     let id_a = read_i32(a + manager_record::OWNER);
-    let pa = Staff(staff_table.wrapping_add((id_a as u32).wrapping_mul(staff::SIZE as u32) as usize));
+    let pa = Staff(staff_table.wrapping_add((id_a as u32).wrapping_mul(staff::SIZE as u32) as u32));
     let sa = pa.non_player().addr();
     if sa == 0 {
         return 1;
     }
     let id_b = read_i32(b + manager_record::OWNER);
-    let pb = staff_table.wrapping_add((id_b as u32).wrapping_mul(staff::SIZE as u32) as usize);
+    let pb = staff_table.wrapping_add((id_b as u32).wrapping_mul(staff::SIZE as u32) as u32);
     let sb = read_usize(pb + staff::NON_PLAYER);
     if sb == 0 {
         return -1;
     }
     let nation = read_i32(MANAGER_STATS_SORT_NATION);
-    let wide = |at: usize| ((read_u32(b + at + 4) as i32 as i64) << 32 | read_u32(b + at) as i64)
+    let wide = |at: u32| ((read_u32(b + at + 4) as i32 as i64) << 32 | read_u32(b + at) as i64)
         .cmp(&((read_u32(a + at + 4) as i32 as i64) << 32 | read_u32(a + at) as i64));
     let d = match read_u8(MANAGER_STATS_SORT_STAT) {
         1 => {
@@ -1181,9 +1181,9 @@ pub(crate) unsafe extern "C" fn compare_manager_stats_rows(a: *const usize, b: *
     }
     covered!("tel35_3 manager stats name order");
     let (mut name_a, mut name_b) = ([0u8; 200], [0u8; 200]);
-    exe::database_format_staff_name(pa, name_a.as_mut_ptr() as usize, 0xc8, 3);
-    let pb = read_usize(G_STAFF_TABLE).wrapping_add((read_u32(b + manager_record::OWNER)).wrapping_mul(staff::SIZE as u32) as usize);
-    exe::database_format_staff_name(pb, name_b.as_mut_ptr() as usize, 0xc8, 3);
+    exe::database_format_staff_name(pa, name_a.as_mut_ptr() as u32, 0xc8, 3);
+    let pb = read_usize(G_STAFF_TABLE).wrapping_add((read_u32(b + manager_record::OWNER)).wrapping_mul(staff::SIZE as u32) as u32);
+    exe::database_format_staff_name(pb, name_b.as_mut_ptr() as u32, 0xc8, 3);
     exe::utils_string_compare(name_a.as_ptr(), name_b.as_ptr(), 1, 0)
 }
 
@@ -1192,8 +1192,8 @@ pub(crate) unsafe extern "C" fn compare_manager_stats_rows(a: *const usize, b: *
 /// `compare_job_information_rows(a, b)` (qsort): a null a: 1; a null b: -1; otherwise the word +8 of a minus that of
 /// b, as a signed word.
 /// Original: `compare_job_information_rows` (0x6b3be0, manager_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn compare_job_information_rows(a: *const usize, b: *const usize) -> i32 {
-    let (a, b) = (a as usize, b as usize);
+pub(crate) unsafe extern "C" fn compare_job_information_rows(a: *const u32, b: *const u32) -> i32 {
+    let (a, b) = (a as u32, b as u32);
     if a == 0 {
         return 1;
     }
@@ -1206,37 +1206,37 @@ pub(crate) unsafe extern "C" fn compare_job_information_rows(a: *const usize, b:
 /// Comparer for `open_retire_screen`.
 pub(crate) unsafe extern "C" fn compare_open_retire_screen() {
     // simplification: opening a screen does not run twice; proven in Rust mode
-    original_fn::<unsafe extern "C" fn()>(IDX_OPEN_RETIRE_SCREEN)()
+    original_fn::<unsafe extern "C" fn()>(IDX_OPEN_RETIRE_SCREEN as u32)()
 }
 
 /// Comparer for `retire_screen_build`: the screen side by side over the display list.
 pub(crate) unsafe extern "C" fn compare_retire_screen_build() {
-    let o = original_fn::<unsafe extern "C" fn()>(IDX_RETIRE_SCREEN_BUILD);
+    let o = original_fn::<unsafe extern "C" fn()>(IDX_RETIRE_SCREEN_BUILD as u32);
     compare_by_display_list_with("Retire screen (retire_screen_build)", &[], || o(), || retire_screen_build());
 }
 
 /// Comparer for `retire_screen_handle_action`.
 pub(crate) unsafe extern "C" fn compare_retire_screen_handle_action(item: u32) -> i32 {
     // simplification: the retirement and the menu bar commands do not run twice; proven in Rust mode
-    original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_RETIRE_SCREEN_HANDLE_ACTION)(item)
+    original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_RETIRE_SCREEN_HANDLE_ACTION as u32)(item)
 }
 
 /// Comparer for `open_holiday_screen`.
 pub(crate) unsafe extern "C" fn compare_open_holiday_screen() {
     // simplification: opening a screen does not run twice; proven in Rust mode
-    original_fn::<unsafe extern "C" fn()>(IDX_OPEN_HOLIDAY_SCREEN)()
+    original_fn::<unsafe extern "C" fn()>(IDX_OPEN_HOLIDAY_SCREEN as u32)()
 }
 
 /// Comparer for `holiday_screen_build`: the screen side by side over the display list.
 pub(crate) unsafe extern "C" fn compare_holiday_screen_build() {
-    let o = original_fn::<unsafe extern "C" fn()>(IDX_HOLIDAY_SCREEN_BUILD);
+    let o = original_fn::<unsafe extern "C" fn()>(IDX_HOLIDAY_SCREEN_BUILD as u32);
     compare_by_display_list_with("Holiday screen (holiday_screen_build)", &[], || o(), || holiday_screen_build());
 }
 
 /// Comparer for `holiday_screen_handle_action`.
 pub(crate) unsafe extern "C" fn compare_holiday_screen_handle_action(item: u32) -> i32 {
     // simplification: the holiday settings and the menu bar commands do not run twice; proven in Rust mode
-    original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_HOLIDAY_SCREEN_HANDLE_ACTION)(item)
+    original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_HOLIDAY_SCREEN_HANDLE_ACTION as u32)(item)
 }
 
 /// Frees the list of screen parameter 1 when there is one and clears parameters 1 and 2.
@@ -1250,13 +1250,13 @@ pub(crate) unsafe fn tel26_free_list() {
 }
 
 /// The nation id of a nation (+0).
-pub(crate) unsafe fn tel26_nation_id(n: Nation) -> usize {
-    read_u32(n.addr()) as usize
+pub(crate) unsafe fn tel26_nation_id(n: Nation) -> u32 {
+    read_u32(n.addr()) as u32
 }
 
 /// One line of the nation menu: an item of type 2 (0x2002 when it is the chosen nation, value 0, not clickable as a
 /// choice) in `area`.
-pub(crate) unsafe fn job_nation_line(d: usize, chosen: bool, value: u32, area: u32) {
+pub(crate) unsafe fn job_nation_line(d: u32, chosen: bool, value: u32, area: u32) {
     let (kind, link, v) = if chosen { (0x2002, 0, 0) } else { (2, 1, value) };
     tel26_add_item(d, [kind, 0, 0, 0, 0, 0, 0, 0x10, job_colour(JOB_COLOUR_31AA), job_colour(JOB_COLOUR_BDEC), 1, 1,
         job_colour(JOB_COLOUR_BDEA), JOB_TEXT as u32, 0, link, v, area]);
@@ -1264,12 +1264,12 @@ pub(crate) unsafe fn job_nation_line(d: usize, chosen: bool, value: u32, area: u
 
 /// Opens a "Please Confirm" screen for `club` (`open_screen` with `builder`, `handler`, 1, 0, 0; parameter 0 =
 /// the club); a null club shows the manager_screens.cpp box at `line` instead.
-pub(crate) unsafe fn manager_confirm_open(club: usize, builder: usize, handler: usize, single: u32, line: u32) {
+pub(crate) unsafe fn manager_confirm_open(club: u32, builder: u32, handler: u32, single: u32, line: u32) {
     if club == 0 {
         tel26_error_box(MANAGER_SCREENS_CPP, line);
         return;
     }
-    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, builder, handler, single, 0usize, 0) != 0 {
+    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, builder, handler, single, 0u32, 0) != 0 {
         set_screen_param(0, club);
     }
 }
@@ -1278,8 +1278,8 @@ pub(crate) unsafe fn manager_confirm_open(club: usize, builder: usize, handler: 
 /// (4, 0), the title (the human manager's name in the club's kit colours, `database_get_club_kit_colours`), the
 /// subtitle "Please Confirm", the question (`question`, with the club's name and gender char +0x37) as a text area,
 /// and a two-column area (weights 3/1) with "No" (id 1) and "Yes" (id 2).
-pub(crate) unsafe fn manager_confirm_build(club_param: u32, question: usize) {
-    let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+pub(crate) unsafe fn manager_confirm_build(club_param: u32, question: u32) {
+    let text: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     let weights: [u8; 2] = [3, 1];
     let club = Club(get_screen_param(club_param));
     exe::background_set_club_picture(club, 0, 0);
@@ -1321,14 +1321,14 @@ pub(crate) unsafe fn manager_menu_bar(raw: u32) -> i32 {
 /// heading box is drawn again with that text in font 1. The colours that ride in a register whose high word is known
 /// (the return of the previous call) are rebuilt with it (`colour_with_high_bits`); the others are zero-extended.
 pub(crate) unsafe fn manager_stats_menu(nation: i32, stat: u8, header: &mut [u8; 200]) {
-    let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
-    let txt: ManagerTextFn = core::mem::transmute(FN_SCREENMANAGER_ADD_TEXT_ITEM);
-    let caixa: ManagerBoxFn = core::mem::transmute(FN_SCREENMANAGER_ADD_BUTTON_ITEM);
-    let list: DisplayListFn = core::mem::transmute(FN_DISPLAY_ADD_AREA);
-    const BUF: usize = 0xde1f64;
+    let text: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
+    let txt: ManagerTextFn = core::mem::transmute(FN_SCREENMANAGER_ADD_TEXT_ITEM as usize);
+    let caixa: ManagerBoxFn = core::mem::transmute(FN_SCREENMANAGER_ADD_BUTTON_ITEM as usize);
+    let list: DisplayListFn = core::mem::transmute(FN_DISPLAY_ADD_AREA as usize);
+    const BUF: u32 = 0xde1f64;
     let sm = SCREEN_MANAGER;
     exe::background_set_random_picture();
-    let r = text(BUF, 0xa15324) as usize;
+    let r = text(BUF, 0xa15324) as u32;
     exe::screenmanager_add_screen_title(sm, colour_word(G_GUI_COLOUR_DARK_BLUE) as u32, colour_with_high_bits(r, G_GUI_COLOUR_PALE_GREY) as u32, BUF);
     exe::menubar_build(4, 0);
     let r = txt(sm, 100, 0x50, 0x316, 0x7d, 2, 0, 0xc, 6, colour_word(G_GUI_COLOUR_YELLOW), EMPTY_TEXT, 1);
@@ -1336,14 +1336,14 @@ pub(crate) unsafe fn manager_stats_menu(nation: i32, stat: u8, header: &mut [u8;
     let area = list(current_human_display(), 0, 0, 0, 0, 0, 0, 0, 0, 0x30, colour_word(MANAGER_STATS_MENU_COLOUR), r);
     header[0] = 0;
     if nation > -1 {
-        let n = Nation(read_usize(G_NATION_TABLE) + nation as usize * nation::SIZE);
+        let n = Nation(read_usize(G_NATION_TABLE) + nation as u32 * nation::SIZE);
         let g = (n.short_gender_name() as i8) as i32;
         text(BUF, 0xa15300, g, g, n.addr() + nation::SHORT_NAME);
     } else {
         text(BUF, 0xa152ec);
     }
     // the high word of the last register before the heading box: the strcpy count or the item index
-    let mut last = 0usize;
+    let mut last = 0u32;
     for (k, &(label, separator)) in MANAGER_STATS_MENU.iter().enumerate() {
         let k = k as u8 + 1;
         if label != 0 {
@@ -1354,13 +1354,13 @@ pub(crate) unsafe fn manager_stats_menu(nation: i32, stat: u8, header: &mut [u8;
             manager_stats_add_item(0x2002, 0x10, BUF, 0, 0, 0, area);
             last = manager_stats_copy_header(header);
         } else {
-            last = manager_stats_add_item(2, 0x10, BUF, 0, 2, k as usize, area);
+            last = manager_stats_add_item(2, 0x10, BUF, 0, 2, k as u32, area);
         }
         if separator {
             last = manager_stats_add_item(1, 0x1000010, 0, 0, 0, 0, area);
         }
     }
-    txt(sm, 0x64, 0x50, 0x316, 0x7d, 1, 0, 0xc, 6, colour_with_high_bits(last, G_GUI_COLOUR_YELLOW), header.as_ptr() as usize, 1);
+    txt(sm, 0x64, 0x50, 0x316, 0x7d, 1, 0, 0xc, 6, colour_with_high_bits(last, G_GUI_COLOUR_YELLOW), header.as_ptr() as u32, 1);
 }
 
 /// The nation filter of the Manager Stats screen: the button and its menu, "All Nations" and the selected key nations.
@@ -1378,14 +1378,14 @@ pub(crate) unsafe fn manager_stats_menu(nation: i32, stat: u8, header: &mut [u8;
 /// weight). The part area starts as an uninitialised local in the original (`edi`); it is always set before use, here
 /// 0.
 pub(crate) unsafe fn manager_stats_nation_menu(nation: i32, cols: &mut [u8; 8]) {
-    let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
-    let caixa: ManagerBoxFn = core::mem::transmute(FN_SCREENMANAGER_ADD_BUTTON_ITEM);
-    let list: DisplayListFn = core::mem::transmute(FN_DISPLAY_ADD_AREA);
+    let text: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
+    let caixa: ManagerBoxFn = core::mem::transmute(FN_SCREENMANAGER_ADD_BUTTON_ITEM as usize);
+    let list: DisplayListFn = core::mem::transmute(FN_DISPLAY_ADD_AREA as usize);
     // key_nation.cpp: key_nation_sorted_order (cdecl), NATION_MENU_SPLIT ctor / part_count / format_header /
     // in_second_part (thiscall; ret 0xc, 0, 0xc, 4), checked against the disassembly
-    let in_second_part: unsafe extern "thiscall" fn(usize, usize) -> u8 = core::mem::transmute(FN_NATION_MENU_SPLIT_IN_SECOND_PART);
-    const BUF: usize = 0xde1f64;
+    let in_second_part: unsafe extern "thiscall" fn(u32, u32) -> u8 = core::mem::transmute(FN_NATION_MENU_SPLIT_IN_SECOND_PART as usize);
+    const BUF: u32 = 0xde1f64;
     let sm = SCREEN_MANAGER;
     text(BUF, 0x9ca010);
     let r = caixa(sm, 0x6e, 0x91, 0xeb, 0xa5, 0x30, colour_word(G_GUI_COLOUR_GREY), 0xc, 1, colour_word(G_GUI_COLOUR_PALE_GREY), BUF, 0, 0);
@@ -1394,16 +1394,16 @@ pub(crate) unsafe fn manager_stats_nation_menu(nation: i32, cols: &mut [u8; 8]) 
     if nation == -1 {
         manager_stats_add_item(0x2002, 0x10, BUF, 0, 0, 0, area);
     } else {
-        manager_stats_add_item(2, 0x10, BUF, 0, 1, usize::MAX, area);
+        manager_stats_add_item(2, 0x10, BUF, 0, 1, u32::MAX, area);
     }
     manager_stats_add_item(1, 0x1000010, 0, 0, 0, 0, area);
     let order = exe::key_nation_sorted_order(1);
     let mut split = [0u8; 16];
-    let sp = split.as_mut_ptr() as usize;
+    let sp = split.as_mut_ptr() as u32;
     exe::new_nation_menu_split(sp, 0, order, 1);
-    let mut part_area = 0usize; // ponytail: uninitialised in the original, always set before use
-    for k in 0..0x23usize {
-        let e = Nation(read_usize(G_LEAGUE_TABLE + (read_i8(order + k) as isize * 0x48) as usize));
+    let mut part_area = 0u32; // ponytail: uninitialised in the original, always set before use
+    for k in 0..0x23u32 {
+        let e = Nation(read_usize(G_LEAGUE_TABLE + (read_i8(order + k) as i32 * 0x48) as u32));
         if e.is_null() || e.league_selected() & 3 == 0 {
             continue;
         }
@@ -1424,7 +1424,7 @@ pub(crate) unsafe fn manager_stats_nation_menu(nation: i32, cols: &mut [u8; 8]) 
         if id == nation {
             manager_stats_add_item(0x2002, 0x10, BUF, 0, 0, 0, part_area);
         } else {
-            manager_stats_add_item(2, 0x10, BUF, 0, 1, id as usize, part_area);
+            manager_stats_add_item(2, 0x10, BUF, 0, 1, id as u32, part_area);
         }
     }
 }
@@ -1444,12 +1444,12 @@ pub(crate) unsafe fn manager_stats_nation_menu(nation: i32, cols: &mut [u8; 8]) 
 ///
 /// Defect of the original: when `crt_realloc` fails the old block is lost (the pointer is overwritten with 0 before
 /// the check), and the screen returns after the error box without its parameters.
-pub(crate) unsafe fn manager_stats_collect(nation: i32, stat: u8, mut count: i32) -> Option<(usize, i32)> {
+pub(crate) unsafe fn manager_stats_collect(nation: i32, stat: u8, mut count: i32) -> Option<(u32, i32)> {
     let is_manager = |j: u8| j == 5 || j == 12;
-    let mut list = 0usize;
+    let mut list = 0u32;
     let mut k = 0i32;
     while k < read_i32(G_STAFF_COUNT) {
-        let s = Staff(read_usize(G_STAFF_TABLE) + k as usize * staff::SIZE);
+        let s = Staff(read_usize(G_STAFF_TABLE) + k as u32 * staff::SIZE);
         k += 1;
         if s.non_player().addr() == 0
             || !(is_manager(s.job_for_club()) || is_manager(s.job_for_nation())) {
@@ -1463,14 +1463,14 @@ pub(crate) unsafe fn manager_stats_collect(nation: i32, stat: u8, mut count: i32
             continue;
         }
         if count % 50 == 0 {
-            list = exe::crt_realloc(list, (count as usize * MANAGER_STATS_RECORD_SIZE + 0x2904) as u32);
+            list = exe::crt_realloc(list, (count as u32 * MANAGER_STATS_RECORD_SIZE + 0x2904) as u32);
             if list == 0 {
                 covered!("tel26_5 manager stats allocation error");
                 show_error_at(0xa15138, 0x1ab);
                 return None;
             }
         }
-        core::ptr::copy_nonoverlapping(rec as *const u8, (list + count as usize * MANAGER_STATS_RECORD_SIZE) as *mut u8, MANAGER_STATS_RECORD_SIZE);
+        core::ptr::copy_nonoverlapping(rec as *const u8, (list + count as u32 * MANAGER_STATS_RECORD_SIZE) as *mut u8, MANAGER_STATS_RECORD_SIZE as usize);
         count += 1;
     }
     if count != 0 {
@@ -1493,27 +1493,27 @@ pub(crate) unsafe fn manager_stats_collect(nation: i32, stat: u8, mut count: i32
 ///
 /// Defect of the original: the name goes into a 200-byte stack buffer with a size of 2000 (here a 2000-byte buffer, the
 /// same text for any real name).
-pub(crate) unsafe fn manager_stats_row(stat: u8, nation: i32, area: usize, row: i32, idx: i32, rec: usize) {
-    let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
-    let cell: ListCellFn = core::mem::transmute(FN_SCREENMANAGER_ADD_AREA_BUTTON);
-    let text_of_cell: ListCellTextFn = core::mem::transmute(FN_SCREENMANAGER_ADD_AREA_TEXT);
-    const BUF: usize = 0xde1f64;
+pub(crate) unsafe fn manager_stats_row(stat: u8, nation: i32, area: u32, row: i32, idx: i32, rec: u32) {
+    let text: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
+    let cell: ListCellFn = core::mem::transmute(FN_SCREENMANAGER_ADD_AREA_BUTTON as usize);
+    let text_of_cell: ListCellTextFn = core::mem::transmute(FN_SCREENMANAGER_ADD_AREA_TEXT as usize);
+    const BUF: u32 = 0xde1f64;
     let sm = SCREEN_MANAGER;
-    let row_ = row as usize;
-    let s = Staff(read_usize(G_STAFF_TABLE) + read_i32(rec + manager_record::OWNER) as usize * staff::SIZE);
+    let row_ = row as u32;
+    let s = Staff(read_usize(G_STAFF_TABLE) + read_i32(rec + manager_record::OWNER) as u32 * staff::SIZE);
     let ord = exe::utils_format_ordinal(idx + 1, -1);
     text_of_cell(sm, area, 0, row_, 0x30, colour_word(G_GUI_COLOUR_DARK_BLUE), 0xc, 1, colour_with_high_bits(ord, G_GUI_COLOUR_PALE_GREY), ord);
     let mut name = [0u8; 0x7d0];
-    exe::database_format_staff_name(s, name.as_mut_ptr() as usize, 0x7d0, 1);
-    format(BUF, 0x987ff0, name.as_ptr() as usize);
+    exe::database_format_staff_name(s, name.as_mut_ptr() as u32, 0x7d0, 1);
+    format(BUF, 0x987ff0, name.as_ptr() as u32);
     let human_from = read_i32(G_STAFF_COUNT) - 0x10;
     let id = read_i32(s.addr());
     let colour = if id < human_from {
-        colour_with_high_bits(human_from as usize, G_GUI_COLOUR_PALE_GREY)
+        colour_with_high_bits(human_from as u32, G_GUI_COLOUR_PALE_GREY)
     } else {
         covered!("tel26_5 manager stats human row");
-        colour_with_high_bits(id as usize, G_GUI_COLOUR_YELLOW)
+        colour_with_high_bits(id as u32, G_GUI_COLOUR_YELLOW)
     };
     cell(sm, area, 1, row_, 1, 0, 1, 3, colour, BUF, 0x7d7, s.addr());
     // column 2
@@ -1523,9 +1523,9 @@ pub(crate) unsafe fn manager_stats_row(stat: u8, nation: i32, area: usize, row: 
         _ => -1,
     };
     if job_club > -1 {
-        let club = club_at(job_club as isize).addr();
-        exe::club_get_national_team_name(club, 0usize, BUF, 0x7d0, 1, 1);
-        let hi = (job_club as usize).wrapping_mul(0x91);
+        let club = club_at(job_club as i32).addr();
+        exe::club_get_national_team_name(club, 0u32, BUF, 0x7d0, 1, 1);
+        let hi = (job_club as u32).wrapping_mul(0x91);
         cell(sm, area, 2, row_, 1, 0, 1, 2, colour_with_high_bits(hi, G_GUI_COLOUR_YELLOW), BUF, 0x7d5, club);
     } else {
         let is_manager = |j: u8| j == 5 || j == 12;
@@ -1536,15 +1536,15 @@ pub(crate) unsafe fn manager_stats_row(stat: u8, nation: i32, area: usize, row: 
         let data = if at_club && at_nation {
             covered!("tel26_5 manager stats club and nation");
             let (mut a, mut b) = ([0u8; 200], [0u8; 200]);
-            exe::club_get_national_team_name(club, 0usize, a.as_mut_ptr() as usize, 0xc8, 1, 1);
-            exe::club_get_national_team_name(national, 0usize, b.as_mut_ptr() as usize, 0xc8, 1, 1);
-            format(BUF, 0x9ce448, a.as_ptr() as usize, b.as_ptr() as usize);
+            exe::club_get_national_team_name(club, 0u32, a.as_mut_ptr() as u32, 0xc8, 1, 1);
+            exe::club_get_national_team_name(national, 0u32, b.as_mut_ptr() as u32, 0xc8, 1, 1);
+            format(BUF, 0x9ce448, a.as_ptr() as u32, b.as_ptr() as u32);
             club
         } else if at_club {
-            exe::club_get_national_team_name(club, 0usize, BUF, 0x7d0, 1, 1);
+            exe::club_get_national_team_name(club, 0u32, BUF, 0x7d0, 1, 1);
             club
         } else if at_nation {
-            exe::club_get_national_team_name(national, 0usize, BUF, 0x7d0, 1, 1);
+            exe::club_get_national_team_name(national, 0u32, BUF, 0x7d0, 1, 1);
             national
         } else {
             0
@@ -1552,7 +1552,7 @@ pub(crate) unsafe fn manager_stats_row(stat: u8, nation: i32, area: usize, row: 
         if data != 0 {
             cell(sm, area, 2, row_, 1, 0, 1, 2, colour_word(G_GUI_COLOUR_YELLOW), BUF, 0x7d5, data);
         } else {
-            let r = text(BUF, 0x9ce438) as usize;
+            let r = text(BUF, 0x9ce438) as u32;
             text_of_cell(sm, area, 2, row_, 1, 0, 1, 2, colour_with_high_bits(r, G_GUI_COLOUR_YELLOW), BUF);
         }
     }
@@ -1569,20 +1569,20 @@ pub(crate) unsafe fn manager_stats_back_next() {
 }
 
 /// A thiscall routine of the exe with one argument.
-pub(crate) unsafe fn tel35_this1(f: usize, this: usize, a: usize) -> usize {
-    let g: unsafe extern "thiscall" fn(usize, usize) -> usize = core::mem::transmute(f);
+pub(crate) unsafe fn tel35_this1(f: u32, this: u32, a: u32) -> u32 {
+    let g: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(f as usize);
     g(this, a)
 }
 
 /// A thiscall routine of the exe with two arguments.
-pub(crate) unsafe fn tel35_this2(f: usize, this: usize, a: usize, b: usize) -> usize {
-    let g: unsafe extern "thiscall" fn(usize, usize, usize) -> usize = core::mem::transmute(f);
+pub(crate) unsafe fn tel35_this2(f: u32, this: u32, a: u32, b: u32) -> u32 {
+    let g: unsafe extern "thiscall" fn(u32, u32, u32) -> u32 = core::mem::transmute(f as usize);
     g(this, a, b)
 }
 
 /// `HUMAN_MANAGER::get_holiday_option(option, 0)` (0x5fea50) of the human manager table: the option's byte.
 pub(crate) unsafe fn holiday_option(option: u32) -> u8 {
-    exe::human_manager_get_holiday_option(read_usize(G_HUMAN_MANAGER), option, 0usize)
+    exe::human_manager_get_holiday_option(read_usize(G_HUMAN_MANAGER), option, 0u32)
 }
 
 /// `HUMAN_MANAGER::set_holiday_option(option, value, 0)` (0x5feb60, thiscall, ret 0xc).
@@ -1591,7 +1591,7 @@ pub(crate) unsafe fn set_holiday_option(option: u32, value: i32) {
 }
 
 /// The background picture of the manager's screens: his club's, else his national team's, else a random one.
-pub(crate) unsafe fn manager_job_background(manager: usize) {
+pub(crate) unsafe fn manager_job_background(manager: u32) {
     let manager = Staff(manager);
     let club = manager.club_job().addr();
     let nation = manager.national_job().addr();
@@ -1607,7 +1607,7 @@ pub(crate) unsafe fn manager_job_background(manager: usize) {
 /// The No (id 1) and Yes (id 2) buttons of a manager confirm screen: the area (0x64, 0x22b)-(0x316, 0x24e), two columns
 /// with the weights `weights` (3, 1).
 pub(crate) unsafe fn manager_no_yes(weights: &[u8; 2]) {
-    let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    let text: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     let area = tel26_add_area(current_human_display(), [0x64, 0x22b, 0x316, 0x24e, 2, weights.as_ptr() as u32, 1, 0, 1, 0, u32::MAX]);
     text(JOB_TEXT, 0x98e8cc);
     tel26_area_button([area, 0, 0, 0x30, tel35_colour(G_GUI_COLOUR_GREY), 0xc, 3, tel35_colour(G_GUI_COLOUR_PALE_GREY), JOB_TEXT as u32, 1, 0]);
@@ -1617,7 +1617,7 @@ pub(crate) unsafe fn manager_no_yes(weights: &[u8; 2]) {
 
 /// The reputation and age test of the manager stats order: a reputation below `MANAGER_STATS_UNKNOWN_BELOW` counts as
 /// -1 for a person under 35 (one of the last 16 staff: with fewer than 50 games).
-pub(crate) unsafe fn manager_stats_order_reputation(row: usize, person: usize, id: i32, reputation: i16) -> i16 {
+pub(crate) unsafe fn manager_stats_order_reputation(row: u32, person: u32, id: i32, reputation: i16) -> i16 {
     let person = Staff(person);
     if reputation >= MANAGER_STATS_UNKNOWN_BELOW {
         return reputation;
@@ -1628,13 +1628,13 @@ pub(crate) unsafe fn manager_stats_order_reputation(row: usize, person: usize, i
 }
 
 /// The days since a date of a manager record (`Date::days_since`, the date at `at` by value, from `this`).
-pub(crate) unsafe fn manager_stats_days(this: usize, at: usize) -> i32 {
+pub(crate) unsafe fn manager_stats_days(this: u32, at: u32) -> i32 {
     exe::date_days_since(this, read_u32(at), read_u32(at + 4))
 }
 
 /// The win share of a manager record: 100 × wins (+0x90) / games (+0x8e) times the games (at most 100); -1 without
 /// games.
-pub(crate) unsafe fn manager_stats_win_score(row: usize) -> i32 {
+pub(crate) unsafe fn manager_stats_win_score(row: u32) -> i32 {
     let games = read_i16(row + manager_record::GAMES);
     if games == 0 {
         return -1;
@@ -1646,19 +1646,19 @@ pub(crate) unsafe fn manager_stats_win_score(row: usize) -> i32 {
 
 /// One item of the current human's `Display` with the menu colours (0xae31aa, yellow, black, all three short fields of
 /// the widget, passed zero-extended).
-pub(crate) unsafe fn manager_stats_add_item(kind: usize, style: usize, text: usize, a: usize, b: usize, c: usize, area: usize) -> usize {
-    let row: DisplayLineFn = core::mem::transmute(FN_DISPLAY_ADD_ITEM);
+pub(crate) unsafe fn manager_stats_add_item(kind: u32, style: u32, text: u32, a: u32, b: u32, c: u32, area: u32) -> u32 {
+    let row: DisplayLineFn = core::mem::transmute(FN_DISPLAY_ADD_ITEM as usize);
     row(current_human_display(), kind, 0, 0, 0, 0, 0, 0, style, colour_word(MANAGER_STATS_MENU_COLOUR),
         colour_word(G_GUI_COLOUR_YELLOW), 1, 1, colour_word(G_GUI_COLOUR_BLACK), text, a, b, c, area)
 }
 
 /// Copies the text after the first character of the work text (`0xde1f64` + 1) into `header`, as the original's
 /// inline strcpy does, and returns the byte count it copied (the original leaves it in `eax`).
-pub(crate) unsafe fn manager_stats_copy_header(header: &mut [u8; 200]) -> usize {
+pub(crate) unsafe fn manager_stats_copy_header(header: &mut [u8; 200]) -> u32 {
     let mut i = 0;
     loop {
         let b = read_u8(0xde1f65 + i);
-        header[i] = b;
+        header[i as usize] = b;
         i += 1;
         if b == 0 {
             return i;
@@ -1678,21 +1678,21 @@ pub(crate) unsafe fn manager_stats_copy_header(header: &mut [u8; 200]) -> usize 
 /// 9 awards, 11 bought, 12 sold. 10 "P<games>/W<wins>" ("-" with no game). 13 and 14 the biggest purchase and sale fee,
 /// 15 and 16 the purchases and sales totals ("-" when zero; the totals are 64-bit, but only their low dword is
 /// shown: defect of the original). Any other statistic: "???".
-pub(crate) unsafe fn manager_stats_stat_text(stat: u8, nation: i32, s: usize, rec: usize) {
+pub(crate) unsafe fn manager_stats_stat_text(stat: u8, nation: i32, s: u32, rec: u32) {
     let s = Staff(s);
-    let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
-    const BUF: usize = 0xde1f64;
-    const DASH: usize = 0x98ba0c;
+    let text: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
+    const BUF: u32 = 0xde1f64;
+    const DASH: u32 = 0x98ba0c;
     let number = |v: i32| {
         format(BUF, 0x98c11c, v);
     };
-    let days = |end: usize, start: usize| {
+    let days = |end: u32, start: u32| {
         let d = exe::date_days_since(end, read_u32(start), read_u32(start + 4));
         text(BUF, 0xa14fa4, d);
     };
     let human_from = read_i32(G_STAFF_COUNT) - 0x10;
-    let i16_ = |o: usize| read_i16(rec + o) as i32;
+    let i16_ = |o: u32| read_i16(rec + o) as i32;
     match stat {
         1 => {
             let np = s.non_player().addr();
@@ -1747,33 +1747,33 @@ pub(crate) unsafe fn manager_stats_stat_text(stat: u8, nation: i32, s: usize, re
 pub(crate) unsafe fn manager_stats_money(fee: i64) {
     // fix (DEFEITOS_DO_ORIGINAL 0x6b0366, 0x6b0399): the original put only the low dword of the 64-bit totals in the Cash
     let mut cash = 0u32;
-    cash_set_wide(&mut cash as *mut u32 as usize, fee);
+    cash_set_wide(&mut cash as *mut u32 as u32, fee);
     let amount = exe::cash_get_display_amount(&cash, 5);
-    exe::cash_format_money(0xde1f64usize, 0x7d0, amount, 5);
+    exe::cash_format_money(0xde1f64u32, 0x7d0, amount, 5);
 }
 
-pub(crate) const MANAGER_SCREENS_CPP: usize = 0xa15138;
+pub(crate) const MANAGER_SCREENS_CPP: u32 = 0xa15138;
 
 /// The colour word at 0xae31aa (no name yet), pushed as the first colour of every Manager Stats menu entry.
-pub(crate) const MANAGER_STATS_MENU_COLOUR: usize = 0xae31aa;
+pub(crate) const MANAGER_STATS_MENU_COLOUR: u32 = 0xae31aa;
 
 /// The colour word at 0xae3192 (no name yet), the cell colour of the statistic column.
-pub(crate) const MANAGER_STATS_CELL_COLOUR: usize = 0xae3192;
+pub(crate) const MANAGER_STATS_CELL_COLOUR: u32 = 0xae3192;
 
 /// The size of one manager record copied into the screen's list (`manager_record`, 210 bytes).
-pub(crate) const MANAGER_STATS_RECORD_SIZE: usize = 0xd2;
+pub(crate) const MANAGER_STATS_RECORD_SIZE: u32 = 0xd2;
 
 /// The qsort comparer of the list (0x6b36f0, still in the original) and the two statics it reads: the nation filter
 /// (i32) and the chosen statistic (byte).
-pub(crate) const MANAGER_STATS_SORT_COMPARER: usize = 0x6b36f0;
+pub(crate) const MANAGER_STATS_SORT_COMPARER: u32 = 0x6b36f0;
 
-pub(crate) const MANAGER_STATS_SORT_NATION: usize = 0xa14f54;
+pub(crate) const MANAGER_STATS_SORT_NATION: u32 = 0xa14f54;
 
-pub(crate) const MANAGER_STATS_SORT_STAT: usize = 0xa14f58;
+pub(crate) const MANAGER_STATS_SORT_STAT: u32 = 0xa14f58;
 
 /// The menu entries of the statistic button, in order (statistic 1..16): the text (each starting with a space) and
 /// whether a separator follows it.
-pub(crate) const MANAGER_STATS_MENU: [(usize, bool); 16] = [
+pub(crate) const MANAGER_STATS_MENU: [(u32, bool); 16] = [
     (0, false), // 1: " World Reputation" or " Reputation in <nation>", written before the loop
     (0xa152dc, true), // " Manager Points"
     (0xa152c4, false), // " Period at Current Club"
@@ -1796,7 +1796,7 @@ pub(crate) const MANAGER_STATS_MENU: [(usize, bool); 16] = [
 /// each text, from the top).
 pub(crate) const MANAGER_STATS_UNKNOWN_BELOW: i16 = 0xea6;
 
-pub(crate) const MANAGER_STATS_REPUTATION_BANDS: [(i16, usize); 7] = [
+pub(crate) const MANAGER_STATS_REPUTATION_BANDS: [(i16, u32); 7] = [
     (0x251c, 0xa150dc), // "World Class"
     (0x2134, 0xa150b4), // "Superb"
     (0x1d4c, 0xa15088), // "Very Good"
@@ -1808,7 +1808,7 @@ pub(crate) const MANAGER_STATS_REPUTATION_BANDS: [(i16, usize); 7] = [
 
 /// The holiday settings, in order: the text, the link value, the (option, value) whose match lights the line, the rows
 /// to skip before it. A value of -1 lights the line when the option is not 0.
-pub(crate) const HOLIDAY_SETTINGS: [(usize, u32, (u32, i32), i32); 7] = [
+pub(crate) const HOLIDAY_SETTINGS: [(u32, u32, (u32, i32), i32); 7] = [
     (0xa156c8, 0, (0, 1), 2), // "Reject all offers for players"
     (0xa156a0, 1, (0, 2), 1), // "Reject all offers below asking price"
     (0xa15688, 2, (4, 1), 1), // "Do not buy any players"

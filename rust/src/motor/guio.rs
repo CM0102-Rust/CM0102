@@ -8,9 +8,9 @@ use super::*;
 /// (dwords), the area (word) and the text entry target (dword).
 /// Original: `Guio::get_fields` (0x5ee4a0, Guio.cpp, thiscall, ret 0x4c).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn guio_get_fields(item: usize, flags: usize, x1: usize, y1: usize, x2: usize, y2: usize, f20: usize, row: usize,
-    style: usize, colour: usize, highlight: usize, f3c: usize, font: usize, text_colour: usize, text: usize, max_length: usize, id: usize,
-    f48: usize, area: usize, target: usize) {
+pub(crate) unsafe extern "thiscall" fn guio_get_fields(item: u32, flags: u32, x1: u32, y1: u32, x2: u32, y2: u32, f20: u32, row: u32,
+    style: u32, colour: u32, highlight: u32, f3c: u32, font: u32, text_colour: u32, text: u32, max_length: u32, id: u32,
+    f48: u32, area: u32, target: u32) {
     use display_item as d;
     use guio_fields as g;
     for (out, field) in [(flags, d::FLAGS), (x1, d::X1), (y1, d::Y1), (x2, d::X2), (y2, d::Y2), (f20, 0x20), (row, d::ROW), (style, d::STYLE)] {
@@ -35,12 +35,12 @@ pub(crate) unsafe extern "thiscall" fn guio_get_fields(item: usize, flags: usize
 
 /// Comparer for `guio_get_fields`: side by side over the 19 outputs.
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn compare_guio_get_fields(item: usize, flags: usize, x1: usize, y1: usize, x2: usize, y2: usize, f20: usize, row: usize,
-    style: usize, colour: usize, highlight: usize, f3c: usize, font: usize, text_colour: usize, text: usize, max_length: usize, id: usize,
-    f48: usize, area: usize, target: usize) {
-    type F = unsafe extern "thiscall" fn(usize, usize, usize, usize, usize, usize, usize, usize, usize, usize, usize, usize, usize, usize, usize, usize,
-        usize, usize, usize, usize);
-    let o = original_fn::<F>(IDX_GUIO_GET_FIELDS);
+pub(crate) unsafe extern "thiscall" fn compare_guio_get_fields(item: u32, flags: u32, x1: u32, y1: u32, x2: u32, y2: u32, f20: u32, row: u32,
+    style: u32, colour: u32, highlight: u32, f3c: u32, font: u32, text_colour: u32, text: u32, max_length: u32, id: u32,
+    f48: u32, area: u32, target: u32) {
+    type F = unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32,
+        u32, u32, u32, u32);
+    let o = original_fn::<F>(IDX_GUIO_GET_FIELDS as u32);
     let outs = [(flags, 4), (x1, 4), (y1, 4), (x2, 4), (y2, 4), (f20, 4), (row, 4), (style, 4), (colour, 2), (highlight, 2), (f3c, 4), (font, 2),
         (text_colour, 2), (text, 4), (max_length, 4), (id, 4), (f48, 4), (area, 2), (target, 4)];
     let (_, _, equal, mo, mr) = crate::comparison::side_by_side_light(&outs,
@@ -54,7 +54,7 @@ pub(crate) unsafe extern "thiscall" fn compare_guio_get_fields(item: usize, flag
 /// `display_item::HIGHLIGHTED` = 1 and `HOVER_TIME` = the tick (0xb67a08); when `guio_highlight_shows`, `guio_redraw`;
 /// in an area (`AREA` ≠ −1) the area's `display_area::HIGHLIGHTED_ITEM` = the widget's index.
 /// Original: `Guio::highlight_on` (0x5eec20, Guio.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn guio_highlight_on(item: usize) {
+pub(crate) unsafe extern "thiscall" fn guio_highlight_on(item: u32) {
     use display_item as d;
     write_u32(item + d::HIGHLIGHTED, 1);
     write_u32(item + d::HOVER_TIME, read_u32(0xb67a08));
@@ -68,9 +68,9 @@ pub(crate) unsafe extern "thiscall" fn guio_highlight_on(item: usize) {
 }
 
 /// Comparer for `guio_highlight_on`.
-pub(crate) unsafe extern "thiscall" fn compare_guio_highlight_on(item: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_guio_highlight_on(item: u32) {
     use display_item as d;
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_GUIO_HIGHLIGHT_ON)(item);
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_GUIO_HIGHLIGHT_ON as u32)(item);
     let area = read_i16(item + d::AREA);
     let ok = read_u32(item + d::HIGHLIGHTED) == 1 && read_u32(item + d::HOVER_TIME) == read_u32(0xb67a08)
         && (area == -1 || read_u16(guio_area(item, area) + display_area::HIGHLIGHTED_ITEM) == read_u16(item + guio_fields::INDEX));
@@ -83,7 +83,7 @@ pub(crate) unsafe extern "thiscall" fn compare_guio_highlight_on(item: usize) {
 /// `display_item::HIGHLIGHTED` = 0 and `HOVER_TIME` = the tick; when `guio_highlight_shows`, `guio_redraw`; in an area
 /// whose `display_area::HIGHLIGHTED_ITEM` is the widget's index, it goes to −1.
 /// Original: `Guio::highlight_off` (0x5eecb0, Guio.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn guio_highlight_off(item: usize) {
+pub(crate) unsafe extern "thiscall" fn guio_highlight_off(item: u32) {
     use display_item as d;
     write_u32(item + d::HIGHLIGHTED, 0);
     write_u32(item + d::HOVER_TIME, read_u32(0xb67a08));
@@ -100,11 +100,11 @@ pub(crate) unsafe extern "thiscall" fn guio_highlight_off(item: usize) {
 }
 
 /// Comparer for `guio_highlight_off`.
-pub(crate) unsafe extern "thiscall" fn compare_guio_highlight_off(item: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_guio_highlight_off(item: u32) {
     use display_item as d;
     let area = read_i16(item + d::AREA);
     let was = area != -1 && read_u16(guio_area(item, area) + display_area::HIGHLIGHTED_ITEM) == read_u16(item + guio_fields::INDEX);
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_GUIO_HIGHLIGHT_OFF)(item);
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_GUIO_HIGHLIGHT_OFF as u32)(item);
     let ok = read_u32(item + d::HIGHLIGHTED) == 0 && read_u32(item + d::HOVER_TIME) == read_u32(0xb67a08)
         && (!was || read_i16(guio_area(item, area) + display_area::HIGHLIGHTED_ITEM) == -1);
     SCOREBOARD.record(ok, || format!("guio_highlight_off({:#x}): highlighted {} area {}", item, read_u32(item + d::HIGHLIGHTED), area));
@@ -117,7 +117,7 @@ pub(crate) unsafe extern "thiscall" fn compare_guio_highlight_off(item: usize) {
 /// copies it there too. With `refresh` and the current slot's `Display` live (`DISPLAY_LIVE_REDRAW`): the saved
 /// background is put back and freed (`BACK_IMAGE` = 0), `Guio::draw(item, 0)` and the rectangle shown.
 /// Original: `Guio::set_text_and_refresh` (0x5eed50, Guio.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn guio_set_text_and_refresh(item: usize, text: usize, refresh: u32) {
+pub(crate) unsafe extern "thiscall" fn guio_set_text_and_refresh(item: u32, text: u32, refresh: u32) {
     use display_item as d;
     if text == 0 {
         return show_error_at(0x9cdc60, 0x22f); // Guio.cpp
@@ -144,15 +144,15 @@ pub(crate) unsafe extern "thiscall" fn guio_set_text_and_refresh(item: usize, te
 }
 
 /// Comparer for `guio_set_text_and_refresh`.
-pub(crate) unsafe extern "thiscall" fn compare_guio_set_text_and_refresh(item: usize, text: usize, refresh: u32) {
+pub(crate) unsafe extern "thiscall" fn compare_guio_set_text_and_refresh(item: u32, text: u32, refresh: u32) {
     use display_item as d;
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32)>(IDX_GUIO_SET_TEXT_AND_REFRESH);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_GUIO_SET_TEXT_AND_REFRESH as u32);
     if text == 0 {
         return o(item, text, refresh);
     }
-    let expected = core::slice::from_raw_parts(text as *const u8, c_string_len(text)).to_vec();
+    let expected = core::slice::from_raw_parts(text as *const u8, c_string_len(text) as usize).to_vec();
     o(item, text, refresh);
-    let same = |p: usize| c_string_len(p) == expected.len() && core::slice::from_raw_parts(p as *const u8, expected.len()) == &expected[..];
+    let same = |p: u32| c_string_len(p) == (expected.len() as u32) && core::slice::from_raw_parts(p as *const u8, expected.len()) == &expected[..];
     let target = read_usize(item + guio_fields::ENTRY_TARGET);
     let ok = same(item + d::TEXT) && (read_u32(item + d::FLAGS) & 8 == 0 || target == 0 || same(target));
     SCOREBOARD.record(ok, || format!("guio_set_text_and_refresh({:#x}): text {:?}", item, String::from_utf8_lossy(&expected)));
@@ -161,7 +161,7 @@ pub(crate) unsafe extern "thiscall" fn compare_guio_set_text_and_refresh(item: u
 /// Rule: a widget's images are freed: the saved background (`display_item::BACK_IMAGE`, `exe::gui_free_image`) and the
 /// cached text image (`guio_drop_text_image`), each pointer going to 0.
 /// Original: `Guio::free_images` (0x5eef00, Guio.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn guio_free_images(item: usize) {
+pub(crate) unsafe extern "thiscall" fn guio_free_images(item: u32) {
     let back = read_usize(item + display_item::BACK_IMAGE);
     if back != 0 {
         exe::gui_free_image(back);
@@ -174,8 +174,8 @@ pub(crate) unsafe extern "thiscall" fn guio_free_images(item: usize) {
 }
 
 /// Comparer for `guio_free_images`.
-pub(crate) unsafe extern "thiscall" fn compare_guio_free_images(item: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_GUIO_FREE_IMAGES)(item);
+pub(crate) unsafe extern "thiscall" fn compare_guio_free_images(item: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_GUIO_FREE_IMAGES as u32)(item);
     let (back, image) = (read_usize(item + display_item::BACK_IMAGE), read_usize(item + guio_fields::TEXT_IMAGE));
     SCOREBOARD.record(back == 0 && image == 0, || format!("guio_free_images({:#x}): back {:#x} image {:#x}", item, back, image));
 }
@@ -189,9 +189,9 @@ pub(crate) unsafe extern "thiscall" fn compare_guio_free_images(item: usize) {
 /// original: with more than one colour chosen, every one of them gets the last one split (the text colour, else the
 /// highlight colour). With the "no format" flag (0xaebe0c) the split writes nothing and the conversion gives 0.
 /// Original: `Guio::convert_colours_pixel_format` (0x5eef80, Guio.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn guio_convert_colours_pixel_format(item: usize, to_565: u32, which: u32) {
+pub(crate) unsafe extern "thiscall" fn guio_convert_colours_pixel_format(item: u32, to_565: u32, which: u32) {
     use guio_fields as g;
-    let split: unsafe extern "C" fn(u32, *mut u32, *mut u32, *mut u32, *const u32) = core::mem::transmute(FN_GUI_COLOUR_TO_RGB);
+    let split: unsafe extern "C" fn(u32, *mut u32, *mut u32, *mut u32, *const u32) = core::mem::transmute(FN_GUI_COLOUR_TO_RGB as usize);
     let mut format = [0u32; 7];
     format[4..].copy_from_slice(&if to_565 != 0 { [0xf800, 0x7e0, 0x1f] } else { [0x7c00, 0x3e0, 0x1f] });
     // simplification: the original's channel locals start as leftovers; they only matter with the "no format" flag,
@@ -211,9 +211,9 @@ pub(crate) unsafe extern "thiscall" fn guio_convert_colours_pixel_format(item: u
 }
 
 /// Comparer for `guio_convert_colours_pixel_format`: side by side over the three colours.
-pub(crate) unsafe extern "thiscall" fn compare_guio_convert_colours_pixel_format(item: usize, to_565: u32, which: u32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32)>(IDX_GUIO_CONVERT_COLOURS_PIXEL_FORMAT);
-    let (_, _, equal, mo, mr) = crate::comparison::side_by_side_light(&[(item + guio_fields::COLOUR, 8)], || o(item, to_565, which),
+pub(crate) unsafe extern "thiscall" fn compare_guio_convert_colours_pixel_format(item: u32, to_565: u32, which: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_GUIO_CONVERT_COLOURS_PIXEL_FORMAT as u32);
+    let (_, _, equal, mo, mr) = crate::comparison::side_by_side_light(&[((item + guio_fields::COLOUR) as usize as u32, 8)], || o(item, to_565, which),
         || guio_convert_colours_pixel_format(item, to_565, which));
     SCOREBOARD.record(equal, || format!("guio_convert_colours_pixel_format({:#x}, {}, {}): differences in {:?}", item, to_565, which, first_differences(&mo, &mr)));
 }
@@ -235,8 +235,8 @@ pub(crate) unsafe extern "thiscall" fn compare_guio_convert_colours_pixel_format
 /// for a text entry (flag 8) with one, else 0; a text entry with flag 0x10 has its cursor at the end of the text.
 /// Original: `Guio::init` (0x5ee150, Guio.cpp, thiscall, ret 0x54).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn guio_init(item: usize, areas: usize, items: usize, index: u32, flags: u32, x1: i32, y1: i32, x2: i32, y2: i32,
-    column: i32, row: i32, style: u32, colour: u32, highlight: u32, field_10: u32, font: u32, text_colour: u32, text: usize, max_length: u32,
+pub(crate) unsafe extern "thiscall" fn guio_init(item: u32, areas: u32, items: u32, index: u32, flags: u32, x1: i32, y1: i32, x2: i32, y2: i32,
+    column: i32, row: i32, style: u32, colour: u32, highlight: u32, field_10: u32, font: u32, text_colour: u32, text: u32, max_length: u32,
     id: u32, field_16: u32, area: u32) {
     use display_item as d;
     use guio_area_fields as af;
@@ -263,12 +263,12 @@ pub(crate) unsafe extern "thiscall" fn guio_init(item: usize, areas: usize, item
         y2 = last_y;
     }
     let a = area as i16;
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
     if a != -1 && read_i16(guio_area_of(item, a) + af::INDENT_MODE) != -1 {
         covered!("tel38_7 area item");
         let ar = guio_area_of(item, a);
         format(item + d::TEXT, GUIO_INDENT_FORMAT, if text == 0 { STR_EMPTY } else { text });
-        let width = (exe::font_text_width(font as usize, (item + d::TEXT) as *const u8) + 0xf).max(0x7d);
+        let width = (exe::font_text_width(font as u32, (item + d::TEXT) as *const u8) + 0xf).max(0x7d);
         if width > read_i32(ar + af::X2) {
             write_i32(ar + af::X2, width);
         }
@@ -283,12 +283,12 @@ pub(crate) unsafe extern "thiscall" fn guio_init(item: usize, areas: usize, item
                 if w >= read_i16(ar + af::ITEM_LIST_COUNT) {
                     break;
                 }
-                let k = read_i16(ar + af::ITEM_LIST + w as usize * 2);
+                let k = read_i16(ar + af::ITEM_LIST + w as u32 * 2);
                 write_i16(ar + display_area::WALK, w + 1);
                 if k == -1 {
                     break;
                 }
-                last = read_i32((items as isize + k as isize * display_list::ITEM_SIZE as isize) as usize + m::COLUMN);
+                last = read_i32((items as i32 + k as i32 * display_list::ITEM_SIZE as i32) as u32 + m::COLUMN);
             }
             column = (last + 1) % columns as i32; // tel38_7: the column after the last item's
         }
@@ -342,16 +342,16 @@ pub(crate) unsafe extern "thiscall" fn guio_init(item: usize, areas: usize, item
 
 /// Comparer for `guio_init`: side by side over the widget and, for an area item, its area.
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn compare_guio_init(item: usize, areas: usize, items: usize, index: u32, flags: u32, x1: i32, y1: i32, x2: i32,
-    y2: i32, column: i32, row: i32, style: u32, colour: u32, highlight: u32, field_10: u32, font: u32, text_colour: u32, text: usize,
+pub(crate) unsafe extern "thiscall" fn compare_guio_init(item: u32, areas: u32, items: u32, index: u32, flags: u32, x1: i32, y1: i32, x2: i32,
+    y2: i32, column: i32, row: i32, style: u32, colour: u32, highlight: u32, field_10: u32, font: u32, text_colour: u32, text: u32,
     max_length: u32, id: u32, field_16: u32, area: u32) {
-    type F = unsafe extern "thiscall" fn(usize, usize, usize, u32, u32, i32, i32, i32, i32, i32, i32, u32, u32, u32, u32, u32, u32, usize, u32, u32,
+    type F = unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, i32, i32, i32, i32, i32, i32, u32, u32, u32, u32, u32, u32, u32, u32, u32,
         u32, u32);
-    let o = original_fn::<F>(IDX_GUIO_INIT);
+    let o = original_fn::<F>(IDX_GUIO_INIT as u32);
     let mut regions = vec![(item, display_list::ITEM_SIZE)];
     let a = area as i16;
     if (0..0xf9).contains(&a) {
-        regions.push(((areas as isize + a as isize * display_list::AREA_SIZE as isize) as usize, display_list::AREA_SIZE));
+        regions.push(((areas as i32 + a as i32 * display_list::AREA_SIZE as i32) as u32, display_list::AREA_SIZE));
     }
     let (_, _, equal, mo, mr) = crate::comparison::side_by_side(&regions,
         || o(item, areas, items, index, flags, x1, y1, x2, y2, column, row, style, colour, highlight, field_10, font, text_colour, text, max_length, id,
@@ -379,7 +379,7 @@ pub(crate) unsafe extern "thiscall" fn compare_guio_init(item: usize, areas: usi
 /// its first byte 1 while drawn; the text box (`gui_draw_text_box`: the rectangle pressed, field 10, the font, the
 /// text colour, the text, the cursor), then the byte 1 comes back.
 /// Original: `Guio::draw` (0x5ee590, Guio.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn guio_draw(item: usize, refresh: u32) {
+pub(crate) unsafe extern "thiscall" fn guio_draw(item: u32, refresh: u32) {
     use display_item as d;
     use guio_fields as g;
     use guio_more as m;
@@ -392,7 +392,7 @@ pub(crate) unsafe extern "thiscall" fn guio_draw(item: usize, refresh: u32) {
         write_usize(item + d::BACK_IMAGE, 0);
     }
     if read_u8(item + d::STYLE) & 0x10 == 0 && read_usize(item + d::BACK_IMAGE) == 0 {
-        let image = exe::gui_save_screen_image(read_i32(item + d::X1), read_i32(item + d::Y1), read_i32(item + d::X2), read_i32(item + d::Y2), 0usize);
+        let image = exe::gui_save_screen_image(read_i32(item + d::X1), read_i32(item + d::Y1), read_i32(item + d::X2), read_i32(item + d::Y2), 0u32);
         write_usize(item + d::BACK_IMAGE, image);
     }
     if read_u32(item + d::FLAGS) & 0x400 != 0 && read_usize(item + g::TEXT_IMAGE) == 0 {
@@ -488,33 +488,33 @@ pub(crate) unsafe extern "thiscall" fn guio_draw(item: usize, refresh: u32) {
 }
 
 /// Comparer for `guio_draw`.
-pub(crate) unsafe extern "thiscall" fn compare_guio_draw(item: usize, refresh: u32) {
+pub(crate) unsafe extern "thiscall" fn compare_guio_draw(item: u32, refresh: u32) {
     let text = core::slice::from_raw_parts((item + display_item::TEXT) as *const u8, 0x100).to_vec();
-    original_fn::<unsafe extern "thiscall" fn(usize, u32)>(IDX_GUIO_DRAW)(item, refresh);
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_GUIO_DRAW as u32)(item, refresh);
     let after = core::slice::from_raw_parts((item + display_item::TEXT) as *const u8, 0x100);
     let odd = read_u32(item + guio_more::ODD_ROW);
     SCOREBOARD.record(odd == 0 && after == &text[..], || format!("guio_draw({:#x}): odd row {} text changed {}", item, odd, after != &text[..]));
 }
 
 /// `restore_background(x, y, image)` (0x5e3fd0, cdecl): puts back the screen under a widget.
-pub(crate) unsafe fn gui_restore_background(x: u32, y: u32, image: usize) {
+pub(crate) unsafe fn gui_restore_background(x: u32, y: u32, image: u32) {
     exe::gui_restore_screen_image((x) as u32 as i32, (y) as u32 as i32, image);
 }
 
 /// `update_screen_rect(x1, y1, x2, y2)` (0x5e2eb0, cdecl): shows a rectangle of the back buffer.
-pub(crate) unsafe fn gui_update_rect(item: usize) {
+pub(crate) unsafe fn gui_update_rect(item: u32) {
     use display_item as d;
     exe::graphics_flip_rect(read_u32(item + d::X1), read_u32(item + d::Y1), read_u32(item + d::X2), read_u32(item + d::Y2));
 }
 
 /// Area `a` of a widget's Display (the widget keeps the area table's address at +0).
-pub(crate) unsafe fn guio_area(item: usize, a: i16) -> usize {
-    (read_usize(item) as isize + a as isize * display_list::AREA_SIZE as isize) as usize
+pub(crate) unsafe fn guio_area(item: u32, a: i16) -> u32 {
+    (read_usize(item) as i32 + a as i32 * display_list::AREA_SIZE as i32) as u32
 }
 
 /// The redraw shared by the highlight routines and `guio_set_text_and_refresh`: the saved background back
 /// (`gui_restore_background`, when there is one), `Guio::draw(item, 0)` and the rectangle shown.
-pub(crate) unsafe fn guio_redraw(item: usize) {
+pub(crate) unsafe fn guio_redraw(item: u32) {
     use display_item as d;
     let back = read_usize(item + d::BACK_IMAGE);
     if back != 0 {
@@ -526,7 +526,7 @@ pub(crate) unsafe fn guio_redraw(item: usize) {
 
 /// Whether a highlight change redraws the widget: a style with 0x30 (the bits that show the highlight), unless the
 /// widget has flag 4 and the same colour and highlight colour.
-pub(crate) unsafe fn guio_highlight_shows(item: usize) -> bool {
+pub(crate) unsafe fn guio_highlight_shows(item: u32) -> bool {
     use guio_fields as g;
     if read_u8(item + display_item::STYLE) & 0x30 == 0 {
         return false;
@@ -535,7 +535,7 @@ pub(crate) unsafe fn guio_highlight_shows(item: usize) -> bool {
 }
 
 /// Whether two C strings are equal (the original's inline strcmp).
-pub(crate) unsafe fn guio_same_c_string(a: usize, b: usize) -> bool {
+pub(crate) unsafe fn guio_same_c_string(a: u32, b: u32) -> bool {
     let mut i = 0;
     loop {
         let c = read_u8(a + i);
@@ -551,7 +551,7 @@ pub(crate) unsafe fn guio_same_c_string(a: usize, b: usize) -> bool {
 
 /// Frees a widget's cached text image (`guio_fields::TEXT_IMAGE`): when its text is the shared image's name, only the
 /// shared count goes down; otherwise `exe::gui_free_image`. The pointer goes to 0.
-pub(crate) unsafe fn guio_drop_text_image(item: usize) {
+pub(crate) unsafe fn guio_drop_text_image(item: u32) {
     let image = read_usize(item + guio_fields::TEXT_IMAGE);
     if guio_same_c_string(GUIO_SHARED_IMAGE_NAME, item + display_item::TEXT) {
         write_i16(GUIO_SHARED_IMAGE_COUNT, read_i16(GUIO_SHARED_IMAGE_COUNT).wrapping_sub(1));
@@ -562,18 +562,18 @@ pub(crate) unsafe fn guio_drop_text_image(item: usize) {
 }
 
 /// Area `a` of a widget's area table (`guio_more::AREAS`).
-pub(crate) unsafe fn guio_area_of(item: usize, a: i16) -> usize {
-    (read_usize(item + guio_more::AREAS) as isize + a as isize * display_list::AREA_SIZE as isize) as usize
+pub(crate) unsafe fn guio_area_of(item: u32, a: i16) -> u32 {
+    (read_usize(item + guio_more::AREAS) as i32 + a as i32 * display_list::AREA_SIZE as i32) as u32
 }
 
 /// `gui_draw_glyph(x, y, colour, glyph)` (0x5e3ce0, cdecl): a one-colour glyph on the back buffer.
-pub(crate) unsafe fn guio_glyph(x: i32, y: i32, colour: u32, glyph: usize) {
+pub(crate) unsafe fn guio_glyph(x: i32, y: i32, colour: u32, glyph: u32) {
     exe::gui_draw_glyph(x, y, colour, glyph);
 }
 
 /// `gui_draw_text_box(x1, y1, x2, y2, flags, font, colour, text, caret)` (0x5e6d80, cdecl): word-wrapped text.
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe fn guio_text_box(x1: i32, y1: i32, x2: i32, y2: i32, flags: u32, font: u32, colour: u32, text: usize, caret: i32) {
+pub(crate) unsafe fn guio_text_box(x1: i32, y1: i32, x2: i32, y2: i32, flags: u32, font: u32, colour: u32, text: u32, caret: i32) {
     exe::gui_draw_text_box(x1, y1, x2, y2, flags, font, colour, text, caret);
 }
 
@@ -584,7 +584,7 @@ pub(crate) fn guio_centre(lo: i32, hi: i32, size: i32) -> i32 {
 
 /// A popup arrow at the widget's right edge (`at_left`: its left edge) when it has a text, otherwise centred; centred
 /// in height; `dx`, `dy` = the pressed offset.
-pub(crate) unsafe fn guio_popup_arrow(item: usize, glyph: usize, at_left: bool, dx: i32, dy: i32, colour: u32) {
+pub(crate) unsafe fn guio_popup_arrow(item: u32, glyph: u32, at_left: bool, dx: i32, dy: i32, colour: u32) {
     use display_item as d;
     let (w, h) = (read_u8(glyph) as i32, read_u8(glyph + 1) as i32);
     let (x1, x2) = (read_i32(item + d::X1), read_i32(item + d::X2));
@@ -599,14 +599,14 @@ pub(crate) unsafe fn guio_popup_arrow(item: usize, glyph: usize, at_left: bool, 
 /// One of the marks of flags 0x4000, 0x20000 and 0x40000: with the symbol font (`G_FONT_MODE` ≠ −1) the symbol `code`
 /// as a text box (flags 0x48, font 0, the text colour) over the widget less 4 at the right; otherwise `glyph` at the
 /// right edge in `colour`.
-pub(crate) unsafe fn guio_mark(item: usize, code: u32, glyph: usize, colour: u32, dx: i32, dy: i32) {
+pub(crate) unsafe fn guio_mark(item: u32, code: u32, glyph: u32, colour: u32, dx: i32, dy: i32) {
     use display_item as d;
     let (x1, y1, x2, y2) = (read_i32(item + d::X1), read_i32(item + d::Y1), read_i32(item + d::X2), read_i32(item + d::Y2));
     if read_i32(G_FONT_MODE) != -1 {
         let mut symbol = [0u8; 4];
-        let format: unsafe extern "C" fn(*mut u8, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+        let format: unsafe extern "C" fn(*mut u8, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
         format(symbol.as_mut_ptr(), 0x99ec1c, code);
-        guio_text_box(x1 + dx, y1 + dy, x2 + dx - 4, y2 + dy, 0x48, 0, read_u16(item + guio_fields::TEXT_COLOUR) as u32, symbol.as_ptr() as usize, -1);
+        guio_text_box(x1 + dx, y1 + dy, x2 + dx - 4, y2 + dy, 0x48, 0, read_u16(item + guio_fields::TEXT_COLOUR) as u32, symbol.as_ptr() as u32, -1);
     } else {
         let (w, h) = (read_u8(glyph) as i32, read_u8(glyph + 1) as i32);
         guio_glyph(x2 - w + dx - 4, guio_centre(y1, y2, h) + dy, colour, glyph);
@@ -614,42 +614,42 @@ pub(crate) unsafe fn guio_mark(item: usize, code: u32, glyph: usize, colour: u32
 }
 
 /// The arrow colour: `G_GUI_COLOUR_BLACK`, or `G_GUI_COLOUR_PALE_GREY` on a widget of that colour.
-pub(crate) unsafe fn guio_arrow_colour(item: usize) -> u32 {
+pub(crate) unsafe fn guio_arrow_colour(item: u32) -> u32 {
     let black = read_u16(G_GUI_COLOUR_BLACK);
     (if read_u16(item + guio_fields::COLOUR) == black { read_u16(G_GUI_COLOUR_PALE_GREY) } else { black }) as u32
 }
 
 /// The shared text image's name (a widget whose text is this name shares the image and only counts it down) and its
 /// count (word) [inference].
-pub(crate) const GUIO_SHARED_IMAGE_NAME: usize = 0xae2920;
+pub(crate) const GUIO_SHARED_IMAGE_NAME: u32 = 0xae2920;
 
-pub(crate) const GUIO_SHARED_IMAGE_COUNT: usize = 0xae291c;
+pub(crate) const GUIO_SHARED_IMAGE_COUNT: u32 = 0xae291c;
 
-pub(crate) const DISPLAY_LIVE_REDRAW: usize = 0x12f545;
+pub(crate) const DISPLAY_LIVE_REDRAW: u32 = 0x12f545;
 
 /// The shared text image (`Guio::draw` loads a picture named by a widget's text once and lends it to the next widget
 /// with the same text).
-pub(crate) const GUIO_SHARED_IMAGE: usize = 0xae2a24;
+pub(crate) const GUIO_SHARED_IMAGE: u32 = 0xae2a24;
 
 /// "     %s" (the five-space indent of an area item's text).
-pub(crate) const GUIO_INDENT_FORMAT: usize = 0x9cdc58;
+pub(crate) const GUIO_INDENT_FORMAT: u32 = 0x9cdc58;
 
 /// The popup arrows and the marks a widget can carry: each glyph starts with its width and height (bytes).
-pub(crate) const GLYPH_POPUP_ABOVE: usize = 0x9cd6bc;
+pub(crate) const GLYPH_POPUP_ABOVE: u32 = 0x9cd6bc;
 
-pub(crate) const GLYPH_POPUP_BELOW: usize = 0x9cd6dc;
+pub(crate) const GLYPH_POPUP_BELOW: u32 = 0x9cd6dc;
 
-pub(crate) const GLYPH_POPUP_LEFT: usize = 0x9cd67c;
+pub(crate) const GLYPH_POPUP_LEFT: u32 = 0x9cd67c;
 
-pub(crate) const GLYPH_POPUP_RIGHT: usize = 0x9cd69c;
+pub(crate) const GLYPH_POPUP_RIGHT: u32 = 0x9cd69c;
 
-pub(crate) const GLYPH_FLAG_2000: usize = 0x9cd6fc;
+pub(crate) const GLYPH_FLAG_2000: u32 = 0x9cd6fc;
 
-pub(crate) const GLYPH_FLAG_4000: usize = 0x9cd730;
+pub(crate) const GLYPH_FLAG_4000: u32 = 0x9cd730;
 
-pub(crate) const GLYPH_FLAG_20000: usize = 0x9cd774;
+pub(crate) const GLYPH_FLAG_20000: u32 = 0x9cd774;
 
-pub(crate) const GLYPH_FLAG_40000: usize = 0x9cd7bc;
+pub(crate) const GLYPH_FLAG_40000: u32 = 0x9cd7bc;
 
 /// The "draw nothing" colour for the arrows (`G_GUI_COLOUR_BLACK`) and the colour of the marks drawn as glyphs.
-pub(crate) const GUIO_MARK_COLOUR: usize = 0xaebdd4;
+pub(crate) const GUIO_MARK_COLOUR: u32 = 0xaebdd4;

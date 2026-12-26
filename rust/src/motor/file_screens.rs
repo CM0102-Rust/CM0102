@@ -19,15 +19,15 @@ use super::*;
 /// `G_GAME_PLAY_TIME_LAST_STAMP`; `G_GAME_PLAY_TIME_LAST_STAMP` = time()) and +0xf70 the time().
 /// Original: `build_save_game_summary` (0x591f80, file_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn build_save_game_summary(summary: *mut u8) {
-    let format: unsafe extern "C" fn(*mut u8, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
-    let translate: unsafe extern "C" fn(*mut u8, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    let format: unsafe extern "C" fn(*mut u8, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
+    let translate: unsafe extern "C" fn(*mut u8, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     let mut nation = [0u8; 100];
     *summary = 0;
     *summary.add(0x3e8) = 0;
     for (bit, target) in [(2u8, summary), (1u8, summary.add(0x3e8))] {
         let mut first = true;
-        for i in 0..0x23usize {
-            let n = Nation(*((G_LEAGUE_TABLE + i * 0x48) as *const usize));
+        for i in 0..0x23u32 {
+            let n = Nation(*((G_LEAGUE_TABLE + i * 0x48) as *const u32));
             if n.is_null() || n.league_selected() & bit == 0 {
                 continue;
             }
@@ -44,15 +44,15 @@ pub(crate) unsafe extern "C" fn build_save_game_summary(summary: *mut u8) {
         }
     }
     let how_many = *(G_STAFF_COUNT as *const i32);
-    let table = *(G_STAFF_TABLE as *const usize);
+    let table = *(G_STAFF_TABLE as *const u32);
     for i in 0..0x10i32 {
-        let club_txt = summary.add(0x820 + 0x78 * i as usize);
-        let p = Staff(table.wrapping_add((how_many - i - 1).wrapping_mul(staff::SIZE as i32) as usize));
+        let club_txt = summary.add((0x820 + 0x78 * i as u32) as usize);
+        let p = Staff(table.wrapping_add((how_many - i - 1).wrapping_mul(staff::SIZE as i32) as u32));
         if p.classification() != 1 {
             *club_txt.sub(0x3c) = 0;
             continue;
         }
-        exe::database_format_staff_name(p, (club_txt.sub(0x3c)) as *mut u8 as usize, 200, 1);
+        exe::database_format_staff_name(p, (club_txt.sub(0x3c)) as *mut u8 as u32, 200, 1);
         let club = p.club_job();
         let nation_of = p.national_job();
         if !club.is_null() && !nation_of.is_null() {
@@ -66,7 +66,7 @@ pub(crate) unsafe extern "C" fn build_save_game_summary(summary: *mut u8) {
         }
     }
     let mut copy = [0u8; 8];
-    exe::date_operator_3d(summary as usize + save_summary::GAME_DATE, (copy.as_mut_ptr()) as usize, G_CURRENT_DATE);
+    exe::date_operator_3d(summary as u32 + save_summary::GAME_DATE, (copy.as_mut_ptr()) as u32, G_CURRENT_DATE);
     copy_text(summary.add(0x7d0), exe::utils_get_version_string());
     let mut now = 0i32;
     let t = exe::at_946ebb(&mut now);
@@ -92,13 +92,13 @@ pub(crate) unsafe extern "C" fn build_save_game_summary(summary: *mut u8) {
 /// cancel, 0x12 info.
 /// Original: `open_file_dialog` (0x58f500, file_screens.cpp, cdecl).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "C" fn open_file_dialog(title: usize, subtitle: usize, mode: u32, directory: usize, extension: usize, name: usize,
-    filter: usize, colour_1: u32, colour_2: u32, command: u32, directories: u32, fixed: u32, no_cancel: u32, info: u32) {
+pub(crate) unsafe extern "C" fn open_file_dialog(title: u32, subtitle: u32, mode: u32, directory: u32, extension: u32, name: u32,
+    filter: u32, colour_1: u32, colour_2: u32, command: u32, directories: u32, fixed: u32, no_cancel: u32, info: u32) {
     if title == 0 || subtitle == 0 || directory == 0 {
         file_screens_error_box(0x83);
         return;
     }
-    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x58f7c0usize, 0x58ff80usize, 1, 0usize, 0) == 0 {
+    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x58f7c0u32, 0x58ff80u32, 1, 0u32, 0) == 0 {
         return;
     }
     covered!("tel27_2 file box opened");
@@ -114,10 +114,10 @@ pub(crate) unsafe extern "C" fn open_file_dialog(title: usize, subtitle: usize, 
     }
     let result = exe::crt_operator_new(0x104);
     write_u8(result, 0);
-    let set = |k: u32, v: usize, copy: u32| exe::screenmanager_set_screen_param(G_SCREEN_MANAGER, k, v, copy);
+    let set = |k: u32, v: u32, copy: u32| exe::screenmanager_set_screen_param(G_SCREEN_MANAGER, k, v, copy);
     set(FILE_DIALOG_TITLE, title, 1);
     set(FILE_DIALOG_SUBTITLE, subtitle, 1);
-    set(FILE_DIALOG_MODE, mode as usize, 0);
+    set(FILE_DIALOG_MODE, mode as u32, 0);
     set(FILE_DIALOG_DIRECTORY, directory, 0);
     set(FILE_DIALOG_EXTENSION, extension, (extension != 0) as u32);
     set(FILE_DIALOG_FILTER, filter, 0);
@@ -125,40 +125,40 @@ pub(crate) unsafe extern "C" fn open_file_dialog(title: usize, subtitle: usize, 
     set(FILE_DIALOG_FILE_NAME, file_name, 0);
     set(FILE_DIALOG_RESULT, result, 0);
     set(FILE_DIALOG_QUESTION, 0, 0);
-    set(FILE_DIALOG_COLOUR_1, colour_1 as i16 as isize as usize, 0);
-    set(FILE_DIALOG_COLOUR_2, colour_2 as i16 as isize as usize, 0);
-    set(FILE_DIALOG_COMMAND, command as usize, 0);
-    set(FILE_DIALOG_DIRECTORIES, directories as usize, 0);
+    set(FILE_DIALOG_COLOUR_1, colour_1 as i16 as i32 as u32, 0);
+    set(FILE_DIALOG_COLOUR_2, colour_2 as i16 as i32 as u32, 0);
+    set(FILE_DIALOG_COMMAND, command as u32, 0);
+    set(FILE_DIALOG_DIRECTORIES, directories as u32, 0);
     set(FILE_DIALOG_SCROLL_ROW, 0, 0);
     set(FILE_DIALOG_LIST_AREA, 0, 0);
-    set(FILE_DIALOG_FIXED_DIRECTORY, fixed as usize, 0);
-    set(FILE_DIALOG_NO_CANCEL, no_cancel as usize, 0);
-    set(FILE_DIALOG_INFO, info as usize, 0);
+    set(FILE_DIALOG_FIXED_DIRECTORY, fixed as u32, 0);
+    set(FILE_DIALOG_NO_CANCEL, no_cancel as u32, 0);
+    set(FILE_DIALOG_INFO, info as u32, 0);
 }
 
 /// Comparer for `open_file_dialog`: only the original runs (it opens a screen); when a new file box opened, the plain
 /// parameters against the plan and the strings and buffers by content.
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "C" fn compare_open_file_dialog(title: usize, subtitle: usize, mode: u32, directory: usize, extension: usize, name: usize,
-    filter: usize, colour_1: u32, colour_2: u32, command: u32, directories: u32, fixed: u32, no_cancel: u32, info: u32) {
+pub(crate) unsafe extern "C" fn compare_open_file_dialog(title: u32, subtitle: u32, mode: u32, directory: u32, extension: u32, name: u32,
+    filter: u32, colour_1: u32, colour_2: u32, command: u32, directories: u32, fixed: u32, no_cancel: u32, info: u32) {
     let before = screen_nodes_built_by(0x58f7c0);
     let dir_text: Vec<u8> = file_c_string(directory).into_iter().take(0x103).collect();
     let name_text: Vec<u8> = if mode == 1 && name != 0 { file_c_string(name).into_iter().take(0xff).collect() } else { Vec::new() };
     let strings = [file_c_string(title), file_c_string(subtitle), file_c_string(extension)];
-    original_fn::<unsafe extern "C" fn(usize, usize, u32, usize, usize, usize, usize, u32, u32, u32, u32, u32, u32, u32)>(IDX_OPEN_FILE_DIALOG)(
+    original_fn::<unsafe extern "C" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32)>(IDX_OPEN_FILE_DIALOG as u32)(
         title, subtitle, mode, directory, extension, name, filter, colour_1, colour_2, command, directories, fixed, no_cancel, info);
     if title == 0 || subtitle == 0 || directory == 0 || !screen_newly_opened(&before, 0x58f7c0) {
         return;
     }
-    let plain = [(2u32, mode as usize), (3, directory), (5, filter), (9, 0), (0xa, colour_1 as i16 as isize as usize),
-        (0xb, colour_2 as i16 as isize as usize), (0xc, command as usize), (0xd, directories as usize), (0xe, 0), (0xf, 0),
-        (0x10, fixed as usize), (0x11, no_cancel as usize), (0x12, info as usize)];
+    let plain = [(2u32, mode as u32), (3, directory), (5, filter), (9, 0), (0xa, colour_1 as i16 as i32 as u32),
+        (0xb, colour_2 as i16 as i32 as u32), (0xc, command as u32), (0xd, directories as u32), (0xe, 0), (0xf, 0),
+        (0x10, fixed as u32), (0x11, no_cancel as u32), (0x12, info as u32)];
     let plain_ok = plain.iter().all(|&(k, v)| get_screen_param(k) == v);
     let got_strings = [file_c_string(get_screen_param(0)), file_c_string(get_screen_param(1)), file_c_string(get_screen_param(4))];
     let buffers_ok = file_c_string(get_screen_param(6)) == dir_text && file_c_string(get_screen_param(7)) == name_text
         && file_c_string(get_screen_param(8)).is_empty() && (extension != 0) == (get_screen_param(4) != 0);
     SCOREBOARD.record(plain_ok && buffers_ok && got_strings == strings, || {
-        let got: Vec<usize> = (0..0x13).map(|k| get_screen_param(k)).collect();
+        let got: Vec<u32> = (0..0x13).map(|k| get_screen_param(k)).collect();
         format!("file box (open): params {:x?}, strings and buffers {}", got, if buffers_ok { "equal" } else { "differ" })
     });
 }
@@ -214,28 +214,28 @@ pub(crate) unsafe extern "C" fn file_dialog_build() {
     let list = tel26_add_area(current_human_display(), [0xbe, 0xea, 0x2bc, 0x1fe, 1, 0, 6, 0, 1, 0, u32::MAX]);
     let mut pattern = [0u8; 0x104];
     let mut found = [0u8; 0x200];
-    let fd = found.as_mut_ptr() as usize;
-    exe::crt_makepath(pattern.as_mut_ptr(), 0usize, directory, 0x989ad8usize, extension);
+    let fd = found.as_mut_ptr() as u32;
+    exe::crt_makepath(pattern.as_mut_ptr(), 0u32, directory, 0x989ad8u32, extension);
     let mut row: u32 = 0;
-    if exe::file_find_first(pattern.as_ptr() as usize, fd, if directories != 0 { 0x10 } else { 0 }) == 0 {
+    if exe::file_find_first(pattern.as_ptr() as u32, fd, if directories != 0 { 0x10 } else { 0 }) == 0 {
         loop {
             let name = fd + FILE_FIND_NAME;
             let mut colour = None;
             if directories != 0 {
                 if read_u32(fd + FILE_FIND_ATTRIBUTES) & 0x10 != 0 && file_c_string(name) != b"." && file_c_string(name) != b".." {
-                    exe::crt_strtok(name, 0usize, 0usize, pattern.as_mut_ptr(), core::ptr::null_mut());
+                    exe::crt_strtok(name, 0u32, 0u32, pattern.as_mut_ptr(), core::ptr::null_mut());
                     colour = Some(job_colour(JOB_COLOUR_3184));
                 }
             } else {
-                exe::crt_makepath(pattern.as_mut_ptr(), 0usize, directory, name, 0usize);
+                exe::crt_makepath(pattern.as_mut_ptr(), 0u32, directory, name, 0u32);
                 let flags = if filter != 0 {
-                    let f: unsafe extern "C" fn(*const u8) -> u32 = core::mem::transmute(filter);
+                    let f: unsafe extern "C" fn(*const u8) -> u32 = core::mem::transmute(filter as usize);
                     f(pattern.as_ptr())
                 } else {
                     1
                 };
                 if flags & 1 != 0 {
-                    exe::crt_strtok(name, 0usize, 0usize, pattern.as_mut_ptr(), core::ptr::null_mut());
+                    exe::crt_strtok(name, 0u32, 0u32, pattern.as_mut_ptr(), core::ptr::null_mut());
                     colour = Some(if flags & 4 != 0 {
                         job_colour(JOB_COLOUR_317E)
                     } else if flags & 8 != 0 {
@@ -261,9 +261,9 @@ pub(crate) unsafe extern "C" fn file_dialog_build() {
     }
     let scroll = get_screen_param(FILE_DIALOG_SCROLL_ROW);
     if list as u16 != 0xffff {
-        exe::area_set_scroll_row(current_human_display() + 4 + (list as i16 as isize as usize).wrapping_mul(0xbf1), scroll);
+        exe::area_set_scroll_row(current_human_display() + 4 + (list as i16 as i32 as u32).wrapping_mul(0xbf1), scroll);
     }
-    exe::screenmanager_set_screen_param(G_SCREEN_MANAGER, FILE_DIALOG_LIST_AREA, list as i16 as isize as usize, 0);
+    exe::screenmanager_set_screen_param(G_SCREEN_MANAGER, FILE_DIALOG_LIST_AREA, list as i16 as i32 as u32, 0);
     let cancel_column = |buttons: u32| {
         comp_lang_format()(JOB_TEXT, 0x98a1a0);
         if no_cancel == 0 {
@@ -291,7 +291,7 @@ pub(crate) unsafe extern "C" fn file_dialog_build() {
 
 /// Comparer for `file_dialog_build`: side by side over the display list (the directory is read twice).
 pub(crate) unsafe extern "C" fn compare_file_dialog_build() {
-    let o = original_fn::<unsafe extern "C" fn()>(IDX_FILE_DIALOG_BUILD);
+    let o = original_fn::<unsafe extern "C" fn()>(IDX_FILE_DIALOG_BUILD as u32);
     compare_match_screen_build("file box", &[], || o(), || file_dialog_build());
 }
 
@@ -421,7 +421,7 @@ pub(crate) unsafe extern "C" fn file_dialog_input(widget: u32) -> i32 {
 /// and the file name and the answer, for the clicks that only copy text (no box answered: a file of the list, or a
 /// typed directory that exists or is empty); the rest (boxes, files, freeing, leaving, the menu bar) only the original.
 pub(crate) unsafe extern "C" fn compare_file_dialog_input(widget: u32) -> i32 {
-    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_FILE_DIALOG_INPUT);
+    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_FILE_DIALOG_INPUT as u32);
     let item = widget as i16;
     let id = tel26_item_id(item);
     let directory = get_screen_param(FILE_DIALOG_DIRECTORY);
@@ -459,19 +459,19 @@ pub(crate) unsafe extern "C" fn create_save_file_summary_screen() {
     }
     let weights: [u8; 2] = [2, 5];
     let mut summary = vec![0u8; 0xf74];
-    let summary = summary.as_mut_ptr() as usize;
+    let summary = summary.as_mut_ptr() as u32;
     exe::date_date_54a110(summary + save_summary::GAME_DATE);
-    let mut text = [0usize; 2];
-    exe::new_text(text.as_mut_ptr(), 0usize);
+    let mut text = [0u32; 2];
+    exe::new_text(text.as_mut_ptr(), 0u32);
     let path = get_screen_param(0);
-    let mut z = exe::zopen(path, 0x9c7b84usize, 0, 0x15, 4);
+    let mut z = exe::zopen(path, 0x9c7b84u32, 0, 0x15, 4);
     if z == 0 {
         file_load_error_box(0x493, 0x9c80a8);
         exe::drop_text(text.as_mut_ptr());
         return;
     }
     let mut version: i32 = 0;
-    if exe::zread(&mut version as *mut i32 as usize, 4, 1, z) != 1 {
+    if exe::zread(&mut version as *mut i32 as u32, 4, 1, z) != 1 {
         file_load_error_box(0x49a, 0x9c8058);
         exe::zclose(&mut z);
         exe::drop_text(text.as_mut_ptr());
@@ -489,7 +489,7 @@ pub(crate) unsafe extern "C" fn create_save_file_summary_screen() {
     }
     covered!("tel27_2 save game info");
     exe::zclose(&mut z);
-    exe::background_set_picture(0usize);
+    exe::background_set_picture(0u32);
     let (width, height) = (exe_immediate(0x590f2b as *const i32) as u32, exe_immediate(0x590f23 as *const i32) as u32);
     tel26_add_area(current_human_display(), [0, 0, width, height, 1, 0, 1, 0, 2, 0, u32::MAX]);
     let green = exe::graphics_rgb_to_pixel(0, 0x38, 0, 0);
@@ -500,16 +500,16 @@ pub(crate) unsafe extern "C" fn create_save_file_summary_screen() {
     comp_lang_format()(JOB_TEXT, 0x990f7c);
     tel26_area_button([ok, 0, 0, 0x30, job_colour(JOB_COLOUR_317E), 0xc, 3, job_colour(JOB_COLOUR_3184), JOB_TEXT as u32, 1, 0]);
     let (mut left, mut top, mut right, mut bottom) = (0i32, 0i32, 0i32, 0i32);
-    let pitch: unsafe extern "C" fn(i32, i32, i32, i32, *mut i32, *mut i32, *mut i32, *mut i32, u32, i32, u32) -> u32 = core::mem::transmute(FN_DRAW_PITCH);
+    let pitch: unsafe extern "C" fn(i32, i32, i32, i32, *mut i32, *mut i32, *mut i32, *mut i32, u32, i32, u32) -> u32 = core::mem::transmute(FN_DRAW_PITCH as usize);
     pitch(0x8c, 0xaf, 0x2e8, 0x1b7, &mut left, &mut top, &mut right, &mut bottom, 1, ok as i32, 0x4080_0000);
     let area = tel26_add_area(current_human_display(), [0x91, 0xb9, 0x2e3, 0x1b2, 2, weights.as_ptr() as u32, 0xc, 0, 1, 0, u32::MAX]);
     let x = (594.0f64 / ((weights[0] as f64 + weights[1] as f64) / weights[0] as f64) + 146.0) as i32;
     let mut row: i32 = 0;
-    let label = |row: i32, format: usize| {
+    let label = |row: i32, format: u32| {
         comp_lang_format()(JOB_TEXT, format);
         tel26_area_text([area, 0, row as u32, 1, 0, 1, 2, job_colour(JOB_COLOUR_3184), JOB_TEXT as u32]);
     };
-    let value = |row: i32, text: usize| tel26_area_text([area, 1, row as u32, 1, 0, 1, 2, job_colour(JOB_COLOUR_BDEC), text as u32]);
+    let value = |row: i32, text: u32| tel26_area_text([area, 1, row as u32, 1, 0, 1, 2, job_colour(JOB_COLOUR_BDEC), text as u32]);
     label(row, 0x9c7ff0);
     value(row, path);
     row += 1;
@@ -538,10 +538,10 @@ pub(crate) unsafe extern "C" fn create_save_file_summary_screen() {
         value(row, JOB_TEXT);
         row += 1;
     }
-    let wrapped = |row: &mut i32, nations: usize| {
+    let wrapped = |row: &mut i32, nations: u32| {
         comp_lang_format()(JOB_TEXT, nations);
-        exe::text_set_string(text.as_ptr() as usize, JOB_TEXT as *const u8);
-        exe::text_draw_wrapped(text.as_ptr() as usize, area, x, 0x2e3, row, 2, job_colour(JOB_COLOUR_BDEC), 0, 0);
+        exe::text_set_string(text.as_ptr() as u32, JOB_TEXT as *const u8);
+        exe::text_draw_wrapped(text.as_ptr() as u32, area, x, 0x2e3, row, 2, job_colour(JOB_COLOUR_BDEC), 0, 0);
         *row += 1;
     };
     label(row, 0x9c7d2c);
@@ -551,7 +551,7 @@ pub(crate) unsafe extern "C" fn create_save_file_summary_screen() {
         wrapped(&mut row, summary + save_summary::BACKGROUND_LEAGUES);
     }
     label(row, 0x9c7d0c);
-    for i in 0..0x10usize {
+    for i in 0..0x10u32 {
         let manager = summary + save_summary::MANAGERS + i * 0x78;
         if read_u8(manager) == 0 {
             continue;
@@ -570,7 +570,7 @@ pub(crate) unsafe extern "C" fn create_save_file_summary_screen() {
 /// Comparer for `create_save_file_summary_screen`: side by side over the display list and the colour made once (the
 /// save is read twice).
 pub(crate) unsafe extern "C" fn compare_create_save_file_summary_screen() {
-    let o = original_fn::<unsafe extern "C" fn()>(IDX_CREATE_SAVE_FILE_SUMMARY_SCREEN);
+    let o = original_fn::<unsafe extern "C" fn()>(IDX_CREATE_SAVE_FILE_SUMMARY_SCREEN as u32);
     compare_match_screen_build("save game info", &[(0xae2a34, 4)], || o(), || create_save_file_summary_screen());
 }
 
@@ -584,7 +584,7 @@ pub(crate) unsafe extern "C" fn save_game_info_input(widget: u32) -> i32 {
 
 /// Comparer for `save_game_info_input`: the answer side by side (it writes nothing).
 pub(crate) unsafe extern "C" fn compare_save_game_info_input(widget: u32) -> i32 {
-    let ro = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_SAVE_GAME_INFO_INPUT)(widget);
+    let ro = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_SAVE_GAME_INFO_INPUT as u32)(widget);
     let rr = save_game_info_input(widget);
     SCOREBOARD.record(ro == rr, || format!("save game info (click): answer {} x {}", ro, rr));
     ro
@@ -597,32 +597,32 @@ pub(crate) unsafe extern "C" fn compare_save_game_info_input(widget: u32) -> i32
 /// parameters 0..2 the three strings (copied), 3 yes/no, 4 and 5 the colours' low words sign-extended, 6 no Text, 7
 /// the command.
 /// Original: `confirm_push` (0x591840, file_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn confirm_push(title: usize, heading: usize, message: usize, yes_in_the: u32, colour_1: u32, colour_2: u32, command: u32) {
+pub(crate) unsafe extern "C" fn confirm_push(title: u32, heading: u32, message: u32, yes_in_the: u32, colour_1: u32, colour_2: u32, command: u32) {
     if title == 0 || heading == 0 || message == 0 {
         file_screens_error_box(0x5e2);
         return;
     }
-    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x591b70usize, 0x591dc0usize, 1, 0usize, 0) == 0 {
+    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x591b70u32, 0x591dc0u32, 1, 0u32, 0) == 0 {
         return;
     }
     covered!("tel27_2 confirmation box");
-    let set = |k: u32, v: usize, copy: u32| exe::screenmanager_set_screen_param(G_SCREEN_MANAGER, k, v, copy);
+    let set = |k: u32, v: u32, copy: u32| exe::screenmanager_set_screen_param(G_SCREEN_MANAGER, k, v, copy);
     set(CONFIRM_TITLE, title, 1);
     set(CONFIRM_HEADING, heading, 1);
     set(CONFIRM_MESSAGE, message, 1);
-    set(CONFIRM_YES_NO, yes_in_the as usize, 0);
-    set(CONFIRM_COLOUR_1, colour_1 as i16 as isize as usize, 0);
-    set(CONFIRM_COLOUR_2, colour_2 as i16 as isize as usize, 0);
+    set(CONFIRM_YES_NO, yes_in_the as u32, 0);
+    set(CONFIRM_COLOUR_1, colour_1 as i16 as i32 as u32, 0);
+    set(CONFIRM_COLOUR_2, colour_2 as i16 as i32 as u32, 0);
     set(CONFIRM_TEXT, 0, 0);
-    set(CONFIRM_COMMAND, command as usize, 0);
+    set(CONFIRM_COMMAND, command as u32, 0);
 }
 
 /// Comparer for `confirm_push`: only the original runs (it opens a screen); when a new box opened, its parameters
 /// against the plan.
-pub(crate) unsafe extern "C" fn compare_confirm_push(title: usize, heading: usize, message: usize, yes_in_the: u32, colour_1: u32, colour_2: u32, command: u32) {
+pub(crate) unsafe extern "C" fn compare_confirm_push(title: u32, heading: u32, message: u32, yes_in_the: u32, colour_1: u32, colour_2: u32, command: u32) {
     let before = screen_nodes_built_by(0x591b70);
     let strings = [file_c_string(title), file_c_string(heading), file_c_string(message)];
-    original_fn::<unsafe extern "C" fn(usize, usize, usize, u32, u32, u32, u32)>(IDX_CONFIRM_PUSH)(title, heading, message, yes_in_the, colour_1, colour_2, command);
+    original_fn::<unsafe extern "C" fn(u32, u32, u32, u32, u32, u32, u32)>(IDX_CONFIRM_PUSH as u32)(title, heading, message, yes_in_the, colour_1, colour_2, command);
     if title != 0 && heading != 0 && message != 0 && screen_newly_opened(&before, 0x591b70) {
         compare_confirm_opened("confirmation box (open)", &strings, yes_in_the, colour_1, colour_2, Some(0), command);
     }
@@ -635,7 +635,7 @@ pub(crate) unsafe extern "C" fn compare_confirm_push(title: usize, heading: usiz
 /// `confirm_push`; when it opens the parameters as there with no message (2 = 0) and the copy in 6.
 /// Defect of the original: when the screen does not open, the copy is never freed.
 /// Original: `confirm_push_text_object` (0x5919b0, file_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn confirm_push_text_object(title: usize, heading: usize, text: usize, yes_in_the: u32, colour_1: u32, colour_2: u32, command: u32) {
+pub(crate) unsafe extern "C" fn confirm_push_text_object(title: u32, heading: u32, text: u32, yes_in_the: u32, colour_1: u32, colour_2: u32, command: u32) {
     if title == 0 || heading == 0 || text == 0 {
         file_screens_error_box(0x611);
         return;
@@ -646,27 +646,27 @@ pub(crate) unsafe extern "C" fn confirm_push_text_object(title: usize, heading: 
     } else {
         0
     };
-    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x591b70usize, 0x591dc0usize, 1, 0usize, 0) == 0 {
+    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x591b70u32, 0x591dc0u32, 1, 0u32, 0) == 0 {
         return;
     }
     covered!("tel27_2 confirmation box with a text");
-    let set = |k: u32, v: usize, copy: u32| exe::screenmanager_set_screen_param(G_SCREEN_MANAGER, k, v, copy);
+    let set = |k: u32, v: u32, copy: u32| exe::screenmanager_set_screen_param(G_SCREEN_MANAGER, k, v, copy);
     set(CONFIRM_TITLE, title, 1);
     set(CONFIRM_HEADING, heading, 1);
     set(CONFIRM_MESSAGE, 0, 0);
-    set(CONFIRM_YES_NO, yes_in_the as usize, 0);
-    set(CONFIRM_COLOUR_1, colour_1 as i16 as isize as usize, 0);
-    set(CONFIRM_COLOUR_2, colour_2 as i16 as isize as usize, 0);
+    set(CONFIRM_YES_NO, yes_in_the as u32, 0);
+    set(CONFIRM_COLOUR_1, colour_1 as i16 as i32 as u32, 0);
+    set(CONFIRM_COLOUR_2, colour_2 as i16 as i32 as u32, 0);
     set(CONFIRM_TEXT, copy, 0);
-    set(CONFIRM_COMMAND, command as usize, 0);
+    set(CONFIRM_COMMAND, command as u32, 0);
 }
 
 /// Comparer for `confirm_push_text_object`: only the original runs (it opens a screen and allocates the copy); when a
 /// new box opened, its parameters against the plan (the copy any non-null one).
-pub(crate) unsafe extern "C" fn compare_confirm_push_text_object(title: usize, heading: usize, text: usize, yes_in_the: u32, colour_1: u32, colour_2: u32, command: u32) {
+pub(crate) unsafe extern "C" fn compare_confirm_push_text_object(title: u32, heading: u32, text: u32, yes_in_the: u32, colour_1: u32, colour_2: u32, command: u32) {
     let before = screen_nodes_built_by(0x591b70);
     let strings = [file_c_string(title), file_c_string(heading), Vec::new()];
-    original_fn::<unsafe extern "C" fn(usize, usize, usize, u32, u32, u32, u32)>(IDX_CONFIRM_PUSH_TEXT_OBJECT)(title, heading, text, yes_in_the, colour_1, colour_2, command);
+    original_fn::<unsafe extern "C" fn(u32, u32, u32, u32, u32, u32, u32)>(IDX_CONFIRM_PUSH_TEXT_OBJECT as u32)(title, heading, text, yes_in_the, colour_1, colour_2, command);
     if title != 0 && heading != 0 && text != 0 && screen_newly_opened(&before, 0x591b70) {
         compare_confirm_opened("confirmation box with a text (open)", &strings, yes_in_the, colour_1, colour_2, None, command);
     }
@@ -716,7 +716,7 @@ pub(crate) unsafe extern "C" fn confirm_build() {
 
 /// Comparer for `confirm_build`: side by side over the display list.
 pub(crate) unsafe extern "C" fn compare_confirm_build() {
-    let o = original_fn::<unsafe extern "C" fn()>(IDX_CONFIRM_BUILD);
+    let o = original_fn::<unsafe extern "C" fn()>(IDX_CONFIRM_BUILD as u32);
     compare_match_screen_build("confirmation box", &[], || o(), || confirm_build());
 }
 
@@ -756,7 +756,7 @@ pub(crate) unsafe extern "C" fn confirm_input(widget: u32) -> i32 {
     if get_screen_param(CONFIRM_TEXT) != 0 {
         let text = get_screen_param(CONFIRM_TEXT);
         if text != 0 {
-            exe::drop_text(text as *mut usize);
+            exe::drop_text(text as *mut u32);
             exe::crt_operator_delete(text);
         }
         set_screen_param(CONFIRM_TEXT, 0);
@@ -769,7 +769,7 @@ pub(crate) unsafe extern "C" fn confirm_input(widget: u32) -> i32 {
 /// Comparer for `confirm_input`: only the original runs (it frees the Text); for an answer, the pending command, its
 /// argument, the Text parameter and the answer are checked against the plan afterwards.
 pub(crate) unsafe extern "C" fn compare_confirm_input(widget: u32) -> i32 {
-    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_CONFIRM_INPUT);
+    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_CONFIRM_INPUT as u32);
     let mut answer = tel26_item_id(widget as i16) as i16 as i32;
     if answer == 0 {
         answer = match read_i8(DISPLAY_KEY_CHAR) {
@@ -792,7 +792,7 @@ pub(crate) unsafe extern "C" fn compare_confirm_input(widget: u32) -> i32 {
 
 /// The screen nodes of the current channel whose build routine is `build` (to tell a new screen from one already
 /// in the history).
-pub(crate) unsafe fn screen_nodes_built_by(build: usize) -> Vec<usize> {
+pub(crate) unsafe fn screen_nodes_built_by(build: u32) -> Vec<u32> {
     let mut v = Vec::new();
     let mut node = read_usize(screen_record(G_SCREEN_MANAGER) + screen_history::FIRST_NODE);
     while node != 0 {
@@ -806,7 +806,7 @@ pub(crate) unsafe fn screen_nodes_built_by(build: usize) -> Vec<usize> {
 
 /// Whether the call just made opened a new screen with the build routine `build` (the current node is one, and it
 /// was not in the history before).
-pub(crate) unsafe fn screen_newly_opened(before: &[usize], build: usize) -> bool {
+pub(crate) unsafe fn screen_newly_opened(before: &[u32], build: u32) -> bool {
     let node = current_screen_node(G_SCREEN_MANAGER);
     node != 0 && read_usize(node + screen_node_fields::BUILD) == build && !before.contains(&node)
 }
@@ -817,45 +817,45 @@ pub(crate) unsafe fn file_screens_error_box(line: u32) {
 }
 
 /// The C string at `p` (empty for 0), for the comparers.
-pub(crate) unsafe fn file_c_string(p: usize) -> Vec<u8> {
+pub(crate) unsafe fn file_c_string(p: u32) -> Vec<u8> {
     if p == 0 {
         return Vec::new();
     }
-    core::slice::from_raw_parts(p as *const u8, c_string_len(p)).to_vec()
+    core::slice::from_raw_parts(p as *const u8, c_string_len(p) as usize).to_vec()
 }
 
 /// `_mkdir` (0x945bd2, cdecl): 0 when the directory was made.
-pub(crate) unsafe fn file_make_directory(path: usize) -> i32 {
+pub(crate) unsafe fn file_make_directory(path: u32) -> i32 {
     exe::at_945bd2(path)
 }
 
 /// `utils_is_directory` (0x90bf90, cdecl): 1 when the path names an existing directory.
-pub(crate) unsafe fn file_is_directory(path: usize) -> i32 {
+pub(crate) unsafe fn file_is_directory(path: u32) -> i32 {
     exe::utils_is_directory(path)
 }
 
 /// A confirmation box of the file box: the message (`langlib_sprintf` of the format with up to one string argument)
 /// into [`JOB_TEXT`], the heading (the heading's format, the message as an unused argument) into a local, and
 /// `confirm_push(title, heading, message, yes/no, colour 1, colour 2, 0)`.
-pub(crate) unsafe fn file_dialog_confirm(title: usize, heading: usize, format: usize, argument: usize, yes_in_the: u32, colour_1: usize, colour_2: usize) {
-    let message = comp_lang_format()(JOB_TEXT, format, argument) as usize;
+pub(crate) unsafe fn file_dialog_confirm(title: u32, heading: u32, format: u32, argument: u32, yes_in_the: u32, colour_1: u32, colour_2: u32) {
+    let message = comp_lang_format()(JOB_TEXT, format, argument) as u32;
     let mut buffer = [0u8; 0xc8];
-    let head = comp_lang_format()(buffer.as_mut_ptr() as usize, heading, message) as usize;
+    let head = comp_lang_format()(buffer.as_mut_ptr() as u32, heading, message) as u32;
     confirm_push(title, head, message, yes_in_the, colour_1 as u32, colour_2 as u32, 0);
 }
 
 /// The path of the file box's file into the result buffer: `_makepath(result, 0, directory, name, extension)`, the
 /// extension only when given and not already the name's (`_splitpath` and `_stricmp`).
-pub(crate) unsafe fn file_dialog_result_path(result: usize, directory: usize, name: usize, extension: usize) {
+pub(crate) unsafe fn file_dialog_result_path(result: u32, directory: u32, name: u32, extension: u32) {
     let mut ext = [0u8; 0x100];
-    exe::crt_strtok(name, 0usize, 0usize, core::ptr::null_mut(), ext.as_mut_ptr());
-    let extension = if extension != 0 && exe::crt_stricmp(ext.as_ptr() as usize, extension) != 0 { extension } else { 0 };
-    exe::crt_makepath(result as *mut u8, 0usize, directory, name, extension);
+    exe::crt_strtok(name, 0u32, 0u32, core::ptr::null_mut(), ext.as_mut_ptr());
+    let extension = if extension != 0 && exe::crt_stricmp(ext.as_ptr() as u32, extension) != 0 { extension } else { 0 };
+    exe::crt_makepath(result as *mut u8, 0u32, directory, name, extension);
 }
 
 /// Leaving the file box with an answer: the accepted directory and the file name freed, the pending command = parameter
 /// 0xc and its argument the result path (`G_PENDING_COMMAND_CODE`, `G_PENDING_COMMAND_ARG`); −9.
-pub(crate) unsafe fn file_dialog_leave(result: usize) -> i32 {
+pub(crate) unsafe fn file_dialog_leave(result: u32) -> i32 {
     exe::crt_operator_delete(get_screen_param(FILE_DIALOG_ACCEPTED_DIRECTORY));
     exe::crt_operator_delete(get_screen_param(FILE_DIALOG_FILE_NAME));
     write_usize(G_PENDING_COMMAND_CODE, get_screen_param(FILE_DIALOG_COMMAND));
@@ -908,18 +908,18 @@ pub(crate) unsafe fn file_dialog_info() -> i32 {
     if exe::utils_file_exists(result) == 0 {
         let mut path = [0u8; 0x104];
         tel26_copy_text(path.as_mut_ptr(), result as *const u8);
-        file_dialog_confirm(title, 0x9c7b90, 0x9c7ba4, path.as_ptr() as usize, 0, colour_1, colour_2);
+        file_dialog_confirm(title, 0x9c7b90, 0x9c7ba4, path.as_ptr() as u32, 0, colour_1, colour_2);
         return -4;
     }
-    let mut z = exe::zopen(result, 0x9c7b84usize, 0, 0x15, 4);
+    let mut z = exe::zopen(result, 0x9c7b84u32, 0, 0x15, 4);
     if z != 0 {
         let mut version: i32 = 0;
-        let n = exe::zread(&mut version as *mut i32 as usize, 4, 1, z);
+        let n = exe::zread(&mut version as *mut i32 as u32, 4, 1, z);
         if n == 1 {
             exe::zclose(&mut z);
             if version.wrapping_abs() >= SAVE_OLDEST_LOADABLE_VERSION {
                 covered!("tel27_2 save game info opened");
-                if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x590c00usize, 0x5917f0usize, 1, 0usize, 0) != 0 {
+                if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x590c00u32, 0x5917f0u32, 1, 0u32, 0) != 0 {
                     exe::screenmanager_set_screen_param(G_SCREEN_MANAGER, 0, result, 1);
                 }
                 return -4;
@@ -959,10 +959,10 @@ pub(crate) unsafe fn file_dialog_ok(widget: u32) -> i32 {
         return exe::menubar_handle_object_link(widget);
     }
     file_dialog_result_path(result, directory, file_name, extension);
-    let missing = |result: usize| {
+    let missing = |result: u32| {
         let mut path = [0u8; 0x104];
         tel26_copy_text(path.as_mut_ptr(), result as *const u8);
-        file_dialog_confirm(title, 0x9c7b90, 0x9c7ba4, path.as_ptr() as usize, 0, colour_1, colour_2);
+        file_dialog_confirm(title, 0x9c7b90, 0x9c7ba4, path.as_ptr() as u32, 0, colour_1, colour_2);
         -4
     };
     match mode {
@@ -980,7 +980,7 @@ pub(crate) unsafe fn file_dialog_ok(widget: u32) -> i32 {
             set_screen_param(FILE_DIALOG_QUESTION, 3);
             let mut path = [0u8; 0x104];
             tel26_copy_text(path.as_mut_ptr(), result as *const u8);
-            file_dialog_confirm(title, 0x9c7abc, 0x9c7ac8, path.as_ptr() as usize, 1, colour_1, colour_2);
+            file_dialog_confirm(title, 0x9c7abc, 0x9c7ac8, path.as_ptr() as u32, 1, colour_1, colour_2);
             -4
         }
         _ => {
@@ -994,7 +994,7 @@ pub(crate) unsafe fn file_dialog_ok(widget: u32) -> i32 {
             set_screen_param(FILE_DIALOG_QUESTION, 2);
             let mut path = [0u8; 0x104];
             tel26_copy_text(path.as_mut_ptr(), result as *const u8);
-            file_dialog_confirm(title, 0x9909b8, 0x9c7a9c, path.as_ptr() as usize, 1, colour_1, colour_2);
+            file_dialog_confirm(title, 0x9909b8, 0x9c7a9c, path.as_ptr() as u32, 1, colour_1, colour_2);
             -4
         }
     }
@@ -1002,10 +1002,10 @@ pub(crate) unsafe fn file_dialog_ok(widget: u32) -> i32 {
 
 /// The "Error" box of a save game load (file_screens.cpp at `line`, "v%s %s.%s %d (%s)" with the message), as the
 /// "Load Game Error" box: "The save game is corrupted and cannot be loaded. Debug Info: ...".
-pub(crate) unsafe fn file_load_error_box(line: u32, message: usize) {
-    let version: unsafe extern "C" fn(*mut u8, *mut u8, u32, usize) -> usize = core::mem::transmute(FN_UTILS_GET_VERSION_STRING);
+pub(crate) unsafe fn file_load_error_box(line: u32, message: u32) {
+    let version: unsafe extern "C" fn(*mut u8, *mut u8, u32, u32) -> u32 = core::mem::transmute(FN_UTILS_GET_VERSION_STRING as usize);
     let (mut name, mut ext) = ([0u8; 256], [0u8; 256]);
-    exe::crt_strtok(FILE_SCREENS_CPP, 0usize, 0usize, name.as_mut_ptr(), ext.as_mut_ptr());
+    exe::crt_strtok(FILE_SCREENS_CPP, 0u32, 0u32, name.as_mut_ptr(), ext.as_mut_ptr());
     let v = version(name.as_mut_ptr(), ext.as_mut_ptr(), line, message);
     comp_crt_format()(0xae24d0, 0x9a8120, v, name.as_ptr(), ext.as_ptr(), line, message);
     comp_lang_format()(0xae28bc, 0x9af3e0);
@@ -1014,7 +1014,7 @@ pub(crate) unsafe fn file_load_error_box(line: u32, message: usize) {
 }
 
 /// The save game info screen's row comment for the play time in days (English only; `days` ≥ 1).
-pub(crate) fn file_addictedness(days: i32, hours: i32) -> usize {
+pub(crate) fn file_addictedness(days: i32, hours: i32) -> u32 {
     match days {
         d if d > 10 => 0x9c7e70,
         9 | 10 => 0x9c7e2c,
@@ -1031,7 +1031,7 @@ pub(crate) fn file_addictedness(days: i32, hours: i32) -> usize {
 
 /// "Last Saved" of the save game info screen into [`JOB_TEXT`]: `localtime` of the time of the save (at `time`), the
 /// weekday from Monday (`date_get_weekday_name`), the month name and the year (+1900).
-pub(crate) unsafe fn file_last_saved(team: usize) {
+pub(crate) unsafe fn file_last_saved(team: u32) {
     let tm = exe::at_946c40(team);
     let mut weekday = (read_u8(tm + crt_tm::WEEKDAY) as i8).wrapping_sub(1);
     if weekday < 0 {
@@ -1045,22 +1045,22 @@ pub(crate) unsafe fn file_last_saved(team: usize) {
 
 /// The plan check of a confirmation box opener: the strings by content, the plain parameters by value (`text` the
 /// expected Text parameter: 0, or `None` for any non-null one).
-pub(crate) unsafe fn compare_confirm_opened(name: &str, strings: &[Vec<u8>], yes_in_the: u32, colour_1: u32, colour_2: u32, text: Option<usize>, command: u32) {
+pub(crate) unsafe fn compare_confirm_opened(name: &str, strings: &[Vec<u8>], yes_in_the: u32, colour_1: u32, colour_2: u32, text: Option<u32>, command: u32) {
     let got_strings: Vec<Vec<u8>> = (0..strings.len() as u32).map(|k| file_c_string(get_screen_param(k))).collect();
-    let plain = get_screen_param(CONFIRM_YES_NO) == yes_in_the as usize && get_screen_param(CONFIRM_COLOUR_1) == colour_1 as i16 as isize as usize
-        && get_screen_param(CONFIRM_COLOUR_2) == colour_2 as i16 as isize as usize && get_screen_param(CONFIRM_COMMAND) == command as usize;
+    let plain = get_screen_param(CONFIRM_YES_NO) == yes_in_the as u32 && get_screen_param(CONFIRM_COLOUR_1) == colour_1 as i16 as i32 as u32
+        && get_screen_param(CONFIRM_COLOUR_2) == colour_2 as i16 as i32 as u32 && get_screen_param(CONFIRM_COMMAND) == command as u32;
     let text_ok = match text {
         Some(v) => get_screen_param(CONFIRM_TEXT) == v,
         None => get_screen_param(CONFIRM_TEXT) != 0,
     };
     SCOREBOARD.record(plain && text_ok && got_strings == strings, || {
-        let got: Vec<usize> = (0..8).map(|k| get_screen_param(k)).collect();
+        let got: Vec<u32> = (0..8).map(|k| get_screen_param(k)).collect();
         format!("{}: params {:x?}", name, got)
     });
 }
 
 /// "E:\dev\CM3\cm3 00-01\cm3\code\file_screens.cpp", the path the file_screens.cpp error boxes print.
-pub(crate) const FILE_SCREENS_CPP: usize = 0x9c7a48;
+pub(crate) const FILE_SCREENS_CPP: u32 = 0x9c7a48;
 
 /// The file box's screen parameters (`open_file_dialog` writes them): the title and the subtitle (copied strings), the
 /// mode (0 load, 1 save, 2 delete [inference: from the questions each asks]), the directory buffer (edited in place),
@@ -1109,7 +1109,7 @@ pub(crate) const FILE_DIALOG_INFO: u32 = 0x12;
 
 /// The screen manager's flag raised when the screen is rebuilt after a box it opened was answered (+0x3834)
 /// [inference: the file box reads the answer only then].
-pub(crate) const SCREEN_MANAGER_BOX_ANSWERED: usize = 0xb77c84;
+pub(crate) const SCREEN_MANAGER_BOX_ANSWERED: u32 = 0xb77c84;
 
 /// The save game version from which general.dat's summary is 0xf74 bytes (with the time of the save), and the oldest
 /// a load accepts.
@@ -1118,9 +1118,9 @@ pub(crate) const SAVE_SUMMARY_LONG_VERSION: i32 = 0x3e027;
 pub(crate) const SAVE_OLDEST_LOADABLE_VERSION: i32 = 0x3e023;
 
 /// The file list's find data (`file_find_first`): +8 the attributes, +0x10 the name.
-pub(crate) const FILE_FIND_ATTRIBUTES: usize = 8;
+pub(crate) const FILE_FIND_ATTRIBUTES: u32 = 8;
 
-pub(crate) const FILE_FIND_NAME: usize = 0x10;
+pub(crate) const FILE_FIND_NAME: u32 = 0x10;
 
 /// The parameters a confirmation box keeps (`confirm_push` and `confirm_push_text_object` write them): the title, the
 /// heading and the message (copied strings; the message 0 with a Text), yes/no (0: "Ok" only), the title colours

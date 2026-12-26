@@ -19,9 +19,9 @@ use super::*;
 /// section when `last` is set, else 0. Returns whether parameter 1 (the title) is set. The error returns close the file
 /// (the original left it open), and the section and picture names are bounded (fixed).
 /// Original: `history_load_his_file` (0x5f1e50, History.cpp, cdecl).
-pub(crate) unsafe extern "C" fn history_load_his_file(name: usize, last: u32) -> i32 {
-    let fscanf: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(his_file::CRT_FSCANF);
-    let (mut section, mut sections, mut pictures, mut picture_count, mut picture) = (-1i32, 0usize, 0usize, 0u32, -1i32);
+pub(crate) unsafe extern "C" fn history_load_his_file(name: u32, last: u32) -> i32 {
+    let fscanf: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(his_file::CRT_FSCANF as usize);
+    let (mut section, mut sections, mut pictures, mut picture_count, mut picture) = (-1i32, 0u32, 0u32, 0u32, -1i32);
     if get_screen_param(7) == 0 {
         set_screen_param(7, his_file::DEFAULT_PICTURE);
     }
@@ -33,7 +33,7 @@ pub(crate) unsafe extern "C" fn history_load_his_file(name: usize, last: u32) ->
     covered!("tel42_4 read a .his file");
     // the original's word buffer is 32 bytes in a 0x238-byte frame: a longer word runs into the error box buffers
     let mut token = [0u8; 0x220];
-    let tok = token.as_mut_ptr() as usize;
+    let tok = token.as_mut_ptr() as u32;
     while !his_file_at_end(file) {
         let mut c = his_file_getc(file);
         if c == -1 {
@@ -53,12 +53,12 @@ pub(crate) unsafe extern "C" fn history_load_his_file(name: usize, last: u32) ->
                     exe::crt_fclose(file); // fix (DEFEITOS_DO_ORIGINAL 0x5f1e50): the original left the file open
                     return 0;
                 }
-                let s = sections + section as usize * HISTORY_RECORD_SIZE;
+                let s = sections + section as u32 * HISTORY_RECORD_SIZE;
                 write_usize(s, 0);
                 write_u32(s + 4, 0);
                 // fix (DEFEITOS_DO_ORIGINAL 0x5f1e50): the name had no bound (0x64 bytes before the next section);
                 // it is cut at 0x63 characters
-                let mut i = 0usize;
+                let mut i = 0u32;
                 while c != -1 {
                     c = his_file_getc(file);
                     if c != b'}' as i32 && c != -1 && i >= HISTORY_RECORD_SIZE - 9 {
@@ -74,13 +74,13 @@ pub(crate) unsafe extern "C" fn history_load_his_file(name: usize, last: u32) ->
                     }
                 }
             } else if exe::crt_stricmp(tok, his_file::PIC_TAG) == 0 {
-                let mut i = 0usize;
+                let mut i = 0u32;
                 while c != -1 {
                     c = his_file_getc(file);
                     if c == b'}' as i32 || c == -1 {
-                        token[i] = 0;
-                    } else if c != b' ' as i32 && i < token.len() - 1 {
-                        token[i] = c as u8;
+                        token[i as usize] = 0;
+                    } else if c != b' ' as i32 && i < ((token.len() - 1) as u32) {
+                        token[i as usize] = c as u8;
                         i += 1;
                     }
                     if c == b'}' as i32 {
@@ -93,7 +93,7 @@ pub(crate) unsafe extern "C" fn history_load_his_file(name: usize, last: u32) ->
                     exe::crt_fclose(file); // fix (DEFEITOS_DO_ORIGINAL 0x5f1e50): the original left the file open
                     return 0;
                 }
-                tel26_copy_text((pictures + picture_count as usize * HISTORY_PICTURE_NAME_SIZE) as *mut u8, token.as_ptr());
+                tel26_copy_text((pictures + picture_count as u32 * HISTORY_PICTURE_NAME_SIZE) as *mut u8, token.as_ptr());
                 picture = picture_count as i32; // tel42_4: the current picture
                 picture_count += 1;
             } else {
@@ -121,8 +121,8 @@ pub(crate) unsafe extern "C" fn history_load_his_file(name: usize, last: u32) ->
                     break;
                 }
                 covered!("tel42_4 .his paragraph");
-                let s = sections + section as usize * HISTORY_RECORD_SIZE;
-                let n = read_u32(s + 4) as usize;
+                let s = sections + section as u32 * HISTORY_RECORD_SIZE;
+                let n = read_u32(s + 4) as u32;
                 let paragraphs = exe::crt_realloc(read_usize(s), (n as u32).wrapping_mul(8).wrapping_add(8));
                 if paragraphs == 0 {
                     show_error_at(HISTORY_CPP, 0x29b);
@@ -133,7 +133,7 @@ pub(crate) unsafe extern "C" fn history_load_his_file(name: usize, last: u32) ->
                 let p = paragraphs + n * his_file::PARAGRAPH_SIZE;
                 write_usize(p, 0);
                 write_i32(p + 4, picture);
-                let mut len = 0usize;
+                let mut len = 0u32;
                 loop {
                     let text = exe::crt_realloc(read_usize(read_usize(s) + n * his_file::PARAGRAPH_SIZE), len as u32 + 1);
                     if text == 0 {
@@ -178,10 +178,10 @@ pub(crate) unsafe extern "C" fn history_load_his_file(name: usize, last: u32) ->
     exe::crt_fclose(file);
     let count = section + 1;
     set_screen_param(2, sections);
-    set_screen_param(3, count as usize);
+    set_screen_param(3, count as u32);
     set_screen_param(4, pictures);
-    set_screen_param(5, picture_count as usize);
-    set_screen_param(6, if last != 0 { (count - 1) as usize } else { 0 });
+    set_screen_param(5, picture_count as u32);
+    set_screen_param(6, if last != 0 { (count - 1) as u32 } else { 0 });
     (get_screen_param(1) != 0) as i32
 }
 
@@ -191,11 +191,11 @@ pub(crate) unsafe extern "C" fn history_load_his_file(name: usize, last: u32) ->
 /// the network (`screen_manager::NETWORK_SLOT`): 0. Otherwise "cm3_history\<name>.his" opened for reading (the name
 /// written into `HISTORY_FILE_TEXT`): open, it is closed and 1; missing, 0.
 /// Original: `history_his_file_exists` (0x5f2500, History.cpp, cdecl).
-pub(crate) unsafe extern "C" fn history_his_file_exists(name: usize) -> u32 {
+pub(crate) unsafe extern "C" fn history_his_file_exists(name: u32) -> u32 {
     if !matches!(read_u32(read_usize(G_CONFIG) + 8), 0 | 1) {
         return 0;
     }
-    let slot = read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize as usize;
+    let slot = read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32 as u32;
     if read_u16(G_SCREEN_MANAGER + screen_manager::NETWORK_SLOT + slot.wrapping_mul(0x300)) != 0 {
         return 0;
     }
@@ -216,8 +216,8 @@ pub(crate) unsafe extern "C" fn history_his_file_exists(name: usize) -> u32 {
 /// text compared without case to "CLUB", "NATION", "COMP", "LEAGUE", "PLAYER": the index of the first equal, else -1
 /// (a file with no category compares the empty text).
 /// Original: `history_get_his_file_category` (0x5f2580, History.cpp, cdecl).
-pub(crate) unsafe extern "C" fn history_get_his_file_category(name: usize) -> i32 {
-    let fscanf: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(his_file::CRT_FSCANF);
+pub(crate) unsafe extern "C" fn history_get_his_file_category(name: u32) -> i32 {
+    let fscanf: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(his_file::CRT_FSCANF as usize);
     let file = his_file_open(name);
     if file == 0 {
         return -1;
@@ -229,8 +229,8 @@ pub(crate) unsafe extern "C" fn history_get_his_file_category(name: usize) -> i3
         let c = his_file_getc(file);
         if c == b'{' as i32 {
             fscanf(file, his_file::TOKEN_FORMAT, word.as_mut_ptr());
-            if exe::crt_stricmp(word.as_ptr() as usize, his_file::CAT_TAG) == 0
-                || exe::crt_stricmp(word.as_ptr() as usize, his_file::CATEGORY_TAG) == 0
+            if exe::crt_stricmp(word.as_ptr() as u32, his_file::CAT_TAG) == 0
+                || exe::crt_stricmp(word.as_ptr() as u32, his_file::CATEGORY_TAG) == 0
             {
                 covered!("tel42_4 .his category");
                 his_file_tag_value(file, HISTORY_FILE_TEXT);
@@ -250,8 +250,8 @@ pub(crate) unsafe extern "C" fn history_get_his_file_category(name: usize) -> i3
 /// end of the file, a '{' followed by the word "title:" (without case) gives the value (spaces skipped, up to '}') into
 /// `his_file::TITLE_TEXT`; the file closed and the buffer returned. No title: the file closed and 0.
 /// Original: `history_get_his_file_title` (0x5f2700, History.cpp, cdecl).
-pub(crate) unsafe extern "C" fn history_get_his_file_title(name: usize) -> usize {
-    let fscanf: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(his_file::CRT_FSCANF);
+pub(crate) unsafe extern "C" fn history_get_his_file_title(name: u32) -> u32 {
+    let fscanf: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(his_file::CRT_FSCANF as usize);
     write_u8(his_file::TITLE_TEXT, 0);
     let file = his_file_open(name);
     if file == 0 {
@@ -263,7 +263,7 @@ pub(crate) unsafe extern "C" fn history_get_his_file_title(name: usize) -> usize
         let c = his_file_getc(file);
         if c == b'{' as i32 {
             fscanf(file, his_file::TOKEN_FORMAT, word.as_mut_ptr());
-            if exe::crt_stricmp(word.as_ptr() as usize, his_file::TITLE_TAG) == 0 {
+            if exe::crt_stricmp(word.as_ptr() as u32, his_file::TITLE_TAG) == 0 {
                 covered!("tel42_4 .his title");
                 his_file_tag_value(file, his_file::TITLE_TEXT);
                 exe::crt_fclose(file);
@@ -288,17 +288,17 @@ pub(crate) unsafe extern "C" fn history_get_his_file_title(name: usize) -> usize
 /// message (with the full file name) in an "Error" box. Each search closed (`file_find_close`).
 /// Original: `verify_history_files` (0x5f2840, History.cpp, cdecl).
 pub(crate) unsafe extern "C" fn verify_history_files() {
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
-    let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
+    let text: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     let mut folder = [0u8; 0x104];
     tel26_copy_text(folder.as_mut_ptr(), exe::utils_build_file_path(his_file::FOLDER_KEY, HISTORY_EMPTY) as *const u8);
     let mut total = 0u32;
     for pass in 1..=2 {
         let mut pattern = [0u8; 0x104];
         let mut found = [0u8; 0x114];
-        exe::crt_makepath(pattern.as_mut_ptr(), 0usize, folder.as_ptr() as usize, his_file::ANY_NAME, his_file::EXTENSION);
+        exe::crt_makepath(pattern.as_mut_ptr(), 0u32, folder.as_ptr() as u32, his_file::ANY_NAME, his_file::EXTENSION);
         let mut count = 0u32;
-        if exe::file_find_first(pattern.as_ptr() as usize, found.as_mut_ptr() as usize, 0) == 0 {
+        if exe::file_find_first(pattern.as_ptr() as u32, found.as_mut_ptr() as u32, 0) == 0 {
             let mut number = 1i32;
             loop {
                 if pass == 2 {
@@ -307,7 +307,7 @@ pub(crate) unsafe extern "C" fn verify_history_files() {
                     exe::screenmanager_send_network_status_message(G_SCREEN_MANAGER, JOB_TEXT, number, total, -1);
                     let mut name = [0u8; 0x104];
                     tel26_copy_text(name.as_mut_ptr(), found.as_ptr().add(0x10));
-                    if let Some(dot) = name[..tel35_c_string_len(name.as_ptr())].iter().rposition(|&b| b == b'.') {
+                    if let Some(dot) = name[..tel35_c_string_len(name.as_ptr()) as usize].iter().rposition(|&b| b == b'.') {
                         name[dot] = 0;
                     }
                     let message = verify_history_file(name.as_ptr());
@@ -323,7 +323,7 @@ pub(crate) unsafe extern "C" fn verify_history_files() {
                 }
             }
         }
-        exe::file_find_close(found.as_ptr() as usize);
+        exe::file_find_close(found.as_ptr() as u32);
         total = count;
     }
 }
@@ -333,14 +333,14 @@ pub(crate) unsafe extern "C" fn verify_history_files() {
 /// `history_compare_entries_by_title(a, b)`: no a: 1; no b: -1; otherwise `utils_string_compare` of the titles (+0x104,
 /// 1, 0).
 /// Original: `history_compare_entries_by_title` (0x5f3410, History.cpp, cdecl).
-pub(crate) unsafe extern "C" fn history_compare_entries_by_title(a: *const usize, b: *const usize) -> i32 {
+pub(crate) unsafe extern "C" fn history_compare_entries_by_title(a: *const u32, b: *const u32) -> i32 {
     if a.is_null() {
         return 1;
     }
     if b.is_null() {
         return -1;
     }
-    exe::utils_string_compare((a as usize + history_file_entry::TITLE) as *const u8, (b as usize + history_file_entry::TITLE) as *const u8, 1, 0) // tel42_4: by title
+    exe::utils_string_compare((a as u32 + history_file_entry::TITLE) as *const u8, (b as u32 + history_file_entry::TITLE) as *const u8, 1, 0) // tel42_4: by title
 }
 
 /// Comparer for `history_load_his_file`: the copy reads first, its result is kept as a deep copy and freed, then the
@@ -350,12 +350,12 @@ pub(crate) unsafe extern "C" fn history_compare_entries_by_title(a: *const usize
 /// takes a copy of the title): the copy's blocks are freed after the digest (`his_file_digest`) and the parameter
 /// block, the two static buffers and the pushed-back character are put back before the original runs. A file that
 /// does not open: only the original (the box).
-pub(crate) unsafe extern "C" fn compare_history_load_his_file(name: usize, last: u32) -> i32 {
-    let o = original_fn::<unsafe extern "C" fn(usize, u32) -> i32>(IDX_HISTORY_LOAD_HIS_FILE);
+pub(crate) unsafe extern "C" fn compare_history_load_his_file(name: u32, last: u32) -> i32 {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32) -> i32>(IDX_HISTORY_LOAD_HIS_FILE as u32);
     // a value owned by one of the parameters it sets (1..7: the slot's flag at +0x18 + 8n) would be freed by the copy's
     // set and again by the original's; so would a title already in parameter 1: only the original then (the history
     // screen calls it with parameter 1 empty)
-    let slot = read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize as usize;
+    let slot = read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32 as u32;
     let block = read_usize(G_SCREEN_MANAGER + screen_manager::PARAM_BLOCK + slot.wrapping_mul(0x300));
     if block == 0 || get_screen_param(1) != 0 || (1..=7).any(|n| read_u32(block + screen_node_fields::PARAMS + 4 + 8 * n) != 0) {
         return o(name, last);
@@ -377,9 +377,9 @@ pub(crate) unsafe extern "C" fn compare_history_load_his_file(name: usize, last:
         exe::crt_operator_delete(title);
     }
     let (sections, count) = (get_screen_param(2), get_screen_param(3) as i32);
-    for k in 0..count.max(0) as usize {
+    for k in 0..count.max(0) as u32 {
         let s = sections + k * HISTORY_RECORD_SIZE;
-        for j in 0..read_u32(s + 4) as usize {
+        for j in 0..read_u32(s + 4) as u32 {
             exe::crt_free(read_usize(read_usize(s) + j * his_file::PARAGRAPH_SIZE));
         }
         exe::crt_free(read_usize(s));
@@ -395,8 +395,8 @@ pub(crate) unsafe extern "C" fn compare_history_load_his_file(name: usize, last:
 }
 
 /// Comparer for `history_his_file_exists`: side by side over the name buffer and the pushed-back character.
-pub(crate) unsafe extern "C" fn compare_history_his_file_exists(name: usize) -> u32 {
-    let o = original_fn::<unsafe extern "C" fn(usize) -> u32>(IDX_HISTORY_HIS_FILE_EXISTS);
+pub(crate) unsafe extern "C" fn compare_history_his_file_exists(name: u32) -> u32 {
+    let o = original_fn::<unsafe extern "C" fn(u32) -> u32>(IDX_HISTORY_HIS_FILE_EXISTS as u32);
     let regions = [(HISTORY_FILE_TEXT, his_file::TEXT_SIZE), (his_file::PUSHBACK, 4)];
     let (ro, rr, equal, mo, mr) = crate::comparison::side_by_side(&regions, || o(name), || history_his_file_exists(name));
     SCOREBOARD.record(equal && ro == rr, || format!("history_his_file_exists (history menus) original={} rust={}, differences in {:?}", ro, rr, first_differences(&mo, &mr)));
@@ -404,8 +404,8 @@ pub(crate) unsafe extern "C" fn compare_history_his_file_exists(name: usize) -> 
 }
 
 /// Comparer for `history_get_his_file_category`: side by side over the name buffer and the pushed-back character.
-pub(crate) unsafe extern "C" fn compare_history_get_his_file_category(name: usize) -> i32 {
-    let o = original_fn::<unsafe extern "C" fn(usize) -> i32>(IDX_HISTORY_GET_HIS_FILE_CATEGORY);
+pub(crate) unsafe extern "C" fn compare_history_get_his_file_category(name: u32) -> i32 {
+    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_HISTORY_GET_HIS_FILE_CATEGORY as u32);
     let regions = [(HISTORY_FILE_TEXT, his_file::TEXT_SIZE), (his_file::PUSHBACK, 4)];
     let (ro, rr, equal, mo, mr) = crate::comparison::side_by_side(&regions, || o(name), || history_get_his_file_category(name));
     SCOREBOARD.record(equal && ro == rr, || format!("history_get_his_file_category (written history screen) original={} rust={}, differences in {:?}", ro, rr, first_differences(&mo, &mr)));
@@ -413,8 +413,8 @@ pub(crate) unsafe extern "C" fn compare_history_get_his_file_category(name: usiz
 }
 
 /// Comparer for `history_get_his_file_title`: side by side over the two static buffers and the pushed-back character.
-pub(crate) unsafe extern "C" fn compare_history_get_his_file_title(name: usize) -> usize {
-    let o = original_fn::<unsafe extern "C" fn(usize) -> usize>(IDX_HISTORY_GET_HIS_FILE_TITLE);
+pub(crate) unsafe extern "C" fn compare_history_get_his_file_title(name: u32) -> u32 {
+    let o = original_fn::<unsafe extern "C" fn(u32) -> u32>(IDX_HISTORY_GET_HIS_FILE_TITLE as u32);
     let regions = [(HISTORY_FILE_TEXT, his_file::TEXT_SIZE), (his_file::TITLE_TEXT, his_file::TEXT_SIZE), (his_file::PUSHBACK, 4)];
     let (ro, rr, equal, mo, mr) = crate::comparison::side_by_side(&regions, || o(name), || history_get_his_file_title(name));
     SCOREBOARD.record(equal && ro == rr, || format!("history_get_his_file_title (written history screen) original={:#x} rust={:#x}, differences in {:?}", ro, rr, first_differences(&mo, &mr)));
@@ -427,7 +427,7 @@ pub(crate) unsafe extern "C" fn compare_history_get_his_file_title(name: usize) 
 /// original runs; the copy is proven in Rust mode by starting a new game with -verifyhist (the same boxes as the
 /// original's).
 pub(crate) unsafe extern "C" fn compare_verify_history_files() {
-    original_fn::<unsafe extern "C" fn()>(IDX_VERIFY_HISTORY_FILES)()
+    original_fn::<unsafe extern "C" fn()>(IDX_VERIFY_HISTORY_FILES as u32)()
 }
 
 /// Rule: the history screen opens on a .his file with the default frame (0x91, 0x4b)-(0x2e9, 0x20f), the text column
@@ -438,20 +438,20 @@ pub(crate) unsafe extern "C" fn compare_verify_history_files() {
 /// a copy of the name (`set_screen_param` with copy 1), 0xd = -1, 0xe..0x12 = 0x91, 0x4b, 0x2e9, 0x20f, 0x115, 0x13 =
 /// "cm3_history", 0x14 = 0x101 and 0x15 = 0x14f.
 /// Original: `history_screen_open` (0x5f11c0, History.cpp, cdecl).
-pub(crate) unsafe extern "C" fn history_screen_open(name: usize) {
+pub(crate) unsafe extern "C" fn history_screen_open(name: u32) {
     covered!("tel35_2 open history");
-    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x5f1360usize, 0x5f1ba0usize, 1, 0x5f1d60usize, 0) == 0 {
+    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x5f1360u32, 0x5f1ba0u32, 1, 0x5f1d60u32, 0) == 0 {
         return;
     }
-    set_screen_param(0, usize::MAX);
+    set_screen_param(0, u32::MAX);
     for k in 1..8 {
         set_screen_param(k, 0);
     }
     for k in 8..0xc {
-        set_screen_param(k, usize::MAX);
+        set_screen_param(k, u32::MAX);
     }
     exe::screenmanager_set_screen_param(G_SCREEN_MANAGER, 0xc, name, 1);
-    for (k, v) in [(0xd, usize::MAX), (0xe, 0x91), (0xf, 0x4b), (0x10, 0x2e9), (0x11, 0x20f), (0x12, 0x115), (0x13, 0x9cec18),
+    for (k, v) in [(0xd, u32::MAX), (0xe, 0x91), (0xf, 0x4b), (0x10, 0x2e9), (0x11, 0x20f), (0x12, 0x115), (0x13, 0x9cec18),
         (0x14, 0x101), (0x15, 0x14f)] {
         set_screen_param(k, v);
     }
@@ -478,8 +478,8 @@ pub(crate) unsafe extern "C" fn history_screen_open(name: usize) {
 /// when it is -1), and a blank item after each entry. Last the "Ok" button (id 1).
 /// Original: `history_screen_draw` (0x5f1360, History.cpp, cdecl).
 pub(crate) unsafe extern "C" fn history_screen_draw() {
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
-    let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
+    let text: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     let x1 = get_screen_param(0xe) as i32;
     let y1 = get_screen_param(0xf) as i32;
     let x2 = get_screen_param(0x10) as i32;
@@ -488,7 +488,7 @@ pub(crate) unsafe extern "C" fn history_screen_draw() {
     let files = get_screen_param(0xc);
     let count = get_screen_param(0xd) as i32;
     let width = x2 - indent - x1 - 0x34;
-    exe::background_set_picture(0usize);
+    exe::background_set_picture(0u32);
     let p0 = get_screen_param(0) as i32;
     if !((p0 >= 0 && p0 < count) || (p0 == -1 && count == -1)) {
         tel26_error_box(HISTORY_CPP, 0xb4);
@@ -517,9 +517,9 @@ pub(crate) unsafe extern "C" fn history_screen_draw() {
     tel35_text_item([left as u32, top as u32, right as u32, (top + 0x2d) as u32, 0x30, black, 0xc, 4, pale, get_screen_param(1) as u32, 1]);
     let mut y = top + 0x37;
     let records = get_screen_param(2);
-    let record = records.wrapping_add((get_screen_param(6) as u32).wrapping_mul(HISTORY_RECORD_SIZE as u32) as usize);
+    let record = records.wrapping_add((get_screen_param(6) as u32).wrapping_mul(HISTORY_RECORD_SIZE as u32) as u32);
     let first = read_i32(read_usize(record) + 4);
-    set_screen_param(8, first as usize);
+    set_screen_param(8, first as u32);
     let pic_x2 = get_screen_param(0x14) as i32 + x1 + 0xc;
     let pic_y2 = get_screen_param(0x15) as i32 + y + 2;
     tel35_text_item([left as u32, y as u32, pic_x2 as u32, pic_y2 as u32, 0x61, colour, 1, 2, yellow, HISTORY_EMPTY as u32, 1]);
@@ -545,7 +545,7 @@ pub(crate) unsafe extern "C" fn history_screen_draw() {
         let popup = tel26_add_area(current_human_display(), [0, 0, 0, 0, 0, 0, 0, 0, 0x200030, popup_colour, button]);
         let mut k = 0i32;
         while k < get_screen_param(3) as i32 {
-            let name = records.wrapping_add(8).wrapping_add((k as u32).wrapping_mul(HISTORY_RECORD_SIZE as u32) as usize);
+            let name = records.wrapping_add(8).wrapping_add((k as u32).wrapping_mul(HISTORY_RECORD_SIZE as u32) as u32);
             tel26_add_item(current_human_display(), [2, 0, 0, 0, 0, 0, 0, 0x90, popup_colour, yellow, 1, 1, black, name as u32, 0, 2, k as u32, popup]);
             k += 1;
         }
@@ -557,51 +557,51 @@ pub(crate) unsafe extern "C" fn history_screen_draw() {
     tel26_add_area(current_human_display(), [x as u32, y as u32, right as u32, bottom as u32, 1, 0, 0xf, 0, 0x62, colour, u32::MAX]);
     let area = tel26_add_area(current_human_display(), [(x + 0xa) as u32, (y + 0xa) as u32, right as u32, (y2 - 0x3c) as u32, 1, 0, 0xf, 0, 1,
         tel35_colour(G_GUI_COLOUR_GREY), u32::MAX]);
-    set_screen_param(9, area as i16 as isize as usize);
-    set_screen_param(0xa, picture_item as i16 as isize as usize);
+    set_screen_param(9, area as i16 as i32 as u32);
+    set_screen_param(0xa, picture_item as i16 as i32 as u32);
     let mut row = 0u32;
-    let mut k = 0usize;
+    let mut k = 0u32;
     while (k as i32) < read_i32(record + 4) {
         let mut s = read_usize(read_usize(record) + k * 8) as *mut u8;
         if *s != 0 {
             let mut c = *s;
             loop {
-                let mut i = 0isize;
+                let mut i = 0i32;
                 let mut b = c;
                 loop {
-                    *s.offset(i) = b;
-                    b = *s.offset(i + 1);
+                    *s.offset(i as isize) = b;
+                    b = *s.offset((i + 1) as isize);
                     i += 1;
-                    *s.offset(i) = 0;
-                    if !(exe::font_text_width(2usize, s) < width && b != 0) {
+                    *s.offset(i as isize) = 0;
+                    if !(exe::font_text_width(2u32, s) < width && b != 0) {
                         break;
                     }
                 }
-                *s.offset(i) = b;
+                *s.offset(i as isize) = b;
                 while b != b' ' && b != 0 {
                     i -= 1;
-                    b = *s.offset(i);
+                    b = *s.offset(i as isize);
                 }
-                b = *s.offset(i);
-                *s.offset(i) = 0;
+                b = *s.offset(i as isize);
+                *s.offset(i as isize) = 0;
                 let value = read_u32(read_usize(record) + k * 8 + 4);
                 let line = tel26_add_item(current_human_display(), [1, 0, 0, 0, 0, 0, row, 1, black, 0, 1, 2, pale, s as u32, 0, 0, value, area]);
                 row += 1;
                 if get_screen_param(0xb) as i32 == -1 {
-                    set_screen_param(0xb, line as i16 as isize as usize);
+                    set_screen_param(0xb, line as i16 as i32 as u32);
                 }
-                *s.offset(i) = b;
+                *s.offset(i as isize) = b;
                 if b == b' ' {
                     loop {
-                        let a = *s.offset(i + 1);
+                        let a = *s.offset((i + 1) as isize);
                         i += 1;
                         if a != b' ' {
                             break;
                         }
                     }
                 }
-                let a = *s.offset(i);
-                s = s.offset(i);
+                let a = *s.offset(i as isize);
+                s = s.offset(i as isize);
                 if a == 0 {
                     break;
                 }
@@ -635,7 +635,7 @@ pub(crate) unsafe extern "C" fn history_screen_handle_event(raw: u32) -> i32 {
     let shown = scroll.wrapping_add(get_screen_param(0xb) as u32).wrapping_add(7) as i16;
     if tel26_item_value(shown) != get_screen_param(8) as u32 {
         covered!("tel35_2 history picture follows");
-        set_screen_param(8, tel26_item_value(shown) as usize);
+        set_screen_param(8, tel26_item_value(shown) as u32);
         let path = exe::utils_build_file_path(get_screen_param(0x13), history_picture_name(get_screen_param(8) as i32));
         exe::screenmanager_set_widget_text(G_SCREEN_MANAGER, get_screen_param(0xa) as u32, path);
         exe::screenmanager_redraw_screen(G_SCREEN_MANAGER, 0, 0);
@@ -647,7 +647,7 @@ pub(crate) unsafe extern "C" fn history_screen_handle_event(raw: u32) -> i32 {
     match tel26_item_id(item) {
         1 => -9,
         2 => {
-            set_screen_param(6, tel26_item_value(item) as usize);
+            set_screen_param(6, tel26_item_value(item) as u32);
             -11
         }
         _ => 0,
@@ -674,12 +674,12 @@ pub(crate) unsafe extern "C" fn history_screen_free() {
         return;
     }
     covered!("tel35_2 history free");
-    for r in 0..count.max(0) as usize {
+    for r in 0..count.max(0) as u32 {
         let record = records + r * HISTORY_RECORD_SIZE;
         if read_usize(record) == 0 {
             continue;
         }
-        let mut j = 0usize;
+        let mut j = 0u32;
         while (j as i32) < read_i32(record + 4) {
             let t = read_usize(read_usize(record) + j * 8);
             if t != 0 {
@@ -699,9 +699,9 @@ pub(crate) unsafe extern "C" fn history_screen_free() {
 /// `history_written_screen_open(tab)`: `open_screen` with the builder 0x5f2c00, the handler 0x5f31c0, not single, the
 /// leave routine 0x5f33d0 and 0; parameter 0 = the tab, 1..4 = 0.
 /// Original: `history_written_screen_open` (0x5f2b80, History.cpp, cdecl).
-pub(crate) unsafe extern "C" fn history_written_screen_open(table: usize) {
+pub(crate) unsafe extern "C" fn history_written_screen_open(table: u32) {
     covered!("tel35_2 open written history");
-    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x5f2c00usize, 0x5f31c0usize, 0, 0x5f33d0usize, 0) == 0 {
+    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x5f2c00u32, 0x5f31c0u32, 0, 0x5f33d0u32, 0) == 0 {
         return;
     }
     set_screen_param(0, table);
@@ -727,13 +727,13 @@ pub(crate) unsafe extern "C" fn history_written_screen_open(table: usize) {
 /// Back and Next buttons.
 /// Original: `history_written_screen_draw` (0x5f2c00, History.cpp, cdecl).
 pub(crate) unsafe extern "C" fn history_written_screen_draw() {
-    let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+    let text: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
     let mut tabs = [0u32; 0xd4 * 10 / 4];
-    let t = tabs.as_mut_ptr() as usize;
-    exe::crt_vector_constructor_iterator(t, 0xd4, 0xa, 0x4568f0usize, 0x5a53c0usize);
+    let t = tabs.as_mut_ptr() as u32;
+    exe::crt_vector_constructor_iterator(t, 0xd4, 0xa, 0x4568f0u32, 0x5a53c0u32);
     let mut folder = [0u8; 0x104];
-    tel26_copy_text(folder.as_mut_ptr(), exe::utils_build_file_path(0x9cedb8usize, HISTORY_EMPTY) as *const u8);
+    tel26_copy_text(folder.as_mut_ptr(), exe::utils_build_file_path(0x9cedb8u32, HISTORY_EMPTY) as *const u8);
     let table = get_screen_param(0);
     let mut list = get_screen_param(1);
     let mut count = get_screen_param(2) as i32;
@@ -742,8 +742,8 @@ pub(crate) unsafe extern "C" fn history_written_screen_draw() {
     exe::screenmanager_add_screen_title(G_SCREEN_MANAGER, tel35_colour(G_GUI_COLOUR_DARK_BLUE), tel35_colour(G_GUI_COLOUR_PALE_GREY), JOB_TEXT);
     exe::menubar_build(4, 0);
     for (k, (label, link)) in [(0x9c9f64u32, 1u32), (0x98ed18, 2), (0x9cedcc, 3), (0x9cedc4, 0), (0x990a80, 4)].into_iter().enumerate() {
-        let entry = t + k * 0xd4;
-        text(entry + 4, label as usize);
+        let entry = t + ((k * 0xd4) as u32);
+        text(entry + 4, label as u32);
         write_u32(entry + gui_blocks_button::GROUP, 1);
         write_u32(entry + gui_blocks_button::ID, link);
     }
@@ -755,33 +755,33 @@ pub(crate) unsafe extern "C" fn history_written_screen_draw() {
         count = 0;
         if block == 0 {
             tel26_error_box(HISTORY_CPP, 0x4d3);
-            exe::crt_vector_destructor_iterator(t, 0xd4, 0xa, 0x5a53c0usize);
+            exe::crt_vector_destructor_iterator(t, 0xd4, 0xa, 0x5a53c0u32);
             return;
         }
         let mut pattern = [0u8; 0x104];
         let mut found = [0u8; 0x114];
-        exe::crt_makepath(pattern.as_mut_ptr(), 0usize, folder.as_ptr() as usize, 0x989ad8usize, 0x9cedb0usize);
-        if exe::file_find_first(pattern.as_ptr() as usize, found.as_mut_ptr() as usize, 0) == 0 {
+        exe::crt_makepath(pattern.as_mut_ptr(), 0u32, folder.as_ptr() as u32, 0x989ad8u32, 0x9cedb0u32);
+        if exe::file_find_first(pattern.as_ptr() as u32, found.as_mut_ptr() as u32, 0) == 0 {
             let mut entry = block;
             loop {
                 tel26_copy_text(pattern.as_mut_ptr(), found.as_ptr().add(0x10));
-                let mut i = tel35_c_string_len(pattern.as_ptr()) as isize - 1;
+                let mut i = tel35_c_string_len(pattern.as_ptr()) as i32 - 1;
                 while i >= 0 {
-                    if pattern[i as usize] == b'.' {
-                        pattern[i as usize] = 0;
+                    if pattern[i as u32 as usize] == b'.' {
+                        pattern[i as u32 as usize] = 0;
                         break;
                     }
                     i -= 1;
                 }
-                if tel35_cdecl1(0x5f2580, pattern.as_ptr() as usize) as u32 == table as u32 {
-                    let title = tel35_cdecl1(0x5f2700, pattern.as_ptr() as usize);
+                if tel35_cdecl1(0x5f2580, pattern.as_ptr() as u32) as u32 == table as u32 {
+                    let title = tel35_cdecl1(0x5f2700, pattern.as_ptr() as u32);
                     if title != 0 {
                         if count >= 0x64 {
                             tel26_error_box(HISTORY_CPP, 0x4f6);
-                            exe::crt_vector_destructor_iterator(t, 0xd4, 0xa, 0x5a53c0usize);
+                            exe::crt_vector_destructor_iterator(t, 0xd4, 0xa, 0x5a53c0u32);
                             return;
                         }
-                        tel35_strncpy(entry, pattern.as_ptr() as usize, 0x104);
+                        tel35_strncpy(entry, pattern.as_ptr() as u32, 0x104);
                         write_u8(entry + 0x103, 0);
                         tel35_strncpy(entry + history_file_entry::TITLE, title, 0x12c);
                         write_u8(entry + history_file_entry::TITLE + 0x12b, 0);
@@ -794,17 +794,17 @@ pub(crate) unsafe extern "C" fn history_written_screen_draw() {
                 }
             }
             if count != 0 {
-                exe::crt_qsort(block, count as u32, HISTORY_FILE_ENTRY_SIZE as u32, 0x5f3410usize);
+                exe::crt_qsort(block, count as u32, HISTORY_FILE_ENTRY_SIZE as u32, 0x5f3410u32);
             }
         }
         set_screen_param(1, block);
-        set_screen_param(2, count as usize);
-        exe::file_find_close(found.as_ptr() as usize);
+        set_screen_param(2, count as u32);
+        exe::file_find_close(found.as_ptr() as u32);
         list = block;
     }
     let rows = ((bottom - top - 0x10) / exe::font_get_height(3)) as u8 as u32;
     let area = tel26_add_area(current_human_display(), [0x6e, top as u32, 0x30c, bottom as u32, 1, 0, rows, 0, 2, 0, u32::MAX]);
-    for k in 0..count.max(0) as usize {
+    for k in 0..count.max(0) as u32 {
         let entry = list + k * HISTORY_FILE_ENTRY_SIZE;
         format(JOB_TEXT, 0x987ff0, entry + history_file_entry::TITLE);
         tel26_area_button([area, 0, k as u32, 1, 0, 1, 3, tel35_colour(G_GUI_COLOUR_PALE_GREY), JOB_TEXT as u32, 2, entry as u32]);
@@ -812,11 +812,11 @@ pub(crate) unsafe extern "C" fn history_written_screen_draw() {
     let scroll = get_screen_param(3);
     let d = current_human_display();
     if area as i16 != -1 {
-        exe::area_set_scroll_row(d.wrapping_add(4).wrapping_add((area as i16 as isize as usize).wrapping_mul(0xbf1)), scroll);
+        exe::area_set_scroll_row(d.wrapping_add(4).wrapping_add((area as i16 as i32 as u32).wrapping_mul(0xbf1)), scroll);
     }
-    set_screen_param(4, area as i16 as isize as usize);
+    set_screen_param(4, area as i16 as i32 as u32);
     tel26_back_next();
-    exe::crt_vector_destructor_iterator(t, 0xd4, 0xa, 0x5a53c0usize);
+    exe::crt_vector_destructor_iterator(t, 0xd4, 0xa, 0x5a53c0u32);
 }
 
 /// Rule: on the written history screen a tab click changes the category and drops the list; an entry opens its
@@ -838,7 +838,7 @@ pub(crate) unsafe extern "C" fn history_written_screen_handle_click(raw: u32) ->
     let id = tel26_item_id(item);
     if id == 1 && tel26_item_value(item) != table {
         covered!("tel35_2 written history tab");
-        set_screen_param(0, tel26_item_value(item) as usize);
+        set_screen_param(0, tel26_item_value(item) as u32);
         if list != 0 {
             exe::crt_operator_delete(list);
         }
@@ -849,9 +849,9 @@ pub(crate) unsafe extern "C" fn history_written_screen_handle_click(raw: u32) ->
     if id == 2 {
         covered!("tel35_2 written history entry");
         let mut name = [0u8; 0x104];
-        tel35_strncpy(name.as_mut_ptr() as usize, tel26_item_value(item) as usize, 0x104);
+        tel35_strncpy(name.as_mut_ptr() as u32, tel26_item_value(item) as u32, 0x104);
         name[0x103] = 0;
-        tel35_cdecl1(0x5f11c0, name.as_ptr() as usize);
+        tel35_cdecl1(0x5f11c0, name.as_ptr() as u32);
         return -11;
     }
     manager_menu_bar(raw)
@@ -872,15 +872,15 @@ pub(crate) unsafe extern "C" fn history_written_screen_close() {
 }
 
 /// Comparer for `history_screen_open`.
-pub(crate) unsafe extern "C" fn compare_history_screen_open(name: usize) {
+pub(crate) unsafe extern "C" fn compare_history_screen_open(name: u32) {
     // simplification: opening a screen does not run twice; proven in Rust mode
-    original_fn::<unsafe extern "C" fn(usize)>(IDX_HISTORY_SCREEN_OPEN)(name)
+    original_fn::<unsafe extern "C" fn(u32)>(IDX_HISTORY_SCREEN_OPEN as u32)(name)
 }
 
 /// Comparer for `history_screen_draw`: side by side over the display list, the file name buffer and the parameters;
 /// loading the file does not run twice (only the original runs then).
 pub(crate) unsafe extern "C" fn compare_history_screen_draw() {
-    let o = original_fn::<unsafe extern "C" fn()>(IDX_HISTORY_SCREEN_DRAW);
+    let o = original_fn::<unsafe extern "C" fn()>(IDX_HISTORY_SCREEN_DRAW as u32);
     if get_screen_param(1) == 0 {
         // simplification: loading the .his file allocates the records; the first build only in the original
         return o();
@@ -891,25 +891,25 @@ pub(crate) unsafe extern "C" fn compare_history_screen_draw() {
 /// Comparer for `history_screen_handle_event`.
 pub(crate) unsafe extern "C" fn compare_history_screen_handle_event(item: u32) -> i32 {
     // simplification: the redraw does not run twice; proven in Rust mode
-    original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_HISTORY_SCREEN_HANDLE_EVENT)(item)
+    original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_HISTORY_SCREEN_HANDLE_EVENT as u32)(item)
 }
 
 /// Comparer for `history_screen_free`.
 pub(crate) unsafe extern "C" fn compare_history_screen_free() {
     // simplification: freeing does not run twice; proven in Rust mode
-    original_fn::<unsafe extern "C" fn()>(IDX_HISTORY_SCREEN_FREE)()
+    original_fn::<unsafe extern "C" fn()>(IDX_HISTORY_SCREEN_FREE as u32)()
 }
 
 /// Comparer for `history_written_screen_open`.
-pub(crate) unsafe extern "C" fn compare_history_written_screen_open(table: usize) {
+pub(crate) unsafe extern "C" fn compare_history_written_screen_open(table: u32) {
     // simplification: opening a screen does not run twice; proven in Rust mode
-    original_fn::<unsafe extern "C" fn(usize)>(IDX_HISTORY_WRITTEN_SCREEN_OPEN)(table)
+    original_fn::<unsafe extern "C" fn(u32)>(IDX_HISTORY_WRITTEN_SCREEN_OPEN as u32)(table)
 }
 
 /// Comparer for `history_written_screen_draw`: side by side over the display list when the list exists (the file
 /// search allocates it: the first build only in the original).
 pub(crate) unsafe extern "C" fn compare_history_written_screen_draw() {
-    let o = original_fn::<unsafe extern "C" fn()>(IDX_HISTORY_WRITTEN_SCREEN_DRAW);
+    let o = original_fn::<unsafe extern "C" fn()>(IDX_HISTORY_WRITTEN_SCREEN_DRAW as u32);
     if get_screen_param(1) == 0 {
         // simplification: the file search allocates the list; the first build only in the original
         return o();
@@ -920,17 +920,17 @@ pub(crate) unsafe extern "C" fn compare_history_written_screen_draw() {
 /// Comparer for `history_written_screen_handle_click`.
 pub(crate) unsafe extern "C" fn compare_history_written_screen_handle_click(item: u32) -> i32 {
     // simplification: opening a screen and the menu bar commands do not run twice; proven in Rust mode
-    original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_HISTORY_WRITTEN_SCREEN_HANDLE_CLICK)(item)
+    original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_HISTORY_WRITTEN_SCREEN_HANDLE_CLICK as u32)(item)
 }
 
 /// Comparer for `history_written_screen_close`.
 pub(crate) unsafe extern "C" fn compare_history_written_screen_close() {
     // simplification: deleting does not run twice; proven in Rust mode
-    original_fn::<unsafe extern "C" fn()>(IDX_HISTORY_WRITTEN_SCREEN_CLOSE)()
+    original_fn::<unsafe extern "C" fn()>(IDX_HISTORY_WRITTEN_SCREEN_CLOSE as u32)()
 }
 
 /// The next character of a .his file: the pushed-back one (`his_file::PUSHBACK`, then -1) or `fgetc`.
-pub(crate) unsafe fn his_file_getc(file: usize) -> i32 {
+pub(crate) unsafe fn his_file_getc(file: u32) -> i32 {
     let c = read_i32(his_file::PUSHBACK);
     if c != -1 {
         write_i32(his_file::PUSHBACK, -1);
@@ -940,24 +940,24 @@ pub(crate) unsafe fn his_file_getc(file: usize) -> i32 {
 }
 
 /// The end-of-file flag of a C runtime FILE (`_flag` +0xc, `_IOEOF` 0x10).
-pub(crate) unsafe fn his_file_at_end(file: usize) -> bool {
+pub(crate) unsafe fn his_file_at_end(file: u32) -> bool {
     read_u8(file + crt_file::FLAGS) & 0x10 != 0
 }
 
 /// Opens "cm3_history\<name>.his" for reading ("%s.his" written into `HISTORY_FILE_TEXT`); 0 when missing.
-pub(crate) unsafe fn his_file_open(name: usize) -> usize {
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+pub(crate) unsafe fn his_file_open(name: u32) -> u32 {
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
     format(HISTORY_FILE_TEXT, his_file::NAME_FORMAT, name);
     exe::crt_fopen(exe::utils_build_file_path(his_file::FOLDER, HISTORY_FILE_TEXT), his_file::READ_MODE)
 }
 
 /// The value of a "{tag value}" after the tag: the spaces skipped, then up to '}' or the end, into `out` (closed).
-pub(crate) unsafe fn his_file_tag_value(file: usize, out: usize) {
+pub(crate) unsafe fn his_file_tag_value(file: u32, out: u32) {
     let mut c = his_file_getc(file);
     while c == b' ' as i32 {
         c = his_file_getc(file);
     }
-    let mut i = 0usize;
+    let mut i = 0u32;
     write_u8(out, 0);
     while c != b'}' as i32 && c != -1 {
         write_u8(out + i, c as u8);
@@ -969,18 +969,18 @@ pub(crate) unsafe fn his_file_tag_value(file: usize, out: usize) {
 
 /// The verification of one .his file name (without its extension) against the database, by category: the message
 /// format of the failure, or 0 when it matches.
-pub(crate) unsafe fn verify_history_file(name: *const u8) -> usize {
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
-    match history_get_his_file_category(name as usize) {
+pub(crate) unsafe fn verify_history_file(name: *const u8) -> u32 {
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
+    match history_get_his_file_category(name as u32) {
         0 | 1 => {
-            for k in 0..read_i32(G_CLUB_COUNT).max(0) as usize {
-                let club = club_at(k as isize).addr();
+            for k in 0..read_i32(G_CLUB_COUNT).max(0) as u32 {
+                let club = club_at(k as i32).addr();
                 if exe::utils_string_compare(name, exe::club_get_english_name(club) as *const u8, 1, 0) == 0 {
                     return 0;
                 }
             }
             // fix (DEFEITOS_DO_ORIGINAL 0x5f2840): a NATION file was checked only against the club names
-            for k in 0..read_i32(G_NATION_COUNT).max(0) as usize {
+            for k in 0..read_i32(G_NATION_COUNT).max(0) as u32 {
                 let nation = read_usize(G_NATION_TABLE) + k * nation::SIZE;
                 if exe::utils_string_compare(name, nation_get_english_name(nation) as *const u8, 1, 0) == 0 {
                     fixed!("0x5f2840", ".his file matched to a nation");
@@ -990,7 +990,7 @@ pub(crate) unsafe fn verify_history_file(name: *const u8) -> usize {
             0x9ced58 // "verify_history_files() : file %s has no matching nation or club"
         }
         2 | 3 => {
-            for k in 0..read_i32(G_CLUB_COMP_COUNT).max(0) as usize {
+            for k in 0..read_i32(G_CLUB_COMP_COUNT).max(0) as u32 {
                 let comp = read_usize(G_CLUB_COMP_TABLE) + k * 0x6b;
                 if exe::utils_string_compare(name, comp_get_english_name(comp) as *const u8, 1, 0) == 0 {
                     return 0;
@@ -999,8 +999,8 @@ pub(crate) unsafe fn verify_history_file(name: *const u8) -> usize {
             0x9ced18 // "verify_history_files() : file %s has no matching competition"
         }
         4 => {
-            for k in 0..read_i32(G_STAFF_COUNT).max(0) as usize {
-                let person = Staff(staff_at(k as isize).addr());
+            for k in 0..read_i32(G_STAFF_COUNT).max(0) as u32 {
+                let person = Staff(staff_at(k as i32).addr());
                 let second = match read_usize(person.addr() + 8) { 0 => his_file::ANY_NAME, p => p };
                 let first = match read_usize(person.addr() + 4) { 0 => his_file::ANY_NAME, p => p };
                 let birth = person.addr() + staff::DATE_OF_BIRTH;
@@ -1023,7 +1023,7 @@ pub(crate) unsafe fn verify_history_file(name: *const u8) -> usize {
 /// section's name and paragraphs (text and picture) and the picture names.
 pub(crate) unsafe fn his_file_digest(ret: i32) -> Vec<u8> {
     let mut v = ret.to_le_bytes().to_vec();
-    let text = |v: &mut Vec<u8>, p: usize| {
+    let text = |v: &mut Vec<u8>, p: u32| {
         if p != 0 {
             let n = tel35_c_string_len(p as *const u8);
             v.extend((0..n).map(|i| read_u8(p + i)));
@@ -1033,10 +1033,10 @@ pub(crate) unsafe fn his_file_digest(ret: i32) -> Vec<u8> {
     text(&mut v, get_screen_param(1));
     let (sections, count) = (get_screen_param(2), get_screen_param(3) as i32);
     v.extend(count.to_le_bytes());
-    for k in 0..count.max(0) as usize {
+    for k in 0..count.max(0) as u32 {
         let s = sections + k * HISTORY_RECORD_SIZE;
         text(&mut v, s + 8);
-        let n = read_u32(s + 4) as usize;
+        let n = read_u32(s + 4) as u32;
         v.extend((n as u32).to_le_bytes());
         for j in 0..n {
             let p = read_usize(s) + j * his_file::PARAGRAPH_SIZE;
@@ -1056,49 +1056,49 @@ pub(crate) unsafe fn his_file_digest(ret: i32) -> Vec<u8> {
 /// `ScreenManager::add_text_item(x1, y1, x2, y2, style, colour, flags, font, text colour, text, 1)` (0x803fd0, thiscall,
 /// ret 0x2c).
 pub(crate) unsafe fn tel35_text_item(f: [u32; 11]) -> u32 {
-    type TextItem = unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32;
-    let g: TextItem = core::mem::transmute(FN_SCREENMANAGER_ADD_TEXT_ITEM);
+    type TextItem = unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32;
+    let g: TextItem = core::mem::transmute(FN_SCREENMANAGER_ADD_TEXT_ITEM as usize);
     g(G_SCREEN_MANAGER, f[0], f[1], f[2], f[3], f[4], f[5], f[6], f[7], f[8], f[9], f[10])
 }
 
 /// The C runtime's strncpy (0x9466d0, cdecl).
-pub(crate) unsafe fn tel35_strncpy(dst: usize, src: usize, n: u32) {
-    exe::at_9466d0(dst, (src) as usize as *const u8, n);
+pub(crate) unsafe fn tel35_strncpy(dst: u32, src: u32, n: u32) {
+    exe::at_9466d0(dst, (src) as u32 as *const u8, n);
 }
 
 /// The picture of the history record's selected entry: the picture name (`HISTORY_PICTURE_NAME_SIZE` bytes each from
 /// parameter 4) of `index`, or the default picture (parameter 7) for -1.
-pub(crate) unsafe fn history_picture_name(index: i32) -> usize {
+pub(crate) unsafe fn history_picture_name(index: i32) -> u32 {
     if index == -1 {
         get_screen_param(7)
     } else {
-        get_screen_param(4).wrapping_add((index as u32).wrapping_mul(HISTORY_PICTURE_NAME_SIZE as u32) as usize)
+        get_screen_param(4).wrapping_add((index as u32).wrapping_mul(HISTORY_PICTURE_NAME_SIZE as u32) as u32)
     }
 }
 
 /// The length of a C string (the original's repne scasb).
-pub(crate) unsafe fn tel35_c_string_len(s: *const u8) -> usize {
+pub(crate) unsafe fn tel35_c_string_len(s: *const u8) -> u32 {
     let mut n = 0;
     while *s.add(n) != 0 {
         n += 1;
     }
-    n
+    (n as u32)
 }
 
 /// The History.cpp path for the error box.
-pub(crate) const HISTORY_CPP: usize = 0x9cec24;
+pub(crate) const HISTORY_CPP: u32 = 0x9cec24;
 
 /// The history screens' file name buffer (0xb5dedc, also the "Ok" text).
-pub(crate) const HISTORY_FILE_TEXT: usize = 0xb5dedc;
+pub(crate) const HISTORY_FILE_TEXT: u32 = 0xb5dedc;
 
 /// The empty text (0xad9c64).
-pub(crate) const HISTORY_EMPTY: usize = 0xad9c64;
+pub(crate) const HISTORY_EMPTY: u32 = 0xad9c64;
 
 /// The size of a history record (an entry list: +0 the entries, 8 bytes each (text, picture), +4 their count, +8 the
 /// record's name) and of a written history file entry (+0 the file name, 0x104 bytes; +0x104 its title, 0x12c bytes).
-pub(crate) const HISTORY_RECORD_SIZE: usize = 0x6c;
+pub(crate) const HISTORY_RECORD_SIZE: u32 = 0x6c;
 
-pub(crate) const HISTORY_FILE_ENTRY_SIZE: usize = 0x230;
+pub(crate) const HISTORY_FILE_ENTRY_SIZE: u32 = 0x230;
 
 /// The size of a picture name in the history's picture table (screen parameter 4).
-pub(crate) const HISTORY_PICTURE_NAME_SIZE: usize = 0x104;
+pub(crate) const HISTORY_PICTURE_NAME_SIZE: u32 = 0x104;

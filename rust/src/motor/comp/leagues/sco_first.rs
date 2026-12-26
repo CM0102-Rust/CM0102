@@ -4,26 +4,26 @@ use super::*;
 /// table with its 10 clubs, the fixtures, the order, the statistics and the predicted positions
 /// (`construct_british_division`).
 /// Original: `ScoFirst::ScoFirst` (0x7edfc0, sco_first.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_sco_first(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_sco_first(this: u32, year: u32, record: u32) -> u32 {
     construct_british_division(League(this), year, record, &SCOTTISH_FIRST_DIVISION, "mwb_5 new scottish first")
 }
 
 /// Comparer for `construct_sco_first` (original only, then the plan).
-pub(crate) unsafe extern "thiscall" fn compare_construct_sco_first(this: usize, year: u32, record: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_SCO_FIRST);
+pub(crate) unsafe extern "thiscall" fn compare_construct_sco_first(this: u32, year: u32, record: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_SCO_FIRST as u32);
     compare_british_division_ctor("construct_sco_first", League(this), year, record, &SCOTTISH_FIRST_DIVISION, || o(this, year, record))
 }
 
 /// The First Division table: 10 clubs, those whose division is the Scottish First, in database order; the prize fund of
 /// 25,000 per place (League::calc_prize_fund) and no TV money; out of memory, the box of line 0x183
 /// Original: `ScoFirst::create_table` (0x7eed30, sco_first.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn sco_first_create_table(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn sco_first_create_table(this: u32) -> u32 {
     fill_british_division_table(League(this), 0xa, 0xa7ade4, 0x183, KEY_CLUB_COMP_SCOTTISH_FIRST_DIVISION, Some(0x61a8), None, 0, "mwb_5 scottish first table") // mwb5: the First Division rows
 }
 
 /// Comparer for `sco_first_create_table` (the plan, original only).
-pub(crate) unsafe extern "thiscall" fn compare_sco_first_create_table(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_SCO_FIRST_CREATE_TABLE);
+pub(crate) unsafe extern "thiscall" fn compare_sco_first_create_table(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_SCO_FIRST_CREATE_TABLE as u32);
     compare_british_division_table("sco_first_create_table", League(this), 0xa, KEY_CLUB_COMP_SCOTTISH_FIRST_DIVISION, Some(0x61a8), || o(this))
 }
 
@@ -32,14 +32,14 @@ pub(crate) unsafe extern "thiscall" fn compare_sco_first_create_table(this: usiz
 /// tie-breaks goal difference, goals for and position [inference from codes 1, 2, 3]; 5 substitutes named and 3
 /// allowed; builds the round schedule (virtual +0x3c into `league::ROUND_DATES`); returns 1
 /// Original: `ScoFirst::set_up_rules` (0x7eee50, sco_first.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn sco_first_set_up_rules(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn sco_first_set_up_rules(this: u32) -> u32 {
     covered!("mwb_5 scottish first rules");
     eng_prm_apply_league_rules(League(this), &scottish_first_rules(League(this)))
 }
 
 /// Comparer for `sco_first_set_up_rules` (side by side on the rule bytes, the copy without the round table).
-pub(crate) unsafe extern "thiscall" fn compare_sco_first_set_up_rules(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_SCO_FIRST_SET_UP_RULES);
+pub(crate) unsafe extern "thiscall" fn compare_sco_first_set_up_rules(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_SCO_FIRST_SET_UP_RULES as u32);
     eng_prm_compare_league_rules("sco_first_set_up_rules", League(this), scottish_first_rules(League(this)), || o(this), || sco_first_set_up_rules(this))
 }
 
@@ -48,7 +48,7 @@ pub(crate) unsafe extern "thiscall" fn compare_sco_first_set_up_rules(this: usiz
 /// after (3 January on its own day); no TV slots. In 1999 the promotion play-off (stage 0): 3 rounds, 27 April, 31 May
 /// and 4 June, with stage label 0xa0 and the date argument 0x28. Any other stage: nothing and 0
 /// Original: `ScoFirst::create_schedule` (0x7ee2e0, sco_first.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn sco_first_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn sco_first_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
     let this = League(this);
     match stage as u8 {
         0xff => scottish_league_round_table(this, rounds, extra, league, &SCOTTISH_FIRST_SCHEDULE, "mwb_6 scottish first calendar"),
@@ -75,8 +75,8 @@ pub(crate) unsafe extern "thiscall" fn sco_first_create_schedule(this: usize, st
 }
 
 /// Comparer for `sco_first_create_schedule` (side by side, the written rounds).
-pub(crate) unsafe extern "thiscall" fn compare_sco_first_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_SCO_FIRST_CREATE_SCHEDULE);
+pub(crate) unsafe extern "thiscall" fn compare_sco_first_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_SCO_FIRST_CREATE_SCHEDULE as u32);
     compare_league_round_table("sco_first_create_schedule", stage, rounds, extra, league, || o(this, stage, rounds, extra, league), |r, e, l| sco_first_create_schedule(this, stage, r, e, l))
 }
 
@@ -85,13 +85,13 @@ pub(crate) unsafe extern "thiscall" fn compare_sco_first_create_schedule(this: u
 /// the order; then the predicted positions, the board expectations and the referees renewed
 /// (`british_division_new_season`; the error boxes of lines 0x1fe, 0x205, 0x20b and 0x212)
 /// Original: `ScoFirst::start_new_season` (0x7eef00, sco_first.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn sco_first_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn sco_first_start_new_season(this: u32) -> u32 {
     british_division_new_season(League(this), &SCOTTISH_FIRST_DIVISION, [0x1fe, 0x205, 0x20b, 0x212], false, 1, "mwb_6 scottish first turnover") // mwb6: the next First Division season
 }
 
 /// Comparer for `sco_first_start_new_season`: only the original runs; the year went up by one.
-pub(crate) unsafe extern "thiscall" fn compare_sco_first_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_SCO_FIRST_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_sco_first_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_SCO_FIRST_START_NEW_SEASON as u32);
     compare_state_league_new_season("sco_first_start_new_season", League(this), || o(this))
 }
 
@@ -101,7 +101,7 @@ pub(crate) unsafe extern "thiscall" fn compare_sco_first_start_new_season(this: 
 /// Premier's statistics entry with 1 → 8 and 2, 3 → 10, and a First Division club's own with 1 → 1 and 2, 3 → 3; any
 /// other stage as they came (the entry is not checked for null)
 /// Original: `ScoFirst::set_club_progress` (0x7ef100, sco_first.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn sco_first_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
+pub(crate) unsafe extern "thiscall" fn sco_first_set_club_progress(this: u32, club: u32, stage: u32, current: u32, best: u32, worst: u32) {
     let club = Club(club);
     let league = League(this);
     if league.year() != 0x7cf {
@@ -138,8 +138,8 @@ pub(crate) unsafe extern "thiscall" fn sco_first_set_club_progress(this: usize, 
 
 /// Comparer for `sco_first_set_club_progress`: side by side on the three codes of the club's statistics entry (only the
 /// original without an entry, and in the 1999 play-off, where the Premier's entry is written).
-pub(crate) unsafe extern "thiscall" fn compare_sco_first_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32)>(IDX_SCO_FIRST_SET_CLUB_PROGRESS);
+pub(crate) unsafe extern "thiscall" fn compare_sco_first_set_club_progress(this: u32, club: u32, stage: u32, current: u32, best: u32, worst: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32)>(IDX_SCO_FIRST_SET_CLUB_PROGRESS as u32);
     if League(this).year() == 0x7cf && stage as u8 == 0 {
         return o(this, club, stage, current, best, worst);
     }
@@ -162,9 +162,9 @@ pub(crate) unsafe extern "thiscall" fn compare_sco_first_set_club_progress(this:
 /// (`exe::league_create_fixtures`) and the order (`exe::league_sort_table(this, 0)`); the statistics (operator new
 /// `exe::crt_operator_new(0x5ce)` and `exe::new_comp_stats(new, this)`, under the original's SEH frame) into
 /// `league::COMP_STATS` (null: the box); finally the predicted positions (`exe::league_set_predicted_positions`).
-pub(crate) unsafe fn construct_british_division(this: League, year: u32, record: usize, e: &BritishDivisionSpec, ramo: &'static str) -> usize {
-    let rules: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(e.rules);
-    let table: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(e.table);
+pub(crate) unsafe fn construct_british_division(this: League, year: u32, record: u32, e: &BritishDivisionSpec, ramo: &'static str) -> u32 {
+    let rules: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(e.rules as usize);
+    let table: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(e.table as usize);
     exe::new_league(this);
     write_usize(this.addr() + league::COMPETITION, record);
     write_usize(this.addr(), e.vtable);
@@ -186,7 +186,7 @@ pub(crate) unsafe fn construct_british_division(this: League, year: u32, record:
     this.set_stage_index(0xff);
     this.set_current_stage(0xffff_ffff);
     let n = british_division_stage_count(this, e);
-    this.set_stage_count(n as usize);
+    this.set_stage_count(n as u32);
     if n as i32 > 0 {
         let v = exe::crt_malloc(n * 4);
         this.set_stages(v);
@@ -223,7 +223,7 @@ pub(crate) unsafe fn construct_british_division(this: League, year: u32, record:
 /// Comparer for the division constructors: only the original runs (it allocates the table, the fixtures and the
 /// statistics); then the plan: the returned this, the vtable, the year, the record, the discipline rule, the stadium
 /// requirement and, in a new career with statistics, the stages and the table.
-pub(crate) unsafe fn compare_british_division_ctor(name: &str, this: League, year: u32, record: usize, e: &BritishDivisionSpec, original: impl FnOnce() -> usize) -> usize {
+pub(crate) unsafe fn compare_british_division_ctor(name: &str, this: League, year: u32, record: u32, e: &BritishDivisionSpec, original: impl FnOnce() -> u32) -> u32 {
     let loaded = league_will_load_saved_state(record);
     let r = original();
     let mut ok = r == this.addr() && read_usize(this.addr()) == e.vtable && built_year_ok(this.year() as u16, year as u16)
@@ -232,7 +232,7 @@ pub(crate) unsafe fn compare_british_division_ctor(name: &str, this: League, yea
         ok = ok && this.required_capacity() == c && this.required_seats() == s;
     }
     if !loaded && this.comp_stats() != 0 {
-        let n = british_division_stage_count(this, e) as usize;
+        let n = british_division_stage_count(this, e) as u32;
         ok = ok && this.stage_index() == 0xff && this.stage_count() == n && (this.stages() != 0) == (n != 0) && this.table() != 0;
     }
     SCOREBOARD.record(ok, || format!("{}({:#x}) [year arg {}, record arg {:#x}, loaded {}]: returned {:#x}, vtable {:#x}, year {}, record {:#x}, discipline {}, stages {} at {:#x}, table {:#x}, stats {:#x}",
@@ -250,7 +250,7 @@ pub(crate) unsafe fn compare_british_division_ctor(name: &str, this: League, yea
 /// Divisions, the Welsh League and the Premier from 2000 on have no prize fund or TV money of their own here: only
 /// those given).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe fn fill_british_division_table(this: League, n: i16, file: usize, row: u32, g: usize, prize: Option<i32>, tv: Option<i32>, rotate: u8, ramo: &'static str) -> u32 {
+pub(crate) unsafe fn fill_british_division_table(this: League, n: i16, file: u32, row: u32, g: u32, prize: Option<i32>, tv: Option<i32>, rotate: u8, ramo: &'static str) -> u32 {
     this.set_club_count(n);
     let t = exe::crt_malloc((n as i32 as u32).wrapping_mul(0x3b));
     this.set_table(t);
@@ -286,7 +286,7 @@ pub(crate) unsafe fn fill_british_division_table(this: League, n: i16, file: usi
         this.set_prize_mode(1);
     }
     if let Some(v) = tv {
-        exe::league_pay_tv_rights(this, v, 0usize);
+        exe::league_pay_tv_rights(this, v, 0u32);
     }
     1
 }
@@ -294,11 +294,11 @@ pub(crate) unsafe fn fill_british_division_table(this: League, n: i16, file: usi
 /// Comparer for the division tables: the division's clubs planned beforehand (database order, up to `n`); only the
 /// original runs (it allocates and pays); then the count, the return (1 when the plan filled up), the rows and, when full
 /// and with a prize fund, the fund and the mode.
-pub(crate) unsafe fn compare_british_division_table(name: &str, this: League, n: i16, g: usize, prize: Option<i32>, original: impl FnOnce() -> u32) -> u32 {
-    let mut plan: Vec<usize> = Vec::new();
+pub(crate) unsafe fn compare_british_division_table(name: &str, this: League, n: i16, g: u32, prize: Option<i32>, original: impl FnOnce() -> u32) -> u32 {
+    let mut plan: Vec<u32> = Vec::new();
     let mut i: i32 = 0;
     while i < read_usize(G_CLUB_COUNT) as i32 && (plan.len() as i16) < n {
-        let c = Club(read_usize(G_CLUB_TABLE) + (i as usize) * club::SIZE);
+        let c = Club(read_usize(G_CLUB_TABLE) + (i as u32) * club::SIZE);
         let d = c.division().addr();
         if d != 0 && read_usize(d) == read_usize(g) {
             plan.push(c.addr());
@@ -309,9 +309,9 @@ pub(crate) unsafe fn compare_british_division_table(name: &str, this: League, n:
     let t = this.table();
     let expected = (plan.len() as i16 == n) as u32;
     let mut same = r == expected && this.club_count() == n && t != 0;
-    let mut found: Vec<usize> = Vec::new();
+    let mut found: Vec<u32> = Vec::new();
     if same {
-        found = (0..plan.len()).map(|k| read_usize(t + k * 0x3b)).collect();
+        found = (0..plan.len()).map(|k| read_usize(t + ((k * 0x3b) as u32))).collect();
         same = found == plan;
         if let (1, Some(q)) = (r, prize) {
             same = same && this.prize_mode() == 1 && this.prize_fund() == exe::league_calc_prize_fund(this, q);
@@ -323,14 +323,14 @@ pub(crate) unsafe fn compare_british_division_table(name: &str, this: League, n:
 
 /// The First Division rule writes (`scottish_division_rules`): the champion goes up to the Premier; in 1999 2 to the
 /// promotion play-off and nobody down, from 2000 2 down to the Second.
-pub(crate) unsafe fn scottish_first_rules(this: League) -> Vec<(usize, u8, u32)> {
+pub(crate) unsafe fn scottish_first_rules(this: League) -> Vec<(u32, u8, u32)> {
     scottish_division_rules(this, 3, 1, 2, 2, KEY_CLUB_COMP_SCOTTISH_PREMIER_DIVISION, KEY_CLUB_COMP_SCOTTISH_SECOND_DIVISION) // mwb5: the First Division rules
 }
 
 /// The main stage (stage −1) of a Scottish division's `create_schedule`: `league` (when given) = 1, `rounds` = the
 /// number of rounds, `extra` = 0; the table (`exe::crt_malloc` of 0x41 per round; out of memory, the box of the first
 /// line and 0) filled by `set_scottish_league_rounds`; returns the table.
-pub(crate) unsafe fn scottish_league_round_table(this: League, rounds: *mut i16, extra: *mut i16, league: *mut i32, s: &ScottishSchedule, ramo: &'static str) -> usize {
+pub(crate) unsafe fn scottish_league_round_table(this: League, rounds: *mut i16, extra: *mut i16, league: *mut i32, s: &ScottishSchedule, ramo: &'static str) -> u32 {
     if !league.is_null() {
         *league = 1;
     }
@@ -361,11 +361,11 @@ pub(crate) unsafe fn scottish_league_round_table(this: League, rounds: *mut i16,
 /// (`exe::league_set_club_season_expectations`) and the renewal of the officials, whose eax it returns
 /// (`set_expectations_and_renew_officials`).
 pub(crate) unsafe fn british_division_new_season(this: League, e: &BritishDivisionSpec, rows: [u32; 4], welsh: bool, step: i16, ramo: &'static str) -> u32 {
-    let call = |slot: usize| {
-        let f: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(read_usize(read_usize(this.addr()) + slot));
+    let call = |slot: u32| {
+        let f: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute((read_usize(read_usize(this.addr()) + slot)) as usize);
         f(this.addr())
     };
-    this.set_season_closed((0) as usize);
+    this.set_season_closed((0) as u32);
     if welsh {
         call(league_vtable::RECORD_FINAL_POSITIONS);
     }
@@ -383,9 +383,9 @@ pub(crate) unsafe fn british_division_new_season(this: League, e: &BritishDivisi
         if (this.current_stage() as i32) >= 0 {
             let mut i = 0i32;
             loop {
-                let f = read_usize(this.stages() + 4 * i as usize);
+                let f = read_usize(this.stages() + 4 * i as u32);
                 if f != 0 {
-                    let destroy: unsafe extern "thiscall" fn(usize, u32) -> usize = core::mem::transmute(read_usize(read_usize(f)));
+                    let destroy: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(read_usize(read_usize(f)) as usize);
                     destroy(f, 1);
                 }
                 i += 1;
@@ -402,7 +402,7 @@ pub(crate) unsafe fn british_division_new_season(this: League, e: &BritishDivisi
     this.set_year(this.year().wrapping_add(step));
     if e.playoff_in_1999 {
         let n = british_division_stage_count(this, e);
-        this.set_stage_count(n as usize);
+        this.set_stage_count(n as u32);
         if n as i32 > 0 {
             let v = exe::crt_malloc(n * 4);
             this.set_stages(v);
@@ -415,7 +415,7 @@ pub(crate) unsafe fn british_division_new_season(this: League, e: &BritishDivisi
         show_error_at(e.file, rows[0]);
         return 0;
     }
-    let table: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(e.table);
+    let table: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(e.table as usize);
     if table(this.addr()) == 0 {
         show_error_at(e.file, rows[1]);
         return 0;
@@ -451,7 +451,7 @@ pub(crate) unsafe fn british_division_stage_count(this: League, e: &BritishDivis
 /// English codes]), `promoted` promoted directly; in 1999 `playoff_1999` to the promotion play-off and nobody relegated,
 /// from 2000 `relegated` relegated directly; the divisions above and below (`upper` and `lower`: the globals of the ids,
 /// 0 = none, −1), 3 substitutions and 5 substitutes named.
-pub(crate) unsafe fn scottish_division_rules(this: League, win: u8, promoted: u8, playoff_1999: u8, relegated: u8, upper: usize, lower: usize) -> Vec<(usize, u8, u32)> {
+pub(crate) unsafe fn scottish_division_rules(this: League, win: u8, promoted: u8, playoff_1999: u8, relegated: u8, upper: u32, lower: u32) -> Vec<(u32, u8, u32)> {
     let mut v = vec![(league::LEGS, 2, 4), (league::WIN_POINTS, 1, win as u32), (league::DRAW_POINTS, 1, 1), (league::MATCH_CATEGORY, 1, 2), (league::CLUB_SIDES, 1, 1),
                      (league::TIEBREAKS, 1, 1), (league::TIEBREAKS + 1, 1, 2), (league::TIEBREAKS + 2, 1, 3), (league::PROMOTED_COUNT, 1, promoted as u32)];
     if this.year() == 0x7cf {
@@ -459,7 +459,7 @@ pub(crate) unsafe fn scottish_division_rules(this: League, win: u8, promoted: u8
     } else {
         v.extend_from_slice(&[(league::RELEGATED_COUNT, 1, relegated as u32), (league::PROMOTION_PLAYOFF_COUNT, 1, 0), (league::RELEGATION_PLAYOFF_COUNT, 1, 0)]);
     }
-    let id = |g: usize| if g == 0 { 0xffff_ffff } else { read_usize(g) as u32 };
+    let id = |g: u32| if g == 0 { 0xffff_ffff } else { read_usize(g) as u32 };
     v.extend_from_slice(&[(league::UPPER_DIVISION_ID, 4, id(upper)), (league::LOWER_DIVISION_ID, 4, id(lower)), (league::SUBSTITUTIONS_ALLOWED, 1, 3), (league::SUBSTITUTES_NAMED, 1, 5)]);
     v
 }
@@ -471,7 +471,7 @@ pub(crate) unsafe fn scottish_division_rules(this: League, win: u8, promoted: u8
 /// 0x41-byte entry, − the day of that date + 1, in 16 bits) − 15: from 0 to 7 the year-end round of case k; outside, the
 /// error box of the second line and the default round (moved to Saturday instead of the weekday the cases leave); then
 /// the rounds after.
-pub(crate) unsafe fn set_scottish_league_rounds(t: usize, year: u32, s: &ScottishSchedule) {
+pub(crate) unsafe fn set_scottish_league_rounds(t: u32, year: u32, s: &ScottishSchedule) {
     eng_first_set_league_rounds(t, year, 0, s.before);
     let mut d = [0u16; 4];
     exe::date_date_549f70(&mut d, 1, 0xb, year, 0xffff_ffff);
@@ -481,7 +481,7 @@ pub(crate) unsafe fn set_scottish_league_rounds(t: usize, year: u32, s: &Scottis
         show_error_at(s.file, s.rows.1);
         s.default
     } else {
-        s.cases[k as usize]
+        s.cases[k as u32 as usize]
     };
     eng_first_set_league_rounds(t, year, s.before.len() as i32, middle);
     eng_first_set_league_rounds(t, year, (s.before.len() + middle.len()) as i32, s.after);
@@ -560,22 +560,22 @@ pub(crate) const SCOTTISH_FIRST_AFTER: [EngFirstScheduleRound; 16] = [
 
 /// Destroys the Scottish First Division (`drop_stats_league` with the vtable 0x96f4b4).
 /// Original: `ScoFirst::~ScoFirst` (0x7ee220, sco_first.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_sco_first(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_sco_first(this: u32) {
     drop_stats_league(this, 0x96f4b4);
 }
 
 /// The scalar deleting destructor of the Scottish First Division (`delete_through`).
 /// Original: `ScoFirst::scalar_deleting_destructor` (0x7ee200, sco_first.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_sco_first(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_sco_first(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x7ee220)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_sco_first(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_SCO_FIRST)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_sco_first(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_SCO_FIRST as u32)(this)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_sco_first(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_SCO_FIRST)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_sco_first(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_SCO_FIRST as u32)(this, flags)
 }
 
 /// Updates the staff records by a club's status in the Scottish First Division and its play-off group
@@ -583,14 +583,14 @@ pub(crate) unsafe extern "thiscall" fn compare_delete_sco_first(this: usize, fla
 /// the play-off group, which only exists in 1999, status 0 is the winner and the Premier club is looked for in the
 /// Premier's own table). The last three arguments are not read.
 /// Original: `ScoFirst::update_staff_records_for_status` (0x7ef5d0, sco_first.cpp, thiscall, ret 0x18).
-pub(crate) unsafe extern "thiscall" fn sco_first_update_staff_records_for_status(this: usize, club: usize, status: u32, stage: u32, _a4: u32, _a5: u32, _a6: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn sco_first_update_staff_records_for_status(this: u32, club: u32, status: u32, stage: u32, _a4: u32, _a5: u32, _a6: u32) -> u32 {
     covered!("cx13_9 scottish first records");
     play_off_update_staff_records(this, club, status, stage, &SCOTTISH_FIRST_PLAY_OFF) // cx13_9: the Scottish First Division
 }
 
 /// Comparer for `sco_first_update_staff_records_for_status` (`compare_play_off_staff_records`).
-pub(crate) unsafe extern "thiscall" fn compare_sco_first_update_staff_records_for_status(this: usize, club: usize, status: u32, stage: u32, a4: u32, a5: u32, a6: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32, u32) -> u32>(IDX_SCO_FIRST_UPDATE_STAFF_RECORDS_FOR_STATUS);
+pub(crate) unsafe extern "thiscall" fn compare_sco_first_update_staff_records_for_status(this: u32, club: u32, status: u32, stage: u32, a4: u32, a5: u32, a6: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32) -> u32>(IDX_SCO_FIRST_UPDATE_STAFF_RECORDS_FOR_STATUS as u32);
     compare_play_off_staff_records("sco_first_update_staff_records_for_status", this, club, status, stage, &SCOTTISH_FIRST_PLAY_OFF, || o(this, club, status, stage, a4, a5, a6))
 }
 
@@ -604,10 +604,10 @@ pub(crate) unsafe extern "thiscall" fn compare_sco_first_update_staff_records_fo
 /// the others (`play_off_club_text`).
 /// Original: `ScoFirst::build_fate_news_text` (0x7ef7c0, sco_first.cpp, thiscall, ret 0x28).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn sco_first_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, a7: u32, a8: u32, news: u32, text: usize) {
+pub(crate) unsafe extern "thiscall" fn sco_first_build_fate_news_text(this: u32, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, a7: u32, a8: u32, news: u32, text: u32) {
     if stage as u8 != 0 {
         covered!("cx13_9 scottish first common text");
-        return exe::comp_build_fate_news_text(this, club_id, outcome, stage as i32, a4, a5 as usize, a6, a7, a8, news, text); // cx13_9: the common text
+        return exe::comp_build_fate_news_text(this, club_id, outcome, stage as i32, a4, a5 as u32, a6, a7, a8, news, text); // cx13_9: the common text
     }
     let premier = a7 == read_u32(KEY_CLUB_COMP_SCOTTISH_PREMIER_DIVISION);
     let top_two = outcome as u8 == 0;
@@ -626,8 +626,8 @@ pub(crate) unsafe extern "thiscall" fn sco_first_build_fate_news_text(this: usiz
 /// Comparer for `sco_first_build_fate_news_text`: in the play-off group side by side with `compare_text_writer`; the
 /// common text only the original (it writes the Text once).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn compare_sco_first_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, a7: u32, a8: u32, news: u32, text: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32, u32, u32, u32, u32, usize)>(IDX_SCO_FIRST_BUILD_FATE_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_sco_first_build_fate_news_text(this: u32, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, a7: u32, a8: u32, news: u32, text: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32)>(IDX_SCO_FIRST_BUILD_FATE_NEWS_TEXT as u32);
     if stage as u8 != 0 || text == 0 {
         return o(this, club_id, outcome, stage, a4, a5, a6, a7, a8, news, text);
     }
@@ -639,8 +639,8 @@ pub(crate) unsafe extern "thiscall" fn compare_sco_first_build_fate_news_text(th
 /// The play-off group text with the competition: `format` with the club's short gender byte twice, the competition's
 /// gender byte twice, the club's short name and the competition's name, set in `text` with the club's (0x7d5) and the
 /// competition's (0x7d0) links.
-pub(crate) unsafe fn play_off_group_text(this: League, club_id: u32, format: usize, text: usize) {
-    let club = club_at(club_id as isize);
+pub(crate) unsafe fn play_off_group_text(this: League, club_id: u32, format: u32, text: u32) {
+    let club = club_at(club_id as i32);
     let comp = this.competition().addr();
     let g = club.short_gender_name() as i8 as i32;
     let cg = read_u8(comp + competition::GENDER_NAME) as i8 as i32;
@@ -672,31 +672,31 @@ pub(crate) const SCOTTISH_FIRST_PLAY_OFF: PlayOffDivision = PlayOffDivision {
 /// The stage count is 1 only in the 1999 season (`british_division_stage_count`): with the game starting in 2001 the
 /// routine never runs.
 /// Original: `ScoFirst::advance_stage` (0x7ef270, sco_first.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn sco_first_advance_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn sco_first_advance_stage(this: u32) {
     let league = League(this);
     if league.current_stage() as i32 >= (league.stage_count() as i32).wrapping_sub(1) {
         return show_error_at(0xa7ade4, 0x2b0);
     }
     let premier = comp_object_of_key(KEY_CLUB_COMP_SCOTTISH_PREMIER_DIVISION);
-    let complete: unsafe extern "thiscall" fn(usize, u32, u32) -> u8 = core::mem::transmute(read_usize(read_usize(premier) + comp_vtable::CHECK_COMPLETE));
+    let complete: unsafe extern "thiscall" fn(u32, u32, u32) -> u8 = core::mem::transmute((read_usize(read_usize(premier) + comp_vtable::CHECK_COMPLETE)) as usize);
     if complete(premier, 0, 1) == 0 {
         return;
     }
     covered!("fz_c_1 scottish first next stage");
     bra_nat_first_call_virtual_no_args(comp_object_of_key(KEY_CLUB_COMP_SCOTTISH_PREMIER_DIVISION), league_vtable::UPDATE_POSITIONS_AND_STATUS);
     let stage = (league.current_stage() as i32).wrapping_add(1);
-    league.set_current_stage(stage as usize);
+    league.set_current_stage(stage as u32);
     if stage == 0 {
-        let create: unsafe extern "thiscall" fn(usize) = core::mem::transmute(FN_SCOFIRST_CREATE_PLAYOFF_GROUP); // ScoFirst::create_playoff_group
+        let create: unsafe extern "thiscall" fn(u32) = core::mem::transmute(FN_SCOFIRST_CREATE_PLAYOFF_GROUP as usize); // ScoFirst::create_playoff_group
         create(this);
     }
 }
 
 /// Comparer for `sco_first_advance_stage`: only the original (it settles the Premier and may build the play-off stage);
 /// afterwards the current stage is the same or one more.
-pub(crate) unsafe extern "thiscall" fn compare_sco_first_advance_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_sco_first_advance_stage(this: u32) {
     let before = League(this).current_stage() as i32;
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_SCO_FIRST_ADVANCE_STAGE)(this);
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_SCO_FIRST_ADVANCE_STAGE as u32)(this);
     let after = League(this).current_stage() as i32;
     SCOREBOARD.record(after == before || after == before.wrapping_add(1), || format!("sco_first_advance_stage({:#x}) before={} after={}", this, before, after));
 }
@@ -722,17 +722,17 @@ pub(crate) unsafe extern "thiscall" fn compare_sco_first_advance_stage(this: usi
 /// copy writes them too). The original pushes the round count, the label and the year as dwords whose high bytes are
 /// stack residue; League_Stage::League_Stage reads the words (the copy pushes them zero-extended).
 /// Original: `ScoFirst::create_playoff_group` (0x7ef340, sco_first.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn sco_first_create_playoff_group(this: usize) {
+pub(crate) unsafe extern "thiscall" fn sco_first_create_playoff_group(this: u32) {
     let league = League(this);
     let list = exe::crt_malloc(0xc);
     if list == 0 {
         return show_error_at(0xa7ade4, 0x2de);
     }
-    let mut n = 0usize;
-    for k in 0..league.club_count().max(0) as usize {
+    let mut n = 0u32;
+    for k in 0..league.club_count().max(0) as u32 {
         let row = LeagueTableRow(league.table() + k * league_table_row::SIZE);
         if row.status() == 1 {
-            write_usize(list + 4 * n, row.club() as u32 as usize);
+            write_usize(list + 4 * n, row.club() as u32 as u32);
             n += 1;
         }
     }
@@ -748,16 +748,16 @@ pub(crate) unsafe extern "thiscall" fn sco_first_create_playoff_group(this: usiz
         return;
     }
     covered!("fz_c_1 scottish play-off group");
-    write_usize(list + 8, LeagueTableRow(exe::league_get_table_row(premier, k)).club() as u32 as usize);
+    write_usize(list + 8, LeagueTableRow(exe::league_get_table_row(premier, k)).club() as u32 as u32);
     let (mut rounds, mut label) = (0i16, 0i16);
-    let schedule: unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, usize) -> usize = core::mem::transmute(read_usize(read_usize(this) + comp_vtable::CREATE_SCHEDULE));
+    let schedule: unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this) + comp_vtable::CREATE_SCHEDULE)) as usize);
     let table = schedule(this, 0, &mut rounds, &mut label, 0);
     let tiebreaks: [u8; 4] = [1, 2, 4, 0];
     let places: [u8; 4] = [2, 0, 0, 0];
     let p = exe::crt_operator_new(0xee);
     let s = if p != 0 {
-        let ctor: LeagueStageCtorFn = core::mem::transmute(FN_LEAGUE_STAGE_LEAGUE_STAGE);
-        ctor(p, this, 3, list, 1, league.competition().addr(), table, rounds as u16 as u32, 3, 1, 5, tiebreaks.as_ptr() as usize, places.as_ptr() as usize,
+        let ctor: LeagueStageCtorFn = core::mem::transmute(FN_LEAGUE_STAGE_LEAGUE_STAGE as usize);
+        ctor(p, this, 3, list, 1, league.competition().addr(), table, rounds as u16 as u32, 3, 1, 5, tiebreaks.as_ptr() as u32, places.as_ptr() as u32,
             league.year() as u16 as u32, 0, label as u16 as u32, 0x14, 1, 0, 0x22, -1, 0, 2) // fz_c_1: three clubs, one leg
     } else {
         0
@@ -772,9 +772,9 @@ pub(crate) unsafe extern "thiscall" fn sco_first_create_playoff_group(this: usiz
 
 /// Comparer for `sco_first_create_playoff_group`: only the original (it builds the stage and registers its fixtures);
 /// when the plan finds the three clubs, stage slot 0 must then hold a stage of 3 clubs.
-pub(crate) unsafe extern "thiscall" fn compare_sco_first_create_playoff_group(this: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_sco_first_create_playoff_group(this: u32) {
     let plan = scottish_playoff_clubs(League(this));
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_SCO_FIRST_CREATE_PLAYOFF_GROUP)(this);
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_SCO_FIRST_CREATE_PLAYOFF_GROUP as u32)(this);
     if plan.is_some() {
         let s = read_usize(League(this).stages());
         SCOREBOARD.record(s != 0 && League(s).club_count() == 3, || format!("sco_first_create_playoff_group({:#x}): clubs {:x?}, stage {:#x}", this, plan, s));
@@ -784,14 +784,14 @@ pub(crate) unsafe extern "thiscall" fn compare_sco_first_create_playoff_group(th
 /// The two First Division clubs in the play-off places (`league_table_row::STATUS` 1, table order) and the Premier
 /// Division club with status 2 (`exe::league_get_table_row`, first in table order), as the original finds them; None
 /// when there are not exactly two (or no rows) or no Premier club with status 2.
-pub(crate) unsafe fn scottish_playoff_clubs(league: League) -> Option<[usize; 3]> {
-    let mut found = [0usize; 3];
-    let mut n = 0usize;
-    for k in 0..league.club_count().max(0) as usize {
+pub(crate) unsafe fn scottish_playoff_clubs(league: League) -> Option<[u32; 3]> {
+    let mut found = [0u32; 3];
+    let mut n = 0u32;
+    for k in 0..league.club_count().max(0) as u32 {
         let row = LeagueTableRow(league.table() + k * league_table_row::SIZE);
         if row.status() == 1 {
             if n < 2 {
-                found[n] = row.club() as u32 as usize;
+                found[n as usize] = row.club() as u32 as u32;
             }
             n += 1;
         }
@@ -801,6 +801,6 @@ pub(crate) unsafe fn scottish_playoff_clubs(league: League) -> Option<[usize; 3]
     }
     let premier = League(comp_object_of_key(KEY_CLUB_COMP_SCOTTISH_PREMIER_DIVISION));
     let k = (0..premier.club_count().max(0) as i32).find(|&k| LeagueTableRow(exe::league_get_table_row(premier, k)).status() == 2)?;
-    found[2] = LeagueTableRow(exe::league_get_table_row(premier, k)).club() as u32 as usize;
+    found[2] = LeagueTableRow(exe::league_get_table_row(premier, k)).club() as u32 as u32;
     Some(found)
 }

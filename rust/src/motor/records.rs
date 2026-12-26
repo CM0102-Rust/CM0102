@@ -10,20 +10,20 @@ use super::*;
 /// untyped integer literals (`exe::x(this, 0)`): Rust gives a bare `0` the type `i32`.
 /// [pt] Um endereço na memória do jogo: `usize` cru ou um ponteiro de registro tipado (os invólucros exe:: aceitam os dois).
 pub(crate) trait Addr: Copy {
-    fn addr(self) -> usize;
+    fn addr(self) -> u32;
 }
 
-impl Addr for usize {
+impl Addr for u32 {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self
     }
 }
 
 impl Addr for i32 {
     #[inline(always)]
-    fn addr(self) -> usize {
-        self as usize
+    fn addr(self) -> u32 {
+        self as u32
     }
 }
 
@@ -31,12 +31,12 @@ impl Addr for i32 {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct City(pub(crate) usize);
+pub(crate) struct City(pub(crate) u32);
 
 #[allow(dead_code)]
 impl City {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -54,11 +54,11 @@ impl City {
     }
     /// `city::NATION` (+0x1f). Name: community.
     #[inline(always)]
-    pub(crate) unsafe fn nation(self) -> usize {
+    pub(crate) unsafe fn nation(self) -> u32 {
         read_usize(self.0 + city::NATION)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_nation(self, v: usize) {
+    pub(crate) unsafe fn set_nation(self, v: u32) {
         write_usize(self.0 + city::NATION, v)
     }
     /// `city::LATITUDE` (+0x23). Name: community.
@@ -101,7 +101,7 @@ impl City {
 
 impl Addr for City {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -116,12 +116,12 @@ impl core::fmt::LowerHex for City {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct Club(pub(crate) usize);
+pub(crate) struct Club(pub(crate) u32);
 
 #[allow(dead_code)]
 impl Club {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -130,7 +130,7 @@ impl Club {
     }
     /// `club::NAME` (+0x4). Name: community.
     #[inline(always)]
-    pub(crate) fn name_addr(self) -> usize {
+    pub(crate) fn name_addr(self) -> u32 {
         self.0 + club::NAME
     }
     /// `club::GENDER_NAME` (+0x37). Name: community.
@@ -306,56 +306,56 @@ impl Club {
     }
     /// `club::FORE_COLOUR1` (+0x83). Name: community.
     #[inline(always)]
-    pub(crate) unsafe fn fore_colour1(self) -> usize {
+    pub(crate) unsafe fn fore_colour1(self) -> u32 {
         read_usize(self.0 + club::FORE_COLOUR1)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_fore_colour1(self, v: usize) {
+    pub(crate) unsafe fn set_fore_colour1(self, v: u32) {
         write_usize(self.0 + club::FORE_COLOUR1, v)
     }
     /// `club::BACK_COLOUR1` (+0x87). Name: community.
     #[inline(always)]
-    pub(crate) unsafe fn back_colour1(self) -> usize {
+    pub(crate) unsafe fn back_colour1(self) -> u32 {
         read_usize(self.0 + club::BACK_COLOUR1)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_back_colour1(self, v: usize) {
+    pub(crate) unsafe fn set_back_colour1(self, v: u32) {
         write_usize(self.0 + club::BACK_COLOUR1, v)
     }
     /// `club::FORE_COLOUR2` (+0x8b). Name: community.
     #[inline(always)]
-    pub(crate) unsafe fn fore_colour2(self) -> usize {
+    pub(crate) unsafe fn fore_colour2(self) -> u32 {
         read_usize(self.0 + club::FORE_COLOUR2)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_fore_colour2(self, v: usize) {
+    pub(crate) unsafe fn set_fore_colour2(self, v: u32) {
         write_usize(self.0 + club::FORE_COLOUR2, v)
     }
     /// `club::BACK_COLOUR2` (+0x8f). Name: community.
     #[inline(always)]
-    pub(crate) unsafe fn back_colour2(self) -> usize {
+    pub(crate) unsafe fn back_colour2(self) -> u32 {
         read_usize(self.0 + club::BACK_COLOUR2)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_back_colour2(self, v: usize) {
+    pub(crate) unsafe fn set_back_colour2(self, v: u32) {
         write_usize(self.0 + club::BACK_COLOUR2, v)
     }
     /// `club::FORE_COLOUR3` (+0x93). Name: community.
     #[inline(always)]
-    pub(crate) unsafe fn fore_colour3(self) -> usize {
+    pub(crate) unsafe fn fore_colour3(self) -> u32 {
         read_usize(self.0 + club::FORE_COLOUR3)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_fore_colour3(self, v: usize) {
+    pub(crate) unsafe fn set_fore_colour3(self, v: u32) {
         write_usize(self.0 + club::FORE_COLOUR3, v)
     }
     /// `club::BACK_COLOUR3` (+0x97). Name: community.
     #[inline(always)]
-    pub(crate) unsafe fn back_colour3(self) -> usize {
+    pub(crate) unsafe fn back_colour3(self) -> u32 {
         read_usize(self.0 + club::BACK_COLOUR3)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_back_colour3(self, v: usize) {
+    pub(crate) unsafe fn set_back_colour3(self, v: u32) {
         write_usize(self.0 + club::BACK_COLOUR3, v)
     }
     /// `club::FAV_STAFF1` (+0x9b). Name: community.
@@ -378,29 +378,29 @@ impl Club {
     }
     /// `club::RIVAL1` (+0xb3). Name: community.
     #[inline(always)]
-    pub(crate) unsafe fn rival1(self) -> usize {
+    pub(crate) unsafe fn rival1(self) -> u32 {
         read_usize(self.0 + club::RIVAL1)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_rival1(self, v: usize) {
+    pub(crate) unsafe fn set_rival1(self, v: u32) {
         write_usize(self.0 + club::RIVAL1, v)
     }
     /// `club::RIVAL2` (+0xb7). Name: community.
     #[inline(always)]
-    pub(crate) unsafe fn rival2(self) -> usize {
+    pub(crate) unsafe fn rival2(self) -> u32 {
         read_usize(self.0 + club::RIVAL2)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_rival2(self, v: usize) {
+    pub(crate) unsafe fn set_rival2(self, v: u32) {
         write_usize(self.0 + club::RIVAL2, v)
     }
     /// `club::RIVAL3` (+0xbb). Name: community.
     #[inline(always)]
-    pub(crate) unsafe fn rival3(self) -> usize {
+    pub(crate) unsafe fn rival3(self) -> u32 {
         read_usize(self.0 + club::RIVAL3)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_rival3(self, v: usize) {
+    pub(crate) unsafe fn set_rival3(self, v: u32) {
         write_usize(self.0 + club::RIVAL3, v)
     }
     /// `club::CHAIRMAN` (+0xbf). Name: community.
@@ -432,47 +432,47 @@ impl Club {
     }
     /// `club::ASSISTANT_MANAGER` (+0xd3). Name: community.
     #[inline(always)]
-    pub(crate) unsafe fn assistant_manager(self) -> usize {
+    pub(crate) unsafe fn assistant_manager(self) -> u32 {
         read_usize(self.0 + club::ASSISTANT_MANAGER)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_assistant_manager(self, v: usize) {
+    pub(crate) unsafe fn set_assistant_manager(self, v: u32) {
         write_usize(self.0 + club::ASSISTANT_MANAGER, v)
     }
     /// `club::SQUAD`[i] (+0xd7, 50 x usize). Name: community.
     #[inline(always)]
-    pub(crate) unsafe fn squad(self, i: usize) -> usize {
+    pub(crate) unsafe fn squad(self, i: u32) -> u32 {
         read_usize(self.0 + club::SQUAD + i * 4)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_squad(self, i: usize, v: usize) {
+    pub(crate) unsafe fn set_squad(self, i: u32, v: u32) {
         write_usize(self.0 + club::SQUAD + i * 4, v)
     }
     /// `club::COACHES`[i] (+0x19f, 5 x usize). Name: community.
     #[inline(always)]
-    pub(crate) unsafe fn coaches(self, i: usize) -> usize {
+    pub(crate) unsafe fn coaches(self, i: u32) -> u32 {
         read_usize(self.0 + club::COACHES + i * 4)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_coaches(self, i: usize, v: usize) {
+    pub(crate) unsafe fn set_coaches(self, i: u32, v: u32) {
         write_usize(self.0 + club::COACHES + i * 4, v)
     }
     /// `club::SCOUTS`[i] (+0x1b3, 7 x usize). Name: community.
     #[inline(always)]
-    pub(crate) unsafe fn scouts(self, i: usize) -> usize {
+    pub(crate) unsafe fn scouts(self, i: u32) -> u32 {
         read_usize(self.0 + club::SCOUTS + i * 4)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_scouts(self, i: usize, v: usize) {
+    pub(crate) unsafe fn set_scouts(self, i: u32, v: u32) {
         write_usize(self.0 + club::SCOUTS + i * 4, v)
     }
     /// `club::PHYSIOS`[i] (+0x1cf, 3 x usize). Name: community.
     #[inline(always)]
-    pub(crate) unsafe fn physios(self, i: usize) -> usize {
+    pub(crate) unsafe fn physios(self, i: u32) -> u32 {
         read_usize(self.0 + club::PHYSIOS + i * 4)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_physios(self, i: usize, v: usize) {
+    pub(crate) unsafe fn set_physios(self, i: u32, v: u32) {
         write_usize(self.0 + club::PHYSIOS + i * 4, v)
     }
     /// `club::CONTINENTAL_COMP_ID` (+0x1db). Name: read.
@@ -495,7 +495,7 @@ impl Club {
     }
     /// `club::TEAM_SELECTED` (+0x1e0). Name: community.
     #[inline(always)]
-    pub(crate) fn team_selected_addr(self) -> usize {
+    pub(crate) fn team_selected_addr(self) -> u32 {
         self.0 + club::TEAM_SELECTED
     }
     /// `club::HAS_LINKED_CLUB` (+0x244). Name: community.
@@ -509,14 +509,14 @@ impl Club {
     }
     /// `club::SIZE` (+0x245). Name: read.
     #[inline(always)]
-    pub(crate) fn size_addr(self) -> usize {
+    pub(crate) fn size_addr(self) -> u32 {
         self.0 + club::SIZE
     }
 }
 
 impl Addr for Club {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -531,12 +531,12 @@ impl core::fmt::LowerHex for Club {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct Competition(pub(crate) usize);
+pub(crate) struct Competition(pub(crate) u32);
 
 #[allow(dead_code)]
 impl Competition {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -545,7 +545,7 @@ impl Competition {
     }
     /// `competition::NAME` (+0x4). Name: community.
     #[inline(always)]
-    pub(crate) fn name_addr(self) -> usize {
+    pub(crate) fn name_addr(self) -> u32 {
         self.0 + competition::NAME
     }
     /// `competition::GENDER_NAME` (+0x37). Name: community.
@@ -559,7 +559,7 @@ impl Competition {
     }
     /// `competition::SHORT_NAME` (+0x38). Name: community.
     #[inline(always)]
-    pub(crate) fn short_name_addr(self) -> usize {
+    pub(crate) fn short_name_addr(self) -> u32 {
         self.0 + competition::SHORT_NAME
     }
     /// `competition::SHORT_GENDER_NAME` (+0x52). Name: community.
@@ -573,11 +573,11 @@ impl Competition {
     }
     /// `competition::CONTINENT` (+0x59). Name: community.
     #[inline(always)]
-    pub(crate) unsafe fn continent(self) -> usize {
+    pub(crate) unsafe fn continent(self) -> u32 {
         read_usize(self.0 + competition::CONTINENT)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_continent(self, v: usize) {
+    pub(crate) unsafe fn set_continent(self, v: u32) {
         write_usize(self.0 + competition::CONTINENT, v)
     }
     /// `competition::NATION` (+0x5d). Name: community.
@@ -591,20 +591,20 @@ impl Competition {
     }
     /// `competition::FOREGROUND_COLOUR` (+0x61). Name: community.
     #[inline(always)]
-    pub(crate) unsafe fn foreground_colour(self) -> usize {
+    pub(crate) unsafe fn foreground_colour(self) -> u32 {
         read_usize(self.0 + competition::FOREGROUND_COLOUR)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_foreground_colour(self, v: usize) {
+    pub(crate) unsafe fn set_foreground_colour(self, v: u32) {
         write_usize(self.0 + competition::FOREGROUND_COLOUR, v)
     }
     /// `competition::BACKGROUND_COLOUR` (+0x65). Name: community.
     #[inline(always)]
-    pub(crate) unsafe fn background_colour(self) -> usize {
+    pub(crate) unsafe fn background_colour(self) -> u32 {
         read_usize(self.0 + competition::BACKGROUND_COLOUR)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_background_colour(self, v: usize) {
+    pub(crate) unsafe fn set_background_colour(self, v: u32) {
         write_usize(self.0 + competition::BACKGROUND_COLOUR, v)
     }
     /// `competition::REPUTATION` (+0x69). Name: community.
@@ -620,7 +620,7 @@ impl Competition {
 
 impl Addr for Competition {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -635,12 +635,12 @@ impl core::fmt::LowerHex for Competition {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct Contract(pub(crate) usize);
+pub(crate) struct Contract(pub(crate) u32);
 
 #[allow(dead_code)]
 impl Contract {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -649,11 +649,11 @@ impl Contract {
     }
     /// `contract::CLUB` (+0x4). Name: community.
     #[inline(always)]
-    pub(crate) unsafe fn club(self) -> usize {
+    pub(crate) unsafe fn club(self) -> u32 {
         read_usize(self.0 + contract::CLUB)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_club(self, v: usize) {
+    pub(crate) unsafe fn set_club(self, v: u32) {
         write_usize(self.0 + contract::CLUB, v)
     }
     /// `contract::UNKNOWN` (+0x8). Name: community.
@@ -739,20 +739,20 @@ impl Contract {
     }
     /// `contract::RELEASE_FEE` (+0x21). Name: community.
     #[inline(always)]
-    pub(crate) unsafe fn release_fee(self) -> usize {
+    pub(crate) unsafe fn release_fee(self) -> u32 {
         read_usize(self.0 + contract::RELEASE_FEE)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_release_fee(self, v: usize) {
+    pub(crate) unsafe fn set_release_fee(self, v: u32) {
         write_usize(self.0 + contract::RELEASE_FEE, v)
     }
     /// `contract::DATE_STARTED` (+0x25). Name: community.
     #[inline(always)]
-    pub(crate) unsafe fn date_started(self) -> usize {
+    pub(crate) unsafe fn date_started(self) -> u32 {
         read_usize(self.0 + contract::DATE_STARTED)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_date_started(self, v: usize) {
+    pub(crate) unsafe fn set_date_started(self, v: u32) {
         write_usize(self.0 + contract::DATE_STARTED, v)
     }
     /// `contract::DATE_STARTED_YEAR` (+0x27). Name: verified.
@@ -802,11 +802,11 @@ impl Contract {
     }
     /// `contract::PREVIOUS_WAGE` (+0x36). Name: inferred.
     #[inline(always)]
-    pub(crate) unsafe fn previous_wage(self) -> usize {
+    pub(crate) unsafe fn previous_wage(self) -> u32 {
         read_usize(self.0 + contract::PREVIOUS_WAGE)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_previous_wage(self, v: usize) {
+    pub(crate) unsafe fn set_previous_wage(self, v: u32) {
         write_usize(self.0 + contract::PREVIOUS_WAGE, v)
     }
     /// `contract::SQUAD_NUMBER` (+0x3a). Name: verified.
@@ -901,11 +901,11 @@ impl Contract {
     }
     /// `contract::TRANSFER_ARRANGED_FOR` (+0x4a). Name: community.
     #[inline(always)]
-    pub(crate) unsafe fn transfer_arranged_for(self) -> usize {
+    pub(crate) unsafe fn transfer_arranged_for(self) -> u32 {
         read_usize(self.0 + contract::TRANSFER_ARRANGED_FOR)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_transfer_arranged_for(self, v: usize) {
+    pub(crate) unsafe fn set_transfer_arranged_for(self, v: u32) {
         write_usize(self.0 + contract::TRANSFER_ARRANGED_FOR, v)
     }
     /// `contract::TRANSFER_STATUS` (+0x4e). Name: community.
@@ -930,7 +930,7 @@ impl Contract {
 
 impl Addr for Contract {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -945,12 +945,12 @@ impl core::fmt::LowerHex for Contract {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct Nation(pub(crate) usize);
+pub(crate) struct Nation(pub(crate) u32);
 
 #[allow(dead_code)]
 impl Nation {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -995,16 +995,16 @@ impl Nation {
     }
     /// `nation::NATIONALITY` (+0x57). Name: community.
     #[inline(always)]
-    pub(crate) fn nationality_addr(self) -> usize {
+    pub(crate) fn nationality_addr(self) -> u32 {
         self.0 + nation::NATIONALITY
     }
     /// `nation::CONTINENT` (+0x71). Name: community.
     #[inline(always)]
-    pub(crate) unsafe fn continent(self) -> usize {
+    pub(crate) unsafe fn continent(self) -> u32 {
         read_usize(self.0 + nation::CONTINENT)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_continent(self, v: usize) {
+    pub(crate) unsafe fn set_continent(self, v: u32) {
         write_usize(self.0 + nation::CONTINENT, v)
     }
     /// `nation::REGION` (+0x75). Name: community.
@@ -1054,11 +1054,11 @@ impl Nation {
     }
     /// `nation::CAPITAL_CITY` (+0x7a). Name: verified.
     #[inline(always)]
-    pub(crate) unsafe fn capital_city(self) -> usize {
+    pub(crate) unsafe fn capital_city(self) -> u32 {
         read_usize(self.0 + nation::CAPITAL_CITY)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_capital_city(self, v: usize) {
+    pub(crate) unsafe fn set_capital_city(self, v: u32) {
         write_usize(self.0 + nation::CAPITAL_CITY, v)
     }
     /// `nation::STATE_OF_DEVELOPMENT` (+0x7e). Name: community.
@@ -1081,11 +1081,11 @@ impl Nation {
     }
     /// `nation::NATIONAL_STADIUM` (+0x80). Name: community.
     #[inline(always)]
-    pub(crate) unsafe fn national_stadium(self) -> usize {
+    pub(crate) unsafe fn national_stadium(self) -> u32 {
         read_usize(self.0 + nation::NATIONAL_STADIUM)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_national_stadium(self, v: usize) {
+    pub(crate) unsafe fn set_national_stadium(self, v: u32) {
         write_usize(self.0 + nation::NATIONAL_STADIUM, v)
     }
     /// `nation::GAME_IMPORTANCE` (+0x84). Name: community.
@@ -1135,20 +1135,20 @@ impl Nation {
     }
     /// `nation::FOREGROUND_COLOUR1` (+0x90). Name: community.
     #[inline(always)]
-    pub(crate) unsafe fn foreground_colour1(self) -> usize {
+    pub(crate) unsafe fn foreground_colour1(self) -> u32 {
         read_usize(self.0 + nation::FOREGROUND_COLOUR1)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_foreground_colour1(self, v: usize) {
+    pub(crate) unsafe fn set_foreground_colour1(self, v: u32) {
         write_usize(self.0 + nation::FOREGROUND_COLOUR1, v)
     }
     /// `nation::BACKGROUND_COLOUR1` (+0x94). Name: community.
     #[inline(always)]
-    pub(crate) unsafe fn background_colour1(self) -> usize {
+    pub(crate) unsafe fn background_colour1(self) -> u32 {
         read_usize(self.0 + nation::BACKGROUND_COLOUR1)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_background_colour1(self, v: usize) {
+    pub(crate) unsafe fn set_background_colour1(self, v: u32) {
         write_usize(self.0 + nation::BACKGROUND_COLOUR1, v)
     }
     /// `nation::FIFA_COEFFICIENT` (+0xa8). Name: verified.
@@ -1288,14 +1288,14 @@ impl Nation {
     }
     /// `nation::SIZE` (+0x122). Name: read.
     #[inline(always)]
-    pub(crate) fn size_addr(self) -> usize {
+    pub(crate) fn size_addr(self) -> u32 {
         self.0 + nation::SIZE
     }
 }
 
 impl Addr for Nation {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -1310,12 +1310,12 @@ impl core::fmt::LowerHex for Nation {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct Stadium(pub(crate) usize);
+pub(crate) struct Stadium(pub(crate) u32);
 
 #[allow(dead_code)]
 impl Stadium {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -1324,7 +1324,7 @@ impl Stadium {
     }
     /// `stadium::NAME` (+0x4). Name: community.
     #[inline(always)]
-    pub(crate) fn name_addr(self) -> usize {
+    pub(crate) fn name_addr(self) -> u32 {
         self.0 + stadium::NAME
     }
     /// `stadium::GENDER_NAME` (+0x37). Name: community.
@@ -1338,11 +1338,11 @@ impl Stadium {
     }
     /// `stadium::CITY` (+0x38). Name: community.
     #[inline(always)]
-    pub(crate) unsafe fn city(self) -> usize {
+    pub(crate) unsafe fn city(self) -> u32 {
         read_usize(self.0 + stadium::CITY)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_city(self, v: usize) {
+    pub(crate) unsafe fn set_city(self, v: u32) {
         write_usize(self.0 + stadium::CITY, v)
     }
     /// `stadium::CAPACITY` (+0x3c). Name: community.
@@ -1383,11 +1383,11 @@ impl Stadium {
     }
     /// `stadium::NEARBY_STADIUM` (+0x48). Name: community.
     #[inline(always)]
-    pub(crate) unsafe fn nearby_stadium(self) -> usize {
+    pub(crate) unsafe fn nearby_stadium(self) -> u32 {
         read_usize(self.0 + stadium::NEARBY_STADIUM)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_nearby_stadium(self, v: usize) {
+    pub(crate) unsafe fn set_nearby_stadium(self, v: u32) {
         write_usize(self.0 + stadium::NEARBY_STADIUM, v)
     }
     /// `stadium::COVERED` (+0x4c). Name: community.
@@ -1410,14 +1410,14 @@ impl Stadium {
     }
     /// `stadium::SIZE` (+0x4e). Name: read.
     #[inline(always)]
-    pub(crate) fn size_addr(self) -> usize {
+    pub(crate) fn size_addr(self) -> u32 {
         self.0 + stadium::SIZE
     }
 }
 
 impl Addr for Stadium {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -1432,12 +1432,12 @@ impl core::fmt::LowerHex for Stadium {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct Staff(pub(crate) usize);
+pub(crate) struct Staff(pub(crate) u32);
 
 #[allow(dead_code)]
 impl Staff {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -1446,29 +1446,29 @@ impl Staff {
     }
     /// `staff::FIRST_NAME` (+0x4). Name: community.
     #[inline(always)]
-    pub(crate) unsafe fn first_name(self) -> usize {
+    pub(crate) unsafe fn first_name(self) -> u32 {
         read_usize(self.0 + staff::FIRST_NAME)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_first_name(self, v: usize) {
+    pub(crate) unsafe fn set_first_name(self, v: u32) {
         write_usize(self.0 + staff::FIRST_NAME, v)
     }
     /// `staff::SECOND_NAME` (+0x8). Name: community.
     #[inline(always)]
-    pub(crate) unsafe fn second_name(self) -> usize {
+    pub(crate) unsafe fn second_name(self) -> u32 {
         read_usize(self.0 + staff::SECOND_NAME)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_second_name(self, v: usize) {
+    pub(crate) unsafe fn set_second_name(self, v: u32) {
         write_usize(self.0 + staff::SECOND_NAME, v)
     }
     /// `staff::COMMON_NAME` (+0xc). Name: community.
     #[inline(always)]
-    pub(crate) unsafe fn common_name(self) -> usize {
+    pub(crate) unsafe fn common_name(self) -> u32 {
         read_usize(self.0 + staff::COMMON_NAME)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_common_name(self, v: usize) {
+    pub(crate) unsafe fn set_common_name(self, v: u32) {
         write_usize(self.0 + staff::COMMON_NAME, v)
     }
     /// `staff::DATE_OF_BIRTH` (+0x10). Name: community.
@@ -1491,11 +1491,11 @@ impl Staff {
     }
     /// `staff::DATE_OF_BIRTH_LEAP_YEAR` (+0x14). Name: verified.
     #[inline(always)]
-    pub(crate) unsafe fn date_of_birth_leap_year(self) -> usize {
+    pub(crate) unsafe fn date_of_birth_leap_year(self) -> u32 {
         read_usize(self.0 + staff::DATE_OF_BIRTH_LEAP_YEAR)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_date_of_birth_leap_year(self, v: usize) {
+    pub(crate) unsafe fn set_date_of_birth_leap_year(self, v: u32) {
         write_usize(self.0 + staff::DATE_OF_BIRTH_LEAP_YEAR, v)
     }
     /// `staff::AGE` (+0x18). Name: read.
@@ -1572,7 +1572,7 @@ impl Staff {
     }
     /// `staff::DATE_JOINED_NATION` (+0x29). Name: community.
     #[inline(always)]
-    pub(crate) fn date_joined_nation_addr(self) -> usize {
+    pub(crate) fn date_joined_nation_addr(self) -> u32 {
         self.0 + staff::DATE_JOINED_NATION
     }
     /// `staff::CLUB_JOB` (+0x39). Name: community.
@@ -1595,11 +1595,11 @@ impl Staff {
     }
     /// `staff::DATE_JOINED_CLUB` (+0x3e). Name: community.
     #[inline(always)]
-    pub(crate) unsafe fn date_joined_club(self) -> usize {
+    pub(crate) unsafe fn date_joined_club(self) -> u32 {
         read_usize(self.0 + staff::DATE_JOINED_CLUB)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_date_joined_club(self, v: usize) {
+    pub(crate) unsafe fn set_date_joined_club(self, v: u32) {
         write_usize(self.0 + staff::DATE_JOINED_CLUB, v)
     }
     /// `staff::DATE_JOINED_CLUB_YEAR` (+0x40). Name: verified.
@@ -1613,34 +1613,34 @@ impl Staff {
     }
     /// `staff::DATE_JOINED_CLUB_LEAP_YEAR` (+0x42). Name: verified.
     #[inline(always)]
-    pub(crate) unsafe fn date_joined_club_leap_year(self) -> usize {
+    pub(crate) unsafe fn date_joined_club_leap_year(self) -> u32 {
         read_usize(self.0 + staff::DATE_JOINED_CLUB_LEAP_YEAR)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_date_joined_club_leap_year(self, v: usize) {
+    pub(crate) unsafe fn set_date_joined_club_leap_year(self, v: u32) {
         write_usize(self.0 + staff::DATE_JOINED_CLUB_LEAP_YEAR, v)
     }
     /// `staff::DATE_EXPIRES_CLUB` (+0x46). Name: community.
     #[inline(always)]
-    pub(crate) fn date_expires_club_addr(self) -> usize {
+    pub(crate) fn date_expires_club_addr(self) -> u32 {
         self.0 + staff::DATE_EXPIRES_CLUB
     }
     /// `staff::WAGE` (+0x4e). Name: community.
     #[inline(always)]
-    pub(crate) unsafe fn wage(self) -> usize {
+    pub(crate) unsafe fn wage(self) -> u32 {
         read_usize(self.0 + staff::WAGE)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_wage(self, v: usize) {
+    pub(crate) unsafe fn set_wage(self, v: u32) {
         write_usize(self.0 + staff::WAGE, v)
     }
     /// `staff::VALUE` (+0x52). Name: community.
     #[inline(always)]
-    pub(crate) unsafe fn value(self) -> usize {
+    pub(crate) unsafe fn value(self) -> u32 {
         read_usize(self.0 + staff::VALUE)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_value(self, v: usize) {
+    pub(crate) unsafe fn set_value(self, v: u32) {
         write_usize(self.0 + staff::VALUE, v)
     }
     /// `staff::ADAPTABILITY` (+0x56). Name: community.
@@ -1744,11 +1744,11 @@ impl Staff {
     }
     /// `staff::STAFF_PREFERENCES` (+0x65). Name: community.
     #[inline(always)]
-    pub(crate) unsafe fn staff_preferences(self) -> usize {
+    pub(crate) unsafe fn staff_preferences(self) -> u32 {
         read_usize(self.0 + staff::STAFF_PREFERENCES)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_staff_preferences(self, v: usize) {
+    pub(crate) unsafe fn set_staff_preferences(self, v: u32) {
         write_usize(self.0 + staff::STAFF_PREFERENCES, v)
     }
     /// `staff::NON_PLAYER` (+0x69). Name: community.
@@ -1771,14 +1771,14 @@ impl Staff {
     }
     /// `staff::SIZE` (+0x6e). Name: read.
     #[inline(always)]
-    pub(crate) fn size_addr(self) -> usize {
+    pub(crate) fn size_addr(self) -> u32 {
         self.0 + staff::SIZE
     }
 }
 
 impl Addr for Staff {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -1793,12 +1793,12 @@ impl core::fmt::LowerHex for Staff {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct BraNatThird(pub(crate) usize);
+pub(crate) struct BraNatThird(pub(crate) u32);
 
 #[allow(dead_code)]
 impl BraNatThird {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -1807,18 +1807,18 @@ impl BraNatThird {
     }
     /// `bra_nat_third::CLUB_LIST` (+0xee). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn club_list(self) -> usize {
+    pub(crate) unsafe fn club_list(self) -> u32 {
         read_usize(self.0 + bra_nat_third::CLUB_LIST)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_club_list(self, v: usize) {
+    pub(crate) unsafe fn set_club_list(self, v: u32) {
         write_usize(self.0 + bra_nat_third::CLUB_LIST, v)
     }
 }
 
 impl Addr for BraNatThird {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -1833,12 +1833,12 @@ impl core::fmt::LowerHex for BraNatThird {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct ContractManagerFields(pub(crate) usize);
+pub(crate) struct ContractManagerFields(pub(crate) u32);
 
 #[allow(dead_code)]
 impl ContractManagerFields {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -1847,47 +1847,47 @@ impl ContractManagerFields {
     }
     /// `contract_manager_fields::CONTRACT_CAPACITY` (+0x4). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn contract_capacity(self) -> usize {
+    pub(crate) unsafe fn contract_capacity(self) -> u32 {
         read_usize(self.0 + contract_manager_fields::CONTRACT_CAPACITY)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_contract_capacity(self, v: usize) {
+    pub(crate) unsafe fn set_contract_capacity(self, v: u32) {
         write_usize(self.0 + contract_manager_fields::CONTRACT_CAPACITY, v)
     }
     /// `contract_manager_fields::CONTRACT_COUNT` (+0x8). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn contract_count(self) -> usize {
+    pub(crate) unsafe fn contract_count(self) -> u32 {
         read_usize(self.0 + contract_manager_fields::CONTRACT_COUNT)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_contract_count(self, v: usize) {
+    pub(crate) unsafe fn set_contract_count(self, v: u32) {
         write_usize(self.0 + contract_manager_fields::CONTRACT_COUNT, v)
     }
     /// `contract_manager_fields::DECISION_DATES` (+0xc). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn decision_dates(self) -> usize {
+    pub(crate) unsafe fn decision_dates(self) -> u32 {
         read_usize(self.0 + contract_manager_fields::DECISION_DATES)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_decision_dates(self, v: usize) {
+    pub(crate) unsafe fn set_decision_dates(self, v: u32) {
         write_usize(self.0 + contract_manager_fields::DECISION_DATES, v)
     }
     /// `contract_manager_fields::DECISION_CAPACITY` (+0x10). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn decision_capacity(self) -> usize {
+    pub(crate) unsafe fn decision_capacity(self) -> u32 {
         read_usize(self.0 + contract_manager_fields::DECISION_CAPACITY)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_decision_capacity(self, v: usize) {
+    pub(crate) unsafe fn set_decision_capacity(self, v: u32) {
         write_usize(self.0 + contract_manager_fields::DECISION_CAPACITY, v)
     }
     /// `contract_manager_fields::DECISION_COUNT` (+0x14). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn decision_count(self) -> usize {
+    pub(crate) unsafe fn decision_count(self) -> u32 {
         read_usize(self.0 + contract_manager_fields::DECISION_COUNT)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_decision_count(self, v: usize) {
+    pub(crate) unsafe fn set_decision_count(self, v: u32) {
         write_usize(self.0 + contract_manager_fields::DECISION_COUNT, v)
     }
     /// `contract_manager_fields::DECISION_NEXT_INDEX` (+0x18). Name: read.
@@ -1901,11 +1901,11 @@ impl ContractManagerFields {
     }
     /// `contract_manager_fields::DECISIONS_ADDED` (+0x1c). Name: inferred.
     #[inline(always)]
-    pub(crate) unsafe fn decisions_added(self) -> usize {
+    pub(crate) unsafe fn decisions_added(self) -> u32 {
         read_usize(self.0 + contract_manager_fields::DECISIONS_ADDED)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_decisions_added(self, v: usize) {
+    pub(crate) unsafe fn set_decisions_added(self, v: u32) {
         write_usize(self.0 + contract_manager_fields::DECISIONS_ADDED, v)
     }
     /// `contract_manager_fields::TALKS_RECORDS` (+0x28). Name: read.
@@ -1928,27 +1928,27 @@ impl ContractManagerFields {
     }
     /// `contract_manager_fields::CONTRACT_OFFERS` (+0x34). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn contract_offers(self) -> usize {
+    pub(crate) unsafe fn contract_offers(self) -> u32 {
         read_usize(self.0 + contract_manager_fields::CONTRACT_OFFERS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_contract_offers(self, v: usize) {
+    pub(crate) unsafe fn set_contract_offers(self, v: u32) {
         write_usize(self.0 + contract_manager_fields::CONTRACT_OFFERS, v)
     }
     /// `contract_manager_fields::HELD_OFFERS` (+0x38). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn held_offers(self) -> usize {
+    pub(crate) unsafe fn held_offers(self) -> u32 {
         read_usize(self.0 + contract_manager_fields::HELD_OFFERS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_held_offers(self, v: usize) {
+    pub(crate) unsafe fn set_held_offers(self, v: u32) {
         write_usize(self.0 + contract_manager_fields::HELD_OFFERS, v)
     }
 }
 
 impl Addr for ContractManagerFields {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -1963,12 +1963,12 @@ impl core::fmt::LowerHex for ContractManagerFields {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct Cup(pub(crate) usize);
+pub(crate) struct Cup(pub(crate) u32);
 
 #[allow(dead_code)]
 impl Cup {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -1977,29 +1977,29 @@ impl Cup {
     }
     /// `cup::STAGES` (+0xc). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn stages(self) -> usize {
+    pub(crate) unsafe fn stages(self) -> u32 {
         read_usize(self.0 + cup::STAGES)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_stages(self, v: usize) {
+    pub(crate) unsafe fn set_stages(self, v: u32) {
         write_usize(self.0 + cup::STAGES, v)
     }
     /// `cup::ENTRANT_BOOK` (+0x14). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn entrant_book(self) -> usize {
+    pub(crate) unsafe fn entrant_book(self) -> u32 {
         read_usize(self.0 + cup::ENTRANT_BOOK)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_entrant_book(self, v: usize) {
+    pub(crate) unsafe fn set_entrant_book(self, v: u32) {
         write_usize(self.0 + cup::ENTRANT_BOOK, v)
     }
     /// `cup::VENUE_STADIUM_ID` (+0x24). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn venue_stadium_id(self) -> usize {
+    pub(crate) unsafe fn venue_stadium_id(self) -> u32 {
         read_usize(self.0 + cup::VENUE_STADIUM_ID)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_venue_stadium_id(self, v: usize) {
+    pub(crate) unsafe fn set_venue_stadium_id(self, v: u32) {
         write_usize(self.0 + cup::VENUE_STADIUM_ID, v)
     }
     /// `cup::PRIZE_FUND` (+0x28). Name: read.
@@ -2013,20 +2013,20 @@ impl Cup {
     }
     /// `cup::STAGE_COUNT` (+0x2c). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn stage_count(self) -> usize {
+    pub(crate) unsafe fn stage_count(self) -> u32 {
         read_usize(self.0 + cup::STAGE_COUNT)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_stage_count(self, v: usize) {
+    pub(crate) unsafe fn set_stage_count(self, v: u32) {
         write_usize(self.0 + cup::STAGE_COUNT, v)
     }
     /// `cup::CURRENT_STAGE` (+0x30). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn current_stage(self) -> usize {
+    pub(crate) unsafe fn current_stage(self) -> u32 {
         read_usize(self.0 + cup::CURRENT_STAGE)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_current_stage(self, v: usize) {
+    pub(crate) unsafe fn set_current_stage(self, v: u32) {
         write_usize(self.0 + cup::CURRENT_STAGE, v)
     }
     /// `cup::ENTRANT_COUNT` (+0x36). Name: read.
@@ -2112,11 +2112,11 @@ impl Cup {
     }
     /// `cup::SEASON_SET_UP` (+0x45). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn season_set_up(self) -> usize {
+    pub(crate) unsafe fn season_set_up(self) -> u32 {
         read_usize(self.0 + cup::SEASON_SET_UP)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_season_set_up(self, v: usize) {
+    pub(crate) unsafe fn set_season_set_up(self, v: u32) {
         write_usize(self.0 + cup::SEASON_SET_UP, v)
     }
     /// `cup::SUBSTITUTES_NAMED` (+0x49). Name: read.
@@ -2139,11 +2139,11 @@ impl Cup {
     }
     /// `cup::SEASON_CLOSED` (+0x4c). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn season_closed(self) -> usize {
+    pub(crate) unsafe fn season_closed(self) -> u32 {
         read_usize(self.0 + cup::SEASON_CLOSED)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_season_closed(self, v: usize) {
+    pub(crate) unsafe fn set_season_closed(self, v: u32) {
         write_usize(self.0 + cup::SEASON_CLOSED, v)
     }
     /// `cup::DISCIPLINE_INDEX` (+0x50). Name: read.
@@ -2166,20 +2166,20 @@ impl Cup {
     }
     /// `cup::ROUND_TABLE` (+0xa3). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn round_table(self) -> usize {
+    pub(crate) unsafe fn round_table(self) -> u32 {
         read_usize(self.0 + cup::ROUND_TABLE)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_round_table(self, v: usize) {
+    pub(crate) unsafe fn set_round_table(self, v: u32) {
         write_usize(self.0 + cup::ROUND_TABLE, v)
     }
     /// `cup::TEAM_TABLE` (+0xa7). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn team_table(self) -> usize {
+    pub(crate) unsafe fn team_table(self) -> u32 {
         read_usize(self.0 + cup::TEAM_TABLE)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_team_table(self, v: usize) {
+    pub(crate) unsafe fn set_team_table(self, v: u32) {
         write_usize(self.0 + cup::TEAM_TABLE, v)
     }
     /// `cup::CURRENT_ROUND` (+0xab). Name: read.
@@ -2202,11 +2202,11 @@ impl Cup {
     }
     /// `cup::TIE_TABLES` (+0xad). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn tie_tables(self) -> usize {
+    pub(crate) unsafe fn tie_tables(self) -> u32 {
         read_usize(self.0 + cup::TIE_TABLES)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_tie_tables(self, v: usize) {
+    pub(crate) unsafe fn set_tie_tables(self, v: u32) {
         write_usize(self.0 + cup::TIE_TABLES, v)
     }
     /// `cup::RUN_BY_STAGES` (+0xb1). Name: inferred.
@@ -2222,7 +2222,7 @@ impl Cup {
 
 impl Addr for Cup {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -2237,12 +2237,12 @@ impl core::fmt::LowerHex for Cup {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct EngAutoCup(pub(crate) usize);
+pub(crate) struct EngAutoCup(pub(crate) u32);
 
 #[allow(dead_code)]
 impl EngAutoCup {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -2251,27 +2251,27 @@ impl EngAutoCup {
     }
     /// `eng_auto_cup::SELECTED_CLUBS` (+0xb2). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn selected_clubs(self) -> usize {
+    pub(crate) unsafe fn selected_clubs(self) -> u32 {
         read_usize(self.0 + eng_auto_cup::SELECTED_CLUBS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_selected_clubs(self, v: usize) {
+    pub(crate) unsafe fn set_selected_clubs(self, v: u32) {
         write_usize(self.0 + eng_auto_cup::SELECTED_CLUBS, v)
     }
     /// `eng_auto_cup::SELECTED_COUNT` (+0xb6). Name: inferred.
     #[inline(always)]
-    pub(crate) unsafe fn selected_count(self) -> usize {
+    pub(crate) unsafe fn selected_count(self) -> u32 {
         read_usize(self.0 + eng_auto_cup::SELECTED_COUNT)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_selected_count(self, v: usize) {
+    pub(crate) unsafe fn set_selected_count(self, v: u32) {
         write_usize(self.0 + eng_auto_cup::SELECTED_COUNT, v)
     }
 }
 
 impl Addr for EngAutoCup {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -2286,12 +2286,12 @@ impl core::fmt::LowerHex for EngAutoCup {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct EngCcCup(pub(crate) usize);
+pub(crate) struct EngCcCup(pub(crate) u32);
 
 #[allow(dead_code)]
 impl EngCcCup {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -2311,7 +2311,7 @@ impl EngCcCup {
 
 impl Addr for EngCcCup {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -2326,12 +2326,12 @@ impl core::fmt::LowerHex for EngCcCup {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct EngFaCup(pub(crate) usize);
+pub(crate) struct EngFaCup(pub(crate) u32);
 
 #[allow(dead_code)]
 impl EngFaCup {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -2369,7 +2369,7 @@ impl EngFaCup {
 
 impl Addr for EngFaCup {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -2384,12 +2384,12 @@ impl core::fmt::LowerHex for EngFaCup {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct FraFirst(pub(crate) usize);
+pub(crate) struct FraFirst(pub(crate) u32);
 
 #[allow(dead_code)]
 impl FraFirst {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -2398,27 +2398,27 @@ impl FraFirst {
     }
     /// `fra_first::CFA_MARKER` (+0xee). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn cfa_marker(self) -> usize {
+    pub(crate) unsafe fn cfa_marker(self) -> u32 {
         read_usize(self.0 + fra_first::CFA_MARKER)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_cfa_marker(self, v: usize) {
+    pub(crate) unsafe fn set_cfa_marker(self, v: u32) {
         write_usize(self.0 + fra_first::CFA_MARKER, v)
     }
     /// `fra_first::LOWER_MARKER` (+0xf2). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn lower_marker(self) -> usize {
+    pub(crate) unsafe fn lower_marker(self) -> u32 {
         read_usize(self.0 + fra_first::LOWER_MARKER)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_lower_marker(self, v: usize) {
+    pub(crate) unsafe fn set_lower_marker(self, v: u32) {
         write_usize(self.0 + fra_first::LOWER_MARKER, v)
     }
 }
 
 impl Addr for FraFirst {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -2433,12 +2433,12 @@ impl core::fmt::LowerHex for FraFirst {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct Friendly(pub(crate) usize);
+pub(crate) struct Friendly(pub(crate) u32);
 
 #[allow(dead_code)]
 impl Friendly {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -2447,7 +2447,7 @@ impl Friendly {
     }
     /// `friendly::PRESEASON_BASE_DATE` (+0xa7). Name: read.
     #[inline(always)]
-    pub(crate) fn preseason_base_date_addr(self) -> usize {
+    pub(crate) fn preseason_base_date_addr(self) -> u32 {
         self.0 + friendly::PRESEASON_BASE_DATE
     }
     /// `friendly::FIRST_TOURNAMENT_COMP_ID` (+0xaf). Name: read.
@@ -2461,11 +2461,11 @@ impl Friendly {
     }
     /// `friendly::TOURNAMENT_SLOTS` (+0xb1). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn tournament_slots(self) -> usize {
+    pub(crate) unsafe fn tournament_slots(self) -> u32 {
         read_usize(self.0 + friendly::TOURNAMENT_SLOTS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_tournament_slots(self, v: usize) {
+    pub(crate) unsafe fn set_tournament_slots(self, v: u32) {
         write_usize(self.0 + friendly::TOURNAMENT_SLOTS, v)
     }
     /// `friendly::FRIENDLY_MATCH_LIST` (+0x34c8). Name: read.
@@ -2479,11 +2479,11 @@ impl Friendly {
     }
     /// `friendly::SCHEDULED_SLOT_LIST` (+0x34cc). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn scheduled_slot_list(self) -> usize {
+    pub(crate) unsafe fn scheduled_slot_list(self) -> u32 {
         read_usize(self.0 + friendly::SCHEDULED_SLOT_LIST)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_scheduled_slot_list(self, v: usize) {
+    pub(crate) unsafe fn set_scheduled_slot_list(self, v: u32) {
         write_usize(self.0 + friendly::SCHEDULED_SLOT_LIST, v)
     }
     /// `friendly::PENDING_TOURNAMENT_LIST` (+0x34d0). Name: read.
@@ -2497,47 +2497,47 @@ impl Friendly {
     }
     /// `friendly::REQUEST_REPLY_LIST` (+0x34d4). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn request_reply_list(self) -> usize {
+    pub(crate) unsafe fn request_reply_list(self) -> u32 {
         read_usize(self.0 + friendly::REQUEST_REPLY_LIST)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_request_reply_list(self, v: usize) {
+    pub(crate) unsafe fn set_request_reply_list(self, v: u32) {
         write_usize(self.0 + friendly::REQUEST_REPLY_LIST, v)
     }
     /// `friendly::PLANNED_FRIENDLIES` (+0x34d8). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn planned_friendlies(self) -> usize {
+    pub(crate) unsafe fn planned_friendlies(self) -> u32 {
         read_usize(self.0 + friendly::PLANNED_FRIENDLIES)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_planned_friendlies(self, v: usize) {
+    pub(crate) unsafe fn set_planned_friendlies(self, v: u32) {
         write_usize(self.0 + friendly::PLANNED_FRIENDLIES, v)
     }
     /// `friendly::PLANNED_NEXT_INDEX` (+0x34dc). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn planned_next_index(self) -> usize {
+    pub(crate) unsafe fn planned_next_index(self) -> u32 {
         read_usize(self.0 + friendly::PLANNED_NEXT_INDEX)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_planned_next_index(self, v: usize) {
+    pub(crate) unsafe fn set_planned_next_index(self, v: u32) {
         write_usize(self.0 + friendly::PLANNED_NEXT_INDEX, v)
     }
     /// `friendly::PLANNED_COUNT` (+0x34e0). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn planned_count(self) -> usize {
+    pub(crate) unsafe fn planned_count(self) -> u32 {
         read_usize(self.0 + friendly::PLANNED_COUNT)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_planned_count(self, v: usize) {
+    pub(crate) unsafe fn set_planned_count(self, v: u32) {
         write_usize(self.0 + friendly::PLANNED_COUNT, v)
     }
     /// `friendly::PLANNED_CAPACITY` (+0x34e4). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn planned_capacity(self) -> usize {
+    pub(crate) unsafe fn planned_capacity(self) -> u32 {
         read_usize(self.0 + friendly::PLANNED_CAPACITY)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_planned_capacity(self, v: usize) {
+    pub(crate) unsafe fn set_planned_capacity(self, v: u32) {
         write_usize(self.0 + friendly::PLANNED_CAPACITY, v)
     }
     /// `friendly::PRESEASON_PLAN_DAY_A` (+0x34e8). Name: inferred.
@@ -2560,11 +2560,11 @@ impl Friendly {
     }
     /// `friendly::INTL_DATE_TABLE` (+0x34ec). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn intl_date_table(self) -> usize {
+    pub(crate) unsafe fn intl_date_table(self) -> u32 {
         read_usize(self.0 + friendly::INTL_DATE_TABLE)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_intl_date_table(self, v: usize) {
+    pub(crate) unsafe fn set_intl_date_table(self, v: u32) {
         write_usize(self.0 + friendly::INTL_DATE_TABLE, v)
     }
     /// `friendly::INTL_DATE_COUNT` (+0x34f0). Name: read.
@@ -2587,20 +2587,20 @@ impl Friendly {
     }
     /// `friendly::NATION_LISTS` (+0x34f6). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn nation_lists(self) -> usize {
+    pub(crate) unsafe fn nation_lists(self) -> u32 {
         read_usize(self.0 + friendly::NATION_LISTS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_nation_lists(self, v: usize) {
+    pub(crate) unsafe fn set_nation_lists(self, v: u32) {
         write_usize(self.0 + friendly::NATION_LISTS, v)
     }
     /// `friendly::SORTED_NATIONS` (+0x34fa). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn sorted_nations(self) -> usize {
+    pub(crate) unsafe fn sorted_nations(self) -> u32 {
         read_usize(self.0 + friendly::SORTED_NATIONS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_sorted_nations(self, v: usize) {
+    pub(crate) unsafe fn set_sorted_nations(self, v: u32) {
         write_usize(self.0 + friendly::SORTED_NATIONS, v)
     }
     /// `friendly::SORTED_NATION_COUNT` (+0x34fe). Name: read.
@@ -2614,11 +2614,11 @@ impl Friendly {
     }
     /// `friendly::BANNED_NATION_PAIRS` (+0x3502). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn banned_nation_pairs(self) -> usize {
+    pub(crate) unsafe fn banned_nation_pairs(self) -> u32 {
         read_usize(self.0 + friendly::BANNED_NATION_PAIRS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_banned_nation_pairs(self, v: usize) {
+    pub(crate) unsafe fn set_banned_nation_pairs(self, v: u32) {
         write_usize(self.0 + friendly::BANNED_NATION_PAIRS, v)
     }
     /// `friendly::BANNED_PAIR_COUNT` (+0x3506). Name: read.
@@ -2634,7 +2634,7 @@ impl Friendly {
 
 impl Addr for Friendly {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -2649,12 +2649,12 @@ impl core::fmt::LowerHex for Friendly {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct InjuryFields(pub(crate) usize);
+pub(crate) struct InjuryFields(pub(crate) u32);
 
 #[allow(dead_code)]
 impl InjuryFields {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -2672,11 +2672,11 @@ impl InjuryFields {
     }
     /// `injury_fields::INJURY_ENTRIES` (+0x4). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn injury_entries(self) -> usize {
+    pub(crate) unsafe fn injury_entries(self) -> u32 {
         read_usize(self.0 + injury_fields::INJURY_ENTRIES)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_injury_entries(self, v: usize) {
+    pub(crate) unsafe fn set_injury_entries(self, v: u32) {
         write_usize(self.0 + injury_fields::INJURY_ENTRIES, v)
     }
     /// `injury_fields::INJURY_ENTRY_COUNT` (+0x8). Name: read.
@@ -2690,20 +2690,20 @@ impl InjuryFields {
     }
     /// `injury_fields::INJURY_HISTORY` (+0xc). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn injury_history(self) -> usize {
+    pub(crate) unsafe fn injury_history(self) -> u32 {
         read_usize(self.0 + injury_fields::INJURY_HISTORY)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_injury_history(self, v: usize) {
+    pub(crate) unsafe fn set_injury_history(self, v: u32) {
         write_usize(self.0 + injury_fields::INJURY_HISTORY, v)
     }
     /// `injury_fields::RECOVERY_NEWS_QUEUE` (+0x10). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn recovery_news_queue(self) -> usize {
+    pub(crate) unsafe fn recovery_news_queue(self) -> u32 {
         read_usize(self.0 + injury_fields::RECOVERY_NEWS_QUEUE)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_recovery_news_queue(self, v: usize) {
+    pub(crate) unsafe fn set_recovery_news_queue(self, v: u32) {
         write_usize(self.0 + injury_fields::RECOVERY_NEWS_QUEUE, v)
     }
     /// `injury_fields::RECOVERY_NEWS_COUNT` (+0x18). Name: read.
@@ -2717,11 +2717,11 @@ impl InjuryFields {
     }
     /// `injury_fields::OUTBREAKS` (+0x1c). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn outbreaks(self) -> usize {
+    pub(crate) unsafe fn outbreaks(self) -> u32 {
         read_usize(self.0 + injury_fields::OUTBREAKS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_outbreaks(self, v: usize) {
+    pub(crate) unsafe fn set_outbreaks(self, v: u32) {
         write_usize(self.0 + injury_fields::OUTBREAKS, v)
     }
     /// `injury_fields::OUTBREAK_CAPACITY` (+0x20). Name: read.
@@ -2755,7 +2755,7 @@ impl InjuryFields {
 
 impl Addr for InjuryFields {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -2770,12 +2770,12 @@ impl core::fmt::LowerHex for InjuryFields {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct IntertotoCup(pub(crate) usize);
+pub(crate) struct IntertotoCup(pub(crate) u32);
 
 #[allow(dead_code)]
 impl IntertotoCup {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -2784,18 +2784,18 @@ impl IntertotoCup {
     }
     /// `intertoto_cup::WINNERS_SENT_TO_UEFA` (+0xb2). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn winners_sent_to_uefa(self) -> usize {
+    pub(crate) unsafe fn winners_sent_to_uefa(self) -> u32 {
         read_usize(self.0 + intertoto_cup::WINNERS_SENT_TO_UEFA)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_winners_sent_to_uefa(self, v: usize) {
+    pub(crate) unsafe fn set_winners_sent_to_uefa(self, v: u32) {
         write_usize(self.0 + intertoto_cup::WINNERS_SENT_TO_UEFA, v)
     }
 }
 
 impl Addr for IntertotoCup {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -2810,12 +2810,12 @@ impl core::fmt::LowerHex for IntertotoCup {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct League(pub(crate) usize);
+pub(crate) struct League(pub(crate) u32);
 
 #[allow(dead_code)]
 impl League {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -2833,29 +2833,29 @@ impl League {
     }
     /// `league::COMP_STATS` (+0x8). Name: verified.
     #[inline(always)]
-    pub(crate) unsafe fn comp_stats(self) -> usize {
+    pub(crate) unsafe fn comp_stats(self) -> u32 {
         read_usize(self.0 + league::COMP_STATS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_comp_stats(self, v: usize) {
+    pub(crate) unsafe fn set_comp_stats(self, v: u32) {
         write_usize(self.0 + league::COMP_STATS, v)
     }
     /// `league::STAGES` (+0xc). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn stages(self) -> usize {
+    pub(crate) unsafe fn stages(self) -> u32 {
         read_usize(self.0 + league::STAGES)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_stages(self, v: usize) {
+    pub(crate) unsafe fn set_stages(self, v: u32) {
         write_usize(self.0 + league::STAGES, v)
     }
     /// `league::ENTRANT_BOOK` (+0x14). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn entrant_book(self) -> usize {
+    pub(crate) unsafe fn entrant_book(self) -> u32 {
         read_usize(self.0 + league::ENTRANT_BOOK)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_entrant_book(self, v: usize) {
+    pub(crate) unsafe fn set_entrant_book(self, v: u32) {
         write_usize(self.0 + league::ENTRANT_BOOK, v)
     }
     /// `league::UPPER_DIVISION_ID` (+0x1c). Name: read.
@@ -2869,20 +2869,20 @@ impl League {
     }
     /// `league::LOWER_DIVISION_ID` (+0x20). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn lower_division_id(self) -> usize {
+    pub(crate) unsafe fn lower_division_id(self) -> u32 {
         read_usize(self.0 + league::LOWER_DIVISION_ID)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_lower_division_id(self, v: usize) {
+    pub(crate) unsafe fn set_lower_division_id(self, v: u32) {
         write_usize(self.0 + league::LOWER_DIVISION_ID, v)
     }
     /// `league::FIXED_STADIUM_ID` (+0x24). Name: inferred.
     #[inline(always)]
-    pub(crate) unsafe fn fixed_stadium_id(self) -> usize {
+    pub(crate) unsafe fn fixed_stadium_id(self) -> u32 {
         read_usize(self.0 + league::FIXED_STADIUM_ID)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_fixed_stadium_id(self, v: usize) {
+    pub(crate) unsafe fn set_fixed_stadium_id(self, v: u32) {
         write_usize(self.0 + league::FIXED_STADIUM_ID, v)
     }
     /// `league::PRIZE_FUND` (+0x28). Name: read.
@@ -2896,20 +2896,20 @@ impl League {
     }
     /// `league::STAGE_COUNT` (+0x2c). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn stage_count(self) -> usize {
+    pub(crate) unsafe fn stage_count(self) -> u32 {
         read_usize(self.0 + league::STAGE_COUNT)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_stage_count(self, v: usize) {
+    pub(crate) unsafe fn set_stage_count(self, v: u32) {
         write_usize(self.0 + league::STAGE_COUNT, v)
     }
     /// `league::CURRENT_STAGE` (+0x30). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn current_stage(self) -> usize {
+    pub(crate) unsafe fn current_stage(self) -> u32 {
         read_usize(self.0 + league::CURRENT_STAGE)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_current_stage(self, v: usize) {
+    pub(crate) unsafe fn set_current_stage(self, v: u32) {
         write_usize(self.0 + league::CURRENT_STAGE, v)
     }
     /// `league::ENTRANT_COUNT` (+0x36). Name: read.
@@ -2995,11 +2995,11 @@ impl League {
     }
     /// `league::ACTIVE` (+0x45). Name: inferred.
     #[inline(always)]
-    pub(crate) unsafe fn active(self) -> usize {
+    pub(crate) unsafe fn active(self) -> u32 {
         read_usize(self.0 + league::ACTIVE)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_active(self, v: usize) {
+    pub(crate) unsafe fn set_active(self, v: u32) {
         write_usize(self.0 + league::ACTIVE, v)
     }
     /// `league::SUBSTITUTES_NAMED` (+0x49). Name: verified.
@@ -3031,11 +3031,11 @@ impl League {
     }
     /// `league::SEASON_CLOSED` (+0x4c). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn season_closed(self) -> usize {
+    pub(crate) unsafe fn season_closed(self) -> u32 {
         read_usize(self.0 + league::SEASON_CLOSED)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_season_closed(self, v: usize) {
+    pub(crate) unsafe fn set_season_closed(self, v: u32) {
         write_usize(self.0 + league::SEASON_CLOSED, v)
     }
     /// `league::DISCIPLINE_RULE` (+0x50). Name: read.
@@ -3067,11 +3067,11 @@ impl League {
     }
     /// `league::CUSTOM_COMPARE` (+0xa3). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn custom_compare(self) -> usize {
+    pub(crate) unsafe fn custom_compare(self) -> u32 {
         read_usize(self.0 + league::CUSTOM_COMPARE)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_custom_compare(self, v: usize) {
+    pub(crate) unsafe fn set_custom_compare(self, v: u32) {
         write_usize(self.0 + league::CUSTOM_COMPARE, v)
     }
     /// `league::GAMES_PER_CLUB` (+0xa7). Name: read.
@@ -3103,20 +3103,20 @@ impl League {
     }
     /// `league::TABLE_COLUMN` (+0xad). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn table_column(self) -> usize {
+    pub(crate) unsafe fn table_column(self) -> u32 {
         read_usize(self.0 + league::TABLE_COLUMN)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_table_column(self, v: usize) {
+    pub(crate) unsafe fn set_table_column(self, v: u32) {
         write_usize(self.0 + league::TABLE_COLUMN, v)
     }
     /// `league::TABLE` (+0xb1). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn table(self) -> usize {
+    pub(crate) unsafe fn table(self) -> u32 {
         read_usize(self.0 + league::TABLE)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_table(self, v: usize) {
+    pub(crate) unsafe fn set_table(self, v: u32) {
         write_usize(self.0 + league::TABLE, v)
     }
     /// `league::STOPPED` (+0xb5). Name: inferred.
@@ -3148,11 +3148,11 @@ impl League {
     }
     /// `league::ROUND_DATES` (+0xba). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn round_dates(self) -> usize {
+    pub(crate) unsafe fn round_dates(self) -> u32 {
         read_usize(self.0 + league::ROUND_DATES)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_round_dates(self, v: usize) {
+    pub(crate) unsafe fn set_round_dates(self, v: u32) {
         write_usize(self.0 + league::ROUND_DATES, v)
     }
     /// `league::PROMOTED_COUNT` (+0xbe). Name: read.
@@ -3238,11 +3238,11 @@ impl League {
     }
     /// `league::LAST_UPDATE_DATE` (+0xd1). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn last_update_date(self) -> usize {
+    pub(crate) unsafe fn last_update_date(self) -> u32 {
         read_usize(self.0 + league::LAST_UPDATE_DATE)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_last_update_date(self, v: usize) {
+    pub(crate) unsafe fn set_last_update_date(self, v: u32) {
         write_usize(self.0 + league::LAST_UPDATE_DATE, v)
     }
     /// `league::LEAGUE_FLAGS` (+0xd9). Name: read.
@@ -3265,11 +3265,11 @@ impl League {
     }
     /// `league::COMPLETE` (+0xdd). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn complete(self) -> usize {
+    pub(crate) unsafe fn complete(self) -> u32 {
         read_usize(self.0 + league::COMPLETE)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_complete(self, v: usize) {
+    pub(crate) unsafe fn set_complete(self, v: u32) {
         write_usize(self.0 + league::COMPLETE, v)
     }
     /// `league::PRIZE_MODE` (+0xe1). Name: read.
@@ -3301,27 +3301,27 @@ impl League {
     }
     /// `league::TIEBREAK_MATCHES` (+0xe6). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn tiebreak_matches(self) -> usize {
+    pub(crate) unsafe fn tiebreak_matches(self) -> u32 {
         read_usize(self.0 + league::TIEBREAK_MATCHES)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_tiebreak_matches(self, v: usize) {
+    pub(crate) unsafe fn set_tiebreak_matches(self, v: u32) {
         write_usize(self.0 + league::TIEBREAK_MATCHES, v)
     }
     /// `league::FIXED_FIXTURES` (+0xea). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn fixed_fixtures(self) -> usize {
+    pub(crate) unsafe fn fixed_fixtures(self) -> u32 {
         read_usize(self.0 + league::FIXED_FIXTURES)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_fixed_fixtures(self, v: usize) {
+    pub(crate) unsafe fn set_fixed_fixtures(self, v: u32) {
         write_usize(self.0 + league::FIXED_FIXTURES, v)
     }
 }
 
 impl Addr for League {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -3336,12 +3336,12 @@ impl core::fmt::LowerHex for League {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct PlayerRegenFields(pub(crate) usize);
+pub(crate) struct PlayerRegenFields(pub(crate) u32);
 
 #[allow(dead_code)]
 impl PlayerRegenFields {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -3350,117 +3350,117 @@ impl PlayerRegenFields {
     }
     /// `player_regen_fields::RETIREMENTS` (+0x4). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn retirements(self) -> usize {
+    pub(crate) unsafe fn retirements(self) -> u32 {
         read_usize(self.0 + player_regen_fields::RETIREMENTS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_retirements(self, v: usize) {
+    pub(crate) unsafe fn set_retirements(self, v: u32) {
         write_usize(self.0 + player_regen_fields::RETIREMENTS, v)
     }
     /// `player_regen_fields::RETIREMENT_COUNT` (+0x8). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn retirement_count(self) -> usize {
+    pub(crate) unsafe fn retirement_count(self) -> u32 {
         read_usize(self.0 + player_regen_fields::RETIREMENT_COUNT)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_retirement_count(self, v: usize) {
+    pub(crate) unsafe fn set_retirement_count(self, v: u32) {
         write_usize(self.0 + player_regen_fields::RETIREMENT_COUNT, v)
     }
     /// `player_regen_fields::RETIREMENT_CAPACITY` (+0xc). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn retirement_capacity(self) -> usize {
+    pub(crate) unsafe fn retirement_capacity(self) -> u32 {
         read_usize(self.0 + player_regen_fields::RETIREMENT_CAPACITY)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_retirement_capacity(self, v: usize) {
+    pub(crate) unsafe fn set_retirement_capacity(self, v: u32) {
         write_usize(self.0 + player_regen_fields::RETIREMENT_CAPACITY, v)
     }
     /// `player_regen_fields::REGEN_QUEUE` (+0x10). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn regen_queue(self) -> usize {
+    pub(crate) unsafe fn regen_queue(self) -> u32 {
         read_usize(self.0 + player_regen_fields::REGEN_QUEUE)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_regen_queue(self, v: usize) {
+    pub(crate) unsafe fn set_regen_queue(self, v: u32) {
         write_usize(self.0 + player_regen_fields::REGEN_QUEUE, v)
     }
     /// `player_regen_fields::REGEN_QUEUE_COUNT` (+0x14). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn regen_queue_count(self) -> usize {
+    pub(crate) unsafe fn regen_queue_count(self) -> u32 {
         read_usize(self.0 + player_regen_fields::REGEN_QUEUE_COUNT)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_regen_queue_count(self, v: usize) {
+    pub(crate) unsafe fn set_regen_queue_count(self, v: u32) {
         write_usize(self.0 + player_regen_fields::REGEN_QUEUE_COUNT, v)
     }
     /// `player_regen_fields::REGEN_QUEUE_CAPACITY` (+0x18). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn regen_queue_capacity(self) -> usize {
+    pub(crate) unsafe fn regen_queue_capacity(self) -> u32 {
         read_usize(self.0 + player_regen_fields::REGEN_QUEUE_CAPACITY)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_regen_queue_capacity(self, v: usize) {
+    pub(crate) unsafe fn set_regen_queue_capacity(self, v: u32) {
         write_usize(self.0 + player_regen_fields::REGEN_QUEUE_CAPACITY, v)
     }
     /// `player_regen_fields::SPARE_NON_PLAYER_RECORDS` (+0x1c). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn spare_non_player_records(self) -> usize {
+    pub(crate) unsafe fn spare_non_player_records(self) -> u32 {
         read_usize(self.0 + player_regen_fields::SPARE_NON_PLAYER_RECORDS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_spare_non_player_records(self, v: usize) {
+    pub(crate) unsafe fn set_spare_non_player_records(self, v: u32) {
         write_usize(self.0 + player_regen_fields::SPARE_NON_PLAYER_RECORDS, v)
     }
     /// `player_regen_fields::SPARE_NON_PLAYER_COUNT` (+0x20). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn spare_non_player_count(self) -> usize {
+    pub(crate) unsafe fn spare_non_player_count(self) -> u32 {
         read_usize(self.0 + player_regen_fields::SPARE_NON_PLAYER_COUNT)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_spare_non_player_count(self, v: usize) {
+    pub(crate) unsafe fn set_spare_non_player_count(self, v: u32) {
         write_usize(self.0 + player_regen_fields::SPARE_NON_PLAYER_COUNT, v)
     }
     /// `player_regen_fields::SPARE_NON_PLAYER_CAPACITY` (+0x24). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn spare_non_player_capacity(self) -> usize {
+    pub(crate) unsafe fn spare_non_player_capacity(self) -> u32 {
         read_usize(self.0 + player_regen_fields::SPARE_NON_PLAYER_CAPACITY)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_spare_non_player_capacity(self, v: usize) {
+    pub(crate) unsafe fn set_spare_non_player_capacity(self, v: u32) {
         write_usize(self.0 + player_regen_fields::SPARE_NON_PLAYER_CAPACITY, v)
     }
     /// `player_regen_fields::PLAYER_DATA_POOL` (+0x3c). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn player_data_pool(self) -> usize {
+    pub(crate) unsafe fn player_data_pool(self) -> u32 {
         read_usize(self.0 + player_regen_fields::PLAYER_DATA_POOL)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_player_data_pool(self, v: usize) {
+    pub(crate) unsafe fn set_player_data_pool(self, v: u32) {
         write_usize(self.0 + player_regen_fields::PLAYER_DATA_POOL, v)
     }
     /// `player_regen_fields::PLAYER_DATA_POOL_COUNT` (+0x40). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn player_data_pool_count(self) -> usize {
+    pub(crate) unsafe fn player_data_pool_count(self) -> u32 {
         read_usize(self.0 + player_regen_fields::PLAYER_DATA_POOL_COUNT)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_player_data_pool_count(self, v: usize) {
+    pub(crate) unsafe fn set_player_data_pool_count(self, v: u32) {
         write_usize(self.0 + player_regen_fields::PLAYER_DATA_POOL_COUNT, v)
     }
     /// `player_regen_fields::PLAYER_DATA_POOL_CAPACITY` (+0x44). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn player_data_pool_capacity(self) -> usize {
+    pub(crate) unsafe fn player_data_pool_capacity(self) -> u32 {
         read_usize(self.0 + player_regen_fields::PLAYER_DATA_POOL_CAPACITY)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_player_data_pool_capacity(self, v: usize) {
+    pub(crate) unsafe fn set_player_data_pool_capacity(self, v: u32) {
         write_usize(self.0 + player_regen_fields::PLAYER_DATA_POOL_CAPACITY, v)
     }
 }
 
 impl Addr for PlayerRegenFields {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -3475,12 +3475,12 @@ impl core::fmt::LowerHex for PlayerRegenFields {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct PlayerSearchFields(pub(crate) usize);
+pub(crate) struct PlayerSearchFields(pub(crate) u32);
 
 #[allow(dead_code)]
 impl PlayerSearchFields {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -3498,47 +3498,47 @@ impl PlayerSearchFields {
     }
     /// `player_search_fields::SCOUTED_CLUB_RECORD` (+0x170). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn scouted_club_record(self) -> usize {
+    pub(crate) unsafe fn scouted_club_record(self) -> u32 {
         read_usize(self.0 + player_search_fields::SCOUTED_CLUB_RECORD)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_scouted_club_record(self, v: usize) {
+    pub(crate) unsafe fn set_scouted_club_record(self, v: u32) {
         write_usize(self.0 + player_search_fields::SCOUTED_CLUB_RECORD, v)
     }
     /// `player_search_fields::SCOUT_NAME_REF` (+0x174). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn scout_name_ref(self) -> usize {
+    pub(crate) unsafe fn scout_name_ref(self) -> u32 {
         read_usize(self.0 + player_search_fields::SCOUT_NAME_REF)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_scout_name_ref(self, v: usize) {
+    pub(crate) unsafe fn set_scout_name_ref(self, v: u32) {
         write_usize(self.0 + player_search_fields::SCOUT_NAME_REF, v)
     }
     /// `player_search_fields::SCOUT_ID` (+0x180). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn scout_id(self) -> usize {
+    pub(crate) unsafe fn scout_id(self) -> u32 {
         read_usize(self.0 + player_search_fields::SCOUT_ID)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_scout_id(self, v: usize) {
+    pub(crate) unsafe fn set_scout_id(self, v: u32) {
         write_usize(self.0 + player_search_fields::SCOUT_ID, v)
     }
     /// `player_search_fields::ASSIGNED_NATION` (+0x18c). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn assigned_nation(self) -> usize {
+    pub(crate) unsafe fn assigned_nation(self) -> u32 {
         read_usize(self.0 + player_search_fields::ASSIGNED_NATION)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_assigned_nation(self, v: usize) {
+    pub(crate) unsafe fn set_assigned_nation(self, v: u32) {
         write_usize(self.0 + player_search_fields::ASSIGNED_NATION, v)
     }
     /// `player_search_fields::ASSIGNED_CLUB` (+0x190). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn assigned_club(self) -> usize {
+    pub(crate) unsafe fn assigned_club(self) -> u32 {
         read_usize(self.0 + player_search_fields::ASSIGNED_CLUB)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_assigned_club(self, v: usize) {
+    pub(crate) unsafe fn set_assigned_club(self, v: u32) {
         write_usize(self.0 + player_search_fields::ASSIGNED_CLUB, v)
     }
     /// `player_search_fields::ASSIGNED_REGION` (+0x194). Name: read.
@@ -3561,20 +3561,20 @@ impl PlayerSearchFields {
     }
     /// `player_search_fields::ASSIGNED_BASE` (+0x199). Name: inferred.
     #[inline(always)]
-    pub(crate) unsafe fn assigned_base(self) -> usize {
+    pub(crate) unsafe fn assigned_base(self) -> u32 {
         read_usize(self.0 + player_search_fields::ASSIGNED_BASE)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_assigned_base(self, v: usize) {
+    pub(crate) unsafe fn set_assigned_base(self, v: u32) {
         write_usize(self.0 + player_search_fields::ASSIGNED_BASE, v)
     }
     /// `player_search_fields::ASSIGNED_OPPONENT` (+0x19d). Name: inferred.
     #[inline(always)]
-    pub(crate) unsafe fn assigned_opponent(self) -> usize {
+    pub(crate) unsafe fn assigned_opponent(self) -> u32 {
         read_usize(self.0 + player_search_fields::ASSIGNED_OPPONENT)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_assigned_opponent(self, v: usize) {
+    pub(crate) unsafe fn set_assigned_opponent(self, v: u32) {
         write_usize(self.0 + player_search_fields::ASSIGNED_OPPONENT, v)
     }
     /// `player_search_fields::SCOUTING_START_DATE` (+0x1a5). Name: read.
@@ -3615,27 +3615,27 @@ impl PlayerSearchFields {
     }
     /// `player_search_fields::RESULTS` (+0x1ee). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn results(self) -> usize {
+    pub(crate) unsafe fn results(self) -> u32 {
         read_usize(self.0 + player_search_fields::RESULTS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_results(self, v: usize) {
+    pub(crate) unsafe fn set_results(self, v: u32) {
         write_usize(self.0 + player_search_fields::RESULTS, v)
     }
     /// `player_search_fields::RESULT_COUNT` (+0x1f6). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn result_count(self) -> usize {
+    pub(crate) unsafe fn result_count(self) -> u32 {
         read_usize(self.0 + player_search_fields::RESULT_COUNT)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_result_count(self, v: usize) {
+    pub(crate) unsafe fn set_result_count(self, v: u32) {
         write_usize(self.0 + player_search_fields::RESULT_COUNT, v)
     }
 }
 
 impl Addr for PlayerSearchFields {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -3650,12 +3650,12 @@ impl core::fmt::LowerHex for PlayerSearchFields {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct ShortlistManagerFields(pub(crate) usize);
+pub(crate) struct ShortlistManagerFields(pub(crate) u32);
 
 #[allow(dead_code)]
 impl ShortlistManagerFields {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -3664,11 +3664,11 @@ impl ShortlistManagerFields {
     }
     /// `shortlist_manager_fields::PAIRS_BY_CLUB` (+0x4). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn pairs_by_club(self) -> usize {
+    pub(crate) unsafe fn pairs_by_club(self) -> u32 {
         read_usize(self.0 + shortlist_manager_fields::PAIRS_BY_CLUB)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_pairs_by_club(self, v: usize) {
+    pub(crate) unsafe fn set_pairs_by_club(self, v: u32) {
         write_usize(self.0 + shortlist_manager_fields::PAIRS_BY_CLUB, v)
     }
     /// `shortlist_manager_fields::PAIRS_BY_PERSON_CAPACITY` (+0x8). Name: read.
@@ -3709,17 +3709,17 @@ impl ShortlistManagerFields {
     }
     /// `shortlist_manager_fields::POSITION_LISTS_BY_PERSON` (+0x18). Name: read.
     #[inline(always)]
-    pub(crate) fn position_lists_by_person_addr(self) -> usize {
+    pub(crate) fn position_lists_by_person_addr(self) -> u32 {
         self.0 + shortlist_manager_fields::POSITION_LISTS_BY_PERSON
     }
     /// `shortlist_manager_fields::POSITION_LISTS_BY_KEY` (+0x58). Name: read.
     #[inline(always)]
-    pub(crate) fn position_lists_by_key_addr(self) -> usize {
+    pub(crate) fn position_lists_by_key_addr(self) -> u32 {
         self.0 + shortlist_manager_fields::POSITION_LISTS_BY_KEY
     }
     /// `shortlist_manager_fields::POSITION_LIST_COUNTS` (+0x98). Name: read.
     #[inline(always)]
-    pub(crate) fn position_list_counts_addr(self) -> usize {
+    pub(crate) fn position_list_counts_addr(self) -> u32 {
         self.0 + shortlist_manager_fields::POSITION_LIST_COUNTS
     }
     /// `shortlist_manager_fields::POSITION_LIST_CAPACITY` (+0xd8). Name: read.
@@ -3733,18 +3733,18 @@ impl ShortlistManagerFields {
     }
     /// `shortlist_manager_fields::CLUB_SHORTLISTS` (+0xdc). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn club_shortlists(self) -> usize {
+    pub(crate) unsafe fn club_shortlists(self) -> u32 {
         read_usize(self.0 + shortlist_manager_fields::CLUB_SHORTLISTS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_club_shortlists(self, v: usize) {
+    pub(crate) unsafe fn set_club_shortlists(self, v: u32) {
         write_usize(self.0 + shortlist_manager_fields::CLUB_SHORTLISTS, v)
     }
 }
 
 impl Addr for ShortlistManagerFields {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -3759,12 +3759,12 @@ impl core::fmt::LowerHex for ShortlistManagerFields {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct TransferManagerFields(pub(crate) usize);
+pub(crate) struct TransferManagerFields(pub(crate) u32);
 
 #[allow(dead_code)]
 impl TransferManagerFields {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -3773,38 +3773,38 @@ impl TransferManagerFields {
     }
     /// `transfer_manager_fields::OFFER_CAPACITY` (+0x4). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn offer_capacity(self) -> usize {
+    pub(crate) unsafe fn offer_capacity(self) -> u32 {
         read_usize(self.0 + transfer_manager_fields::OFFER_CAPACITY)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_offer_capacity(self, v: usize) {
+    pub(crate) unsafe fn set_offer_capacity(self, v: u32) {
         write_usize(self.0 + transfer_manager_fields::OFFER_CAPACITY, v)
     }
     /// `transfer_manager_fields::OFFER_COUNT` (+0x8). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn offer_count(self) -> usize {
+    pub(crate) unsafe fn offer_count(self) -> u32 {
         read_usize(self.0 + transfer_manager_fields::OFFER_COUNT)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_offer_count(self, v: usize) {
+    pub(crate) unsafe fn set_offer_count(self, v: u32) {
         write_usize(self.0 + transfer_manager_fields::OFFER_COUNT, v)
     }
     /// `transfer_manager_fields::NEGOTIATIONS` (+0xc). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn negotiations(self) -> usize {
+    pub(crate) unsafe fn negotiations(self) -> u32 {
         read_usize(self.0 + transfer_manager_fields::NEGOTIATIONS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_negotiations(self, v: usize) {
+    pub(crate) unsafe fn set_negotiations(self, v: u32) {
         write_usize(self.0 + transfer_manager_fields::NEGOTIATIONS, v)
     }
     /// `transfer_manager_fields::NEGOTIATION_CAPACITY` (+0x10). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn negotiation_capacity(self) -> usize {
+    pub(crate) unsafe fn negotiation_capacity(self) -> u32 {
         read_usize(self.0 + transfer_manager_fields::NEGOTIATION_CAPACITY)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_negotiation_capacity(self, v: usize) {
+    pub(crate) unsafe fn set_negotiation_capacity(self, v: u32) {
         write_usize(self.0 + transfer_manager_fields::NEGOTIATION_CAPACITY, v)
     }
     /// `transfer_manager_fields::NEGOTIATION_COUNT` (+0x14). Name: read.
@@ -3854,20 +3854,20 @@ impl TransferManagerFields {
     }
     /// `transfer_manager_fields::SHORTLIST_MANAGER` (+0x856). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn shortlist_manager(self) -> usize {
+    pub(crate) unsafe fn shortlist_manager(self) -> u32 {
         read_usize(self.0 + transfer_manager_fields::SHORTLIST_MANAGER)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_shortlist_manager(self, v: usize) {
+    pub(crate) unsafe fn set_shortlist_manager(self, v: u32) {
         write_usize(self.0 + transfer_manager_fields::SHORTLIST_MANAGER, v)
     }
     /// `transfer_manager_fields::NEXT_SERIAL` (+0x85a). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn next_serial(self) -> usize {
+    pub(crate) unsafe fn next_serial(self) -> u32 {
         read_usize(self.0 + transfer_manager_fields::NEXT_SERIAL)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_next_serial(self, v: usize) {
+    pub(crate) unsafe fn set_next_serial(self, v: u32) {
         write_usize(self.0 + transfer_manager_fields::NEXT_SERIAL, v)
     }
     /// `transfer_manager_fields::LOWEST_FREE_SLOT` (+0x85e). Name: read.
@@ -3881,208 +3881,208 @@ impl TransferManagerFields {
     }
     /// `transfer_manager_fields::PAST_TRANSFERS` (+0x862). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn past_transfers(self) -> usize {
+    pub(crate) unsafe fn past_transfers(self) -> u32 {
         read_usize(self.0 + transfer_manager_fields::PAST_TRANSFERS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_past_transfers(self, v: usize) {
+    pub(crate) unsafe fn set_past_transfers(self, v: u32) {
         write_usize(self.0 + transfer_manager_fields::PAST_TRANSFERS, v)
     }
     /// `transfer_manager_fields::PAST_TRANSFER_COUNT` (+0x86a). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn past_transfer_count(self) -> usize {
+    pub(crate) unsafe fn past_transfer_count(self) -> u32 {
         read_usize(self.0 + transfer_manager_fields::PAST_TRANSFER_COUNT)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_past_transfer_count(self, v: usize) {
+    pub(crate) unsafe fn set_past_transfer_count(self, v: u32) {
         write_usize(self.0 + transfer_manager_fields::PAST_TRANSFER_COUNT, v)
     }
     /// `transfer_manager_fields::PERSON_FLAGS` (+0x86e). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn person_flags(self) -> usize {
+    pub(crate) unsafe fn person_flags(self) -> u32 {
         read_usize(self.0 + transfer_manager_fields::PERSON_FLAGS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_person_flags(self, v: usize) {
+    pub(crate) unsafe fn set_person_flags(self, v: u32) {
         write_usize(self.0 + transfer_manager_fields::PERSON_FLAGS, v)
     }
     /// `transfer_manager_fields::INSTALMENTS` (+0x872). Name: read.
     #[inline(always)]
-    pub(crate) fn instalments_addr(self) -> usize {
+    pub(crate) fn instalments_addr(self) -> u32 {
         self.0 + transfer_manager_fields::INSTALMENTS
     }
     /// `transfer_manager_fields::INSTALMENTS_HEAD` (+0x874). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn instalments_head(self) -> usize {
+    pub(crate) unsafe fn instalments_head(self) -> u32 {
         read_usize(self.0 + transfer_manager_fields::INSTALMENTS_HEAD)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_instalments_head(self, v: usize) {
+    pub(crate) unsafe fn set_instalments_head(self, v: u32) {
         write_usize(self.0 + transfer_manager_fields::INSTALMENTS_HEAD, v)
     }
     /// `transfer_manager_fields::NEXT_SALE_PERCENTAGES` (+0x880). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn next_sale_percentages(self) -> usize {
+    pub(crate) unsafe fn next_sale_percentages(self) -> u32 {
         read_usize(self.0 + transfer_manager_fields::NEXT_SALE_PERCENTAGES)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_next_sale_percentages(self, v: usize) {
+    pub(crate) unsafe fn set_next_sale_percentages(self, v: u32) {
         write_usize(self.0 + transfer_manager_fields::NEXT_SALE_PERCENTAGES, v)
     }
     /// `transfer_manager_fields::NEXT_SALE_PERCENTAGE_COUNT` (+0x888). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn next_sale_percentage_count(self) -> usize {
+    pub(crate) unsafe fn next_sale_percentage_count(self) -> u32 {
         read_usize(self.0 + transfer_manager_fields::NEXT_SALE_PERCENTAGE_COUNT)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_next_sale_percentage_count(self, v: usize) {
+    pub(crate) unsafe fn set_next_sale_percentage_count(self, v: u32) {
         write_usize(self.0 + transfer_manager_fields::NEXT_SALE_PERCENTAGE_COUNT, v)
     }
     /// `transfer_manager_fields::APPEARANCE_MONEY` (+0x88c). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn appearance_money(self) -> usize {
+    pub(crate) unsafe fn appearance_money(self) -> u32 {
         read_usize(self.0 + transfer_manager_fields::APPEARANCE_MONEY)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_appearance_money(self, v: usize) {
+    pub(crate) unsafe fn set_appearance_money(self, v: u32) {
         write_usize(self.0 + transfer_manager_fields::APPEARANCE_MONEY, v)
     }
     /// `transfer_manager_fields::APPEARANCE_MONEY_COUNT` (+0x894). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn appearance_money_count(self) -> usize {
+    pub(crate) unsafe fn appearance_money_count(self) -> u32 {
         read_usize(self.0 + transfer_manager_fields::APPEARANCE_MONEY_COUNT)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_appearance_money_count(self, v: usize) {
+    pub(crate) unsafe fn set_appearance_money_count(self, v: u32) {
         write_usize(self.0 + transfer_manager_fields::APPEARANCE_MONEY_COUNT, v)
     }
     /// `transfer_manager_fields::INTERNATIONAL_APPEARANCE_MONEY` (+0x898). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn international_appearance_money(self) -> usize {
+    pub(crate) unsafe fn international_appearance_money(self) -> u32 {
         read_usize(self.0 + transfer_manager_fields::INTERNATIONAL_APPEARANCE_MONEY)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_international_appearance_money(self, v: usize) {
+    pub(crate) unsafe fn set_international_appearance_money(self, v: u32) {
         write_usize(self.0 + transfer_manager_fields::INTERNATIONAL_APPEARANCE_MONEY, v)
     }
     /// `transfer_manager_fields::INTERNATIONAL_APPEARANCE_MONEY_COUNT` (+0x8a0). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn international_appearance_money_count(self) -> usize {
+    pub(crate) unsafe fn international_appearance_money_count(self) -> u32 {
         read_usize(self.0 + transfer_manager_fields::INTERNATIONAL_APPEARANCE_MONEY_COUNT)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_international_appearance_money_count(self, v: usize) {
+    pub(crate) unsafe fn set_international_appearance_money_count(self, v: u32) {
         write_usize(self.0 + transfer_manager_fields::INTERNATIONAL_APPEARANCE_MONEY_COUNT, v)
     }
     /// `transfer_manager_fields::TRANSFER_WINDOWS` (+0x8a4). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn transfer_windows(self) -> usize {
+    pub(crate) unsafe fn transfer_windows(self) -> u32 {
         read_usize(self.0 + transfer_manager_fields::TRANSFER_WINDOWS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_transfer_windows(self, v: usize) {
+    pub(crate) unsafe fn set_transfer_windows(self, v: u32) {
         write_usize(self.0 + transfer_manager_fields::TRANSFER_WINDOWS, v)
     }
     /// `transfer_manager_fields::TRANSFER_WINDOW_COUNT` (+0x8a8). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn transfer_window_count(self) -> usize {
+    pub(crate) unsafe fn transfer_window_count(self) -> u32 {
         read_usize(self.0 + transfer_manager_fields::TRANSFER_WINDOW_COUNT)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_transfer_window_count(self, v: usize) {
+    pub(crate) unsafe fn set_transfer_window_count(self, v: u32) {
         write_usize(self.0 + transfer_manager_fields::TRANSFER_WINDOW_COUNT, v)
     }
     /// `transfer_manager_fields::TRANSFER_RULES` (+0x8ac). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn transfer_rules(self) -> usize {
+    pub(crate) unsafe fn transfer_rules(self) -> u32 {
         read_usize(self.0 + transfer_manager_fields::TRANSFER_RULES)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_transfer_rules(self, v: usize) {
+    pub(crate) unsafe fn set_transfer_rules(self, v: u32) {
         write_usize(self.0 + transfer_manager_fields::TRANSFER_RULES, v)
     }
     /// `transfer_manager_fields::SEASON_LOAN_COUNTS` (+0x91c). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn season_loan_counts(self) -> usize {
+    pub(crate) unsafe fn season_loan_counts(self) -> u32 {
         read_usize(self.0 + transfer_manager_fields::SEASON_LOAN_COUNTS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_season_loan_counts(self, v: usize) {
+    pub(crate) unsafe fn set_season_loan_counts(self, v: u32) {
         write_usize(self.0 + transfer_manager_fields::SEASON_LOAN_COUNTS, v)
     }
     /// `transfer_manager_fields::FUTURE_TRANSFERS` (+0x920). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn future_transfers(self) -> usize {
+    pub(crate) unsafe fn future_transfers(self) -> u32 {
         read_usize(self.0 + transfer_manager_fields::FUTURE_TRANSFERS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_future_transfers(self, v: usize) {
+    pub(crate) unsafe fn set_future_transfers(self, v: u32) {
         write_usize(self.0 + transfer_manager_fields::FUTURE_TRANSFERS, v)
     }
     /// `transfer_manager_fields::FUTURE_TRANSFER_COUNT` (+0x928). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn future_transfer_count(self) -> usize {
+    pub(crate) unsafe fn future_transfer_count(self) -> u32 {
         read_usize(self.0 + transfer_manager_fields::FUTURE_TRANSFER_COUNT)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_future_transfer_count(self, v: usize) {
+    pub(crate) unsafe fn set_future_transfer_count(self, v: u32) {
         write_usize(self.0 + transfer_manager_fields::FUTURE_TRANSFER_COUNT, v)
     }
     /// `transfer_manager_fields::FREE_TRANSFER_QUEUE` (+0x92c). Name: read.
     #[inline(always)]
-    pub(crate) fn free_transfer_queue_addr(self) -> usize {
+    pub(crate) fn free_transfer_queue_addr(self) -> u32 {
         self.0 + transfer_manager_fields::FREE_TRANSFER_QUEUE
     }
     /// `transfer_manager_fields::FREE_TRANSFER_QUEUE_HEAD` (+0x92e). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn free_transfer_queue_head(self) -> usize {
+    pub(crate) unsafe fn free_transfer_queue_head(self) -> u32 {
         read_usize(self.0 + transfer_manager_fields::FREE_TRANSFER_QUEUE_HEAD)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_free_transfer_queue_head(self, v: usize) {
+    pub(crate) unsafe fn set_free_transfer_queue_head(self, v: u32) {
         write_usize(self.0 + transfer_manager_fields::FREE_TRANSFER_QUEUE_HEAD, v)
     }
     /// `transfer_manager_fields::FREE_TRANSFER_QUEUE_CURSOR` (+0x936). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn free_transfer_queue_cursor(self) -> usize {
+    pub(crate) unsafe fn free_transfer_queue_cursor(self) -> u32 {
         read_usize(self.0 + transfer_manager_fields::FREE_TRANSFER_QUEUE_CURSOR)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_free_transfer_queue_cursor(self, v: usize) {
+    pub(crate) unsafe fn set_free_transfer_queue_cursor(self, v: u32) {
         write_usize(self.0 + transfer_manager_fields::FREE_TRANSFER_QUEUE_CURSOR, v)
     }
     /// `transfer_manager_fields::WORK_PERMITS` (+0x93a). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn work_permits(self) -> usize {
+    pub(crate) unsafe fn work_permits(self) -> u32 {
         read_usize(self.0 + transfer_manager_fields::WORK_PERMITS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_work_permits(self, v: usize) {
+    pub(crate) unsafe fn set_work_permits(self, v: u32) {
         write_usize(self.0 + transfer_manager_fields::WORK_PERMITS, v)
     }
     /// `transfer_manager_fields::WORK_PERMIT_COUNT` (+0x93e). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn work_permit_count(self) -> usize {
+    pub(crate) unsafe fn work_permit_count(self) -> u32 {
         read_usize(self.0 + transfer_manager_fields::WORK_PERMIT_COUNT)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_work_permit_count(self, v: usize) {
+    pub(crate) unsafe fn set_work_permit_count(self, v: u32) {
         write_usize(self.0 + transfer_manager_fields::WORK_PERMIT_COUNT, v)
     }
     /// `transfer_manager_fields::LOAN_NEGOTIATIONS` (+0x946). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn loan_negotiations(self) -> usize {
+    pub(crate) unsafe fn loan_negotiations(self) -> u32 {
         read_usize(self.0 + transfer_manager_fields::LOAN_NEGOTIATIONS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_loan_negotiations(self, v: usize) {
+    pub(crate) unsafe fn set_loan_negotiations(self, v: u32) {
         write_usize(self.0 + transfer_manager_fields::LOAN_NEGOTIATIONS, v)
     }
 }
 
 impl Addr for TransferManagerFields {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -4097,12 +4097,12 @@ impl core::fmt::LowerHex for TransferManagerFields {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct UefaCup(pub(crate) usize);
+pub(crate) struct UefaCup(pub(crate) u32);
 
 #[allow(dead_code)]
 impl UefaCup {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -4122,7 +4122,7 @@ impl UefaCup {
 
 impl Addr for UefaCup {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -4137,12 +4137,12 @@ impl core::fmt::LowerHex for UefaCup {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct Offer(pub(crate) usize);
+pub(crate) struct Offer(pub(crate) u32);
 
 #[allow(dead_code)]
 impl Offer {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -4160,20 +4160,20 @@ impl Offer {
     }
     /// `offer::BUYER_CLUB_ID` (+0x8). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn buyer_club_id(self) -> usize {
+    pub(crate) unsafe fn buyer_club_id(self) -> u32 {
         read_usize(self.0 + offer::BUYER_CLUB_ID)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_buyer_club_id(self, v: usize) {
+    pub(crate) unsafe fn set_buyer_club_id(self, v: u32) {
         write_usize(self.0 + offer::BUYER_CLUB_ID, v)
     }
     /// `offer::TARGET_STAFF_ID` (+0xc). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn target_staff_id(self) -> usize {
+    pub(crate) unsafe fn target_staff_id(self) -> u32 {
         read_usize(self.0 + offer::TARGET_STAFF_ID)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_target_staff_id(self, v: usize) {
+    pub(crate) unsafe fn set_target_staff_id(self, v: u32) {
         write_usize(self.0 + offer::TARGET_STAFF_ID, v)
     }
     /// `offer::TERMS_STATE` (+0x10). Name: inferred.
@@ -4223,11 +4223,11 @@ impl Offer {
     }
     /// `offer::FEE` (+0x1b). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn fee(self) -> usize {
+    pub(crate) unsafe fn fee(self) -> u32 {
         read_usize(self.0 + offer::FEE)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_fee(self, v: usize) {
+    pub(crate) unsafe fn set_fee(self, v: u32) {
         write_usize(self.0 + offer::FEE, v)
     }
     /// `offer::OFFER_TYPE` (+0x1f). Name: read.
@@ -4241,29 +4241,29 @@ impl Offer {
     }
     /// `offer::SLOT_INDEX` (+0x20). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn slot_index(self) -> usize {
+    pub(crate) unsafe fn slot_index(self) -> u32 {
         read_usize(self.0 + offer::SLOT_INDEX)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_slot_index(self, v: usize) {
+    pub(crate) unsafe fn set_slot_index(self, v: u32) {
         write_usize(self.0 + offer::SLOT_INDEX, v)
     }
     /// `offer::SERIAL` (+0x24). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn serial(self) -> usize {
+    pub(crate) unsafe fn serial(self) -> u32 {
         read_usize(self.0 + offer::SERIAL)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_serial(self, v: usize) {
+    pub(crate) unsafe fn set_serial(self, v: u32) {
         write_usize(self.0 + offer::SERIAL, v)
     }
     /// `offer::NEGOTIATION_INDEX` (+0x28). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn negotiation_index(self) -> usize {
+    pub(crate) unsafe fn negotiation_index(self) -> u32 {
         read_usize(self.0 + offer::NEGOTIATION_INDEX)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_negotiation_index(self, v: usize) {
+    pub(crate) unsafe fn set_negotiation_index(self, v: u32) {
         write_usize(self.0 + offer::NEGOTIATION_INDEX, v)
     }
     /// `offer::STATUS` (+0x2c). Name: read.
@@ -4313,20 +4313,20 @@ impl Offer {
     }
     /// `offer::OFFER_KIND` (+0x31). Name: inferred.
     #[inline(always)]
-    pub(crate) unsafe fn offer_kind(self) -> usize {
+    pub(crate) unsafe fn offer_kind(self) -> u32 {
         read_usize(self.0 + offer::OFFER_KIND)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_offer_kind(self, v: usize) {
+    pub(crate) unsafe fn set_offer_kind(self, v: u32) {
         write_usize(self.0 + offer::OFFER_KIND, v)
     }
     /// `offer::APPEARANCE_FEE` (+0x35). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn appearance_fee(self) -> usize {
+    pub(crate) unsafe fn appearance_fee(self) -> u32 {
         read_usize(self.0 + offer::APPEARANCE_FEE)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_appearance_fee(self, v: usize) {
+    pub(crate) unsafe fn set_appearance_fee(self, v: u32) {
         write_usize(self.0 + offer::APPEARANCE_FEE, v)
     }
     /// `offer::APPEARANCE_GAMES` (+0x39). Name: read.
@@ -4340,11 +4340,11 @@ impl Offer {
     }
     /// `offer::INTERNATIONAL_FEE` (+0x3a). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn international_fee(self) -> usize {
+    pub(crate) unsafe fn international_fee(self) -> u32 {
         read_usize(self.0 + offer::INTERNATIONAL_FEE)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_international_fee(self, v: usize) {
+    pub(crate) unsafe fn set_international_fee(self, v: u32) {
         write_usize(self.0 + offer::INTERNATIONAL_FEE, v)
     }
     /// `offer::INTERNATIONAL_GAMES` (+0x3e). Name: read.
@@ -4378,7 +4378,7 @@ impl Offer {
 
 impl Addr for Offer {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -4393,12 +4393,12 @@ impl core::fmt::LowerHex for Offer {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct PlayerSheet(pub(crate) usize);
+pub(crate) struct PlayerSheet(pub(crate) u32);
 
 #[allow(dead_code)]
 impl PlayerSheet {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -4949,7 +4949,7 @@ impl PlayerSheet {
 
 impl Addr for PlayerSheet {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -4964,12 +4964,12 @@ impl core::fmt::LowerHex for PlayerSheet {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct Engine(pub(crate) usize);
+pub(crate) struct Engine(pub(crate) u32);
 
 #[allow(dead_code)]
 impl Engine {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -4978,17 +4978,17 @@ impl Engine {
     }
     /// `engine::POSSESSION_WINDOW_LOW` (+0xa). Name: read.
     #[inline(always)]
-    pub(crate) fn possession_window_low_addr(self) -> usize {
+    pub(crate) fn possession_window_low_addr(self) -> u32 {
         self.0 + engine::POSSESSION_WINDOW_LOW
     }
     /// `engine::POSSESSION_WINDOW_MIDDLE` (+0x41). Name: read.
     #[inline(always)]
-    pub(crate) fn possession_window_middle_addr(self) -> usize {
+    pub(crate) fn possession_window_middle_addr(self) -> u32 {
         self.0 + engine::POSSESSION_WINDOW_MIDDLE
     }
     /// `engine::POSSESSION_WINDOW_HIGH` (+0x78). Name: read.
     #[inline(always)]
-    pub(crate) fn possession_window_high_addr(self) -> usize {
+    pub(crate) fn possession_window_high_addr(self) -> u32 {
         self.0 + engine::POSSESSION_WINDOW_HIGH
     }
     /// `engine::SIDE_OUT_OF_POSITION` (+0xaf). Name: inferred.
@@ -5002,20 +5002,20 @@ impl Engine {
     }
     /// `engine::PENDING_INCIDENTS` (+0xb1). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn pending_incidents(self) -> usize {
+    pub(crate) unsafe fn pending_incidents(self) -> u32 {
         read_usize(self.0 + engine::PENDING_INCIDENTS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_pending_incidents(self, v: usize) {
+    pub(crate) unsafe fn set_pending_incidents(self, v: u32) {
         write_usize(self.0 + engine::PENDING_INCIDENTS, v)
     }
     /// `engine::PENDING_INCIDENT_VICTIM` (+0xb5). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn pending_incident_victim(self) -> usize {
+    pub(crate) unsafe fn pending_incident_victim(self) -> u32 {
         read_usize(self.0 + engine::PENDING_INCIDENT_VICTIM)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_pending_incident_victim(self, v: usize) {
+    pub(crate) unsafe fn set_pending_incident_victim(self, v: u32) {
         write_usize(self.0 + engine::PENDING_INCIDENT_VICTIM, v)
     }
     /// `engine::PENDING_INCIDENT_SEVERITY` (+0xb9). Name: read.
@@ -5218,7 +5218,7 @@ impl Engine {
     }
     /// `engine::TEAM_STRENGTH` (+0x1da). Name: read.
     #[inline(always)]
-    pub(crate) fn team_strength_addr(self) -> usize {
+    pub(crate) fn team_strength_addr(self) -> u32 {
         self.0 + engine::TEAM_STRENGTH
     }
     /// `engine::TEAM_STRENGTH_2` (+0x1de). Name: read.
@@ -5232,7 +5232,7 @@ impl Engine {
     }
     /// `engine::BALL_TIME_THIRD_1` (+0x1f6). Name: inferred.
     #[inline(always)]
-    pub(crate) fn ball_time_third_1_addr(self) -> usize {
+    pub(crate) fn ball_time_third_1_addr(self) -> u32 {
         self.0 + engine::BALL_TIME_THIRD_1
     }
     /// `engine::ZONE_LOW_TICKS` (+0x1fc). Name: read.
@@ -5255,7 +5255,7 @@ impl Engine {
     }
     /// `engine::BALL_TIME_THIRD_2` (+0x200). Name: inferred.
     #[inline(always)]
-    pub(crate) fn ball_time_third_2_addr(self) -> usize {
+    pub(crate) fn ball_time_third_2_addr(self) -> u32 {
         self.0 + engine::BALL_TIME_THIRD_2
     }
     /// `engine::ZONE_MIDDLE_TICKS` (+0x206). Name: read.
@@ -5278,7 +5278,7 @@ impl Engine {
     }
     /// `engine::BALL_TIME_THIRD_3` (+0x20a). Name: inferred.
     #[inline(always)]
-    pub(crate) fn ball_time_third_3_addr(self) -> usize {
+    pub(crate) fn ball_time_third_3_addr(self) -> u32 {
         self.0 + engine::BALL_TIME_THIRD_3
     }
     /// `engine::ZONE_HIGH_TICKS` (+0x210). Name: read.
@@ -5301,7 +5301,7 @@ impl Engine {
     }
     /// `engine::BALL_IN_PLAY_TIME` (+0x214). Name: read.
     #[inline(always)]
-    pub(crate) fn ball_in_play_time_addr(self) -> usize {
+    pub(crate) fn ball_in_play_time_addr(self) -> u32 {
         self.0 + engine::BALL_IN_PLAY_TIME
     }
     /// `engine::TOTAL_TICKS` (+0x21a). Name: read.
@@ -5315,7 +5315,7 @@ impl Engine {
     }
     /// `engine::HIGHLIGHTS_GIVEN` (+0x21e). Name: read.
     #[inline(always)]
-    pub(crate) fn highlights_given_addr(self) -> usize {
+    pub(crate) fn highlights_given_addr(self) -> u32 {
         self.0 + engine::HIGHLIGHTS_GIVEN
     }
     /// `engine::GRID` (+0x215e). Name: read.
@@ -5329,7 +5329,7 @@ impl Engine {
     }
     /// `engine::ON_PITCH_PLAYERS` (+0x453a). Name: read.
     #[inline(always)]
-    pub(crate) fn on_pitch_players_addr(self) -> usize {
+    pub(crate) fn on_pitch_players_addr(self) -> u32 {
         self.0 + engine::ON_PITCH_PLAYERS
     }
     /// `engine::ON_PITCH_COUNT` (+0x4592). Name: read.
@@ -5415,11 +5415,11 @@ impl Engine {
     }
     /// `engine::PENDING_PLAY_VICTIM` (+0x4765). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn pending_play_victim(self) -> usize {
+    pub(crate) unsafe fn pending_play_victim(self) -> u32 {
         read_usize(self.0 + engine::PENDING_PLAY_VICTIM)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_pending_play_victim(self, v: usize) {
+    pub(crate) unsafe fn set_pending_play_victim(self, v: u32) {
         write_usize(self.0 + engine::PENDING_PLAY_VICTIM, v)
     }
     /// `engine::PENDING_PLAY_SERIOUS` (+0x4769). Name: read.
@@ -5451,11 +5451,11 @@ impl Engine {
     }
     /// `engine::BALL_RECEIVER` (+0x477e). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn ball_receiver(self) -> usize {
+    pub(crate) unsafe fn ball_receiver(self) -> u32 {
         read_usize(self.0 + engine::BALL_RECEIVER)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_ball_receiver(self, v: usize) {
+    pub(crate) unsafe fn set_ball_receiver(self, v: u32) {
         write_usize(self.0 + engine::BALL_RECEIVER, v)
     }
     /// `engine::MOMENTUM_A` (+0x4782). Name: inferred.
@@ -5478,39 +5478,39 @@ impl Engine {
     }
     /// `engine::FOULED_PLAYER` (+0x478a). Name: inferred.
     #[inline(always)]
-    pub(crate) unsafe fn fouled_player(self) -> usize {
+    pub(crate) unsafe fn fouled_player(self) -> u32 {
         read_usize(self.0 + engine::FOULED_PLAYER)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_fouled_player(self, v: usize) {
+    pub(crate) unsafe fn set_fouled_player(self, v: u32) {
         write_usize(self.0 + engine::FOULED_PLAYER, v)
     }
     /// `engine::EVENT_LIST` (+0x478e). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn event_list(self) -> usize {
+    pub(crate) unsafe fn event_list(self) -> u32 {
         read_usize(self.0 + engine::EVENT_LIST)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_event_list(self, v: usize) {
+    pub(crate) unsafe fn set_event_list(self, v: u32) {
         write_usize(self.0 + engine::EVENT_LIST, v)
     }
     /// `engine::MATCH` (+0x4792). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn r#match(self) -> usize {
+    pub(crate) unsafe fn r#match(self) -> u32 {
         read_usize(self.0 + engine::MATCH)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_match(self, v: usize) {
+    pub(crate) unsafe fn set_match(self, v: u32) {
         write_usize(self.0 + engine::MATCH, v)
     }
     /// `engine::PLAYERS` (+0x4796). Name: read.
     #[inline(always)]
-    pub(crate) fn players_addr(self) -> usize {
+    pub(crate) fn players_addr(self) -> u32 {
         self.0 + engine::PLAYERS
     }
     /// `engine::PLAYERS_SIDE1` (+0x6a6e). Name: read.
     #[inline(always)]
-    pub(crate) fn players_side1_addr(self) -> usize {
+    pub(crate) fn players_side1_addr(self) -> u32 {
         self.0 + engine::PLAYERS_SIDE1
     }
     /// `engine::POSSESSION_COUNTER` (+0x8d46). Name: read.
@@ -5569,7 +5569,7 @@ impl Engine {
     }
     /// `engine::SIDE0_POSSESSION_WINDOW_HIGH` (+0x8d51). Name: read.
     #[inline(always)]
-    pub(crate) fn side0_possession_window_high_addr(self) -> usize {
+    pub(crate) fn side0_possession_window_high_addr(self) -> u32 {
         self.0 + engine::SIDE0_POSSESSION_WINDOW_HIGH
     }
     /// `engine::POSSESSION_WINDOW_INDEX` (+0x8e9b). Name: read.
@@ -5952,25 +5952,25 @@ impl Engine {
     }
     /// `engine::SIDE0_POSSESSION_HIGH` (+0x8f02). Name: read.
     #[inline(always)]
-    pub(crate) fn side0_possession_high_addr(self) -> usize {
+    pub(crate) fn side0_possession_high_addr(self) -> u32 {
         self.0 + engine::SIDE0_POSSESSION_HIGH
     }
     /// `engine::COMMENTATOR` (+0x8f7a). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn commentator(self) -> usize {
+    pub(crate) unsafe fn commentator(self) -> u32 {
         read_usize(self.0 + engine::COMMENTATOR)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_commentator(self, v: usize) {
+    pub(crate) unsafe fn set_commentator(self, v: u32) {
         write_usize(self.0 + engine::COMMENTATOR, v)
     }
     /// `engine::ACTIVE_LIST` (+0x8f7e). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn active_list(self) -> usize {
+    pub(crate) unsafe fn active_list(self) -> u32 {
         read_usize(self.0 + engine::ACTIVE_LIST)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_active_list(self, v: usize) {
+    pub(crate) unsafe fn set_active_list(self, v: u32) {
         write_usize(self.0 + engine::ACTIVE_LIST, v)
     }
     /// `engine::MATCH_MANAGERS` (+0x9032). Name: read.
@@ -6047,7 +6047,7 @@ impl Engine {
     }
     /// `engine::MATCH_MANAGERS_SIDE1` (+0x9102). Name: read.
     #[inline(always)]
-    pub(crate) fn match_managers_side1_addr(self) -> usize {
+    pub(crate) fn match_managers_side1_addr(self) -> u32 {
         self.0 + engine::MATCH_MANAGERS_SIDE1
     }
     /// `engine::PITCH_CONDITION` (+0x91d2). Name: read.
@@ -6061,11 +6061,11 @@ impl Engine {
     }
     /// `engine::ACTION_FIRST_PLAYER` (+0x91de). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn action_first_player(self) -> usize {
+    pub(crate) unsafe fn action_first_player(self) -> u32 {
         read_usize(self.0 + engine::ACTION_FIRST_PLAYER)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_action_first_player(self, v: usize) {
+    pub(crate) unsafe fn set_action_first_player(self, v: u32) {
         write_usize(self.0 + engine::ACTION_FIRST_PLAYER, v)
     }
     /// `engine::TACTICS` (+0x91e2). Name: read.
@@ -6079,12 +6079,12 @@ impl Engine {
     }
     /// `engine::POSITION_TABLE_DATA` (+0x930f). Name: read.
     #[inline(always)]
-    pub(crate) fn position_table_data_addr(self) -> usize {
+    pub(crate) fn position_table_data_addr(self) -> u32 {
         self.0 + engine::POSITION_TABLE_DATA
     }
     /// `engine::ARROW_TABLE_DATA` (+0x9330). Name: read.
     #[inline(always)]
-    pub(crate) fn arrow_table_data_addr(self) -> usize {
+    pub(crate) fn arrow_table_data_addr(self) -> u32 {
         self.0 + engine::ARROW_TABLE_DATA
     }
     /// `engine::TACTICS_FLAGS` (+0x9766). Name: read.
@@ -6098,17 +6098,17 @@ impl Engine {
     }
     /// `engine::FORMATION_TABLE_DATA` (+0x97cd). Name: read.
     #[inline(always)]
-    pub(crate) fn formation_table_data_addr(self) -> usize {
+    pub(crate) fn formation_table_data_addr(self) -> u32 {
         self.0 + engine::FORMATION_TABLE_DATA
     }
     /// `engine::POSITION_TABLE_DATA_SIDE1` (+0xabf2). Name: read.
     #[inline(always)]
-    pub(crate) fn position_table_data_side1_addr(self) -> usize {
+    pub(crate) fn position_table_data_side1_addr(self) -> u32 {
         self.0 + engine::POSITION_TABLE_DATA_SIDE1
     }
     /// `engine::ARROW_TABLE_DATA_SIDE1` (+0xac13). Name: read.
     #[inline(always)]
-    pub(crate) fn arrow_table_data_side1_addr(self) -> usize {
+    pub(crate) fn arrow_table_data_side1_addr(self) -> u32 {
         self.0 + engine::ARROW_TABLE_DATA_SIDE1
     }
     /// `engine::TACTICS_FLAGS_SIDE1` (+0xb049). Name: read.
@@ -6122,7 +6122,7 @@ impl Engine {
     }
     /// `engine::FORMATION_TABLE_DATA_SIDE1` (+0xb9f8). Name: read.
     #[inline(always)]
-    pub(crate) fn formation_table_data_side1_addr(self) -> usize {
+    pub(crate) fn formation_table_data_side1_addr(self) -> u32 {
         self.0 + engine::FORMATION_TABLE_DATA_SIDE1
     }
     /// `engine::TACTICS_BACKUP` (+0xc3a8). Name: read.
@@ -6163,20 +6163,20 @@ impl Engine {
     }
     /// `engine::PASSER` (+0xf576). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn passer(self) -> usize {
+    pub(crate) unsafe fn passer(self) -> u32 {
         read_usize(self.0 + engine::PASSER)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_passer(self, v: usize) {
+    pub(crate) unsafe fn set_passer(self, v: u32) {
         write_usize(self.0 + engine::PASSER, v)
     }
     /// `engine::SET_PIECE_TAKER` (+0xf57a). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn set_piece_taker(self) -> usize {
+    pub(crate) unsafe fn set_piece_taker(self) -> u32 {
         read_usize(self.0 + engine::SET_PIECE_TAKER)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_set_piece_taker(self, v: usize) {
+    pub(crate) unsafe fn set_set_piece_taker(self, v: u32) {
         write_usize(self.0 + engine::SET_PIECE_TAKER, v)
     }
     /// `engine::BALL_HOLDER` (+0xf582). Name: read.
@@ -6190,115 +6190,115 @@ impl Engine {
     }
     /// `engine::NEAREST_TO_BALL` (+0xf586). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn nearest_to_ball(self) -> usize {
+    pub(crate) unsafe fn nearest_to_ball(self) -> u32 {
         read_usize(self.0 + engine::NEAREST_TO_BALL)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_nearest_to_ball(self, v: usize) {
+    pub(crate) unsafe fn set_nearest_to_ball(self, v: u32) {
         write_usize(self.0 + engine::NEAREST_TO_BALL, v)
     }
     /// `engine::NEAREST_TO_BALL_SIDE1` (+0xf58a). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn nearest_to_ball_side1(self) -> usize {
+    pub(crate) unsafe fn nearest_to_ball_side1(self) -> u32 {
         read_usize(self.0 + engine::NEAREST_TO_BALL_SIDE1)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_nearest_to_ball_side1(self, v: usize) {
+    pub(crate) unsafe fn set_nearest_to_ball_side1(self, v: u32) {
         write_usize(self.0 + engine::NEAREST_TO_BALL_SIDE1, v)
     }
     /// `engine::LOWEST_Y_PLAYER` (+0xf58e). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn lowest_y_player(self) -> usize {
+    pub(crate) unsafe fn lowest_y_player(self) -> u32 {
         read_usize(self.0 + engine::LOWEST_Y_PLAYER)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_lowest_y_player(self, v: usize) {
+    pub(crate) unsafe fn set_lowest_y_player(self, v: u32) {
         write_usize(self.0 + engine::LOWEST_Y_PLAYER, v)
     }
     /// `engine::LOWEST_Y_PLAYER_SIDE1` (+0xf592). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn lowest_y_player_side1(self) -> usize {
+    pub(crate) unsafe fn lowest_y_player_side1(self) -> u32 {
         read_usize(self.0 + engine::LOWEST_Y_PLAYER_SIDE1)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_lowest_y_player_side1(self, v: usize) {
+    pub(crate) unsafe fn set_lowest_y_player_side1(self, v: u32) {
         write_usize(self.0 + engine::LOWEST_Y_PLAYER_SIDE1, v)
     }
     /// `engine::FURTHEST_FORWARD` (+0xf596). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn furthest_forward(self) -> usize {
+    pub(crate) unsafe fn furthest_forward(self) -> u32 {
         read_usize(self.0 + engine::FURTHEST_FORWARD)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_furthest_forward(self, v: usize) {
+    pub(crate) unsafe fn set_furthest_forward(self, v: u32) {
         write_usize(self.0 + engine::FURTHEST_FORWARD, v)
     }
     /// `engine::FURTHEST_FORWARD_SIDE1` (+0xf59a). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn furthest_forward_side1(self) -> usize {
+    pub(crate) unsafe fn furthest_forward_side1(self) -> u32 {
         read_usize(self.0 + engine::FURTHEST_FORWARD_SIDE1)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_furthest_forward_side1(self, v: usize) {
+    pub(crate) unsafe fn set_furthest_forward_side1(self, v: u32) {
         write_usize(self.0 + engine::FURTHEST_FORWARD_SIDE1, v)
     }
     /// `engine::GOALKEEPER` (+0xf59e). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn goalkeeper(self) -> usize {
+    pub(crate) unsafe fn goalkeeper(self) -> u32 {
         read_usize(self.0 + engine::GOALKEEPER)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_goalkeeper(self, v: usize) {
+    pub(crate) unsafe fn set_goalkeeper(self, v: u32) {
         write_usize(self.0 + engine::GOALKEEPER, v)
     }
     /// `engine::GOALKEEPER_SIDE1` (+0xf5a2). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn goalkeeper_side1(self) -> usize {
+    pub(crate) unsafe fn goalkeeper_side1(self) -> u32 {
         read_usize(self.0 + engine::GOALKEEPER_SIDE1)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_goalkeeper_side1(self, v: usize) {
+    pub(crate) unsafe fn set_goalkeeper_side1(self, v: u32) {
         write_usize(self.0 + engine::GOALKEEPER_SIDE1, v)
     }
     /// `engine::ASSIST_CANDIDATE` (+0xf5a6). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn assist_candidate(self) -> usize {
+    pub(crate) unsafe fn assist_candidate(self) -> u32 {
         read_usize(self.0 + engine::ASSIST_CANDIDATE)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_assist_candidate(self, v: usize) {
+    pub(crate) unsafe fn set_assist_candidate(self, v: u32) {
         write_usize(self.0 + engine::ASSIST_CANDIDATE, v)
     }
     /// `engine::PASS_RECEIVER` (+0xf5aa). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn pass_receiver(self) -> usize {
+    pub(crate) unsafe fn pass_receiver(self) -> u32 {
         read_usize(self.0 + engine::PASS_RECEIVER)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_pass_receiver(self, v: usize) {
+    pub(crate) unsafe fn set_pass_receiver(self, v: u32) {
         write_usize(self.0 + engine::PASS_RECEIVER, v)
     }
     /// `engine::SHOT_BLOCKER` (+0xf5ae). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn shot_blocker(self) -> usize {
+    pub(crate) unsafe fn shot_blocker(self) -> u32 {
         read_usize(self.0 + engine::SHOT_BLOCKER)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_shot_blocker(self, v: usize) {
+    pub(crate) unsafe fn set_shot_blocker(self, v: u32) {
         write_usize(self.0 + engine::SHOT_BLOCKER, v)
     }
     /// `engine::REFEREE` (+0xf5b2). Name: read.
     #[inline(always)]
-    pub(crate) fn referee_addr(self) -> usize {
+    pub(crate) fn referee_addr(self) -> u32 {
         self.0 + engine::REFEREE
     }
     /// `engine::REFEREE_ID` (+0xf5b6). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn referee_id(self) -> usize {
+    pub(crate) unsafe fn referee_id(self) -> u32 {
         read_usize(self.0 + engine::REFEREE_ID)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_referee_id(self, v: usize) {
+    pub(crate) unsafe fn set_referee_id(self, v: u32) {
         write_usize(self.0 + engine::REFEREE_ID, v)
     }
     /// `engine::REFEREE_RATING` (+0xf5ba). Name: inferred.
@@ -6602,7 +6602,7 @@ impl Engine {
 
 impl Addr for Engine {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -6617,12 +6617,12 @@ impl core::fmt::LowerHex for Engine {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct MatchPlayer(pub(crate) usize);
+pub(crate) struct MatchPlayer(pub(crate) u32);
 
 #[allow(dead_code)]
 impl MatchPlayer {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -7162,11 +7162,11 @@ impl MatchPlayer {
     }
     /// `match_player::INJURY_CULPRIT` (+0x55). Name: inferred.
     #[inline(always)]
-    pub(crate) unsafe fn injury_culprit(self) -> usize {
+    pub(crate) unsafe fn injury_culprit(self) -> u32 {
         read_usize(self.0 + match_player::INJURY_CULPRIT)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_injury_culprit(self, v: usize) {
+    pub(crate) unsafe fn set_injury_culprit(self, v: u32) {
         write_usize(self.0 + match_player::INJURY_CULPRIT, v)
     }
     /// `match_player::STAMINA_BOOST` (+0x59). Name: read.
@@ -7504,11 +7504,11 @@ impl MatchPlayer {
     }
     /// `match_player::CLUB` (+0xf9). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn club(self) -> usize {
+    pub(crate) unsafe fn club(self) -> u32 {
         read_usize(self.0 + match_player::CLUB)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_club(self, v: usize) {
+    pub(crate) unsafe fn set_club(self, v: u32) {
         write_usize(self.0 + match_player::CLUB, v)
     }
     /// `match_player::TACKLE_RATE_NARRATED` (+0xfd). Name: read.
@@ -7765,11 +7765,11 @@ impl MatchPlayer {
     }
     /// `match_player::MOVE_SKILL`[i] (+0x11a, 63 x i16). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn move_skill(self, i: usize) -> i16 {
+    pub(crate) unsafe fn move_skill(self, i: u32) -> i16 {
         read_i16(self.0 + match_player::MOVE_SKILL + i * 2)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_move_skill(self, i: usize, v: i16) {
+    pub(crate) unsafe fn set_move_skill(self, i: u32, v: i16) {
         write_i16(self.0 + match_player::MOVE_SKILL + i * 2, v)
     }
     /// `match_player::ACTION` (+0x198). Name: read.
@@ -7819,11 +7819,11 @@ impl MatchPlayer {
     }
     /// `match_player::LAST_FOULED_BY` (+0x1a6). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn last_fouled_by(self) -> usize {
+    pub(crate) unsafe fn last_fouled_by(self) -> u32 {
         read_usize(self.0 + match_player::LAST_FOULED_BY)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_last_fouled_by(self, v: usize) {
+    pub(crate) unsafe fn set_last_fouled_by(self, v: u32) {
         write_usize(self.0 + match_player::LAST_FOULED_BY, v)
     }
     /// `match_player::MARKING_TARGET` (+0x1aa). Name: read.
@@ -7837,11 +7837,11 @@ impl MatchPlayer {
     }
     /// `match_player::MARKERS` (+0x1ae). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn markers(self) -> usize {
+    pub(crate) unsafe fn markers(self) -> u32 {
         read_usize(self.0 + match_player::MARKERS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_markers(self, v: usize) {
+    pub(crate) unsafe fn set_markers(self, v: u32) {
         write_usize(self.0 + match_player::MARKERS, v)
     }
     /// `match_player::STARTING_POSITION` (+0x1bc). Name: read.
@@ -7857,7 +7857,7 @@ impl MatchPlayer {
 
 impl Addr for MatchPlayer {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -7872,12 +7872,12 @@ impl core::fmt::LowerHex for MatchPlayer {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct NonPlayer(pub(crate) usize);
+pub(crate) struct NonPlayer(pub(crate) u32);
 
 #[allow(dead_code)]
 impl NonPlayer {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -8140,7 +8140,7 @@ impl NonPlayer {
 
 impl Addr for NonPlayer {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -8155,12 +8155,12 @@ impl core::fmt::LowerHex for NonPlayer {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct Preferences(pub(crate) usize);
+pub(crate) struct Preferences(pub(crate) u32);
 
 #[allow(dead_code)]
 impl Preferences {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -8234,7 +8234,7 @@ impl Preferences {
 
 impl Addr for Preferences {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -8249,12 +8249,12 @@ impl core::fmt::LowerHex for Preferences {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct Fixture(pub(crate) usize);
+pub(crate) struct Fixture(pub(crate) u32);
 
 #[allow(dead_code)]
 impl Fixture {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -8263,7 +8263,7 @@ impl Fixture {
     }
     /// `fixture::SIZE` (+0x4f). Name: read.
     #[inline(always)]
-    pub(crate) fn size_addr(self) -> usize {
+    pub(crate) fn size_addr(self) -> u32 {
         self.0 + fixture::SIZE
     }
     /// `fixture::COMP_ID` (+0x0). Name: read.
@@ -8277,38 +8277,38 @@ impl Fixture {
     }
     /// `fixture::STADIUM_ID` (+0x4). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn stadium_id(self) -> usize {
+    pub(crate) unsafe fn stadium_id(self) -> u32 {
         read_usize(self.0 + fixture::STADIUM_ID)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_stadium_id(self, v: usize) {
+    pub(crate) unsafe fn set_stadium_id(self, v: u32) {
         write_usize(self.0 + fixture::STADIUM_ID, v)
     }
     /// `fixture::MATCH_STATS_SLOT` (+0x8). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn match_stats_slot(self) -> usize {
+    pub(crate) unsafe fn match_stats_slot(self) -> u32 {
         read_usize(self.0 + fixture::MATCH_STATS_SLOT)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_match_stats_slot(self, v: usize) {
+    pub(crate) unsafe fn set_match_stats_slot(self, v: u32) {
         write_usize(self.0 + fixture::MATCH_STATS_SLOT, v)
     }
     /// `fixture::HOME_CLUB_ID` (+0xc). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn home_club_id(self) -> usize {
+    pub(crate) unsafe fn home_club_id(self) -> u32 {
         read_usize(self.0 + fixture::HOME_CLUB_ID)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_home_club_id(self, v: usize) {
+    pub(crate) unsafe fn set_home_club_id(self, v: u32) {
         write_usize(self.0 + fixture::HOME_CLUB_ID, v)
     }
     /// `fixture::AWAY_CLUB_ID` (+0x10). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn away_club_id(self) -> usize {
+    pub(crate) unsafe fn away_club_id(self) -> u32 {
         read_usize(self.0 + fixture::AWAY_CLUB_ID)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_away_club_id(self, v: usize) {
+    pub(crate) unsafe fn set_away_club_id(self, v: u32) {
         write_usize(self.0 + fixture::AWAY_CLUB_ID, v)
     }
     /// `fixture::COMPETITION` (+0x14). Name: read.
@@ -8322,11 +8322,11 @@ impl Fixture {
     }
     /// `fixture::STADIUM` (+0x18). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn stadium(self) -> usize {
+    pub(crate) unsafe fn stadium(self) -> u32 {
         read_usize(self.0 + fixture::STADIUM)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_stadium(self, v: usize) {
+    pub(crate) unsafe fn set_stadium(self, v: u32) {
         write_usize(self.0 + fixture::STADIUM, v)
     }
     /// `fixture::HOME_CLUB` (+0x1c). Name: read.
@@ -8639,7 +8639,7 @@ impl Fixture {
 
 impl Addr for Fixture {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -8654,12 +8654,12 @@ impl core::fmt::LowerHex for Fixture {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct MatchManager(pub(crate) usize);
+pub(crate) struct MatchManager(pub(crate) u32);
 
 #[allow(dead_code)]
 impl MatchManager {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -8776,11 +8776,11 @@ impl MatchManager {
     }
     /// `match_manager::MANAGER` (+0x1b). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn manager(self) -> usize {
+    pub(crate) unsafe fn manager(self) -> u32 {
         read_usize(self.0 + match_manager::MANAGER)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_manager(self, v: usize) {
+    pub(crate) unsafe fn set_manager(self, v: u32) {
         write_usize(self.0 + match_manager::MANAGER, v)
     }
     /// `match_manager::MANAGER_SHEET` (+0x1f). Name: read.
@@ -8794,11 +8794,11 @@ impl MatchManager {
     }
     /// `match_manager::PLAYERS` (+0x23). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn players(self) -> usize {
+    pub(crate) unsafe fn players(self) -> u32 {
         read_usize(self.0 + match_manager::PLAYERS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_players(self, v: usize) {
+    pub(crate) unsafe fn set_players(self, v: u32) {
         write_usize(self.0 + match_manager::PLAYERS, v)
     }
     /// `match_manager::SQUAD_ROWS` (+0x27). Name: read.
@@ -8812,11 +8812,11 @@ impl MatchManager {
     }
     /// `match_manager::TACTICS` (+0x2b). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn tactics(self) -> usize {
+    pub(crate) unsafe fn tactics(self) -> u32 {
         read_usize(self.0 + match_manager::TACTICS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_tactics(self, v: usize) {
+    pub(crate) unsafe fn set_tactics(self, v: u32) {
         write_usize(self.0 + match_manager::TACTICS, v)
     }
     /// `match_manager::CLUB` (+0x2f). Name: read.
@@ -8848,11 +8848,11 @@ impl MatchManager {
     }
     /// `match_manager::BEST_PLAYER` (+0x3b). Name: inferred.
     #[inline(always)]
-    pub(crate) unsafe fn best_player(self) -> usize {
+    pub(crate) unsafe fn best_player(self) -> u32 {
         read_usize(self.0 + match_manager::BEST_PLAYER)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_best_player(self, v: usize) {
+    pub(crate) unsafe fn set_best_player(self, v: u32) {
         write_usize(self.0 + match_manager::BEST_PLAYER, v)
     }
     /// `match_manager::TACTICS_ROW` (+0x3f). Name: read.
@@ -8868,7 +8868,7 @@ impl MatchManager {
 
 impl Addr for MatchManager {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -8883,12 +8883,12 @@ impl core::fmt::LowerHex for MatchManager {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct Finance(pub(crate) usize);
+pub(crate) struct Finance(pub(crate) u32);
 
 #[allow(dead_code)]
 impl Finance {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -8906,11 +8906,11 @@ impl Finance {
     }
     /// `finance::CLUB_ID` (+0x8). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn club_id(self) -> usize {
+    pub(crate) unsafe fn club_id(self) -> u32 {
         read_usize(self.0 + finance::CLUB_ID)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_club_id(self, v: usize) {
+    pub(crate) unsafe fn set_club_id(self, v: u32) {
         write_usize(self.0 + finance::CLUB_ID, v)
     }
     /// `finance::WAGE_BILL` (+0xc). Name: read.
@@ -9277,7 +9277,7 @@ impl Finance {
 
 impl Addr for Finance {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -9292,12 +9292,12 @@ impl core::fmt::LowerHex for Finance {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct StadiumObj(pub(crate) usize);
+pub(crate) struct StadiumObj(pub(crate) u32);
 
 #[allow(dead_code)]
 impl StadiumObj {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -9315,38 +9315,38 @@ impl StadiumObj {
     }
     /// `stadium_obj::BOOKING_COUNT` (+0x4). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn booking_count(self) -> usize {
+    pub(crate) unsafe fn booking_count(self) -> u32 {
         read_usize(self.0 + stadium_obj::BOOKING_COUNT)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_booking_count(self, v: usize) {
+    pub(crate) unsafe fn set_booking_count(self, v: u32) {
         write_usize(self.0 + stadium_obj::BOOKING_COUNT, v)
     }
     /// `stadium_obj::BOOKING_CAPACITY` (+0x8). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn booking_capacity(self) -> usize {
+    pub(crate) unsafe fn booking_capacity(self) -> u32 {
         read_usize(self.0 + stadium_obj::BOOKING_CAPACITY)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_booking_capacity(self, v: usize) {
+    pub(crate) unsafe fn set_booking_capacity(self, v: u32) {
         write_usize(self.0 + stadium_obj::BOOKING_CAPACITY, v)
     }
     /// `stadium_obj::VENUES` (+0xc). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn venues(self) -> usize {
+    pub(crate) unsafe fn venues(self) -> u32 {
         read_usize(self.0 + stadium_obj::VENUES)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_venues(self, v: usize) {
+    pub(crate) unsafe fn set_venues(self, v: u32) {
         write_usize(self.0 + stadium_obj::VENUES, v)
     }
     /// `stadium_obj::VENUE_COUNT` (+0x10). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn venue_count(self) -> usize {
+    pub(crate) unsafe fn venue_count(self) -> u32 {
         read_usize(self.0 + stadium_obj::VENUE_COUNT)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_venue_count(self, v: usize) {
+    pub(crate) unsafe fn set_venue_count(self, v: u32) {
         write_usize(self.0 + stadium_obj::VENUE_COUNT, v)
     }
     /// `stadium_obj::VENUE_CAPACITY` (+0x14). Name: read.
@@ -9371,7 +9371,7 @@ impl StadiumObj {
 
 impl Addr for StadiumObj {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -9386,12 +9386,12 @@ impl core::fmt::LowerHex for StadiumObj {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct FixtureManager(pub(crate) usize);
+pub(crate) struct FixtureManager(pub(crate) u32);
 
 #[allow(dead_code)]
 impl FixtureManager {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -9400,25 +9400,25 @@ impl FixtureManager {
     }
     /// `fixture_manager::DAY_LISTS` (+0x0). Name: read.
     #[inline(always)]
-    pub(crate) fn day_lists_addr(self) -> usize {
+    pub(crate) fn day_lists_addr(self) -> u32 {
         self.0 + fixture_manager::DAY_LISTS
     }
     /// `fixture_manager::MOVED_NEWS_QUEUE` (+0x1128). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn moved_news_queue(self) -> usize {
+    pub(crate) unsafe fn moved_news_queue(self) -> u32 {
         read_usize(self.0 + fixture_manager::MOVED_NEWS_QUEUE)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_moved_news_queue(self, v: usize) {
+    pub(crate) unsafe fn set_moved_news_queue(self, v: u32) {
         write_usize(self.0 + fixture_manager::MOVED_NEWS_QUEUE, v)
     }
     /// `fixture_manager::OTHER_YEAR` (+0x112c). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn other_year(self) -> usize {
+    pub(crate) unsafe fn other_year(self) -> u32 {
         read_usize(self.0 + fixture_manager::OTHER_YEAR)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_other_year(self, v: usize) {
+    pub(crate) unsafe fn set_other_year(self, v: u32) {
         write_usize(self.0 + fixture_manager::OTHER_YEAR, v)
     }
     /// `fixture_manager::YEAR` (+0x1130). Name: read.
@@ -9461,7 +9461,7 @@ impl FixtureManager {
 
 impl Addr for FixtureManager {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -9476,12 +9476,12 @@ impl core::fmt::LowerHex for FixtureManager {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct AgeRecord(pub(crate) usize);
+pub(crate) struct AgeRecord(pub(crate) u32);
 
 #[allow(dead_code)]
 impl AgeRecord {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -9490,19 +9490,19 @@ impl AgeRecord {
     }
     /// `age_record::HOLDER_DATE` (+0x18). Name: read.
     #[inline(always)]
-    pub(crate) fn holder_date_addr(self) -> usize {
+    pub(crate) fn holder_date_addr(self) -> u32 {
         self.0 + age_record::HOLDER_DATE
     }
     /// `age_record::MATCH_DATE` (+0x20). Name: read.
     #[inline(always)]
-    pub(crate) fn match_date_addr(self) -> usize {
+    pub(crate) fn match_date_addr(self) -> u32 {
         self.0 + age_record::MATCH_DATE
     }
 }
 
 impl Addr for AgeRecord {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -9517,12 +9517,12 @@ impl core::fmt::LowerHex for AgeRecord {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct AppearanceClause(pub(crate) usize);
+pub(crate) struct AppearanceClause(pub(crate) u32);
 
 #[allow(dead_code)]
 impl AppearanceClause {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -9531,11 +9531,11 @@ impl AppearanceClause {
     }
     /// `appearance_clause::AMOUNT` (+0x4). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn amount(self) -> usize {
+    pub(crate) unsafe fn amount(self) -> u32 {
         read_usize(self.0 + appearance_clause::AMOUNT)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_amount(self, v: usize) {
+    pub(crate) unsafe fn set_amount(self, v: u32) {
         write_usize(self.0 + appearance_clause::AMOUNT, v)
     }
     /// `appearance_clause::GAMES` (+0x8). Name: read.
@@ -9549,18 +9549,18 @@ impl AppearanceClause {
     }
     /// `appearance_clause::CLUB_ID` (+0x9). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn club_id(self) -> usize {
+    pub(crate) unsafe fn club_id(self) -> u32 {
         read_usize(self.0 + appearance_clause::CLUB_ID)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_club_id(self, v: usize) {
+    pub(crate) unsafe fn set_club_id(self, v: u32) {
         write_usize(self.0 + appearance_clause::CLUB_ID, v)
     }
 }
 
 impl Addr for AppearanceClause {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -9575,12 +9575,12 @@ impl core::fmt::LowerHex for AppearanceClause {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct BanAppeal(pub(crate) usize);
+pub(crate) struct BanAppeal(pub(crate) u32);
 
 #[allow(dead_code)]
 impl BanAppeal {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -9598,7 +9598,7 @@ impl BanAppeal {
     }
     /// `ban_appeal::DATE` (+0x5). Name: read.
     #[inline(always)]
-    pub(crate) fn date_addr(self) -> usize {
+    pub(crate) fn date_addr(self) -> u32 {
         self.0 + ban_appeal::DATE
     }
     /// `ban_appeal::RULES` (+0xd). Name: read.
@@ -9659,7 +9659,7 @@ impl BanAppeal {
 
 impl Addr for BanAppeal {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -9674,12 +9674,12 @@ impl core::fmt::LowerHex for BanAppeal {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct BanRecord(pub(crate) usize);
+pub(crate) struct BanRecord(pub(crate) u32);
 
 #[allow(dead_code)]
 impl BanRecord {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -9771,7 +9771,7 @@ impl BanRecord {
 
 impl Addr for BanRecord {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -9786,12 +9786,12 @@ impl core::fmt::LowerHex for BanRecord {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct BanSlot(pub(crate) usize);
+pub(crate) struct BanSlot(pub(crate) u32);
 
 #[allow(dead_code)]
 impl BanSlot {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -9820,7 +9820,7 @@ impl BanSlot {
 
 impl Addr for BanSlot {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -9835,12 +9835,12 @@ impl core::fmt::LowerHex for BanSlot {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct BoardRecord(pub(crate) usize);
+pub(crate) struct BoardRecord(pub(crate) u32);
 
 #[allow(dead_code)]
 impl BoardRecord {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -9966,25 +9966,25 @@ impl BoardRecord {
     }
     /// `board_record::LAST_REVIEW_DATE` (+0x18). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn last_review_date(self) -> usize {
+    pub(crate) unsafe fn last_review_date(self) -> u32 {
         read_usize(self.0 + board_record::LAST_REVIEW_DATE)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_last_review_date(self, v: usize) {
+    pub(crate) unsafe fn set_last_review_date(self, v: u32) {
         write_usize(self.0 + board_record::LAST_REVIEW_DATE, v)
     }
     /// `board_record::LAST_REVIEW_DATE_LEAP_YEAR` (+0x1c). Name: verified.
     #[inline(always)]
-    pub(crate) unsafe fn last_review_date_leap_year(self) -> usize {
+    pub(crate) unsafe fn last_review_date_leap_year(self) -> u32 {
         read_usize(self.0 + board_record::LAST_REVIEW_DATE_LEAP_YEAR)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_last_review_date_leap_year(self, v: usize) {
+    pub(crate) unsafe fn set_last_review_date_leap_year(self, v: u32) {
         write_usize(self.0 + board_record::LAST_REVIEW_DATE_LEAP_YEAR, v)
     }
     /// `board_record::JOB_APPLICATION_DATE` (+0x20). Name: read.
     #[inline(always)]
-    pub(crate) fn job_application_date_addr(self) -> usize {
+    pub(crate) fn job_application_date_addr(self) -> u32 {
         self.0 + board_record::JOB_APPLICATION_DATE
     }
     /// `board_record::EXTRA_FUNDS_GRANTED` (+0x28). Name: inferred.
@@ -10034,14 +10034,14 @@ impl BoardRecord {
     }
     /// `board_record::LAST_ULTIMATUM_DATE` (+0x41). Name: read.
     #[inline(always)]
-    pub(crate) fn last_ultimatum_date_addr(self) -> usize {
+    pub(crate) fn last_ultimatum_date_addr(self) -> u32 {
         self.0 + board_record::LAST_ULTIMATUM_DATE
     }
 }
 
 impl Addr for BoardRecord {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -10056,12 +10056,12 @@ impl core::fmt::LowerHex for BoardRecord {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct CareerEntry(pub(crate) usize);
+pub(crate) struct CareerEntry(pub(crate) u32);
 
 #[allow(dead_code)]
 impl CareerEntry {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -10079,11 +10079,11 @@ impl CareerEntry {
     }
     /// `career_entry::CLUB_ID` (+0x2). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn club_id(self) -> usize {
+    pub(crate) unsafe fn club_id(self) -> u32 {
         read_usize(self.0 + career_entry::CLUB_ID)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_club_id(self, v: usize) {
+    pub(crate) unsafe fn set_club_id(self, v: u32) {
         write_usize(self.0 + career_entry::CLUB_ID, v)
     }
     /// `career_entry::STATS` (+0x6). Name: read.
@@ -10144,7 +10144,7 @@ impl CareerEntry {
 
 impl Addr for CareerEntry {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -10159,12 +10159,12 @@ impl core::fmt::LowerHex for CareerEntry {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct ClubDisciplineRecord(pub(crate) usize);
+pub(crate) struct ClubDisciplineRecord(pub(crate) u32);
 
 #[allow(dead_code)]
 impl ClubDisciplineRecord {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -10182,7 +10182,7 @@ impl ClubDisciplineRecord {
     }
     /// `club_discipline_record::HOLDER` (+0x2). Name: read.
     #[inline(always)]
-    pub(crate) fn holder_addr(self) -> usize {
+    pub(crate) fn holder_addr(self) -> u32 {
         self.0 + club_discipline_record::HOLDER
     }
     /// `club_discipline_record::YEAR` (+0x1a). Name: read.
@@ -10198,7 +10198,7 @@ impl ClubDisciplineRecord {
 
 impl Addr for ClubDisciplineRecord {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -10213,12 +10213,12 @@ impl core::fmt::LowerHex for ClubDisciplineRecord {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct ClubRecord(pub(crate) usize);
+pub(crate) struct ClubRecord(pub(crate) u32);
 
 #[allow(dead_code)]
 impl ClubRecord {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -10227,11 +10227,11 @@ impl ClubRecord {
     }
     /// `club_record::BEST_POSITION_COMP` (+0x1). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn best_position_comp(self) -> usize {
+    pub(crate) unsafe fn best_position_comp(self) -> u32 {
         read_usize(self.0 + club_record::BEST_POSITION_COMP)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_best_position_comp(self, v: usize) {
+    pub(crate) unsafe fn set_best_position_comp(self, v: u32) {
         write_usize(self.0 + club_record::BEST_POSITION_COMP, v)
     }
     /// `club_record::BEST_POSITION_YEAR` (+0x5). Name: read.
@@ -10254,11 +10254,11 @@ impl ClubRecord {
     }
     /// `club_record::WORST_POSITION_COMP` (+0x8). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn worst_position_comp(self) -> usize {
+    pub(crate) unsafe fn worst_position_comp(self) -> u32 {
         read_usize(self.0 + club_record::WORST_POSITION_COMP)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_worst_position_comp(self, v: usize) {
+    pub(crate) unsafe fn set_worst_position_comp(self, v: u32) {
         write_usize(self.0 + club_record::WORST_POSITION_COMP, v)
     }
     /// `club_record::WORST_POSITION_YEAR` (+0xc). Name: read.
@@ -10272,11 +10272,11 @@ impl ClubRecord {
     }
     /// `club_record::SEASON_RATING` (+0x1f1). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn season_rating(self) -> usize {
+    pub(crate) unsafe fn season_rating(self) -> u32 {
         read_usize(self.0 + club_record::SEASON_RATING)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_season_rating(self, v: usize) {
+    pub(crate) unsafe fn set_season_rating(self, v: u32) {
         write_usize(self.0 + club_record::SEASON_RATING, v)
     }
     /// `club_record::SEASON_RATING_GAMES` (+0x20d). Name: read.
@@ -10353,21 +10353,21 @@ impl ClubRecord {
     }
     /// `club_record::FEE_PAID_HOLDER` (+0x317). Name: read.
     #[inline(always)]
-    pub(crate) fn fee_paid_holder_addr(self) -> usize {
+    pub(crate) fn fee_paid_holder_addr(self) -> u32 {
         self.0 + club_record::FEE_PAID_HOLDER
     }
     /// `club_record::FEE_PAID_OTHER_CLUB_ID` (+0x32f). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn fee_paid_other_club_id(self) -> usize {
+    pub(crate) unsafe fn fee_paid_other_club_id(self) -> u32 {
         read_usize(self.0 + club_record::FEE_PAID_OTHER_CLUB_ID)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_fee_paid_other_club_id(self, v: usize) {
+    pub(crate) unsafe fn set_fee_paid_other_club_id(self, v: u32) {
         write_usize(self.0 + club_record::FEE_PAID_OTHER_CLUB_ID, v)
     }
     /// `club_record::FEE_PAID_DATE` (+0x333). Name: read.
     #[inline(always)]
-    pub(crate) fn fee_paid_date_addr(self) -> usize {
+    pub(crate) fn fee_paid_date_addr(self) -> u32 {
         self.0 + club_record::FEE_PAID_DATE
     }
     /// `club_record::FEE_PAID_FLAG` (+0x33b). Name: read.
@@ -10390,21 +10390,21 @@ impl ClubRecord {
     }
     /// `club_record::FEE_RECEIVED_HOLDER` (+0x340). Name: read.
     #[inline(always)]
-    pub(crate) fn fee_received_holder_addr(self) -> usize {
+    pub(crate) fn fee_received_holder_addr(self) -> u32 {
         self.0 + club_record::FEE_RECEIVED_HOLDER
     }
     /// `club_record::FEE_RECEIVED_OTHER_CLUB_ID` (+0x358). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn fee_received_other_club_id(self) -> usize {
+    pub(crate) unsafe fn fee_received_other_club_id(self) -> u32 {
         read_usize(self.0 + club_record::FEE_RECEIVED_OTHER_CLUB_ID)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_fee_received_other_club_id(self, v: usize) {
+    pub(crate) unsafe fn set_fee_received_other_club_id(self, v: u32) {
         write_usize(self.0 + club_record::FEE_RECEIVED_OTHER_CLUB_ID, v)
     }
     /// `club_record::FEE_RECEIVED_DATE` (+0x35c). Name: read.
     #[inline(always)]
-    pub(crate) fn fee_received_date_addr(self) -> usize {
+    pub(crate) fn fee_received_date_addr(self) -> u32 {
         self.0 + club_record::FEE_RECEIVED_DATE
     }
     /// `club_record::FEE_RECEIVED_FLAG` (+0x364). Name: read.
@@ -10418,11 +10418,11 @@ impl ClubRecord {
     }
     /// `club_record::TRANSFER_SPENDING` (+0x365). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn transfer_spending(self) -> usize {
+    pub(crate) unsafe fn transfer_spending(self) -> u32 {
         read_usize(self.0 + club_record::TRANSFER_SPENDING)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_transfer_spending(self, v: usize) {
+    pub(crate) unsafe fn set_transfer_spending(self, v: u32) {
         write_usize(self.0 + club_record::TRANSFER_SPENDING, v)
     }
     /// `club_record::TRANSFER_SPENDING_YEAR` (+0x369). Name: read.
@@ -10436,11 +10436,11 @@ impl ClubRecord {
     }
     /// `club_record::TRANSFER_INCOME` (+0x36b). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn transfer_income(self) -> usize {
+    pub(crate) unsafe fn transfer_income(self) -> u32 {
         read_usize(self.0 + club_record::TRANSFER_INCOME)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_transfer_income(self, v: usize) {
+    pub(crate) unsafe fn set_transfer_income(self, v: u32) {
         write_usize(self.0 + club_record::TRANSFER_INCOME, v)
     }
     /// `club_record::TRANSFER_INCOME_YEAR` (+0x36f). Name: read.
@@ -10454,14 +10454,14 @@ impl ClubRecord {
     }
     /// `club_record::FANS_PLAYER` (+0x371). Name: read.
     #[inline(always)]
-    pub(crate) fn fans_player_addr(self) -> usize {
+    pub(crate) fn fans_player_addr(self) -> u32 {
         self.0 + club_record::FANS_PLAYER
     }
 }
 
 impl Addr for ClubRecord {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -10476,12 +10476,12 @@ impl core::fmt::LowerHex for ClubRecord {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct ClubRecordEntry(pub(crate) usize);
+pub(crate) struct ClubRecordEntry(pub(crate) u32);
 
 #[allow(dead_code)]
 impl ClubRecordEntry {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -10519,7 +10519,7 @@ impl ClubRecordEntry {
 
 impl Addr for ClubRecordEntry {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -10534,12 +10534,12 @@ impl core::fmt::LowerHex for ClubRecordEntry {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct ClubRecordsFields(pub(crate) usize);
+pub(crate) struct ClubRecordsFields(pub(crate) u32);
 
 #[allow(dead_code)]
 impl ClubRecordsFields {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -10548,99 +10548,99 @@ impl ClubRecordsFields {
     }
     /// `club_records_fields::ALL_TIME_RECORDS` (+0x4). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn all_time_records(self) -> usize {
+    pub(crate) unsafe fn all_time_records(self) -> u32 {
         read_usize(self.0 + club_records_fields::ALL_TIME_RECORDS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_all_time_records(self, v: usize) {
+    pub(crate) unsafe fn set_all_time_records(self, v: u32) {
         write_usize(self.0 + club_records_fields::ALL_TIME_RECORDS, v)
     }
     /// `club_records_fields::ALL_TIME_CAPACITY` (+0x8). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn all_time_capacity(self) -> usize {
+    pub(crate) unsafe fn all_time_capacity(self) -> u32 {
         read_usize(self.0 + club_records_fields::ALL_TIME_CAPACITY)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_all_time_capacity(self, v: usize) {
+    pub(crate) unsafe fn set_all_time_capacity(self, v: u32) {
         write_usize(self.0 + club_records_fields::ALL_TIME_CAPACITY, v)
     }
     /// `club_records_fields::ALL_TIME_COUNT` (+0xc). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn all_time_count(self) -> usize {
+    pub(crate) unsafe fn all_time_count(self) -> u32 {
         read_usize(self.0 + club_records_fields::ALL_TIME_COUNT)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_all_time_count(self, v: usize) {
+    pub(crate) unsafe fn set_all_time_count(self, v: u32) {
         write_usize(self.0 + club_records_fields::ALL_TIME_COUNT, v)
     }
     /// `club_records_fields::SEASON_RECORDS` (+0x10). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn season_records(self) -> usize {
+    pub(crate) unsafe fn season_records(self) -> u32 {
         read_usize(self.0 + club_records_fields::SEASON_RECORDS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_season_records(self, v: usize) {
+    pub(crate) unsafe fn set_season_records(self, v: u32) {
         write_usize(self.0 + club_records_fields::SEASON_RECORDS, v)
     }
     /// `club_records_fields::SEASON_CAPACITY` (+0x14). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn season_capacity(self) -> usize {
+    pub(crate) unsafe fn season_capacity(self) -> u32 {
         read_usize(self.0 + club_records_fields::SEASON_CAPACITY)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_season_capacity(self, v: usize) {
+    pub(crate) unsafe fn set_season_capacity(self, v: u32) {
         write_usize(self.0 + club_records_fields::SEASON_CAPACITY, v)
     }
     /// `club_records_fields::SEASON_COUNT` (+0x18). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn season_count(self) -> usize {
+    pub(crate) unsafe fn season_count(self) -> u32 {
         read_usize(self.0 + club_records_fields::SEASON_COUNT)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_season_count(self, v: usize) {
+    pub(crate) unsafe fn set_season_count(self, v: u32) {
         write_usize(self.0 + club_records_fields::SEASON_COUNT, v)
     }
     /// `club_records_fields::CLUB_ENTRIES` (+0x1c). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn club_entries(self) -> usize {
+    pub(crate) unsafe fn club_entries(self) -> u32 {
         read_usize(self.0 + club_records_fields::CLUB_ENTRIES)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_club_entries(self, v: usize) {
+    pub(crate) unsafe fn set_club_entries(self, v: u32) {
         write_usize(self.0 + club_records_fields::CLUB_ENTRIES, v)
     }
     /// `club_records_fields::NEWS_QUEUE` (+0x24). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn news_queue(self) -> usize {
+    pub(crate) unsafe fn news_queue(self) -> u32 {
         read_usize(self.0 + club_records_fields::NEWS_QUEUE)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_news_queue(self, v: usize) {
+    pub(crate) unsafe fn set_news_queue(self, v: u32) {
         write_usize(self.0 + club_records_fields::NEWS_QUEUE, v)
     }
     /// `club_records_fields::NEWS_QUEUE_CAPACITY` (+0x28). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn news_queue_capacity(self) -> usize {
+    pub(crate) unsafe fn news_queue_capacity(self) -> u32 {
         read_usize(self.0 + club_records_fields::NEWS_QUEUE_CAPACITY)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_news_queue_capacity(self, v: usize) {
+    pub(crate) unsafe fn set_news_queue_capacity(self, v: u32) {
         write_usize(self.0 + club_records_fields::NEWS_QUEUE_CAPACITY, v)
     }
     /// `club_records_fields::NEWS_QUEUE_COUNT` (+0x2c). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn news_queue_count(self) -> usize {
+    pub(crate) unsafe fn news_queue_count(self) -> u32 {
         read_usize(self.0 + club_records_fields::NEWS_QUEUE_COUNT)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_news_queue_count(self, v: usize) {
+    pub(crate) unsafe fn set_news_queue_count(self, v: u32) {
         write_usize(self.0 + club_records_fields::NEWS_QUEUE_COUNT, v)
     }
 }
 
 impl Addr for ClubRecordsFields {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -10655,12 +10655,12 @@ impl core::fmt::LowerHex for ClubRecordsFields {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct ClubShortlist(pub(crate) usize);
+pub(crate) struct ClubShortlist(pub(crate) u32);
 
 #[allow(dead_code)]
 impl ClubShortlist {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -10689,7 +10689,7 @@ impl ClubShortlist {
 
 impl Addr for ClubShortlist {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -10704,12 +10704,12 @@ impl core::fmt::LowerHex for ClubShortlist {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct CommentaryQueue(pub(crate) usize);
+pub(crate) struct CommentaryQueue(pub(crate) u32);
 
 #[allow(dead_code)]
 impl CommentaryQueue {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -10754,22 +10754,22 @@ impl CommentaryQueue {
     }
     /// `commentary_queue::SOUND_CHANNELS` (+0x10). Name: read.
     #[inline(always)]
-    pub(crate) fn sound_channels_addr(self) -> usize {
+    pub(crate) fn sound_channels_addr(self) -> u32 {
         self.0 + commentary_queue::SOUND_CHANNELS
     }
     /// `commentary_queue::LOOP_CHANNELS` (+0x20). Name: inferred.
     #[inline(always)]
-    pub(crate) fn loop_channels_addr(self) -> usize {
+    pub(crate) fn loop_channels_addr(self) -> u32 {
         self.0 + commentary_queue::LOOP_CHANNELS
     }
     /// `commentary_queue::SLOTS` (+0x30). Name: read.
     #[inline(always)]
-    pub(crate) fn slots_addr(self) -> usize {
+    pub(crate) fn slots_addr(self) -> u32 {
         self.0 + commentary_queue::SLOTS
     }
     /// `commentary_queue::SLOT_RECORDS` (+0xd8). Name: read.
     #[inline(always)]
-    pub(crate) fn slot_records_addr(self) -> usize {
+    pub(crate) fn slot_records_addr(self) -> u32 {
         self.0 + commentary_queue::SLOT_RECORDS
     }
     /// `commentary_queue::LAST_PERIOD_END` (+0x2d68). Name: read.
@@ -10783,7 +10783,7 @@ impl CommentaryQueue {
     }
     /// `commentary_queue::SOUND_START_TIMES` (+0x2d6c). Name: read.
     #[inline(always)]
-    pub(crate) fn sound_start_times_addr(self) -> usize {
+    pub(crate) fn sound_start_times_addr(self) -> u32 {
         self.0 + commentary_queue::SOUND_START_TIMES
     }
     /// `commentary_queue::SOUND_DURATION` (+0x2dac). Name: read.
@@ -10808,7 +10808,7 @@ impl CommentaryQueue {
 
 impl Addr for CommentaryQueue {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -10823,12 +10823,12 @@ impl core::fmt::LowerHex for CommentaryQueue {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct CompStatsClub(pub(crate) usize);
+pub(crate) struct CompStatsClub(pub(crate) u32);
 
 #[allow(dead_code)]
 impl CompStatsClub {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -10864,20 +10864,20 @@ impl CompStatsClub {
     }
     /// `comp_stats_club::WINNING_RUN` (+0x19). Name: verified.
     #[inline(always)]
-    pub(crate) unsafe fn winning_run(self) -> usize {
+    pub(crate) unsafe fn winning_run(self) -> u32 {
         read_usize(self.0 + comp_stats_club::WINNING_RUN)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_winning_run(self, v: usize) {
+    pub(crate) unsafe fn set_winning_run(self, v: u32) {
         write_usize(self.0 + comp_stats_club::WINNING_RUN, v)
     }
     /// `comp_stats_club::LOSING_RUN` (+0x2d). Name: verified.
     #[inline(always)]
-    pub(crate) unsafe fn losing_run(self) -> usize {
+    pub(crate) unsafe fn losing_run(self) -> u32 {
         read_usize(self.0 + comp_stats_club::LOSING_RUN)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_losing_run(self, v: usize) {
+    pub(crate) unsafe fn set_losing_run(self, v: u32) {
         write_usize(self.0 + comp_stats_club::LOSING_RUN, v)
     }
     /// `comp_stats_club::UNBEATEN_RUN` (+0x41). Name: read.
@@ -10938,7 +10938,7 @@ impl CompStatsClub {
 
 impl Addr for CompStatsClub {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -10953,12 +10953,12 @@ impl core::fmt::LowerHex for CompStatsClub {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct ContractOffer(pub(crate) usize);
+pub(crate) struct ContractOffer(pub(crate) u32);
 
 #[allow(dead_code)]
 impl ContractOffer {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -10967,11 +10967,11 @@ impl ContractOffer {
     }
     /// `contract_offer::CLUB_ID` (+0x4). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn club_id(self) -> usize {
+    pub(crate) unsafe fn club_id(self) -> u32 {
         read_usize(self.0 + contract_offer::CLUB_ID)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_club_id(self, v: usize) {
+    pub(crate) unsafe fn set_club_id(self, v: u32) {
         write_usize(self.0 + contract_offer::CLUB_ID, v)
     }
     /// `contract_offer::CONTRACT_TYPE` (+0x35). Name: read.
@@ -10994,25 +10994,25 @@ impl ContractOffer {
     }
     /// `contract_offer::OFFER_DATE` (+0x51). Name: read.
     #[inline(always)]
-    pub(crate) fn offer_date_addr(self) -> usize {
+    pub(crate) fn offer_date_addr(self) -> u32 {
         self.0 + contract_offer::OFFER_DATE
     }
     /// `contract_offer::TRANSFER_OFFER_SLOT` (+0x59). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn transfer_offer_slot(self) -> usize {
+    pub(crate) unsafe fn transfer_offer_slot(self) -> u32 {
         read_usize(self.0 + contract_offer::TRANSFER_OFFER_SLOT)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_transfer_offer_slot(self, v: usize) {
+    pub(crate) unsafe fn set_transfer_offer_slot(self, v: u32) {
         write_usize(self.0 + contract_offer::TRANSFER_OFFER_SLOT, v)
     }
     /// `contract_offer::TRANSFER_OFFER_SERIAL` (+0x5d). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn transfer_offer_serial(self) -> usize {
+    pub(crate) unsafe fn transfer_offer_serial(self) -> u32 {
         read_usize(self.0 + contract_offer::TRANSFER_OFFER_SERIAL)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_transfer_offer_serial(self, v: usize) {
+    pub(crate) unsafe fn set_transfer_offer_serial(self, v: u32) {
         write_usize(self.0 + contract_offer::TRANSFER_OFFER_SERIAL, v)
     }
     /// `contract_offer::JOB` (+0x61). Name: read.
@@ -11035,36 +11035,36 @@ impl ContractOffer {
     }
     /// `contract_offer::RESERVED_RECORD` (+0x63). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn reserved_record(self) -> usize {
+    pub(crate) unsafe fn reserved_record(self) -> u32 {
         read_usize(self.0 + contract_offer::RESERVED_RECORD)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_reserved_record(self, v: usize) {
+    pub(crate) unsafe fn set_reserved_record(self, v: u32) {
         write_usize(self.0 + contract_offer::RESERVED_RECORD, v)
     }
     /// `contract_offer::RESERVED_RECORD_ARG1` (+0x67). Name: inferred.
     #[inline(always)]
-    pub(crate) unsafe fn reserved_record_arg1(self) -> usize {
+    pub(crate) unsafe fn reserved_record_arg1(self) -> u32 {
         read_usize(self.0 + contract_offer::RESERVED_RECORD_ARG1)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_reserved_record_arg1(self, v: usize) {
+    pub(crate) unsafe fn set_reserved_record_arg1(self, v: u32) {
         write_usize(self.0 + contract_offer::RESERVED_RECORD_ARG1, v)
     }
     /// `contract_offer::RESERVED_RECORD_ARG2` (+0x6b). Name: inferred.
     #[inline(always)]
-    pub(crate) unsafe fn reserved_record_arg2(self) -> usize {
+    pub(crate) unsafe fn reserved_record_arg2(self) -> u32 {
         read_usize(self.0 + contract_offer::RESERVED_RECORD_ARG2)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_reserved_record_arg2(self, v: usize) {
+    pub(crate) unsafe fn set_reserved_record_arg2(self, v: u32) {
         write_usize(self.0 + contract_offer::RESERVED_RECORD_ARG2, v)
     }
 }
 
 impl Addr for ContractOffer {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -11079,12 +11079,12 @@ impl core::fmt::LowerHex for ContractOffer {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct ContractTalks(pub(crate) usize);
+pub(crate) struct ContractTalks(pub(crate) u32);
 
 #[allow(dead_code)]
 impl ContractTalks {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -11113,7 +11113,7 @@ impl ContractTalks {
 
 impl Addr for ContractTalks {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -11128,12 +11128,12 @@ impl core::fmt::LowerHex for ContractTalks {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct CountRecord(pub(crate) usize);
+pub(crate) struct CountRecord(pub(crate) u32);
 
 #[allow(dead_code)]
 impl CountRecord {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -11142,19 +11142,19 @@ impl CountRecord {
     }
     /// `count_record::HOLDER` (+0x2). Name: read.
     #[inline(always)]
-    pub(crate) fn holder_addr(self) -> usize {
+    pub(crate) fn holder_addr(self) -> u32 {
         self.0 + count_record::HOLDER
     }
     /// `count_record::HOLDER_DATE` (+0x12). Name: read.
     #[inline(always)]
-    pub(crate) fn holder_date_addr(self) -> usize {
+    pub(crate) fn holder_date_addr(self) -> u32 {
         self.0 + count_record::HOLDER_DATE
     }
 }
 
 impl Addr for CountRecord {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -11169,12 +11169,12 @@ impl core::fmt::LowerHex for CountRecord {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct CupRound(pub(crate) usize);
+pub(crate) struct CupRound(pub(crate) u32);
 
 #[allow(dead_code)]
 impl CupRound {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -11183,7 +11183,7 @@ impl CupRound {
     }
     /// `cup_round::SIZE` (+0x68). Name: read.
     #[inline(always)]
-    pub(crate) fn size_addr(self) -> usize {
+    pub(crate) fn size_addr(self) -> u32 {
         self.0 + cup_round::SIZE
     }
     /// `cup_round::DAY` (+0x3). Name: read.
@@ -11260,11 +11260,11 @@ impl CupRound {
     }
     /// `cup_round::VENUE_VALUE` (+0x13). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn venue_value(self) -> usize {
+    pub(crate) unsafe fn venue_value(self) -> u32 {
         read_usize(self.0 + cup_round::VENUE_VALUE)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_venue_value(self, v: usize) {
+    pub(crate) unsafe fn set_venue_value(self, v: u32) {
         write_usize(self.0 + cup_round::VENUE_VALUE, v)
     }
     /// `cup_round::MATCH_CATEGORY` (+0x17). Name: read.
@@ -11406,7 +11406,7 @@ impl CupRound {
 
 impl Addr for CupRound {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -11421,12 +11421,12 @@ impl core::fmt::LowerHex for CupRound {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct CupTie(pub(crate) usize);
+pub(crate) struct CupTie(pub(crate) u32);
 
 #[allow(dead_code)]
 impl CupTie {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -11653,7 +11653,7 @@ impl CupTie {
 
 impl Addr for CupTie {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -11668,12 +11668,12 @@ impl core::fmt::LowerHex for CupTie {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct DayCompetition(pub(crate) usize);
+pub(crate) struct DayCompetition(pub(crate) u32);
 
 #[allow(dead_code)]
 impl DayCompetition {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -11709,20 +11709,20 @@ impl DayCompetition {
     }
     /// `day_competition::INTERESTING` (+0xc). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn interesting(self) -> usize {
+    pub(crate) unsafe fn interesting(self) -> u32 {
         read_usize(self.0 + day_competition::INTERESTING)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_interesting(self, v: usize) {
+    pub(crate) unsafe fn set_interesting(self, v: u32) {
         write_usize(self.0 + day_competition::INTERESTING, v)
     }
     /// `day_competition::HAS_MARKED` (+0x10). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn has_marked(self) -> usize {
+    pub(crate) unsafe fn has_marked(self) -> u32 {
         read_usize(self.0 + day_competition::HAS_MARKED)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_has_marked(self, v: usize) {
+    pub(crate) unsafe fn set_has_marked(self, v: u32) {
         write_usize(self.0 + day_competition::HAS_MARKED, v)
     }
     /// `day_competition::FIXTURES_SEEN` (+0x14). Name: inferred.
@@ -11738,7 +11738,7 @@ impl DayCompetition {
 
 impl Addr for DayCompetition {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -11753,12 +11753,12 @@ impl core::fmt::LowerHex for DayCompetition {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct DayGroup(pub(crate) usize);
+pub(crate) struct DayGroup(pub(crate) u32);
 
 #[allow(dead_code)]
 impl DayGroup {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -11767,11 +11767,11 @@ impl DayGroup {
     }
     /// `day_group::FIRST_COMPETITION` (+0x4). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn first_competition(self) -> usize {
+    pub(crate) unsafe fn first_competition(self) -> u32 {
         read_usize(self.0 + day_group::FIRST_COMPETITION)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_first_competition(self, v: usize) {
+    pub(crate) unsafe fn set_first_competition(self, v: u32) {
         write_usize(self.0 + day_group::FIRST_COMPETITION, v)
     }
     /// `day_group::LAST_COMPETITION` (+0x8). Name: read.
@@ -11785,20 +11785,20 @@ impl DayGroup {
     }
     /// `day_group::FIRST_MATCH` (+0xc). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn first_match(self) -> usize {
+    pub(crate) unsafe fn first_match(self) -> u32 {
         read_usize(self.0 + day_group::FIRST_MATCH)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_first_match(self, v: usize) {
+    pub(crate) unsafe fn set_first_match(self, v: u32) {
         write_usize(self.0 + day_group::FIRST_MATCH, v)
     }
     /// `day_group::LAST_MATCH` (+0x10). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn last_match(self) -> usize {
+    pub(crate) unsafe fn last_match(self) -> u32 {
         read_usize(self.0 + day_group::LAST_MATCH)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_last_match(self, v: usize) {
+    pub(crate) unsafe fn set_last_match(self, v: u32) {
         write_usize(self.0 + day_group::LAST_MATCH, v)
     }
     /// `day_group::HAS_MARKED` (+0x14). Name: read.
@@ -11814,7 +11814,7 @@ impl DayGroup {
 
 impl Addr for DayGroup {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -11829,12 +11829,12 @@ impl core::fmt::LowerHex for DayGroup {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct DayMatch(pub(crate) usize);
+pub(crate) struct DayMatch(pub(crate) u32);
 
 #[allow(dead_code)]
 impl DayMatch {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -11960,29 +11960,29 @@ impl DayMatch {
     }
     /// `day_match::ENGINE` (+0x57). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn engine(self) -> usize {
+    pub(crate) unsafe fn engine(self) -> u32 {
         read_usize(self.0 + day_match::ENGINE)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_engine(self, v: usize) {
+    pub(crate) unsafe fn set_engine(self, v: u32) {
         write_usize(self.0 + day_match::ENGINE, v)
     }
     /// `day_match::SCOREBOARD` (+0x5b). Name: inferred.
     #[inline(always)]
-    pub(crate) unsafe fn scoreboard(self) -> usize {
+    pub(crate) unsafe fn scoreboard(self) -> u32 {
         read_usize(self.0 + day_match::SCOREBOARD)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_scoreboard(self, v: usize) {
+    pub(crate) unsafe fn set_scoreboard(self, v: u32) {
         write_usize(self.0 + day_match::SCOREBOARD, v)
     }
     /// `day_match::SUMMARY` (+0x5f). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn summary(self) -> usize {
+    pub(crate) unsafe fn summary(self) -> u32 {
         read_usize(self.0 + day_match::SUMMARY)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_summary(self, v: usize) {
+    pub(crate) unsafe fn set_summary(self, v: u32) {
         write_usize(self.0 + day_match::SUMMARY, v)
     }
     /// `day_match::DAY_COMPETITION` (+0x63). Name: read.
@@ -12007,7 +12007,7 @@ impl DayMatch {
 
 impl Addr for DayMatch {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -12022,12 +12022,12 @@ impl core::fmt::LowerHex for DayMatch {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct DecisionDate(pub(crate) usize);
+pub(crate) struct DecisionDate(pub(crate) u32);
 
 #[allow(dead_code)]
 impl DecisionDate {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -12065,7 +12065,7 @@ impl DecisionDate {
 
 impl Addr for DecisionDate {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -12080,12 +12080,12 @@ impl core::fmt::LowerHex for DecisionDate {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct DisciplineFields(pub(crate) usize);
+pub(crate) struct DisciplineFields(pub(crate) u32);
 
 #[allow(dead_code)]
 impl DisciplineFields {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -12103,11 +12103,11 @@ impl DisciplineFields {
     }
     /// `discipline_fields::BANS` (+0x4). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn bans(self) -> usize {
+    pub(crate) unsafe fn bans(self) -> u32 {
         read_usize(self.0 + discipline_fields::BANS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_bans(self, v: usize) {
+    pub(crate) unsafe fn set_bans(self, v: u32) {
         write_usize(self.0 + discipline_fields::BANS, v)
     }
     /// `discipline_fields::BAN_CAPACITY` (+0x8). Name: read.
@@ -12130,11 +12130,11 @@ impl DisciplineFields {
     }
     /// `discipline_fields::NATION_INDEX` (+0xc). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn nation_index(self) -> usize {
+    pub(crate) unsafe fn nation_index(self) -> u32 {
         read_usize(self.0 + discipline_fields::NATION_INDEX)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_nation_index(self, v: usize) {
+    pub(crate) unsafe fn set_nation_index(self, v: u32) {
         write_usize(self.0 + discipline_fields::NATION_INDEX, v)
     }
     /// `discipline_fields::NATION_INDEX_CAPACITY` (+0x10). Name: read.
@@ -12157,41 +12157,41 @@ impl DisciplineFields {
     }
     /// `discipline_fields::PERSON_RECORDS` (+0x14). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn person_records(self) -> usize {
+    pub(crate) unsafe fn person_records(self) -> u32 {
         read_usize(self.0 + discipline_fields::PERSON_RECORDS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_person_records(self, v: usize) {
+    pub(crate) unsafe fn set_person_records(self, v: u32) {
         write_usize(self.0 + discipline_fields::PERSON_RECORDS, v)
     }
     /// `discipline_fields::BAN_HISTORY` (+0x18). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn ban_history(self) -> usize {
+    pub(crate) unsafe fn ban_history(self) -> u32 {
         read_usize(self.0 + discipline_fields::BAN_HISTORY)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_ban_history(self, v: usize) {
+    pub(crate) unsafe fn set_ban_history(self, v: u32) {
         write_usize(self.0 + discipline_fields::BAN_HISTORY, v)
     }
     /// `discipline_fields::HELD_BANS` (+0x1c). Name: read.
     #[inline(always)]
-    pub(crate) fn held_bans_addr(self) -> usize {
+    pub(crate) fn held_bans_addr(self) -> u32 {
         self.0 + discipline_fields::HELD_BANS
     }
     /// `discipline_fields::HELD_BANS_HEAD` (+0x1e). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn held_bans_head(self) -> usize {
+    pub(crate) unsafe fn held_bans_head(self) -> u32 {
         read_usize(self.0 + discipline_fields::HELD_BANS_HEAD)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_held_bans_head(self, v: usize) {
+    pub(crate) unsafe fn set_held_bans_head(self, v: u32) {
         write_usize(self.0 + discipline_fields::HELD_BANS_HEAD, v)
     }
 }
 
 impl Addr for DisciplineFields {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -12206,12 +12206,12 @@ impl core::fmt::LowerHex for DisciplineFields {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct DisciplineRecord(pub(crate) usize);
+pub(crate) struct DisciplineRecord(pub(crate) u32);
 
 #[allow(dead_code)]
 impl DisciplineRecord {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -12249,7 +12249,7 @@ impl DisciplineRecord {
 
 impl Addr for DisciplineRecord {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -12264,12 +12264,12 @@ impl core::fmt::LowerHex for DisciplineRecord {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct EnglishNameTables(pub(crate) usize);
+pub(crate) struct EnglishNameTables(pub(crate) u32);
 
 #[allow(dead_code)]
 impl EnglishNameTables {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -12287,63 +12287,63 @@ impl EnglishNameTables {
     }
     /// `english_name_tables::CLUB_ROWS` (+0x20). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn club_rows(self) -> usize {
+    pub(crate) unsafe fn club_rows(self) -> u32 {
         read_usize(self.0 + english_name_tables::CLUB_ROWS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_club_rows(self, v: usize) {
+    pub(crate) unsafe fn set_club_rows(self, v: u32) {
         write_usize(self.0 + english_name_tables::CLUB_ROWS, v)
     }
     /// `english_name_tables::NATION_COMP_ROWS` (+0x28). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn nation_comp_rows(self) -> usize {
+    pub(crate) unsafe fn nation_comp_rows(self) -> u32 {
         read_usize(self.0 + english_name_tables::NATION_COMP_ROWS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_nation_comp_rows(self, v: usize) {
+    pub(crate) unsafe fn set_nation_comp_rows(self, v: u32) {
         write_usize(self.0 + english_name_tables::NATION_COMP_ROWS, v)
     }
     /// `english_name_tables::NATION_ROWS` (+0x2c). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn nation_rows(self) -> usize {
+    pub(crate) unsafe fn nation_rows(self) -> u32 {
         read_usize(self.0 + english_name_tables::NATION_ROWS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_nation_rows(self, v: usize) {
+    pub(crate) unsafe fn set_nation_rows(self, v: u32) {
         write_usize(self.0 + english_name_tables::NATION_ROWS, v)
     }
     /// `english_name_tables::STADIUM_ROWS` (+0x34). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn stadium_rows(self) -> usize {
+    pub(crate) unsafe fn stadium_rows(self) -> u32 {
         read_usize(self.0 + english_name_tables::STADIUM_ROWS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_stadium_rows(self, v: usize) {
+    pub(crate) unsafe fn set_stadium_rows(self, v: u32) {
         write_usize(self.0 + english_name_tables::STADIUM_ROWS, v)
     }
     /// `english_name_tables::CLUB_COMP_ROWS` (+0x38). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn club_comp_rows(self) -> usize {
+    pub(crate) unsafe fn club_comp_rows(self) -> u32 {
         read_usize(self.0 + english_name_tables::CLUB_COMP_ROWS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_club_comp_rows(self, v: usize) {
+    pub(crate) unsafe fn set_club_comp_rows(self, v: u32) {
         write_usize(self.0 + english_name_tables::CLUB_COMP_ROWS, v)
     }
     /// `english_name_tables::STAFF_COMP_ROWS` (+0x3c). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn staff_comp_rows(self) -> usize {
+    pub(crate) unsafe fn staff_comp_rows(self) -> u32 {
         read_usize(self.0 + english_name_tables::STAFF_COMP_ROWS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_staff_comp_rows(self, v: usize) {
+    pub(crate) unsafe fn set_staff_comp_rows(self, v: u32) {
         write_usize(self.0 + english_name_tables::STAFF_COMP_ROWS, v)
     }
 }
 
 impl Addr for EnglishNameTables {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -12358,12 +12358,12 @@ impl core::fmt::LowerHex for EnglishNameTables {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct EventType(pub(crate) usize);
+pub(crate) struct EventType(pub(crate) u32);
 
 #[allow(dead_code)]
 impl EventType {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -12372,11 +12372,11 @@ impl EventType {
     }
     /// `event_type::VARIANTS` (+0x8). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn variants(self) -> usize {
+    pub(crate) unsafe fn variants(self) -> u32 {
         read_usize(self.0 + event_type::VARIANTS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_variants(self, v: usize) {
+    pub(crate) unsafe fn set_variants(self, v: u32) {
         write_usize(self.0 + event_type::VARIANTS, v)
     }
     /// `event_type::VARIANT_COUNT` (+0xc). Name: read.
@@ -12401,7 +12401,7 @@ impl EventType {
 
 impl Addr for EventType {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -12416,12 +12416,12 @@ impl core::fmt::LowerHex for EventType {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct ExchangePlayer(pub(crate) usize);
+pub(crate) struct ExchangePlayer(pub(crate) u32);
 
 #[allow(dead_code)]
 impl ExchangePlayer {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -12450,7 +12450,7 @@ impl ExchangePlayer {
 
 impl Addr for ExchangePlayer {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -12465,12 +12465,12 @@ impl core::fmt::LowerHex for ExchangePlayer {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct FansPlayerRecord(pub(crate) usize);
+pub(crate) struct FansPlayerRecord(pub(crate) u32);
 
 #[allow(dead_code)]
 impl FansPlayerRecord {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -12490,7 +12490,7 @@ impl FansPlayerRecord {
 
 impl Addr for FansPlayerRecord {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -12505,12 +12505,12 @@ impl core::fmt::LowerHex for FansPlayerRecord {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct FreeTransferEntry(pub(crate) usize);
+pub(crate) struct FreeTransferEntry(pub(crate) u32);
 
 #[allow(dead_code)]
 impl FreeTransferEntry {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -12528,18 +12528,18 @@ impl FreeTransferEntry {
     }
     /// `free_transfer_entry::COMPENSATION` (+0x5). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn compensation(self) -> usize {
+    pub(crate) unsafe fn compensation(self) -> u32 {
         read_usize(self.0 + free_transfer_entry::COMPENSATION)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_compensation(self, v: usize) {
+    pub(crate) unsafe fn set_compensation(self, v: u32) {
         write_usize(self.0 + free_transfer_entry::COMPENSATION, v)
     }
 }
 
 impl Addr for FreeTransferEntry {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -12554,12 +12554,12 @@ impl core::fmt::LowerHex for FreeTransferEntry {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct FriendlyMatch(pub(crate) usize);
+pub(crate) struct FriendlyMatch(pub(crate) u32);
 
 #[allow(dead_code)]
 impl FriendlyMatch {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -12568,34 +12568,34 @@ impl FriendlyMatch {
     }
     /// `friendly_match::DATE` (+0x0). Name: read.
     #[inline(always)]
-    pub(crate) fn date_addr(self) -> usize {
+    pub(crate) fn date_addr(self) -> u32 {
         self.0 + friendly_match::DATE
     }
     /// `friendly_match::REQUESTING_CLUB` (+0xc). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn requesting_club(self) -> usize {
+    pub(crate) unsafe fn requesting_club(self) -> u32 {
         read_usize(self.0 + friendly_match::REQUESTING_CLUB)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_requesting_club(self, v: usize) {
+    pub(crate) unsafe fn set_requesting_club(self, v: u32) {
         write_usize(self.0 + friendly_match::REQUESTING_CLUB, v)
     }
     /// `friendly_match::HOME_CLUB` (+0x10). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn home_club(self) -> usize {
+    pub(crate) unsafe fn home_club(self) -> u32 {
         read_usize(self.0 + friendly_match::HOME_CLUB)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_home_club(self, v: usize) {
+    pub(crate) unsafe fn set_home_club(self, v: u32) {
         write_usize(self.0 + friendly_match::HOME_CLUB, v)
     }
     /// `friendly_match::AWAY_CLUB` (+0x14). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn away_club(self) -> usize {
+    pub(crate) unsafe fn away_club(self) -> u32 {
         read_usize(self.0 + friendly_match::AWAY_CLUB)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_away_club(self, v: usize) {
+    pub(crate) unsafe fn set_away_club(self, v: u32) {
         write_usize(self.0 + friendly_match::AWAY_CLUB, v)
     }
     /// `friendly_match::STATUS` (+0x18). Name: read.
@@ -12611,7 +12611,7 @@ impl FriendlyMatch {
 
 impl Addr for FriendlyMatch {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -12626,12 +12626,12 @@ impl core::fmt::LowerHex for FriendlyMatch {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct FutureTransfer(pub(crate) usize);
+pub(crate) struct FutureTransfer(pub(crate) u32);
 
 #[allow(dead_code)]
 impl FutureTransfer {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -12640,18 +12640,18 @@ impl FutureTransfer {
     }
     /// `future_transfer::OFFER_SLOT` (+0x8). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn offer_slot(self) -> usize {
+    pub(crate) unsafe fn offer_slot(self) -> u32 {
         read_usize(self.0 + future_transfer::OFFER_SLOT)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_offer_slot(self, v: usize) {
+    pub(crate) unsafe fn set_offer_slot(self, v: u32) {
         write_usize(self.0 + future_transfer::OFFER_SLOT, v)
     }
 }
 
 impl Addr for FutureTransfer {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -12666,12 +12666,12 @@ impl core::fmt::LowerHex for FutureTransfer {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct GoalsInMatchRecord(pub(crate) usize);
+pub(crate) struct GoalsInMatchRecord(pub(crate) u32);
 
 #[allow(dead_code)]
 impl GoalsInMatchRecord {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -12680,24 +12680,24 @@ impl GoalsInMatchRecord {
     }
     /// `goals_in_match_record::HOLDER` (+0x1). Name: read.
     #[inline(always)]
-    pub(crate) fn holder_addr(self) -> usize {
+    pub(crate) fn holder_addr(self) -> u32 {
         self.0 + goals_in_match_record::HOLDER
     }
     /// `goals_in_match_record::HOLDER_DATE` (+0x11). Name: read.
     #[inline(always)]
-    pub(crate) fn holder_date_addr(self) -> usize {
+    pub(crate) fn holder_date_addr(self) -> u32 {
         self.0 + goals_in_match_record::HOLDER_DATE
     }
     /// `goals_in_match_record::MATCH` (+0x19). Name: read.
     #[inline(always)]
-    pub(crate) fn match_addr(self) -> usize {
+    pub(crate) fn match_addr(self) -> u32 {
         self.0 + goals_in_match_record::MATCH
     }
 }
 
 impl Addr for GoalsInMatchRecord {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -12712,12 +12712,12 @@ impl core::fmt::LowerHex for GoalsInMatchRecord {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct HeldBan(pub(crate) usize);
+pub(crate) struct HeldBan(pub(crate) u32);
 
 #[allow(dead_code)]
 impl HeldBan {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -12735,18 +12735,18 @@ impl HeldBan {
     }
     /// `held_ban::SLOT_DATA` (+0x5). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn slot_data(self) -> usize {
+    pub(crate) unsafe fn slot_data(self) -> u32 {
         read_usize(self.0 + held_ban::SLOT_DATA)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_slot_data(self, v: usize) {
+    pub(crate) unsafe fn set_slot_data(self, v: u32) {
         write_usize(self.0 + held_ban::SLOT_DATA, v)
     }
 }
 
 impl Addr for HeldBan {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -12761,12 +12761,12 @@ impl core::fmt::LowerHex for HeldBan {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct HumanManagerSheet(pub(crate) usize);
+pub(crate) struct HumanManagerSheet(pub(crate) u32);
 
 #[allow(dead_code)]
 impl HumanManagerSheet {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -12775,20 +12775,20 @@ impl HumanManagerSheet {
     }
     /// `human_manager_sheet::LIVE_MATCH` (+0xe2). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn live_match(self) -> usize {
+    pub(crate) unsafe fn live_match(self) -> u32 {
         read_usize(self.0 + human_manager_sheet::LIVE_MATCH)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_live_match(self, v: usize) {
+    pub(crate) unsafe fn set_live_match(self, v: u32) {
         write_usize(self.0 + human_manager_sheet::LIVE_MATCH, v)
     }
     /// `human_manager_sheet::CLUB` (+0xe6). Name: inferred.
     #[inline(always)]
-    pub(crate) unsafe fn club(self) -> usize {
+    pub(crate) unsafe fn club(self) -> u32 {
         read_usize(self.0 + human_manager_sheet::CLUB)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_club(self, v: usize) {
+    pub(crate) unsafe fn set_club(self, v: u32) {
         write_usize(self.0 + human_manager_sheet::CLUB, v)
     }
     /// `human_manager_sheet::IN_MATCH_SCREEN` (+0xea). Name: read.
@@ -12804,7 +12804,7 @@ impl HumanManagerSheet {
 
 impl Addr for HumanManagerSheet {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -12819,12 +12819,12 @@ impl core::fmt::LowerHex for HumanManagerSheet {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct IllnessOutbreak(pub(crate) usize);
+pub(crate) struct IllnessOutbreak(pub(crate) u32);
 
 #[allow(dead_code)]
 impl IllnessOutbreak {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -12844,7 +12844,7 @@ impl IllnessOutbreak {
 
 impl Addr for IllnessOutbreak {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -12859,12 +12859,12 @@ impl core::fmt::LowerHex for IllnessOutbreak {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct InjuryEntry(pub(crate) usize);
+pub(crate) struct InjuryEntry(pub(crate) u32);
 
 #[allow(dead_code)]
 impl InjuryEntry {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -12873,20 +12873,20 @@ impl InjuryEntry {
     }
     /// `injury_entry::MATCH_CLUB_ID` (+0x12). Name: verified.
     #[inline(always)]
-    pub(crate) unsafe fn match_club_id(self) -> usize {
+    pub(crate) unsafe fn match_club_id(self) -> u32 {
         read_usize(self.0 + injury_entry::MATCH_CLUB_ID)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_match_club_id(self, v: usize) {
+    pub(crate) unsafe fn set_match_club_id(self, v: u32) {
         write_usize(self.0 + injury_entry::MATCH_CLUB_ID, v)
     }
     /// `injury_entry::MATCH_OPPONENT_ID` (+0x16). Name: verified.
     #[inline(always)]
-    pub(crate) unsafe fn match_opponent_id(self) -> usize {
+    pub(crate) unsafe fn match_opponent_id(self) -> u32 {
         read_usize(self.0 + injury_entry::MATCH_OPPONENT_ID)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_match_opponent_id(self, v: usize) {
+    pub(crate) unsafe fn set_match_opponent_id(self, v: u32) {
         write_usize(self.0 + injury_entry::MATCH_OPPONENT_ID, v)
     }
     /// `injury_entry::MATCH_GOALS_FOR` (+0x1a). Name: read.
@@ -12918,11 +12918,11 @@ impl InjuryEntry {
     }
     /// `injury_entry::DATE_LEAP_YEAR` (+0x24). Name: verified.
     #[inline(always)]
-    pub(crate) unsafe fn date_leap_year(self) -> usize {
+    pub(crate) unsafe fn date_leap_year(self) -> u32 {
         read_usize(self.0 + injury_entry::DATE_LEAP_YEAR)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_date_leap_year(self, v: usize) {
+    pub(crate) unsafe fn set_date_leap_year(self, v: u32) {
         write_usize(self.0 + injury_entry::DATE_LEAP_YEAR, v)
     }
     /// `injury_entry::DAYS_OUT` (+0x28). Name: read.
@@ -12965,7 +12965,7 @@ impl InjuryEntry {
 
 impl Addr for InjuryEntry {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -12980,12 +12980,12 @@ impl core::fmt::LowerHex for InjuryEntry {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct Instalment(pub(crate) usize);
+pub(crate) struct Instalment(pub(crate) u32);
 
 #[allow(dead_code)]
 impl Instalment {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -12994,20 +12994,20 @@ impl Instalment {
     }
     /// `instalment::PAYING_CLUB_ID` (+0x4). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn paying_club_id(self) -> usize {
+    pub(crate) unsafe fn paying_club_id(self) -> u32 {
         read_usize(self.0 + instalment::PAYING_CLUB_ID)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_paying_club_id(self, v: usize) {
+    pub(crate) unsafe fn set_paying_club_id(self, v: u32) {
         write_usize(self.0 + instalment::PAYING_CLUB_ID, v)
     }
     /// `instalment::RECEIVING_CLUB_ID` (+0x8). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn receiving_club_id(self) -> usize {
+    pub(crate) unsafe fn receiving_club_id(self) -> u32 {
         read_usize(self.0 + instalment::RECEIVING_CLUB_ID)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_receiving_club_id(self, v: usize) {
+    pub(crate) unsafe fn set_receiving_club_id(self, v: u32) {
         write_usize(self.0 + instalment::RECEIVING_CLUB_ID, v)
     }
     /// `instalment::REMAINING` (+0xc). Name: read.
@@ -13023,7 +13023,7 @@ impl Instalment {
 
 impl Addr for Instalment {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -13038,12 +13038,12 @@ impl core::fmt::LowerHex for Instalment {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct IntlDateEntry(pub(crate) usize);
+pub(crate) struct IntlDateEntry(pub(crate) u32);
 
 #[allow(dead_code)]
 impl IntlDateEntry {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -13079,7 +13079,7 @@ impl IntlDateEntry {
     }
     /// `intl_date_entry::DATE` (+0x3). Name: read.
     #[inline(always)]
-    pub(crate) fn date_addr(self) -> usize {
+    pub(crate) fn date_addr(self) -> u32 {
         self.0 + intl_date_entry::DATE
     }
     /// `intl_date_entry::YEAR_OFFSET` (+0xb). Name: read.
@@ -13113,7 +13113,7 @@ impl IntlDateEntry {
 
 impl Addr for IntlDateEntry {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -13128,12 +13128,12 @@ impl core::fmt::LowerHex for IntlDateEntry {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct JobVacancy(pub(crate) usize);
+pub(crate) struct JobVacancy(pub(crate) u32);
 
 #[allow(dead_code)]
 impl JobVacancy {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -13142,18 +13142,18 @@ impl JobVacancy {
     }
     /// `job_vacancy::CLUB_ID` (+0xe). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn club_id(self) -> usize {
+    pub(crate) unsafe fn club_id(self) -> u32 {
         read_usize(self.0 + job_vacancy::CLUB_ID)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_club_id(self, v: usize) {
+    pub(crate) unsafe fn set_club_id(self, v: u32) {
         write_usize(self.0 + job_vacancy::CLUB_ID, v)
     }
 }
 
 impl Addr for JobVacancy {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -13168,12 +13168,12 @@ impl core::fmt::LowerHex for JobVacancy {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct KeyNationRecord(pub(crate) usize);
+pub(crate) struct KeyNationRecord(pub(crate) u32);
 
 #[allow(dead_code)]
 impl KeyNationRecord {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -13200,11 +13200,11 @@ impl KeyNationRecord {
     }
     /// `key_nation_record::SPLIT_SEASON_FLAG` (+0x17). Name: verified.
     #[inline(always)]
-    pub(crate) unsafe fn split_season_flag(self) -> usize {
+    pub(crate) unsafe fn split_season_flag(self) -> u32 {
         read_usize(self.0 + key_nation_record::SPLIT_SEASON_FLAG)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_split_season_flag(self, v: usize) {
+    pub(crate) unsafe fn set_split_season_flag(self, v: u32) {
         write_usize(self.0 + key_nation_record::SPLIT_SEASON_FLAG, v)
     }
     /// `key_nation_record::SEASON_SPANS_YEAR` (+0x1d). Name: inferred.
@@ -13218,11 +13218,11 @@ impl KeyNationRecord {
     }
     /// `key_nation_record::LEAGUE_COMP` (+0x26). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn league_comp(self) -> usize {
+    pub(crate) unsafe fn league_comp(self) -> u32 {
         read_usize(self.0 + key_nation_record::LEAGUE_COMP)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_league_comp(self, v: usize) {
+    pub(crate) unsafe fn set_league_comp(self, v: u32) {
         write_usize(self.0 + key_nation_record::LEAGUE_COMP, v)
     }
     /// `key_nation_record::START_DATE` (+0x2a). Name: verified.
@@ -13274,7 +13274,7 @@ impl KeyNationRecord {
 
 impl Addr for KeyNationRecord {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -13289,12 +13289,12 @@ impl core::fmt::LowerHex for KeyNationRecord {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct LanguageEntry(pub(crate) usize);
+pub(crate) struct LanguageEntry(pub(crate) u32);
 
 #[allow(dead_code)]
 impl LanguageEntry {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -13323,7 +13323,7 @@ impl LanguageEntry {
 
 impl Addr for LanguageEntry {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -13338,12 +13338,12 @@ impl core::fmt::LowerHex for LanguageEntry {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct LeagueProjection(pub(crate) usize);
+pub(crate) struct LeagueProjection(pub(crate) u32);
 
 #[allow(dead_code)]
 impl LeagueProjection {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -13399,7 +13399,7 @@ impl LeagueProjection {
 
 impl Addr for LeagueProjection {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -13414,12 +13414,12 @@ impl core::fmt::LowerHex for LeagueProjection {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct LeagueRoundDate(pub(crate) usize);
+pub(crate) struct LeagueRoundDate(pub(crate) u32);
 
 #[allow(dead_code)]
 impl LeagueRoundDate {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -13428,7 +13428,7 @@ impl LeagueRoundDate {
     }
     /// `league_round_date::SIZE` (+0x41). Name: read.
     #[inline(always)]
-    pub(crate) fn size_addr(self) -> usize {
+    pub(crate) fn size_addr(self) -> u32 {
         self.0 + league_round_date::SIZE
     }
     /// `league_round_date::DAY` (+0x0). Name: read.
@@ -13460,11 +13460,11 @@ impl LeagueRoundDate {
     }
     /// `league_round_date::TV_SLOT_DATA` (+0x5). Name: inferred.
     #[inline(always)]
-    pub(crate) unsafe fn tv_slot_data(self) -> usize {
+    pub(crate) unsafe fn tv_slot_data(self) -> u32 {
         read_usize(self.0 + league_round_date::TV_SLOT_DATA)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_tv_slot_data(self, v: usize) {
+    pub(crate) unsafe fn set_tv_slot_data(self, v: u32) {
         write_usize(self.0 + league_round_date::TV_SLOT_DATA, v)
     }
     /// `league_round_date::TV_SLOT_WEEKDAY` (+0x9). Name: read.
@@ -13507,7 +13507,7 @@ impl LeagueRoundDate {
 
 impl Addr for LeagueRoundDate {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -13522,12 +13522,12 @@ impl core::fmt::LowerHex for LeagueRoundDate {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct LeagueTableRow(pub(crate) usize);
+pub(crate) struct LeagueTableRow(pub(crate) u32);
 
 #[allow(dead_code)]
 impl LeagueTableRow {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -13536,7 +13536,7 @@ impl LeagueTableRow {
     }
     /// `league_table_row::SIZE` (+0x3b). Name: read.
     #[inline(always)]
-    pub(crate) fn size_addr(self) -> usize {
+    pub(crate) fn size_addr(self) -> u32 {
         self.0 + league_table_row::SIZE
     }
     /// `league_table_row::CLUB` (+0x0). Name: read.
@@ -13559,20 +13559,20 @@ impl LeagueTableRow {
     }
     /// `league_table_row::H2H_ENTRIES` (+0x5). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn h2h_entries(self) -> usize {
+    pub(crate) unsafe fn h2h_entries(self) -> u32 {
         read_usize(self.0 + league_table_row::H2H_ENTRIES)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_h2h_entries(self, v: usize) {
+    pub(crate) unsafe fn set_h2h_entries(self, v: u32) {
         write_usize(self.0 + league_table_row::H2H_ENTRIES, v)
     }
     /// `league_table_row::POSITION_HISTORY` (+0x9). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn position_history(self) -> usize {
+    pub(crate) unsafe fn position_history(self) -> u32 {
         read_usize(self.0 + league_table_row::POSITION_HISTORY)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_position_history(self, v: usize) {
+    pub(crate) unsafe fn set_position_history(self, v: u32) {
         write_usize(self.0 + league_table_row::POSITION_HISTORY, v)
     }
     /// `league_table_row::PLAYED` (+0x11). Name: read.
@@ -13804,7 +13804,7 @@ impl LeagueTableRow {
 
 impl Addr for LeagueTableRow {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -13819,12 +13819,12 @@ impl core::fmt::LowerHex for LeagueTableRow {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct LineupRow(pub(crate) usize);
+pub(crate) struct LineupRow(pub(crate) u32);
 
 #[allow(dead_code)]
 impl LineupRow {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -13833,11 +13833,11 @@ impl LineupRow {
     }
     /// `lineup_row::PLAYER_ID` (+0x4). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn player_id(self) -> usize {
+    pub(crate) unsafe fn player_id(self) -> u32 {
         read_usize(self.0 + lineup_row::PLAYER_ID)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_player_id(self, v: usize) {
+    pub(crate) unsafe fn set_player_id(self, v: u32) {
         write_usize(self.0 + lineup_row::PLAYER_ID, v)
     }
     /// `lineup_row::GOALS` (+0x21). Name: read.
@@ -13997,7 +13997,7 @@ impl LineupRow {
 
 impl Addr for LineupRow {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -14012,12 +14012,12 @@ impl core::fmt::LowerHex for LineupRow {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct LiveMatch(pub(crate) usize);
+pub(crate) struct LiveMatch(pub(crate) u32);
 
 #[allow(dead_code)]
 impl LiveMatch {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -14035,11 +14035,11 @@ impl LiveMatch {
     }
     /// `live_match::FIXTURE` (+0x4). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn fixture(self) -> usize {
+    pub(crate) unsafe fn fixture(self) -> u32 {
         read_usize(self.0 + live_match::FIXTURE)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_fixture(self, v: usize) {
+    pub(crate) unsafe fn set_fixture(self, v: u32) {
         write_usize(self.0 + live_match::FIXTURE, v)
     }
     /// `live_match::HOME_CLUB_ID` (+0x10). Name: read.
@@ -14143,29 +14143,29 @@ impl LiveMatch {
     }
     /// `live_match::SPECTATORS` (+0x5b). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn spectators(self) -> usize {
+    pub(crate) unsafe fn spectators(self) -> u32 {
         read_usize(self.0 + live_match::SPECTATORS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_spectators(self, v: usize) {
+    pub(crate) unsafe fn set_spectators(self, v: u32) {
         write_usize(self.0 + live_match::SPECTATORS, v)
     }
     /// `live_match::RECORD` (+0x5f). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn record(self) -> usize {
+    pub(crate) unsafe fn record(self) -> u32 {
         read_usize(self.0 + live_match::RECORD)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_record(self, v: usize) {
+    pub(crate) unsafe fn set_record(self, v: u32) {
         write_usize(self.0 + live_match::RECORD, v)
     }
     /// `live_match::DAY_ENTRY` (+0x63). Name: inferred.
     #[inline(always)]
-    pub(crate) unsafe fn day_entry(self) -> usize {
+    pub(crate) unsafe fn day_entry(self) -> u32 {
         read_usize(self.0 + live_match::DAY_ENTRY)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_day_entry(self, v: usize) {
+    pub(crate) unsafe fn set_day_entry(self, v: u32) {
         write_usize(self.0 + live_match::DAY_ENTRY, v)
     }
     /// `live_match::STATE` (+0x67). Name: inferred.
@@ -14181,7 +14181,7 @@ impl LiveMatch {
 
 impl Addr for LiveMatch {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -14196,12 +14196,12 @@ impl core::fmt::LowerHex for LiveMatch {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct Llist(pub(crate) usize);
+pub(crate) struct Llist(pub(crate) u32);
 
 #[allow(dead_code)]
 impl Llist {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -14219,36 +14219,36 @@ impl Llist {
     }
     /// `llist::HEAD` (+0x2). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn head(self) -> usize {
+    pub(crate) unsafe fn head(self) -> u32 {
         read_usize(self.0 + llist::HEAD)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_head(self, v: usize) {
+    pub(crate) unsafe fn set_head(self, v: u32) {
         write_usize(self.0 + llist::HEAD, v)
     }
     /// `llist::TAIL` (+0x6). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn tail(self) -> usize {
+    pub(crate) unsafe fn tail(self) -> u32 {
         read_usize(self.0 + llist::TAIL)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_tail(self, v: usize) {
+    pub(crate) unsafe fn set_tail(self, v: u32) {
         write_usize(self.0 + llist::TAIL, v)
     }
     /// `llist::CURSOR` (+0xa). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn cursor(self) -> usize {
+    pub(crate) unsafe fn cursor(self) -> u32 {
         read_usize(self.0 + llist::CURSOR)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_cursor(self, v: usize) {
+    pub(crate) unsafe fn set_cursor(self, v: u32) {
         write_usize(self.0 + llist::CURSOR, v)
     }
 }
 
 impl Addr for Llist {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -14263,12 +14263,12 @@ impl core::fmt::LowerHex for Llist {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct LlistNode(pub(crate) usize);
+pub(crate) struct LlistNode(pub(crate) u32);
 
 #[allow(dead_code)]
 impl LlistNode {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -14295,27 +14295,27 @@ impl LlistNode {
     }
     /// `llist_node::NEXT` (+0x6). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn next(self) -> usize {
+    pub(crate) unsafe fn next(self) -> u32 {
         read_usize(self.0 + llist_node::NEXT)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_next(self, v: usize) {
+    pub(crate) unsafe fn set_next(self, v: u32) {
         write_usize(self.0 + llist_node::NEXT, v)
     }
     /// `llist_node::PREV` (+0xa). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn prev(self) -> usize {
+    pub(crate) unsafe fn prev(self) -> u32 {
         read_usize(self.0 + llist_node::PREV)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_prev(self, v: usize) {
+    pub(crate) unsafe fn set_prev(self, v: u32) {
         write_usize(self.0 + llist_node::PREV, v)
     }
 }
 
 impl Addr for LlistNode {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -14330,12 +14330,12 @@ impl core::fmt::LowerHex for LlistNode {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct LoanNegotiation(pub(crate) usize);
+pub(crate) struct LoanNegotiation(pub(crate) u32);
 
 #[allow(dead_code)]
 impl LoanNegotiation {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -14344,18 +14344,18 @@ impl LoanNegotiation {
     }
     /// `loan_negotiation::CLUB_ID` (+0x4). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn club_id(self) -> usize {
+    pub(crate) unsafe fn club_id(self) -> u32 {
         read_usize(self.0 + loan_negotiation::CLUB_ID)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_club_id(self, v: usize) {
+    pub(crate) unsafe fn set_club_id(self, v: u32) {
         write_usize(self.0 + loan_negotiation::CLUB_ID, v)
     }
 }
 
 impl Addr for LoanNegotiation {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -14370,12 +14370,12 @@ impl core::fmt::LowerHex for LoanNegotiation {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct ManOfMatchRecord(pub(crate) usize);
+pub(crate) struct ManOfMatchRecord(pub(crate) u32);
 
 #[allow(dead_code)]
 impl ManOfMatchRecord {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -14384,7 +14384,7 @@ impl ManOfMatchRecord {
     }
     /// `man_of_match_record::HOLDER` (+0x1). Name: read.
     #[inline(always)]
-    pub(crate) fn holder_addr(self) -> usize {
+    pub(crate) fn holder_addr(self) -> u32 {
         self.0 + man_of_match_record::HOLDER
     }
     /// `man_of_match_record::YEAR` (+0x19). Name: read.
@@ -14400,7 +14400,7 @@ impl ManOfMatchRecord {
 
 impl Addr for ManOfMatchRecord {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -14415,12 +14415,12 @@ impl core::fmt::LowerHex for ManOfMatchRecord {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct ManagerManagerFields(pub(crate) usize);
+pub(crate) struct ManagerManagerFields(pub(crate) u32);
 
 #[allow(dead_code)]
 impl ManagerManagerFields {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -14438,45 +14438,45 @@ impl ManagerManagerFields {
     }
     /// `manager_manager_fields::DEPARTURE_LIST` (+0x4). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn departure_list(self) -> usize {
+    pub(crate) unsafe fn departure_list(self) -> u32 {
         read_usize(self.0 + manager_manager_fields::DEPARTURE_LIST)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_departure_list(self, v: usize) {
+    pub(crate) unsafe fn set_departure_list(self, v: u32) {
         write_usize(self.0 + manager_manager_fields::DEPARTURE_LIST, v)
     }
     /// `manager_manager_fields::VACANCY_LIST` (+0x8). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn vacancy_list(self) -> usize {
+    pub(crate) unsafe fn vacancy_list(self) -> u32 {
         read_usize(self.0 + manager_manager_fields::VACANCY_LIST)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_vacancy_list(self, v: usize) {
+    pub(crate) unsafe fn set_vacancy_list(self, v: u32) {
         write_usize(self.0 + manager_manager_fields::VACANCY_LIST, v)
     }
     /// `manager_manager_fields::ULTIMATUM_LIST` (+0x10). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn ultimatum_list(self) -> usize {
+    pub(crate) unsafe fn ultimatum_list(self) -> u32 {
         read_usize(self.0 + manager_manager_fields::ULTIMATUM_LIST)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_ultimatum_list(self, v: usize) {
+    pub(crate) unsafe fn set_ultimatum_list(self, v: u32) {
         write_usize(self.0 + manager_manager_fields::ULTIMATUM_LIST, v)
     }
     /// `manager_manager_fields::BAN_APPEAL_LIST` (+0x14). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn ban_appeal_list(self) -> usize {
+    pub(crate) unsafe fn ban_appeal_list(self) -> u32 {
         read_usize(self.0 + manager_manager_fields::BAN_APPEAL_LIST)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_ban_appeal_list(self, v: usize) {
+    pub(crate) unsafe fn set_ban_appeal_list(self, v: u32) {
         write_usize(self.0 + manager_manager_fields::BAN_APPEAL_LIST, v)
     }
 }
 
 impl Addr for ManagerManagerFields {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -14491,12 +14491,12 @@ impl core::fmt::LowerHex for ManagerManagerFields {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct ManagerRecord(pub(crate) usize);
+pub(crate) struct ManagerRecord(pub(crate) u32);
 
 #[allow(dead_code)]
 impl ManagerRecord {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -14550,7 +14550,7 @@ impl ManagerRecord {
     }
     /// `manager_record::BIGGEST_SALE_PERSON` (+0x25). Name: read.
     #[inline(always)]
-    pub(crate) fn biggest_sale_person_addr(self) -> usize {
+    pub(crate) fn biggest_sale_person_addr(self) -> u32 {
         self.0 + manager_record::BIGGEST_SALE_PERSON
     }
     /// `manager_record::BIGGEST_SALE_DATE` (+0x35). Name: read.
@@ -14636,7 +14636,7 @@ impl ManagerRecord {
     }
     /// `manager_record::CURRENT_CLUB_END` (+0x56). Name: read.
     #[inline(always)]
-    pub(crate) fn current_club_end_addr(self) -> usize {
+    pub(crate) fn current_club_end_addr(self) -> u32 {
         self.0 + manager_record::CURRENT_CLUB_END
     }
     /// `manager_record::LONGEST_CLUB` (+0x5e). Name: read.
@@ -14668,7 +14668,7 @@ impl ManagerRecord {
     }
     /// `manager_record::LONGEST_END` (+0x6a). Name: read.
     #[inline(always)]
-    pub(crate) fn longest_end_addr(self) -> usize {
+    pub(crate) fn longest_end_addr(self) -> u32 {
         self.0 + manager_record::LONGEST_END
     }
     /// `manager_record::SHORTEST_CLUB` (+0x72). Name: read.
@@ -14709,7 +14709,7 @@ impl ManagerRecord {
     }
     /// `manager_record::SHORTEST_END` (+0x7e). Name: read.
     #[inline(always)]
-    pub(crate) fn shortest_end_addr(self) -> usize {
+    pub(crate) fn shortest_end_addr(self) -> u32 {
         self.0 + manager_record::SHORTEST_END
     }
     /// `manager_record::OWNER` (+0x86). Name: read.
@@ -14912,18 +14912,18 @@ impl ManagerRecord {
     }
     /// `manager_record::MONTH_LEAGUE_POINTS` (+0xce). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn month_league_points(self) -> usize {
+    pub(crate) unsafe fn month_league_points(self) -> u32 {
         read_usize(self.0 + manager_record::MONTH_LEAGUE_POINTS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_month_league_points(self, v: usize) {
+    pub(crate) unsafe fn set_month_league_points(self, v: u32) {
         write_usize(self.0 + manager_record::MONTH_LEAGUE_POINTS, v)
     }
 }
 
 impl Addr for ManagerRecord {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -14938,12 +14938,12 @@ impl core::fmt::LowerHex for ManagerRecord {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct MatchDayFields(pub(crate) usize);
+pub(crate) struct MatchDayFields(pub(crate) u32);
 
 #[allow(dead_code)]
 impl MatchDayFields {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -14961,11 +14961,11 @@ impl MatchDayFields {
     }
     /// `match_day_fields::GROUPS` (+0x1). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn groups(self) -> usize {
+    pub(crate) unsafe fn groups(self) -> u32 {
         read_usize(self.0 + match_day_fields::GROUPS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_groups(self, v: usize) {
+    pub(crate) unsafe fn set_groups(self, v: u32) {
         write_usize(self.0 + match_day_fields::GROUPS, v)
     }
     /// `match_day_fields::GROUP_CAPACITY` (+0x5). Name: read.
@@ -14988,11 +14988,11 @@ impl MatchDayFields {
     }
     /// `match_day_fields::COMPETITIONS` (+0xd). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn competitions(self) -> usize {
+    pub(crate) unsafe fn competitions(self) -> u32 {
         read_usize(self.0 + match_day_fields::COMPETITIONS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_competitions(self, v: usize) {
+    pub(crate) unsafe fn set_competitions(self, v: u32) {
         write_usize(self.0 + match_day_fields::COMPETITIONS, v)
     }
     /// `match_day_fields::COMPETITION_CAPACITY` (+0x11). Name: read.
@@ -15015,11 +15015,11 @@ impl MatchDayFields {
     }
     /// `match_day_fields::MATCHES` (+0x19). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn matches(self) -> usize {
+    pub(crate) unsafe fn matches(self) -> u32 {
         read_usize(self.0 + match_day_fields::MATCHES)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_matches(self, v: usize) {
+    pub(crate) unsafe fn set_matches(self, v: u32) {
         write_usize(self.0 + match_day_fields::MATCHES, v)
     }
     /// `match_day_fields::MATCH_CAPACITY` (+0x1d). Name: read.
@@ -15069,11 +15069,11 @@ impl MatchDayFields {
     }
     /// `match_day_fields::HAS_INTEREST` (+0x2b). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn has_interest(self) -> usize {
+    pub(crate) unsafe fn has_interest(self) -> u32 {
         read_usize(self.0 + match_day_fields::HAS_INTEREST)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_has_interest(self, v: usize) {
+    pub(crate) unsafe fn set_has_interest(self, v: u32) {
         write_usize(self.0 + match_day_fields::HAS_INTEREST, v)
     }
     /// `match_day_fields::CURRENT_MATCH` (+0x2f). Name: read.
@@ -15096,18 +15096,18 @@ impl MatchDayFields {
     }
     /// `match_day_fields::HUMAN_MATCH` (+0x34). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn human_match(self) -> usize {
+    pub(crate) unsafe fn human_match(self) -> u32 {
         read_usize(self.0 + match_day_fields::HUMAN_MATCH)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_human_match(self, v: usize) {
+    pub(crate) unsafe fn set_human_match(self, v: u32) {
         write_usize(self.0 + match_day_fields::HUMAN_MATCH, v)
     }
 }
 
 impl Addr for MatchDayFields {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -15122,12 +15122,12 @@ impl core::fmt::LowerHex for MatchDayFields {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct MatchEventsFields(pub(crate) usize);
+pub(crate) struct MatchEventsFields(pub(crate) u32);
 
 #[allow(dead_code)]
 impl MatchEventsFields {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -15145,7 +15145,7 @@ impl MatchEventsFields {
     }
     /// `match_events_fields::ENTRIES` (+0x720). Name: read.
     #[inline(always)]
-    pub(crate) fn entries_addr(self) -> usize {
+    pub(crate) fn entries_addr(self) -> u32 {
         self.0 + match_events_fields::ENTRIES
     }
     /// `match_events_fields::COMMENTARY_SPEED` (+0x2db0). Name: read.
@@ -15161,7 +15161,7 @@ impl MatchEventsFields {
 
 impl Addr for MatchEventsFields {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -15176,12 +15176,12 @@ impl core::fmt::LowerHex for MatchEventsFields {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct MatchRecord(pub(crate) usize);
+pub(crate) struct MatchRecord(pub(crate) u32);
 
 #[allow(dead_code)]
 impl MatchRecord {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -15226,22 +15226,22 @@ impl MatchRecord {
     }
     /// `match_record::BALL_TIME_THIRD_1` (+0xc). Name: inferred.
     #[inline(always)]
-    pub(crate) fn ball_time_third_1_addr(self) -> usize {
+    pub(crate) fn ball_time_third_1_addr(self) -> u32 {
         self.0 + match_record::BALL_TIME_THIRD_1
     }
     /// `match_record::BALL_TIME_THIRD_2` (+0x16). Name: inferred.
     #[inline(always)]
-    pub(crate) fn ball_time_third_2_addr(self) -> usize {
+    pub(crate) fn ball_time_third_2_addr(self) -> u32 {
         self.0 + match_record::BALL_TIME_THIRD_2
     }
     /// `match_record::BALL_TIME_THIRD_3` (+0x20). Name: inferred.
     #[inline(always)]
-    pub(crate) fn ball_time_third_3_addr(self) -> usize {
+    pub(crate) fn ball_time_third_3_addr(self) -> u32 {
         self.0 + match_record::BALL_TIME_THIRD_3
     }
     /// `match_record::BALL_IN_PLAY_TIME` (+0x2a). Name: read.
     #[inline(always)]
-    pub(crate) fn ball_in_play_time_addr(self) -> usize {
+    pub(crate) fn ball_in_play_time_addr(self) -> u32 {
         self.0 + match_record::BALL_IN_PLAY_TIME
     }
     /// `match_record::ATTENDANCE` (+0x34). Name: read.
@@ -15516,7 +15516,7 @@ impl MatchRecord {
     }
     /// `match_record::HOME_POSSESSION` (+0x13e). Name: read.
     #[inline(always)]
-    pub(crate) fn home_possession_addr(self) -> usize {
+    pub(crate) fn home_possession_addr(self) -> u32 {
         self.0 + match_record::HOME_POSSESSION
     }
     /// `match_record::HOME_RECENT_POSSESSION` (+0x142). Name: inferred.
@@ -15530,17 +15530,17 @@ impl MatchRecord {
     }
     /// `match_record::HOME_ZONE_1` (+0x143). Name: read.
     #[inline(always)]
-    pub(crate) fn home_zone_1_addr(self) -> usize {
+    pub(crate) fn home_zone_1_addr(self) -> u32 {
         self.0 + match_record::HOME_ZONE_1
     }
     /// `match_record::HOME_ZONE_2` (+0x148). Name: read.
     #[inline(always)]
-    pub(crate) fn home_zone_2_addr(self) -> usize {
+    pub(crate) fn home_zone_2_addr(self) -> u32 {
         self.0 + match_record::HOME_ZONE_2
     }
     /// `match_record::HOME_ZONE_3` (+0x14d). Name: read.
     #[inline(always)]
-    pub(crate) fn home_zone_3_addr(self) -> usize {
+    pub(crate) fn home_zone_3_addr(self) -> u32 {
         self.0 + match_record::HOME_ZONE_3
     }
     /// `match_record::HOME_KIT` (+0x152). Name: read.
@@ -15653,7 +15653,7 @@ impl MatchRecord {
     }
     /// `match_record::ROW_DATE_OF_BIRTH` (+0x1a4). Name: read.
     #[inline(always)]
-    pub(crate) fn row_date_of_birth_addr(self) -> usize {
+    pub(crate) fn row_date_of_birth_addr(self) -> u32 {
         self.0 + match_record::ROW_DATE_OF_BIRTH
     }
     /// `match_record::ROW_SHIRT_NUMBER` (+0x1ac). Name: verified.
@@ -15739,7 +15739,7 @@ impl MatchRecord {
     }
     /// `match_record::SIDE_SIZE` (+0x625). Name: verified.
     #[inline(always)]
-    pub(crate) fn side_size_addr(self) -> usize {
+    pub(crate) fn side_size_addr(self) -> u32 {
         self.0 + match_record::SIDE_SIZE
     }
     /// `match_record::AWAY_TEAM` (+0x744). Name: read.
@@ -15888,7 +15888,7 @@ impl MatchRecord {
     }
     /// `match_record::AWAY_POSSESSION` (+0x763). Name: read.
     #[inline(always)]
-    pub(crate) fn away_possession_addr(self) -> usize {
+    pub(crate) fn away_possession_addr(self) -> u32 {
         self.0 + match_record::AWAY_POSSESSION
     }
     /// `match_record::AWAY_RECENT_POSSESSION` (+0x767). Name: inferred.
@@ -15902,17 +15902,17 @@ impl MatchRecord {
     }
     /// `match_record::AWAY_ZONE_1` (+0x768). Name: read.
     #[inline(always)]
-    pub(crate) fn away_zone_1_addr(self) -> usize {
+    pub(crate) fn away_zone_1_addr(self) -> u32 {
         self.0 + match_record::AWAY_ZONE_1
     }
     /// `match_record::AWAY_ZONE_2` (+0x76d). Name: read.
     #[inline(always)]
-    pub(crate) fn away_zone_2_addr(self) -> usize {
+    pub(crate) fn away_zone_2_addr(self) -> u32 {
         self.0 + match_record::AWAY_ZONE_2
     }
     /// `match_record::AWAY_ZONE_3` (+0x772). Name: read.
     #[inline(always)]
-    pub(crate) fn away_zone_3_addr(self) -> usize {
+    pub(crate) fn away_zone_3_addr(self) -> u32 {
         self.0 + match_record::AWAY_ZONE_3
     }
     /// `match_record::AWAY_KIT` (+0x777). Name: read.
@@ -15926,7 +15926,7 @@ impl MatchRecord {
     }
     /// `match_record::EVENT_LOG` (+0xd69). Name: read.
     #[inline(always)]
-    pub(crate) fn event_log_addr(self) -> usize {
+    pub(crate) fn event_log_addr(self) -> u32 {
         self.0 + match_record::EVENT_LOG
     }
     /// `match_record::WEATHER` (+0xd76). Name: read.
@@ -15942,7 +15942,7 @@ impl MatchRecord {
 
 impl Addr for MatchRecord {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -15957,12 +15957,12 @@ impl core::fmt::LowerHex for MatchRecord {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct MatchRecordRow(pub(crate) usize);
+pub(crate) struct MatchRecordRow(pub(crate) u32);
 
 #[allow(dead_code)]
 impl MatchRecordRow {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -15971,7 +15971,7 @@ impl MatchRecordRow {
     }
     /// `match_record_row::SIZE` (+0x49). Name: read.
     #[inline(always)]
-    pub(crate) fn size_addr(self) -> usize {
+    pub(crate) fn size_addr(self) -> u32 {
         self.0 + match_record_row::SIZE
     }
     /// `match_record_row::STAFF_ID` (+0x0). Name: read.
@@ -16021,7 +16021,7 @@ impl MatchRecordRow {
     }
     /// `match_record_row::DATE_OF_BIRTH` (+0x14). Name: read.
     #[inline(always)]
-    pub(crate) fn date_of_birth_addr(self) -> usize {
+    pub(crate) fn date_of_birth_addr(self) -> u32 {
         self.0 + match_record_row::DATE_OF_BIRTH
     }
     /// `match_record_row::SHIRT_NUMBER` (+0x1c). Name: read.
@@ -16296,7 +16296,7 @@ impl MatchRecordRow {
     }
     /// `match_record_row::PASS_TACKLE_COUNTS` (+0x3e). Name: read.
     #[inline(always)]
-    pub(crate) fn pass_tackle_counts_addr(self) -> usize {
+    pub(crate) fn pass_tackle_counts_addr(self) -> u32 {
         self.0 + match_record_row::PASS_TACKLE_COUNTS
     }
     /// `match_record_row::BALLS_CONTESTED` (+0x47). Name: read.
@@ -16312,7 +16312,7 @@ impl MatchRecordRow {
 
 impl Addr for MatchRecordRow {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -16327,12 +16327,12 @@ impl core::fmt::LowerHex for MatchRecordRow {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct MatchRecordTeam(pub(crate) usize);
+pub(crate) struct MatchRecordTeam(pub(crate) u32);
 
 #[allow(dead_code)]
 impl MatchRecordTeam {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -16494,22 +16494,22 @@ impl MatchRecordTeam {
     }
     /// `match_record_team::POSSESSION` (+0x1f). Name: inferred.
     #[inline(always)]
-    pub(crate) fn possession_addr(self) -> usize {
+    pub(crate) fn possession_addr(self) -> u32 {
         self.0 + match_record_team::POSSESSION
     }
     /// `match_record_team::ZONE_1` (+0x24). Name: read.
     #[inline(always)]
-    pub(crate) fn zone_1_addr(self) -> usize {
+    pub(crate) fn zone_1_addr(self) -> u32 {
         self.0 + match_record_team::ZONE_1
     }
     /// `match_record_team::ZONE_2` (+0x29). Name: read.
     #[inline(always)]
-    pub(crate) fn zone_2_addr(self) -> usize {
+    pub(crate) fn zone_2_addr(self) -> u32 {
         self.0 + match_record_team::ZONE_2
     }
     /// `match_record_team::ZONE_3` (+0x2e). Name: read.
     #[inline(always)]
-    pub(crate) fn zone_3_addr(self) -> usize {
+    pub(crate) fn zone_3_addr(self) -> u32 {
         self.0 + match_record_team::ZONE_3
     }
     /// `match_record_team::KIT` (+0x33). Name: read.
@@ -16532,12 +16532,12 @@ impl MatchRecordTeam {
     }
     /// `match_record_team::FORMATION_X` (+0x35). Name: inferred.
     #[inline(always)]
-    pub(crate) fn formation_x_addr(self) -> usize {
+    pub(crate) fn formation_x_addr(self) -> u32 {
         self.0 + match_record_team::FORMATION_X
     }
     /// `match_record_team::FORMATION_Y` (+0x4b). Name: inferred.
     #[inline(always)]
-    pub(crate) fn formation_y_addr(self) -> usize {
+    pub(crate) fn formation_y_addr(self) -> u32 {
         self.0 + match_record_team::FORMATION_Y
     }
     /// `match_record_team::TACTICS_FLAGS` (+0x61). Name: read.
@@ -16596,14 +16596,14 @@ impl MatchRecordTeam {
     }
     /// `match_record_team::ROWS` (+0x71). Name: read.
     #[inline(always)]
-    pub(crate) fn rows_addr(self) -> usize {
+    pub(crate) fn rows_addr(self) -> u32 {
         self.0 + match_record_team::ROWS
     }
 }
 
 impl Addr for MatchRecordTeam {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -16618,12 +16618,12 @@ impl core::fmt::LowerHex for MatchRecordTeam {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct MatchSpectators(pub(crate) usize);
+pub(crate) struct MatchSpectators(pub(crate) u32);
 
 #[allow(dead_code)]
 impl MatchSpectators {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -16641,12 +16641,12 @@ impl MatchSpectators {
     }
     /// `match_spectators::IN_MATCH` (+0x5). Name: read.
     #[inline(always)]
-    pub(crate) fn in_match_addr(self) -> usize {
+    pub(crate) fn in_match_addr(self) -> u32 {
         self.0 + match_spectators::IN_MATCH
     }
     /// `match_spectators::CONFIRMED` (+0x45). Name: read.
     #[inline(always)]
-    pub(crate) fn confirmed_addr(self) -> usize {
+    pub(crate) fn confirmed_addr(self) -> u32 {
         self.0 + match_spectators::CONFIRMED
     }
     /// `match_spectators::SEEN` (+0x85). Name: read.
@@ -16660,7 +16660,7 @@ impl MatchSpectators {
     }
     /// `match_spectators::HUMAN_MARKS` (+0xc5). Name: read.
     #[inline(always)]
-    pub(crate) fn human_marks_addr(self) -> usize {
+    pub(crate) fn human_marks_addr(self) -> u32 {
         self.0 + match_spectators::HUMAN_MARKS
     }
     /// `match_spectators::IN_MATCH_COUNT` (+0x105). Name: read.
@@ -16712,7 +16712,7 @@ impl MatchSpectators {
 
 impl Addr for MatchSpectators {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -16727,12 +16727,12 @@ impl core::fmt::LowerHex for MatchSpectators {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct MatchStats(pub(crate) usize);
+pub(crate) struct MatchStats(pub(crate) u32);
 
 #[allow(dead_code)]
 impl MatchStats {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -16759,7 +16759,7 @@ impl MatchStats {
     }
     /// `match_stats::BUCKET_CURSORS` (+0x8). Name: read.
     #[inline(always)]
-    pub(crate) fn bucket_cursors_addr(self) -> usize {
+    pub(crate) fn bucket_cursors_addr(self) -> u32 {
         self.0 + match_stats::BUCKET_CURSORS
     }
     /// `match_stats::EVENT_FILE_NUMBER` (+0x18). Name: read.
@@ -16784,7 +16784,7 @@ impl MatchStats {
 
 impl Addr for MatchStats {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -16799,12 +16799,12 @@ impl core::fmt::LowerHex for MatchStats {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct MatchStatsEntry(pub(crate) usize);
+pub(crate) struct MatchStatsEntry(pub(crate) u32);
 
 #[allow(dead_code)]
 impl MatchStatsEntry {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -16851,7 +16851,7 @@ impl MatchStatsEntry {
 
 impl Addr for MatchStatsEntry {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -16866,12 +16866,12 @@ impl core::fmt::LowerHex for MatchStatsEntry {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct MatchStatsRecord(pub(crate) usize);
+pub(crate) struct MatchStatsRecord(pub(crate) u32);
 
 #[allow(dead_code)]
 impl MatchStatsRecord {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -16880,11 +16880,11 @@ impl MatchStatsRecord {
     }
     /// `match_stats_record::MAN_OF_THE_MATCH_ID` (+0x3c). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn man_of_the_match_id(self) -> usize {
+    pub(crate) unsafe fn man_of_the_match_id(self) -> u32 {
         read_usize(self.0 + match_stats_record::MAN_OF_THE_MATCH_ID)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_man_of_the_match_id(self, v: usize) {
+    pub(crate) unsafe fn set_man_of_the_match_id(self, v: u32) {
         write_usize(self.0 + match_stats_record::MAN_OF_THE_MATCH_ID, v)
     }
     /// `match_stats_record::NO_STATISTICS` (+0x4c). Name: read.
@@ -16916,12 +16916,12 @@ impl MatchStatsRecord {
     }
     /// `match_stats_record::HOME_LINEUP` (+0x190). Name: read.
     #[inline(always)]
-    pub(crate) fn home_lineup_addr(self) -> usize {
+    pub(crate) fn home_lineup_addr(self) -> u32 {
         self.0 + match_stats_record::HOME_LINEUP
     }
     /// `match_stats_record::SIDE_SIZE` (+0x625). Name: read.
     #[inline(always)]
-    pub(crate) fn side_size_addr(self) -> usize {
+    pub(crate) fn side_size_addr(self) -> u32 {
         self.0 + match_stats_record::SIDE_SIZE
     }
     /// `match_stats_record::AWAY_GOALS` (+0x744). Name: read.
@@ -16937,7 +16937,7 @@ impl MatchStatsRecord {
 
 impl Addr for MatchStatsRecord {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -16952,12 +16952,12 @@ impl core::fmt::LowerHex for MatchStatsRecord {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct MatchSummary(pub(crate) usize);
+pub(crate) struct MatchSummary(pub(crate) u32);
 
 #[allow(dead_code)]
 impl MatchSummary {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -16977,7 +16977,7 @@ impl MatchSummary {
 
 impl Addr for MatchSummary {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -16992,12 +16992,12 @@ impl core::fmt::LowerHex for MatchSummary {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct MediaFields(pub(crate) usize);
+pub(crate) struct MediaFields(pub(crate) u32);
 
 #[allow(dead_code)]
 impl MediaFields {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -17015,38 +17015,38 @@ impl MediaFields {
     }
     /// `media_fields::STORY_LOG_CAPACITY` (+0x4). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn story_log_capacity(self) -> usize {
+    pub(crate) unsafe fn story_log_capacity(self) -> u32 {
         read_usize(self.0 + media_fields::STORY_LOG_CAPACITY)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_story_log_capacity(self, v: usize) {
+    pub(crate) unsafe fn set_story_log_capacity(self, v: u32) {
         write_usize(self.0 + media_fields::STORY_LOG_CAPACITY, v)
     }
     /// `media_fields::STORY_LOG_COUNT` (+0x8). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn story_log_count(self) -> usize {
+    pub(crate) unsafe fn story_log_count(self) -> u32 {
         read_usize(self.0 + media_fields::STORY_LOG_COUNT)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_story_log_count(self, v: usize) {
+    pub(crate) unsafe fn set_story_log_count(self, v: u32) {
         write_usize(self.0 + media_fields::STORY_LOG_COUNT, v)
     }
     /// `media_fields::TRANSFER_INTERESTS` (+0xc). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn transfer_interests(self) -> usize {
+    pub(crate) unsafe fn transfer_interests(self) -> u32 {
         read_usize(self.0 + media_fields::TRANSFER_INTERESTS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_transfer_interests(self, v: usize) {
+    pub(crate) unsafe fn set_transfer_interests(self, v: u32) {
         write_usize(self.0 + media_fields::TRANSFER_INTERESTS, v)
     }
     /// `media_fields::INTEREST_CAPACITY` (+0x10). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn interest_capacity(self) -> usize {
+    pub(crate) unsafe fn interest_capacity(self) -> u32 {
         read_usize(self.0 + media_fields::INTEREST_CAPACITY)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_interest_capacity(self, v: usize) {
+    pub(crate) unsafe fn set_interest_capacity(self, v: u32) {
         write_usize(self.0 + media_fields::INTEREST_CAPACITY, v)
     }
     /// `media_fields::INTEREST_COUNT` (+0x14). Name: read.
@@ -17062,7 +17062,7 @@ impl MediaFields {
 
 impl Addr for MediaFields {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -17077,12 +17077,12 @@ impl core::fmt::LowerHex for MediaFields {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct NationIndexItem(pub(crate) usize);
+pub(crate) struct NationIndexItem(pub(crate) u32);
 
 #[allow(dead_code)]
 impl NationIndexItem {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -17091,18 +17091,18 @@ impl NationIndexItem {
     }
     /// `nation_index_item::NATION_ID` (+0x4). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn nation_id(self) -> usize {
+    pub(crate) unsafe fn nation_id(self) -> u32 {
         read_usize(self.0 + nation_index_item::NATION_ID)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_nation_id(self, v: usize) {
+    pub(crate) unsafe fn set_nation_id(self, v: u32) {
         write_usize(self.0 + nation_index_item::NATION_ID, v)
     }
 }
 
 impl Addr for NationIndexItem {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -17117,12 +17117,12 @@ impl core::fmt::LowerHex for NationIndexItem {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct NationalSquadRecord(pub(crate) usize);
+pub(crate) struct NationalSquadRecord(pub(crate) u32);
 
 #[allow(dead_code)]
 impl NationalSquadRecord {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -17194,16 +17194,16 @@ impl NationalSquadRecord {
     }
     /// `national_squad_record::SQUAD_STAMP_DATE` (+0x32). Name: read.
     #[inline(always)]
-    pub(crate) fn squad_stamp_date_addr(self) -> usize {
+    pub(crate) fn squad_stamp_date_addr(self) -> u32 {
         self.0 + national_squad_record::SQUAD_STAMP_DATE
     }
     /// `national_squad_record::SQUAD_DATE` (+0x3a). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn squad_date(self) -> usize {
+    pub(crate) unsafe fn squad_date(self) -> u32 {
         read_usize(self.0 + national_squad_record::SQUAD_DATE)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_squad_date(self, v: usize) {
+    pub(crate) unsafe fn set_squad_date(self, v: u32) {
         write_usize(self.0 + national_squad_record::SQUAD_DATE, v)
     }
     /// `national_squad_record::MAX_SQUAD_SIZE` (+0x42). Name: verified.
@@ -17244,7 +17244,7 @@ impl NationalSquadRecord {
     }
     /// `national_squad_record::B_SQUAD_DATE` (+0x4e). Name: read.
     #[inline(always)]
-    pub(crate) fn b_squad_date_addr(self) -> usize {
+    pub(crate) fn b_squad_date_addr(self) -> u32 {
         self.0 + national_squad_record::B_SQUAD_DATE
     }
     /// `national_squad_record::B_SQUAD_SELECTED` (+0x58). Name: verified.
@@ -17258,11 +17258,11 @@ impl NationalSquadRecord {
     }
     /// `national_squad_record::U21_SQUAD_DATE` (+0x62). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn u21_squad_date(self) -> usize {
+    pub(crate) unsafe fn u21_squad_date(self) -> u32 {
         read_usize(self.0 + national_squad_record::U21_SQUAD_DATE)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_u21_squad_date(self, v: usize) {
+    pub(crate) unsafe fn set_u21_squad_date(self, v: u32) {
         write_usize(self.0 + national_squad_record::U21_SQUAD_DATE, v)
     }
     /// `national_squad_record::U21_CALLED_UP_MARK` (+0x6b). Name: read.
@@ -17287,7 +17287,7 @@ impl NationalSquadRecord {
 
 impl Addr for NationalSquadRecord {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -17302,12 +17302,12 @@ impl core::fmt::LowerHex for NationalSquadRecord {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct NationalTeamsFields(pub(crate) usize);
+pub(crate) struct NationalTeamsFields(pub(crate) u32);
 
 #[allow(dead_code)]
 impl NationalTeamsFields {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -17325,56 +17325,56 @@ impl NationalTeamsFields {
     }
     /// `national_teams_fields::NATION_RECORDS` (+0x4). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn nation_records(self) -> usize {
+    pub(crate) unsafe fn nation_records(self) -> u32 {
         read_usize(self.0 + national_teams_fields::NATION_RECORDS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_nation_records(self, v: usize) {
+    pub(crate) unsafe fn set_nation_records(self, v: u32) {
         write_usize(self.0 + national_teams_fields::NATION_RECORDS, v)
     }
     /// `national_teams_fields::NEXT_COMPETITIONS` (+0x8). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn next_competitions(self) -> usize {
+    pub(crate) unsafe fn next_competitions(self) -> u32 {
         read_usize(self.0 + national_teams_fields::NEXT_COMPETITIONS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_next_competitions(self, v: usize) {
+    pub(crate) unsafe fn set_next_competitions(self, v: u32) {
         write_usize(self.0 + national_teams_fields::NEXT_COMPETITIONS, v)
     }
     /// `national_teams_fields::RESERVE_POOLS` (+0xc). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn reserve_pools(self) -> usize {
+    pub(crate) unsafe fn reserve_pools(self) -> u32 {
         read_usize(self.0 + national_teams_fields::RESERVE_POOLS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_reserve_pools(self, v: usize) {
+    pub(crate) unsafe fn set_reserve_pools(self, v: u32) {
         write_usize(self.0 + national_teams_fields::RESERVE_POOLS, v)
     }
     /// `national_teams_fields::FIFA_RANKING` (+0x1c). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn fifa_ranking(self) -> usize {
+    pub(crate) unsafe fn fifa_ranking(self) -> u32 {
         read_usize(self.0 + national_teams_fields::FIFA_RANKING)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_fifa_ranking(self, v: usize) {
+    pub(crate) unsafe fn set_fifa_ranking(self, v: u32) {
         write_usize(self.0 + national_teams_fields::FIFA_RANKING, v)
     }
     /// `national_teams_fields::CLUB_CALL_UP_RECORDS` (+0x20). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn club_call_up_records(self) -> usize {
+    pub(crate) unsafe fn club_call_up_records(self) -> u32 {
         read_usize(self.0 + national_teams_fields::CLUB_CALL_UP_RECORDS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_club_call_up_records(self, v: usize) {
+    pub(crate) unsafe fn set_club_call_up_records(self, v: u32) {
         write_usize(self.0 + national_teams_fields::CLUB_CALL_UP_RECORDS, v)
     }
     /// `national_teams_fields::CLUB_MARKS` (+0x24). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn club_marks(self) -> usize {
+    pub(crate) unsafe fn club_marks(self) -> u32 {
         read_usize(self.0 + national_teams_fields::CLUB_MARKS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_club_marks(self, v: usize) {
+    pub(crate) unsafe fn set_club_marks(self, v: u32) {
         write_usize(self.0 + national_teams_fields::CLUB_MARKS, v)
     }
     /// `national_teams_fields::NEW_QUALIFIERS` (+0x28). Name: read.
@@ -17388,18 +17388,18 @@ impl NationalTeamsFields {
     }
     /// `national_teams_fields::OLYMPIC_NATION_MARKS` (+0x36). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn olympic_nation_marks(self) -> usize {
+    pub(crate) unsafe fn olympic_nation_marks(self) -> u32 {
         read_usize(self.0 + national_teams_fields::OLYMPIC_NATION_MARKS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_olympic_nation_marks(self, v: usize) {
+    pub(crate) unsafe fn set_olympic_nation_marks(self, v: u32) {
         write_usize(self.0 + national_teams_fields::OLYMPIC_NATION_MARKS, v)
     }
 }
 
 impl Addr for NationalTeamsFields {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -17414,12 +17414,12 @@ impl core::fmt::LowerHex for NationalTeamsFields {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct NewsFields(pub(crate) usize);
+pub(crate) struct NewsFields(pub(crate) u32);
 
 #[allow(dead_code)]
 impl NewsFields {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -17437,27 +17437,27 @@ impl NewsFields {
     }
     /// `news_fields::HUMAN_INBOXES` (+0x8). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn human_inboxes(self) -> usize {
+    pub(crate) unsafe fn human_inboxes(self) -> u32 {
         read_usize(self.0 + news_fields::HUMAN_INBOXES)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_human_inboxes(self, v: usize) {
+    pub(crate) unsafe fn set_human_inboxes(self, v: u32) {
         write_usize(self.0 + news_fields::HUMAN_INBOXES, v)
     }
     /// `news_fields::LAST_ID` (+0x10). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn last_id(self) -> usize {
+    pub(crate) unsafe fn last_id(self) -> u32 {
         read_usize(self.0 + news_fields::LAST_ID)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_last_id(self, v: usize) {
+    pub(crate) unsafe fn set_last_id(self, v: u32) {
         write_usize(self.0 + news_fields::LAST_ID, v)
     }
 }
 
 impl Addr for NewsFields {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -17472,12 +17472,12 @@ impl core::fmt::LowerHex for NewsFields {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct NewsItem(pub(crate) usize);
+pub(crate) struct NewsItem(pub(crate) u32);
 
 #[allow(dead_code)]
 impl NewsItem {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -17495,11 +17495,11 @@ impl NewsItem {
     }
     /// `news_item::DATA` (+0x5). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn data(self) -> usize {
+    pub(crate) unsafe fn data(self) -> u32 {
         read_usize(self.0 + news_item::DATA)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_data(self, v: usize) {
+    pub(crate) unsafe fn set_data(self, v: u32) {
         write_usize(self.0 + news_item::DATA, v)
     }
     /// `news_item::TEXT_END` (+0xcc). Name: read.
@@ -17513,7 +17513,7 @@ impl NewsItem {
     }
     /// `news_item::DATE` (+0xcd). Name: read.
     #[inline(always)]
-    pub(crate) fn date_addr(self) -> usize {
+    pub(crate) fn date_addr(self) -> u32 {
         self.0 + news_item::DATE
     }
     /// `news_item::DAY_SLICE` (+0xd5). Name: read.
@@ -17527,20 +17527,20 @@ impl NewsItem {
     }
     /// `news_item::ID` (+0xd6). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn id(self) -> usize {
+    pub(crate) unsafe fn id(self) -> u32 {
         read_usize(self.0 + news_item::ID)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_id(self, v: usize) {
+    pub(crate) unsafe fn set_id(self, v: u32) {
         write_usize(self.0 + news_item::ID, v)
     }
     /// `news_item::READ` (+0xda). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn read(self) -> usize {
+    pub(crate) unsafe fn read(self) -> u32 {
         read_usize(self.0 + news_item::READ)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_read(self, v: usize) {
+    pub(crate) unsafe fn set_read(self, v: u32) {
         write_usize(self.0 + news_item::READ, v)
     }
     /// `news_item::REACH` (+0xde). Name: read.
@@ -17556,7 +17556,7 @@ impl NewsItem {
 
 impl Addr for NewsItem {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -17571,12 +17571,12 @@ impl core::fmt::LowerHex for NewsItem {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct Official(pub(crate) usize);
+pub(crate) struct Official(pub(crate) u32);
 
 #[allow(dead_code)]
 impl Official {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -17585,20 +17585,20 @@ impl Official {
     }
     /// `official::FIRST_NAME` (+0x4). Name: verified.
     #[inline(always)]
-    pub(crate) unsafe fn first_name(self) -> usize {
+    pub(crate) unsafe fn first_name(self) -> u32 {
         read_usize(self.0 + official::FIRST_NAME)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_first_name(self, v: usize) {
+    pub(crate) unsafe fn set_first_name(self, v: u32) {
         write_usize(self.0 + official::FIRST_NAME, v)
     }
     /// `official::SECOND_NAME` (+0x8). Name: verified.
     #[inline(always)]
-    pub(crate) unsafe fn second_name(self) -> usize {
+    pub(crate) unsafe fn second_name(self) -> u32 {
         read_usize(self.0 + official::SECOND_NAME)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_second_name(self, v: usize) {
+    pub(crate) unsafe fn set_second_name(self, v: u32) {
         write_usize(self.0 + official::SECOND_NAME, v)
     }
     /// `official::BIRTH_DAY` (+0xc). Name: read.
@@ -17630,20 +17630,20 @@ impl Official {
     }
     /// `official::NATION` (+0x16). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn nation(self) -> usize {
+    pub(crate) unsafe fn nation(self) -> u32 {
         read_usize(self.0 + official::NATION)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_nation(self, v: usize) {
+    pub(crate) unsafe fn set_nation(self, v: u32) {
         write_usize(self.0 + official::NATION, v)
     }
     /// `official::CITY` (+0x1a). Name: verified.
     #[inline(always)]
-    pub(crate) unsafe fn city(self) -> usize {
+    pub(crate) unsafe fn city(self) -> u32 {
         read_usize(self.0 + official::CITY)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_city(self, v: usize) {
+    pub(crate) unsafe fn set_city(self, v: u32) {
         write_usize(self.0 + official::CITY, v)
     }
     /// `official::CURRENT_ABILITY` (+0x1e). Name: read.
@@ -17740,7 +17740,7 @@ impl Official {
 
 impl Addr for Official {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -17755,12 +17755,12 @@ impl core::fmt::LowerHex for Official {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct OfficialStats(pub(crate) usize);
+pub(crate) struct OfficialStats(pub(crate) u32);
 
 #[allow(dead_code)]
 impl OfficialStats {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -17825,7 +17825,7 @@ impl OfficialStats {
 
 impl Addr for OfficialStats {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -17840,12 +17840,12 @@ impl core::fmt::LowerHex for OfficialStats {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct OfficialsCompSlot(pub(crate) usize);
+pub(crate) struct OfficialsCompSlot(pub(crate) u32);
 
 #[allow(dead_code)]
 impl OfficialsCompSlot {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -17892,7 +17892,7 @@ impl OfficialsCompSlot {
 
 impl Addr for OfficialsCompSlot {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -17907,12 +17907,12 @@ impl core::fmt::LowerHex for OfficialsCompSlot {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct OfficialsManagerFields(pub(crate) usize);
+pub(crate) struct OfficialsManagerFields(pub(crate) u32);
 
 #[allow(dead_code)]
 impl OfficialsManagerFields {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -17939,27 +17939,27 @@ impl OfficialsManagerFields {
     }
     /// `officials_manager_fields::BUSY_FLAGS` (+0x8). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn busy_flags(self) -> usize {
+    pub(crate) unsafe fn busy_flags(self) -> u32 {
         read_usize(self.0 + officials_manager_fields::BUSY_FLAGS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_busy_flags(self, v: usize) {
+    pub(crate) unsafe fn set_busy_flags(self, v: u32) {
         write_usize(self.0 + officials_manager_fields::BUSY_FLAGS, v)
     }
     /// `officials_manager_fields::NATION_BLOCKS` (+0xc). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn nation_blocks(self) -> usize {
+    pub(crate) unsafe fn nation_blocks(self) -> u32 {
         read_usize(self.0 + officials_manager_fields::NATION_BLOCKS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_nation_blocks(self, v: usize) {
+    pub(crate) unsafe fn set_nation_blocks(self, v: u32) {
         write_usize(self.0 + officials_manager_fields::NATION_BLOCKS, v)
     }
 }
 
 impl Addr for OfficialsManagerFields {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -17974,12 +17974,12 @@ impl core::fmt::LowerHex for OfficialsManagerFields {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct OfficialsNationBlock(pub(crate) usize);
+pub(crate) struct OfficialsNationBlock(pub(crate) u32);
 
 #[allow(dead_code)]
 impl OfficialsNationBlock {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -18033,14 +18033,14 @@ impl OfficialsNationBlock {
     }
     /// `officials_nation_block::COMP_SLOTS` (+0x12). Name: read.
     #[inline(always)]
-    pub(crate) fn comp_slots_addr(self) -> usize {
+    pub(crate) fn comp_slots_addr(self) -> u32 {
         self.0 + officials_nation_block::COMP_SLOTS
     }
 }
 
 impl Addr for OfficialsNationBlock {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -18055,12 +18055,12 @@ impl core::fmt::LowerHex for OfficialsNationBlock {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct PastTransfer(pub(crate) usize);
+pub(crate) struct PastTransfer(pub(crate) u32);
 
 #[allow(dead_code)]
 impl PastTransfer {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -18069,56 +18069,56 @@ impl PastTransfer {
     }
     /// `past_transfer::FIRST_NAME_ID` (+0x4). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn first_name_id(self) -> usize {
+    pub(crate) unsafe fn first_name_id(self) -> u32 {
         read_usize(self.0 + past_transfer::FIRST_NAME_ID)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_first_name_id(self, v: usize) {
+    pub(crate) unsafe fn set_first_name_id(self, v: u32) {
         write_usize(self.0 + past_transfer::FIRST_NAME_ID, v)
     }
     /// `past_transfer::SECOND_NAME_ID` (+0x8). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn second_name_id(self) -> usize {
+    pub(crate) unsafe fn second_name_id(self) -> u32 {
         read_usize(self.0 + past_transfer::SECOND_NAME_ID)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_second_name_id(self, v: usize) {
+    pub(crate) unsafe fn set_second_name_id(self, v: u32) {
         write_usize(self.0 + past_transfer::SECOND_NAME_ID, v)
     }
     /// `past_transfer::COMMON_NAME_ID` (+0xc). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn common_name_id(self) -> usize {
+    pub(crate) unsafe fn common_name_id(self) -> u32 {
         read_usize(self.0 + past_transfer::COMMON_NAME_ID)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_common_name_id(self, v: usize) {
+    pub(crate) unsafe fn set_common_name_id(self, v: u32) {
         write_usize(self.0 + past_transfer::COMMON_NAME_ID, v)
     }
     /// `past_transfer::TO_CLUB_ID` (+0x10). Name: inferred.
     #[inline(always)]
-    pub(crate) unsafe fn to_club_id(self) -> usize {
+    pub(crate) unsafe fn to_club_id(self) -> u32 {
         read_usize(self.0 + past_transfer::TO_CLUB_ID)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_to_club_id(self, v: usize) {
+    pub(crate) unsafe fn set_to_club_id(self, v: u32) {
         write_usize(self.0 + past_transfer::TO_CLUB_ID, v)
     }
     /// `past_transfer::FROM_CLUB_ID` (+0x14). Name: inferred.
     #[inline(always)]
-    pub(crate) unsafe fn from_club_id(self) -> usize {
+    pub(crate) unsafe fn from_club_id(self) -> u32 {
         read_usize(self.0 + past_transfer::FROM_CLUB_ID)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_from_club_id(self, v: usize) {
+    pub(crate) unsafe fn set_from_club_id(self, v: u32) {
         write_usize(self.0 + past_transfer::FROM_CLUB_ID, v)
     }
     /// `past_transfer::FEE` (+0x18). Name: inferred.
     #[inline(always)]
-    pub(crate) unsafe fn fee(self) -> usize {
+    pub(crate) unsafe fn fee(self) -> u32 {
         read_usize(self.0 + past_transfer::FEE)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_fee(self, v: usize) {
+    pub(crate) unsafe fn set_fee(self, v: u32) {
         write_usize(self.0 + past_transfer::FEE, v)
     }
     /// `past_transfer::MOVE_TYPE` (+0x1c). Name: read.
@@ -18132,14 +18132,14 @@ impl PastTransfer {
     }
     /// `past_transfer::DATE` (+0x1d). Name: read.
     #[inline(always)]
-    pub(crate) fn date_addr(self) -> usize {
+    pub(crate) fn date_addr(self) -> u32 {
         self.0 + past_transfer::DATE
     }
 }
 
 impl Addr for PastTransfer {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -18154,12 +18154,12 @@ impl core::fmt::LowerHex for PastTransfer {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct PersonTransferRecord(pub(crate) usize);
+pub(crate) struct PersonTransferRecord(pub(crate) u32);
 
 #[allow(dead_code)]
 impl PersonTransferRecord {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -18206,7 +18206,7 @@ impl PersonTransferRecord {
 
 impl Addr for PersonTransferRecord {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -18221,12 +18221,12 @@ impl core::fmt::LowerHex for PersonTransferRecord {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct PhysicalRecord(pub(crate) usize);
+pub(crate) struct PhysicalRecord(pub(crate) u32);
 
 #[allow(dead_code)]
 impl PhysicalRecord {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -18336,7 +18336,7 @@ impl PhysicalRecord {
 
 impl Addr for PhysicalRecord {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -18351,12 +18351,12 @@ impl core::fmt::LowerHex for PhysicalRecord {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct PlannedFriendly(pub(crate) usize);
+pub(crate) struct PlannedFriendly(pub(crate) u32);
 
 #[allow(dead_code)]
 impl PlannedFriendly {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -18365,41 +18365,41 @@ impl PlannedFriendly {
     }
     /// `planned_friendly::DATE` (+0x0). Name: read.
     #[inline(always)]
-    pub(crate) fn date_addr(self) -> usize {
+    pub(crate) fn date_addr(self) -> u32 {
         self.0 + planned_friendly::DATE
     }
     /// `planned_friendly::HOST_CLUB_ID` (+0x8). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn host_club_id(self) -> usize {
+    pub(crate) unsafe fn host_club_id(self) -> u32 {
         read_usize(self.0 + planned_friendly::HOST_CLUB_ID)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_host_club_id(self, v: usize) {
+    pub(crate) unsafe fn set_host_club_id(self, v: u32) {
         write_usize(self.0 + planned_friendly::HOST_CLUB_ID, v)
     }
     /// `planned_friendly::HOME_CLUB_ID` (+0xc). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn home_club_id(self) -> usize {
+    pub(crate) unsafe fn home_club_id(self) -> u32 {
         read_usize(self.0 + planned_friendly::HOME_CLUB_ID)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_home_club_id(self, v: usize) {
+    pub(crate) unsafe fn set_home_club_id(self, v: u32) {
         write_usize(self.0 + planned_friendly::HOME_CLUB_ID, v)
     }
     /// `planned_friendly::AWAY_CLUB_ID` (+0x10). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn away_club_id(self) -> usize {
+    pub(crate) unsafe fn away_club_id(self) -> u32 {
         read_usize(self.0 + planned_friendly::AWAY_CLUB_ID)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_away_club_id(self, v: usize) {
+    pub(crate) unsafe fn set_away_club_id(self, v: u32) {
         write_usize(self.0 + planned_friendly::AWAY_CLUB_ID, v)
     }
 }
 
 impl Addr for PlannedFriendly {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -18414,12 +18414,12 @@ impl core::fmt::LowerHex for PlannedFriendly {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct PlayerCategoryStats(pub(crate) usize);
+pub(crate) struct PlayerCategoryStats(pub(crate) u32);
 
 #[allow(dead_code)]
 impl PlayerCategoryStats {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -18619,7 +18619,7 @@ impl PlayerCategoryStats {
 
 impl Addr for PlayerCategoryStats {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -18634,12 +18634,12 @@ impl core::fmt::LowerHex for PlayerCategoryStats {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct PlayerStatsEntry(pub(crate) usize);
+pub(crate) struct PlayerStatsEntry(pub(crate) u32);
 
 #[allow(dead_code)]
 impl PlayerStatsEntry {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -18648,20 +18648,20 @@ impl PlayerStatsEntry {
     }
     /// `player_stats_entry::HISTORY_START` (+0x18). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn history_start(self) -> usize {
+    pub(crate) unsafe fn history_start(self) -> u32 {
         read_usize(self.0 + player_stats_entry::HISTORY_START)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_history_start(self, v: usize) {
+    pub(crate) unsafe fn set_history_start(self, v: u32) {
         write_usize(self.0 + player_stats_entry::HISTORY_START, v)
     }
     /// `player_stats_entry::HISTORY_LAST` (+0x1c). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn history_last(self) -> usize {
+    pub(crate) unsafe fn history_last(self) -> u32 {
         read_usize(self.0 + player_stats_entry::HISTORY_LAST)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_history_last(self, v: usize) {
+    pub(crate) unsafe fn set_history_last(self, v: u32) {
         write_usize(self.0 + player_stats_entry::HISTORY_LAST, v)
     }
     /// `player_stats_entry::CLUB_LEAGUE_GAMES` (+0x20). Name: read.
@@ -18704,7 +18704,7 @@ impl PlayerStatsEntry {
 
 impl Addr for PlayerStatsEntry {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -18719,12 +18719,12 @@ impl core::fmt::LowerHex for PlayerStatsEntry {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct PlayerStatsFields(pub(crate) usize);
+pub(crate) struct PlayerStatsFields(pub(crate) u32);
 
 #[allow(dead_code)]
 impl PlayerStatsFields {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -18742,29 +18742,29 @@ impl PlayerStatsFields {
     }
     /// `player_stats_fields::CATEGORY_RECORDS` (+0x4). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn category_records(self) -> usize {
+    pub(crate) unsafe fn category_records(self) -> u32 {
         read_usize(self.0 + player_stats_fields::CATEGORY_RECORDS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_category_records(self, v: usize) {
+    pub(crate) unsafe fn set_category_records(self, v: u32) {
         write_usize(self.0 + player_stats_fields::CATEGORY_RECORDS, v)
     }
     /// `player_stats_fields::CATEGORY_CAPACITY` (+0x8). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn category_capacity(self) -> usize {
+    pub(crate) unsafe fn category_capacity(self) -> u32 {
         read_usize(self.0 + player_stats_fields::CATEGORY_CAPACITY)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_category_capacity(self, v: usize) {
+    pub(crate) unsafe fn set_category_capacity(self, v: u32) {
         write_usize(self.0 + player_stats_fields::CATEGORY_CAPACITY, v)
     }
     /// `player_stats_fields::CATEGORY_COUNT` (+0xc). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn category_count(self) -> usize {
+    pub(crate) unsafe fn category_count(self) -> u32 {
         read_usize(self.0 + player_stats_fields::CATEGORY_COUNT)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_category_count(self, v: usize) {
+    pub(crate) unsafe fn set_category_count(self, v: u32) {
         write_usize(self.0 + player_stats_fields::CATEGORY_COUNT, v)
     }
     /// `player_stats_fields::RATING_SUM` (+0x10). Name: read.
@@ -18805,54 +18805,54 @@ impl PlayerStatsFields {
     }
     /// `player_stats_fields::PLAYER_ENTRIES` (+0x30). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn player_entries(self) -> usize {
+    pub(crate) unsafe fn player_entries(self) -> u32 {
         read_usize(self.0 + player_stats_fields::PLAYER_ENTRIES)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_player_entries(self, v: usize) {
+    pub(crate) unsafe fn set_player_entries(self, v: u32) {
         write_usize(self.0 + player_stats_fields::PLAYER_ENTRIES, v)
     }
     /// `player_stats_fields::FREE_CATEGORY_COUNT` (+0x38). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn free_category_count(self) -> usize {
+    pub(crate) unsafe fn free_category_count(self) -> u32 {
         read_usize(self.0 + player_stats_fields::FREE_CATEGORY_COUNT)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_free_category_count(self, v: usize) {
+    pub(crate) unsafe fn set_free_category_count(self, v: u32) {
         write_usize(self.0 + player_stats_fields::FREE_CATEGORY_COUNT, v)
     }
     /// `player_stats_fields::LANGUAGES` (+0x3c). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn languages(self) -> usize {
+    pub(crate) unsafe fn languages(self) -> u32 {
         read_usize(self.0 + player_stats_fields::LANGUAGES)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_languages(self, v: usize) {
+    pub(crate) unsafe fn set_languages(self, v: u32) {
         write_usize(self.0 + player_stats_fields::LANGUAGES, v)
     }
     /// `player_stats_fields::LANGUAGE_CAPACITY` (+0x40). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn language_capacity(self) -> usize {
+    pub(crate) unsafe fn language_capacity(self) -> u32 {
         read_usize(self.0 + player_stats_fields::LANGUAGE_CAPACITY)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_language_capacity(self, v: usize) {
+    pub(crate) unsafe fn set_language_capacity(self, v: u32) {
         write_usize(self.0 + player_stats_fields::LANGUAGE_CAPACITY, v)
     }
     /// `player_stats_fields::LANGUAGE_COUNT` (+0x44). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn language_count(self) -> usize {
+    pub(crate) unsafe fn language_count(self) -> u32 {
         read_usize(self.0 + player_stats_fields::LANGUAGE_COUNT)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_language_count(self, v: usize) {
+    pub(crate) unsafe fn set_language_count(self, v: u32) {
         write_usize(self.0 + player_stats_fields::LANGUAGE_COUNT, v)
     }
 }
 
 impl Addr for PlayerStatsFields {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -18867,12 +18867,12 @@ impl core::fmt::LowerHex for PlayerStatsFields {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct PreseasonCandidate(pub(crate) usize);
+pub(crate) struct PreseasonCandidate(pub(crate) u32);
 
 #[allow(dead_code)]
 impl PreseasonCandidate {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -18899,20 +18899,20 @@ impl PreseasonCandidate {
     }
     /// `preseason_candidate::NATION_ID` (+0x6). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn nation_id(self) -> usize {
+    pub(crate) unsafe fn nation_id(self) -> u32 {
         read_usize(self.0 + preseason_candidate::NATION_ID)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_nation_id(self, v: usize) {
+    pub(crate) unsafe fn set_nation_id(self, v: u32) {
         write_usize(self.0 + preseason_candidate::NATION_ID, v)
     }
     /// `preseason_candidate::OPPONENTS` (+0xa). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn opponents(self) -> usize {
+    pub(crate) unsafe fn opponents(self) -> u32 {
         read_usize(self.0 + preseason_candidate::OPPONENTS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_opponents(self, v: usize) {
+    pub(crate) unsafe fn set_opponents(self, v: u32) {
         write_usize(self.0 + preseason_candidate::OPPONENTS, v)
     }
     /// `preseason_candidate::WINDOW_START` (+0xe). Name: read.
@@ -18935,18 +18935,18 @@ impl PreseasonCandidate {
     }
     /// `preseason_candidate::PLANNED_DATES` (+0x12). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn planned_dates(self) -> usize {
+    pub(crate) unsafe fn planned_dates(self) -> u32 {
         read_usize(self.0 + preseason_candidate::PLANNED_DATES)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_planned_dates(self, v: usize) {
+    pub(crate) unsafe fn set_planned_dates(self, v: u32) {
         write_usize(self.0 + preseason_candidate::PLANNED_DATES, v)
     }
 }
 
 impl Addr for PreseasonCandidate {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -18961,12 +18961,12 @@ impl core::fmt::LowerHex for PreseasonCandidate {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct RatingRecord(pub(crate) usize);
+pub(crate) struct RatingRecord(pub(crate) u32);
 
 #[allow(dead_code)]
 impl RatingRecord {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -18975,7 +18975,7 @@ impl RatingRecord {
     }
     /// `rating_record::HOLDER` (+0x4). Name: read.
     #[inline(always)]
-    pub(crate) fn holder_addr(self) -> usize {
+    pub(crate) fn holder_addr(self) -> u32 {
         self.0 + rating_record::HOLDER
     }
     /// `rating_record::GAMES` (+0x1c). Name: read.
@@ -19000,7 +19000,7 @@ impl RatingRecord {
 
 impl Addr for RatingRecord {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -19015,12 +19015,12 @@ impl core::fmt::LowerHex for RatingRecord {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct RecordHolder(pub(crate) usize);
+pub(crate) struct RecordHolder(pub(crate) u32);
 
 #[allow(dead_code)]
 impl RecordHolder {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -19056,14 +19056,14 @@ impl RecordHolder {
     }
     /// `record_holder::DATE` (+0x10). Name: read.
     #[inline(always)]
-    pub(crate) fn date_addr(self) -> usize {
+    pub(crate) fn date_addr(self) -> u32 {
         self.0 + record_holder::DATE
     }
 }
 
 impl Addr for RecordHolder {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -19078,12 +19078,12 @@ impl core::fmt::LowerHex for RecordHolder {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct RecordNewsItem(pub(crate) usize);
+pub(crate) struct RecordNewsItem(pub(crate) u32);
 
 #[allow(dead_code)]
 impl RecordNewsItem {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -19112,7 +19112,7 @@ impl RecordNewsItem {
 
 impl Addr for RecordNewsItem {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -19127,12 +19127,12 @@ impl core::fmt::LowerHex for RecordNewsItem {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct RegenPoolItem(pub(crate) usize);
+pub(crate) struct RegenPoolItem(pub(crate) u32);
 
 #[allow(dead_code)]
 impl RegenPoolItem {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -19141,36 +19141,36 @@ impl RegenPoolItem {
     }
     /// `regen_pool_item::NATION_ID` (+0x4). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn nation_id(self) -> usize {
+    pub(crate) unsafe fn nation_id(self) -> u32 {
         read_usize(self.0 + regen_pool_item::NATION_ID)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_nation_id(self, v: usize) {
+    pub(crate) unsafe fn set_nation_id(self, v: u32) {
         write_usize(self.0 + regen_pool_item::NATION_ID, v)
     }
     /// `regen_pool_item::SECOND_NATION_ID` (+0x8). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn second_nation_id(self) -> usize {
+    pub(crate) unsafe fn second_nation_id(self) -> u32 {
         read_usize(self.0 + regen_pool_item::SECOND_NATION_ID)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_second_nation_id(self, v: usize) {
+    pub(crate) unsafe fn set_second_nation_id(self, v: u32) {
         write_usize(self.0 + regen_pool_item::SECOND_NATION_ID, v)
     }
     /// `regen_pool_item::STAFF_ID` (+0xc). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn staff_id(self) -> usize {
+    pub(crate) unsafe fn staff_id(self) -> u32 {
         read_usize(self.0 + regen_pool_item::STAFF_ID)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_staff_id(self, v: usize) {
+    pub(crate) unsafe fn set_staff_id(self, v: u32) {
         write_usize(self.0 + regen_pool_item::STAFF_ID, v)
     }
 }
 
 impl Addr for RegenPoolItem {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -19185,12 +19185,12 @@ impl core::fmt::LowerHex for RegenPoolItem {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct RegenQueueEntry(pub(crate) usize);
+pub(crate) struct RegenQueueEntry(pub(crate) u32);
 
 #[allow(dead_code)]
 impl RegenQueueEntry {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -19219,7 +19219,7 @@ impl RegenQueueEntry {
 
 impl Addr for RegenQueueEntry {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -19234,12 +19234,12 @@ impl core::fmt::LowerHex for RegenQueueEntry {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct RetirementEntry(pub(crate) usize);
+pub(crate) struct RetirementEntry(pub(crate) u32);
 
 #[allow(dead_code)]
 impl RetirementEntry {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -19275,11 +19275,11 @@ impl RetirementEntry {
     }
     /// `retirement_entry::ANNOUNCE_DATE_LEAP_YEAR` (+0xc). Name: verified.
     #[inline(always)]
-    pub(crate) unsafe fn announce_date_leap_year(self) -> usize {
+    pub(crate) unsafe fn announce_date_leap_year(self) -> u32 {
         read_usize(self.0 + retirement_entry::ANNOUNCE_DATE_LEAP_YEAR)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_announce_date_leap_year(self, v: usize) {
+    pub(crate) unsafe fn set_announce_date_leap_year(self, v: u32) {
         write_usize(self.0 + retirement_entry::ANNOUNCE_DATE_LEAP_YEAR, v)
     }
     /// `retirement_entry::RETIRE_DATE` (+0x10). Name: read.
@@ -19320,14 +19320,14 @@ impl RetirementEntry {
     }
     /// `retirement_entry::SIZE` (+0x1a). Name: read.
     #[inline(always)]
-    pub(crate) fn size_addr(self) -> usize {
+    pub(crate) fn size_addr(self) -> u32 {
         self.0 + retirement_entry::SIZE
     }
 }
 
 impl Addr for RetirementEntry {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -19342,12 +19342,12 @@ impl core::fmt::LowerHex for RetirementEntry {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct RulingBody(pub(crate) usize);
+pub(crate) struct RulingBody(pub(crate) u32);
 
 #[allow(dead_code)]
 impl RulingBody {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -19383,54 +19383,54 @@ impl RulingBody {
     }
     /// `ruling_body::ENTRIES` (+0xb). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn entries(self) -> usize {
+    pub(crate) unsafe fn entries(self) -> u32 {
         read_usize(self.0 + ruling_body::ENTRIES)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_entries(self, v: usize) {
+    pub(crate) unsafe fn set_entries(self, v: u32) {
         write_usize(self.0 + ruling_body::ENTRIES, v)
     }
     /// `ruling_body::ENTRY_CAPACITY` (+0xf). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn entry_capacity(self) -> usize {
+    pub(crate) unsafe fn entry_capacity(self) -> u32 {
         read_usize(self.0 + ruling_body::ENTRY_CAPACITY)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_entry_capacity(self, v: usize) {
+    pub(crate) unsafe fn set_entry_capacity(self, v: u32) {
         write_usize(self.0 + ruling_body::ENTRY_CAPACITY, v)
     }
     /// `ruling_body::ENTRY_COUNT` (+0x13). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn entry_count(self) -> usize {
+    pub(crate) unsafe fn entry_count(self) -> u32 {
         read_usize(self.0 + ruling_body::ENTRY_COUNT)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_entry_count(self, v: usize) {
+    pub(crate) unsafe fn set_entry_count(self, v: u32) {
         write_usize(self.0 + ruling_body::ENTRY_COUNT, v)
     }
     /// `ruling_body::NATION_ID` (+0x17). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn nation_id(self) -> usize {
+    pub(crate) unsafe fn nation_id(self) -> u32 {
         read_usize(self.0 + ruling_body::NATION_ID)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_nation_id(self, v: usize) {
+    pub(crate) unsafe fn set_nation_id(self, v: u32) {
         write_usize(self.0 + ruling_body::NATION_ID, v)
     }
     /// `ruling_body::CONTINENT_ID` (+0x1b). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn continent_id(self) -> usize {
+    pub(crate) unsafe fn continent_id(self) -> u32 {
         read_usize(self.0 + ruling_body::CONTINENT_ID)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_continent_id(self, v: usize) {
+    pub(crate) unsafe fn set_continent_id(self, v: u32) {
         write_usize(self.0 + ruling_body::CONTINENT_ID, v)
     }
 }
 
 impl Addr for RulingBody {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -19445,12 +19445,12 @@ impl core::fmt::LowerHex for RulingBody {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct RulingBodyEntry(pub(crate) usize);
+pub(crate) struct RulingBodyEntry(pub(crate) u32);
 
 #[allow(dead_code)]
 impl RulingBodyEntry {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -19515,7 +19515,7 @@ impl RulingBodyEntry {
 
 impl Addr for RulingBodyEntry {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -19530,12 +19530,12 @@ impl core::fmt::LowerHex for RulingBodyEntry {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct RunRecord(pub(crate) usize);
+pub(crate) struct RunRecord(pub(crate) u32);
 
 #[allow(dead_code)]
 impl RunRecord {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -19544,19 +19544,19 @@ impl RunRecord {
     }
     /// `run_record::START_DATE` (+0x4). Name: read.
     #[inline(always)]
-    pub(crate) fn start_date_addr(self) -> usize {
+    pub(crate) fn start_date_addr(self) -> u32 {
         self.0 + run_record::START_DATE
     }
     /// `run_record::END_DATE` (+0xc). Name: read.
     #[inline(always)]
-    pub(crate) fn end_date_addr(self) -> usize {
+    pub(crate) fn end_date_addr(self) -> u32 {
         self.0 + run_record::END_DATE
     }
 }
 
 impl Addr for RunRecord {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -19571,12 +19571,12 @@ impl core::fmt::LowerHex for RunRecord {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct ScheduledFriendlySlot(pub(crate) usize);
+pub(crate) struct ScheduledFriendlySlot(pub(crate) u32);
 
 #[allow(dead_code)]
 impl ScheduledFriendlySlot {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -19603,11 +19603,11 @@ impl ScheduledFriendlySlot {
     }
     /// `scheduled_friendly_slot::OPPONENT` (+0x10). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn opponent(self) -> usize {
+    pub(crate) unsafe fn opponent(self) -> u32 {
         read_usize(self.0 + scheduled_friendly_slot::OPPONENT)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_opponent(self, v: usize) {
+    pub(crate) unsafe fn set_opponent(self, v: u32) {
         write_usize(self.0 + scheduled_friendly_slot::OPPONENT, v)
     }
     /// `scheduled_friendly_slot::STATUS` (+0x18). Name: read.
@@ -19623,7 +19623,7 @@ impl ScheduledFriendlySlot {
 
 impl Addr for ScheduledFriendlySlot {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -19638,12 +19638,12 @@ impl core::fmt::LowerHex for ScheduledFriendlySlot {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct ScoutManagerFields(pub(crate) usize);
+pub(crate) struct ScoutManagerFields(pub(crate) u32);
 
 #[allow(dead_code)]
 impl ScoutManagerFields {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -19652,25 +19652,25 @@ impl ScoutManagerFields {
     }
     /// `scout_manager_fields::EDIT_SESSIONS` (+0xc). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn edit_sessions(self) -> usize {
+    pub(crate) unsafe fn edit_sessions(self) -> u32 {
         read_usize(self.0 + scout_manager_fields::EDIT_SESSIONS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_edit_sessions(self, v: usize) {
+    pub(crate) unsafe fn set_edit_sessions(self, v: u32) {
         write_usize(self.0 + scout_manager_fields::EDIT_SESSIONS, v)
     }
     /// `scout_manager_fields::SELECTED_LISTS` (+0x4c). Name: read.
     #[inline(always)]
-    pub(crate) fn selected_lists_addr(self) -> usize {
+    pub(crate) fn selected_lists_addr(self) -> u32 {
         self.0 + scout_manager_fields::SELECTED_LISTS
     }
     /// `scout_manager_fields::SCOUT_REQUESTS` (+0x5c). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn scout_requests(self) -> usize {
+    pub(crate) unsafe fn scout_requests(self) -> u32 {
         read_usize(self.0 + scout_manager_fields::SCOUT_REQUESTS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_scout_requests(self, v: usize) {
+    pub(crate) unsafe fn set_scout_requests(self, v: u32) {
         write_usize(self.0 + scout_manager_fields::SCOUT_REQUESTS, v)
     }
     /// `scout_manager_fields::SCOUT_REQUEST_COUNT` (+0x64). Name: read.
@@ -19686,7 +19686,7 @@ impl ScoutManagerFields {
 
 impl Addr for ScoutManagerFields {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -19701,12 +19701,12 @@ impl core::fmt::LowerHex for ScoutManagerFields {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct ScoutReport(pub(crate) usize);
+pub(crate) struct ScoutReport(pub(crate) u32);
 
 #[allow(dead_code)]
 impl ScoutReport {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -19715,39 +19715,39 @@ impl ScoutReport {
     }
     /// `scout_report::PLAYER_NAME_REF` (+0x1f). Name: verified.
     #[inline(always)]
-    pub(crate) fn player_name_ref_addr(self) -> usize {
+    pub(crate) fn player_name_ref_addr(self) -> u32 {
         self.0 + scout_report::PLAYER_NAME_REF
     }
     /// `scout_report::PLAYER_ID` (+0x2b). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn player_id(self) -> usize {
+    pub(crate) unsafe fn player_id(self) -> u32 {
         read_usize(self.0 + scout_report::PLAYER_ID)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_player_id(self, v: usize) {
+    pub(crate) unsafe fn set_player_id(self, v: u32) {
         write_usize(self.0 + scout_report::PLAYER_ID, v)
     }
     /// `scout_report::SCOUT_NAME_REF` (+0x37). Name: verified.
     #[inline(always)]
-    pub(crate) fn scout_name_ref_addr(self) -> usize {
+    pub(crate) fn scout_name_ref_addr(self) -> u32 {
         self.0 + scout_report::SCOUT_NAME_REF
     }
     /// `scout_report::CLUB_ID` (+0x50). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn club_id(self) -> usize {
+    pub(crate) unsafe fn club_id(self) -> u32 {
         read_usize(self.0 + scout_report::CLUB_ID)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_club_id(self, v: usize) {
+    pub(crate) unsafe fn set_club_id(self, v: u32) {
         write_usize(self.0 + scout_report::CLUB_ID, v)
     }
     /// `scout_report::WORK_PERMIT_GRANTED` (+0x54). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn work_permit_granted(self) -> usize {
+    pub(crate) unsafe fn work_permit_granted(self) -> u32 {
         read_usize(self.0 + scout_report::WORK_PERMIT_GRANTED)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_work_permit_granted(self, v: usize) {
+    pub(crate) unsafe fn set_work_permit_granted(self, v: u32) {
         write_usize(self.0 + scout_report::WORK_PERMIT_GRANTED, v)
     }
     /// `scout_report::ELIGIBILITY_NOTE` (+0x58). Name: inferred.
@@ -19797,20 +19797,20 @@ impl ScoutReport {
     }
     /// `scout_report::HAS_MATCH` (+0x5e). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn has_match(self) -> usize {
+    pub(crate) unsafe fn has_match(self) -> u32 {
         read_usize(self.0 + scout_report::HAS_MATCH)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_has_match(self, v: usize) {
+    pub(crate) unsafe fn set_has_match(self, v: u32) {
         write_usize(self.0 + scout_report::HAS_MATCH, v)
     }
     /// `scout_report::LEAGUE_MATCH` (+0x62). Name: inferred.
     #[inline(always)]
-    pub(crate) unsafe fn league_match(self) -> usize {
+    pub(crate) unsafe fn league_match(self) -> u32 {
         read_usize(self.0 + scout_report::LEAGUE_MATCH)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_league_match(self, v: usize) {
+    pub(crate) unsafe fn set_league_match(self, v: u32) {
         write_usize(self.0 + scout_report::LEAGUE_MATCH, v)
     }
     /// `scout_report::REPORT_MODE` (+0x66). Name: read.
@@ -19826,7 +19826,7 @@ impl ScoutReport {
 
 impl Addr for ScoutReport {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -19841,12 +19841,12 @@ impl core::fmt::LowerHex for ScoutReport {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct ScoutRequest(pub(crate) usize);
+pub(crate) struct ScoutRequest(pub(crate) u32);
 
 #[allow(dead_code)]
 impl ScoutRequest {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -19864,11 +19864,11 @@ impl ScoutRequest {
     }
     /// `scout_request::PLAYER_ID` (+0x4). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn player_id(self) -> usize {
+    pub(crate) unsafe fn player_id(self) -> u32 {
         read_usize(self.0 + scout_request::PLAYER_ID)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_player_id(self, v: usize) {
+    pub(crate) unsafe fn set_player_id(self, v: u32) {
         write_usize(self.0 + scout_request::PLAYER_ID, v)
     }
     /// `scout_request::DATE` (+0x8). Name: read.
@@ -19902,7 +19902,7 @@ impl ScoutRequest {
 
 impl Addr for ScoutRequest {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -19917,12 +19917,12 @@ impl core::fmt::LowerHex for ScoutRequest {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct SellOnClause(pub(crate) usize);
+pub(crate) struct SellOnClause(pub(crate) u32);
 
 #[allow(dead_code)]
 impl SellOnClause {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -19931,36 +19931,36 @@ impl SellOnClause {
     }
     /// `sell_on_clause::PAYING_CLUB_ID` (+0x1). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn paying_club_id(self) -> usize {
+    pub(crate) unsafe fn paying_club_id(self) -> u32 {
         read_usize(self.0 + sell_on_clause::PAYING_CLUB_ID)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_paying_club_id(self, v: usize) {
+    pub(crate) unsafe fn set_paying_club_id(self, v: u32) {
         write_usize(self.0 + sell_on_clause::PAYING_CLUB_ID, v)
     }
     /// `sell_on_clause::RECEIVING_CLUB_ID` (+0x5). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn receiving_club_id(self) -> usize {
+    pub(crate) unsafe fn receiving_club_id(self) -> u32 {
         read_usize(self.0 + sell_on_clause::RECEIVING_CLUB_ID)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_receiving_club_id(self, v: usize) {
+    pub(crate) unsafe fn set_receiving_club_id(self, v: u32) {
         write_usize(self.0 + sell_on_clause::RECEIVING_CLUB_ID, v)
     }
     /// `sell_on_clause::PERSON_ID` (+0x9). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn person_id(self) -> usize {
+    pub(crate) unsafe fn person_id(self) -> u32 {
         read_usize(self.0 + sell_on_clause::PERSON_ID)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_person_id(self, v: usize) {
+    pub(crate) unsafe fn set_person_id(self, v: u32) {
         write_usize(self.0 + sell_on_clause::PERSON_ID, v)
     }
 }
 
 impl Addr for SellOnClause {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -19975,12 +19975,12 @@ impl core::fmt::LowerHex for SellOnClause {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct ShortlistPair(pub(crate) usize);
+pub(crate) struct ShortlistPair(pub(crate) u32);
 
 #[allow(dead_code)]
 impl ShortlistPair {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -19989,18 +19989,18 @@ impl ShortlistPair {
     }
     /// `shortlist_pair::CLUB_ID` (+0x4). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn club_id(self) -> usize {
+    pub(crate) unsafe fn club_id(self) -> u32 {
         read_usize(self.0 + shortlist_pair::CLUB_ID)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_club_id(self, v: usize) {
+    pub(crate) unsafe fn set_club_id(self, v: u32) {
         write_usize(self.0 + shortlist_pair::CLUB_ID, v)
     }
 }
 
 impl Addr for ShortlistPair {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -20015,12 +20015,12 @@ impl core::fmt::LowerHex for ShortlistPair {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct ShortlistSlot(pub(crate) usize);
+pub(crate) struct ShortlistSlot(pub(crate) u32);
 
 #[allow(dead_code)]
 impl ShortlistSlot {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -20065,11 +20065,11 @@ impl ShortlistSlot {
     }
     /// `shortlist_slot::TARGET_STAFF_ID` (+0xf). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn target_staff_id(self) -> usize {
+    pub(crate) unsafe fn target_staff_id(self) -> u32 {
         read_usize(self.0 + shortlist_slot::TARGET_STAFF_ID)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_target_staff_id(self, v: usize) {
+    pub(crate) unsafe fn set_target_staff_id(self, v: u32) {
         write_usize(self.0 + shortlist_slot::TARGET_STAFF_ID, v)
     }
     /// `shortlist_slot::REPLACEMENT_STAFF_ID` (+0x13). Name: read.
@@ -20092,7 +20092,7 @@ impl ShortlistSlot {
     }
     /// `shortlist_slot::DATE` (+0x1b). Name: read.
     #[inline(always)]
-    pub(crate) fn date_addr(self) -> usize {
+    pub(crate) fn date_addr(self) -> u32 {
         self.0 + shortlist_slot::DATE
     }
     /// `shortlist_slot::INDEX` (+0x23). Name: read.
@@ -20117,7 +20117,7 @@ impl ShortlistSlot {
 
 impl Addr for ShortlistSlot {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -20132,12 +20132,12 @@ impl core::fmt::LowerHex for ShortlistSlot {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct StaffRecordsFields(pub(crate) usize);
+pub(crate) struct StaffRecordsFields(pub(crate) u32);
 
 #[allow(dead_code)]
 impl StaffRecordsFields {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -20155,38 +20155,38 @@ impl StaffRecordsFields {
     }
     /// `staff_records_fields::CLUB_HISTORY_FILE` (+0x4). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn club_history_file(self) -> usize {
+    pub(crate) unsafe fn club_history_file(self) -> u32 {
         read_usize(self.0 + staff_records_fields::CLUB_HISTORY_FILE)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_club_history_file(self, v: usize) {
+    pub(crate) unsafe fn set_club_history_file(self, v: u32) {
         write_usize(self.0 + staff_records_fields::CLUB_HISTORY_FILE, v)
     }
     /// `staff_records_fields::MANAGER_RECORDS` (+0x8). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn manager_records(self) -> usize {
+    pub(crate) unsafe fn manager_records(self) -> u32 {
         read_usize(self.0 + staff_records_fields::MANAGER_RECORDS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_manager_records(self, v: usize) {
+    pub(crate) unsafe fn set_manager_records(self, v: u32) {
         write_usize(self.0 + staff_records_fields::MANAGER_RECORDS, v)
     }
     /// `staff_records_fields::PERSON_HISTORY_LISTS` (+0xc). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn person_history_lists(self) -> usize {
+    pub(crate) unsafe fn person_history_lists(self) -> u32 {
         read_usize(self.0 + staff_records_fields::PERSON_HISTORY_LISTS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_person_history_lists(self, v: usize) {
+    pub(crate) unsafe fn set_person_history_lists(self, v: u32) {
         write_usize(self.0 + staff_records_fields::PERSON_HISTORY_LISTS, v)
     }
     /// `staff_records_fields::CLUB_HISTORY_LISTS` (+0x10). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn club_history_lists(self) -> usize {
+    pub(crate) unsafe fn club_history_lists(self) -> u32 {
         read_usize(self.0 + staff_records_fields::CLUB_HISTORY_LISTS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_club_history_lists(self, v: usize) {
+    pub(crate) unsafe fn set_club_history_lists(self, v: u32) {
         write_usize(self.0 + staff_records_fields::CLUB_HISTORY_LISTS, v)
     }
     /// `staff_records_fields::CURRENT_MONTH` (+0x14). Name: read.
@@ -20211,7 +20211,7 @@ impl StaffRecordsFields {
 
 impl Addr for StaffRecordsFields {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -20226,12 +20226,12 @@ impl core::fmt::LowerHex for StaffRecordsFields {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct StaffState(pub(crate) usize);
+pub(crate) struct StaffState(pub(crate) u32);
 
 #[allow(dead_code)]
 impl StaffState {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -20240,7 +20240,7 @@ impl StaffState {
     }
     /// `staff_state::SIZE` (+0x4f). Name: read.
     #[inline(always)]
-    pub(crate) fn size_addr(self) -> usize {
+    pub(crate) fn size_addr(self) -> u32 {
         self.0 + staff_state::SIZE
     }
     /// `staff_state::UNREST_LEVEL` (+0xa). Name: inferred.
@@ -20281,11 +20281,11 @@ impl StaffState {
     }
     /// `staff_state::FORMER_CLUB_ID` (+0xe). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn former_club_id(self) -> usize {
+    pub(crate) unsafe fn former_club_id(self) -> u32 {
         read_usize(self.0 + staff_state::FORMER_CLUB_ID)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_former_club_id(self, v: usize) {
+    pub(crate) unsafe fn set_former_club_id(self, v: u32) {
         write_usize(self.0 + staff_state::FORMER_CLUB_ID, v)
     }
     /// `staff_state::FORMER_CLUB_WEIGHT` (+0x12). Name: read.
@@ -20319,7 +20319,7 @@ impl StaffState {
 
 impl Addr for StaffState {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -20334,12 +20334,12 @@ impl core::fmt::LowerHex for StaffState {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct StoryLogEntry(pub(crate) usize);
+pub(crate) struct StoryLogEntry(pub(crate) u32);
 
 #[allow(dead_code)]
 impl StoryLogEntry {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -20348,7 +20348,7 @@ impl StoryLogEntry {
     }
     /// `story_log_entry::DATE` (+0x0). Name: read.
     #[inline(always)]
-    pub(crate) fn date_addr(self) -> usize {
+    pub(crate) fn date_addr(self) -> u32 {
         self.0 + story_log_entry::DATE
     }
     /// `story_log_entry::PERSON_A` (+0x8). Name: read.
@@ -20362,11 +20362,11 @@ impl StoryLogEntry {
     }
     /// `story_log_entry::PERSON_B` (+0xc). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn person_b(self) -> usize {
+    pub(crate) unsafe fn person_b(self) -> u32 {
         read_usize(self.0 + story_log_entry::PERSON_B)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_person_b(self, v: usize) {
+    pub(crate) unsafe fn set_person_b(self, v: u32) {
         write_usize(self.0 + story_log_entry::PERSON_B, v)
     }
     /// `story_log_entry::RESPONSE` (+0x10). Name: read.
@@ -20389,18 +20389,18 @@ impl StoryLogEntry {
     }
     /// `story_log_entry::TYPE` (+0x13). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn r#type(self) -> usize {
+    pub(crate) unsafe fn r#type(self) -> u32 {
         read_usize(self.0 + story_log_entry::TYPE)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_type(self, v: usize) {
+    pub(crate) unsafe fn set_type(self, v: u32) {
         write_usize(self.0 + story_log_entry::TYPE, v)
     }
 }
 
 impl Addr for StoryLogEntry {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -20415,12 +20415,12 @@ impl core::fmt::LowerHex for StoryLogEntry {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct TacticsFields(pub(crate) usize);
+pub(crate) struct TacticsFields(pub(crate) u32);
 
 #[allow(dead_code)]
 impl TacticsFields {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -20438,7 +20438,7 @@ impl TacticsFields {
     }
     /// `tactics_fields::UNDO_SLOTS` (+0x30). Name: read.
     #[inline(always)]
-    pub(crate) fn undo_slots_addr(self) -> usize {
+    pub(crate) fn undo_slots_addr(self) -> u32 {
         self.0 + tactics_fields::UNDO_SLOTS
     }
     /// `tactics_fields::FLAGS` (+0x584). Name: read.
@@ -20461,11 +20461,11 @@ impl TacticsFields {
     }
     /// `tactics_fields::CUSTOM_TACTICS` (+0x5f1). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn custom_tactics(self) -> usize {
+    pub(crate) unsafe fn custom_tactics(self) -> u32 {
         read_usize(self.0 + tactics_fields::CUSTOM_TACTICS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_custom_tactics(self, v: usize) {
+    pub(crate) unsafe fn set_custom_tactics(self, v: u32) {
         write_usize(self.0 + tactics_fields::CUSTOM_TACTICS, v)
     }
     /// `tactics_fields::CUSTOM_TACTIC_COUNT` (+0x5f5). Name: read.
@@ -20479,11 +20479,11 @@ impl TacticsFields {
     }
     /// `tactics_fields::PRESET_TACTICS` (+0x5f9). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn preset_tactics(self) -> usize {
+    pub(crate) unsafe fn preset_tactics(self) -> u32 {
         read_usize(self.0 + tactics_fields::PRESET_TACTICS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_preset_tactics(self, v: usize) {
+    pub(crate) unsafe fn set_preset_tactics(self, v: u32) {
         write_usize(self.0 + tactics_fields::PRESET_TACTICS, v)
     }
     /// `tactics_fields::PRESET_TACTIC_COUNT` (+0x5fd). Name: read.
@@ -20497,11 +20497,11 @@ impl TacticsFields {
     }
     /// `tactics_fields::ROWS` (+0x601). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn rows(self) -> usize {
+    pub(crate) unsafe fn rows(self) -> u32 {
         read_usize(self.0 + tactics_fields::ROWS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_rows(self, v: usize) {
+    pub(crate) unsafe fn set_rows(self, v: u32) {
         write_usize(self.0 + tactics_fields::ROWS, v)
     }
     /// `tactics_fields::ROW_COUNT` (+0x605). Name: read.
@@ -20515,23 +20515,23 @@ impl TacticsFields {
     }
     /// `tactics_fields::FORMATION` (+0x187b). Name: inferred.
     #[inline(always)]
-    pub(crate) unsafe fn formation(self) -> usize {
+    pub(crate) unsafe fn formation(self) -> u32 {
         read_usize(self.0 + tactics_fields::FORMATION)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_formation(self, v: usize) {
+    pub(crate) unsafe fn set_formation(self, v: u32) {
         write_usize(self.0 + tactics_fields::FORMATION, v)
     }
     /// `tactics_fields::POSITION_MARKS` (+0x188b). Name: inferred.
     #[inline(always)]
-    pub(crate) fn position_marks_addr(self) -> usize {
+    pub(crate) fn position_marks_addr(self) -> u32 {
         self.0 + tactics_fields::POSITION_MARKS
     }
 }
 
 impl Addr for TacticsFields {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -20546,12 +20546,12 @@ impl core::fmt::LowerHex for TacticsFields {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct TacticsRow(pub(crate) usize);
+pub(crate) struct TacticsRow(pub(crate) u32);
 
 #[allow(dead_code)]
 impl TacticsRow {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -20560,7 +20560,7 @@ impl TacticsRow {
     }
     /// `tactics_row::SELECTION` (+0x2). Name: read.
     #[inline(always)]
-    pub(crate) fn selection_addr(self) -> usize {
+    pub(crate) fn selection_addr(self) -> u32 {
         self.0 + tactics_row::SELECTION
     }
     /// `tactics_row::CAPTAIN` (+0x52). Name: read.
@@ -20592,19 +20592,19 @@ impl TacticsRow {
     }
     /// `tactics_row::SET_PIECE_TAKERS` (+0x5e). Name: verified.
     #[inline(always)]
-    pub(crate) fn set_piece_takers_addr(self) -> usize {
+    pub(crate) fn set_piece_takers_addr(self) -> u32 {
         self.0 + tactics_row::SET_PIECE_TAKERS
     }
     /// `tactics_row::SHOOTOUT_ORDER` (+0x86). Name: verified.
     #[inline(always)]
-    pub(crate) fn shootout_order_addr(self) -> usize {
+    pub(crate) fn shootout_order_addr(self) -> u32 {
         self.0 + tactics_row::SHOOTOUT_ORDER
     }
 }
 
 impl Addr for TacticsRow {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -20619,12 +20619,12 @@ impl core::fmt::LowerHex for TacticsRow {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct TallyRecord(pub(crate) usize);
+pub(crate) struct TallyRecord(pub(crate) u32);
 
 #[allow(dead_code)]
 impl TallyRecord {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -20633,14 +20633,14 @@ impl TallyRecord {
     }
     /// `tally_record::HOLDER_DATE` (+0x11). Name: read.
     #[inline(always)]
-    pub(crate) fn holder_date_addr(self) -> usize {
+    pub(crate) fn holder_date_addr(self) -> u32 {
         self.0 + tally_record::HOLDER_DATE
     }
 }
 
 impl Addr for TallyRecord {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -20655,12 +20655,12 @@ impl core::fmt::LowerHex for TallyRecord {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct TournamentSlot(pub(crate) usize);
+pub(crate) struct TournamentSlot(pub(crate) u32);
 
 #[allow(dead_code)]
 impl TournamentSlot {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -20678,7 +20678,7 @@ impl TournamentSlot {
     }
     /// `tournament_slot::START_DATE` (+0x4). Name: read.
     #[inline(always)]
-    pub(crate) fn start_date_addr(self) -> usize {
+    pub(crate) fn start_date_addr(self) -> u32 {
         self.0 + tournament_slot::START_DATE
     }
     /// `tournament_slot::KIND` (+0xc). Name: read.
@@ -20719,7 +20719,7 @@ impl TournamentSlot {
     }
     /// `tournament_slot::INVITED_CLUBS` (+0x15). Name: read.
     #[inline(always)]
-    pub(crate) fn invited_clubs_addr(self) -> usize {
+    pub(crate) fn invited_clubs_addr(self) -> u32 {
         self.0 + tournament_slot::INVITED_CLUBS
     }
     /// `tournament_slot::INVITE_PENDING` (+0x25). Name: read.
@@ -20733,16 +20733,16 @@ impl TournamentSlot {
     }
     /// `tournament_slot::IN_USE` (+0x29). Name: inferred.
     #[inline(always)]
-    pub(crate) unsafe fn in_use(self) -> usize {
+    pub(crate) unsafe fn in_use(self) -> u32 {
         read_usize(self.0 + tournament_slot::IN_USE)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_in_use(self, v: usize) {
+    pub(crate) unsafe fn set_in_use(self, v: u32) {
         write_usize(self.0 + tournament_slot::IN_USE, v)
     }
     /// `tournament_slot::NAME` (+0x31). Name: read.
     #[inline(always)]
-    pub(crate) fn name_addr(self) -> usize {
+    pub(crate) fn name_addr(self) -> u32 {
         self.0 + tournament_slot::NAME
     }
     /// `tournament_slot::SLOT_INDEX` (+0x64). Name: read.
@@ -20756,18 +20756,18 @@ impl TournamentSlot {
     }
     /// `tournament_slot::COMPETITION` (+0x65). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn competition(self) -> usize {
+    pub(crate) unsafe fn competition(self) -> u32 {
         read_usize(self.0 + tournament_slot::COMPETITION)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_competition(self, v: usize) {
+    pub(crate) unsafe fn set_competition(self, v: u32) {
         write_usize(self.0 + tournament_slot::COMPETITION, v)
     }
 }
 
 impl Addr for TournamentSlot {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -20782,12 +20782,12 @@ impl core::fmt::LowerHex for TournamentSlot {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct TransferFeeRecord(pub(crate) usize);
+pub(crate) struct TransferFeeRecord(pub(crate) u32);
 
 #[allow(dead_code)]
 impl TransferFeeRecord {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -20796,26 +20796,26 @@ impl TransferFeeRecord {
     }
     /// `transfer_fee_record::HOLDER` (+0x4). Name: read.
     #[inline(always)]
-    pub(crate) fn holder_addr(self) -> usize {
+    pub(crate) fn holder_addr(self) -> u32 {
         self.0 + transfer_fee_record::HOLDER
     }
     /// `transfer_fee_record::HOLDER_DATE` (+0x14). Name: read.
     #[inline(always)]
-    pub(crate) fn holder_date_addr(self) -> usize {
+    pub(crate) fn holder_date_addr(self) -> u32 {
         self.0 + transfer_fee_record::HOLDER_DATE
     }
     /// `transfer_fee_record::OTHER_CLUB_ID` (+0x1c). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn other_club_id(self) -> usize {
+    pub(crate) unsafe fn other_club_id(self) -> u32 {
         read_usize(self.0 + transfer_fee_record::OTHER_CLUB_ID)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_other_club_id(self, v: usize) {
+    pub(crate) unsafe fn set_other_club_id(self, v: u32) {
         write_usize(self.0 + transfer_fee_record::OTHER_CLUB_ID, v)
     }
     /// `transfer_fee_record::DATE` (+0x20). Name: read.
     #[inline(always)]
-    pub(crate) fn date_addr(self) -> usize {
+    pub(crate) fn date_addr(self) -> u32 {
         self.0 + transfer_fee_record::DATE
     }
     /// `transfer_fee_record::FLAG` (+0x28). Name: inferred.
@@ -20831,7 +20831,7 @@ impl TransferFeeRecord {
 
 impl Addr for TransferFeeRecord {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -20846,12 +20846,12 @@ impl core::fmt::LowerHex for TransferFeeRecord {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct TransferInterest(pub(crate) usize);
+pub(crate) struct TransferInterest(pub(crate) u32);
 
 #[allow(dead_code)]
 impl TransferInterest {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -20905,11 +20905,11 @@ impl TransferInterest {
     }
     /// `transfer_interest::VALUE` (+0x11). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn value(self) -> usize {
+    pub(crate) unsafe fn value(self) -> u32 {
         read_usize(self.0 + transfer_interest::VALUE)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_value(self, v: usize) {
+    pub(crate) unsafe fn set_value(self, v: u32) {
         write_usize(self.0 + transfer_interest::VALUE, v)
     }
     /// `transfer_interest::RATING` (+0x15). Name: read.
@@ -20925,7 +20925,7 @@ impl TransferInterest {
 
 impl Addr for TransferInterest {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -20940,12 +20940,12 @@ impl core::fmt::LowerHex for TransferInterest {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct TransferRules(pub(crate) usize);
+pub(crate) struct TransferRules(pub(crate) u32);
 
 #[allow(dead_code)]
 impl TransferRules {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -20954,20 +20954,20 @@ impl TransferRules {
     }
     /// `transfer_rules::NATION_ID` (+0xa). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn nation_id(self) -> usize {
+    pub(crate) unsafe fn nation_id(self) -> u32 {
         read_usize(self.0 + transfer_rules::NATION_ID)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_nation_id(self, v: usize) {
+    pub(crate) unsafe fn set_nation_id(self, v: u32) {
         write_usize(self.0 + transfer_rules::NATION_ID, v)
     }
     /// `transfer_rules::CONTINENT_ID` (+0xe). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn continent_id(self) -> usize {
+    pub(crate) unsafe fn continent_id(self) -> u32 {
         read_usize(self.0 + transfer_rules::CONTINENT_ID)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_continent_id(self, v: usize) {
+    pub(crate) unsafe fn set_continent_id(self, v: u32) {
         write_usize(self.0 + transfer_rules::CONTINENT_ID, v)
     }
     /// `transfer_rules::SCOPE` (+0x12). Name: inferred.
@@ -21010,7 +21010,7 @@ impl TransferRules {
 
 impl Addr for TransferRules {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -21025,12 +21025,12 @@ impl core::fmt::LowerHex for TransferRules {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct TransferWindow(pub(crate) usize);
+pub(crate) struct TransferWindow(pub(crate) u32);
 
 #[allow(dead_code)]
 impl TransferWindow {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -21059,7 +21059,7 @@ impl TransferWindow {
 
 impl Addr for TransferWindow {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -21074,12 +21074,12 @@ impl core::fmt::LowerHex for TransferWindow {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct UndoSlot(pub(crate) usize);
+pub(crate) struct UndoSlot(pub(crate) u32);
 
 #[allow(dead_code)]
 impl UndoSlot {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -21097,11 +21097,11 @@ impl UndoSlot {
     }
     /// `undo_slot::TEAM` (+0x4). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn team(self) -> usize {
+    pub(crate) unsafe fn team(self) -> u32 {
         read_usize(self.0 + undo_slot::TEAM)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_team(self, v: usize) {
+    pub(crate) unsafe fn set_team(self, v: u32) {
         write_usize(self.0 + undo_slot::TEAM, v)
     }
     /// `undo_slot::IN_USE` (+0x8). Name: read.
@@ -21115,14 +21115,14 @@ impl UndoSlot {
     }
     /// `undo_slot::INSTRUCTIONS` (+0xc). Name: read.
     #[inline(always)]
-    pub(crate) fn instructions_addr(self) -> usize {
+    pub(crate) fn instructions_addr(self) -> u32 {
         self.0 + undo_slot::INSTRUCTIONS
     }
 }
 
 impl Addr for UndoSlot {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -21137,12 +21137,12 @@ impl core::fmt::LowerHex for UndoSlot {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct WorkPermit(pub(crate) usize);
+pub(crate) struct WorkPermit(pub(crate) u32);
 
 #[allow(dead_code)]
 impl WorkPermit {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -21178,18 +21178,18 @@ impl WorkPermit {
     }
     /// `work_permit::NATION_ID` (+0xa). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn nation_id(self) -> usize {
+    pub(crate) unsafe fn nation_id(self) -> u32 {
         read_usize(self.0 + work_permit::NATION_ID)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_nation_id(self, v: usize) {
+    pub(crate) unsafe fn set_nation_id(self, v: u32) {
         write_usize(self.0 + work_permit::NATION_ID, v)
     }
 }
 
 impl Addr for WorkPermit {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -21204,12 +21204,12 @@ impl core::fmt::LowerHex for WorkPermit {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct CmDate(pub(crate) usize);
+pub(crate) struct CmDate(pub(crate) u32);
 
 #[allow(dead_code)]
 impl CmDate {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -21227,18 +21227,18 @@ impl CmDate {
     }
     /// `cm_date::LEAP_YEAR` (+0x4). Name: community.
     #[inline(always)]
-    pub(crate) unsafe fn leap_year(self) -> usize {
+    pub(crate) unsafe fn leap_year(self) -> u32 {
         read_usize(self.0 + cm_date::LEAP_YEAR)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_leap_year(self, v: usize) {
+    pub(crate) unsafe fn set_leap_year(self, v: u32) {
         write_usize(self.0 + cm_date::LEAP_YEAR, v)
     }
 }
 
 impl Addr for CmDate {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -21253,12 +21253,12 @@ impl core::fmt::LowerHex for CmDate {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct AfricanNations(pub(crate) usize);
+pub(crate) struct AfricanNations(pub(crate) u32);
 
 #[allow(dead_code)]
 impl AfricanNations {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -21267,11 +21267,11 @@ impl AfricanNations {
     }
     /// `african_nations::DRAWN_CLUBS` (+0xee). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn drawn_clubs(self) -> usize {
+    pub(crate) unsafe fn drawn_clubs(self) -> u32 {
         read_usize(self.0 + african_nations::DRAWN_CLUBS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_drawn_clubs(self, v: usize) {
+    pub(crate) unsafe fn set_drawn_clubs(self, v: u32) {
         write_usize(self.0 + african_nations::DRAWN_CLUBS, v)
     }
     /// `african_nations::DRAWN_CLUB_COUNT` (+0xf2). Name: read.
@@ -21287,7 +21287,7 @@ impl AfricanNations {
 
 impl Addr for AfricanNations {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -21302,12 +21302,12 @@ impl core::fmt::LowerHex for AfricanNations {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct AwolFields(pub(crate) usize);
+pub(crate) struct AwolFields(pub(crate) u32);
 
 #[allow(dead_code)]
 impl AwolFields {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -21316,18 +21316,18 @@ impl AwolFields {
     }
     /// `awol_fields::PERSON_FLAGS` (+0xc). Name: inferred.
     #[inline(always)]
-    pub(crate) unsafe fn person_flags(self) -> usize {
+    pub(crate) unsafe fn person_flags(self) -> u32 {
         read_usize(self.0 + awol_fields::PERSON_FLAGS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_person_flags(self, v: usize) {
+    pub(crate) unsafe fn set_person_flags(self, v: u32) {
         write_usize(self.0 + awol_fields::PERSON_FLAGS, v)
     }
 }
 
 impl Addr for AwolFields {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -21342,12 +21342,12 @@ impl core::fmt::LowerHex for AwolFields {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct CompHistoryRow(pub(crate) usize);
+pub(crate) struct CompHistoryRow(pub(crate) u32);
 
 #[allow(dead_code)]
 impl CompHistoryRow {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -21356,45 +21356,45 @@ impl CompHistoryRow {
     }
     /// `comp_history_row::CHAMPION` (+0xa). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn champion(self) -> usize {
+    pub(crate) unsafe fn champion(self) -> u32 {
         read_usize(self.0 + comp_history_row::CHAMPION)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_champion(self, v: usize) {
+    pub(crate) unsafe fn set_champion(self, v: u32) {
         write_usize(self.0 + comp_history_row::CHAMPION, v)
     }
     /// `comp_history_row::RUNNER_UP` (+0xe). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn runner_up(self) -> usize {
+    pub(crate) unsafe fn runner_up(self) -> u32 {
         read_usize(self.0 + comp_history_row::RUNNER_UP)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_runner_up(self, v: usize) {
+    pub(crate) unsafe fn set_runner_up(self, v: u32) {
         write_usize(self.0 + comp_history_row::RUNNER_UP, v)
     }
     /// `comp_history_row::THIRD_PLACE` (+0x12). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn third_place(self) -> usize {
+    pub(crate) unsafe fn third_place(self) -> u32 {
         read_usize(self.0 + comp_history_row::THIRD_PLACE)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_third_place(self, v: usize) {
+    pub(crate) unsafe fn set_third_place(self, v: u32) {
         write_usize(self.0 + comp_history_row::THIRD_PLACE, v)
     }
     /// `comp_history_row::HOST` (+0x16). Name: inferred.
     #[inline(always)]
-    pub(crate) unsafe fn host(self) -> usize {
+    pub(crate) unsafe fn host(self) -> u32 {
         read_usize(self.0 + comp_history_row::HOST)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_host(self, v: usize) {
+    pub(crate) unsafe fn set_host(self, v: u32) {
         write_usize(self.0 + comp_history_row::HOST, v)
     }
 }
 
 impl Addr for CompHistoryRow {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -21409,12 +21409,12 @@ impl core::fmt::LowerHex for CompHistoryRow {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct ConMercCup(pub(crate) usize);
+pub(crate) struct ConMercCup(pub(crate) u32);
 
 #[allow(dead_code)]
 impl ConMercCup {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -21423,27 +21423,27 @@ impl ConMercCup {
     }
     /// `con_merc_cup::DRAWN_CLUBS` (+0xee). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn drawn_clubs(self) -> usize {
+    pub(crate) unsafe fn drawn_clubs(self) -> u32 {
         read_usize(self.0 + con_merc_cup::DRAWN_CLUBS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_drawn_clubs(self, v: usize) {
+    pub(crate) unsafe fn set_drawn_clubs(self, v: u32) {
         write_usize(self.0 + con_merc_cup::DRAWN_CLUBS, v)
     }
     /// `con_merc_cup::DRAWN_CLUB_COUNT` (+0xf2). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn drawn_club_count(self) -> usize {
+    pub(crate) unsafe fn drawn_club_count(self) -> u32 {
         read_usize(self.0 + con_merc_cup::DRAWN_CLUB_COUNT)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_drawn_club_count(self, v: usize) {
+    pub(crate) unsafe fn set_drawn_club_count(self, v: u32) {
         write_usize(self.0 + con_merc_cup::DRAWN_CLUB_COUNT, v)
     }
 }
 
 impl Addr for ConMercCup {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -21458,12 +21458,12 @@ impl core::fmt::LowerHex for ConMercCup {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct ConmebolLiber(pub(crate) usize);
+pub(crate) struct ConmebolLiber(pub(crate) u32);
 
 #[allow(dead_code)]
 impl ConmebolLiber {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -21472,11 +21472,11 @@ impl ConmebolLiber {
     }
     /// `conmebol_liber::DRAWN_CLUBS` (+0xee). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn drawn_clubs(self) -> usize {
+    pub(crate) unsafe fn drawn_clubs(self) -> u32 {
         read_usize(self.0 + conmebol_liber::DRAWN_CLUBS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_drawn_clubs(self, v: usize) {
+    pub(crate) unsafe fn set_drawn_clubs(self, v: u32) {
         write_usize(self.0 + conmebol_liber::DRAWN_CLUBS, v)
     }
     /// `conmebol_liber::DRAWN_CLUB_COUNT` (+0xf2). Name: inferred.
@@ -21492,7 +21492,7 @@ impl ConmebolLiber {
 
 impl Addr for ConmebolLiber {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -21507,12 +21507,12 @@ impl core::fmt::LowerHex for ConmebolLiber {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct ConmebolMerc(pub(crate) usize);
+pub(crate) struct ConmebolMerc(pub(crate) u32);
 
 #[allow(dead_code)]
 impl ConmebolMerc {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -21521,11 +21521,11 @@ impl ConmebolMerc {
     }
     /// `conmebol_merc::DRAWN_CLUBS` (+0xee). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn drawn_clubs(self) -> usize {
+    pub(crate) unsafe fn drawn_clubs(self) -> u32 {
         read_usize(self.0 + conmebol_merc::DRAWN_CLUBS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_drawn_clubs(self, v: usize) {
+    pub(crate) unsafe fn set_drawn_clubs(self, v: u32) {
         write_usize(self.0 + conmebol_merc::DRAWN_CLUBS, v)
     }
     /// `conmebol_merc::DRAWN_CLUB_COUNT` (+0xf2). Name: inferred.
@@ -21541,7 +21541,7 @@ impl ConmebolMerc {
 
 impl Addr for ConmebolMerc {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -21556,12 +21556,12 @@ impl core::fmt::LowerHex for ConmebolMerc {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct ConmebolSeeding(pub(crate) usize);
+pub(crate) struct ConmebolSeeding(pub(crate) u32);
 
 #[allow(dead_code)]
 impl ConmebolSeeding {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -21599,7 +21599,7 @@ impl ConmebolSeeding {
 
 impl Addr for ConmebolSeeding {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -21614,12 +21614,12 @@ impl core::fmt::LowerHex for ConmebolSeeding {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct EuroChampQual(pub(crate) usize);
+pub(crate) struct EuroChampQual(pub(crate) u32);
 
 #[allow(dead_code)]
 impl EuroChampQual {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -21637,18 +21637,18 @@ impl EuroChampQual {
     }
     /// `euro_champ_qual::DRAWN_TEAMS` (+0xf7). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn drawn_teams(self) -> usize {
+    pub(crate) unsafe fn drawn_teams(self) -> u32 {
         read_usize(self.0 + euro_champ_qual::DRAWN_TEAMS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_drawn_teams(self, v: usize) {
+    pub(crate) unsafe fn set_drawn_teams(self, v: u32) {
         write_usize(self.0 + euro_champ_qual::DRAWN_TEAMS, v)
     }
 }
 
 impl Addr for EuroChampQual {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -21663,12 +21663,12 @@ impl core::fmt::LowerHex for EuroChampQual {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct FormationFields(pub(crate) usize);
+pub(crate) struct FormationFields(pub(crate) u32);
 
 #[allow(dead_code)]
 impl FormationFields {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -21677,7 +21677,7 @@ impl FormationFields {
     }
     /// `formation_fields::SIZE` (+0x18e3). Name: read.
     #[inline(always)]
-    pub(crate) fn size_addr(self) -> usize {
+    pub(crate) fn size_addr(self) -> u32 {
         self.0 + formation_fields::SIZE
     }
     /// `formation_fields::PASSWORD` (+0x33). Name: verified.
@@ -21691,12 +21691,12 @@ impl FormationFields {
     }
     /// `formation_fields::CREATOR` (+0x65). Name: verified.
     #[inline(always)]
-    pub(crate) fn creator_addr(self) -> usize {
+    pub(crate) fn creator_addr(self) -> u32 {
         self.0 + formation_fields::CREATOR
     }
     /// `formation_fields::SLOT_CELLS` (+0x12d). Name: read.
     #[inline(always)]
-    pub(crate) fn slot_cells_addr(self) -> usize {
+    pub(crate) fn slot_cells_addr(self) -> u32 {
         self.0 + formation_fields::SLOT_CELLS
     }
     /// `formation_fields::DISPLAY_ORDER` (+0x143). Name: verified.
@@ -21710,7 +21710,7 @@ impl FormationFields {
     }
     /// `formation_fields::EXTRA_SLOT_CELLS` (+0x14e). Name: verified.
     #[inline(always)]
-    pub(crate) fn extra_slot_cells_addr(self) -> usize {
+    pub(crate) fn extra_slot_cells_addr(self) -> u32 {
         self.0 + formation_fields::EXTRA_SLOT_CELLS
     }
     /// `formation_fields::SLOT_COORDINATES` (+0x164). Name: verified.
@@ -21733,17 +21733,17 @@ impl FormationFields {
     }
     /// `formation_fields::MARKING_TYPES` (+0x5b4). Name: read.
     #[inline(always)]
-    pub(crate) fn marking_types_addr(self) -> usize {
+    pub(crate) fn marking_types_addr(self) -> u32 {
         self.0 + formation_fields::MARKING_TYPES
     }
     /// `formation_fields::DESIGNATED_PEOPLE` (+0x5bf). Name: read.
     #[inline(always)]
-    pub(crate) fn designated_people_addr(self) -> usize {
+    pub(crate) fn designated_people_addr(self) -> u32 {
         self.0 + formation_fields::DESIGNATED_PEOPLE
     }
     /// `formation_fields::POSITION_LOOKUP` (+0x5eb). Name: read.
     #[inline(always)]
-    pub(crate) fn position_lookup_addr(self) -> usize {
+    pub(crate) fn position_lookup_addr(self) -> u32 {
         self.0 + formation_fields::POSITION_LOOKUP
     }
     /// `formation_fields::FORMATION_MASK` (+0x187b). Name: read.
@@ -21775,14 +21775,14 @@ impl FormationFields {
     }
     /// `formation_fields::PLAYER_INSTRUCTIONS` (+0x188b). Name: read.
     #[inline(always)]
-    pub(crate) fn player_instructions_addr(self) -> usize {
+    pub(crate) fn player_instructions_addr(self) -> u32 {
         self.0 + formation_fields::PLAYER_INSTRUCTIONS
     }
 }
 
 impl Addr for FormationFields {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -21797,12 +21797,12 @@ impl core::fmt::LowerHex for FormationFields {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct Goldcup(pub(crate) usize);
+pub(crate) struct Goldcup(pub(crate) u32);
 
 #[allow(dead_code)]
 impl Goldcup {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -21811,27 +21811,27 @@ impl Goldcup {
     }
     /// `goldcup::DRAWN_CLUBS` (+0xee). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn drawn_clubs(self) -> usize {
+    pub(crate) unsafe fn drawn_clubs(self) -> u32 {
         read_usize(self.0 + goldcup::DRAWN_CLUBS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_drawn_clubs(self, v: usize) {
+    pub(crate) unsafe fn set_drawn_clubs(self, v: u32) {
         write_usize(self.0 + goldcup::DRAWN_CLUBS, v)
     }
     /// `goldcup::DRAWN_CLUB_COUNT` (+0xf2). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn drawn_club_count(self) -> usize {
+    pub(crate) unsafe fn drawn_club_count(self) -> u32 {
         read_usize(self.0 + goldcup::DRAWN_CLUB_COUNT)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_drawn_club_count(self, v: usize) {
+    pub(crate) unsafe fn set_drawn_club_count(self, v: u32) {
         write_usize(self.0 + goldcup::DRAWN_CLUB_COUNT, v)
     }
 }
 
 impl Addr for Goldcup {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -21846,12 +21846,12 @@ impl core::fmt::LowerHex for Goldcup {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct GridCell(pub(crate) usize);
+pub(crate) struct GridCell(pub(crate) u32);
 
 #[allow(dead_code)]
 impl GridCell {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -21860,7 +21860,7 @@ impl GridCell {
     }
     /// `grid_cell::OCCUPANTS` (+0x0). Name: read.
     #[inline(always)]
-    pub(crate) fn occupants_addr(self) -> usize {
+    pub(crate) fn occupants_addr(self) -> u32 {
         self.0 + grid_cell::OCCUPANTS
     }
     /// `grid_cell::OCCUPANT_COUNT` (+0x58). Name: read.
@@ -21876,7 +21876,7 @@ impl GridCell {
 
 impl Addr for GridCell {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -21891,12 +21891,12 @@ impl core::fmt::LowerHex for GridCell {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct MatchIncident(pub(crate) usize);
+pub(crate) struct MatchIncident(pub(crate) u32);
 
 #[allow(dead_code)]
 impl MatchIncident {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -21905,11 +21905,11 @@ impl MatchIncident {
     }
     /// `match_incident::CLUB_ID` (+0x4). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn club_id(self) -> usize {
+    pub(crate) unsafe fn club_id(self) -> u32 {
         read_usize(self.0 + match_incident::CLUB_ID)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_club_id(self, v: usize) {
+    pub(crate) unsafe fn set_club_id(self, v: u32) {
         write_usize(self.0 + match_incident::CLUB_ID, v)
     }
     /// `match_incident::SIDE` (+0xd). Name: read.
@@ -21961,7 +21961,7 @@ impl MatchIncident {
 
 impl Addr for MatchIncident {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -21976,12 +21976,12 @@ impl core::fmt::LowerHex for MatchIncident {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct NationClubBucket(pub(crate) usize);
+pub(crate) struct NationClubBucket(pub(crate) u32);
 
 #[allow(dead_code)]
 impl NationClubBucket {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -22010,7 +22010,7 @@ impl NationClubBucket {
 
 impl Addr for NationClubBucket {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -22025,12 +22025,12 @@ impl core::fmt::LowerHex for NationClubBucket {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct NationNameIndex(pub(crate) usize);
+pub(crate) struct NationNameIndex(pub(crate) u32);
 
 #[allow(dead_code)]
 impl NationNameIndex {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -22122,7 +22122,7 @@ impl NationNameIndex {
 
 impl Addr for NationNameIndex {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -22137,12 +22137,12 @@ impl core::fmt::LowerHex for NationNameIndex {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct OceaniaClubChamp(pub(crate) usize);
+pub(crate) struct OceaniaClubChamp(pub(crate) u32);
 
 #[allow(dead_code)]
 impl OceaniaClubChamp {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -22151,27 +22151,27 @@ impl OceaniaClubChamp {
     }
     /// `oceania_club_champ::DRAWN_CLUBS` (+0xee). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn drawn_clubs(self) -> usize {
+    pub(crate) unsafe fn drawn_clubs(self) -> u32 {
         read_usize(self.0 + oceania_club_champ::DRAWN_CLUBS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_drawn_clubs(self, v: usize) {
+    pub(crate) unsafe fn set_drawn_clubs(self, v: u32) {
         write_usize(self.0 + oceania_club_champ::DRAWN_CLUBS, v)
     }
     /// `oceania_club_champ::DRAWN_CLUB_COUNT` (+0xf2). Name: inferred.
     #[inline(always)]
-    pub(crate) unsafe fn drawn_club_count(self) -> usize {
+    pub(crate) unsafe fn drawn_club_count(self) -> u32 {
         read_usize(self.0 + oceania_club_champ::DRAWN_CLUB_COUNT)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_drawn_club_count(self, v: usize) {
+    pub(crate) unsafe fn set_drawn_club_count(self, v: u32) {
         write_usize(self.0 + oceania_club_champ::DRAWN_CLUB_COUNT, v)
     }
 }
 
 impl Addr for OceaniaClubChamp {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -22186,12 +22186,12 @@ impl core::fmt::LowerHex for OceaniaClubChamp {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct UefaSeeding(pub(crate) usize);
+pub(crate) struct UefaSeeding(pub(crate) u32);
 
 #[allow(dead_code)]
 impl UefaSeeding {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -22236,14 +22236,14 @@ impl UefaSeeding {
     }
     /// `uefa_seeding::CUP_FINALS` (+0x440). Name: read.
     #[inline(always)]
-    pub(crate) fn cup_finals_addr(self) -> usize {
+    pub(crate) fn cup_finals_addr(self) -> u32 {
         self.0 + uefa_seeding::CUP_FINALS
     }
 }
 
 impl Addr for UefaSeeding {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -22258,12 +22258,12 @@ impl core::fmt::LowerHex for UefaSeeding {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct Names(pub(crate) usize);
+pub(crate) struct Names(pub(crate) u32);
 
 #[allow(dead_code)]
 impl Names {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -22272,11 +22272,11 @@ impl Names {
     }
     /// `names::ID` (+0x33). Name: verified.
     #[inline(always)]
-    pub(crate) unsafe fn id(self) -> usize {
+    pub(crate) unsafe fn id(self) -> u32 {
         read_usize(self.0 + names::ID)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_id(self, v: usize) {
+    pub(crate) unsafe fn set_id(self, v: u32) {
         write_usize(self.0 + names::ID, v)
     }
     /// `names::NATION` (+0x37). Name: verified.
@@ -22301,7 +22301,7 @@ impl Names {
 
 impl Addr for Names {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -22316,12 +22316,12 @@ impl core::fmt::LowerHex for Names {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct SideStats(pub(crate) usize);
+pub(crate) struct SideStats(pub(crate) u32);
 
 #[allow(dead_code)]
 impl SideStats {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -22330,7 +22330,7 @@ impl SideStats {
     }
     /// `side_stats::SIZE` (+0x36). Name: read.
     #[inline(always)]
-    pub(crate) fn size_addr(self) -> usize {
+    pub(crate) fn size_addr(self) -> u32 {
         self.0 + side_stats::SIZE
     }
     /// `side_stats::CAPTAIN` (+0x11). Name: read.
@@ -22344,29 +22344,29 @@ impl SideStats {
     }
     /// `side_stats::POSSESSION` (+0x12). Name: read.
     #[inline(always)]
-    pub(crate) fn possession_addr(self) -> usize {
+    pub(crate) fn possession_addr(self) -> u32 {
         self.0 + side_stats::POSSESSION
     }
     /// `side_stats::ZONE_3` (+0x17). Name: read.
     #[inline(always)]
-    pub(crate) fn zone_3_addr(self) -> usize {
+    pub(crate) fn zone_3_addr(self) -> u32 {
         self.0 + side_stats::ZONE_3
     }
     /// `side_stats::ZONE_2` (+0x1c). Name: read.
     #[inline(always)]
-    pub(crate) fn zone_2_addr(self) -> usize {
+    pub(crate) fn zone_2_addr(self) -> u32 {
         self.0 + side_stats::ZONE_2
     }
     /// `side_stats::ZONE_1` (+0x21). Name: read.
     #[inline(always)]
-    pub(crate) fn zone_1_addr(self) -> usize {
+    pub(crate) fn zone_1_addr(self) -> u32 {
         self.0 + side_stats::ZONE_1
     }
 }
 
 impl Addr for SideStats {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -22381,12 +22381,12 @@ impl core::fmt::LowerHex for SideStats {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct Display(pub(crate) usize);
+pub(crate) struct Display(pub(crate) u32);
 
 #[allow(dead_code)]
 impl Display {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -22404,11 +22404,11 @@ impl Display {
     }
     /// `display::ITEM_VALUE` (+0xba9a6). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn item_value(self) -> usize {
+    pub(crate) unsafe fn item_value(self) -> u32 {
         read_usize(self.0 + display::ITEM_VALUE)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_item_value(self, v: usize) {
+    pub(crate) unsafe fn set_item_value(self, v: u32) {
         write_usize(self.0 + display::ITEM_VALUE, v)
     }
     /// `display::FOCUS_FLAGS` (+0x12f4fe). Name: inferred.
@@ -22433,7 +22433,7 @@ impl Display {
 
 impl Addr for Display {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -22448,12 +22448,12 @@ impl core::fmt::LowerHex for Display {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct ScreenManager(pub(crate) usize);
+pub(crate) struct ScreenManager(pub(crate) u32);
 
 #[allow(dead_code)]
 impl ScreenManager {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -22498,14 +22498,14 @@ impl ScreenManager {
     }
     /// `screen_manager::LOCAL_DISPLAY` (+0x3844). Name: read.
     #[inline(always)]
-    pub(crate) fn local_display_addr(self) -> usize {
+    pub(crate) fn local_display_addr(self) -> u32 {
         self.0 + screen_manager::LOCAL_DISPLAY
     }
 }
 
 impl Addr for ScreenManager {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -22520,12 +22520,12 @@ impl core::fmt::LowerHex for ScreenManager {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct RecoveryNewsEntry(pub(crate) usize);
+pub(crate) struct RecoveryNewsEntry(pub(crate) u32);
 
 #[allow(dead_code)]
 impl RecoveryNewsEntry {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -22543,11 +22543,11 @@ impl RecoveryNewsEntry {
     }
     /// `recovery_news_entry::FULL_RETURN_DATE_LEAP_YEAR` (+0xc). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn full_return_date_leap_year(self) -> usize {
+    pub(crate) unsafe fn full_return_date_leap_year(self) -> u32 {
         read_usize(self.0 + recovery_news_entry::FULL_RETURN_DATE_LEAP_YEAR)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_full_return_date_leap_year(self, v: usize) {
+    pub(crate) unsafe fn set_full_return_date_leap_year(self, v: u32) {
         write_usize(self.0 + recovery_news_entry::FULL_RETURN_DATE_LEAP_YEAR, v)
     }
     /// `recovery_news_entry::PERSON_ID` (+0x10). Name: read.
@@ -22581,7 +22581,7 @@ impl RecoveryNewsEntry {
 
 impl Addr for RecoveryNewsEntry {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -22596,12 +22596,12 @@ impl core::fmt::LowerHex for RecoveryNewsEntry {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct TacticStats(pub(crate) usize);
+pub(crate) struct TacticStats(pub(crate) u32);
 
 #[allow(dead_code)]
 impl TacticStats {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -22702,7 +22702,7 @@ impl TacticStats {
 
 impl Addr for TacticStats {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -22717,12 +22717,12 @@ impl core::fmt::LowerHex for TacticStats {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct CallUpEntry(pub(crate) usize);
+pub(crate) struct CallUpEntry(pub(crate) u32);
 
 #[allow(dead_code)]
 impl CallUpEntry {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -22742,7 +22742,7 @@ impl CallUpEntry {
 
 impl Addr for CallUpEntry {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -22757,12 +22757,12 @@ impl core::fmt::LowerHex for CallUpEntry {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct HumanManagerRecord(pub(crate) usize);
+pub(crate) struct HumanManagerRecord(pub(crate) u32);
 
 #[allow(dead_code)]
 impl HumanManagerRecord {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -22843,7 +22843,7 @@ impl HumanManagerRecord {
     }
     /// `human_manager_record::SAVED_LINEUP` (+0x9b28). Name: verified.
     #[inline(always)]
-    pub(crate) fn saved_lineup_addr(self) -> usize {
+    pub(crate) fn saved_lineup_addr(self) -> u32 {
         self.0 + human_manager_record::SAVED_LINEUP
     }
     /// `human_manager_record::NICKNAMES` (+0xa6e3). Name: verified.
@@ -22868,7 +22868,7 @@ impl HumanManagerRecord {
 
 impl Addr for HumanManagerRecord {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -22883,12 +22883,12 @@ impl core::fmt::LowerHex for HumanManagerRecord {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct StaffHistory(pub(crate) usize);
+pub(crate) struct StaffHistory(pub(crate) u32);
 
 #[allow(dead_code)]
 impl StaffHistory {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -22926,7 +22926,7 @@ impl StaffHistory {
 
 impl Addr for StaffHistory {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -22941,12 +22941,12 @@ impl core::fmt::LowerHex for StaffHistory {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct Colour(pub(crate) usize);
+pub(crate) struct Colour(pub(crate) u32);
 
 #[allow(dead_code)]
 impl Colour {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -22984,7 +22984,7 @@ impl Colour {
 
 impl Addr for Colour {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -22999,12 +22999,12 @@ impl core::fmt::LowerHex for Colour {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct FixtureLegCheck(pub(crate) usize);
+pub(crate) struct FixtureLegCheck(pub(crate) u32);
 
 #[allow(dead_code)]
 impl FixtureLegCheck {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -23040,18 +23040,18 @@ impl FixtureLegCheck {
     }
     /// `fixture_leg_check::AWAY_CLUB_ID` (+0xb). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn away_club_id(self) -> usize {
+    pub(crate) unsafe fn away_club_id(self) -> u32 {
         read_usize(self.0 + fixture_leg_check::AWAY_CLUB_ID)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_away_club_id(self, v: usize) {
+    pub(crate) unsafe fn set_away_club_id(self, v: u32) {
         write_usize(self.0 + fixture_leg_check::AWAY_CLUB_ID, v)
     }
 }
 
 impl Addr for FixtureLegCheck {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -23066,12 +23066,12 @@ impl core::fmt::LowerHex for FixtureLegCheck {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct FixedFixture(pub(crate) usize);
+pub(crate) struct FixedFixture(pub(crate) u32);
 
 #[allow(dead_code)]
 impl FixedFixture {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -23080,18 +23080,18 @@ impl FixedFixture {
     }
     /// `fixed_fixture::AWAY_CLUB_ID` (+0xc). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn away_club_id(self) -> usize {
+    pub(crate) unsafe fn away_club_id(self) -> u32 {
         read_usize(self.0 + fixed_fixture::AWAY_CLUB_ID)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_away_club_id(self, v: usize) {
+    pub(crate) unsafe fn set_away_club_id(self, v: u32) {
         write_usize(self.0 + fixed_fixture::AWAY_CLUB_ID, v)
     }
 }
 
 impl Addr for FixedFixture {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -23106,12 +23106,12 @@ impl core::fmt::LowerHex for FixedFixture {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct H2hEntry(pub(crate) usize);
+pub(crate) struct H2hEntry(pub(crate) u32);
 
 #[allow(dead_code)]
 impl H2hEntry {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -23149,7 +23149,7 @@ impl H2hEntry {
 
 impl Addr for H2hEntry {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -23164,12 +23164,12 @@ impl core::fmt::LowerHex for H2hEntry {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct ScoutedMatchEntry(pub(crate) usize);
+pub(crate) struct ScoutedMatchEntry(pub(crate) u32);
 
 #[allow(dead_code)]
 impl ScoutedMatchEntry {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -23369,7 +23369,7 @@ impl ScoutedMatchEntry {
 
 impl Addr for ScoutedMatchEntry {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -23384,12 +23384,12 @@ impl core::fmt::LowerHex for ScoutedMatchEntry {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct ScoutedPlayerSlot(pub(crate) usize);
+pub(crate) struct ScoutedPlayerSlot(pub(crate) u32);
 
 #[allow(dead_code)]
 impl ScoutedPlayerSlot {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -23418,7 +23418,7 @@ impl ScoutedPlayerSlot {
 
 impl Addr for ScoutedPlayerSlot {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -23433,12 +23433,12 @@ impl core::fmt::LowerHex for ScoutedPlayerSlot {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct SearchResult(pub(crate) usize);
+pub(crate) struct SearchResult(pub(crate) u32);
 
 #[allow(dead_code)]
 impl SearchResult {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -23447,7 +23447,7 @@ impl SearchResult {
     }
     /// `search_result::LAST_UPDATE_DATE` (+0x18). Name: read.
     #[inline(always)]
-    pub(crate) fn last_update_date_addr(self) -> usize {
+    pub(crate) fn last_update_date_addr(self) -> u32 {
         self.0 + search_result::LAST_UPDATE_DATE
     }
     /// `search_result::FLAGS` (+0x20). Name: read.
@@ -23463,7 +23463,7 @@ impl SearchResult {
 
 impl Addr for SearchResult {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -23478,12 +23478,12 @@ impl core::fmt::LowerHex for SearchResult {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct AreaFields(pub(crate) usize);
+pub(crate) struct AreaFields(pub(crate) u32);
 
 #[allow(dead_code)]
 impl AreaFields {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -23501,49 +23501,49 @@ impl AreaFields {
     }
     /// `area_fields::COLUMN_STARTS` (+0x1c). Name: read.
     #[inline(always)]
-    pub(crate) fn column_starts_addr(self) -> usize {
+    pub(crate) fn column_starts_addr(self) -> u32 {
         self.0 + area_fields::COLUMN_STARTS
     }
     /// `area_fields::ROW_STARTS` (+0x94). Name: read.
     #[inline(always)]
-    pub(crate) fn row_starts_addr(self) -> usize {
+    pub(crate) fn row_starts_addr(self) -> u32 {
         self.0 + area_fields::ROW_STARTS
     }
     /// `area_fields::COLUMN_ENDS` (+0x10c). Name: read.
     #[inline(always)]
-    pub(crate) fn column_ends_addr(self) -> usize {
+    pub(crate) fn column_ends_addr(self) -> u32 {
         self.0 + area_fields::COLUMN_ENDS
     }
     /// `area_fields::ROW_ENDS` (+0x184). Name: read.
     #[inline(always)]
-    pub(crate) fn row_ends_addr(self) -> usize {
+    pub(crate) fn row_ends_addr(self) -> u32 {
         self.0 + area_fields::ROW_ENDS
     }
     /// `area_fields::SAVED_IMAGE` (+0x200). Name: verified.
     #[inline(always)]
-    pub(crate) unsafe fn saved_image(self) -> usize {
+    pub(crate) unsafe fn saved_image(self) -> u32 {
         read_usize(self.0 + area_fields::SAVED_IMAGE)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_saved_image(self, v: usize) {
+    pub(crate) unsafe fn set_saved_image(self, v: u32) {
         write_usize(self.0 + area_fields::SAVED_IMAGE, v)
     }
     /// `area_fields::AREAS` (+0x204). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn areas(self) -> usize {
+    pub(crate) unsafe fn areas(self) -> u32 {
         read_usize(self.0 + area_fields::AREAS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_areas(self, v: usize) {
+    pub(crate) unsafe fn set_areas(self, v: u32) {
         write_usize(self.0 + area_fields::AREAS, v)
     }
     /// `area_fields::ITEMS` (+0x208). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn items(self) -> usize {
+    pub(crate) unsafe fn items(self) -> u32 {
         read_usize(self.0 + area_fields::ITEMS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_items(self, v: usize) {
+    pub(crate) unsafe fn set_items(self, v: u32) {
         write_usize(self.0 + area_fields::ITEMS, v)
     }
     /// `area_fields::COLOUR` (+0x20c). Name: verified.
@@ -23566,7 +23566,7 @@ impl AreaFields {
     }
     /// `area_fields::ITEM_LIST` (+0x212). Name: verified.
     #[inline(always)]
-    pub(crate) fn item_list_addr(self) -> usize {
+    pub(crate) fn item_list_addr(self) -> u32 {
         self.0 + area_fields::ITEM_LIST
     }
     /// `area_fields::AREA_INDEX` (+0xb72). Name: read.
@@ -23654,7 +23654,7 @@ impl AreaFields {
 
 impl Addr for AreaFields {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -23669,12 +23669,12 @@ impl core::fmt::LowerHex for AreaFields {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct Guio(pub(crate) usize);
+pub(crate) struct Guio(pub(crate) u32);
 
 #[allow(dead_code)]
 impl Guio {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -23694,7 +23694,7 @@ impl Guio {
 
 impl Addr for Guio {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -23709,12 +23709,12 @@ impl core::fmt::LowerHex for Guio {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct UefaSeedingNation(pub(crate) usize);
+pub(crate) struct UefaSeedingNation(pub(crate) u32);
 
 #[allow(dead_code)]
 impl UefaSeedingNation {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -23770,7 +23770,7 @@ impl UefaSeedingNation {
 
 impl Addr for UefaSeedingNation {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -23785,12 +23785,12 @@ impl core::fmt::LowerHex for UefaSeedingNation {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct EuropeanClubEntry(pub(crate) usize);
+pub(crate) struct EuropeanClubEntry(pub(crate) u32);
 
 #[allow(dead_code)]
 impl EuropeanClubEntry {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -23810,7 +23810,7 @@ impl EuropeanClubEntry {
 
 impl Addr for EuropeanClubEntry {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -23825,12 +23825,12 @@ impl core::fmt::LowerHex for EuropeanClubEntry {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct TrainingManagerFields(pub(crate) usize);
+pub(crate) struct TrainingManagerFields(pub(crate) u32);
 
 #[allow(dead_code)]
 impl TrainingManagerFields {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -23839,25 +23839,25 @@ impl TrainingManagerFields {
     }
     /// `training_manager_fields::HUMAN_SCHEDULES` (+0x43d). Name: read.
     #[inline(always)]
-    pub(crate) fn human_schedules_addr(self) -> usize {
+    pub(crate) fn human_schedules_addr(self) -> u32 {
         self.0 + training_manager_fields::HUMAN_SCHEDULES
     }
     /// `training_manager_fields::PLAYER_ENTRIES` (+0x651d). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn player_entries(self) -> usize {
+    pub(crate) unsafe fn player_entries(self) -> u32 {
         read_usize(self.0 + training_manager_fields::PLAYER_ENTRIES)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_player_entries(self, v: usize) {
+    pub(crate) unsafe fn set_player_entries(self, v: u32) {
         write_usize(self.0 + training_manager_fields::PLAYER_ENTRIES, v)
     }
     /// `training_manager_fields::POSITION_TRAINING_ITEMS` (+0x6521). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn position_training_items(self) -> usize {
+    pub(crate) unsafe fn position_training_items(self) -> u32 {
         read_usize(self.0 + training_manager_fields::POSITION_TRAINING_ITEMS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_position_training_items(self, v: usize) {
+    pub(crate) unsafe fn set_position_training_items(self, v: u32) {
         write_usize(self.0 + training_manager_fields::POSITION_TRAINING_ITEMS, v)
     }
     /// `training_manager_fields::POSITION_TRAINING_COUNT` (+0x6525). Name: read.
@@ -23871,7 +23871,7 @@ impl TrainingManagerFields {
     }
     /// `training_manager_fields::COACH_ASSIGNMENTS` (+0x652d). Name: read.
     #[inline(always)]
-    pub(crate) fn coach_assignments_addr(self) -> usize {
+    pub(crate) fn coach_assignments_addr(self) -> u32 {
         self.0 + training_manager_fields::COACH_ASSIGNMENTS
     }
     /// `training_manager_fields::WEEK_COUNTER` (+0x688d). Name: read.
@@ -23887,7 +23887,7 @@ impl TrainingManagerFields {
 
 impl Addr for TrainingManagerFields {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -23902,12 +23902,12 @@ impl core::fmt::LowerHex for TrainingManagerFields {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct TrainingSchedule(pub(crate) usize);
+pub(crate) struct TrainingSchedule(pub(crate) u32);
 
 #[allow(dead_code)]
 impl TrainingSchedule {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -23927,7 +23927,7 @@ impl TrainingSchedule {
 
 impl Addr for TrainingSchedule {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -23942,12 +23942,12 @@ impl core::fmt::LowerHex for TrainingSchedule {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct StadiumVenue(pub(crate) usize);
+pub(crate) struct StadiumVenue(pub(crate) u32);
 
 #[allow(dead_code)]
 impl StadiumVenue {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -23956,18 +23956,18 @@ impl StadiumVenue {
     }
     /// `stadium_venue::STADIUM` (+0xc). Name: verified.
     #[inline(always)]
-    pub(crate) unsafe fn stadium(self) -> usize {
+    pub(crate) unsafe fn stadium(self) -> u32 {
         read_usize(self.0 + stadium_venue::STADIUM)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_stadium(self, v: usize) {
+    pub(crate) unsafe fn set_stadium(self, v: u32) {
         write_usize(self.0 + stadium_venue::STADIUM, v)
     }
 }
 
 impl Addr for StadiumVenue {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -23982,12 +23982,12 @@ impl core::fmt::LowerHex for StadiumVenue {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct WorldCupFields(pub(crate) usize);
+pub(crate) struct WorldCupFields(pub(crate) u32);
 
 #[allow(dead_code)]
 impl WorldCupFields {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -23996,11 +23996,11 @@ impl WorldCupFields {
     }
     /// `world_cup_fields::DRAW_SLOT_CLUB` (+0xee). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn draw_slot_club(self) -> usize {
+    pub(crate) unsafe fn draw_slot_club(self) -> u32 {
         read_usize(self.0 + world_cup_fields::DRAW_SLOT_CLUB)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_draw_slot_club(self, v: usize) {
+    pub(crate) unsafe fn set_draw_slot_club(self, v: u32) {
         write_usize(self.0 + world_cup_fields::DRAW_SLOT_CLUB, v)
     }
     /// `world_cup_fields::DRAW_SLOT_POT` (+0xf2). Name: read.
@@ -24034,7 +24034,7 @@ impl WorldCupFields {
 
 impl Addr for WorldCupFields {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -24049,12 +24049,12 @@ impl core::fmt::LowerHex for WorldCupFields {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct HumanManagerFields(pub(crate) usize);
+pub(crate) struct HumanManagerFields(pub(crate) u32);
 
 #[allow(dead_code)]
 impl HumanManagerFields {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -24083,7 +24083,7 @@ impl HumanManagerFields {
 
 impl Addr for HumanManagerFields {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -24098,12 +24098,12 @@ impl core::fmt::LowerHex for HumanManagerFields {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct AwolFitnessIncident(pub(crate) usize);
+pub(crate) struct AwolFitnessIncident(pub(crate) u32);
 
 #[allow(dead_code)]
 impl AwolFitnessIncident {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -24123,7 +24123,7 @@ impl AwolFitnessIncident {
 
 impl Addr for AwolFitnessIncident {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -24138,12 +24138,12 @@ impl core::fmt::LowerHex for AwolFitnessIncident {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct AwolMissedTraining(pub(crate) usize);
+pub(crate) struct AwolMissedTraining(pub(crate) u32);
 
 #[allow(dead_code)]
 impl AwolMissedTraining {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -24163,7 +24163,7 @@ impl AwolMissedTraining {
 
 impl Addr for AwolMissedTraining {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -24178,12 +24178,12 @@ impl core::fmt::LowerHex for AwolMissedTraining {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct DbIndexEntry(pub(crate) usize);
+pub(crate) struct DbIndexEntry(pub(crate) u32);
 
 #[allow(dead_code)]
 impl DbIndexEntry {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -24212,7 +24212,7 @@ impl DbIndexEntry {
 
 impl Addr for DbIndexEntry {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -24227,12 +24227,12 @@ impl core::fmt::LowerHex for DbIndexEntry {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct ZipHeader(pub(crate) usize);
+pub(crate) struct ZipHeader(pub(crate) u32);
 
 #[allow(dead_code)]
 impl ZipHeader {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -24241,14 +24241,14 @@ impl ZipHeader {
     }
     /// `zip_header::CENTRAL_DIRECTORY` (+0xc). Name: verified.
     #[inline(always)]
-    pub(crate) fn central_directory_addr(self) -> usize {
+    pub(crate) fn central_directory_addr(self) -> u32 {
         self.0 + zip_header::CENTRAL_DIRECTORY
     }
 }
 
 impl Addr for ZipHeader {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -24263,12 +24263,12 @@ impl core::fmt::LowerHex for ZipHeader {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct FileFindState(pub(crate) usize);
+pub(crate) struct FileFindState(pub(crate) u32);
 
 #[allow(dead_code)]
 impl FileFindState {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -24277,14 +24277,14 @@ impl FileFindState {
     }
     /// `file_find_state::FILE_NAME` (+0x10). Name: read.
     #[inline(always)]
-    pub(crate) fn file_name_addr(self) -> usize {
+    pub(crate) fn file_name_addr(self) -> u32 {
         self.0 + file_find_state::FILE_NAME
     }
 }
 
 impl Addr for FileFindState {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -24299,12 +24299,12 @@ impl core::fmt::LowerHex for FileFindState {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct Zfile(pub(crate) usize);
+pub(crate) struct Zfile(pub(crate) u32);
 
 #[allow(dead_code)]
 impl Zfile {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -24322,7 +24322,7 @@ impl Zfile {
     }
     /// `zfile::HEADER` (+0x19). Name: verified.
     #[inline(always)]
-    pub(crate) fn header_addr(self) -> usize {
+    pub(crate) fn header_addr(self) -> u32 {
         self.0 + zfile::HEADER
     }
     /// `zfile::READ_BUFFER` (+0x41705). Name: verified.
@@ -24347,7 +24347,7 @@ impl Zfile {
 
 impl Addr for Zfile {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -24362,12 +24362,12 @@ impl core::fmt::LowerHex for Zfile {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct ItaCupFields(pub(crate) usize);
+pub(crate) struct ItaCupFields(pub(crate) u32);
 
 #[allow(dead_code)]
 impl ItaCupFields {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -24376,27 +24376,27 @@ impl ItaCupFields {
     }
     /// `ita_cup_fields::ENTRANT_CLUBS` (+0xee). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn entrant_clubs(self) -> usize {
+    pub(crate) unsafe fn entrant_clubs(self) -> u32 {
         read_usize(self.0 + ita_cup_fields::ENTRANT_CLUBS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_entrant_clubs(self, v: usize) {
+    pub(crate) unsafe fn set_entrant_clubs(self, v: u32) {
         write_usize(self.0 + ita_cup_fields::ENTRANT_CLUBS, v)
     }
     /// `ita_cup_fields::ENTRANT_CLUB_COUNT` (+0xf2). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn entrant_club_count(self) -> usize {
+    pub(crate) unsafe fn entrant_club_count(self) -> u32 {
         read_usize(self.0 + ita_cup_fields::ENTRANT_CLUB_COUNT)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_entrant_club_count(self, v: usize) {
+    pub(crate) unsafe fn set_entrant_club_count(self, v: u32) {
         write_usize(self.0 + ita_cup_fields::ENTRANT_CLUB_COUNT, v)
     }
 }
 
 impl Addr for ItaCupFields {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -24411,12 +24411,12 @@ impl core::fmt::LowerHex for ItaCupFields {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct FifaRankingEntry(pub(crate) usize);
+pub(crate) struct FifaRankingEntry(pub(crate) u32);
 
 #[allow(dead_code)]
 impl FifaRankingEntry {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -24490,7 +24490,7 @@ impl FifaRankingEntry {
 
 impl Addr for FifaRankingEntry {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -24505,12 +24505,12 @@ impl core::fmt::LowerHex for FifaRankingEntry {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct FifaResultEntry(pub(crate) usize);
+pub(crate) struct FifaResultEntry(pub(crate) u32);
 
 #[allow(dead_code)]
 impl FifaResultEntry {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -24539,7 +24539,7 @@ impl FifaResultEntry {
 
 impl Addr for FifaResultEntry {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -24554,12 +24554,12 @@ impl core::fmt::LowerHex for FifaResultEntry {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct FifaRankingsFields(pub(crate) usize);
+pub(crate) struct FifaRankingsFields(pub(crate) u32);
 
 #[allow(dead_code)]
 impl FifaRankingsFields {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -24577,14 +24577,14 @@ impl FifaRankingsFields {
     }
     /// `fifa_rankings_fields::LAST_UPDATE_DATE` (+0x5). Name: read.
     #[inline(always)]
-    pub(crate) fn last_update_date_addr(self) -> usize {
+    pub(crate) fn last_update_date_addr(self) -> u32 {
         self.0 + fifa_rankings_fields::LAST_UPDATE_DATE
     }
 }
 
 impl Addr for FifaRankingsFields {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -24599,12 +24599,12 @@ impl core::fmt::LowerHex for FifaRankingsFields {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct ClubMatchRecord(pub(crate) usize);
+pub(crate) struct ClubMatchRecord(pub(crate) u32);
 
 #[allow(dead_code)]
 impl ClubMatchRecord {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -24696,7 +24696,7 @@ impl ClubMatchRecord {
 
 impl Addr for ClubMatchRecord {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -24711,12 +24711,12 @@ impl core::fmt::LowerHex for ClubMatchRecord {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct CrtFile(pub(crate) usize);
+pub(crate) struct CrtFile(pub(crate) u32);
 
 #[allow(dead_code)]
 impl CrtFile {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -24736,7 +24736,7 @@ impl CrtFile {
 
 impl Addr for CrtFile {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -24751,12 +24751,12 @@ impl core::fmt::LowerHex for CrtFile {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct EventVariant(pub(crate) usize);
+pub(crate) struct EventVariant(pub(crate) u32);
 
 #[allow(dead_code)]
 impl EventVariant {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -24765,27 +24765,27 @@ impl EventVariant {
     }
     /// `event_variant::LIVE_TEXT` (+0x108). Name: verified.
     #[inline(always)]
-    pub(crate) unsafe fn live_text(self) -> usize {
+    pub(crate) unsafe fn live_text(self) -> u32 {
         read_usize(self.0 + event_variant::LIVE_TEXT)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_live_text(self, v: usize) {
+    pub(crate) unsafe fn set_live_text(self, v: u32) {
         write_usize(self.0 + event_variant::LIVE_TEXT, v)
     }
     /// `event_variant::REPORT_TEXT` (+0x10c). Name: verified.
     #[inline(always)]
-    pub(crate) unsafe fn report_text(self) -> usize {
+    pub(crate) unsafe fn report_text(self) -> u32 {
         read_usize(self.0 + event_variant::REPORT_TEXT)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_report_text(self, v: usize) {
+    pub(crate) unsafe fn set_report_text(self, v: u32) {
         write_usize(self.0 + event_variant::REPORT_TEXT, v)
     }
 }
 
 impl Addr for EventVariant {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -24800,12 +24800,12 @@ impl core::fmt::LowerHex for EventVariant {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct CommentarySlot(pub(crate) usize);
+pub(crate) struct CommentarySlot(pub(crate) u32);
 
 #[allow(dead_code)]
 impl CommentarySlot {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -24861,7 +24861,7 @@ impl CommentarySlot {
 
 impl Addr for CommentarySlot {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -24876,12 +24876,12 @@ impl core::fmt::LowerHex for CommentarySlot {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct ItalianLeague(pub(crate) usize);
+pub(crate) struct ItalianLeague(pub(crate) u32);
 
 #[allow(dead_code)]
 impl ItalianLeague {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -24901,7 +24901,7 @@ impl ItalianLeague {
 
 impl Addr for ItalianLeague {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -24916,12 +24916,12 @@ impl core::fmt::LowerHex for ItalianLeague {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct Config(pub(crate) usize);
+pub(crate) struct Config(pub(crate) u32);
 
 #[allow(dead_code)]
 impl Config {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -24941,7 +24941,7 @@ impl Config {
 
 impl Addr for Config {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -24956,12 +24956,12 @@ impl core::fmt::LowerHex for Config {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct SaveSummary(pub(crate) usize);
+pub(crate) struct SaveSummary(pub(crate) u32);
 
 #[allow(dead_code)]
 impl SaveSummary {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -24970,7 +24970,7 @@ impl SaveSummary {
     }
     /// `save_summary::GAME_DATE` (+0xf64). Name: verified.
     #[inline(always)]
-    pub(crate) fn game_date_addr(self) -> usize {
+    pub(crate) fn game_date_addr(self) -> u32 {
         self.0 + save_summary::GAME_DATE
     }
     /// `save_summary::PLAY_TIME_TOTAL` (+0xf6c). Name: verified.
@@ -24986,7 +24986,7 @@ impl SaveSummary {
 
 impl Addr for SaveSummary {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -25001,12 +25001,12 @@ impl core::fmt::LowerHex for SaveSummary {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct HostEntry(pub(crate) usize);
+pub(crate) struct HostEntry(pub(crate) u32);
 
 #[allow(dead_code)]
 impl HostEntry {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -25042,11 +25042,11 @@ impl HostEntry {
     }
     /// `host_entry::CO_HOST` (+0xa). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn co_host(self) -> usize {
+    pub(crate) unsafe fn co_host(self) -> u32 {
         read_usize(self.0 + host_entry::CO_HOST)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_co_host(self, v: usize) {
+    pub(crate) unsafe fn set_co_host(self, v: u32) {
         write_usize(self.0 + host_entry::CO_HOST, v)
     }
     /// `host_entry::CHOSEN_BID` (+0x1e). Name: read.
@@ -25080,7 +25080,7 @@ impl HostEntry {
 
 impl Addr for HostEntry {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -25095,12 +25095,12 @@ impl core::fmt::LowerHex for HostEntry {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct AsiaClubChampFields(pub(crate) usize);
+pub(crate) struct AsiaClubChampFields(pub(crate) u32);
 
 #[allow(dead_code)]
 impl AsiaClubChampFields {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -25109,18 +25109,18 @@ impl AsiaClubChampFields {
     }
     /// `asia_club_champ_fields::QUALIFIED_CLUBS` (+0xb2). Name: verified.
     #[inline(always)]
-    pub(crate) unsafe fn qualified_clubs(self) -> usize {
+    pub(crate) unsafe fn qualified_clubs(self) -> u32 {
         read_usize(self.0 + asia_club_champ_fields::QUALIFIED_CLUBS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_qualified_clubs(self, v: usize) {
+    pub(crate) unsafe fn set_qualified_clubs(self, v: u32) {
         write_usize(self.0 + asia_club_champ_fields::QUALIFIED_CLUBS, v)
     }
 }
 
 impl Addr for AsiaClubChampFields {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -25135,12 +25135,12 @@ impl core::fmt::LowerHex for AsiaClubChampFields {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct CupTeamEntry(pub(crate) usize);
+pub(crate) struct CupTeamEntry(pub(crate) u32);
 
 #[allow(dead_code)]
 impl CupTeamEntry {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -25178,7 +25178,7 @@ impl CupTeamEntry {
 
 impl Addr for CupTeamEntry {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -25193,12 +25193,12 @@ impl core::fmt::LowerHex for CupTeamEntry {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct PendingBan(pub(crate) usize);
+pub(crate) struct PendingBan(pub(crate) u32);
 
 #[allow(dead_code)]
 impl PendingBan {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -25218,7 +25218,7 @@ impl PendingBan {
 
 impl Addr for PendingBan {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -25233,12 +25233,12 @@ impl core::fmt::LowerHex for PendingBan {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct MonthRatingsFields(pub(crate) usize);
+pub(crate) struct MonthRatingsFields(pub(crate) u32);
 
 #[allow(dead_code)]
 impl MonthRatingsFields {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -25267,7 +25267,7 @@ impl MonthRatingsFields {
 
 impl Addr for MonthRatingsFields {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -25282,12 +25282,12 @@ impl core::fmt::LowerHex for MonthRatingsFields {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct MonthAwardFields(pub(crate) usize);
+pub(crate) struct MonthAwardFields(pub(crate) u32);
 
 #[allow(dead_code)]
 impl MonthAwardFields {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -25334,7 +25334,7 @@ impl MonthAwardFields {
 
 impl Addr for MonthAwardFields {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -25349,12 +25349,12 @@ impl core::fmt::LowerHex for MonthAwardFields {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct AwardFields(pub(crate) usize);
+pub(crate) struct AwardFields(pub(crate) u32);
 
 #[allow(dead_code)]
 impl AwardFields {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -25381,18 +25381,18 @@ impl AwardFields {
     }
     /// `award_fields::FOR_PLAYERS` (+0x19). Name: verified.
     #[inline(always)]
-    pub(crate) unsafe fn for_players(self) -> usize {
+    pub(crate) unsafe fn for_players(self) -> u32 {
         read_usize(self.0 + award_fields::FOR_PLAYERS)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_for_players(self, v: usize) {
+    pub(crate) unsafe fn set_for_players(self, v: u32) {
         write_usize(self.0 + award_fields::FOR_PLAYERS, v)
     }
 }
 
 impl Addr for AwardFields {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -25407,12 +25407,12 @@ impl core::fmt::LowerHex for AwardFields {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct MonthRatingEntry(pub(crate) usize);
+pub(crate) struct MonthRatingEntry(pub(crate) u32);
 
 #[allow(dead_code)]
 impl MonthRatingEntry {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -25441,7 +25441,7 @@ impl MonthRatingEntry {
 
 impl Addr for MonthRatingEntry {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -25456,12 +25456,12 @@ impl core::fmt::LowerHex for MonthRatingEntry {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct Pundit(pub(crate) usize);
+pub(crate) struct Pundit(pub(crate) u32);
 
 #[allow(dead_code)]
 impl Pundit {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -25508,7 +25508,7 @@ impl Pundit {
 
 impl Addr for Pundit {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -25523,12 +25523,12 @@ impl core::fmt::LowerHex for Pundit {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct ClubHistoryFields(pub(crate) usize);
+pub(crate) struct ClubHistoryFields(pub(crate) u32);
 
 #[allow(dead_code)]
 impl ClubHistoryFields {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -25537,18 +25537,18 @@ impl ClubHistoryFields {
     }
     /// `club_history_fields::RECORD_COUNT` (+0xc). Name: verified.
     #[inline(always)]
-    pub(crate) unsafe fn record_count(self) -> usize {
+    pub(crate) unsafe fn record_count(self) -> u32 {
         read_usize(self.0 + club_history_fields::RECORD_COUNT)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_record_count(self, v: usize) {
+    pub(crate) unsafe fn set_record_count(self, v: u32) {
         write_usize(self.0 + club_history_fields::RECORD_COUNT, v)
     }
 }
 
 impl Addr for ClubHistoryFields {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -25563,12 +25563,12 @@ impl core::fmt::LowerHex for ClubHistoryFields {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct ScreenNode(pub(crate) usize);
+pub(crate) struct ScreenNode(pub(crate) u32);
 
 #[allow(dead_code)]
 impl ScreenNode {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -25577,18 +25577,18 @@ impl ScreenNode {
     }
     /// `screen_node::NEXT_NODE` (+0x1f8). Name: verified.
     #[inline(always)]
-    pub(crate) unsafe fn next_node(self) -> usize {
+    pub(crate) unsafe fn next_node(self) -> u32 {
         read_usize(self.0 + screen_node::NEXT_NODE)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_next_node(self, v: usize) {
+    pub(crate) unsafe fn set_next_node(self, v: u32) {
         write_usize(self.0 + screen_node::NEXT_NODE, v)
     }
 }
 
 impl Addr for ScreenNode {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -25603,12 +25603,12 @@ impl core::fmt::LowerHex for ScreenNode {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct Continent(pub(crate) usize);
+pub(crate) struct Continent(pub(crate) u32);
 
 #[allow(dead_code)]
 impl Continent {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -25617,14 +25617,14 @@ impl Continent {
     }
     /// `continent::ADJECTIVE` (+0x23). Name: verified.
     #[inline(always)]
-    pub(crate) fn adjective_addr(self) -> usize {
+    pub(crate) fn adjective_addr(self) -> u32 {
         self.0 + continent::ADJECTIVE
     }
 }
 
 impl Addr for Continent {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -25639,12 +25639,12 @@ impl core::fmt::LowerHex for Continent {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct SpaFirstFields(pub(crate) usize);
+pub(crate) struct SpaFirstFields(pub(crate) u32);
 
 #[allow(dead_code)]
 impl SpaFirstFields {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -25653,18 +25653,18 @@ impl SpaFirstFields {
     }
     /// `spa_first_fields::LOWER_DIVISION` (+0xee). Name: read.
     #[inline(always)]
-    pub(crate) unsafe fn lower_division(self) -> usize {
+    pub(crate) unsafe fn lower_division(self) -> u32 {
         read_usize(self.0 + spa_first_fields::LOWER_DIVISION)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_lower_division(self, v: usize) {
+    pub(crate) unsafe fn set_lower_division(self, v: u32) {
         write_usize(self.0 + spa_first_fields::LOWER_DIVISION, v)
     }
 }
 
 impl Addr for SpaFirstFields {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -25679,12 +25679,12 @@ impl core::fmt::LowerHex for SpaFirstFields {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct WcSouthAmericanLeagueFields(pub(crate) usize);
+pub(crate) struct WcSouthAmericanLeagueFields(pub(crate) u32);
 
 #[allow(dead_code)]
 impl WcSouthAmericanLeagueFields {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -25713,7 +25713,7 @@ impl WcSouthAmericanLeagueFields {
 
 impl Addr for WcSouthAmericanLeagueFields {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -25728,12 +25728,12 @@ impl core::fmt::LowerHex for WcSouthAmericanLeagueFields {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct WcOceaniaLeagueFields(pub(crate) usize);
+pub(crate) struct WcOceaniaLeagueFields(pub(crate) u32);
 
 #[allow(dead_code)]
 impl WcOceaniaLeagueFields {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -25753,7 +25753,7 @@ impl WcOceaniaLeagueFields {
 
 impl Addr for WcOceaniaLeagueFields {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }
@@ -25768,12 +25768,12 @@ impl core::fmt::LowerHex for WcOceaniaLeagueFields {
 #[repr(transparent)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) struct WeatherRegion(pub(crate) usize);
+pub(crate) struct WeatherRegion(pub(crate) u32);
 
 #[allow(dead_code)]
 impl WeatherRegion {
     #[inline(always)]
-    pub(crate) fn addr(self) -> usize {
+    pub(crate) fn addr(self) -> u32 {
         self.0
     }
     #[inline(always)]
@@ -25820,7 +25820,7 @@ impl WeatherRegion {
 
 impl Addr for WeatherRegion {
     #[inline(always)]
-    fn addr(self) -> usize {
+    fn addr(self) -> u32 {
         self.0
     }
 }

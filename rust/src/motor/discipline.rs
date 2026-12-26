@@ -6,8 +6,8 @@ use super::*;
 /// the nation of `time` (+0x53), in index order: bsearch (`exe::crt_bsearch` with 0x55e5f0, cdecl) by the key (−1, nation), which
 /// matches any person of the nation; then it walks back to the first equal item and forward to the last. 0 items if not
 /// found.
-pub(crate) unsafe fn nation_index_range(this: usize, team: Club) -> (usize, usize) {
-    let bsearch: unsafe extern "C" fn(*const u32, usize, i32, u32, usize) -> usize = core::mem::transmute(FN_CRT_BSEARCH);
+pub(crate) unsafe fn nation_index_range(this: u32, team: Club) -> (u32, u32) {
+    let bsearch: unsafe extern "C" fn(*const u32, u32, i32, u32, u32) -> u32 = core::mem::transmute(FN_CRT_BSEARCH as usize);
     let key = [u32::MAX, read_usize(team.nation().addr()) as u32];
     let base = read_usize(this + discipline_fields::NATION_INDEX);
     let mut e = bsearch(key.as_ptr(), base, read_i16(this + discipline_fields::NATION_INDEX_COUNT) as i32, 8, 0x55e5f0);
@@ -15,12 +15,12 @@ pub(crate) unsafe fn nation_index_range(this: usize, team: Club) -> (usize, usiz
         return (0, 0);
     }
     // the items equal the key by nation (+4): the key has −1 in the id
-    let same = |x: usize| read_usize(x + nation_index_item::NATION_ID) as u32 == key[1];
+    let same = |x: u32| read_usize(x + nation_index_item::NATION_ID) as u32 == key[1];
     while e > base && same(e - 8) {
         e -= 8;
     }
     let mut end = e;
-    while end <= base.wrapping_add((read_i16(this + discipline_fields::NATION_INDEX_COUNT) as i32 as usize).wrapping_mul(8)).wrapping_sub(8) && same(end) {
+    while end <= base.wrapping_add((read_i16(this + discipline_fields::NATION_INDEX_COUNT) as i32 as u32).wrapping_mul(8)).wrapping_sub(8) && same(end) {
         end += 8;
     }
     (e, end)
@@ -37,9 +37,9 @@ pub(crate) unsafe fn nation_index_range(this: usize, team: Club) -> (usize, usiz
 /// index) and, for each one, one match served under rule 0 (`exe::discipline_update_ban_progress` with 0 and 1). At the
 /// end the list is destroyed.
 /// Original: `Discipline::serve_international_bans` (0x557120, discipline.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn serve_international_bans(this: usize, team: usize) {
+pub(crate) unsafe extern "thiscall" fn serve_international_bans(this: u32, team: u32) {
     let mut l = [0u8; 14];
-    let list = Llist(l.as_mut_ptr() as usize);
+    let list = Llist(l.as_mut_ptr() as u32);
     exe::new_llist(list);
     let (ini, fim) = nation_index_range(this, Club(team));
     if ini != 0 {
@@ -63,9 +63,9 @@ pub(crate) unsafe extern "thiscall" fn serve_international_bans(this: usize, tea
 /// O plano do recurso: a entrada da pessoa no órgão da `regra` (`exe::rulingbody_find_or_add_discipline_entry` sem criar), a suspensão (20 bytes em
 /// [this+4]), os valores novos de +0 (jogos) ou +2 (dias) e se ela é solta.
 pub(crate) struct AppealPlan {
-    pub(crate) body: usize,
-    pub(crate) entry: usize,
-    pub(crate) suspensao: usize,
+    pub(crate) body: u32,
+    pub(crate) entry: u32,
+    pub(crate) suspensao: u32,
     pub(crate) games: u8,
     pub(crate) days: i16,
     pub(crate) solta: bool,
@@ -73,14 +73,14 @@ pub(crate) struct AppealPlan {
 
 /// Plan of a discipline appeal for person id under a rule: finds the entry and ban, computes reduced matches/days and
 /// whether the ban is lifted.
-pub(crate) unsafe fn appeal_plan(this: usize, id: u32, rule: u32, reduces: u32, minus_games: u32, minus_days: u32, new: u32, days_fixed: u32) -> AppealPlan {
-    let orgao = read_usize(read_usize(this).wrapping_add((rule as i8 as isize as usize).wrapping_mul(4)));
+pub(crate) unsafe fn appeal_plan(this: u32, id: u32, rule: u32, reduces: u32, minus_games: u32, minus_days: u32, new: u32, days_fixed: u32) -> AppealPlan {
+    let orgao = read_usize(read_usize(this).wrapping_add((rule as i8 as i32 as u32).wrapping_mul(4)));
     let entrada = exe::rulingbody_find_or_add_discipline_entry(orgao, id, 0);
     let mut r = AppealPlan { body: orgao, entry: entrada, suspensao: 0, games: 0, days: 0, solta: false };
     if entrada == 0 || read_i16(entrada + ruling_body_entry::BAN_INDEX) == -1 {
         return r;
     }
-    let s = read_usize(this + discipline_fields::BANS).wrapping_add((read_i16(entrada + ruling_body_entry::BAN_INDEX) as i32 as usize).wrapping_mul(20));
+    let s = read_usize(this + discipline_fields::BANS).wrapping_add((read_i16(entrada + ruling_body_entry::BAN_INDEX) as i32 as u32).wrapping_mul(20));
     r.suspensao = s;
     r.games = read_u8(s);
     r.days = read_i16(s + ban_record::DAYS);
@@ -126,7 +126,7 @@ pub(crate) unsafe fn appeal_plan(this: usize, id: u32, rule: u32, reduces: u32, 
 /// `days_fixed` ≠ −1 removes `minus_days` (down to 0: zero and release), otherwise `reduces` removes and releases at 0,
 /// otherwise releases. Release: `exe::discipline_release_ban` with the index.
 /// Original: `Discipline::apply_appeal_result` (0x557000, discipline.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn apply_appeal_result(this: usize, id: u32, rule: u32, reduces: u32, minus_games: u32, minus_days: u32, new: u32, days_fixed: u32, _x: u32) {
+pub(crate) unsafe extern "thiscall" fn apply_appeal_result(this: u32, id: u32, rule: u32, reduces: u32, minus_games: u32, minus_days: u32, new: u32, days_fixed: u32, _x: u32) {
     let r = appeal_plan(this, id, rule, reduces, minus_games, minus_days, new, days_fixed);
     if r.suspensao == 0 {
         return;
@@ -144,9 +144,9 @@ pub(crate) unsafe extern "thiscall" fn apply_appeal_result(this: usize, id: u32,
 }
 
 /// Rule (ruling body byte, 0xff none) of ban slot `vaga` in the person's 29-byte discipline record ([this+0x14]).
-pub(crate) unsafe fn ban_slot_rule(this: usize, person: usize, slot: u32) -> u8 {
+pub(crate) unsafe fn ban_slot_rule(this: u32, person: u32, slot: u32) -> u8 {
     let id = read_usize(person);
-    read_u8(read_usize(this + discipline_fields::PERSON_RECORDS) + id.wrapping_mul(29) + (slot as i8 as isize as usize).wrapping_mul(5))
+    read_u8(read_usize(this + discipline_fields::PERSON_RECORDS) + id.wrapping_mul(29) + (slot as i8 as i32 as u32).wrapping_mul(5))
 }
 
 /// Returns the text of the ban in the person's slot, from the ruling body of its rule; with no rule in the slot, 0.
@@ -156,7 +156,7 @@ pub(crate) unsafe fn ban_slot_rule(this: usize, person: usize, slot: u32) -> u8 
 /// text (`[[this] + 4 × rule]`, `exe::rulingbody_get_ban_text` with the person, the output and the size). Null person:
 /// skips the id check and faults reading the id from 0, as the original.
 /// Original: `Discipline::get_slot_text` (0x55d3c0, discipline.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn get_slot_text(this: usize, person: usize, slot: u32, out: usize, size: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn get_slot_text(this: u32, person: u32, slot: u32, out: u32, size: u32) -> u32 {
     if person != 0 && read_usize(person) as i32 >= read_usize(G_STAFF_COUNT) as i32 {
         return 0;
     }
@@ -164,22 +164,22 @@ pub(crate) unsafe extern "thiscall" fn get_slot_text(this: usize, person: usize,
     if rule == 0xff {
         return 0;
     }
-    exe::rulingbody_get_ban_text(read_usize(read_usize(this).wrapping_add((rule as i8 as isize as usize).wrapping_mul(4))), person, out, size)
+    exe::rulingbody_get_ban_text(read_usize(read_usize(this).wrapping_add((rule as i8 as i32 as u32).wrapping_mul(4))), person, out, size)
 }
 
 /// Ruling body of rule (signed byte): [[this] + 4 x rule].
-pub(crate) unsafe fn ruling_body_of_rule(this: usize, rule: u8) -> usize {
-    read_usize(read_usize(this).wrapping_add((rule as i8 as isize as usize).wrapping_mul(4)))
+pub(crate) unsafe fn ruling_body_of_rule(this: u32, rule: u8) -> u32 {
+    read_usize(read_usize(this).wrapping_add((rule as i8 as i32 as u32).wrapping_mul(4)))
 }
 
 /// Person id's 29-byte discipline record in [this+0x14] (4 slots of 5 bytes, history, stored ban count).
-pub(crate) unsafe fn discipline_record(this: usize, id: u32) -> usize {
-    read_usize(this + discipline_fields::PERSON_RECORDS).wrapping_add((id as usize).wrapping_mul(29))
+pub(crate) unsafe fn discipline_record(this: u32, id: u32) -> u32 {
+    read_usize(this + discipline_fields::PERSON_RECORDS).wrapping_add((id as u32).wrapping_mul(29))
 }
 
 /// Does the ruling body apply to the club (by nation +0x17, else continent +0x1b, else always)? A nation's body also
 /// covers the clubs of another nation that play in its divisions (a Canadian one in the MLS).
-pub(crate) unsafe fn ruling_body_covers_club(body: usize, club: Club) -> bool {
+pub(crate) unsafe fn ruling_body_covers_club(body: u32, club: Club) -> bool {
     let nation = read_usize(body + ruling_body::NATION_ID) as u32;
     if nation == 0xffff_ffff {
         let continent = read_usize(body + ruling_body::CONTINENT_ID) as u32;
@@ -195,7 +195,7 @@ pub(crate) unsafe fn ruling_body_covers_club(body: usize, club: Club) -> bool {
     if club.is_null() {
         return false;
     }
-    let is = |of: usize| of != 0 && read_u32(of) == nation;
+    let is = |of: u32| of != 0 && read_u32(of) == nation;
     if is(club.nation().addr()) {
         return true;
     }
@@ -222,7 +222,7 @@ mod ruling_body_coverage_tests {
         let mut divisions = [[0u8; 0x6b]; 2];
         let mut body = [0u8; ruling_body::CONTINENT_ID + 4];
         let mut team = [0u8; club::SIZE];
-        let at = |b: &mut [u8]| b.as_mut_ptr() as usize;
+        let at = |b: &mut [u8]| b.as_mut_ptr() as u32;
         unsafe {
             let countries = [at(&mut nations[0]), at(&mut nations[1])];
             let leagues = [at(&mut divisions[0]), at(&mut divisions[1])];
@@ -233,7 +233,7 @@ mod ruling_body_coverage_tests {
             let (b, c) = (at(&mut body), at(&mut team));
             write_u32(b + ruling_body::NATION_ID, 1);
             write_u32(b + ruling_body::CONTINENT_ID, u32::MAX);
-            let covers = |of: usize, league: usize| {
+            let covers = |of: u32, league: u32| {
                 write_usize(c + club::NATION, of);
                 write_usize(c + club::DIVISION, league);
                 ruling_body_covers_club(b, Club(c))
@@ -251,9 +251,9 @@ mod ruling_body_coverage_tests {
 
 /// Puts a held ban (an item of `discipline_fields::HELD_BANS`) back into its slot of the person's record; the item
 /// leaves the list, which frees it, and the count of held bans drops.
-pub(crate) unsafe fn put_held_ban_back(this: usize, id: u32, item: usize) {
+pub(crate) unsafe fn put_held_ban_back(this: u32, id: u32, item: u32) {
     let r = discipline_record(this, id);
-    let slot = r.wrapping_add((read_i8(item + held_ban::SLOT) as isize as usize).wrapping_mul(5));
+    let slot = r.wrapping_add((read_i8(item + held_ban::SLOT) as i32 as u32).wrapping_mul(5));
     write_u32(slot, read_u32(item + held_ban::SLOT_DATA));
     write_u8(slot + 4, read_u8(item + held_ban::SLOT_DATA + 4));
     exe::llist_remove(Llist(this + discipline_fields::HELD_BANS), item);
@@ -261,7 +261,7 @@ pub(crate) unsafe fn put_held_ban_back(this: usize, id: u32, item: usize) {
 }
 
 /// Releases the entry's ban (if +6 > -1) via release_ban with the original's dirty high bits.
-pub(crate) unsafe fn release_entry_ban(this: usize, id: u32, e: usize) {
+pub(crate) unsafe fn release_entry_ban(this: u32, id: u32, e: u32) {
     let i = read_i16(e + ruling_body_entry::BAN_INDEX);
     if i > -1 {
         exe::discipline_release_ban(this, id, (e as u32 & 0xffff_0000) | i as u16 as u32);
@@ -269,7 +269,7 @@ pub(crate) unsafe fn release_entry_ban(this: usize, id: u32, e: usize) {
 }
 
 /// Clears slot k of the person's discipline record (rule 0xff, index -1) and the entry (+0 = -1).
-pub(crate) unsafe fn clear_discipline_slot(this: usize, id: u32, k: usize, e: usize) {
+pub(crate) unsafe fn clear_discipline_slot(this: u32, id: u32, k: u32, e: u32) {
     let v = discipline_record(this, id).wrapping_add(k * 5);
     write_u8(v, 0xff);
     write_u32(v + ban_slot::VALUE, 0xffff_ffff);
@@ -292,8 +292,8 @@ pub(crate) unsafe fn clear_discipline_slot(this: usize, id: u32, k: usize, e: us
 /// capacity `discipline_fields::NATION_INDEX_CAPACITY`, count `discipline_fields::NATION_INDEX_COUNT`; grows by 20;
 /// qsort `0x55e5f0`). "Error" boxes (capacity at maximum, out of memory) via show_error_at.
 /// Original: `Discipline::add_ban` (0x556940, discipline.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn add_ban(this: usize, id: u32, ban: usize) {
-    for k in 0..4usize {
+pub(crate) unsafe extern "thiscall" fn add_ban(this: u32, id: u32, ban: u32) {
+    for k in 0..4u32 {
         let rule = read_u8(ban + ban_record::RULES + k);
         if rule == 0xff {
             continue;
@@ -301,7 +301,7 @@ pub(crate) unsafe extern "thiscall" fn add_ban(this: usize, id: u32, ban: usize)
         let e = ruling_body_entry(ruling_body_of_rule(this, rule), id);
         if e != 0 && read_i16(e + ruling_body_entry::BAN_INDEX) > -1 {
             covered!("cpo_11 suspension extended");
-            let s = read_usize(this + discipline_fields::BANS).wrapping_add((read_i16(e + ruling_body_entry::BAN_INDEX) as i32 as usize).wrapping_mul(20));
+            let s = read_usize(this + discipline_fields::BANS).wrapping_add((read_i16(e + ruling_body_entry::BAN_INDEX) as i32 as u32).wrapping_mul(20));
             let games = read_u8(s);
             let novos = read_u8(ban);
             if games != 0xff && novos != 0xff {
@@ -318,7 +318,7 @@ pub(crate) unsafe extern "thiscall" fn add_ban(this: usize, id: u32, ban: usize)
     let n = read_i16(this + discipline_fields::BAN_COUNT);
     let mut slot: i16 = -1;
     for i in 0..n.max(0) {
-        let s = read_usize(this + discipline_fields::BANS).wrapping_add(i as usize * 20);
+        let s = read_usize(this + discipline_fields::BANS).wrapping_add(i as u32 * 20);
         if read_u8(s) == 0xff && read_i16(s + ban_record::DAYS) == -1 {
             slot = i;
             exe::banrecord_operator_3d(s, ban);
@@ -330,7 +330,7 @@ pub(crate) unsafe extern "thiscall" fn add_ban(this: usize, id: u32, ban: usize)
         let cap = read_i16(this + discipline_fields::BAN_CAPACITY);
         if count < cap {
             write_u16(this + discipline_fields::BAN_COUNT, count.wrapping_add(1) as u16);
-            exe::banrecord_operator_3d(read_usize(this + discipline_fields::BANS).wrapping_add((count as i32 as usize).wrapping_mul(20)), ban);
+            exe::banrecord_operator_3d(read_usize(this + discipline_fields::BANS).wrapping_add((count as i32 as u32).wrapping_mul(20)), ban);
             slot = read_i16(this + discipline_fields::BAN_COUNT).wrapping_sub(1);
         } else {
             if cap >= 0x7d00 {
@@ -343,7 +343,7 @@ pub(crate) unsafe extern "thiscall" fn add_ban(this: usize, id: u32, ban: usize)
             let p = if read_usize(this + discipline_fields::BANS) == 0 {
                 exe::crt_malloc(size)
             } else {
-                let realloc: unsafe extern "C" fn(usize, u32) -> usize = core::mem::transmute(FN_CRT_REALLOC);
+                let realloc: unsafe extern "C" fn(u32, u32) -> u32 = core::mem::transmute(FN_CRT_REALLOC as usize);
                 realloc(read_usize(this + discipline_fields::BANS), size)
             };
             write_u32(this + discipline_fields::BANS, p as u32);
@@ -353,10 +353,10 @@ pub(crate) unsafe extern "thiscall" fn add_ban(this: usize, id: u32, ban: usize)
             }
             slot = read_i16(this + discipline_fields::BAN_COUNT);
             write_u16(this + discipline_fields::BAN_COUNT, slot.wrapping_add(1) as u16);
-            exe::banrecord_operator_3d(p.wrapping_add((slot as i32 as usize).wrapping_mul(20)), ban);
+            exe::banrecord_operator_3d(p.wrapping_add((slot as i32 as u32).wrapping_mul(20)), ban);
             let mut i = read_i16(this + discipline_fields::BAN_COUNT);
             while i < read_i16(this + discipline_fields::BAN_CAPACITY) {
-                let s = read_usize(this + discipline_fields::BANS).wrapping_add((i as i32 as usize).wrapping_mul(20));
+                let s = read_usize(this + discipline_fields::BANS).wrapping_add((i as i32 as u32).wrapping_mul(20));
                 write_u8(s, 0xff);
                 write_u16(s + ban_record::DAYS, 0xffff);
                 i = i.wrapping_add(1);
@@ -364,7 +364,7 @@ pub(crate) unsafe extern "thiscall" fn add_ban(this: usize, id: u32, ban: usize)
         }
     }
     covered!("cpo_11 new suspension");
-    for k in 0..4usize {
+    for k in 0..4u32 {
         let rule = read_u8(ban + ban_record::RULES + k);
         if rule != 0xff {
             exe::rulingbody_attach_ban(ruling_body_of_rule(this, rule), id, slot as u16 as u32); // links the rule to the suspension
@@ -377,7 +377,7 @@ pub(crate) unsafe extern "thiscall" fn add_ban(this: usize, id: u32, ban: usize)
     if cap == read_i16(this + discipline_fields::NATION_INDEX_COUNT) {
         let new = cap.wrapping_add(0x14);
         write_u16(this + discipline_fields::NATION_INDEX_CAPACITY, new as u16);
-        let realloc: unsafe extern "C" fn(usize, u32) -> usize = core::mem::transmute(FN_CRT_REALLOC);
+        let realloc: unsafe extern "C" fn(u32, u32) -> u32 = core::mem::transmute(FN_CRT_REALLOC as usize);
         let p = realloc(read_usize(this + discipline_fields::NATION_INDEX), (new as i32 as u32).wrapping_mul(8));
         write_u32(this + discipline_fields::NATION_INDEX, p as u32);
         if p == 0 {
@@ -386,9 +386,9 @@ pub(crate) unsafe extern "thiscall" fn add_ban(this: usize, id: u32, ban: usize)
         }
     }
     let n = read_i16(this + discipline_fields::NATION_INDEX_COUNT);
-    let item = read_usize(this + discipline_fields::NATION_INDEX).wrapping_add((n as i32 as usize).wrapping_mul(8));
+    let item = read_usize(this + discipline_fields::NATION_INDEX).wrapping_add((n as i32 as u32).wrapping_mul(8));
     write_u32(item, id);
-    let person = Staff(read_usize(G_STAFF_TABLE).wrapping_add((id as usize).wrapping_mul(staff::SIZE)));
+    let person = Staff(read_usize(G_STAFF_TABLE).wrapping_add((id as u32).wrapping_mul(staff::SIZE)));
     write_u32(item + nation_index_item::NATION_ID, read_usize(person.nation().addr()) as u32); // the nation
     write_u16(this + discipline_fields::NATION_INDEX_COUNT, n.wrapping_add(1) as u16);
     exe::crt_qsort(read_usize(this + discipline_fields::NATION_INDEX), (read_i16(this + discipline_fields::NATION_INDEX_COUNT) as i32) as u32, 8, 0x55e5f0);
@@ -398,10 +398,10 @@ pub(crate) unsafe extern "thiscall" fn add_ban(this: usize, id: u32, ban: usize)
 /// continent `ruling_body::CONTINENT_ID`, `ruling_body_covers_club`) does not cover the new club: releases the ban,
 /// frees the slot and the entry; with held bans, shows the "Error" box
 /// Original: `Discipline::clear_bans_invalid_for_club` (0x556270, discipline.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn clear_bans_invalid_for_club(this: usize, person: usize, _nada: u32, club: usize) {
+pub(crate) unsafe extern "thiscall" fn clear_bans_invalid_for_club(this: u32, person: u32, _nada: u32, club: u32) {
     let id = read_usize(person) as u32;
     let r = discipline_record(this, id);
-    for k in 0..4usize {
+    for k in 0..4u32 {
         let rule = read_u8(r + k * 5);
         if rule == 0xff {
             continue;
@@ -431,44 +431,44 @@ pub(crate) unsafe extern "thiscall" fn clear_bans_invalid_for_club(this: usize, 
 /// the club, the person's held items (the slot and the 5 bytes) and, after them, the slots 0..2 not restored that the
 /// club does not cover.
 pub(crate) struct ContractReturnPlan {
-    pub(crate) contract: usize,
-    pub(crate) club: usize,
-    pub(crate) guardadas: Vec<(usize, [u8; 5])>,
+    pub(crate) contract: u32,
+    pub(crate) club: u32,
+    pub(crate) guardadas: Vec<(u32, [u8; 5])>,
     pub(crate) rest: u8,
-    pub(crate) soltas: Vec<(usize, usize)>,
+    pub(crate) soltas: Vec<(u32, u32)>,
 }
 
 /// Read-only plan of `restore_held_bans`: the person's contract and club, stored bans restored from the list, and bans to release
 /// for bodies not covering the club.
-pub(crate) unsafe fn return_bans_plan(this: usize, person: usize) -> ContractReturnPlan {
+pub(crate) unsafe fn return_bans_plan(this: u32, person: u32) -> ContractReturnPlan {
     let id = read_usize(person) as u32;
     let r = discipline_record(this, id);
     let contrato = Contract(exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), person));
     let clube = if contrato.is_null() { 0 } else { read_usize(G_CLUB_TABLE).wrapping_add(contrato.club().wrapping_mul(club::SIZE)) };
     let mut p = ContractReturnPlan { contract: contrato.addr(), club: clube, guardadas: Vec::new(), rest: read_u8(r + discipline_record::HELD_BAN_COUNT), soltas: Vec::new() };
     let list = Llist(this + discipline_fields::HELD_BANS);
-    list.set_cursor((read_usize(this + discipline_fields::HELD_BANS_HEAD) as u32) as usize);
+    list.set_cursor((read_usize(this + discipline_fields::HELD_BANS_HEAD) as u32) as u32);
     let mut slots = [0u8; 20];
     core::ptr::copy_nonoverlapping(r as *const u8, slots.as_mut_ptr(), 20);
     let mut marks = [false; 4];
     let mut item = exe::llist_get_next(list);
     while item != 0 && (p.rest as i8) > 0 {
         if read_usize(item) as u32 == id {
-            let k = (read_u8(item + held_ban::SLOT) as i8 as isize as usize) & 3;
+            let k = (read_u8(item + held_ban::SLOT) as i8 as i32 as u32) & 3;
             let mut b = [0u8; 5];
             core::ptr::copy_nonoverlapping((item + held_ban::SLOT_DATA) as *const u8, b.as_mut_ptr(), 5);
-            slots[k * 5..k * 5 + 5].copy_from_slice(&b);
-            marks[k] = true;
+            slots[(k * 5) as usize..(k * 5 + 5) as usize].copy_from_slice(&b);
+            marks[k as usize] = true;
             p.guardadas.push((k, b));
             p.rest = p.rest.wrapping_sub(1);
         }
         item = exe::llist_get_next(list);
     }
-    for k in 0..3usize {
-        if marks[k] || slots[k * 5] == 0xff {
+    for k in 0..3u32 {
+        if marks[k as usize] || slots[(k * 5) as usize] == 0xff {
             continue;
         }
-        let body = ruling_body_of_rule(this, slots[k * 5]);
+        let body = ruling_body_of_rule(this, slots[(k * 5) as usize]);
         if !ruling_body_covers_club(body, Club(clube)) {
             let e = ruling_body_entry(body, id);
             if e != 0 {
@@ -490,19 +490,19 @@ pub(crate) unsafe fn return_bans_plan(this: usize, person: usize) -> ContractRet
 /// (`exe::llist_remove`, which frees it) and the count drops. Then the slots 0..2 not restored (never the fourth: the
 /// original's `k != 3`) whose ruling body does not cover the club are freed.
 /// Original: `Discipline::restore_held_bans` (0x556570, discipline.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn restore_held_bans(this: usize, person: usize) {
+pub(crate) unsafe extern "thiscall" fn restore_held_bans(this: u32, person: u32) {
     let id = read_usize(person) as u32;
     let r = discipline_record(this, id);
     let contract = Contract(exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), person));
     write_u32(G_CONTRACT_LOOKUP_RESULT, contract.addr() as u32);
     let club = if contract.is_null() { 0 } else { read_usize(G_CLUB_TABLE).wrapping_add(contract.club().wrapping_mul(club::SIZE)) };
     let list = Llist(this + discipline_fields::HELD_BANS);
-    list.set_cursor((read_usize(this + discipline_fields::HELD_BANS_HEAD) as u32) as usize);
+    list.set_cursor((read_usize(this + discipline_fields::HELD_BANS_HEAD) as u32) as u32);
     let mut marks = [0u32; 4];
     let mut item = exe::llist_get_next(list);
     while item != 0 && *((r + discipline_record::HELD_BAN_COUNT) as *const i8) > 0 {
         if read_usize(item) as u32 == id {
-            let k = read_u8(item + held_ban::SLOT) as i8 as isize as usize;
+            let k = read_u8(item + held_ban::SLOT) as i8 as i32 as u32;
             let rule = read_u8(r.wrapping_add(k.wrapping_mul(5)));
             if rule != 0xff {
                 let e = ruling_body_entry(ruling_body_of_rule(this, rule), id);
@@ -512,14 +512,14 @@ pub(crate) unsafe extern "thiscall" fn restore_held_bans(this: usize, person: us
                 }
             }
             covered!("cpo_11 stored one returned");
-            marks[k & 3] = 1;
+            marks[(k & 3) as usize] = 1;
             put_held_ban_back(this, id, item);
         }
         item = exe::llist_get_next(list);
     }
-    for k in 0..4usize {
+    for k in 0..4u32 {
         let rule = read_u8(r + k * 5);
-        if marks[k] != 0 || k == 3 || rule == 0xff {
+        if marks[k as usize] != 0 || k == 3 || rule == 0xff {
             continue;
         }
         let body = ruling_body_of_rule(this, rule);
@@ -538,22 +538,22 @@ pub(crate) unsafe extern "thiscall" fn restore_held_bans(this: usize, person: us
 /// O caminho da `add_ban`, lido antes: a suspensão velha estendida (e os valores novos dela), ou a vaga da nova e a
 /// conta do vetor depois; `None` nas caixas (capacidade no máximo).
 pub(crate) enum SuspensionPlan {
-    Estender { s: usize, games: u8, days: i16 },
+    Estender { s: u32, games: u8, days: i16 },
     Nova { slot: i16, count: i16 },
     Caixa,
 }
 
 /// Plan for adding a ban: extend an existing one for the same body, reuse a free ban slot, append, or error box when
 /// full.
-pub(crate) unsafe fn add_ban_plan(this: usize, id: u32, ban: usize) -> SuspensionPlan {
-    for k in 0..4usize {
+pub(crate) unsafe fn add_ban_plan(this: u32, id: u32, ban: u32) -> SuspensionPlan {
+    for k in 0..4u32 {
         let rule = read_u8(ban + ban_record::RULES + k);
         if rule == 0xff {
             continue;
         }
         let e = ruling_body_entry(ruling_body_of_rule(this, rule), id);
         if e != 0 && read_i16(e + ruling_body_entry::BAN_INDEX) > -1 {
-            let s = read_usize(this + discipline_fields::BANS).wrapping_add((read_i16(e + ruling_body_entry::BAN_INDEX) as i32 as usize).wrapping_mul(20));
+            let s = read_usize(this + discipline_fields::BANS).wrapping_add((read_i16(e + ruling_body_entry::BAN_INDEX) as i32 as u32).wrapping_mul(20));
             let (jogos, novos) = (read_u8(s), read_u8(ban));
             return if jogos != 0xff && novos != 0xff {
                 SuspensionPlan::Estender { s, games: novos.wrapping_add(jogos), days: read_i16(s + ban_record::DAYS) }
@@ -564,7 +564,7 @@ pub(crate) unsafe fn add_ban_plan(this: usize, id: u32, ban: usize) -> Suspensio
     }
     let n = read_i16(this + discipline_fields::BAN_COUNT);
     for i in 0..n.max(0) {
-        let s = read_usize(this + discipline_fields::BANS).wrapping_add(i as usize * 20);
+        let s = read_usize(this + discipline_fields::BANS).wrapping_add(i as u32 * 20);
         if read_u8(s) == 0xff && read_i16(s + ban_record::DAYS) == -1 {
             return SuspensionPlan::Nova { slot: i, count: n };
         }
@@ -576,33 +576,33 @@ pub(crate) unsafe fn add_ban_plan(this: usize, id: u32, ban: usize) -> Suspensio
 }
 
 /// Person id's 29-byte discipline record in [this+0x14].
-pub(crate) unsafe fn person_discipline_record(this: usize, id: usize) -> usize {
+pub(crate) unsafe fn person_discipline_record(this: u32, id: u32) -> u32 {
     read_usize(this + discipline_fields::PERSON_RECORDS).wrapping_add(id.wrapping_mul(29))
 }
 
 /// Ruling body of rule (signed byte): [[this] + 4 x rule].
-pub(crate) unsafe fn ruling_body_for_rule(this: usize, rule: u8) -> usize {
-    read_usize(read_usize(this).wrapping_add((rule as i8 as isize as usize).wrapping_mul(4)))
+pub(crate) unsafe fn ruling_body_for_rule(this: u32, rule: u8) -> u32 {
+    read_usize(read_usize(this).wrapping_add((rule as i8 as i32 as u32).wrapping_mul(4)))
 }
 
 /// The person's 14-byte entry in a ruling body (`exe::rulingbody_find_or_add_discipline_entry` without creating; +6 ban index).
-pub(crate) unsafe fn ruling_body_entry(body: usize, id: u32) -> usize {
+pub(crate) unsafe fn ruling_body_entry(body: u32, id: u32) -> u32 {
     exe::rulingbody_find_or_add_discipline_entry(body, id, 0)
 }
 
 /// Person's item (id, nation) in the discipline nation index by bsearch on his nation, then on his second nation; 0 if
 /// absent.
-pub(crate) unsafe fn find_in_nation_index(this: usize, id: u32) -> usize {
-    let person = Staff(read_usize(G_STAFF_TABLE).wrapping_add((id as usize).wrapping_mul(staff::SIZE)));
+pub(crate) unsafe fn find_in_nation_index(this: u32, id: u32) -> u32 {
+    let person = Staff(read_usize(G_STAFF_TABLE).wrapping_add((id as u32).wrapping_mul(staff::SIZE)));
     let mut key = [id, read_usize(person.nation().addr()) as u32];
-    let e = exe::crt_bsearch((key.as_ptr()) as usize, read_usize(this + discipline_fields::NATION_INDEX), (read_i16(this + discipline_fields::NATION_INDEX_COUNT) as i32) as u32, 8, 0x55e5f0);
+    let e = exe::crt_bsearch((key.as_ptr()) as u32, read_usize(this + discipline_fields::NATION_INDEX), (read_i16(this + discipline_fields::NATION_INDEX_COUNT) as i32) as u32, 8, 0x55e5f0);
     if e != 0 {
         return e;
     }
-    let second = read_usize(read_usize(G_STAFF_TABLE).wrapping_add((id as usize).wrapping_mul(staff::SIZE)) + staff::SECOND_NATION);
+    let second = read_usize(read_usize(G_STAFF_TABLE).wrapping_add((id as u32).wrapping_mul(staff::SIZE)) + staff::SECOND_NATION);
     if second != 0 {
         key[1] = read_usize(second) as u32;
-        let e = exe::crt_bsearch((key.as_ptr()) as usize, read_usize(this + discipline_fields::NATION_INDEX), (read_i16(this + discipline_fields::NATION_INDEX_COUNT) as i32) as u32, 8, 0x55e5f0);
+        let e = exe::crt_bsearch((key.as_ptr()) as u32, read_usize(this + discipline_fields::NATION_INDEX), (read_i16(this + discipline_fields::NATION_INDEX_COUNT) as i32) as u32, 8, 0x55e5f0);
         if e != 0 {
             return e;
         }
@@ -610,7 +610,7 @@ pub(crate) unsafe fn find_in_nation_index(this: usize, id: u32) -> usize {
     // fix (DEFEITOS_DO_ORIGINAL 0x556c10): the index files the ban under the person's nationality of the moment; when
     // it changed, the search by nationality missed it ("discipline.cpp 1149"); the item is looked up by the person's id
     let items = read_usize(this + discipline_fields::NATION_INDEX);
-    let found = (0..read_i16(this + discipline_fields::NATION_INDEX_COUNT).max(0) as usize).map(|k| items + 8 * k).find(|&e| read_u32(e) == id);
+    let found = (0..read_i16(this + discipline_fields::NATION_INDEX_COUNT).max(0) as u32).map(|k| items + 8 * k).find(|&e| read_u32(e) == id);
     if let Some(e) = found {
         fixed!("0x556c10", "ban of person {} found by id (filed under nation {})", id, read_u32(e + nation_index_item::NATION_ID));
         return e;
@@ -621,8 +621,8 @@ pub(crate) unsafe fn find_in_nation_index(this: usize, id: u32) -> usize {
 /// O que a `update_ban_progress` faz com o jogo: a entrada no órgão, a suspensão (20 bytes em [this+4]), o contador novo de jogos
 /// cumpridos (+1) e se a suspensão termina.
 pub(crate) struct SuspensionMatchUpdate {
-    pub(crate) entry: usize,
-    pub(crate) suspensao: usize,
+    pub(crate) entry: u32,
+    pub(crate) suspensao: u32,
     pub(crate) counter: Option<u8>,
     pub(crate) cumprida: bool,
 }
@@ -634,7 +634,7 @@ pub(crate) struct SuspensionMatchUpdate {
 /// counter (+1), and it ends on reaching +0.
 ///
 /// By days (+0 = 0xff): it ends when today reaches start + days (+2) (`exe::date_add_days`).
-pub(crate) unsafe fn serve_ban_match_plan(this: usize, id: u32, rule: u32, count: u32) -> SuspensionMatchUpdate {
+pub(crate) unsafe fn serve_ban_match_plan(this: u32, id: u32, rule: u32, count: u32) -> SuspensionMatchUpdate {
     let mut j = SuspensionMatchUpdate { entry: 0, suspensao: 0, counter: None, cumprida: false };
     let e = ruling_body_entry(ruling_body_for_rule(this, rule as u8), id);
     if e == 0 || read_i16(e + ruling_body_entry::BAN_INDEX) == -1 {
@@ -642,7 +642,7 @@ pub(crate) unsafe fn serve_ban_match_plan(this: usize, id: u32, rule: u32, count
     }
     j.entry = e;
     let cinco = (read_i16(e + ruling_body_entry::BAN_INDEX) as i32 as u32).wrapping_mul(5); // the original’s lea (the high part goes in edx below)
-    let s = read_usize(this + discipline_fields::BANS).wrapping_add((cinco as usize).wrapping_mul(4));
+    let s = read_usize(this + discipline_fields::BANS).wrapping_add((cinco as u32).wrapping_mul(4));
     j.suspensao = s;
     let today = read_usize(G_CURRENT_DATE) as u32;
     let (day, year) = (today as u16 as i16, (today >> 16) as u16);
@@ -663,7 +663,7 @@ pub(crate) unsafe fn serve_ban_match_plan(this: usize, id: u32, rule: u32, count
     } else {
         let mut end = [0u8; 8];
         // the original pushes edx with the days in dx and, in the high part, the index × 5 one (zero below 13108 suspensions)
-        let f = exe::date_add_days(s + ban_record::START_DATE, (end.as_mut_ptr()) as usize, (cinco & 0xffff_0000) | read_i16(s + ban_record::DAYS) as u16 as u32);
+        let f = exe::date_add_days(s + ban_record::START_DATE, (end.as_mut_ptr()) as u32, (cinco & 0xffff_0000) | read_i16(s + ban_record::DAYS) as u16 as u32);
         let (dia1, ano1) = (read_i16(f), read_i16(f + 2) as u16);
         if year < ano1 || (year == ano1 && day < dia1) {
             return j;
@@ -678,7 +678,7 @@ pub(crate) unsafe fn serve_ban_match_plan(this: usize, id: u32, rule: u32, count
 /// reaches start + days (`ban_record::DAYS`, `exe::date_add_days`), it goes to the history (`FN_FILE_LLIST_ADD_NODE`)
 /// and is released (`exe::discipline_release_ban`)
 /// Original: `Discipline::update_ban_progress` (0x556e90, discipline.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn update_ban_progress(this: usize, id: u32, rule: u32, count: u32) {
+pub(crate) unsafe extern "thiscall" fn update_ban_progress(this: u32, id: u32, rule: u32, count: u32) {
     let j = serve_ban_match_plan(this, id, rule, count);
     if let Some(n) = j.counter {
         write_u8(j.suspensao + 1, n);
@@ -686,8 +686,8 @@ pub(crate) unsafe extern "thiscall" fn update_ban_progress(this: usize, id: u32,
     if !j.cumprida {
         return;
     }
-    let r = person_discipline_record(this, id as usize);
-    let history: unsafe extern "thiscall" fn(usize, usize, usize, usize) -> usize = core::mem::transmute(FN_FILE_LLIST_ADD_NODE);
+    let r = person_discipline_record(this, id as u32);
+    let history: unsafe extern "thiscall" fn(u32, u32, u32, u32) -> u32 = core::mem::transmute(FN_FILE_LLIST_ADD_NODE as usize);
     let g = history(read_usize(this + discipline_fields::BAN_HISTORY), r + discipline_record::HISTORY_START, r + discipline_record::HISTORY_LAST, j.suspensao);
     // the index goes in ax; the high part of eax is that of 0x58e340’s return (0x556d00 only reads the word)
     exe::discipline_release_ban(this, id, (g as u32 & 0xffff_0000) | read_i16(j.entry + ruling_body_entry::BAN_INDEX) as u16 as u32);
@@ -702,9 +702,9 @@ pub(crate) unsafe extern "thiscall" fn update_ban_progress(this: usize, id: u32,
 /// `discipline_fields::NATION_INDEX_COUNT` − 1, qsort `exe::crt_qsort` with `0x55e5f0`; if not found, "Error" box and
 /// it carries on). Finally the ban becomes free (`+0` = `0xff`, `ban_record::DAYS` = −1).
 /// Original: `Discipline::release_ban` (0x556d00, discipline.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn release_ban(this: usize, id: u32, index: u32) -> usize {
-    let s = read_usize(this + discipline_fields::BANS).wrapping_add((index as u16 as i16 as i32 as usize).wrapping_mul(20));
-    for k in 0..4usize {
+pub(crate) unsafe extern "thiscall" fn release_ban(this: u32, id: u32, index: u32) -> u32 {
+    let s = read_usize(this + discipline_fields::BANS).wrapping_add((index as u16 as i16 as i32 as u32).wrapping_mul(20));
+    for k in 0..4u32 {
         let rule = read_u8(s + ban_record::RULES + k);
         if rule == 0xff {
             continue;
@@ -721,7 +721,7 @@ pub(crate) unsafe extern "thiscall" fn release_ban(this: usize, id: u32, index: 
         }
         let n = read_i16(this + discipline_fields::NATION_INDEX_COUNT).wrapping_sub(1);
         write_i16(this + discipline_fields::NATION_INDEX_COUNT, n);
-        let last = read_usize(this + discipline_fields::NATION_INDEX).wrapping_add((n as i32 as usize).wrapping_mul(8));
+        let last = read_usize(this + discipline_fields::NATION_INDEX).wrapping_add((n as i32 as u32).wrapping_mul(8));
         write_u32(e, read_usize(last) as u32);
         write_u32(e + nation_index_item::NATION_ID, read_usize(last + nation_index_item::NATION_ID) as u32);
         exe::crt_qsort(read_usize(this + discipline_fields::NATION_INDEX), (read_i16(this + discipline_fields::NATION_INDEX_COUNT) as i32) as u32, 8, 0x55e5f0);
@@ -740,7 +740,7 @@ pub(crate) unsafe extern "thiscall" fn release_ban(this: usize, id: u32, index: 
 /// `exe::file_llist_reset_last_offset` returns. Null person (`discipline.cpp 5876`) or not a player (`.player()`,
 /// `5880`): the fatal error box, the game ends.
 /// Original: `Discipline::clear_ban_history` (0x55e1d0, discipline.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn clear_ban_history(this: usize, person: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn clear_ban_history(this: u32, person: u32) -> u32 {
     let person = Staff(person);
     if person.is_null() {
         fatal_error_at(DISCIPLINE_CPP_PATH, 0x16f4);
@@ -760,14 +760,14 @@ pub(crate) unsafe extern "thiscall" fn clear_ban_history(this: usize, person: us
 /// `ban_record::REASON` (byte), `ban_record::REASON_AMOUNT` (word) and bits 0..2 of `ban_record::FLAGS` (the other bits
 /// are kept).
 /// Original: `BanRecord::operator=` (0x556c70, discipline.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn discipline_operator(this: usize, source: usize) -> usize {
-    let b = |o: usize| write_u8(this + o, read_u8(source + o));
-    let w = |o: usize| write_u16(this + o, read_u16(source + o));
+pub(crate) unsafe extern "thiscall" fn discipline_operator(this: u32, source: u32) -> u32 {
+    let b = |o: u32| write_u8(this + o, read_u8(source + o));
+    let w = |o: u32| write_u16(this + o, read_u16(source + o));
     b(0);
     b(1);
     w(ban_record::DAYS);
     let mut local = [0u8; 8];
-    exe::date_operator_3d(this + ban_record::START_DATE, (&mut local) as *mut [u8; 8] as usize, source + ban_record::START_DATE);
+    exe::date_operator_3d(this + ban_record::START_DATE, (&mut local) as *mut [u8; 8] as u32, source + ban_record::START_DATE);
     for o in 0xc..0x10 {
         b(o);
     }
@@ -779,12 +779,12 @@ pub(crate) unsafe extern "thiscall" fn discipline_operator(this: usize, source: 
 }
 
 // the original runs first and updates the day’s fitness (0x62c680, with a random roll); the copy, afterwards, finds the day already done
-compare_value!(compare_get_match_condition, get_match_condition, IDX_GET_MATCH_CONDITION, (jogador: usize, em_porcento: u32) -> u16);
+compare_value!(compare_get_match_condition, get_match_condition, IDX_GET_MATCH_CONDITION as u32, (jogador: u32, em_porcento: u32) -> u16);
 
 /// starts the new season of the competition's discipline rules (virtual method 0)
 /// Original: `discipline_new_season` (0x556210, discipline.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn discipline_new_season(this: usize, id: *const i32) {
-    let competition = League(*((*(G_COMP_OBJECT_TABLE as *const usize) as isize + 4 * *id as isize) as *const usize));
+pub(crate) unsafe extern "thiscall" fn discipline_new_season(this: u32, id: *const i32) {
+    let competition = League(*((*(G_COMP_OBJECT_TABLE as *const u32) as i32 + 4 * *id as i32) as *const u32));
     if competition.is_null() {
         return;
     }
@@ -792,20 +792,20 @@ pub(crate) unsafe extern "thiscall" fn discipline_new_season(this: usize, id: *c
     if k == -1 {
         return;
     }
-    let rules = *((*(this as *const usize) as isize + 4 * k as isize) as *const usize);
+    let rules = *((*(this as *const u32) as i32 + 4 * k as i32) as *const u32);
     if rules != 0 {
-        let metodo: unsafe extern "thiscall" fn(usize) = core::mem::transmute(*(*(rules as *const usize) as *const usize));
+        let metodo: unsafe extern "thiscall" fn(u32) = core::mem::transmute((*(*(rules as *const u32) as *const u32)) as usize);
         metodo(rules);
     }
 }
 
 /// the day of each of the 43 discipline rules (virtual method 1)
 /// Original: `discipline_daily_update` (0x556240, discipline.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn discipline_daily_update(this: usize, today: usize) {
-    for k in 0..43usize {
+pub(crate) unsafe extern "thiscall" fn discipline_daily_update(this: u32, today: u32) {
+    for k in 0..43u32 {
         let rules = read_usize(read_usize(this) + 4 * k);
         if rules != 0 {
-            let metodo: unsafe extern "thiscall" fn(usize, usize) = core::mem::transmute(read_usize(read_usize(rules) + ruling_body_vtable::DAILY_UPDATE));
+            let metodo: unsafe extern "thiscall" fn(u32, u32) = core::mem::transmute((read_usize(read_usize(rules) + ruling_body_vtable::DAILY_UPDATE)) as usize);
             metodo(rules, today);
         }
     }
@@ -813,8 +813,8 @@ pub(crate) unsafe extern "thiscall" fn discipline_daily_update(this: usize, toda
 
 /// writes the type and value of one of the person's slots in the discipline table
 /// Original: `discipline_set_slot` (0x55cb20, discipline.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn discipline_set_slot(this: usize, id: i32, slot: i8, kind: u8, value: u32) {
-    let a = (read_usize(this + discipline_fields::PERSON_RECORDS) as isize + id as isize * 29 + slot as isize * 5) as usize;
+pub(crate) unsafe extern "thiscall" fn discipline_set_slot(this: u32, id: i32, slot: i8, kind: u8, value: u32) {
+    let a = (read_usize(this + discipline_fields::PERSON_RECORDS) as i32 + id as i32 * 29 + slot as i32 * 5) as u32;
     write_u8(a, kind);
     write_u32(a + ban_slot::VALUE, value);
 }
@@ -831,7 +831,7 @@ pub(crate) unsafe extern "thiscall" fn discipline_set_slot(this: usize, id: i32,
 /// with 0): 1, and if his club (`.club_job()`) is human-managed (`exe::human_manager_is_human_club` with 0, 1, 0, 0),
 /// he leaves the slot he holds among the 20 at `club::TEAM_SELECTED`. Otherwise 0.
 /// Original: `Discipline::is_player_suspended` (0x55d270, discipline.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn is_player_suspended(this: usize, player: usize, comp: *const i32, extra: u32, fixture: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn is_player_suspended(this: u32, player: u32, comp: *const i32, extra: u32, fixture: u32) -> u32 {
     let player = Staff(player);
     if !player.is_null() && read_usize(player.addr()) as i32 >= read_usize(G_STAFF_COUNT) as i32 {
         return 0;
@@ -840,7 +840,7 @@ pub(crate) unsafe extern "thiscall" fn is_player_suspended(this: usize, player: 
     if v == 0 {
         return 0;
     }
-    let c = League(read_usize(v.wrapping_add((*comp as usize).wrapping_mul(4))));
+    let c = League(read_usize(v.wrapping_add((*comp as u32).wrapping_mul(4))));
     if c.is_null() {
         return 0;
     }
@@ -852,7 +852,7 @@ pub(crate) unsafe extern "thiscall" fn is_player_suspended(this: usize, player: 
     if t == -1 {
         return 0;
     }
-    let b = read_usize(tribunais.wrapping_add((t as isize as usize).wrapping_mul(4)));
+    let b = read_usize(tribunais.wrapping_add((t as i32 as u32).wrapping_mul(4)));
     if b == 0 || exe::rulingbody_is_player_banned(b, player, 0, extra, fixture) == 0 { // without the competition suspension
         return 0;
     }
@@ -875,9 +875,9 @@ pub(crate) unsafe extern "thiscall" fn is_player_suspended(this: usize, player: 
 /// back to the start, `.set_cursor(.head())`), it removes (`list_remove`) each item of id `*person` while the counter
 /// of the person's record (`discipline_record::HELD_BAN_COUNT`, signed) is positive, decrementing it for each item.
 /// Original: `Discipline::drop_held_bans` (0x5567d0, discipline.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn drop_held_bans(this: usize, person: *const u32) {
+pub(crate) unsafe extern "thiscall" fn drop_held_bans(this: u32, person: *const u32) {
     let l = Llist(this + discipline_fields::HELD_BANS);
-    let n = stored_suspension_counter(this, *person as usize);
+    let n = stored_suspension_counter(this, *person as u32);
     l.set_cursor(l.head());
     let mut e = contract_manager_list_next(l.addr());
     while e != 0 && *n > 0 {
@@ -899,19 +899,19 @@ pub(crate) unsafe extern "thiscall" fn drop_held_bans(this: usize, person: *cons
 /// `discipline_record::HELD_BAN_COUNT` counter goes up. No contract sheet: the error box (`discipline.cpp 608`) and
 /// nothing else.
 /// Original: `Discipline::hold_bans_for_loan` (0x5563f0, discipline.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn hold_bans_for_loan(this: usize, player: usize) {
-    let sheet = exe::contract_manager_get_loan_contract(read_usize(G_CONTRACT_MANAGER), (player as *const i32) as usize);
+pub(crate) unsafe extern "thiscall" fn hold_bans_for_loan(this: u32, player: u32) {
+    let sheet = exe::contract_manager_get_loan_contract(read_usize(G_CONTRACT_MANAGER), (player as *const i32) as u32);
     if sheet == 0 {
         return show_error_at(DISCIPLINE_CPP_PATH, 0x260);
     }
     let (reg, vagas) = suspensions_to_store(this, sheet, player);
     for k in vagas {
-        let slot = reg + 5 * k as usize;
+        let slot = reg + 5 * k as u32;
         let mut r = [0u8; 10];
         r[..4].copy_from_slice(&(read_usize(player) as u32).to_le_bytes());
         r[4] = k; // the place
         r[5..].copy_from_slice(core::slice::from_raw_parts(slot as *const u8, 5));
-        (exe::llist_add_tail(this + discipline_fields::HELD_BANS, (r.as_ptr()) as *const u8 as usize, 10) as u32);
+        (exe::llist_add_tail(this + discipline_fields::HELD_BANS, (r.as_ptr()) as *const u8 as u32, 10) as u32);
         write_u32(slot, u32::MAX);
         write_u8(slot + 4, 0xff);
         write_u8(reg + discipline_record::HELD_BAN_COUNT, read_u8(reg + discipline_record::HELD_BAN_COUNT).wrapping_add(1));
@@ -926,11 +926,11 @@ pub(crate) unsafe extern "thiscall" fn hold_bans_for_loan(this: usize, player: u
 /// (`exe::rulingbody_check_one_booking_from_ban` with the id, 0, 0 and the competition's `.competition()`); otherwise
 /// 0. Called by the club screen (`0x4849f0`).
 /// Original: `Discipline::is_one_booking_from_ban` (0x55d360, discipline.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn is_one_booking_from_ban(this: usize, person: usize, competition: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn is_one_booking_from_ban(this: u32, person: u32, competition: u32) -> u32 {
     if person != 0 && read_i32(person) >= read_i32(G_STAFF_COUNT) {
         return 0;
     }
-    let comp = League(read_usize(read_usize(G_COMP_OBJECT_TABLE).wrapping_add((read_i32(competition) as u32).wrapping_mul(4) as usize)));
+    let comp = League(read_usize(read_usize(G_COMP_OBJECT_TABLE).wrapping_add((read_i32(competition) as u32).wrapping_mul(4) as u32)));
     if comp.is_null() || person == 0 {
         return 0;
     }
@@ -938,7 +938,7 @@ pub(crate) unsafe extern "thiscall" fn is_one_booking_from_ban(this: usize, pers
     if body == 0xff {
         return 0;
     }
-    let o = read_usize(read_usize(this).wrapping_add((body as i8 as i32 as u32).wrapping_mul(4) as usize));
+    let o = read_usize(read_usize(this).wrapping_add((body as i8 as i32 as u32).wrapping_mul(4) as u32));
     if o == 0 {
         return 0;
     }
@@ -947,10 +947,10 @@ pub(crate) unsafe extern "thiscall" fn is_one_booking_from_ban(this: usize, pers
 
 /// the penalty at the table row and column, if the type matches
 /// Original: `table_penalty` (0x55cae0, discipline.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn table_penalty(t: usize, row: i32, column: i8, kind: i8) -> i32 {
+pub(crate) unsafe extern "thiscall" fn table_penalty(t: u32, row: i32, column: i8, kind: i8) -> i32 {
     let e = read_usize(t + discipline_fields::PERSON_RECORDS)
-        .wrapping_add((row as usize).wrapping_mul(29))
-        .wrapping_add((column as isize * 5) as usize);
+        .wrapping_add((row as u32).wrapping_mul(29))
+        .wrapping_add((column as i32 * 5) as u32);
     if read_i8(e) == kind {
         read_i32(e + ban_slot::VALUE)
     } else {
@@ -967,7 +967,7 @@ pub(crate) unsafe extern "thiscall" fn table_penalty(t: usize, row: i32, column:
 /// `KEY_CLUB_COMP_RESERVE`: the league (`club::DIVISION`) body of the home club (`+0x1c`, with 1, 0, 0) and that of the
 /// away club (`+0x20`, with 0, 1, 0). Returns what the first body returns (the other paths, 0; nobody reads it).
 /// Original: `Discipline::process_match` (0x55ca00, discipline.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn process_match(this: usize, fixture: usize, result: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn process_match(this: u32, fixture: u32, result: u32) -> u32 {
     let fixture = Fixture(fixture);
     let id = read_usize(fixture.addr()) as i32;
     if id > -1 {
@@ -978,7 +978,7 @@ pub(crate) unsafe extern "thiscall" fn process_match(this: usize, fixture: usize
     if exe::friendly_is_friendly_competition(read_usize(G_FRIENDLY), fixture.competition().addr()) == 0 && read_usize(fixture.addr()) != read_usize(KEY_CLUB_COMP_RESERVE) {
         return 0;
     }
-    for (side, a, b) in [(0x1cusize, 1u32, 0u32), (0x20, 0, 1)] {
+    for (side, a, b) in [(0x1cu32, 1u32, 0u32), (0x20, 0, 1)] {
         let league = read_usize(read_usize(fixture.addr() + side) + club::DIVISION);
         if league == 0 {
             continue;
@@ -999,10 +999,10 @@ pub(crate) unsafe extern "thiscall" fn process_match(this: usize, fixture: usize
 /// −1), removes the person's held bans from list `discipline_fields::HELD_BANS` (`exe::llist_remove`, while count
 /// `discipline_record::HELD_BAN_COUNT` > 0) and the record becomes `0xff` with count 0.
 /// Original: `Discipline::remove_player` (0x556830, discipline.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn discipline_remove_player(this: usize, id: u32) {
-    let r = read_usize(this + discipline_fields::PERSON_RECORDS).wrapping_add((id as usize).wrapping_mul(29));
-    exe::discipline_clear_ban_history(this, read_usize(G_STAFF_TABLE).wrapping_add((id as usize).wrapping_mul(staff::SIZE)));
-    for k in 0..4usize {
+pub(crate) unsafe extern "thiscall" fn discipline_remove_player(this: u32, id: u32) {
+    let r = read_usize(this + discipline_fields::PERSON_RECORDS).wrapping_add((id as u32).wrapping_mul(29));
+    exe::discipline_clear_ban_history(this, read_usize(G_STAFF_TABLE).wrapping_add((id as u32).wrapping_mul(staff::SIZE)));
+    for k in 0..4u32 {
         let rule = read_u8(r + k * 5);
         if rule == 0xff {
             continue;
@@ -1017,13 +1017,13 @@ pub(crate) unsafe extern "thiscall" fn discipline_remove_player(this: usize, id:
             // the index in ax; the high part of eax is that of the entry pointer (0x556d00 only reads the word)
             exe::discipline_release_ban(this, id, (e as u32 & 0xffff_0000) | i as u16 as u32);
         }
-        let v = read_usize(this + discipline_fields::PERSON_RECORDS).wrapping_add((id as usize).wrapping_mul(29) + k * 5);
+        let v = read_usize(this + discipline_fields::PERSON_RECORDS).wrapping_add((id as u32).wrapping_mul(29) + k * 5);
         write_u8(v, 0xff);
         write_u32(v + ban_slot::VALUE, 0xffff_ffff);
         write_u32(e, 0xffff_ffff);
     }
     let list = Llist(this + discipline_fields::HELD_BANS);
-    list.set_cursor((read_usize(this + discipline_fields::HELD_BANS_HEAD) as u32) as usize);
+    list.set_cursor((read_usize(this + discipline_fields::HELD_BANS_HEAD) as u32) as u32);
     let mut item = exe::llist_get_next(list);
     while item != 0 && *((r + discipline_record::HELD_BAN_COUNT) as *const i8) > 0 {
         if read_usize(item) as u32 == id {
@@ -1042,10 +1042,10 @@ pub(crate) unsafe extern "thiscall" fn discipline_remove_player(this: usize, id:
 /// start, `exe::llist_get_next`) while the player has any (byte `discipline_record::HELD_BAN_COUNT` of the 29-byte
 /// record in `discipline_fields::PERSON_RECORDS`) and returns the one with the same player and slot (`held_ban::SLOT`).
 /// Original: `Discipline::find_held_ban` (0x55cb60, discipline.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn find_held_ban(discipline: usize, id: i32, slot: i8) -> usize {
+pub(crate) unsafe extern "thiscall" fn find_held_ban(discipline: u32, id: i32, slot: i8) -> u32 {
     let list = Llist(discipline + discipline_fields::HELD_BANS);
-    let record = (read_usize(discipline + discipline_fields::PERSON_RECORDS) as isize + id as isize * 29) as usize;
-    list.set_cursor(((list.head() as u32)) as usize);
+    let record = (read_usize(discipline + discipline_fields::PERSON_RECORDS) as i32 + id as i32 * 29) as u32;
+    list.set_cursor(((list.head() as u32)) as u32);
     let mut p = exe::llist_get_next(list);
     while p != 0 {
         if read_i8(record + discipline_record::HELD_BAN_COUNT) <= 0 {
@@ -1097,7 +1097,7 @@ pub(crate) unsafe extern "thiscall" fn find_held_ban(discipline: usize, id: i32,
 /// fixture flag `B+0xd8`): the copy leaves those three links out (its comparer drops them from the original's list);
 /// a kind above 4 formats no template and prints the uninitialised buffer: the copy prints an empty text.
 /// Original: `Discipline::write_ban_news_text` (0x5576e0, discipline.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn write_ban_news_text(this: usize, news: usize, full: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn write_ban_news_text(this: u32, news: u32, full: u32, out: u32) {
     let fmt = news_text_format();
     let slot = |k: u32| exe::newsitem_get_slot(news, k);
     let appealed = slot(0) as u8;
@@ -1119,7 +1119,7 @@ pub(crate) unsafe extern "thiscall" fn write_ban_news_text(this: usize, news: us
     m.0[..8].copy_from_slice(&BAN_DEFAULT_DATE);
     let mut next: u8 = 17;
     exe::read_staff_name_ref_from_news(news, &mut next, person.as_mut_ptr());
-    let pp = person.as_ptr() as usize;
+    let pp = person.as_ptr() as u32;
     let has_match = slot(next as u32) != 0;
     next = next.wrapping_add(1);
     let mut named = false;
@@ -1137,13 +1137,13 @@ pub(crate) unsafe extern "thiscall" fn write_ban_news_text(this: usize, news: us
         }
     }
     let (first, second, common, id) = (read_u32(pp), read_u32(pp + 4), read_u32(pp + 8), read_u32(pp + record_holder::STAFF_ID));
-    let staff = staff_at(id as i32 as isize);
+    let staff = staff_at(id as i32 as i32);
     let person_ok = exe::database_staff_matches_names(staff, first, second, common, pp + record_holder::DATE) != 0;
     let fixture_ok = has_match
         && exe::match_stats_fixture_entry_matches(read_usize(G_MATCH_STATS), m.fixture() as i32, read_i32(m.at(0x11)),
             read_i32(m.at(0x15)), read_i32(m.at(0)), read_i32(m.at(2))) != 0;
     let mut name = [0u8; 0xc8];
-    let np = name.as_ptr() as usize;
+    let np = name.as_ptr() as u32;
     if full == 0 {
         exe::database_format_name_from_ids(first, second, common, name.as_mut_ptr(), 0xc8, 5, id);
         if count > -1 {
@@ -1154,8 +1154,8 @@ pub(crate) unsafe extern "thiscall" fn write_ban_news_text(this: usize, news: us
             }
         } else {
             let mut length = [0u8; 0x20];
-            format_duration_text(days, length.as_mut_ptr() as usize, 0x1e, 0);
-            fmt(NEWS_TEXT_BUFFER, 0x9c1198, np, length.as_ptr() as usize); // "<name> banned for <length>"
+            format_duration_text(days, length.as_mut_ptr() as u32, 0x1e, 0);
+            fmt(NEWS_TEXT_BUFFER, 0x9c1198, np, length.as_ptr() as u32); // "<name> banned for <length>"
         }
         exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
         if person_ok {
@@ -1166,28 +1166,28 @@ pub(crate) unsafe extern "thiscall" fn write_ban_news_text(this: usize, news: us
     covered!("gra_16 ban body");
     exe::database_format_name_from_ids(first, second, common, name.as_mut_ptr(), 0xc8, 1, id);
     let mut date_text = [0u8; 0x64];
-    let dp = date_text.as_mut_ptr() as usize;
+    let dp = date_text.as_mut_ptr() as u32;
     if start_year as u16 != 0 {
         let mut date = [0u8; 8];
-        exe::new_date(date.as_mut_ptr() as usize, start_day, start_year);
-        exe::date_get_date_string_no_weekday(date.as_ptr() as usize, dp, 0x64, 0xff);
+        exe::new_date(date.as_mut_ptr() as u32, start_day, start_year);
+        exe::date_get_date_string_no_weekday(date.as_ptr() as u32, dp, 0x64, 0xff);
     }
     let mut score = [0u8; 0xc];
-    let sp = score.as_mut_ptr() as usize;
+    let sp = score.as_mut_ptr() as u32;
     let (g1, g2) = m.goals();
     if has_match {
         fmt(sp, 0x9c116c, g1.max(g2) as i32, g1.min(g2) as i32); // "<more>-<fewer>"
     }
-    let scope_text: unsafe extern "thiscall" fn(usize, *const u8, usize, u32, u32, u32) -> i8 = core::mem::transmute(FN_DISCIPLINE_GET_SCOPE_TEXT);
+    let scope_text: unsafe extern "thiscall" fn(u32, *const u8, u32, u32, u32, u32) -> i8 = core::mem::transmute(FN_DISCIPLINE_GET_SCOPE_TEXT as usize);
     let mut scope = [0u8; 0x64];
-    let scp = scope.as_mut_ptr() as usize;
+    let scp = scope.as_mut_ptr() as u32;
     scope_text(this, rules.as_ptr(), scp, 0x64, pending, 4);
     let mut text = [0u8; 0x2710];
-    let tp = text.as_mut_ptr() as usize;
+    let tp = text.as_mut_ptr() as u32;
     let c1 = Club(m.club());
     let c2 = Club(m.opponent());
     let comp = m.comp();
-    let link_clubs = |out: usize| {
+    let link_clubs = |out: u32| {
         exe::text_add_link(out, (c1.addr() + club::SHORT_NAME) as *const u8, 0x7d5, c1);
         exe::text_add_link(out, (c2.addr() + club::SHORT_NAME) as *const u8, 0x7d5, c2);
     };
@@ -1206,7 +1206,7 @@ pub(crate) unsafe extern "thiscall" fn write_ban_news_text(this: usize, news: us
             ban_result_sentence(tp, &m, sp);
             news_text_append(out, tp);
             if fixture_ok {
-                exe::text_add_link(out, score.as_ptr(), 0x7d3, m.fixture() as usize);
+                exe::text_add_link(out, score.as_ptr(), 0x7d3, m.fixture() as u32);
             }
         }
         if person_ok {
@@ -1218,7 +1218,7 @@ pub(crate) unsafe extern "thiscall" fn write_ban_news_text(this: usize, news: us
         return;
     }
     // the count: 0 = N matches, 1 = one match, 2 = days
-    let (row, form) = if count < 0 { (2usize, 6) } else if count == 1 { (1, 5) } else { (0, 6) };
+    let (row, form) = if count < 0 { (2u32, 6) } else if count == 1 { (1, 5) } else { (0, 6) };
     let scope_gender = scope_text(this, rules.as_ptr(), scp, 0x64, pending, form);
     let variant = if further != 0 { 1 } else if start_year as u16 != 0 { 2 } else { 0 };
     let match_forms = match kind {
@@ -1235,10 +1235,10 @@ pub(crate) unsafe extern "thiscall" fn write_ban_news_text(this: usize, news: us
     };
     let competition_form = row != 2 && named;
     let template = if let Some(t) = plain_forms {
-        Some(t[row][variant])
+        Some(t[row as usize][variant])
     } else if let Some(t) = match_forms {
         let result = if competition_form { 3 } else if g1 > g2 { 0 } else if g1 == g2 { 1 } else { 2 };
-        Some(t[row][result][variant])
+        Some(t[row as usize][result][variant])
     } else {
         None
     };
@@ -1261,17 +1261,17 @@ pub(crate) unsafe extern "thiscall" fn write_ban_news_text(this: usize, news: us
         }
         a.push(np);
         if row == 0 {
-            a.push(count as i32 as usize);
+            a.push(count as i32 as u32);
         }
         a.push(scp);
         if row == 2 {
-            a.push(days as usize);
+            a.push(days as u32);
         }
         if variant == 2 {
             a.push(dp);
         }
         if match_forms.is_none() {
-            a.push(number as usize);
+            a.push(number as u32);
         } else if competition_form {
             a.push(comp + competition::NAME);
             a.push(c1.addr() + club::SHORT_NAME);
@@ -1282,23 +1282,23 @@ pub(crate) unsafe extern "thiscall" fn write_ban_news_text(this: usize, news: us
             a.push(c2.addr() + club::SHORT_NAME);
         }
         let v = a.v;
-        fmt(tp, template as usize, v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], v[9], v[10], v[11], v[12], v[13], v[14], v[15]);
+        fmt(tp, template as u32, v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], v[9], v[10], v[11], v[12], v[13], v[14], v[15]);
         // only the match forms name the competition and add how the match ended (the plain forms never do: the
         // original builds the sentence in the assault branch and the three match kinds, 0x557d19, 0x5584df, 0x559413,
         // 0x55a123; caught by the 8-league audit, 23/11/2026)
         if match_forms.is_some() && competition_form && has_match {
             covered!("gra_16 ban match result");
             let mut result = [0u8; 0x3e8];
-            ban_result_sentence(result.as_mut_ptr() as usize, &m, sp);
-            ban_strcat(tp, result.as_ptr() as usize);
+            ban_result_sentence(result.as_mut_ptr() as u32, &m, sp);
+            ban_strcat(tp, result.as_ptr() as u32);
         }
     }
-    let crt_format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+    let crt_format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
     if appealed != 0 {
         covered!("gra_16 ban appealed");
         let mut appeal = [0u8; 0x3d8];
-        fmt(appeal.as_mut_ptr() as usize, 0x9b8f68); // "You have appealed against this decision..."
-        crt_format(NEWS_TEXT_BUFFER, 0x991948, tp, appeal.as_ptr() as usize); // "%s\n\n%s"
+        fmt(appeal.as_mut_ptr() as u32, 0x9b8f68); // "You have appealed against this decision..."
+        crt_format(NEWS_TEXT_BUFFER, 0x991948, tp, appeal.as_ptr() as u32); // "%s\n\n%s"
     } else {
         crt_format(NEWS_TEXT_BUFFER, 0x991944, tp); // "%s"
     }
@@ -1309,23 +1309,23 @@ pub(crate) unsafe extern "thiscall" fn write_ban_news_text(this: usize, news: us
     if has_match {
         link_clubs(out);
         if fixture_ok {
-            exe::text_add_link(out, score.as_ptr(), 0x7d3, m.fixture() as usize);
+            exe::text_add_link(out, score.as_ptr(), 0x7d3, m.fixture() as u32);
         }
     }
 }
 
 /// Comparer for `write_ban_news_text`: the text side by side (`compare_text_writer`). The body of a ban without a match
 /// is compared without the clubs' and the score's links, which the original takes from uninitialised stack.
-pub(crate) unsafe extern "thiscall" fn compare_write_ban_news_text(this: usize, news: usize, full: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_BAN_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_ban_news_text(this: u32, news: u32, full: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_BAN_NEWS_TEXT as u32);
     let what = || format!("write_ban_news_text(news {:#x}, full {})", news, full);
     if full == 0 || exe::newsitem_get_slot(news, 23) != 0 {
         compare_text_writer(out, || o(this, news, full, out), |t| write_ban_news_text(this, news, full, t), what);
         return;
     }
     covered!("gra_16 ban without a match compared");
-    let mut local = [0usize; 2];
-    let lp = local.as_mut_ptr() as usize;
+    let mut local = [0u32; 2];
+    let lp = local.as_mut_ptr() as u32;
     let (_, _, same_rng, _, _) = crate::comparison::side_by_side(&crate::rng::STATE_REGIONS, || o(this, news, full, out),
         || crate::rng::without_counting(|| write_ban_news_text(this, news, full, lp)));
     let keep = |t: (Vec<u8>, Vec<(Vec<u8>, u32, u32)>)| (t.0, t.1.into_iter().filter(|l| l.1 != 0x7d5 && l.1 != 0x7d3).collect::<Vec<_>>());
@@ -1348,44 +1348,44 @@ pub(crate) unsafe extern "thiscall" fn compare_write_ban_news_text(this: usize, 
 /// slots 6, 7, 8, 9, 10 and 11 (signed bytes), 0x10 slot 12, 0x11 the news id, 0x12 and 0x13 slots 13 and 14 (signed
 /// bytes), 0x14 slot 1; parameter 7 is not written.
 /// Original: `discipline_appeal_news_action` (0x55e620, discipline.cpp, cdecl).
-pub(crate) unsafe extern "C" fn discipline_appeal_news_action(manager: usize, news_id: u32) {
+pub(crate) unsafe extern "C" fn discipline_appeal_news_action(manager: u32, news_id: u32) {
     let mut item = [0u8; 0xe0];
     let mut person = [0u8; 0x18];
     let mut slot: u8 = 0;
-    exe::new_newsitem(item.as_mut_ptr() as usize, 0, 0);
-    exe::date_date_54a110(person.as_mut_ptr() as usize + record_holder::DATE);
-    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x55ea10usize, 0x55ed00usize, 1, 0usize, 0) == 0 {
+    exe::new_newsitem(item.as_mut_ptr() as u32, 0, 0);
+    exe::date_date_54a110(person.as_mut_ptr() as u32 + record_holder::DATE);
+    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x55ea10u32, 0x55ed00u32, 1, 0u32, 0) == 0 {
         return;
     }
     covered!("tel34_3 open appeal");
-    exe::news_find_item_by_id(read_usize(0xb7431c), manager, news_id, (item.as_mut_ptr()) as *mut u8 as usize);
+    exe::news_find_item_by_id(read_usize(0xb7431c), manager, news_id, (item.as_mut_ptr()) as *mut u8 as u32);
     let mut s = [0u32; 15];
     for v in s.iter_mut() {
         let k = slot;
         slot = slot.wrapping_add(1);
-        *v = exe::newsitem_get_slot(item.as_ptr() as usize, k as u32);
+        *v = exe::newsitem_get_slot(item.as_ptr() as u32, k as u32);
     }
     slot = slot.wrapping_add(2);
-    exe::read_staff_name_ref_from_news(item.as_ptr() as usize, &mut slot, person.as_mut_ptr());
-    let staff = staff_at(read_u32(person.as_ptr() as usize + record_holder::STAFF_ID) as i32 as isize);
-    let byte = |v: u32| v as u8 as i8 as isize as usize;
+    exe::read_staff_name_ref_from_news(item.as_ptr() as u32, &mut slot, person.as_mut_ptr());
+    let staff = staff_at(read_u32(person.as_ptr() as u32 + record_holder::STAFF_ID) as i32 as i32);
+    let byte = |v: u32| v as u8 as i8 as i32 as u32;
     set_screen_param(0, byte(s[0]));
     set_screen_param(1, read_usize(staff.first_name() + names::ID));
     set_screen_param(2, read_usize(staff.second_name() + names::ID));
     set_screen_param(3, read_usize(staff.common_name() + names::ID));
     set_screen_param(4, read_usize(staff.addr()));
     set_screen_param(5, byte(s[2]));
-    set_screen_param(6, s[3] as u16 as i16 as isize as usize);
-    set_screen_param(8, (s[4] & 0xffff) as usize);
-    set_screen_param(9, (s[5] & 0xffff) as usize);
+    set_screen_param(6, s[3] as u16 as i16 as i32 as u32);
+    set_screen_param(8, (s[4] & 0xffff) as u32);
+    set_screen_param(9, (s[5] & 0xffff) as u32);
     for (k, v) in [(0xau32, s[6]), (0xb, s[7]), (0xc, s[8]), (0xd, s[9]), (0xe, s[10]), (0xf, s[11])] {
         set_screen_param(k, byte(v));
     }
-    set_screen_param(0x10, s[12] as usize);
-    set_screen_param(0x11, news_id as usize);
+    set_screen_param(0x10, s[12] as u32);
+    set_screen_param(0x11, news_id as u32);
     set_screen_param(0x12, byte(s[13]));
     set_screen_param(0x13, byte(s[14]));
-    set_screen_param(0x14, s[1] as usize);
+    set_screen_param(0x14, s[1] as u32);
 }
 
 /// Rule: the ban appeal confirm screen: the banned person's picture, the human manager's name in the club's colours,
@@ -1402,7 +1402,7 @@ pub(crate) unsafe extern "C" fn discipline_appeal_news_action(manager: usize, ne
 /// two-column area (weights 3/1) with "No" (id 1) and "Yes" (id 2).
 /// Original: `discipline_appeal_dialog_build` (0x55ea10, discipline.cpp, cdecl).
 pub(crate) unsafe extern "C" fn discipline_appeal_dialog_build() {
-    let crt: Tel34FormatFn = core::mem::transmute(FN_CRT_SPRINTF);
+    let crt: Tel34FormatFn = core::mem::transmute(FN_CRT_SPRINTF as usize);
     let weights: [u8; 2] = [3, 1];
     let mut name = [0u8; 500];
     let mut number = [0u8; 500];
@@ -1413,7 +1413,7 @@ pub(crate) unsafe extern "C" fn discipline_appeal_dialog_build() {
     let person = get_screen_param(4);
     let games = get_screen_param(5) as u8 as i8;
     let days = get_screen_param(6) as u16 as i16;
-    let staff = staff_at(person as i32 as isize);
+    let staff = staff_at(person as i32 as i32);
     let club = if staff.club_job().addr() != 0 { staff.club_job().addr() } else { read_usize(G_CLUB_TABLE) };
     (exe::background_set_staff_picture(staff, 0, 0) as u32);
     exe::menubar_build(4, 0);
@@ -1423,10 +1423,10 @@ pub(crate) unsafe extern "C" fn discipline_appeal_dialog_build() {
     exe::screenmanager_add_screen_title(G_SCREEN_MANAGER, back, fore, JOB_TEXT);
     tel34_lang_text(0x9909b8); // "Please Confirm"
     exe::screenmanager_add_screen_subtitle(G_SCREEN_MANAGER, JOB_TEXT, 1);
-    exe::database_format_staff_name(staff, name.as_mut_ptr() as usize, 0x1f4, 1);
-    let lang: Tel34FormatFn = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    exe::database_format_staff_name(staff, name.as_mut_ptr() as u32, 0x1f4, 1);
+    let lang: Tel34FormatFn = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     if games > 0 {
-        crt(number.as_mut_ptr() as usize, 0x98806c, games as i32); // "%d"
+        crt(number.as_mut_ptr() as u32, 0x98806c, games as i32); // "%d"
         if exe::langlib_get_language() == 10 && games == 1 {
             covered!("tel34_3 appeal swedish one game");
             crt(JOB_TEXT, 0x9c36c0, name.as_ptr());
@@ -1434,7 +1434,7 @@ pub(crate) unsafe extern "C" fn discipline_appeal_dialog_build() {
             lang(JOB_TEXT, 0x9c364c, 100, 100, number.as_ptr(), name.as_ptr());
         }
     } else if days > 0 {
-        crt(number.as_mut_ptr() as usize, 0x98806c, days as i32); // "%d"
+        crt(number.as_mut_ptr() as u32, 0x98806c, days as i32); // "%d"
         lang(JOB_TEXT, 0x9c35d8, 100, 100, number.as_ptr(), name.as_ptr());
     } else {
         lang(JOB_TEXT, 0x9c3584, 100, name.as_ptr());
@@ -1458,13 +1458,13 @@ pub(crate) unsafe extern "C" fn discipline_appeal_dialog_build() {
 /// parameter 0xe, and parameter 0x14; then `News::set_item_slot` (manager, news id, slot 0, value 1, 0).
 /// Original: `discipline_appeal_dialog_handle_click` (0x55ed00, discipline.cpp, cdecl).
 pub(crate) unsafe extern "C" fn discipline_appeal_dialog_handle_click(raw: u32) -> i32 {
-    type SubmitBanAppeal = unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32, u32, u32, u32, usize, u32, usize) -> u8;
+    type SubmitBanAppeal = unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u8;
     let news_id = get_screen_param(0x11);
     match tel26_item_id(raw as i16) {
         1 => -9,
         2 => {
             covered!("tel34_3 appeal submitted");
-            let person = staff_at(get_screen_param(4) as i32 as isize);
+            let person = staff_at(get_screen_param(4) as i32 as i32);
             let manager = tel26_slot_manager();
             let b = |k: u32| get_screen_param(k) as u8 as u32;
             let human = b(0x12);
@@ -1474,7 +1474,7 @@ pub(crate) unsafe extern "C" fn discipline_appeal_dialog_handle_click(raw: u32) 
             let p5 = b(5);
             let p6 = get_screen_param(6);
             let p20 = get_screen_param(0x14);
-            let submit: SubmitBanAppeal = core::mem::transmute(FN_MANAGER_MANAGER_SUBMIT_BAN_APPEAL);
+            let submit: SubmitBanAppeal = core::mem::transmute(FN_MANAGER_MANAGER_SUBMIT_BAN_APPEAL as usize);
             submit(read_usize(0xb67a44), person.addr(), human, p10 | p11 << 8 | p12 << 16 | p13 << 24, p11 | p12 << 8 | p13 << 16, p12 | p13 << 8, p13,
                 p19, p5, p6, (raw & 0xffff_ff00) | p14, p20);
             exe::news_set_item_slot(read_usize(0xb7431c), manager, news_id, 0, 1, 0);
@@ -1488,21 +1488,21 @@ pub(crate) unsafe extern "C" fn discipline_appeal_dialog_handle_click(raw: u32) 
 }
 
 /// Comparer for `discipline_appeal_news_action`.
-pub(crate) unsafe extern "C" fn compare_discipline_appeal_news_action(manager: usize, news_id: u32) {
+pub(crate) unsafe extern "C" fn compare_discipline_appeal_news_action(manager: u32, news_id: u32) {
     // simplification: opening a screen does not run twice; proven in Rust mode
-    original_fn::<unsafe extern "C" fn(usize, u32)>(IDX_DISCIPLINE_APPEAL_NEWS_ACTION)(manager, news_id)
+    original_fn::<unsafe extern "C" fn(u32, u32)>(IDX_DISCIPLINE_APPEAL_NEWS_ACTION as u32)(manager, news_id)
 }
 
 /// Comparer for `discipline_appeal_dialog_build`: the appeal screen side by side over the display list.
 pub(crate) unsafe extern "C" fn compare_discipline_appeal_dialog_build() {
-    let o = original_fn::<unsafe extern "C" fn()>(IDX_DISCIPLINE_APPEAL_DIALOG_BUILD);
+    let o = original_fn::<unsafe extern "C" fn()>(IDX_DISCIPLINE_APPEAL_DIALOG_BUILD as u32);
     compare_by_display_list_with("Ban appeal screen (discipline_appeal_dialog_build)", &[], || o(), || discipline_appeal_dialog_build());
 }
 
 /// Comparer for `discipline_appeal_dialog_handle_click`.
 pub(crate) unsafe extern "C" fn compare_discipline_appeal_dialog_handle_click(raw: u32) -> i32 {
     // simplification: the appeal and the menu bar commands do not run twice; proven in Rust mode
-    original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_DISCIPLINE_APPEAL_DIALOG_HANDLE_CLICK)(raw)
+    original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_DISCIPLINE_APPEAL_DIALOG_HANDLE_CLICK as u32)(raw)
 }
 
 /// Allocates the 43-entry ruling body table and constructs one ruling body object per active rule set (0x23 bytes;
@@ -1516,14 +1516,14 @@ pub(crate) unsafe extern "C" fn compare_discipline_appeal_dialog_handle_click(ra
 /// (`G_GAME_DATA_VERSION`) is below 0x3e044 / 0x3e047, otherwise `arg`; each one `exe::crt_operator_new(0x23)` (0x2b for slot 0x24, England) and
 /// its constructor (null when the allocation fails), stored in its slot.
 /// Original: `Discipline::create_rule_sets` (0x55d420, discipline.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn discipline_create_rule_sets(this: usize, arg: u32) {
+pub(crate) unsafe extern "thiscall" fn discipline_create_rule_sets(this: u32, arg: u32) {
     let t = exe::crt_calloc(0x2b, 4);
     write_usize(this, t);
     if t == 0 {
         show_error_at(0x9b8f18, 0x161e); // "E:\dev\CM3\cm3 00-01\cm3\code\discipline.cpp"
         return;
     }
-    let selected = |key: usize| read_u8(read_usize(G_NATION_TABLE) + read_u32(key) as usize * 0x122 + nation::LEAGUE_SELECTED) != 0;
+    let selected = |key: u32| read_u8(read_usize(G_NATION_TABLE) + read_u32(key) as u32 * 0x122 + nation::LEAGUE_SELECTED) != 0;
     let old = |v: i32| read_i32(G_GAME_DATA_VERSION).wrapping_abs() < v;
     for (slot, when, ctor) in RULE_SETS {
         let a = match when {
@@ -1535,8 +1535,8 @@ pub(crate) unsafe extern "thiscall" fn discipline_create_rule_sets(this: usize, 
                 arg
             }
             RuleSetWhen::Continent(k) => {
-                let active: unsafe extern "C" fn(usize) -> u32 = core::mem::transmute(CONTINENT_IS_ACTIVE);
-                if active(read_usize(G_CONTINENT_TABLE) + read_u32(k) as usize * 0xc6) == 0 {
+                let active: unsafe extern "C" fn(u32) -> u32 = core::mem::transmute(CONTINENT_IS_ACTIVE as usize);
+                if active(read_usize(G_CONTINENT_TABLE) + read_u32(k) as u32 * 0xc6) == 0 {
                     continue;
                 }
                 arg
@@ -1557,7 +1557,7 @@ pub(crate) unsafe extern "thiscall" fn discipline_create_rule_sets(this: usize, 
         // constructor wrote 8 bytes past the block (24/11/2026; found by the reader of sx18)
         let o = exe::crt_operator_new(if slot == 0x24 { 0x2b } else { 0x23 });
         let v = if o != 0 {
-            let f: unsafe extern "thiscall" fn(usize, u32) -> usize = core::mem::transmute(ctor);
+            let f: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(ctor as usize);
             f(o, a)
         } else {
             0
@@ -1570,13 +1570,13 @@ pub(crate) unsafe extern "thiscall" fn discipline_create_rule_sets(this: usize, 
 ///
 /// The ruling bodies are built once per game: only the original runs, and the table it leaves is checked: one object
 /// exactly in the slots whose condition holds, none in the others.
-pub(crate) unsafe extern "thiscall" fn compare_discipline_create_rule_sets(this: usize, arg: u32) {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32)>(IDX_DISCIPLINE_CREATE_RULE_SETS)(this, arg);
+pub(crate) unsafe extern "thiscall" fn compare_discipline_create_rule_sets(this: u32, arg: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_DISCIPLINE_CREATE_RULE_SETS as u32)(this, arg);
     let t = read_usize(this);
     if t == 0 {
         return;
     }
-    let selected = |key: usize| read_u8(read_usize(G_NATION_TABLE) + read_u32(key) as usize * 0x122 + nation::LEAGUE_SELECTED) != 0;
+    let selected = |key: u32| read_u8(read_usize(G_NATION_TABLE) + read_u32(key) as u32 * 0x122 + nation::LEAGUE_SELECTED) != 0;
     let mut wrong = Vec::new();
     for (slot, when, _) in RULE_SETS {
         let built = match when {
@@ -1592,7 +1592,7 @@ pub(crate) unsafe extern "thiscall" fn compare_discipline_create_rule_sets(this:
 }
 
 /// `strcat(dst, src)` on two NUL-terminated buffers (the original's inline `repne scasb` / `rep movs`).
-pub(crate) unsafe fn ban_strcat(dst: usize, src: usize) {
+pub(crate) unsafe fn ban_strcat(dst: u32, src: u32) {
     let mut d = dst;
     while read_u8(d) != 0 {
         d += 1;
@@ -1616,7 +1616,7 @@ pub(crate) unsafe fn ban_strcat(dst: usize, src: usize) {
 /// than 5 "a humiliating defeat" (0x9c0d30), by more than 3 "were easily beaten" (0x9c0cdc), otherwise "were beaten in
 /// a cracking match" (s > 5, 0x9c0c7c) or "were beaten" (0x9c0c30). The club forms take the club's short name and
 /// gender; the draws only the score.
-pub(crate) unsafe fn ban_result_sentence(out: usize, m: &BanMatch, score: usize) {
+pub(crate) unsafe fn ban_result_sentence(out: u32, m: &BanMatch, score: u32) {
     let fmt = news_text_format();
     let (g1, g2) = m.goals();
     let (g1, g2) = (g1 as i32, g2 as i32);
@@ -1649,7 +1649,7 @@ pub(crate) unsafe fn ban_result_sentence(out: usize, m: &BanMatch, score: usize)
 /// `Discipline::get_scope_text(rules, out, size, appeal_pending, form)` (0x55ce40, discipline.cpp; thiscall, ret 0x14):
 /// the scope of a ban ("European", "domestic"...) from the four rule-set bytes into `out`; returns the scope's
 /// grammatical gender.
-pub(crate) const FN_DISCIPLINE_GET_SCOPE_TEXT: usize = 0x55ce40;
+pub(crate) const FN_DISCIPLINE_GET_SCOPE_TEXT: u32 = 0x55ce40;
 
 /// The ban templates `[plain, a further ban, starting on a date]`, by the count of the ban: `[N matches, one match,
 /// days]` (a count below 0 is a ban in days). Points: "after collecting <n> points".
@@ -1702,17 +1702,17 @@ pub(crate) const BAN_MISCONDUCT: [[[u32; 3]; 4]; 3] = [
 pub(crate) struct BanMatch(pub(crate) [u8; 0x20]);
 
 impl BanMatch {
-    pub(crate) fn at(&self, k: usize) -> usize {
-        self.0.as_ptr() as usize + k
+    pub(crate) fn at(&self, k: u32) -> u32 {
+        self.0.as_ptr() as u32 + k
     }
     pub(crate) unsafe fn comp_index(&self) -> i32 {
         read_i32(self.at(8))
     }
-    pub(crate) unsafe fn club(&self) -> usize {
-        club_at(read_i32(self.at(0x11)) as isize).addr()
+    pub(crate) unsafe fn club(&self) -> u32 {
+        club_at(read_i32(self.at(0x11)) as i32).addr()
     }
-    pub(crate) unsafe fn opponent(&self) -> usize {
-        club_at(read_i32(self.at(0x15)) as isize).addr()
+    pub(crate) unsafe fn opponent(&self) -> u32 {
+        club_at(read_i32(self.at(0x15)) as i32).addr()
     }
     pub(crate) unsafe fn goals(&self) -> (i8, i8) {
         (read_i8(self.at(0x19)), read_i8(self.at(0x1a)))
@@ -1721,8 +1721,8 @@ impl BanMatch {
         read_u32(self.at(0x1b))
     }
     /// The club competition's record (`G_CLUB_COMP_TABLE`, 0x6b bytes; its names where `competition::` has them).
-    pub(crate) unsafe fn comp(&self) -> usize {
-        read_usize(G_CLUB_COMP_TABLE).wrapping_add((self.comp_index() as usize).wrapping_mul(0x6b))
+    pub(crate) unsafe fn comp(&self) -> u32 {
+        read_usize(G_CLUB_COMP_TABLE).wrapping_add((self.comp_index() as u32).wrapping_mul(0x6b))
     }
 }
 
@@ -1732,28 +1732,28 @@ pub(crate) const BAN_DEFAULT_DATE: [u8; 8] = [0x28, 0, 0xb4, 0x07, 1, 0, 0, 0];
 /// The arguments of one template, in the order the original pushes them (langlib_sprintf is variadic: the unused
 /// tail of the array is passed and never read).
 pub(crate) struct BanArgs {
-    pub(crate) v: [usize; 16],
-    pub(crate) n: usize,
+    pub(crate) v: [u32; 16],
+    pub(crate) n: u32,
 }
 
 impl BanArgs {
     pub(crate) fn new() -> Self {
         BanArgs { v: [0; 16], n: 0 }
     }
-    pub(crate) fn push(&mut self, x: usize) {
-        self.v[self.n] = x;
+    pub(crate) fn push(&mut self, x: u32) {
+        self.v[self.n as usize] = x;
         self.n += 1;
     }
     /// A gender byte, sign-extended as the original pushes it, twice.
     pub(crate) fn gender(&mut self, g: i8) {
-        self.push(g as i32 as usize);
-        self.push(g as i32 as usize);
+        self.push(g as i32 as u32);
+        self.push(g as i32 as u32);
     }
 }
 
 /// The 43 ruling bodies of `Discipline::create_rule_sets` in the original's order: the slot (byte offset in the
 /// table), when it is built and its constructor (thiscall(object, argument), each 0x23 bytes).
-pub(crate) const RULE_SETS: [(usize, RuleSetWhen, usize); 43] = {
+pub(crate) const RULE_SETS: [(u32, RuleSetWhen, u32); 43] = {
     use RuleSetWhen::*;
     [(0x00, Always, 0x7df180), (0x04, Always, 0x7dd400), (0x08, Always, 0x7e29e0),
      (0x0c, Nation(KEY_NATION_ARGENTINA), 0x7db100),
@@ -1788,7 +1788,7 @@ pub(crate) const RULE_SETS: [(usize, RuleSetWhen, usize); 43] = {
 };
 
 /// The continent test of the Oceania rule set (0x6699d0, cdecl(continent) -> nonzero).
-pub(crate) const CONTINENT_IS_ACTIVE: usize = 0x6699d0;
+pub(crate) const CONTINENT_IS_ACTIVE: u32 = 0x6699d0;
 
 /// When a ruling body of the table is built.
 #[derive(Clone, Copy)]
@@ -1796,13 +1796,13 @@ pub(crate) enum RuleSetWhen {
     /// always
     Always,
     /// when the league of the nation (the `KEY_NATION_*` global) is selected (`nation::LEAGUE_SELECTED`)
-    Nation(usize),
+    Nation(u32),
     /// when the continent (the `KEY_CONTINENT_*` global) passes 0x6699d0
-    Continent(usize),
+    Continent(u32),
     /// always, the constructor's argument 0 for data older than the version (`G_GAME_DATA_VERSION`, absolute value)
     OlderThan(i32),
     /// when the nation is selected, and the argument 0 for data older than the version
-    NationOlderThan(usize, i32),
+    NationOlderThan(u32, i32),
 }
 
 /// Posts news item 2002 (0x7d2) that a person got a ban, and picks who receives it.
@@ -1825,19 +1825,19 @@ pub(crate) enum RuleSetWhen {
 /// 8000, otherwise to the clubs picked at the start; a shorter ban only to the person's club when it has a human
 /// manager (`exe::news_club_has_human_manager`).
 /// Original: `Discipline::post_ban_news` (0x557280, discipline.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn post_ban_news(_this: usize, person: usize, ban: usize, fixture: usize) {
+pub(crate) unsafe extern "thiscall" fn post_ban_news(_this: u32, person: u32, ban: u32, fixture: u32) {
     let person = Staff(person);
     let ban = BanRecord(ban);
     let fixture = Fixture(fixture);
     let tm = read_usize(G_TRANSFER_MANAGER);
-    let mut recipients = [0usize; 0x1e];
+    let mut recipients = [0u32; 0x1e];
     let count = if tm != 0 { exe::transfer_manager_collect_player_news_recipients(tm, person, 0xda, recipients.as_mut_ptr(), 0x1e) as i8 } else { 0 };
     let mut local = [0u32; 0x38]; // the local news item (0xe0 bytes)
-    let n = local.as_mut_ptr() as usize;
+    let n = local.as_mut_ptr() as u32;
     exe::new_newsitem(n, 0x7d2, 0);
     let mut name = [0u8; 0x18]; // the person's reference: four name ids and the birth date
     name[0x10..].copy_from_slice(&BAN_DEFAULT_DATE);
-    exe::fill_staff_name_ref(person, name.as_mut_ptr() as usize);
+    exe::fill_staff_name_ref(person, name.as_mut_ptr() as u32);
     let mut k = 0u8;
     ban_news_slot(n, &mut k, 0); // sx09b_1: the appeal made
     ban_news_slot(n, &mut k, if fixture.is_null() { u32::MAX } else { fixture.referee() as i32 as u32 });
@@ -1866,7 +1866,7 @@ pub(crate) unsafe extern "thiscall" fn post_ban_news(_this: usize, person: usize
     ban_news_slot(n, &mut k, flags & 1);
     ban_news_slot(n, &mut k, today_day as i32 as u32);
     ban_news_slot(n, &mut k, today_year as u32);
-    exe::write_staff_name_ref_to_news(name.as_mut_ptr() as usize, n, &mut k);
+    exe::write_staff_name_ref_to_news(name.as_mut_ptr() as u32, n, &mut k);
     if fixture.is_null() {
         ban_news_slot(n, &mut k, 0);
     } else {
@@ -1878,8 +1878,8 @@ pub(crate) unsafe extern "thiscall" fn post_ban_news(_this: usize, person: usize
             covered!("sx09b_1 ban news of a club not in the match");
             return;
         }
-        exe::fill_match_record_from_fixture(fixture, club, m.0.as_mut_ptr() as usize);
-        exe::write_match_record_to_news(m.0.as_mut_ptr() as usize, n, &mut k);
+        exe::fill_match_record_from_fixture(fixture, club, m.0.as_mut_ptr() as u32);
+        exe::write_match_record_to_news(m.0.as_mut_ptr() as u32, n, &mut k);
     }
     if ban.days() > 0x32 {
         let sheet = person.player();
@@ -1888,7 +1888,7 @@ pub(crate) unsafe extern "thiscall" fn post_ban_news(_this: usize, person: usize
             ban_news_send(n, Club(0));
         } else {
             covered!("sx09b_1 ban news to the picked clubs");
-            for &c in recipients.iter().take(count.max(0) as usize) {
+            for &c in recipients.iter().take(count.max(0) as u32 as usize) {
                 ban_news_send(n, Club(c));
             }
         }
@@ -1905,8 +1905,8 @@ pub(crate) unsafe extern "thiscall" fn post_ban_news(_this: usize, person: usize
 /// original from the same random generator state. Compares the generator's state and the ban news items that reached
 /// the human managers' inboxes with the copy's sends: one per club with a human manager, and for the send to every
 /// manager one per human manager (the last 16 people with `.classification()` 1, as `News::send_to_all_managers`).
-pub(crate) unsafe extern "thiscall" fn compare_post_ban_news(this: usize, person: usize, ban: usize, fixture: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize)>(IDX_POST_BAN_NEWS);
+pub(crate) unsafe extern "thiscall" fn compare_post_ban_news(this: u32, person: u32, ban: u32, fixture: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_POST_BAN_NEWS as u32);
     let inboxes = human_inbox_marks();
     let rng = crate::comparison::MemorySnapshot::read(&crate::rng::STATE_REGIONS);
     BAN_NEWS_SENT.lock().unwrap_or_else(|e| e.into_inner()).clear();
@@ -1919,16 +1919,16 @@ pub(crate) unsafe extern "thiscall" fn compare_post_ban_news(this: usize, person
     o(this, person, ban, fixture);
     let rng_original = crate::comparison::MemorySnapshot::read(&crate::rng::STATE_REGIONS);
     let staff_count = read_i32(G_STAFF_COUNT);
-    let humans = (0..0x10).filter(|&i| staff_at((staff_count - 0x10 + i) as isize).classification() == 1).count();
+    let humans = (0..0x10).filter(|&i| staff_at((staff_count - 0x10 + i) as i32).classification() == 1).count();
     let mut expected: Vec<Vec<u8>> = Vec::new();
     for (c, b) in &sent {
         let mut b = b.clone();
-        b[news_item::IMPORTANT] = 0;
+        b[news_item::IMPORTANT as usize] = 0;
         let copies = if *c == 0 {
             humans
         } else {
             let m = Club(*c).manager();
-            (!m.is_null() && read_i32(m.addr()) >= staff_count.wrapping_sub(0x10)) as usize
+            ((!m.is_null() && read_i32(m.addr()) >= staff_count.wrapping_sub(0x10)) as u32 as usize)
         };
         expected.extend(core::iter::repeat(b).take(copies));
     }
@@ -1954,8 +1954,8 @@ pub(crate) unsafe extern "thiscall" fn compare_post_ban_news(this: usize, person
 /// by the person id; a person id of −1 on either side (the key that `nation_index_range` searches with) matches any
 /// person of the nation (0).
 /// Original: `compare_nation_index_entries` (0x55e5f0, discipline.cpp, cdecl).
-pub(crate) unsafe extern "C" fn compare_nation_index_entries(a: *const usize, b: *const usize) -> i32 {
-    let (a, b) = (a as usize, b as usize);
+pub(crate) unsafe extern "C" fn compare_nation_index_entries(a: *const u32, b: *const u32) -> i32 {
+    let (a, b) = (a as u32, b as u32);
     let (nation_a, nation_b) = (read_i32(a + nation_index_item::NATION_ID), read_i32(b + nation_index_item::NATION_ID));
     if nation_a != nation_b {
         return nation_a.wrapping_sub(nation_b);
@@ -1982,12 +1982,12 @@ pub(crate) unsafe extern "C" fn compare_nation_index_entries(a: *const usize, b:
 /// 9, 3 → 1, 0 → 8 when the byte +0x20 is not 0xff (else 0); otherwise by its index (`ruling_body::RULE_SET_INDEX`)
 /// 1 → 2, 2 → 6, 35 → 7, 41 → 3, any other → 0xff.
 /// Original: `Discipline::get_scope_text` (0x55ce40, discipline.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn get_scope_text(this: usize, rules: usize, out: usize, size: i32, everywhere: u32, form: u32) -> u8 {
+pub(crate) unsafe extern "thiscall" fn get_scope_text(this: u32, rules: u32, out: u32, size: i32, everywhere: u32, form: u32) -> u8 {
     if size < 0x46 {
         show_error_at(0x9b8f18, 0x1475);
         return 0xff;
     }
-    let rule = |k: usize| read_u8(rules + k);
+    let rule = |k: u32| read_u8(rules + k);
     let (mut world, mut continental, mut domestic) = (true, true, true);
     let mut speaker = 0xffu8;
     for k in 0..2 {
@@ -2005,9 +2005,9 @@ pub(crate) unsafe extern "thiscall" fn get_scope_text(this: usize, rules: usize,
     } else {
         (world, continental) = (false, false);
     }
-    let body = |s: u8| read_usize(read_usize(this).wrapping_add((s as i8 as isize as usize).wrapping_mul(4)));
+    let body = |s: u8| read_usize(read_usize(this).wrapping_add((s as i8 as i32 as u32).wrapping_mul(4)));
     let own_text = |s: u8| {
-        let f: unsafe extern "thiscall" fn(usize, usize, i32, u32) -> u32 = core::mem::transmute(read_usize(read_usize(body(s)) + 0x10)); // vtable +0x10: the rule's scope text
+        let f: unsafe extern "thiscall" fn(u32, u32, i32, u32) -> u32 = core::mem::transmute((read_usize(read_usize(body(s)) + 0x10)) as usize); // vtable +0x10: the rule's scope text
         f(body(s), out, size, form);
     };
     if rule(3) != 0xff {
@@ -2052,12 +2052,12 @@ pub(crate) unsafe extern "thiscall" fn get_scope_text(this: usize, rules: usize,
 
 /// Comparer for `get_scope_text`: side by side over the output buffer and the form returned. A short buffer (the
 /// "Error" box) runs the original only.
-pub(crate) unsafe extern "thiscall" fn compare_get_scope_text(this: usize, rules: usize, out: usize, size: i32, everywhere: u32, form: u32) -> u8 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, i32, u32, u32) -> u8>(IDX_GET_SCOPE_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_get_scope_text(this: u32, rules: u32, out: u32, size: i32, everywhere: u32, form: u32) -> u8 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, i32, u32, u32) -> u8>(IDX_GET_SCOPE_TEXT as u32);
     if size < 0x46 {
         return o(this, rules, out, size, everywhere, form);
     }
-    let (r, n, same, mo, mr) = crate::comparison::side_by_side(&[(out, size as usize)], || o(this, rules, out, size, everywhere, form), || get_scope_text(this, rules, out, size, everywhere, form));
+    let (r, n, same, mo, mr) = crate::comparison::side_by_side(&[(out as usize as u32, size as u32 as usize as u32)], || o(this, rules, out, size, everywhere, form), || get_scope_text(this, rules, out, size, everywhere, form));
     SCOREBOARD.record(same && r == n, || {
         format!(
             "get_scope_text(rules {:02x?}, everywhere {}, form {}) original={} rust={} {:?}",
@@ -2074,7 +2074,7 @@ pub(crate) unsafe extern "thiscall" fn compare_get_scope_text(this: usize, rules
 
 /// Sends the ban news item to a club's manager (`exe::news_send_to_club_manager`), or to every human manager when
 /// `club` is null (`exe::news_send_to_all_managers`); in the dry run, keeps it.
-pub(crate) unsafe fn ban_news_send(n: usize, club: Club) {
+pub(crate) unsafe fn ban_news_send(n: u32, club: Club) {
     if BAN_NEWS_DRY_RUN.load(Relaxed) {
         let bytes = (0..news_item::ID).map(|k| read_u8(n + k)).collect();
         BAN_NEWS_SENT.lock().unwrap_or_else(|e| e.into_inner()).push((club.addr(), bytes));
@@ -2088,13 +2088,13 @@ pub(crate) unsafe fn ban_news_send(n: usize, club: Club) {
 }
 
 /// Writes value `v` into slot `*k` of news item `n` and moves to the next slot (the original's byte counter).
-pub(crate) unsafe fn ban_news_slot(n: usize, k: &mut u8, v: u32) {
+pub(crate) unsafe fn ban_news_slot(n: u32, k: &mut u8, v: u32) {
     exe::newsitem_set_slot(n, *k as i8, v);
     *k = k.wrapping_add(1);
 }
 
 /// The human inboxes' ring positions (entry address, ring start, next slot), or none without the news object.
-pub(crate) unsafe fn human_inbox_marks() -> Vec<(usize, i32, i32)> {
+pub(crate) unsafe fn human_inbox_marks() -> Vec<(u32, i32, i32)> {
     let news = read_usize(G_NEWS);
     if news == 0 || read_usize(news + news_fields::HUMAN_INBOXES) == 0 {
         return Vec::new();
@@ -2104,7 +2104,7 @@ pub(crate) unsafe fn human_inbox_marks() -> Vec<(usize, i32, i32)> {
 
 /// The news items of type `kind` that reached the human inboxes since `before` (`human_inbox_marks`): the first
 /// `news_item::ID` bytes of each, without `news_item::IMPORTANT` (the delivery sets it), sorted.
-pub(crate) unsafe fn delivered_news_items(before: &[(usize, i32, i32)], kind: u32) -> Vec<Vec<u8>> {
+pub(crate) unsafe fn delivered_news_items(before: &[(u32, i32, i32)], kind: u32) -> Vec<Vec<u8>> {
     let news = read_usize(G_NEWS);
     let mut out = Vec::new();
     for &(e, start, next) in before {
@@ -2114,10 +2114,10 @@ pub(crate) unsafe fn delivered_news_items(before: &[(usize, i32, i32)], kind: u3
         }
         let mut k = if start_now == start { next } else { start_now };
         while k != next_now {
-            let r = read_usize(news).wrapping_add((k as usize).wrapping_mul(NEWS_NEWS_RECORD_SIZE));
+            let r = read_usize(news).wrapping_add((k as u32).wrapping_mul(NEWS_NEWS_RECORD_SIZE));
             if read_u32(r) == kind {
                 let mut bytes: Vec<u8> = (0..news_item::ID).map(|j| read_u8(r + j)).collect();
-                bytes[news_item::IMPORTANT] = 0;
+                bytes[news_item::IMPORTANT as usize] = 0;
                 out.push(bytes);
             }
             k += 1;
@@ -2134,10 +2134,10 @@ pub(crate) unsafe fn delivered_news_items(before: &[(usize, i32, i32)], kind: u3
 pub(crate) static BAN_NEWS_DRY_RUN: AtomicBool = AtomicBool::new(false);
 
 /// The sends the dry run kept: (the club, or 0 for every human manager; the news item's first `news_item::ID` bytes).
-pub(crate) static BAN_NEWS_SENT: std::sync::Mutex<Vec<(usize, Vec<u8>)>> = std::sync::Mutex::new(Vec::new());
+pub(crate) static BAN_NEWS_SENT: std::sync::Mutex<Vec<(u32, Vec<u8>)>> = std::sync::Mutex::new(Vec::new());
 
 /// Takes the person out of the squad of `from` when he has a player record (`manager_manager_remove_player_from_squad`).
-pub(crate) unsafe fn remove_player(this: usize, person: Staff, from: Club) {
+pub(crate) unsafe fn remove_player(this: u32, person: Staff, from: Club) {
     if !person.player().is_null() {
         manager_manager_remove_player_from_squad(this, person.addr(), from.addr());
     }
@@ -2153,7 +2153,7 @@ pub(crate) unsafe fn remove_player(this: usize, person: Staff, from: Club) {
 /// held bans into the `HELD_BANS` list (`LLIST::add_tail`; a short read shows the box of line 0x143 and goes on with the
 /// next one). The item closed, 1.
 /// Original: `Discipline::load` (0x555860, discipline.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn discipline_load(this: usize, save: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn discipline_load(this: u32, save: u32) -> u32 {
     if save == 0 {
         show_error_box(DISCIPLINE_CPP_PATH, 0xda);
         return 0;
@@ -2164,7 +2164,7 @@ pub(crate) unsafe extern "thiscall" fn discipline_load(this: usize, save: usize)
         return 0;
     }
     covered!("sx09c_4 load discipline.dat");
-    let tables = |z: &mut usize| -> Result<(), u32> {
+    let tables = |z: &mut u32| -> Result<(), u32> {
         let records = exe::crt_malloc(read_u32(G_STAFF_COUNT).wrapping_mul(0x1d));
         write_usize(this + discipline_fields::PERSON_RECORDS, records);
         if records == 0 {
@@ -2173,7 +2173,7 @@ pub(crate) unsafe extern "thiscall" fn discipline_load(this: usize, save: usize)
         if exe::zread(records, 0x1d, read_u32(G_STAFF_COUNT), *z) != read_u32(G_STAFF_COUNT) {
             return Err(0xf2);
         }
-        discipline_create_rule_sets(this, z as *mut usize as u32); // sx09c_4: the rule sets read their entries
+        discipline_create_rule_sets(this, z as *mut u32 as u32); // sx09c_4: the rule sets read their entries
         discipline_read_table(*z, this, discipline_fields::BAN_COUNT, discipline_fields::BAN_CAPACITY,
                               discipline_fields::BANS, 0x14, (0xfd, 0x10a, 0x112))?;
         discipline_read_table(*z, this, discipline_fields::NATION_INDEX_COUNT, discipline_fields::NATION_INDEX_CAPACITY,
@@ -2185,17 +2185,17 @@ pub(crate) unsafe extern "thiscall" fn discipline_load(this: usize, save: usize)
         return 0;
     }
     let mut held = 0i16;
-    if exe::zread(&mut held as *mut i16 as usize, 2, 1, z) != 1 {
+    if exe::zread(&mut held as *mut i16 as u32, 2, 1, z) != 1 {
         show_error_box(DISCIPLINE_CPP_PATH, 0x139);
         held = 0;
     }
     let mut record = [0u8; 0xa];
     let mut k = 0i16;
     while k < held {
-        if exe::zread(record.as_mut_ptr() as usize, 0xa, 1, z) != 1 {
+        if exe::zread(record.as_mut_ptr() as u32, 0xa, 1, z) != 1 {
             show_error_box(DISCIPLINE_CPP_PATH, 0x143);
         } else {
-            exe::llist_add_tail(this + discipline_fields::HELD_BANS, record.as_ptr() as usize, 0xa);
+            exe::llist_add_tail(this + discipline_fields::HELD_BANS, record.as_ptr() as u32, 0xa);
         }
         k += 1;
     }
@@ -2205,8 +2205,8 @@ pub(crate) unsafe extern "thiscall" fn discipline_load(this: usize, save: usize)
 
 /// Comparer for `discipline_load`: it reads the save item and allocates, so it cannot run twice; only the original
 /// runs. The copy is proven by loading the holiday save in the save proof (levas/N/CARGA).
-pub(crate) unsafe extern "thiscall" fn compare_discipline_load(this: usize, save: usize) -> u32 {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_DISCIPLINE_LOAD)(this, save)
+pub(crate) unsafe extern "thiscall" fn compare_discipline_load(this: u32, save: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DISCIPLINE_LOAD as u32)(this, save)
 }
 
 /// Writes the discipline object to the save's "discipline.dat": the per-person records (`G_STAFF_COUNT` × 29 bytes), each
@@ -2217,7 +2217,7 @@ pub(crate) unsafe extern "thiscall" fn compare_discipline_load(this: usize, save
 /// and the item closed. A short held-ban count (0x1ac) only shows the box; a short held ban (0x1b7) shows it and stops
 /// the list. The item closed. The original returns nothing (eax is left over; the caller ignores it).
 /// Original: `Discipline::save` (0x555dd0, discipline.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn discipline_save(this: usize, save: usize) {
+pub(crate) unsafe extern "thiscall" fn discipline_save(this: u32, save: u32) {
     if save == 0 {
         show_error_box(DISCIPLINE_CPP_PATH, 0x163);
         return;
@@ -2228,16 +2228,16 @@ pub(crate) unsafe extern "thiscall" fn discipline_save(this: usize, save: usize)
         return;
     }
     covered!("sx09c_4 save discipline.dat");
-    let tables = |z: &mut usize| -> Result<(), u32> {
+    let tables = |z: &mut u32| -> Result<(), u32> {
         let n = read_u32(G_STAFF_COUNT);
         if exe::zwrite(read_usize(this + discipline_fields::PERSON_RECORDS), 0x1d, n, *z) != read_u32(G_STAFF_COUNT) {
             return Err(0x172);
         }
-        let save_body: unsafe extern "thiscall" fn(usize, *mut usize) = core::mem::transmute(FN_RULING_BODY_SAVE);
-        for k in 0..0x2busize {
+        let save_body: unsafe extern "thiscall" fn(u32, *mut u32) = core::mem::transmute(FN_RULING_BODY_SAVE as usize);
+        for k in 0..0x2bu32 {
             let body = read_usize(read_usize(this + discipline_fields::RULING_BODIES) + 4 * k);
             if body != 0 {
-                save_body(body, z as *mut usize); // sx09c_4: each rule set
+                save_body(body, z as *mut u32); // sx09c_4: each rule set
             }
         }
         discipline_write_table(*z, this, discipline_fields::BAN_COUNT, discipline_fields::BANS, 0x14, (0x185, 0x18f))?;
@@ -2250,7 +2250,7 @@ pub(crate) unsafe extern "thiscall" fn discipline_save(this: usize, save: usize)
     }
     let held_list = Llist(this + discipline_fields::HELD_BANS);
     let held = held_list.count() as i32; // the original stores the i16 in a dword and writes 2 bytes
-    if exe::zwrite(&held as *const i32 as usize, 2, 1, z) != 1 {
+    if exe::zwrite(&held as *const i32 as u32, 2, 1, z) != 1 {
         show_error_box(DISCIPLINE_CPP_PATH, 0x1ac);
     }
     held_list.set_cursor(held_list.head());
@@ -2267,14 +2267,14 @@ pub(crate) unsafe extern "thiscall" fn discipline_save(this: usize, save: usize)
 
 /// Comparer for `discipline_save`: it writes into the save container, so it cannot run twice; only the original runs.
 /// The copy is proven by the save proof (the .qst written with and without the batch, item by item).
-pub(crate) unsafe extern "thiscall" fn compare_discipline_save(this: usize, save: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_DISCIPLINE_SAVE)(this, save)
+pub(crate) unsafe extern "thiscall" fn compare_discipline_save(this: u32, save: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_DISCIPLINE_SAVE as u32)(this, save)
 }
 
 /// Reads one counted table of the discipline object from the open item: the i16 count into `count` (box `row_count`
 /// when short); with a count, the capacity field takes it, the array (`malloc` of count × `size`) goes into `table`
 /// and its records are read (boxes `row_alloc`, `row_read`). Returns the line of the failure.
-pub(crate) unsafe fn discipline_read_table(z: usize, this: usize, count: usize, capacity: usize, table: usize, size: u32,
+pub(crate) unsafe fn discipline_read_table(z: u32, this: u32, count: u32, capacity: u32, table: u32, size: u32,
                                 rows: (u32, u32, u32)) -> Result<(), u32> {
     if exe::zread(this + count, 2, 1, z) != 1 {
         return Err(rows.0);
@@ -2297,7 +2297,7 @@ pub(crate) unsafe fn discipline_read_table(z: usize, this: usize, count: usize, 
 
 /// Writes one counted table of the discipline object: the i16 count (line `rows.0` when short) and, with a count,
 /// its records of `size` bytes (line `rows.1`).
-pub(crate) unsafe fn discipline_write_table(z: usize, this: usize, count: usize, table: usize, size: u32, rows: (u32, u32)) -> Result<(), u32> {
+pub(crate) unsafe fn discipline_write_table(z: u32, this: u32, count: u32, table: u32, size: u32, rows: (u32, u32)) -> Result<(), u32> {
     if exe::zwrite(this + count, 2, 1, z) != 1 {
         return Err(rows.0);
     }
@@ -2309,14 +2309,14 @@ pub(crate) unsafe fn discipline_write_table(z: usize, this: usize, count: usize,
 }
 
 /// The save item "discipline.dat".
-pub(crate) const DISCIPLINE_DAT: usize = 0x9b8f58;
+pub(crate) const DISCIPLINE_DAT: u32 = 0x9b8f58;
 
 /// The source path of discipline.cpp in the "Error" box ("E:\dev\CM3\cm3 00-01\cm3\code\discipline.cpp").
-pub(crate) const DISCIPLINE_CPP_PATH: usize = 0x9b8f18;
+pub(crate) const DISCIPLINE_CPP_PATH: u32 = 0x9b8f18;
 
 /// `RulingBody::save` (0x7e7b80, ruling_body.cpp; thiscall(body, &z), ret 4): writes one rule set's entries and pending
 /// bans to the open item.
-pub(crate) const FN_RULING_BODY_SAVE: usize = 0x7e7b80;
+pub(crate) const FN_RULING_BODY_SAVE: u32 = 0x7e7b80;
 
 /// Builds the discipline object: the held-ban list, the CD check, the empty ban array and nation index, the ban
 /// history file, and the per-person records and rule sets, from the save or new.
@@ -2330,7 +2330,7 @@ pub(crate) const FN_RULING_BODY_SAVE: usize = 0x7e7b80;
 /// count `discipline_record::HELD_BAN_COUNT` 0; failing, the box of line 0x1603) and the new rule sets
 /// (`discipline_create_rule_sets` with 0). Returns the object.
 /// Original: `Discipline::Discipline` (0x5554a0, discipline.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn new_discipline(this: usize, save: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn new_discipline(this: u32, save: u32) -> u32 {
     use discipline_fields as d;
     exe::new_llist(this + d::HELD_BANS);
     require_game_cd(0x55550f as *const u8, 0x555551 as *const u8);
@@ -2347,7 +2347,7 @@ pub(crate) unsafe extern "thiscall" fn new_discipline(this: usize, save: usize) 
         return this;
     }
     if save != 0 {
-        let load: unsafe extern "thiscall" fn(usize, usize) -> u32 = core::mem::transmute(FN_DISCIPLINE_LOAD);
+        let load: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(FN_DISCIPLINE_LOAD as usize);
         if load(this, save) != 0 {
             return this;
         }
@@ -2359,8 +2359,8 @@ pub(crate) unsafe extern "thiscall" fn new_discipline(this: usize, save: usize) 
     if records == 0 {
         show_error_box(0x9b8f18, 0x1603);
     } else {
-        core::ptr::write_bytes(records as *mut u8, 0xff, n.wrapping_mul(0x1d) as usize);
-        for p in 0..read_i32(G_STAFF_COUNT).max(0) as usize {
+        core::ptr::write_bytes(records as *mut u8, 0xff, n.wrapping_mul(0x1d) as u32 as usize);
+        for p in 0..read_i32(G_STAFF_COUNT).max(0) as u32 {
             write_u8(records + p * 0x1d + discipline_record::HELD_BAN_COUNT, 0); // sx09c_5: no held bans
         }
     }
@@ -2370,8 +2370,8 @@ pub(crate) unsafe extern "thiscall" fn new_discipline(this: usize, save: usize) 
 
 /// Comparer for `new_discipline`: it allocates, opens the history file and (with a save) reads the save item, so it
 /// cannot run twice; only the original runs. The copy is proven by the new career (Rust mode).
-pub(crate) unsafe extern "thiscall" fn compare_new_discipline(this: usize, save: usize) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_NEW_DISCIPLINE)(this, save)
+pub(crate) unsafe extern "thiscall" fn compare_new_discipline(this: u32, save: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_NEW_DISCIPLINE as u32)(this, save)
 }
 
 /// Releases the discipline object: frees the ban array, the nation index and the per-person records (`free`, the
@@ -2379,15 +2379,15 @@ pub(crate) unsafe extern "thiscall" fn compare_new_discipline(this: usize, save:
 /// table (`free`); the ban history file (`FILE_LLIST::~FILE_LLIST` and `operator delete`); and the held-ban list
 /// (`LLIST::~LLIST`).
 /// Original: `Discipline::~Discipline` (0x555790, discipline.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn drop_discipline(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_discipline(this: u32) {
     use discipline_fields as d;
     for field in [d::BANS, d::NATION_INDEX, d::PERSON_RECORDS] {
         if read_usize(this + field) != 0 {
             exe::crt_free(read_usize(this + field));
         }
     }
-    let destroy: unsafe extern "thiscall" fn(usize) = core::mem::transmute(FN_RULING_BODY_DESTRUCTOR);
-    for k in 0..0x2busize {
+    let destroy: unsafe extern "thiscall" fn(u32) = core::mem::transmute(FN_RULING_BODY_DESTRUCTOR as usize);
+    for k in 0..0x2bu32 {
         let body = read_usize(read_usize(this + d::RULING_BODIES) + 4 * k);
         if body != 0 {
             destroy(body);
@@ -2399,7 +2399,7 @@ pub(crate) unsafe extern "thiscall" fn drop_discipline(this: usize) {
     }
     let history = read_usize(this + d::BAN_HISTORY);
     if history != 0 {
-        let destroy_file: unsafe extern "thiscall" fn(usize) = core::mem::transmute(FILE_LLIST_DESTRUCT);
+        let destroy_file: unsafe extern "thiscall" fn(u32) = core::mem::transmute(FILE_LLIST_DESTRUCT as usize);
         destroy_file(history);
         exe::crt_operator_delete(history);
     }
@@ -2407,8 +2407,8 @@ pub(crate) unsafe extern "thiscall" fn drop_discipline(this: usize) {
 }
 
 /// Comparer for `drop_discipline`: it frees, so it cannot run twice; only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_drop_discipline(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_DISCIPLINE)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_discipline(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_DISCIPLINE as u32)(this)
 }
 
 /// Bans a player who assaulted the referee: his current bans are dropped and a world-wide misconduct ban of 90 days (180
@@ -2435,20 +2435,20 @@ pub(crate) unsafe extern "thiscall" fn compare_drop_discipline(this: usize) {
 /// is set by `add_ban`; only bits 0..2 are copied into the ban array (`BanRecord::operator=`) and the news reads bit 1.
 /// The copy starts the byte at 0.
 /// Original: `Discipline::handle_referee_assault` (0x55e300, discipline.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn handle_referee_assault(this: usize, row: usize, fixture: u32, _unused: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn handle_referee_assault(this: u32, row: u32, fixture: u32, _unused: u32) -> u32 {
     let id = read_u32(row + match_record_row::STAFF_ID);
-    let person = staff_at(id as isize);
+    let person = staff_at(id as i32);
     if read_u8(row + match_record_row::FIRST_CARD_OFFENCE) != 0xc && read_u8(row + match_record_row::SECOND_CARD_OFFENCE) != 0xc {
         return 0;
     }
     covered!("sx09c_5 referee assault");
-    let record = read_usize(this + discipline_fields::PERSON_RECORDS).wrapping_add((id as usize).wrapping_mul(0x1d));
-    for k in 0..4usize {
+    let record = read_usize(this + discipline_fields::PERSON_RECORDS).wrapping_add((id as u32).wrapping_mul(0x1d));
+    for k in 0..4u32 {
         let rule = read_u8(record + 5 * k + ban_slot::RULE);
         if rule == 0xff {
             continue;
         }
-        let body = read_usize(read_usize(this + discipline_fields::RULING_BODIES) + 4 * (rule as i8 as i32 as usize));
+        let body = read_usize(read_usize(this + discipline_fields::RULING_BODIES) + 4 * (rule as i8 as i32 as u32));
         let entry = exe::rulingbody_find_or_add_discipline_entry(body, id, 0);
         if entry != 0 && read_i16(entry + ruling_body_entry::BAN_INDEX) > -1 {
             // the index goes in ax; the high part of eax is that of the entry's address (0x556d00 only reads the word)
@@ -2456,33 +2456,33 @@ pub(crate) unsafe extern "thiscall" fn handle_referee_assault(this: usize, row: 
         }
     }
     let (mut season_start, mut season_end) = ([0u8; 8], [0u8; 8]);
-    exe::date_date_54a110(season_start.as_mut_ptr() as usize);
-    exe::date_date_54a110(season_end.as_mut_ptr() as usize);
+    exe::date_date_54a110(season_start.as_mut_ptr() as u32);
+    exe::date_date_54a110(season_end.as_mut_ptr() as u32);
     let mut ban = [0u8; 0x14];
-    let b = ban.as_mut_ptr() as usize;
+    let b = ban.as_mut_ptr() as u32;
     exe::date_date_54a110(b + ban_record::START_DATE);
     write_u8(b + ban_record::MATCHES, 0xff);
     write_u16(b + ban_record::DAYS, 0x5a);
-    exe::key_nation_club_in_season(person.club_job(), season_start.as_mut_ptr() as usize, season_end.as_mut_ptr() as usize);
-    if exe::date_days_since(season_end.as_ptr() as usize, read_u32(G_CURRENT_DATE), read_u32(G_CURRENT_DATE + 4)) < 0x50 {
+    exe::key_nation_club_in_season(person.club_job(), season_start.as_mut_ptr() as u32, season_end.as_mut_ptr() as u32);
+    if exe::date_days_since(season_end.as_ptr() as u32, read_u32(G_CURRENT_DATE), read_u32(G_CURRENT_DATE + 4)) < 0x50 {
         covered!("sx09c_5 referee assault ban of 180 days");
         write_u16(b + ban_record::DAYS, 0xb4);
     }
     write_u8(b + ban_record::MATCHES_SERVED, 0);
     let mut scratch = [0u8; 8];
-    exe::date_operator_3d(b + ban_record::START_DATE, scratch.as_mut_ptr() as usize, G_CURRENT_DATE);
+    exe::date_operator_3d(b + ban_record::START_DATE, scratch.as_mut_ptr() as u32, G_CURRENT_DATE);
     let all_rules = (read_u8(row + 0x48) == 0) as u8; // +0x48: the row's last byte
     write_u8(b + ban_record::FLAGS, (read_u8(b + ban_record::FLAGS) | 2) & 0xfb | all_rules << 2);
     write_u8(b + ban_record::REASON, 3); // misconduct
     write_u16(b + ban_record::REASON_AMOUNT, 0);
     for (k, rule) in [0xffu8, 0xff, 0xff, 0].into_iter().enumerate() {
-        write_u8(b + ban_record::RULES + k, rule); // sx09c_5: the FIFA rule only
+        write_u8(b + ban_record::RULES + (k as u32), rule); // sx09c_5: the FIFA rule only
     }
     let fifa = read_usize(read_usize(this + discipline_fields::RULING_BODIES));
     exe::rulingbody_find_or_add_discipline_entry(fifa, id, 1);
     add_ban(read_usize(G_DISCIPLINE), id, b);
-    let post: unsafe extern "thiscall" fn(usize, usize, usize, u32) = core::mem::transmute(FN_DISCIPLINE_POST_BAN_NEWS);
-    post(read_usize(G_DISCIPLINE), staff_at(id as isize).addr(), b, fixture);
+    let post: unsafe extern "thiscall" fn(u32, u32, u32, u32) = core::mem::transmute(FN_DISCIPLINE_POST_BAN_NEWS as usize);
+    post(read_usize(G_DISCIPLINE), staff_at(id as i32).addr(), b, fixture);
     let club = person.club_job();
     if club.is_null() || club.reputation() as i16 <= 0x1482 || club.manager().is_null() {
         return 1;
@@ -2490,7 +2490,7 @@ pub(crate) unsafe extern "thiscall" fn handle_referee_assault(this: usize, row: 
     if exe::human_manager_is_human_club(club, 0, 1, 0, 0) != 0 || club_nation_is_not_argentina(club.addr()) as u8 == 0 {
         return 1;
     }
-    let state = read_i8(read_usize(G_CLUB_STATE_TABLE).wrapping_add((read_i32(club.addr()) as usize).wrapping_mul(6)) + 4); // +4: the club state byte
+    let state = read_i8(read_usize(G_CLUB_STATE_TABLE).wrapping_add((read_i32(club.addr()) as u32).wrapping_mul(6)) + 4); // +4: the club state byte
     if state >= -3 || read_i16(club_board_row(read_usize(G_MANAGER_MANAGER), club) + board_record::CONFIDENCE) >= 0x109a {
         return 1;
     }
@@ -2508,15 +2508,15 @@ pub(crate) unsafe extern "thiscall" fn handle_referee_assault(this: usize, row: 
         }
     };
     covered!("sx09c_5 complaint to the FA");
-    queue_manager_fa_complaint_story(read_usize(G_MEDIA), club.addr(), staff_at(id as isize).addr(), kind, u32::MAX, value, u32::MAX);
+    queue_manager_fa_complaint_story(read_usize(G_MEDIA), club.addr(), staff_at(id as i32).addr(), kind, u32::MAX, value, u32::MAX);
     1
 }
 
 /// Comparer for `handle_referee_assault`: it releases and adds bans, posts news and draws at random, so only the
 /// original runs; afterwards, when the row has the offence 12, the FIFA rule set's entry of the person must hold a ban
 /// by days of reason 3 starting today.
-pub(crate) unsafe extern "thiscall" fn compare_handle_referee_assault(this: usize, row: usize, fixture: u32, unused: u32) -> u32 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32) -> u32>(IDX_HANDLE_REFEREE_ASSAULT)(this, row, fixture, unused);
+pub(crate) unsafe extern "thiscall" fn compare_handle_referee_assault(this: u32, row: u32, fixture: u32, unused: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32) -> u32>(IDX_HANDLE_REFEREE_ASSAULT as u32)(this, row, fixture, unused);
     let assault = read_u8(row + match_record_row::FIRST_CARD_OFFENCE) == 0xc || read_u8(row + match_record_row::SECOND_CARD_OFFENCE) == 0xc;
     let id = read_u32(row + match_record_row::STAFF_ID);
     let ok = if !assault {
@@ -2525,7 +2525,7 @@ pub(crate) unsafe extern "thiscall" fn compare_handle_referee_assault(this: usiz
         let fifa = read_usize(read_usize(this + discipline_fields::RULING_BODIES));
         let e = ruling_body_entry(fifa, id);
         let index = if e == 0 { -1 } else { read_i16(e + ruling_body_entry::BAN_INDEX) };
-        let ban = read_usize(this + discipline_fields::BANS).wrapping_add((index as i32 as usize).wrapping_mul(0x14));
+        let ban = read_usize(this + discipline_fields::BANS).wrapping_add((index as i32 as u32).wrapping_mul(0x14));
         r == 1 && index > -1 && read_u8(ban + ban_record::MATCHES) == 0xff && read_u8(ban + ban_record::REASON) == 3
             && read_u32(ban + ban_record::START_DATE) == read_u32(G_CURRENT_DATE)
     };
@@ -2540,10 +2540,10 @@ pub(crate) unsafe extern "thiscall" fn compare_handle_referee_assault(this: usiz
 /// the portable copy (cm0102-1080), where the drive type's `jne` is a `nop` and the found test a `xor`: the first drive
 /// counts and is "found". The two addresses (the calling routine's jump and test) are kept for the comparers.
 pub(crate) unsafe fn require_game_cd(drive_type_jump: *const u8, found_test: *const u8) {
-    let drives: unsafe extern "system" fn(u32, *mut u8) -> u32 = core::mem::transmute(read_usize(0x9670f8));
-    let kind: unsafe extern "system" fn(usize) -> u32 = core::mem::transmute(read_usize(0x967100));
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
-    let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    let drives: unsafe extern "system" fn(u32, *mut u8) -> u32 = core::mem::transmute(read_usize(0x9670f8) as usize);
+    let kind: unsafe extern "system" fn(u32) -> u32 = core::mem::transmute(read_usize(0x967100) as usize);
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
+    let text: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     // correction decided by Lucas on 15/12/2026: the Rust version never asks for the CD; every copy takes the portable path
     let _ = (drive_type_jump, found_test);
     let (any_drive, always_found) = (true, true);
@@ -2552,29 +2552,29 @@ pub(crate) unsafe fn require_game_cd(drive_type_jump: *const u8, found_test: *co
         // GetLogicalDriveStringsA writes is read)
         let mut list = [0u8; 0xc8];
         if drives(0xc8, list.as_mut_ptr()) != 0 && list[0] != 0 {
-            let mut i = 0usize;
+            let mut i = 0u32;
             loop {
-                let root = list.as_ptr() as usize + i;
+                let root = list.as_ptr() as u32 + i;
                 if kind(root) == 5 || any_drive {
                     let (mut name, mut found) = ([0u8; 0x104], [0u8; 0x140]);
-                    format(name.as_mut_ptr() as usize, 0x987e00, root, 0x63u32, 0x6du32, 0x30u32, 0x31u32, 0x30u32, 0x32u32, 0x2eu32, 0x65u32, 0x78u32, 0x65u32);
-                    if exe::file_find_first(name.as_ptr() as usize, found.as_mut_ptr() as usize, 0) == 0 || always_found {
+                    format(name.as_mut_ptr() as u32, 0x987e00, root, 0x63u32, 0x6du32, 0x30u32, 0x31u32, 0x30u32, 0x32u32, 0x2eu32, 0x65u32, 0x78u32, 0x65u32);
+                    if exe::file_find_first(name.as_ptr() as u32, found.as_mut_ptr() as u32, 0) == 0 || always_found {
                         return;
                     }
-                    exe::file_find_close(found.as_mut_ptr() as usize);
+                    exe::file_find_close(found.as_mut_ptr() as u32);
                 }
                 // simplification: the original steps with a signed byte (only past 32 drives would it differ)
                 i += 4;
-                if i >= 0xc8 || list[i] == 0 {
+                if i >= 0xc8 || list[i as usize] == 0 {
                     break;
                 }
             }
         }
         covered!("sx09c_5 insert CD");
         let (mut title, mut message) = ([0u8; 0x100], [0u8; 0x100]);
-        text(title.as_mut_ptr() as usize, 0x987df4); // "Insert CD"
-        text(message.as_mut_ptr() as usize, 0x987dc4); // "Please insert the CM01/02 CD and click on OK"
-        exe::gui_show_message_box(title.as_ptr() as usize, message.as_ptr() as usize, 1);
+        text(title.as_mut_ptr() as u32, 0x987df4); // "Insert CD"
+        text(message.as_mut_ptr() as u32, 0x987dc4); // "Please insert the CM01/02 CD and click on OK"
+        exe::gui_show_message_box(title.as_ptr() as u32, message.as_ptr() as u32, 1);
     }
 }
 
@@ -2582,7 +2582,7 @@ pub(crate) unsafe fn require_game_cd(drive_type_jump: *const u8, found_test: *co
 /// points ban (`pending_points_ban`, from tomorrow) and bans for one match (reason 2, amount 1). A booking adds one to
 /// the entry's count (one per match), and every `every`-th booking bans for one more match (reason 1, amount `every`).
 /// The ban starts today; the pending and the immediate ban apply under the body's own rule set (`own_rules`).
-pub(crate) unsafe fn stepped_card_verdict(this: usize, row: MatchRecordRow, fixture: usize, entry: usize, class: &RulingBodyClass, every: u8) -> CardVerdict {
+pub(crate) unsafe fn stepped_card_verdict(this: u32, row: MatchRecordRow, fixture: u32, entry: u32, class: &RulingBodyClass, every: u8) -> CardVerdict {
     let rules = own_rules(class);
     let (mut matches, mut reason, mut amount, mut pending) = (0u8, 0xffu8, 0i16, Vec::new());
     if row.red_card() == 1 {
@@ -2614,23 +2614,23 @@ pub(crate) unsafe fn ban_start_today() -> [u8; 8] {
 /// Today plus `days` (`Date::add_days`).
 pub(crate) unsafe fn ban_start_in(days: u32) -> [u8; 8] {
     let mut t = [0u8; 8];
-    date_copy(exe::date_add_days(G_CURRENT_DATE, t.as_mut_ptr() as usize, days))
+    date_copy(exe::date_add_days(G_CURRENT_DATE, t.as_mut_ptr() as u32, days))
 }
 
 /// The pending ban of a red card: `RulingBody::make_points_ban` (by matches) into a 0x70-byte node; None when the
 /// offence brings none. Otherwise the node's start date (+0x14) is `start()`, its rules are `rules` and the fixture's
 /// first 0x4f bytes go to +0x20 (the match, for the news). The original leaves the node's amount and flags (+0x11 to
 /// +0x13) as stack garbage; here they are 0.
-pub(crate) unsafe fn pending_points_ban(this: usize, row: MatchRecordRow, fixture: usize, rules: [u8; 4], start: impl FnOnce() -> [u8; 8]) -> Option<[u8; 0x70]> {
+pub(crate) unsafe fn pending_points_ban(this: u32, row: MatchRecordRow, fixture: u32, rules: [u8; 4], start: impl FnOnce() -> [u8; 8]) -> Option<[u8; 0x70]> {
     let mut node = [0u8; 0x70];
-    let p = node.as_mut_ptr() as usize;
+    let p = node.as_mut_ptr() as u32;
     if make_points_ban(this, p, row.addr(), 1) == 0 {
         return None;
     }
     let d = start();
-    copy_record_date(p + pending_ban::EFFECTIVE_DATE, d.as_ptr() as usize); // the pending ban's start date
+    copy_record_date(p + pending_ban::EFFECTIVE_DATE, d.as_ptr() as u32); // the pending ban's start date
     for k in 0..4 {
-        write_u8(p + ban_record::RULES + k, rules[k]);
+        write_u8(p + ban_record::RULES + k, rules[k as usize]);
     }
     core::ptr::copy_nonoverlapping(fixture as *const u8, (p + pending_ban::FIXTURE) as *mut u8, 0x4f); // the match, for the news
     Some(node)
@@ -2640,14 +2640,14 @@ pub(crate) unsafe fn pending_points_ban(this: usize, row: MatchRecordRow, fixtur
 /// body's record slot (0 league, 1 cup), 0xff in the others.
 pub(crate) fn own_rules(class: &RulingBodyClass) -> [u8; 4] {
     let mut r = [0xff; 4];
-    r[class.record_slot as usize] = class.rule_set;
+    r[class.record_slot as u32 as usize] = class.rule_set;
     r
 }
 
 /// A copy of a date.
-pub(crate) unsafe fn date_copy(source: usize) -> [u8; 8] {
+pub(crate) unsafe fn date_copy(source: u32) -> [u8; 8] {
     let mut d = [0u8; 8];
-    copy_record_date(d.as_mut_ptr() as usize, source);
+    copy_record_date(d.as_mut_ptr() as u32, source);
     d
 }
 
@@ -2658,13 +2658,13 @@ pub(crate) unsafe fn ban_start_in_weeks(weeks: u32) -> [u8; 8] {
 }
 
 /// `Discipline::load` (0x555860, discipline.cpp; thiscall(discipline, save), ret 4, eax): reads discipline.dat (sx09c_4).
-pub(crate) const FN_DISCIPLINE_LOAD: usize = 0x555860;
+pub(crate) const FN_DISCIPLINE_LOAD: u32 = 0x555860;
 
 /// `RulingBody::~RulingBody` (0x7e7860, ruling_body.cpp; thiscall, ret).
-pub(crate) const FN_RULING_BODY_DESTRUCTOR: usize = 0x7e7860;
+pub(crate) const FN_RULING_BODY_DESTRUCTOR: u32 = 0x7e7860;
 
 /// `Discipline::post_ban_news` (0x557280, discipline.cpp; thiscall(discipline, person, ban, fixture), ret 0xc; sx09b_1).
-pub(crate) const FN_DISCIPLINE_POST_BAN_NEWS: usize = 0x557280;
+pub(crate) const FN_DISCIPLINE_POST_BAN_NEWS: u32 = 0x557280;
 
 /// Writes the headline or the body of the news that a player got a further ban (news item 0x7d3).
 ///
@@ -2681,7 +2681,7 @@ pub(crate) const FN_DISCIPLINE_POST_BAN_NEWS: usize = 0x557280;
 /// original: a further ban in days formats the template with the scope buffer it never wrote (stack garbage) and the
 /// appeal byte as the scope's gender; a kind above 4 hands over the template buffer it never wrote. The copy writes
 /// an empty scope, or an empty sentence, and its comparer leaves the text out in those cases.
-pub(crate) unsafe extern "thiscall" fn write_further_ban_news_text(this: usize, news: usize, body: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn write_further_ban_news_text(this: u32, news: u32, body: u32, out: u32) {
     let b = FurtherBan::read(news);
     if b.pending != 0 {
         covered!("sx09c_9 further ban with an appeal pending");
@@ -2690,13 +2690,13 @@ pub(crate) unsafe extern "thiscall" fn write_further_ban_news_text(this: usize, 
     }
     let fmt = news_text_format();
     let (first, second, common, id) = b.ids();
-    let staff = staff_at(id as i32 as isize);
-    let person_ok = exe::database_staff_matches_names(staff, first, second, common, b.person.as_ptr() as usize + record_holder::DATE) != 0;
+    let staff = staff_at(id as i32 as i32);
+    let person_ok = exe::database_staff_matches_names(staff, first, second, common, b.person.as_ptr() as u32 + record_holder::DATE) != 0;
     let m = &b.m;
     let fixture_ok = exe::match_stats_fixture_entry_matches(read_usize(G_MATCH_STATS), m.fixture() as i32, read_i32(m.at(0x11)),
         read_i32(m.at(0x15)), read_i32(m.at(0)), read_i32(m.at(2))) != 0;
     let mut name = [0u8; 0xc8];
-    let np = name.as_ptr() as usize;
+    let np = name.as_ptr() as u32;
     if body == 0 {
         exe::database_format_name_from_ids(first, second, common, name.as_mut_ptr(), 0xc8, 5, id);
         covered!("sx09c_9 further ban headline");
@@ -2708,8 +2708,8 @@ pub(crate) unsafe extern "thiscall" fn write_further_ban_news_text(this: usize, 
             }
         } else {
             let mut length = [0u8; 0x20];
-            format_duration_text(b.days as i32, length.as_mut_ptr() as usize, 0x1e, 0);
-            fmt(NEWS_TEXT_BUFFER, 0x9c1198, np, length.as_ptr() as usize); // "<name> banned for <length>"
+            format_duration_text(b.days as i32, length.as_mut_ptr() as u32, 0x1e, 0);
+            fmt(NEWS_TEXT_BUFFER, 0x9c1198, np, length.as_ptr() as u32); // "<name> banned for <length>"
         }
         exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
         if person_ok {
@@ -2720,17 +2720,17 @@ pub(crate) unsafe extern "thiscall" fn write_further_ban_news_text(this: usize, 
     exe::database_format_name_from_ids(first, second, common, name.as_mut_ptr(), 0xc8, 1, id);
     covered!("sx09c_9 further ban body");
     let mut score = [0u8; 0xc];
-    let sp = score.as_mut_ptr() as usize;
+    let sp = score.as_mut_ptr() as u32;
     let (g1, g2) = m.goals();
     fmt(sp, 0x9c116c, g1.max(g2) as i32, g1.min(g2) as i32); // "<more>-<fewer>"
     let mut text = [0u8; 0x3e8];
-    let tp = text.as_mut_ptr() as usize;
+    let tp = text.as_mut_ptr() as u32;
     further_ban_sentence(this, &b, np, sp, tp);
-    let crt_format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+    let crt_format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
     if b.appealed != 0 {
         let mut appeal = [0u8; 0x1f4];
-        fmt(appeal.as_mut_ptr() as usize, 0x9b8f68); // "You have appealed against this decision..."
-        crt_format(NEWS_TEXT_BUFFER, 0x991948, tp, appeal.as_ptr() as usize); // "%s\n\n%s"
+        fmt(appeal.as_mut_ptr() as u32, 0x9b8f68); // "You have appealed against this decision..."
+        crt_format(NEWS_TEXT_BUFFER, 0x991948, tp, appeal.as_ptr() as u32); // "%s\n\n%s"
     } else {
         crt_format(NEWS_TEXT_BUFFER, 0x991944, tp); // "%s"
     }
@@ -2742,7 +2742,7 @@ pub(crate) unsafe extern "thiscall" fn write_further_ban_news_text(this: usize, 
     exe::text_add_link(out, (c1.addr() + club::SHORT_NAME) as *const u8, 0x7d5, c1);
     exe::text_add_link(out, (c2.addr() + club::SHORT_NAME) as *const u8, 0x7d5, c2);
     if fixture_ok {
-        exe::text_add_link(out, score.as_ptr(), 0x7d3, m.fixture() as usize);
+        exe::text_add_link(out, score.as_ptr(), 0x7d3, m.fixture() as u32);
     }
 }
 
@@ -2750,8 +2750,8 @@ pub(crate) unsafe extern "thiscall" fn write_further_ban_news_text(this: usize, 
 /// only the original runs (it calls the main ban writer, whose comparer checks it). The body of a ban in days or of a
 /// kind above 4 is compared without its text (the original formats stack garbage there): only the links and the
 /// generator.
-pub(crate) unsafe extern "thiscall" fn compare_write_further_ban_news_text(this: usize, news: usize, body: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_FURTHER_BAN_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_further_ban_news_text(this: u32, news: u32, body: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_FURTHER_BAN_NEWS_TEXT as u32);
     let slot = |k: u32| exe::newsitem_get_slot(news, k);
     if slot(12) != 0 {
         o(this, news, body, out);
@@ -2763,8 +2763,8 @@ pub(crate) unsafe extern "thiscall" fn compare_write_further_ban_news_text(this:
         return;
     }
     covered!("sx09c_9 further ban garbage text compared");
-    let mut local = [0usize; 2];
-    let lp = local.as_mut_ptr() as usize;
+    let mut local = [0u32; 2];
+    let lp = local.as_mut_ptr() as u32;
     let (_, _, same_rng, _, _) = crate::comparison::side_by_side(&crate::rng::STATE_REGIONS, || o(this, news, body, out),
         || crate::rng::without_counting(|| write_further_ban_news_text(this, news, body, lp)));
     let (mo, mr) = (text_contents(out).1, text_contents(lp).1);
@@ -2781,11 +2781,11 @@ pub(crate) unsafe extern "thiscall" fn compare_write_further_ban_news_text(this:
 /// the clubs' short genders (match forms), the name, the count (N matches), the scope, and the number (plain forms)
 /// or the club, the score and the opponent (match forms). Returns false when the kind has no template (the original
 /// leaves the buffer unwritten).
-pub(crate) unsafe fn further_ban_sentence(this: usize, b: &FurtherBan, np: usize, sp: usize, tp: usize) -> bool {
+pub(crate) unsafe fn further_ban_sentence(this: u32, b: &FurtherBan, np: u32, sp: u32, tp: u32) -> bool {
     let fmt = news_text_format();
-    let scope_text: unsafe extern "thiscall" fn(usize, *const u8, usize, u32, u32, u32) -> i8 = core::mem::transmute(FN_DISCIPLINE_GET_SCOPE_TEXT);
+    let scope_text: unsafe extern "thiscall" fn(u32, *const u8, u32, u32, u32, u32) -> i8 = core::mem::transmute(FN_DISCIPLINE_GET_SCOPE_TEXT as usize);
     let mut scope = [0u8; 0x64];
-    let scp = scope.as_mut_ptr() as usize;
+    let scp = scope.as_mut_ptr() as u32;
     let row = if b.count < 0 { 2 } else if b.count == 1 { 0 } else { 1 };
     let mut a = BanArgs::new();
     if row == 2 {
@@ -2812,7 +2812,7 @@ pub(crate) unsafe fn further_ban_sentence(this: usize, b: &FurtherBan, np: usize
     }
     a.push(np);
     if row == 1 {
-        a.push(b.count as i32 as usize);
+        a.push(b.count as i32 as u32);
     }
     a.push(scp);
     if match_form {
@@ -2820,11 +2820,11 @@ pub(crate) unsafe fn further_ban_sentence(this: usize, b: &FurtherBan, np: usize
         a.push(sp);
         a.push(c2.addr() + club::SHORT_NAME);
     } else {
-        a.push(b.number as i32 as usize);
+        a.push(b.number as i32 as u32);
     }
     covered!("sx09c_9 further ban template");
     let v = a.v;
-    fmt(tp, template as usize, v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], v[9], v[10], v[11], v[12]);
+    fmt(tp, template as u32, v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], v[9], v[10], v[11], v[12]);
     true
 }
 
@@ -2864,7 +2864,7 @@ pub(crate) struct FurtherBan {
 }
 
 impl FurtherBan {
-    pub(crate) unsafe fn read(news: usize) -> Self {
+    pub(crate) unsafe fn read(news: u32) -> Self {
         let slot = |k: u32| exe::newsitem_get_slot(news, k);
         let appealed = slot(0) as u8;
         slot(1);
@@ -2886,7 +2886,7 @@ impl FurtherBan {
     }
     /// The person's name ids and staff id (four dwords of the name reference).
     pub(crate) unsafe fn ids(&self) -> (u32, u32, u32, u32) {
-        let p = self.person.as_ptr() as usize;
+        let p = self.person.as_ptr() as u32;
         (read_u32(p), read_u32(p + 4), read_u32(p + 8), read_u32(p + record_holder::STAFF_ID))
     }
 }
@@ -2898,13 +2898,13 @@ impl FurtherBan {
 /// `discipline_record::HISTORY_LAST` in the history file (`exe::file_llist_get_nodes` on
 /// `discipline_fields::BAN_HISTORY`).
 /// Original: `Discipline::get_ban_history` (0x55cbc0, discipline.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn get_ban_history(this: usize, id: u32) -> usize {
-    let person = staff_at(id as i32 as isize);
+pub(crate) unsafe extern "thiscall" fn get_ban_history(this: u32, id: u32) -> u32 {
+    let person = staff_at(id as i32 as i32);
     if !person.is_null() && read_i32(person.addr()) >= read_i32(G_STAFF_COUNT) {
         covered!("sx09b_4 ban history of a person outside the table");
         return 0;
     }
-    let r = read_usize(this + discipline_fields::PERSON_RECORDS).wrapping_add((id as usize).wrapping_mul(0x1d)); // the 29-byte person record
+    let r = read_usize(this + discipline_fields::PERSON_RECORDS).wrapping_add((id as u32).wrapping_mul(0x1d)); // the 29-byte person record
     exe::file_llist_get_nodes(read_usize(this + discipline_fields::BAN_HISTORY), read_u32(r + discipline_record::HISTORY_START), read_u32(r + discipline_record::HISTORY_LAST))
 }
 
@@ -2920,23 +2920,23 @@ pub(crate) unsafe extern "thiscall" fn get_ban_history(this: usize, id: u32) -> 
 /// (0x9c3300), more matches "<n> match <scope> ban" (0x9c32c0), by days "<length> <scope> ban" (0x9c327c). The
 /// arguments go in the original's order, with the 100 it pushes between them.
 /// Original: `Discipline::describe_ban` (0x55cc20, discipline.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn describe_ban(this: usize, ban: usize, out: usize, size: i32) {
+pub(crate) unsafe extern "thiscall" fn describe_ban(this: u32, ban: u32, out: u32, size: i32) {
     if size < 0x32 {
         show_error_at(0x9b8f18, 0x1403);
         return;
     }
     let ban = BanRecord(ban);
     let mut scope = [0u8; 0x64];
-    let sp = scope.as_mut_ptr() as usize;
-    let scope_text: unsafe extern "thiscall" fn(usize, usize, usize, i32, u32, u32) -> u8 = core::mem::transmute(FN_DISCIPLINE_GET_SCOPE_TEXT);
+    let sp = scope.as_mut_ptr() as u32;
+    let scope_text: unsafe extern "thiscall" fn(u32, u32, u32, i32, u32, u32) -> u8 = core::mem::transmute(FN_DISCIPLINE_GET_SCOPE_TEXT as usize);
     let g = scope_text(this, ban.addr() + ban_record::RULES, sp, 0x64, (ban.flags() as u32 >> 1) & 1, 4) as i8 as i32; // sx09b_4: the form
     let matches = ban.matches() as i8 as i32;
     let mut length = [0u8; 0x1e];
-    let lp = length.as_mut_ptr() as usize;
+    let lp = length.as_mut_ptr() as u32;
     let start = ban.addr() + ban_record::START_DATE;
     if exe::date_operator_3e(start, read_u32(G_CURRENT_DATE), read_u32(G_CURRENT_DATE_LEAP)) != 0 {
         let mut date = [0u8; 0x32];
-        let dp = date.as_mut_ptr() as usize;
+        let dp = date.as_mut_ptr() as u32;
         exe::date_get_short_date_string(start, dp, 0x32, 0xff);
         if matches == 1 {
             covered!("sx09b_4 one match ban to come");
@@ -2967,7 +2967,7 @@ pub(crate) unsafe extern "thiscall" fn describe_ban(this: usize, ban: usize, out
 ///
 /// `get_reason_text(ban, out, size)`: a `size` below 15 gives the "Error" box (line 0x150e).
 /// Original: `Discipline::get_reason_text` (0x55d0a0, discipline.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn get_reason_text(_this: usize, ban: usize, out: usize, size: i32) {
+pub(crate) unsafe extern "thiscall" fn get_reason_text(_this: u32, ban: u32, out: u32, size: i32) {
     if size < 0xf {
         show_error_at(0x9b8f18, 0x150e);
         return;
@@ -2990,9 +2990,9 @@ pub(crate) unsafe extern "thiscall" fn get_reason_text(_this: usize, ban: usize,
 
 /// Comparer for `get_ban_history`: the nodes come from the history file (a new list each time), so only the original
 /// runs; the copy's plan (0 for a person outside the table) is checked against its result.
-pub(crate) unsafe extern "thiscall" fn compare_get_ban_history(this: usize, id: u32) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_GET_BAN_HISTORY)(this, id);
-    let person = staff_at(id as i32 as isize);
+pub(crate) unsafe extern "thiscall" fn compare_get_ban_history(this: u32, id: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_GET_BAN_HISTORY as u32)(this, id);
+    let person = staff_at(id as i32 as i32);
     let outside = !person.is_null() && read_i32(person.addr()) >= read_i32(G_STAFF_COUNT);
     SCOREBOARD.record(!outside || r == 0, || format!("ban history screen: get_ban_history(id {}) outside the table, original={:#x}", id, r));
     r
@@ -3000,22 +3000,22 @@ pub(crate) unsafe extern "thiscall" fn compare_get_ban_history(this: usize, id: 
 
 /// Comparer for `describe_ban`: side by side over the output buffer. A short buffer (the "Error" box) runs the
 /// original only.
-pub(crate) unsafe extern "thiscall" fn compare_describe_ban(this: usize, ban: usize, out: usize, size: i32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, i32)>(IDX_DESCRIBE_BAN);
+pub(crate) unsafe extern "thiscall" fn compare_describe_ban(this: u32, ban: u32, out: u32, size: i32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, i32)>(IDX_DESCRIBE_BAN as u32);
     if size < 0x32 {
         return o(this, ban, out, size);
     }
-    let (_, _, same, mo, mr) = crate::comparison::side_by_side(&[(out, size as usize)], || o(this, ban, out, size), || describe_ban(this, ban, out, size));
+    let (_, _, same, mo, mr) = crate::comparison::side_by_side(&[(out as usize as u32, size as u32 as usize as u32)], || o(this, ban, out, size), || describe_ban(this, ban, out, size));
     SCOREBOARD.record(same, || format!("ban history screen: describe_ban(ban {:#x}) {:?}", ban, first_differences(&mo, &mr)));
 }
 
 /// Comparer for `get_reason_text`: side by side over the output buffer. A short buffer (the "Error" box) runs the
 /// original only.
-pub(crate) unsafe extern "thiscall" fn compare_get_reason_text(this: usize, ban: usize, out: usize, size: i32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, i32)>(IDX_GET_REASON_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_get_reason_text(this: u32, ban: u32, out: u32, size: i32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, i32)>(IDX_GET_REASON_TEXT as u32);
     if size < 0xf {
         return o(this, ban, out, size);
     }
-    let (_, _, same, mo, mr) = crate::comparison::side_by_side(&[(out, size as usize)], || o(this, ban, out, size), || get_reason_text(this, ban, out, size));
+    let (_, _, same, mo, mr) = crate::comparison::side_by_side(&[(out as usize as u32, size as u32 as usize as u32)], || o(this, ban, out, size), || get_reason_text(this, ban, out, size));
     SCOREBOARD.record(same, || format!("person screen: get_reason_text(ban {:#x}, reason {}) {:?}", ban, read_u8(ban + ban_record::REASON), first_differences(&mo, &mr)));
 }

@@ -11,16 +11,16 @@ use super::*;
 /// Original: `gui_add_text_area` (0x5ed070, gui_utils.cpp, cdecl, variadic).
 pub(crate) unsafe extern "C" fn gui_add_text_area(a: GuiTextAreaArgs) -> u32 {
     covered!("tel37_4 text area");
-    let mut text = [0usize; 2];
-    exe::new_text(text.as_mut_ptr(), 0usize);
+    let mut text = [0u32; 2];
+    exe::new_text(text.as_mut_ptr(), 0u32);
     let area = gui_blocks_add_area([a.x1 as u32, a.y1 as u32, a.x2 as u32, a.y2 as u32, 1, 0, a.rows as u32, 0, a.marks, a.colour, u32::MAX]);
     if a.text != 0 {
-        let t = text.as_mut_ptr() as usize;
+        let t = text.as_mut_ptr() as u32;
         exe::text_set_string(t, a.text as *const u8);
         let mut k = 0;
         // ponytail: at most GUI_TEXT_AREA_LINKS links (the callers pass 0 to 2); widen the record if one passes more
         while k + 2 < a.links.len() && a.links[k] != 0 {
-            exe::text_add_link(t, a.links[k] as usize as *const u8, a.links[k + 1], a.links[k + 2] as usize);
+            exe::text_add_link(t, a.links[k] as u32 as *const u8, a.links[k + 1], a.links[k + 2] as u32);
             k += 3;
         }
         gui_blocks_place_text(t, a.text, area, a.x1, a.x2, a.rows, a.font, a.text_colour);
@@ -34,7 +34,7 @@ pub(crate) unsafe extern "C" fn gui_add_text_area(a: GuiTextAreaArgs) -> u32 {
 /// Original: `gui_add_text_area_from_text` (0x5ed200, gui_utils.cpp, cdecl).
 #[allow(clippy::too_many_arguments)]
 pub(crate) unsafe extern "C" fn gui_add_text_area_from_text(x1: i32, y1: i32, x2: i32, y2: i32, marks: u32, colour: u32, rows: i32, font: u32,
-    text_colour: u32, text: usize) -> u32 {
+    text_colour: u32, text: u32) -> u32 {
     covered!("tel37_4 text area from a Text");
     let area = gui_blocks_add_area([x1 as u32, y1 as u32, x2 as u32, y2 as u32, 1, 0, rows as u32, 0, marks, colour, u32::MAX]);
     if text != 0 {
@@ -64,7 +64,7 @@ pub(crate) unsafe extern "C" fn gui_add_text_area_from_text(x1: i32, y1: i32, x2
 /// Original: `gui_add_menu_buttons` (0x5ed300, gui_utils.cpp, cdecl).
 #[allow(clippy::too_many_arguments)]
 pub(crate) unsafe extern "C" fn gui_add_menu_buttons(x1: i32, y1: i32, x2: i32, y2: i32, columns: u32, rows: u32, font: u32, n: i32,
-    buttons: usize, selected: u32, sort: u32) -> u32 {
+    buttons: u32, selected: u32, sort: u32) -> u32 {
     if n <= 0 || buttons == 0 {
         tel26_error_box(GUI_UTILS_CPP, 0xc1);
         return 0;
@@ -75,7 +75,7 @@ pub(crate) unsafe extern "C" fn gui_add_menu_buttons(x1: i32, y1: i32, x2: i32, 
         fixed!("0x5ed461", "{} menu buttons: the mark stays with its button (the original's mask ends at 32)", n);
     }
     let list = gui_blocks_new_buttons(n);
-    for k in 0..n as usize {
+    for k in 0..n as u32 {
         gui_blocks_copy_button(list + k * gui_blocks_button::SIZE, buttons + k * gui_blocks_button::SIZE);
     }
     // the dword the colours are built in: the original's local, last written by the sort (else not initialised)
@@ -83,19 +83,19 @@ pub(crate) unsafe extern "C" fn gui_add_menu_buttons(x1: i32, y1: i32, x2: i32, 
     if sort != 0 && n - 1 > 0 {
         let mut i = 0i32;
         while i < n - 1 {
-            let a = list + i as usize * gui_blocks_button::SIZE;
+            let a = list + i as u32 * gui_blocks_button::SIZE;
             let mut j = i + 1;
             while j < n {
-                let b = list + j as usize * gui_blocks_button::SIZE;
+                let b = list + j as u32 * gui_blocks_button::SIZE;
                 if gui_blocks_text_after(a + gui_blocks_button::TEXT, b + gui_blocks_button::TEXT) {
-                    exe::utils_swap_bytes((a) as usize as *mut i32, (b) as usize as *mut i32, gui_blocks_button::SIZE as u32);
+                    exe::utils_swap_bytes((a) as u32 as *mut i32, (b) as u32 as *mut i32, gui_blocks_button::SIZE as u32);
                     marks = exchange_marks(marks, i as u32, j as u32);
                 }
                 j += 1;
             }
             i += 1;
         }
-        colour_word = (list + n as usize * gui_blocks_button::SIZE) as u32;
+        colour_word = (list + n as u32 * gui_blocks_button::SIZE) as u32;
     }
     let selected = marks as u32; // the high words the original leaves in the colours and the font
     let area = gui_blocks_add_area([x1 as u32, y1 as u32, x2 as u32, y2 as u32, columns, 0, rows, 0, 1, 0, u32::MAX]);
@@ -104,7 +104,7 @@ pub(crate) unsafe extern "C" fn gui_add_menu_buttons(x1: i32, y1: i32, x2: i32, 
     let (mut left_x, mut right_x, mut width) = (0i32, 0i32, area as i32);
     let mut remaining = n;
     for k in 0..n {
-        let rec = list + k as usize * gui_blocks_button::SIZE;
+        let rec = list + k as u32 * gui_blocks_button::SIZE;
         if k % per_row == 0 && remaining < per_row {
             width = x2.wrapping_sub(per_row * 2).wrapping_sub(x1).wrapping_add(3) / per_row;
             left_x = (x2.wrapping_sub((width + 2).wrapping_mul(remaining)).wrapping_sub(x1).wrapping_add(3) / 2).wrapping_add(x1);
@@ -181,7 +181,7 @@ mod menu_button_tests {
 /// (colour or 0xaebde8); type 0x4002 for a tab of another non-zero group, else 2; the font is the record's or 1 for
 /// -1; with the tab colour, size 12, the text, the group and the id. The array is destroyed.
 /// Original: `gui_add_tab_bar` (0x5ed780, gui_utils.cpp, cdecl).
-pub(crate) unsafe extern "C" fn gui_add_tab_bar(tabs: usize, n: i32, selected_id: u32, top_y: *mut i32, bottom_y: *mut i32, odd_first: u32) -> u32 {
+pub(crate) unsafe extern "C" fn gui_add_tab_bar(tabs: u32, n: i32, selected_id: u32, top_y: *mut i32, bottom_y: *mut i32, odd_first: u32) -> u32 {
     if read_u8(GUI_TAB_BAR_COLOUR_ONCE) & 1 == 0 {
         write_u8(GUI_TAB_BAR_COLOUR_ONCE, read_u8(GUI_TAB_BAR_COLOUR_ONCE) | 1);
         // push imm8 (sign-extended): red, green and blue of the tab colour, read from the running exe
@@ -212,13 +212,13 @@ pub(crate) unsafe extern "C" fn gui_add_tab_bar(tabs: usize, n: i32, selected_id
         0
     };
     let mut group = raw_list as u32;
-    for k in 0..n.max(0) as usize {
+    for k in 0..n.max(0) as u32 {
         if read_u32(tabs + k * gui_blocks_button::SIZE + gui_blocks_button::ID) == selected_id {
             group = read_u32(tabs + k * gui_blocks_button::SIZE + gui_blocks_button::GROUP);
             break;
         }
     }
-    for k in 0..n.max(0) as usize {
+    for k in 0..n.max(0) as u32 {
         gui_blocks_copy_button(list + k * gui_blocks_button::SIZE, tabs + k * gui_blocks_button::SIZE);
     }
     let per_row = if n > 5 { if odd_first as u8 != 0 { (n + 1) / 2 } else { n / 2 } } else { n };
@@ -244,7 +244,7 @@ pub(crate) unsafe extern "C" fn gui_add_tab_bar(tabs: usize, n: i32, selected_id
             *bottom_y = (*bottom_y).wrapping_sub(0x2d);
             column = 0;
         }
-        let rec = list + k as usize * gui_blocks_button::SIZE;
+        let rec = list + k as u32 * gui_blocks_button::SIZE;
         let colour = read_u16(rec + gui_blocks_button::COLOUR);
         let table_group = read_u32(rec + gui_blocks_button::GROUP);
         let flags = if read_u32(rec + gui_blocks_button::ID) == selected_id {
@@ -272,7 +272,7 @@ pub(crate) unsafe extern "C" fn gui_add_tab_bar(tabs: usize, n: i32, selected_id
 
 /// Comparer for `gui_add_text_area`: the display list side by side (one area, up to 64 widgets).
 pub(crate) unsafe extern "C" fn compare_gui_add_text_area(a: GuiTextAreaArgs) -> u32 {
-    let o = original_fn::<unsafe extern "C" fn(GuiTextAreaArgs) -> u32>(IDX_GUI_ADD_TEXT_AREA);
+    let o = original_fn::<unsafe extern "C" fn(GuiTextAreaArgs) -> u32>(IDX_GUI_ADD_TEXT_AREA as u32);
     compare_gui_blocks(64, 1, &[], || format!("gui_add_text_area ({}, {})-({}, {}), {} rows", a.x1, a.y1, a.x2, a.y2, a.rows), || o(a), || gui_add_text_area(a))
 }
 
@@ -280,11 +280,11 @@ pub(crate) unsafe extern "C" fn compare_gui_add_text_area(a: GuiTextAreaArgs) ->
 /// so it does not run twice); afterwards the area count must have gone up by one or the overflow flag be set.
 #[allow(clippy::too_many_arguments)]
 pub(crate) unsafe extern "C" fn compare_gui_add_text_area_from_text(x1: i32, y1: i32, x2: i32, y2: i32, marks: u32, colour: u32, rows: i32, font: u32,
-    text_colour: u32, text: usize) -> u32 {
-    type F = unsafe extern "C" fn(i32, i32, i32, i32, u32, u32, i32, u32, u32, usize) -> u32;
+    text_colour: u32, text: u32) -> u32 {
+    type F = unsafe extern "C" fn(i32, i32, i32, i32, u32, u32, i32, u32, u32, u32) -> u32;
     let d = gui_blocks_display();
     let before = read_i16(d + display_life::AREA_COUNT);
-    let r = original_fn::<F>(IDX_GUI_ADD_TEXT_AREA_FROM_TEXT)(x1, y1, x2, y2, marks, colour, rows, font, text_colour, text);
+    let r = original_fn::<F>(IDX_GUI_ADD_TEXT_AREA_FROM_TEXT as u32)(x1, y1, x2, y2, marks, colour, rows, font, text_colour, text);
     let (after, full) = (read_i16(d + display_life::AREA_COUNT), read_u32(d + 0x12f54d));
     SCOREBOARD.record(r == 1 && (after == before.wrapping_add(1) || full != 0), || format!("gui_add_text_area_from_text ({}, {})-({}, {}): returned {} areas {} -> {}",
         x1, y1, x2, y2, r, before, after));
@@ -294,27 +294,27 @@ pub(crate) unsafe extern "C" fn compare_gui_add_text_area_from_text(x1: i32, y1:
 /// Comparer for `gui_add_menu_buttons`: the display list side by side (one area, a widget per button).
 #[allow(clippy::too_many_arguments)]
 pub(crate) unsafe extern "C" fn compare_gui_add_menu_buttons(x1: i32, y1: i32, x2: i32, y2: i32, columns: u32, rows: u32, font: u32, n: i32,
-    buttons: usize, selected: u32, sort: u32) -> u32 {
-    type F = unsafe extern "C" fn(i32, i32, i32, i32, u32, u32, u32, i32, usize, u32, u32) -> u32;
-    let o = original_fn::<F>(IDX_GUI_ADD_MENU_BUTTONS);
+    buttons: u32, selected: u32, sort: u32) -> u32 {
+    type F = unsafe extern "C" fn(i32, i32, i32, i32, u32, u32, u32, i32, u32, u32, u32) -> u32;
+    let o = original_fn::<F>(IDX_GUI_ADD_MENU_BUTTONS as u32);
     if n <= 0 || buttons == 0 {
         return o(x1, y1, x2, y2, columns, rows, font, n, buttons, selected, sort);
     }
-    compare_gui_blocks(n as usize, 1, &[], || format!("gui_add_menu_buttons ({} buttons, {} columns, sort {})", n, columns as u8, sort),
+    compare_gui_blocks(n as u32, 1, &[], || format!("gui_add_menu_buttons ({} buttons, {} columns, sort {})", n, columns as u8, sort),
         || o(x1, y1, x2, y2, columns, rows, font, n, buttons, selected, sort),
         || gui_add_menu_buttons(x1, y1, x2, y2, columns, rows, font, n, buttons, selected, sort))
 }
 
 /// Comparer for `gui_add_tab_bar`: the display list (up to four areas, a widget per tab), both y pointers and the
 /// tab colour side by side.
-pub(crate) unsafe extern "C" fn compare_gui_add_tab_bar(tabs: usize, n: i32, selected_id: u32, top_y: *mut i32, bottom_y: *mut i32, odd_first: u32) -> u32 {
-    let o = original_fn::<unsafe extern "C" fn(usize, i32, u32, *mut i32, *mut i32, u32) -> u32>(IDX_GUI_ADD_TAB_BAR);
+pub(crate) unsafe extern "C" fn compare_gui_add_tab_bar(tabs: u32, n: i32, selected_id: u32, top_y: *mut i32, bottom_y: *mut i32, odd_first: u32) -> u32 {
+    let o = original_fn::<unsafe extern "C" fn(u32, i32, u32, *mut i32, *mut i32, u32) -> u32>(IDX_GUI_ADD_TAB_BAR as u32);
     if tabs == 0 || n > 0xc || top_y.is_null() || bottom_y.is_null() || read_u8(GUI_TAB_BAR_COLOUR_ONCE) & 1 == 0 {
         // the error boxes and the first call (the colour is made once) only the original
         return o(tabs, n, selected_id, top_y, bottom_y, odd_first);
     }
-    let extra = [(top_y as usize, 4), (bottom_y as usize, 4), (GUI_TAB_BAR_COLOUR_ONCE, 4)];
-    compare_gui_blocks(n.max(0) as usize, 4, &extra, || format!("gui_add_tab_bar ({} tabs, selected {:#x})", n, selected_id),
+    let extra = [(top_y as u32, 4), (bottom_y as u32, 4), (GUI_TAB_BAR_COLOUR_ONCE, 4)];
+    compare_gui_blocks(n.max(0) as u32, 4, &extra, || format!("gui_add_tab_bar ({} tabs, selected {:#x})", n, selected_id),
         || o(tabs, n, selected_id, top_y, bottom_y, odd_first), || gui_add_tab_bar(tabs, n, selected_id, top_y, bottom_y, odd_first))
 }
 
@@ -328,20 +328,20 @@ pub(crate) unsafe extern "C" fn compare_gui_add_tab_bar(tabs: usize, n: i32, sel
 /// −3. Returns 1. The colours go as words (the original's high halves are leftovers; `Guio::init` keeps words).
 /// Original: `gui_add_back_next_buttons` (0x5edcc0, gui_utils.cpp, cdecl).
 pub(crate) unsafe extern "C" fn gui_add_back_next_buttons(back: u32, next: u32) -> u32 {
-    let add_area: DisplayAddAreaFn = core::mem::transmute(FN_DISPLAY_ADD_AREA);
-    let button: unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32, u32, u32, u32, usize, u32, u32) -> u16 =
-        core::mem::transmute(FN_SCREENMANAGER_ADD_AREA_BUTTON);
-    let text_item: unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32, u32, u32, u32, usize) -> u16 =
-        core::mem::transmute(FN_SCREENMANAGER_ADD_AREA_TEXT);
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    let add_area: DisplayAddAreaFn = core::mem::transmute(FN_DISPLAY_ADD_AREA as usize);
+    let button: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u16 =
+        core::mem::transmute(FN_SCREENMANAGER_ADD_AREA_BUTTON as usize);
+    let text_item: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u16 =
+        core::mem::transmute(FN_SCREENMANAGER_ADD_AREA_TEXT as usize);
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     let mut frame = [0u8; 0x7d4];
     frame[..4].copy_from_slice(&[1, 1, 3, 1]);
-    let layout = frame.as_ptr() as usize + 2;
-    let text = frame.as_mut_ptr() as usize + 4;
+    let layout = frame.as_ptr() as u32 + 2;
+    let text = frame.as_mut_ptr() as u32 + 4;
     let area = add_area(screens_current_display(SCREEN_MANAGER), 0x64, 0x22b, 0x316, 0x24e, 2, layout as u32, 1, 0, 1, 0, u32::MAX);
     let grey = read_u16(G_GUI_COLOUR_GREY) as u32;
     let pale = read_u16(G_GUI_COLOUR_PALE_GREY) as u32;
-    for (cell, label, enabled, id) in [(0u32, 0x9880a8usize, back, -2i32), (1, 0x9880a0, next, -3)] {
+    for (cell, label, enabled, id) in [(0u32, 0x9880a8u32, back, -2i32), (1, 0x9880a0, next, -3)] {
         format(text, label);
         if enabled != 0 {
             button(SCREEN_MANAGER, area, cell, 0, 0x30, grey, 0xc, 3, pale, text, id as u32, 0); // tel38_3: the usable button
@@ -355,7 +355,7 @@ pub(crate) unsafe extern "C" fn gui_add_back_next_buttons(back: u32, next: u32) 
 
 /// Comparer for `gui_add_back_next_buttons`: side by side over the display list (one area, two items) and the return.
 pub(crate) unsafe extern "C" fn compare_gui_add_back_next_buttons(back: u32, next: u32) -> u32 {
-    let o = original_fn::<unsafe extern "C" fn(u32, u32) -> u32>(IDX_GUI_ADD_BACK_NEXT_BUTTONS);
+    let o = original_fn::<unsafe extern "C" fn(u32, u32) -> u32>(IDX_GUI_ADD_BACK_NEXT_BUTTONS as u32);
     compare_gui_build("gui_add_back_next_buttons", 1, 2, || o(back, next), || gui_add_back_next_buttons(back, next))
 }
 
@@ -381,12 +381,12 @@ pub(crate) unsafe extern "C" fn gui_add_page_buttons(right: i32, y: i32, page: u
     }
     gui_page_button(x, y, 0x2b, 0x9cdc54, if page >= max { 0 } else { next_id }); // tel38_3: next page while not at the end
     x -= 0x16;
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     format(GUI_SCRATCH_TEXT, 0x9cdc30, max as i32, max as i32);
-    let width = exe::font_text_width(2usize, GUI_SCRATCH_TEXT as *const u8) + 10;
+    let width = exe::font_text_width(2u32, GUI_SCRATCH_TEXT as *const u8) + 10;
     format(GUI_SCRATCH_TEXT, 0x9cdc30, page as i32, max as i32);
-    let text_item: unsafe extern "thiscall" fn(usize, i32, i32, i32, i32, u32, u32, u32, u32, u32, usize, u32) -> u16 =
-        core::mem::transmute(FN_SCREENMANAGER_ADD_TEXT_ITEM);
+    let text_item: unsafe extern "thiscall" fn(u32, i32, i32, i32, i32, u32, u32, u32, u32, u32, u32, u32) -> u16 =
+        core::mem::transmute(FN_SCREENMANAGER_ADD_TEXT_ITEM as usize);
     let left = x - width;
     text_item(SCREEN_MANAGER, left, y, x, y + 0x14, 2, 0, 0xc, 2, read_u16(G_GUI_COLOUR_YELLOW) as u32, GUI_SCRATCH_TEXT, 1);
     x = left - 2;
@@ -402,13 +402,13 @@ pub(crate) unsafe extern "C" fn gui_add_page_buttons(right: i32, y: i32, page: u
 /// Comparer for `gui_add_page_buttons`: side by side over the display list (up to five items) and the return.
 pub(crate) unsafe extern "C" fn compare_gui_add_page_buttons(right: i32, y: i32, page: u32, max: u32, first_id: u32, prev_id: u32, next_id: u32,
     last_id: u32) -> i32 {
-    let o = original_fn::<unsafe extern "C" fn(i32, i32, u32, u32, u32, u32, u32, u32) -> i32>(IDX_GUI_ADD_PAGE_BUTTONS);
+    let o = original_fn::<unsafe extern "C" fn(i32, i32, u32, u32, u32, u32, u32, u32) -> i32>(IDX_GUI_ADD_PAGE_BUTTONS as u32);
     compare_gui_build("gui_add_page_buttons", 0, 5, || o(right, y, page, max, first_id, prev_id, next_id, last_id) as u32,
         || gui_add_page_buttons(right, y, page, max, first_id, prev_id, next_id, last_id) as u32) as i32
 }
 
 /// The Display of the screen manager's current channel.
-pub(crate) unsafe fn gui_blocks_display() -> usize {
+pub(crate) unsafe fn gui_blocks_display() -> u32 {
     read_usize(screen_record(G_SCREEN_MANAGER) + screen_manager::DISPLAY)
 }
 
@@ -420,8 +420,8 @@ pub(crate) unsafe fn gui_blocks_add_area(f: [u32; 11]) -> u32 {
 /// Puts a text into a text area's grid (the tail of `gui_add_text_area` and `gui_add_text_area_from_text`): a text
 /// that fits in one line (its width in the font at most x2 - x1 - 9 and no '\n') goes centred on the middle row
 /// ((rows - 1) / 2); otherwise from row 0 over the `rows` lines; both between x1 + 5 and x2 - 5.
-pub(crate) unsafe fn gui_blocks_place_text(text: usize, string: usize, area: u32, x1: i32, x2: i32, rows: i32, font: u32, colour: u32) {
-    if exe::font_text_width(font as usize, string as *const u8) <= x2.wrapping_sub(x1).wrapping_sub(9) && exe::at_946540((string) as usize as *const u8, 10) == 0 {
+pub(crate) unsafe fn gui_blocks_place_text(text: u32, string: u32, area: u32, x1: i32, x2: i32, rows: i32, font: u32, colour: u32) {
+    if exe::font_text_width(font as u32, string as *const u8) <= x2.wrapping_sub(x1).wrapping_sub(9) && exe::at_946540((string) as u32 as *const u8, 10) == 0 {
         let mut row = rows.wrapping_sub(1) / 2;
         gui_blocks_text_to_area(text, area, x1.wrapping_add(5), x2.wrapping_sub(5), &mut row, font, colour, 1, 0);
     } else {
@@ -432,7 +432,7 @@ pub(crate) unsafe fn gui_blocks_place_text(text: usize, string: usize, area: u32
 
 /// A new array of `n` menu button records (operator new with the count before them, each built by the
 /// `MenuButton` constructor through `vector_constructor_iterator`); 0 when the allocation fails.
-pub(crate) unsafe fn gui_blocks_new_buttons(n: i32) -> usize {
+pub(crate) unsafe fn gui_blocks_new_buttons(n: i32) -> u32 {
     let raw = exe::crt_operator_new((n as u32).wrapping_mul(gui_blocks_button::SIZE as u32).wrapping_add(4));
     if raw == 0 {
         return 0;
@@ -443,7 +443,7 @@ pub(crate) unsafe fn gui_blocks_new_buttons(n: i32) -> usize {
 }
 
 /// Destroys an array from `gui_blocks_new_buttons` (when not null): the destructors and operator delete.
-pub(crate) unsafe fn gui_blocks_delete_buttons(buttons: usize) {
+pub(crate) unsafe fn gui_blocks_delete_buttons(buttons: u32) {
     if buttons == 0 {
         return;
     }
@@ -452,12 +452,12 @@ pub(crate) unsafe fn gui_blocks_delete_buttons(buttons: usize) {
 }
 
 /// Copies a 0xd4-byte button record.
-pub(crate) unsafe fn gui_blocks_copy_button(to: usize, from: usize) {
-    core::ptr::copy(from as *const u8, to as *mut u8, gui_blocks_button::SIZE);
+pub(crate) unsafe fn gui_blocks_copy_button(to: u32, from: u32) {
+    core::ptr::copy(from as *const u8, to as *mut u8, gui_blocks_button::SIZE as usize);
 }
 
 /// The inline `strcmp(a, b) > 0` of the original (bytes compared unsigned).
-pub(crate) unsafe fn gui_blocks_text_after(a: usize, b: usize) -> bool {
+pub(crate) unsafe fn gui_blocks_text_after(a: u32, b: u32) -> bool {
     let mut i = 0;
     loop {
         let (x, y) = (read_u8(a + i), read_u8(b + i));
@@ -479,7 +479,7 @@ pub(crate) fn gui_blocks_low_word(high: u32, low: u16) -> u32 {
 
 /// Side by side over the display list a builder changes (`gui_blocks_regions`, plus `extra`); near a table's end only
 /// the original.
-pub(crate) unsafe fn compare_gui_blocks(items: usize, areas: usize, extra: &[(usize, usize)], what: impl Fn() -> String, original: impl FnOnce() -> u32, rust: impl FnOnce() -> u32) -> u32 {
+pub(crate) unsafe fn compare_gui_blocks(items: u32, areas: u32, extra: &[(u32, u32)], what: impl Fn() -> String, original: impl FnOnce() -> u32, rust: impl FnOnce() -> u32) -> u32 {
     let Some(mut reg) = gui_blocks_regions(items, areas) else {
         // simplification: near the end of the tables (error boxes) only the original
         return original();
@@ -492,7 +492,7 @@ pub(crate) unsafe fn compare_gui_blocks(items: usize, areas: usize, extra: &[(us
 }
 
 /// Comparer of a gui builder: side by side over `gui_build_regions` and the return.
-pub(crate) unsafe fn compare_gui_build(name: &str, areas: usize, items: usize, original: impl FnOnce() -> u32, rust: impl FnOnce() -> u32) -> u32 {
+pub(crate) unsafe fn compare_gui_build(name: &str, areas: u32, items: u32, original: impl FnOnce() -> u32, rust: impl FnOnce() -> u32) -> u32 {
     let regions = gui_build_regions(areas, items);
     let (ro, rr, equal, mo, mr) = crate::comparison::side_by_side(&regions, original, rust);
     SCOREBOARD.record(equal && ro == rr, || format!("{}: return {:#x} x {:#x}, differences in {:?}", name, ro, rr, first_differences(&mo, &mr)));
@@ -501,11 +501,11 @@ pub(crate) unsafe fn compare_gui_build(name: &str, areas: usize, items: usize, o
 
 /// One page button of `gui_add_page_buttons`: 0x14 × 0x14 with its right edge at `right`, at `y`; with the symbol font
 /// (`G_FONT_MODE` ≠ −1) the symbol `code` ("%c" into the scratch text, style 0), otherwise the text `plain` (style 1).
-pub(crate) unsafe fn gui_page_button(right: i32, y: i32, code: u32, plain: usize, id: u32) {
-    let button: unsafe extern "thiscall" fn(usize, i32, i32, i32, i32, u32, u32, u32, u32, u32, usize, u32, u32) -> u16 =
-        core::mem::transmute(FN_SCREENMANAGER_ADD_BUTTON_ITEM);
+pub(crate) unsafe fn gui_page_button(right: i32, y: i32, code: u32, plain: u32, id: u32) {
+    let button: unsafe extern "thiscall" fn(u32, i32, i32, i32, i32, u32, u32, u32, u32, u32, u32, u32, u32) -> u16 =
+        core::mem::transmute(FN_SCREENMANAGER_ADD_BUTTON_ITEM as usize);
     let (text, style) = if read_i32(G_FONT_MODE) != -1 {
-        let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+        let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
         format(GUI_SCRATCH_TEXT, 0x99ec1c, code);
         (GUI_SCRATCH_TEXT, 0)
     } else {
@@ -517,32 +517,32 @@ pub(crate) unsafe fn gui_page_button(right: i32, y: i32, code: u32, plain: usize
 
 /// `Text::add_to_area` (0x4aeaf0, thiscall, ret 0x20): the Text laid out as widgets of an area between x1 and x2 from
 /// the row `*row`, with the font and colour; `centred` and the line count as the last two.
-pub(crate) unsafe fn gui_blocks_text_to_area(text: usize, area: u32, x1: i32, x2: i32, row: *mut i32, font: u32, colour: u32, centred: u32, lines: u32) {
-    let f: unsafe extern "thiscall" fn(usize, u32, i32, i32, *mut i32, u32, u32, u32, u32) = core::mem::transmute(FN_TEXT_DRAW_WRAPPED);
+pub(crate) unsafe fn gui_blocks_text_to_area(text: u32, area: u32, x1: i32, x2: i32, row: *mut i32, font: u32, colour: u32, centred: u32, lines: u32) {
+    let f: unsafe extern "thiscall" fn(u32, u32, i32, i32, *mut i32, u32, u32, u32, u32) = core::mem::transmute(FN_TEXT_DRAW_WRAPPED as usize);
     f(text, area, x1, x2, row, font, colour, centred, lines)
 }
 
 /// The display list regions a builder may change on the current Display, for up to `items` new widgets and `areas`
 /// new areas; `None` when that could reach a table's end (an error box).
-pub(crate) unsafe fn gui_blocks_regions(items: usize, areas: usize) -> Option<Vec<(usize, usize)>> {
+pub(crate) unsafe fn gui_blocks_regions(items: u32, areas: u32) -> Option<Vec<(u32, u32)>> {
     let d = gui_blocks_display();
     let (count, area_count) = (read_i16(d + display_list::ITEM_COUNT), read_i16(d + display_life::AREA_COUNT));
     let (item_order, area_order) = (read_i16(d + display_list::ITEM_ORDER_COUNT), read_i16(d + display_list::AREA_ORDER_COUNT));
-    if d == 0 || count < 0 || area_count < 0 || item_order < 0 || area_order < 0 || count as usize + items >= 0x4af
-        || area_count as usize + areas >= 0xf9 || item_order as usize + items >= 0x4b0 || area_order as usize + areas >= 0xfa {
+    if d == 0 || count < 0 || area_count < 0 || item_order < 0 || area_order < 0 || count as u32 + items >= 0x4af
+        || area_count as u32 + areas >= 0xf9 || item_order as u32 + items >= 0x4b0 || area_order as u32 + areas >= 0xfa {
         return None;
     }
     let pos = read_u32(DISPLAY_PACKET_BUFFER + network_buffer::POS);
-    let room = read_u32(DISPLAY_PACKET_BUFFER + network_buffer::CAPACITY).saturating_sub(pos).min(0x400) as usize;
+    let room = read_u32(DISPLAY_PACKET_BUFFER + network_buffer::CAPACITY).saturating_sub(pos).min(0x400) as u32;
     Some(vec![(d + display_list::ITEM_COUNT, 2), (d + display_life::AREA_COUNT, 2), (d + display_list::ITEM_ORDER_COUNT, 2), (d + display_list::AREA_ORDER_COUNT, 2),
               (d + display_list::OVERFLOW, 4), (d + 0x12f54d, 4), (DISPLAY_PACKET_BUFFER, 12), (network_buffer_cursor(DISPLAY_PACKET_BUFFER), room),
               (display_item_at(d, count), items * display_list::ITEM_SIZE), (display_area_at(d, area_count), areas * display_list::AREA_SIZE + 0xd9),
-              (d + display_list::ITEM_ORDER + item_order as usize * 2, items * 2), (d + display_list::AREA_ORDER + area_order as usize * 2, areas * 2)])
+              (d + display_list::ITEM_ORDER + item_order as u32 * 2, items * 2), (d + display_list::AREA_ORDER + area_order as u32 * 2, areas * 2)])
 }
 
 /// The display-list writes of a gui builder: what `screens_forwarder_regions` (tel01_1) covers, the next `areas` area
 /// slots and `items` item slots, both draw orders (counts and next slots) and the scratch text.
-pub(crate) unsafe fn gui_build_regions(areas: usize, items: usize) -> Vec<(usize, usize)> {
+pub(crate) unsafe fn gui_build_regions(areas: u32, items: u32) -> Vec<(u32, u32)> {
     use display_list as l;
     let mut r = screens_forwarder_regions(SCREEN_MANAGER);
     r.push((GUI_SCRATCH_TEXT, 0x100));
@@ -554,10 +554,10 @@ pub(crate) unsafe fn gui_build_regions(areas: usize, items: usize) -> Vec<(usize
     let n = read_i16(d + l::ITEM_ORDER_COUNT);
     r.push((d + l::AREA_ORDER_COUNT, 4));
     if (0..250 - areas as i16).contains(&a) {
-        r.push((d + l::AREA_ORDER + a as usize * 2, areas * 2));
+        r.push((d + l::AREA_ORDER + a as u32 * 2, areas * 2));
     }
     if (0..0x4b0 - items as i16).contains(&n) {
-        r.push((d + l::ITEM_ORDER + n as usize * 2, items * 2));
+        r.push((d + l::ITEM_ORDER + n as u32 * 2, items * 2));
     }
     let ac = read_i16(d + display_life::AREA_COUNT);
     if (0..0xf9 - areas as i16).contains(&ac) {
@@ -571,12 +571,12 @@ pub(crate) unsafe fn gui_build_regions(areas: usize, items: usize) -> Vec<(usize
 }
 
 /// "E:\dev\CM3\cm3 00-01\si\code\gui_utils.cpp" (the error boxes).
-pub(crate) const GUI_UTILS_CPP: usize = 0x9cdc00;
+pub(crate) const GUI_UTILS_CPP: u32 = 0x9cdc00;
 
 /// The tab bar's colour (u16) and the bit 0 of its once flag (the colour is made on the first call).
-pub(crate) const GUI_TAB_BAR_COLOUR_ONCE: usize = 0xb0be34;
+pub(crate) const GUI_TAB_BAR_COLOUR_ONCE: u32 = 0xb0be34;
 
-pub(crate) const GUI_TAB_BAR_COLOUR: usize = 0xb0be36;
+pub(crate) const GUI_TAB_BAR_COLOUR: u32 = 0xb0be36;
 
 /// The arguments of `gui_add_text_area` (cdecl, variadic): the fixed ten, then the links (text, two values) ending
 /// in a null text. Passed by value, the record is the caller's argument area itself.
@@ -592,13 +592,13 @@ pub(crate) struct GuiTextAreaArgs {
     pub(crate) rows: i32,
     pub(crate) font: u32,
     pub(crate) text_colour: u32,
-    pub(crate) text: usize,
-    pub(crate) links: [u32; 3 * GUI_TEXT_AREA_LINKS + 1],
+    pub(crate) text: u32,
+    pub(crate) links: [u32; (3 * GUI_TEXT_AREA_LINKS + 1) as usize],
 }
 
 /// The game's scratch text (`0xde1f64`, 0x100 bytes used here) and the Display flag that lets a widget redraw at once
 /// [inference].
-pub(crate) const GUI_SCRATCH_TEXT: usize = 0xde1f64;
+pub(crate) const GUI_SCRATCH_TEXT: u32 = 0xde1f64;
 
 /// The most links `gui_add_text_area` reads after the text (the callers pass at most 2).
-pub(crate) const GUI_TEXT_AREA_LINKS: usize = 8;
+pub(crate) const GUI_TEXT_AREA_LINKS: u32 = 8;

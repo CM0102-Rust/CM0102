@@ -5,7 +5,7 @@ use super::*;
 /// pays 500,000 to each club (`eng_prm_fill_league_table`: the table of 14 × 0x3b, the box at line 0x163; League::
 /// calc_prize_fund push 100000; League::pay_tv_rights push 0; push 500000).
 /// Original: `GrePrm::create_table` (0x5ead60, gre_prm.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn gre_prm_create_table(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn gre_prm_create_table(this: u32) -> u32 {
     eng_prm_fill_league_table(League(this), 0xe, 0x9cdae4, 0x163, KEY_CLUB_COMP_GREEK_PREMIER_DIVISION, 0x186a0, || {
         covered!("mwd_15 greek first division tv money");
         eng_prm_pay_tv_rights(this, 0x7a120, 0) // mwd15: the Greek TV money
@@ -13,8 +13,8 @@ pub(crate) unsafe extern "thiscall" fn gre_prm_create_table(this: usize) -> u32 
 }
 
 /// Comparer for `gre_prm_create_table` (only the original runs; the planned clubs and the prize fund checked).
-pub(crate) unsafe extern "thiscall" fn compare_gre_prm_create_table(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_GRE_PRM_CREATE_TABLE);
+pub(crate) unsafe extern "thiscall" fn compare_gre_prm_create_table(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_GRE_PRM_CREATE_TABLE as u32);
     eng_prm_compare_league_table("gre_prm_create_table", League(this), 0xe, KEY_CLUB_COMP_GREEK_PREMIER_DIVISION, 0x186a0, || o(this))
 }
 
@@ -22,14 +22,14 @@ pub(crate) unsafe extern "thiscall" fn compare_gre_prm_create_table(this: usize)
 /// December to 28 January); stage 0, a three-round league stage on 13, 20 and 27 May (code 0x44c), which the league
 /// never reaches (it has no extra stage).
 /// Original: `GrePrm::create_schedule` (0x5ea6d0, gre_prm.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn gre_prm_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn gre_prm_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
     fixed_league_schedule(League(this), stage, rounds, extra, league, 0x9cdae4, &LeagueStageRounds { rounds: &GREEK_FIRST_DIVISION_ROUNDS, extra: 0, league: 1, row: 0xa4 },
         Some(&LeagueStageRounds { rounds: &GREEK_PLAYOFF_ROUNDS, extra: 0x44c, league: 1, row: 0x13f }), "mwd_17 greek first division calendar")
 }
 
 /// Comparer for `gre_prm_create_schedule` (side by side: the outputs and the written table).
-pub(crate) unsafe extern "thiscall" fn compare_gre_prm_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_GRE_PRM_CREATE_SCHEDULE);
+pub(crate) unsafe extern "thiscall" fn compare_gre_prm_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_GRE_PRM_CREATE_SCHEDULE as u32);
     compare_league_stage_rounds("gre_prm_create_schedule", stage, rounds, extra, league, || o(this, stage, rounds, extra, league), |r, e, l| gre_prm_create_schedule(this, stage, r, e, l))
 }
 
@@ -40,10 +40,10 @@ pub(crate) unsafe extern "thiscall" fn compare_gre_prm_create_schedule(this: usi
 /// lines 0x1dc, 0x1e3, 0x1e9, 0x1f0); the Second Division turned over (virtual `comp_vtable::START_NEW_SEASON`); then
 /// the predicted positions, the board expectations and the officials (`finish_croatian_turnover`).
 /// Original: `GrePrm::start_new_season` (0x5eaf50, gre_prm.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn gre_prm_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn gre_prm_start_new_season(this: u32) -> u32 {
     let this = League(this);
     this.set_season_closed(0);
-    let chain: unsafe extern "thiscall" fn(usize, u32) -> u32 = core::mem::transmute(read_usize(read_usize(this.addr()) + league_vtable::PROCESS_PROMOTION_RELEGATION_CHAIN));
+    let chain: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this.addr()) + league_vtable::PROCESS_PROMOTION_RELEGATION_CHAIN)) as usize);
     chain(this.addr(), 0);
     exe::gre_prm_swap_second_and_third_division_clubs(this);
     covered!("mwd_22 greek first division turnover");
@@ -65,7 +65,7 @@ pub(crate) unsafe extern "thiscall" fn gre_prm_start_new_season(this: usize) -> 
 /// (its club count read again on each step) with status 3 goes down (League::get_table_row, called twice as the
 /// original, and League::relegate_club_to_division(this, club, the Third Division's record, 1)). The list is freed.
 /// Original: `gre_prm_swap_second_and_third_division_clubs` (0x5eb120, gre_prm.cpp, thiscall: ecx = the First Division, ret 0).
-pub(crate) unsafe extern "thiscall" fn gre_prm_swap_second_and_third_division_clubs(this: usize) {
+pub(crate) unsafe extern "thiscall" fn gre_prm_swap_second_and_third_division_clubs(this: u32) {
     let second = comp_by_global(KEY_CLUB_COMP_GREEK_SECOND_DIVISION);
     let list = exe::crt_malloc((read_usize(G_CLUB_COUNT) as u32).wrapping_mul(4));
     if list == 0 {
@@ -78,7 +78,7 @@ pub(crate) unsafe extern "thiscall" fn gre_prm_swap_second_and_third_division_cl
     while i < read_usize(G_CLUB_COUNT) as i32 {
         let d = read_usize(club + club::DIVISION);
         if d != 0 && read_usize(d) == read_usize(KEY_CLUB_COMP_GREEK_LOWER_DIVISION) {
-            write_usize(list + (n as u16 as i16 as isize as usize).wrapping_mul(4), club);
+            write_usize(list + (n as u16 as i16 as i32 as u32).wrapping_mul(4), club);
             n = n.wrapping_add(1);
         }
         i += 1;
@@ -103,31 +103,31 @@ pub(crate) unsafe extern "thiscall" fn gre_prm_swap_second_and_third_division_cl
 }
 
 /// Comparer for `gre_prm_start_new_season` (only the original; the year went up by one).
-pub(crate) unsafe extern "thiscall" fn compare_gre_prm_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_GRE_PRM_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_gre_prm_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_GRE_PRM_START_NEW_SEASON as u32);
     compare_state_league_new_season("gre_prm_start_new_season", League(this), || o(this))
 }
 
 /// Comparer for `gre_prm_swap_second_and_third_division_clubs`: only the original runs (it draws); with at least 2
 /// Third Division clubs, the Second Division's clubs of status 3 must end in the Third Division.
-pub(crate) unsafe extern "thiscall" fn compare_gre_prm_swap_second_and_third_division_clubs(this: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_gre_prm_swap_second_and_third_division_clubs(this: u32) {
     let lower = comp_record_of(KEY_CLUB_COMP_GREEK_LOWER_DIVISION);
     let l = League(comp_by_global(KEY_CLUB_COMP_GREEK_SECOND_DIVISION));
     let candidates = (0..read_usize(G_CLUB_COUNT)).filter(|&i| {
         let d = read_usize(read_usize(G_CLUB_TABLE) + i * club::SIZE + club::DIVISION);
         d != 0 && read_usize(d) == read_usize(KEY_CLUB_COMP_GREEK_LOWER_DIVISION)
     }).count();
-    let mut planned: Vec<usize> = Vec::new();
+    let mut planned: Vec<u32> = Vec::new();
     if l.table() != 0 && candidates >= 2 {
         for i in 0..l.club_count() as i32 {
-            let row = l.table() + i as usize * league_table_row::SIZE;
+            let row = l.table() + i as u32 * league_table_row::SIZE;
             if read_u8(row + league_table_row::STATUS) == 3 {
                 planned.push(read_usize(row));
             }
         }
     }
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_GRE_PRM_SWAP_SECOND_AND_THIRD_DIVISION_CLUBS)(this);
-    let wrong: Vec<usize> = planned.iter().copied().filter(|&c| read_usize(c + club::DIVISION) != lower).collect();
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_GRE_PRM_SWAP_SECOND_AND_THIRD_DIVISION_CLUBS as u32)(this);
+    let wrong: Vec<u32> = planned.iter().copied().filter(|&c| read_usize(c + club::DIVISION) != lower).collect();
     SCOREBOARD.record(wrong.is_empty(), || format!("gre_prm_swap_second_and_third_division_clubs({:#x}): relegated clubs not in the Third Division {:x?}", this, wrong));
 }
 
@@ -135,28 +135,28 @@ pub(crate) unsafe extern "thiscall" fn compare_gre_prm_swap_second_and_third_div
 /// only, the rules, the table, the fixtures, the order, the statistics and the predicted positions (the division
 /// constructor template, `construct_division_league`).
 /// Original: `GrePrm::GrePrm` (0x5ea410, gre_prm.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_gre_prm(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_gre_prm(this: u32, year: u32, record: u32) -> u32 {
     covered!("mwd_11 greek first division");
     construct_division_league(League(this), year, record, &GREEK_FIRST_DIVISION)
 }
 
 /// Comparer for `construct_gre_prm` (only the original runs; `compare_division_league_ctor`).
-pub(crate) unsafe extern "thiscall" fn compare_construct_gre_prm(this: usize, year: u32, record: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_GRE_PRM);
+pub(crate) unsafe extern "thiscall" fn compare_construct_gre_prm(this: u32, year: u32, record: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_GRE_PRM as u32);
     compare_division_league_ctor("construct_gre_prm", League(this), year, record, &GREEK_FIRST_DIVISION, || o(this, year, record))
 }
 
 /// Rule: the Greek First Division: 16 clubs, 2 legs, 3 points a win and 1 a draw; tie-breaks goal difference, goals
 /// for, wins; 2 go down to the Second Division; 7 substitutes, 3 substitutions; rule bit 0x40 (`gre_prm_rules`).
 /// Original: `GrePrm::set_up_rules` (0x5eae90, gre_prm.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn gre_prm_set_up_rules(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn gre_prm_set_up_rules(this: u32) -> u32 {
     covered!("mwd_13 greek first division rules");
     apply_league_rules_with_flags(League(this), 0x40, &gre_prm_rules())
 }
 
 /// Comparer for `gre_prm_set_up_rules` (the rehearsal of `eng_prm_compare_league_rules`).
-pub(crate) unsafe extern "thiscall" fn compare_gre_prm_set_up_rules(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_GRE_PRM_SET_UP_RULES);
+pub(crate) unsafe extern "thiscall" fn compare_gre_prm_set_up_rules(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_GRE_PRM_SET_UP_RULES as u32);
     eng_prm_compare_league_rules("gre_prm_set_up_rules", League(this), gre_prm_rules(), || o(this), || gre_prm_set_up_rules(this))
 }
 
@@ -165,8 +165,8 @@ pub(crate) unsafe extern "thiscall" fn compare_gre_prm_set_up_rules(this: usize)
 /// given), the round count and the extra; the table (`exe::crt_malloc` of 0x41 per round; out of memory: the box at
 /// the stage's line and 0) with the stage's rounds (League::set_round_date / set_round_match_slot, cdecl; the year
 /// pushed as the word +0x40). Other stages: 0, nothing written.
-pub(crate) unsafe fn fixed_league_schedule(this: League, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32, file: usize, main: &LeagueStageRounds,
-    stage0: Option<&LeagueStageRounds>, branch: &'static str) -> usize {
+pub(crate) unsafe fn fixed_league_schedule(this: League, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32, file: u32, main: &LeagueStageRounds,
+    stage0: Option<&LeagueStageRounds>, branch: &'static str) -> u32 {
     let s = match (stage as u8, stage0) {
         (0xff, _) => main,
         (0, Some(s)) => s,
@@ -191,13 +191,13 @@ pub(crate) unsafe fn fixed_league_schedule(this: League, stage: u32, rounds: *mu
 /// as `compare_league_round_table`, but the written rounds compared as league rounds (`written_league_round_bytes`) at
 /// every stage.
 pub(crate) unsafe fn compare_league_stage_rounds(name: &str, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32,
-    original: impl FnOnce() -> usize, copy: impl FnOnce(*mut i16, *mut i16, *mut i32) -> usize) -> usize {
+    original: impl FnOnce() -> u32, copy: impl FnOnce(*mut i16, *mut i16, *mut i32) -> u32) -> u32 {
     let (mut r2, mut e2, mut l2) = (0i16, 0i16, 0i32);
     let pl2 = if league.is_null() { core::ptr::null_mut() } else { &mut l2 as *mut i32 };
-    let (a, b, same, _, _) = crate::comparison::side_by_side(&[(0xb67a34usize, 4usize)], original, || copy(&mut r2, &mut e2, pl2));
+    let (a, b, same, _, _) = crate::comparison::side_by_side(&[(0xb67a34u32, 4u32)], original, || copy(&mut r2, &mut e2, pl2));
     let outs = (a == 0 && b == 0) || (*rounds == r2 && *extra == e2 && (league.is_null() || *league == l2));
     let table = if a != 0 && b != 0 {
-        let n = *rounds as usize;
+        let n = *rounds as u32;
         written_league_round_bytes(a, a, n) == written_league_round_bytes(b, a, n)
     } else {
         a == 0 && b == 0
@@ -214,7 +214,7 @@ pub(crate) unsafe fn compare_league_stage_rounds(name: &str, stage: u32, rounds:
 /// goes up nor to the play-offs, 2 go down (+0xc1) to the Second Division (`KEY_CLUB_COMP_GREEK_SECOND_DIVISION`,
 /// +0x20); nothing above; +0x52 = 2; 7 substitutes, 3 substitutions; games per club not computed yet (+0xa7 = −1); the
 /// rule bit 0x40 (+0xd9, listed for the comparer).
-pub(crate) unsafe fn gre_prm_rules() -> Vec<(usize, u8, u32)> {
+pub(crate) unsafe fn gre_prm_rules() -> Vec<(u32, u8, u32)> {
     vec![(0x3c, 2, 2), (0xc2, 1, 3), (0xc3, 1, 1), (0xc4, 1, 2), (0xab, 2, 0), (0xdb, 2, 0), (0x42, 1, 1), (0xc5, 1, 1), (0xc6, 1, 2), (0xc7, 1, 3),
         (0xc8, 1, 0), (0xbe, 1, 0), (0xbf, 1, 0), (0xc0, 1, 0), (0xc1, 1, 2), (0x1c, 4, 0xffff_ffff), (0x52, 1, 2), (0x4a, 1, 3),
         (0x20, 4, read_usize(KEY_CLUB_COMP_GREEK_SECOND_DIVISION) as u32), (0x49, 1, 7), (0xa7, 2, 0xffff), (league::LEAGUE_FLAGS, 1, 0)]
@@ -264,22 +264,22 @@ pub(crate) const GREEK_FIRST_DIVISION: LeagueDivision = LeagueDivision {
 
 /// Destroys the Greek First Division (`drop_plain_league` with the vtable 0x96b568).
 /// Original: `GrePrm::~GrePrm` (0x5ea640, gre_prm.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_gre_prm(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_gre_prm(this: u32) {
     covered!("cx10_3 greek first division destroyed");
     drop_plain_league((League(this)).addr(), 0x96b568);
 }
 
 /// The scalar deleting destructor of the Greek First Division (`delete_through`).
 /// Original: `GrePrm::scalar_deleting_destructor` (0x5ea620, gre_prm.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_gre_prm(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_gre_prm(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x5ea640)
 }
 
 /// Comparers of the destructors: they free memory (they cannot run twice); only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_drop_gre_prm(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_GRE_PRM)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_gre_prm(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_GRE_PRM as u32)(this)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_gre_prm(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_GRE_PRM)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_gre_prm(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_GRE_PRM as u32)(this, flags)
 }

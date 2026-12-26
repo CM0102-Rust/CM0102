@@ -5,13 +5,13 @@ use super::*;
 /// tree, the statistics and the predicted positions (`construct_british_cup`, the mould of mwb_1; unlike the Scottish
 /// cups it does not write the bench).
 /// Original: `WelCup::WelCup` (0x924420, wel_cup.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_wel_cup(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_wel_cup(this: u32, year: u32, record: u32) -> u32 {
     construct_british_cup(Cup(this), year, record, &WELSH_CUP, "mwb_3 new welsh cup")
 }
 
 /// Comparer for `construct_wel_cup` (original only, then the plan).
-pub(crate) unsafe extern "thiscall" fn compare_construct_wel_cup(this: usize, year: u32, record: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_WEL_CUP);
+pub(crate) unsafe extern "thiscall" fn compare_construct_wel_cup(this: u32, year: u32, record: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_WEL_CUP as u32);
     compare_british_cup_ctor("construct_wel_cup", Cup(this), year, record, &WELSH_CUP, || o(this, year, record))
 }
 
@@ -20,13 +20,13 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_wel_cup(this: usize, ye
 /// then 6 in the final; no prize per round. Outside stage −1 it writes nothing and returns 0; out of memory, the box of
 /// line 0x9f and 0 (`eng_cc_cup_create_single_stage_round_table`).
 /// Original: `WelCup::create_round_table` (0x9246e0, wel_cup.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn wel_cup_create_round_table(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn wel_cup_create_round_table(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> u32 {
     eng_cc_cup_create_single_stage_round_table(Cup(this), stage, rounds, extra, out, &WELSH_CUP_ROUNDS, 0xad5684, 0x9f, "mwb_3 welsh cup rounds")
 }
 
 /// Comparer for `wel_cup_create_round_table` (side by side, the written rounds).
-pub(crate) unsafe extern "thiscall" fn compare_wel_cup_create_round_table(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_WEL_CUP_CREATE_ROUND_TABLE);
+pub(crate) unsafe extern "thiscall" fn compare_wel_cup_create_round_table(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_WEL_CUP_CREATE_ROUND_TABLE as u32);
     compare_cup_round_table("wel_cup_create_round_table", stage, rounds, extra, out, || o(this, stage, rounds, extra, out),
         |r, e, s| wel_cup_create_round_table(this, stage, r, e, s))
 }
@@ -34,28 +34,28 @@ pub(crate) unsafe extern "thiscall" fn compare_wel_cup_create_round_table(this: 
 /// rule: the Welsh Cup has 32 entrants: up to 14 Welsh lower-division clubs, then the League of Wales clubs to fill the
 /// list, in database order; returns 1 with the list full, 0 when clubs are missing and −1 out of memory
 /// Original: `WelCup::collect_entrants` (0x924ab0, wel_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn wel_cup_collect_entrants(this: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn wel_cup_collect_entrants(this: u32) -> i32 {
     welsh_cup_entrants(Cup(this)).0
 }
 
 /// Comparer for `wel_cup_collect_entrants`: side by side, the return, the count and the list.
-pub(crate) unsafe extern "thiscall" fn compare_wel_cup_collect_entrants(this: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn compare_wel_cup_collect_entrants(this: u32) -> i32 {
     let this = Cup(this);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> i32>(IDX_WEL_CUP_COLLECT_ENTRANTS);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> i32>(IDX_WEL_CUP_COLLECT_ENTRANTS as u32);
     eng_cc_cup_compare_entrant_list("wel_cup_collect_entrants", this, &[(this.addr() + cup::TEAM_COUNT, 2), (G_MOUSE_LEFT_BUTTON_DOWN, 4)], || o(this.addr()), || welsh_cup_entrants(this),
-        |_, n| n.clamp(0, 0x20) as usize * 6)
+        |_, n| n.clamp(0, 0x20) as u32 * 6)
 }
 
 /// The Welsh Cup turnover: the same template, with the Welsh Cup entrants (`WelCup::collect_entrants`) and the
 /// error-box lines 0x17b, 0x182 and 0x189 of wel_cup.cpp.
 /// Original: `WelCup::start_new_season` (0x924c50, wel_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn wel_cup_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn wel_cup_start_new_season(this: u32) -> u32 {
     start_new_cup_season(Cup(this), 0x924ab0, 0xad5684, [0x17b, 0x182, 0x189], 1, "mwb_4 welsh cup turnover") // mwb4: the next Welsh Cup
 }
 
 /// Comparer for `wel_cup_start_new_season`: only the original runs; the year went up by one.
-pub(crate) unsafe extern "thiscall" fn compare_wel_cup_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_WEL_CUP_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_wel_cup_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_WEL_CUP_START_NEW_SEASON as u32);
     compare_cup_new_season("wel_cup_start_new_season", Cup(this), || o(this))
 }
 
@@ -125,7 +125,7 @@ pub(crate) const WELSH_CUP_ROUNDS: [EngCcCupCupRound; 5] = [
 /// Comparer of the Welsh entrant readers: the original reads first; then the file goes back to where it was and the
 /// copy reads the same bytes into a list of its own; the returns, the counts, the lists and the file positions must
 /// match. The copy's list is freed and the original's put back.
-pub(crate) unsafe fn compare_welsh_cup_entrants(name: &str, this: usize, file: usize, original: impl FnOnce() -> u32, copy: impl FnOnce() -> u32) -> u32 {
+pub(crate) unsafe fn compare_welsh_cup_entrants(name: &str, this: u32, file: u32, original: impl FnOnce() -> u32, copy: impl FnOnce() -> u32) -> u32 {
     let cup = ItaCupFields(this);
     let at = exe::crt_ftell(file);
     let r = original();
@@ -133,9 +133,9 @@ pub(crate) unsafe fn compare_welsh_cup_entrants(name: &str, this: usize, file: u
     exe::crt_fseek(file, at, 0);
     let c = copy();
     let (end_c, list_c, n_c) = (exe::crt_ftell(file), cup.entrant_clubs(), cup.entrant_club_count());
-    let k = 4 * (n_o as i32).max(0) as usize;
+    let k = 4 * (n_o as i32).max(0) as u32;
     let same = n_o == n_c && (r == 0 || (list_o != 0 && list_c != 0
-        && core::slice::from_raw_parts(list_o as *const u8, k) == core::slice::from_raw_parts(list_c as *const u8, k)));
+        && core::slice::from_raw_parts(list_o as *const u8, k as usize) == core::slice::from_raw_parts(list_c as *const u8, k as usize)));
     if list_c != 0 && list_c != list_o {
         exe::crt_free(list_c);
     }
@@ -148,32 +148,32 @@ pub(crate) unsafe fn compare_welsh_cup_entrants(name: &str, this: usize, file: u
 
 /// Destroys the Welsh Cup (`drop_national_cup`).
 /// Original: `WelCup::~WelCup` (0x924610, wel_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_wel_cup(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_wel_cup(this: u32) {
     drop_national_cup(this, 0x970ee0);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_wel_cup(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_WEL_CUP)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_wel_cup(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_WEL_CUP as u32)(this)
 }
 
 /// The scalar deleting destructor of the Welsh Cup: `WelCup::~WelCup` and, with bit 0 of `flags`, the object (`delete_through`).
 /// Original: `WelCup::scalar_deleting_destructor` (0x9245f0, wel_cup.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_wel_cup(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_wel_cup(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x924610)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_wel_cup(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_WEL_CUP)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_wel_cup(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_WEL_CUP as u32)(this, flags)
 }
 
 /// The rounds of the Welsh Cup: a prize fund of 50,000 and the round table (`set_up_prize_rounds`). Returns 1.
 /// Original: `WelCup::set_up_rounds` (0x924e00, wel_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn wel_cup_set_up_rounds(this: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn wel_cup_set_up_rounds(this: u32) -> i32 {
     covered!("cx03_8 welsh cup rounds");
     set_up_prize_rounds(Cup(this), 50_000)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_wel_cup_set_up_rounds(this: usize) -> i32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> i32>(IDX_WEL_CUP_SET_UP_ROUNDS);
+pub(crate) unsafe extern "thiscall" fn compare_wel_cup_set_up_rounds(this: u32) -> i32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> i32>(IDX_WEL_CUP_SET_UP_ROUNDS as u32);
     compare_set_up_prize_rounds("wel_cup_set_up_rounds", Cup(this), || o(this), || wel_cup_set_up_rounds(this))
 }

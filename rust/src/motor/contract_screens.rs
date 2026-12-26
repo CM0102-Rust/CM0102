@@ -5,10 +5,10 @@ use super::*;
 /// `contract_screens_news_offer_contract_action(manager, id)`: the news item (`tel39_news_item`); its slot 2 is the
 /// person's id; `contract_screens_offer_contract_to_staff(person, 0, 0, 1)`.
 /// Original: `contract_screens_news_offer_contract_action` (0x4dc9b0, contract_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn contract_screens_news_offer_contract_action(manager: usize, id: u32) {
+pub(crate) unsafe extern "C" fn contract_screens_news_offer_contract_action(manager: u32, id: u32) {
     covered!("tel39_2 news offer contract");
-    let mut item = [0usize; 0x38];
-    let item = item.as_mut_ptr() as usize;
+    let mut item = [0u32; 0x38];
+    let item = item.as_mut_ptr() as u32;
     tel39_news_item(manager, id, item);
     // tel39_2: the player of slot 2
     contract_screens_offer_contract_to_staff(tel39_staff(exe::newsitem_get_slot(item, 2)), 0, 0, 1);
@@ -21,10 +21,10 @@ pub(crate) unsafe extern "C" fn contract_screens_news_offer_contract_action(mana
 /// item's type (+0) 0xfa4: `contract_screens_offer_contract_to_staff(person, TRANSFER_MANAGER::get_offer_slot(slot
 /// 7), 1, 0)`; otherwise `(person, 0, 0, 0)`.
 /// Original: `contract_screens_news_negotiate_action` (0x4e5770, contract_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn contract_screens_news_negotiate_action(manager: usize, id: u32) {
+pub(crate) unsafe extern "C" fn contract_screens_news_negotiate_action(manager: u32, id: u32) {
     covered!("tel39_2 news negotiate");
-    let mut item = [0usize; 0x38];
-    let item = item.as_mut_ptr() as usize;
+    let mut item = [0u32; 0x38];
+    let item = item.as_mut_ptr() as u32;
     tel39_news_item(manager, id, item);
     let person = tel39_staff(exe::newsitem_get_slot(item, 0));
     if read_u32(item) == NEWS_TYPE_OFFER_ACCEPTED {
@@ -37,14 +37,14 @@ pub(crate) unsafe extern "C" fn contract_screens_news_negotiate_action(manager: 
 
 /// Comparer for `contract_screens_news_offer_contract_action`: only the original runs (it opens a screen; the
 /// contract offer's own comparer checks it).
-pub(crate) unsafe extern "C" fn compare_contract_screens_news_offer_contract_action(manager: usize, id: u32) {
-    original_fn::<unsafe extern "C" fn(usize, u32)>(IDX_CONTRACT_SCREENS_NEWS_OFFER_CONTRACT_ACTION)(manager, id)
+pub(crate) unsafe extern "C" fn compare_contract_screens_news_offer_contract_action(manager: u32, id: u32) {
+    original_fn::<unsafe extern "C" fn(u32, u32)>(IDX_CONTRACT_SCREENS_NEWS_OFFER_CONTRACT_ACTION as u32)(manager, id)
 }
 
 /// Comparer for `contract_screens_news_negotiate_action`: only the original runs (it opens a screen; the contract
 /// offer's own comparer checks it).
-pub(crate) unsafe extern "C" fn compare_contract_screens_news_negotiate_action(manager: usize, id: u32) {
-    original_fn::<unsafe extern "C" fn(usize, u32)>(IDX_CONTRACT_SCREENS_NEWS_NEGOTIATE_ACTION)(manager, id)
+pub(crate) unsafe extern "C" fn compare_contract_screens_news_negotiate_action(manager: u32, id: u32) {
+    original_fn::<unsafe extern "C" fn(u32, u32)>(IDX_CONTRACT_SCREENS_NEWS_NEGOTIATE_ACTION as u32)(manager, id)
 }
 
 /// Opens the right screen for offering a contract to a person: straight to the offer screen when the club already
@@ -75,12 +75,12 @@ pub(crate) unsafe extern "C" fn compare_contract_screens_news_negotiate_action(m
 ///   the preselected role), 2 the transfer slot, 3 `force`, 4 the offered job, 5 the talks record, 7 the slot offer's
 ///   serial (0 without one).
 /// Original: `contract_screens_offer_contract_to_staff` (0x4dd0f0, contract_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn contract_screens_offer_contract_to_staff(staff: usize, slot: usize, force: u32, ask: u32) {
+pub(crate) unsafe extern "C" fn contract_screens_offer_contract_to_staff(staff: u32, slot: u32, force: u32, ask: u32) {
     let staff = Staff(staff);
-    let open_offer: unsafe extern "C" fn(usize, u32, u32, u32) = core::mem::transmute(CS_FN_OPEN_OFFER);
-    let open_for_transfer: unsafe extern "C" fn(usize, usize, u32, u32, u32) = core::mem::transmute(CS_FN_OPEN_OFFER_FOR_TRANSFER);
-    let find_talks: unsafe extern "thiscall" fn(usize, usize, usize, usize) -> usize = core::mem::transmute(CS_FN_FIND_TALKS_RECORD);
-    let offer_job: unsafe extern "thiscall" fn(usize, usize) -> u8 = core::mem::transmute(CS_FN_GET_OFFER_JOB);
+    let open_offer: unsafe extern "C" fn(u32, u32, u32, u32) = core::mem::transmute(CS_FN_OPEN_OFFER as usize);
+    let open_for_transfer: unsafe extern "C" fn(u32, u32, u32, u32, u32) = core::mem::transmute(CS_FN_OPEN_OFFER_FOR_TRANSFER as usize);
+    let find_talks: unsafe extern "thiscall" fn(u32, u32, u32, u32) -> u32 = core::mem::transmute(CS_FN_FIND_TALKS_RECORD as usize);
+    let offer_job: unsafe extern "thiscall" fn(u32, u32) -> u8 = core::mem::transmute(CS_FN_GET_OFFER_JOB as usize);
     let threshold = (staff.loyalty() as i32 + staff.ambition() as i32 + 0x2a
         + staff.professionalism() as i32) as f64 * read_f64(rdata::F64_0_1) + read_f64(rdata::F64_3_5);
     let force = if slot != 0 { 1 } else { force };
@@ -141,7 +141,7 @@ pub(crate) unsafe extern "C" fn contract_screens_offer_contract_to_staff(staff: 
         }
         return;
     }
-    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, CS_BUILD_SET_ROLE, CS_HANDLE_SET_ROLE, 1, 0usize, 0) == 0 {
+    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, CS_BUILD_SET_ROLE, CS_HANDLE_SET_ROLE, 1, 0u32, 0) == 0 {
         return;
     }
     covered!("tel24_1 offer contract opens the set role screen");
@@ -199,23 +199,23 @@ pub(crate) unsafe extern "C" fn contract_screens_offer_contract_to_staff(staff: 
         }
     }
     if talks_role > -1 {
-        set_screen_param(1, talks_role as i32 as usize);
-        set_screen_param(6, talks_role as i32 as usize);
+        set_screen_param(1, talks_role as i32 as u32);
+        set_screen_param(6, talks_role as i32 as u32);
     } else {
         set_screen_param(1, 0);
-        set_screen_param(6, best as i8 as i32 as usize);
+        set_screen_param(6, best as i8 as i32 as u32);
     }
     set_screen_param(2, slot);
-    set_screen_param(3, force as usize);
-    set_screen_param(4, job as i8 as i32 as usize);
+    set_screen_param(3, force as u32);
+    set_screen_param(4, job as i8 as i32 as u32);
     set_screen_param(5, talks);
-    let serial = if slot != 0 && read_usize(slot) != 0 { read_u32(read_usize(slot) + offer::SERIAL) as usize } else { 0 };
+    let serial = if slot != 0 && read_usize(slot) != 0 { read_u32(read_usize(slot) + offer::SERIAL) as u32 } else { 0 };
     set_screen_param(7, serial);
 }
 
 /// Comparer of `contract_screens_offer_contract_to_staff`: only the original runs (it opens a screen).
-pub(crate) unsafe extern "C" fn compare_contract_screens_offer_contract_to_staff(staff: usize, slot: usize, force: u32, ask: u32) {
-    original_fn::<unsafe extern "C" fn(usize, usize, u32, u32)>(IDX_CONTRACT_SCREENS_OFFER_CONTRACT_TO_STAFF)(staff, slot, force, ask)
+pub(crate) unsafe extern "C" fn compare_contract_screens_offer_contract_to_staff(staff: u32, slot: u32, force: u32, ask: u32) {
+    original_fn::<unsafe extern "C" fn(u32, u32, u32, u32)>(IDX_CONTRACT_SCREENS_OFFER_CONTRACT_TO_STAFF as u32)(staff, slot, force, ask)
 }
 
 /// Builds the set role screen: the squad roles a player can be offered and the jobs a person can take.
@@ -237,11 +237,11 @@ pub(crate) unsafe extern "C" fn compare_contract_screens_offer_contract_to_staff
 /// grey text when no role 1..6 is chosen for a player in a player job).
 /// Original: `contract_screens_build_set_role_screen` (0x4dd6c0, contract_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn contract_screens_build_set_role_screen() {
-    let lang: TsLang = core::mem::transmute(FN_LANGLIB_SPRINTF);
-    let picture: unsafe extern "C" fn(usize, u32, u32) = core::mem::transmute(TS_FN_STAFF_PICTURE);
-    let status_text: unsafe extern "thiscall" fn(usize, u32, usize, u32) = core::mem::transmute(CS_FN_SQUAD_STATUS_TEXT);
-    let max_fee: unsafe extern "thiscall" fn(usize, usize, usize, u32) -> i32 = core::mem::transmute(CS_FN_MAX_FEE_FOR_STATUS);
-    let sprintf: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+    let lang: TsLang = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
+    let picture: unsafe extern "C" fn(u32, u32, u32) = core::mem::transmute(TS_FN_STAFF_PICTURE as usize);
+    let status_text: unsafe extern "thiscall" fn(u32, u32, u32, u32) = core::mem::transmute(CS_FN_SQUAD_STATUS_TEXT as usize);
+    let max_fee: unsafe extern "thiscall" fn(u32, u32, u32, u32) -> i32 = core::mem::transmute(CS_FN_MAX_FEE_FOR_STATUS as usize);
+    let sprintf: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
     let staff = Staff(get_screen_param(0));
     let current = get_screen_param(1) as u8 as i8;
     let slot = get_screen_param(2);
@@ -259,8 +259,8 @@ pub(crate) unsafe extern "C" fn contract_screens_build_set_role_screen() {
     let mut b = 0u32;
     exe::database_get_club_kit_colours(club, 1, &mut a, &mut b);
     let mut name = [0u8; 500];
-    exe::database_format_staff_name(staff, name.as_mut_ptr() as usize, 500, 1);
-    exe::screenmanager_add_screen_title(G_SCREEN_MANAGER, b, a, name.as_ptr() as usize);
+    exe::database_format_staff_name(staff, name.as_mut_ptr() as u32, 500, 1);
+    exe::screenmanager_add_screen_title(G_SCREEN_MANAGER, b, a, name.as_ptr() as u32);
     lang(TS_TEXT, 0x9afe2c); // "Set Role At Club"
     exe::screenmanager_add_screen_subtitle(G_SCREEN_MANAGER, TS_TEXT, 1);
     tel26_add_item(current_human_display(), [6, 0x7d, 10, 0x316, 0x46, 0, 0, 1, 0, 0, 0xc, 7, 0, 0, 0, 0x7d7, staff.addr() as u32, u32::MAX]);
@@ -282,7 +282,7 @@ pub(crate) unsafe extern "C" fn contract_screens_build_set_role_screen() {
     let mut refused = false;
     let mut fee_blocked = false;
     let mut role_text = [0u8; 100];
-    let rt = role_text.as_mut_ptr() as usize;
+    let rt = role_text.as_mut_ptr() as u32;
     for role in 1..8i8 {
         if staff.player().addr() == 0 {
             break;
@@ -345,8 +345,8 @@ pub(crate) unsafe extern "C" fn contract_screens_build_set_role_screen() {
             row += 1;
             if talks != 0 {
                 let mut date = [0u8; 100];
-                exe::date_get_long_date_string_no_year(talks + contract_talks::DATE, date.as_mut_ptr() as usize, 100, 0xff);
-                lang(TS_TEXT, 0x9afdb8, 100, date.as_ptr() as usize); // "* Offered to the player on ..."
+                exe::date_get_long_date_string_no_year(talks + contract_talks::DATE, date.as_mut_ptr() as u32, 100, 0xff);
+                lang(TS_TEXT, 0x9afdb8, 100, date.as_ptr() as u32); // "* Offered to the player on ..."
             } else {
                 lang(TS_TEXT, 0x9afd9c); // "* Expected by the player"
             }
@@ -381,7 +381,7 @@ pub(crate) unsafe extern "C" fn contract_screens_build_set_role_screen() {
 
 /// Comparer of `contract_screens_build_set_role_screen`: side by side over the display list.
 pub(crate) unsafe extern "C" fn compare_contract_screens_build_set_role_screen() {
-    let o = original_fn::<unsafe extern "C" fn()>(IDX_CONTRACT_SCREENS_BUILD_SET_ROLE_SCREEN);
+    let o = original_fn::<unsafe extern "C" fn()>(IDX_CONTRACT_SCREENS_BUILD_SET_ROLE_SCREEN as u32);
     compare_by_display_list_with("Set role screen", &[], || o(), || contract_screens_build_set_role_screen());
 }
 
@@ -398,11 +398,11 @@ pub(crate) unsafe extern "C" fn contract_screens_handle_set_role_screen(item: u3
     let item16 = item as i16;
     let id = tel26_item_id(item16);
     if id == 3 {
-        set_screen_param(1, tel26_item_value(item16) as usize);
+        set_screen_param(1, tel26_item_value(item16) as u32);
         return -11;
     }
     if id == 0x2f {
-        set_screen_param(4, tel26_item_value(item16) as usize);
+        set_screen_param(4, tel26_item_value(item16) as u32);
         return -11;
     }
     if id == 1 {
@@ -412,10 +412,10 @@ pub(crate) unsafe extern "C" fn contract_screens_handle_set_role_screen(item: u3
         return ts_menubar_answer(item);
     }
     covered!("tel24_1 set role Set");
-    let add_talks: unsafe extern "thiscall" fn(usize, usize, usize, usize, u32) = core::mem::transmute(CS_FN_ADD_TALKS_RECORD);
-    let open_offer: unsafe extern "C" fn(usize, u32, u32, u32) = core::mem::transmute(CS_FN_OPEN_OFFER);
-    let open_for_transfer: unsafe extern "C" fn(usize, usize, u32, u32, u32) = core::mem::transmute(CS_FN_OPEN_OFFER_FOR_TRANSFER);
-    let changed: unsafe extern "C" fn(usize, u32) = core::mem::transmute(CS_FN_OPEN_OFFER_CHANGED);
+    let add_talks: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32) = core::mem::transmute(CS_FN_ADD_TALKS_RECORD as usize);
+    let open_offer: unsafe extern "C" fn(u32, u32, u32, u32) = core::mem::transmute(CS_FN_OPEN_OFFER as usize);
+    let open_for_transfer: unsafe extern "C" fn(u32, u32, u32, u32, u32) = core::mem::transmute(CS_FN_OPEN_OFFER_FOR_TRANSFER as usize);
+    let changed: unsafe extern "C" fn(u32, u32) = core::mem::transmute(CS_FN_OPEN_OFFER_CHANGED as usize);
     let staff = get_screen_param(0);
     let role = (get_screen_param(1) as u8 as i8 as i32).unsigned_abs() as u8;
     let slot = get_screen_param(2);
@@ -440,7 +440,7 @@ pub(crate) unsafe extern "C" fn contract_screens_handle_set_role_screen(item: u3
 /// Comparer of `contract_screens_handle_set_role_screen`: the role, job and Back answers side by side over the
 /// screen params; Set and the menu bar only in the original (they record the talks and open screens).
 pub(crate) unsafe extern "C" fn compare_contract_screens_handle_set_role_screen(item: u32) -> i32 {
-    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_CONTRACT_SCREENS_HANDLE_SET_ROLE_SCREEN);
+    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_CONTRACT_SCREENS_HANDLE_SET_ROLE_SCREEN as u32);
     ts_compare_answer("Set role screen", item, &[3, 0x2f, 1], o, contract_screens_handle_set_role_screen)
 }
 
@@ -452,48 +452,48 @@ pub(crate) unsafe extern "C" fn compare_contract_screens_handle_set_role_screen(
 /// grievances (`contract::GRIEVANCES`, 0 without a contract), 0x1c 3, the rest (2, 3, 6, 7, 9, 0xb, 0xe..0x14, 0x16,
 /// 0x19, 0x1a, 0x1d) 0.
 /// Original: `contract_screens_open_offer_contract_screen` (0x4de1f0, contract_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn contract_screens_open_offer_contract_screen(staff: usize, role: u32, job: u32, mode: u32) {
+pub(crate) unsafe extern "C" fn contract_screens_open_offer_contract_screen(staff: u32, role: u32, job: u32, mode: u32) {
     let club = cs_human_club();
     if exe::screenmanager_open_screen(G_SCREEN_MANAGER, CS_BUILD_OFFER, CS_HANDLE_OFFER, 1, CS_CLOSE_OFFER, 0) == 0 {
         return;
     }
     covered!("tel24_1 open offer contract screen");
-    set_screen_param(0, read_u32(staff) as usize);
-    set_screen_param(1, mode as i16 as i32 as usize);
+    set_screen_param(0, read_u32(staff) as u32);
+    set_screen_param(1, mode as i16 as i32 as u32);
     set_screen_param(2, 0);
     set_screen_param(3, 0);
     set_screen_param(6, 0);
     set_screen_param(7, 0);
-    set_screen_param(8, job as i8 as i32 as usize);
+    set_screen_param(8, job as i8 as i32 as u32);
     set_screen_param(9, 0);
     set_screen_param(0xa, 0x76c);
     set_screen_param(0xb, 0);
     set_screen_param(0xc, 0x76c);
-    set_screen_param(0xd, role as i8 as i32 as usize);
+    set_screen_param(0xd, role as i8 as i32 as u32);
     for k in 0xe..=0x14 {
         set_screen_param(k, 0);
     }
-    set_screen_param(0x15, cs_budget(club, staff, 0) as usize);
+    set_screen_param(0x15, cs_budget(club, staff, 0) as u32);
     set_screen_param(0x16, 0);
-    set_screen_param(0x17, cs_offer_value(staff, club) as usize);
+    set_screen_param(0x17, cs_offer_value(staff, club) as u32);
     let limit = if cs_player_wage_job(job as i8) {
         let fin = exe::financetable_get_club_finance(read_usize(G_FINANCE_TABLE), club);
         exe::finance_get_max_wage(fin, staff, u32::MAX) as f64
     } else {
         cs_staff_wage_limit(club, staff, job)
     };
-    set_screen_param(0x18, ftol(limit) as usize);
+    set_screen_param(0x18, ftol(limit) as u32);
     set_screen_param(0x19, 0);
     set_screen_param(0x1a, 0);
     let c = Contract(exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), staff));
-    set_screen_param(0x1b, if !c.is_null() { c.grievances() as usize } else { 0 });
+    set_screen_param(0x1b, if !c.is_null() { c.grievances() as u32 } else { 0 });
     set_screen_param(0x1c, 3);
     set_screen_param(0x1d, 0);
 }
 
 /// Comparer of `contract_screens_open_offer_contract_screen`: only the original runs (it opens a screen).
-pub(crate) unsafe extern "C" fn compare_contract_screens_open_offer_contract_screen(staff: usize, role: u32, job: u32, mode: u32) {
-    original_fn::<unsafe extern "C" fn(usize, u32, u32, u32)>(IDX_CONTRACT_SCREENS_OPEN_OFFER_CONTRACT_SCREEN)(staff, role, job, mode)
+pub(crate) unsafe extern "C" fn compare_contract_screens_open_offer_contract_screen(staff: u32, role: u32, job: u32, mode: u32) {
+    original_fn::<unsafe extern "C" fn(u32, u32, u32, u32)>(IDX_CONTRACT_SCREENS_OPEN_OFFER_CONTRACT_SCREEN as u32)(staff, role, job, mode)
 }
 
 /// Opens the offer contract screen for the player of a transfer offer (the same screen and functions as
@@ -507,29 +507,29 @@ pub(crate) unsafe extern "C" fn compare_contract_screens_open_offer_contract_scr
 /// (`check_fifa_protected_period(club, 0, 0)`) or there is an offer, else 0x1c 0 and 0x1d 1 for a player under
 /// contract (0 otherwise).
 /// Original: `contract_screens_open_offer_contract_screen_for_transfer` (0x4de5d0, contract_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn contract_screens_open_offer_contract_screen_for_transfer(slot: usize, staff: usize, role: u32, job: u32, mode: u32) {
+pub(crate) unsafe extern "C" fn contract_screens_open_offer_contract_screen_for_transfer(slot: u32, staff: u32, role: u32, job: u32, mode: u32) {
     let staff = Staff(staff);
     if exe::screenmanager_open_screen(G_SCREEN_MANAGER, CS_BUILD_OFFER, CS_HANDLE_OFFER, 1, CS_CLOSE_OFFER, 0) == 0 {
         return;
     }
     covered!("tel24_1 open offer contract screen for a transfer");
-    set_screen_param(1, mode as i16 as i32 as usize);
+    set_screen_param(1, mode as i16 as i32 as u32);
     set_screen_param(2, 0);
     set_screen_param(3, slot);
-    set_screen_param(8, job as i8 as i32 as usize);
+    set_screen_param(8, job as i8 as i32 as u32);
     set_screen_param(9, 0);
     set_screen_param(0xa, 0x76c);
     set_screen_param(0xb, 0);
     set_screen_param(0xc, 0x76c);
-    set_screen_param(0xd, role as i8 as i32 as usize);
-    set_screen_param(0, read_u32(staff.addr()) as usize);
+    set_screen_param(0xd, role as i8 as i32 as u32);
+    set_screen_param(0, read_u32(staff.addr()) as u32);
     if slot != 0 {
         let o = Offer(read_usize(slot));
-        set_screen_param(7, (o.player_aware() as i8) as i32 as usize);
-        set_screen_param(4, read_u32(read_usize(slot) + offer::SLOT_INDEX) as usize);
-        set_screen_param(5, read_u32(read_usize(slot) + offer::SERIAL) as usize);
+        set_screen_param(7, (o.player_aware() as i8) as i32 as u32);
+        set_screen_param(4, read_u32(read_usize(slot) + offer::SLOT_INDEX) as u32);
+        set_screen_param(5, read_u32(read_usize(slot) + offer::SERIAL) as u32);
         let other = read_u32(read_usize(slot) + offer::TARGET_STAFF_ID) != read_u32(staff.addr());
-        set_screen_param(6, other as usize);
+        set_screen_param(6, other as u32);
     } else {
         set_screen_param(6, 0);
         set_screen_param(7, 0);
@@ -539,38 +539,38 @@ pub(crate) unsafe extern "C" fn contract_screens_open_offer_contract_screen_for_
     }
     let club = cs_human_club();
     let fee = if slot != 0 && read_usize(slot) != 0 { read_i32(read_usize(slot) + offer::FEE) } else { 0 };
-    set_screen_param(0x15, cs_budget(club, staff.addr(), fee) as usize);
+    set_screen_param(0x15, cs_budget(club, staff.addr(), fee) as u32);
     let demand = if staff.player().addr() != 0 {
-        let f: unsafe extern "thiscall" fn(usize, usize, usize) -> u32 = core::mem::transmute(CS_FN_LOWEST_WAGE_DEMAND);
+        let f: unsafe extern "thiscall" fn(u32, u32, u32) -> u32 = core::mem::transmute(CS_FN_LOWEST_WAGE_DEMAND as usize);
         f(read_usize(G_CONTRACT_MANAGER), staff.addr(), club)
     } else {
         0
     };
-    set_screen_param(0x16, demand as usize);
-    set_screen_param(0x17, cs_offer_value(staff.addr(), cs_human_club()) as usize);
+    set_screen_param(0x16, demand as u32);
+    set_screen_param(0x17, cs_offer_value(staff.addr(), cs_human_club()) as u32);
     let limit = if cs_player_wage_job(job as i8) {
         let fin = exe::financetable_get_club_finance(read_usize(G_FINANCE_TABLE), club);
         exe::finance_get_max_wage(fin, staff, role) as f64
     } else {
         cs_staff_wage_limit(club, staff.addr(), job)
     };
-    set_screen_param(0x18, ftol(limit) as usize);
+    set_screen_param(0x18, ftol(limit) as u32);
     set_screen_param(0x19, 0);
     set_screen_param(0x1a, 0);
     let c = Contract(exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), staff));
-    set_screen_param(0x1b, if !c.is_null() { c.grievances() as usize } else { 0 });
-    if !c.is_null() && (exe::staff_contract_check_fifa_protected_period(c, club, 0usize, 0usize) != 0 || slot != 0) {
+    set_screen_param(0x1b, if !c.is_null() { c.grievances() as u32 } else { 0 });
+    if !c.is_null() && (exe::staff_contract_check_fifa_protected_period(c, club, 0u32, 0u32) != 0 || slot != 0) {
         set_screen_param(0x1c, 3);
         set_screen_param(0x1d, 0);
         return;
     }
     set_screen_param(0x1c, 0);
-    set_screen_param(0x1d, (!c.is_null() && staff.player().addr() != 0) as usize);
+    set_screen_param(0x1d, (!c.is_null() && staff.player().addr() != 0) as u32);
 }
 
 /// Comparer of `contract_screens_open_offer_contract_screen_for_transfer`: only the original runs (it opens a screen).
-pub(crate) unsafe extern "C" fn compare_contract_screens_open_offer_contract_screen_for_transfer(slot: usize, staff: usize, role: u32, job: u32, mode: u32) {
-    original_fn::<unsafe extern "C" fn(usize, usize, u32, u32, u32)>(IDX_CONTRACT_SCREENS_OPEN_OFFER_CONTRACT_SCREEN_FOR_TRANSFER)(slot, staff, role, job, mode)
+pub(crate) unsafe extern "C" fn compare_contract_screens_open_offer_contract_screen_for_transfer(slot: u32, staff: u32, role: u32, job: u32, mode: u32) {
+    original_fn::<unsafe extern "C" fn(u32, u32, u32, u32, u32)>(IDX_CONTRACT_SCREENS_OPEN_OFFER_CONTRACT_SCREEN_FOR_TRANSFER as u32)(slot, staff, role, job, mode)
 }
 
 /// Adds a disabled (greyed) item to a popup list of the screen being built: `Display::add_item` of the current slot's
@@ -580,15 +580,15 @@ pub(crate) unsafe extern "C" fn compare_contract_screens_open_offer_contract_scr
 /// text pointer's for 0xaebdec). The item index comes back.
 /// Original: `contract_screens_add_disabled_menu_item` (0x4e0180, contract_screens.cpp, thiscall on the screen
 /// manager, ret 8).
-pub(crate) unsafe extern "thiscall" fn contract_screens_add_disabled_menu_item(sm: usize, area: u32, text: u32) -> u32 {
-    let high = |v: u32, colour: usize| (v & 0xffff_0000) | read_u16(colour) as u32;
+pub(crate) unsafe extern "thiscall" fn contract_screens_add_disabled_menu_item(sm: u32, area: u32, text: u32) -> u32 {
+    let high = |v: u32, colour: u32| (v & 0xffff_0000) | read_u16(colour) as u32;
     tel26_add_item(screens_current_display(sm), [2, 0, 0, 0, 0, 0, 0, 0x10, high(area, JOB_COLOUR_31AA), high(text, G_GUI_COLOUR_YELLOW), 0x21, 1,
         high(area, G_GUI_COLOUR_BLACK), text, 0, 0, 0, area])
 }
 
 /// Comparer of `contract_screens_add_disabled_menu_item`: side by side over what a forwarder writes and the return.
-pub(crate) unsafe extern "thiscall" fn compare_contract_screens_add_disabled_menu_item(sm: usize, area: u32, text: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32) -> u32>(IDX_CONTRACT_SCREENS_ADD_DISABLED_MENU_ITEM);
+pub(crate) unsafe extern "thiscall" fn compare_contract_screens_add_disabled_menu_item(sm: u32, area: u32, text: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONTRACT_SCREENS_ADD_DISABLED_MENU_ITEM as u32);
     compare_screens_item("contract_screens_add_disabled_menu_item", sm, area, || o(sm, area, text), || contract_screens_add_disabled_menu_item(sm, area, text))
 }
 
@@ -601,7 +601,7 @@ pub(crate) unsafe extern "C" fn contract_screens_close_offer_contract_screen() {
         return;
     }
     covered!("tel24_1 close offer contract screen");
-    let destroy: unsafe extern "thiscall" fn(usize) = core::mem::transmute(CS_FN_OFFER_NOOP_DESTRUCTOR);
+    let destroy: unsafe extern "thiscall" fn(u32) = core::mem::transmute(CS_FN_OFFER_NOOP_DESTRUCTOR as usize);
     destroy(edited);
     exe::crt_operator_delete(edited);
     set_screen_param(2, 0);
@@ -609,7 +609,7 @@ pub(crate) unsafe extern "C" fn contract_screens_close_offer_contract_screen() {
 
 /// Comparer of `contract_screens_close_offer_contract_screen`: only the original runs (it frees the offer).
 pub(crate) unsafe extern "C" fn compare_contract_screens_close_offer_contract_screen() {
-    original_fn::<unsafe extern "C" fn()>(IDX_CONTRACT_SCREENS_CLOSE_OFFER_CONTRACT_SCREEN)()
+    original_fn::<unsafe extern "C" fn()>(IDX_CONTRACT_SCREENS_CLOSE_OFFER_CONTRACT_SCREEN as u32)()
 }
 
 /// Opens the Yes/No dialog that offers (or withdraws) the human's contract offer to a person (build
@@ -617,29 +617,29 @@ pub(crate) unsafe extern "C" fn compare_contract_screens_close_offer_contract_sc
 /// flag 1) and fills its params: 0 the transfer offer slot, 3 and 4 two flags (bytes), 5 `withdraw`, 6 the transfer
 /// window state (byte), 7 `window`; 1 and 2 the slot offer's slot index and serial (-1 without an offer).
 /// Original: `contract_screens_open_staff_offer_contract_screen` (0x4e4730, contract_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn contract_screens_open_staff_offer_contract_screen(slot: usize, flag3: u32, flag4: u32, withdraw: u32, window: u32, window_state: u32) {
-    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, CS_BUILD_STAFF_OFFER, CS_HANDLE_STAFF_OFFER, 1, 0usize, 0) == 0 {
+pub(crate) unsafe extern "C" fn contract_screens_open_staff_offer_contract_screen(slot: u32, flag3: u32, flag4: u32, withdraw: u32, window: u32, window_state: u32) {
+    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, CS_BUILD_STAFF_OFFER, CS_HANDLE_STAFF_OFFER, 1, 0u32, 0) == 0 {
         return;
     }
     covered!("tel24_1 open staff offer contract dialog");
     set_screen_param(0, slot);
-    set_screen_param(3, flag3 as i8 as i32 as usize);
-    set_screen_param(4, flag4 as i8 as i32 as usize);
-    set_screen_param(5, withdraw as usize);
-    set_screen_param(6, window_state as i8 as i32 as usize);
-    set_screen_param(7, window as usize);
+    set_screen_param(3, flag3 as i8 as i32 as u32);
+    set_screen_param(4, flag4 as i8 as i32 as u32);
+    set_screen_param(5, withdraw as u32);
+    set_screen_param(6, window_state as i8 as i32 as u32);
+    set_screen_param(7, window as u32);
     if slot != 0 && read_usize(slot) != 0 {
-        set_screen_param(1, read_u32(read_usize(slot) + offer::SLOT_INDEX) as usize);
-        set_screen_param(2, read_u32(read_usize(slot) + offer::SERIAL) as usize);
+        set_screen_param(1, read_u32(read_usize(slot) + offer::SLOT_INDEX) as u32);
+        set_screen_param(2, read_u32(read_usize(slot) + offer::SERIAL) as u32);
     } else {
-        set_screen_param(1, usize::MAX);
-        set_screen_param(2, usize::MAX);
+        set_screen_param(1, u32::MAX);
+        set_screen_param(2, u32::MAX);
     }
 }
 
 /// Comparer of `contract_screens_open_staff_offer_contract_screen`: only the original runs (it opens a screen).
-pub(crate) unsafe extern "C" fn compare_contract_screens_open_staff_offer_contract_screen(slot: usize, flag3: u32, flag4: u32, withdraw: u32, window: u32, window_state: u32) {
-    original_fn::<unsafe extern "C" fn(usize, u32, u32, u32, u32, u32)>(IDX_CONTRACT_SCREENS_OPEN_STAFF_OFFER_CONTRACT_SCREEN)(slot, flag3, flag4, withdraw, window, window_state)
+pub(crate) unsafe extern "C" fn compare_contract_screens_open_staff_offer_contract_screen(slot: u32, flag3: u32, flag4: u32, withdraw: u32, window: u32, window_state: u32) {
+    original_fn::<unsafe extern "C" fn(u32, u32, u32, u32, u32, u32)>(IDX_CONTRACT_SCREENS_OPEN_STAFF_OFFER_CONTRACT_SCREEN as u32)(slot, flag3, flag4, withdraw, window, window_state)
 }
 
 /// Builds the dialog that confirms offering (or withdrawing) the human's contract offer.
@@ -658,18 +658,18 @@ pub(crate) unsafe extern "C" fn compare_contract_screens_open_staff_offer_contra
 /// 0x7d5), the menu bar and the bar No (id 0x15) / Yes (id 0x14).
 /// Original: `contract_screens_build_staff_offer_contract_screen` (0x4e4820, contract_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn contract_screens_build_staff_offer_contract_screen() {
-    let lang: TsLang = core::mem::transmute(FN_LANGLIB_SPRINTF);
-    let picture: unsafe extern "C" fn(usize, u32, u32) = core::mem::transmute(TS_FN_STAFF_PICTURE);
-    let human_offer: unsafe extern "thiscall" fn(usize, u32) -> usize = core::mem::transmute(CS_FN_HUMAN_CONTRACT_OFFER);
-    let draw: unsafe extern "thiscall" fn(usize, u32, i32, i32, *mut i32, u32, u32, u32, u32) -> i32 = core::mem::transmute(TS_FN_TEXT_DRAW_WRAPPED);
-    let text_area: unsafe extern "C" fn(u32, ...) = core::mem::transmute(FN_GUI_ADD_TEXT_AREA);
-    let sprintf: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
-    let mut text = [0usize; 8];
+    let lang: TsLang = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
+    let picture: unsafe extern "C" fn(u32, u32, u32) = core::mem::transmute(TS_FN_STAFF_PICTURE as usize);
+    let human_offer: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(CS_FN_HUMAN_CONTRACT_OFFER as usize);
+    let draw: unsafe extern "thiscall" fn(u32, u32, i32, i32, *mut i32, u32, u32, u32, u32) -> i32 = core::mem::transmute(TS_FN_TEXT_DRAW_WRAPPED as usize);
+    let text_area: unsafe extern "C" fn(u32, ...) = core::mem::transmute(FN_GUI_ADD_TEXT_AREA as usize);
+    let sprintf: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
+    let mut text = [0u32; 8];
     let t = text.as_mut_ptr();
-    exe::new_text(t, 0usize);
+    exe::new_text(t, 0u32);
     let mut fee: i32 = 0;
     let mut date = [0u32; 2];
-    exe::date_date_54a110(date.as_mut_ptr() as usize);
+    exe::date_date_54a110(date.as_mut_ptr() as u32);
     let id = read_i32(human_offer(read_usize(G_HUMAN_MANAGER), 0));
     let club = cs_human_club();
     if id == -1 {
@@ -678,10 +678,10 @@ pub(crate) unsafe extern "C" fn contract_screens_build_staff_offer_contract_scre
         return;
     }
     covered!("tel24_1 staff offer contract dialog");
-    let staff = Staff(staff_at(id as isize).addr());
+    let staff = Staff(staff_at(id as i32).addr());
     let c = Contract(exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), staff));
     write_usize(G_CONTRACT_LOOKUP_RESULT, c.addr());
-    let contract_club = Club(if c.is_null() || cs_contract_type(c.addr()) == 5 { 0 } else { club_at((c.club() as i32) as isize).addr() });
+    let contract_club = Club(if c.is_null() || cs_contract_type(c.addr()) == 5 { 0 } else { club_at((c.club() as i32) as i32).addr() });
     let withdraw = get_screen_param(5);
     let window_state = get_screen_param(6) as u8;
     let window = get_screen_param(7);
@@ -690,20 +690,20 @@ pub(crate) unsafe extern "C" fn contract_screens_build_staff_offer_contract_scre
     let mut b = 0u32;
     exe::database_get_club_kit_colours(club, 1, &mut a, &mut b);
     let mut name = [0u8; 300];
-    let n = name.as_mut_ptr() as usize;
+    let n = name.as_mut_ptr() as u32;
     exe::database_format_staff_name(staff, n, 300, 1);
     let own_club = staff.club_job();
     if !own_club.is_null() {
         sprintf(TS_TEXT, 0x9a3d8c, n, own_club.addr() + club::SHORT_NAME); // "%s (%s)"
-        exe::text_set_string(t as usize, TS_TEXT as *const u8);
-        exe::text_add_link(t as usize, (staff.club_job().addr() + club::SHORT_NAME) as *const u8, 0x7d5, club);
+        exe::text_set_string(t as u32, TS_TEXT as *const u8);
+        exe::text_add_link(t as u32, (staff.club_job().addr() + club::SHORT_NAME) as *const u8, 0x7d5, club);
     } else {
         tel26_copy_text(TS_TEXT as *mut u8, n as *const u8);
-        exe::text_set_string(t as usize, TS_TEXT as *const u8);
+        exe::text_set_string(t as u32, TS_TEXT as *const u8);
     }
     let title = tel26_add_area(current_human_display(), [100, 10, 0x316, 0x46, 1, 0, 1, 0, 0x30, b, u32::MAX]);
     let mut row: i32 = 0;
-    draw(t as usize, title, 100, 0x316, &mut row, 7, a, 1, 0);
+    draw(t as u32, title, 100, 0x316, &mut row, 7, a, 1, 0);
     lang(TS_TEXT, if withdraw != 0 { 0x9b109c } else { 0x9aff10 }); // "Withdraw Contract Offer" / "Offer Contract"
     exe::screenmanager_add_screen_subtitle(G_SCREEN_MANAGER, TS_TEXT, 1);
     let lines = ts_dialog_lines();
@@ -714,32 +714,32 @@ pub(crate) unsafe extern "C" fn contract_screens_build_staff_offer_contract_scre
         if fee > 0 {
             covered!("tel24_1 staff offer compensation fee");
             let cash = fee as u32;
-            exe::cash_format_money(money.as_mut_ptr() as usize, 200, exe::cash_get_display_amount(&cash, 6), 6);
+            exe::cash_format_money(money.as_mut_ptr() as u32, 200, exe::cash_get_display_amount(&cash, 6), 6);
         }
     }
     let mut extra = [0u8; 500];
-    let x = extra.as_mut_ptr() as usize;
+    let x = extra.as_mut_ptr() as u32;
     if withdraw != 0 {
         lang(TS_TEXT, 0x9b1054, n); // "Withdraw the contract offer to <name> ?"
     } else {
         lang(TS_TEXT, 0x9b1018, n); // "Offer contract to <name> ?"
         if fee != 0 {
             let g = (contract_club.short_gender_name() as i8) as i32;
-            lang(x, 0x9b0fb8, g, g, contract_club.addr() + club::SHORT_NAME, money.as_ptr() as usize);
+            lang(x, 0x9b0fb8, g, g, contract_club.addr() + club::SHORT_NAME, money.as_ptr() as u32);
             cs_append_text(TS_TEXT, x);
         }
     }
     if window != 0 {
         let mut add = true;
         if window_state == 0 {
-            exe::transfer_manager_get_next_window_dates(&mut date, 0usize);
+            exe::transfer_manager_get_next_window_dates(&mut date, 0u32);
             let today = [read_u32(G_CURRENT_DATE), read_u32(G_CURRENT_DATE + 4)];
             if today[0] as u16 == date[0] as u16 && (today[0] >> 16) as u16 == (date[0] >> 16) as u16 {
                 lang(x, 0x9b0f24); // "If accepted, the player will move in the current international transfer window"
             } else {
                 let mut when = [0u8; 100];
-                exe::date_get_long_date_string(date.as_mut_ptr() as usize, when.as_mut_ptr() as usize, 100, 0xff);
-                lang(x, 0x9b0f78, when.as_ptr() as usize); // "The next international transfer window starts on <date>."
+                exe::date_get_long_date_string(date.as_mut_ptr() as u32, when.as_mut_ptr() as u32, 100, 0xff);
+                lang(x, 0x9b0f78, when.as_ptr() as u32); // "The next international transfer window starts on <date>."
             }
         } else if window_state == 3 {
             lang(x, 0x9b0edc); // "If accepted, the player will move at the end of his current contract"
@@ -770,8 +770,8 @@ pub(crate) unsafe extern "C" fn contract_screens_build_staff_offer_contract_scre
 /// Comparer of `contract_screens_build_staff_offer_contract_screen`: side by side over the display list and the
 /// contract lookup global; without an edited offer (the assert box) only the original runs.
 pub(crate) unsafe extern "C" fn compare_contract_screens_build_staff_offer_contract_screen() {
-    let o = original_fn::<unsafe extern "C" fn()>(IDX_CONTRACT_SCREENS_BUILD_STAFF_OFFER_CONTRACT_SCREEN);
-    let human_offer: unsafe extern "thiscall" fn(usize, u32) -> usize = core::mem::transmute(CS_FN_HUMAN_CONTRACT_OFFER);
+    let o = original_fn::<unsafe extern "C" fn()>(IDX_CONTRACT_SCREENS_BUILD_STAFF_OFFER_CONTRACT_SCREEN as u32);
+    let human_offer: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(CS_FN_HUMAN_CONTRACT_OFFER as usize);
     if read_i32(human_offer(read_usize(G_HUMAN_MANAGER), 0)) == -1 {
         return o();
     }
@@ -806,18 +806,18 @@ pub(crate) unsafe extern "C" fn compare_contract_screens_build_staff_offer_contr
 /// otherwise Back (0x1b) / Cancel (2) / Offer (1).
 /// Original: `contract_screens_build_offer_contract_screen` (0x4deac0, contract_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn contract_screens_build_offer_contract_screen() {
-    let lang: TsLang = core::mem::transmute(FN_LANGLIB_SPRINTF);
-    let picture: unsafe extern "C" fn(usize, u32, u32) = core::mem::transmute(TS_FN_STAFF_PICTURE);
-    let draw: unsafe extern "thiscall" fn(usize, u32, i32, i32, *mut i32, u32, u32, u32, u32) -> i32 = core::mem::transmute(TS_FN_TEXT_DRAW_WRAPPED);
-    let sprintf: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+    let lang: TsLang = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
+    let picture: unsafe extern "C" fn(u32, u32, u32) = core::mem::transmute(TS_FN_STAFF_PICTURE as usize);
+    let draw: unsafe extern "thiscall" fn(u32, u32, i32, i32, *mut i32, u32, u32, u32, u32) -> i32 = core::mem::transmute(TS_FN_TEXT_DRAW_WRAPPED as usize);
+    let sprintf: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
     // simplification: the three MenuItem objects of the tab bar start zeroed apart from what the constructor and the
     // routine write (the original leaves the rest of the frame as it was)
     let mut tabs = [0u8; 0xd4 * 3];
-    let mut text = [0usize; 8];
+    let mut text = [0u32; 8];
     let t = text.as_mut_ptr();
-    exe::new_text(t, 0usize);
+    exe::new_text(t, 0u32);
     let id = get_screen_param(0) as i32;
-    let staff = Staff(staff_at(id as isize).addr());
+    let staff = Staff(staff_at(id as i32).addr());
     let slot = get_screen_param(3);
     let mut slot_index: i32 = -1;
     if slot != 0 && read_usize(slot) != 0 {
@@ -841,13 +841,13 @@ pub(crate) unsafe extern "C" fn contract_screens_build_offer_contract_screen() {
         let mut second: f32 = 0.0;
         exe::staff_contract_set_to_desired_contract(edited, staff, club, slot_index, role as u32, job as u8 as u32,
             &mut first as *mut u32 as u32, &mut second as *mut f32 as u32);
-        set_screen_param(0x19, first as usize);
-        set_screen_param(0x1a, ftol(second as f64 * read_f64(rdata::F64_1000)) as usize);
+        set_screen_param(0x19, first as u32);
+        set_screen_param(0x1a, ftol(second as f64 * read_f64(rdata::F64_1000)) as u32);
         let current = exe::contract_manager_find_contract_offer(read_usize(G_CONTRACT_MANAGER), read_u32(staff.addr()), read_u32(club));
         if current == 0 || matches!(cs_contract_type(current), 5 | 6) {
             if read_u32(terms) != read_u32(edited) || read_u32(terms + 4) != read_u32(edited + 4) {
                 cs_copy_terms(terms, edited);
-                let prefill: unsafe extern "thiscall" fn(usize, usize) = core::mem::transmute(CS_FN_PREFILL_OFFER);
+                let prefill: unsafe extern "thiscall" fn(u32, u32) = core::mem::transmute(CS_FN_PREFILL_OFFER as usize);
                 prefill(read_usize(G_CONTRACT_MANAGER), edited);
                 let budget = get_screen_param(0x15) as i32;
                 if read_i32(terms + CS_TERMS_FEE) > budget {
@@ -860,23 +860,23 @@ pub(crate) unsafe extern "C" fn contract_screens_build_offer_contract_screen() {
             if read_i32(terms + CS_TERMS_FEE) > budget {
                 write_i32(terms + CS_TERMS_FEE, budget);
             }
-            set_screen_param(8, read_i8(current + CS_OFFER_JOB) as i32 as usize);
+            set_screen_param(8, read_i8(current + CS_OFFER_JOB) as i32 as u32);
             job = read_i8(current + CS_OFFER_JOB);
         }
         let c = exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), staff);
         if c != 0 && read_u32(c + contract::CLUB) == read_u32(terms + 4) {
-            set_screen_param(9, exe::date_get_month(c + contract::CONTRACT_EXPIRES) as i8 as i32 as usize);
-            set_screen_param(0xa, read_u16(c + contract::CONTRACT_EXPIRES_YEAR) as usize);
+            set_screen_param(9, exe::date_get_month(c + contract::CONTRACT_EXPIRES) as i8 as i32 as u32);
+            set_screen_param(0xa, read_u16(c + contract::CONTRACT_EXPIRES_YEAR) as u32);
         } else {
             let mut before = [0u32; 2];
-            let d = exe::date_sub_days(G_CURRENT_DATE, before.as_mut_ptr() as usize, 0x20);
-            set_screen_param(9, exe::date_get_month(d) as i8 as i32 as usize);
-            let d = exe::date_sub_days(G_CURRENT_DATE, before.as_mut_ptr() as usize, 0x20);
-            set_screen_param(0xa, read_u16(d + 2) as usize);
+            let d = exe::date_sub_days(G_CURRENT_DATE, before.as_mut_ptr() as u32, 0x20);
+            set_screen_param(9, exe::date_get_month(d) as i8 as i32 as u32);
+            let d = exe::date_sub_days(G_CURRENT_DATE, before.as_mut_ptr() as u32, 0x20);
+            set_screen_param(0xa, read_u16(d + 2) as u32);
         }
         set_screen_param(2, edited);
-        set_screen_param(0xb, exe::date_get_month(edited + contract::CONTRACT_EXPIRES) as i8 as i32 as usize);
-        set_screen_param(0xc, read_u16(edited + contract::CONTRACT_EXPIRES_YEAR) as usize);
+        set_screen_param(0xb, exe::date_get_month(edited + contract::CONTRACT_EXPIRES) as i8 as i32 as u32);
+        set_screen_param(0xc, read_u16(edited + contract::CONTRACT_EXPIRES_YEAR) as u32);
     }
     let table = get_screen_param(1) as u8 as i8;
     picture(staff.addr(), 0, 0);
@@ -884,7 +884,7 @@ pub(crate) unsafe extern "C" fn contract_screens_build_offer_contract_screen() {
     let mut b = read_u16(G_GUI_COLOUR_PALE_GREY) as u32;
     let c = exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), staff);
     write_usize(G_CONTRACT_LOOKUP_RESULT, c);
-    let own = Club(if c == 0 || cs_contract_type(c) == 5 { 0 } else { club_at(read_i32(c + contract::CLUB) as isize).addr() });
+    let own = Club(if c == 0 || cs_contract_type(c) == 5 { 0 } else { club_at(read_i32(c + contract::CLUB) as i32).addr() });
     if !own.is_null() && own.addr() == club && exe::database_is_player_job(staff.job_for_club() as i8) != 0 {
         covered!("tel24_2 offer screen squad popup");
         exe::database_get_club_kit_colours(own, 1, &mut a, &mut b);
@@ -910,21 +910,21 @@ pub(crate) unsafe extern "C" fn contract_screens_build_offer_contract_screen() {
         exe::database_get_club_kit_colours(club, 1, &mut a, &mut b);
     }
     let mut name = [0u8; 2000];
-    let n = name.as_mut_ptr() as usize;
+    let n = name.as_mut_ptr() as u32;
     exe::database_format_staff_name(staff, n, 0x7d0, 1);
     let own_club = staff.club_job().addr();
     if own_club != 0 {
         sprintf(TS_TEXT, 0x9a3d8c, n, own_club + club::SHORT_NAME); // "%s (%s)"
-        exe::text_set_string(t as usize, TS_TEXT as *const u8);
+        exe::text_set_string(t as u32, TS_TEXT as *const u8);
         let own_club = staff.club_job().addr();
-        exe::text_add_link(t as usize, (own_club + club::SHORT_NAME) as *const u8, 0x7d5, own_club);
+        exe::text_add_link(t as u32, (own_club + club::SHORT_NAME) as *const u8, 0x7d5, own_club);
     } else {
         tel26_copy_text(TS_TEXT as *mut u8, n as *const u8);
-        exe::text_set_string(t as usize, TS_TEXT as *const u8);
+        exe::text_set_string(t as u32, TS_TEXT as *const u8);
     }
     let title = tel26_add_area(current_human_display(), [100, 10, 0x316, 0x46, 1, 0, 1, 0, 0x30, b, u32::MAX]);
     let mut row: i32 = 0;
-    draw(t as usize, title, 100, 0x316, &mut row, 7, a, 1, 0);
+    draw(t as u32, title, 100, 0x316, &mut row, 7, a, 1, 0);
     lang(TS_TEXT, 0x9aff10); // "Offer Contract"
     exe::screenmanager_add_screen_subtitle(G_SCREEN_MANAGER, TS_TEXT, 1);
     let pale = ts_colour(G_GUI_COLOUR_PALE_GREY);
@@ -937,23 +937,23 @@ pub(crate) unsafe extern "C" fn contract_screens_build_offer_contract_screen() {
     let mut top: i32 = 0x8c;
     let mut bottom: i32 = 0x221;
     if exe::database_is_player_job(job) != 0 {
-        for (k, (label, id)) in [(0x9afeccusize, 1u32), (0x9afec4, 2), (0x9afebc, 3)].into_iter().enumerate() {
+        for (k, (label, id)) in [(0x9afeccu32, 1u32), (0x9afec4, 2), (0x9afebc, 3)].into_iter().enumerate() {
             // a MenuItem: the word 0xffff its constructor writes, the text, the font and the id
-            let item = tabs.as_mut_ptr() as usize + k * 0xd4;
+            let item = tabs.as_mut_ptr() as u32 + ((k * 0xd4) as u32);
             write_u16(item, 0xffff);
             lang(item + 4, label); // "Basic", "Bonuses", "Clauses"
             write_u32(item + gui_blocks_button::GROUP, 0xc);
             write_u32(item + gui_blocks_button::ID, id);
         }
-        exe::gui_add_tab_bar(tabs.as_mut_ptr() as usize, 3, table as i32, &mut top, &mut bottom, 1);
+        exe::gui_add_tab_bar(tabs.as_mut_ptr() as u32, 3, table as i32, &mut top, &mut bottom, 1);
     }
     match table {
         1 => {
-            let f: unsafe extern "C" fn(usize, usize, usize, i32, i32) = core::mem::transmute(CS_FN_BUILD_BASIC_TERMS_TAB);
+            let f: unsafe extern "C" fn(u32, u32, u32, i32, i32) = core::mem::transmute(CS_FN_BUILD_BASIC_TERMS_TAB as usize);
             f(terms, edited, staff.addr(), top, bottom);
         }
         2 => {
-            let f: unsafe extern "C" fn(usize, usize, usize, i32, i32) = core::mem::transmute(CS_FN_BUILD_BONUSES_TAB);
+            let f: unsafe extern "C" fn(u32, u32, u32, i32, i32) = core::mem::transmute(CS_FN_BUILD_BONUSES_TAB as usize);
             f(terms, edited, staff.addr(), top, bottom);
         }
         3 => cs_build_clauses_tab(terms, edited, staff.addr(), top, bottom),
@@ -994,15 +994,15 @@ pub(crate) unsafe extern "C" fn contract_screens_build_offer_contract_screen() {
 /// the edited terms, the contract lookup global and the squad the popup sorts; on the first build (it makes the
 /// edited terms) and without the person only the original runs.
 pub(crate) unsafe extern "C" fn compare_contract_screens_build_offer_contract_screen() {
-    let o = original_fn::<unsafe extern "C" fn()>(IDX_CONTRACT_SCREENS_BUILD_OFFER_CONTRACT_SCREEN);
-    let staff = staff_at(get_screen_param(0) as i32 as isize).addr();
+    let o = original_fn::<unsafe extern "C" fn()>(IDX_CONTRACT_SCREENS_BUILD_OFFER_CONTRACT_SCREEN as u32);
+    let staff = staff_at(get_screen_param(0) as i32 as i32).addr();
     if get_screen_param(2) == 0 || staff == 0 {
         return o();
     }
     let mut extra = cs_offer_regions();
     let c = Contract(exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), staff));
     if !c.is_null() {
-        let own = Club(club_at((c.club() as i32) as isize).addr());
+        let own = Club(club_at((c.club() as i32) as i32).addr());
         if !own.is_null() {
             extra.push((own.addr() + club::SQUAD, 0xc8));
         }
@@ -1026,24 +1026,24 @@ pub(crate) unsafe extern "C" fn compare_contract_screens_build_offer_contract_sc
 /// Original: `contract_screens_handle_offer_contract_screen` (0x4e01e0, contract_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn contract_screens_handle_offer_contract_screen(item: u32) -> i32 {
     let item16 = item as i16;
-    let open_staff: unsafe extern "C" fn(usize, u32, u32, u32, u32, u32) = core::mem::transmute(CS_FN_OPEN_STAFF_OFFER);
-    let changed: unsafe extern "C" fn(usize, u32) = core::mem::transmute(CS_FN_OPEN_OFFER_CHANGED);
+    let open_staff: unsafe extern "C" fn(u32, u32, u32, u32, u32, u32) = core::mem::transmute(CS_FN_OPEN_STAFF_OFFER as usize);
+    let changed: unsafe extern "C" fn(u32, u32) = core::mem::transmute(CS_FN_OPEN_OFFER_CHANGED as usize);
     let id = tel26_item_id(item16);
     if id == 0xc {
-        set_screen_param(1, tel26_item_value(item16) as usize);
+        set_screen_param(1, tel26_item_value(item16) as u32);
         return -11;
     }
     if id == 3 {
-        set_screen_param(0, tel26_item_value(item16) as usize);
+        set_screen_param(0, tel26_item_value(item16) as u32);
         set_screen_param(2, 0);
         return -11;
     }
     if id == 0x31 {
-        let f: unsafe extern "C" fn(u32, u32) = core::mem::transmute(CS_FN_RULES_SCREEN);
+        let f: unsafe extern "C" fn(u32, u32) = core::mem::transmute(CS_FN_RULES_SCREEN as usize);
         f(0, 0);
         return -4;
     }
-    let offer_changed = |o: usize, serial: u32| read_u32(o + offer::SERIAL) != serial || matches!(read_u8(o + offer::STATUS), 3 | 2);
+    let offer_changed = |o: u32, serial: u32| read_u32(o + offer::SERIAL) != serial || matches!(read_u8(o + offer::STATUS), 3 | 2);
     if id == 2 {
         covered!("tel24_2 offer screen Cancel");
         let slot = get_screen_param(3);
@@ -1061,12 +1061,12 @@ pub(crate) unsafe extern "C" fn contract_screens_handle_offer_contract_screen(it
                 changed(o, serial);
                 return -11;
             }
-            let f: unsafe extern "C" fn(usize, u32) = core::mem::transmute(CS_FN_REMOVE_EXCHANGE_PLAYER);
+            let f: unsafe extern "C" fn(u32, u32) = core::mem::transmute(CS_FN_REMOVE_EXCHANGE_PLAYER as usize);
             f(slot, read_u32(cs_human_terms()));
             return -4;
         }
         if slot != 0 {
-            let f: unsafe extern "C" fn(usize, u32, usize) = core::mem::transmute(CS_FN_BID_CONFIRM);
+            let f: unsafe extern "C" fn(u32, u32, u32) = core::mem::transmute(CS_FN_BID_CONFIRM as usize);
             f(slot, 2, slot);
             return -4;
         }
@@ -1079,7 +1079,7 @@ pub(crate) unsafe extern "C" fn contract_screens_handle_offer_contract_screen(it
     }
     if id != 1 {
         for f in [CS_FN_BASIC_TERMS_ACTION, CS_FN_BONUSES_ACTION, CS_FN_CLAUSES_ACTION] {
-            let f: unsafe extern "C" fn(u32) -> i32 = core::mem::transmute(f);
+            let f: unsafe extern "C" fn(u32) -> i32 = core::mem::transmute(f as usize);
             let r = f(item);
             if r != 0 {
                 return r;
@@ -1107,7 +1107,7 @@ pub(crate) unsafe extern "C" fn contract_screens_handle_offer_contract_screen(it
     let mut date = [0u16; 4];
     let d = exe::date_date_549f70(&mut date, day as u32, month as u32, year as u32, u32::MAX);
     let mut out = [0u32; 2];
-    exe::date_operator_3d(terms.addr() + contract::CONTRACT_EXPIRES, out.as_mut_ptr() as usize, d);
+    exe::date_operator_3d(terms.addr() + contract::CONTRACT_EXPIRES, out.as_mut_ptr() as u32, d);
     let serial = get_screen_param(5) as u32;
     if o != 0 && offer_changed(o, serial) {
         changed(o, serial);
@@ -1120,7 +1120,7 @@ pub(crate) unsafe extern "C" fn contract_screens_handle_offer_contract_screen(it
 /// Comparer of `contract_screens_handle_offer_contract_screen`: the tab and squad player answers side by side over
 /// the screen params; the rest only in the original (they open screens, change the terms or the offer).
 pub(crate) unsafe extern "C" fn compare_contract_screens_handle_offer_contract_screen(item: u32) -> i32 {
-    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_CONTRACT_SCREENS_HANDLE_OFFER_CONTRACT_SCREEN);
+    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_CONTRACT_SCREENS_HANDLE_OFFER_CONTRACT_SCREEN as u32);
     ts_compare_answer("Offer contract screen", item, &[0xc, 3], o, contract_screens_handle_offer_contract_screen)
 }
 
@@ -1136,22 +1136,22 @@ pub(crate) unsafe extern "C" fn compare_contract_screens_handle_offer_contract_s
 /// of the maximum each; id 0x2a + type, the amount as value), "+" (id 0xf) below the maximum and the last button (id
 /// 0x11), and the request note. "* Requested by the player" on the last row when he asked.
 /// Original: `contract_screens_build_bonuses_tab` (0x4e30f0, contract_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn contract_screens_build_bonuses_tab(terms: usize, edited: usize, staff: usize, top: i32, bottom: i32) {
+pub(crate) unsafe extern "C" fn contract_screens_build_bonuses_tab(terms: u32, edited: u32, staff: u32, top: i32, bottom: i32) {
     let edited = Contract(edited);
     let terms = Contract(terms);
-    let lang: TsLang = core::mem::transmute(FN_LANGLIB_SPRINTF);
-    let allowed: unsafe extern "C" fn(usize, u32) -> u32 = core::mem::transmute(CS_FN_BONUS_ALLOWED);
-    let bonus_name: unsafe extern "C" fn(u32, usize) = core::mem::transmute(CS_FN_BONUS_NAME);
-    let sprintf: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+    let lang: TsLang = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
+    let allowed: unsafe extern "C" fn(u32, u32) -> u32 = core::mem::transmute(CS_FN_BONUS_ALLOWED as usize);
+    let bonus_name: unsafe extern "C" fn(u32, u32) = core::mem::transmute(CS_FN_BONUS_NAME as usize);
+    let sprintf: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
     let pale = ts_colour(G_GUI_COLOUR_PALE_GREY);
     let grey = ts_colour(G_GUI_COLOUR_GREY);
     let dark = ts_colour(G_GUI_COLOUR_DARK_BLUE);
     let marker = ts_colour(0xaebdd4);
     let w: [u8; 9] = [2, 1, 0xe, 2, 8, 2, 2, 2, 6];
     let mut row: i32 = 0;
-    let mut text = [0usize; 8];
+    let mut text = [0u32; 8];
     let t = text.as_mut_ptr();
-    exe::new_text(t, 0usize);
+    exe::new_text(t, 0u32);
     let mut cash: u32 = 0;
     let mut popups: [i16; 3] = [-1; 3];
     let asked = cs_will_negotiate(edited.addr());
@@ -1160,19 +1160,19 @@ pub(crate) unsafe extern "C" fn contract_screens_build_bonuses_tab(terms: usize,
     lang(TS_TEXT, 0x9b0eb4); // "Offer player the following bonuses:-"
     cs_wrapped(t, area, &mut row, pale);
     row += 2;
-    let fin = exe::financetable_get_club_finance(read_usize(G_FINANCE_TABLE), club_at((edited.club() as i32) as isize).addr());
+    let fin = exe::financetable_get_club_finance(read_usize(G_FINANCE_TABLE), club_at((edited.club() as i32) as i32).addr());
     let most = exe::finance_get_max_wage(fin, staff, u32::MAX) / 10;
     let mut request = [0u8; 0x20];
-    let req = request.as_mut_ptr() as usize;
+    let req = request.as_mut_ptr() as u32;
     for k in 0..3u32 {
         if allowed(staff, k) == 0 {
             continue;
         }
-        let bonus = terms.addr() + CS_TERMS_BONUSES + k as usize * 4;
+        let bonus = terms.addr() + CS_TERMS_BONUSES + k as u32 * 4;
         if most < read_i32(bonus) {
             write_i32(bonus, most);
         }
-        let wanted = read_i32(edited.addr() + CS_TERMS_BONUSES + k as usize * 4);
+        let wanted = read_i32(edited.addr() + CS_TERMS_BONUSES + k as u32 * 4);
         let r = row as u32;
         if wanted < 0 || asked == 0 || most < wanted {
             request[0] = 0;
@@ -1206,10 +1206,10 @@ pub(crate) unsafe extern "C" fn contract_screens_build_bonuses_tab(terms: usize,
             } else {
                 tel26_area_button([area, 3, r, 0x30, dark, 0xc, 3, pale, 0x98ba0c, 0x10, k])
             };
-            set_screen_param(k + 0x12, minus as i16 as i32 as usize);
+            set_screen_param(k + 0x12, minus as i16 as i32 as u32);
             cs_money_text(TS_TEXT, v as u32, 10, 9);
             let item = tel26_area_button([area, 4, r, 1, 0, 0xc, 3, pale, TS_TEXT as u32, 0, 0]);
-            popups[k as usize] = tel26_add_area(current_human_display(), [0, 0, 0, 0, 0, 0, 0, 0, 0x130, job_colour(JOB_COLOUR_31AA), item]) as i16;
+            popups[k as u32 as usize] = tel26_add_area(current_human_display(), [0, 0, 0, 0, 0, 0, 0, 0, 0x130, job_colour(JOB_COLOUR_31AA), item]) as i16;
             if v < most {
                 tel26_area_button([area, 5, r, 0x30, dark, 0xc, 3, pale, 0x9afe7c, 0xf, k]);
             } else {
@@ -1249,8 +1249,8 @@ pub(crate) unsafe extern "C" fn contract_screens_build_bonuses_tab(terms: usize,
 
 /// Comparer of `contract_screens_build_bonuses_tab`: side by side over the display list, the human's and the edited
 /// terms (the bonuses are capped in the terms) and the screen params.
-pub(crate) unsafe extern "C" fn compare_contract_screens_build_bonuses_tab(terms: usize, edited: usize, staff: usize, top: i32, bottom: i32) {
-    let o = original_fn::<unsafe extern "C" fn(usize, usize, usize, i32, i32)>(IDX_CONTRACT_SCREENS_BUILD_BONUSES_TAB);
+pub(crate) unsafe extern "C" fn compare_contract_screens_build_bonuses_tab(terms: u32, edited: u32, staff: u32, top: i32, bottom: i32) {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32, u32, i32, i32)>(IDX_CONTRACT_SCREENS_BUILD_BONUSES_TAB as u32);
     let extra = [(terms, CS_TERMS_SIZE), (edited, CS_TERMS_SIZE)];
     compare_by_display_list_with("Offer contract bonuses tab", &extra, || o(terms, edited, staff, top, bottom), || contract_screens_build_bonuses_tab(terms, edited, staff, top, bottom));
 }
@@ -1276,16 +1276,16 @@ pub(crate) unsafe extern "C" fn contract_screens_handle_bonuses_action(item: u32
     }
     let id = tel26_item_id(item16) as i16;
     if id > 0x29 && id < 0x2e {
-        write_u32((terms.addr() as isize - 0x98 + id as isize * 4) as usize, tel26_item_value(item16));
+        write_u32((terms.addr() as i32 - 0x98 + id as i32 * 4) as u32, tel26_item_value(item16));
         return -11;
     }
     let kind = tel26_item_value(item16) as u8 as i8;
-    let bonus = terms.addr() + CS_TERMS_BONUSES + kind as isize as usize * 4;
+    let bonus = terms.addr() + CS_TERMS_BONUSES + kind as i32 as u32 * 4;
     let plus;
     let plus_data;
     if id == 0x10 {
         covered!("tel24_3 bonus step down");
-        let f: unsafe extern "thiscall" fn(*mut i32, u32) -> u32 = core::mem::transmute(CS_FN_CASH_STEP_DOWN);
+        let f: unsafe extern "thiscall" fn(*mut i32, u32) -> u32 = core::mem::transmute(CS_FN_CASH_STEP_DOWN as usize);
         let mut v = read_i32(bonus);
         f(&mut v, 8);
         write_i32(bonus, v);
@@ -1302,7 +1302,7 @@ pub(crate) unsafe extern "C" fn contract_screens_handle_bonuses_action(item: u32
     } else if id == 0xf {
         covered!("tel24_3 bonus step up");
         let mut v = read_i32(bonus);
-        exe::cash_step_up(&mut v as *mut i32 as usize, 8);
+        exe::cash_step_up(&mut v as *mut i32 as u32, 8);
         write_i32(bonus, v);
         let minus = get_screen_param(kind as i32 as u32 + 0x12) as u32;
         cs_widget(minus, 2, 0xc, 0x10, kind as i32 as u32);
@@ -1316,7 +1316,7 @@ pub(crate) unsafe extern "C" fn contract_screens_handle_bonuses_action(item: u32
         }
         plus_data = kind as i32 as u32;
     } else if id == 0x11 {
-        let wanted = read_i32(edited.addr() + CS_TERMS_BONUSES + kind as isize as usize * 4);
+        let wanted = read_i32(edited.addr() + CS_TERMS_BONUSES + kind as i32 as u32 * 4);
         let v = if wanted < 0 { edited.wage() / 10 } else { wanted };
         write_i32(bonus, v);
         let cap = cs_bonus_cap(edited.addr());
@@ -1325,12 +1325,12 @@ pub(crate) unsafe extern "C" fn contract_screens_handle_bonuses_action(item: u32
         }
         return -11;
     } else if id == 0xd {
-        let set: unsafe extern "thiscall" fn(usize, u32, i32) = core::mem::transmute(CS_FN_SET_BONUS);
-        let wanted = read_i32(edited.addr() + CS_TERMS_BONUSES + kind as isize as usize * 4);
+        let set: unsafe extern "thiscall" fn(u32, u32, i32) = core::mem::transmute(CS_FN_SET_BONUS as usize);
+        let wanted = read_i32(edited.addr() + CS_TERMS_BONUSES + kind as i32 as u32 * 4);
         set(terms.addr(), kind as i32 as u32, if wanted < 0 { terms.wage() / 10 } else { wanted });
         return -11;
     } else if id == 0xe {
-        let remove: unsafe extern "thiscall" fn(usize, u32) = core::mem::transmute(CS_FN_REMOVE_BONUS);
+        let remove: unsafe extern "thiscall" fn(u32, u32) = core::mem::transmute(CS_FN_REMOVE_BONUS as usize);
         remove(terms.addr(), tel26_item_value(item16));
         return -11;
     } else {
@@ -1343,7 +1343,7 @@ pub(crate) unsafe extern "C" fn contract_screens_handle_bonuses_action(item: u32
 
 /// Comparer of `contract_screens_handle_bonuses_action`.
 pub(crate) unsafe extern "C" fn compare_contract_screens_handle_bonuses_action(item: u32) -> i32 {
-    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_CONTRACT_SCREENS_HANDLE_BONUSES_ACTION);
+    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_CONTRACT_SCREENS_HANDLE_BONUSES_ACTION as u32);
     cs_compare_tab_answer("Offer contract bonuses tab", item, &[0x10, 0xf], o, contract_screens_handle_bonuses_action)
 }
 
@@ -1379,19 +1379,19 @@ pub(crate) unsafe extern "C" fn contract_screens_handle_clauses_action(item: u32
                 write_i32(fee, minimum);
             }
         }
-        let add: unsafe extern "thiscall" fn(usize, u32) = core::mem::transmute(CS_FN_ADD_RELEASE_CLAUSE);
+        let add: unsafe extern "thiscall" fn(u32, u32) = core::mem::transmute(CS_FN_ADD_RELEASE_CLAUSE as usize);
         add(terms.addr(), clause as u8 as u32);
         return -11;
     }
     if id == 0x13 {
-        let remove: unsafe extern "thiscall" fn(usize, u32) = core::mem::transmute(CS_FN_REMOVE_RELEASE_CLAUSE);
+        let remove: unsafe extern "thiscall" fn(u32, u32) = core::mem::transmute(CS_FN_REMOVE_RELEASE_CLAUSE as usize);
         remove(terms.addr(), tel26_item_value(item16));
         return -11;
     }
     let plus;
     if id == 0x28 {
         covered!("tel24_3 release fee step down");
-        let f: unsafe extern "thiscall" fn(*mut i32, u32) -> u32 = core::mem::transmute(CS_FN_CASH_STEP_DOWN);
+        let f: unsafe extern "thiscall" fn(*mut i32, u32) -> u32 = core::mem::transmute(CS_FN_CASH_STEP_DOWN as usize);
         let mut v = read_i32(fee);
         f(&mut v, 4);
         write_i32(fee, v);
@@ -1408,7 +1408,7 @@ pub(crate) unsafe extern "C" fn contract_screens_handle_clauses_action(item: u32
     } else if id == 0x27 {
         covered!("tel24_3 release fee step up");
         let mut v = read_i32(fee);
-        exe::cash_step_up(&mut v as *mut i32 as usize, 4);
+        exe::cash_step_up(&mut v as *mut i32 as u32, 4);
         write_i32(fee, v);
         let minus = get_screen_param(0xe) as u32;
         cs_widget(minus, 2, 0xc, 0x28, 0);
@@ -1436,7 +1436,7 @@ pub(crate) unsafe extern "C" fn contract_screens_handle_clauses_action(item: u32
 
 /// Comparer of `contract_screens_handle_clauses_action`.
 pub(crate) unsafe extern "C" fn compare_contract_screens_handle_clauses_action(item: u32) -> i32 {
-    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_CONTRACT_SCREENS_HANDLE_CLAUSES_ACTION);
+    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_CONTRACT_SCREENS_HANDLE_CLAUSES_ACTION as u32);
     cs_compare_tab_answer("Offer contract clauses tab", item, &[0x28, 0x27], o, contract_screens_handle_clauses_action)
 }
 
@@ -1483,13 +1483,13 @@ pub(crate) unsafe extern "C" fn compare_contract_screens_handle_clauses_action(i
 /// next opens on its long date); with another band, the move text and the "Transfer date" row (End of contract or
 /// Immediate, id 0x30).
 /// Original: `contract_screens_build_basic_terms_tab` (0x4e06e0, contract_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn contract_screens_build_basic_terms_tab(terms: usize, edited: usize, staff: usize, top: i32, bottom: i32) {
+pub(crate) unsafe extern "C" fn contract_screens_build_basic_terms_tab(terms: u32, edited: u32, staff: u32, top: i32, bottom: i32) {
     let edited = Contract(edited);
     let terms = Contract(terms);
     let staff = Staff(staff);
-    let lang: TsLang = core::mem::transmute(FN_LANGLIB_SPRINTF);
-    let draw: unsafe extern "thiscall" fn(usize, u32, i32, i32, *mut i32, u32, u32, u32, u32) -> i32 = core::mem::transmute(TS_FN_TEXT_DRAW_WRAPPED);
-    let text_clear: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(TS_FN_TEXT_CLEAR);
+    let lang: TsLang = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
+    let draw: unsafe extern "thiscall" fn(u32, u32, i32, i32, *mut i32, u32, u32, u32, u32) -> i32 = core::mem::transmute(TS_FN_TEXT_DRAW_WRAPPED as usize);
+    let text_clear: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(TS_FN_TEXT_CLEAR as usize);
     let pale = ts_colour(G_GUI_COLOUR_PALE_GREY);
     let green = job_colour(JOB_COLOUR_31AA);
     let dark = ts_colour(G_GUI_COLOUR_DARK_BLUE);
@@ -1497,11 +1497,11 @@ pub(crate) unsafe extern "C" fn contract_screens_build_basic_terms_tab(terms: us
     let yellow = ts_colour(G_GUI_COLOUR_YELLOW);
     let mut row: i32 = 0;
     let widths: [u8; 7] = [2, 0xe, 2, 0xe, 2, 2, 2];
-    let mut text = [0usize; 8];
+    let mut text = [0u32; 8];
     let t = text.as_mut_ptr();
-    exe::new_text(t, 0usize);
-    let mut local_terms = [0u8; CS_TERMS_SIZE];
-    let local = Contract(local_terms.as_mut_ptr() as usize);
+    exe::new_text(t, 0u32);
+    let mut local_terms = [0u8; CS_TERMS_SIZE as usize];
+    let local = Contract(local_terms.as_mut_ptr() as u32);
     exe::new_staff_contract(local);
     let mut reasons = [0u8; 400];
     let window_state = get_screen_param(0x1c) as u8;
@@ -1515,19 +1515,19 @@ pub(crate) unsafe extern "C" fn contract_screens_build_basic_terms_tab(terms: us
     let interest = (get_screen_param(0x1a) as i32 as f64 * read_f32(CS_F32_0_001) as f64) as f32;
     let flags = get_screen_param(0x1b) as u32;
     let club_id = edited.club() as i32;
-    let club = Club(if club_id > 0 && club_id < read_i32(G_CLUB_COUNT) { club_at(club_id as isize).addr() } else { 0 });
+    let club = Club(if club_id > 0 && club_id < read_i32(G_CLUB_COUNT) { club_at(club_id as i32).addr() } else { 0 });
     let rows = ((bottom - top) / exe::font_get_height(3)) as u8;
     let area = tel26_add_area(current_human_display(), [0x6e, top as u32, 0x30c, bottom as u32, 7, widths.as_ptr() as u32, rows as u32, 0, 2, 0, u32::MAX]);
     let c = Contract(exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), staff));
     write_usize(G_CONTRACT_LOOKUP_RESULT, c.addr());
-    let current = if !c.is_null() && cs_contract_type(c.addr()) != 5 { club_at((c.club() as i32) as isize).addr() } else { 0 };
+    let current = if !c.is_null() && cs_contract_type(c.addr()) != 5 { club_at((c.club() as i32) as i32).addr() } else { 0 };
     let threshold = if !club.is_null() { cs_young_wage_threshold(club.addr(), cs_squad_status(edited.addr())) } else { 0 };
     let mut name = [0u8; 2000];
-    let n = name.as_mut_ptr() as usize;
+    let n = name.as_mut_ptr() as u32;
     let mut wage_text = [0u8; 2000];
-    let w = wage_text.as_mut_ptr() as usize;
+    let w = wage_text.as_mut_ptr() as u32;
     let mut expiry = [0u8; 200];
-    let e = expiry.as_mut_ptr() as usize;
+    let e = expiry.as_mut_ptr() as u32;
     let wage = edited.wage();
     let expects = cs_will_negotiate(edited.addr()) != 0 && limit * read_f64(rdata::F64_1_5) > wage as f64
         && ((interest as f64) > read_f64(rdata::F64_2_75)
@@ -1539,7 +1539,7 @@ pub(crate) unsafe extern "C" fn contract_screens_build_basic_terms_tab(terms: us
     if expects {
         covered!("tel24_4 basic terms he expects terms");
         let mut fee_text = [0u8; 2000];
-        let ft = fee_text.as_mut_ptr() as usize;
+        let ft = fee_text.as_mut_ptr() as u32;
         let cash = read_u32(edited.addr() + CS_TERMS_FEE);
         exe::cash_format_money(ft, 0x7d0, exe::cash_get_display_amount(&cash, 6), 6);
         let kind = edited.contract_type();
@@ -1559,11 +1559,11 @@ pub(crate) unsafe extern "C" fn contract_screens_build_basic_terms_tab(terms: us
             } else {
                 lang(TS_TEXT, 0x9b0b58, 100u32, n, w, e, ft); // "is demanding"
             }
-            exe::text_add_link(t as usize, e as *const u8, 0xb, 0usize);
+            exe::text_add_link(t as u32, e as *const u8, 0xb, 0u32);
         }
-        exe::text_set_string(t as usize, TS_TEXT as *const u8);
-        exe::text_add_link(t as usize, n as *const u8, 0x7da, staff);
-        exe::text_add_link(t as usize, w as *const u8, 6, 0usize);
+        exe::text_set_string(t as u32, TS_TEXT as *const u8);
+        exe::text_add_link(t as u32, n as *const u8, 0x7da, staff);
+        exe::text_add_link(t as u32, w as *const u8, 6, 0u32);
     } else {
         if current != 0 && current == club.addr() {
             covered!("tel24_4 basic terms at his own club");
@@ -1585,18 +1585,18 @@ pub(crate) unsafe extern "C" fn contract_screens_build_basic_terms_tab(terms: us
             lang(TS_TEXT, fmt, n);
         } else {
             covered!("tel24_4 basic terms refusal reasons");
-            let refusal: unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32, f64, usize) -> u8 = core::mem::transmute(CS_FN_REFUSAL_REASONS);
+            let refusal: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, f64, u32) -> u8 = core::mem::transmute(CS_FN_REFUSAL_REASONS as usize);
             let (their_club, their_manager) = if current != 0 { (read_u32(current), cs_club_manager_id(current)) } else { (u32::MAX, u32::MAX) };
             let refused = refusal(read_usize(G_TRANSFER_MANAGER), their_club, read_u32(club.addr()), their_manager, cs_club_manager_id(club.addr()), first,
-                interest as f64, reasons.as_mut_ptr() as usize) != 0;
-            let r = reasons.as_ptr() as usize;
+                interest as f64, reasons.as_mut_ptr() as u32) != 0;
+            let r = reasons.as_ptr() as u32;
             let asked_for = get_screen_param(0x16) as i32 as f64;
             if limit * read_f64(rdata::F64_1_5) < asked_for {
                 let kind = edited.contract_type();
                 if !((interest as f64) < read_f64(rdata::F64_3_15)) && wage < 0x2ab98 && kind & 0x3f != 1 {
                     cs_format_expiry(edited.addr(), e, 1);
                     lang(TS_TEXT, if kind & 0x80 != 0 { 0x9b0d58 } else { 0x9b0ae8 }, 100u32, n, w, e);
-                    exe::text_add_link(t as usize, e as *const u8, 0xb, 0usize);
+                    exe::text_add_link(t as u32, e as *const u8, 0xb, 0u32);
                 } else if refused {
                     lang(TS_TEXT, 0x9b0844, n, r);
                 } else if (interest as f64) < read_f64(rdata::F64_0_75) {
@@ -1607,11 +1607,11 @@ pub(crate) unsafe extern "C" fn contract_screens_build_basic_terms_tab(terms: us
                 }
             } else {
                 // the squad status' texts: (with reasons, without)
-                const BY_STATUS: [(usize, usize); 6] = [(0x9b0844, 0x9b08ac), (0x9b0844, 0x9b08ac), (0x9b07c4, 0x9b075c),
+                const BY_STATUS: [(u32, u32); 6] = [(0x9b0844, 0x9b08ac), (0x9b0844, 0x9b08ac), (0x9b07c4, 0x9b075c),
                     (0x9b06e4, 0x9b0684), (0x9b05fc, 0x9b0590), (0x9b0514, 0x9b04b0)];
                 let status = cs_squad_status(edited.addr());
                 if (1..=6).contains(&status) {
-                    let (with, without) = BY_STATUS[status as usize - 1];
+                    let (with, without) = BY_STATUS[(status as u32 - 1) as usize];
                     if refused && (interest as f64) > read_f64(rdata::F64_1_25) {
                         lang(TS_TEXT, with, n, r);
                     } else {
@@ -1622,36 +1622,36 @@ pub(crate) unsafe extern "C" fn contract_screens_build_basic_terms_tab(terms: us
                 }
             }
         }
-        exe::text_set_string(t as usize, TS_TEXT as *const u8);
-        exe::text_add_link(t as usize, n as *const u8, 0x7da, staff);
+        exe::text_set_string(t as u32, TS_TEXT as *const u8);
+        exe::text_add_link(t as u32, n as *const u8, 0x7da, staff);
     }
-    draw(t as usize, area, 0x78, 0x302, &mut row, 3, pale, 0, 0);
-    text_clear(t as usize);
+    draw(t as u32, area, 0x78, 0x302, &mut row, 3, pale, 0, 0);
+    text_clear(t as u32);
     row += 2;
     // the board's limit
     let limit_int = ftol(limit);
     local.set_wage(limit_int);
     let mut limit_text = [0u8; 200];
-    let lt = limit_text.as_mut_ptr() as usize;
+    let lt = limit_text.as_mut_ptr() as u32;
     cs_format_wage(local.addr(), lt, 2, 2);
     let player = PlayerSheet(if !staff.is_null() { staff.player().addr() } else { 0 });
     let fmt = if staff.is_null() || club.is_null() || player.is_null()
         || club.reputation() as i32 >= player.current_reputation() as i32 + 0x2ee
-        || exe::staff_is_favoured_by(staff, (club.chairman().addr() as u32) as usize) == 0 {
+        || exe::staff_is_favoured_by(staff, (club.chairman().addr() as u32) as u32) == 0 {
         0x9b0324 // "Your board will allow wages up to"
     } else {
         let again = Contract(exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), staff));
         write_usize(G_CONTRACT_LOOKUP_RESULT, again.addr());
-        let own = if again.is_null() || cs_contract_type(again.addr()) == 5 { 0 } else { club_at((again.club() as i32) as isize).addr() };
+        let own = if again.is_null() || cs_contract_type(again.addr()) == 5 { 0 } else { club_at((again.club() as i32) as i32).addr() };
         if own == club.addr() { 0x9b03d8 } else { 0x9b036c } // "an important member" / "a key signing"
     };
     lang(TS_TEXT, fmt, lt);
     if terms.wage() > limit_int {
         terms.set_wage(limit_int);
     }
-    exe::text_set_string(t as usize, TS_TEXT as *const u8);
-    exe::text_add_link(t as usize, lt as *const u8, 7, limit_int as u32 as usize);
-    draw(t as usize, area, 0x78, 0x302, &mut row, 3, pale, 0, 0);
+    exe::text_set_string(t as u32, TS_TEXT as *const u8);
+    exe::text_add_link(t as u32, lt as *const u8, 7, limit_int as u32 as u32);
+    draw(t as u32, area, 0x78, 0x302, &mut row, 3, pale, 0, 0);
     row += 1;
     tel26_area_text([area, 0, row as u32, 1, 0, 0xc, 3, pale, 0]);
     row += 1;
@@ -1665,11 +1665,11 @@ pub(crate) unsafe extern "C" fn contract_screens_build_basic_terms_tab(terms: us
     } else {
         tel26_area_button([area, 2, r, 0x30, dark, 0xc, 3, pale, 0x98ba0c, 5, 0])
     };
-    set_screen_param(0xf, minus as i16 as i32 as usize);
+    set_screen_param(0xf, minus as i16 as i32 as u32);
     cs_format_wage(terms.addr(), w, 0, 2);
     let wage_item = tel26_area_button([area, 3, r, 1, black, 0xc, 3, pale, w as u32, 0, 0]);
     let mut up = terms.wage() as u32;
-    exe::cash_step_up(&mut up as *mut u32 as usize, 8);
+    exe::cash_step_up(&mut up as *mut u32 as u32, 8);
     let top_cash = limit_int as u32;
     if exe::cash_get_display_amount(&up, 8) > exe::cash_get_display_amount(&top_cash, 8) {
         tel26_area_text([area, 4, r, 0x30, dark, 0x2c, 3, pale, 0x9afe7c]); // "+"
@@ -1687,12 +1687,12 @@ pub(crate) unsafe extern "C" fn contract_screens_build_basic_terms_tab(terms: us
     } else {
         tel26_area_button([area, 2, r, 0x30, dark, 0xc, 3, pale, 0x98ba0c, 0x18, 0])
     };
-    set_screen_param(0x10, fee_minus as i16 as i32 as usize);
+    set_screen_param(0x10, fee_minus as i16 as i32 as u32);
     let mut cash = read_u32(terms.addr() + CS_TERMS_FEE);
     cs_money_text(TS_TEXT, cash, 6, 5);
     let fee_item = tel26_area_button([area, 3, r, 1, black, 0xc, 3, pale, TS_TEXT as u32, 0, 0]);
     let mut fee_up = read_u32(terms.addr() + CS_TERMS_FEE);
-    if exe::cash_step_up(&mut fee_up as *mut u32 as usize, 4) > budget {
+    if exe::cash_step_up(&mut fee_up as *mut u32 as u32, 4) > budget {
         tel26_area_text([area, 4, r, 0x30, dark, 0x2c, 3, pale, 0x9afe7c]);
     } else {
         tel26_area_button([area, 4, r, 0x30, dark, 0xc, 3, pale, 0x9afe7c, 0x17, 0]);
@@ -1704,7 +1704,7 @@ pub(crate) unsafe extern "C" fn contract_screens_build_basic_terms_tab(terms: us
     let today_year = read_u16(G_CURRENT_DATE + 2);
     let start_year = terms.date_started_year();
     if today_year < start_year || (today_year == start_year && read_i16(G_CURRENT_DATE) < read_i16(start)) {
-        let short_date: unsafe extern "thiscall" fn(usize, usize, u32, u32) = core::mem::transmute(CS_FN_SHORT_DATE);
+        let short_date: unsafe extern "thiscall" fn(u32, u32, u32, u32) = core::mem::transmute(CS_FN_SHORT_DATE as usize);
         lang(TS_TEXT, 0x9b02d8); // "Contract Start Date"
         tel26_area_button([area, 1, row as u32, 1, green, 1, 3, pale, TS_TEXT as u32, 0, 0]);
         short_date(start, TS_TEXT, 0x7d0, 0xff);
@@ -1740,7 +1740,7 @@ pub(crate) unsafe extern "C" fn contract_screens_build_basic_terms_tab(terms: us
     } else {
         tel26_area_button([area, 2, r, 0x30, dark, 0xc, 3, pale, 0x98ba0c, 0xa, 0])
     };
-    set_screen_param(0x11, expiry_minus as i16 as i32 as usize);
+    set_screen_param(0x11, expiry_minus as i16 as i32 as u32);
     if terms.contract_type() & 0x3f == 1 {
         lang(TS_TEXT, 0x9b02b4); // "Month to Month"
     } else {
@@ -1785,8 +1785,8 @@ pub(crate) unsafe extern "C" fn contract_screens_build_basic_terms_tab(terms: us
     }
     // the wage popup: eight steps of an eighth of the limit
     let mut wage_steps = [0i32; 8];
-    for k in 1..=8usize {
-        wage_steps[k - 1] = ftol(k as f64 * limit * read_f64(rdata::F64_0_125));
+    for k in 1..=8u32 {
+        wage_steps[(k - 1) as usize] = ftol(k as f64 * limit * read_f64(rdata::F64_0_125));
     }
     if wage_steps[0] > 100 {
         covered!("tel24_4 basic terms wage popup");
@@ -1826,27 +1826,27 @@ pub(crate) unsafe extern "C" fn contract_screens_build_basic_terms_tab(terms: us
             covered!("tel24_4 basic terms next window");
             let mut opens = [0u32; 2];
             let mut ends = [0u32; 2];
-            exe::date_date_54a110(opens.as_mut_ptr() as usize);
-            exe::date_date_54a110(ends.as_mut_ptr() as usize);
+            exe::date_date_54a110(opens.as_mut_ptr() as u32);
+            exe::date_date_54a110(ends.as_mut_ptr() as u32);
             lang(TS_TEXT, if at_club() { 0x9b01c4 } else { 0x9b00f4 });
-            exe::text_set_string(t as usize, TS_TEXT as *const u8);
-            exe::transfer_manager_get_next_window_dates(&mut opens, ends.as_mut_ptr() as usize);
+            exe::text_set_string(t as u32, TS_TEXT as *const u8);
+            exe::transfer_manager_get_next_window_dates(&mut opens, ends.as_mut_ptr() as u32);
             let mut long_date = [0u8; 200];
-            let ld = long_date.as_mut_ptr() as usize;
+            let ld = long_date.as_mut_ptr() as u32;
             if read_u16(G_CURRENT_DATE + 2) == (opens[0] >> 16) as u16 && read_u16(G_CURRENT_DATE) == opens[0] as u16 {
-                exe::date_get_long_date_string(ends.as_ptr() as usize, ld, 0xc8, 0xff);
+                exe::date_get_long_date_string(ends.as_ptr() as u32, ld, 0xc8, 0xff);
                 lang(TS_TEXT, 0x9b00c0, ld); // "The current transfer window ends on"
             } else {
-                exe::date_get_long_date_string(opens.as_ptr() as usize, ld, 0xc8, 0xff);
+                exe::date_get_long_date_string(opens.as_ptr() as u32, ld, 0xc8, 0xff);
                 lang(TS_TEXT, 0x9b0090, ld); // "The next transfer window opens on"
             }
-            exe::text_append_string(t as usize, TS_TEXT);
-            draw(t as usize, area, 0x78, 0x302, &mut row, 3, pale, 0, 0);
+            exe::text_append_string(t as u32, TS_TEXT);
+            draw(t as u32, area, 0x78, 0x302, &mut row, 3, pale, 0, 0);
         } else if contract_of() != 0 && exe::staff_contract_get_expiry_band(contract_of()) != 0 {
             covered!("tel24_4 basic terms transfer date");
             lang(TS_TEXT, if at_club() { 0x9b0028 } else { 0x9aff4c });
-            exe::text_set_string(t as usize, TS_TEXT as *const u8);
-            draw(t as usize, area, 0x78, 0x302, &mut row, 3, pale, 0, 0);
+            exe::text_set_string(t as u32, TS_TEXT as *const u8);
+            draw(t as u32, area, 0x78, 0x302, &mut row, 3, pale, 0, 0);
             row += 2;
             lang(TS_TEXT, 0x9aff3c); // "Transfer date"
             tel26_area_text([area, 1, row as u32, 1, 0, 1, 3, pale, TS_TEXT as u32]);
@@ -1866,8 +1866,8 @@ pub(crate) unsafe extern "C" fn contract_screens_build_basic_terms_tab(terms: us
 
 /// Comparer of `contract_screens_build_basic_terms_tab`: side by side over the display list, the human's terms (the
 /// wage is cut to the limit), the edited terms and the contract lookup global.
-pub(crate) unsafe extern "C" fn compare_contract_screens_build_basic_terms_tab(terms: usize, edited: usize, staff: usize, top: i32, bottom: i32) {
-    let o = original_fn::<unsafe extern "C" fn(usize, usize, usize, i32, i32)>(IDX_CONTRACT_SCREENS_BUILD_BASIC_TERMS_TAB);
+pub(crate) unsafe extern "C" fn compare_contract_screens_build_basic_terms_tab(terms: u32, edited: u32, staff: u32, top: i32, bottom: i32) {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32, u32, i32, i32)>(IDX_CONTRACT_SCREENS_BUILD_BASIC_TERMS_TAB as u32);
     let extra = [(terms, CS_TERMS_SIZE), (edited, CS_TERMS_SIZE), (G_CONTRACT_LOOKUP_RESULT, 4)];
     compare_by_display_list_with("Offer contract basic terms tab", &extra, || o(terms, edited, staff, top, bottom),
         || contract_screens_build_basic_terms_tab(terms, edited, staff, top, bottom));
@@ -1896,12 +1896,12 @@ pub(crate) unsafe extern "C" fn compare_contract_screens_build_basic_terms_tab(t
 /// Original: `contract_screens_handle_basic_terms_action` (0x4e2280, contract_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn contract_screens_handle_basic_terms_action(item: u32) -> i32 {
     let item16 = item as i16;
-    let lang: TsLang = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    let lang: TsLang = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     let terms = Contract(cs_human_terms());
     if terms.is_null() {
         cs_fatal(0xb34);
     }
-    let staff = Staff(staff_at(get_screen_param(0) as isize).addr());
+    let staff = Staff(staff_at(get_screen_param(0) as i32).addr());
     let club = cs_human_club();
     let edited = Contract(get_screen_param(2));
     let budget = get_screen_param(0x15) as i32;
@@ -1927,7 +1927,7 @@ pub(crate) unsafe extern "C" fn contract_screens_handle_basic_terms_action(item:
         4 => {
             covered!("tel24_4 basic terms wage up");
             get_screen_param(8);
-            let f: unsafe extern "thiscall" fn(usize) = core::mem::transmute(CS_FN_INCREASE_WAGE_STEP);
+            let f: unsafe extern "thiscall" fn(u32) = core::mem::transmute(CS_FN_INCREASE_WAGE_STEP as usize);
             f(terms.addr());
             let limit = get_screen_param(0x18) as u32;
             let minus = get_screen_param(0xf) as u32;
@@ -1935,7 +1935,7 @@ pub(crate) unsafe extern "C" fn contract_screens_handle_basic_terms_action(item:
             let mut up = terms.wage() as u32;
             cs_format_wage(terms.addr(), TS_TEXT, 0, 2);
             exe::screenmanager_set_widget_text(G_SCREEN_MANAGER, minus + 1, TS_TEXT);
-            exe::cash_step_up(&mut up as *mut u32 as usize, 8);
+            exe::cash_step_up(&mut up as *mut u32 as u32, 8);
             if exe::cash_get_display_amount(&up, 8) > exe::cash_get_display_amount(&limit, 8) {
                 cs_widget_state_by_id(minus + 2, 6, 0x2c, 0);
             } else {
@@ -1945,7 +1945,7 @@ pub(crate) unsafe extern "C" fn contract_screens_handle_basic_terms_action(item:
         }
         5 => {
             covered!("tel24_4 basic terms wage down");
-            let f: unsafe extern "thiscall" fn(usize) = core::mem::transmute(CS_FN_DECREASE_WAGE_STEP);
+            let f: unsafe extern "thiscall" fn(u32) = core::mem::transmute(CS_FN_DECREASE_WAGE_STEP as usize);
             f(terms.addr());
             let minus = get_screen_param(0xf) as u32;
             if terms.wage() <= 100 {
@@ -1982,8 +1982,8 @@ pub(crate) unsafe extern "C" fn contract_screens_handle_basic_terms_action(item:
                         month = 0;
                     }
                 }
-                set_screen_param(0xb, month as i32 as usize);
-                set_screen_param(0xc, (year & 0xffff) as usize);
+                set_screen_param(0xb, month as i32 as u32);
+                set_screen_param(0xc, (year & 0xffff) as u32);
             }
             let minus = get_screen_param(0x11) as u32;
             cs_widget_state(minus, 2, 0xc, 0xa);
@@ -2009,9 +2009,9 @@ pub(crate) unsafe extern "C" fn contract_screens_handle_basic_terms_action(item:
                     month = 11;
                 }
             }
-            set_screen_param(0xb, month as i32 as usize);
+            set_screen_param(0xb, month as i32 as u32);
             let shown_year = year & 0xffff;
-            set_screen_param(0xc, shown_year as usize);
+            set_screen_param(0xc, shown_year as u32);
             let minus = get_screen_param(0x11) as u32;
             let start = terms.addr() + contract::DATE_STARTED;
             let start_year = terms.date_started_year() as u32;
@@ -2040,8 +2040,8 @@ pub(crate) unsafe extern "C" fn contract_screens_handle_basic_terms_action(item:
             redraw()
         }
         0xb => {
-            set_screen_param(0xb, exe::date_get_month(edited.addr() + contract::CONTRACT_EXPIRES) as i8 as i32 as usize);
-            set_screen_param(0xc, (edited.contract_expires_year() as u16) as usize);
+            set_screen_param(0xb, exe::date_get_month(edited.addr() + contract::CONTRACT_EXPIRES) as i8 as i32 as u32);
+            set_screen_param(0xc, (edited.contract_expires_year() as u16) as u32);
             let kind = terms.contract_type();
             terms.set_contract_type(kind & 0xc0 | edited.contract_type() & 0x3f);
             -11
@@ -2056,14 +2056,14 @@ pub(crate) unsafe extern "C" fn contract_screens_handle_basic_terms_action(item:
         }
         0x17 => {
             covered!("tel24_4 basic terms fee up");
-            exe::cash_step_up(&mut fee as *mut i32 as usize, 4);
+            exe::cash_step_up(&mut fee as *mut i32 as u32, 4);
             write_i32(terms.addr() + CS_TERMS_FEE, fee);
             let minus = get_screen_param(0x10) as u32;
             cs_widget_state(minus, 2, 0xc, 0x18);
             let mut cash = read_u32(terms.addr() + CS_TERMS_FEE);
             cs_money_text_200(cash, 6, 5);
             exe::screenmanager_set_widget_text(G_SCREEN_MANAGER, minus + 1, TS_TEXT);
-            if exe::cash_step_up(&mut cash as *mut u32 as usize, 4) > budget {
+            if exe::cash_step_up(&mut cash as *mut u32 as u32, 4) > budget {
                 cs_widget_state_by_id(minus + 2, 6, 0x2c, 0);
             } else {
                 cs_widget_state_by_id(minus + 2, 2, 0xc, 0x17);
@@ -2072,7 +2072,7 @@ pub(crate) unsafe extern "C" fn contract_screens_handle_basic_terms_action(item:
         }
         0x18 => {
             covered!("tel24_4 basic terms fee down");
-            let f: unsafe extern "thiscall" fn(*mut i32, u32) -> u32 = core::mem::transmute(CS_FN_CASH_STEP_DOWN);
+            let f: unsafe extern "thiscall" fn(*mut i32, u32) -> u32 = core::mem::transmute(CS_FN_CASH_STEP_DOWN as usize);
             f(&mut fee, 4);
             write_i32(terms.addr() + CS_TERMS_FEE, fee);
             let minus = get_screen_param(0x10) as u32;
@@ -2095,7 +2095,7 @@ pub(crate) unsafe extern "C" fn contract_screens_handle_basic_terms_action(item:
             -11
         }
         0x1a => {
-            set_screen_param(7, tel26_item_value(item16) as usize);
+            set_screen_param(7, tel26_item_value(item16) as u32);
             -11
         }
         0x1c => {
@@ -2119,9 +2119,9 @@ pub(crate) unsafe extern "C" fn contract_screens_handle_basic_terms_action(item:
                 } else {
                     cs_staff_wage_limit(club, staff.addr(), job as u32)
                 };
-                set_screen_param(0x18, ftol(limit) as usize);
+                set_screen_param(0x18, ftol(limit) as u32);
             }
-            set_screen_param(8, job as i8 as i32 as usize);
+            set_screen_param(8, job as i8 as i32 as u32);
             -11
         }
         0x1d => {
@@ -2173,12 +2173,12 @@ pub(crate) unsafe extern "C" fn contract_screens_handle_basic_terms_action(item:
             let mut second: f32 = 0.0;
             exe::staff_contract_set_to_desired_contract(edited, staff, club, slot_index, high | (terms.squad_status() >> 4) as u32,
                 0xb, &mut first as *mut u32 as u32, &mut second as *mut f32 as u32);
-            set_screen_param(0x19, first as usize);
-            set_screen_param(0x1a, ftol(second as f64 * read_f64(rdata::F64_1000)) as usize);
+            set_screen_param(0x19, first as u32);
+            set_screen_param(0x1a, ftol(second as f64 * read_f64(rdata::F64_1000)) as u32);
             -11
         }
         0x30 => {
-            set_screen_param(0x1c, tel26_item_value(item16) as usize);
+            set_screen_param(0x1c, tel26_item_value(item16) as u32);
             -11
         }
         _ => 0,
@@ -2190,7 +2190,7 @@ pub(crate) unsafe extern "C" fn contract_screens_handle_basic_terms_action(item:
 /// the contract lookup global; the others (they change widgets and redraw, or remake the edited terms with a draw)
 /// and the missing terms (the fatal box) only in the original.
 pub(crate) unsafe extern "C" fn compare_contract_screens_handle_basic_terms_action(item: u32) -> i32 {
-    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_CONTRACT_SCREENS_HANDLE_BASIC_TERMS_ACTION);
+    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_CONTRACT_SCREENS_HANDLE_BASIC_TERMS_ACTION as u32);
     let terms = cs_human_terms();
     if terms == 0 || !CS_BASIC_PARAM_ANSWERS.contains(&tel26_item_id(item as i16)) {
         // simplification: the widget changes, the redraw and the desired contract's draw do not run twice
@@ -2216,19 +2216,19 @@ pub(crate) unsafe extern "C" fn compare_contract_screens_handle_basic_terms_acti
 /// (builder 0x4dcb30, handler 0x4dcd70, single instance) opens and, when it does, takes parameters 0 = manager, 1 = id,
 /// 2 = the club, 3 = the player.
 /// Original: `contract_screens_news_transfer_request_respond_action` (0x4dca40, contract_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn contract_screens_news_transfer_request_respond_action(manager: usize, id: u32) {
+pub(crate) unsafe extern "C" fn contract_screens_news_transfer_request_respond_action(manager: u32, id: u32) {
     let mut item = [0u8; 0xe0];
-    let p = item.as_mut_ptr() as usize;
+    let p = item.as_mut_ptr() as u32;
     exe::new_newsitem(p, 0, 0);
     exe::news_find_item_by_id(read_usize(G_NEWS), manager, id, p);
     let club = exe::newsitem_get_slot(p, 0);
     let player = exe::newsitem_get_slot(p, 2);
-    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x4dcb30usize, 0x4dcd70usize, 1, 0usize, 0) != 0 {
+    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x4dcb30u32, 0x4dcd70u32, 1, 0u32, 0) != 0 {
         covered!("tel31_3 transfer request opened");
         set_screen_param(0, manager);
-        set_screen_param(1, id as usize);
-        set_screen_param(2, club as usize);
-        set_screen_param(3, player as usize);
+        set_screen_param(1, id as u32);
+        set_screen_param(2, club as u32);
+        set_screen_param(3, player as u32);
     }
 }
 
@@ -2241,25 +2241,25 @@ pub(crate) unsafe extern "C" fn contract_screens_news_transfer_request_respond_a
 /// pale grey) and a three-column area (weights 2/1/1) with "Back" (0x22), "No" (0x21) and "Yes" (0x20).
 /// Original: `contract_screens_build_transfer_request_screen` (0x4dcb30, contract_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn contract_screens_build_transfer_request_screen() {
-    let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    let text: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     let weights: [u8; 3] = [2, 1, 1];
     let (mut title, mut subtitle, mut question) = ([0u8; 0x7d0], [0u8; 0x7d0], [0u8; 0x7d0]);
-    let club = club_at(get_screen_param(2) as isize).0;
-    let player = staff_at(get_screen_param(3) as isize).0;
-    let picture: StaffPictureFn = core::mem::transmute(FN_BACKGROUND_SET_STAFF_PICTURE);
+    let club = club_at(get_screen_param(2) as i32).0;
+    let player = staff_at(get_screen_param(3) as i32).0;
+    let picture: StaffPictureFn = core::mem::transmute(FN_BACKGROUND_SET_STAFF_PICTURE as usize);
     picture(player, 0, 0);
     exe::menubar_build(4, 0);
     let (mut first, mut second) = (0u32, 0u32);
     exe::database_get_club_kit_colours(club, 1, &mut first, &mut second);
     exe::database_format_staff_name(player, JOB_TEXT, 0x7d0, 1);
-    text(title.as_mut_ptr() as usize, 0x9afc6c, JOB_TEXT);
-    exe::screenmanager_add_screen_title(G_SCREEN_MANAGER, second, first, title.as_ptr() as usize);
-    text(subtitle.as_mut_ptr() as usize, 0x9afc58);
-    exe::screenmanager_add_screen_subtitle(G_SCREEN_MANAGER, subtitle.as_ptr() as usize, 1);
-    text(question.as_mut_ptr() as usize, 0x9afc0c, JOB_TEXT);
+    text(title.as_mut_ptr() as u32, 0x9afc6c, JOB_TEXT);
+    exe::screenmanager_add_screen_title(G_SCREEN_MANAGER, second, first, title.as_ptr() as u32);
+    text(subtitle.as_mut_ptr() as u32, 0x9afc58);
+    exe::screenmanager_add_screen_subtitle(G_SCREEN_MANAGER, subtitle.as_ptr() as u32, 1);
+    text(question.as_mut_ptr() as u32, 0x9afc0c, JOB_TEXT);
     tel26_text_area([0x6e, 0x91, 0x30c, 0x217, 2, 0, 0x10, 4, job_colour(JOB_COLOUR_3184), question.as_ptr() as u32, 0]);
     let area = tel26_add_area(current_human_display(), [0x64, 0x22b, 0x316, 0x24e, 3, weights.as_ptr() as u32, 1, 0, 1, 0, u32::MAX]);
-    for (column, label, id) in [(0u32, 0x9880a8usize, REQUEST_BACK), (1, 0x98e8cc, REQUEST_NO), (2, 0x98e8d0, REQUEST_YES)] {
+    for (column, label, id) in [(0u32, 0x9880a8u32, REQUEST_BACK), (1, 0x98e8cc, REQUEST_NO), (2, 0x98e8d0, REQUEST_YES)] {
         text(JOB_TEXT, label);
         tel26_area_button([area, column, 0, 0x30, job_colour(JOB_COLOUR_317E), 0xc, 3, job_colour(JOB_COLOUR_3184), JOB_TEXT as u32, id as u32, 0]);
     }
@@ -2292,13 +2292,13 @@ pub(crate) unsafe extern "C" fn contract_screens_handle_transfer_request_screen(
     let news_id = get_screen_param(1) as u32;
     let club_id = get_screen_param(2);
     let player_id = get_screen_param(3);
-    let player = Staff(staff_at(player_id as isize).0);
-    let club = club_at(club_id as isize).0;
+    let player = Staff(staff_at(player_id as i32).0);
+    let club = club_at(club_id as i32).0;
     let contract = Contract(exe::contract_manager_get_contract_for_club(read_usize(G_CONTRACT_MANAGER), player, club));
     if contract.is_null() {
         return -9;
     }
-    let slot: NewsSlotFn = core::mem::transmute(FN_NEWS_SET_ITEM_SLOT);
+    let slot: NewsSlotFn = core::mem::transmute(FN_NEWS_SET_ITEM_SLOT as usize);
     if id == REQUEST_NO {
         covered!("tel31_3 request refused");
         slot(read_usize(G_NEWS), manager, news_id, 7, 1, 0);
@@ -2309,12 +2309,12 @@ pub(crate) unsafe extern "C" fn contract_screens_handle_transfer_request_screen(
         let sum = morale as i32 + delta as i32;
         let new = if sum > 100 { 100 } else if sum < -100 { -100 } else { morale.wrapping_add(delta) };
         contract.set_morale(new);
-        exe::staff_adjust_morale(staff_at(player_id as isize).0, (-12i32) as u32, 0);
+        exe::staff_adjust_morale(staff_at(player_id as i32).0, (-12i32) as u32, 0);
     } else {
         covered!("tel31_3 request accepted");
         slot(read_usize(G_NEWS), manager, news_id, 7, 1, 0);
         slot(read_usize(G_NEWS), manager, news_id, 8, 1, 0);
-        if exe::staff_is_loan_listed(manager, 0usize) != 0 {
+        if exe::staff_is_loan_listed(manager, 0u32) != 0 {
             exe::shortlist_manager_remove_from_loan_list(read_usize(read_usize(G_TRANSFER_MANAGER) + transfer_manager_fields::SHORTLIST_MANAGER), manager);
         }
         let status = contract.transfer_status();
@@ -2322,10 +2322,10 @@ pub(crate) unsafe extern "C" fn contract_screens_handle_transfer_request_screen(
             contract.set_transfer_status(status & 0xfd);
         }
         contract.set_transfer_status(contract.transfer_status() | 8);
-        exe::staff_adjust_morale(staff_at(player_id as isize).0, 0xc, 0);
+        exe::staff_adjust_morale(staff_at(player_id as i32).0, 0xc, 0);
         exe::shortlist_manager_add_player_to_club_shortlists(read_usize(read_usize(G_TRANSFER_MANAGER) + transfer_manager_fields::SHORTLIST_MANAGER),
-            staff_at(player_id as isize).0, 1);
-        exe::contract_manager_post_transfer_listed_news(read_usize(G_CONTRACT_MANAGER), staff_at(player_id as isize).0, club_at(club_id as isize).0);
+            staff_at(player_id as i32).0, 1);
+        exe::contract_manager_post_transfer_listed_news(read_usize(G_CONTRACT_MANAGER), staff_at(player_id as i32).0, club_at(club_id as i32).0);
     }
     -9
 }
@@ -2360,7 +2360,7 @@ pub(crate) unsafe extern "C" fn contract_screens_handle_staff_offer_contract_scr
     }
     let terms = Contract(exe::human_manager_get_contract_offer(read_usize(G_HUMAN_MANAGER), 0));
     let manager = Staff(tel26_slot_manager().0);
-    let person = Staff(staff_at(read_i32(terms.addr()) as isize).0);
+    let person = Staff(staff_at(read_i32(terms.addr()) as i32).0);
     let job = get_screen_param(4) as u8;
     let mark = job as u32; // simplification: the original pushes the dword whose low byte is this parameter (the rest is stack leftover)
     let withdraw = get_screen_param(5);
@@ -2369,7 +2369,7 @@ pub(crate) unsafe extern "C" fn contract_screens_handle_staff_offer_contract_scr
     if withdraw != 0 {
         covered!("tel31_3 staff offer withdrawn");
         let club = manager.club_job().addr() as u32;
-        exe::contract_manager_remove_contract_offer(read_usize(G_CONTRACT_MANAGER), person, club as usize);
+        exe::contract_manager_remove_contract_offer(read_usize(G_CONTRACT_MANAGER), person, club as u32);
         return -10;
     }
     let (mut slot, mut serial) = (-1i32, u32::MAX);
@@ -2389,7 +2389,7 @@ pub(crate) unsafe extern "C" fn contract_screens_handle_staff_offer_contract_scr
             covered!("tel31_3 staff offer changed");
             let old = read_usize(holder);
             if old != 0 {
-                let dtor: unsafe extern "thiscall" fn(usize) = core::mem::transmute(FN_TRANSFER_OFFER_DESTRUCTOR_TRANSFER_OFFER);
+                let dtor: unsafe extern "thiscall" fn(u32) = core::mem::transmute(FN_TRANSFER_OFFER_DESTRUCTOR_TRANSFER_OFFER as usize);
                 dtor(old);
                 exe::crt_operator_delete(old);
             }
@@ -2398,10 +2398,10 @@ pub(crate) unsafe extern "C" fn contract_screens_handle_staff_offer_contract_scr
             exe::transfer_screens_open_offer_changed_screen(offer, serial);
             return -11;
         }
-    } else if (manager.club_job().addr() as u32) as usize != contract_club_of(person.addr()) {
+    } else if (manager.club_job().addr() as u32) as u32 != contract_club_of(person.addr()) {
         covered!("tel31_3 staff offer with a transfer offer");
         let mut local = StaffOfferLocal([0; 0x44]);
-        let o = Offer(local.0.as_mut_ptr() as usize);
+        let o = Offer(local.0.as_mut_ptr() as u32);
         let mut date = [read_u32(G_CURRENT_DATE), read_u32(G_CURRENT_DATE + 4)];
         exe::transfer_offer_transfer_offer_8e56a0(o, person, manager.club_job().addr() as u32, 0, -1, 1);
         o.set_job_type(job);
@@ -2409,7 +2409,7 @@ pub(crate) unsafe extern "C" fn contract_screens_handle_staff_offer_contract_scr
         if exe::database_is_player_job(person.job_for_club() as i8) != 0 && contract_club_of(person.addr()) != 0 {
             if compensation != 0 && told_unset == 0 {
                 let fee = exe::transfer_manager_calc_compensation_fee(read_usize(G_TRANSFER_MANAGER), person, manager.club_job().addr(), 0);
-                o.set_fee((fee) as usize);
+                o.set_fee((fee) as u32);
                 kind = kind & 0xf5 | 5;
                 o.set_completion_timing(kind);
             } else {
@@ -2418,14 +2418,14 @@ pub(crate) unsafe extern "C" fn contract_screens_handle_staff_offer_contract_scr
                     o.set_completion_timing(o.completion_timing() & 0xf3 | 3);
                     let c = exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), person);
                     let mut tmp = [0u32; 2];
-                    exe::date_operator_3d(date.as_mut_ptr() as usize, tmp.as_mut_ptr() as usize, c + contract::CONTRACT_EXPIRES);
+                    exe::date_operator_3d(date.as_mut_ptr() as u32, tmp.as_mut_ptr() as u32, c + contract::CONTRACT_EXPIRES);
                 }
                 kind = o.completion_timing();
             }
         }
         if person.player().addr() != 0 && kind & 0xf != 5 && matches!(job, 0xb | 0xd | 0xf) {
             let club = contract_club_of(person.addr());
-            if exe::transfer_manager_can_sign_player(read_usize(G_TRANSFER_MANAGER), manager.club_job().addr(), date.as_mut_ptr() as usize,
+            if exe::transfer_manager_can_sign_player(read_usize(G_TRANSFER_MANAGER), manager.club_job().addr(), date.as_mut_ptr() as u32,
                 person, club, 0, core::ptr::null_mut()) == 0 {
                 covered!("tel31_3 staff offer unsignable");
                 let k = o.completion_timing();
@@ -2436,10 +2436,10 @@ pub(crate) unsafe extern "C" fn contract_screens_handle_staff_offer_contract_scr
         exe::transfer_manager_add_transfer_offer(read_usize(G_TRANSFER_MANAGER), o.addr() as *mut u8, core::ptr::null_mut());
         slot = o.slot_index() as i32;
         serial = o.serial() as u32;
-        let dtor: unsafe extern "thiscall" fn(usize) = core::mem::transmute(FN_TRANSFER_OFFER_DESTRUCTOR_TRANSFER_OFFER);
+        let dtor: unsafe extern "thiscall" fn(u32) = core::mem::transmute(FN_TRANSFER_OFFER_DESTRUCTOR_TRANSFER_OFFER as usize);
         dtor(o.addr());
     }
-    exe::contract_manager_add_contract_offer(read_usize(G_CONTRACT_MANAGER), terms.addr() as *mut u8, slot, serial as usize, mark, 0, 1, 0);
+    exe::contract_manager_add_contract_offer(read_usize(G_CONTRACT_MANAGER), terms.addr() as *mut u8, slot, serial as u32, mark, 0, 1, 0);
     if holder != 0 {
         let offer = read_usize(holder);
         if read_u32(offer + offer::TARGET_STAFF_ID) == read_u32(terms.addr()) {
@@ -2465,8 +2465,8 @@ pub(crate) unsafe extern "C" fn contract_screens_handle_staff_offer_contract_scr
 /// `contract_screens_open_terminate_contract_screen(person)`: the screen (builder 0x4e5420, handler 0x4e5610, single
 /// instance) and, when it opens, parameter 0 = the person.
 /// Original: `contract_screens_open_terminate_contract_screen` (0x4e53e0, contract_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn contract_screens_open_terminate_contract_screen(person: usize) {
-    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x4e5420usize, 0x4e5610usize, 1, 0usize, 0) != 0 {
+pub(crate) unsafe extern "C" fn contract_screens_open_terminate_contract_screen(person: u32) {
+    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x4e5420u32, 0x4e5610u32, 1, 0u32, 0) != 0 {
         covered!("tel31_3 terminate opened");
         set_screen_param(0, person);
     }
@@ -2483,17 +2483,17 @@ pub(crate) unsafe extern "C" fn contract_screens_open_terminate_contract_screen(
 /// "Yes" (1).
 /// Original: `contract_screens_build_terminate_contract_screen` (0x4e5420, contract_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn contract_screens_build_terminate_contract_screen() {
-    let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    let text: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     let weights: [u8; 2] = [3, 1];
     let mut name = [0u8; 0x12c];
     let club = read_usize(tel26_slot_manager().0 + staff::CLUB_JOB);
     let person = get_screen_param(0);
-    let picture: StaffPictureFn = core::mem::transmute(FN_BACKGROUND_SET_STAFF_PICTURE);
+    let picture: StaffPictureFn = core::mem::transmute(FN_BACKGROUND_SET_STAFF_PICTURE as usize);
     picture(person, 0, 0);
     let (mut first, mut second) = (0u32, 0u32);
     exe::database_get_club_kit_colours(club, 1, &mut first, &mut second);
-    exe::database_format_staff_name(person, name.as_mut_ptr() as usize, 0x12c, 1);
-    exe::screenmanager_add_screen_title(G_SCREEN_MANAGER, second, first, name.as_ptr() as usize);
+    exe::database_format_staff_name(person, name.as_mut_ptr() as u32, 0x12c, 1);
+    exe::screenmanager_add_screen_title(G_SCREEN_MANAGER, second, first, name.as_ptr() as u32);
     text(JOB_TEXT, 0x9b10f4);
     exe::screenmanager_add_screen_subtitle(G_SCREEN_MANAGER, JOB_TEXT, 1);
     let offset = (0x195 / exe::font_get_height(3)) as u8 as i8;
@@ -2528,7 +2528,7 @@ pub(crate) unsafe extern "C" fn contract_screens_handle_terminate_contract_scree
             fixed!("0x4e567f", "offers for released player {:#x} cancelled", person.addr());
             exe::transfer_manager_cancel_offers_for_released_player(read_usize(G_TRANSFER_MANAGER), person);
             exe::contract_manager_remove_contract(read_usize(G_CONTRACT_MANAGER), person);
-            exe::database_remove_staff_from_club(person.club_job().addr(), person, 0usize, 1, 0);
+            exe::database_remove_staff_from_club(person.club_job().addr(), person, 0u32, 1, 0);
             exe::transfer_manager_free_transfer_staff(read_usize(G_TRANSFER_MANAGER), person, club, 0, 0, 1);
             if job == 9 && exe::human_manager_is_human_club(club, 1, 1, 0, 0) != 0 {
                 exe::scout_manager_sync_scout_lists(read_usize(G_SCOUT_MANAGER), club.manager().addr());
@@ -2550,9 +2550,9 @@ pub(crate) unsafe extern "C" fn contract_screens_handle_terminate_contract_scree
 /// `PlayerStats::get_stat(sheet, 6, 1, 6.5)` of each (0.0 without one; the first stored as a float), the larger
 /// first; equal: the larger home reputation (`player_sheet::HOME_REPUTATION`, signed word) first; equal: 0.
 /// Original: `compare_squad_players_by_appearances_then_reputation` (0x4e5850, contract_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn compare_squad_players_by_appearances_then_reputation(a: *const usize, b: *const usize) -> i32 {
+pub(crate) unsafe extern "C" fn compare_squad_players_by_appearances_then_reputation(a: *const u32, b: *const u32) -> i32 {
     let (pa, pb) = (*a, *b);
-    let sheet = |p: usize| if p != 0 { read_usize(p + staff::PLAYER) } else { 0 };
+    let sheet = |p: u32| if p != 0 { read_usize(p + staff::PLAYER) } else { 0 };
     let (sa, sb) = (sheet(pa), sheet(pb));
     let va = if sa != 0 { exe::playerstats_get_stat(read_usize(G_PLAYER_STATS), sa, 6, 1, 6.5) as f32 } else { 0.0 };
     let vb = if sb != 0 { exe::playerstats_get_stat(read_usize(G_PLAYER_STATS), sb, 6, 1, 6.5) } else { 0.0 };
@@ -2574,14 +2574,14 @@ pub(crate) unsafe extern "C" fn compare_squad_players_by_appearances_then_reputa
 }
 
 /// Comparer for `contract_screens_news_transfer_request_respond_action`.
-pub(crate) unsafe extern "C" fn compare_contract_screens_news_transfer_request_respond_action(manager: usize, id: u32) {
+pub(crate) unsafe extern "C" fn compare_contract_screens_news_transfer_request_respond_action(manager: u32, id: u32) {
     // simplification: opening a screen does not run twice; proven in Rust mode
-    original_fn::<unsafe extern "C" fn(usize, u32)>(IDX_CONTRACT_SCREENS_NEWS_TRANSFER_REQUEST_RESPOND_ACTION)(manager, id)
+    original_fn::<unsafe extern "C" fn(u32, u32)>(IDX_CONTRACT_SCREENS_NEWS_TRANSFER_REQUEST_RESPOND_ACTION as u32)(manager, id)
 }
 
 /// Comparer for `contract_screens_build_transfer_request_screen`: side by side over the display list.
 pub(crate) unsafe extern "C" fn compare_contract_screens_build_transfer_request_screen() {
-    let o = original_fn::<ContractScreenFn>(IDX_CONTRACT_SCREENS_BUILD_TRANSFER_REQUEST_SCREEN);
+    let o = original_fn::<ContractScreenFn>(IDX_CONTRACT_SCREENS_BUILD_TRANSFER_REQUEST_SCREEN as u32);
     compare_by_display_list_with("Transfer Request screen (contract_screens_build_transfer_request_screen)", &[], || o(),
         || contract_screens_build_transfer_request_screen());
 }
@@ -2590,24 +2590,24 @@ pub(crate) unsafe extern "C" fn compare_contract_screens_build_transfer_request_
 pub(crate) unsafe extern "C" fn compare_contract_screens_handle_transfer_request_screen(item: u32) -> i32 {
     // simplification: the answer writes the contract, the news and the shortlists and draws the random generator;
     // it does not run twice; proven in Rust mode
-    original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_CONTRACT_SCREENS_HANDLE_TRANSFER_REQUEST_SCREEN)(item)
+    original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_CONTRACT_SCREENS_HANDLE_TRANSFER_REQUEST_SCREEN as u32)(item)
 }
 
 /// Comparer for `contract_screens_handle_staff_offer_contract_screen`.
 pub(crate) unsafe extern "C" fn compare_contract_screens_handle_staff_offer_contract_screen(item: u32) -> i32 {
     // simplification: the offers are added and freed; it does not run twice; proven in Rust mode
-    original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_CONTRACT_SCREENS_HANDLE_STAFF_OFFER_CONTRACT_SCREEN)(item)
+    original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_CONTRACT_SCREENS_HANDLE_STAFF_OFFER_CONTRACT_SCREEN as u32)(item)
 }
 
 /// Comparer for `contract_screens_open_terminate_contract_screen`.
-pub(crate) unsafe extern "C" fn compare_contract_screens_open_terminate_contract_screen(person: usize) {
+pub(crate) unsafe extern "C" fn compare_contract_screens_open_terminate_contract_screen(person: u32) {
     // simplification: opening a screen does not run twice; proven in Rust mode
-    original_fn::<unsafe extern "C" fn(usize)>(IDX_CONTRACT_SCREENS_OPEN_TERMINATE_CONTRACT_SCREEN)(person)
+    original_fn::<unsafe extern "C" fn(u32)>(IDX_CONTRACT_SCREENS_OPEN_TERMINATE_CONTRACT_SCREEN as u32)(person)
 }
 
 /// Comparer for `contract_screens_build_terminate_contract_screen`: side by side over the display list.
 pub(crate) unsafe extern "C" fn compare_contract_screens_build_terminate_contract_screen() {
-    let o = original_fn::<ContractScreenFn>(IDX_CONTRACT_SCREENS_BUILD_TERMINATE_CONTRACT_SCREEN);
+    let o = original_fn::<ContractScreenFn>(IDX_CONTRACT_SCREENS_BUILD_TERMINATE_CONTRACT_SCREEN as u32);
     compare_by_display_list_with("Terminate Contract screen (contract_screens_build_terminate_contract_screen)", &[], || o(),
         || contract_screens_build_terminate_contract_screen());
 }
@@ -2615,7 +2615,7 @@ pub(crate) unsafe extern "C" fn compare_contract_screens_build_terminate_contrac
 /// Comparer for `contract_screens_handle_terminate_contract_screen`.
 pub(crate) unsafe extern "C" fn compare_contract_screens_handle_terminate_contract_screen(item: u32) -> i32 {
     // simplification: the contract ends and the person leaves the club; it does not run twice; proven in Rust mode
-    original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_CONTRACT_SCREENS_HANDLE_TERMINATE_CONTRACT_SCREEN)(item)
+    original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_CONTRACT_SCREENS_HANDLE_TERMINATE_CONTRACT_SCREEN as u32)(item)
 }
 
 /// Rule: the Testing section: an empty row, the "Testing" heading (translated) and the testers' names in two columns.
@@ -2626,7 +2626,7 @@ pub(crate) unsafe extern "C" fn compare_contract_screens_handle_terminate_contra
 pub(crate) unsafe extern "C" fn credits_add_testing_rows() {
     covered!("tel32_1 testing rows");
     tel32_blank_row();
-    comp_lang_format()(JOB_TEXT, 0x9b18dcusize); // "Testing"
+    comp_lang_format()(JOB_TEXT, 0x9b18dcu32); // "Testing"
     tel32_heading();
     tel32_name_columns(&TEL32_TESTING_NAMES);
 }
@@ -2663,7 +2663,7 @@ pub(crate) unsafe extern "C" fn credits_add_eidos_rows() {
         return;
     }
     covered!("tel32_1 the English only row");
-    comp_crt_format()(JOB_TEXT, 0x9b1928usize); // "Tickets and Man City photos"
+    comp_crt_format()(JOB_TEXT, 0x9b1928u32); // "Tickets and Man City photos"
     tel32_role_row(0x9b1914); // Julie and Debbie
 }
 
@@ -2675,7 +2675,7 @@ pub(crate) unsafe extern "C" fn credits_add_eidos_rows() {
 pub(crate) unsafe extern "C" fn credits_add_translation_rows() {
     covered!("tel32_1 translation rows");
     tel32_blank_row();
-    comp_lang_format()(JOB_TEXT, 0x9b1c40usize); // "Translation and Proof-Reading"
+    comp_lang_format()(JOB_TEXT, 0x9b1c40u32); // "Translation and Proof-Reading"
     tel32_heading();
     for &(role, name) in TEL32_TRANSLATION_ROLES.iter() {
         tel32_translated_role_row(role, name);
@@ -2685,28 +2685,28 @@ pub(crate) unsafe extern "C" fn credits_add_translation_rows() {
 /// Comparer for `credits_add_testing_rows`: side by side over the display list (`compare_match_screen_build`) plus the credits
 /// build state (`tel32_credits`).
 pub(crate) unsafe extern "C" fn compare_credits_add_testing_rows() {
-    let o = original_fn::<unsafe extern "C" fn()>(IDX_CREDITS_ADD_TESTING_ROWS);
+    let o = original_fn::<unsafe extern "C" fn()>(IDX_CREDITS_ADD_TESTING_ROWS as u32);
     compare_match_screen_build("credits Testing rows", &[(tel32_credits::ROW, tel32_credits::STATE_SIZE)], || o(), || credits_add_testing_rows());
 }
 
 /// Comparer for `credits_add_feral_rows`: side by side over the display list (`compare_match_screen_build`) plus the credits
 /// build state (`tel32_credits`).
 pub(crate) unsafe extern "C" fn compare_credits_add_feral_rows() {
-    let o = original_fn::<unsafe extern "C" fn()>(IDX_CREDITS_ADD_FERAL_ROWS);
+    let o = original_fn::<unsafe extern "C" fn()>(IDX_CREDITS_ADD_FERAL_ROWS as u32);
     compare_match_screen_build("credits Feral rows", &[(tel32_credits::ROW, tel32_credits::STATE_SIZE)], || o(), || credits_add_feral_rows());
 }
 
 /// Comparer for `credits_add_eidos_rows`: side by side over the display list (`compare_match_screen_build`) plus the credits
 /// build state (`tel32_credits`).
 pub(crate) unsafe extern "C" fn compare_credits_add_eidos_rows() {
-    let o = original_fn::<unsafe extern "C" fn()>(IDX_CREDITS_ADD_EIDOS_ROWS);
+    let o = original_fn::<unsafe extern "C" fn()>(IDX_CREDITS_ADD_EIDOS_ROWS as u32);
     compare_match_screen_build("credits Eidos rows", &[(tel32_credits::ROW, tel32_credits::STATE_SIZE)], || o(), || credits_add_eidos_rows());
 }
 
 /// Comparer for `credits_add_translation_rows`: side by side over the display list (`compare_match_screen_build`) plus the credits
 /// build state (`tel32_credits`).
 pub(crate) unsafe extern "C" fn compare_credits_add_translation_rows() {
-    let o = original_fn::<unsafe extern "C" fn()>(IDX_CREDITS_ADD_TRANSLATION_ROWS);
+    let o = original_fn::<unsafe extern "C" fn()>(IDX_CREDITS_ADD_TRANSLATION_ROWS as u32);
     compare_match_screen_build("credits Translation rows", &[(tel32_credits::ROW, tel32_credits::STATE_SIZE)], || o(), || credits_add_translation_rows());
 }
 
@@ -2722,7 +2722,7 @@ pub(crate) unsafe extern "C" fn compare_credits_add_translation_rows() {
 /// Original: `credits_add_additional_research_rows` (0x4eda90, contract_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn credits_add_additional_research_rows() {
     covered!("tel33_1 additional research rows");
-    comp_lang_format()(JOB_TEXT, 0x9b4b1cusize); // "Additional Research"
+    comp_lang_format()(JOB_TEXT, 0x9b4b1cu32); // "Additional Research"
     tel32_heading();
     tel32_name_columns(&ADDITIONAL_RESEARCH_NAMES);
     credits_end_name_columns();
@@ -2731,7 +2731,7 @@ pub(crate) unsafe extern "C" fn credits_add_additional_research_rows() {
 /// Comparer for `credits_add_additional_research_rows`: side by side over the display list
 /// (`compare_match_screen_build`) plus the credits build state (`tel32_credits`).
 pub(crate) unsafe extern "C" fn compare_credits_add_additional_research_rows() {
-    let o = original_fn::<unsafe extern "C" fn()>(IDX_CREDITS_ADD_ADDITIONAL_RESEARCH_ROWS);
+    let o = original_fn::<unsafe extern "C" fn()>(IDX_CREDITS_ADD_ADDITIONAL_RESEARCH_ROWS as u32);
     compare_match_screen_build("credits Additional Research rows", &[(tel32_credits::ROW, tel32_credits::STATE_SIZE)], || o(),
         || credits_add_additional_research_rows());
 }
@@ -2742,19 +2742,19 @@ pub(crate) unsafe extern "C" fn compare_credits_add_additional_research_rows() {
 /// function); when it opened, screen parameters 0, 1 and 2 are set to 0 (no copy).
 /// Original: `credits_screen_open` (0x4e5920, contract_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn credits_screen_open() {
-    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, CREDITS_SCREEN_BUILD, CREDITS_SCREEN_INPUT, 0, 0usize, 0) == 0 {
+    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, CREDITS_SCREEN_BUILD, CREDITS_SCREEN_INPUT, 0, 0u32, 0) == 0 {
         return;
     }
     covered!("tel33_2 credits opened");
     for k in 0..3 {
-        exe::screenmanager_set_screen_param(G_SCREEN_MANAGER, k, 0usize, 0);
+        exe::screenmanager_set_screen_param(G_SCREEN_MANAGER, k, 0u32, 0);
     }
 }
 
 /// Comparer for `credits_screen_open`: only the original runs (it opens a screen), then the plan is checked: the
 /// current screen builds and answers as the credits screen and its parameters 0, 1 and 2 are 0.
 pub(crate) unsafe extern "C" fn compare_credits_screen_open() {
-    original_fn::<unsafe extern "C" fn()>(IDX_CREDITS_SCREEN_OPEN)();
+    original_fn::<unsafe extern "C" fn()>(IDX_CREDITS_SCREEN_OPEN as u32)();
     let node = current_screen_node(G_SCREEN_MANAGER);
     let ok = node != 0
         && read_usize(node + screen_node_fields::BUILD) == CREDITS_SCREEN_BUILD
@@ -2779,13 +2779,13 @@ pub(crate) unsafe extern "C" fn credits_add_sports_interactive_rows() {
     for &(role, name) in SPORTS_INTERACTIVE_CHAIRMAN_ROWS.iter() {
         tel32_translated_role_row(role, name);
     }
-    comp_lang_format()(JOB_TEXT, 0x9b11f0usize, TEL32_NO_TEXT as usize); // "Managing Director<%s - COMMENT - ..>"
+    comp_lang_format()(JOB_TEXT, 0x9b11f0u32, TEL32_NO_TEXT as u32); // "Managing Director<%s - COMMENT - ..>"
     tel32_role_row(0x9b11e8); // Miles
     for &(role, name) in SPORTS_INTERACTIVE_DESIGN_ROWS.iter() {
         tel32_translated_role_row(role, name);
     }
-    comp_lang_format()(JOB_TEXT, 0x99a960usize); // "Grant Appleyard"
-    comp_lang_format()(CREDITS_SECOND_TEXT, 0x9b11d0usize); // "Design & Programming"
+    comp_lang_format()(JOB_TEXT, 0x99a960u32); // "Grant Appleyard"
+    comp_lang_format()(CREDITS_SECOND_TEXT, 0x9b11d0u32); // "Design & Programming"
     credits_text_row(JOB_TEXT as u32, CREDITS_SECOND_TEXT as u32);
     for &(role, name) in SPORTS_INTERACTIVE_OTHER_ROWS.iter() {
         tel32_translated_role_row(role, name);
@@ -2800,7 +2800,7 @@ pub(crate) unsafe extern "C" fn credits_add_sports_interactive_rows() {
 pub(crate) unsafe extern "C" fn credits_add_jask_xbox_rows() {
     covered!("tel33_2 jask xbox rows");
     tel32_blank_row();
-    comp_lang_format()(JOB_TEXT, 0x9b127cusize); // "Jask Consultants"
+    comp_lang_format()(JOB_TEXT, 0x9b127cu32); // "Jask Consultants"
     tel32_heading();
     for &(role, name) in JASK_XBOX_ROWS.iter() {
         tel32_translated_role_row(role, name);
@@ -2817,13 +2817,13 @@ pub(crate) unsafe extern "C" fn credits_add_jask_xbox_rows() {
 pub(crate) unsafe extern "C" fn credits_add_research_rows() {
     covered!("tel33_2 research rows");
     tel32_blank_row();
-    comp_lang_format()(JOB_TEXT, 0x9b16a4usize); // "Research"
+    comp_lang_format()(JOB_TEXT, 0x9b16a4u32); // "Research"
     tel32_heading();
     for &(role, name) in RESEARCH_ROWS_ARGENTINA_TO_JAPAN.iter() {
         tel32_translated_role_row(role, name);
     }
-    comp_lang_format()(JOB_TEXT, 0x9b14d0usize); // "South Korea"
-    comp_lang_format()(CREDITS_SECOND_TEXT, 0x9b14c4usize); // "Doo-Jin Sa"
+    comp_lang_format()(JOB_TEXT, 0x9b14d0u32); // "South Korea"
+    comp_lang_format()(CREDITS_SECOND_TEXT, 0x9b14c4u32); // "Doo-Jin Sa"
     credits_text_row(CREDITS_SECOND_TEXT as u32, JOB_TEXT as u32);
     for &(role, name) in RESEARCH_ROWS_MEXICO_TO_YUGOSLAVIA.iter() {
         tel32_translated_role_row(role, name);
@@ -2833,7 +2833,7 @@ pub(crate) unsafe extern "C" fn credits_add_research_rows() {
 /// Comparer for `credits_add_sports_interactive_rows`: side by side over the display list (`compare_match_screen_build`)
 /// plus the credits build state (`tel32_credits`) and the second text buffer.
 pub(crate) unsafe extern "C" fn compare_credits_add_sports_interactive_rows() {
-    let o = original_fn::<unsafe extern "C" fn()>(IDX_CREDITS_ADD_SPORTS_INTERACTIVE_ROWS);
+    let o = original_fn::<unsafe extern "C" fn()>(IDX_CREDITS_ADD_SPORTS_INTERACTIVE_ROWS as u32);
     compare_match_screen_build("credits Sports Interactive rows", &[(tel32_credits::ROW, tel32_credits::STATE_SIZE), (CREDITS_SECOND_TEXT, 0x100)],
         || o(), || credits_add_sports_interactive_rows());
 }
@@ -2841,14 +2841,14 @@ pub(crate) unsafe extern "C" fn compare_credits_add_sports_interactive_rows() {
 /// Comparer for `credits_add_jask_xbox_rows`: side by side over the display list (`compare_match_screen_build`) plus the
 /// credits build state (`tel32_credits`).
 pub(crate) unsafe extern "C" fn compare_credits_add_jask_xbox_rows() {
-    let o = original_fn::<unsafe extern "C" fn()>(IDX_CREDITS_ADD_JASK_XBOX_ROWS);
+    let o = original_fn::<unsafe extern "C" fn()>(IDX_CREDITS_ADD_JASK_XBOX_ROWS as u32);
     compare_match_screen_build("credits Jask/Xbox rows", &[(tel32_credits::ROW, tel32_credits::STATE_SIZE)], || o(), || credits_add_jask_xbox_rows());
 }
 
 /// Comparer for `credits_add_research_rows`: side by side over the display list (`compare_match_screen_build`) plus the
 /// credits build state (`tel32_credits`) and the second text buffer.
 pub(crate) unsafe extern "C" fn compare_credits_add_research_rows() {
-    let o = original_fn::<unsafe extern "C" fn()>(IDX_CREDITS_ADD_RESEARCH_ROWS);
+    let o = original_fn::<unsafe extern "C" fn()>(IDX_CREDITS_ADD_RESEARCH_ROWS as u32);
     compare_match_screen_build("credits Research rows", &[(tel32_credits::ROW, tel32_credits::STATE_SIZE), (CREDITS_SECOND_TEXT, 0x100)],
         || o(), || credits_add_research_rows());
 }
@@ -2889,7 +2889,7 @@ pub(crate) unsafe extern "C" fn credits_add_special_thanks_rows() {
     tel34_lang_text(0x9b5294); // "Special Thanks"
     tel34_credits_popup_entry();
     tel34_credits_heading();
-    for (role, name) in [(0x9b527cusize, 0x9b526cusize), (0x9b525c, 0x9b5248), (0x9b5234, 0x9b522c)] {
+    for (role, name) in [(0x9b527cu32, 0x9b526cu32), (0x9b525c, 0x9b5248), (0x9b5234, 0x9b522c)] {
         tel34_lang_text(role);
         tel34_credits_name_and_role(name);
     }
@@ -2924,7 +2924,7 @@ pub(crate) unsafe extern "C" fn credits_add_best_wishes_rows() {
     tel34_credits_section_gap();
     tel34_lang_text(0x9b52ec); // "Best Wishes To"
     tel34_credits_heading();
-    for name in [0x9b52c8usize, 0x9b52b4, 0x9b52a4] {
+    for name in [0x9b52c8u32, 0x9b52b4, 0x9b52a4] {
         tel34_lang_text(0x9b52d8); // "On getting married"
         tel34_credits_name_and_role(name);
     }
@@ -2959,11 +2959,11 @@ pub(crate) unsafe extern "C" fn credits_screen_build() {
     write_u16(CREDITS_POPUP_AREA, popup as u16);
     tel34_credits_list_area(0x15d, 0xaa);
     write_u32(CREDITS_ROW, 0);
-    let section = |address: usize| {
-        let f: unsafe extern "C" fn() = core::mem::transmute(address);
+    let section = |address: u32| {
+        let f: unsafe extern "C" fn() = core::mem::transmute(address as usize);
         f();
     };
-    for address in [0x4e5970usize, 0x4e6a70, 0x4e6dc0, 0x4e92f0, 0x4eb480, 0x4eb110, 0x4eccd0] {
+    for address in [0x4e5970u32, 0x4e6a70, 0x4e6dc0, 0x4e92f0, 0x4eb480, 0x4eb110, 0x4eccd0] {
         section(address);
     }
     write_u16(CREDITS_PAGE, 1);
@@ -2995,8 +2995,8 @@ pub(crate) unsafe extern "C" fn credits_screen_handle_action(raw: u32) -> i32 {
     if tel26_item_id(item) == 100 {
         covered!("tel34_1 credits view");
         let value = tel26_item_value(item);
-        set_screen_param(0, (value & 0xffff) as usize);
-        set_screen_param(2, (value >> 16) as usize);
+        set_screen_param(0, (value & 0xffff) as u32);
+        set_screen_param(2, (value >> 16) as u32);
         return -11;
     }
     let r = exe::menubar_handle_command(raw);
@@ -3008,7 +3008,7 @@ pub(crate) unsafe extern "C" fn credits_screen_handle_action(raw: u32) -> i32 {
 /// Original: `web_sites_screen_open` (0x5134c0, contract_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn web_sites_screen_open() {
     covered!("tel34_1 open web sites");
-    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x513a20usize, 0x49cc10usize, 0, 0usize, 0) != 0 {
+    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x513a20u32, 0x49cc10u32, 0, 0u32, 0) != 0 {
         set_screen_param(0, 0);
         set_screen_param(1, 0);
     }
@@ -3038,8 +3038,8 @@ pub(crate) unsafe extern "C" fn web_sites_add_publisher_rows() {
 /// original). EOF ends; the file is closed.
 /// Original: `web_sites_add_fan_club_links` (0x513750, contract_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn web_sites_add_fan_club_links() {
-    let path = exe::utils_build_file_path(0x9b5348usize, 0x9b5354usize); // "CM3_DATA", "fancluburls.txt"
-    let file = exe::crt_fopen(path, 0x9899fcusize); // "r"
+    let path = exe::utils_build_file_path(0x9b5348u32, 0x9b5354u32); // "CM3_DATA", "fancluburls.txt"
+    let file = exe::crt_fopen(path, 0x9899fcu32); // "r"
     if file == 0 {
         return;
     }
@@ -3049,17 +3049,17 @@ pub(crate) unsafe extern "C" fn web_sites_add_fan_club_links() {
     tel34_credits_title_rows();
     let mut link = [0u8; 0x100];
     let mut rest = [0u8; 0x100];
-    let mut n = 0usize;
-    let push = |buf: &mut [u8; 0x100], n: &mut usize, c: u8| {
-        buf[*n] = c;
+    let mut n = 0u32;
+    let push = |buf: &mut [u8; 0x100], n: &mut u32, c: u8| {
+        buf[*n as usize] = c;
         *n = (*n + 1).min(0xff);
-        buf[*n] = 0;
+        buf[*n as usize] = 0;
     };
     link[0] = 0;
     let mut c = exe::at_9469e0(file);
     while c != -1 {
         push(&mut link, &mut n, c as u8);
-        if n >= 7 && exe::crt_stricmp(link.as_ptr().wrapping_add(n - 7) as usize, 0x9b532cusize) == 0 {
+        if n >= 7 && exe::crt_stricmp(link.as_ptr().wrapping_add((n - 7) as usize) as u32, 0x9b532cu32) == 0 {
             covered!("tel34_1 fan club link");
             n = 0;
             link[0] = 0;
@@ -3068,7 +3068,7 @@ pub(crate) unsafe extern "C" fn web_sites_add_fan_club_links() {
                 push(&mut link, &mut n, c as u8);
                 c = exe::at_9469e0(file);
             }
-            let mut m = 0usize;
+            let mut m = 0u32;
             let mut c = exe::at_9469e0(file);
             while c != -1 && c as u8 != b'\n' {
                 if c as u8 >= 0x20 {
@@ -3077,7 +3077,7 @@ pub(crate) unsafe extern "C" fn web_sites_add_fan_club_links() {
                 c = exe::at_9469e0(file);
             }
             let row = tel34_credits_next_row();
-            tel34_credits_cell(0x82, 0x2f8, row, JOB_COLOUR_3184, link.as_ptr() as usize);
+            tel34_credits_cell(0x82, 0x2f8, row, JOB_COLOUR_3184, link.as_ptr() as u32);
             // the original keeps one index register: the link buffer goes on from the length of the unused rest
             n = m;
         }
@@ -3088,21 +3088,21 @@ pub(crate) unsafe extern "C" fn web_sites_add_fan_club_links() {
 
 /// Comparer for `credits_add_additional_testing_rows`: side by side over the display list and the credits state.
 pub(crate) unsafe extern "C" fn compare_credits_add_additional_testing_rows() {
-    let o = original_fn::<unsafe extern "C" fn()>(IDX_CREDITS_ADD_ADDITIONAL_TESTING_ROWS);
+    let o = original_fn::<unsafe extern "C" fn()>(IDX_CREDITS_ADD_ADDITIONAL_TESTING_ROWS as u32);
     compare_by_display_list_with("Game Credits screen (credits_add_additional_testing_rows)", &[CREDITS_STATE], || o(),
         || credits_add_additional_testing_rows());
 }
 
 /// Comparer for `credits_add_special_thanks_rows`: side by side over the display list and the credits state.
 pub(crate) unsafe extern "C" fn compare_credits_add_special_thanks_rows() {
-    let o = original_fn::<unsafe extern "C" fn()>(IDX_CREDITS_ADD_SPECIAL_THANKS_ROWS);
+    let o = original_fn::<unsafe extern "C" fn()>(IDX_CREDITS_ADD_SPECIAL_THANKS_ROWS as u32);
     compare_by_display_list_with("Game Credits screen (credits_add_special_thanks_rows)", &[CREDITS_STATE], || o(),
         || credits_add_special_thanks_rows());
 }
 
 /// Comparer for `credits_add_best_wishes_rows`: side by side over the display list and the credits state.
 pub(crate) unsafe extern "C" fn compare_credits_add_best_wishes_rows() {
-    let o = original_fn::<unsafe extern "C" fn()>(IDX_CREDITS_ADD_BEST_WISHES_ROWS);
+    let o = original_fn::<unsafe extern "C" fn()>(IDX_CREDITS_ADD_BEST_WISHES_ROWS as u32);
     compare_by_display_list_with("Game Credits screen (credits_add_best_wishes_rows)", &[CREDITS_STATE], || o(),
         || credits_add_best_wishes_rows());
 }
@@ -3110,32 +3110,32 @@ pub(crate) unsafe extern "C" fn compare_credits_add_best_wishes_rows() {
 /// Comparer for `credits_screen_build`: the Game Credits screen side by side over the display list and the credits
 /// state.
 pub(crate) unsafe extern "C" fn compare_credits_screen_build() {
-    let o = original_fn::<unsafe extern "C" fn()>(IDX_CREDITS_SCREEN_BUILD);
+    let o = original_fn::<unsafe extern "C" fn()>(IDX_CREDITS_SCREEN_BUILD as u32);
     compare_by_display_list_with("Game Credits screen (credits_screen_build)", &[CREDITS_STATE], || o(), || credits_screen_build());
 }
 
 /// Comparer for `credits_screen_handle_action`.
 pub(crate) unsafe extern "C" fn compare_credits_screen_handle_action(raw: u32) -> i32 {
     // simplification: the menu bar commands (they open screens) do not run twice; proven in Rust mode
-    original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_CREDITS_SCREEN_HANDLE_ACTION)(raw)
+    original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_CREDITS_SCREEN_HANDLE_ACTION as u32)(raw)
 }
 
 /// Comparer for `web_sites_screen_open`.
 pub(crate) unsafe extern "C" fn compare_web_sites_screen_open() {
     // simplification: opening a screen does not run twice; proven in Rust mode
-    original_fn::<unsafe extern "C" fn()>(IDX_WEB_SITES_SCREEN_OPEN)()
+    original_fn::<unsafe extern "C" fn()>(IDX_WEB_SITES_SCREEN_OPEN as u32)()
 }
 
 /// Comparer for `web_sites_add_publisher_rows`: side by side over the display list and the row state.
 pub(crate) unsafe extern "C" fn compare_web_sites_add_publisher_rows() {
-    let o = original_fn::<unsafe extern "C" fn()>(IDX_WEB_SITES_ADD_PUBLISHER_ROWS);
+    let o = original_fn::<unsafe extern "C" fn()>(IDX_WEB_SITES_ADD_PUBLISHER_ROWS as u32);
     compare_by_display_list_with("Web Sites screen (web_sites_add_publisher_rows)", &[CREDITS_STATE], || o(), || web_sites_add_publisher_rows());
 }
 
 /// Comparer for `web_sites_add_fan_club_links`: side by side over the display list and the row state (the file is
 /// only read, once by each side).
 pub(crate) unsafe extern "C" fn compare_web_sites_add_fan_club_links() {
-    let o = original_fn::<unsafe extern "C" fn()>(IDX_WEB_SITES_ADD_FAN_CLUB_LINKS);
+    let o = original_fn::<unsafe extern "C" fn()>(IDX_WEB_SITES_ADD_FAN_CLUB_LINKS as u32);
     compare_by_display_list_with("Web Sites screen (web_sites_add_fan_club_links)", &[CREDITS_STATE], || o(), || web_sites_add_fan_club_links());
 }
 
@@ -3172,34 +3172,34 @@ pub(crate) unsafe extern "C" fn web_sites_screen_build() {
 
 /// Comparer for `web_sites_screen_build`: the Web Sites screen side by side over the display list and the row state.
 pub(crate) unsafe extern "C" fn compare_web_sites_screen_build() {
-    let o = original_fn::<unsafe extern "C" fn()>(IDX_WEB_SITES_SCREEN_BUILD);
+    let o = original_fn::<unsafe extern "C" fn()>(IDX_WEB_SITES_SCREEN_BUILD as u32);
     compare_by_display_list_with("Web Sites screen (web_sites_screen_build)", &[CREDITS_STATE], || o(), || web_sites_screen_build());
 }
 
 /// The staff record of a staff id (`staff::SIZE` × id into the staff table, in 32 bits like the original).
-pub(crate) unsafe fn tel39_staff(id: u32) -> usize {
-    read_usize(G_STAFF_TABLE).wrapping_add(id.wrapping_mul(staff::SIZE as u32) as usize)
+pub(crate) unsafe fn tel39_staff(id: u32) -> u32 {
+    read_usize(G_STAFF_TABLE).wrapping_add(id.wrapping_mul(staff::SIZE as u32) as u32)
 }
 
 /// The manager's news item `id` into a local NewsItem (`NewsItem::NewsItem(0, 0)`, `News::find_item_by_id`).
-pub(crate) unsafe fn tel39_news_item(manager: usize, id: u32, item: usize) {
+pub(crate) unsafe fn tel39_news_item(manager: u32, id: u32, item: u32) {
     exe::new_newsitem(item, 0, 0);
     exe::news_find_item_by_id(read_usize(G_NEWS), manager, id, item);
 }
 
 /// The shortlist manager (`[transfer manager + 0x856]`).
-pub(crate) unsafe fn cs_shortlist_manager() -> usize {
+pub(crate) unsafe fn cs_shortlist_manager() -> u32 {
     read_usize(read_usize(G_TRANSFER_MANAGER) + transfer_manager_fields::SHORTLIST_MANAGER)
 }
 
 /// `staff_can_take_job(job, staff)` by address (the low byte of `job` is the job).
-pub(crate) unsafe fn cs_can_take_job(job: u32, staff: usize) -> bool {
-    let f: unsafe extern "stdcall" fn(u32, usize) -> u32 = core::mem::transmute(CS_FN_STAFF_CAN_TAKE_JOB);
+pub(crate) unsafe fn cs_can_take_job(job: u32, staff: u32) -> bool {
+    let f: unsafe extern "stdcall" fn(u32, u32) -> u32 = core::mem::transmute(CS_FN_STAFF_CAN_TAKE_JOB as usize);
     f(job, staff) != 0
 }
 
 /// How many of the jobs 0..15 the person can take.
-pub(crate) unsafe fn cs_jobs_open_to(staff: usize) -> i8 {
+pub(crate) unsafe fn cs_jobs_open_to(staff: u32) -> i8 {
     let mut n: i8 = 0;
     for job in 0..16u32 {
         if cs_can_take_job(job, staff) {
@@ -3210,37 +3210,37 @@ pub(crate) unsafe fn cs_jobs_open_to(staff: usize) -> i8 {
 }
 
 /// `get_contract_satisfaction(staff)` of a contract, by address.
-pub(crate) unsafe fn cs_contract_satisfaction(contract: usize, staff: usize) -> u8 {
-    let f: unsafe extern "thiscall" fn(usize, usize) -> u8 = core::mem::transmute(CS_FN_CONTRACT_SATISFACTION);
+pub(crate) unsafe fn cs_contract_satisfaction(contract: u32, staff: u32) -> u8 {
+    let f: unsafe extern "thiscall" fn(u32, u32) -> u8 = core::mem::transmute(CS_FN_CONTRACT_SATISFACTION as usize);
     f(contract, staff)
 }
 
 /// `shortlist_manager_squad_status_allowed(staff, status)` by address.
-pub(crate) unsafe fn cs_status_allowed(staff: usize, status: u32) -> bool {
-    let f: unsafe extern "stdcall" fn(usize, u32) -> u32 = core::mem::transmute(CS_FN_SQUAD_STATUS_ALLOWED);
+pub(crate) unsafe fn cs_status_allowed(staff: u32, status: u32) -> bool {
+    let f: unsafe extern "stdcall" fn(u32, u32) -> u32 = core::mem::transmute(CS_FN_SQUAD_STATUS_ALLOWED as usize);
     f(staff, status) != 0
 }
 
 /// The squad status nibble of a contract (`contract::SQUAD_STATUS` >> 4).
-pub(crate) unsafe fn cs_squad_status(contract: usize) -> u8 {
+pub(crate) unsafe fn cs_squad_status(contract: u32) -> u8 {
     let contract = Contract(contract);
     contract.squad_status() >> 4
 }
 
 /// The contract type of a contract (the low six bits of `contract::CONTRACT_TYPE`).
-pub(crate) unsafe fn cs_contract_type(contract: usize) -> u8 {
+pub(crate) unsafe fn cs_contract_type(contract: u32) -> u8 {
     let contract = Contract(contract);
     contract.contract_type() & 0x3f
 }
 
 /// The current slot's human manager's club (`staff::CLUB_JOB` of the slot manager).
-pub(crate) unsafe fn cs_human_club() -> usize {
+pub(crate) unsafe fn cs_human_club() -> u32 {
     read_usize(tel26_slot_manager().addr() + staff::CLUB_JOB)
 }
 
 /// The value a club would put on a player for the offer screen: 70% of `calc_player_value(staff, club, 1, -1, 0)`,
 /// stepped down once (0 when the person is not a player).
-pub(crate) unsafe fn cs_offer_value(staff: usize, club: usize) -> u32 {
+pub(crate) unsafe fn cs_offer_value(staff: u32, club: u32) -> u32 {
     let staff = Staff(staff);
     if staff.player().addr() == 0 {
         return 0;
@@ -3251,21 +3251,21 @@ pub(crate) unsafe fn cs_offer_value(staff: usize, club: usize) -> u32 {
 
 /// The transfer budget shown on the offer screen: the low dword of `Finance::get_transfer_budget(staff, 0, 0, 1, 0)`
 /// of the club, less `fee`, kept within 0..5,000,000.
-pub(crate) unsafe fn cs_budget(club: usize, staff: usize, fee: i32) -> i32 {
+pub(crate) unsafe fn cs_budget(club: u32, staff: u32, fee: i32) -> i32 {
     let fin = exe::financetable_get_club_finance(read_usize(G_FINANCE_TABLE), club);
-    let b = (exe::finance_get_transfer_budget(fin, staff as u32, 0, 0usize, 1, 0) as i32).wrapping_sub(fee);
+    let b = (exe::finance_get_transfer_budget(fin, staff as u32, 0, 0u32, 1, 0) as i32).wrapping_sub(fee);
     if b < 0 { 0 } else if b > CS_BUDGET_CAP { CS_BUDGET_CAP } else { b }
 }
 
 /// The wage limit of the offer screen for a non-player job: `Finance::get_max_staff_wage(job)`, raised to the
 /// person's current wage (`CONTRACT_MANAGER::get_wage`) when he is already at the club (the contract is looked up
 /// twice, `G_CONTRACT_LOOKUP_RESULT` keeps the last).
-pub(crate) unsafe fn cs_staff_wage_limit(club: usize, staff: usize, job: u32) -> f64 {
+pub(crate) unsafe fn cs_staff_wage_limit(club: u32, staff: u32, job: u32) -> f64 {
     let fin = exe::financetable_get_club_finance(read_usize(G_FINANCE_TABLE), club);
     let mut limit = exe::finance_get_max_staff_wage(fin, job as i8) as f64;
     let c = Contract(exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), staff));
     write_usize(G_CONTRACT_LOOKUP_RESULT, c.addr());
-    if !c.is_null() && club_at((c.club() as i32) as isize).addr() != 0 && contract_club_cached(Staff(staff)) == club {
+    if !c.is_null() && club_at((c.club() as i32) as i32).addr() != 0 && contract_club_cached(Staff(staff)) == club {
         let wage = exe::contract_manager_get_wage(read_usize(G_CONTRACT_MANAGER), staff) as f64;
         if wage > limit {
             limit = wage;
@@ -3280,7 +3280,7 @@ pub(crate) fn cs_player_wage_job(job: i8) -> bool {
 }
 
 /// `strcat(dst, src)`, as the original's inline `repne scasb` / `rep movs`.
-pub(crate) unsafe fn cs_append_text(dst: usize, src: usize) {
+pub(crate) unsafe fn cs_append_text(dst: u32, src: u32) {
     let mut end = dst;
     while read_u8(end) != 0 {
         end += 1;
@@ -3289,18 +3289,18 @@ pub(crate) unsafe fn cs_append_text(dst: usize, src: usize) {
 }
 
 /// The human manager's contract terms being edited (`HUMAN_MANAGER::get_contract_offer(0)`).
-pub(crate) unsafe fn cs_human_terms() -> usize {
-    let f: unsafe extern "thiscall" fn(usize, u32) -> usize = core::mem::transmute(CS_FN_HUMAN_CONTRACT_OFFER);
+pub(crate) unsafe fn cs_human_terms() -> u32 {
+    let f: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(CS_FN_HUMAN_CONTRACT_OFFER as usize);
     f(read_usize(G_HUMAN_MANAGER), 0)
 }
 
 /// `CONTRACT_MANAGER::will_negotiate_offer(terms)`.
-pub(crate) unsafe fn cs_will_negotiate(terms: usize) -> u32 {
-    let f: unsafe extern "thiscall" fn(usize, usize) -> u32 = core::mem::transmute(CS_FN_WILL_NEGOTIATE);
+pub(crate) unsafe fn cs_will_negotiate(terms: u32) -> u32 {
+    let f: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(CS_FN_WILL_NEGOTIATE as usize);
     f(read_usize(G_CONTRACT_MANAGER), terms)
 }
 
-pub(crate) unsafe fn cs_copy_terms(dst: usize, src: usize) {
+pub(crate) unsafe fn cs_copy_terms(dst: u32, src: u32) {
     for k in 0..CS_TERMS_SIZE {
         write_u8(dst + k, read_u8(src + k));
     }
@@ -3308,7 +3308,7 @@ pub(crate) unsafe fn cs_copy_terms(dst: usize, src: usize) {
 
 /// A money value formatted into `dst` (2000 bytes) in `mode`, again in `short` when it takes more than 8 characters
 /// (`Cash::get_display_amount` + `cash_format_money`).
-pub(crate) unsafe fn cs_money_text(dst: usize, value: u32, mode: u32, short: u32) {
+pub(crate) unsafe fn cs_money_text(dst: u32, value: u32, mode: u32, short: u32) {
     let cash = value;
     exe::cash_format_money(dst, 0x7d0, exe::cash_get_display_amount(&cash, mode), mode);
     if c_string_len(dst) > 8 {
@@ -3318,24 +3318,24 @@ pub(crate) unsafe fn cs_money_text(dst: usize, value: u32, mode: u32, short: u32
 
 /// `Cash::set_from_amount_table(index, table, count)` on a cash dword.
 pub(crate) unsafe fn cs_cash_from_table(cash: *mut u32, index: u32, table: *const u32, count: u32) {
-    let f: unsafe extern "thiscall" fn(*mut u32, u32, *const u32, u32) = core::mem::transmute(CS_FN_CASH_FROM_TABLE);
+    let f: unsafe extern "thiscall" fn(*mut u32, u32, *const u32, u32) = core::mem::transmute(CS_FN_CASH_FROM_TABLE as usize);
     f(cash, index, table, count);
 }
 
 /// The text of the current human's display wrapped into `area` (x 0x78..0x302) from `row`, font 3.
-pub(crate) unsafe fn cs_wrapped(t: *mut usize, area: u32, row: &mut i32, colour: u32) {
-    let draw: unsafe extern "thiscall" fn(usize, u32, i32, i32, *mut i32, u32, u32, u32, u32) -> i32 = core::mem::transmute(TS_FN_TEXT_DRAW_WRAPPED);
-    exe::text_set_string(t as usize, TS_TEXT as *const u8);
-    draw(t as usize, area, 0x78, 0x302, row, 3, colour, 0, 0);
+pub(crate) unsafe fn cs_wrapped(t: *mut u32, area: u32, row: &mut i32, colour: u32) {
+    let draw: unsafe extern "thiscall" fn(u32, u32, i32, i32, *mut i32, u32, u32, u32, u32) -> i32 = core::mem::transmute(TS_FN_TEXT_DRAW_WRAPPED as usize);
+    exe::text_set_string(t as u32, TS_TEXT as *const u8);
+    draw(t as u32, area, 0x78, 0x302, row, 3, colour, 0, 0);
 }
 
 /// The clauses tab of the offer contract screen (inline in `contract_screens_build_offer_contract_screen`).
-pub(crate) unsafe fn cs_build_clauses_tab(terms: usize, edited: usize, staff: usize, top: i32, bottom: i32) {
+pub(crate) unsafe fn cs_build_clauses_tab(terms: u32, edited: u32, staff: u32, top: i32, bottom: i32) {
     let terms = Contract(terms);
-    let lang: TsLang = core::mem::transmute(FN_LANGLIB_SPRINTF);
-    let allowed: unsafe extern "C" fn(usize, usize, u32) -> u32 = core::mem::transmute(CS_FN_CLAUSE_ALLOWED);
-    let clause_name: unsafe extern "C" fn(u32, usize) = core::mem::transmute(CS_FN_CLAUSE_NAME);
-    let add_menu_item: unsafe extern "thiscall" fn(usize, u32, usize, u32, u32) = core::mem::transmute(CS_FN_ADD_MENU_ITEM);
+    let lang: TsLang = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
+    let allowed: unsafe extern "C" fn(u32, u32, u32) -> u32 = core::mem::transmute(CS_FN_CLAUSE_ALLOWED as usize);
+    let clause_name: unsafe extern "C" fn(u32, u32) = core::mem::transmute(CS_FN_CLAUSE_NAME as usize);
+    let add_menu_item: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32) = core::mem::transmute(CS_FN_ADD_MENU_ITEM as usize);
     let pale = ts_colour(G_GUI_COLOUR_PALE_GREY);
     let grey = ts_colour(G_GUI_COLOUR_GREY);
     let dark = ts_colour(G_GUI_COLOUR_DARK_BLUE);
@@ -3344,9 +3344,9 @@ pub(crate) unsafe fn cs_build_clauses_tab(terms: usize, edited: usize, staff: us
     let w_values: [u8; 9] = [2, 1, 0xe, 2, 8, 2, 2, 2, 6];
     let mut row: i32 = 0;
     let mut popup: u32 = u32::MAX;
-    let mut text = [0usize; 8];
+    let mut text = [0u32; 8];
     let t = text.as_mut_ptr();
-    exe::new_text(t, 0usize);
+    exe::new_text(t, 0u32);
     let mut any = false;
     let mut cash: u32 = 0;
     let steps = CS_RELEASE_FEE_STEPS;
@@ -3357,16 +3357,16 @@ pub(crate) unsafe fn cs_build_clauses_tab(terms: usize, edited: usize, staff: us
     lang(TS_TEXT, 0x9afe94); // "Offer player the following clauses:-"
     cs_wrapped(t, labels, &mut row, pale);
     row += 2;
-    let terms_club = || club_at(read_i32(terms.addr() + 4) as isize).addr();
+    let terms_club = || club_at(read_i32(terms.addr() + 4) as i32).addr();
     let clause_row = |k: u32, row: &mut i32, any: &mut bool| {
         if read_i32(terms.addr() + 4) == -1 || allowed(staff, terms_club(), k) == 0 {
             return;
         }
-        if read_u8(edited + CS_TERMS_CLAUSES + k as usize) != 0 && asked != 0 {
+        if read_u8(edited + CS_TERMS_CLAUSES + k as u32) != 0 && asked != 0 {
             tel26_area_text([labels, 1, *row as u32, 1, 0, 0xc, 3, marker, 0x989ad8]); // "*"
         }
         clause_name(k, TS_TEXT);
-        if read_u8(terms.addr() + CS_TERMS_CLAUSES + k as usize) == 1 {
+        if read_u8(terms.addr() + CS_TERMS_CLAUSES + k as u32) == 1 {
             tel26_area_button([labels, 2, *row as u32, 1, 0, 1, 3, pale, TS_TEXT as u32, 0x13, k]);
             *any = true;
         } else {
@@ -3405,7 +3405,7 @@ pub(crate) unsafe fn cs_build_clauses_tab(terms: usize, edited: usize, staff: us
         } else {
             tel26_area_text([values, 3, r, 0x30, dark, 0x2c, 3, pale, 0x98ba0c])
         };
-        set_screen_param(0xe, minus as i16 as i32 as usize);
+        set_screen_param(0xe, minus as i16 as i32 as u32);
         cs_money_text(TS_TEXT, fee as u32, 6, 5);
         let item = tel26_area_button([values, 4, r, 1, 0, 0xc, 3, pale, TS_TEXT as u32, 0, 0]);
         popup = exe::screenmanager_add_popup_area(G_SCREEN_MANAGER, item);
@@ -3442,7 +3442,7 @@ pub(crate) unsafe fn cs_build_clauses_tab(terms: usize, edited: usize, staff: us
 
 /// The regions an offer screen build writes beyond the display list: the human's terms, the edited terms and the
 /// contract lookup global.
-pub(crate) unsafe fn cs_offer_regions() -> Vec<(usize, usize)> {
+pub(crate) unsafe fn cs_offer_regions() -> Vec<(u32, u32)> {
     let mut r = vec![(G_CONTRACT_LOOKUP_RESULT, 4)];
     let terms = cs_human_terms();
     if terms != 0 {
@@ -3468,18 +3468,18 @@ pub(crate) unsafe fn cs_fatal(line: u32) -> ! {
 /// A widget of the tab set to a state: flags, text flags, id and value (`set_widget_flags`, `set_widget_text_flags`,
 /// `set_widget_id`, `set_widget_data`).
 pub(crate) unsafe fn cs_widget(item: u32, flags: u32, text_flags: u32, id: u32, data: u32) {
-    exe::screenmanager_set_widget_flags(G_SCREEN_MANAGER, item as usize, flags);
+    exe::screenmanager_set_widget_flags(G_SCREEN_MANAGER, item as u32, flags);
     exe::screenmanager_set_widget_text_flags(G_SCREEN_MANAGER, item, text_flags);
     exe::screenmanager_set_widget_id(G_SCREEN_MANAGER, item, id);
-    exe::screenmanager_set_widget_data(G_SCREEN_MANAGER, item, data as usize);
+    exe::screenmanager_set_widget_data(G_SCREEN_MANAGER, item, data as u32);
 }
 
 /// The most a bonus can be: a tenth of the maximum wage of the edited terms' club for their person
 /// (`get_max_wage(person, -1)`).
-pub(crate) unsafe fn cs_bonus_cap(edited: usize) -> i32 {
+pub(crate) unsafe fn cs_bonus_cap(edited: u32) -> i32 {
     let edited = Contract(edited);
-    let fin = exe::financetable_get_club_finance(read_usize(G_FINANCE_TABLE), club_at((edited.club() as i32) as isize).addr());
-    exe::finance_get_max_wage(fin, staff_at(read_i32(edited.addr()) as isize).addr(), u32::MAX) / 10
+    let fin = exe::financetable_get_club_finance(read_usize(G_FINANCE_TABLE), club_at((edited.club() as i32) as i32).addr());
+    exe::finance_get_max_wage(fin, staff_at(read_i32(edited.addr()) as i32).addr(), u32::MAX) / 10
 }
 
 /// Comparer of a contract tab answer: the steps that change the widgets and redraw (`live_ids`) and the missing terms
@@ -3498,26 +3498,26 @@ pub(crate) unsafe fn cs_compare_tab_answer(name: &str, item: u32, live_ids: &[u1
 }
 
 /// `STAFF_CONTRACT::format_wage_text(buffer, mode, style)` of contract terms.
-pub(crate) unsafe fn cs_format_wage(terms: usize, dst: usize, mode: u32, style: u32) {
-    let f: unsafe extern "thiscall" fn(usize, usize, u32, u32) = core::mem::transmute(CS_FN_FORMAT_WAGE_TEXT);
+pub(crate) unsafe fn cs_format_wage(terms: u32, dst: u32, mode: u32, style: u32) {
+    let f: unsafe extern "thiscall" fn(u32, u32, u32, u32) = core::mem::transmute(CS_FN_FORMAT_WAGE_TEXT as usize);
     f(terms, dst, mode, style);
 }
 
 /// `STAFF_CONTRACT::format_expiry_text(buffer, style)` of contract terms.
-pub(crate) unsafe fn cs_format_expiry(terms: usize, dst: usize, style: u32) {
-    let f: unsafe extern "thiscall" fn(usize, usize, u32) = core::mem::transmute(CS_FN_FORMAT_EXPIRY_TEXT);
+pub(crate) unsafe fn cs_format_expiry(terms: u32, dst: u32, style: u32) {
+    let f: unsafe extern "thiscall" fn(u32, u32, u32) = core::mem::transmute(CS_FN_FORMAT_EXPIRY_TEXT as usize);
     f(terms, dst, style);
 }
 
 /// The short name of a month ("Aug"), by its low byte.
-pub(crate) unsafe fn cs_month_name(month: i8) -> usize {
-    let f: unsafe extern "C" fn(u32) -> usize = core::mem::transmute(CS_FN_SHORT_MONTH_NAME);
+pub(crate) unsafe fn cs_month_name(month: i8) -> u32 {
+    let f: unsafe extern "C" fn(u32) -> u32 = core::mem::transmute(CS_FN_SHORT_MONTH_NAME as usize);
     f(month as u8 as u32)
 }
 
 /// `Cash::set_from_amount_table(index, table, count)` on a cash dword, returning the amount it stores.
 pub(crate) unsafe fn cs_cash_step_from(cash: *mut u32, index: u32, table: *const i32, count: u32) -> u32 {
-    let f: unsafe extern "thiscall" fn(*mut u32, u32, *const i32, u32) -> u32 = core::mem::transmute(CS_FN_CASH_FROM_TABLE);
+    let f: unsafe extern "thiscall" fn(*mut u32, u32, *const i32, u32) -> u32 = core::mem::transmute(CS_FN_CASH_FROM_TABLE as usize);
     f(cash, index, table, count)
 }
 
@@ -3534,7 +3534,7 @@ pub(crate) unsafe fn cs_money_text_200(value: u32, mode: u32, short: u32) {
 /// A widget of the tab set to a state: flags, text flags and id (`set_widget_flags`, `set_widget_text_flags`,
 /// `set_widget_id`).
 pub(crate) unsafe fn cs_widget_state(item: u32, flags: u32, text_flags: u32, id: u32) {
-    exe::screenmanager_set_widget_flags(G_SCREEN_MANAGER, item as usize, flags);
+    exe::screenmanager_set_widget_flags(G_SCREEN_MANAGER, item as u32, flags);
     exe::screenmanager_set_widget_text_flags(G_SCREEN_MANAGER, item, text_flags);
     exe::screenmanager_set_widget_id(G_SCREEN_MANAGER, item, id);
 }
@@ -3554,11 +3554,11 @@ pub(crate) unsafe fn cs_widget_state_by_id(item: u32, flags: u32, text_flags: u3
 /// Status 2: above 7250 reputation + 7500, above 6250 × 0.75 + 5000, above 4750 × 0.5. Status 3: above 7250 × 0.75 +
 /// 5000, above 6250 × 0.5 + 2500, above 4750 × 0.25. Status 5: above 7250 × 0.5, above 6250 × 0.25. Status 4 and the
 /// rest: 0. The result is truncated (`_ftol`) and kept as a word.
-pub(crate) unsafe fn cs_young_wage_threshold(club: usize, status: u8) -> i16 {
+pub(crate) unsafe fn cs_young_wage_threshold(club: u32, status: u8) -> i16 {
     let club = Club(club);
     let r = club.reputation();
     let rep = r as f64;
-    let d = |a: usize| read_f64(a);
+    let d = |a: u32| read_f64(a);
     let v = match status {
         1 if r > 0x1c52 => rep * d(rdata::F64_1_25) + d(rdata::F64_10000),
         1 if r > 0x186a => rep + d(rdata::F64_7500),
@@ -3577,7 +3577,7 @@ pub(crate) unsafe fn cs_young_wage_threshold(club: usize, status: u8) -> i16 {
 }
 
 /// The manager id of a club (`club::MANAGER`), or -1 without one.
-pub(crate) unsafe fn cs_club_manager_id(club: usize) -> u32 {
+pub(crate) unsafe fn cs_club_manager_id(club: u32) -> u32 {
     let club = Club(club);
     let m = club.manager().addr();
     if m != 0 { read_u32(m) } else { u32::MAX }
@@ -3598,8 +3598,8 @@ pub(crate) unsafe fn tel26_copy_text(dst: *mut u8, src: *const u8) {
 
 /// `ScreenManager::add_area_button` (0x8040a0): area, column, row, five style fields, colour, text, id, value.
 pub(crate) unsafe fn tel26_area_button(f: [u32; 11]) -> u32 {
-    type AreaButton = unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32;
-    let g: AreaButton = core::mem::transmute(FN_SCREENMANAGER_ADD_AREA_BUTTON);
+    type AreaButton = unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32;
+    let g: AreaButton = core::mem::transmute(FN_SCREENMANAGER_ADD_AREA_BUTTON as usize);
     g(G_SCREEN_MANAGER, f[0], f[1], f[2], f[3], f[4], f[5], f[6], f[7], f[8], f[9], f[10])
 }
 
@@ -3608,7 +3608,7 @@ pub(crate) unsafe fn tel26_area_button(f: [u32; 11]) -> u32 {
 /// parameter-0 person (the manager) has loyalty under 6 and professionalism under 10; otherwise only when
 /// random(loyalty × 20 + morale + 50) comes out under random((75 − temperament − professionalism) × 5), those three
 /// read from the same parameter-0 person (the original reads the manager's, not the player's).
-pub(crate) unsafe fn request_refused_answer(manager: usize, contract: usize) {
+pub(crate) unsafe fn request_refused_answer(manager: u32, contract: u32) {
     let contract = Contract(contract);
     let manager = Staff(manager);
     let morale = contract.morale();
@@ -3622,18 +3622,18 @@ pub(crate) unsafe fn request_refused_answer(manager: usize, contract: usize) {
     };
     if withdraw {
         covered!("tel31_3 request withdrawn");
-        let flags: unsafe extern "thiscall" fn(usize, u32, u32) -> u32 = core::mem::transmute(FN_STAFF_CONTRACT_APPLY_EVENT_FLAGS);
+        let flags: unsafe extern "thiscall" fn(u32, u32, u32) -> u32 = core::mem::transmute(FN_STAFF_CONTRACT_APPLY_EVENT_FLAGS as usize);
         flags(contract.addr(), 0x10000, 0);
     }
 }
 
 /// The club of a person's contract, as `CONTRACT_MANAGER::get_contract` leaves it in `G_CONTRACT_LOOKUP_RESULT`:
 /// none or a type-5 contract gives no club.
-pub(crate) unsafe fn contract_club_of(person: usize) -> usize {
+pub(crate) unsafe fn contract_club_of(person: u32) -> u32 {
     let c = Contract(exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), person));
     write_usize(G_CONTRACT_LOOKUP_RESULT, c.addr());
     if !c.is_null() && c.contract_type() & 0x3f != 5 {
-        club_at((c.club() as i32) as isize).0
+        club_at((c.club() as i32) as i32).0
     } else {
         0
     }
@@ -3666,7 +3666,7 @@ pub(crate) unsafe fn tel32_heading() {
     let c31aa = job_colour(JOB_COLOUR_31AA);
     let heading_area = read_u16(tel32_credits::HEADING_AREA) as u32;
     let text = JOB_TEXT as u32;
-    if read_u32(tel32_credits::ITEM) as usize == get_screen_param(0) && shown {
+    if read_u32(tel32_credits::ITEM) as u32 == get_screen_param(0) && shown {
         covered!("tel32_1 the selected heading");
         tel32_item([0x2002, 0, 0, 0, 0, 0, 0, 0x10, c31aa, bdec, 1, 1, bdea, text, 0, 0, 0, heading_area]);
     } else {
@@ -3676,10 +3676,10 @@ pub(crate) unsafe fn tel32_heading() {
     if shown {
         // the original passes the whole dword at 0xae1870 here; Guio::init keeps the word
         let area = read_u32(tel32_credits::AREA);
-        let x2 = (exe::font_text_width(3usize, JOB_TEXT as *const u8) as u32).wrapping_add(0x82);
+        let x2 = (exe::font_text_width(3u32, JOB_TEXT as *const u8) as u32).wrapping_add(0x82);
         let i = tel32_next_item();
         tel32_item([1, 0x82, 0, x2, 0, 0, i, 1, 0, 0, 1, 3, bdec, text, 0, 0, 0, area]);
-        let x2 = (exe::font_text_width(3usize, JOB_TEXT as *const u8) as u32).wrapping_add(0x82);
+        let x2 = (exe::font_text_width(3u32, JOB_TEXT as *const u8) as u32).wrapping_add(0x82);
         let i = tel32_next_item();
         tel32_item([1, 0x82, 0, x2, 0, 0, i, 0xc400, bdec, 0, 0, 0, 0, 0, 0, 0, 0, area]);
     }
@@ -3701,7 +3701,7 @@ pub(crate) unsafe fn tel32_role_row(name: u32) {
 
 /// A role row whose role is translated (`langlib_sprintf` of the role text, no arguments).
 pub(crate) unsafe fn tel32_translated_role_row(role: u32, name: u32) {
-    comp_lang_format()(JOB_TEXT, role as usize);
+    comp_lang_format()(JOB_TEXT, role as u32);
     tel32_role_row(name);
 }
 
@@ -3757,19 +3757,19 @@ pub(crate) unsafe fn credits_text_row(name: u32, role: u32) {
 }
 
 /// The text buffer of the screens formatted from `format` translated to the game's language.
-pub(crate) unsafe fn tel34_lang_text(format: usize) {
-    let f: Tel34FormatFn = core::mem::transmute(FN_LANGLIB_SPRINTF);
+pub(crate) unsafe fn tel34_lang_text(format: u32) {
+    let f: Tel34FormatFn = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     f(JOB_TEXT, format);
 }
 
 /// The text buffer of the screens formatted from `format` as it is (not translated).
-pub(crate) unsafe fn tel34_crt_text(format: usize) {
-    let f: Tel34FormatFn = core::mem::transmute(FN_CRT_SPRINTF);
+pub(crate) unsafe fn tel34_crt_text(format: u32) {
+    let f: Tel34FormatFn = core::mem::transmute(FN_CRT_SPRINTF as usize);
     f(JOB_TEXT, format);
 }
 
 /// Copies a C string into the screens' text buffer (the original's inline `strcpy`).
-pub(crate) unsafe fn tel34_copy_to_text(src: usize) {
+pub(crate) unsafe fn tel34_copy_to_text(src: u32) {
     tel26_copy_text(JOB_TEXT as *mut u8, src as *const u8);
 }
 
@@ -3782,7 +3782,7 @@ pub(crate) unsafe fn tel34_credits_next_row() -> u32 {
 
 /// A text row cell of the list: `Display::add_item` of kind 1 from x1 to x2 at `row`, flags 1, font 3, the colour
 /// word at `colour` and the text, in the list area.
-pub(crate) unsafe fn tel34_credits_cell(x1: u32, x2: u32, row: u32, colour: usize, text: usize) {
+pub(crate) unsafe fn tel34_credits_cell(x1: u32, x2: u32, row: u32, colour: u32, text: u32) {
     tel26_add_item(current_human_display(), [1, x1, 0, x2, 0, 0, row, 1, 0, 0, 1, 3, job_colour(colour), text as u32, 0, 0, 0,
         read_u16(CREDITS_AREA) as u32]);
 }
@@ -3797,10 +3797,10 @@ pub(crate) unsafe fn tel34_credits_blank_row() {
 /// 0x82 in the heading colour [0xaebdec], and under it a line item (flags 0xc400) as wide; the row counter moves on
 /// by two.
 pub(crate) unsafe fn tel34_credits_title_rows() {
-    let width = exe::font_text_width(3usize, JOB_TEXT as *const u8) as u32;
+    let width = exe::font_text_width(3u32, JOB_TEXT as *const u8) as u32;
     let row = tel34_credits_next_row();
     tel34_credits_cell(0x82, width.wrapping_add(0x82), row, JOB_COLOUR_BDEC, JOB_TEXT);
-    let width = exe::font_text_width(3usize, JOB_TEXT as *const u8) as u32;
+    let width = exe::font_text_width(3u32, JOB_TEXT as *const u8) as u32;
     let row = tel34_credits_next_row();
     tel26_add_item(current_human_display(), [1, 0x82, 0, width.wrapping_add(0x82), 0, 0, row, 0xc400, job_colour(JOB_COLOUR_BDEC),
         0, 0, 0, 0, 0, 0, 0, 0, read_u16(CREDITS_AREA) as u32]);
@@ -3841,7 +3841,7 @@ pub(crate) unsafe fn tel34_credits_heading() {
 /// (0x1c2..0x2f8, the row counter moving on), and the column flips. Then, for any name but the last, the line counter
 /// moves on when the flag is back on the left column; after the last one an unpaired left name closes its row (the
 /// row counter moves on) and the line counter moves on.
-pub(crate) unsafe fn tel34_credits_column_name(name: usize, last: bool) {
+pub(crate) unsafe fn tel34_credits_column_name(name: u32, last: bool) {
     if tel34_credits_on_page() {
         if read_u32(CREDITS_RIGHT_COLUMN) == 0 {
             tel34_credits_cell(0x82, 0x1b8, read_u32(CREDITS_ROW), JOB_COLOUR_3184, name);
@@ -3867,7 +3867,7 @@ pub(crate) unsafe fn tel34_credits_column_name(name: usize, last: bool) {
 /// A name and its role (the role already in the text buffer): the line counter moves on and, on the page shown, the
 /// name on the left (0x82..0x1b8) and the role on the right (0x1c2..0x2f8, in the role colour [0xaebdde]); the row
 /// counter moves on.
-pub(crate) unsafe fn tel34_credits_name_and_role(name: usize) {
+pub(crate) unsafe fn tel34_credits_name_and_role(name: u32) {
     tel34_credits_line_add(1);
     if tel34_credits_on_page() {
         tel34_credits_cell(0x82, 0x1b8, read_u32(CREDITS_ROW), JOB_COLOUR_3184, name);
@@ -3878,7 +3878,7 @@ pub(crate) unsafe fn tel34_credits_name_and_role(name: usize) {
 
 /// A text by the game's language (`langlib_get_language`): 2 French, 4 Italian, 5 Spanish, 6 Danish, 9 Portuguese,
 /// 10 Swedish, any other English (the original's jump table over language − 2).
-pub(crate) unsafe fn tel34_by_language(english: usize, french: usize, italian: usize, spanish: usize, danish: usize, portuguese: usize, swedish: usize) -> usize {
+pub(crate) unsafe fn tel34_by_language(english: u32, french: u32, italian: u32, spanish: u32, danish: u32, portuguese: u32, swedish: u32) -> u32 {
     match exe::langlib_get_language() {
         2 => french,
         4 => italian,
@@ -3902,7 +3902,7 @@ pub(crate) unsafe fn tel34_credits_list_area(height: i32, y1: u32) {
 /// The screen title of the credits and web sites screens: the game title (`get_game_title` 0x839570) in the heading
 /// colours 0 and 1 (`get_heading_colour`).
 pub(crate) unsafe fn tel34_game_title() {
-    let title: unsafe extern "C" fn() -> usize = core::mem::transmute(FN_GET_GAME_TITLE);
+    let title: unsafe extern "C" fn() -> u32 = core::mem::transmute(FN_GET_GAME_TITLE as usize);
     let text = title();
     let second = exe::get_heading_colour(1) as u32;
     let first = exe::get_heading_colour(0) as u32;
@@ -3917,12 +3917,12 @@ pub(crate) unsafe fn tel34_credits_list_done() {
     if area != -1 {
         exe::area_set_scroll_row(display_area_at(current_human_display(), area), selected);
     }
-    set_screen_param(1, area as isize as usize);
+    set_screen_param(1, area as i32 as u32);
 }
 
 /// A web site row (its label already in the text buffer): the address across the list (0x82..0x2f8) and the label
 /// on the right (0x1c2..0x2f8, in the role colour); the row counter moves on.
-pub(crate) unsafe fn tel34_web_site_row(address: usize) {
+pub(crate) unsafe fn tel34_web_site_row(address: u32) {
     tel34_credits_cell(0x82, 0x2f8, read_u32(CREDITS_ROW), JOB_COLOUR_3184, address);
     let row = tel34_credits_next_row();
     tel34_credits_cell(0x1c2, 0x2f8, row, CREDITS_ROLE_COLOUR, JOB_TEXT);
@@ -3930,14 +3930,14 @@ pub(crate) unsafe fn tel34_web_site_row(address: usize) {
 
 /// A cash amount stepped down once in mode 4 (`Cash::step_down`).
 pub(crate) unsafe fn cs_step_down(amount: i32) -> u32 {
-    let f: unsafe extern "thiscall" fn(*mut i32, u32) -> u32 = core::mem::transmute(CS_FN_CASH_STEP_DOWN);
+    let f: unsafe extern "thiscall" fn(*mut i32, u32) -> u32 = core::mem::transmute(CS_FN_CASH_STEP_DOWN as usize);
     let mut cash = amount;
     f(&mut cash, 4)
 }
 
 /// `Cash::format_display_amount` of a cash dword into `TS_TEXT` (2000 bytes).
 pub(crate) unsafe fn cs_cash_display(cash: *mut u32, mode: u32) {
-    let f: unsafe extern "thiscall" fn(*mut u32, usize, u32, u32) = core::mem::transmute(CS_FN_CASH_FORMAT_DISPLAY);
+    let f: unsafe extern "thiscall" fn(*mut u32, u32, u32, u32) = core::mem::transmute(CS_FN_CASH_FORMAT_DISPLAY as usize);
     f(cash, TS_TEXT, 0x7d0, mode);
 }
 
@@ -3993,180 +3993,180 @@ pub(crate) unsafe fn tel32_area() -> u32 {
 pub(crate) const NEWS_TYPE_OFFER_ACCEPTED: u32 = 0xfa4;
 
 /// contract_screens.cpp's path, for the assert box.
-pub(crate) const CS_CPP: usize = 0x9afc8c;
+pub(crate) const CS_CPP: u32 = 0x9afc8c;
 
 /// `CONTRACT_MANAGER::get_offer_job(staff)` (0x4d44e0, thiscall on the contract manager): the job the club would offer.
-pub(crate) const CS_FN_GET_OFFER_JOB: usize = 0x4d44e0;
+pub(crate) const CS_FN_GET_OFFER_JOB: u32 = 0x4d44e0;
 
 /// `CONTRACT_MANAGER::find_talks_record(staff, manager, club)` (0x4ca2a0, thiscall): the talks record, or 0.
-pub(crate) const CS_FN_FIND_TALKS_RECORD: usize = 0x4ca2a0;
+pub(crate) const CS_FN_FIND_TALKS_RECORD: u32 = 0x4ca2a0;
 
 /// `CONTRACT_MANAGER::add_talks_record(staff, manager, club, role)` (0x4c9f60, thiscall).
-pub(crate) const CS_FN_ADD_TALKS_RECORD: usize = 0x4c9f60;
+pub(crate) const CS_FN_ADD_TALKS_RECORD: u32 = 0x4c9f60;
 
 /// `staff_can_take_job(job, staff)` (0x4cb990, stdcall; called with the contract manager in ecx).
-pub(crate) const CS_FN_STAFF_CAN_TAKE_JOB: usize = 0x4cb990;
+pub(crate) const CS_FN_STAFF_CAN_TAKE_JOB: u32 = 0x4cb990;
 
 /// `get_contract_satisfaction(staff)` (0x866620, thiscall on the contract).
-pub(crate) const CS_FN_CONTRACT_SATISFACTION: usize = 0x866620;
+pub(crate) const CS_FN_CONTRACT_SATISFACTION: u32 = 0x866620;
 
 /// `shortlist_manager_squad_status_allowed(staff, status)` (0x84b4d0, stdcall; the shortlist manager in ecx).
-pub(crate) const CS_FN_SQUAD_STATUS_ALLOWED: usize = 0x84b4d0;
+pub(crate) const CS_FN_SQUAD_STATUS_ALLOWED: u32 = 0x84b4d0;
 
 /// `shortlist_manager_squad_status_text(status, buffer, size)` (0x84b330, thiscall on the shortlist manager).
-pub(crate) const CS_FN_SQUAD_STATUS_TEXT: usize = 0x84b330;
+pub(crate) const CS_FN_SQUAD_STATUS_TEXT: u32 = 0x84b330;
 
 /// `shortlist_manager_max_fee_for_player_status(club, staff, status)` (0x84b1f0, thiscall on the shortlist manager).
-pub(crate) const CS_FN_MAX_FEE_FOR_STATUS: usize = 0x84b1f0;
+pub(crate) const CS_FN_MAX_FEE_FOR_STATUS: u32 = 0x84b1f0;
 
 /// `contract_manager_lowest_wage_demand(staff, club)` (0x4ce450, thiscall on the contract manager).
-pub(crate) const CS_FN_LOWEST_WAGE_DEMAND: usize = 0x4ce450;
+pub(crate) const CS_FN_LOWEST_WAGE_DEMAND: u32 = 0x4ce450;
 
 /// `Cash::step_down(mode)` (0x43f580, thiscall on a cash dword, ret 4): rounds the amount down a step, stores it and
 /// returns it.
-pub(crate) const CS_FN_CASH_STEP_DOWN: usize = 0x43f580;
+pub(crate) const CS_FN_CASH_STEP_DOWN: u32 = 0x43f580;
 
 /// `HUMAN_MANAGER::get_contract_offer(k)` (0x5fd930, thiscall on the human manager): the human's offer being edited.
-pub(crate) const CS_FN_HUMAN_CONTRACT_OFFER: usize = 0x5fd930;
+pub(crate) const CS_FN_HUMAN_CONTRACT_OFFER: u32 = 0x5fd930;
 
 /// The no-op destructor of the edited offer (0x5a53c0, thiscall).
-pub(crate) const CS_FN_OFFER_NOOP_DESTRUCTOR: usize = 0x5a53c0;
+pub(crate) const CS_FN_OFFER_NOOP_DESTRUCTOR: u32 = 0x5a53c0;
 
 /// The screens of the set role and offer contract flows (build, input and exit functions).
-pub(crate) const CS_BUILD_SET_ROLE: usize = 0x4dd6c0;
+pub(crate) const CS_BUILD_SET_ROLE: u32 = 0x4dd6c0;
 
-pub(crate) const CS_HANDLE_SET_ROLE: usize = 0x4ddf20;
+pub(crate) const CS_HANDLE_SET_ROLE: u32 = 0x4ddf20;
 
-pub(crate) const CS_BUILD_OFFER: usize = 0x4deac0;
+pub(crate) const CS_BUILD_OFFER: u32 = 0x4deac0;
 
-pub(crate) const CS_HANDLE_OFFER: usize = 0x4e01e0;
+pub(crate) const CS_HANDLE_OFFER: u32 = 0x4e01e0;
 
-pub(crate) const CS_CLOSE_OFFER: usize = 0x4e06a0;
+pub(crate) const CS_CLOSE_OFFER: u32 = 0x4e06a0;
 
-pub(crate) const CS_BUILD_STAFF_OFFER: usize = 0x4e4820;
+pub(crate) const CS_BUILD_STAFF_OFFER: u32 = 0x4e4820;
 
-pub(crate) const CS_HANDLE_STAFF_OFFER: usize = 0x4e4ea0;
+pub(crate) const CS_HANDLE_STAFF_OFFER: u32 = 0x4e4ea0;
 
 /// The two openers of the offer contract screen (cdecl), by address (they are hooked).
-pub(crate) const CS_FN_OPEN_OFFER: usize = 0x4de1f0;
+pub(crate) const CS_FN_OPEN_OFFER: u32 = 0x4de1f0;
 
-pub(crate) const CS_FN_OPEN_OFFER_FOR_TRANSFER: usize = 0x4de5d0;
+pub(crate) const CS_FN_OPEN_OFFER_FOR_TRANSFER: u32 = 0x4de5d0;
 
 /// `transfer_screens_open_offer_changed_screen(offer, serial)` (0x8f2470, cdecl).
-pub(crate) const CS_FN_OPEN_OFFER_CHANGED: usize = 0x8f2470;
+pub(crate) const CS_FN_OPEN_OFFER_CHANGED: u32 = 0x8f2470;
 
 /// The most a transfer budget shown on the offer screen can be (5,000,000).
 pub(crate) const CS_BUDGET_CAP: i32 = 5_000_000;
 
 /// The size of the contract terms the offer screen edits (`STAFF_CONTRACT`, 0x50 bytes).
-pub(crate) const CS_TERMS_SIZE: usize = 0x50;
+pub(crate) const CS_TERMS_SIZE: u32 = 0x50;
 
 /// `STAFF_CONTRACT`'s bonus amounts (goal, assist, clean sheet: three dwords from +0x10) and its release clause flags
 /// (five bytes from +0x1c; index 1 is the minimum fee clause, 4 the manager job clause).
-pub(crate) const CS_TERMS_BONUSES: usize = 0x10;
+pub(crate) const CS_TERMS_BONUSES: u32 = 0x10;
 
-pub(crate) const CS_TERMS_CLAUSES: usize = 0x1c;
+pub(crate) const CS_TERMS_CLAUSES: u32 = 0x1c;
 
 /// The amount of the terms capped to the transfer budget of param 0x15 (`STAFF_CONTRACT` +8) [inference: the fee
 /// part of the terms].
-pub(crate) const CS_TERMS_FEE: usize = 0x8;
+pub(crate) const CS_TERMS_FEE: u32 = 0x8;
 
 /// The job a contract offer is for (byte +0x61 of a CONTRACT_MANAGER offer).
-pub(crate) const CS_OFFER_JOB: usize = 0x61;
+pub(crate) const CS_OFFER_JOB: u32 = 0x61;
 
 /// The fees of the release fee popup (9 steps) and the base of the bonus popups.
 pub(crate) const CS_RELEASE_FEE_STEPS: [u32; 9] = [0, 100_000, 250_000, 500_000, 1_000_000, 2_500_000, 5_000_000, 10_000_000, 15_000_000];
 
 /// `CONTRACT_MANAGER::will_negotiate_offer(terms)` (0x4d4660, thiscall ret 4): whether the person asked for terms.
-pub(crate) const CS_FN_WILL_NEGOTIATE: usize = 0x4d4660;
+pub(crate) const CS_FN_WILL_NEGOTIATE: u32 = 0x4d4660;
 
 /// `CONTRACT_MANAGER::prefill_offer_from_pending(terms)` (0x4d4830, thiscall ret 4).
-pub(crate) const CS_FN_PREFILL_OFFER: usize = 0x4d4830;
+pub(crate) const CS_FN_PREFILL_OFFER: u32 = 0x4d4830;
 
 /// `staff_contract_is_clause_allowed(staff, club, clause)` (0x867ad0, cdecl).
-pub(crate) const CS_FN_CLAUSE_ALLOWED: usize = 0x867ad0;
+pub(crate) const CS_FN_CLAUSE_ALLOWED: u32 = 0x867ad0;
 
 /// `staff_contract_get_release_clause_name(clause, buffer)` (0x867a00, cdecl).
-pub(crate) const CS_FN_CLAUSE_NAME: usize = 0x867a00;
+pub(crate) const CS_FN_CLAUSE_NAME: u32 = 0x867a00;
 
 /// `staff_contract_is_bonus_type_allowed(staff, kind)` (0x867aa0, cdecl).
-pub(crate) const CS_FN_BONUS_ALLOWED: usize = 0x867aa0;
+pub(crate) const CS_FN_BONUS_ALLOWED: u32 = 0x867aa0;
 
 /// `staff_contract_get_bonus_type_name(kind, buffer)` (0x8679a0, cdecl).
-pub(crate) const CS_FN_BONUS_NAME: usize = 0x8679a0;
+pub(crate) const CS_FN_BONUS_NAME: u32 = 0x8679a0;
 
 /// `Cash::format_display_amount(buffer, size, mode)` (0x450aa0, thiscall on a cash dword, ret 0xc).
-pub(crate) const CS_FN_CASH_FORMAT_DISPLAY: usize = 0x450aa0;
+pub(crate) const CS_FN_CASH_FORMAT_DISPLAY: u32 = 0x450aa0;
 
 /// `Cash::set_from_amount_table(index, table, count)` (0x43f720, thiscall on a cash dword, ret 0xc).
-pub(crate) const CS_FN_CASH_FROM_TABLE: usize = 0x43f720;
+pub(crate) const CS_FN_CASH_FROM_TABLE: u32 = 0x43f720;
 
 /// `ScreenManager::add_menu_item(area, text, id, value)` (0x415640, thiscall, ret 0x10).
-pub(crate) const CS_FN_ADD_MENU_ITEM: usize = 0x415640;
+pub(crate) const CS_FN_ADD_MENU_ITEM: u32 = 0x415640;
 
 /// The three tab answers of the offer screen (cdecl(item) -> int), the tab builders (cdecl) and the other screens it
 /// opens, by address.
-pub(crate) const CS_FN_BASIC_TERMS_ACTION: usize = 0x4e2280;
+pub(crate) const CS_FN_BASIC_TERMS_ACTION: u32 = 0x4e2280;
 
-pub(crate) const CS_FN_BONUSES_ACTION: usize = 0x4e39c0;
+pub(crate) const CS_FN_BONUSES_ACTION: u32 = 0x4e39c0;
 
-pub(crate) const CS_FN_CLAUSES_ACTION: usize = 0x4e4160;
+pub(crate) const CS_FN_CLAUSES_ACTION: u32 = 0x4e4160;
 
-pub(crate) const CS_FN_BUILD_BASIC_TERMS_TAB: usize = 0x4e06e0;
+pub(crate) const CS_FN_BUILD_BASIC_TERMS_TAB: u32 = 0x4e06e0;
 
-pub(crate) const CS_FN_BUILD_BONUSES_TAB: usize = 0x4e30f0;
+pub(crate) const CS_FN_BUILD_BONUSES_TAB: u32 = 0x4e30f0;
 
-pub(crate) const CS_FN_OPEN_STAFF_OFFER: usize = 0x4e4730;
+pub(crate) const CS_FN_OPEN_STAFF_OFFER: u32 = 0x4e4730;
 
-pub(crate) const CS_FN_RULES_SCREEN: usize = 0x77b700;
+pub(crate) const CS_FN_RULES_SCREEN: u32 = 0x77b700;
 
-pub(crate) const CS_FN_REMOVE_EXCHANGE_PLAYER: usize = 0x8f2870;
+pub(crate) const CS_FN_REMOVE_EXCHANGE_PLAYER: u32 = 0x8f2870;
 
-pub(crate) const CS_FN_BID_CONFIRM: usize = 0x8ef1e0;
+pub(crate) const CS_FN_BID_CONFIRM: u32 = 0x8ef1e0;
 
 /// The qsort comparers that order a club's squad for the squad popup.
-pub(crate) const CS_SORT_BY_APPEARANCES: usize = 0x4e5850;
+pub(crate) const CS_SORT_BY_APPEARANCES: u32 = 0x4e5850;
 
-pub(crate) const CS_SORT_BY_SURNAME: usize = 0x53ff60;
+pub(crate) const CS_SORT_BY_SURNAME: u32 = 0x53ff60;
 
 /// `STAFF_CONTRACT::set_bonus(kind, amount)`, `remove_bonus(kind)`, `add_release_clause(clause)` and
 /// `remove_release_clause(clause)` (0x85f7d0, 0x85f7f0, 0x85f7a0, 0x85f7e0; thiscall on the terms).
-pub(crate) const CS_FN_SET_BONUS: usize = 0x85f7d0;
+pub(crate) const CS_FN_SET_BONUS: u32 = 0x85f7d0;
 
-pub(crate) const CS_FN_REMOVE_BONUS: usize = 0x85f7f0;
+pub(crate) const CS_FN_REMOVE_BONUS: u32 = 0x85f7f0;
 
-pub(crate) const CS_FN_ADD_RELEASE_CLAUSE: usize = 0x85f7a0;
+pub(crate) const CS_FN_ADD_RELEASE_CLAUSE: u32 = 0x85f7a0;
 
-pub(crate) const CS_FN_REMOVE_RELEASE_CLAUSE: usize = 0x85f7e0;
+pub(crate) const CS_FN_REMOVE_RELEASE_CLAUSE: u32 = 0x85f7e0;
 
 /// The most a release fee can be raised to with "+" (below 50,000,000).
 pub(crate) const CS_RELEASE_FEE_TOP: i32 = 50_000_000;
 
 /// `STAFF_CONTRACT::format_wage_text(buffer, mode, style)` (0x85e750, thiscall on the terms, ret 0xc).
-pub(crate) const CS_FN_FORMAT_WAGE_TEXT: usize = 0x85e750;
+pub(crate) const CS_FN_FORMAT_WAGE_TEXT: u32 = 0x85e750;
 
 /// `STAFF_CONTRACT::format_expiry_text(buffer, style)` (0x85fa30, thiscall on the terms, ret 8).
-pub(crate) const CS_FN_FORMAT_EXPIRY_TEXT: usize = 0x85fa30;
+pub(crate) const CS_FN_FORMAT_EXPIRY_TEXT: u32 = 0x85fa30;
 
 /// `STAFF_CONTRACT::increase_wage_step()` and `decrease_wage_step()` (0x867b70, 0x867c50, thiscall on the terms, ret 0).
-pub(crate) const CS_FN_INCREASE_WAGE_STEP: usize = 0x867b70;
+pub(crate) const CS_FN_INCREASE_WAGE_STEP: u32 = 0x867b70;
 
-pub(crate) const CS_FN_DECREASE_WAGE_STEP: usize = 0x867c50;
+pub(crate) const CS_FN_DECREASE_WAGE_STEP: u32 = 0x867c50;
 
 /// `transfer_manager_build_refusal_reasons_text(club, his club, manager, his manager, x, interest, buffer)` (0x8e4ae0,
 /// thiscall on the transfer manager, ret 0x20; the interest a double): whether there are reasons, written to `buffer`.
-pub(crate) const CS_FN_REFUSAL_REASONS: usize = 0x8e4ae0;
+pub(crate) const CS_FN_REFUSAL_REASONS: u32 = 0x8e4ae0;
 
 /// `Date::get_short_date_string(buffer, size, flags)` (0x54a650, thiscall on the date, ret 0xc).
-pub(crate) const CS_FN_SHORT_DATE: usize = 0x54a650;
+pub(crate) const CS_FN_SHORT_DATE: u32 = 0x54a650;
 
 /// `date_get_short_month_name(month)` (0x54d210, cdecl; only the low byte of the month is read): "Jan".."Dec".
-pub(crate) const CS_FN_SHORT_MONTH_NAME: usize = 0x54d210;
+pub(crate) const CS_FN_SHORT_MONTH_NAME: u32 = 0x54d210;
 
 /// The doubles 2500.0 and the float 0.001 of the basic terms tab.
-pub(crate) const CS_F64_2500: usize = 0x9690b0;
+pub(crate) const CS_F64_2500: u32 = 0x9690b0;
 
-pub(crate) const CS_F32_0_001: usize = 0x9690c0;
+pub(crate) const CS_F32_0_001: u32 = 0x9690c0;
 
 /// The answers of the basic terms tab that only change the human's terms or the screen params (the wage and fee
 /// back to the request, a popup step, the expiry back to the request, the public offer, the job, part time, the
@@ -4177,10 +4177,10 @@ pub(crate) const CS_BASIC_PARAM_ANSWERS: [u16; 10] = [6, 7, 8, 0xb, 0x16, 0x19, 
 pub(crate) type ContractScreenFn = unsafe extern "C" fn();
 
 /// `background_set_staff_picture` (0x41c790, cdecl(person, 0, 0)).
-pub(crate) type StaffPictureFn = unsafe extern "C" fn(usize, u32, u32);
+pub(crate) type StaffPictureFn = unsafe extern "C" fn(u32, u32, u32);
 
 /// `News::set_item_slot` (0x786d30, thiscall(news, manager, id, slot, value, copy) ret 0x14).
-pub(crate) type NewsSlotFn = unsafe extern "thiscall" fn(usize, usize, u32, i32, u32, usize) -> u32;
+pub(crate) type NewsSlotFn = unsafe extern "thiscall" fn(u32, u32, u32, i32, u32, u32) -> u32;
 
 /// The widget ids of the transfer request screen and of the terminate contract screen.
 pub(crate) const REQUEST_YES: u16 = 0x20;
@@ -4203,7 +4203,7 @@ pub(crate) const OFFER_BACK: u16 = 0x15;
 pub(crate) struct StaffOfferLocal(pub(crate) [u8; 0x44]);
 
 /// The colour word of the role column (0xaebdde).
-pub(crate) const TEL32_COLOUR_BDDE: usize = 0xaebdde;
+pub(crate) const TEL32_COLOUR_BDDE: u32 = 0xaebdde;
 
 /// The empty text of the exe (0xad9c64).
 pub(crate) const TEL32_NO_TEXT: u32 = 0xad9c64;
@@ -4997,12 +4997,12 @@ pub(crate) const ADDITIONAL_RESEARCH_NAMES: [u32; 698] = [
 ];
 
 /// The credits screen's build and input functions (`credits_screen_build`, `credits_screen_input`).
-pub(crate) const CREDITS_SCREEN_BUILD: usize = 0x513180;
+pub(crate) const CREDITS_SCREEN_BUILD: u32 = 0x513180;
 
-pub(crate) const CREDITS_SCREEN_INPUT: usize = 0x5133c0;
+pub(crate) const CREDITS_SCREEN_INPUT: u32 = 0x5133c0;
 
 /// The second text buffer of the screens (a name or a role translated apart from `JOB_TEXT`) [inference].
-pub(crate) const CREDITS_SECOND_TEXT: usize = 0xae1098;
+pub(crate) const CREDITS_SECOND_TEXT: u32 = 0xae1098;
 
 /// (role, name), exe texts, in the order of the original.
 pub(crate) const SPORTS_INTERACTIVE_CHAIRMAN_ROWS: [(u32, u32); 2] = [
@@ -5083,28 +5083,28 @@ pub(crate) const RESEARCH_ROWS_MEXICO_TO_YUGOSLAVIA: [(u32, u32); 21] = [
     (0x9b12a4, 0x9b1290), // Yugoslavia: Dusan Stamenkovic
 ];
 
-pub(crate) const CREDITS_ROW: usize = 0xae186c;
+pub(crate) const CREDITS_ROW: u32 = 0xae186c;
 
-pub(crate) const CREDITS_AREA: usize = 0xae1870;
+pub(crate) const CREDITS_AREA: u32 = 0xae1870;
 
-pub(crate) const CREDITS_AREA_ROWS: usize = 0xae1872;
+pub(crate) const CREDITS_AREA_ROWS: u32 = 0xae1872;
 
-pub(crate) const CREDITS_POPUP_AREA: usize = 0xae1874;
+pub(crate) const CREDITS_POPUP_AREA: u32 = 0xae1874;
 
-pub(crate) const CREDITS_RIGHT_COLUMN: usize = 0xae1878;
+pub(crate) const CREDITS_RIGHT_COLUMN: u32 = 0xae1878;
 
-pub(crate) const CREDITS_PAGE: usize = 0xae187c;
+pub(crate) const CREDITS_PAGE: u32 = 0xae187c;
 
-pub(crate) const CREDITS_SHOWN_PAGE: usize = 0xae187e;
+pub(crate) const CREDITS_SHOWN_PAGE: u32 = 0xae187e;
 
 /// The colour of a credit's role (the right column of the name/role rows) [0xaebdde].
-pub(crate) const CREDITS_ROLE_COLOUR: usize = 0xaebdde;
+pub(crate) const CREDITS_ROLE_COLOUR: u32 = 0xaebdde;
 
 /// The credits state, as a region for the comparers.
-pub(crate) const CREDITS_STATE: (usize, usize) = (CREDITS_LINE, 0x18);
+pub(crate) const CREDITS_STATE: (u32, u32) = (CREDITS_LINE, 0x18);
 
 /// The external testers of the Additional Testing section, in the original's order.
-pub(crate) const ADDITIONAL_TESTERS: [usize; 56] = [
+pub(crate) const ADDITIONAL_TESTERS: [u32; 56] = [
     0x9b4e78, 0x9b4e64, 0x9b4e54, 0x9b4e3c, 0x9b4e2c, 0x9b4e18,
     0x9b4e08, 0x9b4804, 0x9b4dec, 0x9b4ddc, 0x9b4dcc, 0x9b4db8,
     0x9b4da4, 0x9b4d90, 0x9b4d78, 0x9b4d68, 0x9b34c4, 0x9b34b8,
@@ -5118,7 +5118,7 @@ pub(crate) const ADDITIONAL_TESTERS: [usize; 56] = [
 ];
 
 /// The name/role rows of the Special Thanks section shown in English only (language 0), the roles not translated.
-pub(crate) const SPECIAL_THANKS_ENGLISH: [(usize, usize); 16] = [
+pub(crate) const SPECIAL_THANKS_ENGLISH: [(u32, u32); 16] = [
     (0x9b5220, 0x9b5210), (0x9b5220, 0x9b5200), (0x9b51ec, 0x99aa30), (0x9b51cc, 0x9b51bc), (0x9b51ac, 0x9b51a0),
     (0x9b5190, 0x9b5184), (0x9b517c, 0x9b515c), (0x9b517c, 0x9b513c), (0x9b517c, 0x9b5120), (0x9b517c, 0x9b5110),
     (0x9b50f4, 0x9b50e4), (0x9b50c4, 0x9b2940), (0x9b50a8, 0x9b5098), (0x9b5084, 0x9b185c), (0x9b5068, 0x9b5050),
@@ -5130,15 +5130,15 @@ pub(crate) const SPECIAL_THANKS_ENGLISH: [(usize, usize); 16] = [
 /// the row counter [0xae186c], the list area [0xae1870] (a word; the rows per page in the byte [0xae1872]), the
 /// "View" popup area [0xae1874], the right-column flag of the two-column sections [0xae1878], the page being built
 /// [0xae187c] and the page shown [0xae187e] (both words; screen parameter 2).
-pub(crate) const CREDITS_LINE: usize = 0xae1868;
+pub(crate) const CREDITS_LINE: u32 = 0xae1868;
 
 /// Writes the name of bonus `kind` (0 goal, 1 assist, 2 clean sheet; any other "Invalid bonus type") into `out`.
-pub(crate) unsafe fn bonus_name(kind: i8, out: usize) {
-    let name = if (0..3).contains(&kind) { BONUS_NAMES[kind as usize] } else { BONUS_NAME_INVALID };
+pub(crate) unsafe fn bonus_name(kind: i8, out: u32) {
+    let name = if (0..3).contains(&kind) { BONUS_NAMES[kind as u32 as usize] } else { BONUS_NAME_INVALID };
     langlib_text(out, name, &[]);
 }
 
 /// The bonus names (goal, assist, clean sheet) and the invalid one.
-pub(crate) const BONUS_NAMES: [usize; 3] = [0xa83744, 0xa83750, 0xa83760]; // "Goal Bonus", "Assist Bonus", "Clean Sheet Bonus"
+pub(crate) const BONUS_NAMES: [u32; 3] = [0xa83744, 0xa83750, 0xa83760]; // "Goal Bonus", "Assist Bonus", "Clean Sheet Bonus"
 
-pub(crate) const BONUS_NAME_INVALID: usize = 0xa83774; // "Invalid bonus type"
+pub(crate) const BONUS_NAME_INVALID: u32 = 0xa83774; // "Invalid bonus type"

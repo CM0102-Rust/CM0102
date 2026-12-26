@@ -7,7 +7,7 @@ use super::*;
 /// 0x1af, 0x1b6, 0x1bc, 0x1c3; the predicted positions), then the board expectations and the officials
 /// (`set_expectations_and_renew_officials`), whose eax is returned. After a box: 0.
 /// Original: `DenSecond::start_new_season` (0x554c00, den_second.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn den_second_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn den_second_start_new_season(this: u32) -> u32 {
     let this = League(this);
     this.set_season_closed(0);
     if !rebuild_season(this, 0x554a40, 0x9b8ea4, [0x1af, 0x1b6, 0x1bc, 0x1c3], 1) {
@@ -18,8 +18,8 @@ pub(crate) unsafe extern "thiscall" fn den_second_start_new_season(this: usize) 
 }
 
 /// Comparer for `den_second_start_new_season`.
-pub(crate) unsafe extern "thiscall" fn compare_den_second_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_DEN_SECOND_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_den_second_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_DEN_SECOND_START_NEW_SEASON as u32);
     compare_state_league_new_season("den_second_start_new_season", League(this), || o(this))
 }
 
@@ -31,28 +31,28 @@ pub(crate) unsafe extern "thiscall" fn compare_den_second_start_new_season(this:
 /// (`exe::crt_malloc`; out of memory, the error box of line 0xa2 and 0) with each round's date and TV slots
 /// (`league_round_set_date`, `league_round_set_match_slot`, cdecl).
 /// Original: `DenSecond::create_schedule` (0x554170, den_second.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn den_second_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn den_second_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
     let year = League(this).year();
     let p = if (year as i32) % 2 != 0 { &DEN_SECOND_ODD_YEAR } else { &DEN_SECOND_EVEN_YEAR };
     create_league_schedule(League(this), stage, rounds, extra, league, p)
 }
 
 /// Comparer for `den_second_create_schedule`: side by side, the copy's table freed (`compare_cfa_schedule`).
-pub(crate) unsafe extern "thiscall" fn compare_den_second_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_DEN_SECOND_CREATE_SCHEDULE);
+pub(crate) unsafe extern "thiscall" fn compare_den_second_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_DEN_SECOND_CREATE_SCHEDULE as u32);
     compare_cfa_schedule("den_second_create_schedule", stage, rounds, extra, league, || o(this, stage, rounds, extra, league), |r, e, l| den_second_create_schedule(this, stage, r, e, l))
 }
 
 /// The Danish Second Division: discipline rule 8 (`DENMARK`), only the league; with no saved state, the rules, the
 /// table, the fixtures, the order, the statistics and the predicted positions (`construct_nation_division`).
 /// Original: `DenSecond::DenSecond` (0x553e80, den_second.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_den_second(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_den_second(this: u32, year: u32, record: u32) -> u32 {
     construct_nation_division(League(this), year, record, &DEN_SECOND_DIVISION, || {})
 }
 
 /// Comparer for `construct_den_second`: only the original runs (`compare_nation_division_ctor`).
-pub(crate) unsafe extern "thiscall" fn compare_construct_den_second(this: usize, year: u32, record: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_DEN_SECOND);
+pub(crate) unsafe extern "thiscall" fn compare_construct_den_second(this: u32, year: u32, record: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_DEN_SECOND as u32);
     compare_nation_division_ctor("construct_den_second", League(this), year, record, &DEN_SECOND_DIVISION, || o(this, year, record))
 }
 
@@ -61,14 +61,14 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_den_second(this: usize,
 /// none; tie-breaker codes 1, 2, 0 (`+0xc5`..); 4 substitutes named and 3 substitutions; then builds the main-stage
 /// round table through virtual +0x3c into `league::ROUND_DATES` (`fra_first_apply_league_rules`). Returns 1.
 /// Original: `DenSecond::set_up_rules` (0x554b60, den_second.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn den_second_set_up_rules(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn den_second_set_up_rules(this: u32) -> u32 {
     covered!("mwc_7 den second rules");
     fra_first_apply_league_rules(League(this), &den_second_rules(this))
 }
 
 /// Comparer for `den_second_set_up_rules`: a dry run (`compare_nation_league_rules`).
-pub(crate) unsafe extern "thiscall" fn compare_den_second_set_up_rules(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_DEN_SECOND_SET_UP_RULES);
+pub(crate) unsafe extern "thiscall" fn compare_den_second_set_up_rules(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_DEN_SECOND_SET_UP_RULES as u32);
     compare_nation_league_rules("den_second_set_up_rules", League(this), den_second_rules(this), || o(this), || den_second_set_up_rules(this))
 }
 
@@ -79,20 +79,20 @@ pub(crate) unsafe extern "thiscall" fn compare_den_second_set_up_rules(this: usi
 /// (League::init_table_row); not full: 0. Full: the fund `+0x28` (League::calc_prize_fund, share 0x1388), the prize
 /// mode `+0xe1` = 1 and 1.
 /// Original: `DenSecond::create_table` (0x554a40, den_second.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn den_second_create_table(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn den_second_create_table(this: u32) -> u32 {
     eng_prm_fill_league_table(League(this), 0x10, 0x9b8ea4, 0x149, KEY_CLUB_COMP_DANISH_SECOND_DIVISION, 0x1388, || {
         // no TV money
     })
 }
 
 /// Comparer for `den_second_create_table`: only the original runs, against the plan (`compare_nation_league_table`).
-pub(crate) unsafe extern "thiscall" fn compare_den_second_create_table(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_DEN_SECOND_CREATE_TABLE);
+pub(crate) unsafe extern "thiscall" fn compare_den_second_create_table(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_DEN_SECOND_CREATE_TABLE as u32);
     compare_nation_league_table("den_second_create_table", League(this), 0x10, KEY_CLUB_COMP_DANISH_SECOND_DIVISION, Some(0x1388), || o(this))
 }
 
 /// The rule writes of the Danish Second Division (offset, size, value).
-pub(crate) unsafe fn den_second_rules(this: usize) -> Vec<(usize, u8, u32)> {
+pub(crate) unsafe fn den_second_rules(this: u32) -> Vec<(u32, u8, u32)> {
     let _ = this;
     let mut v = vec![(0x3c, 2, 2), (0xc4, 1, 2), (0xc6, 1, 2), (0xc3, 1, 1), (0xab, 2, 0), (0xdb, 2, 0), (0x42, 1, 1), (0xc5, 1, 1), (0xc7, 1, 0), (0xbe, 1, 3), (0xbf, 1, 0), (0xc0, 1, 0), (0xc1, 1, 4), (0x4a, 1, 3), (0x49, 1, 4), (0x1c, 4, read_usize(KEY_CLUB_COMP_DANISH_FIRST_DIVISION) as u32), (0x20, 4, 0xffff_ffff)];
     v.push((0xc2, 1, 3)); // mwc7: the Danish Second Division points for a win
@@ -184,20 +184,20 @@ pub(crate) const DEN_SECOND_EVEN_YEAR_ROUNDS: [FraThirdLeagueRound; 30] = [
 
 /// Destroys the Danish Second Division (`drop_regional_league`).
 /// Original: `DenSecond::~DenSecond` (0x5540b0, den_second.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_den_second(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_den_second(this: u32) {
     drop_regional_league(this, 0x969798);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_den_second(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_DEN_SECOND)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_den_second(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_DEN_SECOND as u32)(this)
 }
 
 /// The scalar deleting destructor of the Danish Second Division: `DenSecond::~DenSecond` and, with bit 0 of `flags`, the object (`delete_through`).
 /// Original: `DenSecond::scalar_deleting_destructor` (0x554090, den_second.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_den_second(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_den_second(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x5540b0)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_den_second(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_DEN_SECOND)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_den_second(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_DEN_SECOND as u32)(this, flags)
 }

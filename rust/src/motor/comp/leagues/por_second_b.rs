@@ -2,22 +2,22 @@ use super::*;
 
 /// Destroys the Portuguese Second Division B (`drop_stats_league` with the vtable 0x96e858).
 /// Original: `PorSecondB::~PorSecondB` (0x7d1b80, por_second_b.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_por_second_b(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_por_second_b(this: u32) {
     drop_stats_league(this, 0x96e858);
 }
 
 /// The scalar deleting destructor of the Portuguese Second Division B (`delete_through`).
 /// Original: `PorSecondB::scalar_deleting_destructor` (0x7d1b60, por_second_b.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_por_second_b(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_por_second_b(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x7d1b80)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_por_second_b(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_POR_SECOND_B)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_por_second_b(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_POR_SECOND_B as u32)(this)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_por_second_b(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_POR_SECOND_B)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_por_second_b(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_POR_SECOND_B as u32)(this, flags)
 }
 
 /// Rule: the Portuguese Segunda B is a league of the game's year under the Portuguese discipline rules, in three
@@ -28,14 +28,14 @@ pub(crate) unsafe extern "thiscall" fn compare_delete_por_second_b(this: usize, 
 /// bytes; the zone routine reads the byte for its stage slot, but passes the whole dword to virtual
 /// `comp_vtable::CREATE_SCHEDULE`, which reads the byte too).
 /// Original: `PorSecondB::PorSecondB` (0x7d1920, por_second_b.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_por_second_b(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_por_second_b(this: u32, year: u32, record: u32) -> u32 {
     covered!("rx10_7 new segunda b");
     construct_divided_league(this, year, record, &SEGUNDA_B)
 }
 
 /// Comparer for `construct_por_second_b` (`compare_divided_league_ctor`).
-pub(crate) unsafe extern "thiscall" fn compare_construct_por_second_b(this: usize, year: u32, record: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_POR_SECOND_B);
+pub(crate) unsafe extern "thiscall" fn compare_construct_por_second_b(this: u32, year: u32, record: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_POR_SECOND_B as u32);
     compare_divided_league_ctor("construct_por_second_b", this, year, record, &SEGUNDA_B, || o(this, year, record))
 }
 
@@ -45,14 +45,14 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_por_second_b(this: usiz
 /// The fields of `segunda_b_rules`, then the round table (virtual `comp_vtable::CREATE_SCHEDULE`(−1,
 /// &`league::ROUND_COUNT`, &`league::STAGE_ID`, 0)) in `league::ROUND_DATES` (`eng_prm_apply_league_rules`). Returns 1.
 /// Original: `PorSecondB::set_up_rules` (0x7d2610, por_second_b.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn por_second_b_set_up_rules(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn por_second_b_set_up_rules(this: u32) -> u32 {
     covered!("rx10_7 segunda b rules");
     eng_prm_apply_league_rules(League(this), &segunda_b_rules())
 }
 
 /// Comparer for `por_second_b_set_up_rules`, as a dry run (`eng_prm_compare_league_rules`).
-pub(crate) unsafe extern "thiscall" fn compare_por_second_b_set_up_rules(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_POR_SECOND_B_SET_UP_RULES);
+pub(crate) unsafe extern "thiscall" fn compare_por_second_b_set_up_rules(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_POR_SECOND_B_SET_UP_RULES as u32);
     eng_prm_compare_league_rules("por_second_b_set_up_rules", League(this), segunda_b_rules(), || o(this), || por_second_b_set_up_rules(this))
 }
 
@@ -64,14 +64,14 @@ pub(crate) unsafe extern "thiscall" fn compare_por_second_b_set_up_rules(this: u
 /// `fill_section_table` with the Segunda B (`KEY_CLUB_COMP_PORTUGUESE_SECOND_DIVISION_B`) and the North zone, no B team
 /// marks, the boxes at lines 0x192 and 0x1a3. No prize fund. Returns 1 when full.
 /// Original: `PorSecondB::create_table` (0x7d2400, por_second_b.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn por_second_b_create_table(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn por_second_b_create_table(this: u32) -> u32 {
     let l = League(this);
     l.set_club_count(0x14); // rx10_7: 20 in each zone
     if l.year() == 0x7d1 {
         covered!("rx10_7 segunda b gathered");
         let mut i = 0i32;
         while i < read_usize(G_CLUB_COUNT) as i32 - 2 * read_usize(G_NATION_COUNT) as i32 {
-            let club = Club(read_usize(G_CLUB_TABLE) + i as usize * club::SIZE);
+            let club = Club(read_usize(G_CLUB_TABLE) + i as u32 * club::SIZE);
             let d = club.division().addr();
             if d != 0 && SEGUNDA_B_ZONES.iter().any(|&g| read_usize(d) == read_usize(g)) {
                 write_usize(club.addr() + club::RESERVE_DIVISION, d);
@@ -85,8 +85,8 @@ pub(crate) unsafe extern "thiscall" fn por_second_b_create_table(this: usize) ->
 
 /// Comparer for `por_second_b_create_table`: only the original (in 2001 it moves clubs), with the plan
 /// (`compare_section_table`).
-pub(crate) unsafe extern "thiscall" fn compare_por_second_b_create_table(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_POR_SECOND_B_CREATE_TABLE);
+pub(crate) unsafe extern "thiscall" fn compare_por_second_b_create_table(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_POR_SECOND_B_CREATE_TABLE as u32);
     compare_section_table("por_second_b_create_table", this, KEY_CLUB_COMP_PORTUGUESE_SECOND_DIVISION_B, KEY_CLUB_COMP_PORTUGUESE_SECOND_DIVISION_B_NORTH, || o(this))
 }
 
@@ -99,7 +99,7 @@ pub(crate) unsafe extern "thiscall" fn compare_por_second_b_create_table(this: u
 /// line 0xb9 and 0); each round's date and its empty match slot (`eng_second_set_league_rounds` with
 /// `SEGUNDA_B_ROUNDS` and the year, a word). Returns the table.
 /// Original: `PorSecondB::create_schedule` (0x7d1c40, por_second_b.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn por_second_b_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn por_second_b_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
     let l = League(this);
     let s = stage as u8 as i8;
     if s >= 2 {
@@ -125,8 +125,8 @@ pub(crate) unsafe extern "thiscall" fn por_second_b_create_schedule(this: usize,
 }
 
 /// Comparer for `por_second_b_create_schedule` (`compare_section_schedule`).
-pub(crate) unsafe extern "thiscall" fn compare_por_second_b_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_POR_SECOND_B_CREATE_SCHEDULE);
+pub(crate) unsafe extern "thiscall" fn compare_por_second_b_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_POR_SECOND_B_CREATE_SCHEDULE as u32);
     compare_section_schedule("por_second_b_create_schedule", stage, rounds, extra, league, || o(this, stage, rounds, extra, league), |r, e, l| por_second_b_create_schedule(this, stage, r, e, l))
 }
 
@@ -136,14 +136,14 @@ pub(crate) unsafe extern "thiscall" fn compare_por_second_b_create_schedule(this
 /// `divided_league_section_stage` with `SEGUNDA_B_ZONE` and the zone of `segunda_b_zone(k)` (the index a byte; the round table
 /// asked with the whole dword).
 /// Original: `PorSecondB::create_zone_stage` (0x7d2870, por_second_b.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn por_second_b_create_zone_stage(this: usize, k: u32) {
+pub(crate) unsafe extern "thiscall" fn por_second_b_create_zone_stage(this: u32, k: u32) {
     covered!("rx10_8 segunda b zone stage");
     divided_league_section_stage(this, k as u8, segunda_b_zone(k as u8), &SEGUNDA_B_ZONE)
 }
 
 /// Comparer for `por_second_b_create_zone_stage`: only the original, with the plan (`compare_section_stage`).
-pub(crate) unsafe extern "thiscall" fn compare_por_second_b_create_zone_stage(this: usize, k: u32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32)>(IDX_POR_SECOND_B_CREATE_ZONE_STAGE);
+pub(crate) unsafe extern "thiscall" fn compare_por_second_b_create_zone_stage(this: u32, k: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_POR_SECOND_B_CREATE_ZONE_STAGE as u32);
     compare_section_stage("por_second_b_create_zone_stage", this, k as u8, segunda_b_zone(k as u8), &SEGUNDA_B_ZONE, || o(this, k))
 }
 
@@ -153,15 +153,15 @@ pub(crate) unsafe extern "thiscall" fn compare_por_second_b_create_zone_stage(th
 ///
 /// `divided_league_club_array` with 60, two sections bounded by this league's own count and the box at line 0x290.
 /// Original: `PorSecondB::get_club_array` (0x7d2b80, por_second_b.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn por_second_b_get_club_array(this: usize, out: *mut usize, count: *mut i16) {
+pub(crate) unsafe extern "thiscall" fn por_second_b_get_club_array(this: u32, out: *mut u32, count: *mut i16) {
     covered!("rx10_8 segunda b clubs");
     divided_league_club_array(this, out, count, 0x3c, 2, false, 0xa78798, 0x290)
 }
 
 /// Comparer for `por_second_b_get_club_array`: side by side (`compare_divided_league_club_array`, the 40 entries the
 /// routine writes).
-pub(crate) unsafe extern "thiscall" fn compare_por_second_b_get_club_array(this: usize, out: *mut usize, count: *mut i16) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, *mut usize, *mut i16)>(IDX_POR_SECOND_B_GET_CLUB_ARRAY);
+pub(crate) unsafe extern "thiscall" fn compare_por_second_b_get_club_array(this: u32, out: *mut u32, count: *mut i16) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, *mut u32, *mut i16)>(IDX_POR_SECOND_B_GET_CLUB_ARRAY as u32);
     compare_divided_league_club_array("por_second_b_get_club_array", this, out, count, 0x28, || o(this, out, count), |a, n| por_second_b_get_club_array(this, a, n))
 }
 
@@ -171,14 +171,14 @@ pub(crate) unsafe extern "thiscall" fn compare_por_second_b_get_club_array(this:
 /// `section_predicted_positions` with two zone stages, step 3 and the boxes of por_second_b.cpp at lines 0x2b7 (no
 /// statistics) and 0x2bf (no memory).
 /// Original: `PorSecondB::set_predicted_positions` (0x7d2cd0, por_second_b.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn por_second_b_set_predicted_positions(this: usize) {
+pub(crate) unsafe extern "thiscall" fn por_second_b_set_predicted_positions(this: u32) {
     covered!("rx10_9 segunda b predicted");
     section_predicted_positions(this, 2, 3, 0xa78798, [0x2b7, 0x2bf]) // rx10_9: places 1, 4, 7...
 }
 
 /// Comparer for `por_second_b_set_predicted_positions`: the original, then the copy (`compare_section_predicted`).
-pub(crate) unsafe extern "thiscall" fn compare_por_second_b_set_predicted_positions(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_POR_SECOND_B_SET_PREDICTED_POSITIONS);
+pub(crate) unsafe extern "thiscall" fn compare_por_second_b_set_predicted_positions(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_POR_SECOND_B_SET_PREDICTED_POSITIONS as u32);
     compare_section_predicted("por_second_b_set_predicted_positions", this, 2, || o(this), || por_second_b_set_predicted_positions(this))
 }
 
@@ -189,15 +189,15 @@ pub(crate) unsafe extern "thiscall" fn compare_por_second_b_set_predicted_positi
 /// `divided_league_turnover` with `SEGUNDA_B` and the boxes of por_second_b.cpp at lines 0x1fe, 0x205, 0x20c and
 /// 0x212 (the zone index pushed clean).
 /// Original: `PorSecondB::start_new_season` (0x7d26b0, por_second_b.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn por_second_b_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn por_second_b_start_new_season(this: u32) -> u32 {
     covered!("rx10_9 segunda b turnover");
     divided_league_turnover(this, &SEGUNDA_B, [0x1fe, 0x205, 0x20c, 0x212])
 }
 
 /// Comparer for `por_second_b_start_new_season`: only the original (it frees and rebuilds the league); the year must go
 /// up by one (`compare_state_league_new_season`).
-pub(crate) unsafe extern "thiscall" fn compare_por_second_b_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_POR_SECOND_B_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_por_second_b_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_POR_SECOND_B_START_NEW_SEASON as u32);
     compare_state_league_new_season("por_second_b_start_new_season", League(this), || o(this))
 }
 
@@ -206,7 +206,7 @@ pub(crate) unsafe extern "thiscall" fn compare_por_second_b_start_new_season(thi
 /// Two legs, 3 points a win and 1 a draw, category 2, national clubs, tie-breaks 4, 1 and 2, one promoted from each
 /// zone to the Liga de Honra (`KEY_CLUB_COMP_PORTUGUESE_SECOND_DIVISION` in `league::UPPER_DIVISION_ID`), no play-off,
 /// 4 relegated with no league below (−1), `league::SQUAD_FLAGS` = 2, 7 substitutes named and 3 used.
-pub(crate) unsafe fn segunda_b_rules() -> Vec<(usize, u8, u32)> {
+pub(crate) unsafe fn segunda_b_rules() -> Vec<(u32, u8, u32)> {
     let mut v = vec![(0x3c, 2, 2), (0xc2, 1, 3), (0xc3, 1, 1), (0xc4, 1, 2), (0x42, 1, 1), (0xc5, 1, 4), (0xc6, 1, 1), (0xc7, 1, 2), (0xbe, 1, 1), (0xbf, 1, 0), (0xc0, 1, 0)];
     v.push((0xc1, 1, 4)); // rx10_7: four go down from each zone
     v.extend_from_slice(&[(0x1c, 4, read_usize(KEY_CLUB_COMP_PORTUGUESE_SECOND_DIVISION) as u32), (0x52, 1, 2), (0x20, 4, 0xffff_ffff), (0x49, 1, 7), (0x4a, 1, 3)]);
@@ -214,7 +214,7 @@ pub(crate) unsafe fn segunda_b_rules() -> Vec<(usize, u8, u32)> {
 }
 
 /// The zone of Segunda B stage k: Central for 0, South for any other.
-pub(crate) fn segunda_b_zone(k: u8) -> usize {
+pub(crate) fn segunda_b_zone(k: u8) -> u32 {
     if k == 0 { KEY_CLUB_COMP_PORTUGUESE_SECOND_DIVISION_B_CENTRAL } else { KEY_CLUB_COMP_PORTUGUESE_SECOND_DIVISION_B_SOUTH }
 }
 
@@ -225,7 +225,7 @@ pub(crate) const SEGUNDA_B: DividedLeague = DividedLeague { vtable: 0x96e858, di
     create_table: 0x7d2400, section_stage: 0x7d2870, predicted: 0x7d2cd0, file: 0xa78798, lines: [0x47, 0x4e, 0x55, 0x5d, 0x66] };
 
 /// The three Segunda B zones (North, Central, South) as division keys.
-pub(crate) const SEGUNDA_B_ZONES: [usize; 3] = [KEY_CLUB_COMP_PORTUGUESE_SECOND_DIVISION_B_NORTH, KEY_CLUB_COMP_PORTUGUESE_SECOND_DIVISION_B_CENTRAL,
+pub(crate) const SEGUNDA_B_ZONES: [u32; 3] = [KEY_CLUB_COMP_PORTUGUESE_SECOND_DIVISION_B_NORTH, KEY_CLUB_COMP_PORTUGUESE_SECOND_DIVISION_B_CENTRAL,
     KEY_CLUB_COMP_PORTUGUESE_SECOND_DIVISION_B_SOUTH];
 
 /// A Segunda B zone stage: 20 clubs of the Segunda B (`KEY_CLUB_COMP_PORTUGUESE_SECOND_DIVISION_B`), the league's own

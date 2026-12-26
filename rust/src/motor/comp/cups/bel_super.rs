@@ -5,13 +5,13 @@ use super::*;
 /// Division runner-up comes in; a missing club is an error box (lines 0xc6, 0xcf, 0xd8, 0xe4 of bel_super.cpp) and 0.
 /// In 2001 the two clubs swap places (the champion second).
 /// Original: `BelSuper::select_teams` (0x4212f0, bel_super.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bel_super_select_teams(this: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn bel_super_select_teams(this: u32) -> i32 {
     select_champion_and_cup_winner(Cup(this), KEY_CLUB_COMP_BELGIAN_FIRST_DIVISION, KEY_CLUB_COMP_BELGIAN_CUP, 0x989ccc, [0xc6, 0xcf, 0xd8, 0xe4], (2, 1), true).0
 }
 
 /// Comparer for `bel_super_select_teams` (side by side: `compare_team_list`).
-pub(crate) unsafe extern "thiscall" fn compare_bel_super_select_teams(this: usize) -> i32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> i32>(IDX_BEL_SUPER_SELECT_TEAMS);
+pub(crate) unsafe extern "thiscall" fn compare_bel_super_select_teams(this: u32) -> i32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> i32>(IDX_BEL_SUPER_SELECT_TEAMS as u32);
     compare_team_list("bel_super_select_teams", Cup(this), || o(this), || select_champion_and_cup_winner(Cup(this), KEY_CLUB_COMP_BELGIAN_FIRST_DIVISION, KEY_CLUB_COMP_BELGIAN_CUP,
         0x989ccc, [0xc6, 0xcf, 0xd8, 0xe4], (2, 1), true))
 }
@@ -23,14 +23,14 @@ pub(crate) unsafe extern "thiscall" fn compare_bel_super_select_teams(this: usiz
 /// against `JapSuper::start_new_season`: only the entrants routine (`BelSuper::select_teams`, thiscall, ret 0), the
 /// source file and the box lines (0x134, 0x13b, 0x142) change.
 /// Original: `BelSuper::start_new_season` (0x421540, bel_super.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bel_super_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn bel_super_start_new_season(this: u32) -> u32 {
     usa_mls_all_stars_cup_start_new_season(Cup(this), 0x4212f0, 0x989ccc, [0x134, 0x13b, 0x142], 1, true, "mwc_15 bel super turnover") // mwc15: the Belgian Super Cup
 }
 
 /// Comparer for `bel_super_start_new_season`: only the original runs; the year goes up by one
 /// (`compare_cup_new_season`).
-pub(crate) unsafe extern "thiscall" fn compare_bel_super_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_BEL_SUPER_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_bel_super_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_BEL_SUPER_START_NEW_SEASON as u32);
     compare_cup_new_season("bel_super_start_new_season", Cup(this), || o(this))
 }
 
@@ -38,13 +38,13 @@ pub(crate) unsafe extern "thiscall" fn compare_bel_super_start_new_season(this: 
 /// saved state, the entrants (BelSuper::select_teams), the round table, the tie tree (a failure is a negative return),
 /// the statistics and the predicted positions (`construct_nation_cup`).
 /// Original: `BelSuper::BelSuper` (0x420ef0, bel_super.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_bel_super(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_bel_super(this: u32, year: u32, record: u32) -> u32 {
     construct_nation_cup(Cup(this), year, record, &BEL_SUPER_CUP_PARAMS)
 }
 
 /// Comparer for `construct_bel_super`: only the original runs (`compare_nation_cup_ctor`).
-pub(crate) unsafe extern "thiscall" fn compare_construct_bel_super(this: usize, year: u32, record: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_BEL_SUPER);
+pub(crate) unsafe extern "thiscall" fn compare_construct_bel_super(this: u32, year: u32, record: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_BEL_SUPER as u32);
     compare_nation_cup_ctor("construct_bel_super", Cup(this), year, record, &BEL_SUPER_CUP_PARAMS, || o(this, year, record))
 }
 
@@ -55,13 +55,13 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_bel_super(this: usize, 
 /// (`exe::crt_malloc`; out of memory, the error box of line 0x9d and 0), each with its draw and match dates
 /// (`cup_set_round_draw_date`, `cup_set_round_match_date`, cdecl) and its fields (`fra_cup_write_cup_round`).
 /// Original: `BelSuper::create_round_table` (0x4211b0, bel_super.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn bel_super_create_round_table(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn bel_super_create_round_table(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> u32 {
     single_stage_round_table(Cup(this), stage, rounds, extra, out, &BEL_SUPER_ROUNDS, 0x989ccc, 0x9d, "mwc_12 bel super round table")
 }
 
 /// Comparer for `bel_super_create_round_table`: side by side (`compare_cup_round_table`).
-pub(crate) unsafe extern "thiscall" fn compare_bel_super_create_round_table(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_BEL_SUPER_CREATE_ROUND_TABLE);
+pub(crate) unsafe extern "thiscall" fn compare_bel_super_create_round_table(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_BEL_SUPER_CREATE_ROUND_TABLE as u32);
     compare_cup_round_table("bel_super_create_round_table", stage, rounds, extra, out, || o(this, stage, rounds, extra, out), |r, e, s| bel_super_create_round_table(this, stage, r, e, s))
 }
 
@@ -74,7 +74,7 @@ pub(crate) unsafe extern "thiscall" fn compare_bel_super_create_round_table(this
 /// both: entry 1 = the latest runner-up (place 1) of `league`; none: the box at `rows[3]` and 0. Class `classes.0` and
 /// status 0 for entry 0, class `classes.1` and status 0 for entry 1; with `swap_2001` and the cup's year (+0x40) 2001,
 /// the two clubs swap entries (the classes stay). Returns 1.
-pub(crate) unsafe fn select_champion_and_cup_winner(this: Cup, league: usize, cup: usize, file: usize, rows: [u32; 4], classes: (u8, u8), swap_2001: bool) -> (i32, i32) {
+pub(crate) unsafe fn select_champion_and_cup_winner(this: Cup, league: u32, cup: u32, file: u32, rows: [u32; 4], classes: (u8, u8), swap_2001: bool) -> (i32, i32) {
     this.set_team_count(2);
     let l = exe::crt_malloc(0xc);
     this.set_team_table(l);
@@ -135,23 +135,23 @@ pub(crate) const BEL_SUPER_ROUNDS: [FraCupCupRound; 1] = [
 
 /// Destroys the Belgian Super Cup (`drop_national_cup`).
 /// Original: `BelSuper::~BelSuper` (0x4210e0, bel_super.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_bel_super(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_bel_super(this: u32) {
     drop_national_cup(this, BEL_SUPER_VTABLE);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_bel_super(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_BEL_SUPER)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_bel_super(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_BEL_SUPER as u32)(this)
 }
 
 /// The scalar deleting destructor of the Belgian Super Cup: `BelSuper::~BelSuper` (0x4210e0),
 /// called through its detour, and, with bit 0 of `flags`, the object (`delete_through`). Returns the object.
 /// Original: `BelSuper::scalar_deleting_destructor` (0x4210c0, bel_super.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_bel_super(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_bel_super(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x4210e0)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_bel_super(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_BEL_SUPER)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_bel_super(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_BEL_SUPER as u32)(this, flags)
 }
 
-pub(crate) const BEL_SUPER_VTABLE: usize = 0x967aa8;
+pub(crate) const BEL_SUPER_VTABLE: u32 = 0x967aa8;

@@ -6,16 +6,16 @@ use super::*;
 /// 0x7a2ab0, the handler 0x7a2f10, single instance, the no-op leave routine 0x5a8f60 and 0; when it opens, parameter 0
 /// = the player's id and 1 = the physio's id.
 /// Original: `physio_report_screen_open` (0x7a2a50, physio.cpp, cdecl).
-pub(crate) unsafe extern "C" fn physio_report_screen_open(person: usize, physio: usize) {
+pub(crate) unsafe extern "C" fn physio_report_screen_open(person: u32, physio: u32) {
     if person == 0 || physio == 0 {
         return;
     }
-    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x7a2ab0usize, 0x7a2f10usize, 1, 0x5a8f60usize, 0) == 0 {
+    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x7a2ab0u32, 0x7a2f10u32, 1, 0x5a8f60u32, 0) == 0 {
         return;
     }
     covered!("tel36_3 open the physio report");
-    set_screen_param(0, read_u32(person) as usize);
-    set_screen_param(1, read_u32(physio) as usize);
+    set_screen_param(0, read_u32(person) as u32);
+    set_screen_param(1, read_u32(physio) as u32);
 }
 
 /// Rule: the physio report screen names the player in his club's colours and, with one physio at the club, asks to
@@ -40,22 +40,22 @@ pub(crate) unsafe extern "C" fn physio_report_screen_build() {
     let columns: [u8; 7] = [2, 0x14, 2, 0xa, 2, 4, 3];
     let buttons: [u8; 5] = [3, 1, 2, 0x11, 0xa];
     let mut tx = [0u32; 8];
-    let t = tx.as_mut_ptr() as usize;
-    exe::new_text(tx.as_mut_ptr() as *mut usize, 0usize);
+    let t = tx.as_mut_ptr() as u32;
+    exe::new_text(tx.as_mut_ptr() as *mut u32, 0u32);
     let person = tel36_staff_param(0);
     let chosen = tel36_staff_param(1);
     let club = Club(read_usize(person + staff::CLUB_JOB));
     if club.is_null() {
-        exe::drop_text(tx.as_mut_ptr() as *mut usize);
+        exe::drop_text(tx.as_mut_ptr() as *mut u32);
         return;
     }
     covered!("tel36_3 build the physio report");
-    let mut physios = [0usize; 3];
-    let mut n = 0usize;
+    let mut physios = [0u32; 3];
+    let mut n = 0u32;
     for k in 0..3 {
         let p = club.physios(k);
         if p != 0 && read_usize(p + staff::NON_PLAYER) != 0 {
-            physios[n] = p;
+            physios[n as usize] = p;
             n += 1;
         }
     }
@@ -63,8 +63,8 @@ pub(crate) unsafe extern "C" fn physio_report_screen_build() {
     let (mut fore, mut back) = (0u32, 0u32);
     exe::database_get_club_kit_colours(club, 1, &mut fore, &mut back);
     let mut name = [0u8; 0x1f4];
-    exe::database_format_staff_name(person, name.as_mut_ptr() as usize, 0x1f4, 1);
-    exe::screenmanager_add_screen_title(G_SCREEN_MANAGER, back, fore, name.as_ptr() as usize);
+    exe::database_format_staff_name(person, name.as_mut_ptr() as u32, 0x1f4, 1);
+    exe::screenmanager_add_screen_title(G_SCREEN_MANAGER, back, fore, name.as_ptr() as u32);
     text(JOB_TEXT, 0xa6b2cc);
     exe::screenmanager_add_screen_subtitle(G_SCREEN_MANAGER, JOB_TEXT, 1);
     let rows = (0x195 / exe::font_get_height(3)) as u8;
@@ -72,8 +72,8 @@ pub(crate) unsafe extern "C" fn physio_report_screen_build() {
     if n == 1 {
         covered!("tel36_3 one physio");
         let mut physio_name = [0u8; 0x96];
-        exe::database_format_staff_name(chosen, physio_name.as_mut_ptr() as usize, 0x96, 1);
-        exe::database_format_staff_name(person, name.as_mut_ptr() as usize, 0x96, 1);
+        exe::database_format_staff_name(chosen, physio_name.as_mut_ptr() as u32, 0x96, 1);
+        exe::database_format_staff_name(person, name.as_mut_ptr() as u32, 0x96, 1);
         text(JOB_TEXT, 0xa6b264, physio_name.as_ptr(), name.as_ptr());
         tel26_text_area([0x6e, 0x8c, 0x30c, 0x221, 2, 0, rows as i8 as i32 as u32, 3, pale, JOB_TEXT as u32, 0]);
     } else {
@@ -87,8 +87,8 @@ pub(crate) unsafe extern "C" fn physio_report_screen_build() {
         let mut row = line + 2;
         let d = current_human_display();
         let list = tel26_add_area(d, [0x6e, 0x8c, 0x30c, 0x221, 3, buttons.as_ptr().wrapping_add(2) as u32, rows as u32, 0, 1, 0, u32::MAX]);
-        for &p in &physios[..n] {
-            exe::database_format_staff_name(p, name.as_mut_ptr() as usize, 0x96, 1);
+        for &p in &physios[..n as usize] {
+            exe::database_format_staff_name(p, name.as_mut_ptr() as u32, 0x96, 1);
             let colour = if p == chosen { job_colour(JOB_COLOUR_BDEC) } else { job_colour(JOB_COLOUR_317E) };
             tel26_area_button([list, 1, row as u32, 1, 0, 1, 3, colour, name.as_ptr() as u32, 1, read_u32(p)]);
             row += 1;
@@ -101,7 +101,7 @@ pub(crate) unsafe extern "C" fn physio_report_screen_build() {
     tel26_area_button([bar, 0, 0, 0x30, job_colour(JOB_COLOUR_317E), 0xc, 3, pale, JOB_TEXT as u32, 2, 0]);
     text(JOB_TEXT, 0x98a198);
     tel26_area_button([bar, 1, 0, 0x30, job_colour(JOB_COLOUR_317E), 0xc, 3, pale, JOB_TEXT as u32, 3, 0]);
-    exe::drop_text(tx.as_mut_ptr() as *mut usize);
+    exe::drop_text(tx.as_mut_ptr() as *mut u32);
 }
 
 /// Rule: on the physio report screen a physio click chooses him (and the screen is rebuilt), Confirm files the report
@@ -123,7 +123,7 @@ pub(crate) unsafe extern "C" fn physio_report_screen_handle_click(raw: u32) -> i
     match tel26_item_id(item) {
         1 => {
             covered!("tel36_3 choose a physio");
-            set_screen_param(1, tel26_item_value(item) as usize);
+            set_screen_param(1, tel26_item_value(item) as u32);
             -11
         }
         3 => {
@@ -137,21 +137,21 @@ pub(crate) unsafe extern "C" fn physio_report_screen_handle_click(raw: u32) -> i
 }
 
 /// Comparer for `physio_report_screen_open`.
-pub(crate) unsafe extern "C" fn compare_physio_report_screen_open(person: usize, physio: usize) {
+pub(crate) unsafe extern "C" fn compare_physio_report_screen_open(person: u32, physio: u32) {
     // simplification: opening a screen does not run twice; proven in Rust mode
-    original_fn::<unsafe extern "C" fn(usize, usize)>(IDX_PHYSIO_REPORT_SCREEN_OPEN)(person, physio)
+    original_fn::<unsafe extern "C" fn(u32, u32)>(IDX_PHYSIO_REPORT_SCREEN_OPEN as u32)(person, physio)
 }
 
 /// Comparer for `physio_report_screen_build`: the screen side by side over the display list.
 pub(crate) unsafe extern "C" fn compare_physio_report_screen_build() {
-    let o = original_fn::<unsafe extern "C" fn()>(IDX_PHYSIO_REPORT_SCREEN_BUILD);
+    let o = original_fn::<unsafe extern "C" fn()>(IDX_PHYSIO_REPORT_SCREEN_BUILD as u32);
     compare_by_display_list_with("physio report screen (physio_report_screen_build)", &[], || o(), || physio_report_screen_build());
 }
 
 /// Comparer for `physio_report_screen_handle_click`: the physio choice side by side over the screen params; the
 /// report and the menu bar only the original.
 pub(crate) unsafe extern "C" fn compare_physio_report_screen_handle_click(item: u32) -> i32 {
-    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_PHYSIO_REPORT_SCREEN_HANDLE_CLICK);
+    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_PHYSIO_REPORT_SCREEN_HANDLE_CLICK as u32);
     if read_u32(TEL35_NETWORK_FLAG) != 0 || tel26_item_id(item as i16) != 1 {
         // simplification: the report news and the menu bar commands do not run twice; proven in Rust mode
         return o(item);
@@ -163,19 +163,19 @@ pub(crate) unsafe extern "C" fn compare_physio_report_screen_handle_click(item: 
 
 /// The staff record of screen parameter `k` (a staff id): `staff::SIZE` × id into the staff table, in 32 bits like
 /// the original.
-pub(crate) unsafe fn tel36_staff_param(k: u32) -> usize {
-    read_usize(G_STAFF_TABLE).wrapping_add((get_screen_param(k) as u32).wrapping_mul(staff::SIZE as u32) as usize)
+pub(crate) unsafe fn tel36_staff_param(k: u32) -> u32 {
+    read_usize(G_STAFF_TABLE).wrapping_add((get_screen_param(k) as u32).wrapping_mul(staff::SIZE as u32) as u32)
 }
 
 /// Registers the empty at-exit destructor of physio.cpp's static object (`atexit(0x7a1a80)`).
 /// Original: `physio_static_init` (0x7a1a70, physio.cpp, cdecl; a CRT start-up initializer).
 pub(crate) unsafe extern "C" fn physio_static_init() {
-    exe::crt_atexit(0x7a1a80usize); // physio_static_object_destructor
+    exe::crt_atexit(0x7a1a80u32); // physio_static_object_destructor
 }
 
 /// Comparer for `physio_static_init`: it registers a destructor once, so only the original runs.
 pub(crate) unsafe extern "C" fn compare_physio_static_init() {
-    original_fn::<unsafe extern "C" fn()>(IDX_PHYSIO_STATIC_INIT)()
+    original_fn::<unsafe extern "C" fn()>(IDX_PHYSIO_STATIC_INIT as u32)()
 }
 
 /// The empty at-exit destructor of physio.cpp's static object: nothing.
@@ -184,7 +184,7 @@ pub(crate) unsafe extern "C" fn physio_static_object_destructor() {}
 
 /// Comparer for `physio_static_object_destructor`: the original (nothing to compare).
 pub(crate) unsafe extern "C" fn compare_physio_static_object_destructor() {
-    original_fn::<unsafe extern "C" fn()>(IDX_PHYSIO_STATIC_OBJECT_DESTRUCTOR)()
+    original_fn::<unsafe extern "C" fn()>(IDX_PHYSIO_STATIC_OBJECT_DESTRUCTOR as u32)()
 }
 
 /// The career stage of a player for the physio's report, from his age (`staff::AGE`, a signed byte) against the peak
@@ -192,7 +192,7 @@ pub(crate) unsafe extern "C" fn compare_physio_static_object_destructor() {
 /// midfielder or attacking midfielder, otherwise 28. Past 1.1 × the peak and older than 32: 4; under 18: 1; 18..23: 2;
 /// otherwise 8. Without a person or a player sheet: 0.
 /// Original: `physio_get_age_stage` (0x7a25c0, physio.cpp, thiscall(physio, person), ret 4; `this` unused).
-pub(crate) unsafe extern "thiscall" fn physio_get_age_stage(_this: usize, person: usize) -> u8 {
+pub(crate) unsafe extern "thiscall" fn physio_get_age_stage(_this: u32, person: u32) -> u8 {
     let person = Staff(person);
     if person.is_null() {
         return 0;
@@ -202,7 +202,7 @@ pub(crate) unsafe extern "thiscall" fn physio_get_age_stage(_this: usize, person
         return 0;
     }
     let age = person.age() as i8;
-    let rated = |field: usize| read_i8(sheet.addr() + field) == 0x14;
+    let rated = |field: u32| read_i8(sheet.addr() + field) == 0x14;
     let peak: i8 = if rated(player_sheet::GOALKEEPER) {
         0x21
     } else if rated(player_sheet::DEFENDER) || rated(player_sheet::DEFENSIVE_MIDFIELDER) {
@@ -225,8 +225,8 @@ pub(crate) unsafe extern "thiscall" fn physio_get_age_stage(_this: usize, person
 }
 
 /// Comparer for `physio_get_age_stage`: the same stage.
-pub(crate) unsafe extern "thiscall" fn compare_physio_get_age_stage(this: usize, person: usize) -> u8 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u8>(IDX_PHYSIO_GET_AGE_STAGE)(this, person);
+pub(crate) unsafe extern "thiscall" fn compare_physio_get_age_stage(this: u32, person: u32) -> u8 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u8>(IDX_PHYSIO_GET_AGE_STAGE as u32)(this, person);
     let n = physio_get_age_stage(this, person);
     SCOREBOARD.record(r == n, || format!("physio_get_age_stage: original={} rust={}", r, n));
     r
@@ -238,8 +238,8 @@ pub(crate) unsafe extern "thiscall" fn compare_physio_get_age_stage(this: usize,
 /// 0x355), or without the player or his player sheet (0x35a): the physio.cpp "Error" box and 180.
 /// Original: `physio_get_days_to_judge` (0x7a2900, physio.cpp, thiscall(physio, physio staff, player), ret 8; `this`
 /// unused).
-pub(crate) unsafe extern "thiscall" fn physio_get_days_to_judge(_this: usize, physio: usize, player: usize) -> i32 {
-    const SOURCE: usize = 0xa6b1e0; // physio.cpp
+pub(crate) unsafe extern "thiscall" fn physio_get_days_to_judge(_this: u32, physio: u32, player: u32) -> i32 {
+    const SOURCE: u32 = 0xa6b1e0; // physio.cpp
     if physio == 0 || Staff(physio).non_player().is_null() {
         show_error_box(SOURCE, 0x355);
         return 0xb4;
@@ -260,8 +260,8 @@ pub(crate) unsafe extern "thiscall" fn physio_get_days_to_judge(_this: usize, ph
 }
 
 /// Comparer for `physio_get_days_to_judge`: the same days (the error boxes only through the original).
-pub(crate) unsafe extern "thiscall" fn compare_physio_get_days_to_judge(this: usize, physio: usize, player: usize) -> i32 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> i32>(IDX_PHYSIO_GET_DAYS_TO_JUDGE)(this, physio, player);
+pub(crate) unsafe extern "thiscall" fn compare_physio_get_days_to_judge(this: u32, physio: u32, player: u32) -> i32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> i32>(IDX_PHYSIO_GET_DAYS_TO_JUDGE as u32)(this, physio, player);
     if physio == 0 || player == 0 || Staff(physio).non_player().is_null() || Staff(player).player().is_null() {
         return r;
     }
@@ -290,7 +290,7 @@ pub(crate) unsafe extern "thiscall" fn compare_physio_get_days_to_judge(this: us
 /// flag as side effects; the copy keeps both.
 /// Original: `physio_assess_player_fitness` (0x7a2650, physio.cpp, thiscall, ret 0x10; this is the physio object
 /// 0xb74344).
-pub(crate) unsafe extern "thiscall" fn physio_assess_player_fitness(this: usize, physio: usize, player: usize, flags: *mut u16, recurring: *mut u8) {
+pub(crate) unsafe extern "thiscall" fn physio_assess_player_fitness(this: u32, physio: u32, player: u32, flags: *mut u16, recurring: *mut u8) {
     let (physio, player) = (Staff(physio), Staff(player));
     *flags = 0;
     *recurring = 0xff;
@@ -321,7 +321,7 @@ pub(crate) unsafe extern "thiscall" fn physio_assess_player_fitness(this: usize,
                 *flags |= PHYSIO_FAITH_HEALER;
             }
         }
-        let row = read_usize(G_STAFF_STATE_TABLE).wrapping_add((read_i32(player.addr()) as usize).wrapping_mul(staff_state::SIZE));
+        let row = read_usize(G_STAFF_STATE_TABLE).wrapping_add((read_i32(player.addr()) as u32).wrapping_mul(staff_state::SIZE));
         write_u8(row + staff_state::EXTRA_FLAGS, read_u8(row + staff_state::EXTRA_FLAGS) | 1);
     }
     let days = exe::date_days_since(G_CURRENT_DATE, player.date_joined_club() as u32, player.date_joined_club_leap_year() as u32);
@@ -329,7 +329,7 @@ pub(crate) unsafe extern "thiscall" fn physio_assess_player_fitness(this: usize,
     if !same_club {
         let contract = exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), player);
         write_usize(G_CONTRACT_LOOKUP_RESULT, contract); // the original's side effect
-        let club = if contract != 0 { club_at(read_i32(contract + 4) as isize).addr() } else { 0 }; // the contract's club id
+        let club = if contract != 0 { club_at(read_i32(contract + 4) as i32).addr() } else { 0 }; // the contract's club id
         same_club = club == physio.club_job().addr();
     }
     if !same_club {
@@ -338,7 +338,7 @@ pub(crate) unsafe extern "thiscall" fn physio_assess_player_fitness(this: usize,
         let (a, b) = (judgement as f64 * read_f64(rdata::F64_0_4), judgement.wrapping_sub(0x4b) as f64);
         judgement = (if a < b { a } else { b }) as i32;
     } else {
-        let days_to_judge: unsafe extern "thiscall" fn(usize, usize, usize) -> i32 = core::mem::transmute(FN_PHYSIO_GET_DAYS_TO_JUDGE);
+        let days_to_judge: unsafe extern "thiscall" fn(u32, u32, u32) -> i32 = core::mem::transmute(FN_PHYSIO_GET_DAYS_TO_JUDGE as usize);
         if days_to_judge(this, physio.addr(), player.addr()) > days {
             *flags |= PHYSIO_NO_CONTACT;
             judgement = (judgement / 2).min(judgement - 0x32);
@@ -373,7 +373,7 @@ pub(crate) unsafe extern "thiscall" fn physio_assess_player_fitness(this: usize,
 /// (`Injury::get_player_injury`, +0 and +0x2c; −1 and −1 without one). Delivered by `News::send_to_club_manager` to the
 /// physio's club.
 /// Original: `physio_file_report_news` (0x7a1a90, physio.cpp, thiscall, ret 8; this is the physio object 0xb74344).
-pub(crate) unsafe extern "thiscall" fn physio_file_report_news(this: usize, physio: usize, player: usize) {
+pub(crate) unsafe extern "thiscall" fn physio_file_report_news(this: u32, physio: u32, player: u32) {
     physio_report_news(this, physio, player, &mut |news, club| {
         exe::news_send_to_club_manager(read_usize(G_NEWS), news, club);
     });
@@ -397,9 +397,9 @@ pub(crate) unsafe extern "thiscall" fn physio_file_report_news(this: usize, phys
 /// The links (0x7d7): both names of the physio and of the player when their name ids still match
 /// (`database_staff_matches_names`).
 /// Original: `physio_write_report_news_text` (0x7a1cd0, physio.cpp, thiscall, ret 0xc; this is not read).
-pub(crate) unsafe extern "thiscall" fn physio_write_report_news_text(_this: usize, news: usize, full: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn physio_write_report_news_text(_this: u32, news: u32, full: u32, out: u32) {
     let fmt = news_text_format();
-    let crt_format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+    let crt_format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
     let s: [u32; 16] = core::array::from_fn(|k| exe::newsitem_get_slot(news, k as u32));
     let (physio_id, player_id, flags, recurring) = (s[0], s[4], s[8], s[9]);
     let mut physio1 = [0u8; 0xc8];
@@ -410,7 +410,7 @@ pub(crate) unsafe extern "thiscall" fn physio_write_report_news_text(_this: usiz
     exe::database_format_name_from_ids(s[1], s[2], s[3], physio5.as_mut_ptr(), 0xc8, 5, physio_id);
     exe::database_format_name_from_ids(s[5], s[6], s[7], player1.as_mut_ptr(), 0xc8, 1, player_id);
     exe::database_format_name_from_ids(s[5], s[6], s[7], player5.as_mut_ptr(), 0xc8, 5, player_id);
-    let (ph1, ph5, pl1, pl5) = (physio1.as_ptr() as usize, physio5.as_ptr() as usize, player1.as_ptr() as usize, player5.as_ptr() as usize);
+    let (ph1, ph5, pl1, pl5) = (physio1.as_ptr() as u32, physio5.as_ptr() as u32, player1.as_ptr() as u32, player5.as_ptr() as u32);
     if full == 0 {
         match (player_id as i32).wrapping_add(physio_id as i32) % 3 {
             0 => fmt(NEWS_TEXT_BUFFER, 0xa6a400, 0x64, 0x64, ph5, pl5), // "Physio <physio> reports on <player>"
@@ -422,7 +422,7 @@ pub(crate) unsafe extern "thiscall" fn physio_write_report_news_text(_this: usiz
         let mut verdict = [0u8; 0x3e8];
         let mut injuries = [0u8; 0x3e8];
         let mut attitude = [0u8; 0x3e8];
-        let (vp, ip, ap) = (verdict.as_mut_ptr() as usize, injuries.as_mut_ptr() as usize, attitude.as_mut_ptr() as usize);
+        let (vp, ip, ap) = (verdict.as_mut_ptr() as u32, injuries.as_mut_ptr() as u32, attitude.as_mut_ptr() as u32);
         let current = s[14];
         let flag = |f: u16| flags & f as u32 != 0;
         if flags == PHYSIO_NO_CONTACT as u32 {
@@ -453,7 +453,7 @@ pub(crate) unsafe extern "thiscall" fn physio_write_report_news_text(_this: usiz
         }
         let mut has_injuries = false;
         let (mut current_name, mut recurring_name, mut period) = ([0u8; 0x64], [0u8; 0x64], [0u8; 0x64]);
-        let (cn, rn, pp) = (current_name.as_mut_ptr() as usize, recurring_name.as_mut_ptr() as usize, period.as_mut_ptr() as usize);
+        let (cn, rn, pp) = (current_name.as_mut_ptr() as u32, recurring_name.as_mut_ptr() as u32, period.as_mut_ptr() as u32);
         let recurring_known = recurring as i32 > -1;
         if current != u32::MAX {
             has_injuries = true;
@@ -478,11 +478,11 @@ pub(crate) unsafe extern "thiscall" fn physio_write_report_news_text(_this: usiz
             let (g1, g2) = physio_injury(recurring, &mut recurring_name);
             fmt(ip, template, 0x64, 0x64, g2, g1, ph1, pl1, rn); // "This is because" / "also believes" / "However"
         }
-        let (vp, ip, ap) = (verdict.as_ptr() as usize, injuries.as_ptr() as usize, attitude.as_ptr() as usize);
+        let (vp, ip, ap) = (verdict.as_ptr() as u32, injuries.as_ptr() as u32, attitude.as_ptr() as u32);
         if flag(PHYSIO_TREATMENT) && recurring_known {
             covered!("rx11b_3 physio treatment");
             let mut treatment = [0u8; 0x400]; // the original has 0xc8 bytes before its form-5 physio name
-            let tp = treatment.as_mut_ptr() as usize;
+            let tp = treatment.as_mut_ptr() as u32;
             let template = if flag(PHYSIO_FAITH_HEALER) {
                 0xa6a66c // "a faith healer"
             } else if SPECIALIST_INJURIES.contains(&recurring) {
@@ -511,13 +511,13 @@ pub(crate) unsafe extern "thiscall" fn physio_write_report_news_text(_this: usiz
         }
     }
     exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
-    let physio = staff_at(physio_id as i32 as isize);
-    if exe::database_staff_matches_names(physio, s[1], s[2], s[3], 0usize) != 0 {
+    let physio = staff_at(physio_id as i32 as i32);
+    if exe::database_staff_matches_names(physio, s[1], s[2], s[3], 0u32) != 0 {
         exe::text_add_link(out, physio1.as_ptr(), 0x7d7, physio);
         exe::text_add_link(out, physio5.as_ptr(), 0x7d7, physio);
     }
-    let player = staff_at(player_id as i32 as isize);
-    if exe::database_staff_matches_names(player, s[5], s[6], s[7], 0usize) != 0 {
+    let player = staff_at(player_id as i32 as i32);
+    if exe::database_staff_matches_names(player, s[5], s[6], s[7], 0u32) != 0 {
         exe::text_add_link(out, player1.as_ptr(), 0x7d7, player);
         exe::text_add_link(out, player5.as_ptr(), 0x7d7, player);
     }
@@ -525,14 +525,14 @@ pub(crate) unsafe extern "thiscall" fn physio_write_report_news_text(_this: usiz
 
 /// Comparer for `physio_assess_player_fitness`: side by side over the two outputs, `G_CONTRACT_LOOKUP_RESULT` and the
 /// player's staff state flags.
-pub(crate) unsafe extern "thiscall" fn compare_physio_assess_player_fitness(this: usize, physio: usize, player: usize, flags: *mut u16, recurring: *mut u8) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, *mut u16, *mut u8)>(IDX_PHYSIO_ASSESS_PLAYER_FITNESS);
+pub(crate) unsafe extern "thiscall" fn compare_physio_assess_player_fitness(this: u32, physio: u32, player: u32, flags: *mut u16, recurring: *mut u8) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, *mut u16, *mut u8)>(IDX_PHYSIO_ASSESS_PLAYER_FITNESS as u32);
     let row = if player != 0 {
-        read_usize(G_STAFF_STATE_TABLE).wrapping_add((read_i32(player) as usize).wrapping_mul(staff_state::SIZE)) + staff_state::EXTRA_FLAGS
+        read_usize(G_STAFF_STATE_TABLE).wrapping_add((read_i32(player) as u32).wrapping_mul(staff_state::SIZE)) + staff_state::EXTRA_FLAGS
     } else {
         G_CONTRACT_LOOKUP_RESULT
     };
-    let regions = [(flags as usize, 2), (recurring as usize, 1), (G_CONTRACT_LOOKUP_RESULT, 4), (row, 1)];
+    let regions = [(flags as u32, 2), (recurring as u32, 1), (G_CONTRACT_LOOKUP_RESULT, 4), (row, 1)];
     let (_, _, same, mo, mr) = crate::comparison::side_by_side(&regions, || o(this, physio, player, flags, recurring),
         || physio_assess_player_fitness(this, physio, player, flags, recurring));
     SCOREBOARD.record(same, || format!("physio_assess_player_fitness(physio {:#x}, player {:#x}) {:x?} x {:x?}", physio, player, mo, mr));
@@ -541,12 +541,12 @@ pub(crate) unsafe extern "thiscall" fn compare_physio_assess_player_fitness(this
 /// Comparer for `physio_file_report_news`: the news goes to the inbox, so only the original runs. The plan first: the
 /// item the copy would send; after the original it must be the newest of the physio's club manager's inbox (when he is
 /// human), with the same type and the same 16 slots.
-pub(crate) unsafe extern "thiscall" fn compare_physio_file_report_news(this: usize, physio: usize, player: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_physio_file_report_news(this: u32, physio: u32, player: u32) {
     let mut planned: Option<(Club, Vec<u8>)> = None;
     physio_report_news(this, physio, player, &mut |news, club| {
-        planned = Some((club, core::slice::from_raw_parts(news as *const u8, news_item::DATA + 4 * 16).to_vec()));
+        planned = Some((club, core::slice::from_raw_parts(news as *const u8, (news_item::DATA + 4 * 16) as usize).to_vec()));
     });
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_PHYSIO_FILE_REPORT_NEWS)(this, physio, player);
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_PHYSIO_FILE_REPORT_NEWS as u32)(this, physio, player);
     let Some((club, bytes)) = planned else { return SCOREBOARD.record(true, String::new) };
     let manager = club.manager();
     let idx = if manager.is_null() { -1 } else { read_i32(manager.addr()).wrapping_sub(read_i32(G_STAFF_COUNT)).wrapping_add(0x10) };
@@ -554,27 +554,27 @@ pub(crate) unsafe extern "thiscall" fn compare_physio_file_report_news(this: usi
         return SCOREBOARD.record(true, String::new); // not a human: nothing delivered
     }
     let news_obj = read_usize(G_NEWS);
-    let e = read_usize(news_obj + news_fields::HUMAN_INBOXES) + idx as usize * 12;
+    let e = read_usize(news_obj + news_fields::HUMAN_INBOXES) + idx as u32 * 12;
     let mut last = read_i32(e + 4) - 1;
     if last < read_i32(e) {
         last += 0x64;
     }
-    let item = read_usize(news_obj).wrapping_add((last as usize).wrapping_mul(NEWS_NEWS_RECORD_SIZE));
+    let item = read_usize(news_obj).wrapping_add((last as u32).wrapping_mul(NEWS_NEWS_RECORD_SIZE));
     let stored = core::slice::from_raw_parts(item as *const u8, bytes.len());
-    SCOREBOARD.record(stored[..4] == bytes[..4] && stored[news_item::DATA..] == bytes[news_item::DATA..],
-        || format!("physio_file_report_news(physio {:#x}, player {:#x}): stored {:x?} planned {:x?}", physio, player, &stored[news_item::DATA..], &bytes[news_item::DATA..]));
+    SCOREBOARD.record(stored[..4] == bytes[..4] && stored[news_item::DATA as usize..] == bytes[news_item::DATA as usize..],
+        || format!("physio_file_report_news(physio {:#x}, player {:#x}): stored {:x?} planned {:x?}", physio, player, &stored[news_item::DATA as usize..], &bytes[news_item::DATA as usize..]));
 }
 
 /// Comparer for `physio_write_report_news_text`: the original into the caller's Text, the copy into a local one
 /// (`compare_text_writer`).
-pub(crate) unsafe extern "thiscall" fn compare_physio_write_report_news_text(this: usize, news: usize, full: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_PHYSIO_WRITE_REPORT_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_physio_write_report_news_text(this: u32, news: u32, full: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_PHYSIO_WRITE_REPORT_NEWS_TEXT as u32);
     compare_text_writer(out, || o(this, news, full, out), |t| physio_write_report_news_text(this, news, full, t),
         || format!("physio_write_report_news_text(news {:#x}, full {})", news, full));
 }
 
 /// The physio report news item of `physio_file_report_news`, handed to `send` with the physio's club.
-pub(crate) unsafe fn physio_report_news(this: usize, physio: usize, player: usize, send: &mut dyn FnMut(usize, Club)) {
+pub(crate) unsafe fn physio_report_news(this: u32, physio: u32, player: u32, send: &mut dyn FnMut(u32, Club)) {
     let (physio, player) = (Staff(physio), Staff(player));
     if physio.is_null() || physio.club_job().is_null() || player.is_null() || player.club_job().is_null() {
         return;
@@ -587,7 +587,7 @@ pub(crate) unsafe fn physio_report_news(this: usize, physio: usize, player: usiz
     } else {
         2
     };
-    let age_stage: unsafe extern "thiscall" fn(usize, usize) -> u8 = core::mem::transmute(FN_PHYSIO_GET_AGE_STAGE);
+    let age_stage: unsafe extern "thiscall" fn(u32, u32) -> u8 = core::mem::transmute(FN_PHYSIO_GET_AGE_STAGE as usize);
     let stage = age_stage(this, player.addr()) as i8;
     let (mut trait1, mut trait2) = (0i16, 0i16);
     exe::player_search_assess_player_traits(player, physio, &mut trait1, &mut trait2);
@@ -595,7 +595,7 @@ pub(crate) unsafe fn physio_report_news(this: usize, physio: usize, player: usiz
     physio_assess_player_fitness(this, physio.addr(), player.addr(), &mut flags, &mut recurring);
     covered!("rx11b_3 physio report filed");
     let mut item = [0u32; 0x38]; // the local news item (0xe0 bytes)
-    let news = item.as_mut_ptr() as usize;
+    let news = item.as_mut_ptr() as u32;
     exe::new_newsitem(news, PHYSIO_REPORT_NEWS, 0);
     set_news_person_slots(news, 0, physio);
     set_news_person_slots(news, 4, player);
@@ -620,7 +620,7 @@ pub(crate) unsafe fn physio_report_news(this: usize, physio: usize, player: usiz
 /// and its gender (`injury_get_type_name_gender`), asked twice as the original does.
 pub(crate) unsafe fn physio_injury(kind: u32, name: &mut [u8; 0x64]) -> (i32, i32) {
     let injury = read_usize(G_INJURY);
-    exe::injury_get_type_name(injury, kind, name.as_mut_ptr() as usize, 0x64, 1);
+    exe::injury_get_type_name(injury, kind, name.as_mut_ptr() as u32, 0x64, 1);
     let first = exe::injury_get_type_name_gender(injury, kind) as i8 as i32;
     let second = exe::injury_get_type_name_gender(injury, kind) as i8 as i32;
     (first, second)
@@ -650,9 +650,9 @@ pub(crate) const PHYSIO_TREATMENT: u16 = 0x100; // a treatment is recommended fo
 
 pub(crate) const PHYSIO_FAITH_HEALER: u16 = 0x200; // a faith healer rather than a specialist or surgery
 
-pub(crate) const FN_PHYSIO_GET_AGE_STAGE: usize = 0x7a25c0;
+pub(crate) const FN_PHYSIO_GET_AGE_STAGE: u32 = 0x7a25c0;
 
-pub(crate) const FN_PHYSIO_GET_DAYS_TO_JUDGE: usize = 0x7a2900;
+pub(crate) const FN_PHYSIO_GET_DAYS_TO_JUDGE: u32 = 0x7a2900;
 
 /// The injury types the physio sends to a specialist rather than to surgery (`physio_write_report_news_text`).
 pub(crate) const SPECIALIST_INJURIES: [u32; 8] = [0xb, 0x11, 0x17, 0x1e, 0x23, 0x29, 0x3b, 0x4c];

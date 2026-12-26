@@ -9,12 +9,12 @@ use super::*;
 /// error box at line 0x99 and 0) with `NORTHERN_IRISH_CHARITY_SHIELD_ROUNDS`
 /// (`eng_cc_cup_create_single_stage_round_table`, checked instruction by instruction). Returns the table.
 /// Original: `NirCharity::create_round_table` (0x78a0a0, nir_charity.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn nir_charity_create_round_table(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn nir_charity_create_round_table(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> u32 {
     eng_cc_cup_create_single_stage_round_table(Cup(this), stage, rounds, extra, out, &NORTHERN_IRISH_CHARITY_SHIELD_ROUNDS, 0xa695f0, 0x99, "mwa_5 northern irish charity shield rounds")
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_nir_charity_create_round_table(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_NIR_CHARITY_CREATE_ROUND_TABLE);
+pub(crate) unsafe extern "thiscall" fn compare_nir_charity_create_round_table(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_NIR_CHARITY_CREATE_ROUND_TABLE as u32);
     compare_cup_round_table("nir_charity_create_round_table", stage, rounds, extra, out, || o(this, stage, rounds, extra, out),
         |r, e, s| nir_charity_create_round_table(this, stage, r, e, s))
 }
@@ -22,12 +22,12 @@ pub(crate) unsafe extern "thiscall" fn compare_nir_charity_create_round_table(th
 /// Rule: the Northern Irish Charity Shield is between the Irish Cup winner and the Premier Division champion; if the
 /// same club won both, the Irish Cup runner-up takes its place; if one is missing, the error box.
 /// Original: `NirCharity::select_teams` (0x78a1e0, nir_charity.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn nir_charity_select_teams(this: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn nir_charity_select_teams(this: u32) -> i32 {
     select_northern_irish_charity_teams(this).0
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_nir_charity_select_teams(this: usize) -> i32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> i32>(IDX_NIR_CHARITY_SELECT_TEAMS);
+pub(crate) unsafe extern "thiscall" fn compare_nir_charity_select_teams(this: u32) -> i32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> i32>(IDX_NIR_CHARITY_SELECT_TEAMS as u32);
     compare_team_list("nir_charity_select_teams", Cup(this), || o(this), || select_northern_irish_charity_teams(this))
 }
 
@@ -39,12 +39,12 @@ pub(crate) unsafe extern "thiscall" fn compare_nir_charity_select_teams(this: us
 /// `predicted` false, checked instruction by instruction: only the entrant routine, NirCharity::select_teams 0x78a1e0,
 /// the file and the error box lines 0x125, 0x12c and 0x133 change).
 /// Original: `NirCharity::start_new_season` (0x78a410, nir_charity.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn nir_charity_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn nir_charity_start_new_season(this: u32) -> u32 {
     usa_mls_all_stars_cup_start_new_season(Cup(this), 0x78a1e0, 0xa695f0, [0x125, 0x12c, 0x133], 1, false, "mwa_5 northern irish charity shield turnover")
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_nir_charity_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_NIR_CHARITY_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_nir_charity_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_NIR_CHARITY_START_NEW_SEASON as u32);
     compare_cup_new_season("nir_charity_start_new_season", Cup(this), || o(this))
 }
 
@@ -55,12 +55,12 @@ pub(crate) unsafe extern "thiscall" fn compare_nir_charity_start_new_season(this
 /// `construct_irish_cup` with `NORTHERN_IRISH_CHARITY_SHIELD_CONSTRUCTOR` (checked instruction by instruction against
 /// SpaSuper::SpaSuper 0x8586b0: the same steps with the year and the record written in another order).
 /// Original: `NirCharity::NirCharity` (0x789df0, nir_charity.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_nir_charity(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_nir_charity(this: u32, year: u32, record: u32) -> u32 {
     construct_irish_cup(Cup(this), year, record, &NORTHERN_IRISH_CHARITY_SHIELD_CONSTRUCTOR, "mwa_8 northern irish charity shield new") // mwa8: the Charity Shield
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_construct_nir_charity(this: usize, year: u32, record: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_NIR_CHARITY);
+pub(crate) unsafe extern "thiscall" fn compare_construct_nir_charity(this: u32, year: u32, record: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_NIR_CHARITY as u32);
     compare_irish_cup_constructor("construct_nir_charity", this, year, record, &NORTHERN_IRISH_CHARITY_SHIELD_CONSTRUCTOR, || o(this, year, record))
 }
 
@@ -72,8 +72,8 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_nir_charity(this: usize
 /// without it, line 0xcb and 0) in entry 0 and the Premier Division champion
 /// (`KEY_CLUB_COMP_NORTHERN_IRELAND_PREMIER_DIVISION`, 0; without it, line 0xd4 and 0) in entry 1; if both are the
 /// same club, entry 0 becomes the Irish Cup runner-up (without it, line 0xe0 and 0). Class and status 0; returns 1.
-pub(crate) unsafe fn select_northern_irish_charity_teams(this: usize) -> (i32, i32) {
-    const F: usize = 0xa695f0;
+pub(crate) unsafe fn select_northern_irish_charity_teams(this: u32) -> (i32, i32) {
+    const F: u32 = 0xa695f0;
     let l = match alloc_two_team_list(Cup(this), F, 0xc2) {
         Some(l) => l,
         None => return (-1, 0),
@@ -110,22 +110,22 @@ pub(crate) const NORTHERN_IRISH_CHARITY_SHIELD_CONSTRUCTOR: IrishCupConstructor 
 
 /// Destroys the Northern Irish Charity Shield (`drop_national_cup`).
 /// Original: `NirCharity::~NirCharity` (0x789fd0, nir_charity.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_nir_charity(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_nir_charity(this: u32) {
     drop_national_cup(this, 0x96da24);
 }
 
 /// Comparers of the destructors: they free memory (they cannot run twice); only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_drop_nir_charity(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_NIR_CHARITY)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_nir_charity(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_NIR_CHARITY as u32)(this)
 }
 
 /// The scalar deleting destructor of the Northern Irish Charity Shield: `NirCharity::~NirCharity` (0x789fd0) and, with bit 0 of `flags`, the object
 /// (`delete_through`). Returns the object.
 /// Original: `NirCharity::scalar_deleting_destructor` (0x789fb0, nir_charity.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_nir_charity(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_nir_charity(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x789fd0)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_nir_charity(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_NIR_CHARITY)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_nir_charity(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_NIR_CHARITY as u32)(this, flags)
 }

@@ -3,7 +3,7 @@ use super::*;
 /// end of the Argentine second division and Series A and B: the honours come from the first stage, not the overall
 /// table
 /// Original: `ArgSecond::record_season_honours` (0x408eb0, arg_second.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn arg_second_record_season_honours(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn arg_second_record_season_honours(this: u32) -> u32 {
     covered!("cqj_8 first stage history");
     record_first_stage_honours(League(this))
 }
@@ -16,7 +16,7 @@ pub(crate) unsafe extern "thiscall" fn arg_second_record_season_honours(this: us
 /// (ArgSecond::set_predicted_positions 0x409fe0). The Brazilian state leagues' body (`bra_reg_goias_construct_state_league`)
 /// with discipline rule 3 and the averages before the predicted positions. Every box returns this; returns this.
 /// Original: `ArgSecond::ArgSecond` (0x406bf0, arg_second.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_arg_second(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_arg_second(this: u32, year: u32, record: u32) -> u32 {
     let this = League(this);
     if argentine_league_start(this, year, record, 0x9673d8, 6) {
         return this.addr();
@@ -34,7 +34,7 @@ pub(crate) unsafe extern "thiscall" fn construct_arg_second(this: usize, year: u
         show_error_at(ARG_SECOND_FILE, 0x5b);
         return this.addr();
     }
-    if exe::league_sort_table(this, 0usize) == 0 {
+    if exe::league_sort_table(this, 0u32) == 0 {
         show_error_at(ARG_SECOND_FILE, 0x62);
         return this.addr();
     }
@@ -48,31 +48,31 @@ pub(crate) unsafe extern "thiscall" fn construct_arg_second(this: usize, year: u
 }
 
 /// Comparer for `construct_arg_second`.
-pub(crate) unsafe extern "thiscall" fn compare_construct_arg_second(this: usize, year: u32, record: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_ARG_SECOND);
+pub(crate) unsafe extern "thiscall" fn compare_construct_arg_second(this: u32, year: u32, record: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_ARG_SECOND as u32);
     compare_argentine_league_ctor("construct_arg_second", League(this), year, record, 0x9673d8, 6, || o(this, year, record))
 }
 
-pub(crate) const ARG_SECOND_FILE: usize = 0x9874ec;
+pub(crate) const ARG_SECOND_FILE: u32 = 0x9874ec;
 
 /// Destroys the Argentine Second Division (`drop_argentine_league` with the vtable 0x9673d8).
 /// Original: `ArgSecond::~ArgSecond` (0x406e40, arg_second.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_arg_second(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_arg_second(this: u32) {
     drop_argentine_league(League(this), 0x9673d8);
 }
 
 /// The scalar deleting destructor of the Argentine Second Division (`delete_through`).
 /// Original: `ArgSecond::scalar_deleting_destructor` (0x406e20, arg_second.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_arg_second(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_arg_second(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x406e40)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_arg_second(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_ARG_SECOND)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_arg_second(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_ARG_SECOND as u32)(this)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_arg_second(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_ARG_SECOND)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_arg_second(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_ARG_SECOND as u32)(this, flags)
 }
 
 /// Updates the staff records by a club's outcome in the Argentine Second Division (`arg_second_status_plan` for the
@@ -83,16 +83,16 @@ pub(crate) unsafe extern "thiscall" fn compare_delete_arg_second(this: usize, fl
 /// record (with its own division); any other club, not with status 2 and with a row here, the promotion record
 /// (weight 0x28).
 /// Original: `ArgSecond::update_staff_records_for_status` (0x408cd0, arg_second.cpp, thiscall, ret 0x18).
-pub(crate) unsafe extern "thiscall" fn arg_second_update_staff_records_for_status(this: usize, club: usize, status: u32, stage: u32, a4: u32, _a5: u32, _a6: u32) -> i32 {
+pub(crate) unsafe extern "thiscall" fn arg_second_update_staff_records_for_status(this: u32, club: u32, status: u32, stage: u32, a4: u32, _a5: u32, _a6: u32) -> i32 {
     let club = Club(club);
     let l = League(this);
     let s = stage as u8 as i8;
     if s < 3 {
-        exe::league_update_staff_records_for_status(this, club, status, stage, a4, 0usize, 0);
+        exe::league_update_staff_records_for_status(this, club, status, stage, a4, 0u32, 0);
         return 0;
     }
     let p = arg_second_status_plan(l, club.addr(), status as u8, s);
-    for &(row, st) in &p.rows[..p.n] {
+    for &(row, st) in &p.rows[..p.n as usize] {
         LeagueTableRow(row).set_status(st);
     }
     let (records, comp) = (read_usize(G_STAFF_RECORDS), l.competition().addr());
@@ -137,7 +137,7 @@ pub(crate) unsafe extern "thiscall" fn arg_second_update_staff_records_for_statu
 ///   "{club} win promotion" (0x9876cc), otherwise "{club} miss out on promotion" (0x987528); the club's link only.
 /// Original: `ArgSecond::build_fate_news_text` (0x408ec0, arg_second.cpp, thiscall, ret 0x28).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn arg_second_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, fixture: usize, a6: u32, a7: u32, a8: u32, body: u32, text: usize) {
+pub(crate) unsafe extern "thiscall" fn arg_second_build_fate_news_text(this: u32, club_id: u32, outcome: u32, stage: u32, a4: u32, fixture: u32, a6: u32, a7: u32, a8: u32, body: u32, text: u32) {
     let own = League(this).competition().addr();
     let s = stage as u8 as i8;
     let o = outcome as u8;
@@ -182,20 +182,20 @@ pub(crate) unsafe extern "thiscall" fn arg_second_build_fate_news_text(this: usi
 
 /// Comparer for `arg_second_update_staff_records_for_status`: only the original (it adds the records); the copy's
 /// plan, made before, must give the same return and the same row statuses.
-pub(crate) unsafe extern "thiscall" fn compare_arg_second_update_staff_records_for_status(this: usize, club: usize, status: u32, stage: u32, a4: u32, a5: u32, a6: u32) -> i32 {
+pub(crate) unsafe extern "thiscall" fn compare_arg_second_update_staff_records_for_status(this: u32, club: u32, status: u32, stage: u32, a4: u32, a5: u32, a6: u32) -> i32 {
     let p = arg_second_status_plan(League(this), club, status as u8, stage as u8 as i8);
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32, u32) -> i32>(IDX_ARG_SECOND_UPDATE_STAFF_RECORDS_FOR_STATUS)(this, club, status, stage, a4, a5, a6);
-    let rows_ok = p.rows[..p.n].iter().all(|&(row, s)| LeagueTableRow(row).status() == s);
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32) -> i32>(IDX_ARG_SECOND_UPDATE_STAFF_RECORDS_FOR_STATUS as u32)(this, club, status, stage, a4, a5, a6);
+    let rows_ok = p.rows[..p.n as usize].iter().all(|&(row, s)| LeagueTableRow(row).status() == s);
     let expected = if (stage as u8 as i8) < 3 { 0 } else { p.result };
-    SCOREBOARD.record(r == expected && rows_ok, || format!("arg_second_update_staff_records_for_status({:#x}, {:#x}, status {}, stage {:#x}): original {} copy {} rows {:x?}", this, club, status as u8, stage as u8, r, expected, &p.rows[..p.n]));
+    SCOREBOARD.record(r == expected && rows_ok, || format!("arg_second_update_staff_records_for_status({:#x}, {:#x}, status {}, stage {:#x}): original {} copy {} rows {:x?}", this, club, status as u8, stage as u8, r, expected, &p.rows[..p.n as usize]));
     r
 }
 
 /// Comparer for `arg_second_build_fate_news_text`: the league's own texts side by side (`compare_text_writer`); the
 /// common text only the original.
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn compare_arg_second_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, fixture: usize, a6: u32, a7: u32, a8: u32, body: u32, text: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, usize, u32, u32, u32, u32, usize)>(IDX_ARG_SECOND_BUILD_FATE_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_arg_second_build_fate_news_text(this: u32, club_id: u32, outcome: u32, stage: u32, a4: u32, fixture: u32, a6: u32, a7: u32, a8: u32, body: u32, text: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32)>(IDX_ARG_SECOND_BUILD_FATE_NEWS_TEXT as u32);
     let s = stage as u8 as i8;
     let own_text = match s {
         -1 => false,
@@ -225,7 +225,7 @@ pub(crate) unsafe extern "thiscall" fn compare_arg_second_build_fate_news_text(t
 /// `exe::crt_malloc` (out of memory: the arg_second.cpp box and 0); league rounds by `fra_third_write_league_rounds`, cup
 /// rounds by `eng_cc_cup_write_cup_round` with the year sign-extended.
 /// Original: `ArgSecond::create_schedule` (0x406f00, arg_second.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn arg_second_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn arg_second_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
     let this = League(this);
     let s = stage as u8 as i8;
     let (is_league, n, row): (i32, i16, u32) = match s {
@@ -268,8 +268,8 @@ pub(crate) unsafe extern "thiscall" fn arg_second_create_schedule(this: usize, s
 }
 
 /// Comparer for `arg_second_create_schedule`: side by side (`compare_staged_schedule`; the cup rounds at stages 3 to 5).
-pub(crate) unsafe extern "thiscall" fn compare_arg_second_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_ARG_SECOND_CREATE_SCHEDULE);
+pub(crate) unsafe extern "thiscall" fn compare_arg_second_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_ARG_SECOND_CREATE_SCHEDULE as u32);
     let kind = if matches!(stage as u8, 3..=5) { ScheduleTable::CupRounds } else { ScheduleTable::LeagueRounds };
     compare_staged_schedule("arg_second_create_schedule", stage, rounds, extra, league, kind,
         || o(this, stage, rounds, extra, league), |r, e, l| arg_second_create_schedule(this, stage, r, e, l))
@@ -284,7 +284,7 @@ pub(crate) unsafe extern "thiscall" fn compare_arg_second_create_schedule(this: 
 /// `ARG_SECOND_FIXED_CLUB`) whose division is not this competition's record gets it (`club::DIVISION`) and the row 24,
 /// and the count becomes 25. Not full: 0. Full: `league::PRIZE_FUND` = 0, `league::PRIZE_MODE` = 2 and 1.
 /// Original: `ArgSecond::fill_league_table` (0x407cd0, arg_second.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn arg_second_fill_league_table(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn arg_second_fill_league_table(this: u32) -> u32 {
     let this = League(this);
     this.set_club_count(0x19);
     let t = exe::crt_malloc(0x19 * 0x3b);
@@ -299,7 +299,7 @@ pub(crate) unsafe extern "thiscall" fn arg_second_fill_league_table(this: usize)
     }
     let mut n = clubs.len() as i16;
     if n == 0x18 {
-        let fixed = club_at(read_i32(ARG_SECOND_FIXED_CLUB) as isize);
+        let fixed = club_at(read_i32(ARG_SECOND_FIXED_CLUB) as i32);
         if fixed.division() != this.competition() {
             covered!("cx08_8 argentine second fixed club");
             write_usize(fixed.addr() + club::DIVISION, this.competition().addr());
@@ -319,16 +319,16 @@ pub(crate) unsafe extern "thiscall" fn arg_second_fill_league_table(this: usize)
 /// Comparer for `arg_second_fill_league_table`: only the original runs (it allocates the table and may move the fixed
 /// club), against the plan made beforehand (`arg_second_division_clubs`, the fixed club as the 25th when 24 match and it
 /// is not in the division); the return, the count and the rows must match it.
-pub(crate) unsafe extern "thiscall" fn compare_arg_second_fill_league_table(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_ARG_SECOND_FILL_LEAGUE_TABLE);
+pub(crate) unsafe extern "thiscall" fn compare_arg_second_fill_league_table(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_ARG_SECOND_FILL_LEAGUE_TABLE as u32);
     let l = League(this);
     let mut plan = arg_second_division_clubs(0x19);
-    let fixed = club_at(read_i32(ARG_SECOND_FIXED_CLUB) as isize);
+    let fixed = club_at(read_i32(ARG_SECOND_FIXED_CLUB) as i32);
     if plan.len() == 0x18 && fixed.division() != l.competition() {
         plan.push(fixed.addr());
     }
     let r = o(this);
-    let rows: Vec<usize> = if l.table() != 0 { (0..plan.len()).map(|k| read_usize(l.table() + k * 0x3b)).collect() } else { Vec::new() };
+    let rows: Vec<u32> = if l.table() != 0 { (0..plan.len()).map(|k| read_usize(l.table() + ((k * 0x3b) as u32))).collect() } else { Vec::new() };
     let ok = r == (plan.len() == 0x19) as u32 && l.club_count() == 0x19 && rows == plan && (r == 0 || l.prize_mode() == 2);
     SCOREBOARD.record(ok, || format!("arg_second_fill_league_table({:#x}) returned {} plan {:x?} rows {:x?}", this, r, plan, rows));
     r
@@ -340,14 +340,14 @@ pub(crate) unsafe extern "thiscall" fn compare_arg_second_fill_league_table(this
 /// named and 3 substitutions; then builds the main-stage round table through virtual +0x3c into `league::ROUND_DATES`
 /// (`fra_first_apply_league_rules`). Returns 1.
 /// Original: `ArgSecond::set_up_rules` (0x407e50, arg_second.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn arg_second_set_up_rules(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn arg_second_set_up_rules(this: u32) -> u32 {
     covered!("cx08_8 argentine second rules");
     fra_first_apply_league_rules(League(this), &arg_second_rules())
 }
 
 /// Comparer for `arg_second_set_up_rules`: a dry run (`compare_nation_league_rules`).
-pub(crate) unsafe extern "thiscall" fn compare_arg_second_set_up_rules(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_ARG_SECOND_SET_UP_RULES);
+pub(crate) unsafe extern "thiscall" fn compare_arg_second_set_up_rules(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_ARG_SECOND_SET_UP_RULES as u32);
     compare_nation_league_rules("arg_second_set_up_rules", League(this), arg_second_rules(), || o(this), || arg_second_set_up_rules(this))
 }
 
@@ -355,7 +355,7 @@ pub(crate) unsafe extern "thiscall" fn compare_arg_second_set_up_rules(this: usi
 /// the Belgian Second Division's (`rebuild_season` with ArgSecond::fill_league_table at 0x407cd0 and the boxes of
 /// arg_second.cpp at lines 0x2ba, 0x2c1, 0x2c7, 0x2ce; then `set_expectations_and_renew_officials`). After a box: 0.
 /// Original: `ArgSecond::start_new_season` (0x407f00, arg_second.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn arg_second_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn arg_second_start_new_season(this: u32) -> u32 {
     let this = League(this);
     this.set_season_closed(0);
     if !rebuild_season(this, 0x407cd0, ARG_SECOND_FILE, [0x2ba, 0x2c1, 0x2c7, 0x2ce], 1) {
@@ -366,8 +366,8 @@ pub(crate) unsafe extern "thiscall" fn arg_second_start_new_season(this: usize) 
 }
 
 /// Comparer for `arg_second_start_new_season`: only the original runs; the year must go up by one.
-pub(crate) unsafe extern "thiscall" fn compare_arg_second_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_ARG_SECOND_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_arg_second_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_ARG_SECOND_START_NEW_SEASON as u32);
     compare_state_league_new_season("arg_second_start_new_season", League(this), || o(this))
 }
 
@@ -382,7 +382,7 @@ pub(crate) unsafe extern "thiscall" fn compare_arg_second_start_new_season(this:
 /// ArgSecond::create_promotion_cup_stage (0x408630), 4: ArgSecond::create_promotion_playoffs (0x408910) (thiscall, ret
 /// 0, through their detours).
 /// Original: `ArgSecond::advance_stage` (0x4080c0, arg_second.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn arg_second_advance_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn arg_second_advance_stage(this: u32) {
     let l = League(this);
     let stage = l.current_stage() as i32;
     if stage >= (l.stage_count() as i32).wrapping_sub(1) {
@@ -390,13 +390,13 @@ pub(crate) unsafe extern "thiscall" fn arg_second_advance_stage(this: usize) {
     }
     if stage == 3 {
         let first = read_usize(League(comp_by_global(KEY_CLUB_COMP_ARGENTINE_PREMIER_DIVISION)).stages());
-        let done: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(read_usize(read_usize(first) + STAGE_COMPLETE_SLOT));
+        let done: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute((read_usize(read_usize(first) + STAGE_COMPLETE_SLOT)) as usize);
         if done(first) as u8 == 0 {
             return;
         }
     }
     let stage = stage + 1;
-    l.set_current_stage(stage as usize);
+    l.set_current_stage(stage as u32);
     covered!("cx08_9 argentine second next stage");
     match stage {
         0 => call_on_league(0x4081b0, l),
@@ -409,10 +409,10 @@ pub(crate) unsafe extern "thiscall" fn arg_second_advance_stage(this: usize) {
 /// Comparer for `arg_second_advance_stage`: only the original (it may build stages); afterwards the current stage
 /// must be the same (at the last stage, or waiting at 3) or ahead: the stage builders set it themselves (the zones
 /// leave it at the last zone, 0x40859e), so -1 becomes 2 and 3 becomes 5 (batch 360's real game).
-pub(crate) unsafe extern "thiscall" fn compare_arg_second_advance_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_arg_second_advance_stage(this: u32) {
     let l = League(this);
     let before = l.current_stage() as i32;
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_ARG_SECOND_ADVANCE_STAGE)(this);
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_ARG_SECOND_ADVANCE_STAGE as u32)(this);
     let after = l.current_stage() as i32;
     SCOREBOARD.record(after >= before, || format!("arg_second_advance_stage({:#x}) before={} after={}", this, before, after));
 }
@@ -431,7 +431,7 @@ pub(crate) unsafe extern "thiscall" fn compare_arg_second_advance_stage(this: us
 /// `league::CURRENT_STAGE` = 2; otherwise the box of line 0x359.
 /// Defect of the original: the zone list is never freed (96 bytes every season).
 /// Original: `ArgSecond::create_zone_stages` (0x4081b0, arg_second.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn arg_second_create_zone_stages(this: usize) {
+pub(crate) unsafe extern "thiscall" fn arg_second_create_zone_stages(this: u32) {
     let this = League(this);
     let list = exe::crt_malloc(0x60);
     if list == 0 {
@@ -439,25 +439,25 @@ pub(crate) unsafe extern "thiscall" fn arg_second_create_zone_stages(this: usize
     }
     for (g, rows) in ARG_SECOND_ZONE_ROWS.iter().enumerate() {
         for (k, &r) in rows.iter().enumerate() {
-            write_usize(list + 0x20 * g + 4 * k, read_usize(this.table() + r * league_table_row::SIZE));
+            write_usize(list + ((0x20 * g) as u32) + ((4 * k) as u32), read_usize(this.table() + r * league_table_row::SIZE));
         }
     }
     covered!("cx08_9 argentine zones");
     let places: [u8; 4] = [1, 0, 0, 0];
     let (mut rounds, mut label) = (0i16, 0i16);
-    let schedule: unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, usize) -> usize = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE));
-    let ctor: LeagueStageCtorFn = core::mem::transmute(FN_LEAGUE_STAGE_LEAGUE_STAGE);
+    let schedule: unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE)) as usize);
+    let ctor: LeagueStageCtorFn = core::mem::transmute(FN_LEAGUE_STAGE_LEAGUE_STAGE as usize);
     for g in 0..3u32 {
         let table = schedule(this.addr(), g, &mut rounds, &mut label, 0);
         let p = exe::crt_operator_new(0xee);
         let s = if p != 0 {
-            ctor(p, this.addr(), 8, list + 0x20 * g as usize, 2, this.competition().addr(), table, rounds as u16 as u32, this.win_points() as u32,
-                this.draw_points() as u32, this.match_category() as u32, this.addr() + league::TIEBREAKS, places.as_ptr() as usize, this.year() as u16 as u32,
+            ctor(p, this.addr(), 8, list + 0x20 * g as u32, 2, this.competition().addr(), table, rounds as u16 as u32, this.win_points() as u32,
+                this.draw_points() as u32, this.match_category() as u32, this.addr() + league::TIEBREAKS, places.as_ptr() as u32, this.year() as u16 as u32,
                 g, label as u16 as u32, this.importance() as u32, 1, 0, 8, -1, 0, 2)
         } else {
             0
         };
-        write_usize(this.stages() + 4 * g as usize, s);
+        write_usize(this.stages() + 4 * g as u32, s);
         exe::crt_free(table);
     }
     if (0..3).all(|g| read_usize(this.stages() + 4 * g) != 0) {
@@ -469,17 +469,17 @@ pub(crate) unsafe extern "thiscall" fn arg_second_create_zone_stages(this: usize
 
 /// Comparer for `arg_second_create_zone_stages`: only the original (it builds the stages); afterwards the three zone
 /// stages must hold the clubs of their rows (planned beforehand) and the current stage must be 2.
-pub(crate) unsafe extern "thiscall" fn compare_arg_second_create_zone_stages(this: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_arg_second_create_zone_stages(this: u32) {
     let l = League(this);
-    let plan: Vec<usize> = ARG_SECOND_ZONE_ROWS.iter().flatten().map(|&r| read_usize(l.table() + r * league_table_row::SIZE)).collect();
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_ARG_SECOND_CREATE_ZONE_STAGES)(this);
+    let plan: Vec<u32> = ARG_SECOND_ZONE_ROWS.iter().flatten().map(|&r| read_usize(l.table() + r * league_table_row::SIZE)).collect();
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_ARG_SECOND_CREATE_ZONE_STAGES as u32)(this);
     let mut ok = l.current_stage() == 2;
-    for g in 0..3usize {
+    for g in 0..3u32 {
         let s = League(read_usize(l.stages() + 4 * g));
         ok = ok && !s.is_null() && s.club_count() == 8;
         if ok {
-            let mut zone: Vec<usize> = (0..8).map(|k| read_usize(s.table() + k * league_table_row::SIZE)).collect();
-            let mut want = plan[8 * g..8 * g + 8].to_vec();
+            let mut zone: Vec<u32> = (0..8).map(|k| read_usize(s.table() + k * league_table_row::SIZE)).collect();
+            let mut want = plan[(8 * g) as usize..(8 * g + 8) as usize].to_vec();
             zone.sort();
             want.sort();
             ok = zone == want;
@@ -497,7 +497,7 @@ pub(crate) unsafe extern "thiscall" fn compare_arg_second_create_zone_stages(thi
 /// place of `ARG_SECOND_PREDICTED` (Comp_Stats::set_club_final_position `exe::comp_stats_set_club_final_position`);
 /// the list freed.
 /// Original: `ArgSecond::set_predicted_positions` (0x409fe0, arg_second.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn arg_second_set_predicted_positions(this: usize) {
+pub(crate) unsafe extern "thiscall" fn arg_second_set_predicted_positions(this: u32) {
     let l = League(this);
     if l.comp_stats() == 0 {
         return show_error_at(ARG_SECOND_FILE, 0x79e);
@@ -508,21 +508,21 @@ pub(crate) unsafe extern "thiscall" fn arg_second_set_predicted_positions(this: 
     }
     let mut k: i16 = 0;
     while k < l.club_count() {
-        write_usize(list + 4 * k as usize, read_usize(l.table() + k as usize * league_table_row::SIZE));
+        write_usize(list + 4 * k as u32, read_usize(l.table() + k as u32 * league_table_row::SIZE));
         k += 1;
     }
     exe::comp_util_sort_clubs_by_strength(list, 0x19);
     covered!("cx08_12 argentine second predicted positions");
     for (k, &place) in ARG_SECOND_PREDICTED.iter().enumerate() {
-        exe::comp_stats_set_club_final_position(l.comp_stats(), read_usize(list + 4 * k), place);
+        exe::comp_stats_set_club_final_position(l.comp_stats(), read_usize(list + ((4 * k) as u32)), place);
     }
     exe::crt_free(list);
 }
 
 /// Comparer for `arg_second_set_predicted_positions`: the original runs, then the copy writes again over it; each
 /// club's predicted position must come out the same.
-pub(crate) unsafe extern "thiscall" fn compare_arg_second_set_predicted_positions(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_ARG_SECOND_SET_PREDICTED_POSITIONS);
+pub(crate) unsafe extern "thiscall" fn compare_arg_second_set_predicted_positions(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_ARG_SECOND_SET_PREDICTED_POSITIONS as u32);
     let l = League(this);
     o(this);
     if l.comp_stats() == 0 || l.table() == 0 {
@@ -543,10 +543,10 @@ pub(crate) unsafe extern "thiscall" fn compare_arg_second_set_predicted_position
 /// (worst) for codes 1 to 4; below 0 or above 3, as they come. The bytes go to `comp_stats_club::CURRENT_POSITION`,
 /// `BEST_POSITION` and `WORST_POSITION`.
 /// Original: `ArgSecond::set_club_progress` (0x40a240, arg_second.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn arg_second_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
+pub(crate) unsafe extern "thiscall" fn arg_second_set_club_progress(this: u32, club: u32, stage: u32, current: u32, best: u32, worst: u32) {
     let e = exe::comp_stats_find_club_entry(League(this).comp_stats(), club);
     let (mut c, mut b, mut w) = (current as u8, best as u8, worst as u8);
-    let cup = |v: u8| if (1..=4).contains(&v) { [1, 2, 5, 8][v as usize - 1] } else { v };
+    let cup = |v: u8| if (1..=4).contains(&v) { [1, 2, 5, 8][(v as u32 - 1) as usize] } else { v };
     match stage as u8 as i8 {
         0..=2 => {
             covered!("cx08_12 argentine second phase progress");
@@ -562,8 +562,8 @@ pub(crate) unsafe extern "thiscall" fn arg_second_set_club_progress(this: usize,
 }
 
 /// Comparer for `arg_second_set_club_progress`: side by side on the 3 bytes (`compare_group_championship_progress`).
-pub(crate) unsafe extern "thiscall" fn compare_arg_second_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32)>(IDX_ARG_SECOND_SET_CLUB_PROGRESS);
+pub(crate) unsafe extern "thiscall" fn compare_arg_second_set_club_progress(this: u32, club: u32, stage: u32, current: u32, best: u32, worst: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32)>(IDX_ARG_SECOND_SET_CLUB_PROGRESS as u32);
     compare_group_championship_progress("arg_second_set_club_progress", this, club, || o(this, club, stage, current, best, worst),
         || arg_second_set_club_progress(this, club, stage, current, best, worst));
 }
@@ -579,7 +579,7 @@ pub(crate) unsafe extern "thiscall" fn compare_arg_second_set_club_progress(this
 /// the original). With one: Cup::set_up_round (`exe::cup_set_up_round`(stage, 0)), the round table freed and
 /// `league::CURRENT_STAGE` = 3.
 /// Original: `ArgSecond::create_promotion_cup_stage` (0x408630, arg_second.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn arg_second_create_promotion_cup_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn arg_second_create_promotion_cup_stage(this: u32) {
     let l = League(this);
     update_relegation_averages_virtual(l, 0);
     relegate_by_averages(l);
@@ -587,7 +587,7 @@ pub(crate) unsafe extern "thiscall" fn arg_second_create_promotion_cup_stage(thi
     sort_average_rows(l, ORDER_AVERAGE_ROWS_BY_SEASON);
     let clubs = promotion_cup_clubs(l, read_usize(l.addr() + ARG_AVERAGES), this_average_count(l));
     sort_average_rows(l, ORDER_AVERAGE_ROWS);
-    let (stage, table) = league_knockout_stage(l, 3, 8, clubs.as_ptr() as usize, 1);
+    let (stage, table) = league_knockout_stage(l, 3, 8, clubs.as_ptr() as u32, 1);
     write_usize(l.stages() + 4 * 3, stage);
     if stage == 0 {
         return show_error_at(ARG_SECOND_FILE, 0x3e3);
@@ -612,7 +612,7 @@ pub(crate) unsafe extern "thiscall" fn arg_second_create_promotion_cup_stage(thi
 /// `second_playoff_club` (none: as it was); the rows sorted back by the average; stage 5 into slot 5 (without it the box
 /// of line 0x46a); Cup::set_up_round, the table and the pair freed and `league::CURRENT_STAGE` = 5.
 /// Original: `ArgSecond::create_promotion_playoffs` (0x408910, arg_second.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn arg_second_create_promotion_playoffs(this: usize) {
+pub(crate) unsafe extern "thiscall" fn arg_second_create_promotion_playoffs(this: u32) {
     let l = League(this);
     let cup = Cup(read_usize(l.stages() + 4 * 3));
     let pair = exe::crt_malloc(8);
@@ -653,12 +653,12 @@ pub(crate) unsafe extern "thiscall" fn arg_second_create_promotion_playoffs(this
 /// Comparer for `arg_second_create_promotion_cup_stage`: only the original (it relegates, announces and builds the
 /// stage); afterwards stage 3 must exist and be the current one, with the copy's eight clubs (`promotion_cup_clubs` on
 /// the rows sorted by season, worked out after).
-pub(crate) unsafe extern "thiscall" fn compare_arg_second_create_promotion_cup_stage(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_ARG_SECOND_CREATE_PROMOTION_CUP_STAGE)(this);
+pub(crate) unsafe extern "thiscall" fn compare_arg_second_create_promotion_cup_stage(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_ARG_SECOND_CREATE_PROMOTION_CUP_STAGE as u32)(this);
     let l = League(this);
     let s = read_usize(l.stages() + 4 * 3);
     let rows = average_rows_by_season(l);
-    let mut plan = promotion_cup_clubs(l, rows.as_ptr() as usize, this_average_count(l)).to_vec();
+    let mut plan = promotion_cup_clubs(l, rows.as_ptr() as u32, this_average_count(l)).to_vec();
     plan.sort();
     let got = if s != 0 { cup_stage_clubs(s, 8) } else { Vec::new() };
     SCOREBOARD.record(s != 0 && l.current_stage() as i32 == 3 && got == plan,
@@ -668,18 +668,18 @@ pub(crate) unsafe extern "thiscall" fn compare_arg_second_create_promotion_cup_s
 /// Comparer for `arg_second_create_promotion_playoffs`: only the original (it builds the stages); afterwards stages 4
 /// and 5 must exist, stage 5 be the current one, and each hold the copy's pair (the Premier Division's averages rows 17
 /// and 16, the cup's club with outcome 2 and `second_playoff_club`, worked out after).
-pub(crate) unsafe extern "thiscall" fn compare_arg_second_create_promotion_playoffs(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_ARG_SECOND_CREATE_PROMOTION_PLAYOFFS)(this);
+pub(crate) unsafe extern "thiscall" fn compare_arg_second_create_promotion_playoffs(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_ARG_SECOND_CREATE_PROMOTION_PLAYOFFS as u32)(this);
     let l = League(this);
     let cup = Cup(read_usize(l.stages() + 4 * 3));
     let rows = average_rows_by_season(l);
     let winner = cup_team_with_status(cup, |s| s == 2);
     let mut first = vec![premier_average_club(17), winner.unwrap_or(0)];
-    let mut second = vec![premier_average_club(16), second_playoff_club(cup, rows.as_ptr() as usize, this_average_count(l)).or(winner).unwrap_or(0)];
+    let mut second = vec![premier_average_club(16), second_playoff_club(cup, rows.as_ptr() as u32, this_average_count(l)).or(winner).unwrap_or(0)];
     first.sort();
     second.sort();
     let (s4, s5) = (read_usize(l.stages() + 4 * 4), read_usize(l.stages() + 4 * 5));
-    let got = |s: usize| if s != 0 { cup_stage_clubs(s, 2) } else { Vec::new() };
+    let got = |s: u32| if s != 0 { cup_stage_clubs(s, 2) } else { Vec::new() };
     SCOREBOARD.record(s4 != 0 && s5 != 0 && l.current_stage() as i32 == 5 && got(s4) == first && got(s5) == second,
         || format!("arg_second_create_promotion_playoffs({:#x}): stages {:#x} {:#x}, current {}, clubs {:x?} {:x?} copy {:x?} {:x?}", this, s4, s5, l.current_stage() as i32, got(s4), got(s5), first, second));
 }
@@ -698,7 +698,7 @@ pub(crate) unsafe extern "thiscall" fn compare_arg_second_create_promotion_playo
 /// rows: correction, 24/11/2026); a row with id −1 is
 /// looked up 0x245 bytes before the club table.
 /// Original: `ArgSecond::init_relegation_averages` (0x4093f0, arg_second.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn arg_second_init_relegation_averages(this: usize) {
+pub(crate) unsafe extern "thiscall" fn arg_second_init_relegation_averages(this: u32) {
     let this = League(this);
     write_i16(this.addr() + ARG_AVERAGE_COUNT, this.club_count());
     // correction of the original (24/11/2026, Lucas): the 25 seeded rows are written whatever the count, past the block
@@ -708,7 +708,7 @@ pub(crate) unsafe extern "thiscall" fn arg_second_init_relegation_averages(this:
     if rows == 0 {
         return show_error_at(ARG_SECOND_FILE, 0x638);
     }
-    let row_at = |k: i8| rows.wrapping_add((k as isize as usize).wrapping_mul(ARG_AVERAGE_ROW_SIZE));
+    let row_at = |k: i8| rows.wrapping_add((k as i32 as u32).wrapping_mul(ARG_AVERAGE_ROW_SIZE));
     if this_average_count(this) > 0 {
         let mut k: i8 = 0;
         loop {
@@ -721,7 +721,7 @@ pub(crate) unsafe extern "thiscall" fn arg_second_init_relegation_averages(this:
         }
     }
     for (k, &(global, p1, g1, p2, g2)) in ARG_SECOND_SEEDED_AVERAGES.iter().enumerate() {
-        let row = rows + k * ARG_AVERAGE_ROW_SIZE;
+        let row = rows + ((k * (ARG_AVERAGE_ROW_SIZE as usize)) as u32);
         write_u32(row, read_u32(global));
         write_i16(row + AVERAGE_ROW_SEASONS, p1);
         write_u8(row + AVERAGE_ROW_SEASONS + 2, g1);
@@ -732,7 +732,7 @@ pub(crate) unsafe extern "thiscall" fn arg_second_init_relegation_averages(this:
     let count = this_average_count(this);
     let mut k: i8 = 0;
     while (k as i32) < count {
-        let club = club_at(arg_average_row_club(this, k as i32) as isize);
+        let club = club_at(arg_average_row_club(this, k as i32) as i32);
         let division = club.division().addr();
         if division == 0 || read_usize(division) != read_usize(KEY_CLUB_COMP_ARGENTINE_SECOND_DIVISION) {
             covered!("sbD_9 argentine second division averages start empty");
@@ -755,7 +755,7 @@ pub(crate) unsafe extern "thiscall" fn arg_second_init_relegation_averages(this:
 /// averages worked out and the rows sorted (`average_seasons`); with `roll` the leaving clubs' rows cleared
 /// (`drop_clubs_leaving_second_division`).
 /// Original: `ArgSecond::update_relegation_averages` (0x409c20, arg_second.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn arg_second_update_relegation_averages(this: usize, roll: u32) {
+pub(crate) unsafe extern "thiscall" fn arg_second_update_relegation_averages(this: u32, roll: u32) {
     let this = League(this);
     covered!("sbD_9 argentine second division averages updated");
     take_season_points(this, this);
@@ -769,13 +769,13 @@ pub(crate) unsafe extern "thiscall" fn arg_second_update_relegation_averages(thi
 
 /// Comparer for `arg_second_init_relegation_averages`: only the original runs (it allocates the rows); afterwards the
 /// count must be the club count and the rows either the seeded ones (ids and season columns) or all empty.
-pub(crate) unsafe extern "thiscall" fn compare_arg_second_init_relegation_averages(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_ARG_SECOND_INIT_RELEGATION_AVERAGES)(this);
+pub(crate) unsafe extern "thiscall" fn compare_arg_second_init_relegation_averages(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_ARG_SECOND_INIT_RELEGATION_AVERAGES as u32)(this);
     let l = League(this);
     let n = this_average_count(l);
     let rows = read_usize(this + ARG_AVERAGES);
-    let seeded = rows != 0 && (0..n.min(25) as usize).all(|k| {
-        let (g, p1, g1, p2, g2) = ARG_SECOND_SEEDED_AVERAGES[k];
+    let seeded = rows != 0 && (0..n.min(25) as u32).all(|k| {
+        let (g, p1, g1, p2, g2) = ARG_SECOND_SEEDED_AVERAGES[k as usize];
         let r = rows + k * ARG_AVERAGE_ROW_SIZE;
         read_u32(r) == read_u32(g) && read_i16(r + AVERAGE_ROW_SEASONS) == p1 && read_u8(r + AVERAGE_ROW_SEASONS + 2) == g1
             && read_i16(r + AVERAGE_ROW_SEASONS + 3) == p2 && read_u8(r + AVERAGE_ROW_SEASONS + 5) == g2
@@ -786,8 +786,8 @@ pub(crate) unsafe extern "thiscall" fn compare_arg_second_init_relegation_averag
 
 /// Comparer for `arg_second_update_relegation_averages`: side by side over the averages rows; with `roll` only the
 /// original (`compare_relegation_averages_update`).
-pub(crate) unsafe extern "thiscall" fn compare_arg_second_update_relegation_averages(this: usize, roll: u32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32)>(IDX_ARG_SECOND_UPDATE_RELEGATION_AVERAGES);
+pub(crate) unsafe extern "thiscall" fn compare_arg_second_update_relegation_averages(this: u32, roll: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_ARG_SECOND_UPDATE_RELEGATION_AVERAGES as u32);
     compare_relegation_averages_update("arg_second_update_relegation_averages", this, roll, || o(this, roll), || arg_second_update_relegation_averages(this, roll))
 }
 
@@ -800,13 +800,13 @@ pub(crate) unsafe extern "thiscall" fn compare_arg_second_update_relegation_aver
 ///   0xfe, and the Premier Division's id is returned; any other club, on its row here (if any): status 2 → 0xfe,
 ///   otherwise 0; the Second Division's id returned;
 /// - stages above 5: 0.
-pub(crate) unsafe fn arg_second_status_plan(this: League, club: usize, status: u8, stage: i8) -> ArgSecondStatusPlan {
+pub(crate) unsafe fn arg_second_status_plan(this: League, club: u32, status: u8, stage: i8) -> ArgSecondStatusPlan {
     let mut p = ArgSecondStatusPlan { rows: [(0, 0); 3], n: 0, result: 0 };
     match stage {
         s if s < 3 => {}
         3 => {
             if status == 1 {
-                if let Some(row) = (0..this.club_count().max(0) as usize).map(|r| this.table() + r * 0x3b).find(|&row| read_usize(row) == club) {
+                if let Some(row) = (0..this.club_count().max(0) as u32).map(|r| this.table() + r * 0x3b).find(|&row| read_usize(row) == club) {
                     p.rows[0] = (row, 0);
                     p.n = 1;
                 }
@@ -816,9 +816,9 @@ pub(crate) unsafe fn arg_second_status_plan(this: League, club: usize, status: u
         4 | 5 => {
             let premier = League(comp_object_of_key(KEY_CLUB_COMP_ARGENTINE_PREMIER_DIVISION));
             let rows = [
-                exe::league_find_club_row(premier, club, 0usize),
-                exe::league_find_club_row(read_usize(premier.stages()), club, 0usize),
-                exe::league_find_club_row(read_usize(premier.stages() + 4), club, 0usize),
+                exe::league_find_club_row(premier, club, 0u32),
+                exe::league_find_club_row(read_usize(premier.stages()), club, 0u32),
+                exe::league_find_club_row(read_usize(premier.stages() + 4), club, 0u32),
             ];
             if rows.iter().all(|&r| r != 0) {
                 let s = if status == 2 { 3 } else { 0xfe };
@@ -826,7 +826,7 @@ pub(crate) unsafe fn arg_second_status_plan(this: League, club: usize, status: u
                 p.n = 3;
                 p.result = read_i32(KEY_CLUB_COMP_ARGENTINE_PREMIER_DIVISION);
             } else {
-                let row = exe::league_find_club_row(this, club, 0usize);
+                let row = exe::league_find_club_row(this, club, 0u32);
                 if row != 0 {
                     p.rows[0] = (row, if status == 2 { 0xfe } else { 0 });
                     p.n = 1;
@@ -841,8 +841,8 @@ pub(crate) unsafe fn arg_second_status_plan(this: League, club: usize, status: u
 
 /// Sets the Text to the shared buffer [`PRAISE_TEXT_BUFFER`] and links the club's short name (0x7d5) and the
 /// competition's (0x7d0, the record `comp`).
-pub(crate) unsafe fn set_club_and_competition_links(club_id: u32, comp: usize, text: usize) {
-    let club = club_at(club_id as i32 as isize);
+pub(crate) unsafe fn set_club_and_competition_links(club_id: u32, comp: u32, text: u32) {
+    let club = club_at(club_id as i32 as i32);
     exe::text_set_string(text, PRAISE_TEXT_BUFFER as *const u8);
     exe::text_add_link(text, (club.addr() + club::SHORT_NAME) as *const u8, 0x7d5, club);
     exe::text_add_link(text, (comp + competition::SHORT_NAME) as *const u8, 0x7d0, comp);
@@ -851,8 +851,8 @@ pub(crate) unsafe fn set_club_and_competition_links(club_id: u32, comp: usize, t
 /// A fate line naming the club and a competition: `format` with the club's short-name gender twice, the
 /// competition's short-name gender twice, the club's and the competition's short names (the record `comp`), into
 /// [`PRAISE_TEXT_BUFFER`], with the links of both (`set_club_and_competition_links`).
-pub(crate) unsafe fn club_and_competition_line(club_id: u32, comp: usize, format: usize, text: usize) {
-    let club = club_at(club_id as i32 as isize);
+pub(crate) unsafe fn club_and_competition_line(club_id: u32, comp: u32, format: u32, text: u32) {
+    let club = club_at(club_id as i32 as i32);
     let (cg, kg) = (club.short_gender_name() as i8 as i32, read_i8(comp + competition::SHORT_GENDER_NAME) as i32);
     story_lang!(PRAISE_TEXT_BUFFER, format, cg, cg, kg, kg, club.addr() + club::SHORT_NAME, comp + competition::SHORT_NAME);
     set_club_and_competition_links(club_id, comp, text);
@@ -860,8 +860,8 @@ pub(crate) unsafe fn club_and_competition_line(club_id: u32, comp: usize, format
 
 /// A club's one-line fate text that still links the competition: `format` with the club's short-name gender twice and
 /// its short name, into [`PRAISE_TEXT_BUFFER`], with the links of the club and of the competition `comp`.
-pub(crate) unsafe fn club_line_with_competition_link(club_id: u32, comp: usize, format: usize, text: usize) {
-    let club = club_at(club_id as i32 as isize);
+pub(crate) unsafe fn club_line_with_competition_link(club_id: u32, comp: u32, format: u32, text: u32) {
+    let club = club_at(club_id as i32 as i32);
     let g = club.short_gender_name() as i8 as i32;
     story_lang!(PRAISE_TEXT_BUFFER, format, g, g, club.addr() + club::SHORT_NAME);
     set_club_and_competition_links(club_id, comp, text);
@@ -874,7 +874,7 @@ pub(crate) unsafe fn this_average_count(this: League) -> i32 {
 
 /// A new, empty averages table: a zeroed block of `ARG_AVERAGE_COUNT` rows (`exe::crt_calloc`, into `ARG_AVERAGES`;
 /// none: the box of `file` at `row`), each with the id −1 and the year `league::YEAR` (the count read again each row).
-pub(crate) unsafe fn reset_relegation_averages(this: League, file: usize, row: u32) {
+pub(crate) unsafe fn reset_relegation_averages(this: League, file: u32, row: u32) {
     let rows = exe::crt_calloc(this_average_count(this) as u32, ARG_AVERAGE_ROW_SIZE as u32);
     write_usize(this.addr() + ARG_AVERAGES, rows);
     if rows == 0 {
@@ -882,7 +882,7 @@ pub(crate) unsafe fn reset_relegation_averages(this: League, file: usize, row: u
     }
     let mut k = 0i32;
     while k < this_average_count(this) {
-        let r = read_usize(this.addr() + ARG_AVERAGES) + k as usize * ARG_AVERAGE_ROW_SIZE;
+        let r = read_usize(this.addr() + ARG_AVERAGES) + k as u32 * ARG_AVERAGE_ROW_SIZE;
         write_i32(r, -1);
         write_i16(r + AVERAGE_ROW_YEAR, this.year());
         k += 1;
@@ -895,23 +895,23 @@ pub(crate) unsafe fn reset_relegation_averages(this: League, file: usize, row: u
 pub(crate) unsafe fn take_season_points(this: League, source: League) {
     let mut k: i16 = 0;
     while k < this.club_count() {
-        let row = LeagueTableRow(source.table() + k as usize * league_table_row::SIZE);
+        let row = LeagueTableRow(source.table() + k as u32 * league_table_row::SIZE);
         if row.club() == 0 {
             // fix (DEFEITOS_DO_ORIGINAL 0x409d7e, community ArgentinaFixes): a row without a club crashed the search
             fixed!("0x409d7e", "Argentine Second table row without a club skipped");
             k += 1;
             continue;
         }
-        let id = read_i32(row.club() as usize);
+        let id = read_i32(row.club() as u32);
         let mut j = find_average_row(this, id);
         if j < 0 {
             j = find_average_row(this, -1);
             if j >= 0 {
-                write_i32(read_usize(this.addr() + ARG_AVERAGES) + j as usize * ARG_AVERAGE_ROW_SIZE, id);
+                write_i32(read_usize(this.addr() + ARG_AVERAGES) + j as u32 * ARG_AVERAGE_ROW_SIZE, id);
             }
         }
         if j >= 0 {
-            let a = read_usize(this.addr() + ARG_AVERAGES) + j as usize * ARG_AVERAGE_ROW_SIZE;
+            let a = read_usize(this.addr() + ARG_AVERAGES) + j as u32 * ARG_AVERAGE_ROW_SIZE;
             write_i16(a + AVERAGE_ROW_SEASONS + 6, read_i16(row.addr() + league_table_row::POINTS));
             write_u8(a + AVERAGE_ROW_SEASONS + 8, read_u8(row.addr() + league_table_row::PLAYED));
         }
@@ -925,7 +925,7 @@ pub(crate) unsafe fn average_seasons(this: League, roll: u32) -> i16 {
     let mut year = 0i16;
     let mut j = 0i32;
     while j < this_average_count(this) {
-        let a = read_usize(this.addr() + ARG_AVERAGES) + j as usize * ARG_AVERAGE_ROW_SIZE;
+        let a = read_usize(this.addr() + ARG_AVERAGES) + j as u32 * ARG_AVERAGE_ROW_SIZE;
         let s = a + AVERAGE_ROW_SEASONS;
         if roll != 0 {
             core::ptr::copy((s + 3) as *const u8, s as *mut u8, 3);
@@ -944,29 +944,29 @@ pub(crate) unsafe fn average_seasons(this: League, roll: u32) -> i16 {
         }
         j += 1;
     }
-    exe::crt_qsort(read_usize(this.addr() + ARG_AVERAGES), this_average_count(this) as u32, ARG_AVERAGE_ROW_SIZE as u32, 0x48f410usize);
+    exe::crt_qsort(read_usize(this.addr() + ARG_AVERAGES), this_average_count(this) as u32, ARG_AVERAGE_ROW_SIZE as u32, 0x48f410u32);
     year
 }
 
 /// Comparer of the Argentine averages updates: side by side over the averages rows (`ARG_AVERAGE_COUNT` × 0x13 bytes);
 /// with `roll` only the original (the rows of departed clubs are cleared along with the season's move).
-pub(crate) unsafe fn compare_relegation_averages_update(name: &str, this: usize, roll: u32, original: impl FnOnce(), copy: impl FnOnce()) {
+pub(crate) unsafe fn compare_relegation_averages_update(name: &str, this: u32, roll: u32, original: impl FnOnce(), copy: impl FnOnce()) {
     let rows = read_usize(this + ARG_AVERAGES);
-    let n = this_average_count(League(this)).max(0) as usize;
+    let n = this_average_count(League(this)).max(0) as u32;
     if rows == 0 || roll != 0 {
         return original();
     }
-    let (_, _, same, mo, mr) = crate::comparison::side_by_side(&[(rows, n * ARG_AVERAGE_ROW_SIZE)], original, copy);
+    let (_, _, same, mo, mr) = crate::comparison::side_by_side(&[(rows as usize as u32, (n * ARG_AVERAGE_ROW_SIZE) as usize as u32)], original, copy);
     SCOREBOARD.record(same, || format!("{}({:#x}, roll {}): rows differ, original {:x?} rust {:x?}", name, this, roll, mo, mr));
 }
 
 /// The clubs of the Argentine Second Division table, in database order: those with a division (`club::DIVISION`) whose
 /// id is that of `KEY_CLUB_COMP_ARGENTINE_SECOND_DIVISION` and with a `club::RESERVE_DIVISION`, up to `n`.
-pub(crate) unsafe fn arg_second_division_clubs(n: usize) -> Vec<usize> {
+pub(crate) unsafe fn arg_second_division_clubs(n: u32) -> Vec<u32> {
     let mut v = Vec::new();
     let mut i: i16 = 0;
-    while (i as i32) < read_usize(G_CLUB_COUNT) as i32 && v.len() < n {
-        let club = club_at(i as isize);
+    while (i as i32) < read_usize(G_CLUB_COUNT) as i32 && v.len() < (n as usize) {
+        let club = club_at(i as i32);
         let division = club.division().addr();
         if division != 0 && club.reserve_division().addr() != 0 && read_usize(division) == read_usize(KEY_CLUB_COMP_ARGENTINE_SECOND_DIVISION) {
             v.push(club.addr());
@@ -977,7 +977,7 @@ pub(crate) unsafe fn arg_second_division_clubs(n: usize) -> Vec<usize> {
 }
 
 /// The rule writes of the Argentine Second Division (offset, size, value), in the original's order.
-pub(crate) unsafe fn arg_second_rules() -> Vec<(usize, u8, u32)> {
+pub(crate) unsafe fn arg_second_rules() -> Vec<(u32, u8, u32)> {
     vec![(league::LEGS, 2, 1), (league::WIN_POINTS, 1, 3), (league::DRAW_POINTS, 1, 1), (league::MATCH_CATEGORY, 1, 2), (league::MATCH_RULES, 2, 0),
          (league::ROUND_DRAW_RULES, 2, 0), (league::CLUB_SIDES, 1, 1), (league::TIEBREAKS, 1, 1), (league::TIEBREAKS + 1, 1, 2), (league::TIEBREAKS + 2, 1, 3),
          (league::TIEBREAKS + 3, 1, 0), (league::PROMOTED_COUNT, 1, 1), (league::PROMOTION_PLAYOFF_COUNT, 1, 0), (league::RELEGATION_PLAYOFF_COUNT, 1, 0),
@@ -989,7 +989,7 @@ pub(crate) unsafe fn arg_second_rules() -> Vec<(usize, u8, u32)> {
 /// The predicted position (`comp_stats_club::FINAL_POSITION`) of each club of the table in the statistics, 0 without
 /// an entry.
 pub(crate) unsafe fn table_predicted_positions(l: League) -> Vec<u8> {
-    (0..l.club_count().max(0) as usize).map(|k| {
+    (0..l.club_count().max(0) as u32).map(|k| {
         let e = exe::comp_stats_find_club_entry(l.comp_stats(), read_usize(l.table() + k * league_table_row::SIZE));
         if e != 0 { read_u8(e + comp_stats_club::FINAL_POSITION) } else { 0 }
     }).collect()
@@ -1001,13 +1001,13 @@ pub(crate) unsafe fn table_predicted_positions(l: League) -> Vec<u8> {
 /// table, the year, `stage`, 1, the extra, 0x14, `flag`, 0, 0, no seeds; the original pushes the rounds, the extra and
 /// the year with leftovers above the word, which the constructor does not read). Returns the stage (0 when the new
 /// failed) and the round table; the caller stores the stage and frees the table.
-pub(crate) unsafe fn league_knockout_stage(l: League, stage: u32, clubs: u32, list: usize, flag: u32) -> (usize, usize) {
-    let schedule: unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, u32) -> usize = core::mem::transmute(read_usize(read_usize(l.addr()) + comp_vtable::CREATE_SCHEDULE));
+pub(crate) unsafe fn league_knockout_stage(l: League, stage: u32, clubs: u32, list: u32, flag: u32) -> (u32, u32) {
+    let schedule: unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, u32) -> u32 = core::mem::transmute((read_usize(read_usize(l.addr()) + comp_vtable::CREATE_SCHEDULE)) as usize);
     let (mut rounds, mut extra) = (0i16, 0i16);
     let table = schedule(l.addr(), stage, &mut rounds, &mut extra, 0);
     #[allow(clippy::type_complexity)]
-    let construct: unsafe extern "thiscall" fn(usize, usize, u32, usize, u32, usize, usize, u32, u32, u32, u32, u32, u32, u32, u32, usize) -> usize =
-        core::mem::transmute(FN_CUP_STAGE_CUP_STAGE);
+    let construct: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32 =
+        core::mem::transmute(FN_CUP_STAGE_CUP_STAGE as usize);
     let p = exe::crt_operator_new(0xb2);
     let built = if p != 0 {
         construct(p, l.addr(), clubs, list, rounds as u16 as u32, l.competition().addr(), table, l.year() as u16 as u32, stage, 1, extra as u16 as u32, 0x14, flag, 0, 0, 0)
@@ -1019,18 +1019,18 @@ pub(crate) unsafe fn league_knockout_stage(l: League, stage: u32, clubs: u32, li
 
 /// Sorts the averages rows of an Argentine league (`exe::crt_qsort`(rows, `ARG_AVERAGE_COUNT`, `ARG_AVERAGE_ROW_SIZE`,
 /// `order`), cdecl).
-pub(crate) unsafe fn sort_average_rows(l: League, order: usize) {
+pub(crate) unsafe fn sort_average_rows(l: League, order: u32) {
     exe::crt_qsort(read_usize(l.addr() + ARG_AVERAGES), this_average_count(l) as u32, ARG_AVERAGE_ROW_SIZE as u32, order);
 }
 
 /// A copy of the averages rows of an Argentine league in the by-season order of season 2 (for the comparers: the
 /// league's own rows are left as they are).
 pub(crate) unsafe fn average_rows_by_season(l: League) -> Vec<u8> {
-    let n = this_average_count(l).max(0) as usize;
-    let mut rows = vec![0u8; n * ARG_AVERAGE_ROW_SIZE];
+    let n = this_average_count(l).max(0) as u32;
+    let mut rows = vec![0u8; (n * ARG_AVERAGE_ROW_SIZE) as usize];
     core::ptr::copy_nonoverlapping(read_usize(l.addr() + ARG_AVERAGES) as *const u8, rows.as_mut_ptr(), rows.len());
     write_u8(ARG_AVERAGE_SORT_SEASON, 2);
-    exe::crt_qsort(rows.as_mut_ptr() as usize, n as u32, ARG_AVERAGE_ROW_SIZE as u32, ORDER_AVERAGE_ROWS_BY_SEASON);
+    exe::crt_qsort(rows.as_mut_ptr() as u32, n as u32, ARG_AVERAGE_ROW_SIZE as u32, ORDER_AVERAGE_ROWS_BY_SEASON);
     rows
 }
 
@@ -1041,12 +1041,12 @@ pub(crate) unsafe fn average_rows_by_season(l: League) -> Vec<u8> {
 /// (virtual `comp_vtable::ANNOUNCE_TEAM_STATUS`(club, 3, −1, 0, 0)); it stops after two. The club of a row is taken by
 /// its id unchecked (`club_at`, as the original).
 pub(crate) unsafe fn relegate_by_averages(l: League) {
-    let progress: unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32) = core::mem::transmute(read_usize(read_usize(l.addr()) + comp_vtable::SET_CLUB_PROGRESS));
-    let announce: unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32) -> u32 = core::mem::transmute(read_usize(read_usize(l.addr()) + comp_vtable::ANNOUNCE_TEAM_STATUS));
+    let progress: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32) = core::mem::transmute((read_usize(read_usize(l.addr()) + comp_vtable::SET_CLUB_PROGRESS)) as usize);
+    let announce: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32) -> u32 = core::mem::transmute((read_usize(read_usize(l.addr()) + comp_vtable::ANNOUNCE_TEAM_STATUS)) as usize);
     let mut relegated = 0;
     let mut k: i16 = 0;
     while k < l.club_count() && relegated < 2 {
-        let club = club_at(arg_average_row_club(l, this_average_count(l) - k as i32 - 1) as isize).addr();
+        let club = club_at(arg_average_row_club(l, this_average_count(l) - k as i32 - 1) as i32).addr();
         let row = exe::league_find_club_row(l, club, 0);
         if row != 0 && LeagueTableRow(row).status() != 3 {
             covered!("sbH_1 argentine second division relegated by averages");
@@ -1064,19 +1064,19 @@ pub(crate) unsafe fn relegate_by_averages(l: League) {
 /// row of stages 0, 1 and 2) in slots 0, 2 and 4, then the free slots filled in the order of the averages rows `rows`
 /// (`count` rows; the caller sorts them by this season's points) with the clubs not yet in the list, skipping the club
 /// at the top of the Second Division's own table; it stops at the first club with no free slot left.
-pub(crate) unsafe fn promotion_cup_clubs(l: League, rows: usize, count: i32) -> [usize; 8] {
-    let mut clubs = [0usize; 8];
+pub(crate) unsafe fn promotion_cup_clubs(l: League, rows: u32, count: i32) -> [u32; 8] {
+    let mut clubs = [0u32; 8];
     for zone in 0..3 {
-        clubs[2 * zone] = LeagueTableRow(League(read_usize(l.stages() + 4 * zone)).table()).club() as usize;
+        clubs[2 * zone] = LeagueTableRow(League(read_usize(l.stages() + ((4 * zone) as u32))).table()).club() as u32;
     }
-    let leader = read_i32(LeagueTableRow(l.table()).club() as usize);
-    for k in 0..count.max(0) as usize {
+    let leader = read_i32(LeagueTableRow(l.table()).club() as u32);
+    for k in 0..count.max(0) as u32 {
         let id = read_i32(rows + k * ARG_AVERAGE_ROW_SIZE);
         if id == leader || clubs.iter().any(|&c| c != 0 && read_i32(c) == id) {
             continue;
         }
         match clubs.iter().position(|&c| c == 0) {
-            Some(free) => clubs[free] = club_at(id as isize).addr(),
+            Some(free) => clubs[free] = club_at(id as i32).addr(),
             None => break,
         }
     }
@@ -1085,19 +1085,19 @@ pub(crate) unsafe fn promotion_cup_clubs(l: League, rows: usize, count: i32) -> 
 
 /// The club of the first team of the cup stage `cup` (its `cup::TEAM_COUNT` entries of 6 bytes) whose
 /// `cup_team_entry::STATUS` passes `wanted`.
-pub(crate) unsafe fn cup_team_with_status(cup: Cup, wanted: impl Fn(u8) -> bool) -> Option<usize> {
+pub(crate) unsafe fn cup_team_with_status(cup: Cup, wanted: impl Fn(u8) -> bool) -> Option<u32> {
     let teams = cup.team_table();
-    (0..cup.team_count().max(0) as usize).map(|k| teams + 6 * k).find(|&e| wanted(read_u8(e + cup_team_entry::STATUS))).map(|e| read_usize(e + cup_team_entry::CLUB))
+    (0..cup.team_count().max(0) as u32).map(|k| teams + 6 * k).find(|&e| wanted(read_u8(e + cup_team_entry::STATUS))).map(|e| read_usize(e + cup_team_entry::CLUB))
 }
 
 /// The Second Division club of the second promotion play-off: the first club, in the order of the averages rows `rows`
 /// (`count` rows, sorted by this season's points), that played the promotion cup `cup` and whose outcome there
 /// (`cup_team_entry::STATUS`) is neither 1 nor 2.
-pub(crate) unsafe fn second_playoff_club(cup: Cup, rows: usize, count: i32) -> Option<usize> {
+pub(crate) unsafe fn second_playoff_club(cup: Cup, rows: u32, count: i32) -> Option<u32> {
     let teams = cup.team_table();
-    for k in 0..count.max(0) as usize {
+    for k in 0..count.max(0) as u32 {
         let id = read_i32(rows + k * ARG_AVERAGE_ROW_SIZE);
-        for e in (0..cup.team_count().max(0) as usize).map(|j| teams + 6 * j) {
+        for e in (0..cup.team_count().max(0) as u32).map(|j| teams + 6 * j) {
             let club = read_usize(e + cup_team_entry::CLUB);
             if read_i32(club) == id && !matches!(read_u8(e + cup_team_entry::STATUS), 1 | 2) {
                 return Some(club);
@@ -1108,14 +1108,14 @@ pub(crate) unsafe fn second_playoff_club(cup: Cup, rows: usize, count: i32) -> O
 }
 
 /// The club of averages row `k` of the Argentine Premier Division (taken by its id unchecked, as the original).
-pub(crate) unsafe fn premier_average_club(k: i32) -> usize {
-    club_at(arg_average_row_club(League(comp_object_of_key(KEY_CLUB_COMP_ARGENTINE_PREMIER_DIVISION)), k) as isize).addr()
+pub(crate) unsafe fn premier_average_club(k: i32) -> u32 {
+    club_at(arg_average_row_club(League(comp_object_of_key(KEY_CLUB_COMP_ARGENTINE_PREMIER_DIVISION)), k) as i32).addr()
 }
 
 /// The clubs of the first `n` entries of a cup stage's team table, sorted (the order the constructor keeps is not
 /// relied on).
-pub(crate) unsafe fn cup_stage_clubs(stage: usize, n: usize) -> Vec<usize> {
-    let mut v: Vec<usize> = (0..n).map(|k| read_usize(Cup(stage).team_table() + 6 * k + cup_team_entry::CLUB)).collect();
+pub(crate) unsafe fn cup_stage_clubs(stage: u32, n: u32) -> Vec<u32> {
+    let mut v: Vec<u32> = (0..n).map(|k| read_usize(Cup(stage).team_table() + 6 * k + cup_team_entry::CLUB)).collect();
     v.sort();
     v
 }
@@ -1131,32 +1131,32 @@ pub(crate) unsafe fn add_zone_points(this: League) {
     // the next stage was "the last club's row + 1": a random subset of the zones was added and a Cup_Stage (the
     // play-offs) was read as a zone (crash); now each stage once, the league stages only
     for stage in 0..(this.current_stage() as i32).max(0) {
-        let zone = League(read_usize(this.stages() + (stage as usize).wrapping_mul(4)));
+        let zone = League(read_usize(this.stages() + (stage as u32).wrapping_mul(4)));
         if zone.is_null() || zone.comp_type() != comp_type::LEAGUE {
             fixed!("0x409e24", "Argentine Second stage {} is not a league stage: not added to the averages", stage);
             continue;
         }
         let mut k: i16 = 0;
         while k < zone.club_count() {
-            let row = LeagueTableRow(zone.table() + k as usize * league_table_row::SIZE);
+            let row = LeagueTableRow(zone.table() + k as u32 * league_table_row::SIZE);
             k += 1;
             if row.club() == 0 {
                 fixed!("0x409d7e", "Argentine Second zone row without a club skipped");
                 continue;
             }
-            let id = read_i32(row.club() as usize);
+            let id = read_i32(row.club() as u32);
             let mut found = find_average_row(this, id);
             if found < 0 {
                 found = find_average_row(this, -1);
                 if found < 0 {
                     continue;
                 }
-                write_i32(read_usize(this.addr() + ARG_AVERAGES) + found as usize * ARG_AVERAGE_ROW_SIZE, id);
-                let a = read_usize(this.addr() + ARG_AVERAGES) + found as usize * ARG_AVERAGE_ROW_SIZE;
+                write_i32(read_usize(this.addr() + ARG_AVERAGES) + found as u32 * ARG_AVERAGE_ROW_SIZE, id);
+                let a = read_usize(this.addr() + ARG_AVERAGES) + found as u32 * ARG_AVERAGE_ROW_SIZE;
                 write_i16(a + AVERAGE_ROW_SEASONS + 6, 0);
                 write_u8(a + AVERAGE_ROW_SEASONS + 8, 0);
             }
-            let a = read_usize(this.addr() + ARG_AVERAGES) + found as usize * ARG_AVERAGE_ROW_SIZE;
+            let a = read_usize(this.addr() + ARG_AVERAGES) + found as u32 * ARG_AVERAGE_ROW_SIZE;
             write_i16(a + AVERAGE_ROW_SEASONS + 6, read_i16(a + AVERAGE_ROW_SEASONS + 6).wrapping_add(read_i16(row.addr() + league_table_row::POINTS)));
             write_u8(a + AVERAGE_ROW_SEASONS + 8, read_u8(a + AVERAGE_ROW_SEASONS + 8).wrapping_add(read_u8(row.addr() + league_table_row::PLAYED)));
         }
@@ -1169,14 +1169,14 @@ pub(crate) unsafe fn add_zone_points(this: League) {
 pub(crate) unsafe fn drop_clubs_leaving_second_division(this: League, year: i16) {
     let mut k: i16 = 0;
     while k < this.club_count() {
-        let row = LeagueTableRow(this.table() + k as usize * league_table_row::SIZE);
-        let club = Club(row.club() as usize);
+        let row = LeagueTableRow(this.table() + k as u32 * league_table_row::SIZE);
+        let club = Club(row.club() as u32);
         let s = row.status();
         if s == 3 || club.division() != this.competition() || s == 0 {
             let j = find_average_row(this, read_i32(club.addr()));
             if j >= 0 {
-                let a = read_usize(this.addr() + ARG_AVERAGES) + j as usize * ARG_AVERAGE_ROW_SIZE;
-                core::ptr::write_bytes(a as *mut u8, 0, ARG_AVERAGE_ROW_SIZE);
+                let a = read_usize(this.addr() + ARG_AVERAGES) + j as u32 * ARG_AVERAGE_ROW_SIZE;
+                core::ptr::write_bytes(a as *mut u8, 0, ARG_AVERAGE_ROW_SIZE as usize);
                 write_i32(a, -1);
                 write_i16(a + AVERAGE_ROW_YEAR, year);
             }
@@ -1200,8 +1200,8 @@ pub(crate) unsafe fn find_average_row(this: League, id: i32) -> i32 {
 /// What `arg_second_update_staff_records_for_status` writes on the table rows and returns (the records apart): up to
 /// three rows with their new status.
 pub(crate) struct ArgSecondStatusPlan {
-    pub(crate) rows: [(usize, u8); 3],
-    pub(crate) n: usize,
+    pub(crate) rows: [(u32, u8); 3],
+    pub(crate) n: u32,
     pub(crate) result: i32,
 }
 
@@ -1263,14 +1263,14 @@ pub(crate) const ARG_SECOND_ZONE_ROUNDS: [FraThirdLeagueRound; 14] = [
 ];
 
 /// The fixed 25th club of the Argentine Second Division (Huracán de Tres Arroyos), added when only 24 clubs match.
-pub(crate) const ARG_SECOND_FIXED_CLUB: usize = 0x9d020c;
+pub(crate) const ARG_SECOND_FIXED_CLUB: u32 = 0x9d020c;
 
 /// The League_Stage slot the Argentine Second Division asks before its promotion cup: the Premier Division's first
 /// stage must be over (slot 0xc, Comp::all_stages_complete in the League vtable) [inference: the al it returns].
-pub(crate) const STAGE_COMPLETE_SLOT: usize = 0xc;
+pub(crate) const STAGE_COMPLETE_SLOT: u32 = 0xc;
 
 /// The first-phase table rows of each of the three zones (row 0, the first-phase winner, is in none).
-pub(crate) const ARG_SECOND_ZONE_ROWS: [[usize; 8]; 3] = [[1, 10, 11, 12, 13, 14, 15, 24], [2, 7, 8, 9, 16, 17, 18, 23], [3, 4, 5, 6, 19, 20, 21, 22]];
+pub(crate) const ARG_SECOND_ZONE_ROWS: [[u32; 8]; 3] = [[1, 10, 11, 12, 13, 14, 15, 24], [2, 7, 8, 9, 16, 17, 18, 23], [3, 4, 5, 6, 19, 20, 21, 22]];
 
 /// The predicted place of each of the 25 Argentine Second Division clubs by strength: the strongest 1, then shared
 /// places in threes (and the fifth alone at 4).
@@ -1279,22 +1279,22 @@ pub(crate) const ARG_SECOND_PREDICTED: [u32; 25] = [1, 2, 2, 2, 4, 6, 6, 8, 8, 8
 /// The season column (a signed byte, 0..3) the by-season order of the averages rows compares
 /// (`comp_compare_average_rows_by_season`, 0x48f450); the Argentine Second Division sets it to 2, the season being
 /// played.
-pub(crate) const ARG_AVERAGE_SORT_SEASON: usize = 0xadae04;
+pub(crate) const ARG_AVERAGE_SORT_SEASON: u32 = 0xadae04;
 
 /// The qsort orders of the averages rows: by the points average (`comp_compare_average_rows`) and by the points of
 /// one season (`comp_compare_average_rows_by_season`).
-pub(crate) const ORDER_AVERAGE_ROWS: usize = 0x48f410;
+pub(crate) const ORDER_AVERAGE_ROWS: u32 = 0x48f410;
 
-pub(crate) const ORDER_AVERAGE_ROWS_BY_SEASON: usize = 0x48f450;
+pub(crate) const ORDER_AVERAGE_ROWS_BY_SEASON: u32 = 0x48f450;
 
 /// The last club the Argentine Second Division relegated by averages (a club pointer at League +0xee) [inference: only
 /// written here].
-pub(crate) const ARG_SECOND_RELEGATED_CLUB: usize = 0xee;
+pub(crate) const ARG_SECOND_RELEGATED_CLUB: u32 = 0xee;
 
 /// The two seasons before 2001/02 of the Argentine Second Division (Primera B Nacional): the club (its global), the
 /// points and games of the older season, then of the newer (the zones of 30, 32 or 34 games, 24 or 26 in the second
 /// phase; 0 for a club that did not play it).
-pub(crate) const ARG_SECOND_SEEDED_AVERAGES: [(usize, i16, u8, i16, u8); 25] = [
+pub(crate) const ARG_SECOND_SEEDED_AVERAGES: [(u32, i16, u8, i16, u8); 25] = [
     (0x9d01a4, 0, 0, 71, 32),
     (0x9d01ec, 63, 34, 50, 26),
     (0x9d01e8, 63, 34, 0, 0),

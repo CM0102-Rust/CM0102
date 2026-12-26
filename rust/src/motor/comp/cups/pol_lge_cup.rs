@@ -13,7 +13,7 @@ use super::*;
 /// `KEY_CLUB_COMP_POLISH_FIRST_DIVISION` with `club::LAST_POSITION` (a signed byte) above 7; and at most 7. Class and
 /// status 0. Returns count == `team_count`.
 /// Original: `PolLgeCup::collect_entrants` (0x7cad30, pol_lge_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn pol_lge_cup_collect_entrants(this: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn pol_lge_cup_collect_entrants(this: u32) -> i32 {
     let this = Cup(this);
     let mut k = 0i32;
     this.set_team_count(if read_i16(this.addr() + cup::YEAR) == 0x7d1 { 0x24 } else { 0x22 });
@@ -42,7 +42,7 @@ pub(crate) unsafe extern "thiscall" fn pol_lge_cup_collect_entrants(this: usize)
                 }
             };
             if fits {
-                set_cup_entry(this, k as usize, club, 0);
+                set_cup_entry(this, k as u32, club, 0);
                 k += 1;
             }
             i = i.wrapping_add(1);
@@ -53,8 +53,8 @@ pub(crate) unsafe extern "thiscall" fn pol_lge_cup_collect_entrants(this: usize)
 }
 
 /// Comparer for `pol_lge_cup_collect_entrants` (side by side, every entry compared).
-pub(crate) unsafe extern "thiscall" fn compare_pol_lge_cup_collect_entrants(this: usize) -> i32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> i32>(IDX_POL_LGE_CUP_COLLECT_ENTRANTS);
+pub(crate) unsafe extern "thiscall" fn compare_pol_lge_cup_collect_entrants(this: u32) -> i32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> i32>(IDX_POL_LGE_CUP_COLLECT_ENTRANTS as u32);
     compare_entrants_with_seeds("pol_lge_cup_collect_entrants", Cup(this), || o(this), || pol_lge_cup_collect_entrants(this), |_| true)
 }
 
@@ -62,26 +62,26 @@ pub(crate) unsafe extern "thiscall" fn compare_pol_lge_cup_collect_entrants(this
 /// 400,000 prize fund, the rounds (7 substitutes and 3 substitutions set after them), the fixture tree, the statistics
 /// and the predicted positions (`construct_east_nation_cup`).
 /// Original: `PolLgeCup::PolLgeCup` (0x7ca4e0, pol_lge_cup.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_pol_lge_cup(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_pol_lge_cup(this: u32, year: u32, record: u32) -> u32 {
     construct_east_nation_cup(Cup(this), year, record, &POLISH_LEAGUE_CUP, "mwd_18 polish league cup new")
 }
 
 /// Comparer for `construct_pol_lge_cup`.
-pub(crate) unsafe extern "thiscall" fn compare_construct_pol_lge_cup(this: usize, year: u32, record: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_POL_LGE_CUP);
+pub(crate) unsafe extern "thiscall" fn compare_construct_pol_lge_cup(this: u32, year: u32, record: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_POL_LGE_CUP as u32);
     compare_east_nation_cup_ctor("construct_pol_lge_cup", Cup(this), year, record, &POLISH_LEAGUE_CUP, || o(this, year, record))
 }
 
 /// Rule: the Polish League Cup season turnover, as the Croatian Cup's, with its entrants (`PolLgeCup::collect_entrants`
 /// 0x7cad30; lines 0x1f3, 0x1fa, 0x201 of pol_lge_cup.cpp).
 /// Original: `PolLgeCup::start_new_season` (0x7cafe0, pol_lge_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn pol_lge_cup_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn pol_lge_cup_start_new_season(this: u32) -> u32 {
     start_new_cup_season(Cup(this), 0x7cad30, 0xa785d4, [0x1f3, 0x1fa, 0x201], 1, "mwd_9 polish league cup turnover")
 }
 
 /// Comparer for `pol_lge_cup_start_new_season`.
-pub(crate) unsafe extern "thiscall" fn compare_pol_lge_cup_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_POL_LGE_CUP_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_pol_lge_cup_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_POL_LGE_CUP_START_NEW_SEASON as u32);
     compare_cup_new_season("pol_lge_cup_start_new_season", Cup(this), || o(this))
 }
 
@@ -100,28 +100,28 @@ pub(crate) const POLISH_LEAGUE_CUP: EastNationCup = EastNationCup {
 
 /// Destroys the Polish League Cup (`drop_national_cup`).
 /// Original: `PolLgeCup::~PolLgeCup` (0x7ca6d0, pol_lge_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_pol_lge_cup(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_pol_lge_cup(this: u32) {
     drop_national_cup(this, 0x96e414);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_pol_lge_cup(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_POL_LGE_CUP)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_pol_lge_cup(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_POL_LGE_CUP as u32)(this)
 }
 
 /// The scalar deleting destructor of the Polish League Cup: `PolLgeCup::~PolLgeCup` and, with bit 0 of `flags`, the object (`delete_through`).
 /// Original: `PolLgeCup::scalar_deleting_destructor` (0x7ca6b0, pol_lge_cup.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_pol_lge_cup(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_pol_lge_cup(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x7ca6d0)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_pol_lge_cup(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_POL_LGE_CUP)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_pol_lge_cup(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_POL_LGE_CUP as u32)(this, flags)
 }
 
 /// The rounds of the Polish League Cup: a prize fund of 400,000 and the round table (`set_up_prize_rounds`), then 7
 /// substitutes named and 3 substitutions allowed. Returns 1.
 /// Original: `PolLgeCup::set_up_rounds` (0x7cb190, pol_lge_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn pol_lge_cup_set_up_rounds(this: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn pol_lge_cup_set_up_rounds(this: u32) -> i32 {
     let cup = Cup(this);
     let r = set_up_prize_rounds(cup, 400_000);
     covered!("cx03_6 polish league cup rounds");
@@ -144,7 +144,7 @@ pub(crate) unsafe extern "thiscall" fn pol_lge_cup_set_up_rounds(this: usize) ->
 /// original writes each round's fields after its dates and patches the code and the new-club counts of the earlier
 /// round while building the next one: the same bytes in the end.
 /// Original: `PolLgeCup::create_round_table` (0x7ca7a0, pol_lge_cup.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn pol_lge_cup_create_round_table(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn pol_lge_cup_create_round_table(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> u32 {
     let cup = Cup(this);
     let table: &[FraSuperCupRound] = if cup.year() == 2001 { &POLISH_LEAGUE_CUP_2001_ROUNDS } else { &POLISH_LEAGUE_CUP_ROUNDS };
     let t = fra_super_create_single_stage_round_table(cup, stage, rounds, extra, out, table, 0xa785d4, 0x9c, "cx03_6 polish league cup round table", |_| {});
@@ -154,14 +154,14 @@ pub(crate) unsafe extern "thiscall" fn pol_lge_cup_create_round_table(this: usiz
     t
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_pol_lge_cup_set_up_rounds(this: usize) -> i32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> i32>(IDX_POL_LGE_CUP_SET_UP_ROUNDS);
+pub(crate) unsafe extern "thiscall" fn compare_pol_lge_cup_set_up_rounds(this: u32) -> i32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> i32>(IDX_POL_LGE_CUP_SET_UP_ROUNDS as u32);
     compare_set_up_prize_rounds("pol_lge_cup_set_up_rounds", Cup(this), || o(this), || pol_lge_cup_set_up_rounds(this))
 }
 
 /// Comparer for `pol_lge_cup_create_round_table` (side by side, the written rounds compared).
-pub(crate) unsafe extern "thiscall" fn compare_pol_lge_cup_create_round_table(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_POL_LGE_CUP_CREATE_ROUND_TABLE);
+pub(crate) unsafe extern "thiscall" fn compare_pol_lge_cup_create_round_table(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_POL_LGE_CUP_CREATE_ROUND_TABLE as u32);
     compare_cup_round_table("pol_lge_cup_create_round_table", stage, rounds, extra, out, || o(this, stage, rounds, extra, out), |r, e, s| pol_lge_cup_create_round_table(this, stage, r, e, s))
 }
 

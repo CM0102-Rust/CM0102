@@ -1560,11 +1560,11 @@ extern "C" {
 }
 
 /// The transcription of the routine at `address` (for the self-test against the original).
-pub(crate) fn entry(address: usize) -> usize {
+pub(crate) fn entry(address: u32) -> u32 {
     routines().into_iter().find(|&(a, _)| a == address).map(|(_, f)| f).unwrap_or(0)
 }
 
 /// The transcribed routines, at their original addresses (standalone exe).
-pub(crate) fn routines() -> Vec<(usize, usize)> {
-    vec![(0x945640, vc6m_945640 as *const () as usize), (0x945ff0, vc6m_945ff0 as *const () as usize), (0x946012, vc6m_946012 as *const () as usize), (0x9461e5, vc6m_9461e5 as *const () as usize), (0x94bb70, vc6m_94bb70 as *const () as usize), (0x94bb87, vc6m_94bb87 as *const () as usize), (0x94bbd0, vc6m_94bbd0 as *const () as usize), (0x94bbe5, vc6m_94bbe5 as *const () as usize), (0x94bc15, vc6m_94bc15 as *const () as usize), (0x94bc6e, vc6m_94bc6e as *const () as usize), (0x94bcb9, vc6m_94bcb9 as *const () as usize), (0x94bd5c, vc6m_94bd5c as *const () as usize), (0x94be8c, vc6m_94be8c as *const () as usize), (0x950ecb, vc6m_950ecb as *const () as usize), (0x950f9b, vc6m_950f9b as *const () as usize), (0x950fc4, vc6m_950fc4 as *const () as usize), (0x95101e, vc6m_95101e as *const () as usize), (0x9510df, vc6m_9510df as *const () as usize), (0x9510f1, vc6m_9510f1 as *const () as usize), (0x9529d2, vc6m_9529d2 as *const () as usize), (0x952c85, vc6m_952c85 as *const () as usize), (0x952e9c, vc6m_952e9c as *const () as usize), (0x952ec2, vc6m_952ec2 as *const () as usize), (0x952ec5, vc6m_952ec5 as *const () as usize), (0x952ed3, vc6m_952ed3 as *const () as usize), (0x952ee2, vc6m_952ee2 as *const () as usize), (0x952f05, vc6m_952f05 as *const () as usize)]
+pub(crate) fn routines() -> Vec<(u32, u32)> {
+    vec![(0x945640, vc6m_945640 as *const () as u32), (0x945ff0, vc6m_945ff0 as *const () as u32), (0x946012, vc6m_946012 as *const () as u32), (0x9461e5, vc6m_9461e5 as *const () as u32), (0x94bb70, vc6m_94bb70 as *const () as u32), (0x94bb87, vc6m_94bb87 as *const () as u32), (0x94bbd0, vc6m_94bbd0 as *const () as u32), (0x94bbe5, vc6m_94bbe5 as *const () as u32), (0x94bc15, vc6m_94bc15 as *const () as u32), (0x94bc6e, vc6m_94bc6e as *const () as u32), (0x94bcb9, vc6m_94bcb9 as *const () as u32), (0x94bd5c, vc6m_94bd5c as *const () as u32), (0x94be8c, vc6m_94be8c as *const () as u32), (0x950ecb, vc6m_950ecb as *const () as u32), (0x950f9b, vc6m_950f9b as *const () as u32), (0x950fc4, vc6m_950fc4 as *const () as u32), (0x95101e, vc6m_95101e as *const () as u32), (0x9510df, vc6m_9510df as *const () as u32), (0x9510f1, vc6m_9510f1 as *const () as u32), (0x9529d2, vc6m_9529d2 as *const () as u32), (0x952c85, vc6m_952c85 as *const () as u32), (0x952e9c, vc6m_952e9c as *const () as u32), (0x952ec2, vc6m_952ec2 as *const () as u32), (0x952ec5, vc6m_952ec5 as *const () as u32), (0x952ed3, vc6m_952ed3 as *const () as u32), (0x952ee2, vc6m_952ee2 as *const () as u32), (0x952f05, vc6m_952f05 as *const () as u32)]
 }

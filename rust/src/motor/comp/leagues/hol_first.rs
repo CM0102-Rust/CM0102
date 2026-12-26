@@ -5,7 +5,7 @@ use super::*;
 /// boxes of hol_first.cpp at lines 0x1ff, 0x206, 0x20c, 0x213; the predicted positions), then the board expectations and
 /// the officials (`set_expectations_and_renew_officials`), whose eax is returned. After a box: 0.
 /// Original: `HolFirst::start_new_season` (0x5f63f0, hol_first.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn hol_first_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn hol_first_start_new_season(this: u32) -> u32 {
     let this = League(this);
     this.set_season_closed(0);
     if !rebuild_season(this, 0x5f6240, 0x9cee08, [0x1ff, 0x206, 0x20c, 0x213], 1) {
@@ -16,8 +16,8 @@ pub(crate) unsafe extern "thiscall" fn hol_first_start_new_season(this: usize) -
 }
 
 /// Comparer for `hol_first_start_new_season`: only the original runs (it frees and rebuilds the league); the year must go up by one.
-pub(crate) unsafe extern "thiscall" fn compare_hol_first_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_HOL_FIRST_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_hol_first_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_HOL_FIRST_START_NEW_SEASON as u32);
     compare_state_league_new_season("hol_first_start_new_season", League(this), || o(this))
 }
 
@@ -25,14 +25,14 @@ pub(crate) unsafe extern "thiscall" fn compare_hol_first_start_new_season(this: 
 /// third, 26 on the fourth; `add_result_by_period` with the bounds 8, 16 and 26 and HolFirst::create_period_stage
 /// (0x5f6ad0).
 /// Original: `HolFirst::add_result` (0x5f65b0, hol_first.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn hol_first_add_result(this: usize, fixture: usize, arg: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn hol_first_add_result(this: u32, fixture: u32, arg: u32) -> u32 {
     covered!("mwc_24 eerste divisie result");
     add_result_by_period(this, fixture, arg, &[8, 16, 26], 0x5f6ad0) // mwc24: the Dutch periods
 }
 
 /// Comparer for `hol_first_add_result` (`compare_add_result_by_period`).
-pub(crate) unsafe extern "thiscall" fn compare_hol_first_add_result(this: usize, fixture: usize, arg: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> u32>(IDX_HOL_FIRST_ADD_RESULT);
+pub(crate) unsafe extern "thiscall" fn compare_hol_first_add_result(this: u32, fixture: u32, arg: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_HOL_FIRST_ADD_RESULT as u32);
     compare_add_result_by_period("hol_first_add_result", this, fixture, &[8, 16, 26], || o(this, fixture, arg))
 }
 
@@ -46,7 +46,7 @@ pub(crate) unsafe extern "thiscall" fn compare_hol_first_add_result(this: usize,
 /// `league_vtable::UPDATE_POSITIONS_AND_STATUS`), the current stage (read again) + 1 and, at 4,
 /// HolFirst::create_play_off_groups (0x5f6720, thiscall, ret 0, not ported).
 /// Original: `HolFirst::advance_stage` (0x5f6650, hol_first.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn hol_first_advance_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn hol_first_advance_stage(this: u32) {
     let l = League(this);
     if (l.current_stage() as i32) >= (l.stage_count() as i32).wrapping_sub(1) {
         return show_error_at(0x9cee08, 0x263);
@@ -56,7 +56,7 @@ pub(crate) unsafe extern "thiscall" fn hol_first_advance_stage(this: usize) {
     }
     update_premier_division_status(KEY_CLUB_COMP_DUTCH_KPN_TELECOMPETITION);
     let stage = (l.current_stage() as i32).wrapping_add(1);
-    l.set_current_stage(stage as usize);
+    l.set_current_stage(stage as u32);
     covered!("mwc_25 eerste divisie next stage");
     if stage == 4 { // mwc25: the play-off groups after the four periods
         call_on_league(0x5f6720, l);
@@ -67,8 +67,8 @@ pub(crate) unsafe extern "thiscall" fn hol_first_advance_stage(this: usize) {
 /// play-off it is `compare_first_division_advance`; on reaching stage 4, `HolFirst::create_play_off_groups` (0x5f6720)
 /// adds stages 4 and 5 (the virtual `+0x3c` with 4 and with 5) and the original ends on 5: in the 310th batch's real
 /// game `before=3 after=5`, a false alarm of the one-step rule.
-pub(crate) unsafe extern "thiscall" fn compare_hol_first_advance_stage(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_HOL_FIRST_ADVANCE_STAGE);
+pub(crate) unsafe extern "thiscall" fn compare_hol_first_advance_stage(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_HOL_FIRST_ADVANCE_STAGE as u32);
     let l = League(this);
     let before = l.current_stage() as i32;
     if before + 1 != 4 || before >= (l.stage_count() as i32).wrapping_sub(1) {
@@ -83,13 +83,13 @@ pub(crate) unsafe extern "thiscall" fn compare_hol_first_advance_stage(this: usi
 /// 24); with no saved state, the rules, the table, the fixtures, the order, the statistics and the predicted positions
 /// (`construct_nation_division`).
 /// Original: `HolFirst::HolFirst` (0x5f5490, hol_first.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_hol_first(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_hol_first(this: u32, year: u32, record: u32) -> u32 {
     construct_nation_division(League(this), year, record, &HOL_FIRST_DIVISION, || {})
 }
 
 /// Comparer for `construct_hol_first`: only the original runs (`compare_nation_division_ctor`).
-pub(crate) unsafe extern "thiscall" fn compare_construct_hol_first(this: usize, year: u32, record: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_HOL_FIRST);
+pub(crate) unsafe extern "thiscall" fn compare_construct_hol_first(this: u32, year: u32, record: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_HOL_FIRST as u32);
     compare_nation_division_ctor("construct_hol_first", League(this), year, record, &HOL_FIRST_DIVISION, || o(this, year, record))
 }
 
@@ -99,14 +99,14 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_hol_first(this: usize, 
 /// `+0xee`, `+0xef`, `+0xf0`, `+0xf1` [inference: the period winners]; then builds the main-stage round table through
 /// virtual +0x3c into `league::ROUND_DATES` (`fra_first_apply_league_rules`). Returns 1.
 /// Original: `HolFirst::set_up_rules` (0x5f6340, hol_first.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn hol_first_set_up_rules(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn hol_first_set_up_rules(this: u32) -> u32 {
     covered!("mwc_10 hol first rules");
     fra_first_apply_league_rules(League(this), &hol_first_rules(this))
 }
 
 /// Comparer for `hol_first_set_up_rules`: a dry run (`compare_nation_league_rules`).
-pub(crate) unsafe extern "thiscall" fn compare_hol_first_set_up_rules(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_HOL_FIRST_SET_UP_RULES);
+pub(crate) unsafe extern "thiscall" fn compare_hol_first_set_up_rules(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_HOL_FIRST_SET_UP_RULES as u32);
     compare_nation_league_rules("hol_first_set_up_rules", League(this), hol_first_rules(this), || o(this), || hol_first_set_up_rules(this))
 }
 
@@ -116,31 +116,31 @@ pub(crate) unsafe extern "thiscall" fn compare_hol_first_set_up_rules(this: usiz
 /// line 0x19d and 0) with the clubs of `KEY_CLUB_COMP_DUTCH_TOTO_DIVISION` in database order (League::init_table_row);
 /// not full: 0. Full: 1 (nothing else is written).
 /// Original: `HolFirst::create_table` (0x5f6240, hol_first.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn hol_first_create_table(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn hol_first_create_table(this: u32) -> u32 {
     let this = League(this);
     this.set_club_count(0x12); // mwc10: 18 clubs
     (fra_first_fill_league_table(this, 0x9cee08, 0x19d, KEY_CLUB_COMP_DUTCH_TOTO_DIVISION) == Some(true)) as u32
 }
 
 /// Comparer for `hol_first_create_table`: only the original runs, against the plan (`compare_nation_league_table`).
-pub(crate) unsafe extern "thiscall" fn compare_hol_first_create_table(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_HOL_FIRST_CREATE_TABLE);
+pub(crate) unsafe extern "thiscall" fn compare_hol_first_create_table(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_HOL_FIRST_CREATE_TABLE as u32);
     compare_nation_league_table("hol_first_create_table", League(this), 0x12, KEY_CLUB_COMP_DUTCH_TOTO_DIVISION, None, || o(this))
 }
 
 /// The Premier Division object of key `premier` (`G_COMP_OBJECT_TABLE` by its id) is complete: virtual
 /// `comp_vtable::CHECK_COMPLETE` with (0, 1) (push 1; push 0; mov ecx -> thiscall, ret 8; the byte in al).
-pub(crate) unsafe fn premier_division_complete(premier: usize) -> bool {
+pub(crate) unsafe fn premier_division_complete(premier: u32) -> bool {
     let p = comp_by_global(premier);
-    let complete: unsafe extern "thiscall" fn(usize, u32, u32) -> u8 = core::mem::transmute(read_usize(read_usize(p) + comp_vtable::CHECK_COMPLETE));
+    let complete: unsafe extern "thiscall" fn(u32, u32, u32) -> u8 = core::mem::transmute((read_usize(read_usize(p) + comp_vtable::CHECK_COMPLETE)) as usize);
     complete(p, 0, 1) != 0
 }
 
 /// Brings the table positions and statuses of the Premier Division of key `premier` up to date: virtual
 /// `league_vtable::UPDATE_POSITIONS_AND_STATUS` (mov ecx -> thiscall, ret 0).
-pub(crate) unsafe fn update_premier_division_status(premier: usize) {
+pub(crate) unsafe fn update_premier_division_status(premier: u32) {
     let p = comp_by_global(premier);
-    let update: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(read_usize(read_usize(p) + league_vtable::UPDATE_POSITIONS_AND_STATUS));
+    let update: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute((read_usize(read_usize(p) + league_vtable::UPDATE_POSITIONS_AND_STATUS)) as usize);
     update(p);
 }
 
@@ -157,7 +157,7 @@ pub(crate) unsafe fn compare_first_division_advance(name: &str, this: League, or
 }
 
 /// The rule writes of the Dutch Eerste Divisie (offset, size, value).
-pub(crate) unsafe fn hol_first_rules(this: usize) -> Vec<(usize, u8, u32)> {
+pub(crate) unsafe fn hol_first_rules(this: u32) -> Vec<(u32, u8, u32)> {
     let _ = this;
     let mut v = vec![(0x3c, 2, 2), (0xc4, 1, 2), (0xc6, 1, 2), (0xc3, 1, 1), (0x42, 1, 1), (0xc5, 1, 1), (0xc7, 1, 0), (0xbe, 1, 1), (0xbf, 1, 0), (0xc0, 1, 0), (0xc1, 1, 0), (0xf1, 1, 0), (0xf0, 1, 0), (0xef, 1, 0), (0xee, 1, 0), (0x4a, 1, 3), (0x1c, 4, read_usize(KEY_CLUB_COMP_DUTCH_KPN_TELECOMPETITION) as u32), (0x20, 4, 0xffff_ffff), (0x49, 1, 7)];
     v.push((0xc2, 1, 3)); // mwc10: the Dutch Eerste Divisie points for a win
@@ -194,10 +194,10 @@ pub(crate) const HOL_FIRST_DIVISION: NationDivision = NationDivision {
 /// 5; the first round table freed after its stage, then the list and the second round table. With both stages
 /// `league::CURRENT_STAGE` = 5, otherwise the box of line 0x2e6.
 /// Original: `HolFirst::create_play_off_groups` (0x5f6720, hol_first.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn hol_first_create_play_off_groups(this: usize) {
+pub(crate) unsafe extern "thiscall" fn hol_first_create_play_off_groups(this: u32) {
     let this = League(this);
     let l = this;
-    let row = |k: i32| LeagueTableRow(l.table() + k as usize * league_table_row::SIZE);
+    let row = |k: i32| LeagueTableRow(l.table() + k as u32 * league_table_row::SIZE);
     let mut qualified = (0..l.club_count() as i32).filter(|&k| row(k).status() == 1).count() as i32;
     let mut k = 0i32;
     while k < l.club_count() as i32 && qualified < 6 {
@@ -205,9 +205,9 @@ pub(crate) unsafe extern "thiscall" fn hol_first_create_play_off_groups(this: us
         if r.status() == 0xff {
             r.set_status(1);
             qualified += 1;
-            let announce: unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32) -> u32 = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::ANNOUNCE_TEAM_STATUS));
-            announce(this.addr(), r.club() as usize, 1, l.stage_index() as u32, 0, 0);
-            belgian_progress_virtual(l, r.club() as usize);
+            let announce: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::ANNOUNCE_TEAM_STATUS)) as usize);
+            announce(this.addr(), r.club() as u32, 1, l.stage_index() as u32, 0, 0);
+            belgian_progress_virtual(l, r.club() as u32);
         }
         k += 1;
     }
@@ -216,10 +216,10 @@ pub(crate) unsafe extern "thiscall" fn hol_first_create_play_off_groups(this: us
         return show_error_at(0x9cee08, 0x2a9);
     }
     covered!("sbE_5 eerste divisie play-off groups");
-    let (mut n, mut k) = (0usize, 0i32);
+    let (mut n, mut k) = (0u32, 0i32);
     while k < l.club_count() as i32 && n < 6 {
         if row(k).status() == 1 {
-            write_usize(list + 4 * n, row(k).club() as usize);
+            write_usize(list + 4 * n, row(k).club() as u32);
             n += 1;
         }
         k += 1;
@@ -237,8 +237,8 @@ pub(crate) unsafe extern "thiscall" fn hol_first_create_play_off_groups(this: us
     write_usize(list, last);
     write_usize(list + 0x1c, first);
     let tiebreaks: [u8; 4] = [4, 1, 2, 0];
-    let schedule: unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, usize) -> usize = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE));
-    let mut tables = [0usize; 2];
+    let schedule: unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE)) as usize);
+    let mut tables = [0u32; 2];
     for (g, stage) in [4u32, 5].into_iter().enumerate() {
         let (mut rounds, mut label) = (0i16, 0i16);
         tables[g] = schedule(this.addr(), stage, &mut rounds, &mut label, 0);
@@ -247,13 +247,13 @@ pub(crate) unsafe extern "thiscall" fn hol_first_create_play_off_groups(this: us
         }
         let p = exe::crt_operator_new(0xee);
         let s = if p != 0 {
-            let ctor: LeagueStageCtorFn = core::mem::transmute(FN_LEAGUE_STAGE_LEAGUE_STAGE);
-            ctor(p, this.addr(), 4, list + 0x10 * g, 2, l.competition().addr(), tables[g], rounds as u16 as u32, l.win_points() as u32, l.draw_points() as u32,
-                l.match_category() as u32, tiebreaks.as_ptr() as usize, this.addr() + league::PROMOTED_COUNT, l.year() as u16 as u32, stage, label as u16 as u32, 0x14, 1, 0, 0x22, -1, 0, 2) // the places: the four counts from PROMOTED_COUNT
+            let ctor: LeagueStageCtorFn = core::mem::transmute(FN_LEAGUE_STAGE_LEAGUE_STAGE as usize);
+            ctor(p, this.addr(), 4, list + ((0x10 * g) as u32), 2, l.competition().addr(), tables[g], rounds as u16 as u32, l.win_points() as u32, l.draw_points() as u32,
+                l.match_category() as u32, tiebreaks.as_ptr() as u32, this.addr() + league::PROMOTED_COUNT, l.year() as u16 as u32, stage, label as u16 as u32, 0x14, 1, 0, 0x22, -1, 0, 2) // the places: the four counts from PROMOTED_COUNT
         } else {
             0
         };
-        write_usize(l.stages() + 4 * stage as usize, s);
+        write_usize(l.stages() + 4 * stage as u32, s);
         if g == 0 {
             exe::crt_free(tables[0]);
         }
@@ -269,8 +269,8 @@ pub(crate) unsafe extern "thiscall" fn hol_first_create_play_off_groups(this: us
 
 /// Comparer for `hol_first_create_play_off_groups`: only the original (it marks, announces and builds the stages);
 /// afterwards stage slots 4 and 5 must hold stages of 4 clubs and 5 be the current stage.
-pub(crate) unsafe extern "thiscall" fn compare_hol_first_create_play_off_groups(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_HOL_FIRST_CREATE_PLAY_OFF_GROUPS)(this);
+pub(crate) unsafe extern "thiscall" fn compare_hol_first_create_play_off_groups(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_HOL_FIRST_CREATE_PLAY_OFF_GROUPS as u32)(this);
     let l = League(this);
     let (a, b) = (read_usize(l.stages() + 0x10), read_usize(l.stages() + 0x14));
     let ok = a != 0 && b != 0 && League(a).club_count() == 4 && League(b).club_count() == 4 && l.current_stage() as i32 == 5;
@@ -287,7 +287,7 @@ pub(crate) unsafe extern "thiscall" fn compare_hol_first_create_play_off_groups(
 /// with this league's competition; then the row's status. Returns the plan's result. The last three arguments are not
 /// read.
 /// Original: `HolFirst::update_staff_records_for_status` (0x5f6ee0, hol_first.cpp, thiscall, ret 0x18).
-pub(crate) unsafe extern "thiscall" fn hol_first_update_staff_records_for_status(this: usize, club: usize, status: u32, stage: u32, _a4: u32, _a5: u32, _a6: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn hol_first_update_staff_records_for_status(this: u32, club: u32, status: u32, stage: u32, _a4: u32, _a5: u32, _a6: u32) -> u32 {
     let l = League(this);
     let plan = dutch_record_plan(l, Club(club), status as u8, stage as u8);
     let (records, comp) = (read_usize(G_STAFF_RECORDS), l.competition().addr());
@@ -297,7 +297,7 @@ pub(crate) unsafe extern "thiscall" fn hol_first_update_staff_records_for_status
         Some(PlayOffRecord::Qualified) => exe::staff_records_add_qualified_for_round_record(records, club, comp, 0xa0, 0, 0x28),
         // (out of the league's own end, he goes down from the Eredivisie: the original names this league, 0x5f70ca)
         Some(PlayOffRecord::Relegation) => exe::staff_records_add_relegation_record(records, club,
-            if stage as u8 == 0xff { comp } else { club_comp_record(read_u32(KEY_CLUB_COMP_DUTCH_KPN_TELECOMPETITION) as usize) }),
+            if stage as u8 == 0xff { comp } else { club_comp_record(read_u32(KEY_CLUB_COMP_DUTCH_KPN_TELECOMPETITION) as u32) }),
         None => {}
     }
     if let Some((row, s)) = plan.row {
@@ -309,8 +309,8 @@ pub(crate) unsafe extern "thiscall" fn hol_first_update_staff_records_for_status
 
 /// Comparer for `hol_first_update_staff_records_for_status`: only the original runs (it adds records); its result and
 /// the status of the planned row against the plan.
-pub(crate) unsafe extern "thiscall" fn compare_hol_first_update_staff_records_for_status(this: usize, club: usize, status: u32, stage: u32, a4: u32, a5: u32, a6: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32, u32) -> u32>(IDX_HOL_FIRST_UPDATE_STAFF_RECORDS_FOR_STATUS);
+pub(crate) unsafe extern "thiscall" fn compare_hol_first_update_staff_records_for_status(this: u32, club: u32, status: u32, stage: u32, a4: u32, a5: u32, a6: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32) -> u32>(IDX_HOL_FIRST_UPDATE_STAFF_RECORDS_FOR_STATUS as u32);
     let plan = dutch_record_plan(League(this), Club(club), status as u8, stage as u8);
     let r = o(this, club, status, stage, a4, a5, a6);
     let row_ok = plan.row.map_or(true, |(row, s)| read_u8(row + league_table_row::STATUS) == s);
@@ -331,11 +331,11 @@ pub(crate) unsafe extern "thiscall" fn compare_hol_first_update_staff_records_fo
 /// with the club's link (0x7d5) and the competition's link (0x7d0, this league's `league::COMPETITION`), both always.
 /// Original: `HolFirst::build_fate_news_text` (0x5f7110, hol_first.cpp, thiscall, ret 0x28).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn hol_first_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, a7: u32, a8: u32, news: u32, text: usize) {
+pub(crate) unsafe extern "thiscall" fn hol_first_build_fate_news_text(this: u32, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, a7: u32, a8: u32, news: u32, text: u32) {
     if stage as u8 != 4 && stage as u8 != 5 {
-        return exe::comp_build_fate_news_text(this, club_id, outcome, stage as i32, a4, a5 as usize, a6, 0, a8, news, text);
+        return exe::comp_build_fate_news_text(this, club_id, outcome, stage as i32, a4, a5 as u32, a6, 0, a8, news, text);
     }
-    let club = club_at(club_id as isize);
+    let club = club_at(club_id as i32);
     let comp = League(this).competition().addr();
     let first = a7 == read_u32(KEY_CLUB_COMP_DUTCH_TOTO_DIVISION);
     let with_comp = news != 0;
@@ -359,8 +359,8 @@ pub(crate) unsafe extern "thiscall" fn hol_first_build_fate_news_text(this: usiz
 /// original into the caller's Text, the copy into a local one); in the other stages only the original (the common text
 /// writes the news object).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn compare_hol_first_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, a7: u32, a8: u32, news: u32, text: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32, u32, u32, u32, u32, usize)>(IDX_HOL_FIRST_BUILD_FATE_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_hol_first_build_fate_news_text(this: u32, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, a7: u32, a8: u32, news: u32, text: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32)>(IDX_HOL_FIRST_BUILD_FATE_NEWS_TEXT as u32);
     let play_off = (stage as u8 == 4 || stage as u8 == 5) && (outcome as u8 == 0 || outcome as u8 == 0xfe);
     if play_off && text != 0 {
         return compare_text_writer(text, || o(this, club_id, outcome, stage, a4, a5, a6, a7, a8, news, text),
@@ -416,7 +416,7 @@ pub(crate) unsafe fn dutch_record_plan(this: League, club: Club, status: u8, sta
 /// The text of an Eerste Divisie play-off group result into the shared buffer (`PRAISE_TEXT_BUFFER`): with the
 /// competition (`format` takes the club's short gender byte twice, the competition's twice, the club's short name and the
 /// competition's short name) or without it (the club's gender twice and its name).
-pub(crate) unsafe fn dutch_play_off_text(club: Club, comp: usize, format: usize, with_comp: bool) {
+pub(crate) unsafe fn dutch_play_off_text(club: Club, comp: u32, format: u32, with_comp: bool) {
     let g = club.short_gender_name() as i8 as i32;
     if with_comp {
         let cg = read_i8(comp + competition::SHORT_GENDER_NAME) as i32;
@@ -430,14 +430,14 @@ pub(crate) unsafe fn dutch_play_off_text(club: Club, comp: usize, format: usize,
 /// with the status, and the result.
 pub(crate) struct DutchRecordPlan {
     pub(crate) record: Option<PlayOffRecord>,
-    pub(crate) row: Option<(usize, u8)>,
+    pub(crate) row: Option<(u32, u8)>,
     pub(crate) result: u32,
 }
 
 /// Reads the Dutch First Division's four period winner flags (+0xee to +0xf1) from the saved game, one byte each
 /// (`exe::crt_fread`, unchecked); returns 1.
 /// Original: `HolFirst::load_extra_data` (0x5f7550, hol_first.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn hol_first_load_extra_data(this: usize, file: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn hol_first_load_extra_data(this: u32, file: u32) -> u32 {
     covered!("cx10_13 dutch period winners loaded");
     for k in 0..4 {
         exe::crt_fread(this + hol_first::PERIOD_WON + k, 1, 1, file); // the period winner flag of period k
@@ -445,15 +445,15 @@ pub(crate) unsafe extern "thiscall" fn hol_first_load_extra_data(this: usize, fi
     1
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_hol_first_load_extra_data(this: usize, file: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_HOL_FIRST_LOAD_EXTRA_DATA);
+pub(crate) unsafe extern "thiscall" fn compare_hol_first_load_extra_data(this: u32, file: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_HOL_FIRST_LOAD_EXTRA_DATA as u32);
     compare_cup_extra_data_load("hol_first_load_extra_data", this, file, &[(0xee, 4)], || o(this, file), || hol_first_load_extra_data(this, file))
 }
 
 /// Writes the Dutch First Division's four period winner flags (+0xee to +0xf1) to the saved game, one byte each
 /// (`exe::crt_fwrite`, unchecked), in the order the load reads them; returns what the last fwrite returns.
 /// Original: `HolFirst::save_extra_data` (0x5f75b0, hol_first.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn hol_first_save_extra_data(this: usize, file: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn hol_first_save_extra_data(this: u32, file: u32) -> u32 {
     covered!("cx10_14 dutch period winners saved");
     let mut r = 0;
     for k in 0..4 {
@@ -464,28 +464,28 @@ pub(crate) unsafe extern "thiscall" fn hol_first_save_extra_data(this: usize, fi
 
 /// Comparer for `hol_first_save_extra_data`: it writes the saved game (it cannot run twice), so only the original
 /// runs; the copy is proven by the save proof.
-pub(crate) unsafe extern "thiscall" fn compare_hol_first_save_extra_data(this: usize, file: usize) -> u32 {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_HOL_FIRST_SAVE_EXTRA_DATA)(this, file)
+pub(crate) unsafe extern "thiscall" fn compare_hol_first_save_extra_data(this: u32, file: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_HOL_FIRST_SAVE_EXTRA_DATA as u32)(this, file)
 }
 
 /// Destroys the Dutch First Division (`drop_stats_league` with the vtable 0x96b86c).
 /// Original: `HolFirst::~HolFirst` (0x5f56d0, hol_first.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_hol_first(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_hol_first(this: u32) {
     drop_stats_league(this, 0x96b86c);
 }
 
 /// The scalar deleting destructor of the Dutch First Division (`delete_through`).
 /// Original: `HolFirst::scalar_deleting_destructor` (0x5f56b0, hol_first.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_hol_first(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_hol_first(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x5f56d0)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_hol_first(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_HOL_FIRST)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_hol_first(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_HOL_FIRST as u32)(this)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_hol_first(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_HOL_FIRST)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_hol_first(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_HOL_FIRST as u32)(this, flags)
 }
 
 /// Rule: the Eerste Divisie schedule: the season (the main stage) in 34 rounds from 14 August to 14 May of the next
@@ -498,7 +498,7 @@ pub(crate) unsafe extern "thiscall" fn compare_delete_hol_first(this: usize, fla
 /// box at line 0x171); the dates and slots by `fra_third_write_league_rounds`. Any other stage: 0, nothing written.
 /// Defect of the original: round 13 is dated 30 November (month 10 for 9), before 6 November.
 /// Original: `HolFirst::create_schedule` (0x5f5790, hol_first.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn hol_first_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn hol_first_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
     let l = League(this);
     let (n, code, row, table): (i16, i16, u32, &[FraThirdLeagueRound]) = match stage as u8 {
         0xff => (0x22, 0, 0xad, &HOL_FIRST_ROUNDS),
@@ -521,8 +521,8 @@ pub(crate) unsafe extern "thiscall" fn hol_first_create_schedule(this: usize, st
 }
 
 /// Comparer for `hol_first_create_schedule`: side by side (`compare_staged_schedule`, league rounds).
-pub(crate) unsafe extern "thiscall" fn compare_hol_first_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_HOL_FIRST_CREATE_SCHEDULE);
+pub(crate) unsafe extern "thiscall" fn compare_hol_first_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_HOL_FIRST_CREATE_SCHEDULE as u32);
     compare_staged_schedule("hol_first_create_schedule", stage, rounds, extra, league, ScheduleTable::LeagueRounds,
         || o(this, stage, rounds, extra, league), |r, e, lg| hol_first_create_schedule(this, stage, r, e, lg))
 }
@@ -540,7 +540,7 @@ pub(crate) unsafe extern "thiscall" fn compare_hol_first_create_schedule(this: u
 /// read again), the first row of the new stage (League::get_table_row, up to the league's club count) with the same
 /// club gets the status 0xfe; `league::CURRENT_STAGE` = the period; the list freed.
 /// Original: `HolFirst::create_period_stage` (0x5f6ad0, hol_first.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn hol_first_create_period_stage(this: usize, period: u32) {
+pub(crate) unsafe extern "thiscall" fn hol_first_create_period_stage(this: u32, period: u32) {
     let this = League(this);
     let l = this;
     let list = exe::crt_malloc((l.club_count() as i32 as u32).wrapping_mul(4));
@@ -549,7 +549,7 @@ pub(crate) unsafe extern "thiscall" fn hol_first_create_period_stage(this: usize
     }
     let mut k: i16 = 0;
     while k < l.club_count() {
-        write_usize(list + 4 * k as usize, LeagueTableRow(l.table() + k as usize * league_table_row::SIZE).club() as usize);
+        write_usize(list + 4 * k as u32, LeagueTableRow(l.table() + k as u32 * league_table_row::SIZE).club() as u32);
         k += 1;
     }
     let (label, slot): (u32, i32) = match period as u8 {
@@ -562,21 +562,21 @@ pub(crate) unsafe extern "thiscall" fn hol_first_create_period_stage(this: usize
     let places: [u8; 4] = [0, 1, 0, 0];
     let p = exe::crt_operator_new(0xee);
     let s = if p != 0 {
-        let ctor: LeagueStageCtorFn = core::mem::transmute(FN_LEAGUE_STAGE_LEAGUE_STAGE);
+        let ctor: LeagueStageCtorFn = core::mem::transmute(FN_LEAGUE_STAGE_LEAGUE_STAGE as usize);
         ctor(p, this.addr(), l.club_count() as u16 as u32, list, 1, l.competition().addr(), 0, 0, l.win_points() as u32, l.draw_points() as u32,
-            l.match_category() as u32, this.addr() + league::TIEBREAKS, places.as_ptr() as usize, l.year() as u16 as u32, period, label, 0, 1, 0, 0x22, slot, 0, 2)
+            l.match_category() as u32, this.addr() + league::TIEBREAKS, places.as_ptr() as u32, l.year() as u16 as u32, period, label, 0, 1, 0, 0x22, slot, 0, 2)
     } else {
         0
     };
     let g = period as u8 as i8 as i32;
-    write_usize(l.stages() + 4 * g as usize, s);
+    write_usize(l.stages() + 4 * g as u32, s);
     let mut k: i16 = 0;
     while k < l.club_count() {
-        let row = LeagueTableRow(l.table() + k as usize * league_table_row::SIZE);
+        let row = LeagueTableRow(l.table() + k as u32 * league_table_row::SIZE);
         if row.status() == 1 {
             let mut j: i16 = 0;
             while j < l.club_count() {
-                if read_usize(exe::league_get_table_row(s, j as i32)) == row.club() as usize {
+                if read_usize(exe::league_get_table_row(s, j as i32)) == row.club() as u32 {
                     write_u8(exe::league_get_table_row(s, j as i32) + league_table_row::STATUS, 0xfe); // sbE_4: an earlier winner is out
                     break;
                 }
@@ -585,16 +585,16 @@ pub(crate) unsafe extern "thiscall" fn hol_first_create_period_stage(this: usize
         }
         k += 1;
     }
-    l.set_current_stage(g as usize);
+    l.set_current_stage(g as u32);
     exe::crt_free(list);
 }
 
 /// Comparer for `hol_first_create_period_stage`: only the original (it builds the stage); afterwards the period's slot
 /// must hold a stage and be the current stage.
-pub(crate) unsafe extern "thiscall" fn compare_hol_first_create_period_stage(this: usize, period: u32) {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32)>(IDX_HOL_FIRST_CREATE_PERIOD_STAGE)(this, period);
+pub(crate) unsafe extern "thiscall" fn compare_hol_first_create_period_stage(this: u32, period: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_HOL_FIRST_CREATE_PERIOD_STAGE as u32)(this, period);
     let (l, g) = (League(this), period as u8 as i8 as i32);
-    let s = read_usize(l.stages() + 4 * g as usize);
+    let s = read_usize(l.stages() + 4 * g as u32);
     SCOREBOARD.record(s != 0 && l.current_stage() as i32 == g, || format!("hol_first_create_period_stage({:#x}, {}): stage {:#x}, current {}", this, g, s, l.current_stage() as i32));
 }
 
@@ -612,9 +612,9 @@ pub(crate) unsafe extern "thiscall" fn compare_hol_first_create_period_stage(thi
 /// the first row (League::get_table_row, up to the league's club count) whose club has the winner's id gets 0xfe; last,
 /// the first period flag still at 0 becomes 1.
 /// Original: `HolFirst::update_positions_and_status` (0x5f6d20, hol_first.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn hol_first_update_positions_and_status(this: usize) {
+pub(crate) unsafe extern "thiscall" fn hol_first_update_positions_and_status(this: u32) {
     let l = League(this);
-    let base: unsafe extern "thiscall" fn(usize) = core::mem::transmute(FN_LEAGUE_UPDATE_POSITIONS_AND_STATUS); // League::update_positions_and_status
+    let base: unsafe extern "thiscall" fn(u32) = core::mem::transmute(FN_LEAGUE_UPDATE_POSITIONS_AND_STATUS as usize); // League::update_positions_and_status
     base(this);
     let Some(p) = (0..4).find(|&k| read_u8(this + HOL_FIRST_PERIOD_WON + k) == 0).map(|k| k as i32 + 1) else {
         return;
@@ -623,25 +623,25 @@ pub(crate) unsafe extern "thiscall" fn hol_first_update_positions_and_status(thi
         return;
     }
     let n = l.club_count() as i32;
-    let period_table = League(read_usize(l.stages() + 4 * (p - 1) as usize)).table();
-    let Some(k) = (0..n.max(0) as usize).find(|&k| read_u8(period_table + k * league_table_row::SIZE + league_table_row::STATUS) == 1) else {
+    let period_table = League(read_usize(l.stages() + 4 * (p - 1) as u32)).table();
+    let Some(k) = (0..n.max(0) as u32).find(|&k| read_u8(period_table + k * league_table_row::SIZE + league_table_row::STATUS) == 1) else {
         return;
     };
     let winner = read_usize(period_table + k * league_table_row::SIZE);
     if winner == 0 {
         return;
     }
-    if let Some(row) = (0..n.max(0) as usize).map(|j| LeagueTableRow(l.table() + j * league_table_row::SIZE))
-        .find(|r| r.club() as usize == winner && r.status() != 0 && r.status() != 5) {
+    if let Some(row) = (0..n.max(0) as u32).map(|j| LeagueTableRow(l.table() + j * league_table_row::SIZE))
+        .find(|r| r.club() as u32 == winner && r.status() != 0 && r.status() != 5) {
         covered!("sbE_4 eerste divisie period winner");
         row.set_status(1); // sbE_4: the period winner goes to the play-off
-        let news: unsafe extern "thiscall" fn(usize, usize, u32) = core::mem::transmute(FN_HOLFIRST_ADD_PERIOD_WINNER_NEWS); // HolFirst::add_period_winner_news
-        news(this, row.club() as usize, p as u8 as u32);
-        belgian_progress_virtual(l, row.club() as usize);
+        let news: unsafe extern "thiscall" fn(u32, u32, u32) = core::mem::transmute(FN_HOLFIRST_ADD_PERIOD_WINNER_NEWS as usize); // HolFirst::add_period_winner_news
+        news(this, row.club() as u32, p as u8 as u32);
+        belgian_progress_virtual(l, row.club() as u32);
     }
     let mut g = p;
     while g <= l.current_stage() as i32 {
-        let stage = read_usize(l.stages() + 4 * g as usize);
+        let stage = read_usize(l.stages() + 4 * g as u32);
         let mut j = 0i32;
         while j < l.club_count() as i32 {
             if read_i32(read_usize(exe::league_get_table_row(stage, j))) == read_i32(winner) {
@@ -657,13 +657,13 @@ pub(crate) unsafe extern "thiscall" fn hol_first_update_positions_and_status(thi
 }
 
 /// Comparer for `hol_first_update_positions_and_status`: only the original (it updates the table and sends news).
-pub(crate) unsafe extern "thiscall" fn compare_hol_first_update_positions_and_status(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_HOL_FIRST_UPDATE_POSITIONS_AND_STATUS)(this)
+pub(crate) unsafe extern "thiscall" fn compare_hol_first_update_positions_and_status(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_HOL_FIRST_UPDATE_POSITIONS_AND_STATUS as u32)(this)
 }
 
 /// The Eerste Divisie's period winner flags: one byte per period (+0xee to +0xf1), 1 once that period's winner is
 /// known (set_up_rules clears them; `hol_first_update_positions_and_status` sets them in turn).
-pub(crate) const HOL_FIRST_PERIOD_WON: usize = 0xee;
+pub(crate) const HOL_FIRST_PERIOD_WON: u32 = 0xee;
 
 /// The Eerste Divisie season: 34 rounds (date, TV slots).
 pub(crate) const HOL_FIRST_ROUNDS: [FraThirdLeagueRound; 34] = [
@@ -723,12 +723,12 @@ pub(crate) const HOL_FIRST_PLAY_OFF_ROUNDS: [FraThirdLeagueRound; 6] = [
 /// they come. The entries come from `exe::comp_stats_find_club_entry` (unchecked); the bytes are
 /// `comp_stats_club::CURRENT_POSITION`, `BEST_POSITION` and `WORST_POSITION`.
 /// Original: `HolFirst::set_club_progress` (0x5f73d0, hol_first.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn hol_first_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
+pub(crate) unsafe extern "thiscall" fn hol_first_set_club_progress(this: u32, club: u32, stage: u32, current: u32, best: u32, worst: u32) {
     let l = League(this);
     let mut entry = exe::comp_stats_find_club_entry(l.comp_stats(), club);
     let mut status = 0xffu8;
     for k in 0..l.club_count() {
-        let row = l.table() + k as usize * league_table_row::SIZE;
+        let row = l.table() + k as u32 * league_table_row::SIZE;
         if read_usize(row + league_table_row::CLUB) == club {
             status = read_u8(row + league_table_row::STATUS);
             break;
@@ -784,11 +784,11 @@ pub(crate) unsafe extern "thiscall" fn hol_first_set_club_progress(this: usize, 
 /// push 0; push 0x12 -> thiscall, ret 8), `exe::newsitem_set_slot` (thiscall, ret 8), the sender (ecx = `[G_NEWS]`;
 /// push comp; push &local -> thiscall, ret 8).
 /// Original: `HolFirst::add_period_winner_news` (0x5f7330, hol_first.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn hol_first_add_period_winner_news(this: usize, club: usize, period: u32) {
+pub(crate) unsafe extern "thiscall" fn hol_first_add_period_winner_news(this: u32, club: u32, period: u32) {
     covered!("cx10_15 dutch period winner news");
     let comp = League(this).competition();
     let mut n = [0u8; 0xe0];
-    let p = n.as_mut_ptr() as usize;
+    let p = n.as_mut_ptr() as u32;
     exe::new_newsitem(p, 0x12, 0);
     exe::newsitem_set_slot(p, 0, read_u32(club));
     exe::newsitem_set_slot(p, 1, period as u8 as i8 as i32 as u32);
@@ -798,8 +798,8 @@ pub(crate) unsafe extern "thiscall" fn hol_first_add_period_winner_news(this: us
 
 /// Comparer of the progress codes: side by side over the three progress bytes of the club's entry in this league's
 /// statistics and, for a Premier Division club, in the Premier Division's (the play-off stages write there).
-pub(crate) unsafe extern "thiscall" fn compare_hol_first_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32)>(IDX_HOL_FIRST_SET_CLUB_PROGRESS);
+pub(crate) unsafe extern "thiscall" fn compare_hol_first_set_club_progress(this: u32, club: u32, stage: u32, current: u32, best: u32, worst: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32)>(IDX_HOL_FIRST_SET_CLUB_PROGRESS as u32);
     let stats = League(this).comp_stats();
     let entry = if stats != 0 { exe::comp_stats_find_club_entry(stats, club) } else { 0 };
     if entry == 0 {
@@ -815,18 +815,18 @@ pub(crate) unsafe extern "thiscall" fn compare_hol_first_set_club_progress(this:
 }
 
 /// Comparer of the period winner news: it sends news (it cannot run twice); only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_hol_first_add_period_winner_news(this: usize, club: usize, period: u32) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, u32)>(IDX_HOL_FIRST_ADD_PERIOD_WINNER_NEWS)(this, club, period)
+pub(crate) unsafe extern "thiscall" fn compare_hol_first_add_period_winner_news(this: u32, club: u32, period: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_HOL_FIRST_ADD_PERIOD_WINNER_NEWS as u32)(this, club, period)
 }
 
 /// The Dutch Premier Division's (Eredivisie) statistics entry of a club, when the club's division is it; else none.
-pub(crate) unsafe fn hol_premier_entry(club: usize) -> Option<usize> {
+pub(crate) unsafe fn hol_premier_entry(club: u32) -> Option<u32> {
     let club = Club(club);
     let id = read_i32(KEY_CLUB_COMP_DUTCH_KPN_TELECOMPETITION);
     if read_i32(club.division().addr()) != id {
         return None;
     }
-    let premier = read_usize(read_usize(G_COMP_OBJECT_TABLE) + 4 * id as usize);
+    let premier = read_usize(read_usize(G_COMP_OBJECT_TABLE) + 4 * id as u32);
     Some(exe::comp_stats_find_club_entry(League(premier).comp_stats(), club))
 }
 

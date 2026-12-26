@@ -5,7 +5,7 @@ use super::*;
 /// and the boxes of pol_second.cpp at lines 0x204, 0x20b, 0x211, 0x218; the predicted positions), then the board
 /// expectations and the officials (`set_expectations_and_renew_officials`), whose eax is returned. After a box: 0.
 /// Original: `PolSecond::start_new_season` (0x7cc000, pol_second.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn pol_second_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn pol_second_start_new_season(this: u32) -> u32 {
     let this = League(this);
     this.set_season_closed(0);
     if !rebuild_season(this, 0x7cbdf0, 0xa7860c, [0x204, 0x20b, 0x211, 0x218], 1) {
@@ -16,22 +16,22 @@ pub(crate) unsafe extern "thiscall" fn pol_second_start_new_season(this: usize) 
 }
 
 /// Comparer for `pol_second_start_new_season`.
-pub(crate) unsafe extern "thiscall" fn compare_pol_second_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_POL_SECOND_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_pol_second_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_POL_SECOND_START_NEW_SEASON as u32);
     compare_state_league_new_season("pol_second_start_new_season", League(this), || o(this))
 }
 
 /// Rule: the Polish Second Division: 2 up directly and 2 to the promotion play-off, 6 down in 2001 and 4 afterwards
 /// (`pol_second_rules`).
 /// Original: `PolSecond::set_up_rules` (0x7cbf40, pol_second.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn pol_second_set_up_rules(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn pol_second_set_up_rules(this: u32) -> u32 {
     covered!("mwd_28 polish second division rules");
     eng_prm_apply_league_rules(League(this), &pol_second_rules(this))
 }
 
 /// Comparer for `pol_second_set_up_rules`.
-pub(crate) unsafe extern "thiscall" fn compare_pol_second_set_up_rules(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_POL_SECOND_SET_UP_RULES);
+pub(crate) unsafe extern "thiscall" fn compare_pol_second_set_up_rules(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_POL_SECOND_SET_UP_RULES as u32);
     eng_prm_compare_league_rules("pol_second_set_up_rules", League(this), pol_second_rules(this), || o(this), || pol_second_set_up_rules(this))
 }
 
@@ -42,7 +42,7 @@ pub(crate) unsafe extern "thiscall" fn compare_pol_second_set_up_rules(this: usi
 /// 2001; then `eng_prm_fill_league_table` (the box at line 0x199; League::calc_prize_fund push 20000, `prize_mode` 1)
 /// with no TV payment.
 /// Original: `PolSecond::create_table` (0x7cbdf0, pol_second.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn pol_second_create_table(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn pol_second_create_table(this: u32) -> u32 {
     let this = League(this);
     let l = this;
     l.set_club_count(0x14);
@@ -55,16 +55,16 @@ pub(crate) unsafe extern "thiscall" fn pol_second_create_table(this: usize) -> u
 }
 
 /// Comparer for `pol_second_create_table` (only the original runs; the planned clubs and the prize fund checked).
-pub(crate) unsafe extern "thiscall" fn compare_pol_second_create_table(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_pol_second_create_table(this: u32) -> u32 {
     let n = if League(this).year() == 0x7d1 { 0x14 } else { 0x12 };
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_POL_SECOND_CREATE_TABLE);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_POL_SECOND_CREATE_TABLE as u32);
     eng_prm_compare_league_table("pol_second_create_table", League(this), n, KEY_CLUB_COMP_POLISH_SECOND_DIVISION, 0x4e20, || o(this))
 }
 
 /// The rules of the Polish Second Division: as the First Division's, with 2 up directly (+0xbe) and 2 to the
 /// promotion play-off (+0xbf), 6 down in 2001 (20 clubs) and 4 afterwards (+0xc1); the First Division above, nothing
 /// below; +0xd9 = 3.
-pub(crate) unsafe fn pol_second_rules(this: usize) -> Vec<(usize, u8, u32)> {
+pub(crate) unsafe fn pol_second_rules(this: u32) -> Vec<(u32, u8, u32)> {
     let down = if League(this).year() == 0x7d1 { 6 } else { 4 }; // mwd28: six down in 2001
     vec![(0x3c, 2, 2), (0xc2, 1, 3), (0xc3, 1, 1), (0xc4, 1, 2), (0xab, 2, 0), (0xdb, 2, 0), (0x42, 1, 1), (0xc5, 1, 4), (0xc6, 1, 1), (0xc7, 1, 2),
         (0xbe, 1, 2), (0xbf, 1, 2), (0xc0, 1, 0), (0xc1, 1, down), (0x52, 1, 0), (0x1c, 4, read_usize(KEY_CLUB_COMP_POLISH_FIRST_DIVISION) as u32),
@@ -75,13 +75,13 @@ pub(crate) unsafe fn pol_second_rules(this: usize) -> Vec<(usize, u8, u32)> {
 /// First Division's final stage (`play_off_update_staff_records` with `POLISH_SECOND_PLAY_OFF`: the season's play-off
 /// place with 0, 0xa0, 0x28, the play-off winner's status 1). The last three arguments are not read.
 /// Original: `PolSecond::update_staff_records_for_status` (0x7cc490, pol_second.cpp, thiscall, ret 0x18).
-pub(crate) unsafe extern "thiscall" fn pol_second_update_staff_records_for_status(this: usize, club: usize, status: u32, stage: u32, _a4: u32, _a5: u32, _a6: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn pol_second_update_staff_records_for_status(this: u32, club: u32, status: u32, stage: u32, _a4: u32, _a5: u32, _a6: u32) -> u32 {
     play_off_update_staff_records(this, club, status, stage, &POLISH_SECOND_PLAY_OFF)
 }
 
 /// Comparer for `pol_second_update_staff_records_for_status` (`compare_play_off_staff_records`).
-pub(crate) unsafe extern "thiscall" fn compare_pol_second_update_staff_records_for_status(this: usize, club: usize, status: u32, stage: u32, a4: u32, a5: u32, a6: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32, u32) -> u32>(IDX_POL_SECOND_UPDATE_STAFF_RECORDS_FOR_STATUS);
+pub(crate) unsafe extern "thiscall" fn compare_pol_second_update_staff_records_for_status(this: u32, club: u32, status: u32, stage: u32, a4: u32, a5: u32, a6: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32) -> u32>(IDX_POL_SECOND_UPDATE_STAFF_RECORDS_FOR_STATUS as u32);
     compare_play_off_staff_records("pol_second_update_staff_records_for_status", this, club, status, stage, &POLISH_SECOND_PLAY_OFF, || o(this, club, status, stage, a4, a5, a6))
 }
 
@@ -93,9 +93,9 @@ pub(crate) unsafe extern "thiscall" fn compare_pol_second_update_staff_records_f
 /// and any other club the common text (again, when there was a news item).
 /// Original: `PolSecond::build_fate_news_text` (0x7cc680, pol_second.cpp, thiscall, ret 0x28).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn pol_second_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, a7: u32, a8: u32, news: u32, text: usize) {
+pub(crate) unsafe extern "thiscall" fn pol_second_build_fate_news_text(this: u32, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, a7: u32, a8: u32, news: u32, text: u32) {
     if news != 0 {
-        exe::comp_build_fate_news_text(this, club_id, outcome, stage as i32, a4, a5 as usize, a6, 0, a8, news, text);
+        exe::comp_build_fate_news_text(this, club_id, outcome, stage as i32, a4, a5 as u32, a6, 0, a8, news, text);
     }
     let first = a7 == read_u32(KEY_CLUB_COMP_POLISH_FIRST_DIVISION);
     if outcome as u8 == 1 && stage as u8 == 0 {
@@ -105,15 +105,15 @@ pub(crate) unsafe extern "thiscall" fn pol_second_build_fate_news_text(this: usi
     if first {
         return play_off_club_text(club_id, 0x989d78, text); // "relegated"
     }
-    exe::comp_build_fate_news_text(this, club_id, outcome, stage as i32, a4, a5 as usize, a6, 0, a8, news, text);
+    exe::comp_build_fate_news_text(this, club_id, outcome, stage as i32, a4, a5 as u32, a6, 0, a8, news, text);
 }
 
 /// Comparer for `pol_second_build_fate_news_text`: without a news item, on the play-off texts, side by side with
 /// `compare_text_writer` (the original into the caller's Text, the copy into a local one); on the paths through the
 /// common text only the original (it writes the news object and the Text, which takes its text once).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn compare_pol_second_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, a7: u32, a8: u32, news: u32, text: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32, u32, u32, u32, u32, usize)>(IDX_POL_SECOND_BUILD_FATE_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_pol_second_build_fate_news_text(this: u32, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, a7: u32, a8: u32, news: u32, text: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32)>(IDX_POL_SECOND_BUILD_FATE_NEWS_TEXT as u32);
     let play_off = outcome as u8 == 1 && stage as u8 == 0;
     if news == 0 && text != 0 && (play_off || a7 == read_u32(KEY_CLUB_COMP_POLISH_FIRST_DIVISION)) {
         return compare_text_writer(text, || o(this, club_id, outcome, stage, a4, a5, a6, a7, a8, news, text),
@@ -130,7 +130,7 @@ pub(crate) unsafe extern "thiscall" fn compare_pol_second_build_fate_news_text(t
 /// Defect of the original: the worst of 4 should also become 5, but the second test reads the best already mapped
 /// (never 4), so a worst of 4 stays 4 [inference].
 /// Original: `PolSecond::set_club_progress` (0x7cc800, pol_second.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn pol_second_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
+pub(crate) unsafe extern "thiscall" fn pol_second_set_club_progress(this: u32, club: u32, stage: u32, current: u32, best: u32, worst: u32) {
     let club = Club(club);
     let mut e = exe::comp_stats_find_club_entry(League(this).comp_stats(), club);
     let (mut c, mut b, mut w) = (current as u8, best as u8, worst as u8);
@@ -164,8 +164,8 @@ pub(crate) unsafe extern "thiscall" fn pol_second_set_club_progress(this: usize,
 
 /// Comparer for `pol_second_set_club_progress`: side by side on the three codes of the entry written (the First
 /// Division's for one of its clubs in the play-off; only the original without an entry).
-pub(crate) unsafe extern "thiscall" fn compare_pol_second_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32)>(IDX_POL_SECOND_SET_CLUB_PROGRESS);
+pub(crate) unsafe extern "thiscall" fn compare_pol_second_set_club_progress(this: u32, club: u32, stage: u32, current: u32, best: u32, worst: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32)>(IDX_POL_SECOND_SET_CLUB_PROGRESS as u32);
     let c = Club(club);
     let first = stage as u8 == 0 && c.division().addr() != 0 && read_usize(c.division().addr()) == read_usize(KEY_CLUB_COMP_POLISH_FIRST_DIVISION);
     let stats = if first { League(comp_by_global(KEY_CLUB_COMP_POLISH_FIRST_DIVISION)).comp_stats() } else { League(this).comp_stats() };
@@ -173,7 +173,7 @@ pub(crate) unsafe extern "thiscall" fn compare_pol_second_set_club_progress(this
     if e == 0 || League(this).comp_stats() == 0 || c.division().addr() == 0 {
         return o(this, club, stage, current, best, worst);
     }
-    let (_, _, same, mo, mr) = crate::comparison::side_by_side_light(&[(e + comp_stats_club::CURRENT_POSITION, 3)], || o(this, club, stage, current, best, worst), || pol_second_set_club_progress(this, club, stage, current, best, worst));
+    let (_, _, same, mo, mr) = crate::comparison::side_by_side_light(&[((e + comp_stats_club::CURRENT_POSITION) as usize as u32, 3)], || o(this, club, stage, current, best, worst), || pol_second_set_club_progress(this, club, stage, current, best, worst));
     SCOREBOARD.record(same, || format!("pol_second_set_club_progress({:#x}, {:#x}, stage {}, {} {} {}) original={:x?} rust={:x?}", this, club, stage as u8 as i8, current as u8, best as u8, worst as u8, mo, mr));
 }
 
@@ -181,7 +181,7 @@ pub(crate) unsafe extern "thiscall" fn compare_pol_second_set_club_progress(this
 /// (`exe::staff_records_add_league_champions_record`), promotion (`exe::staff_records_add_promotion_record` with the
 /// weight), the play-off place (`exe::staff_records_add_qualified_for_round_record` with `d.qualified`) or relegation
 /// (`exe::staff_records_add_relegation_record`); then the row's status (`league_table_row::STATUS`). Returns the result.
-pub(crate) unsafe fn play_off_update_staff_records(this: usize, club: usize, status: u32, stage: u32, d: &PlayOffDivision) -> u32 {
+pub(crate) unsafe fn play_off_update_staff_records(this: u32, club: u32, status: u32, stage: u32, d: &PlayOffDivision) -> u32 {
     let plan = play_off_record_plan(League(this), Club(club), status as u8, stage as u8, d);
     let records = read_usize(G_STAFF_RECORDS);
     if let Some((record, comp)) = plan.record {
@@ -201,7 +201,7 @@ pub(crate) unsafe fn play_off_update_staff_records(this: usize, club: usize, sta
 
 /// Comparer of a play-off division's staff records routine: only the original runs (it adds records); its result and
 /// the status of the planned row against the plan.
-pub(crate) unsafe fn compare_play_off_staff_records(name: &str, this: usize, club: usize, status: u32, stage: u32, d: &PlayOffDivision, original: impl FnOnce() -> u32) -> u32 {
+pub(crate) unsafe fn compare_play_off_staff_records(name: &str, this: u32, club: u32, status: u32, stage: u32, d: &PlayOffDivision, original: impl FnOnce() -> u32) -> u32 {
     let plan = play_off_record_plan(League(this), Club(club), status as u8, stage as u8, d);
     let r = original();
     let row_ok = plan.row.map_or(true, |(row, s)| read_u8(row + league_table_row::STATUS) == s);
@@ -212,8 +212,8 @@ pub(crate) unsafe fn compare_play_off_staff_records(name: &str, this: usize, clu
 /// The play-off text of a Polish club (or of a Scottish one, `format`): the club's short gender byte twice and its
 /// short name into the shared buffer (`PRAISE_TEXT_BUFFER`), the buffer set in `text` (`exe::text_set_string`) with the
 /// club's link (`exe::text_add_link`, 0x7d5).
-pub(crate) unsafe fn play_off_club_text(club_id: u32, format: usize, text: usize) {
-    let club = club_at(club_id as isize);
+pub(crate) unsafe fn play_off_club_text(club_id: u32, format: u32, text: u32) {
+    let club = club_at(club_id as i32);
     let g = club.short_gender_name() as i8 as i32;
     story_lang!(PRAISE_TEXT_BUFFER, format, g, g, club.addr() + club::SHORT_NAME);
     exe::text_set_string(text, PRAISE_TEXT_BUFFER as *const u8);
@@ -272,13 +272,13 @@ pub(crate) unsafe fn play_off_record_plan(this: League, club: Club, status: u8, 
 }
 
 /// The club competition record of the competition whose index is at `key` (`G_CLUB_COMP_TABLE`, 0x6b bytes each).
-pub(crate) unsafe fn club_competition_of_key(key: usize) -> usize {
-    read_usize(G_CLUB_COMP_TABLE).wrapping_add((read_i32(key) as usize).wrapping_mul(0x6b))
+pub(crate) unsafe fn club_competition_of_key(key: u32) -> u32 {
+    read_usize(G_CLUB_COMP_TABLE).wrapping_add((read_i32(key) as u32).wrapping_mul(0x6b))
 }
 
 /// The row of `club` in a table of `n` rows (signed word), or None.
-pub(crate) unsafe fn table_row_of_club(table: usize, n: i16, club: usize) -> Option<usize> {
-    (0..n.max(0) as usize).map(|k| table + k * league_table_row::SIZE).find(|&row| read_usize(row) == club)
+pub(crate) unsafe fn table_row_of_club(table: u32, n: i16, club: u32) -> Option<u32> {
+    (0..n.max(0) as u32).map(|k| table + k * league_table_row::SIZE).find(|&row| read_usize(row) == club)
 }
 
 /// The Polish Second Division and its play-off against the First Division's final stage.
@@ -293,8 +293,8 @@ pub(crate) const POLISH_SECOND_PLAY_OFF: PlayOffDivision = PlayOffDivision {
 /// What the staff records routine of a play-off division does (no side effects): the record and the competition
 /// record it names, the row whose status it writes with the status, and the result.
 pub(crate) struct PlayOffRecordPlan {
-    pub(crate) record: Option<(PlayOffRecord, usize)>,
-    pub(crate) row: Option<(usize, u8)>,
+    pub(crate) record: Option<(PlayOffRecord, u32)>,
+    pub(crate) row: Option<(u32, u8)>,
     pub(crate) result: u32,
 }
 
@@ -302,11 +302,11 @@ pub(crate) struct PlayOffRecordPlan {
 /// Division against the First, the Scottish First against the Premier).
 pub(crate) struct PlayOffDivision {
     /// the key of the lower division (its own clubs)
-    pub(crate) own_key: usize,
+    pub(crate) own_key: u32,
     /// the key of the division above
-    pub(crate) upper_key: usize,
+    pub(crate) upper_key: u32,
     /// the stage of the division above whose table holds its play-off clubs (None: its own table)
-    pub(crate) upper_stage: Option<usize>,
+    pub(crate) upper_stage: Option<u32>,
     /// the status of a play-off winner
     pub(crate) winner: u8,
     /// the last three arguments of the season's play-off place record (Staff_Records::add_qualified_for_round_record)
@@ -324,22 +324,22 @@ pub(crate) enum PlayOffRecord {
 
 /// Destroys the Polish Second Division (`drop_plain_league` with the vtable 0x96e4b4).
 /// Original: `PolSecond::~PolSecond` (0x7cb410, pol_second.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_pol_second(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_pol_second(this: u32) {
     drop_plain_league((League(this)).addr(), 0x96e4b4);
 }
 
 /// The scalar deleting destructor of the Polish Second Division (`delete_through`).
 /// Original: `PolSecond::scalar_deleting_destructor` (0x7cb3f0, pol_second.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_pol_second(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_pol_second(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x7cb410)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_pol_second(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_POL_SECOND)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_pol_second(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_POL_SECOND as u32)(this)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_pol_second(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_POL_SECOND)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_pol_second(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_POL_SECOND as u32)(this, flags)
 }
 
 /// The next stage of the Polish Second Division: past the last stage, the pol_second.cpp box of line 0x234 and nothing
@@ -349,20 +349,20 @@ pub(crate) unsafe extern "thiscall" fn compare_delete_pol_second(this: usize, fl
 /// `league_vtable::UPDATE_POSITIONS_AND_STATUS`), the current stage goes up by one and, on reaching 0, the promotion
 /// play-off is built (`pol_second_create_play_off_stage`, through its address).
 /// Original: `PolSecond::advance_stage` (0x7cc1c0, pol_second.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn pol_second_advance_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn pol_second_advance_stage(this: u32) {
     let l = League(this);
     if l.current_stage() as i32 >= (l.stage_count() as i32).wrapping_sub(1) {
         return show_error_at(0xa7860c, 0x234); // pol_second.cpp
     }
     let first = comp_by_global(KEY_CLUB_COMP_POLISH_FIRST_DIVISION);
-    let complete: unsafe extern "thiscall" fn(usize, u32, u32) -> u8 = core::mem::transmute(read_usize(read_usize(first) + comp_vtable::CHECK_COMPLETE));
+    let complete: unsafe extern "thiscall" fn(u32, u32, u32) -> u8 = core::mem::transmute((read_usize(read_usize(first) + comp_vtable::CHECK_COMPLETE)) as usize);
     if complete(first, 0, 1) == 0 {
         return;
     }
     covered!("cx13_7 polish second next stage");
     bra_nat_first_call_virtual_no_args(read_usize(League(first).stages() + 4), league_vtable::UPDATE_POSITIONS_AND_STATUS);
     let stage = (l.current_stage() as i32).wrapping_add(1);
-    l.set_current_stage(stage as usize);
+    l.set_current_stage(stage as u32);
     if stage == 0 {
         call_on_league(0x7cc290, l); // cx13_7: the promotion play-off
     }
@@ -371,11 +371,11 @@ pub(crate) unsafe extern "thiscall" fn pol_second_advance_stage(this: usize) {
 /// Comparer for `pol_second_advance_stage`: only the original (it updates the First Division's final stage and may
 /// build the play-off); the current stage stays (at the last stage, or with the First Division still playing) or goes
 /// up by one.
-pub(crate) unsafe extern "thiscall" fn compare_pol_second_advance_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_pol_second_advance_stage(this: u32) {
     let l = League(this);
     let before = l.current_stage() as i32;
     let last = before >= (l.stage_count() as i32).wrapping_sub(1);
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_POL_SECOND_ADVANCE_STAGE)(this);
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_POL_SECOND_ADVANCE_STAGE as u32)(this);
     let after = l.current_stage() as i32;
     SCOREBOARD.record(after == before || (!last && after == before + 1), || format!("pol_second_advance_stage({:#x}) before={} after={}", this, before, after));
 }
@@ -389,7 +389,7 @@ pub(crate) unsafe extern "thiscall" fn compare_pol_second_advance_stage(this: us
 /// The original pushes the rounds, the extra and the year as dwords whose high halves are not set (the schedule writes
 /// words); the copy passes them zero-extended (the constructor reads words).
 /// Original: `PolSecond::create_play_off_stage` (0x7cc290, pol_second.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn pol_second_create_play_off_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn pol_second_create_play_off_stage(this: u32) {
     let l = League(this);
     let list = exe::crt_calloc(4, 4);
     if list == 0 {
@@ -398,16 +398,16 @@ pub(crate) unsafe extern "thiscall" fn pol_second_create_play_off_stage(this: us
     covered!("cx13_7 polish play-off");
     for (k, club) in polish_play_off_clubs(l).iter().enumerate() {
         if *club != 0 {
-            write_usize(list + 4 * k, *club);
+            write_usize(list + ((4 * k) as u32), *club);
         }
     }
-    let schedule: unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, usize) -> usize = core::mem::transmute(read_usize(read_usize(this) + comp_vtable::CREATE_SCHEDULE));
+    let schedule: unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this) + comp_vtable::CREATE_SCHEDULE)) as usize);
     let (mut rounds, mut extra) = (0i16, 0i16);
     let table = schedule(this, 0, &mut rounds, &mut extra, 0);
     let p = exe::crt_operator_new(0xb2);
     let stage = if p != 0 {
-        let construct: unsafe extern "thiscall" fn(usize, usize, u32, usize, u32, usize, usize, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> usize =
-            core::mem::transmute(FN_CUP_STAGE_CUP_STAGE);
+        let construct: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32 =
+            core::mem::transmute(FN_CUP_STAGE_CUP_STAGE as usize);
         construct(p, this, 4, list, rounds as u16 as u32, l.competition().addr(), table, l.year() as u16 as u32, 0, 1, extra as u16 as u32, 0x14, 0, 0, 0, 0)
     } else {
         0
@@ -425,18 +425,18 @@ pub(crate) unsafe extern "thiscall" fn pol_second_create_play_off_stage(this: us
 /// Comparer for `pol_second_create_play_off_stage`: only the original (it allocates the stage and draws the round);
 /// the stage in the first slot with 4 clubs, the competition record and the planned clubs (as a set: the draw may
 /// reorder the ties).
-pub(crate) unsafe extern "thiscall" fn compare_pol_second_create_play_off_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_pol_second_create_play_off_stage(this: u32) {
     let l = League(this);
     let plan = polish_play_off_clubs(l);
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_POL_SECOND_CREATE_PLAY_OFF_STAGE)(this);
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_POL_SECOND_CREATE_PLAY_OFF_STAGE as u32)(this);
     let stage = Cup(read_usize(l.stages()));
     if stage.is_null() {
         SCOREBOARD.record(false, || format!("pol_second_create_play_off_stage({:#x}) without stage", this));
         return;
     }
-    let mut found = [0usize; 4];
+    let mut found = [0u32; 4];
     for (k, a) in found.iter_mut().enumerate() {
-        *a = read_usize(stage.team_table() + 6 * k);
+        *a = read_usize(stage.team_table() + ((6 * k) as u32));
     }
     let (mut x, mut y) = (plan, found);
     x.sort_unstable();
@@ -456,7 +456,7 @@ pub(crate) unsafe extern "thiscall" fn compare_pol_second_create_play_off_stage(
 /// extra = 0, the table of 0x68 bytes (the box at line 0x165) with `POL_SECOND_PLAY_OFF_ROUND`
 /// (`write_play_off_round`). Any other stage: 0, nothing written.
 /// Original: `PolSecond::create_schedule` (0x7cb4a0, pol_second.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn pol_second_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn pol_second_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
     let l = League(this);
     match stage as u8 {
         0xff => {
@@ -496,8 +496,8 @@ pub(crate) unsafe extern "thiscall" fn pol_second_create_schedule(this: usize, s
 
 /// Comparer for `pol_second_create_schedule`: side by side (`compare_staged_schedule`; league rounds, the play-off as
 /// cup rounds).
-pub(crate) unsafe extern "thiscall" fn compare_pol_second_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_POL_SECOND_CREATE_SCHEDULE);
+pub(crate) unsafe extern "thiscall" fn compare_pol_second_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_POL_SECOND_CREATE_SCHEDULE as u32);
     let kind = if stage as u8 == 0 { ScheduleTable::CupRounds } else { ScheduleTable::LeagueRounds };
     compare_staged_schedule("pol_second_create_schedule", stage, rounds, extra, league, kind,
         || o(this, stage, rounds, extra, league), |r, e, lg| pol_second_create_schedule(this, stage, r, e, lg))
@@ -507,23 +507,23 @@ pub(crate) unsafe extern "thiscall" fn compare_pol_second_create_schedule(this: 
 /// promotion play-off); with no saved state, the rules, the table, the fixtures, the order, the statistics and the
 /// predicted positions (`construct_nation_division`).
 /// Original: `PolSecond::PolSecond` (0x7cb1d0, pol_second.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_pol_second(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_pol_second(this: u32, year: u32, record: u32) -> u32 {
     covered!("sbE_9 polish second division");
     construct_nation_division(League(this), year, record, &POL_SECOND_DIVISION, || {})
 }
 
 /// Comparer for `construct_pol_second`: only the original runs (`compare_nation_division_ctor`).
-pub(crate) unsafe extern "thiscall" fn compare_construct_pol_second(this: usize, year: u32, record: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_POL_SECOND);
+pub(crate) unsafe extern "thiscall" fn compare_construct_pol_second(this: u32, year: u32, record: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_POL_SECOND as u32);
     compare_nation_division_ctor("construct_pol_second", League(this), year, record, &POL_SECOND_DIVISION, || o(this, year, record))
 }
 
 /// The four clubs of the Polish promotion play-off, in the list's order: the Second Division rows with status 1 go to
 /// slots 0 and 2, the First Division final stage rows with status 2 to slots 1 and 3 (the first found in each to the
 /// lower slot, any later one to the upper slot, the last found winning it). Ties 0 × 1 and 2 × 3.
-pub(crate) unsafe fn polish_play_off_clubs(this: League) -> [usize; 4] {
-    let mut v = [0usize; 4];
-    for k in 0..(this.club_count() as i16).max(0) as usize {
+pub(crate) unsafe fn polish_play_off_clubs(this: League) -> [u32; 4] {
+    let mut v = [0u32; 4];
+    for k in 0..(this.club_count() as i16).max(0) as u32 {
         let row = this.table() + k * league_table_row::SIZE;
         if read_u8(row + league_table_row::STATUS) == 1 {
             let slot = if v[0] == 0 { 0 } else { 2 }; // cx13_7: the Second Division's play-off places

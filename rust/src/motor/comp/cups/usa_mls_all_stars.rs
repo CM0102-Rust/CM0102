@@ -15,9 +15,9 @@ use super::*;
 ///
 /// Finally, with `previstas`, the predicted positions (virtual `+0x5c`), whose eax it returns (the All-Star Game has
 /// none: it returns the eax of the tie tree).
-pub(crate) unsafe fn usa_mls_all_stars_cup_start_new_season(this: Cup, entrants: usize, file: usize, rows: [u32; 3], year: i16, predicted: bool, ramo: &'static str) -> u32 {
+pub(crate) unsafe fn usa_mls_all_stars_cup_start_new_season(this: Cup, entrants: u32, file: u32, rows: [u32; 3], year: i16, predicted: bool, ramo: &'static str) -> u32 {
     this.set_season_closed(0);
-    for o in [0xa7usize, 0xa3] {
+    for o in [0xa7u32, 0xa3] {
         let l = read_usize(this.addr() + o);
         if l != 0 {
             exe::crt_free(l);
@@ -27,10 +27,10 @@ pub(crate) unsafe fn usa_mls_all_stars_cup_start_new_season(this: Cup, entrants:
     if this.tie_tables() != 0 {
         let mut i = 0i32;
         while i < this.round_count() as i32 {
-            let p = read_usize(this.tie_tables() + i as usize * 4);
+            let p = read_usize(this.tie_tables() + i as u32 * 4);
             if p != 0 {
                 exe::crt_free(p);
-                write_usize(this.tie_tables() + i as usize * 4, 0);
+                write_usize(this.tie_tables() + i as u32 * 4, 0);
             }
             i += 1;
         }
@@ -46,7 +46,7 @@ pub(crate) unsafe fn usa_mls_all_stars_cup_start_new_season(this: Cup, entrants:
     covered!(ramo);
     this.set_current_round(0);
     this.set_run_by_stages(0);
-    let entrants: unsafe extern "thiscall" fn(usize) -> i32 = core::mem::transmute(entrants);
+    let entrants: unsafe extern "thiscall" fn(u32) -> i32 = core::mem::transmute(entrants as usize);
     // simplification: in the boxes the original exits with the box’s eax (0x5e8290); the caller of the turnover does not read the return
     if entrants(this.addr()) < 0 {
         show_error_at(file, rows[0]);
@@ -74,12 +74,12 @@ pub(crate) unsafe fn usa_mls_all_stars_cup_start_new_season(this: Cup, entrants:
 /// (`usa_mls_all_stars_cup_start_new_season`) with the two teams from UsaMlsAllStars::set_up_teams (`set_up_teams`) and the
 /// usa_mls_all_stars.cpp error boxes at lines 0x133, 0x13a and 0x141, without the predicted positions.
 /// Original: `UsaMlsAllStars::start_new_season` (0x90a760, usa_mls_all_stars.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn usa_mls_all_stars_start_new_season_90a760(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn usa_mls_all_stars_start_new_season_90a760(this: u32) -> u32 {
     usa_mls_all_stars_cup_start_new_season(Cup(this), 0x90a540, 0xaa20a0, [0x133, 0x13a, 0x141], 1, false, "cqr_6 virada do jogo das estrelas") // cqr6: the All-Star Game
 }
 
 /// Club record i of G_CLUB_TABLE (0x245 bytes each).
-pub(crate) unsafe fn usa_mls_all_stars_club_by_index(i: usize) -> usize {
+pub(crate) unsafe fn usa_mls_all_stars_club_by_index(i: u32) -> u32 {
     read_usize(G_CLUB_TABLE).wrapping_add(i.wrapping_mul(club::SIZE))
 }
 
@@ -116,7 +116,7 @@ pub(crate) unsafe fn set_up_all_star_teams(this: Cup) -> i32 {
         0x414
     };
     let mut k = exe::utils_random(6) as u8; // cqr6: the stadium drawn among 6
-    let mut i = 0usize;
+    let mut i = 0u32;
     while (i as i32) < read_usize(G_CLUB_COUNT) as i32 {
         let c = Club(usa_mls_all_stars_club_by_index(i));
         let league = c.division().addr();
@@ -136,7 +136,7 @@ pub(crate) unsafe fn set_up_all_star_teams(this: Cup) -> i32 {
     let l = this.team_table();
     write_usize(read_usize(l + 6) + club::NATION, nation);
     write_usize(read_usize(l) + club::NATION, read_usize(read_usize(l + 6) + club::NATION));
-    for o in [4usize, 5, 0xa, 0xb] {
+    for o in [4u32, 5, 0xa, 0xb] {
         write_u8(this.team_table() + o, 0);
     }
     1
@@ -148,14 +148,14 @@ pub(crate) unsafe fn set_up_all_star_teams(this: Cup) -> i32 {
 /// table order) among the home conference's clubs (0x413 in odd years, 0x414 in even ones); both teams get the USA
 /// nation [inference]
 /// Original: `UsaMlsAllStars::set_up_teams` (0x90a540, usa_mls_all_stars.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn set_up_teams(this: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn set_up_teams(this: u32) -> i32 {
     set_up_all_star_teams(Cup(this))
 }
 
 /// rule: the two MLS All-Star selections are called up on the day of Date(26, 6, year, 6): 26 July moved to weekday 6
 /// [inference: the following Saturday]; the match is on 2 August (see cqm_12); then, every day, the cup update
 /// Original: `UsaMlsAllStars::update_for_date` (0x90a900, usa_mls_all_stars.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn usa_mls_all_stars_update_for_date(this: usize, today: usize, stage: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn usa_mls_all_stars_update_for_date(this: u32, today: u32, stage: u32) -> u32 {
     // simplification: the year goes in a register with garbage in the high 16 bits; 0x549f70 reads it as a word
     let year = read_i16(today + 2) as u16 as u32;
     let d = make_date_dword(0x1a, 6, year, 6); // cqn10: the All-Star Game call-up
@@ -176,7 +176,7 @@ pub(crate) unsafe extern "thiscall" fn usa_mls_all_stars_update_for_date(this: u
 /// `.year()`); name 0, `cup_round::TIE_RULES` = 0x20, category 8 (`match_category::CONTINENTAL_LATE_ROUND`), 2 teams, 1
 /// match, 2 new, 1 match per tie, no prize.
 /// Original: `UsaMlsAllStars::create_round_table` (0x90a400, usa_mls_all_stars.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn usa_mls_all_stars_create_round_table(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn usa_mls_all_stars_create_round_table(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> u32 {
     let this = Cup(this);
     if stage as u8 != 0xff {
         return 0;
@@ -195,8 +195,8 @@ pub(crate) unsafe extern "thiscall" fn usa_mls_all_stars_create_round_table(this
     let year = this.year() as i32 as u32;
     exe::cup_set_round_draw_date(t, 0, 0xf, 5, 0, 5, year);
     exe::cup_set_round_match_date(t, 0, 2, 7, 0, 6, 1, year, 0); // cqm12: the All-Star Game on 2 August
-    let w = |o: usize, v: u16| write_u16(t.addr() + o, v);
-    let d = |o: usize, v: u32| write_u32(t.addr() + o, v);
+    let w = |o: u32, v: u16| write_u16(t.addr() + o, v);
+    let d = |o: u32, v: u32| write_u32(t.addr() + o, v);
     w(cup_round::TEAMS, 2);
     w(cup_round::NEW_TEAMS, 2);
     w(7, 0);
@@ -220,14 +220,14 @@ pub(crate) unsafe extern "thiscall" fn usa_mls_all_stars_create_round_table(this
 /// teams (clubs of one nation), discipline rule 255, no prize fund of its own, the rounds, the tie tree and the
 /// statistics (see `build_mls_all_star_game`).
 /// Original: `UsaMlsAllStars::UsaMlsAllStars` (0x90a150, usa_mls_all_stars.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_usa_mls_all_stars(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_usa_mls_all_stars(this: u32, year: u32, record: u32) -> u32 {
     build_mls_all_star_game(Cup(this), year, record) // cqw5: the MLS All-Star Game
 }
 
 /// Comparer for `construct_usa_mls_all_stars`: only the original runs (it allocates, draws and reads the save file),
 /// then the plan is checked (`cup_constructor_plan_mismatch`).
-pub(crate) unsafe extern "thiscall" fn compare_construct_usa_mls_all_stars(this: usize, year: u32, record: usize) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_USA_MLS_ALL_STARS)(this, year, record);
+pub(crate) unsafe extern "thiscall" fn compare_construct_usa_mls_all_stars(this: u32, year: u32, record: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_USA_MLS_ALL_STARS as u32)(this, year, record);
     let error = cup_constructor_plan_mismatch(this, r, year, record, 0x9708f8, &MLS_ALL_STAR_GAME_CTOR_FIELDS, true);
     SCOREBOARD.record(error.is_none(), || format!("construct_usa_mls_all_stars({:#x}, {}, {:#x}): {}", this, year as u16, record, error.clone().unwrap_or_default()));
     r
@@ -238,7 +238,7 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_usa_mls_all_stars(this:
 /// Always: the return value is `this`, the vtable, the competition record at +4 and the year (`cup::YEAR`, word). On a
 /// new cup (`cup::STAGE_INDEX` = 0xff), every fixed field the constructor writes (`fields`: offset, width in bytes,
 /// value), the round table (`cup::ROUND_TABLE`, when `rounds`) and the statistics at +8 must be set.
-pub(crate) unsafe fn cup_constructor_plan_mismatch(this: usize, r: usize, year: u32, record: usize, vt: usize, fields: &[(usize, u8, u32)], rounds: bool) -> Option<String> {
+pub(crate) unsafe fn cup_constructor_plan_mismatch(this: u32, r: u32, year: u32, record: u32, vt: u32, fields: &[(u32, u8, u32)], rounds: bool) -> Option<String> {
     // a cup loaded from the save keeps the saved year (league_load_from_temp_file runs after set_year): the argument's
     // year holds only on a new cup (12/12/2026: loading a 2002 save in comparing mode flagged every cup)
     let loaded = league_will_load_saved_state(record);
@@ -277,7 +277,7 @@ pub(crate) unsafe fn cup_constructor_plan_mismatch(this: usize, r: usize, year: 
 /// all-star teams (UsaMlsAllStars::set_up_teams 0x90a540, thiscall, ret 0; the box of line 0x44 when negative); the
 /// round table (`build_cup_round_table_by_vtable`); the tie tree (Cup::map_fixture_tree 0x518790; the box of line 0x52
 /// when negative); the statistics at +8 (the box of line 0x59 without them). No final ranking. Returns this.
-pub(crate) unsafe fn build_mls_all_star_game(this: Cup, year: u32, record: usize) -> usize {
+pub(crate) unsafe fn build_mls_all_star_game(this: Cup, year: u32, record: u32) -> u32 {
     exe::new_cup(this);
     write_u32(this.addr() + 4, record as u32);
     write_u32(this.addr(), 0x9708f8);
@@ -289,18 +289,18 @@ pub(crate) unsafe fn build_mls_all_star_game(this: Cup, year: u32, record: usize
     this.set_club_sides(1);
     this.set_discipline_index(0xff);
     this.set_run_by_stages(0);
-    let load_from_disk: unsafe extern "thiscall" fn(usize, u32) -> u32 = core::mem::transmute(FN_CUP_LOAD_FROM_DISK); // Cup::load_from_disk
+    let load_from_disk: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(FN_CUP_LOAD_FROM_DISK as usize); // Cup::load_from_disk
     if load_from_disk(this.addr(), 1) != 0 {
         return this.addr();
     }
     covered!("cqw_5 mls all-star game new");
-    let set_up_teams: unsafe extern "thiscall" fn(usize) -> i32 = core::mem::transmute(FN_USAMLSALLSTARS_SET_UP_TEAMS); // UsaMlsAllStars::set_up_teams
+    let set_up_teams: unsafe extern "thiscall" fn(u32) -> i32 = core::mem::transmute(FN_USAMLSALLSTARS_SET_UP_TEAMS as usize); // UsaMlsAllStars::set_up_teams
     if set_up_teams(this.addr()) < 0 {
         show_error_at(0xaa20a0, 0x44);
         return this.addr();
     }
     build_cup_round_table_by_vtable(this);
-    let map_fixture_tree: unsafe extern "thiscall" fn(usize) -> i32 = core::mem::transmute(FN_CUP_MAP_FIXTURE_TREE); // Cup::map_fixture_tree
+    let map_fixture_tree: unsafe extern "thiscall" fn(u32) -> i32 = core::mem::transmute(FN_CUP_MAP_FIXTURE_TREE as usize); // Cup::map_fixture_tree
     if map_fixture_tree(this.addr()) < 0 {
         show_error_at(0xaa20a0, 0x52);
         return this.addr();
@@ -318,13 +318,13 @@ pub(crate) unsafe fn build_mls_all_star_game(this: Cup, year: u32, record: usize
 /// ecx, this -> thiscall, ret 0x10): stage −1, the rounds into `cup::ROUND_COUNT` and the extra into
 /// `cup::STAGE_LABEL`, no is_league output.
 pub(crate) unsafe fn build_cup_round_table_by_vtable(this: Cup) {
-    let f: unsafe extern "thiscall" fn(usize, u32, usize, usize, u32) -> usize = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE));
+    let f: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE)) as usize);
     let t = f(this.addr(), 0xffff_ffff, this.addr() + cup::ROUND_COUNT, this.addr() + cup::STAGE_LABEL, 0);
     write_u32(this.addr() + cup::ROUND_TABLE, t as u32);
 }
 
 /// The fixed fields the MLS All-Star Game constructor writes (offset, width, value), checked by the comparer.
-pub(crate) const MLS_ALL_STAR_GAME_CTOR_FIELDS: [(usize, u8, u32); 7] = [(cup::STAGE_COUNT, 4, 0x0), (cup::CURRENT_STAGE, 4, 0xffffffff), (cup::CLUB_SIDES, 1, 0x1), (cup::STAGE_INDEX, 1, 0xff), (cup::DISCIPLINE_INDEX, 1, 0xff), (cup::CURRENT_ROUND, 1, 0x0), (cup::RUN_BY_STAGES, 1, 0x0)];
+pub(crate) const MLS_ALL_STAR_GAME_CTOR_FIELDS: [(u32, u8, u32); 7] = [(cup::STAGE_COUNT, 4, 0x0), (cup::CURRENT_STAGE, 4, 0xffffffff), (cup::CLUB_SIDES, 1, 0x1), (cup::STAGE_INDEX, 1, 0xff), (cup::DISCIPLINE_INDEX, 1, 0xff), (cup::CURRENT_ROUND, 1, 0x0), (cup::RUN_BY_STAGES, 1, 0x0)];
 
 /// rule: the two MLS All-Star selections are called up from the clubs in the first four places: the East from the
 /// MLS's own table and from the first conference table's clubs of the East conference, the West from the second
@@ -339,31 +339,31 @@ pub(crate) const MLS_ALL_STAR_GAME_CTOR_FIELDS: [(usize, u8, u32); 7] = [(cup::S
 /// (over stage 1 and stage 0, 0x414; into `G_KEY_CLUB_MLS_ALL_STARS_WEST`, line 0x221). The original keeps both lists of
 /// 300 on the stack one after the other: the copy's are larger, which only matters past 300 candidates.
 /// Original: `UsaMlsAllStars::select_squads` (0x90a980, usa_mls_all_stars.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn usa_mls_all_stars_select_squads(this: usize) {
+pub(crate) unsafe extern "thiscall" fn usa_mls_all_stars_select_squads(this: u32) {
     let cup = Cup(this);
     let mls = League(read_usize(read_usize(G_COMP_OBJECT_TABLE) + read_usize(KEY_CLUB_COMP_AMERICAN_MAJOR_LEAGUE) * 4));
     let first_stage = League(read_usize(mls.stages()));
     let second_stage = League(read_usize(mls.stages() + 4));
     let round = cup.round_table();
     let mut date = [0u16; 4];
-    exe::new_date(date.as_mut_ptr() as usize, read_u16(round + cup_round::DAY) as u32,
+    exe::new_date(date.as_mut_ptr() as u32, read_u16(round + cup_round::DAY) as u32,
         (read_u8(round + cup_round::YEAR_OFFSET) as i8 as i16).wrapping_add(cup.year()) as u16 as u32);
     covered!("cx03_20 all-star squads");
-    let mut east = [0usize; 400];
+    let mut east = [0u32; 400];
     let n = collect_all_star_candidates(&mut east, mls, first_stage, 0x413, &date);
     fill_all_star_squad(&mut east, n, G_KEY_CLUB_MLS_ALL_STARS_EAST, 0x1dc);
-    let mut west = [0usize; 400];
+    let mut west = [0u32; 400];
     let n = collect_all_star_candidates(&mut west, second_stage, first_stage, 0x414, &date);
     fill_all_star_squad(&mut west, n, G_KEY_CLUB_MLS_ALL_STARS_WEST, 0x221);
 }
 
 /// Comparer for `usa_mls_all_stars_select_squads`: side by side over the two All-Star clubs' squads (the 50 slots each);
 /// the injury and duty checks and the position picker only read.
-pub(crate) unsafe extern "thiscall" fn compare_usa_mls_all_stars_select_squads(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_USA_MLS_ALL_STARS_SELECT_SQUADS);
-    let east = club_at(read_usize(G_KEY_CLUB_MLS_ALL_STARS_EAST) as isize).addr() + club::SQUAD;
-    let west = club_at(read_usize(G_KEY_CLUB_MLS_ALL_STARS_WEST) as isize).addr() + club::SQUAD;
-    let (_, _, same, mo, mc) = crate::comparison::side_by_side(&[(east, 200), (west, 200), (0xb67a34, 4)], || o(this), || usa_mls_all_stars_select_squads(this));
+pub(crate) unsafe extern "thiscall" fn compare_usa_mls_all_stars_select_squads(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_USA_MLS_ALL_STARS_SELECT_SQUADS as u32);
+    let east = club_at(read_usize(G_KEY_CLUB_MLS_ALL_STARS_EAST) as i32).addr() + club::SQUAD;
+    let west = club_at(read_usize(G_KEY_CLUB_MLS_ALL_STARS_WEST) as i32).addr() + club::SQUAD;
+    let (_, _, same, mo, mc) = crate::comparison::side_by_side(&[(east as usize as u32, 200), (west as usize as u32, 200), (0xb67a34, 4)], || o(this), || usa_mls_all_stars_select_squads(this));
     SCOREBOARD.record(same, || format!("usa_mls_all_stars_select_squads({:#x}): original {:x?} copy {:x?}", this, mo, mc));
 }
 
@@ -374,16 +374,16 @@ pub(crate) unsafe extern "thiscall" fn compare_usa_mls_all_stars_select_squads(t
 /// `date` (`exe::nationalteams_get_international_duty_club`(…, player, date, 0, 0, 0) = 0) and still at that club
 /// (`staff.club_job()`) joins `list`. A club met in both passes is collected twice, as in the original. Returns the count
 /// (a signed word in the original).
-pub(crate) unsafe fn collect_all_star_candidates(list: &mut [usize], first: League, second: League, conference: u16, date: &[u16; 4]) -> i16 {
+pub(crate) unsafe fn collect_all_star_candidates(list: &mut [u32], first: League, second: League, conference: u16, date: &[u16; 4]) -> i16 {
     let mut n: i16 = 0;
-    for row in 0..4usize {
+    for row in 0..4u32 {
         for pass in 0..2 {
             let table = if pass == 0 { first } else { second };
             let club = read_usize(table.table() + row * league_table_row::SIZE);
             if pass == 1 && usa_mls_get_club_all_star_conference(club) != conference {
                 continue;
             }
-            for slot in 0..50usize {
+            for slot in 0..50u32 {
                 let person = Staff(Club(club).squad(slot));
                 if person.is_null() || person.player().is_null() {
                     continue;
@@ -391,11 +391,11 @@ pub(crate) unsafe fn collect_all_star_candidates(list: &mut [usize], first: Leag
                 if exe::injury_get_player_injury_status(read_usize(G_INJURY), person) == 2 {
                     continue;
                 }
-                if exe::nationalteams_get_international_duty_club(read_usize(G_NATIONAL_TEAMS), person, date.as_ptr() as usize, 0usize, 0, 0) != 0 {
+                if exe::nationalteams_get_international_duty_club(read_usize(G_NATIONAL_TEAMS), person, date.as_ptr() as u32, 0u32, 0, 0) != 0 {
                     continue;
                 }
                 if person.club_job().addr() == club {
-                    list[n as usize] = person.addr();
+                    list[n as u32 as usize] = person.addr();
                     n = n.wrapping_add(1);
                 }
             }
@@ -409,20 +409,20 @@ pub(crate) unsafe fn collect_all_star_candidates(list: &mut [usize], first: Leag
 /// 0x5402f0); at most 127 are used, and fewer than 30 show the box of `row` (the squad is still filled); then the squad
 /// is filled from them (`exe::match_man_assign_players_to_positions`(list, n, the 20 `ALL_STAR_SQUAD_POSITIONS`, 20, 0,
 /// the club's squad, 2, then eight zeros), cdecl).
-pub(crate) unsafe fn fill_all_star_squad(list: &mut [usize], n: i16, key: usize, row: u32) {
-    let club = club_at(read_usize(key) as isize);
-    for slot in 0..50usize {
+pub(crate) unsafe fn fill_all_star_squad(list: &mut [u32], n: i16, key: u32, row: u32) {
+    let club = club_at(read_usize(key) as i32);
+    for slot in 0..50u32 {
         club.set_squad(slot, 0); // the squad slots
     }
-    exe::crt_qsort(list.as_mut_ptr() as usize, n as i32 as u32, 4, 0x5402f0usize);
+    exe::crt_qsort(list.as_mut_ptr() as u32, n as i32 as u32, 4, 0x5402f0u32);
     let mut n = n;
     if n > 0x7f {
         n = 0x7f;
     } else if n < 0x1e {
         show_error_at(0xaa20a0, row);
     }
-    exe::match_man_assign_players_to_positions(list.as_mut_ptr() as usize, n as i32 as u32, ALL_STAR_SQUAD_POSITIONS.as_ptr() as usize, 0x14, 0,
-        club.addr() + club::SQUAD, 2, 0usize, 0, 0, 0, 0, 0, 0, 0);
+    exe::match_man_assign_players_to_positions(list.as_mut_ptr() as u32, n as i32 as u32, ALL_STAR_SQUAD_POSITIONS.as_ptr() as u32, 0x14, 0,
+        club.addr() + club::SQUAD, 2, 0u32, 0, 0, 0, 0, 0, 0, 0);
 }
 
 /// The 20 position masks of an All-Star squad, in the order `match_man_assign_players_to_positions` fills them.
@@ -430,20 +430,20 @@ pub(crate) const ALL_STAR_SQUAD_POSITIONS: [u16; 20] = [1, 1, 1, 0x804, 0x84, 4,
 
 /// Destroys the MLS All-Star Game (`drop_national_cup`).
 /// Original: `UsaMlsAllStars::~UsaMlsAllStars` (0x90a330, usa_mls_all_stars.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_usa_mls_all_stars(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_usa_mls_all_stars(this: u32) {
     drop_national_cup(this, 0x9708f8);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_usa_mls_all_stars(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_USA_MLS_ALL_STARS)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_usa_mls_all_stars(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_USA_MLS_ALL_STARS as u32)(this)
 }
 
 /// The scalar deleting destructor of the MLS All-Star Game: `UsaMlsAllStars::~UsaMlsAllStars` and, with bit 0 of `flags`, the object (`delete_through`).
 /// Original: `UsaMlsAllStars::scalar_deleting_destructor` (0x90a310, usa_mls_all_stars.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_usa_mls_all_stars(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_usa_mls_all_stars(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x90a330)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_usa_mls_all_stars(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_USA_MLS_ALL_STARS)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_usa_mls_all_stars(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_USA_MLS_ALL_STARS as u32)(this, flags)
 }

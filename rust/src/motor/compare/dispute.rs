@@ -3,12 +3,12 @@ use super::*;
 // The comparers of the routines in ../dispute.rs.
 
 /// Comparer for `remove_dispute`.
-pub(crate) unsafe extern "thiscall" fn compare_remove_dispute(this: usize, p: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_REMOVE_DISPUTE);
+pub(crate) unsafe extern "thiscall" fn compare_remove_dispute(this: u32, p: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_REMOVE_DISPUTE as u32);
     if p == 0 || read_usize(this + 4) == 0 {
         return o(this, p);
     }
-    let m = read_usize(this + 4).wrapping_add(read_i32(p) as isize as usize);
+    let m = read_usize(this + 4).wrapping_add(read_i32(p) as i32 as u32);
     let list = Llist(read_usize(this));
     if read_u8(m) == 0 {
         let mut reg = vec![(m, 1)];
@@ -23,7 +23,7 @@ pub(crate) unsafe extern "thiscall" fn compare_remove_dispute(this: usize, p: us
     let count_before = if !list.is_null() { read_i16(list.addr()) } else { 0 };
     if !list.is_null() {
         let cursor = list.cursor();
-        list.set_cursor((list.head() as u32) as usize);
+        list.set_cursor((list.head() as u32) as u32);
         for _ in 0..count_before.max(0) {
             let in_the = exe::llist_get_next(list);
             if in_the == 0 {
@@ -34,7 +34,7 @@ pub(crate) unsafe extern "thiscall" fn compare_remove_dispute(this: usize, p: us
                 break;
             }
         }
-        list.set_cursor((cursor as u32) as usize);
+        list.set_cursor((cursor as u32) as u32);
     }
     o(this, p);
     let count_after = if !list.is_null() { read_i16(list.addr()) } else { 0 };

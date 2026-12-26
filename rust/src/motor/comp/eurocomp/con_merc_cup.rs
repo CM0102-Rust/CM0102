@@ -6,12 +6,12 @@ pub(crate) unsafe fn qualifiers_per_group(this: League) -> i32 {
 }
 
 /// Club in row i of group 1's table (the cup's own +0xb1, 0x3b-byte rows).
-pub(crate) unsafe fn group_one_club(this: League, i: usize) -> usize {
+pub(crate) unsafe fn group_one_club(this: League, i: u32) -> u32 {
     read_usize(this.table() + i * league_table_row::SIZE) // cqs10: the group 1 row
 }
 
 /// Club at position j of stage f (League::get_table_row).
-pub(crate) unsafe fn stage_club_at(this: League, f: usize, j: i32) -> usize {
+pub(crate) unsafe fn stage_club_at(this: League, f: u32, j: i32) -> u32 {
     let stage = read_usize(this.stages() + f * 4);
     read_usize(exe::league_get_table_row(stage, j)) // cqs10: position j of the stage
 }
@@ -33,15 +33,15 @@ pub(crate) unsafe fn stage_club_at(this: League, f: usize, j: i32) -> usize {
 /// mov ecx, stage -> thiscall, ret 4).
 ///
 /// The original routine's SEH frame only covers the constructor (no destructor).
-pub(crate) unsafe fn build_knockout_stage(this: League, teams: u32, stages: usize, knockout: u32, file: usize, row_without_list: u32, row_without_stage: u32, ramo: &'static str) {
+pub(crate) unsafe fn build_knockout_stage(this: League, teams: u32, stages: u32, knockout: u32, file: u32, row_without_list: u32, row_without_stage: u32, ramo: &'static str) {
     let list = exe::crt_malloc(teams * 4);
     if list == 0 {
         return show_error_at(file, row_without_list);
     }
-    let mut n = 0usize;
+    let mut n = 0u32;
     let mut i = 0i32;
     while i < qualifiers_per_group(this) {
-        write_usize(list + n * 4, group_one_club(this, i as usize));
+        write_usize(list + n * 4, group_one_club(this, i as u32));
         n += 1;
         i += 1;
     }
@@ -54,22 +54,22 @@ pub(crate) unsafe fn build_knockout_stage(this: League, teams: u32, stages: usiz
             j += 1;
         }
     }
-    let rounds_of_cup: unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, usize) -> usize = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE));
+    let rounds_of_cup: unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE)) as usize);
     let (mut rodadas, mut id) = (0i16, 0i16);
     let table = rounds_of_cup(this.addr(), knockout, &mut rodadas, &mut id, 0);
     let p = exe::crt_operator_new(0xb2);
     let stage = if p != 0 {
         #[allow(clippy::type_complexity)]
-        let construct: unsafe extern "thiscall" fn(usize, usize, u32, usize, u32, usize, usize, u32, u32, u32, u32, u32, u32, u32, u32, *const u8) -> usize =
-            core::mem::transmute(FN_CUP_STAGE_CUP_STAGE);
+        let construct: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, *const u8) -> u32 =
+            core::mem::transmute(FN_CUP_STAGE_CUP_STAGE as usize);
         construct(p, this.addr(), teams, list, rodadas as u16 as u32, this.competition().addr(), table, this.year() as u16 as u32, knockout, 2, id as u16 as u32, 0x14, 0, 0, 0, core::ptr::null())
     } else {
         0
     };
-    write_usize(this.stages() + knockout as usize * 4, stage);
+    write_usize(this.stages() + knockout as u32 * 4, stage);
     exe::crt_free(list);
     exe::crt_free(table);
-    let f = read_usize(this.stages() + knockout as usize * 4);
+    let f = read_usize(this.stages() + knockout as u32 * 4);
     if f == 0 {
         return show_error_at(file, row_without_stage);
     }
@@ -82,9 +82,9 @@ pub(crate) unsafe fn build_knockout_stage(this: League, teams: u32, stages: usiz
 /// The qualifiers are read first (group 1 in the rows, the stages through the rows of their table +0xb1, like
 /// `league_record`); then the stage in [+0xc][`mata`] is checked: +0x3e = `times`, the cup's +4, and the clubs of its list
 /// (+0xa7, 6 bytes) equal to the plan's as a set (the draw may reorder them).
-pub(crate) unsafe fn con_merc_cup_compare_knockout_stage(name: &str, this: League, teams: usize, stages: usize, knockout: usize, original: impl FnOnce()) {
-    let q = qualifiers_per_group(this).max(0) as usize;
-    let mut plan: Vec<usize> = (0..q).map(|i| read_usize(this.table() + i * league_table_row::SIZE)).collect();
+pub(crate) unsafe fn con_merc_cup_compare_knockout_stage(name: &str, this: League, teams: u32, stages: u32, knockout: u32, original: impl FnOnce()) {
+    let q = qualifiers_per_group(this).max(0) as u32;
+    let mut plan: Vec<u32> = (0..q).map(|i| read_usize(this.table() + i * league_table_row::SIZE)).collect();
     for f in 0..stages {
         let stage = read_usize(this.stages() + f * 4);
         for j in 0..q {
@@ -98,32 +98,32 @@ pub(crate) unsafe fn con_merc_cup_compare_knockout_stage(name: &str, this: Leagu
         return;
     }
     let list = read_usize(stage + cup::TEAM_TABLE);
-    let mut found: Vec<usize> = (0..teams).map(|k| read_usize(list + 6 * k)).collect();
+    let mut found: Vec<u32> = (0..teams).map(|k| read_usize(list + 6 * k)).collect();
     let (pl, ac) = (plan.clone(), found.clone());
     plan.sort_unstable();
     found.sort_unstable();
-    let same = plan == found && read_i16(stage + cup::TEAM_COUNT) as usize == teams && read_usize(stage + 4) == this.competition().addr();
+    let same = plan == found && read_i16(stage + cup::TEAM_COUNT) as u32 == teams && read_usize(stage + 4) == this.competition().addr();
     SCOREBOARD.record(same, || format!("{}({:#x}) plan={:x?} stage={:#x} list={:x?} +0x3e={}", name, this.addr(), pl, stage, ac, read_i16(stage + cup::TEAM_COUNT)));
 }
 
 /// rule: the Merconorte semi-finals have 4 clubs: the winner (+0xbe = 1) of each of the 4 groups, in a cup stage (stage
 /// 3); the first round is drawn at once
 /// Original: `ConMercCup::create_semi_final_stage` (0x4c2330, con_merc_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn con_merc_cup_create_semi_final_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn con_merc_cup_create_semi_final_stage(this: u32) {
     build_knockout_stage(League(this), 4, 3, 3, 0x9a7d6c, 0x21d, 0x23b, "cqs_10 classificados da merconorte");
 }
 
 /// rule: the Merconorte moves on one stage when the current one ends; after the 3 group stages (on reaching 3) it
 /// builds the semi-finals; going past the last stage is an error
 /// Original: `ConMercCup::advance_stage` (0x4c20b0, con_merc_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn con_merc_cup_advance_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn con_merc_cup_advance_stage(this: u32) {
     let this = League(this);
     let f = this.current_stage() as i32;
     if f >= (this.stage_count() as i32).wrapping_sub(1) {
         return show_error_at(0x9a7d6c, 0x1c7);
     }
     let f = f + 1;
-    this.set_current_stage(f as usize);
+    this.set_current_stage(f as u32);
     if f == 3 { // cqs10: the Merconorte semifinals after the groups
         covered!("cqs_10 merconorte semifinals");
         exe::conmerccup_create_semi_final_stage(this);
@@ -135,7 +135,7 @@ pub(crate) unsafe extern "thiscall" fn con_merc_cup_advance_stage(this: usize) {
 
 /// A nation's clubs for the Merconorte: up to 30, in club table order.
 pub(crate) struct NationClubList {
-    pub(crate) clubs: [usize; 30],
+    pub(crate) clubs: [u32; 30],
     pub(crate) n: u8,
 }
 
@@ -144,9 +144,9 @@ impl NationClubList {
         NationClubList { clubs: [0; 30], n: 0 }
     }
 
-    pub(crate) fn por(&mut self, c: usize) {
+    pub(crate) fn por(&mut self, c: u32) {
         if self.n < 0x1e {
-            self.clubs[self.n as usize] = c;
+            self.clubs[self.n as u32 as usize] = c;
             self.n += 1;
         }
     }
@@ -177,7 +177,7 @@ impl NationClubList {
 /// The original keeps the lists on the stack without zeroing them: with fewer clubs than slots, it reads leftovers; the
 /// copy reads zero [inference: in this career the four nations and the MLS have enough clubs; the comparer checks the
 /// list].
-pub(crate) unsafe fn select_invited_clubs(this: usize) -> u32 {
+pub(crate) unsafe fn select_invited_clubs(this: u32) -> u32 {
     write_usize(this + con_merc_cup::DRAWN_CLUB_COUNT, 0x10);
     let americana = read_usize(read_usize(G_COMP_OBJECT_TABLE) + read_usize(KEY_CLUB_COMP_US_OPEN_CUP) * 4);
     let list = exe::crt_malloc(0x40);
@@ -187,7 +187,7 @@ pub(crate) unsafe fn select_invited_clubs(this: usize) -> u32 {
         return 0;
     }
     let (mut mexico, mut colombia, mut peru, mut bolivia) = (NationClubList::new(), NationClubList::new(), NationClubList::new(), NationClubList::new());
-    let mut mls = [0usize; 12];
+    let mut mls = [0u32; 12];
     let mut n_mls = 0i8;
     let mut i = 0i32;
     let mut c = read_usize(G_CLUB_TABLE);
@@ -209,7 +209,7 @@ pub(crate) unsafe fn select_invited_clubs(this: usize) -> u32 {
             } else {
                 let league = read_usize(c + club::DIVISION);
                 if league != 0 && read_usize(league) == read_usize(KEY_CLUB_COMP_AMERICAN_MAJOR_LEAGUE) && n_mls < 0xc {
-                    mls[n_mls as usize] = c;
+                    mls[n_mls as u32 as usize] = c;
                     n_mls += 1;
                 }
             }
@@ -218,21 +218,21 @@ pub(crate) unsafe fn select_invited_clubs(this: usize) -> u32 {
         c += club::SIZE;
     }
     covered!("cqs_11 merconorte guests");
-    exe::comp_util_sort_and_shuffle_top_clubs(mexico.clubs.as_mut_ptr() as usize, mexico.n as u32, 4); // cqs11: the 4 from Mexico
-    exe::comp_util_sort_and_shuffle_top_clubs(colombia.clubs.as_mut_ptr() as usize, colombia.n as u32, 5);
-    exe::comp_util_sort_and_shuffle_top_clubs(peru.clubs.as_mut_ptr() as usize, peru.n as u32, 3);
-    exe::comp_util_sort_and_shuffle_top_clubs(bolivia.clubs.as_mut_ptr() as usize, bolivia.n as u32, 2);
-    exe::comp_util_sort_and_shuffle_top_clubs(mls.as_mut_ptr() as usize, n_mls as i16 as u16 as u32, 2);
-    let slot = |k: usize, v: usize| write_usize(read_usize(this + con_merc_cup::DRAWN_CLUBS) + k * 4, v);
+    exe::comp_util_sort_and_shuffle_top_clubs(mexico.clubs.as_mut_ptr() as u32, mexico.n as u32, 4); // cqs11: the 4 from Mexico
+    exe::comp_util_sort_and_shuffle_top_clubs(colombia.clubs.as_mut_ptr() as u32, colombia.n as u32, 5);
+    exe::comp_util_sort_and_shuffle_top_clubs(peru.clubs.as_mut_ptr() as u32, peru.n as u32, 3);
+    exe::comp_util_sort_and_shuffle_top_clubs(bolivia.clubs.as_mut_ptr() as u32, bolivia.n as u32, 2);
+    exe::comp_util_sort_and_shuffle_top_clubs(mls.as_mut_ptr() as u32, n_mls as i16 as u16 as u32, 2);
+    let slot = |k: u32, v: u32| write_usize(read_usize(this + con_merc_cup::DRAWN_CLUBS) + k * 4, v);
     slot(2, mexico.clubs[0]);
     slot(3, mexico.clubs[1]);
     slot(4, mexico.clubs[2]);
     slot(5, mexico.clubs[3]);
     for k in 0..5 {
-        slot(6 + k, colombia.clubs[k]);
+        slot(6 + k, colombia.clubs[k as usize]);
     }
     for k in 0..3 {
-        slot(11 + k, peru.clubs[k]);
+        slot(11 + k, peru.clubs[k as usize]);
     }
     slot(14, bolivia.clubs[0]);
     slot(15, bolivia.clubs[1]);
@@ -258,7 +258,7 @@ pub(crate) unsafe fn select_invited_clubs(this: usize) -> u32 {
 /// the latest MLS champion and that of its other competition, and the MLS runner-up if they are the same club; without
 /// it, the 2 best MLS clubs); the final list is shuffled (3 × 16 swaps) before the groups
 /// Original: `ConMercCup::select_invited_clubs` (0x4c2560, con_merc_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn con_merc_cup_select_invited_clubs(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn con_merc_cup_select_invited_clubs(this: u32) -> u32 {
     select_invited_clubs(this)
 }
 
@@ -266,16 +266,16 @@ pub(crate) unsafe extern "thiscall" fn con_merc_cup_select_invited_clubs(this: u
 ///
 /// At the last stage (`+0x30` ≥ `+0x2c` − 1, signed), the box of the line and return; otherwise `+0x30` is incremented
 /// and, on reaching `mata`, the knockout routine runs (direct call with the cup's ecx -> thiscall, ret 0).
-pub(crate) unsafe fn con_merc_cup_advance_stage_cqs11_next_stage(this: League, file: usize, row: u32, knockout: i32, routine: usize, ramo: &'static str) {
+pub(crate) unsafe fn con_merc_cup_advance_stage_cqs11_next_stage(this: League, file: u32, row: u32, knockout: i32, routine: u32, ramo: &'static str) {
     let f = this.current_stage() as i32;
     if f >= (this.stage_count() as i32).wrapping_sub(1) {
         return show_error_at(file, row);
     }
     let f = f + 1;
-    this.set_current_stage(f as usize);
+    this.set_current_stage(f as u32);
     if f == knockout {
         covered!(ramo);
-        let m: unsafe extern "thiscall" fn(usize) = core::mem::transmute(routine);
+        let m: unsafe extern "thiscall" fn(u32) = core::mem::transmute(routine as usize);
         m(this.addr());
     }
 }
@@ -292,7 +292,7 @@ pub(crate) unsafe fn con_merc_cup_compare_advance_stage(name: &str, this: League
 }
 
 /// Club k of the drawn list (+0xee pointers).
-pub(crate) unsafe fn con_merc_cup_drawn_club(this: League, k: usize) -> usize {
+pub(crate) unsafe fn con_merc_cup_drawn_club(this: League, k: u32) -> u32 {
     read_usize(read_usize(this.addr() + con_merc_cup::DRAWN_CLUBS) + k * 4) // cqr12: o sorteado k
 }
 
@@ -303,7 +303,7 @@ pub(crate) unsafe fn con_merc_cup_drawn_club(this: League, k: usize) -> usize {
 /// clubs, shuffled)), the group 1 table, the fixtures, the sorted table, the other groups' stages and the predicted
 /// positions; then the league day
 /// Original: `ConMercCup::update_for_date` (0x4c2c90, con_merc_cup.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn con_merc_cup_update_for_date(this: usize, today: usize, full: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn con_merc_cup_update_for_date(this: u32, today: u32, full: u32) -> u32 {
     let this = League(this);
     if this.active() == 0 && full != 0 {
         let day = this.next_draw_day() as u16; // cqr12: the draw day
@@ -329,7 +329,7 @@ pub(crate) unsafe extern "thiscall" fn con_merc_cup_update_for_date(this: usize,
             for g in 0..3i32 {
                 exe::conmerccup_create_group_stage(this, g);
             }
-            let predicted: unsafe extern "thiscall" fn(usize) = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::SET_PREDICTED_POSITIONS));
+            let predicted: unsafe extern "thiscall" fn(u32) = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::SET_PREDICTED_POSITIONS)) as usize);
             predicted(this.addr());
             exe::crt_free(read_usize(this.addr() + con_merc_cup::DRAWN_CLUBS));
             write_usize(this.addr() + con_merc_cup::DRAWN_CLUBS, 0);
@@ -353,7 +353,7 @@ pub(crate) unsafe extern "thiscall" fn con_merc_cup_update_for_date(this: usize,
 /// (`exe::league_send_group_draw_news`: mov ecx, this -> thiscall, ret 0) and returns 1. The same body as
 /// `init_group_a_table` of the African Cup (only the file and the error box line change).
 /// Original: `ConMercCup::create_first_group_table` (0x4c1de0, con_merc_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn con_merc_cup_create_first_group_table(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn con_merc_cup_create_first_group_table(this: u32) -> u32 {
     let this = League(this);
     this.set_club_count(4);
     let t = exe::crt_malloc(0xec);
@@ -366,7 +366,7 @@ pub(crate) unsafe extern "thiscall" fn con_merc_cup_create_first_group_table(thi
     while (i as i16) < this.club_count() {
         covered!("cqr_12 first group row");
         // simplification: the index goes in a dword whose 3 high bytes are stack leftovers; 0x687430 reads only the byte (char)
-        exe::league_init_table_row(this, i as u8 as u32, con_merc_cup_drawn_club(this, i as usize), 0, 0);
+        exe::league_init_table_row(this, i as u8 as u32, con_merc_cup_drawn_club(this, i as u32), 0, 0);
         i = i.wrapping_add(1);
     }
     exe::league_send_group_draw_news(this);
@@ -392,11 +392,11 @@ pub(crate) unsafe extern "thiscall" fn con_merc_cup_create_first_group_table(thi
 /// and the round table freed (`exe::crt_free`). No stage: the error box at line 0x1ff and 0. With it: the group news
 /// (`exe::league_send_group_draw_news` on the stage), `.set_current_stage(g)` and 1.
 /// Original: `ConMercCup::create_group_stage` (0x4c2140, con_merc_cup.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn con_merc_cup_create_group_stage(this: usize, g: i32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn con_merc_cup_create_group_stage(this: u32, g: i32) -> u32 {
     let this = League(this);
     #[allow(clippy::type_complexity)]
-    let construct: unsafe extern "thiscall" fn(usize, usize, u32, usize, u32, usize, usize, u32, u32, u32, u32, usize, usize, u32, u32, u32, u32, u32, u32, u32, i32, u32, u32) -> usize =
-        core::mem::transmute(FN_LEAGUE_STAGE_LEAGUE_STAGE);
+    let construct: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, i32, u32, u32) -> u32 =
+        core::mem::transmute(FN_LEAGUE_STAGE_LEAGUE_STAGE as usize);
     let teams = exe::crt_malloc(0x10);
     if teams == 0 {
         show_error_at(0x9a7d6c, 0x1e9);
@@ -404,12 +404,12 @@ pub(crate) unsafe extern "thiscall" fn con_merc_cup_create_group_stage(this: usi
     }
     let mut k = g * 4 + 4;
     while k < g * 4 + 8 {
-        let n = (k - (g * 4 + 4)) as usize;
+        let n = (k - (g * 4 + 4)) as u32;
         covered!("cqr_12 group team");
-        write_usize(teams + n * 4, con_merc_cup_drawn_club(this, k as usize)); // cqr12: the team in the group slot
+        write_usize(teams + n * 4, con_merc_cup_drawn_club(this, k as u32)); // cqr12: the team in the group slot
         k += 1;
     }
-    let rounds_of_cup: unsafe extern "thiscall" fn(usize, i32, *mut i16, *mut i16, usize) -> usize = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE));
+    let rounds_of_cup: unsafe extern "thiscall" fn(u32, i32, *mut i16, *mut i16, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE)) as usize);
     let (mut rodadas, mut id) = (0i16, 0i16);
     let table = rounds_of_cup(this.addr(), g, &mut rodadas, &mut id, 0);
     let p = exe::crt_operator_new(0xee);
@@ -442,16 +442,16 @@ pub(crate) unsafe extern "thiscall" fn con_merc_cup_create_group_stage(this: usi
     } else {
         0
     };
-    write_usize(this.stages() + g as usize * 4, stage);
+    write_usize(this.stages() + g as u32 * 4, stage);
     exe::crt_free(teams);
     exe::crt_free(table);
-    let f = read_usize(this.stages() + g as usize * 4);
+    let f = read_usize(this.stages() + g as u32 * 4);
     if f == 0 {
         show_error_at(0x9a7d6c, 0x1ff);
         return 0;
     }
     exe::league_send_group_draw_news(f);
-    this.set_current_stage(g as usize);
+    this.set_current_stage(g as u32);
     1
 }
 
@@ -463,14 +463,14 @@ pub(crate) unsafe extern "thiscall" fn con_merc_cup_create_group_stage(this: usi
 /// on Tuesdays every 15 days, from 9/9 to 18/11; the knockout (stage 3): semi-final drawn on 19/11 and played on 25/11
 /// over two legs (7 days), final drawn on 3/12 and a single match on 9/12; category 8; tie-break 3
 /// Original: `ConMercCup::create_schedule` (0x4c1960, con_merc_cup.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn con_merc_cup_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn con_merc_cup_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
     build_stage_schedule(Cup(this), merconorte_stage(stage), rounds, extra, league, 0x9a7d6c)
 }
 
 /// rule: the Copa Merconorte groups are home and away, 3/1 points, tiebreak 1, 2, 3, one qualifier per group, category
 /// 7, starts on day 1 of month 7 [inference: 1 August], prize fund of 2,000,000
 /// Original: `ConMercCup::set_up_rules` (0x4c1ed0, con_merc_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn con_merc_cup_set_up_rules(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn con_merc_cup_set_up_rules(this: u32) -> u32 {
     covered!("cqj_11 merconorte rules");
     apply_cup_rules(League(this), &MERCONORTE_RULES, MERCONORTE_RULES.day, 3)
 }
@@ -488,7 +488,7 @@ pub(crate) unsafe extern "thiscall" fn con_merc_cup_set_up_rules(this: usize) ->
 /// `cup::ROUND_TABLE`; the high 16 bits the original pushes are the stage pointer's); 1, the winner (0x86a800); 2, the
 /// runner-up (0x86b0b0). Anything else, and above stage 3: nothing.
 /// Original: `ConMercCup::update_staff_records_for_status` (0x4c2940, con_merc_cup.cpp, thiscall, ret 0x18).
-pub(crate) unsafe extern "thiscall" fn con_merc_cup_update_staff_records_for_status(this: usize, club: usize, outcome: u32, stage: u32, _a4: u32, game: usize, final_: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn con_merc_cup_update_staff_records_for_status(this: u32, club: u32, outcome: u32, stage: u32, _a4: u32, game: u32, final_: u32) -> u32 {
     let g = Fixture(game);
     let (d, f) = (outcome as u8, stage as u8 as i8);
     let comp = read_usize(this + 4);
@@ -508,7 +508,7 @@ pub(crate) unsafe extern "thiscall" fn con_merc_cup_update_staff_records_for_sta
             0 => {
                 let weight = scale_by_round(0x32, 0x64, g.round_number(), 2);
                 let knockout = read_usize(read_usize(this + cup::STAGES) + 0xc);
-                let name = read_u16(read_usize(knockout + cup::ROUND_TABLE).wrapping_add((g.round_number() as isize * cup_round::SIZE as isize) as usize) + cup_round::ROUND_CODE + 0x68) as u32;
+                let name = read_u16(read_usize(knockout + cup::ROUND_TABLE).wrapping_add((g.round_number() as i32 * cup_round::SIZE as i32) as u32) + cup_round::ROUND_CODE + 0x68) as u32;
                 european_cup_add_qualified_record(club, comp, g.round_prefix() as u16 as u32, (knockout as u32 & 0xffff_0000) | name, weight);
             }
             1 => cup_record_final_result(0x86a800, club, g, final_),
@@ -519,8 +519,8 @@ pub(crate) unsafe extern "thiscall" fn con_merc_cup_update_staff_records_for_sta
     0
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_con_merc_cup_update_staff_records_for_status(this: usize, club: usize, outcome: u32, stage: u32, a4: u32, game: usize, final_: u32) -> u32 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, usize, u32) -> u32>(IDX_CON_MERC_CUP_UPDATE_STAFF_RECORDS_FOR_STATUS)(this, club, outcome, stage, a4, game, final_);
+pub(crate) unsafe extern "thiscall" fn compare_con_merc_cup_update_staff_records_for_status(this: u32, club: u32, outcome: u32, stage: u32, a4: u32, game: u32, final_: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32) -> u32>(IDX_CON_MERC_CUP_UPDATE_STAFF_RECORDS_FOR_STATUS as u32)(this, club, outcome, stage, a4, game, final_);
     SCOREBOARD.record(r == 0, || format!("con_merc_cup_update_staff_records_for_status({:#x}, {}, {}) returned {}", club, outcome as u8, stage as u8, r));
     r
 }
@@ -528,14 +528,14 @@ pub(crate) unsafe extern "thiscall" fn compare_con_merc_cup_update_staff_records
 /// The Mercosur Cup at career creation: the year and the database competition, discipline rule 255 and importance 15;
 /// a new cup has league flags 0x28, four stages, the rules and the statistics (see `build_mercosur_cup`).
 /// Original: `ConMercCup::ConMercCup` (0x4c16f0, con_merc_cup.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_con_merc_cup(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_con_merc_cup(this: u32, year: u32, record: u32) -> u32 {
     build_mercosur_cup(League(this), year, record) // cqw5: the Mercosur Cup
 }
 
 /// Comparer for `construct_con_merc_cup`: only the original runs (it allocates and reads the save file), then the plan
 /// is checked (`cup_constructor_plan_mismatch`, without the round table).
-pub(crate) unsafe extern "thiscall" fn compare_construct_con_merc_cup(this: usize, year: u32, record: usize) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_CON_MERC_CUP)(this, year, record);
+pub(crate) unsafe extern "thiscall" fn compare_construct_con_merc_cup(this: u32, year: u32, record: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_CON_MERC_CUP as u32)(this, year, record);
     let error = cup_constructor_plan_mismatch(this, r, year, record, 0x968b40, &MERCOSUR_CUP_CTOR_FIELDS, false);
     SCOREBOARD.record(error.is_none(), || format!("construct_con_merc_cup({:#x}, {}, {:#x}): {}", this, year as u16, record, error.clone().unwrap_or_default()));
     r
@@ -544,32 +544,32 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_con_merc_cup(this: usiz
 /// The Merconorte season turnover: the first half (`conmebol_free_season`), the next year and the rules; only with them
 /// `league::ACTIVE` = 0 (the box for line 0x1b1 leaves it as it was).
 /// Original: `ConMercCup::start_new_season` (0x4c1fb0, con_merc_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn con_merc_cup_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn con_merc_cup_start_new_season(this: u32) -> u32 {
     let this = League(this);
     let league = this;
     conmebol_free_season(league);
     conmebol_next_year(league);
     let r = conmebol_set_up_rules_again(league, 0x9a7d6c, 0x1b1);
     if r != 0 {
-        this.set_active((0) as usize);
+        this.set_active((0) as u32);
     }
     r
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_con_merc_cup_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_CON_MERC_CUP_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_con_merc_cup_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_CON_MERC_CUP_START_NEW_SEASON as u32);
     conmebol_compare_new_season("con_merc_cup_start_new_season", this, false, || o(this))
 }
 
 /// The Merconorte predicted positions, by the rounds of stage 3 (the knockout) and in blocks of 4 for those staying in
 /// the groups (the error box at line 0x32e).
 /// Original: `ConMercCup::set_predicted_positions` (0x4c2a90, con_merc_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn con_merc_cup_set_predicted_positions(this: usize) {
+pub(crate) unsafe extern "thiscall" fn con_merc_cup_set_predicted_positions(this: u32) {
     con_merc_cup_predicted_positions(this, 3, 4, 0x9a7d6c, 0x32e)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_con_merc_cup_set_predicted_positions(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_CON_MERC_CUP_SET_PREDICTED_POSITIONS);
+pub(crate) unsafe extern "thiscall" fn compare_con_merc_cup_set_predicted_positions(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_CON_MERC_CUP_SET_PREDICTED_POSITIONS as u32);
     con_merc_cup_check_predicted("con_merc_cup_set_predicted_positions", this, 3, 4, || o(this))
 }
 
@@ -585,7 +585,7 @@ pub(crate) unsafe extern "thiscall" fn compare_con_merc_cup_set_predicted_positi
 /// 0x4c1ed0, thiscall, ret 0; the error box of line 0x4d, source 0x9a7d6c, and this when it returns 0); `club_count` 0
 /// and `table` 0; the statistics (`create_comp_stats_at_8`; the box of line 0x59 and this without them); `active` 0.
 /// Returns this.
-pub(crate) unsafe fn build_mercosur_cup(this: League, year: u32, record: usize) -> usize {
+pub(crate) unsafe fn build_mercosur_cup(this: League, year: u32, record: u32) -> u32 {
     exe::new_league(this);
     write_u32(this.addr() + league::COMPETITION, record as u32);
     write_u32(this.addr(), 0x968b40);
@@ -599,21 +599,21 @@ pub(crate) unsafe fn build_mercosur_cup(this: League, year: u32, record: usize) 
     covered!("cqw_5 mercosur cup new");
     this.set_league_flags(0x28);
     this.set_stage_index(stage_index::MAIN);
-    this.set_current_stage((0xffff_ffff) as usize);
-    this.set_stage_count((0x4) as usize);
-    this.set_stages((exe::crt_malloc(0x10) as u32) as usize);
-    let set_up_rules: unsafe extern "thiscall" fn(usize) -> i32 = core::mem::transmute(FN_CONMERCCUP_SET_UP_RULES); // ConMercCup::set_up_rules
+    this.set_current_stage((0xffff_ffff) as u32);
+    this.set_stage_count((0x4) as u32);
+    this.set_stages((exe::crt_malloc(0x10) as u32) as u32);
+    let set_up_rules: unsafe extern "thiscall" fn(u32) -> i32 = core::mem::transmute(FN_CONMERCCUP_SET_UP_RULES as usize); // ConMercCup::set_up_rules
     if set_up_rules(this.addr()) == 0 {
         show_error_at(0x9a7d6c, 0x4d);
         return this.addr();
     }
     this.set_club_count(0);
-    this.set_table((0) as usize);
+    this.set_table((0) as u32);
     if !create_comp_stats_at_8(this.addr()) {
         show_error_at(0x9a7d6c, 0x59);
         return this.addr();
     }
-    this.set_active((0) as usize);
+    this.set_active((0) as u32);
     this.addr()
 }
 
@@ -623,12 +623,12 @@ pub(crate) unsafe fn build_mercosur_cup(this: League, year: u32, record: usize) 
 /// 0x10); each club of the plan with its position (`exe::comp_stats_set_club_final_position`(stats, club, position),
 /// thiscall, ret 8; the original pushes the byte with garbage in the high bytes, the routine reads the byte); the table
 /// freed (`exe::crt_free`).
-pub(crate) unsafe fn con_merc_cup_predicted_positions(this: usize, stage: u32, group: u32, file: usize, line: u32) {
+pub(crate) unsafe fn con_merc_cup_predicted_positions(this: u32, stage: u32, group: u32, file: u32, line: u32) {
     if read_usize(this + 8) == 0 {
         return show_error_at(file, line);
     }
-    exe::crt_qsort(read_usize(this + con_merc_cup::DRAWN_CLUBS), read_usize(this + con_merc_cup::DRAWN_CLUB_COUNT) as u32, 4, 0x4b07d0usize);
-    let create_schedule: unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, u32) -> usize = core::mem::transmute(read_usize(read_usize(this) + comp_vtable::CREATE_SCHEDULE));
+    exe::crt_qsort(read_usize(this + con_merc_cup::DRAWN_CLUBS), read_usize(this + con_merc_cup::DRAWN_CLUB_COUNT) as u32, 4, 0x4b07d0u32);
+    let create_schedule: unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this) + comp_vtable::CREATE_SCHEDULE)) as usize);
     let (mut rounds, mut extra) = (0i16, 0i16);
     let table = create_schedule(this, stage, &mut rounds, &mut extra, 0);
     for (c, p) in con_merc_cup_predicted_plan(this, table, rounds, group) {
@@ -637,7 +637,7 @@ pub(crate) unsafe fn con_merc_cup_predicted_positions(this: usize, stage: u32, g
     exe::crt_free(table);
 }
 
-pub(crate) unsafe fn con_merc_cup_check_predicted(name: &str, this: usize, _stage: u32, _group: u32, o: impl FnOnce()) {
+pub(crate) unsafe fn con_merc_cup_check_predicted(name: &str, this: u32, _stage: u32, _group: u32, o: impl FnOnce()) {
     o();
     let stats = read_usize(this + 8);
     let list = read_usize(this + con_merc_cup::DRAWN_CLUBS);
@@ -646,7 +646,7 @@ pub(crate) unsafe fn con_merc_cup_check_predicted(name: &str, this: usize, _stag
         return;
     }
     let mut read: Vec<i32> = Vec::new();
-    for k in 0..n as usize {
+    for k in 0..n as u32 {
         let c = read_usize(list + k * 4);
         let e = if c != 0 { exe::comp_stats_find_club_entry(stats, c) } else { 0 };
         read.push(if e != 0 { read_u8(e + comp_stats_club::FINAL_POSITION) as i32 } else { -1 });
@@ -660,7 +660,7 @@ pub(crate) unsafe fn con_merc_cup_check_predicted(name: &str, this: usize, _stag
 /// the word `cup_round::TIES` of each, those leaving in it), from the last to the first: the last gives position 1 to
 /// those leaving in it and, like all of them, the running position (which goes up with each club) to as many again;
 /// those remaining go in blocks of `group` with the position of the block's start. Returns (club, position).
-pub(crate) unsafe fn con_merc_cup_predicted_plan(this: usize, table: usize, rounds: i16, group: u32) -> Vec<(usize, u8)> {
+pub(crate) unsafe fn con_merc_cup_predicted_plan(this: u32, table: u32, rounds: i16, group: u32) -> Vec<(u32, u8)> {
     let mut v = Vec::new();
     let list = read_usize(this + con_merc_cup::DRAWN_CLUBS);
     let mut i: i16 = 0;
@@ -668,11 +668,11 @@ pub(crate) unsafe fn con_merc_cup_predicted_plan(this: usize, table: usize, roun
     let mut current: u8 = 1;
     let mut r = rounds as i32 - 1;
     while r >= 0 {
-        let p = table + r as usize * cup_round::SIZE + cup_round::TIES;
+        let p = table + r as u32 * cup_round::SIZE + cup_round::TIES;
         if r == rounds as i32 - 1 {
             let mut j: i16 = 0;
             while j < read_i16(p) {
-                v.push((read_usize(list + i as isize as usize * 4), current));
+                v.push((read_usize(list + i as i32 as u32 * 4), current));
                 i = i.wrapping_add(1);
                 bl = bl.wrapping_add(1);
                 j += 1;
@@ -681,7 +681,7 @@ pub(crate) unsafe fn con_merc_cup_predicted_plan(this: usize, table: usize, roun
         current = bl;
         let mut j: i16 = 0;
         while j < read_i16(p) {
-            v.push((read_usize(list + i as isize as usize * 4), current));
+            v.push((read_usize(list + i as i32 as u32 * 4), current));
             i = i.wrapping_add(1);
             bl = bl.wrapping_add(1);
             j += 1;
@@ -690,7 +690,7 @@ pub(crate) unsafe fn con_merc_cup_predicted_plan(this: usize, table: usize, roun
     }
     let mut pos = bl;
     while (i as i32) < read_usize(this + con_merc_cup::DRAWN_CLUB_COUNT) as i32 {
-        v.push((read_usize(list + i as isize as usize * 4), pos));
+        v.push((read_usize(list + i as i32 as u32 * 4), pos));
         bl = bl.wrapping_add(1);
         if bl as u32 == pos as u32 + group {
             pos = bl;
@@ -701,27 +701,27 @@ pub(crate) unsafe fn con_merc_cup_predicted_plan(this: usize, table: usize, roun
 }
 
 /// The fixed fields the Mercosur Cup constructor writes (offset, width, value), checked by the comparer.
-pub(crate) const MERCOSUR_CUP_CTOR_FIELDS: [(usize, u8, u32); 10] = [(league::STAGE_COUNT, 4, 0x4), (league::CURRENT_STAGE, 4, 0xffffffff), (league::CLUB_COUNT, 2, 0x0), (league::STAGE_INDEX, 1, 0xff), (league::ACTIVE, 4, 0x0), (league::DISCIPLINE_RULE, 1, 0xff), (league::IMPORTANCE, 1, 0xf), (league::TABLE, 4, 0x0), (league::LEAGUE_FLAGS, 2, 0x28), (con_merc_cup::DRAWN_CLUBS, 4, 0x0)];
+pub(crate) const MERCOSUR_CUP_CTOR_FIELDS: [(u32, u8, u32); 10] = [(league::STAGE_COUNT, 4, 0x4), (league::CURRENT_STAGE, 4, 0xffffffff), (league::CLUB_COUNT, 2, 0x0), (league::STAGE_INDEX, 1, 0xff), (league::ACTIVE, 4, 0x0), (league::DISCIPLINE_RULE, 1, 0xff), (league::IMPORTANCE, 1, 0xf), (league::TABLE, 4, 0x0), (league::LEAGUE_FLAGS, 2, 0x28), (con_merc_cup::DRAWN_CLUBS, 4, 0x0)];
 
 /// Destroys the Copa Merconorte (`drop_group_cup` without an entrant list).
 /// Original: `ConMercCup::~ConMercCup` (0x4c18a0, con_merc_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_con_merc_cup(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_con_merc_cup(this: u32) {
     drop_group_cup(this, 0x968b40, false);
 }
 
 /// The comparers of the destructors: they free memory (cannot run twice); only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_drop_con_merc_cup(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_CON_MERC_CUP)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_con_merc_cup(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_CON_MERC_CUP as u32)(this)
 }
 
 /// The scalar deleting destructor of the Copa Merconorte: `ConMercCup::~ConMercCup` and, with bit 0 of `flags`, the object (`delete_through`).
 /// Original: `ConMercCup::scalar_deleting_destructor` (0x4c1880, con_merc_cup.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_con_merc_cup(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_con_merc_cup(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x4c18a0)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_con_merc_cup(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_CON_MERC_CUP)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_con_merc_cup(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_CON_MERC_CUP as u32)(this, flags)
 }
 
 /// rule: the Copa Merconorte news of a club's fate: in the groups (stages below 3) qualification and elimination
@@ -729,13 +729,13 @@ pub(crate) unsafe extern "thiscall" fn compare_delete_con_merc_cup(this: usize, 
 /// in the knockout (stage 3) the tie result (`write_group_cup_fate_news`).
 /// Original: `ConMercCup::build_fate_news_text` (0x4c1cc0, con_merc_cup.cpp, thiscall, ret 0x28).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn con_merc_cup_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, _a7: u32, a8: u32, news: u32, text: usize) {
+pub(crate) unsafe extern "thiscall" fn con_merc_cup_build_fate_news_text(this: u32, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, _a7: u32, a8: u32, news: u32, text: u32) {
     write_group_cup_fate_news(this, club_id, outcome, stage, a4, a5, a6, a8, news, text, 3, 0x9a7dac, "cx03_14 merconorte through to semi finals") // cx03_14: the knockout at stage 3
 }
 
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn compare_con_merc_cup_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, a7: u32, a8: u32, news: u32, text: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32, u32, u32, u32, u32, usize)>(IDX_CON_MERC_CUP_BUILD_FATE_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_con_merc_cup_build_fate_news_text(this: u32, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, a7: u32, a8: u32, news: u32, text: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32)>(IDX_CON_MERC_CUP_BUILD_FATE_NEWS_TEXT as u32);
     compare_group_cup_fate_news("con_merc_cup_build_fate_news_text", 3, club_id, outcome, stage, news, text, || o(this, club_id, outcome, stage, a4, a5, a6, a7, a8, news, text),
         |t| con_merc_cup_build_fate_news_text(this, club_id, outcome, stage, a4, a5, a6, a7, a8, news, t));
 }
@@ -743,12 +743,12 @@ pub(crate) unsafe extern "thiscall" fn compare_con_merc_cup_build_fate_news_text
 /// rule: in the Copa Merconorte groups (stages below 3) the group places 1 to 4 become the cup places 1, 5, 9 and 13 for
 /// the current and best codes, and 3, 5, 9 and 13 for the worst; from the knockout on the codes stay as they come.
 /// Original: `ConMercCup::set_club_progress` (0x4c2e40, con_merc_cup.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn con_merc_cup_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
+pub(crate) unsafe extern "thiscall" fn con_merc_cup_set_club_progress(this: u32, club: u32, stage: u32, current: u32, best: u32, worst: u32) {
     conmebol_group_cup_club_progress(this, club, stage, current, best, worst, 3, ([1, 5, 9, 0xd], [1, 5, 9, 0xd], [3, 5, 9, 0xd]), "cx03_15 merconorte group progress")
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_con_merc_cup_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32)>(IDX_CON_MERC_CUP_SET_CLUB_PROGRESS);
+pub(crate) unsafe extern "thiscall" fn compare_con_merc_cup_set_club_progress(this: u32, club: u32, stage: u32, current: u32, best: u32, worst: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32)>(IDX_CON_MERC_CUP_SET_CLUB_PROGRESS as u32);
     compare_club_progress("con_merc_cup_set_club_progress", this, club, stage, || o(this, club, stage, current, best, worst),
         || con_merc_cup_set_club_progress(this, club, stage, current, best, worst));
 }

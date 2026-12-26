@@ -14,7 +14,7 @@ use super::*;
 /// `comp_vtable::SET_PREDICTED_POSITIONS`) and OfficialsManager::renew_officials on `G_OFFICIALS_MANAGER` with the
 /// record, whose eax is returned.
 /// Original: `TurSecondB::start_new_season` (0x900500, tur_second_b.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn tur_second_b_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn tur_second_b_start_new_season(this: u32) -> u32 {
     let this = League(this);
     this.set_season_closed(0);
     exe::league_free_table(this, 0);
@@ -30,9 +30,9 @@ pub(crate) unsafe extern "thiscall" fn tur_second_b_start_new_season(this: usize
     if (this.current_stage() as i32) >= 0 {
         let mut i = 0i32;
         loop {
-            let f = read_usize(this.stages() + 4 * i as usize);
+            let f = read_usize(this.stages() + 4 * i as u32);
             if f != 0 {
-                let destroy: unsafe extern "thiscall" fn(usize, u32) -> usize = core::mem::transmute(read_usize(read_usize(f)));
+                let destroy: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(read_usize(read_usize(f)) as usize);
                 destroy(f, 1);
             }
             i += 1;
@@ -77,14 +77,14 @@ pub(crate) unsafe extern "thiscall" fn tur_second_b_start_new_season(this: usize
 /// TurSecondB::create_classification_groups (0x900d00); at 10, TurSecondB::create_playoff_stage (0x901040) (all
 /// thiscall, ret 0, not ported).
 /// Original: `TurSecondB::advance_stage` (0x9006c0, tur_second_b.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn tur_second_b_advance_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn tur_second_b_advance_stage(this: u32) {
     let l = League(this);
     let stage = l.current_stage() as i32;
     if stage >= (l.stage_count() as i32).wrapping_sub(1) {
         return show_error_at(0xaa18b8, 0x265);
     }
     let stage = stage + 1;
-    l.set_current_stage(stage as usize);
+    l.set_current_stage(stage as u32);
     covered!("mwd_31 turkish category b next stage");
     if stage == 4 { // mwd31: the promotion and classification groups after the four groups
         call_on_league(0x900ab0, l);
@@ -95,28 +95,28 @@ pub(crate) unsafe extern "thiscall" fn tur_second_b_advance_stage(this: usize) {
 }
 
 /// Comparer for `tur_second_b_start_new_season`: only the original runs (it frees and rebuilds the league); the year must go up by one.
-pub(crate) unsafe extern "thiscall" fn compare_tur_second_b_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_TUR_SECOND_B_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_tur_second_b_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_TUR_SECOND_B_START_NEW_SEASON as u32);
     compare_state_league_new_season("tur_second_b_start_new_season", League(this), || o(this))
 }
 
 /// Comparer for `tur_second_b_advance_stage` (`compare_advance_stage_building`: stages 4 and 10 build).
-pub(crate) unsafe extern "thiscall" fn compare_tur_second_b_advance_stage(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_TUR_SECOND_B_ADVANCE_STAGE);
+pub(crate) unsafe extern "thiscall" fn compare_tur_second_b_advance_stage(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_TUR_SECOND_B_ADVANCE_STAGE as u32);
     compare_advance_stage_building("tur_second_b_advance_stage", League(this), |s| s == 4 || s == 10, || o(this), || tur_second_b_advance_stage(this))
 }
 
 /// Rule: the Turkish second division category B: 3 points a win and 1 a draw; tie-breaks goal difference, goals for; 2
 /// to the play-offs; category A above (`tur_second_b_rules`).
 /// Original: `TurSecondB::set_up_rules` (0x900460, tur_second_b.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn tur_second_b_set_up_rules(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn tur_second_b_set_up_rules(this: u32) -> u32 {
     covered!("mwd_28 turkish category b rules");
     eng_prm_apply_league_rules(League(this), &tur_second_b_rules())
 }
 
 /// Comparer for `tur_second_b_set_up_rules`.
-pub(crate) unsafe extern "thiscall" fn compare_tur_second_b_set_up_rules(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_TUR_SECOND_B_SET_UP_RULES);
+pub(crate) unsafe extern "thiscall" fn compare_tur_second_b_set_up_rules(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_TUR_SECOND_B_SET_UP_RULES as u32);
     eng_prm_compare_league_rules("tur_second_b_set_up_rules", League(this), tur_second_b_rules(), || o(this), || tur_second_b_set_up_rules(this))
 }
 
@@ -124,7 +124,7 @@ pub(crate) unsafe extern "thiscall" fn compare_tur_second_b_set_up_rules(this: u
 /// groups): 2 legs, 3 points a win and 1 a draw, league matches, national clubs; tie-breaks 1, 2 (goal difference,
 /// goals for; +0xc7 = 0 ends); none up directly, 2 to the play-offs (+0xbf), none down; category A above, nothing
 /// below; 7 substitutes, 3 substitutions; +0xd9 = 2 (a word). +0xab, +0xdb, +0xc8 and +0x52 are not written.
-pub(crate) unsafe fn tur_second_b_rules() -> Vec<(usize, u8, u32)> {
+pub(crate) unsafe fn tur_second_b_rules() -> Vec<(u32, u8, u32)> {
     vec![(0x3c, 2, 2), (0xc2, 1, 3), (0xc3, 1, 1), (0xc4, 1, 2), (0x42, 1, 1), (0xc5, 1, 1), (0xc6, 1, 2), (0xc7, 1, 0), (0xbe, 1, 0), (0xbf, 1, 2),
         (0xc0, 1, 0), (0xc1, 1, 0), (0x4a, 1, 3), (0xd9, 2, 2), (0x1c, 4, read_usize(KEY_CLUB_COMP_TURKISH_2_DIVISION_CATEGORY_A) as u32),
         (0x20, 4, 0xffff_ffff), (0x49, 1, 7)]
@@ -134,13 +134,13 @@ pub(crate) unsafe fn tur_second_b_rules() -> Vec<(usize, u8, u32)> {
 /// `grouped_league_club_array` with the group stages 0..3 (only the first group and the last group stage end up in
 /// the list, the defect described there).
 /// Original: `TurSecondB::get_club_array` (0x901800, tur_second_b.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn tur_second_b_get_club_array(this: usize, list: *mut usize, n: *mut i16) {
+pub(crate) unsafe extern "thiscall" fn tur_second_b_get_club_array(this: u32, list: *mut u32, n: *mut i16) {
     grouped_league_club_array(League(this), list, n, 0x32, 4, false, TURKISH_CATEGORY_B_SOURCE, 0x4c5);
 }
 
 /// Comparer for `tur_second_b_get_club_array` (`compare_grouped_league_club_array`).
-pub(crate) unsafe extern "thiscall" fn compare_tur_second_b_get_club_array(this: usize, list: *mut usize, n: *mut i16) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, *mut usize, *mut i16)>(IDX_TUR_SECOND_B_GET_CLUB_ARRAY);
+pub(crate) unsafe extern "thiscall" fn compare_tur_second_b_get_club_array(this: u32, list: *mut u32, n: *mut i16) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, *mut u32, *mut i16)>(IDX_TUR_SECOND_B_GET_CLUB_ARRAY as u32);
     compare_grouped_league_club_array("tur_second_b_get_club_array", League(this), list, n, 0x32, 4, false, || o(this, list, n));
 }
 
@@ -149,20 +149,20 @@ pub(crate) unsafe extern "thiscall" fn compare_tur_second_b_get_club_array(this:
 /// gets 5k + 1 whatever its group (`grouped_league_predicted_positions`; a list of 0xc8 bytes, boxes at lines 0x4ec and
 /// 0x4f4).
 /// Original: `TurSecondB::set_predicted_positions` (0x901950, tur_second_b.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn tur_second_b_set_predicted_positions(this: usize) {
+pub(crate) unsafe extern "thiscall" fn tur_second_b_set_predicted_positions(this: u32) {
     grouped_league_predicted_positions(League(this), 4, 0xc8, TURKISH_CATEGORY_B_SOURCE, (0x4ec, 0x4f4), |_, k| k.wrapping_mul(5).wrapping_add(1)); // cx14_3: 5k + 1
 }
 
 /// Comparer for `tur_second_b_set_predicted_positions` (`compare_grouped_predicted_positions`).
-pub(crate) unsafe extern "thiscall" fn compare_tur_second_b_set_predicted_positions(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_TUR_SECOND_B_SET_PREDICTED_POSITIONS);
+pub(crate) unsafe extern "thiscall" fn compare_tur_second_b_set_predicted_positions(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_TUR_SECOND_B_SET_PREDICTED_POSITIONS as u32);
     compare_grouped_predicted_positions("tur_second_b_set_predicted_positions", League(this), 4, || o(this), || tur_second_b_set_predicted_positions(this));
 }
 
 /// Stores a category B club's current, best and worst position codes in its statistics entry
 /// (`exe::comp_stats_find_club_entry`, not checked), turned into the season codes by `turkish_category_b_progress`.
 /// Original: `TurSecondB::set_club_progress` (0x901ac0, tur_second_b.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn tur_second_b_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
+pub(crate) unsafe extern "thiscall" fn tur_second_b_set_club_progress(this: u32, club: u32, stage: u32, current: u32, best: u32, worst: u32) {
     covered!("cx14_3 turkish category b progress");
     let entry = exe::comp_stats_find_club_entry(League(this).comp_stats(), club);
     let (c, b, w) = turkish_category_b_progress(stage as u8 as i8, current as u8, best as u8, worst as u8);
@@ -170,14 +170,14 @@ pub(crate) unsafe extern "thiscall" fn tur_second_b_set_club_progress(this: usiz
 }
 
 /// Comparer for `tur_second_b_set_club_progress`: the three position bytes of the club's entry side by side.
-pub(crate) unsafe extern "thiscall" fn compare_tur_second_b_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32)>(IDX_TUR_SECOND_B_SET_CLUB_PROGRESS);
+pub(crate) unsafe extern "thiscall" fn compare_tur_second_b_set_club_progress(this: u32, club: u32, stage: u32, current: u32, best: u32, worst: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32)>(IDX_TUR_SECOND_B_SET_CLUB_PROGRESS as u32);
     let stats = League(this).comp_stats();
     let entry = if stats != 0 { exe::comp_stats_find_club_entry(stats, club) } else { 0 };
     if entry == 0 {
         return o(this, club, stage, current, best, worst);
     }
-    let (_, _, same, mo, mr) = crate::comparison::side_by_side(&[(entry + comp_stats_club::CURRENT_POSITION, 3)], || o(this, club, stage, current, best, worst),
+    let (_, _, same, mo, mr) = crate::comparison::side_by_side(&[((entry + comp_stats_club::CURRENT_POSITION) as usize as u32, 3)], || o(this, club, stage, current, best, worst),
         || tur_second_b_set_club_progress(this, club, stage, current, best, worst));
     SCOREBOARD.record(same, || format!("tur_second_b_set_club_progress({:#x}, club {:#x}, stage {}, {}, {}, {}): original {:x?} rust {:x?}", this, club, stage as u8 as i8,
         current as u8, best as u8, worst as u8, mo, mr));
@@ -187,7 +187,7 @@ pub(crate) unsafe extern "thiscall" fn compare_tur_second_b_set_club_progress(th
 /// first phase group (`category_b_record_plan`: the error box, the row status, then the record; the competition is
 /// this league's, `league::COMPETITION`). The last three arguments are not read.
 /// Original: `TurSecondB::update_staff_records_for_status` (0x9012d0, tur_second_b.cpp, thiscall, ret 0x18).
-pub(crate) unsafe extern "thiscall" fn tur_second_b_update_staff_records_for_status(this: usize, club: usize, status: u32, stage: u32, _a4: u32, _a5: u32, _a6: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn tur_second_b_update_staff_records_for_status(this: u32, club: u32, status: u32, stage: u32, _a4: u32, _a5: u32, _a6: u32) -> u32 {
     let l = League(this);
     let plan = category_b_record_plan(l, Club(club), status as u8, stage as u8 as i8);
     if let Some(line) = plan.error_line {
@@ -210,9 +210,9 @@ pub(crate) unsafe extern "thiscall" fn tur_second_b_update_staff_records_for_sta
 
 /// Comparer for `tur_second_b_update_staff_records_for_status`: only the original runs (it adds records); its result
 /// and the status of the planned row against the plan.
-pub(crate) unsafe extern "thiscall" fn compare_tur_second_b_update_staff_records_for_status(this: usize, club: usize, status: u32, stage: u32, a4: u32, a5: u32, a6: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_tur_second_b_update_staff_records_for_status(this: u32, club: u32, status: u32, stage: u32, a4: u32, a5: u32, a6: u32) -> u32 {
     let plan = category_b_record_plan(League(this), Club(club), status as u8, stage as u8 as i8);
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32, u32) -> u32>(IDX_TUR_SECOND_B_UPDATE_STAFF_RECORDS_FOR_STATUS)(this, club, status, stage, a4, a5, a6);
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32) -> u32>(IDX_TUR_SECOND_B_UPDATE_STAFF_RECORDS_FOR_STATUS as u32)(this, club, status, stage, a4, a5, a6);
     let row_ok = plan.row.map_or(true, |(row, s)| read_u8(row + league_table_row::STATUS) == s);
     SCOREBOARD.record(r == plan.result && row_ok, || format!("tur_second_b_update_staff_records_for_status({:#x}, {:#x}, status {}, stage {}) original={:#x} plan={:?}", this, club,
         status as u8, stage as u8 as i8, r, plan));
@@ -230,9 +230,9 @@ pub(crate) unsafe extern "thiscall" fn compare_tur_second_b_update_staff_records
 /// - first phase (below 4) and the play-off and later (10 on): the common text (a7 = 0, the rest as they came).
 /// Original: `TurSecondB::build_fate_news_text` (0x9015f0, tur_second_b.cpp, thiscall, ret 0x28).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn tur_second_b_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, _a7: u32, a8: u32, news: u32, text: usize) {
+pub(crate) unsafe extern "thiscall" fn tur_second_b_build_fate_news_text(this: u32, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, _a7: u32, a8: u32, news: u32, text: u32) {
     let s = stage as u8 as i8;
-    let common = |stage: u32| exe::comp_build_fate_news_text(this, club_id, outcome, stage as i32, a4, a5 as usize, a6, 0, a8, news, text);
+    let common = |stage: u32| exe::comp_build_fate_news_text(this, club_id, outcome, stage as i32, a4, a5 as u32, a6, 0, a8, news, text);
     if s == 4 {
         if news != 0 {
             return common(4);
@@ -259,8 +259,8 @@ pub(crate) unsafe extern "thiscall" fn tur_second_b_build_fate_news_text(this: u
 /// Comparer for `tur_second_b_build_fate_news_text`: the texts the routine writes itself side by side with
 /// `compare_text_writer`; the common text only the original (it writes the Text once).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn compare_tur_second_b_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, a7: u32, a8: u32, news: u32, text: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32, u32, u32, u32, u32, usize)>(IDX_TUR_SECOND_B_BUILD_FATE_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_tur_second_b_build_fate_news_text(this: u32, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, a7: u32, a8: u32, news: u32, text: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32)>(IDX_TUR_SECOND_B_BUILD_FATE_NEWS_TEXT as u32);
     let s = stage as u8 as i8;
     let own = (s == 4 && news == 0 && (outcome as u8 == 0 || outcome as u8 == 5)) || ((5..10).contains(&s) && outcome as u8 == 1);
     if !own || text == 0 {
@@ -275,7 +275,7 @@ pub(crate) unsafe extern "thiscall" fn compare_tur_second_b_build_fate_news_text
 /// gets this league's competition as its last division (`club::LAST_DIVISION`) and its place
 /// (`.set_last_position()`), with no check of the club's division.
 /// Original: `TurSecondB::record_final_positions` (0x901ba0, tur_second_b.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn tur_second_b_record_final_positions(this: usize) {
+pub(crate) unsafe extern "thiscall" fn tur_second_b_record_final_positions(this: u32) {
     covered!("cx14_4 category b final positions");
     let l = League(this);
     for (c, p) in category_b_final_places(l) {
@@ -286,9 +286,9 @@ pub(crate) unsafe extern "thiscall" fn tur_second_b_record_final_positions(this:
 
 /// Comparer for `tur_second_b_record_final_positions`: side by side over the last division and the last position of
 /// every club it records.
-pub(crate) unsafe extern "thiscall" fn compare_tur_second_b_record_final_positions(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_TUR_SECOND_B_RECORD_FINAL_POSITIONS);
-    let regions: Vec<(usize, usize)> = category_b_final_places(League(this)).iter().map(|(c, _)| (c.addr() + club::LAST_DIVISION, 5)).collect();
+pub(crate) unsafe extern "thiscall" fn compare_tur_second_b_record_final_positions(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_TUR_SECOND_B_RECORD_FINAL_POSITIONS as u32);
+    let regions: Vec<(u32, u32)> = category_b_final_places(League(this)).iter().map(|(c, _)| (c.addr() + club::LAST_DIVISION, 5)).collect();
     let (_, _, same, mo, mr) = crate::comparison::side_by_side(&regions, || o(this), || tur_second_b_record_final_positions(this));
     SCOREBOARD.record(same, || format!("tur_second_b_record_final_positions({:#x}) original={:x?} rust={:x?}", this, mo, mr));
 }
@@ -301,7 +301,7 @@ pub(crate) unsafe extern "thiscall" fn compare_tur_second_b_record_final_positio
 /// byte); none: the box at line 0x2c2. Otherwise the list and the round table freed and the current stage = `group`. On
 /// the error paths the round table (and the list) are not freed (leaks of the original).
 /// Original: `TurSecondB::create_group_stage` (0x900780, tur_second_b.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn tur_second_b_create_group_stage(this: usize, group: u32) {
+pub(crate) unsafe extern "thiscall" fn tur_second_b_create_group_stage(this: u32, group: u32) {
     let l = League(this);
     let group = group as u8;
     let (table, rounds, extra) = stage_round_table(l, group as u32);
@@ -311,7 +311,7 @@ pub(crate) unsafe extern "thiscall" fn tur_second_b_create_group_stage(this: usi
     }
     let (first, past) = category_b_group_clubs(l, group);
     for (k, &club) in first.iter().enumerate() {
-        write_usize(list + 4 * k, club); // cx14_6: the k-th club of the group
+        write_usize(list + ((4 * k) as u32), club); // cx14_6: the k-th club of the group
     }
     for &club in &past {
         show_error_at(TURKISH_CATEGORY_B_SOURCE, 0x2aa);
@@ -320,7 +320,7 @@ pub(crate) unsafe extern "thiscall" fn tur_second_b_create_group_stage(this: usi
     if first.len() < 10 {
         return show_error_at(TURKISH_CATEGORY_B_SOURCE, 0x2b7);
     }
-    let slot = group as i8 as isize as usize;
+    let slot = group as i8 as i32 as u32;
     let stage = category_b_league_stage(l, 10, list, table, rounds, extra, &[0, 2, 0, 0], group as u32, l.importance() as u32, l.league_flags() as u16 as u32); // cx14_6: 2 to the play-offs
     write_usize(l.stages() + 4 * slot, stage);
     if read_usize(l.stages() + 4 * slot) == 0 {
@@ -334,12 +334,12 @@ pub(crate) unsafe extern "thiscall" fn tur_second_b_create_group_stage(this: usi
 
 /// Comparer for `tur_second_b_create_group_stage`: only the original runs (it allocates the stage); with ten clubs in
 /// the plan, the stage's clubs and the current stage against it.
-pub(crate) unsafe extern "thiscall" fn compare_tur_second_b_create_group_stage(this: usize, group: u32) {
+pub(crate) unsafe extern "thiscall" fn compare_tur_second_b_create_group_stage(this: u32, group: u32) {
     let l = League(this);
     let (plan, _) = category_b_group_clubs(l, group as u8);
-    original_fn::<unsafe extern "thiscall" fn(usize, u32)>(IDX_TUR_SECOND_B_CREATE_GROUP_STAGE)(this, group);
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_TUR_SECOND_B_CREATE_GROUP_STAGE as u32)(this, group);
     if plan.len() == 10 {
-        compare_category_b_stage("tur_second_b_create_group_stage", l, group as u8 as i8 as isize as usize, &plan);
+        compare_category_b_stage("tur_second_b_create_group_stage", l, group as u8 as i8 as i32 as u32, &plan);
     }
 }
 
@@ -350,16 +350,16 @@ pub(crate) unsafe extern "thiscall" fn compare_tur_second_b_create_group_stage(t
 /// With fewer than ten clubs through the original passes stack leftovers in the empty slots and the copy zeros
 /// (never seen: the five groups send two each).
 /// Original: `TurSecondB::create_promotion_group` (0x900ab0, tur_second_b.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn tur_second_b_create_promotion_group(this: usize) {
+pub(crate) unsafe extern "thiscall" fn tur_second_b_create_promotion_group(this: u32) {
     let l = League(this);
     let (clubs, more) = category_b_promotion_clubs(l);
-    let mut list = [0usize; 10];
+    let mut list = [0u32; 10];
     list[..clubs.len()].copy_from_slice(&clubs);
     for _ in 0..more {
         show_error_at(TURKISH_CATEGORY_B_SOURCE, 0x2f2);
     }
     let (table, rounds, extra) = stage_round_table(l, 4);
-    let stage = category_b_league_stage(l, 10, list.as_ptr() as usize, table, rounds, extra, &[2, 3, 0, 0], 4, 0x14, 3); // cx14_6: 2 up, 3 to the play-offs
+    let stage = category_b_league_stage(l, 10, list.as_ptr() as u32, table, rounds, extra, &[2, 3, 0, 0], 4, 0x14, 3); // cx14_6: 2 up, 3 to the play-offs
     write_usize(l.stages() + 4 * 4, stage);
     if read_usize(l.stages() + 4 * 4) == 0 {
         return show_error_at(TURKISH_CATEGORY_B_SOURCE, 0x300);
@@ -371,10 +371,10 @@ pub(crate) unsafe extern "thiscall" fn tur_second_b_create_promotion_group(this:
 
 /// Comparer for `tur_second_b_create_promotion_group`: only the original runs; with ten clubs through, the stage's
 /// clubs and the current stage against the plan.
-pub(crate) unsafe extern "thiscall" fn compare_tur_second_b_create_promotion_group(this: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_tur_second_b_create_promotion_group(this: u32) {
     let l = League(this);
     let (plan, _) = category_b_promotion_clubs(l);
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_TUR_SECOND_B_CREATE_PROMOTION_GROUP)(this);
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_TUR_SECOND_B_CREATE_PROMOTION_GROUP as u32)(this);
     if plan.len() == 10 {
         compare_category_b_stage("tur_second_b_create_promotion_group", l, 4, &plan);
     }
@@ -390,19 +390,19 @@ pub(crate) unsafe extern "thiscall" fn compare_tur_second_b_create_promotion_gro
 /// with the played counts (overall, home and away) cleared. With fewer than eight clubs the original passes stack
 /// leftovers in the empty slots and the copy zeros (never seen: each group of ten keeps eight).
 /// Original: `TurSecondB::create_classification_groups` (0x900d00, tur_second_b.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn tur_second_b_create_classification_groups(this: usize) {
+pub(crate) unsafe extern "thiscall" fn tur_second_b_create_classification_groups(this: u32) {
     let l = League(this);
     for g in -1i8..4 {
-        let slot = (g + 6) as usize;
-        let group = if g == -1 { l } else { League(read_usize(l.stages() + 4 * g as usize)) };
+        let slot = (g + 6) as u32;
+        let group = if g == -1 { l } else { League(read_usize(l.stages() + 4 * g as u32)) };
         let (clubs, more) = category_b_classification_clubs(l, g);
-        let mut list = [0usize; 8];
+        let mut list = [0u32; 8];
         list[..clubs.len()].copy_from_slice(&clubs);
         for _ in 0..more {
             show_error_at(TURKISH_CATEGORY_B_SOURCE, 0x333);
         }
         let (table, rounds, extra) = stage_round_table(l, slot as u32);
-        let stage = category_b_league_stage(l, 8, list.as_ptr() as usize, table, rounds, extra, &[0, 1, 0, 2], slot as u32, 0x14, 2); // cx14_6: 1 to the play-offs, 2 down
+        let stage = category_b_league_stage(l, 8, list.as_ptr() as u32, table, rounds, extra, &[0, 1, 0, 2], slot as u32, 0x14, 2); // cx14_6: 1 to the play-offs, 2 down
         write_usize(l.stages() + 4 * slot, stage);
         if read_usize(l.stages() + 4 * slot) == 0 {
             return show_error_at(TURKISH_CATEGORY_B_SOURCE, 0x340);
@@ -416,7 +416,7 @@ pub(crate) unsafe extern "thiscall" fn tur_second_b_create_classification_groups
             let club = read_usize(row);
             let mut j = 0i16;
             while j < group.club_count() {
-                let from = group.table() + j as usize * league_table_row::SIZE;
+                let from = group.table() + j as u32 * league_table_row::SIZE;
                 if read_usize(from) == club {
                     carry_first_phase_record(from, row); // cx14_6: the first phase record carried over
                     break;
@@ -430,9 +430,9 @@ pub(crate) unsafe extern "thiscall" fn tur_second_b_create_classification_groups
 /// Comparer for `tur_second_b_create_classification_groups`: only the original runs (it allocates the stages); each
 /// built stage's clubs against the plan (as a set) and each of its rows against the club's first phase row (the 42
 /// bytes from +0xd, the three played counts cleared).
-pub(crate) unsafe extern "thiscall" fn compare_tur_second_b_create_classification_groups(this: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_tur_second_b_create_classification_groups(this: u32) {
     let l = League(this);
-    let plans: Vec<(Vec<usize>, Vec<Vec<u8>>)> = (-1i8..4).map(|g| {
+    let plans: Vec<(Vec<u32>, Vec<Vec<u8>>)> = (-1i8..4).map(|g| {
         let (clubs, _) = category_b_classification_clubs(l, g);
         let records = clubs.iter().map(|&c| {
             let row = category_b_first_phase_rows(l).into_iter().find(|(k, r)| *k == g && read_usize(r.addr()) == c).map(|(_, r)| r.addr()).unwrap_or(0);
@@ -446,9 +446,9 @@ pub(crate) unsafe extern "thiscall" fn compare_tur_second_b_create_classificatio
         }).collect();
         (clubs, records)
     }).collect();
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_TUR_SECOND_B_CREATE_CLASSIFICATION_GROUPS)(this);
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_TUR_SECOND_B_CREATE_CLASSIFICATION_GROUPS as u32)(this);
     for (k, (clubs, records)) in plans.iter().enumerate() {
-        let stage = League(read_usize(l.stages() + 4 * (k + 5)));
+        let stage = League(read_usize(l.stages() + ((4 * (k + 5)) as u32)));
         if stage.is_null() || clubs.len() < 8 {
             continue;
         }
@@ -468,7 +468,7 @@ pub(crate) unsafe extern "thiscall" fn compare_tur_second_b_create_classificatio
 /// The body of `get_club_array` of a league split into groups (thiscall(&list, &count), ret 8): the count = `total`
 /// (written first), a list of `total` club pointers (`exe::crt_malloc`; out of memory: the box at `line` of `file`,
 /// the count 0 and nothing else), filled as `grouped_league_club_slots` says.
-pub(crate) unsafe fn grouped_league_club_array(this: League, list: *mut usize, n: *mut i16, total: i16, groups: usize, bound_by_own: bool, file: usize, line: u32) {
+pub(crate) unsafe fn grouped_league_club_array(this: League, list: *mut u32, n: *mut i16, total: i16, groups: u32, bound_by_own: bool, file: u32, line: u32) {
     *n = total;
     let v = exe::crt_malloc((total as i32 as u32).wrapping_mul(4));
     *list = v;
@@ -485,18 +485,18 @@ pub(crate) unsafe fn grouped_league_club_array(this: League, list: *mut usize, n
 
 /// The comparer of a grouped `get_club_array`: only the original runs (it allocates the list the caller frees); the
 /// count and every slot the copy would write (the last write of each slot) must match.
-pub(crate) unsafe fn compare_grouped_league_club_array(name: &str, this: League, list: *mut usize, n: *mut i16, total: i16, groups: usize, bound_by_own: bool, original: impl FnOnce()) {
+pub(crate) unsafe fn compare_grouped_league_club_array(name: &str, this: League, list: *mut u32, n: *mut i16, total: i16, groups: u32, bound_by_own: bool, original: impl FnOnce()) {
     original();
     if *list == 0 {
         return;
     }
-    let mut expected: Vec<Option<usize>> = vec![None; total.max(0) as usize];
+    let mut expected: Vec<Option<u32>> = vec![None; total.max(0) as u32 as usize];
     for (k, club) in grouped_league_club_slots(this, groups, bound_by_own) {
-        if k < expected.len() {
-            expected[k] = Some(club);
+        if k < (expected.len() as u32) {
+            expected[k as usize] = Some(club);
         }
     }
-    let got: Vec<Option<usize>> = expected.iter().enumerate().map(|(k, e)| e.map(|_| read_usize(*list + 4 * k))).collect();
+    let got: Vec<Option<u32>> = expected.iter().enumerate().map(|(k, e)| e.map(|_| read_usize(*list + ((4 * k) as u32)))).collect();
     SCOREBOARD.record(*n == total && got == expected, || format!("{}({:#x}) count {}: original {:x?} rust {:x?}", name, this.addr(), *n, got, expected));
 }
 
@@ -506,7 +506,7 @@ pub(crate) unsafe fn compare_grouped_league_club_array(name: &str, this: League,
 /// into the list, sorted by strength (qsort `exe::crt_qsort` with 0x4b07d0, cdecl) and the club in place k gets the
 /// predicted place `place(g, k)` in the statistics (`exe::comp_stats_set_club_final_position`, which keeps a byte).
 /// The list is freed at the end.
-pub(crate) unsafe fn grouped_league_predicted_positions(this: League, groups: i8, list_size: u32, file: usize, lines: (u32, u32), place: impl Fn(i8, u8) -> u8) {
+pub(crate) unsafe fn grouped_league_predicted_positions(this: League, groups: i8, list_size: u32, file: u32, lines: (u32, u32), place: impl Fn(i8, u8) -> u8) {
     if this.comp_stats() == 0 {
         show_error_at(file, lines.0);
         return;
@@ -518,16 +518,16 @@ pub(crate) unsafe fn grouped_league_predicted_positions(this: League, groups: i8
     }
     covered!("cx14_3 grouped predicted positions");
     for g in -1..groups {
-        let t = if g == -1 { this } else { League(read_usize(this.stages() + 4 * g as usize)) };
+        let t = if g == -1 { this } else { League(read_usize(this.stages() + 4 * g as u32)) };
         let mut i = 0i16;
         while i < t.club_count() {
-            write_usize(list + 4 * i as usize, aus_nsl_table_row_club(t, i as usize));
+            write_usize(list + 4 * i as u32, aus_nsl_table_row_club(t, i as u32));
             i += 1;
         }
         exe::crt_qsort(list, t.club_count() as i32 as u32, 4, 0x4b07d0);
         let mut k = 0i16;
         while k < t.club_count() {
-            exe::comp_stats_set_club_final_position(this.comp_stats(), read_usize(list + 4 * k as usize), place(g, k as u8) as u32);
+            exe::comp_stats_set_club_final_position(this.comp_stats(), read_usize(list + 4 * k as u32), place(g, k as u8) as u32);
             k += 1;
         }
     }
@@ -544,8 +544,8 @@ pub(crate) unsafe fn compare_grouped_predicted_positions(name: &str, this: Leagu
     }
     let mut regions = Vec::new();
     for g in -1..groups {
-        let t = if g == -1 { this } else { League(read_usize(this.stages() + 4 * g as usize)) };
-        for i in 0..t.club_count().max(0) as usize {
+        let t = if g == -1 { this } else { League(read_usize(this.stages() + 4 * g as u32)) };
+        for i in 0..t.club_count().max(0) as u32 {
             let e = exe::comp_stats_find_club_entry(stats, aus_nsl_table_row_club(t, i));
             if e == 0 {
                 return original();
@@ -648,8 +648,8 @@ pub(crate) unsafe fn category_b_record_plan(this: League, club: Club, status: u8
 /// the competition's short gender byte twice, the club's short name and (when `with_comp`) the competition's short
 /// name into the shared buffer (`PRAISE_TEXT_BUFFER`), the buffer set in `text` with the club's link (0x7d5) and the
 /// competition's (0x7d0).
-pub(crate) unsafe fn club_and_competition_short_text(club_id: u32, comp: usize, format: usize, with_comp: bool, text: usize) {
-    let club = club_at(club_id as isize);
+pub(crate) unsafe fn club_and_competition_short_text(club_id: u32, comp: u32, format: u32, with_comp: bool, text: u32) {
+    let club = club_at(club_id as i32);
     let g = club.short_gender_name() as i8 as i32;
     let team = club.addr() + club::SHORT_NAME;
     if with_comp {
@@ -670,16 +670,16 @@ pub(crate) unsafe fn club_and_competition_short_text(club_id: u32, comp: usize, 
 pub(crate) unsafe fn category_b_final_places(this: League) -> Vec<(Club, u8)> {
     let mut v = Vec::new();
     for g in -1i32..4 {
-        let t = if g == -1 { this } else { League(read_usize(this.stages() + 4 * g as usize)) };
+        let t = if g == -1 { this } else { League(read_usize(this.stages() + 4 * g as u32)) };
         for p in 1..=2u8 {
-            v.push((Club(aus_nsl_table_row_club(t, (p - 1) as usize)), p));
+            v.push((Club(aus_nsl_table_row_club(t, (p - 1) as u32)), p));
         }
     }
-    for g in 5..10usize {
+    for g in 5..10u32 {
         let t = League(read_usize(this.stages() + 4 * g));
         let mut k = 0i8;
         while (k as i16) < t.club_count() {
-            v.push((Club(aus_nsl_table_row_club(t, k as usize)), (k as u8).wrapping_add(3))); // cx14_4: places from 3
+            v.push((Club(aus_nsl_table_row_club(t, k as u32)), (k as u8).wrapping_add(3))); // cx14_4: places from 3
             k = k.wrapping_add(1);
         }
     }
@@ -688,8 +688,8 @@ pub(crate) unsafe fn category_b_final_places(this: League) -> Vec<(Club, u8)> {
 
 /// The round table of stage `stage` of a league (virtual `comp_vtable::CREATE_SCHEDULE`(stage, &rounds, &extra, 0):
 /// push 0; push &extra; push &rounds; push stage -> thiscall, ret 0x10), with the rounds and the extra.
-pub(crate) unsafe fn stage_round_table(this: League, stage: u32) -> (usize, i16, i16) {
-    let schedule: unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, usize) -> usize = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE));
+pub(crate) unsafe fn stage_round_table(this: League, stage: u32) -> (u32, i16, i16) {
+    let schedule: unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE)) as usize);
     let (mut rounds, mut extra) = (0i16, 0i16);
     let t = schedule(this.addr(), stage, &mut rounds, &mut extra, 0);
     (t, rounds, extra)
@@ -703,21 +703,21 @@ pub(crate) unsafe fn stage_round_table(this: League, stage: u32) -> (usize, i16,
 /// (The original pushes the rounds and the extra as dwords with stack leftovers above the word; the constructor reads
 /// the words.)
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe fn category_b_league_stage(l: League, n: u32, list: usize, table: usize, rounds: i16, extra: i16, places: &[u8; 4], stage: u32, importance: u32, flags: u32) -> usize {
+pub(crate) unsafe fn category_b_league_stage(l: League, n: u32, list: u32, table: u32, rounds: i16, extra: i16, places: &[u8; 4], stage: u32, importance: u32, flags: u32) -> u32 {
     let p = exe::crt_operator_new(0xee);
     if p == 0 {
         return 0;
     }
-    let ctor: LeagueStageCtorFn = core::mem::transmute(FN_LEAGUE_STAGE_LEAGUE_STAGE);
+    let ctor: LeagueStageCtorFn = core::mem::transmute(FN_LEAGUE_STAGE_LEAGUE_STAGE as usize);
     ctor(p, l.addr(), n, list, 2, l.competition().addr(), table, rounds as u16 as u32, l.win_points() as u32, l.draw_points() as u32, l.match_category() as u32,
-        l.addr() + league::TIEBREAKS, places.as_ptr() as usize, l.year() as u16 as u32, stage, extra as u16 as u32, importance, 1, 0, flags, -1, 0, 2)
+        l.addr() + league::TIEBREAKS, places.as_ptr() as u32, l.year() as u16 as u32, stage, extra as u16 as u32, importance, 1, 0, flags, -1, 0, 2)
 }
 
 /// The clubs of category B group `group` (0 to 3: groups 2 to 5, [`KEY_CLUB_COMP_TURKISH_2_DIVISION_CATEGORY_B_G2`] to
 /// `_G5`; any other value is group 5), in database order among the first [`G_CLUB_COUNT`] − 2 × [`G_NATION_COUNT`]:
 /// those with a division and a reserve division, the reserve division's id the group's and the division this league's
 /// competition. Returns the first ten and the clubs past the tenth.
-pub(crate) unsafe fn category_b_group_clubs(l: League, group: u8) -> (Vec<usize>, Vec<usize>) {
+pub(crate) unsafe fn category_b_group_clubs(l: League, group: u8) -> (Vec<u32>, Vec<u32>) {
     let key = match group {
         0 => KEY_CLUB_COMP_TURKISH_2_DIVISION_CATEGORY_B_G2,
         1 => KEY_CLUB_COMP_TURKISH_2_DIVISION_CATEGORY_B_G3,
@@ -740,13 +740,13 @@ pub(crate) unsafe fn category_b_group_clubs(l: League, group: u8) -> (Vec<usize>
 }
 
 /// The clubs of a stage's table, in row order.
-pub(crate) unsafe fn category_b_stage_clubs(stage: League) -> Vec<usize> {
-    (0..stage.club_count().max(0) as usize).map(|i| aus_nsl_table_row_club(stage, i)).collect()
+pub(crate) unsafe fn category_b_stage_clubs(stage: League) -> Vec<u32> {
+    (0..stage.club_count().max(0) as u32).map(|i| aus_nsl_table_row_club(stage, i)).collect()
 }
 
 /// Checks a built category B stage against the planned clubs (as a set: the stage may order its rows) and the
 /// current stage.
-pub(crate) unsafe fn compare_category_b_stage(name: &str, l: League, slot: usize, plan: &[usize]) {
+pub(crate) unsafe fn compare_category_b_stage(name: &str, l: League, slot: u32, plan: &[u32]) {
     let stage = League(read_usize(l.stages() + 4 * slot));
     let mut found = if stage.is_null() { Vec::new() } else { category_b_stage_clubs(stage) };
     let mut want = plan.to_vec();
@@ -759,10 +759,10 @@ pub(crate) unsafe fn compare_category_b_stage(name: &str, l: League, slot: usize
 pub(crate) unsafe fn category_b_first_phase_rows(l: League) -> Vec<(i8, LeagueTableRow)> {
     let mut v = Vec::new();
     for g in -1i8..4 {
-        let t = if g == -1 { l } else { League(read_usize(l.stages() + 4 * g as usize)) };
+        let t = if g == -1 { l } else { League(read_usize(l.stages() + 4 * g as u32)) };
         let mut i = 0i16;
         while i < t.club_count() {
-            v.push((g, LeagueTableRow(t.table() + i as usize * league_table_row::SIZE)));
+            v.push((g, LeagueTableRow(t.table() + i as u32 * league_table_row::SIZE)));
             i += 1;
         }
     }
@@ -771,23 +771,23 @@ pub(crate) unsafe fn category_b_first_phase_rows(l: League) -> Vec<(i8, LeagueTa
 
 /// The promotion group's clubs: the clubs of the rows of status 1 (through) in the five first phase groups, in order;
 /// the first ten and how many more.
-pub(crate) unsafe fn category_b_promotion_clubs(l: League) -> (Vec<usize>, usize) {
-    let through: Vec<usize> = category_b_first_phase_rows(l).into_iter().filter(|(_, r)| r.status() == 1).map(|(_, r)| read_usize(r.addr())).collect();
+pub(crate) unsafe fn category_b_promotion_clubs(l: League) -> (Vec<u32>, u32) {
+    let through: Vec<u32> = category_b_first_phase_rows(l).into_iter().filter(|(_, r)| r.status() == 1).map(|(_, r)| read_usize(r.addr())).collect();
     let more = through.len().saturating_sub(10);
-    (through.into_iter().take(10).collect(), more)
+    (through.into_iter().take(10).collect(), more as u32)
 }
 
 /// The clubs of first phase group g (−1 to 3) that did not go through (rows of status other than 1), in row order;
 /// the first eight and how many more.
-pub(crate) unsafe fn category_b_classification_clubs(l: League, g: i8) -> (Vec<usize>, usize) {
-    let out: Vec<usize> = category_b_first_phase_rows(l).into_iter().filter(|(k, r)| *k == g && r.status() != 1).map(|(_, r)| read_usize(r.addr())).collect();
+pub(crate) unsafe fn category_b_classification_clubs(l: League, g: i8) -> (Vec<u32>, u32) {
+    let out: Vec<u32> = category_b_first_phase_rows(l).into_iter().filter(|(k, r)| *k == g && r.status() != 1).map(|(_, r)| read_usize(r.addr())).collect();
     let more = out.len().saturating_sub(8);
-    (out.into_iter().take(8).collect(), more)
+    (out.into_iter().take(8).collect(), more as u32)
 }
 
 /// Copies the totals of a first phase row into a classification row (`rep movsd` of ten dwords and a word from
 /// +0xd) and clears the played counts (`league_table_row::PLAYED`, `HOME_PLAYED`, `AWAY_PLAYED`).
-pub(crate) unsafe fn carry_first_phase_record(from: usize, to: usize) {
+pub(crate) unsafe fn carry_first_phase_record(from: u32, to: u32) {
     core::ptr::copy_nonoverlapping((from + league_table_row::TOTALS) as *const u8, (to + league_table_row::TOTALS) as *mut u8, 0x2a);
     write_u8(to + league_table_row::PLAYED, 0);
     write_u8(to + league_table_row::HOME_PLAYED, 0);
@@ -802,11 +802,11 @@ pub(crate) unsafe fn carry_first_phase_record(from: usize, to: usize) {
 /// (allocated for every club of every group) is left as malloc returned it. With `bound_by_own`, each group is copied
 /// for the league's own club count instead of the group's (the Spanish Second Division B; the groups have the same
 /// size).
-pub(crate) unsafe fn grouped_league_club_slots(this: League, groups: usize, bound_by_own: bool) -> Vec<(usize, usize)> {
+pub(crate) unsafe fn grouped_league_club_slots(this: League, groups: u32, bound_by_own: bool) -> Vec<(u32, u32)> {
     let mut slots = Vec::new();
     let mut i = 0i16;
     while i < this.club_count() {
-        slots.push((i as usize, aus_nsl_table_row_club(this, i as usize)));
+        slots.push((i as u32, aus_nsl_table_row_club(this, i as u32)));
         i += 1;
     }
     for g in 0..groups {
@@ -814,7 +814,7 @@ pub(crate) unsafe fn grouped_league_club_slots(this: League, groups: usize, boun
         let mut i = 0i16;
         while i < if bound_by_own { this.club_count() } else { stage.club_count() } {
             let k = this.club_count() as i32 + i as i32; // cx14_3: the slot of a group club (no group offset)
-            slots.push((k as usize, aus_nsl_table_row_club(stage, i as usize)));
+            slots.push((k as u32, aus_nsl_table_row_club(stage, i as u32)));
             i += 1;
         }
     }
@@ -824,13 +824,13 @@ pub(crate) unsafe fn grouped_league_club_slots(this: League, groups: usize, boun
 /// The first phase group of a category B club, by the id of its reserve division (`club::RESERVE_DIVISION`): group 1
 /// ([`KEY_CLUB_COMP_TURKISH_2_DIVISION_CATEGORY_B_G1`]) is the league's own table, groups 2 to 5 the group stages 0..3.
 /// None when the id is none of the five.
-pub(crate) unsafe fn category_b_group_of(this: League, division: usize) -> Option<League> {
+pub(crate) unsafe fn category_b_group_of(this: League, division: u32) -> Option<League> {
     let id = read_usize(division);
-    TURKISH_CATEGORY_B_GROUPS.iter().position(|&g| id == read_usize(g)).map(|k| if k == 0 { this } else { League(read_usize(this.stages() + 4 * (k - 1))) })
+    TURKISH_CATEGORY_B_GROUPS.iter().position(|&g| id == read_usize(g)).map(|k| if k == 0 { this } else { League(read_usize(this.stages() + ((4 * (k - 1)) as u32))) })
 }
 
 /// The source file of the Turkish second division category B (tur_second_b.cpp), for the error boxes.
-pub(crate) const TURKISH_CATEGORY_B_SOURCE: usize = 0xaa18b8;
+pub(crate) const TURKISH_CATEGORY_B_SOURCE: u32 = 0xaa18b8;
 
 /// What `tur_second_b_update_staff_records_for_status` does for a club, worked out without side effects: the error
 /// box line (a club whose group is none of the five), the row of its first phase group and the status written there,
@@ -838,7 +838,7 @@ pub(crate) const TURKISH_CATEGORY_B_SOURCE: usize = 0xaa18b8;
 #[derive(Debug)]
 pub(crate) struct CategoryBRecordPlan {
     pub(crate) error_line: Option<u32>,
-    pub(crate) row: Option<(usize, u8)>,
+    pub(crate) row: Option<(u32, u8)>,
     pub(crate) record: Option<CategoryBRecord>,
     pub(crate) result: u32,
 }
@@ -856,22 +856,22 @@ pub(crate) enum CategoryBRecord {
 
 /// Destroys the Turkish Second Division category B (`drop_stats_league` with the vtable 0x970694).
 /// Original: `TurSecondB::~TurSecondB` (0x8ff720, tur_second_b.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_tur_second_b(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_tur_second_b(this: u32) {
     drop_stats_league(this, 0x970694);
 }
 
 /// The scalar deleting destructor of the Turkish Second Division category B (`delete_through`).
 /// Original: `TurSecondB::scalar_deleting_destructor` (0x8ff700, tur_second_b.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_tur_second_b(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_tur_second_b(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x8ff720)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_tur_second_b(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_TUR_SECOND_B)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_tur_second_b(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_TUR_SECOND_B as u32)(this)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_tur_second_b(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_TUR_SECOND_B)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_tur_second_b(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_TUR_SECOND_B as u32)(this, flags)
 }
 
 /// Creates the table of the Turkish second division category B (its first group): `club_count` = 10, the table
@@ -880,7 +880,7 @@ pub(crate) unsafe extern "thiscall" fn compare_delete_tur_second_b(this: usize, 
 /// shows the box at line 0x1d5, loses its division (`club::DIVISION` = 0) and ends the scan. Returns 1 when the table
 /// is full, else 0.
 /// Original: `TurSecondB::create_table` (0x9002c0, tur_second_b.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn tur_second_b_create_table(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn tur_second_b_create_table(this: u32) -> u32 {
     let l = League(this);
     let mut k: u8 = 0;
     l.set_club_count(10);
@@ -905,11 +905,11 @@ pub(crate) unsafe extern "thiscall" fn tur_second_b_create_table(this: usize) ->
 
 /// Comparer for `tur_second_b_create_table`: only the original runs (it allocates the table); the club count, the
 /// result and the clubs of the rows against `category_b_first_group_clubs`, planned beforehand.
-pub(crate) unsafe extern "thiscall" fn compare_tur_second_b_create_table(this: usize) -> u32 {
-    let plan: Vec<usize> = category_b_first_group_clubs().into_iter().take(10).collect();
-    let r = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_TUR_SECOND_B_CREATE_TABLE)(this);
+pub(crate) unsafe extern "thiscall" fn compare_tur_second_b_create_table(this: u32) -> u32 {
+    let plan: Vec<u32> = category_b_first_group_clubs().into_iter().take(10).collect();
+    let r = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_TUR_SECOND_B_CREATE_TABLE as u32)(this);
     let l = League(this);
-    let found: Vec<usize> = if l.table() != 0 { (0..plan.len()).map(|k| aus_nsl_table_row_club(l, k)).collect() } else { Vec::new() };
+    let found: Vec<u32> = if l.table() != 0 { (0..plan.len()).map(|k| aus_nsl_table_row_club(l, k as u32)).collect() } else { Vec::new() };
     let same = r == (plan.len() == 10) as u32 && l.club_count() == 10 && found == plan;
     SCOREBOARD.record(same, || format!("tur_second_b_create_table({:#x}) original={} plan={:x?} table={:x?}", this, r, plan, found));
     r
@@ -919,16 +919,16 @@ pub(crate) unsafe extern "thiscall" fn compare_tur_second_b_create_table(this: u
 /// stage 4 (`league::STAGES`[4]), virtual `comp_vtable::RECORD_SEASON_HONOURS`, whose result it returns (a jump in the
 /// original: the caller's arguments pass through).
 /// Original: `TurSecondB::record_season_honours` (0x901c60, tur_second_b.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn tur_second_b_record_season_honours(this: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn tur_second_b_record_season_honours(this: u32) -> u32 {
     covered!("cx14_5 category b honours");
     let group = read_usize(League(this).stages() + 4 * 4);
-    let honours: unsafe extern "thiscall" fn(usize) -> usize = core::mem::transmute(read_usize(read_usize(group) + comp_vtable::RECORD_SEASON_HONOURS));
+    let honours: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute((read_usize(read_usize(group) + comp_vtable::RECORD_SEASON_HONOURS)) as usize);
     honours(group)
 }
 
 /// Comparer for `tur_second_b_record_season_honours`: only the original runs (it writes the history).
-pub(crate) unsafe extern "thiscall" fn compare_tur_second_b_record_season_honours(this: usize) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize) -> usize>(IDX_TUR_SECOND_B_RECORD_SEASON_HONOURS)(this)
+pub(crate) unsafe extern "thiscall" fn compare_tur_second_b_record_season_honours(this: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_TUR_SECOND_B_RECORD_SEASON_HONOURS as u32)(this)
 }
 
 /// Builds the Turkish second division category B at game creation (SEH frame only for the operator new of the
@@ -942,7 +942,7 @@ pub(crate) unsafe extern "thiscall" fn compare_tur_second_b_record_season_honour
 /// pushes a dword whose upper bytes are stack leftovers, the callee reads the byte) and the predicted positions
 /// (TurSecondB::set_predicted_positions 0x901950). Returns this.
 /// Original: `TurSecondB::TurSecondB` (0x8ff4c0, tur_second_b.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_tur_second_b(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_tur_second_b(this: u32, year: u32, record: u32) -> u32 {
     let this = League(this);
     let l = this;
     exe::new_league(l);
@@ -958,8 +958,8 @@ pub(crate) unsafe extern "thiscall" fn construct_tur_second_b(this: usize, year:
     l.set_current_stage(0xffff_ffff);
     l.set_stage_count(0xb);
     l.set_stages(exe::crt_malloc(0x2c));
-    let step = |f: usize| {
-        let f: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(f);
+    let step = |f: u32| {
+        let f: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(f as usize);
         f(this.addr())
     };
     if step(0x900460) == 0 {
@@ -994,8 +994,8 @@ pub(crate) unsafe extern "thiscall" fn construct_tur_second_b(this: usize, year:
 
 /// Comparer for `construct_tur_second_b` (`compare_league_with_stages_ctor` with `TURKISH_CATEGORY_B`): only the
 /// original runs (it allocates the league, the stages and the statistics).
-pub(crate) unsafe extern "thiscall" fn compare_construct_tur_second_b(this: usize, year: u32, record: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_TUR_SECOND_B);
+pub(crate) unsafe extern "thiscall" fn compare_construct_tur_second_b(this: u32, year: u32, record: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_TUR_SECOND_B as u32);
     compare_league_with_stages_ctor("construct_tur_second_b", League(this), year, record, &TURKISH_CATEGORY_B, || o(this, year, record))
 }
 
@@ -1008,18 +1008,18 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_tur_second_b(this: usiz
 /// and the current stage = 10. With fewer than eight clubs the original passes stack leftovers in the empty slots and
 /// the copy zeros (never seen: three from the promotion group and five group winners).
 /// Original: `TurSecondB::create_playoff_stage` (0x901040, tur_second_b.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn tur_second_b_create_playoff_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn tur_second_b_create_playoff_stage(this: u32) {
     let l = League(this);
     let (clubs, more) = category_b_play_off_clubs(l);
     let promotion_through = {
         let promotion = League(read_usize(l.stages() + 4 * 4));
-        (0..promotion.club_count().max(0) as usize).filter(|&i| read_u8(promotion.table() + i * league_table_row::SIZE + league_table_row::STATUS) == 1).count()
+        (0..promotion.club_count().max(0) as u32).filter(|&i| read_u8(promotion.table() + i * league_table_row::SIZE + league_table_row::STATUS) == 1).count()
     };
     for k in 0..more {
         // the extra clubs come from the promotion group first, then from the classification groups
-        show_error_at(TURKISH_CATEGORY_B_SOURCE, if 8 + k < promotion_through { 0x37e } else { 0x389 });
+        show_error_at(TURKISH_CATEGORY_B_SOURCE, if 8 + k < (promotion_through as u32) { 0x37e } else { 0x389 });
     }
-    let mut list = [0usize; 8];
+    let mut list = [0u32; 8];
     list[..clubs.len()].copy_from_slice(&clubs);
     let (table, rounds, extra) = stage_round_table(l, 10);
     let p = exe::crt_operator_new(0xb2);
@@ -1027,9 +1027,9 @@ pub(crate) unsafe extern "thiscall" fn tur_second_b_create_playoff_stage(this: u
     // word; the constructor reads the words.
     let stage = if p != 0 {
         #[allow(clippy::type_complexity)]
-        let construct: unsafe extern "thiscall" fn(usize, usize, u32, usize, u32, usize, usize, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> usize =
-            core::mem::transmute(FN_CUP_STAGE_CUP_STAGE);
-        construct(p, this, 8, list.as_ptr() as usize, rounds as u16 as u32, l.competition().addr(), table, l.year() as u16 as u32, 10, 1, extra as u16 as u32, 0x14, 0, 0, 0, 0)
+        let construct: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32 =
+            core::mem::transmute(FN_CUP_STAGE_CUP_STAGE as usize);
+        construct(p, this, 8, list.as_ptr() as u32, rounds as u16 as u32, l.competition().addr(), table, l.year() as u16 as u32, 10, 1, extra as u16 as u32, 0x14, 0, 0, 0, 0)
     } else {
         0
     };
@@ -1045,12 +1045,12 @@ pub(crate) unsafe extern "thiscall" fn tur_second_b_create_playoff_stage(this: u
 
 /// Comparer for `tur_second_b_create_playoff_stage`: only the original runs (it allocates and draws); the eight clubs
 /// of the stage's team table (6-byte entries) against the plan, as a set, and the current stage.
-pub(crate) unsafe extern "thiscall" fn compare_tur_second_b_create_playoff_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_tur_second_b_create_playoff_stage(this: u32) {
     let l = League(this);
     let (plan, _) = category_b_play_off_clubs(l);
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_TUR_SECOND_B_CREATE_PLAYOFF_STAGE)(this);
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_TUR_SECOND_B_CREATE_PLAYOFF_STAGE as u32)(this);
     let stage = Cup(read_usize(l.stages() + 4 * 10));
-    let mut found: Vec<usize> = if stage.is_null() { Vec::new() } else { (0..stage.team_count().max(0) as usize).map(|k| read_usize(stage.team_table() + 6 * k)).collect() };
+    let mut found: Vec<u32> = if stage.is_null() { Vec::new() } else { (0..stage.team_count().max(0) as u32).map(|k| read_usize(stage.team_table() + 6 * k)).collect() };
     let mut want = plan.clone();
     found.sort_unstable();
     want.sort_unstable();
@@ -1070,7 +1070,7 @@ pub(crate) unsafe extern "thiscall" fn compare_tur_second_b_create_playoff_stage
 /// - later stages: 0, nothing written.
 /// The year is pushed with stack leftovers above the word in the original; the callees read the word.
 /// Original: `TurSecondB::create_schedule` (0x8ff7e0, tur_second_b.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn tur_second_b_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn tur_second_b_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
     let l = League(this);
     let s = stage as u8 as i8;
     let year = (l.year() as u16) as u32;
@@ -1125,8 +1125,8 @@ pub(crate) unsafe extern "thiscall" fn tur_second_b_create_schedule(this: usize,
 }
 
 /// Comparer for `tur_second_b_create_schedule` (`compare_mixed_round_table`: league rounds below stage 10).
-pub(crate) unsafe extern "thiscall" fn compare_tur_second_b_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_TUR_SECOND_B_CREATE_SCHEDULE);
+pub(crate) unsafe extern "thiscall" fn compare_tur_second_b_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_TUR_SECOND_B_CREATE_SCHEDULE as u32);
     compare_mixed_round_table("tur_second_b_create_schedule", stage, rounds, extra, league, |s| s < 10, || o(this, stage, rounds, extra, league),
         |r, e, lg| tur_second_b_create_schedule(this, stage, r, e, lg))
 }
@@ -1135,7 +1135,7 @@ pub(crate) unsafe extern "thiscall" fn compare_tur_second_b_create_schedule(this
 /// [`G_NATION_COUNT`] clubs, those with a division (`club::DIVISION`) and a reserve division (`club::RESERVE_DIVISION`)
 /// whose ids are category B's ([`KEY_CLUB_COMP_TURKISH_2_DIVISION_CATEGORY_B`]) and group 1's
 /// ([`KEY_CLUB_COMP_TURKISH_2_DIVISION_CATEGORY_B_G1`]).
-pub(crate) unsafe fn category_b_first_group_clubs() -> Vec<usize> {
+pub(crate) unsafe fn category_b_first_group_clubs() -> Vec<u32> {
     let mut v = Vec::new();
     let mut club = read_usize(G_CLUB_TABLE);
     let mut i = 0i32;
@@ -1154,19 +1154,19 @@ pub(crate) unsafe fn category_b_first_group_clubs() -> Vec<usize> {
 
 /// The clubs of the category B play-off: the clubs of the promotion group's rows of status 1 (stage 4, in row order),
 /// then the first club of each classification group (stages 5 to 9); the first eight and how many more.
-pub(crate) unsafe fn category_b_play_off_clubs(l: League) -> (Vec<usize>, usize) {
+pub(crate) unsafe fn category_b_play_off_clubs(l: League) -> (Vec<u32>, u32) {
     let promotion = League(read_usize(l.stages() + 4 * 4));
-    let mut v: Vec<usize> = (0..promotion.club_count().max(0) as usize)
+    let mut v: Vec<u32> = (0..promotion.club_count().max(0) as u32)
         .map(|i| promotion.table() + i * league_table_row::SIZE)
         .filter(|&r| read_u8(r + league_table_row::STATUS) == 1)
         .map(|r| read_usize(r))
         .collect();
-    for g in 5..10usize {
+    for g in 5..10u32 {
         v.push(aus_nsl_table_row_club(League(read_usize(l.stages() + 4 * g)), 0)); // cx14_7: each classification group winner
     }
     let more = v.len().saturating_sub(8);
     v.truncate(8);
-    (v, more)
+    (v, more as u32)
 }
 
 /// The round table of a first phase group of category B (stage −1 to 3): the dates of `CATEGORY_B_GROUP_DATES` (the
@@ -1174,7 +1174,7 @@ pub(crate) unsafe fn category_b_play_off_clubs(l: League) -> (Vec<usize>, usize)
 /// end mark when (stage + round + 1) is a multiple of 5, otherwise only the end mark; with 22 rounds, rounds 1, 5, 9
 /// and 15 never get the slot (a defect of the original: the midweek rounds are 3, 5, 11 and 15, so the Sunday rounds
 /// 1 and 9 lose it). Returns the number of rounds written.
-pub(crate) unsafe fn category_b_group_rounds(t: usize, stage: i8, count: i16, year: u32) -> i16 {
+pub(crate) unsafe fn category_b_group_rounds(t: u32, stage: i8, count: i16, year: u32) -> i16 {
     let mut n = 0i32;
     for &(day, month, years, week, code, midweek) in CATEGORY_B_GROUP_DATES.iter() {
         if midweek && count != 0x16 {
@@ -1199,14 +1199,14 @@ pub(crate) unsafe fn category_b_group_rounds(t: usize, stage: i8, count: i16, ye
 /// `compare_league_round_table`, but the league bytes (`written_league_round_bytes`) where `league_rounds(stage)` and
 /// the cup bytes (`eng_cc_cup_written_round_bytes`) elsewhere; the copy's table freed.
 pub(crate) unsafe fn compare_mixed_round_table(name: &str, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32, league_rounds: impl Fn(i8) -> bool,
-    original: impl FnOnce() -> usize, copy: impl FnOnce(*mut i16, *mut i16, *mut i32) -> usize) -> usize {
+    original: impl FnOnce() -> u32, copy: impl FnOnce(*mut i16, *mut i16, *mut i32) -> u32) -> u32 {
     let (mut r2, mut e2, mut l2) = (0i16, 0i16, 0i32);
     let pl2 = if league.is_null() { core::ptr::null_mut() } else { &mut l2 as *mut i32 };
-    let (a, b, same, _, _) = crate::comparison::side_by_side(&[(0xb67a34usize, 4usize)], original, || copy(&mut r2, &mut e2, pl2));
+    let (a, b, same, _, _) = crate::comparison::side_by_side(&[(0xb67a34u32, 4u32)], original, || copy(&mut r2, &mut e2, pl2));
     let outs = (a == 0 && b == 0) || (*rounds == r2 && *extra == e2 && (league.is_null() || *league == l2));
     let table = if a != 0 && b != 0 {
         if league_rounds(stage as u8 as i8) {
-            written_league_round_bytes(a, a, *rounds as usize) == written_league_round_bytes(b, a, *rounds as usize)
+            written_league_round_bytes(a, a, *rounds as u32) == written_league_round_bytes(b, a, *rounds as u32)
         } else {
             eng_cc_cup_written_round_bytes(a, *rounds) == eng_cc_cup_written_round_bytes(b, *rounds)
         }

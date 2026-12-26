@@ -3,16 +3,16 @@ use super::*;
 // The comparers of the routines in ../comp/cups/eng_fa_cup.rs.
 
 /// Comparer for `eng_fa_cup_create_round_table`.
-pub(crate) unsafe extern "thiscall" fn compare_eng_fa_cup_create_round_table(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_ENG_FA_CUP_CREATE_ROUND_TABLE);
+pub(crate) unsafe extern "thiscall" fn compare_eng_fa_cup_create_round_table(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_ENG_FA_CUP_CREATE_ROUND_TABLE as u32);
     compare_cup_round_table("eng_fa_cup_create_round_table", stage, rounds, extra, out, || o(this, stage, rounds, extra, out),
         |r, e, s| eng_fa_cup_create_round_table(this, stage, r, e, s))
 }
 
 /// Comparer for `eng_fa_cup_update_for_date`.
-pub(crate) unsafe extern "thiscall" fn compare_eng_fa_cup_update_for_date(this: usize, today: usize, stage: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_eng_fa_cup_update_for_date(this: u32, today: u32, stage: u32) -> u32 {
     let this = Cup(this);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> u32>(IDX_ENG_FA_CUP_UPDATE_FOR_DATE);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_ENG_FA_CUP_UPDATE_FOR_DATE as u32);
     let before = this.season_set_up();
     let vira = before == 0 && stage != 0 && is_date_today(make_date_dword(3, 9, read_i16(today + 2) as u16 as u32, 0xffff_ffff), today)
         && !(is_date_today(make_date_dword(1, 9, 0x7cf, 0xffff_ffff), today) && *((this.addr() + eng_fa_cup::FIFTH_ROUND_QUESTION_ASKED) as *const u8) == 0);

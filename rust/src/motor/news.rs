@@ -6,7 +6,7 @@ pub(crate) unsafe fn contract_squad_status(contract: Contract) -> u8 {
 }
 
 /// A notícia guardada: 0xdf bytes (+0xd6 id, +0xda lida).
-pub(crate) const STORED_NEWS_SIZE: usize = 0xdf;
+pub(crate) const STORED_NEWS_SIZE: u32 = 0xdf;
 
 /// Marks read the first unread news item with the id in the human's ring, unless it needs a reply, takes it off the
 /// count and, when asked, repeats it for the humans on the same network machine.
@@ -19,7 +19,7 @@ pub(crate) const STORED_NEWS_SIZE: usize = 0xdf;
 /// (`exe::screenmanager_find_manager_channel`) as the current human; returns 1. No manager, no id, or a manager of the
 /// machine: the "Error" box and 0.
 /// Original: `News::mark_item_read` (0x787140, news.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn mark_item_read(this: usize, manager: usize, id: u32, sincronizar: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn mark_item_read(this: u32, manager: u32, id: u32, sincronizar: u32) -> u32 {
     if manager == 0 {
         show_error_at(0xa693ec, 0x2358);
         return 0;
@@ -33,12 +33,12 @@ pub(crate) unsafe extern "thiscall" fn mark_item_read(this: usize, manager: usiz
         show_error_at(0xa693ec, 0x236b);
         return 0;
     }
-    let e = read_usize(this + news_fields::HUMAN_INBOXES) + idx as usize * 12;
+    let e = read_usize(this + news_fields::HUMAN_INBOXES) + idx as u32 * 12;
     if read_i32(e) == -1 {
         return 0;
     }
-    let mut v = 0usize;
-    for k in 0..0x64usize {
+    let mut v = 0u32;
+    for k in 0..0x64u32 {
         v = read_usize(this).wrapping_add((read_usize(e).wrapping_add(k)).wrapping_mul(STORED_NEWS_SIZE));
         if read_usize(v + news_item::ID) as u32 == id && read_usize(v + news_item::READ) == 0 {
             let mut tratador = 0u32;
@@ -54,10 +54,10 @@ pub(crate) unsafe extern "thiscall" fn mark_item_read(this: usize, manager: usiz
         return 0;
     }
     if sincronizar != 0 {
-        let of_team = read_usize(G_SCREEN_RECORDS_MANAGER + 0x300 * read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize as usize);
+        let of_team = read_usize(G_SCREEN_RECORDS_MANAGER + 0x300 * read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32 as u32);
         let m = (exe::screenmanager_find_manager_channel(G_SCREEN_MANAGER, of_team) as u32) as u16;
         for j in 0..0x10i32 {
-            let p = Staff(read_usize(G_STAFF_TABLE).wrapping_add((read_i32(G_STAFF_COUNT) - j - 1).wrapping_mul(staff::SIZE as i32) as usize));
+            let p = Staff(read_usize(G_STAFF_TABLE).wrapping_add((read_i32(G_STAFF_COUNT) - j - 1).wrapping_mul(staff::SIZE as i32) as u32));
             if p.classification() == 1 && p.addr() != manager && (exe::screenmanager_find_manager_channel(G_SCREEN_MANAGER, p) as u32) as u16 == m {
                 exe::news_mark_item_read(this, p, id, 0);
             }
@@ -73,7 +73,7 @@ pub(crate) unsafe extern "thiscall" fn mark_item_read(this: usize, manager: usiz
 /// among the 100 slots of his ring (no ring: 0); without a manager, among all slots (News +4). Found: 1; otherwise 0.
 /// No id, no output, or a manager of the machine: the "Error" box and 0.
 /// Original: `News::find_item_by_id` (0x786b70, news.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn find_item_by_id(this: usize, manager: usize, id: u32, out: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn find_item_by_id(this: u32, manager: u32, id: u32, out: u32) -> u32 {
     if id == 0 {
         show_error_at(0xa693ec, 0x2252);
         return 0;
@@ -83,18 +83,18 @@ pub(crate) unsafe extern "thiscall" fn find_item_by_id(this: usize, manager: usi
         return 0;
     }
     let (inicio, n) = if manager == 0 {
-        (0usize, read_i32(this + news_fields::SLOT_COUNT).max(0) as usize)
+        (0u32, read_i32(this + news_fields::SLOT_COUNT).max(0) as u32)
     } else {
         let idx = read_i32(manager).wrapping_sub(read_i32(G_STAFF_COUNT)).wrapping_add(0x10);
         if idx < 0 {
             show_error_at(0xa693ec, 0x2268);
             return 0;
         }
-        let start = read_i32(read_usize(this + news_fields::HUMAN_INBOXES) + idx as usize * 12);
+        let start = read_i32(read_usize(this + news_fields::HUMAN_INBOXES) + idx as u32 * 12);
         if start == -1 {
             return 0;
         }
-        (start as usize, 0x64)
+        (start as u32, 0x64)
     };
     for k in 0..n {
         let v = read_usize(this).wrapping_add(inicio.wrapping_add(k).wrapping_mul(STORED_NEWS_SIZE));
@@ -107,10 +107,10 @@ pub(crate) unsafe extern "thiscall" fn find_item_by_id(this: usize, manager: usi
 }
 
 /// A notícia guardada na caixa: 0xdf bytes (+4 importante, +0xd6 id, +0xda livre/lida, +0xde alcance).
-pub(crate) const NEWS_NEWS_RECORD_SIZE: usize = 0xdf;
+pub(crate) const NEWS_NEWS_RECORD_SIZE: u32 = 0xdf;
 
 /// Index of a human manager in News' inbox table: person id - staff count + 16 (negative = not human).
-pub(crate) unsafe fn news_human_manager_index(manager: usize) -> i32 {
+pub(crate) unsafe fn news_human_manager_index(manager: u32) -> i32 {
     read_i32(manager).wrapping_sub(read_i32(G_STAFF_COUNT)).wrapping_add(0x10)
 }
 
@@ -122,31 +122,31 @@ pub(crate) unsafe fn news_human_manager_index(manager: usize) -> i32 {
 /// by the nation), 3 those of the continent (`send_to_continent_managers`), 4 all (`send_to_all_managers`), 5 those of the competition's region
 /// (`send_to_comp_region`). Anything else: the "Error" box and 0. Returns what the delivery returns.
 /// Original: `News::send_by_scope` (0x786090, news.cpp, thiscall, ret 0x18).
-pub(crate) unsafe extern "thiscall" fn send_by_scope(this: usize, news: usize, club: usize, competition: usize, nation: usize, continent: usize, reach: u32) -> u32 {
-    let two: unsafe extern "thiscall" fn(usize, usize, usize) -> u32;
+pub(crate) unsafe extern "thiscall" fn send_by_scope(this: u32, news: u32, club: u32, competition: u32, nation: u32, continent: u32, reach: u32) -> u32 {
+    let two: unsafe extern "thiscall" fn(u32, u32, u32) -> u32;
     let target = match reach as u8 as i8 {
         0 => {
             covered!("cpn_1 club reach");
-            two = core::mem::transmute(FN_NEWS_SEND_TO_CLUB_MANAGER);
+            two = core::mem::transmute(FN_NEWS_SEND_TO_CLUB_MANAGER as usize);
             club // the club’s manager
         }
         1 => {
-            two = core::mem::transmute(FN_NEWS_SEND_TO_DIVISION_MANAGERS);
+            two = core::mem::transmute(FN_NEWS_SEND_TO_DIVISION_MANAGERS as usize);
             competition
         }
         2 => {
-            two = core::mem::transmute(FN_NEWS_SEND_TO_NATION_MANAGERS);
+            two = core::mem::transmute(FN_NEWS_SEND_TO_NATION_MANAGERS as usize);
             nation
         }
         3 => {
-            two = core::mem::transmute(FN_NEWS_SEND_TO_CONTINENT_MANAGERS);
+            two = core::mem::transmute(FN_NEWS_SEND_TO_CONTINENT_MANAGERS as usize);
             continent
         }
         4 => {
             return exe::news_send_to_all_managers(this, news);
         }
         5 => {
-            two = core::mem::transmute(FN_NEWS_SEND_TO_COMP_REGION);
+            two = core::mem::transmute(FN_NEWS_SEND_TO_COMP_REGION as usize);
             competition
         }
         _ => {
@@ -162,7 +162,7 @@ pub(crate) unsafe extern "thiscall" fn send_by_scope(this: usize, news: usize, c
 /// from 2026-10-29 to 2026-10-31 (the detour, even passing through, changed the stack residue a later original read:
 /// the career left be54a138); since the test criterion changed and the list was emptied, the copy runs again
 /// Original: `News::send_to_club_manager` (0x7861e0, news.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn send_to_club_manager(this: usize, news: usize, club: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn send_to_club_manager(this: u32, news: u32, club: u32) -> u32 {
     let _texts = news_texts_posting(news); // CM_TEXTO_NOTICIAS
     let club = Club(club);
     if news == 0 {
@@ -190,7 +190,7 @@ pub(crate) unsafe extern "thiscall" fn send_to_club_manager(this: usize, news: u
 /// team; turned off (DESLIGADAS) from 2026-10-29 to 2026-10-31, when the test criterion changed and the list was emptied (the detour, even passing through, changes the stack residue a later original
 /// reads: the career left be54a138); since then the routine is hooked again
 /// Original: `News::deliver_to_manager` (0x785d40, news.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn deliver_to_manager(this: usize, news: usize, manager: usize, _free: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn deliver_to_manager(this: u32, news: u32, manager: u32, _free: u32) -> u32 {
     let _texts = news_texts_posting(news); // CM_TEXTO_NOTICIAS
     let manager = Staff(manager);
     if news == 0 {
@@ -208,7 +208,7 @@ pub(crate) unsafe extern "thiscall" fn deliver_to_manager(this: usize, news: usi
         show_error_at(0xa693ec, 0x1f58);
         return 0;
     }
-    let e = read_usize(this + news_fields::HUMAN_INBOXES) + idx as usize * 12;
+    let e = read_usize(this + news_fields::HUMAN_INBOXES) + idx as u32 * 12;
     if read_i32(e) == -1 {
         write_usize(e, read_usize(this + news_fields::SLOT_COUNT));
         write_usize(e + 4, read_usize(this + news_fields::SLOT_COUNT));
@@ -220,7 +220,7 @@ pub(crate) unsafe extern "thiscall" fn deliver_to_manager(this: usize, news: usi
             show_error_at(0xa693ec, 0x1f6d);
             return 0;
         }
-        for k in 0..0x64usize {
+        for k in 0..0x64u32 {
             let v = read_usize(this) + (read_usize(e) + k).wrapping_mul(NEWS_NEWS_RECORD_SIZE);
             write_usize(v + news_item::ID, 0);
             write_usize(v + news_item::READ, 1);
@@ -236,7 +236,7 @@ pub(crate) unsafe extern "thiscall" fn deliver_to_manager(this: usize, news: usi
     if previous < read_i32(e) {
         previous = read_i32(e) + 0x63;
     }
-    let slot = |k: i32| read_usize(this).wrapping_add((k as usize).wrapping_mul(NEWS_NEWS_RECORD_SIZE));
+    let slot = |k: i32| read_usize(this).wrapping_add((k as u32).wrapping_mul(NEWS_NEWS_RECORD_SIZE));
     if read_usize(slot(previous) + news_item::ID) == read_usize(news + news_item::ID) {
         return 1; // the same news again
     }
@@ -246,9 +246,9 @@ pub(crate) unsafe extern "thiscall" fn deliver_to_manager(this: usize, news: usi
     exe::newsitem_operator_3d(slot(current), news);
     let current = read_i32(e + 4);
     let start = read_i32(e);
-    write_usize(e + 4, current.wrapping_add(1) as usize);
+    write_usize(e + 4, current.wrapping_add(1) as u32);
     if current.wrapping_add(1) == start.wrapping_add(0x64) {
-        write_usize(e + 4, start as usize);
+        write_usize(e + 4, start as u32);
     }
     if read_i16(G_NEWS_SCREEN_AUTO_OPEN_BLOCKED_FLAG) != 0 || exe::human_manager_is_on_holiday(read_usize(G_HUMAN_MANAGER), manager) != 0 {
         covered!("cpn_1 automatic reply");
@@ -264,17 +264,17 @@ pub(crate) unsafe extern "thiscall" fn deliver_to_manager(this: usize, news: usi
 
 /// A notícia guardada na caixa: 0xdf bytes (+4 importante, +5 os 50 campos de 4 bytes, +0xcc fim do texto, +0xd6 id,
 /// +0xda lida).
-pub(crate) const NEWS_NEWS_ITEM_SIZE: usize = 0xdf;
+pub(crate) const NEWS_NEWS_ITEM_SIZE: u32 = 0xdf;
 
 /// Human manager's 12-byte inbox entry (News +8: ring start, next slot, count), or None with the error box when not one
 /// of the last 16 people.
-pub(crate) unsafe fn human_inbox_entry(this: usize, manager: usize, row: u32) -> Option<usize> {
+pub(crate) unsafe fn human_inbox_entry(this: u32, manager: u32, row: u32) -> Option<u32> {
     let idx = read_i32(manager).wrapping_sub(read_i32(G_STAFF_COUNT)).wrapping_add(0x10);
     if idx < 0 {
         show_error_at(0xa693ec, row);
         return None;
     }
-    Some(read_usize(this + news_fields::HUMAN_INBOXES) + idx as usize * 12)
+    Some(read_usize(this + news_fields::HUMAN_INBOXES) + idx as u32 * 12)
 }
 
 /// Wraps a ring slot k below inicio to inicio + 99 (100-slot inbox ring).
@@ -290,7 +290,7 @@ pub(crate) fn ring_prev_wrap(k: i32, start: i32) -> i32 {
 /// manager or a manager of the machine: the "Error" box and 0; no ring or at the end: 1. TapeCall when going on
 /// holiday, when sacked and when hired.
 /// Original: `News::auto_respond_all` (0x7874b0, news.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn auto_respond_all(this: usize, manager: usize, club: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn auto_respond_all(this: u32, manager: u32, club: u32) -> u32 {
     if manager == 0 {
         show_error_at(0xa693ec, 0x2460);
         return 0;
@@ -305,7 +305,7 @@ pub(crate) unsafe extern "thiscall" fn auto_respond_all(this: usize, manager: us
     let mut k = read_i32(e + 4) - 1;
     loop {
         k = ring_prev_wrap(k, read_i32(e));
-        let slot = read_usize(this).wrapping_add((k as usize).wrapping_mul(NEWS_NEWS_ITEM_SIZE));
+        let slot = read_usize(this).wrapping_add((k as u32).wrapping_mul(NEWS_NEWS_ITEM_SIZE));
         if read_usize(slot + news_item::ID) == 0 {
             return 1;
         }
@@ -327,7 +327,7 @@ pub(crate) unsafe extern "thiscall" fn auto_respond_all(this: usize, manager: us
 /// 2) or is important (`news_item::IMPORTANT` = 1) and unread (`news_item::READ` = 0). A manager of the machine: the
 /// "Error" box and 0.
 /// Original: `News::has_urgent_items` (0x787350, news.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn has_urgent_items(this: usize, manager: usize, so_urgentes: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn has_urgent_items(this: u32, manager: u32, so_urgentes: u32) -> u32 {
     if so_urgentes == 0 {
         return (exe::news_count_unread(this, manager, 0) > 0) as u32;
     }
@@ -341,7 +341,7 @@ pub(crate) unsafe extern "thiscall" fn has_urgent_items(this: usize, manager: us
     let mut k = read_i32(e + 4) - 1;
     loop {
         k = ring_prev_wrap(k, read_i32(e));
-        let slot = read_usize(this).wrapping_add((k as usize).wrapping_mul(NEWS_NEWS_ITEM_SIZE));
+        let slot = read_usize(this).wrapping_add((k as u32).wrapping_mul(NEWS_NEWS_ITEM_SIZE));
         if read_usize(slot + news_item::ID) == 0 {
             return 0;
         }
@@ -349,7 +349,7 @@ pub(crate) unsafe extern "thiscall" fn has_urgent_items(this: usize, manager: us
         if (exe::newsitem_get_action_button(slot, manager, 0xde1f64, 0x7d0, &mut out) as u32) as u8 == 2 {
             return 1; // pede resposta
         }
-        let slot = read_usize(this).wrapping_add((k as usize).wrapping_mul(NEWS_NEWS_ITEM_SIZE));
+        let slot = read_usize(this).wrapping_add((k as u32).wrapping_mul(NEWS_NEWS_ITEM_SIZE));
         if read_u8(slot + news_item::IMPORTANT) == 1 && read_usize(slot + news_item::READ) == 0 {
             return 1; // important and unread
         }
@@ -369,7 +369,7 @@ pub(crate) unsafe extern "thiscall" fn has_urgent_items(this: usize, manager: us
 /// terminating zero rounded up to 4, in slots, plus `field`; at most 50). Slot outside 0..49 or no text: the "Error"
 /// box and 0; otherwise 1.
 /// Original: `NewsItem::set_slot_string` (0x7858c0, news.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn set_slot_string(this: usize, field: u32, text: *const u8, next: *mut u8) -> u32 {
+pub(crate) unsafe extern "thiscall" fn set_slot_string(this: u32, field: u32, text: *const u8, next: *mut u8) -> u32 {
     let field = field as u8 as i8;
     if !(0..0x32).contains(&field) {
         show_error_at(0xa693ec, 0x1e8d);
@@ -380,11 +380,11 @@ pub(crate) unsafe extern "thiscall" fn set_slot_string(this: usize, field: u32, 
         return 0;
     }
     let d = 4 * field as i32;
-    exe::at_9466d0(this + news_item::DATA + d as usize, text, (0xc8 - d) as u32);
+    exe::at_9466d0(this + news_item::DATA + d as u32, text, (0xc8 - d) as u32);
     write_u8(this + news_item::TEXT_END, 0);
     if !next.is_null() {
         let mut n = 0i32;
-        while *text.add(n as usize) != 0 {
+        while *text.add(n as u32 as usize) != 0 {
             n += 1;
         }
         let quartos = ((n + 1 + 3) & !3) / 4; // the size including the zero, in 4-byte fields
@@ -406,7 +406,7 @@ pub(crate) unsafe extern "thiscall" fn set_slot_string(this: usize, field: u32, 
 /// (`.nation()`) in the `continent` (`.continent()`) or whose nation (`staff::NATION`) is in it. Returns 1, or 0 on the
 /// first refusal. Null news (`news.cpp 8485`) or continent (`8493`): the error box and 0.
 /// Original: `News::send_to_continent_managers` (0x786640, news.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn send_to_continent_managers(this: usize, news: usize, continent: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn send_to_continent_managers(this: u32, news: u32, continent: u32) -> u32 {
     let _texts = news_texts_posting(news); // CM_TEXTO_NOTICIAS
     if news == 0 {
         show_error_at(0xa693ec, 0x2125);
@@ -438,7 +438,7 @@ pub(crate) unsafe extern "thiscall" fn send_to_continent_managers(this: usize, n
 /// (`FN_NEWS_SEND_TO_CONTINENT_MANAGERS`); otherwise to all (`FN_NEWS_SEND_TO_ALL_MANAGERS`). Returns what the delivery
 /// returns. Null news (`news.cpp 8645`) or competition (`8653`): the error box and 0.
 /// Original: `News::send_to_comp_region` (0x786860, news.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn send_to_comp_region(this: usize, news: usize, comp: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn send_to_comp_region(this: u32, news: u32, comp: u32) -> u32 {
     let _texts = news_texts_posting(news); // CM_TEXTO_NOTICIAS
     let comp = Competition(comp);
     if news == 0 {
@@ -452,20 +452,20 @@ pub(crate) unsafe extern "thiscall" fn send_to_comp_region(this: usize, news: us
     let nation = comp.nation();
     if !nation.is_null() {
         covered!("cpk_5 news of the competition nation");
-        let f: unsafe extern "thiscall" fn(usize, usize, usize) -> u32 = core::mem::transmute(FN_NEWS_SEND_TO_NATION_CLUB_MANAGERS);
+        let f: unsafe extern "thiscall" fn(u32, u32, u32) -> u32 = core::mem::transmute(FN_NEWS_SEND_TO_NATION_CLUB_MANAGERS as usize);
         return f(this, news, nation.addr());
     }
     let continent = comp.continent();
     if continent != 0 {
-        let f: unsafe extern "thiscall" fn(usize, usize, usize) -> u32 = core::mem::transmute(FN_NEWS_SEND_TO_CONTINENT_MANAGERS);
+        let f: unsafe extern "thiscall" fn(u32, u32, u32) -> u32 = core::mem::transmute(FN_NEWS_SEND_TO_CONTINENT_MANAGERS as usize);
         return f(this, news, continent);
     }
-    let f: unsafe extern "thiscall" fn(usize, usize) -> u32 = core::mem::transmute(FN_NEWS_SEND_TO_ALL_MANAGERS);
+    let f: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(FN_NEWS_SEND_TO_ALL_MANAGERS as usize);
     f(this, news)
 }
 
 /// Manager (+0xcf) of the club whose id is in the news data at offset o.
-pub(crate) unsafe fn manager_of_news_club(news: usize, o: usize) -> usize {
+pub(crate) unsafe fn manager_of_news_club(news: u32, o: u32) -> u32 {
     read_usize(read_usize(G_CLUB_TABLE).wrapping_add(read_usize(news + o).wrapping_mul(club::SIZE)) + club::MANAGER)
 }
 
@@ -481,7 +481,7 @@ pub(crate) unsafe fn manager_of_news_club(news: usize, o: usize) -> usize {
 /// box (`news.cpp 6992`) and 0; type outside 1..0x1790: get_category's error box seven times (one per category
 /// tested) and 0.
 /// Original: `NewsItem::is_important_for` (0x784eb0, news.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn is_important_for(news: usize, person: usize) -> u8 {
+pub(crate) unsafe extern "thiscall" fn is_important_for(news: u32, person: u32) -> u8 {
     let t = read_usize(news) as i32;
     if person == 0 {
         show_error_at(0xa693ec, 0x1b50);
@@ -520,7 +520,7 @@ pub(crate) unsafe extern "thiscall" fn is_important_for(news: usize, person: usi
 /// strncpy (`exe::at_9466d0`: up to the zero, padding with zeros up to `n`) and zeroes the last byte (`dest[n − 1]`). Returns
 /// 1. Slot outside 0..49 (`news.cpp 7871`), null destination or `n` < 1 (`7879`): the error box and 0.
 /// Original: `NewsItem::get_slot_string` (0x785a20, news.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn get_slot_string(news: usize, given: u32, target: *mut u8, n: i32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn get_slot_string(news: u32, given: u32, target: *mut u8, n: i32) -> u32 {
     let k = given as u8 as i8;
     if !(0..0x32).contains(&k) {
         show_error_at(0xa693ec, 0x1ebf);
@@ -531,34 +531,34 @@ pub(crate) unsafe extern "thiscall" fn get_slot_string(news: usize, given: u32, 
         return 0;
     }
     covered!("cpk_6 data text");
-    let source = (news + 5 + 4 * k as usize) as *const u8; // o dado
+    let source = (news + 5 + 4 * k as u32) as *const u8; // o dado
     let mut end = false;
-    for i in 0..n as usize {
-        let c = if end { 0 } else { *source.add(i) };
+    for i in 0..n as u32 {
+        let c = if end { 0 } else { *source.add(i as usize) };
         end |= c == 0;
-        *target.add(i) = c;
+        *target.add(i as usize) = c;
     }
-    *target.add(n as usize - 1) = 0;
+    *target.add((n as u32 - 1) as usize) = 0;
     1
 }
 
 /// The given club, or the current human manager's club when null.
-pub(crate) unsafe fn club_or_current_human(club: usize) -> usize {
+pub(crate) unsafe fn club_or_current_human(club: u32) -> u32 {
     if club != 0 {
         return club;
     }
-    read_usize(read_usize(G_SCREEN_RECORDS_MANAGER + 0x300 * read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize as usize) + staff::CLUB_JOB)
+    read_usize(read_usize(G_SCREEN_RECORDS_MANAGER + 0x300 * read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32 as u32) + staff::CLUB_JOB)
 }
 
 /// Human manager i (0..15, last 16 people of G_STAFF_TABLE) if active (+0x5f = 1).
-pub(crate) unsafe fn active_human_manager(i: usize) -> Option<usize> {
+pub(crate) unsafe fn active_human_manager(i: u32) -> Option<u32> {
     let p = Staff(read_usize(G_STAFF_TABLE).wrapping_add(read_usize(G_STAFF_COUNT).wrapping_sub(0x10).wrapping_add(i).wrapping_mul(staff::SIZE)));
     (p.classification() == 1).then_some(p.addr())
 }
 
 /// Delivers the news to every active human manager that passa accepts, with reach alcance in +0xde; false at the first
 /// refusal.
-pub(crate) unsafe fn deliver_to_human_managers(this: usize, news: usize, reach: u8, passes: impl Fn(usize) -> bool) -> bool {
+pub(crate) unsafe fn deliver_to_human_managers(this: u32, news: u32, reach: u8, passes: impl Fn(u32) -> bool) -> bool {
     write_u8(news + news_item::REACH, reach);
     for i in 0..0x10 {
         if let Some(p) = active_human_manager(i) {
@@ -573,7 +573,7 @@ pub(crate) unsafe fn deliver_to_human_managers(this: usize, news: usize, reach: 
 /// all scope (`news_item::REACH` = 4) and delivery (`exe::news_deliver_to_manager`) to every active human manager; 1,
 /// or 0 on the first refusal; null news: the error box (`news.cpp 8603`) and 0
 /// Original: `News::send_to_all_managers` (0x786780, news.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn send_to_all_managers(this: usize, news: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn send_to_all_managers(this: u32, news: u32) -> u32 {
     let _texts = news_texts_posting(news); // CM_TEXTO_NOTICIAS
     if news == 0 {
         show_error_at(0xa693ec, 0x219b);
@@ -589,7 +589,7 @@ pub(crate) unsafe extern "thiscall" fn send_to_all_managers(this: usize, news: u
 /// active human manager with a club (`staff::CLUB_JOB`) in the `division` (`.division()`). Returns 1, or 0 on the first
 /// refusal. Null news (`news.cpp 8283`) or division (`8291`): the error box and 0.
 /// Original: `News::send_to_division_managers` (0x7862d0, news.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn send_to_division_managers(this: usize, news: usize, division: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn send_to_division_managers(this: u32, news: u32, division: u32) -> u32 {
     let _texts = news_texts_posting(news); // CM_TEXTO_NOTICIAS
     if news == 0 {
         show_error_at(0xa693ec, 0x205b);
@@ -612,7 +612,7 @@ pub(crate) unsafe extern "thiscall" fn send_to_division_managers(this: usize, ne
 /// human manager whose club (`staff::CLUB_JOB`) or national team (`staff::NATIONAL_JOB`) belongs to the `nation`
 /// (`club::NATION`). Returns 0. Null news (`news.cpp 8349`) or nation (`8357`): the error box and 0.
 /// Original: `News::send_to_nation_managers` (0x7863f0, news.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn send_to_nation_managers(this: usize, news: usize, nation: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn send_to_nation_managers(this: u32, news: u32, nation: u32) -> u32 {
     let _texts = news_texts_posting(news); // CM_TEXTO_NOTICIAS
     if news == 0 {
         show_error_at(0xa693ec, 0x209d);
@@ -638,7 +638,7 @@ pub(crate) unsafe extern "thiscall" fn send_to_nation_managers(this: usize, news
 /// (`.nation()`); the first refused delivery (0) stops it. Returns 0. Null news (`news.cpp 8418`) or nation (`8426`): the
 /// error box and 0.
 /// Original: `News::send_to_nation_club_managers` (0x786520, news.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn send_to_nation_club_managers(this: usize, news: usize, nation: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn send_to_nation_club_managers(this: u32, news: u32, nation: u32) -> u32 {
     let _texts = news_texts_posting(news); // CM_TEXTO_NOTICIAS
     if news == 0 {
         show_error_at(0xa693ec, 0x20e2);
@@ -649,7 +649,7 @@ pub(crate) unsafe extern "thiscall" fn send_to_nation_club_managers(this: usize,
         return 0;
     }
     write_u8(news + news_item::REACH, 2); // the nation’s reach
-    for i in 0..0x10usize {
+    for i in 0..0x10u32 {
         let p = Staff(read_usize(G_STAFF_TABLE).wrapping_add(read_usize(G_STAFF_COUNT).wrapping_sub(0x10).wrapping_add(i).wrapping_mul(staff::SIZE)));
         if p.classification() != 1 {
             continue;
@@ -667,12 +667,12 @@ pub(crate) unsafe extern "thiscall" fn send_to_nation_club_managers(this: usize,
 
 /// Returns the scout of a search if it still checks out (type 4, index ≥ 0, names/date match), else None (the original
 /// shows a box).
-pub(crate) unsafe fn check_search_scout(this: usize) -> Option<usize> {
+pub(crate) unsafe fn check_search_scout(this: u32) -> Option<u32> {
     let i = read_usize(this + player_search_fields::SCOUT_ID) as i32;
     if read_u8(this + player_search_fields::LIST_TYPE) != 4 || i <= -1 {
         return None;
     }
-    let p = read_usize(G_STAFF_TABLE).wrapping_add((i as usize).wrapping_mul(staff::SIZE));
+    let p = read_usize(G_STAFF_TABLE).wrapping_add((i as u32).wrapping_mul(staff::SIZE));
     if exe::database_staff_matches_names(p, read_usize(this + player_search_fields::SCOUT_NAME_REF) as u32, read_usize(this + player_search_fields::SCOUT_NAME_REF + 4) as u32, read_usize(this + player_search_fields::SCOUT_NAME_REF + 8) as u32, this + player_search_fields::SCOUT_NAME_REF + 0x10) == 0 || p == 0 {
         return None;
     }
@@ -680,17 +680,17 @@ pub(crate) unsafe fn check_search_scout(this: usize) -> Option<usize> {
 }
 
 /// Human manager's 12-byte inbox entry: [news+8] + 12 × (id - staff count + 16); None when negative.
-pub(crate) unsafe fn manager_inbox_entry(news: usize, manager: usize) -> Option<usize> {
+pub(crate) unsafe fn manager_inbox_entry(news: u32, manager: u32) -> Option<u32> {
     let i = read_i32(manager).wrapping_sub(read_i32(G_STAFF_COUNT)).wrapping_add(0x10);
     if i < 0 {
         return None;
     }
-    Some(read_usize(news + 8).wrapping_add((i as usize).wrapping_mul(12)))
+    Some(read_usize(news + 8).wrapping_add((i as u32).wrapping_mul(12)))
 }
 
 /// News item k of the inbox starting at inicio: [news] + 0xdf × (inicio + k).
-pub(crate) unsafe fn inbox_news_item(news: usize, start: i32, k: i32) -> usize {
-    read_usize(news).wrapping_add((start.wrapping_add(k) as usize).wrapping_mul(0xdf))
+pub(crate) unsafe fn inbox_news_item(news: u32, start: i32, k: i32) -> u32 {
+    read_usize(news).wrapping_add((start.wrapping_add(k) as u32).wrapping_mul(0xdf))
 }
 
 /// Counts the unread news in a human manager's inbox, in total or for one category.
@@ -700,7 +700,7 @@ pub(crate) unsafe fn inbox_news_item(news: usize, start: i32, k: i32) -> usize {
 /// (`exe::newsitem_get_category`) not yet read (`news_item::READ` = 0). Null manager (`news.cpp 8974`) or a negative
 /// index (`8985`): the error box and 0.
 /// Original: `News::count_unread` (0x786fe0, news.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn count_unread(news: usize, manager: usize, category: u32) -> i32 {
+pub(crate) unsafe extern "thiscall" fn count_unread(news: u32, manager: u32, category: u32) -> i32 {
     if manager == 0 {
         show_error_at(0xa693ec, 0x230e);
         return 0;
@@ -734,7 +734,7 @@ pub(crate) unsafe extern "thiscall" fn count_unread(news: usize, manager: usize,
 }
 
 /// Where `set_item_slot` writes: Err on its error-box cases, Ok(None) for an empty inbox, Ok(Some(item)) when found.
-pub(crate) unsafe fn set_slot_target(news: usize, manager: usize, id: u32, slot: i32, copy: usize) -> Result<Option<usize>, ()> {
+pub(crate) unsafe fn set_slot_target(news: u32, manager: u32, id: u32, slot: i32, copy: u32) -> Result<Option<u32>, ()> {
     if manager == 0 || id == 0 || !(0..0x32).contains(&slot) {
         return Err(());
     }
@@ -760,7 +760,7 @@ pub(crate) unsafe fn set_slot_target(news: usize, manager: usize, id: u32, slot:
 /// (`news.cpp`): null manager (`8881`), id 0 (`8889`), slot outside 0..49 (`8897`), copy of another item (`8912`); after
 /// the copy is written, a negative manager index (`8924`) or the item not in the inbox (`8951`).
 /// Original: `News::set_item_slot` (0x786d30, news.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn set_item_slot(news: usize, manager: usize, id: u32, slot: i32, value: u32, copy: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn set_item_slot(news: u32, manager: u32, id: u32, slot: i32, value: u32, copy: u32) -> u32 {
     let failed = |row: u32| {
         show_error_at(0xa693ec, row);
         0
@@ -778,7 +778,7 @@ pub(crate) unsafe extern "thiscall" fn set_item_slot(news: usize, manager: usize
         if read_u32(copy + news_item::ID) != id {
             return failed(0x22d0);
         }
-        write_u32(copy + 5 + 4 * slot as usize, value);
+        write_u32(copy + 5 + 4 * slot as u32, value);
     }
     let Some(entry) = manager_inbox_entry(news, manager) else {
         return failed(0x22dc);
@@ -789,7 +789,7 @@ pub(crate) unsafe extern "thiscall" fn set_item_slot(news: usize, manager: usize
     }
     match (0..100).map(|k| inbox_news_item(news, start, k)).find(|&n| read_u32(n + news_item::ID) == id) {
         Some(n) => {
-            write_u32(n + 5 + 4 * slot as usize, value); // mark in the box
+            write_u32(n + 5 + 4 * slot as u32, value); // mark in the box
             1
         }
         None => failed(0x22f7),
@@ -798,7 +798,7 @@ pub(crate) unsafe extern "thiscall" fn set_item_slot(news: usize, manager: usize
 
 /// whether a human manager runs the club, ignoring holidays
 /// Original: `news_club_has_human_manager` (0x7875e0, news.cpp, stdcall).
-pub(crate) unsafe extern "stdcall" fn news_club_has_human_manager(club: usize) -> u32 {
+pub(crate) unsafe extern "stdcall" fn news_club_has_human_manager(club: u32) -> u32 {
     if club == 0 {
         return 0;
     }
@@ -820,7 +820,7 @@ pub(crate) unsafe extern "stdcall" fn news_club_has_human_manager(club: usize) -
 /// news item (+0, −1 none), the 100 news items of 0xdf bytes from it ([this]) with `news_item::ID` = 0 and
 /// `news_item::READ` = 1. No manager or a negative index: the error box (lines 0x24c1 and 0x24cc).
 /// Original: `News::clear_inbox` (0x787630, news.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn clear_inbox(this: usize, manager: usize) {
+pub(crate) unsafe extern "thiscall" fn clear_inbox(this: u32, manager: u32) {
     if manager == 0 {
         show_error_at(0xa693ec, 0x24c1);
         return;
@@ -830,9 +830,9 @@ pub(crate) unsafe extern "thiscall" fn clear_inbox(this: usize, manager: usize) 
         show_error_at(0xa693ec, 0x24cc);
         return;
     }
-    let caixa = (read_i32(this + news_fields::HUMAN_INBOXES) as u32).wrapping_add((h as u32).wrapping_mul(12)) as usize;
-    for o in [0x39usize, 0x24] {
-        let c = read_i32(manager + o) as usize;
+    let caixa = (read_i32(this + news_fields::HUMAN_INBOXES) as u32).wrapping_add((h as u32).wrapping_mul(12)) as u32;
+    for o in [0x39u32, 0x24] {
+        let c = read_i32(manager + o) as u32;
         if c != 0 {
             exe::news_auto_respond_all(this, manager, c);
         }
@@ -843,7 +843,7 @@ pub(crate) unsafe extern "thiscall" fn clear_inbox(this: usize, manager: usize) 
     if first != -1 {
         covered!("clear_inbox");
         for k in 0..0x64u32 {
-            let n = (read_i32(this) as u32).wrapping_add(k.wrapping_add(read_i32(caixa) as u32).wrapping_mul(0xdf)) as usize;
+            let n = (read_i32(this) as u32).wrapping_add(k.wrapping_add(read_i32(caixa) as u32).wrapping_mul(0xdf)) as u32;
             write_i32(n + news_item::ID, 0);
             write_i32(n + news_item::READ, 1);
         }
@@ -858,15 +858,15 @@ pub(crate) unsafe extern "thiscall" fn clear_inbox(this: usize, manager: usize) 
 /// index), and the cause (stack residue or a difference in the copy) was not isolated; since the test criterion changed
 /// and the list was emptied, the copy runs again
 /// Original: `NewsItem::NewsItem` (0x77bbe0, news.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_news_item(this: usize, kind: u32, importante: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_news_item(this: u32, kind: u32, importante: u32) -> u32 {
     exe::date_date_54a110(this + news_item::DATE);
-    write_usize(this, kind as usize);
+    write_usize(this, kind as u32);
     write_u8(this + news_item::IMPORTANT, importante as u8);
     for k in 0..50 {
         write_usize(this + news_item::DATA + 4 * k, 0);
     }
     let mut temporary = [0u32; 2];
-    exe::date_operator_3d(this + news_item::DATE, temporary.as_mut_ptr() as usize, G_CURRENT_DATE);
+    exe::date_operator_3d(this + news_item::DATE, temporary.as_mut_ptr() as u32, G_CURRENT_DATE);
     write_u8(this + news_item::DAY_SLICE, read_u8(G_CURRENT_DAY_SLICE));
     write_usize(this + news_item::ID, 0);
     write_usize(this + news_item::READ, 0);
@@ -883,7 +883,7 @@ pub(crate) unsafe extern "thiscall" fn construct_news_item(this: usize, kind: u3
 /// item. Returns the vector (0 if none; `*count` untouched). No manager or a manager of the machine: the "Error" box
 /// and 0.
 /// Original: `News::get_inbox_items` (0x786960, news.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn get_inbox_items(this: usize, manager: usize, count: *mut i32, category: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn get_inbox_items(this: u32, manager: u32, count: *mut i32, category: u32) -> u32 {
     if manager == 0 {
         show_error_at(0xa693ec, 0x21fa);
         return 0;
@@ -893,17 +893,17 @@ pub(crate) unsafe extern "thiscall" fn get_inbox_items(this: usize, manager: usi
         show_error_at(0xa693ec, 0x2205);
         return 0;
     }
-    let e = read_usize(this + news_fields::HUMAN_INBOXES) + idx as usize * 12;
+    let e = read_usize(this + news_fields::HUMAN_INBOXES) + idx as u32 * 12;
     if read_i32(e) == -1 {
         return 0;
     }
-    let mut array = 0usize;
+    let mut array = 0u32;
     let mut k = read_i32(e + 4) - 1;
     loop {
         if k < read_i32(e) {
             k = read_i32(e) + 0x63;
         }
-        let slot = read_usize(this).wrapping_add((k as usize).wrapping_mul(MEDIA_NEWS_ITEM_SIZE));
+        let slot = read_usize(this).wrapping_add((k as u32).wrapping_mul(MEDIA_NEWS_ITEM_SIZE));
         if read_usize(slot + news_item::ID) == 0 {
             return array;
         }
@@ -918,7 +918,7 @@ pub(crate) unsafe extern "thiscall" fn get_inbox_items(this: usize, manager: usi
             }
             let n = *count;
             *count = n + 1;
-            exe::newsitem_operator_3d(array.wrapping_add((n as usize).wrapping_mul(MEDIA_NEWS_ITEM_SIZE)), read_usize(this).wrapping_add((k as usize).wrapping_mul(MEDIA_NEWS_ITEM_SIZE)));
+            exe::newsitem_operator_3d(array.wrapping_add((n as u32).wrapping_mul(MEDIA_NEWS_ITEM_SIZE)), read_usize(this).wrapping_add((k as u32).wrapping_mul(MEDIA_NEWS_ITEM_SIZE)));
         }
         k -= 1;
         if k == read_i32(e + 4) - 1 {
@@ -933,7 +933,7 @@ pub(crate) unsafe extern "thiscall" fn get_inbox_items(this: usize, manager: usi
 /// 4000.. → 5, 5000.. → 1, 6000..0x1790 → 6. Anything else: the error box (`news.cpp 7755`) and 0. Returns the whole
 /// eax like the original (the type with al replaced).
 /// Original: `NewsItem::get_category` (0x785670, news.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn get_category(news: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn get_category(news: u32) -> u32 {
     let t = read_i32(news);
     let c = match t {
         1..=999 => 2,
@@ -954,22 +954,22 @@ pub(crate) unsafe extern "thiscall" fn get_category(news: usize) -> u32 {
 
 /// the value of one of the 50 news item slots; outside 0..49, the error box (`news.cpp 7797`) and 0
 /// Original: `NewsItem::get_slot` (0x785830, news.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn get_slot(news: usize, slot: i8) -> u32 {
+pub(crate) unsafe extern "thiscall" fn get_slot(news: u32, slot: i8) -> u32 {
     if !(0..0x32).contains(&slot) {
         show_error_at(0xa693ec, 0x1e75);
         return 0;
     }
-    read_u32(news + 5 + slot as usize * 4)
+    read_u32(news + 5 + slot as u32 * 4)
 }
 
 /// stores news field 0..49; outside it, the error box (`news.cpp 7773`) and 0
 /// Original: `set_news_field` (0x785790, news.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn set_news_field(t: usize, k: i8, value: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn set_news_field(t: u32, k: i8, value: u32) -> u32 {
     if !(0..0x32).contains(&k) {
         show_error_at(0xa693ec, 0x1e5d);
         return 0;
     }
-    write_u32(t + 5 + 4 * k as usize, value);
+    write_u32(t + 5 + 4 * k as u32, value);
     1
 }
 
@@ -980,9 +980,9 @@ pub(crate) unsafe extern "thiscall" fn set_news_field(t: usize, k: i8, value: u3
 /// (dwords, in order), the date at `news_item::DATE`, `news_item::DAY_SLICE` (byte), `news_item::ID` and
 /// `news_item::READ` (dwords) and `news_item::REACH` (byte). Returns `this`.
 /// Original: `NewsItem::operator=` (0x786010, news.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn news_operator(this: usize, source: usize) -> usize {
-    let d = |o: usize| write_u32(this + o, read_u32(source + o));
-    let b = |o: usize| write_u8(this + o, read_u8(source + o));
+pub(crate) unsafe extern "thiscall" fn news_operator(this: u32, source: u32) -> u32 {
+    let d = |o: u32| write_u32(this + o, read_u32(source + o));
+    let b = |o: u32| write_u8(this + o, read_u8(source + o));
     d(0);
     b(4);
     for k in 0..50 {
@@ -1008,7 +1008,7 @@ pub(crate) unsafe extern "thiscall" fn news_operator(this: usize, source: usize)
 /// record; category 1: the follow-up news). Types 27, 28, 31 and 35 call their writers with other arguments (see the
 /// code). An unknown type gives the error box of line 0x1226 and 0.
 /// Original: `NewsItem::write_text` (0x77bc80, news.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn newsitem_write_text(news: usize, manager: usize, out: usize, body: u32, flag: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn newsitem_write_text(news: u32, manager: u32, out: u32, body: u32, flag: u32) -> u32 {
     NEWS_LAST_PIECE = "";
     if manager == 0 {
         news_error_box(0x9f);
@@ -1018,37 +1018,37 @@ pub(crate) unsafe extern "thiscall" fn newsitem_write_text(news: usize, manager:
         news_error_box(0xa7);
         return 0;
     }
-    let clear: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(FN_TEXT_CLEAR); // Text::clear
+    let clear: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(FN_TEXT_CLEAR as usize); // Text::clear
     clear(out);
     let cat = exe::newsitem_get_category(news);
     let ty = read_u32(news);
-    let three = |f: usize, this: usize| {
-        let w: unsafe extern "thiscall" fn(usize, usize, u32, usize) -> u32 = core::mem::transmute(f);
+    let three = |f: u32, this: u32| {
+        let w: unsafe extern "thiscall" fn(u32, u32, u32, u32) -> u32 = core::mem::transmute(f as usize);
         w(this, news, body, out);
     };
     if cat == 2 {
         match ty {
             0x1b => {
                 // the club record news: (this, f5, f9, news, out, body)
-                let w: unsafe extern "thiscall" fn(usize, u32, u32, usize, usize, u32) -> u32 = core::mem::transmute(FN_AWARD_MANAGER_WRITE_AWARD_NEWS);
+                let w: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32) -> u32 = core::mem::transmute(FN_AWARD_MANAGER_WRITE_AWARD_NEWS as usize);
                 w(read_usize(0xad9c60), read_u32(news + 5), read_u32(news + 9), news, out, body);
                 return 1;
             }
             0x1c => {
-                let w: unsafe extern "thiscall" fn(usize, usize, usize, u32) -> u32 = core::mem::transmute(FN_AWARD_MANAGER_WRITE_SHORTLIST_NEWS);
+                let w: unsafe extern "thiscall" fn(u32, u32, u32, u32) -> u32 = core::mem::transmute(FN_AWARD_MANAGER_WRITE_SHORTLIST_NEWS as usize);
                 w(read_usize(0xad9c60), news, out, body);
                 return 1;
             }
             0x1f => {
-                three(0x48eb00, read_usize(read_usize(0xadadfc).wrapping_add((read_u32(news + 9) as usize).wrapping_mul(4))));
+                three(0x48eb00, read_usize(read_usize(0xadadfc).wrapping_add((read_u32(news + 9) as u32).wrapping_mul(4))));
                 return 1;
             }
             0x23 => {
-                three(0x48ee40, read_usize(read_usize(0xadadfc).wrapping_add((read_u32(news + 5) as usize).wrapping_mul(4))));
+                three(0x48ee40, read_usize(read_usize(0xadadfc).wrapping_add((read_u32(news + 5) as u32).wrapping_mul(4))));
                 return 1;
             }
             0x1a => {
-                let coach = read_usize(read_usize(0xadadfc).wrapping_add((read_u32(news + 5) as usize).wrapping_mul(4)));
+                let coach = read_usize(read_usize(0xadadfc).wrapping_add((read_u32(news + 5) as u32).wrapping_mul(4)));
                 if coach == 0 {
                     return 0;
                 }
@@ -1092,7 +1092,7 @@ pub(crate) unsafe extern "thiscall" fn newsitem_write_text(news: usize, manager:
             NewsWriter::Global(g, f) => three(f, read_usize(g)),
             NewsWriter::Object(o, f) => three(f, o),
             NewsWriter::Plain(f) => {
-                let w: unsafe extern "C" fn(usize, u32, usize) -> u32 = core::mem::transmute(f);
+                let w: unsafe extern "C" fn(u32, u32, u32) -> u32 = core::mem::transmute(f as usize);
                 w(news, body, out);
             }
         }
@@ -1106,8 +1106,8 @@ pub(crate) unsafe extern "thiscall" fn newsitem_write_text(news: usize, manager:
 /// (`compare_text_writer`: the text, the links and the random generator), and the return values. Without a manager or
 /// `out` (the error box) only the original runs. The player praise (category 4, type 0xbdd) may differ by "{}" marks
 /// alone when its great player's job gender was the original's unset stack byte (`compare_text_writer_tolerant`).
-pub(crate) unsafe extern "thiscall" fn compare_newsitem_write_text(news: usize, manager: usize, out: usize, body: u32, flag: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, u32, u32) -> u32>(IDX_NEWSITEM_WRITE_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_newsitem_write_text(news: u32, manager: u32, out: u32, body: u32, flag: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32) -> u32>(IDX_NEWSITEM_WRITE_TEXT as u32);
     if manager == 0 || out == 0 {
         return o(news, manager, out, body, flag);
     }
@@ -1145,7 +1145,7 @@ pub(crate) unsafe extern "thiscall" fn compare_newsitem_write_text(news: usize, 
 /// cup draw (0x27) with every fixture made get their answer slot set, and the transfer step (0xfa4) without a button
 /// gets its offer slot set to −1 (`set_item_slot`).
 /// Original: `NewsItem::get_action_button` (0x782b70, news.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn get_action_button(news: usize, manager: usize, label: usize, size: u32, handler: *mut u32) -> u8 {
+pub(crate) unsafe extern "thiscall" fn get_action_button(news: u32, manager: u32, label: u32, size: u32, handler: *mut u32) -> u8 {
     if manager == 0 {
         show_error_at(0xa693ec, 0x123b);
         return 0;
@@ -1189,21 +1189,21 @@ pub(crate) unsafe extern "thiscall" fn get_action_button(news: usize, manager: u
 /// lookup global, the item and the news storage that `set_item_slot` writes); a divergence names the piece (the
 /// item's category). The error boxes (no manager, label or handler, a type outside the categories) run the original
 /// only.
-pub(crate) unsafe extern "thiscall" fn compare_get_action_button(news: usize, manager: usize, label: usize, size: u32, handler: *mut u32) -> u8 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, u32, *mut u32) -> u8>(IDX_GET_ACTION_BUTTON);
+pub(crate) unsafe extern "thiscall" fn compare_get_action_button(news: u32, manager: u32, label: u32, size: u32, handler: *mut u32) -> u8 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, *mut u32) -> u8>(IDX_GET_ACTION_BUTTON as u32);
     let kind = read_i32(news);
     if manager == 0 || label == 0 || (size as i32) < 0x33 || handler.is_null() || !(1..=0x1790).contains(&kind) {
         return o(news, manager, label, size, handler);
     }
     let store = read_usize(G_NEWS);
     let mut regions = vec![
-        (label, (size as usize).min(0x7d0)),
-        (handler as usize, 4usize),
+        (label, (size as u32).min(0x7d0)),
+        (handler as u32, 4u32),
         (G_CONTRACT_LOOKUP_RESULT, 4),
         (news, NEWS_NEWS_ITEM_SIZE),
     ];
     if store != 0 && read_usize(store) != 0 {
-        regions.push((read_usize(store), read_i32(store + news_fields::SLOT_COUNT).max(0) as usize * NEWS_NEWS_ITEM_SIZE));
+        regions.push((read_usize(store), read_i32(store + news_fields::SLOT_COUNT).max(0) as u32 * NEWS_NEWS_ITEM_SIZE));
     }
     let (r, n, same, _, _) = crate::comparison::side_by_side(&regions,
         || o(news, manager, label, size, handler),
@@ -1219,7 +1219,7 @@ pub(crate) unsafe extern "thiscall" fn compare_get_action_button(news: usize, ma
 pub(crate) unsafe fn news_error_box(line: u32) {
     let (mut name, mut ext) = ([0u8; 0x100], [0u8; 0x100]);
     exe::crt_strtok(0xa693ec, 0, 0, name.as_mut_ptr(), ext.as_mut_ptr());
-    let version: unsafe extern "C" fn(*mut u8, *mut u8, u32) -> usize = core::mem::transmute(FN_UTILS_GET_VERSION_STRING);
+    let version: unsafe extern "C" fn(*mut u8, *mut u8, u32) -> u32 = core::mem::transmute(FN_UTILS_GET_VERSION_STRING as usize);
     let v = version(name.as_mut_ptr(), ext.as_mut_ptr(), line);
     news_sprintf()(0xae24d0, 0x9870e8, v, name.as_ptr(), ext.as_ptr(), line); // "v%s %s.%s %d"
     exe::gui_show_message_box(0x9870e0, 0xae24d0, 0); // "Error"
@@ -1237,7 +1237,7 @@ pub(crate) unsafe fn news_error_box(line: u32) {
 /// (0x7d5), the competition on the label (0x7d0), and with a clash its two clubs' short names and its competition's.
 /// Headline 0xa69184 with the clubs' short names and short genders and their links.
 /// Original: part of `NewsItem::write_text` (0x77bfeb..0x77c46a).
-pub(crate) unsafe fn news_match_rearranged(news: usize, body: u32, out: usize) -> u32 {
+pub(crate) unsafe fn news_match_rearranged(news: u32, body: u32, out: u32) -> u32 {
     NEWS_LAST_PIECE = "match_rearranged";
     let f = news_format();
     let (c1, c2) = (news_club(read_u32(news + 5)), news_club(read_u32(news + 9)));
@@ -1253,7 +1253,7 @@ pub(crate) unsafe fn news_match_rearranged(news: usize, body: u32, out: usize) -
     let comp = news_comp(read_u32(news + news_item::DATA + 0x8));
     let (stage, round) = (read_u16(news + news_item::DATA + 0xc) as u32, read_u16(news + news_item::DATA + 0x10) as u32);
     let mut label = [0u8; 0xc8];
-    let lb = label.as_mut_ptr() as usize;
+    let lb = label.as_mut_ptr() as u32;
     exe::comp_util_format_comp_stage_round_label(comp, stage, round, 2, label.as_mut_ptr(), 0xc8);
     if news_streq(lb, 0x9db958) {
         label[0] = b'f'; // "Friendly"
@@ -1263,11 +1263,11 @@ pub(crate) unsafe fn news_match_rearranged(news: usize, body: u32, out: usize) -
     let lg = exe::comp_util_get_label_gender(comp as u32, stage, round, 2) as i8 as i32;
     let (mut d1, mut d2) = ([0u8; 8], [0u8; 8]);
     let (mut s1, mut s2) = ([0u8; 0xc8], [0u8; 0xc8]);
-    news_date(d1.as_mut_ptr() as usize, read_u16(news + news_item::DATA + 0x14), read_u16(news + news_item::DATA + 0x18));
-    exe::date_get_long_date_string_no_year(d1.as_ptr() as usize, s1.as_mut_ptr() as usize, 0xc8, 0xff);
-    news_date(d2.as_mut_ptr() as usize, read_u16(news + news_item::DATA + 0x30), read_u16(news + news_item::DATA + 0x34));
-    exe::date_get_long_date_string_no_year(d2.as_ptr() as usize, s2.as_mut_ptr() as usize, 0xc8, 0xff);
-    let (s1, s2) = (s1.as_ptr() as usize, s2.as_ptr() as usize);
+    news_date(d1.as_mut_ptr() as u32, read_u16(news + news_item::DATA + 0x14), read_u16(news + news_item::DATA + 0x18));
+    exe::date_get_long_date_string_no_year(d1.as_ptr() as u32, s1.as_mut_ptr() as u32, 0xc8, 0xff);
+    news_date(d2.as_mut_ptr() as u32, read_u16(news + news_item::DATA + 0x30), read_u16(news + news_item::DATA + 0x34));
+    exe::date_get_long_date_string_no_year(d2.as_ptr() as u32, s2.as_mut_ptr() as u32, 0xc8, 0xff);
+    let (s1, s2) = (s1.as_ptr() as u32, s2.as_ptr() as u32);
     let clash = read_i32(news + news_item::DATA + 0x1c);
     let (g1, g2) = (news_g(c1 + club::GENDER_NAME), news_g(c2 + club::GENDER_NAME));
     if clash != -1 {
@@ -1305,7 +1305,7 @@ pub(crate) unsafe fn news_match_rearranged(news: usize, body: u32, out: usize) -
 /// gender (`exe::date_get_time_of_day_name`, `exe::date_get_time_of_day_gender`); the same day and time: 0xa68fc0.
 /// Links: the two clubs' names (0x7d5) and the competition on the label (0x7d0). Headline 0xa68f7c with the short names.
 /// Original: part of `NewsItem::write_text` (0x77c473..0x77c846).
-pub(crate) unsafe fn news_match_televised(news: usize, body: u32, out: usize) -> u32 {
+pub(crate) unsafe fn news_match_televised(news: u32, body: u32, out: u32) -> u32 {
     NEWS_LAST_PIECE = "match_televised";
     let f = news_format();
     let (c1, c2) = (news_club(read_u32(news + 5)), news_club(read_u32(news + 9)));
@@ -1321,7 +1321,7 @@ pub(crate) unsafe fn news_match_televised(news: usize, body: u32, out: usize) ->
     let comp = news_comp(read_u32(news + news_item::DATA + 0x8));
     let (stage, round) = (read_u16(news + news_item::DATA + 0xc) as u32, read_u16(news + news_item::DATA + 0x10) as u32);
     let mut label = [0u8; 0xc8];
-    let lb = label.as_mut_ptr() as usize;
+    let lb = label.as_mut_ptr() as u32;
     exe::comp_util_format_comp_stage_round_label(comp, stage, round, 2, label.as_mut_ptr(), 0xc8);
     if news_streq(lb, 0x9db958) {
         label[0] = b'f';
@@ -1335,9 +1335,9 @@ pub(crate) unsafe fn news_match_televised(news: usize, body: u32, out: usize) ->
         covered!("gra_1 match televised new day");
         let mut d = [0u8; 8];
         let mut s = [0u8; 0xc8];
-        news_date(d.as_mut_ptr() as usize, read_u16(news + news_item::DATA + 0x20), read_u16(news + news_item::DATA + 0x24));
-        exe::date_get_long_date_string_no_year(d.as_ptr() as usize, s.as_mut_ptr() as usize, 0xc8, 0xff);
-        f(NEWS_TEXT_BUFFER, 0xa690f0, g1, g1, g2, g2, lg, lg, 0x64, c1 + club::NAME, c2 + club::NAME, lb, s.as_ptr() as usize);
+        news_date(d.as_mut_ptr() as u32, read_u16(news + news_item::DATA + 0x20), read_u16(news + news_item::DATA + 0x24));
+        exe::date_get_long_date_string_no_year(d.as_ptr() as u32, s.as_mut_ptr() as u32, 0xc8, 0xff);
+        f(NEWS_TEXT_BUFFER, 0xa690f0, g1, g1, g2, g2, lg, lg, 0x64, c1 + club::NAME, c2 + club::NAME, lb, s.as_ptr() as u32);
         news_set(out, NEWS_TEXT_BUFFER);
     } else {
         if old_time != new_time {
@@ -1364,7 +1364,7 @@ pub(crate) unsafe fn news_match_televised(news: usize, body: u32, out: usize) ->
 /// the joint bid: four), with the genders, the names, the year and the competition's name; the competition's link
 /// (0x7d0). Headline 0xa68de0 with the year and the competition's short name.
 /// Original: part of `NewsItem::write_text` (0x77c84f..0x77cb6c).
-pub(crate) unsafe fn news_host_bids(news: usize, body: u32, out: usize) -> u32 {
+pub(crate) unsafe fn news_host_bids(news: u32, body: u32, out: u32) -> u32 {
     NEWS_LAST_PIECE = "host_bids";
     let f = news_format();
     let comp = news_comp(read_u32(news + 5));
@@ -1414,7 +1414,7 @@ pub(crate) unsafe fn news_host_bids(news: usize, body: u32, out: usize) -> u32 {
 /// competition's name, the text, and each host's link (0x7d5, to its national team); without a host no text; then
 /// the competition's link (0x7d0). Headline 0xa68ccc with the year and the competition's short name.
 /// Original: part of `NewsItem::write_text` (0x77cb75..0x77cd8e).
-pub(crate) unsafe fn news_host_chosen(news: usize, body: u32, out: usize) -> u32 {
+pub(crate) unsafe fn news_host_chosen(news: u32, body: u32, out: u32) -> u32 {
     NEWS_LAST_PIECE = "host_chosen";
     let f = news_format();
     let comp = news_comp(read_u32(news + 5));
@@ -1429,7 +1429,7 @@ pub(crate) unsafe fn news_host_chosen(news: usize, body: u32, out: usize) -> u32
     covered!("gra_1 host chosen body");
     let (h, co) = (read_i32(news + news_item::DATA + 0x8), read_i32(news + news_item::DATA + 0xc));
     let gc = news_g(comp + competition::GENDER_NAME);
-    let team_link = |nat: usize| news_link(out, nat + 4, 0x7d5, exe::database_get_national_team(nat));
+    let team_link = |nat: u32| news_link(out, nat + 4, 0x7d5, exe::database_get_national_team(nat));
     if h > -1 {
         let a = Nation(news_nation(h as u32));
         if co > -1 {
@@ -1463,21 +1463,21 @@ pub(crate) unsafe fn news_host_chosen(news: usize, body: u32, out: usize) -> u32
 /// when it returns nonzero, otherwise joined with what it left in the second). Links: the two clubs' short names
 /// (0x7d5). Headline 0xa689d4 with the short names and their links.
 /// Original: part of `NewsItem::write_text` (0x77cd97..0x77d2e7).
-pub(crate) unsafe fn news_friendly_proposal(news: usize, body: u32, out: usize) -> u32 {
+pub(crate) unsafe fn news_friendly_proposal(news: u32, body: u32, out: u32) -> u32 {
     NEWS_LAST_PIECE = "friendly_proposal";
     let f = news_format();
     let sprintf = news_sprintf();
     let (mut d, mut d2, mut tmp) = ([0u8; 8], [0u8; 8], [0u8; 8]);
-    let dp = d.as_mut_ptr() as usize;
+    let dp = d.as_mut_ptr() as u32;
     exe::date_date_54a110(dp);
     let host = read_u32(news + news_item::DATA + 0x8);
     let (w1, w2) = (read_u16(news + news_item::DATA + 0xc), read_u16(news + news_item::DATA + 0x10));
     let (i1, i2) = (read_u32(news + 5), read_u32(news + 9));
     let answer = read_u8(news + news_item::DATA + 0x14);
-    news_date(d2.as_mut_ptr() as usize, w1, w2);
-    exe::date_operator_3d(dp, tmp.as_mut_ptr() as usize, d2.as_ptr() as usize);
+    news_date(d2.as_mut_ptr() as u32, w1, w2);
+    exe::date_operator_3d(dp, tmp.as_mut_ptr() as u32, d2.as_ptr() as u32);
     let (c1, c2) = (news_club(i1), news_club(i2));
-    let sg = |c: usize| news_g(c + club::SHORT_GENDER_NAME);
+    let sg = |c: u32| news_g(c + club::SHORT_GENDER_NAME);
     if body == 0 {
         f(NEWS_TEXT_BUFFER, 0xa689d4, sg(c1), sg(c1), sg(c2), sg(c2), c1 + club::SHORT_NAME, c2 + club::SHORT_NAME);
         news_set(out, NEWS_TEXT_BUFFER);
@@ -1487,7 +1487,7 @@ pub(crate) unsafe fn news_friendly_proposal(news: usize, body: u32, out: usize) 
     }
     covered!("gra_1 friendly proposal body");
     let (mut first, mut second, mut stadium_name, mut date_text) = ([0u8; 0x400], [0u8; 0x190], [0u8; 0x12c], [0u8; 0x194]);
-    let (p1, p2, ps, pd) = (first.as_mut_ptr() as usize, second.as_mut_ptr() as usize, stadium_name.as_mut_ptr() as usize, date_text.as_mut_ptr() as usize);
+    let (p1, p2, ps, pd) = (first.as_mut_ptr() as u32, second.as_mut_ptr() as u32, stadium_name.as_mut_ptr() as u32, date_text.as_mut_ptr() as u32);
     let m = exe::friendly_find_friendly_match(read_usize(0xae2c74), dp, news_club(host));
     exe::date_get_long_date_string(dp, pd, 0x64, 0xff);
     let offer = i1 == host;
@@ -1536,11 +1536,11 @@ pub(crate) unsafe fn news_friendly_proposal(news: usize, body: u32, out: usize) 
 /// Links: the first and second clubs' names (0x7d5). Headline: accepted 0xa68880 or rejected 0xa68844 with the
 /// answering club's short name, and its link.
 /// Original: part of `NewsItem::write_text` (0x77d2f0..0x77d4f3).
-pub(crate) unsafe fn news_friendly_answered(news: usize, body: u32, out: usize) -> u32 {
+pub(crate) unsafe fn news_friendly_answered(news: u32, body: u32, out: u32) -> u32 {
     NEWS_LAST_PIECE = "friendly_answered";
     let f = news_format();
     let mut d = [0u8; 8];
-    let dp = d.as_mut_ptr() as usize;
+    let dp = d.as_mut_ptr() as u32;
     let (i1, i2, offering) = (read_u32(news + 5), read_u32(news + 9), read_u32(news + news_item::DATA + 0x8));
     let answer = read_u8(news + news_item::DATA + 0x14);
     let answering = Club(news_club(if offering == i1 { i2 } else { i1 }));
@@ -1562,7 +1562,7 @@ pub(crate) unsafe fn news_friendly_answered(news: usize, body: u32, out: usize) 
     }
     covered!("gra_1 friendly answered body");
     let mut s = [0u8; 0x194];
-    let sp = s.as_mut_ptr() as usize;
+    let sp = s.as_mut_ptr() as u32;
     exe::date_get_long_date_string(dp, sp, 0x64, 0xff);
     let o = Club(news_club(offering));
     let (ga, go) = (news_g(answering.addr() + club::GENDER_NAME), news_g(o.addr() + club::GENDER_NAME));
@@ -1587,18 +1587,18 @@ pub(crate) unsafe fn news_friendly_answered(news: usize, body: u32, out: usize) 
 /// Body 0xa6878c with the clubs' short genders and short names and the date's long text; headline 0xa68734 with the
 /// short names. Links: the two clubs' short names (0x7d5).
 /// Original: part of `NewsItem::write_text` (0x77d4fc..0x77d625).
-pub(crate) unsafe fn news_friendly_cancelled(news: usize, body: u32, out: usize) -> u32 {
+pub(crate) unsafe fn news_friendly_cancelled(news: u32, body: u32, out: u32) -> u32 {
     NEWS_LAST_PIECE = "friendly_cancelled";
     let f = news_format();
     let mut d = [0u8; 8];
-    let dp = d.as_mut_ptr() as usize;
+    let dp = d.as_mut_ptr() as u32;
     let (c1, c2) = (news_club(read_u32(news + 5)), news_club(read_u32(news + 9)));
     news_assigned_date(dp, read_u16(news + news_item::DATA + 0x8), read_u16(news + news_item::DATA + 0xc));
     let (g1, g2) = (news_g(c1 + club::SHORT_GENDER_NAME), news_g(c2 + club::SHORT_GENDER_NAME));
     if body != 0 {
         covered!("gra_1 friendly cancelled body");
         let mut s = [0u8; 0x194];
-        let sp = s.as_mut_ptr() as usize;
+        let sp = s.as_mut_ptr() as u32;
         exe::date_get_long_date_string(dp, sp, 0x64, 0xff);
         f(NEWS_TEXT_BUFFER, 0xa6878c, g1, g1, g2, g2, 0x64, c1 + club::SHORT_NAME, c2 + club::SHORT_NAME, sp);
     } else {
@@ -1625,16 +1625,16 @@ pub(crate) unsafe fn news_friendly_cancelled(news: usize, body: u32, out: usize)
 /// Defect of the original: without the tournament, an answer other than 2, 3 or 4 joins the first paragraph with a
 /// buffer never written (stack leftovers); the copy joins it with an empty text.
 /// Original: part of `NewsItem::write_text` (0x77d62e..0x77da1a).
-pub(crate) unsafe fn news_tournament_invitation(news: usize, body: u32, out: usize) -> u32 {
+pub(crate) unsafe fn news_tournament_invitation(news: u32, body: u32, out: u32) -> u32 {
     NEWS_LAST_PIECE = "tournament_invitation";
     let f = news_format();
     let sprintf = news_sprintf();
     let mut d = [0u8; 8];
-    let dp = d.as_mut_ptr() as usize;
+    let dp = d.as_mut_ptr() as u32;
     let (c1, c2) = (news_club(read_u32(news + 5)), news_club(read_u32(news + 9)));
     let index = read_u8(news + news_item::DATA + 0x8);
     let answer = read_u8(news + news_item::DATA + 0xc);
-    let sg = |c: usize| news_g(c + club::SHORT_GENDER_NAME);
+    let sg = |c: u32| news_g(c + club::SHORT_GENDER_NAME);
     if body == 0 {
         exe::date_date_54a110(dp);
         f(NEWS_TEXT_BUFFER, 0xa6854c, sg(c1), sg(c1), c1 + club::SHORT_NAME);
@@ -1646,7 +1646,7 @@ pub(crate) unsafe fn news_tournament_invitation(news: usize, body: u32, out: usi
     news_assigned_date(dp, read_u16(news + news_item::DATA + 0x14), read_u16(news + news_item::DATA + 0x18));
     let tour = exe::friendly_get_tournament(read_usize(0xae2c74), index as u32, dp);
     let (mut first, mut second, mut date_text) = ([0u8; 0x400], [0u8; 0x190], [0u8; 0x194]);
-    let (p1, p2, pd) = (first.as_mut_ptr() as usize, second.as_mut_ptr() as usize, date_text.as_mut_ptr() as usize);
+    let (p1, p2, pd) = (first.as_mut_ptr() as u32, second.as_mut_ptr() as u32, date_text.as_mut_ptr() as u32);
     let joined;
     if tour != 0 {
         exe::date_get_long_date_string(tour + 4, pd, 0x64, 0xff);
@@ -1706,11 +1706,11 @@ pub(crate) unsafe fn news_tournament_invitation(news: usize, body: u32, out: usi
 /// the tournament (0x7d1); without it 0xa68328 or 0xa68284 and the two clubs' links. Any other answer leaves the buffer
 /// as it was. Headline: accepted 0xa6823c or rejected 0xa681f4 with the invited club's short name, and its link.
 /// Original: part of `NewsItem::write_text` (0x77da23..0x77dd7d).
-pub(crate) unsafe fn news_tournament_answered(news: usize, body: u32, out: usize) -> u32 {
+pub(crate) unsafe fn news_tournament_answered(news: u32, body: u32, out: u32) -> u32 {
     NEWS_LAST_PIECE = "tournament_answered";
     let f = news_format();
     let mut d = [0u8; 8];
-    let dp = d.as_mut_ptr() as usize;
+    let dp = d.as_mut_ptr() as u32;
     let (c1, c2) = (news_club(read_u32(news + 5)), news_club(read_u32(news + 9)));
     let answer = read_u8(news + news_item::DATA + 0x10);
     let index = read_u8(news + news_item::DATA + 0x14);
@@ -1733,7 +1733,7 @@ pub(crate) unsafe fn news_tournament_answered(news: usize, body: u32, out: usize
     covered!("gra_1 tournament answered body");
     let tour = exe::friendly_get_tournament(read_usize(0xae2c74), index as u32, dp);
     let mut s = [0u8; 0x194];
-    let sp = s.as_mut_ptr() as usize;
+    let sp = s.as_mut_ptr() as u32;
     exe::date_get_date_string_no_weekday(dp, sp, 0x64, 0xff);
     let (g1, g2) = (news_g(c1 + club::GENDER_NAME), news_g(c2 + club::GENDER_NAME));
     if tour != 0 {
@@ -1773,18 +1773,18 @@ pub(crate) unsafe fn news_tournament_answered(news: usize, body: u32, out: usize
 /// Body 0xa68174 with the club's short name and the date's long text; headline 0xa68130 with the short name. Link:
 /// the club's short name (0x7d5).
 /// Original: part of `NewsItem::write_text` (0x77dd86..0x77de79).
-pub(crate) unsafe fn news_tournament_cancelled(news: usize, body: u32, out: usize) -> u32 {
+pub(crate) unsafe fn news_tournament_cancelled(news: u32, body: u32, out: u32) -> u32 {
     NEWS_LAST_PIECE = "tournament_cancelled";
     let f = news_format();
     let mut d = [0u8; 8];
-    let dp = d.as_mut_ptr() as usize;
+    let dp = d.as_mut_ptr() as u32;
     let c = Club(news_club(read_u32(news + 5)));
     news_assigned_date(dp, read_u16(news + 9), read_u16(news + news_item::DATA + 0x8));
     let g = news_g(c.addr() + club::SHORT_GENDER_NAME);
     if body != 0 {
         covered!("gra_1 tournament cancelled body");
         let mut s = [0u8; 0x194];
-        let sp = s.as_mut_ptr() as usize;
+        let sp = s.as_mut_ptr() as u32;
         exe::date_get_long_date_string(dp, sp, 0x64, 0xff);
         f(NEWS_TEXT_BUFFER, 0xa68174, g, g, 0x64, c.addr() + club::SHORT_NAME, sp);
     } else {
@@ -1800,16 +1800,16 @@ pub(crate) unsafe fn news_tournament_cancelled(news: usize, body: u32, out: usiz
 /// otherwise the coach's virtual text writer (slot +0x48 of its table: the club, the byte +0x11, the byte +0xd, the
 /// word, 0, 0, the dword, 0, `body`, `out`) and 1.
 /// Original: part of `NewsItem::write_text` (0x77de82..0x77df0b).
-pub(crate) unsafe fn news_comp_report(news: usize, body: u32, out: usize) -> u32 {
+pub(crate) unsafe fn news_comp_report(news: u32, body: u32, out: u32) -> u32 {
     NEWS_LAST_PIECE = "comp_report";
-    let coach = read_usize(read_usize(0xadadfc).wrapping_add((read_u32(news + 9) as usize).wrapping_mul(4)));
+    let coach = read_usize(read_usize(0xadadfc).wrapping_add((read_u32(news + 9) as u32).wrapping_mul(4)));
     if coach == 0 {
         news_error_box(0x61f);
         return 0;
     }
     covered!("gra_1 comp report");
-    let w: unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32, u32, u32, u32, u32, usize) -> u32 =
-        core::mem::transmute(read_usize(read_usize(coach) + 0x48));
+    let w: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32 =
+        core::mem::transmute((read_usize(read_usize(coach) + 0x48)) as usize);
     w(coach, read_u32(news + 5), read_u8(news + news_item::DATA + 0xc) as u32, read_u8(news + news_item::DATA + 0x8) as u32, read_u16(news + news_item::DATA + 0x10) as u32, 0, 0,
       read_u32(news + news_item::DATA + 0x14), 0, body, out);
     1
@@ -1827,16 +1827,16 @@ pub(crate) unsafe fn news_comp_report(news: usize, body: u32, out: usize) -> u32
 /// then 0xa67f68 with the club's short name, the three games and the three dates; links: the competition's short name
 /// (0x7d0), the club's and the three opponents' short names (0x7d5).
 /// Original: part of `NewsItem::write_text` (0x77df14..0x77e2e2).
-pub(crate) unsafe fn news_fixture_list(news: usize, body: u32, out: usize) -> u32 {
+pub(crate) unsafe fn news_fixture_list(news: u32, body: u32, out: u32) -> u32 {
     NEWS_LAST_PIECE = "fixture_list";
     let f = news_format();
     let comp = news_comp(read_u32(news + 5));
     let year = read_u16(news + news_item::DATA + 0x8) as i32;
     let nation = exe::key_nation_index_of_comp(comp) as i8 as i32;
     let mut season = [0u8; 0xc8];
-    let sp = season.as_mut_ptr() as usize;
+    let sp = season.as_mut_ptr() as u32;
     let gs = news_g(comp + competition::SHORT_GENDER_NAME);
-    if read_u32((0xb63d77usize).wrapping_add((nation as usize).wrapping_mul(0x48))) != 0 {
+    if read_u32((0xb63d77u32).wrapping_add((nation as u32).wrapping_mul(0x48))) != 0 {
         f(sp, 0xa680e0, gs, gs, year, (year + 1) % 100, comp + competition::SHORT_NAME);
     } else {
         f(sp, 0xa680a4, gs, gs, year, comp + competition::SHORT_NAME);
@@ -1849,26 +1849,26 @@ pub(crate) unsafe fn news_fixture_list(news: usize, body: u32, out: usize) -> u3
     }
     covered!("gra_1 fixture list body");
     let mut d = [0u8; 8];
-    let dp = d.as_mut_ptr() as usize;
+    let dp = d.as_mut_ptr() as u32;
     exe::date_date_54a110(dp);
     let c = news_club(read_u32(news + 9));
     let (mut games, mut dates) = ([0u8; 0x3d * 3], [0u8; 0x32 * 3]);
-    let (gp, dtp) = (games.as_mut_ptr() as usize, dates.as_mut_ptr() as usize);
-    let mut opp = [0usize; 3];
+    let (gp, dtp) = (games.as_mut_ptr() as u32, dates.as_mut_ptr() as u32);
+    let mut opp = [0u32; 3];
     for k in 0..3 {
         let base = news + news_item::DATA + 0xc + 16 * k;
         let (w1, w2) = (read_u16(base), read_u16(base + 4));
         let o = news_club(read_u32(base + 8));
         let home = read_u16(base + 0xc) != 0;
-        opp[k] = o;
+        opp[k as usize] = o;
         let g = news_g(o + club::SHORT_GENDER_NAME);
         f(gp + 0x3d * k, if home { 0xa68078 } else { 0xa6804c }, g, g, o + club::SHORT_NAME);
         let (mut d2, mut tmp) = ([0u8; 8], [0u8; 8]);
-        news_date(d2.as_mut_ptr() as usize, w1, w2);
-        exe::date_operator_3d(dp, tmp.as_mut_ptr() as usize, d2.as_ptr() as usize);
+        news_date(d2.as_mut_ptr() as u32, w1, w2);
+        exe::date_operator_3d(dp, tmp.as_mut_ptr() as u32, d2.as_ptr() as u32);
         exe::date_get_long_date_string(dp, dtp + 0x32 * k, 0x32, 0xff);
     }
-    let sg = |x: usize| news_g(x + club::SHORT_GENDER_NAME);
+    let sg = |x: u32| news_g(x + club::SHORT_GENDER_NAME);
     f(NEWS_TEXT_BUFFER, 0xa67f68, sg(c), sg(c), sg(opp[0]), sg(opp[1]), sg(opp[2]), 0x64, 0x64, 0x64, c + club::SHORT_NAME, gp,
       gp + 0x3d, gp + 0x7a, dtp, dtp + 0x32, dtp + 0x64);
     news_set(out, NEWS_TEXT_BUFFER);
@@ -1886,21 +1886,21 @@ pub(crate) unsafe fn news_fixture_list(news: usize, body: u32, out: usize) -> u3
 /// text writer (slot +0x48: the club, the byte +0xd, the fixture's dwords +0x42 and +0x32, the fixture, the word of
 /// the slot after the fixture, the dword +0x15, the byte +0x11, `body`, `out`) and 1.
 /// Original: part of `NewsItem::write_text` (0x77e2eb..0x77e37d).
-pub(crate) unsafe fn news_comp_match_report(news: usize, body: u32, out: usize) -> u32 {
+pub(crate) unsafe fn news_comp_match_report(news: u32, body: u32, out: u32) -> u32 {
     NEWS_LAST_PIECE = "comp_match_report";
     let (b1, b2, d, c) = (read_u8(news + news_item::DATA + 0x8), read_u8(news + news_item::DATA + 0xc), read_u32(news + news_item::DATA + 0x10), read_u32(news + 5));
     let mut fixture = [0u8; 0xc8];
-    let fp = Fixture(fixture.as_mut_ptr() as usize);
+    let fp = Fixture(fixture.as_mut_ptr() as u32);
     let mut k: u8 = 5;
     exe::comp_util_read_fixture_from_news_slots(news, fp, &mut k);
-    let coach = read_usize(read_usize(0xadadfc).wrapping_add((read_u32(news + 9) as usize).wrapping_mul(4)));
+    let coach = read_usize(read_usize(0xadadfc).wrapping_add((read_u32(news + 9) as u32).wrapping_mul(4)));
     if coach == 0 {
         return 0;
     }
     covered!("gra_1 comp match report");
-    let slot = read_u16(news.wrapping_add(5).wrapping_add((k as i8 as isize as usize).wrapping_mul(4))) as u32;
-    let w: unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, usize, u32, u32, u32, u32, usize) -> u32 =
-        core::mem::transmute(read_usize(read_usize(coach) + 0x48));
+    let slot = read_u16(news.wrapping_add(5).wrapping_add((k as i8 as i32 as u32).wrapping_mul(4))) as u32;
+    let w: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32 =
+        core::mem::transmute((read_usize(read_usize(coach) + 0x48)) as usize);
     w(coach, c, b1 as u32, read_u32(fp.addr() + fixture::STAGE_INDEX), read_u32(fp.addr() + fixture::ROUND_PREFIX), fp.addr(), slot, d, b2 as u32, body, out);
     1
 }
@@ -1912,7 +1912,7 @@ pub(crate) unsafe fn news_comp_match_report(news: usize, body: u32, out: usize) 
 /// 0xa67bfc, 0xa67b64, 0xa67acc), with the club's and the competition's genders and names; links: the club's name
 /// (0x7d5) and the competition's (0x7d0). Headline (both) 0xa67d30 with the club's short name, and its link.
 /// Original: part of `NewsItem::write_text` (0x77e386..0x77e56f).
-pub(crate) unsafe fn news_playoff_place(news: usize, body: u32, out: usize, quarters: bool) -> u32 {
+pub(crate) unsafe fn news_playoff_place(news: u32, body: u32, out: u32, quarters: bool) -> u32 {
     NEWS_LAST_PIECE = if quarters { "playoff_place_quarter" } else { "playoff_place_third" };
     let f = news_format();
     let c = Club(news_club(read_u32(news + 5)));
@@ -1957,7 +1957,7 @@ pub(crate) unsafe fn news_playoff_place(news: usize, body: u32, out: usize, quar
 /// nation's name to its national team (0x7d5, `exe::database_get_national_team`). Headline 0xa67a00 with the nation's
 /// short name, and its link.
 /// Original: part of `NewsItem::write_text` (0x77e578..0x77e6f4).
-pub(crate) unsafe fn news_leagues_reshuffled(news: usize, body: u32, out: usize) -> u32 {
+pub(crate) unsafe fn news_leagues_reshuffled(news: u32, body: u32, out: u32) -> u32 {
     NEWS_LAST_PIECE = "leagues_reshuffled";
     let f = news_format();
     let c = Club(news_club(read_u32(news + 5)));
@@ -1997,14 +1997,14 @@ pub(crate) unsafe fn news_leagues_reshuffled(news: usize, body: u32, out: usize)
 /// game) with the date's long text; without the stadium 0xa677f8 or 0xa677a8 with the date. Headline 0xa6776c with the
 /// round's label (form 3), and its link.
 /// Original: part of `NewsItem::write_text` (0x77e6fd..0x77ed30).
-pub(crate) unsafe fn news_cup_draw(news: usize, body: u32, out: usize) -> u32 {
+pub(crate) unsafe fn news_cup_draw(news: u32, body: u32, out: u32) -> u32 {
     NEWS_LAST_PIECE = "cup_draw";
     let f = news_format();
     let sprintf = news_sprintf();
     let comp = news_comp(read_u32(news + 5));
     let (stage, round) = (read_u16(news + 9), read_u16(news + news_item::DATA + 0x8));
     let mut label = [0u8; 0xc8];
-    let lb = label.as_ptr() as usize;
+    let lb = label.as_ptr() as u32;
     if body == 0 {
         let lg = news_round_label(comp, stage, round, 3, &mut label);
         f(NEWS_TEXT_BUFFER, 0xa6776c, lg, lg, lb);
@@ -2017,7 +2017,7 @@ pub(crate) unsafe fn news_cup_draw(news: usize, body: u32, out: usize) -> u32 {
     let two_legs = read_u32(news + news_item::DATA + 0x14) != 0;
     let stadium = read_i32(news + news_item::DATA + 0x18);
     let mut d = [0u8; 8];
-    let dp = d.as_mut_ptr() as usize;
+    let dp = d.as_mut_ptr() as u32;
     news_date(dp, read_u16(news + news_item::DATA + 0x1c), read_u16(news + news_item::DATA + 0x20));
     let lg = news_round_label(comp, stage, round, 2, &mut label);
     let (ga, gb) = (news_g(drawn + club::SHORT_GENDER_NAME), news_g(opponent + club::SHORT_GENDER_NAME));
@@ -2027,15 +2027,15 @@ pub(crate) unsafe fn news_cup_draw(news: usize, body: u32, out: usize) -> u32 {
     news_link(out, opponent + club::SHORT_NAME, 0x7d5, opponent);
     news_link(out, lb, 0x7d0, comp);
     let mut s = [0u8; 0xc8];
-    let sp = s.as_mut_ptr() as usize;
+    let sp = s.as_mut_ptr() as u32;
     exe::date_get_long_date_string(dp, sp, 0x64, 0xff);
     if stadium != -1 {
         covered!("gra_1 cup draw stadium");
         let pair = if exe::langlib_get_language() == 0 || exe::langlib_get_language() == 1 { 0x98f6ac } else { 0x9a3d8c };
-        let st = read_usize(G_STADIUM_TABLE).wrapping_add((stadium as usize).wrapping_mul(stadium::SIZE));
+        let st = read_usize(G_STADIUM_TABLE).wrapping_add((stadium as u32).wrapping_mul(stadium::SIZE));
         let city = read_usize(st + stadium::CITY);
         let mut place = [0u8; 0x138];
-        let pp = place.as_mut_ptr() as usize;
+        let pp = place.as_mut_ptr() as u32;
         if city != 0 {
             if !news_streq(st + stadium::NAME, city + 4) && !news_streq(st + stadium::NAME, 0xa67950) {
                 sprintf(pp, pair, st + stadium::NAME, city + 4); // "%s (%s)" or "%s, %s"
@@ -2070,7 +2070,7 @@ pub(crate) unsafe fn news_cup_draw(news: usize, body: u32, out: usize) -> u32 {
 /// Defect of the original: with fewer than 2 other clubs the list buffer is never written (stack leftovers go into
 /// the text); the copy uses an empty list.
 /// Original: part of `NewsItem::write_text` (0x77f3ed..0x77fd91).
-pub(crate) unsafe fn news_group_draw(news: usize, body: u32, out: usize) -> u32 {
+pub(crate) unsafe fn news_group_draw(news: u32, body: u32, out: u32) -> u32 {
     NEWS_LAST_PIECE = "group_draw";
     let f = news_format();
     let ci = read_u32(news + 5);
@@ -2097,7 +2097,7 @@ pub(crate) unsafe fn news_group_draw(news: usize, body: u32, out: usize) -> u32 
     covered!("gra_1 group draw body");
     let c = Club(news_club(read_u32(news + news_item::DATA + 0x8)));
     let mut d = [0u8; 8];
-    let dp = d.as_mut_ptr() as usize;
+    let dp = d.as_mut_ptr() as u32;
     news_date(dp, read_u16(news + news_item::DATA + 0xc), read_u16(news + news_item::DATA + 0x10));
     let mut n = read_u8(news + news_item::DATA + 0x14) as i8;
     if n > 8 {
@@ -2108,14 +2108,14 @@ pub(crate) unsafe fn news_group_draw(news: usize, body: u32, out: usize) -> u32 
     let mut ids = [0u32; 10];
     let mut k = 0i8;
     while k < n && k < 10 {
-        ids[k as usize] = read_u32(news + news_item::DATA + 0x18 + 4 * k as usize);
+        ids[k as u32 as usize] = read_u32(news + news_item::DATA + 0x18 + 4 * k as u32);
         k += 1;
     }
     let mut list = [0u8; 0x190];
-    let lp = list.as_mut_ptr() as usize;
-    let cl: [usize; 8] = core::array::from_fn(|i| news_club(ids[i]));
-    let sg = |i: usize| news_g(cl[i] + club::SHORT_GENDER_NAME);
-    let sn = |i: usize| cl[i] + club::SHORT_NAME;
+    let lp = list.as_mut_ptr() as u32;
+    let cl: [u32; 8] = core::array::from_fn(|i| news_club(ids[i]));
+    let sg = |i: u32| news_g(cl[i as usize] + club::SHORT_GENDER_NAME);
+    let sn = |i: u32| cl[i as usize] + club::SHORT_NAME;
     match n {
         2 => {
             f(lp, 0xa673cc, sg(0), sg(0), sg(1), sg(1), sn(0), sn(1));
@@ -2144,7 +2144,7 @@ pub(crate) unsafe fn news_group_draw(news: usize, body: u32, out: usize) -> u32 
         _ => {}
     }
     let mut stage_name = [0u8; 0xc8];
-    let sp = stage_name.as_mut_ptr() as usize;
+    let sp = stage_name.as_mut_ptr() as u32;
     exe::comp_util_get_stage_name(sp as *mut u8, 0x64, stage as u32, 0);
     let (gc, gk) = (news_g(c.addr() + club::SHORT_GENDER_NAME), news_g(comp + competition::SHORT_GENDER_NAME));
     f(NEWS_TEXT_BUFFER, 0xa66e6c, gc, gc, 0x64, gk, gk, c.addr() + club::SHORT_NAME, sp, comp + competition::SHORT_NAME, lp);
@@ -2152,15 +2152,15 @@ pub(crate) unsafe fn news_group_draw(news: usize, body: u32, out: usize) -> u32 
     if read_u16(dp + 2) != 0 {
         covered!("gra_1 group draw start date");
         let mut s = [0u8; 0xc8];
-        exe::date_get_long_date_string(dp, s.as_mut_ptr() as usize, 0x64, 0xff);
-        f(NEWS_TEXT_BUFFER, 0xa66e20, 0x64, s.as_ptr() as usize);
+        exe::date_get_long_date_string(dp, s.as_mut_ptr() as u32, 0x64, 0xff);
+        f(NEWS_TEXT_BUFFER, 0xa66e20, 0x64, s.as_ptr() as u32);
         exe::text_append_string(out, NEWS_TEXT_BUFFER);
     }
     news_link(out, c.addr() + club::SHORT_NAME, 0x7d5, c.addr());
     news_link(out, comp + competition::SHORT_NAME, 0x7d0, comp);
-    news_link(out, sp, 0x7e5, ((((stage as u32) & 0x7ff) | (ci << 11)) << 11) as usize);
-    for i in 0..n.max(0) as usize {
-        let x = Club(news_club(ids[i]));
+    news_link(out, sp, 0x7e5, ((((stage as u32) & 0x7ff) | (ci << 11)) << 11) as u32);
+    for i in 0..n.max(0) as u32 {
+        let x = Club(news_club(ids[i as usize]));
         news_link(out, x.addr() + club::SHORT_NAME, 0x7d5, x.addr());
     }
     1
@@ -2174,7 +2174,7 @@ pub(crate) unsafe fn news_group_draw(news: usize, body: u32, out: usize) -> u32 
 /// links: the club's short name (0x7d5) and the cup's name (0x7d0). Headline 0xa66b80 with the cup's short name, and
 /// its link.
 /// Original: part of `NewsItem::write_text` (0x77fd9a..0x77feb5).
-pub(crate) unsafe fn news_intertoto_invitation(news: usize, body: u32, out: usize) -> u32 {
+pub(crate) unsafe fn news_intertoto_invitation(news: u32, body: u32, out: u32) -> u32 {
     NEWS_LAST_PIECE = "intertoto_invitation";
     let f = news_format();
     let comp = news_comp(read_u32(KEY_CLUB_COMP_INTER_TOTO_CUP));
@@ -2204,7 +2204,7 @@ pub(crate) unsafe fn news_intertoto_invitation(news: usize, body: u32, out: usiz
 /// Body 0xa66af0 with the club's short name and the Intertoto Cup's name; headline 0xa66aa8 with both short names.
 /// Links: the club's short name (0x7d5) and the cup's name or short name (0x7d0).
 /// Original: part of `NewsItem::write_text` (0x77febe..0x77ffb6).
-pub(crate) unsafe fn news_intertoto_chosen(news: usize, body: u32, out: usize) -> u32 {
+pub(crate) unsafe fn news_intertoto_chosen(news: u32, body: u32, out: u32) -> u32 {
     NEWS_LAST_PIECE = "intertoto_chosen";
     let f = news_format();
     let comp = news_comp(read_u32(KEY_CLUB_COMP_INTER_TOTO_CUP));
@@ -2233,7 +2233,7 @@ pub(crate) unsafe fn news_intertoto_chosen(news: usize, body: u32, out: usize) -
 /// appended; links: the club (0x7d5) and the two competitions (0x7d0). Headline 0xa668f4 with the club's short name, and
 /// its link.
 /// Original: part of `NewsItem::write_text` (0x780039..0x7801e9).
-pub(crate) unsafe fn news_world_club_bye(news: usize, body: u32, out: usize) -> u32 {
+pub(crate) unsafe fn news_world_club_bye(news: u32, body: u32, out: u32) -> u32 {
     NEWS_LAST_PIECE = "world_club_bye";
     let f = news_format();
     let c = Club(news_club(read_u32(NEWS_KEY_CLUB_WORLD_CLUB_BYE)));
@@ -2273,13 +2273,13 @@ pub(crate) unsafe fn news_world_club_bye(news: usize, body: u32, out: usize) -> 
 /// label; links: the clubs +0x11 and +0x19, +0x15 and +0x1d when set (0x7d5), the competition on the label (0x7d0).
 /// Headline 0xa6776c with the round's label (form 3), and its link.
 /// Original: part of `NewsItem::write_text` (0x77ed39..0x77f20c).
-pub(crate) unsafe fn news_cup_draw_open(news: usize, body: u32, out: usize) -> u32 {
+pub(crate) unsafe fn news_cup_draw_open(news: u32, body: u32, out: u32) -> u32 {
     NEWS_LAST_PIECE = "cup_draw_open";
     let f = news_format();
     let comp = news_comp(read_u32(news + 5));
     let (stage, round) = (read_u16(news + 9), read_u16(news + news_item::DATA + 0x8));
     let mut label = [0u8; 0xc8];
-    let lb = label.as_ptr() as usize;
+    let lb = label.as_ptr() as u32;
     if body == 0 {
         let lg = news_round_label(comp, stage, round, 3, &mut label);
         f(NEWS_TEXT_BUFFER, 0xa6776c, lg, lg, lb);
@@ -2290,7 +2290,7 @@ pub(crate) unsafe fn news_cup_draw_open(news: usize, body: u32, out: usize) -> u
     covered!("gra_1 cup draw open body");
     let (a, b, c, d) = (read_u32(news + news_item::DATA + 0xc), read_i32(news + news_item::DATA + 0x10), read_u32(news + news_item::DATA + 0x14), read_i32(news + news_item::DATA + 0x18));
     let lg = news_round_label(comp, stage, round, 2, &mut label);
-    let sg = |x: usize| news_g(x + club::SHORT_GENDER_NAME);
+    let sg = |x: u32| news_g(x + club::SHORT_GENDER_NAME);
     let (ca, cc) = (news_club(a), news_club(c));
     if b != -1 {
         let cb = news_club(b as u32);
@@ -2329,7 +2329,7 @@ pub(crate) unsafe fn news_cup_draw_open(news: usize, body: u32, out: usize) -> u
 /// 0xa674f4 with the label, or the club's 0xa67458 with its short name, and the club's link (0x7d5) in that case; the
 /// competition's link on the label (0x7d0). Headline 0xa67414 with the label (form 2), and its link.
 /// Original: part of `NewsItem::write_text` (0x77f215..0x77f3e4).
-pub(crate) unsafe fn news_cup_draw_today(news: usize, body: u32, out: usize) -> u32 {
+pub(crate) unsafe fn news_cup_draw_today(news: u32, body: u32, out: u32) -> u32 {
     NEWS_LAST_PIECE = "cup_draw_today";
     let f = news_format();
     let comp = news_comp(read_u32(news + 5));
@@ -2337,7 +2337,7 @@ pub(crate) unsafe fn news_cup_draw_today(news: usize, body: u32, out: usize) -> 
     let c = Club(news_club(read_u32(news + news_item::DATA + 0xc)));
     let general = read_u32(news + news_item::DATA + 0x1c) != 0;
     let mut label = [0u8; 0xc8];
-    let lb = label.as_ptr() as usize;
+    let lb = label.as_ptr() as u32;
     let form = if body != 0 { 1 } else { 2 };
     exe::comp_util_format_comp_stage_round_label(comp, stage, round, form, label.as_mut_ptr(), 0xc8);
     let lg = exe::comp_util_get_label_gender(comp as u32, stage, round, form) as i8 as i32;
@@ -2369,11 +2369,11 @@ pub(crate) unsafe fn news_cup_draw_today(news: usize, body: u32, out: usize) -> 
 /// (line 0xb51) and 0. Headline 0xa668cc "New {competition} record" with the competition's short name, and its link
 /// (0x7d0).
 /// Original: part of `NewsItem::write_text` (0x78022b..0x7802cb).
-pub(crate) unsafe fn news_club_record(news: usize, body: u32, out: usize) -> u32 {
+pub(crate) unsafe fn news_club_record(news: u32, body: u32, out: u32) -> u32 {
     NEWS_LAST_PIECE = "comp_record";
     let ci = read_u32(news + 5);
     if body != 0 {
-        let obj = read_usize(read_usize(G_COMP_OBJECT_TABLE).wrapping_add((ci as usize).wrapping_mul(4)));
+        let obj = read_usize(read_usize(G_COMP_OBJECT_TABLE).wrapping_add((ci as u32).wrapping_mul(4)));
         let records = if obj != 0 { read_usize(obj + 8) } else { 0 };
         if records == 0 {
             news_error_box(0xb51);
@@ -2418,18 +2418,18 @@ pub(crate) unsafe fn news_club_record(news: usize, body: u32, out: usize) -> u32
 /// club, treatments 0xa656f4, 0xa65664, 0xa65574, 0xa655ec, 0xa65780 and injuries 0xa654a4; links: the player and his
 /// club.
 /// Original: part of `NewsItem::write_text` (0x7802e7..0x78164b).
-pub(crate) unsafe fn news_match_report(news: usize, body: u32, out: usize) -> u32 {
+pub(crate) unsafe fn news_match_report(news: u32, body: u32, out: u32) -> u32 {
     NEWS_LAST_PIECE = "injury";
     let f = news_format();
     let sprintf = news_sprintf();
     let mut rec = [0u8; 0x20];
-    let rp = rec.as_mut_ptr() as usize;
+    let rp = rec.as_mut_ptr() as u32;
     exe::date_date_54a110(rp);
     let player = read_u32(news + 5);
     let ids = [read_u32(news + 9), read_u32(news + news_item::DATA + 0x8), read_u32(news + news_item::DATA + 0xc)];
     let kind = read_u8(news + news_item::DATA + 0x10);
     let (mut d1, mut d2) = ([0u8; 8], [0u8; 8]);
-    let (d1p, d2p) = (d1.as_mut_ptr() as usize, d2.as_mut_ptr() as usize);
+    let (d1p, d2p) = (d1.as_mut_ptr() as u32, d2.as_mut_ptr() as u32);
     news_date(d1p, read_u16(news + news_item::DATA + 0x14), read_u16(news + news_item::DATA + 0x18));
     let days = read_i32(news + news_item::DATA + 0x1c);
     news_date(d2p, read_u16(news + news_item::DATA + 0x20), read_u16(news + news_item::DATA + 0x24));
@@ -2445,17 +2445,17 @@ pub(crate) unsafe fn news_match_report(news: usize, body: u32, out: usize) -> u3
     label[0] = read_u8(0xad9c64);
     let (ga, gb) = (rec[0x19] as i8, rec[0x1a] as i8);
     let mut score = [0u8; 0xc];
-    let scp = score.as_mut_ptr() as usize;
+    let scp = score.as_mut_ptr() as u32;
     sprintf(scp, 0x98c114, ga.max(gb) as i32, ga.min(gb) as i32); // "%d-%d"
-    let human = Staff(read_usize(G_SCREEN_RECORDS_MANAGER.wrapping_add((read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32 as usize).wrapping_mul(0x300))));
+    let human = Staff(read_usize(G_SCREEN_RECORDS_MANAGER.wrapping_add((read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32 as u32).wrapping_mul(0x300))));
     let job = if !human.is_null() { human.club_job().addr() } else { 0 };
     let mine = if job != 0 { club_i == -1 || club_i == read_i32(job) } else { club_i == -1 };
     let mut name = [0u8; 0x12c];
-    let np = name.as_mut_ptr() as usize;
+    let np = name.as_mut_ptr() as u32;
     let staff = news_staff(player);
     let (mut ill, mut dur) = ([0u8; 0xc8], [0u8; 0xc8]);
-    let (ip, dp) = (ill.as_mut_ptr() as usize, dur.as_mut_ptr() as usize);
-    let duration: unsafe extern "C" fn(i32, usize, u32, u32) -> i32 = core::mem::transmute(FN_FORMAT_DURATION_TEXT);
+    let (ip, dp) = (ill.as_mut_ptr() as u32, dur.as_mut_ptr() as u32);
+    let duration: unsafe extern "C" fn(i32, u32, u32, u32) -> i32 = core::mem::transmute(FN_FORMAT_DURATION_TEXT as usize);
     let category = || exe::injury_get_type_category(read_usize(G_INJURY), kind as i8);
     if body == 0 {
         exe::database_format_name_from_ids(ids[0], ids[1], ids[2], name.as_mut_ptr(), 0x69, 5, player);
@@ -2546,7 +2546,7 @@ pub(crate) unsafe fn news_match_report(news: usize, body: u32, out: usize) -> u3
             covered!("gra_1 injury with the match record");
             let rc = news_comp(read_u32(rp + 8));
             let lg = news_round_label(rc, read_u16(rp + club_match_record::ROUND_PREFIX), read_u16(rp + club_match_record::ROUND_NAME), 1, &mut label);
-            let lb = label.as_ptr() as usize;
+            let lb = label.as_ptr() as u32;
             let wd = news_weekday_name(d1p);
             let gwd = news_weekday_gender(d1p);
             let a = news_injury_gender(kind);
@@ -2573,7 +2573,7 @@ pub(crate) unsafe fn news_match_report(news: usize, body: u32, out: usize) -> u3
         if exe::match_stats_fixture_entry_matches(read_usize(G_MATCH_STATS), fixture as i32, read_i32(rp + club_match_record::CLUB_ID), read_i32(rp + club_match_record::OPPONENT_ID),
             read_u16(rp) as i32, read_u16(rp + 2) as i32) != 0
         {
-            news_link(out, scp, 0x7d3, fixture as usize);
+            news_link(out, scp, 0x7d3, fixture as u32);
         }
         let away = news_club(read_u32(rp + club_match_record::OPPONENT_ID));
         news_link(out, away + club::NAME, 0x7d5, away);
@@ -2591,15 +2591,15 @@ pub(crate) unsafe fn news_match_report(news: usize, body: u32, out: usize) -> u3
 /// and appended as "> " text "\n>\n"; then the message's text (slot 3, `NewsItem::get_slot_string` 0x785a20, 0x7d0) is
 /// appended. The body only appends to `out`.
 /// Original: part of `NewsItem::write_text` (0x78284a..0x782a02).
-pub(crate) unsafe fn news_follow_up(news: usize, manager: usize, out: usize, body: u32, flag: u32) -> u32 {
+pub(crate) unsafe fn news_follow_up(news: u32, manager: u32, out: u32, body: u32, flag: u32) -> u32 {
     NEWS_LAST_PIECE = "manager_message";
     let sender = read_u32(news + 5);
     let private = read_u32(news + 9) != 0;
     let quoted = read_u32(news + news_item::DATA + 0x8);
     if body == 0 {
         let mut name = [0u8; 0xc8];
-        exe::database_format_staff_name(news_staff(sender), name.as_mut_ptr() as usize, 0xc8, 1);
-        news_format()(NEWS_TEXT_BUFFER, if private { 0xa65470 } else { 0xa65448 }, name.as_ptr() as usize);
+        exe::database_format_staff_name(news_staff(sender), name.as_mut_ptr() as u32, 0xc8, 1);
+        news_format()(NEWS_TEXT_BUFFER, if private { 0xa65470 } else { 0xa65448 }, name.as_ptr() as u32);
         news_set(out, NEWS_TEXT_BUFFER);
         return 1;
     }
@@ -2607,19 +2607,19 @@ pub(crate) unsafe fn news_follow_up(news: usize, manager: usize, out: usize, bod
     if quoted != 0 && flag == 0 {
         covered!("gra_1 manager message quote");
         let mut item = [0u8; 0xe0];
-        let ip = item.as_mut_ptr() as usize;
+        let ip = item.as_mut_ptr() as u32;
         exe::date_date_54a110(ip + news_item::DATE);
         let mut tmp = [0u8; 8];
-        exe::date_operator_3d(ip + news_item::DATE, tmp.as_mut_ptr() as usize, 0xae2c90usize);
+        exe::date_operator_3d(ip + news_item::DATE, tmp.as_mut_ptr() as u32, 0xae2c90u32);
         write_u8(ip + news_item::DAY_SLICE, read_u8(0xae2c88));
-        let mut text = [0usize; 2];
-        let tp = text.as_mut_ptr() as usize;
-        exe::new_text((tp) as usize as *mut usize, (0) as u32 as usize);
+        let mut text = [0u32; 2];
+        let tp = text.as_mut_ptr() as u32;
+        exe::new_text((tp) as u32 as *mut u32, (0) as u32 as u32);
         if exe::news_find_item_by_id(read_usize(0xb7431c), 0, quoted, ip) != 0 {
-            exe::newsitem_write_text(ip, manager, (tp) as usize as *mut usize, 1, 1);
-            exe::text_append_string(out, 0xa654a0usize); // "> "
+            exe::newsitem_write_text(ip, manager, (tp) as u32 as *mut u32, 1, 1);
+            exe::text_append_string(out, 0xa654a0u32); // "> "
             exe::text_append_string(out, text[0]);
-            exe::text_append_string(out, 0xa6549cusize); // "\n>\n"
+            exe::text_append_string(out, 0xa6549cu32); // "\n>\n"
         }
         exe::drop_text(text.as_mut_ptr());
     }
@@ -2630,8 +2630,8 @@ pub(crate) unsafe fn news_follow_up(news: usize, manager: usize, out: usize, bod
 
 /// Writes the button label (the game's `langlib_sprintf`, so the text goes through the language file) and the screen
 /// handler, and returns `r`.
-pub(crate) unsafe fn set_action_button(label: usize, handler: *mut u32, text: usize, screen: u32, r: u8) -> u8 {
-    let sprintf: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+pub(crate) unsafe fn set_action_button(label: u32, handler: *mut u32, text: u32, screen: u32, r: u8) -> u8 {
+    let sprintf: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     sprintf(label, text);
     *handler = screen;
     r
@@ -2654,9 +2654,9 @@ pub(crate) fn action_button_piece(kind: i32) -> &'static str {
 /// (byte) other than 5, slot 2 (byte) other than 0 and 6 and slot 5 (byte) 0: the "Ultimatum" label (the
 /// `<%s - COMMENT (Issue ultimatum to board)>` template 0xa69454 with the text at 0xad9c64), handler 0x9064a0, 1.
 /// Anything else: `None`, and the routine goes on to the other categories (which a board item does not match).
-pub(crate) unsafe fn board_button(news: usize, label: usize, handler: *mut u32) -> Option<u8> {
+pub(crate) unsafe fn board_button(news: u32, label: u32, handler: *mut u32) -> Option<u8> {
     covered!("nma_8 board button");
-    let s = |k: usize| action_slot(news, k);
+    let s = |k: u32| action_slot(news, k);
     match read_i32(news) {
         0x1774 => {
             if read_u8(s(1)) == 0 { // nma8: the board request needs a reply
@@ -2666,8 +2666,8 @@ pub(crate) unsafe fn board_button(news: usize, label: usize, handler: *mut u32) 
         0x1786 => {
             let (a, b, c) = (read_u8(s(1)), read_u8(s(2)), read_u8(s(5)));
             if a != 5 && b != 0 && b != 6 && c == 0 {
-                let sprintf: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
-                sprintf(label, 0xa69454usize, 0xad9c64usize); // "Ultimatum<%s - COMMENT (Issue ultimatum to board)>"
+                let sprintf: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
+                sprintf(label, 0xa69454u32, 0xad9c64u32); // "Ultimatum<%s - COMMENT (Issue ultimatum to board)>"
                 *handler = 0x9064a0;
                 return Some(1);
             }
@@ -2707,10 +2707,10 @@ pub(crate) unsafe fn board_button(news: usize, label: usize, handler: *mut u32) 
 /// - 0x1c, the award nominations: the award (slot 0) and its item (slot 1) in the `G_AWARD_MANAGER` tables with a
 ///   nominee list (+0x1f) whose +4 word is not 0: "Nominations", 0x416cb0, 1.
 /// - anything else: 0.
-pub(crate) unsafe fn general_button(news: usize, manager: usize, label: usize, handler: *mut u32) -> u8 {
+pub(crate) unsafe fn general_button(news: u32, manager: u32, label: u32, handler: *mut u32) -> u8 {
     covered!("nma_8 general button");
-    let s = |k: usize| action_slot(news, k);
-    let slot = |k: usize| read_u32(s(k));
+    let s = |k: u32| action_slot(news, k);
+    let slot = |k: u32| read_u32(s(k));
     let me = Staff(manager);
     match read_i32(news) {
         6 => {
@@ -2720,15 +2720,15 @@ pub(crate) unsafe fn general_button(news: usize, manager: usize, label: usize, h
             if state == 3 || state == 4 { // nma8: the friendly invitation is closed
                 return 0;
             }
-            let mine = if c == a { club_at(b as isize) } else { club_at(a as isize) };
+            let mine = if c == a { club_at(b as i32) } else { club_at(a as i32) };
             if me.club_job() != mine && me.national_job() != mine {
                 return 0;
             }
             let mut date = [0u8; 8];
-            exe::new_date(date.as_mut_ptr() as usize, day as u32, year as u32);
+            exe::new_date(date.as_mut_ptr() as u32, day as u32, year as u32);
             let friendly = read_usize(G_FRIENDLY);
-            let found = exe::friendly_find_friendly_match(friendly, date.as_mut_ptr() as usize, club_at(c as isize));
-            if friendly_check_match_invitation(friendly, club_at(a as isize).addr(), club_at(b as isize).addr(), mine.addr(), day as u32, year as u32, found, 0, 0) == 0 {
+            let found = exe::friendly_find_friendly_match(friendly, date.as_mut_ptr() as u32, club_at(c as i32));
+            if friendly_check_match_invitation(friendly, club_at(a as i32).addr(), club_at(b as i32).addr(), mine.addr(), day as u32, year as u32, found, 0, 0) == 0 {
                 return 0;
             }
             respond_button(label, handler, 0x4740c0)
@@ -2736,15 +2736,15 @@ pub(crate) unsafe fn general_button(news: usize, manager: usize, label: usize, h
         9 => {
             let state = read_u8(s(3));
             let index = read_u8(s(2));
-            let club = club_at(slot(1) as i32 as isize);
+            let club = club_at(slot(1) as i32 as i32);
             let (day, year) = (read_u16(s(5)), read_u16(s(6)));
             if state == 3 || state == 4 {
                 return 0;
             }
             let mut date = [0u8; 8];
-            exe::new_date(date.as_mut_ptr() as usize, day as u32, year as u32);
+            exe::new_date(date.as_mut_ptr() as u32, day as u32, year as u32);
             let friendly = read_usize(G_FRIENDLY);
-            let tournament = exe::friendly_get_tournament(friendly, index as u32, date.as_mut_ptr() as usize);
+            let tournament = exe::friendly_get_tournament(friendly, index as u32, date.as_mut_ptr() as u32);
             if friendly_check_tournament_invitation(friendly, club.addr(), tournament, 0, 0) == 0 {
                 return 0;
             }
@@ -2785,7 +2785,7 @@ pub(crate) unsafe fn general_button(news: usize, manager: usize, label: usize, h
                 set_item_slot(read_usize(G_NEWS), manager, read_u32(news + news_item::ID), 7, 1, news);
                 return 0;
             }
-            let club = club_at(slot(4) as i32 as isize);
+            let club = club_at(slot(4) as i32 as i32);
             let k = exe::national_teams_get_squad_slot(club, slot(5));
             if read_person_mark(read_usize(G_NATIONAL_TEAMS), club.nation().addr(), k as i8) == 0 {
                 return 0;
@@ -2799,18 +2799,18 @@ pub(crate) unsafe fn general_button(news: usize, manager: usize, label: usize, h
             if slot(6) != 0 {
                 return 0;
             }
-            let comp = read_usize(read_usize(G_COMP_OBJECT_TABLE).wrapping_add((slot(0) as usize).wrapping_mul(4)));
+            let comp = read_usize(read_usize(G_COMP_OBJECT_TABLE).wrapping_add((slot(0) as u32).wrapping_mul(4)));
             if comp == 0 || (stage as i8 as i32) > read_i32(comp + cup::CURRENT_STAGE) {
                 return 0;
             }
-            let cup = if stage == 0xff { comp } else { read_usize(read_usize(comp + cup::STAGES).wrapping_add((stage as i8 as isize as usize).wrapping_mul(4))) };
+            let cup = if stage == 0xff { comp } else { read_usize(read_usize(comp + cup::STAGES).wrapping_add((stage as i8 as i32 as u32).wrapping_mul(4))) };
             if read_u8(cup + cup::COMP_TYPE) != 1 || read_u16(cup + cup::STAGE_LABEL) != stage_label {
                 return 0;
             }
-            let r = round as i32 as usize;
+            let r = round as i32 as u32;
             if (read_u8(cup + cup::CURRENT_ROUND) as i8 as i16) < round {
                 // the last tie of the round before must have its fixture
-                let ties = read_i16(read_usize(cup + cup::ROUND_TABLE).wrapping_add(r.wrapping_sub(1).wrapping_mul(0x68)) + cup_round::TIES) as i32 as usize;
+                let ties = read_i16(read_usize(cup + cup::ROUND_TABLE).wrapping_add(r.wrapping_sub(1).wrapping_mul(0x68)) + cup_round::TIES) as i32 as u32;
                 let tie_table = read_usize(read_usize(cup + cup::TIE_TABLES).wrapping_add(r.wrapping_sub(1).wrapping_mul(4)));
                 if read_u8(tie_table.wrapping_add(ties.wrapping_sub(1).wrapping_mul(0x35)) + cup_tie::FIXTURE_STATE) != TIE_FIXTURE_CREATED {
                     return 0;
@@ -2820,7 +2820,7 @@ pub(crate) unsafe fn general_button(news: usize, manager: usize, label: usize, h
             if ties > 0 {
                 let tie_table = read_usize(read_usize(cup + cup::TIE_TABLES).wrapping_add(r.wrapping_mul(4)));
                 for k in 0..ties {
-                    if read_u8(tie_table + k as usize * 0x35 + cup_tie::FIXTURE_STATE) != TIE_FIXTURE_CREATED {
+                    if read_u8(tie_table + k as u32 * 0x35 + cup_tie::FIXTURE_STATE) != TIE_FIXTURE_CREATED {
                         return set_action_button(label, handler, 0xa69448, 0x49eac0, 1); // "View Draw"
                     }
                 }
@@ -2836,8 +2836,8 @@ pub(crate) unsafe fn general_button(news: usize, manager: usize, label: usize, h
             respond_button(label, handler, 0x5708f0)
         }
         0x1c => {
-            let award = read_usize(read_usize(read_usize(G_AWARD_MANAGER) + 8).wrapping_add((slot(0) as usize).wrapping_mul(4)));
-            let item = read_usize(read_usize(award + 4).wrapping_add((slot(1) as usize).wrapping_mul(4)));
+            let award = read_usize(read_usize(read_usize(G_AWARD_MANAGER) + 8).wrapping_add((slot(0) as u32).wrapping_mul(4)));
+            let item = read_usize(read_usize(award + 4).wrapping_add((slot(1) as u32).wrapping_mul(4)));
             let nominees = read_usize(item + award_fields::SHORTLIST);
             if nominees == 0 || read_u16(nominees + 4) == 0 {
                 return 0;
@@ -2863,14 +2863,14 @@ pub(crate) unsafe fn general_button(news: usize, manager: usize, label: usize, h
 ///   with the serial of slot 9; without one, slot 10 other than 5; then the contract offer of the person at the club
 ///   (`exe::contract_manager_find_contract_offer`) with `contract_offer::STATE` 3: "Negotiate", 0x4e5770, 2.
 /// - anything else: 0.
-pub(crate) unsafe fn player_button(news: usize, manager: usize, label: usize, handler: *mut u32) -> u8 {
+pub(crate) unsafe fn player_button(news: u32, manager: u32, label: u32, handler: *mut u32) -> u8 {
     covered!("nma_8 player button");
-    let s = |k: usize| action_slot(news, k);
-    let slot = |k: usize| read_u32(s(k));
+    let s = |k: u32| action_slot(news, k);
+    let slot = |k: u32| read_u32(s(k));
     let me = Staff(manager);
-    let managed_by_me = |k: usize| club_at(slot(k) as i32 as isize).manager().addr() == manager;
+    let managed_by_me = |k: u32| club_at(slot(k) as i32 as i32).manager().addr() == manager;
     let own_club_is = |id: u32| !me.club_job().is_null() && read_u32(me.club_job().addr()) == id;
-    let story = |club_slot: usize, flag_slot_addr: usize| {
+    let story = |club_slot: u32, flag_slot_addr: u32| {
         if !managed_by_me(club_slot) || read_u8(flag_slot_addr) != 0 {
             return 0;
         }
@@ -2900,7 +2900,7 @@ pub(crate) unsafe fn player_button(news: usize, manager: usize, label: usize, ha
             // the original's jump table on (story kind - 0x3e), 0..0x20: 0 ends the routine
             const KINDS: [u8; 33] = [0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0];
             let k = (read_u8(s(9)) as i8 as i32).wrapping_sub(0x3e) as u32;
-            if k <= 0x20 && KINDS[k as usize] == 0 {
+            if k <= 0x20 && KINDS[k as u32 as usize] == 0 {
                 return 0;
             }
             story(4, s(10))
@@ -2950,13 +2950,13 @@ pub(crate) unsafe fn player_button(news: usize, manager: usize, label: usize, ha
 /// the club's nation not to be Argentina (`club_nation_is_not_argentina`) and a kind other than 0, 1 and 4, no appeal
 /// made or pending, and the hearing today or the ban still to start (its year above today's, or the same year and a
 /// later day): "Appeal", 0x55e620, 1. Otherwise 0.
-pub(crate) unsafe fn discipline_button(news: usize, manager: usize, label: usize, handler: *mut u32) -> u8 {
+pub(crate) unsafe fn discipline_button(news: u32, manager: u32, label: u32, handler: *mut u32) -> u8 {
     covered!("nma_8 discipline button");
     let kind = read_i32(news);
     if kind != 0x7d3 && kind != 0x7d2 {
         return 0;
     }
-    let s = |k: usize| action_slot(news, k);
+    let s = |k: u32| action_slot(news, k);
     let appealed = read_u8(s(0));
     let (ban_day, ban_year) = (read_u16(s(4)), read_u16(s(5)));
     let (hearing_day, hearing_year) = (read_u16(s(15)), read_u16(s(16)));
@@ -2965,7 +2965,7 @@ pub(crate) unsafe fn discipline_button(news: usize, manager: usize, label: usize
     let mut next = 0x11u8;
     let mut person = [0u8; 0x18];
     exe::read_staff_name_ref_from_news(news, &mut next, person.as_mut_ptr());
-    let id = read_i32(person.as_ptr() as usize + record_holder::STAFF_ID);
+    let id = read_i32(person.as_ptr() as u32 + record_holder::STAFF_ID);
     if id < 0 || id > read_i32(G_STAFF_COUNT) - 1 {
         return 0;
     }
@@ -2973,17 +2973,17 @@ pub(crate) unsafe fn discipline_button(news: usize, manager: usize, label: usize
         next = 0x18;
         let mut game = [0u8; 0x20];
         (exe::read_match_record_from_news(news, &mut next, game.as_mut_ptr()) as u32);
-        let club_index = read_i32(game.as_ptr() as usize + club_match_record::CLUB_ID);
+        let club_index = read_i32(game.as_ptr() as u32 + club_match_record::CLUB_ID);
         if club_index < 0 || club_index > read_i32(G_CLUB_COUNT) - 1 {
             return 0;
         }
-        let comp_index = read_i32(game.as_ptr() as usize + 8);
+        let comp_index = read_i32(game.as_ptr() as u32 + 8);
         if comp_index < 0 || comp_index > read_i32(G_CLUB_COMP_COUNT) - 1 {
             return 0;
         }
-        let comp = read_usize(G_CLUB_COMP_TABLE).wrapping_add((comp_index as usize).wrapping_mul(0x6b));
-        if exe::database_is_national_team(club_at(club_index as isize)) != 0 || read_u32(comp + competition::NATION) == 0
-            || Staff(manager).club_job() != staff_at(id as isize).club_job() {
+        let comp = read_usize(G_CLUB_COMP_TABLE).wrapping_add((comp_index as u32).wrapping_mul(0x6b));
+        if exe::database_is_national_team(club_at(club_index as i32)) != 0 || read_u32(comp + competition::NATION) == 0
+            || Staff(manager).club_job() != staff_at(id as i32).club_job() {
             return 0;
         }
     }
@@ -3031,21 +3031,21 @@ pub(crate) unsafe fn discipline_button(news: usize, manager: usize, label: usize
 ///   serial, no pre-contract, state 1, the flag 0 and the wish 1: "Re-Negotiate", 0x8f1b40, 2.
 /// - 0xfb5: as 0xfa0 without the kind: "Respond", 0x8f1c30, 2.
 /// - 0xfc1: "Details", 0x77b700, 1. 0xfa8, 0xfb6 and the rest: 0.
-pub(crate) unsafe fn transfer_button(news: usize, manager: usize, label: usize, handler: *mut u32) -> u8 {
+pub(crate) unsafe fn transfer_button(news: u32, manager: u32, label: u32, handler: *mut u32) -> u8 {
     covered!("nma_8 transfer button");
-    let s = |k: usize| action_slot(news, k);
-    let slot = |k: usize| read_u32(s(k));
+    let s = |k: u32| action_slot(news, k);
+    let slot = |k: u32| read_u32(s(k));
     let tm = read_usize(G_TRANSFER_MANAGER);
-    let offer_slot = |k: usize| exe::transfer_manager_get_offer_slot(tm, slot(k) as i32);
-    let managed_by_me = |i: i32| club_at(i as isize).manager().addr() == manager;
+    let offer_slot = |k: u32| exe::transfer_manager_get_offer_slot(tm, slot(k) as i32);
+    let managed_by_me = |i: i32| club_at(i as i32).manager().addr() == manager;
     let own = Staff(manager).club_job().addr();
     // the club of a person's contract (`exe::contract_manager_get_contract`, kept in G_CONTRACT_LOOKUP_RESULT), or 0
     let contract_club = |person: u32| {
-        let c = Contract(exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), staff_at(person as i32 as isize)));
+        let c = Contract(exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), staff_at(person as i32 as i32)));
         write_usize(G_CONTRACT_LOOKUP_RESULT, c.addr());
-        if c.is_null() { 0 } else { club_at((c.club() as i32) as isize).addr() }
+        if c.is_null() { 0 } else { club_at((c.club() as i32) as i32).addr() }
     };
-    let negotiated = |k: usize| {
+    let negotiated = |k: u32| {
         let os = offer_slot(6);
         let o = Offer(read_usize(os));
         if o.is_null() || o.serial() as u32 != slot(7) || o.negotiation_index() as i32 == -1 {
@@ -3084,7 +3084,7 @@ pub(crate) unsafe fn transfer_button(news: usize, manager: usize, label: usize, 
             if o.is_null() || o.serial() as u32 != slot(8) || exe::transfer_offer_is_closed(o) != 0 || o.status() == 1 {
                 return 0;
             }
-            if own != 0 && read_u32(own) as usize == o.buyer_club_id() {
+            if own != 0 && read_u32(own) as u32 == o.buyer_club_id() {
                 if o.terms_state() == 0 || o.status() == 5 || o.status() == 6 {
                     return set_action_button(label, handler, 0x9aff10, 0x8f1950, 2); // "Offer Contract"
                 }
@@ -3144,7 +3144,7 @@ pub(crate) unsafe fn transfer_button(news: usize, manager: usize, label: usize, 
             if o.is_null() || o.serial() as u32 != slot(7) {
                 return 0;
             }
-            let confirm = if own != 0 && read_u32(own) as usize == o.buyer_club_id() {
+            let confirm = if own != 0 && read_u32(own) as u32 == o.buyer_club_id() {
                 o.status() == 0xb || o.status() == 0xc
             } else {
                 let o2 = Offer(read_usize(os));
@@ -3174,7 +3174,7 @@ pub(crate) unsafe fn transfer_button(news: usize, manager: usize, label: usize, 
             if os == 0 || read_usize(os) == 0 {
                 return 0;
             }
-            if club_at(Offer(read_usize(os)).buyer_club_id() as i32 as isize).addr() != own {
+            if club_at(Offer(read_usize(os)).buyer_club_id() as i32 as i32).addr() != own {
                 return 0;
             }
             if contract_club(person) == 0 {
@@ -3203,52 +3203,52 @@ pub(crate) unsafe fn transfer_button(news: usize, manager: usize, label: usize, 
 }
 
 /// The game's text formatter (`langlib_sprintf`: `{}` markers take the gender ints).
-pub(crate) unsafe fn news_format() -> unsafe extern "C" fn(usize, usize, ...) -> i32 {
-    core::mem::transmute(FN_LANGLIB_SPRINTF)
+pub(crate) unsafe fn news_format() -> unsafe extern "C" fn(u32, u32, ...) -> i32 {
+    core::mem::transmute(FN_LANGLIB_SPRINTF as usize)
 }
 
 /// The C runtime `sprintf`.
-pub(crate) unsafe fn news_sprintf() -> unsafe extern "C" fn(usize, usize, ...) -> i32 {
-    core::mem::transmute(FN_CRT_SPRINTF)
+pub(crate) unsafe fn news_sprintf() -> unsafe extern "C" fn(u32, u32, ...) -> i32 {
+    core::mem::transmute(FN_CRT_SPRINTF as usize)
 }
 
 /// The club at index `i` of `G_CLUB_TABLE` (32-bit wrapping, no bounds check, like the original).
-pub(crate) unsafe fn news_club(i: u32) -> usize {
-    read_usize(G_CLUB_TABLE).wrapping_add((i as usize).wrapping_mul(club::SIZE))
+pub(crate) unsafe fn news_club(i: u32) -> u32 {
+    read_usize(G_CLUB_TABLE).wrapping_add((i as u32).wrapping_mul(club::SIZE))
 }
 
 /// The competition at index `i` of `G_CLUB_COMP_TABLE`.
-pub(crate) unsafe fn news_comp(i: u32) -> usize {
-    read_usize(G_CLUB_COMP_TABLE).wrapping_add((i as usize).wrapping_mul(NEWS_COMP_SIZE))
+pub(crate) unsafe fn news_comp(i: u32) -> u32 {
+    read_usize(G_CLUB_COMP_TABLE).wrapping_add((i as u32).wrapping_mul(NEWS_COMP_SIZE))
 }
 
 /// The nation at index `i` of `G_NATION_TABLE`.
-pub(crate) unsafe fn news_nation(i: u32) -> usize {
-    read_usize(G_NATION_TABLE).wrapping_add((i as usize).wrapping_mul(nation::SIZE))
+pub(crate) unsafe fn news_nation(i: u32) -> u32 {
+    read_usize(G_NATION_TABLE).wrapping_add((i as u32).wrapping_mul(nation::SIZE))
 }
 
 /// The person with id `i` of `G_STAFF_TABLE`.
-pub(crate) unsafe fn news_staff(i: u32) -> usize {
-    read_usize(G_STAFF_TABLE).wrapping_add((i as usize).wrapping_mul(staff::SIZE))
+pub(crate) unsafe fn news_staff(i: u32) -> u32 {
+    read_usize(G_STAFF_TABLE).wrapping_add((i as u32).wrapping_mul(staff::SIZE))
 }
 
 /// A gender byte (sign-extended, as the original's `movsx`).
-pub(crate) unsafe fn news_g(a: usize) -> i32 {
+pub(crate) unsafe fn news_g(a: u32) -> i32 {
     read_i8(a) as i32
 }
 
 /// `Text::add_link(out, text, kind, target)`.
-pub(crate) unsafe fn news_link(out: usize, text: usize, kind: u32, target: usize) {
+pub(crate) unsafe fn news_link(out: u32, text: u32, kind: u32, target: u32) {
     exe::text_add_link(out, text as *const u8, kind, target);
 }
 
 /// `Text::set_string(out, text)`.
-pub(crate) unsafe fn news_set(out: usize, text: usize) {
+pub(crate) unsafe fn news_set(out: u32, text: u32) {
     exe::text_set_string(out, text as *const u8);
 }
 
 /// The C `strcmp(a, b) == 0`.
-pub(crate) unsafe fn news_streq(a: usize, b: usize) -> bool {
+pub(crate) unsafe fn news_streq(a: u32, b: u32) -> bool {
     let mut k = 0;
     loop {
         let (x, y) = (read_u8(a + k), read_u8(b + k));
@@ -3263,19 +3263,19 @@ pub(crate) unsafe fn news_streq(a: usize, b: usize) -> bool {
 }
 
 /// `Date::Date(this, a, b)` (8 bytes: the two words and the leap-year flag).
-pub(crate) unsafe fn news_date(d: usize, a: u16, b: u16) {
+pub(crate) unsafe fn news_date(d: u32, a: u16, b: u16) {
     exe::new_date(d, a as u32, b as u32);
 }
 
 /// The friendly invitation's answer text writer (`friendly_check_match_invitation`, 0x5ca090, thiscall on
 /// `G_FRIENDLY` 0xae2c74: the inviting club, the invited, the club asked, the date's two words, the match, the buffer
 /// and its size 0x190; nonzero when it wrote the whole answer).
-pub(crate) unsafe fn news_friendly_answer(a: usize, b: usize, c: usize, w1: u32, w2: u32, m: usize, buf: usize) -> u32 {
+pub(crate) unsafe fn news_friendly_answer(a: u32, b: u32, c: u32, w1: u32, w2: u32, m: u32, buf: u32) -> u32 {
     exe::friendly_check_match_invitation(read_usize(0xae2c74), a, b, c, w1, w2, m, buf, 0x190)
 }
 
 /// `strcpy(dst, src)`.
-pub(crate) unsafe fn news_strcpy(dst: usize, src: usize) {
+pub(crate) unsafe fn news_strcpy(dst: u32, src: u32) {
     let mut k = 0;
     loop {
         let c = read_u8(src + k);
@@ -3289,17 +3289,17 @@ pub(crate) unsafe fn news_strcpy(dst: usize, src: usize) {
 
 /// The date of two words of a news, as the original builds it: a default `Date` (`exe::date_date_54a110`) assigned
 /// (`exe::date_operator_3d`) from `Date::Date(a, b)`.
-pub(crate) unsafe fn news_assigned_date(d: usize, a: u16, b: u16) {
+pub(crate) unsafe fn news_assigned_date(d: u32, a: u16, b: u16) {
     let (mut d2, mut tmp) = ([0u8; 8], [0u8; 8]);
     exe::date_date_54a110(d);
-    news_date(d2.as_mut_ptr() as usize, a, b);
-    exe::date_operator_3d(d, tmp.as_mut_ptr() as usize, d2.as_ptr() as usize);
+    news_date(d2.as_mut_ptr() as u32, a, b);
+    exe::date_operator_3d(d, tmp.as_mut_ptr() as u32, d2.as_ptr() as u32);
 }
 
 /// The round's label of a competition in `buf` (0xc8 bytes, `exe::comp_util_format_comp_stage_round_label` with the
 /// form; "Friendly" and "Reserve" get a lower-case first letter) and its gender (`exe::comp_util_get_label_gender`).
-pub(crate) unsafe fn news_round_label(comp: usize, stage: u16, round: u16, form: u32, buf: &mut [u8; 0xc8]) -> i32 {
-    let lb = buf.as_mut_ptr() as usize;
+pub(crate) unsafe fn news_round_label(comp: u32, stage: u16, round: u16, form: u32, buf: &mut [u8; 0xc8]) -> i32 {
+    let lb = buf.as_mut_ptr() as u32;
     exe::comp_util_format_comp_stage_round_label(comp, stage as u32, round as u32, form, buf.as_mut_ptr(), 0xc8);
     if news_streq(lb, 0x9db958) {
         buf[0] = b'f'; // "Friendly"
@@ -3314,7 +3314,7 @@ pub(crate) unsafe fn news_round_label(comp: usize, stage: u16, round: u16, form:
 pub(crate) unsafe fn news_error_box_keep(line: u32) {
     let (mut name, mut ext) = ([0u8; 0x100], [0u8; 0x100]);
     exe::crt_strtok(0xa693ec, 0, 0, name.as_mut_ptr(), ext.as_mut_ptr());
-    let version: unsafe extern "C" fn(*mut u8, *mut u8, u32) -> usize = core::mem::transmute(FN_UTILS_GET_VERSION_STRING);
+    let version: unsafe extern "C" fn(*mut u8, *mut u8, u32) -> u32 = core::mem::transmute(FN_UTILS_GET_VERSION_STRING as usize);
     let v = version(name.as_mut_ptr(), ext.as_mut_ptr(), line);
     news_sprintf()(0xae24d0, 0x9870e8, v, name.as_ptr(), ext.as_ptr(), line); // "v%s %s.%s %d"
     exe::gui_show_message_box(0x9870e0, 0xae24d0, 0); // "Error"
@@ -3322,8 +3322,8 @@ pub(crate) unsafe fn news_error_box_keep(line: u32) {
 
 /// The name of an injury type into `buf` (`injury_get_type_name`, 0x62ef30, stdcall; the original loads `G_INJURY`
 /// into ecx).
-pub(crate) unsafe fn news_injury_name(kind: u8, buf: usize) {
-    let w: unsafe extern "thiscall" fn(usize, u32, usize, u32, u32) -> u32 = core::mem::transmute(FN_INJURY_GET_TYPE_NAME);
+pub(crate) unsafe fn news_injury_name(kind: u8, buf: u32) {
+    let w: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32) -> u32 = core::mem::transmute(FN_INJURY_GET_TYPE_NAME as usize);
     w(read_usize(G_INJURY), kind as u32, buf, 0x32, 1);
 }
 
@@ -3333,12 +3333,12 @@ pub(crate) unsafe fn news_injury_gender(kind: u8) -> i32 {
 }
 
 /// The weekday's name of a date (`Date::get_weekday`, `date_get_weekday_name` 0x54d170).
-pub(crate) unsafe fn news_weekday_name(date: usize) -> usize {
+pub(crate) unsafe fn news_weekday_name(date: u32) -> u32 {
     exe::date_get_weekday_name((exe::date_get_weekday(date)) as i32 as u32)
 }
 
 /// The weekday's gender of a date in the current language (`exe::date_get_weekday_gender`).
-pub(crate) unsafe fn news_weekday_gender(date: usize) -> i32 {
+pub(crate) unsafe fn news_weekday_gender(date: u32) -> i32 {
     let wd = exe::date_get_weekday(date);
     exe::date_get_weekday_gender(exe::langlib_get_language() as u32, wd as u32) as i32
 }
@@ -3346,20 +3346,20 @@ pub(crate) unsafe fn news_weekday_gender(date: usize) -> i32 {
 /// The body of an injury in training (see `news_match_report`): the text, the player's link (0x7d8, always) and his
 /// club's (0x7d5, when he has one).
 /// Original: part of `NewsItem::write_text` (0x780fe1..0x78164b).
-pub(crate) unsafe fn news_injury_in_training(out: usize, kind: u8, np: usize, dp: usize, ip: usize, d1p: usize, staff: usize, club_i: i32, mine: bool) -> u32 {
+pub(crate) unsafe fn news_injury_in_training(out: u32, kind: u8, np: u32, dp: u32, ip: u32, d1p: u32, staff: u32, club_i: i32, mine: bool) -> u32 {
     covered!("gra_1 injury in training");
     let f = news_format();
     let sprintf = news_sprintf();
     let category = || exe::injury_get_type_category(read_usize(G_INJURY), kind as i8);
     if exe::langlib_get_language() == 0xa && (kind == 0x3b || kind == 0x47) {
         let mut day = [0u8; 0x40];
-        news_strcpy(day.as_mut_ptr() as usize, news_weekday_name(d1p));
+        news_strcpy(day.as_mut_ptr() as u32, news_weekday_name(d1p));
         if day[0] != 0 {
             let len = day.iter().position(|&c| c == 0).unwrap_or(0);
             let k = (day[len - 1] as i8 as i32).wrapping_sub(0x43);
             // the Swedish genitive: no extra "s" after C, S, X or Z
-            let plain = (0..=0x37).contains(&k) && read_u8(0x782b04 + k as usize) == 0;
-            sprintf(NEWS_TEXT_BUFFER, if plain { 0xa65edc } else { 0xa65e94 }, np, dp, ip, day.as_ptr() as usize);
+            let plain = (0..=0x37).contains(&k) && read_u8(0x782b04 + k as u32) == 0;
+            sprintf(NEWS_TEXT_BUFFER, if plain { 0xa65edc } else { 0xa65e94 }, np, dp, ip, day.as_ptr() as u32);
         }
     } else if !mine && club_i != -1 {
         let cl = news_club(club_i as u32);
@@ -3429,17 +3429,17 @@ pub(crate) unsafe fn news_injury_in_training(out: usize, kind: u8, np: usize, dp
 }
 
 /// Address of data slot `k` of a news item (`news_item::DATA` + 4 × k).
-pub(crate) fn action_slot(news: usize, k: usize) -> usize {
+pub(crate) fn action_slot(news: u32, k: u32) -> u32 {
     news + news_item::DATA + 4 * k
 }
 
 /// "Respond" (0xa69488) with the screen handler, needing a reply (2).
-pub(crate) unsafe fn respond_button(label: usize, handler: *mut u32, screen: u32) -> u8 {
+pub(crate) unsafe fn respond_button(label: u32, handler: *mut u32, screen: u32) -> u8 {
     set_action_button(label, handler, 0xa69488, screen, 2)
 }
 
 /// The size of a competition record of `G_CLUB_COMP_TABLE`.
-pub(crate) const NEWS_COMP_SIZE: usize = 0x6b;
+pub(crate) const NEWS_COMP_SIZE: u32 = 0x6b;
 
 /// The piece of the last text written (for the comparer's message).
 pub(crate) static mut NEWS_LAST_PIECE: &str = "";
@@ -3592,7 +3592,7 @@ pub(crate) const NEWS_WRITERS: &[(u8, u32, NewsWriter)] = {
 };
 
 /// The club asked to skip the FA Cup for the World Club Championship (the key club index at 0x9d0240).
-pub(crate) const NEWS_KEY_CLUB_WORLD_CLUB_BYE: usize = 0x9d0240;
+pub(crate) const NEWS_KEY_CLUB_WORLD_CLUB_BYE: u32 = 0x9d0240;
 
 /// The `cup_tie::FIXTURE_STATE` of a tie whose fixture was created.
 pub(crate) const TIE_FIXTURE_CREATED: u8 = 3;
@@ -3601,11 +3601,11 @@ pub(crate) const TIE_FIXTURE_CREATED: u8 = 3;
 #[derive(Clone, Copy)]
 pub(crate) enum NewsWriter {
     /// A `thiscall(object, news, body, out)` method of the object held by a global.
-    Global(usize, usize),
+    Global(u32, u32),
     /// A `thiscall(object, news, body, out)` method of a fixed object.
-    Object(usize, usize),
+    Object(u32, u32),
     /// A `cdecl(news, body, out)` routine.
-    Plain(usize),
+    Plain(u32),
 }
 
 // ---------- CM_TEXTO_NOTICIAS: every news text written when posted (test mode) ----------
@@ -3621,8 +3621,8 @@ pub(crate) enum NewsWriter {
 
 /// The news items being sent (the outer `send_to_*`, then its `deliver_to_manager`): a nested door with the same item
 /// does not write it again.
-pub(crate) static TEXTS_SENDING: [AtomicUsize; 8] = [const { AtomicUsize::new(0) }; 8];
-pub(crate) static TEXTS_DEPTH: AtomicUsize = AtomicUsize::new(0);
+pub(crate) static TEXTS_SENDING: [AtomicU32; 8] = [const { AtomicU32::new(0) }; 8];
+pub(crate) static TEXTS_DEPTH: AtomicU32 = AtomicU32::new(0);
 pub(crate) static TEXTS_WRITING: AtomicBool = AtomicBool::new(false);
 /// The private stack below the writing, copied before and written back after.
 pub(crate) static mut TEXTS_STACK: [u32; crate::detours::STACK / 4] = [0; crate::detours::STACK / 4];
@@ -3645,26 +3645,26 @@ impl Drop for NewsTextsPosting {
 
 /// At a door of the news (`send_to_*`, `deliver_to_manager`): with `CM_TEXTO_NOTICIAS=1`, writes the item's texts
 /// unless an outer door is sending the same item. Without the variable, nothing.
-pub(crate) unsafe fn news_texts_posting(news: usize) -> NewsTextsPosting {
+pub(crate) unsafe fn news_texts_posting(news: u32) -> NewsTextsPosting {
     team_story_capture_sent(news); // compare_post_team_media_story: the item as the original hands it over
     if news == 0 || !news_texts_on() {
         return NewsTextsPosting(false);
     }
     let d = TEXTS_DEPTH.load(Relaxed);
-    if d >= TEXTS_SENDING.len() {
+    if d >= (TEXTS_SENDING.len() as u32) {
         return NewsTextsPosting(false);
     }
-    if !TEXTS_SENDING[..d].iter().any(|s| s.load(Relaxed) == news) && !TEXTS_WRITING.load(Relaxed) {
+    if !TEXTS_SENDING[..d as usize].iter().any(|s| s.load(Relaxed) == news) && !TEXTS_WRITING.load(Relaxed) {
         news_texts_write(news);
     }
-    TEXTS_SENDING[d].store(news, Relaxed);
+    TEXTS_SENDING[d as usize].store(news, Relaxed);
     TEXTS_DEPTH.store(d + 1, Relaxed);
     NewsTextsPosting(true)
 }
 
 /// Copies whole dwords from `src` up to `src_end` into `dst`, without touching the stack (the copy of the stack).
 #[inline(always)]
-pub(crate) unsafe fn news_texts_copy(src: usize, dst: usize, src_end: usize) {
+pub(crate) unsafe fn news_texts_copy(src: u32, dst: u32, src_end: u32) {
     if src >= src_end {
         return;
     }
@@ -3682,21 +3682,21 @@ pub(crate) unsafe fn news_texts_copy(src: usize, dst: usize, src_end: usize) {
 }
 
 #[inline(always)]
-pub(crate) unsafe fn news_texts_esp() -> usize {
-    let esp: usize;
+pub(crate) unsafe fn news_texts_esp() -> u32 {
+    let esp: u32;
     core::arch::asm!("mov {}, esp", out(reg) esp, options(nomem, nostack, preserves_flags));
     esp
 }
 
 #[inline(never)]
-pub(crate) unsafe fn news_texts_write(news: usize) {
+pub(crate) unsafe fn news_texts_write(news: u32) {
     use crate::detours::{STACK, STACK_BASE};
-    let copy = (&raw mut TEXTS_STACK) as usize;
+    let copy = (&raw mut TEXTS_STACK) as u32;
     // the private stack (the simulation) below here; on the game's stack nothing is reproducible anyway
     let top = news_texts_esp();
-    let private = (STACK_BASE..STACK_BASE + STACK).contains(&top);
+    let private = (STACK_BASE..STACK_BASE + STACK).contains(&(top as usize));
     if private {
-        news_texts_copy(STACK_BASE, copy, top);
+        news_texts_copy(STACK_BASE as u32, copy, top);
     }
     TEXTS_WRITING.store(true, Relaxed);
     let rng = [read_u32(0xde1f5c), read_u32(0xde1f60), read_u32(0xad6c30)]; // crate::rng::STATE_REGIONS
@@ -3707,11 +3707,11 @@ pub(crate) unsafe fn news_texts_write(news: usize) {
     TEXTS_WRITING.store(false, Relaxed);
     if private {
         let now = news_texts_esp().min(top);
-        news_texts_copy(copy, STACK_BASE, copy + (now - STACK_BASE));
+        news_texts_copy(copy, STACK_BASE as u32, copy + (now - (STACK_BASE as u32)));
     }
 }
 
-pub(crate) unsafe fn news_texts_write_both(news: usize) {
+pub(crate) unsafe fn news_texts_write_both(news: u32) {
     let Some(manager) = (0..0x10).find_map(|i| active_human_manager(i)) else { return };
     if !newsitem_writes(exe::newsitem_get_category(news), read_u32(news)) {
         return; // the "Error" box of an unknown type would stop the career
@@ -3719,7 +3719,7 @@ pub(crate) unsafe fn news_texts_write_both(news: usize) {
     covered!("news texts written on posting");
     for body in [0, 1] {
         // as the inbox screen: headline (0, 0) and body (1, 0)
-        let mut text = [0usize; 2];
+        let mut text = [0u32; 2];
         exe::newsitem_write_text(news, manager, text.as_mut_ptr(), body, 0);
         exe::drop_text(text.as_mut_ptr());
     }
@@ -3739,9 +3739,9 @@ pub(crate) fn newsitem_writes(cat: u8, ty: u32) -> bool {
 /// position −1 and count 0; no memory: the fatal box at line 0x1ef9) and the last news id 0. Returns the store.
 /// Defect of the original: a store whose reading failed halfway keeps the buffers it had allocated (they leak).
 /// Original: `News::News` (0x785b20, news.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn new_news(this: usize, save: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn new_news(this: u32, save: u32) -> u32 {
     game_cd_check(0x785b5a, 0x785b9e);
-    let load: unsafe extern "thiscall" fn(usize, usize) -> u32 = core::mem::transmute(FN_NEWS_LOAD_FROM_ZIP); // News::load_from_zip
+    let load: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(FN_NEWS_LOAD_FROM_ZIP as usize); // News::load_from_zip
     if save != 0 && load(this, save) != 0 {
         covered!("sx16_7 news from the save");
         return this;
@@ -3755,8 +3755,8 @@ pub(crate) unsafe extern "thiscall" fn new_news(this: usize, save: usize) -> usi
     if inboxes == 0 {
         news_fatal(0x1ef9);
     }
-    for k in 0..read_i32(this + news_fields::INBOX_COUNT).max(0) as usize {
-        let inbox = inboxes + k * NEWS_INBOX_SIZE as usize;
+    for k in 0..read_i32(this + news_fields::INBOX_COUNT).max(0) as u32 {
+        let inbox = inboxes + k * NEWS_INBOX_SIZE as u32;
         write_i32(inbox, -1);
         write_i32(inbox + 4, -1);
         write_u32(inbox + 8, 0);
@@ -3767,14 +3767,14 @@ pub(crate) unsafe extern "thiscall" fn new_news(this: usize, save: usize) -> usi
 
 /// Comparer for `new_news`: it asks for the CD, allocates and may read the save, so it cannot run twice; only the
 /// original runs. The copy is proven by the new career (Rust mode) and by loading the holiday save (levas/N/CARGA).
-pub(crate) unsafe extern "thiscall" fn compare_new_news(this: usize, save: usize) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_NEW_NEWS)(this, save)
+pub(crate) unsafe extern "thiscall" fn compare_new_news(this: u32, save: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_NEW_NEWS as u32)(this, save)
 }
 
 /// Frees the news store: the item store (its pointer and `news_fields::SLOT_COUNT` zeroed) and the inboxes (pointer
 /// and count zeroed), each when present.
 /// Original: `News::~News` (0x785d00, news.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn drop_news(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_news(this: u32) {
     let items = read_usize(this);
     if items != 0 {
         exe::crt_free(items);
@@ -3790,8 +3790,8 @@ pub(crate) unsafe extern "thiscall" fn drop_news(this: usize) {
 }
 
 /// Comparer for `drop_news`: it frees, so only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_drop_news(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_NEWS)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_news(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_NEWS as u32)(this)
 }
 
 /// Reads the news store from the save's "news.dat": the item count (`news_fields::SLOT_COUNT`), the 223-byte items
@@ -3800,7 +3800,7 @@ pub(crate) unsafe extern "thiscall" fn compare_drop_news(this: usize) {
 /// read or a failed allocation stops the game (fatal box, lines 0x250f, 0x251b, 0x2523, 0x2531, 0x253a, 0x2542,
 /// 0x254a).
 /// Original: `News::load_from_zip` (0x787780, news.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn news_load_from_zip(this: usize, save: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn news_load_from_zip(this: u32, save: u32) -> u32 {
     if save == 0 {
         show_error_box(NEWS_CPP_PATH, 0x2500);
         return 0;
@@ -3848,8 +3848,8 @@ pub(crate) unsafe extern "thiscall" fn news_load_from_zip(this: usize, save: usi
 
 /// Comparer for `news_load_from_zip`: it reads the save item and allocates, so only the original runs. The copy is
 /// proven by loading the holiday save (levas/N/CARGA).
-pub(crate) unsafe extern "thiscall" fn compare_news_load_from_zip(this: usize, save: usize) -> u32 {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_NEWS_LOAD_FROM_ZIP)(this, save)
+pub(crate) unsafe extern "thiscall" fn compare_news_load_from_zip(this: u32, save: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_NEWS_LOAD_FROM_ZIP as u32)(this, save)
 }
 
 /// Writes the news store to "news.dat" in the save: the item count (`news_fields::SLOT_COUNT`), the 223-byte items (when
@@ -3857,12 +3857,12 @@ pub(crate) unsafe extern "thiscall" fn compare_news_load_from_zip(this: usize, s
 /// the "Error" box (line 0x2565) and 0. Not opening the item or a short write stops the game (fatal box, lines 0x256d,
 /// 0x2574, 0x257f, 0x2588, 0x2590, 0x2598).
 /// Original: `News::save_to_zip` (0x787c30, news.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn news_save_to_zip(this: usize, save: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn news_save_to_zip(this: u32, save: u32) -> u32 {
     if save == 0 {
         show_error_box(0xa693ec, 0x2565);
         return 0;
     }
-    let mut z = exe::zopen(save, 0xa69490usize, 1, 0x16, 4); // "news.dat"
+    let mut z = exe::zopen(save, 0xa69490u32, 1, 0x16, 4); // "news.dat"
     if z == 0 {
         news_save_fatal(0x256d);
     }
@@ -3892,8 +3892,8 @@ pub(crate) unsafe extern "thiscall" fn news_save_to_zip(this: usize, save: usize
 
 /// Comparer for `news_save_to_zip`: it writes to the save container, so only the original runs; the copy is proven by
 /// the save proof.
-pub(crate) unsafe extern "thiscall" fn compare_news_save_to_zip(this: usize, save: usize) -> u32 {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_NEWS_SAVE_TO_ZIP)(this, save)
+pub(crate) unsafe extern "thiscall" fn compare_news_save_to_zip(this: u32, save: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_NEWS_SAVE_TO_ZIP as u32)(this, save)
 }
 
 /// The game CD check of the constructors (News, OfficialsManager, PLAYER_REGEN): among the drives
@@ -3903,27 +3903,27 @@ pub(crate) unsafe extern "thiscall" fn compare_news_save_to_zip(this: usize, sav
 /// version never asks for the CD, so every copy takes the path of the portable copy (cm0102-1080), where the drive
 /// type's `jne` is a `nop` and the found test a `xor`: the first drive counts and is "found". `drive_jne` and
 /// `found_test` (the constructor's jump and test) are kept for the comparers.
-pub(crate) unsafe fn game_cd_check(drive_jne: usize, found_test: usize) {
-    let drive_strings: unsafe extern "system" fn(u32, *mut u8) -> u32 = core::mem::transmute(read_usize(0x9670f8));
-    let drive_type: unsafe extern "system" fn(usize) -> u32 = core::mem::transmute(read_usize(0x967100));
-    let sprintf: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
-    let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+pub(crate) unsafe fn game_cd_check(drive_jne: u32, found_test: u32) {
+    let drive_strings: unsafe extern "system" fn(u32, *mut u8) -> u32 = core::mem::transmute(read_usize(0x9670f8) as usize);
+    let drive_type: unsafe extern "system" fn(u32) -> u32 = core::mem::transmute(read_usize(0x967100) as usize);
+    let sprintf: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
+    let text: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     // correction decided by Lucas on 15/12/2026: the Rust version never asks for the CD; every copy takes the portable path
     let _ = (drive_jne, found_test);
     let (any_drive, always_found) = (true, true);
     loop {
         let mut drives = [0u8; 0xc8];
         if drive_strings(0xc8, drives.as_mut_ptr()) != 0 && drives[0] != 0 {
-            let mut i = 0usize;
+            let mut i = 0u32;
             loop {
-                let root = drives.as_ptr() as usize + i;
+                let root = drives.as_ptr() as u32 + i;
                 if any_drive || drive_type(root) == 5 {
                     let mut name = [0u8; 0x104];
                     let mut found = [0u8; 0x114];
-                    let n = name.as_mut_ptr() as usize;
+                    let n = name.as_mut_ptr() as u32;
                     // "%s" + "cm0102.exe" passed as ten characters, as the original does
                     sprintf(n, 0x987e00, root, 0x63u32, 0x6du32, 0x30u32, 0x31u32, 0x30u32, 0x32u32, 0x2eu32, 0x65u32, 0x78u32, 0x65u32);
-                    let f = found.as_mut_ptr() as usize;
+                    let f = found.as_mut_ptr() as u32;
                     if exe::file_find_first(n, f, 0) == 0 || always_found {
                         return;
                     }
@@ -3932,16 +3932,16 @@ pub(crate) unsafe fn game_cd_check(drive_jne: usize, found_test: usize) {
                 // simplification: the original walks with a signed byte (steps of 4); it would only pass 127 with more
                 // than 32 drives
                 i += 4;
-                if i >= drives.len() || drives[i] == 0 {
+                if i >= (drives.len() as u32) || drives[i as usize] == 0 {
                     break;
                 }
             }
         }
         let mut title = [0u8; 0x100];
         let mut message = [0u8; 0x100];
-        text(title.as_mut_ptr() as usize, 0x987df4); // "Insert CD"
-        text(message.as_mut_ptr() as usize, 0x987dc4); // "Please insert the CM01/02 CD and click on OK"
-        exe::gui_show_message_box(title.as_ptr() as usize, message.as_ptr() as usize, 1);
+        text(title.as_mut_ptr() as u32, 0x987df4); // "Insert CD"
+        text(message.as_mut_ptr() as u32, 0x987dc4); // "Please insert the CM01/02 CD and click on OK"
+        exe::gui_show_message_box(title.as_ptr() as u32, message.as_ptr() as u32, 1);
     }
 }
 
@@ -3958,10 +3958,10 @@ pub(crate) unsafe fn news_save_fatal(row: u32) -> ! {
 }
 
 /// The source path of news.cpp in the "Error" box ("E:\dev\CM3\cm3 00-01\cm3\code\news.cpp").
-pub(crate) const NEWS_CPP_PATH: usize = 0xa693ec;
+pub(crate) const NEWS_CPP_PATH: u32 = 0xa693ec;
 
 /// The save item "news.dat".
-pub(crate) const NEWS_DAT: usize = 0xa69490;
+pub(crate) const NEWS_DAT: u32 = 0xa69490;
 
 pub(crate) const NEWS_INBOX_SIZE: u32 = 0xc;
 
@@ -3988,7 +3988,7 @@ pub(crate) const NEWS_INBOXES: u32 = 0x10;
 /// uninitialised and the original reads the invitation mark through it; corrected (`auto_reply_tournament`). The answer to 0xfab passes no copy (0) to `News::set_item_slot`. The national
 /// call-up passes the date words in registers whose upper words keep the club index arithmetic (kept as is).
 /// Original: `NewsItem::auto_respond` (0x784100, news.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn auto_respond(news: usize, manager: usize, club: usize) {
+pub(crate) unsafe extern "thiscall" fn auto_respond(news: u32, manager: u32, club: u32) {
     let national = club != 0 && exe::database_is_national_team(club) != 0;
     if manager == 0 {
         show_error_at(0xa693ec, 0x18d3);
@@ -4014,9 +4014,9 @@ pub(crate) unsafe extern "thiscall" fn auto_respond(news: usize, manager: usize,
 
 /// Comparer for `auto_respond`: only the original runs (the replies move friendlies, jobs and transfers, too much state
 /// to set side by side); the item's type and id must not change.
-pub(crate) unsafe extern "thiscall" fn compare_auto_respond(news: usize, manager: usize, club: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_auto_respond(news: u32, manager: u32, club: u32) {
     let (kind, id) = (read_u32(news), read_usize(news + news_item::ID));
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_AUTO_RESPOND)(news, manager, club);
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_AUTO_RESPOND as u32)(news, manager, club);
     SCOREBOARD.record(read_u32(news) == kind && read_usize(news + news_item::ID) == id,
         || format!("auto_respond: item type {:#x} id {} became {:#x} {}", kind, id, read_u32(news), read_usize(news + news_item::ID)));
 }
@@ -4026,14 +4026,14 @@ pub(crate) unsafe extern "thiscall" fn compare_auto_respond(news: usize, manager
 /// 0 is declined (slot 1 = 2) when that club's reputation is below his club's, and that ends the reply; otherwise it is
 /// accepted (slot 1 = 1) and he is appointed (`exe::manager_manager_appoint_manager_to_club`). Not on holiday or
 /// without the option: declined. Returns false when the reply ends here.
-pub(crate) unsafe fn auto_reply_job_offer(news: usize, manager: usize) -> bool {
+pub(crate) unsafe fn auto_reply_job_offer(news: u32, manager: u32) -> bool {
     let hm = read_usize(G_HUMAN_MANAGER);
     let current = Staff(manager).club_job();
     if exe::human_manager_is_on_holiday(hm, manager) == 0 || (!current.is_null() && exe::human_manager_get_holiday_option(hm, 1, manager) == 0) {
         auto_reply_slot(news, manager, 1, 2, news);
         return true;
     }
-    let club = club_at(auto_reply_data(news, 0) as isize);
+    let club = club_at(auto_reply_data(news, 0) as i32);
     if !current.is_null() && club.reputation() < current.reputation() {
         covered!("sxA_1 job offer declined");
         auto_reply_slot(news, manager, 1, 2, news); // sxA_1: a club below his own is declined
@@ -4046,20 +4046,20 @@ pub(crate) unsafe fn auto_reply_job_offer(news: usize, manager: usize) -> bool {
 }
 
 /// Category 2 (club and squad items). Returns true (the tournament reply was the only false, before its correction).
-pub(crate) unsafe fn auto_reply_club_items(news: usize, manager: usize, national: bool) -> bool {
+pub(crate) unsafe fn auto_reply_club_items(news: u32, manager: u32, national: bool) -> bool {
     let kind = read_u32(news);
-    let staff = || staff_at(auto_reply_data(news, 0) as isize);
+    let staff = || staff_at(auto_reply_data(news, 0) as i32);
     match kind {
         6 if !national => auto_reply_friendly(news),
         9 if !national => return auto_reply_tournament(news, manager),
         0x16 if !national => auto_reply_slot(news, manager, 0, 1, news),
         0x18 if !national => {
-            let comp = read_usize(read_usize(G_COMP_OBJECT_TABLE) + read_u32(club_at(auto_reply_data(news, 0) as isize).division().addr()) as usize * 4);
+            let comp = read_usize(read_usize(G_COMP_OBJECT_TABLE) + read_u32(club_at(auto_reply_data(news, 0) as i32).division().addr()) as u32 * 4);
             exe::squad_manager_assign_league_squad_numbers(read_usize(G_SQUAD_MANAGER), comp, 0, 1);
             auto_reply_slot(news, manager, 1, 1, news);
         }
         0x19 if !national => {
-            exe::squad_manager_select_euro_registered_players(read_usize(G_SQUAD_MANAGER), club_at(auto_reply_data(news, 0) as isize),
+            exe::squad_manager_select_euro_registered_players(read_usize(G_SQUAD_MANAGER), club_at(auto_reply_data(news, 0) as i32),
                 read_u8(action_slot(news, 2)) as u32, 0);
             auto_reply_slot(news, manager, 3, 1, news);
             auto_reply_slot(news, manager, 6, -1, news);
@@ -4067,7 +4067,7 @@ pub(crate) unsafe fn auto_reply_club_items(news: usize, manager: usize, national
         0x1e if national => auto_reply_call_up(news, manager),
         0x22 if national => {
             covered!("sxA_1 call-up replacement");
-            let nation = read_usize(G_NATION_TABLE).wrapping_add((auto_reply_data(news, 11) as usize).wrapping_mul(nation::SIZE));
+            let nation = read_usize(G_NATION_TABLE).wrapping_add((auto_reply_data(news, 11) as u32).wrapping_mul(nation::SIZE));
             exe::nationalteams_call_up_replacement(read_usize(G_NATIONAL_TEAMS), nation, read_u8(action_slot(news, 10)) as u32,
                 read_u8(action_slot(news, 9)) as u32, staff());
             auto_reply_slot(news, manager, 7, 1, news);
@@ -4085,12 +4085,12 @@ pub(crate) unsafe fn auto_reply_club_items(news: usize, manager: usize, national
 }
 
 /// Category 4 (players and staff).
-pub(crate) unsafe fn auto_reply_player_items(news: usize, manager: usize, national: bool) {
+pub(crate) unsafe fn auto_reply_player_items(news: u32, manager: u32, national: bool) {
     let kind = read_u32(news);
     if kind == 0xbbf && !national {
         auto_reply_transfer_request(news, manager);
     } else if kind == 0xbc1 && !national {
-        let contract = exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), staff_at(auto_reply_data(news, 2) as isize));
+        let contract = exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), staff_at(auto_reply_data(news, 2) as i32));
         if contract != 0 {
             let c = Contract(contract);
             c.set_squad_status((c.squad_status() & 0xf) | 0x30);
@@ -4106,20 +4106,20 @@ pub(crate) unsafe fn auto_reply_player_items(news: usize, manager: usize, nation
 }
 
 /// Category 5 (transfer offers).
-pub(crate) unsafe fn auto_reply_transfer_items(news: usize, manager: usize, club: usize, national: bool) {
+pub(crate) unsafe fn auto_reply_transfer_items(news: u32, manager: u32, club: u32, national: bool) {
     let tm = read_usize(G_TRANSFER_MANAGER);
-    let offer_slot = |k: usize| exe::transfer_manager_get_offer_slot(tm, auto_reply_data(news, k) as i32);
+    let offer_slot = |k: u32| exe::transfer_manager_get_offer_slot(tm, auto_reply_data(news, k) as i32);
     let kind = read_u32(news);
     match kind {
         0xfa0 if !national => {
             let slot = offer_slot(6);
             let offer = Offer(read_usize(slot));
             if offer.offer_type() == 1 {
-                let buyer = club_at(offer.buyer_club_id() as isize).addr();
-                let player = staff_at(offer.target_staff_id() as isize);
+                let buyer = club_at(offer.buyer_club_id() as i32).addr();
+                let player = staff_at(offer.target_staff_id() as i32);
                 let contract = exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), player);
                 write_usize(G_CONTRACT_LOOKUP_RESULT, contract);
-                let seller = if contract == 0 { 0 } else { club_at(Contract(contract).club() as isize).addr() };
+                let seller = if contract == 0 { 0 } else { club_at(Contract(contract).club() as i32).addr() };
                 auto_reply_loan_bid(slot, seller, player.addr(), buyer);
             } else {
                 exe::transfer_manager_ai_respond_to_bid(tm, slot, 0);
@@ -4132,7 +4132,7 @@ pub(crate) unsafe fn auto_reply_transfer_items(news: usize, manager: usize, club
         }
         0xfac if !national => {
             let slot = offer_slot(7);
-            exe::transfer_manager_offer_contract_to_offer_player(tm, club_at(auto_reply_data(news, 5) as isize), staff_at(auto_reply_data(news, 0) as isize), read_usize(slot));
+            exe::transfer_manager_offer_contract_to_offer_player(tm, club_at(auto_reply_data(news, 5) as i32), staff_at(auto_reply_data(news, 0) as i32), read_usize(slot));
             return;
         }
         0xfa4 if !national => {
@@ -4140,7 +4140,7 @@ pub(crate) unsafe fn auto_reply_transfer_items(news: usize, manager: usize, club
             return;
         }
         0xfa5 if !national => {
-            let buyer = club_at(auto_reply_data(news, 16) as isize);
+            let buyer = club_at(auto_reply_data(news, 16) as i32);
             let offer = read_usize(offer_slot(6));
             let mut reason = 0u32;
             if exe::transfer_manager_check_offer_restrictions(tm, offer, buyer, &mut reason, 1) == 1 {
@@ -4151,7 +4151,7 @@ pub(crate) unsafe fn auto_reply_transfer_items(news: usize, manager: usize, club
             return;
         }
         0xfa8 if !national => {
-            exe::squad_manager_allocate_squad_number(read_usize(G_SQUAD_MANAGER), club, 0usize);
+            exe::squad_manager_allocate_squad_number(read_usize(G_SQUAD_MANAGER), club, 0u32);
             auto_reply_slot(news, manager, 7, 1, news);
         }
         _ => {}
@@ -4161,23 +4161,23 @@ pub(crate) unsafe fn auto_reply_transfer_items(news: usize, manager: usize, club
         auto_reply_slot(news, manager, 7, 1, 0);
         auto_reply_slot(news, manager, 8, 0, 0);
         if Offer(read_usize(slot)).status() == 0x11 {
-            exe::transfer_manager_withdraw_transfer_offer(tm, slot as *mut usize, 0, 6);
+            exe::transfer_manager_withdraw_transfer_offer(tm, slot as *mut u32, 0, 6);
         } else {
-            exe::transfer_manager_reject_transfer_offer(tm, slot as *mut usize, 0, 6);
+            exe::transfer_manager_reject_transfer_offer(tm, slot as *mut u32, 0, 6);
         }
     }
     match read_u32(news) {
         0xfb4 if !national => {
-            exe::transfer_manager_withdraw_transfer_offer(tm, offer_slot(0xb) as *mut usize, 0, 0);
+            exe::transfer_manager_withdraw_transfer_offer(tm, offer_slot(0xb) as *mut u32, 0, 0);
         }
         0xfb5 if !national => {
-            let seller = club_at(auto_reply_data(news, 5) as isize).addr();
+            let seller = club_at(auto_reply_data(news, 5) as i32).addr();
             let slot = offer_slot(6);
             let offer = Offer(read_usize(slot));
-            auto_reply_loan_bid(slot, seller, staff_at(offer.target_staff_id() as isize).addr(), club_at(offer.buyer_club_id() as isize).addr());
+            auto_reply_loan_bid(slot, seller, staff_at(offer.target_staff_id() as i32).addr(), club_at(offer.buyer_club_id() as i32).addr());
         }
         0xfb6 if !national => {
-            exe::squad_manager_allocate_squad_number(read_usize(G_SQUAD_MANAGER), club_at(auto_reply_data(news, 4) as isize), 0usize);
+            exe::squad_manager_allocate_squad_number(read_usize(G_SQUAD_MANAGER), club_at(auto_reply_data(news, 4) as i32), 0u32);
             auto_reply_slot(news, manager, 7, 1, news);
         }
         0xfc0 => {
@@ -4192,21 +4192,21 @@ pub(crate) unsafe fn auto_reply_transfer_items(news: usize, manager: usize, club
 
 /// The automatic reply's answer to a news item: `News::set_item_slot` (on `G_NEWS`) for `manager`, the item's id, the
 /// reply slot and its value, with the item itself as the copy (or 0, as the original passes for 0xfab).
-pub(crate) unsafe fn auto_reply_slot(news: usize, manager: usize, slot: i32, value: i32, copy: usize) {
+pub(crate) unsafe fn auto_reply_slot(news: u32, manager: u32, slot: i32, value: i32, copy: u32) {
     exe::news_set_item_slot(read_usize(G_NEWS), manager, read_usize(news + news_item::ID), slot as u32, value as u32, copy as u32);
 }
 
 /// Data slot `k` of a news item (a dword at `news_item::DATA` + 4 × k).
-pub(crate) unsafe fn auto_reply_data(news: usize, k: usize) -> u32 {
+pub(crate) unsafe fn auto_reply_data(news: u32, k: u32) -> u32 {
     read_u32(action_slot(news, k))
 }
 
 /// Category 2, type 6 (a friendly request, club teams only): the friendly of the club in slot 2 on the date of slots
 /// 3 and 4 (`exe::friendly_find_friendly_match`) is accepted (status 1, `exe::friendly_process_friendly_reply`).
-pub(crate) unsafe fn auto_reply_friendly(news: usize) {
+pub(crate) unsafe fn auto_reply_friendly(news: u32) {
     let d = auto_reply_date(news, 3);
     let fr = read_usize(G_FRIENDLY);
-    let m = exe::friendly_find_friendly_match(fr, d.as_ptr() as usize, club_at(auto_reply_data(news, 2) as isize));
+    let m = exe::friendly_find_friendly_match(fr, d.as_ptr() as u32, club_at(auto_reply_data(news, 2) as i32));
     write_u8(m + friendly_match::STATUS, 1); // sxA_1: the friendly accepted
     exe::friendly_process_friendly_reply(fr, m, 1);
 }
@@ -4217,16 +4217,16 @@ pub(crate) unsafe fn auto_reply_friendly(news: usize) {
 /// for that club and the reply (slot 3 = the invitation mark). Not found: the original reads a stack byte it never
 /// wrote as the index; corrected (Lucas, 15/12/2026, docs/DEFEITOS_DO_ORIGINAL.md): the tournament is left as it is and
 /// the reply is a refusal (slot 3 = 0). Returns true.
-pub(crate) unsafe fn auto_reply_tournament(news: usize, manager: usize) -> bool {
-    let club = club_at(auto_reply_data(news, 1) as isize).addr();
+pub(crate) unsafe fn auto_reply_tournament(news: u32, manager: u32) -> bool {
+    let club = club_at(auto_reply_data(news, 1) as i32).addr();
     let d = auto_reply_date(news, 5);
     let fr = read_usize(G_FRIENDLY);
-    let t = exe::friendly_get_tournament(fr, read_u8(action_slot(news, 2)) as u32, d.as_ptr() as usize);
+    let t = exe::friendly_get_tournament(fr, read_u8(action_slot(news, 2)) as u32, d.as_ptr() as u32);
     let count = read_i16(t + tournament_slot::TEAM_COUNT);
     let mut k: i8 = 1;
     let mut found = None;
     while (k as i16) < count {
-        if read_usize(t + tournament_slot::INVITED_CLUBS + 4 * k as isize as usize) == club {
+        if read_usize(t + tournament_slot::INVITED_CLUBS + 4 * k as i32 as u32) == club {
             found = Some(k);
             break;
         }
@@ -4236,7 +4236,7 @@ pub(crate) unsafe fn auto_reply_tournament(news: usize, manager: usize) -> bool 
         auto_reply_slot(news, manager, 3, 0, news);
         return true;
     };
-    let pending = t + tournament_slot::INVITE_PENDING + k as isize as usize;
+    let pending = t + tournament_slot::INVITE_PENDING + k as i32 as u32;
     write_u8(pending, 1); // sxA_1: the invitation accepted
     exe::friendly_process_tournament_replies(fr, t, 0, club as u32);
     auto_reply_slot(news, manager, 3, read_i8(pending) as i32, news);
@@ -4248,20 +4248,20 @@ pub(crate) unsafe fn auto_reply_tournament(news: usize, manager: usize) -> bool 
 /// the box at line 0x198b and no reply). If that match is not an international one (`fixture::FLAGS` & 3) or the side
 /// is not a national team, squad 0 is picked (`select_squad`) unless already picked; then, if the side has a squad
 /// slot for slot 1 (`national_teams_get_squad_slot`), that squad too. The reply: slot 2 = 1.
-pub(crate) unsafe fn auto_reply_call_up(news: usize, manager: usize) {
+pub(crate) unsafe fn auto_reply_call_up(news: u32, manager: u32) {
     let mut list = [0u8; 14];
-    let l = list.as_mut_ptr() as usize;
+    let l = list.as_mut_ptr() as u32;
     exe::new_llist(l);
     let index = auto_reply_data(news, 0);
-    let side = club_at(index as isize);
+    let side = club_at(index as i32);
     // the original passes the day and the year in registers whose upper words keep the club index arithmetic
     let mut day = (index & 0xffff_0000) | (auto_reply_data(news, 6) & 0xffff);
     let mut year = (index.wrapping_mul(0x91) & 0xffff_0000) | (auto_reply_data(news, 7) & 0xffff);
     let mut slot: u8 = 0;
     let squad = auto_reply_data(news, 1);
-    type Scan = unsafe extern "thiscall" fn(usize, *mut u32, *mut u32, *mut u8, u32, i32, i32, i32, u32, i32, i32, i32, i32,
-                                            i32, usize, u32, i32, i32, u32) -> u32;
-    let scan: Scan = core::mem::transmute(FN_FIXTURE_MANAGER_SCAN_FIXTURES);
+    type Scan = unsafe extern "thiscall" fn(u32, *mut u32, *mut u32, *mut u8, u32, i32, i32, i32, u32, i32, i32, i32, i32,
+                                            i32, u32, u32, i32, i32, u32) -> u32;
+    let scan: Scan = core::mem::transmute(FN_FIXTURE_MANAGER_SCAN_FIXTURES as usize);
     scan(read_usize(G_FIXTURE_MANAGER), &mut year, &mut day, &mut slot, 1, -1, -1, -1, read_u32(side.addr()), -1, 0, -1, -1, 1, l, 2, -2, 1, 1);
     if read_u16(l + llist::COUNT) == 0 {
         show_error_at(0xa693ec, 0x198b);
@@ -4295,15 +4295,15 @@ pub(crate) unsafe fn auto_reply_call_up(news: usize, manager: usize) {
 /// morale goes up by loyalty × 5 + 0x38 (byte arithmetic, within −100..100), morale −12, and if random((the manager's
 /// loyalty + 10) × 20 + the contract's morale) < random(50) the contract gets event flag 0x10000. No player sheet or no
 /// contract: nothing of that. Then slot 7 = 1.
-pub(crate) unsafe fn auto_reply_transfer_request(news: usize, manager: usize) {
-    let player = staff_at(auto_reply_data(news, 2) as isize);
+pub(crate) unsafe fn auto_reply_transfer_request(news: u32, manager: u32) {
+    let player = staff_at(auto_reply_data(news, 2) as i32);
     if !player.player().is_null() {
         let cm = read_usize(G_CONTRACT_MANAGER);
         let contract = Contract(exe::contract_manager_get_contract(cm, player));
         if !contract.is_null() {
-            let club = club_at(contract.club() as isize);
-            let asking = exe::contract_manager_calc_asking_price(cm, club, 0usize, player, 0, 1, 1);
-            let value = exe::contract_manager_calc_player_value(cm, player, club_at(contract.club() as isize), 0, -1, 0);
+            let club = club_at(contract.club() as i32);
+            let asking = exe::contract_manager_calc_asking_price(cm, club, 0u32, player, 0, 1, 1);
+            let value = exe::contract_manager_calc_player_value(cm, player, club_at(contract.club() as i32), 0, -1, 0);
             if value as f64 * read_f64(rdata::F64_1_5) > asking as f64 {
                 covered!("sxA_1 transfer request accepted");
                 auto_reply_slot(news, manager, 8, 1, news); // sxA_1: the request accepted
@@ -4313,7 +4313,7 @@ pub(crate) unsafe fn auto_reply_transfer_request(news: usize, manager: usize) {
                 contract.set_transfer_status(contract.transfer_status() | 8);
                 exe::staff_adjust_morale(player, 0xc, 0);
                 exe::shortlist_manager_add_player_to_club_shortlists(TransferManagerFields(read_usize(G_TRANSFER_MANAGER)).shortlist_manager(), player, 1);
-                exe::contract_manager_post_transfer_listed_news(cm, player, club_at(contract.club() as isize));
+                exe::contract_manager_post_transfer_listed_news(cm, player, club_at(contract.club() as i32));
             } else {
                 covered!("sxA_1 transfer request refused");
                 auto_reply_slot(news, manager, 8, 0, news);
@@ -4336,16 +4336,16 @@ pub(crate) unsafe fn auto_reply_transfer_request(news: usize, manager: usize) {
 /// player (`exe::transfer_manager_offer_contract_to_offer_player`, the club of slot 4 and the person of slot 0); else,
 /// with kind 5 in slot 10, a squad number at the club of slot 4 and the reply slot 0xb = 1; otherwise the person of
 /// slot 0 is offered a contract (`exe::contract_manager_offer_contract`, 1.05, mode 2).
-pub(crate) unsafe fn auto_reply_contract_offer(news: usize, manager: usize) {
-    let person = staff_at(auto_reply_data(news, 0) as isize);
-    let club = club_at(auto_reply_data(news, 4) as isize);
+pub(crate) unsafe fn auto_reply_contract_offer(news: u32, manager: u32) {
+    let person = staff_at(auto_reply_data(news, 0) as i32);
+    let club = club_at(auto_reply_data(news, 4) as i32);
     let offer = auto_reply_data(news, 8) as i32;
     if offer != -1 {
         let tm = read_usize(G_TRANSFER_MANAGER);
         let slot = exe::transfer_manager_get_offer_slot(tm, offer);
         exe::transfer_manager_offer_contract_to_offer_player(tm, club, person, read_usize(slot));
     } else if read_u8(action_slot(news, 10)) == 5 {
-        exe::squad_manager_allocate_squad_number(read_usize(G_SQUAD_MANAGER), club, 0usize);
+        exe::squad_manager_allocate_squad_number(read_usize(G_SQUAD_MANAGER), club, 0u32);
         auto_reply_slot(news, manager, 0xb, 1, news);
     } else {
         exe::contract_manager_offer_contract(read_usize(G_CONTRACT_MANAGER), person, 0, 0, -1, 1.05, 2); // sxA_1: the 1.05 contract
@@ -4354,11 +4354,11 @@ pub(crate) unsafe fn auto_reply_contract_offer(news: usize, manager: usize) {
 
 /// A loan bid answered by the selling club's prediction (`shortlist_manager_predict_selling_club_response` of seller,
 /// player, no fee, buyer, no request, loan): 0 accepts (`accept_loan_offer`), otherwise rejected.
-pub(crate) unsafe fn auto_reply_loan_bid(slot: usize, seller: usize, player: usize, buyer: usize) {
+pub(crate) unsafe fn auto_reply_loan_bid(slot: u32, seller: u32, player: u32, buyer: u32) {
     let tm = read_usize(G_TRANSFER_MANAGER);
     if exe::shortlist_manager_predict_selling_club_response(seller, player, 0, buyer, -1, 1) == 0 {
         covered!("sxA_1 loan accepted");
-        let accept: unsafe extern "thiscall" fn(usize, usize, u32) = core::mem::transmute(FN_TRANSFER_MANAGER_ACCEPT_LOAN_OFFER);
+        let accept: unsafe extern "thiscall" fn(u32, u32, u32) = core::mem::transmute(FN_TRANSFER_MANAGER_ACCEPT_LOAN_OFFER as usize);
         accept(tm, slot, 0); // sxA_1: the loan accepted
     } else {
         exe::transfer_manager_reject_loan_offer(tm, slot, 0, 0);
@@ -4367,7 +4367,7 @@ pub(crate) unsafe fn auto_reply_loan_bid(slot: usize, seller: usize, player: usi
 
 /// The date built from the low words of slots `day_slot` and `day_slot + 1` (`date_from_day_year`, then
 /// `date_assign` onto a default date, as the original does).
-pub(crate) unsafe fn auto_reply_date(news: usize, day_slot: usize) -> RawDate {
+pub(crate) unsafe fn auto_reply_date(news: u32, day_slot: u32) -> RawDate {
     let (mut d, mut t): (RawDate, RawDate) = ([0; 8], [0; 8]);
     date_default(&mut d);
     let r = date_from_day_year(&mut t, auto_reply_data(news, day_slot) as u16, auto_reply_data(news, day_slot + 1) as u16);
@@ -4376,10 +4376,10 @@ pub(crate) unsafe fn auto_reply_date(news: usize, day_slot: usize) -> RawDate {
 }
 
 /// `TRANSFER_MANAGER::accept_loan_offer` (thiscall(slot, mark), ret 8).
-pub(crate) const FN_TRANSFER_MANAGER_ACCEPT_LOAN_OFFER: usize = 0x8c0660;
+pub(crate) const FN_TRANSFER_MANAGER_ACCEPT_LOAN_OFFER: u32 = 0x8c0660;
 
 /// A stadium's name and its gender byte (signed), from the stadium table (`G_STADIUM_TABLE`, `stadium::SIZE`).
-pub(crate) unsafe fn stadium_name(id: u32) -> (usize, u32) {
-    let s = read_usize(G_STADIUM_TABLE).wrapping_add((id as i32 as isize as usize).wrapping_mul(stadium::SIZE));
+pub(crate) unsafe fn stadium_name(id: u32) -> (u32, u32) {
+    let s = read_usize(G_STADIUM_TABLE).wrapping_add((id as i32 as i32 as u32).wrapping_mul(stadium::SIZE));
     (s + stadium::NAME, read_u8(s + stadium::GENDER_NAME) as i8 as i32 as u32)
 }

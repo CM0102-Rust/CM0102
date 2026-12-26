@@ -3,8 +3,8 @@ use super::*;
 /// Builds the Dutch awards (`nation_awards_construct` with `HOLLAND_AWARDS`): the saved awards with a file, else
 /// `HollandAwards::init_awards(file)`. Returns this.
 /// Original: `HollandAwards::HollandAwards` (0x5f8fe0, holland_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn holland_awards_construct(this: usize, file: usize) -> usize {
-    nation_awards_construct(this, &HOLLAND_AWARDS, file, core::mem::transmute(FN_HOLLAND_AWARDS_INIT))
+pub(crate) unsafe extern "thiscall" fn holland_awards_construct(this: u32, file: u32) -> u32 {
+    nation_awards_construct(this, &HOLLAND_AWARDS, file, core::mem::transmute(FN_HOLLAND_AWARDS_INIT as usize))
 }
 
 /// Builds the ten Dutch awards (`nation_awards_build`, the error box at line 0x67), no scope: the manager of the year
@@ -14,13 +14,13 @@ pub(crate) unsafe extern "thiscall" fn holland_awards_construct(this: usize, fil
 /// year and the golden boot (kind 0), all 6000/2500; for the Toto division the team of the week, the player of the year
 /// (kind 1) and the golden boot (kind 0), 4000/1000.
 /// Original: `HollandAwards::init_awards` (0x5f9070, holland_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn holland_awards_init(this: usize, file: usize) {
+pub(crate) unsafe extern "thiscall" fn holland_awards_init(this: u32, file: u32) {
     let n = read_u32(this + nation_awards_fields::NATION_ID);
     let f = file as u32;
-    let k = |key: usize| read_u32(key);
+    let k = |key: u32| read_u32(key);
     let (d1, d2) = (k(KEY_CLUB_COMP_DUTCH_KPN_TELECOMPETITION), k(KEY_CLUB_COMP_DUTCH_TOTO_DIVISION));
-    let year = |i: u32, key: usize, national: u32, world: u32, comp: u32, kind: u32, option: u32, players: u32| AwardSpec::Year([n, i, k(key), national, world, comp, kind, 0, option, f, players]);
-    let team = |i: u32, key: usize, comp: u32| AwardSpec::Team([n, i, k(key), 0, 0, comp, 1, 0, f, 1]);
+    let year = |i: u32, key: u32, national: u32, world: u32, comp: u32, kind: u32, option: u32, players: u32| AwardSpec::Year([n, i, k(key), national, world, comp, kind, 0, option, f, players]);
+    let team = |i: u32, key: u32, comp: u32| AwardSpec::Team([n, i, k(key), 0, 0, comp, 1, 0, f, 1]);
     let specs = [
         year(0, KEY_STAFF_COMP_DUTCH_MANAGER_OF_THE_YEAR, 6000, 1500, u32::MAX, 1, 0, 0),
         year(1, KEY_STAFF_COMP_DUTCH_GOALKEEPER_OF_THE_YEAR, 5000, 1500, u32::MAX, 0, 0, 1),
@@ -44,7 +44,7 @@ pub(crate) unsafe extern "thiscall" fn holland_awards_init(this: usize, file: us
 /// year, the goalkeeper (positions 1), the young player (up to 21), the player (statistic 0x11) and the top goalscorer
 /// (statistic 2) of the year, then the Toto division player of the year; then, every day, the base daily update.
 /// Original: `HollandAwards::daily_update` (0x5f94c0, holland_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn holland_awards_daily_update(this: usize, today: usize) {
+pub(crate) unsafe extern "thiscall" fn holland_awards_daily_update(this: u32, today: u32) {
     if awards_day_is(today, 0x14, 0xb) { // rx12_8: 20 December
         covered!("rx12_8 dutch golden boots");
         let hol = read_i32(KEY_NATION_HOLLAND);
@@ -64,38 +64,38 @@ pub(crate) unsafe extern "thiscall" fn holland_awards_daily_update(this: usize, 
     nation_awards_base_daily_update(this, today);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_holland_awards_construct(this: usize, file: usize) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_HOLLAND_AWARDS_CONSTRUCT)(this, file);
+pub(crate) unsafe extern "thiscall" fn compare_holland_awards_construct(this: u32, file: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_HOLLAND_AWARDS_CONSTRUCT as u32)(this, file);
     compare_nation_awards_built(r, this, file, &HOLLAND_AWARDS, 10, "holland_awards_construct")
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_holland_awards_init(this: usize, file: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_HOLLAND_AWARDS_INIT);
+pub(crate) unsafe extern "thiscall" fn compare_holland_awards_init(this: u32, file: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_HOLLAND_AWARDS_INIT as u32);
     compare_nation_awards_init(this, || o(this, file), "holland_awards_init");
 }
 
 /// Comparer for `holland_awards_daily_update`: the awards cannot be given twice; only the original runs (the copy is
 /// proven by the career).
-pub(crate) unsafe extern "thiscall" fn compare_holland_awards_daily_update(this: usize, today: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_HOLLAND_AWARDS_DAILY_UPDATE)(this, today)
+pub(crate) unsafe extern "thiscall" fn compare_holland_awards_daily_update(this: u32, today: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_HOLLAND_AWARDS_DAILY_UPDATE as u32)(this, today)
 }
 
 /// Builds the team of the week of a Dutch team award: only for the two divisions' teams of the week (awards 3 and 7).
 /// Original: `HollandAwards::update_team_of_the_week` (0x5f9670, holland_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn holland_awards_team_of_the_week(this: usize, award: usize) {
+pub(crate) unsafe extern "thiscall" fn holland_awards_team_of_the_week(this: u32, award: u32) {
     nation_awards_team_of_the_week_of(this, award, &[3, 7]);
 }
 
 /// Comparer for `holland_awards_team_of_the_week`: only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_holland_awards_team_of_the_week(this: usize, award: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_HOLLAND_AWARDS_TEAM_OF_THE_WEEK)(this, award)
+pub(crate) unsafe extern "thiscall" fn compare_holland_awards_team_of_the_week(this: u32, award: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_HOLLAND_AWARDS_TEAM_OF_THE_WEEK as u32)(this, award)
 }
 
 /// "E:\dev\CM3\cm3 00-01\cm3\code\award\holland_awards.cpp" (the error box).
-pub(crate) const HOLLAND_AWARDS_CPP: usize = 0x9cf014;
+pub(crate) const HOLLAND_AWARDS_CPP: u32 = 0x9cf014;
 
 /// `HollandAwards::init_awards(file)` (0x5f9070, thiscall, ret 4), through its hook.
-pub(crate) const FN_HOLLAND_AWARDS_INIT: usize = 0x5f9070;
+pub(crate) const FN_HOLLAND_AWARDS_INIT: u32 = 0x5f9070;
 
 /// The Dutch awards' class: the vtable 0x96ba74, Holland (`KEY_NATION_HOLLAND`), nation id 0xb, type 1, no month
 /// ratings.

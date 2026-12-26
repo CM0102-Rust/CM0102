@@ -3,7 +3,7 @@ use super::*;
 /// The scalar deleting destructor of a linked list: `LLIST::~LLIST`, then operator delete when bit 0 of the flags is
 /// set; returns the list.
 /// Original: `LLIST::scalar_deleting_destructor` (0x497910, comp_screens.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn llist_scalar_deleting_destructor(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn llist_scalar_deleting_destructor(this: u32, flags: u32) -> u32 {
     covered!("tel39_2 list deleting destructor");
     exe::drop_llist(this);
     if flags & 1 != 0 {
@@ -13,8 +13,8 @@ pub(crate) unsafe extern "thiscall" fn llist_scalar_deleting_destructor(this: us
 }
 
 /// Comparer for `llist_scalar_deleting_destructor`: only the original runs (freeing does not run twice).
-pub(crate) unsafe extern "thiscall" fn compare_llist_scalar_deleting_destructor(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_LLIST_SCALAR_DELETING_DESTRUCTOR)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_llist_scalar_deleting_destructor(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_LLIST_SCALAR_DELETING_DESTRUCTOR as u32)(this, flags)
 }
 
 /// Rule: a competition's statistics are written to the competition's temporary file in a fixed order: the club table,
@@ -30,7 +30,7 @@ pub(crate) unsafe extern "thiscall" fn compare_llist_scalar_deleting_destructor(
 /// count (+8) of 0 and an array (+0), the array is freed and pointer and capacity cleared first; the capacity (+4) and
 /// count (+8), and with a capacity and an array, capacity records of 0x1c bytes. Returns 1.
 /// Original: `Comp_Stats::save` (0x4ac4e0, comp_screens.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn comp_stats_save(stats: usize, file: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn comp_stats_save(stats: u32, file: u32) -> u32 {
     if file == 0 {
         show_error_box(COMP_STATS_CPP, 0x1821);
         return 0;
@@ -69,7 +69,7 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_save(stats: usize, file: usize
     if read_u32(stats + comp_stats_runs::SAVED_CAPACITY) != capacity {
         fixed!("0x4ac4e0", "saved runs: {} records written (the original would write {})", capacity, read_u32(stats + comp_stats_runs::SAVED_CAPACITY));
     }
-    comp_stats_write(&capacity as *const u32 as usize, 4, 1, file, 0x18a0);
+    comp_stats_write(&capacity as *const u32 as u32, 4, 1, file, 0x18a0);
     comp_stats_write(stats + comp_stats_runs::SAVED_COUNT, 4, 1, file, 0x18a7);
     if capacity != 0 {
         comp_stats_write(read_usize(stats + comp_stats_runs::SAVED), comp_stats_runs::SAVED_SIZE as u32, capacity, file, 0x18b1);
@@ -79,9 +79,9 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_save(stats: usize, file: usize
 
 /// Comparer for `comp_stats_save`: it writes the competition's temporary file (it cannot run twice), so only the
 /// original runs; the copy is proven by the save proof (the .tmp goes into the .qst).
-pub(crate) unsafe extern "thiscall" fn compare_comp_stats_save(stats: usize, file: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_comp_stats_save(stats: u32, file: u32) -> u32 {
     // ponytail: writes a file; the save proof compares the .qst written by the original and by the copy
-    original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_COMP_STATS_SAVE)(stats, file)
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_COMP_STATS_SAVE as u32)(stats, file)
 }
 
 /// Rule: a competition's statistics are read back from the competition's temporary file in the order `save` wrote
@@ -98,7 +98,7 @@ pub(crate) unsafe extern "thiscall" fn compare_comp_stats_save(stats: usize, fil
 /// runs: capacity (+4) and count (+8); with a capacity, a new array of capacity × 0x1c bytes (+0) and capacity
 /// records, otherwise +0 = 0. The sort bytes are left as they were. Returns 1.
 /// Original: `Comp_Stats::load` (0x4ab890, comp_screens.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn comp_stats_load(stats: usize, file: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn comp_stats_load(stats: u32, file: u32) -> u32 {
     if file == 0 {
         show_error_box(COMP_STATS_CPP, 0x1757);
         return 0;
@@ -132,10 +132,10 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_load(stats: usize, file: usize
             covered!("tel41_6 old player entries");
             let mut i = 0;
             while i < read_i32(stats + comp_stats_obj::PLAYER_COUNT) {
-                let entry = read_usize(stats + comp_stats_obj::PLAYERS) + i as usize * comp_stats_obj::PLAYER_ENTRY_SIZE;
+                let entry = read_usize(stats + comp_stats_obj::PLAYERS) + i as u32 * comp_stats_obj::PLAYER_ENTRY_SIZE;
                 comp_stats_read(entry, COMP_STATS_OLD_PLAYER_BYTES, 1, file, 0x179c);
                 for o in (0x1d..=0x27).step_by(2) {
-                    write_u16(read_usize(stats + comp_stats_obj::PLAYERS) + i as usize * comp_stats_obj::PLAYER_ENTRY_SIZE + o, 0);
+                    write_u16(read_usize(stats + comp_stats_obj::PLAYERS) + i as u32 * comp_stats_obj::PLAYER_ENTRY_SIZE + o, 0);
                 }
                 i += 1;
             }
@@ -173,9 +173,9 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_load(stats: usize, file: usize
 /// Comparer for `comp_stats_load`: it reads the open file (it cannot read it twice) and allocates the tables, so only
 /// the original runs; the copy is proven by the save proof (the holiday save loaded with and without the routine,
 /// CARGA).
-pub(crate) unsafe extern "thiscall" fn compare_comp_stats_load(stats: usize, file: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_comp_stats_load(stats: u32, file: u32) -> u32 {
     // ponytail: reads a file; the save proof (CARGA) loads the same save with and without the copy
-    original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_COMP_STATS_LOAD)(stats, file)
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_COMP_STATS_LOAD as u32)(stats, file)
 }
 
 /// Copies a youngest or oldest player record (0x3f bytes): the age as a date, the holder, the holder's birth date and
@@ -185,10 +185,10 @@ pub(crate) unsafe extern "thiscall" fn compare_comp_stats_load(stats: usize, fil
 /// +0x14 [inference: the person, his club, the age in days and years], the date at +0x18, then the match record at
 /// +0x20 field by field as `match_record_assign` copies it (the original has it inline). Returns `this`.
 /// Original: `player_age_record_assign` (0x4a1fb0, comp_screens.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn player_age_record_assign(this: usize, source: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn player_age_record_assign(this: u32, source: u32) -> u32 {
     covered!("tel39_5 player age record copy");
     copy_record_date(this, source);
-    for o in [8usize, 0xc, 0x10, 0x14] {
+    for o in [8u32, 0xc, 0x10, 0x14] {
         write_u32(this + o, read_u32(source + o));
     }
     // tel39_5: the second date
@@ -202,7 +202,7 @@ pub(crate) unsafe extern "thiscall" fn player_age_record_assign(this: usize, sou
 /// `attendance_record_assign(this, source)`: dword +0, then `match_record_assign(this + 4, source + 4)`. Returns
 /// `this`.
 /// Original: `attendance_record_assign` (0x4ab5b0, comp_screens.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn attendance_record_assign(this: usize, source: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn attendance_record_assign(this: u32, source: u32) -> u32 {
     covered!("tel39_5 attendance record copy");
     // tel39_5: the attendance
     write_u32(this, read_u32(source));
@@ -216,31 +216,31 @@ pub(crate) unsafe extern "thiscall" fn attendance_record_assign(this: usize, sou
 /// `Date::operator==(this, other)`: `other` comes by value (8 bytes on the stack: `day_year` holds the day in its low
 /// word and the year in its high word, `_leap` the flag). 1 when both words match, else 0; the year is compared first.
 /// Original: `Date::operator==` (0x4a7f20, comp_screens.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn date_equals(this: usize, day_year: u32, _leap: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn date_equals(this: u32, day_year: u32, _leap: u32) -> u32 {
     covered!("tel39_5 date equals");
     // tel39_5: the year, then the day
     ((day_year >> 16) as u16 == read_u16(this + 2) && day_year as u16 == read_u16(this)) as u32
 }
 
 /// Comparer for `player_age_record_assign`: side by side over the record and the return.
-pub(crate) unsafe extern "thiscall" fn compare_player_age_record_assign(this: usize, source: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_PLAYER_AGE_RECORD_ASSIGN);
-    let (r, n, same, mo, mr) = crate::comparison::side_by_side(&[(this, PLAYER_AGE_RECORD_SIZE)], || o(this, source), || player_age_record_assign(this, source));
+pub(crate) unsafe extern "thiscall" fn compare_player_age_record_assign(this: u32, source: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_PLAYER_AGE_RECORD_ASSIGN as u32);
+    let (r, n, same, mo, mr) = crate::comparison::side_by_side(&[(this as usize as u32, PLAYER_AGE_RECORD_SIZE as usize as u32)], || o(this, source), || player_age_record_assign(this, source));
     SCOREBOARD.record(same && r == n, || format!("player_age_record_assign({:#x}, {:#x}) original {:x?} rust {:x?}", this, source, mo, mr));
     r
 }
 
 /// Comparer for `attendance_record_assign`: side by side over the record and the return.
-pub(crate) unsafe extern "thiscall" fn compare_attendance_record_assign(this: usize, source: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_ATTENDANCE_RECORD_ASSIGN);
-    let (r, n, same, mo, mr) = crate::comparison::side_by_side(&[(this, ATTENDANCE_RECORD_SIZE)], || o(this, source), || attendance_record_assign(this, source));
+pub(crate) unsafe extern "thiscall" fn compare_attendance_record_assign(this: u32, source: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_ATTENDANCE_RECORD_ASSIGN as u32);
+    let (r, n, same, mo, mr) = crate::comparison::side_by_side(&[(this as usize as u32, ATTENDANCE_RECORD_SIZE as usize as u32)], || o(this, source), || attendance_record_assign(this, source));
     SCOREBOARD.record(same && r == n, || format!("attendance_record_assign({:#x}, {:#x}) original {:x?} rust {:x?}", this, source, mo, mr));
     r
 }
 
 /// Comparer for `date_equals`: the answer side by side (nothing is written).
-pub(crate) unsafe extern "thiscall" fn compare_date_equals(this: usize, day_year: u32, leap: u32) -> u32 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32) -> u32>(IDX_DATE_EQUALS)(this, day_year, leap);
+pub(crate) unsafe extern "thiscall" fn compare_date_equals(this: u32, day_year: u32, leap: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_DATE_EQUALS as u32)(this, day_year, leap);
     let n = date_equals(this, day_year, leap);
     SCOREBOARD.record(r == n, || format!("Date::operator==({:#x}: {:#x}, {:#x}) original={} rust={}", this, read_u32(this), day_year, r, n));
     r
@@ -256,7 +256,7 @@ pub(crate) unsafe extern "thiscall" fn compare_date_equals(this: usize, day_year
 /// same order, the context set again). Returns the entry or 0. The original builds the key as a whole 0x76-byte entry
 /// on the stack (its date and run constructors only touch the stack); the order reads only the id.
 /// Original: `Comp_Stats::find_club_entry` (0x4a4850, comp_screens.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn comp_stats_find_club_entry(stats: usize, club: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn comp_stats_find_club_entry(stats: u32, club: u32) -> u32 {
     let lent = read_usize(stats + COMP_STATS_PROJECTED_ENTRY);
     if lent != 0 {
         covered!("tel41_1 projected entry lent");
@@ -275,10 +275,10 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_find_club_entry(stats: usize, 
         exe::crt_qsort(read_usize(stats + comp_stats_obj::CLUBS), read_u32(stats + comp_stats_obj::CLUB_COUNT),
             comp_stats_obj::CLUB_ENTRY_SIZE as u32, COMPARE_TEAM_ENTRIES);
     }
-    let mut key = [0u8; comp_stats_obj::CLUB_ENTRY_SIZE];
-    write_u32(key.as_mut_ptr() as usize, read_u32(club)); // tel41_1: the key is the club id
+    let mut key = [0u8; comp_stats_obj::CLUB_ENTRY_SIZE as usize];
+    write_u32(key.as_mut_ptr() as u32, read_u32(club)); // tel41_1: the key is the club id
     write_usize(G_COMP_STATS_SORT_CONTEXT, stats);
-    exe::crt_bsearch(key.as_ptr() as usize, read_usize(stats + comp_stats_obj::CLUBS), read_u32(stats + comp_stats_obj::CLUB_COUNT),
+    exe::crt_bsearch(key.as_ptr() as u32, read_usize(stats + comp_stats_obj::CLUBS), read_u32(stats + comp_stats_obj::CLUB_COUNT),
         comp_stats_obj::CLUB_ENTRY_SIZE as u32, COMPARE_TEAM_ENTRIES)
 }
 
@@ -290,7 +290,7 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_find_club_entry(stats: usize, 
 /// `PLAYER_COUNT` entries of 0x2d bytes with `comp_stats_compare_player_entries`). Then `bsearch` with the player's id
 /// as the key (the context set again). Returns the entry or 0.
 /// Original: `Comp_Stats::find_player_entry` (0x4a4a30, comp_screens.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn comp_stats_find_player_entry(stats: usize, player: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn comp_stats_find_player_entry(stats: u32, player: u32) -> u32 {
     if player == 0 {
         show_error_box(COMP_STATS_CPP, 0xd0e);
         return 0;
@@ -306,7 +306,7 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_find_player_entry(stats: usize
     }
     let key = read_u32(player); // tel41_1: the key is the player id
     write_usize(G_COMP_STATS_SORT_CONTEXT, stats);
-    exe::crt_bsearch(&key as *const u32 as usize, read_usize(stats + comp_stats_obj::PLAYERS), read_u32(stats + comp_stats_obj::PLAYER_COUNT),
+    exe::crt_bsearch(&key as *const u32 as u32, read_usize(stats + comp_stats_obj::PLAYERS), read_u32(stats + comp_stats_obj::PLAYER_COUNT),
         comp_stats_obj::PLAYER_ENTRY_SIZE as u32, COMPARE_PLAYER_ENTRIES)
 }
 
@@ -316,7 +316,7 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_find_player_entry(stats: usize
 /// (`comp_stats_find_club_entry`); none: 0.0; otherwise `comp_stats_get_team_entry_value(entry, stat)`. The value
 /// comes back in st0 (0.0 is the float constant `rdata::F32_0`).
 /// Original: `Comp_Stats::get_club_stat` (0x4a2e10, comp_screens.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn comp_stats_get_club_stat(stats: usize, club: usize, stat: u32) -> f64 {
+pub(crate) unsafe extern "thiscall" fn comp_stats_get_club_stat(stats: u32, club: u32, stat: u32) -> f64 {
     if club == 0 {
         show_error_box(COMP_STATS_CPP, 0x8e2);
         return read_f32(rdata::F32_0) as f64;
@@ -331,8 +331,8 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_get_club_stat(stats: usize, cl
 
 /// Comparer for `comp_stats_find_club_entry`: side by side over the club table (it may be sorted), the sort byte, the
 /// context and the entry returned.
-pub(crate) unsafe extern "thiscall" fn compare_comp_stats_find_club_entry(stats: usize, club: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_COMP_STATS_FIND_CLUB_ENTRY);
+pub(crate) unsafe extern "thiscall" fn compare_comp_stats_find_club_entry(stats: u32, club: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_COMP_STATS_FIND_CLUB_ENTRY as u32);
     if club == 0 {
         return o(stats, club);
     }
@@ -344,8 +344,8 @@ pub(crate) unsafe extern "thiscall" fn compare_comp_stats_find_club_entry(stats:
 
 /// Comparer for `comp_stats_find_player_entry`: side by side over the player table, the sort byte, the context and
 /// the entry returned.
-pub(crate) unsafe extern "thiscall" fn compare_comp_stats_find_player_entry(stats: usize, player: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_COMP_STATS_FIND_PLAYER_ENTRY);
+pub(crate) unsafe extern "thiscall" fn compare_comp_stats_find_player_entry(stats: u32, player: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_COMP_STATS_FIND_PLAYER_ENTRY as u32);
     if player == 0 {
         return o(stats, player);
     }
@@ -357,8 +357,8 @@ pub(crate) unsafe extern "thiscall" fn compare_comp_stats_find_player_entry(stat
 
 /// Comparer for `comp_stats_get_club_stat`: side by side over the club table, its sort byte, the context and the
 /// value (bit for bit).
-pub(crate) unsafe extern "thiscall" fn compare_comp_stats_get_club_stat(stats: usize, club: usize, stat: u32) -> f64 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> f64>(IDX_COMP_STATS_GET_CLUB_STAT);
+pub(crate) unsafe extern "thiscall" fn compare_comp_stats_get_club_stat(stats: u32, club: u32, stat: u32) -> f64 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> f64>(IDX_COMP_STATS_GET_CLUB_STAT as u32);
     if club == 0 {
         return o(stats, club, stat);
     }
@@ -374,7 +374,7 @@ pub(crate) unsafe extern "thiscall" fn compare_comp_stats_get_club_stat(stats: u
 /// (`Comp_Stats::find_player_entry`); none: 0.0; otherwise `Comp_Stats::get_player_entry_value(entry, stat)`. The value
 /// comes back in st0.
 /// Original: `Comp_Stats::get_player_stat` (0x4a31a0, comp_screens.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn comp_stats_get_player_stat(stats: usize, player: usize, stat: u32) -> f64 {
+pub(crate) unsafe extern "thiscall" fn comp_stats_get_player_stat(stats: u32, player: u32, stat: u32) -> f64 {
     if player == 0 {
         show_error_box(COMP_STATS_CPP, 0x9b5);
         return read_f32(rdata::F32_0) as f64;
@@ -398,7 +398,7 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_get_player_stat(stats: usize, 
 /// bytes (`crt_malloc`; failing, the comp_stats.CPP 3436 box, count 0 and 0) takes the first entries, copied field by
 /// field. Returns the block (the caller frees it).
 /// Original: `Comp_Stats::get_sorted_team_table` (0x4a4b20, comp_screens.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn comp_stats_get_sorted_team_table(stats: usize, stat_arg: u32, count: *mut i32, max: i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn comp_stats_get_sorted_team_table(stats: u32, stat_arg: u32, count: *mut i32, max: i32) -> u32 {
     if read_usize(stats + comp_stats_obj::CLUBS) == 0 {
         *count = 0;
         return 0;
@@ -415,7 +415,7 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_get_sorted_team_table(stats: u
     *count = if n < max { n } else { max };
     if stat != 4 && stat != 5 && stat != 3 {
         while *count > 0 {
-            let last = read_usize(stats + comp_stats_obj::CLUBS) + (*count as usize - 1) * comp_stats_obj::CLUB_ENTRY_SIZE;
+            let last = read_usize(stats + comp_stats_obj::CLUBS) + (*count as u32 - 1) * comp_stats_obj::CLUB_ENTRY_SIZE;
             // tel41_2: the trailing clubs with 0 leave the table
             if exe::comp_stats_get_team_entry_value(stats, last, stat_arg) != read_f32(rdata::F32_0) as f64 {
                 break;
@@ -434,7 +434,7 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_get_sorted_team_table(stats: u
     }
     let mut i = 0;
     while i < *count {
-        let k = i as usize * comp_stats_obj::CLUB_ENTRY_SIZE;
+        let k = i as u32 * comp_stats_obj::CLUB_ENTRY_SIZE;
         comp_stats_copy_club_entry(block + k, read_usize(stats + comp_stats_obj::CLUBS) + k);
         i += 1;
     }
@@ -455,7 +455,7 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_get_sorted_team_table(stats: u
 /// `G_PLAYER_DATA_TABLE`, by the id at +0) has no bit in `groups` is skipped, and so is one whose value is 0.0; the
 /// others are copied whole (0x2d bytes). Count = how many were taken. Returns the block (the caller frees it).
 /// Original: `Comp_Stats::get_sorted_player_table` (0x4a4dc0, comp_screens.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn comp_stats_get_sorted_player_table(stats: usize, stat_arg: u32, count: *mut i32, max: i32, groups: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn comp_stats_get_sorted_player_table(stats: u32, stat_arg: u32, count: *mut i32, max: i32, groups: u32) -> u32 {
     if read_usize(stats + comp_stats_obj::PLAYERS) == 0 {
         *count = 0;
         return 0;
@@ -477,7 +477,7 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_get_sorted_player_table(stats:
     let zero = read_f32(rdata::F32_0) as f64;
     *count = read_i32(stats + comp_stats_obj::PLAYER_COUNT);
     while *count > 0 {
-        let last = read_usize(stats + comp_stats_obj::PLAYERS) + (*count as usize - 1) * comp_stats_obj::PLAYER_ENTRY_SIZE;
+        let last = read_usize(stats + comp_stats_obj::PLAYERS) + (*count as u32 - 1) * comp_stats_obj::PLAYER_ENTRY_SIZE;
         if exe::comp_stats_get_player_entry_value(stats, last, stat_arg) != zero {
             break;
         }
@@ -498,15 +498,15 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_get_sorted_player_table(stats:
         if taken >= max {
             break;
         }
-        let entry = read_usize(stats + comp_stats_obj::PLAYERS) + i as usize * comp_stats_obj::PLAYER_ENTRY_SIZE;
+        let entry = read_usize(stats + comp_stats_obj::PLAYERS) + i as u32 * comp_stats_obj::PLAYER_ENTRY_SIZE;
         let wanted = groups as u16 == 0xffff || {
-            let sheet = read_usize(G_PLAYER_DATA_TABLE) + (read_i32(entry) as usize).wrapping_mul(COMP_STATS_PLAYER_SHEET_SIZE);
+            let sheet = read_usize(G_PLAYER_DATA_TABLE) + (read_i32(entry) as u32).wrapping_mul(COMP_STATS_PLAYER_SHEET_SIZE);
             // tel41_2: the position group filter
             comp_stats_get_player_position_group(sheet) & groups as u16 != 0
         };
         if wanted && exe::comp_stats_get_player_entry_value(stats, entry, stat_arg) != zero {
-            core::ptr::copy_nonoverlapping(entry as *const u8, (block + taken as usize * comp_stats_obj::PLAYER_ENTRY_SIZE) as *mut u8,
-                comp_stats_obj::PLAYER_ENTRY_SIZE);
+            core::ptr::copy_nonoverlapping(entry as *const u8, (block + taken as u32 * comp_stats_obj::PLAYER_ENTRY_SIZE) as *mut u8,
+                comp_stats_obj::PLAYER_ENTRY_SIZE as usize);
             taken += 1;
         }
         i += 1;
@@ -517,13 +517,13 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_get_sorted_player_table(stats:
 
 /// Comparer for `comp_stats_get_player_stat`: side by side over the player table (it may be sorted by id), its sort
 /// byte, the context and the value (bit for bit).
-pub(crate) unsafe extern "thiscall" fn compare_comp_stats_get_player_stat(stats: usize, player: usize, stat: u32) -> f64 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> f64>(IDX_COMP_STATS_GET_PLAYER_STAT);
+pub(crate) unsafe extern "thiscall" fn compare_comp_stats_get_player_stat(stats: u32, player: u32, stat: u32) -> f64 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> f64>(IDX_COMP_STATS_GET_PLAYER_STAT as u32);
     if player == 0 {
         return o(stats, player, stat);
     }
     let regions = [
-        (read_usize(stats + comp_stats_obj::PLAYERS), read_u32(stats + comp_stats_obj::PLAYER_COUNT) as usize * comp_stats_obj::PLAYER_ENTRY_SIZE),
+        (read_usize(stats + comp_stats_obj::PLAYERS), read_u32(stats + comp_stats_obj::PLAYER_COUNT) as u32 * comp_stats_obj::PLAYER_ENTRY_SIZE),
         (stats + comp_stats_obj::PLAYER_SORT, 1),
         (G_COMP_STATS_SORT_CONTEXT, 4),
     ];
@@ -534,8 +534,8 @@ pub(crate) unsafe extern "thiscall" fn compare_comp_stats_get_player_stat(stats:
 
 /// Comparer for `comp_stats_get_sorted_team_table`: side by side over the tables, sort bytes and context (each side
 /// allocates its own block); the two blocks and counts must be equal; the copy's block is freed.
-pub(crate) unsafe extern "thiscall" fn compare_comp_stats_get_sorted_team_table(stats: usize, stat: u32, count: *mut i32, max: i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i32, i32) -> usize>(IDX_COMP_STATS_GET_SORTED_TEAM_TABLE);
+pub(crate) unsafe extern "thiscall" fn compare_comp_stats_get_sorted_team_table(stats: u32, stat: u32, count: *mut i32, max: i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i32, i32) -> u32>(IDX_COMP_STATS_GET_SORTED_TEAM_TABLE as u32);
     let regions = comp_stats_sorted_table_regions(stats);
     let mut mine = 0i32;
     let (ro, rr, equal, mo, mr) = crate::comparison::side_by_side(&regions, || o(stats, stat, count, max),
@@ -546,8 +546,8 @@ pub(crate) unsafe extern "thiscall" fn compare_comp_stats_get_sorted_team_table(
 }
 
 /// Comparer for `comp_stats_get_sorted_player_table`: as the team table's, over the player block.
-pub(crate) unsafe extern "thiscall" fn compare_comp_stats_get_sorted_player_table(stats: usize, stat: u32, count: *mut i32, max: i32, groups: u32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i32, i32, u32) -> usize>(IDX_COMP_STATS_GET_SORTED_PLAYER_TABLE);
+pub(crate) unsafe extern "thiscall" fn compare_comp_stats_get_sorted_player_table(stats: u32, stat: u32, count: *mut i32, max: i32, groups: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i32, i32, u32) -> u32>(IDX_COMP_STATS_GET_SORTED_PLAYER_TABLE as u32);
     let regions = comp_stats_sorted_table_regions(stats);
     let mut mine = 0i32;
     let (ro, rr, equal, mo, mr) = crate::comparison::side_by_side(&regions, || o(stats, stat, count, max, groups),
@@ -576,7 +576,7 @@ pub(crate) unsafe extern "thiscall" fn compare_comp_stats_get_sorted_player_tabl
 ///    season ends, a league division and more than 3 games (signed byte): flag 0x12.
 /// The season end count goes up by 1 (always). Returns 1.
 /// Original: `Comp_Stats::update_season_end_records` (0x4a19f0, comp_screens.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn comp_stats_update_season_end_records(stats: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn comp_stats_update_season_end_records(stats: u32) -> u32 {
     use comp_stats_season_end as f;
     let comp = League(read_usize(stats + comp_stats_obj::COMP));
     let friendly = || exe::friendly_is_friendly_competition(read_usize(G_FRIENDLY), read_usize(read_usize(stats + comp_stats_obj::COMP) + league::COMPETITION)) != 0;
@@ -657,9 +657,9 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_update_season_end_records(stat
 /// set). Then, always: `comp_season_records_clear` of the season records, `Comp_Stats::save_team_runs`, and the club
 /// and player tables freed (`crt_free`; pointer, capacity and count 0, sort byte 0xfe). Returns 1.
 /// Original: `Comp_Stats::archive_season_and_reset` (0x4a1c50, comp_screens.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn comp_stats_archive_season_and_reset(stats: usize, archive: u32) -> u32 {
-    let mut row = [0u8; SEASON_RECORDS_ROW];
-    let r = row.as_mut_ptr() as usize;
+pub(crate) unsafe extern "thiscall" fn comp_stats_archive_season_and_reset(stats: u32, archive: u32) -> u32 {
+    let mut row = [0u8; SEASON_RECORDS_ROW as usize];
+    let r = row.as_mut_ptr() as u32;
     comp_season_records_construct(r + 2);
     if archive != 0 {
         covered!("tel41_3 season archived");
@@ -697,18 +697,18 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_archive_season_and_reset(stats
 /// competition's region (`News::send_to_comp_region` of `G_NEWS` with the competition's record); the flag is cleared.
 /// The "any flag" dword is cleared. Returns 1.
 /// Original: `Comp_Stats::send_record_news` (0x4a2450, comp_screens.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn comp_stats_send_record_news(stats: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn comp_stats_send_record_news(stats: u32) -> u32 {
     if read_u32(stats + comp_stats_season_end::ANY_RECORD_FLAG) == 0 {
         return 0;
     }
-    for kind in 1..=22usize {
+    for kind in 1..=22u32 {
         let flag = stats + comp_stats_record_flag(kind);
         if read_u32(flag) == 0 {
             continue;
         }
         covered!("tel41_3 record news sent");
-        let mut item = [0u32; COMP_STATS_NEWS_ITEM_BYTES / 4];
-        let n = item.as_mut_ptr() as usize;
+        let mut item = [0u32; (COMP_STATS_NEWS_ITEM_BYTES / 4) as usize];
+        let n = item.as_mut_ptr() as u32;
         exe::new_newsitem(n, COMP_STATS_RECORD_NEWS_TYPE, 0);
         let record = read_usize(read_usize(stats + comp_stats_obj::COMP) + league::COMPETITION);
         // tel41_3: the record kind of the news
@@ -723,13 +723,13 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_send_record_news(stats: usize)
 /// Comparer for `comp_stats_update_season_end_records`: side by side over the whole object, both tables (the sorts),
 /// the history table (the most titles sort) and the sort context; the tally block of the most titles is each side's
 /// own and the friendly check only reads.
-pub(crate) unsafe extern "thiscall" fn compare_comp_stats_update_season_end_records(stats: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_COMP_STATS_UPDATE_SEASON_END_RECORDS);
+pub(crate) unsafe extern "thiscall" fn compare_comp_stats_update_season_end_records(stats: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_COMP_STATS_UPDATE_SEASON_END_RECORDS as u32);
     let regions = [
         (stats, COMP_STATS_OBJECT_SIZE),
-        (read_usize(stats + comp_stats_obj::CLUBS), read_u32(stats + comp_stats_obj::CLUB_COUNT) as usize * comp_stats_obj::CLUB_ENTRY_SIZE),
-        (read_usize(stats + comp_stats_obj::PLAYERS), read_u32(stats + comp_stats_obj::PLAYER_COUNT) as usize * comp_stats_obj::PLAYER_ENTRY_SIZE),
-        (read_usize(G_CLUB_COMP_HISTORY_TABLE), read_u32(G_CLUB_COMP_HISTORY_COUNT) as usize * COMP_HISTORY_ROW_SIZE),
+        (read_usize(stats + comp_stats_obj::CLUBS), read_u32(stats + comp_stats_obj::CLUB_COUNT) as u32 * comp_stats_obj::CLUB_ENTRY_SIZE),
+        (read_usize(stats + comp_stats_obj::PLAYERS), read_u32(stats + comp_stats_obj::PLAYER_COUNT) as u32 * comp_stats_obj::PLAYER_ENTRY_SIZE),
+        (read_usize(G_CLUB_COMP_HISTORY_TABLE), read_u32(G_CLUB_COMP_HISTORY_COUNT) as u32 * COMP_HISTORY_ROW_SIZE),
         (G_COMP_STATS_SORT_CONTEXT, 4),
     ];
     let fix = core::cell::Cell::new(false);
@@ -746,11 +746,11 @@ pub(crate) unsafe extern "thiscall" fn compare_comp_stats_update_season_end_reco
 /// Comparer for `comp_stats_archive_season_and_reset`: it appends to the history file and frees, so only the original
 /// runs; the plan, made before, is checked after it: the season records as `comp_season_records_clear` leaves them
 /// (cleared on a copy beforehand), the saved runs one per club entry (as `Comp_Stats::save_team_runs` leaves the count), both tables freed and 1 returned.
-pub(crate) unsafe extern "thiscall" fn compare_comp_stats_archive_season_and_reset(stats: usize, archive: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32) -> u32>(IDX_COMP_STATS_ARCHIVE_SEASON_AND_RESET);
-    let mut cleared = [0u8; comp_stats_obj::SEASON_RECORDS_SIZE];
+pub(crate) unsafe extern "thiscall" fn compare_comp_stats_archive_season_and_reset(stats: u32, archive: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_COMP_STATS_ARCHIVE_SEASON_AND_RESET as u32);
+    let mut cleared = [0u8; comp_stats_obj::SEASON_RECORDS_SIZE as usize];
     core::ptr::copy_nonoverlapping((stats + comp_stats_obj::SEASON_RECORDS) as *const u8, cleared.as_mut_ptr(), cleared.len());
-    comp_season_records_clear(cleared.as_mut_ptr() as usize);
+    comp_season_records_clear(cleared.as_mut_ptr() as u32);
     let teams = read_u32(stats + comp_stats_obj::CLUB_COUNT);
     let clubs = if teams != 0 {
         teams
@@ -769,8 +769,8 @@ pub(crate) unsafe extern "thiscall" fn compare_comp_stats_archive_season_and_res
 
 /// Comparer for `comp_stats_send_record_news`: it sends news, so only the original runs; the plan is checked after it:
 /// with a flag set it returns 1 and clears the 22 flags and the "any flag" dword; without, 0 and nothing changes.
-pub(crate) unsafe extern "thiscall" fn compare_comp_stats_send_record_news(stats: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_COMP_STATS_SEND_RECORD_NEWS);
+pub(crate) unsafe extern "thiscall" fn compare_comp_stats_send_record_news(stats: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_COMP_STATS_SEND_RECORD_NEWS as u32);
     let any = read_u32(stats + comp_stats_season_end::ANY_RECORD_FLAG) != 0;
     let mut before = [0u8; 0x5c];
     core::ptr::copy_nonoverlapping((stats + comp_stats_season_end::RECORD_FLAGS) as *const u8, before.as_mut_ptr(), before.len());
@@ -795,12 +795,12 @@ pub(crate) unsafe extern "thiscall" fn compare_comp_stats_send_record_news(stats
 /// count (word +0x500) 0; the block +0x506..+0x562 and the "any flag" dword +0x562 zeroed; then
 /// `Comp_Stats::update_most_titles_record` counts the titles already in the history table. Returns the object.
 /// Original: `Comp_Stats::Comp_Stats` (0x49ee70, comp_screens.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn comp_stats_construct(stats: usize, comp: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn comp_stats_construct(stats: u32, comp: u32) -> u32 {
     for (offset, constructor) in COMP_STATS_ALL_TIME_CONSTRUCTORS {
-        let f: unsafe extern "thiscall" fn(usize) -> usize = core::mem::transmute(constructor);
+        let f: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(constructor as usize);
         f(stats + comp_stats_obj::ALL_TIME_RECORDS + offset);
     }
-    let f: unsafe extern "thiscall" fn(usize) -> usize = core::mem::transmute(COMP_STATS_SEASON_RECORDS_CONSTRUCT);
+    let f: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(COMP_STATS_SEASON_RECORDS_CONSTRUCT as usize);
     f(stats + comp_stats_obj::SEASON_RECORDS);
     write_usize(stats + COMP_STATS_PROJECTED_ENTRY_SLOT, 0);
     let alive = read_i32(COMP_STATS_INSTANCES).wrapping_add(1);
@@ -810,7 +810,7 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_construct(stats: usize, comp: 
         let block = exe::crt_operator_new(8);
         let list = if block != 0 {
             let path = exe::utils_build_file_path(COMP_STATS_TEMP_DIR, COMP_STATS_HISTORY_FILE);
-            let build: unsafe extern "thiscall" fn(usize, usize, u32) -> usize = core::mem::transmute(FILE_LLIST_CONSTRUCT);
+            let build: unsafe extern "thiscall" fn(u32, u32, u32) -> u32 = core::mem::transmute(FILE_LLIST_CONSTRUCT as usize);
             build(block, path, SEASON_RECORDS_ROW as u32)
         } else {
             0
@@ -822,7 +822,7 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_construct(stats: usize, comp: 
     }
     write_u8(stats + comp_stats_obj::CLUB_SORT, 0xfe);
     write_u8(stats + comp_stats_obj::PLAYER_SORT, 0xfe);
-    core::ptr::write_bytes((stats + COMP_STATS_LATE_BLOCK) as *mut u8, 0, COMP_STATS_LATE_BLOCK_SIZE);
+    core::ptr::write_bytes((stats + COMP_STATS_LATE_BLOCK) as *mut u8, 0, COMP_STATS_LATE_BLOCK_SIZE as usize);
     for o in [comp_stats_obj::CLUBS, comp_stats_obj::CLUB_CAPACITY, comp_stats_obj::CLUB_COUNT, comp_stats_obj::PLAYERS,
               comp_stats_obj::PLAYER_CAPACITY, comp_stats_obj::PLAYER_COUNT, comp_stats_runs::SAVED, comp_stats_runs::SAVED_CAPACITY,
               comp_stats_runs::SAVED_COUNT] {
@@ -834,7 +834,7 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_construct(stats: usize, comp: 
     write_i32(stats + comp_stats_obj::ARCHIVE_KEY2, -1);
     write_usize(stats + comp_stats_obj::COMP, comp);
     write_u16(stats + COMP_STATS_SEASONS_ENDED, 0);
-    core::ptr::write_bytes((stats + COMP_STATS_FLAGS_BLOCK) as *mut u8, 0, COMP_STATS_FLAGS_BLOCK_SIZE);
+    core::ptr::write_bytes((stats + COMP_STATS_FLAGS_BLOCK) as *mut u8, 0, COMP_STATS_FLAGS_BLOCK_SIZE as usize);
     write_u32(stats + COMP_STATS_ANY_FLAG, 0);
     // tel41_4: the titles already won count from the start
     comp_stats_update_most_titles_record(stats);
@@ -850,7 +850,7 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_construct(stats: usize, comp: 
 /// (+0) freed and its pointer cleared (capacity and count stay); the instance count goes down. The member destructors
 /// that follow are empty (0x5a53c0).
 /// Original: `Comp_Stats::~Comp_Stats` (0x49f450, comp_screens.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn comp_stats_destruct(stats: usize) {
+pub(crate) unsafe extern "thiscall" fn comp_stats_destruct(stats: u32) {
     if read_usize(stats + comp_stats_obj::CLUBS) != 0 {
         exe::crt_free(read_usize(stats + comp_stats_obj::CLUBS));
         write_usize(stats + comp_stats_obj::CLUBS, 0);
@@ -868,7 +868,7 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_destruct(stats: usize) {
     let list = read_usize(COMP_STATS_ARCHIVE_LIST);
     if read_i32(COMP_STATS_INSTANCES) == 1 && list != 0 {
         covered!("tel41_4 history file closed");
-        let destroy: unsafe extern "thiscall" fn(usize) = core::mem::transmute(FILE_LLIST_DESTRUCT);
+        let destroy: unsafe extern "thiscall" fn(u32) = core::mem::transmute(FILE_LLIST_DESTRUCT as usize);
         destroy(list);
         exe::crt_operator_delete(list);
         write_usize(COMP_STATS_ARCHIVE_LIST, 0);
@@ -893,14 +893,14 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_destruct(stats: usize) {
 /// +0x566 = 0 and 1 is returned; zero, the entry is freed and +0x566 = 0. Fallback (no stage, or the projection
 /// failed): the club's entry (`comp_stats_find_club_entry`), when there is one, gives the same three bytes; returns 0.
 /// Original: `Comp_Stats::get_club_projected_positions` (0x4ae300, comp_screens.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn comp_stats_get_club_projected_positions(stats: usize, club: usize, best: *mut u8, current: *mut u8, worst: *mut u8) -> u32 {
+pub(crate) unsafe extern "thiscall" fn comp_stats_get_club_projected_positions(stats: u32, club: u32, best: *mut u8, current: *mut u8, worst: *mut u8) -> u32 {
     let comp = League(read_usize(stats + comp_stats_obj::COMP));
     let mut index = (comp.current_stage() as u8) as i8;
     let mut stage = 0;
     while index >= -1 {
         let s = if index == -1 { read_usize(stats + comp_stats_obj::COMP) }
-                else { read_usize(read_usize(read_usize(stats + comp_stats_obj::COMP) + league::STAGES) + index as isize as usize * 4) };
-        let holds: unsafe extern "thiscall" fn(usize, usize) -> u32 = core::mem::transmute(read_usize(read_usize(s) + COMP_VT_HOLDS_CLUB));
+                else { read_usize(read_usize(read_usize(stats + comp_stats_obj::COMP) + league::STAGES) + index as i32 as u32 * 4) };
+        let holds: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute((read_usize(read_usize(s) + COMP_VT_HOLDS_CLUB)) as usize);
         if holds(s, club) != 0 {
             stage = s;
             break;
@@ -914,13 +914,13 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_get_club_projected_positions(s
         fixed!("0x4ae300", "no memory for the projection entry: fallback");
     }
     if entry != 0 {
-        let date: unsafe extern "thiscall" fn(usize) -> usize = core::mem::transmute(COMP_STATS_DATE_CONSTRUCT);
+        let date: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(COMP_STATS_DATE_CONSTRUCT as usize);
         for run in [comp_stats_club::WINNING_RUN, comp_stats_club::LOSING_RUN, comp_stats_club::UNBEATEN_RUN, comp_stats_club::WINLESS_RUN] {
             date(entry + run + 4);
             date(entry + run + run_record::END_DATE);
         }
         write_usize(stats + COMP_STATS_PROJECTED_ENTRY_SLOT, entry);
-        let project: unsafe extern "thiscall" fn(usize, usize) -> u32 = core::mem::transmute(read_usize(read_usize(stage) + COMP_VT_UPDATE_PROJECTED_POSITIONS));
+        let project: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute((read_usize(read_usize(stage) + COMP_VT_UPDATE_PROJECTED_POSITIONS)) as usize);
         let done = project(stage, club) != 0;
         if done {
             covered!("tel41_4 positions projected");
@@ -952,20 +952,20 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_get_club_projected_positions(s
 /// the plan is checked after it: the tables and saved runs zeroed, both sort bytes 0xfe, both record sets as
 /// `comp_season_records_clear` leaves them except the most titles (byte and club, which the titles count rewrites),
 /// the keys -1, the competition, the counters and blocks zeroed, one more instance and the file list open.
-pub(crate) unsafe extern "thiscall" fn compare_comp_stats_construct(stats: usize, comp: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_COMP_STATS_CONSTRUCT);
+pub(crate) unsafe extern "thiscall" fn compare_comp_stats_construct(stats: u32, comp: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_COMP_STATS_CONSTRUCT as u32);
     let alive = read_i32(COMP_STATS_INSTANCES);
     let r = o(stats, comp);
-    let mut cleared = [0u8; comp_stats_obj::SEASON_RECORDS_SIZE];
+    let mut cleared = [0u8; comp_stats_obj::SEASON_RECORDS_SIZE as usize];
     core::ptr::copy_nonoverlapping((stats + comp_stats_obj::SEASON_RECORDS) as *const u8, cleared.as_mut_ptr(), cleared.len());
-    comp_season_records_clear(cleared.as_mut_ptr() as usize);
+    comp_season_records_clear(cleared.as_mut_ptr() as u32);
     let season_ok = core::slice::from_raw_parts((stats + comp_stats_obj::SEASON_RECORDS) as *const u8, cleared.len()) == &cleared[..];
-    let mut all_team = [0u8; comp_stats_obj::SEASON_RECORDS_SIZE];
+    let mut all_team = [0u8; comp_stats_obj::SEASON_RECORDS_SIZE as usize];
     core::ptr::copy_nonoverlapping((stats + comp_stats_obj::ALL_TIME_RECORDS) as *const u8, all_team.as_mut_ptr(), all_team.len());
     let mut all_team_cleared = all_team;
-    comp_season_records_clear(all_team_cleared.as_mut_ptr() as usize);
+    comp_season_records_clear(all_team_cleared.as_mut_ptr() as u32);
     all_team_cleared[..5].copy_from_slice(&all_team[..5]); // the most titles (byte, club) of the count
-    let zero = |o: usize, n: usize| core::slice::from_raw_parts((stats + o) as *const u8, n).iter().all(|&b| b == 0);
+    let zero = |o: u32, n: u32| core::slice::from_raw_parts((stats + o) as *const u8, n as usize).iter().all(|&b| b == 0);
     let ok = r == stats && season_ok && all_team == all_team_cleared
         && zero(0, 0xc) && zero(comp_stats_obj::CLUBS, 0xc) && zero(comp_stats_obj::PLAYERS, 0xc)
         && read_u8(stats + comp_stats_obj::CLUB_SORT) == 0xfe && read_u8(stats + comp_stats_obj::PLAYER_SORT) == 0xfe
@@ -979,8 +979,8 @@ pub(crate) unsafe extern "thiscall" fn compare_comp_stats_construct(stats: usize
 
 /// Comparer for `comp_stats_destruct`: it frees, so only the original runs; the plan is checked after it: tables and
 /// saved runs pointer zeroed, one instance fewer and, when it was the last one, the file list gone.
-pub(crate) unsafe extern "thiscall" fn compare_comp_stats_destruct(stats: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_COMP_STATS_DESTRUCT);
+pub(crate) unsafe extern "thiscall" fn compare_comp_stats_destruct(stats: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_COMP_STATS_DESTRUCT as u32);
     let alive = read_i32(COMP_STATS_INSTANCES);
     o(stats);
     let ok = read_usize(stats + comp_stats_obj::CLUBS) == 0 && read_usize(stats + comp_stats_obj::PLAYERS) == 0
@@ -991,9 +991,9 @@ pub(crate) unsafe extern "thiscall" fn compare_comp_stats_destruct(stats: usize)
 
 /// Comparer for `comp_stats_get_club_projected_positions`: side by side over the three outputs, the lent entry slot
 /// and the return (each side allocates and frees its own scratch entry; the projection only writes into it, cpr_11).
-pub(crate) unsafe extern "thiscall" fn compare_comp_stats_get_club_projected_positions(stats: usize, club: usize, best: *mut u8, current: *mut u8, worst: *mut u8) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, *mut u8, *mut u8, *mut u8) -> u32>(IDX_COMP_STATS_GET_CLUB_PROJECTED_POSITIONS);
-    let regions = [(best as usize, 1), (current as usize, 1), (worst as usize, 1), (stats + COMP_STATS_PROJECTED_ENTRY_SLOT, 4)];
+pub(crate) unsafe extern "thiscall" fn compare_comp_stats_get_club_projected_positions(stats: u32, club: u32, best: *mut u8, current: *mut u8, worst: *mut u8) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut u8, *mut u8, *mut u8) -> u32>(IDX_COMP_STATS_GET_CLUB_PROJECTED_POSITIONS as u32);
+    let regions = [(best as u32, 1), (current as u32, 1), (worst as u32, 1), (stats + COMP_STATS_PROJECTED_ENTRY_SLOT, 4)];
     let (ro, rr, equal, mo, mr) = crate::comparison::side_by_side(&regions, || o(stats, club, best, current, worst),
         || comp_stats_get_club_projected_positions(stats, club, best, current, worst));
     SCOREBOARD.record(equal && ro == rr, || format!("Comp_Stats::get_club_projected_positions({:#x}, {:#x}): return {} x {}, differences in {:?}", stats, club, ro, rr, first_differences(&mo, &mr)));
@@ -1012,26 +1012,26 @@ pub(crate) unsafe extern "thiscall" fn compare_comp_stats_get_club_projected_pos
 /// without `mode`, else 0); 0x1e 0x11; 0x23 3; 0x2a and 0x32 −1; 0x2d 1; every other one 0 (4..7, 0xa..0x10,
 /// 0x13..0x1d, 0x1f..0x22, 0x24..0x29, 0x2b, 0x2c, 0x2e..0x31, 0x33..0x35), written in the original's order.
 /// Original: `comp_screens_open_comp_fixtures` (0x48f8e0, comp_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn comp_screens_open_comp_fixtures(comp: usize, day: u32, year: u32, mode: u32) {
-    let object = read_usize(read_usize(G_COMP_OBJECT_TABLE) + read_u32(comp) as usize * 4);
-    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x48fcd0usize, 0x4965d0usize, 0, 0x4985e0usize, 0) == 0 {
+pub(crate) unsafe extern "C" fn comp_screens_open_comp_fixtures(comp: u32, day: u32, year: u32, mode: u32) {
+    let object = read_usize(read_usize(G_COMP_OBJECT_TABLE) + read_u32(comp) as u32 * 4);
+    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x48fcd0u32, 0x4965d0u32, 0, 0x4985e0u32, 0) == 0 {
         return;
     }
     covered!("tel22_1 open comp fixtures");
     let plan = comp_screen_planned_params(object, day, year, mode);
     for k in COMP_SCREEN_OPEN_ORDER {
-        set_screen_param(k, plan[k as usize]);
+        set_screen_param(k, plan[k as u32 as usize]);
     }
 }
 
 /// Comparer for `comp_screens_open_comp_fixtures`: only the original runs (it opens a screen), and the parameters are
 /// checked against the plan afterwards.
-pub(crate) unsafe extern "C" fn compare_comp_screens_open_comp_fixtures(comp: usize, day: u32, year: u32, mode: u32) {
-    let object = if comp != 0 { read_usize(read_usize(G_COMP_OBJECT_TABLE) + read_u32(comp) as usize * 4) } else { 0 };
+pub(crate) unsafe extern "C" fn compare_comp_screens_open_comp_fixtures(comp: u32, day: u32, year: u32, mode: u32) {
+    let object = if comp != 0 { read_usize(read_usize(G_COMP_OBJECT_TABLE) + read_u32(comp) as u32 * 4) } else { 0 };
     let plan = comp_screen_planned_params(object, day, year, mode);
-    original_fn::<unsafe extern "C" fn(usize, u32, u32, u32)>(IDX_COMP_SCREENS_OPEN_COMP_FIXTURES)(comp, day, year, mode);
+    original_fn::<unsafe extern "C" fn(u32, u32, u32, u32)>(IDX_COMP_SCREENS_OPEN_COMP_FIXTURES as u32)(comp, day, year, mode);
     if object != 0 && get_screen_param(0) == object {
-        let mut got = [0usize; 0x36];
+        let mut got = [0u32; 0x36];
         for (k, v) in got.iter_mut().enumerate() {
             *v = get_screen_param(k as u32);
         }
@@ -1064,7 +1064,7 @@ pub(crate) unsafe extern "C" fn compare_comp_screens_open_comp_fixtures(comp: us
 /// record). Then the related competitions menu (0x49d070, the colours, 1, 0x18) and the Back/Next buttons.
 /// Original: `comp_screens_draw_comp_screen` (0x48fcd0, comp_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn comp_screens_draw_comp_screen() {
-    let mut items = [[0u8; COMP_SCREEN_MENU_ITEM]; 0x1a];
+    let mut items = [[0u8; COMP_SCREEN_MENU_ITEM as usize]; 0x1a];
     for it in items.iter_mut() {
         it[0] = 0xff;
         it[1] = 0xff;
@@ -1105,12 +1105,12 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_comp_screen() {
         0x99c134 // "Draw"
     };
     comp_lang_format()(JOB_TEXT, heading);
-    fn set_kind(items: &mut [[u8; COMP_SCREEN_MENU_ITEM]; 0x1a], k: usize, kind: u32, value: u32) {
-        items[k][0xcc..0xd0].copy_from_slice(&kind.to_le_bytes());
-        items[k][0xd0..0xd4].copy_from_slice(&value.to_le_bytes());
+    fn set_kind(items: &mut [[u8; COMP_SCREEN_MENU_ITEM as usize]; 0x1a], k: u32, kind: u32, value: u32) {
+        items[k as usize][0xcc..0xd0].copy_from_slice(&kind.to_le_bytes());
+        items[k as usize][0xd0..0xd4].copy_from_slice(&value.to_le_bytes());
     }
-    fn text(items: &mut [[u8; COMP_SCREEN_MENU_ITEM]; 0x1a], k: usize) -> usize {
-        items[k][4..].as_mut_ptr() as usize
+    fn text(items: &mut [[u8; COMP_SCREEN_MENU_ITEM as usize]; 0x1a], k: u32) -> u32 {
+        items[k as usize][4..].as_mut_ptr() as u32
     }
     tel26_copy_text(text(&mut items, 0) as *mut u8, JOB_TEXT as *const u8);
     set_kind(&mut items, 0, 2, 1);
@@ -1118,9 +1118,9 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_comp_screen() {
     set_kind(&mut items, 1, 2, 2);
     comp_lang_format()(text(&mut items, 2), 0x98e868); // "Fixtures"
     set_kind(&mut items, 2, 2, 3);
-    comp_lang_format()(text(&mut items, 3), 0x99c104, 0xad9c64usize); // "Schedule"
+    comp_lang_format()(text(&mut items, 3), 0x99c104, 0xad9c64u32); // "Schedule"
     set_kind(&mut items, 3, 2, 4);
-    let mut n = 4usize;
+    let mut n = 4u32;
     let back_to_table_1 = |table: &mut i8| {
         *table = 1;
         set_screen_param(1, 1);
@@ -1176,7 +1176,7 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_comp_screen() {
     if exe::friendly_is_friendly_competition(read_usize(G_FRIENDLY), comp.competition().addr()) == 0
         && read_u32(comp.competition().addr()) != read_u32(COMP_SCREEN_NO_HISTORY_ID) && !no_stats
     {
-        comp_lang_format()(text(&mut items, n), 0x99c074, 0xad9c64usize); // "History"
+        comp_lang_format()(text(&mut items, n), 0x99c074, 0xad9c64u32); // "History"
         set_kind(&mut items, n, 4, 0);
         n += 1;
     }
@@ -1193,17 +1193,17 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_comp_screen() {
                 job_colour(G_GUI_COLOUR_BLACK), JOB_TEXT as u32, 0, id, value, popup]);
         };
         popup_item(tables != 0, 1);
-        for (fmt, data) in [(0x98e9ccusize, 2u32), (0x99c06c, 4), (0x99c05c, 8), (0x99c04c, 0x10)] {
+        for (fmt, data) in [(0x98e9ccu32, 2u32), (0x99c06c, 4), (0x99c05c, 8), (0x99c04c, 0x10)] {
             comp_lang_format()(JOB_TEXT, fmt); // "Goals", "Assists", "Average Ratings", "Man of Match"
             popup_item(comp.comp_stats() != 0, data);
         }
-        comp_lang_format()(JOB_TEXT, 0x98e5c8, 0xad9c64usize); // "All"
+        comp_lang_format()(JOB_TEXT, 0x98e5c8, 0xad9c64u32); // "All"
         popup_item(comp.comp_stats() != 0, 0x1f);
     }
     let (mut top, mut bottom) = (0x50i32, 0x221i32);
-    exe::gui_add_tab_bar(items.as_mut_ptr() as usize, n as u32, table as i32, &mut top, &mut bottom, (n < 8) as u32);
-    let table_routine = |address: usize, object: usize| {
-        let f: unsafe extern "C" fn(usize, i32, i32) = core::mem::transmute(address);
+    exe::gui_add_tab_bar(items.as_mut_ptr() as u32, n as u32, table as i32, &mut top, &mut bottom, (n < 8) as u32);
+    let table_routine = |address: u32, object: u32| {
+        let f: unsafe extern "C" fn(u32, i32, i32) = core::mem::transmute(address as usize);
         f(object, top, bottom);
     };
     match table {
@@ -1211,7 +1211,7 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_comp_screen() {
             let mut s = get_screen_param(2) as i32;
             if s == -2 {
                 s = read_u8(exe::comp_get_current_stage(comp) + league::STAGE_INDEX) as i8 as i32;
-                set_screen_param(2, s as isize as usize);
+                set_screen_param(2, s as i32 as u32);
             }
             let stage = exe::comp_get_stage(comp, s);
             if read_u8(stage + league::COMP_TYPE) == 2 {
@@ -1238,7 +1238,7 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_comp_screen() {
 /// Comparer for `comp_screens_draw_comp_screen`: side by side over the display list (`compare_match_screen_build`)
 /// plus the two flags, when the open tab keeps no list to build.
 pub(crate) unsafe extern "C" fn compare_comp_screens_draw_comp_screen() {
-    let o = original_fn::<unsafe extern "C" fn()>(IDX_COMP_SCREENS_DRAW_COMP_SCREEN);
+    let o = original_fn::<unsafe extern "C" fn()>(IDX_COMP_SCREENS_DRAW_COMP_SCREEN as u32);
     let comp = get_screen_param(0);
     // simplification: the tabs that build and keep a list in the params on their first build (1: a small league's
     // fixtures, param 5; 2: the day's matches, 0xe; 3: 0x17; 4: 0x1a; 7: 0x24; 8: 0x1f), the referee stats (10, not
@@ -1280,8 +1280,8 @@ pub(crate) unsafe extern "C" fn comp_screens_close_comp_screen() {
 /// against the plan afterwards.
 pub(crate) unsafe extern "C" fn compare_comp_screens_close_comp_screen() {
     let plan = comp_screen_close_plan();
-    original_fn::<unsafe extern "C" fn()>(IDX_COMP_SCREENS_CLOSE_COMP_SCREEN)();
-    let mut got = [0usize; 0x36];
+    original_fn::<unsafe extern "C" fn()>(IDX_COMP_SCREENS_CLOSE_COMP_SCREEN as u32)();
+    let mut got = [0u32; 0x36];
     for (k, v) in got.iter_mut().enumerate() {
         *v = get_screen_param(k as u32);
     }
@@ -1323,7 +1323,7 @@ pub(crate) unsafe extern "C" fn compare_comp_screens_close_comp_screen() {
 /// otherwise), away club, the stadium (club competitions) or city, "-----"; empty rows fill the area. Last: the scroll
 /// row of parameter 6 on the last area, parameter 7 = that area.
 /// Original: `comp_screens_draw_league_table_tab` (0x491380, comp_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn comp_screens_draw_league_table_tab(stage: usize, top: i32, bottom: i32) {
+pub(crate) unsafe extern "C" fn comp_screens_draw_league_table_tab(stage: u32, top: i32, bottom: i32) {
     use league as l;
     use league_table_row as row;
     let mut weights: [u8; 11] = [4, 2, 0x10, 0, 4, 4, 4, 4, 4, 4, 4];
@@ -1348,7 +1348,7 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_league_table_tab(stage: usize,
     let draw_day = read_u16(stage + l::NEXT_DRAW_DAY);
     if draw_day != 0xffff {
         let mut date = [0u8; 8];
-        let d = date.as_mut_ptr() as usize;
+        let d = date.as_mut_ptr() as u32;
         exe::new_date(d, draw_day as u32, read_u16(stage + l::NEXT_DRAW_YEAR_OFFSET).wrapping_add(read_u16(stage + l::YEAR)) as u32);
         let (today_day, today_year) = (read_i16(G_CURRENT_DATE), read_u16(G_CURRENT_DATE + 2));
         let year = read_u16(d + 2);
@@ -1385,12 +1385,12 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_league_table_tab(stage: usize,
         let button = tel26_add_button([0x6e, y as u32, 0xeb, (y + 0x14) as u32, 0x30, grey, 0xc, 1, pale, JOB_TEXT as u32, 0, 0]);
         let area = tel26_add_area(display, [0, 0, 0, 0, 0, 0, 0, 0, 0x130, popup, button]);
         // the three popup items (id 6, data = the table type), the current one ticked and its text kept for the title
-        for (kind, label) in [(0u32, 0x99c2b0usize), (1, 0x99c2a0), (2, 0x99c290)] { // " Overall", " Home Record", " Away Record"
+        for (kind, label) in [(0u32, 0x99c2b0u32), (1, 0x99c2a0), (2, 0x99c290)] { // " Overall", " Home Record", " Away Record"
             comp_lang_format()(JOB_TEXT, label);
             let flags = if table_type as u32 == kind { 0x2002 } else { 2 };
             tel26_add_item(display, [flags, 0, 0, 0, 0, 0, 0, 0x10, popup, yellow, 1, 1, black, JOB_TEXT as u32, 0, 6, kind, area]);
             if table_type as u32 == kind {
-                copy_c_string(text_buf.as_mut_ptr() as usize, JOB_TEXT + 1);
+                copy_c_string(text_buf.as_mut_ptr() as u32, JOB_TEXT + 1);
             }
         }
     }
@@ -1400,12 +1400,12 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_league_table_tab(stage: usize,
     if label != 0 {
         exe::comp_util_get_stage_name(title.as_mut_ptr(), 0x7d0, label as u32, 0);
     } else {
-        comp_lang_format()(title.as_mut_ptr() as usize, 0x99c280); // "League Table"
+        comp_lang_format()(title.as_mut_ptr() as u32, 0x99c280); // "League Table"
     }
     if table_type != 0 {
         comp_lang_format()(JOB_TEXT, 0x99c250, title.as_ptr(), text_buf.as_ptr()); // "%s (%s)"
     } else {
-        copy_c_string(JOB_TEXT, title.as_ptr() as usize);
+        copy_c_string(JOB_TEXT, title.as_ptr() as u32);
     }
     comp_text_item([0x6e, y as u32, 0x30c, (y + 0x23) as u32, 2, 0, 0xc, 3, yellow, JOB_TEXT as u32, 1]);
     y += 0x28;
@@ -1438,12 +1438,12 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_league_table_tab(stage: usize,
     let heading = |col: u32| tel26_area_text([area, col, 0, 0x30, grey, 0xc, 1, pale, JOB_TEXT as u32]);
     comp_lang_format()(JOB_TEXT, 0x990b3c); // "Pld"
     heading(4);
-    comp_lang_format()(JOB_TEXT, 0x990b1c, 0xad9c64usize); // "Won"
+    comp_lang_format()(JOB_TEXT, 0x990b1c, 0xad9c64u32); // "Won"
     heading(5);
     let rules = read_u16(stage + l::MATCH_RULES);
     comp_lang_format()(JOB_TEXT, if rules & 0x20 != 0 { 0x990b18 } else if rules & 1 != 0 { 0x99c24c } else { 0x990b14 }); // SOW, Pen, Drn
     heading(6);
-    comp_lang_format()(JOB_TEXT, 0x990af4, 0xad9c64usize); // "Lst"
+    comp_lang_format()(JOB_TEXT, 0x990af4, 0xad9c64u32); // "Lst"
     heading(7);
     comp_lang_format()(JOB_TEXT, 0x990af0); // "For"
     heading(8);
@@ -1452,8 +1452,8 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_league_table_tab(stage: usize,
     comp_lang_format()(JOB_TEXT, 0x990ae8); // "Pts"
     heading(0xa);
     write_u32(stage + l::TABLE_COLUMN, table_type as u32);
-    exe::league_sort_table(stage, 0usize);
-    let block = (table_type as u32).wrapping_mul(14) as usize;
+    exe::league_sort_table(stage, 0u32);
+    let block = (table_type as u32).wrapping_mul(14) as u32;
     let mut line: i32 = 1;
     let mut k: i32 = 0;
     while k < read_i16(stage + l::CLUB_COUNT) as i32 {
@@ -1493,7 +1493,7 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_league_table_tab(stage: usize,
         }
         write_u8(JOB_TEXT, 0);
         let status = match read_u8(r + row::STATUS) {
-            5 => Some(0x99c228usize), // "C"
+            5 => Some(0x99c228u32), // "C"
             6 | 7 | 8 => Some(0x99c1b8), // "Q"
             0 => Some(0x99c20c), // "P"
             1 | 2 => Some(0x99c1d4), // "Pl"
@@ -1501,7 +1501,7 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_league_table_tab(stage: usize,
             _ => None,
         };
         if let Some(fmt) = status {
-            comp_lang_format()(JOB_TEXT, fmt, 0xad9c64usize);
+            comp_lang_format()(JOB_TEXT, fmt, 0xad9c64u32);
             if read_u8(JOB_TEXT) != 0 {
                 tel26_area_text([area, 1, line as u32, 0x30, job_colour(0xaebdcc), 0xc, 1, pale, JOB_TEXT as u32]);
             }
@@ -1538,18 +1538,18 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_league_table_tab(stage: usize,
             covered!("tel22_2 league fixture list built");
             // the competition's round dates (virtual +0x3c): an array of 0x41-byte entries, day and year offset
             let (mut count, mut a, mut b) = (0u32, 0u32, 0u32);
-            let rounds: unsafe extern "thiscall" fn(usize, usize, *mut u32, *mut u32, *mut u32) -> usize = core::mem::transmute(read_usize(read_usize(comp) + 0x3c));
+            let rounds: unsafe extern "thiscall" fn(u32, u32, *mut u32, *mut u32, *mut u32) -> u32 = core::mem::transmute((read_usize(read_usize(comp) + 0x3c)) as usize);
             let dates = rounds(comp, stage_index, &mut count, &mut a, &mut b);
-            let count = count as i16 as isize;
+            let count = count as i16 as i32;
             let (mut first, mut last, mut tmp) = ([0u8; 8], [0u8; 8], [0u8; 8]);
-            let first_p = first.as_mut_ptr() as usize;
-            let last_p = last.as_mut_ptr() as usize;
-            let tmp_p = tmp.as_mut_ptr() as usize;
+            let first_p = first.as_mut_ptr() as u32;
+            let last_p = last.as_mut_ptr() as u32;
+            let tmp_p = tmp.as_mut_ptr() as u32;
             let mut shifted = [0u8; 8];
             exe::new_date(first_p, read_u16(dates) as u32, read_u16(dates + 2).wrapping_add(read_u16(comp + l::YEAR)) as u32);
             let t = exe::date_sub_weeks(first_p, &mut shifted, 1);
             exe::date_operator_3d(first_p, tmp_p, t);
-            let e = (dates as isize + count * 0x41 - 0x41) as usize;
+            let e = (dates as i32 + count * 0x41 - 0x41) as u32;
             exe::new_date(last_p, read_u16(e) as u32, read_u16(e + 2).wrapping_add(read_u16(comp + l::YEAR)) as u32);
             let t = exe::date_add_weeks(last_p, &mut shifted, 3);
             exe::date_operator_3d(last_p, tmp_p, t);
@@ -1581,16 +1581,16 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_league_table_tab(stage: usize,
     }
     let scroll = get_screen_param(6);
     if area as u16 != 0xffff {
-        exe::area_set_scroll_row((display as isize + 4 + area as i16 as isize * 0xbf1) as usize, scroll);
+        exe::area_set_scroll_row((display as i32 + 4 + area as i16 as i32 * 0xbf1) as u32, scroll);
     }
-    set_screen_param(7, area as i16 as isize as usize);
+    set_screen_param(7, area as i16 as i32 as u32);
 }
 
 /// Comparer for `comp_screens_draw_league_table_tab`: side by side over the display list (`compare_match_screen_build`)
 /// plus the stage's table type.
-pub(crate) unsafe extern "C" fn compare_comp_screens_draw_league_table_tab(stage: usize, top: i32, bottom: i32) {
+pub(crate) unsafe extern "C" fn compare_comp_screens_draw_league_table_tab(stage: u32, top: i32, bottom: i32) {
     let stage = League(stage);
-    let o = original_fn::<unsafe extern "C" fn(usize, i32, i32)>(IDX_COMP_SCREENS_DRAW_LEAGUE_TABLE_TAB);
+    let o = original_fn::<unsafe extern "C" fn(u32, i32, i32)>(IDX_COMP_SCREENS_DRAW_LEAGUE_TABLE_TAB as u32);
     // simplification: the error boxes and the first build of a small league's fixture list (operator new, kept in
     // parameter 5) do not run twice: original only; the copy is proven in Rust mode
     if stage.is_null() || get_screen_param(0) == 0 || (get_screen_param(5) == 0 && stage.club_count() <= 8 && stage.legs() > 0) {
@@ -1627,7 +1627,7 @@ pub(crate) unsafe extern "C" fn compare_comp_screens_draw_league_table_tab(stage
 /// Defect of the original: the row after a tie with status 1 is the larger of the previous ends (uninitialised stack
 /// for the first tie; 0 here).
 /// Original: `comp_screens_draw_cup_rounds_tab` (0x492980, comp_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn comp_screens_draw_cup_rounds_tab(cup_: usize, top: i32, bottom: i32) {
+pub(crate) unsafe extern "C" fn comp_screens_draw_cup_rounds_tab(cup_: u32, top: i32, bottom: i32) {
     use cup as c;
     let ties_weights: [u8; 9] = [3, 2, 0x12, 1, 4, 1, 0x12, 2, 3];
     let draw_weights: [u8; 5] = [2, 2, 2, 2, 2];
@@ -1643,7 +1643,7 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_cup_rounds_tab(cup_: usize, to
     let mut round = get_screen_param(3) as i32;
     if round == -2 {
         round = read_i8(cup_ + c::NEXT_DRAW_ROUND) as i32 - 1;
-        set_screen_param(3, round as isize as usize);
+        set_screen_param(3, round as i32 as u32);
     }
     let pale = job_colour(G_GUI_COLOUR_PALE_GREY);
     let grey = job_colour(G_GUI_COLOUR_GREY);
@@ -1669,14 +1669,14 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_cup_rounds_tab(cup_: usize, to
         } else {
             let mut date = [0u8; 8];
             let mut buf = [0u8; 0x7d0];
-            exe::new_date(date.as_mut_ptr() as usize, read_u16(rounds) as u32,
+            exe::new_date(date.as_mut_ptr() as u32, read_u16(rounds) as u32,
                 (read_i8(rounds + 2) as i16).wrapping_add(read_i16(cup_ + c::YEAR)) as u16 as u32);
-            league_tab_draw_date_sentence(date.as_mut_ptr() as usize, buf.as_mut_ptr());
+            league_tab_draw_date_sentence(date.as_mut_ptr() as u32, buf.as_mut_ptr());
         }
         tel26_text_area([0x6e, y as u32, 0x30c, bottom as u32, 2, 0, rows, 3, pale, JOB_TEXT as u32, 0]);
         return;
     }
-    let rec = (round as isize * 0x68) as usize;
+    let rec = (round as i32 * 0x68) as u32;
     exe::comp_util_format_stage_round_name(read_i16(cup_ + c::STAGE_LABEL) as i32, read_i16(rounds.wrapping_add(rec) + cup_round::ROUND_CODE) as i32, JOB_TEXT, 0x7d0, 0);
     if read_u8(JOB_TEXT) != 0 {
         comp_text_item([0x6e, y as u32, 0x30c, (y + 0x23) as u32, 2, 0, 0xc, 3, yellow, JOB_TEXT as u32, 1]);
@@ -1694,7 +1694,7 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_cup_rounds_tab(cup_: usize, to
             tel26_add_area(display, [0x6e, y as u32, 0x30c, (y + 0x14) as u32, 4, 0, 1, 0, 1, 0, u32::MAX])
         };
         let can_draw = (round <= current || cup_tab_last_tie_status(cup_, round - 1) == 3) && cup_tab_last_tie_status(cup_, round) != 3;
-        let button = |col: u32, label: usize, id: u32| {
+        let button = |col: u32, label: u32, id: u32| {
             comp_lang_format()(JOB_TEXT, label);
             if can_draw {
                 tel26_area_button([draw_area, col, 0, 0x30, grey, 0xc, 1, pale, JOB_TEXT as u32, id, 0]);
@@ -1725,12 +1725,12 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_cup_rounds_tab(cup_: usize, to
     let mut last_tie: i32 = -1;
     let mut shown: u32 = 0;
     let (mut home_end, mut away_end): (i32, i32) = (0, 0);
-    let ties = |r: usize| read_i16(read_usize(cup_ + c::ROUND_TABLE).wrapping_add(r) + cup_round::TIES) as i32;
+    let ties = |r: u32| read_i16(read_usize(cup_ + c::ROUND_TABLE).wrapping_add(r) + cup_round::TIES) as i32;
     let mut home = [0i16; 100];
     let mut away = [0i16; 100];
     let mut k: i32 = 0;
     while k < ties(rec) {
-        let tie = (read_usize((read_usize(cup_ + c::TIE_TABLES) as isize + round as isize * 4) as usize) as isize + k as isize * 0x35) as usize;
+        let tie = (read_usize((read_usize(cup_ + c::TIE_TABLES) as i32 + round as i32 * 4) as u32) as i32 + k as i32 * 0x35) as u32;
         let n_home = exe::cup_get_fixture_side_teams(cup_, round, k, 1, home.as_mut_ptr());
         let n_away = exe::cup_get_fixture_side_teams(cup_, round, k, 0, away.as_mut_ptr());
         if read_u8(tie + cup_tie::FIXTURE_STATE) != 1 {
@@ -1738,7 +1738,7 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_cup_rounds_tab(cup_: usize, to
             home_end = line;
             shown = 1;
             for j in 0..n_home.max(0) {
-                let club = cup_tab_team_club(cup_, home[j as usize]);
+                let club = cup_tab_team_club(cup_, home[j as u32 as usize]);
                 cup_tab_team_origin(comp, area, 0, home_end, club);
                 cup_tab_team_name(area, 2, home_end, club, j == n_home - 1);
                 home_end += 1;
@@ -1755,7 +1755,7 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_cup_rounds_tab(cup_: usize, to
             away_end = line;
             shown = 0;
             for j in 0..n_away.max(0) {
-                let club = cup_tab_team_club(cup_, away[j as usize]);
+                let club = cup_tab_team_club(cup_, away[j as u32 as usize]);
                 cup_tab_team_name(area, 6, away_end, club, j == n_away - 1);
                 cup_tab_team_origin(comp, area, 8, away_end, club);
                 away_end += 1;
@@ -1769,7 +1769,7 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_cup_rounds_tab(cup_: usize, to
         covered!("tel22_2 cup byes");
         let mut total: i16 = 0;
         for r in 0..=round {
-            total = total.wrapping_add(read_i16(rounds + r as usize * 0x68 + cup_round::NEW_TEAMS));
+            total = total.wrapping_add(read_i16(rounds + r as u32 * 0x68 + cup_round::NEW_TEAMS));
         }
         let total = total as i32;
         let mask = exe::crt_calloc(1, total as u32);
@@ -1777,32 +1777,32 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_cup_rounds_tab(cup_: usize, to
             let n_home = exe::cup_get_fixture_side_teams(cup_, round, t, 1, home.as_mut_ptr());
             let n_away = exe::cup_get_fixture_side_teams(cup_, round, t, 0, away.as_mut_ptr());
             for j in 0..n_home.max(0) {
-                if (home[j as usize] as i32) < total as i16 as i32 {
-                    write_u8((mask as isize + home[j as usize] as isize) as usize, 1);
+                if (home[j as u32 as usize] as i32) < total as i16 as i32 {
+                    write_u8((mask as i32 + home[j as u32 as usize] as i32) as u32, 1);
                 }
             }
             for j in 0..n_away.max(0) {
-                if (away[j as usize] as i32) < total as i16 as i32 {
-                    write_u8((mask as isize + away[j as usize] as isize) as usize, 1);
+                if (away[j as u32 as usize] as i32) < total as i16 as i32 {
+                    write_u8((mask as i32 + away[j as u32 as usize] as i32) as u32, 1);
                 }
             }
         }
         let mut heading = false;
         for i in 0..total {
-            if read_u8(mask + i as usize) != 0 || read_u8(read_usize(cup_ + c::TEAM_TABLE) + i as usize * 6 + 5) != 0 {
+            if read_u8(mask + i as u32) != 0 || read_u8(read_usize(cup_ + c::TEAM_TABLE) + i as u32 * 6 + 5) != 0 {
                 continue;
             }
             if !heading {
                 comp_lang_format()(JOB_TEXT, 0x99c33c); // "Teams given bye"
                 line += 1;
-                let x2 = (exe::font_text_width(3usize, JOB_TEXT as *const u8) + 0x73) as u32;
+                let x2 = (exe::font_text_width(3u32, JOB_TEXT as *const u8) + 0x73) as u32;
                 tel26_add_item(current_human_display(), [1, 0x73, 0, x2, 0, 0, line as u32, 1, 0, 0, 1, 3, yellow, JOB_TEXT as u32, 0, 0, 0, area]);
                 line += 1;
                 tel26_add_item(current_human_display(), [1, 0x73, 0, x2, 0, 0, line as u32, 0xc400, yellow, 0, 0, 0, 0, 0, 0, 0, 0, area]);
                 line += 1;
                 heading = true;
             }
-            let club = read_usize(read_usize(cup_ + c::TEAM_TABLE) + i as usize * 6);
+            let club = read_usize(read_usize(cup_ + c::TEAM_TABLE) + i as u32 * 6);
             cup_tab_team_origin(comp, area, 0, line, club);
             let colour = if exe::human_manager_is_human_club(club, 0, 1, 0, 0) != 0 { yellow } else { pale };
             tel26_area_button([area, 2, line as u32, 1, 0, 1, 3, colour, (club + club::SHORT_NAME) as u32, 0x7d5, club as u32]);
@@ -1810,8 +1810,8 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_cup_rounds_tab(cup_: usize, to
         }
         exe::crt_free(mask);
     }
-    set_screen_param(0x32, last_tie as i16 as isize as usize);
-    set_screen_param(0x33, shown as usize);
+    set_screen_param(0x32, last_tie as i16 as i32 as u32);
+    set_screen_param(0x33, shown as u32);
     if draw_area as u16 != 0xffff {
         let left = (ties(rec) - last_tie as i16 as i32) * 2 - 2 + shown as i32;
         comp_lang_format()(JOB_TEXT, 0x99c314, left); // " %d teams to draw"
@@ -1819,19 +1819,19 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_cup_rounds_tab(cup_: usize, to
         tel26_area_text([draw_area, col, 0, 2, 0, 0xc, 1, job_colour(0xae3152), JOB_TEXT as u32]);
     }
     if get_screen_param(6) as i32 == -1 {
-        set_screen_param(6, line as isize as usize);
+        set_screen_param(6, line as i32 as u32);
     }
     let scroll = get_screen_param(6);
     if area as u16 != 0xffff {
-        exe::area_set_scroll_row((current_human_display() as isize + 4 + area as i16 as isize * 0xbf1) as usize, scroll);
+        exe::area_set_scroll_row((current_human_display() as i32 + 4 + area as i16 as i32 * 0xbf1) as u32, scroll);
     }
-    set_screen_param(7, area as i16 as isize as usize);
+    set_screen_param(7, area as i16 as i32 as u32);
 }
 
 /// Comparer for `comp_screens_draw_cup_rounds_tab`: side by side over the display list (`compare_match_screen_build`;
 /// the params it writes are in the screen's parameter block).
-pub(crate) unsafe extern "C" fn compare_comp_screens_draw_cup_rounds_tab(cup_: usize, top: i32, bottom: i32) {
-    let o = original_fn::<unsafe extern "C" fn(usize, i32, i32)>(IDX_COMP_SCREENS_DRAW_CUP_ROUNDS_TAB);
+pub(crate) unsafe extern "C" fn compare_comp_screens_draw_cup_rounds_tab(cup_: u32, top: i32, bottom: i32) {
+    let o = original_fn::<unsafe extern "C" fn(u32, i32, i32)>(IDX_COMP_SCREENS_DRAW_CUP_ROUNDS_TAB as u32);
     // simplification: the error boxes (no cup, no competition) only through the original
     if cup_ == 0 || get_screen_param(0) == 0 {
         return o(cup_, top, bottom);
@@ -1856,9 +1856,9 @@ pub(crate) unsafe extern "C" fn compare_comp_screens_draw_cup_rounds_tab(cup_: u
 /// round's fixtures are known or plain text, and an underline row (flags 0xc400); every match a row
 /// (`comp_screens_add_fixture_row`, mode 0x13). The scroll row comes back from parameter 0x18 and the area goes to 0x19.
 /// Original: `comp_screens_draw_fixtures_tab` (0x493ee0, comp_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn comp_screens_draw_fixtures_tab(comp: usize, top: i32, bottom: i32) {
+pub(crate) unsafe extern "C" fn comp_screens_draw_fixtures_tab(comp: u32, top: i32, bottom: i32) {
     let mut scratch = [0u8; 0x10];
-    let lp = scratch.as_mut_ptr() as usize;
+    let lp = scratch.as_mut_ptr() as u32;
     exe::new_llist(lp);
     let weights = FIXTURES_TAB_WEIGHTS;
     if comp == 0 {
@@ -1892,8 +1892,8 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_fixtures_tab(comp: usize, top:
         } else {
             exe::comp_util_sort_fixture_list(list);
         }
-        set_screen_param(0x11, (day & 0xffff) as usize);
-        set_screen_param(0x12, (year & 0xffff) as usize);
+        set_screen_param(0x11, (day & 0xffff) as u32);
+        set_screen_param(0x12, (year & 0xffff) as u32);
     }
     if year as u16 == 1 {
         covered!("tel22_3 fixtures none");
@@ -1911,7 +1911,7 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_fixtures_tab(comp: usize, top:
     }
     let area = tel26_add_area(current_human_display(), [0x6e, top as u32, 0x168, (top + 0x14) as u32, 2, 0, 1, 0, 1, 0, u32::MAX]);
     let mut label = [0u8; 0x100];
-    let lb = label.as_mut_ptr() as usize;
+    let lb = label.as_mut_ptr() as u32;
     comp_lang_format()(lb, 0x988078); // "Date"
     comp_crt_format()(JOB_TEXT, 0x988090, lb); // "<< %s"
     if prev_year as u16 > 1 {
@@ -1928,7 +1928,7 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_fixtures_tab(comp: usize, top:
     }
     let y = top + 0x19;
     let mut d = [0u8; 8];
-    let dp = d.as_mut_ptr() as usize;
+    let dp = d.as_mut_ptr() as u32;
     exe::new_date(dp, day, year);
     if year as u16 == read_u16(G_CURRENT_DATE_YEAR) {
         exe::date_get_long_date_string_no_year(dp, JOB_TEXT, 0x7d0, 0xff);
@@ -1941,7 +1941,7 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_fixtures_tab(comp: usize, top:
     let area = tel26_add_area(current_human_display(),
         [0x6e, y as u32, 0x30c, bottom as u32, 9, weights.as_ptr() as u32, rows as u32, 0, 2, 0, u32::MAX]);
     let mut row: i32 = 0;
-    let mut prev: usize = 0;
+    let mut prev: u32 = 0;
     write_u32(list + llist::CURSOR, read_u32(list + llist::HEAD));
     let mut f = exe::llist_get_next(list);
     while f != 0 {
@@ -1952,7 +1952,7 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_fixtures_tab(comp: usize, top:
                 row += 1;
             }
             exe::comp_util_format_stage_round_name(read_i16(f + fixture::ROUND_PREFIX) as i32, read_i16(f + fixture::ROUND_NAME) as i32, JOB_TEXT, 0x7d0, 0);
-            let x2 = (exe::font_text_width(3usize, JOB_TEXT as *const u8) + 0x73).min(0x2f1);
+            let x2 = (exe::font_text_width(3u32, JOB_TEXT as *const u8) + 0x73).min(0x2f1);
             if fixtures_tab_round_known(comp, read_i8(f + fixture::STAGE_INDEX) as i32, read_i16(f + fixture::ROUND_NUMBER) as i32) != 0 {
                 covered!("tel22_3 fixtures round link");
                 let value = (read_i16(f + fixture::ROUND_NUMBER) as i32).wrapping_add((read_i8(f + fixture::STAGE_INDEX) as i32 + 1).wrapping_mul(1000));
@@ -1967,7 +1967,7 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_fixtures_tab(comp: usize, top:
                 0, 0, 0, 0, area]);
             row += 1;
         }
-        exe::comp_screens_add_fixture_row(f, area as usize, &mut row, 0x13);
+        exe::comp_screens_add_fixture_row(f, area as u32, &mut row, 0x13);
         prev = f;
         f = exe::llist_get_next(list);
     }
@@ -1989,7 +1989,7 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_fixtures_tab(comp: usize, top:
 /// known, text in the 0xae3154 colour otherwise. Empty rows fill the area; the scroll row comes back from parameter
 /// 0x1c and the area goes to 0x1d.
 /// Original: `comp_screens_draw_schedule_tab` (0x4947a0, comp_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn comp_screens_draw_schedule_tab(comp: usize, top: i32, bottom: i32) {
+pub(crate) unsafe extern "C" fn comp_screens_draw_schedule_tab(comp: u32, top: i32, bottom: i32) {
     let comp = League(comp);
     let weights: [u8; 2] = [1, 4];
     if comp.is_null() {
@@ -2010,15 +2010,15 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_schedule_tab(comp: usize, top:
         covered!("tel22_3 schedule list built");
         list = exe::comp_build_match_date_list(comp, &mut count);
         set_screen_param(0x1a, list);
-        set_screen_param(0x1b, count as usize);
+        set_screen_param(0x1b, count as u32);
     }
     let rows = ((bottom - top - 0x10) / exe::font_get_height(3)) as u8;
     let area = tel26_add_area(current_human_display(),
         [0x6e, top as u32, 0x30c, bottom as u32, 2, weights.as_ptr() as u32, rows as u32, 0, 1, 0, u32::MAX]);
-    let (mut prev_stage, mut prev_round, mut prev_entry) = (-1i32, -1i32, 0usize);
+    let (mut prev_stage, mut prev_round, mut prev_entry) = (-1i32, -1i32, 0u32);
     let mut row: i32 = 0;
     let mut name = [0u8; 0x800];
-    let nb = name.as_mut_ptr() as usize;
+    let nb = name.as_mut_ptr() as u32;
     let mut k: i32 = 0;
     let mut e = list;
     while k < count {
@@ -2043,7 +2043,7 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_schedule_tab(comp: usize, top:
             }
             let mut d = [0u8; 8];
             let dp = d.as_mut_ptr();
-            exe::new_date(dp as usize, read_u16(e + match_date_entry::DAY) as u32, read_u16(e + match_date_entry::YEAR) as u32);
+            exe::new_date(dp as u32, read_u16(e + match_date_entry::DAY) as u32, read_u16(e + match_date_entry::YEAR) as u32);
             exe::date_get_short_weekday_date_string(dp, JOB_TEXT as *mut u8, 0x7d0, 0xff);
             tel26_area_button([area, 0, row as u32, 0x30, job_colour(G_GUI_COLOUR_DARK_BLUE), 0xc, 1, pale, JOB_TEXT as u32, 0x14, e as u32]);
             let known = fixtures_tab_round_known(comp.addr(), read_i32(e), read_i32(e + 4));
@@ -2083,7 +2083,7 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_schedule_tab(comp: usize, top:
 /// [0x9cf6e8]), 7 "First seeds", 8 "Second seeds", 10 to 12 "Pool 1" to "Pool 3", nothing else. Slots past the last
 /// entry are empty.
 /// Original: `comp_screens_draw_seedings_tab` (0x494c60, comp_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn comp_screens_draw_seedings_tab(comp: usize, top: i32, bottom: i32) {
+pub(crate) unsafe extern "C" fn comp_screens_draw_seedings_tab(comp: u32, top: i32, bottom: i32) {
     let comp = League(comp);
     let count = comp.entrant_count();
     let mut seeded: i16 = 0;
@@ -2115,7 +2115,7 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_seedings_tab(comp: usize, top:
     loop {
         let n = comp.entrant_count();
         if entry < n {
-            while read_u8(comp.entrant_book() + entry as isize as usize * 6 + 4) == 0 {
+            while read_u8(comp.entrant_book() + entry as i32 as u32 * 6 + 4) == 0 {
                 entry += 1;
                 if entry >= n {
                     break;
@@ -2129,7 +2129,7 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_seedings_tab(comp: usize, top:
             (2u32, (counter as u8).wrapping_sub(half as u8) as i8 as i32)
         };
         if entry < n {
-            let e = comp.entrant_book() + entry as isize as usize * 6;
+            let e = comp.entrant_book() + entry as i32 as u32 * 6;
             let club = Club(read_usize(e));
             comp_crt_format()(JOB_TEXT, 0x987ff0, club.addr() + club::SHORT_NAME); // "  %s"
             let colour = if exe::human_manager_is_human_club(club, 0, 1, 0, 0) != 0 { yellow } else { pale };
@@ -2143,7 +2143,7 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_seedings_tab(comp: usize, top:
                 10 => 0x99c428, // "Pool 1"
                 11 => 0x99c420, // "Pool 2"
                 12 => 0x99c418, // "Pool 3"
-                _ => 0usize,
+                _ => 0u32,
             };
             if label != 0 {
                 comp_lang_format()(JOB_TEXT, label);
@@ -2153,7 +2153,7 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_seedings_tab(comp: usize, top:
             let kind = read_u8(e + 4);
             if kind == 4 || kind == 5 {
                 covered!("tel22_3 seedings european link");
-                let id = read_u32(if kind == 4 { SEEDINGS_TAB_COMP_KIND_4 } else { SEEDINGS_TAB_COMP_KIND_5 }) as usize;
+                let id = read_u32(if kind == 4 { SEEDINGS_TAB_COMP_KIND_4 } else { SEEDINGS_TAB_COMP_KIND_5 }) as u32;
                 let record = read_usize(G_CLUB_COMP_TABLE).wrapping_add(id.wrapping_mul(SEEDINGS_TAB_COMPETITION_SIZE));
                 tel26_area_button([area, col + 1, row as u32, 2, 0, 0xc, 2, yellow, JOB_TEXT as u32, 0x7d0, record as u32]);
             } else {
@@ -2185,12 +2185,12 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_seedings_tab(comp: usize, top:
 /// club −1 skipped): its position, its name (a link, yellow for a human's club), the points of each season, their total,
 /// the games of the seasons and the average ("%5.3f").
 /// Original: `comp_screens_draw_average_points_tab` (0x495050, comp_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn comp_screens_draw_average_points_tab(comp: usize, top: i32, bottom: i32) {
+pub(crate) unsafe extern "C" fn comp_screens_draw_average_points_tab(comp: u32, top: i32, bottom: i32) {
     let comp = League(comp);
     let weights8: [u8; 8] = [2, 0xa, 4, 4, 4, 4, 4, 4];
     let weights7: [u8; 7] = [2, 0xa, 4, 4, 4, 4, 4];
     let mut menu_state: i32 = -1;
-    let stage_at = |i: i32| read_usize(comp.stages() + (i as isize * 4) as usize);
+    let stage_at = |i: i32| read_usize(comp.stages() + (i as i32 * 4) as u32);
     let mut chosen = get_screen_param(0x2a) as u8 as i8;
     if chosen as i32 > (comp.current_stage() as i32) {
         chosen = -1;
@@ -2198,7 +2198,7 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_average_points_tab(comp: usize
         chosen = -1;
     }
     // comp_vtable slot 0x34: update_relegation_averages(0) (ArgSecond); the others pop the argument and return
-    let update: unsafe extern "thiscall" fn(usize, u32) = core::mem::transmute(read_usize(read_usize(comp.addr()) + 0x34));
+    let update: unsafe extern "thiscall" fn(u32, u32) = core::mem::transmute((read_usize(read_usize(comp.addr()) + 0x34)) as usize);
     update(comp.addr(), 0);
     let stages = comp.current_stage() as i32;
     let mut has_table = false;
@@ -2223,7 +2223,7 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_average_points_tab(comp: usize
     if has_table {
         covered!("tel22_3 average points stage menu");
         type MenuItem = unsafe extern "C" fn(*mut i32, u32, i32, u32, i32, u32, i32, u32, i32, u32);
-        let menu_item: MenuItem = core::mem::transmute(FN_COMP_SCREENS_ADD_STAGE_MENU_ITEM);
+        let menu_item: MenuItem = core::mem::transmute(FN_COMP_SCREENS_ADD_STAGE_MENU_ITEM as usize);
         if stages >= -1 {
             let mut i: i8 = -1;
             loop {
@@ -2262,27 +2262,27 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_average_points_tab(comp: usize
         col += 1;
         back -= 1;
     }
-    comp_lang_format()(JOB_TEXT, 0x99c4c4, 0xad9c64usize); // "Total"
+    comp_lang_format()(JOB_TEXT, 0x99c4c4, 0xad9c64u32); // "Total"
     tel26_area_text([area, col, 0, 0x30, grey, 0xc, 2, pale, JOB_TEXT as u32]);
     col += 1;
-    comp_lang_format()(JOB_TEXT, 0x99c4a0, 0xad9c64usize); // "Played"
+    comp_lang_format()(JOB_TEXT, 0x99c4a0, 0xad9c64u32); // "Played"
     tel26_area_text([area, col, 0, 0x30, grey, 0xc, 2, pale, JOB_TEXT as u32]);
-    comp_lang_format()(JOB_TEXT, 0x99c478, 0xad9c64usize); // "Average"
+    comp_lang_format()(JOB_TEXT, 0x99c478, 0xad9c64u32); // "Average"
     tel26_area_text([area, col + 1, 0, 0x30, grey, 0xc, 2, pale, JOB_TEXT as u32]);
     let numbers = job_colour(COMP_TABS_COLOUR_3152);
     let mut row: u32 = 1;
     let mut k: i16 = 0;
     while k < read_i16(obj + league::AVERAGE_POINTS_COUNT) {
-        let e = read_usize(obj + league::AVERAGE_POINTS) + (k as i32 * 0x13) as usize;
+        let e = read_usize(obj + league::AVERAGE_POINTS) + (k as i32 * 0x13) as u32;
         let id = read_i32(e);
         if id != -1 {
             comp_crt_format()(JOB_TEXT, 0x98806c, row); // "%d"
             tel26_area_text([area, 0, row, 0x30, job_colour(G_GUI_COLOUR_DARK_BLUE), 0xc, 1, pale, JOB_TEXT as u32]);
-            let club = Club(read_usize(G_CLUB_TABLE).wrapping_add((id as usize).wrapping_mul(club::SIZE)));
+            let club = Club(read_usize(G_CLUB_TABLE).wrapping_add((id as u32).wrapping_mul(club::SIZE)));
             let human = exe::human_manager_is_human_club(club, 0, 1, 0, 0) != 0;
             comp_crt_format()(JOB_TEXT, 0x987ff0, club.addr() + club::SHORT_NAME);
             tel26_area_button([area, 1, row, 1, 0, 1, 3, if human { yellow } else { pale }, JOB_TEXT as u32, 0x7d5, club.addr() as u32]);
-            let points = |o: usize| read_i16(e + o) as i32;
+            let points = |o: u32| read_i16(e + o) as i32;
             comp_crt_format()(JOB_TEXT, 0x98806c, points(0xa));
             tel26_area_text([area, 2, row, 1, 0, 0xc, 2, numbers, JOB_TEXT as u32]);
             comp_crt_format()(JOB_TEXT, 0x98806c, points(0xd));
@@ -2299,7 +2299,7 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_average_points_tab(comp: usize
             comp_crt_format()(JOB_TEXT, 0x98806c, total);
             tel26_area_text([area, c, row, 1, 0, 0xc, 2, numbers, JOB_TEXT as u32]);
             c += 1;
-            let games = |o: usize| read_i8(e + o) as i32;
+            let games = |o: u32| read_i8(e + o) as i32;
             let played = if seasons == 3 { games(0xf) + games(0x12) + games(0xc) } else { games(0xf) + games(0xc) };
             comp_crt_format()(JOB_TEXT, 0x98806c, played);
             tel26_area_text([area, c, row, 1, 0, 0xc, 2, yellow, JOB_TEXT as u32]);
@@ -2325,7 +2325,7 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_average_points_tab(comp: usize
 /// link to its national team), and the value (`comp_stats_format_team_stat`). The scroll row comes back from parameter
 /// 0x26 and the area goes to 0x27.
 /// Original: `comp_screens_draw_team_stats_tab` (0x4956e0, comp_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn comp_screens_draw_team_stats_tab(comp: usize, top: i32, bottom: i32) {
+pub(crate) unsafe extern "C" fn comp_screens_draw_team_stats_tab(comp: u32, top: i32, bottom: i32) {
     let comp = League(comp);
     let weights: [u8; 4] = [2, 0xc, 0xa, 3];
     let stat = get_screen_param(0x23) as u8;
@@ -2342,11 +2342,11 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_team_stats_tab(comp: usize, to
     // simplification: with no statistic ticked the original's heading is stack garbage; empty here
     let mut heading = [0u8; 0x100];
     for k in 1..=0x11u32 {
-        exe::comp_stats_get_team_stat_label(read_usize(comp.addr() + 8), k, label.as_mut_ptr() as usize, 0xc8);
-        comp_crt_format()(JOB_TEXT, 0x98ed14, label.as_ptr() as usize); // " %s"
+        exe::comp_stats_get_team_stat_label(read_usize(comp.addr() + 8), k, label.as_mut_ptr() as u32, 0xc8);
+        comp_crt_format()(JOB_TEXT, 0x98ed14, label.as_ptr() as u32); // " %s"
         if k == chosen {
             team_stats_tab_menu_item(0x2002, 0x16, k, popup);
-            copy_c_string(heading.as_mut_ptr() as usize, JOB_TEXT + 1);
+            copy_c_string(heading.as_mut_ptr() as u32, JOB_TEXT + 1);
         } else {
             team_stats_tab_menu_item(2, 0x16, k, popup);
         }
@@ -2365,7 +2365,7 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_team_stats_tab(comp: usize, to
             fixed!("0x495976", "{} clubs in the team statistics (the original would stop at 75)", count);
         }
         set_screen_param(0x24, table);
-        set_screen_param(0x25, count as usize);
+        set_screen_param(0x25, count as u32);
         if table == 0 {
             comp_tabs_restore_scroll(area, 0x26, 0x27);
             return;
@@ -2376,7 +2376,7 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_team_stats_tab(comp: usize, to
     while k < count {
         let id = read_i32(e);
         if id != -1 {
-            let club = Club(read_usize(G_CLUB_TABLE).wrapping_add((id as usize).wrapping_mul(club::SIZE)));
+            let club = Club(read_usize(G_CLUB_TABLE).wrapping_add((id as u32).wrapping_mul(club::SIZE)));
             let place = exe::utils_format_ordinal(row + 1, -1);
             tel26_area_text([area, 0, row as u32, 0x30, job_colour(G_GUI_COLOUR_DARK_BLUE), 0xc, 1, pale, place as u32]);
             let human = exe::human_manager_is_human_club(club, 0, 1, 0, 0) != 0;
@@ -2409,7 +2409,7 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_team_stats_tab(comp: usize, to
 /// club or nation (a link), and the value (`Comp_Stats::format_player_stat`). The scroll row comes back from parameter
 /// 0x21 and the area goes to 0x22.
 /// Original: `comp_screens_draw_player_stats_tab` (0x495bc0, comp_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn comp_screens_draw_player_stats_tab(comp: usize, top: i32, bottom: i32) {
+pub(crate) unsafe extern "C" fn comp_screens_draw_player_stats_tab(comp: u32, top: i32, bottom: i32) {
     let comp = League(comp);
     let weights: [u8; 4] = [2, 0xc, 0xa, 3];
     let stat = get_screen_param(0x1e) as u8;
@@ -2428,13 +2428,13 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_player_stats_tab(comp: usize, 
     // simplification: with no statistic ticked the original's heading is stack garbage; empty here
     let mut heading = [0u8; 0xc8];
     let mut line = [0u8; 0x800];
-    let lb = line.as_mut_ptr() as usize;
+    let lb = line.as_mut_ptr() as u32;
     for k in 1..=0x11u32 {
-        exe::comp_stats_get_player_stat_label(read_usize(comp.addr() + 8), k, label.as_mut_ptr() as usize, 0xc8);
-        comp_crt_format()(JOB_TEXT, 0x98ed14, label.as_ptr() as usize); // " %s"
+        exe::comp_stats_get_player_stat_label(read_usize(comp.addr() + 8), k, label.as_mut_ptr() as u32, 0xc8);
+        comp_crt_format()(JOB_TEXT, 0x98ed14, label.as_ptr() as u32); // " %s"
         if k == chosen {
             team_stats_tab_menu_item(0x2002, 0x17, k, popup);
-            copy_c_string(heading.as_mut_ptr() as usize, JOB_TEXT + 1);
+            copy_c_string(heading.as_mut_ptr() as u32, JOB_TEXT + 1);
         } else {
             team_stats_tab_menu_item(2, 0x17, k, popup);
         }
@@ -2442,15 +2442,15 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_player_stats_tab(comp: usize, 
     comp_lang_format()(JOB_TEXT, 0x98ebf8); // "Filter"
     let button = tel26_add_button([0x28f, top as u32, 0x30c, (top + 0x14) as u32, 0x30, grey, 0xc, 1, pale, JOB_TEXT as u32, 0, 0]);
     let popup = team_stats_tab_popup_area(button);
-    copy_c_string(lb, heading.as_ptr() as usize);
+    copy_c_string(lb, heading.as_ptr() as u32);
     // the filters: value, the item text, the heading "<stat> (<position>)"
-    for (value, text, titled) in [(1u8, 0x99c710usize, 0x99c6e0usize), (4, 0x99c694, 0x99c664), (0x10, 0x99c618, 0x99c5e8),
+    for (value, text, titled) in [(1u8, 0x99c710u32, 0x99c6e0u32), (4, 0x99c694, 0x99c664), (0x10, 0x99c618, 0x99c5e8),
                                   (0x40, 0x99c59c, 0x99c56c), (0xff, 0x99c520, 0)] {
-        comp_lang_format()(JOB_TEXT, text, 0xad9c64usize);
+        comp_lang_format()(JOB_TEXT, text, 0xad9c64u32);
         let on = filter == value;
         team_stats_tab_menu_item(if on { 0x2002 } else { 2 }, 0x1b, value as i8 as u32, popup);
         if on && titled != 0 {
-            comp_lang_format()(lb, titled, heading.as_ptr() as usize);
+            comp_lang_format()(lb, titled, heading.as_ptr() as u32);
         }
     }
     let y = top + 0x19;
@@ -2465,7 +2465,7 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_player_stats_tab(comp: usize, 
         // (stack residue and register garbage above them); the callee reads the low parts
         table = exe::comp_stats_get_sorted_player_table(read_usize(comp.addr() + 8), stat as u32, &mut count, 0x4b, filter as i8 as i16 as u16 as u32);
         set_screen_param(0x1f, table);
-        set_screen_param(0x20, count as usize);
+        set_screen_param(0x20, count as u32);
         if table == 0 {
             comp_tabs_restore_scroll(area, 0x21, 0x22);
             return;
@@ -2476,7 +2476,7 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_player_stats_tab(comp: usize, 
     while k < count {
         let id = read_i32(p);
         if id != -1 {
-            let staff = Staff(read_usize(G_STAFF_TABLE).wrapping_add((id as usize).wrapping_mul(staff::SIZE)));
+            let staff = Staff(read_usize(G_STAFF_TABLE).wrapping_add((id as u32).wrapping_mul(staff::SIZE)));
             let place = exe::utils_format_ordinal(row + 1, -1);
             tel26_area_text([area, 0, row as u32, 0x30, job_colour(G_GUI_COLOUR_DARK_BLUE), 0xc, 1, pale, place as u32]);
             if comp.club_sides() == 4 {
@@ -2513,8 +2513,8 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_player_stats_tab(comp: usize, 
 }
 
 /// Comparer for `comp_screens_draw_fixtures_tab`: side by side over the display list.
-pub(crate) unsafe extern "C" fn compare_comp_screens_draw_fixtures_tab(comp: usize, top: i32, bottom: i32) {
-    let o = original_fn::<unsafe extern "C" fn(usize, i32, i32)>(IDX_COMP_SCREENS_DRAW_FIXTURES_TAB);
+pub(crate) unsafe extern "C" fn compare_comp_screens_draw_fixtures_tab(comp: u32, top: i32, bottom: i32) {
+    let o = original_fn::<unsafe extern "C" fn(u32, i32, i32)>(IDX_COMP_SCREENS_DRAW_FIXTURES_TAB as u32);
     // simplification: the first build allocates the match list (parameter 0x17) and the error box shows a message:
     // original only (proven in Rust mode)
     if comp == 0 || get_screen_param(0x17) == 0 {
@@ -2524,9 +2524,9 @@ pub(crate) unsafe extern "C" fn compare_comp_screens_draw_fixtures_tab(comp: usi
 }
 
 /// Comparer for `comp_screens_draw_schedule_tab`: side by side over the display list.
-pub(crate) unsafe extern "C" fn compare_comp_screens_draw_schedule_tab(comp: usize, top: i32, bottom: i32) {
+pub(crate) unsafe extern "C" fn compare_comp_screens_draw_schedule_tab(comp: u32, top: i32, bottom: i32) {
     let comp = League(comp);
-    let o = original_fn::<unsafe extern "C" fn(usize, i32, i32)>(IDX_COMP_SCREENS_DRAW_SCHEDULE_TAB);
+    let o = original_fn::<unsafe extern "C" fn(u32, i32, i32)>(IDX_COMP_SCREENS_DRAW_SCHEDULE_TAB as u32);
     // simplification: building the date list (parameter 0x1a) allocates, and the error box: original only
     if comp.is_null() || ((comp.active() as u32) != 0 && get_screen_param(0x1a) == 0) {
         return o(comp.addr(), top, bottom);
@@ -2535,21 +2535,21 @@ pub(crate) unsafe extern "C" fn compare_comp_screens_draw_schedule_tab(comp: usi
 }
 
 /// Comparer for `comp_screens_draw_seedings_tab`: side by side over the display list.
-pub(crate) unsafe extern "C" fn compare_comp_screens_draw_seedings_tab(comp: usize, top: i32, bottom: i32) {
-    let o = original_fn::<unsafe extern "C" fn(usize, i32, i32)>(IDX_COMP_SCREENS_DRAW_SEEDINGS_TAB);
+pub(crate) unsafe extern "C" fn compare_comp_screens_draw_seedings_tab(comp: u32, top: i32, bottom: i32) {
+    let o = original_fn::<unsafe extern "C" fn(u32, i32, i32)>(IDX_COMP_SCREENS_DRAW_SEEDINGS_TAB as u32);
     compare_match_screen_build("competition screen, Seedings tab", &[], || o(comp, top, bottom), || comp_screens_draw_seedings_tab(comp, top, bottom));
 }
 
 /// Comparer for `comp_screens_draw_average_points_tab`: side by side over the display list (the averages update runs
 /// in both, recomputing the same values from the season points).
-pub(crate) unsafe extern "C" fn compare_comp_screens_draw_average_points_tab(comp: usize, top: i32, bottom: i32) {
-    let o = original_fn::<unsafe extern "C" fn(usize, i32, i32)>(IDX_COMP_SCREENS_DRAW_AVERAGE_POINTS_TAB);
+pub(crate) unsafe extern "C" fn compare_comp_screens_draw_average_points_tab(comp: u32, top: i32, bottom: i32) {
+    let o = original_fn::<unsafe extern "C" fn(u32, i32, i32)>(IDX_COMP_SCREENS_DRAW_AVERAGE_POINTS_TAB as u32);
     compare_match_screen_build("competition screen, Average Points tab", &[], || o(comp, top, bottom), || comp_screens_draw_average_points_tab(comp, top, bottom));
 }
 
 /// Comparer for `comp_screens_draw_team_stats_tab`: side by side over the display list.
-pub(crate) unsafe extern "C" fn compare_comp_screens_draw_team_stats_tab(comp: usize, top: i32, bottom: i32) {
-    let o = original_fn::<unsafe extern "C" fn(usize, i32, i32)>(IDX_COMP_SCREENS_DRAW_TEAM_STATS_TAB);
+pub(crate) unsafe extern "C" fn compare_comp_screens_draw_team_stats_tab(comp: u32, top: i32, bottom: i32) {
+    let o = original_fn::<unsafe extern "C" fn(u32, i32, i32)>(IDX_COMP_SCREENS_DRAW_TEAM_STATS_TAB as u32);
     // simplification: sorting the table (parameter 0x24) allocates: original only
     if get_screen_param(0x24) == 0 {
         return o(comp, top, bottom);
@@ -2558,8 +2558,8 @@ pub(crate) unsafe extern "C" fn compare_comp_screens_draw_team_stats_tab(comp: u
 }
 
 /// Comparer for `comp_screens_draw_player_stats_tab`: side by side over the display list.
-pub(crate) unsafe extern "C" fn compare_comp_screens_draw_player_stats_tab(comp: usize, top: i32, bottom: i32) {
-    let o = original_fn::<unsafe extern "C" fn(usize, i32, i32)>(IDX_COMP_SCREENS_DRAW_PLAYER_STATS_TAB);
+pub(crate) unsafe extern "C" fn compare_comp_screens_draw_player_stats_tab(comp: u32, top: i32, bottom: i32) {
+    let o = original_fn::<unsafe extern "C" fn(u32, i32, i32)>(IDX_COMP_SCREENS_DRAW_PLAYER_STATS_TAB as u32);
     // simplification: sorting the table (parameter 0x1f) allocates: original only
     if get_screen_param(0x1f) == 0 {
         return o(comp, top, bottom);
@@ -2589,30 +2589,30 @@ pub(crate) unsafe extern "C" fn comp_screens_handle_comp_screen_click(widget: u3
     let w = widget as i16;
     match tel26_item_id(w) {
         1 => {
-            let open: unsafe extern "C" fn(usize, i32, i32, u32) = core::mem::transmute(FN_COMP_SCREENS_OPEN_COMP_SCREEN);
-            open(tel26_item_value(w) as usize, -2, -2, 1);
+            let open: unsafe extern "C" fn(u32, i32, i32, u32) = core::mem::transmute(FN_COMP_SCREENS_OPEN_COMP_SCREEN as usize);
+            open(tel26_item_value(w) as u32, -2, -2, 1);
             return -4;
         }
         0x18 => {
-            let open: unsafe extern "C" fn(usize) = core::mem::transmute(FN_HISTORY_SCREEN_OPEN);
+            let open: unsafe extern "C" fn(u32) = core::mem::transmute(FN_HISTORY_SCREEN_OPEN as usize);
             open(comp_get_english_name(read_usize(comp + 4)));
             return -4;
         }
         0x19 => return comp_click_print_button(comp, w),
         _ => {}
     }
-    if tel26_item_id(w) == 2 && tel26_item_value(w) as usize != get_screen_param(1) {
+    if tel26_item_id(w) == 2 && tel26_item_value(w) as u32 != get_screen_param(1) {
         covered!("tel22_4 tab picked");
-        set_screen_param(1, tel26_item_value(w) as usize);
+        set_screen_param(1, tel26_item_value(w) as u32);
         return -11;
     }
     if tel26_item_id(w) == 3 {
-        let open: unsafe extern "C" fn(usize) = core::mem::transmute(FN_AWARD_SCREENS_OPEN_AWARD_SCREEN);
-        open(tel26_item_value(w) as usize);
+        let open: unsafe extern "C" fn(u32) = core::mem::transmute(FN_AWARD_SCREENS_OPEN_AWARD_SCREEN as usize);
+        open(tel26_item_value(w) as u32);
         return -4;
     }
     if tel26_item_id(w) == 4 {
-        let open: unsafe extern "C" fn(usize, u32) = core::mem::transmute(FN_COMP_SCREENS_OPEN_HISTORY_SCREEN);
+        let open: unsafe extern "C" fn(u32, u32) = core::mem::transmute(FN_COMP_SCREENS_OPEN_HISTORY_SCREEN as usize);
         open(read_usize(get_screen_param(0) + 4), 0);
         return -4;
     }
@@ -2659,7 +2659,7 @@ pub(crate) unsafe extern "C" fn comp_screens_handle_comp_screen_click(widget: u3
 pub(crate) unsafe extern "C" fn comp_screens_handle_stages_tab_click(widget: u32) -> i32 {
     let w = widget as i16;
     let tail = || {
-        set_screen_param(6, usize::MAX);
+        set_screen_param(6, u32::MAX);
         for k in 0x11..=0x17 {
             set_screen_param(k, 0);
         }
@@ -2671,16 +2671,16 @@ pub(crate) unsafe extern "C" fn comp_screens_handle_stages_tab_click(widget: u32
         let cup = get_screen_param(0x34);
         if cup != 0 {
             let round_param = get_screen_param(3);
-            let round = round_param as i16 as isize;
-            let tie = get_screen_param(0x32) as i16 as isize;
-            let ties = || read_usize((read_usize(cup + cup::TIE_TABLES) as isize + round * 4) as usize);
+            let round = round_param as i16 as i32;
+            let tie = get_screen_param(0x32) as i16 as i32;
+            let ties = || read_usize((read_usize(cup + cup::TIE_TABLES) as i32 + round * 4) as u32);
             if get_screen_param(0x33) != 0 {
-                if read_u8((ties() as isize + tie * 0x35 + cup_tie::FIXTURE_STATE as isize) as usize) == 3 {
+                if read_u8((ties() as i32 + tie * 0x35 + cup_tie::FIXTURE_STATE as i32) as u32) == 3 {
                     return -11;
                 }
             } else {
-                let count = read_i16((read_usize(cup + cup::ROUND_TABLE) as isize + round * cup_round::SIZE as isize + cup_round::TIES as isize) as usize) as isize;
-                if tie + 1 < count && read_u8((ties() as isize + (tie + 1) * 0x35 + cup_tie::FIXTURE_STATE as isize) as usize) == 2 {
+                let count = read_i16((read_usize(cup + cup::ROUND_TABLE) as i32 + round * cup_round::SIZE as i32 + cup_round::TIES as i32) as u32) as i32;
+                if tie + 1 < count && read_u8((ties() as i32 + (tie + 1) * 0x35 + cup_tie::FIXTURE_STATE as i32) as u32) == 2 {
                     return -11;
                 }
             }
@@ -2699,7 +2699,7 @@ pub(crate) unsafe extern "C" fn comp_screens_handle_stages_tab_click(widget: u32
         }
     }
     if tel26_item_id(w) == 0xb {
-        set_screen_param(0x35, tel26_item_value(w) as usize);
+        set_screen_param(0x35, tel26_item_value(w) as u32);
         return -11;
     }
     if tel26_item_id(w) == 9 || tel26_item_id(w) == 0xa {
@@ -2714,16 +2714,16 @@ pub(crate) unsafe extern "C" fn comp_screens_handle_stages_tab_click(widget: u32
         return tail();
     }
     if tel26_item_id(w) == 6 {
-        if tel26_item_value(w) as usize != get_screen_param(4) {
-            set_screen_param(4, tel26_item_value(w) as usize);
+        if tel26_item_value(w) as u32 != get_screen_param(4) {
+            set_screen_param(4, tel26_item_value(w) as u32);
             return -11;
         }
     }
     if tel26_item_id(w) == 7 {
         let comp = get_screen_param(0);
         let stage = exe::comp_get_stage(comp, get_screen_param(2) as i32);
-        let value = tel26_item_value(w) as usize;
-        if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x49b990usize, 0x49bef0usize, 0, 0usize, 0) == 0 {
+        let value = tel26_item_value(w) as u32;
+        if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x49b990u32, 0x49bef0u32, 0, 0u32, 0) == 0 {
             return -11;
         }
         set_screen_param(0, stage);
@@ -2734,12 +2734,12 @@ pub(crate) unsafe extern "C" fn comp_screens_handle_stages_tab_click(widget: u32
         return -11;
     }
     if tel26_item_id(w) == 8 {
-        let fixture = Fixture(tel26_item_value(w) as usize);
+        let fixture = Fixture(tel26_item_value(w) as u32);
         if (fixture.home_goals() as u8) != 0xff {
             covered!("tel22_4 stage fixture to results");
             set_screen_param(1, 2);
-            set_screen_param(8, fixture.day() as usize);
-            set_screen_param(9, fixture.year() as usize);
+            set_screen_param(8, fixture.day() as u32);
+            set_screen_param(9, fixture.year() as u32);
             set_screen_param(0xb, 0);
             set_screen_param(0xd, 0);
             comp_free_list_param(0xe);
@@ -2747,8 +2747,8 @@ pub(crate) unsafe extern "C" fn comp_screens_handle_stages_tab_click(widget: u32
         } else {
             covered!("tel22_4 stage fixture to fixtures");
             set_screen_param(1, 3);
-            set_screen_param(0x11, fixture.day() as usize);
-            set_screen_param(0x12, fixture.year() as usize);
+            set_screen_param(0x11, fixture.day() as u32);
+            set_screen_param(0x12, fixture.year() as u32);
             set_screen_param(0x14, 0);
             set_screen_param(0x16, 0);
             comp_free_list_param(0x17);
@@ -2793,7 +2793,7 @@ pub(crate) unsafe extern "C" fn comp_screens_handle_fixtures_tab_click(widget: u
         return -11;
     }
     if id == 0x13 {
-        exe::comp_open_league_progress_for_fixture(tel26_item_value(w) as usize);
+        exe::comp_open_league_progress_for_fixture(tel26_item_value(w) as u32);
         return -4;
     }
     0
@@ -2816,13 +2816,13 @@ pub(crate) unsafe extern "C" fn comp_screens_handle_schedule_tab_click(widget: u
         comp_click_keep_scroll(0x1c, 0x1d);
     }
     if tel26_item_id(w) == 0x14 {
-        type Scan = unsafe extern "thiscall" fn(usize, *mut u32, *mut u32, *mut u8, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, usize, u32, u32, u32, u32) -> u16;
-        let scan: Scan = core::mem::transmute(FN_FIXTURE_MANAGER_SCAN_FIXTURES);
+        type Scan = unsafe extern "thiscall" fn(u32, *mut u32, *mut u32, *mut u8, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u16;
+        let scan: Scan = core::mem::transmute(FN_FIXTURE_MANAGER_SCAN_FIXTURES as usize);
         let mut list = [0u32; 4];
-        let lp = list.as_mut_ptr() as usize;
+        let lp = list.as_mut_ptr() as u32;
         exe::new_llist(lp);
         let comp = get_screen_param(0);
-        let entry = tel26_item_value(w) as usize;
+        let entry = tel26_item_value(w) as u32;
         let comp_id = read_u32(read_usize(comp + 4));
         let m = u32::MAX;
         for played in [true, false] {
@@ -2835,8 +2835,8 @@ pub(crate) unsafe extern "C" fn comp_screens_handle_schedule_tab_click(widget: u
                 if played {
                     covered!("tel22_4 schedule to results");
                     set_screen_param(1, 2);
-                    set_screen_param(8, (day & 0xffff) as usize);
-                    set_screen_param(9, (year & 0xffff) as usize);
+                    set_screen_param(8, (day & 0xffff) as u32);
+                    set_screen_param(9, (year & 0xffff) as u32);
                     set_screen_param(0xb, 0);
                     set_screen_param(0xd, 0);
                     comp_free_list_param(0xe);
@@ -2844,8 +2844,8 @@ pub(crate) unsafe extern "C" fn comp_screens_handle_schedule_tab_click(widget: u
                 } else {
                     covered!("tel22_4 schedule to fixtures");
                     set_screen_param(1, 3);
-                    set_screen_param(0x11, (day & 0xffff) as usize);
-                    set_screen_param(0x12, (year & 0xffff) as usize);
+                    set_screen_param(0x11, (day & 0xffff) as u32);
+                    set_screen_param(0x12, (year & 0xffff) as u32);
                     set_screen_param(0x14, 0);
                     set_screen_param(0x16, 0);
                     comp_free_list_param(0x17);
@@ -2878,9 +2878,9 @@ pub(crate) unsafe extern "C" fn comp_screens_handle_player_stats_tab_click(widge
         comp_click_keep_scroll(0x21, 0x22);
     }
     for (id, k) in [(0x17u16, 0x1eu32), (0x1b, 0x36)] {
-        if tel26_item_id(w) == id && tel26_item_value(w) as usize != get_screen_param(k) {
+        if tel26_item_id(w) == id && tel26_item_value(w) as u32 != get_screen_param(k) {
             covered!("tel22_4 player stat picked");
-            set_screen_param(k, tel26_item_value(w) as usize);
+            set_screen_param(k, tel26_item_value(w) as u32);
             comp_free_block_param(0x1f);
             return -11;
         }
@@ -2896,7 +2896,7 @@ pub(crate) unsafe extern "C" fn comp_screens_handle_average_points_tab_click(wid
     if tel26_item_id(w) != 5 {
         return 0;
     }
-    let stage = (tel26_item_value(w) as i32 / 1000 - 1) as usize;
+    let stage = (tel26_item_value(w) as i32 / 1000 - 1) as u32;
     if stage == get_screen_param(0x2a) {
         return 0;
     }
@@ -2907,20 +2907,20 @@ pub(crate) unsafe extern "C" fn comp_screens_handle_average_points_tab_click(wid
 /// Comparer for `comp_screens_handle_comp_screen_click`: side by side for the tab bar and the Results and Team Stats
 /// clicks that free nothing; the tabs with handlers of their own go through those (only the original here).
 pub(crate) unsafe extern "C" fn compare_comp_screens_handle_comp_screen_click(widget: u32) -> i32 {
-    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_COMP_SCREENS_HANDLE_COMP_SCREEN_CLICK);
+    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_COMP_SCREENS_HANDLE_COMP_SCREEN_CLICK as u32);
     let w = widget as i16;
     let pending = read_u32(COMP_CLICK_NETWORK_FLAG) != 0 && read_u32(G_PENDING_COMMAND_CODE) == COMP_CLICK_PRINTOUT_DIALOG;
     let id = tel26_item_id(w);
     let pure = !pending && match id {
         1 | 0x18 | 0x19 | 3 | 4 => false,
-        2 if tel26_item_value(w) as usize != get_screen_param(1) => true,
+        2 if tel26_item_value(w) as u32 != get_screen_param(1) => true,
         _ => match get_screen_param(1) as u8 {
             2 => match comp_click_action_id(widget) {
                 0xc | 0xd => get_screen_param(0xe) == 0,
                 0xe => comp_click_pick_is_pure(comp_click_action_data(widget)),
                 _ => false,
             },
-            7 => comp_click_action_id(widget) == 0x16 && comp_click_action_data(widget) as usize != get_screen_param(0x23) && get_screen_param(0x24) == 0,
+            7 => comp_click_action_id(widget) == 0x16 && comp_click_action_data(widget) as u32 != get_screen_param(0x23) && get_screen_param(0x24) == 0,
             _ => false,
         },
     };
@@ -2930,7 +2930,7 @@ pub(crate) unsafe extern "C" fn compare_comp_screens_handle_comp_screen_click(wi
 /// Comparer for `comp_screens_handle_stages_tab_click`: side by side unless the live draw may make a tie (the tick with
 /// a stage being drawn), ids 9 and 10 (fixtures), 7 (a screen) or 8 with a list to free.
 pub(crate) unsafe extern "C" fn compare_comp_screens_handle_stages_tab_click(widget: u32) -> i32 {
-    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_COMP_SCREENS_HANDLE_STAGES_TAB_CLICK);
+    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_COMP_SCREENS_HANDLE_STAGES_TAB_CLICK as u32);
     let w = widget as i16;
     let pure = !(w == -1 && get_screen_param(0x34) != 0) && match tel26_item_id(w) {
         5 => comp_click_pick_is_pure(tel26_item_value(w) as i32),
@@ -2944,7 +2944,7 @@ pub(crate) unsafe extern "C" fn compare_comp_screens_handle_stages_tab_click(wid
 /// Comparer for `comp_screens_handle_fixtures_tab_click`: side by side unless a list is freed or the league progress
 /// opens.
 pub(crate) unsafe extern "C" fn compare_comp_screens_handle_fixtures_tab_click(widget: u32) -> i32 {
-    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_COMP_SCREENS_HANDLE_FIXTURES_TAB_CLICK);
+    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_COMP_SCREENS_HANDLE_FIXTURES_TAB_CLICK as u32);
     let w = widget as i16;
     let pure = match tel26_item_id(w) {
         0x10 | 0x11 => get_screen_param(0x17) == 0,
@@ -2958,7 +2958,7 @@ pub(crate) unsafe extern "C" fn compare_comp_screens_handle_fixtures_tab_click(w
 /// Comparer for `comp_screens_handle_schedule_tab_click`: side by side unless a list may be freed (the scan's local
 /// list is made and freed in each run).
 pub(crate) unsafe extern "C" fn compare_comp_screens_handle_schedule_tab_click(widget: u32) -> i32 {
-    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_COMP_SCREENS_HANDLE_SCHEDULE_TAB_CLICK);
+    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_COMP_SCREENS_HANDLE_SCHEDULE_TAB_CLICK as u32);
     let w = widget as i16;
     let pure = match tel26_item_id(w) {
         0x14 => get_screen_param(0xe) == 0 && get_screen_param(0x17) == 0,
@@ -2971,14 +2971,14 @@ pub(crate) unsafe extern "C" fn compare_comp_screens_handle_schedule_tab_click(w
 /// Comparer for `comp_screens_handle_player_stats_tab_click`: side by side unless the built table (param 0x1f) is
 /// there to free.
 pub(crate) unsafe extern "C" fn compare_comp_screens_handle_player_stats_tab_click(widget: u32) -> i32 {
-    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_COMP_SCREENS_HANDLE_PLAYER_STATS_TAB_CLICK);
+    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_COMP_SCREENS_HANDLE_PLAYER_STATS_TAB_CLICK as u32);
     let pure = get_screen_param(0x1f) == 0;
     comp_click_compare("handle_player_stats_tab_click", widget, pure, || o(widget), || comp_screens_handle_player_stats_tab_click(widget))
 }
 
 /// Comparer for `comp_screens_handle_average_points_tab_click`: side by side (it only writes param 0x2a).
 pub(crate) unsafe extern "C" fn compare_comp_screens_handle_average_points_tab_click(widget: u32) -> i32 {
-    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_COMP_SCREENS_HANDLE_AVERAGE_POINTS_TAB_CLICK);
+    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_COMP_SCREENS_HANDLE_AVERAGE_POINTS_TAB_CLICK as u32);
     comp_click_compare("handle_average_points_tab_click", widget, true, || o(widget), || comp_screens_handle_average_points_tab_click(widget))
 }
 
@@ -2989,15 +2989,15 @@ pub(crate) unsafe extern "C" fn compare_comp_screens_handle_average_points_tab_c
 /// Sequences, Teams and Players tabs (6, 9, 0xb, 3, 0xf), the rest of 0..0x19 zero. With `restore`, params 1, 6, 0xb,
 /// 0xe, 0x11, 0x14 and 0x17 come back from the previous screen (its 60 params read before opening).
 /// Original: `comp_screens_open_history_screen` (0x498780, comp_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn comp_screens_open_history_screen(comp: usize, restore: u32) {
+pub(crate) unsafe extern "C" fn comp_screens_open_history_screen(comp: u32, restore: u32) {
     covered!("tel22_5 open comp history");
-    let mut prev = [0usize; 0x3c];
+    let mut prev = [0u32; 0x3c];
     if restore != 0 {
         for (k, v) in prev.iter_mut().enumerate() {
             *v = get_screen_param(k as u32);
         }
     }
-    let object = read_usize(read_usize(G_COMP_OBJECT_TABLE) + read_u32(comp) as usize * 4);
+    let object = read_usize(read_usize(G_COMP_OBJECT_TABLE) + read_u32(comp) as u32 * 4);
     if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x498a30, 0x49b250, 0, 0x49b7e0, 0) == 0 {
         return;
     }
@@ -3008,7 +3008,7 @@ pub(crate) unsafe extern "C" fn comp_screens_open_history_screen(comp: usize, re
     }
     if restore != 0 {
         for k in [1u32, 6, 0xb, 0xe, 0x11, 0x14, 0x17] {
-            set_screen_param(k, prev[k as usize]);
+            set_screen_param(k, prev[k as u32 as usize]);
         }
     }
 }
@@ -3047,12 +3047,12 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_history_screen() {
     comp_lang_format()(JOB_TEXT, 0x99c764, gender, gender, comp + competition::SHORT_NAME); // "{}<%s - competition>{} History"
     exe::screenmanager_add_screen_title(G_SCREEN_MANAGER, c2c, c28, JOB_TEXT);
     exe::menubar_build(4, 0);
-    let history_count: unsafe extern "thiscall" fn(usize) -> i8 = core::mem::transmute(read_usize(read_usize(object) + 0x50));
-    let mut n = 0usize;
-    let mut add = |items: &mut [[u8; 0xd4]; 0x19], fmt: usize, value: u32| {
-        comp_lang_format()(items[n].as_mut_ptr().add(4) as usize, fmt);
-        items[n][0xcc..0xd0].copy_from_slice(&2u32.to_le_bytes());
-        items[n][0xd0..0xd4].copy_from_slice(&value.to_le_bytes());
+    let history_count: unsafe extern "thiscall" fn(u32) -> i8 = core::mem::transmute((read_usize(read_usize(object) + 0x50)) as usize);
+    let mut n = 0u32;
+    let mut add = |items: &mut [[u8; 0xd4]; 0x19], fmt: u32, value: u32| {
+        comp_lang_format()(items[n as usize].as_mut_ptr().add(4) as u32, fmt);
+        items[n as usize][0xcc..0xd0].copy_from_slice(&2u32.to_le_bytes());
+        items[n as usize][0xd0..0xd4].copy_from_slice(&value.to_le_bytes());
         n += 1;
     };
     if history_count(object) > 0 {
@@ -3065,12 +3065,12 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_history_screen() {
     add(&mut items, 0x99c75c, 6); // "Teams"
     add(&mut items, 0x990a80, 7); // "Players"
     let (mut top, mut bottom) = (0x50i32, 0x221i32);
-    exe::gui_add_tab_bar(items.as_mut_ptr() as usize, n as u32, table as i32, &mut top, &mut bottom, 1);
+    exe::gui_add_tab_bar(items.as_mut_ptr() as u32, n as u32, table as i32, &mut top, &mut bottom, 1);
     match table {
         1 => comp_screens_draw_history_winners_tab(object, top, bottom),
         2 => comp_history_records_tab(object, top, bottom),
         3..=7 => {
-            let f: unsafe extern "C" fn(usize, i32, i32) = core::mem::transmute(COMP_HISTORY_TEL23_TABS[table as usize - 3]);
+            let f: unsafe extern "C" fn(u32, i32, i32) = core::mem::transmute((COMP_HISTORY_TEL23_TABS[(table as u32 - 3) as usize]) as usize);
             f(object, top, bottom);
         }
         _ => {}
@@ -3088,7 +3088,7 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_history_screen() {
 /// head Gold, Silver, Bronze. Each club: "  name", yellow when it is a human's, a button (0x7d5, the club) when its
 /// +0x53 record has +0x71, else text; the hosts in colour 0xaebdd4. The scroll row from param 4; the area to param 5.
 /// Original: `comp_screens_draw_history_winners_tab` (0x4991f0, comp_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn comp_screens_draw_history_winners_tab(object: usize, top: i32, bottom: i32) {
+pub(crate) unsafe extern "C" fn comp_screens_draw_history_winners_tab(object: u32, top: i32, bottom: i32) {
     let weights_3: [u8; 3] = [1, 4, 4];
     let weights_4: [u8; 4] = [3, 8, 8, 8];
     let weights_5: [u8; 5] = [2, 4, 4, 4, 4];
@@ -3096,31 +3096,31 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_history_winners_tab(object: us
     let mut last = get_screen_param(3) as i32;
     if first == -1 {
         covered!("tel22_5 winners rows searched");
-        exe::crt_qsort(read_usize(G_CLUB_COMP_HISTORY_TABLE), read_u32(G_CLUB_COMP_HISTORY_COUNT), 0x1a, 0x540780usize);
+        exe::crt_qsort(read_usize(G_CLUB_COMP_HISTORY_TABLE), read_u32(G_CLUB_COMP_HISTORY_COUNT), 0x1a, 0x540780u32);
         let comp = read_u32(object + 4);
         let count = read_i32(G_CLUB_COMP_HISTORY_COUNT);
         for i in 0..count {
-            if read_u32(read_usize(G_CLUB_COMP_HISTORY_TABLE) + i as usize * 0x1a + 4) == comp {
+            if read_u32(read_usize(G_CLUB_COMP_HISTORY_TABLE) + i as u32 * 0x1a + 4) == comp {
                 if first == -1 {
                     first = i;
                 }
                 last = i;
             }
         }
-        set_screen_param(2, first as isize as usize);
-        set_screen_param(3, last as isize as usize);
+        set_screen_param(2, first as i32 as u32);
+        set_screen_param(3, last as i32 as u32);
     }
     let winner_rows = ((bottom - top - 0x10) / exe::font_get_height(3)) as u8;
     let vt = read_usize(object);
-    let kind_of: unsafe extern "thiscall" fn(usize) -> i8 = core::mem::transmute(read_usize(vt + 0x50));
-    let has_hosts: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(read_usize(vt + 0x88));
+    let kind_of: unsafe extern "thiscall" fn(u32) -> i8 = core::mem::transmute((read_usize(vt + 0x50)) as usize);
+    let has_hosts: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute((read_usize(vt + 0x88)) as usize);
     let kind = kind_of(object);
-    let (columns, weights, style, hosts): (u8, usize, u32, i8) = if kind == 2 {
-        if has_hosts(object) != 0 { (4, weights_4.as_ptr() as usize, 3, 3) } else { (3, weights_3.as_ptr() as usize, 3, -1) }
+    let (columns, weights, style, hosts): (u8, u32, u32, i8) = if kind == 2 {
+        if has_hosts(object) != 0 { (4, weights_4.as_ptr() as u32, 3, 3) } else { (3, weights_3.as_ptr() as u32, 3, -1) }
     } else if has_hosts(object) != 0 {
-        (5, weights_5.as_ptr() as usize, 2, 4)
+        (5, weights_5.as_ptr() as u32, 2, 4)
     } else {
-        (4, weights_4.as_ptr() as usize, 3, -1)
+        (4, weights_4.as_ptr() as u32, 3, -1)
     };
     let area = tel26_add_area(current_human_display(), [0x6e, top as u32, 0x30c, bottom as u32, columns as u32, weights as u32,
                                                         winner_rows as u32, 0, 2, 0, u32::MAX]);
@@ -3149,7 +3149,7 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_history_winners_tab(object: us
         heading(hosts as i32 as u32);
     }
     // one club cell: "  name", a button when the club's +0x53 record has +0x71 (id 0x7d5, the club), else text
-    let club_cell = |club: usize, col: u32, row: u32, colour: u32| {
+    let club_cell = |club: u32, col: u32, row: u32, colour: u32| {
         comp_crt_format()(JOB_TEXT, 0x987ff0, club + club::SHORT_NAME); // "  %s"
         let rec = Nation(read_usize(club + club::NATION));
         if !rec.is_null() && (rec.continent() as u32) != 0 {
@@ -3158,13 +3158,13 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_history_winners_tab(object: us
             tel26_area_text([area, col, row, 1, 0, 1, style, colour, JOB_TEXT as u32]);
         }
     };
-    let human_colour = |club: usize| {
+    let human_colour = |club: u32| {
         if exe::human_manager_is_human_club(club, 0, 1, 0, 0) != 0 { job_colour(G_GUI_COLOUR_YELLOW) } else { job_colour(G_GUI_COLOUR_PALE_GREY) }
     };
     if first > -1 && first <= last {
         let mut row = 1u32;
         for i in first..=last {
-            let entry = read_usize(G_CLUB_COMP_HISTORY_TABLE) + i as usize * 0x1a;
+            let entry = read_usize(G_CLUB_COMP_HISTORY_TABLE) + i as u32 * 0x1a;
             comp_crt_format()(JOB_TEXT, 0x98806c, read_i16(entry + 8) as i32); // "%d"
             tel26_area_text([area, 0, row, 0x30, job_colour(G_GUI_COLOUR_DARK_BLUE), 0xc, 1, job_colour(G_GUI_COLOUR_PALE_GREY), JOB_TEXT as u32]);
             for (off, col) in [(0xa, 1u32), (0xe, 2)] {
@@ -3190,24 +3190,24 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_history_winners_tab(object: us
     }
     let scroll = get_screen_param(4);
     if area as u16 != 0xffff {
-        exe::area_set_scroll_row(current_human_display().wrapping_add(4).wrapping_add((area as i16 as isize as usize).wrapping_mul(0xbf1)), scroll);
+        exe::area_set_scroll_row(current_human_display().wrapping_add(4).wrapping_add((area as i16 as i32 as u32).wrapping_mul(0xbf1)), scroll);
     }
-    set_screen_param(5, area as i16 as isize as usize);
+    set_screen_param(5, area as i16 as i32 as u32);
 }
 
 /// Comparer for `comp_screens_open_history_screen`: opening only through the original (it opens the screen), the
 /// params 0..0x19 checked against the plan (`comp_history_planned_params`).
-pub(crate) unsafe extern "C" fn compare_comp_screens_open_history_screen(comp: usize, restore: u32) {
-    let mut prev = [0usize; 0x3c];
+pub(crate) unsafe extern "C" fn compare_comp_screens_open_history_screen(comp: u32, restore: u32) {
+    let mut prev = [0u32; 0x3c];
     if restore != 0 {
         for (k, v) in prev.iter_mut().enumerate() {
             *v = get_screen_param(k as u32);
         }
     }
     let plan = comp_history_planned_params(comp, restore, &prev);
-    original_fn::<unsafe extern "C" fn(usize, u32)>(IDX_COMP_SCREENS_OPEN_HISTORY_SCREEN)(comp, restore);
+    original_fn::<unsafe extern "C" fn(u32, u32)>(IDX_COMP_SCREENS_OPEN_HISTORY_SCREEN as u32)(comp, restore);
     if comp != 0 && get_screen_param(0) == plan[0] && plan[0] != 0 {
-        let mut got = [0usize; 0x1a];
+        let mut got = [0u32; 0x1a];
         for (k, v) in got.iter_mut().enumerate() {
             *v = get_screen_param(k as u32);
         }
@@ -3218,7 +3218,7 @@ pub(crate) unsafe extern "C" fn compare_comp_screens_open_history_screen(comp: u
 /// Comparer for `comp_screens_draw_history_screen`: side by side over the display list (`compare_match_screen_build`)
 /// plus the two flags, for the Records tab and for the Winners tab once its rows are known (param 2 ≠ −1).
 pub(crate) unsafe extern "C" fn compare_comp_screens_draw_history_screen() {
-    let o = original_fn::<unsafe extern "C" fn()>(IDX_COMP_SCREENS_DRAW_HISTORY_SCREEN);
+    let o = original_fn::<unsafe extern "C" fn()>(IDX_COMP_SCREENS_DRAW_HISTORY_SCREEN as u32);
     let table = get_screen_param(1) as u8;
     // simplification: without the object (the error box), the first Winners build (it sorts the global club history
     // table and writes params 2 and 3) and the tel23 tabs (their lists are built and kept in the params on the first
@@ -3231,8 +3231,8 @@ pub(crate) unsafe extern "C" fn compare_comp_screens_draw_history_screen() {
 }
 
 /// Comparer for `comp_screens_draw_history_winners_tab`: side by side over the display list once the rows are known.
-pub(crate) unsafe extern "C" fn compare_comp_screens_draw_history_winners_tab(object: usize, top: i32, bottom: i32) {
-    let o = original_fn::<unsafe extern "C" fn(usize, i32, i32)>(IDX_COMP_SCREENS_DRAW_HISTORY_WINNERS_TAB);
+pub(crate) unsafe extern "C" fn compare_comp_screens_draw_history_winners_tab(object: u32, top: i32, bottom: i32) {
+    let o = original_fn::<unsafe extern "C" fn(u32, i32, i32)>(IDX_COMP_SCREENS_DRAW_HISTORY_WINNERS_TAB as u32);
     // simplification: the first build sorts the global club history table (qsort, not stable: twice could reorder
     // equal rows) and writes params 2 and 3: only the original
     if object == 0 || get_screen_param(2) as i32 == -1 {
@@ -3244,35 +3244,35 @@ pub(crate) unsafe extern "C" fn compare_comp_screens_draw_history_winners_tab(ob
 /// Rule: the history screen's Attendances tab (tab 3): the attendance records season by season (`history_list_tab`
 /// with view param 0xb, popup id 5, scroll param 0xc, area param 0xd).
 /// Original: `comp_screens_draw_history_attendances_tab` (0x499900, comp_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn comp_screens_draw_history_attendances_tab(object: usize, top: i32, bottom: i32) {
+pub(crate) unsafe extern "C" fn comp_screens_draw_history_attendances_tab(object: u32, top: i32, bottom: i32) {
     history_list_tab(object, top, bottom, 3)
 }
 
 /// Rule: the history screen's Results tab (tab 4): the result records season by season (`history_list_tab` with view
 /// param 0xe, popup id 6, scroll param 0xf, area param 0x10).
 /// Original: `comp_screens_draw_history_results_tab` (0x499e10, comp_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn comp_screens_draw_history_results_tab(object: usize, top: i32, bottom: i32) {
+pub(crate) unsafe extern "C" fn comp_screens_draw_history_results_tab(object: u32, top: i32, bottom: i32) {
     history_list_tab(object, top, bottom, 4)
 }
 
 /// Rule: the history screen's Sequences tab (tab 5): the sequence records season by season (`history_list_tab` with
 /// view param 0x11, popup id 7, scroll param 0x12, area param 0x13).
 /// Original: `comp_screens_draw_history_sequences_tab` (0x49a320, comp_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn comp_screens_draw_history_sequences_tab(object: usize, top: i32, bottom: i32) {
+pub(crate) unsafe extern "C" fn comp_screens_draw_history_sequences_tab(object: u32, top: i32, bottom: i32) {
     history_list_tab(object, top, bottom, 5)
 }
 
 /// Rule: the history screen's Teams tab (tab 6): the team records season by season (`history_list_tab` with view
 /// param 0x14, popup id 8, scroll param 0x15, area param 0x16).
 /// Original: `comp_screens_draw_history_teams_tab` (0x49a830, comp_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn comp_screens_draw_history_teams_tab(object: usize, top: i32, bottom: i32) {
+pub(crate) unsafe extern "C" fn comp_screens_draw_history_teams_tab(object: u32, top: i32, bottom: i32) {
     history_list_tab(object, top, bottom, 6)
 }
 
 /// Rule: the history screen's Players tab (tab 7): the player records season by season (`history_list_tab` with view
 /// param 0x17, popup id 9, scroll param 0x18, area param 0x19).
 /// Original: `comp_history_draw_players_tab` (0x49ad40, comp_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn comp_history_draw_players_tab(object: usize, top: i32, bottom: i32) {
+pub(crate) unsafe extern "C" fn comp_history_draw_players_tab(object: u32, top: i32, bottom: i32) {
     history_list_tab(object, top, bottom, 7)
 }
 
@@ -3315,8 +3315,8 @@ pub(crate) unsafe extern "C" fn comp_history_screen_handle_event(widget: u32) ->
                 let picked = comp_history_tab_for_record(kind as u32, &mut out) as i8;
                 if picked > -1 {
                     covered!("tel23_1 history record title");
-                    set_screen_param(1, picked as isize as usize);
-                    set_screen_param(out, kind as i8 as isize as usize);
+                    set_screen_param(1, picked as i32 as u32);
+                    set_screen_param(out, kind as i8 as i32 as u32);
                     set_screen_param(out.wrapping_add(1), 0);
                     return -11;
                 }
@@ -3367,11 +3367,11 @@ pub(crate) unsafe extern "C" fn comp_history_players_tab_handle_click(widget: u3
     if w != -1 {
         comp_click_keep_scroll(0x18, 0x19);
     }
-    if tel26_item_id(w) != 9 || tel26_item_value(w) as usize == get_screen_param(0x17) {
+    if tel26_item_id(w) != 9 || tel26_item_value(w) as u32 == get_screen_param(0x17) {
         return 0;
     }
     covered!("tel23_1 history players view");
-    set_screen_param(0x17, tel26_item_value(w) as usize);
+    set_screen_param(0x17, tel26_item_value(w) as u32);
     -11
 }
 
@@ -3408,46 +3408,46 @@ pub(crate) unsafe extern "C" fn comp_history_tab_for_record(kind: u32, out: *mut
 }
 
 /// Comparer for `comp_screens_draw_history_attendances_tab`.
-pub(crate) unsafe extern "C" fn compare_comp_screens_draw_history_attendances_tab(object: usize, top: i32, bottom: i32) {
-    let o = original_fn::<unsafe extern "C" fn(usize, i32, i32)>(IDX_COMP_SCREENS_DRAW_HISTORY_ATTENDANCES_TAB);
+pub(crate) unsafe extern "C" fn compare_comp_screens_draw_history_attendances_tab(object: u32, top: i32, bottom: i32) {
+    let o = original_fn::<unsafe extern "C" fn(u32, i32, i32)>(IDX_COMP_SCREENS_DRAW_HISTORY_ATTENDANCES_TAB as u32);
     compare_history_list_tab("comp history attendances tab", object, || o(object, top, bottom), || comp_screens_draw_history_attendances_tab(object, top, bottom));
 }
 
 /// Comparer for `comp_screens_draw_history_results_tab`.
-pub(crate) unsafe extern "C" fn compare_comp_screens_draw_history_results_tab(object: usize, top: i32, bottom: i32) {
-    let o = original_fn::<unsafe extern "C" fn(usize, i32, i32)>(IDX_COMP_SCREENS_DRAW_HISTORY_RESULTS_TAB);
+pub(crate) unsafe extern "C" fn compare_comp_screens_draw_history_results_tab(object: u32, top: i32, bottom: i32) {
+    let o = original_fn::<unsafe extern "C" fn(u32, i32, i32)>(IDX_COMP_SCREENS_DRAW_HISTORY_RESULTS_TAB as u32);
     compare_history_list_tab("comp history results tab", object, || o(object, top, bottom), || comp_screens_draw_history_results_tab(object, top, bottom));
 }
 
 /// Comparer for `comp_screens_draw_history_sequences_tab`.
-pub(crate) unsafe extern "C" fn compare_comp_screens_draw_history_sequences_tab(object: usize, top: i32, bottom: i32) {
-    let o = original_fn::<unsafe extern "C" fn(usize, i32, i32)>(IDX_COMP_SCREENS_DRAW_HISTORY_SEQUENCES_TAB);
+pub(crate) unsafe extern "C" fn compare_comp_screens_draw_history_sequences_tab(object: u32, top: i32, bottom: i32) {
+    let o = original_fn::<unsafe extern "C" fn(u32, i32, i32)>(IDX_COMP_SCREENS_DRAW_HISTORY_SEQUENCES_TAB as u32);
     compare_history_list_tab("comp history sequences tab", object, || o(object, top, bottom), || comp_screens_draw_history_sequences_tab(object, top, bottom));
 }
 
 /// Comparer for `comp_screens_draw_history_teams_tab`.
-pub(crate) unsafe extern "C" fn compare_comp_screens_draw_history_teams_tab(object: usize, top: i32, bottom: i32) {
-    let o = original_fn::<unsafe extern "C" fn(usize, i32, i32)>(IDX_COMP_SCREENS_DRAW_HISTORY_TEAMS_TAB);
+pub(crate) unsafe extern "C" fn compare_comp_screens_draw_history_teams_tab(object: u32, top: i32, bottom: i32) {
+    let o = original_fn::<unsafe extern "C" fn(u32, i32, i32)>(IDX_COMP_SCREENS_DRAW_HISTORY_TEAMS_TAB as u32);
     compare_history_list_tab("comp history teams tab", object, || o(object, top, bottom), || comp_screens_draw_history_teams_tab(object, top, bottom));
 }
 
 /// Comparer for `comp_history_draw_players_tab`.
-pub(crate) unsafe extern "C" fn compare_comp_history_draw_players_tab(object: usize, top: i32, bottom: i32) {
-    let o = original_fn::<unsafe extern "C" fn(usize, i32, i32)>(IDX_COMP_HISTORY_DRAW_PLAYERS_TAB);
+pub(crate) unsafe extern "C" fn compare_comp_history_draw_players_tab(object: u32, top: i32, bottom: i32) {
+    let o = original_fn::<unsafe extern "C" fn(u32, i32, i32)>(IDX_COMP_HISTORY_DRAW_PLAYERS_TAB as u32);
     compare_history_list_tab("comp history players tab", object, || o(object, top, bottom), || comp_history_draw_players_tab(object, top, bottom));
 }
 
 /// Comparer for `comp_history_screen_handle_event`: side by side over the screen manager and the params
 /// (`comp_click_compare`) when the click only writes params; opening a screen and the menu bar only the original.
 pub(crate) unsafe extern "C" fn compare_comp_history_screen_handle_event(widget: u32) -> i32 {
-    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_COMP_HISTORY_SCREEN_HANDLE_EVENT);
+    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_COMP_HISTORY_SCREEN_HANDLE_EVENT as u32);
     let pure = history_click_is_pure(widget);
     comp_click_compare("history handle_event", widget, pure, || o(widget), || comp_history_screen_handle_event(widget))
 }
 
 /// Comparer for `comp_history_players_tab_handle_click`: side by side (it only writes params).
 pub(crate) unsafe extern "C" fn compare_comp_history_players_tab_handle_click(widget: u32) -> i32 {
-    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_COMP_HISTORY_PLAYERS_TAB_HANDLE_CLICK);
+    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_COMP_HISTORY_PLAYERS_TAB_HANDLE_CLICK as u32);
     comp_click_compare("history players_tab_handle_click", widget, true, || o(widget), || comp_history_players_tab_handle_click(widget))
 }
 
@@ -3455,7 +3455,7 @@ pub(crate) unsafe extern "C" fn compare_comp_history_players_tab_handle_click(wi
 /// (9 and 0xa cleared when there was a list, else untouched).
 pub(crate) unsafe extern "C" fn compare_comp_history_screen_close() {
     let before = (get_screen_param(HISTORY_RECORDS_LIST), get_screen_param(HISTORY_RECORDS_COUNT));
-    original_fn::<unsafe extern "C" fn()>(IDX_COMP_HISTORY_SCREEN_CLOSE)();
+    original_fn::<unsafe extern "C" fn()>(IDX_COMP_HISTORY_SCREEN_CLOSE as u32)();
     let plan = if before.0 != 0 { (0, 0) } else { before };
     let got = (get_screen_param(HISTORY_RECORDS_LIST), get_screen_param(HISTORY_RECORDS_COUNT));
     SCOREBOARD.record(got == plan, || format!("comp history screen (close): params 9/0xa {:x?} x plan {:x?}", got, plan));
@@ -3464,7 +3464,7 @@ pub(crate) unsafe extern "C" fn compare_comp_history_screen_close() {
 /// Comparer for `comp_history_tab_for_record`: both side by side by value (the answer and the param written), a type
 /// outside 1..0x16 (the error box) only the original.
 pub(crate) unsafe extern "C" fn compare_comp_history_tab_for_record(kind: u32, out: *mut u32) -> u8 {
-    let o = original_fn::<unsafe extern "C" fn(u32, *mut u32) -> u8>(IDX_COMP_HISTORY_TAB_FOR_RECORD);
+    let o = original_fn::<unsafe extern "C" fn(u32, *mut u32) -> u8>(IDX_COMP_HISTORY_TAB_FOR_RECORD as u32);
     if !(1..=HISTORY_LAST_RECORD_TYPE as i8).contains(&(kind as u8 as i8)) {
         return o(kind, out);
     }
@@ -3488,7 +3488,7 @@ pub(crate) unsafe extern "C" fn compare_comp_history_tab_for_record(kind: u32, o
 /// fixture's stage (its stage byte ≥ 0, from the stages table) or the competition itself; it must be a league (type 2).
 /// Its table rows (`League::get_table_row`) are searched for the home and the away club. Answers 1 when both were found.
 /// Original: `comp_fixture_resolve_league_clubs` (0x49ecd0, comp_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn comp_fixture_resolve_league_clubs(fixture: usize, league_out: *mut usize, home_out: *mut usize, away_out: *mut usize) -> u32 {
+pub(crate) unsafe extern "C" fn comp_fixture_resolve_league_clubs(fixture: u32, league_out: *mut u32, home_out: *mut u32, away_out: *mut u32) -> u32 {
     let fixture = Fixture(fixture);
     if fixture.is_null() || league_out.is_null() || home_out.is_null() || away_out.is_null() {
         comp_screens_error_box(0x2342);
@@ -3501,12 +3501,12 @@ pub(crate) unsafe extern "C" fn comp_fixture_resolve_league_clubs(fixture: usize
     if id <= -1 {
         return 0;
     }
-    let object = League(read_usize(read_usize(G_COMP_OBJECT_TABLE) + id as usize * 4));
+    let object = League(read_usize(read_usize(G_COMP_OBJECT_TABLE) + id as u32 * 4));
     if object.is_null() || exe::comp_is_reserve_or_minor_comp(read_usize(G_RESERVE_COMP), fixture.competition().addr()) != 0 {
         return 0;
     }
     let stage = fixture.stage_index() as i8;
-    *league_out = if stage > -1 { read_usize(object.stages() + stage as usize * 4) } else { object.addr() };
+    *league_out = if stage > -1 { read_usize(object.stages() + stage as u32 * 4) } else { object.addr() };
     let league = League(*league_out);
     if league.is_null() || league.comp_type() != 2 {
         return 0;
@@ -3537,8 +3537,8 @@ pub(crate) unsafe extern "C" fn comp_fixture_resolve_league_clubs(fixture: usize
 /// `comp_league_progress_screen_handle_event`, no flag, no leave, no exit); then param 0 the league, 1 the home row,
 /// 2 the away row, 3 and 4 zero.
 /// Original: `comp_open_league_progress_for_fixture` (0x49b830, comp_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn comp_open_league_progress_for_fixture(fixture: usize) {
-    let (mut league, mut home, mut away) = (0usize, 0usize, 0usize);
+pub(crate) unsafe extern "C" fn comp_open_league_progress_for_fixture(fixture: u32) {
+    let (mut league, mut home, mut away) = (0u32, 0u32, 0u32);
     if fixture == 0 {
         comp_screens_error_box(0x1bb1);
         return;
@@ -3550,7 +3550,7 @@ pub(crate) unsafe extern "C" fn comp_open_league_progress_for_fixture(fixture: u
         comp_screens_error_box(0x1bbd);
         return;
     }
-    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x49b990usize, 0x49bef0usize, 0, 0usize, 0) == 0 {
+    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x49b990u32, 0x49bef0u32, 0, 0u32, 0) == 0 {
         return;
     }
     covered!("tel23_2 open league progress");
@@ -3598,8 +3598,8 @@ pub(crate) unsafe extern "C" fn comp_league_progress_screen_draw() {
     exe::screenmanager_add_screen_subtitle(G_SCREEN_MANAGER, JOB_TEXT, 1);
     exe::menubar_build(4, 0);
     tel26_add_area(current_human_display(), [0x6e, 0x91, 0x267, 0x217, 1, 0, 1, 0, 2, 0, u32::MAX]);
-    league.set_table_column((0) as usize);
-    exe::league_sort_table(league, 0usize);
+    league.set_table_column((0) as u32);
+    exe::league_sort_table(league, 0u32);
     let p = exe::crt_operator_new(0x1c);
     let plot = if p != 0 {
         let series = (away != 0) as u32 + (home != 0) as u32;
@@ -3614,9 +3614,9 @@ pub(crate) unsafe extern "C" fn comp_league_progress_screen_draw() {
         league_progress_series(plot, away, (home != 0) as u32, job_colour(G_GUI_COLOUR_RED));
     }
     let mut position_label = [0u8; 0x7d0];
-    comp_lang_format()(label.as_mut_ptr() as usize, 0x99c4a0, 0xad9c64usize); // "Played<%s - COMMENT - games played>"
-    comp_lang_format()(position_label.as_mut_ptr() as usize, 0x99c838, 0xad9c64usize); // "Position<%s - COMMENT - league position>"
-    exe::plot_draw_line_graph(plot, 0x73, 0x96, 0x25d, 0x212, label.as_ptr() as usize, position_label.as_ptr() as usize);
+    comp_lang_format()(label.as_mut_ptr() as u32, 0x99c4a0, 0xad9c64u32); // "Played<%s - COMMENT - games played>"
+    comp_lang_format()(position_label.as_mut_ptr() as u32, 0x99c838, 0xad9c64u32); // "Position<%s - COMMENT - league position>"
+    exe::plot_draw_line_graph(plot, 0x73, 0x96, 0x25d, 0x212, label.as_ptr() as u32, position_label.as_ptr() as u32);
     if plot != 0 {
         exe::drop_plot(plot);
         exe::crt_operator_delete(plot);
@@ -3646,7 +3646,7 @@ pub(crate) unsafe extern "C" fn comp_league_progress_screen_draw() {
     }
     tel26_back_next();
     comp_restore_area_scroll(area, 3);
-    set_screen_param(4, area as i16 as isize as usize);
+    set_screen_param(4, area as i16 as i32 as u32);
 }
 
 /// Rule: the league progress screen's clicks: with a widget the table keeps its scroll row (param 3 from the area in
@@ -3661,7 +3661,7 @@ pub(crate) unsafe extern "C" fn comp_league_progress_screen_handle_event(widget:
     if tel26_item_id(w) != 1 {
         return comp_click_menubar(widget);
     }
-    let row = tel26_item_value(w) as usize;
+    let row = tel26_item_value(w) as u32;
     covered!("tel23_2 league progress row");
     if row == get_screen_param(1) {
         set_screen_param(1, 0);
@@ -3680,7 +3680,7 @@ pub(crate) unsafe extern "C" fn comp_league_progress_screen_handle_event(widget:
 /// ranked list and its count) 0, 2 (the page) and 3 (the pages) 1.
 /// Original: `comp_open_fifa_rankings_screen` (0x49c0b0, comp_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn comp_open_fifa_rankings_screen() {
-    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x49c120usize, 0x49c510usize, 0, 0x49c6c0usize, 0) == 0 {
+    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x49c120u32, 0x49c510u32, 0, 0x49c6c0u32, 0) == 0 {
         return;
     }
     covered!("tel23_2 open fifa rankings");
@@ -3724,12 +3724,12 @@ pub(crate) unsafe extern "C" fn comp_fifa_rankings_screen_draw() {
         }
         covered!("tel23_2 fifa rankings list built");
         set_screen_param(0, list);
-        set_screen_param(1, count as usize);
+        set_screen_param(1, count as u32);
     }
     let per_page = rows as i32;
     let pages = count / per_page + (count % per_page != 0) as i32;
-    set_screen_param(3, pages as i16 as isize as usize);
-    exe::gui_add_page_buttons(0x30c, 0x91, (page) as usize as u32, (pages) as i32 as u32, 1, 2, 3, 4);
+    set_screen_param(3, pages as i16 as i32 as u32);
+    exe::gui_add_page_buttons(0x30c, 0x91, (page) as u32 as u32, (pages) as i32 as u32, 1, 2, 3, 4);
     let area = tel26_add_area(current_human_display(), [0x6e, 0xaa, 0x30c, 0x217, 4, weights.as_ptr() as u32, rows as u32, 0, 2, 0, u32::MAX]);
     let first = (page as i16 as i32 - 1) * per_page;
     for k in 0..per_page {
@@ -3738,8 +3738,8 @@ pub(crate) unsafe extern "C" fn comp_fifa_rankings_screen_draw() {
         }
         let rank = exe::utils_format_ordinal(first + k + 1, -1);
         tel26_area_text([area, 0, k as u32, 0x30, job_colour(G_GUI_COLOUR_DARK_BLUE), 0xc, 1, job_colour(G_GUI_COLOUR_PALE_GREY), rank as u32]);
-        let entry = read_usize(list + (first + k) as usize * 4);
-        let nation = Nation(read_usize(G_NATION_TABLE) + read_u32(entry) as usize * nation::SIZE);
+        let entry = read_usize(list + (first + k) as u32 * 4);
+        let nation = Nation(read_usize(G_NATION_TABLE) + read_u32(entry) as u32 * nation::SIZE);
         comp_crt_format()(JOB_TEXT, 0x987ff0, nation.addr() + 4); // "  %s"
         let team = exe::database_get_national_team(nation);
         tel26_area_button([area, 1, k as u32, 1, 0, 1, 3, job_colour(G_GUI_COLOUR_PALE_GREY), JOB_TEXT as u32, 0x7d5, team as u32]);
@@ -3768,7 +3768,7 @@ pub(crate) unsafe extern "C" fn comp_fifa_rankings_screen_handle_event(widget: u
         _ => return comp_click_menubar(widget),
     };
     covered!("tel23_2 fifa rankings page");
-    set_screen_param(2, new as i16 as isize as usize);
+    set_screen_param(2, new as i16 as i32 as u32);
     -11
 }
 
@@ -3782,7 +3782,7 @@ pub(crate) unsafe extern "C" fn comp_fifa_rankings_screen_close() {
 /// `comp_uefa_coefficients_screen_handle_event`, no flag, no leave): params 0 (the scroll row) and 1 (the area) 0.
 /// Original: `comp_open_uefa_coefficients_screen` (0x49c700, comp_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn comp_open_uefa_coefficients_screen() {
-    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x49c740usize, 0x49cc10usize, 0, 0usize, 0) == 0 {
+    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x49c740u32, 0x49cc10u32, 0, 0u32, 0) == 0 {
         return;
     }
     covered!("tel23_2 open uefa coefficients");
@@ -3818,21 +3818,21 @@ pub(crate) unsafe extern "C" fn comp_uefa_coefficients_screen_draw() {
     tel26_area_button([area, 2, 0, 0x30, grey, 0xc, 1, pale, JOB_TEXT as u32, 0x7d0, comp_record_of_key(KEY_CLUB_COMP_UEFA_EUROPEAN_CHAMPIONS_LEAGUE) as u32]);
     comp_lang_format()(JOB_TEXT, 0x99c8fc); // "UEFA"
     tel26_area_button([area, 3, 0, 0x30, grey, 0xc, 1, pale, JOB_TEXT as u32, 0x7d0, comp_record_of_key(KEY_CLUB_COMP_UEFA_CUP) as u32]);
-    comp_lang_format()(JOB_TEXT, 0x99c8c8, 0xad9c64usize); // "INTER<%s - COMMENT - Intertoto Cup abbreviation>"
+    comp_lang_format()(JOB_TEXT, 0x99c8c8, 0xad9c64u32); // "INTER<%s - COMMENT - Intertoto Cup abbreviation>"
     tel26_area_button([area, 4, 0, 0x30, grey, 0xc, 1, pale, JOB_TEXT as u32, 0x7d0, comp_record_of_key(KEY_CLUB_COMP_INTER_TOTO_CUP) as u32]);
     comp_lang_format()(JOB_TEXT, 0x99c8c0); // "Coef."
     tel26_area_text([area, 5, 0, 0x30, grey, 0xc, 1, pale, JOB_TEXT as u32]);
-    let mut table = 0usize;
+    let mut table = 0u32;
     let n = exe::uefaseeding_get_nation_table(read_usize(G_UEFA_SEEDING), &mut table) as i8 as i32;
     for k in 1..=n {
-        let entry = table + (k - 1) as usize * UEFA_COEFFICIENT_ENTRY;
+        let entry = table + (k - 1) as u32 * UEFA_COEFFICIENT_ENTRY;
         let rank = exe::utils_format_ordinal(k, -1);
         tel26_area_text([area, 0, k as u32, 0x30, job_colour(G_GUI_COLOUR_DARK_BLUE), 0xc, 1, job_colour(G_GUI_COLOUR_PALE_GREY), rank as u32]);
         let nation = Nation(read_usize(entry + 4));
         comp_crt_format()(JOB_TEXT, 0x987ff0, nation.addr() + nation::SHORT_NAME); // "  %s"
         let team = exe::database_get_national_team(nation);
         tel26_area_button([area, 1, k as u32, 1, 0, 1, 3, job_colour(G_GUI_COLOUR_PALE_GREY), JOB_TEXT as u32, 0x7d5, team as u32]);
-        for (column, offset) in [(2u32, 0xcusize), (3, 0xd), (4, 0xe)] {
+        for (column, offset) in [(2u32, 0xcu32), (3, 0xd), (4, 0xe)] {
             comp_crt_format()(JOB_TEXT, 0x98806c, read_u8(entry + offset) as i8 as i32); // "%d"
             tel26_area_text([area, column, k as u32, 1, 0, 0xc, 2, job_colour(G_GUI_COLOUR_YELLOW), JOB_TEXT as u32]);
         }
@@ -3840,7 +3840,7 @@ pub(crate) unsafe extern "C" fn comp_uefa_coefficients_screen_draw() {
         tel26_area_text([area, 5, k as u32, 0x30, job_colour(JOB_COLOUR_3192), 0xc, 1, job_colour(G_GUI_COLOUR_PALE_GREY), JOB_TEXT as u32]);
     }
     comp_restore_area_scroll(area, 0);
-    set_screen_param(1, area as i16 as isize as usize);
+    set_screen_param(1, area as i16 as i32 as u32);
     tel26_back_next();
 }
 
@@ -3856,13 +3856,13 @@ pub(crate) unsafe extern "C" fn comp_uefa_coefficients_screen_handle_event(widge
 
 /// Comparer for `comp_fixture_resolve_league_clubs`: side by side by value (the answer and the three outputs), the
 /// error box (an argument missing) only the original.
-pub(crate) unsafe extern "C" fn compare_comp_fixture_resolve_league_clubs(fixture: usize, league_out: *mut usize, home_out: *mut usize, away_out: *mut usize) -> u32 {
-    let o = original_fn::<unsafe extern "C" fn(usize, *mut usize, *mut usize, *mut usize) -> u32>(IDX_COMP_FIXTURE_RESOLVE_LEAGUE_CLUBS);
+pub(crate) unsafe extern "C" fn compare_comp_fixture_resolve_league_clubs(fixture: u32, league_out: *mut u32, home_out: *mut u32, away_out: *mut u32) -> u32 {
+    let o = original_fn::<unsafe extern "C" fn(u32, *mut u32, *mut u32, *mut u32) -> u32>(IDX_COMP_FIXTURE_RESOLVE_LEAGUE_CLUBS as u32);
     if fixture == 0 || league_out.is_null() || home_out.is_null() || away_out.is_null() {
         return o(fixture, league_out, home_out, away_out);
     }
-    let (mut lo, mut ho, mut ao) = (0usize, 0usize, 0usize);
-    let (mut lr, mut hr, mut ar) = (0usize, 0usize, 0usize);
+    let (mut lo, mut ho, mut ao) = (0u32, 0u32, 0u32);
+    let (mut lr, mut hr, mut ar) = (0u32, 0u32, 0u32);
     let ro = o(fixture, &mut lo, &mut ho, &mut ao);
     let rr = comp_fixture_resolve_league_clubs(fixture, &mut lr, &mut hr, &mut ar);
     SCOREBOARD.record((ro, lo, ho, ao) == (rr, lr, hr, ar), || format!("comp_fixture_resolve_league_clubs({:#x}): {} {:#x} {:#x} {:#x} x {} {:#x} {:#x} {:#x}", fixture, ro, lo, ho, ao, rr, lr, hr, ar));
@@ -3874,16 +3874,16 @@ pub(crate) unsafe extern "C" fn compare_comp_fixture_resolve_league_clubs(fixtur
 
 /// Comparer for `comp_open_league_progress_for_fixture`: only the original (it opens a screen); the params checked
 /// against the plan afterwards when the screen opened (param 0 the league found).
-pub(crate) unsafe extern "C" fn compare_comp_open_league_progress_for_fixture(fixture: usize) {
-    let (mut league, mut home, mut away) = (0usize, 0usize, 0usize);
+pub(crate) unsafe extern "C" fn compare_comp_open_league_progress_for_fixture(fixture: u32) {
+    let (mut league, mut home, mut away) = (0u32, 0u32, 0u32);
     let checkable = fixture != 0 && (fixture as i32).wrapping_abs() >= 10000;
     if checkable {
         comp_fixture_resolve_league_clubs(fixture, &mut league, &mut home, &mut away);
     }
-    original_fn::<unsafe extern "C" fn(usize)>(IDX_COMP_OPEN_LEAGUE_PROGRESS_FOR_FIXTURE)(fixture);
+    original_fn::<unsafe extern "C" fn(u32)>(IDX_COMP_OPEN_LEAGUE_PROGRESS_FOR_FIXTURE as u32)(fixture);
     if checkable && league != 0 && get_screen_param(0) == league {
         let plan = league_progress_planned_params(league, home, away);
-        let got: [usize; 5] = core::array::from_fn(|k| get_screen_param(k as u32));
+        let got: [u32; 5] = core::array::from_fn(|k| get_screen_param(k as u32));
         SCOREBOARD.record(got == plan, || format!("league progress screen (open {:#x}): params {:x?} x plan {:x?}", fixture, got, plan));
     }
 }
@@ -3891,7 +3891,7 @@ pub(crate) unsafe extern "C" fn compare_comp_open_league_progress_for_fixture(fi
 /// Comparer for `comp_league_progress_screen_draw`: side by side over the display list (plus the league's table
 /// column; the sort finds the same order twice), only the original without a league (the error box).
 pub(crate) unsafe extern "C" fn compare_comp_league_progress_screen_draw() {
-    let o = original_fn::<unsafe extern "C" fn()>(IDX_COMP_LEAGUE_PROGRESS_SCREEN_DRAW);
+    let o = original_fn::<unsafe extern "C" fn()>(IDX_COMP_LEAGUE_PROGRESS_SCREEN_DRAW as u32);
     let league = League(get_screen_param(0));
     if league.is_null() {
         return o();
@@ -3902,7 +3902,7 @@ pub(crate) unsafe extern "C" fn compare_comp_league_progress_screen_draw() {
 /// Comparer for `comp_league_progress_screen_handle_event`: side by side over the screen manager and the params for
 /// the table rows (id 1); the menu bar only the original.
 pub(crate) unsafe extern "C" fn compare_comp_league_progress_screen_handle_event(widget: u32) -> i32 {
-    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_COMP_LEAGUE_PROGRESS_SCREEN_HANDLE_EVENT);
+    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_COMP_LEAGUE_PROGRESS_SCREEN_HANDLE_EVENT as u32);
     let pure = tel26_item_id(widget as i16) == 1;
     comp_click_compare("league progress handle_event", widget, pure, || o(widget), || comp_league_progress_screen_handle_event(widget))
 }
@@ -3910,8 +3910,8 @@ pub(crate) unsafe extern "C" fn compare_comp_league_progress_screen_handle_event
 /// Comparer for `comp_open_fifa_rankings_screen`: only the original, params 0..3 checked afterwards when it opened
 /// (param 2 = 1 with no list).
 pub(crate) unsafe extern "C" fn compare_comp_open_fifa_rankings_screen() {
-    original_fn::<unsafe extern "C" fn()>(IDX_COMP_OPEN_FIFA_RANKINGS_SCREEN)();
-    let got: [usize; 4] = core::array::from_fn(|k| get_screen_param(k as u32));
+    original_fn::<unsafe extern "C" fn()>(IDX_COMP_OPEN_FIFA_RANKINGS_SCREEN as u32)();
+    let got: [u32; 4] = core::array::from_fn(|k| get_screen_param(k as u32));
     if got[0] == 0 && got[2] == 1 {
         SCOREBOARD.record(got == FIFA_RANKINGS_OPEN_PARAMS, || format!("fifa rankings screen (open): params {:x?} x plan {:x?}", got, FIFA_RANKINGS_OPEN_PARAMS));
     }
@@ -3920,7 +3920,7 @@ pub(crate) unsafe extern "C" fn compare_comp_open_fifa_rankings_screen() {
 /// Comparer for `comp_fifa_rankings_screen_draw`: side by side over the display list once the ranked list exists; its
 /// first build (it allocates the list into params 0 and 1) only the original.
 pub(crate) unsafe extern "C" fn compare_comp_fifa_rankings_screen_draw() {
-    let o = original_fn::<unsafe extern "C" fn()>(IDX_COMP_FIFA_RANKINGS_SCREEN_DRAW);
+    let o = original_fn::<unsafe extern "C" fn()>(IDX_COMP_FIFA_RANKINGS_SCREEN_DRAW as u32);
     if get_screen_param(0) == 0 {
         // simplification: the allocation does not run twice; proven in Rust mode
         return o();
@@ -3931,7 +3931,7 @@ pub(crate) unsafe extern "C" fn compare_comp_fifa_rankings_screen_draw() {
 /// Comparer for `comp_fifa_rankings_screen_handle_event`: side by side for the page buttons (ids 1..4); the menu bar
 /// only the original.
 pub(crate) unsafe extern "C" fn compare_comp_fifa_rankings_screen_handle_event(widget: u32) -> i32 {
-    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_COMP_FIFA_RANKINGS_SCREEN_HANDLE_EVENT);
+    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_COMP_FIFA_RANKINGS_SCREEN_HANDLE_EVENT as u32);
     let pure = (1..=4).contains(&tel26_item_id(widget as i16));
     comp_click_compare("fifa rankings handle_event", widget, pure, || o(widget), || comp_fifa_rankings_screen_handle_event(widget))
 }
@@ -3940,7 +3940,7 @@ pub(crate) unsafe extern "C" fn compare_comp_fifa_rankings_screen_handle_event(w
 /// afterwards (cleared when there was a list).
 pub(crate) unsafe extern "C" fn compare_comp_fifa_rankings_screen_close() {
     let before = (get_screen_param(0), get_screen_param(1));
-    original_fn::<unsafe extern "C" fn()>(IDX_COMP_FIFA_RANKINGS_SCREEN_CLOSE)();
+    original_fn::<unsafe extern "C" fn()>(IDX_COMP_FIFA_RANKINGS_SCREEN_CLOSE as u32)();
     let plan = if before.0 != 0 { (0, 0) } else { before };
     let got = (get_screen_param(0), get_screen_param(1));
     SCOREBOARD.record(got == plan, || format!("fifa rankings screen (close): params 0/1 {:x?} x plan {:x?}", got, plan));
@@ -3949,31 +3949,31 @@ pub(crate) unsafe extern "C" fn compare_comp_fifa_rankings_screen_close() {
 /// Comparer for `comp_open_uefa_coefficients_screen`: only the original (it opens a screen).
 pub(crate) unsafe extern "C" fn compare_comp_open_uefa_coefficients_screen() {
     // simplification: opening a screen does not run twice; the two zero params are not worth a plan
-    original_fn::<unsafe extern "C" fn()>(IDX_COMP_OPEN_UEFA_COEFFICIENTS_SCREEN)()
+    original_fn::<unsafe extern "C" fn()>(IDX_COMP_OPEN_UEFA_COEFFICIENTS_SCREEN as u32)()
 }
 
 /// Comparer for `comp_uefa_coefficients_screen_draw`: side by side over the display list.
 pub(crate) unsafe extern "C" fn compare_comp_uefa_coefficients_screen_draw() {
-    let o = original_fn::<unsafe extern "C" fn()>(IDX_COMP_UEFA_COEFFICIENTS_SCREEN_DRAW);
+    let o = original_fn::<unsafe extern "C" fn()>(IDX_COMP_UEFA_COEFFICIENTS_SCREEN_DRAW as u32);
     compare_match_screen_build("uefa coefficients screen", &[], || o(), || comp_uefa_coefficients_screen_draw());
 }
 
 /// Comparer for `comp_uefa_coefficients_screen_handle_event`: only the original (every click goes to the menu bar).
 pub(crate) unsafe extern "C" fn compare_comp_uefa_coefficients_screen_handle_event(widget: u32) -> i32 {
     // simplification: the menu bar opens screens; proven in Rust mode
-    original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_COMP_UEFA_COEFFICIENTS_SCREEN_HANDLE_EVENT)(widget)
+    original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_COMP_UEFA_COEFFICIENTS_SCREEN_HANDLE_EVENT as u32)(widget)
 }
 
 /// Rule: opening the Intertoto application screen of a news item (builder `comp_intertoto_apply_screen_draw`, input
 /// `comp_intertoto_apply_screen_handle_event`, flag 1, no leave): params 0 and 1 the news item's ids.
 /// Original: `comp_open_intertoto_apply_screen` (0x49cc60, comp_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn comp_open_intertoto_apply_screen(a: u32, b: u32) {
-    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x49ccb0usize, 0x49ce50usize, 1, 0usize, 0) == 0 {
+    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x49ccb0u32, 0x49ce50u32, 1, 0u32, 0) == 0 {
         return;
     }
     covered!("tel23_3 open intertoto apply");
-    set_screen_param(0, a as usize);
-    set_screen_param(1, b as usize);
+    set_screen_param(0, a as u32);
+    set_screen_param(1, b as u32);
 }
 
 /// Rule: building the Intertoto application screen: "Apply for the one English Intertoto Cup place ?" with No and Yes.
@@ -3993,8 +3993,8 @@ pub(crate) unsafe extern "C" fn comp_intertoto_apply_screen_draw() {
     exe::screenmanager_add_screen_subtitle(G_SCREEN_MANAGER, JOB_TEXT, 1);
     let gender = read_u8(cup + competition::GENDER_NAME) as i8 as i32;
     comp_lang_format()(JOB_TEXT, 0x99c938, gender, gender, cup + competition::NAME); // "Apply for the one English {}<%s - competition>{} place ?"
-    type TextArea = unsafe extern "C" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, usize, usize, u32, usize, u32);
-    let text_area: TextArea = core::mem::transmute(FN_GUI_ADD_TEXT_AREA);
+    type TextArea = unsafe extern "C" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32);
+    let text_area: TextArea = core::mem::transmute(FN_GUI_ADD_TEXT_AREA as usize);
     text_area(0x6e, 0x91, 0x30c, 0x217, 2, 0, 0x10, 4, job_colour(G_GUI_COLOUR_PALE_GREY), JOB_TEXT, cup + competition::NAME, 0x7d0, cup, 0);
     let area = tel26_add_area(current_human_display(), [0x64, 0x22b, 0x316, 0x24e, 2, weights.as_ptr() as u32, 1, 0, 1, 0, u32::MAX]);
     comp_lang_format()(JOB_TEXT, 0x98e8cc); // "No"
@@ -4011,18 +4011,18 @@ pub(crate) unsafe extern "C" fn comp_intertoto_apply_screen_draw() {
 /// slot 0 = 1 and slot 3 = 0; −9. Other ids go to the menu bar.
 /// Original: `comp_intertoto_apply_screen_handle_event` (0x49ce50, comp_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn comp_intertoto_apply_screen_handle_event(widget: u32) -> i32 {
-    let mut item = [0u8; NEWS_ITEM_BYTES];
-    exe::new_newsitem(item.as_mut_ptr() as usize, 0, 0);
+    let mut item = [0u8; NEWS_ITEM_BYTES as usize];
+    exe::new_newsitem(item.as_mut_ptr() as u32, 0, 0);
     let a = get_screen_param(0) as u32;
     let b = get_screen_param(1) as u32;
     match tel26_item_id(widget as i16) {
         2 => {
-            if news_find_item(a, b, item.as_mut_ptr() as usize) == 0 {
+            if news_find_item(a, b, item.as_mut_ptr() as u32) == 0 {
                 comp_screens_error_box(0x1e7f);
                 return 0;
             }
             covered!("tel23_3 intertoto yes");
-            let club = read_usize(G_CLUB_TABLE) + exe::newsitem_get_slot(item.as_mut_ptr() as usize, 1) as usize * club::SIZE;
+            let club = read_usize(G_CLUB_TABLE) + exe::newsitem_get_slot(item.as_mut_ptr() as u32, 1) as u32 * club::SIZE;
             exe::uefaseeding_add_intertoto_volunteer(read_usize(G_UEFA_SEEDING), club);
             news_set_item_slot(a, b, 0, 1, 0);
             news_set_item_slot(a, b, 3, 1, 0);
@@ -4043,14 +4043,14 @@ pub(crate) unsafe extern "C" fn comp_intertoto_apply_screen_handle_event(widget:
 /// round of slot 5 (a signed word), mode 0.
 /// Original: `comp_screens_open_comp_from_news_item` (0x49eac0, comp_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn comp_screens_open_comp_from_news_item(a: u32, b: u32) {
-    let mut item = [0u8; NEWS_ITEM_BYTES];
-    let p = item.as_mut_ptr() as usize;
+    let mut item = [0u8; NEWS_ITEM_BYTES as usize];
+    let p = item.as_mut_ptr() as u32;
     exe::new_newsitem(p, 0, 0);
     news_find_item(a, b, p);
     let comp = exe::newsitem_get_slot(p, 0);
     let stage = exe::newsitem_get_slot(p, 4) as u8 as i8;
     let round = exe::newsitem_get_slot(p, 5) as u16 as i16;
-    exe::comp_screens_open_comp_screen(read_usize(G_CLUB_COMP_TABLE) + comp as usize * 0x6b, stage as i32, round as i32, 0);
+    exe::comp_screens_open_comp_screen(read_usize(G_CLUB_COMP_TABLE) + comp as u32 * 0x6b, stage as i32, round as i32, 0);
 }
 
 /// Rule: the related competitions menu of a competition screen: a small menu button (top left) whose popup lists the
@@ -4063,7 +4063,7 @@ pub(crate) unsafe extern "C" fn comp_screens_open_comp_from_news_item(a: u32, b:
 /// (`history_his_file_exists` of its English name): a separator when the popup exists (else the popup is created) and
 /// "History" (id `history_id`). Answers whether the popup was created.
 /// Original: `comp_screens_add_related_comps_menu` (0x49d070, comp_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn comp_screens_add_related_comps_menu(object: usize, colour_a: u32, colour_b: u32, comp_id: u32, history_id: u32) -> u32 {
+pub(crate) unsafe extern "C" fn comp_screens_add_related_comps_menu(object: u32, colour_a: u32, colour_b: u32, comp_id: u32, history_id: u32) -> u32 {
     let object = League(object);
     if read_u32(COMP_SCREEN_BUILT_FLAG) == 0 {
         return 1;
@@ -4073,7 +4073,7 @@ pub(crate) unsafe extern "C" fn comp_screens_add_related_comps_menu(object: usiz
         return 0;
     }
     let mut area: u32 = u32::MAX;
-    let mut index = exe::key_nation_index_of_comp(object.competition().addr()) as i8 as isize;
+    let mut index = exe::key_nation_index_of_comp(object.competition().addr()) as i8 as i32;
     // fix (DEFEITOS_DO_ORIGINAL 0x6695ac): a competition with no nation and no continent (the Intercontinental Cup)
     // gets row 3 (Europe) and its menu listed the European competitions; it lists the world club group (row 2)
     let comp = object.competition();
@@ -4081,12 +4081,12 @@ pub(crate) unsafe extern "C" fn comp_screens_add_related_comps_menu(object: usiz
         fixed!("0x6695ac", "competition {:#x} without nation or continent: the world club group", comp.addr());
         index = 2;
     }
-    let entry = (G_LEAGUE_TABLE as isize + index * 0x48) as usize;
+    let entry = (G_LEAGUE_TABLE as i32 + index * 0x48) as u32;
     let (c31aa, yellow, black) = (job_colour(JOB_COLOUR_31AA), job_colour(G_GUI_COLOUR_YELLOW), job_colour(G_GUI_COLOUR_BLACK));
     if read_usize(entry + key_nation_record::COMP_LIST) != 0 {
         let mut k: i32 = 0;
         while k < read_i32(entry + key_nation_record::COMP_COUNT) {
-            let other = League(read_usize(read_usize(entry + key_nation_record::COMP_LIST) + k as usize * 4));
+            let other = League(read_usize(read_usize(entry + key_nation_record::COMP_LIST) + k as u32 * 4));
             if !other.is_null() {
                 if area as u16 == 0xffff {
                     area = related_comps_popup(colour_a, colour_b);
@@ -4104,7 +4104,7 @@ pub(crate) unsafe extern "C" fn comp_screens_add_related_comps_menu(object: usiz
         } else {
             tel26_add_item(current_human_display(), [1, 0, 0, 0, 0, 0, 0, 0x1000010, c31aa, yellow, 1, 1, black, 0, 0, 0, 0, area]);
         }
-        comp_lang_format()(JOB_TEXT, 0x9914d4, 0xad9c64usize); // "History<%s - COMMENT - written history screen>"
+        comp_lang_format()(JOB_TEXT, 0x9914d4, 0xad9c64u32); // "History<%s - COMMENT - written history screen>"
         tel26_add_item(current_human_display(), [2, 0, 0, 0, 0, 0, 0, 0x10, c31aa, yellow, 1, 1, black, JOB_TEXT as u32, 0, history_id, 0, area]);
     }
     (area as u16 != 0xffff) as u32
@@ -4125,7 +4125,7 @@ pub(crate) unsafe extern "C" fn comp_screens_add_related_comps_menu(object: usiz
 /// league stage goes on the main menu as "Stage". Each item by `comp_screens_add_stage_menu_item` (main menu x
 /// 0x28f..0x30c, `top`..`top` + 0x14). Answers whether either menu exists.
 /// Original: `comp_screens_add_stage_selector` (0x49d380, comp_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn comp_screens_add_stage_selector(comp: usize, selected: i32, top: i32) -> u32 {
+pub(crate) unsafe extern "C" fn comp_screens_add_stage_selector(comp: u32, selected: i32, top: i32) -> u32 {
     let comp = League(comp);
     if comp.is_null() {
         comp_screens_error_box(0x1f1b);
@@ -4140,15 +4140,15 @@ pub(crate) unsafe extern "C" fn comp_screens_add_stage_selector(comp: usize, sel
         }
     }
     let (mut stage_text, mut group_text, mut round_text) = ([0u8; 0xc8], [0u8; 0xc8], [0u8; 0xc8]);
-    comp_lang_format()(stage_text.as_mut_ptr() as usize, 0x99c518); // "Stage"
-    comp_lang_format()(group_text.as_mut_ptr() as usize, 0x99c97c); // "Group"
-    comp_lang_format()(round_text.as_mut_ptr() as usize, 0x99c974); // "Round"
-    let (stage_text, group_text, round_text) = (stage_text.as_ptr() as usize, group_text.as_ptr() as usize, round_text.as_ptr() as usize);
+    comp_lang_format()(stage_text.as_mut_ptr() as u32, 0x99c518); // "Stage"
+    comp_lang_format()(group_text.as_mut_ptr() as u32, 0x99c97c); // "Group"
+    comp_lang_format()(round_text.as_mut_ptr() as u32, 0x99c974); // "Round"
+    let (stage_text, group_text, round_text) = (stage_text.as_ptr() as u32, group_text.as_ptr() as u32, round_text.as_ptr() as u32);
     let (mut menu, mut sub): (i32, i32) = (-1, -1);
     if (comp.current_stage() as i32) < -1 {
         return 0;
     }
-    let stage_id = |s: usize| read_i16(s + league::STAGE_ID) as i32;
+    let stage_id = |s: u32| read_i16(s + league::STAGE_ID) as i32;
     let mut k: i32 = -1;
     loop {
         let s = exe::comp_get_stage(comp, k);
@@ -4157,7 +4157,7 @@ pub(crate) unsafe extern "C" fn comp_screens_add_stage_selector(comp: usize, sel
             let mut n: i32 = 1;
             let mut j = k + 1;
             while j <= (comp.current_stage() as i32) {
-                let sibling = read_usize(comp.stages() + j as usize * 4);
+                let sibling = read_usize(comp.stages() + j as u32 * 4);
                 if exe::comp_util_get_parent_stage_id(stage_id(sibling)) != parent {
                     break;
                 }
@@ -4221,7 +4221,7 @@ pub(crate) unsafe extern "C" fn comp_screens_add_stage_selector(comp: usize, sel
 /// `code` and `round`), "League" when that is empty; the item (id 5, value 1000 × (`stage` + 1) + `index`) goes in the
 /// popup. Answers 1.
 /// Original: `comp_screens_add_stage_menu_item` (0x49d930, comp_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn comp_screens_add_stage_menu_item(area: *mut i16, x1: u32, y1: i32, x2: u32, y2: i32, text: usize, code: i32, round: i32, stage: i32, index: i32) -> u32 {
+pub(crate) unsafe extern "C" fn comp_screens_add_stage_menu_item(area: *mut i16, x1: u32, y1: i32, x2: u32, y2: i32, text: u32, code: i32, round: i32, stage: i32, index: i32) -> u32 {
     if text == 0 {
         comp_screens_error_box(0x2001);
         return 0;
@@ -4256,7 +4256,7 @@ pub(crate) unsafe extern "C" fn comp_screens_add_stage_menu_item(area: *mut i16,
 /// with the fixture. Then the row moves on; on neutral ground (+0x3c) with a stadium (+0x18): "<stadium>, <city>"
 /// (or the stadium's name) in colour 0xaebdd4 font 2 from x 0xb4 to its width, and the row moves on again. Answers 1.
 /// Original: `comp_screens_add_fixture_row` (0x49db00, comp_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn comp_screens_add_fixture_row(fixture: usize, area: u32, row: *mut i32, id: u32) -> u32 {
+pub(crate) unsafe extern "C" fn comp_screens_add_fixture_row(fixture: u32, area: u32, row: *mut i32, id: u32) -> u32 {
     let fixture = Fixture(fixture);
     if fixture.is_null() {
         comp_screens_error_box(0x203e);
@@ -4270,8 +4270,8 @@ pub(crate) unsafe extern "C" fn comp_screens_add_fixture_row(fixture: usize, are
     let (yellow, score) = (job_colour(G_GUI_COLOUR_YELLOW), job_colour(JOB_COLOUR_BDE8));
     let (mut home_mark, mut away_mark) = ([0u8; 8], [0u8; 8]);
     let style = if (fixture.home_aggregate() as u8) != 0xff {
-        comp_crt_format()(home_mark.as_mut_ptr() as usize, 0x98806c, (fixture.home_aggregate() as u8) as i8 as i32); // "%d"
-        comp_crt_format()(away_mark.as_mut_ptr() as usize, 0x98806c, (fixture.away_aggregate() as u8) as i8 as i32); // "%d"
+        comp_crt_format()(home_mark.as_mut_ptr() as u32, 0x98806c, (fixture.home_aggregate() as u8) as i8 as i32); // "%d"
+        comp_crt_format()(away_mark.as_mut_ptr() as u32, 0x98806c, (fixture.away_aggregate() as u8) as i8 as i32); // "%d"
         3
     } else {
         fixture_result_mark(&mut home_mark, (fixture.home_result_mark() as u8) as i8);
@@ -4295,8 +4295,8 @@ pub(crate) unsafe extern "C" fn comp_screens_add_fixture_row(fixture: usize, are
         } else {
             (fixture::HOME_GOALS, fixture::AWAY_GOALS)
         };
-        comp_crt_format()(home_text.as_mut_ptr() as usize, 0x98806c, read_u8(fixture.addr() + h) as i8 as i32); // "%d"
-        comp_crt_format()(away_text.as_mut_ptr() as usize, 0x98806c, read_u8(fixture.addr() + a) as i8 as i32); // "%d"
+        comp_crt_format()(home_text.as_mut_ptr() as u32, 0x98806c, read_u8(fixture.addr() + h) as i8 as i32); // "%d"
+        comp_crt_format()(away_text.as_mut_ptr() as u32, 0x98806c, read_u8(fixture.addr() + a) as i8 as i32); // "%d"
         if home_event[0] != 0 {
             tel26_area_text([area, 3, r as u32, 1, 0, 0x40, 1, yellow, home_event.as_ptr() as u32]);
         }
@@ -4313,11 +4313,11 @@ pub(crate) unsafe extern "C" fn comp_screens_add_fixture_row(fixture: usize, are
         } else {
             match home_goals {
                 0xfe => {
-                    comp_lang_format()(JOB_TEXT, 0x99c9e4, 0xad9c64usize); // "P    <%s - COMMENT - postponed>"
+                    comp_lang_format()(JOB_TEXT, 0x99c9e4, 0xad9c64u32); // "P    <%s - COMMENT - postponed>"
                     tel26_area_text([area, 4, r as u32, 1, 0, 0xc, 2, score, JOB_TEXT as u32]);
                 }
                 0xfd => {
-                    comp_lang_format()(JOB_TEXT, 0x99c9c4, 0xad9c64usize); // "A    <%s - COMMENT - abandoned>"
+                    comp_lang_format()(JOB_TEXT, 0x99c9c4, 0xad9c64u32); // "A    <%s - COMMENT - abandoned>"
                     tel26_area_button([area, 4, r as u32, 1, 0, 0xc, 2, score, JOB_TEXT as u32, 0x7d3, slot as u32]);
                 }
                 _ => {
@@ -4328,11 +4328,11 @@ pub(crate) unsafe extern "C" fn comp_screens_add_fixture_row(fixture: usize, are
             tel26_area_text([area, 4, r as u32, 1, 0, 0xc, 3, score, 0x989adc]); // ":"
             match home_goals {
                 0xfe => {
-                    comp_lang_format()(JOB_TEXT, 0x99c9a4, 0xad9c64usize); // "    P<%s - COMMENT - postponed>"
+                    comp_lang_format()(JOB_TEXT, 0x99c9a4, 0xad9c64u32); // "    P<%s - COMMENT - postponed>"
                     tel26_area_text([area, 4, r as u32, 1, 0, 0xc, 2, score, JOB_TEXT as u32]);
                 }
                 0xfd => {
-                    comp_lang_format()(JOB_TEXT, 0x99c984, 0xad9c64usize); // "    A<%s - COMMENT - abandoned>"
+                    comp_lang_format()(JOB_TEXT, 0x99c984, 0xad9c64u32); // "    A<%s - COMMENT - abandoned>"
                     tel26_area_text([area, 4, r as u32, 1, 0, 0xc, 2, score, JOB_TEXT as u32]);
                 }
                 _ => {
@@ -4344,7 +4344,7 @@ pub(crate) unsafe extern "C" fn comp_screens_add_fixture_row(fixture: usize, are
         if away_event[0] != 0 {
             tel26_area_text([area, 5, r as u32, 1, 0, 1, 1, yellow, away_event.as_ptr() as u32]);
         }
-    } else if exe::human_manager_is_watching_fixture(read_usize(G_HUMAN_MANAGER), fixture, 0usize) != 0 {
+    } else if exe::human_manager_is_watching_fixture(read_usize(G_HUMAN_MANAGER), fixture, 0u32) != 0 {
         comp_lang_format()(JOB_TEXT, 0x9918d4); // "view"
         tel26_area_button([area, 4, r as u32, 1, 0, 0xc, 1, yellow, JOB_TEXT as u32, 0x7d2, fixture.addr() as u32]);
     } else {
@@ -4366,7 +4366,7 @@ pub(crate) unsafe extern "C" fn comp_screens_add_fixture_row(fixture: usize, are
         } else {
             tel26_copy_text(JOB_TEXT as *mut u8, name.as_ptr());
         }
-        let x2 = exe::font_text_width(2usize, JOB_TEXT as *const u8) + 0xb4;
+        let x2 = exe::font_text_width(2u32, JOB_TEXT as *const u8) + 0xb4;
         tel26_add_item(current_human_display(), [1, 0xb4, 0, x2 as u32, 0, 0, *row as u32, 1, 0, 0, 1, 2, job_colour(JOB_COLOUR_BDD4), JOB_TEXT as u32, 0, 0, 0, area]);
         *row += 1;
     }
@@ -4376,16 +4376,16 @@ pub(crate) unsafe extern "C" fn comp_screens_add_fixture_row(fixture: usize, are
 /// Comparer for `comp_open_intertoto_apply_screen`: only the original (it opens a screen), params 0 and 1 checked
 /// afterwards when they hold the ids.
 pub(crate) unsafe extern "C" fn compare_comp_open_intertoto_apply_screen(a: u32, b: u32) {
-    original_fn::<unsafe extern "C" fn(u32, u32)>(IDX_COMP_OPEN_INTERTOTO_APPLY_SCREEN)(a, b);
+    original_fn::<unsafe extern "C" fn(u32, u32)>(IDX_COMP_OPEN_INTERTOTO_APPLY_SCREEN as u32)(a, b);
     let got = (get_screen_param(0), get_screen_param(1));
-    if got.0 == a as usize {
-        SCOREBOARD.record(got == (a as usize, b as usize), || format!("intertoto apply screen (open {} {}): params 0/1 {:x?}", a, b, got));
+    if got.0 == a as u32 {
+        SCOREBOARD.record(got == (a as u32, b as u32), || format!("intertoto apply screen (open {} {}): params 0/1 {:x?}", a, b, got));
     }
 }
 
 /// Comparer for `comp_intertoto_apply_screen_draw`: side by side over the display list.
 pub(crate) unsafe extern "C" fn compare_comp_intertoto_apply_screen_draw() {
-    let o = original_fn::<unsafe extern "C" fn()>(IDX_COMP_INTERTOTO_APPLY_SCREEN_DRAW);
+    let o = original_fn::<unsafe extern "C" fn()>(IDX_COMP_INTERTOTO_APPLY_SCREEN_DRAW as u32);
     compare_match_screen_build("intertoto apply screen", &[], || o(), || comp_intertoto_apply_screen_draw());
 }
 
@@ -4393,7 +4393,7 @@ pub(crate) unsafe extern "C" fn compare_comp_intertoto_apply_screen_draw() {
 /// the Intertoto volunteers; the rest is the menu bar), its answer checked for No and Yes (−9).
 pub(crate) unsafe extern "C" fn compare_comp_intertoto_apply_screen_handle_event(widget: u32) -> i32 {
     let id = tel26_item_id(widget as i16);
-    let r = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_COMP_INTERTOTO_APPLY_SCREEN_HANDLE_EVENT)(widget);
+    let r = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_COMP_INTERTOTO_APPLY_SCREEN_HANDLE_EVENT as u32)(widget);
     if id == 1 {
         SCOREBOARD.record(r == -9, || format!("intertoto apply screen (No): answer {}", r));
     }
@@ -4403,13 +4403,13 @@ pub(crate) unsafe extern "C" fn compare_comp_intertoto_apply_screen_handle_event
 /// Comparer for `comp_screens_open_comp_from_news_item`: only the original (it opens a screen).
 pub(crate) unsafe extern "C" fn compare_comp_screens_open_comp_from_news_item(a: u32, b: u32) {
     // simplification: opening a screen does not run twice; proven in Rust mode
-    original_fn::<unsafe extern "C" fn(u32, u32)>(IDX_COMP_SCREENS_OPEN_COMP_FROM_NEWS_ITEM)(a, b)
+    original_fn::<unsafe extern "C" fn(u32, u32)>(IDX_COMP_SCREENS_OPEN_COMP_FROM_NEWS_ITEM as u32)(a, b)
 }
 
 /// Comparer for `comp_screens_add_related_comps_menu`: side by side over the display list and the answer; the error
 /// box (no object) only the original.
-pub(crate) unsafe extern "C" fn compare_comp_screens_add_related_comps_menu(object: usize, colour_a: u32, colour_b: u32, comp_id: u32, history_id: u32) -> u32 {
-    let o = original_fn::<unsafe extern "C" fn(usize, u32, u32, u32, u32) -> u32>(IDX_COMP_SCREENS_ADD_RELATED_COMPS_MENU);
+pub(crate) unsafe extern "C" fn compare_comp_screens_add_related_comps_menu(object: u32, colour_a: u32, colour_b: u32, comp_id: u32, history_id: u32) -> u32 {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32, u32, u32, u32) -> u32>(IDX_COMP_SCREENS_ADD_RELATED_COMPS_MENU as u32);
     if object == 0 && read_u32(COMP_SCREEN_BUILT_FLAG) != 0 {
         return o(object, colour_a, colour_b, comp_id, history_id);
     }
@@ -4422,8 +4422,8 @@ pub(crate) unsafe extern "C" fn compare_comp_screens_add_related_comps_menu(obje
 
 /// Comparer for `comp_screens_add_stage_selector`: side by side over the display list (plus [0xadae0c]) and the
 /// answer; the error box (no competition) only the original.
-pub(crate) unsafe extern "C" fn compare_comp_screens_add_stage_selector(comp: usize, selected: i32, top: i32) -> u32 {
-    let o = original_fn::<unsafe extern "C" fn(usize, i32, i32) -> u32>(IDX_COMP_SCREENS_ADD_STAGE_SELECTOR);
+pub(crate) unsafe extern "C" fn compare_comp_screens_add_stage_selector(comp: u32, selected: i32, top: i32) -> u32 {
+    let o = original_fn::<unsafe extern "C" fn(u32, i32, i32) -> u32>(IDX_COMP_SCREENS_ADD_STAGE_SELECTOR as u32);
     if comp == 0 {
         return o(comp, selected, top);
     }
@@ -4435,26 +4435,26 @@ pub(crate) unsafe extern "C" fn compare_comp_screens_add_stage_selector(comp: us
 
 /// Comparer for `comp_screens_add_stage_menu_item`: side by side over the display list, [0xadae0c] and the caller's
 /// popup word; the error box (no text) only the original.
-pub(crate) unsafe extern "C" fn compare_comp_screens_add_stage_menu_item(area: *mut i16, x1: u32, y1: i32, x2: u32, y2: i32, text: usize, code: i32, round: i32, stage: i32, index: i32) -> u32 {
-    let o = original_fn::<unsafe extern "C" fn(*mut i16, u32, i32, u32, i32, usize, i32, i32, i32, i32) -> u32>(IDX_COMP_SCREENS_ADD_STAGE_MENU_ITEM);
+pub(crate) unsafe extern "C" fn compare_comp_screens_add_stage_menu_item(area: *mut i16, x1: u32, y1: i32, x2: u32, y2: i32, text: u32, code: i32, round: i32, stage: i32, index: i32) -> u32 {
+    let o = original_fn::<unsafe extern "C" fn(*mut i16, u32, i32, u32, i32, u32, i32, i32, i32, i32) -> u32>(IDX_COMP_SCREENS_ADD_STAGE_MENU_ITEM as u32);
     if text == 0 || area.is_null() {
         return o(area, x1, y1, x2, y2, text, code, round, stage, index);
     }
     let mut r = 0;
-    compare_match_screen_build("stage menu item", &[(COMP_SCREEN_DATE_BUTTONS_FLAG, 4), (area as usize, 2)], || r = o(area, x1, y1, x2, y2, text, code, round, stage, index),
+    compare_match_screen_build("stage menu item", &[(COMP_SCREEN_DATE_BUTTONS_FLAG, 4), (area as u32, 2)], || r = o(area, x1, y1, x2, y2, text, code, round, stage, index),
         || { comp_screens_add_stage_menu_item(area, x1, y1, x2, y2, text, code, round, stage, index); });
     r
 }
 
 /// Comparer for `comp_screens_add_fixture_row`: side by side over the display list and the caller's row; the error box
 /// (no fixture) only the original.
-pub(crate) unsafe extern "C" fn compare_comp_screens_add_fixture_row(fixture: usize, area: u32, row: *mut i32, id: u32) -> u32 {
-    let o = original_fn::<unsafe extern "C" fn(usize, u32, *mut i32, u32) -> u32>(IDX_COMP_SCREENS_ADD_FIXTURE_ROW);
+pub(crate) unsafe extern "C" fn compare_comp_screens_add_fixture_row(fixture: u32, area: u32, row: *mut i32, id: u32) -> u32 {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32, *mut i32, u32) -> u32>(IDX_COMP_SCREENS_ADD_FIXTURE_ROW as u32);
     if fixture == 0 || row.is_null() {
         return o(fixture, area, row, id);
     }
     let mut r = 0;
-    compare_match_screen_build("fixture row", &[(row as usize, 4)], || r = o(fixture, area, row, id), || { comp_screens_add_fixture_row(fixture, area, row, id); });
+    compare_match_screen_build("fixture row", &[(row as u32, 4)], || r = o(fixture, area, row, id), || { comp_screens_add_fixture_row(fixture, area, row, id); });
     r
 }
 
@@ -4465,8 +4465,8 @@ pub(crate) unsafe extern "C" fn compare_comp_screens_add_fixture_row(fixture: us
 /// restored ones), 0x2c = 0, 0x2d = 1, 0x2e..0x31 = 0, 0x32 = -1, 0x33..0x35 = 0, 0x36 = -1. Nothing more when the screen does not open (`ScreenManager::open_screen`
 /// with the competition screen's functions, not single instance).
 /// Original: `comp_screens_open_comp_screen` (0x48f4a0, comp_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn comp_screens_open_comp_screen(comp: usize, second: usize, third: usize, restore: u32) {
-    let mut saved = [0usize; 0x3c];
+pub(crate) unsafe extern "C" fn comp_screens_open_comp_screen(comp: u32, second: u32, third: u32, restore: u32) {
+    let mut saved = [0u32; 0x3c];
     if restore != 0 {
         for (k, v) in saved.iter_mut().enumerate() {
             *v = get_screen_param(k as u32);
@@ -4495,7 +4495,7 @@ pub(crate) unsafe extern "C" fn comp_screens_open_comp_screen(comp: usize, secon
     }
     set_screen_param(0x28, 0);
     set_screen_param(0x29, 0);
-    set_screen_param(0x2a, usize::MAX);
+    set_screen_param(0x2a, u32::MAX);
     set_screen_param(0x2b, 0);
     if restore != 0 {
         set_screen_param(1, saved[1]);
@@ -4507,11 +4507,11 @@ pub(crate) unsafe extern "C" fn comp_screens_open_comp_screen(comp: usize, secon
     for k in 0x2e..=0x31 {
         set_screen_param(k, 0);
     }
-    set_screen_param(0x32, usize::MAX);
+    set_screen_param(0x32, u32::MAX);
     for k in 0x33..=0x35 {
         set_screen_param(k, 0);
     }
-    set_screen_param(0x36, usize::MAX);
+    set_screen_param(0x36, u32::MAX);
 }
 
 /// Builds a competition's season records: the dates at +0x29, +0x4c, +0x75 and +0x94, the four run records at
@@ -4519,7 +4519,7 @@ pub(crate) unsafe extern "C" fn comp_screens_open_comp_screen(comp: usize, secon
 /// and the fixed fixture at +0x14b (`FixedFixture::FixedFixture` 0x645800), the record holders at +0x16b, +0x18d,
 /// +0x1ad and +0x1cd, and the youngest and oldest player records at +0x1eb and +0x22a; returns the records.
 /// Original: `Comp_Season_Records::Comp_Season_Records` (0x49f160, comp_screens.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn comp_season_records_comp_season_records(this: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn comp_season_records_comp_season_records(this: u32) -> u32 {
     for at in [0x29, 0x4c, 0x75, 0x94] {
         comp_records_date(this + at);
     }
@@ -4539,7 +4539,7 @@ pub(crate) unsafe extern "thiscall" fn comp_season_records_comp_season_records(t
 
 /// Builds an unbeaten run record: its two dates (+4, +0xc); returns the record.
 /// Original: `comp_unbeaten_run_record_construct` (0x49f2a0, comp_screens.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn comp_unbeaten_run_record_construct(this: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn comp_unbeaten_run_record_construct(this: u32) -> u32 {
     comp_records_date(this + 4);
     comp_records_date(this + run_record::END_DATE);
     this
@@ -4547,7 +4547,7 @@ pub(crate) unsafe extern "thiscall" fn comp_unbeaten_run_record_construct(this: 
 
 /// Builds a winless run record: its two dates (+4, +0xc); returns the record.
 /// Original: `comp_winless_run_record_construct` (0x49f2f0, comp_screens.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn comp_winless_run_record_construct(this: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn comp_winless_run_record_construct(this: u32) -> u32 {
     comp_records_date(this + 4);
     comp_records_date(this + run_record::END_DATE);
     this
@@ -4555,7 +4555,7 @@ pub(crate) unsafe extern "thiscall" fn comp_winless_run_record_construct(this: u
 
 /// Builds a goals in a match record: its two dates (+0x11, +0x19); returns the record.
 /// Original: `comp_goals_in_match_record_construct` (0x49f340, comp_screens.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn comp_goals_in_match_record_construct(this: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn comp_goals_in_match_record_construct(this: u32) -> u32 {
     comp_records_date(this + goals_in_match_record::HOLDER_DATE);
     comp_records_date(this + goals_in_match_record::MATCH);
     this
@@ -4563,7 +4563,7 @@ pub(crate) unsafe extern "thiscall" fn comp_goals_in_match_record_construct(this
 
 /// Builds a youngest player record: its three dates (+0, +0x18, +0x20); returns the record.
 /// Original: `comp_youngest_player_record_construct` (0x49f390, comp_screens.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn comp_youngest_player_record_construct(this: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn comp_youngest_player_record_construct(this: u32) -> u32 {
     comp_records_date(this);
     comp_records_date(this + age_record::HOLDER_DATE);
     comp_records_date(this + age_record::MATCH_DATE);
@@ -4572,7 +4572,7 @@ pub(crate) unsafe extern "thiscall" fn comp_youngest_player_record_construct(thi
 
 /// Builds an oldest player record: its three dates (+0, +0x18, +0x20); returns the record.
 /// Original: `comp_oldest_player_record_construct` (0x49f3f0, comp_screens.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn comp_oldest_player_record_construct(this: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn comp_oldest_player_record_construct(this: u32) -> u32 {
     comp_records_date(this);
     comp_records_date(this + age_record::HOLDER_DATE);
     comp_records_date(this + age_record::MATCH_DATE);
@@ -4582,7 +4582,7 @@ pub(crate) unsafe extern "thiscall" fn comp_oldest_player_record_construct(this:
 /// Copies a tally record: the byte at +0, the record holder at +1 (`record_holder_assign`), the dword at +0x19 and the
 /// word at +0x1d; returns the destination.
 /// Original: `comp_tally_record_assign` (0x4a1f40, comp_screens.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn comp_tally_record_assign(this: usize, src: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn comp_tally_record_assign(this: u32, src: u32) -> u32 {
     write_u8(this, read_u8(src));
     exe::record_holder_assign(this + 1, src + 1);
     write_u32(this + comp_records::TALLY_CLUB, read_u32(src + comp_records::TALLY_CLUB));
@@ -4593,7 +4593,7 @@ pub(crate) unsafe extern "thiscall" fn comp_tally_record_assign(this: usize, src
 /// Copies a discipline record: the bytes at +0 and +1, the record holder at +2, the dword at +0x1a and the word at
 /// +0x1e; returns the destination.
 /// Original: `comp_discipline_record_assign` (0x4a1f70, comp_screens.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn comp_discipline_record_assign(this: usize, src: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn comp_discipline_record_assign(this: u32, src: u32) -> u32 {
     write_u8(this, read_u8(src));
     write_u8(this + 1, read_u8(src + 1));
     exe::record_holder_assign(this + 2, src + 2);
@@ -4605,7 +4605,7 @@ pub(crate) unsafe extern "thiscall" fn comp_discipline_record_assign(this: usize
 /// Copies a rating record: the dword at +0, the record holder at +4, the byte at +0x1c, the dword at +0x1d and the
 /// word at +0x21; returns the destination.
 /// Original: `comp_rating_record_assign` (0x4a2050, comp_screens.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn comp_rating_record_assign(this: usize, src: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn comp_rating_record_assign(this: u32, src: u32) -> u32 {
     write_u32(this, read_u32(src));
     exe::record_holder_assign(this + 4, src + 4);
     write_u8(this + comp_rating_record::GAMES, read_u8(src + comp_rating_record::GAMES));
@@ -4615,69 +4615,69 @@ pub(crate) unsafe extern "thiscall" fn comp_rating_record_assign(this: usize, sr
 }
 
 /// Comparer for `comp_screens_open_comp_screen`.
-pub(crate) unsafe extern "C" fn compare_comp_screens_open_comp_screen(comp: usize, second: usize, third: usize, restore: u32) {
-    original_fn::<unsafe extern "C" fn(usize, usize, usize, u32)>(IDX_COMP_SCREENS_OPEN_COMP_SCREEN)(comp, second, third, restore);
+pub(crate) unsafe extern "C" fn compare_comp_screens_open_comp_screen(comp: u32, second: u32, third: u32, restore: u32) {
+    original_fn::<unsafe extern "C" fn(u32, u32, u32, u32)>(IDX_COMP_SCREENS_OPEN_COMP_SCREEN as u32)(comp, second, third, restore);
     let node = current_screen_node(G_SCREEN_MANAGER);
     if node == 0 || read_usize(node) != FN_COMP_SCREENS_DRAW_COMP_SCREEN {
         return;
     }
     let object = read_usize(read_usize(G_COMP_OBJECT_TABLE) + read_usize(comp) * 4);
     let got = [get_screen_param(0), get_screen_param(2), get_screen_param(3), get_screen_param(0x2d), get_screen_param(0x36)];
-    let want = [object, second, third, 1, usize::MAX];
+    let want = [object, second, third, 1, u32::MAX];
     SCOREBOARD.record(got == want, || format!("comp_screens_open_comp_screen (competition screen): params original={:?} rust={:?}", got, want));
 }
 
 /// Comparer for `comp_season_records_comp_season_records`: side by side over the 0x252 bytes it builds.
-pub(crate) unsafe extern "thiscall" fn compare_comp_season_records_comp_season_records(this: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> usize>(IDX_COMP_SEASON_RECORDS_COMP_SEASON_RECORDS);
+pub(crate) unsafe extern "thiscall" fn compare_comp_season_records_comp_season_records(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_COMP_SEASON_RECORDS_COMP_SEASON_RECORDS as u32);
     comp_records_compare("Comp_Season_Records::Comp_Season_Records", this, 0x252, || o(this), || comp_season_records_comp_season_records(this))
 }
 
 /// Comparer for `comp_unbeaten_run_record_construct`: side by side over its two dates.
-pub(crate) unsafe extern "thiscall" fn compare_comp_unbeaten_run_record_construct(this: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> usize>(IDX_COMP_UNBEATEN_RUN_RECORD_CONSTRUCT);
+pub(crate) unsafe extern "thiscall" fn compare_comp_unbeaten_run_record_construct(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_COMP_UNBEATEN_RUN_RECORD_CONSTRUCT as u32);
     comp_records_compare("comp_unbeaten_run_record_construct", this, 0x14, || o(this), || comp_unbeaten_run_record_construct(this))
 }
 
 /// Comparer for `comp_winless_run_record_construct`: side by side over its two dates.
-pub(crate) unsafe extern "thiscall" fn compare_comp_winless_run_record_construct(this: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> usize>(IDX_COMP_WINLESS_RUN_RECORD_CONSTRUCT);
+pub(crate) unsafe extern "thiscall" fn compare_comp_winless_run_record_construct(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_COMP_WINLESS_RUN_RECORD_CONSTRUCT as u32);
     comp_records_compare("comp_winless_run_record_construct", this, 0x14, || o(this), || comp_winless_run_record_construct(this))
 }
 
 /// Comparer for `comp_goals_in_match_record_construct`: side by side over its two dates.
-pub(crate) unsafe extern "thiscall" fn compare_comp_goals_in_match_record_construct(this: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> usize>(IDX_COMP_GOALS_IN_MATCH_RECORD_CONSTRUCT);
+pub(crate) unsafe extern "thiscall" fn compare_comp_goals_in_match_record_construct(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_COMP_GOALS_IN_MATCH_RECORD_CONSTRUCT as u32);
     comp_records_compare("comp_goals_in_match_record_construct", this, 0x21, || o(this), || comp_goals_in_match_record_construct(this))
 }
 
 /// Comparer for `comp_youngest_player_record_construct`: side by side over its three dates.
-pub(crate) unsafe extern "thiscall" fn compare_comp_youngest_player_record_construct(this: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> usize>(IDX_COMP_YOUNGEST_PLAYER_RECORD_CONSTRUCT);
+pub(crate) unsafe extern "thiscall" fn compare_comp_youngest_player_record_construct(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_COMP_YOUNGEST_PLAYER_RECORD_CONSTRUCT as u32);
     comp_records_compare("comp_youngest_player_record_construct", this, 0x28, || o(this), || comp_youngest_player_record_construct(this))
 }
 
 /// Comparer for `comp_oldest_player_record_construct`: side by side over its three dates.
-pub(crate) unsafe extern "thiscall" fn compare_comp_oldest_player_record_construct(this: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> usize>(IDX_COMP_OLDEST_PLAYER_RECORD_CONSTRUCT);
+pub(crate) unsafe extern "thiscall" fn compare_comp_oldest_player_record_construct(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_COMP_OLDEST_PLAYER_RECORD_CONSTRUCT as u32);
     comp_records_compare("comp_oldest_player_record_construct", this, 0x28, || o(this), || comp_oldest_player_record_construct(this))
 }
 
 /// Comparer for `comp_tally_record_assign`: side by side over the 0x1f bytes copied.
-pub(crate) unsafe extern "thiscall" fn compare_comp_tally_record_assign(this: usize, src: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_COMP_TALLY_RECORD_ASSIGN);
+pub(crate) unsafe extern "thiscall" fn compare_comp_tally_record_assign(this: u32, src: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_COMP_TALLY_RECORD_ASSIGN as u32);
     comp_records_compare("comp_tally_record_assign", this, 0x1f, || o(this, src), || comp_tally_record_assign(this, src))
 }
 
 /// Comparer for `comp_discipline_record_assign`: side by side over the 0x20 bytes copied.
-pub(crate) unsafe extern "thiscall" fn compare_comp_discipline_record_assign(this: usize, src: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_COMP_DISCIPLINE_RECORD_ASSIGN);
+pub(crate) unsafe extern "thiscall" fn compare_comp_discipline_record_assign(this: u32, src: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_COMP_DISCIPLINE_RECORD_ASSIGN as u32);
     comp_records_compare("comp_discipline_record_assign", this, 0x20, || o(this, src), || comp_discipline_record_assign(this, src))
 }
 
 /// Comparer for `comp_rating_record_assign`: side by side over the 0x23 bytes copied.
-pub(crate) unsafe extern "thiscall" fn compare_comp_rating_record_assign(this: usize, src: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_COMP_RATING_RECORD_ASSIGN);
+pub(crate) unsafe extern "thiscall" fn compare_comp_rating_record_assign(this: u32, src: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_COMP_RATING_RECORD_ASSIGN as u32);
     comp_records_compare("comp_rating_record_assign", this, 0x23, || o(this, src), || comp_rating_record_assign(this, src))
 }
 
@@ -4686,7 +4686,7 @@ pub(crate) unsafe extern "thiscall" fn compare_comp_rating_record_assign(this: u
 /// capacity cleared) takes each team's club id and the twelve words of its runs (`COMP_STATS_RUN_WORDS`: each run's
 /// length and its start date), then is sorted by club id (`qsort`).
 /// Original: `Comp_Stats::save_team_runs` (0x4a2090, comp_screens.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn comp_stats_save_team_runs(this: usize) {
+pub(crate) unsafe extern "thiscall" fn comp_stats_save_team_runs(this: u32) {
     use comp_stats_runs as r;
     if read_usize(this + r::SAVED) != 0 {
         exe::crt_free(read_usize(this + r::SAVED));
@@ -4710,11 +4710,11 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_save_team_runs(this: usize) {
     covered!("tel30_11 team runs saved");
     let mut k = 0;
     while k < read_i32(this + r::TEAM_COUNT) {
-        let team = read_usize(this + r::TEAMS) + k as usize * r::TEAM_SIZE;
-        let rec = read_usize(this + r::SAVED) + read_u32(this + r::SAVED_COUNT) as usize * r::SAVED_SIZE;
+        let team = read_usize(this + r::TEAMS) + k as u32 * r::TEAM_SIZE;
+        let rec = read_usize(this + r::SAVED) + read_u32(this + r::SAVED_COUNT) as u32 * r::SAVED_SIZE;
         write_u32(rec, read_u32(team));
         for (i, &at) in COMP_STATS_RUN_WORDS.iter().enumerate() {
-            write_u16(rec + 4 + i * 2, read_u16(team + at));
+            write_u16(rec + 4 + ((i * 2) as u32), read_u16(team + at));
         }
         write_u32(this + r::SAVED_COUNT, read_u32(this + r::SAVED_COUNT) + 1);
         k += 1;
@@ -4728,24 +4728,24 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_save_team_runs(this: usize) {
 /// +0x45, +0x59: `Date::Date(day, year)`) and puts the current date at +0x25, +0x39, +0x4d and +0x61; the saved count
 /// goes down and the array is freed when it reaches 0.
 /// Original: `Comp_Stats::restore_team_runs` (0x4a22f0, comp_screens.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn comp_stats_restore_team_runs(this: usize, team: usize) {
+pub(crate) unsafe extern "thiscall" fn comp_stats_restore_team_runs(this: u32, team: u32) {
     use comp_stats_runs as r;
     let saved = read_usize(this + r::SAVED);
     if saved == 0 {
         return;
     }
     let key = read_u32(team);
-    let rec = exe::crt_bsearch(&key as *const u32 as usize, saved, read_u32(this + r::SAVED_COUNT), r::SAVED_SIZE as u32, COMP_STATS_BY_ID);
+    let rec = exe::crt_bsearch(&key as *const u32 as u32, saved, read_u32(this + r::SAVED_COUNT), r::SAVED_SIZE as u32, COMP_STATS_BY_ID);
     if rec == 0 {
         return;
     }
     covered!("tel30_11 team runs restored");
     let (mut date, mut scratch) = ([0u32; 2], [0u32; 2]);
-    for (k, at) in [0x19usize, 0x2d, 0x41, 0x55].into_iter().enumerate() {
-        write_i32(team + at, read_i16(rec + 4 + k * 6) as i32);
-        let made = exe::new_date(date.as_mut_ptr() as usize, read_u16(rec + 6 + k * 6) as u32, read_u16(rec + 8 + k * 6) as u32);
-        exe::date_operator_3d(team + at + 4, scratch.as_mut_ptr() as usize, made);
-        exe::date_operator_3d(team + at + run_record::END_DATE, scratch.as_mut_ptr() as usize, G_CURRENT_DATE);
+    for (k, at) in [0x19u32, 0x2d, 0x41, 0x55].into_iter().enumerate() {
+        write_i32(team + at, read_i16(rec + 4 + ((k * 6) as u32)) as i32);
+        let made = exe::new_date(date.as_mut_ptr() as u32, read_u16(rec + 6 + ((k * 6) as u32)) as u32, read_u16(rec + 8 + ((k * 6) as u32)) as u32);
+        exe::date_operator_3d(team + at + 4, scratch.as_mut_ptr() as u32, made);
+        exe::date_operator_3d(team + at + run_record::END_DATE, scratch.as_mut_ptr() as u32, G_CURRENT_DATE);
     }
     let left = read_i32(this + r::SAVED_COUNT) - 1;
     write_i32(this + r::SAVED_COUNT, left);
@@ -4765,7 +4765,7 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_restore_team_runs(this: usize,
 /// +0x58a and to the side's own (+0x58e.. for the first side, +0x59a.. for the second), +0x27 / +0x28 / +0x47 / +0x2b /
 /// +0x29 / +0x2a / +0x35 / +0x2c / +0x2d to +0x5a6..+0x5c6.
 /// Original: `Comp_Stats::accumulate_match_player_totals` (0x4a25f0, comp_screens.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn comp_stats_accumulate_match_player_totals(this: usize, fixture: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn comp_stats_accumulate_match_player_totals(this: u32, fixture: u32) -> u32 {
     if fixture == 0 {
         tel26_error_box(COMP_STATS_SOURCE_FILE, 0x707);
         return 0;
@@ -4773,16 +4773,16 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_accumulate_match_player_totals
     if read_u8(fixture + match_record::NO_STATISTICS) != 0 {
         return 0;
     }
-    let add = |at: usize, v: u8| write_u32(this + at, read_u32(this + at).wrapping_add(v as u32));
+    let add = |at: u32, v: u8| write_u32(this + at, read_u32(this + at).wrapping_add(v as u32));
     write_u32(this + comp_stats_obj::MATCHES_COUNTED, read_u32(this + comp_stats_obj::MATCHES_COUNTED).wrapping_add(1));
-    for side in 0..2usize {
-        for k in 0..0x14usize {
+    for side in 0..2u32 {
+        for k in 0..0x14u32 {
             let row = fixture + match_record::ROW_STAFF_ID + side * 0x625 + k * 0x49;
             if read_i32(row) == -1 || read_i32(row + 4) == -1 || (k >= 0xb && read_i8(row + match_record_row::MINUTE_ON) == -1) {
                 continue;
             }
             for (i, at) in (0x3e..=0x43).enumerate() {
-                add(0x56a + i * 4, read_u8(row + at));
+                add((0x56a + i * 4) as u32, read_u8(row + at));
             }
             add(0x582, read_u8(row + match_record_row::SHOTS));
             add(0x586, read_u8(row + match_record_row::SHOTS_ON_TARGET));
@@ -4791,8 +4791,8 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_accumulate_match_player_totals
             add(own, read_u8(row + match_record_row::SHOTS));
             add(own + 4, read_u8(row + match_record_row::SHOTS_ON_TARGET));
             add(own + 8, read_u8(row + match_record_row::GOALS));
-            for (i, at) in [0x27usize, 0x28, 0x47, 0x2b, 0x29, 0x2a, 0x35, 0x2c, 0x2d].into_iter().enumerate() {
-                add(0x5a6 + i * 4, read_u8(row + at));
+            for (i, at) in [0x27u32, 0x28, 0x47, 0x2b, 0x29, 0x2a, 0x35, 0x2c, 0x2d].into_iter().enumerate() {
+                add((0x5a6 + i * 4) as u32, read_u8(row + at));
             }
         }
     }
@@ -4802,14 +4802,14 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_accumulate_match_player_totals
 /// The name of team statistic `code` (1 "Games" .. 17 "Red Cards", `COMP_STATS_TEAM_LABELS`) into `out` (at least
 /// 0x33 bytes; else the box of line 0x7b5); an unknown code gives the box of line 0x838 and 0.
 /// Original: `comp_stats_get_team_stat_label` (0x4a2810, comp_screens.cpp, thiscall that leaves ecx alone, ret 0xc).
-pub(crate) unsafe extern "stdcall" fn comp_stats_get_team_stat_label(code: i8, out: usize, size: i32) -> u32 {
+pub(crate) unsafe extern "stdcall" fn comp_stats_get_team_stat_label(code: i8, out: u32, size: i32) -> u32 {
     comp_stats_label(code, out, size, 0x33, &COMP_STATS_TEAM_LABELS, 0x7b5, 0x838)
 }
 
 /// The name of player statistic `code` (1 "Appearances" .. 17 "Average Rating", `COMP_STATS_PLAYER_LABELS`) into
 /// `out` (at least 0x33 bytes; else the box of line 0x84b); an unknown code gives the box of line 0x8ce and 0.
 /// Original: `comp_stats_get_player_stat_label` (0x4a2b10, comp_screens.cpp, thiscall that leaves ecx alone, ret 0xc).
-pub(crate) unsafe extern "stdcall" fn comp_stats_get_player_stat_label(code: i8, out: usize, size: i32) -> u32 {
+pub(crate) unsafe extern "stdcall" fn comp_stats_get_player_stat_label(code: i8, out: u32, size: i32) -> u32 {
     comp_stats_label(code, out, size, 0x33, &COMP_STATS_PLAYER_LABELS, 0x84b, 0x8ce)
 }
 
@@ -4819,13 +4819,13 @@ pub(crate) unsafe extern "stdcall" fn comp_stats_get_player_stat_label(code: i8,
 /// signed form bytes from +0xa / +0xf / +0x14; 6..9 the runs (+0x19, +0x2d, +0x41, +0x55); 10..12 the bytes +0x69..+0x6b;
 /// 13..19 the bytes +0x6d..+0x73. A null entry (line 0x901) or an unknown code (line 0x9a1) gives the error box and 0.0.
 /// Original: `comp_stats_get_team_entry_value` (0x4a2ec0, comp_screens.cpp, stdcall).
-pub(crate) unsafe extern "stdcall" fn comp_stats_get_team_entry_value(entry: usize, code: i8) -> f64 {
+pub(crate) unsafe extern "stdcall" fn comp_stats_get_team_entry_value(entry: u32, code: i8) -> f64 {
     let zero = read_f32(rdata::F32_0) as f64;
     if entry == 0 {
         tel26_error_box(COMP_STATS_SOURCE_FILE, 0x901);
         return zero;
     }
-    let form = |at: usize| (0..5).map(|k| read_i8(entry + at + k) as i32).sum::<i32>() as f64;
+    let form = |at: u32| (0..5).map(|k| read_i8(entry + at + k) as i32).sum::<i32>() as f64;
     match code {
         1 => read_u8(entry + 4) as f64,
         2 => {
@@ -4839,8 +4839,8 @@ pub(crate) unsafe extern "stdcall" fn comp_stats_get_team_entry_value(entry: usi
         7 => read_i32(entry + comp_stats_club::LOSING_RUN) as f64,
         8 => read_i32(entry + comp_stats_club::UNBEATEN_RUN) as f64,
         9 => read_i32(entry + comp_stats_club::WINLESS_RUN) as f64,
-        10..=12 => read_u8(entry + comp_club_figures::GOALS_FOR + (code as usize - 10)) as f64,
-        13..=19 => read_u8(entry + comp_club_figures::TEAM_TOTALS + 2 + (code as usize - 13)) as f64,
+        10..=12 => read_u8(entry + comp_club_figures::GOALS_FOR + (code as u32 - 10)) as f64,
+        13..=19 => read_u8(entry + comp_club_figures::TEAM_TOTALS + 2 + (code as u32 - 13)) as f64,
         _ => {
             tel26_error_box(COMP_STATS_SOURCE_FILE, 0x9a1);
             zero
@@ -4859,7 +4859,7 @@ pub(crate) unsafe extern "stdcall" fn comp_stats_get_team_entry_value(entry: usi
 /// float, and at least one); 18 +0xf / +0xc (with appearances). A rate short of its condition is 0.0; a null entry
 /// (line 0x9d2) or an unknown code (line 0xa7f) gives the error box and 0.0.
 /// Original: `Comp_Stats::get_player_entry_value` (0x4a3250, comp_screens.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn comp_stats_get_player_entry_value(this: usize, entry: usize, code: i8) -> f64 {
+pub(crate) unsafe extern "thiscall" fn comp_stats_get_player_entry_value(this: u32, entry: u32, code: i8) -> f64 {
     let zero = read_f32(rdata::F32_0) as f64;
     if entry == 0 {
         tel26_error_box(COMP_STATS_SOURCE_FILE, 0x9d2);
@@ -4872,7 +4872,7 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_get_player_entry_value(this: u
         1 => apps as f64,
         2 => read_u8(entry + comp_player_figures::GOALS) as f64,
         3 => read_u8(entry + comp_player_figures::GOALS_CONCEDED) as f64,
-        4..=12 => read_u8(entry + comp_player_figures::PENALTIES_SCORED + (code as usize - 4)) as f64,
+        4..=12 => read_u8(entry + comp_player_figures::PENALTIES_SCORED + (code as u32 - 4)) as f64,
         13 => {
             let minutes = read_i32(entry + comp_player_figures::MINUTES);
             if comp_stats_club_games(this, entry) * k35 > minutes as f64 {
@@ -4927,7 +4927,7 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_get_player_entry_value(this: u
 /// The name of record period `code` (1 "All Time", 2 "Current") into `out` (at least 0x32 bytes; else the box of line
 /// 0xdf0); another code gives the box of line 0xe0a and 0.
 /// Original: `comp_stats_get_record_period_label` (0x4a5010, comp_screens.cpp, thiscall that leaves ecx alone, ret 0xc).
-pub(crate) unsafe extern "stdcall" fn comp_stats_get_record_period_label(code: i8, out: usize, size: i32) -> u32 {
+pub(crate) unsafe extern "stdcall" fn comp_stats_get_record_period_label(code: i8, out: u32, size: i32) -> u32 {
     comp_stats_label(code, out, size, 0x32, &[0x99ccd0, 0x99ccdc], 0xdf0, 0xe0a)
 }
 
@@ -4935,7 +4935,7 @@ pub(crate) unsafe extern "stdcall" fn comp_stats_get_record_period_label(code: i
 /// competition (`Friendly::is_friendly_competition`); type 2 only for a league division (`comp_util_is_league_division`
 /// of the first entry's id); type 8 not for a competition of kind 4 (+0x42); the rest always.
 /// Original: `Comp_Stats::is_record_type_shown` (0x4a54c0, comp_screens.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn comp_stats_is_record_type_shown(this: usize, kind: i8) -> u32 {
+pub(crate) unsafe extern "thiscall" fn comp_stats_is_record_type_shown(this: u32, kind: i8) -> u32 {
     let comp = read_usize(this + comp_stats_obj::COMP);
     if exe::friendly_is_friendly_competition(read_usize(G_FRIENDLY), read_usize(comp + 4)) != 0 {
         return 0;
@@ -4949,62 +4949,62 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_is_record_type_shown(this: usi
 
 /// Comparer for `comp_stats_save_team_runs`: the original only (it allocates the array), then the plan: one saved run
 /// per team, sorted by club id.
-pub(crate) unsafe extern "thiscall" fn compare_comp_stats_save_team_runs(this: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_comp_stats_save_team_runs(this: u32) {
     use comp_stats_runs as r;
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_COMP_STATS_SAVE_TEAM_RUNS)(this);
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_COMP_STATS_SAVE_TEAM_RUNS as u32)(this);
     let (saved, count) = (read_usize(this + r::SAVED), read_i32(this + r::SAVED_COUNT));
     if saved == 0 {
         return;
     }
-    let ids: Vec<i32> = (0..count.max(0) as usize).map(|k| read_i32(saved + k * r::SAVED_SIZE)).collect();
+    let ids: Vec<i32> = (0..count.max(0) as u32).map(|k| read_i32(saved + k * r::SAVED_SIZE)).collect();
     let ok = count == read_i32(this + r::TEAM_COUNT) && ids.windows(2).all(|w| w[0] <= w[1]);
     SCOREBOARD.record(ok, || format!("Comp_Stats::save_team_runs({:#x}): {} saved for {} teams, ids {:?}", this, count, read_i32(this + r::TEAM_COUNT), ids));
 }
 
 /// Comparer for `comp_stats_restore_team_runs`: the original only (it may free the array), then the plan: the four run
 /// lengths taken from the saved run of the club.
-pub(crate) unsafe extern "thiscall" fn compare_comp_stats_restore_team_runs(this: usize, team: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_comp_stats_restore_team_runs(this: u32, team: u32) {
     use comp_stats_runs as r;
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_COMP_STATS_RESTORE_TEAM_RUNS);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_COMP_STATS_RESTORE_TEAM_RUNS as u32);
     let saved = read_usize(this + r::SAVED);
     let key = read_u32(team);
     let rec = if saved == 0 { 0 } else {
-        exe::crt_bsearch(&key as *const u32 as usize, saved, read_u32(this + r::SAVED_COUNT), r::SAVED_SIZE as u32, COMP_STATS_BY_ID)
+        exe::crt_bsearch(&key as *const u32 as u32, saved, read_u32(this + r::SAVED_COUNT), r::SAVED_SIZE as u32, COMP_STATS_BY_ID)
     };
-    let want: Option<[i32; 4]> = if rec == 0 { None } else { Some([0usize, 1, 2, 3].map(|k| read_i16(rec + 4 + k * 6) as i32)) };
+    let want: Option<[i32; 4]> = if rec == 0 { None } else { Some([0u32, 1, 2, 3].map(|k| read_i16(rec + 4 + k * 6) as i32)) };
     o(this, team);
     if let Some(want) = want {
-        let got = [0x19usize, 0x2d, 0x41, 0x55].map(|at| read_i32(team + at));
+        let got = [0x19u32, 0x2d, 0x41, 0x55].map(|at| read_i32(team + at));
         SCOREBOARD.record(got == want, || format!("Comp_Stats::restore_team_runs: runs original={:?} rust={:?}", got, want));
     }
 }
 
 /// Comparer for `comp_stats_accumulate_match_player_totals`: side by side over the totals (+0x56a..+0x5ce) and the
 /// answer; a null match (the error box) the original only.
-pub(crate) unsafe extern "thiscall" fn compare_comp_stats_accumulate_match_player_totals(this: usize, fixture: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_COMP_STATS_ACCUMULATE_MATCH_PLAYER_TOTALS);
+pub(crate) unsafe extern "thiscall" fn compare_comp_stats_accumulate_match_player_totals(this: u32, fixture: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_COMP_STATS_ACCUMULATE_MATCH_PLAYER_TOTALS as u32);
     if fixture == 0 {
         return o(this, fixture);
     }
-    let (r, n, same, mo, mr) = crate::comparison::side_by_side(&[(this + comp_stats_obj::MATCH_PLAYER_TOTALS, 0x64)], || o(this, fixture),
+    let (r, n, same, mo, mr) = crate::comparison::side_by_side(&[((this + comp_stats_obj::MATCH_PLAYER_TOTALS) as usize as u32, 0x64)], || o(this, fixture),
         || comp_stats_accumulate_match_player_totals(this, fixture));
     SCOREBOARD.record(same && r == n, || format!("Comp_Stats::accumulate_match_player_totals: original={} rust={} differences {:?}", r, n, first_differences(&mo, &mr)));
     r
 }
 
 /// Comparer for `comp_stats_get_team_stat_label`.
-pub(crate) unsafe extern "stdcall" fn compare_comp_stats_get_team_stat_label(code: i8, out: usize, size: i32) -> u32 {
-    comp_stats_compare_label("comp_stats_get_team_stat_label", code, out, size, 0x33, 17, original_fn(IDX_COMP_STATS_GET_TEAM_STAT_LABEL), comp_stats_get_team_stat_label)
+pub(crate) unsafe extern "stdcall" fn compare_comp_stats_get_team_stat_label(code: i8, out: u32, size: i32) -> u32 {
+    comp_stats_compare_label("comp_stats_get_team_stat_label", code, out, size, 0x33, 17, original_fn(IDX_COMP_STATS_GET_TEAM_STAT_LABEL as u32), comp_stats_get_team_stat_label)
 }
 
 /// Comparer for `comp_stats_get_player_stat_label`.
-pub(crate) unsafe extern "stdcall" fn compare_comp_stats_get_player_stat_label(code: i8, out: usize, size: i32) -> u32 {
-    comp_stats_compare_label("comp_stats_get_player_stat_label", code, out, size, 0x33, 17, original_fn(IDX_COMP_STATS_GET_PLAYER_STAT_LABEL), comp_stats_get_player_stat_label)
+pub(crate) unsafe extern "stdcall" fn compare_comp_stats_get_player_stat_label(code: i8, out: u32, size: i32) -> u32 {
+    comp_stats_compare_label("comp_stats_get_player_stat_label", code, out, size, 0x33, 17, original_fn(IDX_COMP_STATS_GET_PLAYER_STAT_LABEL as u32), comp_stats_get_player_stat_label)
 }
 
 /// Comparer for `comp_stats_get_team_entry_value`: the value side by side (its bits); the error cases the original only.
-pub(crate) unsafe extern "stdcall" fn compare_comp_stats_get_team_entry_value(entry: usize, code: i8) -> f64 {
-    let o = original_fn::<unsafe extern "stdcall" fn(usize, i8) -> f64>(IDX_COMP_STATS_GET_TEAM_ENTRY_VALUE);
+pub(crate) unsafe extern "stdcall" fn compare_comp_stats_get_team_entry_value(entry: u32, code: i8) -> f64 {
+    let o = original_fn::<unsafe extern "stdcall" fn(u32, i8) -> f64>(IDX_COMP_STATS_GET_TEAM_ENTRY_VALUE as u32);
     let r = o(entry, code);
     if entry != 0 && (1..=19).contains(&code) {
         let n = comp_stats_get_team_entry_value(entry, code);
@@ -5014,8 +5014,8 @@ pub(crate) unsafe extern "stdcall" fn compare_comp_stats_get_team_entry_value(en
 }
 
 /// Comparer for `comp_stats_get_player_entry_value`: the value side by side (its bits); the error cases the original only.
-pub(crate) unsafe extern "thiscall" fn compare_comp_stats_get_player_entry_value(this: usize, entry: usize, code: i8) -> f64 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, i8) -> f64>(IDX_COMP_STATS_GET_PLAYER_ENTRY_VALUE);
+pub(crate) unsafe extern "thiscall" fn compare_comp_stats_get_player_entry_value(this: u32, entry: u32, code: i8) -> f64 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, i8) -> f64>(IDX_COMP_STATS_GET_PLAYER_ENTRY_VALUE as u32);
     let r = o(this, entry, code);
     if entry != 0 && (1..=18).contains(&code) {
         let n = comp_stats_get_player_entry_value(this, entry, code);
@@ -5025,8 +5025,8 @@ pub(crate) unsafe extern "thiscall" fn compare_comp_stats_get_player_entry_value
 }
 
 /// Comparer for `comp_stats_get_record_period_label`.
-pub(crate) unsafe extern "stdcall" fn compare_comp_stats_get_record_period_label(code: i8, out: usize, size: i32) -> u32 {
-    comp_stats_compare_label("comp_stats_get_record_period_label", code, out, size, 0x32, 2, original_fn(IDX_COMP_STATS_GET_RECORD_PERIOD_LABEL), comp_stats_get_record_period_label)
+pub(crate) unsafe extern "stdcall" fn compare_comp_stats_get_record_period_label(code: i8, out: u32, size: i32) -> u32 {
+    comp_stats_compare_label("comp_stats_get_record_period_label", code, out, size, 0x32, 2, original_fn(IDX_COMP_STATS_GET_RECORD_PERIOD_LABEL as u32), comp_stats_get_record_period_label)
 }
 
 /// The text of team statistic `code` of a team entry into `out`; returns 1, or 0 with the error box (comp_stats.CPP)
@@ -5039,7 +5039,7 @@ pub(crate) unsafe extern "stdcall" fn compare_comp_stats_get_record_period_label
 /// the bytes +0x69 / +0x6a; 12 the byte +0x6b, with the byte +0x6c in brackets ("%d (%d)") when both it and
 /// `with_detail` are set; 13..17 the bytes +0x6d..+0x71. The object in ecx is not read.
 /// Original: `comp_stats_format_team_stat` (0x4a39c0, comp_screens.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn comp_stats_format_team_stat(_this: usize, entry: usize, code: i8, out: usize, size: i32, with_detail: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn comp_stats_format_team_stat(_this: u32, entry: u32, code: i8, out: u32, size: i32, with_detail: u32) -> u32 {
     if out == 0 || size < 0x33 {
         tel26_error_box(COMP_STATS_SOURCE_FILE, 0xac4);
         return 0;
@@ -5050,7 +5050,7 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_format_team_stat(_this: usize,
         return 0;
     }
     let sprintf = comp_stats_sprintf();
-    let byte = |at: usize| read_u8(entry + at) as i32;
+    let byte = |at: u32| read_u8(entry + at) as i32;
     match code {
         1 => {
             sprintf(out, FORMAT_D, byte(4));
@@ -5061,12 +5061,12 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_format_team_stat(_this: usize,
                 sprintf(out, COMP_STATS_FORMAT_LD, read_i32(entry + 6) / games);
             }
         }
-        3..=5 => comp_stats_form_text(out, entry + [0xe, 0x13, 0x18][code as usize - 3]),
+        3..=5 => comp_stats_form_text(out, entry + [0xe, 0x13, 0x18][(code as u32 - 3) as usize]),
         6..=9 => {
-            sprintf(out, FORMAT_D, read_i32(entry + comp_stats_club::WINNING_RUN + (code as usize - 6) * 0x14));
+            sprintf(out, FORMAT_D, read_i32(entry + comp_stats_club::WINNING_RUN + (code as u32 - 6) * 0x14));
         }
         10 | 11 => {
-            sprintf(out, FORMAT_D, byte(0x69 + (code as usize - 10)));
+            sprintf(out, FORMAT_D, byte(0x69 + (code as u32 - 10)));
         }
         12 => {
             let x = byte(0x6b);
@@ -5078,7 +5078,7 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_format_team_stat(_this: usize,
             }
         }
         13..=17 => {
-            sprintf(out, FORMAT_D, byte(0x6d + (code as usize - 13)));
+            sprintf(out, FORMAT_D, byte(0x6d + (code as u32 - 13)));
         }
         _ => {
             tel26_error_box(COMP_STATS_SOURCE_FILE, 0xb96);
@@ -5104,7 +5104,7 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_format_team_stat(_this: usize,
 /// appearances, "%4.2f"; the club's games rounded to an f32, × 0.5, not above the appearances (player statistic 1),
 /// and at least one appearance).
 /// Original: `Comp_Stats::format_player_stat` (0x4a3ee0, comp_screens.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn comp_stats_format_player_stat(this: usize, entry: usize, code: i8, out: usize, size: i32, with_detail: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn comp_stats_format_player_stat(this: u32, entry: u32, code: i8, out: u32, size: i32, with_detail: u32) -> u32 {
     if out == 0 || size < 0x33 {
         tel26_error_box(COMP_STATS_SOURCE_FILE, 0xbe5);
         return 0;
@@ -5120,7 +5120,7 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_format_player_stat(this: usize
         return 0;
     }
     let sprintf = comp_stats_sprintf();
-    let byte = |at: usize| read_u8(entry + at) as i32;
+    let byte = |at: u32| read_u8(entry + at) as i32;
     let k35 = read_f32(COMP_STATS_F32_35) as f64;
     let hundred = read_f32(rdata::F32_100) as f64;
     match code {
@@ -5134,7 +5134,7 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_format_player_stat(this: usize
             }
         }
         2 | 3 => {
-            sprintf(out, FORMAT_D, byte(0xe + (code as usize - 2)));
+            sprintf(out, FORMAT_D, byte(0xe + (code as u32 - 2)));
         }
         4 => {
             let x = byte(0x10);
@@ -5145,7 +5145,7 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_format_player_stat(this: usize
             }
         }
         5..=12 => {
-            sprintf(out, FORMAT_D, byte(0x12 + (code as usize - 5)));
+            sprintf(out, FORMAT_D, byte(0x12 + (code as u32 - 5)));
         }
         13 => {
             let minutes = read_i32(entry + comp_player_figures::MINUTES);
@@ -5199,7 +5199,7 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_format_player_stat(this: usize
 /// (at least 0x32 bytes; else the box of line 0xe1d); an unknown type gives the box of line 0xec3 and 0. The object
 /// in ecx is not read.
 /// Original: `comp_stats_get_record_title` (0x4a5120, comp_screens.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn comp_stats_get_record_title(_this: usize, kind: i8, out: usize, size: i32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn comp_stats_get_record_title(_this: u32, kind: i8, out: u32, size: i32) -> u32 {
     comp_stats_label(kind, out, size, 0x32, &COMP_STATS_RECORD_TITLES, 0xe1d, 0xec3)
 }
 
@@ -5213,13 +5213,13 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_get_record_title(_this: usize,
 /// value (team statistic 2, truncated) at +0x6b, its club id at +0x6f and 0 at the word +0x73; type 18 (the highest
 /// average rating), when its rating (the f32 +0x189) is still -1.0, by `Comp_Stats::update_season_rating_record`.
 /// Original: `Comp_Stats::get_record_text` (0x4a5530, comp_screens.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn comp_stats_get_record_text(this: usize, view: u32, kind: u32, text: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn comp_stats_get_record_text(this: u32, view: u32, kind: u32, text: u32) -> u32 {
     use comp_stats_runs as r;
     if text == 0 {
         tel26_error_box(COMP_STATS_SOURCE_FILE, 0xf08);
         return 0;
     }
-    let clear: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(FN_TEXT_CLEAR); // Text::clear
+    let clear: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(FN_TEXT_CLEAR as usize); // Text::clear
     clear(text);
     exe::text_set_string(text, 0x98ba0c as *const u8);
     let rec = this + if view as u8 == 1 { COMP_STATS_ALL_TIME_RECORDS } else { COMP_STATS_SEASON_RECORDS };
@@ -5230,7 +5230,7 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_get_record_text(this: usize, v
                 if read_u8(this + comp_stats_obj::CLUB_SORT) != 2 {
                     write_u8(this + comp_stats_obj::CLUB_SORT, 2);
                     write_usize(G_COMP_STATS_SORT_CONTEXT, this);
-                    exe::crt_qsort(read_usize(this + r::TEAMS), read_u32(this + r::TEAM_COUNT), r::TEAM_SIZE as u32, 0x4ad1a0usize);
+                    exe::crt_qsort(read_usize(this + r::TEAMS), read_u32(this + r::TEAM_COUNT), r::TEAM_SIZE as u32, 0x4ad1a0u32);
                 }
                 let first = read_usize(this + r::TEAMS);
                 write_i32(rec + comp_records::AVERAGE_ATTENDANCE, ftol(comp_stats_get_team_entry_value(first, 2)));
@@ -5241,37 +5241,37 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_get_record_text(this: usize, v
             let rating = read_f32(rec + comp_records::AVERAGE_RATING) as f64;
             // x87 fcomp with test ah, 0x40: equal or unordered
             if rating == read_f64(rdata::F64_NEG_1) || rating.is_nan() {
-                let update: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(FN_COMP_STATS_UPDATE_SEASON_RATING_RECORD); // update_season_rating_record
+                let update: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(FN_COMP_STATS_UPDATE_SEASON_RATING_RECORD as usize); // update_season_rating_record
                 update(this);
             }
         }
     }
-    let format: unsafe extern "thiscall" fn(usize, usize, u32, usize) -> u32 = core::mem::transmute(FN_COMP_STATS_FORMAT_RECORD_TEXT); // format_record_text
+    let format: unsafe extern "thiscall" fn(u32, u32, u32, u32) -> u32 = core::mem::transmute(FN_COMP_STATS_FORMAT_RECORD_TEXT as usize); // format_record_text
     format(this, rec, kind, text)
 }
 
 /// Comparer for `comp_stats_format_team_stat` (the competition screen's team statistics table).
-pub(crate) unsafe extern "thiscall" fn compare_comp_stats_format_team_stat(this: usize, entry: usize, code: i8, out: usize, size: i32, with_detail: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, i8, usize, i32, u32) -> u32>(IDX_COMP_STATS_FORMAT_TEAM_STAT);
+pub(crate) unsafe extern "thiscall" fn compare_comp_stats_format_team_stat(this: u32, entry: u32, code: i8, out: u32, size: i32, with_detail: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, i8, u32, i32, u32) -> u32>(IDX_COMP_STATS_FORMAT_TEAM_STAT as u32);
     comp_stats_compare_stat_text("comp_stats_format_team_stat", code, out, size, entry != 0 && (1..=17).contains(&code),
         || o(this, entry, code, out, size, with_detail), || comp_stats_format_team_stat(this, entry, code, out, size, with_detail))
 }
 
 /// Comparer for `comp_stats_format_player_stat` (the competition screen's player statistics table).
-pub(crate) unsafe extern "thiscall" fn compare_comp_stats_format_player_stat(this: usize, entry: usize, code: i8, out: usize, size: i32, with_detail: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, i8, usize, i32, u32) -> u32>(IDX_COMP_STATS_FORMAT_PLAYER_STAT);
+pub(crate) unsafe extern "thiscall" fn compare_comp_stats_format_player_stat(this: u32, entry: u32, code: i8, out: u32, size: i32, with_detail: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, i8, u32, i32, u32) -> u32>(IDX_COMP_STATS_FORMAT_PLAYER_STAT as u32);
     comp_stats_compare_stat_text("Comp_Stats::format_player_stat", code, out, size, entry != 0 && (1..=17).contains(&code),
         || o(this, entry, code, out, size, with_detail), || comp_stats_format_player_stat(this, entry, code, out, size, with_detail))
 }
 
 /// Comparer for `comp_stats_get_record_title`: side by side over the buffer (0x32 bytes) and the answer; the error
 /// cases the original only.
-pub(crate) unsafe extern "thiscall" fn compare_comp_stats_get_record_title(this: usize, kind: i8, out: usize, size: i32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, i8, usize, i32) -> u32>(IDX_COMP_STATS_GET_RECORD_TITLE);
+pub(crate) unsafe extern "thiscall" fn compare_comp_stats_get_record_title(this: u32, kind: i8, out: u32, size: i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, i8, u32, i32) -> u32>(IDX_COMP_STATS_GET_RECORD_TITLE as u32);
     if out == 0 || size < 0x32 || !(1..=22).contains(&kind) {
         return o(this, kind, out, size);
     }
-    let (r, n, same, mo, mr) = crate::comparison::side_by_side(&[(out, 0x32)], || o(this, kind, out, size), || comp_stats_get_record_title(this, kind, out, size));
+    let (r, n, same, mo, mr) = crate::comparison::side_by_side(&[(out as usize as u32, 0x32)], || o(this, kind, out, size), || comp_stats_get_record_title(this, kind, out, size));
     SCOREBOARD.record(same && r == n, || format!("comp_stats_get_record_title({}): differences {:?}", kind, first_differences(&mo, &mr)));
     r
 }
@@ -5279,8 +5279,8 @@ pub(crate) unsafe extern "thiscall" fn compare_comp_stats_get_record_title(this:
 /// Comparer for `comp_stats_get_record_text`: the original writes into the screen's Text, the copy into a local one
 /// (`compare_text_writer`), and the answers must match; the copy runs after the original, so the season records it
 /// fills in are already there (filling them again would change nothing). A null Text the original only.
-pub(crate) unsafe extern "thiscall" fn compare_comp_stats_get_record_text(this: usize, view: u32, kind: u32, text: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, usize) -> u32>(IDX_COMP_STATS_GET_RECORD_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_comp_stats_get_record_text(this: u32, view: u32, kind: u32, text: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32) -> u32>(IDX_COMP_STATS_GET_RECORD_TEXT as u32);
     if text == 0 {
         return o(this, view, kind, text);
     }
@@ -5297,7 +5297,7 @@ pub(crate) unsafe extern "thiscall" fn compare_comp_stats_get_record_text(this: 
 /// `comp_run_record_assign(source)`: `run_record_assign` (the game count, `run_record::START_DATE` and
 /// `run_record::END_DATE`) and the dword at +0x14. Returns `this`.
 /// Original: `comp_run_record_assign` (0x4ab5d0, comp_screens.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn comp_run_record_assign(this: usize, source: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn comp_run_record_assign(this: u32, source: u32) -> u32 {
     run_record_assign(this, source);
     write_u32(this + comp_records::RUN_CLUB, read_u32(source + comp_records::RUN_CLUB));
     this
@@ -5313,10 +5313,10 @@ pub(crate) unsafe extern "thiscall" fn comp_run_record_assign(this: usize, sourc
 /// discipline record at +0x1cb (two bytes, holder, dword, word) and the two age records at +0x1eb and +0x22a
 /// (`player_age_record_assign`, 0x4a1fb0). Returns `this`.
 /// Original: `comp_season_records_assign` (0x4ab5f0, comp_screens.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn comp_season_records_assign(this: usize, source: usize) -> usize {
-    let d = |o: usize| write_u32(this + o, read_u32(source + o));
-    let w = |o: usize| write_u16(this + o, read_u16(source + o));
-    let b = |o: usize| write_u8(this + o, read_u8(source + o));
+pub(crate) unsafe extern "thiscall" fn comp_season_records_assign(this: u32, source: u32) -> u32 {
+    let d = |o: u32| write_u32(this + o, read_u32(source + o));
+    let w = |o: u32| write_u16(this + o, read_u16(source + o));
+    let b = |o: u32| write_u8(this + o, read_u8(source + o));
     d(0);
     b(4);
     for o in [5, 9, 0xd, 0x11, 0x15, 0x19, 0x1d, 0x21, 0x25] {
@@ -5376,14 +5376,14 @@ pub(crate) unsafe extern "thiscall" fn comp_season_records_assign(this: usize, s
 /// two archive keys), from the tail backwards (`llist_get_prev`): the year word and the records of each, until 500
 /// rows; the list is deleted (`LLIST::scalar_deleting_destructor` 0x497910 with 1). Returns the block.
 /// Original: `Comp_Stats::build_season_records_list` (0x4ab0c0, comp_screens.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn comp_stats_build_season_records_list(stats: usize, count: *mut u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn comp_stats_build_season_records_list(stats: u32, count: *mut u32) -> u32 {
     *count = 0;
     let block = exe::crt_malloc(SEASON_RECORDS_ROW as u32 * SEASON_RECORDS_ROWS);
     if block == 0 {
         show_error_box(COMP_STATS_CPP, 0x1715);
         return 0;
     }
-    let row = |n: u32| block + n as usize * SEASON_RECORDS_ROW;
+    let row = |n: u32| block + n as u32 * SEASON_RECORDS_ROW;
     write_u16(row(*count), 0);
     comp_season_records_assign(row(*count) + 2, stats + comp_stats_obj::ALL_TIME_RECORDS);
     *count += 1;
@@ -5434,7 +5434,7 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_build_season_records_list(stat
 /// takes the club's id, the count goes up, the table is marked unsorted (0xfe) and `Comp_Stats::restore_team_runs`
 /// (0x4a22f0) fills the entry's runs. Returns the entry.
 /// Original: `Comp_Stats::add_club_entry` (0x4aceb0, comp_screens.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn comp_stats_add_club_entry(stats: usize, club: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn comp_stats_add_club_entry(stats: u32, club: u32) -> u32 {
     if club == 0 {
         show_error_box(COMP_STATS_CPP, 0x18c9);
         return 0;
@@ -5450,8 +5450,8 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_add_club_entry(stats: usize, c
             comp_stats_fatal(0x18d7);
         }
     }
-    let entry = read_usize(stats + comp_stats_obj::CLUBS) + read_u32(stats + comp_stats_obj::CLUB_COUNT) as usize * comp_stats_obj::CLUB_ENTRY_SIZE;
-    core::ptr::write_bytes(entry as *mut u8, 0, comp_stats_obj::CLUB_ENTRY_SIZE);
+    let entry = read_usize(stats + comp_stats_obj::CLUBS) + read_u32(stats + comp_stats_obj::CLUB_COUNT) as u32 * comp_stats_obj::CLUB_ENTRY_SIZE;
+    core::ptr::write_bytes(entry as *mut u8, 0, comp_stats_obj::CLUB_ENTRY_SIZE as usize);
     write_u32(entry, read_u32(club));
     write_u32(stats + comp_stats_obj::CLUB_COUNT, read_u32(stats + comp_stats_obj::CLUB_COUNT).wrapping_add(1));
     write_u8(stats + comp_stats_obj::CLUB_SORT, 0xfe);
@@ -5467,7 +5467,7 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_add_club_entry(stats: usize, c
 /// last is zeroed (0x2d bytes), takes the player's id and the `club` dword as passed, the new mark 0xff at +0x1c, the
 /// table is marked unsorted (0xfe) and the count goes up. Returns the entry.
 /// Original: `Comp_Stats::add_player_entry` (0x4ad030, comp_screens.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn comp_stats_add_player_entry(stats: usize, player: usize, club: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn comp_stats_add_player_entry(stats: u32, player: u32, club: u32) -> u32 {
     if player == 0 {
         show_error_box(COMP_STATS_CPP, 0x1902);
         return 0;
@@ -5483,8 +5483,8 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_add_player_entry(stats: usize,
             comp_stats_fatal(0x1910);
         }
     }
-    let entry = read_usize(stats + comp_stats_obj::PLAYERS) + read_u32(stats + comp_stats_obj::PLAYER_COUNT) as usize * comp_stats_obj::PLAYER_ENTRY_SIZE;
-    core::ptr::write_bytes(entry as *mut u8, 0, comp_stats_obj::PLAYER_ENTRY_SIZE);
+    let entry = read_usize(stats + comp_stats_obj::PLAYERS) + read_u32(stats + comp_stats_obj::PLAYER_COUNT) as u32 * comp_stats_obj::PLAYER_ENTRY_SIZE;
+    core::ptr::write_bytes(entry as *mut u8, 0, comp_stats_obj::PLAYER_ENTRY_SIZE as usize);
     write_u32(entry + comp_stats_player::PLAYER_ID, read_u32(player));
     write_u32(entry + comp_stats_player::STAFF_ID, club);
     write_u8(entry + comp_stats_player::NEW_MARK, 0xff);
@@ -5501,8 +5501,8 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_add_player_entry(stats: usize,
 /// stored as a float; with statistic 11 a smaller value goes first, otherwise a larger one; equal values (or 0xff):
 /// the larger id goes after.
 /// Original: `comp_stats_compare_team_entries` (0x4ad1a0, comp_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn comp_stats_compare_team_entries(a: *const usize, b: *const usize) -> i32 {
-    let (a, b) = (a as usize, b as usize);
+pub(crate) unsafe extern "C" fn comp_stats_compare_team_entries(a: *const u32, b: *const u32) -> i32 {
+    let (a, b) = (a as u32, b as u32);
     let stats = read_usize(G_COMP_STATS_SORT_CONTEXT);
     let stat = read_u8(stats + comp_stats_obj::CLUB_SORT);
     if stat != 0xff {
@@ -5527,8 +5527,8 @@ pub(crate) unsafe extern "C" fn comp_stats_compare_team_entries(a: *const usize,
 /// 0xd..0x10: one whose club's team statistic 1 (0 with no entry) × 35.0 is above his appearances (+0x29) counts 0.
 /// Statistic 0x12: smaller first, otherwise larger first; equal values: the larger id goes after.
 /// Original: `comp_stats_compare_player_entries` (0x4ad250, comp_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn comp_stats_compare_player_entries(a: *const usize, b: *const usize) -> i32 {
-    let (a, b) = (a as usize, b as usize);
+pub(crate) unsafe extern "C" fn comp_stats_compare_player_entries(a: *const u32, b: *const u32) -> i32 {
+    let (a, b) = (a as u32, b as u32);
     let sort = || read_u8(read_usize(G_COMP_STATS_SORT_CONTEXT) + comp_stats_obj::PLAYER_SORT);
     let stat = sort();
     if stat != 0xff {
@@ -5560,7 +5560,7 @@ pub(crate) unsafe extern "C" fn comp_stats_compare_player_entries(a: *const usiz
 /// goes up and, when the record is empty (0xff) or the count is above it (signed), the record takes the count's low
 /// byte and the club's id. Returns 1 when the record's club ended up different from the one before, else 0.
 /// Original: `Comp_Stats::update_most_titles_record` (0x4ad680, comp_screens.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn comp_stats_update_most_titles_record(stats: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn comp_stats_update_most_titles_record(stats: u32) -> u32 {
     let before = read_u32(stats + comp_stats_obj::MOST_TITLES_CLUB);
     let mut changed = 0;
     exe::crt_qsort(read_usize(G_CLUB_COMP_HISTORY_TABLE), read_u32(G_CLUB_COMP_HISTORY_COUNT), COMP_HISTORY_ROW_SIZE as u32,
@@ -5571,16 +5571,16 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_update_most_titles_record(stat
         show_error_box(COMP_STATS_CPP, 0x19db);
         return 0;
     }
-    core::ptr::write_bytes(tally as *mut u8, 0, size as usize);
+    core::ptr::write_bytes(tally as *mut u8, 0, size as u32 as usize);
     let mut found = false;
     let mut i = 0;
     while i < read_i32(G_CLUB_COMP_HISTORY_COUNT) {
-        let row = read_usize(G_CLUB_COMP_HISTORY_TABLE) + i as usize * COMP_HISTORY_ROW_SIZE;
+        let row = read_usize(G_CLUB_COMP_HISTORY_TABLE) + i as u32 * COMP_HISTORY_ROW_SIZE;
         if read_u32(row + 4) == read_u32(read_usize(stats + comp_stats_obj::COMP) + 4) {
             let club = read_usize(row + comp_history_row::CHAMPION);
             if club != 0 {
                 let id = read_u32(club);
-                let slot = tally.wrapping_add((id as usize).wrapping_mul(2));
+                let slot = tally.wrapping_add((id as u32).wrapping_mul(2));
                 write_i16(slot, read_i16(slot).wrapping_add(1));
                 let n = read_i16(slot);
                 let record = read_u8(stats + comp_stats_obj::MOST_TITLES);
@@ -5609,7 +5609,7 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_update_most_titles_record(stat
 /// rating record: the rating (player statistic 0x11, as a float), his games (statistic 1 through `_ftol`, a byte),
 /// the name reference (`fill_staff_name_ref` of his person), his club (+8) and 0 in the word after. Returns 1.
 /// Original: `Comp_Stats::update_season_rating_record` (0x4ad7f0, comp_screens.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn comp_stats_update_season_rating_record(stats: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn comp_stats_update_season_rating_record(stats: u32) -> u32 {
     if read_usize(stats + comp_stats_obj::PLAYERS) == 0 {
         return 0;
     }
@@ -5628,7 +5628,7 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_update_season_rating_record(st
     let top = read_usize(stats + comp_stats_obj::PLAYERS);
     write_f32(stats + comp_stats_obj::SEASON_RATING, player_entry_value(stats, top, 0x11) as f32);
     write_u8(stats + comp_stats_obj::SEASON_RATING_GAMES, ftol(player_entry_value(stats, top, 1)) as u8);
-    exe::fill_staff_name_ref(staff_at(read_i32(top + comp_stats_player::STAFF_ID) as isize).0, stats + comp_stats_obj::SEASON_RATING_HOLDER);
+    exe::fill_staff_name_ref(staff_at(read_i32(top + comp_stats_player::STAFF_ID) as i32).0, stats + comp_stats_obj::SEASON_RATING_HOLDER);
     write_u32(stats + comp_stats_obj::SEASON_RATING_CLUB, read_u32(top + comp_stats_player::CLUB));
     write_u16(stats + comp_stats_obj::SEASON_RATING_YEAR, 0);
     1
@@ -5640,7 +5640,7 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_update_season_rating_record(st
 /// float (+0x189 as -1.0), the dwords +1, +0x25, +0x48, +0x6b, +0x7d, +0x9c, +0xb3, +0xcb, +0xe3, +0xfb, +0x213 and
 /// +0x252, the words +5, +0xd and +0x15 and the bytes +0, +0x1d, +0x113, +0x132, +0x16a, +0x1ac and +0x1cb. Returns 1.
 /// Original: `comp_season_records_clear` (0x4ad8c0, comp_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn comp_season_records_clear(records: usize) -> u32 {
+pub(crate) unsafe extern "C" fn comp_season_records_clear(records: u32) -> u32 {
     if records == 0 {
         show_error_box(COMP_STATS_CPP, 0x1a84);
         return 0;
@@ -5667,7 +5667,7 @@ pub(crate) unsafe extern "C" fn comp_season_records_clear(records: usize) -> u32
 /// the central side at least as good as the left and the right sides, which makes him an attacker (0x40); anybody
 /// else is an attacker (0x40). The group comes back in ax.
 /// Original: `comp_stats_get_player_position_group` (0x4ae4f0, comp_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn comp_stats_get_player_position_group(sheet: usize) -> u16 {
+pub(crate) unsafe extern "C" fn comp_stats_get_player_position_group(sheet: u32) -> u16 {
     let p = PlayerSheet(sheet);
     if p.goalkeeper() == 20 {
         return 1;
@@ -5693,17 +5693,17 @@ pub(crate) unsafe extern "C" fn comp_stats_get_player_position_group(sheet: usiz
 }
 
 /// Comparer for `comp_run_record_assign`: side by side over the 0x18 bytes copied and the return.
-pub(crate) unsafe extern "thiscall" fn compare_comp_run_record_assign(this: usize, source: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_COMP_RUN_RECORD_ASSIGN);
-    let (ro, rr, equal, mo, mr) = crate::comparison::side_by_side(&[(this, 0x18)], || o(this, source), || comp_run_record_assign(this, source));
+pub(crate) unsafe extern "thiscall" fn compare_comp_run_record_assign(this: u32, source: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_COMP_RUN_RECORD_ASSIGN as u32);
+    let (ro, rr, equal, mo, mr) = crate::comparison::side_by_side(&[(this as usize as u32, 0x18)], || o(this, source), || comp_run_record_assign(this, source));
     SCOREBOARD.record(equal && ro == rr, || format!("comp_run_record_assign({:#x}, {:#x}): differences in {:?}", this, source, first_differences(&mo, &mr)));
     ro
 }
 
 /// Comparer for `comp_season_records_assign`: side by side over the 0x269 bytes copied and the return.
-pub(crate) unsafe extern "thiscall" fn compare_comp_season_records_assign(this: usize, source: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_COMP_SEASON_RECORDS_ASSIGN);
-    let (ro, rr, equal, mo, mr) = crate::comparison::side_by_side(&[(this, comp_stats_obj::SEASON_RECORDS_SIZE)], || o(this, source),
+pub(crate) unsafe extern "thiscall" fn compare_comp_season_records_assign(this: u32, source: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_COMP_SEASON_RECORDS_ASSIGN as u32);
+    let (ro, rr, equal, mo, mr) = crate::comparison::side_by_side(&[(this as usize as u32, comp_stats_obj::SEASON_RECORDS_SIZE as usize as u32)], || o(this, source),
         || comp_season_records_assign(this, source));
     SCOREBOARD.record(equal && ro == rr, || format!("comp_season_records_assign({:#x}, {:#x}): differences in {:?}", this, source, first_differences(&mo, &mr)));
     ro
@@ -5712,8 +5712,8 @@ pub(crate) unsafe extern "thiscall" fn compare_comp_season_records_assign(this: 
 /// Comparer for `comp_stats_build_season_records_list`: the block is allocated and the archive list is read from
 /// disk, so only the original runs; the copy rebuilds the rows into its own block afterwards and the two blocks are
 /// compared row by row (the stats it may write were already written by the original, so the copy sees the same).
-pub(crate) unsafe extern "thiscall" fn compare_comp_stats_build_season_records_list(stats: usize, count: *mut u32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, *mut u32) -> usize>(IDX_COMP_STATS_BUILD_SEASON_RECORDS_LIST);
+pub(crate) unsafe extern "thiscall" fn compare_comp_stats_build_season_records_list(stats: u32, count: *mut u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, *mut u32) -> u32>(IDX_COMP_STATS_BUILD_SEASON_RECORDS_LIST as u32);
     let block = o(stats, count);
     if block == 0 {
         return block;
@@ -5721,8 +5721,8 @@ pub(crate) unsafe extern "thiscall" fn compare_comp_stats_build_season_records_l
     let mut n = 0u32;
     let mine = comp_stats_build_season_records_list(stats, &mut n);
     if mine != 0 {
-        let size = *count as usize * SEASON_RECORDS_ROW;
-        let equal = n == *count && core::slice::from_raw_parts(block as *const u8, size) == core::slice::from_raw_parts(mine as *const u8, size);
+        let size = *count as u32 * SEASON_RECORDS_ROW;
+        let equal = n == *count && core::slice::from_raw_parts(block as *const u8, size as usize) == core::slice::from_raw_parts(mine as *const u8, size as usize);
         SCOREBOARD.record(equal, || format!("comp_stats_build_season_records_list({:#x}): rows {} x {}", stats, *count, n));
         exe::crt_free(mine);
     }
@@ -5731,12 +5731,12 @@ pub(crate) unsafe extern "thiscall" fn compare_comp_stats_build_season_records_l
 
 /// Comparer for `comp_stats_add_club_entry`: it reallocates, so only the original runs; the plan is checked after
 /// it: the entry is the last one, with the club's id, and the table is marked unsorted.
-pub(crate) unsafe extern "thiscall" fn compare_comp_stats_add_club_entry(stats: usize, club: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_COMP_STATS_ADD_CLUB_ENTRY);
+pub(crate) unsafe extern "thiscall" fn compare_comp_stats_add_club_entry(stats: u32, club: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_COMP_STATS_ADD_CLUB_ENTRY as u32);
     let entry = o(stats, club);
     if entry != 0 {
         let n = read_u32(stats + comp_stats_obj::CLUB_COUNT);
-        let ok = n >= 1 && entry == read_usize(stats + comp_stats_obj::CLUBS) + (n as usize - 1) * comp_stats_obj::CLUB_ENTRY_SIZE
+        let ok = n >= 1 && entry == read_usize(stats + comp_stats_obj::CLUBS) + (n as u32 - 1) * comp_stats_obj::CLUB_ENTRY_SIZE
             && read_u32(entry) == read_u32(club) && read_u8(stats + comp_stats_obj::CLUB_SORT) == 0xfe;
         SCOREBOARD.record(ok, || format!("comp_stats_add_club_entry({:#x}, {:#x}): entry {:#x} out of plan", stats, club, entry));
     }
@@ -5745,12 +5745,12 @@ pub(crate) unsafe extern "thiscall" fn compare_comp_stats_add_club_entry(stats: 
 
 /// Comparer for `comp_stats_add_player_entry`: it reallocates, so only the original runs; the plan is checked after
 /// it: the last entry, the player's id, the club dword, the new mark and the table marked unsorted.
-pub(crate) unsafe extern "thiscall" fn compare_comp_stats_add_player_entry(stats: usize, player: usize, club: u32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> usize>(IDX_COMP_STATS_ADD_PLAYER_ENTRY);
+pub(crate) unsafe extern "thiscall" fn compare_comp_stats_add_player_entry(stats: u32, player: u32, club: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_COMP_STATS_ADD_PLAYER_ENTRY as u32);
     let entry = o(stats, player, club);
     if entry != 0 {
         let n = read_u32(stats + comp_stats_obj::PLAYER_COUNT);
-        let ok = n >= 1 && entry == read_usize(stats + comp_stats_obj::PLAYERS) + (n as usize - 1) * comp_stats_obj::PLAYER_ENTRY_SIZE
+        let ok = n >= 1 && entry == read_usize(stats + comp_stats_obj::PLAYERS) + (n as u32 - 1) * comp_stats_obj::PLAYER_ENTRY_SIZE
             && read_u32(entry) == read_u32(player) && read_u32(entry + comp_stats_player::STAFF_ID) == club
             && read_u8(entry + comp_stats_player::NEW_MARK) == 0xff && read_u8(stats + comp_stats_obj::PLAYER_SORT) == 0xfe;
         SCOREBOARD.record(ok, || format!("comp_stats_add_player_entry({:#x}, {:#x}): entry {:#x} out of plan", stats, player, entry));
@@ -5760,9 +5760,9 @@ pub(crate) unsafe extern "thiscall" fn compare_comp_stats_add_player_entry(stats
 
 /// Comparer for `comp_stats_update_most_titles_record`: side by side over the record (titles byte and club), the
 /// history table (the sort rewrites it) and the return; the tally block is the copy's own.
-pub(crate) unsafe extern "thiscall" fn compare_comp_stats_update_most_titles_record(stats: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_COMP_STATS_UPDATE_MOST_TITLES_RECORD);
-    let history = (read_usize(G_CLUB_COMP_HISTORY_TABLE), read_u32(G_CLUB_COMP_HISTORY_COUNT) as usize * COMP_HISTORY_ROW_SIZE);
+pub(crate) unsafe extern "thiscall" fn compare_comp_stats_update_most_titles_record(stats: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_COMP_STATS_UPDATE_MOST_TITLES_RECORD as u32);
+    let history = (read_usize(G_CLUB_COMP_HISTORY_TABLE), read_u32(G_CLUB_COMP_HISTORY_COUNT) as u32 * COMP_HISTORY_ROW_SIZE);
     let regions = [(stats + comp_stats_obj::MOST_TITLES, 5), history];
     let (ro, rr, equal, mo, mr) = crate::comparison::side_by_side(&regions, || o(stats), || comp_stats_update_most_titles_record(stats));
     SCOREBOARD.record(equal && ro == rr, || format!("comp_stats_update_most_titles_record({:#x}): return {} x {}, differences in {:?}", stats, ro, rr, first_differences(&mo, &mr)));
@@ -5771,11 +5771,11 @@ pub(crate) unsafe extern "thiscall" fn compare_comp_stats_update_most_titles_rec
 
 /// Comparer for `comp_stats_update_season_rating_record`: side by side over the two tables (the sorts rewrite them),
 /// the sort bytes, the rating record and the sort context.
-pub(crate) unsafe extern "thiscall" fn compare_comp_stats_update_season_rating_record(stats: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_COMP_STATS_UPDATE_SEASON_RATING_RECORD);
+pub(crate) unsafe extern "thiscall" fn compare_comp_stats_update_season_rating_record(stats: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_COMP_STATS_UPDATE_SEASON_RATING_RECORD as u32);
     let regions = [
-        (read_usize(stats + comp_stats_obj::CLUBS), read_u32(stats + comp_stats_obj::CLUB_COUNT) as usize * comp_stats_obj::CLUB_ENTRY_SIZE),
-        (read_usize(stats + comp_stats_obj::PLAYERS), read_u32(stats + comp_stats_obj::PLAYER_COUNT) as usize * comp_stats_obj::PLAYER_ENTRY_SIZE),
+        (read_usize(stats + comp_stats_obj::CLUBS), read_u32(stats + comp_stats_obj::CLUB_COUNT) as u32 * comp_stats_obj::CLUB_ENTRY_SIZE),
+        (read_usize(stats + comp_stats_obj::PLAYERS), read_u32(stats + comp_stats_obj::PLAYER_COUNT) as u32 * comp_stats_obj::PLAYER_ENTRY_SIZE),
         (stats + comp_stats_obj::CLUB_SORT, 1),
         (stats + comp_stats_obj::PLAYER_SORT, 1),
         (stats + comp_stats_obj::SEASON_RATING, 0x23),
@@ -5787,20 +5787,20 @@ pub(crate) unsafe extern "thiscall" fn compare_comp_stats_update_season_rating_r
 }
 
 /// Comparer for `comp_season_records_clear`: side by side over the 0x269 bytes of the records and the return.
-pub(crate) unsafe extern "C" fn compare_comp_season_records_clear(records: usize) -> u32 {
-    let o = original_fn::<unsafe extern "C" fn(usize) -> u32>(IDX_COMP_SEASON_RECORDS_CLEAR);
+pub(crate) unsafe extern "C" fn compare_comp_season_records_clear(records: u32) -> u32 {
+    let o = original_fn::<unsafe extern "C" fn(u32) -> u32>(IDX_COMP_SEASON_RECORDS_CLEAR as u32);
     if records == 0 {
         return o(records);
     }
-    let (ro, rr, equal, mo, mr) = crate::comparison::side_by_side(&[(records, comp_stats_obj::SEASON_RECORDS_SIZE)], || o(records),
+    let (ro, rr, equal, mo, mr) = crate::comparison::side_by_side(&[(records as usize as u32, comp_stats_obj::SEASON_RECORDS_SIZE as usize as u32)], || o(records),
         || comp_season_records_clear(records));
     SCOREBOARD.record(equal && ro == rr, || format!("comp_season_records_clear({:#x}): differences in {:?}", records, first_differences(&mo, &mr)));
     ro
 }
 
 /// Comparer for `comp_stats_get_player_position_group`: the group, side by side (the routine only reads).
-pub(crate) unsafe extern "C" fn compare_comp_stats_get_player_position_group(sheet: usize) -> u16 {
-    let r = original_fn::<unsafe extern "C" fn(usize) -> u16>(IDX_COMP_STATS_GET_PLAYER_POSITION_GROUP)(sheet);
+pub(crate) unsafe extern "C" fn compare_comp_stats_get_player_position_group(sheet: u32) -> u16 {
+    let r = original_fn::<unsafe extern "C" fn(u32) -> u16>(IDX_COMP_STATS_GET_PLAYER_POSITION_GROUP as u32)(sheet);
     let n = comp_stats_get_player_position_group(sheet);
     SCOREBOARD.record(r == n, || format!("comp_stats_get_player_position_group({:#x}) original={:#x} rust={:#x}", sheet, r, n));
     r
@@ -5822,12 +5822,12 @@ pub(crate) unsafe extern "C" fn compare_comp_stats_get_player_position_group(she
 /// the most goals in a match (holder, club, year); 17 assists, 18 the average rating ("%4.2f", the games), 19 man of
 /// the match, 20 the cards; 21 and 22 the youngest and oldest (the age in years at the match). Returns 1.
 /// Original: `comp_stats_format_record_text` (0x4a5690, comp_screens.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn comp_stats_format_record_text(stats: usize, rec: usize, kind: u32, text: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn comp_stats_format_record_text(stats: u32, rec: u32, kind: u32, text: u32) -> u32 {
     if text == 0 {
         show_error_at(COMP_STATS_SOURCE_FILE, 0xf47);
         return 0;
     }
-    exe::text_clear((text) as usize as *mut usize);
+    exe::text_clear((text) as u32 as *mut u32);
     exe::text_set_string(text, 0x98ba0c as *const u8);
     if rec == 0 {
         show_error_at(COMP_STATS_SOURCE_FILE, 0xf53);
@@ -5838,7 +5838,7 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_format_record_text(stats: usiz
         show_error_at(COMP_STATS_SOURCE_FILE, 0x136d);
         return 0;
     }
-    let f: RecordSprintf = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    let f: RecordSprintf = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     match kind {
         1 => {
             let wins = read_i8(rec);
@@ -5893,7 +5893,7 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_format_record_text(stats: usiz
                     f(out.as_mut_ptr(), 0x99d55c, gender, gender, average, name.as_ptr());
                 }
             } else {
-                let crt: unsafe extern "C" fn(*mut u8, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+                let crt: unsafe extern "C" fn(*mut u8, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
                 crt(out.as_mut_ptr(), 0x991944, 0x98ba0c);
             }
             exe::text_set_string(text, out.as_ptr());
@@ -5960,8 +5960,8 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_format_record_text(stats: usiz
 }
 
 /// Comparer for `comp_stats_format_record_text`: the text, side by side (`compare_text_writer`).
-pub(crate) unsafe extern "thiscall" fn compare_comp_stats_format_record_text(stats: usize, rec: usize, kind: u32, text: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize) -> u32>(IDX_COMP_STATS_FORMAT_RECORD_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_comp_stats_format_record_text(stats: u32, rec: u32, kind: u32, text: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32) -> u32>(IDX_COMP_STATS_FORMAT_RECORD_TEXT as u32);
     let k = kind as u8 as i8;
     if text == 0 || rec == 0 || !(1..=22).contains(&k) {
         return o(stats, rec, kind, text);
@@ -5982,7 +5982,7 @@ pub(crate) unsafe extern "thiscall" fn compare_comp_stats_format_record_text(sta
 /// through `write_date_span_record_to_news` and the holders through `write_staff_name_ref_to_news` (each moves the
 /// slot on); the average rating as `_ftol`(rating × 100). Returns 1.
 /// Original: `comp_stats_write_record_to_news` (0x4ad9c0, comp_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn comp_stats_write_record_to_news(first: u32, rec: usize, kind: u32, news: usize) -> u32 {
+pub(crate) unsafe extern "C" fn comp_stats_write_record_to_news(first: u32, rec: u32, kind: u32, news: u32) -> u32 {
     if rec == 0 {
         show_error_box(COMP_STATS_CPP, 0x1ab7);
         return 0;
@@ -6000,20 +6000,20 @@ pub(crate) unsafe extern "C" fn comp_stats_write_record_to_news(first: u32, rec:
         exe::newsitem_set_slot(news, s as i8, v);
     };
     put(&mut slot, kind as i32 as u32);
-    let b = |o: usize| read_i8(rec + o) as i32 as u32;
-    let sw = |o: usize| read_i16(rec + o) as i32 as u32;
-    let zw = |o: usize| read_u16(rec + o) as u32;
-    let d = |o: usize| read_u32(rec + o);
-    let span: NewsDateSpanWriter = core::mem::transmute(FN_WRITE_DATE_SPAN_RECORD_TO_NEWS);
-    let matched = |slot: &mut u8, o: usize| { exe::write_match_record_to_news(rec + o, news, slot as *mut u8); };
-    let named = |slot: &mut u8, o: usize| exe::write_staff_name_ref_to_news(rec + o, news, slot as *mut u8);
+    let b = |o: u32| read_i8(rec + o) as i32 as u32;
+    let sw = |o: u32| read_i16(rec + o) as i32 as u32;
+    let zw = |o: u32| read_u16(rec + o) as u32;
+    let d = |o: u32| read_u32(rec + o);
+    let span: NewsDateSpanWriter = core::mem::transmute(FN_WRITE_DATE_SPAN_RECORD_TO_NEWS as usize);
+    let matched = |slot: &mut u8, o: u32| { exe::write_match_record_to_news(rec + o, news, slot as *mut u8); };
+    let named = |slot: &mut u8, o: u32| exe::write_staff_name_ref_to_news(rec + o, news, slot as *mut u8);
     match kind {
         1 => {
             put(&mut slot, b(0));
             put(&mut slot, d(1));
         }
         2 | 3 | 4 => {
-            let o = [5usize, 0xd, 0x15][(kind - 2) as usize];
+            let o = [5u32, 0xd, 0x15][(kind - 2) as u32 as usize];
             put(&mut slot, sw(o));
             put(&mut slot, d(o + 2));
             put(&mut slot, zw(o + 6));
@@ -6040,12 +6040,12 @@ pub(crate) unsafe extern "C" fn comp_stats_write_record_to_news(first: u32, rec:
         9 => matched(&mut slot, 0x75),
         10 => matched(&mut slot, 0x94),
         11..=14 => {
-            let o = [0xb3usize, 0xcb, 0xe3, 0xfb][(kind - 11) as usize];
+            let o = [0xb3u32, 0xcb, 0xe3, 0xfb][(kind - 11) as u32 as usize];
             span(rec + o, news, &mut slot);
             put(&mut slot, d(o + comp_records::RUN_CLUB));
         }
         15 | 17 | 19 => {
-            let o = match kind { 15 => 0x113usize, 17 => 0x16a, _ => 0x1ac };
+            let o = match kind { 15 => 0x113u32, 17 => 0x16a, _ => 0x1ac };
             put(&mut slot, b(o));
             named(&mut slot, o + 1);
             put(&mut slot, d(o + comp_records::TALLY_CLUB));
@@ -6072,7 +6072,7 @@ pub(crate) unsafe extern "C" fn comp_stats_write_record_to_news(first: u32, rec:
             put(&mut slot, zw(0x1e9));
         }
         21 | 22 => {
-            let o = if kind == 21 { 0x1ebusize } else { 0x22a };
+            let o = if kind == 21 { 0x1ebu32 } else { 0x22a };
             put(&mut slot, sw(o));
             put(&mut slot, zw(o + 2));
             named(&mut slot, o + 8);
@@ -6087,12 +6087,12 @@ pub(crate) unsafe extern "C" fn comp_stats_write_record_to_news(first: u32, rec:
 }
 
 /// Comparer for `comp_stats_write_record_to_news`: side by side over the news item (0xdf bytes) and the return.
-pub(crate) unsafe extern "C" fn compare_comp_stats_write_record_to_news(first: u32, rec: usize, kind: u32, news: usize) -> u32 {
-    let o = original_fn::<unsafe extern "C" fn(u32, usize, u32, usize) -> u32>(IDX_COMP_STATS_WRITE_RECORD_TO_NEWS);
+pub(crate) unsafe extern "C" fn compare_comp_stats_write_record_to_news(first: u32, rec: u32, kind: u32, news: u32) -> u32 {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32, u32, u32) -> u32>(IDX_COMP_STATS_WRITE_RECORD_TO_NEWS as u32);
     if rec == 0 || news == 0 || !(1..=22).contains(&(kind as u8 as i8)) {
         return o(first, rec, kind, news);
     }
-    let (ro, rr, equal, mo, mr) = crate::comparison::side_by_side(&[(news, NEWS_NEWS_ITEM_SIZE)], || o(first, rec, kind, news),
+    let (ro, rr, equal, mo, mr) = crate::comparison::side_by_side(&[(news as usize as u32, NEWS_NEWS_ITEM_SIZE as usize as u32)], || o(first, rec, kind, news),
         || comp_stats_write_record_to_news(first, rec, kind, news));
     SCOREBOARD.record(equal && ro == rr, || format!("comp_stats_write_record_to_news(kind {}): differences in {:?}", kind as u8 as i8, first_differences(&mo, &mr)));
     ro
@@ -6100,7 +6100,7 @@ pub(crate) unsafe extern "C" fn compare_comp_stats_write_record_to_news(first: u
 
 /// One write of `Comp_Stats::save`: `n` records of `size` bytes from `at`; short: the comp_stats.CPP box at `line`,
 /// `game_fatal_cleanup` and `exit(-1)` (`comp_stats_fatal`).
-pub(crate) unsafe fn comp_stats_write(at: usize, size: u32, n: u32, file: usize, line: u32) {
+pub(crate) unsafe fn comp_stats_write(at: u32, size: u32, n: u32, file: u32, line: u32) {
     if exe::crt_fwrite(at, size, n, file) != n {
         comp_stats_fatal(line);
     }
@@ -6108,7 +6108,7 @@ pub(crate) unsafe fn comp_stats_write(at: usize, size: u32, n: u32, file: usize,
 
 /// One read of `Comp_Stats::load`: `n` records of `size` bytes into `at`; short: the comp_stats.CPP box at `line`,
 /// `game_fatal_cleanup` and `exit(-1)` (`comp_stats_fatal`).
-pub(crate) unsafe fn comp_stats_read(at: usize, size: u32, n: u32, file: usize, line: u32) {
+pub(crate) unsafe fn comp_stats_read(at: u32, size: u32, n: u32, file: u32, line: u32) {
     if exe::crt_fread(at, size, n, file) != n {
         comp_stats_fatal(line);
     }
@@ -6116,7 +6116,7 @@ pub(crate) unsafe fn comp_stats_read(at: usize, size: u32, n: u32, file: usize, 
 
 /// A table allocation of `Comp_Stats::load`: `crt_malloc`; failing, the comp_stats.CPP box at `line` and the game
 /// stops.
-pub(crate) unsafe fn comp_stats_table(size: u32, line: u32) -> usize {
+pub(crate) unsafe fn comp_stats_table(size: u32, line: u32) -> u32 {
     let block = exe::crt_malloc(size);
     if block == 0 {
         comp_stats_fatal(line);
@@ -6126,24 +6126,24 @@ pub(crate) unsafe fn comp_stats_table(size: u32, line: u32) -> usize {
 
 /// The regions the two entry finders may rewrite: a table (it may be re-sorted by id), its sort byte and the sort
 /// context.
-pub(crate) unsafe fn comp_stats_find_regions(stats: usize, players: bool) -> [(usize, usize); 3] {
+pub(crate) unsafe fn comp_stats_find_regions(stats: u32, players: bool) -> [(u32, u32); 3] {
     if players {
-        [(read_usize(stats + comp_stats_obj::PLAYERS), read_u32(stats + comp_stats_obj::PLAYER_COUNT) as usize * comp_stats_obj::PLAYER_ENTRY_SIZE),
+        [(read_usize(stats + comp_stats_obj::PLAYERS), read_u32(stats + comp_stats_obj::PLAYER_COUNT) as u32 * comp_stats_obj::PLAYER_ENTRY_SIZE),
          (stats + comp_stats_obj::PLAYER_SORT, 1), (G_COMP_STATS_SORT_CONTEXT, 4)]
     } else {
-        [(read_usize(stats + comp_stats_obj::CLUBS), read_u32(stats + comp_stats_obj::CLUB_COUNT) as usize * comp_stats_obj::CLUB_ENTRY_SIZE),
+        [(read_usize(stats + comp_stats_obj::CLUBS), read_u32(stats + comp_stats_obj::CLUB_COUNT) as u32 * comp_stats_obj::CLUB_ENTRY_SIZE),
          (stats + comp_stats_obj::CLUB_SORT, 1), (G_COMP_STATS_SORT_CONTEXT, 4)]
     }
 }
 
 /// `Comp_Stats::find_player_entry` (0x4a4a30, thiscall(stats, player), ret 4), through its address.
-pub(crate) unsafe fn comp_stats_player_entry_of(stats: usize, player: usize) -> usize {
+pub(crate) unsafe fn comp_stats_player_entry_of(stats: u32, player: u32) -> u32 {
     exe::comp_stats_find_player_entry(stats, player)
 }
 
 /// Copies one club entry (0x76 bytes) as the original does it, field by field: the id, the two match counts, the
 /// home attendance, the three 5-byte arrays at +0xa, the four runs (`run_record_assign`) and the bytes +0x69..+0x75.
-pub(crate) unsafe fn comp_stats_copy_club_entry(dst: usize, src: usize) {
+pub(crate) unsafe fn comp_stats_copy_club_entry(dst: u32, src: u32) {
     write_u32(dst, read_u32(src));
     write_u8(dst + 4, read_u8(src + 4));
     write_u8(dst + 5, read_u8(src + 5));
@@ -6160,10 +6160,10 @@ pub(crate) unsafe fn comp_stats_copy_club_entry(dst: usize, src: usize) {
 }
 
 /// The regions a sorted table may rewrite: both tables (the sorts), both sort bytes and the context.
-pub(crate) unsafe fn comp_stats_sorted_table_regions(stats: usize) -> [(usize, usize); 5] {
+pub(crate) unsafe fn comp_stats_sorted_table_regions(stats: u32) -> [(u32, u32); 5] {
     [
-        (read_usize(stats + comp_stats_obj::CLUBS), read_u32(stats + comp_stats_obj::CLUB_COUNT) as usize * comp_stats_obj::CLUB_ENTRY_SIZE),
-        (read_usize(stats + comp_stats_obj::PLAYERS), read_u32(stats + comp_stats_obj::PLAYER_COUNT) as usize * comp_stats_obj::PLAYER_ENTRY_SIZE),
+        (read_usize(stats + comp_stats_obj::CLUBS), read_u32(stats + comp_stats_obj::CLUB_COUNT) as u32 * comp_stats_obj::CLUB_ENTRY_SIZE),
+        (read_usize(stats + comp_stats_obj::PLAYERS), read_u32(stats + comp_stats_obj::PLAYER_COUNT) as u32 * comp_stats_obj::PLAYER_ENTRY_SIZE),
         (stats + comp_stats_obj::CLUB_SORT, 1),
         (stats + comp_stats_obj::PLAYER_SORT, 1),
         (G_COMP_STATS_SORT_CONTEXT, 4),
@@ -6171,9 +6171,9 @@ pub(crate) unsafe fn comp_stats_sorted_table_regions(stats: usize) -> [(usize, u
 }
 
 /// The two blocks (and counts) of a sorted table side by side: equal counts and bytes; the copy's block is freed.
-pub(crate) unsafe fn comp_stats_sorted_blocks_equal(ro: usize, rr: usize, in_the: i32, nr: i32, size: usize) -> bool {
+pub(crate) unsafe fn comp_stats_sorted_blocks_equal(ro: u32, rr: u32, in_the: i32, nr: i32, size: u32) -> bool {
     let equal = in_the == nr && (ro == 0) == (rr == 0)
-        && (ro == 0 || core::slice::from_raw_parts(ro as *const u8, in_the as usize * size) == core::slice::from_raw_parts(rr as *const u8, nr as usize * size));
+        && (ro == 0 || core::slice::from_raw_parts(ro as *const u8, (in_the as u32 * size) as usize) == core::slice::from_raw_parts(rr as *const u8, (nr as u32 * size) as usize));
     if rr != 0 {
         exe::crt_free(rr);
     }
@@ -6187,18 +6187,18 @@ pub(crate) fn comp_stats_c3(a: f64, b: f64) -> bool {
 
 /// `comp_season_records_construct` (0x49f160, thiscall, ret 0): the constructors of the sub-records of a season
 /// record block (dates, runs, holders); writes only inside the block.
-pub(crate) unsafe fn comp_season_records_construct(records: usize) {
+pub(crate) unsafe fn comp_season_records_construct(records: u32) {
     exe::new_comp_season_records(records);
 }
 
 /// `langlib_sprintf` (0x66f4e0, cdecl): the format translated to the game's language, then printed.
 pub(crate) unsafe fn comp_lang_format() -> CompFormatFn {
-    core::mem::transmute(FN_LANGLIB_SPRINTF)
+    core::mem::transmute(FN_LANGLIB_SPRINTF as usize)
 }
 
 /// `crt_sprintf` (0x944c9f, cdecl).
 pub(crate) unsafe fn comp_crt_format() -> CompFormatFn {
-    core::mem::transmute(FN_CRT_SPRINTF)
+    core::mem::transmute(FN_CRT_SPRINTF as usize)
 }
 
 /// The comp_screens.cpp "Error" box at a line ("v<version> comp_screens.cpp <line>"), the left button let go.
@@ -6209,8 +6209,8 @@ pub(crate) unsafe fn comp_screens_error_box(line: u32) {
 /// `ScreenManager::add_text_item` (0x803fd0, thiscall, ret 0x2c): x1, y1, x2, y2, the font, the flags, the style,
 /// the colour, the text, the id and the value (an item of kind 1 in the current slot's Display); returns eax.
 pub(crate) unsafe fn comp_text_item(f: [u32; 11]) -> u32 {
-    type TextItem = unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32;
-    let g: TextItem = core::mem::transmute(FN_SCREENMANAGER_ADD_TEXT_ITEM);
+    type TextItem = unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32;
+    let g: TextItem = core::mem::transmute(FN_SCREENMANAGER_ADD_TEXT_ITEM as usize);
     g(G_SCREEN_MANAGER, f[0], f[1], f[2], f[3], f[4], f[5], f[6], f[7], f[8], f[9], f[10])
 }
 
@@ -6240,13 +6240,13 @@ pub(crate) unsafe fn comp_free_block_param(k: u32) {
 }
 
 /// The 54 parameters of the competition screen as `comp_screens_open_comp_fixtures` leaves them.
-pub(crate) fn comp_screen_planned_params(object: usize, day: u32, year: u32, mode: u32) -> [usize; 0x36] {
-    let mut p = [0usize; 0x36];
-    let (day, year) = ((day & 0xffff) as usize, (year & 0xffff) as usize);
+pub(crate) fn comp_screen_planned_params(object: u32, day: u32, year: u32, mode: u32) -> [u32; 0x36] {
+    let mut p = [0u32; 0x36];
+    let (day, year) = ((day & 0xffff) as u32, (year & 0xffff) as u32);
     p[0] = object;
     p[1] = if mode != 0 { 2 } else { 3 };
-    p[2] = -2isize as usize;
-    p[3] = -2isize as usize;
+    p[2] = -2i32 as u32;
+    p[3] = -2i32 as u32;
     if mode != 0 {
         p[8] = day;
         p[9] = year;
@@ -6256,9 +6256,9 @@ pub(crate) fn comp_screen_planned_params(object: usize, day: u32, year: u32, mod
     }
     p[0x23] = 3;
     p[0x1e] = 0x11;
-    p[0x2a] = usize::MAX;
+    p[0x2a] = u32::MAX;
     p[0x2d] = 1;
-    p[0x32] = usize::MAX;
+    p[0x32] = u32::MAX;
     p
 }
 
@@ -6278,10 +6278,10 @@ pub(crate) fn comp_screen_planned_params(object: usize, day: u32, year: u32, mod
 /// yellow underline (flags 0xc400); then each fixture's row (`comp_screens_add_fixture_row`, id 0xf). The scroll row
 /// comes back from parameter 0xf and the area goes to parameter 0x10.
 /// Original: part of `comp_screens_draw_comp_screen` (0x48fcd0, comp_screens.cpp).
-pub(crate) unsafe fn comp_screen_results_tab(comp: usize, top: i32, bottom: i32) {
+pub(crate) unsafe fn comp_screen_results_tab(comp: u32, top: i32, bottom: i32) {
     let comp = League(comp);
     let mut local_list = [0u8; 0xe];
-    exe::new_llist(local_list.as_mut_ptr() as usize);
+    exe::new_llist(local_list.as_mut_ptr() as u32);
     let mut day = get_screen_param(8) as u32;
     let mut year = get_screen_param(9) as u32;
     let mut prev_year = get_screen_param(0xb) as u32;
@@ -6302,36 +6302,36 @@ pub(crate) unsafe fn comp_screen_results_tab(comp: usize, top: i32, bottom: i32)
         } else {
             exe::comp_util_sort_fixture_list(list);
         }
-        set_screen_param(8, (day & 0xffff) as usize);
-        set_screen_param(9, (year & 0xffff) as usize);
+        set_screen_param(8, (day & 0xffff) as u32);
+        set_screen_param(9, (year & 0xffff) as u32);
     }
     if year as u16 == 1 {
         covered!("tel22_1 results no matches");
         let rows = ((bottom - top - 0x10) / exe::font_get_height(3)) as u8 as u32;
         comp_lang_format()(JOB_TEXT, 0x99c02c); // "No matches have been played."
         tel26_text_area([0x6e, top as u32, 0x30c, bottom as u32, 2, 0, rows, 3, job_colour(JOB_COLOUR_3184), JOB_TEXT as u32, 0]);
-        exe::drop_llist(local_list.as_mut_ptr() as usize);
+        exe::drop_llist(local_list.as_mut_ptr() as u32);
         return;
     }
     let (mut date, mut out, mut other) = ([0u8; 8], [0u8; 8], [0u8; 8]);
     if prev_year as u16 == 0 {
-        let (d, y) = comp_screen_neighbour_day(day, year, 0, comp_id, local_list.as_mut_ptr() as usize, &mut date, &mut out, &mut other);
+        let (d, y) = comp_screen_neighbour_day(day, year, 0, comp_id, local_list.as_mut_ptr() as u32, &mut date, &mut out, &mut other);
         prev_year = y;
-        set_screen_param(0xa, (d & 0xffff) as usize);
-        set_screen_param(0xb, (prev_year & 0xffff) as usize);
+        set_screen_param(0xa, (d & 0xffff) as u32);
+        set_screen_param(0xb, (prev_year & 0xffff) as u32);
     }
     if next_year as u16 == 0 {
         // the next day's temporaries swap: the moved date in the third buffer, the assigned one in the second
-        let (d, y) = comp_screen_neighbour_day(day, year, 1, comp_id, local_list.as_mut_ptr() as usize, &mut date, &mut other, &mut out);
+        let (d, y) = comp_screen_neighbour_day(day, year, 1, comp_id, local_list.as_mut_ptr() as u32, &mut date, &mut other, &mut out);
         next_year = y;
-        set_screen_param(0xc, (d & 0xffff) as usize);
-        set_screen_param(0xd, (next_year & 0xffff) as usize);
+        set_screen_param(0xc, (d & 0xffff) as u32);
+        set_screen_param(0xd, (next_year & 0xffff) as u32);
     }
     let arrows = comp_add_area([0x6e, top as u32, 0x168, (top + 0x14) as u32, 2, 0, 1, 0, 1, 0, u32::MAX]);
     let mut word = [0u8; 0x200];
     let (grey, pale) = (job_colour(JOB_COLOUR_317E), job_colour(JOB_COLOUR_3184));
-    for (column, fmt, other_year, id) in [(0u32, 0x988090usize, prev_year, 0xcu32), (1, 0x988088, next_year, 0xd)] {
-        comp_lang_format()(word.as_mut_ptr() as usize, 0x988078); // "Date"
+    for (column, fmt, other_year, id) in [(0u32, 0x988090u32, prev_year, 0xcu32), (1, 0x988088, next_year, 0xd)] {
+        comp_lang_format()(word.as_mut_ptr() as u32, 0x988078); // "Date"
         comp_crt_format()(JOB_TEXT, fmt, word.as_ptr()); // "<< %s" / "%s >>"
         if other_year as u16 > 1 {
             tel26_area_button([arrows, column, 0, 0x30, grey, 0xc, 1, pale, JOB_TEXT as u32, id, 0]);
@@ -6342,11 +6342,11 @@ pub(crate) unsafe fn comp_screen_results_tab(comp: usize, top: i32, bottom: i32)
     let top = top + 0x19;
     write_u32(COMP_SCREEN_DATE_BUTTONS_FLAG, 1);
     if year as u16 == read_u16(G_CURRENT_DATE_YEAR) {
-        exe::new_date(date.as_mut_ptr() as usize, day, year);
-        exe::date_get_long_date_string_no_year(date.as_mut_ptr() as usize, JOB_TEXT, 0x7d0, 0xff);
+        exe::new_date(date.as_mut_ptr() as u32, day, year);
+        exe::date_get_long_date_string_no_year(date.as_mut_ptr() as u32, JOB_TEXT, 0x7d0, 0xff);
     } else {
-        exe::new_date(out.as_mut_ptr() as usize, day, year);
-        exe::date_get_long_date_string(out.as_mut_ptr() as usize, JOB_TEXT, 0x7d0, 0xff);
+        exe::new_date(out.as_mut_ptr() as u32, day, year);
+        exe::date_get_long_date_string(out.as_mut_ptr() as u32, JOB_TEXT, 0x7d0, 0xff);
     }
     comp_text_item([0x6e, top as u32, 0x30c, (top + 0x23) as u32, 2, 0, 0xc, 3, job_colour(G_GUI_COLOUR_YELLOW), JOB_TEXT as u32, 1]);
     let top = top + 0x28;
@@ -6355,7 +6355,7 @@ pub(crate) unsafe fn comp_screen_results_tab(comp: usize, top: i32, bottom: i32)
     let area = comp_add_area([0x6e, top as u32, 0x30c, bottom as u32, 9, COMP_SCREEN_RESULTS_WEIGHTS.as_ptr() as u32, rows, 0, 2, 0, u32::MAX]);
     let mut row: i32 = 0;
     write_u32(list + llist::CURSOR, read_u32(list + llist::HEAD));
-    let mut prev = 0usize;
+    let mut prev = 0u32;
     let mut fx = exe::llist_get_next(list);
     while fx != 0 {
         let code = read_i16(fx + COMP_SCREEN_FIXTURE_STAGE_CODE);
@@ -6368,7 +6368,7 @@ pub(crate) unsafe fn comp_screen_results_tab(comp: usize, top: i32, bottom: i32)
                 row += 1;
             }
             exe::comp_util_format_stage_round_name(code as i32, round as i32, JOB_TEXT, 0x7d0, 0);
-            let x2 = (exe::font_text_width(3usize, JOB_TEXT as *const u8) + 0x73).min(0x2f1); // tel22_1 the round heading's width
+            let x2 = (exe::font_text_width(3u32, JOB_TEXT as *const u8) + 0x73).min(0x2f1); // tel22_1 the round heading's width
             let stage_byte = read_u8(fx + COMP_SCREEN_FIXTURE_STAGE_BYTE) as i8 as i32;
             let stage_index = read_i16(fx + COMP_SCREEN_FIXTURE_STAGE_INDEX) as i32;
             let yellow = job_colour(G_GUI_COLOUR_YELLOW);
@@ -6382,13 +6382,13 @@ pub(crate) unsafe fn comp_screen_results_tab(comp: usize, top: i32, bottom: i32)
             comp_add_item([1, 0x73, 0, x2 as u32, 0, 0, row as u32, 0xc400, yellow, 0, 0, 0, 0, 0, 0, 0, 0, area]);
             row += 1;
         }
-        exe::comp_screens_add_fixture_row(fx, area as usize, &mut row, 0xf);
+        exe::comp_screens_add_fixture_row(fx, area as u32, &mut row, 0xf);
         prev = fx;
         fx = exe::llist_get_next(list);
     }
     comp_set_area_scroll_row(area, get_screen_param(0xf) as u32);
-    set_screen_param(0x10, area as u16 as i16 as isize as usize);
-    exe::drop_llist(local_list.as_mut_ptr() as usize);
+    set_screen_param(0x10, area as u16 as i16 as i32 as u32);
+    exe::drop_llist(local_list.as_mut_ptr() as u32);
 }
 
 /// The Qualifiers tab of the competition screen (tab 5): the clubs of the entrant book with a class (+4 ≠ 0), in two
@@ -6397,9 +6397,9 @@ pub(crate) unsafe fn comp_screen_results_tab(comp: usize, top: i32, bottom: i32)
 /// nation" for 1, "Previous winner" for 2, else empty) in yellow font 0xc; the cells past the last entrant stay empty
 /// (pale grey).
 /// Original: part of `comp_screens_draw_comp_screen` (0x48fcd0, comp_screens.cpp).
-pub(crate) unsafe fn comp_screen_qualifiers_tab(comp: usize, top: i32, bottom: i32) {
+pub(crate) unsafe fn comp_screen_qualifiers_tab(comp: u32, top: i32, bottom: i32) {
     let comp = League(comp);
-    let entry_at = |k: u32| comp.entrant_book() + (k as i16 as isize * 6) as usize;
+    let entry_at = |k: u32| comp.entrant_book() + (k as i16 as i32 * 6) as u32;
     let count = comp.entrant_count();
     let mut classed: i32 = 0;
     for k in 0..count.max(0) as u32 {
@@ -6454,18 +6454,18 @@ pub(crate) unsafe fn comp_screen_qualifiers_tab(comp: usize, top: i32, bottom: i
 
 /// The parameters `comp_screens_close_comp_screen` leaves: those it frees cleared (with the count after each block),
 /// the others as they were.
-pub(crate) unsafe fn comp_screen_close_plan() -> [usize; 0x36] {
-    let mut p = [0usize; 0x36];
+pub(crate) unsafe fn comp_screen_close_plan() -> [u32; 0x36] {
+    let mut p = [0u32; 0x36];
     for (k, v) in p.iter_mut().enumerate() {
         *v = get_screen_param(k as u32);
     }
-    for k in [5usize, 0xe, 0x17] {
-        p[k] = 0;
+    for k in [5u32, 0xe, 0x17] {
+        p[k as usize] = 0;
     }
-    for k in [0x1ausize, 0x24, 0x1f] {
-        if p[k] != 0 {
-            p[k] = 0;
-            p[k + 1] = 0;
+    for k in [0x1au32, 0x24, 0x1f] {
+        if p[k as usize] != 0 {
+            p[k as usize] = 0;
+            p[(k + 1) as usize] = 0;
         }
     }
     p
@@ -6474,8 +6474,8 @@ pub(crate) unsafe fn comp_screen_close_plan() -> [usize; 0x36] {
 /// "The draw will be made on {}<%s - date >." with the long date of `date` (an 8-byte Date): the long date string into
 /// `buf` (0x7d0, 0xff), the weekday's grammatical gender in the game's language, then the sentence into the screens'
 /// text buffer (the weekday asked before the language, as the original).
-pub(crate) unsafe fn league_tab_draw_date_sentence(date: usize, buf: *mut u8) {
-    exe::date_get_long_date_string(date, buf as usize, 0x7d0, 0xff);
+pub(crate) unsafe fn league_tab_draw_date_sentence(date: u32, buf: *mut u8) {
+    exe::date_get_long_date_string(date, buf as u32, 0x7d0, 0xff);
     let weekday = exe::date_get_weekday(date);
     let gender = exe::date_get_weekday_gender(exe::langlib_get_language() as u32, weekday as u32);
     comp_lang_format()(JOB_TEXT, 0x99c2e8, gender as i32, buf);
@@ -6483,7 +6483,7 @@ pub(crate) unsafe fn league_tab_draw_date_sentence(date: usize, buf: *mut u8) {
 
 /// `comp_screens_add_stage_selector(comp, stage, top)` (0x49d380, cdecl): the stage buttons above a tab; returns
 /// nonzero when it added them.
-pub(crate) unsafe fn league_tab_stage_selector(comp: usize, stage: usize, top: i32) -> u32 {
+pub(crate) unsafe fn league_tab_stage_selector(comp: u32, stage: u32, top: i32) -> u32 {
     exe::comp_screens_add_stage_selector(comp, stage, top)
 }
 
@@ -6494,16 +6494,16 @@ pub(crate) unsafe fn league_tab_rows(top: i32, bottom: i32) -> u32 {
 
 /// One row of a small league's fixture list: the date (a button, id 8), the home club (yellow when human), the score
 /// or "view"/"v", the away club, the stadium or city, "-----".
-pub(crate) unsafe fn league_tab_fixture_row(comp: usize, area: u32, line: i32, f: usize) {
+pub(crate) unsafe fn league_tab_fixture_row(comp: u32, area: u32, line: i32, f: u32) {
     let comp = League(comp);
     let f = Fixture(f);
     let pale = job_colour(G_GUI_COLOUR_PALE_GREY);
     let yellow = job_colour(G_GUI_COLOUR_YELLOW);
     let mut date = [0u8; 8];
-    exe::new_date(date.as_mut_ptr() as usize, f.day() as u32, f.year() as u32);
-    exe::date_get_short_date_string(date.as_mut_ptr() as usize, JOB_TEXT, 0x7d0, 0xff);
+    exe::new_date(date.as_mut_ptr() as u32, f.day() as u32, f.year() as u32);
+    exe::date_get_short_date_string(date.as_mut_ptr() as u32, JOB_TEXT, 0x7d0, 0xff);
     tel26_area_button([area, 0, line as u32, 0x30, job_colour(G_GUI_COLOUR_DARK_BLUE), 0xc, 1, pale, JOB_TEXT as u32, 8, f.addr() as u32]);
-    let side = |col: u32, club: usize| {
+    let side = |col: u32, club: u32| {
         comp_crt_format()(JOB_TEXT, 0x987ff0, club + club::SHORT_NAME); // "  %s"
         let colour = if exe::human_manager_is_human_club(club, 0, 1, 0, 0) != 0 { yellow } else { pale };
         tel26_area_button([area, col, line as u32, 2, 0, 1, 2, colour, JOB_TEXT as u32, 0x7d5, club as u32]);
@@ -6525,7 +6525,7 @@ pub(crate) unsafe fn league_tab_fixture_row(comp: usize, area: u32, line: i32, f
         } else {
             tel26_area_text([area, 2, line as u32, 2, 0, 0xc, 2, yellow, JOB_TEXT as u32]);
         }
-    } else if exe::human_manager_is_watching_fixture(read_usize(G_HUMAN_MANAGER), f, 0usize) != 0 {
+    } else if exe::human_manager_is_watching_fixture(read_usize(G_HUMAN_MANAGER), f, 0u32) != 0 {
         comp_lang_format()(JOB_TEXT, 0x9918d4); // "view"
         tel26_area_button([area, 2, line as u32, 2, 0, 0xc, 1, job_colour(JOB_COLOUR_BDE8), JOB_TEXT as u32, 0x7d2, f.addr() as u32]);
     } else {
@@ -6552,7 +6552,7 @@ pub(crate) unsafe fn league_tab_fixture_row(comp: usize, area: u32, line: i32, f
 /// The division (club competitions) or national team (national team competitions) column of a cup team, or an empty
 /// cell: the division's three-letter name as a button (id 0x7d0) when its competition object is loaded, otherwise the
 /// empty string; the nation's three-letter name as a button (id 0x7d5) with its national team; nothing else.
-pub(crate) unsafe fn cup_tab_team_origin(comp: usize, area: u32, col: u32, line: i32, club: usize) {
+pub(crate) unsafe fn cup_tab_team_origin(comp: u32, area: u32, col: u32, line: i32, club: u32) {
     let comp = League(comp);
     let club = Club(club);
     let pale = job_colour(G_GUI_COLOUR_PALE_GREY);
@@ -6560,7 +6560,7 @@ pub(crate) unsafe fn cup_tab_team_origin(comp: usize, area: u32, col: u32, line:
     let sides = comp.club_sides();
     if sides == 1 && club.division().addr() != 0 {
         let division = club.division().addr();
-        if read_usize(read_usize(G_COMP_OBJECT_TABLE) + read_u32(division) as usize * 4) != 0 {
+        if read_usize(read_usize(G_COMP_OBJECT_TABLE) + read_u32(division) as u32 * 4) != 0 {
             tel26_area_button([area, col, line as u32, 0x30, blue, 0xc, 1, pale, (division + competition::THREE_LETTER_NAME) as u32, 0x7d0, division as u32]); // the three-letter name [inference]
         } else {
             tel26_area_text([area, col, line as u32, 0x30, blue, 0xc, 1, pale, 0xad9c64]);
@@ -6575,7 +6575,7 @@ pub(crate) unsafe fn cup_tab_team_origin(comp: usize, area: u32, col: u32, line:
 
 /// The club name of one of the possible teams of a cup side: the last one plain, the others with "or" after it
 /// ("{}<%s - club name>{} or" with the gender byte twice), as a button (id 0x7d5, yellow when human).
-pub(crate) unsafe fn cup_tab_team_name(area: u32, col: u32, line: i32, club: usize, last: bool) {
+pub(crate) unsafe fn cup_tab_team_name(area: u32, col: u32, line: i32, club: u32, last: bool) {
     let club = Club(club);
     if last {
         copy_c_string(JOB_TEXT, club.addr() + club::SHORT_NAME);
@@ -6588,48 +6588,48 @@ pub(crate) unsafe fn cup_tab_team_name(area: u32, col: u32, line: i32, club: usi
 }
 
 /// The cup's team table entry `team` (6-byte entries: +0 the club, +5 the status).
-pub(crate) unsafe fn cup_tab_team_club(cup_: usize, team: i16) -> usize {
-    read_usize((read_usize(cup_ + cup::TEAM_TABLE) as isize + team as isize * 6) as usize)
+pub(crate) unsafe fn cup_tab_team_club(cup_: u32, team: i16) -> u32 {
+    read_usize((read_usize(cup_ + cup::TEAM_TABLE) as i32 + team as i32 * 6) as u32)
 }
 
 /// The status byte of the last tie of round `round` (0x35-byte ties; 3 = decided).
-pub(crate) unsafe fn cup_tab_last_tie_status(cup_: usize, round: i32) -> u8 {
-    let ties = read_i16((read_usize(cup_ + cup::ROUND_TABLE) as isize + round as isize * 0x68 + cup_round::TIES as isize) as usize) as isize;
-    let table = read_usize((read_usize(cup_ + cup::TIE_TABLES) as isize + round as isize * 4) as usize);
-    read_u8((table as isize + ties * 0x35 - 1) as usize)
+pub(crate) unsafe fn cup_tab_last_tie_status(cup_: u32, round: i32) -> u8 {
+    let ties = read_i16((read_usize(cup_ + cup::ROUND_TABLE) as i32 + round as i32 * 0x68 + cup_round::TIES as i32) as u32) as i32;
+    let table = read_usize((read_usize(cup_ + cup::TIE_TABLES) as i32 + round as i32 * 4) as u32);
+    read_u8((table as i32 + ties * 0x35 - 1) as u32)
 }
 
 /// The score row of a played cup tie: columns 1 and 7 the home and away penalties (style 3) or the marks of byte +4/+5
 /// ("w", "ww", or the negated value; style 1), 3 and 5 the result letters (s, p, e, a, w by +4/+5), and 4 the goals:
 /// "x    " ":" "    y" (the extra-time, second-leg or first-leg goals), ":" a button to the match statistics (id
 /// 0x7d3) when the tie's scheduled fixture has them.
-pub(crate) unsafe fn cup_tab_score_row(cup_: usize, area: u32, line: i32, round: i32, k: i32, tie: usize) {
+pub(crate) unsafe fn cup_tab_score_row(cup_: u32, area: u32, line: i32, round: i32, k: i32, tie: u32) {
     let yellow = job_colour(G_GUI_COLOUR_YELLOW);
     let marks = job_colour(JOB_COLOUR_BDE8);
     let (mut away_pens, mut home_pens) = ([0u8; 8], [0u8; 8]);
     let (mut home_letter, mut away_letter) = ([0u8; 8], [0u8; 8]);
     let (mut home_goals, mut away_goals) = ([0u8; 8], [0u8; 8]);
-    let d = |b: &mut [u8; 8], v: i8| { comp_crt_format()(b.as_mut_ptr() as usize, 0x98806c, v as i32); };
+    let d = |b: &mut [u8; 8], v: i8| { comp_crt_format()(b.as_mut_ptr() as u32, 0x98806c, v as i32); };
     let style: u32;
     if read_u8(tie + cup_tie::SECOND_MATCH_HOME_AGGREGATE) != 0xff {
         d(&mut home_pens, read_i8(tie + cup_tie::SECOND_MATCH_AWAY_AGGREGATE));
         d(&mut away_pens, read_i8(tie + cup_tie::SECOND_MATCH_HOME_AGGREGATE));
         style = 3;
     } else {
-        for (b, at) in [(&mut home_pens, 4usize), (&mut away_pens, 5)] {
+        for (b, at) in [(&mut home_pens, 4u32), (&mut away_pens, 5)] {
             let v = read_i8(tie + at);
             match v {
-                1 => { comp_lang_format()(b.as_mut_ptr() as usize, 0x99c370); } // "w"
-                2 => { comp_lang_format()(b.as_mut_ptr() as usize, 0x99c36c); } // "ww"
-                v if v < 0 => { comp_crt_format()(b.as_mut_ptr() as usize, 0x98806c, -(v as i32)); }
+                1 => { comp_lang_format()(b.as_mut_ptr() as u32, 0x99c370); } // "w"
+                2 => { comp_lang_format()(b.as_mut_ptr() as u32, 0x99c36c); } // "ww"
+                v if v < 0 => { comp_crt_format()(b.as_mut_ptr() as u32, 0x98806c, -(v as i32)); }
                 _ => {}
             }
         }
         style = 1;
     }
-    for (b, at) in [(&mut home_letter, 4usize), (&mut away_letter, 5)] {
+    for (b, at) in [(&mut home_letter, 4u32), (&mut away_letter, 5)] {
         let fmt = match read_u8(tie + at) {
-            5 => 0x99c368usize, // "s"
+            5 => 0x99c368u32, // "s"
             4 => 0x99c364, // "p"
             3 => 0x99c360, // "e"
             6 => 0x99c35c, // "a"
@@ -6637,7 +6637,7 @@ pub(crate) unsafe fn cup_tab_score_row(cup_: usize, area: u32, line: i32, round:
             _ => 0,
         };
         if fmt != 0 {
-            comp_lang_format()(b.as_mut_ptr() as usize, fmt);
+            comp_lang_format()(b.as_mut_ptr() as u32, fmt);
         }
     }
     let (h, a) = if read_u8(tie + cup_tie::SECOND_MATCH_HOME_GOALS) == 0xff {
@@ -6684,23 +6684,23 @@ pub(crate) unsafe fn comp_tabs_restore_scroll(area: u32, scroll_param: u32, area
     let scroll = get_screen_param(scroll_param);
     let display = current_human_display();
     if area as i16 != -1 {
-        exe::area_set_scroll_row(display.wrapping_add(4).wrapping_add((area as i16 as isize * 0xbf1) as usize), scroll);
+        exe::area_set_scroll_row(display.wrapping_add(4).wrapping_add((area as i16 as i32 * 0xbf1) as u32), scroll);
     }
-    set_screen_param(area_param, area as i16 as isize as usize);
+    set_screen_param(area_param, area as i16 as i32 as u32);
 }
 
 /// `Comp::are_round_fixtures_known(stage, round)` (0x48d410, thiscall, ret 8) through the exe address.
-pub(crate) unsafe fn fixtures_tab_round_known(comp: usize, stage: i32, round: i32) -> u32 {
+pub(crate) unsafe fn fixtures_tab_round_known(comp: u32, stage: i32, round: i32) -> u32 {
     exe::comp_are_round_fixtures_known(comp, stage, round)
 }
 
 /// `FIXTURE_MANAGER::scan_fixtures` (0x5acee0, thiscall, ret 0x48) as the Fixtures tab asks it: from the date
 /// (`year`, `day`, both moved by the scan) and the slot, forward or not, the competition's matches (every club, round
 /// and stage: −1), at most `count` (−2 all, −1 one), into `list`; returns how many were found (ax).
-pub(crate) unsafe fn fixtures_tab_scan(year: &mut u32, day: &mut u32, slot: &mut u8, forward: u32, comp_id: u32, count: i32, list: usize) -> u16 {
-    type Scan = unsafe extern "thiscall" fn(usize, *mut u32, *mut u32, *mut u8, u32, u32, i32, i32, i32, i32, i32, i32, i32,
-                                            i32, usize, u32, i32, i32, u32) -> u32;
-    let f: Scan = core::mem::transmute(FN_FIXTURE_MANAGER_SCAN_FIXTURES);
+pub(crate) unsafe fn fixtures_tab_scan(year: &mut u32, day: &mut u32, slot: &mut u8, forward: u32, comp_id: u32, count: i32, list: u32) -> u16 {
+    type Scan = unsafe extern "thiscall" fn(u32, *mut u32, *mut u32, *mut u8, u32, u32, i32, i32, i32, i32, i32, i32, i32,
+                                            i32, u32, u32, i32, i32, u32) -> u32;
+    let f: Scan = core::mem::transmute(FN_FIXTURE_MANAGER_SCAN_FIXTURES as usize);
     f(read_usize(G_FIXTURE_MANAGER), year, day, slot, forward, comp_id, -1, -1, -1, -1, -1, -1, -1, count, list, 0, -2, -1, 1) as u16
 }
 
@@ -6708,23 +6708,23 @@ pub(crate) unsafe fn fixtures_tab_scan(year: &mut u32, day: &mut u32, slot: &mut
 /// (`forward` 1, slot 0) (`Date::sub_days`/`add_days` and `Date::operator=`), then the first match from there
 /// (`fixtures_tab_scan`, one, into the local list `scratch`); none found leaves the year 1 (no button). The day and
 /// year go to parameters `param` and `param + 1` (their words).
-pub(crate) unsafe fn fixtures_tab_neighbour_date(day: u32, year: u32, forward: u32, comp_id: u32, scratch: usize, param: u32) -> u32 {
+pub(crate) unsafe fn fixtures_tab_neighbour_date(day: u32, year: u32, forward: u32, comp_id: u32, scratch: u32, param: u32) -> u32 {
     let (mut d, mut t, mut t2) = ([0u8; 8], [0u8; 8], [0u8; 8]);
-    let dp = d.as_mut_ptr() as usize;
+    let dp = d.as_mut_ptr() as u32;
     exe::new_date(dp, day, year);
     let r = if forward != 0 {
-        exe::date_add_days(dp, t.as_mut_ptr() as usize, 1)
+        exe::date_add_days(dp, t.as_mut_ptr() as u32, 1)
     } else {
-        exe::date_sub_days(dp, t.as_mut_ptr() as usize, 1)
+        exe::date_sub_days(dp, t.as_mut_ptr() as u32, 1)
     };
-    exe::date_operator_3d(dp, t2.as_mut_ptr() as usize, r);
+    exe::date_operator_3d(dp, t2.as_mut_ptr() as u32, r);
     let (mut n_day, mut n_year) = (read_u32(dp), read_u32(dp + 2));
     let mut slot: u8 = if forward != 0 { 0 } else { 2 };
     if fixtures_tab_scan(&mut n_year, &mut n_day, &mut slot, forward, comp_id, -1, scratch) == 0 {
         n_year = 1;
     }
-    set_screen_param(param, (n_day & 0xffff) as usize);
-    set_screen_param(param + 1, (n_year & 0xffff) as usize);
+    set_screen_param(param, (n_day & 0xffff) as u32);
+    set_screen_param(param + 1, (n_year & 0xffff) as u32);
     n_year
 }
 
@@ -6758,8 +6758,8 @@ pub(crate) unsafe fn comp_click_keep_scroll(row: u32, area: u32) {
 }
 
 /// A competition screen routine called through its exe address (the hook routes it): cdecl(widget) -> eax.
-pub(crate) unsafe fn comp_click_call(address: usize, widget: u32) -> i32 {
-    let f: unsafe extern "C" fn(u32) -> i32 = core::mem::transmute(address);
+pub(crate) unsafe fn comp_click_call(address: u32, widget: u32) -> i32 {
+    let f: unsafe extern "C" fn(u32) -> i32 = core::mem::transmute(address as usize);
     f(widget)
 }
 
@@ -6780,11 +6780,11 @@ pub(crate) unsafe fn comp_click_pick_round(stage: i32, round: i32, results: bool
     if results {
         set_screen_param(1, 1);
     }
-    if stage as usize == get_screen_param(2) && round as usize == get_screen_param(3) {
+    if stage as u32 == get_screen_param(2) && round as u32 == get_screen_param(3) {
         return false;
     }
-    set_screen_param(2, stage as usize);
-    set_screen_param(3, round as usize);
+    set_screen_param(2, stage as u32);
+    set_screen_param(3, round as u32);
     set_screen_param(4, 0);
     if destructor {
         comp_click_delete_list(5);
@@ -6806,7 +6806,7 @@ pub(crate) fn comp_click_split_code(code: i32) -> (i32, i32) {
 /// the printout kind of param 0x2b is written into it (the last argument 1 with `COMP_CLICK_PRINTOUT_SAVE_OPTION`).
 /// A failed write shows "The printout "<file>" could not be saved." ("Unable To Save", "Save Printout", OK only, the
 /// competition's colours) and answers −4; the name is freed either way. `None` when the click goes on.
-pub(crate) unsafe fn comp_click_pending_printout(comp: usize) -> Option<i32> {
+pub(crate) unsafe fn comp_click_pending_printout(comp: u32) -> Option<i32> {
     if read_u32(COMP_CLICK_NETWORK_FLAG) == 0 || read_u32(G_PENDING_COMMAND_CODE) != COMP_CLICK_PRINTOUT_DIALOG {
         return None;
     }
@@ -6825,9 +6825,9 @@ pub(crate) unsafe fn comp_click_pending_printout(comp: usize) -> Option<i32> {
     let (mut c1, mut c2) = (0u32, 0u32);
     exe::database_get_comp_colours(read_usize(comp + 4), &mut c1, &mut c2);
     let (mut heading, mut title) = ([0u8; 0xd0], [0u8; 0xd0]);
-    let message = comp_lang_format()(JOB_TEXT, 0x99082c, file) as u32 as usize; // "The printout "<%s - file>" could not be saved."
-    let h = comp_lang_format()(heading.as_mut_ptr() as usize, 0x99081c) as u32 as usize; // "Unable To Save"
-    let t = comp_lang_format()(title.as_mut_ptr() as usize, 0x99080c) as u32 as usize; // "Save Printout"
+    let message = comp_lang_format()(JOB_TEXT, 0x99082c, file) as u32 as u32; // "The printout "<%s - file>" could not be saved."
+    let h = comp_lang_format()(heading.as_mut_ptr() as u32, 0x99081c) as u32 as u32; // "Unable To Save"
+    let t = comp_lang_format()(title.as_mut_ptr() as u32, 0x99080c) as u32 as u32; // "Save Printout"
     exe::confirm_push(t, h, message, 0, c1, c2, 0);
     exe::crt_operator_delete(file);
     Some(-4)
@@ -6838,23 +6838,23 @@ pub(crate) unsafe fn comp_click_pending_printout(comp: usize) -> Option<i32> {
 /// "Enter File Name" file box opens on the human's printouts folder (`HUMAN_MANAGER::get_folder_path` of the screen
 /// slot's human, kind 4), ".txt", the name buffer `COMP_CLICK_PRINTOUT_FILE_NAME`, the competition's colours and the
 /// dialog code 0x39 (−4).
-pub(crate) unsafe fn comp_click_print_button(comp: usize, w: i16) -> i32 {
+pub(crate) unsafe fn comp_click_print_button(comp: u32, w: i16) -> i32 {
     if comp_click_options() & COMP_CLICK_PRINTOUT_STRAIGHT_AWAY != 0 {
         covered!("tel22_4 printout straight away");
-        comp_click_print(read_usize(comp + 4), tel26_item_value(w) as usize, 0, 1);
+        comp_click_print(read_usize(comp + 4), tel26_item_value(w) as u32, 0, 1);
         return 0;
     }
-    set_screen_param(0x2b, tel26_item_value(w) as usize);
+    set_screen_param(0x2b, tel26_item_value(w) as u32);
     let (mut c1, mut c2) = (0u32, 0u32);
     exe::database_get_comp_colours(read_usize(comp + 4), &mut c1, &mut c2);
-    let folder: unsafe extern "thiscall" fn(usize, usize, u32) -> usize = core::mem::transmute(FN_HUMAN_MANAGER_GET_FOLDER_PATH);
-    let slot = read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize;
-    let human = read_usize((G_SCREEN_RECORDS_MANAGER as isize + slot * 0x300) as usize);
+    let folder: unsafe extern "thiscall" fn(u32, u32, u32) -> u32 = core::mem::transmute(FN_HUMAN_MANAGER_GET_FOLDER_PATH as usize);
+    let slot = read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32;
+    let human = read_usize((G_SCREEN_RECORDS_MANAGER as i32 + slot * 0x300) as u32);
     let dir = folder(read_usize(G_HUMAN_MANAGER), human, 4);
     let (mut heading, mut title) = ([0u8; 0xd0], [0u8; 0xd0]);
-    let h = comp_lang_format()(heading.as_mut_ptr() as usize, 0x9907f4) as u32 as usize; // "Enter File Name"
-    let t = comp_lang_format()(title.as_mut_ptr() as usize, 0x99080c) as u32 as usize; // "Save Printout"
-    exe::open_file_dialog(t, h, 1, dir, 0x990804, COMP_CLICK_PRINTOUT_FILE_NAME, (0) as u32 as usize, (c1) as u32 as usize, (c2) as u32 as usize, COMP_CLICK_PRINTOUT_DIALOG, 0, 0, 0, 0); // ".txt"
+    let h = comp_lang_format()(heading.as_mut_ptr() as u32, 0x9907f4) as u32 as u32; // "Enter File Name"
+    let t = comp_lang_format()(title.as_mut_ptr() as u32, 0x99080c) as u32 as u32; // "Save Printout"
+    exe::open_file_dialog(t, h, 1, dir, 0x990804, COMP_CLICK_PRINTOUT_FILE_NAME, (0) as u32 as u32, (c1) as u32 as u32, (c2) as u32 as u32, COMP_CLICK_PRINTOUT_DIALOG, 0, 0, 0, 0); // ".txt"
     -4
 }
 
@@ -6899,7 +6899,7 @@ pub(crate) unsafe fn comp_click_results_tab(widget: u32) -> Option<i32> {
         return Some(-11);
     }
     if comp_click_action_id(widget) == 0xf {
-        exe::comp_open_league_progress_for_fixture(comp_click_action_data(widget) as usize);
+        exe::comp_open_league_progress_for_fixture(comp_click_action_data(widget) as u32);
         return Some(-4);
     }
     None
@@ -6915,11 +6915,11 @@ pub(crate) unsafe fn comp_click_team_stats_tab(widget: u32) -> Option<i32> {
     if comp_click_action_id(widget) != 0x16 {
         return None;
     }
-    if comp_click_action_data(widget) as usize == get_screen_param(0x23) {
+    if comp_click_action_data(widget) as u32 == get_screen_param(0x23) {
         return None;
     }
     covered!("tel22_4 team stat picked");
-    set_screen_param(0x23, comp_click_action_data(widget) as usize);
+    set_screen_param(0x23, comp_click_action_data(widget) as u32);
     comp_free_block_param(0x24);
     Some(-11)
 }
@@ -6943,17 +6943,17 @@ pub(crate) unsafe fn comp_click_compare(name: &str, widget: u32, pure: bool, ori
 /// The competition screen's pick of a stage and round frees nothing: unchanged, or no list in param 5.
 pub(crate) unsafe fn comp_click_pick_is_pure(code: i32) -> bool {
     let (stage, round) = comp_click_split_code(code);
-    (stage as usize == get_screen_param(2) && round as usize == get_screen_param(3)) || get_screen_param(5) == 0
+    (stage as u32 == get_screen_param(2) && round as u32 == get_screen_param(3)) || get_screen_param(5) == 0
 }
 
 /// The 26 parameters 0..0x19 of the history screen as `comp_screens_open_history_screen` leaves them (`prev` = the
 /// previous screen's 60 params, read before opening, used with `restore`).
-pub(crate) unsafe fn comp_history_planned_params(comp: usize, restore: u32, prev: &[usize; 0x3c]) -> [usize; 0x1a] {
-    let mut p = [0usize; 0x1a];
-    p[0] = read_usize(read_usize(G_COMP_OBJECT_TABLE) + read_u32(comp) as usize * 4);
+pub(crate) unsafe fn comp_history_planned_params(comp: u32, restore: u32, prev: &[u32; 0x3c]) -> [u32; 0x1a] {
+    let mut p = [0u32; 0x1a];
+    p[0] = read_usize(read_usize(G_COMP_OBJECT_TABLE) + read_u32(comp) as u32 * 4);
     p[1] = 1;
-    p[2] = usize::MAX;
-    p[3] = usize::MAX;
+    p[2] = u32::MAX;
+    p[3] = u32::MAX;
     p[6] = 1;
     p[0xb] = 6;
     p[0xe] = 9;
@@ -6961,8 +6961,8 @@ pub(crate) unsafe fn comp_history_planned_params(comp: usize, restore: u32, prev
     p[0x14] = 3;
     p[0x17] = 0xf;
     if restore != 0 {
-        for k in [1usize, 6, 0xb, 0xe, 0x11, 0x14, 0x17] {
-            p[k] = prev[k];
+        for k in [1u32, 6, 0xb, 0xe, 0x11, 0x14, 0x17] {
+            p[k as usize] = prev[k as usize];
         }
     }
     p
@@ -6975,11 +6975,11 @@ pub(crate) unsafe fn comp_history_planned_params(comp: usize, restore: u32, prev
 /// to 0x2ee in font 1, style 2); empty rows fill the visible ones; the scroll row from param 7, the area to param 8.
 /// Kept from the original: with a view other than 1 and 2 the heading is stack garbage there (empty here).
 /// Original: part of `comp_screens_draw_history_screen` (0x498a30, comp_screens.cpp).
-pub(crate) unsafe fn comp_history_records_tab(object: usize, top: i32, bottom: i32) {
+pub(crate) unsafe fn comp_history_records_tab(object: u32, top: i32, bottom: i32) {
     let weights: [u8; 2] = [1, 2];
-    let mut text = [0usize; 2];
+    let mut text = [0u32; 2];
     let t = text.as_mut_ptr();
-    exe::new_text(t, 0usize);
+    exe::new_text(t, 0u32);
     let view = get_screen_param(6) as u8;
     comp_lang_format()(JOB_TEXT, 0x988004); // "View"
     let button = tel26_add_button([0x6e, top as u32, 0xeb, (top + 0x14) as u32, 0x30, job_colour(G_GUI_COLOUR_GREY), 0xc, 1,
@@ -6993,10 +6993,10 @@ pub(crate) unsafe fn comp_history_records_tab(object: usize, top: i32, bottom: i
         exe::comp_stats_get_record_period_label(stats, k, label.as_mut_ptr(), 0xc8);
         comp_crt_format()(JOB_TEXT, 0x98ed14, label.as_ptr()); // " %s"
         if k == view as i8 as i32 as u32 {
-            exe::screenmanager_add_ticked_popup_item(G_SCREEN_MANAGER, popup, (JOB_TEXT) as usize as u32, 3, k);
+            exe::screenmanager_add_ticked_popup_item(G_SCREEN_MANAGER, popup, (JOB_TEXT) as u32 as u32, 3, k);
             tel26_copy_text(heading.as_mut_ptr(), (JOB_TEXT + 1) as *const u8);
         } else {
-            exe::screenmanager_add_menu_item(G_SCREEN_MANAGER, popup, (JOB_TEXT) as usize as u32, 3, k);
+            exe::screenmanager_add_menu_item(G_SCREEN_MANAGER, popup, (JOB_TEXT) as u32 as u32, 3, k);
         }
     }
     let top = top + 0x19;
@@ -7016,7 +7016,7 @@ pub(crate) unsafe fn comp_history_records_tab(object: usize, top: i32, bottom: i
         tel26_area_button([area, 0, row as u32, 2, 0, 1, 2, job_colour(G_GUI_COLOUR_PALE_GREY), JOB_TEXT as u32, 4, kind]);
         exe::comp_stats_get_record_text(stats, view as u32, kind, t);
         tel26_area_text([area, 1, row as u32, 2, 0, 1, 1, 0, 0]);
-        (exe::text_draw_wrapped((t) as *mut usize as usize, area, x + 8, 0x2ee, &mut row, 1, job_colour(G_GUI_COLOUR_YELLOW), 2, 0) as u32);
+        (exe::text_draw_wrapped((t) as *mut u32 as u32, area, x + 8, 0x2ee, &mut row, 1, job_colour(G_GUI_COLOUR_YELLOW), 2, 0) as u32);
         row += 1;
     }
     while row < rows as i32 {
@@ -7025,7 +7025,7 @@ pub(crate) unsafe fn comp_history_records_tab(object: usize, top: i32, bottom: i
         row += 1;
     }
     exe::display_set_area_scroll_row(current_human_display(), area, get_screen_param(7));
-    set_screen_param(8, area as u16 as i16 as isize as usize);
+    set_screen_param(8, area as u16 as i16 as i32 as u32);
     exe::drop_text(t);
 }
 
@@ -7045,12 +7045,12 @@ pub(crate) unsafe fn comp_history_records_tab(object: usize, top: i32, bottom: i
 /// empty yellow cells; the scroll row comes back and the area goes to its param.
 /// Kept from the original: with no type ticked the heading is stack garbage there (empty here); the row count goes
 /// as its byte (the original's dword carries the popup area's high bytes; Display keeps the byte).
-pub(crate) unsafe fn history_list_tab(object: usize, top: i32, bottom: i32, table: u32) {
+pub(crate) unsafe fn history_list_tab(object: u32, top: i32, bottom: i32, table: u32) {
     let object = League(object);
     let view_param = 0xb + 3 * (table - 3);
-    let mut text = [0usize; 2];
+    let mut text = [0u32; 2];
     let t = text.as_mut_ptr();
-    exe::new_text(t, 0usize);
+    exe::new_text(t, 0u32);
     let mut list = get_screen_param(HISTORY_RECORDS_LIST);
     let mut count = get_screen_param(HISTORY_RECORDS_COUNT) as i32;
     let view = get_screen_param(view_param) as u8;
@@ -7068,7 +7068,7 @@ pub(crate) unsafe fn history_list_tab(object: usize, top: i32, bottom: i32, tabl
         }
         let (c31aa, yellow, black) = (job_colour(JOB_COLOUR_31AA), job_colour(G_GUI_COLOUR_YELLOW), job_colour(G_GUI_COLOUR_BLACK));
         if comp_stats_record_shown(stats, kind) {
-            comp_stats_record_title(stats, kind, title.as_mut_ptr() as usize, 0xc8);
+            comp_stats_record_title(stats, kind, title.as_mut_ptr() as u32, 0xc8);
             comp_crt_format()(JOB_TEXT, 0x98ed14, title.as_ptr()); // " %s"
             let ticked = kind as u8 == view;
             let flags = if ticked { 0x2002 } else { 2 };
@@ -7091,9 +7091,9 @@ pub(crate) unsafe fn history_list_tab(object: usize, top: i32, bottom: i32, tabl
         covered!("tel23_1 history records list built");
         list = comp_stats_build_season_records(stats, &mut count);
         set_screen_param(HISTORY_RECORDS_LIST, list);
-        set_screen_param(HISTORY_RECORDS_COUNT, count as usize);
+        set_screen_param(HISTORY_RECORDS_COUNT, count as u32);
     }
-    for k in 0..count.max(0) as usize {
+    for k in 0..count.max(0) as u32 {
         let record = list + k * HISTORY_SEASON_RECORD_SIZE;
         let season = read_u16(record);
         if season == 0 {
@@ -7115,12 +7115,12 @@ pub(crate) unsafe fn history_list_tab(object: usize, top: i32, bottom: i32, tabl
     if area as u16 != 0xffff {
         exe::area_set_scroll_row(display_area_at(current_human_display(), area as i16), scroll);
     }
-    set_screen_param(view_param + 2, area as i16 as isize as usize);
+    set_screen_param(view_param + 2, area as i16 as i32 as u32);
     exe::drop_text(t);
 }
 
 /// `history_screen_open` (0x5f11c0, cdecl): the written history screen of a competition by its English name.
-pub(crate) unsafe fn history_screen_open_by_name(name: usize) {
+pub(crate) unsafe fn history_screen_open_by_name(name: u32) {
     exe::history_screen_open(name)
 }
 
@@ -7131,7 +7131,7 @@ pub(crate) fn history_view_param(table: i8) -> u32 {
 
 /// The comparer of a history list tab: side by side over the display list (plus [0xadae0c]) once the season records
 /// list exists; its first build (it allocates the list into params 9 and 0xa) only the original.
-pub(crate) unsafe fn compare_history_list_tab(name: &str, object: usize, original: impl FnOnce(), rust: impl FnOnce()) {
+pub(crate) unsafe fn compare_history_list_tab(name: &str, object: u32, original: impl FnOnce(), rust: impl FnOnce()) {
     if object == 0 || get_screen_param(HISTORY_RECORDS_LIST) == 0 {
         // simplification: the allocation does not run twice; proven in Rust mode
         return original();
@@ -7162,21 +7162,21 @@ pub(crate) unsafe fn history_click_is_pure(widget: u32) -> bool {
             }
         }
         3..=6 if id == table as i32 + 2 && data != get_screen_param(history_view_param(table)) => return true,
-        7 if tel26_item_id(w) == 9 && tel26_item_value(w) as usize != get_screen_param(0x17) => return true,
+        7 if tel26_item_id(w) == 9 && tel26_item_value(w) as u32 != get_screen_param(0x17) => return true,
         _ => {}
     }
     id == 2 && data != get_screen_param(1)
 }
 
 /// A competition's two colours (`database_get_comp_colours`).
-pub(crate) unsafe fn comp_colours(comp: usize) -> (u32, u32) {
+pub(crate) unsafe fn comp_colours(comp: u32) -> (u32, u32) {
     let (mut c1, mut c2) = (0u32, 0u32);
     exe::database_get_comp_colours(comp, &mut c1, &mut c2);
     (c1, c2)
 }
 
 /// The screen title in a competition's colours (`add_screen_title`, the second colour first).
-pub(crate) unsafe fn comp_colours_title(colours: (u32, u32), text: usize) {
+pub(crate) unsafe fn comp_colours_title(colours: (u32, u32), text: u32) {
     exe::screenmanager_add_screen_title(G_SCREEN_MANAGER, colours.1, colours.0, text);
 }
 
@@ -7189,35 +7189,35 @@ pub(crate) unsafe fn comp_restore_area_scroll(area: u32, param: u32) {
 }
 
 /// The five params of the league progress screen as `comp_open_league_progress_for_fixture` writes them.
-pub(crate) fn league_progress_planned_params(league: usize, home: usize, away: usize) -> [usize; 5] {
+pub(crate) fn league_progress_planned_params(league: u32, home: u32, away: u32) -> [u32; 5] {
     [league, home, away, 0, 0]
 }
 
 /// `Plot::Plot` (0x7c6fc0, thiscall, ret 0x14).
-pub(crate) unsafe fn plot_new(p: usize, a: u32, clubs: i32, games: i32, b: u32, series: u32) -> usize {
+pub(crate) unsafe fn plot_new(p: u32, a: u32, clubs: i32, games: i32, b: u32, series: u32) -> u32 {
     exe::new_plot(p, a, clubs, games, b, series)
 }
 
 /// A table row's position history as a plot series: one point per game played (+0x11), x the game (1..), y the
 /// position after it (the history byte + 1).
-pub(crate) unsafe fn league_progress_series(plot: usize, row: usize, series: u32, colour: u32) {
+pub(crate) unsafe fn league_progress_series(plot: u32, row: u32, series: u32, colour: u32) {
     let n = read_u8(row + league_table_row::PLAYED) as i8 as i32;
     plot_add_series(plot, n, colour, read_usize(row + league_table_row::CLUB) + club::SHORT_NAME);
     for k in 0..n.max(0) {
-        let position = read_u8(read_usize(row + league_table_row::POSITION_HISTORY) + k as usize) as i8 as i32;
+        let position = read_u8(read_usize(row + league_table_row::POSITION_HISTORY) + k as u32) as i8 as i32;
         plot_add_point(plot, series, k + 1, position + 1);
     }
 }
 
 /// `News::find_item_by_id` (0x786b70, thiscall, ret 0xc): the news item of ids (`a`, `b`) copied into `item`; zero
 /// when there is none.
-pub(crate) unsafe fn news_find_item(a: u32, b: u32, item: usize) -> u32 {
-    exe::news_find_item_by_id(read_usize(G_NEWS), (a) as u32 as usize, b, item)
+pub(crate) unsafe fn news_find_item(a: u32, b: u32, item: u32) -> u32 {
+    exe::news_find_item_by_id(read_usize(G_NEWS), (a) as u32 as u32, b, item)
 }
 
 /// `News::set_item_slot` (0x786d30, thiscall, ret 0x14): slot `slot` of news item (`a`, `b`) = `value`.
 pub(crate) unsafe fn news_set_item_slot(a: u32, b: u32, slot: u32, value: u32, extra: u32) {
-    let f: unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32) = core::mem::transmute(FN_NEWS_SET_ITEM_SLOT);
+    let f: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32) = core::mem::transmute(FN_NEWS_SET_ITEM_SLOT as usize);
     f(read_usize(G_NEWS), a, b, slot, value, extra)
 }
 
@@ -7231,15 +7231,15 @@ pub(crate) unsafe fn related_comps_popup(colour_a: u32, colour_b: u32) -> u32 {
 /// The rounds of a cup stage `s` (`cup::NEXT_DRAW_ROUND` of them, re-read each round) as items of the menu in `area`:
 /// each round's code (+7 of its 0x68-byte record), preceded, at the round before the last when the last is the third
 /// place play-off (code 0x8c), by that play-off.
-pub(crate) unsafe fn stage_selector_cup_rounds(area: *mut i32, x1: u32, x2: u32, top: i32, text: usize, code: i32, stage: i32, s: usize) {
+pub(crate) unsafe fn stage_selector_cup_rounds(area: *mut i32, x1: u32, x2: u32, top: i32, text: u32, code: i32, stage: i32, s: u32) {
     let mut r: i32 = 0;
     while r < read_u8(s + cup::NEXT_DRAW_ROUND) as i8 as i32 {
         let rounds = read_i16(s + cup::ROUND_COUNT) as i32;
         let table = read_usize(s + cup::ROUND_TABLE);
-        if r == rounds - 2 && read_i16((table as isize + (rounds - 1) as isize * cup_round::SIZE as isize) as usize + cup_round::ROUND_CODE) == 0x8c {
+        if r == rounds - 2 && read_i16((table as i32 + (rounds - 1) as i32 * cup_round::SIZE as i32) as u32 + cup_round::ROUND_CODE) == 0x8c {
             comp_screens_add_stage_menu_item(area as *mut i16, x1, top, x2, top + 0x14, text, code, 0x8c, stage, rounds - 1);
         }
-        let round_code = read_i16(table + r as usize * cup_round::SIZE + cup_round::ROUND_CODE) as i32;
+        let round_code = read_i16(table + r as u32 * cup_round::SIZE + cup_round::ROUND_CODE) as i32;
         comp_screens_add_stage_menu_item(area as *mut i16, x1, top, x2, top + 0x14, text, code, round_code, stage, r);
         r += 1;
     }
@@ -7257,10 +7257,10 @@ pub(crate) unsafe fn stage_selector_cup_rounds(area: *mut i32, x1: u32, x2: u32,
 /// cell and a club its nation's three-letter name (a button 0x7d5 to the national team). Other competitions: played
 /// by club sides (+0x42 = 1) with the side's mark (+0x40/+0x41) and a division, the division as above; by nations
 /// (+0x42 = 2) the nation as above; else empty. Dark blue text, font 0xc, pale grey.
-pub(crate) unsafe fn fixture_row_side_cell(fixture: usize, club: usize, mark: u8, column: u32, area: u32, row: i32, id: u32) {
+pub(crate) unsafe fn fixture_row_side_cell(fixture: u32, club: u32, mark: u8, column: u32, area: u32, row: i32, id: u32) {
     let fixture = Fixture(fixture);
     let club = Club(club);
-    let cell = |text: usize, link: Option<(u32, usize)>| {
+    let cell = |text: u32, link: Option<(u32, u32)>| {
         let (dark_blue, pale) = (job_colour(G_GUI_COLOUR_DARK_BLUE), job_colour(G_GUI_COLOUR_PALE_GREY));
         match link {
             Some((id, value)) => {
@@ -7271,19 +7271,19 @@ pub(crate) unsafe fn fixture_row_side_cell(fixture: usize, club: usize, mark: u8
             }
         }
     };
-    let division_cell = |division: usize| {
-        if read_usize(read_usize(G_COMP_OBJECT_TABLE) + read_u32(division) as usize * 4) != 0 {
+    let division_cell = |division: u32| {
+        if read_usize(read_usize(G_COMP_OBJECT_TABLE) + read_u32(division) as u32 * 4) != 0 {
             cell(division + competition::THREE_LETTER_NAME, Some((0x7d0, division)));
         } else {
             cell(0xad9c64, None);
         }
     };
-    let nation_cell = |nation: usize| cell(nation + nation::THREE_LETTER_NAME, Some((0x7d5, exe::database_get_national_team(nation))));
+    let nation_cell = |nation: u32| cell(nation + nation::THREE_LETTER_NAME, Some((0x7d5, exe::database_get_national_team(nation))));
     let comp = fixture.competition().addr();
     if comp == 0 {
         return cell(0, None);
     }
-    let object = League(read_usize(read_usize(G_COMP_OBJECT_TABLE) + read_u32(comp) as usize * 4));
+    let object = League(read_usize(read_usize(G_COMP_OBJECT_TABLE) + read_u32(comp) as u32 * 4));
     let stage = fixture.stage_index() as i8 as i32;
     if stage <= (object.current_stage() as i32) {
         let s = League(exe::comp_get_stage(object, stage));
@@ -7300,7 +7300,7 @@ pub(crate) unsafe fn fixture_row_side_cell(fixture: usize, club: usize, mark: u8
                 }
                 k += 1;
             }
-            let p = position.as_ptr() as usize;
+            let p = position.as_ptr() as u32;
             return cell(p, if position[0] != 0 { Some((id, fixture.addr())) } else { None });
         }
     }
@@ -7308,12 +7308,12 @@ pub(crate) unsafe fn fixture_row_side_cell(fixture: usize, club: usize, mark: u8
     if comp_id == read_u32(KEY_CLUB_COMP_AMERICAN_MAJOR_LEAGUE) {
         let mut conference = [0u8; 0x40];
         let (fmt, bits) = match exe::usa_mls_get_club_division(club) {
-            0x413 => (0x99ca64usize, 0x209800u32), // "E<%s - COMMENT, Eastern Conference of the MLS>"
+            0x413 => (0x99ca64u32, 0x209800u32), // "E<%s - COMMENT, Eastern Conference of the MLS>"
             0x47b => (0x99ca34, 0x23d800),          // "C<%s - COMMENT, Central Conference of the MLS>"
             _ => (0x99ca04, 0x20a000),              // "W<%s - COMMENT, Western Conference of the MLS>"
         };
-        comp_lang_format()(conference.as_mut_ptr() as usize, fmt, 0xad9c64usize);
-        return cell(conference.as_ptr() as usize, Some((0x7e5, ((read_u32(KEY_CLUB_COMP_AMERICAN_MAJOR_LEAGUE) << 22) | bits) as usize)));
+        comp_lang_format()(conference.as_mut_ptr() as u32, fmt, 0xad9c64u32);
+        return cell(conference.as_ptr() as u32, Some((0x7e5, ((read_u32(KEY_CLUB_COMP_AMERICAN_MAJOR_LEAGUE) << 22) | bits) as u32)));
     }
     if comp_id == read_u32(KEY_CLUB_COMP_FRIENDLY) {
         let (home, away) = (fixture.home_club().addr(), fixture.away_club().addr());
@@ -7334,7 +7334,7 @@ pub(crate) unsafe fn fixture_row_side_cell(fixture: usize, club: usize, mark: u8
 
 /// A fixture row's club name cell (column 2 home, 6 away): the club's name, yellow for a human's club, else pale
 /// grey; a button 0x7d5 with the club when the side's mark is set, else 0x7d6.
-pub(crate) unsafe fn fixture_row_club_cell(club: usize, mark: u8, column: u32, area: u32, row: i32) {
+pub(crate) unsafe fn fixture_row_club_cell(club: u32, mark: u8, column: u32, area: u32, row: i32) {
     let club = Club(club);
     let colour = if exe::human_manager_is_human_club(club, 0, 1, 0, 0) != 0 { job_colour(G_GUI_COLOUR_YELLOW) } else { job_colour(G_GUI_COLOUR_PALE_GREY) };
     let id = if mark != 0 { 0x7d5 } else { 0x7d6 };
@@ -7345,13 +7345,13 @@ pub(crate) unsafe fn fixture_row_club_cell(club: usize, mark: u8, column: u32, a
 pub(crate) unsafe fn fixture_result_mark(buf: &mut [u8; 8], mark: i8) {
     match mark {
         1 => {
-            comp_lang_format()(buf.as_mut_ptr() as usize, 0x99c370); // "w"
+            comp_lang_format()(buf.as_mut_ptr() as u32, 0x99c370); // "w"
         }
         2 => {
-            comp_lang_format()(buf.as_mut_ptr() as usize, 0x99c36c); // "ww"
+            comp_lang_format()(buf.as_mut_ptr() as u32, 0x99c36c); // "ww"
         }
         m if m < 0 => {
-            comp_crt_format()(buf.as_mut_ptr() as usize, 0x98806c, -(m as i32)); // "%d"
+            comp_crt_format()(buf.as_mut_ptr() as u32, 0x98806c, -(m as i32)); // "%d"
         }
         _ => {}
     }
@@ -7360,41 +7360,41 @@ pub(crate) unsafe fn fixture_result_mark(buf: &mut [u8; 8], mark: i8) {
 /// A result mark's event letter: 5 "s", 4 "p", 3 "e", 6 "a", 8 "w"; otherwise nothing.
 pub(crate) unsafe fn fixture_event_letter(buf: &mut [u8; 8], mark: i8) {
     let fmt = match mark {
-        5 => 0x99c368usize, // "s"
+        5 => 0x99c368u32, // "s"
         4 => 0x99c364,      // "p"
         3 => 0x99c360,      // "e"
         6 => 0x99c35c,      // "a"
         8 => 0x99c370,      // "w"
         _ => return,
     };
-    comp_lang_format()(buf.as_mut_ptr() as usize, fmt);
+    comp_lang_format()(buf.as_mut_ptr() as u32, fmt);
 }
 
 /// `Display::add_item` (0x55f990) by address on the Display `d`: the 18 fields; returns eax.
-pub(crate) unsafe fn tel26_add_item(d: usize, f: DisplayItemFields) -> u32 {
-    type AddItem = unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32;
-    let g: AddItem = core::mem::transmute(FN_DISPLAY_ADD_ITEM);
+pub(crate) unsafe fn tel26_add_item(d: u32, f: DisplayItemFields) -> u32 {
+    type AddItem = unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32;
+    let g: AddItem = core::mem::transmute(FN_DISPLAY_ADD_ITEM as usize);
     g(d, f[0], f[1], f[2], f[3], f[4], f[5], f[6], f[7], f[8], f[9], f[10], f[11], f[12], f[13], f[14], f[15], f[16], f[17])
 }
 
 /// `Display::add_area` (0x55fba0) by address on the Display `d`: x1, y1, x2, y2, columns, column weights, rows, and
 /// four more fields; returns eax (the area index in ax).
-pub(crate) unsafe fn tel26_add_area(d: usize, f: [u32; 11]) -> u32 {
-    type AddArea = unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32;
-    let g: AddArea = core::mem::transmute(FN_DISPLAY_ADD_AREA);
+pub(crate) unsafe fn tel26_add_area(d: u32, f: [u32; 11]) -> u32 {
+    type AddArea = unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32;
+    let g: AddArea = core::mem::transmute(FN_DISPLAY_ADD_AREA as usize);
     g(d, f[0], f[1], f[2], f[3], f[4], f[5], f[6], f[7], f[8], f[9], f[10])
 }
 
 /// `ScreenManager::add_area_text` (0x804100): area, column, row, five style fields, text.
 pub(crate) unsafe fn tel26_area_text(f: [u32; 9]) -> u32 {
-    type AreaText = unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32;
-    let g: AreaText = core::mem::transmute(FN_SCREENMANAGER_ADD_AREA_TEXT);
+    type AreaText = unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32;
+    let g: AreaText = core::mem::transmute(FN_SCREENMANAGER_ADD_AREA_TEXT as usize);
     g(G_SCREEN_MANAGER, f[0], f[1], f[2], f[3], f[4], f[5], f[6], f[7], f[8])
 }
 
 /// `gui_add_text_area` (0x5ed070, cdecl): x1, y1, x2, y2, two colours, lines, font, colour, text, 0.
 pub(crate) unsafe fn tel26_text_area(f: [u32; 11]) {
-    let g: unsafe extern "C" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) = core::mem::transmute(FN_GUI_ADD_TEXT_AREA);
+    let g: unsafe extern "C" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) = core::mem::transmute(FN_GUI_ADD_TEXT_AREA as usize);
     g(f[0], f[1], f[2], f[3], f[4], f[5], f[6], f[7], f[8], f[9], f[10])
 }
 
@@ -7416,22 +7416,22 @@ pub(crate) unsafe fn tel26_item_value(item: i16) -> u32 {
     if item == -1 {
         return 0;
     }
-    read_u32((current_human_display() as isize + item as isize * display_list::ITEM_SIZE as isize + display::ITEM_VALUE as isize) as usize)
+    read_u32((current_human_display() as i32 + item as i32 * display_list::ITEM_SIZE as i32 + display::ITEM_VALUE as i32) as u32)
 }
 
 /// A colour word zero-extended (the original pushes the register with only its low half loaded).
-pub(crate) unsafe fn job_colour(a: usize) -> u32 {
+pub(crate) unsafe fn job_colour(a: u32) -> u32 {
     read_u16(a) as u32
 }
 
 /// `Date::Date()` (0x54a110) on `at`.
-pub(crate) unsafe fn comp_records_date(at: usize) {
+pub(crate) unsafe fn comp_records_date(at: u32) {
     exe::date_date_54a110(at);
 }
 
 /// A record routine side by side over the object it builds or copies.
-pub(crate) unsafe fn comp_records_compare(name: &str, at: usize, size: usize, original: impl FnOnce() -> usize, rust: impl FnOnce() -> usize) -> usize {
-    let (r, n, same, mo, mr) = crate::comparison::side_by_side(&[(at, size)], original, rust);
+pub(crate) unsafe fn comp_records_compare(name: &str, at: u32, size: u32, original: impl FnOnce() -> u32, rust: impl FnOnce() -> u32) -> u32 {
+    let (r, n, same, mo, mr) = crate::comparison::side_by_side(&[(at as usize as u32, size as usize as u32)], original, rust);
     SCOREBOARD.record(same && r == n, || format!("{}({:#x}): differences {:?}", name, at, first_differences(&mo, &mr)));
     r
 }
@@ -7439,25 +7439,25 @@ pub(crate) unsafe fn comp_records_compare(name: &str, at: usize, size: usize, or
 /// A label routine's body: a null buffer or one shorter than `min` gives the error box at `short_line` and 0; the
 /// buffer is emptied, a known code writes its name (langlib) and returns 1, an unknown one gives the box at
 /// `bad_line` and 0.
-pub(crate) unsafe fn comp_stats_label(code: i8, out: usize, size: i32, min: i32, labels: &[usize], short_line: u32, bad_line: u32) -> u32 {
+pub(crate) unsafe fn comp_stats_label(code: i8, out: u32, size: i32, min: i32, labels: &[u32], short_line: u32, bad_line: u32) -> u32 {
     if out == 0 || size < min {
         tel26_error_box(COMP_STATS_SOURCE_FILE, short_line);
         return 0;
     }
     write_u8(out, 0);
-    let k = (code as i32).wrapping_sub(1) as u32 as usize;
-    if k >= labels.len() {
+    let k = (code as i32).wrapping_sub(1) as u32 as u32;
+    if k >= (labels.len() as u32) {
         tel26_error_box(COMP_STATS_SOURCE_FILE, bad_line);
         return 0;
     }
-    let langlib: unsafe extern "C" fn(usize, usize, ...) -> usize = core::mem::transmute(FN_LANGLIB_SPRINTF);
-    langlib(out, labels[k]);
+    let langlib: unsafe extern "C" fn(u32, u32, ...) -> u32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
+    langlib(out, labels[k as usize]);
     1
 }
 
 /// The games of the player entry's club in this competition (`find_club_entry`, then team statistic 1), 0.0 without
 /// an entry; a null club (the club table + id × 0x245 at 0) gives the error box of line 0x8e2.
-pub(crate) unsafe fn comp_stats_club_games(this: usize, entry: usize) -> f64 {
+pub(crate) unsafe fn comp_stats_club_games(this: u32, entry: u32) -> f64 {
     let club = read_usize(G_CLUB_TABLE).wrapping_add(read_usize(entry + 8).wrapping_mul(club::SIZE));
     if club == 0 {
         tel26_error_box(COMP_STATS_SOURCE_FILE, 0x8e2);
@@ -7471,34 +7471,34 @@ pub(crate) unsafe fn comp_stats_club_games(this: usize, entry: usize) -> f64 {
 }
 
 /// A label routine side by side over its buffer and its answer; the error cases (the box) the original only.
-pub(crate) unsafe fn comp_stats_compare_label(name: &str, code: i8, out: usize, size: i32, min: i32, known: i8,
-    original: unsafe extern "stdcall" fn(i8, usize, i32) -> u32, copy: unsafe extern "stdcall" fn(i8, usize, i32) -> u32) -> u32 {
+pub(crate) unsafe fn comp_stats_compare_label(name: &str, code: i8, out: u32, size: i32, min: i32, known: i8,
+    original: unsafe extern "stdcall" fn(i8, u32, i32) -> u32, copy: unsafe extern "stdcall" fn(i8, u32, i32) -> u32) -> u32 {
     if out == 0 || size < min || code < 1 || code > known {
         return original(code, out, size);
     }
-    let (r, n, same, mo, mr) = crate::comparison::side_by_side(&[(out, min as usize)], || original(code, out, size), || copy(code, out, size));
+    let (r, n, same, mo, mr) = crate::comparison::side_by_side(&[(out as usize as u32, min as u32 as usize as u32)], || original(code, out, size), || copy(code, out, size));
     SCOREBOARD.record(same && r == n, || format!("{}({}): differences {:?}", name, code, first_differences(&mo, &mr)));
     r
 }
 
 /// The game's sprintf (0x944c9f) on a statistic buffer.
-pub(crate) unsafe fn comp_stats_sprintf() -> unsafe extern "C" fn(usize, usize, ...) -> i32 {
-    core::mem::transmute(FN_CRT_SPRINTF)
+pub(crate) unsafe fn comp_stats_sprintf() -> unsafe extern "C" fn(u32, u32, ...) -> i32 {
+    core::mem::transmute(FN_CRT_SPRINTF as usize)
 }
 
 /// A team's form, the five result bytes from `last` down to `last - 4` (3 won, 2 score draw, 1 drawn, -3 lost; any
 /// other byte adds nothing), as letters appended to the emptied `out`. The four letters are translated first (langlib:
 /// "W<..won>", "X<..score draw>", "D<..drawn>", "L<..lost>"), each into its 2-byte slot of the original's frame (L, W,
 /// D, X from the frame's +0x10), in the original's order W, X, D, L.
-pub(crate) unsafe fn comp_stats_form_text(out: usize, last: usize) {
+pub(crate) unsafe fn comp_stats_form_text(out: u32, last: u32) {
     // ponytail: 16 bytes where the original has 8 (the counter follows), so a longer translation stays in the slots
     let mut marks = [0u8; 16];
-    let m = marks.as_mut_ptr() as usize;
-    let langlib: unsafe extern "C" fn(usize, usize, ...) -> usize = core::mem::transmute(FN_LANGLIB_SPRINTF);
-    langlib(m + 2, 0x99ccb0usize, EMPTY_TEXT);
-    langlib(m + 6, 0x99cc90usize, EMPTY_TEXT);
-    langlib(m + 4, 0x99cc78usize, EMPTY_TEXT);
-    langlib(m, 0x99cc60usize, EMPTY_TEXT);
+    let m = marks.as_mut_ptr() as u32;
+    let langlib: unsafe extern "C" fn(u32, u32, ...) -> u32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
+    langlib(m + 2, 0x99ccb0u32, EMPTY_TEXT);
+    langlib(m + 6, 0x99cc90u32, EMPTY_TEXT);
+    langlib(m + 4, 0x99cc78u32, EMPTY_TEXT);
+    langlib(m, 0x99cc60u32, EMPTY_TEXT);
     write_u8(out, 0);
     for k in 0..5 {
         let slot = match read_u8(last - k) {
@@ -7514,22 +7514,22 @@ pub(crate) unsafe fn comp_stats_form_text(out: usize, last: usize) {
 
 /// A statistic text routine side by side over its buffer (0x33 bytes) and its answer; the error cases (the box) the
 /// original only.
-pub(crate) unsafe fn comp_stats_compare_stat_text(name: &str, code: i8, out: usize, size: i32, known: bool, original: impl FnOnce() -> u32, copy: impl FnOnce() -> u32) -> u32 {
+pub(crate) unsafe fn comp_stats_compare_stat_text(name: &str, code: i8, out: u32, size: i32, known: bool, original: impl FnOnce() -> u32, copy: impl FnOnce() -> u32) -> u32 {
     if out == 0 || size < 0x33 || !known {
         return original();
     }
-    let (r, n, same, mo, mr) = crate::comparison::side_by_side(&[(out, 0x33)], original, copy);
+    let (r, n, same, mo, mr) = crate::comparison::side_by_side(&[(out as usize as u32, 0x33)], original, copy);
     SCOREBOARD.record(same && r == n, || format!("{}({}): original={} rust={} differences {:?}", name, code, r, n, first_differences(&mo, &mr)));
     r
 }
 
 /// `comp_stats_get_team_entry_value` (0x4a2ec0, thiscall(stats, entry, stat byte), ret 8, float in st0).
-pub(crate) unsafe fn team_entry_value(stats: usize, entry: usize, stat: u8) -> f64 {
+pub(crate) unsafe fn team_entry_value(stats: u32, entry: u32, stat: u8) -> f64 {
     exe::comp_stats_get_team_entry_value(stats, entry, stat as u32)
 }
 
 /// `Comp_Stats::get_player_entry_value` (0x4a3250, thiscall(stats, entry, stat byte), ret 8, float in st0).
-pub(crate) unsafe fn player_entry_value(stats: usize, entry: usize, stat: u8) -> f64 {
+pub(crate) unsafe fn player_entry_value(stats: u32, entry: u32, stat: u8) -> f64 {
     exe::comp_stats_get_player_entry_value(stats, entry, stat as u32)
 }
 
@@ -7556,7 +7556,7 @@ pub(crate) fn stat_order(a: f32, b: f32, below: i32) -> Option<i32> {
 }
 
 /// The tie-break of the statistics sorts: the first dword (the id), ascending, signed.
-pub(crate) unsafe fn id_order(a: usize, b: usize) -> i32 {
+pub(crate) unsafe fn id_order(a: u32, b: u32) -> i32 {
     let (x, y) = (read_i32(a), read_i32(b));
     if x > y {
         1
@@ -7569,7 +7569,7 @@ pub(crate) unsafe fn id_order(a: usize, b: usize) -> i32 {
 
 /// Statistic 0x11's value of a player entry: 0 when his club's games (team statistic 1) × 0.5 are more than his
 /// appearances (player statistic 1), i.e. he played under half his club's games.
-pub(crate) unsafe fn rated_player_value(player: usize, value: f32) -> f32 {
+pub(crate) unsafe fn rated_player_value(player: u32, value: f32) -> f32 {
     let stats = read_usize(G_COMP_STATS_SORT_CONTEXT);
     let club_games = match player_club_entry(stats, player) {
         Some(e) => team_entry_value(stats, e, 1) as f32,
@@ -7586,7 +7586,7 @@ pub(crate) unsafe fn rated_player_value(player: usize, value: f32) -> f32 {
 
 /// Statistics 0xd..0x10's value of a player entry: 0 when his club's games (team statistic 1, 0 with no entry) × 35
 /// are more than his appearances (`comp_stats_player::APPEARANCES`).
-pub(crate) unsafe fn per_game_player_value(player: usize, value: f32) -> f32 {
+pub(crate) unsafe fn per_game_player_value(player: u32, value: f32) -> f32 {
     let stats = read_usize(G_COMP_STATS_SORT_CONTEXT);
     let club_games = match player_club_entry(stats, player) {
         Some(e) => team_entry_value(stats, e, 1),
@@ -7601,12 +7601,12 @@ pub(crate) unsafe fn per_game_player_value(player: usize, value: f32) -> f32 {
 }
 
 /// The record's club name, as the original copies it (`club::SHORT_NAME`, a C string).
-pub(crate) unsafe fn record_club_name(club: usize, buf: &mut [u8; 0xc8]) {
+pub(crate) unsafe fn record_club_name(club: u32, buf: &mut [u8; 0xc8]) {
     let club = Club(club);
     let mut k = 0;
     loop {
         let c = read_u8(club.addr() + club::SHORT_NAME + k);
-        buf[k] = c;
+        buf[k as usize] = c;
         if c == 0 {
             break;
         }
@@ -7615,42 +7615,42 @@ pub(crate) unsafe fn record_club_name(club: usize, buf: &mut [u8; 0xc8]) {
 }
 
 /// The club with the id at `rec + o`.
-pub(crate) unsafe fn record_club(rec: usize, o: usize) -> usize {
-    club_at(read_i32(rec + o) as isize).0
+pub(crate) unsafe fn record_club(rec: u32, o: u32) -> u32 {
+    club_at(read_i32(rec + o) as i32).0
 }
 
 /// The gender byte of a club's short name (`club::SHORT_GENDER_NAME`), sign-extended, for the `{}` of the formats.
-pub(crate) unsafe fn record_gender(club: usize) -> i32 {
+pub(crate) unsafe fn record_gender(club: u32) -> i32 {
     let club = Club(club);
     (club.short_gender_name() as i8) as i32
 }
 
 /// The season text of a record's year (`key_nation_format_comp_season` with the competition of the stats).
-pub(crate) unsafe fn record_season(stats: usize, year: u16, buf: &mut [u8; 0x14]) {
-    let f: RecordSeasonText = core::mem::transmute(FN_KEY_NATION_FORMAT_COMP_SEASON);
+pub(crate) unsafe fn record_season(stats: u32, year: u16, buf: &mut [u8; 0x14]) {
+    let f: RecordSeasonText = core::mem::transmute(FN_KEY_NATION_FORMAT_COMP_SEASON as usize);
     f(year as u32, read_u32(read_usize(stats + comp_stats_obj::COMP) + 4), buf.as_mut_ptr(), 0x14);
 }
 
 /// The person name of a record holder (first, second and common name ids at +0, +4, +8, the person at +0xc) into
 /// `buf`, with the name `style` of `database_format_name_from_ids`.
-pub(crate) unsafe fn record_holder_name(holder: usize, buf: &mut [u8; 0xc8], style: u32) {
+pub(crate) unsafe fn record_holder_name(holder: u32, buf: &mut [u8; 0xc8], style: u32) {
     exe::database_format_name_from_ids(read_u32(holder), read_u32(holder + 4), read_u32(holder + 8), buf.as_mut_ptr(), 0xc8, style,
         read_u32(holder + record_holder::STAFF_ID));
 }
 
 /// The person link of a record holder: only when the person still has those names (`database_staff_matches_names`
 /// with the three ids and the date at +0x10).
-pub(crate) unsafe fn record_holder_link(text: usize, holder: usize, label: &[u8; 0xc8]) {
-    let person = staff_at(read_i32(holder + record_holder::STAFF_ID) as isize).0;
+pub(crate) unsafe fn record_holder_link(text: u32, holder: u32, label: &[u8; 0xc8]) {
+    let person = staff_at(read_i32(holder + record_holder::STAFF_ID) as i32).0;
     if exe::database_staff_matches_names(person, read_u32(holder), read_u32(holder + 4), read_u32(holder + 8), holder + record_holder::DATE) != 0 {
-        let person = staff_at(read_i32(holder + record_holder::STAFF_ID) as isize).0;
+        let person = staff_at(read_i32(holder + record_holder::STAFF_ID) as i32).0;
         exe::text_add_link(text, label.as_ptr(), LINK_PERSON, person);
     }
 }
 
 /// A team record of one number: `value` - team (gender twice, the value, the name and, with a year, the season),
 /// the club linked.
-pub(crate) unsafe fn record_team_value(stats: usize, text: usize, rec: usize, value: i32, club_at_: usize, year_at: usize, with_season: usize, without: usize) {
+pub(crate) unsafe fn record_team_value(stats: u32, text: u32, rec: u32, value: i32, club_at_: u32, year_at: u32, with_season: u32, without: u32) {
     let mut out = [0u8; 0x200];
     let mut name = [0u8; 0xc8];
     let mut season = [0u8; 0x14];
@@ -7658,7 +7658,7 @@ pub(crate) unsafe fn record_team_value(stats: usize, text: usize, rec: usize, va
     record_club_name(club, &mut name);
     let gender = record_gender(club);
     let year = read_u16(rec + year_at);
-    let f: RecordSprintf = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    let f: RecordSprintf = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     if year > 0 {
         record_season(stats, year, &mut season);
         f(out.as_mut_ptr(), with_season, gender, gender, value, name.as_ptr(), season.as_ptr());
@@ -7671,7 +7671,7 @@ pub(crate) unsafe fn record_team_value(stats: usize, text: usize, rec: usize, va
 
 /// An attendance record (kinds 6 and 7): the attendance at `rec + at` and the match record after it (date +0,
 /// competition +8, round +0xc/+0xe, the club +0x11 and the opponent +0x15).
-pub(crate) unsafe fn record_attendance(text: usize, rec: usize, at: usize) {
+pub(crate) unsafe fn record_attendance(text: u32, rec: u32, at: u32) {
     let m = rec + at + 4;
     let mut out = [0u8; 0x200];
     let (mut home, mut away, mut stage) = ([0u8; 0xc8], [0u8; 0xc8], [0u8; 0xc8]);
@@ -7682,7 +7682,7 @@ pub(crate) unsafe fn record_attendance(text: usize, rec: usize, at: usize) {
     let (hg, ag) = (record_gender(hc), record_gender(ac));
     record_stage(m, &mut stage);
     record_date(m, &mut date);
-    let f: RecordSprintf = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    let f: RecordSprintf = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     let attendance = read_i32(rec + at);
     if stage[0] != 0 {
         f(out.as_mut_ptr(), 0x99d62c, hg, hg, ag, ag, 0x64, attendance, home.as_ptr(), away.as_ptr(), stage.as_ptr(), date.as_ptr());
@@ -7700,13 +7700,13 @@ pub(crate) unsafe fn record_attendance(text: usize, rec: usize, at: usize) {
 /// A result record (kinds 9 and 10): the match record at `rec + at` (date +0, competition +8, round +0xc/+0xe, the
 /// club +0x11, the opponent +0x15, the goals +0x19/+0x1a, the match statistics slot +0x1b); with `venue` 2 the two
 /// names change places in the text (the genders do not).
-pub(crate) unsafe fn record_result(text: usize, rec: usize, at: usize, venue: u8) {
+pub(crate) unsafe fn record_result(text: u32, rec: u32, at: u32, venue: u8) {
     let m = rec + at;
     let mut out = [0u8; 0x200];
     let mut score = [0u8; 0x14];
     let (mut home, mut away, mut stage) = ([0u8; 0xc8], [0u8; 0xc8], [0u8; 0xc8]);
     let mut date = [0u8; 0x14];
-    let crt: unsafe extern "C" fn(*mut u8, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+    let crt: unsafe extern "C" fn(*mut u8, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
     crt(score.as_mut_ptr(), 0x98c114, read_i8(m + club_match_record::GOALS_FOR) as i32, read_i8(m + club_match_record::GOALS_AGAINST) as i32);
     let (hc, ac) = (record_club(m, 0x11), record_club(m, 0x15));
     record_club_name(hc, &mut home);
@@ -7715,7 +7715,7 @@ pub(crate) unsafe fn record_result(text: usize, rec: usize, at: usize, venue: u8
     record_stage(m, &mut stage);
     record_date(m, &mut date);
     let (first, second) = if venue == 2 { (away.as_ptr(), home.as_ptr()) } else { (home.as_ptr(), away.as_ptr()) };
-    let f: RecordSprintf = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    let f: RecordSprintf = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     if stage[0] != 0 {
         f(out.as_mut_ptr(), 0x99d4f4, hg, hg, ag, ag, 0x64, score.as_ptr(), first, second, stage.as_ptr(), date.as_ptr());
     } else {
@@ -7730,14 +7730,14 @@ pub(crate) unsafe fn record_result(text: usize, rec: usize, at: usize, venue: u8
     let slot = read_i32(m + club_match_record::MATCH_STATS_SLOT);
     if exe::match_stats_fixture_entry_matches(read_usize(G_MATCH_STATS), slot, read_i32(m + club_match_record::CLUB_ID), read_i32(m + club_match_record::OPPONENT_ID),
         read_i16(m) as i32, read_i16(m + 2) as i32) != 0 {
-        exe::text_add_link(text, score.as_ptr(), LINK_MATCH, read_u32(m + club_match_record::MATCH_STATS_SLOT) as usize);
+        exe::text_add_link(text, score.as_ptr(), LINK_MATCH, read_u32(m + club_match_record::MATCH_STATS_SLOT) as u32);
     }
 }
 
 /// A run record (kinds 11 to 14) at `rec + at`: the games (+0), the start (+4) and end (+0xc) dates and the club
 /// (+0x14). One game: only the number and the team. The unbeaten and winless runs (`ongoing` = the club entry's run
 /// offset) end in "?" while the club's current run is this one (same games and same start date).
-pub(crate) unsafe fn record_run(stats: usize, text: usize, rec: usize, at: usize, ongoing: Option<usize>, gendered_dates: bool, formats: (usize, usize)) {
+pub(crate) unsafe fn record_run(stats: u32, text: u32, rec: u32, at: u32, ongoing: Option<u32>, gendered_dates: bool, formats: (u32, u32)) {
     let r = rec + at;
     let mut out = [0u8; 0x200];
     let mut name = [0u8; 0xc8];
@@ -7746,7 +7746,7 @@ pub(crate) unsafe fn record_run(stats: usize, text: usize, rec: usize, at: usize
     record_club_name(club, &mut name);
     let gender = record_gender(club);
     let games = read_i32(r);
-    let f: RecordSprintf = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    let f: RecordSprintf = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     if games > 1 {
         record_date(r + 4, &mut start);
         let mut current = false;
@@ -7776,7 +7776,7 @@ pub(crate) unsafe fn record_run(stats: usize, text: usize, rec: usize, at: usize
 
 /// A player record with a count (kinds 17, 19 and 20) at `rec + at`: the counts, the holder (+1 or +2), the club and
 /// the year after the holder.
-pub(crate) unsafe fn record_player_count(stats: usize, text: usize, rec: usize, at: usize, two_counts: bool, formats: (usize, usize)) {
+pub(crate) unsafe fn record_player_count(stats: u32, text: u32, rec: u32, at: u32, two_counts: bool, formats: (u32, u32)) {
     let r = rec + at;
     let holder = r + if two_counts { 2 } else { 1 };
     let mut out = [0u8; 0x200];
@@ -7786,7 +7786,7 @@ pub(crate) unsafe fn record_player_count(stats: usize, text: usize, rec: usize, 
     let club = record_club(holder, 0x18);
     record_club_name(club, &mut team);
     let year = read_u16(holder + comp_records::HOLDER_YEAR);
-    let f: RecordSprintf = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    let f: RecordSprintf = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     let (a, b) = (read_i8(r) as i32, read_i8(r + 1) as i32);
     if year > 0 {
         record_season(stats, year, &mut season);
@@ -7808,23 +7808,23 @@ pub(crate) unsafe fn record_player_count(stats: usize, text: usize, rec: usize, 
 /// A player record against an opponent (kind 16: goals in a match; kinds 21 and 22: the age): the holder, the match
 /// record after it (date, competition, round, venue, club and opponent), the club linked, the opponent linked, the
 /// stage linked and the person linked.
-pub(crate) unsafe fn record_player_match(text: usize, holder: usize, m: usize, lead: RecordLead) {
+pub(crate) unsafe fn record_player_match(text: u32, holder: u32, m: u32, lead: RecordLead) {
     let mut out = [0u8; 0x200];
     let (mut name, mut team, mut opponent, mut stage) = ([0u8; 0xc8], [0u8; 0xc8], [0u8; 0xc8], [0u8; 0xc8]);
     let (mut venue, mut date, mut age) = ([0u8; 0x14], [0u8; 0x14], [0u8; 0x14]);
     record_holder_name(holder, &mut name, 2);
     if let RecordLead::Age(birth) = lead {
-        database_format_years_between_dates(m, birth, age.as_mut_ptr() as usize, 5);
+        database_format_years_between_dates(m, birth, age.as_mut_ptr() as u32, 5);
     }
     record_club_name(record_club(m, 0x11), &mut team);
     let oc = record_club(m, 0x15);
     record_club_name(oc, &mut opponent);
     let og = record_gender(oc);
-    let marker: RecordVenueMarker = core::mem::transmute(FN_FORMAT_VENUE_MARKER);
+    let marker: RecordVenueMarker = core::mem::transmute(FN_FORMAT_VENUE_MARKER as usize);
     marker(read_u8(m + club_match_record::VENUE) as u32, venue.as_mut_ptr(), 5);
     record_stage(m, &mut stage);
     record_date(m, &mut date);
-    let f: RecordSprintf = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    let f: RecordSprintf = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     match lead {
         RecordLead::Goals(goals) => {
             if stage[0] != 0 {
@@ -7857,8 +7857,8 @@ pub(crate) unsafe fn record_player_match(text: usize, holder: usize, m: usize, l
 /// `ScreenManager::add_area` (0x4567f0, thiscall, ret 0x2c) through the exe address (the hook routes it): x1, y1,
 /// x2, y2, the columns, the column weights, the rows and four more fields; returns the area index (ax).
 pub(crate) unsafe fn comp_add_area(f: [u32; 11]) -> u32 {
-    type AddArea = unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32;
-    let g: AddArea = core::mem::transmute(FN_SCREENMANAGER_ADD_AREA);
+    type AddArea = unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32;
+    let g: AddArea = core::mem::transmute(FN_SCREENMANAGER_ADD_AREA as usize);
     g(G_SCREEN_MANAGER, f[0], f[1], f[2], f[3], f[4], f[5], f[6], f[7], f[8], f[9], f[10])
 }
 
@@ -7869,18 +7869,18 @@ pub(crate) unsafe fn comp_set_area_scroll_row(area: u32, row: u32) {
 
 /// `ScreenManager::add_item` (0x45cb60, thiscall, ret 0x48) through the exe address: the 18 fields of an item.
 pub(crate) unsafe fn comp_add_item(f: [u32; 18]) -> u32 {
-    type AddItem = unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32;
-    let g: AddItem = core::mem::transmute(FN_SCREENMANAGER_ADD_ITEM);
+    type AddItem = unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32;
+    let g: AddItem = core::mem::transmute(FN_SCREENMANAGER_ADD_ITEM as usize);
     g(G_SCREEN_MANAGER, f[0], f[1], f[2], f[3], f[4], f[5], f[6], f[7], f[8], f[9], f[10], f[11], f[12], f[13], f[14], f[15], f[16], f[17])
 }
 
 /// `FIXTURE_MANAGER::scan_fixtures` (0x5acee0, thiscall, ret 0x48) as the Results tab asks it: from the date (`year`,
 /// `day`, both moved to the match day found) and the mode byte, forward or not, the competition's matches (every club,
 /// round and stage: −1), all of that day (−2), into `list`; returns how many (ax).
-pub(crate) unsafe fn comp_screen_scan(year: &mut u32, day: &mut u32, mode: &mut u8, forward: u32, comp_id: u32, list: usize) -> u16 {
-    type Scan = unsafe extern "thiscall" fn(usize, *mut u32, *mut u32, *mut u8, u32, u32, i32, i32, i32, i32, i32, i32, i32,
-                                            i32, usize, u32, i32, i32, u32) -> u32;
-    let f: Scan = core::mem::transmute(FN_FIXTURE_MANAGER_SCAN_FIXTURES);
+pub(crate) unsafe fn comp_screen_scan(year: &mut u32, day: &mut u32, mode: &mut u8, forward: u32, comp_id: u32, list: u32) -> u16 {
+    type Scan = unsafe extern "thiscall" fn(u32, *mut u32, *mut u32, *mut u8, u32, u32, i32, i32, i32, i32, i32, i32, i32,
+                                            i32, u32, u32, i32, i32, u32) -> u32;
+    let f: Scan = core::mem::transmute(FN_FIXTURE_MANAGER_SCAN_FIXTURES as usize);
     f(read_usize(G_FIXTURE_MANAGER), year, day, mode, forward, comp_id, -1, -1, -1, -1, -1, -1, -1, -2, list, 1, -2, -1, 1) as u16
 }
 
@@ -7888,14 +7888,14 @@ pub(crate) unsafe fn comp_screen_scan(year: &mut u32, day: &mut u32, mode: &mut 
 /// tab's arrows: `Date::Date`, one day back or ahead (`Date::sub_days`/`add_days` into `out`) and `Date::operator=`
 /// (into `other`), then the first match day from there (`comp_screen_scan` into the local `list`). Returns the found
 /// day and year dwords (the date's +0 and +2 dwords as the scan left them); none found leaves the year 1.
-pub(crate) unsafe fn comp_screen_neighbour_day(day: u32, year: u32, forward: u32, comp_id: u32, list: usize, date: &mut [u8; 8], out: &mut [u8; 8], other: &mut [u8; 8]) -> (u32, u32) {
-    exe::new_date(date.as_mut_ptr() as usize, day, year);
+pub(crate) unsafe fn comp_screen_neighbour_day(day: u32, year: u32, forward: u32, comp_id: u32, list: u32, date: &mut [u8; 8], out: &mut [u8; 8], other: &mut [u8; 8]) -> (u32, u32) {
+    exe::new_date(date.as_mut_ptr() as u32, day, year);
     let moved = if forward != 0 {
-        exe::date_add_days(date.as_mut_ptr() as usize, out.as_mut_ptr() as usize, 1)
+        exe::date_add_days(date.as_mut_ptr() as u32, out.as_mut_ptr() as u32, 1)
     } else {
-        exe::date_sub_days(date.as_mut_ptr() as usize, out.as_mut_ptr() as usize, 1)
+        exe::date_sub_days(date.as_mut_ptr() as u32, out.as_mut_ptr() as u32, 1)
     };
-    exe::date_operator_3d(date.as_mut_ptr() as usize, other.as_mut_ptr() as usize, moved);
+    exe::date_operator_3d(date.as_mut_ptr() as u32, other.as_mut_ptr() as u32, moved);
     let mut found_day = u32::from_le_bytes([date[0], date[1], date[2], date[3]]);
     let mut found_year = u32::from_le_bytes([date[2], date[3], date[4], date[5]]);
     let mut mode: u8 = if forward != 0 { 0 } else { 2 };
@@ -7925,47 +7925,47 @@ pub(crate) unsafe fn comp_click_delete_list(k: u32) {
 
 /// `printouts_print_comp_report` (0x7d7c80, cdecl): the competition's printout `kind` into `file` (0 = to the
 /// printer) with the option `option`; nonzero when it was written.
-pub(crate) unsafe fn comp_click_print(comp_record: usize, kind: usize, file: usize, option: u32) -> u32 {
+pub(crate) unsafe fn comp_click_print(comp_record: u32, kind: u32, file: u32, option: u32) -> u32 {
     exe::printouts_print_comp_report(comp_record, kind, file, option)
 }
 
 /// `Comp_Stats::is_record_type_shown` (0x4a54c0, thiscall, ret 4): whether the competition keeps records of `kind`.
-pub(crate) unsafe fn comp_stats_record_shown(stats: usize, kind: u32) -> bool {
+pub(crate) unsafe fn comp_stats_record_shown(stats: u32, kind: u32) -> bool {
     exe::comp_stats_is_record_type_shown(stats, kind) != 0
 }
 
 /// `comp_stats_get_record_title` (0x4a5120, thiscall, ret 0xc): the title of record type `kind` into `buf`.
-pub(crate) unsafe fn comp_stats_record_title(stats: usize, kind: u32, buf: usize, size: u32) {
-    exe::comp_stats_get_record_title(stats, kind, (buf) as usize as *mut u8, size)
+pub(crate) unsafe fn comp_stats_record_title(stats: u32, kind: u32, buf: u32, size: u32) {
+    exe::comp_stats_get_record_title(stats, kind, (buf) as u32 as *mut u8, size)
 }
 
 /// `Comp_Stats::build_season_records_list` (0x4ab0c0, thiscall, ret 4): a new heap list of the competition's season
 /// records, its count into `count`.
-pub(crate) unsafe fn comp_stats_build_season_records(stats: usize, count: &mut i32) -> usize {
+pub(crate) unsafe fn comp_stats_build_season_records(stats: u32, count: &mut i32) -> u32 {
     exe::comp_stats_build_season_records_list(stats, count)
 }
 
 /// `comp_stats_format_record_text` (0x4a5690, thiscall, ret 0xc): the text of a season record for record type `kind`
 /// (its low byte) into the Text object.
-pub(crate) unsafe fn comp_stats_season_record_text(stats: usize, record: usize, kind: u32, text: *mut usize) {
+pub(crate) unsafe fn comp_stats_season_record_text(stats: u32, record: u32, kind: u32, text: *mut u32) {
     exe::comp_stats_format_record_text(stats, record, kind, text)
 }
 
 /// `key_nation_format_comp_season` (0x6697c0, cdecl): the season label of `season` for the competition record.
-pub(crate) unsafe fn comp_season_label(season: u32, comp: usize, buf: usize, size: u32) {
-    let f: unsafe extern "C" fn(u32, usize, usize, u32) = core::mem::transmute(FN_KEY_NATION_FORMAT_COMP_SEASON);
+pub(crate) unsafe fn comp_season_label(season: u32, comp: u32, buf: u32, size: u32) {
+    let f: unsafe extern "C" fn(u32, u32, u32, u32) = core::mem::transmute(FN_KEY_NATION_FORMAT_COMP_SEASON as usize);
     f(season, comp, buf, size)
 }
 
 /// `Text::draw_wrapped` (0x4aeaf0, thiscall, ret 0x20): the Text into an area from x1 to x2 starting at `row` (moved
 /// to its last row), in a font, colour and style.
-pub(crate) unsafe fn history_draw_wrapped(text: *mut usize, area: u32, x1: i32, x2: i32, row: &mut i32, font: u32, colour: u32, style: u32) {
-    (exe::text_draw_wrapped((text) as *mut usize as usize, area, x1, x2, row, font, colour, style, 0) as u32);
+pub(crate) unsafe fn history_draw_wrapped(text: *mut u32, area: u32, x1: i32, x2: i32, row: &mut i32, font: u32, colour: u32, style: u32) {
+    (exe::text_draw_wrapped((text) as *mut u32 as u32, area, x1, x2, row, font, colour, style, 0) as u32);
 }
 
 /// The club entry of a player entry's club in the sort stats, or `None` (no club: the comp_stats.CPP 2274 box).
-pub(crate) unsafe fn player_club_entry(stats: usize, player: usize) -> Option<usize> {
-    let club = club_at(read_i32(player + comp_stats_player::CLUB) as isize).0;
+pub(crate) unsafe fn player_club_entry(stats: u32, player: u32) -> Option<u32> {
+    let club = club_at(read_i32(player + comp_stats_player::CLUB) as i32).0;
     if club == 0 {
         show_error_box(COMP_STATS_CPP, 0x8e2);
         return None;
@@ -7975,19 +7975,19 @@ pub(crate) unsafe fn player_club_entry(stats: usize, player: usize) -> Option<us
 }
 
 /// The short date of the date at `date` into `buf`.
-pub(crate) unsafe fn record_date(date: usize, buf: &mut [u8; 0x14]) {
-    let f: RecordDateString = core::mem::transmute(FN_DATE_GET_SHORT_DATE_STRING);
+pub(crate) unsafe fn record_date(date: u32, buf: &mut [u8; 0x14]) {
+    let f: RecordDateString = core::mem::transmute(FN_DATE_GET_SHORT_DATE_STRING as usize);
     f(date, buf.as_mut_ptr(), 0x14, 0xff);
 }
 
 /// The stage and round name of a match record (round prefix and name words at `+0xc`, `+0xe`) into `buf`.
-pub(crate) unsafe fn record_stage(m: usize, buf: &mut [u8; 0xc8]) {
-    exe::comp_util_format_stage_round_name(read_i16(m + club_match_record::ROUND_PREFIX) as i32, read_i16(m + club_match_record::ROUND_NAME) as i32, buf.as_mut_ptr() as usize, 0xc8, 1);
+pub(crate) unsafe fn record_stage(m: u32, buf: &mut [u8; 0xc8]) {
+    exe::comp_util_format_stage_round_name(read_i16(m + club_match_record::ROUND_PREFIX) as i32, read_i16(m + club_match_record::ROUND_NAME) as i32, buf.as_mut_ptr() as u32, 0xc8, 1);
 }
 
 /// The competition link of a match record's stage (the competition id at `m + 8`).
-pub(crate) unsafe fn record_stage_link(text: usize, m: usize, stage: &[u8; 0xc8]) {
-    let comp = read_usize(G_CLUB_COMP_TABLE).wrapping_add((read_i32(m + 8) as usize).wrapping_mul(0x6b));
+pub(crate) unsafe fn record_stage_link(text: u32, m: u32, stage: &[u8; 0xc8]) {
+    let comp = read_usize(G_CLUB_COMP_TABLE).wrapping_add((read_i32(m + 8) as u32).wrapping_mul(0x6b));
     exe::text_add_link(text, stage.as_ptr(), LINK_COMPETITION, comp);
 }
 
@@ -7997,40 +7997,40 @@ pub(crate) const COMP_STATS_LATE_BLOCK_VERSION: i32 = 0x3e007;
 pub(crate) const COMP_STATS_OLD_PLAYER_BYTES: u32 = 0x1d;
 
 /// The size of a youngest or oldest player record (Comp_Stats and Club_Records).
-pub(crate) const PLAYER_AGE_RECORD_SIZE: usize = 0x3f;
+pub(crate) const PLAYER_AGE_RECORD_SIZE: u32 = 0x3f;
 
 /// The size of an attendance record: the attendance and the match record (0x1f bytes) after it.
-pub(crate) const ATTENDANCE_RECORD_SIZE: usize = 4 + 0x1f;
+pub(crate) const ATTENDANCE_RECORD_SIZE: u32 = 4 + 0x1f;
 
 /// `Comp_Stats` +0x566: the temporary club entry `get_club_projected_positions` lends to the stage's projection; while it
 /// is set, `find_club_entry` returns it for any club.
-pub(crate) const COMP_STATS_PROJECTED_ENTRY: usize = 0x566;
+pub(crate) const COMP_STATS_PROJECTED_ENTRY: u32 = 0x566;
 
 /// The player record of `G_PLAYER_DATA_TABLE` (0x46 bytes), indexed by the id at +0 of a player entry.
-pub(crate) const COMP_STATS_PLAYER_SHEET_SIZE: usize = 0x46;
+pub(crate) const COMP_STATS_PLAYER_SHEET_SIZE: u32 = 0x46;
 
 /// The record kinds the season end flags: most titles (1), most points in a season (8) and the best average
 /// rating (0x12).
-pub(crate) const COMP_STATS_KIND_MOST_TITLES: usize = 1;
+pub(crate) const COMP_STATS_KIND_MOST_TITLES: u32 = 1;
 
-pub(crate) const COMP_STATS_KIND_MOST_POINTS: usize = 8;
+pub(crate) const COMP_STATS_KIND_MOST_POINTS: u32 = 8;
 
-pub(crate) const COMP_STATS_KIND_RATING: usize = 0x12;
+pub(crate) const COMP_STATS_KIND_RATING: u32 = 0x12;
 
 /// The size of a news item on the stack (`NewsItem::NewsItem`, 0xe0 bytes).
-pub(crate) const COMP_STATS_NEWS_ITEM_BYTES: usize = 0xe0;
+pub(crate) const COMP_STATS_NEWS_ITEM_BYTES: u32 = 0xe0;
 
 /// The news type of a broken competition record.
 pub(crate) const COMP_STATS_RECORD_NEWS_TYPE: u32 = 0x3e9;
 
 /// The size of the `Comp_Stats` object.
-pub(crate) const COMP_STATS_OBJECT_SIZE: usize = 0x5ce;
+pub(crate) const COMP_STATS_OBJECT_SIZE: u32 = 0x5ce;
 
 /// The sub-record constructors of the all-time records (thiscall, ret 0; each writes only inside its sub-record), by
 /// their offset in the records block: the four match records (`FixedFixture::FixedFixture`), the two runs
 /// (`run_record_construct`), the two other runs, the three tallies, the goals-in-match record, the rating record, the
 /// discipline record and the two age records.
-pub(crate) const COMP_STATS_ALL_TIME_CONSTRUCTORS: [(usize, usize); 16] = [
+pub(crate) const COMP_STATS_ALL_TIME_CONSTRUCTORS: [(u32, u32); 16] = [
     (0x29, 0x645800), (0x4c, 0x645800), (0x75, 0x645800), (0x94, 0x645800),
     (0xb3, 0x448670), (0xcb, 0x448670), (0xe3, 0x49f2a0), (0xfb, 0x49f2f0),
     (0x113, 0x450c60), (0x132, 0x49f340), (0x16a, 0x450c60), (0x189, 0x453c50),
@@ -8038,84 +8038,84 @@ pub(crate) const COMP_STATS_ALL_TIME_CONSTRUCTORS: [(usize, usize); 16] = [
 ];
 
 /// `comp_season_records_construct` (0x49f160, thiscall, ret 0): the constructors of a season records block.
-pub(crate) const COMP_STATS_SEASON_RECORDS_CONSTRUCT: usize = 0x49f160;
+pub(crate) const COMP_STATS_SEASON_RECORDS_CONSTRUCT: u32 = 0x49f160;
 
 /// How many `Comp_Stats` objects are alive; the first opens the shared history file, the last closes it.
-pub(crate) const COMP_STATS_INSTANCES: usize = 0xadae18;
+pub(crate) const COMP_STATS_INSTANCES: u32 = 0xadae18;
 
 /// `FILE_LLIST::FILE_LLIST` (0x58e280, thiscall(list, path, record size), ret 8) and `FILE_LLIST::~FILE_LLIST`
 /// (0x58e330, thiscall, ret 0).
-pub(crate) const FILE_LLIST_CONSTRUCT: usize = 0x58e280;
+pub(crate) const FILE_LLIST_CONSTRUCT: u32 = 0x58e280;
 
-pub(crate) const FILE_LLIST_DESTRUCT: usize = 0x58e330;
+pub(crate) const FILE_LLIST_DESTRUCT: u32 = 0x58e330;
 
 /// "CM3_TEMP" and "comp records history.tmp", and the record size of the history file (a season row).
-pub(crate) const COMP_STATS_TEMP_DIR: usize = 0x987da0;
+pub(crate) const COMP_STATS_TEMP_DIR: u32 = 0x987da0;
 
-pub(crate) const COMP_STATS_HISTORY_FILE: usize = 0x99cac8;
+pub(crate) const COMP_STATS_HISTORY_FILE: u32 = 0x99cac8;
 
 /// The `Comp_Stats` fields the constructor clears besides the tables: the dword block +0x506..+0x562 (the 22 record
 /// flags at +0x50a among them), the "any flag" dword, the season end count and the block +0x56a..+0x5ce (0x64
 /// bytes; saved since data version 0x3e008).
-pub(crate) const COMP_STATS_FLAGS_BLOCK: usize = 0x506;
+pub(crate) const COMP_STATS_FLAGS_BLOCK: u32 = 0x506;
 
-pub(crate) const COMP_STATS_FLAGS_BLOCK_SIZE: usize = 0x5c;
+pub(crate) const COMP_STATS_FLAGS_BLOCK_SIZE: u32 = 0x5c;
 
-pub(crate) const COMP_STATS_ANY_FLAG: usize = 0x562;
+pub(crate) const COMP_STATS_ANY_FLAG: u32 = 0x562;
 
-pub(crate) const COMP_STATS_SEASONS_ENDED: usize = 0x500;
+pub(crate) const COMP_STATS_SEASONS_ENDED: u32 = 0x500;
 
-pub(crate) const COMP_STATS_LATE_BLOCK: usize = 0x56a;
+pub(crate) const COMP_STATS_LATE_BLOCK: u32 = 0x56a;
 
-pub(crate) const COMP_STATS_LATE_BLOCK_SIZE: usize = 0x64;
+pub(crate) const COMP_STATS_LATE_BLOCK_SIZE: u32 = 0x64;
 
 /// The lent projection entry (+0x566, see `get_club_projected_positions`).
-pub(crate) const COMP_STATS_PROJECTED_ENTRY_SLOT: usize = 0x566;
+pub(crate) const COMP_STATS_PROJECTED_ENTRY_SLOT: u32 = 0x566;
 
 /// The two competition virtuals of the projection: slot 0x80, whether the competition (or stage) holds the club
 /// [inference: read from this caller], and slot 0x84, `League::update_projected_positions` (cpr_11), which writes the
 /// projected positions into the club's statistics entry (here, the lent one).
-pub(crate) const COMP_VT_HOLDS_CLUB: usize = 0x80;
+pub(crate) const COMP_VT_HOLDS_CLUB: u32 = 0x80;
 
-pub(crate) const COMP_VT_UPDATE_PROJECTED_POSITIONS: usize = 0x84;
+pub(crate) const COMP_VT_UPDATE_PROJECTED_POSITIONS: u32 = 0x84;
 
 /// `Date::Date` (0x54a110, thiscall, ret 0): the default date (day 0x28, year 0x7b4, 1).
-pub(crate) const COMP_STATS_DATE_CONSTRUCT: usize = 0x54a110;
+pub(crate) const COMP_STATS_DATE_CONSTRUCT: u32 = 0x54a110;
 
 /// "E:\dev\CM3\cm3 00-01\cm3\code\comp_screens.cpp", the path the comp_screens.cpp error boxes print.
-pub(crate) const COMP_SCREENS_CPP: usize = 0x99c15c;
+pub(crate) const COMP_SCREENS_CPP: u32 = 0x99c15c;
 
 /// The flag the competition screens raise on every build [0x99c00c] and the Results tab's date flag [0xadae0c] (0 at
 /// the start of a build, 1 once the Results tab has its date heading) [inference].
-pub(crate) const COMP_SCREEN_BUILT_FLAG: usize = 0x99c00c;
+pub(crate) const COMP_SCREEN_BUILT_FLAG: u32 = 0x99c00c;
 
-pub(crate) const COMP_SCREEN_DATE_BUTTONS_FLAG: usize = 0xadae0c;
+pub(crate) const COMP_SCREEN_DATE_BUTTONS_FLAG: u32 = 0xadae0c;
 
 /// The competition id the History tab is not offered for [0x9cf6f8] [inference].
-pub(crate) const COMP_SCREEN_NO_HISTORY_ID: usize = 0x9cf6f8;
+pub(crate) const COMP_SCREEN_NO_HISTORY_ID: u32 = 0x9cf6f8;
 
 /// A stage byte: how many rounds a cup stage has (+0xab; a league stage counts as one table) [inference].
-pub(crate) const COMP_SCREEN_STAGE_ROUNDS: usize = 0xab;
+pub(crate) const COMP_SCREEN_STAGE_ROUNDS: u32 = 0xab;
 
 /// The competition's average points table (+0x18; the Average Points tab is offered when it is set) [inference].
-pub(crate) const COMP_SCREEN_AVERAGE_POINTS: usize = 0x18;
+pub(crate) const COMP_SCREEN_AVERAGE_POINTS: u32 = 0x18;
 
 /// A fixture: its round (+0x30), stage code (+0x32), stage index (+0x34) and stage byte (+0x42), as the Results tab
 /// groups and links them [inference].
-pub(crate) const COMP_SCREEN_FIXTURE_ROUND: usize = 0x30;
+pub(crate) const COMP_SCREEN_FIXTURE_ROUND: u32 = 0x30;
 
-pub(crate) const COMP_SCREEN_FIXTURE_STAGE_CODE: usize = 0x32;
+pub(crate) const COMP_SCREEN_FIXTURE_STAGE_CODE: u32 = 0x32;
 
-pub(crate) const COMP_SCREEN_FIXTURE_STAGE_INDEX: usize = 0x34;
+pub(crate) const COMP_SCREEN_FIXTURE_STAGE_INDEX: u32 = 0x34;
 
-pub(crate) const COMP_SCREEN_FIXTURE_STAGE_BYTE: usize = 0x42;
+pub(crate) const COMP_SCREEN_FIXTURE_STAGE_BYTE: u32 = 0x42;
 
 /// The column weights of the Results tab's fixture list (9 columns).
 pub(crate) const COMP_SCREEN_RESULTS_WEIGHTS: [u8; 9] = [3, 2, 0x12, 1, 4, 1, 0x12, 2, 3];
 
 /// A MenuItem of the tab bar (0xd4 bytes): word +0 = −1 and word +2 = 0 (MenuItem::MenuItem 0x4568f0), the text at
 /// +4, the kind at +0xcc and the value at +0xd0.
-pub(crate) const COMP_SCREEN_MENU_ITEM: usize = 0xd4;
+pub(crate) const COMP_SCREEN_MENU_ITEM: u32 = 0xd4;
 
 /// The order `comp_screens_open_comp_fixtures` writes its 54 parameters in.
 pub(crate) const COMP_SCREEN_OPEN_ORDER: [u32; 54] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0xa, 0xb, 0xc, 0xd, 0xe, 0xf, 0x10, 0x11, 0x12,
@@ -8126,22 +8126,22 @@ pub(crate) const COMP_SCREEN_OPEN_ORDER: [u32; 54] = [0, 1, 2, 3, 4, 5, 6, 7, 8,
 pub(crate) const FIXTURES_TAB_WEIGHTS: [u8; 9] = [3, 2, 0x12, 1, 4, 1, 0x12, 2, 3];
 
 /// Two colour words of the competition tabs with no name yet (the average points columns and the unknown rounds).
-pub(crate) const COMP_TABS_COLOUR_3152: usize = 0xae3152;
+pub(crate) const COMP_TABS_COLOUR_3152: u32 = 0xae3152;
 
-pub(crate) const COMP_TABS_COLOUR_3154: usize = 0xae3154;
+pub(crate) const COMP_TABS_COLOUR_3154: u32 = 0xae3154;
 
 /// The ids of the European competitions the Seedings tab links (Intertoto for kind 4, European Cup for kind 5)
 /// [inference: the labels next to them].
-pub(crate) const SEEDINGS_TAB_COMP_KIND_4: usize = 0x9cf6f8;
+pub(crate) const SEEDINGS_TAB_COMP_KIND_4: u32 = 0x9cf6f8;
 
-pub(crate) const SEEDINGS_TAB_COMP_KIND_5: usize = 0x9cf6e8;
+pub(crate) const SEEDINGS_TAB_COMP_KIND_5: u32 = 0x9cf6e8;
 
 /// Size of a competition record (`competition::REPUTATION` + 2).
-pub(crate) const SEEDINGS_TAB_COMPETITION_SIZE: usize = 0x6b;
+pub(crate) const SEEDINGS_TAB_COMPETITION_SIZE: u32 = 0x6b;
 
 /// Set on a network game [inference: match_screens]; with it the competition screen takes a pending "print to file"
 /// command (code `COMP_CLICK_PRINTOUT_DIALOG`) left by the Save Printout file box.
-pub(crate) const COMP_CLICK_NETWORK_FLAG: usize = 0xb77c84;
+pub(crate) const COMP_CLICK_NETWORK_FLAG: u32 = 0xb77c84;
 
 /// The game option bit (in the dword at [G_CONFIG] + 4) that prints a printout straight away instead of asking for a
 /// file name [inference].
@@ -8152,25 +8152,25 @@ pub(crate) const COMP_CLICK_PRINTOUT_STRAIGHT_AWAY: u32 = 0x1000000;
 pub(crate) const COMP_CLICK_PRINTOUT_SAVE_OPTION: u32 = 0x4000000;
 
 /// The default file name buffer the Save Printout box edits (0xad9c64).
-pub(crate) const COMP_CLICK_PRINTOUT_FILE_NAME: usize = 0xad9c64;
+pub(crate) const COMP_CLICK_PRINTOUT_FILE_NAME: u32 = 0xad9c64;
 
 /// The time (ms) the live draw of the Stages tab last made a tie's fixtures [inference].
-pub(crate) const COMP_CLICK_DRAW_TIMER: usize = 0xadae08;
+pub(crate) const COMP_CLICK_DRAW_TIMER: u32 = 0xadae08;
 
 /// The ids of the two competitions whose history columns change: the Olympics (Gold, Silver, Bronze) and the one whose
 /// third column is "Minor Premiers" [inference: the Australian NSL] (dwords of the exe).
-pub(crate) const COMP_HISTORY_OLYMPICS_ID: usize = 0x9cf7a0;
+pub(crate) const COMP_HISTORY_OLYMPICS_ID: u32 = 0x9cf7a0;
 
-pub(crate) const COMP_HISTORY_MINOR_PREMIERS_ID: usize = 0x9cf89c;
+pub(crate) const COMP_HISTORY_MINOR_PREMIERS_ID: u32 = 0x9cf89c;
 
 /// The two flags the history builder writes outside the screen (1 on entry; [0xadae0c] 0 on entry and 1 once the
 /// Records tab has its View popup) [inference: the screen's "built" marks, read by the menu bar].
-pub(crate) const COMP_HISTORY_BUILT_FLAG: usize = 0x99c00c;
+pub(crate) const COMP_HISTORY_BUILT_FLAG: u32 = 0x99c00c;
 
-pub(crate) const COMP_HISTORY_POPUP_FLAG: usize = 0xadae0c;
+pub(crate) const COMP_HISTORY_POPUP_FLAG: u32 = 0xadae0c;
 
 /// The tabs of other items (tel23), called by address: Attendances, Results, Sequences, Teams, Players.
-pub(crate) const COMP_HISTORY_TEL23_TABS: [usize; 5] = [0x499900, 0x499e10, 0x49a320, 0x49a830, 0x49ad40];
+pub(crate) const COMP_HISTORY_TEL23_TABS: [u32; 5] = [0x499900, 0x499e10, 0x49a320, 0x49a830, 0x49ad40];
 
 /// The history screen's season records list (param 9; entries of `HISTORY_SEASON_RECORD_SIZE` bytes: the season word
 /// at +0, the record at +2) and its count (param 0xa), shared by the list tabs and built on the first one shown
@@ -8186,98 +8186,98 @@ pub(crate) const HISTORY_LAST_RECORD_TYPE: u32 = 0x16;
 pub(crate) const HISTORY_LIST_WEIGHTS: [u8; 2] = [1, 8];
 
 /// The four params `comp_open_fifa_rankings_screen` writes.
-pub(crate) const FIFA_RANKINGS_OPEN_PARAMS: [usize; 4] = [0, 0, 1, 1];
+pub(crate) const FIFA_RANKINGS_OPEN_PARAMS: [u32; 4] = [0, 0, 1, 1];
 
 /// A UEFA coefficients table entry (0x12 bytes): +4 the nation, +8 the coefficient (f32), +0xc/+0xd/+0xe the places in
 /// the European Cup, the UEFA Cup and the Intertoto Cup [inference].
-pub(crate) const UEFA_COEFFICIENT_ENTRY: usize = 0x12;
+pub(crate) const UEFA_COEFFICIENT_ENTRY: u32 = 0x12;
 
 /// A NewsItem on the stack (0xe0 bytes reserved; `NewsItem::NewsItem(0, 0)`, no destructor).
-pub(crate) const NEWS_ITEM_BYTES: usize = 0xe0;
+pub(crate) const NEWS_ITEM_BYTES: u32 = 0xe0;
 
 /// The competition screen's build, input and leave functions (passed to `ScreenManager::open_screen`).
-pub(crate) const FN_COMP_SCREENS_DRAW_COMP_SCREEN: usize = 0x48fcd0;
+pub(crate) const FN_COMP_SCREENS_DRAW_COMP_SCREEN: u32 = 0x48fcd0;
 
-pub(crate) const FN_COMP_SCREENS_HANDLE_COMP_SCREEN_CLICK: usize = 0x4965d0;
+pub(crate) const FN_COMP_SCREENS_HANDLE_COMP_SCREEN_CLICK: u32 = 0x4965d0;
 
-pub(crate) const FN_COMP_SCREENS_CLOSE_COMP_SCREEN: usize = 0x4985e0;
+pub(crate) const FN_COMP_SCREENS_CLOSE_COMP_SCREEN: u32 = 0x4985e0;
 
 /// "E:\dev\CM3\cm3 00-01\cm3\code\comp\comp_stats.CPP" (the error box), the 35.0 of the qualification thresholds and
 /// the qsort / bsearch comparator of the saved runs (by the first dword, `training_compare_entries_by_staff_id`).
-pub(crate) const COMP_STATS_SOURCE_FILE: usize = 0x99ca94;
+pub(crate) const COMP_STATS_SOURCE_FILE: u32 = 0x99ca94;
 
-pub(crate) const COMP_STATS_F32_35: usize = 0x968a7c;
+pub(crate) const COMP_STATS_F32_35: u32 = 0x968a7c;
 
-pub(crate) const COMP_STATS_BY_ID: usize = 0x8b4e00;
+pub(crate) const COMP_STATS_BY_ID: u32 = 0x8b4e00;
 
 /// The run fields of a team entry copied to a saved run (0x1c bytes: the club id, then twelve words).
-pub(crate) const COMP_STATS_RUN_WORDS: [usize; 12] = [0x19, 0x1d, 0x1f, 0x2d, 0x31, 0x33, 0x41, 0x45, 0x47, 0x55, 0x59, 0x5b];
+pub(crate) const COMP_STATS_RUN_WORDS: [u32; 12] = [0x19, 0x1d, 0x1f, 0x2d, 0x31, 0x33, 0x41, 0x45, 0x47, 0x55, 0x59, 0x5b];
 
 /// The names of the team statistics 1..=17 and of the player statistics 1..=17.
-pub(crate) const COMP_STATS_TEAM_LABELS: [usize; 17] = [0x99cbc0, 0x98b988, 0x98e9f8, 0x99cbb4, 0x99cba8, 0x99cb94, 0x99cb80, 0x99cb68, 0x99cb50,
+pub(crate) const COMP_STATS_TEAM_LABELS: [u32; 17] = [0x99cbc0, 0x98b988, 0x98e9f8, 0x99cbb4, 0x99cba8, 0x99cb94, 0x99cb80, 0x99cb68, 0x99cb50,
     0x98e9cc, 0x99cb44, 0x99cb38, 0x99cb24, 0x99cb14, 0x99cb04, 0x99caf4, 0x99cae8];
 
-pub(crate) const COMP_STATS_PLAYER_LABELS: [usize; 17] = [0x99cc40, 0x98e9cc, 0x99cb44, 0x99cb38, 0x99c06c, 0x99cc34, 0x99cc24, 0x990eb8, 0x99cc18,
+pub(crate) const COMP_STATS_PLAYER_LABELS: [u32; 17] = [0x99cc40, 0x98e9cc, 0x99cb44, 0x99cb38, 0x99c06c, 0x99cc34, 0x99cc24, 0x990eb8, 0x99cc18,
     0x99caf4, 0x99cae8, 0x99c04c, 0x99cbf8, 0x99cbe8, 0x99cbd8, 0x99cbc8, 0x99cc08];
 
 /// The default texts of a statistic ("----", "---", "0") and the formats "%ld", "%d (%d)", "%4.2f" and "%3.1f" ("%d"
 /// and "%d%%" are `FORMAT_D` / `FORMAT_PCT`).
-pub(crate) const COMP_STATS_DASHES_4: usize = 0x99cc4c;
+pub(crate) const COMP_STATS_DASHES_4: u32 = 0x99cc4c;
 
-pub(crate) const COMP_STATS_DASHES_3: usize = 0x98f858;
+pub(crate) const COMP_STATS_DASHES_3: u32 = 0x98f858;
 
-pub(crate) const COMP_STATS_ZERO_TEXT: usize = 0x99cc54;
+pub(crate) const COMP_STATS_ZERO_TEXT: u32 = 0x99cc54;
 
-pub(crate) const COMP_STATS_FORMAT_LD: usize = 0x98c11c;
+pub(crate) const COMP_STATS_FORMAT_LD: u32 = 0x98c11c;
 
-pub(crate) const COMP_STATS_FORMAT_WITH_DETAIL: usize = 0x99cc58;
+pub(crate) const COMP_STATS_FORMAT_WITH_DETAIL: u32 = 0x99cc58;
 
-pub(crate) const COMP_STATS_FORMAT_2_DECIMALS: usize = 0x98fe94;
+pub(crate) const COMP_STATS_FORMAT_2_DECIMALS: u32 = 0x98fe94;
 
-pub(crate) const COMP_STATS_FORMAT_1_DECIMAL: usize = 0x99ccc8;
+pub(crate) const COMP_STATS_FORMAT_1_DECIMAL: u32 = 0x99ccc8;
 
 /// The titles of the record types 1..=22 ("Most Times Winner" .. "Oldest Player").
-pub(crate) const COMP_STATS_RECORD_TITLES: [usize; 22] = [0x99cd50, 0x99cd3c, 0x99cd2c, 0x99cd18, 0x99cd00, 0x98b9c8, 0x98b99c, 0x99cce4,
+pub(crate) const COMP_STATS_RECORD_TITLES: [u32; 22] = [0x99cd50, 0x99cd3c, 0x99cd2c, 0x99cd18, 0x99cd00, 0x98b9c8, 0x98b99c, 0x99cce4,
     0x98b97c, 0x98b940, 0x98b90c, 0x98b8f4, 0x98b8d8, 0x98b8bc, 0x98b8ac, 0x98b880, 0x98b870, 0x98b858, 0x98b844, 0x98b830,
     0x98b7e8, 0x98b7d8];
 
 /// The competition's all-time records (+0x26) and current-season records (+0x28f).
-pub(crate) const COMP_STATS_ALL_TIME_RECORDS: usize = 0x26;
+pub(crate) const COMP_STATS_ALL_TIME_RECORDS: u32 = 0x26;
 
-pub(crate) const COMP_STATS_SEASON_RECORDS: usize = 0x28f;
+pub(crate) const COMP_STATS_SEASON_RECORDS: u32 = 0x28f;
 
 /// The comp_stats.CPP path for the error box.
-pub(crate) const COMP_STATS_CPP: usize = 0x99ca94;
+pub(crate) const COMP_STATS_CPP: u32 = 0x99ca94;
 
 /// `database_compare_comp_history_rows` (0x540780), the qsort order of the competition history table.
-pub(crate) const COMPARE_COMP_HISTORY_ROWS: usize = 0x540780;
+pub(crate) const COMPARE_COMP_HISTORY_ROWS: u32 = 0x540780;
 
 /// The two qsort orders of this item, by address (the hooks send them to the copy).
-pub(crate) const COMPARE_TEAM_ENTRIES: usize = 0x4ad1a0;
+pub(crate) const COMPARE_TEAM_ENTRIES: u32 = 0x4ad1a0;
 
-pub(crate) const COMPARE_PLAYER_ENTRIES: usize = 0x4ad250;
+pub(crate) const COMPARE_PLAYER_ENTRIES: u32 = 0x4ad250;
 
 /// One row of the season records list: the year (word) and the records.
-pub(crate) const SEASON_RECORDS_ROW: usize = 2 + comp_stats_obj::SEASON_RECORDS_SIZE;
+pub(crate) const SEASON_RECORDS_ROW: u32 = 2 + comp_stats_obj::SEASON_RECORDS_SIZE;
 
 /// At most 500 rows.
 pub(crate) const SEASON_RECORDS_ROWS: u32 = 500;
 
 /// One row of the competition history table (0x1a bytes): the competition id at +4 and the champion club at +0xa.
-pub(crate) const COMP_HISTORY_ROW_SIZE: usize = 0x1a;
+pub(crate) const COMP_HISTORY_ROW_SIZE: u32 = 0x1a;
 
 /// `langlib_sprintf` (0x66f4e0): the language library's printf into a buffer; `{}` takes an int (the gender of the
 /// word that follows, for the grammar) before the `%` arguments.
-pub(crate) type RecordSprintf = unsafe extern "C" fn(*mut u8, usize, ...) -> i32;
+pub(crate) type RecordSprintf = unsafe extern "C" fn(*mut u8, u32, ...) -> i32;
 
 /// `Date::get_short_date_string` (0x54a650, thiscall(date, buffer, size, flags), ret 0xc).
-pub(crate) type RecordDateString = unsafe extern "thiscall" fn(usize, *mut u8, u32, u32) -> usize;
+pub(crate) type RecordDateString = unsafe extern "thiscall" fn(u32, *mut u8, u32, u32) -> u32;
 
 /// `key_nation_format_comp_season` (0x6697c0, cdecl(year, competition id, buffer, size)): "1998/99" and the like.
-pub(crate) type RecordSeasonText = unsafe extern "C" fn(u32, u32, *mut u8, u32) -> usize;
+pub(crate) type RecordSeasonText = unsafe extern "C" fn(u32, u32, *mut u8, u32) -> u32;
 
 /// `format_venue_marker` (0x7e4ca0, cdecl(venue, buffer, size)): "H", "A" or "N".
-pub(crate) type RecordVenueMarker = unsafe extern "C" fn(u32, *mut u8, u32) -> usize;
+pub(crate) type RecordVenueMarker = unsafe extern "C" fn(u32, *mut u8, u32) -> u32;
 
 /// The link kinds of a record text: a competition, a match, a club and a person.
 pub(crate) const LINK_COMPETITION: u32 = 0x7d0;
@@ -8292,11 +8292,11 @@ pub(crate) const LINK_PERSON: u32 = 0x7d7;
 #[derive(Clone, Copy)]
 pub(crate) enum RecordLead {
     Goals(i32),
-    Age(usize),
+    Age(u32),
 }
 
 /// `write_date_span_record_to_news` (0x7e5420, cdecl(record, news, &slot)).
-pub(crate) type NewsDateSpanWriter = unsafe extern "C" fn(usize, usize, *mut u8);
+pub(crate) type NewsDateSpanWriter = unsafe extern "C" fn(u32, u32, *mut u8);
 
 /// The data versions of the save that changed the statistics: from 0x3e015 a player entry is read whole (0x2d bytes;
 /// before, 0x1d bytes and the six words +0x1d..+0x27 zeroed), and above 0x3e007 the block +0x56a is in the file.
@@ -8306,15 +8306,15 @@ pub(crate) const COMP_STATS_WHOLE_PLAYER_VERSION: i32 = 0x3e015;
 pub(crate) const COMP_CLICK_PRINTOUT_DIALOG: u32 = 0x39;
 
 /// A season record of that list (0x26b bytes) [inference].
-pub(crate) const HISTORY_SEASON_RECORD_SIZE: usize = 0x26b;
+pub(crate) const HISTORY_SEASON_RECORD_SIZE: u32 = 0x26b;
 
 /// `Plot::add_series` (0x7c7100, thiscall, ret 0xc): `n` points in a colour with a name.
-pub(crate) unsafe fn plot_add_series(plot: usize, n: i32, colour: u32, name: usize) {
+pub(crate) unsafe fn plot_add_series(plot: u32, n: i32, colour: u32, name: u32) {
     exe::plot_add_series(plot, n, colour, name)
 }
 
 /// `Plot::add_point` (0x7c7240, thiscall, ret 0xc): point (x, y) of a series.
-pub(crate) unsafe fn plot_add_point(plot: usize, series: u32, x: i32, y: i32) {
+pub(crate) unsafe fn plot_add_point(plot: u32, series: u32, x: i32, y: i32) {
     exe::plot_add_point(plot, series, x, y)
 }
 
@@ -8346,22 +8346,22 @@ pub(crate) unsafe fn plot_add_point(plot: usize, series: u32, x: i32, y: i32) {
 /// (the winner); the original's check that its local record copy is not null (line 0x1bdf) can never fail and is left
 /// out.
 /// Original: `comp_stats_write_record_news_text` (0x4a7f50, comp_screens.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn comp_stats_write_record_news_text(stats: usize, news: usize, out: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn comp_stats_write_record_news_text(stats: u32, news: u32, out: u32) -> u32 {
     if out == 0 {
         show_error_box(COMP_STATS_CPP, 0x1383);
         return 0;
     }
-    exe::text_clear(out as *mut usize);
+    exe::text_clear(out as *mut u32);
     exe::text_set_string(out, EMPTY_STRING as *const u8);
     if news == 0 {
         show_error_box(COMP_STATS_CPP, 0x138f);
         return 0;
     }
     covered!("tel44_1 comp record news text");
-    let mut record = [0u8; comp_stats_obj::SEASON_RECORDS_SIZE];
-    let r = record.as_mut_ptr() as usize;
+    let mut record = [0u8; comp_stats_obj::SEASON_RECORDS_SIZE as usize];
+    let r = record.as_mut_ptr() as u32;
     for (o, f) in COMP_RECORD_NEWS_CONSTRUCTORS {
-        let construct: unsafe extern "thiscall" fn(usize) -> usize = core::mem::transmute(f);
+        let construct: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(f as usize);
         construct(r + o);
     }
     exe::newsitem_get_slot(news, 0);
@@ -8372,7 +8372,7 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_write_record_news_text(stats: 
         return 0;
     }
     let mut text = [0u8; 1000];
-    let tp = text.as_mut_ptr() as usize;
+    let tp = text.as_mut_ptr() as u32;
     match kind {
         1..=5 | 8 => {
             comp_record_team_text(stats, out, r, kind, tp);
@@ -8390,8 +8390,8 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_write_record_news_text(stats: 
 /// Comparer for `comp_stats_write_record_news_text`: the text side by side (`compare_text_writer`: the text, the links
 /// and the random generator) and the return. Without the Text or the news item, or with an unknown kind (the error
 /// boxes), only the original.
-pub(crate) unsafe extern "thiscall" fn compare_comp_stats_write_record_news_text(stats: usize, news: usize, out: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> u32>(IDX_COMP_STATS_WRITE_RECORD_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_comp_stats_write_record_news_text(stats: u32, news: u32, out: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_COMP_STATS_WRITE_RECORD_NEWS_TEXT as u32);
     if out == 0 || news == 0 {
         return o(stats, news, out);
     }
@@ -8444,7 +8444,7 @@ pub(crate) fn comp_record_news_fields(kind: i8) -> &'static [RecordNewsField] {
 /// `exe::read_staff_name_ref_from_news`, `read_run_record_from_news`, each moving the slot on); kinds 21 and 22 read the
 /// day and the year into a Date (`exe::new_date`, then `exe::date_operator_3d` into the record). Returns false for a
 /// kind outside 1..=22.
-pub(crate) unsafe fn read_comp_record_news_fields(news: usize, kind: i8, r: usize) -> bool {
+pub(crate) unsafe fn read_comp_record_news_fields(news: u32, kind: i8, r: u32) -> bool {
     use RecordNewsField::*;
     let fields = comp_record_news_fields(kind);
     if fields.is_empty() {
@@ -8460,12 +8460,12 @@ pub(crate) unsafe fn read_comp_record_news_fields(news: usize, kind: i8, r: usiz
     if kind == 21 || kind == 22 {
         let (day, year) = (slot(&mut k), slot(&mut k));
         let (mut date, mut copy) = ([0u8; 8], [0u8; 8]);
-        exe::new_date(date.as_mut_ptr() as usize, day, year);
+        exe::new_date(date.as_mut_ptr() as u32, day, year);
         // the birth date of the youngest or oldest player's record
-        exe::date_operator_3d(r + if kind == 21 { 0x1eb } else { 0x22a }, copy.as_mut_ptr() as usize, date.as_ptr() as usize);
+        exe::date_operator_3d(r + if kind == 21 { 0x1eb } else { 0x22a }, copy.as_mut_ptr() as u32, date.as_ptr() as u32);
         rest = &fields[2..];
     }
-    let run: unsafe extern "C" fn(usize, *mut u8, usize) -> u32 = core::mem::transmute(FN_READ_RUN_RECORD_FROM_NEWS);
+    let run: unsafe extern "C" fn(u32, *mut u8, u32) -> u32 = core::mem::transmute(FN_READ_RUN_RECORD_FROM_NEWS as usize);
     for f in rest {
         match *f {
             Byte(o) | SByte(o) => write_u8(r + o, slot(&mut k) as u8),
@@ -8488,9 +8488,9 @@ pub(crate) unsafe fn read_comp_record_news_fields(news: usize, kind: i8, r: usiz
 
 /// Kinds 1 to 5 and 8, a team record: most titles (or trophies, outside a league division), points, goals scored and
 /// conceded, cards and the average attendance; empty (no text) when the count is below 0.
-pub(crate) unsafe fn comp_record_team_text(stats: usize, out: usize, r: usize, kind: i8, tp: usize) -> bool {
-    let f: RecordSprintf = core::mem::transmute(FN_LANGLIB_SPRINTF);
-    let team = |o: usize| CompRecordTeam::at(r + o);
+pub(crate) unsafe fn comp_record_team_text(stats: u32, out: u32, r: u32, kind: i8, tp: u32) -> bool {
+    let f: RecordSprintf = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
+    let team = |o: u32| CompRecordTeam::at(r + o);
     let t = match kind {
         1 => {
             let wins = read_i8(r);
@@ -8504,13 +8504,13 @@ pub(crate) unsafe fn comp_record_team_text(stats: usize, out: usize, r: usize, k
             t
         }
         2..=4 => {
-            let at = [5usize, 0xd, 0x15][kind as usize - 2];
+            let at = [5u32, 0xd, 0x15][(kind as u32 - 2) as usize];
             let value = read_i16(r + at);
             if value <= -1 {
                 return false;
             }
             let t = team(at + 2);
-            f(tp as *mut u8, [0x99eb24usize, 0x99eae0, 0x99ea9c][kind as usize - 2], t.gender, t.gender, value as i32, t.name());
+            f(tp as *mut u8, [0x99eb24u32, 0x99eae0, 0x99ea9c][(kind as u32 - 2) as usize], t.gender, t.gender, value as i32, t.name());
             t
         }
         5 => {
@@ -8539,12 +8539,12 @@ pub(crate) unsafe fn comp_record_team_text(stats: usize, out: usize, r: usize, k
 
 /// Kinds 6 and 7, the attendance at a match (`at`: the attendance, the match record after it), with the round label
 /// (form 1) when there is one.
-pub(crate) unsafe fn comp_record_attendance_text(out: usize, r: usize, at: usize, templates: (usize, usize), tp: usize) {
+pub(crate) unsafe fn comp_record_attendance_text(out: u32, r: u32, at: u32, templates: (u32, u32), tp: u32) {
     let attendance = read_i32(r + at);
     if attendance <= -1 {
         return;
     }
-    let f: RecordSprintf = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    let f: RecordSprintf = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     let x = CompRecordMatch::at(r + at + 4, 1);
     let (hg, ag) = (x.home.gender, x.away.gender);
     if x.has_label() {
@@ -8560,13 +8560,13 @@ pub(crate) unsafe fn comp_record_attendance_text(out: usize, r: usize, at: usize
 /// game (the higher count first, the winner named first, the template by the result). Round label form 0. The genders
 /// go with the names (the original's always follow the record's club and its opponent, also when the opponent is named
 /// first).
-pub(crate) unsafe fn comp_record_result_text(out: usize, r: usize, kind: i8, tp: usize) {
+pub(crate) unsafe fn comp_record_result_text(out: u32, r: u32, kind: i8, tp: u32) {
     let m = RecordMatch(r + if kind == 9 { 0x75 } else { 0x94 });
     if m.comp_index() <= -1 {
         return;
     }
-    let f: RecordSprintf = core::mem::transmute(FN_LANGLIB_SPRINTF);
-    let crt: unsafe extern "C" fn(*mut u8, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+    let f: RecordSprintf = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
+    let crt: unsafe extern "C" fn(*mut u8, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
     let (g1, g2) = m.goals();
     let mut score = [0u8; 0x14];
     if kind == 9 {
@@ -8600,18 +8600,18 @@ pub(crate) unsafe fn comp_record_result_text(out: usize, r: usize, kind: i8, tp:
 
 /// Kinds 11 to 14, a run (more than one game): the runs of wins and defeats between the start and the end dates, the
 /// unbeaten and winless runs from the start date (`exe::date_get_long_date_string_no_year`); the club's link.
-pub(crate) unsafe fn comp_record_run_text(out: usize, r: usize, kind: i8, tp: usize) {
-    let run = r + [0xb3usize, 0xcb, 0xe3, 0xfb][kind as usize - 11];
+pub(crate) unsafe fn comp_record_run_text(out: u32, r: u32, kind: i8, tp: u32) {
+    let run = r + [0xb3u32, 0xcb, 0xe3, 0xfb][(kind as u32 - 11) as usize];
     let games = read_i32(run);
     if games <= -1 || games <= 1 {
         return;
     }
-    let f: RecordSprintf = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    let f: RecordSprintf = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     let t = CompRecordTeam::at(run + comp_records::RUN_CLUB);
     let (mut start, mut end) = ([0u8; 0xc8], [0u8; 0xc8]);
-    exe::date_get_long_date_string_no_year(run + run_record::START_DATE, start.as_mut_ptr() as usize, 0xc8, 0xff);
+    exe::date_get_long_date_string_no_year(run + run_record::START_DATE, start.as_mut_ptr() as u32, 0xc8, 0xff);
     if kind <= 12 {
-        exe::date_get_long_date_string_no_year(run + run_record::END_DATE, end.as_mut_ptr() as usize, 0xc8, 0xff);
+        exe::date_get_long_date_string_no_year(run + run_record::END_DATE, end.as_mut_ptr() as u32, 0xc8, 0xff);
         let template = if kind == 11 { 0x99e2c4 } else { 0x99e240 };
         f(tp as *mut u8, template, t.gender, t.gender, 0x64, 0x64, t.name(), games, start.as_ptr(), end.as_ptr());
     } else {
@@ -8625,9 +8625,9 @@ pub(crate) unsafe fn comp_record_run_text(out: usize, r: usize, kind: i8, tp: us
 /// Kinds 15 and 17 to 20, a player's season record: goals, assists, the average rating (above −1.0, "%4.2f", with the
 /// games), man of the match awards, yellow and red cards; the holder's name (style 1), the club's link and the
 /// player's when his names still match.
-pub(crate) unsafe fn comp_record_player_text(out: usize, r: usize, kind: i8, tp: usize) {
+pub(crate) unsafe fn comp_record_player_text(out: u32, r: u32, kind: i8, tp: u32) {
     let (holder, club_at) = match kind {
-        15 => (0x114usize, 0x12cusize),
+        15 => (0x114u32, 0x12cu32),
         17 => (0x16b, 0x183),
         18 => (0x18d, 0x1a6),
         19 => (0x1ad, 0x1c5),
@@ -8644,7 +8644,7 @@ pub(crate) unsafe fn comp_record_player_text(out: usize, r: usize, kind: i8, tp:
     if !holds {
         return;
     }
-    let f: RecordSprintf = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    let f: RecordSprintf = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     let mut player = [0u8; 0xc8];
     record_holder_name(r + holder, &mut player, 1);
     let t = CompRecordTeam::at(r + club_at);
@@ -8665,9 +8665,9 @@ pub(crate) unsafe fn comp_record_player_text(out: usize, r: usize, kind: i8, tp:
 /// player (the age in years at the match, `database_format_years_between_dates` from the birth date to the match date,
 /// 5 bytes); the template by the venue, with the round label (form 0) when there is one; the links of both clubs, the
 /// round and the player.
-pub(crate) unsafe fn comp_record_player_match_text(out: usize, r: usize, kind: i8, tp: usize) {
+pub(crate) unsafe fn comp_record_player_match_text(out: u32, r: u32, kind: i8, tp: u32) {
     let (base, holder, at) = match kind {
-        16 => (0x132usize, 0x133usize, 0x14busize),
+        16 => (0x132u32, 0x133u32, 0x14bu32),
         21 => (0x1eb, 0x1f3, 0x20b),
         _ => (0x22a, 0x232, 0x24a),
     };
@@ -8675,13 +8675,13 @@ pub(crate) unsafe fn comp_record_player_match_text(out: usize, r: usize, kind: i
     if !holds {
         return;
     }
-    let f: RecordSprintf = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    let f: RecordSprintf = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     let mut player = [0u8; 0xc8];
     record_holder_name(r + holder, &mut player, 1);
     let mut years = [0u8; 8];
     if kind != 16 {
-        let between: unsafe extern "C" fn(usize, usize, usize, i32) -> u32 = core::mem::transmute(FN_DATABASE_FORMAT_YEARS_BETWEEN_DATES);
-        between(r + at, r + base, years.as_mut_ptr() as usize, 5);
+        let between: unsafe extern "C" fn(u32, u32, u32, i32) -> u32 = core::mem::transmute(FN_DATABASE_FORMAT_YEARS_BETWEEN_DATES as usize);
+        between(r + at, r + base, years.as_mut_ptr() as u32, 5);
     }
     let x = CompRecordMatch::at(r + at, 0);
     let (hg, ag, lg) = (x.home.gender, x.away.gender, x.label_gender);
@@ -8699,7 +8699,7 @@ pub(crate) unsafe fn comp_record_player_match_text(out: usize, r: usize, kind: i
 }
 
 /// The template by the venue of a record's match (+0x10: 1 at home, 2 away, otherwise neutral).
-pub(crate) unsafe fn comp_record_by_venue(m: usize, templates: [usize; 3]) -> usize {
+pub(crate) unsafe fn comp_record_by_venue(m: u32, templates: [u32; 3]) -> u32 {
     match read_u8(m + club_match_record::VENUE) {
         1 => templates[0],
         2 => templates[1],
@@ -8712,7 +8712,7 @@ pub(crate) unsafe fn comp_record_by_venue(m: usize, templates: [usize; 3]) -> us
 /// FixedFixture::FixedFixture: only their Date), the four run records (`run_record_construct`), the two holders, the
 /// goals-in-a-match record, the tallies, the rating record, the count record and the youngest and oldest player
 /// records. All thiscall, returning `this`; they only write default Dates.
-pub(crate) const COMP_RECORD_NEWS_CONSTRUCTORS: [(usize, usize); 17] = [
+pub(crate) const COMP_RECORD_NEWS_CONSTRUCTORS: [(u32, u32); 17] = [
     (0x29, 0x645800), (0x4c, 0x645800), (0x75, 0x645800), (0x94, 0x645800),
     (0xb3, 0x448670), (0xcb, 0x448670), (0xe3, 0x448670), (0xfb, 0x448670),
     (0x114, 0x450d40), (0x133, 0x450d40), (0x14b, 0x645800), (0x16a, 0x450c60), (0x189, 0x453c50), (0x1ac, 0x450c60),
@@ -8721,7 +8721,7 @@ pub(crate) const COMP_RECORD_NEWS_CONSTRUCTORS: [(usize, usize); 17] = [
 
 /// The two clubs of a record's match `m` (the club +0x11 and its opponent +0x15) and its round label (`form`).
 pub(crate) struct CompRecordMatch {
-    pub(crate) m: usize,
+    pub(crate) m: u32,
     pub(crate) home: CompRecordTeam,
     pub(crate) away: CompRecordTeam,
     pub(crate) label: [u8; 0xc8],
@@ -8729,7 +8729,7 @@ pub(crate) struct CompRecordMatch {
 }
 
 impl CompRecordMatch {
-    pub(crate) unsafe fn at(m: usize, form: u32) -> Self {
+    pub(crate) unsafe fn at(m: u32, form: u32) -> Self {
         let home = CompRecordTeam::at(m + club_match_record::CLUB_ID);
         let away = CompRecordTeam::at(m + club_match_record::OPPONENT_ID);
         let mut label = [0u8; 0xc8];
@@ -8740,7 +8740,7 @@ impl CompRecordMatch {
         self.label[0] != 0
     }
     /// The links of both clubs, then the round's (0x7d0, to the match's club competition) when there is a label.
-    pub(crate) unsafe fn link(&self, out: usize) {
+    pub(crate) unsafe fn link(&self, out: u32) {
         self.home.link(out);
         self.away.link(out);
         if self.has_label() {
@@ -8752,13 +8752,13 @@ impl CompRecordMatch {
 /// A club of a competition record: its short name copied (`club::SHORT_NAME`), the gender of that name
 /// (`club::SHORT_GENDER_NAME`, sign-extended for the `{}` of the formats) and the club, from the club id at `id_at`.
 pub(crate) struct CompRecordTeam {
-    pub(crate) club: usize,
+    pub(crate) club: u32,
     pub(crate) name: [u8; 0xc8],
     pub(crate) gender: i32,
 }
 
 impl CompRecordTeam {
-    pub(crate) unsafe fn at(id_at: usize) -> Self {
+    pub(crate) unsafe fn at(id_at: u32) -> Self {
         let club = record_club(id_at, 0);
         let mut name = [0u8; 0xc8];
         record_club_name(club, &mut name);
@@ -8768,7 +8768,7 @@ impl CompRecordTeam {
         self.name.as_ptr()
     }
     /// The club's link (0x7d5) under its short name.
-    pub(crate) unsafe fn link(&self, out: usize) {
+    pub(crate) unsafe fn link(&self, out: u32) {
         exe::text_add_link(out, self.name.as_ptr(), LINK_CLUB, self.club); // tel44_1: the club's link
     }
 }
@@ -8791,9 +8791,9 @@ impl CompRecordTeam {
 /// cleared and, when the match has passes (`match_record::HOME_PASSES` ≠ 0), `accumulate_match_player_totals`. Returns
 /// 1. The two points arguments are dwords whose high half the caller does not set; only their shorts are read.
 /// Original: `Comp_Stats::record_match_result` (0x49f570, comp_screens.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn comp_stats_record_match_result(stats: usize, fixture: usize, game: usize, home_points: u32, away_points: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn comp_stats_record_match_result(stats: u32, fixture: u32, game: u32, home_points: u32, away_points: u32) -> u32 {
     let mut record = [0u8; 0x20];
-    let record_at = record.as_mut_ptr() as usize;
+    let record_at = record.as_mut_ptr() as u32;
     exe::date_date_54a110(record_at);
     if fixture == 0 {
         show_error_box(COMP_STATS_CPP, 0xed);
@@ -8804,7 +8804,7 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_record_match_result(stats: usi
         return 0;
     }
     let fixture = Fixture(fixture);
-    for side in 0..2usize {
+    for side in 0..2u32 {
         let club = if side == 0 { fixture.home_club() } else { fixture.away_club() };
         fill_match_record_from_fixture(fixture.addr(), club.addr(), record_at);
         let mut entry = comp_stats_find_club_entry(stats, club.addr());
@@ -8845,8 +8845,8 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_record_match_result(stats: usi
 /// capacity: new player entries go after the count), the sort context and the random generator's state (the story's
 /// draws), when the match only touches memory (`record_match_memory_only`); otherwise (a new club entry, a table that
 /// must grow, a possible story or fine, a null argument) only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_comp_stats_record_match_result(stats: usize, fixture: usize, game: usize, home_points: u32, away_points: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, u32, u32) -> u32>(IDX_COMP_STATS_RECORD_MATCH_RESULT);
+pub(crate) unsafe extern "thiscall" fn compare_comp_stats_record_match_result(stats: u32, fixture: u32, game: u32, home_points: u32, away_points: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32) -> u32>(IDX_COMP_STATS_RECORD_MATCH_RESULT as u32);
     if fixture == 0 || game == 0 || !record_match_memory_only(stats, Fixture(fixture), game) {
         return o(stats, fixture, game, home_points, away_points);
     }
@@ -8854,7 +8854,7 @@ pub(crate) unsafe extern "thiscall" fn compare_comp_stats_record_match_result(st
     regions.extend_from_slice(&crate::rng::STATE_REGIONS);
     for (table, capacity, size) in [(comp_stats_obj::CLUBS, comp_stats_obj::CLUB_CAPACITY, comp_stats_obj::CLUB_ENTRY_SIZE),
         (comp_stats_obj::PLAYERS, comp_stats_obj::PLAYER_CAPACITY, comp_stats_obj::PLAYER_ENTRY_SIZE)] {
-        let (at, n) = (read_usize(stats + table), read_u32(stats + capacity) as usize * size);
+        let (at, n) = (read_usize(stats + table), read_u32(stats + capacity) as u32 * size);
         if at != 0 && n != 0 {
             regions.push((at, n));
         }
@@ -8867,7 +8867,7 @@ pub(crate) unsafe extern "thiscall" fn compare_comp_stats_record_match_result(st
 }
 
 /// Puts a result code at the head of a five-byte form list, the older ones moving down one place.
-pub(crate) unsafe fn push_form(list: usize, result: u8) {
+pub(crate) unsafe fn push_form(list: u32, result: u8) {
     for k in (1..comp_club_figures::FORM_LENGTH).rev() {
         write_u8(list + k, read_u8(list + k - 1));
     }
@@ -8969,7 +8969,7 @@ pub(crate) unsafe fn record_side_cards(s: &RecordedSide) {
     if read_usize(G_FINANCE_TABLE) != 0 && read_usize(G_MANAGER_MANAGER) != 0 {
         charge_discipline_fine(s.club, (yellow as u16).wrapping_add((red as u16).wrapping_mul(4)) as i16);
     }
-    let weight = |y: usize| read_i8(y + 1) as i32 * 3 + read_i8(y) as i32;
+    let weight = |y: u32| read_i8(y + 1) as i32 * 3 + read_i8(y) as i32;
     let value = red as i32 * 3 + yellow as i32;
     if s.friendly() {
         return;
@@ -9029,13 +9029,13 @@ pub(crate) unsafe fn record_highest_scoring(s: &RecordedSide) {
 /// the penalties, the assists (record), the team's goals and the win or defeat, the cards (record), the man of the
 /// match (record) and the rating; with the match's statistics (`match_record::NO_STATISTICS` = 0) the passes,
 /// tackles, dribbles and shots and the minutes; then the youngest and the oldest player records.
-pub(crate) unsafe fn record_player_row(s: &RecordedSide, k: usize, row: usize, person: Staff, sheet: usize) {
+pub(crate) unsafe fn record_player_row(s: &RecordedSide, k: u32, row: u32, person: Staff, sheet: u32) {
     use comp_player_figures as f;
     let mut entry = comp_stats_find_player_entry(s.stats, sheet);
     if entry == 0 {
         entry = comp_stats_add_player_entry(s.stats, sheet, read_u32(person.addr()));
     }
-    let add = |at: usize, v: u8| write_u8(entry + at, read_u8(entry + at).wrapping_add(v));
+    let add = |at: u32, v: u8| write_u8(entry + at, read_u8(entry + at).wrapping_add(v));
     write_u32(entry + comp_stats_player::CLUB, s.club_id());
     write_u8(entry + comp_stats_player::NEW_MARK, s.fixture.round_number() as u8);
     add(f::GAMES, 1); // tel43_1: one more game for the player
@@ -9090,9 +9090,9 @@ pub(crate) unsafe fn record_player_row(s: &RecordedSide, k: usize, row: usize, p
 /// (adding one may free the saved runs), the players without an entry fit the table (no `realloc`), no club of a
 /// league match of its own division has a run above 10 that a result could end (the media story), and no club's
 /// cards reach its fine (the FA story and the payment).
-pub(crate) unsafe fn record_match_memory_only(stats: usize, fixture: Fixture, game: usize) -> bool {
+pub(crate) unsafe fn record_match_memory_only(stats: u32, fixture: Fixture, game: u32) -> bool {
     let mut missing = 0u32;
-    for side in 0..2usize {
+    for side in 0..2u32 {
         let club = if side == 0 { fixture.home_club() } else { fixture.away_club() };
         if club.is_null() {
             return false;
@@ -9129,21 +9129,21 @@ pub(crate) unsafe fn record_match_memory_only(stats: usize, fixture: Fixture, ga
 /// The round label of a record's match `m` (`exe::comp_util_format_stage_round_name` of the round and stage words at
 /// +0xc and +0xe, 200 bytes, mode 0) and its gender (`exe::comp_util_get_label_gender` with no competition, the two
 /// dwords at +0xc and +0xe and `form`).
-pub(crate) unsafe fn comp_record_round_label(m: usize, form: u32, label: &mut [u8; 0xc8]) -> i32 {
+pub(crate) unsafe fn comp_record_round_label(m: u32, form: u32, label: &mut [u8; 0xc8]) -> i32 {
     exe::comp_util_format_stage_round_name(read_i16(m + club_match_record::ROUND_PREFIX) as i32, read_i16(m + club_match_record::ROUND_NAME) as i32,
-        label.as_mut_ptr() as usize, 0xc8, 0);
+        label.as_mut_ptr() as u32, 0xc8, 0);
     exe::comp_util_get_label_gender(0, read_u32(m + club_match_record::ROUND_PREFIX), read_u32(m + club_match_record::ROUND_NAME), form) as i8 as i32
 }
 
 /// Side `side`'s block of a match record (`match_record_team`).
-pub(crate) unsafe fn recorded_team_block(game: usize, side: usize) -> usize {
+pub(crate) unsafe fn recorded_team_block(game: u32, side: u32) -> u32 {
     game + match_record::HOME_TEAM + side * match_record::SIDE_SIZE
 }
 
 /// An attendance record (highest or lowest): outside friendlies, a positive attendance that beats the season's (or
 /// fills it) becomes it with the club's match record; when it also beats the all-time one, that is copied from the
 /// season's (`attendance_record_assign`), flagged from the third season end in a league division.
-pub(crate) unsafe fn record_attendance_record(s: &RecordedSide, at: usize, kind: usize, highest: bool) {
+pub(crate) unsafe fn record_attendance_record(s: &RecordedSide, at: u32, kind: u32, highest: bool) {
     if s.friendly() {
         return;
     }
@@ -9196,7 +9196,7 @@ pub(crate) unsafe fn record_biggest_win(s: &RecordedSide) {
 /// club's id (`run_record_assign`); longer than the all-time one too, that is copied from the season's
 /// (`comp_run_record_assign`), flagged when the run reached `flag_from` games and the all-time run had another start
 /// date or club (the same run still going raises no news).
-pub(crate) unsafe fn extend_run(s: &RecordedSide, run_at: usize, record_at: usize, kind: usize, flag_from: i32) {
+pub(crate) unsafe fn extend_run(s: &RecordedSide, run_at: u32, record_at: u32, kind: u32, flag_from: i32) {
     let run = s.entry.addr() + run_at;
     let games = read_i32(run).wrapping_add(1);
     write_i32(run, games);
@@ -9237,7 +9237,7 @@ pub(crate) unsafe fn extend_run(s: &RecordedSide, run_at: usize, record_at: usiz
 /// (the first person whose player record has the match's man of the match id, a valid id and, for the win, the club
 /// as his club; for the defeat, another club), or nobody. The variant is the run's low byte over the search index's
 /// high bytes, as the original pushes it (`post_team_media_story` reads only the byte).
-pub(crate) unsafe fn run_ended_story(s: &RecordedSide, kind: u32, run_at: usize, own_club: bool) {
+pub(crate) unsafe fn run_ended_story(s: &RecordedSide, kind: u32, run_at: u32, own_club: bool) {
     let club = s.club;
     if club.division().is_null() || club.division().addr() != s.fixture.competition().addr() {
         return;
@@ -9255,9 +9255,9 @@ pub(crate) unsafe fn run_ended_story(s: &RecordedSide, kind: u32, run_at: usize,
     covered!("tel43_1 run ended story");
     let count = read_i32(G_STAFF_COUNT);
     let star = read_u32(s.game + match_record::MAN_OF_THE_MATCH_ID);
-    let (mut person, mut k) = (0usize, 0i32);
+    let (mut person, mut k) = (0u32, 0i32);
     while k < count {
-        let staff = staff_at(k as isize);
+        let staff = staff_at(k as i32);
         let player = staff.player();
         if !player.is_null() && read_u32(player.addr()) == star && (staff.is_null() || read_i32(staff.addr()) < count)
             && (staff.club_job() == club) == own_club {
@@ -9273,7 +9273,7 @@ pub(crate) unsafe fn run_ended_story(s: &RecordedSide, kind: u32, run_at: usize,
 /// A team value record: above the season's (or with none, -1), the value, the club and a cleared year become it;
 /// above the all-time one too, that takes the season's value and club and the competition's year, flagged from the
 /// third season end when the holder or the year changes, in a league division.
-pub(crate) unsafe fn record_team_value_record(s: &RecordedSide, at: usize, kind: usize, value: i16) {
+pub(crate) unsafe fn record_team_value_record(s: &RecordedSide, at: u32, kind: u32, value: i16) {
     let season = s.season(at);
     let held = read_i16(season);
     if held != -1 && value <= held {
@@ -9347,7 +9347,7 @@ pub(crate) unsafe fn charge_discipline_fine(club: Club, points: i16) {
         }
     };
     covered!("tel43_1 FA fine");
-    let post: unsafe extern "C" fn(usize, u32, i32) = core::mem::transmute(FN_NEWS_POST_FA_DISCIPLINARY_FINE);
+    let post: unsafe extern "C" fn(u32, u32, i32) = core::mem::transmute(FN_NEWS_POST_FA_DISCIPLINARY_FINE as usize);
     post(club.addr(), level as u8 as u32, amount);
     if !club.is_null() {
         let row = BoardRecord(board_row(read_usize(G_MANAGER_MANAGER), club));
@@ -9364,7 +9364,7 @@ pub(crate) unsafe fn charge_discipline_fine(club: Club, points: i16) {
 /// shots, shots on target) and the minutes: up to the minute he left the pitch, else the minute he was taken off,
 /// else the match's length (`match_record::MINUTE`); a substitute (row 11 and up) who came on counts from his
 /// entry minute.
-pub(crate) unsafe fn add_player_match_figures(s: &RecordedSide, k: usize, row: usize, entry: usize) {
+pub(crate) unsafe fn add_player_match_figures(s: &RecordedSide, k: u32, row: u32, entry: u32) {
     use comp_player_figures as f;
     for (at, from) in [(f::PASSES, lineup_row::PASSES), (f::PASSES_COMPLETED, lineup_row::PASSES_COMPLETED), (f::TACKLES_WON, lineup_row::TACKLES_WON),
         (f::DRIBBLES, lineup_row::DRIBBLES), (f::SHOTS, lineup_row::SHOTS), (f::SHOTS_ON_TARGET, lineup_row::SHOTS_ON_TARGET)] {
@@ -9385,7 +9385,7 @@ pub(crate) unsafe fn add_player_match_figures(s: &RecordedSide, k: usize, row: u
 /// (signed byte, or with none, 0xff) becomes it with the holder (`fill_staff_name_ref`), a cleared year and the club;
 /// above the all-time one too, that takes them (`record_holder_assign`) and the competition's year, flagged from the
 /// third season end when the person or the year changes, in a league division.
-pub(crate) unsafe fn record_player_tally(s: &RecordedSide, at: usize, kind: usize, count: u8, person: Staff) {
+pub(crate) unsafe fn record_player_tally(s: &RecordedSide, at: u32, kind: u32, count: u8, person: Staff) {
     if s.friendly() {
         return;
     }
@@ -9447,11 +9447,11 @@ pub(crate) unsafe fn record_goals_in_a_match(s: &RecordedSide, goals: u8, person
 /// season's (or none, 0xff) the totals, the holder, a cleared year and the club make it; above the all-time one too,
 /// that takes them and the competition's year, flagged from the third season end with 2 or more of each and another
 /// person or year, in a league division.
-pub(crate) unsafe fn record_player_cards(s: &RecordedSide, entry: usize, person: Staff) {
+pub(crate) unsafe fn record_player_cards(s: &RecordedSide, entry: u32, person: Staff) {
     use comp_player_figures as f;
     let (yellow, red) = (read_u8(entry + f::YELLOW_CARDS), read_u8(entry + f::RED_CARDS));
     let value = red as i32 * 3 + yellow as i32;
-    let weight = |y: usize| read_i8(y + 1) as i32 * 3 + read_i8(y) as i32;
+    let weight = |y: u32| read_i8(y + 1) as i32 * 3 + read_i8(y) as i32;
     if s.friendly() {
         return;
     }
@@ -9486,7 +9486,7 @@ pub(crate) unsafe fn record_player_cards(s: &RecordedSide, entry: usize, person:
 /// record's fixture id -1) or a person who beats it (`beats_age_record`), his birth date, the holder and the club's
 /// match record make it; beating the all-time one too, that is copied from the season's (`player_age_record_assign`),
 /// flagged from the third season end for an age under 20 years (youngest) or over 35 (oldest) of another person.
-pub(crate) unsafe fn record_age(s: &RecordedSide, at: usize, kind: usize, person: Staff, youngest: bool) {
+pub(crate) unsafe fn record_age(s: &RecordedSide, at: u32, kind: u32, person: Staff, youngest: bool) {
     if s.friendly() {
         return;
     }
@@ -9513,7 +9513,7 @@ pub(crate) unsafe fn record_age(s: &RecordedSide, at: usize, kind: usize, person
 }
 
 /// A person's age as the date difference (`Date::get_difference`) from his birth date to `on`: (day, year).
-pub(crate) unsafe fn age_on(on: usize, birth: usize) -> (i16, u16) {
+pub(crate) unsafe fn age_on(on: u32, birth: u32) -> (i16, u16) {
     let mut out = [0u8; 8];
     let d = exe::date_get_difference(on, out.as_mut_ptr(), read_u32(birth), read_u32(birth + 4));
     (read_i16(d), read_u16(d + 2))
@@ -9521,7 +9521,7 @@ pub(crate) unsafe fn age_on(on: usize, birth: usize) -> (i16, u16) {
 
 /// Whether the person beats an age record: his age today against the holder's age on the record's match date, the
 /// years first (unsigned) and then the days (signed): younger for the youngest record, older for the oldest.
-pub(crate) unsafe fn beats_age_record(record: usize, person: Staff, youngest: bool) -> bool {
+pub(crate) unsafe fn beats_age_record(record: u32, person: Staff, youngest: bool) -> bool {
     let (held_day, held_year) = age_on(record + comp_records::AGE_GAME, record);
     let (day, year) = age_on(G_CURRENT_DATE, person.addr() + staff::DATE_OF_BIRTH);
     if youngest {
@@ -9533,7 +9533,7 @@ pub(crate) unsafe fn beats_age_record(record: usize, person: Staff, youngest: bo
 
 /// `news_post_fa_disciplinary_fine` (0x58a4d0, cdecl(club, level, amount)): the story of a national FA fining a club
 /// for its disciplinary record.
-pub(crate) const FN_NEWS_POST_FA_DISCIPLINARY_FINE: usize = 0x58a4d0;
+pub(crate) const FN_NEWS_POST_FA_DISCIPLINARY_FINE: u32 = 0x58a4d0;
 
 /// The media story kinds of the runs a result ends: a winless run ended by a win and an unbeaten run ended by a
 /// defeat (`Media::post_team_media_story`).
@@ -9543,25 +9543,25 @@ pub(crate) const STORY_UNBEATEN_RUN_ENDED: u32 = 0x50;
 
 /// One side of the match `record_match_result` is recording.
 pub(crate) struct RecordedSide {
-    pub(crate) stats: usize,
+    pub(crate) stats: u32,
     pub(crate) fixture: Fixture,
     /// The match record (`match_record`: attendance, man of the match, the two side blocks and lineups).
-    pub(crate) game: usize,
-    pub(crate) side: usize,
+    pub(crate) game: u32,
+    pub(crate) side: u32,
     pub(crate) club: Club,
     pub(crate) entry: CompStatsClub,
     /// The club's match record (`club_match_record`, filled by `fill_match_record_from_fixture`).
-    pub(crate) record: usize,
+    pub(crate) record: u32,
 }
 
 impl RecordedSide {
-    pub(crate) unsafe fn comp(&self) -> usize {
+    pub(crate) unsafe fn comp(&self) -> u32 {
         read_usize(self.stats + comp_stats_obj::COMP)
     }
-    pub(crate) unsafe fn season(&self, at: usize) -> usize {
+    pub(crate) unsafe fn season(&self, at: u32) -> u32 {
         self.stats + comp_stats_obj::SEASON_RECORDS + at
     }
-    pub(crate) unsafe fn all_time(&self, at: usize) -> usize {
+    pub(crate) unsafe fn all_time(&self, at: u32) -> u32 {
         self.stats + comp_stats_obj::ALL_TIME_RECORDS + at
     }
     pub(crate) unsafe fn friendly(&self) -> bool {
@@ -9586,21 +9586,21 @@ impl RecordedSide {
         read_i8(self.record + club_match_record::GOALS_AGAINST)
     }
     /// The club's block of the match record (`match_record_team`).
-    pub(crate) unsafe fn team(&self) -> usize {
+    pub(crate) unsafe fn team(&self) -> u32 {
         recorded_team_block(self.game, self.side)
     }
     /// Raises record flag `kind` and the "any flag" dword.
-    pub(crate) unsafe fn flag(&self, kind: usize) {
+    pub(crate) unsafe fn flag(&self, kind: u32) {
         write_u32(self.stats + comp_stats_record_flag(kind), 1);
         write_u32(self.stats + COMP_STATS_ANY_FLAG, 1);
     }
     /// A record's year word against the competition's year (signed against unsigned, as the original compares).
-    pub(crate) unsafe fn other_year(&self, year_at: usize) -> bool {
+    pub(crate) unsafe fn other_year(&self, year_at: u32) -> bool {
         self.year() as i32 != read_u16(year_at) as i32
     }
 }
 
 /// The id of the record a pointer field points to (its first dword), or None when the pointer is null.
-pub(crate) unsafe fn id_at(record: usize) -> Option<i32> {
+pub(crate) unsafe fn id_at(record: u32) -> Option<i32> {
     if record == 0 { None } else { Some(read_i32(record)) }
 }

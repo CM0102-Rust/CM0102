@@ -2,7 +2,7 @@ use super::*;
 
 /// Common start of the Scottish/Irish/Spanish loan rules: None (allowed) without contract or contract club, else the
 /// owning club via a second contract lookup (0 if not found).
-pub(crate) unsafe fn loan_owner_club(player: usize) -> Option<usize> {
+pub(crate) unsafe fn loan_owner_club(player: u32) -> Option<u32> {
     let c = game_get_contract_and_store(player);
     if c == 0 || england_rules_club_of_contract(Contract(c)) == 0 {
         return None;
@@ -12,12 +12,12 @@ pub(crate) unsafe fn loan_owner_club(player: usize) -> Option<usize> {
 }
 
 /// Loan refusal "outside the window" (reason 9) with the rules nation's adjective (+0xa) in the message.
-pub(crate) unsafe fn refuse_outside_window(this: usize, msg: usize, reason: *mut u16) -> u32 {
+pub(crate) unsafe fn refuse_outside_window(this: u32, msg: u32, reason: *mut u16) -> u32 {
     if msg != 0 {
         // 0x6181d0: push 2; push 100; push buffer; push nation; add esp, 0x10 -> cdecl
-        let adjective: unsafe extern "C" fn(usize, *mut u8, u32, u32) = core::mem::transmute(FN_NATION_GET_NATIONALITY_ADJECTIVE);
+        let adjective: unsafe extern "C" fn(u32, *mut u8, u32, u32) = core::mem::transmute(FN_NATION_GET_NATIONALITY_ADJECTIVE as usize);
         // 0x66f4e0: push ...; push format; push destination; add esp, 0x14 -> variadic cdecl
-        let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+        let text: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
         let mut buf = [0u8; 100];
         adjective(read_usize(this + transfer_rules::NATION_ID), buf.as_mut_ptr(), 100, 2);
         text(msg, 0x987d38, 100, 100, buf.as_ptr());
@@ -29,10 +29,10 @@ pub(crate) unsafe fn refuse_outside_window(this: usize, msg: usize, reason: *mut
 }
 
 /// Loan refusal with reason m and text formato built from the record's byte +0x37 and name at +4.
-pub(crate) unsafe fn refuse_loan(msg: usize, reason: *mut u16, formato: usize, r: usize, m: u16) -> u32 {
+pub(crate) unsafe fn refuse_loan(msg: u32, reason: *mut u16, formato: u32, r: u32, m: u16) -> u32 {
     let r = Nation(r);
     if msg != 0 {
-        let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+        let text: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
         let g = r.gender_name() as i8 as i32;
         text(msg, formato, g, g, r.addr() + 4);
     }
@@ -44,7 +44,7 @@ pub(crate) unsafe fn refuse_loan(msg: usize, reason: *mut u16, formato: usize, r
 
 /// refuses (0x1d) between two clubs of the same Scottish division
 /// Original: `SCOTLAND_RULES::can_loan_player` (0x7f6650, scotland_rules.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn scotland_rules_can_loan_player(_this: usize, club: usize, player: usize, msg: usize, reason: *mut u16) -> u32 {
+pub(crate) unsafe extern "thiscall" fn scotland_rules_can_loan_player(_this: u32, club: u32, player: u32, msg: u32, reason: *mut u16) -> u32 {
     let club = Club(club);
     let owner = Club(match loan_owner_club(player) {
         None => return 1,
@@ -67,7 +67,7 @@ pub(crate) unsafe extern "thiscall" fn scotland_rules_can_loan_player(_this: usi
 /// [`G_CONTRACT_MANAGER`]) for those under 22 (`age()`), this year if the start comes before it, otherwise the
 /// following year; for the others, three months after the start.
 /// Original: `SCOTLAND_RULES::get_loan_period` (0x7f6530, scotland_rules.cpp, thiscall, ret 0x1c).
-pub(crate) unsafe extern "thiscall" fn scotland_rules_get_loan_period(_this: usize, a1: usize, _a2: u32, start_month: *mut i8, start_year: *mut i16, end_month: *mut i8, end_year: *mut i16, player: usize) {
+pub(crate) unsafe extern "thiscall" fn scotland_rules_get_loan_period(_this: u32, a1: u32, _a2: u32, start_month: *mut i8, start_year: *mut i16, end_month: *mut i8, end_year: *mut i16, player: u32) {
     let player = Staff(player);
     // 0x54cfb0: mov ecx, 0xae2c90 -> thiscall, ret 0
     *start_month = (exe::date_get_month(G_CURRENT_DATE) as i8).wrapping_add(1);
@@ -104,7 +104,7 @@ pub(crate) unsafe extern "thiscall" fn scotland_rules_get_loan_period(_this: usi
 /// 0x96f838, 1 window from `SCOTLAND_TRANSFER_WINDOWS` and dword `transfer_rules::SKIP_CONTRACT_TYPE_5_INELIGIBILITY` =
 /// 1. Returns the object.
 /// Original: `SCOTLAND_RULES::SCOTLAND_RULES` (0x7f6390, scotland_rules.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn construct_scotland_rules(this: usize, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_scotland_rules(this: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> u32 {
     covered!("cqk_3 scotland");
     construct_nation_rules(this, [a1, a2, a3, a4, a5], 0x96f838, 1, &SCOTLAND_TRANSFER_WINDOWS, 0xa7b058, 0x50);
     write_u32(this + transfer_rules::SKIP_CONTRACT_TYPE_5_INELIGIBILITY, 1);
@@ -120,7 +120,7 @@ pub(crate) unsafe extern "thiscall" fn construct_scotland_rules(this: usize, a1:
 /// older] and the dword +0x26 the reserve key's value. Otherwise, when that id is the Premier Division's: byte +6 21,
 /// +8 2 [inference: the same pair of the first block] and +0x26 the Premier Division key's value.
 /// Original: `SCOTLAND_RULES::fill_squad_restrictions` (0x7f64c0, scotland_rules.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn scotland_rules_fill_squad_restrictions(_this: usize, fixture: usize, out: usize) {
+pub(crate) unsafe extern "thiscall" fn scotland_rules_fill_squad_restrictions(_this: u32, fixture: u32, out: u32) {
     covered!("sx21_17 scotland squad limits");
     fill_squad_restrictions_with(out, &[]);
     let game = Fixture(fixture);
@@ -143,8 +143,8 @@ pub(crate) unsafe extern "thiscall" fn scotland_rules_fill_squad_restrictions(_t
 }
 
 /// Comparer for `scotland_rules_fill_squad_restrictions`.
-pub(crate) unsafe extern "thiscall" fn compare_scotland_rules_fill_squad_restrictions(this: usize, fixture: usize, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_SCOTLAND_RULES_FILL_SQUAD_RESTRICTIONS);
+pub(crate) unsafe extern "thiscall" fn compare_scotland_rules_fill_squad_restrictions(this: u32, fixture: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_SCOTLAND_RULES_FILL_SQUAD_RESTRICTIONS as u32);
     compare_squad_restrictions("scotland_rules_fill_squad_restrictions", o, scotland_rules_fill_squad_restrictions, this, fixture, out);
 }
 
@@ -157,7 +157,7 @@ pub(crate) unsafe extern "thiscall" fn compare_scotland_rules_fill_squad_restric
 /// the fixture's `round_number()` is below the entry's byte +0x1c (signed) [inference: the last round he played] plus
 /// 2; any other case, the base answer (`base_ineligibility_code`).
 /// Original: `SCOTLAND_RULES::get_ineligibility_code` (0x7f65d0, scotland_rules.cpp, thiscall, ret 8, al).
-pub(crate) unsafe extern "thiscall" fn scotland_rules_get_ineligibility_code(this: usize, player: usize, fixture: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn scotland_rules_get_ineligibility_code(this: u32, player: u32, fixture: u32) -> u32 {
     let entry = cup_tied_entry(player, fixture, &[KEY_CLUB_COMP_SCOTTISH_CUP, KEY_CLUB_COMP_SCOTTISH_LEAGUE_CUP]);
     if entry != 0 && (Fixture(fixture).round_number() as i32) < read_u8(entry + comp_stats_player::NEW_MARK) as i8 as i32 + 2 { // sx21_17: two rounds later
         covered!("sx21_17 scotland cup-tied");
@@ -167,7 +167,7 @@ pub(crate) unsafe extern "thiscall" fn scotland_rules_get_ineligibility_code(thi
 }
 
 /// Comparer for `scotland_rules_get_ineligibility_code` (`compare_ineligibility`).
-pub(crate) unsafe extern "thiscall" fn compare_scotland_rules_get_ineligibility_code(this: usize, player: usize, fixture: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> u32>(IDX_SCOTLAND_RULES_GET_INELIGIBILITY_CODE);
+pub(crate) unsafe extern "thiscall" fn compare_scotland_rules_get_ineligibility_code(this: u32, player: u32, fixture: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_SCOTLAND_RULES_GET_INELIGIBILITY_CODE as u32);
     compare_ineligibility("scotland_rules_get_ineligibility_code", o, scotland_rules_get_ineligibility_code, this, player, fixture)
 }

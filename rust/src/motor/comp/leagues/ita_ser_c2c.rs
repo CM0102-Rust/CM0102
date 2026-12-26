@@ -4,24 +4,24 @@ use super::*;
 /// (not tested nor cleared) and the statistics, then League::~League (`drop_stage_league_unchecked` with the vtable
 /// 0x96c804).
 /// Original: `ItaSerC2c::~ItaSerC2c` (0x65b730, ita_ser_c2c.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_ita_ser_c2c(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_ita_ser_c2c(this: u32) {
     covered!("cx12_1 italian serie c2/c destroyed");
     drop_stage_league_unchecked(League(this), 0x96c804);
 }
 
 /// The scalar deleting destructor of the Italian Serie C2/C (`delete_through`).
 /// Original: `ItaSerC2c::scalar_deleting_destructor` (0x65b710, ita_ser_c2c.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_ita_ser_c2c(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_ita_ser_c2c(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x65b730)
 }
 
 /// Comparers of the destructors: they free memory (they cannot run twice); only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_drop_ita_ser_c2c(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_ITA_SER_C2C)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_ita_ser_c2c(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_ITA_SER_C2C as u32)(this)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_ita_ser_c2c(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_ITA_SER_C2C)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_ita_ser_c2c(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_ITA_SER_C2C as u32)(this, flags)
 }
 
 /// Builds the Italian Serie C2/C (`construct_italian_division`), as C2/A (`construct_ita_ser_c2a`): the league base, the
@@ -30,7 +30,7 @@ pub(crate) unsafe extern "thiscall" fn compare_delete_ita_ser_c2c(this: usize, f
 /// predicted positions. Each step that returns 0 shows its error box (ita_ser_c2c.cpp, lines 0x49, 0x50, 0x5a, 0x63 and
 /// 0x6a) and stops. Returns this.
 /// Original: `ItaSerC2c::ItaSerC2c` (0x65b4e0, ita_ser_c2c.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_ita_ser_c2c(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_ita_ser_c2c(this: u32, year: u32, record: u32) -> u32 {
     covered!("cx12_3 serie c2 c built");
     construct_italian_division(League(this), year, record, &SERIE_C2C_DIVISION)
 }
@@ -39,7 +39,7 @@ pub(crate) unsafe extern "thiscall" fn construct_ita_ser_c2c(this: usize, year: 
 /// fund and no TV money (`ita_ser_a_fill_league_table`: out of memory the ita_ser_c2c.cpp box of line 0x1bd). Returns 1
 /// when the table filled up, otherwise 0.
 /// Original: `ItaSerC2c::init_team_list` (0x65c0e0, ita_ser_c2c.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn ita_ser_c2c_create_table(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn ita_ser_c2c_create_table(this: u32) -> u32 {
     ita_ser_a_fill_league_table(League(this), 0x12, 0x9ea83c, 0x1bd, KEY_CLUB_COMP_ITALIAN_SERIE_C2_C).unwrap_or(false) as u32
 }
 
@@ -48,27 +48,27 @@ pub(crate) unsafe extern "thiscall" fn ita_ser_c2c_create_table(this: usize) -> 
 /// nothing) and builds the main-stage round table through virtual +0x3c into +0xba (`ita_ser_a_apply_league_rules`);
 /// returns 1.
 /// Original: `ItaSerC2c::set_up_rules` (0x65c1e0, ita_ser_c2c.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn ita_ser_c2c_set_up_rules(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn ita_ser_c2c_set_up_rules(this: u32) -> u32 {
     covered!("cx12_3 serie c2 c rules");
     ita_ser_a_apply_league_rules(League(this), &serie_c2c_rules(this))
 }
 
 /// Comparer for `construct_ita_ser_c2c`: only the original runs (it allocates), checked by `compare_italian_constructor`.
-pub(crate) unsafe extern "thiscall" fn compare_construct_ita_ser_c2c(this: usize, year: u32, record: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_ITA_SER_C2C);
+pub(crate) unsafe extern "thiscall" fn compare_construct_ita_ser_c2c(this: u32, year: u32, record: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_ITA_SER_C2C as u32);
     compare_italian_constructor("construct_ita_ser_c2c", League(this), year, record, &SERIE_C2C_DIVISION, || o(this, year, record))
 }
 
 /// Comparer for `ita_ser_c2c_create_table`: only the original runs (it allocates), against the plan
 /// (`ita_ser_a_compare_league_table`).
-pub(crate) unsafe extern "thiscall" fn compare_ita_ser_c2c_create_table(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_ITA_SER_C2C_CREATE_TABLE);
+pub(crate) unsafe extern "thiscall" fn compare_ita_ser_c2c_create_table(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_ITA_SER_C2C_CREATE_TABLE as u32);
     ita_ser_a_compare_league_table("ita_ser_c2c_create_table", League(this), 0x12, KEY_CLUB_COMP_ITALIAN_SERIE_C2_C, None, || o(this))
 }
 
 /// Comparer for `ita_ser_c2c_set_up_rules`: a dry run side by side on the written fields (`ita_ser_a_compare_league_rules`).
-pub(crate) unsafe extern "thiscall" fn compare_ita_ser_c2c_set_up_rules(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_ITA_SER_C2C_SET_UP_RULES);
+pub(crate) unsafe extern "thiscall" fn compare_ita_ser_c2c_set_up_rules(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_ITA_SER_C2C_SET_UP_RULES as u32);
     ita_ser_a_compare_league_rules("ita_ser_c2c_set_up_rules", League(this), serie_c2c_rules(this), || o(this), || ita_ser_c2c_set_up_rules(this))
 }
 
@@ -78,7 +78,7 @@ pub(crate) unsafe extern "thiscall" fn compare_ita_ser_c2c_set_up_rules(this: us
 /// extra 0xa0); 1, the relegation play-out (1 two-legged round on the semi-final dates, extra 0); any other stage
 /// returns 0 and writes nothing. Out of memory: the ita_ser_c2c.cpp box of the stage's line (0xab, 0x155, 0x18f) and 0.
 /// Original: `ItaSerC2c::create_schedule` (0x65b7f0, ita_ser_c2c.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn ita_ser_c2c_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn ita_ser_c2c_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
     covered!("cx12_4 serie c2 c schedule");
     create_c1_schedule(League(this), stage, rounds, extra, league, &C1BracketVariant { file: 0x9ea83c, rows: [0xab, 0x155, 0x18f] }) // cx12_4: the C2/C schedule
 }
@@ -89,7 +89,7 @@ pub(crate) unsafe extern "thiscall" fn ita_ser_c2c_create_schedule(this: usize, 
 /// `set_expectations_and_renew_officials`, whose eax it returns. After a box the copy returns 0 (the original returns the
 /// box's eax; the turnover's caller does not read it).
 /// Original: `ItaSerC2c::start_new_season` (0x65c290, ita_ser_c2c.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn ita_ser_c2c_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn ita_ser_c2c_start_new_season(this: u32) -> u32 {
     let this = League(this);
     this.set_season_closed(0);
     if !rebuild_season(this, 0x65c0e0, 0x9ea83c, [0x220, 0x227, 0x22d, 0x234], 1) { // cx12_4: the turnover of Serie C2 C
@@ -100,15 +100,15 @@ pub(crate) unsafe extern "thiscall" fn ita_ser_c2c_start_new_season(this: usize)
 }
 
 /// Comparer for `ita_ser_c2c_create_schedule`: side by side over the outputs and the written table (`compare_c1_schedule`).
-pub(crate) unsafe extern "thiscall" fn compare_ita_ser_c2c_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_ITA_SER_C2C_CREATE_SCHEDULE);
+pub(crate) unsafe extern "thiscall" fn compare_ita_ser_c2c_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_ITA_SER_C2C_CREATE_SCHEDULE as u32);
     compare_c1_schedule("ita_ser_c2c_create_schedule", stage, rounds, extra, league, || o(this, stage, rounds, extra, league), |r, e, l| ita_ser_c2c_create_schedule(this, stage, r, e, l))
 }
 
 /// Comparer for `ita_ser_c2c_start_new_season`: only the original runs (it frees and rebuilds the league); the year
 /// must go up by one.
-pub(crate) unsafe extern "thiscall" fn compare_ita_ser_c2c_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_ITA_SER_C2C_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_ita_ser_c2c_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_ITA_SER_C2C_START_NEW_SEASON as u32);
     compare_state_league_new_season("ita_ser_c2c_start_new_season", League(this), || o(this))
 }
 
@@ -116,7 +116,7 @@ pub(crate) unsafe extern "thiscall" fn compare_ita_ser_c2c_start_new_season(this
 /// by instruction): at the last stage the ita_ser_c2c.cpp box of line 0x250; otherwise the next stage and, on reaching
 /// stage 0 (the league is over), the play-off and the play-out (`ita_ser_c2c_create_playoff_stages`, 0x65c4e0).
 /// Original: `ItaSerC2c::advance_stage` (0x65c450, ita_ser_c2c.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn ita_ser_c2c_advance_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn ita_ser_c2c_advance_stage(this: u32) {
     ita_ser_c1a_advance_stage_cql5_advance_stage(League(this), 0x9ea83c, 0x250, 0x65c4e0)
 }
 
@@ -124,7 +124,7 @@ pub(crate) unsafe extern "thiscall" fn ita_ser_c2c_advance_stage(this: usize) {
 /// lines 0x275, 0x289 and 0x2ac): 2nd v 5th and 3rd v 4th play the promotion play-off; 14th v 17th and 15th v 16th play
 /// the relegation play-out.
 /// Original: `ItaSerC2c::create_playoff_stages` (0x65c4e0, ita_ser_c2c.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn ita_ser_c2c_create_playoff_stages(this: usize) {
+pub(crate) unsafe extern "thiscall" fn ita_ser_c2c_create_playoff_stages(this: u32) {
     covered!("cx12_5 serie c2 c end stages");
     create_serie_c2_playoff_stages(League(this), 0x9ea83c, [0x275, 0x289, 0x2ac]) // cx12_5: the C2/C end stages
 }
@@ -135,28 +135,28 @@ pub(crate) unsafe extern "thiscall" fn ita_ser_c2c_create_playoff_stages(this: u
 /// places + 1; in the play-out, best 1 becomes 14 and 2 becomes 16; written to the club's entry in the competition
 /// statistics (current, best, worst).
 /// Original: `ItaSerC2c::set_club_progress` (0x65c7d0, ita_ser_c2c.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn ita_ser_c2c_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
+pub(crate) unsafe extern "thiscall" fn ita_ser_c2c_set_club_progress(this: u32, club: u32, stage: u32, current: u32, best: u32, worst: u32) {
     covered!("cx12_5 serie c2 c progress");
     set_c1_club_progress(this, club, stage as u8, current as u8, best as u8, worst as u8) // cx12_5: the C2/C progress
 }
 
 /// Comparer for `ita_ser_c2c_advance_stage`: side by side on `league::CURRENT_STAGE` when no stage is created, else
 /// only the original (`ita_ser_c1a_compare_advance_stage`).
-pub(crate) unsafe extern "thiscall" fn compare_ita_ser_c2c_advance_stage(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_ITA_SER_C2C_ADVANCE_STAGE);
+pub(crate) unsafe extern "thiscall" fn compare_ita_ser_c2c_advance_stage(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_ITA_SER_C2C_ADVANCE_STAGE as u32);
     ita_ser_c1a_compare_advance_stage("ita_ser_c2c_advance_stage", League(this), || o(this), || ita_ser_c2c_advance_stage(this))
 }
 
 /// Comparer for `ita_ser_c2c_create_playoff_stages`: only the original (`compare_serie_c2_playoff_stages`).
-pub(crate) unsafe extern "thiscall" fn compare_ita_ser_c2c_create_playoff_stages(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_ITA_SER_C2C_CREATE_PLAYOFF_STAGES);
+pub(crate) unsafe extern "thiscall" fn compare_ita_ser_c2c_create_playoff_stages(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_ITA_SER_C2C_CREATE_PLAYOFF_STAGES as u32);
     compare_serie_c2_playoff_stages("ita_ser_c2c_create_playoff_stages", League(this), || o(this))
 }
 
 /// Comparer for `ita_ser_c2c_set_club_progress`: side by side on the 3 bytes of the club's entry
 /// (`compare_c1_club_progress`).
-pub(crate) unsafe extern "thiscall" fn compare_ita_ser_c2c_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32)>(IDX_ITA_SER_C2C_SET_CLUB_PROGRESS);
+pub(crate) unsafe extern "thiscall" fn compare_ita_ser_c2c_set_club_progress(this: u32, club: u32, stage: u32, current: u32, best: u32, worst: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32)>(IDX_ITA_SER_C2C_SET_CLUB_PROGRESS as u32);
     compare_c1_club_progress("ita_ser_c2c_set_club_progress", this, club, || o(this, club, stage, current, best, worst), || ita_ser_c2c_set_club_progress(this, club, stage, current, best, worst))
 }
 
@@ -164,21 +164,21 @@ pub(crate) unsafe extern "thiscall" fn compare_ita_ser_c2c_set_club_progress(thi
 /// C1's body, checked instruction by instruction: only the table, the source file and the box line 0x3cd change); with
 /// a name missing from the database the list is dropped and the league draws its schedule.
 /// Original: `ItaSerC2c::load_fixed_fixtures` (0x65c8e0, ita_ser_c2c.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn ita_ser_c2c_set_up_fixed_fixtures(this: usize) {
+pub(crate) unsafe extern "thiscall" fn ita_ser_c2c_set_up_fixed_fixtures(this: u32) {
     covered!("cx12_6 serie c2 c fixed calendar");
     set_up_fixed_fixtures_body(League(this), &SERIE_C2C_FIXTURES, 0x9ea83c, 0x3cd)
 }
 
 /// Comparer for `ita_ser_c2c_set_up_fixed_fixtures`: only the original runs (it allocates); afterwards the list is
 /// either dropped or has every fixture with both clubs found (`fra_first_compare_fixed_fixtures`).
-pub(crate) unsafe extern "thiscall" fn compare_ita_ser_c2c_set_up_fixed_fixtures(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_ITA_SER_C2C_SET_UP_FIXED_FIXTURES);
+pub(crate) unsafe extern "thiscall" fn compare_ita_ser_c2c_set_up_fixed_fixtures(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_ITA_SER_C2C_SET_UP_FIXED_FIXTURES as u32);
     fra_first_compare_fixed_fixtures("ita_ser_c2c_set_up_fixed_fixtures", League(this), || o(this))
 }
 
 /// The rule writes of Serie C2/C: those of the other C2 groups (`serie_c2_rules`) with Serie C2/B above and nothing
 /// below (`league::LOWER_DIVISION_ID` = −1): C2/C is the last of the Italian divisions.
-pub(crate) unsafe fn serie_c2c_rules(this: usize) -> Vec<(usize, u8, u32)> {
+pub(crate) unsafe fn serie_c2c_rules(this: u32) -> Vec<(u32, u8, u32)> {
     let mut v = serie_c2_rules(this, KEY_CLUB_COMP_ITALIAN_SERIE_C2_B, KEY_CLUB_COMP_ITALIAN_SERIE_C2_B);
     *v.last_mut().unwrap() = (league::LOWER_DIVISION_ID, 4, 0xffff_ffff); // cx12_3: nothing below Serie C2/C
     v

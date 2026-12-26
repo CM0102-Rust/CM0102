@@ -1,12 +1,12 @@
 use super::*;
 
 /// CRT fread of one record of tam bytes; returns records read.
-pub(crate) unsafe fn crt_fread_one(buf: usize, size: u32, f: usize) -> u32 {
+pub(crate) unsafe fn crt_fread_one(buf: u32, size: u32, f: u32) -> u32 {
     exe::crt_fread(buf, size, 1, f)
 }
 
 /// CRT fclose.
-pub(crate) unsafe fn cash_crt_fclose(f: usize) {
+pub(crate) unsafe fn cash_crt_fclose(f: u32) {
     exe::crt_fclose(f);
 }
 
@@ -21,7 +21,7 @@ pub(crate) fn swap_bytes_u32(v: u32) -> u32 {
 }
 
 /// Failed read: box unless quiet, closes the file and returns 0.
-pub(crate) unsafe fn fail_read(quiet: u32, row: u32, f: usize) -> u32 {
+pub(crate) unsafe fn fail_read(quiet: u32, row: u32, f: u32) -> u32 {
     if quiet == 0 {
         formation_error_box(row);
     }
@@ -31,8 +31,8 @@ pub(crate) unsafe fn fail_read(quiet: u32, row: u32, f: usize) -> u32 {
 
 /// swaps the two bytes of each word of an array
 /// Original: `swap_bytes_16_array` (0x43f2d0, cash.cpp, cdecl).
-pub(crate) unsafe extern "C" fn swap_bytes_16_array(p: usize, count: u32) {
-    for k in 0..count as usize {
+pub(crate) unsafe extern "C" fn swap_bytes_16_array(p: u32, count: u32) {
+    for k in 0..count as u32 {
         let a = (p + 2 * k) as *mut u16;
         core::ptr::write_unaligned(a, core::ptr::read_unaligned(a).swap_bytes());
     }
@@ -40,8 +40,8 @@ pub(crate) unsafe extern "C" fn swap_bytes_16_array(p: usize, count: u32) {
 
 /// reverses the four bytes of each dword of an array
 /// Original: `swap_bytes_32_array` (0x43f300, cash.cpp, cdecl).
-pub(crate) unsafe extern "C" fn swap_bytes_32_array(p: usize, count: u32) {
-    for k in 0..count as usize {
+pub(crate) unsafe extern "C" fn swap_bytes_32_array(p: u32, count: u32) {
+    for k in 0..count as u32 {
         write_u32(p + 4 * k, swap_bytes_u32(read_u32(p + 4 * k)));
     }
 }
@@ -77,7 +77,7 @@ pub(crate) unsafe extern "C" fn cash_get_rounding_step(amount: i64, flags: u32) 
 /// (unless flag 0x20 asks for the exact value) rounded to the nearest step of `cash_get_rounding_step` with the same
 /// flags (half a step up, then down to the step, in signed 64-bit division).
 /// Original: `Cash::get_display_amount` (0x43f460, cash.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn cash_get_display_amount(cash: usize, flags: u32) -> i64 {
+pub(crate) unsafe extern "thiscall" fn cash_get_display_amount(cash: u32, flags: u32) -> i64 {
     let amount = (cash_stored(cash) as f64 * read_f64(CURRENCY_RATE)) as i64;
     if flags & 0x20 != 0 {
         return amount;
@@ -97,13 +97,13 @@ pub(crate) unsafe extern "thiscall" fn cash_get_display_amount(cash: usize, flag
 /// Fixed defect of the original: a single-digit amount was written "0" (the jump table starts at two digits and one
 /// digit fell into the default case). The buffer size is only checked against 25.
 /// Original: `cash_format_money` (0x441c10, cash.cpp, cdecl).
-pub(crate) unsafe extern "C" fn cash_format_money(buf: usize, size: u32, amount: i64, flags: u32) -> u32 {
+pub(crate) unsafe extern "C" fn cash_format_money(buf: u32, size: u32, amount: i64, flags: u32) -> u32 {
     if buf == 0 || (size as u16 as i16) < 0x19 {
         show_error_at(CASH_CPP, 0x2f3);
         return 0;
     }
     let (digits, n) = money_digits(amount);
-    let d = &digits[..n];
+    let d = &digits[..n as usize];
     let mut out = Vec::with_capacity(0x60);
     push_c_string(&mut out, MONEY_VIEW_CURRENCY_SYMBOL);
     if n < 2 {
@@ -127,17 +127,17 @@ pub(crate) unsafe extern "C" fn cash_format_money(buf: usize, size: u32, amount:
         push_c_string(&mut out, CURRENCY_SUFFIX);
     } else if (10..=12).contains(&n) && read_u8(CURRENCY_UNIT_BILLIONS) == 0 {
         covered!("sx05_1 money whole millions");
-        push_grouped(&mut out, &d[..n - 6]);
+        push_grouped(&mut out, &d[..(n - 6) as usize]);
         push_c_string(&mut out, CURRENCY_UNIT_MILLIONS);
     } else {
         covered!("sx05_1 money abbreviated");
-        let unit = [CURRENCY_UNIT_THOUSANDS, CURRENCY_UNIT_MILLIONS, CURRENCY_UNIT_BILLIONS, CURRENCY_UNIT_TRILLIONS][(n - 1) / 3 - 1];
+        let unit = [CURRENCY_UNIT_THOUSANDS, CURRENCY_UNIT_MILLIONS, CURRENCY_UNIT_BILLIONS, CURRENCY_UNIT_TRILLIONS][((n - 1) / 3 - 1) as usize];
         let whole = (n - 1) % 3 + 1;
-        out.extend_from_slice(&d[..whole]);
-        let decimals = if d[whole + 1] != b'0' { 2 } else if d[whole] != b'0' { 1 } else { 0 };
+        out.extend_from_slice(&d[..whole as usize]);
+        let decimals = if d[(whole + 1) as usize] != b'0' { 2 } else if d[whole as usize] != b'0' { 1 } else { 0 };
         if decimals > 0 {
             out.push(read_u8(CURRENCY_DECIMAL_SEPARATOR));
-            out.extend_from_slice(&d[whole..whole + decimals]);
+            out.extend_from_slice(&d[whole as usize..(whole + decimals) as usize]);
         }
         push_c_string(&mut out, unit);
     }
@@ -156,7 +156,7 @@ pub(crate) unsafe extern "C" fn cash_format_money(buf: usize, size: u32, amount:
 
 /// Comparer for `cash_get_rounding_step`: the step side by side.
 pub(crate) unsafe extern "C" fn compare_cash_get_rounding_step(amount: i64, flags: u32) -> i64 {
-    let r = original_fn::<unsafe extern "C" fn(i64, u32) -> i64>(IDX_CASH_GET_ROUNDING_STEP)(amount, flags);
+    let r = original_fn::<unsafe extern "C" fn(i64, u32) -> i64>(IDX_CASH_GET_ROUNDING_STEP as u32)(amount, flags);
     let v = cash_get_rounding_step(amount, flags);
     SCOREBOARD.record(r == v, || format!("cash_get_rounding_step({}, {:#x}) original={} rust={}", amount, flags, r, v));
     r
@@ -164,13 +164,13 @@ pub(crate) unsafe extern "C" fn compare_cash_get_rounding_step(amount: i64, flag
 
 /// Comparer for `cash_format_money`: the text side by side (the first 0x80 bytes of the buffer, at most its size); a
 /// bad buffer (the assertion box) only runs the original.
-pub(crate) unsafe extern "C" fn compare_cash_format_money(buf: usize, size: u32, amount: i64, flags: u32) -> u32 {
-    let o = original_fn::<unsafe extern "C" fn(usize, u32, i64, u32) -> u32>(IDX_CASH_FORMAT_MONEY);
+pub(crate) unsafe extern "C" fn compare_cash_format_money(buf: u32, size: u32, amount: i64, flags: u32) -> u32 {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32, i64, u32) -> u32>(IDX_CASH_FORMAT_MONEY as u32);
     if buf == 0 || (size as u16 as i16) < 0x19 {
         return o(buf, size, amount, flags);
     }
-    let len = (size as u16 as usize).min(0x80);
-    let (r, v, equal, a, b) = crate::comparison::side_by_side(&[(buf, len)], || o(buf, size, amount, flags), || cash_format_money(buf, size, amount, flags));
+    let len = (size as u16 as u32).min(0x80);
+    let (r, v, equal, a, b) = crate::comparison::side_by_side(&[(buf as usize as u32, len as usize as u32)], || o(buf, size, amount, flags), || cash_format_money(buf, size, amount, flags));
     SCOREBOARD.record(equal && r == v, || format!("cash_format_money({}, {:#x}) original={:?} rust={:?}", amount, flags, first_differences(&a, &b), (r, v)));
     r
 }
@@ -178,11 +178,11 @@ pub(crate) unsafe extern "C" fn compare_cash_format_money(buf: usize, size: u32,
 /// The decimal digits of `amount`, most significant first, at most the lowest 15; none for zero or less. As the
 /// original builds them: digit by digit from the units until the digits written add up to the amount (so the top
 /// zero digits never appear).
-pub(crate) fn money_digits(amount: i64) -> ([u8; 16], usize) {
-    let (mut digits, mut n, mut sum, mut power) = ([0u8; 16], 0usize, 0i64, 1i64);
+pub(crate) fn money_digits(amount: i64) -> ([u8; 16], u32) {
+    let (mut digits, mut n, mut sum, mut power) = ([0u8; 16], 0u32, 0i64, 1i64);
     while sum < amount && n < 15 {
         let digit = amount % (power * 10) / power;
-        digits.copy_within(0..n, 1);
+        digits.copy_within(0..n as usize, 1);
         digits[0] = b'0' + digit as u8;
         sum += digit * power;
         power *= 10;
@@ -202,40 +202,40 @@ pub(crate) unsafe fn push_grouped(out: &mut Vec<u8>, digits: &[u8]) {
 }
 
 /// The C string at `a`, without its terminator.
-pub(crate) unsafe fn push_c_string(out: &mut Vec<u8>, a: usize) {
-    out.extend_from_slice(core::slice::from_raw_parts(a as *const u8, c_string_len(a)));
+pub(crate) unsafe fn push_c_string(out: &mut Vec<u8>, a: u32) {
+    out.extend_from_slice(core::slice::from_raw_parts(a as *const u8, c_string_len(a) as usize));
 }
 
 /// The display currency's scale factor (f64): the rounding thresholds and steps are in pounds times this.
-pub(crate) const CURRENCY_SCALE: usize = 0xad9cc0;
+pub(crate) const CURRENCY_SCALE: u32 = 0xad9cc0;
 
 /// The display currency's exchange rate (f64): a stored amount times this is the amount shown.
-pub(crate) const CURRENCY_RATE: usize = 0xad9cb8;
+pub(crate) const CURRENCY_RATE: u32 = 0xad9cb8;
 
 /// The thousands separator character of the display currency (byte).
-pub(crate) const CURRENCY_THOUSANDS_SEPARATOR: usize = 0xad9ca2;
+pub(crate) const CURRENCY_THOUSANDS_SEPARATOR: u32 = 0xad9ca2;
 
 /// Nonzero when a four-digit amount is written without the thousands separator (dword).
-pub(crate) const CURRENCY_NO_SEPARATOR_UNDER_10000: usize = 0xad9ca4;
+pub(crate) const CURRENCY_NO_SEPARATOR_UNDER_10000: u32 = 0xad9ca4;
 
 /// The decimal separator character of the abbreviated amounts (byte).
-pub(crate) const CURRENCY_DECIMAL_SEPARATOR: usize = 0xad9cc8;
+pub(crate) const CURRENCY_DECIMAL_SEPARATOR: u32 = 0xad9cc8;
 
 /// The text after a full amount (the currency suffix).
-pub(crate) const CURRENCY_SUFFIX: usize = 0xad9c70;
+pub(crate) const CURRENCY_SUFFIX: u32 = 0xad9c70;
 
 /// The unit texts of the abbreviated amounts: thousands, millions, billions (empty in some currencies) and the
 /// thousands of billions.
-pub(crate) const CURRENCY_UNIT_THOUSANDS: usize = 0xad9d00;
+pub(crate) const CURRENCY_UNIT_THOUSANDS: u32 = 0xad9d00;
 
-pub(crate) const CURRENCY_UNIT_MILLIONS: usize = 0xad9d68;
+pub(crate) const CURRENCY_UNIT_MILLIONS: u32 = 0xad9d68;
 
-pub(crate) const CURRENCY_UNIT_BILLIONS: usize = 0xad9ccc;
+pub(crate) const CURRENCY_UNIT_BILLIONS: u32 = 0xad9ccc;
 
-pub(crate) const CURRENCY_UNIT_TRILLIONS: usize = 0xad9d34;
+pub(crate) const CURRENCY_UNIT_TRILLIONS: u32 = 0xad9d34;
 
 /// cash.cpp, for the assertion box.
-pub(crate) const CASH_CPP: usize = 0x98b1fc;
+pub(crate) const CASH_CPP: u32 = 0x98b1fc;
 
 /// The rounding ladders of `cash_get_rounding_step`: (threshold, step) in pounds, both times the currency scale; the
 /// first threshold the amount does not exceed gives the step, and above the last one the step is 1,000,000.
@@ -262,7 +262,7 @@ pub(crate) unsafe extern "C" fn cash_set_currency(id: u32) -> u32 {
         show_error_at(CASH_CPP, 0x265);
         return 0;
     }
-    let c = &CURRENCIES[k as usize];
+    let c = &CURRENCIES[k as u32 as usize];
     covered!("sx05b_21 currency set");
     write_u64(CURRENCY_RATE, c.rate);
     write_u64(CURRENCY_ROUND_RATE, c.round_rate);
@@ -281,7 +281,7 @@ pub(crate) unsafe extern "C" fn cash_set_currency(id: u32) -> u32 {
 
 /// Comparer for `cash_set_currency`: side by side over the currency globals (0xad9c70 to the round rate, and the id).
 pub(crate) unsafe extern "C" fn compare_cash_set_currency(id: u32) -> u32 {
-    let o = original_fn::<unsafe extern "C" fn(u32) -> u32>(IDX_CASH_SET_CURRENCY);
+    let o = original_fn::<unsafe extern "C" fn(u32) -> u32>(IDX_CASH_SET_CURRENCY as u32);
     let regions = [(CURRENCY_SUFFIX, CURRENCY_ROUND_RATE + 8 - CURRENCY_SUFFIX), (CURRENCY_ID, 1)];
     let (r, v, equal, a, b) = crate::comparison::side_by_side(&regions, || o(id), || cash_set_currency(id));
     SCOREBOARD.record(equal && r == v, || format!("cash_set_currency({}) original={} rust={} {:?}", id as u8 as i8, r, v, first_differences(&a, &b)));
@@ -292,7 +292,7 @@ pub(crate) unsafe extern "C" fn compare_cash_set_currency(id: u32) -> u32 {
 /// step unless flag 0x20) plus the rounding step of the next amount (`cash_get_rounding_step`(amount + 1, flags)), back
 /// in pounds (`cash_from_display`); stored and returned.
 /// Original: `Cash::step_up` (0x43f4e0, cash.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn cash_step_up(cash: usize, flags: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn cash_step_up(cash: u32, flags: u32) -> u32 {
     let amount = cash_get_display_amount(cash, flags);
     let v = cash_from_display(amount.wrapping_add(cash_get_rounding_step(amount.wrapping_add(1), flags)));
     covered!("sx05b_22 cash stepped up");
@@ -303,7 +303,7 @@ pub(crate) unsafe extern "thiscall" fn cash_step_up(cash: usize, flags: u32) -> 
 /// Lowers a cash value one step: its display amount (as `cash_step_up`) minus the rounding step of that amount, back
 /// in pounds; stored and returned.
 /// Original: `Cash::step_down` (0x43f580, cash.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn cash_step_down(cash: usize, flags: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn cash_step_down(cash: u32, flags: u32) -> u32 {
     let amount = cash_get_display_amount(cash, flags);
     let v = cash_from_display(amount.wrapping_sub(cash_get_rounding_step(amount, flags)));
     covered!("sx05b_22 cash stepped down");
@@ -312,17 +312,17 @@ pub(crate) unsafe extern "thiscall" fn cash_step_down(cash: usize, flags: u32) -
 }
 
 /// Comparer for `cash_step_up`: side by side over the cash value and the result.
-pub(crate) unsafe extern "thiscall" fn compare_cash_step_up(cash: usize, flags: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32) -> u32>(IDX_CASH_STEP_UP);
-    let (r, v, equal, a, b) = crate::comparison::side_by_side(&[(cash, 4)], || o(cash, flags), || cash_step_up(cash, flags));
+pub(crate) unsafe extern "thiscall" fn compare_cash_step_up(cash: u32, flags: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_CASH_STEP_UP as u32);
+    let (r, v, equal, a, b) = crate::comparison::side_by_side(&[(cash as usize as u32, 4)], || o(cash, flags), || cash_step_up(cash, flags));
     SCOREBOARD.record(equal && r == v, || format!("cash_step_up(flags {:#x}) original={} rust={} {:?}", flags, r, v, first_differences(&a, &b)));
     r
 }
 
 /// Comparer for `cash_step_down`: side by side over the cash value and the result.
-pub(crate) unsafe extern "thiscall" fn compare_cash_step_down(cash: usize, flags: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32) -> u32>(IDX_CASH_STEP_DOWN);
-    let (r, v, equal, a, b) = crate::comparison::side_by_side(&[(cash, 4)], || o(cash, flags), || cash_step_down(cash, flags));
+pub(crate) unsafe extern "thiscall" fn compare_cash_step_down(cash: u32, flags: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_CASH_STEP_DOWN as u32);
+    let (r, v, equal, a, b) = crate::comparison::side_by_side(&[(cash as usize as u32, 4)], || o(cash, flags), || cash_step_down(cash, flags));
     SCOREBOARD.record(equal && r == v, || format!("cash_step_down(flags {:#x}) original={} rust={} {:?}", flags, r, v, first_differences(&a, &b)));
     r
 }
@@ -338,8 +338,8 @@ pub(crate) unsafe extern "C" fn cash_get_currency() -> u8 {
 /// 64-bit shifts, `__allshl` and `__allshr`: the same as a full byte reversal). Used by `Formation::load_from_disk` for
 /// tactics files of the other byte order.
 /// Original: `swap_bytes_64_array` (0x43f350, cash.cpp, cdecl).
-pub(crate) unsafe extern "C" fn swap_bytes_64_array(buf: usize, count: u32) {
-    for k in 0..count as usize {
+pub(crate) unsafe extern "C" fn swap_bytes_64_array(buf: u32, count: u32) {
+    for k in 0..count as u32 {
         let p = buf + 8 * k;
         write_u64(p, read_u64(p).swap_bytes());
     }
@@ -347,16 +347,16 @@ pub(crate) unsafe extern "C" fn swap_bytes_64_array(buf: usize, count: u32) {
 
 /// Comparer for `cash_get_currency`: the value side by side.
 pub(crate) unsafe extern "C" fn compare_cash_get_currency() -> u8 {
-    let r = original_fn::<unsafe extern "C" fn() -> u8>(IDX_CASH_GET_CURRENCY)();
+    let r = original_fn::<unsafe extern "C" fn() -> u8>(IDX_CASH_GET_CURRENCY as u32)();
     let v = cash_get_currency();
     SCOREBOARD.record(r == v, || format!("cash_get_currency original={} rust={}", r, v));
     r
 }
 
 /// Comparer for `swap_bytes_64_array`: side by side over the buffer.
-pub(crate) unsafe extern "C" fn compare_swap_bytes_64_array(buf: usize, count: u32) {
-    let o = original_fn::<unsafe extern "C" fn(usize, u32)>(IDX_SWAP_BYTES_64_ARRAY);
-    let (_, _, equal, a, b) = crate::comparison::side_by_side(&[(buf, 8 * count as usize)], || o(buf, count), || swap_bytes_64_array(buf, count));
+pub(crate) unsafe extern "C" fn compare_swap_bytes_64_array(buf: u32, count: u32) {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32)>(IDX_SWAP_BYTES_64_ARRAY as u32);
+    let (_, _, equal, a, b) = crate::comparison::side_by_side(&[(buf as usize as u32, (8 * count as u32) as usize as u32)], || o(buf, count), || swap_bytes_64_array(buf, count));
     SCOREBOARD.record(equal, || format!("swap_bytes_64_array({} words) {:?}", count, first_differences(&a, &b)));
 }
 
@@ -368,11 +368,11 @@ pub(crate) unsafe fn cash_from_display(amount: i64) -> u32 {
 
 /// The display currency's prefix text (before the amount) and the round exchange rate (f64) the preset amounts use;
 /// the id of the display currency (byte).
-pub(crate) const CURRENCY_PREFIX: usize = 0xad9ca8;
+pub(crate) const CURRENCY_PREFIX: u32 = 0xad9ca8;
 
-pub(crate) const CURRENCY_ROUND_RATE: usize = 0xad9da0;
+pub(crate) const CURRENCY_ROUND_RATE: u32 = 0xad9da0;
 
-pub(crate) const CURRENCY_ID: usize = 0x98b140;
+pub(crate) const CURRENCY_ID: u32 = 0x98b140;
 
 /// The 26 currencies by id, as the original's jump table sets them.
 pub(crate) const CURRENCIES: [Currency; 26] = [
@@ -417,7 +417,7 @@ pub(crate) unsafe extern "C" fn cash_currency_prefix_length() -> u32 {
 /// Stores a display currency amount as a cash value: divided by the exchange rate and truncated (`cash_from_display`);
 /// returns it.
 /// Original: `Cash::set_from_display` (0x43f4c0, cash.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn cash_set_from_display(cash: usize, amount: i64) -> u32 {
+pub(crate) unsafe extern "thiscall" fn cash_set_from_display(cash: u32, amount: i64) -> u32 {
     let v = (amount as f64 / read_f64(CURRENCY_RATE)) as i64;
     cash_set_wide(cash, v);
     v as u32
@@ -427,11 +427,11 @@ pub(crate) unsafe extern "thiscall" fn cash_set_from_display(cash: usize, amount
 /// Fix (DEFEITOS_DO_ORIGINAL 0x43f460, approved): the Cash keeps 32 bits (`fild dword`) and balances, debts, budgets
 /// and the manager's totals above £2,147,483,647 showed cut. The Cash layout stays (screens and the save hold it), and
 /// a value that does not fit is kept here beside its low dword: the screens set a Cash and format it at once.
-static WIDE_CASH: core::sync::atomic::AtomicUsize = core::sync::atomic::AtomicUsize::new(0);
+static WIDE_CASH: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(0);
 static WIDE_VALUE: core::sync::atomic::AtomicI64 = core::sync::atomic::AtomicI64::new(0);
 
 /// Stores a 64-bit value in a Cash: its low dword, and the whole value beside it when it does not fit.
-pub(crate) unsafe fn cash_set_wide(cash: usize, v: i64) {
+pub(crate) unsafe fn cash_set_wide(cash: u32, v: i64) {
     write_u32(cash, v as u32);
     if v as i32 as i64 != v {
         fixed!("0x43f460", "Cash {:#x} holds {} (the original would show {})", cash, v, v as i32);
@@ -443,7 +443,7 @@ pub(crate) unsafe fn cash_set_wide(cash: usize, v: i64) {
 }
 
 /// A Cash's value: the wide one kept beside it while its low dword is still the one stored, else the 32-bit one.
-pub(crate) unsafe fn cash_stored(cash: usize) -> i64 {
+pub(crate) unsafe fn cash_stored(cash: u32) -> i64 {
     let raw = read_i32(cash);
     let wide = WIDE_VALUE.load(Relaxed);
     if WIDE_CASH.load(Relaxed) == cash && wide as i32 == raw { wide } else { raw as i64 }
@@ -452,34 +452,34 @@ pub(crate) unsafe fn cash_stored(cash: usize) -> i64 {
 /// Stores preset amount `index` (0 to 6 of `CASH_PRESETS`, signed) as the display currency rounds it
 /// (`cash_set_round_amount`); another index shows the "Error" box (line 0xaa) and leaves the value. Returns the value.
 /// Original: `Cash::set_from_preset_index` (0x43f620, cash.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn cash_set_from_preset_index(cash: usize, index: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn cash_set_from_preset_index(cash: u32, index: u32) -> u32 {
     let k = index as u8 as i8;
     if !(0..7).contains(&k) {
         show_error_at(CASH_CPP, 0xaa);
         return read_u32(cash);
     }
     covered!("sx05b_24 preset amount");
-    cash_set_round_amount(cash, read_i32(CASH_PRESETS + 4 * k as usize))
+    cash_set_round_amount(cash, read_i32(CASH_PRESETS + 4 * k as u32))
 }
 
 /// Stores amount `index` of a caller's dword table of `count` amounts as the display currency rounds it
 /// (`cash_set_round_amount`); a null table or an index (signed byte) outside 0..count (signed word) shows the "Error"
 /// box (line 0xc0) and leaves the value. Returns the value.
 /// Original: `Cash::set_from_amount_table` (0x43f720, cash.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn cash_set_from_amount_table(cash: usize, index: u32, table: usize, count: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn cash_set_from_amount_table(cash: u32, index: u32, table: u32, count: u32) -> u32 {
     let k = index as u8 as i8;
     if table == 0 || k as i16 >= count as u16 as i16 || k < 0 {
         show_error_at(CASH_CPP, 0xc0);
         return read_u32(cash);
     }
     covered!("sx05b_24 table amount");
-    cash_set_round_amount(cash, read_i32(table + 4 * k as usize))
+    cash_set_round_amount(cash, read_i32(table + 4 * k as u32))
 }
 
 /// Copies the short name of currency `id` (0 to 25, signed byte) into `buf`; 1. A null buffer or a size (signed word)
 /// below 50 shows the "Error" box (line 0x285), a bad id the box of line 0x2db; then 0.
 /// Original: `cash_get_currency_name` (0x4415f0, cash.cpp, cdecl).
-pub(crate) unsafe extern "C" fn cash_get_currency_name(buf: usize, size: u32, id: u32) -> u32 {
+pub(crate) unsafe extern "C" fn cash_get_currency_name(buf: u32, size: u32, id: u32) -> u32 {
     if buf == 0 || (size as u16 as i16) < 0x32 {
         show_error_at(CASH_CPP, 0x285);
         return 0;
@@ -489,64 +489,64 @@ pub(crate) unsafe extern "C" fn cash_get_currency_name(buf: usize, size: u32, id
         show_error_at(CASH_CPP, 0x2db);
         return 0;
     }
-    tel26_copy_text(buf as *mut u8, CURRENCY_NAMES[k as usize] as *const u8);
+    tel26_copy_text(buf as *mut u8, CURRENCY_NAMES[k as u32 as usize] as *const u8);
     1
 }
 
 /// Comparer for `cash_currency_prefix_length`: the value side by side.
 pub(crate) unsafe extern "C" fn compare_cash_currency_prefix_length() -> u32 {
-    let r = original_fn::<unsafe extern "C" fn() -> u32>(IDX_CASH_CURRENCY_PREFIX_LENGTH)();
+    let r = original_fn::<unsafe extern "C" fn() -> u32>(IDX_CASH_CURRENCY_PREFIX_LENGTH as u32)();
     let v = cash_currency_prefix_length();
     SCOREBOARD.record(r == v, || format!("cash_currency_prefix_length (Club screen money) original={} rust={}", r, v));
     r
 }
 
 /// Comparer for `cash_set_from_display`: side by side over the cash value and the result.
-pub(crate) unsafe extern "thiscall" fn compare_cash_set_from_display(cash: usize, amount: i64) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, i64) -> u32>(IDX_CASH_SET_FROM_DISPLAY);
-    let (r, v, equal, a, b) = crate::comparison::side_by_side(&[(cash, 4)], || o(cash, amount), || cash_set_from_display(cash, amount));
+pub(crate) unsafe extern "thiscall" fn compare_cash_set_from_display(cash: u32, amount: i64) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, i64) -> u32>(IDX_CASH_SET_FROM_DISPLAY as u32);
+    let (r, v, equal, a, b) = crate::comparison::side_by_side(&[(cash as usize as u32, 4)], || o(cash, amount), || cash_set_from_display(cash, amount));
     SCOREBOARD.record(equal && r == v, || format!("cash_set_from_display({}) original={} rust={} {:?}", amount, r, v, first_differences(&a, &b)));
     r
 }
 
 /// Comparer for `cash_set_from_preset_index`: side by side; a bad index (the error box) only the original.
-pub(crate) unsafe extern "thiscall" fn compare_cash_set_from_preset_index(cash: usize, index: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32) -> u32>(IDX_CASH_SET_FROM_PRESET_INDEX);
+pub(crate) unsafe extern "thiscall" fn compare_cash_set_from_preset_index(cash: u32, index: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_CASH_SET_FROM_PRESET_INDEX as u32);
     if !(0..7).contains(&(index as u8 as i8)) {
         return o(cash, index);
     }
-    let (r, v, equal, a, b) = crate::comparison::side_by_side(&[(cash, 4)], || o(cash, index), || cash_set_from_preset_index(cash, index));
+    let (r, v, equal, a, b) = crate::comparison::side_by_side(&[(cash as usize as u32, 4)], || o(cash, index), || cash_set_from_preset_index(cash, index));
     SCOREBOARD.record(equal && r == v, || format!("cash_set_from_preset_index({}) (Player Search filters) original={} rust={} {:?}", index as u8 as i8, r, v, first_differences(&a, &b)));
     r
 }
 
 /// Comparer for `cash_set_from_amount_table`: side by side; the error box only the original.
-pub(crate) unsafe extern "thiscall" fn compare_cash_set_from_amount_table(cash: usize, index: u32, table: usize, count: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize, u32) -> u32>(IDX_CASH_SET_FROM_AMOUNT_TABLE);
+pub(crate) unsafe extern "thiscall" fn compare_cash_set_from_amount_table(cash: u32, index: u32, table: u32, count: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32) -> u32>(IDX_CASH_SET_FROM_AMOUNT_TABLE as u32);
     let k = index as u8 as i8;
     if table == 0 || k as i16 >= count as u16 as i16 || k < 0 {
         return o(cash, index, table, count);
     }
-    let (r, v, equal, a, b) = crate::comparison::side_by_side(&[(cash, 4)], || o(cash, index, table, count), || cash_set_from_amount_table(cash, index, table, count));
+    let (r, v, equal, a, b) = crate::comparison::side_by_side(&[(cash as usize as u32, 4)], || o(cash, index, table, count), || cash_set_from_amount_table(cash, index, table, count));
     SCOREBOARD.record(equal && r == v, || format!("cash_set_from_amount_table({}) (contract/transfer screens) original={} rust={} {:?}", k, r, v, first_differences(&a, &b)));
     r
 }
 
 /// Comparer for `cash_get_currency_name`: side by side over the first 50 bytes of the buffer; the error boxes only the
 /// original.
-pub(crate) unsafe extern "C" fn compare_cash_get_currency_name(buf: usize, size: u32, id: u32) -> u32 {
-    let o = original_fn::<unsafe extern "C" fn(usize, u32, u32) -> u32>(IDX_CASH_GET_CURRENCY_NAME);
+pub(crate) unsafe extern "C" fn compare_cash_get_currency_name(buf: u32, size: u32, id: u32) -> u32 {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32, u32) -> u32>(IDX_CASH_GET_CURRENCY_NAME as u32);
     if buf == 0 || (size as u16 as i16) < 0x32 || !(0..26).contains(&(id as u8 as i8)) {
         return o(buf, size, id);
     }
-    let (r, v, equal, a, b) = crate::comparison::side_by_side(&[(buf, 0x32)], || o(buf, size, id), || cash_get_currency_name(buf, size, id));
+    let (r, v, equal, a, b) = crate::comparison::side_by_side(&[(buf as usize as u32, 0x32)], || o(buf, size, id), || cash_get_currency_name(buf, size, id));
     SCOREBOARD.record(equal && r == v, || format!("cash_get_currency_name({}) (Preferences screen) {:?}", id as u8 as i8, first_differences(&a, &b)));
     r
 }
 
 /// Stores a whole pounds amount as the display currency shows it: times the round rate (`CURRENCY_ROUND_RATE`,
 /// truncated to 64 bits), then back by the exchange rate (`cash_from_display`); returns it.
-pub(crate) unsafe fn cash_set_round_amount(cash: usize, pounds: i32) -> u32 {
+pub(crate) unsafe fn cash_set_round_amount(cash: u32, pounds: i32) -> u32 {
     let v = cash_from_display((pounds as f64 * read_f64(CURRENCY_ROUND_RATE)) as i64);
     write_u32(cash, v);
     v
@@ -554,12 +554,12 @@ pub(crate) unsafe fn cash_set_round_amount(cash: usize, pounds: i32) -> u32 {
 
 /// The seven preset money amounts in pounds the search filters offer (the dword table at 0x98b1e0: 100,000 to
 /// 10,000,000).
-pub(crate) const CASH_PRESETS: usize = 0x98b1e0;
+pub(crate) const CASH_PRESETS: u32 = 0x98b1e0;
 
 /// The short names of the 26 currencies by id (`cash_get_currency_name`): £, Peso, Aus$, BFr, Real, Kuna, DKr, Euro,
 /// Markka, FFr, DM, DFl, Drachma, IR£, Lira, ¥, NKr, Zloty, Escudo, Ruble, Pta, SKr, SwF, TLira, $ and the won (in the
 /// game's hangul code).
-pub(crate) const CURRENCY_NAMES: [usize; 26] = [0x98b254, 0x98b47c, 0x98b474, 0x98b470, 0x98b468, 0x98b460, 0x98b3a4, 0x98b458, 0x98b450, 0x98b44c,
+pub(crate) const CURRENCY_NAMES: [u32; 26] = [0x98b254, 0x98b47c, 0x98b474, 0x98b470, 0x98b468, 0x98b460, 0x98b3a4, 0x98b458, 0x98b450, 0x98b44c,
     0x98b448, 0x98b444, 0x98b43c, 0x98b438, 0x98b430, 0x98b2dc, 0x98b42c, 0x98b424, 0x98b41c, 0x98b414, 0x98b410, 0x98b40c, 0x98b408,
     0x98b400, 0x98b3fc, 0x98b310];
 
@@ -572,7 +572,7 @@ mod wide_cash_tests {
     #[test]
     fn a_wide_value_survives_its_low_dword() {
         let mut cash = 0u32;
-        let at = &mut cash as *mut u32 as usize;
+        let at = &mut cash as *mut u32 as u32;
         unsafe {
             cash_set_wide(at, 3_000_000_000);
             assert_eq!(cash_stored(at), 3_000_000_000);

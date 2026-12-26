@@ -3,14 +3,14 @@ use super::*;
 /// rule: the Asian Super Cup is two-legged, the first match on 4 August (drawn on 4 July) and the return 14 days later,
 /// category 6, two-leg tie-break 0x83, no prizes
 /// Original: `AsiaSuperCup::create_round_table` (0x410910, asia_super_cup.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn asia_super_cup_create_round_table(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn asia_super_cup_create_round_table(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> u32 {
     eng_cc_cup_create_single_stage_round_table(Cup(this), stage, rounds, extra, out, &ASIAN_SUPER_CUP, 0x987be0, 0x97, "cqp_10 tabela da supercopa asiatica")
 }
 
 /// rule: the Asian Super Cup is between the Asian Club Championship winner and the Asian Cup Winners' Cup winner; if
 /// the same club won both, the Club Championship runner-up plays
 /// Original: `AsiaSuperCup::select_teams` (0x410a50, asia_super_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn asia_super_cup_select_teams(this: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn asia_super_cup_select_teams(this: u32) -> i32 {
     select_asian_super_cup_teams(this).0
 }
 
@@ -26,7 +26,7 @@ pub(crate) unsafe extern "thiscall" fn asia_super_cup_select_teams(this: usize) 
 /// (Cup::set_up_round `exe::cup_set_up_round`(this, 0): push 0; mov ecx -> thiscall, ret 4) and the predicted positions
 /// (virtual `comp_vtable::SET_PREDICTED_POSITIONS`), whose return it passes on.
 /// Original: `AsiaSuperCup::start_new_season` (0x410c50, asia_super_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn asia_super_cup_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn asia_super_cup_start_new_season(this: u32) -> u32 {
     let cup = Cup(this);
     let month = exe::date_get_month(G_CURRENT_DATE);
     // simplification: the original returns the whole eax of get_month (the month, or −1); the caller does not read it
@@ -35,7 +35,7 @@ pub(crate) unsafe extern "thiscall" fn asia_super_cup_start_new_season(this: usi
     }
     covered!("cqx_9 asian super cup turnover");
     cup_turnover_free_season(cup);
-    let entrants: unsafe extern "thiscall" fn(usize) -> i32 = core::mem::transmute(FN_ASIASUPERCUP_SELECT_TEAMS);
+    let entrants: unsafe extern "thiscall" fn(u32) -> i32 = core::mem::transmute(FN_ASIASUPERCUP_SELECT_TEAMS as usize);
     // simplification: in the boxes the original returns the box's eax; the caller does not read it
     if entrants(this) < 0 {
         show_error_at(0x987be0, 0x11f);
@@ -53,8 +53,8 @@ pub(crate) unsafe extern "thiscall" fn asia_super_cup_start_new_season(this: usi
     cup_turnover_virtual(cup, comp_vtable::SET_PREDICTED_POSITIONS) as u32
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_asia_super_cup_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_ASIA_SUPER_CUP_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_asia_super_cup_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_ASIA_SUPER_CUP_START_NEW_SEASON as u32);
     if exe::date_get_month(G_CURRENT_DATE) != 5 {
         let year = Cup(this).year();
         let r = o(this);
@@ -68,14 +68,14 @@ pub(crate) unsafe extern "thiscall" fn compare_asia_super_cup_start_new_season(t
 /// nations, 7 substitutes on the bench and 3 substitutions, discipline rule 41, no prize fund of its own, the rounds,
 /// the tie tree, the statistics and the final ranking (see `build_asian_super_cup`).
 /// Original: `AsiaSuperCup::AsiaSuperCup` (0x410650, asia_super_cup.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_asia_super_cup(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_asia_super_cup(this: u32, year: u32, record: u32) -> u32 {
     build_asian_super_cup(Cup(this), year, record) // cqw5: the Asian Super Cup
 }
 
 /// Comparer for `construct_asia_super_cup`: only the original runs (it allocates, draws and reads the save file),
 /// then the plan is checked (`cup_constructor_plan_mismatch`).
-pub(crate) unsafe extern "thiscall" fn compare_construct_asia_super_cup(this: usize, year: u32, record: usize) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_ASIA_SUPER_CUP)(this, year, record);
+pub(crate) unsafe extern "thiscall" fn compare_construct_asia_super_cup(this: u32, year: u32, record: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_ASIA_SUPER_CUP as u32)(this, year, record);
     let error = cup_constructor_plan_mismatch(this, r, year, record, 0x9676c8, &ASIAN_SUPER_CUP_CTOR_FIELDS, true);
     SCOREBOARD.record(error.is_none(), || format!("construct_asia_super_cup({:#x}, {}, {:#x}): {}", this, year as u16, record, error.clone().unwrap_or_default()));
     r
@@ -100,10 +100,10 @@ pub(crate) unsafe fn cup_turnover_free_season(cup: Cup) {
     if cup.tie_tables() != 0 {
         let mut i = 0i32;
         while i < cup.round_count() as i32 {
-            let p = read_usize(cup.tie_tables() + i as usize * 4);
+            let p = read_usize(cup.tie_tables() + i as u32 * 4);
             if p != 0 {
                 exe::crt_free(p);
-                write_usize(cup.tie_tables() + i as usize * 4, 0);
+                write_usize(cup.tie_tables() + i as u32 * 4, 0);
             }
             i += 1;
         }
@@ -120,8 +120,8 @@ pub(crate) unsafe fn cup_turnover_free_season(cup: Cup) {
 }
 
 /// A cup virtual (thiscall, ret 0) at slot offset `o`; its signed return.
-pub(crate) unsafe fn cup_turnover_virtual(cup: Cup, o: usize) -> i32 {
-    let f: unsafe extern "thiscall" fn(usize) -> i32 = core::mem::transmute(read_usize(read_usize(cup.addr()) + o));
+pub(crate) unsafe fn cup_turnover_virtual(cup: Cup, o: u32) -> i32 {
+    let f: unsafe extern "thiscall" fn(u32) -> i32 = core::mem::transmute((read_usize(read_usize(cup.addr()) + o)) as usize);
     f(cup.addr())
 }
 
@@ -138,7 +138,7 @@ pub(crate) unsafe fn cup_turnover_virtual(cup: Cup, o: usize) -> i32 {
 /// negative value); the round table (`build_cup_round_table_by_vtable`); the tie tree (Cup::map_fixture_tree 0x518790,
 /// thiscall, ret 0; the box of line 0x4c when negative); the statistics at +8 (`create_comp_stats_at_8`; the box of
 /// line 0x53 without them); the final ranking (Cup::rank_teams 0x5223a0, thiscall, ret 0, unchecked). Returns this.
-pub(crate) unsafe fn build_asian_super_cup(this: Cup, year: u32, record: usize) -> usize {
+pub(crate) unsafe fn build_asian_super_cup(this: Cup, year: u32, record: u32) -> u32 {
     exe::new_cup(this);
     write_u32(this.addr() + 4, record as u32);
     write_u32(this.addr(), 0x9676c8);
@@ -152,18 +152,18 @@ pub(crate) unsafe fn build_asian_super_cup(this: Cup, year: u32, record: usize) 
     this.set_substitutions_allowed(3);
     this.set_discipline_index(0x29);
     this.set_run_by_stages(0);
-    let load_from_disk: unsafe extern "thiscall" fn(usize, u32) -> u32 = core::mem::transmute(FN_CUP_LOAD_FROM_DISK); // Cup::load_from_disk
+    let load_from_disk: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(FN_CUP_LOAD_FROM_DISK as usize); // Cup::load_from_disk
     if load_from_disk(this.addr(), 1) != 0 {
         return this.addr();
     }
     covered!("cqw_5 asian super cup new");
-    let select_teams: unsafe extern "thiscall" fn(usize) -> i32 = core::mem::transmute(FN_ASIASUPERCUP_SELECT_TEAMS); // AsiaSuperCup::select_teams
+    let select_teams: unsafe extern "thiscall" fn(u32) -> i32 = core::mem::transmute(FN_ASIASUPERCUP_SELECT_TEAMS as usize); // AsiaSuperCup::select_teams
     if select_teams(this.addr()) < 0 {
         show_error_at(0x987be0, 0x3e);
         return this.addr();
     }
     build_cup_round_table_by_vtable(this);
-    let map_fixture_tree: unsafe extern "thiscall" fn(usize) -> i32 = core::mem::transmute(FN_CUP_MAP_FIXTURE_TREE); // Cup::map_fixture_tree
+    let map_fixture_tree: unsafe extern "thiscall" fn(u32) -> i32 = core::mem::transmute(FN_CUP_MAP_FIXTURE_TREE as usize); // Cup::map_fixture_tree
     if map_fixture_tree(this.addr()) < 0 {
         show_error_at(0x987be0, 0x4c);
         return this.addr();
@@ -172,7 +172,7 @@ pub(crate) unsafe fn build_asian_super_cup(this: Cup, year: u32, record: usize) 
         show_error_at(0x987be0, 0x53);
         return this.addr();
     }
-    let rank_teams: unsafe extern "thiscall" fn(usize) -> i32 = core::mem::transmute(FN_CUP_RANK_TEAMS); // Cup::rank_teams
+    let rank_teams: unsafe extern "thiscall" fn(u32) -> i32 = core::mem::transmute(FN_CUP_RANK_TEAMS as usize); // Cup::rank_teams
     rank_teams(this.addr());
     this.addr()
 }
@@ -183,7 +183,7 @@ pub(crate) unsafe fn build_asian_super_cup(this: Cup, year: u32, record: usize) 
 /// Operator new `exe::crt_operator_new` of 0x5ce bytes (push; add esp, 4 -> cdecl) and, when it is not null,
 /// Comp_Stats::Comp_Stats `exe::new_comp_stats` (push this; mov ecx, new -> thiscall, ret 4). The original's SEH frame
 /// covers only this `new`.
-pub(crate) unsafe fn create_comp_stats_at_8(this: usize) -> bool {
+pub(crate) unsafe fn create_comp_stats_at_8(this: u32) -> bool {
     let n = exe::crt_operator_new(0x5ce);
     let s = if n != 0 { exe::new_comp_stats(n, this) } else { 0 };
     write_u32(this + 8, s as u32);
@@ -191,36 +191,36 @@ pub(crate) unsafe fn create_comp_stats_at_8(this: usize) -> bool {
 }
 
 /// The fixed fields the Asian Super Cup constructor writes (offset, width, value), checked by the comparer.
-pub(crate) const ASIAN_SUPER_CUP_CTOR_FIELDS: [(usize, u8, u32); 9] = [(cup::STAGE_COUNT, 4, 0x0), (cup::CURRENT_STAGE, 4, 0xffffffff), (cup::CLUB_SIDES, 1, 0x2), (cup::STAGE_INDEX, 1, 0xff), (cup::SUBSTITUTES_NAMED, 1, 0x7), (cup::SUBSTITUTIONS_ALLOWED, 1, 0x3), (cup::DISCIPLINE_INDEX, 1, 0x29), (cup::CURRENT_ROUND, 1, 0x0), (cup::RUN_BY_STAGES, 1, 0x0)];
+pub(crate) const ASIAN_SUPER_CUP_CTOR_FIELDS: [(u32, u8, u32); 9] = [(cup::STAGE_COUNT, 4, 0x0), (cup::CURRENT_STAGE, 4, 0xffffffff), (cup::CLUB_SIDES, 1, 0x2), (cup::STAGE_INDEX, 1, 0xff), (cup::SUBSTITUTES_NAMED, 1, 0x7), (cup::SUBSTITUTIONS_ALLOWED, 1, 0x3), (cup::DISCIPLINE_INDEX, 1, 0x29), (cup::CURRENT_ROUND, 1, 0x0), (cup::RUN_BY_STAGES, 1, 0x0)];
 
 /// Destroys the Asian Super Cup (`drop_national_cup`).
 /// Original: `AsiaSuperCup::~AsiaSuperCup` (0x410840, asia_super_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_asia_super_cup(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_asia_super_cup(this: u32) {
     drop_national_cup(this, 0x9676c8);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_asia_super_cup(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_ASIA_SUPER_CUP)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_asia_super_cup(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_ASIA_SUPER_CUP as u32)(this)
 }
 
 /// The scalar deleting destructor of the Asian Super Cup: `AsiaSuperCup::~AsiaSuperCup` and, with bit 0 of `flags`, the object (`delete_through`).
 /// Original: `AsiaSuperCup::scalar_deleting_destructor` (0x410820, asia_super_cup.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_asia_super_cup(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_asia_super_cup(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x410840)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_asia_super_cup(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_ASIA_SUPER_CUP)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_asia_super_cup(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_ASIA_SUPER_CUP as u32)(this, flags)
 }
 
 /// rule: the Asian Super Cup starts its next edition on 25 June (month 5 counted from 0) once the current one is over;
 /// then the cup's day (`update_cup_with_turnover_on`).
 /// Original: `AsiaSuperCup::update_for_date` (0x410e20, asia_super_cup.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn asia_super_cup_update_for_date(this: usize, today: usize, stage: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn asia_super_cup_update_for_date(this: u32, today: u32, stage: u32) -> u32 {
     update_cup_with_turnover_on(Cup(this), today, stage, 0x19, 5, "cx03_13 asian super cup next edition") // cx03_13: the Asian Super Cup on 25 June
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_asia_super_cup_update_for_date(this: usize, today: usize, stage: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> u32>(IDX_ASIA_SUPER_CUP_UPDATE_FOR_DATE);
+pub(crate) unsafe extern "thiscall" fn compare_asia_super_cup_update_for_date(this: u32, today: u32, stage: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_ASIA_SUPER_CUP_UPDATE_FOR_DATE as u32);
     compare_update_cup_with_turnover_on("asia_super_cup_update_for_date", Cup(this), today, stage, 0x19, 5, || o(this, today, stage))
 }

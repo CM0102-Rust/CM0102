@@ -14,13 +14,13 @@ use super::*;
 ///   with today's year.
 /// - Always: the base month change check (`NationAwards::daily_update`).
 /// Original: `EnglandAwards::daily_update` (0x579610, england_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn england_awards_daily_update(this: usize, today: usize) {
+pub(crate) unsafe extern "thiscall" fn england_awards_daily_update(this: u32, today: u32) {
     if awards_day_is(today, 5, 3) {
         covered!("sx03_2 england year awards");
         award_player_of_year(this, KEY_CLUB_COMP_ENGLISH_PREMIER_DIVISION, today, nation_award(this, 0), [-1, 0, 0x11, -1, -1, -1, -1]);
         award_player_of_year(this, KEY_CLUB_COMP_ENGLISH_PREMIER_DIVISION, today, nation_award(this, 1), [0x15, 0, 0x11, -1, -1, -1, -1]); // sx03_2: young player up to 21
         for (k, key) in ENGLAND_DIVISIONS.iter().enumerate() {
-            award_team_of_season(this, *key, nation_award(this, 7 + 6 * k));
+            award_team_of_season(this, *key, nation_award(this, (7 + 6 * k) as u32));
         }
         if awards_lower_divisions(this) {
             award_team_of_season(this, KEY_CLUB_COMP_ENGLISH_CONFERENCE, nation_award(this, 31));
@@ -29,13 +29,13 @@ pub(crate) unsafe extern "thiscall" fn england_awards_daily_update(this: usize, 
     if awards_day_is(today, 0x1e, 4) {
         covered!("sx03_2 england managers of the year");
         for (k, key) in ENGLAND_DIVISIONS.iter().enumerate() {
-            award_manager_of_year(this, today, nation_award(this, 6 + 6 * k), *key); // sx03_2: manager of the year
+            award_manager_of_year(this, today, nation_award(this, (6 + 6 * k) as u32), *key); // sx03_2: manager of the year
         }
         if awards_lower_divisions(this) {
             award_manager_of_year(this, today, nation_award(this, 30), KEY_CLUB_COMP_ENGLISH_CONFERENCE);
         }
     }
-    let row = G_LEAGUE_TABLE.wrapping_add((exe::key_nation_index_of_nation(read_usize(this + NATION_AWARDS_NATION)) as isize * 0x48) as usize);
+    let row = G_LEAGUE_TABLE.wrapping_add((exe::key_nation_index_of_nation(read_usize(this + NATION_AWARDS_NATION)) as i32 * 0x48) as u32);
     if read_i16(today) as i32 == read_u16(row + key_nation_record::SEASON_END_DAY) as i32 {
         covered!("sx03_2 england month awards new season");
         let year = read_u16(today + cm_date::YEAR);
@@ -48,12 +48,12 @@ pub(crate) unsafe extern "thiscall" fn england_awards_daily_update(this: usize, 
             }
         }
     }
-    let base: unsafe extern "thiscall" fn(usize, usize) = core::mem::transmute(FN_NATION_AWARDS_DAILY_UPDATE);
+    let base: unsafe extern "thiscall" fn(u32, u32) = core::mem::transmute(FN_NATION_AWARDS_DAILY_UPDATE as usize);
     base(this, today);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_england_awards_daily_update(this: usize, today: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_ENGLAND_AWARDS_DAILY_UPDATE)(this, today)
+pub(crate) unsafe extern "thiscall" fn compare_england_awards_daily_update(this: u32, today: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_ENGLAND_AWARDS_DAILY_UPDATE as u32)(this, today)
 }
 
 /// Gives England's month awards at the turn of the month: the managers, then the players.
@@ -64,9 +64,9 @@ pub(crate) unsafe extern "thiscall" fn compare_england_awards_daily_update(this:
 /// the young player of the month (up to 20) of each division (awards 4 and 5, 10 and 11, 16 and 17, 22 and 23; the
 /// Conference's 28 and 29) from the month ratings (`award_month_player`).
 /// Original: `EnglandAwards::on_month_change` (0x579900, england_awards.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn england_awards_on_month_change(this: usize) {
+pub(crate) unsafe extern "thiscall" fn england_awards_on_month_change(this: u32) {
     for (k, key) in ENGLAND_DIVISIONS.iter().enumerate() {
-        award_month_manager(nation_award(this, 3 + 6 * k), *key); // sx03_2: manager of the month
+        award_month_manager(nation_award(this, (3 + 6 * k) as u32), *key); // sx03_2: manager of the month
     }
     let lower = awards_lower_divisions(this);
     if lower {
@@ -84,8 +84,8 @@ pub(crate) unsafe extern "thiscall" fn england_awards_on_month_change(this: usiz
     }
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_england_awards_on_month_change(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_ENGLAND_AWARDS_ON_MONTH_CHANGE)(this)
+pub(crate) unsafe extern "thiscall" fn compare_england_awards_on_month_change(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_ENGLAND_AWARDS_ON_MONTH_CHANGE as u32)(this)
 }
 
 /// Builds the team of the week of an award when it is the team award of one of England's divisions.
@@ -94,7 +94,7 @@ pub(crate) unsafe extern "thiscall" fn compare_england_awards_on_month_change(th
 /// 20 and, with the lower divisions, 26 (the Conference); for one of them, `build_team_of_the_week` with the award's
 /// competition (+9).
 /// Original: `EnglandAwards::update_team_of_the_week` (0x579af0, england_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn england_awards_update_team_of_the_week(this: usize, award: usize) {
+pub(crate) unsafe extern "thiscall" fn england_awards_update_team_of_the_week(this: u32, award: u32) {
     let team_award = [2, 8, 14, 20].iter().any(|&k| nation_award(this, k) == award) // sx03_2: the division team awards
         || awards_lower_divisions(this) && nation_award(this, 26) == award;
     if team_award {
@@ -103,45 +103,45 @@ pub(crate) unsafe extern "thiscall" fn england_awards_update_team_of_the_week(th
     }
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_england_awards_update_team_of_the_week(this: usize, award: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_ENGLAND_AWARDS_UPDATE_TEAM_OF_THE_WEEK)(this, award)
+pub(crate) unsafe extern "thiscall" fn compare_england_awards_update_team_of_the_week(this: u32, award: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_ENGLAND_AWARDS_UPDATE_TEAM_OF_THE_WEEK as u32)(this, award)
 }
 
 /// Award `k` of a nation's awards object.
-pub(crate) unsafe fn nation_award(this: usize, k: usize) -> usize {
+pub(crate) unsafe fn nation_award(this: u32, k: u32) -> u32 {
     read_usize(read_usize(this + NATION_AWARDS_TABLE) + k * 4)
 }
 
 /// The yearly player award of a competition from its stats table (`nation_awards_award_player_of_year`): the last seven
 /// arguments are the filters (min age or −1, position flags, appearances...) as each nation passes them.
-pub(crate) unsafe fn award_player_of_year(this: usize, comp_key: usize, today: usize, award: usize, filters: [i32; 7]) {
-    let f: unsafe extern "thiscall" fn(usize, u32, usize, usize, i32, i32, i32, i32, i32, i32, i32) = core::mem::transmute(FN_NATION_AWARDS_AWARD_PLAYER_OF_YEAR);
+pub(crate) unsafe fn award_player_of_year(this: u32, comp_key: u32, today: u32, award: u32, filters: [i32; 7]) {
+    let f: unsafe extern "thiscall" fn(u32, u32, u32, u32, i32, i32, i32, i32, i32, i32, i32) = core::mem::transmute(FN_NATION_AWARDS_AWARD_PLAYER_OF_YEAR as usize);
     let [a, b, c, d, e, g, h] = filters;
     f(this, read_u32(comp_key), today, award, a, b, c, d, e, g, h)
 }
 
 /// The team of the season of a league (`NationAwards::award_team_of_season`).
-pub(crate) unsafe fn award_team_of_season(this: usize, comp_key: usize, award: usize) {
-    let f: unsafe extern "thiscall" fn(usize, u32, usize) = core::mem::transmute(FN_NATION_AWARDS_AWARD_TEAM_OF_SEASON);
+pub(crate) unsafe fn award_team_of_season(this: u32, comp_key: u32, award: u32) {
+    let f: unsafe extern "thiscall" fn(u32, u32, u32) = core::mem::transmute(FN_NATION_AWARDS_AWARD_TEAM_OF_SEASON as usize);
     f(this, read_u32(comp_key), award)
 }
 
 /// The manager of the year of a league (`nation_awards_award_manager_of_year`).
-pub(crate) unsafe fn award_manager_of_year(this: usize, today: usize, award: usize, comp_key: usize) {
-    let f: unsafe extern "thiscall" fn(usize, usize, usize, u32) = core::mem::transmute(FN_NATION_AWARDS_AWARD_MANAGER_OF_YEAR);
+pub(crate) unsafe fn award_manager_of_year(this: u32, today: u32, award: u32, comp_key: u32) {
+    let f: unsafe extern "thiscall" fn(u32, u32, u32, u32) = core::mem::transmute(FN_NATION_AWARDS_AWARD_MANAGER_OF_YEAR as usize);
     f(this, today, award, read_u32(comp_key))
 }
 
 /// Moves a month award's slots on to the new season (`MONTH_AWARD::start_new_season(year)`).
-pub(crate) unsafe fn month_award_start_new_season(award: usize, year: u16) {
-    let f: unsafe extern "thiscall" fn(usize, u32) = core::mem::transmute(FN_MONTH_AWARD_START_NEW_SEASON);
+pub(crate) unsafe fn month_award_start_new_season(award: u32, year: u16) {
+    let f: unsafe extern "thiscall" fn(u32, u32) = core::mem::transmute(FN_MONTH_AWARD_START_NEW_SEASON as usize);
     f(award, year as u32)
 }
 
 /// The player of the month of a month award from the nation's month ratings, for an age limit or −1
 /// (`MONTH_AWARD::award_best_rated_player`).
-pub(crate) unsafe fn award_month_player(this: usize, award: usize, age: i32) {
-    let f: unsafe extern "thiscall" fn(usize, usize, i32) = core::mem::transmute(FN_MONTH_AWARD_AWARD_BEST_RATED_PLAYER);
+pub(crate) unsafe fn award_month_player(this: u32, award: u32, age: i32) {
+    let f: unsafe extern "thiscall" fn(u32, u32, i32) = core::mem::transmute(FN_MONTH_AWARD_AWARD_BEST_RATED_PLAYER as usize);
     f(award, read_usize(this + NATION_AWARDS_MONTH_RATINGS), age)
 }
 
@@ -149,8 +149,8 @@ pub(crate) unsafe fn award_month_player(this: usize, award: usize, age: i32) {
 /// takes the month award with his club, in the month and year of the staff records' last daily update
 /// (`staff_records_fields::CURRENT_MONTH`/`CURRENT_YEAR`); none, nothing. The club is read without a check, as in the
 /// original.
-pub(crate) unsafe fn award_month_manager(award: usize, comp_key: usize) {
-    let find: unsafe extern "thiscall" fn(usize, u32) -> usize = core::mem::transmute(FN_STAFF_RECORDS_FIND_MANAGER_OF_THE_MONTH);
+pub(crate) unsafe fn award_month_manager(award: u32, comp_key: u32) {
+    let find: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(FN_STAFF_RECORDS_FIND_MANAGER_OF_THE_MONTH as usize);
     let manager = find(read_usize(G_STAFF_RECORDS), read_u32(comp_key));
     if manager == 0 {
         return;
@@ -163,51 +163,51 @@ pub(crate) unsafe fn award_month_manager(award: usize, comp_key: usize) {
 }
 
 /// The team of the week of an award's competition (`nation_awards_build_team_of_the_week(comp id, award)`).
-pub(crate) unsafe fn build_team_of_the_week(this: usize, award: usize) {
-    let f: unsafe extern "thiscall" fn(usize, u32, usize) = core::mem::transmute(FN_NATION_AWARDS_BUILD_TEAM_OF_THE_WEEK);
+pub(crate) unsafe fn build_team_of_the_week(this: u32, award: u32) {
+    let f: unsafe extern "thiscall" fn(u32, u32, u32) = core::mem::transmute(FN_NATION_AWARDS_BUILD_TEAM_OF_THE_WEEK as usize);
     f(this, read_u32(read_usize(award + 9)), award)
 }
 
 /// Whether the awards' nation plays its lower divisions (the Conference for England: `league_selected` with
 /// `LOWER_DIVISIONS_LOADED`).
-pub(crate) unsafe fn awards_lower_divisions(this: usize) -> bool {
+pub(crate) unsafe fn awards_lower_divisions(this: u32) -> bool {
     Nation(read_usize(this + NATION_AWARDS_NATION)).league_selected() & league_selected::LOWER_DIVISIONS_LOADED != 0
 }
 
 /// NationAwards::daily_update (0x768310, thiscall(today), ret 4): the month change check of every nation's awards.
-pub(crate) const FN_NATION_AWARDS_DAILY_UPDATE: usize = 0x768310;
+pub(crate) const FN_NATION_AWARDS_DAILY_UPDATE: u32 = 0x768310;
 
 /// nation_awards_award_player_of_year (0x768cf0, thiscall(comp id, today, award, 7 filters), ret 0x28).
-pub(crate) const FN_NATION_AWARDS_AWARD_PLAYER_OF_YEAR: usize = 0x768cf0;
+pub(crate) const FN_NATION_AWARDS_AWARD_PLAYER_OF_YEAR: u32 = 0x768cf0;
 
 /// NationAwards::award_team_of_season (0x7698f0, thiscall(comp id, award), ret 8).
-pub(crate) const FN_NATION_AWARDS_AWARD_TEAM_OF_SEASON: usize = 0x7698f0;
+pub(crate) const FN_NATION_AWARDS_AWARD_TEAM_OF_SEASON: u32 = 0x7698f0;
 
 /// nation_awards_award_manager_of_year (0x768940, thiscall(today, award, comp id), ret 0xc).
-pub(crate) const FN_NATION_AWARDS_AWARD_MANAGER_OF_YEAR: usize = 0x768940;
+pub(crate) const FN_NATION_AWARDS_AWARD_MANAGER_OF_YEAR: u32 = 0x768940;
 
 /// nation_awards_build_team_of_the_week (0x769c70, thiscall(comp id, award), ret 8).
-pub(crate) const FN_NATION_AWARDS_BUILD_TEAM_OF_THE_WEEK: usize = 0x769c70;
+pub(crate) const FN_NATION_AWARDS_BUILD_TEAM_OF_THE_WEEK: u32 = 0x769c70;
 
 /// MONTH_AWARD::start_new_season (0x7672e0, thiscall(year), ret 4).
-pub(crate) const FN_MONTH_AWARD_START_NEW_SEASON: usize = 0x7672e0;
+pub(crate) const FN_MONTH_AWARD_START_NEW_SEASON: u32 = 0x7672e0;
 
 /// MONTH_AWARD::award_best_rated_player (0x767150, thiscall(month ratings, age), ret 8).
-pub(crate) const FN_MONTH_AWARD_AWARD_BEST_RATED_PLAYER: usize = 0x767150;
+pub(crate) const FN_MONTH_AWARD_AWARD_BEST_RATED_PLAYER: u32 = 0x767150;
 
 /// Staff_Records::find_manager_of_the_month (0x86f950, thiscall(comp id), ret 4): the person, or 0.
-pub(crate) const FN_STAFF_RECORDS_FIND_MANAGER_OF_THE_MONTH: usize = 0x86f950;
+pub(crate) const FN_STAFF_RECORDS_FIND_MANAGER_OF_THE_MONTH: u32 = 0x86f950;
 
-pub(crate) const NATION_AWARDS_MONTH_RATINGS: usize = 0xa;
+pub(crate) const NATION_AWARDS_MONTH_RATINGS: u32 = 0xa;
 
 /// England's four divisions in award order: the competition key, the first award slot of the division (a block of six:
 /// team, manager of the month, player of the month, young player of the month, manager of the year, team of the season
 /// in the order the routines below use).
-pub(crate) const ENGLAND_DIVISIONS: [usize; 4] = [KEY_CLUB_COMP_ENGLISH_PREMIER_DIVISION, KEY_CLUB_COMP_ENGLISH_FIRST_DIVISION, KEY_CLUB_COMP_ENGLISH_SECOND_DIVISION, KEY_CLUB_COMP_ENGLISH_THIRD_DIVISION];
+pub(crate) const ENGLAND_DIVISIONS: [u32; 4] = [KEY_CLUB_COMP_ENGLISH_PREMIER_DIVISION, KEY_CLUB_COMP_ENGLISH_FIRST_DIVISION, KEY_CLUB_COMP_ENGLISH_SECOND_DIVISION, KEY_CLUB_COMP_ENGLISH_THIRD_DIVISION];
 
 /// The shared body of the nations' `update_team_of_the_week`: when `award` is one of the table's `slots`, the team of
 /// the week (`build_team_of_the_week`).
-pub(crate) unsafe fn nation_awards_team_of_the_week_of(this: usize, award: usize, slots: &[usize]) {
+pub(crate) unsafe fn nation_awards_team_of_the_week_of(this: u32, award: u32, slots: &[u32]) {
     if slots.iter().any(|&k| nation_award(this, k) == award) {
         covered!("sx05b_5 team of the week");
         build_team_of_the_week(this, award);
@@ -220,8 +220,8 @@ pub(crate) unsafe fn nation_awards_team_of_the_week_of(this: usize, award: usize
 /// `nation_awards_construct` with `ENGLAND_AWARDS`: the saved awards with a file, else the month ratings and
 /// `EnglandAwards::init_awards(file)`. Returns this.
 /// Original: `EnglandAwards::EnglandAwards` (0x578780, england_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn england_awards_construct(this: usize, file: usize) -> usize {
-    nation_awards_construct(this, &ENGLAND_AWARDS, file, core::mem::transmute(FN_ENGLAND_AWARDS_INIT))
+pub(crate) unsafe extern "thiscall" fn england_awards_construct(this: u32, file: u32) -> u32 {
+    nation_awards_construct(this, &ENGLAND_AWARDS, file, core::mem::transmute(FN_ENGLAND_AWARDS_INIT as usize))
 }
 
 /// rule: England has 26 awards (32 with the Conference): the English players' player and young player of the year;
@@ -239,11 +239,11 @@ pub(crate) unsafe extern "thiscall" fn england_awards_construct(this: usize, fil
 /// reputations by division as in `ENGLAND_DIVISION_AWARDS`. The original counts the slot index only when an award's
 /// new succeeds (so one failed new shifts the rest); the copy keeps the fixed slots.
 /// Original: `EnglandAwards::init_awards` (0x5788c0, england_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn england_awards_init(this: usize, file: usize) {
+pub(crate) unsafe extern "thiscall" fn england_awards_init(this: u32, file: u32) {
     let y = read_u16(G_CURRENT_DATE_YEAR) as u32;
     let n = read_u32(this + nation_awards_fields::NATION_ID);
     let f = file as u32;
-    let k = |key: usize| read_u32(key);
+    let k = |key: u32| read_u32(key);
     let lower = awards_lower_divisions(this);
     let mut specs = vec![
         AwardSpec::Year([n, 0, k(KEY_STAFF_COMP_ENGLISH_PLAYERS_PLAYER_OF_THE_YEAR), 8000, 5000, u32::MAX, 1, 0, 0, f, 1]),
@@ -254,7 +254,7 @@ pub(crate) unsafe extern "thiscall" fn england_awards_init(this: usize, file: us
         let comp = k(*comp_key);
         let i = 2 + 6 * d as u32;
         let r = &block.reputations;
-        let month = |j: u32, key: usize, rep: (u32, u32), players: u32| AwardSpec::Month([n, i + j, k(key), rep.0, rep.1, comp, 7, y, 4, y + 1, f, players]);
+        let month = |j: u32, key: u32, rep: (u32, u32), players: u32| AwardSpec::Month([n, i + j, k(key), rep.0, rep.1, comp, 7, y, 4, y + 1, f, players]);
         specs.push(AwardSpec::Team([n, i, k(block.keys[0]), r[0].0, r[0].1, comp, 1, 0, f, 1]));
         specs.push(month(1, block.keys[1], r[1], 0));
         specs.push(month(2, block.keys[2], r[2], 1));
@@ -269,19 +269,19 @@ pub(crate) unsafe extern "thiscall" fn england_awards_init(this: usize, file: us
     nation_awards_build(this, &specs, ENGLAND_AWARDS_CPP, 0x95);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_england_awards_construct(this: usize, file: usize) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_ENGLAND_AWARDS_CONSTRUCT)(this, file);
+pub(crate) unsafe extern "thiscall" fn compare_england_awards_construct(this: u32, file: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_ENGLAND_AWARDS_CONSTRUCT as u32)(this, file);
     let count = if awards_lower_divisions(this) { 0x20 } else { 0x1a };
     compare_nation_awards_built(r, this, file, &ENGLAND_AWARDS, count, "england_awards_construct")
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_england_awards_init(this: usize, file: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_ENGLAND_AWARDS_INIT);
+pub(crate) unsafe extern "thiscall" fn compare_england_awards_init(this: u32, file: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_ENGLAND_AWARDS_INIT as u32);
     compare_nation_awards_init(this, || o(this, file), "england_awards_init");
 }
 
 /// `EnglandAwards::init_awards(file)` (0x5788c0, thiscall, ret 4), through its hook.
-pub(crate) const FN_ENGLAND_AWARDS_INIT: usize = 0x5788c0;
+pub(crate) const FN_ENGLAND_AWARDS_INIT: u32 = 0x5788c0;
 
 /// The English awards' class: the vtable 0x969f38, England (`KEY_NATION_ENGLAND`), nation id 7, type 1, with month
 /// ratings (the error box at line 0x6a when they cannot be built).
@@ -290,7 +290,7 @@ pub(crate) const ENGLAND_AWARDS: NationAwardsClass = NationAwardsClass { vtable:
 
 /// The English divisions' award blocks for `england_awards_init`: the club competition key and the six staff
 /// competitions with their (national, world) reputations, Premier to Conference.
-pub(crate) const ENGLAND_DIVISION_AWARDS: [(usize, EnglandDivisionAwards); 5] = [
+pub(crate) const ENGLAND_DIVISION_AWARDS: [(u32, EnglandDivisionAwards); 5] = [
     (KEY_CLUB_COMP_ENGLISH_PREMIER_DIVISION, EnglandDivisionAwards {
         keys: [KEY_STAFF_COMP_ENGLISH_PREMIER_DIVISION_TEAM_OF_THE_WEE, KEY_STAFF_COMP_ENGLISH_PREMIER_DIVISION_MANAGER_OF_THE_9CFBD8,
             KEY_STAFF_COMP_ENGLISH_PREMIER_DIVISION_PLAYER_OF_THE_M, KEY_STAFF_COMP_ENGLISH_PREMIER_DIVISION_YOUNG_PLAYER_OF,
@@ -319,12 +319,12 @@ pub(crate) const ENGLAND_DIVISION_AWARDS: [(usize, EnglandDivisionAwards); 5] = 
 ];
 
 /// "E:\dev\CM3\cm3 00-01\cm3\code\award\england_awards.cpp" (the error boxes).
-pub(crate) const ENGLAND_AWARDS_CPP: usize = 0x9c4460;
+pub(crate) const ENGLAND_AWARDS_CPP: u32 = 0x9c4460;
 
 /// One English division's block of awards (team of the week, manager, player and young player of the month, manager
 /// of the year, the division's team of the year; six awards from `first`): the staff competition keys in that order,
 /// the club competition `comp` and the reputations (national, world) of each.
 pub(crate) struct EnglandDivisionAwards {
-    pub(crate) keys: [usize; 6],
+    pub(crate) keys: [u32; 6],
     pub(crate) reputations: [(u32, u32); 6],
 }

@@ -1,7 +1,7 @@
 use super::*;
 
 /// The items (node +0 pointers) of an LLIST, without touching its cursor.
-pub(crate) unsafe fn llist_items(list: usize) -> Vec<usize> {
+pub(crate) unsafe fn llist_items(list: u32) -> Vec<u32> {
     let mut v = Vec::new();
     if list == 0 {
         return v;
@@ -21,7 +21,7 @@ pub(crate) unsafe fn llist_items(list: usize) -> Vec<usize> {
 /// with the list ([this + `lista`]), the cursor goes back to the head and, among the first `conta` (+0, signed word)
 /// items, the first one with the person's id at +0 is removed (`manager_manager_remove`, which frees the node). A list that ends before
 /// the count is reached stops the loop.
-pub(crate) unsafe fn toggle_mark_and_unlist(this: usize, person: usize, bit: u8, list: usize, foul: bool) {
+pub(crate) unsafe fn toggle_mark_and_unlist(this: u32, person: u32, bit: u8, list: u32, foul: bool) {
     if person == 0 {
         return;
     }
@@ -73,7 +73,7 @@ pub(crate) unsafe fn toggle_mark_and_unlist(this: usize, person: usize, bit: u8,
 /// With the person and the flag table ([this+0xc]) not null and bit 1 of the person's flag set: flips the bit and
 /// removes the person's record from the absence list ([this]).
 /// Original: `AWOL::clear_awol` (0x4196a0, awol.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn clear_awol(this: usize, person: usize) {
+pub(crate) unsafe extern "thiscall" fn clear_awol(this: u32, person: u32) {
     toggle_mark_and_unlist(this, person, 1, 0, false);
 }
 
@@ -83,12 +83,12 @@ pub(crate) unsafe extern "thiscall" fn clear_awol(this: usize, person: usize) {
 /// With the person and the flag table not null and bit 2 of the flag set: flips the bit and removes the person's record
 /// from the missed training list ([this+4]).
 /// Original: `AWOL::clear_missed_training` (0x4197c0, awol.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn clear_missed_training(this: usize, person: usize) {
+pub(crate) unsafe extern "thiscall" fn clear_missed_training(this: u32, person: u32) {
     toggle_mark_and_unlist(this, person, 2, 4, true);
 }
 
 /// Plans toggle_mark_and_unlist: the mark value after and the list items that remain.
-pub(crate) unsafe fn plan_toggle_mark_and_unlist(this: usize, person: usize, bit: u8, list: usize) -> (Option<(usize, u8)>, usize, Vec<usize>) {
+pub(crate) unsafe fn plan_toggle_mark_and_unlist(this: u32, person: u32, bit: u8, list: u32) -> (Option<(u32, u8)>, u32, Vec<u32>) {
     let l = read_usize(this + list);
     let items = llist_items(l);
     if person == 0 || read_usize(this + awol_fields::PERSON_FLAGS) == 0 {
@@ -102,16 +102,16 @@ pub(crate) unsafe fn plan_toggle_mark_and_unlist(this: usize, person: usize, bit
     if l == 0 {
         return (Some((p, m ^ bit)), l, items);
     }
-    let count = (read_i16(l) as i32).max(0) as usize;
+    let count = (read_i16(l) as i32).max(0) as u32;
     let mut stays = items.clone();
-    if let Some(k) = items.iter().take(count).position(|&x| read_usize(x) == read_usize(person)) {
+    if let Some(k) = items.iter().take(count as usize).position(|&x| read_usize(x) == read_usize(person)) {
         stays.remove(k);
     }
     (Some((p, m ^ bit)), l, stays)
 }
 
 /// Comparer of the two: runs only the original and checks the mark and remaining list against the plan.
-pub(crate) unsafe fn compare_toggle_mark_and_unlist(this: usize, person: usize, bit: u8, list: usize, o: unsafe extern "thiscall" fn(usize, usize), name: &str) {
+pub(crate) unsafe fn compare_toggle_mark_and_unlist(this: u32, person: u32, bit: u8, list: u32, o: unsafe extern "thiscall" fn(u32, u32), name: &str) {
     let (marca, l, fica) = plan_toggle_mark_and_unlist(this, person, bit, list);
     o(this, person);
     let after = llist_items(l);
@@ -123,14 +123,14 @@ pub(crate) unsafe fn compare_toggle_mark_and_unlist(this: usize, person: usize, 
 /// The rehearsal of the news item. The random draws come from the original routine's tape (n and the answer) and,
 /// instead of delivering the news, the copy records the destination (1 the player's club, 2 the club's nation, 0 none).
 /// The tape keeps the next position and whether any n did not match.
-pub(crate) static mut AWOL_NEWS_TAPE: Option<(Vec<(i32, i32)>, usize, bool)> = None;
-pub(crate) static mut AWOL_NEWS_DESTINATION: (u32, usize) = (0, 0);
+pub(crate) static mut AWOL_NEWS_TAPE: Option<(Vec<(i32, i32)>, u32, bool)> = None;
+pub(crate) static mut AWOL_NEWS_DESTINATION: (u32, u32) = (0, 0);
 
 /// Random draw: replays from AWOL_NEWS_TAPE when set (marking failure on mismatch), else the game's random.
 pub(crate) unsafe fn taped_random(n: i32) -> i32 {
     let f = &mut *core::ptr::addr_of_mut!(AWOL_NEWS_TAPE);
     match f {
-        Some((v, k, falhou)) => match v.get(*k) {
+        Some((v, k, falhou)) => match v.get(*k as usize) {
             Some(&(m, r)) if m == n && !*falhou => {
                 *k += 1;
                 r
@@ -161,7 +161,7 @@ pub(crate) unsafe fn taped_random(n: i32) -> i32 {
 /// `exe::news_send_to_club_manager`); otherwise, if the club has a nation (`club::NATION`) and the player's reputation
 /// (`.player().current_reputation()`) is above 7250, to the nation's inboxes (`exe::news_send_to_nation_managers`).
 /// Original: `awol_post_missed_training_news` (0x41a630, awol.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn awol_post_missed_training_news(this: usize, player: usize, club: usize) {
+pub(crate) unsafe extern "thiscall" fn awol_post_missed_training_news(this: u32, player: u32, club: u32) {
     let player = Staff(player);
     let _ = this;
     if player.is_null() || player.player().is_null() || club == 0 || read_usize(club + club::MANAGER) == 0 { // cqd11: no player or manager
@@ -170,7 +170,7 @@ pub(crate) unsafe extern "thiscall" fn awol_post_missed_training_news(this: usiz
     // 0x77bbe0: push 0; push 0xbc9; lea ecx -> thiscall; 0x785790: push v; push k; lea ecx -> thiscall; 0x600a50: 5
     // pushes; add esp, 0x14 -> cdecl (club, 0, 1, 0, 0) and (club, 1, 1, 0, 0)
     let mut local = [0u32; 0x38]; // the local news item (0xe0 bytes)
-    let nt = local.as_mut_ptr() as usize;
+    let nt = local.as_mut_ptr() as u32;
     exe::new_newsitem(nt, 0xbc9, 0);
     exe::newsitem_set_slot(nt, 0, read_usize(player.addr()) as u32);
     exe::newsitem_set_slot(nt, 1, read_usize(player.first_name() + names::ID) as u32);
@@ -196,11 +196,11 @@ pub(crate) unsafe extern "thiscall" fn awol_post_missed_training_news(this: usiz
             loop {
                 k = taped_random(5);
                 laps += 1;
-                if laps >= 1000 || read_usize(club.wrapping_add(k as usize * 4) + club::COACHES) != 0 {
+                if laps >= 1000 || read_usize(club.wrapping_add(k as u32 * 4) + club::COACHES) != 0 {
                     break;
                 }
             }
-            read_usize(club.wrapping_add(k as usize * 4) + club::COACHES)
+            read_usize(club.wrapping_add(k as u32 * 4) + club::COACHES)
         } else {
             read_usize(club + club::ASSISTANT_MANAGER)
         };
@@ -210,7 +210,7 @@ pub(crate) unsafe extern "thiscall" fn awol_post_missed_training_news(this: usiz
                 exe::newsitem_set_slot(nt, k, u32::MAX);
             }
         } else {
-            let p = Staff(read_usize(G_STAFF_TABLE).wrapping_add((id as usize).wrapping_mul(staff::SIZE)));
+            let p = Staff(read_usize(G_STAFF_TABLE).wrapping_add((id as u32).wrapping_mul(staff::SIZE)));
             exe::newsitem_set_slot(nt, 7, id as u32);
             exe::newsitem_set_slot(nt, 8, read_usize(p.first_name() + names::ID) as u32);
             exe::newsitem_set_slot(nt, 9, read_usize(p.second_name() + names::ID) as u32);
@@ -241,7 +241,7 @@ pub(crate) unsafe extern "thiscall" fn awol_post_missed_training_news(this: usiz
 }
 
 /// Decrements a signed attribute byte (above 1) depending on whether random(attribute) is zero.
-pub(crate) unsafe fn maybe_drop_attribute(a: usize, zero: bool) {
+pub(crate) unsafe fn maybe_drop_attribute(a: u32, zero: bool) {
     let v = read_u8(a) as i8;
     if v > 1 && (friendly_random(v as i32) == 0) == zero {
         write_i8(a, v - 1);
@@ -249,31 +249,31 @@ pub(crate) unsafe fn maybe_drop_attribute(a: usize, zero: bool) {
 }
 
 /// LLIST::get_next for a list.
-pub(crate) unsafe fn awol_llist_next(list: usize) -> usize {
+pub(crate) unsafe fn awol_llist_next(list: u32) -> u32 {
     exe::llist_get_next(list)
 }
 
 /// Resets an LLIST cursor (+0xa) to the first node (+2).
-pub(crate) unsafe fn awol_llist_rewind(list: usize) {
+pub(crate) unsafe fn awol_llist_rewind(list: u32) {
     write_u32(list + llist::CURSOR, read_usize(list + 2) as u32);
 }
 
 /// True if today is after date d (day signed +0, year unsigned +2).
-pub(crate) unsafe fn date_has_passed(d: usize) -> bool {
+pub(crate) unsafe fn date_has_passed(d: u32) -> bool {
     let (day, year) = (read_i16(G_CURRENT_DATE), read_i16(G_CURRENT_DATE_YEAR) as u16);
     let a = read_i16(d + 2) as u16;
     year > a || (year == a && day > read_i16(d))
 }
 
 /// True if date d plus `semanas` weeks (Date add_weeks) has passed.
-pub(crate) unsafe fn weeks_after_have_passed(d: usize, weeks: u32) -> bool {
+pub(crate) unsafe fn weeks_after_have_passed(d: u32, weeks: u32) -> bool {
     let mut t = [0u8; 8];
     date_has_passed(exe::date_add_weeks(d, &mut t, weeks))
 }
 
 /// Ends an AWOL case: flips bit 2 of the person's mark byte and removes the record from the AWOL list (this + 4).
-pub(crate) unsafe fn close_awol_case(this: usize, r: usize) {
-    let m = read_usize(this + awol_fields::PERSON_FLAGS).wrapping_add(read_i32(r) as usize) as *mut u8;
+pub(crate) unsafe fn close_awol_case(this: u32, r: u32) {
+    let m = read_usize(this + awol_fields::PERSON_FLAGS).wrapping_add(read_i32(r) as u32) as *mut u8;
     if *m == 0 {
         return;
     }
@@ -283,7 +283,7 @@ pub(crate) unsafe fn close_awol_case(this: usize, r: usize) {
 }
 
 /// Calls AWOL miss_training for a person.
-pub(crate) unsafe fn awol_miss_training(this: usize, person: Staff) {
+pub(crate) unsafe fn awol_miss_training(this: u32, person: Staff) {
     exe::awol_miss_training(this, person);
 }
 
@@ -308,7 +308,7 @@ pub(crate) unsafe fn awol_miss_training(this: usize, person: Staff) {
 /// Each resolved case leaves its list (`exe::llist_remove`) and bit 2 of the flag (`person_flags::MISSED_TRAINING`)
 /// flips. A list that ends before the count ends the day.
 /// Original: `AWOL::daily_update` (0x4190d0, awol.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn awol_daily_update(this: usize) {
+pub(crate) unsafe extern "thiscall" fn awol_daily_update(this: u32) {
     // (1) the absences
     let l = read_usize(this);
     if l != 0 {
@@ -370,7 +370,7 @@ pub(crate) unsafe extern "thiscall" fn awol_daily_update(this: usize) {
             return;
         }
         if weeks_after_have_passed(r + 8, 1) {
-            let person = Staff(read_usize(G_STAFF_TABLE).wrapping_add((read_i32(r) as usize).wrapping_mul(staff::SIZE)));
+            let person = Staff(read_usize(G_STAFF_TABLE).wrapping_add((read_i32(r) as u32).wrapping_mul(staff::SIZE)));
             let resolveu = if read_u8(r + awol_fitness_incident::REPEAT_CASE) != 0 {
                 if person.player().is_null() {
                     true
@@ -409,8 +409,8 @@ pub(crate) unsafe extern "thiscall" fn awol_daily_update(this: usize) {
 
 /// Resolves an AWOL case one week on: a repeat case may drop professionalism and temperament; a new one involves
 /// teammates' reactions; then closes it.
-pub(crate) unsafe fn resolve_awol_case(this: usize, r: usize) {
-    let person = Staff(read_usize(G_STAFF_TABLE).wrapping_add((read_i32(r) as usize).wrapping_mul(staff::SIZE)));
+pub(crate) unsafe fn resolve_awol_case(this: u32, r: u32) {
+    let person = Staff(read_usize(G_STAFF_TABLE).wrapping_add((read_i32(r) as u32).wrapping_mul(staff::SIZE)));
     if read_u8(r + awol_missed_training::REPEAT_CASE) != 0 {
         // o caso repetido
         if !person.player().is_null() {
@@ -431,7 +431,7 @@ pub(crate) unsafe fn resolve_awol_case(this: usize, r: usize) {
     write_u32(G_CONTRACT_LOOKUP_RESULT, k.addr() as u32);
     let club = Club(if !k.is_null() { read_usize(G_CLUB_TABLE).wrapping_add(k.club().wrapping_mul(club::SIZE)) } else { 0 });
     if !club.is_null() {
-        for v in 0..0x32usize {
+        for v in 0..0x32u32 {
             let s = Staff(club.squad(v));
             if s.is_null() || s == person || s.player().is_null() {
                 continue;
@@ -488,7 +488,7 @@ pub(crate) unsafe fn resolve_awol_case(this: usize, r: usize) {
 /// set and no contract (`exe::contract_manager_get_contract`, stored in `G_CONTRACT_LOOKUP_RESULT`), clears the miss
 /// (`exe::awol_clear_missed_training`) first. Returns bit 2 of the flag.
 /// Original: `AWOL::has_missed_training` (0x418ff0, awol.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn has_missed_training(this: usize, person: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn has_missed_training(this: u32, person: u32) -> u32 {
     if person == 0 {
         return 0;
     }
@@ -496,14 +496,14 @@ pub(crate) unsafe extern "thiscall" fn has_missed_training(this: usize, person: 
     if id >= read_i32(G_STAFF_COUNT) {
         return id as u32 & 0xffffff00;
     }
-    if read_u8(read_usize(this + awol_fields::PERSON_FLAGS).wrapping_add(id as usize)) & (person_flags::MISSED_TRAINING as u8) != 0 {
+    if read_u8(read_usize(this + awol_fields::PERSON_FLAGS).wrapping_add(id as u32)) & (person_flags::MISSED_TRAINING as u8) != 0 {
         let k = Contract(exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), person));
         write_u32(G_CONTRACT_LOOKUP_RESULT, k.addr() as u32);
         if k.is_null() || read_usize(G_CLUB_TABLE).wrapping_add(k.club().wrapping_mul(club::SIZE)) == 0 {
             exe::awol_clear_missed_training(this, person);
         }
     }
-    (read_u8(read_usize(this + awol_fields::PERSON_FLAGS).wrapping_add(read_i32(person) as usize)) & (person_flags::MISSED_TRAINING as u8)) as u32
+    (read_u8(read_usize(this + awol_fields::PERSON_FLAGS).wrapping_add(read_i32(person) as u32)) & (person_flags::MISSED_TRAINING as u8)) as u32
 }
 
 /// `AWOL::has_fitness_incident(person)`: true when the person has a record in the late arrival list. Called by the
@@ -513,7 +513,7 @@ pub(crate) unsafe extern "thiscall" fn has_missed_training(this: usize, person: 
 /// (cursor at `llist::CURSOR`) looking for the person's record (id at +0). True in the low byte; the high bytes as the
 /// original leaves them in the register.
 /// Original: `AWOL::has_fitness_incident` (0x419070, awol.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn has_fitness_incident(this: usize, person: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn has_fitness_incident(this: u32, person: u32) -> u32 {
     if person == 0 {
         return 0;
     }
@@ -556,7 +556,7 @@ pub(crate) static MISS_TRAINING_DRY_RUN: AtomicBool = AtomicBool::new(false);
 pub(crate) static MISS_TRAINING_DECISION: AtomicU32 = AtomicU32::new(0);
 
 /// Club record of contract k (id +4, G_CLUB_TABLE), or 0.
-pub(crate) unsafe fn awol_club_of_contract(k: Contract) -> usize {
+pub(crate) unsafe fn awol_club_of_contract(k: Contract) -> u32 {
     if k.is_null() {
         return 0;
     }
@@ -593,7 +593,7 @@ pub(crate) const AWOL_RESIDUE_BYTE: u8 = 0x90;
 /// `.discipline()`) not zero: the fine (`exe::fine_fine_player`, period 1 if draw(manager rating
 /// `exe::non_player_attribute_rating` with `.man_handling()`) beats draw(5), else 2; reason 1).
 /// Original: `AWOL::miss_training` (0x41a360, awol.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn miss_training(this: usize, person: usize) {
+pub(crate) unsafe extern "thiscall" fn miss_training(this: u32, person: u32) {
     let person = Staff(person);
     if person.is_null() || person.player().is_null() || read_i32(person.addr()) >= read_i32(G_STAFF_COUNT) {
         return;
@@ -605,14 +605,14 @@ pub(crate) unsafe extern "thiscall" fn miss_training(this: usize, person: usize)
         return;
     }
     let id = read_i32(person.addr());
-    let m = read_usize(this + awol_fields::PERSON_FLAGS).wrapping_add(id as usize) as *mut u8;
+    let m = read_usize(this + awol_fields::PERSON_FLAGS).wrapping_add(id as u32) as *mut u8;
     if *m & (person_flags::MISSED_TRAINING as u8) != 0 {
         return;
     }
     let k2 = Contract(exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), person));
     if !k2.is_null() && (k2.morale() as u8) as i8 <= -100 {
         for bit in [0x2000u32, 0x800] {
-            if (k2.grievances() as usize) as u32 & bit != 0
+            if (k2.grievances() as u32) as u32 & bit != 0
                 && friendly_random((person.professionalism() as u8) as i8 as i32 + 10) == 0
                 && friendly_random((person.loyalty() as u8) as i8 as i32 + 10) == 0
             {
@@ -621,7 +621,7 @@ pub(crate) unsafe extern "thiscall" fn miss_training(this: usize, person: usize)
                     MISS_TRAINING_DECISION.store(1, Relaxed);
                     return;
                 }
-                exe::awol_start_absence(this, person, (0) as usize, 0);
+                exe::awol_start_absence(this, person, (0) as u32, 0);
                 return;
             }
         }
@@ -635,7 +635,7 @@ pub(crate) unsafe extern "thiscall" fn miss_training(this: usize, person: usize)
     let k3 = exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), person);
     write_u32(G_CONTRACT_LOOKUP_RESULT, k3 as u32);
     exe::awol_post_missed_training_news(person, awol_club_of_contract(Contract(k3)));
-    let row = read_usize(G_STAFF_STATE_TABLE).wrapping_add((read_i32(person.addr()) as usize).wrapping_mul(staff_state::SIZE)).wrapping_add(0xa) as *mut u8;
+    let row = read_usize(G_STAFF_STATE_TABLE).wrapping_add((read_i32(person.addr()) as u32).wrapping_mul(staff_state::SIZE)).wrapping_add(0xa) as *mut u8;
     let r = friendly_random(10);
     *row = (*row).wrapping_add(r as u8);
     let c = exe::injury_get_condition(read_usize(G_INJURY), person, 0);
@@ -649,7 +649,7 @@ pub(crate) unsafe extern "thiscall" fn miss_training(this: usize, person: usize)
     reg[..4].copy_from_slice(&read_i32(person.addr()).to_le_bytes());
     reg[4..12].copy_from_slice(core::slice::from_raw_parts(G_CURRENT_DATE as *const u8, 8));
     reg[12] = AWOL_RESIDUE_BYTE;
-    exe::llist_add_tail(read_usize(this + 4), reg.as_ptr() as usize, 0xd);
+    exe::llist_add_tail(read_usize(this + 4), reg.as_ptr() as u32, 0xd);
     if exe::human_manager_is_human_club(club, 0, 1, 0, 0) != 0 {
         return;
     }
@@ -675,27 +675,27 @@ pub(crate) unsafe extern "thiscall" fn miss_training(this: usize, person: usize)
 /// (`person_flags::ABSENT_WITHOUT_LEAVE`; the original's `or 1` never gives zero) and removes the record from the
 /// absence list ([this], `exe::llist_remove`). Does not read an unset local.
 /// Original: `AWOL::end_absence` (0x419710, awol.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn end_absence(this: usize, r: usize) {
+pub(crate) unsafe extern "thiscall" fn end_absence(this: u32, r: u32) {
     if r == 0 {
         return;
     }
-    let m = read_usize(this + awol_fields::PERSON_FLAGS).wrapping_add(read_i32(r) as usize) as *mut u8;
+    let m = read_usize(this + awol_fields::PERSON_FLAGS).wrapping_add(read_i32(r) as u32) as *mut u8;
     if *m == 0 {
         return;
     }
     covered!("cpw_7 end of absence");
-    let person = read_usize(G_STAFF_TABLE).wrapping_add((read_i32(r) as usize).wrapping_mul(staff::SIZE));
+    let person = read_usize(G_STAFF_TABLE).wrapping_add((read_i32(r) as u32).wrapping_mul(staff::SIZE));
     let k = exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), person);
     write_u32(G_CONTRACT_LOOKUP_RESULT, k as u32);
     if k != 0 && awol_club_of_contract(Contract(k)) != 0 {
         if MISS_TRAINING_DRY_RUN.load(Relaxed) {
             MISS_TRAINING_DECISION.store(1, Relaxed);
         } else {
-            let p = Staff(read_usize(G_STAFF_TABLE).wrapping_add((read_i32(r) as usize).wrapping_mul(staff::SIZE)));
+            let p = Staff(read_usize(G_STAFF_TABLE).wrapping_add((read_i32(r) as u32).wrapping_mul(staff::SIZE)));
             exe::awol_post_news(p, p.club_job(), 0, 0xffffffff);
         }
     }
-    let m = read_usize(this + awol_fields::PERSON_FLAGS).wrapping_add(read_i32(r) as usize) as *mut u8;
+    let m = read_usize(this + awol_fields::PERSON_FLAGS).wrapping_add(read_i32(r) as u32) as *mut u8;
     *m ^= person_flags::ABSENT_WITHOUT_LEAVE as u8;
     if MISS_TRAINING_DRY_RUN.load(Relaxed) {
         return;
@@ -716,30 +716,30 @@ pub(crate) unsafe extern "thiscall" fn end_absence(this: usize, r: usize) {
 /// `.discipline()`) above draw(10) leads to the fine (`exe::fine_fine_player`, period 1 if draw(rating
 /// `exe::non_player_attribute_rating` with `non_player::MAN_HANDLING`) beats draw(5), else 2; reason 1).
 /// Original: `AWOL::report_poor_fitness` (0x41add0, awol.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn report_poor_fitness(this: usize, player: usize, club: usize) {
+pub(crate) unsafe extern "thiscall" fn report_poor_fitness(this: u32, player: u32, club: u32) {
     let player = Staff(player);
     let mut reg = [0u8; 0x11];
-    exe::date_date_54a110(reg.as_mut_ptr() as usize + 8);
+    exe::date_date_54a110(reg.as_mut_ptr() as u32 + 8);
     if player.is_null() || club == 0 {
         return;
     }
     reg[..4].copy_from_slice(&read_u32(player.addr()).to_le_bytes());
     reg[4..8].copy_from_slice(&read_u32(club).to_le_bytes());
     let mut temporary = [0u8; 8];
-    exe::date_operator_3d(reg.as_mut_ptr() as usize + 8, temporary.as_mut_ptr() as usize, G_CURRENT_DATE);
+    exe::date_operator_3d(reg.as_mut_ptr() as u32 + 8, temporary.as_mut_ptr() as u32, G_CURRENT_DATE);
     // simplification: byte +0x10 of the record is stack leftover in the original; the copy writes 0 (nobody reads it)
-    exe::llist_add_tail(read_usize(this + 8), reg.as_ptr() as usize, 0x11);
+    exe::llist_add_tail(read_usize(this + 8), reg.as_ptr() as u32, 0x11);
     if club_has_human_manager(club) {
         let mut coach;
         loop {
             let r = friendly_random(5);
-            coach = read_usize(club.wrapping_add((r as usize).wrapping_mul(4)) + club::COACHES);
+            coach = read_usize(club.wrapping_add((r as u32).wrapping_mul(4)) + club::COACHES);
             if friendly_random(0x14) == 0 || coach != 0 {
                 break;
             }
         }
         let mut local = [0u32; 0x38]; // the local news item (0xe0 bytes)
-        let nt = local.as_mut_ptr() as usize;
+        let nt = local.as_mut_ptr() as u32;
         exe::new_newsitem(nt, 0x138f, 0);
         set_news_slot(nt, 0, read_u32(player.addr()));
         set_news_slot(nt, 1, read_u32(club));
@@ -791,7 +791,7 @@ pub(crate) unsafe extern "thiscall" fn report_poor_fitness(this: usize, player: 
 /// (`awol_fields::PERSON_FLAGS` + id). Otherwise, with the bit set and no contract (`injury_main_contract_stored`) or
 /// no club on the contract, the absence ends (`exe::awol_clear_awol`); returns the bit read again.
 /// Original: `AWOL::is_player_awol` (0x418f60, awol.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn is_player_awol(this: usize, p: usize, so_read: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn is_player_awol(this: u32, p: u32, so_read: u32) -> u32 {
     if p == 0 || read_usize(p) as i32 >= read_usize(G_STAFF_COUNT) as i32 {
         return 0;
     }
@@ -819,7 +819,7 @@ pub(crate) unsafe extern "thiscall" fn is_player_awol(this: usize, p: usize, so_
 /// Defect of the original: kind 3 (and above 4) formats nothing, so the text is whatever the shared buffer 0xde1f64
 /// last held; the headline reads slot 6 twice and never slot 7.
 /// Original: `write_awol_news_text` (0x419c60, awol.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn write_awol_news_text(_this: usize, news: usize, full: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn write_awol_news_text(_this: u32, news: u32, full: u32, out: u32) {
     let fmt = news_text_format();
     let buf = NEWS_TEXT_BUFFER;
     if full == 0 {
@@ -827,7 +827,7 @@ pub(crate) unsafe extern "thiscall" fn write_awol_news_text(_this: usize, news: 
         let kind = exe::newsitem_get_slot(news, 6);
         let ids = [s[1], s[2], s[3]];
         let name = awol_news_name(ids, s[0], 5);
-        let np = name.as_ptr() as usize;
+        let np = name.as_ptr() as u32;
         let by_id = s[0] as i32 % 3;
         match kind {
             0 => {
@@ -845,7 +845,7 @@ pub(crate) unsafe extern "thiscall" fn write_awol_news_text(_this: usize, news: 
         exe::text_set_string(out, buf as *const u8);
         awol_link_person(out, &name, ids, s[0]);
         if s[5] as i32 > -1 {
-            exe::text_add_link(out, (club_at(s[5] as i32 as isize).addr() + club::NAME) as *const u8, 0x7d5, club_at(s[5] as i32 as isize));
+            exe::text_add_link(out, (club_at(s[5] as i32 as i32).addr() + club::NAME) as *const u8, 0x7d5, club_at(s[5] as i32 as i32));
         }
         return;
     }
@@ -854,7 +854,7 @@ pub(crate) unsafe extern "thiscall" fn write_awol_news_text(_this: usize, news: 
     let ids = [s[1], s[2], s[3]];
     let (other, club, kind, days, nation) = (s[4], s[5], s[6], s[7] as i32, s[8]);
     let name = awol_news_name(ids, s[0], 1);
-    let np = name.as_ptr() as usize;
+    let np = name.as_ptr() as u32;
     let (cn, g) = awol_club(club);
     if awol_is_human_club(club) {
         covered!("sx05_5 awol at the human club");
@@ -900,7 +900,7 @@ pub(crate) unsafe extern "thiscall" fn write_awol_news_text(_this: usize, news: 
     awol_link_person(out, &name, ids, s[0]);
     for c in [other, club] {
         if c as i32 > -1 {
-            exe::text_add_link(out, (club_at(c as i32 as isize).addr() + club::NAME) as *const u8, 0x7d5, club_at(c as i32 as isize));
+            exe::text_add_link(out, (club_at(c as i32 as i32).addr() + club::NAME) as *const u8, 0x7d5, club_at(c as i32 as i32));
         }
     }
 }
@@ -915,20 +915,20 @@ pub(crate) unsafe extern "thiscall" fn write_awol_news_text(_this: usize, news: 
 /// manager is losing patience (kind 0) or fined him two weeks' (1) or one week's wages (other). Then the player's
 /// link, the coach's link and the club's link (long name). Slot 6 is read in the body and not used.
 /// Original: `write_missed_training_news_text` (0x41a8e0, awol.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn write_missed_training_news_text(_this: usize, news: usize, full: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn write_missed_training_news_text(_this: u32, news: u32, full: u32, out: u32) {
     let fmt = news_text_format();
     let buf = NEWS_TEXT_BUFFER;
     if full == 0 {
         let s: [u32; 7] = {
             let mut s = [0u32; 7];
             for k in [0u32, 1, 2, 3, 5, 6] {
-                s[k as usize] = exe::newsitem_get_slot(news, k);
+                s[k as u32 as usize] = exe::newsitem_get_slot(news, k);
             }
             s
         };
         let ids = [s[1], s[2], s[3]];
         let name = awol_news_name(ids, s[0], 5);
-        let np = name.as_ptr() as usize;
+        let np = name.as_ptr() as u32;
         if s[6] != 0 {
             fmt(buf, 0x988e98, np); // "<player> absent from training"
         } else if s[5] == 0 {
@@ -946,12 +946,12 @@ pub(crate) unsafe extern "thiscall" fn write_missed_training_news_text(_this: us
     let (club, kind, coach) = (s[4], s[5], s[7] as i32);
     let coach_ids = [s[8], s[9], s[10]];
     let name = awol_news_name(ids, s[0], 1);
-    let np = name.as_ptr() as usize;
+    let np = name.as_ptr() as u32;
     let mut coach_name = [0u8; 0x190];
     if coach != -1 {
         coach_name = awol_news_name(coach_ids, coach as u32, 1);
     }
-    let cp = coach_name.as_ptr() as usize;
+    let cp = coach_name.as_ptr() as u32;
     if awol_is_human_club(club) {
         covered!("sx05_5 missed training at the human club");
         let (alone, with_coach) = match kind {
@@ -978,7 +978,7 @@ pub(crate) unsafe extern "thiscall" fn write_missed_training_news_text(_this: us
     if coach != -1 {
         awol_link_person(out, &coach_name, coach_ids, coach as u32);
     }
-    let c = club_at(club as i32 as isize);
+    let c = club_at(club as i32 as i32);
     exe::text_add_link(out, (c.addr() + club::NAME) as *const u8, 0x7d5, c);
 }
 
@@ -992,19 +992,19 @@ pub(crate) unsafe extern "thiscall" fn write_missed_training_news_text(_this: us
 /// (flag) or "<player>'s apparent lack of match fitness... has disappointed senior members of <club>'s playing staff".
 /// Then the player's link, the club's link (short name) and the coach's link.
 /// Original: `write_fitness_worry_news_text` (0x41b030, awol.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn write_fitness_worry_news_text(_this: usize, news: usize, full: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn write_fitness_worry_news_text(_this: u32, news: u32, full: u32, out: u32) {
     let fmt = news_text_format();
     let mut text = [0u8; 0x1378];
-    let tp = text.as_mut_ptr() as usize;
+    let tp = text.as_mut_ptr() as u32;
     let s: [u32; 10] = awol_news_slots(news);
     let (club, worry, coach) = (s[1], s[2], s[6] as i32);
     let ids = [s[3], s[4], s[5]];
     if full == 0 {
         let name = awol_news_name(ids, s[0], 5);
         if worry != 0 {
-            fmt(tp, 0x989820, 0x64, name.as_ptr() as usize); // "<player>{} fitness worry"
+            fmt(tp, 0x989820, 0x64, name.as_ptr() as u32); // "<player>{} fitness worry"
         } else {
-            fmt(tp, 0x9897ec, name.as_ptr() as usize); // "<player> lacking fitness"
+            fmt(tp, 0x9897ec, name.as_ptr() as u32); // "<player> lacking fitness"
         }
         exe::text_set_string(out, tp as *const u8);
         awol_link_person(out, &name, ids, s[0]);
@@ -1012,13 +1012,13 @@ pub(crate) unsafe extern "thiscall" fn write_fitness_worry_news_text(_this: usiz
     }
     covered!("sx05_5 fitness worry body");
     let name = awol_news_name(ids, s[0], 1);
-    let np = name.as_ptr() as usize;
+    let np = name.as_ptr() as u32;
     let coach_ids = [s[7], s[8], s[9]];
     let (cn, g) = awol_club(club);
     let mut coach_name = [0u8; 0x190];
     if coach > -1 {
         coach_name = awol_news_name(coach_ids, coach as u32, 1);
-        let cp = coach_name.as_ptr() as usize;
+        let cp = coach_name.as_ptr() as u32;
         if worry != 0 {
             fmt(tp, 0x989718, g, g, 0x64, cn, cp, np);
         } else {
@@ -1032,32 +1032,32 @@ pub(crate) unsafe extern "thiscall" fn write_fitness_worry_news_text(_this: usiz
     }
     exe::text_set_string(out, tp as *const u8);
     awol_link_person(out, &name, ids, s[0]);
-    exe::text_add_link(out, cn as *const u8, 0x7d5, club_at(club as i32 as isize));
+    exe::text_add_link(out, cn as *const u8, 0x7d5, club_at(club as i32 as i32));
     if coach > -1 {
         awol_link_person(out, &coach_name, coach_ids, coach as u32);
     }
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_write_awol_news_text(this: usize, news: usize, full: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_AWOL_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_awol_news_text(this: u32, news: u32, full: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_AWOL_NEWS_TEXT as u32);
     compare_text_writer(out, || o(this, news, full, out), |t| write_awol_news_text(this, news, full, t),
         || format!("write_awol_news_text(news {:#x}, full {})", news, full));
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_write_missed_training_news_text(this: usize, news: usize, full: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_MISSED_TRAINING_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_missed_training_news_text(this: u32, news: u32, full: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_MISSED_TRAINING_NEWS_TEXT as u32);
     compare_text_writer(out, || o(this, news, full, out), |t| write_missed_training_news_text(this, news, full, t),
         || format!("write_missed_training_news_text(news {:#x}, full {})", news, full));
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_write_fitness_worry_news_text(this: usize, news: usize, full: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_FITNESS_WORRY_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_fitness_worry_news_text(this: u32, news: u32, full: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_FITNESS_WORRY_NEWS_TEXT as u32);
     compare_text_writer(out, || o(this, news, full, out), |t| write_fitness_worry_news_text(this, news, full, t),
         || format!("write_fitness_worry_news_text(news {:#x}, full {})", news, full));
 }
 
 /// The slots of an AWOL-family news item, read in order 0..`n` (`exe::newsitem_get_slot`, as the original does).
-pub(crate) unsafe fn awol_news_slots<const N: usize>(news: usize) -> [u32; N] {
+pub(crate) unsafe fn awol_news_slots<const N: usize>(news: u32) -> [u32; N] {
     let mut s = [0u32; N];
     for (k, v) in s.iter_mut().enumerate() {
         *v = exe::newsitem_get_slot(news, k as u32);
@@ -1074,28 +1074,28 @@ pub(crate) unsafe fn awol_news_name(ids: [u32; 3], id: u32, style: u32) -> [u8; 
 }
 
 /// Links a person's name when his names still match the news item's ids.
-pub(crate) unsafe fn awol_link_person(out: usize, name: &[u8], ids: [u32; 3], id: u32) {
-    let person = staff_at(id as i32 as isize);
-    if exe::database_staff_matches_names(person, ids[0], ids[1], ids[2], 0usize) != 0 {
+pub(crate) unsafe fn awol_link_person(out: u32, name: &[u8], ids: [u32; 3], id: u32) {
+    let person = staff_at(id as i32 as i32);
+    if exe::database_staff_matches_names(person, ids[0], ids[1], ids[2], 0u32) != 0 {
         exe::text_add_link(out, name.as_ptr(), 0x7da, person);
     }
 }
 
 /// The club whose club id is the screen's human manager's club job, as the AWOL texts test it.
 pub(crate) unsafe fn awol_is_human_club(club_id: u32) -> bool {
-    let manager = Staff(read_usize(G_SCREEN_RECORDS_MANAGER + 0x300 * read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize as usize));
+    let manager = Staff(read_usize(G_SCREEN_RECORDS_MANAGER + 0x300 * read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32 as u32));
     !manager.is_null() && !manager.club_job().is_null() && read_u32(manager.club_job().addr()) == club_id
 }
 
 /// A club's short name and the gender byte of it (sign-extended, as the texts pass it).
-pub(crate) unsafe fn awol_club(id: u32) -> (usize, u32) {
-    let club = club_at(id as i32 as isize);
+pub(crate) unsafe fn awol_club(id: u32) -> (u32, u32) {
+    let club = club_at(id as i32 as i32);
     (club.addr() + club::SHORT_NAME, (club.short_gender_name() as i8) as i32 as u32)
 }
 
 /// A nation's short name and the gender byte of it.
-pub(crate) unsafe fn awol_nation(id: u32) -> (usize, u32) {
-    let nation = Nation(read_usize(G_NATION_TABLE).wrapping_add((id as usize).wrapping_mul(nation::SIZE)));
+pub(crate) unsafe fn awol_nation(id: u32) -> (u32, u32) {
+    let nation = Nation(read_usize(G_NATION_TABLE).wrapping_add((id as u32).wrapping_mul(nation::SIZE)));
     (nation.addr() + nation::SHORT_NAME, (nation.short_gender_name() as i8) as i32 as u32)
 }
 
@@ -1104,13 +1104,13 @@ pub(crate) unsafe fn awol_nation(id: u32) -> (usize, u32) {
 /// (`exe::crt_calloc`(`G_STAFF_COUNT`, 1)) and three new empty lists. Returns this.
 /// Defect of the original: a failed load frees only the first list; the second and third (when it built them) leak.
 /// Original: `AWOL::AWOL` (0x418440, awol.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn awol_construct(this: usize, save: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn awol_construct(this: u32, save: u32) -> u32 {
     write_usize(this + awol_fields::PERSON_FLAGS, 0);
     for (off, _) in AWOL_LISTS {
         write_usize(this + off, 0);
     }
     if save != 0 {
-        let load: unsafe extern "thiscall" fn(usize, usize) -> u8 = core::mem::transmute(FN_AWOL_LOAD);
+        let load: unsafe extern "thiscall" fn(u32, u32) -> u8 = core::mem::transmute(FN_AWOL_LOAD as usize);
         if load(this, save) != 0 {
             return this;
         }
@@ -1140,7 +1140,7 @@ pub(crate) unsafe extern "thiscall" fn awol_construct(this: usize, save: usize) 
 /// version above 0x3e005 (`G_GAME_DATA_VERSION`, by its absolute value), the fitness incidents (17 bytes; older saves
 /// get an empty third list). Any short read closes the file and gives 0; otherwise the file is closed and 1.
 /// Original: `AWOL::load` (0x418670, awol.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn awol_load(this: usize, save: usize) -> u8 {
+pub(crate) unsafe extern "thiscall" fn awol_load(this: u32, save: u32) -> u8 {
     if save == 0 {
         return 0;
     }
@@ -1155,8 +1155,8 @@ pub(crate) unsafe extern "thiscall" fn awol_load(this: usize, save: usize) -> u8
 
 /// Comparer for `awol_construct`: it allocates (and may read the save): only the original runs; then the flag table
 /// and the three lists must exist.
-pub(crate) unsafe extern "thiscall" fn compare_awol_construct(this: usize, save: usize) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_AWOL_CONSTRUCT)(this, save);
+pub(crate) unsafe extern "thiscall" fn compare_awol_construct(this: u32, save: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_AWOL_CONSTRUCT as u32)(this, save);
     let ok = r == this && read_usize(this + awol_fields::PERSON_FLAGS) != 0 && AWOL_LISTS.iter().all(|&(off, _)| read_usize(this + off) != 0);
     SCOREBOARD.record(ok, || format!("awol_construct(save {:#x}): flags {:#x} lists {:x?}", save, read_usize(this + awol_fields::PERSON_FLAGS),
         AWOL_LISTS.iter().map(|&(off, _)| read_usize(this + off)).collect::<Vec<_>>()));
@@ -1164,8 +1164,8 @@ pub(crate) unsafe extern "thiscall" fn compare_awol_construct(this: usize, save:
 }
 
 /// Comparer for `awol_load`: the save is read once; only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_awol_load(this: usize, save: usize) -> u8 {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u8>(IDX_AWOL_LOAD)(this, save)
+pub(crate) unsafe extern "thiscall" fn compare_awol_load(this: u32, save: u32) -> u8 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u8>(IDX_AWOL_LOAD as u32)(this, save)
 }
 
 /// Saves the AWOL state to the save's awol.dat as `awol_load` reads it: without a save, the "Error" box (line 0x132)
@@ -1176,7 +1176,7 @@ pub(crate) unsafe extern "thiscall" fn compare_awol_load(this: usize, save: usiz
 /// write, 0x160, 0x179, 0x192) at 12, 13 and 17 bytes. Each failure after the file opens shows the box, closes it and
 /// gives 0; otherwise it closes and gives 1.
 /// Original: `AWOL::save` (0x418980, awol.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn awol_save(this: usize, save: usize) -> u8 {
+pub(crate) unsafe extern "thiscall" fn awol_save(this: u32, save: u32) -> u8 {
     if save == 0 {
         show_error_at(AWOL_CPP, 0x132);
         return 0;
@@ -1195,20 +1195,20 @@ pub(crate) unsafe extern "thiscall" fn awol_save(this: usize, save: usize) -> u8
 }
 
 /// Comparer for `awol_save`: the save file is written once; only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_awol_save(this: usize, save: usize) -> u8 {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u8>(IDX_AWOL_SAVE)(this, save)
+pub(crate) unsafe extern "thiscall" fn compare_awol_save(this: u32, save: u32) -> u8 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u8>(IDX_AWOL_SAVE as u32)(this, save)
 }
 
 /// A new empty record list (`exe::new_llist` in 0xe bytes of `exe::crt_operator_new`), 0 when out of memory.
-pub(crate) unsafe fn awol_new_list() -> usize {
+pub(crate) unsafe fn awol_new_list() -> u32 {
     let p = exe::crt_operator_new(0xe);
     if p != 0 { exe::new_llist(p) } else { 0 }
 }
 
 /// The body of `awol_load` once the file is open.
-pub(crate) unsafe fn awol_load_lists(this: usize, z: usize) -> bool {
+pub(crate) unsafe fn awol_load_lists(this: u32, z: u32) -> bool {
     let mut n = 0u32;
-    let np = &mut n as *mut u32 as usize;
+    let np = &mut n as *mut u32 as u32;
     if !awol_read(np, 4, z) || n == 0 {
         return false;
     }
@@ -1233,10 +1233,10 @@ pub(crate) unsafe fn awol_load_lists(this: usize, z: usize) -> bool {
         }
         let mut record = [0u8; 0x11];
         for _ in 0..(n as i32).max(0) {
-            if !awol_read(record.as_mut_ptr() as usize, size, z) {
+            if !awol_read(record.as_mut_ptr() as u32, size, z) {
                 return false;
             }
-            exe::llist_add_tail(read_usize(this + off), record.as_ptr() as usize, size);
+            exe::llist_add_tail(read_usize(this + off), record.as_ptr() as u32, size);
         }
         if k == 0 && !awol_read(np, 4, z) {
             return false;
@@ -1246,7 +1246,7 @@ pub(crate) unsafe fn awol_load_lists(this: usize, z: usize) -> bool {
 }
 
 /// The body of `awol_save` once the file is open: the line of the first failure, if any.
-pub(crate) unsafe fn awol_save_lists(this: usize, z: usize) -> Option<u32> {
+pub(crate) unsafe fn awol_save_lists(this: u32, z: u32) -> Option<u32> {
     if exe::zwrite(G_STAFF_COUNT, 4, 1, z) != 1 {
         return Some(0x141);
     }
@@ -1258,7 +1258,7 @@ pub(crate) unsafe fn awol_save_lists(this: usize, z: usize) -> Option<u32> {
     for (&(off, size), &(count_line, missing_line, write_line)) in AWOL_LISTS.iter().zip(LINES.iter()) {
         let list = read_usize(this + off);
         let count = read_i16(list + llist::COUNT) as i32;
-        if exe::zwrite(&count as *const i32 as usize, 4, 1, z) != 1 {
+        if exe::zwrite(&count as *const i32 as u32, 4, 1, z) != 1 {
             return Some(count_line);
         }
         write_usize(list + llist::CURSOR, read_usize(list + llist::HEAD));
@@ -1279,22 +1279,22 @@ pub(crate) unsafe fn awol_save_lists(this: usize, z: usize) -> Option<u32> {
 }
 
 /// Reads one count or record from awol.dat; false on a short read.
-pub(crate) unsafe fn awol_read(dest: usize, size: u32, z: usize) -> bool {
+pub(crate) unsafe fn awol_read(dest: u32, size: u32, z: u32) -> bool {
     exe::zread(dest, size, 1, z) == 1
 }
 
 /// The AWOL object's three record lists (`LLIST`, 0xe bytes each) and the size of their records: the absences (+0,
 /// 12 bytes: staff id and the return date), the missed trainings (+4, 13 bytes) and the fitness incidents (+8, 17
 /// bytes); the per-staff flag table is `awol_fields::PERSON_FLAGS`.
-pub(crate) const AWOL_LISTS: [(usize, u32); 3] = [(0x0, 0xc), (0x4, 0xd), (0x8, 0x11)];
+pub(crate) const AWOL_LISTS: [(u32, u32); 3] = [(0x0, 0xc), (0x4, 0xd), (0x8, 0x11)];
 
 /// "E:\dev\CM3\cm3 00-01\cm3\code\awol.cpp" (the error boxes) and "awol.dat" (its file in the save).
-pub(crate) const AWOL_CPP: usize = 0x9880f4;
+pub(crate) const AWOL_CPP: u32 = 0x9880f4;
 
-pub(crate) const AWOL_DAT: usize = 0x9880e8;
+pub(crate) const AWOL_DAT: u32 = 0x9880e8;
 
 /// `AWOL::load(save)` (0x418670, thiscall, ret 4: al nonzero when read), through its hook.
-pub(crate) const FN_AWOL_LOAD: usize = 0x418670;
+pub(crate) const FN_AWOL_LOAD: u32 = 0x418670;
 
 /// Sends a player AWOL. Nothing without a person, a player sheet, a staff id below `G_STAFF_COUNT`, or when his flag
 /// already has bit 1 (`person_flags::ABSENT_WITHOUT_LEAVE`). Otherwise the bit is set and his current, home and world
@@ -1306,12 +1306,12 @@ pub(crate) const FN_AWOL_LOAD: usize = 0x418670;
 /// absences list. Then the news (`awol_post_news`) with `club` (or his own): kind 2 for kind 1, kind 4 with the days
 /// for kind 4, kind 1 otherwise (days −1).
 /// Original: `AWOL::start_absence` (0x419840, awol.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn awol_start_absence(this: usize, person: usize, club: usize, kind: u32) {
+pub(crate) unsafe extern "thiscall" fn awol_start_absence(this: u32, person: u32, club: u32, kind: u32) {
     let person = Staff(person);
     if person.is_null() || person.player().is_null() || read_i32(person.addr()) >= read_i32(G_STAFF_COUNT) {
         return;
     }
-    let flag = read_usize(this + awol_fields::PERSON_FLAGS) + read_i32(person.addr()) as usize;
+    let flag = read_usize(this + awol_fields::PERSON_FLAGS) + read_i32(person.addr()) as u32;
     if read_u8(flag) & person_flags::ABSENT_WITHOUT_LEAVE as u8 != 0 {
         return;
     }
@@ -1340,14 +1340,14 @@ pub(crate) unsafe extern "thiscall" fn awol_start_absence(this: usize, person: u
         exe::staff_add_disliked_staff(own.chairman(), person, 1);
     }
     let mut record = [0u8; 12];
-    let r = record.as_mut_ptr() as usize;
+    let r = record.as_mut_ptr() as u32;
     write_i32(r, read_i32(person.addr()));
     let mut out = [0u8; 8];
-    exe::date_operator_3d(r + 4, out.as_mut_ptr() as usize, G_CURRENT_DATE);
+    exe::date_operator_3d(r + 4, out.as_mut_ptr() as u32, G_CURRENT_DATE);
     let days = if kind as u8 == 4 { exe::utils_random(0x1f) + 2 } else { exe::utils_random(0x96) + 0x15 };
     let mut later = [0u8; 8];
-    let back = exe::date_add_days(r + 4, later.as_mut_ptr() as usize, days as u32);
-    exe::date_operator_3d(r + 4, out.as_mut_ptr() as usize, back);
+    let back = exe::date_add_days(r + 4, later.as_mut_ptr() as u32, days as u32);
+    exe::date_operator_3d(r + 4, out.as_mut_ptr() as u32, back);
     exe::llist_add_tail(read_usize(this), r, 0xc);
     let to = if club != 0 { club } else { own.addr() };
     let (news_kind, news_days) = match kind as u8 as i8 {
@@ -1355,7 +1355,7 @@ pub(crate) unsafe extern "thiscall" fn awol_start_absence(this: usize, person: u
         4 => (4, days as u32),
         _ => (1, u32::MAX),
     };
-    let post: unsafe extern "thiscall" fn(usize, usize, usize, u32, u32) = core::mem::transmute(FN_AWOL_POST_NEWS);
+    let post: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32) = core::mem::transmute(FN_AWOL_POST_NEWS as usize);
     post(this, person.addr(), to, news_kind, news_days);
 }
 
@@ -1364,37 +1364,37 @@ pub(crate) unsafe extern "thiscall" fn awol_start_absence(this: usize, person: u
 /// 8 his club's nation id (−1 none). A player with a world reputation above 7500 is news for every manager;
 /// otherwise his club's nation (when it has one) and, when his nationality is another nation, that nation.
 /// Original: `awol_post_news` (0x419ad0, awol.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn awol_post_news(this: usize, person: usize, club: usize, kind: u32, days: u32) {
+pub(crate) unsafe extern "thiscall" fn awol_post_news(this: u32, person: u32, club: u32, kind: u32, days: u32) {
     awol_post_news_with(this, person, club, kind, days, &mut |item, to| news_post(item, to));
 }
 
 /// Comparer for `awol_start_absence`: the draws, the reputations, the dislikes, the list and the news cannot be
 /// repeated; only the original runs, and when it could act (a player, his flag free), the flag must have bit 1 and
 /// the absences one more record.
-pub(crate) unsafe extern "thiscall" fn compare_awol_start_absence(this: usize, person: usize, club: usize, kind: u32) {
+pub(crate) unsafe extern "thiscall" fn compare_awol_start_absence(this: u32, person: u32, club: u32, kind: u32) {
     let p = Staff(person);
     let acts = !p.is_null() && !p.player().is_null() && read_i32(p.addr()) < read_i32(G_STAFF_COUNT)
-        && read_u8(read_usize(this + awol_fields::PERSON_FLAGS) + read_i32(p.addr()) as usize) & 1 == 0;
+        && read_u8(read_usize(this + awol_fields::PERSON_FLAGS) + read_i32(p.addr()) as u32) & 1 == 0;
     let before = read_i16(read_usize(this) + llist::COUNT);
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, u32)>(IDX_AWOL_START_ABSENCE)(this, person, club, kind);
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_AWOL_START_ABSENCE as u32)(this, person, club, kind);
     if acts {
         let after = read_i16(read_usize(this) + llist::COUNT);
-        let flag = read_u8(read_usize(this + awol_fields::PERSON_FLAGS) + read_i32(p.addr()) as usize);
+        let flag = read_u8(read_usize(this + awol_fields::PERSON_FLAGS) + read_i32(p.addr()) as u32);
         SCOREBOARD.record(flag & 1 != 0 && after == before + 1, || format!("awol_start_absence(person {:#x}, kind {}): flag {:#x}, absences {} -> {}", person, kind as u8, flag, before, after));
     }
 }
 
 /// Comparer for `awol_post_news`: the original posts; the copy rehearses (`rehearse_news`, no draws) and must post
 /// when the original could.
-pub(crate) unsafe extern "thiscall" fn compare_awol_post_news(this: usize, person: usize, club: usize, kind: u32, days: u32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, u32, u32)>(IDX_AWOL_POST_NEWS);
+pub(crate) unsafe extern "thiscall" fn compare_awol_post_news(this: u32, person: u32, club: u32, kind: u32, days: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32)>(IDX_AWOL_POST_NEWS as u32);
     let mut posts = Vec::new();
     let (ok, a, b) = rehearse_news(|| o(this, person, club, kind, days), || awol_post_news_with(this, person, club, kind, days, &mut |_, to| posts.push(to)));
     SCOREBOARD.record(ok, || format!("awol_post_news(person {:#x}, kind {}) draws original {:?} rust {:?}, rust posts {:x?}", person, kind as u8, a, b, posts));
 }
 
 /// The game's sink: posts `item` (`exe::news_send_to_*`, thiscall on `G_NEWS`).
-pub(crate) unsafe fn news_post(item: usize, to: NewsPost) {
+pub(crate) unsafe fn news_post(item: u32, to: NewsPost) {
     let news = read_usize(G_NEWS);
     match to {
         NewsPost::Club(c) => exe::news_send_to_club_manager(news, item, c),
@@ -1417,21 +1417,21 @@ pub(crate) unsafe fn rehearse_news(original: impl FnOnce(), rehearsal: impl FnOn
 }
 
 /// One of a player's reputation words cut by a random 0 to 40 percent: × (1 − draw(41) × 0.01), truncated.
-pub(crate) unsafe fn awol_cut_reputation(word: usize) {
+pub(crate) unsafe fn awol_cut_reputation(word: u32) {
     let draw = exe::utils_random(0x29);
     let v = ftol((1.0 - draw as f64 * read_f64(rdata::F64_0_01)) * read_i16(word) as f64);
     write_i16(word, v as i16);
 }
 
 /// `awol_post_news` with the posts going to `sink`.
-pub(crate) unsafe fn awol_post_news_with(_this: usize, person: usize, club: usize, kind: u32, days: u32, sink: NewsSink) {
+pub(crate) unsafe fn awol_post_news_with(_this: u32, person: u32, club: u32, kind: u32, days: u32, sink: NewsSink) {
     let person = Staff(person);
     if person.is_null() || person.club_job().is_null() || person.player().is_null() || club == 0 {
         return;
     }
     covered!("sx05b_11 awol news");
-    let mut item = [0u8; NEWS_ITEM_BYTES];
-    let p = item.as_mut_ptr() as usize;
+    let mut item = [0u8; NEWS_ITEM_BYTES as usize];
+    let p = item.as_mut_ptr() as u32;
     exe::new_newsitem(p, 0xbc5, 0);
     let own = person.club_job();
     let nation = own.nation().addr();
@@ -1462,23 +1462,23 @@ pub(crate) unsafe fn awol_post_news_with(_this: usize, person: usize, club: usiz
 }
 
 /// What a news routine does with its items: post them in the game, or (a comparer's rehearsal) only note where.
-pub(crate) type NewsSink<'a> = &'a mut dyn FnMut(usize, NewsPost);
+pub(crate) type NewsSink<'a> = &'a mut dyn FnMut(u32, NewsPost);
 
 /// Where an award or AWOL news item goes: one club's managers, a division's, a nation's, a continent's, or every
 /// manager (`News::send_to_*` on `G_NEWS`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum NewsPost {
-    Club(usize),
-    Division(usize),
-    Nation(usize),
-    Continent(usize),
+    Club(u32),
+    Division(u32),
+    Nation(u32),
+    Continent(u32),
     All,
 }
 
 /// Destroys the AWOL state: the flag table freed (`exe::crt_free`) and each of the three lists destroyed
 /// (`exe::drop_llist`) and freed, every pointer cleared.
 /// Original: `AWOL::~AWOL` (0x4185f0, awol.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn awol_destruct(this: usize) {
+pub(crate) unsafe extern "thiscall" fn awol_destruct(this: u32) {
     let flags = read_usize(this + awol_fields::PERSON_FLAGS);
     if flags != 0 {
         exe::crt_free(flags);
@@ -1495,8 +1495,8 @@ pub(crate) unsafe extern "thiscall" fn awol_destruct(this: usize) {
 }
 
 /// Comparer for `awol_destruct`: it frees; only the original runs, and every pointer must end cleared.
-pub(crate) unsafe extern "thiscall" fn compare_awol_destruct(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_AWOL_DESTRUCT)(this);
+pub(crate) unsafe extern "thiscall" fn compare_awol_destruct(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_AWOL_DESTRUCT as u32)(this);
     let ok = read_usize(this + awol_fields::PERSON_FLAGS) == 0 && AWOL_LISTS.iter().all(|&(off, _)| read_usize(this + off) == 0);
     SCOREBOARD.record(ok, || format!("awol_destruct({:#x}): pointers left", this));
 }

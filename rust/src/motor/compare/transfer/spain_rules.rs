@@ -3,12 +3,12 @@ use super::*;
 // The comparers of the routines in ../transfer/spain_rules.rs.
 
 /// Comparer for `spain_rules_init_transfer_windows`.
-pub(crate) unsafe extern "thiscall" fn compare_spain_rules_init_transfer_windows(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_SPAIN_RULES_INIT_TRANSFER_WINDOWS);
+pub(crate) unsafe extern "thiscall" fn compare_spain_rules_init_transfer_windows(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_SPAIN_RULES_INIT_TRANSFER_WINDOWS as u32);
     compare_transfer_rules_ctor("spain_rules_init_transfer_windows", this, || o(this), |s| spain_rules_init_transfer_windows(s));
 }
 
 /// Comparer for `spain_rules_can_loan_player`.
-pub(crate) unsafe extern "thiscall" fn compare_spain_rules_can_loan_player(this: usize, club: usize, player: usize, msg: usize, reason: *mut u16) -> u32 {
-    england_rules_compare_can_loan(original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize, *mut u16) -> u32>(IDX_SPAIN_RULES_CAN_LOAN_PLAYER), spain_rules_can_loan_player, "spain_rules_can_loan_player", this, club, player, msg, reason)
+pub(crate) unsafe extern "thiscall" fn compare_spain_rules_can_loan_player(this: u32, club: u32, player: u32, msg: u32, reason: *mut u16) -> u32 {
+    england_rules_compare_can_loan(original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, *mut u16) -> u32>(IDX_SPAIN_RULES_CAN_LOAN_PLAYER as u32), spain_rules_can_loan_player, "spain_rules_can_loan_player", this, club, player, msg, reason)
 }

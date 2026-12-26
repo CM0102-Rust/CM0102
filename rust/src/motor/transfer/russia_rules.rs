@@ -3,7 +3,7 @@ use super::*;
 /// the Russia rule (20): two windows, from 15 December to 24 March (moved to the Thursday [inference]); from 28 June
 /// (moved to the Tuesday [inference]) to 4 August
 /// Original: `RUSSIA_RULES::init_transfer_windows` (0x7ec7e0, russia_rules.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn russia_rules_init_transfer_windows(this: usize) {
+pub(crate) unsafe extern "thiscall" fn russia_rules_init_transfer_windows(this: u32) {
     covered!("cqn_2 russia");
     set_transfer_windows(this, 2, &RUSSIA_TRANSFER_WINDOWS, 0xa7ad38, 0x4d);
 }
@@ -20,7 +20,7 @@ pub(crate) unsafe extern "thiscall" fn russia_rules_init_transfer_windows(this: 
 /// December) and the season ends in an earlier month (January or February), the end lands before the start (the
 /// Northern Irish copy of this routine clamps it). `a2` and `player` are not read.
 /// Original: `RUSSIA_RULES::get_loan_period` (0x7ec8e0, russia_rules.cpp, thiscall, ret 0x1c).
-pub(crate) unsafe extern "thiscall" fn russia_rules_get_loan_period(_this: usize, club: usize, _a2: u32, start_month: *mut i8, start_year: *mut i16, end_month: *mut i8, end_year: *mut i16, _player: usize) {
+pub(crate) unsafe extern "thiscall" fn russia_rules_get_loan_period(_this: u32, club: u32, _a2: u32, start_month: *mut i8, start_year: *mut i16, end_month: *mut i8, end_year: *mut i16, _player: u32) {
     *start_month = (exe::date_get_month(G_CURRENT_DATE) as i8).wrapping_add(3); // mkc3: Russia, three months ahead
     *start_year = read_i16(G_CURRENT_DATE_YEAR);
     if *start_month > 0xb {
@@ -33,14 +33,14 @@ pub(crate) unsafe extern "thiscall" fn russia_rules_get_loan_period(_this: usize
     *end_year = if *start_month < end { *start_year } else { read_i16(G_CURRENT_DATE_YEAR).wrapping_add(1) };
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_russia_rules_get_loan_period(this: usize, club: usize, a2: u32, start_month: *mut i8, start_year: *mut i16, end_month: *mut i8, end_year: *mut i16, player: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, *mut i8, *mut i16, *mut i8, *mut i16, usize)>(IDX_RUSSIA_RULES_GET_LOAN_PERIOD);
+pub(crate) unsafe extern "thiscall" fn compare_russia_rules_get_loan_period(this: u32, club: u32, a2: u32, start_month: *mut i8, start_year: *mut i16, end_month: *mut i8, end_year: *mut i16, player: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, *mut i8, *mut i16, *mut i8, *mut i16, u32)>(IDX_RUSSIA_RULES_GET_LOAN_PERIOD as u32);
     nation_rules_compare_loan_period(o, russia_rules_get_loan_period, "russia_rules_get_loan_period", this, club, a2, start_month, start_year, end_month, end_year, player)
 }
 
 /// Side-by-side comparer of a nation's `get_loan_period`: the four outputs.
-pub(crate) unsafe fn nation_rules_compare_loan_period(o: unsafe extern "thiscall" fn(usize, usize, u32, *mut i8, *mut i16, *mut i8, *mut i16, usize), r: unsafe extern "thiscall" fn(usize, usize, u32, *mut i8, *mut i16, *mut i8, *mut i16, usize), name: &str, this: usize, club: usize, a2: u32, start_month: *mut i8, start_year: *mut i16, end_month: *mut i8, end_year: *mut i16, player: usize) {
-    let regions = [(start_month as usize, 1usize), (start_year as usize, 2), (end_month as usize, 1), (end_year as usize, 2)];
+pub(crate) unsafe fn nation_rules_compare_loan_period(o: unsafe extern "thiscall" fn(u32, u32, u32, *mut i8, *mut i16, *mut i8, *mut i16, u32), r: unsafe extern "thiscall" fn(u32, u32, u32, *mut i8, *mut i16, *mut i8, *mut i16, u32), name: &str, this: u32, club: u32, a2: u32, start_month: *mut i8, start_year: *mut i16, end_month: *mut i8, end_year: *mut i16, player: u32) {
+    let regions = [(start_month as u32, 1u32), (start_year as u32, 2), (end_month as u32, 1), (end_year as u32, 2)];
     let (_, _, equal, mo, mr) = crate::comparison::side_by_side(&regions, || o(this, club, a2, start_month, start_year, end_month, end_year, player), || r(this, club, a2, start_month, start_year, end_month, end_year, player));
     SCOREBOARD.record(equal, || format!("{}(rules {:#x}, club {:#x}) original={:x?} rust={:x?}", name, this, club, mo, mr));
 }
@@ -51,16 +51,16 @@ pub(crate) unsafe fn nation_rules_compare_loan_period(o: unsafe extern "thiscall
 /// arguments (`construct_country_rules`), the vtable 0x96f340 and the two windows (`russia_rules_init_transfer_windows`).
 /// Returns the object.
 /// Original: `RUSSIA_RULES::RUSSIA_RULES` (0x7ec770, russia_rules.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn construct_russia_rules(this: usize, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_russia_rules(this: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> u32 {
     covered!("sx21_9 russia rules");
     construct_country_rules(this, [a1, a2, a3, a4, a5], 0x96f340, russia_rules_init_transfer_windows); // sx21_9: the Russia vtable
     this
 }
 
 /// Comparer for `construct_russia_rules` (`compare_transfer_rules_ctor`).
-pub(crate) unsafe extern "thiscall" fn compare_construct_russia_rules(this: usize, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32) -> usize>(IDX_CONSTRUCT_RUSSIA_RULES);
-    let mut r = 0usize;
+pub(crate) unsafe extern "thiscall" fn compare_construct_russia_rules(this: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32) -> u32>(IDX_CONSTRUCT_RUSSIA_RULES as u32);
+    let mut r = 0u32;
     compare_transfer_rules_ctor("construct_russia_rules", this, || r = o(this, a1, a2, a3, a4, a5), |s| {
         construct_russia_rules(s, a1, a2, a3, a4, a5);
     });
@@ -72,7 +72,7 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_russia_rules(this: usiz
 /// `RUSSIA_RULES::fill_squad_restrictions(fixture, out)`: the 42-byte record at 0xff and, with a fixture whose
 /// `comp_id()` is `KEY_CLUB_COMP_RUSSIAN_FIRST_DIVISION`, byte +2 [inference: the foreign limit in the match squad] 3.
 /// Original: `RUSSIA_RULES::fill_squad_restrictions` (0x7ec950, russia_rules.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn russia_rules_fill_squad_restrictions(_this: usize, fixture: usize, out: usize) {
+pub(crate) unsafe extern "thiscall" fn russia_rules_fill_squad_restrictions(_this: u32, fixture: u32, out: u32) {
     covered!("sx21_11 russia squad limits");
     fill_squad_restrictions_with(out, &[]);
     if fixture != 0 && Fixture(fixture).comp_id() as u32 == read_u32(KEY_CLUB_COMP_RUSSIAN_FIRST_DIVISION) {
@@ -81,7 +81,7 @@ pub(crate) unsafe extern "thiscall" fn russia_rules_fill_squad_restrictions(_thi
 }
 
 /// Comparer for `russia_rules_fill_squad_restrictions`.
-pub(crate) unsafe extern "thiscall" fn compare_russia_rules_fill_squad_restrictions(this: usize, fixture: usize, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_RUSSIA_RULES_FILL_SQUAD_RESTRICTIONS);
+pub(crate) unsafe extern "thiscall" fn compare_russia_rules_fill_squad_restrictions(this: u32, fixture: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_RUSSIA_RULES_FILL_SQUAD_RESTRICTIONS as u32);
     compare_squad_restrictions("russia_rules_fill_squad_restrictions", o, russia_rules_fill_squad_restrictions, this, fixture, out);
 }

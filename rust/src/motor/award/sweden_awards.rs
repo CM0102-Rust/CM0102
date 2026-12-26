@@ -4,9 +4,9 @@ use super::*;
 /// nation, nation id 0x13 and type 1; the saved awards with a file, else `SwedenAwards::init_awards(file)`. Returns
 /// this.
 /// Original: `SwedenAwards::SwedenAwards` (0x893720, sweden_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn sweden_awards_construct(this: usize, file: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn sweden_awards_construct(this: u32, file: u32) -> u32 {
     let class = NationAwardsClass { vtable: 0x970354, nation_key: Some(KEY_NATION_SWEDEN), nation_id: 0x13, kind: 1, month_ratings: None };
-    nation_awards_construct(this, &class, file, core::mem::transmute(FN_SWEDEN_AWARDS_INIT))
+    nation_awards_construct(this, &class, file, core::mem::transmute(FN_SWEDEN_AWARDS_INIT as usize))
 }
 
 /// Builds the ten Swedish awards (`nation_awards_build`, the error box at line 0x68 when the table cannot be
@@ -16,12 +16,12 @@ pub(crate) unsafe extern "thiscall" fn sweden_awards_construct(this: usize, file
 /// Premier Division team of the week (team award, 1000/0, of the Premier Division), its top goalscorer (5000/2500, of
 /// the Premier Division, option 1) and the First Division team of the week (500/0); kind 1 for all, no scope.
 /// Original: `SwedenAwards::init_awards` (0x8937b0, sweden_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn sweden_awards_init(this: usize, file: usize) {
+pub(crate) unsafe extern "thiscall" fn sweden_awards_init(this: u32, file: u32) {
     let n = read_u32(this + nation_awards_fields::NATION_ID);
     let f = file as u32;
-    let k = |key: usize| read_u32(key);
+    let k = |key: u32| read_u32(key);
     let premier = k(KEY_CLUB_COMP_SWEDISH_PREMIER_DIVISION);
-    let year = |i: u32, key: usize, national: u32, world: u32, players: u32| AwardSpec::Year([n, i, k(key), national, world, u32::MAX, 1, 0, 0, f, players]);
+    let year = |i: u32, key: u32, national: u32, world: u32, players: u32| AwardSpec::Year([n, i, k(key), national, world, u32::MAX, 1, 0, 0, f, players]);
     let specs = [
         year(0, KEY_STAFF_COMP_SWEDISH_MANAGER_OF_THE_YEAR, 4000, 500, 0),
         year(1, KEY_STAFF_COMP_SWEDISH_PLAYER_OF_THE_YEAR, 5000, 2500, 1),
@@ -43,7 +43,7 @@ pub(crate) unsafe extern "thiscall" fn sweden_awards_init(this: usize, file: usi
 /// defender, midfielder and forward of the year (the top three of the ratings with the position masks 1, 6, 0x38
 /// and 0x40, mode 0x11) and the Premier Division top goalscorer (statistic 2); then, every day, the base daily update.
 /// Original: `SwedenAwards::daily_update` (0x893bf0, sweden_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn sweden_awards_daily_update(this: usize, today: usize) {
+pub(crate) unsafe extern "thiscall" fn sweden_awards_daily_update(this: u32, today: u32) {
     if awards_day_is(today, 1, 0xb) {
         covered!("sx05b_12 swedish awards day");
         award_manager_of_year(this, today, nation_award(this, 0), KEY_CLUB_COMP_SWEDISH_PREMIER_DIVISION);
@@ -59,27 +59,27 @@ pub(crate) unsafe extern "thiscall" fn sweden_awards_daily_update(this: usize, t
     nation_awards_base_daily_update(this, today);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_sweden_awards_construct(this: usize, file: usize) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_SWEDEN_AWARDS_CONSTRUCT)(this, file);
+pub(crate) unsafe extern "thiscall" fn compare_sweden_awards_construct(this: u32, file: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_SWEDEN_AWARDS_CONSTRUCT as u32)(this, file);
     let class = NationAwardsClass { vtable: 0x970354, nation_key: Some(KEY_NATION_SWEDEN), nation_id: 0x13, kind: 1, month_ratings: None };
     compare_nation_awards_built(r, this, file, &class, 10, "sweden_awards_construct")
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_sweden_awards_init(this: usize, file: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_SWEDEN_AWARDS_INIT);
+pub(crate) unsafe extern "thiscall" fn compare_sweden_awards_init(this: u32, file: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_SWEDEN_AWARDS_INIT as u32);
     compare_nation_awards_init(this, || o(this, file), "sweden_awards_init");
 }
 
 /// Comparer for `sweden_awards_daily_update`: the awards cannot be given twice; only the original runs (the copy is
 /// proven by the career).
-pub(crate) unsafe extern "thiscall" fn compare_sweden_awards_daily_update(this: usize, today: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_SWEDEN_AWARDS_DAILY_UPDATE)(this, today)
+pub(crate) unsafe extern "thiscall" fn compare_sweden_awards_daily_update(this: u32, today: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_SWEDEN_AWARDS_DAILY_UPDATE as u32)(this, today)
 }
 
 /// Builds the team of the week of a Swedish team award: only for the Premier Division and First Division teams of the
 /// week (awards 7 and 9 of the table), `NationAwards::update_team_of_the_week` with the award's club competition id.
 /// Original: `SwedenAwards::update_team_of_the_week` (0x893d60, sweden_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn sweden_awards_team_of_the_week(this: usize, award: usize) {
+pub(crate) unsafe extern "thiscall" fn sweden_awards_team_of_the_week(this: u32, award: u32) {
     nation_awards_team_of_the_week_of(this, award, &[7, 9]);
 }
 
@@ -87,7 +87,7 @@ pub(crate) unsafe extern "thiscall" fn sweden_awards_team_of_the_week(this: usiz
 /// 0x970368, no transfer windows (+4 = 0, count +8 = 0) and `transfer_rules::SKIP_CONTRACT_TYPE_5_INELIGIBILITY` = 1.
 /// Returns this.
 /// Original: `SWEDEN_RULES::SWEDEN_RULES` (0x893d80, sweden_awards.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn construct_sweden_rules(this: usize, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_sweden_rules(this: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> u32 {
     exe::new_transfer_rules(this, a1, a2, a3, a4, a5);
     write_u32(this, 0x970368);
     write_u8(this + 8, 0);
@@ -98,15 +98,15 @@ pub(crate) unsafe extern "thiscall" fn construct_sweden_rules(this: usize, a1: u
 }
 
 /// Comparer for `sweden_awards_team_of_the_week`: the team of the week cannot be built twice; only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_sweden_awards_team_of_the_week(this: usize, award: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_SWEDEN_AWARDS_TEAM_OF_THE_WEEK)(this, award)
+pub(crate) unsafe extern "thiscall" fn compare_sweden_awards_team_of_the_week(this: u32, award: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_SWEDEN_AWARDS_TEAM_OF_THE_WEEK as u32)(this, award)
 }
 
 /// Comparer for `construct_sweden_rules`: the original builds the rules, the copy a scratch copy, field by field
 /// (`compare_transfer_rules_ctor`).
-pub(crate) unsafe extern "thiscall" fn compare_construct_sweden_rules(this: usize, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32) -> usize>(IDX_CONSTRUCT_SWEDEN_RULES);
-    let mut r = 0usize;
+pub(crate) unsafe extern "thiscall" fn compare_construct_sweden_rules(this: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32) -> u32>(IDX_CONSTRUCT_SWEDEN_RULES as u32);
+    let mut r = 0u32;
     compare_transfer_rules_ctor("construct_sweden_rules", this, || r = o(this, a1, a2, a3, a4, a5), |s| {
         construct_sweden_rules(s, a1, a2, a3, a4, a5);
     });
@@ -114,7 +114,7 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_sweden_rules(this: usiz
 }
 
 /// "E:\dev\CM3\cm3 00-01\cm3\code\award\sweden_awards.cpp" (the error box).
-pub(crate) const SWEDEN_AWARDS_CPP: usize = 0xa8b5ec;
+pub(crate) const SWEDEN_AWARDS_CPP: u32 = 0xa8b5ec;
 
 /// `SwedenAwards::init_awards(file)` (0x8937b0, thiscall, ret 4), through its hook.
-pub(crate) const FN_SWEDEN_AWARDS_INIT: usize = 0x8937b0;
+pub(crate) const FN_SWEDEN_AWARDS_INIT: u32 = 0x8937b0;

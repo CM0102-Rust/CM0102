@@ -1,12 +1,12 @@
 use super::*;
 
 /// Staff id -> person record (0x6e bytes in G_STAFF_TABLE).
-pub(crate) unsafe fn training_manager_staff_by_id(id: i32) -> usize {
-    staff_at(id as isize).addr()
+pub(crate) unsafe fn training_manager_staff_by_id(id: i32) -> u32 {
+    staff_at(id as i32).addr()
 }
 
 /// Resets a 9-byte coaching slot to empty (id -1, ratings 0).
-pub(crate) unsafe fn clear_coach_slot(e: usize) {
+pub(crate) unsafe fn clear_coach_slot(e: u32) {
     write_i32(e, -1);
     write_u32(e + 4, 0);
     write_u8(e + 8, 0);
@@ -17,7 +17,7 @@ pub(crate) unsafe fn clear_coach_slot(e: usize) {
 pub(crate) const RATING_DIVISORS: [u32; 5] = [0x3f80_0000, 0x3f99_999a, 0x3fb3_3333, 0x3fcc_cccd, 0x4000_0000];
 
 /// Non-player attribute rating (`exe::non_player_attribute_rating`) for the attribute byte at f + k.
-pub(crate) unsafe fn non_player_attribute_rating(f: usize, k: usize) -> i32 {
+pub(crate) unsafe fn non_player_attribute_rating(f: u32, k: u32) -> i32 {
     exe::non_player_attribute_rating(f, read_i8(f + k)) as i8 as i32 // the original routine sign-extends al (movsx)
 }
 
@@ -39,7 +39,7 @@ pub(crate) unsafe fn non_player_attribute_rating(f: usize, k: usize) -> i32 {
 /// `non_player_attribute_rating`), the signed byte divided by the divisor for the number of flagged categories (1.0 to
 /// 2.0, float), truncated and clamped to 1..20.
 /// Original: `TRAINING_MANAGER::update_coach_assignments` (0x8b2880, training_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn update_coach_assignments(this: usize, club: usize, manager_arg: usize) {
+pub(crate) unsafe extern "thiscall" fn update_coach_assignments(this: u32, club: u32, manager_arg: u32) {
     let club = Club(club);
     if manager_arg == 0 && exe::human_manager_is_human_club(club, 1, 1, 0, 0) == 0 {
         return;
@@ -50,9 +50,9 @@ pub(crate) unsafe extern "thiscall" fn update_coach_assignments(this: usize, clu
     let manager = if manager_arg == 0 { club.manager().addr() } else { manager_arg };
     let t = exe::training_manager_get_coach_assignments(this, manager);
     let aux = exe::database_get_club_assistant(club);
-    let mut tr = [0usize; 5];
+    let mut tr = [0u32; 5];
     exe::database_get_club_coaches(club, tr.as_mut_ptr());
-    let candidate = |k: i32| if k < 0 { aux } else { tr[k as usize] };
+    let candidate = |k: i32| if k < 0 { aux } else { tr[k as u32 as usize] };
     for v in 0..6 {
         let e = t + 9 * v;
         let id = read_i32(e);
@@ -101,7 +101,7 @@ pub(crate) unsafe extern "thiscall" fn update_coach_assignments(this: usize, clu
             if read_u8(e + 4 + j) == 0 {
                 continue;
             }
-            let b = |k: usize| read_i8(f + k) as i32;
+            let b = |k: u32| read_i8(f + k) as i32;
             let x = match j {
                 0 => (non_player_attribute_rating(f, 0x10) - b(non_player::COACHING_TECHNIQUE) + 0x15) / 2, // cqf7: the goalkeeping rating
                 1 => {
@@ -122,19 +122,19 @@ pub(crate) unsafe extern "thiscall" fn update_coach_assignments(this: usize, clu
 
 /// Training schedule `vaga` (0..9, else 1) of human manager `tec`; outside the 16 humans shows the error box and
 /// returns 0.
-pub(crate) unsafe fn human_training_schedule(this: usize, manager: usize, slot: i8) -> usize {
+pub(crate) unsafe fn human_training_schedule(this: u32, manager: u32, slot: i8) -> u32 {
     let k = read_i32(G_STAFF_COUNT).wrapping_sub(read_i32(manager)).wrapping_sub(1);
     if !(0..0x10).contains(&k) {
         show_error_at(0xa8ccd0, 0x68f);
         return 0;
     }
     let v = if (0..10).contains(&slot) { slot as i32 } else { 1 };
-    this.wrapping_add(((v + 7 + k * 10) * 0x9b) as usize)
+    this.wrapping_add(((v + 7 + k * 10) * 0x9b) as u32)
 }
 
 /// 6-byte training entry of player data `f` ([this+0x651d] + 6 x id).
-pub(crate) unsafe fn training_entry_of_player_data(this: usize, f: usize) -> usize {
-    read_usize(this + training_manager_fields::PLAYER_ENTRIES).wrapping_add((read_i32(f) as isize * 6) as usize)
+pub(crate) unsafe fn training_entry_of_player_data(this: u32, f: u32) -> u32 {
+    read_usize(this + training_manager_fields::PLAYER_ENTRIES).wrapping_add((read_i32(f) as i32 * 6) as u32)
 }
 
 /// `TRAINING_MANAGER::reassign_squad_schedules(manager, old, new)`, when the human manager changes club
@@ -150,10 +150,10 @@ pub(crate) unsafe fn training_entry_of_player_data(this: usize, f: usize) -> usi
 /// (`exe::training_schedule_get_training_load`) on the fitness sheet; finally the training staff
 /// (`FN_TRAINING_MANAGER_UPDATE_COACH_ASSIGNMENTS` with the new club and the manager).
 /// Original: `TRAINING_MANAGER::reassign_squad_schedules` (0x8b2470, training_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn reassign_squad_schedules(this: usize, manager: usize, old: usize, new: usize) {
+pub(crate) unsafe extern "thiscall" fn reassign_squad_schedules(this: u32, manager: u32, old: u32, new: u32) {
     let (mut gol, mut geral) = (-1i8, -1i8);
     if old != 0 {
-        let mut v = [0usize; 50];
+        let mut v = [0u32; 50];
         exe::database_collect_club_squad(old, v.as_mut_ptr(), 0);
         for &p in &v {
             if p == 0 || read_i32(p) >= read_i32(G_STAFF_COUNT) {
@@ -178,7 +178,7 @@ pub(crate) unsafe extern "thiscall" fn reassign_squad_schedules(this: usize, man
             geral = slot;
         }
     }
-    let mut v = [0usize; 50];
+    let mut v = [0u32; 50];
     exe::database_collect_club_squad(new, v.as_mut_ptr(), 0);
     for &p in &v {
         if p == 0 {
@@ -200,40 +200,40 @@ pub(crate) unsafe extern "thiscall" fn reassign_squad_schedules(this: usize, man
         let c = exe::training_schedule_get_training_load(human_training_schedule(this, manager, *e));
         exe::injury_set_training_load(read_usize(G_INJURY), p, c as u32);
     }
-    exe::training_manager_update_coach_assignments(this, new, (manager) as usize as u32);
+    exe::training_manager_update_coach_assignments(this, new, (manager) as u32 as u32);
 }
 
 /// the default names of the 167 training schedules
 /// Original: `(training_manager.cpp, 0x8b2230)` (0x8b2230, training_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn training_manager_cpp_0x8b2230(this: usize) {
+pub(crate) unsafe extern "thiscall" fn training_manager_cpp_0x8b2230(this: u32) {
     for k in 0..0xa7 {
         exe::training_schedule_set_default_name(this + k * 0x9b);
     }
 }
 
 /// 6-byte training entry of a person ([this+0x651d] + 6 x id of player data +0x61).
-pub(crate) unsafe fn training_entry_of_staff(this: usize, p: Staff) -> usize {
-    read_usize(this + training_manager_fields::PLAYER_ENTRIES).wrapping_add((read_i32(p.player().addr()) as isize * 6) as usize)
+pub(crate) unsafe fn training_entry_of_staff(this: u32, p: Staff) -> u32 {
+    read_usize(this + training_manager_fields::PLAYER_ENTRIES).wrapping_add((read_i32(p.player().addr()) as i32 * 6) as u32)
 }
 
 /// Person -> contract (get_contract), stored in G_CONTRACT_LOOKUP_RESULT.
-pub(crate) unsafe fn training_manager_get_contract_stored(p: Staff) -> usize {
+pub(crate) unsafe fn training_manager_get_contract_stored(p: Staff) -> u32 {
     let c = exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), p);
     write_usize(G_CONTRACT_LOOKUP_RESULT, c);
     c
 }
 
 /// Contract -> club record (id +4), or 0 without contract.
-pub(crate) unsafe fn training_manager_club_of_contract(c: usize) -> usize {
+pub(crate) unsafe fn training_manager_club_of_contract(c: u32) -> u32 {
     if c == 0 {
         0
     } else {
-        club_at(read_i32(c + 4) as isize).addr()
+        club_at(read_i32(c + 4) as i32).addr()
     }
 }
 
 /// Manager's id is among the last 16 staff ids (the human managers).
-pub(crate) unsafe fn is_human_manager_id(manager: usize) -> bool {
+pub(crate) unsafe fn is_human_manager_id(manager: u32) -> bool {
     read_i32(manager) >= read_i32(G_STAFF_COUNT).wrapping_sub(0x10)
 }
 
@@ -268,7 +268,7 @@ pub(crate) unsafe fn is_human_manager_id(manager: usize) -> bool {
 /// with finished items, removes them from the list (the last one into the gap) and re-sorts (qsort `exe::crt_qsort`
 /// with 0x8b4e00).
 /// Original: `TRAINING_MANAGER::update_player_training` (0x8b1750, training_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn update_player_training(this: usize, p: usize, skip: u32) {
+pub(crate) unsafe extern "thiscall" fn update_player_training(this: u32, p: u32, skip: u32) {
     let p = Staff(p);
     if p.is_null() {
         show_error_at(0xa8ccd0, 0x18a);
@@ -331,12 +331,12 @@ pub(crate) unsafe extern "thiscall" fn update_player_training(this: usize, p: us
             exe::injury_set_training_load(read_usize(G_INJURY), p, 0x32);
             let f = p.player();
             write_u8(training_entry_of_staff(this, p), if f.goalkeeper() >= 0xf { 6 } else { 1 });
-            let mut q = 0usize;
+            let mut q = 0u32;
             let n = exe::training_manager_find_position_training(this, p, &mut q);
             let mut k = 0i8;
             if n > 0 {
                 loop {
-                    exe::training_manager_set_position_training_rate(this, q.wrapping_add((k as isize * 8) as usize), 0);
+                    exe::training_manager_set_position_training_rate(this, q.wrapping_add((k as i32 * 8) as u32), 0);
                     k = k.wrapping_add(1);
                     if k as i32 >= n {
                         break;
@@ -349,12 +349,12 @@ pub(crate) unsafe extern "thiscall" fn update_player_training(this: usize, p: us
         weeks = 0x1e;
     }
     write_u16(e + 1, read_u16(this + training_manager_fields::WEEK_COUNTER));
-    let mut q = 0usize;
+    let mut q = 0u32;
     let npos = exe::training_manager_find_position_training(this, p, &mut q);
     if *mark & 0x10 != 0 && npos == 0 {
         *mark &= 0xef;
     }
-    for k in 0..5usize {
+    for k in 0..5u32 {
         // simplification: the original pushes the category in a dword whose upper bytes are stack leftovers; 0x8b4f50 and
         // 0x8b41d0 leem o byte
         let lv = (exe::training_schedule_get_category_level(prog, k as u32) as u32) as u8 as i8;
@@ -367,7 +367,7 @@ pub(crate) unsafe extern "thiscall" fn update_player_training(this: usize, p: us
         let ceiling = (p.determination() as i32 / 3) as i8;
         let middle = training_nibble(e, k);
         for _ in 0..weeks {
-            let v = middle.wrapping_add(d[k]);
+            let v = middle.wrapping_add(d[k as usize]);
             if p.player().goalkeeper() > 0x12 {
                 let r = if k == 4 { friendly_random(2) } else { friendly_random(4) };
                 if r != 0 {
@@ -378,7 +378,7 @@ pub(crate) unsafe extern "thiscall" fn update_player_training(this: usize, p: us
                 if friendly_random(0xd2 - weight as i32) < 0x14 && v < ceiling { // cqd8: the rise random draw
                     if friendly_random((v as i32).abs() * 2 + 0xe) < 10 {
                         covered!("cqd_8 progress goes up");
-                        d[k] = d[k].wrapping_add(1); // cqd8: o progresso sobe
+                        d[k as usize] = d[k as usize].wrapping_add(1); // cqd8: o progresso sobe
                     }
                     continue;
                 }
@@ -391,17 +391,17 @@ pub(crate) unsafe extern "thiscall" fn update_player_training(this: usize, p: us
             }
             if friendly_random((v as i32).abs() * 2 + 0xe) < 10 {
                 covered!("cqd_8 progress goes down");
-                d[k] = d[k].wrapping_sub(1); // cqd8: o progresso desce
+                d[k as usize] = d[k as usize].wrapping_sub(1); // cqd8: o progresso desce
             }
         }
     }
     let mut laps = weeks;
-    let mut contract_of_club = 0usize;
+    let mut contract_of_club = 0u32;
     if skip != 0 || laps != 0 {
         if skip != 0 {
             laps = 1;
         }
-        let sheet: unsafe extern "thiscall" fn(usize, usize, u32) -> usize = core::mem::transmute(FN_CONTRACT_MANAGER_GET_CONTRACT_FOR_CLUB);
+        let sheet: unsafe extern "thiscall" fn(u32, u32, u32) -> u32 = core::mem::transmute(FN_CONTRACT_MANAGER_GET_CONTRACT_FOR_CLUB as usize);
         contract_of_club = sheet(read_usize(G_CONTRACT_MANAGER), p.addr(), p.club_job().addr() as u32);
     }
     let mut acabou = false;
@@ -417,7 +417,7 @@ pub(crate) unsafe extern "thiscall" fn update_player_training(this: usize, p: us
                         write_i8(it - 1, if n > 0x14 { 0x14 } else { n });
                     }
                     let c = contract_of_club;
-                    if c != 0 && read_usize(c + contract::GRIEVANCES) & (grievances::UNHAPPY_WITH_TRAINING as usize) == 0 {
+                    if c != 0 && read_usize(c + contract::GRIEVANCES) & (grievances::UNHAPPY_WITH_TRAINING as u32) == 0 {
                         // simplification: the original pushes the mask in ecx with the leftover upper 16 bits; 0x8b4770
                         // reads the word
                         let apt = (exe::training_manager_get_position_aptitude(this, p, read_u16(it - 3) as u32) as u32) as u8 as i8;
@@ -461,9 +461,9 @@ pub(crate) unsafe extern "thiscall" fn update_player_training(this: usize, p: us
             loop {
                 let base = read_usize(this + training_manager_fields::POSITION_TRAINING_ITEMS);
                 let n = read_i32(this + training_manager_fields::POSITION_TRAINING_COUNT);
-                let item = base.wrapping_add((i as isize * 8) as usize);
+                let item = base.wrapping_add((i as i32 * 8) as u32);
                 if read_u8(item + 7) == 0 {
-                    let last = base.wrapping_add((n as isize * 8 - 8) as usize);
+                    let last = base.wrapping_add((n as i32 * 8 - 8) as u32);
                     write_u32(item, read_usize(last) as u32);
                     write_u32(item + 4, read_usize(last + 4) as u32);
                     write_i32(this + training_manager_fields::POSITION_TRAINING_COUNT, read_i32(this + training_manager_fields::POSITION_TRAINING_COUNT) - 1);
@@ -490,7 +490,7 @@ pub(crate) unsafe extern "thiscall" fn update_player_training(this: usize, p: us
 /// 1); otherwise the one of the training entry's slot (+0, outside 0..9 slot 1); outside the 16, the box (line 0x68f)
 /// and 0. Otherwise: injured, schedule 0 (this); otherwise this + 0x9b × slot (signed).
 /// Original: `TRAINING_MANAGER::get_player_schedule` (0x8b39f0, training_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn get_player_schedule(this: usize, p: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn get_player_schedule(this: u32, p: u32) -> u32 {
     let p = Staff(p);
     if p.is_null() || p.player().is_null() {
         show_error_at(0xa8ccd0, 0x6ad);
@@ -506,7 +506,7 @@ pub(crate) unsafe extern "thiscall" fn get_player_schedule(this: usize, p: usize
                     show_error_at(0xa8ccd0, 0x68f);
                     return 0;
                 }
-                return this.wrapping_add(0x4d8 + 0x60e * k as usize);
+                return this.wrapping_add(0x4d8 + 0x60e * k as u32);
             }
             return human_training_schedule(this, manager, read_i8(training_entry_of_staff(this, p)));
         }
@@ -514,26 +514,26 @@ pub(crate) unsafe extern "thiscall" fn get_player_schedule(this: usize, p: usize
     if exe::injury_get_player_injury_status(read_usize(G_INJURY), p) == 2 {
         return this;
     }
-    this.wrapping_add((read_i8(training_entry_of_staff(this, p)) as isize * 0x9b) as usize)
+    this.wrapping_add((read_i8(training_entry_of_staff(this, p)) as i32 * 0x9b) as u32)
 }
 
 /// `TRAINING_SCHEDULE::get_category_level(category)`: returns the level of the schedule's category (+4 + category,
 /// signed), in al; the upper bytes of eax keep the sign-extended category (movsx), as in the original. Called by
 /// update_player_training (`update_player_training`, the five categories of each update).
 /// Original: `TRAINING_SCHEDULE::get_category_level` (0x8b4f50, training_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn get_category_level(this: usize, category: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn get_category_level(this: u32, category: u32) -> u32 {
     let k = category as u8 as i8 as i32;
-    let v = *((this as isize + k as isize + 4) as *const u8);
+    let v = *((this as i32 + k as i32 + 4) as *const u8);
     (k as u32 & 0xffff_ff00) | v as u32
 }
 
 /// 6-byte training entry of a person ([this+0x651d] + 6 x id of player data +0x61).
-pub(crate) unsafe fn player_training_entry(this: usize, p: Staff) -> usize {
-    read_usize(this + training_manager_fields::PLAYER_ENTRIES).wrapping_add((read_i32(p.player().addr()) as isize * 6) as usize)
+pub(crate) unsafe fn player_training_entry(this: u32, p: Staff) -> u32 {
+    read_usize(this + training_manager_fields::PLAYER_ENTRIES).wrapping_add((read_i32(p.player().addr()) as i32 * 6) as u32)
 }
 
 /// Signed nibble of category k in a training entry (low/high of +3, +4, low of +5).
-pub(crate) unsafe fn training_nibble(e: usize, k: usize) -> i8 {
+pub(crate) unsafe fn training_nibble(e: u32, k: u32) -> i8 {
     let b = read_u8(e + 3 + k / 2);
     if k % 2 == 0 {
         ((b << 4) as i8) >> 4
@@ -543,7 +543,7 @@ pub(crate) unsafe fn training_nibble(e: usize, k: usize) -> i8 {
 }
 
 /// TRAINING_MANAGER apply_training_progress(person, deltas).
-pub(crate) unsafe fn training_manager_apply_training_progress(this: usize, p: Staff, d: &[i8; 8]) {
+pub(crate) unsafe fn training_manager_apply_training_progress(this: u32, p: Staff, d: &[i8; 8]) {
     exe::training_manager_apply_training_progress(this, p, d.as_ptr());
 }
 
@@ -558,7 +558,7 @@ pub(crate) unsafe fn training_manager_apply_training_progress(this: usize, p: St
 /// (0xde1f3c..0xde1f40: category 3, 2, 4, 0, 1) and applies the negated progress
 /// (`training_manager_apply_training_progress`); restoring: applies the kept one.
 /// Original: `TRAINING_MANAGER::remove_or_restore_training_progress` (0x8b3640, training_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn remove_or_restore_training_progress(this: usize, p: usize, devolver: u32) {
+pub(crate) unsafe extern "thiscall" fn remove_or_restore_training_progress(this: u32, p: u32, devolver: u32) {
     let p = Staff(p);
     if p.is_null() || p.player().is_null() {
         show_error_at(0xa8ccd0, 0x621);
@@ -566,7 +566,7 @@ pub(crate) unsafe extern "thiscall" fn remove_or_restore_training_progress(this:
     }
     let e = player_training_entry(this, p);
     let mut d = [0i8; 8];
-    let g = |a: usize| read_i8(a);
+    let g = |a: u32| read_i8(a);
     if devolver != 0 {
         covered!("cqd_9 give back");
         d[0] = g(G_TRAINING_PROGRESS_SAVED_DELTA_0); // cqd9: returns category 0
@@ -582,7 +582,7 @@ pub(crate) unsafe extern "thiscall" fn remove_or_restore_training_progress(this:
         write_i8(G_TRAINING_PROGRESS_SAVED_DELTA_3, training_nibble(e, 3));
         write_i8(G_TRAINING_PROGRESS_SAVED_DELTA_4, training_nibble(e, 4));
         for k in 0..5 {
-            d[k] = training_nibble(e, k).wrapping_neg();
+            d[k] = training_nibble(e, k as u32).wrapping_neg();
         }
     }
     training_manager_apply_training_progress(this, p, &d);
@@ -593,7 +593,7 @@ pub(crate) unsafe extern "thiscall" fn remove_or_restore_training_progress(this:
 /// attribute without the training progress (it applies the negated progress, reads, and reapplies the progress), in al.
 /// A null person or one without the sheet: the "Error" box (line 0x657) and 0.
 /// Original: `TRAINING_MANAGER::get_training_attribute_change` (0x8b37c0, training_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn get_training_attribute_change(this: usize, p: usize, attribute: u32) -> u8 {
+pub(crate) unsafe extern "thiscall" fn get_training_attribute_change(this: u32, p: u32, attribute: u32) -> u8 {
     let p = Staff(p);
     if p.is_null() || p.player().is_null() {
         show_error_at(0xa8ccd0, 0x657);
@@ -603,7 +603,7 @@ pub(crate) unsafe extern "thiscall" fn get_training_attribute_change(this: usize
     let before = exe::staff_get_player_attribute(p, attribute) as u8;
     let mut d = [0i8; 8];
     for k in 0..5 {
-        d[k] = training_nibble(e, k).wrapping_neg();
+        d[k] = training_nibble(e, k as u32).wrapping_neg();
     }
     training_manager_apply_training_progress(this, p, &d);
     let without = exe::staff_get_player_attribute(p, attribute) as u8;
@@ -634,7 +634,7 @@ pub(crate) fn is_valid_position_mask(m: i32) -> bool {
 /// only the adaptability (in al, the upper bytes with the mask); 0x800 `player_sheet::RIGHT_FOOT`, over 2 (truncated
 /// divisions). Any other mask: the "Error" box (line 0x945) and 0.
 /// Original: `TRAINING_MANAGER::get_position_aptitude` (0x8b4770, training_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn get_position_aptitude(this: usize, p: usize, mask: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn get_position_aptitude(this: u32, p: u32, mask: u32) -> u32 {
     let p = Staff(p);
     let _ = this;
     let m = mask as u16 as i16 as i32;
@@ -645,8 +645,8 @@ pub(crate) unsafe extern "thiscall" fn get_position_aptitude(this: usize, p: usi
     let f = p.player();
     // simplification: the original pushes the attribute byte in a register with leftover upper bytes; 0x544380 reads
     // o byte
-    let rating = |o: usize| (exe::player_attribute_rating(f, read_u8(f.addr() + o) as u32) as u32) as u8 as i8 as i32;
-    let b = |o: usize| read_i8(f.addr() + o) as i32;
+    let rating = |o: u32| (exe::player_attribute_rating(f, read_u8(f.addr() + o) as u32) as u32) as u8 as i8 as i32;
+    let b = |o: u32| read_i8(f.addr() + o) as i32;
     let adapt = p.adaptability() as i32;
     let r = match m {
         1 => {
@@ -678,9 +678,9 @@ pub(crate) unsafe extern "thiscall" fn get_position_aptitude(this: usize, p: usi
 }
 
 /// Writes the five levels (+4..+8) of a training schedule.
-pub(crate) unsafe fn set_schedule_levels(this: usize, n: [u8; 5]) {
+pub(crate) unsafe fn set_schedule_levels(this: u32, n: [u8; 5]) {
     for (k, v) in n.iter().enumerate() {
-        write_u8(this + 4 + k, *v);
+        write_u8(this + 4 + (k as u32), *v);
     }
 }
 
@@ -693,7 +693,7 @@ pub(crate) unsafe fn set_schedule_levels(this: usize, n: [u8; 5]) {
 /// human's first slot) only the slot and the type. Called by set_default_schedules (`set_default_schedules`, 167 times
 /// at the start of the game) and by the training screens.
 /// Original: `TRAINING_SCHEDULE::set_type` (0x8b4e50, training_manager.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn set_type(this: usize, slot: i8, kind: i8) {
+pub(crate) unsafe extern "thiscall" fn set_type(this: u32, slot: i8, kind: i8) {
     write_i32(this, slot as i32);
     write_i8(this + training_schedule::TYPE, kind);
     match kind {
@@ -716,13 +716,13 @@ pub(crate) unsafe extern "thiscall" fn set_type(this: usize, slot: i8, kind: i8)
 
 /// Training schedule slot of human manager `pessoa` as `set_default_schedules` computes it; outside the 16 humans shows the box and
 /// returns 0.
-pub(crate) unsafe fn human_schedule_slot(this: usize, person: usize, slot: usize) -> usize {
+pub(crate) unsafe fn human_schedule_slot(this: u32, person: u32, slot: u32) -> u32 {
     let v = read_i32(G_STAFF_COUNT).wrapping_sub(read_i32(person)).wrapping_sub(1);
     if !(0..0x10).contains(&v) {
         show_error_at(0xa8ccd0, 0x68f);
         return 0;
     }
-    this + training_manager_fields::HUMAN_SCHEDULES + 0x9b * slot + 0x60e * v as usize
+    this + training_manager_fields::HUMAN_SCHEDULES + 0x9b * slot + 0x60e * v as u32
 }
 
 /// `TRAINING_MANAGER::set_default_schedules()`, called by the constructor (0x8b0ec0) in a new game (without
@@ -736,17 +736,17 @@ pub(crate) unsafe fn human_schedule_slot(this: usize, person: usize, slot: usize
 /// end the default names (`exe::training_manager_set_default_schedule_names`). Called by address
 /// (`exe::training_schedule_set_type` and `exe::training_manager_get_manager_schedule` in this batch).
 /// Original: `TRAINING_MANAGER::set_default_schedules` (0x8b3d40, training_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn set_default_schedules(this: usize) {
+pub(crate) unsafe extern "thiscall" fn set_default_schedules(this: u32) {
     exe::training_schedule_set_type(this, 0, 0);
     covered!("cpu_8 default schedules");
     exe::training_schedule_set_type(this + 0x9b, 1, 1); // cpu8: the general computer programme
     for k in 2..7i8 {
-        exe::training_schedule_set_type(this + 0x9b * k as usize, k, k);
+        exe::training_schedule_set_type(this + 0x9b * k as u32, k, k);
     }
     for h in 0..0x10i32 {
         let id = read_i32(G_STAFF_COUNT).wrapping_sub(h).wrapping_sub(1);
-        let person = read_usize(G_STAFF_TABLE).wrapping_add((id as u32).wrapping_mul(staff::SIZE as u32) as usize);
-        for (slot, t) in [(0usize, -1i8), (1, 0), (2, 1), (3, 2), (4, 3), (5, 4)] {
+        let person = read_usize(G_STAFF_TABLE).wrapping_add((id as u32).wrapping_mul(staff::SIZE as u32) as u32);
+        for (slot, t) in [(0u32, -1i8), (1, 0), (2, 1), (3, 2), (4, 3), (5, 4)] {
             exe::training_schedule_set_type(human_schedule_slot(this, person, slot), slot as i8, t);
         }
         // simplification: the original pushes slots 8 and 9 in a single dword with only the low byte written; both calls read the byte.
@@ -761,20 +761,20 @@ pub(crate) unsafe extern "thiscall" fn set_default_schedules(this: usize) {
 /// outside that, 1): this + 0x9b × (slot + 10 × human + 7), human = `G_STAFF_COUNT` − id − 1. Outside the 16 human
 /// managers: the box (line 0x68f) and 0. Called by `set_default_schedules` (slots 6 to 9) and by the screens.
 /// Original: `TRAINING_MANAGER::get_manager_schedule` (0x8b3930, training_manager.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn get_manager_schedule(this: usize, manager: usize, slot: i8) -> usize {
+pub(crate) unsafe extern "thiscall" fn get_manager_schedule(this: u32, manager: u32, slot: i8) -> u32 {
     let v = read_i32(G_STAFF_COUNT).wrapping_sub(read_i32(manager)).wrapping_sub(1);
     if !(0..0x10).contains(&v) {
         show_error_at(0xa8ccd0, 0x68f);
         return 0;
     }
     let slot = if (0..0xa).contains(&slot) { slot } else { 1 };
-    this.wrapping_add(0x9b * (slot as i32 + 10 * v + 7) as usize)
+    this.wrapping_add(0x9b * (slot as i32 + 10 * v + 7) as u32)
 }
 
 /// Divisor of the coaches' average by number of coaches (1..6): 1, 1.45, 1.7, 1.9, 2.05, 2.2.
 pub(crate) fn coach_average_divisor(n: i8) -> f64 {
     const T: [u32; 6] = [0x3f800000, 0x3fb9999a, 0x3fd9999a, 0x3ff33333, 0x40033333, 0x400ccccd];
-    f32::from_bits(T[(n - 1) as usize]) as f64
+    f32::from_bits(T[(n - 1) as u32 as usize]) as f64
 }
 
 /// `TRAINING_MANAGER::get_coaching_factor(club, category)`, called by TRAINING_MANAGER::update_player_training
@@ -788,7 +788,7 @@ pub(crate) fn coach_average_divisor(n: i8) -> f64 {
 /// 0x945640), × 40/7 (`rdata::F64_5_714285714`) and truncated; below 50, 50. Hot on the computer branch: no counter
 /// there.
 /// Original: `TRAINING_MANAGER::get_coaching_factor` (0x8b41d0, training_manager.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn get_coaching_factor(this: usize, club: usize, category: i8) -> u32 {
+pub(crate) unsafe extern "thiscall" fn get_coaching_factor(this: u32, club: u32, category: i8) -> u32 {
     let club = Club(club);
     let _ = this;
     if club.is_null() {
@@ -804,12 +804,12 @@ pub(crate) unsafe extern "thiscall" fn get_coaching_factor(this: usize, club: us
     }
     let s = exe::training_manager_get_coach_assignments(this, t);
     let (mut n, mut soma) = (0i8, 0i16);
-    for k in 0..6usize {
+    for k in 0..6u32 {
         let e = s + 9 * k;
         if read_i32(e) == -1 {
             continue;
         }
-        let rating = *((e as isize + 4 + category as isize) as *const i8);
+        let rating = *((e as i32 + 4 + category as i32) as *const i8);
         if rating != 0 {
             n += 1;
             soma = soma.wrapping_add(rating as i16);
@@ -831,7 +831,7 @@ pub(crate) unsafe extern "thiscall" fn get_coaching_factor(this: usize, club: us
 ///
 /// A null manager: the "Error" box (line 0xa20) and 0; outside the 16 human managers: the box (line 0xa2a) and 0.
 /// Original: `TRAINING_MANAGER::get_coach_assignments` (0x8b4cd0, training_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn get_coach_assignments(this: usize, manager: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn get_coach_assignments(this: u32, manager: u32) -> u32 {
     if manager == 0 {
         show_error_at(0xa8ccd0, 0xa20);
         return 0;
@@ -841,7 +841,7 @@ pub(crate) unsafe extern "thiscall" fn get_coach_assignments(this: usize, manage
         show_error_at(0xa8ccd0, 0xa2a);
         return 0;
     }
-    this + training_manager_fields::COACH_ASSIGNMENTS + 54 * v as usize
+    this + training_manager_fields::COACH_ASSIGNMENTS + 54 * v as u32
 }
 
 /// `TRAINING_SCHEDULE::get_training_load()`: the schedule's load from its five category levels (+4..+8, signed) with
@@ -853,7 +853,7 @@ pub(crate) unsafe extern "thiscall" fn get_coach_assignments(this: usize, manage
 /// by reassign_squad_schedules (`reassign_squad_schedules`); it goes to the fitness sheet (Injury::set_training_load
 /// `set_training_load`).
 /// Original: `TRAINING_SCHEDULE::get_training_load` (0x8b4f60, training_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn get_training_load(this: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn get_training_load(this: u32) -> i32 {
     let a = ftol((read_i8(this + 4) as f64) * read_f64(rdata::F64_NEG_1_3)) as i16;
     let mut s = ftol((read_i8(this + 8) as f64) * read_f64(rdata::F64_0_5)) as i16;
     s = s.wrapping_sub(a);
@@ -867,12 +867,12 @@ pub(crate) unsafe extern "thiscall" fn get_training_load(this: usize) -> i32 {
 }
 
 /// Adds v to the 1..20 attribute byte at a, clamped to 1..20.
-pub(crate) unsafe fn add_clamped_1_20(a: usize, v: i32) {
+pub(crate) unsafe fn add_clamped_1_20(a: u32, v: i32) {
     write_i8(a, (read_i8(a) as i32 + v).clamp(1, 20) as i8);
 }
 
 /// Adds v to the -125..125 attribute byte at a, clamped.
-pub(crate) unsafe fn add_clamped_125(a: usize, v: i32) {
+pub(crate) unsafe fn add_clamped_125(a: u32, v: i32) {
     write_i8(a, (read_i8(a) as i32 + v).clamp(-125, 125) as i8);
 }
 
@@ -882,13 +882,13 @@ pub(crate) fn progress_step(d: i8, n: i32) -> i32 {
 }
 
 /// Adds d to the high nibble of the byte at a (low kept).
-pub(crate) unsafe fn add_high_nibble(a: usize, d: i8) {
+pub(crate) unsafe fn add_high_nibble(a: u32, d: i8) {
     let v = read_u8(a);
     write_u8(a, ((v & 0xf0).wrapping_add((d as u8) << 4)) | (v & 0x0f));
 }
 
 /// Adds d to the low nibble of the byte at a (high kept).
-pub(crate) unsafe fn add_low_nibble(a: usize, d: i8) {
+pub(crate) unsafe fn add_low_nibble(a: u32, d: i8) {
     let v = read_u8(a);
     write_u8(a, (v & 0xf0) | (v.wrapping_add(d as u8) & 0x0f));
 }
@@ -910,7 +910,7 @@ pub(crate) unsafe fn add_low_nibble(a: usize, d: i8) {
 /// one position (`player_sheet::GOALKEEPER`..`player_sheet::ATTACKER`) or side (`player_sheet::RIGHT_SIDE`,
 /// `player_sheet::LEFT_SIDE`, `player_sheet::CENTRAL`) at 15 or more is still left. Hot: no counter.
 /// Original: `TRAINING_MANAGER::apply_training_progress` (0x8b2be0, training_manager.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn apply_training_progress(this: usize, person: usize, d: usize) {
+pub(crate) unsafe extern "thiscall" fn apply_training_progress(this: u32, person: u32, d: u32) {
     let person = Staff(person);
     if person.is_null() {
         show_error_at(0xa8ccd0, 0x4b3);
@@ -924,7 +924,7 @@ pub(crate) unsafe extern "thiscall" fn apply_training_progress(this: usize, pers
     if read_i32(person.addr()) >= read_i32(G_STAFF_COUNT) {
         return;
     }
-    let e = read_usize(this + training_manager_fields::PLAYER_ENTRIES) + 6 * read_i32(f.addr()) as usize;
+    let e = read_usize(this + training_manager_fields::PLAYER_ENTRIES) + 6 * read_i32(f.addr()) as u32;
     // category 3 (the high nibble of +4)
     let k = read_i8(d + 3);
     if k != 0 {
@@ -997,15 +997,15 @@ pub(crate) unsafe extern "thiscall" fn apply_training_progress(this: usize, pers
         add_low_nibble(e + 5, k);
     }
     // position training
-    let mut p = 0usize;
+    let mut p = 0u32;
     let n = exe::training_manager_find_position_training(this, person, &mut p);
     if n <= 0 {
         return;
     }
-    let de15 = |o: usize| (read_i8(f.addr() + o) >= 0xf) as i8;
+    let de15 = |o: u32| (read_i8(f.addr() + o) >= 0xf) as i8;
     let mut positions = de15(player_sheet::GOALKEEPER) + de15(player_sheet::SWEEPER) + de15(player_sheet::DEFENDER) + de15(player_sheet::DEFENSIVE_MIDFIELDER) + de15(player_sheet::MIDFIELDER) + de15(player_sheet::ATTACKING_MIDFIELDER) + de15(player_sheet::ATTACKER);
     let mut sides = de15(player_sheet::LEFT_SIDE) + de15(player_sheet::CENTRAL) + de15(player_sheet::RIGHT_SIDE);
-    for j in 0..n as usize {
+    for j in 0..n as u32 {
         let item = p + 8 * j;
         let field = match read_i16(item + 4) as i32 {
             1 => 0xf,
@@ -1045,7 +1045,7 @@ pub(crate) unsafe extern "thiscall" fn apply_training_progress(this: usize, pers
 /// 8-byte items); not found: 0; found: steps back to the person's first item, stores it in the output and returns how
 /// many consecutive ones are hers.
 /// Original: `TRAINING_MANAGER::find_position_training` (0x8b4b20, training_manager.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn find_position_training(this: usize, person: usize, out: *mut usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn find_position_training(this: u32, person: u32, out: *mut u32) -> i32 {
     let person = Staff(person);
     if person.is_null() {
         show_error_at(0xa8ccd0, 0x995);
@@ -1060,11 +1060,11 @@ pub(crate) unsafe extern "thiscall" fn find_position_training(this: usize, perso
         show_error_at(0xa8ccd0, 0x9a3);
         return 0;
     }
-    if read_u8(read_usize(this + training_manager_fields::PLAYER_ENTRIES) + 6 * read_i32(f.addr()) as usize + 5) & 0x10 == 0 {
+    if read_u8(read_usize(this + training_manager_fields::PLAYER_ENTRIES) + 6 * read_i32(f.addr()) as u32 + 5) & 0x10 == 0 {
         return 0;
     }
     let key = read_i32(person.addr());
-    let search: unsafe extern "C" fn(*const i32, usize, usize, usize, usize) -> usize = core::mem::transmute(FN_CRT_BSEARCH);
+    let search: unsafe extern "C" fn(*const i32, u32, u32, u32, u32) -> u32 = core::mem::transmute(FN_CRT_BSEARCH as usize);
     let base = read_usize(this + training_manager_fields::POSITION_TRAINING_ITEMS);
     let mut a = search(&key, base, read_usize(this + training_manager_fields::POSITION_TRAINING_COUNT), 8, 0x8b4e00);
     if a == 0 {
@@ -1090,10 +1090,10 @@ pub(crate) unsafe extern "thiscall" fn find_position_training(this: usize, perso
 /// 0x5ce2d0): returns 1 if some item of the person's position training (`exe::training_manager_find_position_training`)
 /// has a learning rate (+7) above 50; otherwise 0.
 /// Original: `TRAINING_MANAGER::has_fast_position_training` (0x8b4db0, training_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn has_fast_position_training(this: usize, person: usize) -> u32 {
-    let mut p = 0usize;
+pub(crate) unsafe extern "thiscall" fn has_fast_position_training(this: u32, person: u32) -> u32 {
+    let mut p = 0u32;
     let n = exe::training_manager_find_position_training(this, person, &mut p);
-    for j in 0..n.max(0) as usize {
+    for j in 0..n.max(0) as u32 {
         if read_i8(p + 8 * j + 7) > 0x32 {
             return 1;
         }
@@ -1106,7 +1106,7 @@ pub(crate) unsafe extern "thiscall" fn has_fast_position_training(this: usize, p
 /// (`training_manager_fields::WEEK_COUNTER`, 16 bits) goes up by 1; update_player_training (`update_player_training`)
 /// catches up each player with the missing weeks. Returns day / 7 (the caller does not read it).
 /// Original: `TRAINING_MANAGER::advance_week_counter` (0x8b1730, training_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn advance_week_counter(this: usize, day: *const i16) -> i32 {
+pub(crate) unsafe extern "thiscall" fn advance_week_counter(this: u32, day: *const i16) -> i32 {
     let v = *day as i32;
     let rest = v % 7; // cpt10: the 7-day week
     if rest == 0 { // cpt10: the seventh day
@@ -1130,7 +1130,7 @@ pub(crate) unsafe extern "thiscall" fn advance_week_counter(this: usize, day: *c
 /// (`update_player_training`, which only afterwards redoes the slot of the computer's players) and all of the human
 /// club's training use this slot.
 /// Original: `TRAINING_MANAGER::init_player_entries` (0x8b3c50, training_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn init_player_entries(this: usize) {
+pub(crate) unsafe extern "thiscall" fn init_player_entries(this: u32) {
     let p = exe::crt_calloc(read_usize(G_PLAYER_DATA_COUNT) as u32, 6);
     write_u32(this + training_manager_fields::PLAYER_ENTRIES, p as u32);
     if p == 0 {
@@ -1140,7 +1140,7 @@ pub(crate) unsafe extern "thiscall" fn init_player_entries(this: usize) {
     let mut f = read_usize(G_PLAYER_DATA_TABLE);
     let mut i = 0i32;
     while i < read_i32(G_PLAYER_DATA_COUNT) {
-        let sheet = || read_usize(this + training_manager_fields::PLAYER_ENTRIES).wrapping_add((read_i32(f) as usize).wrapping_mul(6));
+        let sheet = || read_usize(this + training_manager_fields::PLAYER_ENTRIES).wrapping_add((read_i32(f) as u32).wrapping_mul(6));
         *((sheet() + 5) as *mut u8) &= 0xdf;
         let goal = read_i8(f + player_sheet::GOALKEEPER);
         if goal >= 0xf { // cpu9: goalkeeper from 15 up
@@ -1156,11 +1156,11 @@ pub(crate) unsafe extern "thiscall" fn init_player_entries(this: usize) {
 }
 
 /// The edit session's schedule number `k` (a signed byte).
-pub(crate) fn training_schedule(session: usize, k: i8) -> usize {
-    (session as isize + TRAINING_SESSION_SCHEDULES as isize + k as isize * TRAINING_SCHEDULE_SIZE as isize) as usize
+pub(crate) fn training_schedule(session: u32, k: i8) -> u32 {
+    (session as i32 + TRAINING_SESSION_SCHEDULES as i32 + k as i32 * TRAINING_SCHEDULE_SIZE as i32) as u32
 }
 
-pub(crate) const TRAINING_SESSION_SCHEDULES: usize = 0xfa;
+pub(crate) const TRAINING_SESSION_SCHEDULES: u32 = 0xfa;
 
 /// Reads training.dat from the saved game into the training manager; 1 when everything was read.
 ///
@@ -1172,7 +1172,7 @@ pub(crate) const TRAINING_SESSION_SCHEDULES: usize = 0xfa;
 /// (none: box 0xb9; short: 0xc0), and the 0x60 nine-byte coach slots of `COACH_ASSIGNMENTS` (0xc8). The item is
 /// closed (`exe::zclose`) only on success.
 /// Original: `TRAINING_MANAGER::load_training_dat` (0x8b10d0, training_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn load_training_dat(this: usize, save: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn load_training_dat(this: u32, save: u32) -> u32 {
     use training_manager_fields as tm;
     if save == 0 {
         show_error_at(TRAINING_MANAGER_CPP, 0x7f);
@@ -1220,8 +1220,8 @@ pub(crate) unsafe extern "thiscall" fn load_training_dat(this: usize, save: usiz
 
 /// Comparer for `load_training_dat`: only the original (it reads the saved game's item and allocates); the copy is
 /// proven by loading the holiday save with and without the batch.
-pub(crate) unsafe extern "thiscall" fn compare_load_training_dat(this: usize, save: usize) -> u32 {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_LOAD_TRAINING_DAT)(this, save)
+pub(crate) unsafe extern "thiscall" fn compare_load_training_dat(this: u32, save: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_LOAD_TRAINING_DAT as u32)(this, save)
 }
 
 /// Writes the training manager into the saved game's training.dat; 1 when everything was written.
@@ -1232,7 +1232,7 @@ pub(crate) unsafe extern "thiscall" fn compare_load_training_dat(this: usize, sa
 /// training items when there is a block (as many as that dword; 0x110), and the coach slots (0x118). The item is
 /// closed only on success.
 /// Original: `TRAINING_MANAGER::save_training_dat` (0x8b1450, training_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn save_training_dat(this: usize, save: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn save_training_dat(this: u32, save: u32) -> u32 {
     use training_manager_fields as tm;
     if save == 0 {
         show_error_at(TRAINING_MANAGER_CPP, 0xe2);
@@ -1267,8 +1267,8 @@ pub(crate) unsafe extern "thiscall" fn save_training_dat(this: usize, save: usiz
 
 /// Comparer for `save_training_dat`: only the original (it writes the saved game's item); the copy is proven by the
 /// saved game written with and without the batch.
-pub(crate) unsafe extern "thiscall" fn compare_save_training_dat(this: usize, save: usize) -> u32 {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_SAVE_TRAINING_DAT)(this, save)
+pub(crate) unsafe extern "thiscall" fn compare_save_training_dat(this: u32, save: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_SAVE_TRAINING_DAT as u32)(this, save)
 }
 
 /// Destroys the training manager: frees the player entries and the position training items, and destroys the 167
@@ -1277,7 +1277,7 @@ pub(crate) unsafe extern "thiscall" fn compare_save_training_dat(this: usize, sa
 /// `TRAINING_MANAGER::~TRAINING_MANAGER()`: `PLAYER_ENTRIES` and `POSITION_TRAINING_ITEMS`, when present, freed
 /// (`exe::crt_free`) and cleared; then `exe::crt_vector_destructor_iterator(this, 0x9b, 0xa7, ~TRAINING_SCHEDULE)`.
 /// Original: `TRAINING_MANAGER::~TRAINING_MANAGER` (0x8b1070, training_manager.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn destroy_training_manager(this: usize) {
+pub(crate) unsafe extern "thiscall" fn destroy_training_manager(this: u32) {
     use training_manager_fields as tm;
     for at in [tm::PLAYER_ENTRIES, tm::POSITION_TRAINING_ITEMS] {
         let p = read_usize(this + at);
@@ -1290,12 +1290,12 @@ pub(crate) unsafe extern "thiscall" fn destroy_training_manager(this: usize) {
 }
 
 /// Comparer for `destroy_training_manager`: only the original (it frees memory).
-pub(crate) unsafe extern "thiscall" fn compare_destroy_training_manager(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DESTROY_TRAINING_MANAGER)(this)
+pub(crate) unsafe extern "thiscall" fn compare_destroy_training_manager(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DESTROY_TRAINING_MANAGER as u32)(this)
 }
 
 /// One block of training.dat: its address, record size, record count and the error box line of a short read/write.
-pub(crate) unsafe fn training_dat_blocks(this: usize) -> [(usize, u32, u32, u32, u32); 4] {
+pub(crate) unsafe fn training_dat_blocks(this: u32) -> [(u32, u32, u32, u32, u32); 4] {
     use training_manager_fields as tm;
     let players = read_u32(G_PLAYER_DATA_COUNT);
     [
@@ -1307,13 +1307,13 @@ pub(crate) unsafe fn training_dat_blocks(this: usize) -> [(usize, u32, u32, u32,
 }
 
 /// `TRAINING_SCHEDULE::~TRAINING_SCHEDULE` (thiscall), the vector destructor's element destructor.
-pub(crate) const FN_TRAINING_SCHEDULE_DESTROY: usize = 0x5a53c0;
+pub(crate) const FN_TRAINING_SCHEDULE_DESTROY: u32 = 0x5a53c0;
 
 /// "training.dat", the saved game's item.
-pub(crate) const TRAINING_DAT: usize = 0xa8ccc0;
+pub(crate) const TRAINING_DAT: u32 = 0xa8ccc0;
 
 /// "...\training_manager.cpp", for the error box.
-pub(crate) const TRAINING_MANAGER_CPP: usize = 0xa8ccd0;
+pub(crate) const TRAINING_MANAGER_CPP: u32 = 0xa8ccd0;
 
 /// Builds the training manager: its 167 schedules, the CD check, and either the saved training.dat or a new game's
 /// training (player entries, empty coach assignments, default schedules).
@@ -1325,7 +1325,7 @@ pub(crate) const TRAINING_MANAGER_CPP: usize = 0xa8ccd0;
 /// `COACH_ASSIGNMENTS` emptied (coach id -1, the dword at +4 and the byte at +8 cleared), `set_default_schedules` and
 /// `WEEK_COUNTER` 0. Returns `this`.
 /// Original: `TRAINING_MANAGER::TRAINING_MANAGER` (0x8b0ec0, training_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn construct_training_manager(this: usize, path: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_training_manager(this: u32, path: u32) -> u32 {
     use training_manager_fields as tm;
     exe::crt_vector_constructor_iterator(this, 0x9b, 0xa7, FN_TRAINING_SCHEDULE_TRAINING_SCHEDULE, FN_TRAINING_SCHEDULE_DESTRUCTOR);
     wait_for_game_cd(0x8b0f34, 0x8b0f76);
@@ -1333,16 +1333,16 @@ pub(crate) unsafe extern "thiscall" fn construct_training_manager(this: usize, p
     write_u32(this + tm::POSITION_TRAINING_COUNT, 0);
     write_u32(this + training_manager_fields::POSITION_TRAINING_CAPACITY, 0); // unnamed dword after the position training count
     if path != 0 {
-        let load: unsafe extern "thiscall" fn(usize, usize) -> u32 = core::mem::transmute(FN_TRAINING_MANAGER_LOAD_TRAINING_DAT);
+        let load: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(FN_TRAINING_MANAGER_LOAD_TRAINING_DAT as usize);
         if load(this, path) != 0 {
             return this;
         }
     }
     covered!("sx21b_4 new game training");
-    let init: unsafe extern "thiscall" fn(usize) = core::mem::transmute(FN_TRAINING_MANAGER_INIT_PLAYER_ENTRIES);
+    let init: unsafe extern "thiscall" fn(u32) = core::mem::transmute(FN_TRAINING_MANAGER_INIT_PLAYER_ENTRIES as usize);
     init(this);
     training_manager_clear_coach_slots(this + tm::COACH_ASSIGNMENTS);
-    let defaults: unsafe extern "thiscall" fn(usize) = core::mem::transmute(FN_TRAINING_MANAGER_SET_DEFAULT_SCHEDULES);
+    let defaults: unsafe extern "thiscall" fn(u32) = core::mem::transmute(FN_TRAINING_MANAGER_SET_DEFAULT_SCHEDULES as usize);
     defaults(this);
     write_u16(this + tm::WEEK_COUNTER, 0);
     this
@@ -1350,13 +1350,13 @@ pub(crate) unsafe extern "thiscall" fn construct_training_manager(this: usize, p
 
 /// Comparer for `construct_training_manager`: it allocates (the player entries) and loads files, so only the original
 /// runs; in a new game (no `path`) the plan is checked: the coach slots, the week counter and the cleared dwords.
-pub(crate) unsafe extern "thiscall" fn compare_construct_training_manager(this: usize, path: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn compare_construct_training_manager(this: u32, path: u32) -> u32 {
     use training_manager_fields as tm;
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_CONSTRUCT_TRAINING_MANAGER)(this, path);
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_CONSTRUCT_TRAINING_MANAGER as u32)(this, path);
     if path == 0 {
         let size = 0x60 * 9;
         let mut plan = vec![0u8; size];
-        training_manager_clear_coach_slots(plan.as_mut_ptr() as usize);
+        training_manager_clear_coach_slots(plan.as_mut_ptr() as u32);
         let game = core::slice::from_raw_parts((this + tm::COACH_ASSIGNMENTS) as *const u8, size);
         let rest = read_u32(this + tm::POSITION_TRAINING_ITEMS) == 0 && read_u32(this + tm::POSITION_TRAINING_COUNT) == 0 && read_u32(this + training_manager_fields::POSITION_TRAINING_CAPACITY) == 0 && read_u16(this + tm::WEEK_COUNTER) == 0;
         SCOREBOARD.record(game == &plan[..] && rest, || format!("construct_training_manager: coach slots original {:02x?} plan {:02x?}, cleared fields {}", &game[..18], &plan[..18], rest));
@@ -1370,8 +1370,8 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_training_manager(this: 
 /// word at +0x16 cleared; the dword at +0x97 0; the header magic at +0x29 0x200cb, the version byte at +0x2d 1 and the
 /// dword at +0x93 1. Returns `this`.
 /// Original: `TRAINING_SCHEDULE::TRAINING_SCHEDULE` (0x8b4e10, training_manager.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn construct_training_schedule(this: usize) -> usize {
-    let header: unsafe extern "thiscall" fn(usize) -> usize = core::mem::transmute(FN_TRAINING_FILE_HEADER_INIT);
+pub(crate) unsafe extern "thiscall" fn construct_training_schedule(this: u32) -> u32 {
+    let header: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(FN_TRAINING_FILE_HEADER_INIT as usize);
     header(this + training_schedule::SQUAD_VIEW);
     write_u8(this + training_schedule::FILE_NAME, 0);
     write_u16(this + training_schedule::POSITION_TRAINING_FLAGS, 0);
@@ -1383,15 +1383,15 @@ pub(crate) unsafe extern "thiscall" fn construct_training_schedule(this: usize) 
 }
 
 /// Comparer for `construct_training_schedule`: the 0x9b-byte record side by side.
-pub(crate) unsafe extern "thiscall" fn compare_construct_training_schedule(this: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> usize>(IDX_CONSTRUCT_TRAINING_SCHEDULE);
-    let (r, c, equal, mo, mr) = crate::comparison::side_by_side(&[(this, 0x9busize)], || o(this), || construct_training_schedule(this));
+pub(crate) unsafe extern "thiscall" fn compare_construct_training_schedule(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_CONSTRUCT_TRAINING_SCHEDULE as u32);
+    let (r, c, equal, mo, mr) = crate::comparison::side_by_side(&[(this as usize as u32, 0x9bu32)], || o(this), || construct_training_schedule(this));
     SCOREBOARD.record(equal && r == c, || format!("construct_training_schedule({:#x}): differences in {:?}", this, first_differences(&mo, &mr)));
     r
 }
 
 /// The 0x60 nine-byte coach slots of `COACH_ASSIGNMENTS` (at `slots`) emptied: coach id -1, the dword at +4 and the byte at +8 0.
-pub(crate) unsafe fn training_manager_clear_coach_slots(slots: usize) {
+pub(crate) unsafe fn training_manager_clear_coach_slots(slots: u32) {
     for k in 0..0x60 {
         let slot = slots + k * 9;
         write_i32(slot, -1); // sx21b_4: no coach
@@ -1401,20 +1401,20 @@ pub(crate) unsafe fn training_manager_clear_coach_slots(slots: usize) {
 }
 
 /// `TRAINING_MANAGER::load_training_dat` (thiscall(path), ret 4; item sx21b_6).
-pub(crate) const FN_TRAINING_MANAGER_LOAD_TRAINING_DAT: usize = 0x8b10d0;
+pub(crate) const FN_TRAINING_MANAGER_LOAD_TRAINING_DAT: u32 = 0x8b10d0;
 
 /// `TRAINING_MANAGER::init_player_entries` (thiscall, Rust).
-pub(crate) const FN_TRAINING_MANAGER_INIT_PLAYER_ENTRIES: usize = 0x8b3c50;
+pub(crate) const FN_TRAINING_MANAGER_INIT_PLAYER_ENTRIES: u32 = 0x8b3c50;
 
 /// `TRAINING_MANAGER::set_default_schedules` (thiscall, Rust).
-pub(crate) const FN_TRAINING_MANAGER_SET_DEFAULT_SCHEDULES: usize = 0x8b3d40;
+pub(crate) const FN_TRAINING_MANAGER_SET_DEFAULT_SCHEDULES: u32 = 0x8b3d40;
 
 /// `TRAINING_SCHEDULE::~TRAINING_SCHEDULE` (thiscall), the vector destructor's element destructor.
-pub(crate) const FN_TRAINING_SCHEDULE_DESTRUCTOR: usize = 0x5a53c0;
+pub(crate) const FN_TRAINING_SCHEDULE_DESTRUCTOR: u32 = 0x5a53c0;
 
 /// The schedule file header's initializer (thiscall, at schedule +0x18): magic word 0x1011, byte 0xff, two zero
 /// dwords and 0x21.
-pub(crate) const FN_TRAINING_FILE_HEADER_INIT: usize = 0x8bba10;
+pub(crate) const FN_TRAINING_FILE_HEADER_INIT: u32 = 0x8bba10;
 
 /// Moves a player to another schedule slot, then refreshes his training load and position training and drops the
 /// position training items that no longer train.
@@ -1426,7 +1426,7 @@ pub(crate) const FN_TRAINING_FILE_HEADER_INIT: usize = 0x8bba10;
 /// replaced by the last item and the count drops (the moved item is not looked at again); when the count changed the
 /// items are sorted again (`qsort` by staff id).
 /// Original: `TRAINING_MANAGER::set_player_schedule` (0x8b2250, training_manager.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn set_player_schedule(this: usize, player: usize, slot: u8) {
+pub(crate) unsafe extern "thiscall" fn set_player_schedule(this: u32, player: u32, slot: u8) {
     use training_manager_fields as tm;
     let p = Staff(player);
     if player == 0 || p.player().addr() == 0 {
@@ -1441,15 +1441,15 @@ pub(crate) unsafe extern "thiscall" fn set_player_schedule(this: usize, player: 
     }
     let load = exe::training_schedule_get_training_load(exe::training_manager_get_player_schedule(this, player));
     exe::injury_set_training_load(read_usize(G_INJURY), player, load as u32);
-    let update: unsafe extern "thiscall" fn(usize, usize) = core::mem::transmute(FN_UPDATE_POSITION_TRAINING);
+    let update: unsafe extern "thiscall" fn(u32, u32) = core::mem::transmute(FN_UPDATE_POSITION_TRAINING as usize);
     update(this, player);
     let start = read_i32(this + tm::POSITION_TRAINING_COUNT);
     let mut i = 0i32;
     while i < read_i32(this + tm::POSITION_TRAINING_COUNT) {
         let items = read_usize(this + tm::POSITION_TRAINING_ITEMS);
-        let item = items + i as usize * 8;
+        let item = items + i as u32 * 8;
         if read_u8(item + 7) == 0 { // sx21b_7: an item that no longer trains
-            let last = items + (read_i32(this + tm::POSITION_TRAINING_COUNT) as usize).wrapping_sub(1) * 8;
+            let last = items + (read_i32(this + tm::POSITION_TRAINING_COUNT) as u32).wrapping_sub(1) * 8;
             write_u32(item, read_u32(last));
             write_u32(item + 4, read_u32(last + 4));
             write_i32(this + tm::POSITION_TRAINING_COUNT, read_i32(this + tm::POSITION_TRAINING_COUNT) - 1);
@@ -1464,8 +1464,8 @@ pub(crate) unsafe extern "thiscall" fn set_player_schedule(this: usize, player: 
 
 /// Comparer for `set_player_schedule`: it catches the player's training up and changes the items, so only the
 /// original runs; then the player's entry must hold the slot.
-pub(crate) unsafe extern "thiscall" fn compare_set_player_schedule(this: usize, player: usize, slot: u8) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, u8)>(IDX_SET_PLAYER_SCHEDULE)(this, player, slot);
+pub(crate) unsafe extern "thiscall" fn compare_set_player_schedule(this: u32, player: u32, slot: u8) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u8)>(IDX_SET_PLAYER_SCHEDULE as u32)(this, player, slot);
     if player != 0 && Staff(player).player().addr() != 0 {
         let now = read_u8(training_entry(this, Staff(player)));
         SCOREBOARD.record(now == slot, || format!("set_player_schedule (training screen): player {:#x} slot {} but the entry holds {}", player, slot, now));
@@ -1478,7 +1478,7 @@ pub(crate) unsafe extern "thiscall" fn compare_set_player_schedule(this: usize, 
 /// `TRAINING_MANAGER::set_coach_assignments(manager, table)`: the manager's table (`get_coach_assignments`); none: the
 /// box (line 0x31a). The 54 bytes copied in, then `update_coach_assignments(manager's club job, manager)`.
 /// Original: `TRAINING_MANAGER::set_coach_assignments` (0x8b23b0, training_manager.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn set_coach_assignments(this: usize, manager: usize, table: usize) {
+pub(crate) unsafe extern "thiscall" fn set_coach_assignments(this: u32, manager: u32, table: u32) {
     let slot = exe::training_manager_get_coach_assignments(this, manager);
     if slot == 0 {
         show_error_at(TRAINING_MANAGER_FILE, 0x31a);
@@ -1491,8 +1491,8 @@ pub(crate) unsafe extern "thiscall" fn set_coach_assignments(this: usize, manage
 
 /// Comparer for `set_coach_assignments`: it refreshes the table against the coaches (other routines), so only the
 /// original runs.
-pub(crate) unsafe extern "thiscall" fn compare_set_coach_assignments(this: usize, manager: usize, table: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_SET_COACH_ASSIGNMENTS)(this, manager, table)
+pub(crate) unsafe extern "thiscall" fn compare_set_coach_assignments(this: u32, manager: u32, table: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_SET_COACH_ASSIGNMENTS as u32)(this, manager, table)
 }
 
 /// Fills a 50-entry list (5 bytes each: the person, his schedule slot) with the club's squad players, including those
@@ -1504,16 +1504,16 @@ pub(crate) unsafe extern "thiscall" fn compare_set_coach_assignments(this: usize
 /// pointer and his entry's slot; one without a player sheet shows the box (line 0x5df); every other entry gets a null
 /// person (its slot byte left as it was).
 /// Original: `TRAINING_MANAGER::collect_squad_schedules` (0x8b3410, training_manager.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn collect_squad_schedules(this: usize, club: usize, out: usize) {
+pub(crate) unsafe extern "thiscall" fn collect_squad_schedules(this: u32, club: u32, out: u32) {
     if club == 0 {
         show_error_at(TRAINING_MANAGER_FILE, 0x5c9);
         return;
     }
     let b_team = exe::club_get_linked_b_team(club, core::ptr::null_mut(), 1);
-    let mut squad = [0usize; 50];
+    let mut squad = [0u32; 50];
     exe::database_collect_club_squad(club, squad.as_mut_ptr(), 0);
     for (k, &s) in squad.iter().enumerate() {
-        let e = out + k * 5;
+        let e = out + ((k * 5) as u32);
         write_u32(e, 0);
         if s == 0 || read_i32(s) >= read_i32(G_STAFF_COUNT) {
             continue;
@@ -1533,12 +1533,12 @@ pub(crate) unsafe extern "thiscall" fn collect_squad_schedules(this: usize, club
 }
 
 /// Comparer for `collect_squad_schedules`: the 250-byte list side by side.
-pub(crate) unsafe extern "thiscall" fn compare_collect_squad_schedules(this: usize, club: usize, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_COLLECT_SQUAD_SCHEDULES);
+pub(crate) unsafe extern "thiscall" fn compare_collect_squad_schedules(this: u32, club: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_COLLECT_SQUAD_SCHEDULES as u32);
     if club == 0 {
         return o(this, club, out);
     }
-    let (_, _, equal, mo, mr) = crate::comparison::side_by_side(&[(out, 250usize)], || o(this, club, out), || collect_squad_schedules(this, club, out));
+    let (_, _, equal, mo, mr) = crate::comparison::side_by_side(&[(out as usize as u32, 250u32)], || o(this, club, out), || collect_squad_schedules(this, club, out));
     SCOREBOARD.record(equal, || format!("collect_squad_schedules (training screen): club {:#x}, differences in {:?}", club, first_differences(&mo, &mr)));
 }
 
@@ -1547,7 +1547,7 @@ pub(crate) unsafe extern "thiscall" fn compare_collect_squad_schedules(this: usi
 /// `TRAINING_MANAGER::get_coach_assignments_copy(manager, out)`: the manager's table (`get_coach_assignments`) copied
 /// to `out`; none: the box (line 0x604).
 /// Original: `TRAINING_MANAGER::get_coach_assignments_copy` (0x8b35a0, training_manager.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn get_coach_assignments_copy(this: usize, manager: usize, out: usize) {
+pub(crate) unsafe extern "thiscall" fn get_coach_assignments_copy(this: u32, manager: u32, out: u32) {
     let slot = exe::training_manager_get_coach_assignments(this, manager);
     if slot == 0 {
         show_error_at(TRAINING_MANAGER_FILE, 0x604);
@@ -1558,13 +1558,13 @@ pub(crate) unsafe extern "thiscall" fn get_coach_assignments_copy(this: usize, m
 }
 
 /// Comparer for `get_coach_assignments_copy`: the 54 bytes side by side.
-pub(crate) unsafe extern "thiscall" fn compare_get_coach_assignments_copy(this: usize, manager: usize, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_GET_COACH_ASSIGNMENTS_COPY);
+pub(crate) unsafe extern "thiscall" fn compare_get_coach_assignments_copy(this: u32, manager: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_GET_COACH_ASSIGNMENTS_COPY as u32);
     let human = manager != 0 && (0..0x10).contains(&read_i32(G_STAFF_COUNT).wrapping_sub(read_i32(manager)).wrapping_sub(1));
     if !human {
         return o(this, manager, out);
     }
-    let (_, _, equal, mo, mr) = crate::comparison::side_by_side(&[(out, 0x36usize)], || o(this, manager, out), || get_coach_assignments_copy(this, manager, out));
+    let (_, _, equal, mo, mr) = crate::comparison::side_by_side(&[(out as usize as u32, 0x36u32)], || o(this, manager, out), || get_coach_assignments_copy(this, manager, out));
     SCOREBOARD.record(equal, || format!("get_coach_assignments_copy (training screen): manager {:#x}, differences in {:?}", manager, first_differences(&mo, &mr)));
 }
 
@@ -1574,8 +1574,8 @@ pub(crate) unsafe extern "thiscall" fn compare_get_coach_assignments_copy(this: 
 /// training word (+0x16 of `get_player_schedule`); one pass for the position bits (0x207f, 0x2000 alone adds
 /// nothing) and one for the side bits (0x4a80, 0x4000 alone adds nothing), as in `update_position_training_pass`.
 /// Original: `TRAINING_MANAGER::update_position_training` (0x8b42d0, training_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn update_position_training(this: usize, player: usize) {
-    let mut first = 0usize;
+pub(crate) unsafe extern "thiscall" fn update_position_training(this: u32, player: u32) {
+    let mut first = 0u32;
     let count = exe::training_manager_find_position_training(this, player, &mut first);
     let schedule = exe::training_manager_get_player_schedule(this, player);
     update_position_training_pass(this, Staff(player), first, count, read_u16(schedule + training_schedule::POSITION_TRAINING_FLAGS) & 0x207f, 0x207f, 0x2000);
@@ -1584,8 +1584,8 @@ pub(crate) unsafe extern "thiscall" fn update_position_training(this: usize, pla
 
 /// Comparer for `update_position_training`: it adds and rates items (other routines, reallocations), so only the
 /// original runs.
-pub(crate) unsafe extern "thiscall" fn compare_update_position_training(this: usize, player: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_UPDATE_POSITION_TRAINING)(this, player)
+pub(crate) unsafe extern "thiscall" fn compare_update_position_training(this: u32, player: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_UPDATE_POSITION_TRAINING as u32)(this, player)
 }
 
 /// The learning rate byte (+7) of a position training item: how fast the player learns the position (`start`) or
@@ -1600,8 +1600,8 @@ pub(crate) unsafe extern "thiscall" fn compare_update_position_training(this: us
 /// total (a word) above 150, 120, 90, 60, 40 and 20 gives 5, 7, 10, 20, 30 and 40, else 80 when starting; -80, -40,
 /// -30, -20, -10 and -7, else -5 when stopping.
 /// Original: `TRAINING_MANAGER::set_position_training_rate` (0x8b4450, training_manager.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn set_position_training_rate(this: usize, item: usize, start: u32) {
-    let person = staff_at(read_i32(item) as isize);
+pub(crate) unsafe extern "thiscall" fn set_position_training_rate(this: u32, item: u32, start: u32) {
+    let person = staff_at(read_i32(item) as i32);
     let sheet = person.player();
     if sheet.addr() == 0 {
         show_error_at(TRAINING_MANAGER_FILE, 0x80a);
@@ -1640,9 +1640,9 @@ pub(crate) unsafe extern "thiscall" fn set_position_training_rate(this: usize, i
 }
 
 /// Comparer for `set_position_training_rate`: the item's 8 bytes side by side.
-pub(crate) unsafe extern "thiscall" fn compare_set_position_training_rate(this: usize, item: usize, start: u32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32)>(IDX_SET_POSITION_TRAINING_RATE);
-    let (_, _, equal, mo, mr) = crate::comparison::side_by_side(&[(item, 8usize)], || o(this, item, start), || set_position_training_rate(this, item, start));
+pub(crate) unsafe extern "thiscall" fn compare_set_position_training_rate(this: u32, item: u32, start: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_SET_POSITION_TRAINING_RATE as u32);
+    let (_, _, equal, mo, mr) = crate::comparison::side_by_side(&[(item as usize as u32, 8u32)], || o(this, item, start), || set_position_training_rate(this, item, start));
     SCOREBOARD.record(equal, || format!("set_position_training_rate (training screen): start {}, original {:x?} rust {:x?}", start, mo, mr));
 }
 
@@ -1653,9 +1653,9 @@ pub(crate) unsafe extern "thiscall" fn compare_set_position_training_rate(this: 
 /// +0x6529) grows by 10 (`malloc` or `realloc`; none: the box, line 0x973). The item is appended, the list sorted
 /// (`qsort` by staff id) and bit 0x10 of the player's entry byte +5 set.
 /// Original: `TRAINING_MANAGER::add_position_training` (0x8b49b0, training_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn add_position_training(this: usize, item: usize) {
+pub(crate) unsafe extern "thiscall" fn add_position_training(this: u32, item: u32) {
     use training_manager_fields as tm;
-    let person = staff_at(read_i32(item) as isize);
+    let person = staff_at(read_i32(item) as i32);
     if read_u16(item + 4) & exe::formation_get_position_mask(person.player()) != 0 {
         return;
     }
@@ -1671,31 +1671,31 @@ pub(crate) unsafe extern "thiscall" fn add_position_training(this: usize, item: 
         }
     }
     covered!("sx21b_7 position training added");
-    let count = read_u32(this + tm::POSITION_TRAINING_COUNT) as usize;
+    let count = read_u32(this + tm::POSITION_TRAINING_COUNT) as u32;
     let items = read_usize(this + tm::POSITION_TRAINING_ITEMS);
     write_u32(items + count * 8, read_u32(item));
     write_u32(items + count * 8 + 4, read_u32(item + 4));
     write_u32(this + tm::POSITION_TRAINING_COUNT, count as u32 + 1);
     exe::crt_qsort(items, count as u32 + 1, 8, FN_COMPARE_TRAINING_ENTRIES);
-    let entry = training_entry(this, staff_at(read_i32(item) as isize));
+    let entry = training_entry(this, staff_at(read_i32(item) as i32));
     write_u8(entry + 5, read_u8(entry + 5) | 0x10);
 }
 
 /// Comparer for `add_position_training`: it grows the list (reallocation), so only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_add_position_training(this: usize, item: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_ADD_POSITION_TRAINING)(this, item)
+pub(crate) unsafe extern "thiscall" fn compare_add_position_training(this: u32, item: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_ADD_POSITION_TRAINING as u32)(this, item)
 }
 
 /// Compares two position training items (or entries keyed alike) by the staff id in their first dword, for `qsort`
 /// and `bsearch`: the difference of the two ids.
 /// Original: `training_compare_entries_by_staff_id` (0x8b4e00, training_manager.cpp, cdecl).
-pub(crate) unsafe extern "C" fn training_compare_entries_by_staff_id(a: usize, b: usize) -> i32 {
+pub(crate) unsafe extern "C" fn training_compare_entries_by_staff_id(a: u32, b: u32) -> i32 {
     read_i32(a).wrapping_sub(read_i32(b)) // sx21b_7: by staff id
 }
 
 /// Comparer for `training_compare_entries_by_staff_id`: the value.
-pub(crate) unsafe extern "C" fn compare_training_compare_entries_by_staff_id(a: usize, b: usize) -> i32 {
-    let r = original_fn::<unsafe extern "C" fn(usize, usize) -> i32>(IDX_TRAINING_COMPARE_ENTRIES_BY_STAFF_ID)(a, b);
+pub(crate) unsafe extern "C" fn compare_training_compare_entries_by_staff_id(a: u32, b: u32) -> i32 {
+    let r = original_fn::<unsafe extern "C" fn(u32, u32) -> i32>(IDX_TRAINING_COMPARE_ENTRIES_BY_STAFF_ID as u32)(a, b);
     let c = training_compare_entries_by_staff_id(a, b);
     SCOREBOARD.record(r == c, || format!("training_compare_entries_by_staff_id original={} rust={}", r, c));
     r
@@ -1706,33 +1706,33 @@ pub(crate) unsafe extern "C" fn compare_training_compare_entries_by_staff_id(a: 
 /// `TRAINING_SCHEDULE::set_category_level(category, level)`: the byte at +4 + category (signed) takes the level; the
 /// dword at +0x93 (saved to a file) becomes 0.
 /// Original: `TRAINING_SCHEDULE::set_category_level` (0x8b4f30, training_manager.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn set_category_level(this: usize, category: i8, level: u8) {
+pub(crate) unsafe extern "thiscall" fn set_category_level(this: u32, category: i8, level: u8) {
     covered!("sx21b_7 category level set");
-    write_u8((this as isize + 4 + category as isize) as usize, level);
+    write_u8((this as i32 + 4 + category as i32) as u32, level);
     write_u32(this + training_schedule::SAVED, 0); // sx21b_7: no longer as saved
 }
 
 /// Comparer for `set_category_level`: the 0x9b-byte schedule side by side.
-pub(crate) unsafe extern "thiscall" fn compare_set_category_level(this: usize, category: i8, level: u8) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, i8, u8)>(IDX_SET_CATEGORY_LEVEL);
-    let (_, _, equal, mo, mr) = crate::comparison::side_by_side(&[(this, 0x9busize)], || o(this, category, level), || set_category_level(this, category, level));
+pub(crate) unsafe extern "thiscall" fn compare_set_category_level(this: u32, category: i8, level: u8) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, i8, u8)>(IDX_SET_CATEGORY_LEVEL as u32);
+    let (_, _, equal, mo, mr) = crate::comparison::side_by_side(&[(this as usize as u32, 0x9bu32)], || o(this, category, level), || set_category_level(this, category, level));
     SCOREBOARD.record(equal, || format!("set_category_level (training screen): category {}, level {}, differences in {:?}", category, level, first_differences(&mo, &mr)));
 }
 
 /// A player's training entry (6 bytes, by his player sheet id) in `PLAYER_ENTRIES`: +0 the schedule slot, +5 flags.
-pub(crate) unsafe fn training_entry(this: usize, p: Staff) -> usize {
-    read_usize(this + training_manager_fields::PLAYER_ENTRIES).wrapping_add((read_i32(p.player().addr()) as usize).wrapping_mul(6))
+pub(crate) unsafe fn training_entry(this: u32, p: Staff) -> u32 {
+    read_usize(this + training_manager_fields::PLAYER_ENTRIES).wrapping_add((read_i32(p.player().addr()) as u32).wrapping_mul(6))
 }
 
 /// One pass of `update_position_training` over the player's items for the bits `mask` of his schedule's training word:
 /// the item of exactly those bits restarts when stopped (rate below 0); any other item with some of those bits stops
 /// when training (rate above 0); with none matching and bits other than `alone`, a new item (rate set as started) is
 /// added.
-pub(crate) unsafe fn update_position_training_pass(this: usize, player: Staff, first: usize, count: i32, wanted: u16, mask: u16, alone: u16) {
-    let rate: unsafe extern "thiscall" fn(usize, usize, u32) = core::mem::transmute(FN_SET_POSITION_TRAINING_RATE);
-    let add: unsafe extern "thiscall" fn(usize, usize) = core::mem::transmute(FN_ADD_POSITION_TRAINING);
+pub(crate) unsafe fn update_position_training_pass(this: u32, player: Staff, first: u32, count: i32, wanted: u16, mask: u16, alone: u16) {
+    let rate: unsafe extern "thiscall" fn(u32, u32, u32) = core::mem::transmute(FN_SET_POSITION_TRAINING_RATE as usize);
+    let add: unsafe extern "thiscall" fn(u32, u32) = core::mem::transmute(FN_ADD_POSITION_TRAINING as usize);
     let mut found = false;
-    for k in 0..count.max(0) as usize {
+    for k in 0..count.max(0) as u32 {
         let item = first + k * 8;
         let m = read_u16(item + 4);
         if m == wanted {
@@ -1751,22 +1751,22 @@ pub(crate) unsafe fn update_position_training_pass(this: usize, player: Staff, f
         item[..4].copy_from_slice(&read_u32(player.addr()).to_le_bytes());
         item[4..6].copy_from_slice(&wanted.to_le_bytes());
         item[6] = 1;
-        rate(this, item.as_mut_ptr() as usize, 1);
-        add(this, item.as_mut_ptr() as usize);
+        rate(this, item.as_mut_ptr() as u32, 1);
+        add(this, item.as_mut_ptr() as u32);
     }
 }
 
 /// "...\training_manager.cpp", for the error box.
-pub(crate) const TRAINING_MANAGER_FILE: usize = 0xa8ccd0;
+pub(crate) const TRAINING_MANAGER_FILE: u32 = 0xa8ccd0;
 
 /// `TRAINING_MANAGER::update_position_training` (thiscall(player), ret 4; this item).
-pub(crate) const FN_UPDATE_POSITION_TRAINING: usize = 0x8b42d0;
+pub(crate) const FN_UPDATE_POSITION_TRAINING: u32 = 0x8b42d0;
 
 /// `TRAINING_MANAGER::set_position_training_rate` (thiscall(item, start), ret 8; this item).
-pub(crate) const FN_SET_POSITION_TRAINING_RATE: usize = 0x8b4450;
+pub(crate) const FN_SET_POSITION_TRAINING_RATE: u32 = 0x8b4450;
 
 /// `TRAINING_MANAGER::add_position_training` (thiscall(item), ret 4; this item).
-pub(crate) const FN_ADD_POSITION_TRAINING: usize = 0x8b49b0;
+pub(crate) const FN_ADD_POSITION_TRAINING: u32 = 0x8b49b0;
 
 /// `training_compare_entries_by_staff_id` (cdecl, for `qsort` and `bsearch`; this item).
-pub(crate) const FN_COMPARE_TRAINING_ENTRIES: usize = 0x8b4e00;
+pub(crate) const FN_COMPARE_TRAINING_ENTRIES: u32 = 0x8b4e00;

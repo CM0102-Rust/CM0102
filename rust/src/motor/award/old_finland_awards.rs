@@ -4,8 +4,8 @@ use super::*;
 /// else the month ratings and `OldFinlandAwards::init_awards(file)`. Returns this. The award manager builds this class
 /// instead of the current Finnish one only with a database whose newer award keys are missing (−1).
 /// Original: `OldFinlandAwards::OldFinlandAwards` (0x79d540, old_finland_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn old_finland_awards_construct(this: usize, file: usize) -> usize {
-    nation_awards_construct(this, &OLD_FINLAND_AWARDS, file, core::mem::transmute(FN_OLD_FINLAND_AWARDS_INIT))
+pub(crate) unsafe extern "thiscall" fn old_finland_awards_construct(this: u32, file: u32) -> u32 {
+    nation_awards_construct(this, &OLD_FINLAND_AWARDS, file, core::mem::transmute(FN_OLD_FINLAND_AWARDS_INIT as usize))
 }
 
 /// Builds the eleven old Finnish awards (`nation_awards_build`, the error box at line 0x75), kind 0, no scope: the
@@ -15,14 +15,14 @@ pub(crate) unsafe extern "thiscall" fn old_finland_awards_construct(this: usize,
 /// and team of the week (team awards, 0/0, span 0, mode 0); the First Division top goalscorer (1200/600), team of the
 /// year and team of the week.
 /// Original: `OldFinlandAwards::init_awards` (0x79d680, old_finland_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn old_finland_awards_init(this: usize, file: usize) {
+pub(crate) unsafe extern "thiscall" fn old_finland_awards_init(this: u32, file: u32) {
     let y = read_u16(G_CURRENT_DATE_YEAR) as u32;
     let n = read_u32(this + nation_awards_fields::NATION_ID);
     let f = file as u32;
-    let k = |key: usize| read_u32(key);
+    let k = |key: u32| read_u32(key);
     let (d1, d2) = (k(KEY_CLUB_COMP_FINNISH_PREMIER_DIVISION), k(KEY_CLUB_COMP_FINNISH_FIRST_DIVISION));
-    let year = |i: u32, key: usize, national: u32, world: u32, comp: u32, option: u32, players: u32| AwardSpec::Year([n, i, k(key), national, world, comp, 0, 0, option, f, players]);
-    let team = |i: u32, key: usize, comp: u32| AwardSpec::Team([n, i, k(key), 0, 0, comp, 0, 0, f, 1]);
+    let year = |i: u32, key: u32, national: u32, world: u32, comp: u32, option: u32, players: u32| AwardSpec::Year([n, i, k(key), national, world, comp, 0, 0, option, f, players]);
+    let team = |i: u32, key: u32, comp: u32| AwardSpec::Team([n, i, k(key), 0, 0, comp, 0, 0, f, 1]);
     let specs = [
         year(0, KEY_STAFF_COMP_FINNISH_PLAYER_OF_THE_YEAR, 3000, 1500, u32::MAX, 0, 1),
         year(1, KEY_STAFF_COMP_FINNISH_YOUNG_PLAYER_OF_THE_YEAR, 1500, 1000, u32::MAX, 0, 1),
@@ -46,7 +46,7 @@ pub(crate) unsafe extern "thiscall" fn old_finland_awards_init(this: usize, file
 /// goalscorer (statistic 2) and team of the season, and the First Division's. Every day, on the nation's season end day
 /// (`is_season_end_day`), the player of the month award moves on (with today's year); then the base daily update.
 /// Original: `OldFinlandAwards::daily_update` (0x79db30, old_finland_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn old_finland_awards_daily_update(this: usize, today: usize) {
+pub(crate) unsafe extern "thiscall" fn old_finland_awards_daily_update(this: u32, today: u32) {
     if awards_day_is(today, 0xf, 0xa) {
         covered!("sx04c_17 old finnish awards day");
         let fin = read_i32(KEY_NATION_FINLAND);
@@ -67,36 +67,36 @@ pub(crate) unsafe extern "thiscall" fn old_finland_awards_daily_update(this: usi
     nation_awards_base_daily_update(this, today);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_old_finland_awards_construct(this: usize, file: usize) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_OLD_FINLAND_AWARDS_CONSTRUCT)(this, file);
+pub(crate) unsafe extern "thiscall" fn compare_old_finland_awards_construct(this: u32, file: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_OLD_FINLAND_AWARDS_CONSTRUCT as u32)(this, file);
     compare_nation_awards_built(r, this, file, &OLD_FINLAND_AWARDS, 11, "old_finland_awards_construct")
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_old_finland_awards_init(this: usize, file: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_OLD_FINLAND_AWARDS_INIT);
+pub(crate) unsafe extern "thiscall" fn compare_old_finland_awards_init(this: u32, file: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_OLD_FINLAND_AWARDS_INIT as u32);
     compare_nation_awards_init(this, || o(this, file), "old_finland_awards_init");
 }
 
 /// Comparer for `old_finland_awards_daily_update`: the awards cannot be given twice; only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_old_finland_awards_daily_update(this: usize, today: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_OLD_FINLAND_AWARDS_DAILY_UPDATE)(this, today)
+pub(crate) unsafe extern "thiscall" fn compare_old_finland_awards_daily_update(this: u32, today: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_OLD_FINLAND_AWARDS_DAILY_UPDATE as u32)(this, today)
 }
 
 /// The old Finnish month: the Premier Division player of the month (award 5) from the nation's month ratings
 /// (`award_month_player`), with no age limit.
 /// Original: `OldFinlandAwards::on_month_change` (0x79dcb0, old_finland_awards.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn old_finland_awards_on_month_change(this: usize) {
+pub(crate) unsafe extern "thiscall" fn old_finland_awards_on_month_change(this: u32) {
     covered!("sx04c_18 old finnish player of the month");
     award_month_player(this, nation_award(this, 5), -1);
 }
 
 /// Comparer for `old_finland_awards_on_month_change`: the award cannot be given twice; only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_old_finland_awards_on_month_change(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_OLD_FINLAND_AWARDS_ON_MONTH_CHANGE)(this)
+pub(crate) unsafe extern "thiscall" fn compare_old_finland_awards_on_month_change(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_OLD_FINLAND_AWARDS_ON_MONTH_CHANGE as u32)(this)
 }
 
 /// `OldFinlandAwards::init_awards(file)` (0x79d680, thiscall, ret 4), through its hook.
-pub(crate) const FN_OLD_FINLAND_AWARDS_INIT: usize = 0x79d680;
+pub(crate) const FN_OLD_FINLAND_AWARDS_INIT: u32 = 0x79d680;
 
 /// The old Finnish awards' class: the vtable 0x96e180, Finland (`KEY_NATION_FINLAND`), nation id 8, type 1, with month
 /// ratings (the error box at line 0x4d when they cannot be built).
@@ -104,18 +104,18 @@ pub(crate) const OLD_FINLAND_AWARDS: NationAwardsClass = NationAwardsClass { vta
     month_ratings: Some((OLD_FINLAND_AWARDS_CPP, 0x4d)) };
 
 /// "E:\dev\CM3\cm3 00-01\cm3\code\award\old_finland_awards.cpp" (the error boxes).
-pub(crate) const OLD_FINLAND_AWARDS_CPP: usize = 0xa6a268;
+pub(crate) const OLD_FINLAND_AWARDS_CPP: u32 = 0xa6a268;
 
 /// Builds the team of the week of a team award of the old Finnish awards: only for the Premier and First Division teams of the week (awards 7 and 10) (`OLD_FINLAND_TEAMS_OF_THE_WEEK`).
 /// Original: `OldFinlandAwards::update_team_of_the_week` (0x79dcd0, old_finland_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn old_finland_awards_team_of_the_week(this: usize, award: usize) {
+pub(crate) unsafe extern "thiscall" fn old_finland_awards_team_of_the_week(this: u32, award: u32) {
     nation_awards_team_of_the_week_of(this, award, &OLD_FINLAND_TEAMS_OF_THE_WEEK);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_old_finland_awards_team_of_the_week(this: usize, award: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_OLD_FINLAND_AWARDS_TEAM_OF_THE_WEEK);
+pub(crate) unsafe extern "thiscall" fn compare_old_finland_awards_team_of_the_week(this: u32, award: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_OLD_FINLAND_AWARDS_TEAM_OF_THE_WEEK as u32);
     compare_team_of_the_week_of(this, award, &OLD_FINLAND_TEAMS_OF_THE_WEEK, || o(this, award), "old_finland_awards_team_of_the_week");
 }
 
 /// The team awards of the old Finnish awards: the Premier and First Division teams of the week (awards 7 and 10).
-pub(crate) const OLD_FINLAND_TEAMS_OF_THE_WEEK: [usize; 2] = [7, 10];
+pub(crate) const OLD_FINLAND_TEAMS_OF_THE_WEEK: [u32; 2] = [7, 10];

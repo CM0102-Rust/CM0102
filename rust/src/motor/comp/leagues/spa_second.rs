@@ -12,7 +12,7 @@ pub(crate) type SpaSecondScheduleRound = (i8, i8, i8, i8, i8, &'static [(i8, i8,
 /// For each round: the date (`0x68a160`: push 0; push year; push code; push week; push years; push month; push day;
 /// push i; push t; add esp -> cdecl: value 0) and the slots (`0x68a1c0`: push 0; push c; push b; push a; push j; push
 /// i; push t; add esp -> cdecl, value 0).
-pub(crate) unsafe fn spa_second_set_league_rounds(t: usize, year: u32, first: i32, table: &[SpaSecondScheduleRound]) {
+pub(crate) unsafe fn spa_second_set_league_rounds(t: u32, year: u32, first: i32, table: &[SpaSecondScheduleRound]) {
     for (k, &(day, mes, anos, semana, code, faixas)) in table.iter().enumerate() {
         let i = first + k as i32;
         exe::league_round_set_date(t, i, day as i32, mes as i32, anos as i32, semana as i32, code as i32, year, 0);
@@ -31,7 +31,7 @@ pub(crate) unsafe fn spa_second_set_league_rounds(t: usize, year: u32, first: i3
 /// eighth); then the closing rounds.
 pub(crate) struct SpaSecondChristmasSchedule {
     pub(crate) comeco: &'static [SpaSecondScheduleRound],
-    pub(crate) reference: usize,
+    pub(crate) reference: u32,
     pub(crate) adjust: i32,
     pub(crate) cases: [&'static [SpaSecondScheduleRound]; 8],
     pub(crate) end: &'static [SpaSecondScheduleRound],
@@ -40,7 +40,7 @@ pub(crate) struct SpaSecondChristmasSchedule {
 
 /// Writes the opening rounds, then picks the middle block by how many days a reference round falls after 1 December
 /// (error box if out of range), then the closing rounds [inference: Christmas break placement].
-pub(crate) unsafe fn set_rounds_with_christmas(t: usize, year: u32, n: &SpaSecondChristmasSchedule, file: usize) {
+pub(crate) unsafe fn set_rounds_with_christmas(t: u32, year: u32, n: &SpaSecondChristmasSchedule, file: u32) {
     spa_second_set_league_rounds(t, year, 0, n.comeco);
     let mut d = [0u16; 4];
     exe::date_date_549f70(&mut d, 1, 0xb, year, 0xffff_ffff);
@@ -50,9 +50,9 @@ pub(crate) unsafe fn set_rounds_with_christmas(t: usize, year: u32, n: &SpaSecon
         show_error_at(file, n.row);
         7
     } else {
-        k as usize
+        k as u32
     };
-    let middle = n.cases[case];
+    let middle = n.cases[case as usize];
     spa_second_set_league_rounds(t, year, n.comeco.len() as i32, middle);
     spa_second_set_league_rounds(t, year, (n.comeco.len() + middle.len()) as i32, n.end);
 }
@@ -198,7 +198,7 @@ pub(crate) const SEGUNDA_EVEN_CHRISTMAS_SCHEDULE: SpaSecondChristmasSchedule = S
 /// 22 August to 4 June, with one TV slot; in even years, from 30 August to 6 June, with three TV slots and one
 /// fixed-date Christmas round chosen by the day the mid-December round falls on
 /// Original: `SpaSecond::create_schedule` (0x853c90, spa_second.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn spa_second_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn spa_second_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
     let this = League(this);
     match stage as u8 {
         0xff => {
@@ -227,7 +227,7 @@ pub(crate) unsafe extern "thiscall" fn spa_second_create_schedule(this: usize, s
 
 /// the Spanish Segunda: discipline rule 0x1a (the Spanish one), only the league
 /// Original: `SpaSecond::SpaSecond` (0x8539a0, spa_second.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_spa_second(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_spa_second(this: u32, year: u32, record: u32) -> u32 {
     construct_division_league(League(this), year, record, &SPANISH_SEGUNDA)
 }
 
@@ -238,7 +238,7 @@ pub(crate) unsafe extern "thiscall" fn construct_spa_second(this: usize, year: u
 /// divisions loaded (bit 4 of the nation's +0x11c [inference]), otherwise −1; +0x52 = 2. B teams cannot go up (marked
 /// by the table, `spa_second_create_table`).
 /// Original: `SpaSecond::set_up_rules` (0x855cc0, spa_second.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn spa_second_set_up_rules(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn spa_second_set_up_rules(this: u32) -> u32 {
     covered!("cqk_4 segunda rules");
     spa_first_apply_league_rules(League(this), &segunda_rules(this))
 }
@@ -253,7 +253,7 @@ pub(crate) unsafe extern "thiscall" fn spa_second_set_up_rules(this: usize) -> u
 /// (`set_prize_fund` = `exe::league_calc_prize_fund`: push 50000; mov ecx -> thiscall, ret 4), `prize_mode` = 1 and 1;
 /// otherwise 0.
 /// Original: `SpaSecond::create_table` (0x855b40, spa_second.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn spa_second_create_table(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn spa_second_create_table(this: u32) -> u32 {
     let this = League(this);
     this.set_club_count(0x16);
     let t = exe::crt_malloc(0x512);
@@ -267,12 +267,12 @@ pub(crate) unsafe extern "thiscall" fn spa_second_create_table(this: usize) -> u
     let base = read_usize(G_CLUB_TABLE);
     let mut i: i16 = 0;
     while (i as i32) < n {
-        let c = base + (i as u16 as usize) * club::SIZE; // cqm6: club i in the database
+        let c = base + (i as u16 as u32) * club::SIZE; // cqm6: club i in the database
         if spa_lower_is_in_comp(Club(c), KEY_CLUB_COMP_SPANISH_SECOND_DIVISION) {
             exe::league_init_table_row(this, k as u32, c, 0, 0);
             if is_b_team_of_comp_club(c, KEY_CLUB_COMP_SPANISH_FIRST_DIVISION) {
                 covered!("cqm_6 b team in the second division");
-                write_u8(this.table() + (k as i8 as isize as usize).wrapping_mul(league_table_row::SIZE) + league_table_row::STATUS, 0xfc);
+                write_u8(this.table() + (k as i8 as i32 as u32).wrapping_mul(league_table_row::SIZE) + league_table_row::STATUS, 0xfc);
             }
             k = k.wrapping_add(1);
             if k as i8 as i16 == this.club_count() {
@@ -286,7 +286,7 @@ pub(crate) unsafe extern "thiscall" fn spa_second_create_table(this: usize) -> u
         return 0;
     }
     let f = exe::league_calc_prize_fund(this, (0xc350) as i32) as u32;
-    this.set_prize_fund((f as usize) as i32);
+    this.set_prize_fund((f as u32) as i32);
     this.set_prize_mode(1);
     1
 }
@@ -309,7 +309,7 @@ pub(crate) unsafe extern "thiscall" fn spa_second_create_table(this: usize) -> u
 /// thiscall([`G_OFFICIALS_MANAGER`], `.competition()`), ret 4), whose eax it returns. After a box the copy returns 0
 /// (the original returns the box's eax; the turnover's caller does not read it).
 /// Original: `SpaSecond::start_new_season` (0x855d80, spa_second.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn spa_second_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn spa_second_start_new_season(this: u32) -> u32 {
     let this = League(this);
     this.set_season_closed(0);
     if !rebuild_season(this, 0x855b40, 0xa828bc, [0x312, 0x319, 0x31f, 0x326], 1) { // mwf8: the turnover of the Spanish Second Division
@@ -320,27 +320,27 @@ pub(crate) unsafe extern "thiscall" fn spa_second_start_new_season(this: usize) 
 }
 
 /// Comparer for `spa_second_start_new_season`: only the original runs (it frees and rebuilds the league); the year must go up by one.
-pub(crate) unsafe extern "thiscall" fn compare_spa_second_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_SPA_SECOND_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_spa_second_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_SPA_SECOND_START_NEW_SEASON as u32);
     compare_state_league_new_season("spa_second_start_new_season", League(this), || o(this))
 }
 
 /// Destroys the Spanish Second Division (`drop_stats_league` with the vtable 0x96fbd0).
 /// Original: `SpaSecond::~SpaSecond` (0x853bd0, spa_second.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_spa_second(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_spa_second(this: u32) {
     drop_stats_league(this, 0x96fbd0);
 }
 
 /// The scalar deleting destructor of the Spanish Second Division (`delete_through`).
 /// Original: `SpaSecond::scalar_deleting_destructor` (0x853bb0, spa_second.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_spa_second(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_spa_second(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x853bd0)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_spa_second(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_SPA_SECOND)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_spa_second(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_SPA_SECOND as u32)(this)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_spa_second(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_SPA_SECOND)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_spa_second(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_SPA_SECOND as u32)(this, flags)
 }

@@ -3,7 +3,7 @@ use super::*;
 /// the French rule (9): three windows, from 30 May to 31 August, from 1 September to 20 December and from 21 December
 /// to 10 January (the dates move to weekdays [inference])
 /// Original: `FRANCE_RULES::init_transfer_windows` (0x5c15e0, france_rules.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn france_rules_init_transfer_windows(this: usize) {
+pub(crate) unsafe extern "thiscall" fn france_rules_init_transfer_windows(this: u32) {
     covered!("cqk_2 france");
     set_transfer_windows(this, 3, &FRANCE_TRANSFER_WINDOWS, 0x9cccf4, 0x4f);
 }
@@ -17,7 +17,7 @@ pub(crate) unsafe extern "thiscall" fn france_rules_init_transfer_windows(this: 
 /// open on it (`exe::transfer_rules_find_open_window`, push 0; push date; ecx = rules): 1. Otherwise 0 and, with a
 /// message, the text with the French adjective (`KEY_NATION_FRANCE`, `loan_end_refusal_text`). `flag` is not read.
 /// Original: `FRANCE_RULES::can_end_loan` (0x5c1ed0, france_rules.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn france_rules_can_end_loan(this: usize, club: usize, player: usize, msg: usize, date: usize, _flag: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn france_rules_can_end_loan(this: u32, club: u32, player: u32, msg: u32, date: u32, _flag: u32) -> u32 {
     let date = if date == 0 { G_CURRENT_DATE } else { date };
     if exe::transfer_rules_find_open_window(this, date, 0) != 0 {
         return 1; // mkc2: France, the window open
@@ -29,19 +29,19 @@ pub(crate) unsafe extern "thiscall" fn france_rules_can_end_loan(this: usize, cl
     0
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_france_rules_can_end_loan(this: usize, club: usize, player: usize, msg: usize, date: usize, flag: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize, usize, u32) -> u32>(IDX_FRANCE_RULES_CAN_END_LOAN);
+pub(crate) unsafe extern "thiscall" fn compare_france_rules_can_end_loan(this: u32, club: u32, player: u32, msg: u32, date: u32, flag: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32) -> u32>(IDX_FRANCE_RULES_CAN_END_LOAN as u32);
     rules_compare_can_end_loan(o, france_rules_can_end_loan, "france_rules_can_end_loan", this, club, player, msg, date, flag)
 }
 
 /// The refusal text of a loan that cannot end before the deadline of nation `key` (`exe::nation_get_nationality_adjective`
 /// of `[G_NATION_TABLE] + [key] · nation::SIZE`, 100 bytes, form 10: push; add esp, 0x10 -> cdecl): the club that
 /// asks is the player's own (`club_job()`): "cannot be sent back" (0x9cd030); otherwise "cannot be recalled" (0x9ccfbc).
-pub(crate) unsafe fn loan_end_refusal_text(key: usize, club: usize, player: usize, msg: usize) {
-    let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+pub(crate) unsafe fn loan_end_refusal_text(key: u32, club: u32, player: u32, msg: u32) {
+    let text: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     let mut adjective = [0u8; 100];
     let nation = read_usize(G_NATION_TABLE).wrapping_add(read_usize(key).wrapping_mul(nation::SIZE));
-    exe::nation_get_nationality_adjective(nation, adjective.as_mut_ptr() as usize, 100, 10);
+    exe::nation_get_nationality_adjective(nation, adjective.as_mut_ptr() as u32, 100, 10);
     let format = if Staff(player).club_job().addr() == club { 0x9cd030 } else { 0x9ccfbc };
     text(msg, format, 100, 100, adjective.as_ptr());
 }
@@ -50,7 +50,7 @@ pub(crate) unsafe fn loan_end_refusal_text(key: usize, club: usize, player: usiz
 /// the original's text is put back). Not named `compare_can_end_loan`: that is the 0x8d0530 comparer, glob-imported into
 /// `motor.rs`, and a local function of the same name shadows it in the `PROLOGOS` table (the detour of 0x8d0530 then
 /// lands here with the wrong arguments and calls a garbage `o`).
-pub(crate) unsafe fn rules_compare_can_end_loan(o: unsafe extern "thiscall" fn(usize, usize, usize, usize, usize, u32) -> u32, r: unsafe extern "thiscall" fn(usize, usize, usize, usize, usize, u32) -> u32, name: &str, this: usize, club: usize, player: usize, msg: usize, date: usize, flag: u32) -> u32 {
+pub(crate) unsafe fn rules_compare_can_end_loan(o: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32) -> u32, r: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32) -> u32, name: &str, this: u32, club: u32, player: u32, msg: u32, date: u32, flag: u32) -> u32 {
     let ro = o(this, club, player, msg, date, flag);
     let to = message_text(msg);
     if msg != 0 {
@@ -70,16 +70,16 @@ pub(crate) unsafe fn rules_compare_can_end_loan(o: unsafe extern "thiscall" fn(u
 /// `FRANCE_RULES::FRANCE_RULES(a1..a5)`, once, when the transfer manager builds its rules. The base with the five
 /// arguments, the vtable 0x96ae48 and the three windows (`france_rules_init_transfer_windows`). Returns the object.
 /// Original: `FRANCE_RULES::FRANCE_RULES` (0x5c1570, france_rules.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn construct_france_rules(this: usize, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_france_rules(this: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> u32 {
     covered!("sx21_6 france rules");
     construct_country_rules(this, [a1, a2, a3, a4, a5], 0x96ae48, france_rules_init_transfer_windows); // sx21_6: the France vtable
     this
 }
 
 /// Comparer for `construct_france_rules` (`compare_transfer_rules_ctor`).
-pub(crate) unsafe extern "thiscall" fn compare_construct_france_rules(this: usize, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32) -> usize>(IDX_CONSTRUCT_FRANCE_RULES);
-    let mut r = 0usize;
+pub(crate) unsafe extern "thiscall" fn compare_construct_france_rules(this: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32) -> u32>(IDX_CONSTRUCT_FRANCE_RULES as u32);
+    let mut r = 0u32;
     compare_transfer_rules_ctor("construct_france_rules", this, || r = o(this, a1, a2, a3, a4, a5), |s| {
         construct_france_rules(s, a1, a2, a3, a4, a5);
     });
@@ -92,18 +92,18 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_france_rules(this: usiz
 /// of France, from the transfer manager's window news: nothing for the window numbered 1; otherwise
 /// `post_country_deadline_news` with the nation of `KEY_NATION_FRANCE` (id and record in `G_NATION_TABLE`).
 /// Original: `FRANCE_RULES::post_deadline_news` (0x5c1a70, france_rules.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn france_rules_post_deadline_news(this: usize, window: usize, kind: u32, year: u32) {
+pub(crate) unsafe extern "thiscall" fn france_rules_post_deadline_news(this: u32, window: u32, kind: u32, year: u32) {
     if read_u8(window + 1) == 1 {
         return;
     }
     covered!("sx21_24 france deadline news");
     let id = read_u32(KEY_NATION_FRANCE);
-    post_country_deadline_news(this, window, kind, year, id, read_usize(G_NATION_TABLE).wrapping_add((id as usize).wrapping_mul(nation::SIZE)));
+    post_country_deadline_news(this, window, kind, year, id, read_usize(G_NATION_TABLE).wrapping_add((id as u32).wrapping_mul(nation::SIZE)));
 }
 
 /// Comparer for `france_rules_post_deadline_news`: only the original (it posts the news).
-pub(crate) unsafe extern "thiscall" fn compare_france_rules_post_deadline_news(this: usize, window: usize, kind: u32, year: u32) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32)>(IDX_FRANCE_RULES_POST_DEADLINE_NEWS)(this, window, kind, year)
+pub(crate) unsafe extern "thiscall" fn compare_france_rules_post_deadline_news(this: u32, window: u32, kind: u32, year: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_FRANCE_RULES_POST_DEADLINE_NEWS as u32)(this, window, kind, year)
 }
 
 /// On the day before France's second window opens, clears both window signing counts (bytes 0 and 1 of the 16-byte
@@ -113,14 +113,14 @@ pub(crate) unsafe extern "thiscall" fn compare_france_rules_post_deadline_news(t
 /// sets (`TRANSFER_MANAGER::daily_update`): `reset_window_signings` with two bytes (the second window opens on 1
 /// September: the reset is on 31 August).
 /// Original: `FRANCE_RULES::daily_update` (0x5c1710, france_rules.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn france_rules_daily_update(this: usize, date: usize) {
+pub(crate) unsafe extern "thiscall" fn france_rules_daily_update(this: u32, date: u32) {
     covered!("sx21_20 france daily");
     reset_window_signings(this, date, 2); // sx21_20: France clears both counters
 }
 
 /// Comparer for `france_rules_daily_update`.
-pub(crate) unsafe extern "thiscall" fn compare_france_rules_daily_update(this: usize, date: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_FRANCE_RULES_DAILY_UPDATE);
+pub(crate) unsafe extern "thiscall" fn compare_france_rules_daily_update(this: u32, date: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_FRANCE_RULES_DAILY_UPDATE as u32);
     compare_window_signings_reset("france_rules_daily_update", || o(this, date), || france_rules_daily_update(this, date));
 }
 
@@ -130,9 +130,9 @@ pub(crate) unsafe extern "thiscall" fn compare_france_rules_daily_update(this: u
 /// (`club_at(offer.buyer_club_id())`), when its `nation()` is the rule set's (`transfer_rules::NATION_ID`): with
 /// `offer.pre_contract()` set [inference: a free transfer], byte 1 of its `season_loans_entry` goes up; otherwise byte 0.
 /// Original: `FRANCE_RULES::record_transfer` (0x5c17d0, france_rules.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn france_rules_record_transfer(this: usize, offer: usize) {
+pub(crate) unsafe extern "thiscall" fn france_rules_record_transfer(this: u32, offer: u32) {
     let offer = Offer(offer);
-    let club = club_at(offer.buyer_club_id() as isize);
+    let club = club_at(offer.buyer_club_id() as i32);
     if club.nation().addr() != read_usize(this + transfer_rules::NATION_ID) {
         return;
     }
@@ -142,10 +142,10 @@ pub(crate) unsafe extern "thiscall" fn france_rules_record_transfer(this: usize,
 }
 
 /// Comparer for `france_rules_record_transfer`: side by side over the buying club's counter entry.
-pub(crate) unsafe extern "thiscall" fn compare_france_rules_record_transfer(this: usize, offer: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_FRANCE_RULES_RECORD_TRANSFER);
-    let club = club_at(Offer(offer).buyer_club_id() as isize);
-    let (_, _, equal, mo, mr) = crate::comparison::side_by_side(&[(season_loans_entry(club), 2)], || o(this, offer), || france_rules_record_transfer(this, offer));
+pub(crate) unsafe extern "thiscall" fn compare_france_rules_record_transfer(this: u32, offer: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_FRANCE_RULES_RECORD_TRANSFER as u32);
+    let club = club_at(Offer(offer).buyer_club_id() as i32);
+    let (_, _, equal, mo, mr) = crate::comparison::side_by_side(&[(season_loans_entry(club) as usize as u32, 2)], || o(this, offer), || france_rules_record_transfer(this, offer));
     SCOREBOARD.record(equal, || format!("france_rules_record_transfer(offer {:#x}) original={:x?} rust={:x?}", offer, mo, mr));
 }
 
@@ -158,9 +158,9 @@ pub(crate) unsafe extern "thiscall" fn compare_france_rules_record_transfer(this
 /// free agent (no seller) when byte 1 is already 1 or more: reason 0xf and 0; a purchase when byte 0 is already 1 or
 /// more: reason 0x10 and 0. Otherwise the base answer (`transfer_rules_can_sign_player`).
 /// Original: `FRANCE_RULES::can_sign_player` (0x5c1830, france_rules.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn france_rules_can_sign_player(this: usize, club: usize, player: usize, seller: usize, date: usize, reason: *mut u16) -> u32 {
-    let mut window = 0usize;
-    if exe::transfer_rules_find_open_window(this, date, &mut window as *mut usize as usize as u32) == 0 {
+pub(crate) unsafe extern "thiscall" fn france_rules_can_sign_player(this: u32, club: u32, player: u32, seller: u32, date: u32, reason: *mut u16) -> u32 {
+    let mut window = 0u32;
+    if exe::transfer_rules_find_open_window(this, date, &mut window as *mut u32 as u32 as u32) == 0 {
         if !reason.is_null() {
             *reason = 9;
         }
@@ -181,8 +181,8 @@ pub(crate) unsafe extern "thiscall" fn france_rules_can_sign_player(this: usize,
 }
 
 /// Comparer for `france_rules_can_sign_player` (`compare_rule_check`).
-pub(crate) unsafe extern "thiscall" fn compare_france_rules_can_sign_player(this: usize, club: usize, player: usize, seller: usize, date: usize, reason: *mut u16) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize, usize, *mut u16) -> u32>(IDX_FRANCE_RULES_CAN_SIGN_PLAYER);
+pub(crate) unsafe extern "thiscall" fn compare_france_rules_can_sign_player(this: u32, club: u32, player: u32, seller: u32, date: u32, reason: *mut u16) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, *mut u16) -> u32>(IDX_FRANCE_RULES_CAN_SIGN_PLAYER as u32);
     compare_rule_check("france_rules_can_sign_player", reason, || o(this, club, player, seller, date, reason), || france_rules_can_sign_player(this, club, player, seller, date, reason), || format!("rules {:#x}, club {:#x}, player {:#x}, seller {:#x}", this, club, player, seller))
 }
 
@@ -191,15 +191,15 @@ pub(crate) unsafe extern "thiscall" fn compare_france_rules_can_sign_player(this
 /// `FRANCE_RULES::fill_squad_restrictions(fixture, out)`: the 42-byte record at 0xff and byte +5 [inference: the non-EU
 /// limit] 5 when the fixture's `comp_id()` is `KEY_CLUB_COMP_FRENCH_FIRST_DIVISION`, else 3. The fixture is not checked.
 /// Original: `FRANCE_RULES::fill_squad_restrictions` (0x5c1a30, france_rules.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn france_rules_fill_squad_restrictions(_this: usize, fixture: usize, out: usize) {
+pub(crate) unsafe extern "thiscall" fn france_rules_fill_squad_restrictions(_this: u32, fixture: u32, out: u32) {
     covered!("sx21_14 france squad limits");
     let top = Fixture(fixture).comp_id() as u32 == read_u32(KEY_CLUB_COMP_FRENCH_FIRST_DIVISION);
     fill_squad_restrictions_with(out, &[(5, if top { 5 } else { 3 })]); // sx21_14: five in the French top flight
 }
 
 /// Comparer for `france_rules_fill_squad_restrictions`.
-pub(crate) unsafe extern "thiscall" fn compare_france_rules_fill_squad_restrictions(this: usize, fixture: usize, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_FRANCE_RULES_FILL_SQUAD_RESTRICTIONS);
+pub(crate) unsafe extern "thiscall" fn compare_france_rules_fill_squad_restrictions(this: u32, fixture: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_FRANCE_RULES_FILL_SQUAD_RESTRICTIONS as u32);
     compare_squad_restrictions("france_rules_fill_squad_restrictions", o, france_rules_fill_squad_restrictions, this, fixture, out);
 }
 
@@ -215,15 +215,15 @@ pub(crate) unsafe extern "thiscall" fn compare_france_rules_fill_squad_restricti
 /// byte 0 plus one above 1: reason 0x10; the seller with the exchange list's count (its low byte) plus byte 0 above 1:
 /// reason 0x10. Otherwise the base answer.
 /// Original: `FRANCE_RULES::can_make_offer` (0x5c1930, france_rules.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn france_rules_can_make_offer(this: usize, offer: usize, club: usize, date: usize, reason: *mut u16) -> u32 {
+pub(crate) unsafe extern "thiscall" fn france_rules_can_make_offer(this: u32, offer: u32, club: u32, date: u32, reason: *mut u16) -> u32 {
     let o = Offer(offer);
-    let buyer = club_at(o.buyer_club_id() as isize).addr();
+    let buyer = club_at(o.buyer_club_id() as i32).addr();
     let list = o.exchange_players().addr();
     if club != buyer && list == 0 {
         return transfer_rules_can_make_offer(this, offer, club, date, reason);
     }
-    let mut window = 0usize;
-    if exe::transfer_rules_find_open_window(this, date, &mut window as *mut usize as usize as u32) == 0 {
+    let mut window = 0u32;
+    if exe::transfer_rules_find_open_window(this, date, &mut window as *mut u32 as u32 as u32) == 0 {
         if !reason.is_null() {
             *reason = 9;
         }
@@ -250,8 +250,8 @@ pub(crate) unsafe extern "thiscall" fn france_rules_can_make_offer(this: usize, 
 }
 
 /// Comparer for `france_rules_can_make_offer` (`compare_rule_check`).
-pub(crate) unsafe extern "thiscall" fn compare_france_rules_can_make_offer(this: usize, offer: usize, club: usize, date: usize, reason: *mut u16) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize, *mut u16) -> u32>(IDX_FRANCE_RULES_CAN_MAKE_OFFER);
+pub(crate) unsafe extern "thiscall" fn compare_france_rules_can_make_offer(this: u32, offer: u32, club: u32, date: u32, reason: *mut u16) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, *mut u16) -> u32>(IDX_FRANCE_RULES_CAN_MAKE_OFFER as u32);
     compare_rule_check("france_rules_can_make_offer", reason, || o(this, offer, club, date, reason), || france_rules_can_make_offer(this, offer, club, date, reason), || format!("rules {:#x}, offer {:#x}, club {:#x}", this, offer, club))
 }
 
@@ -261,16 +261,16 @@ pub(crate) unsafe extern "thiscall" fn compare_france_rules_can_make_offer(this:
 /// The second window's opening date (the window table +4, entry +0xc) in `date`'s year (`exe::transfer_window_get_date`),
 /// less a day (`exe::date_sub_days`), compared with `date` by year, then by day of the year; then each club
 /// (`G_CLUB_COUNT` in `G_CLUB_TABLE`) whose `nation()` is the rule set's (`transfer_rules::NATION_ID`).
-pub(crate) unsafe fn reset_window_signings(this: usize, date: usize, bytes: usize) {
+pub(crate) unsafe fn reset_window_signings(this: u32, date: u32, bytes: u32) {
     let (mut open, mut eve) = ([0u8; 8], [0u8; 8]);
-    let d = exe::transfer_window_get_date(read_usize(this + 4) + 0xc, open.as_mut_ptr() as usize, read_u16(date + 2) as u32);
-    let e = exe::date_sub_days(d, eve.as_mut_ptr() as usize, 1); // sx21_20: the day before
+    let d = exe::transfer_window_get_date(read_usize(this + 4) + 0xc, open.as_mut_ptr() as u32, read_u16(date + 2) as u32);
+    let e = exe::date_sub_days(d, eve.as_mut_ptr() as u32, 1); // sx21_20: the day before
     if read_i16(e + 2) != read_i16(date + 2) || read_i16(e) != read_i16(date) {
         return;
     }
     let mut i: i32 = 0;
     while i < read_i32(G_CLUB_COUNT) {
-        let club = club_at(i as isize);
+        let club = club_at(i as i32);
         if club.nation().addr() == read_usize(this + transfer_rules::NATION_ID) {
             for k in 0..bytes {
                 write_u8(season_loans_entry(club) + k, 0);
@@ -282,7 +282,7 @@ pub(crate) unsafe fn reset_window_signings(this: usize, date: usize, bytes: usiz
 
 /// Side-by-side comparer of a `reset_window_signings` daily update over the counters table (16 bytes a club).
 pub(crate) unsafe fn compare_window_signings_reset(name: &str, o: impl FnOnce(), r: impl FnOnce()) {
-    let n = read_i32(G_CLUB_COUNT).max(0) as usize;
+    let n = read_i32(G_CLUB_COUNT).max(0) as u32;
     let regions = [(read_usize(read_usize(G_TRANSFER_MANAGER) + transfer_manager_fields::SEASON_LOAN_COUNTS), n * 16)];
     let (_, _, equal, _, _) = crate::comparison::side_by_side(&regions, o, r);
     SCOREBOARD.record(equal, || format!("{}: the counters table diverges", name));
@@ -301,7 +301,7 @@ pub(crate) unsafe fn compare_window_signings_reset(name: &str, o: impl FnOnce(),
 /// Defect of the original: in another window the link text is an uninitialised stack buffer (the copy uses zeros). The
 /// French deadline news skip window 1 (`france_rules_post_deadline_news`), so it does not happen in play.
 /// Original: `FRANCE_RULES::write_deadline_news_text` (0x5c1b90, france_rules.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn france_rules_write_deadline_news_text(this: usize, news: usize, story: u32, text: usize) {
+pub(crate) unsafe extern "thiscall" fn france_rules_write_deadline_news_text(this: u32, news: u32, story: u32, text: u32) {
     if story == 0 {
         exe::newsitem_get_slot(news, 1);
         exe::newsitem_get_slot(news, 2);
@@ -327,7 +327,7 @@ pub(crate) unsafe extern "thiscall" fn france_rules_write_deadline_news_text(thi
 }
 
 /// Comparer for `france_rules_write_deadline_news_text` (`compare_text_writer`).
-pub(crate) unsafe extern "thiscall" fn compare_france_rules_write_deadline_news_text(this: usize, news: usize, story: u32, text: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_FRANCE_RULES_WRITE_DEADLINE_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_france_rules_write_deadline_news_text(this: u32, news: u32, story: u32, text: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_FRANCE_RULES_WRITE_DEADLINE_NEWS_TEXT as u32);
     compare_text_writer(text, || o(this, news, story, text), |t| france_rules_write_deadline_news_text(this, news, story, t), || format!("france_rules_write_deadline_news_text(story {})", story));
 }

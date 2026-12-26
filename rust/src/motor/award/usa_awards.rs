@@ -3,8 +3,8 @@ use super::*;
 /// Builds the USA awards (`nation_awards_construct` with `USA_AWARDS`): the saved awards with a file, else the month
 /// ratings and `UsaAwards::init_awards(file)`. Returns this.
 /// Original: `UsaAwards::UsaAwards` (0x906980, usa_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn usa_awards_construct(this: usize, file: usize) -> usize {
-    nation_awards_construct(this, &USA_AWARDS, file, core::mem::transmute(FN_USA_AWARDS_INIT))
+pub(crate) unsafe extern "thiscall" fn usa_awards_construct(this: u32, file: u32) -> u32 {
+    nation_awards_construct(this, &USA_AWARDS, file, core::mem::transmute(FN_USA_AWARDS_INIT as usize))
 }
 
 /// Builds the seven USA awards (`nation_awards_build`, the error box at line 0x70), all of the MLS: the player of the
@@ -12,11 +12,11 @@ pub(crate) unsafe extern "thiscall" fn usa_awards_construct(this: usize, file: u
 /// (5000, not for players), the scoring champion (5000/500, option 1), the goalkeeper, the defender (5000/500) and the
 /// rookie of the year (4000/500), and the all-pro team (team award, 3500/100); kind 0, no scope.
 /// Original: `UsaAwards::init_awards` (0x906ac0, usa_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn usa_awards_init(this: usize, file: usize) {
+pub(crate) unsafe extern "thiscall" fn usa_awards_init(this: u32, file: u32) {
     let year = read_u16(G_CURRENT_DATE_YEAR) as u32;
     let n = read_u32(this + nation_awards_fields::NATION_ID);
     let f = file as u32;
-    let k = |key: usize| read_u32(key);
+    let k = |key: u32| read_u32(key);
     let mls = k(KEY_CLUB_COMP_AMERICAN_MAJOR_LEAGUE);
     let specs = [
         AwardSpec::Month([n, 0, k(KEY_STAFF_COMP_MLS_PLAYER_OF_THE_MONTH), 3000, 0, mls, 3, year, 0xa, year, f, 1]),
@@ -37,7 +37,7 @@ pub(crate) unsafe extern "thiscall" fn usa_awards_init(this: usize, file: usize)
 /// (`is_season_end_day`), the month award moves on (`MONTH_AWARD::start_new_season` with today's year); then the base
 /// daily update.
 /// Original: `UsaAwards::daily_update` (0x906e10, usa_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn usa_awards_daily_update(this: usize, today: usize) {
+pub(crate) unsafe extern "thiscall" fn usa_awards_daily_update(this: u32, today: u32) {
     if awards_day_is(today, 0x19, 0xa) {
         covered!("sx05b_16 usa awards day");
         award_manager_of_year(this, today, nation_award(this, 1), KEY_CLUB_COMP_AMERICAN_MAJOR_LEAGUE);
@@ -53,37 +53,37 @@ pub(crate) unsafe extern "thiscall" fn usa_awards_daily_update(this: usize, toda
     nation_awards_base_daily_update(this, today);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_usa_awards_construct(this: usize, file: usize) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_USA_AWARDS_CONSTRUCT)(this, file);
+pub(crate) unsafe extern "thiscall" fn compare_usa_awards_construct(this: u32, file: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_USA_AWARDS_CONSTRUCT as u32)(this, file);
     compare_nation_awards_built(r, this, file, &USA_AWARDS, 7, "usa_awards_construct")
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_usa_awards_init(this: usize, file: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_USA_AWARDS_INIT);
+pub(crate) unsafe extern "thiscall" fn compare_usa_awards_init(this: u32, file: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_USA_AWARDS_INIT as u32);
     compare_nation_awards_init(this, || o(this, file), "usa_awards_init");
 }
 
 /// Comparer for `usa_awards_daily_update`: the awards cannot be given twice; only the original runs (the copy is
 /// proven by the career).
-pub(crate) unsafe extern "thiscall" fn compare_usa_awards_daily_update(this: usize, today: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_USA_AWARDS_DAILY_UPDATE)(this, today)
+pub(crate) unsafe extern "thiscall" fn compare_usa_awards_daily_update(this: u32, today: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_USA_AWARDS_DAILY_UPDATE as u32)(this, today)
 }
 
 /// The USA month: the MLS player of the month (award 0, a month award) from the nation's month ratings
 /// (`award_month_player`), with no age limit (−1).
 /// Original: `UsaAwards::on_month_change` (0x906f60, usa_awards.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn usa_awards_on_month_change(this: usize) {
+pub(crate) unsafe extern "thiscall" fn usa_awards_on_month_change(this: u32) {
     covered!("sx05b_17 mls player of the month");
     award_month_player(this, nation_award(this, 0), -1);
 }
 
 /// Comparer for `usa_awards_on_month_change`: the award cannot be given twice; only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_usa_awards_on_month_change(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_USA_AWARDS_ON_MONTH_CHANGE)(this)
+pub(crate) unsafe extern "thiscall" fn compare_usa_awards_on_month_change(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_USA_AWARDS_ON_MONTH_CHANGE as u32)(this)
 }
 
 /// `UsaAwards::init_awards(file)` (0x906ac0, thiscall, ret 4), through its hook.
-pub(crate) const FN_USA_AWARDS_INIT: usize = 0x906ac0;
+pub(crate) const FN_USA_AWARDS_INIT: u32 = 0x906ac0;
 
 /// The USA awards' class: the vtable 0x970830, the United States (`KEY_NATION_UNITED_STATES`), nation id 0x14, type 1,
 /// with month ratings (the error box at line 0x48 when they cannot be built).
@@ -91,4 +91,4 @@ pub(crate) const USA_AWARDS: NationAwardsClass = NationAwardsClass { vtable: 0x9
     month_ratings: Some((USA_AWARDS_CPP, 0x48)) };
 
 /// "E:\dev\CM3\cm3 00-01\cm3\code\award\usa_awards.cpp" (the error boxes).
-pub(crate) const USA_AWARDS_CPP: usize = 0xaa1f80;
+pub(crate) const USA_AWARDS_CPP: u32 = 0xaa1f80;

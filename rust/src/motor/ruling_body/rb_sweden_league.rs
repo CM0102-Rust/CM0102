@@ -2,31 +2,31 @@ use super::*;
 
 /// Whether the next booking bans under the Swedish rules (league and cup): the count is even and not zero.
 /// Original: `RbSwedenLeague::is_one_booking_from_ban` (0x7e39c0, rb_sweden_league.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn rb_sweden_league_is_one_booking_from_ban(_this: usize, entry: usize, matches: usize, days: usize, _competition: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn rb_sweden_league_is_one_booking_from_ban(_this: u32, entry: u32, matches: u32, days: u32, _competition: u32) -> u32 {
     one_booking_outputs(matches, days);
     let n = entry_bookings(entry);
     (n % 2 == 0 && n != 0) as u32
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_rb_sweden_league_is_one_booking_from_ban(this: usize, e: usize, matches: usize, days: usize, competition: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize, u32) -> u32>(IDX_RB_SWEDEN_LEAGUE_IS_ONE_BOOKING_FROM_BAN);
+pub(crate) unsafe extern "thiscall" fn compare_rb_sweden_league_is_one_booking_from_ban(this: u32, e: u32, matches: u32, days: u32, competition: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32) -> u32>(IDX_RB_SWEDEN_LEAGUE_IS_ONE_BOOKING_FROM_BAN as u32);
     compare_one_booking(matches, days, || o(this, e, matches, days, competition), |m, d| rb_sweden_league_is_one_booking_from_ban(this, e, m, d, competition), "rb_sweden_league_is_one_booking_from_ban")
 }
 
 /// Writes "Swedish league" into the buffer as the body's name (`ruling_body_name`; under 20 bytes, the error box at line 0xbc).
 /// Original: `RbSwedenLeague::get_name` (0x7e3920, rb_sweden_league.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn rb_sweden_league_get_name(_this: usize, out: usize, len: i32, form: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn rb_sweden_league_get_name(_this: u32, out: u32, len: i32, form: u32) -> u32 {
     ruling_body_name(out, len, form, RulingBodyName::Text(0xa79f30), 0xa79f40, 0xbc)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_rb_sweden_league_get_name(this: usize, out: usize, len: i32, form: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, i32, u32) -> u32>(IDX_RB_SWEDEN_LEAGUE_GET_NAME);
+pub(crate) unsafe extern "thiscall" fn compare_rb_sweden_league_get_name(this: u32, out: u32, len: i32, form: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, i32, u32) -> u32>(IDX_RB_SWEDEN_LEAGUE_GET_NAME as u32);
     compare_ruling_body_name(out, len, || o(this, out, len, form), |b| rb_sweden_league_get_name(this, b, len, form), "rb_sweden_league_get_name")
 }
 
 /// Builds the Swedish league ruling body (`ruling_body_class_construct` with `SWEDEN_LEAGUE_RULING_BODY`). Returns this.
 /// Original: `RbSwedenLeague::RbSwedenLeague` (0x7e3650, rb_sweden_league.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn rb_sweden_league_construct(this: usize, file: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn rb_sweden_league_construct(this: u32, file: u32) -> u32 {
     covered!("sx19_6 swedish league body built");
     ruling_body_class_construct(this, file, &SWEDEN_LEAGUE_RULING_BODY)
 }
@@ -35,17 +35,17 @@ pub(crate) unsafe extern "thiscall" fn rb_sweden_league_construct(this: usize, f
 /// booking or a red card; the pending ban goes to the body's list and the ban, when there is one, starts today and goes
 /// to the discipline with its news.
 /// Original: `RbSwedenLeague::process_match_cards` (0x7e36a0, rb_sweden_league.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn rb_sweden_league_process_match_cards(this: usize, row: usize, fixture: usize) {
+pub(crate) unsafe extern "thiscall" fn rb_sweden_league_process_match_cards(this: u32, row: u32, fixture: u32) {
     run_card_rules(this, row, fixture, |e| sweden_card_verdict(this, MatchRecordRow(row), fixture, e, &SWEDEN_LEAGUE_RULING_BODY, false));
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_rb_sweden_league_construct(this: usize, file: usize) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_RB_SWEDEN_LEAGUE_CONSTRUCT)(this, file);
+pub(crate) unsafe extern "thiscall" fn compare_rb_sweden_league_construct(this: u32, file: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_RB_SWEDEN_LEAGUE_CONSTRUCT as u32)(this, file);
     compare_ruling_body_class_built(r, this, &SWEDEN_LEAGUE_RULING_BODY, "rb_sweden_league_construct")
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_rb_sweden_league_process_match_cards(this: usize, row: usize, fixture: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_RB_SWEDEN_LEAGUE_PROCESS_MATCH_CARDS);
+pub(crate) unsafe extern "thiscall" fn compare_rb_sweden_league_process_match_cards(this: u32, row: u32, fixture: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_RB_SWEDEN_LEAGUE_PROCESS_MATCH_CARDS as u32);
     compare_card_rules(this, row, || o(this, row, fixture),
         |e| sweden_card_verdict(this, MatchRecordRow(row), fixture, e, &SWEDEN_LEAGUE_RULING_BODY, false), "rb_sweden_league_process_match_cards");
 }
@@ -55,7 +55,7 @@ pub(crate) unsafe extern "thiscall" fn compare_rb_sweden_league_process_match_ca
 /// only when the player has exactly two bookings in the match (a second yellow). A booking adds one to the entry's count
 /// (one per match): the third bans for one more match with amount 3, and from the fifth every odd count with amount 2
 /// (reason 1). The ban starts today, under the body's own rule set.
-pub(crate) unsafe fn sweden_card_verdict(this: usize, row: MatchRecordRow, fixture: usize, entry: usize, class: &RulingBodyClass, cup: bool) -> CardVerdict {
+pub(crate) unsafe fn sweden_card_verdict(this: u32, row: MatchRecordRow, fixture: u32, entry: u32, class: &RulingBodyClass, cup: bool) -> CardVerdict {
     let rules = own_rules(class);
     let (mut matches, mut reason, mut amount, mut pending) = (0u8, 0xffu8, -1i16, Vec::new());
     if row.red_card() == 1 {

@@ -14,7 +14,7 @@ use super::*;
 /// Without the stage: the box `linha_sem_fase` and return (without freeing). With it: Cup::set_up_round (`0x51c800`,
 /// thiscall(stage, 0), ret 4), the round table and the list are freed (free `0x9452ca`, in that order) and `+0x30` = 0.
 /// The original routine's SEH frame only covers the constructor (no destructor).
-pub(crate) unsafe fn create_knockout_from_table(this: League, rows: &[usize], seeds: &[u8], file: usize, row_without_list: u32, row_without_stage: u32, ramo: &'static str) {
+pub(crate) unsafe fn create_knockout_from_table(this: League, rows: &[u32], seeds: &[u8], file: u32, row_without_list: u32, row_without_stage: u32, ramo: &'static str) {
     let n = rows.len();
     // the seeds: the original writes the bytes on the stack before allocating (same as the rows, but separate constants)
     let mut s = [0u8; 8];
@@ -24,10 +24,10 @@ pub(crate) unsafe fn create_knockout_from_table(this: League, rows: &[usize], se
         return show_error_at(file, row_without_list);
     }
     for (k, &l) in rows.iter().enumerate() {
-        write_usize(list + 4 * k, bra_reg_bahia_table_row_club(this, l));
+        write_usize(list + ((4 * k) as u32), bra_reg_bahia_table_row_club(this, l));
     }
     covered!(ramo);
-    let table: unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, usize) -> usize = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE));
+    let table: unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE)) as usize);
     let (mut rodadas, mut extra) = (0i16, 0i16);
     let t = table(this.addr(), 0, &mut rodadas, &mut extra, 0);
     let p = exe::crt_operator_new(0xb2);
@@ -35,8 +35,8 @@ pub(crate) unsafe fn create_knockout_from_table(this: League, rows: &[usize], se
     // virtual are words on the stack; the year goes in cx); the constructor only reads the words.
     let stage = if p != 0 {
         #[allow(clippy::type_complexity)]
-        let construct: unsafe extern "thiscall" fn(usize, usize, u32, usize, u32, usize, usize, u32, u32, u32, u32, u32, u32, u32, u32, *const u8) -> usize =
-            core::mem::transmute(FN_CUP_STAGE_CUP_STAGE);
+        let construct: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, *const u8) -> u32 =
+            core::mem::transmute(FN_CUP_STAGE_CUP_STAGE as usize);
         construct(p, this.addr(), n as u32, list, rodadas as u16 as u32, this.competition().addr(), t, this.year() as u16 as u32, 0, 1, extra as u16 as u32, 0x14, 0, 1, 0, s.as_ptr())
     } else {
         0
@@ -49,13 +49,13 @@ pub(crate) unsafe fn create_knockout_from_table(this: League, rows: &[usize], se
     exe::cup_set_up_round(stage, 0);
     exe::crt_free(t);
     exe::crt_free(list);
-    this.set_current_stage((0) as usize);
+    this.set_current_stage((0) as u32);
 }
 
 /// Rio Grande do Sul: after the round robin, the top 4 go to the semi-finals: 1st v 4th, 2nd v 3rd (the better placed
 /// is the seed; the ties follow the seeds [inference: two legs, the decider at the better placed club])
 /// Original: `BraRegGaucho::create_knockout_stage` (0x4325b0, bra_reg_gaucho.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bra_reg_gaucho_create_knockout_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn bra_reg_gaucho_create_knockout_stage(this: u32) {
     create_knockout_from_table(League(this), &[0, 3, 1, 2], &[0, 3, 1, 2], 0x98ae50, 0x217, 0x22b, "cqn_9 gaucho"); // cqn9: 1º × 4º, 2º × 3º Gaúcho
 }
 
@@ -67,7 +67,7 @@ pub(crate) unsafe extern "thiscall" fn bra_reg_gaucho_create_knockout_stage(this
 /// (`bra_nat_first_fill_champions_cup_entrants`, cdecl with no arguments: when the twelve state leagues are over, it
 /// puts the champions into the Champions Cup); returns its eax.
 /// Original: `BraRegGaucho::record_season_honours` (0x432970, bra_reg_gaucho.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn bra_reg_gaucho_record_season_honours(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn bra_reg_gaucho_record_season_honours(this: u32) -> u32 {
     record_first_stage_honours(League(this)); // cqj8: the state championship history
     covered!("cqj_8 state league history");
     exe::bra_nat_first_fill_champions_cup_entrants()
@@ -77,7 +77,7 @@ pub(crate) unsafe extern "thiscall" fn bra_reg_gaucho_record_season_honours(this
 /// and, with no saved state, importance 15, a round robin and the knockout (one stage besides the league), the rules,
 /// the table with the state clubs, the fixtures, the order, the statistics and the predicted positions
 /// Original: `BraRegGaucho::BraRegGaucho` (0x4317c0, bra_reg_gaucho.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_bra_reg_gaucho(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_bra_reg_gaucho(this: u32, year: u32, record: u32) -> u32 {
     bra_reg_bahia_construct_state_league(League(this), year, record, &GAUCHO_STATE_LEAGUE, 7, true, "cqt_1 gaucho novo") // cqt1: the discipline and expected positions of the Gaúcho
 }
 
@@ -85,21 +85,21 @@ pub(crate) unsafe extern "thiscall" fn construct_bra_reg_gaucho(this: usize, yea
 /// to the next year and rebuilds the rules, the table with the state clubs, the fixtures (round robin) and the table
 /// order; then the predicted positions and the renewal of the state referees
 /// Original: `BraRegGaucho::start_new_season` (0x432370, bra_reg_gaucho.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bra_reg_gaucho_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn bra_reg_gaucho_start_new_season(this: u32) -> u32 {
     state_league_new_season(League(this), 0x4321d0, 0x98ae50, [0x1c6, 0x1cd, 0x1d3, 0x1da], 1, "cqp_7 virada do gaucho") // cqp7: the next year of the Gaúcho
 }
 
 /// The Rio Grande do Sul next stage: the round robin is stage −1; when it ends, the stage becomes 0 and the top 4 go to
 /// the semi-finals (1st v 4th, 2nd v 3rd); past the last stage it is an error (the box)
 /// Original: `BraRegGaucho::advance_stage` (0x432520, bra_reg_gaucho.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bra_reg_gaucho_advance_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn bra_reg_gaucho_advance_stage(this: u32) {
     state_league_advance_stage(League(this), 0x98ae50, 0x1f4, 0x4325b0);
 }
 
 /// the Rio Grande do Sul league has 17 clubs: those with it as their reserve division in the database (the field that
 /// holds the state or regional league), in database order; the table only counts when full; no TV money nor prize fund
 /// Original: `BraRegGaucho::load_region_clubs` (0x4321d0, bra_reg_gaucho.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bra_reg_gaucho_load_region_clubs(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn bra_reg_gaucho_load_region_clubs(this: u32) -> u32 {
     fill_state_league_table(League(this), 0x11, 0x98ae50, 0x163, KEY_CLUB_COMP_BRAZILIAN_GAUCHO_STATE_CHAMPIONSHIP, 0, "cql_8 gaucho cheio")
 }
 
@@ -109,7 +109,7 @@ pub(crate) unsafe extern "thiscall" fn bra_reg_gaucho_load_region_clubs(this: us
 /// lead to the next stage; no champion band: the champion comes from the final stage); 7 bench substitutes and 3
 /// substitutions; category 2 (league) matches. Then the main stage schedule
 /// Original: `BraRegGaucho::set_up_rules` (0x4322d0, bra_reg_gaucho.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn bra_reg_gaucho_set_up_rules(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn bra_reg_gaucho_set_up_rules(this: u32) -> u32 {
     gaucho_rules(this);
     covered!("cqi_8 gaucho rules");
     create_main_schedule(League(this));
@@ -121,13 +121,13 @@ pub(crate) unsafe extern "thiscall" fn bra_reg_gaucho_set_up_rules(this: usize) 
 /// with `GAUCHO_PREDICTED`); it is the board and press expectation for each club [inference]. The error boxes at
 /// lines 0x303 (no statistics) and 0x30b (no memory).
 /// Original: `BraRegGaucho::set_predicted_positions` (0x432980, bra_reg_gaucho.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bra_reg_gaucho_set_predicted_positions(this: usize) {
+pub(crate) unsafe extern "thiscall" fn bra_reg_gaucho_set_predicted_positions(this: u32) {
     state_league_predicted_positions(this, &GAUCHO_PREDICTED)
 }
 
 /// Comparer for `bra_reg_gaucho_set_predicted_positions` (`compare_state_league_predicted`, side by side).
-pub(crate) unsafe extern "thiscall" fn compare_bra_reg_gaucho_set_predicted_positions(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_BRA_REG_GAUCHO_SET_PREDICTED_POSITIONS);
+pub(crate) unsafe extern "thiscall" fn compare_bra_reg_gaucho_set_predicted_positions(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_BRA_REG_GAUCHO_SET_PREDICTED_POSITIONS as u32);
     compare_state_league_predicted("bra_reg_gaucho_set_predicted_positions", this, &GAUCHO_PREDICTED, || o(this));
 }
 
@@ -136,12 +136,12 @@ pub(crate) unsafe extern "thiscall" fn compare_bra_reg_gaucho_set_predicted_posi
 /// 0x41 bytes per round and, for each round, its date (day, month, years after the season's, weekday and code) and its
 /// fixtures; the rest of the table is left as allocated); a stage without a table returns 0 and writes nothing.
 /// Original: `BraRegGaucho::create_schedule` (0x431ac0, bra_reg_gaucho.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn bra_reg_gaucho_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn bra_reg_gaucho_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
     create_round_table(Cup(this), bra_reg_gaucho_schedule_stage(stage), rounds, extra, league, 0x98ae50)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_bra_reg_gaucho_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_BRA_REG_GAUCHO_CREATE_SCHEDULE);
+pub(crate) unsafe extern "thiscall" fn compare_bra_reg_gaucho_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_BRA_REG_GAUCHO_CREATE_SCHEDULE as u32);
     asia_club_champ_compare_round_table("bra_reg_gaucho_create_schedule", stage, bra_reg_gaucho_schedule_stage(stage), rounds, extra, league, || o(this, stage, rounds, extra, league),
         |r, e, l| bra_reg_gaucho_create_schedule(this, stage, r, e, l))
 }
@@ -197,13 +197,13 @@ pub(crate) const GAUCHO_STAGE_0_OPS: [AsiaClubChampScheduleOp; 36] = [
 /// Stores a club's progress in the Rio Grande do Sul state championship (`league_stage_progress`: in the league a best
 /// code below 5 becomes 1 and a worst code below 5 becomes 3).
 /// Original: `BraRegGaucho::set_club_progress` (0x432af0, bra_reg_gaucho.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn bra_reg_gaucho_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn bra_reg_gaucho_set_club_progress(this: u32, club: u32, stage: u32, current: u32, best: u32, worst: u32) -> u32 {
     covered!("cx09_17 gaucho progress");
     league_stage_progress(this, club, stage, current, best, worst, 5, 3)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_bra_reg_gaucho_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32) -> usize>(IDX_BRA_REG_GAUCHO_SET_CLUB_PROGRESS);
+pub(crate) unsafe extern "thiscall" fn compare_bra_reg_gaucho_set_club_progress(this: u32, club: u32, stage: u32, current: u32, best: u32, worst: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32) -> u32>(IDX_BRA_REG_GAUCHO_SET_CLUB_PROGRESS as u32);
     compare_league_stage_progress("bra_reg_gaucho_set_club_progress", this, club, || o(this, club, stage, current, best, worst),
         || bra_reg_gaucho_set_club_progress(this, club, stage, current, best, worst))
 }
@@ -214,13 +214,13 @@ pub(crate) unsafe extern "thiscall" fn compare_bra_reg_gaucho_set_club_progress(
 /// competition text (`state_league_fate_news` with the final stage 0).
 /// Original: `BraRegGaucho::build_fate_news_text` (0x432770, bra_reg_gaucho.cpp, thiscall, ret 0x28).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn bra_reg_gaucho_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, _a7: u32, a8: u32, news: u32, text: usize) {
+pub(crate) unsafe extern "thiscall" fn bra_reg_gaucho_build_fate_news_text(this: u32, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, _a7: u32, a8: u32, news: u32, text: u32) {
     state_league_fate_news(this, club_id, outcome, stage, a4, a5, a6, a8, news, text, 0) // rx13_9: the Gaucho final is stage 0
 }
 
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn compare_bra_reg_gaucho_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, a7: u32, a8: u32, news: u32, text: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32, u32, u32, u32, u32, usize)>(IDX_BRA_REG_GAUCHO_BUILD_FATE_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_bra_reg_gaucho_build_fate_news_text(this: u32, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, a7: u32, a8: u32, news: u32, text: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32)>(IDX_BRA_REG_GAUCHO_BUILD_FATE_NEWS_TEXT as u32);
     compare_fate_text("bra_reg_gaucho_build_fate_news_text", state_league_text_only(stage, outcome, news, 0), club_id, outcome, stage, news, text,
         || o(this, club_id, outcome, stage, a4, a5, a6, a7, a8, news, text),
         |t| bra_reg_gaucho_build_fate_news_text(this, club_id, outcome, stage, a4, a5, a6, a7, a8, news, t));
@@ -236,7 +236,7 @@ pub(crate) unsafe extern "thiscall" fn compare_bra_reg_gaucho_build_fate_news_te
 /// competition's words, only the club's link), another outcome the base text with that stage and the 9th argument 0.
 /// Other stages: nothing.
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe fn state_league_fate_news(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, a8: u32, news: u32, text: usize,
+pub(crate) unsafe fn state_league_fate_news(this: u32, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, a8: u32, news: u32, text: u32,
     final_stage: u8) {
     let comp = read_usize(this + 4);
     let s = stage as u8;
@@ -270,28 +270,28 @@ pub(crate) fn state_league_text_only(stage: u32, outcome: u32, news: u32, final_
 
 /// "{club} have qualified for the {league} semi finals.", "{club} qualify for semi finals" and "{club} have won the
 /// {league} championship." (the Gaucho and Rio state leagues).
-pub(crate) const STATE_SEMI_FINAL_TEXT: usize = 0x98ad98;
+pub(crate) const STATE_SEMI_FINAL_TEXT: u32 = 0x98ad98;
 
-pub(crate) const STATE_SEMI_FINAL_SHORT_TEXT: usize = 0x98ad5c;
+pub(crate) const STATE_SEMI_FINAL_SHORT_TEXT: u32 = 0x98ad5c;
 
-pub(crate) const STATE_CHAMPIONSHIP_TEXT: usize = 0x98acec;
+pub(crate) const STATE_CHAMPIONSHIP_TEXT: u32 = 0x98acec;
 
 /// Destroys the Rio Grande do Sul state championship (`drop_regional_league`).
 /// Original: `BraRegGaucho::~BraRegGaucho` (0x431a00, bra_reg_gaucho.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_bra_reg_gaucho(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_bra_reg_gaucho(this: u32) {
     drop_regional_league(this, 0x96811c);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_bra_reg_gaucho(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_BRA_REG_GAUCHO)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_bra_reg_gaucho(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_BRA_REG_GAUCHO as u32)(this)
 }
 
 /// The scalar deleting destructor of the Rio Grande do Sul state championship: `BraRegGaucho::~BraRegGaucho` and, with bit 0 of `flags`, the object (`delete_through`).
 /// Original: `BraRegGaucho::scalar_deleting_destructor` (0x4319e0, bra_reg_gaucho.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_bra_reg_gaucho(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_bra_reg_gaucho(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x431a00)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_bra_reg_gaucho(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_BRA_REG_GAUCHO)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_bra_reg_gaucho(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_BRA_REG_GAUCHO as u32)(this, flags)
 }

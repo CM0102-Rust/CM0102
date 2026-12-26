@@ -7,7 +7,7 @@ use super::*;
 /// and the officials (`finish_croatian_turnover`), whose eax is returned. After a box the copy returns 0 (the original
 /// returns the box's eax; the caller does not read it).
 /// Original: `DenFirst::start_new_season` (0x552450, den_first.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn den_first_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn den_first_start_new_season(this: u32) -> u32 {
     let this = League(this);
     this.set_season_closed(0);
     covered!("mwc_18 danish first division turnover");
@@ -18,8 +18,8 @@ pub(crate) unsafe extern "thiscall" fn den_first_start_new_season(this: usize) -
 }
 
 /// Comparer for `den_first_start_new_season`: only the original runs (it frees and rebuilds the league); the year must go up by one.
-pub(crate) unsafe extern "thiscall" fn compare_den_first_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_DEN_FIRST_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_den_first_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_DEN_FIRST_START_NEW_SEASON as u32);
     compare_state_league_new_season("den_first_start_new_season", League(this), || o(this))
 }
 
@@ -31,28 +31,28 @@ pub(crate) unsafe extern "thiscall" fn compare_den_first_start_new_season(this: 
 /// (`exe::crt_malloc`; out of memory, the error box of line 0x9c and 0) with each round's date and TV slots
 /// (`league_round_set_date`, `league_round_set_match_slot`, cdecl).
 /// Original: `DenFirst::create_schedule` (0x5519b0, den_first.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn den_first_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn den_first_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
     let year = League(this).year();
     let p = if (year as i32) % 2 != 0 { &DEN_FIRST_ODD_YEAR } else { &DEN_FIRST_EVEN_YEAR };
     create_league_schedule(League(this), stage, rounds, extra, league, p)
 }
 
 /// Comparer for `den_first_create_schedule`: side by side, the copy's table freed (`compare_cfa_schedule`).
-pub(crate) unsafe extern "thiscall" fn compare_den_first_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_DEN_FIRST_CREATE_SCHEDULE);
+pub(crate) unsafe extern "thiscall" fn compare_den_first_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_DEN_FIRST_CREATE_SCHEDULE as u32);
     compare_cfa_schedule("den_first_create_schedule", stage, rounds, extra, league, || o(this, stage, rounds, extra, league), |r, e, l| den_first_create_schedule(this, stage, r, e, l))
 }
 
 /// The Danish First Division: discipline rule 8 (`DENMARK`), only the league; with no saved state, the rules, the
 /// table, the fixtures, the order, the statistics and the predicted positions (`construct_nation_division`).
 /// Original: `DenFirst::DenFirst` (0x5516f0, den_first.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_den_first(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_den_first(this: u32, year: u32, record: u32) -> u32 {
     construct_nation_division(League(this), year, record, &DEN_FIRST_DIVISION, || {})
 }
 
 /// Comparer for `construct_den_first`: only the original runs (`compare_nation_division_ctor`).
-pub(crate) unsafe extern "thiscall" fn compare_construct_den_first(this: usize, year: u32, record: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_DEN_FIRST);
+pub(crate) unsafe extern "thiscall" fn compare_construct_den_first(this: u32, year: u32, record: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_DEN_FIRST as u32);
     compare_nation_division_ctor("construct_den_first", League(this), year, record, &DEN_FIRST_DIVISION, || o(this, year, record))
 }
 
@@ -62,14 +62,14 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_den_first(this: usize, 
 /// substitutions; then builds the main-stage round table through virtual +0x3c into `league::ROUND_DATES`
 /// (`fra_first_apply_league_rules`). Returns 1.
 /// Original: `DenFirst::set_up_rules` (0x5523b0, den_first.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn den_first_set_up_rules(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn den_first_set_up_rules(this: u32) -> u32 {
     covered!("mwc_6 den first rules");
     fra_first_apply_league_rules(League(this), &den_first_rules(this))
 }
 
 /// Comparer for `den_first_set_up_rules`: a dry run (`compare_nation_league_rules`).
-pub(crate) unsafe extern "thiscall" fn compare_den_first_set_up_rules(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_DEN_FIRST_SET_UP_RULES);
+pub(crate) unsafe extern "thiscall" fn compare_den_first_set_up_rules(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_DEN_FIRST_SET_UP_RULES as u32);
     compare_nation_league_rules("den_first_set_up_rules", League(this), den_first_rules(this), || o(this), || den_first_set_up_rules(this))
 }
 
@@ -80,15 +80,15 @@ pub(crate) unsafe extern "thiscall" fn compare_den_first_set_up_rules(this: usiz
 /// (League::init_table_row); not full: 0. Full: the fund `+0x28` (League::calc_prize_fund, share 0x2710), the prize
 /// mode `+0xe1` = 1 and 1.
 /// Original: `DenFirst::create_table` (0x552290, den_first.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn den_first_create_table(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn den_first_create_table(this: u32) -> u32 {
     eng_prm_fill_league_table(League(this), 0x10, 0x9b8e30, 0x142, KEY_CLUB_COMP_DANISH_FIRST_DIVISION, 0x2710, || {
         // no TV money
     })
 }
 
 /// Comparer for `den_first_create_table`: only the original runs, against the plan (`compare_nation_league_table`).
-pub(crate) unsafe extern "thiscall" fn compare_den_first_create_table(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_DEN_FIRST_CREATE_TABLE);
+pub(crate) unsafe extern "thiscall" fn compare_den_first_create_table(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_DEN_FIRST_CREATE_TABLE as u32);
     compare_nation_league_table("den_first_create_table", League(this), 0x10, KEY_CLUB_COMP_DANISH_FIRST_DIVISION, Some(0x2710), || o(this))
 }
 
@@ -97,7 +97,7 @@ pub(crate) unsafe extern "thiscall" fn compare_den_first_create_table(this: usiz
 /// with the box of its line (`rows`) and stopping when it returns 0: the rules (virtual `comp_vtable::SET_UP_RULES`),
 /// the table (`table`, direct call), the fixtures (League::create_fixtures) and the order (League::sort_table: push 0).
 /// Unlike the Croatian rebuild, +0xc, +0x2c, +0x30 and +0x4c are not touched.
-pub(crate) unsafe fn rebuild_turkish_league(this: League, table: usize, file: usize, rows: [u32; 4]) -> bool {
+pub(crate) unsafe fn rebuild_turkish_league(this: League, table: u32, file: u32, rows: [u32; 4]) -> bool {
     exe::league_free_table(this, 0);
     let l = this.round_dates();
     if l != 0 {
@@ -112,7 +112,7 @@ pub(crate) unsafe fn rebuild_turkish_league(this: League, table: usize, file: us
         show_error_at(file, rows[0]);
         return false;
     }
-    let table: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(table);
+    let table: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(table as usize);
     if table(this.addr()) == 0 {
         show_error_at(file, rows[1]);
         return false;
@@ -129,7 +129,7 @@ pub(crate) unsafe fn rebuild_turkish_league(this: League, table: usize, file: us
 }
 
 /// The rule writes of the Danish First Division (offset, size, value).
-pub(crate) unsafe fn den_first_rules(this: usize) -> Vec<(usize, u8, u32)> {
+pub(crate) unsafe fn den_first_rules(this: u32) -> Vec<(u32, u8, u32)> {
     let _ = this;
     let mut v = vec![(0x3c, 2, 2), (0xc3, 1, 1), (0xc4, 1, 2), (0xab, 2, 0), (0xdb, 2, 0), (0x42, 1, 1), (0xc5, 1, 1), (0xc6, 1, 2), (0xc7, 1, 0), (0xbe, 1, 2), (0xbf, 1, 0), (0xc0, 1, 0), (0xc1, 1, 3), (0x1c, 4, read_usize(KEY_CLUB_COMP_DANISH_PREMIER_DIVISION) as u32), (0x20, 4, read_usize(KEY_CLUB_COMP_DANISH_SECOND_DIVISION) as u32), (0x4a, 1, 3), (0x49, 1, 4)];
     v.push((0xc2, 1, 3)); // mwc6: the Danish First Division points for a win
@@ -221,21 +221,21 @@ pub(crate) const DEN_FIRST_EVEN_YEAR_ROUNDS: [FraThirdLeagueRound; 30] = [
 
 /// Destroys the Danish First Division (`drop_plain_league`).
 /// Original: `DenFirst::~DenFirst` (0x551920, den_first.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_den_first(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_den_first(this: u32) {
     drop_plain_league(this, 0x969630);
 }
 
 /// Comparers of the destructors: they free memory (they cannot run twice); only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_drop_den_first(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_DEN_FIRST)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_den_first(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_DEN_FIRST as u32)(this)
 }
 
 /// The scalar deleting destructor of the Danish First Division: `DenFirst::~DenFirst` and, with bit 0 of `flags`, the object (`delete_through`).
 /// Original: `DenFirst::scalar_deleting_destructor` (0x551900, den_first.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_den_first(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_den_first(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x551920)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_den_first(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_DEN_FIRST)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_den_first(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_DEN_FIRST as u32)(this, flags)
 }

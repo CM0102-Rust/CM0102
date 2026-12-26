@@ -7,12 +7,12 @@ use super::*;
 /// (thiscall, ret 0), the predicted positions (thiscall, ret 0), the source file and the error-box lines (rules, table,
 /// fixtures, order, statistics).
 pub(crate) struct BraRegRioStateChampionship {
-    pub(crate) vtabela: usize,
+    pub(crate) vtabela: u32,
     pub(crate) stages: u32,
-    pub(crate) rules: usize,
-    pub(crate) table: usize,
-    pub(crate) predicted: usize,
-    pub(crate) file: usize,
+    pub(crate) rules: u32,
+    pub(crate) table: u32,
+    pub(crate) predicted: u32,
+    pub(crate) file: u32,
     pub(crate) rows: [u32; 5],
 }
 
@@ -30,10 +30,10 @@ pub(crate) struct BraRegRioStateChampionship {
 /// thiscall(new, this), ret 4; the original's SEH frame covers only that new) at +8 (without them: the error box);
 /// finally the predicted positions.
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe fn bra_reg_rio_construct_state_league(this: League, year: u32, record: usize, e: &BraRegRioStateChampionship, discipline: u8, predicted_yes: bool, ramo: &'static str) -> usize {
-    let regras: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(e.rules);
-    let tabela: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(e.table);
-    let previstas: unsafe extern "thiscall" fn(usize) = core::mem::transmute(e.predicted);
+pub(crate) unsafe fn bra_reg_rio_construct_state_league(this: League, year: u32, record: u32, e: &BraRegRioStateChampionship, discipline: u8, predicted_yes: bool, ramo: &'static str) -> u32 {
+    let regras: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(e.rules as usize);
+    let tabela: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(e.table as usize);
+    let previstas: unsafe extern "thiscall" fn(u32) = core::mem::transmute(e.predicted as usize);
     exe::new_league(this);
     write_usize(this.addr() + league::COMPETITION, record);
     write_usize(this.addr(), e.vtabela);
@@ -61,7 +61,7 @@ pub(crate) unsafe fn bra_reg_rio_construct_state_league(this: League, year: u32,
         show_error_at(e.file, e.rows[2]);
         return this.addr();
     }
-    if exe::league_sort_table(this, (0) as u32 as usize) == 0 {
+    if exe::league_sort_table(this, (0) as u32 as u32) == 0 {
         show_error_at(e.file, e.rows[3]);
         return this.addr();
     }
@@ -80,13 +80,13 @@ pub(crate) unsafe fn bra_reg_rio_construct_state_league(this: League, year: u32,
 
 /// Comparer for state league constructors: runs only the original and checks return, vtable, year, record, discipline
 /// and, for a new league, stages, stage vector and importance.
-pub(crate) unsafe fn bra_reg_rio_compare_state_league_ctor(name: &str, this: League, year: u32, record: usize, e: &BraRegRioStateChampionship, original: impl FnOnce() -> usize) -> usize {
+pub(crate) unsafe fn bra_reg_rio_compare_state_league_ctor(name: &str, this: League, year: u32, record: u32, e: &BraRegRioStateChampionship, original: impl FnOnce() -> u32) -> u32 {
     let loaded = league_will_load_saved_state(record);
     let r = original();
     let mut ok = r == this.addr() && read_usize(this.addr()) == e.vtabela && built_year_ok(this.year() as u16, year as u16)
         && this.competition().addr() == record && this.discipline_rule() == discipline_rule::BRAZIL_REGIONAL;
     if this.stage_index() == stage_index::MAIN && this.comp_stats() != 0 && !loaded {
-        ok = ok && this.stage_count() == e.stages as usize && this.stages() != 0 && this.importance() == 0xf;
+        ok = ok && this.stage_count() == e.stages as u32 && this.stages() != 0 && this.importance() == 0xf;
     }
     SCOREBOARD.record(ok, || format!("{}({:#x}) [year {} arg {}, record {:#x} arg {:#x}, discipline {}, importance {}, stage index {}]: returned {:#x}, vtable {:#x}, +0x2c = {}, +0xc = {:#x}, +8 = {:#x}", name, this.addr(), this.year(), year as u16, this.competition().addr(), record, this.discipline_rule(), this.importance(), this.stage_index() as i32, r, read_usize(this.addr()), this.stage_count(), this.stages(), this.comp_stats()));
     r
@@ -126,7 +126,7 @@ pub(crate) const PAULISTA_STATE_LEAGUE: BraRegRioStateChampionship = BraRegRioSt
 /// saved state, importance 15, two halves and the final (three stages besides the league), the rules, the table with
 /// the state clubs, the fixtures, the order, the statistics and the predicted positions
 /// Original: `BraRegRio::BraRegRio` (0x439a40, bra_reg_rio.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_bra_reg_rio(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_bra_reg_rio(this: u32, year: u32, record: u32) -> u32 {
     bra_reg_rio_construct_state_league(League(this), year, record, &CARIOCA_CHAMPIONSHIP, 7, true, "cqt_4 carioca novo") // cqt4: the discipline and expected positions of the Carioca
 }
 
@@ -217,16 +217,16 @@ pub(crate) unsafe fn cap_attendance(c: Club, lim: i32) {
 /// At the end of each: at least 500, and within [`min_attendance()`, `max_attendance()`]. The table is freed (free
 /// `exe::crt_free`).
 /// Original: `atualizar_media_de_publico (sem nome no mapa)` (0x5d6280, game.cpp, cdecl).
-pub(crate) unsafe extern "C" fn cqt4_update_average_attendance(league: usize) {
+pub(crate) unsafe extern "C" fn cqt4_update_average_attendance(league: u32) {
     let league = League(league);
     let table_c = read_usize(G_COMP_OBJECT_TABLE);
-    let cima = if league.upper_division_id() == -1 { 0 } else { read_usize(table_c + 4 * (league.upper_division_id() as usize)) };
+    let cima = if league.upper_division_id() == -1 { 0 } else { read_usize(table_c + 4 * (league.upper_division_id() as u32)) };
     let low = League(if (league.lower_division_id() as i32) == -1 { 0 } else { read_usize(table_c + 4 * league.lower_division_id()) });
     let mut f = 1.0f64;
     let reg = league.competition().addr();
     if reg != 0 && read_usize(reg + competition::NATION) != 0 {
         let n = read_usize(read_usize(reg + competition::NATION));
-        let em = |gs: &[usize]| gs.iter().any(|&g| n == read_usize(g));
+        let em = |gs: &[u32]| gs.iter().any(|&g| n == read_usize(g));
         if em(&[KEY_NATION_WALES, KEY_NATION_REPUBLIC_OF_IRELAND, KEY_NATION_NORTHERN_IRELAND, KEY_NATION_AUSTRALIA]) {
             f = f64::from_bits(0x3fb9_9999_9999_999a);
         } else if em(&[KEY_NATION_DENMARK, KEY_NATION_FINLAND, KEY_NATION_NORWAY, KEY_NATION_SWEDEN, KEY_NATION_UNITED_STATES]) {
@@ -236,11 +236,11 @@ pub(crate) unsafe extern "C" fn cqt4_update_average_attendance(league: usize) {
         }
     }
     let promotion = || {
-        let v: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(read_usize(read_usize(league.addr()) + league_vtable::HAS_AUTOMATIC_PROMOTION));
+        let v: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute((read_usize(read_usize(league.addr()) + league_vtable::HAS_AUTOMATIC_PROMOTION)) as usize);
         v(league.addr())
     };
     let relegation = || {
-        let v: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(read_usize(read_usize(league.addr()) + league_vtable::HAS_RELEGATION));
+        let v: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute((read_usize(read_usize(league.addr()) + league_vtable::HAS_RELEGATION)) as usize);
         v(league.addr())
     };
     let mut n = 0i32;
@@ -250,8 +250,8 @@ pub(crate) unsafe extern "C" fn cqt4_update_average_attendance(league: usize) {
     }
     let mut i = 0i32;
     while i < n {
-        let e = CompStatsClub(t + 0x76 * i as usize);
-        let c = club_at(read_usize(e.addr()) as isize);
+        let e = CompStatsClub(t + 0x76 * i as u32);
+        let c = club_at(read_usize(e.addr()) as i32);
         let pos = e.current_position();
         let prevista = e.final_position();
         let owner = c.own_stadium() != 0;
@@ -383,10 +383,10 @@ pub(crate) unsafe extern "C" fn cqt4_update_average_attendance(league: usize) {
 ///
 /// 3) [+0xc][k] = the stage, +0x30 = k (the signed byte) and the vector freed (free `exe::crt_free`). The original's SEH frame
 /// only covers the constructor (no destructor on the normal path).
-pub(crate) unsafe fn create_half_season_stage(this: League, k: u32, file: usize, row: u32, twenty: u32, pv: usize, ramo: &'static str) {
+pub(crate) unsafe fn create_half_season_stage(this: League, k: u32, file: u32, row: u32, twenty: u32, pv: u32, ramo: &'static str) {
     #[allow(clippy::type_complexity)]
-    let construct: unsafe extern "thiscall" fn(usize, usize, u32, usize, u32, usize, u32, u32, u32, u32, u32, usize, *const u8, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> usize =
-        core::mem::transmute(FN_LEAGUE_STAGE_LEAGUE_STAGE);
+    let construct: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, *const u8, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32 =
+        core::mem::transmute(FN_LEAGUE_STAGE_LEAGUE_STAGE as usize);
     let slots: [u8; 4] = [1, 0, 0, 0];
     let n = this.club_count();
     let clubs = exe::crt_malloc(((n as i32) << 2) as u32);
@@ -395,7 +395,7 @@ pub(crate) unsafe fn create_half_season_stage(this: League, k: u32, file: usize,
     }
     let mut i: i16 = 0;
     while i < this.club_count() {
-        write_usize(clubs + 4 * i as usize, read_usize(this.table() + i as usize * league_table_row::SIZE));
+        write_usize(clubs + 4 * i as u32, read_usize(this.table() + i as u32 * league_table_row::SIZE));
         i += 1;
     }
     let id = 0x439 + (k as u8 != 0) as u32;
@@ -409,8 +409,8 @@ pub(crate) unsafe fn create_half_season_stage(this: League, k: u32, file: usize,
         0
     };
     let k = k as u8 as i8 as i32;
-    write_usize(this.stages() + 4 * k as usize, stage);
-    this.set_current_stage((k) as usize);
+    write_usize(this.stages() + 4 * k as u32, stage);
+    this.set_current_stage((k) as u32);
     covered!(ramo);
     exe::crt_free(clubs);
 }
@@ -420,7 +420,7 @@ pub(crate) unsafe fn create_half_season_stage(this: League, k: u32, file: usize,
 pub(crate) unsafe fn compare_half_season_stage(name: &str, this: League, k: u32, original: impl FnOnce()) {
     original();
     let kk = k as u8 as i8 as i32;
-    let stage = League(read_usize(this.stages() + 4 * kk as usize));
+    let stage = League(read_usize(this.stages() + 4 * kk as u32));
     let same = !stage.is_null() && this.current_stage() as i32 == kk && stage.club_count() == this.club_count();
     SCOREBOARD.record(same, || format!("{}({:#x}, {}) stage={:#x} +0x30={}", name, this.addr(), kk, stage.addr(), this.current_stage() as i32));
 }
@@ -430,7 +430,7 @@ pub(crate) unsafe fn compare_half_season_stage(name: &str, this: League, k: u32,
 /// the league, and one top place, the half winner's); the first half goes to stage 0 and the second (from round 12, by
 /// the match +0x34) to stage 1; each half winner (the top of the stage table) goes to the final
 /// Original: `BraRegRio::create_half_season_stage` (0x43afa0, bra_reg_rio.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn bra_reg_rio_create_half_season_stage(this: usize, k: u32) {
+pub(crate) unsafe extern "thiscall" fn bra_reg_rio_create_half_season_stage(this: u32, k: u32) {
     create_half_season_stage(League(this), k, 0x98b014, 0x3d5, 0xb, 0xc2, "cqr_1 turno do carioca") // cqr1: the points per win in the Carioca
 }
 
@@ -455,7 +455,7 @@ pub(crate) unsafe extern "thiscall" fn bra_reg_rio_create_half_season_stage(this
 /// `0x79cee0`, thiscall([`0xb74340`], `+4`), ret 4), whose eax it returns.
 ///
 /// After a box, the copy returns 0 (the original routine returns the box's eax, which Brazil's rollover does not read).
-pub(crate) unsafe fn start_new_season_two_halves(this: League, table: usize, file: usize, year: i16, ramo: &'static str) -> u32 {
+pub(crate) unsafe fn start_new_season_two_halves(this: League, table: u32, file: u32, year: i16, ramo: &'static str) -> u32 {
     write_u32(this.addr() + league::SEASON_CLOSED, 0);
     exe::league_free_table(this, 0);
     let l = this.round_dates();
@@ -470,9 +470,9 @@ pub(crate) unsafe fn start_new_season_two_halves(this: League, table: usize, fil
     if (this.current_stage() as i32) >= 0 {
         let mut i = 0i32;
         loop {
-            let f = read_usize(this.stages() + 4 * i as usize);
+            let f = read_usize(this.stages() + 4 * i as u32);
             if f != 0 {
-                let destroy: unsafe extern "thiscall" fn(usize, u32) -> usize = core::mem::transmute(read_usize(read_usize(f)));
+                let destroy: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(read_usize(read_usize(f)) as usize);
                 destroy(f, 1);
             }
             i += 1;
@@ -489,12 +489,12 @@ pub(crate) unsafe fn start_new_season_two_halves(this: League, table: usize, fil
     covered!(ramo);
     this.set_stages(v);
     write_i32(this.addr() + league::CURRENT_STAGE, -1);
-    let rules: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::SET_UP_RULES));
+    let rules: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::SET_UP_RULES)) as usize);
     if rules(this.addr()) == 0 {
         show_error_at(file, 0x1d4);
         return 0;
     }
-    let table: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(table);
+    let table: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(table as usize);
     if table(this.addr()) == 0 {
         show_error_at(file, 0x1db);
         return 0;
@@ -507,7 +507,7 @@ pub(crate) unsafe fn start_new_season_two_halves(this: League, table: usize, fil
         show_error_at(file, 0x1e8);
         return 0;
     }
-    let predicted: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::SET_PREDICTED_POSITIONS));
+    let predicted: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::SET_PREDICTED_POSITIONS)) as usize);
     predicted(this.addr());
     exe::officialsmanager_renew_officials(read_usize(G_OFFICIALS_MANAGER), this.competition().addr()) as u32 
 }
@@ -527,7 +527,7 @@ pub(crate) unsafe fn compare_new_season(name: &str, this: League, original: impl
 /// the table with the twelve state clubs, the fixtures and the order; then the predicted positions and the referee
 /// renewal. The halves are only built at each one's first game (cqr_1)
 /// Original: `BraRegRio::start_new_season` (0x43a6a0, bra_reg_rio.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bra_reg_rio_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn bra_reg_rio_start_new_season(this: u32) -> u32 {
     start_new_season_two_halves(League(this), 0x43a500, 0x98b014, 1, "cqr_2 virada do carioca") // cqr2: the next year of the Carioca
 }
 
@@ -535,14 +535,14 @@ pub(crate) unsafe extern "thiscall" fn bra_reg_rio_start_new_season(this: usize)
 /// (stage 2): the next stage moves the current stage on and, at the end of the second half, builds the final; past the
 /// last stage it is an error (the box)
 /// Original: `BraRegRio::advance_stage` (0x43a870, bra_reg_rio.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bra_reg_rio_advance_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn bra_reg_rio_advance_stage(this: u32) {
     let this = League(this);
     let stage = this.current_stage() as i32;
     if stage >= (this.stage_count() as i32).wrapping_sub(1) {
         return show_error_at(0x98b014, 0x202);
     }
     let stage = stage + 1;
-    this.set_current_stage((stage) as usize);
+    this.set_current_stage((stage) as u32);
     if stage == 2 {
         exe::braregrio_create_final_stage(this); // cqo9: the final after the second stage
     }
@@ -569,7 +569,7 @@ pub(crate) unsafe extern "thiscall" fn bra_reg_rio_advance_stage(this: usize) {
 /// thiscall(stage, 0), ret 4), the table and the list freed (free `exe::crt_free`, in that order) and
 /// `set_current_stage(2)`. The original's SEH frame covers only the constructor (no destructor).
 /// Original: `BraRegRio::create_final_stage` (0x43a900, bra_reg_rio.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bra_reg_rio_create_final_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn bra_reg_rio_create_final_stage(this: u32) {
     let this = League(this);
     let seeds: [u8; 4] = [0, 1, 0, 0];
     let list = exe::crt_malloc(8);
@@ -582,14 +582,14 @@ pub(crate) unsafe extern "thiscall" fn bra_reg_rio_create_final_stage(this: usiz
     write_usize(list + 4, b);
     if a == b {
         covered!("cqo_9 same champion");
-        this.set_current_stage((1) as usize);
-        this.set_stage_count((2) as usize);
+        this.set_current_stage((1) as u32);
+        this.set_stage_count((2) as u32);
         for k in 0..2 {
             write_u8(read_usize(read_usize(this.stages() + 4 * k) + league::TABLE) + league_table_row::STATUS, 5); // cqo9: champion of both halves
         }
         let mut i: i16 = 0;
         while i < this.club_count() {
-            let row = LeagueTableRow(this.table() + i as usize * league_table_row::SIZE);
+            let row = LeagueTableRow(this.table() + i as u32 * league_table_row::SIZE);
             if read_usize(row.addr()) == read_usize(list) {
                 row.set_status(table_status::CHAMPIONS);
             }
@@ -598,7 +598,7 @@ pub(crate) unsafe extern "thiscall" fn bra_reg_rio_create_final_stage(this: usiz
         // simplification: the 8-byte list is not freed, as in the original.
         return;
     }
-    let table: unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, usize) -> usize = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE));
+    let table: unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE)) as usize);
     let (mut rodadas, mut extra) = (0i16, 0i16);
     let t = table(this.addr(), 2, &mut rodadas, &mut extra, 0);
     let p = exe::crt_operator_new(0xb2);
@@ -606,8 +606,8 @@ pub(crate) unsafe extern "thiscall" fn bra_reg_rio_create_final_stage(this: usiz
     // virtual are words on the stack; the year goes in dx); the constructor only reads the words.
     let stage = if p != 0 {
         #[allow(clippy::type_complexity)]
-        let construct: unsafe extern "thiscall" fn(usize, usize, u32, usize, u32, usize, usize, u32, u32, u32, u32, u32, u32, u32, u32, *const u8) -> usize =
-            core::mem::transmute(FN_CUP_STAGE_CUP_STAGE);
+        let construct: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, *const u8) -> u32 =
+            core::mem::transmute(FN_CUP_STAGE_CUP_STAGE as usize);
         construct(p, this.addr(), 2, list, rodadas as u16 as u32, this.competition().addr(), t, this.year() as u16 as u32, 2, 1, extra as u16 as u32, 0x14, 0, 1, 0, seeds.as_ptr())
     } else {
         0
@@ -621,7 +621,7 @@ pub(crate) unsafe extern "thiscall" fn bra_reg_rio_create_final_stage(this: usiz
     exe::cup_set_up_round(stage, 0);
     exe::crt_free(t);
     exe::crt_free(list);
-    this.set_current_stage((2) as usize);
+    this.set_current_stage((2) as u32);
 }
 
 /// The end of the Rio de Janeiro (Carioca) season: with a final, the honours come from the final; without one, from the
@@ -642,18 +642,18 @@ pub(crate) unsafe extern "thiscall" fn bra_reg_rio_create_final_stage(this: usiz
 /// Comp::send_prize_money_news: thiscall(this, club, 64-bit amount, position 1 or 2, round 0, match 0, type −2), ret
 /// 0x1c); then `exe::bra_nat_first_fill_champions_cup_entrants`, as above.
 /// Original: `BraRegRio::record_season_honours` (0x43ad20, bra_reg_rio.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bra_reg_rio_record_season_honours(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn bra_reg_rio_record_season_honours(this: u32) -> u32 {
     let this = League(this);
     if this.current_stage() == 2 {
         let f = read_usize(this.stages() + 8);
-        let history: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(read_usize(read_usize(f) + comp_vtable::RECORD_SEASON_HONOURS));
+        let history: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute((read_usize(read_usize(f) + comp_vtable::RECORD_SEASON_HONOURS)) as usize);
         history(f);
         covered!("cqo_9 final history");
         return exe::bra_nat_first_fill_champions_cup_entrants();
     }
-    let history: unsafe extern "thiscall" fn(usize) = core::mem::transmute(FN_LEAGUE_RECORD_SEASON_HONOURS);
+    let history: unsafe extern "thiscall" fn(u32) = core::mem::transmute(FN_LEAGUE_RECORD_SEASON_HONOURS as usize);
     history(this.addr());
-    for (row, value, position) in [(0usize, 675000i32, 1i32), (0x3b, 250000, 2)] {
+    for (row, value, position) in [(0u32, 675000i32, 1i32), (0x3b, 250000, 2)] {
         let c = read_usize(this.table() + row);
         exe::finance_add_prize_money(exe::financetable_get_club_finance(read_usize(G_FINANCE_TABLE), c), value);
         exe::comp_send_prize_money_news(this, read_usize(this.table() + row), value, 0, position, 0, 0, -2);
@@ -665,7 +665,7 @@ pub(crate) unsafe extern "thiscall" fn bra_reg_rio_record_season_honours(this: u
 /// the Rio league has 12 clubs: those with it as their reserve division in the database (the field that holds the state
 /// or regional league), in database order; the table only counts when full; no TV money nor prize fund
 /// Original: `BraRegRio::create_table` (0x43a500, bra_reg_rio.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bra_reg_rio_create_table(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn bra_reg_rio_create_table(this: u32) -> u32 {
     fill_state_league_table(League(this), 0xc, 0x98b014, 0x169, KEY_CLUB_COMP_BRAZILIAN_RIO_DE_JANEIRO_STATE_CHAMPIONS, 0, "cqm_8 carioca cheio")
 }
 
@@ -677,11 +677,11 @@ pub(crate) unsafe extern "thiscall" fn bra_reg_rio_create_table(this: usize) -> 
 ///
 /// Afterwards: +0x3e = `n`, the return value = 1 if the plan filled up (otherwise 0) and the table rows (+0 the club,
 /// 0x3b bytes) hold the planned clubs, in order.
-pub(crate) unsafe fn bra_reg_rio_compare_state_league_table(name: &str, this: League, n: i16, g: usize, original: impl FnOnce() -> u32) -> u32 {
-    let mut plan: Vec<usize> = Vec::new();
+pub(crate) unsafe fn bra_reg_rio_compare_state_league_table(name: &str, this: League, n: i16, g: u32, original: impl FnOnce() -> u32) -> u32 {
+    let mut plan: Vec<u32> = Vec::new();
     let mut i: i32 = 0;
     while i < read_usize(G_CLUB_COUNT) as i32 && (plan.len() as i16) < n {
-        let club = read_usize(G_CLUB_TABLE) + (i as usize) * club::SIZE;
+        let club = read_usize(G_CLUB_TABLE) + (i as u32) * club::SIZE;
         if is_in_state_league(Club(club), g) {
             plan.push(club);
         }
@@ -691,9 +691,9 @@ pub(crate) unsafe fn bra_reg_rio_compare_state_league_table(name: &str, this: Le
     let t = this.table();
     let expected = (plan.len() as i16 == n) as u32;
     let mut same = r == expected && this.club_count() == n && t != 0;
-    let mut found: Vec<usize> = Vec::new();
+    let mut found: Vec<u32> = Vec::new();
     if same {
-        found = (0..plan.len()).map(|k| read_usize(t + k * 0x3b)).collect();
+        found = (0..plan.len()).map(|k| read_usize(t + ((k * 0x3b) as u32))).collect();
         same = found == plan;
     }
     SCOREBOARD.record(same, || format!("{}({:#x}) original={} plan={:x?} table={:x?}", name, this.addr(), r, plan, found));
@@ -707,7 +707,7 @@ pub(crate) unsafe fn bra_reg_rio_compare_state_league_table(name: &str, this: Le
 /// the next stage; no champion band); 7 bench substitutes and 3 substitutions; category 2 (league) matches. Then the
 /// main stage schedule
 /// Original: `BraRegRio::set_up_rules` (0x43a600, bra_reg_rio.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn bra_reg_rio_set_up_rules(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn bra_reg_rio_set_up_rules(this: u32) -> u32 {
     carioca_rules(this);
     covered!("cqi_9 carioca rules");
     create_main_schedule(League(this));
@@ -719,13 +719,13 @@ pub(crate) unsafe extern "thiscall" fn bra_reg_rio_set_up_rules(this: usize) -> 
 /// with `RIO_PREDICTED`); it is the board and press expectation for each club [inference]. The error boxes at
 /// lines 0x33f (no statistics) and 0x347 (no memory).
 /// Original: `BraRegRio::set_predicted_positions` (0x43add0, bra_reg_rio.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bra_reg_rio_set_predicted_positions(this: usize) {
+pub(crate) unsafe extern "thiscall" fn bra_reg_rio_set_predicted_positions(this: u32) {
     state_league_predicted_positions(this, &RIO_PREDICTED)
 }
 
 /// Comparer for `bra_reg_rio_set_predicted_positions` (`compare_state_league_predicted`, side by side).
-pub(crate) unsafe extern "thiscall" fn compare_bra_reg_rio_set_predicted_positions(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_BRA_REG_RIO_SET_PREDICTED_POSITIONS);
+pub(crate) unsafe extern "thiscall" fn compare_bra_reg_rio_set_predicted_positions(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_BRA_REG_RIO_SET_PREDICTED_POSITIONS as u32);
     compare_state_league_predicted("bra_reg_rio_set_predicted_positions", this, &RIO_PREDICTED, || o(this));
 }
 
@@ -739,13 +739,13 @@ pub(crate) unsafe extern "thiscall" fn compare_bra_reg_rio_set_predicted_positio
 /// cqp_11 schedule machine); the rest of the table is left as allocated. Returns the table, or 0 without writing
 /// anything for a stage without one.
 /// Original: `BraRegRio::create_schedule` (0x439d40, bra_reg_rio.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn bra_reg_rio_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn bra_reg_rio_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
     create_round_table(Cup(this), rio_schedule_stage(stage), rounds, extra, league, 0x98b014)
 }
 
 /// Comparer for `bra_reg_rio_create_schedule`.
-pub(crate) unsafe extern "thiscall" fn compare_bra_reg_rio_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_BRA_REG_RIO_CREATE_SCHEDULE);
+pub(crate) unsafe extern "thiscall" fn compare_bra_reg_rio_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_BRA_REG_RIO_CREATE_SCHEDULE as u32);
     asia_club_champ_compare_round_table("bra_reg_rio_create_schedule", stage, rio_schedule_stage(stage), rounds, extra, league, || o(this, stage, rounds, extra, league),
         |r, e, l| bra_reg_rio_create_schedule(this, stage, r, e, l))
 }
@@ -755,13 +755,13 @@ pub(crate) unsafe extern "thiscall" fn compare_bra_reg_rio_create_schedule(this:
 /// (`bra_reg_rio_create_half_season_stage`, 0x43afa0), and the game also goes into the half table, without counting again
 /// in the league statistics; each half winner goes to the final (`bra_reg_minas_gerais_add_two_half_result`).
 /// Original: `BraRegRio::add_result` (0x43af20, bra_reg_rio.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn bra_reg_rio_add_result(this: usize, game: usize, stats: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn bra_reg_rio_add_result(this: u32, game: u32, stats: u32) -> u32 {
     bra_reg_minas_gerais_add_two_half_result(League(this), game, stats, 0xb, 0x43afa0, "cqu_3 rio half") // cqu3: the Rio league
 }
 
 /// Comparer for `bra_reg_rio_add_result`.
-pub(crate) unsafe extern "thiscall" fn compare_bra_reg_rio_add_result(this: usize, game: usize, stats: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> u32>(IDX_BRA_REG_RIO_ADD_RESULT);
+pub(crate) unsafe extern "thiscall" fn compare_bra_reg_rio_add_result(this: u32, game: u32, stats: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_BRA_REG_RIO_ADD_RESULT as u32);
     bra_reg_minas_gerais_compare_two_half_result("bra_reg_rio_add_result", League(this), game, 0xb, || o(this, game, stats))
 }
 
@@ -819,13 +819,13 @@ pub(crate) const RIO_SCHEDULE_STAGE_2_OPS: [AsiaClubChampScheduleOp; 18] = [
 /// (`state_league_fate_news` with the final stage 2).
 /// Original: `BraRegRio::build_fate_news_text` (0x43ab20, bra_reg_rio.cpp, thiscall, ret 0x28).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn bra_reg_rio_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, _a7: u32, a8: u32, news: u32, text: usize) {
+pub(crate) unsafe extern "thiscall" fn bra_reg_rio_build_fate_news_text(this: u32, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, _a7: u32, a8: u32, news: u32, text: u32) {
     state_league_fate_news(this, club_id, outcome, stage, a4, a5, a6, a8, news, text, 2) // rx13_9: the Rio final is stage 2
 }
 
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn compare_bra_reg_rio_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, a7: u32, a8: u32, news: u32, text: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32, u32, u32, u32, u32, usize)>(IDX_BRA_REG_RIO_BUILD_FATE_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_bra_reg_rio_build_fate_news_text(this: u32, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, a7: u32, a8: u32, news: u32, text: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32)>(IDX_BRA_REG_RIO_BUILD_FATE_NEWS_TEXT as u32);
     compare_fate_text("bra_reg_rio_build_fate_news_text", state_league_text_only(stage, outcome, news, 2), club_id, outcome, stage, news, text,
         || o(this, club_id, outcome, stage, a4, a5, a6, a7, a8, news, text),
         |t| bra_reg_rio_build_fate_news_text(this, club_id, outcome, stage, a4, a5, a6, a7, a8, news, t));
@@ -833,21 +833,21 @@ pub(crate) unsafe extern "thiscall" fn compare_bra_reg_rio_build_fate_news_text(
 
 /// Destroys the Rio de Janeiro state championship (`drop_regional_league`).
 /// Original: `BraRegRio::~BraRegRio` (0x439c80, bra_reg_rio.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_bra_reg_rio(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_bra_reg_rio(this: u32) {
     drop_regional_league(this, 0x968608);
 }
 
 /// Comparers of the destructors: they free memory (they cannot run twice); only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_drop_bra_reg_rio(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_BRA_REG_RIO)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_bra_reg_rio(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_BRA_REG_RIO as u32)(this)
 }
 
 /// The scalar deleting destructor of the Rio de Janeiro state championship: `BraRegRio::~BraRegRio` and, with bit 0 of `flags`, the object (`delete_through`).
 /// Original: `BraRegRio::scalar_deleting_destructor` (0x439c60, bra_reg_rio.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_bra_reg_rio(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_bra_reg_rio(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x439c80)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_bra_reg_rio(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_BRA_REG_RIO)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_bra_reg_rio(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_BRA_REG_RIO as u32)(this, flags)
 }

@@ -14,15 +14,15 @@ use super::*;
 ///
 /// No stage: the box `linha_sem_fase`, the list freed and return. With it: Cup::set_up_round (`set_up_round`, thiscall(stage,
 /// 0), ret 4), the list freed and +0x30 = 0. The original's SEH frame only covers the constructor (no destructor).
-pub(crate) unsafe fn create_play_off_stage(this: League, rows: &[usize; 4], file: usize, row_without_list: u32, row_without_stage: u32, ramo: &'static str) {
+pub(crate) unsafe fn create_play_off_stage(this: League, rows: &[u32; 4], file: u32, row_without_list: u32, row_without_stage: u32, ramo: &'static str) {
     let list = exe::crt_malloc(0x10);
     if list == 0 {
         return show_error_at(file, row_without_list);
     }
     for (k, &l) in rows.iter().enumerate() {
-        write_usize(list + 4 * k, bra_reg_bahia_table_row_club(this, l));
+        write_usize(list + ((4 * k) as u32), bra_reg_bahia_table_row_club(this, l));
     }
-    let table: unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, usize) -> usize = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE));
+    let table: unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE)) as usize);
     let (mut rodadas, mut extra) = (0i16, 0i16);
     let t = table(this.addr(), 0, &mut rodadas, &mut extra, 0);
     let p = exe::crt_operator_new(0xb2);
@@ -30,8 +30,8 @@ pub(crate) unsafe fn create_play_off_stage(this: League, rows: &[usize; 4], file
     // virtual are words on the stack; the year goes in dx); the constructor only reads the words.
     let stage = if p != 0 {
         #[allow(clippy::type_complexity)]
-        let construct: unsafe extern "thiscall" fn(usize, usize, u32, usize, u32, usize, usize, u32, u32, u32, u32, u32, u32, u32, u32, *const u8) -> usize =
-            core::mem::transmute(FN_CUP_STAGE_CUP_STAGE);
+        let construct: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, *const u8) -> u32 =
+            core::mem::transmute(FN_CUP_STAGE_CUP_STAGE as usize);
         construct(p, this.addr(), 4, list, rodadas as u16 as u32, this.competition().addr(), t, this.year() as u16 as u32, 0, 1, extra as u16 as u32, 0x14, 0, 0, 0, core::ptr::null())
     } else {
         0
@@ -47,7 +47,7 @@ pub(crate) unsafe fn create_play_off_stage(this: League, rows: &[usize; 4], file
     covered!(ramo);
     exe::cup_set_up_round(stage, 0);
     exe::crt_free(list);
-    this.set_current_stage((0) as usize);
+    this.set_current_stage((0) as u32);
 }
 
 /// The next stage of a Série (`advance_stage`, slot 11, +0x28).
@@ -55,15 +55,15 @@ pub(crate) unsafe fn create_play_off_stage(this: League, rows: &[usize; 4], file
 /// At the last stage (+0x30 ≥ +0x2c − 1, signed), the error box and nothing else; otherwise +0x30 goes up by one and,
 /// on reaching 0 (the end of the round-robin phase), builds the play-off (`play_off`, direct call with the league's ecx
 /// -> thiscall, ret 0).
-pub(crate) unsafe fn advance_series_stage(this: League, file: usize, row: u32, play_off: usize) {
+pub(crate) unsafe fn advance_series_stage(this: League, file: u32, row: u32, play_off: u32) {
     let stage = this.current_stage() as i32;
     if stage >= (this.stage_count() as i32).wrapping_sub(1) {
         return show_error_at(file, row);
     }
     let stage = stage + 1;
-    this.set_current_stage((stage) as usize);
+    this.set_current_stage((stage) as u32);
     if stage == 0 {
-        let f: unsafe extern "thiscall" fn(usize) = core::mem::transmute(play_off);
+        let f: unsafe extern "thiscall" fn(u32) = core::mem::transmute(play_off as usize);
         f(this.addr());
     }
 }
@@ -71,14 +71,14 @@ pub(crate) unsafe fn advance_series_stage(this: League, file: usize, row: u32, p
 /// Series A has the round robin (stage −1) and the play-off (stage 0): when the round robin ends, the stage becomes 0
 /// and the play-off is built; past the last stage it is an error (the box)
 /// Original: `BraNatFirst::advance_stage` (0x42a950, bra_nat_first.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bra_nat_first_advance_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn bra_nat_first_advance_stage(this: u32) {
     advance_series_stage(League(this), 0x98aa30, 0x264, 0x42a9e0);
 }
 
 /// The Series A play-off: the top 4 of the round robin, 1st v 4th and 2nd v 3rd, in a knockout (no seeds: the list
 /// order) [inference: two-legged semi-finals and final] that decides the Brazilian champion
 /// Original: `BraNatFirst::create_play_off_stage` (0x42a9e0, bra_nat_first.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bra_nat_first_create_play_off_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn bra_nat_first_create_play_off_stage(this: u32) {
     create_play_off_stage(League(this), &[0, 3, 1, 2], 0x98aa30, 0x286, 0x29d, "cqq_7 serie a"); // cqq7: 1º × 4º, 2º × 3º Série A
 }
 
@@ -89,8 +89,8 @@ pub(crate) unsafe extern "thiscall" fn bra_nat_first_create_play_off_stage(this:
 ///
 /// Afterwards, the stage in the first slot must exist, with +0x3e = 4, +4 = the league's +4 and the first 4 clubs of
 /// its list (+0xa7, 6 bytes) equal to those of the plan (as a set: the round draw may reorder them), and +0x30 = 0.
-pub(crate) unsafe fn compare_play_off_stage(name: &str, this: League, rows: &[usize; 4], original: impl FnOnce()) {
-    let mut plan: Vec<usize> = rows.iter().map(|&l| bra_reg_bahia_table_row_club(this, l)).collect();
+pub(crate) unsafe fn compare_play_off_stage(name: &str, this: League, rows: &[u32; 4], original: impl FnOnce()) {
+    let mut plan: Vec<u32> = rows.iter().map(|&l| bra_reg_bahia_table_row_club(this, l)).collect();
     original();
     let stage = Cup(read_usize(this.stages()));
     if stage.is_null() {
@@ -98,7 +98,7 @@ pub(crate) unsafe fn compare_play_off_stage(name: &str, this: League, rows: &[us
         return;
     }
     let list = stage.team_table();
-    let mut found: Vec<usize> = (0..4).map(|k| read_usize(list + 6 * k)).collect();
+    let mut found: Vec<u32> = (0..4).map(|k| read_usize(list + 6 * k)).collect();
     let (pl, ac) = (plan.clone(), found.clone());
     plan.sort_unstable();
     found.sort_unstable();
@@ -107,13 +107,13 @@ pub(crate) unsafe fn compare_play_off_stage(name: &str, this: League, rows: &[us
 }
 
 /// Competition object whose id is in global `global` (table G_COMP_OBJECT_TABLE).
-pub(crate) unsafe fn comp_by_global(global: usize) -> usize {
+pub(crate) unsafe fn comp_by_global(global: u32) -> u32 {
     read_usize(read_usize(G_COMP_OBJECT_TABLE) + 4 * read_usize(global))
 }
 
 /// Calls the thiscall virtual at offset deslocamento of object c with no arguments → u32.
-pub(crate) unsafe fn bra_nat_first_call_virtual_no_args(c: usize, offset: usize) -> u32 {
-    let f: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(read_usize(read_usize(c) + offset));
+pub(crate) unsafe fn bra_nat_first_call_virtual_no_args(c: u32, offset: u32) -> u32 {
+    let f: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute((read_usize(read_usize(c) + offset)) as usize);
     f(c)
 }
 
@@ -128,7 +128,7 @@ pub(crate) unsafe fn bra_nat_first_call_virtual_no_args(c: usize, offset: usize)
 /// Then, each with its own box if it returns 0: the rules (virtual `+0x8c`), the table (`tabela`, thiscall, ret 0), the
 /// fixtures (League::create_fixtures `0x6835c0`, thiscall, ret 0) and the table order (League::sort_table `0x6827d0`,
 /// thiscall(this, 0), ret 4); finally the predicted positions (virtual `+0x5c`). Returns false after a box.
-pub(crate) unsafe fn rebuild_season(this: League, table: usize, file: usize, rows: [u32; 4], year: i16) -> bool {
+pub(crate) unsafe fn rebuild_season(this: League, table: u32, file: u32, rows: [u32; 4], year: i16) -> bool {
     exe::league_free_table(this, 0);
     let l = this.round_dates();
     if l != 0 {
@@ -142,9 +142,9 @@ pub(crate) unsafe fn rebuild_season(this: League, table: usize, file: usize, row
     if (this.current_stage() as i32) >= 0 {
         let mut i = 0i32;
         loop {
-            let f = read_usize(this.stages() + 4 * i as usize);
+            let f = read_usize(this.stages() + 4 * i as u32);
             if f != 0 {
-                let destroy: unsafe extern "thiscall" fn(usize, u32) -> usize = core::mem::transmute(read_usize(read_usize(f)));
+                let destroy: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(read_usize(read_usize(f)) as usize);
                 destroy(f, 1);
             }
             i += 1;
@@ -160,7 +160,7 @@ pub(crate) unsafe fn rebuild_season(this: League, table: usize, file: usize, row
         show_error_at(file, rows[0]);
         return false;
     }
-    let table: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(table);
+    let table: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(table as usize);
     if table(this.addr()) == 0 {
         show_error_at(file, rows[1]);
         return false;
@@ -181,7 +181,7 @@ pub(crate) unsafe fn rebuild_season(this: League, table: usize, file: usize, row
 /// `set_club_season_expectations`, thiscall, ret 0) and renews the officials (OfficialsManager::renew_officials `renew_officials`,
 /// thiscall([0xb74340], +4), ret 4), whose eax the rollover returns.
 pub(crate) unsafe fn set_expectations_and_renew_officials(this: League) -> u32 {
-    let expectations: unsafe extern "thiscall" fn(usize) = core::mem::transmute(FN_LEAGUE_SET_CLUB_SEASON_EXPECTATIONS);
+    let expectations: unsafe extern "thiscall" fn(u32) = core::mem::transmute(FN_LEAGUE_SET_CLUB_SEASON_EXPECTATIONS as usize);
     expectations(this.addr());
     exe::officialsmanager_renew_officials(read_usize(G_OFFICIALS_MANAGER), this.competition().addr()) as u32  // cqq8: os árbitros
 }
@@ -191,7 +191,7 @@ pub(crate) unsafe fn set_expectations_and_renew_officials(this: League) -> u32 {
 /// Série B, Série C and the twelve state leagues (Baiano, Centro-Oeste, Gaúcho, Goiano, Mineiro, Norte, Nordeste,
 /// Paranaense, Pernambucano, Carioca, Catarinense and Paulista: the id globals 0x9cf9e0, 0x9cf9ac, 0x9cf9c0, 0x9cf998,
 /// 0x9cf9c8, 0x9cf9b4, 0x9cf9d4, 0x9cf994, 0x9cf9a4, 0x9cf9d0, 0x9cf9bc, 0x9cf9dc, 0x9cf9b0, 0x9cf9e4).
-pub(crate) const BRAZIL_TURNOVER_COMPS: [usize; 14] = [KEY_CLUB_COMP_BRAZILIAN_NATIONAL_SECOND_DIVISION, KEY_CLUB_COMP_BRAZILIAN_NATIONAL_THIRD_DIVISION, KEY_CLUB_COMP_BRAZILIAN_BAHIA_STATE_CHAMPIONSHIP, KEY_CLUB_COMP_BRAZILIAN_CENTRAL_STATE_CHAMPIONSHIP, KEY_CLUB_COMP_BRAZILIAN_GAUCHO_STATE_CHAMPIONSHIP, KEY_CLUB_COMP_BRAZILIAN_GOIAS_STATE_CHAMPIONSHIP, KEY_CLUB_COMP_BRAZILIAN_MINAS_GERAIS_STATE_CHAMPIONSHI, KEY_CLUB_COMP_BRAZILIAN_NORTH_STATE_CHAMPIONSHIP, KEY_CLUB_COMP_BRAZILIAN_NORTHEAST_STATE_CHAMPIONSHIP, KEY_CLUB_COMP_BRAZILIAN_PARANA_STATE_CHAMPIONSHIP, KEY_CLUB_COMP_BRAZILIAN_PERNAMBUCO_STATE_CHAMPIONSHIP, KEY_CLUB_COMP_BRAZILIAN_RIO_DE_JANEIRO_STATE_CHAMPIONS, KEY_CLUB_COMP_BRAZILIAN_SANTA_CATARINA_STATE_CHAMPIONS, KEY_CLUB_COMP_BRAZILIAN_SAO_PAULO_STATE_CHAMP];
+pub(crate) const BRAZIL_TURNOVER_COMPS: [u32; 14] = [KEY_CLUB_COMP_BRAZILIAN_NATIONAL_SECOND_DIVISION, KEY_CLUB_COMP_BRAZILIAN_NATIONAL_THIRD_DIVISION, KEY_CLUB_COMP_BRAZILIAN_BAHIA_STATE_CHAMPIONSHIP, KEY_CLUB_COMP_BRAZILIAN_CENTRAL_STATE_CHAMPIONSHIP, KEY_CLUB_COMP_BRAZILIAN_GAUCHO_STATE_CHAMPIONSHIP, KEY_CLUB_COMP_BRAZILIAN_GOIAS_STATE_CHAMPIONSHIP, KEY_CLUB_COMP_BRAZILIAN_MINAS_GERAIS_STATE_CHAMPIONSHI, KEY_CLUB_COMP_BRAZILIAN_NORTH_STATE_CHAMPIONSHIP, KEY_CLUB_COMP_BRAZILIAN_NORTHEAST_STATE_CHAMPIONSHIP, KEY_CLUB_COMP_BRAZILIAN_PARANA_STATE_CHAMPIONSHIP, KEY_CLUB_COMP_BRAZILIAN_PERNAMBUCO_STATE_CHAMPIONSHIP, KEY_CLUB_COMP_BRAZILIAN_RIO_DE_JANEIRO_STATE_CHAMPIONS, KEY_CLUB_COMP_BRAZILIAN_SANTA_CATARINA_STATE_CHAMPIONS, KEY_CLUB_COMP_BRAZILIAN_SAO_PAULO_STATE_CHAMP];
 
 /// The Brazilian turnover, led by Series A: first the promotion and relegation chain; then the Brazilian Cup entrants,
 /// the 16 best clubs without a national division into Series C and the swaps between the state leagues and their lower
@@ -200,13 +200,13 @@ pub(crate) const BRAZIL_TURNOVER_COMPS: [usize; 14] = [KEY_CLUB_COMP_BRAZILIAN_N
 /// Goias, Minas Gerais, North, Northeast, Parana, Pernambuco, Rio, Santa Catarina and Sao Paulo), with the board
 /// expectations and the referee renewal
 /// Original: `BraNatFirst::start_new_season` (0x42a640, bra_nat_first.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bra_nat_first_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn bra_nat_first_start_new_season(this: u32) -> u32 {
     let this = League(this);
-    this.set_season_closed((0) as usize);
-    let cadeia: unsafe extern "thiscall" fn(usize, u32) -> u32 = core::mem::transmute(read_usize(read_usize(this.addr()) + league_vtable::PROCESS_PROMOTION_RELEGATION_CHAIN));
+    this.set_season_closed((0) as u32);
+    let cadeia: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this.addr()) + league_vtable::PROCESS_PROMOTION_RELEGATION_CHAIN)) as usize);
     cadeia(this.addr(), 1);
-    for f in [0x42b760usize, 0x42b520, 0x42b130] {
-        let f: unsafe extern "thiscall" fn(usize) = core::mem::transmute(f);
+    for f in [0x42b760u32, 0x42b520, 0x42b130] {
+        let f: unsafe extern "thiscall" fn(u32) = core::mem::transmute(f as usize);
         f(this.addr());
     }
     exe::league_limit_club_division_tier(this, 1, 3, -3, 1);
@@ -227,7 +227,7 @@ pub(crate) unsafe extern "thiscall" fn bra_nat_first_start_new_season(this: usiz
 /// C stages; then swaps the marked clubs between A and B, between B and C and between B and each C stage (who goes up
 /// and down comes from the end-of-season marks, with no fixed number here)
 /// Original: `BraNatFirst::process_promotion_relegation_chain` (0x42ae90, bra_nat_first.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn bra_nat_first_process_promotion_relegation_chain(this: usize, _pairs: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn bra_nat_first_process_promotion_relegation_chain(this: u32, _pairs: u32) -> u32 {
     let (a, b, c) = (KEY_CLUB_COMP_BRAZILIAN_NATIONAL_FIRST_DIVISION, KEY_CLUB_COMP_BRAZILIAN_NATIONAL_SECOND_DIVISION, KEY_CLUB_COMP_BRAZILIAN_NATIONAL_THIRD_DIVISION);
     bra_nat_first_call_virtual_no_args(comp_by_global(a), league_vtable::RECORD_FINAL_POSITIONS);
     bra_nat_first_call_virtual_no_args(comp_by_global(b), league_vtable::RECORD_FINAL_POSITIONS);
@@ -245,7 +245,7 @@ pub(crate) unsafe extern "thiscall" fn bra_nat_first_process_promotion_relegatio
 }
 
 /// True when the club's competition pointer at campo (+0x57 national division) is set and its id equals global g's.
-pub(crate) unsafe fn club_in_comp_global(club: usize, field: usize, g: usize) -> bool {
+pub(crate) unsafe fn club_in_comp_global(club: u32, field: u32, g: u32) -> bool {
     let comp = read_usize(club + field);
     comp != 0 && read_usize(comp) == read_usize(g)
 }
@@ -259,7 +259,7 @@ pub(crate) unsafe fn club_in_comp_global(club: usize, field: usize, g: usize) ->
 /// 0x10), until full.
 ///
 /// `girar` is 0 (the original: row k gets the k-th club); it exists only for each division's mutations.
-pub(crate) unsafe fn create_division_table(this: League, n: i16, file: usize, row: u32, field: usize, g: usize, girar: u8, ramo: &'static str) -> u32 {
+pub(crate) unsafe fn create_division_table(this: League, n: i16, file: u32, row: u32, field: u32, g: u32, girar: u8, ramo: &'static str) -> u32 {
     this.set_club_count(n);
     let t = exe::crt_malloc((n as i32 as u32).wrapping_mul(0x3b));
     this.set_table(t);
@@ -299,7 +299,7 @@ pub(crate) unsafe fn create_division_table(this: League, n: i16, file: usize, ro
 /// `exe::league_pay_tv_rights`: push 0; push 0x249f0; mov ecx, edi -> thiscall(league, amount, filter), ret 8; it sends
 /// the TV news) and returns 1. Source 0x98aa30, line 0x1a1.
 /// Original: `BraNatFirst::create_table` (0x42a480, bra_nat_first.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bra_nat_first_create_table(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn bra_nat_first_create_table(this: u32) -> u32 {
     if create_division_table(League(this), 0x1c, 0x98aa30, 0x1a1, 0x57, KEY_CLUB_COMP_BRAZILIAN_NATIONAL_FIRST_DIVISION, 0, "cql_7 serie a cheia") == 0 {
         return 0;
     }
@@ -308,11 +308,11 @@ pub(crate) unsafe extern "thiscall" fn bra_nat_first_create_table(this: usize) -
 }
 
 /// The clubs of global g's competition (pointer at campo) in database order, up to n.
-pub(crate) unsafe fn division_clubs_plan(n: usize, field: usize, g: usize) -> Vec<usize> {
+pub(crate) unsafe fn division_clubs_plan(n: u32, field: u32, g: u32) -> Vec<u32> {
     let mut plan = Vec::new();
     let mut i: i32 = 0;
-    while i < read_usize(G_CLUB_COUNT) as i32 && plan.len() < n {
-        let club = read_usize(G_CLUB_TABLE) + (i as usize) * club::SIZE;
+    while i < read_usize(G_CLUB_COUNT) as i32 && plan.len() < (n as usize) {
+        let club = read_usize(G_CLUB_TABLE) + (i as u32) * club::SIZE;
         if club_in_comp_global(club, field, g) {
             plan.push(club);
         }
@@ -329,15 +329,15 @@ pub(crate) unsafe fn division_clubs_plan(n: usize, field: usize, g: usize) -> Ve
 ///
 /// Afterwards: +0x3e = `n`, the return value = 1 if the plan filled up (otherwise 0) and the table rows (+0 the club,
 /// 0x3b bytes) hold the planned clubs, in order.
-pub(crate) unsafe fn compare_division_table(name: &str, this: League, n: i16, g: usize, original: impl FnOnce() -> u32) -> u32 {
-    let plan = division_clubs_plan(n as usize, 0x57, g);
+pub(crate) unsafe fn compare_division_table(name: &str, this: League, n: i16, g: u32, original: impl FnOnce() -> u32) -> u32 {
+    let plan = division_clubs_plan(n as u32, 0x57, g);
     let r = original();
     let t = this.table();
     let expected = (plan.len() as i16 == n) as u32;
     let mut same = r == expected && this.club_count() == n && t != 0;
-    let mut found: Vec<usize> = Vec::new();
+    let mut found: Vec<u32> = Vec::new();
     if same {
-        found = (0..plan.len()).map(|k| read_usize(t + k * 0x3b)).collect();
+        found = (0..plan.len()).map(|k| read_usize(t + ((k * 0x3b) as u32))).collect();
         same = found == plan;
     }
     SCOREBOARD.record(same, || format!("{}({:#x}) original={} plan={:x?} table={:x?}", name, this.addr(), r, plan, found));
@@ -348,19 +348,19 @@ pub(crate) unsafe fn compare_division_table(name: &str, this: League, n: i16, g:
 /// pointer in +0xba.
 pub(crate) unsafe fn create_main_schedule(o: League) {
     let vt = read_usize(o.addr());
-    let f: unsafe extern "thiscall" fn(usize, i32, usize, usize, usize) -> usize = core::mem::transmute(read_usize(vt + 0x3c));
+    let f: unsafe extern "thiscall" fn(u32, i32, u32, u32, u32) -> u32 = core::mem::transmute((read_usize(vt + 0x3c)) as usize);
     let r = f(o.addr(), -1, o.addr() + league::ROUND_COUNT, o.addr() + league::STAGE_ID, 0);
     write_u32_at(o.addr(), 0xba, r as u32);
 }
 
 /// Memory regions of the league object (0xee bytes) minus the schedule outputs (+0x3a, +0xa9, +0xba), for the comparer.
-pub(crate) fn league_regions_without_schedule(o: usize) -> [(usize, usize); 4] {
+pub(crate) fn league_regions_without_schedule(o: u32) -> [(u32, u32); 4] {
     let o = League(o);
     [(o.addr(), 0x3a), (o.addr() + league::LEGS, 0xa9 - 0x3c), (o.addr() + league::MATCH_RULES, 0xba - 0xab), (o.addr() + league::PROMOTED_COUNT, 0xee - 0xbe)]
 }
 
 /// Writes the Série A rule fields (what `bra_nat_first_set_up_rules` writes before the schedule).
-pub(crate) unsafe fn set_serie_a_rules(o: usize) {
+pub(crate) unsafe fn set_serie_a_rules(o: u32) {
     write_u16_at(o, 0x3c, 1); // um turno
     write_u8_at(o, 0xc2, 3); // cqi7: the Serie A points per win
     write_u8_at(o, 0xc3, 1); // pontos por empate
@@ -382,7 +382,7 @@ pub(crate) unsafe fn set_serie_a_rules(o: usize) {
 }
 
 /// Writes the Série B rule fields (`bra_nat_second_set_up_rules`).
-pub(crate) unsafe fn set_serie_b_rules(o: usize) {
+pub(crate) unsafe fn set_serie_b_rules(o: u32) {
     write_u16_at(o, 0x3c, 1);
     write_u8_at(o, 0xc2, 3);
     write_u8_at(o, 0xc3, 1); // cqi7: the Serie B points per draw
@@ -404,7 +404,7 @@ pub(crate) unsafe fn set_serie_b_rules(o: usize) {
 }
 
 /// Writes the Série C rule fields (`bra_nat_third_set_up_rules`).
-pub(crate) unsafe fn set_serie_c_rules(o: usize) {
+pub(crate) unsafe fn set_serie_c_rules(o: u32) {
     write_u16_at(o, 0x3c, 2); // cqi7: the Serie C round-robin legs
     write_u8_at(o, 0xc2, 3);
     write_u8_at(o, 0xc3, 1);
@@ -431,7 +431,7 @@ pub(crate) unsafe fn set_serie_c_rules(o: usize) {
 /// substitutes on the bench and 3 substitutions; fixed squad numbers; category 2 (league) matches. Then the main stage
 /// schedule
 /// Original: `BraNatFirst::set_up_rules` (0x42a5a0, bra_nat_first.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn bra_nat_first_set_up_rules(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn bra_nat_first_set_up_rules(this: u32) -> u32 {
     set_serie_a_rules(this);
     covered!("cqi_7 serie a rules");
     create_main_schedule(League(this));
@@ -439,33 +439,33 @@ pub(crate) unsafe extern "thiscall" fn bra_nat_first_set_up_rules(this: usize) -
 }
 
 /// Staff_Records add_qualified_for_round_record (club, comp, stage, round, weight).
-pub(crate) unsafe fn bra_nat_first_add_qualified_record(club: usize, comp: usize, stage: u32, round: u32, weight: u32) {
+pub(crate) unsafe fn bra_nat_first_add_qualified_record(club: u32, comp: u32, stage: u32, round: u32, weight: u32) {
     exe::staff_records_add_qualified_for_round_record(read_usize(G_STAFF_RECORDS), club, comp, stage, round, weight);
 }
 
 /// Staff_Records add_relegation_record (club, league).
-pub(crate) unsafe fn bra_nat_first_add_relegation_record(club: usize, comp: usize) {
+pub(crate) unsafe fn bra_nat_first_add_relegation_record(club: u32, comp: u32) {
     exe::staff_records_add_relegation_record(read_usize(G_STAFF_RECORDS), club, comp);
 }
 
 /// Staff_Records add_league_champions_record (club, league).
-pub(crate) unsafe fn add_champions_record(club: usize, comp: usize) {
+pub(crate) unsafe fn add_champions_record(club: u32, comp: u32) {
     exe::staff_records_add_league_champions_record(read_usize(G_STAFF_RECORDS), club, comp);
 }
 
 /// Staff_Records add_promotion_record (club, league, weight).
-pub(crate) unsafe fn bra_nat_first_add_promotion_record(club: usize, comp: usize, weight: u32) {
+pub(crate) unsafe fn bra_nat_first_add_promotion_record(club: u32, comp: u32, weight: u32) {
     exe::staff_records_add_promotion_record(read_usize(G_STAFF_RECORDS), club, comp, weight);
 }
 
 /// club.find_club_row(0): the club's row in the league table.
-pub(crate) unsafe fn bra_nat_first_find_club_row(league: usize, club: usize) -> usize {
+pub(crate) unsafe fn bra_nat_first_find_club_row(league: u32, club: u32) -> u32 {
     exe::league_find_club_row(league, club, 0)
 }
 
 /// Série A update_staff_records_for_status (`bra_nat_first_update_staff_records_for_status`); fazer = false is the comparer's dry run → (return, row written,
 /// destination).
-pub(crate) unsafe fn serie_a_staff_records(this: usize, club: usize, status: u32, stage: u32, fazer: bool) -> (u32, usize, u8) {
+pub(crate) unsafe fn serie_a_staff_records(this: u32, club: u32, status: u32, stage: u32, fazer: bool) -> (u32, u32, u8) {
     let (st, fa) = (status as u8, stage as u8);
     let comp = read_usize(this + 4);
     if fa == 0xff {
@@ -504,7 +504,7 @@ pub(crate) unsafe fn serie_a_staff_records(this: usize, club: usize, status: u32
 }
 
 /// Série C update_staff_records_for_status (`bra_nat_third_update_staff_records_for_status`), like Série A's.
-pub(crate) unsafe fn serie_c_staff_records(this: League, club: usize, status: u32, stage: u32, fazer: bool) -> (u32, usize, u8) {
+pub(crate) unsafe fn serie_c_staff_records(this: League, club: u32, status: u32, stage: u32, fazer: bool) -> (u32, u32, u8) {
     let (st, fa) = (status as u8, stage as u8 as i8);
     let comp = this.competition().addr();
     if fa < 7 {
@@ -536,13 +536,13 @@ pub(crate) unsafe fn serie_c_staff_records(this: League, club: usize, status: u3
         let mut k: i8 = -1;
         let mut found = 0;
         while k < 7 {
-            let league = League(if k == -1 { this.addr() } else { read_usize(this.stages() + 4 * k as i32 as usize) });
+            let league = League(if k == -1 { this.addr() } else { read_usize(this.stages() + 4 * k as i32 as u32) });
             let n = league.club_count();
             if n > 0 {
                 let t = league.table();
                 let mut i: i8 = 0;
                 while (i as i16) < n {
-                    let r = t.wrapping_add(0x3b * i as i32 as usize);
+                    let r = t.wrapping_add(0x3b * i as i32 as u32);
                     if read_usize(r) == club {
                         found = r;
                         break;
@@ -574,7 +574,7 @@ pub(crate) unsafe fn serie_c_staff_records(this: League, club: usize, status: u3
 }
 
 /// Baiano update_staff_records_for_status (`bra_reg_bahia_update_staff_records_for_status`), like Série A's but the club row comes from the table (+0xb1).
-pub(crate) unsafe fn baiano_staff_records(this: League, club: usize, status: u32, stage: u32, game: usize, fazer: bool) -> (u32, usize, u8) {
+pub(crate) unsafe fn baiano_staff_records(this: League, club: u32, status: u32, stage: u32, game: u32, fazer: bool) -> (u32, u32, u8) {
     let game = Fixture(game);
     let (st, fa) = (status as u8, stage as u8);
     let comp = this.competition().addr();
@@ -595,12 +595,12 @@ pub(crate) unsafe fn baiano_staff_records(this: League, club: usize, status: u32
     let n = this.club_count() as i32;
     let mut i = 0i32;
     while i < n {
-        if read_usize(this.table() + league_table_row::SIZE * i as usize) == club {
+        if read_usize(this.table() + league_table_row::SIZE * i as u32) == club {
             if st == 1 {
                 if fazer {
                     add_champions_record(club, comp);
                 }
-                let l = this.table() + league_table_row::SIZE * i as usize;
+                let l = this.table() + league_table_row::SIZE * i as u32;
                 if fazer {
                     write_u8(l + league_table_row::STATUS, 5);
                 }
@@ -614,7 +614,7 @@ pub(crate) unsafe fn baiano_staff_records(this: League, club: usize, status: u32
                     let weight = exe::comp_util_scale_by_round(0x1e, 0x32, game.round_number() as u16 as u32, 2) as u32;
                     exe::staff_records_add_knocked_out_record(read_usize(G_STAFF_RECORDS), club, comp, game.round_prefix() as u16 as u32, game.round_name() as u16 as u32, weight);
                 }
-                let l = this.table() + league_table_row::SIZE * i as usize;
+                let l = this.table() + league_table_row::SIZE * i as u32;
                 if fazer {
                     write_u8(l + league_table_row::STATUS, 0xfe);
                 }
@@ -630,7 +630,7 @@ pub(crate) unsafe fn baiano_staff_records(this: League, club: usize, status: u32
 /// 0x41c, weight 0x28) and the relegated the relegation record; in the knockout, the champion gets the champion record
 /// and fate 5 in the table, the eliminated fate -2
 /// Original: `BraNatFirst::update_staff_records_for_status` (0x42abc0, bra_nat_first.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn bra_nat_first_update_staff_records_for_status(this: usize, club: usize, status: u32, stage: u32, a4: u32, a5: u32, a6: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn bra_nat_first_update_staff_records_for_status(this: u32, club: u32, status: u32, stage: u32, a4: u32, a5: u32, a6: u32) -> u32 {
     let _ = (a4, a5, a6);
     serie_a_staff_records(this, club, status, stage, true).0
 }
@@ -645,13 +645,13 @@ pub(crate) unsafe extern "thiscall" fn bra_nat_first_update_staff_records_for_st
 /// cqp_11 schedule machine); the rest of the table is left as allocated. Returns the table, or 0 without writing
 /// anything for a stage without one.
 /// Original: `BraNatFirst::create_schedule` (0x429b50, bra_nat_first.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn bra_nat_first_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn bra_nat_first_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
     create_round_table(Cup(this), brazil_serie_a_schedule_stage(stage), rounds, extra, league, 0x98aa30)
 }
 
 /// Comparer for `bra_nat_first_create_schedule`.
-pub(crate) unsafe extern "thiscall" fn compare_bra_nat_first_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_BRA_NAT_FIRST_CREATE_SCHEDULE);
+pub(crate) unsafe extern "thiscall" fn compare_bra_nat_first_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_BRA_NAT_FIRST_CREATE_SCHEDULE as u32);
     asia_club_champ_compare_round_table("bra_nat_first_create_schedule", stage, brazil_serie_a_schedule_stage(stage), rounds, extra, league, || o(this, stage, rounds, extra, league),
         |r, e, l| bra_nat_first_create_schedule(this, stage, r, e, l))
 }
@@ -663,13 +663,13 @@ pub(crate) unsafe extern "thiscall" fn compare_bra_nat_first_create_schedule(thi
 /// statistics and the predicted positions by club strength (`bra_nat_first_construct_league` with
 /// `BRA_NAT_FIRST_LEAGUE`).
 /// Original: `BraNatFirst::BraNatFirst` (0x429850, bra_nat_first.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_bra_nat_first(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_bra_nat_first(this: u32, year: u32, record: u32) -> u32 {
     bra_nat_first_construct_league(League(this), year, record, &BRA_NAT_FIRST_LEAGUE, discipline_rule::BRAZIL_NATIONAL, "cqu_1 bra_nat_first new") // cqu1: the Brazilian first division
 }
 
 /// Comparer for `construct_bra_nat_first`.
-pub(crate) unsafe extern "thiscall" fn compare_construct_bra_nat_first(this: usize, year: u32, record: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_BRA_NAT_FIRST);
+pub(crate) unsafe extern "thiscall" fn compare_construct_bra_nat_first(this: u32, year: u32, record: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_BRA_NAT_FIRST as u32);
     bra_nat_first_compare_league_ctor("construct_bra_nat_first", League(this), year, record, &BRA_NAT_FIRST_LEAGUE, discipline_rule::BRAZIL_NATIONAL, || o(this, year, record))
 }
 
@@ -691,26 +691,26 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_bra_nat_first(this: usi
 /// 5) The list is freed (`exe::crt_free`).
 /// Original: `bra_nat_first_exchange_state_league_clubs` (0x42b130, bra_nat_first.cpp, cdecl).
 pub(crate) unsafe extern "C" fn bra_nat_first_exchange_state_league_clubs() {
-    let leagues: [usize; 12] = core::array::from_fn(|i| comp_object_of_key(BRA_STATE_LEAGUE_KEYS[i]));
-    let lower: [usize; 12] = core::array::from_fn(|i| comp_record_of_key(BRA_STATE_LOWER_DIVISION_KEYS[i]));
+    let leagues: [u32; 12] = core::array::from_fn(|i| comp_object_of_key(BRA_STATE_LEAGUE_KEYS[i]));
+    let lower: [u32; 12] = core::array::from_fn(|i| comp_record_of_key(BRA_STATE_LOWER_DIVISION_KEYS[i]));
     let mut places: [i8; 12] = core::array::from_fn(|i| read_i8(leagues[i] + league::RELEGATED_COUNT));
     let list = exe::crt_malloc(0x320);
     if list == 0 {
         return show_error_at(0x98aa30, 0x3d0);
     }
     let mut n = 0i16;
-    let mut i = 0usize;
+    let mut i = 0u32;
     while (i as i32) < read_usize(G_CLUB_COUNT) as i32 && n < 0xc8 {
-        let c = club_at(i as isize).addr();
+        let c = club_at(i as i32).addr();
         let d = read_usize(c + club::RESERVE_DIVISION);
         if d != 0 && lower.contains(&d) {
-            write_usize(list + 4 * n as usize, c);
+            write_usize(list + 4 * n as u32, c);
             n += 1;
         }
         i += 1;
     }
     exe::comp_util_sort_and_shuffle_top_clubs(list, n as u16 as u32, 0x19);
-    for k in 0..n.max(0) as usize { // cqv3: the list in order
+    for k in 0..n.max(0) as u32 { // cqv3: the list in order
         let c = read_usize(list + 4 * k);
         let d = read_usize(c + club::RESERVE_DIVISION);
         let e = match lower.iter().position(|&b| b == d) {
@@ -721,7 +721,7 @@ pub(crate) unsafe extern "C" fn bra_nat_first_exchange_state_league_clubs() {
             covered!("cqv_3 promotion to the state league");
             write_usize(c + club::RESERVE_DIVISION, read_usize(leagues[e] + league::COMPETITION));
             if read_usize(c + club::DIVISION) != 0 && read_usize(c + club::MANAGER) == 0 {
-                exe::manager_manager_add_job_vacancy(read_usize(G_MANAGER_MANAGER), c, 0usize);
+                exe::manager_manager_add_job_vacancy(read_usize(G_MANAGER_MANAGER), c, 0u32);
             }
             places[e] -= 1;
         }
@@ -747,14 +747,14 @@ pub(crate) unsafe extern "C" fn bra_nat_first_exchange_state_league_clubs() {
 /// list) clubs go up from each division (`club::RESERVE_DIVISION` = the state league's record) and its others stay;
 /// those of the last rows are in the lower division.
 pub(crate) unsafe extern "C" fn compare_bra_nat_first_exchange_state_league_clubs() {
-    let o = original_fn::<unsafe extern "C" fn()>(IDX_BRA_NAT_FIRST_EXCHANGE_STATE_LEAGUE_CLUBS);
-    let leagues: [usize; 12] = core::array::from_fn(|i| comp_object_of_key(BRA_STATE_LEAGUE_KEYS[i]));
-    let lower: [usize; 12] = core::array::from_fn(|i| comp_record_of_key(BRA_STATE_LOWER_DIVISION_KEYS[i]));
-    let mut theirs: Vec<Vec<usize>> = vec![Vec::new(); 12];
+    let o = original_fn::<unsafe extern "C" fn()>(IDX_BRA_NAT_FIRST_EXCHANGE_STATE_LEAGUE_CLUBS as u32);
+    let leagues: [u32; 12] = core::array::from_fn(|i| comp_object_of_key(BRA_STATE_LEAGUE_KEYS[i]));
+    let lower: [u32; 12] = core::array::from_fn(|i| comp_record_of_key(BRA_STATE_LOWER_DIVISION_KEYS[i]));
+    let mut theirs: Vec<Vec<u32>> = vec![Vec::new(); 12];
     let mut n = 0;
-    let mut i = 0usize;
+    let mut i = 0u32;
     while (i as i32) < read_usize(G_CLUB_COUNT) as i32 && n < 0xc8 {
-        let c = club_at(i as isize).addr();
+        let c = club_at(i as i32).addr();
         if let Some(e) = lower.iter().position(|&b| b == read_usize(c + club::RESERVE_DIVISION) && b != 0) {
             theirs[e].push(c);
             n += 1;
@@ -762,8 +762,8 @@ pub(crate) unsafe extern "C" fn compare_bra_nat_first_exchange_state_league_club
         i += 1;
     }
     let places: Vec<i32> = leagues.iter().map(|&l| read_i8(l + league::RELEGATED_COUNT) as i32).collect();
-    let records: Vec<usize> = leagues.iter().map(|&l| read_usize(l + league::COMPETITION)).collect();
-    let mut going_down: Vec<(usize, usize)> = Vec::new();
+    let records: Vec<u32> = leagues.iter().map(|&l| read_usize(l + league::COMPETITION)).collect();
+    let mut going_down: Vec<(u32, u32)> = Vec::new();
     for e in 0..12 {
         let l = leagues[e];
         let t = read_i16(l + league::CLUB_COUNT) as i32;
@@ -776,8 +776,8 @@ pub(crate) unsafe extern "C" fn compare_bra_nat_first_exchange_state_league_club
     for e in 0..12 {
         let went_up = theirs[e].iter().filter(|&&c| read_usize(c + club::RESERVE_DIVISION) == records[e]).count();
         let stayed = theirs[e].iter().filter(|&&c| read_usize(c + club::RESERVE_DIVISION) == lower[e]).count();
-        let expected = (places[e].max(0) as usize).min(theirs[e].len());
-        if went_up != expected || went_up + stayed != theirs[e].len() {
+        let expected = (places[e].max(0) as u32).min(theirs[e].len() as u32);
+        if went_up != (expected as usize) || went_up + stayed != theirs[e].len() {
             errors.push(format!("division {}: {} went up (expected {}), {} of {} stayed", e, went_up, expected, stayed, theirs[e].len()));
         }
     }
@@ -811,7 +811,7 @@ pub(crate) unsafe extern "C" fn bra_nat_first_refresh_third_division_clubs() {
     }
     let v = bra_nat_first_clubs_without_division();
     for (k, &c) in v.iter().enumerate() {
-        write_usize(list + 4 * k, c);
+        write_usize(list + ((4 * k) as u32), c);
     }
     if v.len() < 0x10 {
         return exe::crt_free(list);
@@ -821,12 +821,12 @@ pub(crate) unsafe extern "C" fn bra_nat_first_refresh_third_division_clubs() {
         let c = read_usize(list + 4 * k);
         write_usize(c + club::DIVISION, record);
         if read_usize(c + club::RESERVE_DIVISION) != 0 && read_usize(c + club::MANAGER) == 0 {
-            exe::manager_manager_add_job_vacancy(read_usize(G_MANAGER_MANAGER), c, 0usize);
+            exe::manager_manager_add_job_vacancy(read_usize(G_MANAGER_MANAGER), c, 0u32);
         }
     }
     covered!("cqv_3 third division renewed");
     for g in -1i32..7 {
-        let s = League(if g == -1 { t } else { read_usize(read_usize(t + league::STAGES) + 4 * g as usize) });
+        let s = League(if g == -1 { t } else { read_usize(read_usize(t + league::STAGES) + 4 * g as u32) });
         let mut e = 0i32;
         while e < s.club_count() as i32 {
             let r = exe::league_get_table_row(s, e);
@@ -847,13 +847,13 @@ pub(crate) unsafe extern "C" fn bra_nat_first_refresh_third_division_clubs() {
 /// division and the others without a division; the marked ones, without a division. With fewer than 16: nothing
 /// changed for them.
 pub(crate) unsafe extern "C" fn compare_bra_nat_first_refresh_third_division_clubs() {
-    let o = original_fn::<unsafe extern "C" fn()>(IDX_BRA_NAT_FIRST_REFRESH_THIRD_DIVISION_CLUBS);
+    let o = original_fn::<unsafe extern "C" fn()>(IDX_BRA_NAT_FIRST_REFRESH_THIRD_DIVISION_CLUBS as u32);
     let (t, record) = bra_nat_first_third_division();
     let v = bra_nat_first_clubs_without_division();
     let mut marked = Vec::new();
     if v.len() >= 0x10 {
         for g in -1i32..7 {
-            let s = League(if g == -1 { t } else { read_usize(read_usize(t + league::STAGES) + 4 * g as usize) });
+            let s = League(if g == -1 { t } else { read_usize(read_usize(t + league::STAGES) + 4 * g as u32) });
             for e in 0..s.club_count() as i32 {
                 let r = exe::league_get_table_row(s, e);
                 if read_u8(r + league_table_row::STATUS) == 3 {
@@ -883,7 +883,7 @@ pub(crate) fn brazil_serie_a_schedule_stage(stage: u32) -> Option<ScheduleStage>
 }
 
 /// The competition object (league) of key `key`: [[`G_COMP_OBJECT_TABLE`] + 4 × [key]].
-pub(crate) unsafe fn comp_object_of_key(key: usize) -> usize {
+pub(crate) unsafe fn comp_object_of_key(key: u32) -> u32 {
     read_usize(read_usize(G_COMP_OBJECT_TABLE) + 4 * read_usize(key))
 }
 
@@ -893,7 +893,7 @@ pub(crate) unsafe fn comp_object_of_key(key: usize) -> usize {
 /// (`exe::manager_manager_remove_club_manager`([`G_MANAGER_MANAGER`], club, 1, 7, 0), thiscall, ret 0x10); then the
 /// relegation clauses of the contracts (`exe::contract_manager_trigger_relegation_clauses`([`G_CONTRACT_MANAGER`],
 /// club, the record of the division it left), thiscall, ret 8).
-pub(crate) unsafe fn bra_nat_first_club_left_division(club: usize, record: usize) {
+pub(crate) unsafe fn bra_nat_first_club_left_division(club: u32, record: u32) {
     if exe::club_can_be_managed(club) == 0 && exe::human_manager_is_human_club(club, 1, 1, 0, 0) != 0 {
         exe::manager_manager_remove_club_manager(read_usize(G_MANAGER_MANAGER), club, 1, 7, 0);
     }
@@ -901,18 +901,18 @@ pub(crate) unsafe fn bra_nat_first_club_left_division(club: usize, record: usize
 }
 
 /// The third division league object and its record.
-pub(crate) unsafe fn bra_nat_first_third_division() -> (usize, usize) {
+pub(crate) unsafe fn bra_nat_first_third_division() -> (u32, u32) {
     (comp_object_of_key(KEY_CLUB_COMP_BRAZILIAN_NATIONAL_THIRD_DIVISION), comp_record_of_key(KEY_CLUB_COMP_BRAZILIAN_NATIONAL_THIRD_DIVISION))
 }
 
 /// The Brazilian clubs without a national division, in database order, up to 160: a club (outside the national teams:
 /// the ids below [`G_CLUB_COUNT`] − 2 × [`G_NATION_COUNT`]) with a nation (`club::NATION`), no division
 /// (`club::DIVISION` = 0) and Brazil's nation (the nation id = [`KEY_NATION_BRAZIL`]).
-pub(crate) unsafe fn bra_nat_first_clubs_without_division() -> Vec<usize> {
+pub(crate) unsafe fn bra_nat_first_clubs_without_division() -> Vec<u32> {
     let mut v = Vec::new();
     let mut i = 0i32;
     while i < read_usize(G_CLUB_COUNT) as i32 - 2 * read_usize(G_NATION_COUNT) as i32 && v.len() < 0xa0 {
-        let c = Club(club_at(i as isize).addr());
+        let c = Club(club_at(i as i32).addr());
         let nation = c.nation().addr();
         if nation != 0 && c.division().addr() == 0 && read_usize(nation) == read_usize(KEY_NATION_BRAZIL) {
             v.push(c.addr());
@@ -977,14 +977,14 @@ pub(crate) const BRA_NAT_FIRST_LEAGUE: BraNatFirstNationalLeague = BraNatFirstNa
 
 /// The keys of the twelve state leagues (the league object in [[`G_COMP_OBJECT_TABLE`] + key × 4]) and those of each
 /// one's lower division (the record in [`G_CLUB_COMP_TABLE`] + key × 0x6b), in the original's order.
-pub(crate) const BRA_STATE_LEAGUE_KEYS: [usize; 12] = [
+pub(crate) const BRA_STATE_LEAGUE_KEYS: [u32; 12] = [
     KEY_CLUB_COMP_BRAZILIAN_SAO_PAULO_STATE_CHAMP, KEY_CLUB_COMP_BRAZILIAN_RIO_DE_JANEIRO_STATE_CHAMPIONS, KEY_CLUB_COMP_BRAZILIAN_MINAS_GERAIS_STATE_CHAMPIONSHI,
     KEY_CLUB_COMP_BRAZILIAN_PARANA_STATE_CHAMPIONSHIP, KEY_CLUB_COMP_BRAZILIAN_CENTRAL_STATE_CHAMPIONSHIP, KEY_CLUB_COMP_BRAZILIAN_PERNAMBUCO_STATE_CHAMPIONSHIP,
     KEY_CLUB_COMP_BRAZILIAN_BAHIA_STATE_CHAMPIONSHIP, KEY_CLUB_COMP_BRAZILIAN_SANTA_CATARINA_STATE_CHAMPIONS, KEY_CLUB_COMP_BRAZILIAN_GOIAS_STATE_CHAMPIONSHIP,
     KEY_CLUB_COMP_BRAZILIAN_NORTH_STATE_CHAMPIONSHIP, KEY_CLUB_COMP_BRAZILIAN_NORTHEAST_STATE_CHAMPIONSHIP, KEY_CLUB_COMP_BRAZILIAN_GAUCHO_STATE_CHAMPIONSHIP,
 ];
 
-pub(crate) const BRA_STATE_LOWER_DIVISION_KEYS: [usize; 12] = [
+pub(crate) const BRA_STATE_LOWER_DIVISION_KEYS: [u32; 12] = [
     KEY_CLUB_COMP_BRAZILIAN_SAO_PAULO_LOWER_DIVISION, KEY_CLUB_COMP_BRAZILIAN_RIO_DE_JANEIRO_LOWER_DIVISION, KEY_CLUB_COMP_BRAZILIAN_MINAS_GERAIS_LOWER_DIVISION,
     KEY_CLUB_COMP_BRAZILIAN_PARANA_LOWER_DIVISION, KEY_CLUB_COMP_BRAZILIAN_CENTRAL_LOWER_DIVISION, KEY_CLUB_COMP_BRAZILIAN_PERNAMBUCO_LOWER_DIVISION,
     KEY_CLUB_COMP_BRAZILIAN_BAHIA_LOWER_DIVISION, KEY_CLUB_COMP_BRAZILIAN_SANTA_CATARINA_LOWER_DIVISION, KEY_CLUB_COMP_BRAZILIAN_GOIAS_LOWER_DIVISION,
@@ -1003,7 +1003,7 @@ pub(crate) const BRA_STATE_LOWER_DIVISION_KEYS: [usize; 12] = [
 /// It stops when the slots run out. Defect of the original: step 3 starts without checking the slot, so it would write
 /// one club before the book if steps 1 and 2 had used up all the slots (not with the real leagues).
 /// Original: `bra_nat_first_fill_brazilian_cup_entrants` (0x42b760, bra_nat_first.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bra_nat_first_fill_brazilian_cup_entrants(_this: usize) {
+pub(crate) unsafe extern "thiscall" fn bra_nat_first_fill_brazilian_cup_entrants(_this: u32) {
     let cup = League(comp_by_global(KEY_CLUB_COMP_BRAZILIAN_CUP));
     let series = League(comp_by_global(KEY_CLUB_COMP_BRAZILIAN_NATIONAL_FIRST_DIVISION));
     let leagues: [League; 12] = core::array::from_fn(|k| League(comp_by_global(BRAZILIAN_CUP_STATE_LEAGUES[k].0)));
@@ -1014,8 +1014,8 @@ pub(crate) unsafe extern "thiscall" fn bra_nat_first_fill_brazilian_cup_entrants
         exe::comp_util_get_latest_placed_club(cup.competition(), 0) as u32,
         exe::comp_util_get_latest_placed_club(champions_cup, 0) as u32,
     ];
-    let already_in = |club: u32, slot: i16| (slot + 1..=BRAZILIAN_CUP_LAST_SLOT).any(|s| read_u32(cup.entrant_book() + s as usize * 6) == club);
-    let table_club = |league: League, row: i8| read_u32(league.table().wrapping_add((row as isize as usize).wrapping_mul(0x3b)));
+    let already_in = |club: u32, slot: i16| (slot + 1..=BRAZILIAN_CUP_LAST_SLOT).any(|s| read_u32(cup.entrant_book() + s as u32 * 6) == club);
+    let table_club = |league: League, row: i8| read_u32(league.table().wrapping_add((row as i32 as u32).wrapping_mul(0x3b)));
     let mut slot = BRAZILIAN_CUP_LAST_SLOT;
     covered!("sbD_6 brazilian cup entrants");
     for &league in &leagues {
@@ -1079,16 +1079,16 @@ pub(crate) unsafe extern "C" fn bra_nat_first_fill_champions_cup_entrants() {
     for (slot, club) in entrants {
         write_u32(cup.entrant_book() + slot * 6, club);
     }
-    let set_up: unsafe extern "thiscall" fn(usize) = core::mem::transmute(FN_BRA_CHAMP_CUP_SET_UP);
+    let set_up: unsafe extern "thiscall" fn(u32) = core::mem::transmute(FN_BRA_CHAMP_CUP_SET_UP as usize);
     set_up(cup.addr());
 }
 
 /// Comparer for `bra_nat_first_fill_brazilian_cup_entrants`: side by side over the 71 entrant slots of the Brazilian
 /// Cup (the routine only writes there).
-pub(crate) unsafe extern "thiscall" fn compare_bra_nat_first_fill_brazilian_cup_entrants(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_BRA_NAT_FIRST_FILL_BRAZILIAN_CUP_ENTRANTS);
+pub(crate) unsafe extern "thiscall" fn compare_bra_nat_first_fill_brazilian_cup_entrants(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_BRA_NAT_FIRST_FILL_BRAZILIAN_CUP_ENTRANTS as u32);
     let book = League(comp_by_global(KEY_CLUB_COMP_BRAZILIAN_CUP)).entrant_book();
-    let reg = [(book, (BRAZILIAN_CUP_LAST_SLOT as usize + 1) * 6), comp_history_region()];
+    let reg = [(book, (BRAZILIAN_CUP_LAST_SLOT as u32 + 1) * 6), comp_history_region()];
     let (_, _, same, a, b) = crate::comparison::side_by_side(&reg, || o(this), || bra_nat_first_fill_brazilian_cup_entrants(this));
     SCOREBOARD.record(same, || format!("bra_nat_first_fill_brazilian_cup_entrants: entrant slots {:?} x {:?}", a, b));
 }
@@ -1097,17 +1097,17 @@ pub(crate) unsafe extern "thiscall" fn compare_bra_nat_first_fill_brazilian_cup_
 /// entrants, worked out before, must be the nine slots the original wrote, slots 0 to 2 emptied again by the set-up's
 /// preliminary table (nothing when the copy expects nothing).
 pub(crate) unsafe extern "C" fn compare_bra_nat_first_fill_champions_cup_entrants() {
-    let o = original_fn::<unsafe extern "C" fn()>(IDX_BRA_NAT_FIRST_FILL_CHAMPIONS_CUP_ENTRANTS);
+    let o = original_fn::<unsafe extern "C" fn()>(IDX_BRA_NAT_FIRST_FILL_CHAMPIONS_CUP_ENTRANTS as u32);
     let plan = champions_cup_entrants();
     let book = League(comp_by_global(KEY_CLUB_COMP_BRAZILIAN_CHAMPIONS_CUP)).entrant_book();
-    let before: [u32; 9] = core::array::from_fn(|s| if book == 0 { 0 } else { read_u32(book + s * 6) });
+    let before: [u32; 9] = core::array::from_fn(|s| if book == 0 { 0 } else { read_u32(book + ((s * 6) as u32)) });
     o();
-    let after: [u32; 9] = core::array::from_fn(|s| if book == 0 { 0 } else { read_u32(book + s * 6) });
+    let after: [u32; 9] = core::array::from_fn(|s| if book == 0 { 0 } else { read_u32(book + ((s * 6) as u32)) });
     let expected = match plan {
         Some(e) => {
             let mut v = before;
             for (s, c) in e {
-                v[s] = c;
+                v[s as usize] = c;
             }
             // the set-up's preliminary table (0x426130) takes the first three out of the book as they go in (batch 349)
             v[..3].fill(0);
@@ -1125,7 +1125,7 @@ pub(crate) unsafe extern "C" fn compare_bra_nat_first_fill_champions_cup_entrant
 /// Writes `club` into entrant slot `slot` (6-byte entries) of a competition's entrant book; a negative slot writes
 /// before the book, as the original's arithmetic does.
 pub(crate) unsafe fn write_entrant_slot(comp: League, slot: i16, club: u32) {
-    write_u32(comp.entrant_book().wrapping_add((slot as isize as usize).wrapping_mul(6)), club);
+    write_u32(comp.entrant_book().wrapping_add((slot as i32 as u32).wrapping_mul(6)), club);
 }
 
 /// The nine Champions Cup entrants as (slot, club), in the order the original writes them, or None while a state
@@ -1135,10 +1135,10 @@ pub(crate) unsafe fn write_entrant_slot(comp: League, slot: i16, club: u32) {
 /// better than the Centre-West champion, otherwise the Centre-West one; slot 1: the Goiás champion if strictly better
 /// than the Santa Catarina one, otherwise the latter; slots 8 and 2: the Bahia and Pernambuco champions, the strictly
 /// better of the two in slot 8.
-pub(crate) unsafe fn champions_cup_entrants() -> Option<[(usize, u32); 9]> {
+pub(crate) unsafe fn champions_cup_entrants() -> Option<[(u32, u32); 9]> {
     let leagues: [League; 12] = core::array::from_fn(|k| League(comp_by_global(CHAMPIONS_CUP_STATE_LEAGUES[k])));
     for league in leagues {
-        let complete: unsafe extern "thiscall" fn(usize, u32, u32) -> u8 = core::mem::transmute(read_usize(read_usize(league.addr()) + comp_vtable::CHECK_COMPLETE));
+        let complete: unsafe extern "thiscall" fn(u32, u32, u32) -> u8 = core::mem::transmute((read_usize(read_usize(league.addr()) + comp_vtable::CHECK_COMPLETE)) as usize);
         if complete(league.addr(), 1, 0) == 0 {
             return None;
         }
@@ -1162,7 +1162,7 @@ pub(crate) unsafe fn champions_cup_entrants() -> Option<[(usize, u32); 9]> {
 /// original leaves both unset (stack garbage); the copy gives (0, 0.0).
 pub(crate) unsafe fn state_league_champion(league: League) -> (u32, f32) {
     let (mut best, mut champion) = (100u16, (0u32, 0f32));
-    for r in 0..league.club_count().max(0) as usize {
+    for r in 0..league.club_count().max(0) as u32 {
         let row = league.table() + r * 0x3b;
         let entry = exe::comp_stats_find_club_entry(league.comp_stats(), read_usize(row));
         if entry != 0 && (read_u8(entry + comp_stats_club::CURRENT_POSITION) as u16) < best {
@@ -1178,7 +1178,7 @@ pub(crate) unsafe fn state_league_champion(league: League) -> (u32, f32) {
 /// The twelve state leagues in the order the Brazilian Cup reads them, with how many clubs each may send besides its
 /// champion: São Paulo, Rio, Minas Gerais, Paraná, Rio Grande do Sul, Goiás, Pernambuco and Bahia 5; Northeast 7;
 /// Santa Catarina 5; Centre-West and North 7.
-pub(crate) const BRAZILIAN_CUP_STATE_LEAGUES: [(usize, u8); 12] = [
+pub(crate) const BRAZILIAN_CUP_STATE_LEAGUES: [(u32, u8); 12] = [
     (KEY_CLUB_COMP_BRAZILIAN_SAO_PAULO_STATE_CHAMP, 5),
     (KEY_CLUB_COMP_BRAZILIAN_RIO_DE_JANEIRO_STATE_CHAMPIONS, 5),
     (KEY_CLUB_COMP_BRAZILIAN_MINAS_GERAIS_STATE_CHAMPIONSHI, 5),
@@ -1198,11 +1198,11 @@ pub(crate) const BRAZILIAN_CUP_LAST_SLOT: i16 = 0x46;
 
 /// BraChampCup's season set-up (bra_champ_cup.cpp, thiscall, ret 0): virtual `comp_vtable::SET_PREDICTED_POSITIONS`
 /// (rank), the table, the fixtures and the order (each with its error box), then `league::ACTIVE` = 1.
-pub(crate) const FN_BRA_CHAMP_CUP_SET_UP: usize = 0x427320;
+pub(crate) const FN_BRA_CHAMP_CUP_SET_UP: u32 = 0x427320;
 
 /// The twelve state leagues in the order the Champions Cup reads their champions: São Paulo, Rio, Minas Gerais, Paraná,
 /// Centre-West, Pernambuco, Bahia, Santa Catarina, Goiás, North, Northeast and Rio Grande do Sul.
-pub(crate) const CHAMPIONS_CUP_STATE_LEAGUES: [usize; 12] = [
+pub(crate) const CHAMPIONS_CUP_STATE_LEAGUES: [u32; 12] = [
     KEY_CLUB_COMP_BRAZILIAN_SAO_PAULO_STATE_CHAMP,
     KEY_CLUB_COMP_BRAZILIAN_RIO_DE_JANEIRO_STATE_CHAMPIONS,
     KEY_CLUB_COMP_BRAZILIAN_MINAS_GERAIS_STATE_CHAMPIONSHI,
@@ -1228,7 +1228,7 @@ pub(crate) const CHAMPIONS_CUP_STATE_LEAGUES: [usize; 12] = [
 /// `bra_final_fate`. Other stages: nothing.
 /// Original: `BraNatFirst::build_fate_news_text` (0x42ac70, bra_nat_first.cpp, thiscall, ret 0x28).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn bra_nat_first_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, _a7: u32, a8: u32, news: u32, text: usize) {
+pub(crate) unsafe extern "thiscall" fn bra_nat_first_build_fate_news_text(this: u32, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, _a7: u32, a8: u32, news: u32, text: u32) {
     match stage as u8 {
         0xff if outcome as u8 == 6 => {
             covered!("rx13_8 brazilian quarter final headline");
@@ -1243,8 +1243,8 @@ pub(crate) unsafe extern "thiscall" fn bra_nat_first_build_fate_news_text(this: 
 }
 
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn compare_bra_nat_first_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, a7: u32, a8: u32, news: u32, text: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32, u32, u32, u32, u32, usize)>(IDX_BRA_NAT_FIRST_BUILD_FATE_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_bra_nat_first_build_fate_news_text(this: u32, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, a7: u32, a8: u32, news: u32, text: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32)>(IDX_BRA_NAT_FIRST_BUILD_FATE_NEWS_TEXT as u32);
     let text_only = match stage as u8 {
         0xff => outcome as u8 == 6,
         0 => news == 0 && bra_final_headline(outcome as u8).is_some(),
@@ -1261,8 +1261,8 @@ pub(crate) unsafe extern "thiscall" fn compare_bra_nat_first_build_fate_news_tex
 /// at `comp_name` (its short name or its full name); without `comp_words` only the club's gender twice and its name.
 /// The text set (`exe::text_set_string`), the club's link (0x7d5) and, with `comp_link`, the competition's link (0x7d0,
 /// the same name).
-pub(crate) unsafe fn fate_headline(text: usize, club_id: u32, comp: usize, comp_name: usize, template: usize, comp_words: bool, comp_link: bool) {
-    let club = club_at(club_id as isize);
+pub(crate) unsafe fn fate_headline(text: u32, club_id: u32, comp: u32, comp_name: u32, template: u32, comp_words: bool, comp_link: bool) {
+    let club = club_at(club_id as i32);
     let g = club.short_gender_name() as i8 as i32;
     let name = club.addr() + club::SHORT_NAME;
     let name_of_comp = comp + comp_name;
@@ -1281,7 +1281,7 @@ pub(crate) unsafe fn fate_headline(text: usize, club_id: u32, comp: usize, comp_
 
 /// The headline a Brazilian first or second division fate gets at stage 0 (the final) without a news object: the
 /// title (1) or the final lost (2); None for the base text.
-pub(crate) fn bra_final_headline(outcome: u8) -> Option<usize> {
+pub(crate) fn bra_final_headline(outcome: u8) -> Option<u32> {
     match outcome {
         1 => Some(BRA_WIN_TEXT),
         2 => Some(BRA_LOSE_FINAL_TEXT), // rx13_8: the final lost
@@ -1293,7 +1293,7 @@ pub(crate) fn bra_final_headline(outcome: u8) -> Option<usize> {
 /// one, the title or the final lost (`bra_final_headline`, with the competition's words and both links), and any other
 /// outcome the base text with the 8th and 9th arguments 0.
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe fn bra_final_fate(this: usize, club_id: u32, outcome: u32, a4: u32, a5: u32, a6: u32, a8: u32, news: u32, text: usize) {
+pub(crate) unsafe fn bra_final_fate(this: u32, club_id: u32, outcome: u32, a4: u32, a5: u32, a6: u32, a8: u32, news: u32, text: u32) {
     if news != 0 {
         return fate_base_text(this, club_id, outcome, 0, a4, a5, a6, a8, news, text);
     }
@@ -1309,8 +1309,8 @@ pub(crate) unsafe fn bra_final_fate(this: usize, club_id: u32, outcome: u32, a4:
 /// The comparer of a fate text routine: `text_only` (the path writes only the text: the headlines) side by side with
 /// `compare_text_writer` (the original into the caller's Text, the copy into a local one); the paths through the base
 /// competition text only the original (it may also write the news object, which takes its text once).
-pub(crate) unsafe fn compare_fate_text(name: &'static str, text_only: bool, club_id: u32, outcome: u32, stage: u32, news: u32, text: usize,
-    original: impl FnOnce(), copy: impl FnOnce(usize)) {
+pub(crate) unsafe fn compare_fate_text(name: &'static str, text_only: bool, club_id: u32, outcome: u32, stage: u32, news: u32, text: u32,
+    original: impl FnOnce(), copy: impl FnOnce(u32)) {
     if !text_only || text == 0 {
         return original();
     }
@@ -1318,31 +1318,31 @@ pub(crate) unsafe fn compare_fate_text(name: &'static str, text_only: bool, club
 }
 
 /// "{club} have qualified for the quarter final of the {league}." and "{club} qualify for quarter final".
-pub(crate) const BRA_FIRST_QUARTER_FINAL_TEXT: usize = 0x98ab08;
+pub(crate) const BRA_FIRST_QUARTER_FINAL_TEXT: u32 = 0x98ab08;
 
-pub(crate) const BRA_FIRST_QUARTER_FINAL_SHORT_TEXT: usize = 0x98aad8;
+pub(crate) const BRA_FIRST_QUARTER_FINAL_SHORT_TEXT: u32 = 0x98aad8;
 
 /// "{club} win {competition}" and "{club} lose in {competition} final" (the first and second divisions).
-pub(crate) const BRA_WIN_TEXT: usize = 0x98aaa8;
+pub(crate) const BRA_WIN_TEXT: u32 = 0x98aaa8;
 
-pub(crate) const BRA_LOSE_FINAL_TEXT: usize = 0x98aa70;
+pub(crate) const BRA_LOSE_FINAL_TEXT: u32 = 0x98aa70;
 
 /// Destroys the Brazilian Serie A (`drop_group_cup` without an entrant list).
 /// Original: `BraNatFirst::~BraNatFirst` (0x429a90, bra_nat_first.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_bra_nat_first(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_bra_nat_first(this: u32) {
     drop_group_cup(this, 0x967d98, false);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_bra_nat_first(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_BRA_NAT_FIRST)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_bra_nat_first(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_BRA_NAT_FIRST as u32)(this)
 }
 
 /// The scalar deleting destructor of the Brazilian Serie A: `BraNatFirst::~BraNatFirst` and, with bit 0 of `flags`, the object (`delete_through`).
 /// Original: `BraNatFirst::scalar_deleting_destructor` (0x429a70, bra_nat_first.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_bra_nat_first(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_bra_nat_first(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x429a90)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_bra_nat_first(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_BRA_NAT_FIRST)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_bra_nat_first(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_BRA_NAT_FIRST as u32)(this, flags)
 }

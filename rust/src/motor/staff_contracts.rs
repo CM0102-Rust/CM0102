@@ -8,7 +8,7 @@ use super::*;
 /// seller who has to accept `transfer_manager_selling_club_must_accept` and the bid `exe::transfer_offer_build_bid`.
 /// TapeCall on every contract: no counter.
 /// Original: `STAFF_CONTRACT::has_active_release_clause` (0x867b50, staff_contracts.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn has_active_release_clause(c: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn has_active_release_clause(c: u32) -> u32 {
     let c = Contract(c);
     if c.non_promotion_rc() == 2 || c.minimum_fee_rc() == 1 || c.relegation_rc() == 2 {
         return 1; // cpu4: with the clause active
@@ -29,7 +29,7 @@ pub(crate) unsafe extern "thiscall" fn has_active_release_clause(c: usize) -> u3
 /// `exe::transfer_offer_build_bid`, the swap with compensation `shortlist_manager_is_compensation_deal` and screens. No
 /// counter.
 /// Original: `STAFF_CONTRACT::check_fifa_protected_period` (0x868210, staff_contracts.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn check_fifa_protected_period(c: usize, _x: usize, in_the_limit: *mut u32, years: *mut u8) -> u32 {
+pub(crate) unsafe extern "thiscall" fn check_fifa_protected_period(c: u32, _x: u32, in_the_limit: *mut u32, years: *mut u8) -> u32 {
     let c = Contract(c);
     if !in_the_limit.is_null() {
         *in_the_limit = 0;
@@ -66,7 +66,7 @@ pub(crate) unsafe extern "thiscall" fn check_fifa_protected_period(c: usize, _x:
 
 /// whether the bonus type applies to the player: type 2 only for goalkeepers, the others only for non-goalkeepers
 /// Original: `staff_contract_is_bonus_type_allowed` (0x867aa0, staff_contracts.cpp, cdecl).
-pub(crate) unsafe extern "C" fn staff_contract_is_bonus_type_allowed(person: usize, kind: u32) -> u32 {
+pub(crate) unsafe extern "C" fn staff_contract_is_bonus_type_allowed(person: u32, kind: u32) -> u32 {
     let person = Staff(person);
     let f = person.player();
     if f.is_null() {
@@ -85,7 +85,7 @@ pub(crate) unsafe extern "C" fn staff_contract_is_bonus_type_allowed(person: usi
 /// the contract's person (`staff_clear_opinion_links` with record [0xae23bc] + id × 0x6e); zeroes +0x40, sets +0x4e to 4, zeroes the
 /// happiness (+0x3f) and +0x3e; with the club and its nation (+0x53), the nation's language (+0x77) level for the
 /// person (`get_language_fluency` on [0xb74350], without the contract; at most 10) goes in the low 4 bits of +0x4f.
-pub(crate) unsafe fn reset_contract_morale(this: Contract, person: usize, club: Club) {
+pub(crate) unsafe fn reset_contract_morale(this: Contract, person: u32, club: Club) {
     covered!("cpl_5 morale zeroed");
     this.set_morale((0) as i8);
     this.set_transfer_status(0);
@@ -107,7 +107,7 @@ pub(crate) unsafe fn reset_contract_morale(this: Contract, person: usize, club: 
 /// sets `.set_transfer_status()` to 4 and the club nation language level (`exe::playerstats_get_language_fluency`, up
 /// to 10) in `.squad_status()` (through `reset_contract_morale`)
 /// Original: `STAFF_CONTRACT::reset_morale_state` (0x866ee0, staff_contracts.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn reset_morale_state(this: usize, person: usize, club: usize) {
+pub(crate) unsafe extern "thiscall" fn reset_morale_state(this: u32, person: u32, club: u32) {
     reset_contract_morale(Contract(this), person, Club(club));
 }
 
@@ -126,7 +126,7 @@ pub(crate) unsafe extern "thiscall" fn reset_morale_state(this: usize, person: u
 /// date copies (`exe::date_operator_3d`, with no other effect) become 8-byte copies.
 /// Original: `STAFF_CONTRACT::init_from_current_contract` (0x85e590, staff_contracts.cpp, thiscall, ret 0x18).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn init_from_current_contract(this: usize, person: usize, club: usize, end: usize, percentage: u32, without_promotion: u32, multa: u32) {
+pub(crate) unsafe extern "thiscall" fn init_from_current_contract(this: u32, person: u32, club: u32, end: u32, percentage: u32, without_promotion: u32, multa: u32) {
     let this = Contract(this);
     let c = Contract(exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), person));
     if c.is_null() {
@@ -137,24 +137,24 @@ pub(crate) unsafe extern "thiscall" fn init_from_current_contract(this: usize, p
     write_usize(this.addr(), read_usize(person));
     this.set_unknown((0) as u32);
     this.set_club(read_usize(club));
-    let salary = ((c.wage() as usize) as i32).wrapping_mul(percentage as u8 as i8 as i32) / 100; // the salary percentage
-    this.set_wage((salary as usize) as i32);
+    let salary = ((c.wage() as u32) as i32).wrapping_mul(percentage as u8 as i8 as i32) / 100; // the salary percentage
+    this.set_wage((salary as u32) as i32);
     core::ptr::write_unaligned((this.addr() + contract::DATE_STARTED) as *mut [u8; 8], core::ptr::read_unaligned(G_CURRENT_DATE as *const [u8; 8])); // hoje
     core::ptr::write_unaligned((this.addr() + contract::CONTRACT_EXPIRES) as *mut [u8; 8], core::ptr::read_unaligned(end as *const [u8; 8])); // the end of the contract
     let b = (this.contract_type() & 0xc6) | 6;
-    this.set_previous_wage(this.wage() as usize);
+    this.set_previous_wage(this.wage() as u32);
     this.set_contract_type(b);
     this.set_squad_number(0);
     this.set_leaving_on_bosman(0);
-    this.set_transfer_arranged_for(usize::MAX);
+    this.set_transfer_arranged_for(u32::MAX);
     reset_contract_morale(this, person, Club(club));
     this.set_club_appearances((0) as i16);
     for k in 0x1c..=0x20 {
         write_u8(this.addr() + k, 0);
     }
-    this.set_goal_bonus((usize::MAX) as i32);
-    this.set_assist_bonus((usize::MAX) as i32);
-    this.set_clean_sheet_bonus((usize::MAX) as i32);
+    this.set_goal_bonus((u32::MAX) as i32);
+    this.set_assist_bonus((u32::MAX) as i32);
+    this.set_clean_sheet_bonus((u32::MAX) as i32);
     this.set_release_fee(0);
     this.set_non_promotion_rc(without_promotion as u8);
     this.set_minimum_fee_rc(multa as u8);
@@ -173,11 +173,11 @@ pub(crate) unsafe extern "thiscall" fn init_from_current_contract(this: usize, p
 /// `G_CONTRACT_DATE_PLUS_7_DAYS`, otherwise 12. "After" via `exe::date_operator_3e`. TapeCall on every contract in the
 /// daily pass (0x4c7ac0): no counter.
 /// Original: `STAFF_CONTRACT::get_expiry_band` (0x867d30, staff_contracts.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn get_expiry_band(this: usize) -> u8 {
+pub(crate) unsafe extern "thiscall" fn get_expiry_band(this: u32) -> u8 {
     let this = Contract(this);
     let end = this.addr() + contract::CONTRACT_EXPIRES;
-    let m = |g: usize| exe::date_operator_3e(end, read_usize(g) as u32, read_usize(g + 4) as u32) != 0;
-    let q = |g: usize| exe::date_operator_3d_3d(end, read_usize(g) as u32, read_usize(g + 4) as u32) != 0;
+    let m = |g: u32| exe::date_operator_3e(end, read_usize(g) as u32, read_usize(g + 4) as u32) != 0;
+    let q = |g: u32| exe::date_operator_3d_3d(end, read_usize(g) as u32, read_usize(g + 4) as u32) != 0;
     if this.contract_type() & 0x3f == 1 {
         return 14;
     }
@@ -213,18 +213,18 @@ pub(crate) unsafe extern "thiscall" fn get_expiry_band(this: usize) -> u8 {
 
 /// Memory regions the two morale-reset routines write: the contract (0x50 bytes), the person's 79-byte staff state
 /// record and 0xb67a34.
-pub(crate) unsafe fn morale_reset_regions(this: usize, id: usize) -> Vec<(usize, usize)> {
+pub(crate) unsafe fn morale_reset_regions(this: u32, id: u32) -> Vec<(u32, u32)> {
     let mut r = vec![(this, 0x50), (G_MOUSE_LEFT_BUTTON_DOWN, 4)];
     let id = read_usize(read_usize(G_STAFF_TABLE).wrapping_add(id.wrapping_mul(staff::SIZE))) as i32;
     if id >= 0 && id < read_usize(G_STAFF_COUNT) as i32 {
-        r.push((read_usize(G_STAFF_STATE_TABLE).wrapping_add((id as usize).wrapping_mul(staff_state::SIZE)), 0x4f));
+        r.push((read_usize(G_STAFF_STATE_TABLE).wrapping_add((id as u32).wrapping_mul(staff_state::SIZE)), 0x4f));
     }
     r
 }
 
 /// Person record (110 bytes in G_STAFF_TABLE) of the contract's id (+0).
-pub(crate) unsafe fn staff_of_contract(contract: Contract) -> usize {
-    (read_u32(G_STAFF_TABLE) as usize).wrapping_add((read_u32(contract.addr()) as usize).wrapping_mul(staff::SIZE))
+pub(crate) unsafe fn staff_of_contract(contract: Contract) -> u32 {
+    (read_u32(G_STAFF_TABLE) as u32).wrapping_add((read_u32(contract.addr()) as u32).wrapping_mul(staff::SIZE))
 }
 
 /// Returns the days from the game date to the contract end date (`contract::CONTRACT_EXPIRES`), through
@@ -234,7 +234,7 @@ pub(crate) unsafe fn staff_of_contract(contract: Contract) -> usize {
 /// (`contract::CONTRACT_EXPIRES`), through `exe::date_days_since` (`dias_ate`, the game date by value). The game reads
 /// only the word; it returns `exe::date_days_since`'s whole eax.
 /// Original: `STAFF_CONTRACT::days_to_end_date` (0x85fa00, staff_contracts.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn days_to_end_date(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn days_to_end_date(this: u32) -> u32 {
     let this = Contract(this);
     exe::date_days_since(this.addr() + contract::CONTRACT_EXPIRES, read_u32(G_CURRENT_DATE), read_u32(G_CURRENT_DATE_LEAP)) as u32  // the contract end date
 }
@@ -246,7 +246,7 @@ pub(crate) unsafe extern "thiscall" fn days_to_end_date(this: usize) -> u32 {
 /// opinion links (`exe::staff_clear_opinion_links`) and, with `check`, checks the withdrawal of the transfer request
 /// (`exe::staff_contract_check_transfer_request_withdrawal` with 0).
 /// Original: `STAFF_CONTRACT::clear_all_grievances` (0x867520, staff_contracts.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn clear_all_grievances(this: usize, check: u32) {
+pub(crate) unsafe extern "thiscall" fn clear_all_grievances(this: u32, check: u32) {
     let this = Contract(this);
     this.set_grievances(0); // the complaints
     exe::staff_clear_opinion_links(staff_of_contract(this));
@@ -261,13 +261,13 @@ pub(crate) unsafe extern "thiscall" fn clear_all_grievances(this: usize, check: 
 /// Conditions: the contract's club (outside type 5) exists, the person is a player (+0x61), the contract is with that
 /// club (+4 = id), they requested a transfer (bit 3 of +0x4e), not in +0x49, the staff criterion (`staff_criterion`) gives 0,
 /// the high nibble of +0x4f is not 7, and there is no agreed contract with another club (`get_agreed_contract_club` on [0xde1f54]).
-pub(crate) unsafe fn should_withdraw_transfer_request(this: Contract) -> Option<usize> {
+pub(crate) unsafe fn should_withdraw_transfer_request(this: Contract) -> Option<u32> {
     let person = Staff(staff_of_contract(this));
-    let c = Contract(exe::contract_manager_get_contract(read_u32(G_CONTRACT_MANAGER) as usize, person));
+    let c = Contract(exe::contract_manager_get_contract(read_u32(G_CONTRACT_MANAGER) as u32, person));
     write_usize(G_CONTRACT_LOOKUP_RESULT, c.addr()); // the contract record
     let club = if !c.is_null() && c.contract_type() & 0x3f != 5 {
-        let i = (c.club() as u32) as usize;
-        (read_u32(G_CLUB_TABLE) as usize).wrapping_add(i).wrapping_add(i.wrapping_mul(145).wrapping_mul(4))
+        let i = (c.club() as u32) as u32;
+        (read_u32(G_CLUB_TABLE) as u32).wrapping_add(i).wrapping_add(i.wrapping_mul(145).wrapping_mul(4))
     } else {
         0
     };
@@ -280,7 +280,7 @@ pub(crate) unsafe fn should_withdraw_transfer_request(this: Contract) -> Option<
     if exe::staff_contract_wants_to_leave(this) != 0 || this.squad_status() & 0xf0 == 0x70 {
         return None;
     }
-    if exe::transfer_manager_get_agreed_contract_club(read_u32(G_TRANSFER_MANAGER) as usize, person, 0) != 0 {
+    if exe::transfer_manager_get_agreed_contract_club(read_u32(G_TRANSFER_MANAGER) as u32, person, 0) != 0 {
         return None;
     }
     Some(person.addr())
@@ -300,10 +300,10 @@ pub(crate) unsafe fn should_withdraw_transfer_request(this: Contract) -> Option<
 /// `.grievances()`) and removes the opinion link (`exe::staff_remove_opinion_link` with the bit). No SEH, no error box,
 /// no random draw.
 /// Original: `STAFF_CONTRACT::check_transfer_request_withdrawal` (0x867240, staff_contracts.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn check_transfer_request_withdrawal(this: usize, ctx: u32) {
+pub(crate) unsafe extern "thiscall" fn check_transfer_request_withdrawal(this: u32, ctx: u32) {
     let this = Contract(this);
     let Some(person) = should_withdraw_transfer_request(this) else { return };
-    exe::contract_manager_post_transfer_request_withdrawn_news(read_u32(G_CONTRACT_MANAGER) as usize, this, ctx);
+    exe::contract_manager_post_transfer_request_withdrawn_news(read_u32(G_CONTRACT_MANAGER) as u32, this, ctx);
     this.set_transfer_status(this.transfer_status() & 0xf7); // the request withdrawn
     this.set_morale((read_u8(person + staff::PROFESSIONALISM).wrapping_add(read_u8(person + staff::LOYALTY)).wrapping_add(5)) as i8);
     if (this.unhappy_flag() as u8) != 0 {
@@ -323,7 +323,7 @@ pub(crate) unsafe extern "thiscall" fn check_transfer_request_withdrawal(this: u
 }
 
 // 0x54cdb0 only reads: compare the value
-compare_value!(compare_days_to_end_date, days_to_end_date, IDX_DAYS_TO_END_DATE, () -> u32);
+compare_value!(compare_days_to_end_date, days_to_end_date, IDX_DAYS_TO_END_DATE as u32, () -> u32);
 
 /// Sets the flags at `.flags()` and, when the person now wants to leave and nothing prevents it, files the transfer
 /// request (`exe::contract_manager_handle_transfer_request`).
@@ -338,13 +338,13 @@ compare_value!(compare_days_to_end_date, days_to_end_date, IDX_DAYS_TO_END_DATE,
 /// player's `.current_reputation()`) above 4250: the transfer request (`exe::contract_manager_handle_transfer_request`
 /// on `G_CONTRACT_MANAGER`). Does not read uninitialised locals.
 /// Original: `STAFF_CONTRACT::set_flags` (0x867560, staff_contracts.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn set_flags(c: usize, marks: u32) {
+pub(crate) unsafe extern "thiscall" fn set_flags(c: u32, marks: u32) {
     let c = Contract(c);
     if marks as i32 > 0x1000 {
         show_error_at(STAFF_CONTRACTS_SOURCE, 0x1eee);
     }
-    c.set_flags((c.flags() as usize) as u32 | marks);
-    let person = Staff(read_usize(G_STAFF_TABLE).wrapping_add((read_i32(c.addr()) as usize).wrapping_mul(staff::SIZE)));
+    c.set_flags((c.flags() as u32) as u32 | marks);
+    let person = Staff(read_usize(G_STAFF_TABLE).wrapping_add((read_i32(c.addr()) as u32).wrapping_mul(staff::SIZE)));
     let function = person.job_for_club();
     if function == 0xc || function == 0xd || function == 0xf {
         return;
@@ -385,15 +385,15 @@ pub(crate) unsafe extern "thiscall" fn set_flags(c: usize, marks: u32) {
 /// (zero value: ratio 0). Signed less than 15 × loyalty (`.loyalty()`) + 100 days ago (from `contract::DATE_STARTED`,
 /// ceiling 500): ratio + 50 + 7.5 × loyalty − days / 2. Ratio below 50: 1; below 80: 3; otherwise 2.
 /// Original: `get_contract_satisfaction` (0x866620, staff_contracts.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn get_contract_satisfaction(this: usize, person: usize) -> u8 {
+pub(crate) unsafe extern "thiscall" fn get_contract_satisfaction(this: u32, person: u32) -> u8 {
     let person = Staff(person);
     if person.is_null() {
         return 1;
     }
-    let category: unsafe extern "stdcall" fn(usize, usize) -> u8 = core::mem::transmute(FN_CONTRACT_MANAGER_GET_DESERVED_SQUAD_STATUS);
+    let category: unsafe extern "stdcall" fn(u32, u32) -> u8 = core::mem::transmute(FN_CONTRACT_MANAGER_GET_DESERVED_SQUAD_STATUS as usize);
     // the local contract (0x50 bytes) as the original leaves it before 0x85fc50; it fills in the rest
     let mut local = [0u8; 0x50];
-    let l = local.as_mut_ptr() as usize;
+    let l = local.as_mut_ptr() as u32;
     exe::date_date_54a110(l + contract::DATE_STARTED);
     exe::date_date_54a110(l + contract::CONTRACT_EXPIRES);
     write_i32(l + contract::CLUB, -1);
@@ -440,7 +440,7 @@ pub(crate) unsafe extern "thiscall" fn get_contract_satisfaction(this: usize, pe
 /// (`.club_job()`) from `exe::staff_contract_calc_unset_default_wage` (stdcall, 6 arguments, float; ecx goes along, as
 /// in the original), truncated (`ftol`), with a minimum of 55. Returns the truncated value (before the minimum).
 /// Original: `STAFF_CONTRACT::set_default_wage` (0x8626e0, staff_contracts.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn set_default_wage(this: usize, person: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn set_default_wage(this: u32, person: u32) -> u32 {
     let this = Contract(this);
     let person = Staff(person);
     let v = ftol(exe::staff_contract_calc_unset_default_wage(this, person, person.club_job(), 1, -1, 0xb, 0));
@@ -450,7 +450,7 @@ pub(crate) unsafe extern "thiscall" fn set_default_wage(this: usize, person: usi
 
 /// `.flags()` (a 4-byte routine; the hook covers the first alignment nop)
 /// Original: `contract_flags` (0x8676f0, staff_contracts.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn contract_flags(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn contract_flags(this: u32) -> u32 {
     let this = Contract(this);
     this.flags()
 }
@@ -459,12 +459,12 @@ pub(crate) unsafe extern "thiscall" fn contract_flags(this: usize) -> u32 {
 /// `.set_transfer_arranged_for()` = -1, `.set_unknown()`, `.set_club_appearances()`, `.set_flags()`,
 /// `.set_grievances()`, `.set_leaving_on_bosman()` and `.set_transfer_status()` = 0
 /// Original: `STAFF_CONTRACT::STAFF_CONTRACT` (0x85e410, staff_contracts.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn construct_staff_contract(this: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_staff_contract(this: u32) -> u32 {
     let this = Contract(this);
     exe::date_date_54a110(this.addr() + contract::DATE_STARTED);
     exe::date_date_54a110(this.addr() + contract::CONTRACT_EXPIRES);
-    this.set_club((u32::MAX) as usize);
-    this.set_transfer_arranged_for((u32::MAX) as usize);
+    this.set_club((u32::MAX) as u32);
+    this.set_transfer_arranged_for((u32::MAX) as u32);
     this.set_leaving_on_bosman(0);
     this.set_club_appearances((0) as i16);
     this.set_transfer_status(0);
@@ -485,11 +485,11 @@ pub(crate) unsafe extern "thiscall" fn construct_staff_contract(this: usize) -> 
 /// 7250, and, with more than one grievance group set, deductions by the number of groups) decides, by the grievances,
 /// the ratings and `.transfer_status()`, whether it returns 1.
 /// Original: `staff_criterion` (0x866f60, staff_contracts.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn staff_criterion(t: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn staff_criterion(t: u32) -> u32 {
     let t = Contract(t);
-    let p = Staff(read_usize(G_STAFF_TABLE).wrapping_add((read_i32(t.addr()) as usize).wrapping_mul(staff::SIZE)));
-    let club = Club(read_usize(G_CLUB_TABLE).wrapping_add(((t.club() as i32) as usize).wrapping_mul(club::SIZE)));
-    let _u = |a: usize| read_usize(a);
+    let p = Staff(read_usize(G_STAFF_TABLE).wrapping_add((read_i32(t.addr()) as u32).wrapping_mul(staff::SIZE)));
+    let club = Club(read_usize(G_CLUB_TABLE).wrapping_add(((t.club() as i32) as u32).wrapping_mul(club::SIZE)));
+    let _u = |a: u32| read_usize(a);
     let manager = club.manager().addr();
     if manager != 0 && p.addr() == manager {
         return 0;
@@ -498,11 +498,11 @@ pub(crate) unsafe extern "thiscall" fn staff_criterion(t: usize) -> u32 {
     if auxiliar != 0 && p.addr() == auxiliar {
         return 0;
     }
-    let functions = (t.grievances() as usize) as u32;
+    let functions = (t.grievances() as u32) as u32;
     if functions == 0 {
         return 0;
     }
-    let b = |o: usize| read_i8(p.addr() + o);
+    let b = |o: u32| read_i8(p.addr() + o);
     let (b59, b5a, b5b, b5d) = (b(staff::LOYALTY), b(staff::PRESSURE), b(staff::PROFESSIONALISM), b(staff::TEMPERAMENT));
     let b44 = t.morale();
     let mut rating = ((read_i32(p.addr()) % 7) as u8).wrapping_add(b59 as u8).wrapping_add(b5a as u8).wrapping_add(b5b as u8);
@@ -621,14 +621,14 @@ pub(crate) unsafe extern "thiscall" fn staff_criterion(t: usize) -> u32 {
 /// the copy leaves them out. A person with neither sheet reads an uninitialised reputation (the copy uses 0). Returns
 /// the wage (the no-club path returns 0; the callers do not read it). The SEH frame only matters for exceptions.
 /// Original: `STAFF_CONTRACT::generate_initial_contract` (0x85e960, staff_contracts.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn generate_initial_contract(this: usize, person: usize, value: i32) -> i32 {
+pub(crate) unsafe extern "thiscall" fn generate_initial_contract(this: u32, person: u32, value: i32) -> i32 {
     use initial_contract_rdata::*;
     let c = this;
     let p = Staff(person);
     let mut value = value;
     let mut from_db = true;
     let mut years = [0u8; 8];
-    exe::date_date_54a110(years.as_mut_ptr() as usize);
+    exe::date_date_54a110(years.as_mut_ptr() as u32);
     let mut july = [0u16; 4];
     exe::date_date_549f70(&mut july, 0xa, 6, 0x7d0, u32::MAX);
     write_u8(c + contract::CONTRACT_TYPE, read_u8(c + contract::CONTRACT_TYPE) & 0x7f);
@@ -642,7 +642,7 @@ pub(crate) unsafe extern "thiscall" fn generate_initial_contract(this: usize, pe
     write_u8(c + contract::MORALE, 0);
     write_u8(c + contract::TRANSFER_STATUS, 0);
     write_u32(c + contract::GRIEVANCES, 0);
-    exe::staff_clear_opinion_links(staff_at(read_i32(c) as isize));
+    exe::staff_clear_opinion_links(staff_at(read_i32(c) as i32));
     write_u32(c + contract::FLAGS, 0);
     write_u8(c + contract::TRANSFER_STATUS, 4);
     write_u8(c + contract::MATCHES_LEFT_OUT, 0);
@@ -715,9 +715,9 @@ pub(crate) unsafe extern "thiscall" fn generate_initial_contract(this: usize, pe
         let mut t = [0u8; 8];
         let mut u = [0u8; 8];
         let d = exe::date_get_difference(G_CURRENT_DATE, t.as_mut_ptr(), read_u32(joined), read_u32(joined + 4));
-        exe::date_operator_3d(years.as_mut_ptr() as usize, u.as_mut_ptr() as usize, d);
-        exe::date_operator_3d(c + contract::DATE_STARTED, u.as_mut_ptr() as usize, joined);
-        let since = read_u16(years.as_ptr() as usize + 2);
+        exe::date_operator_3d(years.as_mut_ptr() as u32, u.as_mut_ptr() as u32, d);
+        exe::date_operator_3d(c + contract::DATE_STARTED, u.as_mut_ptr() as u32, joined);
+        let since = read_u16(years.as_ptr() as u32 + 2);
         let sy = c + contract::DATE_STARTED_YEAR;
         if wage_f > read_f32(F32_32500) && since > 1 {
             write_u16(sy, read_u16(G_GAME_START_DATE + 2));
@@ -731,7 +731,7 @@ pub(crate) unsafe extern "thiscall" fn generate_initial_contract(this: usize, pe
                 write_u16(sy, read_u16(G_CURRENT_DATE + 2).wrapping_sub(3)); // mke3: the database start goes back 3 years
             }
         }
-        exe::date_operator_3d(c + contract::CONTRACT_EXPIRES, u.as_mut_ptr() as usize, p.addr() + staff::DATE_EXPIRES_CLUB);
+        exe::date_operator_3d(c + contract::CONTRACT_EXPIRES, u.as_mut_ptr() as u32, p.addr() + staff::DATE_EXPIRES_CLUB);
     } else {
         // the generated contract
         wage = ftol(exe::staff_contract_default_staff_contract(c, p, club, 0, u32::MAX, 0xb, 0));
@@ -739,33 +739,33 @@ pub(crate) unsafe extern "thiscall" fn generate_initial_contract(this: usize, pe
         let mut u = [0u8; 8];
         if fill_slot_date_before(G_GAME_START_DATE, G_CURRENT_DATE) {
             write_u8(c + contract::CONTRACT_TYPE, (read_u8(c + contract::CONTRACT_TYPE) & 0xc2) | 2);
-            exe::date_operator_3d(c + contract::DATE_STARTED, u.as_mut_ptr() as usize, G_CURRENT_DATE);
+            exe::date_operator_3d(c + contract::DATE_STARTED, u.as_mut_ptr() as u32, G_CURRENT_DATE);
             write_u16(c + contract::CONTRACT_EXPIRES_YEAR, read_u16(G_CURRENT_DATE + 2).wrapping_add(1));
             write_u16(c + contract::CONTRACT_EXPIRES, read_u16(G_CURRENT_DATE));
             write_u32(c + contract::PREVIOUS_WAGE, 0);
         } else {
             let joined = p.addr() + staff::DATE_JOINED_CLUB;
             if fill_slot_date_before(joined, G_CURRENT_DATE) {
-                exe::date_operator_3d(c + contract::DATE_STARTED, u.as_mut_ptr() as usize, joined);
+                exe::date_operator_3d(c + contract::DATE_STARTED, u.as_mut_ptr() as u32, joined);
                 let s = c + contract::DATE_STARTED;
                 let mut t = [0u8; 8];
                 let d = exe::date_get_difference(G_CURRENT_DATE, t.as_mut_ptr(), read_u32(s), read_u32(s + 4));
-                exe::date_operator_3d(years.as_mut_ptr() as usize, u.as_mut_ptr() as usize, d);
-                if read_u16(years.as_ptr() as usize + 2) > 2 {
+                exe::date_operator_3d(years.as_mut_ptr() as u32, u.as_mut_ptr() as u32, d);
+                if read_u16(years.as_ptr() as u32 + 2) > 2 {
                     write_u16(c + contract::DATE_STARTED_YEAR, read_u16(G_CURRENT_DATE + 2).wrapping_sub(1));
                 }
             } else {
-                exe::date_operator_3d(c + contract::DATE_STARTED, u.as_mut_ptr() as usize, july.as_ptr() as usize);
+                exe::date_operator_3d(c + contract::DATE_STARTED, u.as_mut_ptr() as u32, july.as_ptr() as u32);
             }
             write_u8(c + contract::CONTRACT_TYPE, (read_u8(c + contract::CONTRACT_TYPE) & 0xc2) | 2);
-            exe::date_operator_3d(c + contract::CONTRACT_EXPIRES, u.as_mut_ptr() as usize, p.addr() + staff::DATE_EXPIRES_CLUB);
+            exe::date_operator_3d(c + contract::CONTRACT_EXPIRES, u.as_mut_ptr() as u32, p.addr() + staff::DATE_EXPIRES_CLUB);
         }
         write_u32(c + contract::UNKNOWN, 0);
     }
     write_u32(c + contract::RELEASE_FEE, 0);
     write_u8(c + contract::MANAGER_JOB_RC, 0);
     write_u8(c + contract::MINIMUM_FEE_RC, 0);
-    let clear = |c: usize| {
+    let clear = |c: u32| {
         for k in 0x1c..=0x20 {
             write_u8(c + k, 0);
         }
@@ -882,14 +882,14 @@ pub(crate) unsafe extern "thiscall" fn generate_initial_contract(this: usize, pe
 
 /// Comparer for `generate_initial_contract`: side by side, the contract record (0x50 bytes), the person's 79-byte
 /// state record (the opinion links), the cached contract and the generator's state restored between the two.
-pub(crate) unsafe extern "thiscall" fn compare_generate_initial_contract(this: usize, person: usize, value: i32) -> i32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, i32) -> i32>(IDX_GENERATE_INITIAL_CONTRACT);
+pub(crate) unsafe extern "thiscall" fn compare_generate_initial_contract(this: u32, person: u32, value: i32) -> i32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, i32) -> i32>(IDX_GENERATE_INITIAL_CONTRACT as u32);
     let id = read_i32(this);
     if id < 0 || id >= read_i32(G_STAFF_COUNT) {
         return o(this, person, value);
     }
     let est = crate::rng::STATE_REGIONS;
-    let regions = [(this, 0x50usize), (contract_manager_staff_state_record(id as usize), staff_state::SIZE), (G_CONTRACT_LOOKUP_RESULT, 4usize), est[0], est[1]];
+    let regions = [(this, 0x50u32), (contract_manager_staff_state_record(id as u32), staff_state::SIZE), (G_CONTRACT_LOOKUP_RESULT, 4u32), est[0], est[1]];
     let (r, _n, same, mo, mr) = crate::comparison::side_by_side_light(&regions,
         || o(this, person, value),
         || crate::rng::without_counting(|| generate_initial_contract(this, person, value)));
@@ -917,14 +917,14 @@ pub(crate) unsafe extern "thiscall" fn compare_generate_initial_contract(this: u
 /// year, otherwise multiplied; truncated (`ftol`). Defects of the original: without an offer it reads the clauses of
 /// the offer through a null pointer (every caller passes one); without a sheet the age stands for "band − age".
 /// Original: `STAFF_CONTRACT::calc_contract_value` (0x866830, staff_contracts.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn staff_contract_calc_contract_value(this: usize, person: usize, offer: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn staff_contract_calc_contract_value(this: u32, person: u32, offer: u32) -> i32 {
     use contract_value_rdata::*;
     let c = Contract(this);
     let p = Staff(person);
     let o = Contract(offer);
     // the local STAFF_CONTRACT as the original sets it up
     let mut local = [0u8; 0x50];
-    let l = local.as_mut_ptr() as usize;
+    let l = local.as_mut_ptr() as u32;
     exe::date_date_54a110(l + contract::DATE_STARTED);
     exe::date_date_54a110(l + contract::CONTRACT_EXPIRES);
     write_i32(l + contract::CLUB, -1);
@@ -958,7 +958,7 @@ pub(crate) unsafe extern "thiscall" fn staff_contract_calc_contract_value(this: 
             }
             band = 0x21;
         }
-        let bonus = |st: f64, kg: usize, ka: usize| {
+        let bonus = |st: f64, kg: u32, ka: u32| {
             let mut s = st;
             if c.goal_bonus() > -1 {
                 s += c.goal_bonus() as f64 * read_f64(kg);
@@ -995,7 +995,7 @@ pub(crate) unsafe extern "thiscall" fn staff_contract_calc_contract_value(this: 
     }
     // the release clauses of this contract
     let cf = read_i32(this + contract::RELEASE_FEE);
-    for k in 0..5usize {
+    for k in 0..5u32 {
         if read_i8(this + contract::NON_PROMOTION_RC + k) <= 0 {
             continue;
         }
@@ -1083,17 +1083,17 @@ pub(crate) unsafe extern "thiscall" fn staff_contract_calc_contract_value(this: 
 /// applies); without a club, a player with a nation (or of level 15 or more) reads the club through a null pointer (no
 /// caller passes it).
 /// Original: `STAFF_CONTRACT::default_staff_contract` (0x864550, staff_contracts.cpp, stdcall, ret 0x18).
-pub(crate) unsafe extern "stdcall" fn staff_contract_default_staff_contract(person: usize, club: usize, flag: u32, status: u32, job: u32, kind: u32) -> f32 {
+pub(crate) unsafe extern "stdcall" fn staff_contract_default_staff_contract(person: u32, club: u32, flag: u32, status: u32, job: u32, kind: u32) -> f32 {
     let person = Staff(person);
     let club = Club(club);
     use default_wage_rdata::*;
-    let f = |a: usize| read_f32(a) as f64;
-    let d = |a: usize| read_f64(a);
+    let f = |a: u32| read_f32(a) as f64;
+    let d = |a: u32| read_f64(a);
     let p = person;
     let c = club;
     let contract = Contract(exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), person));
     write_usize(G_CONTRACT_LOOKUP_RESULT, contract.addr());
-    let cur: usize = if contract.is_null() || contract.contract_type() & 0x3f == 5 {
+    let cur: u32 = if contract.is_null() || contract.contract_type() & 0x3f == 5 {
         0
     } else {
         read_usize(G_CLUB_TABLE).wrapping_add(contract.club().wrapping_mul(club::SIZE))
@@ -1103,7 +1103,7 @@ pub(crate) unsafe extern "stdcall" fn staff_contract_default_staff_contract(pers
     let sheet = person.player();
     let np = person.non_player().addr();
     let frac = (id as f64 / read_i32(G_STAFF_COUNT) as f64) as f32;
-    let rep_of = |cl: usize| read_i16(cl + club::REPUTATION) as i32;
+    let rep_of = |cl: u32| read_i16(cl + club::REPUTATION) as i32;
     let mut status = status;
     // the level
     let mut level: i32;
@@ -1157,7 +1157,7 @@ pub(crate) unsafe extern "stdcall" fn staff_contract_default_staff_contract(pers
             }
         }
     };
-    let staff_wage = |level: i32, k1: usize, k2: usize| -> f32 {
+    let staff_wage = |level: i32, k1: u32, k2: u32| -> f32 {
         let base = if np != 0 {
             let t = read_i16(np + non_player::CURRENT_REPUTATION) as f64;
             t * (t * t) * d(k1)
@@ -1232,7 +1232,7 @@ pub(crate) unsafe extern "stdcall" fn staff_contract_default_staff_contract(pers
         6 | 7 | 8 | 10 => {
             if sheet.is_null() {
                 // the error message, then a draw
-                let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+                let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
                 format(TEXT_BUFFER, NO_PLAYER_DATA_FORMAT, person.first_name() as u32, person.second_name() as u32, id);
                 let r = exe::crt_rand();
                 value = ((r as i64 * 4 / 0x8000) as i32 as f64 * f(F32_550)) as f32;
@@ -1295,7 +1295,7 @@ pub(crate) unsafe extern "stdcall" fn staff_contract_default_staff_contract(pers
         let ct = exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), person);
         if ct != 0 && read_u8(ct + contract::GRIEVANCES) & 0x10 != 0 && (0..=5).contains(&s) {
             covered!("mkd_2 grievance");
-            let k = [rdata::F64_0_67, rdata::F64_0_67, rdata::F64_0_85, rdata::F64_2_5, rdata::F64_3_5, rdata::F64_7_5][s as usize];
+            let k = [rdata::F64_0_67, rdata::F64_0_67, rdata::F64_0_85, rdata::F64_2_5, rdata::F64_3_5, rdata::F64_7_5][s as u32 as usize];
             value = (value as f64 * d(k)) as f32;
         }
     }
@@ -1335,7 +1335,7 @@ pub(crate) unsafe extern "stdcall" fn staff_contract_default_staff_contract(pers
                 }
             }
         } else {
-            let at = |k: usize| read_i8(sheet.addr() + k);
+            let at = |k: u32| read_i8(sheet.addr() + k);
             if p.ambition() > 10
                 && p.loyalty() < 6
                 && sheet.current_reputation() > 6750
@@ -1385,8 +1385,8 @@ pub(crate) unsafe extern "stdcall" fn staff_contract_default_staff_contract(pers
 /// Comparer for `staff_contract_default_staff_contract`: the original and the copy from the same state of the last
 /// contract looked up (`G_CONTRACT_LOOKUP_RESULT`) and of the CRT's rand() (the draw of a player without a sheet), the
 /// returned float bit for bit.
-pub(crate) unsafe extern "stdcall" fn compare_staff_contract_default_staff_contract(person: usize, club: usize, flag: u32, status: u32, job: u32, kind: u32) -> f32 {
-    let o = original_fn::<unsafe extern "stdcall" fn(usize, usize, u32, u32, u32, u32) -> f32>(IDX_STAFF_CONTRACT_DEFAULT_STAFF_CONTRACT);
+pub(crate) unsafe extern "stdcall" fn compare_staff_contract_default_staff_contract(person: u32, club: u32, flag: u32, status: u32, job: u32, kind: u32) -> f32 {
+    let o = original_fn::<unsafe extern "stdcall" fn(u32, u32, u32, u32, u32, u32) -> f32>(IDX_STAFF_CONTRACT_DEFAULT_STAFF_CONTRACT as u32);
     let regions = [(G_CONTRACT_LOOKUP_RESULT, 4), (0xad6c30, 4)];
     let (r, n, same, mo, mr) = crate::comparison::side_by_side(&regions, || o(person, club, flag, status, job, kind),
         || crate::rng::without_counting(|| staff_contract_default_staff_contract(person, club, flag, status, job, kind)));
@@ -1492,17 +1492,17 @@ pub(crate) unsafe extern "stdcall" fn compare_staff_contract_default_staff_contr
 /// unset (a stack leftover) for a person with a player sheet, a staff job and no non-player sheet (here 0, then 1); the
 /// window date is overwritten with today; the kind 1/2 branch of a new club never runs.
 /// Original: `STAFF_CONTRACT::set_to_desired_contract` (0x85fc50, staff_contracts.cpp, thiscall, ret 0x1c).
-pub(crate) unsafe extern "thiscall" fn staff_contract_set_to_desired_contract(this: usize, person: usize, club: usize, offer: i32, status: u32, job: u32, reasons: usize, will: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn staff_contract_set_to_desired_contract(this: u32, person: u32, club: u32, offer: i32, status: u32, job: u32, reasons: u32, will: u32) -> i32 {
     let person = Staff(person);
     use desired_contract_rdata::*;
-    let f = |a: usize| read_f32(a) as f64;
-    let d = |a: usize| read_f64(a);
+    let f = |a: u32| read_f32(a) as f64;
+    let d = |a: u32| read_f64(a);
     let ct = Contract(this);
     let cm = || read_usize(G_CONTRACT_MANAGER);
     let tm = || read_usize(G_TRANSFER_MANAGER);
     let shortlist = || read_usize(read_usize(G_TRANSFER_MANAGER) + transfer_manager_fields::SHORTLIST_MANAGER);
     let today = || (read_u32(G_CURRENT_DATE), read_u32(G_CURRENT_DATE_LEAP));
-    let days_to = |c: usize| {
+    let days_to = |c: u32| {
         let (lo, hi) = today();
         exe::date_days_since(c + contract::CONTRACT_EXPIRES, lo, hi)
     };
@@ -1517,13 +1517,13 @@ pub(crate) unsafe extern "thiscall" fn staff_contract_set_to_desired_contract(th
         }
     };
     let is_player_job = |j: u32| exe::database_is_player_job(j as u8 as i8) != 0;
-    let rep_of = |c: usize| read_i16(c + club::REPUTATION);
+    let rep_of = |c: u32| read_i16(c + club::REPUTATION);
     let mut club = club;
     let mut status = status;
     let set_status = |s: &mut u32, b: u8| *s = *s & !0xff | b as u32;
-    ct.set_release_fee((0) as usize);
+    ct.set_release_fee((0) as u32);
     ct.set_manager_job_rc(0);
-    let mut cc: usize = 0; // the contract with the current club
+    let mut cc: u32 = 0; // the contract with the current club
     let mut grievances: u32 = 0;
     let mut forced_kind: u8 = 0; // the original's [esp+0x3b]: set only by the new-club branch that never runs
     let cur = Club(lookup());
@@ -1541,7 +1541,7 @@ pub(crate) unsafe extern "thiscall" fn staff_contract_set_to_desired_contract(th
         cc = exe::contract_manager_get_contract_for_club(cm(), person, cur);
     }
     ct.set_leaving_on_bosman(0);
-    ct.set_transfer_arranged_for((u32::MAX) as usize);
+    ct.set_transfer_arranged_for((u32::MAX) as u32);
     ct.set_club_appearances(0u16 as i16);
     ct.set_contract_type(ct.contract_type() & 0x40 | 2);
     write_u32(ct.addr(), read_u32(person.addr()));
@@ -1564,7 +1564,7 @@ pub(crate) unsafe extern "thiscall" fn staff_contract_set_to_desired_contract(th
             }
             set_status(&mut status, s);
         } else {
-            let s = exe::shortlist_manager_get_squad_status_for_club(shortlist(), person, club, 0usize);
+            let s = exe::shortlist_manager_get_squad_status_for_club(shortlist(), person, club, 0u32);
             set_status(&mut status, s);
         }
     } else if cc != 0 {
@@ -1584,7 +1584,7 @@ pub(crate) unsafe extern "thiscall" fn staff_contract_set_to_desired_contract(th
                 level = 4;
             }
         }
-        ct.set_club((read_u32(club)) as usize);
+        ct.set_club((read_u32(club)) as u32);
     } else {
         if np == 0 && !sheet.is_null() {
             level = (sheet.world_reputation() as i32 / 500) as u8;
@@ -1594,7 +1594,7 @@ pub(crate) unsafe extern "thiscall" fn staff_contract_set_to_desired_contract(th
                 level = 3;
             }
         }
-        ct.set_club((u32::MAX) as usize);
+        ct.set_club((u32::MAX) as u32);
     }
     let int_apps = person.int_apps();
     if int_apps != 0 {
@@ -1666,7 +1666,7 @@ pub(crate) unsafe extern "thiscall" fn staff_contract_set_to_desired_contract(th
     // no club job
     let mut staff_path = false;
     if person.job_for_club() == 0 {
-        let sprintf: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+        let sprintf: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
         sprintf(TEXT_BUFFER, NO_JOB_FORMAT, read_i32(person.addr()));
         if !sheet.is_null() {
             person.set_job_for_club(0xb);
@@ -1784,7 +1784,7 @@ pub(crate) unsafe extern "thiscall" fn staff_contract_set_to_desired_contract(th
         // the drive
         let t = (world as i32 + (amb - loy) * 25 + pr * 10) as i16;
         let s = status as u8 as i8;
-        let happy = |c: usize| c != 0 && read_i8(c + contract::HAPPINESS) > 50;
+        let happy = |c: u32| c != 0 && read_i8(c + contract::HAPPINESS) > 50;
         let wants_more = (s == 1 && age > 18 && happy(cc))
             || (world > 4250 && (t > rep_of(club) || (t > 6750 && int_apps != 0 && s < 3 && s != 0)) && s != 7)
             || (cur.addr() == club
@@ -1887,7 +1887,7 @@ pub(crate) unsafe extern "thiscall" fn staff_contract_set_to_desired_contract(th
         if restless {
             w = (w as f64 + f(rdata::F32_5000)) as f32; // mkd3: the restless ask 5000 more
         }
-        let cap_q = |q: &mut f32, limit: usize, to: u32| {
+        let cap_q = |q: &mut f32, limit: u32, to: u32| {
             if *q as f64 > d(limit) {
                 *q = f32::from_bits(to);
             }
@@ -2043,7 +2043,7 @@ pub(crate) unsafe extern "thiscall" fn staff_contract_set_to_desired_contract(th
         }
     }
     // the release clauses
-    let clause = |o: usize| ct.addr() + o;
+    let clause = |o: u32| ct.addr() + o;
     if person.job_for_club() == 0xb && person.player().addr() != 0 {
         let id = read_i32(person.addr());
         let det = person.determination() as i32;
@@ -2052,9 +2052,9 @@ pub(crate) unsafe extern "thiscall" fn staff_contract_set_to_desired_contract(th
             write_u8(clause(contract::MINIMUM_FEE_RC), 0);
             write_u8(clause(contract::MANAGER_JOB_RC), 1);
         }
-        ct.set_release_fee((0) as usize);
+        ct.set_release_fee((0) as u32);
         // the club's league answers the virtual `slot` (promotion or relegation)
-        let league_has = |slot: usize| {
+        let league_has = |slot: u32| {
             if club == 0 {
                 return false;
             }
@@ -2062,11 +2062,11 @@ pub(crate) unsafe extern "thiscall" fn staff_contract_set_to_desired_contract(th
             if div == 0 {
                 return false;
             }
-            let comp = League(read_usize(read_usize(G_COMP_OBJECT_TABLE).wrapping_add((read_i32(div) as usize).wrapping_mul(4))));
+            let comp = League(read_usize(read_usize(G_COMP_OBJECT_TABLE).wrapping_add((read_i32(div) as u32).wrapping_mul(4))));
             if comp.is_null() || comp.comp_type() != 2 {
                 return false;
             }
-            let m: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(read_usize(read_usize(comp.addr()) + slot));
+            let m: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute((read_usize(read_usize(comp.addr()) + slot)) as usize);
             m(comp.addr()) != 0
         };
         let value_plus = |k: f64| {
@@ -2083,7 +2083,7 @@ pub(crate) unsafe extern "thiscall" fn staff_contract_set_to_desired_contract(th
                 e
             }
         };
-        let dropped = |o: usize| cc != 0 && read_u8(cc + o) != 0 && lookup() == club;
+        let dropped = |o: u32| cc != 0 && read_u8(cc + o) != 0 && lookup() == club;
         let q50 = rep48 as i32 / 50;
         // non-promotion
         if rep48 > 2750 && ((lv * 13) as f64) < q50 as f64 + fr * f(rdata::F32_20) - (loy * 2) as f64 + (amb * 2) as f64 && league_has(league_vtable::HAS_AUTOMATIC_PROMOTION) {
@@ -2093,7 +2093,7 @@ pub(crate) unsafe extern "thiscall" fn staff_contract_set_to_desired_contract(th
             }
             write_u8(clause(contract::MINIMUM_FEE_RC), 0);
             write_u8(clause(contract::NON_PROMOTION_RC), 1);
-            ct.set_release_fee((if val < 150000 { 150000 } else { val }) as usize);
+            ct.set_release_fee((if val < 150000 { 150000 } else { val }) as u32);
         } else {
             if dropped(contract::NON_PROMOTION_RC) {
                 v = (v as f64 * d(rdata::F64_1_05)) as f32;
@@ -2113,7 +2113,7 @@ pub(crate) unsafe extern "thiscall" fn staff_contract_set_to_desired_contract(th
             }
             write_u8(clause(contract::MINIMUM_FEE_RC), 0);
             write_u8(clause(contract::RELEGATION_RC), 1);
-            ct.set_release_fee((val) as usize);
+            ct.set_release_fee((val) as u32);
         } else {
             if dropped(contract::RELEGATION_RC) {
                 v = (v as f64 * d(rdata::F64_1_05)) as f32;
@@ -2127,7 +2127,7 @@ pub(crate) unsafe extern "thiscall" fn staff_contract_set_to_desired_contract(th
             write_u8(clause(contract::MINIMUM_FEE_RC), 1);
             write_u8(clause(contract::NON_PROMOTION_RC), 0);
             write_u8(clause(contract::RELEGATION_RC), 0);
-            ct.set_release_fee((if val < 150000 { 150000 } else { val }) as usize);
+            ct.set_release_fee((if val < 150000 { 150000 } else { val }) as u32);
         };
         if club == cur.addr() && grievances & 1 != 0 {
             min_fee(value_plus(f(rdata::F32_0_25)));
@@ -2167,7 +2167,7 @@ pub(crate) unsafe extern "thiscall" fn staff_contract_set_to_desired_contract(th
             }
             write_u8(clause(contract::MINIMUM_FEE_RC), 0);
             write_u8(clause(NON_PLAYING_RC), 1);
-            ct.set_release_fee((if val < 1500000 { 1500000 } else { val }) as usize);
+            ct.set_release_fee((if val < 1500000 { 1500000 } else { val }) as u32);
         } else {
             write_u8(clause(NON_PLAYING_RC), 0);
         }
@@ -2179,7 +2179,7 @@ pub(crate) unsafe extern "thiscall" fn staff_contract_set_to_desired_contract(th
     // the dates and the length
     if club != 0 {
         let mut tmp = [0u8; 8];
-        let tp = tmp.as_mut_ptr() as usize;
+        let tp = tmp.as_mut_ptr() as u32;
         if !sheet.is_null() && cur.addr() != club {
             if offer == -1 {
                 find_next_window_open_date(tm(), club, ct.addr() + contract::DATE_STARTED);
@@ -2187,8 +2187,8 @@ pub(crate) unsafe extern "thiscall" fn staff_contract_set_to_desired_contract(th
                 let slot = exe::transfer_manager_get_offer_slot(tm(), offer);
                 // defect of the original: `&&` for `||`; without a slot it reads the address 0 first
                 if slot == 0 && core::ptr::read_volatile(core::hint::black_box(slot) as *const i32) == 0 {
-                    let version: unsafe extern "C" fn(*mut u8, *mut u8, u32) -> usize = core::mem::transmute(FN_UTILS_GET_VERSION_STRING);
-                    let sprintf: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+                    let version: unsafe extern "C" fn(*mut u8, *mut u8, u32) -> u32 = core::mem::transmute(FN_UTILS_GET_VERSION_STRING as usize);
+                    let sprintf: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
                     let (mut name, mut ext) = ([0u8; 256], [0u8; 256]);
                     exe::crt_strtok(SOURCE_PATH, 0, 0, name.as_mut_ptr(), ext.as_mut_ptr());
                     let ver = version(name.as_mut_ptr(), ext.as_mut_ptr(), 0xc4e);
@@ -2206,9 +2206,9 @@ pub(crate) unsafe extern "thiscall" fn staff_contract_set_to_desired_contract(th
         let day = exe::utils_random(0x1c) + 1;
         let mut dmy = [0u16; 4];
         let day_of_year = read_u16(exe::date_date_549f70(&mut dmy, day as u32, month as u32, 0x7ce, u32::MAX));
-        let k = exe::key_nation_index_of_club(club) as i8 as isize;
+        let k = exe::key_nation_index_of_club(club) as i8 as i32;
         let mut year = read_u16(G_CURRENT_DATE_YEAR);
-        if read_u32((G_LEAGUE_TABLE as isize + 72 * k) as usize + key_nation_record::SPLIT_SEASON_FLAG) != 0 {
+        if read_u32((G_LEAGUE_TABLE as i32 + 72 * k) as u32 + key_nation_record::SPLIT_SEASON_FLAG) != 0 {
             year = year.wrapping_add(1);
         }
         let sh = person.player().addr();
@@ -2345,7 +2345,7 @@ pub(crate) unsafe extern "thiscall" fn staff_contract_set_to_desired_contract(th
             year = year.wrapping_add(ftol(l + d(rdata::F64_1)) as u16); // mkd3: the years of the contract
         }
         let mut end = [0u8; 8];
-        let ep = end.as_mut_ptr() as usize;
+        let ep = end.as_mut_ptr() as u32;
         exe::new_date(ep, day_of_year as u32, year as u32);
         // a renewal never ends before the person's date with the club
         let pd = person.addr() + staff::DATE_EXPIRES_CLUB;
@@ -2358,7 +2358,7 @@ pub(crate) unsafe extern "thiscall" fn staff_contract_set_to_desired_contract(th
     // the bonuses
     let vv = v as f64;
     let bonus = || ftol(vv * fr * f(F32_0_0250000004) + vv * f(F32_0_0250000004) + f(rdata::F32_25));
-    let at = |o: usize| read_i8(sheet.addr() + o);
+    let at = |o: u32| read_i8(sheet.addr() + o);
     if !sheet.is_null() {
         ct.set_goal_bonus(if at(player_sheet::ATTACKER) >= 15 { bonus() } else { -1 });
         let outfield = at(player_sheet::MIDFIELDER) >= 15 || at(player_sheet::ATTACKING_MIDFIELDER) >= 15 || at(player_sheet::ATTACKER) >= 15;
@@ -2431,10 +2431,10 @@ pub(crate) unsafe extern "thiscall" fn staff_contract_set_to_desired_contract(th
 /// the contract (0x50 bytes), the last contract looked up (`G_CONTRACT_LOOKUP_RESULT`), the game's generator, the text
 /// buffer (the "no job for club" message), the person's `staff::JOB_FOR_CLUB` and the will and reasons the caller
 /// passed; the contract, those and the returned value must match (the callers' comparers already run it twice).
-pub(crate) unsafe extern "thiscall" fn compare_staff_contract_set_to_desired_contract(this: usize, person: usize, club: usize, offer: i32, status: u32, job: u32, reasons: usize, will: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn compare_staff_contract_set_to_desired_contract(this: u32, person: u32, club: u32, offer: i32, status: u32, job: u32, reasons: u32, will: u32) -> i32 {
     let person = Staff(person);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, i32, u32, u32, usize, usize) -> i32>(IDX_STAFF_CONTRACT_SET_TO_DESIRED_CONTRACT);
-    let mut regions = vec![(this, 0x50usize), (G_CONTRACT_LOOKUP_RESULT, 4), (desired_contract_rdata::TEXT_BUFFER, 0x50), (person.addr() + staff::JOB_FOR_CLUB, 1)];
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, i32, u32, u32, u32, u32) -> i32>(IDX_STAFF_CONTRACT_SET_TO_DESIRED_CONTRACT as u32);
+    let mut regions = vec![(this, 0x50u32), (G_CONTRACT_LOOKUP_RESULT, 4), (desired_contract_rdata::TEXT_BUFFER, 0x50), (person.addr() + staff::JOB_FOR_CLUB, 1)];
     regions.extend(crate::rng::STATE_REGIONS);
     if will != 0 {
         regions.push((will, 4));
@@ -2484,7 +2484,7 @@ pub(crate) unsafe extern "thiscall" fn compare_staff_contract_set_to_desired_con
 /// (1.05..1.15) of a star; the floors 50 / 75 (pro) or 100 / 75 (amateur, under 20). No club: the wage as computed.
 /// Original: `staff_contract_calc_unset_default_wage` (0x862720, staff_contracts.cpp, stdcall, ret 0x18).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "stdcall" fn staff_contract_calc_unset_default_wage(person: usize, club: usize, check: u32, status: u32, job: u32, floor: u32) -> f64 {
+pub(crate) unsafe extern "stdcall" fn staff_contract_calc_unset_default_wage(person: u32, club: u32, check: u32, status: u32, job: u32, floor: u32) -> f64 {
     use unset_default_wage_rdata::*;
     let p = Staff(person);
     let c = Club(club);
@@ -2493,7 +2493,7 @@ pub(crate) unsafe extern "stdcall" fn staff_contract_calc_unset_default_wage(per
     let cur = if contract.is_null() || contract.contract_type() & 0x3f == 5 {
         Club(0)
     } else {
-        club_at((contract.club() as i32) as isize)
+        club_at((contract.club() as i32) as i32)
     };
     let age = p.age() as i8;
     let sheet = p.player();
@@ -2556,7 +2556,7 @@ pub(crate) unsafe extern "stdcall" fn staff_contract_calc_unset_default_wage(per
         }
     };
     // the staff wage: level × (current reputation³ × k, or (the id draw × 4 + 1) × m × 0.0001) × 0.25
-    let staff_wage = |lvl: i32, k: usize, m: usize| -> f32 {
+    let staff_wage = |lvl: i32, k: u32, m: u32| -> f32 {
         let x = if !np.is_null() {
             let r = np.current_reputation() as i32 as f64;
             r * r * r * read_f64(k)
@@ -2643,7 +2643,7 @@ pub(crate) unsafe extern "stdcall" fn staff_contract_calc_unset_default_wage(per
         11 | 12 | 13 | 15 => {
             if sheet.is_null() {
                 // the original writes the error into the game's text buffer and draws the wage
-                let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+                let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
                 format(G_TEXT_BUFFER, MSG_NO_PLAYER_DATA, p.first_name() as u32, p.second_name() as u32, read_i32(p.addr()));
                 let r = exe::crt_rand();
                 let q = (r as i64 * 4) / 0x8000; // __allmul, __alldiv
@@ -2724,7 +2724,7 @@ pub(crate) unsafe extern "stdcall" fn staff_contract_calc_unset_default_wage(per
             covered!("mkd_6 nation's market");
             let r50 = c.reputation() as i32 / 50;
             let id = read_u32(nat.addr());
-            let is = |k: usize| id == read_u32(k);
+            let is = |k: u32| id == read_u32(k);
             let prof = c.professional_status() == 1;
             if is(KEY_NATION_JAPAN) {
                 let fl = lvl * lvl * 10;
@@ -2877,10 +2877,10 @@ pub(crate) unsafe extern "stdcall" fn staff_contract_calc_unset_default_wage(per
 /// Comparer for `staff_contract_calc_unset_default_wage`: original and copy side by side over
 /// `G_CONTRACT_LOOKUP_RESULT`, the start of the text buffer (the no-player message) and the generator's state.
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "stdcall" fn compare_staff_contract_calc_unset_default_wage(person: usize, club: usize, check: u32, status: u32, job: u32, floor: u32) -> f64 {
-    let o = original_fn::<unsafe extern "stdcall" fn(usize, usize, u32, u32, u32, u32) -> f64>(IDX_STAFF_CONTRACT_CALC_UNSET_DEFAULT_WAGE);
+pub(crate) unsafe extern "stdcall" fn compare_staff_contract_calc_unset_default_wage(person: u32, club: u32, check: u32, status: u32, job: u32, floor: u32) -> f64 {
+    let o = original_fn::<unsafe extern "stdcall" fn(u32, u32, u32, u32, u32, u32) -> f64>(IDX_STAFF_CONTRACT_CALC_UNSET_DEFAULT_WAGE as u32);
     let est = crate::rng::STATE_REGIONS;
-    let regions = [(G_CONTRACT_LOOKUP_RESULT, 4usize), (unset_default_wage_rdata::G_TEXT_BUFFER, 0x80), est[0], est[1]];
+    let regions = [(G_CONTRACT_LOOKUP_RESULT, 4u32), (unset_default_wage_rdata::G_TEXT_BUFFER, 0x80), est[0], est[1]];
     let (r, n, same, mo, mr) = crate::comparison::side_by_side_light(&regions,
         || o(person, club, check, status, job, floor),
         || crate::rng::without_counting(|| staff_contract_calc_unset_default_wage(person, club, check, status, job, floor)));
@@ -2891,16 +2891,16 @@ pub(crate) unsafe extern "stdcall" fn compare_staff_contract_calc_unset_default_
 
 /// The league of a club (`club::DIVISION` in `G_COMP_OBJECT_TABLE`, a league: `COMP_TYPE` 2) answers a virtual slot
 /// of `league_vtable` (`HAS_AUTOMATIC_PROMOTION`, `HAS_RELEGATION`) with ≠ 0; no club, division or league: false.
-pub(crate) unsafe fn initial_contract_league_has(club: Club, slot: usize) -> bool {
+pub(crate) unsafe fn initial_contract_league_has(club: Club, slot: u32) -> bool {
     let div = club.division().addr();
     if div == 0 {
         return false;
     }
-    let comp = League(read_usize(read_usize(G_COMP_OBJECT_TABLE).wrapping_add((read_i32(div) as usize).wrapping_mul(4))));
+    let comp = League(read_usize(read_usize(G_COMP_OBJECT_TABLE).wrapping_add((read_i32(div) as u32).wrapping_mul(4))));
     if comp.is_null() || comp.comp_type() != 2 {
         return false;
     }
-    let m: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(read_usize(read_usize(comp.addr()) + slot));
+    let m: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute((read_usize(read_usize(comp.addr()) + slot)) as usize);
     m(comp.addr()) != 0
 }
 
@@ -2912,7 +2912,7 @@ pub(crate) unsafe fn initial_contract_bonus(wage: i32) -> i32 {
 
 /// A date (day i16 at +0, year u16 at +2) before another, compared as the original does: the year unsigned, the day
 /// signed.
-pub(crate) unsafe fn fill_slot_date_before(a: usize, b: usize) -> bool {
+pub(crate) unsafe fn fill_slot_date_before(a: u32, b: u32) -> bool {
     read_u16(a + 2) < read_u16(b + 2) || (read_u16(a + 2) == read_u16(b + 2) && read_i16(a) < read_i16(b))
 }
 
@@ -2920,12 +2920,12 @@ pub(crate) unsafe fn fill_slot_date_before(a: usize, b: usize) -> bool {
 /// 1 minimum fee, 2 non-playing, 3 relegation, 4 manager job), from the release fees of the contract (`cf`) and of the
 /// offer (`of`) in the bands below 1 million, 5 million (7.5 million in case 0) and above, the offer's own clauses and
 /// the person's age. Case 0 reads the offer's minimum fee clause, not its non-promotion one (as in the original).
-pub(crate) unsafe fn contract_value_clause_factor(k: usize, offer: Contract, cf: i32, age: i8) -> f64 {
+pub(crate) unsafe fn contract_value_clause_factor(k: u32, offer: Contract, cf: i32, age: i8) -> f64 {
     use contract_value_rdata::*;
     const M1: i32 = 1_000_000;
     const M5: i32 = 5_000_000;
     const M7_5: i32 = 7_500_000;
-    let f = |a: usize| read_f32(a) as f64;
+    let f = |a: u32| read_f32(a) as f64;
     let of = || offer.release_fee() as i32;
     // the three bands of cases 1 (24..28), 3 and 0: equal or higher offer fee 1.75 / 1.5 / 1.2, lower 1.7 / 1.45 / 1.15
     let banded = |top: i32| {
@@ -2975,19 +2975,19 @@ pub(crate) unsafe fn contract_value_clause_factor(k: usize, offer: Contract, cf:
 /// The player part of `staff_contract_default_staff_contract` (a player sheet, jobs 11, 12, 13, 15): the squad status
 /// when unknown (written into the low byte of `status`), the base by `kind`, the job and the position, and the
 /// adjustments up to the decline by days at the club (see the header of the routine).
-pub(crate) unsafe fn player_default_wage(person: usize, club: usize, cur: usize, status: &mut u32, asked_job: i8, kind: i8, level: i32, frac: f32) -> f32 {
+pub(crate) unsafe fn player_default_wage(person: u32, club: u32, cur: u32, status: &mut u32, asked_job: i8, kind: i8, level: i32, frac: f32) -> f32 {
     let person = Staff(person);
     let club = Club(club);
     let cur = Club(cur);
     use default_wage_rdata::*;
-    let f = |a: usize| read_f32(a) as f64;
-    let d = |a: usize| read_f64(a);
+    let f = |a: u32| read_f32(a) as f64;
+    let d = |a: u32| read_f64(a);
     let p = person;
     let c = club;
     let age = p.age() as i8;
     let sheet = person.player().addr();
-    let at = |k: usize| read_i8(sheet + k);
-    let w16 = |k: usize| read_i16(sheet + k);
+    let at = |k: u32| read_i8(sheet + k);
+    let w16 = |k: u32| read_i16(sheet + k);
     let sb = w16(player_sheet::CURRENT_REPUTATION);
     let sd = w16(player_sheet::WORLD_REPUTATION);
     let s9 = w16(player_sheet::HOME_REPUTATION);
@@ -3241,22 +3241,22 @@ pub(crate) unsafe fn player_default_wage(person: usize, club: usize, cur: usize,
 
 /// The part of `staff_contract_default_staff_contract` by the club's nation `cn` (the person works there or is from
 /// there; see the header of the routine).
-pub(crate) unsafe fn default_wage_by_nation(person: usize, club: usize, cn: usize, sn: usize, sheet: usize, level: i32, value: f32) -> f32 {
+pub(crate) unsafe fn default_wage_by_nation(person: u32, club: u32, cn: u32, sn: u32, sheet: u32, level: i32, value: f32) -> f32 {
     let cn = Nation(cn);
     let sheet = PlayerSheet(sheet);
     let person = Staff(person);
     let club = Club(club);
     use default_wage_rdata::*;
-    let d = |a: usize| read_f64(a);
+    let d = |a: u32| read_f64(a);
     let c = club;
     let mut value = value;
     let q = c.reputation() as i32 / 50;
     let key = read_i32(cn.addr());
-    let is = |k: usize| key == read_i32(k);
+    let is = |k: u32| key == read_i32(k);
     let league = cn.league_standard() as i8;
     let over = q as i16 as i32 > league as i32 * 10;
     // the club's reputation against the league standard, within k..1
-    let factor = |k: usize| {
+    let factor = |k: u32| {
         let mut x = d(k);
         if over {
             let dv = if league < 1 { 1 } else { league as i32 };
@@ -3268,7 +3268,7 @@ pub(crate) unsafe fn default_wage_by_nation(person: usize, club: usize, cn: usiz
         x
     };
     let scale = |value: &mut f32, x: f64| *value = (*value as f64 * x) as f32;
-    let squeeze = |value: &mut f32, cap: usize, k: usize| {
+    let squeeze = |value: &mut f32, cap: u32, k: u32| {
         if *value as f64 > d(cap) {
             *value = ((*value as f64 - d(cap)) * d(k) + d(cap)) as f32;
         }
@@ -3590,7 +3590,7 @@ pub(crate) unsafe fn unset_default_wage_player(p: Staff, c: Club, cur: Club, she
 pub(crate) unsafe extern "thiscall" fn staff_contract_clear_bonuses_and_clauses(this: Contract) {
     covered!("sx20_4 contract bonuses cleared");
     this.set_leaving_on_bosman(0);
-    this.set_transfer_arranged_for(usize::MAX);
+    this.set_transfer_arranged_for(u32::MAX);
     this.set_non_promotion_rc(0);
     this.set_minimum_fee_rc(0);
     write_u8(this.addr() + contract::NON_PLAYING_RC, 0); // a release clause flag between minimum fee and relegation
@@ -3603,8 +3603,8 @@ pub(crate) unsafe extern "thiscall" fn staff_contract_clear_bonuses_and_clauses(
 
 /// Comparer for `staff_contract_clear_bonuses_and_clauses`: side by side over the contract (+0x10..+0x4e).
 pub(crate) unsafe extern "thiscall" fn compare_staff_contract_clear_bonuses_and_clauses(this: Contract) {
-    let original = original_fn::<unsafe extern "thiscall" fn(Contract)>(IDX_STAFF_CONTRACT_CLEAR_BONUSES_AND_CLAUSES);
-    let (_, _, same, mo, mr) = crate::comparison::side_by_side(&[(this.addr() + contract::GOAL_BONUS, 0x3e)],
+    let original = original_fn::<unsafe extern "thiscall" fn(Contract)>(IDX_STAFF_CONTRACT_CLEAR_BONUSES_AND_CLAUSES as u32);
+    let (_, _, same, mo, mr) = crate::comparison::side_by_side(&[((this.addr() + contract::GOAL_BONUS) as usize as u32, 0x3e)],
         || original(this), || staff_contract_clear_bonuses_and_clauses(this));
     SCOREBOARD.record(same, || format!("staff_contract_clear_bonuses_and_clauses({:#x}) {:?}", this.addr(), first_differences(&mo, &mr)));
 }
@@ -3623,16 +3623,16 @@ pub(crate) unsafe extern "thiscall" fn staff_contract_init_trial_offer(this: Con
     write_u32(c + contract::CLUB, read_u32(club.addr()));
     write_u32(c + contract::UNKNOWN, 0);
     this.set_wage(200); // sx20_11: the trial wage
-    exe::date_operator_3d(c + contract::DATE_STARTED, scratch.as_mut_ptr() as usize, G_CURRENT_DATE);
+    exe::date_operator_3d(c + contract::DATE_STARTED, scratch.as_mut_ptr() as u32, G_CURRENT_DATE);
     let until = exe::date_add_weeks(G_CURRENT_DATE, &mut end, weeks);
-    exe::date_operator_3d(c + contract::CONTRACT_EXPIRES, scratch2.as_mut_ptr() as usize, until);
+    exe::date_operator_3d(c + contract::CONTRACT_EXPIRES, scratch2.as_mut_ptr() as u32, until);
     write_u32(c + contract::PREVIOUS_WAGE, 200);
     write_u8(c + contract::SQUAD_NUMBER, 0);
     write_u8(c + contract::MORALE, 0);
     write_u8(c + contract::CONTRACT_TYPE, (this.contract_type() & 0xc5) | 5);
     write_u8(c + contract::TRANSFER_STATUS, 0);
     write_u32(c + contract::GRIEVANCES, 0);
-    exe::staff_clear_opinion_links(staff_at(read_i32(c) as isize));
+    exe::staff_clear_opinion_links(staff_at(read_i32(c) as i32));
     write_u32(c + contract::FLAGS, 0);
     write_u8(c + contract::TRANSFER_STATUS, 4);
     write_u8(c + contract::MATCHES_LEFT_OUT, 0);
@@ -3675,7 +3675,7 @@ fn a_great_wage_with_many_years_to_go() {
 /// style 2 "<amount> p/w", "p/m" or "p/a", any other "<amount> per week", "per month" or "per annum" (nothing when no
 /// period bit is set).
 /// Original: `STAFF_CONTRACT::format_wage_text` (0x85e750, staff_contracts.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn staff_contract_format_wage_text(this: Contract, out: usize, style: u8, cash_flags: u8) {
+pub(crate) unsafe extern "thiscall" fn staff_contract_format_wage_text(this: Contract, out: u32, style: u8, cash_flags: u8) {
     let period = game_option_flags();
     let (amount, rounding) = if period & STATS_VIEW_WAGES_PER_WEEK != 0 {
         (this.wage(), 8u8)
@@ -3687,14 +3687,14 @@ pub(crate) unsafe extern "thiscall" fn staff_contract_format_wage_text(this: Con
     // simplification: the original passes the flags in a dword whose high bytes are stack leftovers (only the low byte is read)
     let flags = (rounding | cash_flags) as u32;
     let mut money = [0u8; 0xc8];
-    exe::cash_format_money(money.as_mut_ptr() as usize, 0xc8, exe::cash_get_display_amount(&(amount as u32), flags), flags);
-    let m = money.as_ptr() as usize;
+    exe::cash_format_money(money.as_mut_ptr() as u32, 0xc8, exe::cash_get_display_amount(&(amount as u32), flags), flags);
+    let m = money.as_ptr() as u32;
     if style == 0 {
-        let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+        let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
         format(out, 0x991944, m); // "%s"
         return;
     }
-    let texts: [usize; 3] = if style == 2 {
+    let texts: [u32; 3] = if style == 2 {
         [0xa836c4, 0xa836ac, 0xa83694] // "<%s wage amount> p/w", "p/m", "p/a"
     } else {
         [0xa83678, 0xa8365c, 0xa83640] // "<%s wage amount> per week", "per month", "per annum"
@@ -3710,7 +3710,7 @@ pub(crate) unsafe extern "thiscall" fn staff_contract_format_wage_text(this: Con
 /// Writes the contract end as text: "Contract Expired", "Free" (on a free transfer), "Rolling", or the short form of
 /// the end date (`Date::get_short_date_string`, 200 bytes, style 0xff).
 /// Original: `STAFF_CONTRACT::format_end_date_text` (0x85e8f0, staff_contracts.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn staff_contract_format_end_date_text(this: Contract, out: usize) {
+pub(crate) unsafe extern "thiscall" fn staff_contract_format_end_date_text(this: Contract, out: u32) {
     match contract_status_bits(this) {
         CONTRACT_STATUS_EXPIRED => langlib_text(out, 0xa8370c, &[]), // "Contract Expired"
         CONTRACT_STATUS_FREE => langlib_text(out, 0xa836e4, &[0xad9c64]), // "Free<%s - COMMENT - on a free transfer>"
@@ -3732,25 +3732,25 @@ pub(crate) unsafe extern "thiscall" fn staff_contract_add_release_clause(this: C
     } else {
         c.set_minimum_fee_rc(0); // sx20_11: the minimum fee clause goes
     }
-    write_u8((c.addr() + contract::NON_PROMOTION_RC).wrapping_add(clause as isize as usize), 1);
+    write_u8((c.addr() + contract::NON_PROMOTION_RC).wrapping_add(clause as i32 as u32), 1);
 }
 
 /// Stores `amount` as bonus `kind` (0 goal, 1 assist, 2 clean sheet, the dwords from `contract::GOAL_BONUS`).
 /// Original: `STAFF_CONTRACT::set_bonus` (0x85f7d0, staff_contracts.cpp, thiscall, ret 8).
 pub(crate) unsafe extern "thiscall" fn staff_contract_set_bonus(this: Contract, kind: i8, amount: i32) {
-    write_i32((this.addr() + contract::GOAL_BONUS).wrapping_add((kind as isize * 4) as usize), amount);
+    write_i32((this.addr() + contract::GOAL_BONUS).wrapping_add((kind as i32 * 4) as u32), amount);
 }
 
 /// Removes release clause `clause` by clearing its flag byte.
 /// Original: `STAFF_CONTRACT::remove_release_clause` (0x85f7e0, staff_contracts.cpp, thiscall, ret 4).
 pub(crate) unsafe extern "thiscall" fn staff_contract_remove_release_clause(this: Contract, clause: i8) {
-    write_u8((this.addr() + contract::NON_PROMOTION_RC).wrapping_add(clause as isize as usize), 0);
+    write_u8((this.addr() + contract::NON_PROMOTION_RC).wrapping_add(clause as i32 as u32), 0);
 }
 
 /// Removes bonus `kind` by writing -1 to its amount.
 /// Original: `STAFF_CONTRACT::remove_bonus` (0x85f7f0, staff_contracts.cpp, thiscall, ret 4).
 pub(crate) unsafe extern "thiscall" fn staff_contract_remove_bonus(this: Contract, kind: i8) {
-    write_i32((this.addr() + contract::GOAL_BONUS).wrapping_add((kind as isize * 4) as usize), -1);
+    write_i32((this.addr() + contract::GOAL_BONUS).wrapping_add((kind as i32 * 4) as u32), -1);
 }
 
 /// Whether the contract status is expired.
@@ -3767,57 +3767,57 @@ pub(crate) unsafe extern "thiscall" fn staff_contract_is_rolling(this: Contract)
 
 /// Comparer for `staff_contract_init_trial_offer`.
 pub(crate) unsafe extern "thiscall" fn compare_staff_contract_init_trial_offer(this: Contract, person: Staff, club: Club, weeks: u32) -> i32 {
-    let original = original_fn::<unsafe extern "thiscall" fn(Contract, Staff, Club, u32) -> i32>(IDX_STAFF_CONTRACT_INIT_TRIAL_OFFER);
+    let original = original_fn::<unsafe extern "thiscall" fn(Contract, Staff, Club, u32) -> i32>(IDX_STAFF_CONTRACT_INIT_TRIAL_OFFER as u32);
     contract_compare("staff_contract_init_trial_offer", this, 0, |_| original(this, person, club, weeks),
         |_| staff_contract_init_trial_offer(this, person, club, weeks))
 }
 
 /// Comparer for `staff_contract_format_wage_text`.
-pub(crate) unsafe extern "thiscall" fn compare_staff_contract_format_wage_text(this: Contract, out: usize, style: u8, cash_flags: u8) {
-    let original = original_fn::<unsafe extern "thiscall" fn(Contract, usize, u8, u8)>(IDX_STAFF_CONTRACT_FORMAT_WAGE_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_staff_contract_format_wage_text(this: Contract, out: u32, style: u8, cash_flags: u8) {
+    let original = original_fn::<unsafe extern "thiscall" fn(Contract, u32, u8, u8)>(IDX_STAFF_CONTRACT_FORMAT_WAGE_TEXT as u32);
     contract_compare("staff_contract_format_wage_text", this, out, |o| original(this, o, style, cash_flags),
         |o| staff_contract_format_wage_text(this, o, style, cash_flags))
 }
 
 /// Comparer for `staff_contract_format_end_date_text`.
-pub(crate) unsafe extern "thiscall" fn compare_staff_contract_format_end_date_text(this: Contract, out: usize) {
-    let original = original_fn::<unsafe extern "thiscall" fn(Contract, usize)>(IDX_STAFF_CONTRACT_FORMAT_END_DATE_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_staff_contract_format_end_date_text(this: Contract, out: u32) {
+    let original = original_fn::<unsafe extern "thiscall" fn(Contract, u32)>(IDX_STAFF_CONTRACT_FORMAT_END_DATE_TEXT as u32);
     contract_compare("staff_contract_format_end_date_text", this, out, |o| original(this, o), |o| staff_contract_format_end_date_text(this, o))
 }
 
 /// Comparer for `staff_contract_add_release_clause`.
 pub(crate) unsafe extern "thiscall" fn compare_staff_contract_add_release_clause(this: Contract, clause: i8) {
-    let original = original_fn::<unsafe extern "thiscall" fn(Contract, i8)>(IDX_STAFF_CONTRACT_ADD_RELEASE_CLAUSE);
+    let original = original_fn::<unsafe extern "thiscall" fn(Contract, i8)>(IDX_STAFF_CONTRACT_ADD_RELEASE_CLAUSE as u32);
     contract_compare("staff_contract_add_release_clause", this, 0, |_| original(this, clause), |_| staff_contract_add_release_clause(this, clause))
 }
 
 /// Comparer for `staff_contract_set_bonus`.
 pub(crate) unsafe extern "thiscall" fn compare_staff_contract_set_bonus(this: Contract, kind: i8, amount: i32) {
-    let original = original_fn::<unsafe extern "thiscall" fn(Contract, i8, i32)>(IDX_STAFF_CONTRACT_SET_BONUS);
+    let original = original_fn::<unsafe extern "thiscall" fn(Contract, i8, i32)>(IDX_STAFF_CONTRACT_SET_BONUS as u32);
     contract_compare("staff_contract_set_bonus", this, 0, |_| original(this, kind, amount), |_| staff_contract_set_bonus(this, kind, amount))
 }
 
 /// Comparer for `staff_contract_remove_release_clause`.
 pub(crate) unsafe extern "thiscall" fn compare_staff_contract_remove_release_clause(this: Contract, clause: i8) {
-    let original = original_fn::<unsafe extern "thiscall" fn(Contract, i8)>(IDX_STAFF_CONTRACT_REMOVE_RELEASE_CLAUSE);
+    let original = original_fn::<unsafe extern "thiscall" fn(Contract, i8)>(IDX_STAFF_CONTRACT_REMOVE_RELEASE_CLAUSE as u32);
     contract_compare("staff_contract_remove_release_clause", this, 0, |_| original(this, clause), |_| staff_contract_remove_release_clause(this, clause))
 }
 
 /// Comparer for `staff_contract_remove_bonus`.
 pub(crate) unsafe extern "thiscall" fn compare_staff_contract_remove_bonus(this: Contract, kind: i8) {
-    let original = original_fn::<unsafe extern "thiscall" fn(Contract, i8)>(IDX_STAFF_CONTRACT_REMOVE_BONUS);
+    let original = original_fn::<unsafe extern "thiscall" fn(Contract, i8)>(IDX_STAFF_CONTRACT_REMOVE_BONUS as u32);
     contract_compare("staff_contract_remove_bonus", this, 0, |_| original(this, kind), |_| staff_contract_remove_bonus(this, kind))
 }
 
 /// Comparer for `staff_contract_is_expired`.
 pub(crate) unsafe extern "thiscall" fn compare_staff_contract_is_expired(this: Contract) -> bool {
-    let original = original_fn::<unsafe extern "thiscall" fn(Contract) -> bool>(IDX_STAFF_CONTRACT_IS_EXPIRED);
+    let original = original_fn::<unsafe extern "thiscall" fn(Contract) -> bool>(IDX_STAFF_CONTRACT_IS_EXPIRED as u32);
     contract_compare("staff_contract_is_expired", this, 0, |_| original(this), |_| staff_contract_is_expired(this))
 }
 
 /// Comparer for `staff_contract_is_rolling`.
 pub(crate) unsafe extern "thiscall" fn compare_staff_contract_is_rolling(this: Contract) -> bool {
-    let original = original_fn::<unsafe extern "thiscall" fn(Contract) -> bool>(IDX_STAFF_CONTRACT_IS_ROLLING);
+    let original = original_fn::<unsafe extern "thiscall" fn(Contract) -> bool>(IDX_STAFF_CONTRACT_IS_ROLLING as u32);
     contract_compare("staff_contract_is_rolling", this, 0, |_| original(this), |_| staff_contract_is_rolling(this))
 }
 
@@ -3825,22 +3825,22 @@ pub(crate) unsafe extern "thiscall" fn compare_staff_contract_is_rolling(this: C
 /// (display flags 0xa) followed by the name ("<amount> <name>").
 /// Defect of the original: for a kind outside 0 to 2 it reads the amount past the three bonuses.
 /// Original: `staff_contract_format_bonus_text` (0x85f830, staff_contracts.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn staff_contract_format_bonus_text(this: Contract, kind: i8, out: usize, _unused: u32, mode: u8) {
+pub(crate) unsafe extern "thiscall" fn staff_contract_format_bonus_text(this: Contract, kind: i8, out: u32, _unused: u32, mode: u8) {
     let mut name = [0u8; 0xc8];
-    bonus_name(kind, name.as_mut_ptr() as usize);
+    bonus_name(kind, name.as_mut_ptr() as u32);
     if mode == 1 {
-        copy_c_string(out, name.as_ptr() as usize);
+        copy_c_string(out, name.as_ptr() as u32);
         return;
     }
-    let amount = read_u32((this.addr() + contract::GOAL_BONUS).wrapping_add((kind as isize * 4) as usize));
+    let amount = read_u32((this.addr() + contract::GOAL_BONUS).wrapping_add((kind as i32 * 4) as u32));
     let mut money = [0u8; 0xc8];
-    exe::cash_format_money(money.as_mut_ptr() as usize, 0xc8, exe::cash_get_display_amount(&amount, 0xa), 0xa); // sx20_12: the cash flags
-    langlib_text(out, 0xa83720, &[money.as_ptr() as usize, name.as_ptr() as usize]); // "<%s cash amount> <%s - bonus name>"
+    exe::cash_format_money(money.as_mut_ptr() as u32, 0xc8, exe::cash_get_display_amount(&amount, 0xa), 0xa); // sx20_12: the cash flags
+    langlib_text(out, 0xa83720, &[money.as_ptr() as u32, name.as_ptr() as u32]); // "<%s cash amount> <%s - bonus name>"
 }
 
 /// Writes the full name of release clause `clause` into `out` for the contract panel.
 /// Original: `staff_contract_format_release_clause_name` (0x85f940, staff_contracts.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn staff_contract_format_release_clause_name(_this: usize, clause: i8, out: usize, _a: u32, _b: u32) {
+pub(crate) unsafe extern "thiscall" fn staff_contract_format_release_clause_name(_this: u32, clause: i8, out: u32, _a: u32, _b: u32) {
     release_clause_name(clause, out);
 }
 
@@ -3848,12 +3848,12 @@ pub(crate) unsafe extern "thiscall" fn staff_contract_format_release_clause_name
 /// normal (nothing for a month outside 0 to 11); otherwise as `format_end_date_text`: "Contract Expired", "Free",
 /// "Rolling" or the short end date.
 /// Original: `STAFF_CONTRACT::format_expiry_text` (0x85fa30, staff_contracts.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn staff_contract_format_expiry_text(this: Contract, out: usize, style: u8) {
+pub(crate) unsafe extern "thiscall" fn staff_contract_format_expiry_text(this: Contract, out: u32, style: u8) {
     if style == 1 && contract_status_bits(this) == CONTRACT_STATUS_NORMAL {
         let month = exe::date_get_month(this.addr() + contract::CONTRACT_EXPIRES) as i8;
         let year = this.contract_expires_year() as i32;
         if (0..12).contains(&month) {
-            langlib_text(out, EXPIRY_MONTHS[month as usize], &[year as usize]); // sx20_12: the month of the end
+            langlib_text(out, EXPIRY_MONTHS[month as u32 as usize], &[year as u32]); // sx20_12: the month of the end
         }
         return;
     }
@@ -3862,13 +3862,13 @@ pub(crate) unsafe extern "thiscall" fn staff_contract_format_expiry_text(this: C
 
 /// Writes the name of bonus `kind` into `out`.
 /// Original: `staff_contract_get_bonus_type_name` (0x8679a0, staff_contracts.cpp, cdecl).
-pub(crate) unsafe extern "C" fn staff_contract_get_bonus_type_name(kind: i8, out: usize) {
+pub(crate) unsafe extern "C" fn staff_contract_get_bonus_type_name(kind: i8, out: u32) {
     bonus_name(kind, out);
 }
 
 /// Writes the full name of release clause `clause` into `out`.
 /// Original: `staff_contract_get_release_clause_name` (0x867a00, staff_contracts.cpp, cdecl).
-pub(crate) unsafe extern "C" fn staff_contract_get_release_clause_name(clause: i8, out: usize) {
+pub(crate) unsafe extern "C" fn staff_contract_get_release_clause_name(clause: i8, out: u32) {
     release_clause_name(clause, out);
 }
 
@@ -3881,13 +3881,13 @@ pub(crate) unsafe extern "C" fn staff_contract_is_clause_allowed(person: Staff, 
     let league = if club.division().is_null() {
         0
     } else {
-        read_usize(read_usize(G_COMP_OBJECT_TABLE).wrapping_add((read_i32(club.division().addr()) as usize).wrapping_mul(4)))
+        read_usize(read_usize(G_COMP_OBJECT_TABLE).wrapping_add((read_i32(club.division().addr()) as u32).wrapping_mul(4)))
     };
-    let asks = |slot: usize| -> u32 {
+    let asks = |slot: u32| -> u32 {
         if league == 0 {
             return 0;
         }
-        let method: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(read_usize(read_usize(league) + slot));
+        let method: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute((read_usize(read_usize(league) + slot)) as usize);
         (method(league) != 0) as u32
     };
     match clause {
@@ -3914,13 +3914,13 @@ pub(crate) unsafe extern "thiscall" fn staff_contract_decrease_wage_step(this: C
 /// Writes the squad status name (`contract::SQUAD_STATUS` >> 4) into `out` and returns 1; a buffer `size` under 20
 /// shows the error box (line 0x213f) and returns 0.
 /// Original: `STAFF_CONTRACT::get_squad_status_text` (0x867ef0, staff_contracts.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn staff_contract_get_squad_status_text(this: Contract, out: usize, size: i32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn staff_contract_get_squad_status_text(this: Contract, out: u32, size: i32) -> u32 {
     if size < 20 {
         show_error_at(STAFF_CONTRACTS_SOURCE, 0x213f);
         return 0;
     }
-    let status = (this.squad_status() >> 4) as usize;
-    langlib_text(out, if status < 7 { SQUAD_STATUS_NAMES[status] } else { SQUAD_STATUS_NOT_NEEDED }, &[]);
+    let status = (this.squad_status() >> 4) as u32;
+    langlib_text(out, if status < 7 { SQUAD_STATUS_NAMES[status as usize] } else { SQUAD_STATUS_NOT_NEEDED }, &[]);
     1
 }
 
@@ -3931,14 +3931,14 @@ pub(crate) unsafe extern "thiscall" fn staff_contract_get_squad_status_text(this
 /// (line 0x2178) and returns 0.
 /// Defect of the original: reading the label writes 1 into a minimum fee flag that holds another value.
 /// Original: `STAFF_CONTRACT::get_release_clause_abbreviation` (0x868020, staff_contracts.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn staff_contract_get_release_clause_abbreviation(this: Contract, out: usize, size: i32) -> u8 {
+pub(crate) unsafe extern "thiscall" fn staff_contract_get_release_clause_abbreviation(this: Contract, out: u32, size: i32) -> u8 {
     if size < 20 {
         show_error_at(STAFF_CONTRACTS_SOURCE, 0x2178);
         return 0;
     }
     let c = this;
-    let flag = |o: usize| read_u8(c.addr() + o);
-    let comment = 0xad9c64usize;
+    let flag = |o: u32| read_u8(c.addr() + o);
+    let comment = 0xad9c64u32;
     if flag(contract::MINIMUM_FEE_RC) != 0 {
         if flag(contract::MINIMUM_FEE_RC) != 1 {
             c.set_minimum_fee_rc(1);
@@ -3971,47 +3971,47 @@ pub(crate) unsafe extern "thiscall" fn staff_contract_get_release_clause_abbrevi
         langlib_text(out, 0xa83a10, &[comment]); // "Man.<..>"
         return flag(contract::MANAGER_JOB_RC);
     }
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
     format(out, 0x98ba0c); // "-"
     0
 }
 
 /// Comparer for `staff_contract_format_bonus_text`.
-pub(crate) unsafe extern "thiscall" fn compare_staff_contract_format_bonus_text(this: Contract, kind: i8, out: usize, unused: u32, mode: u8) {
-    let original = original_fn::<unsafe extern "thiscall" fn(Contract, i8, usize, u32, u8)>(IDX_STAFF_CONTRACT_FORMAT_BONUS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_staff_contract_format_bonus_text(this: Contract, kind: i8, out: u32, unused: u32, mode: u8) {
+    let original = original_fn::<unsafe extern "thiscall" fn(Contract, i8, u32, u32, u8)>(IDX_STAFF_CONTRACT_FORMAT_BONUS_TEXT as u32);
     contract_compare("staff_contract_format_bonus_text", this, out, |o| original(this, kind, o, unused, mode),
         |o| staff_contract_format_bonus_text(this, kind, o, unused, mode))
 }
 
 /// Comparer for `staff_contract_format_release_clause_name`.
-pub(crate) unsafe extern "thiscall" fn compare_staff_contract_format_release_clause_name(this: usize, clause: i8, out: usize, a: u32, b: u32) {
-    let original = original_fn::<unsafe extern "thiscall" fn(usize, i8, usize, u32, u32)>(IDX_STAFF_CONTRACT_FORMAT_RELEASE_CLAUSE_NAME);
+pub(crate) unsafe extern "thiscall" fn compare_staff_contract_format_release_clause_name(this: u32, clause: i8, out: u32, a: u32, b: u32) {
+    let original = original_fn::<unsafe extern "thiscall" fn(u32, i8, u32, u32, u32)>(IDX_STAFF_CONTRACT_FORMAT_RELEASE_CLAUSE_NAME as u32);
     contract_compare("staff_contract_format_release_clause_name", Contract(0), out, |o| original(this, clause, o, a, b),
         |o| staff_contract_format_release_clause_name(this, clause, o, a, b))
 }
 
 /// Comparer for `staff_contract_format_expiry_text`.
-pub(crate) unsafe extern "thiscall" fn compare_staff_contract_format_expiry_text(this: Contract, out: usize, style: u8) {
-    let original = original_fn::<unsafe extern "thiscall" fn(Contract, usize, u8)>(IDX_STAFF_CONTRACT_FORMAT_EXPIRY_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_staff_contract_format_expiry_text(this: Contract, out: u32, style: u8) {
+    let original = original_fn::<unsafe extern "thiscall" fn(Contract, u32, u8)>(IDX_STAFF_CONTRACT_FORMAT_EXPIRY_TEXT as u32);
     contract_compare("staff_contract_format_expiry_text", this, out, |o| original(this, o, style), |o| staff_contract_format_expiry_text(this, o, style))
 }
 
 /// Comparer for `staff_contract_get_bonus_type_name`.
-pub(crate) unsafe extern "C" fn compare_staff_contract_get_bonus_type_name(kind: i8, out: usize) {
-    let original = original_fn::<unsafe extern "C" fn(i8, usize)>(IDX_STAFF_CONTRACT_GET_BONUS_TYPE_NAME);
+pub(crate) unsafe extern "C" fn compare_staff_contract_get_bonus_type_name(kind: i8, out: u32) {
+    let original = original_fn::<unsafe extern "C" fn(i8, u32)>(IDX_STAFF_CONTRACT_GET_BONUS_TYPE_NAME as u32);
     contract_compare("staff_contract_get_bonus_type_name", Contract(0), out, |o| original(kind, o), |o| staff_contract_get_bonus_type_name(kind, o))
 }
 
 /// Comparer for `staff_contract_get_release_clause_name`.
-pub(crate) unsafe extern "C" fn compare_staff_contract_get_release_clause_name(clause: i8, out: usize) {
-    let original = original_fn::<unsafe extern "C" fn(i8, usize)>(IDX_STAFF_CONTRACT_GET_RELEASE_CLAUSE_NAME);
+pub(crate) unsafe extern "C" fn compare_staff_contract_get_release_clause_name(clause: i8, out: u32) {
+    let original = original_fn::<unsafe extern "C" fn(i8, u32)>(IDX_STAFF_CONTRACT_GET_RELEASE_CLAUSE_NAME as u32);
     contract_compare("staff_contract_get_release_clause_name", Contract(0), out, |o| original(clause, o),
         |o| staff_contract_get_release_clause_name(clause, o))
 }
 
 /// Comparer for `staff_contract_is_clause_allowed`.
 pub(crate) unsafe extern "C" fn compare_staff_contract_is_clause_allowed(person: Staff, club: Club, clause: i8) -> u32 {
-    let r = original_fn::<unsafe extern "C" fn(Staff, Club, i8) -> u32>(IDX_STAFF_CONTRACT_IS_CLAUSE_ALLOWED)(person, club, clause);
+    let r = original_fn::<unsafe extern "C" fn(Staff, Club, i8) -> u32>(IDX_STAFF_CONTRACT_IS_CLAUSE_ALLOWED as u32)(person, club, clause);
     let n = staff_contract_is_clause_allowed(person, club, clause);
     SCOREBOARD.record(r == n, || format!("staff_contract_is_clause_allowed({:#x}, {:#x}, {}) original={} rust={}", person.addr(), club.addr(), clause, r, n));
     r
@@ -4019,19 +4019,19 @@ pub(crate) unsafe extern "C" fn compare_staff_contract_is_clause_allowed(person:
 
 /// Comparer for `staff_contract_increase_wage_step`.
 pub(crate) unsafe extern "thiscall" fn compare_staff_contract_increase_wage_step(this: Contract) {
-    let original = original_fn::<unsafe extern "thiscall" fn(Contract)>(IDX_STAFF_CONTRACT_INCREASE_WAGE_STEP);
+    let original = original_fn::<unsafe extern "thiscall" fn(Contract)>(IDX_STAFF_CONTRACT_INCREASE_WAGE_STEP as u32);
     contract_compare("staff_contract_increase_wage_step", this, 0, |_| original(this), |_| staff_contract_increase_wage_step(this))
 }
 
 /// Comparer for `staff_contract_decrease_wage_step`.
 pub(crate) unsafe extern "thiscall" fn compare_staff_contract_decrease_wage_step(this: Contract) {
-    let original = original_fn::<unsafe extern "thiscall" fn(Contract)>(IDX_STAFF_CONTRACT_DECREASE_WAGE_STEP);
+    let original = original_fn::<unsafe extern "thiscall" fn(Contract)>(IDX_STAFF_CONTRACT_DECREASE_WAGE_STEP as u32);
     contract_compare("staff_contract_decrease_wage_step", this, 0, |_| original(this), |_| staff_contract_decrease_wage_step(this))
 }
 
 /// Comparer for `staff_contract_get_squad_status_text`.
-pub(crate) unsafe extern "thiscall" fn compare_staff_contract_get_squad_status_text(this: Contract, out: usize, size: i32) -> u32 {
-    let original = original_fn::<unsafe extern "thiscall" fn(Contract, usize, i32) -> u32>(IDX_STAFF_CONTRACT_GET_SQUAD_STATUS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_staff_contract_get_squad_status_text(this: Contract, out: u32, size: i32) -> u32 {
+    let original = original_fn::<unsafe extern "thiscall" fn(Contract, u32, i32) -> u32>(IDX_STAFF_CONTRACT_GET_SQUAD_STATUS_TEXT as u32);
     if size < 20 {
         return original(this, out, size); // the error box: once
     }
@@ -4039,8 +4039,8 @@ pub(crate) unsafe extern "thiscall" fn compare_staff_contract_get_squad_status_t
 }
 
 /// Comparer for `staff_contract_get_release_clause_abbreviation`.
-pub(crate) unsafe extern "thiscall" fn compare_staff_contract_get_release_clause_abbreviation(this: Contract, out: usize, size: i32) -> u8 {
-    let original = original_fn::<unsafe extern "thiscall" fn(Contract, usize, i32) -> u8>(IDX_STAFF_CONTRACT_GET_RELEASE_CLAUSE_ABBREVIATION);
+pub(crate) unsafe extern "thiscall" fn compare_staff_contract_get_release_clause_abbreviation(this: Contract, out: u32, size: i32) -> u8 {
+    let original = original_fn::<unsafe extern "thiscall" fn(Contract, u32, i32) -> u8>(IDX_STAFF_CONTRACT_GET_RELEASE_CLAUSE_ABBREVIATION as u32);
     if size < 20 {
         return original(this, out, size); // the error box: once
     }
@@ -4059,8 +4059,8 @@ pub(crate) unsafe fn game_option_flags() -> u32 {
 }
 
 /// `langlib_sprintf(out, text, ...)`: the game's translated text.
-pub(crate) unsafe fn langlib_text(out: usize, text: usize, args: &[usize]) {
-    let f: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+pub(crate) unsafe fn langlib_text(out: u32, text: u32, args: &[u32]) {
+    let f: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     match args {
         [] => f(out, text),
         [a] => f(out, text, *a),
@@ -4072,16 +4072,16 @@ pub(crate) unsafe fn langlib_text(out: usize, text: usize, args: &[usize]) {
 /// Runs a contract routine side by side over the contract (0x50 bytes; none for a null one) and, when it writes a
 /// text, over the text: the original writes into `out`, the copy into a local that starts with what `out` held.
 /// Contract, text and answer must match.
-pub(crate) unsafe fn contract_compare<R: PartialEq + core::fmt::Debug>(name: &str, contract: Contract, out: usize,
-        original: impl FnOnce(usize) -> R, copy: impl FnOnce(usize) -> R) -> R {
+pub(crate) unsafe fn contract_compare<R: PartialEq + core::fmt::Debug>(name: &str, contract: Contract, out: u32,
+        original: impl FnOnce(u32) -> R, copy: impl FnOnce(u32) -> R) -> R {
     let mut local = [0u8; 0x401];
     if out != 0 {
         let before = c_string_bytes(out);
         local[..before.len()].copy_from_slice(&before);
     }
-    let lp = local.as_mut_ptr() as usize;
+    let lp = local.as_mut_ptr() as u32;
     let whole = [(contract.addr(), 0x50)];
-    let regions: &[(usize, usize)] = if contract.is_null() { &[] } else { &whole };
+    let regions: &[(u32, u32)] = if contract.is_null() { &[] } else { &whole };
     let (r, c, same, mo, mr) = crate::comparison::side_by_side(regions, || original(out), || copy(if out != 0 { lp } else { 0 }));
     let (to, tc) = if out != 0 { (c_string_bytes(out), c_string_bytes(lp)) } else { (Vec::new(), Vec::new()) };
     SCOREBOARD.record(same && r == c && to == tc, || format!("{} (contract {:#x}): original={:?} {:?} rust={:?} {:?} {:?}", name, contract.addr(), r,
@@ -4090,16 +4090,16 @@ pub(crate) unsafe fn contract_compare<R: PartialEq + core::fmt::Debug>(name: &st
 }
 
 /// Writes the full name of release clause `clause` (0 to 4; any other "Invalid clause type") into `out`.
-pub(crate) unsafe fn release_clause_name(clause: i8, out: usize) {
-    let name = if (0..5).contains(&clause) { CLAUSE_NAMES[clause as usize] } else { CLAUSE_NAME_INVALID };
+pub(crate) unsafe fn release_clause_name(clause: i8, out: u32) {
+    let name = if (0..5).contains(&clause) { CLAUSE_NAMES[clause as u32 as usize] } else { CLAUSE_NAME_INVALID };
     langlib_text(out, name, &[]);
 }
 
 /// Moves the contract wage one display step with `step` (`Cash::step_up` or `Cash::step_down`) in the wage period of
 /// the game options: per annum on the yearly amount (× 52, flags 4, back by ÷ 52), per month on the monthly one (× 4,
 /// flags 8, back by ÷ 4), otherwise on the weekly one (flags 8).
-pub(crate) unsafe fn contract_wage_step(this: Contract, step: usize) {
-    let step: unsafe extern "thiscall" fn(*mut u32, u32) -> i32 = core::mem::transmute(step);
+pub(crate) unsafe fn contract_wage_step(this: Contract, step: u32) {
+    let step: unsafe extern "thiscall" fn(*mut u32, u32) -> i32 = core::mem::transmute(step as usize);
     let period = game_option_flags();
     let mut cash: u32;
     if period & WAGES_PER_ANNUM != 0 {
@@ -4130,25 +4130,25 @@ pub(crate) const CONTRACT_STATUS_FREE: u8 = 4;
 /// and `STATS_VIEW_WAGES_PER_MONTH`).
 pub(crate) const WAGES_PER_ANNUM: u32 = 0x800000;
 
-pub(crate) const FN_CASH_STEP_DOWN: usize = 0x43f580;
+pub(crate) const FN_CASH_STEP_DOWN: u32 = 0x43f580;
 
 /// staff_contracts.cpp, the source path of the error boxes.
-pub(crate) const STAFF_CONTRACTS_SOURCE: usize = 0xa8360c;
+pub(crate) const STAFF_CONTRACTS_SOURCE: u32 = 0xa8360c;
 
 /// The release clause names (non promotion, minimum fee, non playing, relegation, manager job) and the invalid one.
-pub(crate) const CLAUSE_NAMES: [usize; 5] = [0xa8380c, 0xa837f0, 0xa837d4, 0xa837b8, 0xa8379c];
+pub(crate) const CLAUSE_NAMES: [u32; 5] = [0xa8380c, 0xa837f0, 0xa837d4, 0xa837b8, 0xa8379c];
 
-pub(crate) const CLAUSE_NAME_INVALID: usize = 0xa83788; // "Invalid clause type"
+pub(crate) const CLAUSE_NAME_INVALID: u32 = 0xa83788; // "Invalid clause type"
 
 /// The month texts of the expiry ("Jan <%2d - Year>" .. "Dec <%2d - Year>").
-pub(crate) const EXPIRY_MONTHS: [usize; 12] = [0xa83908, 0xa838f4, 0xa838e0, 0xa838cc, 0xa838b8, 0xa838a4, 0xa83890, 0xa8387c, 0xa83868, 0xa83854,
+pub(crate) const EXPIRY_MONTHS: [u32; 12] = [0xa83908, 0xa838f4, 0xa838e0, 0xa838cc, 0xa838b8, 0xa838a4, 0xa83890, 0xa8387c, 0xa83868, 0xa83854,
                                     0xa83840, 0xa8382c];
 
 /// The squad status names, 0 to 6 ("Undefined", "Key", "First Team", "Rotation", "Backup", "Prospect", "Youngster");
 /// above, "Not Needed".
-pub(crate) const SQUAD_STATUS_NAMES: [usize; 7] = [0xa83a04, 0xa161cc, 0xa839f8, 0xa839ec, 0xa839e4, 0xa839d8, 0xa839cc];
+pub(crate) const SQUAD_STATUS_NAMES: [u32; 7] = [0xa83a04, 0xa161cc, 0xa839f8, 0xa839ec, 0xa839e4, 0xa839d8, 0xa839cc];
 
-pub(crate) const SQUAD_STATUS_NOT_NEEDED: usize = 0xa839c0;
+pub(crate) const SQUAD_STATUS_NOT_NEEDED: u32 = 0xa839c0;
 
 /// rule: a person's grievances (the given bits) are cleared; then the transfer request is withdrawn if no grievance
 /// still justifies it, and the opinion links tied to those grievances are removed
@@ -4158,13 +4158,13 @@ pub(crate) const SQUAD_STATUS_NOT_NEEDED: usize = 0xa839c0;
 /// (`staff_at` of the id at +0, read again after the check) loses the opinion links of `bits`
 /// (`exe::staff_remove_opinion_link`(person, bits), cdecl).
 /// Original: `STAFF_CONTRACT::clear_grievances` (0x8674e0, staff_contracts.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn staff_contract_clear_grievances(this: usize, bits: u32) {
+pub(crate) unsafe extern "thiscall" fn staff_contract_clear_grievances(this: u32, bits: u32) {
     covered!("rx13_7 grievances cleared");
     let contract = Contract(this);
     let old = contract.grievances();
     contract.set_grievances(old & !bits); // rx13_7: the bits cleared
     exe::staff_contract_check_transfer_request_withdrawal(contract, old);
-    let person = staff_at(read_i32(this) as isize); // +0: the person's id
+    let person = staff_at(read_i32(this) as i32); // +0: the person's id
     exe::staff_remove_opinion_link(person, bits as i32);
 }
 
@@ -4172,7 +4172,7 @@ pub(crate) unsafe extern "thiscall" fn staff_contract_clear_grievances(this: usi
 ///
 /// The contract's `flags()` lose `bits`.
 /// Original: `STAFF_CONTRACT::clear_flags` (0x8676d0, staff_contracts.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn staff_contract_clear_flags(this: usize, bits: u32) {
+pub(crate) unsafe extern "thiscall" fn staff_contract_clear_flags(this: u32, bits: u32) {
     covered!("rx13_7 flags cleared");
     let contract = Contract(this);
     contract.set_flags(contract.flags() & !bits); // rx13_7: the flag bits cleared
@@ -4181,16 +4181,16 @@ pub(crate) unsafe extern "thiscall" fn staff_contract_clear_flags(this: usize, b
 /// Only the original: the withdrawal check and the opinion links may post news and change other people, so it cannot
 /// run twice. In the comparison mode the post-match gate of 0x8674e0 (`POS_PROLOGUES`) is installed first and keeps
 /// the address, so this comparer is not installed there.
-pub(crate) unsafe extern "thiscall" fn compare_staff_contract_clear_grievances(this: usize, bits: u32) {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32)>(IDX_STAFF_CONTRACT_CLEAR_GRIEVANCES)(this, bits)
+pub(crate) unsafe extern "thiscall" fn compare_staff_contract_clear_grievances(this: u32, bits: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_STAFF_CONTRACT_CLEAR_GRIEVANCES as u32)(this, bits)
 }
 
 /// Comparer for `staff_contract_clear_flags`: side by side over the flags dword. In the comparison mode the post-match
 /// gate of 0x8676d0 is installed first and keeps the address (as for 0x8674e0).
-pub(crate) unsafe extern "thiscall" fn compare_staff_contract_clear_flags(this: usize, bits: u32) {
+pub(crate) unsafe extern "thiscall" fn compare_staff_contract_clear_flags(this: u32, bits: u32) {
     let this = Contract(this);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32)>(IDX_STAFF_CONTRACT_CLEAR_FLAGS);
-    let (_, _, equal, mo, mr) = crate::comparison::side_by_side(&[(this.addr() + contract::FLAGS, 4)], || o(this.addr(), bits), || staff_contract_clear_flags(this.addr(), bits));
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_STAFF_CONTRACT_CLEAR_FLAGS as u32);
+    let (_, _, equal, mo, mr) = crate::comparison::side_by_side(&[((this.addr() + contract::FLAGS) as usize as u32, 4)], || o(this.addr(), bits), || staff_contract_clear_flags(this.addr(), bits));
     SCOREBOARD.record(equal, || format!("staff_contract_clear_flags({:#x}) original {:x?} rust {:x?}", bits, mo, mr));
 }
 
@@ -4207,16 +4207,16 @@ pub(crate) unsafe extern "thiscall" fn compare_staff_contract_clear_flags(this: 
 /// `staff_add_opinion_link(person, other, bits)`.
 /// Original: `STAFF_CONTRACT::apply_event_flags` (0x867700, staff_contracts.cpp, thiscall, ret 8). In the DLL it stays
 /// with the original; this port is hooked only in the standalone exe.
-pub(crate) unsafe extern "thiscall" fn staff_contract_apply_event_flags(c: usize, bits: u32, other: usize) {
+pub(crate) unsafe extern "thiscall" fn staff_contract_apply_event_flags(c: u32, bits: u32, other: u32) {
     let c = Contract(c);
-    let person = || staff_at(read_i32(c.addr()) as isize).addr();
-    let club = club_at(read_i32(c.addr() + 4) as isize).addr();
+    let person = || staff_at(read_i32(c.addr()) as i32).addr();
+    let club = club_at(read_i32(c.addr() + 4) as i32).addr();
     let id = read_i32(c.addr());
     if !matches!(read_u8(person() + 0x3d), 0xb | 0xd | 0xf) {
         return;
     }
     c.set_grievances(c.grievances() | bits);
-    let is_staff = |o: usize| {
+    let is_staff = |o: u32| {
         let m = read_usize(club + o);
         m != 0 && id == read_i32(m)
     };

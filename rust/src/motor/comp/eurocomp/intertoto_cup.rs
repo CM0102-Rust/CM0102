@@ -14,7 +14,7 @@ pub(crate) const INTERTOTO_ROUNDS: [EngCcCupCupRound; 5] = [
 /// on 10/8 (6 teams: the 3 winners go to the UEFA Cup [inference]); category 7 in the first three and 8 after; no
 /// prizes
 /// Original: `IntertotoCup::create_round_table` (0x633300, intertoto_cup.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn intertoto_cup_create_round_table(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn intertoto_cup_create_round_table(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> u32 {
     eng_cc_cup_create_single_stage_round_table(Cup(this), stage, rounds, extra, out, &INTERTOTO_ROUNDS, 0x9e9e14, 0xe4, "cqp_13 tabela da intertoto")
 }
 
@@ -56,7 +56,7 @@ pub(crate) const UEFA_CUP_PRELIMINARY_ROUND: EngCcCupCupRound =
 
 /// UEFA Cup round descriptions for b = +0xb2 (preliminary round when b > 0, then the qualifying and main rounds with
 /// new/entered team counts) → (rounds, count).
-pub(crate) fn uefa_cup_rounds(b: i8) -> ([EngCcCupCupRound; 9], usize) {
+pub(crate) fn uefa_cup_rounds(b: i8) -> ([EngCcCupCupRound; 9], u32) {
     let mut t = [UEFA_CUP_PRELIMINARY_ROUND; 9];
     let (b, m) = (b as i32, b as i32 / 2);
     let mut u = UEFA_CUP_ROUNDS;
@@ -74,7 +74,7 @@ pub(crate) fn uefa_cup_rounds(b: i8) -> ([EngCcCupCupRound; 9], usize) {
         t[n] = r;
         n += 1;
     }
-    (t, n)
+    (t, n as u32)
 }
 
 /// `IntertotoCup::collect_entrants()` (`intertoto_cup_collect_entrants`, thiscall, ret 0, intertoto_cup.cpp): the 60 clubs whose European cup
@@ -88,7 +88,7 @@ pub(crate) fn uefa_cup_rounds(b: i8) -> ([EngCcCupCupRound; 9], usize) {
 /// coefficient (+0x1df) and status 0, goes to qsort (`cup_compare_entries_by_level_desc`) and the vector is freed. Returns 1 with the 60 (as the
 /// result pair).
 pub(crate) unsafe fn collect_intertoto_entrants(this: Cup) -> (i32, i32) {
-    const F: usize = 0x9e9e14;
+    const F: u32 = 0x9e9e14;
     this.set_team_count(0x3c);
     let v = exe::crt_malloc(0xf0);
     if v == 0 {
@@ -101,9 +101,9 @@ pub(crate) unsafe fn collect_intertoto_entrants(this: Cup) -> (i32, i32) {
         if k >= this.team_count() as i32 {
             break;
         }
-        let c = club_at(i as isize).addr();
+        let c = club_at(i as i32).addr();
         if read_usize(c + club::CONTINENTAL_COMP_ID) == read_usize(KEY_CLUB_COMP_INTER_TOTO_CUP) {
-            write_u32(v + k as usize * 4, c as u32);
+            write_u32(v + k as u32 * 4, c as u32);
             k += 1;
         }
         i = i.wrapping_add(1);
@@ -114,7 +114,7 @@ pub(crate) unsafe fn collect_intertoto_entrants(this: Cup) -> (i32, i32) {
         return (0, 0);
     }
     let l = exe::crt_malloc((n * 6) as u32);
-    this.set_team_table((l as u32) as usize);
+    this.set_team_table((l as u32) as u32);
     if l == 0 {
         show_error_at(F, 0x17c);
         return (-1, 0);
@@ -122,8 +122,8 @@ pub(crate) unsafe fn collect_intertoto_entrants(this: Cup) -> (i32, i32) {
     covered!("cqq_10 intertoto entrants");
     let mut j: i16 = 0;
     while j < this.team_count() {
-        let c = read_usize(v + j as usize * 4);
-        let e = this.team_table() + j as usize * 6;
+        let c = read_usize(v + j as u32 * 4);
+        let e = this.team_table() + j as u32 * 6;
         write_u32(e, c as u32);
         write_u8(e + 4, read_u8(c + club::EURO_SEEDING)); // cqq10: the class by coefficient
         write_u8(e + 5, 0);
@@ -138,7 +138,7 @@ pub(crate) unsafe fn collect_intertoto_entrants(this: Cup) -> (i32, i32) {
 /// the Intertoto, `KEY_CLUB_COMP_INTER_TOTO_CUP`), in club table order; each with class = its coefficient
 /// (`club::EURO_SEEDING`), and the list is sorted by class (the seeds); with fewer than 60, the error box
 /// Original: `IntertotoCup::collect_entrants` (0x6336c0, intertoto_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn intertoto_cup_collect_entrants(this: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn intertoto_cup_collect_entrants(this: u32) -> i32 {
     collect_intertoto_entrants(Cup(this)).0
 }
 
@@ -148,7 +148,7 @@ pub(crate) unsafe extern "thiscall" fn intertoto_cup_collect_entrants(this: usiz
 /// Allocates the list (`0x944e46` of 4 × `+0x3e`; out of memory, the box of line `0x2fb`, `saida` = 0 and returns 0)
 /// with the clubs of list `+0xa7` (non-null, up to `+0x3e`); with `ativos`, only those whose status (`+5`) is 0 or 1.
 /// Stores the list in `saida` and returns the count (word).
-pub(crate) unsafe fn collect_club_list(this: Cup, out: *mut usize, ativos: u32) -> u16 {
+pub(crate) unsafe fn collect_club_list(this: Cup, out: *mut u32, ativos: u32) -> u16 {
     let n = this.team_count();
     let l = exe::crt_malloc((n as i32 * 4) as u32);
     if l == 0 {
@@ -160,11 +160,11 @@ pub(crate) unsafe fn collect_club_list(this: Cup, out: *mut usize, ativos: u32) 
     let mut k: i16 = 0;
     let mut i: i16 = 0;
     while i < this.team_count() {
-        let e = this.team_table() + i as usize * 6;
+        let e = this.team_table() + i as u32 * 6;
         let s = read_u8(e + 5);
         let c = read_usize(e);
         if (ativos as u8 == 0 || s == 1 || s == 0) && c != 0 && k < n { // cqq10: the clubs in the list
-            write_u32(l + k as usize * 4, c as u32);
+            write_u32(l + k as u32 * 4, c as u32);
             k = k.wrapping_add(1);
         }
         i = i.wrapping_add(1);
@@ -175,20 +175,20 @@ pub(crate) unsafe fn collect_club_list(this: Cup, out: *mut usize, ativos: u32) 
 
 /// rule: the Intertoto club list (for the caller): all entrants, or only those still in (status 0 or 1) when asked
 /// Original: `IntertotoCup::collect_club_list` (0x633f70, intertoto_cup.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn intertoto_cup_collect_club_list(this: usize, out: *mut usize, ativos: u32) -> u16 {
+pub(crate) unsafe extern "thiscall" fn intertoto_cup_collect_club_list(this: u32, out: *mut u32, ativos: u32) -> u16 {
     collect_club_list(Cup(this), out, ativos)
 }
 
 /// The UEFA Cup competition object ([G_COMP_OBJECT_TABLE + 4 × KEY_CLUB_COMP_UEFA_CUP]), or 0.
-pub(crate) unsafe fn uefa_cup_object() -> usize {
+pub(crate) unsafe fn uefa_cup_object() -> u32 {
     read_usize(read_usize(G_COMP_OBJECT_TABLE).wrapping_add(read_usize(KEY_CLUB_COMP_UEFA_CUP).wrapping_mul(4)))
 }
 
 /// The Intertoto winners (+5 = 1 in +0xa7) that fit the last three UEFA Cup slots, in the order `intertoto_cup_update_for_date` puts them →
 /// (clubs, count).
-pub(crate) unsafe fn intertoto_winners_for_uefa(this: Cup, uefa: Cup) -> ([usize; 3], usize) {
-    let mut v = [0usize; 3];
-    let mut k = 0usize;
+pub(crate) unsafe fn intertoto_winners_for_uefa(this: Cup, uefa: Cup) -> ([u32; 3], u32) {
+    let mut v = [0u32; 3];
+    let mut k = 0u32;
     let mut slot = uefa.team_count().wrapping_sub(0x1b);
     let limit = slot.wrapping_add(3);
     let mut i = 0i16;
@@ -197,9 +197,9 @@ pub(crate) unsafe fn intertoto_winners_for_uefa(this: Cup, uefa: Cup) -> ([usize
             if slot >= limit {
                 break;
             }
-            let e = this.team_table().wrapping_add((i as isize * 6) as usize);
+            let e = this.team_table().wrapping_add((i as i32 * 6) as u32);
             if read_u8(e + 5) == 1 {
-                v[k] = read_usize(e);
+                v[k as usize] = read_usize(e);
                 k += 1;
                 slot = slot.wrapping_add(1);
             }
@@ -226,10 +226,10 @@ pub(crate) unsafe fn intertoto_winners_for_uefa(this: Cup, uefa: Cup) -> ([usize
 /// (the original re-reads the UEFA Cup). Always, at the end, the cup update (`FN_CUP_UPDATE_FOR_DATE`: push stage; push
 /// today; mov ecx, this -> thiscall, ret 8), whose return value is returned.
 /// Original: `IntertotoCup::update_for_date` (0x633d40, intertoto_cup.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn intertoto_cup_update_for_date(this: usize, today: usize, stage: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn intertoto_cup_update_for_date(this: u32, today: u32, stage: u32) -> u32 {
     let this = Cup(this);
     if read_usize(this.addr() + intertoto_cup::WINNERS_SENT_TO_UEFA) == 0 {
-        let acabou: unsafe extern "thiscall" fn(usize, u32, u32) -> u32 = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::CHECK_COMPLETE));
+        let acabou: unsafe extern "thiscall" fn(u32, u32, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::CHECK_COMPLETE)) as usize);
         if acabou(this.addr(), 0, 1) as u8 != 0 {
             let uefa = uefa_cup_object();
             if uefa == 0 {
@@ -243,10 +243,10 @@ pub(crate) unsafe extern "thiscall" fn intertoto_cup_update_for_date(this: usize
                         if slot >= limit {
                             break;
                         }
-                        let e = this.team_table().wrapping_add((i as isize * 6) as usize);
+                        let e = this.team_table().wrapping_add((i as i32 * 6) as u32);
                         if read_u8(e + 5) == 1 {
                             covered!("cqi_10 winner in uefa");
-                            let s = read_usize(uefa + cup::TEAM_TABLE).wrapping_add((slot as isize * 6) as usize);
+                            let s = read_usize(uefa + cup::TEAM_TABLE).wrapping_add((slot as i32 * 6) as u32);
                             write_u32(s, read_usize(e) as u32);
                             write_u8(s + 4, 0);
                             write_u8(s + 5, 0);
@@ -259,19 +259,19 @@ pub(crate) unsafe extern "thiscall" fn intertoto_cup_update_for_date(this: usize
                         }
                     }
                 }
-                let prever: unsafe extern "thiscall" fn(usize) = core::mem::transmute(read_usize(read_usize(uefa) + comp_vtable::SET_PREDICTED_POSITIONS));
+                let prever: unsafe extern "thiscall" fn(u32) = core::mem::transmute((read_usize(read_usize(uefa) + comp_vtable::SET_PREDICTED_POSITIONS)) as usize);
                 prever(uefa);
                 write_u32(this.addr() + intertoto_cup::WINNERS_SENT_TO_UEFA, 1);
                 let uefa = uefa_cup_object();
-                let prever: unsafe extern "thiscall" fn(usize) = core::mem::transmute(read_usize(read_usize(uefa) + comp_vtable::SET_PREDICTED_POSITIONS));
+                let prever: unsafe extern "thiscall" fn(u32) = core::mem::transmute((read_usize(read_usize(uefa) + comp_vtable::SET_PREDICTED_POSITIONS)) as usize);
                 prever(uefa);
-                let base: unsafe extern "thiscall" fn(usize, usize, u32) -> u32 = core::mem::transmute(FN_CUP_UPDATE_FOR_DATE);
+                let base: unsafe extern "thiscall" fn(u32, u32, u32) -> u32 = core::mem::transmute(FN_CUP_UPDATE_FOR_DATE as usize);
                 return base(this.addr(), today, stage);
             }
             write_u32(this.addr() + intertoto_cup::WINNERS_SENT_TO_UEFA, 1);
         }
     }
-    let base: unsafe extern "thiscall" fn(usize, usize, u32) -> u32 = core::mem::transmute(FN_CUP_UPDATE_FOR_DATE);
+    let base: unsafe extern "thiscall" fn(u32, u32, u32) -> u32 = core::mem::transmute(FN_CUP_UPDATE_FOR_DATE as usize);
     base(this.addr(), today, stage)
 }
 
@@ -299,7 +299,7 @@ pub(crate) unsafe extern "thiscall" fn intertoto_cup_update_for_date(this: usize
 /// Intertoto, stage 0, round `fixture::ROUND_NAME` of the match, weight(0x14, 0x50), and the club leaves European
 /// competition (`leave_euro_competition`: `club::CONTINENTAL_COMP_ID` = −1).
 /// Original: `IntertotoCup::update_staff_records_for_status` (0x633c10, intertoto_cup.cpp, thiscall, ret 0x18).
-pub(crate) unsafe extern "thiscall" fn intertoto_cup_update_staff_records_for_status(this: usize, club: usize, outcome: u32, _a3: u32, _a4: u32, game: usize, _a6: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn intertoto_cup_update_staff_records_for_status(this: u32, club: u32, outcome: u32, _a3: u32, _a4: u32, game: u32, _a6: u32) -> u32 {
     let game = Fixture(game);
     let this = Cup(this);
     let club = Club(club);
@@ -320,7 +320,7 @@ pub(crate) unsafe extern "thiscall" fn intertoto_cup_update_staff_records_for_st
             }
             let q = x86_idiv(r as i32 * 99, n as i32 - 1).0; // a single round: the original's divide error
             let weight = (q as u32 & !0xff) | (q as u8).wrapping_add(1) as u32; // inc al
-            let round = read_u16(this.round_table().wrapping_add((next as isize * 0x68) as usize) + 7) as u32;
+            let round = read_u16(this.round_table().wrapping_add((next as i32 * 0x68) as u32) + 7) as u32;
             // simplification: the stage goes in a register whose high 16 bits are those of the next round’s movsx (zero); clears
             european_cup_add_qualified_record(club.addr(), read_usize(this.addr() + 4), (game.round_prefix() as u16) as u32, round, weight);
         }
@@ -357,7 +357,7 @@ pub(crate) unsafe extern "thiscall" fn intertoto_cup_update_staff_records_for_st
 /// push 0; mov ecx -> thiscall, ret 4), whose eax it returns. After a box the copy returns 0 (the original returns the
 /// box's eax; the caller does not read it).
 /// Original: `IntertotoCup::start_new_season` (0x633920, intertoto_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn intertoto_cup_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn intertoto_cup_start_new_season(this: u32) -> u32 {
     let this = Cup(this);
     cup_turnover_free_season(this);
     write_u32(this.addr() + intertoto_cup::WINNERS_SENT_TO_UEFA, 0); // mwg10: the winners not yet sent on
@@ -384,8 +384,8 @@ pub(crate) unsafe extern "thiscall" fn intertoto_cup_start_new_season(this: usiz
 
 /// Comparer for `intertoto_cup_start_new_season`: only the original runs (it frees and rebuilds the cup); the year must
 /// go up by one.
-pub(crate) unsafe extern "thiscall" fn compare_intertoto_cup_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_INTERTOTO_CUP_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_intertoto_cup_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_INTERTOTO_CUP_START_NEW_SEASON as u32);
     compare_cup_new_season("intertoto_cup_start_new_season", Cup(this), || o(this))
 }
 
@@ -399,7 +399,7 @@ pub(crate) unsafe extern "thiscall" fn compare_intertoto_cup_start_new_season(th
 /// club's; a draw: 1 to the home club's, then 1 to the away club's. Then the cup base (`exe::cup_process_fixture`(this,
 /// fixture, a2): push a2; push fixture; mov ecx, this -> thiscall, ret 8).
 /// Original: `IntertotoCup::process_fixture` (0x633290, intertoto_cup.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn intertoto_cup_process_fixture(this: usize, game: usize, arg: u32) {
+pub(crate) unsafe extern "thiscall" fn intertoto_cup_process_fixture(this: u32, game: u32, arg: u32) {
     let g = Fixture(game);
     let (ga, gb) = if (g.home_goals_extra_time() as u8) != 0xff {
         ((g.home_goals_extra_time() as u8) as i8, (g.away_goals_extra_time() as u8) as i8)
@@ -426,8 +426,8 @@ pub(crate) unsafe extern "thiscall" fn intertoto_cup_process_fixture(this: usize
 /// (`nation_coefficient_word`) read and put back; then the original; the words after the original must equal the
 /// copy's. When the stage advanced in the base (its draws add the qualified clubs' coefficient): no comparison. Without
 /// a club or a nation: only the original.
-pub(crate) unsafe extern "thiscall" fn compare_intertoto_cup_process_fixture(this: usize, game: usize, arg: u32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32)>(IDX_INTERTOTO_CUP_PROCESS_FIXTURE);
+pub(crate) unsafe extern "thiscall" fn compare_intertoto_cup_process_fixture(this: u32, game: u32, arg: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_INTERTOTO_CUP_PROCESS_FIXTURE as u32);
     let g = Fixture(game);
     let (a, b) = if !g.is_null() { (g.home_club(), g.away_club()) } else { (Club(0), Club(0)) };
     if a.is_null() || b.is_null() {
@@ -466,20 +466,20 @@ pub(crate) unsafe extern "thiscall" fn compare_intertoto_cup_process_fixture(thi
 /// thiscall, ret 0; the error box of line 0x67 if it returns 0); the statistics at +8 (the error box of line 0x6e
 /// without them); the final ranking (Cup::rank_teams 0x5223a0, thiscall, ret 0, unchecked). Every failure returns this.
 /// Original: `IntertotoCup::IntertotoCup` (0x632fb0, intertoto_cup.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_intertoto_cup(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_intertoto_cup(this: u32, year: u32, record: u32) -> u32 {
     construct_intertoto_cup_body(this, year, record) // cqu9: the Intertoto Cup
 }
 
 /// Runs only the original (it allocates, draws and reads the save file), checking the plan (`uefa_cup_ctor_plan_error`).
-pub(crate) unsafe extern "thiscall" fn compare_construct_intertoto_cup(this: usize, year: u32, record: usize) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_INTERTOTO_CUP)(this, year, record);
+pub(crate) unsafe extern "thiscall" fn compare_construct_intertoto_cup(this: u32, year: u32, record: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_INTERTOTO_CUP as u32)(this, year, record);
     let error = uefa_cup_ctor_plan_error(this, r, year, record, INTERTOTO_CUP_VTABLE, &INTERTOTO_CUP_CTOR_FIELDS, true);
     SCOREBOARD.record(error.is_none(), || format!("construct_intertoto_cup({:#x}, {}, {:#x}): {}", this, year as u16, record, error.clone().unwrap_or_default()));
     r
 }
 
 /// The body of the Intertoto Cup constructor (see `construct_intertoto_cup`).
-pub(crate) unsafe fn construct_intertoto_cup_body(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe fn construct_intertoto_cup_body(this: u32, year: u32, record: u32) -> u32 {
     let this = League(this);
     let cup = Cup(this.addr());
     exe::new_cup(this);
@@ -524,22 +524,22 @@ pub(crate) unsafe fn construct_intertoto_cup_body(this: usize, year: u32, record
 }
 
 /// "E:\dev\CM3\cm3 00-01\cm3\code\comp\eurocomp\intertoto_cup.cpp" (the error boxes).
-pub(crate) const INTERTOTO_CUP_CPP: usize = 0x9e9e14;
+pub(crate) const INTERTOTO_CUP_CPP: u32 = 0x9e9e14;
 
 /// The comparer's dry run of `intertoto_cup_process_fixture`: the copy gives the coefficient points without the cup
 /// base (Cup::process_fixture, which plays out the whole match and cannot run twice).
 pub(crate) static INTERTOTO_FIXTURE_DRY_RUN: AtomicBool = AtomicBool::new(false);
 
-pub(crate) const INTERTOTO_CUP_VTABLE: usize = 0x96bb8c;
+pub(crate) const INTERTOTO_CUP_VTABLE: u32 = 0x96bb8c;
 
 /// The fixed fields the Intertoto Cup constructor writes on a new cup (offset, width, value).
-pub(crate) const INTERTOTO_CUP_CTOR_FIELDS: [(usize, u8, u32); 11] = [(cup::STAGE_COUNT, 4, 0x0), (cup::CURRENT_STAGE, 4, 0xffffffff), (cup::CLUB_SIDES, 1, 0x2), (cup::STAGE_INDEX, 1, 0xff), (cup::SUBSTITUTES_NAMED, 1, 0x7), (cup::SUBSTITUTIONS_ALLOWED, 1, 0x3), (cup::DISCIPLINE_INDEX, 1, 0x1), (0x52, 1, 0x3), (cup::CURRENT_ROUND, 1, 0x0), (cup::RUN_BY_STAGES, 1, 0x0), (intertoto_cup::WINNERS_SENT_TO_UEFA, 4, 0x0)];
+pub(crate) const INTERTOTO_CUP_CTOR_FIELDS: [(u32, u8, u32); 11] = [(cup::STAGE_COUNT, 4, 0x0), (cup::CURRENT_STAGE, 4, 0xffffffff), (cup::CLUB_SIDES, 1, 0x2), (cup::STAGE_INDEX, 1, 0xff), (cup::SUBSTITUTES_NAMED, 1, 0x7), (cup::SUBSTITUTIONS_ALLOWED, 1, 0x3), (cup::DISCIPLINE_INDEX, 1, 0x1), (0x52, 1, 0x3), (cup::CURRENT_ROUND, 1, 0x0), (cup::RUN_BY_STAGES, 1, 0x0), (intertoto_cup::WINNERS_SENT_TO_UEFA, 4, 0x0)];
 
 /// Reads the Intertoto Cup's own data from the saved game: whether its winners were already passed into the UEFA Cup
 /// (`intertoto_cup::WINNERS_SENT_TO_UEFA`, 4 bytes; `exe::crt_fread`). A short read shows the intertoto_cup.cpp box
 /// (line 0x2d5) and returns 0; otherwise 1.
 /// Original: `IntertotoCup::load_extra_data` (0x633eb0, intertoto_cup.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn intertoto_cup_load_extra_data(this: usize, file: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn intertoto_cup_load_extra_data(this: u32, file: u32) -> u32 {
     if exe::crt_fread(this + intertoto_cup::WINNERS_SENT_TO_UEFA, 4, 1, file) != 1 {
         show_error_at(0x9e9e14, 0x2d5); // intertoto_cup.cpp
         return 0;
@@ -551,20 +551,20 @@ pub(crate) unsafe extern "thiscall" fn intertoto_cup_load_extra_data(this: usize
 /// Writes the Intertoto Cup's own data to the saved game: the winners-passed flag (`intertoto_cup::WINNERS_SENT_TO_UEFA`,
 /// 4 bytes; `exe::crt_fwrite`, unchecked). Returns the write's count.
 /// Original: `IntertotoCup::save_extra_data` (0x633f50, intertoto_cup.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn intertoto_cup_save_extra_data(this: usize, file: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn intertoto_cup_save_extra_data(this: u32, file: u32) -> u32 {
     covered!("cx04_2 intertoto data saved");
     exe::crt_fwrite(this + intertoto_cup::WINNERS_SENT_TO_UEFA, 4, 1, file)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_intertoto_cup_load_extra_data(this: usize, file: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_INTERTOTO_CUP_LOAD_EXTRA_DATA);
+pub(crate) unsafe extern "thiscall" fn compare_intertoto_cup_load_extra_data(this: u32, file: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_INTERTOTO_CUP_LOAD_EXTRA_DATA as u32);
     compare_cup_extra_data_load("intertoto_cup_load_extra_data", this, file, &[(intertoto_cup::WINNERS_SENT_TO_UEFA, 4)], || o(this, file), || intertoto_cup_load_extra_data(this, file))
 }
 
 /// Comparer for `intertoto_cup_save_extra_data`: it writes the saved game (it cannot run twice), so only the original
 /// runs; the copy is proven by the save proof.
-pub(crate) unsafe extern "thiscall" fn compare_intertoto_cup_save_extra_data(this: usize, file: usize) -> u32 {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_INTERTOTO_CUP_SAVE_EXTRA_DATA)(this, file)
+pub(crate) unsafe extern "thiscall" fn compare_intertoto_cup_save_extra_data(this: u32, file: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_INTERTOTO_CUP_SAVE_EXTRA_DATA as u32)(this, file)
 }
 
 /// Writes the news text of a club's fate in the Intertoto Cup. Outcome 1 (it goes through): with `news`, the cup tie
@@ -574,7 +574,7 @@ pub(crate) unsafe extern "thiscall" fn compare_intertoto_cup_save_extra_data(thi
 /// competition's text (`exe::comp_build_fate_news_text` with the same arguments and 0 for a7).
 /// Original: `IntertotoCup::build_fate_news_text` (0x633af0, intertoto_cup.cpp, thiscall, ret 0x28).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn intertoto_cup_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, fixture: usize, a6: u32, _a7: u32, a8: u32, news: u32, text: usize) {
+pub(crate) unsafe extern "thiscall" fn intertoto_cup_build_fate_news_text(this: u32, club_id: u32, outcome: u32, stage: u32, a4: u32, fixture: u32, a6: u32, _a7: u32, a8: u32, news: u32, text: u32) {
     if outcome as u8 != 1 {
         return exe::comp_build_fate_news_text(this, club_id, outcome, stage as i32, a4, fixture, a6, 0, a8, news, text);
     }
@@ -589,8 +589,8 @@ pub(crate) unsafe extern "thiscall" fn intertoto_cup_build_fate_news_text(this: 
 /// Comparer for `intertoto_cup_build_fate_news_text`: the path that only writes the text (outcome 1 without `news`)
 /// side by side with `compare_text_writer`; the others (the base text and the cup tie news) only the original.
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn compare_intertoto_cup_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, fixture: usize, a6: u32, a7: u32, a8: u32, news: u32, text: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, usize, u32, u32, u32, u32, usize)>(IDX_INTERTOTO_CUP_BUILD_FATE_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_intertoto_cup_build_fate_news_text(this: u32, club_id: u32, outcome: u32, stage: u32, a4: u32, fixture: u32, a6: u32, a7: u32, a8: u32, news: u32, text: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32)>(IDX_INTERTOTO_CUP_BUILD_FATE_NEWS_TEXT as u32);
     if outcome as u8 != 1 || news != 0 || text == 0 {
         return o(this, club_id, outcome, stage, a4, fixture, a6, a7, a8, news, text);
     }
@@ -601,21 +601,21 @@ pub(crate) unsafe extern "thiscall" fn compare_intertoto_cup_build_fate_news_tex
 
 /// Destroys the Intertoto Cup (`drop_national_cup`).
 /// Original: `IntertotoCup::~IntertotoCup` (0x6331c0, intertoto_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_intertoto_cup(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_intertoto_cup(this: u32) {
     drop_national_cup(this, INTERTOTO_CUP_VTABLE);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_intertoto_cup(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_INTERTOTO_CUP)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_intertoto_cup(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_INTERTOTO_CUP as u32)(this)
 }
 
 /// The scalar deleting destructor of the Intertoto Cup: `IntertotoCup::~IntertotoCup` (0x6331c0),
 /// called through its detour, and, with bit 0 of `flags`, the object (`delete_through`). Returns the object.
 /// Original: `IntertotoCup::scalar_deleting_destructor` (0x6331a0, intertoto_cup.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_intertoto_cup(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_intertoto_cup(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x6331c0)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_intertoto_cup(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_INTERTOTO_CUP)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_intertoto_cup(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_INTERTOTO_CUP as u32)(this, flags)
 }

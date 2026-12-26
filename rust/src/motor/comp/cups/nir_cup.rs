@@ -13,14 +13,14 @@ use super::*;
 /// error box at line 0x9c and 0) with `NORTHERN_IRISH_CUP_ROUNDS` and the semi-final match days
 /// (`build_northern_irish_cup_round_table`). Returns the table.
 /// Original: `NirCup::create_round_table` (0x78a870, nir_cup.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn nir_cup_create_round_table(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn nir_cup_create_round_table(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> u32 {
     build_northern_irish_cup_round_table(Cup(this), stage, rounds, extra, out)
 }
 
 /// Side by side like `compare_cup_round_table`, also comparing the three semi-final match-day slots (round 3, 21 bytes
 /// from `cup_round::SLOT_VENUE`).
-pub(crate) unsafe extern "thiscall" fn compare_nir_cup_create_round_table(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_NIR_CUP_CREATE_ROUND_TABLE);
+pub(crate) unsafe extern "thiscall" fn compare_nir_cup_create_round_table(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_NIR_CUP_CREATE_ROUND_TABLE as u32);
     if stage as u8 != 0xff {
         let a = o(this, stage, rounds, extra, out);
         SCOREBOARD.record(a == 0, || format!("nir_cup_create_round_table(stage {}) returned {:#x}", stage as u8 as i8, a));
@@ -28,11 +28,11 @@ pub(crate) unsafe extern "thiscall" fn compare_nir_cup_create_round_table(this: 
     }
     let (mut r2, mut e2) = (*rounds, *extra);
     let mut s2 = if out.is_null() { 0 } else { *out };
-    let reg = [(0xb67a34usize, 4usize)];
+    let reg = [(0xb67a34u32, 4u32)];
     let (a, b, equal, _, _) = crate::comparison::side_by_side(&reg, || o(this, stage, rounds, extra, out),
         || build_northern_irish_cup_round_table(Cup(this), stage, &mut r2, &mut e2, if out.is_null() { core::ptr::null_mut() } else { &mut s2 }));
     let outs = *rounds == r2 && *extra == e2 && (out.is_null() || *out == s2);
-    let slots = |t: usize| core::slice::from_raw_parts((t + 3 * cup_round::SIZE + cup_round::SLOT_VENUE) as *const u8, 21).to_vec();
+    let slots = |t: u32| core::slice::from_raw_parts((t + 3 * cup_round::SIZE + cup_round::SLOT_VENUE) as *const u8, 21).to_vec();
     let table = if a != 0 && b != 0 { eng_cc_cup_written_round_bytes(a, *rounds) == eng_cc_cup_written_round_bytes(b, r2) && slots(a) == slots(b) } else { a == 0 && b == 0 };
     if b != 0 {
         exe::crt_free(b);
@@ -44,12 +44,12 @@ pub(crate) unsafe extern "thiscall" fn compare_nir_cup_create_round_table(this: 
 /// Rule: the (Northern) Irish Cup takes 32 clubs: twelve of the lower division (the best, shuffled among the top 30),
 /// entries 0 to 11 with class 2, and the 20 clubs of the Premier and First Divisions, entries 12 to 31 with class 1.
 /// Original: `NirCup::collect_entrants` (0x78ac90, nir_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn nir_cup_collect_entrants(this: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn nir_cup_collect_entrants(this: u32) -> i32 {
     collect_northern_irish_cup_entrants(Cup(this)).0
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_nir_cup_collect_entrants(this: usize) -> i32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> i32>(IDX_NIR_CUP_COLLECT_ENTRANTS);
+pub(crate) unsafe extern "thiscall" fn compare_nir_cup_collect_entrants(this: u32) -> i32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> i32>(IDX_NIR_CUP_COLLECT_ENTRANTS as u32);
     compare_irish_cup_entrants("nir_cup_collect_entrants", Cup(this), true, || o(this), || collect_northern_irish_cup_entrants(Cup(this)))
 }
 
@@ -60,12 +60,12 @@ pub(crate) unsafe extern "thiscall" fn compare_nir_cup_collect_entrants(this: us
 /// The knockout cups' turnover (`start_new_cup_season`, checked instruction by instruction against BraCup's: only the
 /// entrant routine, NirCup::collect_entrants 0x78ac90, the file and the error box lines 0x17e, 0x185 and 0x18c change).
 /// Original: `NirCup::start_new_season` (0x78ae30, nir_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn nir_cup_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn nir_cup_start_new_season(this: u32) -> u32 {
     start_new_cup_season(Cup(this), 0x78ac90, 0xa69628, [0x17e, 0x185, 0x18c], 1, "mwa_6 irish cup turnover")
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_nir_cup_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_NIR_CUP_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_nir_cup_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_NIR_CUP_START_NEW_SEASON as u32);
     compare_cup_new_season("nir_cup_start_new_season", Cup(this), || o(this))
 }
 
@@ -76,12 +76,12 @@ pub(crate) unsafe extern "thiscall" fn compare_nir_cup_start_new_season(this: us
 /// `construct_irish_cup` with `NORTHERN_IRISH_CUP_CONSTRUCTOR` (checked instruction by instruction against
 /// FraLgeCup::FraLgeCup 0x5bc980 and JapEmpCup::JapEmpCup).
 /// Original: `NirCup::NirCup` (0x78a5b0, nir_cup.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_nir_cup(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_nir_cup(this: u32, year: u32, record: u32) -> u32 {
     construct_irish_cup(Cup(this), year, record, &NORTHERN_IRISH_CUP_CONSTRUCTOR, "mwa_8 irish cup new") // mwa8: the Irish Cup
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_construct_nir_cup(this: usize, year: u32, record: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_NIR_CUP);
+pub(crate) unsafe extern "thiscall" fn compare_construct_nir_cup(this: u32, year: u32, record: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_NIR_CUP as u32);
     compare_irish_cup_constructor("construct_nir_cup", this, year, record, &NORTHERN_IRISH_CUP_CONSTRUCTOR, || o(this, year, record))
 }
 
@@ -89,7 +89,7 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_nir_cup(this: usize, ye
 /// slots (`exe::cup_set_round_match_day`, cdecl): slot 0 on weekday 4, time 2, code 1, home side 0x40; slot 1 on
 /// weekday 5, time 1, code 1, home side 0x80; slot 2 empty (−1, −1, −1, 0). The original sets the slots between the
 /// dates and the fields of round 3; they do not overlap (+0x23 on).
-pub(crate) unsafe fn build_northern_irish_cup_round_table(this: Cup, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> usize {
+pub(crate) unsafe fn build_northern_irish_cup_round_table(this: Cup, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> u32 {
     let t = eng_cc_cup_create_single_stage_round_table(this, stage, rounds, extra, out, &NORTHERN_IRISH_CUP_ROUNDS, 0xa69628, 0x9c, "mwa_6 irish cup rounds");
     if t != 0 {
         exe::cup_set_round_match_day(t, 3, 0, 4, 2, 1, 0x40); // mwa6: the semi-finals on two days
@@ -118,15 +118,15 @@ pub(crate) unsafe fn collect_northern_irish_cup_entrants(this: Cup) -> (i32, i32
     }
     // simplification: the original's pool is the uninitialised stack; with fewer than twelve lower division clubs the
     // copy would take nulls where the original took leftovers (the career's division has more)
-    let mut lower = [0usize; 30];
+    let mut lower = [0u32; 30];
     let mut n = 0i16;
-    let mut senior = 0usize;
+    let mut senior = 0u32;
     let mut i = 0i32;
     while i < irish_cup_club_count() {
-        let c = club_at(i as isize);
+        let c = club_at(i as i32);
         if let Some(id) = irish_club_division_id(c) {
             if n < 0x1e && id == read_usize(KEY_CLUB_COMP_NORTHERN_IRELAND_LOWER_DIVISION) {
-                lower[n as usize] = c.addr();
+                lower[n as u32 as usize] = c.addr();
                 n += 1;
             } else if id == read_usize(KEY_CLUB_COMP_NORTHERN_IRELAND_PREMIER_DIVISION) || id == read_usize(KEY_CLUB_COMP_NORTHERN_IRELAND_FIRST_DIVISION) {
                 senior += 6;
@@ -139,9 +139,9 @@ pub(crate) unsafe fn collect_northern_irish_cup_entrants(this: Cup) -> (i32, i32
         i += 1;
     }
     covered!("mwa_6 irish cup entrants");
-    exe::comp_util_sort_and_shuffle_top_clubs(lower.as_mut_ptr() as usize, n as i32 as u32, 0xc);
+    exe::comp_util_sort_and_shuffle_top_clubs(lower.as_mut_ptr() as u32, n as i32 as u32, 0xc);
     for (k, &club) in lower.iter().take(12).enumerate() { // mwa6: the twelve best of the lower division
-        let e = this.team_table() + k * 6;
+        let e = this.team_table() + ((k * 6) as u32);
         write_usize(e, club);
         write_u8(e + 5, 0);
         write_u8(e + 4, 2);
@@ -168,33 +168,33 @@ pub(crate) const NORTHERN_IRISH_CUP_CONSTRUCTOR: IrishCupConstructor = IrishCupC
 
 /// Destroys the Northern Irish Cup (`drop_national_cup`).
 /// Original: `NirCup::~NirCup` (0x78a7a0, nir_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_nir_cup(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_nir_cup(this: u32) {
     drop_national_cup(this, 0x96dac4);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_nir_cup(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_NIR_CUP)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_nir_cup(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_NIR_CUP as u32)(this)
 }
 
 /// The scalar deleting destructor of the Northern Irish Cup: `NirCup::~NirCup` (0x78a7a0) and, with bit 0 of `flags`, the object
 /// (`delete_through`). Returns the object.
 /// Original: `NirCup::scalar_deleting_destructor` (0x78a780, nir_cup.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_nir_cup(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_nir_cup(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x78a7a0)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_nir_cup(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_NIR_CUP)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_nir_cup(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_NIR_CUP as u32)(this, flags)
 }
 
 /// The Northern Irish Cup rounds: no prize fund (0) and the round table (`set_up_prize_rounds`). Returns 1.
 /// Original: `NirCup::set_up_rounds` (0x78afe0, nir_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn nir_cup_set_up_rounds(this: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn nir_cup_set_up_rounds(this: u32) -> i32 {
     covered!("cx02_9 northern irish cup rounds");
     set_up_prize_rounds(Cup(this), 0)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_nir_cup_set_up_rounds(this: usize) -> i32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> i32>(IDX_NIR_CUP_SET_UP_ROUNDS);
+pub(crate) unsafe extern "thiscall" fn compare_nir_cup_set_up_rounds(this: u32) -> i32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> i32>(IDX_NIR_CUP_SET_UP_ROUNDS as u32);
     compare_set_up_prize_rounds("nir_cup_set_up_rounds", Cup(this), || o(this), || nir_cup_set_up_rounds(this))
 }

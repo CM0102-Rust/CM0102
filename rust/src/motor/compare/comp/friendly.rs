@@ -3,13 +3,13 @@ use super::*;
 // The comparers of the routines in ../comp/friendly.rs.
 
 /// Comparer for `on_friendly_fixture_cancelled`.
-pub(crate) unsafe extern "thiscall" fn compare_on_friendly_fixture_cancelled(this: usize, game: usize, who: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_on_friendly_fixture_cancelled(this: u32, game: u32, who: u32) {
     let this = Friendly(this);
     let game = Fixture(game);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_ON_FRIENDLY_FIXTURE_CANCELLED);
-    let mut slot = 0usize;
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_ON_FRIENDLY_FIXTURE_CANCELLED as u32);
+    let mut slot = 0u32;
     if game.competition() == Competition(read_usize(this.addr() + 4)) && this.scheduled_slot_list() != 0 {
-        slot = exe::friendly_find_scheduled_friendly_slot(this, replace_low_word(game.home_club().addr(), game.day() as i16), replace_low_word(game.competition().addr(), game.year() as i16), (game.away_club().addr() as u32) as usize, (game.home_club().addr() as u32) as usize);
+        slot = exe::friendly_find_scheduled_friendly_slot(this, replace_low_word(game.home_club().addr(), game.day() as i16), replace_low_word(game.competition().addr(), game.year() as i16), (game.away_club().addr() as u32) as u32, (game.home_club().addr() as u32) as u32);
     }
     o(this.addr(), game.addr(), who);
     let free = slot == 0 || (read_usize(slot + scheduled_friendly_slot::OPPONENT) == 0 && read_u8(slot + scheduled_friendly_slot::STATUS) == 0);
@@ -17,8 +17,8 @@ pub(crate) unsafe extern "thiscall" fn compare_on_friendly_fixture_cancelled(thi
 }
 
 /// Comparer for `friendly_cancel_national_fixture`.
-pub(crate) unsafe extern "thiscall" fn compare_friendly_cancel_national_fixture(this: usize, game: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_FRIENDLY_CANCEL_NATIONAL_FIXTURE)(this, game);
+pub(crate) unsafe extern "thiscall" fn compare_friendly_cancel_national_fixture(this: u32, game: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_FRIENDLY_CANCEL_NATIONAL_FIXTURE as u32)(this, game);
 }
 
 /// Comparer for `cancel_tournament` (comparison mode: see the header of motor.rs): the comparer of `0x5c8260`.
@@ -26,14 +26,14 @@ pub(crate) unsafe extern "thiscall" fn compare_friendly_cancel_national_fixture(
 /// The original routine delivers news, removes matches from the calendar and destroys the competition, so only it runs,
 /// with the plan checked afterwards: the owner (`+0`) and the competition (`+0x65`) zeroed, the slot in the competition
 /// table zeroed and the tournament removed from the pending list.
-pub(crate) unsafe extern "thiscall" fn compare_cancel_tournament(this: usize, tournament: usize, without_owner: u32) {
+pub(crate) unsafe extern "thiscall" fn compare_cancel_tournament(this: u32, tournament: u32, without_owner: u32) {
     let this = Friendly(this);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32)>(IDX_CANCEL_TOURNAMENT);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_CANCEL_TOURNAMENT as u32);
     if tournament == 0 {
         o(this.addr(), tournament, without_owner);
         return;
     }
-    let k = (this.first_tournament_comp_id() as i32 + read_u8(tournament + tournament_slot::SLOT_INDEX) as i8 as i32) as usize;
+    let k = (this.first_tournament_comp_id() as i32 + read_u8(tournament + tournament_slot::SLOT_INDEX) as i8 as i32) as u32;
     let slot = read_usize(G_COMP_OBJECT_TABLE).wrapping_add(k.wrapping_mul(4));
     o(this.addr(), tournament, without_owner);
     let mut in_list = false;
@@ -68,13 +68,13 @@ pub(crate) unsafe extern "thiscall" fn compare_cancel_tournament(this: usize, to
 ///
 /// (Side by side by the random generator's state did not work: `add_friendly_match` and `process_friendly_reply` draw internally in the original
 /// and the rehearsal does not call them.)
-pub(crate) unsafe extern "thiscall" fn compare_arrange_international_friendlies(this: usize, datas: usize, n: u32) {
+pub(crate) unsafe extern "thiscall" fn compare_arrange_international_friendlies(this: u32, datas: u32, n: u32) {
     let this = Friendly(this);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32)>(IDX_ARRANGE_INTERNATIONAL_FRIENDLIES);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_ARRANGE_INTERNATIONAL_FRIENDLIES as u32);
     let nations = read_usize(G_NATION_COUNT) as i32;
-    let k = nations.max((this.sorted_nation_count() as usize) as i32).max(0) as usize;
+    let k = nations.max((this.sorted_nation_count() as u32) as i32).max(0) as u32;
     let antes: Vec<Vec<u32>> = (0..k).map(|q| list_item_ids(nation_friendly_list(this, q))).collect();
-    let mut e = FriendlyComparerTrial { usadas: vec![0u8; nations.max(0) as usize], before: std::rc::Rc::new(antes), new: vec![Vec::new(); k] };
+    let mut e = FriendlyComparerTrial { usadas: vec![0u8; nations.max(0) as u32 as usize], before: std::rc::Rc::new(antes), new: vec![Vec::new(); k as usize] };
     link_nations_near_date(this.addr(), datas, 0, Some(&mut e));
     let ((), tape_lock) = crate::rng::trace(|| o(this.addr(), datas, n));
     let how_many = tape_lock.len();
@@ -84,10 +84,10 @@ pub(crate) unsafe extern "thiscall" fn compare_arrange_international_friendlies(
     let (pos, falhou) = { let f = &*core::ptr::addr_of!(FRIENDLY_TAPE); (f.1, f.2) };
     *core::ptr::addr_of_mut!(FRIENDLY_TAPE) = (Vec::new(), 0, false);
     let mut dif = Vec::new();
-    for q in 0..k.max(e.new.len()) {
+    for q in 0..k.max(e.new.len() as u32) {
         let mut after = if q < k { list_item_ids(nation_friendly_list(this, q)) } else { Vec::new() };
         let mut foul = false;
-        for x in e.before.get(q).map(|v| v.as_slice()).unwrap_or(&[]) {
+        for x in e.before.get(q as usize).map(|v| v.as_slice()).unwrap_or(&[]) {
             match after.iter().position(|y| y == x) {
                 Some(p) => {
                     after.remove(p);
@@ -95,7 +95,7 @@ pub(crate) unsafe extern "thiscall" fn compare_arrange_international_friendlies(
                 None => foul = true,
             }
         }
-        let mut expected = e.new.get(q).cloned().unwrap_or_default();
+        let mut expected = e.new.get(q as usize).cloned().unwrap_or_default();
         after.sort_unstable();
         expected.sort_unstable();
         if foul || after != expected {
@@ -110,9 +110,9 @@ pub(crate) unsafe extern "thiscall" fn compare_arrange_international_friendlies(
 
 /// Comparer for `friendly_check_match_invitation`.
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn compare_friendly_check_match_invitation(this: usize, a: usize, b: usize, club: usize, day: u32,
-    year: u32, data: usize, text: usize, size: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize, u32, u32, usize, usize, u32) -> u32>(IDX_FRIENDLY_CHECK_MATCH_INVITATION);
+pub(crate) unsafe extern "thiscall" fn compare_friendly_check_match_invitation(this: u32, a: u32, b: u32, club: u32, day: u32,
+    year: u32, data: u32, text: u32, size: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32>(IDX_FRIENDLY_CHECK_MATCH_INVITATION as u32);
     if text != 0 && (size as i16) < 100 {
         return o(this, a, b, club, day, year, data, text, size);
     }
@@ -125,8 +125,8 @@ pub(crate) unsafe extern "thiscall" fn compare_friendly_check_match_invitation(t
 }
 
 /// Comparer for `friendly_check_tournament_invitation`.
-pub(crate) unsafe extern "thiscall" fn compare_friendly_check_tournament_invitation(this: usize, club: usize, tournament: usize, text: usize, size: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize, u32) -> u32>(IDX_FRIENDLY_CHECK_TOURNAMENT_INVITATION);
+pub(crate) unsafe extern "thiscall" fn compare_friendly_check_tournament_invitation(this: u32, club: u32, tournament: u32, text: u32, size: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32) -> u32>(IDX_FRIENDLY_CHECK_TOURNAMENT_INVITATION as u32);
     if text != 0 && (size as i16) < 100 {
         return o(this, club, tournament, text, size);
     }
@@ -145,17 +145,17 @@ pub(crate) unsafe extern "thiscall" fn compare_friendly_check_tournament_invitat
 /// dates.
 ///
 /// Runs once, in the friendlies constructor.
-pub(crate) unsafe extern "thiscall" fn compare_build_international_date_table(this: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_build_international_date_table(this: u32) {
     let this = Friendly(this);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_BUILD_INTERNATIONAL_DATE_TABLE);
-    let fields = crate::comparison::MemorySnapshot::read(&[(this.addr() + friendly::INTL_DATE_TABLE, 10)]);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_BUILD_INTERNATIONAL_DATE_TABLE as u32);
+    let fields = crate::comparison::MemorySnapshot::read(&[((this.addr() + friendly::INTL_DATE_TABLE) as usize as u32, 10)]);
     build_international_date_table(this.addr());
     let (t, n) = (this.intl_date_table(), this.intl_date_count());
     if t == 0 || n != 0x6e {
         fields.write_back();
         return o(this.addr()); // simplification: without memory in the copy, original only
     }
-    let mr = crate::comparison::MemorySnapshot::read(&[(t, 0x898), (this.addr() + friendly::INTL_DATE_COUNT, 6)]);
+    let mr = crate::comparison::MemorySnapshot::read(&[(t as usize as u32, 0x898), ((this.addr() + friendly::INTL_DATE_COUNT) as usize as u32, 6)]);
     exe::crt_free(t);
     fields.write_back();
     o(this.addr());
@@ -163,16 +163,16 @@ pub(crate) unsafe extern "thiscall" fn compare_build_international_date_table(th
     if t == 0 {
         return SCOREBOARD.record(false, || "build_international_date_table: a original ficou sem tabela".to_string());
     }
-    let mo = crate::comparison::MemorySnapshot::read(&[(t, 0x898), (this.addr() + friendly::INTL_DATE_COUNT, 6)]);
+    let mo = crate::comparison::MemorySnapshot::read(&[(t as usize as u32, 0x898), ((this.addr() + friendly::INTL_DATE_COUNT) as usize as u32, 6)]);
     SCOREBOARD.record(mo.0[0].1 == mr.0[0].1 && mo.0[1].1 == mr.0[1].1, || format!("build_international_date_table original={:x?} rust={:x?}", mo, mr));
 }
 
 /// Comparer for `resolve_international_dates`.
-pub(crate) unsafe extern "thiscall" fn compare_resolve_international_dates(this: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_resolve_international_dates(this: u32) {
     let this = Friendly(this);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_RESOLVE_INTERNATIONAL_DATES);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_RESOLVE_INTERNATIONAL_DATES as u32);
     let (t, n) = (this.intl_date_table(), this.intl_date_count());
-    let reg = if t != 0 && n > 0 { vec![(t, n as usize * 0x14)] } else { Vec::new() };
+    let reg = if t != 0 && n > 0 { vec![(t, n as u32 * 0x14)] } else { Vec::new() };
     let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(this.addr()), || resolve_international_dates(this.addr()));
     SCOREBOARD.record(igual, || format!("resolve_international_dates(count {}) original={:x?} rust={:x?}", n, mo, mr));
 }
@@ -182,35 +182,35 @@ pub(crate) unsafe extern "thiscall" fn compare_resolve_international_dates(this:
 /// Only the original runs (simplification: it frees and allocates the plan, and `plan_friendly_on_free_date` allocates the candidates' date
 /// and opponent lists; it does not run twice), checking the plan it leaves: the plan allocated, the capacity (+0x34e4)
 /// not lower than the count (+0x34e0), +0x34dc zeroed and the plan in date order (`compare_call_up_records_by_date` between neighbours).
-pub(crate) unsafe extern "thiscall" fn compare_plan_club_friendlies(this: usize, entries: usize, ordenados: usize, count: u32) {
+pub(crate) unsafe extern "thiscall" fn compare_plan_club_friendlies(this: u32, entries: u32, ordenados: u32, count: u32) {
     let this = Friendly(this);
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, u32)>(IDX_PLAN_CLUB_FRIENDLIES)(this.addr(), entries, ordenados, count);
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_PLAN_CLUB_FRIENDLIES as u32)(this.addr(), entries, ordenados, count);
     let (p, n, cap, z) = (this.planned_friendlies(), (this.planned_count() as i32), (this.planned_capacity() as i32), (this.planned_next_index() as i32));
     if p == 0 {
         return; // out of memory: the message box
     }
-    let sorted = (1..n.max(0) as usize).all(|i| exe::compare_call_up_records_by_date(p + (i - 1) * 0x14, p + i * 0x14) <= 0);
+    let sorted = (1..n.max(0) as u32).all(|i| exe::compare_call_up_records_by_date(p + (i - 1) * 0x14, p + i * 0x14) <= 0);
     SCOREBOARD.record(n >= 0 && cap >= n && z == 0 && sorted, || format!("plan_club_friendlies: plan {:#x} count {} capacity {} +0x34dc {} em order {}", p, n, cap, z, sorted));
 }
 
 /// Comparer for `add_tournament`.
-pub(crate) unsafe extern "thiscall" fn compare_add_tournament(this: usize, host: usize, kind: u32, start: usize, a: u32, b: u32, c: u32, d: u32, e: u32, convidados: usize, name: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize, u32, u32, u32, u32, u32, usize, usize) -> usize>(IDX_ADD_TOURNAMENT);
+pub(crate) unsafe extern "thiscall" fn compare_add_tournament(this: u32, host: u32, kind: u32, start: u32, a: u32, b: u32, c: u32, d: u32, e: u32, convidados: u32, name: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32>(IDX_ADD_TOURNAMENT as u32);
     let t = free_tournament_slot(this);
-    let mut size = 0usize;
+    let mut size = 0u32;
     while name != 0 && *((name + size) as *const u8) != 0 {
         size += 1;
     }
-    let reg = if t != 0 { vec![(t, 0x69usize.max(0x31 + size + 1))] } else { Vec::new() };
+    let reg = if t != 0 { vec![(t, 0x69u32.max(0x31 + size + 1))] } else { Vec::new() };
     let (r, n, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(this, host, kind, start, a, b, c, d, e, convidados, name), || add_tournament(this, host, kind, start, a, b, c, d, e, convidados, name));
     SCOREBOARD.record(igual && r == n, || format!("add_tournament(host {:x}) original={:#x} {:x?} rust={:#x} {:x?}", host, r, mo, n, mr));
     r
 }
 
 /// Comparer for `find_human_club_open_invitation`.
-pub(crate) unsafe extern "thiscall" fn compare_find_human_club_open_invitation(this: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn compare_find_human_club_open_invitation(this: u32) -> u32 {
     let this = Friendly(this);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> usize>(IDX_FIND_HUMAN_CLUB_OPEN_INVITATION);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_FIND_HUMAN_CLUB_OPEN_INVITATION as u32);
     let list = this.friendly_match_list();
     let reg = if !list.is_null() { vec![(list.addr() + llist::CURSOR, 4)] } else { Vec::new() };
     let (r, n, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(this.addr()), || find_human_club_open_invitation(this.addr()));
@@ -226,9 +226,9 @@ pub(crate) unsafe extern "thiscall" fn compare_find_human_club_open_invitation(t
 /// ends with `+0x18` = 3, or with `+0x10` = 0 and `+0x18` = 0; without a decision, the request keeps the same status
 /// and leaves the reply list (`+0x34d4`). Without a requester or without a nation for one of the two: only the original
 /// routine.
-pub(crate) unsafe extern "thiscall" fn compare_process_friendly_reply(this: usize, m: usize, force: u32) {
+pub(crate) unsafe extern "thiscall" fn compare_process_friendly_reply(this: u32, m: u32, force: u32) {
     let this = Friendly(this);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32)>(IDX_PROCESS_FRIENDLY_REPLY);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_PROCESS_FRIENDLY_REPLY as u32);
     LAST_FRIENDLY_REPLY.store(m, Relaxed);
     let a = Club(if m != 0 { read_usize(m + friendly_match::REQUESTING_CLUB) } else { 0 });
     let other = Club(if m != 0 { (other_friendly_club(m)).addr() } else { 0 });
@@ -236,7 +236,7 @@ pub(crate) unsafe extern "thiscall" fn compare_process_friendly_reply(this: usiz
         return o(this.addr(), m, force); // simplification: with no requester or no nation, original only
     }
     let s = if friendly_needs_decision(m, force) { friendly_reply(m, false) } else { read_u8(m + friendly_match::STATUS) };
-    let slot: unsafe extern "thiscall" fn(usize, u32, u32, usize, usize) -> usize = core::mem::transmute(FN_FRIENDLY_FIND_SCHEDULED_FRIENDLY_SLOT);
+    let slot: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32) -> u32 = core::mem::transmute(FN_FRIENDLY_FIND_SCHEDULED_FRIENDLY_SLOT as usize);
     let v = if s == 3 || s == 4 { slot(this.addr(), read_i16(m) as u16 as u32, read_i16(m + 2) as u16 as u32, read_usize(m + friendly_match::AWAY_CLUB), read_usize(m + friendly_match::HOME_CLUB)) } else { 0 };
     o(this.addr(), m, force);
     let ok = if s == 3 || s == 4 {
@@ -257,9 +257,9 @@ pub(crate) unsafe extern "thiscall" fn compare_process_friendly_reply(this: usiz
 /// News item 6 to a human on holiday is answered on the spot by the assistant (`exe::newsitem_auto_respond`: status 1 and `process_friendly_reply` with
 /// `forcar`, checked by its own comparer): then the request has already left the list (the list keeps the earlier
 /// nodes) and may have been freed (the status is not read).
-pub(crate) unsafe extern "thiscall" fn compare_send_friendly_request(this: usize, m: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_send_friendly_request(this: u32, m: u32) {
     let this = Friendly(this);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_SEND_FRIENDLY_REQUEST);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_SEND_FRIENDLY_REQUEST as u32);
     let other = other_friendly_club(m);
     let before = list_len(this.request_reply_list());
     let s = if !other.is_null() && read_u8(m + friendly_match::STATUS) == 1 && club_has_human_manager(other.addr()) { 2 } else { read_u8(m + friendly_match::STATUS) };
@@ -279,21 +279,21 @@ pub(crate) unsafe extern "thiscall" fn compare_send_friendly_request(this: usize
 }
 
 /// Comparer for `build_nation_list`.
-pub(crate) unsafe extern "thiscall" fn compare_build_nation_list(this: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_build_nation_list(this: u32) {
     let this = Friendly(this);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_BUILD_NATION_LIST);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_BUILD_NATION_LIST as u32);
     let mut plan = nations_with_continent();
-    sort_by_reputation(plan.as_mut_ptr() as usize, plan.len() as u32);
+    sort_by_reputation(plan.as_mut_ptr() as u32, plan.len() as u32);
     o(this.addr());
     let p = this.sorted_nations();
     let n = this.sorted_nation_count();
-    let ok = p == 0 || (n as usize == plan.len() && (0..plan.len()).all(|k| read_usize(p + 4 * k) == plan[k]));
+    let ok = p == 0 || (n as u32 == (plan.len() as u32) && (0..plan.len()).all(|k| read_usize(p + ((4 * k) as u32)) == plan[k]));
     SCOREBOARD.record(ok, || format!("build_nation_list: count {} prevista {}", n, plan.len()));
 }
 
 /// Comparador: pura.
-pub(crate) unsafe extern "stdcall" fn compare_friendly_club_reputation_tier(club: usize) -> u8 {
-    let r = original_fn::<unsafe extern "stdcall" fn(usize) -> u8>(IDX_FRIENDLY_CLUB_REPUTATION_TIER)(club);
+pub(crate) unsafe extern "stdcall" fn compare_friendly_club_reputation_tier(club: u32) -> u8 {
+    let r = original_fn::<unsafe extern "stdcall" fn(u32) -> u8>(IDX_FRIENDLY_CLUB_REPUTATION_TIER as u32)(club);
     let n = friendly_club_reputation_tier(club);
     SCOREBOARD.record(r == n, || format!("friendly_club_reputation_tier({:x}) original={} rust={}", club, r, n));
     r
@@ -301,7 +301,7 @@ pub(crate) unsafe extern "stdcall" fn compare_friendly_club_reputation_tier(club
 
 /// Comparer for `friendly_get_rest_days_for_kind`.
 pub(crate) unsafe extern "stdcall" fn compare_friendly_get_rest_days_for_kind(kind: u32) -> u8 {
-    let r = original_fn::<unsafe extern "stdcall" fn(u32) -> u8>(IDX_FRIENDLY_GET_REST_DAYS_FOR_KIND)(kind);
+    let r = original_fn::<unsafe extern "stdcall" fn(u32) -> u8>(IDX_FRIENDLY_GET_REST_DAYS_FOR_KIND as u32)(kind);
     if !matches!(kind as u8 as i8, 0..=4 | 10 | 11) {
         return r;
     }
@@ -311,21 +311,21 @@ pub(crate) unsafe extern "stdcall" fn compare_friendly_get_rest_days_for_kind(ki
 }
 
 /// Comparer for `friendly_update_for_date`.
-pub(crate) unsafe extern "thiscall" fn compare_friendly_update_for_date(this: usize, today: usize, active: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_friendly_update_for_date(this: u32, today: u32, active: u32) -> u32 {
     // simplification: cancels tournaments, removes requests and creates friendlies (does not run twice); the copy is proven by the career
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> u32>(IDX_FRIENDLY_UPDATE_FOR_DATE)(this, today, active)
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_FRIENDLY_UPDATE_FOR_DATE as u32)(this, today, active)
 }
 
 /// Comparer for `plan_ai_preseason_friendlies`.
-pub(crate) unsafe extern "thiscall" fn compare_plan_ai_preseason_friendlies(this: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_plan_ai_preseason_friendlies(this: u32) {
     // simplification: the tournaments, the tours and the friendlies roll and allocate; the copy is proved by the career
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_PLAN_AI_PRESEASON_FRIENDLIES)(this)
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_PLAN_AI_PRESEASON_FRIENDLIES as u32)(this)
 }
 
 /// Comparer for `set_preseason_windows`.
-pub(crate) unsafe extern "thiscall" fn compare_set_preseason_windows(this: usize, ptrs: usize, n: i32) {
+pub(crate) unsafe extern "thiscall" fn compare_set_preseason_windows(this: u32, ptrs: u32, n: i32) {
     let plan = set_friendly_windows(ptrs, n, false);
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, i32)>(IDX_SET_PRESEASON_WINDOWS)(this, ptrs, n);
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, i32)>(IDX_SET_PRESEASON_WINDOWS as u32)(this, ptrs, n);
     let erros: Vec<String> = plan.iter()
         .filter(|&&(c, ini, fim, nova)| {
             read_i16(c + preseason_candidate::WINDOW_START) != ini || read_i16(c + preseason_candidate::WINDOW_END) != fim
@@ -338,30 +338,30 @@ pub(crate) unsafe extern "thiscall" fn compare_set_preseason_windows(this: usize
 }
 
 /// Comparer for `schedule_tour_matches`.
-pub(crate) unsafe extern "thiscall" fn compare_schedule_tour_matches(this: usize, cand: usize, adv: usize, n: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_schedule_tour_matches(this: u32, cand: u32, adv: u32, n: u32) -> u32 {
     // simplification: the draw and the new friendlies do not run twice; the copy is proven by the career
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, u32) -> u32>(IDX_SCHEDULE_TOUR_MATCHES)(this, cand, adv, n)
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32) -> u32>(IDX_SCHEDULE_TOUR_MATCHES as u32)(this, cand, adv, n)
 }
 
 /// Comparer for `compare_friendly_candidates_by_band`.
-pub(crate) unsafe extern "C" fn compare_compare_friendly_candidates_by_band(a: usize, b: usize) -> i32 {
-    let r = original_fn::<unsafe extern "C" fn(usize, usize) -> i32>(IDX_COMPARE_FRIENDLY_CANDIDATES_BY_BAND)(a, b);
+pub(crate) unsafe extern "C" fn compare_compare_friendly_candidates_by_band(a: u32, b: u32) -> i32 {
+    let r = original_fn::<unsafe extern "C" fn(u32, u32) -> i32>(IDX_COMPARE_FRIENDLY_CANDIDATES_BY_BAND as u32)(a, b);
     let n = compare_friendly_candidates_by_band(a, b);
     SCOREBOARD.record(r == n, || format!("compare_friendly_candidates_by_band({:x}, {:x}) original={} rust={}", a, b, r, n));
     r
 }
 
 /// Comparer for `compare_friendly_candidate_ptrs_by_nation`.
-pub(crate) unsafe extern "C" fn compare_compare_friendly_candidate_ptrs_by_nation(a: usize, b: usize) -> i32 {
-    let r = original_fn::<unsafe extern "C" fn(usize, usize) -> i32>(IDX_COMPARE_FRIENDLY_CANDIDATE_PTRS_BY_NATION)(a, b);
+pub(crate) unsafe extern "C" fn compare_compare_friendly_candidate_ptrs_by_nation(a: u32, b: u32) -> i32 {
+    let r = original_fn::<unsafe extern "C" fn(u32, u32) -> i32>(IDX_COMPARE_FRIENDLY_CANDIDATE_PTRS_BY_NATION as u32)(a, b);
     let n = compare_friendly_candidate_ptrs_by_nation(a, b);
     SCOREBOARD.record(r == n, || format!("compare_friendly_candidate_ptrs_by_nation({:x}, {:x}) original={} rust={}", a, b, r, n));
     r
 }
 
 /// Comparer for `create_due_planned_friendlies`.
-pub(crate) unsafe extern "thiscall" fn compare_create_due_planned_friendlies(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_CREATE_DUE_PLANNED_FRIENDLIES)(this)
+pub(crate) unsafe extern "thiscall" fn compare_create_due_planned_friendlies(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_CREATE_DUE_PLANNED_FRIENDLIES as u32)(this)
 }
 
 /// Comparer for `add_friendly_match`.
@@ -369,8 +369,8 @@ pub(crate) unsafe extern "thiscall" fn compare_create_due_planned_friendlies(thi
 /// It allocates and appends to the list (it does not run twice): the original does it and the copy checks the result
 /// against the home side's stadium, looked up beforehand (`is_stadium_in_use`, read-only): occupied → 0; otherwise the returned
 /// friendly has the date, +0xc the club, +8 = 0, +0x18 = 1 and home and away sides according to `em_casa`.
-pub(crate) unsafe extern "thiscall" fn compare_add_friendly_match(this: usize, club: usize, data: usize, opponent: usize, in_home: u32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize, u32) -> usize>(IDX_ADD_FRIENDLY_MATCH);
+pub(crate) unsafe extern "thiscall" fn compare_add_friendly_match(this: u32, club: u32, data: u32, opponent: u32, in_home: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32) -> u32>(IDX_ADD_FRIENDLY_MATCH as u32);
     let occupied = home_stadium_busy_on(club, data, opponent, in_home);
     let (day, year) = (read_u16(data), read_u16(data + 2));
     let r = o(this, club, data, opponent, in_home);
@@ -388,37 +388,37 @@ pub(crate) unsafe extern "thiscall" fn compare_add_friendly_match(this: usize, c
 }
 
 /// Comparer for `plan_friendly_on_free_date`.
-pub(crate) unsafe extern "thiscall" fn compare_plan_friendly_on_free_date(this: usize, host: usize, home: usize, away: usize) -> u32 {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize) -> u32>(IDX_PLAN_FRIENDLY_ON_FREE_DATE)(this, host, home, away)
+pub(crate) unsafe extern "thiscall" fn compare_plan_friendly_on_free_date(this: u32, host: u32, home: u32, away: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32) -> u32>(IDX_PLAN_FRIENDLY_ON_FREE_DATE as u32)(this, host, home, away)
 }
 
 /// Comparer for `friendly_is_club_free_on_date`.
-pub(crate) unsafe extern "stdcall" fn compare_friendly_is_club_free_on_date(data: usize, club: usize, kind: u32) -> u32 {
-    let r = original_fn::<unsafe extern "stdcall" fn(usize, usize, u32) -> u32>(IDX_FRIENDLY_IS_CLUB_FREE_ON_DATE)(data, club, kind);
+pub(crate) unsafe extern "stdcall" fn compare_friendly_is_club_free_on_date(data: u32, club: u32, kind: u32) -> u32 {
+    let r = original_fn::<unsafe extern "stdcall" fn(u32, u32, u32) -> u32>(IDX_FRIENDLY_IS_CLUB_FREE_ON_DATE as u32)(data, club, kind);
     let n = friendly_is_club_free_on_date(data, club, kind);
     SCOREBOARD.record(r == n, || format!("friendly_is_club_free_on_date(date {:x}, club {:x}, kind {}) original={} rust={}", data, club, kind as u8 as i8, r, n));
     r
 }
 
 /// Comparer for `is_banned_nation_pair`.
-pub(crate) unsafe extern "thiscall" fn compare_is_banned_nation_pair(this: usize, a: i32, b: i32) -> u32 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, i32, i32) -> u32>(IDX_IS_BANNED_NATION_PAIR)(this, a, b);
+pub(crate) unsafe extern "thiscall" fn compare_is_banned_nation_pair(this: u32, a: i32, b: i32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, i32, i32) -> u32>(IDX_IS_BANNED_NATION_PAIR as u32)(this, a, b);
     let n = is_banned_nation_pair(this, a, b);
     SCOREBOARD.record(r == n, || format!("is_banned_nation_pair({}, {}) original={} rust={}", a, b, r, n));
     r
 }
 
 /// Comparer for `compare_nations_by_reputation_desc`.
-pub(crate) unsafe extern "C" fn compare_compare_nations_by_reputation_desc(a: usize, b: usize) -> i32 {
-    let r = original_fn::<unsafe extern "C" fn(usize, usize) -> i32>(IDX_COMPARE_NATIONS_BY_REPUTATION_DESC)(a, b);
+pub(crate) unsafe extern "C" fn compare_compare_nations_by_reputation_desc(a: u32, b: u32) -> i32 {
+    let r = original_fn::<unsafe extern "C" fn(u32, u32) -> i32>(IDX_COMPARE_NATIONS_BY_REPUTATION_DESC as u32)(a, b);
     let n = compare_nations_by_reputation_desc(a, b);
     SCOREBOARD.record(r == n, || format!("compare_nations_by_reputation_desc({:x}, {:x}) original={} rust={}", a, b, r, n));
     r
 }
 
 /// Comparer for `compare_fixture_records_by_date`.
-pub(crate) unsafe extern "C" fn compare_compare_fixture_records_by_date(a: usize, b: usize) -> i32 {
-    let r = original_fn::<unsafe extern "C" fn(usize, usize) -> i32>(IDX_COMPARE_FIXTURE_RECORDS_BY_DATE)(a, b);
+pub(crate) unsafe extern "C" fn compare_compare_fixture_records_by_date(a: u32, b: u32) -> i32 {
+    let r = original_fn::<unsafe extern "C" fn(u32, u32) -> i32>(IDX_COMPARE_FIXTURE_RECORDS_BY_DATE as u32)(a, b);
     let n = compare_fixture_records_by_date(a, b);
     SCOREBOARD.record(r == n, || format!("compare_fixture_records_by_date({:x}, {:x}) original={} rust={}", a, b, r, n));
     r
@@ -430,15 +430,15 @@ pub(crate) unsafe extern "C" fn compare_compare_fixture_records_by_date(a: usize
 /// The plan beforehand (the items that remain in both lists and the friendly's slot); the original routine runs; then
 /// it checks the lists, the cursor of `+0x34d4` at the start and the slot zeroed. A null match or no list `+0x34c8`:
 /// only the original routine (the box).
-pub(crate) unsafe extern "thiscall" fn compare_remove_friendly_match(this: usize, game: usize, clear_slot: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_remove_friendly_match(this: u32, game: u32, clear_slot: u32) -> u32 {
     let this = Friendly(this);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> u32>(IDX_REMOVE_FRIENDLY_MATCH);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_REMOVE_FRIENDLY_MATCH as u32);
     if game == 0 || this.friendly_match_list().is_null() {
         return o(this.addr(), game, clear_slot);
     }
     // simplification: 0x68d1f0 finds the node by the item’s content; the plan assumes items with distinct content (the normal case)
     let l4 = this.request_reply_list();
-    let esperado4: Vec<usize> = if l4 != 0 { list_items_capped(l4).into_iter().filter(|&e| read_usize(e) != game).collect() } else { Vec::new() };
+    let esperado4: Vec<u32> = if l4 != 0 { list_items_capped(l4).into_iter().filter(|&e| read_usize(e) != game).collect() } else { Vec::new() };
     let mut esperado8 = list_items_capped(this.friendly_match_list().addr());
     if let Some(k) = esperado8.iter().position(|&e| e == game) {
         esperado8.remove(k);
@@ -461,43 +461,43 @@ pub(crate) unsafe extern "thiscall" fn compare_remove_friendly_match(this: usize
 }
 
 /// Comparer for `init_banned_nation_pairs`.
-pub(crate) unsafe extern "thiscall" fn compare_init_banned_nation_pairs(this: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_init_banned_nation_pairs(this: u32) {
     let this = Friendly(this);
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_INIT_BANNED_NATION_PAIRS)(this.addr());
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_INIT_BANNED_NATION_PAIRS as u32)(this.addr());
     let v = this.banned_nation_pairs();
     let ok = if v == 0 {
         this.banned_pair_count() == 0
     } else {
-        let expected = [read_usize(KEY_NATION_IRAN), read_usize(KEY_NATION_UNITED_STATES), read_usize(KEY_NATION_IRAQ), usize::MAX, read_usize(KEY_NATION_VIETNAM), read_usize(KEY_NATION_UNITED_STATES), read_usize(KEY_NATION_NORTH_KOREA), read_usize(KEY_NATION_SOUTH_KOREA)];
-        this.banned_pair_count() == 4 && (0..8).all(|k| read_usize(v + 4 * k) == expected[k])
+        let expected = [read_usize(KEY_NATION_IRAN), read_usize(KEY_NATION_UNITED_STATES), read_usize(KEY_NATION_IRAQ), u32::MAX, read_usize(KEY_NATION_VIETNAM), read_usize(KEY_NATION_UNITED_STATES), read_usize(KEY_NATION_NORTH_KOREA), read_usize(KEY_NATION_SOUTH_KOREA)];
+        this.banned_pair_count() == 4 && (0..8).all(|k| read_usize(v + 4 * k) == expected[k as usize])
     };
     SCOREBOARD.record(ok, || format!("init_banned_nation_pairs: count {} array {:#x}", this.banned_pair_count(), v));
 }
 
 /// Comparer for `is_comp_current_on_date`.
-pub(crate) unsafe extern "thiscall" fn compare_is_comp_current_on_date(this: usize, comp: usize, data: usize) -> u32 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> u32>(IDX_IS_COMP_CURRENT_ON_DATE)(this, comp, data);
+pub(crate) unsafe extern "thiscall" fn compare_is_comp_current_on_date(this: u32, comp: u32, data: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_IS_COMP_CURRENT_ON_DATE as u32)(this, comp, data);
     let n = is_comp_current_on_date(this, comp, data);
     SCOREBOARD.record(r == n, || format!("is_comp_current_on_date({}, {:?}) original={} rust={}", read_usize(comp), friendly_date_day_year(data), r, n));
     r
 }
 
 /// Comparer for `candidate_has_nearby_date`.
-pub(crate) unsafe extern "thiscall" fn compare_candidate_has_nearby_date(this: usize, club: usize, data: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> u32>(IDX_CANDIDATE_HAS_NEARBY_DATE);
+pub(crate) unsafe extern "thiscall" fn compare_candidate_has_nearby_date(this: u32, club: u32, data: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CANDIDATE_HAS_NEARBY_DATE as u32);
     let l = Llist(read_usize(club + preseason_candidate::PLANNED_DATES));
-    let reg: &[(usize, usize)] = if l.is_null() { &[] } else { &[(l.addr() + llist::CURSOR, 4)] };
+    let reg: &[(u32, u32)] = if l.is_null() { &[] } else { &[(l.addr() + llist::CURSOR, 4)] };
     let (r, n, igual, mo, mr) = crate::comparison::side_by_side_light(reg, || o(this, club, data), || candidate_has_nearby_date(this, club, data));
     SCOREBOARD.record(igual && r == n, || format!("candidate_has_nearby_date({:?}) original={} rust={} {:x?} x {:x?}", friendly_date_day_year(data), r, n, mo, mr));
     r
 }
 
 /// Comparer for `add_planned_friendly`.
-pub(crate) unsafe extern "thiscall" fn compare_add_planned_friendly(this: usize, host: usize, home: usize, away: usize, data: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_add_planned_friendly(this: u32, host: u32, home: u32, away: u32, data: u32) {
     let this = Friendly(this);
     let n = this.planned_count();
     let expected = [read_usize(data), read_usize(data + 4), 0, read_usize(host), read_usize(home), read_usize(away)];
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize, usize)>(IDX_ADD_PLANNED_FRIENDLY)(this.addr(), host, home, away, data);
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32)>(IDX_ADD_PLANNED_FRIENDLY as u32)(this.addr(), host, home, away, data);
     let v = this.planned_friendlies();
     if v == 0 {
         return; // out of memory: the box has already shown
@@ -510,9 +510,9 @@ pub(crate) unsafe extern "thiscall" fn compare_add_planned_friendly(this: usize,
 }
 
 /// Comparer for `find_friendly_opponent`.
-pub(crate) unsafe extern "thiscall" fn compare_find_friendly_opponent(this: usize, club: usize, list: usize, n: u32, band: u32, excluir: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, u32, u32, usize) -> usize>(IDX_FIND_FRIENDLY_OPPONENT);
-    let reg = candidate_regions((0..(n as i32).max(0) as usize).map(|i| list + 0x16 * i));
+pub(crate) unsafe extern "thiscall" fn compare_find_friendly_opponent(this: u32, club: u32, list: u32, n: u32, band: u32, excluir: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32) -> u32>(IDX_FIND_FRIENDLY_OPPONENT as u32);
+    let reg = candidate_regions((0..(n as i32).max(0) as u32).map(|i| list + 0x16 * i));
     let (r, m, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(this, club, list, n, band, excluir),
         || crate::rng::without_counting(|| find_friendly_opponent(this, club, list, n, band, excluir)));
     SCOREBOARD.record(igual && r == m, || format!("find_friendly_opponent({:x}, {:x}, n {}, band {}) original={:x} rust={:x} {:x?} x {:x?}",
@@ -521,9 +521,9 @@ pub(crate) unsafe extern "thiscall" fn compare_find_friendly_opponent(this: usiz
 }
 
 /// Comparer for `find_tour_opponent`.
-pub(crate) unsafe extern "thiscall" fn compare_find_tour_opponent(this: usize, club: usize, ordenados: usize, n: u32, band_max: u32, nation: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, u32, u32, usize) -> usize>(IDX_FIND_TOUR_OPPONENT);
-    let reg = candidate_regions((0..(n as i32).max(0) as usize).map(|i| read_usize(ordenados + 4 * i)));
+pub(crate) unsafe extern "thiscall" fn compare_find_tour_opponent(this: u32, club: u32, ordenados: u32, n: u32, band_max: u32, nation: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32) -> u32>(IDX_FIND_TOUR_OPPONENT as u32);
+    let reg = candidate_regions((0..(n as i32).max(0) as u32).map(|i| read_usize(ordenados + 4 * i)));
     let (r, m, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(this, club, ordenados, n, band_max, nation),
         || crate::rng::without_counting(|| find_tour_opponent(this, club, ordenados, n, band_max, nation)));
     SCOREBOARD.record(igual && r == m, || format!("find_tour_opponent({:x}, {:x}, n {}, band {}, nation {:x}) original={:x} rust={:x} {:x?} x {:x?}",
@@ -532,40 +532,40 @@ pub(crate) unsafe extern "thiscall" fn compare_find_tour_opponent(this: usize, c
 }
 
 /// Comparer for `is_own_comp_record`.
-pub(crate) unsafe extern "thiscall" fn compare_is_own_comp_record(friendly: usize, competition: usize) -> u32 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_IS_OWN_COMP_RECORD)(friendly, competition);
+pub(crate) unsafe extern "thiscall" fn compare_is_own_comp_record(friendly: u32, competition: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_IS_OWN_COMP_RECORD as u32)(friendly, competition);
     let n = is_own_comp_record(friendly, competition);
     SCOREBOARD.record(r == n, || format!("is_own_comp_record({:#x}) original={} rust={}", competition, r, n));
     r
 }
 
 /// Comparer for `friendly_international_date_set`.
-pub(crate) unsafe extern "thiscall" fn compare_friendly_international_date_set(data: usize, day: u8, month: u8, duration: u8, year: u8, continent: u32, competition: u32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u8, u8, u8, u8, u32, u32)>(IDX_FRIENDLY_INTERNATIONAL_DATE_SET);
-    let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&[(data, 0x14)], || o(data, day, month, duration, year, continent, competition),
+pub(crate) unsafe extern "thiscall" fn compare_friendly_international_date_set(data: u32, day: u8, month: u8, duration: u8, year: u8, continent: u32, competition: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u8, u8, u8, u8, u32, u32)>(IDX_FRIENDLY_INTERNATIONAL_DATE_SET as u32);
+    let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&[(data as usize as u32, 0x14)], || o(data, day, month, duration, year, continent, competition),
         || friendly_international_date_set(data, day, month, duration, year, continent, competition));
     SCOREBOARD.record(igual, || format!("friendly_international_date_set {:x?} x {:x?}", mo, mr));
 }
 
 /// Comparer for `schedule_assign_opponent`.
-pub(crate) unsafe extern "thiscall" fn compare_schedule_assign_opponent(this: usize, agenda: usize, opponent: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_SCHEDULE_ASSIGN_OPPONENT);
+pub(crate) unsafe extern "thiscall" fn compare_schedule_assign_opponent(this: u32, agenda: u32, opponent: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_SCHEDULE_ASSIGN_OPPONENT as u32);
     let n = read_u8(agenda + 8) as i8;
     if n <= 0 {
         return o(this, agenda, opponent);
     }
-    let reg = [(agenda, 25 * (n as usize + 1) + 4)];
+    let reg = [(agenda, 25 * (n as u32 + 1) + 4)];
     let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(this, agenda, opponent), || schedule_assign_opponent(this, agenda, opponent));
     SCOREBOARD.record(igual, || format!("schedule_assign_opponent({:x}, {:x}) {:x?} x {:x?}", agenda, opponent, mo, mr));
 }
 
 /// Comparer for `register_comp_objects`.
-pub(crate) unsafe extern "thiscall" fn compare_register_comp_objects(friendly: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_register_comp_objects(friendly: u32) {
     let friendly = Friendly(friendly);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_REGISTER_COMP_OBJECTS);
-    let table = read_usize(G_COMP_OBJECT_TABLE) as isize;
-    let base = friendly.first_tournament_comp_id() as isize;
-    let reg = [((table + read_i32(KEY_CLUB_COMP_FRIENDLY) as isize * 4) as usize, 4), ((table + base * 4) as usize, 0x7f * 4)];
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_REGISTER_COMP_OBJECTS as u32);
+    let table = read_usize(G_COMP_OBJECT_TABLE) as i32;
+    let base = friendly.first_tournament_comp_id() as i32;
+    let reg = [((table + read_i32(KEY_CLUB_COMP_FRIENDLY) as i32 * 4) as u32, 4), ((table + base * 4) as u32, 0x7f * 4)];
     let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(friendly.addr()), || register_comp_objects(friendly.addr()));
     SCOREBOARD.record(igual, || format!("register_comp_objects {:x?} x {:x?}", mo, mr));
 }
@@ -577,9 +577,9 @@ pub(crate) unsafe extern "thiscall" fn compare_register_comp_objects(friendly: u
 /// +0x34f4.
 ///
 /// On the other days, side by side on the set day and the static dates.
-pub(crate) unsafe extern "thiscall" fn compare_update_international_friendlies(this: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_update_international_friendlies(this: u32) {
     let this = Friendly(this);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_UPDATE_INTERNATIONAL_FRIENDLIES);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_UPDATE_INTERNATIONAL_FRIENDLIES as u32);
     if read_u16(G_CURRENT_DATE) == 0 {
         return o(this.addr());
     }
@@ -596,29 +596,29 @@ pub(crate) unsafe extern "thiscall" fn compare_update_international_friendlies(t
 }
 
 /// Comparer for `find_scheduled_friendly_slot`.
-pub(crate) unsafe extern "thiscall" fn compare_find_scheduled_friendly_slot(this: usize, day: u32, year: u32, club: usize, opponent: usize) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, usize, usize) -> usize>(IDX_FIND_SCHEDULED_FRIENDLY_SLOT)(this, day, year, club, opponent);
+pub(crate) unsafe extern "thiscall" fn compare_find_scheduled_friendly_slot(this: u32, day: u32, year: u32, club: u32, opponent: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32) -> u32>(IDX_FIND_SCHEDULED_FRIENDLY_SLOT as u32)(this, day, year, club, opponent);
     let n = find_scheduled_friendly_slot(this, day, year, club, opponent);
     SCOREBOARD.record(r == n, || format!("find_scheduled_friendly_slot({}/{}, {:x}, {:x}) original={:#x} rust={:#x}", day as u16, year as u16, club, opponent, r, n));
     r
 }
 
 /// Comparer for `remove_club_from_ai_plans`.
-pub(crate) unsafe extern "thiscall" fn compare_remove_club_from_ai_plans(amistosos: usize, club: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_remove_club_from_ai_plans(amistosos: u32, club: u32) {
     let amistosos = Friendly(amistosos);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_REMOVE_CLUB_FROM_AI_PLANS);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_REMOVE_CLUB_FROM_AI_PLANS as u32);
     let mut regions = vec![];
     let array = amistosos.planned_friendlies();
     let n = amistosos.planned_count() as i32;
     if array != 0 && n > 0 {
-        regions.push((array, n as usize * 0x14));
+        regions.push((array, n as u32 * 0x14));
     }
     let list = amistosos.friendly_match_list();
     if !list.is_null() {
         // the cursor and the +0xc pointer of each friendly in the list (traversed here before; the two
         // rotinas reiniciam o cursor)
         regions.push((list.addr() + llist::CURSOR, 4));
-        list.set_cursor(((list.head() as u32)) as usize);
+        list.set_cursor(((list.head() as u32)) as u32);
         loop {
             let e = exe::llist_get_next(list);
             if e == 0 {
@@ -633,8 +633,8 @@ pub(crate) unsafe extern "thiscall" fn compare_remove_club_from_ai_plans(amistos
 }
 
 /// Comparer for `pick_tour_nation`.
-pub(crate) unsafe extern "thiscall" fn compare_pick_tour_nation(this: usize, club: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_PICK_TOUR_NATION);
+pub(crate) unsafe extern "thiscall" fn compare_pick_tour_nation(this: u32, club: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_PICK_TOUR_NATION as u32);
     let reg = crate::rng::STATE_REGIONS.to_vec();
     let (r, n, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(this, club),
         || crate::rng::without_counting(|| pick_tour_nation(this, club)));
@@ -643,9 +643,9 @@ pub(crate) unsafe extern "thiscall" fn compare_pick_tour_nation(this: usize, clu
 }
 
 /// Comparer for `friendly_international_date_resolve`.
-pub(crate) unsafe extern "thiscall" fn compare_friendly_international_date_resolve(this: usize, year: u32) -> u32 {
-    let o = original_fn::<usize>(IDX_FRIENDLY_INTERNATIONAL_DATE_RESOLVE);
-    let (r, n, igual, mo, mr) = crate::comparison::side_by_side_light(&[(this, 11)], || call_original_with_year(o, this, year),
+pub(crate) unsafe extern "thiscall" fn compare_friendly_international_date_resolve(this: u32, year: u32) -> u32 {
+    let o = original_fn::<u32>(IDX_FRIENDLY_INTERNATIONAL_DATE_RESOLVE as u32);
+    let (r, n, igual, mo, mr) = crate::comparison::side_by_side_light(&[(this as usize as u32, 11)], || call_original_with_year(o, this, year),
         || friendly_international_date_resolve(this, year));
     SCOREBOARD.record(igual /* o eax é lixo de pilha: só a memória */, || format!("friendly_international_date_resolve({:x}, {:x}) original={:x} rust={:x} {:x?} x {:x?}",
         this, year, r, n, mo, mr));

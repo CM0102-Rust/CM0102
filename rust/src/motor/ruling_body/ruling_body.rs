@@ -45,7 +45,7 @@ pub(crate) fn ban_days(code: i32, e: i8) -> Option<u16> {
 /// `ban_record::REASON` = 3, `pending_ban::PERSON_ID` the player's id (+0), +0x6f = (+0x48 of the player == 0). Returns
 /// 1; with no ban, 0 without writing anything.
 /// Original: `RulingBody::make_points_ban` (0x7e8e10, ruling_body.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn make_points_ban(this: usize, r: usize, j: usize, by_games: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn make_points_ban(this: u32, r: u32, j: u32, by_games: u32) -> u32 {
     let j = MatchRecordRow(j);
     let code = match j.yellow_cards() {
         0 => j.first_card_offence() as i32, // cpu10: the foul of the first type
@@ -69,7 +69,7 @@ pub(crate) unsafe extern "thiscall" fn make_points_ban(this: usize, r: usize, j:
     write_u8(r + 1, 0);
     write_u16(r + 2, dias);
     let mut today = [0u32; 2];
-    exe::date_operator_3d(r + 4, today.as_mut_ptr() as usize, G_CURRENT_DATE);
+    exe::date_operator_3d(r + 4, today.as_mut_ptr() as u32, G_CURRENT_DATE);
     write_u8(r + ban_record::REASON, 3);
     write_u32(r + pending_ban::PERSON_ID, read_usize(j.addr()) as u32);
     write_u8(r + pending_ban::UNUSED_6F, (read_u8(j.addr() + 0x48) == 0) as u8);
@@ -87,7 +87,7 @@ pub(crate) unsafe extern "thiscall" fn make_points_ban(this: usize, r: usize, j:
 /// (`discipline_set_slot`, type +5, −1); the entry's id becomes −1. At the end compacts the entries (`compact_entries`,
 /// in this batch).
 /// Original: `RulingBody::start_new_season` (0x7e7ed0, ruling_body.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn ruling_body_start_new_season(this: usize) {
+pub(crate) unsafe extern "thiscall" fn ruling_body_start_new_season(this: u32) {
     covered!("cpu_10 new season");
     let mut e = read_usize(this + ruling_body::ENTRIES);
     let mut i = 0i32;
@@ -98,7 +98,7 @@ pub(crate) unsafe extern "thiscall" fn ruling_body_start_new_season(this: usize)
             let free = if s == -1 {
                 true
             } else {
-                let ban = read_usize(read_usize(G_DISCIPLINE) + 4).wrapping_add((s as i32 as usize).wrapping_mul(20));
+                let ban = read_usize(read_usize(G_DISCIPLINE) + 4).wrapping_add((s as i32 as u32).wrapping_mul(20));
                 let years = if read_i32(this + ruling_body::NATION_ID) == -1 && read_i32(this + ruling_body::CONTINENT_ID) == -1 { 4 } else { 2 };
                 let year = read_u16(ban + 6) as i32;
                 if read_u16(G_CURRENT_DATE_YEAR) as i32 - year >= years {
@@ -144,7 +144,7 @@ pub(crate) unsafe extern "thiscall" fn ruling_body_start_new_season(this: usize)
 /// `ruling_body::ENTRY_CAPACITY` = n + 100 and reallocates (`exe::crt_realloc`) with (n + 100) × 14 bytes; out of
 /// memory, the box (line 0x594) and continues.
 /// Original: `RulingBody::compact_entries` (0x7e9050, ruling_body.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn compact_entries(this: usize) {
+pub(crate) unsafe extern "thiscall" fn compact_entries(this: u32) {
     let mut target = read_usize(this + ruling_body::ENTRIES);
     let mut source = target;
     let mut n = 0u32;
@@ -182,7 +182,7 @@ pub(crate) unsafe extern "thiscall" fn compact_entries(this: usize) {
 /// With a saved game (`file`), RulingBody::load(file) (`FN_RULING_BODY_LOAD`, thiscall, ret 4): 0 shows the error box
 /// (line 0x36). Returns this (the original builds the list under an SEH frame; nothing here throws).
 /// Original: `RulingBody::RulingBody` (0x7e7760, ruling_body.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn construct_ruling_body(this: usize, file: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_ruling_body(this: u32, file: u32) -> u32 {
     write_u32(this, RULING_BODY_VTABLE);
     let p = exe::crt_operator_new(0xe);
     let list = if p != 0 { exe::new_llist(p) } else { 0 };
@@ -192,7 +192,7 @@ pub(crate) unsafe extern "thiscall" fn construct_ruling_body(this: usize, file: 
     write_u32(this + ruling_body::ENTRY_CAPACITY, 0);
     write_u32(this + ruling_body::ENTRY_COUNT, 0);
     if file != 0 {
-        let load: unsafe extern "thiscall" fn(usize, usize) -> u32 = core::mem::transmute(FN_RULING_BODY_LOAD);
+        let load: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(FN_RULING_BODY_LOAD as usize);
         if load(this, file) == 0 {
             show_error_at(RULING_BODY_CPP, 0x36);
         }
@@ -201,8 +201,8 @@ pub(crate) unsafe extern "thiscall" fn construct_ruling_body(this: usize, file: 
 }
 
 /// Comparer for `construct_ruling_body`.
-pub(crate) unsafe extern "thiscall" fn compare_construct_ruling_body(this: usize, file: usize) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_CONSTRUCT_RULING_BODY)(this, file);
+pub(crate) unsafe extern "thiscall" fn compare_construct_ruling_body(this: u32, file: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_CONSTRUCT_RULING_BODY as u32)(this, file);
     let ok = file != 0 || (r == this && read_u32(this) == RULING_BODY_VTABLE && read_usize(this + RULING_BODY_LIST) != 0
         && read_u32(this + ruling_body::ENTRIES) == 0 && read_u32(this + ruling_body::ENTRY_COUNT) == 0);
     SCOREBOARD.record(ok, || format!("construct_ruling_body({:#x}): vtable {:#x} list {:#x}", this, read_u32(this), read_usize(this + RULING_BODY_LIST)));
@@ -212,12 +212,12 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_ruling_body(this: usize
 /// RulingBody's own vtable, RulingBody::load (thiscall, ret 4) and the ruling body's list (+7, a 0xe-byte LLIST).
 pub(crate) const RULING_BODY_VTABLE: u32 = 0x96f104;
 
-pub(crate) const FN_RULING_BODY_LOAD: usize = 0x7e78a0;
+pub(crate) const FN_RULING_BODY_LOAD: u32 = 0x7e78a0;
 
-pub(crate) const RULING_BODY_LIST: usize = 0x7;
+pub(crate) const RULING_BODY_LIST: u32 = 0x7;
 
 /// "E:\dev\CM3\cm3 00-01\cm3\code\ruling_body\ruling_body.cpp" (the error box).
-pub(crate) const RULING_BODY_CPP: usize = 0xa7a858;
+pub(crate) const RULING_BODY_CPP: u32 = 0xa7a858;
 
 /// Reads the discipline entry array and the pending ban list from a saved game, then the body's own extra data.
 ///
@@ -230,7 +230,7 @@ pub(crate) const RULING_BODY_CPP: usize = 0xa7a858;
 /// Last, the body's `load_extra_data` (vtable +0x18): returns 1 when it answers. A short read: the ruling_body.cpp
 /// "Error" box with the field's line (0x5f, 0x74, 0x7e, 0x8b) and 0.
 /// Original: `RulingBody::load` (0x7e78a0, ruling_body.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn ruling_body_load(this: usize, file: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn ruling_body_load(this: u32, file: u32) -> u32 {
     let stream = read_usize(file);
     if exe::zread(this + ruling_body::ENTRY_COUNT, 4, 1, stream) != 1 {
         show_error_at(RULING_BODY_CPP, 0x5f);
@@ -251,26 +251,26 @@ pub(crate) unsafe extern "thiscall" fn ruling_body_load(this: usize, file: usize
         }
     }
     // simplification: the original constructs the node's two dates (+4, +0x14) first; the read overwrites them
-    let mut node = [0u8; PENDING_BAN_NODE_SIZE as usize];
+    let mut node = [0u8; PENDING_BAN_NODE_SIZE as u32 as usize];
     let mut pending = 0i16;
-    if exe::zread(&mut pending as *mut i16 as usize, 2, 1, stream) != 1 {
+    if exe::zread(&mut pending as *mut i16 as u32, 2, 1, stream) != 1 {
         show_error_at(RULING_BODY_CPP, 0x7e);
         return 0;
     }
     let mut i = 0i16;
     while i < pending {
-        if exe::zread(node.as_mut_ptr() as usize, PENDING_BAN_NODE_SIZE, 1, stream) != 1 {
+        if exe::zread(node.as_mut_ptr() as u32, PENDING_BAN_NODE_SIZE, 1, stream) != 1 {
             show_error_at(RULING_BODY_CPP, 0x8b);
             return 0;
         }
         covered!("sx19b_3 pending ban loaded");
-        let f = Fixture(node.as_mut_ptr() as usize + PENDING_BAN_FIXTURE);
+        let f = Fixture(node.as_mut_ptr() as u32 + PENDING_BAN_FIXTURE);
         // the club competition records are 0x6b bytes
-        f.set_competition(Competition(read_usize(G_CLUB_COMP_TABLE).wrapping_add((f.comp_id() as usize).wrapping_mul(0x6b))));
+        f.set_competition(Competition(read_usize(G_CLUB_COMP_TABLE).wrapping_add((f.comp_id() as u32).wrapping_mul(0x6b))));
         f.set_stadium(read_usize(G_STADIUM_TABLE).wrapping_add(f.stadium_id().wrapping_mul(stadium::SIZE)));
         f.set_home_club(Club(read_usize(G_CLUB_TABLE).wrapping_add(f.home_club_id().wrapping_mul(club::SIZE)))); // sx19b_3: the home club relinked
         f.set_away_club(Club(read_usize(G_CLUB_TABLE).wrapping_add(f.away_club_id().wrapping_mul(club::SIZE))));
-        exe::llist_add_tail(read_usize(this + RULING_BODY_LIST), node.as_ptr() as usize, PENDING_BAN_NODE_SIZE);
+        exe::llist_add_tail(read_usize(this + RULING_BODY_LIST), node.as_ptr() as u32, PENDING_BAN_NODE_SIZE);
         i += 1;
     }
     (ruling_body_extra_data(this, 0x18, file) != 0) as u32
@@ -278,8 +278,8 @@ pub(crate) unsafe extern "thiscall" fn ruling_body_load(this: usize, file: usize
 
 /// Comparer for `ruling_body_load`: it reads the save stream, so only the original runs; checked afterwards: the
 /// capacity equals the count when there are entries.
-pub(crate) unsafe extern "thiscall" fn compare_ruling_body_load(this: usize, file: usize) -> u32 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_RULING_BODY_LOAD)(this, file);
+pub(crate) unsafe extern "thiscall" fn compare_ruling_body_load(this: u32, file: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_RULING_BODY_LOAD as u32)(this, file);
     let (n, c) = (read_u32(this + ruling_body::ENTRY_COUNT), read_u32(this + ruling_body::ENTRY_CAPACITY));
     SCOREBOARD.record(r == 0 || n == 0 || n == c, || format!("ruling_body_load({:#x}): {} entries, capacity {}", this, n, c));
     r
@@ -294,7 +294,7 @@ pub(crate) unsafe extern "thiscall" fn compare_ruling_body_load(this: usize, fil
 /// ruling_body.cpp "Error" box with the field's line (0xae, 0xb8, 0xc7, 0xd5) and nothing more (the caller ignores
 /// the answer; the copy returns 0).
 /// Original: `RulingBody::save` (0x7e7b80, ruling_body.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn ruling_body_save(this: usize, file: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn ruling_body_save(this: u32, file: u32) -> u32 {
     let stream = read_usize(file);
     if exe::zwrite(this + ruling_body::ENTRY_COUNT, 4, 1, stream) != 1 {
         show_error_at(RULING_BODY_CPP, 0xae);
@@ -307,7 +307,7 @@ pub(crate) unsafe extern "thiscall" fn ruling_body_save(this: usize, file: usize
     }
     let list = Llist(read_usize(this + RULING_BODY_LIST));
     let pending: u32 = if list.is_null() { 0 } else { list.count() as u16 as u32 }; // sx19b_3: the pending ban count
-    if exe::zwrite(&pending as *const u32 as usize, 2, 1, stream) != 1 {
+    if exe::zwrite(&pending as *const u32 as u32, 2, 1, stream) != 1 {
         show_error_at(RULING_BODY_CPP, 0xc7);
         return 0;
     }
@@ -327,21 +327,21 @@ pub(crate) unsafe extern "thiscall" fn ruling_body_save(this: usize, file: usize
 }
 
 /// Comparer for `ruling_body_save`: it writes the save stream, so only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_ruling_body_save(this: usize, file: usize) -> u32 {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_RULING_BODY_SAVE)(this, file)
+pub(crate) unsafe extern "thiscall" fn compare_ruling_body_save(this: u32, file: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_RULING_BODY_SAVE as u32)(this, file)
 }
 
 /// The ruling body's virtual slot `slot` (thiscall(body, save item), ret 4): +0x18 `load_extra_data`, +0x1c
 /// `save_extra_data`.
-pub(crate) unsafe fn ruling_body_extra_data(this: usize, slot: usize, file: usize) -> u32 {
-    let f: unsafe extern "thiscall" fn(usize, usize) -> u32 = core::mem::transmute(read_usize(read_usize(this) + slot));
+pub(crate) unsafe fn ruling_body_extra_data(this: u32, slot: u32, file: u32) -> u32 {
+    let f: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this) + slot)) as usize);
     f(this, file)
 }
 
 /// The pending ban node of a ruling body's list (0x70 bytes): its fixture copy at +0x20.
 pub(crate) const PENDING_BAN_NODE_SIZE: u32 = 0x70;
 
-pub(crate) const PENDING_BAN_FIXTURE: usize = 0x20;
+pub(crate) const PENDING_BAN_FIXTURE: u32 = 0x20;
 
 /// Returns the player's disciplinary entry in this ruling body, adding one when he has none and `create` is set.
 ///
@@ -352,7 +352,7 @@ pub(crate) const PENDING_BAN_FIXTURE: usize = 0x20;
 /// player's id and no ban (−1), and its index goes into the player's record (`Discipline::set_slot`). An index outside
 /// the array clears the record's slot (−1) and gives 0; otherwise the entry's address.
 /// Original: `RulingBody::find_or_add_discipline_entry` (0x7e82e0, ruling_body.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn find_or_add_discipline_entry(this: usize, id: u32, create: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn find_or_add_discipline_entry(this: u32, id: u32, create: u32) -> u32 {
     let d = read_usize(G_DISCIPLINE);
     let (slot, rule) = (read_u8(this + ruling_body::RECORD_SLOT) as i8, read_u8(this + ruling_body::RULE_SET_INDEX));
     let mut k = ruling_body_entry_index(this, id);
@@ -386,7 +386,7 @@ pub(crate) unsafe extern "thiscall" fn find_or_add_discipline_entry(this: usize,
             }
         }
         let e = ruling_body_entry_at(this, count);
-        core::ptr::write_bytes(e as *mut u8, 0, RULING_BODY_ENTRY_SIZE);
+        core::ptr::write_bytes(e as *mut u8, 0, RULING_BODY_ENTRY_SIZE as usize);
         write_i16(e + ruling_body_entry::BAN_INDEX, -1);
         write_u32(e + ruling_body_entry::PERSON_ID, id); // sx19_17: the new entry's player
         k = count;
@@ -404,7 +404,7 @@ pub(crate) unsafe extern "thiscall" fn find_or_add_discipline_entry(this: usize,
 /// to a ban, what is left of the old one goes onto the new one (its days when positive, otherwise its matches when
 /// positive) and the old one is released (`Discipline::release_ban`).
 /// Original: `RulingBody::attach_ban` (0x7e8510, ruling_body.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn attach_ban(this: usize, id: u32, ban: i16) {
+pub(crate) unsafe extern "thiscall" fn attach_ban(this: u32, id: u32, ban: i16) {
     let e = exe::rulingbody_find_or_add_discipline_entry(this, id, 1);
     if e == 0 {
         return;
@@ -414,7 +414,7 @@ pub(crate) unsafe extern "thiscall" fn attach_ban(this: usize, id: u32, ban: i16
         covered!("sx19_17 ban merged");
         let d = read_usize(G_DISCIPLINE);
         let bans = read_usize(d + discipline_fields::BANS);
-        let (o, n) = (bans.wrapping_add((old as isize * 20) as usize), bans.wrapping_add((ban as isize * 20) as usize));
+        let (o, n) = (bans.wrapping_add((old as i32 * 20) as u32), bans.wrapping_add((ban as i32 * 20) as u32));
         let days = read_i16(o + ban_record::DAYS);
         if days > 0 {
             write_i16(n + ban_record::DAYS, read_i16(n + ban_record::DAYS).wrapping_add(days));
@@ -428,7 +428,7 @@ pub(crate) unsafe extern "thiscall" fn attach_ban(this: usize, id: u32, ban: i16
 
 /// Unlinks the player's ban from his entry (−1), when he has an entry; called when the ban is released.
 /// Original: `RulingBody::detach_ban` (0x7e8590, ruling_body.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn detach_ban(this: usize, id: u32) {
+pub(crate) unsafe extern "thiscall" fn detach_ban(this: u32, id: u32) {
     let e = exe::rulingbody_find_or_add_discipline_entry(this, id, 0);
     if e != 0 {
         covered!("sx19_17 ban detached");
@@ -439,8 +439,8 @@ pub(crate) unsafe extern "thiscall" fn detach_ban(this: usize, id: u32) {
 /// Comparer of `find_or_add_discipline_entry`. A lookup (no `create`, or the player has an index) runs both and
 /// compares the addresses. Adding cannot happen twice: only the original runs, and the new entry is checked (the
 /// player's id, no ban, zero counts, one more entry).
-pub(crate) unsafe extern "thiscall" fn compare_find_or_add_discipline_entry(this: usize, id: u32, create: u32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32) -> usize>(IDX_FIND_OR_ADD_DISCIPLINE_ENTRY);
+pub(crate) unsafe extern "thiscall" fn compare_find_or_add_discipline_entry(this: u32, id: u32, create: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_FIND_OR_ADD_DISCIPLINE_ENTRY as u32);
     if create == 0 || ruling_body_entry_index(this, id) != -1 {
         let r = o(this, id, create);
         let n = find_or_add_discipline_entry(this, id, create);
@@ -459,14 +459,14 @@ pub(crate) unsafe extern "thiscall" fn compare_find_or_add_discipline_entry(this
 
 /// Comparer of `attach_ban`: the old ban is released only once, so only the original runs; checked afterwards: the
 /// entry points to the new ban and the new ban carries the old one's days or matches.
-pub(crate) unsafe extern "thiscall" fn compare_attach_ban(this: usize, id: u32, ban: i16) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, i16)>(IDX_ATTACH_BAN);
+pub(crate) unsafe extern "thiscall" fn compare_attach_ban(this: u32, id: u32, ban: i16) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, i16)>(IDX_ATTACH_BAN as u32);
     let e = exe::rulingbody_find_or_add_discipline_entry(this, id, 1);
     if e == 0 {
         return o(this, id, ban);
     }
     let bans = read_usize(read_usize(G_DISCIPLINE) + discipline_fields::BANS);
-    let at = |k: i16| bans.wrapping_add((k as isize * 20) as usize);
+    let at = |k: i16| bans.wrapping_add((k as i32 * 20) as u32);
     let old = read_i16(e + ruling_body_entry::BAN_INDEX);
     let n = at(ban);
     let (mut days, mut matches) = (read_i16(n + ban_record::DAYS), read_u8(n + ban_record::MATCHES));
@@ -487,8 +487,8 @@ pub(crate) unsafe extern "thiscall" fn compare_attach_ban(this: usize, id: u32, 
 }
 
 /// Comparer of `detach_ban`: only the original runs; afterwards the player's entry, when there is one, has no ban.
-pub(crate) unsafe extern "thiscall" fn compare_detach_ban(this: usize, id: u32) {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32)>(IDX_DETACH_BAN)(this, id);
+pub(crate) unsafe extern "thiscall" fn compare_detach_ban(this: u32, id: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_DETACH_BAN as u32)(this, id);
     let e = exe::rulingbody_find_or_add_discipline_entry(this, id, 0);
     SCOREBOARD.record(e == 0 || read_i16(e + ruling_body_entry::BAN_INDEX) == -1, || format!("detach_ban(player {}): entry {:#x} ban {}", id, e,
         if e != 0 { read_i16(e + ruling_body_entry::BAN_INDEX) } else { 0 }));
@@ -504,7 +504,7 @@ pub(crate) unsafe extern "thiscall" fn compare_detach_ban(this: usize, id: u32) 
 /// to the match are fewer than the ban's; a ban by matches covers when the matches served plus `extra` are at most its
 /// matches.
 /// Original: `RulingBody::is_player_banned` (0x7e85b0, ruling_body.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn is_player_banned(this: usize, person: usize, flagged_only: u32, extra: i16, fixture: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn is_player_banned(this: u32, person: u32, flagged_only: u32, extra: i16, fixture: u32) -> u32 {
     let d = read_usize(G_DISCIPLINE);
     let id = read_u32(person);
     let k = ruling_body_entry_index(this, id);
@@ -520,7 +520,7 @@ pub(crate) unsafe extern "thiscall" fn is_player_banned(this: usize, person: usi
     if b == -1 {
         return 0;
     }
-    let ban = read_usize(d + discipline_fields::BANS).wrapping_add((b as isize * 20) as usize);
+    let ban = read_usize(d + discipline_fields::BANS).wrapping_add((b as i32 * 20) as u32);
     if flagged_only != 0 && read_u8(ban + ban_record::FLAGS) & 2 == 0 {
         return 0;
     }
@@ -534,8 +534,8 @@ pub(crate) unsafe extern "thiscall" fn is_player_banned(this: usize, person: usi
         }
         covered!("sx19_18 ban by days");
         let mut md = [0u8; 8];
-        exe::new_date(md.as_mut_ptr() as usize, Fixture(fixture).day() as u32, Fixture(fixture).year() as u32);
-        let days = exe::date_days_since(md.as_ptr() as usize, read_u32(ban + ban_record::START_DATE), read_u32(ban + ban_record::START_DATE + 4));
+        exe::new_date(md.as_mut_ptr() as u32, Fixture(fixture).day() as u32, Fixture(fixture).year() as u32);
+        let days = exe::date_days_since(md.as_ptr() as u32, read_u32(ban + ban_record::START_DATE), read_u32(ban + ban_record::START_DATE + 4));
         return (days < read_i16(ban + ban_record::DAYS) as i32) as u32;
     }
     covered!("sx19_18 ban by matches");
@@ -545,12 +545,12 @@ pub(crate) unsafe extern "thiscall" fn is_player_banned(this: usize, person: usi
 /// Clears the bookings of every player of the club in this body (all players with a null club); entries without a
 /// player (−1) are skipped.
 /// Original: `RulingBody::reset_bookings_for_club` (0x7e9180, ruling_body.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn reset_bookings_for_club(this: usize, club: usize) {
+pub(crate) unsafe extern "thiscall" fn reset_bookings_for_club(this: u32, club: u32) {
     let mut k = 0;
     while k < read_i32(this + ruling_body::ENTRY_COUNT) {
         let e = ruling_body_entry_at(this, k);
         let id = read_i32(e + ruling_body_entry::PERSON_ID);
-        if id != -1 && (club == 0 || read_usize(staff_at(id as isize).addr() + staff::CLUB_JOB) == club) {
+        if id != -1 && (club == 0 || read_usize(staff_at(id as i32).addr() + staff::CLUB_JOB) == club) {
             covered!("sx19_18 bookings cleared");
             write_u8(e + ruling_body_entry::YELLOW_CARDS, 0); // sx19_18: the club's bookings cleared
         }
@@ -560,7 +560,7 @@ pub(crate) unsafe extern "thiscall" fn reset_bookings_for_club(this: usize, club
 
 /// Removes every pending ban of the player from this body's list (`LLIST::remove` on the nodes whose person is his).
 /// Original: `RulingBody::remove_pending_bans` (0x7e91d0, ruling_body.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn remove_pending_bans(this: usize, id: u32) {
+pub(crate) unsafe extern "thiscall" fn remove_pending_bans(this: u32, id: u32) {
     let list = Llist(read_usize(this + RULING_BODY_LIST));
     if list.is_null() {
         return;
@@ -578,8 +578,8 @@ pub(crate) unsafe extern "thiscall" fn remove_pending_bans(this: usize, id: u32)
 
 /// Comparer of `is_player_banned`: the original runs first (it moves the player's bans on); the copy then asks the same
 /// question (moving them on again changes nothing) and the answers are compared.
-pub(crate) unsafe extern "thiscall" fn compare_is_player_banned(this: usize, person: usize, flagged_only: u32, extra: i16, fixture: usize) -> u32 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, i16, usize) -> u32>(IDX_IS_PLAYER_BANNED)(this, person, flagged_only, extra, fixture);
+pub(crate) unsafe extern "thiscall" fn compare_is_player_banned(this: u32, person: u32, flagged_only: u32, extra: i16, fixture: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, i16, u32) -> u32>(IDX_IS_PLAYER_BANNED as u32)(this, person, flagged_only, extra, fixture);
     let n = is_player_banned(this, person, flagged_only, extra, fixture);
     SCOREBOARD.record(r == n, || format!("is_player_banned(player {}, {}, {}, fixture {:#x}): original {} rust {}", read_u32(person), flagged_only, extra, fixture, r, n));
     r
@@ -587,25 +587,25 @@ pub(crate) unsafe extern "thiscall" fn compare_is_player_banned(this: usize, per
 
 /// Comparer of `reset_bookings_for_club`: the copy clears a copy of the entries, the original runs, the bytes are
 /// compared.
-pub(crate) unsafe extern "thiscall" fn compare_reset_bookings_for_club(this: usize, club: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_reset_bookings_for_club(this: u32, club: u32) {
     let entries = read_usize(this + ruling_body::ENTRIES);
-    let n = read_i32(this + ruling_body::ENTRY_COUNT).max(0) as usize;
-    let mut copy = core::slice::from_raw_parts(entries as *const u8, n * RULING_BODY_ENTRY_SIZE).to_vec();
+    let n = read_i32(this + ruling_body::ENTRY_COUNT).max(0) as u32;
+    let mut copy = core::slice::from_raw_parts(entries as *const u8, (n * RULING_BODY_ENTRY_SIZE) as usize).to_vec();
     for k in 0..n {
-        let e = copy.as_mut_ptr() as usize + k * RULING_BODY_ENTRY_SIZE;
+        let e = copy.as_mut_ptr() as u32 + k * RULING_BODY_ENTRY_SIZE;
         let id = read_i32(e + ruling_body_entry::PERSON_ID);
-        if id != -1 && (club == 0 || read_usize(staff_at(id as isize).addr() + staff::CLUB_JOB) == club) {
+        if id != -1 && (club == 0 || read_usize(staff_at(id as i32).addr() + staff::CLUB_JOB) == club) {
             write_u8(e + ruling_body_entry::YELLOW_CARDS, 0);
         }
     }
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_RESET_BOOKINGS_FOR_CLUB)(this, club);
-    let got = core::slice::from_raw_parts(entries as *const u8, n * RULING_BODY_ENTRY_SIZE);
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_RESET_BOOKINGS_FOR_CLUB as u32)(this, club);
+    let got = core::slice::from_raw_parts(entries as *const u8, (n * RULING_BODY_ENTRY_SIZE) as usize);
     SCOREBOARD.record(got == &copy[..], || format!("reset_bookings_for_club({:#x}, club {:#x}): {} entries differ", this, club, n));
 }
 
 /// Comparer of `remove_pending_bans`: only the original runs; afterwards no node of the body's list is the player's.
-pub(crate) unsafe extern "thiscall" fn compare_remove_pending_bans(this: usize, id: u32) {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32)>(IDX_REMOVE_PENDING_BANS)(this, id);
+pub(crate) unsafe extern "thiscall" fn compare_remove_pending_bans(this: u32, id: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_REMOVE_PENDING_BANS as u32)(this, id);
     let list = Llist(read_usize(this + RULING_BODY_LIST));
     if list.is_null() {
         return;
@@ -632,7 +632,7 @@ pub(crate) unsafe extern "thiscall" fn compare_remove_pending_bans(this: usize, 
 /// with flag bit 2, and the node gets flag bit 0. The ban news is posted (the player, the node and the node's fixture at
 /// +0x20) and the node removed; each removal restarts the walk from the head.
 /// Original: `RulingBody::daily_update` (0x7e7d50, ruling_body.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn ruling_body_daily_update(this: usize, date: usize) {
+pub(crate) unsafe extern "thiscall" fn ruling_body_daily_update(this: u32, date: u32) {
     let list = Llist(read_usize(this + RULING_BODY_LIST));
     if list.is_null() {
         return;
@@ -658,7 +658,7 @@ pub(crate) unsafe extern "thiscall" fn ruling_body_daily_update(this: usize, dat
             } else {
                 covered!("sx19_19 pending ban merged");
                 write_u8(node + ban_record::FLAGS, read_u8(node + ban_record::FLAGS) | 1);
-                let ban = read_usize(d + discipline_fields::BANS).wrapping_add((b as isize * 20) as usize);
+                let ban = read_usize(d + discipline_fields::BANS).wrapping_add((b as i32 * 20) as u32);
                 let matches = read_u8(node + ban_record::MATCHES);
                 if matches != 0xff {
                     let old = read_u8(ban + ban_record::MATCHES);
@@ -669,8 +669,8 @@ pub(crate) unsafe extern "thiscall" fn ruling_body_daily_update(this: usize, dat
                 }
                 write_u8(ban + ban_record::FLAGS, read_u8(ban + ban_record::FLAGS) | 4);
             }
-            let post: unsafe extern "thiscall" fn(usize, usize, usize, usize) = core::mem::transmute(FN_POST_BAN_NEWS);
-            post(d, staff_at(id as isize).addr(), node, node + pending_ban::FIXTURE);
+            let post: unsafe extern "thiscall" fn(u32, u32, u32, u32) = core::mem::transmute(FN_POST_BAN_NEWS as usize);
+            post(d, staff_at(id as i32).addr(), node, node + pending_ban::FIXTURE);
         }
         exe::llist_remove(list, node);
         list.set_cursor(list.head());
@@ -680,7 +680,7 @@ pub(crate) unsafe extern "thiscall" fn ruling_body_daily_update(this: usize, dat
 
 /// Comparer of the day: the bans and their news cannot be handed out twice, so only the original runs; checked
 /// afterwards: the nodes due that day (the leading ones not after the date) left the list and the others stayed.
-pub(crate) unsafe extern "thiscall" fn compare_ruling_body_daily_update(this: usize, date: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_ruling_body_daily_update(this: u32, date: u32) {
     let list = Llist(read_usize(this + RULING_BODY_LIST));
     let (mut due, mut total) = (0u16, 0u16);
     if !list.is_null() {
@@ -692,24 +692,24 @@ pub(crate) unsafe extern "thiscall" fn compare_ruling_body_daily_update(this: us
             node = exe::llist_get_next(list);
         }
     }
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_RULING_BODY_DAILY_UPDATE)(this, date);
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_RULING_BODY_DAILY_UPDATE as u32)(this, date);
     let left = if list.is_null() { 0 } else { list.count() as u16 };
     SCOREBOARD.record(left == total - due, || format!("ruling_body_daily_update({:#x}): {} nodes left of {} ({} due)", this, left, total, due));
 }
 
 /// The address of entry `k` of the body's entries.
-pub(crate) unsafe fn ruling_body_entry_at(this: usize, k: i32) -> usize {
-    read_usize(this + ruling_body::ENTRIES).wrapping_add((k as usize).wrapping_mul(RULING_BODY_ENTRY_SIZE))
+pub(crate) unsafe fn ruling_body_entry_at(this: u32, k: i32) -> u32 {
+    read_usize(this + ruling_body::ENTRIES).wrapping_add((k as u32).wrapping_mul(RULING_BODY_ENTRY_SIZE))
 }
 
 /// The player's index in the body's entries, from his discipline record (`table_penalty` on the body's record slot and
 /// rule set); −1 when he has none.
-pub(crate) unsafe fn ruling_body_entry_index(this: usize, id: u32) -> i32 {
+pub(crate) unsafe fn ruling_body_entry_index(this: u32, id: u32) -> i32 {
     table_penalty(read_usize(G_DISCIPLINE), id as i32, read_u8(this + ruling_body::RECORD_SLOT) as i8, read_u8(this + ruling_body::RULE_SET_INDEX) as i8)
 }
 
 /// Whether date `a` (day i16 +0, year u16 +2) comes before date `b`: the year unsigned, then the day signed.
-pub(crate) unsafe fn ban_date_before(a: usize, b: usize) -> bool {
+pub(crate) unsafe fn ban_date_before(a: u32, b: u32) -> bool {
     let (ya, yb) = (read_u16(a + 2), read_u16(b + 2));
     ya < yb || (ya == yb && read_i16(a) < read_i16(b))
 }
@@ -719,13 +719,13 @@ pub(crate) unsafe fn ban_date_before(a: usize, b: usize) -> bool {
 /// to the match (`FIXTURE_MANAGER::find_fixtures` into a local list, any competition and kind, the side filter = the mark
 /// is set); the unplayed ones (home goals 0xff) of a competition under the same discipline rule set as the fixture's are
 /// counted. Covered when the ban's matches are at least that count; a ban starting after the match covers nothing.
-pub(crate) unsafe fn ban_covers_later_match(ban: usize, person: Staff, fixture: Fixture) -> bool {
+pub(crate) unsafe fn ban_covers_later_match(ban: u32, person: Staff, fixture: Fixture) -> bool {
     let mut l = [0u8; 14];
-    let list = Llist(l.as_mut_ptr() as usize);
+    let list = Llist(l.as_mut_ptr() as u32);
     exe::new_llist(list);
     let mut md = [0u8; 8];
-    exe::new_date(md.as_mut_ptr() as usize, fixture.day() as u32, fixture.year() as u32);
-    let m = md.as_ptr() as usize;
+    exe::new_date(md.as_mut_ptr() as u32, fixture.day() as u32, fixture.year() as u32);
+    let m = md.as_ptr() as u32;
     if ban_date_before(m, ban + ban_record::START_DATE) {
         exe::drop_llist(list);
         return false;
@@ -739,7 +739,7 @@ pub(crate) unsafe fn ban_covers_later_match(ban: usize, person: Staff, fixture: 
     exe::fixture_manager_find_fixtures(read_usize(G_FIXTURE_MANAGER), read_u16(ban + ban_record::START_DATE) as u32,
         read_u16(ban + ban_record::START_DATE + 2) as u32, read_u16(m) as u32, read_u16(m + 2) as u32, read_u32(club), list, u32::MAX,
         (-2i32) as u32, (mark != 0) as u32);
-    let rule_of = |comp: i32| League(read_usize(read_usize(G_COMP_OBJECT_TABLE).wrapping_add((comp as usize).wrapping_mul(4)))).discipline_rule();
+    let rule_of = |comp: i32| League(read_usize(read_usize(G_COMP_OBJECT_TABLE).wrapping_add((comp as u32).wrapping_mul(4)))).discipline_rule();
     list.set_cursor(list.head());
     let mut count = 0i16;
     let mut f = exe::llist_get_next(list);
@@ -759,13 +759,13 @@ pub(crate) unsafe fn ban_covers_later_match(ban: usize, person: Staff, fixture: 
 
 /// Whether a pending ban's start (node +0x14: day i16, year u16) is after `date`: the list is in date order, so the
 /// day's work stops at the first such node.
-pub(crate) unsafe fn pending_ban_after(node: usize, date: usize) -> bool {
+pub(crate) unsafe fn pending_ban_after(node: u32, date: u32) -> bool {
     let (yn, yd) = (read_u16(node + pending_ban::EFFECTIVE_DATE + 2), read_u16(date + 2));
     yd < yn || (yd == yn && read_i16(date) < read_i16(node + pending_ban::EFFECTIVE_DATE))
 }
 
 /// The size of a ruling body's disciplinary entry (`ruling_body_entry`).
-pub(crate) const RULING_BODY_ENTRY_SIZE: usize = 0xe;
+pub(crate) const RULING_BODY_ENTRY_SIZE: u32 = 0xe;
 
 /// Counts a served match on each squad player's bans, then passes each player's match record to the body's card rules.
 ///
@@ -782,7 +782,7 @@ pub(crate) const RULING_BODY_ENTRY_SIZE: usize = 0xe;
 /// (`red_card` ≠ 0 with fewer than 2 bookings) whose offence code (`first_card_offence` or `second_card_offence`) is 10
 /// or more, and only in the reserve competition, goes to the body's card rules (vtable +8, `process_match_cards`).
 /// Original: `RulingBody::process_match` (0x7e7ff0, ruling_body.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn ruling_body_process_match(this: usize, fixture: usize, record: usize, home: u32, away: u32, serve: u32) {
+pub(crate) unsafe extern "thiscall" fn ruling_body_process_match(this: u32, fixture: u32, record: u32, home: u32, away: u32, serve: u32) {
     let f = Fixture(fixture);
     let reserve = read_u32(KEY_CLUB_COMP_RESERVE);
     let friendly = exe::friendly_is_friendly_competition(read_usize(G_FRIENDLY), f.competition()) != 0 || f.comp_id() as u32 == reserve;
@@ -793,17 +793,17 @@ pub(crate) unsafe extern "thiscall" fn ruling_body_process_match(this: usize, fi
     if away != 0 && serve != 0 {
         ruling_body_serve_squad(this, f.away_club(), f.away_side_mark() as u8);
     }
-    let assault: unsafe extern "thiscall" fn(usize, usize, usize, usize) -> u32 = core::mem::transmute(FN_DISCIPLINE_HANDLE_REFEREE_ASSAULT);
-    for side in 0..2usize {
+    let assault: unsafe extern "thiscall" fn(u32, u32, u32, u32) -> u32 = core::mem::transmute(FN_DISCIPLINE_HANDLE_REFEREE_ASSAULT as usize);
+    for side in 0..2u32 {
         if (side == 0 && home == 0) || (side == 1 && away == 0) {
             continue;
         }
-        for k in 0..20usize {
+        for k in 0..20u32 {
             let row = MatchRecordRow(record + side * 0x625 + match_record::ROW_STAFF_ID + k * 0x49);
             if row.staff_id() == -1 || row.player_id() == u32::MAX || (k > 10 && row.minute_on() as u8 == 0xff) {
                 continue;
             }
-            let person = staff_at(row.staff_id() as isize);
+            let person = staff_at(row.staff_id() as i32);
             if !person.is_null() && read_i32(person.addr()) >= read_i32(G_STAFF_COUNT) {
                 continue;
             }
@@ -828,15 +828,15 @@ pub(crate) unsafe extern "thiscall" fn ruling_body_process_match(this: usize, fi
 
 /// Comparer for `ruling_body_process_match`: the served matches, the assault bans, the card bans and their news
 /// cannot be handed out twice, so only the original runs (the career and the mutations prove the copy).
-pub(crate) unsafe extern "thiscall" fn compare_ruling_body_process_match(this: usize, fixture: usize, record: usize, home: u32, away: u32, serve: u32) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, u32, u32, u32)>(IDX_RULING_BODY_PROCESS_MATCH)(this, fixture, record, home, away, serve);
+pub(crate) unsafe extern "thiscall" fn compare_ruling_body_process_match(this: u32, fixture: u32, record: u32, home: u32, away: u32, serve: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32)>(IDX_RULING_BODY_PROCESS_MATCH as u32)(this, fixture, record, home, away, serve);
 }
 
 /// Destroys a ruling body: its vtable back to `RULING_BODY_VTABLE`, its pending ban list (`RULING_BODY_LIST`)
 /// destroyed (`LLIST::~LLIST`) and deleted, and its entry array (`ruling_body::ENTRIES`) freed. The fields keep their
 /// values.
 /// Original: `RulingBody::~RulingBody` (0x7e7860, ruling_body.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn ruling_body_destructor(this: usize) {
+pub(crate) unsafe extern "thiscall" fn ruling_body_destructor(this: u32) {
     write_u32(this, RULING_BODY_VTABLE);
     let list = read_usize(this + RULING_BODY_LIST);
     if list != 0 {
@@ -850,26 +850,26 @@ pub(crate) unsafe extern "thiscall" fn ruling_body_destructor(this: usize) {
 }
 
 /// Comparer for `ruling_body_destructor`: it frees memory, so only the original runs; checked afterwards: the vtable.
-pub(crate) unsafe extern "thiscall" fn compare_ruling_body_destructor(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_RULING_BODY_DESTRUCTOR)(this);
+pub(crate) unsafe extern "thiscall" fn compare_ruling_body_destructor(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_RULING_BODY_DESTRUCTOR as u32)(this);
     SCOREBOARD.record(read_u32(this) == RULING_BODY_VTABLE, || format!("ruling_body_destructor({:#x}): vtable {:#x}", this, read_u32(this)));
 }
 
 /// `RulingBody::process_match_cards` (vtable +8 of every ruling body; thiscall(body, match record row, fixture), ret 8).
-pub(crate) unsafe fn ruling_body_process_match_cards(this: usize, row: usize, fixture: usize) {
-    let f: unsafe extern "thiscall" fn(usize, usize, usize) = core::mem::transmute(read_usize(read_usize(this) + 8));
+pub(crate) unsafe fn ruling_body_process_match_cards(this: u32, row: u32, fixture: u32) {
+    let f: unsafe extern "thiscall" fn(u32, u32, u32) = core::mem::transmute((read_usize(read_usize(this) + 8)) as usize);
     f(this, row, fixture);
 }
 
 /// Whether the person is on a contract of type 5 (`contract_type() & 0x3f`), whose matches the ruling body skips.
-pub(crate) unsafe fn on_contract_type_5(person: usize) -> bool {
+pub(crate) unsafe fn on_contract_type_5(person: u32) -> bool {
     let c = Contract(exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), person));
     !c.is_null() && c.contract_type() & 0x3f == 5
 }
 
 /// One served match on the bans of each of the club's 50 squad players under this body's rule set, or, for a national
 /// side that is not a club side and has the fixture's side mark set, the national team bans served at once.
-pub(crate) unsafe fn ruling_body_serve_squad(this: usize, club: Club, side_mark: u8) {
+pub(crate) unsafe fn ruling_body_serve_squad(this: u32, club: Club, side_mark: u8) {
     let d = read_usize(G_DISCIPLINE);
     if exe::database_is_national_team(club) != 0 && exe::club_is_national_team(club) == 0 && side_mark != 0 {
         covered!("sx19b_1 national side served");
@@ -886,36 +886,36 @@ pub(crate) unsafe fn ruling_body_serve_squad(this: usize, club: Club, side_mark:
 }
 
 /// `Discipline::handle_referee_assault` (0x55e300, discipline.cpp; thiscall(discipline, row, fixture, body), ret 0xc).
-pub(crate) const FN_DISCIPLINE_HANDLE_REFEREE_ASSAULT: usize = 0x55e300;
+pub(crate) const FN_DISCIPLINE_HANDLE_REFEREE_ASSAULT: u32 = 0x55e300;
 
 /// Asks this body's own rule (vtable slot 0x14, `is_one_booking_from_ban`) whether one more booking bans the player,
 /// on his entry (found, not added); without an entry, no.
 /// Original: `RulingBody::check_one_booking_from_ban` (0x7e8d60, ruling_body.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn check_one_booking_from_ban(this: usize, id: u32, matches: usize, days: usize, competition: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn check_one_booking_from_ban(this: u32, id: u32, matches: u32, days: u32, competition: u32) -> u32 {
     let e = exe::rulingbody_find_or_add_discipline_entry(this, id, 0);
     if e == 0 {
         return 0;
     }
-    let question: unsafe extern "thiscall" fn(usize, usize, usize, usize, u32) -> u32 = core::mem::transmute(read_usize(read_usize(this) + 0x14)); // slot 0x14
+    let question: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this) + 0x14)) as usize); // slot 0x14
     question(this, e, matches, days, competition)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_check_one_booking_from_ban(this: usize, id: u32, matches: usize, days: usize, competition: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize, usize, u32) -> u32>(IDX_CHECK_ONE_BOOKING_FROM_BAN);
+pub(crate) unsafe extern "thiscall" fn compare_check_one_booking_from_ban(this: u32, id: u32, matches: u32, days: u32, competition: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32) -> u32>(IDX_CHECK_ONE_BOOKING_FROM_BAN as u32);
     compare_one_booking(matches, days, || o(this, id, matches, days, competition), |m, d| check_one_booking_from_ban(this, id, m, d, competition), "check_one_booking_from_ban")
 }
 
 /// The base's name: every ruling body supplies its own, so the base only shows the version error box of
 /// ruling_body.cpp line 0x4a6, whatever the buffer, and writes nothing.
 /// Original: `RulingBody::get_name` (0x7e8da0, ruling_body.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn ruling_body_get_name(_this: usize, _out: usize, _len: i32, _form: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn ruling_body_get_name(_this: u32, _out: u32, _len: i32, _form: u32) -> u32 {
     show_error_at(RULING_BODY_CPP, 0x4a6);
     0
 }
 
 /// Comparer of the base's name: an error box cannot be shown twice, so only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_ruling_body_get_name(this: usize, out: usize, len: i32, form: u32) -> u32 {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, i32, u32) -> u32>(IDX_RULING_BODY_GET_NAME)(this, out, len, form)
+pub(crate) unsafe extern "thiscall" fn compare_ruling_body_get_name(this: u32, out: u32, len: i32, form: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, i32, u32) -> u32>(IDX_RULING_BODY_GET_NAME as u32)(this, out, len, form)
 }
 
 /// Writes a text line about the person's ban from this body, or a "one yellow card away from a ban" warning.
@@ -933,7 +933,7 @@ pub(crate) unsafe extern "thiscall" fn compare_ruling_body_get_name(this: usize,
 /// (`format_duration_text` of `ban_days_left`); one already running: the same without the date. Returns 1 when it
 /// wrote.
 /// Original: `RulingBody::get_ban_text` (0x7e88d0, ruling_body.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn ruling_body_get_ban_text(this: usize, person: usize, text: usize, size: i32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn ruling_body_get_ban_text(this: u32, person: u32, text: u32, size: i32) -> u32 {
     // the club is read before the size check, as in the original
     let job = Staff(person).club_job();
     let club_field = if job.is_null() { 0 } else { read_u32(job.addr() + staff::AMBITION) }; // the club's +0x57
@@ -947,20 +947,20 @@ pub(crate) unsafe extern "thiscall" fn ruling_body_get_ban_text(this: usize, per
     if k == -1 {
         return 0;
     }
-    let entry = read_usize(this + ruling_body::ENTRIES).wrapping_add((k as usize).wrapping_mul(14));
+    let entry = read_usize(this + ruling_body::ENTRIES).wrapping_add((k as u32).wrapping_mul(14));
     exe::discipline_update_ban_progress(d, id as u32, read_u8(this + ruling_body::RULE_SET_INDEX) as u32, 0);
-    let sprintf: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    let sprintf: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     let mut scope = [0u8; 0x64];
     let b = read_i16(entry + ruling_body_entry::BAN_INDEX);
     if b == -1 {
         let (mut matches, mut days) = (0i8, 0i8);
-        let away: unsafe extern "thiscall" fn(usize, usize, *mut i8, *mut i8, u32) -> u32 = core::mem::transmute(read_usize(read_usize(this) + 0x14));
+        let away: unsafe extern "thiscall" fn(u32, u32, *mut i8, *mut i8, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this) + 0x14)) as usize);
         if away(this, entry, &mut matches, &mut days, club_field) == 0 {
             return 0;
         }
         covered!("sx19b_5 one booking away");
-        ruling_body_scope_name(this, scope.as_mut_ptr() as usize);
-        let s = scope.as_ptr() as usize;
+        ruling_body_scope_name(this, scope.as_mut_ptr() as u32);
+        let s = scope.as_ptr() as u32;
         if matches < 0 {
             sprintf(text, BAN_TEXT_YELLOW_DAYS, 100u32, 100u32, 100u32, s, days as i32);
         } else if matches == 1 {
@@ -970,7 +970,7 @@ pub(crate) unsafe extern "thiscall" fn ruling_body_get_ban_text(this: usize, per
         }
         return 1;
     }
-    let ban = read_usize(d + discipline_fields::BANS).wrapping_add((b as isize as usize).wrapping_mul(20));
+    let ban = read_usize(d + discipline_fields::BANS).wrapping_add((b as i32 as u32).wrapping_mul(20));
     let rule = read_i8(this + ruling_body::RULE_SET_INDEX);
     for i in 0..4 {
         let r = read_i8(ban + ban_record::RULES + i);
@@ -981,24 +981,24 @@ pub(crate) unsafe extern "thiscall" fn ruling_body_get_ban_text(this: usize, per
             break;
         }
     }
-    let s = scope.as_mut_ptr() as usize;
+    let s = scope.as_mut_ptr() as u32;
     if read_u8(ban + ban_record::FLAGS) & 2 != 0 && rule == 0 {
         sprintf(s, BAN_SCOPE_GLOBAL);
     } else {
         ruling_body_scope_name(this, s);
     }
     let mut reason = [0u8; 0x20];
-    let r = reason.as_mut_ptr() as usize;
+    let r = reason.as_mut_ptr() as u32;
     exe::discipline_get_reason_text(d, ban, r, 0x1e);
     let (today_day, today_year) = (read_i16(G_CURRENT_DATE), read_u16(G_CURRENT_DATE + 2));
     let (start_day, start_year) = (read_i16(ban + 4), read_u16(ban + 6));
     let matches = read_i8(ban) as i32 - read_i8(ban + 1) as i32;
     let mut duration = [0u8; 0x20];
-    let t = duration.as_mut_ptr() as usize;
+    let t = duration.as_mut_ptr() as u32;
     if today_year < start_year || (today_year == start_year && today_day < start_day) {
         covered!("sx19b_5 ban from a date");
         let mut date = [0u8; 0x34];
-        let dt = date.as_mut_ptr() as usize;
+        let dt = date.as_mut_ptr() as u32;
         exe::date_get_short_date_string(ban + 4, dt, 0x32, 0xff);
         if read_i8(ban) > 0 {
             if matches == 1 {
@@ -1025,33 +1025,33 @@ pub(crate) unsafe extern "thiscall" fn ruling_body_get_ban_text(this: usize, per
 
 /// Comparer for `ruling_body_get_ban_text`: side by side, the original into the screen's text and the copy into a
 /// local one (the ban progress with 0 matches is already moved on when the copy runs); the texts and the answers.
-pub(crate) unsafe extern "thiscall" fn compare_ruling_body_get_ban_text(this: usize, person: usize, text: usize, size: i32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, i32) -> u32>(IDX_RULING_BODY_GET_BAN_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_ruling_body_get_ban_text(this: u32, person: u32, text: u32, size: i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, i32) -> u32>(IDX_RULING_BODY_GET_BAN_TEXT as u32);
     if size < 100 || text == 0 {
         return o(this, person, text, size);
     }
     let ro = o(this, person, text, size);
     let mut local = [0u8; 0x400];
-    let rr = ruling_body_get_ban_text(this, person, local.as_mut_ptr() as usize, size);
-    let read_text = |a: usize| -> Vec<u8> {
-        let b = core::slice::from_raw_parts(a as *const u8, size.min(0x400) as usize);
+    let rr = ruling_body_get_ban_text(this, person, local.as_mut_ptr() as u32, size);
+    let read_text = |a: u32| -> Vec<u8> {
+        let b = core::slice::from_raw_parts(a as *const u8, size.min(0x400) as u32 as usize);
         b[..b.iter().position(|&c| c == 0).unwrap_or(b.len())].to_vec()
     };
-    let (to, tr) = (if ro != 0 { read_text(text) } else { Vec::new() }, if rr != 0 { read_text(local.as_ptr() as usize) } else { Vec::new() });
+    let (to, tr) = (if ro != 0 { read_text(text) } else { Vec::new() }, if rr != 0 { read_text(local.as_ptr() as u32) } else { Vec::new() });
     SCOREBOARD.record(ro == rr && to == tr, || format!("RulingBody::get_ban_text (person discipline screen, person {}): original {} {:?}, rust {} {:?}",
         read_i32(person), ro, String::from_utf8_lossy(&to), rr, String::from_utf8_lossy(&tr)));
     ro
 }
 
 /// The ruling body's virtual slot +0x10 `get_name(text, size, form)` (thiscall, ret 0xc): its scope text.
-pub(crate) unsafe fn ruling_body_scope_name(this: usize, text: usize) {
-    let f: unsafe extern "thiscall" fn(usize, usize, u32, u32) = core::mem::transmute(read_usize(read_usize(this) + 0x10));
+pub(crate) unsafe fn ruling_body_scope_name(this: u32, text: u32) {
+    let f: unsafe extern "thiscall" fn(u32, u32, u32, u32) = core::mem::transmute((read_usize(read_usize(this) + 0x10)) as usize);
     f(this, text, 100, 4);
 }
 
 /// The days still to serve of a ban by days: its days (+2) less the difference between today and its start, as the
 /// original computes it (`Date::get_difference` of `G_CURRENT_DATE` into the copy of today, then years × 365 + days).
-pub(crate) unsafe fn ban_days_left(ban: usize) -> i32 {
+pub(crate) unsafe fn ban_days_left(ban: u32) -> i32 {
     let mut diff = [0u8; 8];
     core::ptr::copy_nonoverlapping(G_CURRENT_DATE as *const u8, diff.as_mut_ptr(), 8);
     exe::date_get_difference(G_CURRENT_DATE, diff.as_mut_ptr(), read_u32(ban + 4), read_u32(ban + 8));
@@ -1060,25 +1060,25 @@ pub(crate) unsafe fn ban_days_left(ban: usize) -> i32 {
 }
 
 /// Ban texts of `RulingBody::get_ban_text` (langlib formats in .rdata).
-pub(crate) const BAN_TEXT_ONE_MATCH_FROM: usize = 0xa7abdc; // "1 match ... ban from <date> (<reason>)"
+pub(crate) const BAN_TEXT_ONE_MATCH_FROM: u32 = 0xa7abdc; // "1 match ... ban from <date> (<reason>)"
 
-pub(crate) const BAN_TEXT_MATCHES_FROM: usize = 0xa7ab4c; // "<n> match ... ban from <date> (<reason>)"
+pub(crate) const BAN_TEXT_MATCHES_FROM: u32 = 0xa7ab4c; // "<n> match ... ban from <date> (<reason>)"
 
-pub(crate) const BAN_TEXT_DAYS_FROM: usize = 0xa7aab8; // "<time length> ... ban from <date> (<reason>)"
+pub(crate) const BAN_TEXT_DAYS_FROM: u32 = 0xa7aab8; // "<time length> ... ban from <date> (<reason>)"
 
-pub(crate) const BAN_TEXT_ONE_MATCH: usize = 0xa7aa64; // "1 match <scope> ban (<reason>)"
+pub(crate) const BAN_TEXT_ONE_MATCH: u32 = 0xa7aa64; // "1 match <scope> ban (<reason>)"
 
-pub(crate) const BAN_TEXT_MATCHES: usize = 0xa7a9fc; // "<n> match <scope> ban (<reason>)"
+pub(crate) const BAN_TEXT_MATCHES: u32 = 0xa7a9fc; // "<n> match <scope> ban (<reason>)"
 
-pub(crate) const BAN_TEXT_DAYS: usize = 0xa7a990; // "<time length> <scope> ban (<reason>)"
+pub(crate) const BAN_TEXT_DAYS: u32 = 0xa7a990; // "<time length> <scope> ban (<reason>)"
 
-pub(crate) const BAN_TEXT_YELLOW_ONE_MATCH: usize = 0xa7a948; // "One yellow card away from <scope> 1 match ban"
+pub(crate) const BAN_TEXT_YELLOW_ONE_MATCH: u32 = 0xa7a948; // "One yellow card away from <scope> 1 match ban"
 
-pub(crate) const BAN_TEXT_YELLOW_MATCHES: usize = 0xa7a8ec; // "One yellow card away from <scope> <n> match ban"
+pub(crate) const BAN_TEXT_YELLOW_MATCHES: u32 = 0xa7a8ec; // "One yellow card away from <scope> <n> match ban"
 
-pub(crate) const BAN_TEXT_YELLOW_DAYS: usize = 0xa7a894; // "One yellow card away from <scope> <n> day ban"
+pub(crate) const BAN_TEXT_YELLOW_DAYS: u32 = 0xa7a894; // "One yellow card away from <scope> <n> day ban"
 
-pub(crate) const BAN_SCOPE_GLOBAL: usize = 0x9c3478; // "global"
+pub(crate) const BAN_SCOPE_GLOBAL: u32 = 0x9c3478; // "global"
 
 /// Rule: the base ruling body never says a player is one booking away from a ban.
 ///
@@ -1086,7 +1086,7 @@ pub(crate) const BAN_SCOPE_GLOBAL: usize = 0x9c3478; // "global"
 /// holds it; the 43 discipline rule classes (vtables 0x96e9f4..) override the slot, and their constructors replace the
 /// base vtable right after `RulingBody::RulingBody` (0x7e7760).
 /// Original: `RulingBody::is_one_booking_from_ban` (0x7e7850, ruling_body.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn ruling_body_is_one_booking_from_ban(_this: usize, _a: u32, _b: u32, _c: u32, _d: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn ruling_body_is_one_booking_from_ban(_this: u32, _a: u32, _b: u32, _c: u32, _d: u32) -> u32 {
     0
 }
 

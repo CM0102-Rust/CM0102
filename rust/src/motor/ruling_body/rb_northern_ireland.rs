@@ -2,30 +2,30 @@ use super::*;
 
 /// Writes the Northern Irish nationality adjective into the buffer as the body's name (`ruling_body_name`; under 20 bytes, the error box at line 0xc3).
 /// Original: `RbNorthernIreland::get_name` (0x7e0d60, rb_northern_ireland.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn rb_northern_ireland_get_name(_this: usize, out: usize, len: i32, form: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn rb_northern_ireland_get_name(_this: u32, out: u32, len: i32, form: u32) -> u32 {
     ruling_body_name(out, len, form, RulingBodyName::Nationality(KEY_NATION_NORTHERN_IRELAND), 0xa79ba0, 0xc3)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_rb_northern_ireland_get_name(this: usize, out: usize, len: i32, form: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, i32, u32) -> u32>(IDX_RB_NORTHERN_IRELAND_GET_NAME);
+pub(crate) unsafe extern "thiscall" fn compare_rb_northern_ireland_get_name(this: u32, out: u32, len: i32, form: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, i32, u32) -> u32>(IDX_RB_NORTHERN_IRELAND_GET_NAME as u32);
     compare_ruling_body_name(out, len, || o(this, out, len, form), |b| rb_northern_ireland_get_name(this, b, len, form), "rb_northern_ireland_get_name")
 }
 
 /// Whether one more booking takes the player over a Northern Irish points threshold (`northern_ireland_one_booking`):
 /// within 4 points under 20, 32, 42 or 51, writing the ban of 1, 2, 4 or 6 matches; the days output gets 0xff.
 /// Original: `RbNorthernIreland::is_one_booking_from_ban` (0x7e0e20, rb_northern_ireland.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn rb_northern_ireland_is_one_booking_from_ban(_this: usize, e: usize, matches: usize, days: usize, _competition: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn rb_northern_ireland_is_one_booking_from_ban(_this: u32, e: u32, matches: u32, days: u32, _competition: u32) -> u32 {
     northern_ireland_one_booking(e, matches, days)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_rb_northern_ireland_is_one_booking_from_ban(this: usize, e: usize, matches: usize, days: usize, competition: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize, u32) -> u32>(IDX_RB_NORTHERN_IRELAND_IS_ONE_BOOKING_FROM_BAN);
+pub(crate) unsafe extern "thiscall" fn compare_rb_northern_ireland_is_one_booking_from_ban(this: u32, e: u32, matches: u32, days: u32, competition: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32) -> u32>(IDX_RB_NORTHERN_IRELAND_IS_ONE_BOOKING_FROM_BAN as u32);
     compare_one_booking(matches, days, || o(this, e, matches, days, competition), |m, d| rb_northern_ireland_is_one_booking_from_ban(this, e, m, d, competition), "rb_northern_ireland_is_one_booking_from_ban")
 }
 
 /// The Northern Irish answer: within 4 points under 20, 32, 42 or 51, the ban of 1, 2, 4 or 6 matches (into `matches`
 /// when given); `days` gets no days (0xff) in any case.
-pub(crate) unsafe fn northern_ireland_one_booking(e: usize, matches: usize, days: usize) -> u32 {
+pub(crate) unsafe fn northern_ireland_one_booking(e: u32, matches: u32, days: u32) -> u32 {
     if days != 0 {
         write_u8(days, 0xff);
     }
@@ -44,55 +44,55 @@ pub(crate) unsafe fn northern_ireland_one_booking(e: usize, matches: usize, days
 /// Builds the Northern Irish ruling body (`ruling_body_class_construct` with `NORTHERN_IRELAND_RULING_BODY`). Returns
 /// this.
 /// Original: `RbNorthernIreland::RbNorthernIreland` (0x7e0af0, rb_northern_ireland.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn rb_northern_ireland_construct(this: usize, file: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn rb_northern_ireland_construct(this: u32, file: u32) -> u32 {
     covered!("sx18_16 northern irish body built");
     ruling_body_class_construct(this, file, &NORTHERN_IRELAND_RULING_BODY)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_rb_northern_ireland_construct(this: usize, file: usize) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_RB_NORTHERN_IRELAND_CONSTRUCT)(this, file);
+pub(crate) unsafe extern "thiscall" fn compare_rb_northern_ireland_construct(this: u32, file: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_RB_NORTHERN_IRELAND_CONSTRUCT as u32)(this, file);
     compare_ruling_body_class_built(r, this, &NORTHERN_IRELAND_RULING_BODY, "rb_northern_ireland_construct")
 }
 
 /// Applies a player's cards of one match under the Northern Irish points rules (`northern_ireland_card_verdict`).
 /// Original: `RbNorthernIreland::process_match_cards` (0x7e0b40, rb_northern_ireland.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn rb_northern_ireland_process_match_cards(this: usize, row: usize, fixture: usize) {
+pub(crate) unsafe extern "thiscall" fn rb_northern_ireland_process_match_cards(this: u32, row: u32, fixture: u32) {
     run_card_rules(this, row, fixture, |e| northern_ireland_card_verdict(MatchRecordRow(row), e));
 }
 
 /// The Northern Irish new season: clears the points of every entry (`ruling_body_entry::DISCIPLINE_POINTS` of the
 /// `ruling_body::ENTRY_COUNT` 14-byte entries), free or not; nothing else (no ban released, no entry freed).
 /// Original: `RbNorthernIreland::start_new_season` (0x7e0ec0, rb_northern_ireland.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn rb_northern_ireland_start_new_season(this: usize) {
+pub(crate) unsafe extern "thiscall" fn rb_northern_ireland_start_new_season(this: u32) {
     covered!("sx18_17 northern irish new season");
     let e = read_usize(this + ruling_body::ENTRIES);
     let mut i = 0i32;
     while i < read_i32(this + ruling_body::ENTRY_COUNT) {
-        write_u16(e + i as usize * 0xe + ruling_body_entry::DISCIPLINE_POINTS, 0);
+        write_u16(e + i as u32 * 0xe + ruling_body_entry::DISCIPLINE_POINTS, 0);
         i += 1;
     }
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_rb_northern_ireland_process_match_cards(this: usize, row: usize, fixture: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_RB_NORTHERN_IRELAND_PROCESS_MATCH_CARDS);
+pub(crate) unsafe extern "thiscall" fn compare_rb_northern_ireland_process_match_cards(this: u32, row: u32, fixture: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_RB_NORTHERN_IRELAND_PROCESS_MATCH_CARDS as u32);
     compare_card_rules(this, row, || o(this, row, fixture), |e| northern_ireland_card_verdict(MatchRecordRow(row), e), "rb_northern_ireland_process_match_cards");
 }
 
 /// Comparer for `rb_northern_ireland_start_new_season`: the copy clears a copy of the entries first, then the original
 /// runs on the table; the two must match byte for byte.
-pub(crate) unsafe extern "thiscall" fn compare_rb_northern_ireland_start_new_season(this: usize) {
-    let n = read_i32(this + ruling_body::ENTRY_COUNT).max(0) as usize;
+pub(crate) unsafe extern "thiscall" fn compare_rb_northern_ireland_start_new_season(this: u32) {
+    let n = read_i32(this + ruling_body::ENTRY_COUNT).max(0) as u32;
     let e = read_usize(this + ruling_body::ENTRIES);
-    let mut copy = vec![0u8; n * 0xe];
+    let mut copy = vec![0u8; (n * 0xe) as usize];
     if n != 0 {
-        core::ptr::copy_nonoverlapping(e as *const u8, copy.as_mut_ptr(), n * 0xe);
+        core::ptr::copy_nonoverlapping(e as *const u8, copy.as_mut_ptr(), (n * 0xe) as usize);
     }
     let mut local = [0u8; 0x23];
     core::ptr::copy_nonoverlapping(this as *const u8, local.as_mut_ptr(), 0x23);
-    write_usize(local.as_mut_ptr() as usize + ruling_body::ENTRIES, copy.as_mut_ptr() as usize);
-    rb_northern_ireland_start_new_season(local.as_mut_ptr() as usize);
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_RB_NORTHERN_IRELAND_START_NEW_SEASON)(this);
-    let same = n == 0 || core::slice::from_raw_parts(e as *const u8, n * 0xe) == &copy[..];
+    write_usize(local.as_mut_ptr() as u32 + ruling_body::ENTRIES, copy.as_mut_ptr() as u32);
+    rb_northern_ireland_start_new_season(local.as_mut_ptr() as u32);
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_RB_NORTHERN_IRELAND_START_NEW_SEASON as u32)(this);
+    let same = n == 0 || core::slice::from_raw_parts(e as *const u8, (n * 0xe) as usize) == &copy[..];
     SCOREBOARD.record(same, || format!("rb_northern_ireland_start_new_season: {} entries differ after the reset", n));
 }
 
@@ -101,8 +101,8 @@ pub(crate) unsafe extern "thiscall" fn compare_rb_northern_ireland_start_new_sea
 /// The first threshold of 51, 42, 32 and 20 points that the new total reaches and the points before the match were
 /// under bans for six, four, two or one more match (reason 0, the threshold as amount); reaching 51 also clears the
 /// points. The ban starts on the first day from today whose weekday is 0, under the Northern Irish rule set alone.
-pub(crate) unsafe fn northern_ireland_card_verdict(row: MatchRecordRow, entry: usize) -> CardVerdict {
-    let points = |e: usize| read_u16(e + ruling_body_entry::DISCIPLINE_POINTS);
+pub(crate) unsafe fn northern_ireland_card_verdict(row: MatchRecordRow, entry: u32) -> CardVerdict {
+    let points = |e: u32| read_u16(e + ruling_body_entry::DISCIPLINE_POINTS);
     let before = points(entry);
     let (mut matches, mut reason, mut amount) = (0u8, 0xffu8, before as i16);
     if row.red_card() == 1 {

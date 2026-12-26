@@ -2,27 +2,27 @@ use super::*;
 
 /// like the Second one, with the 7th, 4th, 6th and 5th (ties 7th v 4th and 6th v 5th; lines 0x2be and 0x2d5)
 /// Original: `EngThird::create_play_off_stage` (0x5783c0, eng_third.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn eng_third_create_play_off_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn eng_third_create_play_off_stage(this: u32) {
     create_playoff_stage(League(this), [6, 3, 5, 4], 0x9c4424, 0x2be, 0x2d5, None, "cpz_1 mata-mata da third"); // cpz1: 7º × 4º e 6º × 5º da Third
 }
 
 /// the Third Division: discipline 9, minimum ground of 6,000 with 1,000 seated, the league and the play-off
 /// Original: `EngThird::EngThird` (0x576dd0, eng_third.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_eng_third(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_eng_third(this: u32, year: u32, record: u32) -> u32 {
     construct_english_division(League(this), year, record, &THIRD_DIVISION)
 }
 
 /// the Third (24): 3 go up directly, 4th to 7th to the play-offs, the bottom club goes down to the Conference when the
 /// nation has its lower divisions loaded [inference from nation bit 4] (otherwise there is no league below)
 /// Original: `EngThird::set_up_rules` (0x5780c0, eng_third.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn eng_third_set_up_rules(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn eng_third_set_up_rules(this: u32) -> u32 {
     covered!("cqi_4 third division rules");
     eng_prm_apply_league_rules(League(this), &third_division_rules(this))
 }
 
 /// the Third has 24 clubs; prize fund of 10,000 per place; TV pays 1,000,000 to each club (200,000 up to 1999)
 /// Original: `EngThird::create_table` (0x577f70, eng_third.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn eng_third_create_table(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn eng_third_create_table(this: u32) -> u32 {
     eng_prm_fill_league_table(League(this), 0x18, 0x9c4424, 0x1fa, KEY_CLUB_COMP_ENGLISH_THIRD_DIVISION, 0x2710, || eng_prm_pay_tv_rights(this, if is_after_1999() { 0xf4240 } else { 0x30d40 }, 0))
 }
 
@@ -30,7 +30,7 @@ pub(crate) unsafe extern "thiscall" fn eng_third_create_table(this: usize) -> u3
 /// semi-finals (4 clubs, draw on 7 May, first leg on 12, 4 days apart) and a one-off final on 26 May [inference: venue
 /// 4 is the neutral ground]
 /// Original: `EngThird::create_schedule` (0x5770e0, eng_third.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn eng_third_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn eng_third_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
     let this = League(this);
     match stage as u8 {
         0xff => {
@@ -72,14 +72,14 @@ pub(crate) unsafe extern "thiscall" fn eng_third_create_schedule(this: usize, st
 
 /// like the First one, with places 4 to 7 (4 and 7; in the play-offs, 4, 5 and 6)
 /// Original: `EngThird::set_club_progress` (0x578660, eng_third.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn eng_third_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
+pub(crate) unsafe extern "thiscall" fn eng_third_set_club_progress(this: u32, club: u32, stage: u32, current: u32, best: u32, worst: u32) {
     set_club_stage_status(this, club, stage as u8, current as u8, best as u8, worst as u8, 4, 7)
 }
 
 /// after the Third Division league, the current stage goes up and, on the first, the promotion play-off is created
 /// (`eng_third_create_play_off_stage`)
 /// Original: `EngThird::advance_stage` (0x578330, eng_third.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn eng_third_advance_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn eng_third_advance_stage(this: u32) {
     ita_ser_c1a_advance_stage_cql5_advance_stage(League(this), 0x9c4424, 0x29c, 0x5783c0)
 }
 
@@ -101,7 +101,7 @@ pub(crate) unsafe extern "thiscall" fn eng_third_advance_stage(this: usize) {
 /// thiscall([`G_OFFICIALS_MANAGER`], `.competition()`), ret 4), whose eax it returns. After a box the copy returns 0
 /// (the original returns the box's eax; the turnover's caller does not read it).
 /// Original: `EngThird::start_new_season` (0x578170, eng_third.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn eng_third_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn eng_third_start_new_season(this: u32) -> u32 {
     let this = League(this);
     this.set_season_closed(0);
     if !rebuild_season(this, 0x577f70, 0x9c4424, [0x26c, 0x273, 0x279, 0x280], 1) { // mwf6: the turnover of the English Third Division
@@ -112,29 +112,29 @@ pub(crate) unsafe extern "thiscall" fn eng_third_start_new_season(this: usize) -
 }
 
 /// Comparer for `eng_third_start_new_season`: only the original runs (it frees and rebuilds the league); the year must go up by one.
-pub(crate) unsafe extern "thiscall" fn compare_eng_third_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_ENG_THIRD_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_eng_third_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_ENG_THIRD_START_NEW_SEASON as u32);
     compare_state_league_new_season("eng_third_start_new_season", League(this), || o(this))
 }
 
 /// Destroys the English Third Division (`drop_group_cup` without an entrant list).
 /// Original: `EngThird::~EngThird` (0x577020, eng_third.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_eng_third(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_eng_third(this: u32) {
     drop_group_cup(this, 0x969e84, false);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_eng_third(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_ENG_THIRD)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_eng_third(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_ENG_THIRD as u32)(this)
 }
 
 /// The scalar deleting destructor of the English Third Division: `EngThird::~EngThird` and, with bit 0 of `flags`, the object (`delete_through`).
 /// Original: `EngThird::scalar_deleting_destructor` (0x577000, eng_third.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_eng_third(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_eng_third(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x577020)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_eng_third(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_ENG_THIRD)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_eng_third(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_ENG_THIRD as u32)(this, flags)
 }
 
 /// rule: the English Third Division news of a club's fate: the play-off winner, without the full news, gets "{club} win
@@ -145,7 +145,7 @@ pub(crate) unsafe extern "thiscall" fn compare_delete_eng_third(this: usize, fla
 /// base text (`fate_base_text`) with the stage as passed.
 /// Original: `EngThird::build_fate_news_text` (0x5785b0, eng_third.cpp, thiscall, ret 0x28).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn eng_third_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, _a7: u32, a8: u32, news: u32, text: usize) {
+pub(crate) unsafe extern "thiscall" fn eng_third_build_fate_news_text(this: u32, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, _a7: u32, a8: u32, news: u32, text: u32) {
     if eng_third_promotion_headline(outcome, stage, news) {
         covered!("rx13_10 third division promotion headline");
         return fate_headline(text, club_id, read_usize(this + 4), competition::SHORT_NAME, ENG_THIRD_PROMOTION_TEXT, false, false);
@@ -154,8 +154,8 @@ pub(crate) unsafe extern "thiscall" fn eng_third_build_fate_news_text(this: usiz
 }
 
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn compare_eng_third_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, a7: u32, a8: u32, news: u32, text: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32, u32, u32, u32, u32, usize)>(IDX_ENG_THIRD_BUILD_FATE_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_eng_third_build_fate_news_text(this: u32, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, a7: u32, a8: u32, news: u32, text: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32)>(IDX_ENG_THIRD_BUILD_FATE_NEWS_TEXT as u32);
     compare_fate_text("eng_third_build_fate_news_text", eng_third_promotion_headline(outcome, stage, news), club_id, outcome, stage, news, text,
         || o(this, club_id, outcome, stage, a4, a5, a6, a7, a8, news, text),
         |t| eng_third_build_fate_news_text(this, club_id, outcome, stage, a4, a5, a6, a7, a8, news, t));
@@ -168,4 +168,4 @@ pub(crate) fn eng_third_promotion_headline(outcome: u32, stage: u32, news: u32) 
 }
 
 /// "{club} win promotion" (the play-off winner).
-pub(crate) const ENG_THIRD_PROMOTION_TEXT: usize = 0x989c18;
+pub(crate) const ENG_THIRD_PROMOTION_TEXT: u32 = 0x989c18;

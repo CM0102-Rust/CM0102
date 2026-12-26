@@ -2,15 +2,15 @@ use super::*;
 
 /// The three European cups of squad registration, in order: the Champions League, the UEFA Cup and the Cup Winners' Cup
 /// [inference] (the keys of the competition ids).
-pub(crate) const EUROPEAN_REGISTRATION_CUPS: [usize; 3] = [KEY_CLUB_COMP_UEFA_EUROPEAN_CHAMPIONS_LEAGUE, KEY_CLUB_COMP_UEFA_CUP, KEY_CLUB_COMP_INTER_TOTO_CUP];
+pub(crate) const EUROPEAN_REGISTRATION_CUPS: [u32; 3] = [KEY_CLUB_COMP_UEFA_EUROPEAN_CHAMPIONS_LEAGUE, KEY_CLUB_COMP_UEFA_CUP, KEY_CLUB_COMP_INTER_TOTO_CUP];
 
 /// Gets the competition's club list via its virtual +0x58 (stage), calls f for each club and frees the list.
-pub(crate) unsafe fn for_each_comp_club(comp: usize, step: u32, mut cada: impl FnMut(usize)) {
-    let metodo: unsafe extern "thiscall" fn(usize, *mut usize, u32) -> u16 = core::mem::transmute(read_u32(read_u32(comp) as usize + 0x58) as usize);
-    let mut list = 0usize;
+pub(crate) unsafe fn for_each_comp_club(comp: u32, step: u32, mut cada: impl FnMut(u32)) {
+    let metodo: unsafe extern "thiscall" fn(u32, *mut u32, u32) -> u16 = core::mem::transmute((read_u32(read_u32(comp) as u32 + 0x58) as u32) as usize);
+    let mut list = 0u32;
     let n = metodo(comp, &mut list, step) as i16 as i32;
-    for i in 0..n.max(0) as usize {
-        cada(read_u32(list + 4 * i) as usize);
+    for i in 0..n.max(0) as u32 {
+        cada(read_u32(list + 4 * i) as u32);
     }
     if list != 0 {
         exe::crt_free(list);
@@ -33,12 +33,12 @@ pub(crate) unsafe fn for_each_comp_club(comp: usize, step: u32, mut cada: impl F
 /// otherwise the registration is done (`exe::squad_manager_select_euro_registered_players`(club, step, 0), with ecx =
 /// [`G_SQUAD_MANAGER`]).
 /// Original: `SQUAD_MANAGER::process_euro_registration` (0x85a9b0, squad_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn process_euro_registration(this: usize, step: u32) {
+pub(crate) unsafe extern "thiscall" fn process_euro_registration(this: u32, step: u32) {
     if step as u8 == 1 {
         write_u16(this, read_u16(G_CURRENT_DATE_YEAR));
         let mut i = 0i32;
         while i < read_u32(G_STAFF_COUNT) as i32 {
-            let m = (staff_at(i as isize).addr() + staff::SQUAD_SELECTED_FOR) as *mut u8;
+            let m = (staff_at(i as i32).addr() + staff::SQUAD_SELECTED_FOR) as *mut u8;
             if *m != 0 {
                 *m = 0;
             }
@@ -47,7 +47,7 @@ pub(crate) unsafe extern "thiscall" fn process_euro_registration(this: usize, st
     }
     for &chave in EUROPEAN_REGISTRATION_CUPS.iter() {
         let id = read_u32(chave);
-        let comp = read_u32(read_u32(G_COMP_OBJECT_TABLE) as usize + 4 * id as usize) as usize;
+        let comp = read_u32(read_u32(G_COMP_OBJECT_TABLE) as u32 + 4 * id as u32) as u32;
         if comp == 0 {
             continue;
         }
@@ -55,11 +55,11 @@ pub(crate) unsafe extern "thiscall" fn process_euro_registration(this: usize, st
             if c == 0 || read_u32(c + club::CONTINENTAL_COMP_ID) != id {
                 return;
             }
-            if exe::news_club_has_human_manager(read_u32(G_NEWS) as usize, c) != 0 {
+            if exe::news_club_has_human_manager(read_u32(G_NEWS) as u32, c) != 0 {
                 exe::squad_manager_send_euro_registration_news(this, c, id, step);
             } else {
                 covered!("cqn_3 registers the club");
-                exe::squad_manager_select_euro_registered_players(read_u32(G_SQUAD_MANAGER) as usize, c, step, 0); // cqn3: enters the club
+                exe::squad_manager_select_euro_registered_players(read_u32(G_SQUAD_MANAGER) as u32, c, step, 0); // cqn3: enters the club
             }
         });
     }
@@ -70,13 +70,13 @@ pub(crate) unsafe extern "thiscall" fn process_euro_registration(this: usize, st
 /// [inference: the parent club of a B team].
 ///
 /// The contract's id is re-read after the call, as in the original.
-pub(crate) unsafe fn contract_valid_for_club(k: usize, c: usize) -> bool {
+pub(crate) unsafe fn contract_valid_for_club(k: u32, c: u32) -> bool {
     if read_u32(k + 4) == read_u32(c) {
         return true;
     }
     let p = exe::club_get_linked_b_team(c, (0) as *mut u32, 1);
-    let id = read_u32(k + 4) as usize;
-    (read_u32(G_CLUB_TABLE) as usize).wrapping_add(id.wrapping_mul(club::SIZE)) == p
+    let id = read_u32(k + 4) as u32;
+    (read_u32(G_CLUB_TABLE) as u32).wrapping_add(id.wrapping_mul(club::SIZE)) == p
 }
 
 /// `SQUAD_MANAGER::get_squad_number` (this is not read): the squad number (char, negative at clubs without a human
@@ -90,20 +90,20 @@ pub(crate) unsafe fn contract_valid_for_club(k: usize, c: usize) -> bool {
 /// `contract::SQUAD_NUMBER`; otherwise the loan contract (`exe::contract_manager_get_loan_contract`, thiscall on
 /// [`G_CONTRACT_MANAGER`], push person), if valid at the club: its `contract::SQUAD_NUMBER`; otherwise 0.
 /// Original: `SQUAD_MANAGER::get_squad_number` (0x85a760, squad_manager.cpp, thiscall, ret 8 (this não lido)).
-pub(crate) unsafe extern "thiscall" fn get_squad_number(_this: usize, p: usize, c: usize) -> i8 {
+pub(crate) unsafe extern "thiscall" fn get_squad_number(_this: u32, p: u32, c: u32) -> i8 {
     let p = Staff(p);
     if p.is_null() || c == 0 {
         return 0;
     }
     if read_u32(p.addr()) as i32 >= read_u32(G_STAFF_COUNT) as i32 {
-        return read_i8((p.player().addr() as u32) as usize + 4);
+        return read_i8((p.player().addr() as u32) as u32 + 4);
     }
-    let k = exe::contract_manager_get_contract(read_u32(G_CONTRACT_MANAGER) as usize, p);
+    let k = exe::contract_manager_get_contract(read_u32(G_CONTRACT_MANAGER) as u32, p);
     if k != 0 && exe::database_is_player_job(p.job_for_club() as i8) != 0 && contract_valid_for_club(k, c) {
         covered!("cql_1 contract number");
         return read_i8(k + contract::SQUAD_NUMBER); // cql1: the contract number
     }
-    let k = exe::contract_manager_get_loan_contract(read_u32(G_CONTRACT_MANAGER) as usize, p);
+    let k = exe::contract_manager_get_loan_contract(read_u32(G_CONTRACT_MANAGER) as u32, p);
     if k != 0 && contract_valid_for_club(k, c) {
         return read_i8(k + contract::SQUAD_NUMBER);
     }
@@ -117,18 +117,18 @@ pub(crate) unsafe extern "thiscall" fn get_squad_number(_this: usize, p: usize, 
 /// competition (the one in the table by id [other]) also has the bit. No division or no competition, 0; no club, the
 /// error box at line 0x4b0 and 0.
 /// Original: `SQUAD_MANAGER::club_uses_squad_numbers` (0x85add0, squad_manager.cpp, thiscall, ret 8 (this não lido)).
-pub(crate) unsafe extern "thiscall" fn club_uses_squad_numbers(_this: usize, c: usize, other: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn club_uses_squad_numbers(_this: u32, c: u32, other: u32) -> u32 {
     let c = Club(c);
     if c.is_null() {
         show_error_at(0xa82b88, 0x4b0);
         return 0;
     }
-    let div = (c.division().addr() as u32) as usize;
+    let div = (c.division().addr() as u32) as u32;
     if div == 0 {
         return 0;
     }
-    let table = read_u32(G_COMP_OBJECT_TABLE) as usize;
-    let comp = League(read_u32(table + read_u32(div) as usize * 4) as usize);
+    let table = read_u32(G_COMP_OBJECT_TABLE) as u32;
+    let comp = League(read_u32(table + read_u32(div) as u32 * 4) as u32);
     if comp.is_null() {
         return 0;
     }
@@ -136,7 +136,7 @@ pub(crate) unsafe extern "thiscall" fn club_uses_squad_numbers(_this: usize, c: 
         return 0;
     }
     if other != 0 {
-        let comp2 = League(read_u32(table + read_u32(other) as usize * 4) as usize);
+        let comp2 = League(read_u32(table + read_u32(other) as u32 * 4) as u32);
         if comp2.squad_flags() & squad_flags::FIXED_SQUAD_NUMBERS == 0 {
             return 0;
         }
@@ -152,7 +152,7 @@ pub(crate) unsafe extern "thiscall" fn club_uses_squad_numbers(_this: usize, c: 
 /// at club `c` (`contract_valid_for_club`), otherwise to that of the loan contract
 /// (`exe::contract_manager_get_loan_contract`) if it is valid at the club. No person or no club, nothing.
 /// Original: `SQUAD_MANAGER::set_squad_number` (0x85a850, squad_manager.cpp, thiscall, ret 0xc (this não lido)).
-pub(crate) unsafe extern "thiscall" fn set_squad_number(_this: usize, p: usize, c: usize, n: u32) {
+pub(crate) unsafe extern "thiscall" fn set_squad_number(_this: u32, p: u32, c: u32, n: u32) {
     if p == 0 || c == 0 {
         return;
     }
@@ -161,20 +161,20 @@ pub(crate) unsafe extern "thiscall" fn set_squad_number(_this: usize, p: usize, 
         show_error_at(0xa82b88, 0x332);
         return;
     }
-    let k = exe::contract_manager_get_contract(read_u32(G_CONTRACT_MANAGER) as usize, p);
+    let k = exe::contract_manager_get_contract(read_u32(G_CONTRACT_MANAGER) as u32, p);
     if k != 0 && contract_valid_for_club(k, c) {
         covered!("cql_1 writes into contract");
         write_i8(k + contract::SQUAD_NUMBER, n); // cql1: writes to the contract
         return;
     }
-    let k = exe::contract_manager_get_loan_contract(read_u32(G_CONTRACT_MANAGER) as usize, p);
+    let k = exe::contract_manager_get_loan_contract(read_u32(G_CONTRACT_MANAGER) as u32, p);
     if k != 0 && contract_valid_for_club(k, c) {
         write_i8(k + contract::SQUAD_NUMBER, n);
     }
 }
 
 /// True if the person's id is below G_STAFF_COUNT (in the table of contracted people).
-pub(crate) unsafe fn is_contracted_staff(p: usize) -> bool {
+pub(crate) unsafe fn is_contracted_staff(p: u32) -> bool {
     (read_u32(p) as i32) < read_u32(G_STAFF_COUNT) as i32
 }
 
@@ -187,8 +187,8 @@ pub(crate) unsafe fn is_contracted_staff(p: usize) -> bool {
 ///
 /// None of the positions good: `None` (the original then reads the 4-byte list with no value on the stack, see
 /// `compare_allocate_squad_number`).
-pub(crate) unsafe fn preferred_squad_numbers(f: usize) -> Option<[u8; 5]> {
-    let b = |o: usize| read_i8(f + o) >= 15;
+pub(crate) unsafe fn preferred_squad_numbers(f: u32) -> Option<[u8; 5]> {
+    let b = |o: u32| read_i8(f + o) >= 15;
     if b(player_sheet::GOALKEEPER) {
         return Some([0, 0xff, 0xff, 0xff, 0xff]);
     }
@@ -223,15 +223,15 @@ pub(crate) unsafe fn preferred_squad_numbers(f: usize) -> Option<[u8; 5]> {
 /// (`exe::human_manager_is_human_club`(c, 0, 1, 0, 0), cdecl of 5) and negative for the others
 /// (`exe::squad_manager_set_squad_number`). No person, nothing.
 /// Original: `SQUAD_MANAGER::allocate_squad_number` (0x85a470, squad_manager.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn allocate_squad_number(this: usize, c: usize, p: usize) {
+pub(crate) unsafe extern "thiscall" fn allocate_squad_number(this: u32, c: u32, p: u32) {
     let p = Staff(p);
     if p.is_null() {
         return;
     }
     let mut used = [0u8; 50];
-    let mut list = [0usize; 50];
+    let mut list = [0u32; 50];
     exe::database_collect_club_squad(c, list.as_mut_ptr(), 0);
-    exe::crt_qsort(list.as_mut_ptr() as usize, 0x32, 4, 0x540130);
+    exe::crt_qsort(list.as_mut_ptr() as u32, 0x32, 4, 0x540130);
     for q in list.iter_mut() {
         let x = Staff(*q);
         if x.is_null() {
@@ -244,7 +244,7 @@ pub(crate) unsafe extern "thiscall" fn allocate_squad_number(this: usize, c: usi
         if is_contracted_staff(x.addr()) {
             let n = (exe::squad_manager_get_squad_number(this, x, c) as i32).abs() as u8;
             if n != 0 {
-                used[(n as i8 as isize - 1) as usize] = 1;
+                used[(n as i8 as i32 - 1) as u32 as usize] = 1;
             }
         }
     }
@@ -257,7 +257,7 @@ pub(crate) unsafe extern "thiscall" fn allocate_squad_number(this: usize, c: usi
         fixed!("0x85a556", "person {:#x} without a player sheet: no squad number", p.addr());
         return;
     }
-    let pref = preferred_squad_numbers((p.player().addr() as u32) as usize).unwrap_or([0xff; 5]);
+    let pref = preferred_squad_numbers((p.player().addr() as u32) as u32).unwrap_or([0xff; 5]);
     // the number with the club’s sign: positive with a human manager, negative without
     let sign = |k: u8| -> u32 {
         if exe::human_manager_is_human_club(c, 0, 1, 0, 0) != 0 {
@@ -266,12 +266,12 @@ pub(crate) unsafe extern "thiscall" fn allocate_squad_number(this: usize, c: usi
             0xffu8.wrapping_sub(k) as u32
         }
     };
-    let mut b = 0usize;
-    while pref[b] != 0xff {
-        let k = pref[b];
-        if used[k as i8 as usize] == 0 {
+    let mut b = 0u32;
+    while pref[b as usize] != 0xff {
+        let k = pref[b as usize];
+        if used[k as i8 as u32 as usize] == 0 {
             exe::squad_manager_set_squad_number(this, p, c, sign(k));
-            used[k as usize] = 1;
+            used[k as u32 as usize] = 1;
             covered!("cql_2 position number");
             return; // cql2: the position number
         }
@@ -280,26 +280,26 @@ pub(crate) unsafe extern "thiscall" fn allocate_squad_number(this: usize, c: usi
             break;
         }
     }
-    if let Some(k) = (11u8..50).find(|&k| used[k as usize] == 0) {
+    if let Some(k) = (11u8..50).find(|&k| used[k as u32 as usize] == 0) {
         exe::squad_manager_set_squad_number(this, p, c, sign(k));
-        used[k as usize] = 1;
+        used[k as u32 as usize] = 1;
     }
     if exe::squad_manager_get_squad_number(this, p, c) != 0 {
         return;
     }
-    if let Some(k) = (0u8..=10).rev().find(|&k| used[k as usize] == 0) {
+    if let Some(k) = (0u8..=10).rev().find(|&k| used[k as u32 as usize] == 0) {
         exe::squad_manager_set_squad_number(this, p, c, sign(k));
     }
 }
 
 /// Memory regions: byte +0x3a of the club and loan contracts of the given people, plus the error-box flag [0xb67a34].
-pub(crate) unsafe fn squad_number_regions(ps: &[usize]) -> Vec<(usize, usize)> {
-    let mut reg = vec![(0xb67a34usize, 4usize)];
+pub(crate) unsafe fn squad_number_regions(ps: &[u32]) -> Vec<(u32, u32)> {
+    let mut reg = vec![(0xb67a34u32, 4u32)];
     for &p in ps {
         if p == 0 {
             continue;
         }
-        for k in [exe::contract_manager_get_contract(read_u32(G_CONTRACT_MANAGER) as usize, p), exe::contract_manager_get_loan_contract(read_u32(G_CONTRACT_MANAGER) as usize, p)] {
+        for k in [exe::contract_manager_get_contract(read_u32(G_CONTRACT_MANAGER) as u32, p), exe::contract_manager_get_loan_contract(read_u32(G_CONTRACT_MANAGER) as u32, p)] {
             if k != 0 && !reg.contains(&(k + contract::SQUAD_NUMBER, 1)) {
                 reg.push((k + contract::SQUAD_NUMBER, 1));
             }
@@ -322,17 +322,17 @@ pub(crate) const SQUAD_MANAGER_REFERENCE_LINEUP_SLOTS: [u16; 20] = [
 /// 7], he gets no number; the first 40 still without one get one by the new-arrival rule; at the end the kept numbers
 /// are rewritten (positive with a human manager, otherwise −1, −2... in number order)
 /// Original: `SQUAD_MANAGER::assign_club_squad_numbers` (0x859fe0, squad_manager.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn assign_club_squad_numbers(this: usize, c: usize, keep: u32) {
+pub(crate) unsafe extern "thiscall" fn assign_club_squad_numbers(this: u32, c: u32, keep: u32) {
     let c = Club(c);
-    let pick: AssignPositionsFn = core::mem::transmute(FN_MATCH_MAN_ASSIGN_PLAYERS_TO_POSITIONS);
-    let mut stored = [0usize; 50]; // by number − 1
-    let mut order = [0usize; 50];
-    let mut all = [0usize; 50];
-    let mut n = 0usize;
+    let pick: AssignPositionsFn = core::mem::transmute(FN_MATCH_MAN_ASSIGN_PLAYERS_TO_POSITIONS as usize);
+    let mut stored = [0u32; 50]; // by number − 1
+    let mut order = [0u32; 50];
+    let mut all = [0u32; 50];
+    let mut n = 0u32;
     for k in 0..50 {
-        let x = (c.squad(k) as u32) as usize;
+        let x = (c.squad(k) as u32) as u32;
         if x != 0 && is_contracted_staff(x) {
-            all[n] = x;
+            all[n as usize] = x;
             n += 1;
         }
     }
@@ -342,53 +342,53 @@ pub(crate) unsafe extern "thiscall" fn assign_club_squad_numbers(this: usize, c:
             if n >= 50 {
                 break;
             }
-            let x = (l.squad(k) as u32) as usize;
+            let x = (l.squad(k) as u32) as u32;
             if x != 0 && is_contracted_staff(x) {
-                all[n] = x;
+                all[n as usize] = x;
                 n += 1;
             }
         }
     }
     let slots = SQUAD_MANAGER_REFERENCE_LINEUP_SLOTS;
     covered!("cql_2 picks the team");
-    pick(all.as_ptr() as usize, n as u32, slots.as_ptr() as usize, 0xb, 9, order.as_mut_ptr() as usize, 0x5840, c.addr(), 0, 0, 0, 0, 0, 0, 0);
-    let mut free = 0usize;
-    for &x in all[..n].iter() {
+    pick(all.as_ptr() as u32, n as u32, slots.as_ptr() as u32, 0xb, 9, order.as_mut_ptr() as u32, 0x5840, c.addr(), 0, 0, 0, 0, 0, 0, 0);
+    let mut free = 0u32;
+    for &x in all[..n as usize].iter() {
         if order[..20].contains(&x) {
             continue;
         }
-        while free < 50 && order[free] != 0 {
+        while free < 50 && order[free as usize] != 0 {
             free += 1;
         }
         if free < 50 {
-            order[free] = x;
+            order[free as usize] = x;
         }
     }
-    exe::crt_qsort(order[20..].as_mut_ptr() as usize, 0x1e, 4, 0x540130);
-    let mut a = 0usize;
+    exe::crt_qsort(order[20..].as_mut_ptr() as u32, 0x1e, 4, 0x540130);
+    let mut a = 0u32;
     for b in 0..50 {
         let x = order[b];
-        if x == 0 || b <= a {
+        if x == 0 || b <= (a as usize) {
             continue;
         }
-        while a < b && order[a] != 0 {
+        while a < (b as u32) && order[a as usize] != 0 {
             a += 1;
         }
-        if a < b {
-            order[a] = x;
+        if a < (b as u32) {
+            order[a as usize] = x;
             a += 1;
             order[b] = 0;
         }
     }
     // `vez` = −1, −2... (char), the order of each one; `k` = 1, 2... the same order as a positive number
-    for i in 0..50usize {
+    for i in 0..50u32 {
         let team = (-1 - i as i32) as i8;
-        let x = order[i];
+        let x = order[i as usize];
         if x == 0 {
             continue;
         }
         if team < -21 {
-            let ct = exe::contract_manager_get_contract_for_club(read_u32(G_CONTRACT_MANAGER) as usize, x, c);
+            let ct = exe::contract_manager_get_contract_for_club(read_u32(G_CONTRACT_MANAGER) as u32, x, c);
             let t = if ct != 0 { read_u8(ct + contract::SQUAD_STATUS) & 0xf0 } else { 0 };
             if ct == 0 || t == 0x60 || t == 0x70 {
                 exe::squad_manager_set_squad_number(this, x, c, 0);
@@ -397,14 +397,14 @@ pub(crate) unsafe extern "thiscall" fn assign_club_squad_numbers(this: usize, c:
         }
         let nb = (exe::squad_manager_get_squad_number(this, x, c) as i32).abs() as u8 as i8;
         if nb == 0 {
-            if stored[i] == 0 {
-                stored[i] = x;
+            if stored[i as usize] == 0 {
+                stored[i as usize] = x;
                 exe::squad_manager_set_squad_number(this, x, c, team as u8 as u32);
             }
             continue;
         }
-        let slot = (nb as isize - 1) as usize;
-        if stored[slot] != 0 {
+        let slot = (nb as i32 - 1) as u32;
+        if stored[slot as usize] != 0 {
             exe::squad_manager_set_squad_number(this, x, c, 0);
             continue;
         }
@@ -416,15 +416,15 @@ pub(crate) unsafe extern "thiscall" fn assign_club_squad_numbers(this: usize, c:
             continue;
         }
         if nb > 0 {
-            stored[slot] = x;
+            stored[slot as usize] = x;
         }
     }
-    for b in 0..40usize {
-        let x = order[b];
+    for b in 0..40u32 {
+        let x = order[b as usize];
         if x == 0 {
             continue;
         }
-        let ct = exe::contract_manager_get_contract_for_club(read_u32(G_CONTRACT_MANAGER) as usize, x, c);
+        let ct = exe::contract_manager_get_contract_for_club(read_u32(G_CONTRACT_MANAGER) as u32, x, c);
         if ct == 0 {
             continue;
         }
@@ -456,15 +456,15 @@ pub(crate) unsafe extern "thiscall" fn assign_club_squad_numbers(this: usize, c:
 
 /// The leagues that the original `init_new_game` asked to number (recorded by the comparer of `assign_league_squad_numbers` while the comparer of
 /// `init_new_game` runs the original), to check the copy's plan.
-pub(crate) static mut SQUAD_NUMBERS_PLAN: Option<Vec<usize>> = None;
+pub(crate) static mut SQUAD_NUMBERS_PLAN: Option<Vec<u32>> = None;
 
 /// Calls f for each competition in G_COMP_OBJECT_TABLE that is a league division and uses squad numbers (bit 2 of
 /// +0x52), as `init_new_game` numbers them.
-pub(crate) unsafe fn for_each_numbered_league(mut cada: impl FnMut(usize)) {
+pub(crate) unsafe fn for_each_numbered_league(mut cada: impl FnMut(u32)) {
     let mut i = 0i32;
     while i < read_u32(G_COMP_OBJECT_COUNT) as i32 {
-        let c = League(read_u32(read_u32(G_COMP_OBJECT_TABLE) as usize + 4 * i as usize) as usize);
-        if !c.is_null() && exe::comp_util_is_league_division(read_u32((c.competition().addr() as u32) as usize) as i32) != 0 && c.squad_flags() & 2 != 0 {
+        let c = League(read_u32(read_u32(G_COMP_OBJECT_TABLE) as u32 + 4 * i as u32) as u32);
+        if !c.is_null() && exe::comp_util_is_league_division(read_u32((c.competition().addr() as u32) as u32) as i32) != 0 && c.squad_flags() & 2 != 0 {
             covered!("cql_3 numbers the league");
             cada(c.addr()); // cql3: numera a liga
         }
@@ -475,7 +475,7 @@ pub(crate) unsafe fn for_each_numbered_league(mut cada: impl FnMut(usize)) {
 /// the rule: at the start of the game, each division league that uses squad numbers (bit 2 of its options) is numbered
 /// from the database
 /// Original: `SQUAD_MANAGER::init_new_game` (0x859dc0, squad_manager.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn init_new_game(this: usize) {
+pub(crate) unsafe extern "thiscall" fn init_new_game(this: u32) {
     write_u16(this, 0);
     for_each_numbered_league(|c| exe::squad_manager_assign_league_squad_numbers(this, c, 1, 0));
 }
@@ -493,22 +493,22 @@ pub(crate) unsafe extern "thiscall" fn init_new_game(this: usize) {
 /// a player sheet, `staff::PLAYER`) first gets the database number (+4 of the player sheet, between 0 and 50); and the
 /// squad is numbered (`exe::squad_manager_assign_club_squad_numbers`(club, 1)).
 /// Original: `SQUAD_MANAGER::assign_league_squad_numbers` (0x859e20, squad_manager.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn assign_league_squad_numbers(this: usize, league: usize, mut initial: u32, automatico: u32) {
+pub(crate) unsafe extern "thiscall" fn assign_league_squad_numbers(this: u32, league: u32, mut initial: u32, automatico: u32) {
     if read_u16(G_CURRENT_DATE_YEAR) == 0x7ce {
         initial = 1;
     }
-    let clubs: unsafe extern "thiscall" fn(usize, *mut usize, u32) -> u16 = core::mem::transmute(read_u32(read_u32(league) as usize + 0x58) as usize);
-    let mut list = 0usize;
+    let clubs: unsafe extern "thiscall" fn(u32, *mut u32, u32) -> u16 = core::mem::transmute((read_u32(read_u32(league) as u32 + 0x58) as u32) as usize);
+    let mut list = 0u32;
     let n = clubs(league, &mut list, 0) as i16 as i32;
-    for i in 0..n.max(0) as usize {
-        let c = read_u32(list + 4 * i) as usize;
+    for i in 0..n.max(0) as u32 {
+        let c = read_u32(list + 4 * i) as u32;
         let mut main = 0u32;
         if exe::club_get_linked_b_team(c, &mut main, 1) != 0 && main == 0 {
             continue;
         }
-        let mut sq = [0usize; 50];
+        let mut sq = [0u32; 50];
         exe::database_collect_club_squad(c, sq.as_mut_ptr(), 0);
-        if exe::news_club_has_human_manager(read_u32(G_NEWS) as usize, c) != 0 && automatico == 0 {
+        if exe::news_club_has_human_manager(read_u32(G_NEWS) as u32, c) != 0 && automatico == 0 {
             for &p in sq.iter() {
                 if p != 0 && exe::squad_manager_get_squad_number(this, p, c) < 0 {
                     exe::squad_manager_set_squad_number(this, p, c, (exe::squad_manager_get_squad_number(this, p, c) as u8).wrapping_neg() as u32);
@@ -522,7 +522,7 @@ pub(crate) unsafe extern "thiscall" fn assign_league_squad_numbers(this: usize, 
                 if p == 0 || read_u32(p) as i32 >= read_u32(G_STAFF_COUNT) as i32 {
                     continue;
                 }
-                let f = read_u32(p + staff::PLAYER) as usize;
+                let f = read_u32(p + staff::PLAYER) as u32;
                 if f == 0 {
                     continue;
                 }
@@ -562,14 +562,14 @@ pub(crate) const EURO_REFERENCE_LINEUP_SLOTS: [u16; 25] = [
 /// and without mark 8 is registered the same way while the count is below the line-up's places. Returns the count of
 /// registered players (char).
 /// Original: `SQUAD_MANAGER::select_euro_registered_players` (0x85aae0, squad_manager.cpp, thiscall, ret 0xc (this não lido)).
-pub(crate) unsafe extern "thiscall" fn select_euro_registered_players(_this: usize, c: usize, step: u32, mark: u32) -> u8 {
-    let contract: unsafe extern "thiscall" fn(usize, usize) -> usize = core::mem::transmute(FN_CONTRACT_MANAGER_GET_CONTRACT);
-    let pick: AssignPositionsFn = core::mem::transmute(FN_MATCH_MAN_ASSIGN_PLAYERS_TO_POSITIONS);
+pub(crate) unsafe extern "thiscall" fn select_euro_registered_players(_this: u32, c: u32, step: u32, mark: u32) -> u8 {
+    let contract: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(FN_CONTRACT_MANAGER_GET_CONTRACT as usize);
+    let pick: AssignPositionsFn = core::mem::transmute(FN_MATCH_MAN_ASSIGN_PLAYERS_TO_POSITIONS as usize);
     let step = step as u8;
-    let mut sq = [0usize; 50];
+    let mut sq = [0u32; 50];
     exe::database_collect_club_squad(c, sq.as_mut_ptr(), 0);
     let reservas: u8 = if step == 1 { if mark != 0 { 0xe } else { 9 } } else { 0xe };
-    let mut cand = [0usize; 50];
+    let mut cand = [0u32; 50];
     let mut n = 0u8;
     let mut count = 0i8;
     let mut tirados = 0i8;
@@ -578,15 +578,15 @@ pub(crate) unsafe extern "thiscall" fn select_euro_registered_players(_this: usi
         if p == 0 || read_u32(p) as i32 >= read_u32(G_STAFF_COUNT) as i32 {
             continue;
         }
-        let k = Contract(contract(read_u32(G_CONTRACT_MANAGER) as usize, p));
+        let k = Contract(contract(read_u32(G_CONTRACT_MANAGER) as u32, p));
         write_u32(G_CONTRACT_LOOKUP_RESULT, k.addr() as u32);
         if !k.is_null() && k.contract_type() & 0x3f == 5 {
             continue;
         }
-        if exe::contract_manager_get_loan_contract(read_u32(G_CONTRACT_MANAGER) as usize, p) != 0 || *m6d(Staff(p)) & 0x18 != 0 {
+        if exe::contract_manager_get_loan_contract(read_u32(G_CONTRACT_MANAGER) as u32, p) != 0 || *m6d(Staff(p)) & 0x18 != 0 {
             continue;
         }
-        cand[n as i8 as usize] = p;
+        cand[n as i8 as u32 as usize] = p;
         n = n.wrapping_add(1);
         let a = *m6d(Staff(p));
         if a == 0 || step == 1 {
@@ -602,12 +602,12 @@ pub(crate) unsafe extern "thiscall" fn select_euro_registered_players(_this: usi
         }
     }
     let slots = EURO_REFERENCE_LINEUP_SLOTS;
-    let mut esc = [0usize; 50];
-    pick(cand.as_ptr() as usize, n as u32, slots.as_ptr() as usize, 0xb, reservas as u32, esc.as_mut_ptr() as usize, 0x5840, c, 0, 0, 0, 0, 0, 0, 0);
+    let mut esc = [0u32; 50];
+    pick(cand.as_ptr() as u32, n as u32, slots.as_ptr() as u32, 0xb, reservas as u32, esc.as_mut_ptr() as u32, 0x5840, c, 0, 0, 0, 0, 0, 0, 0);
     if step == 3 {
         let mut d = 0i8;
         while d < n as i8 && tirados < 2 {
-            let p = cand[d as usize];
+            let p = cand[d as u32 as usize];
             if p != 0 && *m6d(Staff(p)) == 2 && !esc[..0x19].contains(&p) {
                 *m6d(Staff(p)) = if mark != 0 { 4 } else { 0 };
                 tirados += 1;
@@ -622,7 +622,7 @@ pub(crate) unsafe extern "thiscall" fn select_euro_registered_players(_this: usi
     let total = reservas as i8 as i32 + 0xb;
     let mut b = 0i32;
     while b < total {
-        let p = esc[b as usize];
+        let p = esc[b as u32 as usize];
         if p != 0 {
             let v = if mark != 0 { 1 } else { 2 };
             if step == 1 {
@@ -649,7 +649,7 @@ pub(crate) unsafe extern "thiscall" fn select_euro_registered_players(_this: usi
 /// Error on opening or writing: the "Error" box (squad_manager.cpp 0x68, 0x6f) and 0, without closing the item. Does
 /// not check for a null container (`exe::zopen` receives it as it comes).
 /// Original: `SQUAD_MANAGER::save` (0x859cc0, squad_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn squad_manager_save(this: usize, save: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn squad_manager_save(this: u32, save: u32) -> u32 {
     covered!("cpx_5 save squad manager");
     let mut v = read_u16(this) as u32; // cpx5: the squad manager value
     let mut z = exe::zopen(save, 0xa82bc0, 1, 0x16, 4);
@@ -657,7 +657,7 @@ pub(crate) unsafe extern "thiscall" fn squad_manager_save(this: usize, save: usi
         show_error_at(0xa82b88, 0x68);
         return 0;
     }
-    if exe::zwrite(&mut v as *mut u32 as usize, 4, 1, z) != 1 {
+    if exe::zwrite(&mut v as *mut u32 as u32, 4, 1, z) != 1 {
         show_error_at(0xa82b88, 0x6f);
         return 0;
     }
@@ -671,14 +671,14 @@ pub(crate) unsafe extern "thiscall" fn squad_manager_save(this: usize, save: usi
 /// Error on opening or reading: the "Error" box (squad_manager.cpp 0x43, 0x4a) and 0, the item left open after a short
 /// read (as `squad_manager_save`).
 /// Original: `SQUAD_MANAGER::load` (0x859bc0, squad_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn squad_manager_load(this: usize, save: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn squad_manager_load(this: u32, save: u32) -> u32 {
     let mut z = exe::zopen(save, 0xa82bc0, 0, 0x16, 4); // "squad_manager.dat"
     if z == 0 {
         show_error_at(0xa82b88, 0x43);
         return 0;
     }
     let mut v = 0u32;
-    if exe::zread(&mut v as *mut u32 as usize, 4, 1, z) != 1 {
+    if exe::zread(&mut v as *mut u32 as u32, 4, 1, z) != 1 {
         show_error_at(0xa82b88, 0x4a);
         return 0;
     }
@@ -690,8 +690,8 @@ pub(crate) unsafe extern "thiscall" fn squad_manager_load(this: usize, save: usi
 
 /// Comparer for `squad_manager_load`: it reads the save container (it cannot run twice), so only the original runs;
 /// then the plan: 1.
-pub(crate) unsafe extern "thiscall" fn compare_squad_manager_load(this: usize, save: usize) -> u32 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_SQUAD_MANAGER_LOAD)(this, save);
+pub(crate) unsafe extern "thiscall" fn compare_squad_manager_load(this: u32, save: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_SQUAD_MANAGER_LOAD as u32)(this, save);
     SCOREBOARD.record(r == 1, || format!("squad_manager_load({:#x}) returned {}", this, r));
     r
 }
@@ -700,12 +700,12 @@ pub(crate) unsafe extern "thiscall" fn compare_squad_manager_load(this: usize, s
 /// registration year (+0, short) 0 and, with a saved game (`save`), the year read from it (`SQUAD_MANAGER::load`, its
 /// result not looked at). A new game sets the year later (`FN_SQUAD_MANAGER_INIT_NEW_GAME`). Returns this.
 /// Original: `SQUAD_MANAGER::SQUAD_MANAGER` (0x859aa0, squad_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn new_squad_manager(this: usize, save: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn new_squad_manager(this: u32, save: u32) -> u32 {
     find_game_cd(0x859ade, 0x859b21);
     write_u16(this, 0); // +0: the registration year
     if save != 0 {
         covered!("sbI_4 squad manager from the saved game");
-        let load: unsafe extern "thiscall" fn(usize, usize) -> u32 = core::mem::transmute(FN_SQUAD_MANAGER_LOAD_SBI);
+        let load: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(FN_SQUAD_MANAGER_LOAD_SBI as usize);
         load(this, save); // sbI_4: the year from the saved game
     }
     this
@@ -713,14 +713,14 @@ pub(crate) unsafe extern "thiscall" fn new_squad_manager(this: usize, save: usiz
 
 /// Comparer for `new_squad_manager`: only the original runs (it waits for the CD and reads the saved game); without a
 /// saved game the year must be 0.
-pub(crate) unsafe extern "thiscall" fn compare_new_squad_manager(this: usize, save: usize) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_NEW_SQUAD_MANAGER)(this, save);
+pub(crate) unsafe extern "thiscall" fn compare_new_squad_manager(this: u32, save: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_NEW_SQUAD_MANAGER as u32)(this, save);
     SCOREBOARD.record(r == this && (save != 0 || read_u16(this) == 0),
         || format!("new_squad_manager(save {:#x}): returned {:#x}, year {}", save, r, read_u16(this)));
     r
 }
 
-pub(crate) const FN_SQUAD_MANAGER_LOAD_SBI: usize = 0x859bc0; // SQUAD_MANAGER::load thiscall(this, save) ret 4 -> 1/0
+pub(crate) const FN_SQUAD_MANAGER_LOAD_SBI: u32 = 0x859bc0; // SQUAD_MANAGER::load thiscall(this, save) ret 4 -> 1/0
 
 /// Sends a club's manager the news 0x18 asking for the squad numbers list (slots: 0 the club id, 1 = 0, the list not
 /// yet submitted). `this` is not read.
@@ -730,10 +730,10 @@ pub(crate) const FN_SQUAD_MANAGER_LOAD_SBI: usize = 0x859bc0; // SQUAD_MANAGER::
 /// thiscall, ret 8), `exe::newsitem_set_slot` (thiscall, ret 8), `exe::news_send_to_club_manager` (ecx = [`G_NEWS`];
 /// 2 pushes -> thiscall, ret 8).
 /// Original: `SQUAD_MANAGER::send_squad_numbers_request_news` (0x85aec0, squad_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn send_squad_numbers_request_news(_this: usize, club: usize) {
+pub(crate) unsafe extern "thiscall" fn send_squad_numbers_request_news(_this: u32, club: u32) {
     covered!("cx15_6 squad numbers request");
     let mut n = [0u8; 0xe0];
-    let p = n.as_mut_ptr() as usize;
+    let p = n.as_mut_ptr() as u32;
     exe::new_newsitem(p, 0x18, 0);
     exe::newsitem_set_slot(p, 0, read_u32(club));
     exe::newsitem_set_slot(p, 1, 0);
@@ -749,9 +749,9 @@ pub(crate) unsafe extern "thiscall" fn send_squad_numbers_request_news(_this: us
 ///
 /// Called by the news text dispatcher (`NewsItem::write_text`, type 0x18).
 /// Original: `SQUAD_MANAGER::write_squad_numbers_news_text` (0x85af40, squad_manager.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn write_squad_numbers_news_text(_this: usize, news: usize, body: u32, text: usize) {
-    let lang_sprintf: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
-    let c = club_at(exe::newsitem_get_slot(news, 0) as i32 as isize);
+pub(crate) unsafe extern "thiscall" fn write_squad_numbers_news_text(_this: u32, news: u32, body: u32, text: u32) {
+    let lang_sprintf: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
+    let c = club_at(exe::newsitem_get_slot(news, 0) as i32 as i32);
     let submitted = exe::newsitem_get_slot(news, 1);
     let g = c.short_gender_name() as i8 as i32;
     let name = c.addr() + club::SHORT_NAME;
@@ -775,7 +775,7 @@ pub(crate) unsafe extern "thiscall" fn write_squad_numbers_news_text(_this: usiz
 /// SEH frame only for the local news item (0xe0 bytes), no destructor on the normal path. Called by
 /// `process_euro_registration` for a human-managed club. The news calls as in `send_squad_numbers_request_news`.
 /// Original: `SQUAD_MANAGER::send_euro_registration_news` (0x85b020, squad_manager.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn send_euro_registration_news(_this: usize, club: usize, comp_id: u32, step: u32) {
+pub(crate) unsafe extern "thiscall" fn send_euro_registration_news(_this: u32, club: u32, comp_id: u32, step: u32) {
     let step = step as u8 as i8;
     let count = euro_registered_count(club);
     if count == 25 && step != 3 {
@@ -785,7 +785,7 @@ pub(crate) unsafe extern "thiscall" fn send_euro_registration_news(_this: usize,
     covered!("cx15_6 euro registration news");
     let comp = if comp_id == read_u32(KEY_CLUB_COMP_INTER_TOTO_CUP) { read_u32(KEY_CLUB_COMP_UEFA_CUP) } else { comp_id };
     let mut n = [0u8; 0xe0];
-    let p = n.as_mut_ptr() as usize;
+    let p = n.as_mut_ptr() as u32;
     exe::new_newsitem(p, 0x19, 0);
     exe::newsitem_set_slot(p, 0, read_u32(club));
     exe::newsitem_set_slot(p, 1, comp);
@@ -799,18 +799,18 @@ pub(crate) unsafe extern "thiscall" fn send_euro_registration_news(_this: usize,
 
 /// Comparers: the senders deliver news (they cannot run twice), so only the original runs; the text side by side
 /// (`compare_text_writer`).
-pub(crate) unsafe extern "thiscall" fn compare_send_squad_numbers_request_news(this: usize, club: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_SEND_SQUAD_NUMBERS_REQUEST_NEWS)(this, club)
+pub(crate) unsafe extern "thiscall" fn compare_send_squad_numbers_request_news(this: u32, club: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_SEND_SQUAD_NUMBERS_REQUEST_NEWS as u32)(this, club)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_write_squad_numbers_news_text(this: usize, news: usize, body: u32, text: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_SQUAD_NUMBERS_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_squad_numbers_news_text(this: u32, news: u32, body: u32, text: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_SQUAD_NUMBERS_NEWS_TEXT as u32);
     compare_text_writer(text, || o(this, news, body, text), |t| write_squad_numbers_news_text(this, news, body, t),
         || format!("write_squad_numbers_news_text(news {:#x}, body {})", news, body));
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_send_euro_registration_news(this: usize, club: usize, comp_id: u32, step: u32) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32)>(IDX_SEND_EURO_REGISTRATION_NEWS)(this, club, comp_id, step)
+pub(crate) unsafe extern "thiscall" fn compare_send_euro_registration_news(this: u32, club: u32, comp_id: u32, step: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_SEND_EURO_REGISTRATION_NEWS as u32)(this, club, comp_id, step)
 }
 
 /// Writes the text of the European registration news (type 0x19) into Text `text`. `this` is not read.
@@ -832,10 +832,10 @@ pub(crate) unsafe extern "thiscall" fn compare_send_euro_registration_news(this:
 ///
 /// Called by the news text dispatcher (`NewsItem::write_text`, type 0x19).
 /// Original: `SQUAD_MANAGER::write_euro_registration_news_text` (0x85b190, squad_manager.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn write_euro_registration_news_text(_this: usize, news: usize, body: u32, text: usize) {
-    let lang_sprintf: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+pub(crate) unsafe extern "thiscall" fn write_euro_registration_news_text(_this: u32, news: u32, body: u32, text: u32) {
+    let lang_sprintf: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     if body == 0 {
-        let c = club_at(exe::newsitem_get_slot(news, 0) as i32 as isize);
+        let c = club_at(exe::newsitem_get_slot(news, 0) as i32 as i32);
         let format = match exe::newsitem_get_slot(news, 2) as u8 {
             1 => 0xa82d3c,
             2 => 0xa82cf4,
@@ -902,8 +902,8 @@ pub(crate) unsafe extern "thiscall" fn write_euro_registration_news_text(_this: 
 }
 
 /// Comparer for `write_euro_registration_news_text`: side by side (`compare_text_writer`).
-pub(crate) unsafe extern "thiscall" fn compare_write_euro_registration_news_text(this: usize, news: usize, body: u32, text: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_EURO_REGISTRATION_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_euro_registration_news_text(this: u32, news: u32, body: u32, text: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_EURO_REGISTRATION_NEWS_TEXT as u32);
     compare_text_writer(text, || o(this, news, body, text), |t| write_euro_registration_news_text(this, news, body, t),
         || format!("write_euro_registration_news_text(news {:#x}, body {})", news, body));
 }
@@ -911,8 +911,8 @@ pub(crate) unsafe extern "thiscall" fn compare_write_euro_registration_news_text
 /// The number of players of a club registered for Europe: the club's squad (`exe::database_collect_club_squad`, 50
 /// people, cdecl) counted where the person is real (id below [`G_STAFF_COUNT`], signed), has a registration mark
 /// (`squad_selected_for()`) and the mark has neither bit 3 nor bit 4 (0x18), in a byte.
-pub(crate) unsafe fn euro_registered_count(club: usize) -> i8 {
-    let mut squad = [0usize; 50];
+pub(crate) unsafe fn euro_registered_count(club: u32) -> i8 {
+    let mut squad = [0u32; 50];
     exe::database_collect_club_squad(club, squad.as_mut_ptr(), 0);
     let mut count = 0i8;
     for &p in squad.iter() {
@@ -926,9 +926,9 @@ pub(crate) unsafe fn euro_registered_count(club: usize) -> i8 {
 
 /// Reads the slots of the registration news in the original's order (0 to 6): the club by index (slot 0) and the
 /// competition record by id (slot 1, 0x6b-byte records from [`G_CLUB_COMP_TABLE`]).
-pub(crate) unsafe fn read_euro_registration_news(news: usize) -> EuroRegistrationNews {
-    let club = club_at(exe::newsitem_get_slot(news, 0) as i32 as isize);
-    let comp = Competition(read_usize(G_CLUB_COMP_TABLE).wrapping_add((exe::newsitem_get_slot(news, 1) as usize).wrapping_mul(0x6b)));
+pub(crate) unsafe fn read_euro_registration_news(news: u32) -> EuroRegistrationNews {
+    let club = club_at(exe::newsitem_get_slot(news, 0) as i32 as i32);
+    let comp = Competition(read_usize(G_CLUB_COMP_TABLE).wrapping_add((exe::newsitem_get_slot(news, 1) as u32).wrapping_mul(0x6b)));
     let step = exe::newsitem_get_slot(news, 2) as u8 as i8;
     let made = exe::newsitem_get_slot(news, 3);
     let places = exe::newsitem_get_slot(news, 4) as u8 as i8;
@@ -940,7 +940,7 @@ pub(crate) unsafe fn read_euro_registration_news(news: usize) -> EuroRegistratio
 /// The body line of the second step (the first group stage of the Champions League, `KEY_CLUB_COMP_UEFA_EUROPEAN_CHAMPIONS_LEAGUE`,
 /// or the first three rounds of the other cups) and its number: one more player (no number), or with players already
 /// registered the difference of the places and the registered, otherwise the places.
-pub(crate) unsafe fn group_stage_line(r: &EuroRegistrationNews) -> (usize, Option<i32>) {
+pub(crate) unsafe fn group_stage_line(r: &EuroRegistrationNews) -> (u32, Option<i32>) {
     let champions_league = read_u32(r.comp.addr()) == read_u32(KEY_CLUB_COMP_UEFA_EUROPEAN_CHAMPIONS_LEAGUE);
     let left = r.places as i32 - r.registered as i32;
     // (one more, n more, n players): the Champions League's group stage, the other cups' first three rounds
@@ -957,7 +957,7 @@ pub(crate) unsafe fn group_stage_line(r: &EuroRegistrationNews) -> (usize, Optio
 /// The closing line of the second step, when the registration was made (slot 3): none (0xa8309c), one more (0xa83074),
 /// n more (0xa8303c) when players were already registered, n (0xa8300c) otherwise; a negative count gives an empty
 /// line (the empty string 0xad9c64 copied into the buffer).
-pub(crate) unsafe fn group_stage_done_line(r: &EuroRegistrationNews, lang_sprintf: unsafe extern "C" fn(usize, usize, ...) -> i32) {
+pub(crate) unsafe fn group_stage_done_line(r: &EuroRegistrationNews, lang_sprintf: unsafe extern "C" fn(u32, u32, ...) -> i32) {
     match r.done {
         0 => {
             lang_sprintf(0xde1f64, 0xa8309c);

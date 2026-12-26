@@ -10,49 +10,49 @@
 
 use crate::vc6crt::{access, calloc, dosmaperr, free, getenv, iat, malloc, quick_exit, strchr};
 
-unsafe fn rd(a: usize) -> usize {
-    *(a as *const usize)
+unsafe fn rd(a: u32) -> u32 {
+    *(a as *const u32)
 }
 
-unsafe fn wr(a: usize, v: usize) {
-    *(a as *mut usize) = v;
+unsafe fn wr(a: u32, v: u32) {
+    *(a as *mut u32) = v;
 }
 
-unsafe fn rd8(a: usize) -> u8 {
+unsafe fn rd8(a: u32) -> u8 {
     *(a as *const u8)
 }
 
-unsafe fn wr8(a: usize, v: u8) {
+unsafe fn wr8(a: u32, v: u8) {
     *(a as *mut u8) = v;
 }
 
 // the CRT's globals
-const ERRNO: usize = 0xde2f8c;
-const DOSERRNO: usize = 0xde2f90;
-const OSVER_HI: usize = 0xde2f99; // high byte of _osver: 0x80 on Windows 9x
-const AENVPTR: usize = 0xde2ff8; // _aenvptr
-const ISMBCODEPAGE: usize = 0xde441c; // __ismbcodepage
-const MBCTYPE: usize = 0xde4520; // _mbctype[257] (index c + 1)
-const PIOINFO: usize = 0xde42e0; // __pioinfo[64]
-const NHANDLE: usize = 0xde43e0; // _nhandle
+const ERRNO: u32 = 0xde2f8c;
+const DOSERRNO: u32 = 0xde2f90;
+const OSVER_HI: u32 = 0xde2f99; // high byte of _osver: 0x80 on Windows 9x
+const AENVPTR: u32 = 0xde2ff8; // _aenvptr
+const ISMBCODEPAGE: u32 = 0xde441c; // __ismbcodepage
+const MBCTYPE: u32 = 0xde4520; // _mbctype[257] (index c + 1)
+const PIOINFO: u32 = 0xde42e0; // __pioinfo[64]
+const NHANDLE: u32 = 0xde43e0; // _nhandle
 
 // the original's strings
-const S_COMSPEC: usize = 0x971414;
-const S_SLASH_C: usize = 0x971410; // "/c"
-const S_COMMAND_COM: usize = 0x971404;
-const S_CMD_EXE: usize = 0x9713fc;
-const S_PATH: usize = 0x97165c;
-const S_DOT_BACKSLASH: usize = 0x971664; // ".\\"
-const S_BACKSLASH: usize = 0x9c3730;
-const EXT_FIRST: usize = 0xad9540; // .com .bat .exe .cmd: tried from the last
-const EXT_LAST: usize = 0xad954c;
+const S_COMSPEC: u32 = 0x971414;
+const S_SLASH_C: u32 = 0x971410; // "/c"
+const S_COMMAND_COM: u32 = 0x971404;
+const S_CMD_EXE: u32 = 0x9713fc;
+const S_PATH: u32 = 0x97165c;
+const S_DOT_BACKSLASH: u32 = 0x971664; // ".\\"
+const S_BACKSLASH: u32 = 0x9c3730;
+const EXT_FIRST: u32 = 0xad9540; // .com .bat .exe .cmd: tried from the last
+const EXT_LAST: u32 = 0xad954c;
 
 // the import table
-const IAT_CREATE_PROCESS_A: usize = 0x967054;
-const IAT_WAIT_FOR_SINGLE_OBJECT: usize = 0x967058;
-const IAT_GET_EXIT_CODE_PROCESS: usize = 0x96705c;
-const IAT_GET_LAST_ERROR: usize = 0x9670e8;
-const IAT_CLOSE_HANDLE: usize = 0x9670ec;
+const IAT_CREATE_PROCESS_A: u32 = 0x967054;
+const IAT_WAIT_FOR_SINGLE_OBJECT: u32 = 0x967058;
+const IAT_GET_EXIT_CODE_PROCESS: u32 = 0x96705c;
+const IAT_GET_LAST_ERROR: u32 = 0x9670e8;
+const IAT_CLOSE_HANDLE: u32 = 0x9670ec;
 
 const P_WAIT: i32 = 0;
 const P_OVERLAY: i32 = 2;
@@ -65,7 +65,7 @@ unsafe fn errno() -> i32 {
 }
 
 // strlen, strcpy and strcat (0x9488e0, 0x94c3a0, 0x94c3b0) as the routines below use them
-unsafe fn strlen(p: usize) -> usize {
+unsafe fn strlen(p: u32) -> u32 {
     let mut n = 0;
     while rd8(p + n) != 0 {
         n += 1;
@@ -73,7 +73,7 @@ unsafe fn strlen(p: usize) -> usize {
     n
 }
 
-unsafe fn strcpy(d: usize, s: usize) {
+unsafe fn strcpy(d: u32, s: u32) {
     let mut i = 0;
     loop {
         let c = rd8(s + i);
@@ -85,16 +85,16 @@ unsafe fn strcpy(d: usize, s: usize) {
     }
 }
 
-unsafe fn strcat(d: usize, s: usize) {
+unsafe fn strcat(d: u32, s: u32) {
     strcpy(d + strlen(d), s);
 }
 
 unsafe fn lead_byte(c: u8) -> bool {
-    rd8(MBCTYPE + 1 + c as usize) & 4 != 0
+    rd8(MBCTYPE + 1 + c as u32) & 4 != 0
 }
 
 /// Original: `strrchr` (0x951ce0, cdecl): the last `c` (as a byte), the null included.
-pub unsafe extern "C" fn strrchr(s: usize, c: i32) -> usize {
+pub unsafe extern "C" fn strrchr(s: u32, c: i32) -> u32 {
     let c = c as u8;
     let mut p = s + strlen(s);
     loop {
@@ -109,7 +109,7 @@ pub unsafe extern "C" fn strrchr(s: usize, c: i32) -> usize {
 }
 
 /// Original: `_mbschr` (0x951300, cdecl): `strchr` unless the code page is multibyte; a lead byte pair is one character.
-pub unsafe extern "C" fn mbschr(s: usize, c: u32) -> usize {
+pub unsafe extern "C" fn mbschr(s: u32, c: u32) -> u32 {
     if rd(ISMBCODEPAGE) == 0 {
         return strchr(s, c as i32);
     }
@@ -137,7 +137,7 @@ pub unsafe extern "C" fn mbschr(s: usize, c: u32) -> usize {
 
 /// Original: `_mbsrchr` (0x94e0f9, cdecl): `strrchr` unless the code page is multibyte. A lead byte before the null
 /// counts as the null's match only when nothing was found before.
-pub unsafe extern "C" fn mbsrchr(s: usize, c: u32) -> usize {
+pub unsafe extern "C" fn mbsrchr(s: u32, c: u32) -> u32 {
     if rd(ISMBCODEPAGE) == 0 {
         return strrchr(s, c as i32);
     }
@@ -168,7 +168,7 @@ pub unsafe extern "C" fn mbsrchr(s: usize, c: u32) -> usize {
 
 /// Original: `_getpath` (0x95128c, cdecl): the next directory of a `;` list into `dst` (at most `n - 1` characters,
 /// quotes removed); the rest of the list, or null at its end or when the directory does not fit.
-pub unsafe extern "C" fn getpath(src: usize, dst: usize, n: u32) -> usize {
+pub unsafe extern "C" fn getpath(src: u32, dst: u32, n: u32) -> u32 {
     let mut s = src;
     while rd8(s) == b';' {
         s += 1;
@@ -224,7 +224,7 @@ pub unsafe extern "C" fn getpath(src: usize, dst: usize, n: u32) -> usize {
 
 /// Original: `_cenvarg` (0x951552, cdecl): the command line (the arguments joined; the first ends in a null that
 /// `_dospawn` turns into a space) and the environment block. Out of memory: `ENOMEM`, -1.
-pub unsafe extern "C" fn cenvarg(argv: usize, envp: usize, argblk: *mut usize, envblk: *mut usize, _name: usize) -> i32 {
+pub unsafe extern "C" fn cenvarg(argv: u32, envp: u32, argblk: *mut u32, envblk: *mut u32, _name: u32) -> i32 {
     let mut size = 2;
     let mut a = argv;
     while rd(a) != 0 {
@@ -268,7 +268,7 @@ pub unsafe extern "C" fn cenvarg(argv: usize, envp: usize, argblk: *mut usize, e
 /// Original: `_dospawn` (0x951373, cdecl): `CreateProcessA` with the command line, inheriting the handles, whose
 /// `_osfile` flags and handles go to the child in `lpReserved2`; `P_WAIT` waits and gives the exit code,
 /// `P_OVERLAY` ends this process, `P_DETACH` runs it detached, the others give the process handle.
-pub unsafe extern "C" fn dospawn(mode: i32, name: usize, argblk: usize, envblk: usize) -> i32 {
+pub unsafe extern "C" fn dospawn(mode: i32, name: u32, argblk: u32, envblk: u32) -> i32 {
     let detach = mode == P_DETACH;
     if mode < 0 || mode > P_DETACH {
         wr(ERRNO, 22);
@@ -287,13 +287,13 @@ pub unsafe extern "C" fn dospawn(mode: i32, name: usize, argblk: usize, envblk: 
     }
     let mut si = [0u32; 17]; // STARTUPINFOA
     si[0] = 0x44;
-    let ioinfo = |fh: usize| rd(PIOINFO + (fh >> 5) * 4) + (fh & 0x1f) * 8;
+    let ioinfo = |fh: u32| rd(PIOINFO + (fh >> 5) * 4) + (fh & 0x1f) * 8;
     let mut nh = rd(NHANDLE);
     while nh != 0 && rd8(ioinfo(nh - 1) + 4) == 0 {
         nh -= 1;
     }
     let cb = (nh * 5 + 4) as u16;
-    let reserved = calloc(cb as usize, 1);
+    let reserved = calloc(cb as u32, 1);
     si[12] = (cb as u32) << 16; // cbReserved2 at 0x32
     si[13] = reserved as u32; // lpReserved2 at 0x34
     wr(reserved, nh);
@@ -304,25 +304,25 @@ pub unsafe extern "C" fn dospawn(mode: i32, name: usize, argblk: usize, envblk: 
         let f = rd8(e + 4);
         if f & 0x10 == 0 {
             wr8(flags + fh, f);
-            ((handles + fh * 4) as *mut usize).write_unaligned(rd(e));
+            ((handles + fh * 4) as *mut u32).write_unaligned(rd(e));
         } else {
             wr8(flags + fh, 0);
-            ((handles + fh * 4) as *mut usize).write_unaligned(usize::MAX);
+            ((handles + fh * 4) as *mut u32).write_unaligned(u32::MAX);
         }
     }
     let mut creation = 0u32;
     if detach {
         for fh in 0..nh.min(3) {
             wr8(flags + fh, 0);
-            ((handles + fh * 4) as *mut usize).write_unaligned(usize::MAX);
+            ((handles + fh * 4) as *mut u32).write_unaligned(u32::MAX);
         }
         creation = 8; // DETACHED_PROCESS
     }
     wr(ERRNO, 0);
     wr(DOSERRNO, 0);
-    let mut pi = [0usize; 4]; // PROCESS_INFORMATION
-    type CreateProcessA = unsafe extern "system" fn(usize, usize, usize, usize, i32, u32, usize, usize, usize, usize) -> i32;
-    let ok = iat::<CreateProcessA>(IAT_CREATE_PROCESS_A)(name, argblk, 0, 0, 1, creation, envblk, 0, si.as_mut_ptr() as usize, pi.as_mut_ptr() as usize);
+    let mut pi = [0u32; 4]; // PROCESS_INFORMATION
+    type CreateProcessA = unsafe extern "system" fn(u32, u32, u32, u32, i32, u32, u32, u32, u32, u32) -> i32;
+    let ok = iat::<CreateProcessA>(IAT_CREATE_PROCESS_A)(name, argblk, 0, 0, 1, creation, envblk, 0, si.as_mut_ptr() as u32, pi.as_mut_ptr() as u32);
     let err = iat::<unsafe extern "system" fn() -> u32>(IAT_GET_LAST_ERROR)();
     free(reserved);
     if ok == 0 {
@@ -332,11 +332,11 @@ pub unsafe extern "C" fn dospawn(mode: i32, name: usize, argblk: usize, envblk: 
     if mode == P_OVERLAY {
         quick_exit(0);
     }
-    let close = iat::<unsafe extern "system" fn(usize) -> i32>(IAT_CLOSE_HANDLE);
+    let close = iat::<unsafe extern "system" fn(u32) -> i32>(IAT_CLOSE_HANDLE);
     let mut ret = argblk; // the original keeps the exit code in the argument's slot
     if mode == P_WAIT {
-        iat::<unsafe extern "system" fn(usize, u32) -> u32>(IAT_WAIT_FOR_SINGLE_OBJECT)(pi[0], u32::MAX);
-        iat::<unsafe extern "system" fn(usize, *mut usize) -> i32>(IAT_GET_EXIT_CODE_PROCESS)(pi[0], &mut ret);
+        iat::<unsafe extern "system" fn(u32, u32) -> u32>(IAT_WAIT_FOR_SINGLE_OBJECT)(pi[0], u32::MAX);
+        iat::<unsafe extern "system" fn(u32, *mut u32) -> i32>(IAT_GET_EXIT_CODE_PROCESS)(pi[0], &mut ret);
         close(pi[0]);
     } else if mode == P_DETACH {
         close(pi[0]);
@@ -349,7 +349,7 @@ pub unsafe extern "C" fn dospawn(mode: i32, name: usize, argblk: usize, envblk: 
 }
 
 /// Original: `_comexecmd` (0x94de8d, cdecl): `_cenvarg`, `_dospawn`, and the two blocks freed.
-pub unsafe extern "C" fn comexecmd(mode: i32, name: usize, argv: usize, envp: usize) -> i32 {
+pub unsafe extern "C" fn comexecmd(mode: i32, name: u32, argv: u32, envp: u32) -> i32 {
     let (mut argblk, mut envblk) = (0, 0);
     if cenvarg(argv, envp, &mut argblk, &mut envblk, name) == -1 {
         return -1;
@@ -362,7 +362,7 @@ pub unsafe extern "C" fn comexecmd(mode: i32, name: usize, argv: usize, envp: us
 
 /// Original: `_spawnve` (0x94dd44, cdecl): the program as given (".\" in front when it has no directory nor drive);
 /// without an extension, `.cmd`, `.exe`, `.bat` and `.com` in this order, the first that exists.
-pub unsafe extern "C" fn spawnve(mode: i32, name: usize, argv: usize, envp: usize) -> i32 {
+pub unsafe extern "C" fn spawnve(mode: i32, name: u32, argv: u32, envp: u32) -> i32 {
     let mut path = name;
     let mut last = mbsrchr(name, b'\\' as u32);
     let slash = mbsrchr(name, b'/' as u32);
@@ -413,7 +413,7 @@ pub unsafe extern "C" fn spawnve(mode: i32, name: usize, argv: usize, envp: usiz
 
 /// Original: `_spawnvpe` (0x94dbe1, cdecl): `_spawnve`, and when the program is not found and has no '/', again in
 /// each directory of `PATH` (a UNC directory goes on to the next one whatever the error).
-pub unsafe extern "C" fn spawnvpe(mode: i32, name: usize, argv: usize, envp: usize) -> i32 {
+pub unsafe extern "C" fn spawnvpe(mode: i32, name: u32, argv: u32, envp: u32) -> i32 {
     let mut rc = spawnve(mode, name, argv, envp);
     if rc != -1 || errno() != ENOENT || mbschr(name, b'/' as u32) != 0 {
         return rc;
@@ -446,7 +446,7 @@ pub unsafe extern "C" fn spawnvpe(mode: i32, name: usize, argv: usize, envp: usi
             break;
         }
         if errno() != ENOENT {
-            let at = |p: usize| mbschr(p, b'\\' as u32) == p || mbschr(p, b'/' as u32) == p;
+            let at = |p: u32| mbschr(p, b'\\' as u32) == p || mbschr(p, b'/' as u32) == p;
             if !(at(buf) && at(buf + 1)) {
                 break;
             }
@@ -457,13 +457,13 @@ pub unsafe extern "C" fn spawnvpe(mode: i32, name: usize, argv: usize, envp: usi
 }
 
 /// Original: `_spawnvp` (0x95345b, cdecl): `_spawnvpe` with the inherited environment.
-pub unsafe extern "C" fn spawnvp(mode: i32, name: usize, argv: usize) -> i32 {
+pub unsafe extern "C" fn spawnvp(mode: i32, name: u32, argv: u32) -> i32 {
     spawnvpe(mode, name, argv, 0)
 }
 
 /// Original: `system` (0x9473ea, cdecl): `%COMSPEC% /c command`, and `command.com` or `cmd.exe` through `PATH` when
 /// `COMSPEC` is missing or its program cannot run. A null command asks whether the interpreter exists.
-pub unsafe extern "C" fn system(command: usize) -> i32 {
+pub unsafe extern "C" fn system(command: u32) -> i32 {
     let comspec = getenv(S_COMSPEC);
     if command == 0 {
         if comspec == 0 {
@@ -473,13 +473,13 @@ pub unsafe extern "C" fn system(command: usize) -> i32 {
     }
     let mut argv = [comspec, S_SLASH_C, command, 0];
     if comspec != 0 {
-        let r = spawnve(P_WAIT, comspec, argv.as_ptr() as usize, 0);
+        let r = spawnve(P_WAIT, comspec, argv.as_ptr() as u32, 0);
         if r != -1 || (errno() != ENOENT && errno() != EACCES) {
             return r;
         }
     }
     argv[0] = if rd8(OSVER_HI) & 0x80 != 0 { S_COMMAND_COM } else { S_CMD_EXE };
-    spawnvpe(P_WAIT, argv[0], argv.as_ptr() as usize, 0)
+    spawnvpe(P_WAIT, argv[0], argv.as_ptr() as u32, 0)
 }
 
 // `_spawnlp` (0x9533ca, cdecl, variadic: mode, name, arg0, ..., null): the address of arg0 is the `argv`.
@@ -501,24 +501,24 @@ extern "C" {
 }
 
 /// The address of the Rust `_spawnlp` (for the self-test).
-pub fn spawnlp_entry() -> usize {
-    vc6_spawnlp_entry as *const () as usize
+pub fn spawnlp_entry() -> u32 {
+    vc6_spawnlp_entry as *const () as u32
 }
 
 /// The routines hooked at their original addresses (standalone exe).
-pub fn routines() -> Vec<(usize, usize)> {
+pub fn routines() -> Vec<(u32, u32)> {
     vec![
-        (0x9473ea, system as *const () as usize),
+        (0x9473ea, system as *const () as u32),
         (0x9533ca, spawnlp_entry()),
-        (0x95345b, spawnvp as *const () as usize),
-        (0x94dbe1, spawnvpe as *const () as usize),
-        (0x94dd44, spawnve as *const () as usize),
-        (0x94de8d, comexecmd as *const () as usize),
-        (0x951552, cenvarg as *const () as usize),
-        (0x951373, dospawn as *const () as usize),
-        (0x95128c, getpath as *const () as usize),
-        (0x951300, mbschr as *const () as usize),
-        (0x94e0f9, mbsrchr as *const () as usize),
-        (0x951ce0, strrchr as *const () as usize),
+        (0x95345b, spawnvp as *const () as u32),
+        (0x94dbe1, spawnvpe as *const () as u32),
+        (0x94dd44, spawnve as *const () as u32),
+        (0x94de8d, comexecmd as *const () as u32),
+        (0x951552, cenvarg as *const () as u32),
+        (0x951373, dospawn as *const () as u32),
+        (0x95128c, getpath as *const () as u32),
+        (0x951300, mbschr as *const () as u32),
+        (0x94e0f9, mbsrchr as *const () as u32),
+        (0x951ce0, strrchr as *const () as u32),
     ]
 }

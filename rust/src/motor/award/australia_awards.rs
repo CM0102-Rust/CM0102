@@ -3,8 +3,8 @@ use super::*;
 /// Builds the Australian awards (`nation_awards_construct` with `AUSTRALIA_AWARDS`): the saved awards with a file, else
 /// the month ratings and `AustraliaAwards::init_awards(file)`. Returns this.
 /// Original: `AustraliaAwards::AustraliaAwards` (0x412540, australia_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn australia_awards_construct(this: usize, file: usize) -> usize {
-    nation_awards_construct(this, &AUSTRALIA_AWARDS, file, core::mem::transmute(FN_AUSTRALIA_AWARDS_INIT))
+pub(crate) unsafe extern "thiscall" fn australia_awards_construct(this: u32, file: u32) -> u32 {
+    nation_awards_construct(this, &AUSTRALIA_AWARDS, file, core::mem::transmute(FN_AUSTRALIA_AWARDS_INIT as usize))
 }
 
 /// Builds the nine Australian awards (`nation_awards_build`, the error box at line 0x74), all of the National Soccer
@@ -14,14 +14,14 @@ pub(crate) unsafe extern "thiscall" fn australia_awards_construct(this: usize, f
 /// goalscorer (option 1) of the year (1500/750) and the manager of the year (1500/750, not for players), kind 1, no
 /// scope.
 /// Original: `AustraliaAwards::init_awards` (0x412680, australia_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn australia_awards_init(this: usize, file: usize) {
+pub(crate) unsafe extern "thiscall" fn australia_awards_init(this: u32, file: u32) {
     let y = read_u16(G_CURRENT_DATE_YEAR) as u32;
     let n = read_u32(this + nation_awards_fields::NATION_ID);
     let f = file as u32;
-    let k = |key: usize| read_u32(key);
+    let k = |key: u32| read_u32(key);
     let nsl = k(KEY_CLUB_COMP_AUSTRALIAN_NATIONAL_SOCCER_LEAGUE);
-    let year = |i: u32, key: usize, national: u32, world: u32, option: u32, players: u32| AwardSpec::Year([n, i, k(key), national, world, nsl, 1, 0, option, f, players]);
-    let month = |i: u32, key: usize, national: u32, world: u32, players: u32| AwardSpec::Month([n, i, k(key), national, world, nsl, 9, y, 4, y + 1, f, players]);
+    let year = |i: u32, key: u32, national: u32, world: u32, option: u32, players: u32| AwardSpec::Year([n, i, k(key), national, world, nsl, 1, 0, option, f, players]);
+    let month = |i: u32, key: u32, national: u32, world: u32, players: u32| AwardSpec::Month([n, i, k(key), national, world, nsl, 9, y, 4, y + 1, f, players]);
     let specs = [
         AwardSpec::Team([n, 0, k(KEY_STAFF_COMP_AUSTRALIAN_NSL_TEAM_OF_THE_WEEK), 1000, 500, nsl, 1, 0, f, 1]),
         month(1, KEY_STAFF_COMP_AUSTRALIAN_MANAGER_OF_THE_MONTH, 1500, 700, 0),
@@ -43,7 +43,7 @@ pub(crate) unsafe extern "thiscall" fn australia_awards_init(this: usize, file: 
 /// year. Every day, on the nation's season end day (`is_season_end_day`), the three month awards move on (today's
 /// year); then the base daily update.
 /// Original: `AustraliaAwards::daily_update` (0x412ac0, australia_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn australia_awards_daily_update(this: usize, today: usize) {
+pub(crate) unsafe extern "thiscall" fn australia_awards_daily_update(this: u32, today: u32) {
     if awards_day_is(today, 0x14, 5) { // rx12_5: 20 June
         covered!("rx12_5 australian awards day");
         let nsl = KEY_CLUB_COMP_AUSTRALIAN_NATIONAL_SOCCER_LEAGUE;
@@ -63,27 +63,27 @@ pub(crate) unsafe extern "thiscall" fn australia_awards_daily_update(this: usize
     nation_awards_base_daily_update(this, today);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_australia_awards_construct(this: usize, file: usize) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_AUSTRALIA_AWARDS_CONSTRUCT)(this, file);
+pub(crate) unsafe extern "thiscall" fn compare_australia_awards_construct(this: u32, file: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_AUSTRALIA_AWARDS_CONSTRUCT as u32)(this, file);
     compare_nation_awards_built(r, this, file, &AUSTRALIA_AWARDS, 9, "australia_awards_construct")
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_australia_awards_init(this: usize, file: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_AUSTRALIA_AWARDS_INIT);
+pub(crate) unsafe extern "thiscall" fn compare_australia_awards_init(this: u32, file: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_AUSTRALIA_AWARDS_INIT as u32);
     compare_nation_awards_init(this, || o(this, file), "australia_awards_init");
 }
 
 /// Comparer for `australia_awards_daily_update`: the awards cannot be given twice; only the original runs (the copy is
 /// proven by the career).
-pub(crate) unsafe extern "thiscall" fn compare_australia_awards_daily_update(this: usize, today: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_AUSTRALIA_AWARDS_DAILY_UPDATE)(this, today)
+pub(crate) unsafe extern "thiscall" fn compare_australia_awards_daily_update(this: u32, today: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_AUSTRALIA_AWARDS_DAILY_UPDATE as u32)(this, today)
 }
 
 /// The Australian month: the National Soccer League manager of the month (award 1, `award_month_manager`), then the
 /// player of the month (award 2, no age limit) and the young player of the month (award 3, up to 21) from the nation's
 /// month ratings (`award_month_player`).
 /// Original: `AustraliaAwards::on_month_change` (0x412c20, australia_awards.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn australia_awards_on_month_change(this: usize) {
+pub(crate) unsafe extern "thiscall" fn australia_awards_on_month_change(this: u32) {
     covered!("rx12_6 australian month awards");
     award_month_manager(nation_award(this, 1), KEY_CLUB_COMP_AUSTRALIAN_NATIONAL_SOCCER_LEAGUE); // rx12_6: the manager of the month
     award_month_player(this, nation_award(this, 2), -1);
@@ -91,12 +91,12 @@ pub(crate) unsafe extern "thiscall" fn australia_awards_on_month_change(this: us
 }
 
 /// Comparer for `australia_awards_on_month_change`: the awards cannot be given twice; only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_australia_awards_on_month_change(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_AUSTRALIA_AWARDS_ON_MONTH_CHANGE)(this)
+pub(crate) unsafe extern "thiscall" fn compare_australia_awards_on_month_change(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_AUSTRALIA_AWARDS_ON_MONTH_CHANGE as u32)(this)
 }
 
 /// `AustraliaAwards::init_awards(file)` (0x412680, thiscall, ret 4), through its hook.
-pub(crate) const FN_AUSTRALIA_AWARDS_INIT: usize = 0x412680;
+pub(crate) const FN_AUSTRALIA_AWARDS_INIT: u32 = 0x412680;
 
 /// The Australian awards' class: the vtable 0x96781c, Australia (`KEY_NATION_AUSTRALIA`), nation id 0x18, type 1, with
 /// month ratings (the error box at line 0x4c when they cannot be built).
@@ -104,4 +104,4 @@ pub(crate) const AUSTRALIA_AWARDS: NationAwardsClass = NationAwardsClass { vtabl
     month_ratings: Some((AUSTRALIA_AWARDS_CPP, 0x4c)) };
 
 /// "E:\dev\CM3\cm3 00-01\cm3\code\award\australia_awards.cpp" (the error boxes).
-pub(crate) const AUSTRALIA_AWARDS_CPP: usize = 0x987cc0;
+pub(crate) const AUSTRALIA_AWARDS_CPP: u32 = 0x987cc0;

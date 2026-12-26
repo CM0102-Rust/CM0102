@@ -1,12 +1,12 @@
 use super::*;
 
 /// Writes value v into news item slot k (NEWSITEM set_slot).
-pub(crate) unsafe fn set_news_slot(n: usize, k: i8, v: u32) {
+pub(crate) unsafe fn set_news_slot(n: u32, k: i8, v: u32) {
     exe::newsitem_set_slot(n, k, v);
 }
 
 /// Writes the person's id and the +0x33 keys of +4, +8, +0xc into news slots k..k+3.
-pub(crate) unsafe fn set_news_person_slots(n: usize, k: i8, p: Staff) {
+pub(crate) unsafe fn set_news_person_slots(n: u32, k: i8, p: Staff) {
     set_news_slot(n, k, read_u32(p.addr()));
     set_news_slot(n, k + 1, read_u32(p.first_name() + names::ID));
     set_news_slot(n, k + 2, read_u32(p.second_name() + names::ID));
@@ -29,7 +29,7 @@ pub(crate) static FINE_NEWS_WOULD_BUILD: AtomicBool = AtomicBool::new(false);
 /// type 7 contract (`squad_status()`), the future transfer (`exe::transfer_manager_get_future_transfer`), the effects
 /// and the game by the type (`squad_status()` 1 with more than 23 years, or 2).
 /// Original: `post_fine_reaction_news` (0x5a74b0, Fine.cpp, stdcall, ret 0x14).
-pub(crate) unsafe extern "stdcall" fn post_fine_reaction_news(player: usize, reason: u32, reaction: u32, deadline: u32, efeitos: u32) {
+pub(crate) unsafe extern "stdcall" fn post_fine_reaction_news(player: u32, reason: u32, reaction: u32, deadline: u32, efeitos: u32) {
     let player = Staff(player);
     if player.is_null() {
         return;
@@ -57,7 +57,7 @@ pub(crate) unsafe extern "stdcall" fn post_fine_reaction_news(player: usize, rea
         return;
     }
     let mut local = [0u32; 0x38]; // the local news item (0xe0 bytes)
-    let nt = local.as_mut_ptr() as usize;
+    let nt = local.as_mut_ptr() as u32;
     exe::new_newsitem(nt, 0xbc6, 0);
     set_news_person_slots(nt, 0, player);
     set_news_slot(nt, 4, reason as i8 as u32);
@@ -85,7 +85,7 @@ pub(crate) unsafe extern "stdcall" fn post_fine_reaction_news(player: usize, rea
 /// a record (`player()`) and a nation (`nation()`), the player with a club (`club_job()`): news 0x1394 (the player and
 /// the coach, id and keys; the outcome; random(5)) to the player's club.
 /// Original: `post_coach_fine_feedback_news` (0x5a7f20, Fine.cpp, stdcall, ret 0xc).
-pub(crate) unsafe extern "stdcall" fn post_coach_fine_feedback_news(player: usize, coach: usize, outcome: u32) {
+pub(crate) unsafe extern "stdcall" fn post_coach_fine_feedback_news(player: u32, coach: u32, outcome: u32) {
     let coach = Staff(coach);
     let player = Staff(player);
     if player.is_null() || player.player().is_null() || player.nation().is_null() || player.club_job().is_null() {
@@ -96,7 +96,7 @@ pub(crate) unsafe extern "stdcall" fn post_coach_fine_feedback_news(player: usiz
     }
     covered!("cpz_9 news of the coach return");
     let mut local = [0u32; 0x38]; // the local news item (0xe0 bytes)
-    let nt = local.as_mut_ptr() as usize;
+    let nt = local.as_mut_ptr() as u32;
     exe::new_newsitem(nt, 0x1394, 0);
     set_news_person_slots(nt, 0, player);
     set_news_person_slots(nt, 4, coach);
@@ -116,12 +116,12 @@ pub(crate) unsafe extern "stdcall" fn post_coach_fine_feedback_news(player: usiz
 /// instance, the no-op leave routine 0x5a8f60 and 0; when it opens, parameter 0 = the person's id (the first dword of
 /// the record the argument points to), 1 = 1 (the period) and 3 = 0 (the reason).
 /// Original: `open_discipline_player_screen` (0x5a8380, Fine.cpp, cdecl).
-pub(crate) unsafe extern "C" fn open_discipline_player_screen(person: usize) {
+pub(crate) unsafe extern "C" fn open_discipline_player_screen(person: u32) {
     covered!("tel35_1 open discipline");
-    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x5a83e0usize, 0x5a8990usize, 1, 0x5a8f60usize, 0) == 0 {
+    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x5a83e0u32, 0x5a8990u32, 1, 0x5a8f60u32, 0) == 0 {
         return;
     }
-    set_screen_param(0, read_u32(person) as usize);
+    set_screen_param(0, read_u32(person) as u32);
     set_screen_param(1, 1);
     set_screen_param(3, 0);
 }
@@ -146,17 +146,17 @@ pub(crate) unsafe extern "C" fn open_discipline_player_screen(person: usize) {
 /// (0x64, 0x22b)-(0x316, 0x24e) (columns 3, 1; the club's background colour) with "Cancel" (id 4) and "Confirm" (id 5).
 /// Original: `draw_discipline_player_screen` (0x5a83e0, Fine.cpp, cdecl).
 pub(crate) unsafe extern "C" fn draw_discipline_player_screen() {
-    let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+    let text: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
     let columns: [u8; 7] = [2, 0x14, 2, 0xa, 2, 4, 3];
     let buttons: [u8; 4] = [3, 1, 2, 0x11];
     let mut tx = [0u32; 8];
-    let t = tx.as_mut_ptr() as usize;
-    exe::new_text(tx.as_mut_ptr() as *mut usize, 0usize);
+    let t = tx.as_mut_ptr() as u32;
+    exe::new_text(tx.as_mut_ptr() as *mut u32, 0u32);
     let person = Staff(discipline_person());
     let club = person.club_job().addr();
     if club == 0 {
-        exe::drop_text(tx.as_mut_ptr() as *mut usize);
+        exe::drop_text(tx.as_mut_ptr() as *mut u32);
         return;
     }
     covered!("tel35_1 draw discipline");
@@ -166,8 +166,8 @@ pub(crate) unsafe extern "C" fn draw_discipline_player_screen() {
     let (mut fore, mut back) = (0u32, 0u32);
     exe::database_get_club_kit_colours(club, 1, &mut fore, &mut back);
     let mut name = [0u8; 500];
-    exe::database_format_staff_name(person, name.as_mut_ptr() as usize, 0x1f4, 1);
-    exe::screenmanager_add_screen_title(G_SCREEN_MANAGER, back & 0xffff, fore & 0xffff, name.as_ptr() as usize);
+    exe::database_format_staff_name(person, name.as_mut_ptr() as u32, 0x1f4, 1);
+    exe::screenmanager_add_screen_title(G_SCREEN_MANAGER, back & 0xffff, fore & 0xffff, name.as_ptr() as u32);
     text(JOB_TEXT, DISCIPLINE_TITLE);
     exe::screenmanager_add_screen_subtitle(G_SCREEN_MANAGER, JOB_TEXT, 1);
     let rows = (0x195 / exe::font_get_height(3)) as u8 as u32;
@@ -189,7 +189,7 @@ pub(crate) unsafe extern "C" fn draw_discipline_player_screen() {
     } else {
         tel26_area_button([area, 2, row as u32, 0x30, blue, 0xc, 3, pale, 0x98ba0c, 2, 0])
     };
-    set_screen_param(2, minus as i16 as isize as usize);
+    set_screen_param(2, minus as i16 as i32 as u32);
     if period == 1 {
         text(JOB_TEXT, DISCIPLINE_WARNING);
     } else if exe::langlib_get_language() == 0xa {
@@ -225,7 +225,7 @@ pub(crate) unsafe extern "C" fn draw_discipline_player_screen() {
     tel26_area_button([bar, 0, 0, 0x30, grey, 0xc, 3, pale, JOB_TEXT as u32, 4, 0]);
     text(JOB_TEXT, 0x98a198);
     tel26_area_button([bar, 1, 0, 0x30, grey, 0xc, 3, pale, JOB_TEXT as u32, 5, 0]);
-    exe::drop_text(tx.as_mut_ptr() as *mut usize);
+    exe::drop_text(tx.as_mut_ptr() as *mut u32);
 }
 
 /// Rule: on the Discipline Player screen "-" and "+" move the period between a warning and a two-week fine (greying
@@ -257,18 +257,18 @@ pub(crate) unsafe extern "C" fn discipline_player_screen_input(raw: u32) -> i32 
             if period > 1 {
                 period -= 1;
             }
-            set_screen_param(1, period as usize);
+            set_screen_param(1, period as u32);
             let mut w = get_screen_param(2) as u32;
             if period <= 1 {
-                exe::screenmanager_set_widget_flags(sm, w as usize, 6);
+                exe::screenmanager_set_widget_flags(sm, w as u32, 6);
                 exe::screenmanager_set_widget_text_colour(sm, w, tel35_colour(G_GUI_COLOUR_GREY));
-                exe::screenmanager_set_widget_data(sm, w, 0usize);
+                exe::screenmanager_set_widget_data(sm, w, 0u32);
             }
             w = w.wrapping_add(1);
             discipline_period_text(period);
             exe::screenmanager_set_widget_text(sm, w, JOB_TEXT);
             w = w.wrapping_add(1);
-            exe::screenmanager_set_widget_flags(sm, w as usize, 2);
+            exe::screenmanager_set_widget_flags(sm, w as u32, 2);
             exe::screenmanager_set_widget_text_colour(sm, w, tel35_colour(G_GUI_COLOUR_PALE_GREY));
             exe::screenmanager_set_widget_id(sm, w, 1);
         }
@@ -277,9 +277,9 @@ pub(crate) unsafe extern "C" fn discipline_player_screen_input(raw: u32) -> i32 
             if period < 3 {
                 period += 1;
             }
-            set_screen_param(1, period as usize);
+            set_screen_param(1, period as u32);
             let mut w = get_screen_param(2) as u32;
-            exe::screenmanager_set_widget_flags(sm, w as usize, 2);
+            exe::screenmanager_set_widget_flags(sm, w as u32, 2);
             exe::screenmanager_set_widget_text_colour(sm, w, tel35_colour(G_GUI_COLOUR_PALE_GREY));
             exe::screenmanager_set_widget_id(sm, w, 2);
             w = w.wrapping_add(1);
@@ -287,9 +287,9 @@ pub(crate) unsafe extern "C" fn discipline_player_screen_input(raw: u32) -> i32 
             exe::screenmanager_set_widget_text(sm, w, JOB_TEXT);
             w = w.wrapping_add(1);
             if period >= 3 {
-                exe::screenmanager_set_widget_flags(sm, w as usize, 6);
+                exe::screenmanager_set_widget_flags(sm, w as u32, 6);
                 exe::screenmanager_set_widget_text_colour(sm, w, tel35_colour(G_GUI_COLOUR_GREY));
-                exe::screenmanager_set_widget_data(sm, w, 0usize);
+                exe::screenmanager_set_widget_data(sm, w, 0u32);
             }
         }
         3 => {
@@ -301,7 +301,7 @@ pub(crate) unsafe extern "C" fn discipline_player_screen_input(raw: u32) -> i32 
                 let colour = if j == chosen { G_GUI_COLOUR_YELLOW } else { G_GUI_COLOUR_GREY };
                 exe::screenmanager_set_widget_text_colour(sm, first.wrapping_add(j), tel35_colour(colour));
             }
-            set_screen_param(3, k as usize);
+            set_screen_param(3, k as u32);
         }
         5 => {
             covered!("tel35_1 discipline confirm");
@@ -316,38 +316,38 @@ pub(crate) unsafe extern "C" fn discipline_player_screen_input(raw: u32) -> i32 
 }
 
 /// Comparer for `open_discipline_player_screen`.
-pub(crate) unsafe extern "C" fn compare_open_discipline_player_screen(person: usize) {
+pub(crate) unsafe extern "C" fn compare_open_discipline_player_screen(person: u32) {
     // simplification: opening a screen does not run twice; proven in Rust mode
-    original_fn::<unsafe extern "C" fn(usize)>(IDX_OPEN_DISCIPLINE_PLAYER_SCREEN)(person)
+    original_fn::<unsafe extern "C" fn(u32)>(IDX_OPEN_DISCIPLINE_PLAYER_SCREEN as u32)(person)
 }
 
 /// Comparer for `draw_discipline_player_screen`: the screen side by side over the display list.
 pub(crate) unsafe extern "C" fn compare_draw_discipline_player_screen() {
-    let o = original_fn::<unsafe extern "C" fn()>(IDX_DRAW_DISCIPLINE_PLAYER_SCREEN);
+    let o = original_fn::<unsafe extern "C" fn()>(IDX_DRAW_DISCIPLINE_PLAYER_SCREEN as u32);
     compare_by_display_list_with("Discipline Player screen (draw_discipline_player_screen)", &[], || o(), || draw_discipline_player_screen());
 }
 
 /// Comparer for `discipline_player_screen_input`.
 pub(crate) unsafe extern "C" fn compare_discipline_player_screen_input(item: u32) -> i32 {
     // simplification: the fine, the redraw and the menu bar commands do not run twice; proven in Rust mode
-    original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_DISCIPLINE_PLAYER_SCREEN_INPUT)(item)
+    original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_DISCIPLINE_PLAYER_SCREEN_INPUT as u32)(item)
 }
 
 /// `Text::draw_wrapped(slot, left, right, &line, font, colour, style, flags)` (0x4aeaf0, thiscall, ret 0x20): lays a
 /// Text's words out as area rows from `line` on, advancing it.
-pub(crate) unsafe fn tel35_text_draw_wrapped(text: usize, area: u32, left: i32, right: i32, line: *mut i32, font: u32, colour: u32, style: u32, flags: u32) -> i32 {
+pub(crate) unsafe fn tel35_text_draw_wrapped(text: u32, area: u32, left: i32, right: i32, line: *mut i32, font: u32, colour: u32, style: u32, flags: u32) -> i32 {
     exe::text_draw_wrapped(text, area, left, right, line, font, colour, style, flags)
 }
 
 /// The person of screen parameter 0 (a staff id): the staff table entry.
-pub(crate) unsafe fn discipline_person() -> usize {
-    read_usize(G_STAFF_TABLE).wrapping_add((get_screen_param(0) as u32).wrapping_mul(staff::SIZE as u32) as usize)
+pub(crate) unsafe fn discipline_person() -> u32 {
+    read_usize(G_STAFF_TABLE).wrapping_add((get_screen_param(0) as u32).wrapping_mul(staff::SIZE as u32) as u32)
 }
 
 /// The fine period's text into the screens' text buffer: 1 "Official Warning", otherwise "<n> Week Fine" with
 /// n = period − 1 (langlib).
 pub(crate) unsafe fn discipline_period_text(period: i32) {
-    let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    let text: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     if period == 1 {
         text(JOB_TEXT, DISCIPLINE_WARNING);
     } else {
@@ -357,15 +357,15 @@ pub(crate) unsafe fn discipline_period_text(period: i32) {
 
 /// Fine.cpp's discipline texts: "Discipline Player", "Official Warning", "<%d - Fine period> Week Fine" and the
 /// language-10 variants (a plain "%d" week text and a fixed one-week text).
-pub(crate) const DISCIPLINE_TITLE: usize = 0x9cc0e8;
+pub(crate) const DISCIPLINE_TITLE: u32 = 0x9cc0e8;
 
-pub(crate) const DISCIPLINE_WARNING: usize = 0x9cc060;
+pub(crate) const DISCIPLINE_WARNING: u32 = 0x9cc060;
 
-pub(crate) const DISCIPLINE_WEEK_FINE: usize = 0x9cc01c;
+pub(crate) const DISCIPLINE_WEEK_FINE: u32 = 0x9cc01c;
 
-pub(crate) const DISCIPLINE_WEEK_FINE_L10: usize = 0x9cc03c;
+pub(crate) const DISCIPLINE_WEEK_FINE_L10: u32 = 0x9cc03c;
 
-pub(crate) const DISCIPLINE_ONE_WEEK_L10: usize = 0x9cc050;
+pub(crate) const DISCIPLINE_ONE_WEEK_L10: u32 = 0x9cc050;
 
 /// Reads the Fine manager from the save's "fine.dat": without a save or the item, 0. The fine count (dword), a new list
 /// (`operator new(0xe)` and `LLIST::LLIST`, null when the allocation fails) in +0 with that many 14-byte fines; the
@@ -373,7 +373,7 @@ pub(crate) const DISCIPLINE_ONE_WEEK_L10: usize = 0x9cc050;
 /// list in +4 with the coach feedback count (dword) of 17-byte records. The item closed, 1. A short read closes the
 /// item and answers 0 (what was built stays: the constructor destroys the lists and builds new ones).
 /// Original: `Fine::load` (0x5a5180, Fine.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn fine_load(this: usize, save: usize) -> u8 {
+pub(crate) unsafe extern "thiscall" fn fine_load(this: u32, save: u32) -> u8 {
     if save == 0 {
         return 0;
     }
@@ -383,7 +383,7 @@ pub(crate) unsafe extern "thiscall" fn fine_load(this: usize, save: usize) -> u8
     }
     covered!("sx09c_2 load fine.dat");
     let mut count = 0i32;
-    if exe::zread(&mut count as *mut i32 as usize, 4, 1, z) != 1 {
+    if exe::zread(&mut count as *mut i32 as u32, 4, 1, z) != 1 {
         exe::zclose(&mut z);
         return 0;
     }
@@ -393,7 +393,7 @@ pub(crate) unsafe extern "thiscall" fn fine_load(this: usize, save: usize) -> u8
         return 0;
     }
     let mut length = 0u32;
-    if exe::zread(&mut length as *mut u32 as usize, 4, 1, z) != 1 {
+    if exe::zread(&mut length as *mut u32 as u32, 4, 1, z) != 1 {
         exe::zclose(&mut z);
         return 0;
     }
@@ -405,7 +405,7 @@ pub(crate) unsafe extern "thiscall" fn fine_load(this: usize, save: usize) -> u8
     }
     write_usize(this + 4, club_history_new_list());
     let mut reports = 0i32;
-    if exe::zread(&mut reports as *mut i32 as usize, 4, 1, z) != 1 || !fine_read_records(z, read_usize(this + 4), reports, 0x11) {
+    if exe::zread(&mut reports as *mut i32 as u32, 4, 1, z) != 1 || !fine_read_records(z, read_usize(this + 4), reports, 0x11) {
         exe::zclose(&mut z);
         return 0;
     }
@@ -415,8 +415,8 @@ pub(crate) unsafe extern "thiscall" fn fine_load(this: usize, save: usize) -> u8
 
 /// Comparer for `fine_load`: it reads the save item and allocates, so it cannot run twice; only the original runs.
 /// The copy is proven by loading the holiday save in the save proof (levas/N/CARGA).
-pub(crate) unsafe extern "thiscall" fn compare_fine_load(this: usize, save: usize) -> u8 {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u8>(IDX_FINE_LOAD)(this, save)
+pub(crate) unsafe extern "thiscall" fn compare_fine_load(this: u32, save: u32) -> u8 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u8>(IDX_FINE_LOAD as u32)(this, save)
 }
 
 /// Writes the Fine manager to the save's "fine.dat": the fine count (the list's i16 as a dword), the 14-byte fines,
@@ -425,7 +425,7 @@ pub(crate) unsafe extern "thiscall" fn compare_fine_load(this: usize, save: usiz
 /// Fine.cpp "Error" box and 0. A short write or a missing node: the box (lines 0x119, 0x123, 0x129, 0x132, 0x13a,
 /// 0x143, 0x14d, 0x153), the item closed and 0.
 /// Original: `Fine::save` (0x5a53d0, Fine.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn fine_save(this: usize, save: usize) -> u8 {
+pub(crate) unsafe extern "thiscall" fn fine_save(this: u32, save: u32) -> u8 {
     if save == 0 {
         show_error_box(FINE_CPP_PATH, 0x109);
         return 0;
@@ -436,10 +436,10 @@ pub(crate) unsafe extern "thiscall" fn fine_save(this: usize, save: usize) -> u8
         return 0;
     }
     covered!("sx09c_2 save fine.dat");
-    let write = |z: usize| -> Result<(), u32> {
+    let write = |z: u32| -> Result<(), u32> {
         let fines = Llist(read_usize(this));
         let n = fines.count() as i32;
-        if exe::zwrite(&n as *const i32 as usize, 4, 1, z) != 1 {
+        if exe::zwrite(&n as *const i32 as u32, 4, 1, z) != 1 {
             return Err(0x119);
         }
         fine_write_records(z, fines, 0xe, 0x123, 0x129)?;
@@ -451,7 +451,7 @@ pub(crate) unsafe extern "thiscall" fn fine_save(this: usize, save: usize) -> u8
         }
         let feedback = Llist(read_usize(this + 4));
         let n = feedback.count() as i32;
-        if exe::zwrite(&n as *const i32 as usize, 4, 1, z) != 1 {
+        if exe::zwrite(&n as *const i32 as u32, 4, 1, z) != 1 {
             return Err(0x143);
         }
         fine_write_records(z, feedback, 0x11, 0x14d, 0x153)
@@ -466,26 +466,26 @@ pub(crate) unsafe extern "thiscall" fn fine_save(this: usize, save: usize) -> u8
 
 /// Comparer for `fine_save`: it writes into the save container, so it cannot run twice; only the original runs. The
 /// copy is proven by the save proof (the .qst written with and without the batch, item by item).
-pub(crate) unsafe extern "thiscall" fn compare_fine_save(this: usize, save: usize) -> u8 {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u8>(IDX_FINE_SAVE)(this, save)
+pub(crate) unsafe extern "thiscall" fn compare_fine_save(this: u32, save: u32) -> u8 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u8>(IDX_FINE_SAVE as u32)(this, save)
 }
 
 /// Reads `count` records of `size` bytes from the open save item into the list `list` (`LLIST::add_tail` each); false at
 /// the first short read (the records read so far stay in the list).
-pub(crate) unsafe fn fine_read_records(z: usize, list: usize, count: i32, size: u32) -> bool {
+pub(crate) unsafe fn fine_read_records(z: u32, list: u32, count: i32, size: u32) -> bool {
     let mut record = [0u8; 0x11];
     for _ in 0..count.max(0) {
-        if exe::zread(record.as_mut_ptr() as usize, size, 1, z) != 1 {
+        if exe::zread(record.as_mut_ptr() as u32, size, 1, z) != 1 {
             return false;
         }
-        exe::llist_add_tail(list, record.as_ptr() as usize, size);
+        exe::llist_add_tail(list, record.as_ptr() as u32, size);
     }
     true
 }
 
 /// Writes the records of `list` (from its head, `count` re-read each step) to the open save item, `size` bytes each;
 /// the line of the "Error" box when a node is missing (`missing`) or a write is short (`short`).
-pub(crate) unsafe fn fine_write_records(z: usize, list: Llist, size: u32, missing: u32, short: u32) -> Result<(), u32> {
+pub(crate) unsafe fn fine_write_records(z: u32, list: Llist, size: u32, missing: u32, short: u32) -> Result<(), u32> {
     list.set_cursor(list.head());
     let mut k = 0i32;
     while k < list.count() as i32 {
@@ -502,15 +502,15 @@ pub(crate) unsafe fn fine_write_records(z: usize, list: Llist, size: u32, missin
 }
 
 /// The save item "fine.dat".
-pub(crate) const FINE_DAT: usize = 0x9ca1d4;
+pub(crate) const FINE_DAT: u32 = 0x9ca1d4;
 
 /// The source path of Fine.cpp in the "Error" box ("E:\dev\CM3\cm3 00-01\cm3\code\Fine.cpp").
-pub(crate) const FINE_CPP_PATH: usize = 0x9ca1e0;
+pub(crate) const FINE_CPP_PATH: u32 = 0x9ca1e0;
 
 /// Halves the club's count of player fines (at the new season): the signed byte × 0.5 (`rdata::F64_0_5`), truncated
 /// (`ftol`). A null club: nothing.
 /// Original: `Fine::halve_club_fine_count` (0x5a5930, Fine.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn halve_club_fine_count(this: usize, club: usize) {
+pub(crate) unsafe extern "thiscall" fn halve_club_fine_count(this: u32, club: u32) {
     if club == 0 {
         return;
     }
@@ -520,7 +520,7 @@ pub(crate) unsafe extern "thiscall" fn halve_club_fine_count(this: usize, club: 
 
 /// Clears the club's count of player fines (when its manager leaves). A null club: nothing.
 /// Original: `Fine::clear_club_fine_count` (0x5a5960, Fine.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn clear_club_fine_count(this: usize, club: usize) {
+pub(crate) unsafe extern "thiscall" fn clear_club_fine_count(this: u32, club: u32) {
     if club == 0 {
         return;
     }
@@ -528,24 +528,24 @@ pub(crate) unsafe extern "thiscall" fn clear_club_fine_count(this: usize, club: 
 }
 
 /// Comparer for `halve_club_fine_count`: side by side over the club's byte.
-pub(crate) unsafe extern "thiscall" fn compare_halve_club_fine_count(this: usize, club: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_HALVE_CLUB_FINE_COUNT);
+pub(crate) unsafe extern "thiscall" fn compare_halve_club_fine_count(this: u32, club: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_HALVE_CLUB_FINE_COUNT as u32);
     if club == 0 {
         return o(this, club);
     }
     let e = club_fine_count(this, club);
-    let (_, _, same, mo, mr) = crate::comparison::side_by_side_light(&[(e, 1)], || o(this, club), || halve_club_fine_count(this, club));
+    let (_, _, same, mo, mr) = crate::comparison::side_by_side_light(&[(e as usize as u32, 1)], || o(this, club), || halve_club_fine_count(this, club));
     SCOREBOARD.record(same, || format!("halve_club_fine_count(club {:#x}) original={:x?} rust={:x?}", club, mo, mr));
 }
 
 /// Comparer for `clear_club_fine_count`: side by side over the club's byte.
-pub(crate) unsafe extern "thiscall" fn compare_clear_club_fine_count(this: usize, club: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_CLEAR_CLUB_FINE_COUNT);
+pub(crate) unsafe extern "thiscall" fn compare_clear_club_fine_count(this: u32, club: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_CLEAR_CLUB_FINE_COUNT as u32);
     if club == 0 {
         return o(this, club);
     }
     let e = club_fine_count(this, club);
-    let (_, _, same, mo, mr) = crate::comparison::side_by_side_light(&[(e, 1)], || o(this, club), || clear_club_fine_count(this, club));
+    let (_, _, same, mo, mr) = crate::comparison::side_by_side_light(&[(e as usize as u32, 1)], || o(this, club), || clear_club_fine_count(this, club));
     SCOREBOARD.record(same, || format!("clear_club_fine_count(club {:#x}) original={:x?} rust={:x?}", club, mo, mr));
 }
 
@@ -558,7 +558,7 @@ pub(crate) unsafe extern "thiscall" fn compare_clear_club_fine_count(this: usize
 /// forced to look for a new manager", 0x9cba74). Formatted into `NEWS_TEXT_BUFFER` and set as the text of `out`
 /// (`exe::text_set_string`).
 /// Original: `write_board_fine_warning_news_text` (0x5a7ed0, Fine.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn write_board_fine_warning_news_text(_this: usize, news: usize, full: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn write_board_fine_warning_news_text(_this: u32, news: u32, full: u32, out: u32) {
     let template = if full == 0 {
         0x9cba54 // "The board make concerns known"
     } else if exe::newsitem_get_slot(news, 0) != 0 { // sx09b_8: the first warning
@@ -573,14 +573,14 @@ pub(crate) unsafe extern "thiscall" fn write_board_fine_warning_news_text(_this:
 }
 
 /// Comparer for `write_board_fine_warning_news_text`: the text side by side (`compare_text_writer`).
-pub(crate) unsafe extern "thiscall" fn compare_write_board_fine_warning_news_text(this: usize, news: usize, full: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_BOARD_FINE_WARNING_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_board_fine_warning_news_text(this: u32, news: u32, full: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_BOARD_FINE_WARNING_NEWS_TEXT as u32);
     let what = || format!("write_board_fine_warning_news_text(news {:#x}, full {})", news, full);
     compare_text_writer(out, || o(this, news, full, out), |t| write_board_fine_warning_news_text(this, news, full, t), what);
 }
 
 /// The club's fine count: the byte of the club (by its id) in the Fine object's per-club table (the pointer at +8).
-pub(crate) unsafe fn club_fine_count(this: usize, club: usize) -> usize {
+pub(crate) unsafe fn club_fine_count(this: u32, club: u32) -> u32 {
     read_usize(this + 8).wrapping_add(read_usize(club)) // +8: the per-club fine count table
 }
 
@@ -599,7 +599,7 @@ pub(crate) unsafe fn club_fine_count(this: usize, club: usize) -> usize {
 /// record. `LLIST::remove` compares the data byte for byte, so the record stayed for ever: its news again every day, and
 /// every later report behind it.
 /// Original: `Fine::daily_update` (0x5a5820, Fine.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn fine_daily_update(this: usize) {
+pub(crate) unsafe extern "thiscall" fn fine_daily_update(this: u32) {
     let fines = Llist(read_usize(this));
     fines.set_cursor(fines.head());
     if fines.count() > 0 {
@@ -632,8 +632,8 @@ pub(crate) unsafe extern "thiscall" fn fine_daily_update(this: usize) {
             return;
         }
         if exe::date_operator_3e(G_CURRENT_DATE, read_u32(entry + 9), read_u32(entry + coach_fine_feedback::REPORT_DATE_LEAP_YEAR)) != 0 { // +9: the report date
-            let first = staff_at(read_i32(entry) as isize); // +0: the club's assistant manager at the fine
-            let player = staff_at(read_i32(entry + 4) as isize); // +4: the fined player
+            let first = staff_at(read_i32(entry) as i32); // +0: the club's assistant manager at the fine
+            let player = staff_at(read_i32(entry + 4) as i32); // +4: the fined player
             if exe::date_days_since(G_CURRENT_DATE, first.date_joined_club() as u32, first.date_joined_club_leap_year() as u32) > 0x1e
                 && exe::injury_get_player_injury_status(read_usize(G_INJURY), first) != 2 { // sx09c_1: the report is posted
                 covered!("sx09c_1 coach feedback posted");
@@ -653,9 +653,9 @@ pub(crate) unsafe extern "thiscall" fn fine_daily_update(this: usize) {
 /// Comparer for `fine_daily_update`: it frees list nodes and posts news, so only the original runs; the plan is
 /// checked afterwards: the fine list loses one node exactly when the walk finds an expired fine (counted before), and
 /// the feedback list keeps its nodes when none is due.
-pub(crate) unsafe extern "thiscall" fn compare_fine_daily_update(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_FINE_DAILY_UPDATE);
-    let due = |list: Llist, date: usize| {
+pub(crate) unsafe extern "thiscall" fn compare_fine_daily_update(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_FINE_DAILY_UPDATE as u32);
+    let due = |list: Llist, date: u32| {
         let mut node = list.head();
         let mut k = 0i32;
         while node != 0 && k < list.count() as i32 {
@@ -686,16 +686,16 @@ pub(crate) unsafe extern "thiscall" fn compare_fine_daily_update(this: usize) {
 /// (`operator new(0xe)` and `LLIST::LLIST`, null when the allocation fails) and the fine count table: one zeroed byte
 /// per club (`calloc(G_CLUB_COUNT, 1)`) in +8. Returns the object.
 /// Original: `Fine::Fine` (0x5a4fc0, Fine.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn new_fine(this: usize, save: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn new_fine(this: u32, save: u32) -> u32 {
     write_usize(this, 0);
     write_usize(this + 4, 0);
     if save != 0 {
-        let load: unsafe extern "thiscall" fn(usize, usize) -> u8 = core::mem::transmute(FN_FINE_LOAD);
+        let load: unsafe extern "thiscall" fn(u32, u32) -> u8 = core::mem::transmute(FN_FINE_LOAD as usize);
         if load(this, save) != 0 {
             return this;
         }
         covered!("sx09c_1 fine.dat not loaded");
-        for field in [0usize, 4] {
+        for field in [0u32, 4] {
             let list = read_usize(this + field);
             if list != 0 {
                 exe::drop_llist(list);
@@ -711,15 +711,15 @@ pub(crate) unsafe extern "thiscall" fn new_fine(this: usize, save: usize) -> usi
 
 /// Comparer for `new_fine`: it allocates (and, with a save, reads the save item), so it cannot run twice; only the
 /// original runs. The copy is proven by the new career (Rust mode).
-pub(crate) unsafe extern "thiscall" fn compare_new_fine(this: usize, save: usize) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_NEW_FINE)(this, save)
+pub(crate) unsafe extern "thiscall" fn compare_new_fine(this: u32, save: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_NEW_FINE as u32)(this, save)
 }
 
 /// Frees the Fine manager's data: each list present (`LLIST::~LLIST` and `operator delete`) and the fine count table
 /// (`free`), each pointer set to null.
 /// Original: `Fine::free_data` (0x5a5120, Fine.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn fine_free_data(this: usize) {
-    for field in [0usize, 4] {
+pub(crate) unsafe extern "thiscall" fn fine_free_data(this: u32) {
+    for field in [0u32, 4] {
         let list = read_usize(this + field);
         if list != 0 {
             exe::drop_llist(list);
@@ -736,14 +736,14 @@ pub(crate) unsafe extern "thiscall" fn fine_free_data(this: usize) {
 
 /// Comparer for `fine_free_data`: it frees, so it cannot run twice; only the original runs, and the three pointers must
 /// end null.
-pub(crate) unsafe extern "thiscall" fn compare_fine_free_data(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_FINE_FREE_DATA)(this);
+pub(crate) unsafe extern "thiscall" fn compare_fine_free_data(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_FINE_FREE_DATA as u32)(this);
     SCOREBOARD.record(read_usize(this) == 0 && read_usize(this + 4) == 0 && read_usize(this + 8) == 0,
         || format!("fine_free_data({:#x}): pointers left {:#x} {:#x} {:#x}", this, read_usize(this), read_usize(this + 4), read_usize(this + 8)));
 }
 
 /// `Fine::load` (0x5a5180, Fine.cpp; thiscall(fine, save), ret 4, the answer in al): reads fine.dat (sx09c_2).
-pub(crate) const FN_FINE_LOAD: usize = 0x5a5180;
+pub(crate) const FN_FINE_LOAD: u32 = 0x5a5180;
 
 /// Whether the fined player accepts the fine as fair (1) or contests it (0).
 ///
@@ -766,27 +766,27 @@ pub(crate) const FN_FINE_LOAD: usize = 0x5a5180;
 /// (kept), and the start day and year in registers with leftover upper words (the copy passes the words; the search
 /// reads only them); the match record is read without checking the result.
 /// Original: `Fine::is_fine_justified` (0x5a69b0, Fine.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn is_fine_justified(this: usize, player: usize, period: u32, reason: u32) -> u8 {
+pub(crate) unsafe extern "thiscall" fn is_fine_justified(this: u32, player: u32, period: u32, reason: u32) -> u8 {
     let _ = period;
     let player = Staff(player);
     let reason = reason as u8 as i8;
     let mut record = [0u32; 0x360]; // the 0xd7a-byte match record
-    let record = MatchRecord(record.as_mut_ptr() as usize);
+    let record = MatchRecord(record.as_mut_ptr() as u32);
     let sides = record.addr() + match_record::HOME_TEAM;
-    exe::crt_vector_constructor_iterator(sides, FINE_MATCH_TEAM_SIZE as u32, 2, 0x453c30usize, 0x453c10usize);
+    exe::crt_vector_constructor_iterator(sides, FINE_MATCH_TEAM_SIZE as u32, 2, 0x453c30u32, 0x453c10u32);
     let mut list = [0u8; 14];
-    let l = list.as_mut_ptr() as usize;
+    let l = list.as_mut_ptr() as u32;
     exe::new_llist(l);
     let verdict = fine_verdict(this, player, reason, l, record);
     exe::drop_llist(l);
-    exe::crt_vector_destructor_iterator(sides, FINE_MATCH_TEAM_SIZE as u32, 2, 0x453c10usize);
+    exe::crt_vector_destructor_iterator(sides, FINE_MATCH_TEAM_SIZE as u32, 2, 0x453c10u32);
     verdict as u8
 }
 
 /// Comparer for `is_fine_justified`: side by side (the random generator restored between the two, the copy's draws not
 /// counted); the answer and the generator's state must match.
-pub(crate) unsafe extern "thiscall" fn compare_is_fine_justified(this: usize, player: usize, period: u32, reason: u32) -> u8 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32) -> u8>(IDX_IS_FINE_JUSTIFIED);
+pub(crate) unsafe extern "thiscall" fn compare_is_fine_justified(this: u32, player: u32, period: u32, reason: u32) -> u8 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32) -> u8>(IDX_IS_FINE_JUSTIFIED as u32);
     let (r, n, same, _, _) = crate::comparison::side_by_side(&crate::rng::STATE_REGIONS, || o(this, player, period, reason),
         || crate::rng::without_counting(|| is_fine_justified(this, player, period, reason)));
     SCOREBOARD.record(same && r == n, || format!("is_fine_justified(reason {}) original {} rust {} rng equal {}", reason as u8 as i8, r, n, same));
@@ -807,7 +807,7 @@ pub(crate) unsafe extern "thiscall" fn compare_is_fine_justified(this: usize, pl
 /// Defects of the original: the effects byte goes to the news in a dword whose upper bytes are never set (the news
 /// reads the byte); with no manager manager the original reads address 0 (never happens).
 /// Original: `Fine::fine_player` (0x5a5980, Fine.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn fine_player(this: usize, player: usize, period: u32, reason: u32) {
+pub(crate) unsafe extern "thiscall" fn fine_player(this: u32, player: u32, period: u32, reason: u32) {
     let mut date: RawDate = [0; 8];
     date_default(&mut date);
     let player = Staff(player);
@@ -820,13 +820,13 @@ pub(crate) unsafe extern "thiscall" fn fine_player(this: usize, player: usize, p
     if k == 0 {
         return;
     }
-    let club = club_at(Contract(k).club() as isize);
+    let club = club_at(Contract(k).club() as i32);
     if club.is_null() {
         return;
     }
     let k = exe::contract_manager_get_contract(cm, player); // looked up again, as the original
     write_usize(G_CONTRACT_LOOKUP_RESULT, k);
-    let club_id = read_u32(club_at(Contract(k).club() as isize).addr());
+    let club_id = read_u32(club_at(Contract(k).club() as i32).addr());
     let contract = Contract(exe::contract_manager_get_contract_for_club(cm, player, club));
     if contract.is_null() {
         return;
@@ -835,7 +835,7 @@ pub(crate) unsafe extern "thiscall" fn fine_player(this: usize, player: usize, p
     if reason as u8 <= 1 && exe::awol_is_player_awol(read_usize(G_AWOL), player, 0) != 0 {
         reason = (reason & !0xff) | 5; // sx09c_7: absent without leave
     }
-    let justified: unsafe extern "thiscall" fn(usize, usize, u32, u32) -> u8 = core::mem::transmute(FN_FINE_IS_FINE_JUSTIFIED);
+    let justified: unsafe extern "thiscall" fn(u32, u32, u32, u32) -> u8 = core::mem::transmute(FN_FINE_IS_FINE_JUSTIFIED as usize);
     let fair = justified(this, player.addr(), period, reason);
     covered!("sx09c_7 fine");
     if fair != 0 {
@@ -851,15 +851,15 @@ pub(crate) unsafe extern "thiscall" fn fine_player(this: usize, player: usize, p
     rec[4] = reason as u8;
     rec[5] = fair;
     rec[6..].copy_from_slice(&date);
-    exe::llist_add_tail(read_usize(this), rec.as_ptr() as usize, 0xe); // sx09c_7: the fine recorded
+    exe::llist_add_tail(read_usize(this), rec.as_ptr() as u32, 0xe); // sx09c_7: the fine recorded
 }
 
 /// Comparer for `fine_player`: only the original runs (the fine moves the squad, the board, the news and the
 /// disputes); its list at `this` must grow by at most one record.
-pub(crate) unsafe extern "thiscall" fn compare_fine_player(this: usize, player: usize, period: u32, reason: u32) {
+pub(crate) unsafe extern "thiscall" fn compare_fine_player(this: u32, player: u32, period: u32, reason: u32) {
     let fines = read_usize(this);
     let before = read_i16(fines + llist::COUNT);
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32)>(IDX_FINE_PLAYER)(this, player, period, reason);
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_FINE_PLAYER as u32)(this, player, period, reason);
     let after = read_i16(fines + llist::COUNT);
     SCOREBOARD.record(after == before || after == before.wrapping_add(1), || format!("fine_player: fines {} -> {}", before, after));
 }
@@ -871,7 +871,7 @@ pub(crate) unsafe fn fine_rating_justified(player: Staff, reason: i8) -> bool {
     if sheet.is_null() {
         return false;
     }
-    let stats = read_usize(read_usize(G_PLAYER_STATS) + player_stats_fields::PLAYER_ENTRIES).wrapping_add((read_u32(sheet.addr()) as usize).wrapping_mul(0x27)); // the stats rows
+    let stats = read_usize(read_usize(G_PLAYER_STATS) + player_stats_fields::PLAYER_ENTRIES).wrapping_add((read_u32(sheet.addr()) as u32).wrapping_mul(0x27)); // the stats rows
     if stats == 0 {
         return false;
     }
@@ -883,7 +883,7 @@ pub(crate) unsafe fn fine_rating_justified(player: Staff, reason: i8) -> bool {
 }
 
 /// The body of `is_fine_justified` between the construction and the destruction of its locals.
-pub(crate) unsafe fn fine_verdict(this: usize, player: Staff, reason: i8, list: usize, record: MatchRecord) -> bool {
+pub(crate) unsafe fn fine_verdict(this: u32, player: Staff, reason: i8, list: u32, record: MatchRecord) -> bool {
     if player.club_job().is_null() {
         return true;
     }
@@ -936,7 +936,7 @@ pub(crate) unsafe fn fine_verdict(this: usize, player: Staff, reason: i8, list: 
 /// (reaction 2, the effects) and, after a training-state change at a human club with an assistant whose rating
 /// random() beats random(6) + 5, a 17-byte record in the list at `this` + 4: the assistant, the player, the change and
 /// today + random(5) + 2 days.
-pub(crate) unsafe fn fine_fair(this: usize, player: Staff, club: Club, contract: Contract, period: u32, reason: u32) {
+pub(crate) unsafe fn fine_fair(this: u32, player: Staff, club: Club, contract: Contract, period: u32, reason: u32) {
     let cm = read_usize(G_CONTRACT_MANAGER);
     for k in 0..50 {
         let q = club.squad(k);
@@ -973,14 +973,14 @@ pub(crate) unsafe fn fine_fair(this: usize, player: Staff, club: Club, contract:
         return;
     }
     let mut rec = [0u8; 0x11];
-    let p = rec.as_mut_ptr() as usize;
+    let p = rec.as_mut_ptr() as u32;
     let mut date: RawDate = [0; 8];
     date_default(&mut date);
     write_u32(p, read_u32(assistant));
     write_u32(p + 4, read_u32(player.addr()));
     write_u8(p + 8, change);
     let mut t = [0u8; 8];
-    let d = exe::date_add_days(G_CURRENT_DATE, t.as_mut_ptr() as usize, (exe::utils_random(5) + 2) as u32);
+    let d = exe::date_add_days(G_CURRENT_DATE, t.as_mut_ptr() as u32, (exe::utils_random(5) + 2) as u32);
     date_assign(&mut date, d);
     rec[9..].copy_from_slice(&date);
     exe::llist_add_tail(read_usize(this + 4), p, 0x11);
@@ -993,14 +993,14 @@ pub(crate) unsafe fn fine_fair(this: usize, player: Staff, club: Club, contract:
 /// (6 bytes: 1, 8, the club, in the list at manager manager + 4, flag 2 on the board row) and posts the news (0);
 /// otherwise confidence −100 × the chairman's discipline (no chairman: −500), staff and fourth confidence −250 and the
 /// news (0). At the threshold: −100 on the two and the news (1). Below it (or with confidence 4250 or more): −50.
-pub(crate) unsafe fn fine_unfair_board(club: Club, club_id: u32, period: u32, reason: u32, counts: usize) -> bool {
+pub(crate) unsafe fn fine_unfair_board(club: Club, club_id: u32, period: u32, reason: u32, counts: u32) -> bool {
     let chairman = club.chairman();
     let threshold: i8 = if !chairman.is_null() && !chairman.non_player().is_null() {
         (chairman.non_player().patience() as i8 >> 2).wrapping_add(5)
     } else {
         8
     };
-    let count = counts + club_id as usize;
+    let count = counts + club_id as u32;
     if read_i8(count) < 100 {
         write_u8(count, read_u8(count).wrapping_add(1));
     }
@@ -1016,7 +1016,7 @@ pub(crate) unsafe fn fine_unfair_board(club: Club, club_id: u32, period: u32, re
         }
     }
     let mm = read_usize(G_MANAGER_MANAGER);
-    let board = || read_usize(mm).wrapping_add((read_u32(club.addr()) as usize).wrapping_mul(0x49)); // the board rows
+    let board = || read_usize(mm).wrapping_add((read_u32(club.addr()) as u32).wrapping_mul(0x49)); // the board rows
     let confidence = read_i16(board() + board_record::CONFIDENCE);
     let n = read_i8(count);
     if mm != 0 && confidence < 0x109a && n > threshold {
@@ -1030,8 +1030,8 @@ pub(crate) unsafe fn fine_unfair_board(club: Club, club_id: u32, period: u32, re
                 rec[2..].copy_from_slice(&club_id.to_le_bytes());
                 let list = read_usize(mm + 4);
                 if list != 0 {
-                    exe::llist_add_tail(list, rec.as_ptr() as usize, 6);
-                    let row = read_usize(mm).wrapping_add((club_id as usize).wrapping_mul(0x49));
+                    exe::llist_add_tail(list, rec.as_ptr() as u32, 6);
+                    let row = read_usize(mm).wrapping_add((club_id as u32).wrapping_mul(0x49));
                     write_u8(row + board_record::FLAGS, read_u8(row + board_record::FLAGS) | 2);
                 }
                 fine_board_news(club, 0);
@@ -1098,7 +1098,7 @@ pub(crate) unsafe fn fine_unfair_player(player: Staff, club: Club, period: u32, 
             fine_move_morale(contract, p.wrapping_mul(per) as i8);
         }
         if contract.grievances() & 0x20 != 0 && exe::utils_random(player.pressure() as i32) == 0 && player.loyalty() < 10 {
-            exe::awol_start_absence(read_usize(G_AWOL), player, 0usize, 0);
+            exe::awol_start_absence(read_usize(G_AWOL), player, 0u32, 0);
         }
     }
     if fine_star_profile(player, 0xcb2) && player.ambition() > 10 && player.professionalism() < 10 && player.loyalty() < 10
@@ -1111,8 +1111,8 @@ pub(crate) unsafe fn fine_unfair_player(player: Staff, club: Club, period: u32, 
 }
 
 /// Reason 1 (and 5): misconduct on and off the pitch. Some(justified) when decided, None to go on to the draws.
-pub(crate) unsafe fn fine_conduct_justified(player: Staff, contract: usize, reason: i8, list: usize, record: MatchRecord) -> Option<bool> {
-    let story: unsafe extern "thiscall" fn(usize, usize) -> u16 = core::mem::transmute(FN_MEDIA_GET_FINABLE_STORY_KIND);
+pub(crate) unsafe fn fine_conduct_justified(player: Staff, contract: u32, reason: i8, list: u32, record: MatchRecord) -> Option<bool> {
+    let story: unsafe extern "thiscall" fn(u32, u32) -> u16 = core::mem::transmute(FN_MEDIA_GET_FINABLE_STORY_KIND as usize);
     if story(read_usize(G_MEDIA), player.addr()) != 0 {
         return Some(true); // a story in the press
     }
@@ -1123,7 +1123,7 @@ pub(crate) unsafe fn fine_conduct_justified(player: Staff, contract: usize, reas
     if exe::awol_has_missed_training(awol, player) != 0 && reason <= 3 {
         return Some(true);
     }
-    let incident: unsafe extern "thiscall" fn(usize, usize) -> u8 = core::mem::transmute(FN_AWOL_HAS_FITNESS_INCIDENT);
+    let incident: unsafe extern "thiscall" fn(u32, u32) -> u8 = core::mem::transmute(FN_AWOL_HAS_FITNESS_INCIDENT as usize);
     if incident(awol, player.addr()) != 0 && (reason == 1 || reason == 2) {
         return Some(true);
     }
@@ -1160,7 +1160,7 @@ pub(crate) unsafe fn fine_conduct_justified(player: Staff, contract: usize, reas
 
 /// Reasons 2 and 3: the last match's cards (2: also a straight red with up to reason 2; a second booking only counts
 /// for reason 1, which never reaches here).
-pub(crate) unsafe fn fine_cards_justified(player: Staff, contract: usize, reason: i8, list: usize, record: MatchRecord) -> bool {
+pub(crate) unsafe fn fine_cards_justified(player: Staff, contract: u32, reason: i8, list: u32, record: MatchRecord) -> bool {
     let Some(team) = fine_last_match_team(player.club_job(), contract, list, record) else { return false };
     if team == 0 {
         return false;
@@ -1186,13 +1186,13 @@ pub(crate) unsafe fn fine_cards_justified(player: Staff, contract: usize, reason
 
 /// The news of the player's reaction to the fine, through the exe address (the hook routes it).
 pub(crate) unsafe fn fine_reaction_news(player: Staff, reason: u32, reaction: u32, period: u32, effects: u32) {
-    let post: unsafe extern "stdcall" fn(usize, u32, u32, u32, u32) = core::mem::transmute(FN_POST_FINE_REACTION_NEWS);
+    let post: unsafe extern "stdcall" fn(u32, u32, u32, u32, u32) = core::mem::transmute(FN_POST_FINE_REACTION_NEWS as usize);
     post(player.addr(), reason, reaction, period, effects);
 }
 
 /// The player complains to the Player Status Committee (`DISPUTE::file_complaint` on `G_DISPUTE`).
 pub(crate) unsafe fn fine_complaint(player: Staff, club: Club, a: u32, b: u32) {
-    let file: unsafe extern "thiscall" fn(usize, usize, usize, u32, u32) = core::mem::transmute(FN_DISPUTE_FILE_COMPLAINT);
+    let file: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32) = core::mem::transmute(FN_DISPUTE_FILE_COMPLAINT as usize);
     file(read_usize(G_DISPUTE), player.addr(), club.addr(), a, b);
 }
 
@@ -1203,7 +1203,7 @@ pub(crate) unsafe fn fine_move_morale(contract: Contract, delta: i8) {
 }
 
 /// A board confidence word moved by `delta` (16-bit sum), kept within 1..10000.
-pub(crate) unsafe fn fine_move_confidence(at: usize, delta: i16) {
+pub(crate) unsafe fn fine_move_confidence(at: u32, delta: i16) {
     let v = read_i16(at).wrapping_add(delta);
     write_i16(at, if v < 1 { 1 } else if v > 10000 { 10000 } else { v });
 }
@@ -1211,7 +1211,7 @@ pub(crate) unsafe fn fine_move_confidence(at: usize, delta: i16) {
 /// The board's fine news (0x1784, slot 0 = `slot0`) to the club's manager, from a local news item.
 pub(crate) unsafe fn fine_board_news(club: Club, slot0: u32) {
     let mut item = [0u32; 0x38]; // the local news item (0xe0 bytes)
-    let n = item.as_mut_ptr() as usize;
+    let n = item.as_mut_ptr() as u32;
     exe::new_newsitem(n, 0x1784, 0);
     exe::newsitem_set_slot(n, 0, slot0);
     exe::news_send_to_club_manager(read_usize(G_NEWS), n, club);
@@ -1247,7 +1247,7 @@ pub(crate) unsafe fn fine_shrugged_off(player: Staff, club: Club, contract: Cont
     } else if contract.grievances() & 0x20 != 0 && exe::utils_random(player.pressure() as i32) == 0 && player.loyalty() < 5 {
         let t = player.temperament() as i32;
         if exe::utils_random((t + 5) * t) == 0 {
-            exe::awol_start_absence(read_usize(G_AWOL), player, 0usize, 0);
+            exe::awol_start_absence(read_usize(G_AWOL), player, 0u32, 0);
         }
     }
 }
@@ -1316,7 +1316,7 @@ pub(crate) unsafe fn fine_effects(player: Staff, club: Club, contract: Contract,
                     effects |= 2;
                 }
             }
-            let row = read_usize(G_STAFF_STATE_TABLE).wrapping_add((read_u32(player.addr()) as usize).wrapping_mul(staff_state::SIZE)) + staff_state::UNREST_LEVEL;
+            let row = read_usize(G_STAFF_STATE_TABLE).wrapping_add((read_u32(player.addr()) as u32).wrapping_mul(staff_state::SIZE)) + staff_state::UNREST_LEVEL;
             let r = exe::utils_random(0x1e);
             if player.pressure() as i32 > r && read_u8(row) > 0xc {
                 write_u8(row, ftol(read_u8(row) as f64 * read_f64(rdata::F64_0_5)) as u8);
@@ -1388,7 +1388,7 @@ pub(crate) unsafe fn fine_squad_reaction(player: Staff, club: Club, period: u32,
 /// (`exe::fixture_manager_find_fixtures` into `list`), walked back from the newest to the first played one
 /// (`fixture` +0x43 not negative), its match record read (`exe::match_stats_read_match_record`) into `record`, and the
 /// team block of the player's club (home or away). None when no match was played or the club played neither side.
-pub(crate) unsafe fn fine_last_match_team(club: Club, contract: usize, list: usize, record: MatchRecord) -> Option<usize> {
+pub(crate) unsafe fn fine_last_match_team(club: Club, contract: u32, list: u32, record: MatchRecord) -> Option<u32> {
     let (mut a, mut b) = ([0u8; 8], [0u8; 8]);
     let year_from = read_u16(exe::date_sub_weeks(G_CURRENT_DATE, &mut a, 8) + 2) as u32;
     let day_from = read_u16(exe::date_sub_weeks(G_CURRENT_DATE, &mut b, 8)) as u32;
@@ -1422,9 +1422,9 @@ pub(crate) unsafe fn fine_last_match_team(club: Club, contract: usize, list: usi
 }
 
 /// The row of `player` among the 20 of a team block, if any (the first that matches each time `rows` is walked).
-pub(crate) unsafe fn fine_card_rows(team: usize, player: Staff) -> impl Iterator<Item = MatchRecordRow> {
+pub(crate) unsafe fn fine_card_rows(team: u32, player: Staff) -> impl Iterator<Item = MatchRecordRow> {
     let id = read_u32(player.addr());
-    (0..20usize).map(move |k| MatchRecordRow(team + match_record_team::ROWS + k * match_record_row::SIZE))
+    (0..20u32).map(move |k| MatchRecordRow(team + match_record_team::ROWS + k * match_record_row::SIZE))
         .filter(move |r| read_u32(r.addr()) == id)
 }
 
@@ -1434,22 +1434,22 @@ pub(crate) fn fine_violent_offence(code: i8) -> bool {
 }
 
 /// `Media::get_finable_story_kind(player)` (thiscall on `G_MEDIA`, ret 4 -> ax).
-pub(crate) const FN_MEDIA_GET_FINABLE_STORY_KIND: usize = 0x7357c0;
+pub(crate) const FN_MEDIA_GET_FINABLE_STORY_KIND: u32 = 0x7357c0;
 
 /// `AWOL::has_fitness_incident(player)` (thiscall on `G_AWOL`, ret 4 -> al).
-pub(crate) const FN_AWOL_HAS_FITNESS_INCIDENT: usize = 0x419070;
+pub(crate) const FN_AWOL_HAS_FITNESS_INCIDENT: u32 = 0x419070;
 
 /// The size of a team block of the match record (`match_record::HOME_TEAM`, the away one right after it).
-pub(crate) const FINE_MATCH_TEAM_SIZE: usize = 0x625;
+pub(crate) const FINE_MATCH_TEAM_SIZE: u32 = 0x625;
 
 /// `Fine::is_fine_justified(player, period, reason)` (thiscall, ret 0xc -> al).
-pub(crate) const FN_FINE_IS_FINE_JUSTIFIED: usize = 0x5a69b0;
+pub(crate) const FN_FINE_IS_FINE_JUSTIFIED: u32 = 0x5a69b0;
 
 /// `post_fine_reaction_news(player, reason, reaction, period, effects)` (stdcall, ret 0x14).
-pub(crate) const FN_POST_FINE_REACTION_NEWS: usize = 0x5a74b0;
+pub(crate) const FN_POST_FINE_REACTION_NEWS: u32 = 0x5a74b0;
 
 /// `DISPUTE::file_complaint(person, club, a, b)` (thiscall on `G_DISPUTE`, ret 0x10).
-pub(crate) const FN_DISPUTE_FILE_COMPLAINT: usize = 0x56a100;
+pub(crate) const FN_DISPUTE_FILE_COMPLAINT: u32 = 0x56a100;
 
 /// Writes the reason of a fine: 1 "Unprofessional Behaviour", 2 "Dismissal in prior match", 3 "Violent Behaviour", 4
 /// "Poor performance", any other "No Reason"; in lower case with `lower` set.
@@ -1457,7 +1457,7 @@ pub(crate) const FN_DISPUTE_FILE_COMPLAINT: usize = 0x56a100;
 /// `fine_reason_text(reason, out, size, lower)`: no output: nothing; a `size` (signed word) below 50 only ends the
 /// output (an empty string).
 /// Original: `fine_reason_text` (0x5a73a0, Fine.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn fine_reason_text(_this: usize, reason: u32, out: usize, size: u32, lower: u32) {
+pub(crate) unsafe extern "thiscall" fn fine_reason_text(_this: u32, reason: u32, out: u32, size: u32, lower: u32) {
     if out == 0 {
         return;
     }
@@ -1489,13 +1489,13 @@ pub(crate) unsafe extern "thiscall" fn fine_reason_text(_this: usize, reason: u3
 }
 
 /// Comparer for `fine_reason_text`: side by side over the output buffer.
-pub(crate) unsafe extern "thiscall" fn compare_fine_reason_text(this: usize, reason: u32, out: usize, size: u32, lower: u32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize, u32, u32)>(IDX_FINE_REASON_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_fine_reason_text(this: u32, reason: u32, out: u32, size: u32, lower: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32)>(IDX_FINE_REASON_TEXT as u32);
     if out == 0 {
         return o(this, reason, out, size, lower);
     }
-    let len = (size as u16 as i16).max(1) as usize;
-    let (_, _, same, mo, mr) = crate::comparison::side_by_side(&[(out, len)], || o(this, reason, out, size, lower), || fine_reason_text(this, reason, out, size, lower));
+    let len = (size as u16 as i16).max(1) as u32;
+    let (_, _, same, mo, mr) = crate::comparison::side_by_side(&[(out as usize as u32, len as usize as u32)], || o(this, reason, out, size, lower), || fine_reason_text(this, reason, out, size, lower));
     SCOREBOARD.record(same, || format!("discipline screen: fine_reason_text(reason {}, lower {}) {:?}", reason as u8 as i8, lower as u8, first_differences(&mo, &mr)));
 }
 
@@ -1512,12 +1512,12 @@ pub(crate) unsafe extern "thiscall" fn compare_fine_reason_text(this: usize, rea
 /// accepts: `fine_accepted_template`; any other reaction: "has accepted his warning/fine without comment". Formatted
 /// into `NEWS_TEXT_BUFFER` and set as the text of `out`; the player linked (0x7da) when his keys match.
 /// Original: `write_fine_reaction_news_text` (0x5a76e0, Fine.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn write_fine_reaction_news_text(this: usize, news: usize, full: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn write_fine_reaction_news_text(this: u32, news: u32, full: u32, out: u32) {
     let fmt = news_text_format();
     let slot = |k: u32| exe::newsitem_get_slot(news, k);
     let b = NEWS_TEXT_BUFFER;
     let mut name = [0u8; 0x190];
-    let np = name.as_ptr() as usize;
+    let np = name.as_ptr() as u32;
     if full == 0 {
         let (id, k1, k2, k3) = (slot(0), slot(1), slot(2), slot(3));
         slot(4);
@@ -1542,7 +1542,7 @@ pub(crate) unsafe extern "thiscall" fn write_fine_reaction_news_text(this: usize
     let (rolled, personality, warning, contract7, transfer, effects, game) = (s[6] != 0, s[7] != 0, s[8] != 0, s[9] != 0, s[10] != 0, s[11] != 0, s[12] != 0);
     news_slot_person_name(keys, id, 1, &mut name);
     let mut why = [0u8; 0x64];
-    let wp = why.as_mut_ptr() as usize;
+    let wp = why.as_mut_ptr() as u32;
     exe::fine_reason_text(this, reason, wp, 0x64, 1);
     match reaction {
         0 => {
@@ -1568,8 +1568,8 @@ pub(crate) unsafe extern "thiscall" fn write_fine_reaction_news_text(this: usize
 }
 
 /// Comparer for `write_fine_reaction_news_text`: the text side by side (`compare_text_writer`).
-pub(crate) unsafe extern "thiscall" fn compare_write_fine_reaction_news_text(this: usize, news: usize, full: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_FINE_REACTION_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_fine_reaction_news_text(this: u32, news: u32, full: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_FINE_REACTION_NEWS_TEXT as u32);
     let what = || format!("write_fine_reaction_news_text(news {:#x}, full {})", news, full);
     compare_text_writer(out, || o(this, news, full, out), |t| write_fine_reaction_news_text(this, news, full, t), what);
 }
@@ -1584,12 +1584,12 @@ pub(crate) unsafe extern "thiscall" fn compare_write_fine_reaction_news_text(thi
 /// (0x9cbedc); other outcomes "is having trouble handling the pressure" (0x9cbc9c). Formatted into a local buffer and
 /// set as the text of `out`; the coach linked (0x7da) when his keys match.
 /// Original: `write_coach_fine_feedback_news_text` (0x5a8090, Fine.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn write_coach_fine_feedback_news_text(_this: usize, news: usize, full: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn write_coach_fine_feedback_news_text(_this: u32, news: u32, full: u32, out: u32) {
     let fmt = news_text_format();
     let slot = |k: u32| exe::newsitem_get_slot(news, k);
     let (mut coach, mut player) = ([0u8; 0x190], [0u8; 0x190]);
     let mut text = [0u8; 0x1378];
-    let (cp, pp, tp) = (coach.as_ptr() as usize, player.as_ptr() as usize, text.as_mut_ptr() as usize);
+    let (cp, pp, tp) = (coach.as_ptr() as u32, player.as_ptr() as u32, text.as_mut_ptr() as u32);
     let (id, keys);
     if full != 0 {
         covered!("sx09c_10 coach feedback body");
@@ -1621,8 +1621,8 @@ pub(crate) unsafe extern "thiscall" fn write_coach_fine_feedback_news_text(_this
 }
 
 /// Comparer for `write_coach_fine_feedback_news_text`: the text side by side (`compare_text_writer`).
-pub(crate) unsafe extern "thiscall" fn compare_write_coach_fine_feedback_news_text(this: usize, news: usize, full: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_COACH_FINE_FEEDBACK_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_coach_fine_feedback_news_text(this: u32, news: u32, full: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_COACH_FINE_FEEDBACK_NEWS_TEXT as u32);
     let what = || format!("write_coach_fine_feedback_news_text(news {:#x}, full {})", news, full);
     compare_text_writer(out, || o(this, news, full, out), |t| write_coach_fine_feedback_news_text(this, news, full, t), what);
 }
@@ -1635,8 +1635,8 @@ pub(crate) unsafe fn news_slot_person_name(keys: [u32; 3], id: u32, mode: u32, n
 
 /// Links the person of id `id` and keys `keys` to `name` in `out` (`Text::add_link`, 0x7da) when the keys still match
 /// his record (`database_staff_matches_names`).
-pub(crate) unsafe fn news_link_person(out: usize, name: &[u8; 0x190], id: u32, keys: [u32; 3]) {
-    let person = staff_at(id as i32 as isize);
+pub(crate) unsafe fn news_link_person(out: u32, name: &[u8; 0x190], id: u32, keys: [u32; 3]) {
+    let person = staff_at(id as i32 as i32);
     if exe::database_staff_matches_names(person, keys[0], keys[1], keys[2], 0) != 0 {
         exe::text_add_link(out, name.as_ptr(), 0x7da, person);
     }
@@ -1645,7 +1645,7 @@ pub(crate) unsafe fn news_link_person(out: usize, name: &[u8; 0x190], id: u32, k
 /// The body template of the fine reaction news for an accepted warning (`fine` false) or fine (`fine` true): by the
 /// reason (1 unprofessional behaviour, 2 dismissal, 3 violent conduct, 4 poor performance), the effects (slot 11) and
 /// the personality (slot 7), and for a grudging warning about behaviour the game flag (slot 12).
-pub(crate) fn fine_accepted_template(fine: bool, reason: u32, effects: bool, personality: bool, game: bool) -> usize {
+pub(crate) fn fine_accepted_template(fine: bool, reason: u32, effects: bool, personality: bool, game: bool) -> u32 {
     match (fine, reason) {
         (false, 1) if effects => 0x9cb930,
         (false, 1) if personality => if game { 0x9cb858 } else { 0x9cb7d8 },
@@ -1677,5 +1677,5 @@ pub(crate) unsafe extern "C" fn shared_noop_ret0_5a8f60() {
 
 /// Comparer for `shared_noop_ret0_5a8f60`: the original only (nothing to compare).
 pub(crate) unsafe extern "C" fn compare_shared_noop_ret0_5a8f60() {
-    original_fn::<unsafe extern "C" fn()>(IDX_SHARED_NOOP_RET0_5A8F60)()
+    original_fn::<unsafe extern "C" fn()>(IDX_SHARED_NOOP_RET0_5A8F60 as u32)()
 }

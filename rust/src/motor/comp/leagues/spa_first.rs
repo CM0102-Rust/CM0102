@@ -12,7 +12,7 @@ pub(crate) type SpaFirstLeagueRound = (i8, i8, i8, i8, i8, &'static [(i8, i8, i8
 /// For each round, the date (`league_round_set_date`: push 0; push year; push code; push week; push years; push month; push day; push
 /// i; push t; add esp -> cdecl: value 0) and the slots (`store_round_match`: push 0; push c; push b; push a; push j; push i; push
 /// t; add esp -> cdecl, value 0).
-pub(crate) unsafe fn spa_first_write_league_rounds(t: usize, year: u32, first: i32, table: &[SpaFirstLeagueRound]) {
+pub(crate) unsafe fn spa_first_write_league_rounds(t: u32, year: u32, first: i32, table: &[SpaFirstLeagueRound]) {
     for (k, &(day, mes, anos, semana, code, faixas)) in table.iter().enumerate() {
         let i = first + k as i32;
         exe::league_round_set_date(t, i, day as i32, mes as i32, anos as i32, semana as i32, code as i32, year, 0);
@@ -31,7 +31,7 @@ pub(crate) unsafe fn spa_first_write_league_rounds(t: usize, year: u32, first: i
 /// eighth); then the closing rounds.
 pub(crate) struct SpaFirstChristmasSchedule {
     pub(crate) comeco: &'static [SpaFirstLeagueRound],
-    pub(crate) reference: usize,
+    pub(crate) reference: u32,
     pub(crate) adjust: i32,
     pub(crate) cases: [&'static [SpaFirstLeagueRound]; 8],
     pub(crate) end: &'static [SpaFirstLeagueRound],
@@ -40,7 +40,7 @@ pub(crate) struct SpaFirstChristmasSchedule {
 
 /// Writes the league round table with a winter break: start rounds, a middle block chosen by the day offset from 1
 /// November, and end rounds [inference].
-pub(crate) unsafe fn write_rounds_winter_break(t: usize, year: u32, n: &SpaFirstChristmasSchedule, file: usize) {
+pub(crate) unsafe fn write_rounds_winter_break(t: u32, year: u32, n: &SpaFirstChristmasSchedule, file: u32) {
     spa_first_write_league_rounds(t, year, 0, n.comeco);
     let mut d = [0u16; 4];
     exe::date_date_549f70(&mut d, 1, 0xb, year, 0xffff_ffff);
@@ -50,9 +50,9 @@ pub(crate) unsafe fn write_rounds_winter_break(t: usize, year: u32, n: &SpaFirst
         show_error_at(file, n.row);
         7
     } else {
-        k as usize
+        k as u32
     };
-    let middle = n.cases[case];
+    let middle = n.cases[case as usize];
     spa_first_write_league_rounds(t, year, n.comeco.len() as i32, middle);
     spa_first_write_league_rounds(t, year, (n.comeco.len() + middle.len()) as i32, n.end);
 }
@@ -64,16 +64,16 @@ pub(crate) unsafe fn write_rounds_winter_break(t: usize, year: u32, n: &SpaFirst
 /// `written_league_round_bytes`; at the others the cup rounds, `eng_cc_cup_written_round_bytes`); the copy's table is
 /// freed (`exe::crt_free`, cdecl).
 pub(crate) unsafe fn compare_league_round_table(name: &str, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32,
-                       original: impl FnOnce() -> usize, copy: impl FnOnce(*mut i16, *mut i16, *mut i32) -> usize) -> usize {
+                       original: impl FnOnce() -> u32, copy: impl FnOnce(*mut i16, *mut i16, *mut i32) -> u32) -> u32 {
     let (mut r2, mut e2, mut l2) = (0i16, 0i16, 0i32);
-    let reg = [(0xb67a34usize, 4usize)];
+    let reg = [(0xb67a34u32, 4u32)];
     let pl2 = if league.is_null() { core::ptr::null_mut() } else { &mut l2 as *mut i32 };
     let (a, b, igual, _, _) = crate::comparison::side_by_side(&reg, original, || copy(&mut r2, &mut e2, pl2));
     let gravou = a != 0 || b != 0;
     let outs = !gravou || (*rounds == r2 && *extra == e2 && (league.is_null() || *league == l2));
     let table = if a != 0 && b != 0 {
         if stage as u8 == 0xff {
-            let n = *rounds as usize;
+            let n = *rounds as u32;
             written_league_round_bytes(a, a, n) == written_league_round_bytes(b, a, n)
         } else {
             eng_cc_cup_written_round_bytes(a, *rounds) == eng_cc_cup_written_round_bytes(b, *rounds)
@@ -266,7 +266,7 @@ pub(crate) const PRIMERA_ODD_YEAR_CHRISTMAS: SpaFirstChristmasSchedule = SpaFirs
 /// 6 June; in each, one fixed-date Christmas round (between 20 and 30 December, or 3 January) chosen by the day the
 /// mid-December round falls on
 /// Original: `SpaFirst::create_schedule` (0x84e450, spa_first.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn spa_first_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn spa_first_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
     let this = League(this);
     match stage as u8 {
         0xff => {
@@ -299,7 +299,7 @@ pub(crate) static SPA_FIRST_RULES_DRY_RUN: AtomicBool = AtomicBool::new(false);
 
 /// Writes the (offset, size, value) rules into the league and builds the main stage round table via virtual +0x3c into
 /// +0xba (skipped in rehearsal); returns 1.
-pub(crate) unsafe fn spa_first_apply_league_rules(this: League, written: &[(usize, u8, u32)]) -> u32 {
+pub(crate) unsafe fn spa_first_apply_league_rules(this: League, written: &[(u32, u8, u32)]) -> u32 {
     for &(d, t, v) in written {
         match t {
             1 => *((this.addr() + d) as *mut u8) = v as u8,
@@ -308,7 +308,7 @@ pub(crate) unsafe fn spa_first_apply_league_rules(this: League, written: &[(usiz
         }
     }
     if !SPA_FIRST_RULES_DRY_RUN.load(Relaxed) {
-        let rounds: unsafe extern "thiscall" fn(usize, u32, usize, usize, u32) -> usize = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE));
+        let rounds: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE)) as usize);
         let t = rounds(this.addr(), 0xffff_ffff, this.addr() + league::ROUND_COUNT, this.addr() + league::STAGE_ID, 0);
         this.set_round_dates(t);
     }
@@ -321,7 +321,7 @@ pub(crate) unsafe fn spa_first_apply_league_rules(this: League, written: &[(usiz
 /// (+0xc5..+0xc7: head-to-head first [inference from code 4], then goal difference and goals scored), no relegation
 /// play-off (+0xc0 = 0), rule bits +0xd9 = 0x43 (champion, top promotion places and the fixed round order), 7
 /// substitutes (+0x49) and 3 substitutions (+0x4a).
-pub(crate) fn spanish_common_rules() -> Vec<(usize, u8, u32)> {
+pub(crate) fn spanish_common_rules() -> Vec<(u32, u8, u32)> {
     vec![(0xc3, 1, 1), (0xc4, 1, 2), (0x42, 1, 1), (0xc5, 1, 4), (0xc6, 1, 1), (0xc7, 1, 2), (0xc0, 1, 0), (0xd9, 2, 0x43), (0x49, 1, 7), (0x4a, 1, 3)]
 }
 
@@ -329,7 +329,7 @@ pub(crate) fn spanish_common_rules() -> Vec<(usize, u8, u32)> {
 /// down to the Segunda; tie-breaks 4, 1, 2 and 3 [codes; inference: head to head, goal difference, goals for, wins]; 7
 /// substitutes and 3 substitutions; fixed round order
 /// Original: `SpaFirst::set_up_rules` (0x84fdf0, spa_first.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn spa_first_set_up_rules(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn spa_first_set_up_rules(this: u32) -> u32 {
     let this = League(this);
     covered!("cqk_4 primera rules");
     this.set_round_count((0x26) as i16);
@@ -337,7 +337,7 @@ pub(crate) unsafe extern "thiscall" fn spa_first_set_up_rules(this: usize) -> u3
 }
 
 /// Rule list for the Spanish First Division: common rules plus 3 relegated to the Second Division.
-pub(crate) unsafe fn primera_rules() -> Vec<(usize, u8, u32)> {
+pub(crate) unsafe fn primera_rules() -> Vec<(u32, u8, u32)> {
     let mut v = spanish_common_rules();
     v.extend_from_slice(&[(0x3c, 2, 2), (0xc2, 1, 3), (0xc8, 1, 3), (0xab, 2, 0), (0xdb, 2, 0), (0xbe, 1, 0), (0xbf, 1, 0)]);
     v.push((0xc1, 1, 3)); // cqk4: a Primera rebaixa 3
@@ -347,7 +347,7 @@ pub(crate) unsafe fn primera_rules() -> Vec<(usize, u8, u32)> {
 
 /// Rule list for the Spanish Second Division: common rules, promotion to the First and relegation to Second B when
 /// selected.
-pub(crate) unsafe fn segunda_rules(this: usize) -> Vec<(usize, u8, u32)> {
+pub(crate) unsafe fn segunda_rules(this: u32) -> Vec<(u32, u8, u32)> {
     let mut v = spanish_common_rules();
     v.extend_from_slice(&[(0x3c, 2, 2), (0xc2, 1, 3)]); // cqk4: a Segunda joga 2 turnos
     v.extend_from_slice(&[(0xc8, 1, 3), (0xbe, 1, 3), (0xbf, 1, 0), (0xc1, 1, 4), (0x1c, 4, read_usize(KEY_CLUB_COMP_SPANISH_FIRST_DIVISION) as u32)]);
@@ -358,7 +358,7 @@ pub(crate) unsafe fn segunda_rules(this: usize) -> Vec<(usize, u8, u32)> {
 }
 
 /// Rule list for the lower Spanish division: common rules, promotion places and the First Division above.
-pub(crate) unsafe fn lower_division_rules() -> Vec<(usize, u8, u32)> {
+pub(crate) unsafe fn lower_division_rules() -> Vec<(u32, u8, u32)> {
     let mut v = spanish_common_rules();
     v.extend_from_slice(&[(0x3c, 2, 2), (0xc2, 1, 3)]); // cqk4: the lower division gives 3 points per win
     v.extend_from_slice(&[(0xbe, 1, 2), (0xbf, 1, 2), (0xc1, 1, 4), (0x1c, 4, read_usize(KEY_CLUB_COMP_SPANISH_FIRST_DIVISION) as u32), (0x20, 4, 0xffff_ffff)]);
@@ -370,7 +370,7 @@ pub(crate) unsafe fn lower_division_rules() -> Vec<(usize, u8, u32)> {
 /// The original routine runs fully; the range `+0x1c`..`+0xec` is restored and the copy writes the rules without
 /// virtual `+0x3c`; the listed fields must equal the original's (the Primera's `+0xa9`, which the virtual rewrites, is
 /// left out), and the return value 1; at the end the original's range is kept.
-pub(crate) unsafe fn spa_first_compare_league_rules(name: &str, this: League, written: Vec<(usize, u8, u32)>, original: impl FnOnce() -> u32, copy: impl FnOnce() -> u32) -> u32 {
+pub(crate) unsafe fn spa_first_compare_league_rules(name: &str, this: League, written: Vec<(u32, u8, u32)>, original: impl FnOnce() -> u32, copy: impl FnOnce() -> u32) -> u32 {
     let band = [(this.addr() + league::UPPER_DIVISION_ID, 0xd0)];
     let before = crate::comparison::MemorySnapshot::read(&band);
     let r = original();
@@ -381,15 +381,15 @@ pub(crate) unsafe fn spa_first_compare_league_rules(name: &str, this: League, wr
     SPA_FIRST_RULES_DRY_RUN.store(false, Relaxed);
     let mr = crate::comparison::MemorySnapshot::read(&band);
     mo.write_back();
-    let field = |m: &crate::comparison::MemorySnapshot, d: usize, t: u8| -> u32 {
-        let b = &m.0[0].1[d - 0x1c..];
+    let field = |m: &crate::comparison::MemorySnapshot, d: u32, t: u8| -> u32 {
+        let b = &m.0[0].1[(d - 0x1c) as usize..];
         match t {
             1 => b[0] as u32,
             2 => u16::from_le_bytes([b[0], b[1]]) as u32,
             _ => u32::from_le_bytes([b[0], b[1], b[2], b[3]]),
         }
     };
-    let difs: Vec<(usize, u32, u32)> = written.iter().filter(|e| field(&mo, e.0, e.1) != field(&mr, e.0, e.1)).map(|e| (e.0, field(&mo, e.0, e.1), field(&mr, e.0, e.1))).collect();
+    let difs: Vec<(u32, u32, u32)> = written.iter().filter(|e| field(&mo, e.0, e.1) != field(&mr, e.0, e.1)).map(|e| (e.0, field(&mo, e.0, e.1), field(&mr, e.0, e.1))).collect();
     SCOREBOARD.record(difs.is_empty() && r == rr, || format!("{}({:#x}) original={} rust={} (offset, original, rust)={:x?}", name, this.addr(), r, rr, difs));
     r
 }
@@ -407,7 +407,7 @@ pub(crate) unsafe fn spa_first_compare_league_rules(name: &str, this: League, wr
 /// `set_prize_mode(1)`, the TV money of 5,000,000 to each club (`exe::league_pay_tv_rights`: thiscall(league, value,
 /// 0), ret 8) and 1.
 /// Original: `SpaFirst::create_table` (0x84fc70, spa_first.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn spa_first_create_table(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn spa_first_create_table(this: u32) -> u32 {
     let this = League(this);
     this.set_club_count(0x14);
     let t = exe::crt_malloc(0x49c);
@@ -466,7 +466,7 @@ pub(crate) unsafe extern "thiscall" fn spa_first_create_table(this: usize) -> u3
 /// (`set_worst_position`; 17 and 18 become 19): the 17 to 18 band of the Primera does not count as a band of its own
 /// [inference: positions 17 to 18 join the neighbouring band above for the best and the one below for the worst].
 /// Original: `SpaFirst::set_club_progress` (0x850880, spa_first.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn spa_first_set_club_progress(this: usize, club: usize, _stage: u32, current: u32, best: u32, worst: u32) {
+pub(crate) unsafe extern "thiscall" fn spa_first_set_club_progress(this: u32, club: u32, _stage: u32, current: u32, best: u32, worst: u32) {
     let e = exe::comp_stats_find_club_entry(read_usize(this + 8), club);
     let m = match best as u8 {
         0x11 | 0x12 => 0x10,
@@ -482,7 +482,7 @@ pub(crate) unsafe extern "thiscall" fn spa_first_set_club_progress(this: usize, 
 /// the Primera: discipline 0x1a, only the league; finally, if the nation lacks bit 4 of +0x11c [inference: the lower
 /// division playable], it creates the Spanish lower division (the B teams and the best of Segunda B) at +0xee
 /// Original: `SpaFirst::SpaFirst` (0x84e130, spa_first.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_spa_first(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_spa_first(this: u32, year: u32, record: u32) -> u32 {
     construct_division_league(League(this), year, record, &SPAIN_PRIMERA_DIVISION)
 }
 
@@ -499,7 +499,7 @@ pub(crate) unsafe extern "thiscall" fn construct_spa_first(this: usize, year: u3
 /// and each of those three stages; the last one's eax is returned. Without Segunda B it returns the competition
 /// object table's address (the eax the original leaves; the caller does not read it).
 /// Original: `SpaFirst::process_promotion_relegation_chain` (0x850700, spa_first.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn spa_first_process_promotion_relegation_chain(this: usize, _pairs: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn spa_first_process_promotion_relegation_chain(this: u32, _pairs: u32) -> u32 {
     let (first, second) = (KEY_CLUB_COMP_SPANISH_FIRST_DIVISION, KEY_CLUB_COMP_SPANISH_SECOND_DIVISION);
     covered!("mwf_14 spanish chain");
     bra_nat_first_call_virtual_no_args(comp_by_global(first), league_vtable::RECORD_FINAL_POSITIONS);
@@ -524,8 +524,8 @@ pub(crate) unsafe extern "thiscall" fn spa_first_process_promotion_relegation_ch
 
 /// Comparer for `spa_first_process_promotion_relegation_chain`: only the original (it moves the clubs between the
 /// divisions, as the Brazilian chain's comparer).
-pub(crate) unsafe extern "thiscall" fn compare_spa_first_process_promotion_relegation_chain(this: usize, pairs: u32) -> u32 {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> u32>(IDX_SPA_FIRST_PROCESS_PROMOTION_RELEGATION_CHAIN)(this, pairs)
+pub(crate) unsafe extern "thiscall" fn compare_spa_first_process_promotion_relegation_chain(this: u32, pairs: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_SPA_FIRST_PROCESS_PROMOTION_RELEGATION_CHAIN as u32)(this, pairs)
 }
 
 /// Without Segunda B: the Second Division's relegated clubs go down to group B1 and as many clubs come up, first from
@@ -546,7 +546,7 @@ pub(crate) unsafe extern "thiscall" fn compare_spa_first_process_promotion_releg
 /// `exe::league_move_club_to_division`, thiscall(this, club, the Second Division record, 1), ret 0xc). The counts are
 /// compared as words.
 /// Original: `SpaFirst::exchange_second_division_clubs_unplayed` (0x8500c0, spa_first.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn spa_first_exchange_second_division_clubs_unplayed(this: usize) {
+pub(crate) unsafe extern "thiscall" fn spa_first_exchange_second_division_clubs_unplayed(this: u32) {
     let this = League(this);
     let second = League(comp_by_global(KEY_CLUB_COMP_SPANISH_SECOND_DIVISION));
     let mut is_senior = 0u32;
@@ -558,7 +558,7 @@ pub(crate) unsafe extern "thiscall" fn spa_first_exchange_second_division_clubs_
             if read_u32(read_usize(club + club::DIVISION)) != read_u32(KEY_CLUB_COMP_SPANISH_FIRST_DIVISION) {
                 covered!("mwf_14 b team forced down");
                 write_u8(exe::league_get_table_row(second, i) + league_table_row::STATUS, 3);
-                let news: unsafe extern "thiscall" fn(usize, usize, usize, usize, u32) = core::mem::transmute(FN_COMP_SEND_PROMOTION_RELEGATION_OVERRIDE_NEWS);
+                let news: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32) = core::mem::transmute(FN_COMP_SEND_PROMOTION_RELEGATION_OVERRIDE_NEWS as usize);
                 news(second.addr(), this.competition().addr(), club, senior, 1);
             }
         }
@@ -596,7 +596,7 @@ pub(crate) unsafe extern "thiscall" fn spa_first_exchange_second_division_clubs_
         if up >= wanted {
             break;
         }
-        let club = read_usize(G_CLUB_TABLE) + k as usize * club::SIZE;
+        let club = read_usize(G_CLUB_TABLE) + k as u32 * club::SIZE;
         let d = read_usize(club + club::DIVISION);
         if d != 0 && groups.iter().any(|&g| read_u32(d) == read_u32(g)) && senior_in_second_division(club, &mut is_senior).is_none() {
             exe::league_move_club_to_division(this, club, comp_record_of_key(KEY_CLUB_COMP_SPANISH_SECOND_DIVISION), 1);
@@ -608,11 +608,11 @@ pub(crate) unsafe extern "thiscall" fn spa_first_exchange_second_division_clubs_
 
 /// Comparer for `spa_first_exchange_second_division_clubs_unplayed`: only the original runs (it moves clubs and sends
 /// news); afterwards every club in a Second Division row marked relegated (status 3) must be in group B1.
-pub(crate) unsafe extern "thiscall" fn compare_spa_first_exchange_second_division_clubs_unplayed(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_SPA_FIRST_EXCHANGE_SECOND_DIVISION_CLUBS_UNPLAYED)(this);
+pub(crate) unsafe extern "thiscall" fn compare_spa_first_exchange_second_division_clubs_unplayed(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_SPA_FIRST_EXCHANGE_SECOND_DIVISION_CLUBS_UNPLAYED as u32)(this);
     let second = League(comp_by_global(KEY_CLUB_COMP_SPANISH_SECOND_DIVISION));
     let b1 = spanish_b1_record();
-    let wrong: Vec<usize> = (0..second.club_count().max(0) as i32)
+    let wrong: Vec<u32> = (0..second.club_count().max(0) as i32)
         .map(|i| exe::league_get_table_row(second, i))
         .filter(|&row| read_u8(row + league_table_row::STATUS) == 3 && read_usize(read_usize(row) + club::DIVISION) != b1)
         .map(|row| read_usize(row))
@@ -643,17 +643,17 @@ pub(crate) unsafe extern "thiscall" fn compare_spa_first_exchange_second_divisio
 /// and `set_expectations_and_renew_officials`, whose eax (the referee renewal's) it returns. After a box the copy
 /// returns 0 (the original returns the box's eax; the turnover's caller does not read it).
 /// Original: `SpaFirst::start_new_season` (0x84feb0, spa_first.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn spa_first_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn spa_first_start_new_season(this: u32) -> u32 {
     let this = League(this);
-    let call = |f: usize| {
-        let f: unsafe extern "thiscall" fn(usize) = core::mem::transmute(f);
+    let call = |f: u32| {
+        let f: unsafe extern "thiscall" fn(u32) = core::mem::transmute(f as usize);
         f(this.addr());
     };
     this.set_season_closed(0);
     if comp_by_global(KEY_CLUB_COMP_SPANISH_SECOND_DIVISION_B) != 0 {
         call(0x850970);
     }
-    let chain: unsafe extern "thiscall" fn(usize, u32) -> u32 = core::mem::transmute(read_usize(read_usize(this.addr()) + league_vtable::PROCESS_PROMOTION_RELEGATION_CHAIN));
+    let chain: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this.addr()) + league_vtable::PROCESS_PROMOTION_RELEGATION_CHAIN)) as usize);
     chain(this.addr(), 1);
     if comp_by_global(KEY_CLUB_COMP_SPANISH_SECOND_DIVISION_B) != 0 {
         call(0x850300);
@@ -700,20 +700,20 @@ pub(crate) unsafe extern "thiscall" fn spa_first_start_new_season(this: usize) -
 
 /// Comparer for `spa_first_start_new_season`: only the original runs (it moves clubs and rebuilds the Spanish
 /// leagues); the year must go up by one.
-pub(crate) unsafe extern "thiscall" fn compare_spa_first_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_SPA_FIRST_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_spa_first_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_SPA_FIRST_START_NEW_SEASON as u32);
     compare_state_league_new_season("spa_first_start_new_season", League(this), || o(this))
 }
 
 /// The Segunda B group B1 record (the 0x6b-byte competition record of [`KEY_CLUB_COMP_SPANISH_SECOND_DIVISION_B1`]).
-pub(crate) unsafe fn spanish_b1_record() -> usize {
+pub(crate) unsafe fn spanish_b1_record() -> u32 {
     comp_record_of_key(KEY_CLUB_COMP_SPANISH_SECOND_DIVISION_B1)
 }
 
 /// Is `club` a B team whose senior club plays in the Second Division? The pair from `exe::club_get_linked_b_team`
 /// (cdecl(club, &is_senior, 1)): a linked club, `club` not the senior (`is_senior` = 0) and the linked club's division
 /// with the Second Division's id. `is_senior` is the same local in every call, as in the original.
-pub(crate) unsafe fn senior_in_second_division(club: usize, is_senior: &mut u32) -> Option<usize> {
+pub(crate) unsafe fn senior_in_second_division(club: u32, is_senior: &mut u32) -> Option<u32> {
     let senior = Club(exe::club_get_linked_b_team(club, is_senior, 1));
     if senior.is_null() || *is_senior != 0 {
         return None;
@@ -740,16 +740,16 @@ pub(crate) unsafe fn senior_in_second_division(club: usize, is_senior: &mut u32)
 /// (`exe::club_get_linked_b_team`(club, &is_a, 1) gives a partner and is_a is 0) whose partner's division is the Segunda
 /// B.
 /// Original: `spa_first_exchange_second_division_b_clubs` (0x850300, spa_first.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn spa_first_exchange_second_division_b_clubs(this: usize) {
+pub(crate) unsafe extern "thiscall" fn spa_first_exchange_second_division_b_clubs(this: u32) {
     let this = League(this);
-    let mut list = [0usize; 200];
-    let mut n = 0usize;
-    for i in 0..club_sides_count().max(0) as usize {
+    let mut list = [0u32; 200];
+    let mut n = 0u32;
+    for i in 0..club_sides_count().max(0) as u32 {
         let c = read_usize(G_CLUB_TABLE) + i * club::SIZE;
         let d = read_usize(c + club::DIVISION);
         let nation = read_usize(c + club::NATION);
         if d != 0 && read_u32(d) == read_u32(KEY_CLUB_COMP_A_LOWER_DIVISION) && nation != 0 && read_u32(nation) == read_u32(KEY_NATION_SPAIN) {
-            list[n] = c;
+            list[n as usize] = c;
             n += 1;
             if n == 200 {
                 break;
@@ -764,7 +764,7 @@ pub(crate) unsafe extern "thiscall" fn spa_first_exchange_second_division_b_club
         if g.club_count() == 0x13 {
             extra = true; // rx13_16: a group of 19
         }
-        for r in 0..g.club_count().max(0) as usize {
+        for r in 0..g.club_count().max(0) as u32 {
             let row = g.table() + r * 0x3b;
             if read_u8(row + league_table_row::STATUS) == 3 {
                 exe::league_relegate_club_to_division(this, read_usize(row), comp_record_of_key(KEY_CLUB_COMP_A_LOWER_DIVISION), 1);
@@ -781,8 +781,8 @@ pub(crate) unsafe extern "thiscall" fn spa_first_exchange_second_division_b_club
         return;
     }
     covered!("rx13_16 segunda b exchange");
-    exe::comp_util_sort_and_shuffle_top_clubs(list.as_mut_ptr() as usize, n as u32, places as u16 as u32);
-    for &c in &list[..n] {
+    exe::comp_util_sort_and_shuffle_top_clubs(list.as_mut_ptr() as u32, n as u32, places as u16 as u32);
+    for &c in &list[..n as usize] {
         if places == 0 {
             break;
         }
@@ -809,16 +809,16 @@ pub(crate) unsafe extern "thiscall" fn spa_first_exchange_second_division_b_club
 /// with `CLUB_LONGITUDE_COMPARE`; entry k's `club::RESERVE_DIVISION` [the dword at +0x60: the Segunda B group] becomes
 /// the record of group 4 (k < 20), 1, 2 or 3.
 /// Original: `spa_first_assign_second_division_b_groups` (0x850530, spa_first.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn spa_first_assign_second_division_b_groups(_this: usize) {
+pub(crate) unsafe extern "thiscall" fn spa_first_assign_second_division_b_groups(_this: u32) {
     let groups = [KEY_CLUB_COMP_SPANISH_SECOND_DIVISION_B4, KEY_CLUB_COMP_SPANISH_SECOND_DIVISION_B1,
         KEY_CLUB_COMP_SPANISH_SECOND_DIVISION_B2, KEY_CLUB_COMP_SPANISH_SECOND_DIVISION_B3].map(|k| comp_record_of_key(k));
-    let mut list = [0usize; 80];
-    let mut n = 0usize;
-    for i in 0..club_sides_count().max(0) as usize {
+    let mut list = [0u32; 80];
+    let mut n = 0u32;
+    for i in 0..club_sides_count().max(0) as u32 {
         let c = read_usize(G_CLUB_TABLE) + i * club::SIZE;
         let d = read_usize(c + club::DIVISION);
         if d != 0 && read_u32(d) == read_u32(KEY_CLUB_COMP_SPANISH_SECOND_DIVISION_B) {
-            list[n] = c;
+            list[n as usize] = c;
             n += 1;
             if n == 80 {
                 break;
@@ -830,8 +830,8 @@ pub(crate) unsafe extern "thiscall" fn spa_first_assign_second_division_b_groups
         return;
     }
     covered!("rx13_16 segunda b groups");
-    exe::crt_qsort(list.as_mut_ptr() as usize, 80, 4, CLUB_LATITUDE_COMPARE);
-    exe::crt_qsort(list[20..].as_mut_ptr() as usize, 60, 4, CLUB_LONGITUDE_COMPARE); // rx13_16: the northern 60 by longitude
+    exe::crt_qsort(list.as_mut_ptr() as u32, 80, 4, CLUB_LATITUDE_COMPARE);
+    exe::crt_qsort(list[20..].as_mut_ptr() as u32, 60, 4, CLUB_LONGITUDE_COMPARE); // rx13_16: the northern 60 by longitude
     for (k, &c) in list.iter().enumerate() {
         write_usize(c + club::RESERVE_DIVISION, groups[k / 20]);
     }
@@ -839,13 +839,13 @@ pub(crate) unsafe extern "thiscall" fn spa_first_assign_second_division_b_groups
 
 /// Comparer for `spa_first_exchange_second_division_b_clubs`: only the original runs (it draws in the sort and moves
 /// clubs); afterwards no relegated row of the four groups may still hold a club in the Segunda B.
-pub(crate) unsafe extern "thiscall" fn compare_spa_first_exchange_second_division_b_clubs(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_SPA_FIRST_EXCHANGE_SECOND_DIVISION_B_CLUBS)(this);
+pub(crate) unsafe extern "thiscall" fn compare_spa_first_exchange_second_division_b_clubs(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_SPA_FIRST_EXCHANGE_SECOND_DIVISION_B_CLUBS as u32)(this);
     let second_b = League(comp_by_global(KEY_CLUB_COMP_SPANISH_SECOND_DIVISION_B));
     let record = comp_record_of_key(KEY_CLUB_COMP_SPANISH_SECOND_DIVISION_B);
-    let wrong: Vec<usize> = (-1i8..3).flat_map(|k| {
+    let wrong: Vec<u32> = (-1i8..3).flat_map(|k| {
         let g = league_group(second_b, k);
-        (0..g.club_count().max(0) as usize).map(move |r| g.table() + r * 0x3b)
+        (0..g.club_count().max(0) as u32).map(move |r| g.table() + r * 0x3b)
     }).filter(|&row| read_u8(row + league_table_row::STATUS) == 3 && read_usize(read_usize(row) + club::DIVISION) == record)
         .map(|row| read_usize(row)).collect();
     SCOREBOARD.record(wrong.is_empty(), || format!("spa_first_exchange_second_division_b_clubs({:#x}) relegated clubs still in the Second B: {:x?}", this, wrong));
@@ -853,9 +853,9 @@ pub(crate) unsafe extern "thiscall" fn compare_spa_first_exchange_second_divisio
 
 /// Comparer for `spa_first_assign_second_division_b_groups`: side by side over the +0x60 dword of the 80 clubs (the
 /// copy's sorts on a copy of the list give the same order).
-pub(crate) unsafe extern "thiscall" fn compare_spa_first_assign_second_division_b_groups(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_SPA_FIRST_ASSIGN_SECOND_DIVISION_B_GROUPS);
-    let regions: Vec<(usize, usize)> = (0..club_sides_count().max(0) as usize)
+pub(crate) unsafe extern "thiscall" fn compare_spa_first_assign_second_division_b_groups(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_SPA_FIRST_ASSIGN_SECOND_DIVISION_B_GROUPS as u32);
+    let regions: Vec<(u32, u32)> = (0..club_sides_count().max(0) as u32)
         .map(|i| read_usize(G_CLUB_TABLE) + i * club::SIZE)
         .filter(|&c| { let d = read_usize(c + club::DIVISION); d != 0 && read_u32(d) == read_u32(KEY_CLUB_COMP_SPANISH_SECOND_DIVISION_B) })
         .take(80)
@@ -872,16 +872,16 @@ pub(crate) unsafe fn club_sides_count() -> i32 {
 
 /// Group `k` of a league split in groups: the league itself for −1, its stage `k` otherwise (`league::STAGES`).
 pub(crate) unsafe fn league_group(main: League, k: i8) -> League {
-    if k < 0 { main } else { League(read_usize(main.stages() + k as usize * 4)) }
+    if k < 0 { main } else { League(read_usize(main.stages() + k as u32 * 4)) }
 }
 
 /// The `qsort` comparers of two club pointers by their stadium city's latitude and longitude.
-pub(crate) const CLUB_LATITUDE_COMPARE: usize = 0x53fd40;
+pub(crate) const CLUB_LATITUDE_COMPARE: u32 = 0x53fd40;
 
-pub(crate) const CLUB_LONGITUDE_COMPARE: usize = 0x53fe50;
+pub(crate) const CLUB_LONGITUDE_COMPARE: u32 = 0x53fe50;
 
 /// "E:\dev\CM3\cm3 00-01\cm3\code\comp\leagues\spa_first.cpp" (the error boxes).
-pub(crate) const SPA_FIRST_CPP: usize = 0xa82844;
+pub(crate) const SPA_FIRST_CPP: u32 = 0xa82844;
 
 /// After a saved game is loaded, the Spanish First Division rebuilds its Spanish lower division (`lower_division`):
 /// when the nation of its competition does not have the lower divisions loaded (`league_selected` without
@@ -890,7 +890,7 @@ pub(crate) const SPA_FIRST_CPP: usize = 0xa82844;
 /// read from the file; returns 1. The original pushes the year as a dword whose high half is not set; SpaLower::SpaLower
 /// only reads the word.
 /// Original: `SpaFirst::load_extra_data` (0x8508c0, spa_first.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn spa_first_load_extra_data(this: usize, _file: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn spa_first_load_extra_data(this: u32, _file: u32) -> u32 {
     let l = League(this);
     let f = SpaFirstFields(this);
     if l.competition().nation().league_selected() & league_selected::LOWER_DIVISIONS_LOADED != 0 {
@@ -906,8 +906,8 @@ pub(crate) unsafe extern "thiscall" fn spa_first_load_extra_data(this: usize, _f
 
 /// Comparer for `spa_first_load_extra_data`: only the original (it builds the lower division); afterwards the lower
 /// division exists exactly when the nation lacks the lower divisions, and the result is 1.
-pub(crate) unsafe extern "thiscall" fn compare_spa_first_load_extra_data(this: usize, file: usize) -> u32 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_SPA_FIRST_LOAD_EXTRA_DATA)(this, file);
+pub(crate) unsafe extern "thiscall" fn compare_spa_first_load_extra_data(this: u32, file: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_SPA_FIRST_LOAD_EXTRA_DATA as u32)(this, file);
     let want = League(this).competition().nation().league_selected() & league_selected::LOWER_DIVISIONS_LOADED == 0;
     let lower = SpaFirstFields(this).lower_division();
     SCOREBOARD.record(r == 1 && (lower != 0) == want, || format!("spa_first_load_extra_data({:#x}) returned {} lower {:#x} expected {}", this, r, lower, want));
@@ -918,20 +918,20 @@ pub(crate) unsafe extern "thiscall" fn compare_spa_first_load_extra_data(this: u
 /// virtual `comp_vtable::SAVE_TO_TEMP_FILE` with 1 (the file argument is not passed on). Returns what that returns;
 /// without a lower division the original returns whatever eax held on entry, and the copy 0.
 /// Original: `SpaFirst::save_extra_data` (0x850950, spa_first.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn spa_first_save_extra_data(this: usize, _file: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn spa_first_save_extra_data(this: u32, _file: u32) -> u32 {
     let lower = SpaFirstFields(this).lower_division();
     if lower == 0 {
         return 0;
     }
     covered!("cx13_10 spanish lower division saved");
-    let save: unsafe extern "thiscall" fn(usize, u32) -> u32 = core::mem::transmute(read_usize(read_usize(lower) + comp_vtable::SAVE_TO_TEMP_FILE));
+    let save: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute((read_usize(read_usize(lower) + comp_vtable::SAVE_TO_TEMP_FILE)) as usize);
     save(lower, 1) // cx13_10: the lower division's temporary file
 }
 
 /// Comparer for `spa_first_save_extra_data`: it writes the saved game (it cannot run twice), so only the original
 /// runs; the copy is proven by the save proof.
-pub(crate) unsafe extern "thiscall" fn compare_spa_first_save_extra_data(this: usize, file: usize) -> u32 {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_SPA_FIRST_SAVE_EXTRA_DATA)(this, file)
+pub(crate) unsafe extern "thiscall" fn compare_spa_first_save_extra_data(this: u32, file: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_SPA_FIRST_SAVE_EXTRA_DATA as u32)(this, file)
 }
 
 /// Destroys the Spanish First Division: the vtable 0x96fa68 back, the table freed (`exe::league_free_table` with 0),
@@ -939,7 +939,7 @@ pub(crate) unsafe extern "thiscall" fn compare_spa_first_save_extra_data(this: u
 /// created (`lower_division`) destroyed through its virtual slot 0 with 1 (the pointer left as it is), then
 /// League::~League (`exe::drop_league`).
 /// Original: `SpaFirst::~SpaFirst` (0x84e3b0, spa_first.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_spa_first(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_spa_first(this: u32) {
     covered!("cx13_3 spanish first destroyed");
     let l = League(this);
     write_usize(this, 0x96fa68);
@@ -955,17 +955,17 @@ pub(crate) unsafe extern "thiscall" fn drop_spa_first(this: usize) {
 
 /// The scalar deleting destructor of the Spanish First Division (`delete_through`).
 /// Original: `SpaFirst::scalar_deleting_destructor` (0x84e390, spa_first.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_spa_first(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_spa_first(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x84e3b0)
 }
 
 /// Comparers of the destructors: they free memory (they cannot run twice); only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_drop_spa_first(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_SPA_FIRST)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_spa_first(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_SPA_FIRST as u32)(this)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_spa_first(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_SPA_FIRST)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_spa_first(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_SPA_FIRST as u32)(this, flags)
 }
 
 /// Rule: at the Spanish turnover with Segunda B, no B team may end in the same division as its senior club. A B team
@@ -978,13 +978,13 @@ pub(crate) unsafe extern "thiscall" fn compare_delete_spa_first(this: usize, fla
 /// `resolve_b_team_clashes` with `SPANISH_B_TEAM_LIMITS` (Segunda B in groups 1 to 4; the spa_first.cpp (0xa82844) boxes
 /// at lines 0x4c1, 0x4fc and 0x52e).
 /// Original: `SpaFirst::resolve_b_team_clashes` (0x850970, spa_first.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn spa_first_resolve_b_team_clashes(this: usize) {
+pub(crate) unsafe extern "thiscall" fn spa_first_resolve_b_team_clashes(this: u32) {
     resolve_b_team_clashes(League(this), &SPANISH_B_TEAM_LIMITS);
 }
 
 /// Comparer for `spa_first_resolve_b_team_clashes` (`compare_b_team_clashes`).
-pub(crate) unsafe extern "thiscall" fn compare_spa_first_resolve_b_team_clashes(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_SPA_FIRST_RESOLVE_B_TEAM_CLASHES);
+pub(crate) unsafe extern "thiscall" fn compare_spa_first_resolve_b_team_clashes(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_SPA_FIRST_RESOLVE_B_TEAM_CLASHES as u32);
     compare_b_team_clashes("spa_first_resolve_b_team_clashes", &SPANISH_B_TEAM_LIMITS, || o(this));
 }
 
@@ -1014,15 +1014,15 @@ pub(crate) unsafe fn resolve_b_team_clashes(this: League, p: &BTeamLimits) {
     let (mut held, mut saved) = (0i8, 0i8);
     let mut found = groups[groups.len() - 1].addr(); // the original's register, kept from one lookup to the next
     let mut flag: u32 = 0;
-    let status = |row: usize| read_u8(row + league_table_row::STATUS);
-    let count_place = |freed: &mut Vec<i8>, partner: usize| {
+    let status = |row: u32| read_u8(row + league_table_row::STATUS);
+    let count_place = |freed: &mut Vec<i8>, partner: u32| {
         if let Some(g) = b_team_group_of(p, partner) {
-            freed[g] += 1;
+            freed[g as usize] += 1;
         }
     };
     let mut k: i16 = 0;
     while k < this.club_count() {
-        let row = this.table() + k as usize * league_table_row::SIZE;
+        let row = this.table() + k as u32 * league_table_row::SIZE;
         let club = read_usize(row);
         k += 1;
         let partner = exe::club_get_linked_b_team(club, &mut flag, 1);
@@ -1056,7 +1056,7 @@ pub(crate) unsafe fn resolve_b_team_clashes(this: League, p: &BTeamLimits) {
             continue;
         }
         if let Some(g) = b_team_group_of(p, partner) {
-            found = exe::league_find_club_row(groups[g], partner, 0);
+            found = exe::league_find_club_row(groups[g as usize], partner, 0);
         }
         if found == 0 {
             show_error_at(p.file, p.rows[1]);
@@ -1072,7 +1072,7 @@ pub(crate) unsafe fn resolve_b_team_clashes(this: League, p: &BTeamLimits) {
     }
     let mut k: i32 = 0;
     while (k as i16) < second.club_count() {
-        let row = second.table() + k as i16 as usize * league_table_row::SIZE;
+        let row = second.table() + k as i16 as u32 * league_table_row::SIZE;
         let club = read_usize(row);
         k += 1;
         let partner = exe::club_get_linked_b_team(club, &mut flag, 1);
@@ -1081,7 +1081,7 @@ pub(crate) unsafe fn resolve_b_team_clashes(this: League, p: &BTeamLimits) {
             continue;
         }
         if let Some(g) = b_team_group_of(p, partner) {
-            found = exe::league_find_club_row(groups[g], partner, 0);
+            found = exe::league_find_club_row(groups[g as usize], partner, 0);
         }
         if found == 0 {
             show_error_at(p.file, p.rows[2]);
@@ -1103,7 +1103,7 @@ pub(crate) unsafe fn resolve_b_team_clashes(this: League, p: &BTeamLimits) {
     }
     let mut k: i16 = 0;
     while k < second.club_count() && (held != 0 || saved != 0) {
-        let row = second.table() + k as usize * league_table_row::SIZE;
+        let row = second.table() + k as u32 * league_table_row::SIZE;
         if held != 0 && status(row) == 0xff {
             write_u8(row + league_table_row::STATUS, 0); // sbE_12: the place handed over
             held -= 1;
@@ -1117,7 +1117,7 @@ pub(crate) unsafe fn resolve_b_team_clashes(this: League, p: &BTeamLimits) {
         let mut places = freed[g];
         let mut k: i16 = 0;
         while k < league.club_count() && places != 0 {
-            let row = league.table() + k as usize * league_table_row::SIZE;
+            let row = league.table() + k as u32 * league_table_row::SIZE;
             if status(row) == 0xff {
                 write_u8(row + league_table_row::STATUS, 0);
                 places -= 1;
@@ -1127,7 +1127,7 @@ pub(crate) unsafe fn resolve_b_team_clashes(this: League, p: &BTeamLimits) {
     }
     let mut k: i16 = 0;
     while k < second.club_count() {
-        let row = second.table() + k as usize * league_table_row::SIZE;
+        let row = second.table() + k as u32 * league_table_row::SIZE;
         if status(row) == 0xfb {
             write_u8(row + league_table_row::STATUS, 3);
         }
@@ -1140,22 +1140,22 @@ pub(crate) unsafe fn resolve_b_team_clashes(this: League, p: &BTeamLimits) {
 pub(crate) unsafe fn compare_b_team_clashes(name: &str, p: &BTeamLimits, original: impl FnOnce()) {
     original();
     let second = League(comp_by_global(p.second_key));
-    let marked = (0..second.club_count().max(0) as usize).filter(|&k| read_u8(second.table() + k * league_table_row::SIZE + league_table_row::STATUS) == 0xfb).count();
+    let marked = (0..second.club_count().max(0) as u32).filter(|&k| read_u8(second.table() + k * league_table_row::SIZE + league_table_row::STATUS) == 0xfb).count();
     SCOREBOARD.record(marked == 0, || format!("{}: {} rows left marked 0xfb", name, marked));
 }
 
 /// The leagues of the groups of `p` (the groups' league for the first, its stage k − 1 for group k).
 pub(crate) unsafe fn b_team_group_leagues(p: &BTeamLimits) -> Vec<League> {
     let b = League(comp_by_global(p.groups_key));
-    (0..p.group_keys.len()).map(|k| if k == 0 { b } else { League(read_usize(b.stages() + 4 * (k - 1))) }).collect()
+    (0..p.group_keys.len()).map(|k| if k == 0 { b } else { League(read_usize(b.stages() + ((4 * (k - 1)) as u32))) }).collect()
 }
 
 /// The index of the group whose key has the id of the club's reserve division (`club::RESERVE_DIVISION`, read without a
 /// null check), or None.
-pub(crate) unsafe fn b_team_group_of(p: &BTeamLimits, club: usize) -> Option<usize> {
+pub(crate) unsafe fn b_team_group_of(p: &BTeamLimits, club: u32) -> Option<u32> {
     let club = Club(club);
     let id = read_u32(club.reserve_division().addr());
-    p.group_keys.iter().position(|&key| id == read_u32(key))
+    p.group_keys.iter().position(|&key| id == read_u32(key)).map(|i| i as u32)
 }
 
 /// The Spanish B team rule: the Second Division, Segunda B in groups 1 to 4, spa_first.cpp.
@@ -1171,9 +1171,9 @@ pub(crate) const SPANISH_B_TEAM_LIMITS: BTeamLimits = BTeamLimits {
 /// itself for the first group and its stages 0, 1, ... for the others) and the boxes of its source file (the second
 /// division row missing, a group row missing in the top division's pass and in the second division's pass).
 pub(crate) struct BTeamLimits {
-    pub(crate) second_key: usize,
-    pub(crate) groups_key: usize,
-    pub(crate) group_keys: &'static [usize],
-    pub(crate) file: usize,
+    pub(crate) second_key: u32,
+    pub(crate) groups_key: u32,
+    pub(crate) group_keys: &'static [u32],
+    pub(crate) file: u32,
     pub(crate) rows: [u32; 3],
 }

@@ -12,7 +12,7 @@ pub(crate) type EngSecondScheduleRound = (i8, i8, i8, i8, i8, &'static [(i8, i8,
 /// For each round, the date (`league_round_set_date`: push 0; push year; push code; push week; push years; push month; push day; push
 /// i; push t; add esp -> cdecl: value 0) and the slots (`store_round_match`: push 0; push c; push b; push a; push j; push i; push
 /// t; add esp -> cdecl, value 0).
-pub(crate) unsafe fn eng_second_set_league_rounds(t: usize, year: u32, first: i32, table: &[EngSecondScheduleRound]) {
+pub(crate) unsafe fn eng_second_set_league_rounds(t: u32, year: u32, first: i32, table: &[EngSecondScheduleRound]) {
     for (k, &(day, mes, anos, semana, code, faixas)) in table.iter().enumerate() {
         let i = first + k as i32;
         exe::league_round_set_date(t, i, day as i32, mes as i32, anos as i32, semana as i32, code as i32, year, 0);
@@ -31,7 +31,7 @@ pub(crate) unsafe fn eng_second_set_league_rounds(t: usize, year: u32, first: i3
 /// eighth); then the closing rounds.
 pub(crate) struct EngSecondChristmasSchedule {
     pub(crate) comeco: &'static [EngSecondScheduleRound],
-    pub(crate) reference: usize,
+    pub(crate) reference: u32,
     pub(crate) adjust: i32,
     pub(crate) cases: [&'static [EngSecondScheduleRound]; 8],
     pub(crate) end: &'static [EngSecondScheduleRound],
@@ -40,7 +40,7 @@ pub(crate) struct EngSecondChristmasSchedule {
 
 /// Sets the rounds around Christmas: start rounds, the middle block chosen by the weekday of the reference date, and
 /// end rounds.
-pub(crate) unsafe fn eng_second_set_christmas_rounds(t: usize, year: u32, n: &EngSecondChristmasSchedule, file: usize) {
+pub(crate) unsafe fn eng_second_set_christmas_rounds(t: u32, year: u32, n: &EngSecondChristmasSchedule, file: u32) {
     eng_second_set_league_rounds(t, year, 0, n.comeco);
     let mut d = [0u16; 4];
     exe::date_date_549f70(&mut d, 1, 0xb, year, 0xffff_ffff);
@@ -50,9 +50,9 @@ pub(crate) unsafe fn eng_second_set_christmas_rounds(t: usize, year: u32, n: &En
         show_error_at(file, n.row);
         7
     } else {
-        k as usize
+        k as u32
     };
-    let middle = n.cases[case];
+    let middle = n.cases[case as usize];
     eng_second_set_league_rounds(t, year, n.comeco.len() as i32, middle);
     eng_second_set_league_rounds(t, year, (n.comeco.len() + middle.len()) as i32, n.end);
 }
@@ -247,7 +247,7 @@ pub(crate) const DIVISION_THREE_PLAYOFF_1: EngCcCupCupRound = cql10r((0x11, 4, 1
 /// round falls on. The promotion play-offs (stage 0): two-legged semi-finals (4 clubs, draw on 7 May, first leg on 12,
 /// 4 days apart) and a one-off final on 27 May [inference: venue 4 is the neutral ground]
 /// Original: `EngSecond::create_schedule` (0x5757a0, eng_second.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn eng_second_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn eng_second_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
     let this = League(this);
     match stage as u8 {
         0xff => {
@@ -288,7 +288,7 @@ pub(crate) unsafe extern "thiscall" fn eng_second_create_schedule(this: usize, s
 }
 
 /// The Staff_Records object (G_STAFF_RECORDS).
-pub(crate) unsafe fn eng_second_staff_records() -> usize {
+pub(crate) unsafe fn eng_second_staff_records() -> u32 {
     read_usize(G_STAFF_RECORDS)
 }
 
@@ -304,7 +304,7 @@ pub(crate) unsafe fn eng_second_staff_records() -> usize {
 /// 0 (went through the round), the qualification (`0xa0`, `0x96`, `0xf`) and it keeps searching; `0xff` or 2 (knocked
 /// out), `league_table_row::STATUS` = `0xfe`.
 /// Original: `EngSecond::update_staff_records_for_status` (0x576c50, eng_second.cpp, thiscall, ret 0x18).
-pub(crate) unsafe extern "thiscall" fn eng_second_update_staff_records_for_status(this: usize, club: usize, status: u32, stage: u32, left: usize, _a: u32, _b: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn eng_second_update_staff_records_for_status(this: u32, club: u32, status: u32, stage: u32, left: u32, _a: u32, _b: u32) -> u32 {
     let this = League(this);
     let s = status as u8;
     let comp = this.competition().addr();
@@ -315,12 +315,12 @@ pub(crate) unsafe extern "thiscall" fn eng_second_update_staff_records_for_statu
             }
             0 => {
                 covered!("cpz_2 promotion in the table");
-                let promotion: unsafe extern "thiscall" fn(usize, usize, usize, u32) = core::mem::transmute(FN_STAFF_RECORDS_ADD_PROMOTION_RECORD);
+                let promotion: unsafe extern "thiscall" fn(u32, u32, u32, u32) = core::mem::transmute(FN_STAFF_RECORDS_ADD_PROMOTION_RECORD as usize);
                 promotion(eng_second_staff_records(), club, comp, 0x64); // cpz2: promotion by the table weighs 0x64
             }
             1 => {
                 covered!("cpz_2 knockout place");
-                let slot: unsafe extern "thiscall" fn(usize, usize, usize, u32, u32, u32) = core::mem::transmute(FN_STAFF_RECORDS_ADD_QUALIFIED_FOR_ROUND_RECORD);
+                let slot: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32) = core::mem::transmute(FN_STAFF_RECORDS_ADD_QUALIFIED_FOR_ROUND_RECORD as usize);
                 slot(eng_second_staff_records(), club, comp, 0xa0, 0x82, 0x1e); // cpz2: the knockout slot weighs 0x1e
             }
             3 => {
@@ -333,23 +333,23 @@ pub(crate) unsafe extern "thiscall" fn eng_second_update_staff_records_for_statu
     }
     let mut i: i32 = 0;
     while i < this.club_count() as i32 {
-        let row = this.table() + (i as usize) * league_table_row::SIZE;
+        let row = this.table() + (i as u32) * league_table_row::SIZE;
         if read_usize(row) == club {
             match s {
                 1 => {
                     covered!("cpz_2 won the knockout");
-                    let promotion: unsafe extern "thiscall" fn(usize, usize, usize, u32) = core::mem::transmute(FN_STAFF_RECORDS_ADD_PROMOTION_RECORD);
+                    let promotion: unsafe extern "thiscall" fn(u32, u32, u32, u32) = core::mem::transmute(FN_STAFF_RECORDS_ADD_PROMOTION_RECORD as usize);
                     promotion(eng_second_staff_records(), club, comp, 0x32);
-                    write_u8(this.table() + (i as usize) * league_table_row::SIZE + league_table_row::STATUS, 0);
+                    write_u8(this.table() + (i as u32) * league_table_row::SIZE + league_table_row::STATUS, 0);
                     write_u8(left, 1);
                     return 0;
                 }
                 0 => {
-                    let slot: unsafe extern "thiscall" fn(usize, usize, usize, u32, u32, u32) = core::mem::transmute(FN_STAFF_RECORDS_ADD_QUALIFIED_FOR_ROUND_RECORD);
+                    let slot: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32) = core::mem::transmute(FN_STAFF_RECORDS_ADD_QUALIFIED_FOR_ROUND_RECORD as usize);
                     slot(eng_second_staff_records(), club, comp, 0xa0, 0x96, 0xf);
                 }
                 0xff | 2 => {
-                    write_u8(this.table() + (i as usize) * league_table_row::SIZE + league_table_row::STATUS, 0xfe);
+                    write_u8(this.table() + (i as u32) * league_table_row::SIZE + league_table_row::STATUS, 0xfe);
                     return 0;
                 }
                 _ => {}
@@ -361,7 +361,7 @@ pub(crate) unsafe extern "thiscall" fn eng_second_update_staff_records_for_statu
 }
 
 /// Comp_Stats::find_club_entry (`exe::comp_stats_find_club_entry`) for a club in this competition.
-pub(crate) unsafe fn eng_second_comp_stats_club_entry(this: usize, club: usize) -> usize {
+pub(crate) unsafe fn eng_second_comp_stats_club_entry(this: u32, club: u32) -> u32 {
     exe::comp_stats_find_club_entry(read_usize(this + 8), club)
 }
 
@@ -371,7 +371,7 @@ pub(crate) unsafe fn eng_second_comp_stats_club_entry(this: usize, club: usize) 
 /// In the league (stage 0xff) the best and the worst from `baixo` to `alto` (the knockout slots) become `baixo`, and
 /// with the worst in that range the worst becomes `alto`; in the knockout (stage 0), 1, 2 and 3 become `baixo`, `baixo`
 /// + 1 and `baixo` + 2 (the best, the worst and the stage); in any other stage, as they came.
-pub(crate) unsafe fn set_club_stage_status(this: usize, club: usize, stage: u8, current: u8, best: u8, worst: u8, low: u8, high: u8) {
+pub(crate) unsafe fn set_club_stage_status(this: u32, club: u32, stage: u8, current: u8, best: u8, worst: u8, low: u8, high: u8) {
     let e = eng_second_comp_stats_club_entry(this, club);
     let (mut m, mut p, mut a) = (best, worst, current);
     if stage == 0xff {
@@ -396,18 +396,18 @@ pub(crate) unsafe fn set_club_stage_status(this: usize, club: usize, stage: u8, 
 }
 
 /// Comparer of the stage status: side by side on the entry's 3 bytes; only the original without an entry.
-pub(crate) unsafe fn compare_club_stage_status(name: &str, this: usize, club: usize, original: impl FnOnce(), copy: impl FnOnce()) {
+pub(crate) unsafe fn compare_club_stage_status(name: &str, this: u32, club: u32, original: impl FnOnce(), copy: impl FnOnce()) {
     let e = CompStatsClub(eng_second_comp_stats_club_entry(this, club));
     if e.is_null() {
         return original();
     }
-    let (_, _, igual, mo, mr) = crate::comparison::side_by_side_light(&[(e.addr() + comp_stats_club::CURRENT_POSITION, 3)], original, copy);
+    let (_, _, igual, mo, mr) = crate::comparison::side_by_side_light(&[((e.addr() + comp_stats_club::CURRENT_POSITION) as usize as u32, 3)], original, copy);
     SCOREBOARD.record(igual, || format!("{}({:#x}, {:#x}) original={:x?} rust={:x?}", name, this, club, mo, mr));
 }
 
 /// like the First one (line 0x294; the play-offs `eng_second_create_play_off_stage`)
 /// Original: `EngSecond::advance_stage` (0x5769e0, eng_second.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn eng_second_advance_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn eng_second_advance_stage(this: u32) {
     advance_league_stage(League(this), 0x9c43e8, 0x294, 0x576a70, "cpz_3 mata-mata da second")
 }
 
@@ -415,26 +415,26 @@ pub(crate) unsafe extern "thiscall" fn eng_second_advance_stage(this: usize) {
 /// argument of the Cup_Stage constructor `FN_CUP_STAGE_CUP_STAGE`, not a field of `this`) is the extra returned by
 /// virtual `comp_vtable::CREATE_SCHEDULE` instead of 0xa0 (error box lines 0x2b6 and 0x2cc).
 /// Original: `EngSecond::create_play_off_stage` (0x576a70, eng_second.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn eng_second_create_play_off_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn eng_second_create_play_off_stage(this: u32) {
     create_playoff_stage(League(this), [5, 2, 4, 3], 0x9c43e8, 0x2b6, 0x2cc, None, "cpz_1 mata-mata da second"); // cpz1: 6º × 3º e 5º × 4º da Second
 }
 
 /// the Second Division: discipline 9, no minimum ground, the league and the play-off
 /// Original: `EngSecond::EngSecond` (0x5754a0, eng_second.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_eng_second(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_eng_second(this: u32, year: u32, record: u32) -> u32 {
     construct_english_division(League(this), year, record, &ENG_SECOND_DIVISION)
 }
 
 /// the Second (24): 2 go up directly, 3rd to 6th to the play-offs, the bottom 4 go down to the Third
 /// Original: `EngSecond::set_up_rules` (0x576780, eng_second.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn eng_second_set_up_rules(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn eng_second_set_up_rules(this: u32) -> u32 {
     covered!("cqi_4 second division rules");
     eng_prm_apply_league_rules(League(this), &eng_prm_second_division_rules())
 }
 
 /// the Second has 24 clubs; prize fund of 20,000 per place; TV pays 2,500,000 to each club (300,000 up to 1999)
 /// Original: `EngSecond::create_table` (0x576630, eng_second.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn eng_second_create_table(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn eng_second_create_table(this: u32) -> u32 {
     eng_prm_fill_league_table(League(this), 0x18, 0x9c43e8, 0x1f5, KEY_CLUB_COMP_ENGLISH_SECOND_DIVISION, 0x4e20, || eng_prm_pay_tv_rights(this, if is_after_1999() { 0x2625a0 } else { 0x493e0 }, 0))
 }
 
@@ -456,7 +456,7 @@ pub(crate) unsafe extern "thiscall" fn eng_second_create_table(this: usize) -> u
 /// thiscall([`G_OFFICIALS_MANAGER`], `.competition()`), ret 4), whose eax it returns. After a box the copy returns 0
 /// (the original returns the box's eax; the turnover's caller does not read it).
 /// Original: `EngSecond::start_new_season` (0x576820, eng_second.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn eng_second_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn eng_second_start_new_season(this: u32) -> u32 {
     let this = League(this);
     this.set_season_closed(0);
     if !rebuild_season(this, 0x576630, 0x9c43e8, [0x264, 0x26b, 0x271, 0x278], 1) { // mwf6: the turnover of the English Second Division
@@ -467,27 +467,27 @@ pub(crate) unsafe extern "thiscall" fn eng_second_start_new_season(this: usize) 
 }
 
 /// Comparer for `eng_second_start_new_season`: only the original runs (it frees and rebuilds the league); the year must go up by one.
-pub(crate) unsafe extern "thiscall" fn compare_eng_second_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_ENG_SECOND_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_eng_second_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_ENG_SECOND_START_NEW_SEASON as u32);
     compare_state_league_new_season("eng_second_start_new_season", League(this), || o(this))
 }
 
 /// Destroys the English Second Division (`drop_group_cup` without an entrant list).
 /// Original: `EngSecond::~EngSecond` (0x5756e0, eng_second.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_eng_second(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_eng_second(this: u32) {
     drop_group_cup(this, 0x969dd0, false);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_eng_second(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_ENG_SECOND)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_eng_second(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_ENG_SECOND as u32)(this)
 }
 
 /// The scalar deleting destructor of the English Second Division: `EngSecond::~EngSecond` and, with bit 0 of `flags`, the object (`delete_through`).
 /// Original: `EngSecond::scalar_deleting_destructor` (0x5756c0, eng_second.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_eng_second(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_eng_second(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x5756e0)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_eng_second(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_ENG_SECOND)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_eng_second(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_ENG_SECOND as u32)(this, flags)
 }

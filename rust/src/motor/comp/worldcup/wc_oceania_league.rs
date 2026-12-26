@@ -6,7 +6,7 @@ use super::*;
 /// place (weight 100 record, the entry in its list and status 4) and the loser the knock-out (weight 100) and the end
 /// of the campaign
 /// Original: `WcOceaniaLeague::update_staff_records_for_status` (0x91e840, wc_oceania_league.cpp, thiscall, ret 0x18).
-pub(crate) unsafe extern "thiscall" fn wc_oceania_league_update_staff_records_for_status(this: usize, club: usize, outcome: u32, stage: u32, out: usize, game: usize, _a6: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn wc_oceania_league_update_staff_records_for_status(this: u32, club: u32, outcome: u32, stage: u32, out: u32, game: u32, _a6: u32) -> u32 {
     let game = Fixture(game);
     let (d, f) = (outcome as u8, stage as u8 as i8);
     let comp = read_usize(this + 4);
@@ -45,7 +45,7 @@ pub(crate) unsafe extern "thiscall" fn wc_oceania_league_update_staff_records_fo
 /// rule: the Oceania qualifier groups are single round robin, 3/1 points, tiebreak 1, 2, 3, one qualifier per group (to
 /// the Oceania final), category 10, 7 substitutes and 3 changes, starting on 15 of month 0 on weekday 5
 /// Original: `WcOceaniaLeague::set_up_rules` (0x91ecf0, wc_oceania_league.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn wc_oceania_league_set_up_rules(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn wc_oceania_league_set_up_rules(this: u32) -> u32 {
     covered!("cqk_10 oceania rules");
     goldcup_write_rule_fields(this, &OCEANIA_RULE_FIELDS, 3);
     let day = 0xf; // cqk10: the start day in Oceania
@@ -67,7 +67,7 @@ pub(crate) unsafe extern "thiscall" fn wc_oceania_league_set_up_rules(this: usiz
 /// (WcOceaniaLeague::init_group_table, thiscall, ret 0; 0: the box of line 0x30c), whose eax it returns. After a box
 /// the copy returns 0 (the original the box's eax).
 /// Original: `WcOceaniaLeague::start_new_season` (0x91ef40, wc_oceania_league.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn wc_oceania_league_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn wc_oceania_league_start_new_season(this: u32) -> u32 {
     use wc_turnover_consts as wt;
     let this = League(this);
     qualifying_turnover_free_table(this);
@@ -77,18 +77,18 @@ pub(crate) unsafe extern "thiscall" fn wc_oceania_league_start_new_season(this: 
     }
     destroy_comp_stages(this);
     exe::crt_free(this.stages());
-    this.set_current_stage(usize::MAX);
+    this.set_current_stage(u32::MAX);
     if this.comp_stats() != 0 {
         exe::comp_stats_archive_season_and_reset(this.comp_stats(), 1);
     }
     advance_qualifying_campaign(this.addr() + league::YEAR);
     covered!("mwg_12 oceania qualifying rollover");
     this.set_active(0);
-    this.set_current_stage(usize::MAX);
+    this.set_current_stage(u32::MAX);
     call_qualifier_routine(wt::FN_WC_OCEANIA_LEAGUE_BUILD_ENTRANT_POOL, this.addr());
     call_qualifier_routine(read_usize(read_usize(this.addr()) + comp_vtable::SET_PREDICTED_POSITIONS), this.addr());
     this.set_stage_count(3);
-    this.set_stages(exe::crt_malloc(0xc) as usize);
+    this.set_stages(exe::crt_malloc(0xc) as u32);
     if call_qualifier_routine(read_usize(read_usize(this.addr()) + comp_vtable::SET_UP_RULES), this.addr()) == 0 {
         show_error_at(wt::WC_OCEANIA_LEAGUE_CPP, 0x305);
         return 0;
@@ -102,8 +102,8 @@ pub(crate) unsafe extern "thiscall" fn wc_oceania_league_start_new_season(this: 
 }
 
 /// Comparer for `wc_oceania_league_start_new_season` (original only, then the plan).
-pub(crate) unsafe extern "thiscall" fn compare_wc_oceania_league_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_WC_OCEANIA_LEAGUE_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_wc_oceania_league_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_WC_OCEANIA_LEAGUE_START_NEW_SEASON as u32);
     compare_qualifying_turnover("wc_oceania_league_start_new_season", League(this), || o(this))
 }
 
@@ -118,12 +118,12 @@ pub(crate) unsafe extern "thiscall" fn compare_wc_oceania_league_start_new_seaso
 /// the group winners (WcOceaniaLeague::create_final_stage 0x91f640, thiscall, ret 0); to 2, the play-off
 /// (WcOceaniaLeague::create_playoff_stage 0x91f800, thiscall, ret 0).
 /// Original: `WcOceaniaLeague::advance_stage` (0x91f0d0, wc_oceania_league.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn wc_oceania_league_advance_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn wc_oceania_league_advance_stage(this: u32) {
     let this = League(this);
     let league = this;
     if (this.current_stage() as u32) == 1 {
         let south = read_usize(read_usize(G_COMP_OBJECT_TABLE).wrapping_add(read_usize(KEY_CLUB_COMP_WORLD_CUP_SOUTH_AMERICAN_QUALIFYING_SECT).wrapping_mul(4)));
-        let complete: unsafe extern "thiscall" fn(usize, u32, u32) -> u8 = core::mem::transmute(read_usize(read_usize(south) + comp_vtable::CHECK_COMPLETE));
+        let complete: unsafe extern "thiscall" fn(u32, u32, u32) -> u8 = core::mem::transmute((read_usize(read_usize(south) + comp_vtable::CHECK_COMPLETE)) as usize);
         if complete(south, 1, 1) == 0 { // cqz9: the play-off waits for the South American qualifying
             return;
         }
@@ -134,24 +134,24 @@ pub(crate) unsafe extern "thiscall" fn wc_oceania_league_advance_stage(this: usi
         return;
     }
     let stage = stage + 1;
-    this.set_current_stage((stage as u32) as usize);
+    this.set_current_stage((stage as u32) as u32);
     covered!("cqz_9 oceania qualifying next stage");
     match stage {
         1 => {
-            let f: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(FN_WCOCEANIALEAGUE_CREATE_FINAL_STAGE);
+            let f: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(FN_WCOCEANIALEAGUE_CREATE_FINAL_STAGE as usize);
             f(this.addr());
         }
         2 => {
-            let f: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(FN_WCOCEANIALEAGUE_CREATE_PLAYOFF_STAGE);
+            let f: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(FN_WCOCEANIALEAGUE_CREATE_PLAYOFF_STAGE as usize);
             f(this.addr());
         }
         _ => {}
     }
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_wc_oceania_league_advance_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_wc_oceania_league_advance_stage(this: u32) {
     let this = League(this);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_WC_OCEANIA_LEAGUE_ADVANCE_STAGE);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_WC_OCEANIA_LEAGUE_ADVANCE_STAGE as u32);
     let before = (this.current_stage() as u32) as i32;
     o(this.addr());
     let after = (this.current_stage() as u32) as i32;
@@ -171,12 +171,12 @@ pub(crate) unsafe extern "thiscall" fn compare_wc_oceania_league_advance_stage(t
 /// the rules (WcOceaniaLeague::set_up_rules 0x91ecf0; 0: the box of line 0x75) and the group table
 /// (WcOceaniaLeague::init_group_table 0x91ec00; 0: the box of line 0x7c). Returns this.
 /// Original: `WcOceaniaLeague::WcOceaniaLeague` (0x91df90, wc_oceania_league.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_wc_oceania_league(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_wc_oceania_league(this: u32, year: u32, record: u32) -> u32 {
     let this = League(this);
     let league = this;
     let edition = qualifying_campaign_year(year as i16); // cqz4: the Oceania campaign
     start_qualifying_section(league, 0x970d78, record, KEY_CLUB_COMP_WORLD_CUP_ASIAN_QUALIFYING_SECTION, KEY_CLUB_COMP_WORLD_CUP_SOUTH_AMERICAN_QUALIFYING_SECT, edition);
-    this.set_active((0) as usize);
+    this.set_active((0) as u32);
     let importance = 0xa; // cqz4: the importance of the Oceania qualifying matches
     league.set_importance(importance);
     if exe::league_load_from_temp_file(league, 1) != 0 {
@@ -185,15 +185,15 @@ pub(crate) unsafe extern "thiscall" fn construct_wc_oceania_league(this: usize, 
     covered!("cqz_4 oceania qualifying");
     league.set_league_flags(0x28);
     call_qualifier_routine(0x91fa80, this.addr());
-    this.set_stage_count((3) as usize);
+    this.set_stage_count((3) as u32);
     if !qualifying_section_stats(league, 0xad4afc, 0x63) {
         return this.addr();
     }
     call_qualifier_routine(0x91ff30, this.addr());
     league.set_stage_index(stage_index::MAIN);
-    this.set_current_stage((0xffff_ffff) as usize);
+    this.set_current_stage((0xffff_ffff) as u32);
     let n = (this.stage_count() as u32) as i32;
-    this.set_stages((if n > 0 { exe::crt_malloc((n as u32) << 2) as u32 } else { 0 }) as usize);
+    this.set_stages((if n > 0 { exe::crt_malloc((n as u32) << 2) as u32 } else { 0 }) as u32);
     if call_qualifier_routine(0x91ecf0, this.addr()) == 0 {
         show_error_at(0xad4afc, 0x75);
         return this.addr();
@@ -205,8 +205,8 @@ pub(crate) unsafe extern "thiscall" fn construct_wc_oceania_league(this: usize, 
 }
 
 /// Comparer for `construct_wc_oceania_league` (original only, then the plan).
-pub(crate) unsafe extern "thiscall" fn compare_construct_wc_oceania_league(this: usize, year: u32, record: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_WC_OCEANIA_LEAGUE);
+pub(crate) unsafe extern "thiscall" fn compare_construct_wc_oceania_league(this: u32, year: u32, record: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_WC_OCEANIA_LEAGUE as u32);
     compare_qualifying_ctor("construct_wc_oceania_league", League(this), record, 0x970d78, qualifying_campaign_year(year as i16),
         KEY_CLUB_COMP_WORLD_CUP_ASIAN_QUALIFYING_SECTION, KEY_CLUB_COMP_WORLD_CUP_SOUTH_AMERICAN_QUALIFYING_SECT, || o(this, year, record))
 }
@@ -222,13 +222,13 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_wc_oceania_league(this:
 /// (`rounds`, `extra` always written, `league` only when not null), the size of the table and the error-box line when
 /// out of memory are per stage (signed byte), every stage −128..127 checked against the original by emulation.
 /// Original: `WcOceaniaLeague::create_schedule` (0x91e2e0, wc_oceania_league.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn wc_oceania_league_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn wc_oceania_league_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
     build_phase_table(League(this), wc_oceania_league_phase(stage), rounds, extra, league, 0xad4afc)
 }
 
 /// Comparer for `wc_oceania_league_create_schedule`: side by side (`compare_phase_table`: the outputs and the bytes written to the two tables).
-pub(crate) unsafe extern "thiscall" fn compare_wc_oceania_league_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_WC_OCEANIA_LEAGUE_CREATE_SCHEDULE);
+pub(crate) unsafe extern "thiscall" fn compare_wc_oceania_league_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_WC_OCEANIA_LEAGUE_CREATE_SCHEDULE as u32);
     compare_phase_table("wc_oceania_league_create_schedule", stage, wc_oceania_league_phase(stage), rounds, extra, league, || o(this, stage, rounds, extra, league),
         |r, e, l| wc_oceania_league_create_schedule(this, stage, r, e, l))
 }
@@ -251,7 +251,7 @@ pub(crate) unsafe extern "thiscall" fn compare_wc_oceania_league_create_schedule
 /// Short of filling the places it returns 0 (unsorted); full, the list sorted by reputation (qsort `exe::crt_qsort`(list,
 /// n, 4, 0x4b07d0): 4 pushes -> cdecl) and 1.
 /// Original: `WcOceaniaLeague::build_entrant_pool` (0x91fa80, wc_oceania_league.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn wc_oceania_league_build_entrant_pool(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn wc_oceania_league_build_entrant_pool(this: u32) -> u32 {
     let this = League(this);
     let mut hosts = [-1i32; 2];
     write_u32(this.addr() + wc_oceania_league_fields::ENTRANT_COUNT, 10);
@@ -266,11 +266,11 @@ pub(crate) unsafe extern "thiscall" fn wc_oceania_league_build_entrant_pool(this
         let n = exe::hostcountry_find_hosts(host_country, read_usize(KEY_CLUB_COMP_FIFA_WORLD_CUP), year as u32, &mut a[0], &mut b[0], 1) as i8;
         let mut k = 0i8;
         while k < n {
-            let s = hosts[k as usize];
+            let s = hosts[k as u32 as usize];
             if s == -1 {
                 break;
             }
-            if nation_id_is_oceanian(s as usize) {
+            if nation_id_is_oceanian(s as u32) {
                 let p = this.addr() + wc_oceania_league_fields::EXEMPT_COUNT;
                 write_u8(p, read_u8(p).wrapping_add(1));
             }
@@ -301,7 +301,7 @@ pub(crate) unsafe extern "thiscall" fn wc_oceania_league_build_entrant_pool(this
     let mut k = 0i32;
     let mut i = 0i16;
     while (i as i32) < read_usize(G_NATION_COUNT) as i32 {
-        let nation = Nation(read_usize(G_NATION_TABLE).wrapping_add((i as isize as usize).wrapping_mul(nation::SIZE)));
+        let nation = Nation(read_usize(G_NATION_TABLE).wrapping_add((i as i32 as u32).wrapping_mul(nation::SIZE)));
         let continent = nation.continent();
         let id = read_usize(nation.addr()) as i32;
         let excluded = id == read_usize(KEY_NATION_NEW_CALEDONIA) as i32 || id == read_usize(KEY_NATION_PAPUA_NEW_GUINEA) as i32; // cqw11: without New Caledonia and Papua New Guinea
@@ -310,7 +310,7 @@ pub(crate) unsafe extern "thiscall" fn wc_oceania_league_build_entrant_pool(this
             let id = read_usize(nation.addr()) as i32;
             if id != hosts[0] && id != hosts[1] && team != champion {
                 covered!("cqw_11 qualifying nation");
-                write_u32(read_usize(this.addr() + wc_turnover_consts::ENTRANT_LIST) + k as usize * 4, team as u32);
+                write_u32(read_usize(this.addr() + wc_turnover_consts::ENTRANT_LIST) + k as u32 * 4, team as u32);
                 k += 1;
             }
         }
@@ -326,13 +326,13 @@ pub(crate) unsafe extern "thiscall" fn wc_oceania_league_build_entrant_pool(this
 /// Comparer for `wc_oceania_league_build_entrant_pool`. The list is allocated, so it cannot run twice: only the
 /// original runs, then the plan is checked: with 1, +0xf3 = 10 − EXEMPT_COUNT and the list holds Oceania national
 /// teams (without New Caledonia and Papua New Guinea), with no repeats, by decreasing reputation.
-pub(crate) unsafe extern "thiscall" fn compare_wc_oceania_league_build_entrant_pool(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_WC_OCEANIA_LEAGUE_BUILD_ENTRANT_POOL);
+pub(crate) unsafe extern "thiscall" fn compare_wc_oceania_league_build_entrant_pool(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_WC_OCEANIA_LEAGUE_BUILD_ENTRANT_POOL as u32);
     let r = o(this);
     if r == 1 {
         let n = read_usize(this + wc_oceania_league_fields::ENTRANT_COUNT) as i32;
         let list = read_usize(this + wc_turnover_consts::ENTRANT_LIST);
-        let v: Vec<usize> = (0..n.max(0) as usize).map(|k| read_usize(list + k * 4)).collect();
+        let v: Vec<u32> = (0..n.max(0) as u32).map(|k| read_usize(list + k * 4)).collect();
         let mut u = v.clone();
         u.sort_unstable();
         u.dedup();
@@ -361,7 +361,7 @@ pub(crate) unsafe extern "thiscall" fn compare_wc_oceania_league_build_entrant_p
 /// `exe::cup_set_up_round(stage, 0)`: push 0; mov ecx -> thiscall, ret 4). The original's SEH frame covers only the
 /// stage's `new`.
 /// Original: `WcOceaniaLeague::create_final_stage` (0x91f640, wc_oceania_league.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn wc_oceania_league_create_final_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn wc_oceania_league_create_final_stage(this: u32) {
     let this = League(this);
     let v = exe::crt_malloc(8);
     if v == 0 {
@@ -370,14 +370,14 @@ pub(crate) unsafe extern "thiscall" fn wc_oceania_league_create_final_stage(this
     covered!("cqw_11 oceania final");
     write_u32(v, read_u32(exe::league_get_table_row(this, 0))); // cqw11: the first group winner is listed first
     write_u32(v + 4, read_u32(exe::league_get_table_row(read_usize(this.stages()), 0)));
-    let create_schedule: unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, u32) -> usize = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE));
+    let create_schedule: unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE)) as usize);
     let (mut rounds, mut extra) = (0i16, 0i16);
     let table = create_schedule(this.addr(), 1, &mut rounds, &mut extra, 0);
     let p = exe::crt_operator_new(0xb2);
     let stage = if p != 0 {
         #[allow(clippy::type_complexity)]
-        let construct: unsafe extern "thiscall" fn(usize, usize, u32, usize, u32, usize, usize, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> usize =
-            core::mem::transmute(FN_CUP_STAGE_CUP_STAGE);
+        let construct: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32 =
+            core::mem::transmute(FN_CUP_STAGE_CUP_STAGE as usize);
         construct(p, this.addr(), 2, v, rounds as u16 as u32, this.competition().addr(), table, this.year() as u16 as u32, 1, 4, extra as u16 as u32, 0x14, 0, 0, 0, 0)
     } else {
         0
@@ -395,8 +395,8 @@ pub(crate) unsafe extern "thiscall" fn wc_oceania_league_create_final_stage(this
 /// Comparer for `wc_oceania_league_create_final_stage`. The stage is allocated and its round set up, so it cannot run
 /// twice: only the original runs, then the plan is checked: the stage in `stages()`[1] has the two group winners (the
 /// first group's and stage 0's) in its team table (`cup::TEAM_TABLE`, 6-byte rows), in that order.
-pub(crate) unsafe extern "thiscall" fn compare_wc_oceania_league_create_final_stage(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_WC_OCEANIA_LEAGUE_CREATE_FINAL_STAGE);
+pub(crate) unsafe extern "thiscall" fn compare_wc_oceania_league_create_final_stage(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_WC_OCEANIA_LEAGUE_CREATE_FINAL_STAGE as u32);
     let league = League(this);
     let stages = league.stages();
     if stages == 0 || read_usize(stages) == 0 || league.table() == 0 || League(read_usize(stages)).table() == 0 {
@@ -417,16 +417,16 @@ pub(crate) unsafe extern "thiscall" fn compare_wc_oceania_league_create_final_st
 /// reputation `club::REPUTATION` of the national teams' clubs, `predicted_by_reputation_of_copy`): 1, 2, 3, 3, 5, 5, 7,
 /// 7, 9 and, if there are 10, the tenth 10 (boxes at lines 0x52a and 0x532).
 /// Original: `WcOceaniaLeague::set_predicted_positions` (0x91ff30, wc_oceania_league.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn wc_oceania_league_set_predicted_positions(this: usize) {
+pub(crate) unsafe extern "thiscall" fn wc_oceania_league_set_predicted_positions(this: u32) {
     let n = read_usize(this + wc_oceania_league_fields::ENTRANT_COUNT) as i32;
     let k = if n == 10 { 10 } else { 9 };
     predicted_by_reputation_of_copy(this, read_usize(this + wc_turnover_consts::ENTRANT_LIST), n, &WC_OCEANIA_LEAGUE_POSITIONS[..k], 0xad4afc, (0x52a, 0x532))
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_wc_oceania_league_set_predicted_positions(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_WC_OCEANIA_LEAGUE_SET_PREDICTED_POSITIONS);
+pub(crate) unsafe extern "thiscall" fn compare_wc_oceania_league_set_predicted_positions(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_WC_OCEANIA_LEAGUE_SET_PREDICTED_POSITIONS as u32);
     let (list, n) = (read_usize(this + wc_turnover_consts::ENTRANT_LIST), read_usize(this + wc_oceania_league_fields::ENTRANT_COUNT) as i32);
-    let clubs: Vec<usize> = if list != 0 && (0..=64).contains(&n) { (0..n as usize).map(|k| read_usize(list + k * 4)).collect() } else { Vec::new() };
+    let clubs: Vec<u32> = if list != 0 && (0..=64).contains(&n) { (0..n as u32).map(|k| read_usize(list + k * 4)).collect() } else { Vec::new() };
     o(this);
     let k = if n == 10 { 10 } else { 9 };
     predicted_by_reputation_check("wc_oceania_league_set_predicted_positions", this, &clubs, &WC_OCEANIA_LEAGUE_POSITIONS[..k]);
@@ -447,7 +447,7 @@ pub(crate) unsafe extern "thiscall" fn compare_wc_oceania_league_set_predicted_p
 /// day (League::update_for_date `FN_LEAGUE_UPDATE_FOR_DATE`, thiscall(this, today, full), ret 8), whose return value it
 /// passes on.
 /// Original: `WcOceaniaLeague::update_for_date` (0x91f3d0, wc_oceania_league.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn wc_oceania_league_update_for_date(this: usize, today: usize, full: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn wc_oceania_league_update_for_date(this: u32, today: u32, full: u32) -> u32 {
     let this = League(this);
     // the full eax is passed on, so the u8 wrapper `exe::league_update_for_date` is not used
     let (day, year) = wc_oceania_league_start_date(this.addr());
@@ -464,13 +464,13 @@ pub(crate) unsafe extern "thiscall" fn wc_oceania_league_update_for_date(this: u
         exe::nationalteams_release_competitions_of_continent(national_teams, read_usize(G_CONTINENT_TABLE).wrapping_add(read_usize(KEY_CONTINENT_OCEANIA).wrapping_mul(0xc6)), 0);
         let mut i = 0i16;
         while i < this.club_count() {
-            let team = Club(read_usize(this.table() + i as usize * league_table_row::SIZE));
+            let team = Club(read_usize(this.table() + i as u32 * league_table_row::SIZE));
             exe::nationalteams_set_current_competition(national_teams, team.nation().addr(), this.competition().addr());
             i += 1;
         }
         let mut k = 0i16;
         while (k as i32) < read_usize(this.addr() + wc_oceania_league_fields::ENTRANT_COUNT) as i32 {
-            let e = Club(read_usize(read_usize(this.addr() + wc_turnover_consts::ENTRANT_LIST) + k as usize * 4));
+            let e = Club(read_usize(read_usize(this.addr() + wc_turnover_consts::ENTRANT_LIST) + k as u32 * 4));
             if !e.is_null() {
                 exe::nationalteams_set_current_competition(national_teams, e.nation().addr(), this.competition().addr());
             }
@@ -480,19 +480,19 @@ pub(crate) unsafe extern "thiscall" fn wc_oceania_league_update_for_date(this: u
             show_error_at(0xad4afc, 0x3a4);
             return 0;
         }
-        if exe::league_sort_table(this, 0usize) == 0 {
+        if exe::league_sort_table(this, 0u32) == 0 {
             show_error_at(0xad4afc, 0x3ab);
             return 0;
         }
         exe::wcoceanialeague_create_second_group_stage(this);
-        this.set_active((1) as usize);
+        this.set_active((1) as u32);
     }
     exe::league_update_for_date(this, today, full) as u32 // the callers read only al
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_wc_oceania_league_update_for_date(this: usize, today: usize, full: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_wc_oceania_league_update_for_date(this: u32, today: u32, full: u32) -> u32 {
     let this = League(this);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> u32>(IDX_WC_OCEANIA_LEAGUE_UPDATE_FOR_DATE);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_WC_OCEANIA_LEAGUE_UPDATE_FOR_DATE as u32);
     let sets_up = this.active() == 0 && full != 0 && {
         let (day, year) = wc_oceania_league_start_date(this.addr());
         let (td, ty) = (read_u16(today), read_u16(today + 2));
@@ -513,7 +513,7 @@ pub(crate) unsafe extern "thiscall" fn compare_wc_oceania_league_update_for_date
 /// (`exe::league_init_table_row`(this, i, team, 0, 0), thiscall, ret 0x10), the group draw news
 /// (`exe::league_send_group_draw_news`) and returns 1.
 /// Original: `WcOceaniaLeague::init_group_table` (0x91ec00, wc_oceania_league.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn wc_oceania_league_init_group_table(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn wc_oceania_league_init_group_table(this: u32) -> u32 {
     let this = League(this);
     this.set_club_count(5); // cqu12: 5 national teams in the first group
     let t = exe::crt_malloc(0x127);
@@ -526,27 +526,27 @@ pub(crate) unsafe extern "thiscall" fn wc_oceania_league_init_group_table(this: 
     while (i as i16) < this.club_count() {
         covered!("cqu_12 first group row");
         // ponytail: the index goes in a dword whose 3 high bytes are stack garbage; the routine reads only the byte (char)
-        exe::league_init_table_row(this, i as u8 as u32, read_usize(read_usize(this.addr() + wc_turnover_consts::ENTRANT_LIST) + i as isize as usize * 8), 0, 0);
+        exe::league_init_table_row(this, i as u8 as u32, read_usize(read_usize(this.addr() + wc_turnover_consts::ENTRANT_LIST) + i as i32 as u32 * 8), 0, 0);
         i = i.wrapping_add(1);
     }
     exe::league_send_group_draw_news(this);
     1
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_wc_oceania_league_init_group_table(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_wc_oceania_league_init_group_table(this: u32) -> u32 {
     let this = League(this);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_WC_OCEANIA_LEAGUE_INIT_GROUP_TABLE);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_WC_OCEANIA_LEAGUE_INIT_GROUP_TABLE as u32);
     let list = read_usize(this.addr() + wc_turnover_consts::ENTRANT_LIST);
     if list == 0 {
         return o(this.addr());
     }
-    let expected: [usize; 5] = core::array::from_fn(|i| read_usize(list + i * 8));
+    let expected: [u32; 5] = core::array::from_fn(|i| read_usize(list + ((i * 8) as u32)));
     let r = o(this.addr());
     let t = this.table();
-    let mut read = [(0usize, 0u8); 5];
+    let mut read = [(0u32, 0u8); 5];
     if t != 0 {
         for (i, l) in read.iter_mut().enumerate() {
-            *l = (read_usize(t + i * league_table_row::SIZE), read_u8(t + i * league_table_row::SIZE + league_table_row::POSITION));
+            *l = (read_usize(t + ((i * (league_table_row::SIZE as usize)) as u32)), read_u8(t + ((i * (league_table_row::SIZE as usize)) as u32) + league_table_row::POSITION));
         }
     }
     let same = r == 1 && this.club_count() == 5 && t != 0 && (0..5).all(|i| read[i] == (expected[i], i as u8));
@@ -568,13 +568,13 @@ pub(crate) unsafe extern "thiscall" fn compare_wc_oceania_league_init_group_tabl
 /// `league::CURRENT_STAGE` = 0, the group news (`exe::league_send_group_draw_news` on the stage) and 1. (The original's
 /// SEH frame is only for the stage's new: no destructor on the normal path.)
 /// Original: `WcOceaniaLeague::create_second_group_stage` (0x91f1a0, wc_oceania_league.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn wc_oceania_league_create_second_group_stage(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn wc_oceania_league_create_second_group_stage(this: u32) -> u32 {
     let this = League(this);
     #[allow(clippy::type_complexity)]
-    let construct_stage: unsafe extern "thiscall" fn(usize, usize, u32, usize, u32, usize, usize, u32, u32, u32, u32, usize, usize, u32, u32, u32, u32, u32, u32, u32, i32, u32, u32) -> usize =
-        core::mem::transmute(FN_LEAGUE_STAGE_LEAGUE_STAGE);
+    let construct_stage: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, i32, u32, u32) -> u32 =
+        core::mem::transmute(FN_LEAGUE_STAGE_LEAGUE_STAGE as usize);
     let places: [u8; 4] = [1, 0, 0, 0];
-    let n = 4 + (read_u8(this.addr() + wc_oceania_league_fields::EXEMPT_COUNT) != 1) as usize;
+    let n = 4 + (read_u8(this.addr() + wc_oceania_league_fields::EXEMPT_COUNT) != 1) as u32;
     let teams = exe::crt_malloc((n * 4) as u32);
     if teams == 0 {
         show_error_at(0xad4afc, 0x355);
@@ -584,12 +584,12 @@ pub(crate) unsafe extern "thiscall" fn wc_oceania_league_create_second_group_sta
         covered!("cqu_12 second group team");
         write_usize(teams + i * 4, read_usize(read_usize(this.addr() + wc_turnover_consts::ENTRANT_LIST) + i * 8 + 4)); // cqu12: the national team in place i of the second group
     }
-    let create_schedule: unsafe extern "thiscall" fn(usize, i32, *mut i16, *mut i16, usize) -> usize = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE));
+    let create_schedule: unsafe extern "thiscall" fn(u32, i32, *mut i16, *mut i16, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE)) as usize);
     let (mut rounds, mut id) = (0i16, 0i16);
     let table = create_schedule(this.addr(), 0, &mut rounds, &mut id, 0);
     let p = exe::crt_operator_new(0xee);
     let stage = if p != 0 {
-        let b = |d: usize| read_u8(this.addr() + d) as u32;
+        let b = |d: u32| read_u8(this.addr() + d) as u32;
         construct_stage(
             p,
             this.addr(),
@@ -603,7 +603,7 @@ pub(crate) unsafe extern "thiscall" fn wc_oceania_league_create_second_group_sta
             b(league::DRAW_POINTS),
             b(league::MATCH_CATEGORY),
             this.addr() + league::TIEBREAKS,
-            places.as_ptr() as usize,
+            places.as_ptr() as u32,
             this.year() as u16 as u32,
             0,
             id as u16 as u32,
@@ -626,36 +626,36 @@ pub(crate) unsafe extern "thiscall" fn wc_oceania_league_create_second_group_sta
         show_error_at(0xad4afc, 0x36b);
         return 0;
     }
-    this.set_current_stage((0) as usize);
+    this.set_current_stage((0) as u32);
     exe::league_send_group_draw_news(f);
     1
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_wc_oceania_league_create_second_group_stage(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_wc_oceania_league_create_second_group_stage(this: u32) -> u32 {
     let this = League(this);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_WC_OCEANIA_LEAGUE_CREATE_SECOND_GROUP_STAGE);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_WC_OCEANIA_LEAGUE_CREATE_SECOND_GROUP_STAGE as u32);
     let list = read_usize(this.addr() + wc_turnover_consts::ENTRANT_LIST);
     if list == 0 {
         return o(this.addr());
     }
-    let n = 4 + (read_u8(this.addr() + wc_oceania_league_fields::EXEMPT_COUNT) != 1) as usize;
-    let mut plan: Vec<usize> = (0..n).map(|i| read_usize(list + i * 8 + 4)).collect();
+    let n = 4 + (read_u8(this.addr() + wc_oceania_league_fields::EXEMPT_COUNT) != 1) as u32;
+    let mut plan: Vec<u32> = (0..n).map(|i| read_usize(list + i * 8 + 4)).collect();
     let r = o(this.addr());
     if r == 1 {
         let f = League(read_usize(this.stages()));
         let t = if !f.is_null() { f.table() } else { 0 };
-        let mut a: Vec<usize> = if t != 0 { (0..n).map(|k| read_usize(t + k * league_table_row::SIZE)).collect() } else { Vec::new() };
+        let mut a: Vec<u32> = if t != 0 { (0..n).map(|k| read_usize(t + k * league_table_row::SIZE)).collect() } else { Vec::new() };
         a.sort_unstable();
         plan.sort_unstable();
-        let ok = !f.is_null() && this.current_stage() == 0 && f.club_count() as usize == n && f.year() == this.year() && a == plan;
+        let ok = !f.is_null() && this.current_stage() == 0 && f.club_count() as u32 == n && f.year() == this.year() && a == plan;
         SCOREBOARD.record(ok, || format!("wc_oceania_league_create_second_group_stage: the stage does not match the plan ({:x?} read {:x?})", plan, a));
     }
     r
 }
 
 /// Calls a routine of the qualifying section by its address (thiscall, ret 0; through the hook when it is in Rust).
-pub(crate) unsafe fn call_qualifier_routine(routine: usize, this: usize) -> u32 {
-    let f: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(routine);
+pub(crate) unsafe fn call_qualifier_routine(routine: u32, this: u32) -> u32 {
+    let f: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(routine as usize);
     f(this)
 }
 
@@ -679,7 +679,7 @@ pub(crate) fn wc_oceania_league_phase(stage: u32) -> Option<GoldcupStagePlan> {
 
 /// Whether the nation with id `id` belongs to Oceania: its record (`G_NATION_TABLE` + `nation::SIZE` × id) has a
 /// continent (`nation::CONTINENT`) whose id is the Oceania key's (`KEY_CONTINENT_OCEANIA`).
-pub(crate) unsafe fn nation_id_is_oceanian(id: usize) -> bool {
+pub(crate) unsafe fn nation_id_is_oceanian(id: u32) -> bool {
     let c = Nation(read_usize(G_NATION_TABLE).wrapping_add(id.wrapping_mul(nation::SIZE))).continent();
     c != 0 && read_usize(c) == read_usize(KEY_CONTINENT_OCEANIA)
 }
@@ -687,12 +687,12 @@ pub(crate) unsafe fn nation_id_is_oceanian(id: usize) -> bool {
 /// The qualifying's start date (`exe::new_date` on a local date: push year; push day; lea ecx -> thiscall, ret 8): the
 /// day `league::NEXT_DRAW_DAY` and the year `league::NEXT_DRAW_YEAR_OFFSET` + `league::YEAR` (words), returned as (day,
 /// year).
-pub(crate) unsafe fn wc_oceania_league_start_date(this: usize) -> (u16, u16) {
+pub(crate) unsafe fn wc_oceania_league_start_date(this: u32) -> (u16, u16) {
     let this = League(this);
     // the date is 8 bytes: the day, the year and the leap-year dword at +4, which the routine also writes
     let mut date = [0u32; 2];
     let year = (this.next_draw_year_offset() as u16).wrapping_add(this.year() as u16);
-    exe::new_date(date.as_mut_ptr() as usize, this.next_draw_day() as u16 as u32, year as u32);
+    exe::new_date(date.as_mut_ptr() as u32, this.next_draw_day() as u16 as u32, year as u32);
     (date[0] as u16, (date[0] >> 16) as u16)
 }
 
@@ -743,7 +743,7 @@ pub(crate) const WC_OCEANIA_LEAGUE_POSITIONS: [u32; 10] = [1, 2, 3, 3, 5, 5, 7, 
 /// The codes of `wc_oceania_progress_codes` into the nation's statistics entry (`exe::comp_stats_find_club_entry`, not
 /// checked for null; `write_progress_codes` of the Minas Gerais state league).
 /// Original: `WcOceaniaLeague::set_club_progress` (0x9200e0, wc_oceania_league.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn wc_oceania_league_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
+pub(crate) unsafe extern "thiscall" fn wc_oceania_league_set_club_progress(this: u32, club: u32, stage: u32, current: u32, best: u32, worst: u32) {
     let this = League(this);
     covered!("cx16_7 oceania progress");
     let e = exe::comp_stats_find_club_entry(this.comp_stats(), club);
@@ -751,8 +751,8 @@ pub(crate) unsafe extern "thiscall" fn wc_oceania_league_set_club_progress(this:
     write_progress_codes(e, c, b, w);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_wc_oceania_league_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32)>(IDX_WC_OCEANIA_LEAGUE_SET_CLUB_PROGRESS);
+pub(crate) unsafe extern "thiscall" fn compare_wc_oceania_league_set_club_progress(this: u32, club: u32, stage: u32, current: u32, best: u32, worst: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32)>(IDX_WC_OCEANIA_LEAGUE_SET_CLUB_PROGRESS as u32);
     compare_progress_codes("wc_oceania_league_set_club_progress", this, club, stage, (current, best, worst), || o(this, club, stage, current, best, worst),
         || wc_oceania_league_set_club_progress(this, club, stage, current, best, worst))
 }
@@ -763,7 +763,7 @@ pub(crate) unsafe extern "thiscall" fn compare_wc_oceania_league_set_club_progre
 /// `qualifying_stat_byte` of 0x13 (before) and 0x12 (now): now 1, −1 when before was not 1 (else 0); otherwise 1 when
 /// before was 1 (else 0). The byte in al. Shared by the CONCACAF and Oceania vtables (+0x74).
 /// Original: `WcOceaniaLeague::get_qualification_status_change` (0x920260, wc_oceania_league.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn wc_oceania_league_get_qualification_status_change(this: usize, club: usize) -> i8 {
+pub(crate) unsafe extern "thiscall" fn wc_oceania_league_get_qualification_status_change(this: u32, club: u32) -> i8 {
     covered!("cx16_8 oceania status change");
     let before = qualifying_stat_byte(this, club, 0x13);
     let now = qualifying_stat_byte(this, club, 0x12);
@@ -774,8 +774,8 @@ pub(crate) unsafe extern "thiscall" fn wc_oceania_league_get_qualification_statu
     }
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_wc_oceania_league_get_qualification_status_change(this: usize, club: usize) -> i8 {
-    let a = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> i8>(IDX_WC_OCEANIA_LEAGUE_GET_QUALIFICATION_STATUS_CHANGE)(this, club);
+pub(crate) unsafe extern "thiscall" fn compare_wc_oceania_league_get_qualification_status_change(this: u32, club: u32) -> i8 {
+    let a = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> i8>(IDX_WC_OCEANIA_LEAGUE_GET_QUALIFICATION_STATUS_CHANGE as u32)(this, club);
     let b = wc_oceania_league_get_qualification_status_change(this, club);
     SCOREBOARD.record(a == b, || format!("wc_oceania_league_get_qualification_status_change({:#x}, {:#x}) original={} rust={}", this, club, a, b));
     a
@@ -786,15 +786,15 @@ pub(crate) unsafe extern "thiscall" fn compare_wc_oceania_league_get_qualificati
 /// The record of [`KEY_CLUB_COMP_FIFA_WORLD_CUP`] in [`G_CLUB_COMP_TABLE`] (0x6b bytes each). Shared by the CONCACAF,
 /// European and Oceania vtables (+0x78); `this` is not read.
 /// Original: `WcOceaniaLeague::get_finals_comp` (0x91e1c0, wc_oceania_league.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn wc_oceania_league_get_finals_comp(_this: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn wc_oceania_league_get_finals_comp(_this: u32) -> u32 {
     covered!("cx16_9 finals comp");
     read_usize(G_CLUB_COMP_TABLE).wrapping_add(read_usize(KEY_CLUB_COMP_FIFA_WORLD_CUP).wrapping_mul(0x6b)) // cx16_9: the World Cup record
 }
 
 /// Comparers: side by side on the result (and, for the reset, the byte it writes); the group size only off the error
 /// path (a second box).
-pub(crate) unsafe extern "thiscall" fn compare_wc_oceania_league_get_finals_comp(this: usize) -> usize {
-    let a = original_fn::<unsafe extern "thiscall" fn(usize) -> usize>(IDX_WC_OCEANIA_LEAGUE_GET_FINALS_COMP)(this);
+pub(crate) unsafe extern "thiscall" fn compare_wc_oceania_league_get_finals_comp(this: u32) -> u32 {
+    let a = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_WC_OCEANIA_LEAGUE_GET_FINALS_COMP as u32)(this);
     let b = wc_oceania_league_get_finals_comp(this);
     SCOREBOARD.record(a == b, || format!("wc_oceania_league_get_finals_comp({:#x}) original={:#x} rust={:#x}", this, a, b));
     a
@@ -822,7 +822,7 @@ pub(crate) unsafe extern "thiscall" fn compare_wc_oceania_league_get_finals_comp
 /// "knocked out in World Cup playoff", with the club's link. Another stage with another code: nothing.
 /// Original: `WcOceaniaLeague::build_fate_news_text` (0x91e990, wc_oceania_league.cpp, thiscall, ret 0x28).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn wc_oceania_league_build_fate_news_text(this: usize, club_index: u32, fate: u32, stage: u32, code: u32, a5: u32, a6: u32, a7: u32, a8: u32, full_sentence: u32, text: usize) {
+pub(crate) unsafe extern "thiscall" fn wc_oceania_league_build_fate_news_text(this: u32, club_index: u32, fate: u32, stage: u32, code: u32, a5: u32, a6: u32, a7: u32, a8: u32, full_sentence: u32, text: u32) {
     use wc_oceania_fate_texts as t;
     let _ = a7;
     let comp = League(this).competition().addr();
@@ -868,8 +868,8 @@ pub(crate) unsafe extern "thiscall" fn wc_oceania_league_build_fate_news_text(th
 
 /// Comparer for `wc_oceania_league_build_fate_news_text`: side by side into two Texts (`compare_text_writer`).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn compare_wc_oceania_league_build_fate_news_text(this: usize, club_index: u32, fate: u32, stage: u32, code: u32, a5: u32, a6: u32, a7: u32, a8: u32, full_sentence: u32, text: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32, u32, u32, u32, u32, usize)>(IDX_WC_OCEANIA_LEAGUE_BUILD_FATE_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_wc_oceania_league_build_fate_news_text(this: u32, club_index: u32, fate: u32, stage: u32, code: u32, a5: u32, a6: u32, a7: u32, a8: u32, full_sentence: u32, text: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32)>(IDX_WC_OCEANIA_LEAGUE_BUILD_FATE_NEWS_TEXT as u32);
     compare_text_writer(text, || o(this, club_index, fate, stage, code, a5, a6, a7, a8, full_sentence, text),
         |t| wc_oceania_league_build_fate_news_text(this, club_index, fate, stage, code, a5, a6, a7, a8, full_sentence, t),
         || format!("wc_oceania_league_build_fate_news_text(club {}, fate {}, stage {}, code {:#x}, full {})", club_index, fate as u8, stage as u8 as i8, code as u16, full_sentence));
@@ -888,7 +888,7 @@ pub(crate) unsafe extern "thiscall" fn compare_wc_oceania_league_build_fate_news
 /// (`exe::crt_free`); without a stage, the box of line 0x431; with it, its first round set up (`exe::cup_set_up_round`(
 /// stage, 0)).
 /// Original: `WcOceaniaLeague::create_playoff_stage` (0x91f800, wc_oceania_league.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn wc_oceania_league_create_playoff_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn wc_oceania_league_create_playoff_stage(this: u32) {
     let this = League(this);
     let south = League(read_usize(read_usize(G_COMP_OBJECT_TABLE).wrapping_add(read_usize(KEY_CLUB_COMP_WORLD_CUP_SOUTH_AMERICAN_QUALIFYING_SECT).wrapping_mul(4))));
     let v = exe::crt_malloc(8);
@@ -897,7 +897,7 @@ pub(crate) unsafe extern "thiscall" fn wc_oceania_league_create_playoff_stage(th
     }
     let nations = oceania_playoff_nations(this, south);
     for (k, &n) in nations.iter().enumerate() {
-        write_usize(v + 4 * k, n); // rx12_17: the play-off list
+        write_usize(v + ((4 * k) as u32), n); // rx12_17: the play-off list
     }
     if nations.len() != 2 { // rx12_17: both nations are needed
         show_error_at(0xad4afc, 0x41f);
@@ -906,23 +906,23 @@ pub(crate) unsafe extern "thiscall" fn wc_oceania_league_create_playoff_stage(th
     }
     covered!("rx12_17 oceania play-off");
     let stage_byte = this.current_stage() as u8 as u32;
-    let create_schedule: unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, u32) -> usize = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE));
+    let create_schedule: unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE)) as usize);
     let (mut rounds, mut extra) = (0i16, 0i16);
     let table = create_schedule(this.addr(), stage_byte, &mut rounds, &mut extra, 0);
     let p = exe::crt_operator_new(0xb2);
     let stage = if p != 0 {
         #[allow(clippy::type_complexity)]
-        let construct: unsafe extern "thiscall" fn(usize, usize, u32, usize, u32, usize, usize, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> usize =
-            core::mem::transmute(FN_CUP_STAGE_CUP_STAGE);
+        let construct: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32 =
+            core::mem::transmute(FN_CUP_STAGE_CUP_STAGE as usize);
         construct(p, this.addr(), 2, v, rounds as u16 as u32, this.competition().addr(), table, this.year() as u16 as u32, stage_byte, 4, extra as u16 as u32, 0x14, 0, 0, 0, 0)
     } else {
         0
     };
-    let slot = this.stages() + (this.current_stage() as u32 as usize).wrapping_mul(4);
+    let slot = this.stages() + (this.current_stage() as u32 as u32).wrapping_mul(4);
     write_usize(slot, stage);
     exe::crt_free(v);
     exe::crt_free(table);
-    let stage = read_usize(this.stages() + (this.current_stage() as u32 as usize).wrapping_mul(4));
+    let stage = read_usize(this.stages() + (this.current_stage() as u32 as u32).wrapping_mul(4));
     if stage == 0 {
         return show_error_at(0xad4afc, 0x431);
     }
@@ -932,8 +932,8 @@ pub(crate) unsafe extern "thiscall" fn wc_oceania_league_create_playoff_stage(th
 /// Comparer for `wc_oceania_league_create_playoff_stage`: the stage is allocated and its round set up, so only the
 /// original runs; then the stage in `stages()`[current stage] must hold the planned two nations
 /// (`oceania_playoff_nations`, read before) in its team table, in that order.
-pub(crate) unsafe extern "thiscall" fn compare_wc_oceania_league_create_playoff_stage(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_WC_OCEANIA_LEAGUE_CREATE_PLAYOFF_STAGE);
+pub(crate) unsafe extern "thiscall" fn compare_wc_oceania_league_create_playoff_stage(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_WC_OCEANIA_LEAGUE_CREATE_PLAYOFF_STAGE as u32);
     let league = League(this);
     let south = read_usize(read_usize(G_COMP_OBJECT_TABLE).wrapping_add(read_usize(KEY_CLUB_COMP_WORLD_CUP_SOUTH_AMERICAN_QUALIFYING_SECT).wrapping_mul(4)));
     if league.stages() == 0 || read_usize(league.stages() + 4) == 0 || south == 0 || League(south).table() == 0 {
@@ -944,7 +944,7 @@ pub(crate) unsafe extern "thiscall" fn compare_wc_oceania_league_create_playoff_
     if plan.len() != 2 {
         return;
     }
-    let stage = read_usize(league.stages() + (league.current_stage() as u32 as usize).wrapping_mul(4));
+    let stage = read_usize(league.stages() + (league.current_stage() as u32 as u32).wrapping_mul(4));
     if stage == 0 {
         return;
     }
@@ -994,15 +994,15 @@ pub(crate) fn wc_oceania_progress_codes(stage: i8, current: u8, best: u8, worst:
 /// The two nations of the Oceania play-off: the Oceania final's winner (the first entry of the final stage's team table,
 /// `stages()`[1], with outcome 1 at +5 of its 6-byte entry) and the South American section's play-off nation (the
 /// first row of its table with `league_table_row::STATUS` 1), in that order; either may be missing.
-pub(crate) unsafe fn oceania_playoff_nations(this: League, south: League) -> Vec<usize> {
+pub(crate) unsafe fn oceania_playoff_nations(this: League, south: League) -> Vec<u32> {
     let mut v = Vec::new();
     let final_stage = Cup(read_usize(this.stages() + 4));
     let teams = final_stage.team_table();
-    if let Some(k) = (0..final_stage.team_count().max(0) as usize).find(|&k| read_u8(teams + 6 * k + 5) == 1) {
+    if let Some(k) = (0..final_stage.team_count().max(0) as u32).find(|&k| read_u8(teams + 6 * k + 5) == 1) {
         v.push(read_usize(teams + 6 * k));
     }
     let rows = south.table();
-    if let Some(k) = (0..south.club_count().max(0) as usize).find(|&k| read_u8(rows + k * league_table_row::SIZE + league_table_row::STATUS) == 1) {
+    if let Some(k) = (0..south.club_count().max(0) as u32).find(|&k| read_u8(rows + k * league_table_row::SIZE + league_table_row::STATUS) == 1) {
         v.push(read_usize(rows + k * league_table_row::SIZE));
     }
     v
@@ -1014,7 +1014,7 @@ pub(crate) unsafe fn oceania_playoff_nations(this: League, south: League) -> Vec
 /// 0x4c8 and 0) in `wc_turnover_consts::ENTRANT_LIST`, the indices (short, the box of line 0x4d0 and 0) turned back
 /// into clubs (`club_indices_to_pointers`). Returns 1.
 /// Original: `WcOceaniaLeague::load_extra_data` (0x91fd20, wc_oceania_league.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn wc_oceania_league_load_extra_data(this: usize, file: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn wc_oceania_league_load_extra_data(this: u32, file: u32) -> u32 {
     let cpp = wc_turnover_consts::WC_OCEANIA_LEAGUE_CPP;
     if exe::crt_fread(this + wc_oceania_league_fields::EXEMPT_COUNT, 1, 1, file) != 1 {
         show_error_at(cpp, 0x4b8);
@@ -1040,8 +1040,8 @@ pub(crate) unsafe extern "thiscall" fn wc_oceania_league_load_extra_data(this: u
     1
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_wc_oceania_league_load_extra_data(this: usize, file: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_WC_OCEANIA_LEAGUE_LOAD_EXTRA_DATA);
+pub(crate) unsafe extern "thiscall" fn compare_wc_oceania_league_load_extra_data(this: u32, file: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_WC_OCEANIA_LEAGUE_LOAD_EXTRA_DATA as u32);
     compare_qualifying_list_load("wc_oceania_league_load_extra_data", this, file, &[(wc_oceania_league_fields::EXEMPT_COUNT, 1), (0xf3, 4)], wc_turnover_consts::ENTRANT_LIST, 0xf3,
         || o(this, file), || wc_oceania_league_load_extra_data(this, file))
 }
@@ -1051,7 +1051,7 @@ pub(crate) unsafe extern "thiscall" fn compare_wc_oceania_league_load_extra_data
 /// (`wc_turnover_consts::ENTRANT_LIST`) freed when there (left), the stages deleted and their vector freed and cleared
 /// (`delete_stages_and_vector`), the statistics destroyed (`delete_comp_stats`), then League::~League (`exe::drop_league`).
 /// Original: `WcOceaniaLeague::~WcOceaniaLeague` (0x91e200, wc_oceania_league.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_wc_oceania_league(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_wc_oceania_league(this: u32) {
     covered!("cx16_5 oceania qualifying destroyed");
     let league = League(this);
     write_usize(this, WC_OCEANIA_LEAGUE_VTABLE);
@@ -1071,16 +1071,16 @@ pub(crate) unsafe extern "thiscall" fn drop_wc_oceania_league(this: usize) {
 
 /// The scalar deleting destructor of the Oceania qualifying (`delete_through` with `WcOceaniaLeague::~WcOceaniaLeague`).
 /// Original: `WcOceaniaLeague::scalar_deleting_destructor` (0x91e1e0, wc_oceania_league.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_wc_oceania_league(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_wc_oceania_league(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x91e200)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_wc_oceania_league(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_WC_OCEANIA_LEAGUE)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_wc_oceania_league(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_WC_OCEANIA_LEAGUE as u32)(this)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_wc_oceania_league(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_WC_OCEANIA_LEAGUE)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_wc_oceania_league(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_WC_OCEANIA_LEAGUE as u32)(this, flags)
 }
 
 /// Writes a nation's Oceania qualifying progress into `buf`: by the stage label `stage` (a signed word) "First Round"
@@ -1090,7 +1090,7 @@ pub(crate) unsafe extern "thiscall" fn compare_delete_wc_oceania_league(this: us
 /// the writer's result (0 when nothing is written). `this` and `round` are not read. Defect of the original
 /// [inference]: the Oceania final's winner plays the South American section's nation, but the text says Asia.
 /// Original: `WcOceaniaLeague::write_progress_text` (0x91edc0, wc_oceania_league.cpp, thiscall, ret 0x18).
-pub(crate) unsafe extern "thiscall" fn wc_oceania_league_write_progress_text(_this: usize, buf: usize, size: i32, stage: u32, _round: u32, status: u32, comp: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn wc_oceania_league_write_progress_text(_this: u32, buf: u32, size: i32, stage: u32, _round: u32, status: u32, comp: u32) -> i32 {
     if size < 0x1e {
         show_error_at(wc_turnover_consts::WC_OCEANIA_LEAGUE_CPP, 0x290);
         return 0;
@@ -1111,11 +1111,11 @@ pub(crate) unsafe extern "thiscall" fn wc_oceania_league_write_progress_text(_th
     }
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_wc_oceania_league_write_progress_text(this: usize, buf: usize, size: i32, stage: u32, round: u32, status: u32, comp: usize) -> i32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, i32, u32, u32, u32, usize) -> i32>(IDX_WC_OCEANIA_LEAGUE_WRITE_PROGRESS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_wc_oceania_league_write_progress_text(this: u32, buf: u32, size: i32, stage: u32, round: u32, status: u32, comp: u32) -> i32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, i32, u32, u32, u32, u32) -> i32>(IDX_WC_OCEANIA_LEAGUE_WRITE_PROGRESS_TEXT as u32);
     compare_qualifying_progress_text("wc_oceania_league_write_progress_text", buf, size, stage, round, status, || o(this, buf, size, stage, round, status, comp),
         |b, n| wc_oceania_league_write_progress_text(this, b, n, stage, round, status, comp))
 }
 
 /// The Oceania section's vtable (WcOceaniaLeague).
-pub(crate) const WC_OCEANIA_LEAGUE_VTABLE: usize = 0x970d78;
+pub(crate) const WC_OCEANIA_LEAGUE_VTABLE: u32 = 0x970d78;

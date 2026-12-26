@@ -12,13 +12,13 @@ use super::*;
 /// reason, 4 editing (all sign-extended), 5 `Notes::get_edit_text(human)`, 6 and 7 the note's written and reminder
 /// dates (0 without a note), 8 the reminder choice again.
 /// Original: `notes_open_staff_note_screen` (0x7961b0, notes.cpp, cdecl).
-pub(crate) unsafe extern "C" fn notes_open_staff_note_screen(person: usize) {
-    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x796340usize, 0x796b30usize, 1, 0x5a8f60usize, 0) == 0 {
+pub(crate) unsafe extern "C" fn notes_open_staff_note_screen(person: u32) {
+    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x796340u32, 0x796b30u32, 1, 0x5a8f60u32, 0) == 0 {
         return;
     }
     covered!("tel36_7 open the staff note");
-    let slot = read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize;
-    let human = read_usize((G_SCREEN_RECORDS_MANAGER as isize + slot * 0x300) as usize);
+    let slot = read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32;
+    let human = read_usize((G_SCREEN_RECORDS_MANAGER as i32 + slot * 0x300) as u32);
     let note = notes_call2(0x795750, human, person);
     let (choice, reason, editing) = if note == 0 {
         notes_call1(0x795a60, human);
@@ -30,11 +30,11 @@ pub(crate) unsafe extern "C" fn notes_open_staff_note_screen(person: usize) {
         (choice, read_u8(note + NOTE_REASON), 1)
     };
     let text = notes_call1(0x7959e0, human);
-    set_screen_param(0, read_u32(person) as usize);
+    set_screen_param(0, read_u32(person) as u32);
     set_screen_param(1, G_CURRENT_DATE);
-    set_screen_param(2, choice as i8 as isize as usize);
-    set_screen_param(3, reason as i8 as isize as usize);
-    set_screen_param(4, editing as usize);
+    set_screen_param(2, choice as i8 as i32 as u32);
+    set_screen_param(3, reason as i8 as i32 as u32);
+    set_screen_param(4, editing as u32);
     set_screen_param(5, text);
     if note != 0 {
         set_screen_param(6, note + NOTE_WRITTEN_DATE);
@@ -43,7 +43,7 @@ pub(crate) unsafe extern "C" fn notes_open_staff_note_screen(person: usize) {
         set_screen_param(6, 0);
         set_screen_param(7, 0);
     }
-    set_screen_param(8, choice as i8 as isize as usize);
+    set_screen_param(8, choice as i8 as i32 as u32);
 }
 
 /// Rule: the staff note screen shows the person in his club's colours ("Create" or "Edit Staff Note"), the sentence
@@ -74,10 +74,10 @@ pub(crate) unsafe extern "C" fn notes_draw_staff_note_screen() {
     let three: [u8; 3] = [1, 4, 1];
     let weights: [u8; 7] = [2, 0x11, 3, 1, 2, 5, 0x24];
     let mut tx = [0u32; 8];
-    let t = tx.as_mut_ptr() as usize;
-    exe::new_text(tx.as_mut_ptr() as *mut usize, 0usize);
-    let slot = read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize;
-    let human = read_usize((G_SCREEN_RECORDS_MANAGER as isize + slot * 0x300) as usize);
+    let t = tx.as_mut_ptr() as u32;
+    exe::new_text(tx.as_mut_ptr() as *mut u32, 0u32);
+    let slot = read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32;
+    let human = read_usize((G_SCREEN_RECORDS_MANAGER as i32 + slot * 0x300) as u32);
     let person = Staff(tel36_staff_param(0));
     let choice = get_screen_param(2) as u8;
     let reason = get_screen_param(3) as u32;
@@ -90,14 +90,14 @@ pub(crate) unsafe extern "C" fn notes_draw_staff_note_screen() {
     let club = if own != 0 {
         own
     } else {
-        read_usize(G_CLUB_TABLE).wrapping_add(read_u32(TRANSFER_RULES_DEFAULT_CLUB_KEY).wrapping_mul(club::SIZE as u32) as usize)
+        read_usize(G_CLUB_TABLE).wrapping_add(read_u32(TRANSFER_RULES_DEFAULT_CLUB_KEY).wrapping_mul(club::SIZE as u32) as u32)
     };
     exe::background_set_staff_picture(person, 0, 0);
     let (mut fore, mut back) = (0u32, 0u32);
     exe::database_get_club_kit_colours(club, 1, &mut fore, &mut back);
     let mut name = [0u8; 0x1f4];
-    exe::database_format_staff_name(person, name.as_mut_ptr() as usize, 0x1f4, 1);
-    exe::screenmanager_add_screen_title(G_SCREEN_MANAGER, back, fore, name.as_ptr() as usize);
+    exe::database_format_staff_name(person, name.as_mut_ptr() as u32, 0x1f4, 1);
+    exe::screenmanager_add_screen_title(G_SCREEN_MANAGER, back, fore, name.as_ptr() as u32);
     text(JOB_TEXT, if editing != 0 { 0xa6a058 } else { 0xa6a044 });
     exe::screenmanager_add_screen_subtitle(G_SCREEN_MANAGER, JOB_TEXT, 1);
     let rows = (0x195 / exe::font_get_height(3)) as u8 as u32;
@@ -162,7 +162,7 @@ pub(crate) unsafe extern "C" fn notes_draw_staff_note_screen() {
         text(JOB_TEXT, 0x98a198);
         tel26_area_button([bar, 1, 0, 0x30, grey, 0xc, 3, pale, JOB_TEXT as u32, 5, 0]);
     }
-    exe::drop_text(tx.as_mut_ptr() as *mut usize);
+    exe::drop_text(tx.as_mut_ptr() as *mut u32);
 }
 
 /// Rule: on the staff note screen a reminder or reason click chooses it (rebuilding the screen); Confirm saves the
@@ -178,8 +178,8 @@ pub(crate) unsafe extern "C" fn notes_draw_staff_note_screen() {
 /// person)` (0x795660), -9. 4 (Cancel): -9. Otherwise the menu bar's command, then its object link.
 /// Original: `notes_staff_note_screen_handler` (0x796b30, notes.cpp, cdecl).
 pub(crate) unsafe extern "C" fn notes_staff_note_screen_handler(raw: u32) -> i32 {
-    let slot = read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize;
-    let human = read_usize((G_SCREEN_RECORDS_MANAGER as isize + slot * 0x300) as usize);
+    let slot = read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32;
+    let human = read_usize((G_SCREEN_RECORDS_MANAGER as i32 + slot * 0x300) as u32);
     let person = tel36_staff_param(0);
     let choice = get_screen_param(2) as u8 as u32;
     let reason = get_screen_param(3) as u8 as u32;
@@ -195,12 +195,12 @@ pub(crate) unsafe extern "C" fn notes_staff_note_screen_handler(raw: u32) -> i32
     match tel26_item_id(item) {
         7 => {
             covered!("tel36_7 staff note reminder choice");
-            set_screen_param(2, tel26_item_value(item) as u8 as i8 as isize as usize);
+            set_screen_param(2, tel26_item_value(item) as u8 as i8 as i32 as u32);
             -11
         }
         3 => {
             covered!("tel36_7 staff note reason");
-            set_screen_param(3, tel26_item_value(item) as u8 as i8 as isize as usize);
+            set_screen_param(3, tel26_item_value(item) as u8 as i8 as i32 as u32);
             -11
         }
         8 => 0,
@@ -211,10 +211,10 @@ pub(crate) unsafe extern "C" fn notes_staff_note_screen_handler(raw: u32) -> i32
                 if choice == 0xff && written != 0 && reminder != 0 {
                     let first = [read_u32(written), read_u32(written + 4)];
                     let second = [read_u32(reminder), read_u32(reminder + 4)];
-                    let save: unsafe extern "thiscall" fn(usize, usize, usize, usize, *const u32, *const u32, u32) = core::mem::transmute(FN_NOTES_REPLACE_NOTE_DATED);
+                    let save: unsafe extern "thiscall" fn(u32, u32, u32, u32, *const u32, *const u32, u32) = core::mem::transmute(FN_NOTES_REPLACE_NOTE_DATED as usize);
                     save(notes, human, person, note_text, first.as_ptr(), second.as_ptr(), reason);
                 } else {
-                    let save: unsafe extern "thiscall" fn(usize, usize, usize, usize, u32, u32) = core::mem::transmute(FN_NOTES_REPLACE_NOTE);
+                    let save: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32) = core::mem::transmute(FN_NOTES_REPLACE_NOTE as usize);
                     save(notes, human, person, note_text, choice, reason);
                 }
             } else {
@@ -232,21 +232,21 @@ pub(crate) unsafe extern "C" fn notes_staff_note_screen_handler(raw: u32) -> i32
 }
 
 /// Comparer for `notes_open_staff_note_screen`.
-pub(crate) unsafe extern "C" fn compare_notes_open_staff_note_screen(person: usize) {
+pub(crate) unsafe extern "C" fn compare_notes_open_staff_note_screen(person: u32) {
     // simplification: opening a screen (and setting the edit text) does not run twice; proven in Rust mode
-    original_fn::<unsafe extern "C" fn(usize)>(IDX_NOTES_OPEN_STAFF_NOTE_SCREEN)(person)
+    original_fn::<unsafe extern "C" fn(u32)>(IDX_NOTES_OPEN_STAFF_NOTE_SCREEN as u32)(person)
 }
 
 /// Comparer for `notes_draw_staff_note_screen`: the screen side by side over the display list.
 pub(crate) unsafe extern "C" fn compare_notes_draw_staff_note_screen() {
-    let o = original_fn::<unsafe extern "C" fn()>(IDX_NOTES_DRAW_STAFF_NOTE_SCREEN);
+    let o = original_fn::<unsafe extern "C" fn()>(IDX_NOTES_DRAW_STAFF_NOTE_SCREEN as u32);
     compare_by_display_list_with("staff note screen (notes_draw_staff_note_screen)", &[], || o(), || notes_draw_staff_note_screen());
 }
 
 /// Comparer for `notes_staff_note_screen_handler`: the reminder and reason choices side by side over the screen
 /// params; saving, deleting and the menu bar only the original.
 pub(crate) unsafe extern "C" fn compare_notes_staff_note_screen_handler(item: u32) -> i32 {
-    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_NOTES_STAFF_NOTE_SCREEN_HANDLER);
+    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_NOTES_STAFF_NOTE_SCREEN_HANDLER as u32);
     if read_u32(TEL35_NETWORK_FLAG) != 0 || !matches!(tel26_item_id(item as i16), 3 | 7 | 8) {
         // simplification: saving or deleting the note and the menu bar commands do not run twice; proven in Rust mode
         return o(item);
@@ -264,9 +264,9 @@ pub(crate) unsafe extern "C" fn compare_notes_staff_note_screen_handler(item: u3
 /// (`NOTE_DUE_DATE`) equals today (Date::operator== `exe::date_operator_3d_3d` with [`G_CURRENT_DATE`] by value),
 /// Notes::post_reminder_news(k, note) (`FN_NOTES_POST_REMINDER_NEWS`, thiscall, ret 8).
 /// Original: `Notes::post_due_reminders` (0x795360, notes.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn notes_post_due_reminders(this: usize) {
-    let post: unsafe extern "thiscall" fn(usize, u32, usize) = core::mem::transmute(FN_NOTES_POST_REMINDER_NEWS);
-    for k in 0..16usize {
+pub(crate) unsafe extern "thiscall" fn notes_post_due_reminders(this: u32) {
+    let post: unsafe extern "thiscall" fn(u32, u32, u32) = core::mem::transmute(FN_NOTES_POST_REMINDER_NEWS as usize);
+    for k in 0..16u32 {
         let list = read_usize(this + k * 8);
         write_u32(list + llist::CURSOR, read_u32(list + llist::HEAD));
         let mut i = 0i32;
@@ -282,9 +282,9 @@ pub(crate) unsafe extern "thiscall" fn notes_post_due_reminders(this: usize) {
 }
 
 /// Comparer for `notes_post_due_reminders`.
-pub(crate) unsafe extern "thiscall" fn compare_notes_post_due_reminders(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_NOTES_POST_DUE_REMINDERS)(this);
-    let wrong = (0..16usize).find(|&k| {
+pub(crate) unsafe extern "thiscall" fn compare_notes_post_due_reminders(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_NOTES_POST_DUE_REMINDERS as u32)(this);
+    let wrong = (0..16u32).find(|&k| {
         let list = read_usize(this + k * 8);
         read_i16(list + llist::COUNT) > 0 && read_usize(list + llist::CURSOR) != 0
     });
@@ -292,61 +292,61 @@ pub(crate) unsafe extern "thiscall" fn compare_notes_post_due_reminders(this: us
 }
 
 /// `Notes::<method>` on `G_NOTES` with one argument (thiscall, ret 4).
-pub(crate) unsafe fn notes_call1(f: usize, a: usize) -> usize {
-    let g: unsafe extern "thiscall" fn(usize, usize) -> usize = core::mem::transmute(f);
+pub(crate) unsafe fn notes_call1(f: u32, a: u32) -> u32 {
+    let g: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(f as usize);
     g(read_usize(G_NOTES), a)
 }
 
 /// `Notes::<method>` on `G_NOTES` with two arguments (thiscall, ret 8).
-pub(crate) unsafe fn notes_call2(f: usize, a: usize, b: usize) -> usize {
-    let g: unsafe extern "thiscall" fn(usize, usize, usize) -> usize = core::mem::transmute(f);
+pub(crate) unsafe fn notes_call2(f: u32, a: u32, b: u32) -> u32 {
+    let g: unsafe extern "thiscall" fn(u32, u32, u32) -> u32 = core::mem::transmute(f as usize);
     g(read_usize(G_NOTES), a, b)
 }
 
 /// The staff note (notes.cpp) fields read by the screen: the text at +4, the reminder date (+0x103 the day/year dword,
 /// +0x107 the leap-year dword), the date it was written at +0x10b, the reason byte at +0x113.
-pub(crate) const NOTE_TEXT: usize = 0x4;
+pub(crate) const NOTE_TEXT: u32 = 0x4;
 
-pub(crate) const NOTE_REMINDER_DATE: usize = 0x103;
+pub(crate) const NOTE_REMINDER_DATE: u32 = 0x103;
 
-pub(crate) const NOTE_WRITTEN_DATE: usize = 0x10b;
+pub(crate) const NOTE_WRITTEN_DATE: u32 = 0x10b;
 
-pub(crate) const NOTE_REASON: usize = 0x113;
+pub(crate) const NOTE_REASON: u32 = 0x113;
 
 /// Notes::post_reminder_news (thiscall, ret 8): the reminder news of one note of manager slot k.
-pub(crate) const FN_NOTES_POST_REMINDER_NEWS: usize = 0x795e20;
+pub(crate) const FN_NOTES_POST_REMINDER_NEWS: u32 = 0x795e20;
 
 /// The note's due date (+0x10b of a note record).
-pub(crate) const NOTE_DUE_DATE: usize = 0x10b;
+pub(crate) const NOTE_DUE_DATE: u32 = 0x10b;
 
 /// Builds the notes manager: the 16 manager slots get their two empty note lists (`operator new` of 14 bytes and
 /// `LLIST::LLIST`; a failed allocation leaves the pointer 0); with a save of a game data version above 0x3e032 (the
 /// absolute `G_GAME_DATA_VERSION`), the notes are read from it (`Notes::load_notes` through the exe; its answer is not
 /// used). Returns the manager.
 /// Original: `Notes::Notes` (0x794ad0, notes.cpp, thiscall, ret 4; SEH frame for the list allocations, nothing thrown).
-pub(crate) unsafe extern "thiscall" fn new_notes(this: usize, save: usize) -> usize {
-    for k in 0..0x20usize {
+pub(crate) unsafe extern "thiscall" fn new_notes(this: u32, save: u32) -> u32 {
+    for k in 0..0x20u32 {
         let list = exe::crt_operator_new(0xe);
         write_usize(this + k * 4, if list != 0 { exe::new_llist(list) } else { 0 });
     }
     if save != 0 && read_i32(G_GAME_DATA_VERSION).wrapping_abs() > NOTES_FIRST_VERSION {
         covered!("sx16_8 notes from the save");
-        let load: unsafe extern "thiscall" fn(usize, usize) -> u8 = core::mem::transmute(FN_NOTES_LOAD_NOTES); // Notes::load_notes
+        let load: unsafe extern "thiscall" fn(u32, u32) -> u8 = core::mem::transmute(FN_NOTES_LOAD_NOTES as usize); // Notes::load_notes
         load(this, save);
     }
     this
 }
 
 /// Comparer for `new_notes`: it allocates (and may read the save), so only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_new_notes(this: usize, save: usize) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_NEW_NOTES)(this, save)
+pub(crate) unsafe extern "thiscall" fn compare_new_notes(this: u32, save: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_NEW_NOTES as u32)(this, save)
 }
 
 /// Destroys the notes manager: each of the 32 note lists present is emptied (`LLIST::~LLIST`) and freed (`operator
 /// delete`); the pointers stay.
 /// Original: `Notes::~Notes` (0x794ba0, notes.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn drop_notes(this: usize) {
-    for k in 0..0x20usize {
+pub(crate) unsafe extern "thiscall" fn drop_notes(this: u32) {
+    for k in 0..0x20u32 {
         let list = read_usize(this + k * 4);
         if list != 0 {
             exe::drop_llist(list);
@@ -356,8 +356,8 @@ pub(crate) unsafe extern "thiscall" fn drop_notes(this: usize) {
 }
 
 /// Comparer for `drop_notes`: it frees, so only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_drop_notes(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_NOTES)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_notes(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_NOTES as u32)(this)
 }
 
 /// Reads notes.dat from a saved game: nothing (0) without a save or without the item. For each of the 16 manager
@@ -366,7 +366,7 @@ pub(crate) unsafe extern "thiscall" fn compare_drop_notes(this: usize) {
 /// notes.cpp "Error" box (counts lines 0x73 and 0x88, records 0x7d and 0x91), closes the item and answers 0 (the notes
 /// read so far stay).
 /// Original: `Notes::load_notes` (0x794be0, notes.cpp, thiscall, ret 4; SEH frame for local dates, nothing thrown).
-pub(crate) unsafe extern "thiscall" fn notes_load_notes(this: usize, save: usize) -> u8 {
+pub(crate) unsafe extern "thiscall" fn notes_load_notes(this: u32, save: u32) -> u8 {
     if save == 0 {
         return 0;
     }
@@ -375,18 +375,18 @@ pub(crate) unsafe extern "thiscall" fn notes_load_notes(this: usize, save: usize
         return 0;
     }
     covered!("sx16_8 load notes.dat");
-    let mut record = [0u8; NOTES_FIRST_RECORD_SIZE as usize];
-    for k in 0..0x10usize {
+    let mut record = [0u8; NOTES_FIRST_RECORD_SIZE as u32 as usize];
+    for k in 0..0x10u32 {
         for (list, size, row_count, row_record) in [(this + k * 8, NOTES_FIRST_RECORD_SIZE, 0x73, 0x7d), (this + k * 8 + 4, NOTE_SECOND_SIZE, 0x88, 0x91)] {
             let mut count = 0i32;
-            if exe::zread(&mut count as *mut i32 as usize, 4, 1, z) != 1 {
+            if exe::zread(&mut count as *mut i32 as u32, 4, 1, z) != 1 {
                 return notes_item_error(row_count, &mut z);
             }
             for _ in 0..count.max(0) {
-                if exe::zread(record.as_mut_ptr() as usize, size, 1, z) != 1 {
+                if exe::zread(record.as_mut_ptr() as u32, size, 1, z) != 1 {
                     return notes_item_error(row_record, &mut z);
                 }
-                exe::llist_add_tail(read_usize(list), record.as_ptr() as usize, size);
+                exe::llist_add_tail(read_usize(list), record.as_ptr() as u32, size);
             }
         }
     }
@@ -395,8 +395,8 @@ pub(crate) unsafe extern "thiscall" fn notes_load_notes(this: usize, save: usize
 }
 
 /// Comparer for `notes_load_notes`: it reads the save item and allocates, so only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_notes_load_notes(this: usize, save: usize) -> u8 {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u8>(IDX_NOTES_LOAD_NOTES)(this, save)
+pub(crate) unsafe extern "thiscall" fn compare_notes_load_notes(this: u32, save: u32) -> u8 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u8>(IDX_NOTES_LOAD_NOTES as u32)(this, save)
 }
 
 /// Writes notes.dat to the saved game: for each of the 16 manager slots, the count of the first list (its signed
@@ -405,22 +405,22 @@ pub(crate) unsafe extern "thiscall" fn compare_notes_load_notes(this: usize, sav
 /// (0xba): the "Error" box and 0. A failed write (counts 0xc4 and 0xdd, records 0xd4 and 0xed) or a list shorter than
 /// its count (0xce, 0xe7): the box, the item closed and 0.
 /// Original: `Notes::save_notes` (0x794f00, notes.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn notes_save_notes(this: usize, save: usize) -> u8 {
+pub(crate) unsafe extern "thiscall" fn notes_save_notes(this: u32, save: u32) -> u8 {
     if save == 0 {
         show_error_box(0xa69a18, 0xb2);
         return 0;
     }
-    let mut z = exe::zopen(save, 0xa69a40usize, 1, 0x16, 4); // "notes.dat"
+    let mut z = exe::zopen(save, 0xa69a40u32, 1, 0x16, 4); // "notes.dat"
     if z == 0 {
         show_error_box(0xa69a18, 0xba);
         return 0;
     }
     covered!("sx16_9 save notes.dat");
-    for k in 0..0x10usize {
+    for k in 0..0x10u32 {
         for (slot, size, row_count, row_missing, row_record) in [(k * 8, 0x114u32, 0xc4, 0xce, 0xd4), (k * 8 + 4, 0x10c, 0xdd, 0xe7, 0xed)] {
             let list = read_usize(this + slot);
             let mut count = read_i16(list + llist::COUNT) as i32;
-            if exe::zwrite(&mut count as *mut i32 as usize, 4, 1, z) != 1 {
+            if exe::zwrite(&mut count as *mut i32 as u32, 4, 1, z) != 1 {
                 return notes_save_error(row_count, &mut z);
             }
             write_u32(list + llist::CURSOR, read_u32(list + llist::HEAD));
@@ -442,19 +442,19 @@ pub(crate) unsafe extern "thiscall" fn notes_save_notes(this: usize, save: usize
 }
 
 /// Comparer for `notes_save_notes`: only the original (it writes to the save container).
-pub(crate) unsafe extern "thiscall" fn compare_notes_save_notes(this: usize, save: usize) -> u8 {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u8>(IDX_NOTES_SAVE_NOTES)(this, save)
+pub(crate) unsafe extern "thiscall" fn compare_notes_save_notes(this: u32, save: u32) -> u8 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u8>(IDX_NOTES_SAVE_NOTES as u32)(this, save)
 }
 
 /// The notes.cpp "Error" box at `row` of a failed save item, the item closed: the answer 0.
-pub(crate) unsafe fn notes_item_error(row: u32, z: &mut usize) -> u8 {
+pub(crate) unsafe fn notes_item_error(row: u32, z: &mut u32) -> u8 {
     show_error_box(NOTES_SAVE_SOURCE, row);
     exe::zclose(z);
     0
 }
 
 /// The notes.cpp "Error" box at `row` while saving, the item closed: the answer 0.
-pub(crate) unsafe fn notes_save_error(row: u32, z: &mut usize) -> u8 {
+pub(crate) unsafe fn notes_save_error(row: u32, z: &mut u32) -> u8 {
     show_error_box(0xa69a18, row); // notes.cpp
     exe::zclose(z);
     0
@@ -466,10 +466,10 @@ pub(crate) const NOTES_FIRST_RECORD_SIZE: u32 = 0x114;
 pub(crate) const NOTE_SECOND_SIZE: u32 = 0x10c;
 
 /// The source path of notes.cpp in the "Error" box (the save routines; the screens' item has its own name for it).
-pub(crate) const NOTES_SAVE_SOURCE: usize = 0xa69a18;
+pub(crate) const NOTES_SAVE_SOURCE: u32 = 0xa69a18;
 
 /// The save item "notes.dat".
-pub(crate) const NOTES_DAT: usize = 0xa69a40;
+pub(crate) const NOTES_DAT: u32 = 0xa69a40;
 
 /// The game data version from which saves carry notes.dat (above it, as an absolute value).
 pub(crate) const NOTES_FIRST_VERSION: i32 = 0x3e032;
@@ -479,21 +479,21 @@ pub(crate) const NOTES_FIRST_VERSION: i32 = 0x3e032;
 /// copied into the slot's list (`LLIST::add_tail`, 0x114 bytes).
 /// Original: `Notes::add_note` (0x7953d0, notes.cpp, thiscall, ret 0x14; SEH frame for the local dates, no
 /// destructor that does anything).
-pub(crate) unsafe extern "thiscall" fn notes_add_note(this: usize, manager: usize, staff: usize, text: usize, reminder: u32, reason: u32) {
+pub(crate) unsafe extern "thiscall" fn notes_add_note(this: u32, manager: u32, staff: u32, text: u32, reminder: u32, reason: u32) {
     let Some(slot) = notes_slot(manager) else { return };
     covered!("sx16_2 add a note");
-    let mut rec = [0u8; NOTE_SIZE];
+    let mut rec = [0u8; NOTE_SIZE as usize];
     notes_note_for_today(&mut rec, read_u32(staff), text, reminder as i8, reason as u8);
-    exe::llist_add_tail(notes_list(this, slot), rec.as_ptr() as usize, NOTE_SIZE as u32);
+    exe::llist_add_tail(notes_list(this, slot), rec.as_ptr() as u32, NOTE_SIZE as u32);
 }
 
 /// Comparer for `notes_add_note`: the original appends; the copy builds the same record (`notes_note_for_today`), which
 /// must equal the list's new tail.
-pub(crate) unsafe extern "thiscall" fn compare_notes_add_note(this: usize, manager: usize, staff: usize, text: usize, reminder: u32, reason: u32) {
+pub(crate) unsafe extern "thiscall" fn compare_notes_add_note(this: u32, manager: u32, staff: u32, text: u32, reminder: u32, reason: u32) {
     let before = notes_slot(manager).map(|k| read_i16(notes_list(this, k) + llist::COUNT));
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize, u32, u32)>(IDX_NOTES_ADD_NOTE)(this, manager, staff, text, reminder, reason);
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32)>(IDX_NOTES_ADD_NOTE as u32)(this, manager, staff, text, reminder, reason);
     if before.is_some() {
-        let mut rec = [0u8; NOTE_SIZE];
+        let mut rec = [0u8; NOTE_SIZE as usize];
         notes_note_for_today(&mut rec, read_u32(staff), text, reminder as i8, reason as u8);
         notes_compare_appended(this, manager, before, &rec, "Notes::add_note");
     }
@@ -502,20 +502,20 @@ pub(crate) unsafe extern "thiscall" fn compare_notes_add_note(this: usize, manag
 /// Appends a staff note for a human manager with the given reminder and written dates (an edited note keeps its own
 /// dates) and the reason; nothing outside the 16 human slots.
 /// Original: `Notes::add_note_dated` (0x795550, notes.cpp, thiscall, ret 0x18).
-pub(crate) unsafe extern "thiscall" fn notes_add_note_dated(this: usize, manager: usize, staff: usize, text: usize, reminder: usize, written: usize, reason: u32) {
+pub(crate) unsafe extern "thiscall" fn notes_add_note_dated(this: u32, manager: u32, staff: u32, text: u32, reminder: u32, written: u32, reason: u32) {
     let Some(slot) = notes_slot(manager) else { return };
     covered!("sx16_2 add a dated note");
-    let mut rec = [0u8; NOTE_SIZE];
+    let mut rec = [0u8; NOTE_SIZE as usize];
     notes_build_note(&mut rec, read_u32(staff), text, written, reminder, reason as u8);
-    exe::llist_add_tail(notes_list(this, slot), rec.as_ptr() as usize, NOTE_SIZE as u32);
+    exe::llist_add_tail(notes_list(this, slot), rec.as_ptr() as u32, NOTE_SIZE as u32);
 }
 
 /// Comparer for `notes_add_note_dated`: as `compare_notes_add_note`.
-pub(crate) unsafe extern "thiscall" fn compare_notes_add_note_dated(this: usize, manager: usize, staff: usize, text: usize, reminder: usize, written: usize, reason: u32) {
+pub(crate) unsafe extern "thiscall" fn compare_notes_add_note_dated(this: u32, manager: u32, staff: u32, text: u32, reminder: u32, written: u32, reason: u32) {
     let before = notes_slot(manager).map(|k| read_i16(notes_list(this, k) + llist::COUNT));
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize, usize, usize, u32)>(IDX_NOTES_ADD_NOTE_DATED)(this, manager, staff, text, reminder, written, reason);
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32)>(IDX_NOTES_ADD_NOTE_DATED as u32)(this, manager, staff, text, reminder, written, reason);
     if before.is_some() {
-        let mut rec = [0u8; NOTE_SIZE];
+        let mut rec = [0u8; NOTE_SIZE as usize];
         notes_build_note(&mut rec, read_u32(staff), text, written, reminder, reason as u8);
         notes_compare_appended(this, manager, before, &rec, "Notes::add_note_dated");
     }
@@ -525,7 +525,7 @@ pub(crate) unsafe extern "thiscall" fn compare_notes_add_note_dated(this: usize,
 /// (`notes_walk`) goes (`LLIST::remove`); nothing outside the 16 slots or without such a note. Runs on every finished
 /// transfer (`finalise_transfer`) for the buying manager.
 /// Original: `Notes::remove_note` (0x795660, notes.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn notes_remove_note(this: usize, manager: usize, staff: usize) {
+pub(crate) unsafe extern "thiscall" fn notes_remove_note(this: u32, manager: u32, staff: u32) {
     let Some(slot) = notes_slot(manager) else { return };
     let list = notes_list(this, slot);
     let note = notes_walk(list, read_u32(staff));
@@ -537,8 +537,8 @@ pub(crate) unsafe extern "thiscall" fn notes_remove_note(this: usize, manager: u
 
 /// Comparer for `notes_remove_note`: it frees the note, so only the original runs; the copy's walk, run before it,
 /// says whether a note goes, and the list's count must drop by exactly that.
-pub(crate) unsafe extern "thiscall" fn compare_notes_remove_note(this: usize, manager: usize, staff: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_NOTES_REMOVE_NOTE);
+pub(crate) unsafe extern "thiscall" fn compare_notes_remove_note(this: u32, manager: u32, staff: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_NOTES_REMOVE_NOTE as u32);
     let Some(slot) = notes_slot(manager) else { return o(this, manager, staff) };
     let list = notes_list(this, slot);
     let before = read_i16(list + llist::COUNT);
@@ -551,36 +551,36 @@ pub(crate) unsafe extern "thiscall" fn compare_notes_remove_note(this: usize, ma
 /// Replaces a manager's note about a staff member: the old note removed (`Notes::remove_note`) and a new one added
 /// dated today (`Notes::add_note` with the text, the reminder choice and the reason), both through the exe.
 /// Original: `Notes::replace_note` (0x7956d0, notes.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn notes_replace_note(this: usize, manager: usize, staff: usize, text: usize, reminder: u32, reason: u32) {
-    let remove: unsafe extern "thiscall" fn(usize, usize, usize) = core::mem::transmute(notes_fns::REMOVE_NOTE);
-    let add: unsafe extern "thiscall" fn(usize, usize, usize, usize, u32, u32) = core::mem::transmute(notes_fns::ADD_NOTE);
+pub(crate) unsafe extern "thiscall" fn notes_replace_note(this: u32, manager: u32, staff: u32, text: u32, reminder: u32, reason: u32) {
+    let remove: unsafe extern "thiscall" fn(u32, u32, u32) = core::mem::transmute(notes_fns::REMOVE_NOTE as usize);
+    let add: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32) = core::mem::transmute(notes_fns::ADD_NOTE as usize);
     remove(this, manager, staff);
     add(this, manager, staff, text, reminder, reason);
 }
 
 /// Comparer for `notes_replace_note`: only the original (the remove and the add compare themselves).
-pub(crate) unsafe extern "thiscall" fn compare_notes_replace_note(this: usize, manager: usize, staff: usize, text: usize, reminder: u32, reason: u32) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize, u32, u32)>(IDX_NOTES_REPLACE_NOTE)(this, manager, staff, text, reminder, reason)
+pub(crate) unsafe extern "thiscall" fn compare_notes_replace_note(this: u32, manager: u32, staff: u32, text: u32, reminder: u32, reason: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32)>(IDX_NOTES_REPLACE_NOTE as u32)(this, manager, staff, text, reminder, reason)
 }
 
 /// Replaces a manager's note about a staff member keeping given dates: `Notes::remove_note`, then
 /// `Notes::add_note_dated` with the text, the reminder and written dates and the reason.
 /// Original: `Notes::replace_note_dated` (0x795710, notes.cpp, thiscall, ret 0x18).
-pub(crate) unsafe extern "thiscall" fn notes_replace_note_dated(this: usize, manager: usize, staff: usize, text: usize, reminder: usize, written: usize, reason: u32) {
-    let remove: unsafe extern "thiscall" fn(usize, usize, usize) = core::mem::transmute(notes_fns::REMOVE_NOTE);
-    let add: unsafe extern "thiscall" fn(usize, usize, usize, usize, usize, usize, u32) = core::mem::transmute(notes_fns::ADD_NOTE_DATED);
+pub(crate) unsafe extern "thiscall" fn notes_replace_note_dated(this: u32, manager: u32, staff: u32, text: u32, reminder: u32, written: u32, reason: u32) {
+    let remove: unsafe extern "thiscall" fn(u32, u32, u32) = core::mem::transmute(notes_fns::REMOVE_NOTE as usize);
+    let add: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32) = core::mem::transmute(notes_fns::ADD_NOTE_DATED as usize);
     remove(this, manager, staff);
     add(this, manager, staff, text, reminder, written, reason);
 }
 
 /// Comparer for `notes_replace_note_dated`: only the original.
-pub(crate) unsafe extern "thiscall" fn compare_notes_replace_note_dated(this: usize, manager: usize, staff: usize, text: usize, reminder: usize, written: usize, reason: u32) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize, usize, usize, u32)>(IDX_NOTES_REPLACE_NOTE_DATED)(this, manager, staff, text, reminder, written, reason)
+pub(crate) unsafe extern "thiscall" fn compare_notes_replace_note_dated(this: u32, manager: u32, staff: u32, text: u32, reminder: u32, written: u32, reason: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32)>(IDX_NOTES_REPLACE_NOTE_DATED as u32)(this, manager, staff, text, reminder, written, reason)
 }
 
 /// A human manager's note about a staff member (`notes_walk` of the slot's list), or 0 (also outside the 16 slots).
 /// Original: `Notes::find_note` (0x795750, notes.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn notes_find_note(this: usize, manager: usize, staff: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn notes_find_note(this: u32, manager: u32, staff: u32) -> u32 {
     match notes_slot(manager) {
         Some(slot) => notes_walk(notes_list(this, slot), read_u32(staff)),
         None => 0,
@@ -588,8 +588,8 @@ pub(crate) unsafe extern "thiscall" fn notes_find_note(this: usize, manager: usi
 }
 
 /// Comparer for `notes_find_note`: side by side over the list header; the same note.
-pub(crate) unsafe extern "thiscall" fn compare_notes_find_note(this: usize, manager: usize, staff: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> usize>(IDX_NOTES_FIND_NOTE);
+pub(crate) unsafe extern "thiscall" fn compare_notes_find_note(this: u32, manager: u32, staff: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_NOTES_FIND_NOTE as u32);
     let (r, n, same, _, _) = crate::comparison::side_by_side(&notes_list_region(this, manager), || o(this, manager, staff), || notes_find_note(this, manager, staff));
     SCOREBOARD.record(same && r == n, || format!("Notes::find_note(staff {}): original={:#x} rust={:#x}", read_u32(staff), r, n));
     r
@@ -604,7 +604,7 @@ pub(crate) unsafe extern "thiscall" fn compare_notes_find_note(this: usize, mana
 /// (`strncpy` of 255 bytes, byte 0xfe zeroed); a label only, "(label) text"; a reminder only, "text (reminder)"; both,
 /// "(label) text (reminder)" (`sprintf`). Returns `out`.
 /// Original: `Notes::format_note_text` (0x7957b0, notes.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn notes_format_note_text(this: usize, manager: usize, staff: usize, out: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn notes_format_note_text(this: u32, manager: u32, staff: u32, out: u32) -> u32 {
     if out == 0 {
         return 0;
     }
@@ -615,13 +615,13 @@ pub(crate) unsafe extern "thiscall" fn notes_format_note_text(this: usize, manag
         return 0;
     }
     covered!("sx16_2 format a note");
-    let sprintf: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
-    let date_string: unsafe extern "thiscall" fn(usize, usize, u32, u32) -> i32 = core::mem::transmute(notes_fns::NUMERIC_DATE_STRING);
+    let sprintf: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
+    let date_string: unsafe extern "thiscall" fn(u32, u32, u32, u32) -> i32 = core::mem::transmute(notes_fns::NUMERIC_DATE_STRING as usize);
     let mut label = [0u8; 0xc8];
     let reason = read_u8(note + NOTE_REASON);
     if reason != 0 {
-        exe::notes_get_reason_label(this, label.as_mut_ptr() as usize, 0x64, reason as u32, 2);
+        exe::notes_get_reason_label(this, label.as_mut_ptr() as u32, 0x64, reason as u32, 2);
     }
     let mut none = [0u16; 4];
     let d = exe::date_date_549f70(&mut none, 0x17, 7, 0x7b3, u32::MAX);
@@ -629,8 +629,8 @@ pub(crate) unsafe extern "thiscall" fn notes_format_note_text(this: usize, manag
     let mut reminder = [0u8; 0xc0];
     if read_u16(d + 2) != read_u16(due + 2) || read_u16(d) != read_u16(due) {
         let mut date = [0u8; 0x64];
-        date_string(due, date.as_mut_ptr() as usize, 0x64, 0xff);
-        format(reminder.as_mut_ptr() as usize, 0xa69a64, date.as_ptr()); // "Reminder: <date>"
+        date_string(due, date.as_mut_ptr() as u32, 0x64, 0xff);
+        format(reminder.as_mut_ptr() as u32, 0xa69a64, date.as_ptr()); // "Reminder: <date>"
     }
     let text = note + NOTE_TEXT;
     match (label[0] != 0, reminder[0] != 0) {
@@ -652,8 +652,8 @@ pub(crate) unsafe extern "thiscall" fn notes_format_note_text(this: usize, manag
 }
 
 /// Comparer for `notes_format_note_text`: side by side over the output (512 bytes) and the list header.
-pub(crate) unsafe extern "thiscall" fn compare_notes_format_note_text(this: usize, manager: usize, staff: usize, out: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize) -> usize>(IDX_NOTES_FORMAT_NOTE_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_notes_format_note_text(this: u32, manager: u32, staff: u32, out: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32) -> u32>(IDX_NOTES_FORMAT_NOTE_TEXT as u32);
     if out == 0 {
         return o(this, manager, staff, out);
     }
@@ -666,13 +666,13 @@ pub(crate) unsafe extern "thiscall" fn compare_notes_format_note_text(this: usiz
 
 /// The 255-byte note edit buffer of a human manager's slot (+0x80 + slot × 255), or 0 outside the 16 slots.
 /// Original: `Notes::get_edit_text` (0x7959e0, notes.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn notes_get_edit_text(this: usize, manager: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn notes_get_edit_text(this: u32, manager: u32) -> u32 {
     notes_slot(manager).map(|k| this + NOTES_EDIT_TEXT + k * NOTES_EDIT_TEXT_SIZE).unwrap_or(0)
 }
 
 /// Comparer for `notes_get_edit_text`: the same buffer.
-pub(crate) unsafe extern "thiscall" fn compare_notes_get_edit_text(this: usize, manager: usize) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_NOTES_GET_EDIT_TEXT)(this, manager);
+pub(crate) unsafe extern "thiscall" fn compare_notes_get_edit_text(this: u32, manager: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_NOTES_GET_EDIT_TEXT as u32)(this, manager);
     let n = notes_get_edit_text(this, manager);
     SCOREBOARD.record(r == n, || format!("Notes::get_edit_text: original={:#x} rust={:#x}", r, n));
     r
@@ -681,7 +681,7 @@ pub(crate) unsafe extern "thiscall" fn compare_notes_get_edit_text(this: usize, 
 /// Copies an existing note's text into the slot's edit buffer (`strncpy` of 255 bytes, the last byte zeroed);
 /// nothing outside the 16 slots.
 /// Original: `Notes::set_edit_text` (0x795a10, notes.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn notes_set_edit_text(this: usize, manager: usize, text: usize) {
+pub(crate) unsafe extern "thiscall" fn notes_set_edit_text(this: u32, manager: u32, text: u32) {
     let buf = notes_get_edit_text(this, manager);
     if buf != 0 {
         exe::at_9466d0(buf, text as *const u8, 0xff);
@@ -690,15 +690,15 @@ pub(crate) unsafe extern "thiscall" fn notes_set_edit_text(this: usize, manager:
 }
 
 /// Comparer for `notes_set_edit_text`: side by side over the 16 edit buffers.
-pub(crate) unsafe extern "thiscall" fn compare_notes_set_edit_text(this: usize, manager: usize, text: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_NOTES_SET_EDIT_TEXT);
-    let (_, _, same, mo, mr) = crate::comparison::side_by_side(&[(this + NOTES_EDIT_TEXT, 0x10 * NOTES_EDIT_TEXT_SIZE)], || o(this, manager, text), || notes_set_edit_text(this, manager, text));
+pub(crate) unsafe extern "thiscall" fn compare_notes_set_edit_text(this: u32, manager: u32, text: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_NOTES_SET_EDIT_TEXT as u32);
+    let (_, _, same, mo, mr) = crate::comparison::side_by_side(&[((this + NOTES_EDIT_TEXT) as usize as u32, (0x10 * NOTES_EDIT_TEXT_SIZE) as usize as u32)], || o(this, manager, text), || notes_set_edit_text(this, manager, text));
     SCOREBOARD.record(same, || format!("Notes::set_edit_text: differences {:?}", first_differences(&mo, &mr)));
 }
 
 /// Empties the slot's edit buffer (its first byte) before a new note is written; nothing outside the 16 slots.
 /// Original: `Notes::clear_edit_text` (0x795a60, notes.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn notes_clear_edit_text(this: usize, manager: usize) {
+pub(crate) unsafe extern "thiscall" fn notes_clear_edit_text(this: u32, manager: u32) {
     let buf = notes_get_edit_text(this, manager);
     if buf != 0 {
         write_u8(buf, 0);
@@ -706,9 +706,9 @@ pub(crate) unsafe extern "thiscall" fn notes_clear_edit_text(this: usize, manage
 }
 
 /// Comparer for `notes_clear_edit_text`: side by side over the 16 edit buffers.
-pub(crate) unsafe extern "thiscall" fn compare_notes_clear_edit_text(this: usize, manager: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_NOTES_CLEAR_EDIT_TEXT);
-    let (_, _, same, mo, mr) = crate::comparison::side_by_side(&[(this + NOTES_EDIT_TEXT, 0x10 * NOTES_EDIT_TEXT_SIZE)], || o(this, manager), || notes_clear_edit_text(this, manager));
+pub(crate) unsafe extern "thiscall" fn compare_notes_clear_edit_text(this: u32, manager: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_NOTES_CLEAR_EDIT_TEXT as u32);
+    let (_, _, same, mo, mr) = crate::comparison::side_by_side(&[((this + NOTES_EDIT_TEXT) as usize as u32, (0x10 * NOTES_EDIT_TEXT_SIZE) as usize as u32)], || o(this, manager), || notes_clear_edit_text(this, manager));
     SCOREBOARD.record(same, || format!("Notes::clear_edit_text: differences {:?}", first_differences(&mo, &mr)));
 }
 
@@ -716,11 +716,11 @@ pub(crate) unsafe extern "thiscall" fn compare_notes_clear_edit_text(this: usize
 /// any other choice writes nothing. Returns `out`; without a buffer (box line 0x2db) or with one under 50 bytes (line
 /// 0x2e1), the notes.cpp "Error" box and 0.
 /// Original: `notes_get_reminder_label` (0x795a90, notes.cpp, thiscall, ret 0xc; `this` unused).
-pub(crate) unsafe extern "thiscall" fn notes_get_reminder_label(_this: usize, out: usize, size: i32, choice: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn notes_get_reminder_label(_this: u32, out: u32, size: i32, choice: u32) -> u32 {
     if notes_label_buffer_error(out, size, 0x2db, 0x2e1) {
         return 0;
     }
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     let text = match choice as i8 {
         0 => 0xa69a8c, // "No Reminder"
         1 => 0xa69a98, // "One Week"
@@ -733,12 +733,12 @@ pub(crate) unsafe extern "thiscall" fn notes_get_reminder_label(_this: usize, ou
 
 /// Comparer for `notes_get_reminder_label`: side by side over the buffer (the size given, at most 512 bytes); the
 /// error boxes only through the original.
-pub(crate) unsafe extern "thiscall" fn compare_notes_get_reminder_label(this: usize, out: usize, size: i32, choice: u32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, i32, u32) -> usize>(IDX_NOTES_GET_REMINDER_LABEL);
+pub(crate) unsafe extern "thiscall" fn compare_notes_get_reminder_label(this: u32, out: u32, size: i32, choice: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, i32, u32) -> u32>(IDX_NOTES_GET_REMINDER_LABEL as u32);
     if out == 0 || size < 0x32 {
         return o(this, out, size, choice);
     }
-    let (r, n, same, mo, mr) = crate::comparison::side_by_side(&[(out, (size as usize).min(0x200))], || o(this, out, size, choice), || notes_get_reminder_label(this, out, size, choice));
+    let (r, n, same, mo, mr) = crate::comparison::side_by_side(&[(out as usize as u32, (size as u32).min(0x200) as usize as u32)], || o(this, out, size, choice), || notes_get_reminder_label(this, out, size, choice));
     SCOREBOARD.record(same && r == n, || format!("notes_get_reminder_label({}): differences {:?}", choice as i8, first_differences(&mo, &mr)));
     r
 }
@@ -749,13 +749,13 @@ pub(crate) unsafe extern "thiscall" fn compare_notes_get_reminder_label(this: us
 /// "None"). "None" and the tags take the empty argument. Returns `out`; the error boxes as the reminder label (lines
 /// 0x302 and 0x308).
 /// Original: `notes_get_reason_label` (0x795b90, notes.cpp, thiscall, ret 0x10; `this` unused).
-pub(crate) unsafe extern "thiscall" fn notes_get_reason_label(_this: usize, out: usize, size: i32, reason: u32, style: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn notes_get_reason_label(_this: u32, out: u32, size: i32, reason: u32, style: u32) -> u32 {
     if notes_label_buffer_error(out, size, 0x302, 0x308) {
         return 0;
     }
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     let k = (reason as i8 as i32 - 1) as u32;
-    let pick = |texts: &[usize; 5]| texts[k.min(4) as usize];
+    let pick = |texts: &[u32; 5]| texts[k.min(4) as u32 as usize];
     match style as u8 {
         2 => format(out, pick(&NOTE_REASON_PLAIN), EMPTY_STRING),
         0 => format(out, pick(&NOTE_REASON_REMINDER_TITLE)),
@@ -765,12 +765,12 @@ pub(crate) unsafe extern "thiscall" fn notes_get_reason_label(_this: usize, out:
 }
 
 /// Comparer for `notes_get_reason_label`: as the reminder label's.
-pub(crate) unsafe extern "thiscall" fn compare_notes_get_reason_label(this: usize, out: usize, size: i32, reason: u32, style: u32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, i32, u32, u32) -> usize>(IDX_NOTES_GET_REASON_LABEL);
+pub(crate) unsafe extern "thiscall" fn compare_notes_get_reason_label(this: u32, out: u32, size: i32, reason: u32, style: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, i32, u32, u32) -> u32>(IDX_NOTES_GET_REASON_LABEL as u32);
     if out == 0 || size < 0x32 {
         return o(this, out, size, reason, style);
     }
-    let (r, n, same, mo, mr) = crate::comparison::side_by_side(&[(out, (size as usize).min(0x200))], || o(this, out, size, reason, style), || notes_get_reason_label(this, out, size, reason, style));
+    let (r, n, same, mo, mr) = crate::comparison::side_by_side(&[(out as usize as u32, (size as u32).min(0x200) as usize as u32)], || o(this, out, size, reason, style), || notes_get_reason_label(this, out, size, reason, style));
     SCOREBOARD.record(same && r == n, || format!("notes_get_reason_label({}, style {}): differences {:?}", reason as i8, style as u8, first_differences(&mo, &mr)));
     r
 }
@@ -782,9 +782,9 @@ pub(crate) unsafe extern "thiscall" fn compare_notes_get_reason_label(this: usiz
 /// id outside the staff table.
 /// Original: `Notes::post_reminder_news` (0x795e20, notes.cpp, thiscall, ret 8; `this` unused; SEH frame for the local
 /// news item, without a destructor).
-pub(crate) unsafe extern "thiscall" fn notes_post_reminder_news(_this: usize, slot: i32, note: usize) {
+pub(crate) unsafe extern "thiscall" fn notes_post_reminder_news(_this: u32, slot: i32, note: u32) {
     let mut item = [0u8; 0xe0];
-    let news = item.as_mut_ptr() as usize;
+    let news = item.as_mut_ptr() as u32;
     exe::new_newsitem(news, NEWS_DIARY_REMINDER, 0);
     if !(0..0x10).contains(&slot) || note == 0 {
         return;
@@ -795,10 +795,10 @@ pub(crate) unsafe extern "thiscall" fn notes_post_reminder_news(_this: usize, sl
         return;
     }
     covered!("sx16_3 diary reminder news");
-    let manager = Staff(read_usize(G_STAFF_TABLE) + ((count - slot - 1) as usize) * staff::SIZE);
+    let manager = Staff(read_usize(G_STAFF_TABLE) + ((count - slot - 1) as u32) * staff::SIZE);
     exe::newsitem_set_slot(news, 0, id as u32);
     exe::newsitem_set_slot(news, 1, read_i8(note + NOTE_REASON) as i32 as u32);
-    let person = Staff(read_usize(G_STAFF_TABLE) + id as usize * staff::SIZE);
+    let person = Staff(read_usize(G_STAFF_TABLE) + id as u32 * staff::SIZE);
     exe::newsitem_set_slot(news, 2, read_u32(person.first_name() + names::ID));
     exe::newsitem_set_slot(news, 3, read_u32(person.second_name() + names::ID));
     exe::newsitem_set_slot(news, 4, read_u32(person.common_name() + names::ID));
@@ -806,8 +806,8 @@ pub(crate) unsafe extern "thiscall" fn notes_post_reminder_news(_this: usize, sl
 }
 
 /// Comparer for `notes_post_reminder_news`: it delivers a news item, so only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_notes_post_reminder_news(this: usize, slot: i32, note: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, i32, usize)>(IDX_NOTES_POST_REMINDER_NEWS)(this, slot, note)
+pub(crate) unsafe extern "thiscall" fn compare_notes_post_reminder_news(this: u32, slot: i32, note: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, i32, u32)>(IDX_NOTES_POST_REMINDER_NEWS as u32)(this, slot, note)
 }
 
 /// Writes the headline or the body of a diary reminder news item into `out`.
@@ -819,7 +819,7 @@ pub(crate) unsafe extern "thiscall" fn compare_notes_post_reminder_news(this: us
 /// set (`Text::set_string`) and, when the person still has those names (`database_staff_matches_names`), the name
 /// linked to him (0x7db).
 /// Original: `notes_write_diary_reminder_news` (0x795f50, notes.cpp, thiscall(notes, news, body, out), ret 0xc).
-pub(crate) unsafe extern "thiscall" fn notes_write_diary_reminder_news(this: usize, news: usize, body: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn notes_write_diary_reminder_news(this: u32, news: u32, body: u32, out: u32) {
     let mut id = exe::newsitem_get_slot(news, 0) as i32;
     let reason = exe::newsitem_get_slot(news, 1) as u8;
     let first = exe::newsitem_get_slot(news, 2);
@@ -828,7 +828,7 @@ pub(crate) unsafe extern "thiscall" fn notes_write_diary_reminder_news(this: usi
     if id < 0 || id > read_i32(G_STAFF_COUNT) - 1 {
         id = 0;
     }
-    let person = read_usize(G_STAFF_TABLE) + id as usize * staff::SIZE;
+    let person = read_usize(G_STAFF_TABLE) + id as u32 * staff::SIZE;
     let mut name = [0u8; 0x12c];
     exe::database_format_name_from_ids(first, second, common, name.as_mut_ptr(), 0x12c, 1, id as u32);
     if body == 0 {
@@ -838,22 +838,22 @@ pub(crate) unsafe extern "thiscall" fn notes_write_diary_reminder_news(this: usi
         return;
     }
     covered!("sx16_3 diary reminder body");
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
-    let (text, width) = DIARY_REMINDER_BODY[((reason as i8 as i32 - 1) as u32).min(4) as usize];
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
+    let (text, width) = DIARY_REMINDER_BODY[((reason as i8 as i32 - 1) as u32).min(4) as u32 as usize];
     if width {
         format(GUI_SCRATCH_TEXT, text, 0x64, name.as_ptr());
     } else {
         format(GUI_SCRATCH_TEXT, text, name.as_ptr());
     }
     exe::text_set_string(out, GUI_SCRATCH_TEXT as *const u8);
-    if exe::database_staff_matches_names(person, first, second, common, 0usize) != 0 {
+    if exe::database_staff_matches_names(person, first, second, common, 0u32) != 0 {
         exe::text_add_link(out, name.as_ptr(), 0x7db, person);
     }
 }
 
 /// Comparer for `notes_write_diary_reminder_news`: the text, its links and the generator (`compare_text_writer`).
-pub(crate) unsafe extern "thiscall" fn compare_notes_write_diary_reminder_news(this: usize, news: usize, body: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_NOTES_WRITE_DIARY_REMINDER_NEWS);
+pub(crate) unsafe extern "thiscall" fn compare_notes_write_diary_reminder_news(this: u32, news: u32, body: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_NOTES_WRITE_DIARY_REMINDER_NEWS as u32);
     compare_text_writer(out, || o(this, news, body, out), |t| notes_write_diary_reminder_news(this, news, body, t),
         || format!("notes_write_diary_reminder_news(reason {}, body {})", exe::newsitem_get_slot(news, 1) as i8, body));
 }
@@ -864,7 +864,7 @@ pub(crate) unsafe extern "thiscall" fn compare_notes_write_diary_reminder_news(t
 /// the manager's club. "At the club" is both club jobs equal and set.
 /// Original: `notes_is_reason_valid_for_staff` (0x796100, notes.cpp, thiscall(notes, manager, person, reason), ret 0xc;
 /// `this` unused).
-pub(crate) unsafe extern "thiscall" fn notes_is_reason_valid_for_staff(_this: usize, manager: usize, person: usize, reason: u32) -> u8 {
+pub(crate) unsafe extern "thiscall" fn notes_is_reason_valid_for_staff(_this: u32, manager: u32, person: u32, reason: u32) -> u8 {
     let person = Staff(person);
     let (m, p) = (Staff(manager), person);
     let same_club = !p.club_job().is_null() && m.club_job() == p.club_job();
@@ -879,8 +879,8 @@ pub(crate) unsafe extern "thiscall" fn notes_is_reason_valid_for_staff(_this: us
 }
 
 /// Comparer for `notes_is_reason_valid_for_staff`: the same answer.
-pub(crate) unsafe extern "thiscall" fn compare_notes_is_reason_valid_for_staff(this: usize, manager: usize, person: usize, reason: u32) -> u8 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, u32) -> u8>(IDX_NOTES_IS_REASON_VALID_FOR_STAFF)(this, manager, person, reason);
+pub(crate) unsafe extern "thiscall" fn compare_notes_is_reason_valid_for_staff(this: u32, manager: u32, person: u32, reason: u32) -> u8 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32) -> u8>(IDX_NOTES_IS_REASON_VALID_FOR_STAFF as u32)(this, manager, person, reason);
     let n = notes_is_reason_valid_for_staff(this, manager, person, reason);
     SCOREBOARD.record(r == n, || format!("notes_is_reason_valid_for_staff(reason {}): original={} rust={}", reason as i8, r, n));
     r
@@ -888,19 +888,19 @@ pub(crate) unsafe extern "thiscall" fn compare_notes_is_reason_valid_for_staff(t
 
 /// The human manager slot (0..15) of a manager: the human rows are the last 16 of the staff table, so the slot is
 /// `G_STAFF_COUNT` − id − 1; anything else is no slot.
-pub(crate) unsafe fn notes_slot(manager: usize) -> Option<usize> {
+pub(crate) unsafe fn notes_slot(manager: u32) -> Option<u32> {
     let k = read_i32(G_STAFF_COUNT).wrapping_sub(read_i32(manager)).wrapping_sub(1);
-    (0..0x10).contains(&k).then_some(k as usize)
+    (0..0x10).contains(&k).then_some(k as u32)
 }
 
 /// The note list of a manager slot (the first LLIST of the slot's 8 bytes).
-pub(crate) unsafe fn notes_list(this: usize, slot: usize) -> usize {
+pub(crate) unsafe fn notes_list(this: u32, slot: u32) -> u32 {
     read_usize(this + slot * 8)
 }
 
 /// Walks a slot's note list as the original does: the cursor back to the head, then up to the list's count (read again
 /// on each pass) `LLIST::get_next`, stopping at an empty answer; the note whose staff id matches, or 0.
-pub(crate) unsafe fn notes_walk(list: usize, staff_id: u32) -> usize {
+pub(crate) unsafe fn notes_walk(list: u32, staff_id: u32) -> u32 {
     write_u32(list + llist::CURSOR, read_u32(list + llist::HEAD));
     let mut k = 0i32;
     while k < read_i16(list + llist::COUNT) as i32 {
@@ -918,21 +918,21 @@ pub(crate) unsafe fn notes_walk(list: usize, staff_id: u32) -> usize {
 
 /// Builds a note record: the staff id, the text (`strncpy` of 255 bytes, the last byte +0x102 zeroed), the written
 /// date, the reminder date (both by `Date::operator=`) and the reason byte.
-pub(crate) unsafe fn notes_build_note(rec: &mut [u8; NOTE_SIZE], staff_id: u32, text: usize, written: usize, reminder: usize, reason: u8) {
-    let r = rec.as_mut_ptr() as usize;
+pub(crate) unsafe fn notes_build_note(rec: &mut [u8; NOTE_SIZE as usize], staff_id: u32, text: u32, written: u32, reminder: u32, reason: u8) {
+    let r = rec.as_mut_ptr() as u32;
     write_u32(r, staff_id);
     exe::at_9466d0(r + NOTE_TEXT, text as *const u8, 0xff);
     write_u8(r + 0x102, 0); // the text's last byte
     let mut scratch = [0u8; 8];
-    exe::date_operator_3d(r + NOTE_WRITTEN_ON, scratch.as_mut_ptr() as usize, written);
+    exe::date_operator_3d(r + NOTE_WRITTEN_ON, scratch.as_mut_ptr() as u32, written);
     write_u8(r + NOTE_REASON, reason);
-    exe::date_operator_3d(r + NOTE_DUE_DATE, scratch.as_mut_ptr() as usize, reminder);
+    exe::date_operator_3d(r + NOTE_DUE_DATE, scratch.as_mut_ptr() as u32, reminder);
 }
 
 /// The note record `notes_add_note` appends: written today; the reminder in one week (choice 1), four weeks (2,
 /// `Date::add_weeks` of today) or, for anything else, the "no reminder" date 23 July 1971 (`Date::Date(23, 7, 1971,
 /// -1)`).
-pub(crate) unsafe fn notes_note_for_today(rec: &mut [u8; NOTE_SIZE], staff_id: u32, text: usize, reminder: i8, reason: u8) {
+pub(crate) unsafe fn notes_note_for_today(rec: &mut [u8; NOTE_SIZE as usize], staff_id: u32, text: u32, reminder: i8, reason: u8) {
     let mut later = [0u8; 8];
     let mut none = [0u16; 4];
     let due = match reminder {
@@ -944,23 +944,23 @@ pub(crate) unsafe fn notes_note_for_today(rec: &mut [u8; NOTE_SIZE], staff_id: u
 }
 
 /// Compares the note the original appended (the list's tail) with the record the copy builds.
-pub(crate) unsafe fn notes_compare_appended(this: usize, manager: usize, count_before: Option<i16>, expected: &[u8; NOTE_SIZE], what: &str) {
+pub(crate) unsafe fn notes_compare_appended(this: u32, manager: u32, count_before: Option<i16>, expected: &[u8; NOTE_SIZE as usize], what: &str) {
     let Some(slot) = notes_slot(manager) else { return };
     let list = notes_list(this, slot);
     let tail = read_usize(list + llist::TAIL);
-    let got = if tail != 0 { core::slice::from_raw_parts(read_usize(tail + llist_node::DATA) as *const u8, NOTE_SIZE) } else { &[] };
+    let got = if tail != 0 { core::slice::from_raw_parts(read_usize(tail + llist_node::DATA) as *const u8, NOTE_SIZE as usize) } else { &[] };
     let grew = count_before.map(|c| read_i16(list + llist::COUNT) == c + 1).unwrap_or(false);
     SCOREBOARD.record(grew && got == &expected[..], || format!("{}: slot {} appended {:x?} expected {:x?}", what, slot, &got[..got.len().min(8)], &expected[..8]));
 }
 
 /// The 14-byte LLIST header of a manager's note list (the cursor moves), or nothing outside the slots.
-pub(crate) unsafe fn notes_list_region(this: usize, manager: usize) -> Vec<(usize, usize)> {
+pub(crate) unsafe fn notes_list_region(this: u32, manager: u32) -> Vec<(u32, u32)> {
     notes_slot(manager).map(|k| vec![(notes_list(this, k), 0xe)]).unwrap_or_default()
 }
 
 /// The notes.cpp "Error" box of a label routine without a buffer (`row_missing`) or with one under 50 bytes
 /// (`row_short`); true when the box was shown.
-pub(crate) unsafe fn notes_label_buffer_error(out: usize, size: i32, row_missing: u32, row_short: u32) -> bool {
+pub(crate) unsafe fn notes_label_buffer_error(out: u32, size: i32, row_missing: u32, row_short: u32) -> bool {
     if out == 0 {
         show_error_box(NOTES_CPP_PATH, row_missing);
         return true;
@@ -973,31 +973,31 @@ pub(crate) unsafe fn notes_label_buffer_error(out: usize, size: i32, row_missing
 }
 
 /// The source path of notes.cpp in the "Error" box ("E:\dev\CM3\cm3 00-01\cm3\code\notes.cpp").
-pub(crate) const NOTES_CPP_PATH: usize = 0xa69a18;
+pub(crate) const NOTES_CPP_PATH: u32 = 0xa69a18;
 
 /// The size of a staff note record (the LLIST item): staff id, text, written date, reminder date, reason.
-pub(crate) const NOTE_SIZE: usize = 0x114;
+pub(crate) const NOTE_SIZE: u32 = 0x114;
 
 /// The note's written date (+0x103). `NOTE_REMINDER_DATE` (notes.rs) names the same offset, and `NOTE_WRITTEN_DATE`
 /// the reminder date at +0x10b (`NOTE_DUE_DATE`): the screen reads them crossed, as the original screen does.
-pub(crate) const NOTE_WRITTEN_ON: usize = 0x103;
+pub(crate) const NOTE_WRITTEN_ON: u32 = 0x103;
 
 /// The note edit text buffers: 255 bytes per manager slot from +0x80 of the notes object.
-pub(crate) const NOTES_EDIT_TEXT: usize = 0x80;
+pub(crate) const NOTES_EDIT_TEXT: u32 = 0x80;
 
-pub(crate) const NOTES_EDIT_TEXT_SIZE: usize = 0xff;
+pub(crate) const NOTES_EDIT_TEXT_SIZE: u32 = 0xff;
 
 /// The reason labels by style, reasons 1..4 (promising youngster, transfer prospect, contract renewal, squad member),
 /// then the text for any other reason; the short tags and "None" take the empty argument (`EMPTY_STRING`).
-pub(crate) const NOTE_REASON_PLAIN: [usize; 5] = [0xa69c98, 0xa69c84, 0xa69c70, 0xa69cac, 0xa69c38];
+pub(crate) const NOTE_REASON_PLAIN: [u32; 5] = [0xa69c98, 0xa69c84, 0xa69c70, 0xa69cac, 0xa69c38];
 
-pub(crate) const NOTE_REASON_REMINDER_TITLE: [usize; 5] = [0xa69bf8, 0xa69bd4, 0xa69bb4, 0xa69c1c, 0xa69b9c];
+pub(crate) const NOTE_REASON_REMINDER_TITLE: [u32; 5] = [0xa69bf8, 0xa69bd4, 0xa69bb4, 0xa69c1c, 0xa69b9c];
 
-pub(crate) const NOTE_REASON_TAG: [usize; 5] = [0xa69b44, 0xa69b10, 0xa69adc, 0xa69b74, 0xa69ab0];
+pub(crate) const NOTE_REASON_TAG: [u32; 5] = [0xa69b44, 0xa69b10, 0xa69adc, 0xa69b74, 0xa69ab0];
 
 /// The diary reminder news type (5011).
 pub(crate) const NEWS_DIARY_REMINDER: u32 = 0x1393;
 
 /// The body of the diary reminder by the note's reason 1..4 (promising youngster, transfer prospect, contract renewal,
 /// squad member), then any other reason; `true` when the language format takes the 100-byte name width before the name.
-pub(crate) const DIARY_REMINDER_BODY: [(usize, bool); 5] = [(0xa69e4c, true), (0xa69d9c, false), (0xa69d24, true), (0xa69f14, true), (0xa69cbc, false)];
+pub(crate) const DIARY_REMINDER_BODY: [(u32, bool); 5] = [(0xa69e4c, true), (0xa69d9c, false), (0xa69d24, true), (0xa69f14, true), (0xa69cbc, false)];

@@ -6,7 +6,7 @@ use super::*;
 /// constructor (`exe::new_transfer_rules`) with the five arguments, then the vtable 0x96a188 and the byte +8 (the
 /// transfer window count) at 0; the window table (+4) stays as the base left it. Returns the object.
 /// Original: `EUROPE_RULES::EUROPE_RULES` (0x583280, european_awards.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn construct_europe_rules(this: usize, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_europe_rules(this: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> u32 {
     covered!("sx03_3 europe rules");
     exe::new_transfer_rules(this, a1, a2, a3, a4, a5);
     write_u32(this, 0x96a188); // sx03_3: the Europe vtable
@@ -16,9 +16,9 @@ pub(crate) unsafe extern "thiscall" fn construct_europe_rules(this: usize, a1: u
 
 /// Comparer for `construct_europe_rules` (`compare_transfer_rules_ctor`: the original on the object, the copy on a
 /// copy of its first bytes).
-pub(crate) unsafe extern "thiscall" fn compare_construct_europe_rules(this: usize, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32) -> usize>(IDX_CONSTRUCT_EUROPE_RULES);
-    let mut r = 0usize;
+pub(crate) unsafe extern "thiscall" fn compare_construct_europe_rules(this: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32) -> u32>(IDX_CONSTRUCT_EUROPE_RULES as u32);
+    let mut r = 0u32;
     compare_transfer_rules_ctor("construct_europe_rules", this, || r = o(this, a1, a2, a3, a4, a5), |s| {
         construct_europe_rules(s, a1, a2, a3, a4, a5);
     });
@@ -31,7 +31,7 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_europe_rules(this: usiz
 /// of the rules without limits of their own (Europe's among them). The 42-byte restriction record `out` is filled with
 /// 0xff (ten dwords and a word); the fixture is not read.
 /// Original: `TRANSFER_RULES::fill_squad_restrictions` (0x5832c0, european_awards.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn default_squad_restrictions(_this: usize, _fixture: usize, out: usize) {
+pub(crate) unsafe extern "thiscall" fn default_squad_restrictions(_this: u32, _fixture: u32, out: u32) {
     covered!("sx03_3 default squad restrictions");
     for k in 0..42 { // sx03_3: the 42-byte record
         write_u8(out + k, 0xff);
@@ -39,9 +39,9 @@ pub(crate) unsafe extern "thiscall" fn default_squad_restrictions(_this: usize, 
 }
 
 /// Comparer for `default_squad_restrictions`: side by side over the 42 bytes.
-pub(crate) unsafe extern "thiscall" fn compare_default_squad_restrictions(this: usize, fixture: usize, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_DEFAULT_SQUAD_RESTRICTIONS);
-    let (_, _, equal, mo, mr) = crate::comparison::side_by_side(&[(out, 42)], || o(this, fixture, out), || default_squad_restrictions(this, fixture, out));
+pub(crate) unsafe extern "thiscall" fn compare_default_squad_restrictions(this: u32, fixture: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_DEFAULT_SQUAD_RESTRICTIONS as u32);
+    let (_, _, equal, mo, mr) = crate::comparison::side_by_side(&[(out as usize as u32, 42)], || o(this, fixture, out), || default_squad_restrictions(this, fixture, out));
     SCOREBOARD.record(equal, || format!("default_squad_restrictions original={:x?} rust={:x?}", mo, mr));
 }
 
@@ -59,9 +59,9 @@ pub(crate) unsafe extern "thiscall" fn compare_default_squad_restrictions(this: 
 /// answer; elsewhere rounds 0xe6 and 0xa0 give 0 and the others the European rule. The European rule: 8 when the
 /// player's `staff::SQUAD_SELECTED_FOR` is not 2, else 0.
 /// Original: `EUROPE_RULES::get_ineligibility_code` (0x5832e0, european_awards.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn europe_rules_get_ineligibility_code(this: usize, player: usize, fixture: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn europe_rules_get_ineligibility_code(this: u32, player: u32, fixture: u32) -> u32 {
     let base = || {
-        let f: unsafe extern "thiscall" fn(usize, usize, usize) -> u32 = core::mem::transmute(FN_TRANSFER_RULES_GET_INELIGIBILITY_CODE);
+        let f: unsafe extern "thiscall" fn(u32, u32, u32) -> u32 = core::mem::transmute(FN_TRANSFER_RULES_GET_INELIGIBILITY_CODE as usize);
         f(this, player, fixture)
     };
     let person = Staff(player);
@@ -80,7 +80,7 @@ pub(crate) unsafe extern "thiscall" fn europe_rules_get_ineligibility_code(this:
     if !european.iter().any(|&k| read_u32(k) == comp) {
         return base();
     }
-    let object = read_usize(read_usize(G_COMP_OBJECT_TABLE) + comp as usize * 4);
+    let object = read_usize(read_usize(G_COMP_OBJECT_TABLE) + comp as u32 * 4);
     if Cup(object).year() as i32 != read_u16(read_usize(G_SQUAD_MANAGER)) as i32 {
         return base();
     }
@@ -98,15 +98,15 @@ pub(crate) unsafe extern "thiscall" fn europe_rules_get_ineligibility_code(this:
 }
 
 /// Comparer for `europe_rules_get_ineligibility_code`: the code (al) of both.
-pub(crate) unsafe extern "thiscall" fn compare_europe_rules_get_ineligibility_code(this: usize, player: usize, fixture: usize) -> u32 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> u32>(IDX_EUROPE_RULES_GET_INELIGIBILITY_CODE)(this, player, fixture);
+pub(crate) unsafe extern "thiscall" fn compare_europe_rules_get_ineligibility_code(this: u32, player: u32, fixture: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_EUROPE_RULES_GET_INELIGIBILITY_CODE as u32)(this, player, fixture);
     let c = europe_rules_get_ineligibility_code(this, player, fixture);
     SCOREBOARD.record(r as u8 == c as u8, || format!("europe_rules_get_ineligibility_code(player {:#x}, fixture {:#x}) original={} rust={}", player, fixture, r as u8, c as u8));
     r
 }
 
 /// TRANSFER_RULES::get_ineligibility_code (0x8e8a60, thiscall(player, fixture), ret 8, al): the base eligibility.
-pub(crate) const FN_TRANSFER_RULES_GET_INELIGIBILITY_CODE: usize = 0x8e8a60;
+pub(crate) const FN_TRANSFER_RULES_GET_INELIGIBILITY_CODE: u32 = 0x8e8a60;
 
 /// rule: the European awards object belongs to no nation; from a saved game it loads its awards, otherwise it creates
 /// them
@@ -115,9 +115,9 @@ pub(crate) const FN_TRANSFER_RULES_GET_INELIGIBILITY_CODE: usize = 0x8e8a60;
 /// and the type 2; with a file, the saved awards; when they do not load (or without a file),
 /// `EuropeanAwards::init_awards(file)`. Returns this.
 /// Original: `EuropeanAwards::EuropeanAwards` (0x583400, european_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn european_awards_construct(this: usize, file: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn european_awards_construct(this: u32, file: u32) -> u32 {
     covered!("rx13_1 european awards object");
-    nation_awards_construct(this, &EUROPEAN_AWARDS, file, core::mem::transmute(FN_EUROPEAN_AWARDS_INIT))
+    nation_awards_construct(this, &EUROPEAN_AWARDS, file, core::mem::transmute(FN_EUROPEAN_AWARDS_INIT as usize))
 }
 
 /// rule: Europe has four awards of the year, the goalkeeper, the defender, the midfielder and the striker of the year,
@@ -128,7 +128,7 @@ pub(crate) unsafe extern "thiscall" fn european_awards_construct(this: usize, fi
 /// competition (−1), kind 1, no scope, option 0, the file, for players. The original counts the slot index only when an
 /// award's new succeeds (so one failed new shifts the rest); the copy keeps the fixed slots.
 /// Original: `EuropeanAwards::init_awards` (0x583480, european_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn european_awards_init(this: usize, file: usize) {
+pub(crate) unsafe extern "thiscall" fn european_awards_init(this: u32, file: u32) {
     let n = read_u32(this + nation_awards_fields::NATION_ID);
     let specs: Vec<AwardSpec> = EUROPEAN_YEAR_AWARDS.iter().enumerate()
         .map(|(k, &(key, _))| AwardSpec::Year([n, k as u32, read_u32(key), 8000, 7000, u32::MAX, 1, 0, 0, file as u32, 1])) // rx13_1: 8000 and 7000
@@ -146,7 +146,7 @@ pub(crate) unsafe extern "thiscall" fn european_awards_init(this: usize, file: u
 /// `KEY_CONTINENT_EUROPE`, the position mask, 1, the list)), and the list freed (`exe::drop_llist`). No base month
 /// check.
 /// Original: `EuropeanAwards::daily_update` (0x5836a0, european_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn european_awards_daily_update(this: usize, today: usize) {
+pub(crate) unsafe extern "thiscall" fn european_awards_daily_update(this: u32, today: u32) {
     if read_u16(today + cm_date::YEAR) == 0x7d1 {
         return;
     }
@@ -155,43 +155,43 @@ pub(crate) unsafe extern "thiscall" fn european_awards_daily_update(this: usize,
     }
     covered!("rx13_1 european awards given");
     let mut list = [0u8; 0xe];
-    let list = list.as_mut_ptr() as usize;
+    let list = list.as_mut_ptr() as u32;
     exe::new_llist(list);
-    let top_three: unsafe extern "thiscall" fn(usize, usize, usize, usize, u32, i32, u32, usize) = core::mem::transmute(FN_NATION_AWARDS_AWARD_TOP_THREE_FROM_RATINGS);
+    let top_three: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, i32, u32, u32) = core::mem::transmute(FN_NATION_AWARDS_AWARD_TOP_THREE_FROM_RATINGS as usize);
     let ratings = read_usize(read_usize(G_AWARD_MANAGER) + award_manager_fields::WORLD_YEAR_RATINGS); // the world year ratings
     for (k, &(_, mask)) in EUROPEAN_YEAR_AWARDS.iter().enumerate() {
-        top_three(this, today, nation_award(this, k), ratings, read_u32(KEY_CONTINENT_EUROPE), mask, 1, list); // rx13_1: one shared list
+        top_three(this, today, nation_award(this, k as u32), ratings, read_u32(KEY_CONTINENT_EUROPE), mask, 1, list); // rx13_1: one shared list
     }
     exe::drop_llist(list);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_european_awards_construct(this: usize, file: usize) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_EUROPEAN_AWARDS_CONSTRUCT)(this, file);
+pub(crate) unsafe extern "thiscall" fn compare_european_awards_construct(this: u32, file: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_EUROPEAN_AWARDS_CONSTRUCT as u32)(this, file);
     compare_nation_awards_built(r, this, file, &EUROPEAN_AWARDS, 4, "european_awards_construct")
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_european_awards_init(this: usize, file: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_EUROPEAN_AWARDS_INIT);
+pub(crate) unsafe extern "thiscall" fn compare_european_awards_init(this: u32, file: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_EUROPEAN_AWARDS_INIT as u32);
     compare_nation_awards_init(this, || o(this, file), "european_awards_init");
 }
 
 /// Only the original (the awards are given once and post news).
-pub(crate) unsafe extern "thiscall" fn compare_european_awards_daily_update(this: usize, today: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_EUROPEAN_AWARDS_DAILY_UPDATE)(this, today)
+pub(crate) unsafe extern "thiscall" fn compare_european_awards_daily_update(this: u32, today: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_EUROPEAN_AWARDS_DAILY_UPDATE as u32)(this, today)
 }
 
 /// "E:\dev\CM3\cm3 00-01\cm3\code\award\european_awards.cpp" (the error boxes).
-pub(crate) const EUROPEAN_AWARDS_CPP: usize = 0x9c48c8;
+pub(crate) const EUROPEAN_AWARDS_CPP: u32 = 0x9c48c8;
 
 /// `EuropeanAwards::init_awards(file)` (0x583480, thiscall, ret 4), through its hook.
-pub(crate) const FN_EUROPEAN_AWARDS_INIT: usize = 0x583480;
+pub(crate) const FN_EUROPEAN_AWARDS_INIT: u32 = 0x583480;
 
 /// The European awards' class: the vtable 0x96a1bc, no nation record, nation id 2, type 2, no month ratings.
 pub(crate) const EUROPEAN_AWARDS: NationAwardsClass = NationAwardsClass { vtable: 0x96a1bc, nation_key: None, nation_id: 2, kind: 2, month_ratings: None };
 
 /// The four European player awards of the year in table order (goalkeeper, defender, midfielder, striker) with the
 /// position mask each one's top three is chosen from.
-pub(crate) const EUROPEAN_YEAR_AWARDS: [(usize, i32); 4] = [
+pub(crate) const EUROPEAN_YEAR_AWARDS: [(u32, i32); 4] = [
     (KEY_STAFF_COMP_EUROPEAN_GOALKEEPER_OF_THE_YEAR, 1),
     (KEY_STAFF_COMP_EUROPEAN_DEFENDER_OF_THE_YEAR, 6),
     (KEY_STAFF_COMP_EUROPEAN_MIDFIELDER_OF_THE_YEAR, 0x38),
@@ -204,10 +204,10 @@ pub(crate) const EUROPEAN_YEAR_AWARDS: [(usize, i32); 4] = [
 /// `transfer_rules_vtable::DAILY_UPDATE`, `RECORD_TRANSFER` and `RECORD_LOAN` of the nations without their own transfer
 /// rules (25 vtables), and slots of the awards and ruling bodies.
 /// Original: `shared_noop_ret4` (0x583470, european_awards.cpp, thiscall, ret 0x4).
-pub(crate) unsafe extern "thiscall" fn shared_noop_ret4(_this: usize, _a: u32) {}
+pub(crate) unsafe extern "thiscall" fn shared_noop_ret4(_this: u32, _a: u32) {}
 
 /// Comparer for `shared_noop_ret4`: the original, then the copy (both empty).
-pub(crate) unsafe extern "thiscall" fn compare_shared_noop_ret4(this: usize, a: u32) {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32)>(IDX_SHARED_NOOP_RET4)(this, a);
+pub(crate) unsafe extern "thiscall" fn compare_shared_noop_ret4(this: u32, a: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_SHARED_NOOP_RET4 as u32)(this, a);
     shared_noop_ret4(this, a);
 }

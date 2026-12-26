@@ -2,22 +2,22 @@ use super::*;
 
 /// Destroys the Football Conference (`drop_group_cup` without an entrant list).
 /// Original: `EngConf::~EngConf` (0x56dda0, eng_conf.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_eng_conf(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_eng_conf(this: u32) {
     drop_group_cup(this, 0x969a74, false);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_eng_conf(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_ENG_CONF)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_eng_conf(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_ENG_CONF as u32)(this)
 }
 
 /// The scalar deleting destructor of the Football Conference: `EngConf::~EngConf` and, with bit 0 of `flags`, the object (`delete_through`).
 /// Original: `EngConf::scalar_deleting_destructor` (0x56dd80, eng_conf.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_eng_conf(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_eng_conf(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x56dda0)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_eng_conf(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_ENG_CONF)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_eng_conf(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_ENG_CONF as u32)(this, flags)
 }
 
 /// Rule: the Football Conference is a league of the game's year under the English discipline rules, with a minimum
@@ -35,7 +35,7 @@ pub(crate) unsafe extern "thiscall" fn compare_delete_eng_conf(this: usize, flag
 /// Comp_Stats::Comp_Stats `exe::new_comp_stats`; none: the box at line 0x6b) and the predicted positions
 /// (`exe::league_set_predicted_positions`). The SEH frame only covers the new. Returns this.
 /// Original: `EngConf::EngConf` (0x56db60, eng_conf.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_eng_conf(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_eng_conf(this: u32, year: u32, record: u32) -> u32 {
     let this = League(this);
     let l = this;
     let p = &CONFERENCE_DIVISION;
@@ -54,8 +54,8 @@ pub(crate) unsafe extern "thiscall" fn construct_eng_conf(this: usize, year: u32
     l.set_current_stage(0xffff_ffff);
     l.set_stage_count(0);
     l.set_stages(0);
-    let set_up_rules: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(p.set_up_rules);
-    let create_table: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(p.create_table);
+    let set_up_rules: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(p.set_up_rules as usize);
+    let create_table: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(p.create_table as usize);
     if set_up_rules(this.addr()) == 0 {
         show_error_at(p.source_file, p.box_lines[0]);
         return this.addr();
@@ -86,8 +86,8 @@ pub(crate) unsafe extern "thiscall" fn construct_eng_conf(this: usize, year: u32
 /// Comparer for `construct_eng_conf`: only the original (it allocates and loads), then the plan
 /// (`compare_english_constructor` with `CONFERENCE_DIVISION`: the vtable, the year, the record, the discipline rule,
 /// the ground minimums and no extra stage).
-pub(crate) unsafe extern "thiscall" fn compare_construct_eng_conf(this: usize, year: u32, record: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_ENG_CONF);
+pub(crate) unsafe extern "thiscall" fn compare_construct_eng_conf(this: u32, year: u32, record: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_ENG_CONF as u32);
     compare_english_constructor("construct_eng_conf", League(this), year, record, &CONFERENCE_DIVISION, || o(this, year, record))
 }
 
@@ -98,14 +98,14 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_eng_conf(this: usize, y
 /// &`league::ROUND_COUNT`, &`league::STAGE_ID`, 0)) in `league::ROUND_DATES` (`eng_prm_apply_league_rules`, the mould of
 /// the four divisions above). Returns 1.
 /// Original: `EngConf::set_up_rules` (0x56ede0, eng_conf.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn eng_conf_set_up_rules(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn eng_conf_set_up_rules(this: u32) -> u32 {
     covered!("rx10_1 conference rules");
     eng_prm_apply_league_rules(League(this), &conference_rules())
 }
 
 /// Comparer for `eng_conf_set_up_rules`, as a dry run (`eng_prm_compare_league_rules`).
-pub(crate) unsafe extern "thiscall" fn compare_eng_conf_set_up_rules(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_ENG_CONF_SET_UP_RULES);
+pub(crate) unsafe extern "thiscall" fn compare_eng_conf_set_up_rules(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_ENG_CONF_SET_UP_RULES as u32);
     eng_prm_compare_league_rules("eng_conf_set_up_rules", League(this), conference_rules(), || o(this), || eng_conf_set_up_rules(this))
 }
 
@@ -116,14 +116,14 @@ pub(crate) unsafe extern "thiscall" fn compare_eng_conf_set_up_rules(this: usize
 /// in database order; the box at line 0x1f3 when out of memory; not full: 0), with League::calc_prize_fund(5,000),
 /// `league::PRIZE_MODE` = 1 and League::pay_tv_rights(100,000, 0) when full. Returns 1 when full.
 /// Original: `EngConf::create_table` (0x56ecb0, eng_conf.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn eng_conf_create_table(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn eng_conf_create_table(this: u32) -> u32 {
     covered!("rx10_1 conference table");
     eng_prm_fill_league_table(League(this), 0x16, 0x9c4294, 0x1f3, KEY_CLUB_COMP_ENGLISH_CONFERENCE, 0x1388, || eng_prm_pay_tv_rights(this, 0x186a0, 0)) // rx10_1: 22 clubs, 5,000 a place, 100,000 TV
 }
 
 /// Comparer for `eng_conf_create_table`: only the original, with the plan (`eng_prm_compare_league_table`).
-pub(crate) unsafe extern "thiscall" fn compare_eng_conf_create_table(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_ENG_CONF_CREATE_TABLE);
+pub(crate) unsafe extern "thiscall" fn compare_eng_conf_create_table(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_ENG_CONF_CREATE_TABLE as u32);
     eng_prm_compare_league_table("eng_conf_create_table", League(this), 0x16, KEY_CLUB_COMP_ENGLISH_CONFERENCE, 0x1388, || o(this))
 }
 
@@ -137,7 +137,7 @@ pub(crate) unsafe extern "thiscall" fn compare_eng_conf_create_table(this: usize
 /// league = 0, 3 rounds, extra 0xa0; the table (0x138; none: the box at line 0x19f and 0) with the three cup rounds
 /// (`eng_cc_cup_write_cup_round`, the year signed). Other stages: 0 with nothing written.
 /// Original: `EngConf::create_schedule` (0x56de60, eng_conf.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn eng_conf_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn eng_conf_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
     let this = League(this);
     match stage as u8 {
         0xff => {
@@ -179,8 +179,8 @@ pub(crate) unsafe extern "thiscall" fn eng_conf_create_schedule(this: usize, sta
 
 /// Comparer for `eng_conf_create_schedule`: side by side (`compare_league_round_table`: the outputs and the bytes the
 /// rounds write).
-pub(crate) unsafe extern "thiscall" fn compare_eng_conf_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_ENG_CONF_CREATE_SCHEDULE);
+pub(crate) unsafe extern "thiscall" fn compare_eng_conf_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_ENG_CONF_CREATE_SCHEDULE as u32);
     compare_league_round_table("eng_conf_create_schedule", stage, rounds, extra, league, || o(this, stage, rounds, extra, league), |r, e, l| eng_conf_create_schedule(this, stage, r, e, l))
 }
 
@@ -193,7 +193,7 @@ pub(crate) unsafe extern "thiscall" fn compare_eng_conf_create_schedule(this: us
 /// lines 0x259, 0x260, 0x266 and 0x26d, then `set_expectations_and_renew_officials`). After a box the copy returns 0
 /// (the original returns the box's eax; the turnover's caller does not read it).
 /// Original: `EngConf::start_new_season` (0x56ee80, eng_conf.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn eng_conf_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn eng_conf_start_new_season(this: u32) -> u32 {
     let this = League(this);
     this.set_season_closed(0);
     if !rebuild_season(this, 0x56ecb0, 0x9c4294, [0x259, 0x260, 0x266, 0x26d], 1) { // rx10_3: the Conference turnover
@@ -205,8 +205,8 @@ pub(crate) unsafe extern "thiscall" fn eng_conf_start_new_season(this: usize) ->
 
 /// Comparer for `eng_conf_start_new_season`: only the original runs (it frees and rebuilds the league); the year must
 /// go up by one (`compare_state_league_new_season`).
-pub(crate) unsafe extern "thiscall" fn compare_eng_conf_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_ENG_CONF_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_eng_conf_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_ENG_CONF_START_NEW_SEASON as u32);
     compare_state_league_new_season("eng_conf_start_new_season", League(this), || o(this))
 }
 
@@ -217,7 +217,7 @@ pub(crate) unsafe extern "thiscall" fn compare_eng_conf_start_new_season(this: u
 /// `KEY_CLUB_COMP_ENGLISH_THIRD_DIVISION` in `league::UPPER_DIVISION_ID`), no play-off, 3 relegated with no league
 /// below (−1 in `league::LOWER_DIVISION_ID`), 5 substitutes named and 3 used. Unlike the four divisions above,
 /// `league::SQUAD_FLAGS` (+0x52) is not written. (The original writes +0xc5 twice, both times 1.)
-pub(crate) unsafe fn conference_rules() -> Vec<(usize, u8, u32)> {
+pub(crate) unsafe fn conference_rules() -> Vec<(u32, u8, u32)> {
     let mut v = vec![(0x3c, 2, 2), (0xc4, 1, 2), (0xc6, 1, 2), (0xc2, 1, 3), (0xc3, 1, 1), (0x42, 1, 1), (0xc5, 1, 1), (0xc7, 1, 3)];
     v.extend_from_slice(&[(0xbe, 1, 1), (0xbf, 1, 0), (0xc0, 1, 0)]);
     v.push((0xc1, 1, 3)); // rx10_1: three go down from the Conference

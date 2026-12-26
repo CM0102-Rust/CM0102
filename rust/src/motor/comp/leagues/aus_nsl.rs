@@ -1,7 +1,7 @@
 use super::*;
 
 /// Club in row i of the table (+0xb1, 0x3b-byte rows) of league or stage t.
-pub(crate) unsafe fn aus_nsl_table_row_club(t: League, i: usize) -> usize {
+pub(crate) unsafe fn aus_nsl_table_row_club(t: League, i: u32) -> u32 {
     read_usize(t.table() + i * league_table_row::SIZE)
 }
 
@@ -9,19 +9,19 @@ pub(crate) unsafe fn aus_nsl_table_row_club(t: League, i: usize) -> usize {
 /// stage moves the current stage on and builds the finals series at the end of the regular season and the grand final
 /// at the end of the finals series; past the last stage it is an error (the box)
 /// Original: `AusNsl::advance_stage` (0x411f70, aus_nsl.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn aus_nsl_advance_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn aus_nsl_advance_stage(this: u32) {
     let this = League(this);
     let stage = this.current_stage() as i32;
     if stage >= (this.stage_count() as i32).wrapping_sub(1) {
         return show_error_at(0x987c20, 0x2f0);
     }
     let stage = stage + 1;
-    this.set_current_stage((stage) as usize);
+    this.set_current_stage((stage) as u32);
     if stage == 0 {
-        let f: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(FN_AUSNSL_CREATE_FINALS_SERIES_STAGE);
+        let f: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(FN_AUSNSL_CREATE_FINALS_SERIES_STAGE as usize);
         f(this.addr());
     } else if stage == 1 {
-        let f: unsafe extern "thiscall" fn(usize) = core::mem::transmute(FN_AUSNSL_CREATE_GRAND_FINAL_STAGE);
+        let f: unsafe extern "thiscall" fn(u32) = core::mem::transmute(FN_AUSNSL_CREATE_GRAND_FINAL_STAGE as usize);
         f(this.addr());
     }
 }
@@ -45,17 +45,17 @@ pub(crate) unsafe extern "thiscall" fn aus_nsl_advance_stage(this: usize) {
 /// [inference] The finals series is a short league of the six; its top two go to the grand final. The real NSL used a
 /// double-chance knockout.
 /// Original: `AusNsl::create_finals_series_stage` (0x412010, aus_nsl.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn create_finals_series_stage(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn create_finals_series_stage(this: u32) -> u32 {
     let this = League(this);
     #[allow(clippy::type_complexity)]
-    let construct: unsafe extern "thiscall" fn(usize, usize, u32, *const usize, u32, usize, usize, u32, u32, u32, u32, usize, *const u8, u32, u32, u32, u32, u32, u32, u32, i32, u32, u32) -> usize =
-        core::mem::transmute(FN_LEAGUE_STAGE_LEAGUE_STAGE);
+    let construct: unsafe extern "thiscall" fn(u32, u32, u32, *const u32, u32, u32, u32, u32, u32, u32, u32, u32, *const u8, u32, u32, u32, u32, u32, u32, u32, i32, u32, u32) -> u32 =
+        core::mem::transmute(FN_LEAGUE_STAGE_LEAGUE_STAGE as usize);
     let slots: [u8; 4] = [2, 0, 0, 0];
-    let mut clubs = [0usize; 6];
+    let mut clubs = [0u32; 6];
     for (i, c) in clubs.iter_mut().enumerate() {
-        *c = aus_nsl_table_row_club(this, i); // cqr3: the top six of the table
+        *c = aus_nsl_table_row_club(this, i as u32); // cqr3: the top six of the table
     }
-    let table: unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, u32) -> usize = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE));
+    let table: unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE)) as usize);
     let (mut rodadas, mut extra) = (0i16, 0i16);
     let t = table(this.addr(), 0, &mut rodadas, &mut extra, 0);
     let p = exe::crt_operator_new(0xee);
@@ -75,7 +75,7 @@ pub(crate) unsafe extern "thiscall" fn create_finals_series_stage(this: usize) -
     }
     covered!("cqr_3 final series");
     exe::league_send_group_draw_news(stage);
-    this.set_current_stage((0) as usize);
+    this.set_current_stage((0) as u32);
     1
 }
 
@@ -95,11 +95,11 @@ pub(crate) unsafe extern "thiscall" fn create_finals_series_stage(this: usize) -
 ///
 /// [inference] The grand final is a single game, with the finals series winner as the home side.
 /// Original: `AusNsl::create_grand_final_stage` (0x4121c0, aus_nsl.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn create_grand_final_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn create_grand_final_stage(this: u32) {
     let this = League(this);
     #[allow(clippy::type_complexity)]
-    let construct: unsafe extern "thiscall" fn(usize, usize, u32, usize, u32, usize, usize, u32, u32, u32, u32, u32, u32, u32, u32, usize) -> usize =
-        core::mem::transmute(FN_CUP_STAGE_CUP_STAGE);
+    let construct: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32 =
+        core::mem::transmute(FN_CUP_STAGE_CUP_STAGE as usize);
     let list = exe::crt_malloc(8);
     if list == 0 {
         return show_error_at(0x987c20, 0x348);
@@ -107,7 +107,7 @@ pub(crate) unsafe extern "thiscall" fn create_grand_final_stage(this: usize) {
     let series = read_usize(this.stages());
     write_usize(list, aus_nsl_table_row_club(League(series), 0)); // cqr3: the first of the final series
     write_usize(list + 4, aus_nsl_table_row_club(League(series), 1)); // cqr3: the second of the final series
-    let table: unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, u32) -> usize = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE));
+    let table: unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE)) as usize);
     let (mut rodadas, mut extra) = (0i16, 0i16);
     let t = table(this.addr(), 1, &mut rodadas, &mut extra, 0);
     let p = exe::crt_operator_new(0xb2);
@@ -129,7 +129,7 @@ pub(crate) unsafe extern "thiscall" fn create_grand_final_stage(this: usize) {
 }
 
 /// Writes the NSL rule fields (3 rounds, points, tiebreaks, 6 finalists...) before the schedule.
-pub(crate) unsafe fn set_nsl_rules(o: usize) {
+pub(crate) unsafe fn set_nsl_rules(o: u32) {
     write_u16_at(o, 0xab, 0);
     write_u8_at(o, 0xc8, 0);
     write_u8_at(o, 0xbf, 0);
@@ -153,7 +153,7 @@ pub(crate) unsafe fn set_nsl_rules(o: usize) {
 }
 
 /// Writes the MLS rule fields (no schedule; 32 games, fixed round order...).
-pub(crate) unsafe fn set_mls_rules(o: usize) {
+pub(crate) unsafe fn set_mls_rules(o: u32) {
     write_u8_at(o, 0xc4, 2);
     write_u8_at(o, 0xc6, 2);
     write_u8_at(o, 0xc2, 3);
@@ -178,12 +178,12 @@ pub(crate) unsafe fn set_mls_rules(o: usize) {
 /// the finals series (rule word 0x28: 0x8 next stage, no champion band, and 0x20, clubs without a chance marked
 /// eliminated); nobody goes up or down; 4 bench substitutes and 3 substitutions; fixed squad numbers. Then the schedule
 /// Original: `AusNsl::set_up_rules` (0x411ce0, aus_nsl.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn aus_nsl_set_up_rules(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn aus_nsl_set_up_rules(this: u32) -> u32 {
     let this = League(this);
     set_nsl_rules(this.addr());
     covered!("cqj_8 nsl rules");
     let vt = read_usize(this.addr());
-    let f: unsafe extern "thiscall" fn(usize, i32, usize, usize, usize) -> usize = core::mem::transmute(read_usize(vt + 0x3c));
+    let f: unsafe extern "thiscall" fn(u32, i32, u32, u32, u32) -> u32 = core::mem::transmute((read_usize(vt + 0x3c)) as usize);
     let r = f(this.addr(), -1, this.addr() + league::ROUND_COUNT, this.addr() + league::STAGE_ID, 0);
     write_u32_at(this.addr(), 0xba, r as u32);
     // fix (DEFEITOS_DO_ORIGINAL 0x411d82, approved): the competition was not reset for the new season (the stage
@@ -192,7 +192,7 @@ pub(crate) unsafe extern "thiscall" fn aus_nsl_set_up_rules(this: usize) -> u32 
     if this.current_stage() as i32 != -1 {
         fixed!("0x411d82", "NSL stage index {} back to -1 for the new season", this.current_stage() as i32);
     }
-    this.set_current_stage((0xffff_ffff) as usize);
+    this.set_current_stage((0xffff_ffff) as u32);
     1
 }
 
@@ -200,7 +200,7 @@ pub(crate) unsafe extern "thiscall" fn aus_nsl_set_up_rules(this: usize) -> u32 
 pub(crate) unsafe fn record_first_stage_honours(this: League) -> u32 {
     let e = read_usize(this.stages());
     let vt = read_usize(e);
-    let f: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(read_usize(vt + 0x30));
+    let f: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute((read_usize(vt + 0x30)) as usize);
     f(e)
 }
 
@@ -208,7 +208,7 @@ pub(crate) unsafe fn record_first_stage_honours(this: League) -> u32 {
 /// (stage 0x435, weight 0x28); in the finals, those who go through get the record (round 0x96) and those who fall the
 /// failed-to-qualify one; the champion (grand final) gets the champion record. No fate written to the table
 /// Original: `AusNsl::update_staff_records_for_status` (0x411980, aus_nsl.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn aus_nsl_update_staff_records_for_status(this: usize, club: usize, status: u32, stage: u32, a4: u32, a5: u32, a6: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn aus_nsl_update_staff_records_for_status(this: u32, club: u32, status: u32, stage: u32, a4: u32, a5: u32, a6: u32) -> u32 {
     let _ = (a4, a5, a6);
     nsl_end_of_stage(this, club, status, stage, true).0
 }
@@ -220,7 +220,7 @@ pub(crate) unsafe extern "thiscall" fn aus_nsl_update_staff_records_for_status(t
 /// Not full: the error box at line 0x252 and 0; full: 1, with no prize fund nor TV money. Source 0x987c20 (the
 /// out-of-memory box at line 0x241, `alloc_league_table`).
 /// Original: `AusNsl::create_table` (0x411b70, aus_nsl.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn aus_nsl_create_table(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn aus_nsl_create_table(this: u32) -> u32 {
     let this = League(this);
     if alloc_league_table(this, 0xd, 0x987c20, 0x241) == 0 {
         return 0;
@@ -256,13 +256,13 @@ pub(crate) unsafe extern "thiscall" fn aus_nsl_create_table(this: usize) -> u32 
 /// leader; push runner-up; push winner; push this; add esp, 0x14 -> cdecl) takes the winner, the runner-up, the club
 /// in the first row of the league table (`.table()`) and 0; its eax is returned.
 /// Original: `AusNsl::record_season_honours` (0x411d90, aus_nsl.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn aus_nsl_record_season_honours(this: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn aus_nsl_record_season_honours(this: u32) -> u32 {
     let this = League(this);
     let fin = Cup(read_usize(this.stages() + 4));
-    let (mut winner, mut runner_up) = (0usize, 0usize);
+    let (mut winner, mut runner_up) = (0u32, 0u32);
     let mut k = 0i16;
     while k < fin.team_count() {
-        let e = fin.team_table() + k as usize * 6;
+        let e = fin.team_table() + k as u32 * 6;
         let status = read_u8(e + 5);
         if status == 1 {
             winner = read_usize(e);
@@ -278,8 +278,8 @@ pub(crate) unsafe extern "thiscall" fn aus_nsl_record_season_honours(this: usize
 
 /// Comparer for `aus_nsl_record_season_honours`: side by side over the competition history (count, pointer and rows),
 /// when there is a free row; when the history has to grow (realloc), only the original.
-pub(crate) unsafe extern "thiscall" fn compare_aus_nsl_record_season_honours(this: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> usize>(IDX_AUS_NSL_RECORD_SEASON_HONOURS);
+pub(crate) unsafe extern "thiscall" fn compare_aus_nsl_record_season_honours(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_AUS_NSL_RECORD_SEASON_HONOURS as u32);
     if free_comp_history_row() == 0 {
         return o(this); // simplification: the history grows, original only
     }
@@ -305,7 +305,7 @@ pub(crate) unsafe extern "thiscall" fn compare_aus_nsl_record_season_honours(thi
 /// renewal's) it returns. After a box the copy returns 0 (the original returns the box's eax; the turnover's caller
 /// does not read it).
 /// Original: `AusNsl::start_new_season` (0x411de0, aus_nsl.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn aus_nsl_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn aus_nsl_start_new_season(this: u32) -> u32 {
     let this = League(this);
     this.set_season_closed(0);
     exe::league_free_table(this, 0);
@@ -325,7 +325,7 @@ pub(crate) unsafe extern "thiscall" fn aus_nsl_start_new_season(this: usize) -> 
         show_error_at(0x987c20, 0x2bd);
         return 0;
     }
-    let table: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(FN_AUSNSL_CREATE_TABLE);
+    let table: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(FN_AUSNSL_CREATE_TABLE as usize);
     if table(this.addr()) == 0 {
         show_error_at(0x987c20, 0x2c4);
         return 0;
@@ -344,8 +344,8 @@ pub(crate) unsafe extern "thiscall" fn aus_nsl_start_new_season(this: usize) -> 
 
 /// Comparer for `aus_nsl_start_new_season`: only the original runs (it frees and rebuilds the league); the year must go
 /// up by one.
-pub(crate) unsafe extern "thiscall" fn compare_aus_nsl_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_AUS_NSL_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_aus_nsl_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_AUS_NSL_START_NEW_SEASON as u32);
     compare_state_league_new_season("aus_nsl_start_new_season", League(this), || o(this))
 }
 
@@ -359,13 +359,13 @@ pub(crate) unsafe extern "thiscall" fn compare_aus_nsl_start_new_season(this: us
 /// cqp_11 schedule machine); the rest of the table is left as allocated. Returns the table, or 0 without writing
 /// anything for a stage without one.
 /// Original: `AusNsl::create_schedule` (0x4111a0, aus_nsl.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn aus_nsl_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn aus_nsl_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
     create_round_table(Cup(this), nsl_schedule_stage(stage), rounds, extra, league, 0x987c20)
 }
 
 /// Comparer for `aus_nsl_create_schedule`.
-pub(crate) unsafe extern "thiscall" fn compare_aus_nsl_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_AUS_NSL_CREATE_SCHEDULE);
+pub(crate) unsafe extern "thiscall" fn compare_aus_nsl_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_AUS_NSL_CREATE_SCHEDULE as u32);
     asia_club_champ_compare_round_table("aus_nsl_create_schedule", stage, nsl_schedule_stage(stage), rounds, extra, league, || o(this, stage, rounds, extra, league),
         |r, e, l| aus_nsl_create_schedule(this, stage, r, e, l))
 }
@@ -376,13 +376,13 @@ pub(crate) unsafe extern "thiscall" fn compare_aus_nsl_create_schedule(this: usi
 /// counts [inference: map]), the table (the NSL clubs), the fixtures, the order, the statistics and the predicted
 /// positions by club strength (`bra_nat_first_construct_league` with `AUS_NSL_LEAGUE`).
 /// Original: `AusNsl::AusNsl` (0x410e90, aus_nsl.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_aus_nsl(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_aus_nsl(this: u32, year: u32, record: u32) -> u32 {
     bra_nat_first_construct_league(League(this), year, record, &AUS_NSL_LEAGUE, discipline_rule::AUSTRALIA, "cqu_1 aus_nsl new") // cqu1: the discipline of the NSL
 }
 
 /// Comparer for `construct_aus_nsl`.
-pub(crate) unsafe extern "thiscall" fn compare_construct_aus_nsl(this: usize, year: u32, record: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_AUS_NSL);
+pub(crate) unsafe extern "thiscall" fn compare_construct_aus_nsl(this: u32, year: u32, record: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_AUS_NSL as u32);
     bra_nat_first_compare_league_ctor("construct_aus_nsl", League(this), year, record, &AUS_NSL_LEAGUE, discipline_rule::AUSTRALIA, || o(this, year, record))
 }
 
@@ -415,9 +415,9 @@ pub(crate) fn nsl_schedule_stage(stage: u32) -> Option<ScheduleStage> {
 /// `exe::crt_operator_new` of 0x5ce and Comp_Stats::Comp_Stats `exe::new_comp_stats`, thiscall(new, this), ret 4; the
 /// original's SEH frame covers only that new) at `league::COMP_STATS` (without them: the error box); finally the
 /// predicted positions (League::set_predicted_positions `exe::league_set_predicted_positions`, thiscall, ret 0).
-pub(crate) unsafe fn bra_nat_first_construct_league(this: League, year: u32, record: usize, e: &BraNatFirstNationalLeague, discipline: u8, branch: &'static str) -> usize {
-    let rules: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(e.rules);
-    let table: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(e.table);
+pub(crate) unsafe fn bra_nat_first_construct_league(this: League, year: u32, record: u32, e: &BraNatFirstNationalLeague, discipline: u8, branch: &'static str) -> u32 {
+    let rules: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(e.rules as usize);
+    let table: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(e.table as usize);
     exe::new_league(this);
     write_usize(this.addr() + league::COMPETITION, record);
     write_usize(this.addr(), e.vtable);
@@ -450,7 +450,7 @@ pub(crate) unsafe fn bra_nat_first_construct_league(this: League, year: u32, rec
         show_error_at(e.file, e.rows[2]);
         return this.addr();
     }
-    if exe::league_sort_table(this, 0usize) == 0 {
+    if exe::league_sort_table(this, 0u32) == 0 {
         show_error_at(e.file, e.rows[3]);
         return this.addr();
     }
@@ -469,7 +469,7 @@ pub(crate) unsafe fn bra_nat_first_construct_league(this: League, year: u32, rec
 /// and what it writes is checked: the return value, the vtable, the year, the record and the discipline rule; the
 /// importance when it is always written (the NSL); on a new league (`stage_index::MAIN`, with the statistics), the
 /// stage count, the stage array and the importance.
-pub(crate) unsafe fn bra_nat_first_compare_league_ctor(name: &str, this: League, year: u32, record: usize, e: &BraNatFirstNationalLeague, discipline: u8, original: impl FnOnce() -> usize) -> usize {
+pub(crate) unsafe fn bra_nat_first_compare_league_ctor(name: &str, this: League, year: u32, record: u32, e: &BraNatFirstNationalLeague, discipline: u8, original: impl FnOnce() -> u32) -> u32 {
     let r = original();
     let mut ok = r == this.addr() && read_usize(this.addr()) == e.vtable && built_year_ok(this.year() as u16, year as u16)
         && this.competition().addr() == record && this.discipline_rule() == discipline;
@@ -477,7 +477,7 @@ pub(crate) unsafe fn bra_nat_first_compare_league_ctor(name: &str, this: League,
         ok = ok && this.importance() == e.importance;
     }
     if this.stage_index() == stage_index::MAIN && this.comp_stats() != 0 {
-        ok = ok && this.stage_count() == e.stages as usize && this.stages() != 0 && this.importance() == e.importance;
+        ok = ok && this.stage_count() == e.stages as u32 && this.stages() != 0 && this.importance() == e.importance;
     }
     SCOREBOARD.record(ok, || format!("{}({:#x}): returned {:#x}, vtable {:#x}, +0x2c = {}, +0xc = {:#x}, +8 = {:#x}, +0x51 = {}", name, this.addr(), r, read_usize(this.addr()), this.stage_count(), this.stages(), this.comp_stats(), this.importance()));
     r
@@ -544,7 +544,7 @@ pub(crate) const AUS_NSL_LEAGUE: BraNatFirstNationalLeague = BraNatFirstNational
 /// `exe::comp_util_write_cup_win_or_defeat_news`(club, fixture, outcome, text).
 /// Original: `AusNsl::build_fate_news_text` (0x411a30, aus_nsl.cpp, thiscall, ret 0x28).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn aus_nsl_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, fixture: usize, a6: u32, _a7: u32, a8: u32, body: u32, text: usize) {
+pub(crate) unsafe extern "thiscall" fn aus_nsl_build_fate_news_text(this: u32, club_id: u32, outcome: u32, stage: u32, a4: u32, fixture: u32, a6: u32, _a7: u32, a8: u32, body: u32, text: u32) {
     let this = League(this);
     let format = match stage as u8 {
         0xff => 0x987c88, // "{club} through to playoff phase"
@@ -569,8 +569,8 @@ pub(crate) unsafe extern "thiscall" fn aus_nsl_build_fate_news_text(this: usize,
 /// Comparer for `aus_nsl_build_fate_news_text`: the text-only paths (outcome 6 without `body` at stage −1 or 0) side by
 /// side (`compare_text_writer`); the news writers only the original.
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn compare_aus_nsl_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, fixture: usize, a6: u32, a7: u32, a8: u32, body: u32, text: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, usize, u32, u32, u32, u32, usize)>(IDX_AUS_NSL_BUILD_FATE_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_aus_nsl_build_fate_news_text(this: u32, club_id: u32, outcome: u32, stage: u32, a4: u32, fixture: u32, a6: u32, a7: u32, a8: u32, body: u32, text: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32)>(IDX_AUS_NSL_BUILD_FATE_NEWS_TEXT as u32);
     if text == 0 || body != 0 || outcome as u8 != 6 || !matches!(stage as u8, 0xff | 0) {
         return o(this, club_id, outcome, stage, a4, fixture, a6, a7, a8, body, text);
     }
@@ -589,12 +589,12 @@ pub(crate) unsafe extern "thiscall" fn compare_aus_nsl_build_fate_news_text(this
 /// worst 1, 2 → 3, 3 → 5, 4 → 7. Any other code, and every code from stage 1, stays. The bytes go to
 /// `comp_stats_club::BEST_POSITION`, `CURRENT_POSITION` and `WORST_POSITION`.
 /// Original: `AusNsl::set_club_progress` (0x412380, aus_nsl.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn aus_nsl_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
+pub(crate) unsafe extern "thiscall" fn aus_nsl_set_club_progress(this: u32, club: u32, stage: u32, current: u32, best: u32, worst: u32) {
     let e = exe::comp_stats_find_club_entry(League(this).comp_stats(), club);
     let s = stage as u8;
     let code = |v: u32, table: [u8; 4]| -> u8 {
         let v = v as u8;
-        if (1..=4).contains(&v) && table[v as usize - 1] != 0 { table[v as usize - 1] } else { v }
+        if (1..=4).contains(&v) && table[(v as u32 - 1) as usize] != 0 { table[(v as u32 - 1) as usize] } else { v }
     };
     let (c, b, w) = if s == 0xff {
         covered!("cx08_13 australian season progress");
@@ -609,8 +609,8 @@ pub(crate) unsafe extern "thiscall" fn aus_nsl_set_club_progress(this: usize, cl
 }
 
 /// Comparer for `aus_nsl_set_club_progress`: side by side on the 3 bytes (`compare_group_championship_progress`).
-pub(crate) unsafe extern "thiscall" fn compare_aus_nsl_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32)>(IDX_AUS_NSL_SET_CLUB_PROGRESS);
+pub(crate) unsafe extern "thiscall" fn compare_aus_nsl_set_club_progress(this: u32, club: u32, stage: u32, current: u32, best: u32, worst: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32)>(IDX_AUS_NSL_SET_CLUB_PROGRESS as u32);
     compare_group_championship_progress("aus_nsl_set_club_progress", this, club, || o(this, club, stage, current, best, worst),
         || aus_nsl_set_club_progress(this, club, stage, current, best, worst));
 }
@@ -623,7 +623,7 @@ pub(crate) unsafe extern "thiscall" fn compare_aus_nsl_set_club_progress(this: u
 /// `league::SUBSTITUTES_NAMED` (& 0xf) into the low nibble and `league::SUBSTITUTIONS_ALLOWED` (& 0xf) into the next,
 /// the other bits kept.
 /// Original: `AusNsl::set_fixture_substitutes` (0x4124e0, aus_nsl.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn aus_nsl_set_fixture_substitutes(this: usize, fixture: usize) {
+pub(crate) unsafe extern "thiscall" fn aus_nsl_set_fixture_substitutes(this: u32, fixture: u32) {
     let (l, fixture) = (League(this), Fixture(fixture));
     if fixture.stage_index() as i8 >= 0 {
         covered!("cx08_13 australian stage bench");
@@ -634,32 +634,32 @@ pub(crate) unsafe extern "thiscall" fn aus_nsl_set_fixture_substitutes(this: usi
 }
 
 /// Comparer for `aus_nsl_set_fixture_substitutes`: the fixture's `SQUAD_RULES` word side by side.
-pub(crate) unsafe extern "thiscall" fn compare_aus_nsl_set_fixture_substitutes(this: usize, fixture: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_aus_nsl_set_fixture_substitutes(this: u32, fixture: u32) {
     let fixture = Fixture(fixture);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_AUS_NSL_SET_FIXTURE_SUBSTITUTES);
-    let (_, _, same, mo, mr) = crate::comparison::side_by_side(&[(fixture.addr() + fixture::SQUAD_RULES, 2)], || o(this, fixture.addr()), || aus_nsl_set_fixture_substitutes(this, fixture.addr()));
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_AUS_NSL_SET_FIXTURE_SUBSTITUTES as u32);
+    let (_, _, same, mo, mr) = crate::comparison::side_by_side(&[((fixture.addr() + fixture::SQUAD_RULES) as usize as u32, 2)], || o(this, fixture.addr()), || aus_nsl_set_fixture_substitutes(this, fixture.addr()));
     SCOREBOARD.record(same, || format!("aus_nsl_set_fixture_substitutes({:#x}): original {:x?} rust {:x?}", fixture.addr(), mo, mr));
 }
 
 /// Destroys the Australian National Soccer League: the table, the round dates, every stage up to the current one, the
 /// stage vector and the statistics, then League::~League (`drop_stats_league` with the vtable 0x967768).
 /// Original: `AusNsl::~AusNsl` (0x4110e0, aus_nsl.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_aus_nsl(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_aus_nsl(this: u32) {
     drop_stats_league(this, 0x967768);
 }
 
 /// The scalar deleting destructor of the Australian league (`delete_through`).
 /// Original: `AusNsl::scalar_deleting_destructor` (0x4110c0, aus_nsl.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_aus_nsl(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_aus_nsl(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x4110e0)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_aus_nsl(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_AUS_NSL)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_aus_nsl(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_AUS_NSL as u32)(this)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_aus_nsl(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_AUS_NSL)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_aus_nsl(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_AUS_NSL as u32)(this, flags)
 }
 
 /// Rule: the Australian NSL, the Olympics and the World Cup use table layout 3.
@@ -668,6 +668,6 @@ pub(crate) unsafe extern "thiscall" fn compare_delete_aus_nsl(this: usize, flags
 /// column set unlike the Comp default of 2. Slot 0x50 of the vtables of the Australian NSL, the Olympics and the World
 /// Cup.
 /// Original: `AusNsl::get_table_layout_type` (0x4110b0, aus_nsl.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn aus_nsl_get_table_layout_type(_this: usize) -> u8 {
+pub(crate) unsafe extern "thiscall" fn aus_nsl_get_table_layout_type(_this: u32) -> u8 {
     3
 }

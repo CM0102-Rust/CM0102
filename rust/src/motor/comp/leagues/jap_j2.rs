@@ -4,7 +4,7 @@ use super::*;
 /// rule word stays the base one, 3: champion and promotion), no relegation, no league below; 5 bench substitutes, 3
 /// substitutions. Then the schedule
 /// Original: `JapJ2::set_up_rules` (0x665140, jap_j2.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn jap_j2_set_up_rules(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn jap_j2_set_up_rules(this: u32) -> u32 {
     j2_rules(this);
     covered!("cqj_7 j2 rules");
     create_main_schedule(League(this));
@@ -14,7 +14,7 @@ pub(crate) unsafe extern "thiscall" fn jap_j2_set_up_rules(this: usize) -> u32 {
 /// J2 has 12 clubs, those of the division in database order; those beyond 12 lose their division; no prize fund nor TV
 /// money
 /// Original: `JapJ2::create_table` (0x665030, jap_j2.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn jap_j2_create_table(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn jap_j2_create_table(this: u32) -> u32 {
     if alloc_league_table(League(this), 0xc, 0x9eaedc, 0x13a) == 0 {
         return 0;
     }
@@ -26,13 +26,13 @@ pub(crate) unsafe extern "thiscall" fn jap_j2_create_table(this: usize) -> u32 {
 /// the fixtures, the order, the statistics and the predicted positions by club strength (`bra_nat_third_construct_league`
 /// with `JAP_J2_LEAGUE`).
 /// Original: `JapJ2::JapJ2` (0x6644c0, jap_j2.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_jap_j2(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_jap_j2(this: u32, year: u32, record: u32) -> u32 {
     bra_nat_third_construct_league(League(this), year, record, &JAP_J2_LEAGUE, discipline_rule::JAPAN_LEAGUE, "cqu_2 jap_j2 new") // cqu2: the discipline of J2
 }
 
 /// Comparer for `construct_jap_j2`.
-pub(crate) unsafe extern "thiscall" fn compare_construct_jap_j2(this: usize, year: u32, record: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_JAP_J2);
+pub(crate) unsafe extern "thiscall" fn compare_construct_jap_j2(this: u32, year: u32, record: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_JAP_J2 as u32);
     bra_nat_third_compare_league_ctor("construct_jap_j2", League(this), year, record, &JAP_J2_LEAGUE, discipline_rule::JAPAN_LEAGUE, || o(this, year, record))
 }
 
@@ -43,13 +43,13 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_jap_j2(this: usize, yea
 /// 0x41 bytes per round from `exe::crt_malloc`, the error box of line 0x9d of jap_j2.cpp without memory, and the dates
 /// and games of each round; the league's year at `league::YEAR` is read as `cup::YEAR`, the same word +0x40).
 /// Original: `JapJ2::create_schedule` (0x664780, jap_j2.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn jap_j2_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn jap_j2_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
     create_round_table(Cup(this), jap_j2_schedule_stage(stage), rounds, extra, league, 0x9eaedc)
 }
 
 /// Comparer for `jap_j2_create_schedule`: side by side (`asia_club_champ_compare_round_table`).
-pub(crate) unsafe extern "thiscall" fn compare_jap_j2_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_JAP_J2_CREATE_SCHEDULE);
+pub(crate) unsafe extern "thiscall" fn compare_jap_j2_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_JAP_J2_CREATE_SCHEDULE as u32);
     asia_club_champ_compare_round_table("jap_j2_create_schedule", stage, jap_j2_schedule_stage(stage), rounds, extra, league, || o(this, stage, rounds, extra, league),
         |r, e, l| jap_j2_create_schedule(this, stage, r, e, l))
 }
@@ -65,18 +65,18 @@ pub(crate) unsafe extern "thiscall" fn compare_jap_j2_create_schedule(this: usiz
 /// `FN_OFFICIALSMANAGER_RENEW_OFFICIALS`, thiscall([`G_OFFICIALS_MANAGER`], `league::COMPETITION`), ret 4), whose eax it
 /// returns. The J2 has no stages besides the league.
 /// Original: `JapJ2::start_new_season` (0x6651f0, jap_j2.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn jap_j2_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn jap_j2_start_new_season(this: u32) -> u32 {
     jap_j2_start_new_season_years(this, 1) // cqv3: the J2's next year
 }
 
 /// The turnover comparer: runs only the original (it frees the table and the round dates, allocates the new ones and
 /// draws the fixtures and referees; it cannot run twice), checking what only it guarantees: the year + 1, the same
 /// statistics block and, with the rules, table and fixtures built, the new table (`league::TABLE`).
-pub(crate) unsafe extern "thiscall" fn compare_jap_j2_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_jap_j2_start_new_season(this: u32) -> u32 {
     let this = League(this);
     let before = this.year();
     let stats = this.comp_stats();
-    let r = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_JAP_J2_START_NEW_SEASON)(this.addr());
+    let r = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_JAP_J2_START_NEW_SEASON as u32)(this.addr());
     let after = this.year();
     let same = after == before.wrapping_add(1) && this.comp_stats() == stats && this.table() != 0;
     SCOREBOARD.record(same, || format!("jap_j2_start_new_season({:#x}) year before={} after={} +8={:#x} +0xb1={:#x}", this.addr(), before, after, this.comp_stats(), this.table()));
@@ -94,10 +94,10 @@ pub(crate) fn jap_j2_schedule_stage(stage: u32) -> Option<ScheduleStage> {
 }
 
 /// The body of `jap_j2_start_new_season`, moving the year by `years`.
-pub(crate) unsafe fn jap_j2_start_new_season_years(this: usize, years: i16) -> u32 {
+pub(crate) unsafe fn jap_j2_start_new_season_years(this: u32, years: i16) -> u32 {
     let this = League(this);
-    this.set_season_closed((0) as usize);
-    exe::league_free_table(this, 0usize);
+    this.set_season_closed((0) as u32);
+    exe::league_free_table(this, 0u32);
     let l = this.round_dates();
     if l != 0 {
         exe::crt_free(l);
@@ -110,7 +110,7 @@ pub(crate) unsafe fn jap_j2_start_new_season_years(this: usize, years: i16) -> u
     let a = this.year();
     this.set_year(a.wrapping_add(years));
     covered!("cqv_3 j2 turnover");
-    let set_up_rules: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::SET_UP_RULES));
+    let set_up_rules: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::SET_UP_RULES)) as usize);
     if set_up_rules(this.addr()) == 0 {
         show_error_at(0x9eaedc, 0x196);
         return 0;
@@ -123,11 +123,11 @@ pub(crate) unsafe fn jap_j2_start_new_season_years(this: usize, years: i16) -> u
         show_error_at(0x9eaedc, 0x1a3);
         return 0;
     }
-    if exe::league_sort_table(this, 0usize) == 0 {
+    if exe::league_sort_table(this, 0u32) == 0 {
         show_error_at(0x9eaedc, 0x1aa);
         return 0;
     }
-    let set_predicted_positions: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::SET_PREDICTED_POSITIONS));
+    let set_predicted_positions: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::SET_PREDICTED_POSITIONS)) as usize);
     set_predicted_positions(this.addr());
     exe::league_set_club_season_expectations(this);
     // the full eax is returned, so the u8 wrapper `exe::officialsmanager_renew_officials` is not used
@@ -185,20 +185,20 @@ pub(crate) const J2_LEAGUE_ROUNDS: [AsiaClubChampScheduleOp; 88] = [
 /// Destroys the Japanese J2 League: the table, the round dates and the statistics (no stages), then League::~League
 /// (`drop_plain_league` with the vtable 0x96caf4).
 /// Original: `JapJ2::~JapJ2` (0x6646f0, jap_j2.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_jap_j2(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_jap_j2(this: u32) {
     drop_plain_league((League(this)).addr(), 0x96caf4);
 }
 
 /// The scalar deleting destructor of the Japanese J2 League (`delete_through`).
 /// Original: `JapJ2::scalar_deleting_destructor` (0x6646d0, jap_j2.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_jap_j2(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_jap_j2(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x6646f0)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_jap_j2(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_JAP_J2)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_jap_j2(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_JAP_J2 as u32)(this)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_jap_j2(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_JAP_J2)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_jap_j2(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_JAP_J2 as u32)(this, flags)
 }

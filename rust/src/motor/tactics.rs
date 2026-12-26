@@ -1,7 +1,7 @@
 use super::*;
 
 /// tactics.cpp's path, for the error boxes.
-pub(crate) const TACTICS_CPP: usize = 0xa8b908;
+pub(crate) const TACTICS_CPP: u32 = 0xa8b908;
 
 /// who takes set piece `kind` (0..4) on `side` (0..1): the cell (dword) in the club's tactics row
 /// (`FN_TACTICS_GET_CLUB_TACTICS_INDEX`) at `tactics_fields::ROWS` + row × 0x91 + `tactics_row::SET_PIECE_TAKERS` +
@@ -11,19 +11,19 @@ pub(crate) const TACTICS_CPP: usize = 0xa8b908;
 /// otherwise it clears. Null club, type or side out of range: the error box (`tactics.cpp` 1445, 1453, 1461) and 0.
 /// Compared side by side (the cell)
 /// Original: `stored_taker` (0x897990, tactics.cpp (544 bytes, called by the taker choice 0x6ceb90), thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn stored_taker(this: usize, club: usize, kind: u32, side: u32, human: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn stored_taker(this: u32, club: u32, kind: u32, side: u32, human: u32) -> u32 {
     let (t, l) = (kind as u8 as i8, side as u8 as i8);
     if club == 0 || !(0..=4).contains(&t) || !(0..=1).contains(&l) {
         show_error_at(TACTICS_CPP, if club == 0 { 0x5a5 } else if !(0..=4).contains(&t) { 0x5ad } else { 0x5b5 });
         return 0;
     }
-    let row: unsafe extern "stdcall" fn(usize, u32) -> i32 = core::mem::transmute(FN_TACTICS_GET_CLUB_TACTICS_INDEX);
+    let row: unsafe extern "stdcall" fn(u32, u32) -> i32 = core::mem::transmute(FN_TACTICS_GET_CLUB_TACTICS_INDEX as usize);
     let k = row(club, human);
     if k == -1 {
         covered!("taker without row");
         return 0;
     }
-    let cell = read_usize(this + tactics_fields::ROWS).wrapping_add(k as usize * 0x91 + tactics_row::SET_PIECE_TAKERS + (l as i32 + t as i32 * 2) as usize * 4) as *mut i32;
+    let cell = read_usize(this + tactics_fields::ROWS).wrapping_add(k as u32 * 0x91 + tactics_row::SET_PIECE_TAKERS + (l as i32 + t as i32 * 2) as u32 * 4) as *mut i32;
     let v = *cell;
     if v > read_i32(G_STAFF_COUNT).wrapping_add(0x52d) {
         covered!("taker beyond the people");
@@ -34,7 +34,7 @@ pub(crate) unsafe extern "thiscall" fn stored_taker(this: usize, club: usize, ki
         covered!("taker empty");
         return 0;
     }
-    let person = Staff(read_usize(G_STAFF_TABLE).wrapping_add(v as usize * staff::SIZE));
+    let person = Staff(read_usize(G_STAFF_TABLE).wrapping_add(v as u32 * staff::SIZE));
     if (person.player().addr() as u32) == 0 {
         covered!("taker without record");
         *cell = -1;
@@ -65,26 +65,26 @@ pub(crate) unsafe extern "thiscall" fn stored_taker(this: usize, club: usize, ki
 /// space of the same club and person goes back to the table and is freed; without `usar`, frees all the spaces of the
 /// club and person. Null club: the error box (`tactics.cpp 981`) and 0; row -1: 0; otherwise 1.
 /// Original: `store_instructions` (0x896fe0, tactics.cpp (624 bytes, called by the engine step 0x6b98c0 and others), thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn store_instructions(this: usize, club: usize, person: u32, usar: u32, restore: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn store_instructions(this: u32, club: u32, person: u32, usar: u32, restore: u32) -> u32 {
     if club == 0 {
         show_error_at(TACTICS_CPP, 0x3d5);
         return 0;
     }
-    let row: unsafe extern "stdcall" fn(usize, u32) -> i32 = core::mem::transmute(FN_TACTICS_GET_CLUB_TACTICS_INDEX);
+    let row: unsafe extern "stdcall" fn(u32, u32) -> i32 = core::mem::transmute(FN_TACTICS_GET_CLUB_TACTICS_INDEX as usize);
     let k = row(club, person);
     if k == -1 {
         return 0;
     }
-    let instruction = |i: usize| read_usize(this + tactics_fields::ROWS).wrapping_add(k as usize * 0x91 + 2 + 4 * i) as *mut u32;
+    let instruction = |i: u32| read_usize(this + tactics_fields::ROWS).wrapping_add(k as u32 * 0x91 + 2 + 4 * i) as *mut u32;
     let ocupados = (this + tactics_fields::UNDO_COUNT) as *mut u8;
     // the space of the current human, if any
     let espaco = || {
-        let human = read_usize(G_SCREEN_RECORDS_MANAGER + read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize as usize * 0x300);
+        let human = read_usize(G_SCREEN_RECORDS_MANAGER + read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32 as u32 * 0x300);
         if human == 0 {
             return None;
         }
         let e = read_i32(G_STAFF_COUNT).wrapping_sub(read_i32(human)).wrapping_sub(1);
-        if (0..16).contains(&e) { Some(this + e as usize * 0x5c) } else { None }
+        if (0..16).contains(&e) { Some(this + e as u32 * 0x5c) } else { None }
     };
     if restore == 0 {
         if usar != 0 {
@@ -138,47 +138,47 @@ pub(crate) unsafe extern "thiscall" fn store_instructions(this: usize, club: usi
 /// copies the club's tactics row (0x91 bytes at `tactics_fields::ROWS`, row from `FN_TACTICS_GET_CLUB_TACTICS_INDEX`)
 /// to the destination. Null club: the error box (`tactics.cpp 1912`) and 0; row -1: 0. Compared side by side
 /// Original: `read_tactics_row` (0x8983f0, tactics.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn read_tactics_row(this: usize, club: usize, target: *mut u8, human: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn read_tactics_row(this: u32, club: u32, target: *mut u8, human: u32) -> u32 {
     if club == 0 {
         show_error_at(TACTICS_CPP, 0x778);
         return 0;
     }
-    let row: unsafe extern "stdcall" fn(usize, u32) -> i32 = core::mem::transmute(FN_TACTICS_GET_CLUB_TACTICS_INDEX);
+    let row: unsafe extern "stdcall" fn(u32, u32) -> i32 = core::mem::transmute(FN_TACTICS_GET_CLUB_TACTICS_INDEX as usize);
     let k = row(club, human);
     if k == -1 {
         return 0;
     }
     covered!("tactics line read");
-    core::ptr::copy(read_usize(this + tactics_fields::ROWS).wrapping_add(k as usize * 0x91) as *const u8, target, 0x91);
+    core::ptr::copy(read_usize(this + tactics_fields::ROWS).wrapping_add(k as u32 * 0x91) as *const u8, target, 0x91);
     1
 }
 
 /// the reverse, writes the 0x91 bytes into the row (row -1 or beyond the total `tactics_fields::ROW_COUNT`: 0). Called
 /// by `store_tactic` (`store_tactic`). Null club: the error box (`tactics.cpp 1949`) and 0. Compared side by side
 /// Original: `write_tactics_row` (0x8984d0, tactics.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn write_tactics_row(this: usize, club: usize, source: *const u8, human: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn write_tactics_row(this: u32, club: u32, source: *const u8, human: u32) -> u32 {
     if club == 0 {
         show_error_at(TACTICS_CPP, 0x79d);
         return 0;
     }
-    let row: unsafe extern "stdcall" fn(usize, u32) -> i32 = core::mem::transmute(FN_TACTICS_GET_CLUB_TACTICS_INDEX);
+    let row: unsafe extern "stdcall" fn(u32, u32) -> i32 = core::mem::transmute(FN_TACTICS_GET_CLUB_TACTICS_INDEX as usize);
     let k = row(club, human);
     if k == -1 || k >= read_i32(this + tactics_fields::ROW_COUNT) {
         return 0;
     }
     covered!("tactics line saved");
-    core::ptr::copy(source, read_usize(this + tactics_fields::ROWS).wrapping_add(k as usize * 0x91) as *mut u8, 0x91);
+    core::ptr::copy(source, read_usize(this + tactics_fields::ROWS).wrapping_add(k as u32 * 0x91) as *mut u8, 0x91);
     1
 }
 
 /// Memory regions of the tactics copy routines: the source/destination (0x91 bytes) and the club's tactics row, if any,
 /// plus the RNG global.
-pub(crate) unsafe fn tactics_row_regions(this: usize, club: usize, p: usize, human: u32) -> Vec<(usize, usize)> {
-    let row: unsafe extern "stdcall" fn(usize, u32) -> i32 = core::mem::transmute(FN_TACTICS_GET_CLUB_TACTICS_INDEX);
+pub(crate) unsafe fn tactics_row_regions(this: u32, club: u32, p: u32, human: u32) -> Vec<(u32, u32)> {
+    let row: unsafe extern "stdcall" fn(u32, u32) -> i32 = core::mem::transmute(FN_TACTICS_GET_CLUB_TACTICS_INDEX as usize);
     let k = row(club, human);
     let mut reg = vec![(G_MOUSE_LEFT_BUTTON_DOWN, 4), (p, 0x91)];
     if k != -1 && k < read_i32(this + tactics_fields::ROW_COUNT) {
-        reg.push((read_usize(this + tactics_fields::ROWS).wrapping_add(k as usize * 0x91), 0x91));
+        reg.push((read_usize(this + tactics_fields::ROWS).wrapping_add(k as u32 * 0x91), 0x91));
     }
     reg
 }
@@ -204,23 +204,23 @@ pub(crate) unsafe fn tactics_row_regions(this: usize, club: usize, p: usize, hum
 ///
 /// Afterwards: the home goal (random(4) with the score level), the injuries of the last side in turn (`injure`), the
 /// ratings (friendly −2: adjustment by the club's reputation) and the counters +0xf5e2/+0xf618.
-pub(crate) unsafe fn quick_simulation_with(m: usize, call: &mut dyn FnMut(usize, usize, [u32; 5]) -> u32) {
+pub(crate) unsafe fn quick_simulation_with(m: u32, call: &mut dyn FnMut(u32, u32, [u32; 5]) -> u32) {
     let more = |p: *mut u8| *p = (*p).wrapping_add(1);
     let mais16 = |p: *mut i16| *p = (*p).wrapping_add(1);
-    let word = |o: usize, side: usize| read_i16(m + o + 2 * side) as i32;
-    let jog = |side: usize, i: i8| Engine(m).player(side as i8, i as usize).addr();
+    let word = |o: u32, side: u32| read_i16(m + o + 2 * side) as i32;
+    let jog = |side: u32, i: i8| Engine(m).player(side as i8, i as u32).addr();
     let add = |p: MatchPlayer, d: i16| {
         let q = (p.addr() + match_player::MATCH_RATING) as *mut i16;
         *q = (*q).wrapping_add(d);
     };
     let pt = || read_usize(m + engine::MATCH);
-    let pb = |o: usize| (read_usize(m + engine::MATCH) + o) as *mut i8;
-    let goals = |side: usize| read_u8(m + engine::SCORE + side * 0x36) as i32;
-    let narrate = |call: &mut dyn FnMut(usize, usize, [u32; 5]) -> u32, code: u32, c: u8, side: usize| {
+    let pb = |o: u32| (read_usize(m + engine::MATCH) + o) as *mut i8;
+    let goals = |side: u32| read_u8(m + engine::SCORE + side * 0x36) as i32;
+    let narrate = |call: &mut dyn FnMut(u32, u32, [u32; 5]) -> u32, code: u32, c: u8, side: u32| {
         call(FN_MATCH_EVENTS_ADD_EVENT, read_usize(m + engine::COMMENTATOR), [code, m as u32, c as u32, side as u32, u32::MAX]);
     };
     // active goalkeepers (table 1) of the side concede the goal
-    let goleiros = |side: usize| {
+    let goleiros = |side: u32| {
         for i in 0..20 {
             let q = jog(side, i);
             if read_i8(q + match_player::POSITION) >= 0 && player_table(q) == 1 {
@@ -231,7 +231,7 @@ pub(crate) unsafe fn quick_simulation_with(m: usize, call: &mut dyn FnMut(usize,
     let mut end = false;
     let mut decides = false;
     let mut local_28 = 0u8;
-    let mut side = 0usize;
+    let mut side = 0u32;
     write_i16(m + engine::CLOCK, 0);
     write_i16(m + engine::PERIOD_END, 0x1ef);
     let penalties = 'periodo: loop {
@@ -249,8 +249,8 @@ pub(crate) unsafe fn quick_simulation_with(m: usize, call: &mut dyn FnMut(usize,
         let c7 = random(2) as u8;
         let mut round = 0u8;
         'rodadas: while read_u8(m + engine::GOLDEN_GOAL_SCORED) == 0 {
-            side = if c7 != 0 { round as usize } else { (round == 0) as usize };
-            let other = (side == 0) as usize;
+            side = if c7 != 0 { round as u32 } else { (round == 0) as u32 };
+            let other = (side == 0) as u32;
             let strong = || random(word(engine::TEAM_STRENGTH_2, side) + word(engine::TEAM_STRENGTH, side)) > random(word(engine::TEAM_STRENGTH, other) + word(engine::TEAM_STRENGTH_2, other));
             // the three attacks (the third by strength)
             for k in 0..3 {
@@ -336,7 +336,7 @@ pub(crate) unsafe fn quick_simulation_with(m: usize, call: &mut dyn FnMut(usize,
             if random(word(engine::TEAM_STRENGTH + 0x10, other)) > random(0x640) {
                 let mo = m + other * 0x36;
                 more((mo + engine::SIDE_FOUL_TALLY) as *mut u8);
-                let send_off = |c: u8, call: &mut dyn FnMut(usize, usize, [u32; 5]) -> u32| {
+                let send_off = |c: u8, call: &mut dyn FnMut(u32, u32, [u32; 5]) -> u32| {
                     let p = jog(other, c as i8);
                     more((p + match_player::RED_CARDS) as *mut u8);
                     more((mo + engine::RED_CARDS) as *mut u8);
@@ -401,7 +401,7 @@ pub(crate) unsafe fn quick_simulation_with(m: usize, call: &mut dyn FnMut(usize,
             } else {
                 read_f32(rdata::F32_0_75) as f64
             };
-            let (v, repartir_outro): (f64, unsafe extern "thiscall" fn(usize, i8, i16)) = if c20 {
+            let (v, repartir_outro): (f64, unsafe extern "thiscall" fn(u32, i8, i16)) = if c20 {
                 (word(engine::TEAM_STRENGTH + 0x18, other) as f64 * x * read_f64(rdata::F64_6_1), split_c)
             } else {
                 (word(engine::TEAM_STRENGTH, other) as f64 * x * read_f64(rdata::F64_4_8), split_b)
@@ -498,7 +498,7 @@ pub(crate) unsafe fn quick_simulation_with(m: usize, call: &mut dyn FnMut(usize,
         mais16((m + engine::CLOCK) as *mut i16);
         let t = read_i16(m + engine::CLOCK);
         let w38 = read_u16(pt() + fixture::TIE_RULES);
-        let same_in_aggregate = |a: usize, x: usize| *pb(a) as i32 + *pb(fixture::HOME_AGGREGATE) as i32 == *pb(fixture::AWAY_AGGREGATE) as i32 + *pb(x) as i32;
+        let same_in_aggregate = |a: u32, x: u32| *pb(a) as i32 + *pb(fixture::HOME_AGGREGATE) as i32 == *pb(fixture::AWAY_AGGREGATE) as i32 + *pb(x) as i32;
         if end {
             let (a, x) = if t <= 0x5a { (0x43, 0x44) } else { (0x47, 0x48) };
             *pb(a) = goals(0) as i8;
@@ -660,26 +660,26 @@ pub(crate) unsafe fn quick_simulation_with(m: usize, call: &mut dyn FnMut(usize,
 }
 
 /// Club's tactics row index (0x8982b0) and its start in the table at +0x601 (0x91 bytes per row), or None for row −1.
-pub(crate) unsafe fn tactics_row_of_club(this: usize, club: usize, human: u32) -> Option<usize> {
-    let row: unsafe extern "stdcall" fn(usize, u32) -> i32 = core::mem::transmute(FN_TACTICS_GET_CLUB_TACTICS_INDEX);
+pub(crate) unsafe fn tactics_row_of_club(this: u32, club: u32, human: u32) -> Option<u32> {
+    let row: unsafe extern "stdcall" fn(u32, u32) -> i32 = core::mem::transmute(FN_TACTICS_GET_CLUB_TACTICS_INDEX as usize);
     let l = row(club, human);
-    (l != -1).then(|| read_usize(this + tactics_fields::ROWS).wrapping_add((l as usize).wrapping_mul(0x91)))
+    (l != -1).then(|| read_usize(this + tactics_fields::ROWS).wrapping_add((l as u32).wrapping_mul(0x91)))
 }
 
 /// Returns the squad slot (0..19) of the club's tactics row whose person id matches the id stored at +0x52 of the row
 /// (the designated player, captain per the function map [inference]); none: -1 with `menos_um`, else 0; no row: 0. A
 /// null club: the error box (`tactics.cpp 1269`) and 0.
 /// Original: `marked_slot` (0x897590, tactics.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn marked_slot(this: usize, club: usize, human: u32, minus_one: u32) -> i8 {
+pub(crate) unsafe extern "thiscall" fn marked_slot(this: u32, club: u32, human: u32, minus_one: u32) -> i8 {
     if club == 0 {
         show_error_at(TACTICS_CPP, 0x4f5);
         return 0;
     }
     let Some(row) = tactics_row_of_club(this, club, human) else { return 0 };
     let persons = read_usize(G_STAFF_TABLE);
-    for slot in 0..20usize {
+    for slot in 0..20u32 {
         let i = read_i32(row + tactics_row::SELECTION + 4 * slot);
-        if i != -1 && *(persons.wrapping_add((i as usize).wrapping_mul(110)) as *const i32) == read_i32(row + tactics_row::CAPTAIN) {
+        if i != -1 && *(persons.wrapping_add((i as u32).wrapping_mul(110)) as *const i32) == read_i32(row + tactics_row::CAPTAIN) {
             return slot as i8;
         }
     }
@@ -690,13 +690,13 @@ pub(crate) unsafe extern "thiscall" fn marked_slot(this: usize, club: usize, hum
 /// Returns 1 if the slot was filled, 0 if empty (-1) or the row is missing; a null club or bad slot: the error box
 /// (`tactics.cpp 1351`, `1359`) and 0.
 /// Original: `mark_slot` (0x897760, tactics.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn mark_slot(this: usize, club: usize, slot: i8, human: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn mark_slot(this: u32, club: u32, slot: i8, human: u32) -> u32 {
     if club == 0 || !(0..20).contains(&slot) {
         show_error_at(TACTICS_CPP, if club == 0 { 0x547 } else { 0x54f });
         return 0;
     }
     let Some(row) = tactics_row_of_club(this, club, human) else { return 0 };
-    let i = read_i32(row + tactics_row::SELECTION + 4 * slot as usize);
+    let i = read_i32(row + tactics_row::SELECTION + 4 * slot as u32);
     if i == -1 {
         return 0;
     }
@@ -708,17 +708,17 @@ pub(crate) unsafe extern "thiscall" fn mark_slot(this: usize, club: usize, slot:
 /// (0 or 1); 0 when the index is negative or the club has no row. Null club or `qual` out of range: the error box
 /// (`tactics.cpp 1610`, `1618`) and 0.
 /// Original: `row_person` (0x897dc0, tactics.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn row_person(this: usize, club: usize, which: i8, human: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn row_person(this: u32, club: u32, which: i8, human: u32) -> u32 {
     if club == 0 || !(0..2).contains(&which) {
         show_error_at(TACTICS_CPP, if club == 0 { 0x64a } else { 0x652 });
         return 0;
     }
     let Some(row) = tactics_row_of_club(this, club, human) else { return 0 };
-    let i = read_i32(row + tactics_row::PLAYMAKER + 4 * which as usize);
+    let i = read_i32(row + tactics_row::PLAYMAKER + 4 * which as u32);
     if i < 0 {
         return 0;
     }
-    read_usize(G_STAFF_TABLE).wrapping_add(staff::SIZE * i as usize)
+    read_usize(G_STAFF_TABLE).wrapping_add(staff::SIZE * i as u32)
 }
 
 /// Returns the club's row in the tactics table: for a human-managed club with `humano` set, -1 for a second national
@@ -726,7 +726,7 @@ pub(crate) unsafe extern "thiscall" fn row_person(this: usize, club: usize, whic
 /// range: the error box, `tactics.cpp 1858` without a manager and `1877` out of range, and the club id); in other cases
 /// the club id.
 /// Original: `Tactics::get_club_tactics_index` (0x8982b0, tactics.cpp, stdcall, ret 8).
-pub(crate) unsafe extern "stdcall" fn tactics_row(club: usize, human: u32) -> i32 {
+pub(crate) unsafe extern "stdcall" fn tactics_row(club: u32, human: u32) -> i32 {
     let club = Club(club);
     if exe::human_manager_is_human_club(club, 1, (1) as u32, (0) as u32, 0) != 0 && human != 0 {
         if exe::club_is_national_team(club) != 0 {
@@ -753,26 +753,26 @@ pub(crate) unsafe extern "stdcall" fn tactics_row(club: usize, human: u32) -> i3
 /// the table at +0x601 (0x91 bytes per row, from +0x86); row -1: 0. Null club or position out of range: the error box
 /// (`tactics.cpp 1705`, `1713`) and 0.
 /// Original: `tactics_byte` (0x898040, tactics.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn tactics_byte(this: usize, club: usize, pos: i8, human: u32) -> u8 {
+pub(crate) unsafe extern "thiscall" fn tactics_byte(this: u32, club: u32, pos: i8, human: u32) -> u8 {
     if club == 0 || !(0..=10).contains(&pos) {
         show_error_at(TACTICS_CPP, if club == 0 { 0x6a9 } else { 0x6b1 });
         return 0;
     }
-    let row: unsafe extern "stdcall" fn(usize, u32) -> i32 = core::mem::transmute(FN_TACTICS_GET_CLUB_TACTICS_INDEX);
+    let row: unsafe extern "stdcall" fn(u32, u32) -> i32 = core::mem::transmute(FN_TACTICS_GET_CLUB_TACTICS_INDEX as usize);
     let l = row(club, human);
     if l == -1 {
         return 0;
     }
     let table = read_usize(this + tactics_fields::ROWS);
-    read_u8(table.wrapping_add((l as usize).wrapping_mul(0x91)) + tactics_row::SHOOTOUT_ORDER + pos as usize)
+    read_u8(table.wrapping_add((l as u32).wrapping_mul(0x91)) + tactics_row::SHOOTOUT_ORDER + pos as u32)
 }
 
 /// Row of the tactic statistics table ([this], 0x28 bytes per tactic) used by the club: word +0 of the club's 0x91-byte
 /// tactics row.
-pub(crate) unsafe fn tactic_stats_row(this: usize, club: Club) -> usize {
+pub(crate) unsafe fn tactic_stats_row(this: u32, club: Club) -> u32 {
     let id = read_usize(club.addr());
     let k = read_i16(read_usize(this + tactics_fields::ROWS).wrapping_add(id.wrapping_mul(0x91))) as i32;
-    read_usize(this).wrapping_add((k as isize * 0x28) as usize)
+    read_usize(this).wrapping_add((k as i32 * 0x28) as u32)
 }
 
 /// Returns x as f64, or 1.0 when x < 1.
@@ -796,7 +796,7 @@ pub(crate) fn at_least_one(x: i16) -> f64 {
 /// `tactic_stats::DEFENSIVE_SCORE` = r·r·h (the order of the x87 operations). The computer's formation choice
 /// (`exe::match_man_choose_computer_tactic`) reads +2 and the three ratios. Returns 1.
 /// Original: `Tactics::record_tactic_result` (0x896290, tactics.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn record_tactic_result(this: usize, game: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn record_tactic_result(this: u32, game: u32) -> u32 {
     let game = Fixture(game);
     if game.is_null() {
         show_error_at(0xa8b908, 0x1f9);
@@ -809,7 +809,7 @@ pub(crate) unsafe extern "thiscall" fn record_tactic_result(this: usize, game: u
         }
     }
     let mut reg = [0u8; 0x20];
-    let pr = reg.as_mut_ptr() as usize;
+    let pr = reg.as_mut_ptr() as u32;
     exe::date_date_54a110(pr);
     for k in 0..2 {
         let c = read_usize(game.addr() + fixture::HOME_CLUB + 4 * k);
@@ -854,7 +854,7 @@ pub(crate) unsafe extern "thiscall" fn record_tactic_result(this: usize, game: u
 /// club's row (`exe::tactics_get_club_tactics_index`, thiscall(this, club, team), ret 8; −1: 0); returns dword
 /// `tactics_row::CAPTAIN` of the row's 0x91-byte record in the tactics table (`tactics_fields::ROWS`).
 /// Original: `Tactics::get_captain` (0x8976a0, tactics.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn get_captain(this: usize, club: usize, team: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn get_captain(this: u32, club: u32, team: u32) -> u32 {
     if club == 0 {
         show_error_at(0xa8b908, 0x527);
         return 0;
@@ -863,7 +863,7 @@ pub(crate) unsafe extern "thiscall" fn get_captain(this: usize, club: usize, tea
     if k == -1 {
         return 0;
     }
-    read_usize(read_usize(this + tactics_fields::ROWS).wrapping_add((k as isize * 0x91) as usize) + tactics_row::CAPTAIN) as u32
+    read_usize(read_usize(this + tactics_fields::ROWS).wrapping_add((k as i32 * 0x91) as u32) + tactics_row::CAPTAIN) as u32
 }
 
 /// Writes the captain (`tactics_row::CAPTAIN`) in the club and team row of the tactics table and returns 1; no row, 0.
@@ -872,7 +872,7 @@ pub(crate) unsafe extern "thiscall" fn get_captain(this: usize, club: usize, tea
 /// (`exe::tactics_get_club_tactics_index`; −1: 0); writes the pointed dword into `tactics_row::CAPTAIN` of the row's
 /// record (`tactics_fields::ROWS`) and returns 1.
 /// Original: `Tactics::set_captain` (0x897880, tactics.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn set_captain(this: usize, club: usize, person: usize, team: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn set_captain(this: u32, club: u32, person: u32, team: u32) -> u32 {
     if club == 0 {
         show_error_at(0xa8b908, 0x579);
         return 0;
@@ -885,28 +885,28 @@ pub(crate) unsafe extern "thiscall" fn set_captain(this: usize, club: usize, per
     if k == -1 {
         return 0;
     }
-    let p = read_usize(this + tactics_fields::ROWS).wrapping_add((k as isize * 0x91) as usize) + tactics_row::CAPTAIN;
+    let p = read_usize(this + tactics_fields::ROWS).wrapping_add((k as i32 * 0x91) as u32) + tactics_row::CAPTAIN;
     write_u32(p, read_u32(person));
     1
 }
 
 /// Club's row in the tactics table (FN_TACTICS_GET_CLUB_TACTICS_INDEX, stdcall(club, human)); −1 without one.
-pub(crate) unsafe fn club_tactics_index(club: usize, human: u32) -> i32 {
-    let f: unsafe extern "stdcall" fn(usize, u32) -> i32 = core::mem::transmute(FN_TACTICS_GET_CLUB_TACTICS_INDEX);
+pub(crate) unsafe fn club_tactics_index(club: u32, human: u32) -> i32 {
+    let f: unsafe extern "stdcall" fn(u32, u32) -> i32 = core::mem::transmute(FN_TACTICS_GET_CLUB_TACTICS_INDEX as usize);
     f(club, human)
 }
 
 /// Start of tactics row l (0x91 bytes each, from [this+0x601]).
-pub(crate) unsafe fn tactics_row_start(this: usize, l: i32) -> usize {
-    read_usize(this + tactics_fields::ROWS).wrapping_add(l.wrapping_mul(0x91) as usize)
+pub(crate) unsafe fn tactics_row_start(this: u32, l: i32) -> u32 {
+    read_usize(this + tactics_fields::ROWS).wrapping_add(l.wrapping_mul(0x91) as u32)
 }
 
 /// Clears the undo copies (16 × 0x5c bytes at this+0x30) of the club and team and decrements the count at +0x5f0.
-pub(crate) unsafe fn drop_undo_copies(this: usize, club: usize, team: u32) {
+pub(crate) unsafe fn drop_undo_copies(this: u32, club: u32, team: u32) {
     if read_u8(this + tactics_fields::UNDO_COUNT) == 0 {
         return;
     }
-    for k in 0..0x10usize {
+    for k in 0..0x10u32 {
         let e = this + tactics_fields::UNDO_SLOTS + k * 0x5c;
         if read_usize(e + undo_slot::IN_USE) != 0 && read_usize(e) == club && read_usize(e + undo_slot::TEAM) as u32 == team {
             write_u32(e + undo_slot::IN_USE, 0);
@@ -916,7 +916,7 @@ pub(crate) unsafe fn drop_undo_copies(this: usize, club: usize, team: u32) {
 }
 
 /// Memory regions of the club's lineup routines: its tactics row (if any) and the undo copies with their count.
-pub(crate) unsafe fn lineup_regions(this: usize, club: usize, team: u32) -> Vec<(usize, usize)> {
+pub(crate) unsafe fn lineup_regions(this: u32, club: u32, team: u32) -> Vec<(u32, u32)> {
     let mut reg = vec![(this + tactics_fields::UNDO_SLOTS, 0x5c1)];
     let l = club_tactics_index(club, team);
     if l != -1 {
@@ -937,7 +937,7 @@ pub(crate) unsafe fn lineup_regions(this: usize, club: usize, team: u32) -> Vec<
 /// dropped (`drop_undo_copies`). Returns 1 if it removed the person from a slot or set piece. Null club or person: the
 /// error box (`tactics.cpp 845`, `853`) and 0.
 /// Original: `Tactics::remove_player_from_selection` (0x896c60, tactics.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn remove_player_from_selection(this: usize, club: usize, person: usize, team: u32, papeis: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn remove_player_from_selection(this: u32, club: u32, person: u32, team: u32, papeis: u32) -> u32 {
     if club == 0 || person == 0 {
         show_error_at(TACTICS_CPP, if club == 0 { 0x34d } else { 0x355 });
         return 0;
@@ -947,7 +947,7 @@ pub(crate) unsafe extern "thiscall" fn remove_player_from_selection(this: usize,
         return 0;
     }
     let mut found = 0;
-    for k in 0..20usize { // cpx9: the line-up slots
+    for k in 0..20u32 { // cpx9: the line-up slots
         let slot = tactics_row_start(this, l) + 2 + 4 * k;
         if read_i32(slot) == read_i32(person) {
             covered!(if k < 11 { "cpx_9 tirou titular" } else { "cpx_9 tirou reserva" });
@@ -984,7 +984,7 @@ pub(crate) unsafe extern "thiscall" fn remove_player_from_selection(this: usize,
 /// returns 1. No row (`club_tactics_index`): 0. Null club or slot out of range: the error box (`tactics.cpp 1215` the
 /// club, `1223` slot `a`, `1231` slot `b`) and 0.
 /// Original: `Tactics::swap_selection_slots` (0x8973e0, tactics.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn swap_selection_slots(this: usize, club: usize, a: u32, b: u32, team: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn swap_selection_slots(this: u32, club: u32, a: u32, b: u32, team: u32) -> u32 {
     let (va, vb) = (a as u8 as i8, b as u8 as i8);
     if club == 0 || !(0..=0x13).contains(&va) || !(0..=0x13).contains(&vb) {
         show_error_at(TACTICS_CPP, if club == 0 { 0x4bf } else if !(0..=0x13).contains(&va) { 0x4c7 } else { 0x4cf });
@@ -995,7 +995,7 @@ pub(crate) unsafe extern "thiscall" fn swap_selection_slots(this: usize, club: u
         return 0;
     }
     let start = tactics_row_start(this, l);
-    exe::utils_swap_bytes((start + tactics_row::SELECTION + 4 * va as usize) as *mut i32, (start + tactics_row::SELECTION + 4 * vb as usize) as *mut i32, 4);
+    exe::utils_swap_bytes((start + tactics_row::SELECTION + 4 * va as u32) as *mut i32, (start + tactics_row::SELECTION + 4 * vb as u32) as *mut i32, 4);
     drop_undo_copies(this, club, team);
     1
 }
@@ -1006,11 +1006,11 @@ pub(crate) unsafe extern "thiscall" fn swap_selection_slots(this: usize, club: u
 /// (index `G_STAFF_COUNT` − id − 1, from 0 to 15, in `tactics_fields::UNDO_SLOTS`) exists (`undo_slot::IN_USE`) and is
 /// of this club (+0) and team (`undo_slot::TEAM`): 1; otherwise 0.
 /// Original: `Tactics::has_selection_undo` (0x897250, tactics.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn has_selection_undo(this: usize, club: usize, team: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn has_selection_undo(this: u32, club: u32, team: u32) -> u32 {
     if read_u8(this + tactics_fields::UNDO_COUNT) == 0 {
         return 0;
     }
-    let t = read_usize((read_i16(0xb77c7a) as i32).wrapping_mul(0x300).wrapping_add(0xb74c26) as usize);
+    let t = read_usize((read_i16(0xb77c7a) as i32).wrapping_mul(0x300).wrapping_add(0xb74c26) as u32);
     if t == 0 {
         return 0;
     }
@@ -1018,19 +1018,19 @@ pub(crate) unsafe extern "thiscall" fn has_selection_undo(this: usize, club: usi
     if !(0..0x10).contains(&k) {
         return 0;
     }
-    let e = this + tactics_fields::UNDO_SLOTS + k as usize * 0x5c;
+    let e = this + tactics_fields::UNDO_SLOTS + k as u32 * 0x5c;
     (read_usize(e + undo_slot::IN_USE) != 0 && read_usize(e) == club && read_usize(e + undo_slot::TEAM) as u32 == team) as u32
 }
 
 /// Club's row in the tactics table (FN_TACTICS_GET_CLUB_TACTICS_INDEX); −1 without one (duplicate of club_tactics_index).
-pub(crate) unsafe fn club_tactics_row(club: usize, team: u32) -> i32 {
-    let row: unsafe extern "stdcall" fn(usize, u32) -> i32 = core::mem::transmute(FN_TACTICS_GET_CLUB_TACTICS_INDEX);
+pub(crate) unsafe fn club_tactics_row(club: u32, team: u32) -> i32 {
+    let row: unsafe extern "stdcall" fn(u32, u32) -> i32 = core::mem::transmute(FN_TACTICS_GET_CLUB_TACTICS_INDEX as usize);
     row(club, team)
 }
 
 /// Address of dword cell c of tactics row k: [this + 0x601] + 0x91 × k + c.
-pub(crate) unsafe fn tactics_cell(this: usize, k: i32, c: usize) -> usize {
-    (read_u32(this + tactics_fields::ROWS) as usize).wrapping_add((k as isize * 0x91) as usize).wrapping_add(c)
+pub(crate) unsafe fn tactics_cell(this: u32, k: i32, c: u32) -> u32 {
+    (read_u32(this + tactics_fields::ROWS) as u32).wrapping_add((k as i32 * 0x91) as u32).wrapping_add(c)
 }
 
 /// The club's selection slot in the tactics table becomes empty (−1) and the stored slots of the same club and team are
@@ -1041,7 +1041,7 @@ pub(crate) unsafe fn tactics_cell(this: usize, k: i32, c: usize) -> usize {
 /// (`undo_slot::IN_USE` = 0, `tactics_fields::UNDO_COUNT` − 1). Returns 1; no row, 0. Null club or slot out of range:
 /// the error box (`tactics.cpp 936`, `944`) and 0.
 /// Original: `Tactics::clear_selection_slot` (0x896e90, tactics.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn clear_selection_slot(this: usize, club: usize, slot: u32, team: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn clear_selection_slot(this: u32, club: u32, slot: u32, team: u32) -> u32 {
     let v = slot as u8 as i8;
     if club == 0 || !(0..=0x13).contains(&v) {
         show_error_at(TACTICS_CPP, if club == 0 { 0x3a8 } else { 0x3b0 });
@@ -1052,11 +1052,11 @@ pub(crate) unsafe extern "thiscall" fn clear_selection_slot(this: usize, club: u
         return 0;
     }
     covered!("cpq_13 clear slot");
-    write_i32(tactics_cell(this, k, 2 + 4 * v as usize), -1); // the place
+    write_i32(tactics_cell(this, k, 2 + 4 * v as u32), -1); // the place
     if read_u8(this + tactics_fields::UNDO_COUNT) != 0 {
         for e in 0..16 {
             let a = this + tactics_fields::UNDO_SLOTS + 0x5c * e;
-            if read_u32(a + undo_slot::IN_USE) != 0 && read_u32(a) as usize == club && read_u32(a + undo_slot::TEAM) == team {
+            if read_u32(a + undo_slot::IN_USE) != 0 && read_u32(a) as u32 == club && read_u32(a + undo_slot::TEAM) == team {
                 write_u32(a + undo_slot::IN_USE, 0);
                 write_u8(this + tactics_fields::UNDO_COUNT, read_u8(this + tactics_fields::UNDO_COUNT).wrapping_sub(1));
             }
@@ -1072,7 +1072,7 @@ pub(crate) unsafe extern "thiscall" fn clear_selection_slot(this: usize, club: u
 /// the next one with a taker (> −1) moves up to it and becomes −1. Returns 1; no row, 0. Null club, role or choice out
 /// of range: the error box (`tactics.cpp 1541`, `1549`, `1557`) and 0.
 /// Original: `Tactics::set_set_piece_taker` (0x897bb0, tactics.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn set_set_piece_taker(this: usize, club: usize, role: u32, choice: u32, person: usize, team: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn set_set_piece_taker(this: u32, club: u32, role: u32, choice: u32, person: u32, team: u32) -> u32 {
     let (p, e) = (role as u8 as i8, choice as u8 as i8);
     if club == 0 || !(0..=4).contains(&p) || !(0..=1).contains(&e) {
         show_error_at(TACTICS_CPP, if club == 0 { 0x605 } else if !(0..=4).contains(&p) { 0x60d } else { 0x615 });
@@ -1082,7 +1082,7 @@ pub(crate) unsafe extern "thiscall" fn set_set_piece_taker(this: usize, club: us
     if k == -1 {
         return 0;
     }
-    let cell = |j: i8| tactics_cell(this, k, 0x5e + 4 * (j as i32 + 2 * p as i32) as usize) as *mut i32;
+    let cell = |j: i8| tactics_cell(this, k, 0x5e + 4 * (j as i32 + 2 * p as i32) as u32) as *mut i32;
     if person != 0 {
         core::ptr::write_unaligned(cell(e), read_u32(person) as i32);
         return 1;
@@ -1107,7 +1107,7 @@ pub(crate) unsafe extern "thiscall" fn set_set_piece_taker(this: usize, club: us
 
 /// the formation record (0x18e3 bytes) in the two tables. Index out of range: the error box (`tactics.cpp 613`) and 0.
 /// Original: `formation_record` (0x896570, tactics.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn formation_record(t: usize, f: i16, human: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn formation_record(t: u32, f: i16, human: u32) -> u32 {
     let primeiras = read_i32(t + tactics_fields::PRESET_TACTIC_COUNT);
     let limit = if human != 0 { primeiras } else { read_i32(t + tactics_fields::CUSTOM_TACTIC_COUNT).wrapping_add(primeiras) };
     let f = f as i32;
@@ -1116,13 +1116,13 @@ pub(crate) unsafe extern "thiscall" fn formation_record(t: usize, f: i16, human:
         return 0;
     }
     if f < primeiras {
-        read_usize(t + tactics_fields::PRESET_TACTICS).wrapping_add(f as usize * formation_fields::SIZE)
+        read_usize(t + tactics_fields::PRESET_TACTICS).wrapping_add(f as u32 * formation_fields::SIZE)
     } else {
-        read_usize(t + tactics_fields::CUSTOM_TACTICS).wrapping_add((f - primeiras) as usize * formation_fields::SIZE)
+        read_usize(t + tactics_fields::CUSTOM_TACTICS).wrapping_add((f - primeiras) as u32 * formation_fields::SIZE)
     }
 }
 
-compare_value!(compare_formation_record, formation_record, IDX_FORMATION_RECORD, (f: i16, humano: u32) -> usize);
+compare_value!(compare_formation_record, formation_record, IDX_FORMATION_RECORD as u32, (f: i16, humano: u32) -> u32);
 
 /// Sets the two extra slots (`tactics_row::PLAYMAKER`, `tactics_row::SECOND_PLAYMAKER`) of the club's row. Ret 0x10:
 /// the two extra slots (`tactics_row::PLAYMAKER` and `tactics_row::SECOND_PLAYMAKER`) of the row of `club` in the
@@ -1130,18 +1130,18 @@ compare_value!(compare_formation_record, formation_record, IDX_FORMATION_RECORD,
 /// `which` 0/1; without it, the slot becomes −1 and, for slot 0, slot 1 moves down to 0 and becomes −1. Returns 1. Null
 /// `club` or `which` out of range: the error box (`tactics.cpp 1653`, `1661`) and 0.
 /// Original: `extra_tactic_slot` (0x897ee0, tactics.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn extra_tactic_slot(t: usize, club: usize, which: i8, person: *const u32, human: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn extra_tactic_slot(t: u32, club: u32, which: i8, person: *const u32, human: u32) -> u32 {
     if club == 0 || !(0..=1).contains(&which) {
         show_error_at(TACTICS_CPP, if club == 0 { 0x675 } else { 0x67d });
         return 0;
     }
-    let tactics_row: unsafe extern "stdcall" fn(usize, u32) -> i32 = core::mem::transmute(FN_TACTICS_GET_CLUB_TACTICS_INDEX);
+    let tactics_row: unsafe extern "stdcall" fn(u32, u32) -> i32 = core::mem::transmute(FN_TACTICS_GET_CLUB_TACTICS_INDEX as usize);
     let l = tactics_row(club, human);
     if l == -1 {
         return 0;
     }
     let row = table_row(t, l);
-    let home = (row + tactics_row::PLAYMAKER + 4 * which as usize) as *mut u32;
+    let home = (row + tactics_row::PLAYMAKER + 4 * which as u32) as *mut u32;
     if !person.is_null() {
         covered!("extra slot saved");
         core::ptr::write_unaligned(home, *person);
@@ -1169,7 +1169,7 @@ pub(crate) unsafe extern "thiscall" fn extra_tactic_slot(t: usize, club: usize, 
 /// preset block (`tactics_fields::PRESET_TACTICS`), otherwise its own (`tactics_fields::CUSTOM_TACTICS`, index −
 /// count); blocks of `formation_fields::SIZE` (0x18e3) bytes. Null club: the error box (`tactics.cpp 639`) and 0.
 /// Original: `Tactics::get_club_tactic` (0x896660, tactics.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn get_club_tactic(this: usize, club: usize, team: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn get_club_tactic(this: u32, club: u32, team: u32) -> u32 {
     let club = Club(club);
     if club.is_null() {
         show_error_at(TACTICS_CPP, 0x27f);
@@ -1184,14 +1184,14 @@ pub(crate) unsafe extern "thiscall" fn get_club_tactic(this: usize, club: usize,
         }
     }
     let id = read_i32(club.addr());
-    let index = read_i16(read_usize(this + tactics_fields::ROWS).wrapping_add(id.wrapping_mul(0x91) as usize)) as i32;
+    let index = read_i16(read_usize(this + tactics_fields::ROWS).wrapping_add(id.wrapping_mul(0x91) as u32)) as i32;
     let prontas = read_i32(this + tactics_fields::PRESET_TACTIC_COUNT);
     if index < prontas { // cpx8: preset or own tactic
         covered!("cpx_8 preset tactic");
-        read_usize(this + tactics_fields::PRESET_TACTICS).wrapping_add(index.wrapping_mul(formation_fields::SIZE as i32) as usize) // cpx8: o bloco pronto
+        read_usize(this + tactics_fields::PRESET_TACTICS).wrapping_add(index.wrapping_mul(formation_fields::SIZE as i32) as u32) // cpx8: o bloco pronto
     } else {
         covered!("cpx_8 own tactic");
-        read_usize(this + tactics_fields::CUSTOM_TACTICS).wrapping_add(index.wrapping_sub(prontas).wrapping_mul(formation_fields::SIZE as i32) as usize) // cpx8: the own block
+        read_usize(this + tactics_fields::CUSTOM_TACTICS).wrapping_add(index.wrapping_sub(prontas).wrapping_mul(formation_fields::SIZE as i32) as u32) // cpx8: the own block
     }
 }
 
@@ -1200,18 +1200,18 @@ pub(crate) unsafe extern "thiscall" fn get_club_tactic(this: usize, club: usize,
 /// and the 20 slots (dwords at `tactics_fields::ROWS` + row × 0x91 + 2) compared with the id; not there: 0xff. Null
 /// club or person: the error box (`tactics.cpp 1162`, `1170`) and 0.
 /// Original: `Tactics::find_selection_slot` (0x8972c0, tactics.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn find_selection_slot(tactic: usize, club: usize, person: *const i32, team: u32) -> u8 {
+pub(crate) unsafe extern "thiscall" fn find_selection_slot(tactic: u32, club: u32, person: *const i32, team: u32) -> u8 {
     if club == 0 || person.is_null() {
         show_error_at(TACTICS_CPP, if club == 0 { 0x48a } else { 0x492 });
         return 0;
     }
-    let row: unsafe extern "stdcall" fn(usize, u32) -> i32 = core::mem::transmute(FN_TACTICS_GET_CLUB_TACTICS_INDEX);
+    let row: unsafe extern "stdcall" fn(u32, u32) -> i32 = core::mem::transmute(FN_TACTICS_GET_CLUB_TACTICS_INDEX as usize);
     let k = row(club, team);
     if k == -1 {
         return 0;
     }
     let id = *person;
-    let slots = read_usize(tactic + tactics_fields::ROWS).wrapping_add((k as usize).wrapping_mul(0x91) + 2);
+    let slots = read_usize(tactic + tactics_fields::ROWS).wrapping_add((k as u32).wrapping_mul(0x91) + 2);
     match (0..20).find(|&i| read_i32(slots + 4 * i) == id) {
         Some(i) => i as u8,
         None => 0xff,
@@ -1225,23 +1225,23 @@ pub(crate) unsafe extern "thiscall" fn find_selection_slot(tactic: usize, club: 
 /// ones of that club and `human`, decrementing counter `tactics_fields::UNDO_COUNT`. Returns 1. Null `club` or
 /// `person`, slot out of range: the error box (`tactics.cpp 789` the club, `797` the slot, `805` the person) and 0.
 /// Original: `set_tactic_slot` (0x896a90, tactics.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn set_tactic_slot(t: usize, club: usize, slot: i8, person: *const u32, human: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn set_tactic_slot(t: u32, club: u32, slot: i8, person: *const u32, human: u32) -> u32 {
     if club == 0 || !(0..=19).contains(&slot) || person.is_null() {
         show_error_at(TACTICS_CPP, if club == 0 { 0x315 } else if !(0..=19).contains(&slot) { 0x31d } else { 0x325 });
         return 0;
     }
-    let tactics_row: unsafe extern "stdcall" fn(usize, u32) -> i32 = core::mem::transmute(FN_TACTICS_GET_CLUB_TACTICS_INDEX);
+    let tactics_row: unsafe extern "stdcall" fn(u32, u32) -> i32 = core::mem::transmute(FN_TACTICS_GET_CLUB_TACTICS_INDEX as usize);
     let l = tactics_row(club, human);
     if l == -1 {
         return 0;
     }
-    write_u32(table_row(t, l) + 2 + 4 * slot as usize, *person);
+    write_u32(table_row(t, l) + 2 + 4 * slot as u32, *person);
     let pendentes = (t + tactics_fields::UNDO_COUNT) as *mut u8;
     if *pendentes != 0 {
         for k in 0..16 {
             let e = t + tactics_fields::UNDO_SLOTS + 0x5c * k;
             let active = (e + undo_slot::IN_USE) as *mut u32;
-            if *active != 0 && *(e as *const usize) == club && *((e + undo_slot::TEAM) as *const u32) == human {
+            if *active != 0 && *(e as *const u32) == club && *((e + undo_slot::TEAM) as *const u32) == human {
                 *active = 0;
                 *pendentes = (*pendentes).wrapping_sub(1);
             }
@@ -1257,24 +1257,24 @@ pub(crate) unsafe extern "thiscall" fn set_tactic_slot(t: usize, club: usize, sl
 /// read as `.three_letter_name()`): the slot becomes −1 and returns 0. Null `club` or slot out of range: the error box
 /// (`tactics.cpp 721`, `729`) and 0.
 /// Original: `tactic_slot_person` (0x8968f0, tactics.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn tactic_slot_person(t: usize, club: usize, slot: i8, human: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn tactic_slot_person(t: u32, club: u32, slot: i8, human: u32) -> u32 {
     let club = Club(club);
     if club.is_null() || !(0..=19).contains(&slot) {
         show_error_at(TACTICS_CPP, if club.is_null() { 0x2d1 } else { 0x2d9 });
         return 0;
     }
-    let tactics_row: unsafe extern "stdcall" fn(usize, u32) -> i32 = core::mem::transmute(FN_TACTICS_GET_CLUB_TACTICS_INDEX);
+    let tactics_row: unsafe extern "stdcall" fn(u32, u32) -> i32 = core::mem::transmute(FN_TACTICS_GET_CLUB_TACTICS_INDEX as usize);
     let l = tactics_row(club.addr(), human);
     if l == -1 {
         return 0;
     }
-    let home = (table_row(t, l) + 2 + 4 * slot as usize) as *mut i32;
+    let home = (table_row(t, l) + 2 + 4 * slot as u32) as *mut i32;
     let id = core::ptr::read_unaligned(home);
     if id <= -1 {
         return 0;
     }
     let persons = read_usize(G_STAFF_TABLE);
-    let p = Staff(persons.wrapping_add((id as usize).wrapping_mul(staff::SIZE)));
+    let p = Staff(persons.wrapping_add((id as u32).wrapping_mul(staff::SIZE)));
     if p.player().is_null() {
         core::ptr::write_unaligned(home, -1);
         return 0;
@@ -1292,7 +1292,7 @@ pub(crate) unsafe extern "thiscall" fn tactic_slot_person(t: usize, club: usize,
 /// stores the formation in the club row. Null club or formation out of range: the error box (`tactics.cpp 677`, `685`)
 /// and 0.
 /// Original: `set_tactic_formation` (0x8967d0, tactics.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn set_tactic_formation(t: usize, club: usize, formation: i16, human: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn set_tactic_formation(t: u32, club: u32, formation: i16, human: u32) -> u32 {
     let limit = read_i32(t + tactics_fields::PRESET_TACTIC_COUNT)
         .wrapping_add(read_i32(t + tactics_fields::CUSTOM_TACTIC_COUNT))
         .wrapping_sub(1);
@@ -1300,7 +1300,7 @@ pub(crate) unsafe extern "thiscall" fn set_tactic_formation(t: usize, club: usiz
         show_error_at(TACTICS_CPP, if club == 0 { 0x2a5 } else { 0x2ad });
         return 0;
     }
-    let tactics_row: unsafe extern "stdcall" fn(usize, u32) -> i32 = core::mem::transmute(FN_TACTICS_GET_CLUB_TACTICS_INDEX);
+    let tactics_row: unsafe extern "stdcall" fn(u32, u32) -> i32 = core::mem::transmute(FN_TACTICS_GET_CLUB_TACTICS_INDEX as usize);
     let l = tactics_row(club, human);
     if l == -1 {
         return 0;
@@ -1329,7 +1329,7 @@ pub(crate) unsafe extern "thiscall" fn set_tactic_formation(t: usize, club: usiz
 /// return), each zeroed with its index in the first word; and the 9 constants `TACTICS_CONSTANTS` at +0xc..+0x2c.
 /// Returns this.
 /// Original: `Tactics::Tactics` (0x893dc0, tactics.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn construct_tactics(this: usize, saved: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_tactics(this: u32, saved: u32) -> u32 {
     tactics_check_cd();
     for k in 0..0x10 {
         write_u32(this + tactics_fields::UNDO_SLOTS + 8 + 0x5c * k, 0);
@@ -1345,7 +1345,7 @@ pub(crate) unsafe extern "thiscall" fn construct_tactics(this: usize, saved: usi
     let mut loaded: i32 = 0;
     for &(file, line) in CUSTOM_TACTIC_FILES.iter() {
         if loaded < read_i32(this + tactics_fields::CUSTOM_TACTIC_COUNT) {
-            let slot = read_usize(this + tactics_fields::CUSTOM_TACTICS) + loaded as usize * formation_fields::SIZE;
+            let slot = read_usize(this + tactics_fields::CUSTOM_TACTICS) + loaded as u32 * formation_fields::SIZE;
             if load_tactic_file(slot, file) != 0 {
                 loaded += 1; // gra23: a loaded AI formation
             }
@@ -1361,7 +1361,7 @@ pub(crate) unsafe extern "thiscall" fn construct_tactics(this: usize, saved: usi
     let mut loaded: i32 = 0;
     for &(file, name, line) in PRESET_TACTIC_FILES.iter() {
         if loaded < read_i32(this + tactics_fields::PRESET_TACTIC_COUNT) {
-            let slot = read_usize(this + tactics_fields::PRESET_TACTICS) + loaded as usize * formation_fields::SIZE;
+            let slot = read_usize(this + tactics_fields::PRESET_TACTICS) + loaded as u32 * formation_fields::SIZE;
             if load_tactic_file(slot, file) != 0 {
                 let mut b = 0;
                 loop {
@@ -1389,7 +1389,7 @@ pub(crate) unsafe extern "thiscall" fn construct_tactics(this: usize, saved: usi
         show_error_at(0xa8b908, 0xc3);
         return this;
     }
-    for k in 0..rows.max(0) as usize {
+    for k in 0..rows.max(0) as u32 {
         let row = r + k * 0x91;
         write_u16(row, 0);
         for b in 2..0x91 {
@@ -1404,14 +1404,14 @@ pub(crate) unsafe extern "thiscall" fn construct_tactics(this: usize, saved: usi
         show_error_at(0xa8b908, 0xe2);
         return this;
     }
-    for k in 0..n.max(0) as usize {
+    for k in 0..n.max(0) as u32 {
         for b in (0..0x28).step_by(4) {
             write_u32(s + k * 0x28 + b, 0);
         }
         write_u16(s + k * 0x28, k as u16);
     }
     for (k, &c) in TACTICS_CONSTANTS.iter().enumerate() {
-        write_u32(this + 0xc + 4 * k, c);
+        write_u32(this + 0xc + ((4 * k) as u32), c);
     }
     this
 }
@@ -1420,15 +1420,15 @@ pub(crate) unsafe extern "thiscall" fn construct_tactics(this: usize, saved: usi
 /// the original builds the real store and the copy builds a second one in a scratch object; the counts, the loaded
 /// formations (`tactic_block_bytes`), the rows, the statistics, the undo slots and the constants must be equal; the
 /// copy's arrays are then freed (the formations with their destructor, as `delete[]`).
-pub(crate) unsafe extern "thiscall" fn compare_construct_tactics(this: usize, saved: usize) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_CONSTRUCT_TACTICS)(this, saved);
+pub(crate) unsafe extern "thiscall" fn compare_construct_tactics(this: u32, saved: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_CONSTRUCT_TACTICS as u32)(this, saved);
     if saved != 0 {
         return r;
     }
     let scratch = vec![0u8; 0x609];
-    let c = scratch.as_ptr() as usize;
+    let c = scratch.as_ptr() as u32;
     let rc = construct_tactics(c, 0);
-    let summary = |t: usize| -> Vec<u8> {
+    let summary = |t: u32| -> Vec<u8> {
         let mut v = Vec::new();
         let custom = read_i32(t + tactics_fields::CUSTOM_TACTIC_COUNT);
         let preset = read_i32(t + tactics_fields::PRESET_TACTIC_COUNT);
@@ -1444,18 +1444,18 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_tactics(this: usize, sa
         v.push(read_u8(t + tactics_fields::UNDO_COUNT));
         for (arr, n) in [(read_usize(t + tactics_fields::CUSTOM_TACTICS), custom), (read_usize(t + tactics_fields::PRESET_TACTICS), preset)] {
             if arr != 0 {
-                for k in 0..n.max(0) as usize {
+                for k in 0..n.max(0) as u32 {
                     v.extend(tactic_block_bytes(arr + k * formation_fields::SIZE));
                 }
             }
         }
         let rw = read_usize(t + tactics_fields::ROWS);
         if rw != 0 {
-            v.extend((0..rows.max(0) as usize * 0x91).map(|b| read_u8(rw + b)));
+            v.extend((0..rows.max(0) as u32 * 0x91).map(|b| read_u8(rw + b)));
         }
         let st = read_usize(t + tactics_fields::TACTIC_STATS);
         if st != 0 {
-            v.extend((0..stats.max(0) as usize * 0x28).map(|b| read_u8(st + b)));
+            v.extend((0..stats.max(0) as u32 * 0x28).map(|b| read_u8(st + b)));
         }
         v
     };
@@ -1485,10 +1485,10 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_tactics(this: usize, sa
 /// every copy takes the path of the portable copy (cm0102-1080), where the drive type's `jne` is a `nop` and the found
 /// test a `xor`: the first drive counts and is "found".
 pub(crate) unsafe fn tactics_check_cd() {
-    let drives: unsafe extern "system" fn(u32, *mut u8) -> u32 = core::mem::transmute(read_usize(0x9670f8));
-    let kind: unsafe extern "system" fn(usize) -> u32 = core::mem::transmute(read_usize(0x967100));
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
-    let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    let drives: unsafe extern "system" fn(u32, *mut u8) -> u32 = core::mem::transmute(read_usize(0x9670f8) as usize);
+    let kind: unsafe extern "system" fn(u32) -> u32 = core::mem::transmute(read_usize(0x967100) as usize);
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
+    let text: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     // correction decided by Lucas on 15/12/2026: the Rust version never asks for the CD; every copy takes the portable path
     // (cm0102-1080: the drive type's jump at 0x893e25 is a nop, the found test at 0x893e67 a xor)
     let (any_drive, always_found) = (true, true);
@@ -1496,15 +1496,15 @@ pub(crate) unsafe fn tactics_check_cd() {
         // simplification: the buffer starts zeroed; the original would only read garbage with more than 200 bytes of drives
         let mut list = [0u8; 0x100];
         if drives(200, list.as_mut_ptr()) != 0 && list[0] != 0 {
-            let mut i = 0usize;
+            let mut i = 0u32;
             loop {
-                let root = list.as_ptr() as usize + i;
+                let root = list.as_ptr() as u32 + i;
                 let t = kind(root);
                 if any_drive || t == 5 {
                     let (mut name, mut found) = ([0u8; 0x104], [0u8; 0x114]);
-                    let nm = name.as_mut_ptr() as usize;
+                    let nm = name.as_mut_ptr() as u32;
                     format(nm, 0x987e00, root, 0x63u32, 0x6du32, 0x30u32, 0x31u32, 0x30u32, 0x32u32, 0x2eu32, 0x65u32, 0x78u32, 0x65u32);
-                    let f = found.as_mut_ptr() as usize;
+                    let f = found.as_mut_ptr() as u32;
                     if exe::file_find_first(nm, f, 0) == 0 || always_found {
                         return;
                     }
@@ -1512,22 +1512,22 @@ pub(crate) unsafe fn tactics_check_cd() {
                 }
                 // simplification: the original walks with an i8 (steps of 4): it would only pass 127 with more than 32 drives
                 i += 4;
-                if list[i] == 0 {
+                if list[i as usize] == 0 {
                     break;
                 }
             }
         }
         let (mut title, mut msg) = ([0u8; 0x100], [0u8; 0x100]);
-        text(title.as_mut_ptr() as usize, 0x987df4);
-        text(msg.as_mut_ptr() as usize, 0x987dc4);
-        exe::gui_show_message_box(title.as_ptr() as usize, msg.as_ptr() as usize, 1);
+        text(title.as_mut_ptr() as u32, 0x987df4);
+        text(msg.as_mut_ptr() as u32, 0x987dc4);
+        exe::gui_show_message_box(title.as_ptr() as u32, msg.as_ptr() as u32, 1);
     }
 }
 
 /// A new array of `n` formations of `formation_fields::SIZE` bytes, as `new Formation[n]` does: `exe::crt_operator_new`(4
 /// + n × size) with the count in the first dword and the constructor 0x5b27c0 run on each
 /// (`exe::crt_vector_constructor_iterator`, destructor 0x5a53c0); out of memory, 0.
-pub(crate) unsafe fn new_formation_array(n: u32) -> usize {
+pub(crate) unsafe fn new_formation_array(n: u32) -> u32 {
     let p = exe::crt_operator_new(n.wrapping_mul(formation_fields::SIZE as u32).wrapping_add(4));
     if p == 0 {
         return 0;
@@ -1539,7 +1539,7 @@ pub(crate) unsafe fn new_formation_array(n: u32) -> usize {
 
 /// Loads CM3_TACTICS\`file` into formation `slot` (`exe::utils_build_file_path`(0x9ccae4 "CM3_TACTICS", file), cdecl;
 /// `Formation::load_from_disk`(path, 0, 1) 0x5b5d10: 3 pushes; ecx = the slot -> thiscall: not quiet, obfuscated).
-pub(crate) unsafe fn load_tactic_file(slot: usize, file: usize) -> u32 {
+pub(crate) unsafe fn load_tactic_file(slot: u32, file: u32) -> u32 {
     exe::formation_load_from_disk(slot, exe::utils_build_file_path(0x9ccae4, file), 0, 1)
 }
 
@@ -1547,14 +1547,14 @@ pub(crate) unsafe fn load_tactic_file(slot: usize, file: usize) -> u32 {
 /// `Formation::load_from_disk` writes (password, creator, positions, display order, coordinates, flags, marking types,
 /// the position lookup, the mask and flags at +0x187b..+0x188b and the player instructions), not the padding the
 /// allocation leaves.
-pub(crate) unsafe fn tactic_block_bytes(f: usize) -> Vec<u8> {
+pub(crate) unsafe fn tactic_block_bytes(f: u32) -> Vec<u8> {
     let mut v = Vec::new();
     let mut k = 0;
     while k < 0x33 && read_u8(f + k) != 0 {
         v.push(read_u8(f + k));
         k += 1;
     }
-    for &(o, n) in &[(0x33usize, 0x32usize), (0x65, 200), (0x12d, 0x16), (0x143, 0xb), (0x14e, 0x16), (0x164, 0x420), (0x584, 4), (0x5b4, 0xb), (0x5eb, 0x1290), (0x187b, 0x10), (0x188b, 0x58)] {
+    for &(o, n) in &[(0x33u32, 0x32u32), (0x65, 200), (0x12d, 0x16), (0x143, 0xb), (0x14e, 0x16), (0x164, 0x420), (0x584, 4), (0x5b4, 0xb), (0x5eb, 0x1290), (0x187b, 0x10), (0x188b, 0x58)] {
         v.extend((0..n).map(|b| read_u8(f + o + b)));
     }
     v
@@ -1562,16 +1562,16 @@ pub(crate) unsafe fn tactic_block_bytes(f: usize) -> Vec<u8> {
 
 /// Row `linha` of the tactics table of object `t` ([t+0x601], 0x91 bytes per row: the formation
 /// word and 20 slots of 4 bytes from +2).
-pub(crate) unsafe fn table_row(t: usize, row: i32) -> usize {
-    read_usize(t + tactics_fields::ROWS).wrapping_add((row as usize).wrapping_mul(0x91))
+pub(crate) unsafe fn table_row(t: u32, row: i32) -> u32 {
+    read_usize(t + tactics_fields::ROWS).wrapping_add((row as u32).wrapping_mul(0x91))
 }
 
 /// The regions the three can touch: the club's row in the table (if any) and the pending
 /// instructions with the counter (+0x30..+0x5f1).
-pub(crate) unsafe fn table_regions(t: usize, club: usize, human: u32) -> Vec<(usize, usize)> {
+pub(crate) unsafe fn table_regions(t: u32, club: u32, human: u32) -> Vec<(u32, u32)> {
     let mut r = vec![(t + tactics_fields::UNDO_SLOTS, 0x5c1)];
     if club != 0 {
-        let tactics_row: unsafe extern "stdcall" fn(usize, u32) -> i32 = core::mem::transmute(FN_TACTICS_GET_CLUB_TACTICS_INDEX);
+        let tactics_row: unsafe extern "stdcall" fn(u32, u32) -> i32 = core::mem::transmute(FN_TACTICS_GET_CLUB_TACTICS_INDEX as usize);
         let l = tactics_row(club, human);
         if l != -1 {
             r.push((table_row(t, l), 0x91));
@@ -1582,7 +1582,7 @@ pub(crate) unsafe fn table_regions(t: usize, club: usize, human: u32) -> Vec<(us
 
 /// The 28 formation files of `tactics_fields::CUSTOM_TACTICS`, in load order: the name in CM3_TACTICS (a string of the
 /// exe) and the source line of its error box. (442_wide.pct is loaded twice, as in the original.)
-pub(crate) const CUSTOM_TACTIC_FILES: [(usize, u32); 28] = [
+pub(crate) const CUSTOM_TACTIC_FILES: [(u32, u32); 28] = [
     (0xa8b934, 0x71), // 352_v1.pct
     (0xa8b8fc, 0x72), // 442_v1.pct
     (0xa8b8f0, 0x73), // 532_v1.pct
@@ -1615,7 +1615,7 @@ pub(crate) const CUSTOM_TACTIC_FILES: [(usize, u32); 28] = [
 
 /// The 17 formation files of `tactics_fields::PRESET_TACTICS`, in load order: the file, the display name copied over
 /// the loaded name (strings of the exe) and the source line of its error box.
-pub(crate) const PRESET_TACTIC_FILES: [(usize, usize, u32); 17] = [
+pub(crate) const PRESET_TACTIC_FILES: [(u32, u32, u32); 17] = [
     (0xa8b784, 0xa782b0, 0x9d), // 442_default.pct, "4-4-2"
     (0xa8b768, 0xa8b758, 0x9e), // 442_defensive_default.pct, "4-4-2 Defensive"
     (0xa8b858, 0xa8b748, 0x9f), // 442_push.pct, "4-4-2 Attacking"
@@ -1644,7 +1644,7 @@ pub(crate) const TACTICS_CONSTANTS: [u32; 9] = [0x280e8a89, 0x280e8b81, 0x281b06
 /// ten default values from +8; closes the item and returns 1. A short write shows the box (lines 0x97b to 0x9bb),
 /// closes the item and returns 0.
 /// Original: `Tactics::write_to_save` (0x8995d0, tactics.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn tactics_write_to_save(this: usize, save: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn tactics_write_to_save(this: u32, save: u32) -> u32 {
     use tactics_fields as f;
     if save == 0 {
         show_error_at(TACTICS_SOURCE, 0x96c);
@@ -1656,7 +1656,7 @@ pub(crate) unsafe extern "thiscall" fn tactics_write_to_save(this: usize, save: 
         return 0;
     }
     covered!("sx20_9 save tactics");
-    let parts: [(usize, u32, u32, u32); 9] = [
+    let parts: [(u32, u32, u32, u32); 9] = [
         (this + f::CUSTOM_TACTIC_COUNT, 4, 1, 0x97b),
         (read_usize(this + f::CUSTOM_TACTICS), TACTIC_BLOCK_SIZE, read_u32(this + f::CUSTOM_TACTIC_COUNT), 0x983),
         (this + f::PRESET_TACTIC_COUNT, 4, 1, 0x98b),
@@ -1681,7 +1681,7 @@ pub(crate) unsafe extern "thiscall" fn tactics_write_to_save(this: usize, save: 
 /// Frees the tactics store: the custom and preset tactic blocks (`tactics_free_blocks`), the club rows (`free`) and
 /// the per-tactic statistics (`delete`), each with its pointer and count cleared.
 /// Original: `Tactics::free_data` (0x8961e0, tactics.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn tactics_free_data(this: usize) {
+pub(crate) unsafe extern "thiscall" fn tactics_free_data(this: u32) {
     use tactics_fields as f;
     tactics_free_blocks(this, f::CUSTOM_TACTICS, f::CUSTOM_TACTIC_COUNT);
     tactics_free_blocks(this, f::PRESET_TACTICS, f::PRESET_TACTIC_COUNT);
@@ -1699,32 +1699,32 @@ pub(crate) unsafe extern "thiscall" fn tactics_free_data(this: usize) {
 }
 
 /// Comparer for `tactics_write_to_save`.
-pub(crate) unsafe extern "thiscall" fn compare_tactics_write_to_save(this: usize, save: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_tactics_write_to_save(this: u32, save: u32) -> u32 {
     // simplification: writes into the save container (cannot run twice); the copy is proven by the save proof
-    original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_TACTICS_WRITE_TO_SAVE)(this, save)
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_TACTICS_WRITE_TO_SAVE as u32)(this, save)
 }
 
 /// Comparer for `tactics_free_data`.
-pub(crate) unsafe extern "thiscall" fn compare_tactics_free_data(this: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_tactics_free_data(this: u32) {
     // simplification: frees memory (cannot run twice)
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_TACTICS_FREE_DATA)(this)
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_TACTICS_FREE_DATA as u32)(this)
 }
 
 /// Frees an array of tactic blocks built with `new[]` (the `eh vector destructor iterator` with the empty 0x5a53c0
 /// over the count stored just before it, then `delete` of the allocation) and clears the pointer and its count.
-pub(crate) unsafe fn tactics_free_blocks(this: usize, blocks: usize, count: usize) {
+pub(crate) unsafe fn tactics_free_blocks(this: u32, blocks: u32, count: u32) {
     let p = read_usize(this + blocks);
     if p == 0 {
         return;
     }
-    exe::crt_vector_destructor_iterator(p, TACTIC_BLOCK_SIZE, read_u32(p - 4), 0x5a53c0usize);
+    exe::crt_vector_destructor_iterator(p, TACTIC_BLOCK_SIZE, read_u32(p - 4), 0x5a53c0u32);
     exe::crt_operator_delete(p - 4);
     write_usize(this + blocks, 0);
     write_usize(this + count, 0);
 }
 
 /// tactics.cpp, the source path of the error boxes.
-pub(crate) const TACTICS_SOURCE: usize = 0xa8b908;
+pub(crate) const TACTICS_SOURCE: u32 = 0xa8b908;
 
 /// The size of a tactic block (`tactics_fields::CUSTOM_TACTICS`, `PRESET_TACTICS`), of a club tactics row and of a
 /// per-tactic statistics record.
@@ -1738,7 +1738,7 @@ pub(crate) const TACTIC_STATS_SIZE: u32 = 0x28;
 /// tactics row (`Tactics::get_club_tactics_index` with `human_slot`) and returns 1; no club, a kick or slot out of
 /// range show the error box (lines 0x6d4, 0x6dc, 0x6e4) and return 0; a club without a row returns 0.
 /// Original: `Tactics::set_shootout_taker_slot` (0x898150, tactics.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn tactics_set_shootout_taker_slot(this: usize, club: usize, kick: i8, slot: i8, human_slot: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn tactics_set_shootout_taker_slot(this: u32, club: u32, kick: i8, slot: i8, human_slot: u32) -> u32 {
     if club == 0 {
         show_error_at(0xa8b908, 0x6d4); // tactics.cpp
         return 0;
@@ -1755,14 +1755,14 @@ pub(crate) unsafe extern "thiscall" fn tactics_set_shootout_taker_slot(this: usi
     if row == -1 {
         return 0;
     }
-    let at = read_usize(this + tactics_fields::ROWS).wrapping_add((row as usize).wrapping_mul(TACTICS_ROW_BYTES));
-    write_i8(at + TACTICS_ROW_SHOOTOUT_TAKERS + kick as usize, slot); // sx20_15: the taker's slot
+    let at = read_usize(this + tactics_fields::ROWS).wrapping_add((row as u32).wrapping_mul(TACTICS_ROW_BYTES));
+    write_i8(at + TACTICS_ROW_SHOOTOUT_TAKERS + kick as u32, slot); // sx20_15: the taker's slot
     1
 }
 
 /// Comparer for `tactics_set_shootout_taker_slot`: side by side over the club's tactics row.
-pub(crate) unsafe extern "thiscall" fn compare_tactics_set_shootout_taker_slot(this: usize, club: usize, kick: i8, slot: i8, human_slot: u32) -> u32 {
-    let original = original_fn::<unsafe extern "thiscall" fn(usize, usize, i8, i8, u32) -> u32>(IDX_TACTICS_SET_SHOOTOUT_TAKER_SLOT);
+pub(crate) unsafe extern "thiscall" fn compare_tactics_set_shootout_taker_slot(this: u32, club: u32, kick: i8, slot: i8, human_slot: u32) -> u32 {
+    let original = original_fn::<unsafe extern "thiscall" fn(u32, u32, i8, i8, u32) -> u32>(IDX_TACTICS_SET_SHOOTOUT_TAKER_SLOT as u32);
     if club == 0 || !(0..=10).contains(&kick) || !(-1..=19).contains(&slot) {
         return original(this, club, kick, slot, human_slot); // the error box: once
     }
@@ -1770,23 +1770,23 @@ pub(crate) unsafe extern "thiscall" fn compare_tactics_set_shootout_taker_slot(t
     if row == -1 {
         return original(this, club, kick, slot, human_slot);
     }
-    let at = read_usize(this + tactics_fields::ROWS).wrapping_add((row as usize).wrapping_mul(TACTICS_ROW_BYTES));
-    let (r, c, same, mo, mr) = crate::comparison::side_by_side(&[(at, TACTICS_ROW_BYTES)],
+    let at = read_usize(this + tactics_fields::ROWS).wrapping_add((row as u32).wrapping_mul(TACTICS_ROW_BYTES));
+    let (r, c, same, mo, mr) = crate::comparison::side_by_side(&[(at as usize as u32, TACTICS_ROW_BYTES as usize as u32)],
         || original(this, club, kick, slot, human_slot), || tactics_set_shootout_taker_slot(this, club, kick, slot, human_slot));
     SCOREBOARD.record(same && r == c, || format!("tactics_set_shootout_taker_slot(kick {}, slot {}) original={} rust={} {:?}", kick, slot, r, c, first_differences(&mo, &mr)));
     r
 }
 
 /// The slot (0..15) of a human manager record (its id byte − `G_STAFF_COUNT` byte + 16, signed), when in range.
-pub(crate) unsafe fn human_slot(manager: usize) -> Option<usize> {
+pub(crate) unsafe fn human_slot(manager: u32) -> Option<u32> {
     let i = read_u8(manager).wrapping_sub(read_u8(G_STAFF_COUNT)).wrapping_add(0x10) as i8;
-    if (0..=0xf).contains(&i) { Some(i as usize) } else { None }
+    if (0..=0xf).contains(&i) { Some(i as u32) } else { None }
 }
 
 /// A club's tactics row (`tactics_fields::ROWS`, 0x91 bytes) and the first of its eleven shoot-out taker slots.
-pub(crate) const TACTICS_ROW_BYTES: usize = 0x91;
+pub(crate) const TACTICS_ROW_BYTES: u32 = 0x91;
 
-pub(crate) const TACTICS_ROW_SHOOTOUT_TAKERS: usize = 0x86;
+pub(crate) const TACTICS_ROW_SHOOTOUT_TAKERS: u32 = 0x86;
 
 /// Loads the tactics store from tactics.dat in the saved game.
 ///
@@ -1805,12 +1805,12 @@ pub(crate) const TACTICS_ROW_SHOOTOUT_TAKERS: usize = 0x86;
 /// saves the extra rows are converted and then reset whole; the old rows' scratch array leaks when the second malloc
 /// fails; a failure leaves the arrays allocated so far. The copy does the same, without the dead conversion.
 /// Original: `Tactics::read_from_save` (0x8985c0, tactics.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn tactics_read_from_save(this: usize, save: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn tactics_read_from_save(this: u32, save: u32) -> u32 {
     if save == 0 {
         tel26_error_box(TACTICS_SOURCE, 0x7c8);
         return 0;
     }
-    let mut z = exe::zopen(save, 0xa8b940usize, 0, 0x16, 4); // "tactics.dat"
+    let mut z = exe::zopen(save, 0xa8b940u32, 0, 0x16, 4); // "tactics.dat"
     if z == 0 {
         tel26_error_box(TACTICS_SOURCE, 0x7d0);
         return 0;
@@ -1828,8 +1828,8 @@ pub(crate) unsafe extern "thiscall" fn tactics_read_from_save(this: usize, save:
 
 /// Comparer for `tactics_read_from_save`: the original only (it allocates and reads the stream). The proof is the load
 /// of the saved game with and without the routine.
-pub(crate) unsafe extern "thiscall" fn compare_tactics_read_from_save(this: usize, save: usize) -> u32 {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_TACTICS_READ_FROM_SAVE)(this, save)
+pub(crate) unsafe extern "thiscall" fn compare_tactics_read_from_save(this: u32, save: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_TACTICS_READ_FROM_SAVE as u32)(this, save)
 }
 
 /// Reads a tactic block array: the count (`count`), a new array of that many formations (`new_formation_array`) at
@@ -1837,7 +1837,7 @@ pub(crate) unsafe extern "thiscall" fn compare_tactics_read_from_save(this: usiz
 /// 4-byte position marks (+0x588) become the 8-byte `tactics_fields::POSITION_MARKS` (high half 0) and every position
 /// gets the player instructions 8 << 32 and 2 << 32 (`exe::formation_set_player_instruction`). Each block then gets
 /// `tactics_mark_loaded_block`. The error lines: (count, memory, old block, blocks).
-pub(crate) unsafe fn tactics_read_blocks(this: usize, z: usize, blocks: usize, count: usize, lines: [u32; 4]) -> Result<(), u32> {
+pub(crate) unsafe fn tactics_read_blocks(this: u32, z: u32, blocks: u32, count: u32, lines: [u32; 4]) -> Result<(), u32> {
     if !tactics_read(this + count, 4, 1, z) {
         return Err(lines[0]);
     }
@@ -1850,13 +1850,13 @@ pub(crate) unsafe fn tactics_read_blocks(this: usize, z: usize, blocks: usize, c
         covered!("rxg_2 old tactic blocks converted");
         let mut k = 0;
         while k < read_i32(this + count) {
-            let block = read_usize(this + blocks) + k as usize * formation_fields::SIZE;
+            let block = read_usize(this + blocks) + k as u32 * formation_fields::SIZE;
             if !tactics_read(block, 0x188b, 1, z) {
                 return Err(lines[2]);
             }
             for position in 0..11u8 {
-                let mark = block + tactics_fields::POSITION_MARKS + position as usize * 8;
-                write_u32(mark, read_u32(block + formation_fields::LEGACY_POSITION_MARKS + position as usize * 4)); // +0x588: the old 4-byte marks
+                let mark = block + tactics_fields::POSITION_MARKS + position as u32 * 8;
+                write_u32(mark, read_u32(block + formation_fields::LEGACY_POSITION_MARKS + position as u32 * 4)); // +0x588: the old 4-byte marks
                 write_u32(mark + 4, 0);
                 exe::formation_set_player_instruction(block, position as i8, 8 << 32);
                 exe::formation_set_player_instruction(block, position as i8, 2 << 32);
@@ -1872,7 +1872,7 @@ pub(crate) unsafe fn tactics_read_blocks(this: usize, z: usize, blocks: usize, c
     }
     let mut k = 0;
     while k < read_i32(this + count) {
-        tactics_mark_loaded_block(read_usize(this + blocks) + k as usize * formation_fields::SIZE);
+        tactics_mark_loaded_block(read_usize(this + blocks) + k as u32 * formation_fields::SIZE);
         k += 1;
     }
     Ok(())
@@ -1881,7 +1881,7 @@ pub(crate) unsafe fn tactics_read_blocks(this: usize, z: usize, blocks: usize, c
 /// Reads the club rows: the count, then `count + 16` rows of 0x91 bytes allocated and `count` read; below
 /// `TACTICS_CURRENT_VERSION` they come as 0x89-byte rows into a scratch array and are converted
 /// (`tactics_convert_old_row`; the scratch array is freed, but not when the second malloc fails).
-pub(crate) unsafe fn tactics_read_rows(this: usize, z: usize) -> Result<(), u32> {
+pub(crate) unsafe fn tactics_read_rows(this: u32, z: u32) -> Result<(), u32> {
     use tactics_fields as f;
     if !tactics_read(this + f::ROW_COUNT, 4, 1, z) {
         return Err(0x853);
@@ -1914,7 +1914,7 @@ pub(crate) unsafe fn tactics_read_rows(this: usize, z: usize) -> Result<(), u32>
     covered!("rxg_2 old tactics rows converted");
     let mut k = 0;
     while k < read_i32(this + f::ROW_COUNT) {
-        tactics_convert_old_row(old + k as usize * OLD_TACTICS_ROW_SIZE as usize, rows + k as usize * TACTICS_ROW_SIZE as usize);
+        tactics_convert_old_row(old + k as u32 * OLD_TACTICS_ROW_SIZE as u32, rows + k as u32 * TACTICS_ROW_SIZE as u32);
         k += 1;
     }
     exe::crt_free(old);
@@ -1925,17 +1925,17 @@ pub(crate) unsafe fn tactics_read_rows(this: usize, z: usize) -> Result<(), u32>
 /// array below `TACTICS_CURRENT_VERSION`, freed after). A short read adds 16 to the count and makes those rows empty
 /// (`tactics_reset_row`; the original first copies the old rows over them and then resets them whole); a full read
 /// leaves the count as it was.
-pub(crate) unsafe fn tactics_read_extra_rows(this: usize, z: usize) -> Result<(), u32> {
+pub(crate) unsafe fn tactics_read_extra_rows(this: u32, z: u32) -> Result<(), u32> {
     use tactics_fields as f;
     let count = read_u32(this + f::ROW_COUNT);
     let full = if game_data_version() >= TACTICS_CURRENT_VERSION {
-        tactics_read(read_usize(this + f::ROWS) + count as usize * TACTICS_ROW_SIZE as usize, TACTICS_ROW_SIZE, TACTICS_EXTRA_ROWS, z)
+        tactics_read(read_usize(this + f::ROWS) + count as u32 * TACTICS_ROW_SIZE as u32, TACTICS_ROW_SIZE, TACTICS_EXTRA_ROWS, z)
     } else {
         let old = exe::crt_malloc(count.wrapping_add(TACTICS_EXTRA_ROWS).wrapping_mul(OLD_TACTICS_ROW_SIZE));
         if old == 0 {
             return Err(0x8c2);
         }
-        let full = tactics_read(old + count as usize * OLD_TACTICS_ROW_SIZE as usize, OLD_TACTICS_ROW_SIZE, TACTICS_EXTRA_ROWS, z);
+        let full = tactics_read(old + count as u32 * OLD_TACTICS_ROW_SIZE as u32, OLD_TACTICS_ROW_SIZE, TACTICS_EXTRA_ROWS, z);
         exe::crt_free(old);
         full
     };
@@ -1944,14 +1944,14 @@ pub(crate) unsafe fn tactics_read_extra_rows(this: usize, z: usize) -> Result<()
         let first = read_i32(this + f::ROW_COUNT);
         write_i32(this + f::ROW_COUNT, first.wrapping_add(TACTICS_EXTRA_ROWS as i32));
         for k in first..read_i32(this + f::ROW_COUNT) {
-            tactics_reset_row(read_usize(this + f::ROWS) + k as usize * TACTICS_ROW_SIZE as usize); // rxg_2: an extra row
+            tactics_reset_row(read_usize(this + f::ROWS) + k as u32 * TACTICS_ROW_SIZE as u32); // rxg_2: an extra row
         }
     }
     Ok(())
 }
 
 /// The contents of tactics.dat in the order `Tactics::write_to_save` writes them; the first failed step gives its line.
-pub(crate) unsafe fn tactics_read_file(this: usize, z: usize) -> Result<(), u32> {
+pub(crate) unsafe fn tactics_read_file(this: u32, z: u32) -> Result<(), u32> {
     use tactics_fields as f;
     covered!("rxg_2 tactics loaded");
     tactics_read_blocks(this, z, f::CUSTOM_TACTICS, f::CUSTOM_TACTIC_COUNT, [0x7d7, 0x7e0, 0x7ed, 0x803])?;
@@ -1977,48 +1977,48 @@ pub(crate) unsafe fn tactics_read_file(this: usize, z: usize) -> Result<(), u32>
 }
 
 /// Reads `size` × `n` bytes; false when fewer came.
-pub(crate) unsafe fn tactics_read(data: usize, size: u32, n: u32, z: usize) -> bool {
+pub(crate) unsafe fn tactics_read(data: u32, size: u32, n: u32, z: u32) -> bool {
     exe::zread(data, size, n, z) == n
 }
 
 /// A tactic block's team instruction 0x20000 when its flags are below 0x8000 (signed), as each loaded block gets.
-pub(crate) unsafe fn tactics_mark_loaded_block(block: usize) {
+pub(crate) unsafe fn tactics_mark_loaded_block(block: u32) {
     if read_i32(block + formation_fields::FLAGS) < 0x8000 {
         exe::formation_set_team_instruction(block, 0x20000);
     }
 }
 
 /// An empty tactics row, as the store builds it: the tactic index 0, the captain 0 and every other slot -1.
-pub(crate) unsafe fn tactics_reset_row(row: usize) {
-    for b in 0..TACTICS_ROW_SIZE as usize {
+pub(crate) unsafe fn tactics_reset_row(row: u32) {
+    for b in 0..TACTICS_ROW_SIZE as u32 {
         write_u8(row + b, 0);
     }
-    for b in (2..tactics_row::CAPTAIN).chain(tactics_row::PLAYMAKER..TACTICS_ROW_SIZE as usize) {
+    for b in (2..tactics_row::CAPTAIN).chain(tactics_row::PLAYMAKER..TACTICS_ROW_SIZE as u32) {
         write_u8(row + b, 0xff);
     }
 }
 
 /// Converts an old 0x89-byte row to today's 0x91-byte one: the tactic index, the 20 selection slots and the captain as
 /// they are, the two playmaker slots -1, and the set piece and shoot-out takers moved up by 8.
-pub(crate) unsafe fn tactics_convert_old_row(old: usize, row: usize) {
+pub(crate) unsafe fn tactics_convert_old_row(old: u32, row: u32) {
     for b in 0..tactics_row::PLAYMAKER {
         write_u8(row + b, read_u8(old + b));
     }
     write_i32(row + tactics_row::PLAYMAKER, -1);
     write_i32(row + tactics_row::SECOND_PLAYMAKER, -1);
-    for b in tactics_row::PLAYMAKER..OLD_TACTICS_ROW_SIZE as usize {
+    for b in tactics_row::PLAYMAKER..OLD_TACTICS_ROW_SIZE as u32 {
         write_u8(row + b + 8, read_u8(old + b));
     }
 }
 
 /// Every staff id kept in the rows (the 20 selection slots, the two playmakers and the 10 set piece takers) that is
 /// not below the staff count (signed) becomes -1.
-pub(crate) unsafe fn tactics_drop_unknown_staff(this: usize) {
+pub(crate) unsafe fn tactics_drop_unknown_staff(this: u32) {
     use tactics_fields as f;
     let staff = read_i32(G_STAFF_COUNT);
     let mut k = 0;
     while k < read_i32(this + f::ROW_COUNT) {
-        let row = read_usize(this + f::ROWS) + k as usize * TACTICS_ROW_SIZE as usize;
+        let row = read_usize(this + f::ROWS) + k as u32 * TACTICS_ROW_SIZE as u32;
         let slots = (0..20).map(|s| tactics_row::SELECTION + 4 * s)
             .chain([tactics_row::PLAYMAKER, tactics_row::SECOND_PLAYMAKER])
             .chain((0..10).map(|s| tactics_row::SET_PIECE_TAKERS + 4 * s));

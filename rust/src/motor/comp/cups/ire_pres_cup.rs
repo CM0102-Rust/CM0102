@@ -8,12 +8,12 @@ use super::*;
 /// error box at line 0x95 and 0) with `IRISH_PRESIDENTS_CUP_ROUNDS` (`eng_cc_cup_create_single_stage_round_table`,
 /// checked instruction by instruction: the original writes the same fields in another order). Returns the table.
 /// Original: `IrePresCup::create_round_table` (0x639530, ire_pres_cup.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn ire_pres_cup_create_round_table(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn ire_pres_cup_create_round_table(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> u32 {
     eng_cc_cup_create_single_stage_round_table(Cup(this), stage, rounds, extra, out, &IRISH_PRESIDENTS_CUP_ROUNDS, 0x9ea000, 0x95, "mwa_4 presidents cup rounds")
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_ire_pres_cup_create_round_table(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_IRE_PRES_CUP_CREATE_ROUND_TABLE);
+pub(crate) unsafe extern "thiscall" fn compare_ire_pres_cup_create_round_table(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_IRE_PRES_CUP_CREATE_ROUND_TABLE as u32);
     compare_cup_round_table("ire_pres_cup_create_round_table", stage, rounds, extra, out, || o(this, stage, rounds, extra, out),
         |r, e, s| ire_pres_cup_create_round_table(this, stage, r, e, s))
 }
@@ -22,12 +22,12 @@ pub(crate) unsafe extern "thiscall" fn compare_ire_pres_cup_create_round_table(t
 /// (Dublin, Bray, Longford, Dundalk, Drogheda, Athlone or Kilkenny); with fewer than two, the best placed of the others
 /// complete it.
 /// Original: `IrePresCup::collect_entrants` (0x639670, ire_pres_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn ire_pres_cup_collect_entrants(this: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn ire_pres_cup_collect_entrants(this: u32) -> i32 {
     collect_presidents_cup_entrants(Cup(this)).0
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_ire_pres_cup_collect_entrants(this: usize) -> i32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> i32>(IDX_IRE_PRES_CUP_COLLECT_ENTRANTS);
+pub(crate) unsafe extern "thiscall" fn compare_ire_pres_cup_collect_entrants(this: u32) -> i32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> i32>(IDX_IRE_PRES_CUP_COLLECT_ENTRANTS as u32);
     compare_irish_cup_entrants("ire_pres_cup_collect_entrants", Cup(this), true, || o(this), || collect_presidents_cup_entrants(Cup(this)))
 }
 
@@ -38,12 +38,12 @@ pub(crate) unsafe extern "thiscall" fn compare_ire_pres_cup_collect_entrants(thi
 /// `predicted` false, checked instruction by instruction against UsaMlsAllStars's: only the entrant routine,
 /// IrePresCup::collect_entrants 0x639670, the file and the error box lines 0x14d, 0x154 and 0x15b change).
 /// Original: `IrePresCup::start_new_season` (0x639820, ire_pres_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn ire_pres_cup_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn ire_pres_cup_start_new_season(this: u32) -> u32 {
     usa_mls_all_stars_cup_start_new_season(Cup(this), 0x639670, 0x9ea000, [0x14d, 0x154, 0x15b], 1, false, "mwa_4 presidents cup turnover")
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_ire_pres_cup_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_IRE_PRES_CUP_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_ire_pres_cup_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_IRE_PRES_CUP_START_NEW_SEASON as u32);
     compare_cup_new_season("ire_pres_cup_start_new_season", Cup(this), || o(this))
 }
 
@@ -54,12 +54,12 @@ pub(crate) unsafe extern "thiscall" fn compare_ire_pres_cup_start_new_season(thi
 /// `construct_irish_cup` with `IRISH_PRESIDENTS_CUP_CONSTRUCTOR` (checked instruction by instruction against
 /// FraSuper::FraSuper 0x5bf320: only the vtable, the discipline rule, the entrant routine and the file change).
 /// Original: `IrePresCup::IrePresCup` (0x639280, ire_pres_cup.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_ire_pres_cup(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_ire_pres_cup(this: u32, year: u32, record: u32) -> u32 {
     construct_irish_cup(Cup(this), year, record, &IRISH_PRESIDENTS_CUP_CONSTRUCTOR, "mwa_8 presidents cup new") // mwa8: the President's Cup
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_construct_ire_pres_cup(this: usize, year: u32, record: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_IRE_PRES_CUP);
+pub(crate) unsafe extern "thiscall" fn compare_construct_ire_pres_cup(this: u32, year: u32, record: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_IRE_PRES_CUP as u32);
     compare_irish_cup_constructor("construct_ire_pres_cup", this, year, record, &IRISH_PRESIDENTS_CUP_CONSTRUCTOR, || o(this, year, record))
 }
 
@@ -73,14 +73,14 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_ire_pres_cup(this: usiz
 /// stays in the table) and then entry 1. The class and status bytes of both entries are zeroed. Returns 1.
 pub(crate) unsafe fn collect_presidents_cup_entrants(this: Cup) -> (i32, i32) {
     this.set_team_count(2);
-    let mut by_position = [0usize; 12];
+    let mut by_position = [0u32; 12];
     let mut i = 0i32;
     while i < read_i32(G_CLUB_COUNT) {
-        let c = club_at(i as isize);
+        let c = club_at(i as i32);
         let p = c.last_position() as i8;
         let last = c.last_division();
         if !last.is_null() && read_usize(last.addr()) == read_usize(KEY_CLUB_COMP_IRISH_PREMIER_DIVISION) && (1..=12).contains(&p) {
-            by_position[p as usize - 1] = c.addr();
+            by_position[(p as u32 - 1) as usize] = c.addr();
         }
         i += 1;
     }
@@ -91,16 +91,16 @@ pub(crate) unsafe fn collect_presidents_cup_entrants(this: Cup) -> (i32, i32) {
         return (-1, 0);
     }
     covered!("mwa_4 presidents cup clubs");
-    for k in 0..12usize { // mwa4: the two best placed Leinster clubs
-        let c = by_position[k];
+    for k in 0..12u32 { // mwa4: the two best placed Leinster clubs
+        let c = by_position[k as usize];
         if c != 0 && ire_club_is_in_leinster(Club(c)) {
             if read_usize(t) != 0 {
                 write_usize(t + 6, c);
-                by_position[k] = 0;
+                by_position[k as usize] = 0;
                 break;
             }
             write_usize(t, c);
-            by_position[k] = 0;
+            by_position[k as usize] = 0;
         }
     }
     if read_usize(t + 6) == 0 {
@@ -136,29 +136,29 @@ pub(crate) const IRISH_PRESIDENTS_CUP_CONSTRUCTOR: IrishCupConstructor = IrishCu
 
 /// Destroys the Irish President Cup (`drop_national_cup`).
 /// Original: `IrePresCup::~IrePresCup` (0x639460, ire_pres_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_ire_pres_cup(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_ire_pres_cup(this: u32) {
     drop_national_cup(this, 0x96bf74);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_ire_pres_cup(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_IRE_PRES_CUP)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_ire_pres_cup(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_IRE_PRES_CUP as u32)(this)
 }
 
 /// The scalar deleting destructor of the Irish President's Cup: `IrePresCup::~IrePresCup` (0x639460),
 /// called through its detour, and, with bit 0 of `flags`, the object (`delete_through`). Returns the object.
 /// Original: `IrePresCup::scalar_deleting_destructor` (0x639440, ire_pres_cup.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_ire_pres_cup(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_ire_pres_cup(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x639460)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_ire_pres_cup(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_IRE_PRES_CUP)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_ire_pres_cup(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_IRE_PRES_CUP as u32)(this, flags)
 }
 
 /// Whether a club plays in Leinster, by its stadium's city name (+4 of the city record): a name starting with "Dubl"
 /// (strncmp of 4) or equal to Bray, Longford, Dundalk, Drogheda, Athlone or Kilkenny. No club, stadium or city: 0.
 /// Original: `ire_club_is_in_leinster` (0x6399c0, ire_pres_cup.cpp, cdecl).
-pub(crate) unsafe extern "C" fn ire_pres_cup_club_is_in_leinster(club: usize) -> u32 {
+pub(crate) unsafe extern "C" fn ire_pres_cup_club_is_in_leinster(club: u32) -> u32 {
     if club == 0 {
         return 0;
     }
@@ -167,7 +167,7 @@ pub(crate) unsafe extern "C" fn ire_pres_cup_club_is_in_leinster(club: usize) ->
         return 0;
     }
     let name = stadium.city() + 4; // the city's name
-    if (0..4).all(|k| read_u8(name + k) == b"Dubl"[k]) {
+    if (0..4).all(|k| read_u8(name + k) == b"Dubl"[k as usize]) {
         covered!("cx02_9 dublin club");
         return 1;
     }
@@ -176,14 +176,14 @@ pub(crate) unsafe extern "C" fn ire_pres_cup_club_is_in_leinster(club: usize) ->
 }
 
 /// Comparer for `ire_pres_cup_club_is_in_leinster`: the test only reads; the answers must match.
-pub(crate) unsafe extern "C" fn compare_ire_pres_cup_club_is_in_leinster(club: usize) -> u32 {
-    let r = original_fn::<unsafe extern "C" fn(usize) -> u32>(IDX_IRE_PRES_CUP_CLUB_IS_IN_LEINSTER)(club);
+pub(crate) unsafe extern "C" fn compare_ire_pres_cup_club_is_in_leinster(club: u32) -> u32 {
+    let r = original_fn::<unsafe extern "C" fn(u32) -> u32>(IDX_IRE_PRES_CUP_CLUB_IS_IN_LEINSTER as u32)(club);
     let c = ire_pres_cup_club_is_in_leinster(club);
     SCOREBOARD.record(r == c, || format!("ire_pres_cup_club_is_in_leinster({:#x}) original {} copy {}", club, r, c));
     r
 }
 
 /// Whether the zero-terminated text at `at` equals `text`.
-pub(crate) unsafe fn c_text_is(at: usize, text: &[u8]) -> bool {
-    text.iter().enumerate().all(|(k, &c)| read_u8(at + k) == c) && read_u8(at + text.len()) == 0
+pub(crate) unsafe fn c_text_is(at: u32, text: &[u8]) -> bool {
+    text.iter().enumerate().all(|(k, &c)| read_u8(at + (k as u32)) == c) && read_u8(at + (text.len() as u32)) == 0
 }

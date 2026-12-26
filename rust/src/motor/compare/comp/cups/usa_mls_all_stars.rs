@@ -3,8 +3,8 @@ use super::*;
 // The comparers of the routines in ../comp/cups/usa_mls_all_stars.rs.
 
 /// Comparer for `usa_mls_all_stars_start_new_season_90a760`.
-pub(crate) unsafe extern "thiscall" fn compare_usa_mls_all_stars_start_new_season_90a760(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_USA_MLS_ALL_STARS_START_NEW_SEASON_90A760);
+pub(crate) unsafe extern "thiscall" fn compare_usa_mls_all_stars_start_new_season_90a760(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_USA_MLS_ALL_STARS_START_NEW_SEASON_90A760 as u32);
     compare_cup_new_season("usa_mls_all_stars_start_new_season_90a760", Cup(this), || o(this))
 }
 
@@ -14,14 +14,14 @@ pub(crate) unsafe extern "thiscall" fn compare_usa_mls_all_stars_start_new_seaso
 /// leaves its list at +0xa7, the copy builds its own (without counting the random draw), which is compared over the 12
 /// bytes and freed. The old list (+0xa7 on entry) is freed by neither of them (the season rollover has already freed
 /// it).
-pub(crate) unsafe extern "thiscall" fn compare_set_up_teams(this: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn compare_set_up_teams(this: u32) -> i32 {
     let this = Cup(this);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> i32>(IDX_SET_UP_TEAMS);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> i32>(IDX_SET_UP_TEAMS as u32);
     let before = this.team_table();
     let mut reg = crate::rng::STATE_REGIONS.to_vec();
-    reg.extend([(this.addr() + cup::TEAM_COUNT, 2usize), (G_MOUSE_LEFT_BUTTON_DOWN, 4), (usa_mls_all_stars_club_by_index(read_usize(G_KEY_CLUB_MLS_ALL_STARS_EAST)), 0x245), (usa_mls_all_stars_club_by_index(read_usize(G_KEY_CLUB_MLS_ALL_STARS_WEST)), 0x245)]);
-    let lo = core::cell::Cell::new(0usize);
-    let lr = core::cell::Cell::new(0usize);
+    reg.extend([(this.addr() + cup::TEAM_COUNT, 2u32), (G_MOUSE_LEFT_BUTTON_DOWN, 4), (usa_mls_all_stars_club_by_index(read_usize(G_KEY_CLUB_MLS_ALL_STARS_EAST)), 0x245), (usa_mls_all_stars_club_by_index(read_usize(G_KEY_CLUB_MLS_ALL_STARS_WEST)), 0x245)]);
+    let lo = core::cell::Cell::new(0u32);
+    let lr = core::cell::Cell::new(0u32);
     let (a, b, igual, _, _) = crate::comparison::side_by_side(&reg, || {
         let r = o(this.addr());
         lo.set(this.team_table());
@@ -47,8 +47,8 @@ pub(crate) unsafe extern "thiscall" fn compare_set_up_teams(this: usize) -> i32 
 }
 
 /// Comparer for `usa_mls_all_stars_update_for_date`.
-pub(crate) unsafe extern "thiscall" fn compare_usa_mls_all_stars_update_for_date(this: usize, today: usize, stage: u32) -> u32 {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> u32>(IDX_USA_MLS_ALL_STARS_UPDATE_FOR_DATE)(this, today, stage)
+pub(crate) unsafe extern "thiscall" fn compare_usa_mls_all_stars_update_for_date(this: u32, today: u32, stage: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_USA_MLS_ALL_STARS_UPDATE_FOR_DATE as u32)(this, today, stage)
 }
 
 /// Comparer for `usa_mls_all_stars_create_round_table` (comparison mode: see the header of motor.rs): side by side.
@@ -56,8 +56,8 @@ pub(crate) unsafe extern "thiscall" fn compare_usa_mls_all_stars_update_for_date
 /// The original routine runs with the caller's outputs, the copy with its own outputs that start equal, from the same
 /// [`0xb67a34`]; the outputs and the written bytes of both tables must be equal (the copy's is freed). Outside stage
 /// −1, only the original routine (neither writes anything).
-pub(crate) unsafe extern "thiscall" fn compare_usa_mls_all_stars_create_round_table(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_USA_MLS_ALL_STARS_CREATE_ROUND_TABLE);
+pub(crate) unsafe extern "thiscall" fn compare_usa_mls_all_stars_create_round_table(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_USA_MLS_ALL_STARS_CREATE_ROUND_TABLE as u32);
     if stage as u8 != 0xff {
         let a = o(this, stage, rounds, extra, out);
         SCOREBOARD.record(a == 0, || format!("usa_mls_all_stars_create_round_table(stage {}) returned {:#x}", stage as u8 as i8, a));
@@ -65,7 +65,7 @@ pub(crate) unsafe extern "thiscall" fn compare_usa_mls_all_stars_create_round_ta
     }
     let (mut r2, mut e2) = (*rounds, *extra);
     let mut s2 = if out.is_null() { 0 } else { *out };
-    let reg = [(0xb67a34usize, 4usize)];
+    let reg = [(0xb67a34u32, 4u32)];
     let (a, b, igual, _, _) = crate::comparison::side_by_side(&reg, || o(this, stage, rounds, extra, out),
         || usa_mls_all_stars_create_round_table(this, stage, &mut r2, &mut e2, if out.is_null() { core::ptr::null_mut() } else { &mut s2 }));
     let outs = *rounds == r2 && *extra == e2 && (out.is_null() || *out == s2);

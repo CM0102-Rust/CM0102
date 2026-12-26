@@ -57,20 +57,20 @@ pub(crate) unsafe fn ball_out_with(this: Engine, side_b: u8, call: AddEventCall)
 /// D with a score above 200, 0x1ffd and the ball breaks loose with no shooter; otherwise 0x21d8/0x1f85/0x1f84 and the
 /// ball breaks loose (random draw(3)). In those three: `+0x14` in `+0x35`, `+0x12`, marks the move and random draw(2) +
 /// 1 in `+0x2b`.
-pub(crate) unsafe fn play_with(j: MatchPlayer, strength: i16, height: f32, style: i8, strong: u8, call: &mut dyn FnMut(usize, usize, [u32; 5]) -> u32) -> u8 {
-    let special: unsafe extern "stdcall" fn(i8) -> u8 = core::mem::transmute(FN_IS_UNDISPUTED_ACTION_CODE);
-    let zero = |p: usize| (read_i8(p + match_player::SIDE) == 0) as u32;
+pub(crate) unsafe fn play_with(j: MatchPlayer, strength: i16, height: f32, style: i8, strong: u8, call: &mut dyn FnMut(u32, u32, [u32; 5]) -> u32) -> u8 {
+    let special: unsafe extern "stdcall" fn(i8) -> u8 = core::mem::transmute(FN_IS_UNDISPUTED_ACTION_CODE as usize);
+    let zero = |p: u32| (read_i8(p + match_player::SIDE) == 0) as u32;
     let m = j.engine();
     // the commentary’s seventh argument goes in the high part of the code (see `dispatch_tackle_calls`)
-    let narrar7 = |call: &mut dyn FnMut(usize, usize, [u32; 5]) -> u32, code: u32, a3: u32, a4: u32, a5: u32, a7: i8| {
+    let narrar7 = |call: &mut dyn FnMut(u32, u32, [u32; 5]) -> u32, code: u32, a3: u32, a4: u32, a5: u32, a7: i8| {
         call(FN_MATCH_EVENTS_ADD_EVENT, m.commentator(), [code | (a7 as u8 as u32) << 16, m.addr() as u32, a3, a4, a5]);
     };
-    let narrate = |call: &mut dyn FnMut(usize, usize, [u32; 5]) -> u32, code: u32, a3: u32, a4: u32, a5: u32| narrar7(call, code, a3, a4, a5, 0);
-    let area_of = |p: usize, lado1: bool| {
+    let narrate = |call: &mut dyn FnMut(u32, u32, [u32; 5]) -> u32, code: u32, a3: u32, a4: u32, a5: u32| narrar7(call, code, a3, a4, a5, 0);
+    let area_of = |p: u32, lado1: bool| {
         (2..=6).contains(&read_i8(p + match_player::CELL_X)) && if lado1 { (10..=11).contains(&read_i8(p + match_player::CELL_Y)) } else { (0..=1).contains(&read_i8(p + match_player::CELL_Y)) }
     };
     let in_the_box = || area_of(j.addr(), j.side() == 1);
-    let espirra = |call: &mut dyn FnMut(usize, usize, [u32; 5]) -> u32, spread: i32, shooter: usize| {
+    let espirra = |call: &mut dyn FnMut(u32, u32, [u32; 5]) -> u32, spread: i32, shooter: u32| {
         call(FN_CM3_MATCH_ENGINE_MOVE_BALL_TO_CELL, m.addr(), [((j.cell_x() as u8) as u32), ((j.cell_y() as u8) as u32), (spread as u8 as u32) | ((j.side() as u8) as u32) << 8, 0, shooter as u32]);
     };
     if exe::cm3_match_engine_get_goalkeeper(m, j.side()) == j.addr() || m.ball_holder() == j {
@@ -191,7 +191,7 @@ pub(crate) unsafe fn play_with(j: MatchPlayer, strength: i16, height: f32, style
             m.set_ball_x(((j.cell_x() as u8)) as i8);
             m.set_ball_y(((j.cell_y() as u8)) as i8);
             m.set_possession_side((zero(j.addr()) as u8) as i8);
-            m.set_ball_holder(MatchPlayer((0) as usize));
+            m.set_ball_holder(MatchPlayer((0) as u32));
             if sound == 0x1f7a {
                 narrate(call, event::RESTART_PENALTY, u32::MAX, zero(j.addr()), u32::MAX);
             }
@@ -327,44 +327,44 @@ pub(crate) use crate::conteiner::{abrir_no_conteiner, buscar_no_conteiner, posic
 /// Finally the manager (person at +0x184): his player sheet (+0x69) gets +0x188/+0x18a/+0x18c in +0xa/+8/+0xc, and the
 /// assistant (+0xd3) and the 5 of +0x19f gain a quarter of the difference (between 1 and 10000); the club's +0x80 =
 /// +0x18e.
-pub(crate) unsafe fn post_match_players_with(fixture: usize, t: usize, call: &mut dyn FnMut(usize, usize, [u32; 5]) -> u32) {
+pub(crate) unsafe fn post_match_players_with(fixture: u32, t: u32, call: &mut dyn FnMut(u32, u32, [u32; 5]) -> u32) {
     let fixture = Fixture(fixture);
     let ch = core::cell::RefCell::new(call);
-    let register = |r: usize, pa: usize, t: usize| (ch.borrow_mut())(0x5afe00, r, [pa as u32, t as u32, 0, 0, 0]);
-    let news = |n: usize, p: usize, c: usize, tp: u32, pa: usize, z: u32| (ch.borrow_mut())(0x72c1f0, n, [p as u32, c as u32, tp, pa as u32, z]);
-    let news_34 = |n: usize, p: usize, c: usize, tp: u32, pa: usize| (ch.borrow_mut())(0x744240, n, [p as u32, c as u32, tp, pa as u32, 0]);
-    let por_20 = |c: usize, f: u32| (ch.borrow_mut())(0x867560, c, [f, 0, 0, 0, 0]);
+    let register = |r: u32, pa: u32, t: u32| (ch.borrow_mut())(0x5afe00, r, [pa as u32, t as u32, 0, 0, 0]);
+    let news = |n: u32, p: u32, c: u32, tp: u32, pa: u32, z: u32| (ch.borrow_mut())(0x72c1f0, n, [p as u32, c as u32, tp, pa as u32, z]);
+    let news_34 = |n: u32, p: u32, c: u32, tp: u32, pa: u32| (ch.borrow_mut())(0x744240, n, [p as u32, c as u32, tp, pa as u32, 0]);
+    let por_20 = |c: u32, f: u32| (ch.borrow_mut())(0x867560, c, [f, 0, 0, 0, 0]);
     // simplification: 0x7c1e30 (returns floating point) also reaches 0x68d0d0 in 3 levels, stays direct
-    let contract = |n: usize, p: usize, c: usize| (ch.borrow_mut())(0x4cf5f0, n, [p as u32, c as u32, 0, 0, 0]) as usize;
-    let test_600a50 = |c: usize, a: u32, b: u32, d: u32, e: u32| (ch.borrow_mut())(0x600a50, 0, [c as u32, a, b, d, e]) as i32;
-    let g = |a: usize| read_usize(a);
-    let read = |a: usize| read_i32(a);
-    let w = |a: usize| read_i16(a);
-    let ub = |a: usize| read_u8(a) as i32;
-    let club_of = |id: i32| (g(G_CLUB_TABLE) as isize + id as isize * (club::SIZE as isize)) as usize;
+    let contract = |n: u32, p: u32, c: u32| (ch.borrow_mut())(0x4cf5f0, n, [p as u32, c as u32, 0, 0, 0]) as u32;
+    let test_600a50 = |c: u32, a: u32, b: u32, d: u32, e: u32| (ch.borrow_mut())(0x600a50, 0, [c as u32, a, b, d, e]) as i32;
+    let g = |a: u32| read_usize(a);
+    let read = |a: u32| read_i32(a);
+    let w = |a: u32| read_i16(a);
+    let ub = |a: u32| read_u8(a) as i32;
+    let club_of = |id: i32| (g(G_CLUB_TABLE) as i32 + id as i32 * (club::SIZE as i32)) as u32;
     let average = || {
         let b = g(G_PLAYER_STATS);
         let d = read_f64(b + player_stats_fields::RATED_COUNT);
         if d != 0.0 { read_f64(b + player_stats_fields::RATING_SUM) / d } else { 6.8 }
     };
-    let esp = exe::national_teams_is_finals_comp(g(G_NATIONAL_TEAMS), (read(fixture.addr() + fixture::COMPETITION) as u32) as u32 as usize);
+    let esp = exe::national_teams_is_finals_comp(g(G_NATIONAL_TEAMS), (read(fixture.addr() + fixture::COMPETITION) as u32) as u32 as u32);
     if read_u8(G_ATTRIBUTE_MASKING_ENABLED) != 0 && g(G_FOG_OF_WAR) != 0 {
         register(g(G_FOG_OF_WAR), fixture.addr(), t);
     }
-    let comp = if read(fixture.addr()) > -1 { g(g(g(G_COMP_OBJECT_TABLE) + read(fixture.addr()) as usize * 4) + 8) } else { 0 };
+    let comp = if read(fixture.addr()) > -1 { g(g(g(G_COMP_OBJECT_TABLE) + read(fixture.addr()) as u32 * 4) + 8) } else { 0 };
     let mut ja_34 = false;
-    for side in 0..2usize {
+    for side in 0..2u32 {
         let club = Club(club_of(read(t + 4 * side)));
         let ts = MatchRecord(t + side * match_record::SIDE_SIZE);
-        let other = t + (side == 0) as usize * 0x625;
-        let scoreboard = |r: usize| ub(r + match_record::HOME_SHOOTOUT_GOALS) + ub(r + match_record::HOME_TEAM);
-        for k in 0..20usize {
+        let other = t + (side == 0) as u32 * 0x625;
+        let scoreboard = |r: u32| ub(r + match_record::HOME_SHOOTOUT_GOALS) + ub(r + match_record::HOME_TEAM);
+        for k in 0..20u32 {
             let row = ts.addr() + match_record::ROW_MATCH_GRADE + k * 0x49;
             let id = read(row - 0x35);
             if id == -1 {
                 continue;
             }
-            let p = (g(G_STAFF_TABLE) as isize + id as isize * (staff::SIZE as isize)) as usize;
+            let p = (g(G_STAFF_TABLE) as i32 + id as i32 * (staff::SIZE as i32)) as u32;
             if read_usize(p + staff::PLAYER) == 0 || (p != 0 && read(p) >= read(G_STAFF_COUNT)) {
                 continue;
             }
@@ -437,7 +437,7 @@ pub(crate) unsafe fn post_match_players_with(fixture: usize, t: usize, call: &mu
         let id = read(ts.addr() + match_record::HOME_MANAGER_ID);
         if id > -1 {
             covered!("players manager");
-            let manager = Staff((g(G_STAFF_TABLE) as isize + id as isize * (staff::SIZE as isize)) as usize);
+            let manager = Staff((g(G_STAFF_TABLE) as i32 + id as i32 * (staff::SIZE as i32)) as u32);
             let (mut da, mut db, mut dc) = (0i16, 0i16, 0i16);
             if !manager.is_null() && !manager.non_player().is_null() {
                 let f = manager.non_player();
@@ -451,7 +451,7 @@ pub(crate) unsafe fn post_match_players_with(fixture: usize, t: usize, call: &mu
                 f.set_world_reputation(w(f.addr() + non_player::WORLD_REPUTATION).wrapping_add(dc));
             }
             for k in -1i32..5 {
-                let aux = Staff(if k == -1 { club.assistant_manager() } else { g(club.addr() + club::COACHES + k as usize * 4) });
+                let aux = Staff(if k == -1 { club.assistant_manager() } else { g(club.addr() + club::COACHES + k as u32 * 4) });
                 if aux.is_null() || aux == manager || aux.non_player().is_null() {
                     continue;
                 }
@@ -468,12 +468,12 @@ pub(crate) unsafe fn post_match_players_with(fixture: usize, t: usize, call: &mu
     }
 }
 
-pub(crate) static mut ORIGINAIS: [usize; N] = [0; N];
+pub(crate) static mut ORIGINAIS: [u32; N as usize] = [0; N as usize];
 pub(crate) static SCOREBOARD: Scoreboard = Scoreboard::new("engine");
 
 /// Returns original routine i (the bytes saved before the detour) as a function pointer of type F.
-pub(crate) unsafe fn original_fn<F: Copy>(i: usize) -> F {
-    core::mem::transmute_copy(&ORIGINAIS[i])
+pub(crate) unsafe fn original_fn<F: Copy>(i: u32) -> F {
+    core::mem::transmute_copy(&ORIGINAIS[i as usize])
 }
 
 // --- record and replay: 0x6f5c30 (3.9 KB, draws and changes players) called by 0x6cd330 ---
@@ -483,7 +483,7 @@ pub(crate) unsafe fn original_fn<F: Copy>(i: usize) -> F {
 // next players in the list, which the original skips). In the self-test (synthetic players) the port
 // responds synthetically, without running the real routine.
 
-pub(crate) static MATCH_PLAYER_RESPOND_TRAMPOLINE: AtomicUsize = AtomicUsize::new(0);
+pub(crate) static MATCH_PLAYER_RESPOND_TRAMPOLINE: AtomicU32 = AtomicU32::new(0);
 pub(crate) static RECORD_6F5C30: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 pub(crate) static SYNTHETIC: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
@@ -491,13 +491,13 @@ pub(crate) static SYNTHETIC: std::sync::atomic::AtomicBool = std::sync::atomic::
 pub(crate) const PROLOGUE_6F5C30: Prologue = Prologue { address: 0x6f5c30, bytes: &[0x81, 0xec, 0x18, 0x02, 0x00, 0x00] };
 
 /// Hook entry for `exe::match_player_try_intercept_ball`: synthetic result in self-test, tape recording, or the comparer around the original.
-pub(crate) unsafe extern "thiscall" fn respond_hook(p: usize, a: u32, b: u32, c: u32, d: u32) -> u8 {
+pub(crate) unsafe extern "thiscall" fn respond_hook(p: u32, a: u32, b: u32, c: u32, d: u32) -> u8 {
     use std::sync::atomic::Ordering::Relaxed;
     let rodar = || {
         if SYNTHETIC.load(Relaxed) {
             (p as u32 ^ a ^ b.wrapping_mul(3) ^ c.wrapping_mul(5) ^ d.wrapping_mul(7)) >> 4 & 1
         } else {
-            let f: unsafe extern "thiscall" fn(usize, u32, u32, u32, u32) -> u8 = core::mem::transmute(MATCH_PLAYER_RESPOND_TRAMPOLINE.load(Relaxed));
+            let f: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32) -> u8 = core::mem::transmute(MATCH_PLAYER_RESPOND_TRAMPOLINE.load(Relaxed) as usize);
             f(p, a, b, c, d) as u32
         }
     };
@@ -520,44 +520,44 @@ pub(crate) unsafe extern "thiscall" fn respond_hook(p: usize, a: u32, b: u32, c:
     comparar() as u8
 }
 
-compare_reader!(compare_ler_8ea7, ler_8ea7, IDX_LER_8EA7);
-compare_reader!(compare_ler_8ea8, ler_8ea8, IDX_LER_8EA8);
-compare_reader!(compare_ler_8ea9, ler_8ea9, IDX_LER_8EA9);
-compare_reader!(compare_ler_8eaa, ler_8eaa, IDX_LER_8EAA);
-compare_reader!(compare_ler_8eb2, ler_8eb2, IDX_LER_8EB2);
-compare_recorder!(compare_gravar_8ea9, gravar_8ea9, IDX_GRAVAR_8EA9, 0x8ea9, u8);
-compare_recorder!(compare_gravar_8ea7, gravar_8ea7, IDX_GRAVAR_8EA7, 0x8ea7, u8);
-compare_recorder!(compare_gravar_8ea8, gravar_8ea8, IDX_GRAVAR_8EA8, 0x8ea8, u8);
-compare_recorder!(compare_gravar_8eaa, gravar_8eaa, IDX_GRAVAR_8EAA, 0x8eaa, u8);
-compare_recorder!(compare_write_8ed8, write_8ed8, IDX_WRITE_8ED8, 0x8ed8, u16);
+compare_reader!(compare_ler_8ea7, ler_8ea7, IDX_LER_8EA7 as u32);
+compare_reader!(compare_ler_8ea8, ler_8ea8, IDX_LER_8EA8 as u32);
+compare_reader!(compare_ler_8ea9, ler_8ea9, IDX_LER_8EA9 as u32);
+compare_reader!(compare_ler_8eaa, ler_8eaa, IDX_LER_8EAA as u32);
+compare_reader!(compare_ler_8eb2, ler_8eb2, IDX_LER_8EB2 as u32);
+compare_recorder!(compare_gravar_8ea9, gravar_8ea9, IDX_GRAVAR_8EA9 as u32, 0x8ea9, u8);
+compare_recorder!(compare_gravar_8ea7, gravar_8ea7, IDX_GRAVAR_8EA7 as u32, 0x8ea7, u8);
+compare_recorder!(compare_gravar_8ea8, gravar_8ea8, IDX_GRAVAR_8EA8 as u32, 0x8ea8, u8);
+compare_recorder!(compare_gravar_8eaa, gravar_8eaa, IDX_GRAVAR_8EAA as u32, 0x8eaa, u8);
+compare_recorder!(compare_write_8ed8, write_8ed8, IDX_WRITE_8ED8 as u32, 0x8ed8, u16);
 
-compare_split!(compare_split_a, split_a, IDX_SPLIT_A);
-compare_split!(compare_split_b, split_b, IDX_SPLIT_B);
-compare_split!(compare_split_c, split_c, IDX_SPLIT_C);
+compare_split!(compare_split_a, split_a, IDX_SPLIT_A as u32);
+compare_split!(compare_split_b, split_b, IDX_SPLIT_B as u32);
+compare_split!(compare_split_c, split_c, IDX_SPLIT_C as u32);
 
-compare_value!(compare_direction, direction, IDX_DIRECTION, () -> u16);
-compare_value!(compare_x_fora, x_off_centre, IDX_X_OFF_CENTRE, () -> u8);
-compare_value!(compare_is_the_stored, is_the_stored, IDX_IS_THE_STORED, () -> u8);
-compare_value!(compare_side_of_move, side_of_move, IDX_SIDE_OF_MOVE, () -> u8);
-compare_value!(compare_player_in_block, player_in_block, IDX_PLAYER_IN_BLOCK, (l: i8, k: i8) -> usize);
-compare_value!(compare_table_a_1a, table_a_1a, IDX_TABLE_A_1A, (j: usize) -> u16);
-compare_value!(compare_marked_moment, marked_moment, IDX_MARKED_MOMENT, () -> u32);
-compare_value!(compare_side_state, side_state, IDX_SIDE_STATE, () -> u8);
-compare_value!(compare_opponent_state, opponent_state, IDX_OPPONENT_STATE, () -> u8);
-compare_value!(compare_near_goal, near_goal, IDX_NEAR_GOAL, () -> u8);
-compare_value!(compare_behind_on_aggregate, behind_on_aggregate, IDX_BEHIND_ON_AGGREGATE, (lado: i8) -> u8);
-compare_value!(compare_free_teammate, free_teammate, IDX_FREE_TEAMMATE, (p: usize) -> usize);
+compare_value!(compare_direction, direction, IDX_DIRECTION as u32, () -> u16);
+compare_value!(compare_x_fora, x_off_centre, IDX_X_OFF_CENTRE as u32, () -> u8);
+compare_value!(compare_is_the_stored, is_the_stored, IDX_IS_THE_STORED as u32, () -> u8);
+compare_value!(compare_side_of_move, side_of_move, IDX_SIDE_OF_MOVE as u32, () -> u8);
+compare_value!(compare_player_in_block, player_in_block, IDX_PLAYER_IN_BLOCK as u32, (l: i8, k: i8) -> u32);
+compare_value!(compare_table_a_1a, table_a_1a, IDX_TABLE_A_1A as u32, (j: u32) -> u16);
+compare_value!(compare_marked_moment, marked_moment, IDX_MARKED_MOMENT as u32, () -> u32);
+compare_value!(compare_side_state, side_state, IDX_SIDE_STATE as u32, () -> u8);
+compare_value!(compare_opponent_state, opponent_state, IDX_OPPONENT_STATE as u32, () -> u8);
+compare_value!(compare_near_goal, near_goal, IDX_NEAR_GOAL as u32, () -> u8);
+compare_value!(compare_behind_on_aggregate, behind_on_aggregate, IDX_BEHIND_ON_AGGREGATE as u32, (lado: i8) -> u8);
+compare_value!(compare_free_teammate, free_teammate, IDX_FREE_TEAMMATE as u32, (p: u32) -> u32);
 
 
 /// Comparer of `game_settings_box_build`: side by side over the display list, with the option colour made once.
 pub(crate) unsafe extern "C" fn compare_game_settings_box_build() {
-    let o = original_fn::<unsafe extern "C" fn()>(IDX_GAME_SETTINGS_BOX_BUILD);
+    let o = original_fn::<unsafe extern "C" fn()>(IDX_GAME_SETTINGS_BOX_BUILD as u32);
     let extra = [(G_SETTINGS_OPTION_COLOUR, 2), (G_SETTINGS_STATICS_GUARD, 1)];
     compare_by_display_list_with("Game Settings box", &extra, || o(), || game_settings_box_build());
 }
 
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn compare_search_on_side_recording(this: usize, side: i8, group: usize, a3: u32, a4: u32, a5: u32, a6: u32, mode: i8) -> u8 {
+pub(crate) unsafe extern "thiscall" fn compare_search_on_side_recording(this: u32, side: i8, group: u32, a3: u32, a4: u32, a5: u32, a6: u32, mode: i8) -> u8 {
     let r = compare_procurar(this, side, group, a3, a4, a5, a6, mode);
     if RECORDING_6CD330.load(std::sync::atomic::Ordering::Relaxed) {
         let after = crate::comparison::MemorySnapshot::read(&crate::rng::STATE_REGIONS);
@@ -570,7 +570,7 @@ pub(crate) unsafe extern "thiscall" fn compare_search_on_side_recording(this: us
 /// The token after "-load" on the command line, as the original reads it: the "-load" is marked used (its '-' becomes
 /// '+'), the rest of the word and the spaces are skipped, then the path is copied, between quotes or up to the next
 /// space, into `out`.
-pub(crate) unsafe fn setup_take_load_argument(p: usize, out: &mut [u8; 0x100]) {
+pub(crate) unsafe fn setup_take_load_argument(p: u32, out: &mut [u8; 0x100]) {
     write_u8(p, b'+');
     let mut p = p;
     let mut c = b'+';
@@ -589,27 +589,27 @@ pub(crate) unsafe fn setup_take_load_argument(p: usize, out: &mut [u8; 0x100]) {
     let (end, mut q) = if read_u8(p) == b'"' {
         c = read_u8(p + 1);
         p += 2;
-        (b'"', 0usize)
+        (b'"', 0u32)
     } else {
         c = read_u8(p);
         p += 1;
-        (b' ', 0usize)
+        (b' ', 0u32)
     };
-    out[q] = c;
+    out[q as usize] = c;
     q += 1;
     if c == 0 {
         return;
     }
     loop {
         if c == end {
-            out[q - 1] = 0;
+            out[(q - 1) as usize] = 0;
             return;
         }
         c = read_u8(p);
-        if q >= out.len() {
+        if q >= (out.len() as u32) {
             return; // simplification: the original copies past its 256-byte buffer
         }
-        out[q] = c;
+        out[q as usize] = c;
         q += 1;
         p += 1;
         if c == 0 {
@@ -622,32 +622,32 @@ pub(crate) unsafe fn setup_take_load_argument(p: usize, out: &mut [u8; 0x100]) {
 /// pattern finds whose quick start (CM3_QSTART\<name>.qst) does not exist yet is created from it
 /// (`create_game_from_setup_file`(file, name)); a failure writes the message into the shared text, shows the error box
 /// (0x1bdd) and stops the search. Returns whether everything went well (the original's `ebp`).
-pub(crate) unsafe fn setup_process_quick_start_file(f: usize) -> bool {
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
-    let create: unsafe extern "C" fn(usize, usize) -> u32 = core::mem::transmute(FN_CREATE_GAME_FROM_SETUP_FILE);
+pub(crate) unsafe fn setup_process_quick_start_file(f: u32) -> bool {
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
+    let create: unsafe extern "C" fn(u32, u32) -> u32 = core::mem::transmute(FN_CREATE_GAME_FROM_SETUP_FILE as usize);
     let mut ok = true;
     let mut line = [0u8; 0x400];
     let mut find = [0u8; 0x140];
     let (mut drive, mut dir, mut cfg, mut name, mut qst) = ([0u8; 4], [0u8; 0x104], [0u8; 0x104], [0u8; 0x100], [0u8; 0x104]);
     while exe::utils_read_config_line(f, line.as_mut_ptr()) != 0 {
         exe::utils_trim_control_chars(line.as_mut_ptr());
-        if exe::at_947120((line.as_ptr() as usize) as usize as *const u8, 0xa80398, (0xb) as usize as u32) != 0 {
+        if exe::at_947120((line.as_ptr() as u32) as u32 as *const u8, 0xa80398, (0xb) as u32 as u32) != 0 {
             continue; // not "AUTO_SETUP="
         }
-        let pattern = line.as_ptr() as usize + 0xb;
-        let fd = find.as_mut_ptr() as usize;
+        let pattern = line.as_ptr() as u32 + 0xb;
+        let fd = find.as_mut_ptr() as u32;
         if exe::file_find_first(pattern, fd, 0) != 0 {
             exe::file_find_close(fd);
             continue;
         }
         loop {
-            exe::crt_strtok(pattern, drive.as_mut_ptr() as usize, dir.as_mut_ptr() as usize, core::ptr::null_mut(), core::ptr::null_mut());
-            exe::crt_makepath(cfg.as_mut_ptr(), drive.as_ptr() as usize, dir.as_ptr() as usize, fd + file_find_state::FILE_NAME, 0);
-            exe::crt_strtok(fd + file_find_state::FILE_NAME, 0usize, 0usize, name.as_mut_ptr(), core::ptr::null_mut());
-            exe::crt_makepath(qst.as_mut_ptr(), 0, 0, name.as_ptr() as usize, 0xa803b4); // ".qst"
-            let full = exe::utils_build_file_path(0xa80204, qst.as_ptr() as usize); // "CM3_QSTART"
+            exe::crt_strtok(pattern, drive.as_mut_ptr() as u32, dir.as_mut_ptr() as u32, core::ptr::null_mut(), core::ptr::null_mut());
+            exe::crt_makepath(cfg.as_mut_ptr(), drive.as_ptr() as u32, dir.as_ptr() as u32, fd + file_find_state::FILE_NAME, 0);
+            exe::crt_strtok(fd + file_find_state::FILE_NAME, 0u32, 0u32, name.as_mut_ptr(), core::ptr::null_mut());
+            exe::crt_makepath(qst.as_mut_ptr(), 0, 0, name.as_ptr() as u32, 0xa803b4); // ".qst"
+            let full = exe::utils_build_file_path(0xa80204, qst.as_ptr() as u32); // "CM3_QSTART"
             copy_text(qst.as_mut_ptr(), full as *const u8);
-            if exe::utils_file_exists(qst.as_ptr() as usize) == 0 && create(cfg.as_ptr() as usize, name.as_ptr() as usize) == 0 {
+            if exe::utils_file_exists(qst.as_ptr() as u32) == 0 && create(cfg.as_ptr() as u32, name.as_ptr() as u32) == 0 {
                 format(SETUP_TEXT, 0xa80350, cfg.as_ptr());
                 ok = false;
                 setup_warning(0x1bdd);
@@ -663,8 +663,8 @@ pub(crate) unsafe fn setup_process_quick_start_file(f: usize) -> bool {
 }
 
 
-pub(crate) const FN_CREDITS_SCREEN_OPEN: usize = 0x4e5920; // credits_screen_open()
+pub(crate) const FN_CREDITS_SCREEN_OPEN: u32 = 0x4e5920; // credits_screen_open()
 
-pub(crate) const FN_WEB_SITES_SCREEN_OPEN: usize = 0x5134c0; // web_sites_screen_open()
+pub(crate) const FN_WEB_SITES_SCREEN_OPEN: u32 = 0x5134c0; // web_sites_screen_open()
 
-pub(crate) const FN_CREATE_GAME_FROM_SETUP_FILE: usize = 0x827110; // create_game_from_setup_file(cfg, qst) -> 1 or 0
+pub(crate) const FN_CREATE_GAME_FROM_SETUP_FILE: u32 = 0x827110; // create_game_from_setup_file(cfg, qst) -> 1 or 0

@@ -2,36 +2,36 @@ use super::*;
 
 /// Writes "Finnish cup" into the buffer as the body's name (`ruling_body_name`; under 20 bytes, the error box at line 0xb4).
 /// Original: `RbFinlandCup::get_name` (0x7dd8f0, rb_finland_cup.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn rb_finland_cup_get_name(_this: usize, out: usize, len: i32, form: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn rb_finland_cup_get_name(_this: u32, out: u32, len: i32, form: u32) -> u32 {
     ruling_body_name(out, len, form, RulingBodyName::Text(0xa797c4), 0xa797d0, 0xb4)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_rb_finland_cup_get_name(this: usize, out: usize, len: i32, form: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, i32, u32) -> u32>(IDX_RB_FINLAND_CUP_GET_NAME);
+pub(crate) unsafe extern "thiscall" fn compare_rb_finland_cup_get_name(this: u32, out: u32, len: i32, form: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, i32, u32) -> u32>(IDX_RB_FINLAND_CUP_GET_NAME as u32);
     compare_ruling_body_name(out, len, || o(this, out, len, form), |b| rb_finland_cup_get_name(this, b, len, form), "rb_finland_cup_get_name")
 }
 
 /// Builds the Finnish cup ruling body (`ruling_body_class_construct` with `FINLAND_CUP_RULING_BODY`). Returns this.
 /// Original: `RbFinlandCup::RbFinlandCup` (0x7dd660, rb_finland_cup.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn rb_finland_cup_construct(this: usize, file: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn rb_finland_cup_construct(this: u32, file: u32) -> u32 {
     covered!("sx18_18 finnish cup body built");
     ruling_body_class_construct(this, file, &FINLAND_CUP_RULING_BODY)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_rb_finland_cup_construct(this: usize, file: usize) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_RB_FINLAND_CUP_CONSTRUCT)(this, file);
+pub(crate) unsafe extern "thiscall" fn compare_rb_finland_cup_construct(this: u32, file: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_RB_FINLAND_CUP_CONSTRUCT as u32)(this, file);
     compare_ruling_body_class_built(r, this, &FINLAND_CUP_RULING_BODY, "rb_finland_cup_construct")
 }
 
 /// Applies a player's cards of one match under the Finnish cup rules (`finland_card_verdict`).
 /// Original: `RbFinlandCup::process_match_cards` (0x7dd6b0, rb_finland_cup.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn rb_finland_cup_process_match_cards(this: usize, row: usize, fixture: usize) {
+pub(crate) unsafe extern "thiscall" fn rb_finland_cup_process_match_cards(this: u32, row: u32, fixture: u32) {
     covered!("sx18_19 finnish cup cards");
     run_card_rules(this, row, fixture, |e| finland_cup_card_verdict(this, row, fixture, e));
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_rb_finland_cup_process_match_cards(this: usize, row: usize, fixture: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_RB_FINLAND_CUP_PROCESS_MATCH_CARDS);
+pub(crate) unsafe extern "thiscall" fn compare_rb_finland_cup_process_match_cards(this: u32, row: u32, fixture: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_RB_FINLAND_CUP_PROCESS_MATCH_CARDS as u32);
     compare_card_rules(this, row, || o(this, row, fixture), |e| finland_cup_card_verdict(this, row, fixture, e), "rb_finland_cup_process_match_cards");
 }
 
@@ -39,7 +39,7 @@ pub(crate) unsafe extern "thiscall" fn compare_rb_finland_cup_process_match_card
 /// every third bans for one match (reason 1, amount 3). A red card (exactly one) queues a points ban
 /// (`pending_points_ban`) from a week after today and bans for one more match (reason 2, amount 1). The ban starts
 /// today.
-pub(crate) unsafe fn finland_card_verdict(this: usize, row: MatchRecordRow, fixture: usize, entry: usize, rules: [u8; 4]) -> CardVerdict {
+pub(crate) unsafe fn finland_card_verdict(this: u32, row: MatchRecordRow, fixture: u32, entry: u32, rules: [u8; 4]) -> CardVerdict {
     let (mut matches, mut reason, mut amount, mut pending) = (0u8, 0xffu8, 0i16, Vec::new());
     if row.yellow_cards() != 0 {
         let count = read_u8(entry + ruling_body_entry::YELLOW_CARDS).wrapping_add(1);
@@ -63,7 +63,7 @@ pub(crate) unsafe fn finland_card_verdict(this: usize, row: MatchRecordRow, fixt
 }
 
 /// The Finnish cup rules, under the cup rule set in the second slot.
-pub(crate) unsafe fn finland_cup_card_verdict(this: usize, row: usize, fixture: usize, e: usize) -> CardVerdict {
+pub(crate) unsafe fn finland_cup_card_verdict(this: u32, row: u32, fixture: u32, e: u32) -> CardVerdict {
     finland_card_verdict(this, MatchRecordRow(row), fixture, e, [0xff, FINLAND_CUP_RULING_BODY.rule_set, 0xff, 0xff]) // sx18_19: the Finnish cup rules
 }
 

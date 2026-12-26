@@ -2,10 +2,10 @@ use super::*;
 
 /// Common start: +0x3e = 2 and allocates the two-entry list (0xc bytes) at +0xa7; None with the error box on out of
 /// memory.
-pub(crate) unsafe fn alloc_two_team_list(this: Cup, file: usize, row: u32) -> Option<usize> {
+pub(crate) unsafe fn alloc_two_team_list(this: Cup, file: u32, row: u32) -> Option<u32> {
     this.set_team_count(2);
     let l = exe::crt_malloc(0xc);
-    this.set_team_table((l as u32) as usize);
+    this.set_team_table((l as u32) as u32);
     if l == 0 {
         show_error_at(file, row);
         return None;
@@ -14,7 +14,7 @@ pub(crate) unsafe fn alloc_two_team_list(this: Cup, file: usize, row: u32) -> Op
 }
 
 /// Common end: class and status 0 for both entries; returns (1, 2).
-pub(crate) unsafe fn finish_two_team_list(l: usize) -> (i32, i32) {
+pub(crate) unsafe fn finish_two_team_list(l: u32) -> (i32, i32) {
     write_u8(l + 4, 0);
     write_u8(l + 5, 0);
     write_u8(l + cup_team_entry::SEED_LEVEL + 6, 0);
@@ -23,7 +23,7 @@ pub(crate) unsafe fn finish_two_team_list(l: usize) -> (i32, i32) {
 }
 
 /// Writes club c into slot v of the list; with no club shows the error box and returns false.
-pub(crate) unsafe fn set_team_slot(l: usize, v: usize, c: usize, file: usize, row: u32) -> bool {
+pub(crate) unsafe fn set_team_slot(l: u32, v: u32, c: u32, file: u32, row: u32) -> bool {
     write_u32(l + 6 * v, c as u32);
     if c == 0 {
         show_error_at(file, row);
@@ -38,8 +38,8 @@ pub(crate) unsafe fn set_team_slot(l: usize, v: usize, c: usize, file: usize, ro
 /// Allocates the list (out of memory, the box of line `0xc2` and −1). The Copa del Rey winner ([`0x9cf740`]; without
 /// it, box `0xcb` and 0) and the league champion ([`0x9cf624`]; without it, `0xd4` and 0); if both are the same club,
 /// the first becomes the Copa del Rey runner-up (without it, `0xe0` and 0). Returns 1.
-pub(crate) unsafe fn select_spanish_super_cup_teams(this: usize) -> (i32, i32) {
-    const F: usize = 0xa82a58;
+pub(crate) unsafe fn select_spanish_super_cup_teams(this: u32) -> (i32, i32) {
+    const F: u32 = 0xa82a58;
     let l = match alloc_two_team_list(Cup(this), F, 0xc2) {
         Some(l) => l,
         None => return (-1, 0),
@@ -65,16 +65,16 @@ pub(crate) unsafe fn select_spanish_super_cup_teams(this: usize) -> (i32, i32) {
 /// rule: the Spanish Super Cup is between the Copa del Rey winner (home in the first leg [inference]) and the League
 /// champion; if the same club won both, the Copa del Rey runner-up takes its place; if one is missing, the error box
 /// Original: `SpaSuper::select_teams` (0x858aa0, spa_super.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn spa_super_select_teams(this: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn spa_super_select_teams(this: u32) -> i32 {
     select_spanish_super_cup_teams(this).0
 }
 
 /// Side-by-side comparer for routines that allocate the list +0xa7: compares +0x3e, [0xb67a34] and the 12 list bytes
 /// (when returning 1); frees the port's list.
 pub(crate) unsafe fn compare_team_list(name: &str, this: Cup, o: impl FnOnce() -> i32, c: impl FnOnce() -> (i32, i32)) -> i32 {
-    let lo = core::cell::Cell::new(0usize);
-    let lr = core::cell::Cell::new(0usize);
-    let reg = [(this.addr() + cup::TEAM_COUNT, 2usize), (G_MOUSE_LEFT_BUTTON_DOWN, 4), comp_history_region()];
+    let lo = core::cell::Cell::new(0u32);
+    let lr = core::cell::Cell::new(0u32);
+    let reg = [(this.addr() + cup::TEAM_COUNT, 2u32), (G_MOUSE_LEFT_BUTTON_DOWN, 4), comp_history_region()];
     let (a, b, igual, _, _) = crate::comparison::side_by_side(&reg, || {
         let r = o();
         lo.set(this.team_table());
@@ -82,7 +82,7 @@ pub(crate) unsafe fn compare_team_list(name: &str, this: Cup, o: impl FnOnce() -
     }, || {
         let (r, _) = c();
         lr.set(this.team_table());
-        this.set_team_table((lo.get() as u32) as usize);
+        this.set_team_table((lo.get() as u32) as u32);
         r
     });
     let (lo, lr) = (lo.get(), lr.get());
@@ -108,8 +108,8 @@ pub(crate) unsafe fn compare_team_list(name: &str, this: Cup, o: impl FnOnce() -
 ///
 /// If they are the same club, the second becomes the Emperor's Cup runner-up (without it, 0xf9 and 0) and, if still the
 /// same, the first becomes the J1 runner-up (without it, 0x105 and 0). Returns 1.
-pub(crate) unsafe fn select_japanese_super_cup_teams(this: usize) -> (i32, i32) {
-    const F: usize = 0x9eaf4c;
+pub(crate) unsafe fn select_japanese_super_cup_teams(this: u32) -> (i32, i32) {
+    const F: u32 = 0x9eaf4c;
     let l = match alloc_two_team_list(Cup(this), F, 0xc1) {
         Some(l) => l,
         None => return (-1, 0),
@@ -142,10 +142,10 @@ pub(crate) unsafe fn select_japanese_super_cup_teams(this: usize) -> (i32, i32) 
 }
 
 /// Bytes the original writes in a round: +0..+0x10, +0x13..+0x22 and +0x5c..+0x67.
-pub(crate) unsafe fn spa_super_written_round_bytes(t: usize) -> Vec<u8> {
+pub(crate) unsafe fn spa_super_written_round_bytes(t: u32) -> Vec<u8> {
     let mut v = Vec::new();
-    for &(a, b) in &[(0usize, 0x11usize), (0x13, 0x23), (0x5c, 0x68)] {
-        v.extend_from_slice(core::slice::from_raw_parts((t + a) as *const u8, b - a));
+    for &(a, b) in &[(0u32, 0x11u32), (0x13, 0x23), (0x5c, 0x68)] {
+        v.extend_from_slice(core::slice::from_raw_parts((t + a) as *const u8, (b - a) as usize));
     }
     v
 }
@@ -154,7 +154,7 @@ pub(crate) unsafe fn spa_super_written_round_bytes(t: usize) -> Vec<u8> {
 /// the built order), drawn on 5/7 with the first leg on 20/8 (moved to weekday 6) at the home side [inference: venue
 /// 0]; two-leg tiebreak 1 [inference: away goals and penalties]; no prize; category 6
 /// Original: `SpaSuper::create_round_table` (0x858960, spa_super.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn spa_super_create_round_table(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn spa_super_create_round_table(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> u32 {
     fra_super_create_single_stage_round_table(Cup(this), stage, rounds, extra, out, &SPANISH_SUPER_CUP, 0xa82a58, 0x99, "cql_12 tabela da supercopa da espanha", |_| {})
 }
 
@@ -170,13 +170,13 @@ pub(crate) unsafe extern "thiscall" fn spa_super_create_round_table(this: usize,
 /// table (virtual `comp_vtable::SET_UP_RULES`) and the tie tree (virtual `cup_vtable::MAP_FIXTURE_TREE`).
 /// After a box the copy returns 0 (the original returns the box's eax; the turnover's caller does not read it).
 /// Original: `SpaSuper::start_new_season` (0x858cd0, spa_super.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn spa_super_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn spa_super_start_new_season(this: u32) -> u32 {
     usa_mls_all_stars_cup_start_new_season(Cup(this), 0x858aa0, 0xa82a58, [0x125, 0x12c, 0x133], 1, false, "mwf_4 Spanish Super Cup rollover") // mwf4: the turnover of the Spanish Super Cup
 }
 
 /// Comparer for `spa_super_start_new_season`: only the original runs (it frees and rebuilds the cup); the year must go up by one.
-pub(crate) unsafe extern "thiscall" fn compare_spa_super_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_SPA_SUPER_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_spa_super_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_SPA_SUPER_START_NEW_SEASON as u32);
     compare_cup_new_season("spa_super_start_new_season", Cup(this), || o(this))
 }
 
@@ -192,21 +192,21 @@ pub(crate) unsafe extern "thiscall" fn compare_spa_super_start_new_season(this: 
 /// this -> thiscall, ret 4; returns ≠ 0) it returns this. Each step that fails shows its own error box
 /// (`show_error_at`) and returns this. Returns this.
 /// Original: `SpaSuper::SpaSuper` (0x8586b0, spa_super.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_spa_super(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_spa_super(this: u32, year: u32, record: u32) -> u32 {
     construct_spa_super_body(Cup(this), year, record) // cqu6: the Spanish Super Cup
 }
 
 /// Comparer for `construct_spa_super`: only the original runs (it allocates, draws and reads the save file), and the plan
 /// is checked (`spa_cup_check_constructor_plan`).
-pub(crate) unsafe extern "thiscall" fn compare_construct_spa_super(this: usize, year: u32, record: usize) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_SPA_SUPER)(this, year, record);
+pub(crate) unsafe extern "thiscall" fn compare_construct_spa_super(this: u32, year: u32, record: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_SPA_SUPER as u32)(this, year, record);
     let error = spa_cup_check_constructor_plan(Cup(this), r, year, record, 0x96fd38, &SPANISH_SUPER_CUP_CONSTRUCTOR_FIELDS, true);
     SCOREBOARD.record(error.is_none(), || format!("construct_spa_super({:#x}, {}, {:#x}): {}", this, year as u16, record, error.clone().unwrap_or_default()));
     r
 }
 
 /// The body of `construct_spa_super` (its arguments are what the mutation tests change).
-pub(crate) unsafe fn construct_spa_super_body(this: Cup, year: u32, record: usize) -> usize {
+pub(crate) unsafe fn construct_spa_super_body(this: Cup, year: u32, record: u32) -> u32 {
     exe::new_cup(this);
     write_usize(this.addr() + 4, record); // the competition record (Comp +4)
     write_usize(this.addr(), 0x96fd38); // the vtable
@@ -220,19 +220,19 @@ pub(crate) unsafe fn construct_spa_super_body(this: Cup, year: u32, record: usiz
     this.set_substitutions_allowed(3);
     this.set_discipline_index(discipline_rule::SPAIN_LEAGUE);
     this.set_run_by_stages(0);
-    let load: unsafe extern "thiscall" fn(usize, u32) -> u32 = core::mem::transmute(FN_CUP_LOAD_FROM_DISK); // Cup::load_from_disk
+    let load: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(FN_CUP_LOAD_FROM_DISK as usize); // Cup::load_from_disk
     if load(this.addr(), 1) != 0 {
         return this.addr();
     }
     covered!("cqu_6 spanish super cup new");
-    let select_teams: unsafe extern "thiscall" fn(usize) -> i32 = core::mem::transmute(FN_SPASUPER_SELECT_TEAMS); // SpaSuper::select_teams
+    let select_teams: unsafe extern "thiscall" fn(u32) -> i32 = core::mem::transmute(FN_SPASUPER_SELECT_TEAMS as usize); // SpaSuper::select_teams
     let r = select_teams(this.addr());
     if r < 0 {
         show_error_at(0xa82a58, 0x43);
         return this.addr();
     }
     spa_cup_create_rounds(this);
-    let map_fixture_tree: unsafe extern "thiscall" fn(usize) -> i32 = core::mem::transmute(FN_CUP_MAP_FIXTURE_TREE); // Cup::map_fixture_tree
+    let map_fixture_tree: unsafe extern "thiscall" fn(u32) -> i32 = core::mem::transmute(FN_CUP_MAP_FIXTURE_TREE as usize); // Cup::map_fixture_tree
     let r = map_fixture_tree(this.addr());
     if r < 0 {
         show_error_at(0xa82a58, 0x51);
@@ -246,39 +246,39 @@ pub(crate) unsafe fn construct_spa_super_body(this: Cup, year: u32, record: usiz
 }
 
 /// The fixed fields `construct_spa_super` writes on a new cup, for the comparer: (offset, width, value).
-pub(crate) const SPANISH_SUPER_CUP_CONSTRUCTOR_FIELDS: [(usize, u8, u32); 9] = [(cup::STAGE_COUNT, 4, 0x0), (cup::CURRENT_STAGE, 4, 0xffffffff), (cup::CLUB_SIDES, 1, 0x1), (cup::STAGE_INDEX, 1, 0xff), (cup::SUBSTITUTES_NAMED, 1, 0x7), (cup::SUBSTITUTIONS_ALLOWED, 1, 0x3), (cup::DISCIPLINE_INDEX, 1, 0x1a), (cup::CURRENT_ROUND, 1, 0x0), (cup::RUN_BY_STAGES, 1, 0x0)];
+pub(crate) const SPANISH_SUPER_CUP_CONSTRUCTOR_FIELDS: [(u32, u8, u32); 9] = [(cup::STAGE_COUNT, 4, 0x0), (cup::CURRENT_STAGE, 4, 0xffffffff), (cup::CLUB_SIDES, 1, 0x1), (cup::STAGE_INDEX, 1, 0xff), (cup::SUBSTITUTES_NAMED, 1, 0x7), (cup::SUBSTITUTIONS_ALLOWED, 1, 0x3), (cup::DISCIPLINE_INDEX, 1, 0x1a), (cup::CURRENT_ROUND, 1, 0x0), (cup::RUN_BY_STAGES, 1, 0x0)];
 
 /// Destroys the Spanish Super Cup (`drop_national_cup`).
 /// Original: `SpaSuper::~SpaSuper` (0x858890, spa_super.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_spa_super(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_spa_super(this: u32) {
     drop_national_cup(this, 0x96fd38);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_spa_super(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_SPA_SUPER)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_spa_super(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_SPA_SUPER as u32)(this)
 }
 
 /// The scalar deleting destructor of the Spanish Super Cup: `SpaSuper::~SpaSuper` and, with bit 0 of `flags`, the object (`delete_through`).
 /// Original: `SpaSuper::scalar_deleting_destructor` (0x858870, spa_super.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_spa_super(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_spa_super(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x858890)
 }
 
 /// The comparers of the destructors: they free memory (cannot run twice); only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_delete_spa_super(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_SPA_SUPER)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_spa_super(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_SPA_SUPER as u32)(this, flags)
 }
 
 /// The rounds of the Spanish Super Cup and of the 22 other cups that share the virtual (mostly the super cups): only the
 /// round table (`build_cup_round_table_by_vtable`, the prize fund left as it is). Returns 1.
 /// Original: `SpaSuper::set_up_rounds` (0x858e70, spa_super.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn spa_super_set_up_rounds(this: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn spa_super_set_up_rounds(this: u32) -> i32 {
     covered!("cx03_13 cup rounds without a prize fund");
     build_cup_round_table_by_vtable(Cup(this));
     1
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_spa_super_set_up_rounds(this: usize) -> i32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> i32>(IDX_SPA_SUPER_SET_UP_ROUNDS);
+pub(crate) unsafe extern "thiscall" fn compare_spa_super_set_up_rounds(this: u32) -> i32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> i32>(IDX_SPA_SUPER_SET_UP_ROUNDS as u32);
     compare_set_up_prize_rounds("spa_super_set_up_rounds", Cup(this), || o(this), || spa_super_set_up_rounds(this))
 }

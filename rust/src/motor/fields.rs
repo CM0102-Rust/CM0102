@@ -102,4458 +102,4458 @@ use super::*;
 /// `TCities` record. [pt] Registro `TCities`.
 #[allow(dead_code)]
 pub(crate) mod city {
-    pub(crate) const NAME: usize = 0x4; // 26 byte(s): city name [verified: docs/FORMATOS TCities +0x4 Name (26); 0x1a bytes copied from the .lng row]
-    pub(crate) const GENDER_NAME: usize = 0x1e; // 1 byte(s), char
-    pub(crate) const NATION: usize = 0x1f; // 4 byte(s), int
-    pub(crate) const LATITUDE: usize = 0x23; // 8 byte(s), double
-    pub(crate) const LONGITUDE: usize = 0x2b; // 8 byte(s), double
-    pub(crate) const ATTRACTION: usize = 0x33; // 1 byte(s), char
-    pub(crate) const WEATHER: usize = 0x34; // 4 byte(s), int
+    pub(crate) const NAME: u32 = 0x4; // 26 byte(s): city name [verified: docs/FORMATOS TCities +0x4 Name (26); 0x1a bytes copied from the .lng row]
+    pub(crate) const GENDER_NAME: u32 = 0x1e; // 1 byte(s), char
+    pub(crate) const NATION: u32 = 0x1f; // 4 byte(s), int
+    pub(crate) const LATITUDE: u32 = 0x23; // 8 byte(s), double
+    pub(crate) const LONGITUDE: u32 = 0x2b; // 8 byte(s), double
+    pub(crate) const ATTRACTION: u32 = 0x33; // 1 byte(s), char
+    pub(crate) const WEATHER: u32 = 0x34; // 4 byte(s), int
 }
 
 /// `TClub` record. [pt] Registro `TClub`.
 #[allow(dead_code)]
 pub(crate) mod club {
-    pub(crate) const NAME: usize = 0x4; // 51 byte(s), byte[][51]
-    pub(crate) const GENDER_NAME: usize = 0x37; // 1 byte(s), byte
-    pub(crate) const SHORT_NAME: usize = 0x38; // 26 byte(s), byte[][26]
-    pub(crate) const SHORT_GENDER_NAME: usize = 0x52; // 1 byte(s), byte
-    pub(crate) const NATION: usize = 0x53; // 4 byte(s), int
-    pub(crate) const DIVISION: usize = 0x57; // 4 byte(s), int
-    pub(crate) const LAST_DIVISION: usize = 0x5b; // 4 byte(s), int
-    pub(crate) const LAST_POSITION: usize = 0x5f; // 1 byte(s), byte
-    pub(crate) const RESERVE_DIVISION: usize = 0x60; // 4 byte(s), int
-    pub(crate) const PROFESSIONAL_STATUS: usize = 0x64; // 1 byte(s), byte
-    pub(crate) const CASH: usize = 0x65; // 4 byte(s), int
-    pub(crate) const STADIUM: usize = 0x69; // 4 byte(s), int
-    pub(crate) const OWN_STADIUM: usize = 0x6d; // 1 byte(s), byte
-    pub(crate) const RESERVE_STADIUM: usize = 0x6e; // 4 byte(s): second (reserve) stadium of the club (stadium pointer) [verified: docs/FORMATOS TClub +0x6e ReserveStadium (int); 0x41c317 mov eax,[edi+0x6e] tried after +0x69 STADIUM as a stadium picture]
-    pub(crate) const MATCH_DAY: usize = 0x72; // 1 byte(s), byte
-    pub(crate) const ATTENDANCE: usize = 0x73; // 4 byte(s), int
-    pub(crate) const MIN_ATTENDANCE: usize = 0x77; // 4 byte(s), int
-    pub(crate) const MAX_ATTENDANCE: usize = 0x7b; // 4 byte(s), int
-    pub(crate) const TRAINING: usize = 0x7f; // 1 byte(s), byte
-    pub(crate) const REPUTATION: usize = 0x80; // 2 byte(s), UInt16
-    pub(crate) const PLC: usize = 0x82; // 1 byte(s), byte
-    pub(crate) const FORE_COLOUR1: usize = 0x83; // 4 byte(s), int
-    pub(crate) const BACK_COLOUR1: usize = 0x87; // 4 byte(s), int
-    pub(crate) const FORE_COLOUR2: usize = 0x8b; // 4 byte(s), int
-    pub(crate) const BACK_COLOUR2: usize = 0x8f; // 4 byte(s), int
-    pub(crate) const FORE_COLOUR3: usize = 0x93; // 4 byte(s), int
-    pub(crate) const BACK_COLOUR3: usize = 0x97; // 4 byte(s), int
-    pub(crate) const FAV_STAFF1: usize = 0x9b; // 4 byte(s), int
-    pub(crate) const DIS_STAFF1: usize = 0xa7; // 4 byte(s), int
-    pub(crate) const RIVAL1: usize = 0xb3; // 4 byte(s), int
-    pub(crate) const RIVAL2: usize = 0xb7; // 4 byte(s), int
-    pub(crate) const RIVAL3: usize = 0xbb; // 4 byte(s), int
-    pub(crate) const CHAIRMAN: usize = 0xbf; // 4 byte(s), int
-    pub(crate) const DIRECTORS: usize = 0xc3; // 12 byte(s), int[][3]
-    pub(crate) const MANAGER: usize = 0xcf; // 4 byte(s), int
-    pub(crate) const ASSISTANT_MANAGER: usize = 0xd3; // 4 byte(s), int
-    pub(crate) const SQUAD: usize = 0xd7; // 200 byte(s), int[][50]
-    pub(crate) const COACHES: usize = 0x19f; // 20 byte(s), int[][5]
-    pub(crate) const SCOUTS: usize = 0x1b3; // 28 byte(s), int[][7]
-    pub(crate) const PHYSIOS: usize = 0x1cf; // 12 byte(s), int[][3]
-    pub(crate) const CONTINENTAL_COMP_ID: usize = 0x1db; // id of the continental competition the club is entered in (-1 none); 4 byte(s), int
-    pub(crate) const EURO_SEEDING: usize = 0x1df; // 1 byte(s), byte
-    pub(crate) const TEAM_SELECTED: usize = 0x1e0; // 80 byte(s), int[][20]
-    pub(crate) const HAS_LINKED_CLUB: usize = 0x244; // 1 byte(s), byte
-    pub(crate) const SIZE: usize = 0x245; // the record size (581 bytes)
+    pub(crate) const NAME: u32 = 0x4; // 51 byte(s), byte[][51]
+    pub(crate) const GENDER_NAME: u32 = 0x37; // 1 byte(s), byte
+    pub(crate) const SHORT_NAME: u32 = 0x38; // 26 byte(s), byte[][26]
+    pub(crate) const SHORT_GENDER_NAME: u32 = 0x52; // 1 byte(s), byte
+    pub(crate) const NATION: u32 = 0x53; // 4 byte(s), int
+    pub(crate) const DIVISION: u32 = 0x57; // 4 byte(s), int
+    pub(crate) const LAST_DIVISION: u32 = 0x5b; // 4 byte(s), int
+    pub(crate) const LAST_POSITION: u32 = 0x5f; // 1 byte(s), byte
+    pub(crate) const RESERVE_DIVISION: u32 = 0x60; // 4 byte(s), int
+    pub(crate) const PROFESSIONAL_STATUS: u32 = 0x64; // 1 byte(s), byte
+    pub(crate) const CASH: u32 = 0x65; // 4 byte(s), int
+    pub(crate) const STADIUM: u32 = 0x69; // 4 byte(s), int
+    pub(crate) const OWN_STADIUM: u32 = 0x6d; // 1 byte(s), byte
+    pub(crate) const RESERVE_STADIUM: u32 = 0x6e; // 4 byte(s): second (reserve) stadium of the club (stadium pointer) [verified: docs/FORMATOS TClub +0x6e ReserveStadium (int); 0x41c317 mov eax,[edi+0x6e] tried after +0x69 STADIUM as a stadium picture]
+    pub(crate) const MATCH_DAY: u32 = 0x72; // 1 byte(s), byte
+    pub(crate) const ATTENDANCE: u32 = 0x73; // 4 byte(s), int
+    pub(crate) const MIN_ATTENDANCE: u32 = 0x77; // 4 byte(s), int
+    pub(crate) const MAX_ATTENDANCE: u32 = 0x7b; // 4 byte(s), int
+    pub(crate) const TRAINING: u32 = 0x7f; // 1 byte(s), byte
+    pub(crate) const REPUTATION: u32 = 0x80; // 2 byte(s), UInt16
+    pub(crate) const PLC: u32 = 0x82; // 1 byte(s), byte
+    pub(crate) const FORE_COLOUR1: u32 = 0x83; // 4 byte(s), int
+    pub(crate) const BACK_COLOUR1: u32 = 0x87; // 4 byte(s), int
+    pub(crate) const FORE_COLOUR2: u32 = 0x8b; // 4 byte(s), int
+    pub(crate) const BACK_COLOUR2: u32 = 0x8f; // 4 byte(s), int
+    pub(crate) const FORE_COLOUR3: u32 = 0x93; // 4 byte(s), int
+    pub(crate) const BACK_COLOUR3: u32 = 0x97; // 4 byte(s), int
+    pub(crate) const FAV_STAFF1: u32 = 0x9b; // 4 byte(s), int
+    pub(crate) const DIS_STAFF1: u32 = 0xa7; // 4 byte(s), int
+    pub(crate) const RIVAL1: u32 = 0xb3; // 4 byte(s), int
+    pub(crate) const RIVAL2: u32 = 0xb7; // 4 byte(s), int
+    pub(crate) const RIVAL3: u32 = 0xbb; // 4 byte(s), int
+    pub(crate) const CHAIRMAN: u32 = 0xbf; // 4 byte(s), int
+    pub(crate) const DIRECTORS: u32 = 0xc3; // 12 byte(s), int[][3]
+    pub(crate) const MANAGER: u32 = 0xcf; // 4 byte(s), int
+    pub(crate) const ASSISTANT_MANAGER: u32 = 0xd3; // 4 byte(s), int
+    pub(crate) const SQUAD: u32 = 0xd7; // 200 byte(s), int[][50]
+    pub(crate) const COACHES: u32 = 0x19f; // 20 byte(s), int[][5]
+    pub(crate) const SCOUTS: u32 = 0x1b3; // 28 byte(s), int[][7]
+    pub(crate) const PHYSIOS: u32 = 0x1cf; // 12 byte(s), int[][3]
+    pub(crate) const CONTINENTAL_COMP_ID: u32 = 0x1db; // id of the continental competition the club is entered in (-1 none); 4 byte(s), int
+    pub(crate) const EURO_SEEDING: u32 = 0x1df; // 1 byte(s), byte
+    pub(crate) const TEAM_SELECTED: u32 = 0x1e0; // 80 byte(s), int[][20]
+    pub(crate) const HAS_LINKED_CLUB: u32 = 0x244; // 1 byte(s), byte
+    pub(crate) const SIZE: u32 = 0x245; // the record size (581 bytes)
 }
 
 /// `TComp` record. [pt] Registro `TComp`.
 #[allow(dead_code)]
 pub(crate) mod competition {
-    pub(crate) const NAME: usize = 0x4; // 51 byte(s), byte[][51]
-    pub(crate) const GENDER_NAME: usize = 0x37; // 1 byte(s), byte
-    pub(crate) const SHORT_NAME: usize = 0x38; // 26 byte(s), byte[][26]
-    pub(crate) const SHORT_GENDER_NAME: usize = 0x52; // 1 byte(s), byte
-    pub(crate) const THREE_LETTER_NAME: usize = 0x53; // 4 byte(s): three-letter abbreviation of the competition [verified: FORMATOS TComp +0x53 ThreeLetterName (byte[4]); used as the division text (the short form when the short name is longer than 20)]
-    pub(crate) const CLUB_COMP_SCOPE: usize = 0x57; // 1 byte(s): competition scope [verified: docs/FORMATOS TComp 0x57 sbyte ClubCompScope; zeroed for the reserve rows (same name as rodada_1210 v_motor_00 line 8910)]
-    pub(crate) const CLUB_COMP_SELECTED: usize = 0x58; // 1 byte(s): competition selected flag [verified: docs/FORMATOS TComp 0x58 sbyte ClubCompSelected; zeroed for the reserve rows (same name as rodada_1210 v_motor_00 line 8911)]
-    pub(crate) const CONTINENT: usize = 0x59; // 4 byte(s), int
-    pub(crate) const NATION: usize = 0x5d; // 4 byte(s), int
-    pub(crate) const FOREGROUND_COLOUR: usize = 0x61; // 4 byte(s), int
-    pub(crate) const BACKGROUND_COLOUR: usize = 0x65; // 4 byte(s), int
-    pub(crate) const REPUTATION: usize = 0x69; // 2 byte(s), Int16
+    pub(crate) const NAME: u32 = 0x4; // 51 byte(s), byte[][51]
+    pub(crate) const GENDER_NAME: u32 = 0x37; // 1 byte(s), byte
+    pub(crate) const SHORT_NAME: u32 = 0x38; // 26 byte(s), byte[][26]
+    pub(crate) const SHORT_GENDER_NAME: u32 = 0x52; // 1 byte(s), byte
+    pub(crate) const THREE_LETTER_NAME: u32 = 0x53; // 4 byte(s): three-letter abbreviation of the competition [verified: FORMATOS TComp +0x53 ThreeLetterName (byte[4]); used as the division text (the short form when the short name is longer than 20)]
+    pub(crate) const CLUB_COMP_SCOPE: u32 = 0x57; // 1 byte(s): competition scope [verified: docs/FORMATOS TComp 0x57 sbyte ClubCompScope; zeroed for the reserve rows (same name as rodada_1210 v_motor_00 line 8910)]
+    pub(crate) const CLUB_COMP_SELECTED: u32 = 0x58; // 1 byte(s): competition selected flag [verified: docs/FORMATOS TComp 0x58 sbyte ClubCompSelected; zeroed for the reserve rows (same name as rodada_1210 v_motor_00 line 8911)]
+    pub(crate) const CONTINENT: u32 = 0x59; // 4 byte(s), int
+    pub(crate) const NATION: u32 = 0x5d; // 4 byte(s), int
+    pub(crate) const FOREGROUND_COLOUR: u32 = 0x61; // 4 byte(s), int
+    pub(crate) const BACKGROUND_COLOUR: u32 = 0x65; // 4 byte(s), int
+    pub(crate) const REPUTATION: u32 = 0x69; // 2 byte(s), Int16
 }
 
 /// `TContract` record. [pt] Registro `TContract`.
 #[allow(dead_code)]
 pub(crate) mod contract {
-    pub(crate) const CLUB: usize = 0x4; // 4 byte(s), int
-    pub(crate) const UNKNOWN: usize = 0x8; // 4 byte(s), int
-    pub(crate) const WAGE: usize = 0xc; // 4 byte(s), int
-    pub(crate) const GOAL_BONUS: usize = 0x10; // 4 byte(s), int
-    pub(crate) const ASSIST_BONUS: usize = 0x14; // 4 byte(s), int
-    pub(crate) const CLEAN_SHEET_BONUS: usize = 0x18; // 4 byte(s), int
-    pub(crate) const NON_PROMOTION_RC: usize = 0x1c; // 1 byte(s), byte
-    pub(crate) const MINIMUM_FEE_RC: usize = 0x1d; // 1 byte(s), byte
-    pub(crate) const NON_PLAYING_RC: usize = 0x1e; // 1 byte(s): non-playing release clause flag [verified: add_release_clause 0x85f7a0 sets byte [ecx+0x1c+type]; staff_contract_get_release_clause_name 0x867a00 type 2 = 'Non Playing Release Clause' (0xa837d4) -> 0x1c+]
-    pub(crate) const RELEGATION_RC: usize = 0x1f; // 1 byte(s), byte
-    pub(crate) const MANAGER_JOB_RC: usize = 0x20; // 1 byte(s), byte
-    pub(crate) const RELEASE_FEE: usize = 0x21; // 4 byte(s), int
-    pub(crate) const DATE_STARTED: usize = 0x25; // 8 byte(s), TCMDate
-    pub(crate) const DATE_STARTED_YEAR: usize = 0x27; // 2 byte(s): Year half of DATE_STARTED (TCMDate at +0x25: day +0x25, year +0x27), same pattern as CONTRACT_EXPIRES_YEAR [verified: sign_contract 0x4cf720 compares (+0x25 day, +0x27 year) against CONTRACT_EXPIRES (+0x2d day, +0x2f year); database_is_staff_foreign 0x53d980 compares +0x27 with]
-    pub(crate) const DATE_STARTED_LEAP_YEAR: usize = 0x29; // 4 byte(s): second dword of DATE_STARTED (the TCMDate leap-year field) [verified: TCMDate at +0x25 (8 bytes); passed with +0x25 as the two dwords to date_days_since; same pattern as staff::DATE_JOINED_CLUB_LEAP_YEAR]
-    pub(crate) const CONTRACT_EXPIRES: usize = 0x2d; // 8 byte(s), TCMDate
-    pub(crate) const CONTRACT_EXPIRES_YEAR: usize = 0x2f; // 2 byte(s): Year half of CONTRACT_EXPIRES
-    pub(crate) const CONTRACT_TYPE: usize = 0x35; // 1 byte(s), byte
-    pub(crate) const PREVIOUS_WAGE: usize = 0x36; // 4 byte(s): Copy of the wage taken when the contract is set up [inference]
-    pub(crate) const SQUAD_NUMBER: usize = 0x3a; // 1 byte(s): Shirt (squad) number of the person at the contract's club, -50..50 (negative at clubs without a human manager) [verified: SQUAD_MANAGER::get_squad_number 0x85a760 returns the contract's (or loan contract's) +0x3a and set_squad_number writes it after a -50..50 check (comp/squad_mana]
-    pub(crate) const CLUB_APPEARANCES: usize = 0x3b; // 2 byte(s): Games for the club under this contract (zeroed on signing; clause counts)
-    pub(crate) const HAPPINESS: usize = 0x3d; // 1 byte(s): Signed happiness -100..100: set from the squad role (1->75, 2->50, 3->40), moved by minutes played after each match
-    pub(crate) const UNHAPPY_FLAG: usize = 0x3e; // 1 byte(s): Byte cleared when a transfer request is withdrawn or morale is reset [inference]
-    pub(crate) const MATCHES_LEFT_OUT: usize = 0x3f; // 1 byte(s): Count of matches the person was left out; 5 or more outside the human club sets the squad mark [inference]
-    pub(crate) const FLAGS: usize = 0x40; // 4 byte(s): Contract flags (set_flags ORs marks in)
-    pub(crate) const MORALE: usize = 0x44; // 1 byte(s): Morale in the contract (signed); set to professionalism + loyalty + 5 on request withdrawal
-    pub(crate) const GRIEVANCES: usize = 0x45; // 4 byte(s): Grievance bits (0x10, 1, 4, 8, 0x100, 0x80, ...)
-    pub(crate) const UNKNOWN18_3: usize = 0x46; // 2 byte(s), short
-    pub(crate) const LEAVING_ON_BOSMAN: usize = 0x49; // 1 byte(s), byte
-    pub(crate) const TRANSFER_ARRANGED_FOR: usize = 0x4a; // 4 byte(s), int
-    pub(crate) const TRANSFER_STATUS: usize = 0x4e; // 1 byte(s), byte
-    pub(crate) const SQUAD_STATUS: usize = 0x4f; // 1 byte(s), byte
+    pub(crate) const CLUB: u32 = 0x4; // 4 byte(s), int
+    pub(crate) const UNKNOWN: u32 = 0x8; // 4 byte(s), int
+    pub(crate) const WAGE: u32 = 0xc; // 4 byte(s), int
+    pub(crate) const GOAL_BONUS: u32 = 0x10; // 4 byte(s), int
+    pub(crate) const ASSIST_BONUS: u32 = 0x14; // 4 byte(s), int
+    pub(crate) const CLEAN_SHEET_BONUS: u32 = 0x18; // 4 byte(s), int
+    pub(crate) const NON_PROMOTION_RC: u32 = 0x1c; // 1 byte(s), byte
+    pub(crate) const MINIMUM_FEE_RC: u32 = 0x1d; // 1 byte(s), byte
+    pub(crate) const NON_PLAYING_RC: u32 = 0x1e; // 1 byte(s): non-playing release clause flag [verified: add_release_clause 0x85f7a0 sets byte [ecx+0x1c+type]; staff_contract_get_release_clause_name 0x867a00 type 2 = 'Non Playing Release Clause' (0xa837d4) -> 0x1c+]
+    pub(crate) const RELEGATION_RC: u32 = 0x1f; // 1 byte(s), byte
+    pub(crate) const MANAGER_JOB_RC: u32 = 0x20; // 1 byte(s), byte
+    pub(crate) const RELEASE_FEE: u32 = 0x21; // 4 byte(s), int
+    pub(crate) const DATE_STARTED: u32 = 0x25; // 8 byte(s), TCMDate
+    pub(crate) const DATE_STARTED_YEAR: u32 = 0x27; // 2 byte(s): Year half of DATE_STARTED (TCMDate at +0x25: day +0x25, year +0x27), same pattern as CONTRACT_EXPIRES_YEAR [verified: sign_contract 0x4cf720 compares (+0x25 day, +0x27 year) against CONTRACT_EXPIRES (+0x2d day, +0x2f year); database_is_staff_foreign 0x53d980 compares +0x27 with]
+    pub(crate) const DATE_STARTED_LEAP_YEAR: u32 = 0x29; // 4 byte(s): second dword of DATE_STARTED (the TCMDate leap-year field) [verified: TCMDate at +0x25 (8 bytes); passed with +0x25 as the two dwords to date_days_since; same pattern as staff::DATE_JOINED_CLUB_LEAP_YEAR]
+    pub(crate) const CONTRACT_EXPIRES: u32 = 0x2d; // 8 byte(s), TCMDate
+    pub(crate) const CONTRACT_EXPIRES_YEAR: u32 = 0x2f; // 2 byte(s): Year half of CONTRACT_EXPIRES
+    pub(crate) const CONTRACT_TYPE: u32 = 0x35; // 1 byte(s), byte
+    pub(crate) const PREVIOUS_WAGE: u32 = 0x36; // 4 byte(s): Copy of the wage taken when the contract is set up [inference]
+    pub(crate) const SQUAD_NUMBER: u32 = 0x3a; // 1 byte(s): Shirt (squad) number of the person at the contract's club, -50..50 (negative at clubs without a human manager) [verified: SQUAD_MANAGER::get_squad_number 0x85a760 returns the contract's (or loan contract's) +0x3a and set_squad_number writes it after a -50..50 check (comp/squad_mana]
+    pub(crate) const CLUB_APPEARANCES: u32 = 0x3b; // 2 byte(s): Games for the club under this contract (zeroed on signing; clause counts)
+    pub(crate) const HAPPINESS: u32 = 0x3d; // 1 byte(s): Signed happiness -100..100: set from the squad role (1->75, 2->50, 3->40), moved by minutes played after each match
+    pub(crate) const UNHAPPY_FLAG: u32 = 0x3e; // 1 byte(s): Byte cleared when a transfer request is withdrawn or morale is reset [inference]
+    pub(crate) const MATCHES_LEFT_OUT: u32 = 0x3f; // 1 byte(s): Count of matches the person was left out; 5 or more outside the human club sets the squad mark [inference]
+    pub(crate) const FLAGS: u32 = 0x40; // 4 byte(s): Contract flags (set_flags ORs marks in)
+    pub(crate) const MORALE: u32 = 0x44; // 1 byte(s): Morale in the contract (signed); set to professionalism + loyalty + 5 on request withdrawal
+    pub(crate) const GRIEVANCES: u32 = 0x45; // 4 byte(s): Grievance bits (0x10, 1, 4, 8, 0x100, 0x80, ...)
+    pub(crate) const UNKNOWN18_3: u32 = 0x46; // 2 byte(s), short
+    pub(crate) const LEAVING_ON_BOSMAN: u32 = 0x49; // 1 byte(s), byte
+    pub(crate) const TRANSFER_ARRANGED_FOR: u32 = 0x4a; // 4 byte(s), int
+    pub(crate) const TRANSFER_STATUS: u32 = 0x4e; // 1 byte(s), byte
+    pub(crate) const SQUAD_STATUS: u32 = 0x4f; // 1 byte(s), byte
 }
 
 /// `TNation` record. [pt] Registro `TNation`.
 #[allow(dead_code)]
 pub(crate) mod nation {
-    pub(crate) const GENDER_NAME: usize = 0x37; // 1 byte(s): Grammatical gender byte of the nation's NAME (+4), passed twice to the text formatter [verified: TNation +0x37 GenderName byte in docs/FORMATOS (nation.dat); NAME +4 passed with it; the same layout as competition::GENDER_NAME (existing), which the Scottish ]
-    pub(crate) const SHORT_NAME: usize = 0x38; // 26 byte(s), byte[][26]
-    pub(crate) const SHORT_GENDER_NAME: usize = 0x52; // 1 byte(s), byte
-    pub(crate) const THREE_LETTER_NAME: usize = 0x53; // 4 byte(s), byte[][4]
-    pub(crate) const NATIONALITY: usize = 0x57; // 26 byte(s), byte[][26]
-    pub(crate) const CONTINENT: usize = 0x71; // 4 byte(s), int
-    pub(crate) const REGION: usize = 0x75; // 1 byte(s), sbyte
-    pub(crate) const ACTUAL_REGION: usize = 0x76; // 1 byte(s), sbyte
-    pub(crate) const FIRST_LANGUAGE: usize = 0x77; // 1 byte(s), sbyte
-    pub(crate) const SECOND_LANGUAGE: usize = 0x78; // 1 byte(s), sbyte
-    pub(crate) const THIRD_LANGUAGE: usize = 0x79; // 1 byte(s), sbyte
-    pub(crate) const CAPITAL_CITY: usize = 0x7a; // 4 byte(s): capital city of the nation (city record pointer after load, 0 none) [verified: docs/FORMATOS TNation +0x7a CapitalCity (int); used as a city record (weather_region by city) when the stadium has no city]
-    pub(crate) const STATE_OF_DEVELOPMENT: usize = 0x7e; // 1 byte(s), sbyte
-    pub(crate) const GROUP_MEMBERSHIP: usize = 0x7f; // 1 byte(s), sbyte
-    pub(crate) const NATIONAL_STADIUM: usize = 0x80; // 4 byte(s), int
-    pub(crate) const GAME_IMPORTANCE: usize = 0x84; // 1 byte(s), sbyte
-    pub(crate) const LEAGUE_STANDARD: usize = 0x85; // 1 byte(s), sbyte
-    pub(crate) const NUMBER_CLUBS: usize = 0x86; // 2 byte(s), Int16
-    pub(crate) const NUMBER_STAFF: usize = 0x88; // 4 byte(s), int
-    pub(crate) const REPUTATION: usize = 0x8e; // 2 byte(s), Int16
-    pub(crate) const FOREGROUND_COLOUR1: usize = 0x90; // 4 byte(s), int
-    pub(crate) const BACKGROUND_COLOUR1: usize = 0x94; // 4 byte(s), int
-    pub(crate) const FOREGROUND_COLOUR2: usize = 0x98; // 4 byte(s): second foreground colour [verified: docs/FORMATOS TNation +0x98 ForegroundColour2 = 0x90 + 8]
-    pub(crate) const BACKGROUND_COLOUR2: usize = 0x9c; // 4 byte(s): second background colour [verified: docs/FORMATOS TNation +0x9c BackgroundColour2 = 0x94 + 8]
-    pub(crate) const FOREGROUND_COLOUR3: usize = 0xa0; // 4 byte(s): third foreground colour (colour record id/pointer) [verified: docs/FORMATOS TNation +0xa0 ForegroundColour3 = FOREGROUND_COLOUR1 (0x90) + 0x10; resolved as an id field]
-    pub(crate) const BACKGROUND_COLOUR3: usize = 0xa4; // 4 byte(s): third background colour [verified: docs/FORMATOS TNation +0xa4 BackgroundColour3 = BACKGROUND_COLOUR1 (0x94) + 0x10]
-    pub(crate) const FIFA_COEFFICIENT: usize = 0xa8; // 8 byte(s): FIFA coefficient of the nation (double); x 1/35 gives the initial ranking score [verified: TNation +0xa8 FIFACoefficient double in docs/FORMATOS (save format), right before FIFA_COEFFICIENT91..96 at +0xb0]
-    pub(crate) const FIFACOEFFICIENT91: usize = 0xb0; // 8 byte(s), double
-    pub(crate) const FIFACOEFFICIENT92: usize = 0xb8; // 8 byte(s), double
-    pub(crate) const FIFACOEFFICIENT93: usize = 0xc0; // 8 byte(s), double
-    pub(crate) const FIFACOEFFICIENT94: usize = 0xc8; // 8 byte(s), double
-    pub(crate) const FIFACOEFFICIENT95: usize = 0xd0; // 8 byte(s), double
-    pub(crate) const FIFACOEFFICIENT96: usize = 0xd8; // 8 byte(s), double
-    pub(crate) const UEFACOEFFICIENT91: usize = 0xe0; // 8 byte(s), double
-    pub(crate) const UEFACOEFFICIENT92: usize = 0xe8; // 8 byte(s), double
-    pub(crate) const UEFACOEFFICIENT93: usize = 0xf0; // 8 byte(s), double
-    pub(crate) const UEFACOEFFICIENT94: usize = 0xf8; // 8 byte(s), double
-    pub(crate) const UEFACOEFFICIENT95: usize = 0x100; // 8 byte(s), double
-    pub(crate) const UEFACOEFFICIENT96: usize = 0x108; // 8 byte(s), double
-    pub(crate) const LEAGUE_SELECTED: usize = 0x11c; // 1 byte(s), sbyte
-    pub(crate) const GAMES_PLAYED: usize = 0x121; // 1 byte(s), sbyte
-    pub(crate) const SIZE: usize = 0x122; // the record size (290 bytes)
+    pub(crate) const GENDER_NAME: u32 = 0x37; // 1 byte(s): Grammatical gender byte of the nation's NAME (+4), passed twice to the text formatter [verified: TNation +0x37 GenderName byte in docs/FORMATOS (nation.dat); NAME +4 passed with it; the same layout as competition::GENDER_NAME (existing), which the Scottish ]
+    pub(crate) const SHORT_NAME: u32 = 0x38; // 26 byte(s), byte[][26]
+    pub(crate) const SHORT_GENDER_NAME: u32 = 0x52; // 1 byte(s), byte
+    pub(crate) const THREE_LETTER_NAME: u32 = 0x53; // 4 byte(s), byte[][4]
+    pub(crate) const NATIONALITY: u32 = 0x57; // 26 byte(s), byte[][26]
+    pub(crate) const CONTINENT: u32 = 0x71; // 4 byte(s), int
+    pub(crate) const REGION: u32 = 0x75; // 1 byte(s), sbyte
+    pub(crate) const ACTUAL_REGION: u32 = 0x76; // 1 byte(s), sbyte
+    pub(crate) const FIRST_LANGUAGE: u32 = 0x77; // 1 byte(s), sbyte
+    pub(crate) const SECOND_LANGUAGE: u32 = 0x78; // 1 byte(s), sbyte
+    pub(crate) const THIRD_LANGUAGE: u32 = 0x79; // 1 byte(s), sbyte
+    pub(crate) const CAPITAL_CITY: u32 = 0x7a; // 4 byte(s): capital city of the nation (city record pointer after load, 0 none) [verified: docs/FORMATOS TNation +0x7a CapitalCity (int); used as a city record (weather_region by city) when the stadium has no city]
+    pub(crate) const STATE_OF_DEVELOPMENT: u32 = 0x7e; // 1 byte(s), sbyte
+    pub(crate) const GROUP_MEMBERSHIP: u32 = 0x7f; // 1 byte(s), sbyte
+    pub(crate) const NATIONAL_STADIUM: u32 = 0x80; // 4 byte(s), int
+    pub(crate) const GAME_IMPORTANCE: u32 = 0x84; // 1 byte(s), sbyte
+    pub(crate) const LEAGUE_STANDARD: u32 = 0x85; // 1 byte(s), sbyte
+    pub(crate) const NUMBER_CLUBS: u32 = 0x86; // 2 byte(s), Int16
+    pub(crate) const NUMBER_STAFF: u32 = 0x88; // 4 byte(s), int
+    pub(crate) const REPUTATION: u32 = 0x8e; // 2 byte(s), Int16
+    pub(crate) const FOREGROUND_COLOUR1: u32 = 0x90; // 4 byte(s), int
+    pub(crate) const BACKGROUND_COLOUR1: u32 = 0x94; // 4 byte(s), int
+    pub(crate) const FOREGROUND_COLOUR2: u32 = 0x98; // 4 byte(s): second foreground colour [verified: docs/FORMATOS TNation +0x98 ForegroundColour2 = 0x90 + 8]
+    pub(crate) const BACKGROUND_COLOUR2: u32 = 0x9c; // 4 byte(s): second background colour [verified: docs/FORMATOS TNation +0x9c BackgroundColour2 = 0x94 + 8]
+    pub(crate) const FOREGROUND_COLOUR3: u32 = 0xa0; // 4 byte(s): third foreground colour (colour record id/pointer) [verified: docs/FORMATOS TNation +0xa0 ForegroundColour3 = FOREGROUND_COLOUR1 (0x90) + 0x10; resolved as an id field]
+    pub(crate) const BACKGROUND_COLOUR3: u32 = 0xa4; // 4 byte(s): third background colour [verified: docs/FORMATOS TNation +0xa4 BackgroundColour3 = BACKGROUND_COLOUR1 (0x94) + 0x10]
+    pub(crate) const FIFA_COEFFICIENT: u32 = 0xa8; // 8 byte(s): FIFA coefficient of the nation (double); x 1/35 gives the initial ranking score [verified: TNation +0xa8 FIFACoefficient double in docs/FORMATOS (save format), right before FIFA_COEFFICIENT91..96 at +0xb0]
+    pub(crate) const FIFACOEFFICIENT91: u32 = 0xb0; // 8 byte(s), double
+    pub(crate) const FIFACOEFFICIENT92: u32 = 0xb8; // 8 byte(s), double
+    pub(crate) const FIFACOEFFICIENT93: u32 = 0xc0; // 8 byte(s), double
+    pub(crate) const FIFACOEFFICIENT94: u32 = 0xc8; // 8 byte(s), double
+    pub(crate) const FIFACOEFFICIENT95: u32 = 0xd0; // 8 byte(s), double
+    pub(crate) const FIFACOEFFICIENT96: u32 = 0xd8; // 8 byte(s), double
+    pub(crate) const UEFACOEFFICIENT91: u32 = 0xe0; // 8 byte(s), double
+    pub(crate) const UEFACOEFFICIENT92: u32 = 0xe8; // 8 byte(s), double
+    pub(crate) const UEFACOEFFICIENT93: u32 = 0xf0; // 8 byte(s), double
+    pub(crate) const UEFACOEFFICIENT94: u32 = 0xf8; // 8 byte(s), double
+    pub(crate) const UEFACOEFFICIENT95: u32 = 0x100; // 8 byte(s), double
+    pub(crate) const UEFACOEFFICIENT96: u32 = 0x108; // 8 byte(s), double
+    pub(crate) const LEAGUE_SELECTED: u32 = 0x11c; // 1 byte(s), sbyte
+    pub(crate) const GAMES_PLAYED: u32 = 0x121; // 1 byte(s), sbyte
+    pub(crate) const SIZE: u32 = 0x122; // the record size (290 bytes)
 }
 
 /// `TStadiums` record. [pt] Registro `TStadiums`.
 #[allow(dead_code)]
 pub(crate) mod stadium {
-    pub(crate) const NAME: usize = 0x4; // 51 byte(s), byte[][51]
-    pub(crate) const GENDER_NAME: usize = 0x37; // 1 byte(s), byte
-    pub(crate) const CITY: usize = 0x38; // 4 byte(s), int
-    pub(crate) const CAPACITY: usize = 0x3c; // 4 byte(s), int
-    pub(crate) const STADIUM_CAPACITY: usize = 0x3c; // 4 byte(s), int
-    pub(crate) const SEATING_CAPACITY: usize = 0x40; // 4 byte(s), int
-    pub(crate) const EXPANSION_CAPACITY: usize = 0x44; // 4 byte(s), int
-    pub(crate) const NEARBY_STADIUM: usize = 0x48; // 4 byte(s), int
-    pub(crate) const COVERED: usize = 0x4c; // 1 byte(s), byte
-    pub(crate) const UNDER_SOIL_HEATING: usize = 0x4d; // 1 byte(s), byte
-    pub(crate) const SIZE: usize = 0x4e; // the record size (78 bytes)
+    pub(crate) const NAME: u32 = 0x4; // 51 byte(s), byte[][51]
+    pub(crate) const GENDER_NAME: u32 = 0x37; // 1 byte(s), byte
+    pub(crate) const CITY: u32 = 0x38; // 4 byte(s), int
+    pub(crate) const CAPACITY: u32 = 0x3c; // 4 byte(s), int
+    pub(crate) const STADIUM_CAPACITY: u32 = 0x3c; // 4 byte(s), int
+    pub(crate) const SEATING_CAPACITY: u32 = 0x40; // 4 byte(s), int
+    pub(crate) const EXPANSION_CAPACITY: u32 = 0x44; // 4 byte(s), int
+    pub(crate) const NEARBY_STADIUM: u32 = 0x48; // 4 byte(s), int
+    pub(crate) const COVERED: u32 = 0x4c; // 1 byte(s), byte
+    pub(crate) const UNDER_SOIL_HEATING: u32 = 0x4d; // 1 byte(s), byte
+    pub(crate) const SIZE: u32 = 0x4e; // the record size (78 bytes)
 }
 
 /// `TStaff` record. [pt] Registro `TStaff`.
 #[allow(dead_code)]
 pub(crate) mod staff {
-    pub(crate) const FIRST_NAME: usize = 0x4; // 4 byte(s), int
-    pub(crate) const SECOND_NAME: usize = 0x8; // 4 byte(s), int
-    pub(crate) const COMMON_NAME: usize = 0xc; // 4 byte(s), int
-    pub(crate) const DATE_OF_BIRTH: usize = 0x10; // 8 byte(s), TCMDate
-    pub(crate) const DATE_OF_BIRTH_YEAR: usize = 0x12; // 2 byte(s): year half of DATE_OF_BIRTH (TCMDate: day +0x10, year +0x12, leap-year dword +0x14) [verified: TCMDate layout and the age routines]
-    pub(crate) const DATE_OF_BIRTH_LEAP_YEAR: usize = 0x14; // 4 byte(s): second dword of DATE_OF_BIRTH (the TCMDate leap-year field, cm_date::LEAP_YEAR) [verified: TCMDate layout; passed with the first dword to the date routines]
-    pub(crate) const AGE: usize = 0x18; // 2 byte(s): the age in years (read as i8): the year of birth from the file is replaced by the age at the game start (database setup)
-    pub(crate) const YEAR_OF_BIRTH: usize = 0x18; // 2 byte(s), UInt16: the year of birth as stored in the file; database setup replaces it with the age (see AGE)
-    pub(crate) const NATION: usize = 0x1a; // 4 byte(s), int
-    pub(crate) const SECOND_NATION: usize = 0x1e; // 4 byte(s), int
-    pub(crate) const INT_APPS: usize = 0x22; // 1 byte(s), byte
-    pub(crate) const INT_GOALS: usize = 0x23; // 1 byte(s), byte
-    pub(crate) const NATIONAL_JOB: usize = 0x24; // 4 byte(s), int
-    pub(crate) const JOB_FOR_NATION: usize = 0x28; // 1 byte(s), byte
-    pub(crate) const DATE_JOINED_NATION: usize = 0x29; // 8 byte(s), TCMDate
-    pub(crate) const DATE_EXPIRES_NATION: usize = 0x31; // 8 byte(s): national contract end date [verified: CM0102Patcher SaveChanger Structures.cs TStaff /*31*/ DateExpiresNation, between DATE_JOINED_NATION 0x29 and CLUB_JOB 0x39]
-    pub(crate) const CLUB_JOB: usize = 0x39; // 4 byte(s), int
-    pub(crate) const JOB_FOR_CLUB: usize = 0x3d; // 1 byte(s), byte
-    pub(crate) const DATE_JOINED_CLUB: usize = 0x3e; // 8 byte(s), TCMDate
-    pub(crate) const DATE_JOINED_CLUB_YEAR: usize = 0x40; // 2 byte(s): year half of DATE_JOINED_CLUB (TCMDate at +0x3e: day +0x3e, year +0x40, leap-year dword +0x42) [verified: TCMDate layout and the contract routines]
-    pub(crate) const DATE_JOINED_CLUB_LEAP_YEAR: usize = 0x42; // 4 byte(s): second dword of DATE_JOINED_CLUB (the TCMDate leap-year field) [verified: TCMDate layout; passed with the first dword to the date routines]
-    pub(crate) const DATE_EXPIRES_CLUB: usize = 0x46; // 8 byte(s), TCMDate
-    pub(crate) const WAGE: usize = 0x4e; // 4 byte(s), int
-    pub(crate) const VALUE: usize = 0x52; // 4 byte(s), int
-    pub(crate) const ADAPTABILITY: usize = 0x56; // 1 byte(s), byte
-    pub(crate) const AMBITION: usize = 0x57; // 1 byte(s), byte
-    pub(crate) const DETERMINATION: usize = 0x58; // 1 byte(s), byte
-    pub(crate) const LOYALTY: usize = 0x59; // 1 byte(s), byte
-    pub(crate) const PRESSURE: usize = 0x5a; // 1 byte(s), byte
-    pub(crate) const PROFESSIONALISM: usize = 0x5b; // 1 byte(s), byte
-    pub(crate) const SPORTSMANSHIP: usize = 0x5c; // 1 byte(s), byte
-    pub(crate) const TEMPERAMENT: usize = 0x5d; // 1 byte(s), byte
-    pub(crate) const PLAYING_SQUAD: usize = 0x5e; // 1 byte(s), byte
-    pub(crate) const CLASSIFICATION: usize = 0x5f; // 1 byte(s), byte
-    pub(crate) const CLUB_VALUATION: usize = 0x60; // 1 byte(s): club valuation byte, right after CLASSIFICATION [verified: docs/FORMATOS TStaff +0x60 ClubValuation (byte); zeroed for a new extra person]
-    pub(crate) const PLAYER: usize = 0x61; // 4 byte(s), int
-    pub(crate) const STAFF_PREFERENCES: usize = 0x65; // 4 byte(s), int
-    pub(crate) const NON_PLAYER: usize = 0x69; // 4 byte(s), int
-    pub(crate) const SQUAD_SELECTED_FOR: usize = 0x6d; // 1 byte(s), byte
-    pub(crate) const SIZE: usize = 0x6e; // the record size (110 bytes)
+    pub(crate) const FIRST_NAME: u32 = 0x4; // 4 byte(s), int
+    pub(crate) const SECOND_NAME: u32 = 0x8; // 4 byte(s), int
+    pub(crate) const COMMON_NAME: u32 = 0xc; // 4 byte(s), int
+    pub(crate) const DATE_OF_BIRTH: u32 = 0x10; // 8 byte(s), TCMDate
+    pub(crate) const DATE_OF_BIRTH_YEAR: u32 = 0x12; // 2 byte(s): year half of DATE_OF_BIRTH (TCMDate: day +0x10, year +0x12, leap-year dword +0x14) [verified: TCMDate layout and the age routines]
+    pub(crate) const DATE_OF_BIRTH_LEAP_YEAR: u32 = 0x14; // 4 byte(s): second dword of DATE_OF_BIRTH (the TCMDate leap-year field, cm_date::LEAP_YEAR) [verified: TCMDate layout; passed with the first dword to the date routines]
+    pub(crate) const AGE: u32 = 0x18; // 2 byte(s): the age in years (read as i8): the year of birth from the file is replaced by the age at the game start (database setup)
+    pub(crate) const YEAR_OF_BIRTH: u32 = 0x18; // 2 byte(s), UInt16: the year of birth as stored in the file; database setup replaces it with the age (see AGE)
+    pub(crate) const NATION: u32 = 0x1a; // 4 byte(s), int
+    pub(crate) const SECOND_NATION: u32 = 0x1e; // 4 byte(s), int
+    pub(crate) const INT_APPS: u32 = 0x22; // 1 byte(s), byte
+    pub(crate) const INT_GOALS: u32 = 0x23; // 1 byte(s), byte
+    pub(crate) const NATIONAL_JOB: u32 = 0x24; // 4 byte(s), int
+    pub(crate) const JOB_FOR_NATION: u32 = 0x28; // 1 byte(s), byte
+    pub(crate) const DATE_JOINED_NATION: u32 = 0x29; // 8 byte(s), TCMDate
+    pub(crate) const DATE_EXPIRES_NATION: u32 = 0x31; // 8 byte(s): national contract end date [verified: CM0102Patcher SaveChanger Structures.cs TStaff /*31*/ DateExpiresNation, between DATE_JOINED_NATION 0x29 and CLUB_JOB 0x39]
+    pub(crate) const CLUB_JOB: u32 = 0x39; // 4 byte(s), int
+    pub(crate) const JOB_FOR_CLUB: u32 = 0x3d; // 1 byte(s), byte
+    pub(crate) const DATE_JOINED_CLUB: u32 = 0x3e; // 8 byte(s), TCMDate
+    pub(crate) const DATE_JOINED_CLUB_YEAR: u32 = 0x40; // 2 byte(s): year half of DATE_JOINED_CLUB (TCMDate at +0x3e: day +0x3e, year +0x40, leap-year dword +0x42) [verified: TCMDate layout and the contract routines]
+    pub(crate) const DATE_JOINED_CLUB_LEAP_YEAR: u32 = 0x42; // 4 byte(s): second dword of DATE_JOINED_CLUB (the TCMDate leap-year field) [verified: TCMDate layout; passed with the first dword to the date routines]
+    pub(crate) const DATE_EXPIRES_CLUB: u32 = 0x46; // 8 byte(s), TCMDate
+    pub(crate) const WAGE: u32 = 0x4e; // 4 byte(s), int
+    pub(crate) const VALUE: u32 = 0x52; // 4 byte(s), int
+    pub(crate) const ADAPTABILITY: u32 = 0x56; // 1 byte(s), byte
+    pub(crate) const AMBITION: u32 = 0x57; // 1 byte(s), byte
+    pub(crate) const DETERMINATION: u32 = 0x58; // 1 byte(s), byte
+    pub(crate) const LOYALTY: u32 = 0x59; // 1 byte(s), byte
+    pub(crate) const PRESSURE: u32 = 0x5a; // 1 byte(s), byte
+    pub(crate) const PROFESSIONALISM: u32 = 0x5b; // 1 byte(s), byte
+    pub(crate) const SPORTSMANSHIP: u32 = 0x5c; // 1 byte(s), byte
+    pub(crate) const TEMPERAMENT: u32 = 0x5d; // 1 byte(s), byte
+    pub(crate) const PLAYING_SQUAD: u32 = 0x5e; // 1 byte(s), byte
+    pub(crate) const CLASSIFICATION: u32 = 0x5f; // 1 byte(s), byte
+    pub(crate) const CLUB_VALUATION: u32 = 0x60; // 1 byte(s): club valuation byte, right after CLASSIFICATION [verified: docs/FORMATOS TStaff +0x60 ClubValuation (byte); zeroed for a new extra person]
+    pub(crate) const PLAYER: u32 = 0x61; // 4 byte(s), int
+    pub(crate) const STAFF_PREFERENCES: u32 = 0x65; // 4 byte(s), int
+    pub(crate) const NON_PLAYER: u32 = 0x69; // 4 byte(s), int
+    pub(crate) const SQUAD_SELECTED_FOR: u32 = 0x6d; // 1 byte(s), byte
+    pub(crate) const SIZE: u32 = 0x6e; // the record size (110 bytes)
 }
 
 /// Fields of the `bra_nat_third` objects (`this` in its routines), named from how the routines use them. [pt] Campos dos objetos `bra_nat_third`.
 #[allow(dead_code)]
 pub(crate) mod bra_nat_third {
-    pub(crate) const CLUB_LIST: usize = 0xee; // 4 byte(s): pointer to the list of the 56 Serie C clubs (first seven from the league, then the group places)
+    pub(crate) const CLUB_LIST: u32 = 0xee; // 4 byte(s): pointer to the list of the 56 Serie C clubs (first seven from the league, then the group places)
 }
 
 /// Fields of the `contract_manager_fields` objects (`this` in its routines), named from how the routines use them. [pt] Campos dos objetos `contract_manager_fields`.
 #[allow(dead_code)]
 pub(crate) mod contract_manager_fields {
-    pub(crate) const CONTRACT_CAPACITY: usize = 0x4; // 4 byte(s): Capacity of the 0x50-byte contract array at +0 (grows by 100 or 200)
-    pub(crate) const CONTRACT_COUNT: usize = 0x8; // 4 byte(s): Number of slots used in the contract array (free slot = person -1)
-    pub(crate) const DECISION_DATES: usize = 0xc; // 4 byte(s): Array of 14-byte decision date entries (person, date, slice, type at +0xd), sorted
-    pub(crate) const DECISION_CAPACITY: usize = 0x10; // 4 byte(s): Capacity of the decision date array (grows by 100)
-    pub(crate) const DECISION_COUNT: usize = 0x14; // 4 byte(s): Number of decision date entries
-    pub(crate) const DECISION_NEXT_INDEX: usize = 0x18; // 4 byte(s): Index of the next decision date to process
-    pub(crate) const DECISIONS_ADDED: usize = 0x1c; // 4 byte(s): Counter bumped each time an offer decision is scheduled [inference]
-    pub(crate) const TALKS_RECORDS: usize = 0x28; // 4 byte(s): Array of 21-byte contract talks records (person, manager, club)
-    pub(crate) const TALKS_COUNT: usize = 0x2c; // 4 byte(s): Number of talks records
-    pub(crate) const TALKS_CAPACITY: usize = 0x30; // 4 byte(s): capacity of the talks records array (20 at first, grows by 20) [verified: 0x4c9f60 add_talks_record: mov [esi+0x30],0x14 (0x4ca056), compared with TALKS_COUNT +0x2c, add [esi+0x30],0x14 (0x4ca100)]
-    pub(crate) const CONTRACT_OFFERS: usize = 0x34; // 4 byte(s): Linked list of current contract offers
-    pub(crate) const HELD_OFFERS: usize = 0x38; // 4 byte(s): Linked list of held contract offers awaiting resubmission
+    pub(crate) const CONTRACT_CAPACITY: u32 = 0x4; // 4 byte(s): Capacity of the 0x50-byte contract array at +0 (grows by 100 or 200)
+    pub(crate) const CONTRACT_COUNT: u32 = 0x8; // 4 byte(s): Number of slots used in the contract array (free slot = person -1)
+    pub(crate) const DECISION_DATES: u32 = 0xc; // 4 byte(s): Array of 14-byte decision date entries (person, date, slice, type at +0xd), sorted
+    pub(crate) const DECISION_CAPACITY: u32 = 0x10; // 4 byte(s): Capacity of the decision date array (grows by 100)
+    pub(crate) const DECISION_COUNT: u32 = 0x14; // 4 byte(s): Number of decision date entries
+    pub(crate) const DECISION_NEXT_INDEX: u32 = 0x18; // 4 byte(s): Index of the next decision date to process
+    pub(crate) const DECISIONS_ADDED: u32 = 0x1c; // 4 byte(s): Counter bumped each time an offer decision is scheduled [inference]
+    pub(crate) const TALKS_RECORDS: u32 = 0x28; // 4 byte(s): Array of 21-byte contract talks records (person, manager, club)
+    pub(crate) const TALKS_COUNT: u32 = 0x2c; // 4 byte(s): Number of talks records
+    pub(crate) const TALKS_CAPACITY: u32 = 0x30; // 4 byte(s): capacity of the talks records array (20 at first, grows by 20) [verified: 0x4c9f60 add_talks_record: mov [esi+0x30],0x14 (0x4ca056), compared with TALKS_COUNT +0x2c, add [esi+0x30],0x14 (0x4ca100)]
+    pub(crate) const CONTRACT_OFFERS: u32 = 0x34; // 4 byte(s): Linked list of current contract offers
+    pub(crate) const HELD_OFFERS: u32 = 0x38; // 4 byte(s): Linked list of held contract offers awaiting resubmission
 }
 
 /// Fields of the `cup` objects (`this` in its routines), named from how the routines use them. [pt] Campos dos objetos `cup`.
 #[allow(dead_code)]
 pub(crate) mod cup {
-    pub(crate) const STAGES: usize = 0xc; // 4 byte(s): Pointer to the array of stage object pointers ([+0xc][i] = stage i) (inherited from Comp)
-    pub(crate) const ENTRANT_BOOK: usize = 0x14; // 4 byte(s): Pointer to the entrant book, 6-byte entries: +0 club, +4 entry class, +5 status (inherited from Comp)
-    pub(crate) const AVERAGE_POINTS: usize = 0x18; // 4 byte(s): pointer to the points-average table (AVERAGE_POINTS_COUNT rows of 0x13 bytes); 0 = none; Comp base field, as league::AVERAGE_POINTS
-    pub(crate) const UPPER_DIVISION_ID: usize = 0x1c; // 4 byte(s): competition id above (Comp base field, inherited); -1 = none for the Asian club cups [inference]
-    pub(crate) const LOWER_DIVISION_ID: usize = 0x20; // 4 byte(s): competition id below (Comp base field, inherited); -1 = none for the Asian club cups [inference]
-    pub(crate) const VENUE_STADIUM_ID: usize = 0x24; // 4 byte(s): Fixed stadium id of the competition, -1 when none; a team whose stadium matches plays at home (inherited from Comp)
-    pub(crate) const PRIZE_FUND: usize = 0x28; // 4 byte(s): Prize fund; round prize money paid to winners/losers is subtracted from it (inherited from Comp)
-    pub(crate) const STAGE_COUNT: usize = 0x2c; // 4 byte(s): Number of stages in the stage array +0xc (inherited from Comp)
-    pub(crate) const CURRENT_STAGE: usize = 0x30; // 4 byte(s): Index of the current stage, -1 before the first; advance_stage increments it up to STAGE_COUNT-1 (inherited from Comp)
-    pub(crate) const AVERAGE_POINTS_COUNT: usize = 0x34; // 2 byte(s): number of 0x13-byte rows in AVERAGE_POINTS; Comp base field, as league::AVERAGE_POINTS_COUNT
-    pub(crate) const ENTRANT_COUNT: usize = 0x36; // 2 byte(s): Number of entries used in the entrant book +0x14 (inherited from Comp)
-    pub(crate) const ENTRANT_CAPACITY: usize = 0x38; // 2 byte(s): Capacity of the entrant book +0x14 (inherited from Comp)
-    pub(crate) const STAGE_LABEL: usize = 0x3a; // 2 byte(s): Stage label code (the 'extra' from create_round_table, e.g. a group name code), copied into each match +0x32 and the cup news (inherited from Comp)
-    pub(crate) const ROUND_COUNT: usize = 0x3c; // 2 byte(s): Number of rounds (records in ROUND_TABLE / pointers in TIE_TABLES) (inherited from Comp)
-    pub(crate) const TEAM_COUNT: usize = 0x3e; // 2 byte(s): Number of teams in TEAM_TABLE +0xa7 (inherited from Comp)
-    pub(crate) const YEAR: usize = 0x40; // 2 byte(s): Season year of the competition; round dates store a year offset relative to it (inherited from Comp)
-    pub(crate) const CLUB_SIDES: usize = 0x42; // 1 byte(s): 1 = played by club sides (b2 of Cup_Stage::Cup_Stage; the competition type is +0x43, 1 = cup)
-    pub(crate) const COMP_TYPE: usize = 0x43; // 1 byte(s): competition type: 1 = cup, 2 = league (inherited from Comp)
-    pub(crate) const STAGE_INDEX: usize = 0x44; // 1 byte(s): Index of this stage inside its parent competition; 0xff for a top-level competition (inherited from Comp)
-    pub(crate) const SEASON_SET_UP: usize = 0x45; // 4 byte(s): Set once the season's entrants and fixture tree are built; rounds are not drawn or set up while 0, cleared at season start (inherited from Comp)
-    pub(crate) const SUBSTITUTES_NAMED: usize = 0x49; // 1 byte(s): Number of substitutes named on the bench (e.g. 7) (inherited from Comp)
-    pub(crate) const SUBSTITUTIONS_ALLOWED: usize = 0x4a; // 1 byte(s): Number of substitutions allowed (e.g. 3) (inherited from Comp)
-    pub(crate) const SEASON_CLOSED: usize = 0x4c; // 4 byte(s): Set once the finished competition has written its history and records for the season (inherited from Comp)
-    pub(crate) const DISCIPLINE_INDEX: usize = 0x50; // 1 byte(s): Index of the competition's entry in the discipline rules table (inherited from Comp)
-    pub(crate) const IMPORTANCE_BIAS: usize = 0x51; // 1 byte(s): Added to (match round - ROUND_COUNT) to give a cup match's importance (minimum 1); passed on to its stages (inherited from Comp) [inference]
-    pub(crate) const TEMP_FILE_NAME: usize = 0x53; // 80 byte(s): name of the cup temporary file ("<comp name>_<year or id>.tmp", 80 bytes) in CM3_TEMP; Comp base field [verified: load_from_disk 0x51fc00 lea ebx,[esi+0x53], sprintf "%s_%d.tmp" into it and freads 0x50 bytes; save_cup_to_disk opens it ("unable to open save file'%s'")]
-    pub(crate) const ROUND_TABLE: usize = 0xa3; // 4 byte(s): Pointer to the round records, 0x68 bytes each (+7 round code, +0xb draw rules, +0xd tiebreak rules, +0x18 teams, +0x1a ties, +0x1c new teams, +0x21 legs, +0x5c/+0x60/+0x64 prizes)
-    pub(crate) const TEAM_TABLE: usize = 0xa7; // 4 byte(s): Pointer to the cup team table, 6-byte entries: +0 club, +4 seed/level, +5 outcome/status
-    pub(crate) const CURRENT_ROUND: usize = 0xab; // 1 byte(s): Round currently being set up (next round whose fixtures are created)
-    pub(crate) const NEXT_DRAW_ROUND: usize = 0xac; // 1 byte(s): Next round to be drawn; incremented after each draw except the third-place round
-    pub(crate) const TIE_TABLES: usize = 0xad; // 4 byte(s): Pointer to the per-round array of pointers to that round's ties (0x35 bytes each)
-    pub(crate) const RUN_BY_STAGES: usize = 0xb1; // 1 byte(s): Set when the cup has no knockout tree of its own (first round without ties) and is driven by its stages +0xc; cleared at season start [inference]
+    pub(crate) const STAGES: u32 = 0xc; // 4 byte(s): Pointer to the array of stage object pointers ([+0xc][i] = stage i) (inherited from Comp)
+    pub(crate) const ENTRANT_BOOK: u32 = 0x14; // 4 byte(s): Pointer to the entrant book, 6-byte entries: +0 club, +4 entry class, +5 status (inherited from Comp)
+    pub(crate) const AVERAGE_POINTS: u32 = 0x18; // 4 byte(s): pointer to the points-average table (AVERAGE_POINTS_COUNT rows of 0x13 bytes); 0 = none; Comp base field, as league::AVERAGE_POINTS
+    pub(crate) const UPPER_DIVISION_ID: u32 = 0x1c; // 4 byte(s): competition id above (Comp base field, inherited); -1 = none for the Asian club cups [inference]
+    pub(crate) const LOWER_DIVISION_ID: u32 = 0x20; // 4 byte(s): competition id below (Comp base field, inherited); -1 = none for the Asian club cups [inference]
+    pub(crate) const VENUE_STADIUM_ID: u32 = 0x24; // 4 byte(s): Fixed stadium id of the competition, -1 when none; a team whose stadium matches plays at home (inherited from Comp)
+    pub(crate) const PRIZE_FUND: u32 = 0x28; // 4 byte(s): Prize fund; round prize money paid to winners/losers is subtracted from it (inherited from Comp)
+    pub(crate) const STAGE_COUNT: u32 = 0x2c; // 4 byte(s): Number of stages in the stage array +0xc (inherited from Comp)
+    pub(crate) const CURRENT_STAGE: u32 = 0x30; // 4 byte(s): Index of the current stage, -1 before the first; advance_stage increments it up to STAGE_COUNT-1 (inherited from Comp)
+    pub(crate) const AVERAGE_POINTS_COUNT: u32 = 0x34; // 2 byte(s): number of 0x13-byte rows in AVERAGE_POINTS; Comp base field, as league::AVERAGE_POINTS_COUNT
+    pub(crate) const ENTRANT_COUNT: u32 = 0x36; // 2 byte(s): Number of entries used in the entrant book +0x14 (inherited from Comp)
+    pub(crate) const ENTRANT_CAPACITY: u32 = 0x38; // 2 byte(s): Capacity of the entrant book +0x14 (inherited from Comp)
+    pub(crate) const STAGE_LABEL: u32 = 0x3a; // 2 byte(s): Stage label code (the 'extra' from create_round_table, e.g. a group name code), copied into each match +0x32 and the cup news (inherited from Comp)
+    pub(crate) const ROUND_COUNT: u32 = 0x3c; // 2 byte(s): Number of rounds (records in ROUND_TABLE / pointers in TIE_TABLES) (inherited from Comp)
+    pub(crate) const TEAM_COUNT: u32 = 0x3e; // 2 byte(s): Number of teams in TEAM_TABLE +0xa7 (inherited from Comp)
+    pub(crate) const YEAR: u32 = 0x40; // 2 byte(s): Season year of the competition; round dates store a year offset relative to it (inherited from Comp)
+    pub(crate) const CLUB_SIDES: u32 = 0x42; // 1 byte(s): 1 = played by club sides (b2 of Cup_Stage::Cup_Stage; the competition type is +0x43, 1 = cup)
+    pub(crate) const COMP_TYPE: u32 = 0x43; // 1 byte(s): competition type: 1 = cup, 2 = league (inherited from Comp)
+    pub(crate) const STAGE_INDEX: u32 = 0x44; // 1 byte(s): Index of this stage inside its parent competition; 0xff for a top-level competition (inherited from Comp)
+    pub(crate) const SEASON_SET_UP: u32 = 0x45; // 4 byte(s): Set once the season's entrants and fixture tree are built; rounds are not drawn or set up while 0, cleared at season start (inherited from Comp)
+    pub(crate) const SUBSTITUTES_NAMED: u32 = 0x49; // 1 byte(s): Number of substitutes named on the bench (e.g. 7) (inherited from Comp)
+    pub(crate) const SUBSTITUTIONS_ALLOWED: u32 = 0x4a; // 1 byte(s): Number of substitutions allowed (e.g. 3) (inherited from Comp)
+    pub(crate) const SEASON_CLOSED: u32 = 0x4c; // 4 byte(s): Set once the finished competition has written its history and records for the season (inherited from Comp)
+    pub(crate) const DISCIPLINE_INDEX: u32 = 0x50; // 1 byte(s): Index of the competition's entry in the discipline rules table (inherited from Comp)
+    pub(crate) const IMPORTANCE_BIAS: u32 = 0x51; // 1 byte(s): Added to (match round - ROUND_COUNT) to give a cup match's importance (minimum 1); passed on to its stages (inherited from Comp) [inference]
+    pub(crate) const TEMP_FILE_NAME: u32 = 0x53; // 80 byte(s): name of the cup temporary file ("<comp name>_<year or id>.tmp", 80 bytes) in CM3_TEMP; Comp base field [verified: load_from_disk 0x51fc00 lea ebx,[esi+0x53], sprintf "%s_%d.tmp" into it and freads 0x50 bytes; save_cup_to_disk opens it ("unable to open save file'%s'")]
+    pub(crate) const ROUND_TABLE: u32 = 0xa3; // 4 byte(s): Pointer to the round records, 0x68 bytes each (+7 round code, +0xb draw rules, +0xd tiebreak rules, +0x18 teams, +0x1a ties, +0x1c new teams, +0x21 legs, +0x5c/+0x60/+0x64 prizes)
+    pub(crate) const TEAM_TABLE: u32 = 0xa7; // 4 byte(s): Pointer to the cup team table, 6-byte entries: +0 club, +4 seed/level, +5 outcome/status
+    pub(crate) const CURRENT_ROUND: u32 = 0xab; // 1 byte(s): Round currently being set up (next round whose fixtures are created)
+    pub(crate) const NEXT_DRAW_ROUND: u32 = 0xac; // 1 byte(s): Next round to be drawn; incremented after each draw except the third-place round
+    pub(crate) const TIE_TABLES: u32 = 0xad; // 4 byte(s): Pointer to the per-round array of pointers to that round's ties (0x35 bytes each)
+    pub(crate) const RUN_BY_STAGES: u32 = 0xb1; // 1 byte(s): Set when the cup has no knockout tree of its own (first round without ties) and is driven by its stages +0xc; cleared at season start [inference]
 }
 
 /// Fields of the `eng_auto_cup` objects (`this` in its routines), named from how the routines use them. [pt] Campos dos objetos `eng_auto_cup`.
 #[allow(dead_code)]
 pub(crate) mod eng_auto_cup {
-    pub(crate) const SELECTED_CLUBS: usize = 0xb2; // 4 byte(s): Pointer to the array of the 56 chosen club pointers (north half then south half, sorted by latitude and reputation)
-    pub(crate) const SELECTED_COUNT: usize = 0xb6; // 4 byte(s): Number of club slots in SELECTED_CLUBS filled by select_section_clubs (compared up to 0x38) [inference]
+    pub(crate) const SELECTED_CLUBS: u32 = 0xb2; // 4 byte(s): Pointer to the array of the 56 chosen club pointers (north half then south half, sorted by latitude and reputation)
+    pub(crate) const SELECTED_COUNT: u32 = 0xb6; // 4 byte(s): Number of club slots in SELECTED_CLUBS filled by select_section_clubs (compared up to 0x38) [inference]
 }
 
 /// Fields of the `eng_cc_cup` objects (`this` in its routines), named from how the routines use them. [pt] Campos dos objetos `eng_cc_cup`.
 #[allow(dead_code)]
 pub(crate) mod eng_cc_cup {
-    pub(crate) const EUROPEAN_ENTRANT_COUNT: usize = 0xb2; // 1 byte(s): Signed count of entrants playing in European cups (capped at 12), who enter the League Cup in a later round
+    pub(crate) const EUROPEAN_ENTRANT_COUNT: u32 = 0xb2; // 1 byte(s): Signed count of entrants playing in European cups (capped at 12), who enter the League Cup in a later round
 }
 
 /// Fields of the `eng_fa_cup` objects (`this` in its routines), named from how the routines use them. [pt] Campos dos objetos `eng_fa_cup`.
 #[allow(dead_code)]
 pub(crate) mod eng_fa_cup {
-    pub(crate) const FIFTH_ROUND_QUESTION_ASKED: usize = 0xb2; // 1 byte(s): Set once the human manager was asked whether the club enters at the 5th round (1999)
-    pub(crate) const EXEMPTION_COUNT: usize = 0xb3; // 1 byte(s): Signed count of exempted clubs, adjusting team, match and new-team counts of rounds 2 to 5
-    pub(crate) const FIFTH_ROUND_ENTRY: usize = 0xb4; // 1 byte(s): 1 when the club chose to enter at the 5th round, changing the round table
+    pub(crate) const FIFTH_ROUND_QUESTION_ASKED: u32 = 0xb2; // 1 byte(s): Set once the human manager was asked whether the club enters at the 5th round (1999)
+    pub(crate) const EXEMPTION_COUNT: u32 = 0xb3; // 1 byte(s): Signed count of exempted clubs, adjusting team, match and new-team counts of rounds 2 to 5
+    pub(crate) const FIFTH_ROUND_ENTRY: u32 = 0xb4; // 1 byte(s): 1 when the club chose to enter at the 5th round, changing the round table
 }
 
 /// Fields of the `fra_first` objects (`this` in its routines), named from how the routines use them. [pt] Campos dos objetos `fra_first`.
 #[allow(dead_code)]
 pub(crate) mod fra_first {
-    pub(crate) const CFA_MARKER: usize = 0xee; // 4 byte(s): pointer to the marker competition of the CFA
-    pub(crate) const LOWER_MARKER: usize = 0xf2; // 4 byte(s): pointer to the marker competition of the French lower division
+    pub(crate) const CFA_MARKER: u32 = 0xee; // 4 byte(s): pointer to the marker competition of the CFA
+    pub(crate) const LOWER_MARKER: u32 = 0xf2; // 4 byte(s): pointer to the marker competition of the French lower division
 }
 
 /// Fields of the `friendly` objects (`this` in its routines), named from how the routines use them. [pt] Campos dos objetos `friendly`.
 #[allow(dead_code)]
 pub(crate) mod friendly {
-    pub(crate) const PRESEASON_BASE_DATE: usize = 0xa7; // 8 byte(s): Date stored on the preseason planning day; tour and friendly windows are offsets from it
-    pub(crate) const FIRST_TOURNAMENT_COMP_ID: usize = 0xaf; // 2 byte(s): Competition id of tournament slot 0; slot index = comp id byte minus this
-    pub(crate) const TOURNAMENT_SLOTS: usize = 0xb1; // 0x3417 byte(s): 127 tournament slots of 0x69 bytes (+0 owner/occupied, +4 date, +0x64 slot, +0x65 created comp)
-    pub(crate) const FRIENDLY_MATCH_LIST: usize = 0x34c8; // 4 byte(s): Linked list of arranged friendly matches (0x19-byte records: club, date, home, away)
-    pub(crate) const SCHEDULED_SLOT_LIST: usize = 0x34cc; // 4 byte(s): Linked list of 0x19-byte scheduled friendly slots by club, date and opponent (expired invitations cleared daily)
-    pub(crate) const PENDING_TOURNAMENT_LIST: usize = 0x34d0; // 4 byte(s): Linked list of pending (not yet played) tournaments
-    pub(crate) const REQUEST_REPLY_LIST: usize = 0x34d4; // 4 byte(s): Linked list of friendly requests awaiting a reply
-    pub(crate) const PLANNED_FRIENDLIES: usize = 0x34d8; // 4 byte(s): Array of 0x14-byte planned AI preseason friendlies, sorted by date
-    pub(crate) const PLANNED_NEXT_INDEX: usize = 0x34dc; // 4 byte(s): Index of the next planned friendly to create
-    pub(crate) const PLANNED_COUNT: usize = 0x34e0; // 4 byte(s): Number of planned friendlies
-    pub(crate) const PLANNED_CAPACITY: usize = 0x34e4; // 4 byte(s): Capacity of the planned friendlies array (100)
-    pub(crate) const PRESEASON_PLAN_DAY_A: usize = 0x34e8; // 2 byte(s): One of the two preseason planning day numbers; also compared with the current year for the Intertoto check [inference]
-    pub(crate) const PRESEASON_PLAN_DAY_B: usize = 0x34ea; // 2 byte(s): The other preseason planning day number checked by update_for_date [inference]
-    pub(crate) const INTL_DATE_TABLE: usize = 0x34ec; // 4 byte(s): Array of 0x14-byte international friendly date entries
-    pub(crate) const INTL_DATE_COUNT: usize = 0x34f0; // 4 byte(s): Number of international date entries (starts at 0xc8)
-    pub(crate) const INTL_LAST_DAY_DONE: usize = 0x34f4; // 2 byte(s): Last day processed by update_international_friendlies (400 = none)
-    pub(crate) const NATION_LISTS: usize = 0x34f6; // 4 byte(s): pointer to the array of per-nation friendly lists (indexed by nation id, then by position in SORTED_NATIONS)
-    pub(crate) const SORTED_NATIONS: usize = 0x34fa; // 4 byte(s): Array of nation pointers with a continent, sorted by reputation
-    pub(crate) const SORTED_NATION_COUNT: usize = 0x34fe; // 4 byte(s): Number of entries in the sorted nation array
-    pub(crate) const BANNED_NATION_PAIRS: usize = 0x3502; // 4 byte(s): Array of 8-byte banned nation pairs (-1 = any)
-    pub(crate) const BANNED_PAIR_COUNT: usize = 0x3506; // 1 byte(s): Number of banned nation pairs (signed byte)
+    pub(crate) const PRESEASON_BASE_DATE: u32 = 0xa7; // 8 byte(s): Date stored on the preseason planning day; tour and friendly windows are offsets from it
+    pub(crate) const FIRST_TOURNAMENT_COMP_ID: u32 = 0xaf; // 2 byte(s): Competition id of tournament slot 0; slot index = comp id byte minus this
+    pub(crate) const TOURNAMENT_SLOTS: u32 = 0xb1; // 0x3417 byte(s): 127 tournament slots of 0x69 bytes (+0 owner/occupied, +4 date, +0x64 slot, +0x65 created comp)
+    pub(crate) const FRIENDLY_MATCH_LIST: u32 = 0x34c8; // 4 byte(s): Linked list of arranged friendly matches (0x19-byte records: club, date, home, away)
+    pub(crate) const SCHEDULED_SLOT_LIST: u32 = 0x34cc; // 4 byte(s): Linked list of 0x19-byte scheduled friendly slots by club, date and opponent (expired invitations cleared daily)
+    pub(crate) const PENDING_TOURNAMENT_LIST: u32 = 0x34d0; // 4 byte(s): Linked list of pending (not yet played) tournaments
+    pub(crate) const REQUEST_REPLY_LIST: u32 = 0x34d4; // 4 byte(s): Linked list of friendly requests awaiting a reply
+    pub(crate) const PLANNED_FRIENDLIES: u32 = 0x34d8; // 4 byte(s): Array of 0x14-byte planned AI preseason friendlies, sorted by date
+    pub(crate) const PLANNED_NEXT_INDEX: u32 = 0x34dc; // 4 byte(s): Index of the next planned friendly to create
+    pub(crate) const PLANNED_COUNT: u32 = 0x34e0; // 4 byte(s): Number of planned friendlies
+    pub(crate) const PLANNED_CAPACITY: u32 = 0x34e4; // 4 byte(s): Capacity of the planned friendlies array (100)
+    pub(crate) const PRESEASON_PLAN_DAY_A: u32 = 0x34e8; // 2 byte(s): One of the two preseason planning day numbers; also compared with the current year for the Intertoto check [inference]
+    pub(crate) const PRESEASON_PLAN_DAY_B: u32 = 0x34ea; // 2 byte(s): The other preseason planning day number checked by update_for_date [inference]
+    pub(crate) const INTL_DATE_TABLE: u32 = 0x34ec; // 4 byte(s): Array of 0x14-byte international friendly date entries
+    pub(crate) const INTL_DATE_COUNT: u32 = 0x34f0; // 4 byte(s): Number of international date entries (starts at 0xc8)
+    pub(crate) const INTL_LAST_DAY_DONE: u32 = 0x34f4; // 2 byte(s): Last day processed by update_international_friendlies (400 = none)
+    pub(crate) const NATION_LISTS: u32 = 0x34f6; // 4 byte(s): pointer to the array of per-nation friendly lists (indexed by nation id, then by position in SORTED_NATIONS)
+    pub(crate) const SORTED_NATIONS: u32 = 0x34fa; // 4 byte(s): Array of nation pointers with a continent, sorted by reputation
+    pub(crate) const SORTED_NATION_COUNT: u32 = 0x34fe; // 4 byte(s): Number of entries in the sorted nation array
+    pub(crate) const BANNED_NATION_PAIRS: u32 = 0x3502; // 4 byte(s): Array of 8-byte banned nation pairs (-1 = any)
+    pub(crate) const BANNED_PAIR_COUNT: u32 = 0x3506; // 1 byte(s): Number of banned nation pairs (signed byte)
 }
 
 /// Fields of the `injury_fields` objects (`this` in its routines), named from how the routines use them. [pt] Campos dos objetos `injury_fields`.
 #[allow(dead_code)]
 pub(crate) mod injury_fields {
-    pub(crate) const PHYSICAL_RECORDS: usize = 0x0; // 4 byte(s): array of 31-byte physical records per person id (physical_record)
-    pub(crate) const INJURY_ENTRIES: usize = 0x4; // 4 byte(s): array of 0x30-byte injuries (injury_entry; byte 0xff marks a free slot)
-    pub(crate) const INJURY_ENTRY_COUNT: usize = 0x8; // 4 byte(s): number of slots in INJURY_ENTRIES
-    pub(crate) const INJURY_HISTORY: usize = 0xc; // 4 byte(s): Injury history object (per-person past injuries)
-    pub(crate) const RECOVERY_NEWS_QUEUE: usize = 0x10; // 4 byte(s): Array of 22-byte return-from-injury news entries, sorted by date
-    pub(crate) const RECOVERY_NEWS_CAPACITY: usize = 0x14; // 4 byte(s): allocated size of the recovery news queue (the saved count read at load; copied to RECOVERY_NEWS_COUNT) [inference]
-    pub(crate) const RECOVERY_NEWS_COUNT: usize = 0x18; // 4 byte(s): Number of recovery news entries
-    pub(crate) const OUTBREAKS: usize = 0x1c; // 4 byte(s): Array of 17-byte illness outbreaks (date, illness type, club index)
-    pub(crate) const OUTBREAK_CAPACITY: usize = 0x20; // 4 byte(s): Capacity of the outbreak array
-    pub(crate) const OUTBREAK_COUNT: usize = 0x24; // 4 byte(s): Number of illness outbreaks
-    pub(crate) const MATCH_HIT_LIST: usize = 0x28; // 4 byte(s): Linked list of knocks taken in today's matches (freed daily)
+    pub(crate) const PHYSICAL_RECORDS: u32 = 0x0; // 4 byte(s): array of 31-byte physical records per person id (physical_record)
+    pub(crate) const INJURY_ENTRIES: u32 = 0x4; // 4 byte(s): array of 0x30-byte injuries (injury_entry; byte 0xff marks a free slot)
+    pub(crate) const INJURY_ENTRY_COUNT: u32 = 0x8; // 4 byte(s): number of slots in INJURY_ENTRIES
+    pub(crate) const INJURY_HISTORY: u32 = 0xc; // 4 byte(s): Injury history object (per-person past injuries)
+    pub(crate) const RECOVERY_NEWS_QUEUE: u32 = 0x10; // 4 byte(s): Array of 22-byte return-from-injury news entries, sorted by date
+    pub(crate) const RECOVERY_NEWS_CAPACITY: u32 = 0x14; // 4 byte(s): allocated size of the recovery news queue (the saved count read at load; copied to RECOVERY_NEWS_COUNT) [inference]
+    pub(crate) const RECOVERY_NEWS_COUNT: u32 = 0x18; // 4 byte(s): Number of recovery news entries
+    pub(crate) const OUTBREAKS: u32 = 0x1c; // 4 byte(s): Array of 17-byte illness outbreaks (date, illness type, club index)
+    pub(crate) const OUTBREAK_CAPACITY: u32 = 0x20; // 4 byte(s): Capacity of the outbreak array
+    pub(crate) const OUTBREAK_COUNT: u32 = 0x24; // 4 byte(s): Number of illness outbreaks
+    pub(crate) const MATCH_HIT_LIST: u32 = 0x28; // 4 byte(s): Linked list of knocks taken in today's matches (freed daily)
 }
 
 /// Fields of the `intertoto_cup` objects (`this` in its routines), named from how the routines use them. [pt] Campos dos objetos `intertoto_cup`.
 #[allow(dead_code)]
 pub(crate) mod intertoto_cup {
-    pub(crate) const WINNERS_SENT_TO_UEFA: usize = 0xb2; // 4 byte(s): Set once the finished Intertoto has passed its winners into the UEFA Cup entrant book
+    pub(crate) const WINNERS_SENT_TO_UEFA: u32 = 0xb2; // 4 byte(s): Set once the finished Intertoto has passed its winners into the UEFA Cup entrant book
 }
 
 /// Fields of the `league` objects (`this` in its routines), named from how the routines use them. [pt] Campos dos objetos `league`.
 #[allow(dead_code)]
 pub(crate) mod league {
-    pub(crate) const COMPETITION: usize = 0x4; // 4 byte(s): pointer to the competition database record (TComp; its +0 is the competition id); Comp base field [verified: League and Cup routines read [this+4] then [..+0] as the comp id]
-    pub(crate) const COMP_STATS: usize = 0x8; // 4 byte(s): pointer to the competition's Comp_Stats object (per-club season statistics), 0 = none; Comp base field [verified: comp_stats_find_club_entry callers pass [this+8]]
-    pub(crate) const STAGES: usize = 0xc; // 4 byte(s): pointer to the array of extra stage objects (4 bytes each, STAGE_COUNT entries)
-    pub(crate) const STORED_RESULTS: usize = 0x10; // 4 byte(s): Comp base slot zeroed by the constructor; the qualifying sections keep their LLIST of stored group results here [inference]
-    pub(crate) const ENTRANT_BOOK: usize = 0x14; // 4 byte(s): Pointer to the entrant book, 6-byte entries (+0 club or nation, +4 class, +5 status); the World Cup keeps its qualified nations here (inherited from Comp, as cup ENTRANT_BOOK)
-    pub(crate) const AVERAGE_POINTS: usize = 0x18; // 4 byte(s): pointer to the points-average (relegation average) table, AVERAGE_POINTS_COUNT rows of 0x13 bytes; 0 = none [verified: Comp base: League/Cup save and load write the pointer +0x18, the count +0x34 (2 bytes) and 0x13-byte rows (MAPA_SAVE .tmp items 15/16); motor.rs ARG_AVERAGES/AR]
-    pub(crate) const UPPER_DIVISION_ID: usize = 0x1c; // 4 byte(s): competition id of the division above (promotion target); -1 = none (top of the pyramid)
-    pub(crate) const LOWER_DIVISION_ID: usize = 0x20; // 4 byte(s): competition id of the division below (relegation target); -1 = none
-    pub(crate) const FIXED_STADIUM_ID: usize = 0x24; // 4 byte(s): stadium id used for the fixtures; the club whose stadium (+0x69) matches plays at home; -1 = none [inference]
-    pub(crate) const PRIZE_FUND: usize = 0x28; // 4 byte(s): total prize money shared by table position at season end (fund / (1+2+..+n) per share)
-    pub(crate) const STAGE_COUNT: usize = 0x2c; // 4 byte(s): number of stages beyond the league itself (play-offs, second phase...)
-    pub(crate) const CURRENT_STAGE: usize = 0x30; // 4 byte(s): index of the current extra stage; -1 = still in the league stage
-    pub(crate) const AVERAGE_POINTS_COUNT: usize = 0x34; // 2 byte(s): number of rows in AVERAGE_POINTS [verified: Comp base: League/Cup save and load write the pointer +0x18, the count +0x34 (2 bytes) and 0x13-byte rows (MAPA_SAVE .tmp items 15/16); motor.rs ARG_AVERAGES/AR]
-    pub(crate) const ENTRANT_COUNT: usize = 0x36; // 2 byte(s): Number of entries used in ENTRANT_BOOK (inherited from Comp)
-    pub(crate) const ENTRANT_CAPACITY: usize = 0x38; // 2 byte(s): Capacity of ENTRANT_BOOK; add_qualified_team only adds while ENTRANT_COUNT is below it (inherited from Comp)
-    pub(crate) const STAGE_ID: usize = 0x3a; // 2 byte(s): stage/round code (output of create_schedule; copied to each fixture +0x32, announced in status news)
-    pub(crate) const LEGS: usize = 0x3c; // 2 byte(s): times each pair of clubs meets (2 = home and away)
-    pub(crate) const CLUB_COUNT: usize = 0x3e; // 2 byte(s): number of clubs (rows in TABLE)
-    pub(crate) const YEAR: usize = 0x40; // 2 byte(s): season year of the league
-    pub(crate) const CLUB_SIDES: usize = 0x42; // 1 byte(s): 1 = played by club sides (written by every set_up_rules) [inference]
-    pub(crate) const COMP_TYPE: usize = 0x43; // 1 byte(s): competition type: 1 = cup, 2 = league
-    pub(crate) const STAGE_INDEX: usize = 0x44; // 1 byte(s): index of this object as a stage of its parent; 0xff = the main competition itself, 0xfe = special stage
-    pub(crate) const ACTIVE: usize = 0x45; // 4 byte(s): nonzero when the competition has clubs/is active; zero makes the day update, sort and completion checks skip [inference]
-    pub(crate) const SUBSTITUTES_NAMED: usize = 0x49; // 1 byte(s): number of substitutes named on the bench; Comp base field, as cup::SUBSTITUTES_NAMED [verified: same offset and use in League and Cup set-up]
-    pub(crate) const SUBSTITUTIONS_ALLOWED: usize = 0x4a; // 1 byte(s): number of substitutions allowed; Comp base field, as cup::SUBSTITUTIONS_ALLOWED [verified: same offset and use in League and Cup set-up]
-    pub(crate) const ENTRANTS_ARE_QUALIFIERS: usize = 0x4b; // 1 byte(s): 1 = the entrant book still holds the qualifiers (the schedule screen shows a 'Qualifiers' tab); Comp base field [verified: set by the qualifier set-ups, read by the schedule screen]
-    pub(crate) const SEASON_CLOSED: usize = 0x4c; // 4 byte(s): set once the season-end history and records were written; cleared by start_new_season
-    pub(crate) const DISCIPLINE_RULE: usize = 0x50; // 1 byte(s): discipline (suspension) rule set code (9 English, 0xc French, 0x11 Italian, 0x1a Spanish...)
-    pub(crate) const IMPORTANCE: usize = 0x51; // 1 byte(s): competition importance (0xf for state leagues); match importance = (IMPORTANCE - 10) / 4 + 10
-    pub(crate) const SQUAD_FLAGS: usize = 0x52; // 1 byte(s): flags; bit 2 = squad registration with fixed squad numbers (registration deadline before the first round)
-    pub(crate) const TEMP_FILE_NAME: usize = 0x53; // 80 byte(s): name of the competition's temporary save file ("<comp>_<id>.tmp" or "<comp>_<year>.bak"), 80 bytes
-    pub(crate) const CUSTOM_COMPARE: usize = 0xa3; // 4 byte(s): optional extra table-row compare function used by sort_table before the standard criteria
-    pub(crate) const GAMES_PER_CLUB: usize = 0xa7; // 2 byte(s): league games each club plays = (CLUB_COUNT - 1) x LEGS; -1 = not computed yet
-    pub(crate) const ROUND_COUNT: usize = 0xa9; // 2 byte(s): number of rounds (entries in ROUND_DATES)
-    pub(crate) const MATCH_RULES: usize = 0xab; // 2 byte(s): match rules flags copied to each fixture +0x38: bit 2 extra time, bits 0x21 penalties
-    pub(crate) const TABLE_COLUMN: usize = 0xad; // 4 byte(s): head-to-head column used when sorting (14 bytes per column in the rows); 0 = main table
-    pub(crate) const TABLE: usize = 0xb1; // 4 byte(s): pointer to the league table: CLUB_COUNT rows of 0x3b bytes
-    pub(crate) const STOPPED: usize = 0xb5; // 1 byte(s): nonzero = league stopped/closed: no daily update, never complete [inference]
-    pub(crate) const NEXT_DRAW_DAY: usize = 0xb6; // 2 byte(s): day of the upcoming draw; 0xffff = none
-    pub(crate) const NEXT_DRAW_YEAR_OFFSET: usize = 0xb8; // 2 byte(s): year of the upcoming draw, relative to YEAR
-    pub(crate) const ROUND_DATES: usize = 0xba; // 4 byte(s): pointer to the round date table (0x41-byte entries: day, year - YEAR, code, TV slots, +0x3d stadium value)
-    pub(crate) const PROMOTED_COUNT: usize = 0xbe; // 1 byte(s): clubs promoted directly (top band)
-    pub(crate) const PROMOTION_PLAYOFF_COUNT: usize = 0xbf; // 1 byte(s): clubs going to the promotion play-off (band below PROMOTED_COUNT)
-    pub(crate) const RELEGATION_PLAYOFF_COUNT: usize = 0xc0; // 1 byte(s): clubs going to the relegation play-off (band above RELEGATED_COUNT)
-    pub(crate) const RELEGATED_COUNT: usize = 0xc1; // 1 byte(s): clubs relegated directly (bottom band)
-    pub(crate) const WIN_POINTS: usize = 0xc2; // 1 byte(s): points for a win
-    pub(crate) const DRAW_POINTS: usize = 0xc3; // 1 byte(s): points for a draw
-    pub(crate) const MATCH_CATEGORY: usize = 0xc4; // 1 byte(s): match category copied to each fixture +0x3a (2 = league)
-    pub(crate) const TIEBREAKS: usize = 0xc5; // 4 byte(s): four tie-break codes (1 goal difference, 2 goals for, 3 row byte +0x12, 4 head-to-head, 5 row word +0x31, 6 sort only); 0 ends
-    pub(crate) const LAST_RESULT_DATE: usize = 0xc9; // 8 byte(s): date of the last result added; on that date the day update re-sorts the table and updates statuses
-    pub(crate) const LAST_UPDATE_DATE: usize = 0xd1; // 8 byte(s): date of the last full daily update (new-day check)
-    pub(crate) const LEAGUE_FLAGS: usize = 0xd9; // 2 byte(s): rule bits: 1 champion status, 2/4/8 promotion status 0/7/6, 0x20 mid-table status, 0x40/0x80 round order, 0x100 fixed table slots
-    pub(crate) const ROUND_DRAW_RULES: usize = 0xdb; // 2 byte(s): round rule word copied to each created fixture's ROUND_DRAW_RULES
-    pub(crate) const COMPLETE: usize = 0xdd; // 4 byte(s): league stage finished (all games played or ended by date)
-    pub(crate) const PRIZE_MODE: usize = 0xe1; // 1 byte(s): prize payment mode: 1 = PRIZE_FUND by position, 2 = nothing, 3 = paid by the competition (virtual +0x6c)
-    pub(crate) const REQUIRED_CAPACITY: usize = 0xe2; // 2 byte(s): capacity a club's stadium must have in this division (-1 none); passed to Finance::upgrade_stadium_for_league [inference]
-    pub(crate) const REQUIRED_SEATS: usize = 0xe4; // 2 byte(s): seated places a club's stadium must have in this division, passed to Finance::upgrade_stadium_for_league [inference]
-    pub(crate) const TIEBREAK_MATCHES: usize = 0xe6; // 4 byte(s): a points tie across a band boundary goes to a tie-break match (no prizes or end records until resolved)
-    pub(crate) const FIXED_FIXTURES: usize = 0xea; // 4 byte(s): pointer to a fixed fixture list (0x10-byte entries, +8/+0xc club ids) used instead of the round robin; 0 = none
+    pub(crate) const COMPETITION: u32 = 0x4; // 4 byte(s): pointer to the competition database record (TComp; its +0 is the competition id); Comp base field [verified: League and Cup routines read [this+4] then [..+0] as the comp id]
+    pub(crate) const COMP_STATS: u32 = 0x8; // 4 byte(s): pointer to the competition's Comp_Stats object (per-club season statistics), 0 = none; Comp base field [verified: comp_stats_find_club_entry callers pass [this+8]]
+    pub(crate) const STAGES: u32 = 0xc; // 4 byte(s): pointer to the array of extra stage objects (4 bytes each, STAGE_COUNT entries)
+    pub(crate) const STORED_RESULTS: u32 = 0x10; // 4 byte(s): Comp base slot zeroed by the constructor; the qualifying sections keep their LLIST of stored group results here [inference]
+    pub(crate) const ENTRANT_BOOK: u32 = 0x14; // 4 byte(s): Pointer to the entrant book, 6-byte entries (+0 club or nation, +4 class, +5 status); the World Cup keeps its qualified nations here (inherited from Comp, as cup ENTRANT_BOOK)
+    pub(crate) const AVERAGE_POINTS: u32 = 0x18; // 4 byte(s): pointer to the points-average (relegation average) table, AVERAGE_POINTS_COUNT rows of 0x13 bytes; 0 = none [verified: Comp base: League/Cup save and load write the pointer +0x18, the count +0x34 (2 bytes) and 0x13-byte rows (MAPA_SAVE .tmp items 15/16); motor.rs ARG_AVERAGES/AR]
+    pub(crate) const UPPER_DIVISION_ID: u32 = 0x1c; // 4 byte(s): competition id of the division above (promotion target); -1 = none (top of the pyramid)
+    pub(crate) const LOWER_DIVISION_ID: u32 = 0x20; // 4 byte(s): competition id of the division below (relegation target); -1 = none
+    pub(crate) const FIXED_STADIUM_ID: u32 = 0x24; // 4 byte(s): stadium id used for the fixtures; the club whose stadium (+0x69) matches plays at home; -1 = none [inference]
+    pub(crate) const PRIZE_FUND: u32 = 0x28; // 4 byte(s): total prize money shared by table position at season end (fund / (1+2+..+n) per share)
+    pub(crate) const STAGE_COUNT: u32 = 0x2c; // 4 byte(s): number of stages beyond the league itself (play-offs, second phase...)
+    pub(crate) const CURRENT_STAGE: u32 = 0x30; // 4 byte(s): index of the current extra stage; -1 = still in the league stage
+    pub(crate) const AVERAGE_POINTS_COUNT: u32 = 0x34; // 2 byte(s): number of rows in AVERAGE_POINTS [verified: Comp base: League/Cup save and load write the pointer +0x18, the count +0x34 (2 bytes) and 0x13-byte rows (MAPA_SAVE .tmp items 15/16); motor.rs ARG_AVERAGES/AR]
+    pub(crate) const ENTRANT_COUNT: u32 = 0x36; // 2 byte(s): Number of entries used in ENTRANT_BOOK (inherited from Comp)
+    pub(crate) const ENTRANT_CAPACITY: u32 = 0x38; // 2 byte(s): Capacity of ENTRANT_BOOK; add_qualified_team only adds while ENTRANT_COUNT is below it (inherited from Comp)
+    pub(crate) const STAGE_ID: u32 = 0x3a; // 2 byte(s): stage/round code (output of create_schedule; copied to each fixture +0x32, announced in status news)
+    pub(crate) const LEGS: u32 = 0x3c; // 2 byte(s): times each pair of clubs meets (2 = home and away)
+    pub(crate) const CLUB_COUNT: u32 = 0x3e; // 2 byte(s): number of clubs (rows in TABLE)
+    pub(crate) const YEAR: u32 = 0x40; // 2 byte(s): season year of the league
+    pub(crate) const CLUB_SIDES: u32 = 0x42; // 1 byte(s): 1 = played by club sides (written by every set_up_rules) [inference]
+    pub(crate) const COMP_TYPE: u32 = 0x43; // 1 byte(s): competition type: 1 = cup, 2 = league
+    pub(crate) const STAGE_INDEX: u32 = 0x44; // 1 byte(s): index of this object as a stage of its parent; 0xff = the main competition itself, 0xfe = special stage
+    pub(crate) const ACTIVE: u32 = 0x45; // 4 byte(s): nonzero when the competition has clubs/is active; zero makes the day update, sort and completion checks skip [inference]
+    pub(crate) const SUBSTITUTES_NAMED: u32 = 0x49; // 1 byte(s): number of substitutes named on the bench; Comp base field, as cup::SUBSTITUTES_NAMED [verified: same offset and use in League and Cup set-up]
+    pub(crate) const SUBSTITUTIONS_ALLOWED: u32 = 0x4a; // 1 byte(s): number of substitutions allowed; Comp base field, as cup::SUBSTITUTIONS_ALLOWED [verified: same offset and use in League and Cup set-up]
+    pub(crate) const ENTRANTS_ARE_QUALIFIERS: u32 = 0x4b; // 1 byte(s): 1 = the entrant book still holds the qualifiers (the schedule screen shows a 'Qualifiers' tab); Comp base field [verified: set by the qualifier set-ups, read by the schedule screen]
+    pub(crate) const SEASON_CLOSED: u32 = 0x4c; // 4 byte(s): set once the season-end history and records were written; cleared by start_new_season
+    pub(crate) const DISCIPLINE_RULE: u32 = 0x50; // 1 byte(s): discipline (suspension) rule set code (9 English, 0xc French, 0x11 Italian, 0x1a Spanish...)
+    pub(crate) const IMPORTANCE: u32 = 0x51; // 1 byte(s): competition importance (0xf for state leagues); match importance = (IMPORTANCE - 10) / 4 + 10
+    pub(crate) const SQUAD_FLAGS: u32 = 0x52; // 1 byte(s): flags; bit 2 = squad registration with fixed squad numbers (registration deadline before the first round)
+    pub(crate) const TEMP_FILE_NAME: u32 = 0x53; // 80 byte(s): name of the competition's temporary save file ("<comp>_<id>.tmp" or "<comp>_<year>.bak"), 80 bytes
+    pub(crate) const CUSTOM_COMPARE: u32 = 0xa3; // 4 byte(s): optional extra table-row compare function used by sort_table before the standard criteria
+    pub(crate) const GAMES_PER_CLUB: u32 = 0xa7; // 2 byte(s): league games each club plays = (CLUB_COUNT - 1) x LEGS; -1 = not computed yet
+    pub(crate) const ROUND_COUNT: u32 = 0xa9; // 2 byte(s): number of rounds (entries in ROUND_DATES)
+    pub(crate) const MATCH_RULES: u32 = 0xab; // 2 byte(s): match rules flags copied to each fixture +0x38: bit 2 extra time, bits 0x21 penalties
+    pub(crate) const TABLE_COLUMN: u32 = 0xad; // 4 byte(s): head-to-head column used when sorting (14 bytes per column in the rows); 0 = main table
+    pub(crate) const TABLE: u32 = 0xb1; // 4 byte(s): pointer to the league table: CLUB_COUNT rows of 0x3b bytes
+    pub(crate) const STOPPED: u32 = 0xb5; // 1 byte(s): nonzero = league stopped/closed: no daily update, never complete [inference]
+    pub(crate) const NEXT_DRAW_DAY: u32 = 0xb6; // 2 byte(s): day of the upcoming draw; 0xffff = none
+    pub(crate) const NEXT_DRAW_YEAR_OFFSET: u32 = 0xb8; // 2 byte(s): year of the upcoming draw, relative to YEAR
+    pub(crate) const ROUND_DATES: u32 = 0xba; // 4 byte(s): pointer to the round date table (0x41-byte entries: day, year - YEAR, code, TV slots, +0x3d stadium value)
+    pub(crate) const PROMOTED_COUNT: u32 = 0xbe; // 1 byte(s): clubs promoted directly (top band)
+    pub(crate) const PROMOTION_PLAYOFF_COUNT: u32 = 0xbf; // 1 byte(s): clubs going to the promotion play-off (band below PROMOTED_COUNT)
+    pub(crate) const RELEGATION_PLAYOFF_COUNT: u32 = 0xc0; // 1 byte(s): clubs going to the relegation play-off (band above RELEGATED_COUNT)
+    pub(crate) const RELEGATED_COUNT: u32 = 0xc1; // 1 byte(s): clubs relegated directly (bottom band)
+    pub(crate) const WIN_POINTS: u32 = 0xc2; // 1 byte(s): points for a win
+    pub(crate) const DRAW_POINTS: u32 = 0xc3; // 1 byte(s): points for a draw
+    pub(crate) const MATCH_CATEGORY: u32 = 0xc4; // 1 byte(s): match category copied to each fixture +0x3a (2 = league)
+    pub(crate) const TIEBREAKS: u32 = 0xc5; // 4 byte(s): four tie-break codes (1 goal difference, 2 goals for, 3 row byte +0x12, 4 head-to-head, 5 row word +0x31, 6 sort only); 0 ends
+    pub(crate) const LAST_RESULT_DATE: u32 = 0xc9; // 8 byte(s): date of the last result added; on that date the day update re-sorts the table and updates statuses
+    pub(crate) const LAST_UPDATE_DATE: u32 = 0xd1; // 8 byte(s): date of the last full daily update (new-day check)
+    pub(crate) const LEAGUE_FLAGS: u32 = 0xd9; // 2 byte(s): rule bits: 1 champion status, 2/4/8 promotion status 0/7/6, 0x20 mid-table status, 0x40/0x80 round order, 0x100 fixed table slots
+    pub(crate) const ROUND_DRAW_RULES: u32 = 0xdb; // 2 byte(s): round rule word copied to each created fixture's ROUND_DRAW_RULES
+    pub(crate) const COMPLETE: u32 = 0xdd; // 4 byte(s): league stage finished (all games played or ended by date)
+    pub(crate) const PRIZE_MODE: u32 = 0xe1; // 1 byte(s): prize payment mode: 1 = PRIZE_FUND by position, 2 = nothing, 3 = paid by the competition (virtual +0x6c)
+    pub(crate) const REQUIRED_CAPACITY: u32 = 0xe2; // 2 byte(s): capacity a club's stadium must have in this division (-1 none); passed to Finance::upgrade_stadium_for_league [inference]
+    pub(crate) const REQUIRED_SEATS: u32 = 0xe4; // 2 byte(s): seated places a club's stadium must have in this division, passed to Finance::upgrade_stadium_for_league [inference]
+    pub(crate) const TIEBREAK_MATCHES: u32 = 0xe6; // 4 byte(s): a points tie across a band boundary goes to a tie-break match (no prizes or end records until resolved)
+    pub(crate) const FIXED_FIXTURES: u32 = 0xea; // 4 byte(s): pointer to a fixed fixture list (0x10-byte entries, +8/+0xc club ids) used instead of the round robin; 0 = none
 }
 
 /// Fields of the `player_regen_fields` objects (`this` in its routines), named from how the routines use them. [pt] Campos dos objetos `player_regen_fields`.
 #[allow(dead_code)]
 pub(crate) mod player_regen_fields {
-    pub(crate) const RETIREMENTS: usize = 0x4; // 4 byte(s): Pointer to the 0x1a-byte pending retirement records, sorted by 0x7ae2a0
-    pub(crate) const RETIREMENT_COUNT: usize = 0x8; // 4 byte(s): Number of pending retirements
-    pub(crate) const RETIREMENT_CAPACITY: usize = 0xc; // 4 byte(s): Capacity of the retirements array (grows by 250)
-    pub(crate) const REGEN_QUEUE: usize = 0x10; // 4 byte(s): Array of 12-byte regen queue entries (staff id, date)
-    pub(crate) const REGEN_QUEUE_COUNT: usize = 0x14; // 4 byte(s): Number of regen queue entries
-    pub(crate) const REGEN_QUEUE_CAPACITY: usize = 0x18; // 4 byte(s): Capacity of the regen queue (grows by 250)
-    pub(crate) const SPARE_NON_PLAYER_RECORDS: usize = 0x1c; // 4 byte(s): Array of 16-byte spare non-player records (record, nation, second nation)
-    pub(crate) const SPARE_NON_PLAYER_COUNT: usize = 0x20; // 4 byte(s): Number of spare non-player records
-    pub(crate) const SPARE_NON_PLAYER_CAPACITY: usize = 0x24; // 4 byte(s): Capacity of the spare non-player array (grows by 250)
-    pub(crate) const PLAYER_DATA_POOL: usize = 0x3c; // 4 byte(s): Array of 16-byte free player-data records (record id, nation, second nation) reused by youth regens
-    pub(crate) const PLAYER_DATA_POOL_COUNT: usize = 0x40; // 4 byte(s): Number of free player-data records
-    pub(crate) const PLAYER_DATA_POOL_CAPACITY: usize = 0x44; // 4 byte(s): Capacity of the player-data pool (grows by 250)
+    pub(crate) const RETIREMENTS: u32 = 0x4; // 4 byte(s): Pointer to the 0x1a-byte pending retirement records, sorted by 0x7ae2a0
+    pub(crate) const RETIREMENT_COUNT: u32 = 0x8; // 4 byte(s): Number of pending retirements
+    pub(crate) const RETIREMENT_CAPACITY: u32 = 0xc; // 4 byte(s): Capacity of the retirements array (grows by 250)
+    pub(crate) const REGEN_QUEUE: u32 = 0x10; // 4 byte(s): Array of 12-byte regen queue entries (staff id, date)
+    pub(crate) const REGEN_QUEUE_COUNT: u32 = 0x14; // 4 byte(s): Number of regen queue entries
+    pub(crate) const REGEN_QUEUE_CAPACITY: u32 = 0x18; // 4 byte(s): Capacity of the regen queue (grows by 250)
+    pub(crate) const SPARE_NON_PLAYER_RECORDS: u32 = 0x1c; // 4 byte(s): Array of 16-byte spare non-player records (record, nation, second nation)
+    pub(crate) const SPARE_NON_PLAYER_COUNT: u32 = 0x20; // 4 byte(s): Number of spare non-player records
+    pub(crate) const SPARE_NON_PLAYER_CAPACITY: u32 = 0x24; // 4 byte(s): Capacity of the spare non-player array (grows by 250)
+    pub(crate) const PLAYER_DATA_POOL: u32 = 0x3c; // 4 byte(s): Array of 16-byte free player-data records (record id, nation, second nation) reused by youth regens
+    pub(crate) const PLAYER_DATA_POOL_COUNT: u32 = 0x40; // 4 byte(s): Number of free player-data records
+    pub(crate) const PLAYER_DATA_POOL_CAPACITY: u32 = 0x44; // 4 byte(s): Capacity of the player-data pool (grows by 250)
 }
 
 /// Fields of the `player_search_fields` objects (`this` in its routines), named from how the routines use them. [pt] Campos dos objetos `player_search_fields`.
 #[allow(dead_code)]
 pub(crate) mod player_search_fields {
-    pub(crate) const LIST_TYPE: usize = 0xa; // 1 byte(s): Search list type (1 to 4; 4 = scout watching matches)
-    pub(crate) const TITLE: usize = 0xb; // 101 byte(s): title of the search list (the assignment text or the file name)
-    pub(crate) const MANAGER_NAME: usize = 0x70; // 201 byte(s): formatted name of the owning manager (201 bytes) [verified: community PLAYER_SEARCH::set_manager_name: 201-byte name field at offset 0x70]
-    pub(crate) const PASSWORD: usize = 0x139; // 51 byte(s): the owning human manager's password string [verified: community PLAYER_SEARCH::set_password copies the password at offset 0x139; comparer covers 0x33 bytes up to +0x16c]
-    pub(crate) const GAME_SEED: usize = 0x16c; // 4 byte(s): random seed of the game the search was made in (tells a file from the same game)
-    pub(crate) const SCOUTED_CLUB_RECORD: usize = 0x170; // 4 byte(s): pointer to the followed club's scouting record (+0 club id, 50 scouted_player_slot from +4)
-    pub(crate) const SCOUT_NAME_REF: usize = 0x174; // 0x18 byte(s): Scout reference: first, second and common name ids (+0x174/+0x178/+0x17c), staff index (+0x180) and date (+0x184)
-    pub(crate) const SCOUT_ID: usize = 0x180; // 4 byte(s): Staff index of the scout (-1 = none)
-    pub(crate) const ASSIGNED_NATION: usize = 0x18c; // 4 byte(s): Scout assignment: nation (-1 = none)
-    pub(crate) const ASSIGNED_CLUB: usize = 0x190; // 4 byte(s): Scout assignment: club to follow (-1 = none)
-    pub(crate) const ASSIGNED_REGION: usize = 0x194; // 1 byte(s): Scout assignment: region (-1 = none)
-    pub(crate) const ASSIGNED_COMP: usize = 0x195; // 4 byte(s): Scout assignment: competition (-1 = none)
-    pub(crate) const ASSIGNED_BASE: usize = 0x199; // 4 byte(s): Scout assignment flag: scout the region of the club's base [inference]
-    pub(crate) const ASSIGNED_OPPONENT: usize = 0x19d; // 4 byte(s): Scout assignment flag: scout the next opposition [inference]
-    pub(crate) const SCOUTING_START_DATE: usize = 0x1a5; // 8 byte(s): Start date of a match-watching scout assignment (TCMDate: day +0x1a5, year +0x1a7); moved to tomorrow by scout_match; end date at +0x1ad
-    pub(crate) const SCOUTING_START_YEAR: usize = 0x1a7; // 2 byte(s): Year half of SCOUTING_START_DATE
-    pub(crate) const SCOUTING_END_DATE: usize = 0x1ad; // 8 byte(s): end date of the match-watching assignment
-    pub(crate) const SCOUTING_END_YEAR: usize = 0x1af; // 2 byte(s): year half of SCOUTING_END_DATE
-    pub(crate) const COMPETITION_FIRST_MATCH_DATE: usize = 0x1b6; // 8 byte(s): first match date of the watched competition
-    pub(crate) const RESULTS: usize = 0x1ee; // 4 byte(s): Sorted array of 0x2d-byte search results
-    pub(crate) const RESULT_CAPACITY: usize = 0x1f2; // 4 byte(s): capacity of the RESULTS array (grows by 250)
-    pub(crate) const RESULT_COUNT: usize = 0x1f6; // 4 byte(s): Number of search results
-    pub(crate) const SEARCH_FILTERS: usize = 0x1fa; // 153 byte(s): the SearchFilters record of the list (0x99 bytes)
-    pub(crate) const FILTER_RECORD: usize = 0x293; // 17 byte(s): the second, 0x11-byte search filter record
-    pub(crate) const UNUSED_2A4: usize = 0x2a4; // 4 byte(s): never read by the exe (second reading)
-    pub(crate) const HAS_PASSWORD: usize = 0x2a8; // 4 byte(s): 1 when the search carries a password (+0x139 not empty)
-    pub(crate) const FILE_LINKED: usize = 0x2ac; // 4 byte(s): set to 1 after the search was saved to or loaded from a file; 0 when built [inference]
+    pub(crate) const LIST_TYPE: u32 = 0xa; // 1 byte(s): Search list type (1 to 4; 4 = scout watching matches)
+    pub(crate) const TITLE: u32 = 0xb; // 101 byte(s): title of the search list (the assignment text or the file name)
+    pub(crate) const MANAGER_NAME: u32 = 0x70; // 201 byte(s): formatted name of the owning manager (201 bytes) [verified: community PLAYER_SEARCH::set_manager_name: 201-byte name field at offset 0x70]
+    pub(crate) const PASSWORD: u32 = 0x139; // 51 byte(s): the owning human manager's password string [verified: community PLAYER_SEARCH::set_password copies the password at offset 0x139; comparer covers 0x33 bytes up to +0x16c]
+    pub(crate) const GAME_SEED: u32 = 0x16c; // 4 byte(s): random seed of the game the search was made in (tells a file from the same game)
+    pub(crate) const SCOUTED_CLUB_RECORD: u32 = 0x170; // 4 byte(s): pointer to the followed club's scouting record (+0 club id, 50 scouted_player_slot from +4)
+    pub(crate) const SCOUT_NAME_REF: u32 = 0x174; // 0x18 byte(s): Scout reference: first, second and common name ids (+0x174/+0x178/+0x17c), staff index (+0x180) and date (+0x184)
+    pub(crate) const SCOUT_ID: u32 = 0x180; // 4 byte(s): Staff index of the scout (-1 = none)
+    pub(crate) const ASSIGNED_NATION: u32 = 0x18c; // 4 byte(s): Scout assignment: nation (-1 = none)
+    pub(crate) const ASSIGNED_CLUB: u32 = 0x190; // 4 byte(s): Scout assignment: club to follow (-1 = none)
+    pub(crate) const ASSIGNED_REGION: u32 = 0x194; // 1 byte(s): Scout assignment: region (-1 = none)
+    pub(crate) const ASSIGNED_COMP: u32 = 0x195; // 4 byte(s): Scout assignment: competition (-1 = none)
+    pub(crate) const ASSIGNED_BASE: u32 = 0x199; // 4 byte(s): Scout assignment flag: scout the region of the club's base [inference]
+    pub(crate) const ASSIGNED_OPPONENT: u32 = 0x19d; // 4 byte(s): Scout assignment flag: scout the next opposition [inference]
+    pub(crate) const SCOUTING_START_DATE: u32 = 0x1a5; // 8 byte(s): Start date of a match-watching scout assignment (TCMDate: day +0x1a5, year +0x1a7); moved to tomorrow by scout_match; end date at +0x1ad
+    pub(crate) const SCOUTING_START_YEAR: u32 = 0x1a7; // 2 byte(s): Year half of SCOUTING_START_DATE
+    pub(crate) const SCOUTING_END_DATE: u32 = 0x1ad; // 8 byte(s): end date of the match-watching assignment
+    pub(crate) const SCOUTING_END_YEAR: u32 = 0x1af; // 2 byte(s): year half of SCOUTING_END_DATE
+    pub(crate) const COMPETITION_FIRST_MATCH_DATE: u32 = 0x1b6; // 8 byte(s): first match date of the watched competition
+    pub(crate) const RESULTS: u32 = 0x1ee; // 4 byte(s): Sorted array of 0x2d-byte search results
+    pub(crate) const RESULT_CAPACITY: u32 = 0x1f2; // 4 byte(s): capacity of the RESULTS array (grows by 250)
+    pub(crate) const RESULT_COUNT: u32 = 0x1f6; // 4 byte(s): Number of search results
+    pub(crate) const SEARCH_FILTERS: u32 = 0x1fa; // 153 byte(s): the SearchFilters record of the list (0x99 bytes)
+    pub(crate) const FILTER_RECORD: u32 = 0x293; // 17 byte(s): the second, 0x11-byte search filter record
+    pub(crate) const UNUSED_2A4: u32 = 0x2a4; // 4 byte(s): never read by the exe (second reading)
+    pub(crate) const HAS_PASSWORD: u32 = 0x2a8; // 4 byte(s): 1 when the search carries a password (+0x139 not empty)
+    pub(crate) const FILE_LINKED: u32 = 0x2ac; // 4 byte(s): set to 1 after the search was saved to or loaded from a file; 0 when built [inference]
 }
 
 /// Fields of the `shortlist_manager_fields` objects (`this` in its routines), named from how the routines use them. [pt] Campos dos objetos `shortlist_manager_fields`.
 #[allow(dead_code)]
 pub(crate) mod shortlist_manager_fields {
-    pub(crate) const PAIRS_BY_CLUB: usize = 0x4; // 4 byte(s): Pointer to the sorted 8-read_i8(person + club) pair array keyed by club (count at PAIRS_BY_CLUB_COUNT)
-    pub(crate) const PAIRS_BY_PERSON_CAPACITY: usize = 0x8; // 4 byte(s): Capacity of the by-person pair array at +0 (starts at 100)
-    pub(crate) const PAIRS_BY_CLUB_CAPACITY: usize = 0xc; // 4 byte(s): Capacity of the by-club pair array (starts at 100)
-    pub(crate) const PAIRS_BY_PERSON_COUNT: usize = 0x10; // 4 byte(s): Number of by-person pairs
-    pub(crate) const PAIRS_BY_CLUB_COUNT: usize = 0x14; // 4 byte(s): Number of by-club pairs
-    pub(crate) const POSITION_LISTS_BY_PERSON: usize = 0x18; // 0x40 byte(s): 16 position list arrays keyed by person
-    pub(crate) const POSITION_LISTS_BY_KEY: usize = 0x58; // 0x40 byte(s): 16 position list arrays keyed by contract value
-    pub(crate) const POSITION_LIST_COUNTS: usize = 0x98; // 0x40 byte(s): 16 counts, one per position list
-    pub(crate) const POSITION_LIST_CAPACITY: usize = 0xd8; // 4 byte(s): Size of each position list (largest number of people)
-    pub(crate) const CLUB_SHORTLISTS: usize = 0xdc; // 4 byte(s): Table of 9-byte per-club shortlist records (pointer to 40 entries of 37 bytes, active flag +4, days +8)
+    pub(crate) const PAIRS_BY_CLUB: u32 = 0x4; // 4 byte(s): Pointer to the sorted 8-read_i8(person + club) pair array keyed by club (count at PAIRS_BY_CLUB_COUNT)
+    pub(crate) const PAIRS_BY_PERSON_CAPACITY: u32 = 0x8; // 4 byte(s): Capacity of the by-person pair array at +0 (starts at 100)
+    pub(crate) const PAIRS_BY_CLUB_CAPACITY: u32 = 0xc; // 4 byte(s): Capacity of the by-club pair array (starts at 100)
+    pub(crate) const PAIRS_BY_PERSON_COUNT: u32 = 0x10; // 4 byte(s): Number of by-person pairs
+    pub(crate) const PAIRS_BY_CLUB_COUNT: u32 = 0x14; // 4 byte(s): Number of by-club pairs
+    pub(crate) const POSITION_LISTS_BY_PERSON: u32 = 0x18; // 0x40 byte(s): 16 position list arrays keyed by person
+    pub(crate) const POSITION_LISTS_BY_KEY: u32 = 0x58; // 0x40 byte(s): 16 position list arrays keyed by contract value
+    pub(crate) const POSITION_LIST_COUNTS: u32 = 0x98; // 0x40 byte(s): 16 counts, one per position list
+    pub(crate) const POSITION_LIST_CAPACITY: u32 = 0xd8; // 4 byte(s): Size of each position list (largest number of people)
+    pub(crate) const CLUB_SHORTLISTS: u32 = 0xdc; // 4 byte(s): Table of 9-byte per-club shortlist records (pointer to 40 entries of 37 bytes, active flag +4, days +8)
 }
 
 /// Fields of the `transfer_manager_fields` objects (`this` in its routines), named from how the routines use them. [pt] Campos dos objetos `transfer_manager_fields`.
 #[allow(dead_code)]
 pub(crate) mod transfer_manager_fields {
-    pub(crate) const OFFER_CAPACITY: usize = 0x4; // 4 byte(s): Capacity of the offer pointer array at +0 (grows by 50)
-    pub(crate) const OFFER_COUNT: usize = 0x8; // 4 byte(s): Number of live offers in the offer array
-    pub(crate) const NEGOTIATIONS: usize = 0xc; // 4 byte(s): Pointer to the array of negotiation pointers
-    pub(crate) const NEGOTIATION_CAPACITY: usize = 0x10; // 4 byte(s): Capacity of the negotiation array (grows by 50)
-    pub(crate) const NEGOTIATION_COUNT: usize = 0x14; // 4 byte(s): Number of live negotiations
-    pub(crate) const SCHEDULE_BUCKETS: usize = 0x18; // 2100 byte(s): 150 inline LLIST day buckets (0xe bytes each; 50 days x 3 slices) of scheduled offers
-    pub(crate) const DAY_CURSOR: usize = 0x84c; // 1 byte(s): Current day index into SCHEDULE_BUCKETS (0..49, wraps)
-    pub(crate) const CURRENT_DATE: usize = 0x84d; // 8 byte(s): Date the manager is processing (day i16 at +0, year i16 at +2; year 0 = not started)
-    pub(crate) const CURRENT_YEAR: usize = 0x84f; // 2 byte(s): Year half of CURRENT_DATE (0 = not started)
-    pub(crate) const CURRENT_SLICE: usize = 0x855; // 1 byte(s): Day slice the manager is processing (0..2)
-    pub(crate) const SHORTLIST_MANAGER: usize = 0x856; // 4 byte(s): Pointer to the SHORTLIST_MANAGER used for bid markers, interest and squad status
-    pub(crate) const NEXT_SERIAL: usize = 0x85a; // 4 byte(s): Next serial number given to a new offer or negotiation
-    pub(crate) const LOWEST_FREE_SLOT: usize = 0x85e; // 4 byte(s): Lowest freed offer slot to reuse, -1 if none
-    pub(crate) const PAST_TRANSFERS: usize = 0x862; // 4 byte(s): Pointer to the past-transfer array (0x25-byte records)
-    pub(crate) const PAST_TRANSFER_CAPACITY: usize = 0x866; // 4 byte(s): capacity of the past-transfer array (count + 100 after a trim)
-    pub(crate) const PAST_TRANSFER_COUNT: usize = 0x86a; // 4 byte(s): Number of past-transfer records
-    pub(crate) const PERSON_FLAGS: usize = 0x86e; // 4 byte(s): Pointer to the 8-byte per-person transfer record array (indexed by staff id; bit flags, offer counts)
-    pub(crate) const INSTALMENTS: usize = 0x872; // 14 byte(s): Inline LLIST of 13-byte instalment records (amount, paying club, receiving club, remaining)
-    pub(crate) const INSTALMENTS_HEAD: usize = 0x874; // 4 byte(s): HEAD of the inline INSTALMENTS LLIST (copied to its cursor to iterate)
-    pub(crate) const NEXT_SALE_PERCENTAGES: usize = 0x880; // 4 byte(s): Pointer to the sell-on percentage array (13-byte records, sorted)
-    pub(crate) const NEXT_SALE_PERCENTAGE_COUNT: usize = 0x888; // 4 byte(s): Number of sell-on percentage records
-    pub(crate) const APPEARANCE_MONEY: usize = 0x88c; // 4 byte(s): Pointer to the first-team appearance money array (13-byte records, sorted by person)
-    pub(crate) const APPEARANCE_MONEY_COUNT: usize = 0x894; // 4 byte(s): Number of first-team appearance money records
-    pub(crate) const INTERNATIONAL_APPEARANCE_MONEY: usize = 0x898; // 4 byte(s): Pointer to the international appearance money array (13-byte records, sorted by person)
-    pub(crate) const INTERNATIONAL_APPEARANCE_MONEY_COUNT: usize = 0x8a0; // 4 byte(s): Number of international appearance money records
-    pub(crate) const TRANSFER_WINDOWS: usize = 0x8a4; // 4 byte(s): Pointer to the array of TRANSFER_WINDOW pointers (+0 rules index, +4 month, +5 closes)
-    pub(crate) const TRANSFER_WINDOW_COUNT: usize = 0x8a8; // 4 byte(s): Number of transfer windows
-    pub(crate) const TRANSFER_RULES: usize = 0x8ac; // 112 byte(s): 28 pointers to per-nation transfer rule objects (nation id at rule +0xa)
-    pub(crate) const SEASON_LOAN_COUNTS: usize = 0x91c; // 4 byte(s): Pointer to the per-club 16-byte season loan table (indexed by club id; byte +0 = loans taken this season)
-    pub(crate) const FUTURE_TRANSFERS: usize = 0x920; // 4 byte(s): Pointer to the future-transfer array (12-byte records: date +0, offer slot +8; sorted)
-    pub(crate) const FUTURE_TRANSFER_COUNT: usize = 0x928; // 4 byte(s): Number of future-transfer records
-    pub(crate) const FREE_TRANSFER_QUEUE: usize = 0x92c; // 14 byte(s): Inline LLIST of 9-byte free-transfer queue records (person id, reason, compensation)
-    pub(crate) const FREE_TRANSFER_QUEUE_HEAD: usize = 0x92e; // 4 byte(s): HEAD of the inline FREE_TRANSFER_QUEUE LLIST
-    pub(crate) const FREE_TRANSFER_QUEUE_CURSOR: usize = 0x936; // 4 byte(s): CURSOR of the inline FREE_TRANSFER_QUEUE LLIST
-    pub(crate) const WORK_PERMITS: usize = 0x93a; // 4 byte(s): Pointer to the work-permit array (14-byte records: person +0, year +8, nation +0xa; sorted)
-    pub(crate) const WORK_PERMIT_COUNT: usize = 0x93e; // 4 byte(s): Number of work-permit records
-    pub(crate) const LOAN_NEGOTIATIONS: usize = 0x946; // 4 byte(s): Pointer to the LLIST of loan negotiation items (0x50 bytes: person, club, offer copy); created on demand
+    pub(crate) const OFFER_CAPACITY: u32 = 0x4; // 4 byte(s): Capacity of the offer pointer array at +0 (grows by 50)
+    pub(crate) const OFFER_COUNT: u32 = 0x8; // 4 byte(s): Number of live offers in the offer array
+    pub(crate) const NEGOTIATIONS: u32 = 0xc; // 4 byte(s): Pointer to the array of negotiation pointers
+    pub(crate) const NEGOTIATION_CAPACITY: u32 = 0x10; // 4 byte(s): Capacity of the negotiation array (grows by 50)
+    pub(crate) const NEGOTIATION_COUNT: u32 = 0x14; // 4 byte(s): Number of live negotiations
+    pub(crate) const SCHEDULE_BUCKETS: u32 = 0x18; // 2100 byte(s): 150 inline LLIST day buckets (0xe bytes each; 50 days x 3 slices) of scheduled offers
+    pub(crate) const DAY_CURSOR: u32 = 0x84c; // 1 byte(s): Current day index into SCHEDULE_BUCKETS (0..49, wraps)
+    pub(crate) const CURRENT_DATE: u32 = 0x84d; // 8 byte(s): Date the manager is processing (day i16 at +0, year i16 at +2; year 0 = not started)
+    pub(crate) const CURRENT_YEAR: u32 = 0x84f; // 2 byte(s): Year half of CURRENT_DATE (0 = not started)
+    pub(crate) const CURRENT_SLICE: u32 = 0x855; // 1 byte(s): Day slice the manager is processing (0..2)
+    pub(crate) const SHORTLIST_MANAGER: u32 = 0x856; // 4 byte(s): Pointer to the SHORTLIST_MANAGER used for bid markers, interest and squad status
+    pub(crate) const NEXT_SERIAL: u32 = 0x85a; // 4 byte(s): Next serial number given to a new offer or negotiation
+    pub(crate) const LOWEST_FREE_SLOT: u32 = 0x85e; // 4 byte(s): Lowest freed offer slot to reuse, -1 if none
+    pub(crate) const PAST_TRANSFERS: u32 = 0x862; // 4 byte(s): Pointer to the past-transfer array (0x25-byte records)
+    pub(crate) const PAST_TRANSFER_CAPACITY: u32 = 0x866; // 4 byte(s): capacity of the past-transfer array (count + 100 after a trim)
+    pub(crate) const PAST_TRANSFER_COUNT: u32 = 0x86a; // 4 byte(s): Number of past-transfer records
+    pub(crate) const PERSON_FLAGS: u32 = 0x86e; // 4 byte(s): Pointer to the 8-byte per-person transfer record array (indexed by staff id; bit flags, offer counts)
+    pub(crate) const INSTALMENTS: u32 = 0x872; // 14 byte(s): Inline LLIST of 13-byte instalment records (amount, paying club, receiving club, remaining)
+    pub(crate) const INSTALMENTS_HEAD: u32 = 0x874; // 4 byte(s): HEAD of the inline INSTALMENTS LLIST (copied to its cursor to iterate)
+    pub(crate) const NEXT_SALE_PERCENTAGES: u32 = 0x880; // 4 byte(s): Pointer to the sell-on percentage array (13-byte records, sorted)
+    pub(crate) const NEXT_SALE_PERCENTAGE_COUNT: u32 = 0x888; // 4 byte(s): Number of sell-on percentage records
+    pub(crate) const APPEARANCE_MONEY: u32 = 0x88c; // 4 byte(s): Pointer to the first-team appearance money array (13-byte records, sorted by person)
+    pub(crate) const APPEARANCE_MONEY_COUNT: u32 = 0x894; // 4 byte(s): Number of first-team appearance money records
+    pub(crate) const INTERNATIONAL_APPEARANCE_MONEY: u32 = 0x898; // 4 byte(s): Pointer to the international appearance money array (13-byte records, sorted by person)
+    pub(crate) const INTERNATIONAL_APPEARANCE_MONEY_COUNT: u32 = 0x8a0; // 4 byte(s): Number of international appearance money records
+    pub(crate) const TRANSFER_WINDOWS: u32 = 0x8a4; // 4 byte(s): Pointer to the array of TRANSFER_WINDOW pointers (+0 rules index, +4 month, +5 closes)
+    pub(crate) const TRANSFER_WINDOW_COUNT: u32 = 0x8a8; // 4 byte(s): Number of transfer windows
+    pub(crate) const TRANSFER_RULES: u32 = 0x8ac; // 112 byte(s): 28 pointers to per-nation transfer rule objects (nation id at rule +0xa)
+    pub(crate) const SEASON_LOAN_COUNTS: u32 = 0x91c; // 4 byte(s): Pointer to the per-club 16-byte season loan table (indexed by club id; byte +0 = loans taken this season)
+    pub(crate) const FUTURE_TRANSFERS: u32 = 0x920; // 4 byte(s): Pointer to the future-transfer array (12-byte records: date +0, offer slot +8; sorted)
+    pub(crate) const FUTURE_TRANSFER_COUNT: u32 = 0x928; // 4 byte(s): Number of future-transfer records
+    pub(crate) const FREE_TRANSFER_QUEUE: u32 = 0x92c; // 14 byte(s): Inline LLIST of 9-byte free-transfer queue records (person id, reason, compensation)
+    pub(crate) const FREE_TRANSFER_QUEUE_HEAD: u32 = 0x92e; // 4 byte(s): HEAD of the inline FREE_TRANSFER_QUEUE LLIST
+    pub(crate) const FREE_TRANSFER_QUEUE_CURSOR: u32 = 0x936; // 4 byte(s): CURSOR of the inline FREE_TRANSFER_QUEUE LLIST
+    pub(crate) const WORK_PERMITS: u32 = 0x93a; // 4 byte(s): Pointer to the work-permit array (14-byte records: person +0, year +8, nation +0xa; sorted)
+    pub(crate) const WORK_PERMIT_COUNT: u32 = 0x93e; // 4 byte(s): Number of work-permit records
+    pub(crate) const LOAN_NEGOTIATIONS: u32 = 0x946; // 4 byte(s): Pointer to the LLIST of loan negotiation items (0x50 bytes: person, club, offer copy); created on demand
 }
 
 /// Fields of the `uefa_cup` objects (`this` in its routines), named from how the routines use them. [pt] Campos dos objetos `uefa_cup`.
 #[allow(dead_code)]
 pub(crate) mod uefa_cup {
-    pub(crate) const PRELIMINARY_CLUB_COUNT: usize = 0xb2; // 1 byte(s): Signed count of clubs in the preliminary round (coefficient 10 or more); shapes the round table
+    pub(crate) const PRELIMINARY_CLUB_COUNT: u32 = 0xb2; // 1 byte(s): Signed count of clubs in the preliminary round (coefficient 10 or more); shapes the round table
 }
 
 /// Fields of the `offer` objects (`this` in its routines), named from how the routines use them. [pt] Campos dos objetos `offer`.
 #[allow(dead_code)]
 pub(crate) mod offer {
-    pub(crate) const EXCHANGE_PLAYERS: usize = 0x4; // 4 byte(s): Pointer to the LLIST of exchange-player items offered with the bid (0 = none)
-    pub(crate) const BUYER_CLUB_ID: usize = 0x8; // 4 byte(s): Id of the bidding club
-    pub(crate) const TARGET_STAFF_ID: usize = 0xc; // 4 byte(s): Id of the person the offer is for
-    pub(crate) const TERMS_STATE: usize = 0x10; // 1 byte(s): Personal-terms progress (0 none, 2 target accepted terms, 4 collapsed) [inference]
-    pub(crate) const JOB_TYPE: usize = 0x11; // 1 byte(s): Job the target would take at the buyer (11..15 = player jobs), set when terms are accepted [inference]
-    pub(crate) const DUE_DATE: usize = 0x12; // 8 byte(s): Date the offer is next processed (day i16 +0x12, year i16 +0x14)
-    pub(crate) const DUE_YEAR: usize = 0x14; // 2 byte(s): Year half of DUE_DATE (compared with today's year)
-    pub(crate) const DUE_SLICE: usize = 0x1a; // 1 byte(s): Day slice the offer is next processed on
-    pub(crate) const FEE: usize = 0x1b; // 4 byte(s): Transfer fee offered
-    pub(crate) const OFFER_TYPE: usize = 0x1f; // 1 byte(s): 1 = loan offer, otherwise transfer
-    pub(crate) const SLOT_INDEX: usize = 0x20; // 4 byte(s): Index of the offer in the manager's offer array
-    pub(crate) const SERIAL: usize = 0x24; // 4 byte(s): Serial number of the offer (from NEXT_SERIAL)
-    pub(crate) const NEGOTIATION_INDEX: usize = 0x28; // 4 byte(s): Index in the manager's negotiation array, -1 if none
-    pub(crate) const STATUS: usize = 0x2c; // 1 byte(s): Offer status (2 rejected, 3 withdrawn, 5 accepted, 7, 8, 0xa waiting, 0xf, 0x13 future transfer, ...)
-    pub(crate) const PLAYER_AWARE: usize = 0x2d; // 1 byte(s): Set to 1 when the target is told of or unsettled by the bid (2 on a new offer becomes 1); non-zero counts as under offer [inference]
-    pub(crate) const RESPONSE_ROUND: usize = 0x2e; // 1 byte(s): Response counter; with status 0xf, >= 3 means closed [inference]
-    pub(crate) const PRE_CONTRACT: usize = 0x2f; // 1 byte(s): Agreement that completes at the end of the target's contract: the seller's approval is skipped and the news gives the contract end [inference]
-    pub(crate) const COMPLETION_TIMING: usize = 0x30; // 1 byte(s): Low nibble: when the move completes (0 now, 1/4 first allowed day, 2 season end +7, 3 contract end, 5 fixed window)
-    pub(crate) const OFFER_KIND: usize = 0x31; // 4 byte(s): Dword whose low nibble is the offer kind (copied from the incoming offer, news slot 0xe; kinds 1 and 2 excluded when valuing the best bid) [inference]
-    pub(crate) const APPEARANCE_FEE: usize = 0x35; // 4 byte(s): First-team appearance clause amount
-    pub(crate) const APPEARANCE_GAMES: usize = 0x39; // 1 byte(s): First-team games needed for the appearance clause
-    pub(crate) const INTERNATIONAL_FEE: usize = 0x3a; // 4 byte(s): International appearance clause amount
-    pub(crate) const INTERNATIONAL_GAMES: usize = 0x3e; // 1 byte(s): International caps needed for the international clause
-    pub(crate) const SELL_ON_PERCENT: usize = 0x3f; // 1 byte(s): Percentage of the next sale owed to the selling club
-    pub(crate) const INSTALMENTS: usize = 0x40; // 1 byte(s): Instalments of the fee (cleared when the fee is 0) [inference]
+    pub(crate) const EXCHANGE_PLAYERS: u32 = 0x4; // 4 byte(s): Pointer to the LLIST of exchange-player items offered with the bid (0 = none)
+    pub(crate) const BUYER_CLUB_ID: u32 = 0x8; // 4 byte(s): Id of the bidding club
+    pub(crate) const TARGET_STAFF_ID: u32 = 0xc; // 4 byte(s): Id of the person the offer is for
+    pub(crate) const TERMS_STATE: u32 = 0x10; // 1 byte(s): Personal-terms progress (0 none, 2 target accepted terms, 4 collapsed) [inference]
+    pub(crate) const JOB_TYPE: u32 = 0x11; // 1 byte(s): Job the target would take at the buyer (11..15 = player jobs), set when terms are accepted [inference]
+    pub(crate) const DUE_DATE: u32 = 0x12; // 8 byte(s): Date the offer is next processed (day i16 +0x12, year i16 +0x14)
+    pub(crate) const DUE_YEAR: u32 = 0x14; // 2 byte(s): Year half of DUE_DATE (compared with today's year)
+    pub(crate) const DUE_SLICE: u32 = 0x1a; // 1 byte(s): Day slice the offer is next processed on
+    pub(crate) const FEE: u32 = 0x1b; // 4 byte(s): Transfer fee offered
+    pub(crate) const OFFER_TYPE: u32 = 0x1f; // 1 byte(s): 1 = loan offer, otherwise transfer
+    pub(crate) const SLOT_INDEX: u32 = 0x20; // 4 byte(s): Index of the offer in the manager's offer array
+    pub(crate) const SERIAL: u32 = 0x24; // 4 byte(s): Serial number of the offer (from NEXT_SERIAL)
+    pub(crate) const NEGOTIATION_INDEX: u32 = 0x28; // 4 byte(s): Index in the manager's negotiation array, -1 if none
+    pub(crate) const STATUS: u32 = 0x2c; // 1 byte(s): Offer status (2 rejected, 3 withdrawn, 5 accepted, 7, 8, 0xa waiting, 0xf, 0x13 future transfer, ...)
+    pub(crate) const PLAYER_AWARE: u32 = 0x2d; // 1 byte(s): Set to 1 when the target is told of or unsettled by the bid (2 on a new offer becomes 1); non-zero counts as under offer [inference]
+    pub(crate) const RESPONSE_ROUND: u32 = 0x2e; // 1 byte(s): Response counter; with status 0xf, >= 3 means closed [inference]
+    pub(crate) const PRE_CONTRACT: u32 = 0x2f; // 1 byte(s): Agreement that completes at the end of the target's contract: the seller's approval is skipped and the news gives the contract end [inference]
+    pub(crate) const COMPLETION_TIMING: u32 = 0x30; // 1 byte(s): Low nibble: when the move completes (0 now, 1/4 first allowed day, 2 season end +7, 3 contract end, 5 fixed window)
+    pub(crate) const OFFER_KIND: u32 = 0x31; // 4 byte(s): Dword whose low nibble is the offer kind (copied from the incoming offer, news slot 0xe; kinds 1 and 2 excluded when valuing the best bid) [inference]
+    pub(crate) const APPEARANCE_FEE: u32 = 0x35; // 4 byte(s): First-team appearance clause amount
+    pub(crate) const APPEARANCE_GAMES: u32 = 0x39; // 1 byte(s): First-team games needed for the appearance clause
+    pub(crate) const INTERNATIONAL_FEE: u32 = 0x3a; // 4 byte(s): International appearance clause amount
+    pub(crate) const INTERNATIONAL_GAMES: u32 = 0x3e; // 1 byte(s): International caps needed for the international clause
+    pub(crate) const SELL_ON_PERCENT: u32 = 0x3f; // 1 byte(s): Percentage of the next sale owed to the selling club
+    pub(crate) const INSTALMENTS: u32 = 0x40; // 1 byte(s): Instalments of the fee (cleared when the fee is 0) [inference]
 }
 
 /// `TPlayer` record. [pt] Registro `TPlayer`.
 #[allow(dead_code)]
 pub(crate) mod player_sheet {
-    pub(crate) const CURRENT_ABILITY: usize = 0x5; // 2 byte(s), UInt16
-    pub(crate) const POTENTIAL_ABILITY: usize = 0x7; // 2 byte(s), Int16
-    pub(crate) const HOME_REPUTATION: usize = 0x9; // 2 byte(s), UInt16
-    pub(crate) const CURRENT_REPUTATION: usize = 0xb; // 2 byte(s), UInt16
-    pub(crate) const WORLD_REPUTATION: usize = 0xd; // 2 byte(s), UInt16
-    pub(crate) const GOALKEEPER: usize = 0xf; // 1 byte(s), sbyte
-    pub(crate) const SWEEPER: usize = 0x10; // 1 byte(s), sbyte
-    pub(crate) const DEFENDER: usize = 0x11; // 1 byte(s), sbyte
-    pub(crate) const DEFENSIVE_MIDFIELDER: usize = 0x12; // 1 byte(s), sbyte
-    pub(crate) const MIDFIELDER: usize = 0x13; // 1 byte(s), sbyte
-    pub(crate) const ATTACKING_MIDFIELDER: usize = 0x14; // 1 byte(s), sbyte
-    pub(crate) const ATTACKER: usize = 0x15; // 1 byte(s), sbyte
-    pub(crate) const WING_BACK: usize = 0x16; // 1 byte(s), sbyte
-    pub(crate) const RIGHT_SIDE: usize = 0x17; // 1 byte(s), sbyte
-    pub(crate) const LEFT_SIDE: usize = 0x18; // 1 byte(s), sbyte
-    pub(crate) const CENTRAL: usize = 0x19; // 1 byte(s), sbyte
-    pub(crate) const FREE_ROLE: usize = 0x1a; // 1 byte(s), sbyte
-    pub(crate) const ACCELERATION: usize = 0x1b; // 1 byte(s), sbyte
-    pub(crate) const AGGRESSION: usize = 0x1c; // 1 byte(s), sbyte
-    pub(crate) const AGILITY: usize = 0x1d; // 1 byte(s), sbyte
-    pub(crate) const ANTICIPATION: usize = 0x1e; // 1 byte(s), sbyte
-    pub(crate) const BALANCE: usize = 0x1f; // 1 byte(s): balance attribute (1..20) [verified: docs/FORMATOS.en.md player record (0x1f Balance, 0x28 Flair); copied to match_player BALANCE +0x81 by update_attributes]
-    pub(crate) const BRAVERY: usize = 0x20; // 1 byte(s), sbyte
-    pub(crate) const CONSISTENCY: usize = 0x21; // 1 byte(s), sbyte
-    pub(crate) const CORNERS: usize = 0x22; // 1 byte(s), sbyte
-    pub(crate) const CROSSING: usize = 0x23; // 1 byte(s), sbyte
-    pub(crate) const DECISIONS: usize = 0x24; // 1 byte(s), sbyte
-    pub(crate) const DIRTINESS: usize = 0x25; // 1 byte(s), sbyte
-    pub(crate) const DRIBBLING: usize = 0x26; // 1 byte(s), sbyte
-    pub(crate) const FINISHING: usize = 0x27; // 1 byte(s), sbyte
-    pub(crate) const FLAIR: usize = 0x28; // 1 byte(s): flair attribute (1..20) [verified: docs/FORMATOS.en.md player record (0x1f Balance, 0x28 Flair); copied to match_player FLAIR +0x9d by update_attributes]
-    pub(crate) const FREE_KICKS: usize = 0x29; // 1 byte(s), sbyte
-    pub(crate) const HANDLING: usize = 0x2a; // 1 byte(s), sbyte
-    pub(crate) const HEADING: usize = 0x2b; // 1 byte(s), sbyte
-    pub(crate) const IMPORTANT_MATCHES: usize = 0x2c; // 1 byte(s), sbyte
-    pub(crate) const INJURY_PRONENESS: usize = 0x2d; // 1 byte(s), sbyte
-    pub(crate) const JUMPING: usize = 0x2e; // 1 byte(s), sbyte
-    pub(crate) const LEADERSHIP: usize = 0x2f; // 1 byte(s), sbyte
-    pub(crate) const LEFT_FOOT: usize = 0x30; // 1 byte(s), sbyte
-    pub(crate) const LONG_SHOTS: usize = 0x31; // 1 byte(s), sbyte
-    pub(crate) const MARKING: usize = 0x32; // 1 byte(s), sbyte
-    pub(crate) const MOVEMENT: usize = 0x33; // 1 byte(s), sbyte
-    pub(crate) const NATURAL_FITNESS: usize = 0x34; // 1 byte(s), sbyte
-    pub(crate) const ONE_ON_ONES: usize = 0x35; // 1 byte(s), sbyte
-    pub(crate) const PLAYER_PACE: usize = 0x36; // 1 byte(s), sbyte
-    pub(crate) const PASSING: usize = 0x37; // 1 byte(s), sbyte
-    pub(crate) const PENALTIES: usize = 0x38; // 1 byte(s), sbyte
-    pub(crate) const POSITIONING: usize = 0x39; // 1 byte(s), sbyte
-    pub(crate) const REFLEXES: usize = 0x3a; // 1 byte(s), sbyte
-    pub(crate) const RIGHT_FOOT: usize = 0x3b; // 1 byte(s), sbyte
-    pub(crate) const STAMINA: usize = 0x3c; // 1 byte(s), sbyte
-    pub(crate) const STRENGTH: usize = 0x3d; // 1 byte(s), sbyte
-    pub(crate) const TACKLING: usize = 0x3e; // 1 byte(s), sbyte
-    pub(crate) const TEAMWORK: usize = 0x3f; // 1 byte(s), sbyte
-    pub(crate) const TECHNIQUE: usize = 0x40; // 1 byte(s), sbyte
-    pub(crate) const THROW_INS: usize = 0x41; // 1 byte(s), sbyte
-    pub(crate) const VERSATILITY: usize = 0x42; // 1 byte(s), sbyte
-    pub(crate) const VISION: usize = 0x43; // 1 byte(s), sbyte
-    pub(crate) const WORK_RATE: usize = 0x44; // 1 byte(s), sbyte
-    pub(crate) const PLAYER_MORALE: usize = 0x45; // 1 byte(s), byte
+    pub(crate) const CURRENT_ABILITY: u32 = 0x5; // 2 byte(s), UInt16
+    pub(crate) const POTENTIAL_ABILITY: u32 = 0x7; // 2 byte(s), Int16
+    pub(crate) const HOME_REPUTATION: u32 = 0x9; // 2 byte(s), UInt16
+    pub(crate) const CURRENT_REPUTATION: u32 = 0xb; // 2 byte(s), UInt16
+    pub(crate) const WORLD_REPUTATION: u32 = 0xd; // 2 byte(s), UInt16
+    pub(crate) const GOALKEEPER: u32 = 0xf; // 1 byte(s), sbyte
+    pub(crate) const SWEEPER: u32 = 0x10; // 1 byte(s), sbyte
+    pub(crate) const DEFENDER: u32 = 0x11; // 1 byte(s), sbyte
+    pub(crate) const DEFENSIVE_MIDFIELDER: u32 = 0x12; // 1 byte(s), sbyte
+    pub(crate) const MIDFIELDER: u32 = 0x13; // 1 byte(s), sbyte
+    pub(crate) const ATTACKING_MIDFIELDER: u32 = 0x14; // 1 byte(s), sbyte
+    pub(crate) const ATTACKER: u32 = 0x15; // 1 byte(s), sbyte
+    pub(crate) const WING_BACK: u32 = 0x16; // 1 byte(s), sbyte
+    pub(crate) const RIGHT_SIDE: u32 = 0x17; // 1 byte(s), sbyte
+    pub(crate) const LEFT_SIDE: u32 = 0x18; // 1 byte(s), sbyte
+    pub(crate) const CENTRAL: u32 = 0x19; // 1 byte(s), sbyte
+    pub(crate) const FREE_ROLE: u32 = 0x1a; // 1 byte(s), sbyte
+    pub(crate) const ACCELERATION: u32 = 0x1b; // 1 byte(s), sbyte
+    pub(crate) const AGGRESSION: u32 = 0x1c; // 1 byte(s), sbyte
+    pub(crate) const AGILITY: u32 = 0x1d; // 1 byte(s), sbyte
+    pub(crate) const ANTICIPATION: u32 = 0x1e; // 1 byte(s), sbyte
+    pub(crate) const BALANCE: u32 = 0x1f; // 1 byte(s): balance attribute (1..20) [verified: docs/FORMATOS.en.md player record (0x1f Balance, 0x28 Flair); copied to match_player BALANCE +0x81 by update_attributes]
+    pub(crate) const BRAVERY: u32 = 0x20; // 1 byte(s), sbyte
+    pub(crate) const CONSISTENCY: u32 = 0x21; // 1 byte(s), sbyte
+    pub(crate) const CORNERS: u32 = 0x22; // 1 byte(s), sbyte
+    pub(crate) const CROSSING: u32 = 0x23; // 1 byte(s), sbyte
+    pub(crate) const DECISIONS: u32 = 0x24; // 1 byte(s), sbyte
+    pub(crate) const DIRTINESS: u32 = 0x25; // 1 byte(s), sbyte
+    pub(crate) const DRIBBLING: u32 = 0x26; // 1 byte(s), sbyte
+    pub(crate) const FINISHING: u32 = 0x27; // 1 byte(s), sbyte
+    pub(crate) const FLAIR: u32 = 0x28; // 1 byte(s): flair attribute (1..20) [verified: docs/FORMATOS.en.md player record (0x1f Balance, 0x28 Flair); copied to match_player FLAIR +0x9d by update_attributes]
+    pub(crate) const FREE_KICKS: u32 = 0x29; // 1 byte(s), sbyte
+    pub(crate) const HANDLING: u32 = 0x2a; // 1 byte(s), sbyte
+    pub(crate) const HEADING: u32 = 0x2b; // 1 byte(s), sbyte
+    pub(crate) const IMPORTANT_MATCHES: u32 = 0x2c; // 1 byte(s), sbyte
+    pub(crate) const INJURY_PRONENESS: u32 = 0x2d; // 1 byte(s), sbyte
+    pub(crate) const JUMPING: u32 = 0x2e; // 1 byte(s), sbyte
+    pub(crate) const LEADERSHIP: u32 = 0x2f; // 1 byte(s), sbyte
+    pub(crate) const LEFT_FOOT: u32 = 0x30; // 1 byte(s), sbyte
+    pub(crate) const LONG_SHOTS: u32 = 0x31; // 1 byte(s), sbyte
+    pub(crate) const MARKING: u32 = 0x32; // 1 byte(s), sbyte
+    pub(crate) const MOVEMENT: u32 = 0x33; // 1 byte(s), sbyte
+    pub(crate) const NATURAL_FITNESS: u32 = 0x34; // 1 byte(s), sbyte
+    pub(crate) const ONE_ON_ONES: u32 = 0x35; // 1 byte(s), sbyte
+    pub(crate) const PLAYER_PACE: u32 = 0x36; // 1 byte(s), sbyte
+    pub(crate) const PASSING: u32 = 0x37; // 1 byte(s), sbyte
+    pub(crate) const PENALTIES: u32 = 0x38; // 1 byte(s), sbyte
+    pub(crate) const POSITIONING: u32 = 0x39; // 1 byte(s), sbyte
+    pub(crate) const REFLEXES: u32 = 0x3a; // 1 byte(s), sbyte
+    pub(crate) const RIGHT_FOOT: u32 = 0x3b; // 1 byte(s), sbyte
+    pub(crate) const STAMINA: u32 = 0x3c; // 1 byte(s), sbyte
+    pub(crate) const STRENGTH: u32 = 0x3d; // 1 byte(s), sbyte
+    pub(crate) const TACKLING: u32 = 0x3e; // 1 byte(s), sbyte
+    pub(crate) const TEAMWORK: u32 = 0x3f; // 1 byte(s), sbyte
+    pub(crate) const TECHNIQUE: u32 = 0x40; // 1 byte(s), sbyte
+    pub(crate) const THROW_INS: u32 = 0x41; // 1 byte(s), sbyte
+    pub(crate) const VERSATILITY: u32 = 0x42; // 1 byte(s), sbyte
+    pub(crate) const VISION: u32 = 0x43; // 1 byte(s), sbyte
+    pub(crate) const WORK_RATE: u32 = 0x44; // 1 byte(s), sbyte
+    pub(crate) const PLAYER_MORALE: u32 = 0x45; // 1 byte(s), byte
 }
 
 /// Fields of the match `engine` object, named from how the engine uses them. [pt] Campos do objeto `engine` do motor.
 #[allow(dead_code)]
 pub(crate) mod engine {
-    pub(crate) const BOX_UNDER_PRESSURE: usize = 0x6; // 2 byte(s): per-side flag (+6 + side): 1 when the opponents crowd the six rows nearest the side goal (weighted sum > random(15) + 30)
-    pub(crate) const POSSESSION_WINDOW_LOW: usize = 0xa; // 55 byte(s): ring of the last 55 possession ticks: 1 when the ball was in rows 0..3 at that tick (indexed by POSSESSION_WINDOW_INDEX)
-    pub(crate) const POSSESSION_WINDOW_MIDDLE: usize = 0x41; // 55 byte(s): ring of the last 55 possession ticks: 1 when the ball was in rows 4..7 at that tick
-    pub(crate) const POSSESSION_WINDOW_HIGH: usize = 0x78; // 55 byte(s): ring of the last 55 possession ticks: 1 when the ball was in rows 8..11 at that tick
-    pub(crate) const SIDE_OUT_OF_POSITION: usize = 0xaf; // 2 byte(s): per-side count of players marked as playing out of their position during the strength rating; cleared by side_strength [inference]
-    pub(crate) const PENDING_INCIDENTS: usize = 0xb1; // ? byte(s): pending incident entries, 11 bytes each (count at PENDING_INCIDENT_COUNT); entry +0 is the offending match player
-    pub(crate) const PENDING_INCIDENT_VICTIM: usize = 0xb5; // 4 byte(s): first pending incident entry +4: the player who suffered it (passed to the referee's foul punishment)
-    pub(crate) const PENDING_INCIDENT_SEVERITY: usize = 0xb9; // 1 byte(s): first pending incident entry +8: severity passed to the referee's foul punishment
-    pub(crate) const PENDING_INCIDENT_PLAY: usize = 0xba; // 1 byte(s): first pending incident entry +9: play code of the incident (minus 0x25 selects the codes without commentary) [inference]
-    pub(crate) const PENDING_INCIDENT_REASON: usize = 0xbb; // 1 byte(s): first pending incident entry +0xa: reason byte passed to the referee's foul punishment
-    pub(crate) const PENDING_INCIDENT_COUNT: usize = 0x1a3; // 1 byte(s): number of pending incident entries at +0xb1
-    pub(crate) const GOALKEEPER_DRIBBLED: usize = 0x1a4; // 1 byte(s): set when the ball carrier beats a challenger whose player_table is 1 (goalkeeper); cleared when the ball changes holder [inference]
-    pub(crate) const SIDE_PLAYED_BALL: usize = 0x1a5; // 2 byte(s): per-side flag set when a player of that side deliberately plays or takes the ball (cleared for the other side and on interceptions); while clear the goalkeeper may pick it up [inference: back-pass rule]
-    pub(crate) const SHOT_PENDING: usize = 0x1a7; // 1 byte(s): set when a shot is taken, cleared when the ball is released [inference]
-    pub(crate) const GOLDEN_GOAL_SCORED: usize = 0x1a8; // 1 byte(s): set when a goal is scored in a golden-goal period (marked_moment); the match then ends and restarts are skipped
-    pub(crate) const SHOOTOUT_SHOTS: usize = 0x1a9; // 1 byte(s): side 1 shootout shot count, zeroed
-    pub(crate) const SIDE_STANCE: usize = 0x1ab; // 2 byte(s): current stance code per side (+0x1ab + side), from the match manager's stance; -1 at preparation
-    pub(crate) const SIDE_PITCH_HANDICAP: usize = 0x1ad; // 1 byte(s): side 1 pitch handicap (0..10; floor 1 when the venue is not a home ground of either club) [inference]
-    pub(crate) const PENALTY_TAKER_ORDER: usize = 0x1af; // 22 byte(s): shootout taker order, 11 signed bytes per side (-1 empty)
-    pub(crate) const BALL_TRANSIT_TICKS: usize = 0x1c5; // 1 byte(s): ticks left until the ball in flight reaches its target (0 = not in transit)
-    pub(crate) const TRANSIT_TARGET_X: usize = 0x1c6; // 1 byte(s): column the ball in transit is heading to
-    pub(crate) const TRANSIT_TARGET_Y: usize = 0x1c7; // 1 byte(s): row the ball in transit is heading to
-    pub(crate) const TRANSIT_ORIGIN_X: usize = 0x1c8; // 1 byte(s): column the ball in transit was played from (passer's column)
-    pub(crate) const TRANSIT_ORIGIN_Y: usize = 0x1c9; // 1 byte(s): row the ball in transit was played from (passer's row)
-    pub(crate) const KICKOFF_ANNOUNCED: usize = 0x1ca; // 1 byte(s): the pending kick-off has been narrated (0x212f/0x1f74); cleared when a new kick-off is set
-    pub(crate) const SIDE_SENT_OFF: usize = 0x1cb; // 2 byte(s): per-side flag set when a player of that side is sent off (goalkeeper: table 1)
-    pub(crate) const SHOT_REBOUND: usize = 0x1cd; // 1 byte(s): set when a shot leaves the ball loose (blocked, saved or stopped); picking it up in front of goal gets the rebound commentary [inference]
-    pub(crate) const SIDE_STRENGTH: usize = 0x1ce; // 4 byte(s): team modifier per side, i16 (+0x1ce + 2 x side; 110 at preparation, 100 neutral), rebuilt by the side strength routine
-    pub(crate) const LAST_STANCE_CALL_TICK: usize = 0x1d2; // 4 byte(s): clock tick of each side's last narrated stance change, i16 per side (10000 at start; 15 minutes = 0xa5 ticks)
-    pub(crate) const SIDE_REPUTATION: usize = 0x1d6; // 4 byte(s): match reputation per side, i16 (+0x1d6 + 2 x side); starts as the club's +0x80 reputation, clamped 1..10000
-    pub(crate) const TEAM_STRENGTH: usize = 0x1da; // 28 byte(s): team strength in seven words per side (+0x1da + 4 x n + 2 x side, i16), summed over the 20 players by team_strength
-    pub(crate) const TEAM_STRENGTH_2: usize = 0x1de; // 4 byte(s): second team strength word per side (i16 + 2 x side), scaled by competition and side adjustments in team_strength
-    pub(crate) const BALL_TIME_THIRD_1: usize = 0x1f6; // 10 byte(s): five i16 counters (indexed by side, 0..4) of ball time in the first pitch third; copied to the match record +0xc [inference]
-    pub(crate) const ZONE_LOW_TICKS: usize = 0x1fc; // 2 byte(s): possession ticks with the ball in rows 0..3, whole match (i16)
-    pub(crate) const ZONE_LOW_WINDOW_TICKS: usize = 0x1fe; // 2 byte(s): possession ticks with the ball in rows 0..3 over the last 55 ticks (i16)
-    pub(crate) const BALL_TIME_THIRD_2: usize = 0x200; // 10 byte(s): five i16 counters of ball time in the second pitch third; copied to the match record +0x16 [inference]
-    pub(crate) const ZONE_MIDDLE_TICKS: usize = 0x206; // 2 byte(s): possession ticks with the ball in rows 4..7, whole match (i16)
-    pub(crate) const ZONE_MIDDLE_WINDOW_TICKS: usize = 0x208; // 2 byte(s): possession ticks with the ball in rows 4..7 over the last 55 ticks (i16)
-    pub(crate) const BALL_TIME_THIRD_3: usize = 0x20a; // 10 byte(s): five i16 counters of ball time in the third pitch third; copied to the match record +0x20 [inference]
-    pub(crate) const ZONE_HIGH_TICKS: usize = 0x210; // 2 byte(s): possession ticks with the ball in rows 8..11, whole match (i16)
-    pub(crate) const ZONE_HIGH_WINDOW_TICKS: usize = 0x212; // 2 byte(s): possession ticks with the ball in rows 8..11 over the last 55 ticks (i16)
-    pub(crate) const BALL_IN_PLAY_TIME: usize = 0x214; // 10 byte(s): five i16 counters of ticks with the ball in play (x 60 / 11 = seconds); copied to the match record +0x2a
-    pub(crate) const TOTAL_TICKS: usize = 0x21a; // 2 byte(s): possession ticks counted in the whole match (i16)
-    pub(crate) const HIGHLIGHTS_GIVEN: usize = 0x21e; // 8000 byte(s): per-side table of highlight codes already given in the match: one dword per code from 0x1f40, 1000 dwords (4000 bytes) per side; 0xbf2 is the entry of code 0x21b5 for side 0
-    pub(crate) const GRID: usize = 0x215e; // 9720 byte(s): pitch occupancy grid, 9 x 12 cells of 90 bytes (cell = +0x215e + 90 x (12 x x + y))
-    pub(crate) const ON_PITCH_PLAYERS: usize = 0x453a; // 88 byte(s): per-side list of the match players taken onto the pitch, 11 dwords per side (+0x453a + 4 x (n + 11 x side)); count at ON_PITCH_COUNT
-    pub(crate) const ON_PITCH_COUNT: usize = 0x4592; // 2 byte(s): per-side number of entries in ON_PITCH_PLAYERS (i8, +0x4592 + side); the player's order is stored in his CELL_SLOT by take_the_field
-    pub(crate) const WEATHER: usize = 0x4756; // ? byte(s): weather block of the match (filled at preparation; its factor scatters passes)
-    pub(crate) const PENDING_PLAY_KIND: usize = 0x475a; // 1 byte(s): kind of the pending incident (0 none; 3..6 foul/penalty kinds, 7 and 8 special restarts)
-    pub(crate) const PENDING_PLAY_X: usize = 0x475b; // 1 byte(s): column where the pending incident happened (0xff none)
-    pub(crate) const PENDING_PLAY_Y: usize = 0x475c; // 1 byte(s): row where the pending incident happened (0xff none)
-    pub(crate) const PENDING_PLAY_REASON: usize = 0x475d; // 1 byte(s): reason byte of the pending incident passed to the referee's punishment (0xff none)
-    pub(crate) const PENDING_PLAY_SEVERITY: usize = 0x475e; // 1 byte(s): severity of the pending incident passed to the referee's punishment (0xff none)
-    pub(crate) const PENDING_PLAY_CODE: usize = 0x475f; // 2 byte(s): commentary/play code of the pending incident (0xffff none)
-    pub(crate) const PENDING_PLAY_OFFENDER: usize = 0x4761; // 4 byte(s): player who committed the pending incident
-    pub(crate) const PENDING_PLAY_VICTIM: usize = 0x4765; // 4 byte(s): player who suffered the pending incident
-    pub(crate) const PENDING_PLAY_SERIOUS: usize = 0x4769; // 1 byte(s): serious-foul flag of the pending incident passed to the referee's punishment
-    pub(crate) const STANCE_FACTOR: usize = 0x476a; // 8 byte(s): stored stance factor per side (f32 per side; -1000.0 at start)
-    pub(crate) const ADJUSTED_PLAYER_ID: usize = 0x477a; // 4 byte(s): id (first dword of the record) of the last player adjusted by the disposition adjust [inference]
-    pub(crate) const BALL_RECEIVER: usize = 0x477e; // 4 byte(s): player due to receive the ball in transit
-    pub(crate) const MOMENTUM_A: usize = 0x4782; // 4 byte(s): signed momentum score changed by shots and goals (i32) [inference]
-    pub(crate) const MOMENTUM_B: usize = 0x4786; // 4 byte(s): second signed momentum score changed by shots and goals (i32) [inference]
-    pub(crate) const FOULED_PLAYER: usize = 0x478a; // 4 byte(s): player who suffered the last foul/tackle (0 none) [inference]
-    pub(crate) const EVENT_LIST: usize = 0x478e; // 4 byte(s): pointer to the list of match/pre-match events
-    pub(crate) const MATCH: usize = 0x4792; // 4 byte(s): pointer to the match (fixture) record being played
-    pub(crate) const PLAYERS: usize = 0x4796; // 17840 byte(s): the 40 match players, 20 per side, 0x1be bytes each (+0x4796 + 0x22d8 x side + 0x1be x k)
-    pub(crate) const PLAYERS_SIDE1: usize = 0x6a6e; // 8920 byte(s): side 1's 20 match players (+0x4796 + 0x22d8)
-    pub(crate) const POSSESSION_COUNTER: usize = 0x8d46; // 2 byte(s): possession counter byte per side (+1 for the side, -10 for the other)
-    pub(crate) const STOPPAGE_ANNOUNCED: usize = 0x8d48; // 2 byte(s): per half, the stoppage time has been narrated (0x21c1): +0x8d48 first half, +0x8d49 second half
-    pub(crate) const PASS_TYPE: usize = 0x8d4a; // 2 byte(s): type/action code of the last pass (0xffff at start)
-    pub(crate) const LAST_SHOT_MINUTE: usize = 0x8d4c; // 2 byte(s): minute of the last shot (0xffff at start)
-    pub(crate) const LAST_SHOT_SIDE: usize = 0x8d4e; // 1 byte(s): side that took the last shot
-    pub(crate) const SIDE_KIT: usize = 0x8d4f; // 2 byte(s): kit (1..3) each side wears, chosen against the opponent's colours (home +0x8d4f, away +0x8d50)
-    pub(crate) const SIDE0_POSSESSION_WINDOW_HIGH: usize = 0x8d51; // 55 byte(s): ring of side 0 last 55 possession ticks with the ball in rows 8..11; first of six per-side rings up to POSSESSION_WINDOW_INDEX
-    pub(crate) const POSSESSION_WINDOW_INDEX: usize = 0x8e9b; // 1 byte(s): current index (0..54) in the 55-tick possession rings
-    pub(crate) const OWNS_COMMENTATOR: usize = 0x8e9d; // 1 byte(s): the commentator was created by the engine and must be freed with it
-    pub(crate) const SHOOTOUT_KICKING_SIDE: usize = 0x8e9e; // 1 byte(s): side taking the next shootout kick
-    pub(crate) const SHOOTOUT_KICKS_TAKEN: usize = 0x8e9f; // 2 byte(s): shootout kicks taken per side (+0x8e9f + side); indexes PENALTY_TAKER_ORDER modulo 11
-    pub(crate) const SHOOTOUT_KICKS_LEFT: usize = 0x8ea1; // 2 byte(s): shootout kicks left per side (+0x8ea1 + side; 5 at the start, 1 each in sudden death)
-    pub(crate) const SHOOTOUT_KICKS_LEFT_SIDE1: usize = 0x8ea2; // 1 byte(s): side 1 entry of SHOOTOUT_KICKS_LEFT: shootout kicks side 1 still has
-    pub(crate) const SHOOTOUT_SUDDEN_DEATH: usize = 0x8ea3; // 1 byte(s): the shootout is in sudden death (both sides ran out of their five kicks level)
-    pub(crate) const SAVED_COMMENTATOR_FLAG: usize = 0x8ea4; // 1 byte(s): commentator's first byte saved (and the commentator muted) during the shootout, restored at its end
-    pub(crate) const MATCH_RUNNING: usize = 0x8ea5; // 1 byte(s): set at the end of match preparation; while set, match managers rate players by their in-match scores
-    pub(crate) const PASS_TARGET_Y: usize = 0x8ea6; // 1 byte(s): row the current pass is aimed at (0xff none)
-    pub(crate) const BALL_X: usize = 0x8ea7; // 1 byte(s): ball column (0..8)
-    pub(crate) const BALL_Y: usize = 0x8ea8; // 1 byte(s): ball row (0..11)
-    pub(crate) const BALL_HEIGHT: usize = 0x8ea9; // 1 byte(s): ball height level (0 on the ground, 4 high in the air, -1 held by the goalkeeper; 5 forced temporarily)
-    pub(crate) const BALL_ROLL: usize = 0x8eaa; // 1 byte(s): cells the loose ball still rolls (its momentum); cleared at set pieces
-    pub(crate) const LAST_POSSESSION_SIDE: usize = 0x8eab; // 1 byte(s): side that last had the ball (-1 none); a ball going out is awarded against it, and possession ticks count for it at +0x8d46
-    pub(crate) const GOALKEEPER_NEAREST: usize = 0x8eac; // 2 byte(s): per side: 1 when the side's goalkeeper is the team-mate closest to the ball (refreshed with NEAREST_TO_BALL)
-    pub(crate) const GOALKEEPER_NEAREST_SIDE1: usize = 0x8ead; // 1 byte(s): side 1 entry of GOALKEEPER_NEAREST: 1 when side 1's goalkeeper is the team-mate closest to the ball
-    pub(crate) const POSSESSION_SIDE: usize = 0x8eae; // 1 byte(s): side with the ball (0 or 1; -1 nobody)
-    pub(crate) const OFFSIDE_LINE: usize = 0x8eaf; // 2 byte(s): offside line row per attacking side: +0x8eaf = side 1's rearmost active row + 1 (for side 0), +0x8eb0 = side 0's rearmost row - 1 (for side 1)
-    pub(crate) const OFFSIDE_LINE_SIDE1: usize = 0x8eb0; // 1 byte(s): side 1 entry of OFFSIDE_LINE: offside line row used against side 1's attackers
-    pub(crate) const SET_PIECE_KIND: usize = 0x8eb1; // 1 byte(s): set piece the current play came from (3 corner, 6 direct free kick, 7/-1 free kick far/near goal; 0 open play); goals are counted by it in SIDE_STATS
-    pub(crate) const RESTART_TYPE: usize = 0x8eb2; // 1 byte(s): pending set piece/restart (2 throw-in, 3 corner, 4 goal kick, 5 penalty, 6 free kick, 8 kick-off; 0 open play)
-    pub(crate) const SHOOTOUT_STATE: usize = 0x8eb3; // 1 byte(s): penalty shootout step (0 none; 1/4 set up, 2/5 take kicks, 3/6 finish; 1..3 with the summary, 4..6 without)
-    pub(crate) const PUNISHMENT_STATE: usize = 0x8eb4; // 1 byte(s): pending punishments step (0 not prepared, 1 prepared, 2 done)
-    pub(crate) const SUBSTITUTION_PENDING: usize = 0x8eb5; // 1 byte(s): substitutions pending, cleared after they are applied
-    pub(crate) const NEXT_KICKOFF_SIDE: usize = 0x8eb6; // 1 byte(s): side that kicks off the next period (the one that did not kick off the first half)
-    pub(crate) const STOPPAGE_TIME: usize = 0x8eb7; // 1 byte(s): stoppage time added to the current period, in ticks (period ends when CLOCK passes PERIOD_END + this)
-    pub(crate) const ACTIVE_LIST_COUNT: usize = 0x8eb8; // 1 byte(s): count of the active-player action list at +0x8f7e
-    pub(crate) const PASS_TARGET_X: usize = 0x8eb9; // 1 byte(s): column the current pass is aimed at (0xff none)
-    pub(crate) const MATCH_ALREADY_OVER: usize = 0x8eba; // 1 byte(s): the match ended before being played: preparation returns 0 when set after the squads [inference]
-    pub(crate) const LIVE_MATCH: usize = 0x8ebb; // 1 byte(s): the match is watched live (narrated): enables crowd chants, extra commentary and per-tick team stats
-    pub(crate) const POSITION_TABLE: usize = 0x8ebc; // 8 byte(s): pointer per side to the position table (11 words by tactical position)
-    pub(crate) const POSITION_TABLE_SIDE1: usize = 0x8ec0; // 4 byte(s): side 1 entry of POSITION_TABLE: pointer to side 1's position table (set to POSITION_TABLE_DATA_SIDE1 at preparation)
-    pub(crate) const ARROW_TABLE: usize = 0x8ec4; // 8 byte(s): pointer per side to the position arrow table (table B: where each tactical position's arrow points)
-    pub(crate) const ARROW_TABLE_SIDE1: usize = 0x8ec8; // 4 byte(s): side 1 entry of ARROW_TABLE: pointer to side 1's position arrow table (set to ARROW_TABLE_DATA_SIDE1 at preparation)
-    pub(crate) const LAST_SUBSTITUTION_TICK: usize = 0x8ecc; // 4 byte(s): clock tick of each side's last substitution or forced change, i16 per side (+0x8ecc + 2 x side)
-    pub(crate) const CLOCK: usize = 0x8ed0; // 2 byte(s): match clock in ticks (minute x 11)
-    pub(crate) const SUB_TICK: usize = 0x8ed2; // 2 byte(s): step counter within the current clock tick; when it reaches 1 the clock advances and it is cleared [inference]
-    pub(crate) const PERIOD_END: usize = 0x8ed4; // 2 byte(s): end tick of the current period (0x1ef first half, 0x3de second half, then extra time)
-    pub(crate) const PASS_POWER: usize = 0x8ed6; // 2 byte(s): power of the pass/shot handed to the receiver
-    pub(crate) const BALL_DIRECTION: usize = 0x8ed8; // 2 byte(s): direction of the loose ball in degrees
-    pub(crate) const SHOOTOUT_TAKEN: usize = 0x8eda; // 40 byte(s): per-side marks of the shootout takers already chosen, 20 bytes per side
-    pub(crate) const SIDE0_POSSESSION_HIGH: usize = 0x8f02; // 20 byte(s): side 0 possession ticks with the ball in rows 8..11: three per-period i32, then the total and the 55-tick window total; first of six per-side tables up to COMMENTATOR
-    pub(crate) const COMMENTATOR: usize = 0x8f7a; // 4 byte(s): pointer to the match commentator
-    pub(crate) const ACTIVE_LIST: usize = 0x8f7e; // ? byte(s): list of active players in action order, count at +0x8eb8
-    pub(crate) const MATCH_MANAGERS: usize = 0x9032; // 416 byte(s): the two sides' match manager objects, 0xd0 bytes each (+0x9032 + 0xd0 x side)
-    pub(crate) const SIDE0_MANAGER_HOME_REPUTATION: usize = 0x9034; // 2 byte(s): home reputation of side 0's match manager (MATCH_MANAGERS + 2; side stride 0xd0)
-    pub(crate) const SIDE0_MANAGER_WORLD_REPUTATION: usize = 0x9036; // 2 byte(s): world reputation of side 0's match manager (MATCH_MANAGERS + 4; side stride 0xd0)
-    pub(crate) const SIDE0_MANAGER_SUBSTITUTIONS_LEFT: usize = 0x9049; // 1 byte(s): match manager +0x17 of side 0: substitutions still available (side 1 at +0xd0); nonzero lets the staff replace an injured goalkeeper
-    pub(crate) const SIDE0_MANAGER_TACTIC_SLOT: usize = 0x904b; // 1 byte(s): match manager +0x19 of side 0 (side 1 at +0xd0); zero skips the automatic changes for a human-managed side
-    pub(crate) const SIDE0_MANAGER: usize = 0x904d; // 4 byte(s): match manager +0x1b: the side's manager (person) pointer (side 1 at +0xd0)
-    pub(crate) const SIDE0_MANAGER_SHEET: usize = 0x9051; // 4 byte(s): match manager +0x1f of side 0: the manager's non-player sheet (side 1 at +0xd0)
-    pub(crate) const SIDE0_MANAGER_TACTICS: usize = 0x905d; // 4 byte(s): match manager +0x2b of side 0: the side's tactics object in the engine (side 1 at +0xd0)
-    pub(crate) const MATCH_MANAGERS_SIDE1: usize = 0x9102; // 208 byte(s): side 1's match manager object (MATCH_MANAGERS + 0xd0)
-    pub(crate) const PITCH_CONDITION: usize = 0x91d2; // 12 byte(s): pitch condition values (three dwords: 100, 90, 10 by default)
-    pub(crate) const ACTION_FIRST_PLAYER: usize = 0x91de; // 4 byte(s): player put first in the action order after the ball holder
-    pub(crate) const TACTICS: usize = 0x91e2; // 12742 byte(s): the two sides' tactics objects, 6371 bytes each (+0x91e2 + 0x18e3 x side)
-    pub(crate) const POSITION_TABLE_DATA: usize = 0x930f; // ? byte(s): side 0 position table inside its tactics object (TACTICS + 0x12d), pointed to by POSITION_TABLE
-    pub(crate) const ARROW_TABLE_DATA: usize = 0x9330; // ? byte(s): side 0 position arrow table inside its tactics object (TACTICS + 0x14e), pointed to by ARROW_TABLE
-    pub(crate) const TACTICS_FLAGS: usize = 0x9766; // 4 byte(s): side 0 tactics flag dword (tactics +0x584; side 1 at +0x18e3)
-    pub(crate) const FORMATION_TABLE_DATA: usize = 0x97cd; // ? byte(s): side 0 formation/set-piece position table (216 bytes per position), pointed to by FORMATION_TABLE at preparation
-    pub(crate) const POSITION_TABLE_DATA_SIDE1: usize = 0xabf2; // ? byte(s): side 1 position table inside its tactics object (TACTICS + 0x18e3 + 0x12d), pointed to by POSITION_TABLE_SIDE1
-    pub(crate) const ARROW_TABLE_DATA_SIDE1: usize = 0xac13; // ? byte(s): side 1 position arrow table inside its tactics object (TACTICS + 0x18e3 + 0x14e), pointed to by ARROW_TABLE_SIDE1
-    pub(crate) const TACTICS_FLAGS_SIDE1: usize = 0xb049; // 4 byte(s): side 1 tactics flag dword (tactics +0x584 of side 1; TACTICS_FLAGS + 0x18e3)
-    pub(crate) const FORMATION_TABLE_DATA_SIDE1: usize = 0xb9f8; // ? byte(s): side 1 formation/set-piece position table (216 bytes per position), pointed to by FORMATION_TABLE_SIDE1 at preparation
-    pub(crate) const TACTICS_BACKUP: usize = 0xc3a8; // 12742 byte(s): copy of both tactics objects taken at preparation
-    pub(crate) const TACTICS_BACKUP_FLAGS: usize = 0xc92c; // 4 byte(s): tactics flag dword of side 0's backup tactics (TACTICS_BACKUP + 0x584; side 1 at +0x18e3)
-    pub(crate) const FORMATION_TABLE: usize = 0xf56e; // 8 byte(s): pointer per side to the formation/set-piece position table (216 bytes per position)
-    pub(crate) const FORMATION_TABLE_SIDE1: usize = 0xf572; // 4 byte(s): side 1 entry of FORMATION_TABLE: pointer to side 1's formation/set-piece position table (set to FORMATION_TABLE_DATA_SIDE1 at preparation)
-    pub(crate) const PASSER: usize = 0xf576; // 4 byte(s): player who made the current pass/took the set piece
-    pub(crate) const SET_PIECE_TAKER: usize = 0xf57a; // 4 byte(s): set-piece taker
-    pub(crate) const BALL_HOLDER: usize = 0xf582; // 4 byte(s): player with the ball (0 loose)
-    pub(crate) const NEAREST_TO_BALL: usize = 0xf586; // 8 byte(s): each side's player nearest to the ball, pointer per side
-    pub(crate) const NEAREST_TO_BALL_SIDE1: usize = 0xf58a; // 4 byte(s): side 1 entry of NEAREST_TO_BALL: side 1's player nearest to the ball
-    pub(crate) const LOWEST_Y_PLAYER: usize = 0xf58e; // 8 byte(s): stored extreme player per side (side 0 smallest y at +0xf58e, side 1 largest y at +0xf592)
-    pub(crate) const LOWEST_Y_PLAYER_SIDE1: usize = 0xf592; // 4 byte(s): side 1 entry of LOWEST_Y_PLAYER (side 1 stores its largest-y player)
-    pub(crate) const FURTHEST_FORWARD: usize = 0xf596; // 8 byte(s): stored opposite-extreme player per side (side 0 largest y, side 1 smallest y at +0xf59a)
-    pub(crate) const FURTHEST_FORWARD_SIDE1: usize = 0xf59a; // 4 byte(s): side 1 entry of FURTHEST_FORWARD (side 1 stores its smallest-y player)
-    pub(crate) const GOALKEEPER: usize = 0xf59e; // 8 byte(s): each side's goalkeeper on the pitch, pointer per side
-    pub(crate) const GOALKEEPER_SIDE1: usize = 0xf5a2; // 4 byte(s): side 1 entry of GOALKEEPER: side 1's goalkeeper on the pitch
-    pub(crate) const ASSIST_CANDIDATE: usize = 0xf5a6; // 4 byte(s): previous passer, credited with the assist if the receiver scores
-    pub(crate) const PASS_RECEIVER: usize = 0xf5aa; // 4 byte(s): receiver of the last pass (cleared when someone else gets the ball)
-    pub(crate) const SHOT_BLOCKER: usize = 0xf5ae; // 4 byte(s): player who blocked or intercepted the last shot or ball (0 none)
-    pub(crate) const REFEREE: usize = 0xf5b2; // ? byte(s): embedded match referee object (decides fouls and cards)
-    pub(crate) const REFEREE_ID: usize = 0xf5b6; // 4 byte(s): match referee's id (-1 none); referee object +4
-    pub(crate) const REFEREE_RATING: usize = 0xf5ba; // 2 byte(s): referee base rating used for the post-match grade (/1000); referee object +8 [inference]
-    pub(crate) const SIDE_STATS: usize = 0xf5bc; // 108 byte(s): per-side match stats block, 0x36 bytes per side (+0xf5bc + 0x36 x side); +0 shootout goals
-    pub(crate) const SCORE: usize = 0xf5bd; // 1 byte(s): side 0 goals (side 1 at +0xf5f3); SIDE_STATS +1
-    pub(crate) const SHOTS: usize = 0xf5be; // 1 byte(s): side's shots (SIDE_STATS +2) [verified: match_screens.rs:249 copies SIDE_STATS +2 to match_record_team SHOTS (+8); bumped per shot before the on-target roll (0xf5bf); line 620 bumps it for the home-ad]
-    pub(crate) const SHOTS_ON_TARGET: usize = 0xf5bf; // 1 byte(s): side 0 shots on target (side 1 at +0x36); SIDE_STATS +3
-    pub(crate) const SIDE_SUMMARY: usize = 0xf5c0; // ? byte(s): side summary (player ratings) in SIDE_STATS +4
-    pub(crate) const PENALTY_GOALS: usize = 0xf5c1; // 1 byte(s): side's goals from penalties (SIDE_STATS +5)
-    pub(crate) const GOALS_CONCEDED: usize = 0xf5c2; // 1 byte(s): goals conceded by the side (SIDE_STATS +6)
-    pub(crate) const CORNER_GOALS: usize = 0xf5c3; // 1 byte(s): side 0 goals from corners (set piece kind 3); side 1 at +0x36
-    pub(crate) const FREE_KICK_PLAY_GOALS: usize = 0xf5c4; // 1 byte(s): side 0 goals from free-kick plays (set piece kind 7 or -1); side 1 at +0x36 [inference]
-    pub(crate) const DIRECT_FREE_KICK_GOALS: usize = 0xf5c5; // 1 byte(s): side 0 goals from direct free kicks (set piece kind 6); side 1 at +0x36
-    pub(crate) const SET_PIECES: usize = 0xf5c6; // 1 byte(s): side 0 set pieces lined up by line_up_set_piece (side 1 at +0x36); SIDE_STATS +0xa [inference: free kicks]
-    pub(crate) const CORNER_KICKS: usize = 0xf5c7; // 1 byte(s): side 0 corners taken (side 1 at +0x36); SIDE_STATS +0xb
-    pub(crate) const THROW_INS: usize = 0xf5c8; // 1 byte(s): side 0 throw-ins taken (side 1 at +0x36); SIDE_STATS +0xc
-    pub(crate) const SIDE_FOUL_TALLY: usize = 0xf5c9; // 1 byte(s): side 0 foul tally (side 1 at +0xf5ff; SIDE_STATS +0xd): incremented per foul and compared with the referee's +0x27 to raise strictness [inference]
-    pub(crate) const OFFSIDES: usize = 0xf5ca; // 1 byte(s): side 0 offsides (side 1 at +0xf600); SIDE_STATS +0xe
-    pub(crate) const RED_CARDS: usize = 0xf5cb; // 1 byte(s): side 0 red cards (side 1 at +0xf601); SIDE_STATS +0xf, copied into match_record_team::RED_CARDS by fill_match_record
-    pub(crate) const YELLOW_CARDS: usize = 0xf5cc; // 1 byte(s): side 0 yellow cards (side 1 at +0xf602); SIDE_STATS +0x10, copied into match_record_team::YELLOW_CARDS by fill_match_record
-    pub(crate) const POSSESSION_PERCENT_MATCH: usize = 0xf5d1; // 1 byte(s): side 0 possession percentage over the whole match (side 1 at +0x36 = 0xf607); SIDE_STATS +0x15
-    pub(crate) const POSSESSION_PERCENT_WINDOW: usize = 0xf5d2; // 1 byte(s): side 0 possession percentage over the last 55 ticks (side 1 at +0x36 = 0xf608); SIDE_STATS +0x16
-    pub(crate) const PASSES: usize = 0xf5e2; // 2 byte(s): passes attempted by the side (SIDE_STATS +0x26, i16; side 1 at +0xf618)
-    pub(crate) const PASSES_COMPLETED: usize = 0xf5e4; // 2 byte(s): passes completed (SIDE_STATS +0x28, i16)
-    pub(crate) const TACKLES: usize = 0xf5e6; // 2 byte(s): tackles attempted (SIDE_STATS +0x2a, i16)
-    pub(crate) const TACKLES_WON: usize = 0xf5e8; // 2 byte(s): tackles won (SIDE_STATS +0x2c, i16)
-    pub(crate) const HEADERS: usize = 0xf5ea; // 2 byte(s): headers contested (SIDE_STATS +0x2e, i16)
-    pub(crate) const HEADERS_WON: usize = 0xf5ec; // 2 byte(s): headers won (SIDE_STATS +0x30, i16)
-    pub(crate) const SCORE_SIDE1: usize = 0xf5f3; // 1 byte(s): side 1 goals (SIDE_STATS of side 1 +1)
-    pub(crate) const RED_CARDS_SIDE1: usize = 0xf601; // 1 byte(s): side 1 red cards (RED_CARDS + 0x36)
-    pub(crate) const YELLOW_CARDS_SIDE1: usize = 0xf602; // 1 byte(s): side 1 yellow cards (YELLOW_CARDS + 0x36)
-    pub(crate) const TEMPO_ROLL_A: usize = 0xf628; // 4 byte(s): f32 3..9 rolled by the match summary at kick-off and half time (6.0 at preparation) [inference: match tempo]
-    pub(crate) const TEMPO_ROLL_B: usize = 0xf62c; // 4 byte(s): f32 3..9 rolled with TEMPO_ROLL_A (6.0 at preparation) [inference]
-    pub(crate) const TEMPO_GOALS_ROLL: usize = 0xf630; // 4 byte(s): f32 from random(5) plus the goals so far, rerolled when not below 10 (5.0 at preparation) [inference]
-    pub(crate) const ATTENDANCE: usize = 0xf634; // 4 byte(s): match attendance from the stadium (0 for reserve matches)
-    pub(crate) const ABANDON_MINUTE: usize = 0xf638; // 1 byte(s): minute at which the match is abandoned (0xff never)
-    pub(crate) const INJURY_COUNT: usize = 0xf639; // 2 byte(s): number of injuries in the match
+    pub(crate) const BOX_UNDER_PRESSURE: u32 = 0x6; // 2 byte(s): per-side flag (+6 + side): 1 when the opponents crowd the six rows nearest the side goal (weighted sum > random(15) + 30)
+    pub(crate) const POSSESSION_WINDOW_LOW: u32 = 0xa; // 55 byte(s): ring of the last 55 possession ticks: 1 when the ball was in rows 0..3 at that tick (indexed by POSSESSION_WINDOW_INDEX)
+    pub(crate) const POSSESSION_WINDOW_MIDDLE: u32 = 0x41; // 55 byte(s): ring of the last 55 possession ticks: 1 when the ball was in rows 4..7 at that tick
+    pub(crate) const POSSESSION_WINDOW_HIGH: u32 = 0x78; // 55 byte(s): ring of the last 55 possession ticks: 1 when the ball was in rows 8..11 at that tick
+    pub(crate) const SIDE_OUT_OF_POSITION: u32 = 0xaf; // 2 byte(s): per-side count of players marked as playing out of their position during the strength rating; cleared by side_strength [inference]
+    pub(crate) const PENDING_INCIDENTS: u32 = 0xb1; // ? byte(s): pending incident entries, 11 bytes each (count at PENDING_INCIDENT_COUNT); entry +0 is the offending match player
+    pub(crate) const PENDING_INCIDENT_VICTIM: u32 = 0xb5; // 4 byte(s): first pending incident entry +4: the player who suffered it (passed to the referee's foul punishment)
+    pub(crate) const PENDING_INCIDENT_SEVERITY: u32 = 0xb9; // 1 byte(s): first pending incident entry +8: severity passed to the referee's foul punishment
+    pub(crate) const PENDING_INCIDENT_PLAY: u32 = 0xba; // 1 byte(s): first pending incident entry +9: play code of the incident (minus 0x25 selects the codes without commentary) [inference]
+    pub(crate) const PENDING_INCIDENT_REASON: u32 = 0xbb; // 1 byte(s): first pending incident entry +0xa: reason byte passed to the referee's foul punishment
+    pub(crate) const PENDING_INCIDENT_COUNT: u32 = 0x1a3; // 1 byte(s): number of pending incident entries at +0xb1
+    pub(crate) const GOALKEEPER_DRIBBLED: u32 = 0x1a4; // 1 byte(s): set when the ball carrier beats a challenger whose player_table is 1 (goalkeeper); cleared when the ball changes holder [inference]
+    pub(crate) const SIDE_PLAYED_BALL: u32 = 0x1a5; // 2 byte(s): per-side flag set when a player of that side deliberately plays or takes the ball (cleared for the other side and on interceptions); while clear the goalkeeper may pick it up [inference: back-pass rule]
+    pub(crate) const SHOT_PENDING: u32 = 0x1a7; // 1 byte(s): set when a shot is taken, cleared when the ball is released [inference]
+    pub(crate) const GOLDEN_GOAL_SCORED: u32 = 0x1a8; // 1 byte(s): set when a goal is scored in a golden-goal period (marked_moment); the match then ends and restarts are skipped
+    pub(crate) const SHOOTOUT_SHOTS: u32 = 0x1a9; // 1 byte(s): side 1 shootout shot count, zeroed
+    pub(crate) const SIDE_STANCE: u32 = 0x1ab; // 2 byte(s): current stance code per side (+0x1ab + side), from the match manager's stance; -1 at preparation
+    pub(crate) const SIDE_PITCH_HANDICAP: u32 = 0x1ad; // 1 byte(s): side 1 pitch handicap (0..10; floor 1 when the venue is not a home ground of either club) [inference]
+    pub(crate) const PENALTY_TAKER_ORDER: u32 = 0x1af; // 22 byte(s): shootout taker order, 11 signed bytes per side (-1 empty)
+    pub(crate) const BALL_TRANSIT_TICKS: u32 = 0x1c5; // 1 byte(s): ticks left until the ball in flight reaches its target (0 = not in transit)
+    pub(crate) const TRANSIT_TARGET_X: u32 = 0x1c6; // 1 byte(s): column the ball in transit is heading to
+    pub(crate) const TRANSIT_TARGET_Y: u32 = 0x1c7; // 1 byte(s): row the ball in transit is heading to
+    pub(crate) const TRANSIT_ORIGIN_X: u32 = 0x1c8; // 1 byte(s): column the ball in transit was played from (passer's column)
+    pub(crate) const TRANSIT_ORIGIN_Y: u32 = 0x1c9; // 1 byte(s): row the ball in transit was played from (passer's row)
+    pub(crate) const KICKOFF_ANNOUNCED: u32 = 0x1ca; // 1 byte(s): the pending kick-off has been narrated (0x212f/0x1f74); cleared when a new kick-off is set
+    pub(crate) const SIDE_SENT_OFF: u32 = 0x1cb; // 2 byte(s): per-side flag set when a player of that side is sent off (goalkeeper: table 1)
+    pub(crate) const SHOT_REBOUND: u32 = 0x1cd; // 1 byte(s): set when a shot leaves the ball loose (blocked, saved or stopped); picking it up in front of goal gets the rebound commentary [inference]
+    pub(crate) const SIDE_STRENGTH: u32 = 0x1ce; // 4 byte(s): team modifier per side, i16 (+0x1ce + 2 x side; 110 at preparation, 100 neutral), rebuilt by the side strength routine
+    pub(crate) const LAST_STANCE_CALL_TICK: u32 = 0x1d2; // 4 byte(s): clock tick of each side's last narrated stance change, i16 per side (10000 at start; 15 minutes = 0xa5 ticks)
+    pub(crate) const SIDE_REPUTATION: u32 = 0x1d6; // 4 byte(s): match reputation per side, i16 (+0x1d6 + 2 x side); starts as the club's +0x80 reputation, clamped 1..10000
+    pub(crate) const TEAM_STRENGTH: u32 = 0x1da; // 28 byte(s): team strength in seven words per side (+0x1da + 4 x n + 2 x side, i16), summed over the 20 players by team_strength
+    pub(crate) const TEAM_STRENGTH_2: u32 = 0x1de; // 4 byte(s): second team strength word per side (i16 + 2 x side), scaled by competition and side adjustments in team_strength
+    pub(crate) const BALL_TIME_THIRD_1: u32 = 0x1f6; // 10 byte(s): five i16 counters (indexed by side, 0..4) of ball time in the first pitch third; copied to the match record +0xc [inference]
+    pub(crate) const ZONE_LOW_TICKS: u32 = 0x1fc; // 2 byte(s): possession ticks with the ball in rows 0..3, whole match (i16)
+    pub(crate) const ZONE_LOW_WINDOW_TICKS: u32 = 0x1fe; // 2 byte(s): possession ticks with the ball in rows 0..3 over the last 55 ticks (i16)
+    pub(crate) const BALL_TIME_THIRD_2: u32 = 0x200; // 10 byte(s): five i16 counters of ball time in the second pitch third; copied to the match record +0x16 [inference]
+    pub(crate) const ZONE_MIDDLE_TICKS: u32 = 0x206; // 2 byte(s): possession ticks with the ball in rows 4..7, whole match (i16)
+    pub(crate) const ZONE_MIDDLE_WINDOW_TICKS: u32 = 0x208; // 2 byte(s): possession ticks with the ball in rows 4..7 over the last 55 ticks (i16)
+    pub(crate) const BALL_TIME_THIRD_3: u32 = 0x20a; // 10 byte(s): five i16 counters of ball time in the third pitch third; copied to the match record +0x20 [inference]
+    pub(crate) const ZONE_HIGH_TICKS: u32 = 0x210; // 2 byte(s): possession ticks with the ball in rows 8..11, whole match (i16)
+    pub(crate) const ZONE_HIGH_WINDOW_TICKS: u32 = 0x212; // 2 byte(s): possession ticks with the ball in rows 8..11 over the last 55 ticks (i16)
+    pub(crate) const BALL_IN_PLAY_TIME: u32 = 0x214; // 10 byte(s): five i16 counters of ticks with the ball in play (x 60 / 11 = seconds); copied to the match record +0x2a
+    pub(crate) const TOTAL_TICKS: u32 = 0x21a; // 2 byte(s): possession ticks counted in the whole match (i16)
+    pub(crate) const HIGHLIGHTS_GIVEN: u32 = 0x21e; // 8000 byte(s): per-side table of highlight codes already given in the match: one dword per code from 0x1f40, 1000 dwords (4000 bytes) per side; 0xbf2 is the entry of code 0x21b5 for side 0
+    pub(crate) const GRID: u32 = 0x215e; // 9720 byte(s): pitch occupancy grid, 9 x 12 cells of 90 bytes (cell = +0x215e + 90 x (12 x x + y))
+    pub(crate) const ON_PITCH_PLAYERS: u32 = 0x453a; // 88 byte(s): per-side list of the match players taken onto the pitch, 11 dwords per side (+0x453a + 4 x (n + 11 x side)); count at ON_PITCH_COUNT
+    pub(crate) const ON_PITCH_COUNT: u32 = 0x4592; // 2 byte(s): per-side number of entries in ON_PITCH_PLAYERS (i8, +0x4592 + side); the player's order is stored in his CELL_SLOT by take_the_field
+    pub(crate) const WEATHER: u32 = 0x4756; // ? byte(s): weather block of the match (filled at preparation; its factor scatters passes)
+    pub(crate) const PENDING_PLAY_KIND: u32 = 0x475a; // 1 byte(s): kind of the pending incident (0 none; 3..6 foul/penalty kinds, 7 and 8 special restarts)
+    pub(crate) const PENDING_PLAY_X: u32 = 0x475b; // 1 byte(s): column where the pending incident happened (0xff none)
+    pub(crate) const PENDING_PLAY_Y: u32 = 0x475c; // 1 byte(s): row where the pending incident happened (0xff none)
+    pub(crate) const PENDING_PLAY_REASON: u32 = 0x475d; // 1 byte(s): reason byte of the pending incident passed to the referee's punishment (0xff none)
+    pub(crate) const PENDING_PLAY_SEVERITY: u32 = 0x475e; // 1 byte(s): severity of the pending incident passed to the referee's punishment (0xff none)
+    pub(crate) const PENDING_PLAY_CODE: u32 = 0x475f; // 2 byte(s): commentary/play code of the pending incident (0xffff none)
+    pub(crate) const PENDING_PLAY_OFFENDER: u32 = 0x4761; // 4 byte(s): player who committed the pending incident
+    pub(crate) const PENDING_PLAY_VICTIM: u32 = 0x4765; // 4 byte(s): player who suffered the pending incident
+    pub(crate) const PENDING_PLAY_SERIOUS: u32 = 0x4769; // 1 byte(s): serious-foul flag of the pending incident passed to the referee's punishment
+    pub(crate) const STANCE_FACTOR: u32 = 0x476a; // 8 byte(s): stored stance factor per side (f32 per side; -1000.0 at start)
+    pub(crate) const ADJUSTED_PLAYER_ID: u32 = 0x477a; // 4 byte(s): id (first dword of the record) of the last player adjusted by the disposition adjust [inference]
+    pub(crate) const BALL_RECEIVER: u32 = 0x477e; // 4 byte(s): player due to receive the ball in transit
+    pub(crate) const MOMENTUM_A: u32 = 0x4782; // 4 byte(s): signed momentum score changed by shots and goals (i32) [inference]
+    pub(crate) const MOMENTUM_B: u32 = 0x4786; // 4 byte(s): second signed momentum score changed by shots and goals (i32) [inference]
+    pub(crate) const FOULED_PLAYER: u32 = 0x478a; // 4 byte(s): player who suffered the last foul/tackle (0 none) [inference]
+    pub(crate) const EVENT_LIST: u32 = 0x478e; // 4 byte(s): pointer to the list of match/pre-match events
+    pub(crate) const MATCH: u32 = 0x4792; // 4 byte(s): pointer to the match (fixture) record being played
+    pub(crate) const PLAYERS: u32 = 0x4796; // 17840 byte(s): the 40 match players, 20 per side, 0x1be bytes each (+0x4796 + 0x22d8 x side + 0x1be x k)
+    pub(crate) const PLAYERS_SIDE1: u32 = 0x6a6e; // 8920 byte(s): side 1's 20 match players (+0x4796 + 0x22d8)
+    pub(crate) const POSSESSION_COUNTER: u32 = 0x8d46; // 2 byte(s): possession counter byte per side (+1 for the side, -10 for the other)
+    pub(crate) const STOPPAGE_ANNOUNCED: u32 = 0x8d48; // 2 byte(s): per half, the stoppage time has been narrated (0x21c1): +0x8d48 first half, +0x8d49 second half
+    pub(crate) const PASS_TYPE: u32 = 0x8d4a; // 2 byte(s): type/action code of the last pass (0xffff at start)
+    pub(crate) const LAST_SHOT_MINUTE: u32 = 0x8d4c; // 2 byte(s): minute of the last shot (0xffff at start)
+    pub(crate) const LAST_SHOT_SIDE: u32 = 0x8d4e; // 1 byte(s): side that took the last shot
+    pub(crate) const SIDE_KIT: u32 = 0x8d4f; // 2 byte(s): kit (1..3) each side wears, chosen against the opponent's colours (home +0x8d4f, away +0x8d50)
+    pub(crate) const SIDE0_POSSESSION_WINDOW_HIGH: u32 = 0x8d51; // 55 byte(s): ring of side 0 last 55 possession ticks with the ball in rows 8..11; first of six per-side rings up to POSSESSION_WINDOW_INDEX
+    pub(crate) const POSSESSION_WINDOW_INDEX: u32 = 0x8e9b; // 1 byte(s): current index (0..54) in the 55-tick possession rings
+    pub(crate) const OWNS_COMMENTATOR: u32 = 0x8e9d; // 1 byte(s): the commentator was created by the engine and must be freed with it
+    pub(crate) const SHOOTOUT_KICKING_SIDE: u32 = 0x8e9e; // 1 byte(s): side taking the next shootout kick
+    pub(crate) const SHOOTOUT_KICKS_TAKEN: u32 = 0x8e9f; // 2 byte(s): shootout kicks taken per side (+0x8e9f + side); indexes PENALTY_TAKER_ORDER modulo 11
+    pub(crate) const SHOOTOUT_KICKS_LEFT: u32 = 0x8ea1; // 2 byte(s): shootout kicks left per side (+0x8ea1 + side; 5 at the start, 1 each in sudden death)
+    pub(crate) const SHOOTOUT_KICKS_LEFT_SIDE1: u32 = 0x8ea2; // 1 byte(s): side 1 entry of SHOOTOUT_KICKS_LEFT: shootout kicks side 1 still has
+    pub(crate) const SHOOTOUT_SUDDEN_DEATH: u32 = 0x8ea3; // 1 byte(s): the shootout is in sudden death (both sides ran out of their five kicks level)
+    pub(crate) const SAVED_COMMENTATOR_FLAG: u32 = 0x8ea4; // 1 byte(s): commentator's first byte saved (and the commentator muted) during the shootout, restored at its end
+    pub(crate) const MATCH_RUNNING: u32 = 0x8ea5; // 1 byte(s): set at the end of match preparation; while set, match managers rate players by their in-match scores
+    pub(crate) const PASS_TARGET_Y: u32 = 0x8ea6; // 1 byte(s): row the current pass is aimed at (0xff none)
+    pub(crate) const BALL_X: u32 = 0x8ea7; // 1 byte(s): ball column (0..8)
+    pub(crate) const BALL_Y: u32 = 0x8ea8; // 1 byte(s): ball row (0..11)
+    pub(crate) const BALL_HEIGHT: u32 = 0x8ea9; // 1 byte(s): ball height level (0 on the ground, 4 high in the air, -1 held by the goalkeeper; 5 forced temporarily)
+    pub(crate) const BALL_ROLL: u32 = 0x8eaa; // 1 byte(s): cells the loose ball still rolls (its momentum); cleared at set pieces
+    pub(crate) const LAST_POSSESSION_SIDE: u32 = 0x8eab; // 1 byte(s): side that last had the ball (-1 none); a ball going out is awarded against it, and possession ticks count for it at +0x8d46
+    pub(crate) const GOALKEEPER_NEAREST: u32 = 0x8eac; // 2 byte(s): per side: 1 when the side's goalkeeper is the team-mate closest to the ball (refreshed with NEAREST_TO_BALL)
+    pub(crate) const GOALKEEPER_NEAREST_SIDE1: u32 = 0x8ead; // 1 byte(s): side 1 entry of GOALKEEPER_NEAREST: 1 when side 1's goalkeeper is the team-mate closest to the ball
+    pub(crate) const POSSESSION_SIDE: u32 = 0x8eae; // 1 byte(s): side with the ball (0 or 1; -1 nobody)
+    pub(crate) const OFFSIDE_LINE: u32 = 0x8eaf; // 2 byte(s): offside line row per attacking side: +0x8eaf = side 1's rearmost active row + 1 (for side 0), +0x8eb0 = side 0's rearmost row - 1 (for side 1)
+    pub(crate) const OFFSIDE_LINE_SIDE1: u32 = 0x8eb0; // 1 byte(s): side 1 entry of OFFSIDE_LINE: offside line row used against side 1's attackers
+    pub(crate) const SET_PIECE_KIND: u32 = 0x8eb1; // 1 byte(s): set piece the current play came from (3 corner, 6 direct free kick, 7/-1 free kick far/near goal; 0 open play); goals are counted by it in SIDE_STATS
+    pub(crate) const RESTART_TYPE: u32 = 0x8eb2; // 1 byte(s): pending set piece/restart (2 throw-in, 3 corner, 4 goal kick, 5 penalty, 6 free kick, 8 kick-off; 0 open play)
+    pub(crate) const SHOOTOUT_STATE: u32 = 0x8eb3; // 1 byte(s): penalty shootout step (0 none; 1/4 set up, 2/5 take kicks, 3/6 finish; 1..3 with the summary, 4..6 without)
+    pub(crate) const PUNISHMENT_STATE: u32 = 0x8eb4; // 1 byte(s): pending punishments step (0 not prepared, 1 prepared, 2 done)
+    pub(crate) const SUBSTITUTION_PENDING: u32 = 0x8eb5; // 1 byte(s): substitutions pending, cleared after they are applied
+    pub(crate) const NEXT_KICKOFF_SIDE: u32 = 0x8eb6; // 1 byte(s): side that kicks off the next period (the one that did not kick off the first half)
+    pub(crate) const STOPPAGE_TIME: u32 = 0x8eb7; // 1 byte(s): stoppage time added to the current period, in ticks (period ends when CLOCK passes PERIOD_END + this)
+    pub(crate) const ACTIVE_LIST_COUNT: u32 = 0x8eb8; // 1 byte(s): count of the active-player action list at +0x8f7e
+    pub(crate) const PASS_TARGET_X: u32 = 0x8eb9; // 1 byte(s): column the current pass is aimed at (0xff none)
+    pub(crate) const MATCH_ALREADY_OVER: u32 = 0x8eba; // 1 byte(s): the match ended before being played: preparation returns 0 when set after the squads [inference]
+    pub(crate) const LIVE_MATCH: u32 = 0x8ebb; // 1 byte(s): the match is watched live (narrated): enables crowd chants, extra commentary and per-tick team stats
+    pub(crate) const POSITION_TABLE: u32 = 0x8ebc; // 8 byte(s): pointer per side to the position table (11 words by tactical position)
+    pub(crate) const POSITION_TABLE_SIDE1: u32 = 0x8ec0; // 4 byte(s): side 1 entry of POSITION_TABLE: pointer to side 1's position table (set to POSITION_TABLE_DATA_SIDE1 at preparation)
+    pub(crate) const ARROW_TABLE: u32 = 0x8ec4; // 8 byte(s): pointer per side to the position arrow table (table B: where each tactical position's arrow points)
+    pub(crate) const ARROW_TABLE_SIDE1: u32 = 0x8ec8; // 4 byte(s): side 1 entry of ARROW_TABLE: pointer to side 1's position arrow table (set to ARROW_TABLE_DATA_SIDE1 at preparation)
+    pub(crate) const LAST_SUBSTITUTION_TICK: u32 = 0x8ecc; // 4 byte(s): clock tick of each side's last substitution or forced change, i16 per side (+0x8ecc + 2 x side)
+    pub(crate) const CLOCK: u32 = 0x8ed0; // 2 byte(s): match clock in ticks (minute x 11)
+    pub(crate) const SUB_TICK: u32 = 0x8ed2; // 2 byte(s): step counter within the current clock tick; when it reaches 1 the clock advances and it is cleared [inference]
+    pub(crate) const PERIOD_END: u32 = 0x8ed4; // 2 byte(s): end tick of the current period (0x1ef first half, 0x3de second half, then extra time)
+    pub(crate) const PASS_POWER: u32 = 0x8ed6; // 2 byte(s): power of the pass/shot handed to the receiver
+    pub(crate) const BALL_DIRECTION: u32 = 0x8ed8; // 2 byte(s): direction of the loose ball in degrees
+    pub(crate) const SHOOTOUT_TAKEN: u32 = 0x8eda; // 40 byte(s): per-side marks of the shootout takers already chosen, 20 bytes per side
+    pub(crate) const SIDE0_POSSESSION_HIGH: u32 = 0x8f02; // 20 byte(s): side 0 possession ticks with the ball in rows 8..11: three per-period i32, then the total and the 55-tick window total; first of six per-side tables up to COMMENTATOR
+    pub(crate) const COMMENTATOR: u32 = 0x8f7a; // 4 byte(s): pointer to the match commentator
+    pub(crate) const ACTIVE_LIST: u32 = 0x8f7e; // ? byte(s): list of active players in action order, count at +0x8eb8
+    pub(crate) const MATCH_MANAGERS: u32 = 0x9032; // 416 byte(s): the two sides' match manager objects, 0xd0 bytes each (+0x9032 + 0xd0 x side)
+    pub(crate) const SIDE0_MANAGER_HOME_REPUTATION: u32 = 0x9034; // 2 byte(s): home reputation of side 0's match manager (MATCH_MANAGERS + 2; side stride 0xd0)
+    pub(crate) const SIDE0_MANAGER_WORLD_REPUTATION: u32 = 0x9036; // 2 byte(s): world reputation of side 0's match manager (MATCH_MANAGERS + 4; side stride 0xd0)
+    pub(crate) const SIDE0_MANAGER_SUBSTITUTIONS_LEFT: u32 = 0x9049; // 1 byte(s): match manager +0x17 of side 0: substitutions still available (side 1 at +0xd0); nonzero lets the staff replace an injured goalkeeper
+    pub(crate) const SIDE0_MANAGER_TACTIC_SLOT: u32 = 0x904b; // 1 byte(s): match manager +0x19 of side 0 (side 1 at +0xd0); zero skips the automatic changes for a human-managed side
+    pub(crate) const SIDE0_MANAGER: u32 = 0x904d; // 4 byte(s): match manager +0x1b: the side's manager (person) pointer (side 1 at +0xd0)
+    pub(crate) const SIDE0_MANAGER_SHEET: u32 = 0x9051; // 4 byte(s): match manager +0x1f of side 0: the manager's non-player sheet (side 1 at +0xd0)
+    pub(crate) const SIDE0_MANAGER_TACTICS: u32 = 0x905d; // 4 byte(s): match manager +0x2b of side 0: the side's tactics object in the engine (side 1 at +0xd0)
+    pub(crate) const MATCH_MANAGERS_SIDE1: u32 = 0x9102; // 208 byte(s): side 1's match manager object (MATCH_MANAGERS + 0xd0)
+    pub(crate) const PITCH_CONDITION: u32 = 0x91d2; // 12 byte(s): pitch condition values (three dwords: 100, 90, 10 by default)
+    pub(crate) const ACTION_FIRST_PLAYER: u32 = 0x91de; // 4 byte(s): player put first in the action order after the ball holder
+    pub(crate) const TACTICS: u32 = 0x91e2; // 12742 byte(s): the two sides' tactics objects, 6371 bytes each (+0x91e2 + 0x18e3 x side)
+    pub(crate) const POSITION_TABLE_DATA: u32 = 0x930f; // ? byte(s): side 0 position table inside its tactics object (TACTICS + 0x12d), pointed to by POSITION_TABLE
+    pub(crate) const ARROW_TABLE_DATA: u32 = 0x9330; // ? byte(s): side 0 position arrow table inside its tactics object (TACTICS + 0x14e), pointed to by ARROW_TABLE
+    pub(crate) const TACTICS_FLAGS: u32 = 0x9766; // 4 byte(s): side 0 tactics flag dword (tactics +0x584; side 1 at +0x18e3)
+    pub(crate) const FORMATION_TABLE_DATA: u32 = 0x97cd; // ? byte(s): side 0 formation/set-piece position table (216 bytes per position), pointed to by FORMATION_TABLE at preparation
+    pub(crate) const POSITION_TABLE_DATA_SIDE1: u32 = 0xabf2; // ? byte(s): side 1 position table inside its tactics object (TACTICS + 0x18e3 + 0x12d), pointed to by POSITION_TABLE_SIDE1
+    pub(crate) const ARROW_TABLE_DATA_SIDE1: u32 = 0xac13; // ? byte(s): side 1 position arrow table inside its tactics object (TACTICS + 0x18e3 + 0x14e), pointed to by ARROW_TABLE_SIDE1
+    pub(crate) const TACTICS_FLAGS_SIDE1: u32 = 0xb049; // 4 byte(s): side 1 tactics flag dword (tactics +0x584 of side 1; TACTICS_FLAGS + 0x18e3)
+    pub(crate) const FORMATION_TABLE_DATA_SIDE1: u32 = 0xb9f8; // ? byte(s): side 1 formation/set-piece position table (216 bytes per position), pointed to by FORMATION_TABLE_SIDE1 at preparation
+    pub(crate) const TACTICS_BACKUP: u32 = 0xc3a8; // 12742 byte(s): copy of both tactics objects taken at preparation
+    pub(crate) const TACTICS_BACKUP_FLAGS: u32 = 0xc92c; // 4 byte(s): tactics flag dword of side 0's backup tactics (TACTICS_BACKUP + 0x584; side 1 at +0x18e3)
+    pub(crate) const FORMATION_TABLE: u32 = 0xf56e; // 8 byte(s): pointer per side to the formation/set-piece position table (216 bytes per position)
+    pub(crate) const FORMATION_TABLE_SIDE1: u32 = 0xf572; // 4 byte(s): side 1 entry of FORMATION_TABLE: pointer to side 1's formation/set-piece position table (set to FORMATION_TABLE_DATA_SIDE1 at preparation)
+    pub(crate) const PASSER: u32 = 0xf576; // 4 byte(s): player who made the current pass/took the set piece
+    pub(crate) const SET_PIECE_TAKER: u32 = 0xf57a; // 4 byte(s): set-piece taker
+    pub(crate) const BALL_HOLDER: u32 = 0xf582; // 4 byte(s): player with the ball (0 loose)
+    pub(crate) const NEAREST_TO_BALL: u32 = 0xf586; // 8 byte(s): each side's player nearest to the ball, pointer per side
+    pub(crate) const NEAREST_TO_BALL_SIDE1: u32 = 0xf58a; // 4 byte(s): side 1 entry of NEAREST_TO_BALL: side 1's player nearest to the ball
+    pub(crate) const LOWEST_Y_PLAYER: u32 = 0xf58e; // 8 byte(s): stored extreme player per side (side 0 smallest y at +0xf58e, side 1 largest y at +0xf592)
+    pub(crate) const LOWEST_Y_PLAYER_SIDE1: u32 = 0xf592; // 4 byte(s): side 1 entry of LOWEST_Y_PLAYER (side 1 stores its largest-y player)
+    pub(crate) const FURTHEST_FORWARD: u32 = 0xf596; // 8 byte(s): stored opposite-extreme player per side (side 0 largest y, side 1 smallest y at +0xf59a)
+    pub(crate) const FURTHEST_FORWARD_SIDE1: u32 = 0xf59a; // 4 byte(s): side 1 entry of FURTHEST_FORWARD (side 1 stores its smallest-y player)
+    pub(crate) const GOALKEEPER: u32 = 0xf59e; // 8 byte(s): each side's goalkeeper on the pitch, pointer per side
+    pub(crate) const GOALKEEPER_SIDE1: u32 = 0xf5a2; // 4 byte(s): side 1 entry of GOALKEEPER: side 1's goalkeeper on the pitch
+    pub(crate) const ASSIST_CANDIDATE: u32 = 0xf5a6; // 4 byte(s): previous passer, credited with the assist if the receiver scores
+    pub(crate) const PASS_RECEIVER: u32 = 0xf5aa; // 4 byte(s): receiver of the last pass (cleared when someone else gets the ball)
+    pub(crate) const SHOT_BLOCKER: u32 = 0xf5ae; // 4 byte(s): player who blocked or intercepted the last shot or ball (0 none)
+    pub(crate) const REFEREE: u32 = 0xf5b2; // ? byte(s): embedded match referee object (decides fouls and cards)
+    pub(crate) const REFEREE_ID: u32 = 0xf5b6; // 4 byte(s): match referee's id (-1 none); referee object +4
+    pub(crate) const REFEREE_RATING: u32 = 0xf5ba; // 2 byte(s): referee base rating used for the post-match grade (/1000); referee object +8 [inference]
+    pub(crate) const SIDE_STATS: u32 = 0xf5bc; // 108 byte(s): per-side match stats block, 0x36 bytes per side (+0xf5bc + 0x36 x side); +0 shootout goals
+    pub(crate) const SCORE: u32 = 0xf5bd; // 1 byte(s): side 0 goals (side 1 at +0xf5f3); SIDE_STATS +1
+    pub(crate) const SHOTS: u32 = 0xf5be; // 1 byte(s): side's shots (SIDE_STATS +2) [verified: match_screens.rs:249 copies SIDE_STATS +2 to match_record_team SHOTS (+8); bumped per shot before the on-target roll (0xf5bf); line 620 bumps it for the home-ad]
+    pub(crate) const SHOTS_ON_TARGET: u32 = 0xf5bf; // 1 byte(s): side 0 shots on target (side 1 at +0x36); SIDE_STATS +3
+    pub(crate) const SIDE_SUMMARY: u32 = 0xf5c0; // ? byte(s): side summary (player ratings) in SIDE_STATS +4
+    pub(crate) const PENALTY_GOALS: u32 = 0xf5c1; // 1 byte(s): side's goals from penalties (SIDE_STATS +5)
+    pub(crate) const GOALS_CONCEDED: u32 = 0xf5c2; // 1 byte(s): goals conceded by the side (SIDE_STATS +6)
+    pub(crate) const CORNER_GOALS: u32 = 0xf5c3; // 1 byte(s): side 0 goals from corners (set piece kind 3); side 1 at +0x36
+    pub(crate) const FREE_KICK_PLAY_GOALS: u32 = 0xf5c4; // 1 byte(s): side 0 goals from free-kick plays (set piece kind 7 or -1); side 1 at +0x36 [inference]
+    pub(crate) const DIRECT_FREE_KICK_GOALS: u32 = 0xf5c5; // 1 byte(s): side 0 goals from direct free kicks (set piece kind 6); side 1 at +0x36
+    pub(crate) const SET_PIECES: u32 = 0xf5c6; // 1 byte(s): side 0 set pieces lined up by line_up_set_piece (side 1 at +0x36); SIDE_STATS +0xa [inference: free kicks]
+    pub(crate) const CORNER_KICKS: u32 = 0xf5c7; // 1 byte(s): side 0 corners taken (side 1 at +0x36); SIDE_STATS +0xb
+    pub(crate) const THROW_INS: u32 = 0xf5c8; // 1 byte(s): side 0 throw-ins taken (side 1 at +0x36); SIDE_STATS +0xc
+    pub(crate) const SIDE_FOUL_TALLY: u32 = 0xf5c9; // 1 byte(s): side 0 foul tally (side 1 at +0xf5ff; SIDE_STATS +0xd): incremented per foul and compared with the referee's +0x27 to raise strictness [inference]
+    pub(crate) const OFFSIDES: u32 = 0xf5ca; // 1 byte(s): side 0 offsides (side 1 at +0xf600); SIDE_STATS +0xe
+    pub(crate) const RED_CARDS: u32 = 0xf5cb; // 1 byte(s): side 0 red cards (side 1 at +0xf601); SIDE_STATS +0xf, copied into match_record_team::RED_CARDS by fill_match_record
+    pub(crate) const YELLOW_CARDS: u32 = 0xf5cc; // 1 byte(s): side 0 yellow cards (side 1 at +0xf602); SIDE_STATS +0x10, copied into match_record_team::YELLOW_CARDS by fill_match_record
+    pub(crate) const POSSESSION_PERCENT_MATCH: u32 = 0xf5d1; // 1 byte(s): side 0 possession percentage over the whole match (side 1 at +0x36 = 0xf607); SIDE_STATS +0x15
+    pub(crate) const POSSESSION_PERCENT_WINDOW: u32 = 0xf5d2; // 1 byte(s): side 0 possession percentage over the last 55 ticks (side 1 at +0x36 = 0xf608); SIDE_STATS +0x16
+    pub(crate) const PASSES: u32 = 0xf5e2; // 2 byte(s): passes attempted by the side (SIDE_STATS +0x26, i16; side 1 at +0xf618)
+    pub(crate) const PASSES_COMPLETED: u32 = 0xf5e4; // 2 byte(s): passes completed (SIDE_STATS +0x28, i16)
+    pub(crate) const TACKLES: u32 = 0xf5e6; // 2 byte(s): tackles attempted (SIDE_STATS +0x2a, i16)
+    pub(crate) const TACKLES_WON: u32 = 0xf5e8; // 2 byte(s): tackles won (SIDE_STATS +0x2c, i16)
+    pub(crate) const HEADERS: u32 = 0xf5ea; // 2 byte(s): headers contested (SIDE_STATS +0x2e, i16)
+    pub(crate) const HEADERS_WON: u32 = 0xf5ec; // 2 byte(s): headers won (SIDE_STATS +0x30, i16)
+    pub(crate) const SCORE_SIDE1: u32 = 0xf5f3; // 1 byte(s): side 1 goals (SIDE_STATS of side 1 +1)
+    pub(crate) const RED_CARDS_SIDE1: u32 = 0xf601; // 1 byte(s): side 1 red cards (RED_CARDS + 0x36)
+    pub(crate) const YELLOW_CARDS_SIDE1: u32 = 0xf602; // 1 byte(s): side 1 yellow cards (YELLOW_CARDS + 0x36)
+    pub(crate) const TEMPO_ROLL_A: u32 = 0xf628; // 4 byte(s): f32 3..9 rolled by the match summary at kick-off and half time (6.0 at preparation) [inference: match tempo]
+    pub(crate) const TEMPO_ROLL_B: u32 = 0xf62c; // 4 byte(s): f32 3..9 rolled with TEMPO_ROLL_A (6.0 at preparation) [inference]
+    pub(crate) const TEMPO_GOALS_ROLL: u32 = 0xf630; // 4 byte(s): f32 from random(5) plus the goals so far, rerolled when not below 10 (5.0 at preparation) [inference]
+    pub(crate) const ATTENDANCE: u32 = 0xf634; // 4 byte(s): match attendance from the stadium (0 for reserve matches)
+    pub(crate) const ABANDON_MINUTE: u32 = 0xf638; // 1 byte(s): minute at which the match is abandoned (0xff never)
+    pub(crate) const INJURY_COUNT: u32 = 0xf639; // 2 byte(s): number of injuries in the match
 }
 
 /// Fields of the match `match_player` object, named from how the engine uses them. [pt] Campos do objeto `match_player` do motor.
 #[allow(dead_code)]
 pub(crate) mod match_player {
-    pub(crate) const SIDE_INDEX: usize = 0x0; // 1 byte(s): player's index within his side's block of 20 (-1 empty); marks shootout takers [inference]
-    pub(crate) const PASSES: usize = 0x1; // 1 byte(s): passes made (incremented by each pass, taken back when the pass ends offside)
-    pub(crate) const PASSES_COMPLETED: usize = 0x2; // 1 byte(s): passes that reached a team-mate (credited to the passer when the team-mate takes the ball)
-    pub(crate) const KEY_PASSES: usize = 0x3; // 1 byte(s): key passes: passes that set up a shot or goal (incremented on the assist candidate, with +rating and engine momentum)
-    pub(crate) const TACKLES: usize = 0x4; // 1 byte(s): tackles attempted [inference]
-    pub(crate) const TACKLES_WON: usize = 0x5; // 1 byte(s): tackles/challenges won [inference]
-    pub(crate) const KEY_TACKLES: usize = 0x6; // 1 byte(s): tackles won near his own goal or behind the defensive line (+300 rating) [inference]
-    pub(crate) const CHALLENGES: usize = 0x7; // 1 byte(s): contested balls taken part in (both players counted) [inference]
-    pub(crate) const CHALLENGES_WON: usize = 0x8; // 1 byte(s): contested balls won [inference]
-    pub(crate) const KEY_CHALLENGES_WON: usize = 0x9; // 1 byte(s): contested balls won in a dangerous situation (+300 rating) [inference]
-    pub(crate) const SHOTS: usize = 0xa; // 1 byte(s): shots taken (blocked shots not counted)
-    pub(crate) const SHOTS_ON_TARGET: usize = 0xb; // 1 byte(s): shots on target
-    pub(crate) const GOALS: usize = 0xc; // 1 byte(s): goals scored
-    pub(crate) const PENALTIES_TAKEN: usize = 0xd; // 1 byte(s): penalties taken in open play
-    pub(crate) const PENALTIES_SCORED: usize = 0xe; // 1 byte(s): penalties scored in open play
-    pub(crate) const GOALS_CONCEDED: usize = 0xf; // 1 byte(s): goals conceded as goalkeeper
-    pub(crate) const ASSISTS: usize = 0x10; // 1 byte(s): assists (also credited to the fouled player when the penalty is scored)
-    pub(crate) const DRIBBLES: usize = 0x11; // 1 byte(s): times he beat an opponent with the ball [inference]
-    pub(crate) const BALLS_CONTESTED: usize = 0x12; // 1 byte(s): count of loose balls contested by the player (incremented in respond) [inference]
-    pub(crate) const OFFSIDES: usize = 0x13; // 1 byte(s): times caught offside in the match
-    pub(crate) const FOULS: usize = 0x14; // 1 byte(s): fouls committed
-    pub(crate) const FOULS_SUFFERED: usize = 0x15; // 1 byte(s): fouls suffered
-    pub(crate) const SENT_OFF: usize = 0x16; // 1 byte(s): set to 1 when the player is sent off
-    pub(crate) const MATCH_FORM: usize = 0x17; // 1 byte(s): 1..20 in-match form byte, nudged up or down by events (adjust_17) and floored by the performance word [inference]
-    pub(crate) const ACTION_ORDER: usize = 0x18; // 1 byte(s): his index in the engine ACTIVE_LIST, refreshed each tick by the engine loop
-    pub(crate) const POSITION: usize = 0x19; // 1 byte(s): formation position 0..10 while on the pitch; negative off it (-1 bench, -2 off injured, -4 substituted, 0xfb empty)
-    pub(crate) const PREVIOUS_POSITION: usize = 0x1a; // 1 byte(s): position held before leaving the pitch / reserve position 0..10
-    pub(crate) const MATCH_GRADE: usize = 0x1b; // 1 byte(s): 1..10 match rating, (MATCH_RATING + 500) / 1000; 6 at construction
-    pub(crate) const INJURY_FORCES_OFF: usize = 0x1c; // 1 byte(s): set when his pending injury forces him off: the substitution pass removes him from the pitch; stamina recovery skips the injury cap while set [inference]
-    pub(crate) const INJURY_PENDING: usize = 0x1d; // 1 byte(s): an injury waiting to be processed by the engine (cleared after)
-    pub(crate) const SUBSTITUTED_OFF: usize = 0x1e; // 1 byte(s): set to 1 when substituted off
-    pub(crate) const MINUTE_ON: usize = 0x1f; // 1 byte(s): minute he came on (-1 if not)
-    pub(crate) const MINUTE_OFF: usize = 0x20; // 1 byte(s): minute he was substituted off (-1 if not)
-    pub(crate) const MINUTE_LEFT_PITCH: usize = 0x21; // 1 byte(s): minute he left the pitch (injury or sending-off), capped at the period's end
-    pub(crate) const INJURY_MINUTE: usize = 0x22; // 1 byte(s): minute he left injured
-    pub(crate) const RED_CARDS: usize = 0x23; // 1 byte(s): incremented when he leaves the pitch (player_left_pitch); added to YELLOW_CARDS for his card total and to the side summary cards [inference: sendings-off]
-    pub(crate) const YELLOW_CARDS: usize = 0x24; // 1 byte(s): yellow cards received
-    pub(crate) const FIRST_CARD_CODE: usize = 0x25; // 1 byte(s): code of his first card (reason; 9 for a straight red)
-    pub(crate) const SECOND_CARD_CODE: usize = 0x26; // 1 byte(s): code of his second card (reason; 9 for a red)
-    pub(crate) const SIDE: usize = 0x27; // 1 byte(s): side in the match (0 home, 1 away)
-    pub(crate) const CELL_SLOT: usize = 0x28; // 1 byte(s): his index in the occupancy list of the grid cell he stands on (-1 none)
-    pub(crate) const SPACE_ON_BALL: usize = 0x29; // 2 byte(s): space/time on the ball while he holds it: set in dribble from the nearest opponent's distance (or negative by pressure, 350 in mode 4, 200 for a high ball) then +70; zeroed when he takes or releases the ball
-    pub(crate) const BUSY: usize = 0x2b; // 1 byte(s): busy/down counter: >0 means occupied (on the ground, just played) and not available
-    pub(crate) const PREFERRED_FOOT: usize = 0x2c; // 1 byte(s): foot used when the angle needs no particular one (0 left, 1 right) [inference]
-    pub(crate) const WEAK_FOOT_DEFICIT: usize = 0x2d; // 1 byte(s): 20 minus the rating of his weaker foot (set in setup with PREFERRED_FOOT); penalises actions with the other foot [verified: MATCH_PLAYER::setup 0x6eaea0 at 0x6eb41a: if player LEFT_FOOT(+0x30) > RIGHT_FOOT(+0x3b) then +0x2c=0 and +0x2d=20-right, else +0x2c=1 and +0x2d=20-left; choose]
-    pub(crate) const COMMENTARY_ID: usize = 0x2e; // 1 byte(s): player identifier passed to the commentary events (with SIDE)
-    pub(crate) const UNUSED_2F: usize = 0x2f; // 1 byte(s): never read by the exe (second reading)
-    pub(crate) const DEBUT: usize = 0x30; // 1 byte(s): 1 = this match is his debut (no caps for the national side / no appearances for the club); selects the debut-goal commentaries
-    pub(crate) const MATCH_TEMPER: usize = 0x31; // 2 byte(s): temper/discipline word: 0 at setup, +10 if his club favours him, -20 if it dislikes him, -10 against a rival club; drops with each foul he commits (-3..-200 by severity) and -10 when he injures someone; random(v) < -10 triggers the agitation comments and confidence swings; feeds the moment attributes in update_attributes [inference]
-    pub(crate) const OWN_CLUB_FEELING: usize = 0x33; // 2 byte(s): Motivation from his own club: 10, +30 if the club favours him, -10 if it dislikes him, +5 if his club is one of the opponent's rivals
-    pub(crate) const MATCH_RATING: usize = 0x35; // 2 byte(s): performance word (code calls it disposition): starts at 6100, rises with good play, drops with fouls and cards [inference]
-    pub(crate) const POSITION_ADJUSTMENT: usize = 0x37; // 2 byte(s): positional/form adjustment word: penalties from the tactical tables A and B against his position ratings plus (MATCH_FORM/2 - 10), scaled by versatility; added to the base bytes and the 63 MOVE_SKILL words
-    pub(crate) const SHOT_QUALITY: usize = 0x39; // 2 byte(s): quality part of the last shot value
-    pub(crate) const EFFECTIVE_ABILITY: usize = 0x3b; // 2 byte(s): match ability word (current ability adjusted by morale, captain, contract) [inference]
-    pub(crate) const GOAL_COUNTS: usize = 0x3d; // 10 byte(s): five i16 goal tallies (+0x3d..+0x45), incremented with each goal and undone when it is disallowed; read by the scorer milestone commentaries 0x200a..0x2012 [inference: career/season counts]
-    pub(crate) const NEW_CURRENT_REPUTATION: usize = 0x47; // 2 byte(s): current reputation after the match, written by develop_player instead of the person sheet
-    pub(crate) const NEW_HOME_REPUTATION: usize = 0x49; // 2 byte(s): home reputation after the match, written by develop_player
-    pub(crate) const NEW_WORLD_REPUTATION: usize = 0x4b; // 2 byte(s): world reputation after the match, written by develop_player
-    pub(crate) const STAMINA: usize = 0x4d; // 4 byte(s): f32 stamina/fitness 0..10000
-    pub(crate) const STAMINA_CEILING: usize = 0x51; // 4 byte(s): f32 ceiling of the stamina recovery (set at period breaks, at most 10000)
-    pub(crate) const INJURY_CULPRIT: usize = 0x55; // 4 byte(s): player who caused his injury (named in the injury commentary 0x20f6) [inference]
-    pub(crate) const STAMINA_BOOST: usize = 0x59; // 4 byte(s): f32 extra stamina added at each moment, then halved (cleared when 1)
-    pub(crate) const FIRST_NAME_ID: usize = 0x5d; // 4 byte(s): id of the person's first name record for the commentary (u32::MAX none)
-    pub(crate) const SECOND_NAME_ID: usize = 0x61; // 4 byte(s): id of the person's second name record for the commentary (u32::MAX none)
-    pub(crate) const COMMON_NAME_ID: usize = 0x65; // 4 byte(s): id of the person's common name record for the commentary (u32::MAX none)
-    pub(crate) const STAFF: usize = 0x69; // 4 byte(s): pointer to the staff (person) record
-    pub(crate) const PLAYER: usize = 0x6d; // 4 byte(s): pointer to the player record (attributes)
-    pub(crate) const ACCELERATION: usize = 0x71; // 4 byte(s): f32 match acceleration (player +0x1b)
-    pub(crate) const AGGRESSION: usize = 0x75; // 4 byte(s): f32 match aggression (player +0x1c)
-    pub(crate) const AGILITY: usize = 0x79; // 4 byte(s): f32 match agility (player +0x1d)
-    pub(crate) const ANTICIPATION: usize = 0x7d; // 4 byte(s): f32 match anticipation (player +0x1e)
-    pub(crate) const BALANCE: usize = 0x81; // 4 byte(s): f32 match balance (player +0x1f)
-    pub(crate) const BRAVERY: usize = 0x85; // 4 byte(s): f32 match bravery (player +0x20)
-    pub(crate) const CORNERS: usize = 0x89; // 4 byte(s): f32 match corners (player +0x22)
-    pub(crate) const CROSSING: usize = 0x8d; // 4 byte(s): f32 match crossing (player +0x23)
-    pub(crate) const DECISIONS: usize = 0x91; // 4 byte(s): f32 match decisions (player +0x24)
-    pub(crate) const DRIBBLING: usize = 0x95; // 4 byte(s): f32 match dribbling (player +0x26)
-    pub(crate) const FINISHING: usize = 0x99; // 4 byte(s): f32 match finishing (player +0x27)
-    pub(crate) const FLAIR: usize = 0x9d; // 4 byte(s): f32 match flair (player +0x28)
-    pub(crate) const FREE_KICKS: usize = 0xa1; // 4 byte(s): f32 match free kicks (player +0x29)
-    pub(crate) const HANDLING: usize = 0xa5; // 4 byte(s): f32 match handling (player +0x2a)
-    pub(crate) const HEADING: usize = 0xa9; // 4 byte(s): f32 match heading (player +0x2b)
-    pub(crate) const JUMPING: usize = 0xad; // 4 byte(s): f32 match jumping (player +0x2e)
-    pub(crate) const LONG_SHOTS: usize = 0xb1; // 4 byte(s): f32 match long shots (player +0x31)
-    pub(crate) const MARKING: usize = 0xb5; // 4 byte(s): f32 match marking (player +0x32)
-    pub(crate) const MOVEMENT: usize = 0xb9; // 4 byte(s): f32 match movement (player +0x33)
-    pub(crate) const ONE_ON_ONES: usize = 0xbd; // 4 byte(s): f32 match one on ones (player +0x35)
-    pub(crate) const PACE: usize = 0xc1; // 4 byte(s): f32 match pace (player +0x36)
-    pub(crate) const PASSING: usize = 0xc5; // 4 byte(s): f32 match passing (player +0x37)
-    pub(crate) const PENALTIES: usize = 0xc9; // 4 byte(s): f32 match penalties (player +0x38)
-    pub(crate) const POSITIONING: usize = 0xcd; // 4 byte(s): f32 match positioning (player +0x39)
-    pub(crate) const REFLEXES: usize = 0xd1; // 4 byte(s): f32 match reflexes (player +0x3a)
-    pub(crate) const STAMINA_ATTRIBUTE: usize = 0xd5; // 4 byte(s): f32 match stamina attribute (player +0x3c); not the fitness at STAMINA
-    pub(crate) const STRENGTH: usize = 0xd9; // 4 byte(s): f32 match strength (player +0x3d)
-    pub(crate) const TACKLING: usize = 0xdd; // 4 byte(s): f32 match tackling (player +0x3e)
-    pub(crate) const TEAMWORK: usize = 0xe1; // 4 byte(s): f32 match teamwork (player +0x3f)
-    pub(crate) const TECHNIQUE: usize = 0xe5; // 4 byte(s): f32 match technique (player +0x40)
-    pub(crate) const THROW_INS: usize = 0xe9; // 4 byte(s): f32 match throw ins (player +0x41)
-    pub(crate) const VERSATILITY: usize = 0xed; // 4 byte(s): f32 match versatility (player +0x42)
-    pub(crate) const VISION: usize = 0xf1; // 4 byte(s): f32 match vision (player +0x43)
-    pub(crate) const WORK_RATE: usize = 0xf5; // 4 byte(s): f32 match work rate (player +0x44)
-    pub(crate) const CLUB: usize = 0xf9; // 4 byte(s): his club pointer (tested with is_national_team and is_human_club)
-    pub(crate) const TACKLE_RATE_NARRATED: usize = 0xfd; // 1 byte(s): his tackle success-rate commentary (0x21cd/0x21ce) has been given, so it is not repeated
-    pub(crate) const ANGER: usize = 0xff; // 1 byte(s): anger byte: +1 when a foul against him passes his anger check, decays each moment toward a floor from FRUSTRATION and his dirtiness [inference]
-    pub(crate) const FRUSTRATION: usize = 0x100; // 1 byte(s): frustration byte: grows for a goalkeeper after conceding; raises his anger floor and lowers some commentary chances [inference]
-    pub(crate) const MARKER_COUNT: usize = 0x101; // 1 byte(s): number of entries in MARKERS
-    pub(crate) const CELL_X: usize = 0x102; // 1 byte(s): grid column he stands on (0..8)
-    pub(crate) const CELL_Y: usize = 0x103; // 1 byte(s): grid row he stands on (0..11)
-    pub(crate) const MOMENT_PACE: usize = 0x104; // 1 byte(s): moment roll from BASE_PACE and stamina (best of two draws), redrawn each moment
-    pub(crate) const MOMENT_ANTICIPATION: usize = 0x105; // 1 byte(s): moment roll from BASE_ANTICIPATION
-    pub(crate) const MOMENT_DECISIONS: usize = 0x106; // 1 byte(s): moment roll from BASE_DECISIONS (best of two draws)
-    pub(crate) const MOMENT_MOVEMENT: usize = 0x107; // 1 byte(s): moment roll from BASE_MOVEMENT
-    pub(crate) const MOMENT_MARKING: usize = 0x108; // 1 byte(s): moment roll from BASE_MARKING
-    pub(crate) const MOMENT_FLAIR: usize = 0x109; // 1 byte(s): moment roll from BASE_FLAIR
-    pub(crate) const MOMENT_POSITIONING: usize = 0x10a; // 1 byte(s): moment roll from BASE_POSITIONING (best of two draws)
-    pub(crate) const MOMENT_VISION: usize = 0x10b; // 1 byte(s): moment roll from BASE_VISION (best of two draws)
-    pub(crate) const MOMENT_AGILITY: usize = 0x10c; // 1 byte(s): moment roll from BASE_AGILITY
-    pub(crate) const MOMENT_WORK_RATE: usize = 0x10d; // 1 byte(s): moment roll from BASE_WORK_RATE
-    pub(crate) const BASE_PACE: usize = 0x10e; // 1 byte(s): base for MOMENT_PACE, from match pace (+0xc1), at least 2
-    pub(crate) const BASE_DECISIONS: usize = 0x10f; // 1 byte(s): base for MOMENT_DECISIONS, from match decisions (+0x91)
-    pub(crate) const BASE_POSITIONING: usize = 0x110; // 1 byte(s): base for MOMENT_POSITIONING, from match positioning (+0xcd)
-    pub(crate) const BASE_MOVEMENT: usize = 0x111; // 1 byte(s): base for MOMENT_MOVEMENT, from match movement (+0xb9)
-    pub(crate) const BASE_MARKING: usize = 0x112; // 1 byte(s): base for MOMENT_MARKING, from match marking (+0xb5)
-    pub(crate) const BASE_FLAIR: usize = 0x113; // 1 byte(s): base for MOMENT_FLAIR, from match flair (+0x9d) and MATCH_FORM
-    pub(crate) const BASE_VISION: usize = 0x114; // 1 byte(s): base for MOMENT_VISION, from match vision (+0xf1)
-    pub(crate) const BASE_ANTICIPATION: usize = 0x115; // 1 byte(s): base for MOMENT_ANTICIPATION, from match anticipation (+0x7d)
-    pub(crate) const BASE_WORK_RATE: usize = 0x116; // 1 byte(s): base for MOMENT_WORK_RATE, from match work rate (+0xf5)
-    pub(crate) const BASE_AGILITY: usize = 0x117; // 1 byte(s): base for MOMENT_AGILITY, from match agility (+0x79)
-    pub(crate) const CONSISTENCY_ROLL: usize = 0x118; // 1 byte(s): per-match roll random(20) drawn at setup; compared with consistency (player +0x21) + contract modifier to decide an off-day penalty (OFF_DAY_PENALTY at +0x119, random of (30 - consistency) x 2) and scales effective ability by (MATCH_FORM-10) [verified: two independent readings agree: random(20) drawn in MATCH_PLAYER::setup 0x6eb509, compared with consistency in update_attributes 0x6ec010]
-    pub(crate) const INCONSISTENCY_SWING: usize = 0x119; // 1 byte(s): Per-match random size of his form swing: random(35-consistency) for a goalkeeper (+0xf == 20), else random(2*(30-consistency)); applied in update_attributes when the per-match roll +0x118 (random(20)) crosses the threshold [verified: two independent readings agree: written next to +0x118 in setup from consistency, used by update_attributes 0x6ec010 as an off-day swing]
-    pub(crate) const MOVE_SKILL: usize = 0x11a; // 126 byte(s): i16 skill word per move code (+0x11a + 2 x move, 63 words)
-    pub(crate) const ACTION: usize = 0x198; // 2 byte(s): current action/move code
-    pub(crate) const FACING: usize = 0x19a; // 2 byte(s): facing direction in degrees
-    pub(crate) const BALL_CONTROL: usize = 0x19c; // 2 byte(s): control margin word, clamped to -200..200 [inference]
-    pub(crate) const ENGINE: usize = 0x19e; // 4 byte(s): pointer to the match engine
-    pub(crate) const CONFIDENCE: usize = 0x1a2; // 4 byte(s): f32 0..100 (docs: condition), floor 2 x (25 - temperament) [inference]
-    pub(crate) const LAST_FOULED_BY: usize = 0x1a6; // 4 byte(s): match player who last fouled him (stored by the referee's foul decision); value_by_condition uses its own formula against him
-    pub(crate) const MARKING_TARGET: usize = 0x1aa; // 4 byte(s): match player he man-marks (0 none)
-    pub(crate) const MARKERS: usize = 0x1ae; // 12 byte(s): match players marking him (up to 3 pointers, count in MARKER_COUNT)
-    pub(crate) const KIT_COLOUR: usize = 0x1ba; // 2 byte(s): bottom colour of the side's kit (database_get_club_kit_colours with engine SIDE_KIT)
-    pub(crate) const STARTING_POSITION: usize = 0x1bc; // 2 byte(s): position mask the match set him up in (MATCH_PLAYER::get_starting_position)
+    pub(crate) const SIDE_INDEX: u32 = 0x0; // 1 byte(s): player's index within his side's block of 20 (-1 empty); marks shootout takers [inference]
+    pub(crate) const PASSES: u32 = 0x1; // 1 byte(s): passes made (incremented by each pass, taken back when the pass ends offside)
+    pub(crate) const PASSES_COMPLETED: u32 = 0x2; // 1 byte(s): passes that reached a team-mate (credited to the passer when the team-mate takes the ball)
+    pub(crate) const KEY_PASSES: u32 = 0x3; // 1 byte(s): key passes: passes that set up a shot or goal (incremented on the assist candidate, with +rating and engine momentum)
+    pub(crate) const TACKLES: u32 = 0x4; // 1 byte(s): tackles attempted [inference]
+    pub(crate) const TACKLES_WON: u32 = 0x5; // 1 byte(s): tackles/challenges won [inference]
+    pub(crate) const KEY_TACKLES: u32 = 0x6; // 1 byte(s): tackles won near his own goal or behind the defensive line (+300 rating) [inference]
+    pub(crate) const CHALLENGES: u32 = 0x7; // 1 byte(s): contested balls taken part in (both players counted) [inference]
+    pub(crate) const CHALLENGES_WON: u32 = 0x8; // 1 byte(s): contested balls won [inference]
+    pub(crate) const KEY_CHALLENGES_WON: u32 = 0x9; // 1 byte(s): contested balls won in a dangerous situation (+300 rating) [inference]
+    pub(crate) const SHOTS: u32 = 0xa; // 1 byte(s): shots taken (blocked shots not counted)
+    pub(crate) const SHOTS_ON_TARGET: u32 = 0xb; // 1 byte(s): shots on target
+    pub(crate) const GOALS: u32 = 0xc; // 1 byte(s): goals scored
+    pub(crate) const PENALTIES_TAKEN: u32 = 0xd; // 1 byte(s): penalties taken in open play
+    pub(crate) const PENALTIES_SCORED: u32 = 0xe; // 1 byte(s): penalties scored in open play
+    pub(crate) const GOALS_CONCEDED: u32 = 0xf; // 1 byte(s): goals conceded as goalkeeper
+    pub(crate) const ASSISTS: u32 = 0x10; // 1 byte(s): assists (also credited to the fouled player when the penalty is scored)
+    pub(crate) const DRIBBLES: u32 = 0x11; // 1 byte(s): times he beat an opponent with the ball [inference]
+    pub(crate) const BALLS_CONTESTED: u32 = 0x12; // 1 byte(s): count of loose balls contested by the player (incremented in respond) [inference]
+    pub(crate) const OFFSIDES: u32 = 0x13; // 1 byte(s): times caught offside in the match
+    pub(crate) const FOULS: u32 = 0x14; // 1 byte(s): fouls committed
+    pub(crate) const FOULS_SUFFERED: u32 = 0x15; // 1 byte(s): fouls suffered
+    pub(crate) const SENT_OFF: u32 = 0x16; // 1 byte(s): set to 1 when the player is sent off
+    pub(crate) const MATCH_FORM: u32 = 0x17; // 1 byte(s): 1..20 in-match form byte, nudged up or down by events (adjust_17) and floored by the performance word [inference]
+    pub(crate) const ACTION_ORDER: u32 = 0x18; // 1 byte(s): his index in the engine ACTIVE_LIST, refreshed each tick by the engine loop
+    pub(crate) const POSITION: u32 = 0x19; // 1 byte(s): formation position 0..10 while on the pitch; negative off it (-1 bench, -2 off injured, -4 substituted, 0xfb empty)
+    pub(crate) const PREVIOUS_POSITION: u32 = 0x1a; // 1 byte(s): position held before leaving the pitch / reserve position 0..10
+    pub(crate) const MATCH_GRADE: u32 = 0x1b; // 1 byte(s): 1..10 match rating, (MATCH_RATING + 500) / 1000; 6 at construction
+    pub(crate) const INJURY_FORCES_OFF: u32 = 0x1c; // 1 byte(s): set when his pending injury forces him off: the substitution pass removes him from the pitch; stamina recovery skips the injury cap while set [inference]
+    pub(crate) const INJURY_PENDING: u32 = 0x1d; // 1 byte(s): an injury waiting to be processed by the engine (cleared after)
+    pub(crate) const SUBSTITUTED_OFF: u32 = 0x1e; // 1 byte(s): set to 1 when substituted off
+    pub(crate) const MINUTE_ON: u32 = 0x1f; // 1 byte(s): minute he came on (-1 if not)
+    pub(crate) const MINUTE_OFF: u32 = 0x20; // 1 byte(s): minute he was substituted off (-1 if not)
+    pub(crate) const MINUTE_LEFT_PITCH: u32 = 0x21; // 1 byte(s): minute he left the pitch (injury or sending-off), capped at the period's end
+    pub(crate) const INJURY_MINUTE: u32 = 0x22; // 1 byte(s): minute he left injured
+    pub(crate) const RED_CARDS: u32 = 0x23; // 1 byte(s): incremented when he leaves the pitch (player_left_pitch); added to YELLOW_CARDS for his card total and to the side summary cards [inference: sendings-off]
+    pub(crate) const YELLOW_CARDS: u32 = 0x24; // 1 byte(s): yellow cards received
+    pub(crate) const FIRST_CARD_CODE: u32 = 0x25; // 1 byte(s): code of his first card (reason; 9 for a straight red)
+    pub(crate) const SECOND_CARD_CODE: u32 = 0x26; // 1 byte(s): code of his second card (reason; 9 for a red)
+    pub(crate) const SIDE: u32 = 0x27; // 1 byte(s): side in the match (0 home, 1 away)
+    pub(crate) const CELL_SLOT: u32 = 0x28; // 1 byte(s): his index in the occupancy list of the grid cell he stands on (-1 none)
+    pub(crate) const SPACE_ON_BALL: u32 = 0x29; // 2 byte(s): space/time on the ball while he holds it: set in dribble from the nearest opponent's distance (or negative by pressure, 350 in mode 4, 200 for a high ball) then +70; zeroed when he takes or releases the ball
+    pub(crate) const BUSY: u32 = 0x2b; // 1 byte(s): busy/down counter: >0 means occupied (on the ground, just played) and not available
+    pub(crate) const PREFERRED_FOOT: u32 = 0x2c; // 1 byte(s): foot used when the angle needs no particular one (0 left, 1 right) [inference]
+    pub(crate) const WEAK_FOOT_DEFICIT: u32 = 0x2d; // 1 byte(s): 20 minus the rating of his weaker foot (set in setup with PREFERRED_FOOT); penalises actions with the other foot [verified: MATCH_PLAYER::setup 0x6eaea0 at 0x6eb41a: if player LEFT_FOOT(+0x30) > RIGHT_FOOT(+0x3b) then +0x2c=0 and +0x2d=20-right, else +0x2c=1 and +0x2d=20-left; choose]
+    pub(crate) const COMMENTARY_ID: u32 = 0x2e; // 1 byte(s): player identifier passed to the commentary events (with SIDE)
+    pub(crate) const UNUSED_2F: u32 = 0x2f; // 1 byte(s): never read by the exe (second reading)
+    pub(crate) const DEBUT: u32 = 0x30; // 1 byte(s): 1 = this match is his debut (no caps for the national side / no appearances for the club); selects the debut-goal commentaries
+    pub(crate) const MATCH_TEMPER: u32 = 0x31; // 2 byte(s): temper/discipline word: 0 at setup, +10 if his club favours him, -20 if it dislikes him, -10 against a rival club; drops with each foul he commits (-3..-200 by severity) and -10 when he injures someone; random(v) < -10 triggers the agitation comments and confidence swings; feeds the moment attributes in update_attributes [inference]
+    pub(crate) const OWN_CLUB_FEELING: u32 = 0x33; // 2 byte(s): Motivation from his own club: 10, +30 if the club favours him, -10 if it dislikes him, +5 if his club is one of the opponent's rivals
+    pub(crate) const MATCH_RATING: u32 = 0x35; // 2 byte(s): performance word (code calls it disposition): starts at 6100, rises with good play, drops with fouls and cards [inference]
+    pub(crate) const POSITION_ADJUSTMENT: u32 = 0x37; // 2 byte(s): positional/form adjustment word: penalties from the tactical tables A and B against his position ratings plus (MATCH_FORM/2 - 10), scaled by versatility; added to the base bytes and the 63 MOVE_SKILL words
+    pub(crate) const SHOT_QUALITY: u32 = 0x39; // 2 byte(s): quality part of the last shot value
+    pub(crate) const EFFECTIVE_ABILITY: u32 = 0x3b; // 2 byte(s): match ability word (current ability adjusted by morale, captain, contract) [inference]
+    pub(crate) const GOAL_COUNTS: u32 = 0x3d; // 10 byte(s): five i16 goal tallies (+0x3d..+0x45), incremented with each goal and undone when it is disallowed; read by the scorer milestone commentaries 0x200a..0x2012 [inference: career/season counts]
+    pub(crate) const NEW_CURRENT_REPUTATION: u32 = 0x47; // 2 byte(s): current reputation after the match, written by develop_player instead of the person sheet
+    pub(crate) const NEW_HOME_REPUTATION: u32 = 0x49; // 2 byte(s): home reputation after the match, written by develop_player
+    pub(crate) const NEW_WORLD_REPUTATION: u32 = 0x4b; // 2 byte(s): world reputation after the match, written by develop_player
+    pub(crate) const STAMINA: u32 = 0x4d; // 4 byte(s): f32 stamina/fitness 0..10000
+    pub(crate) const STAMINA_CEILING: u32 = 0x51; // 4 byte(s): f32 ceiling of the stamina recovery (set at period breaks, at most 10000)
+    pub(crate) const INJURY_CULPRIT: u32 = 0x55; // 4 byte(s): player who caused his injury (named in the injury commentary 0x20f6) [inference]
+    pub(crate) const STAMINA_BOOST: u32 = 0x59; // 4 byte(s): f32 extra stamina added at each moment, then halved (cleared when 1)
+    pub(crate) const FIRST_NAME_ID: u32 = 0x5d; // 4 byte(s): id of the person's first name record for the commentary (u32::MAX none)
+    pub(crate) const SECOND_NAME_ID: u32 = 0x61; // 4 byte(s): id of the person's second name record for the commentary (u32::MAX none)
+    pub(crate) const COMMON_NAME_ID: u32 = 0x65; // 4 byte(s): id of the person's common name record for the commentary (u32::MAX none)
+    pub(crate) const STAFF: u32 = 0x69; // 4 byte(s): pointer to the staff (person) record
+    pub(crate) const PLAYER: u32 = 0x6d; // 4 byte(s): pointer to the player record (attributes)
+    pub(crate) const ACCELERATION: u32 = 0x71; // 4 byte(s): f32 match acceleration (player +0x1b)
+    pub(crate) const AGGRESSION: u32 = 0x75; // 4 byte(s): f32 match aggression (player +0x1c)
+    pub(crate) const AGILITY: u32 = 0x79; // 4 byte(s): f32 match agility (player +0x1d)
+    pub(crate) const ANTICIPATION: u32 = 0x7d; // 4 byte(s): f32 match anticipation (player +0x1e)
+    pub(crate) const BALANCE: u32 = 0x81; // 4 byte(s): f32 match balance (player +0x1f)
+    pub(crate) const BRAVERY: u32 = 0x85; // 4 byte(s): f32 match bravery (player +0x20)
+    pub(crate) const CORNERS: u32 = 0x89; // 4 byte(s): f32 match corners (player +0x22)
+    pub(crate) const CROSSING: u32 = 0x8d; // 4 byte(s): f32 match crossing (player +0x23)
+    pub(crate) const DECISIONS: u32 = 0x91; // 4 byte(s): f32 match decisions (player +0x24)
+    pub(crate) const DRIBBLING: u32 = 0x95; // 4 byte(s): f32 match dribbling (player +0x26)
+    pub(crate) const FINISHING: u32 = 0x99; // 4 byte(s): f32 match finishing (player +0x27)
+    pub(crate) const FLAIR: u32 = 0x9d; // 4 byte(s): f32 match flair (player +0x28)
+    pub(crate) const FREE_KICKS: u32 = 0xa1; // 4 byte(s): f32 match free kicks (player +0x29)
+    pub(crate) const HANDLING: u32 = 0xa5; // 4 byte(s): f32 match handling (player +0x2a)
+    pub(crate) const HEADING: u32 = 0xa9; // 4 byte(s): f32 match heading (player +0x2b)
+    pub(crate) const JUMPING: u32 = 0xad; // 4 byte(s): f32 match jumping (player +0x2e)
+    pub(crate) const LONG_SHOTS: u32 = 0xb1; // 4 byte(s): f32 match long shots (player +0x31)
+    pub(crate) const MARKING: u32 = 0xb5; // 4 byte(s): f32 match marking (player +0x32)
+    pub(crate) const MOVEMENT: u32 = 0xb9; // 4 byte(s): f32 match movement (player +0x33)
+    pub(crate) const ONE_ON_ONES: u32 = 0xbd; // 4 byte(s): f32 match one on ones (player +0x35)
+    pub(crate) const PACE: u32 = 0xc1; // 4 byte(s): f32 match pace (player +0x36)
+    pub(crate) const PASSING: u32 = 0xc5; // 4 byte(s): f32 match passing (player +0x37)
+    pub(crate) const PENALTIES: u32 = 0xc9; // 4 byte(s): f32 match penalties (player +0x38)
+    pub(crate) const POSITIONING: u32 = 0xcd; // 4 byte(s): f32 match positioning (player +0x39)
+    pub(crate) const REFLEXES: u32 = 0xd1; // 4 byte(s): f32 match reflexes (player +0x3a)
+    pub(crate) const STAMINA_ATTRIBUTE: u32 = 0xd5; // 4 byte(s): f32 match stamina attribute (player +0x3c); not the fitness at STAMINA
+    pub(crate) const STRENGTH: u32 = 0xd9; // 4 byte(s): f32 match strength (player +0x3d)
+    pub(crate) const TACKLING: u32 = 0xdd; // 4 byte(s): f32 match tackling (player +0x3e)
+    pub(crate) const TEAMWORK: u32 = 0xe1; // 4 byte(s): f32 match teamwork (player +0x3f)
+    pub(crate) const TECHNIQUE: u32 = 0xe5; // 4 byte(s): f32 match technique (player +0x40)
+    pub(crate) const THROW_INS: u32 = 0xe9; // 4 byte(s): f32 match throw ins (player +0x41)
+    pub(crate) const VERSATILITY: u32 = 0xed; // 4 byte(s): f32 match versatility (player +0x42)
+    pub(crate) const VISION: u32 = 0xf1; // 4 byte(s): f32 match vision (player +0x43)
+    pub(crate) const WORK_RATE: u32 = 0xf5; // 4 byte(s): f32 match work rate (player +0x44)
+    pub(crate) const CLUB: u32 = 0xf9; // 4 byte(s): his club pointer (tested with is_national_team and is_human_club)
+    pub(crate) const TACKLE_RATE_NARRATED: u32 = 0xfd; // 1 byte(s): his tackle success-rate commentary (0x21cd/0x21ce) has been given, so it is not repeated
+    pub(crate) const ANGER: u32 = 0xff; // 1 byte(s): anger byte: +1 when a foul against him passes his anger check, decays each moment toward a floor from FRUSTRATION and his dirtiness [inference]
+    pub(crate) const FRUSTRATION: u32 = 0x100; // 1 byte(s): frustration byte: grows for a goalkeeper after conceding; raises his anger floor and lowers some commentary chances [inference]
+    pub(crate) const MARKER_COUNT: u32 = 0x101; // 1 byte(s): number of entries in MARKERS
+    pub(crate) const CELL_X: u32 = 0x102; // 1 byte(s): grid column he stands on (0..8)
+    pub(crate) const CELL_Y: u32 = 0x103; // 1 byte(s): grid row he stands on (0..11)
+    pub(crate) const MOMENT_PACE: u32 = 0x104; // 1 byte(s): moment roll from BASE_PACE and stamina (best of two draws), redrawn each moment
+    pub(crate) const MOMENT_ANTICIPATION: u32 = 0x105; // 1 byte(s): moment roll from BASE_ANTICIPATION
+    pub(crate) const MOMENT_DECISIONS: u32 = 0x106; // 1 byte(s): moment roll from BASE_DECISIONS (best of two draws)
+    pub(crate) const MOMENT_MOVEMENT: u32 = 0x107; // 1 byte(s): moment roll from BASE_MOVEMENT
+    pub(crate) const MOMENT_MARKING: u32 = 0x108; // 1 byte(s): moment roll from BASE_MARKING
+    pub(crate) const MOMENT_FLAIR: u32 = 0x109; // 1 byte(s): moment roll from BASE_FLAIR
+    pub(crate) const MOMENT_POSITIONING: u32 = 0x10a; // 1 byte(s): moment roll from BASE_POSITIONING (best of two draws)
+    pub(crate) const MOMENT_VISION: u32 = 0x10b; // 1 byte(s): moment roll from BASE_VISION (best of two draws)
+    pub(crate) const MOMENT_AGILITY: u32 = 0x10c; // 1 byte(s): moment roll from BASE_AGILITY
+    pub(crate) const MOMENT_WORK_RATE: u32 = 0x10d; // 1 byte(s): moment roll from BASE_WORK_RATE
+    pub(crate) const BASE_PACE: u32 = 0x10e; // 1 byte(s): base for MOMENT_PACE, from match pace (+0xc1), at least 2
+    pub(crate) const BASE_DECISIONS: u32 = 0x10f; // 1 byte(s): base for MOMENT_DECISIONS, from match decisions (+0x91)
+    pub(crate) const BASE_POSITIONING: u32 = 0x110; // 1 byte(s): base for MOMENT_POSITIONING, from match positioning (+0xcd)
+    pub(crate) const BASE_MOVEMENT: u32 = 0x111; // 1 byte(s): base for MOMENT_MOVEMENT, from match movement (+0xb9)
+    pub(crate) const BASE_MARKING: u32 = 0x112; // 1 byte(s): base for MOMENT_MARKING, from match marking (+0xb5)
+    pub(crate) const BASE_FLAIR: u32 = 0x113; // 1 byte(s): base for MOMENT_FLAIR, from match flair (+0x9d) and MATCH_FORM
+    pub(crate) const BASE_VISION: u32 = 0x114; // 1 byte(s): base for MOMENT_VISION, from match vision (+0xf1)
+    pub(crate) const BASE_ANTICIPATION: u32 = 0x115; // 1 byte(s): base for MOMENT_ANTICIPATION, from match anticipation (+0x7d)
+    pub(crate) const BASE_WORK_RATE: u32 = 0x116; // 1 byte(s): base for MOMENT_WORK_RATE, from match work rate (+0xf5)
+    pub(crate) const BASE_AGILITY: u32 = 0x117; // 1 byte(s): base for MOMENT_AGILITY, from match agility (+0x79)
+    pub(crate) const CONSISTENCY_ROLL: u32 = 0x118; // 1 byte(s): per-match roll random(20) drawn at setup; compared with consistency (player +0x21) + contract modifier to decide an off-day penalty (OFF_DAY_PENALTY at +0x119, random of (30 - consistency) x 2) and scales effective ability by (MATCH_FORM-10) [verified: two independent readings agree: random(20) drawn in MATCH_PLAYER::setup 0x6eb509, compared with consistency in update_attributes 0x6ec010]
+    pub(crate) const INCONSISTENCY_SWING: u32 = 0x119; // 1 byte(s): Per-match random size of his form swing: random(35-consistency) for a goalkeeper (+0xf == 20), else random(2*(30-consistency)); applied in update_attributes when the per-match roll +0x118 (random(20)) crosses the threshold [verified: two independent readings agree: written next to +0x118 in setup from consistency, used by update_attributes 0x6ec010 as an off-day swing]
+    pub(crate) const MOVE_SKILL: u32 = 0x11a; // 126 byte(s): i16 skill word per move code (+0x11a + 2 x move, 63 words)
+    pub(crate) const ACTION: u32 = 0x198; // 2 byte(s): current action/move code
+    pub(crate) const FACING: u32 = 0x19a; // 2 byte(s): facing direction in degrees
+    pub(crate) const BALL_CONTROL: u32 = 0x19c; // 2 byte(s): control margin word, clamped to -200..200 [inference]
+    pub(crate) const ENGINE: u32 = 0x19e; // 4 byte(s): pointer to the match engine
+    pub(crate) const CONFIDENCE: u32 = 0x1a2; // 4 byte(s): f32 0..100 (docs: condition), floor 2 x (25 - temperament) [inference]
+    pub(crate) const LAST_FOULED_BY: u32 = 0x1a6; // 4 byte(s): match player who last fouled him (stored by the referee's foul decision); value_by_condition uses its own formula against him
+    pub(crate) const MARKING_TARGET: u32 = 0x1aa; // 4 byte(s): match player he man-marks (0 none)
+    pub(crate) const MARKERS: u32 = 0x1ae; // 12 byte(s): match players marking him (up to 3 pointers, count in MARKER_COUNT)
+    pub(crate) const KIT_COLOUR: u32 = 0x1ba; // 2 byte(s): bottom colour of the side's kit (database_get_club_kit_colours with engine SIDE_KIT)
+    pub(crate) const STARTING_POSITION: u32 = 0x1bc; // 2 byte(s): position mask the match set him up in (MATCH_PLAYER::get_starting_position)
 }
 
 /// `TNonPlayer` record. [pt] Registro `TNonPlayer`.
 #[allow(dead_code)]
 pub(crate) mod non_player {
-    pub(crate) const CURRENT_ABILITY: usize = 0x4; // 2 byte(s), UInt16
-    pub(crate) const POTENTIAL_ABILITY: usize = 0x6; // 2 byte(s), UInt16
-    pub(crate) const HOME_REPUTATION: usize = 0x8; // 2 byte(s), UInt16
-    pub(crate) const CURRENT_REPUTATION: usize = 0xa; // 2 byte(s), UInt16
-    pub(crate) const WORLD_REPUTATION: usize = 0xc; // 2 byte(s), UInt16
-    pub(crate) const ATTACKING: usize = 0xe; // 1 byte(s), sbyte
-    pub(crate) const BUSINESS: usize = 0xf; // 1 byte(s), sbyte
-    pub(crate) const COACHING: usize = 0x10; // 1 byte(s), sbyte
-    pub(crate) const COACHING_GKS: usize = 0x11; // 1 byte(s), sbyte
-    pub(crate) const COACHING_TECHNIQUE: usize = 0x12; // 1 byte(s): Coaching technique attribute (1..20) of the non-player sheet [verified: f = staff NON_PLAYER sheet; the closure used here is the local b at line 120 (read_i8(f + k)), not the one at 734; docs/FORMATOS TNonPlayer 0x12 CoachingTechniq]
-    pub(crate) const DIRECTNESS: usize = 0x13; // 1 byte(s), sbyte
-    pub(crate) const DISCIPLINE: usize = 0x14; // 1 byte(s), sbyte
-    pub(crate) const FREE_ROLES: usize = 0x15; // 1 byte(s), sbyte
-    pub(crate) const INTERFERENCE: usize = 0x16; // 1 byte(s), sbyte
-    pub(crate) const JUDGEMENT: usize = 0x17; // 1 byte(s), sbyte
-    pub(crate) const JUDGING_POTENTIAL: usize = 0x18; // 1 byte(s), sbyte
-    pub(crate) const MAN_HANDLING: usize = 0x19; // 1 byte(s), sbyte
-    pub(crate) const MARKING: usize = 0x1a; // 1 byte(s), sbyte
-    pub(crate) const MOTIVATING: usize = 0x1b; // 1 byte(s), sbyte
-    pub(crate) const OFFSIDE: usize = 0x1c; // 1 byte(s), sbyte
-    pub(crate) const PATIENCE: usize = 0x1d; // 1 byte(s), sbyte
-    pub(crate) const PHYSIOTHERAPY: usize = 0x1e; // 1 byte(s), sbyte
-    pub(crate) const PRESSING: usize = 0x1f; // 1 byte(s), sbyte
-    pub(crate) const RESOURCES: usize = 0x20; // 1 byte(s), sbyte
-    pub(crate) const TACTICS: usize = 0x21; // 1 byte(s), sbyte
-    pub(crate) const YOUNGSTERS: usize = 0x22; // 1 byte(s), sbyte
-    pub(crate) const GOALKEEPER: usize = 0x23; // 4 byte(s), int
-    pub(crate) const FORMATION: usize = 0x43; // 1 byte(s), sbyte
+    pub(crate) const CURRENT_ABILITY: u32 = 0x4; // 2 byte(s), UInt16
+    pub(crate) const POTENTIAL_ABILITY: u32 = 0x6; // 2 byte(s), UInt16
+    pub(crate) const HOME_REPUTATION: u32 = 0x8; // 2 byte(s), UInt16
+    pub(crate) const CURRENT_REPUTATION: u32 = 0xa; // 2 byte(s), UInt16
+    pub(crate) const WORLD_REPUTATION: u32 = 0xc; // 2 byte(s), UInt16
+    pub(crate) const ATTACKING: u32 = 0xe; // 1 byte(s), sbyte
+    pub(crate) const BUSINESS: u32 = 0xf; // 1 byte(s), sbyte
+    pub(crate) const COACHING: u32 = 0x10; // 1 byte(s), sbyte
+    pub(crate) const COACHING_GKS: u32 = 0x11; // 1 byte(s), sbyte
+    pub(crate) const COACHING_TECHNIQUE: u32 = 0x12; // 1 byte(s): Coaching technique attribute (1..20) of the non-player sheet [verified: f = staff NON_PLAYER sheet; the closure used here is the local b at line 120 (read_i8(f + k)), not the one at 734; docs/FORMATOS TNonPlayer 0x12 CoachingTechniq]
+    pub(crate) const DIRECTNESS: u32 = 0x13; // 1 byte(s), sbyte
+    pub(crate) const DISCIPLINE: u32 = 0x14; // 1 byte(s), sbyte
+    pub(crate) const FREE_ROLES: u32 = 0x15; // 1 byte(s), sbyte
+    pub(crate) const INTERFERENCE: u32 = 0x16; // 1 byte(s), sbyte
+    pub(crate) const JUDGEMENT: u32 = 0x17; // 1 byte(s), sbyte
+    pub(crate) const JUDGING_POTENTIAL: u32 = 0x18; // 1 byte(s), sbyte
+    pub(crate) const MAN_HANDLING: u32 = 0x19; // 1 byte(s), sbyte
+    pub(crate) const MARKING: u32 = 0x1a; // 1 byte(s), sbyte
+    pub(crate) const MOTIVATING: u32 = 0x1b; // 1 byte(s), sbyte
+    pub(crate) const OFFSIDE: u32 = 0x1c; // 1 byte(s), sbyte
+    pub(crate) const PATIENCE: u32 = 0x1d; // 1 byte(s), sbyte
+    pub(crate) const PHYSIOTHERAPY: u32 = 0x1e; // 1 byte(s), sbyte
+    pub(crate) const PRESSING: u32 = 0x1f; // 1 byte(s), sbyte
+    pub(crate) const RESOURCES: u32 = 0x20; // 1 byte(s), sbyte
+    pub(crate) const TACTICS: u32 = 0x21; // 1 byte(s), sbyte
+    pub(crate) const YOUNGSTERS: u32 = 0x22; // 1 byte(s), sbyte
+    pub(crate) const GOALKEEPER: u32 = 0x23; // 4 byte(s), int
+    pub(crate) const FORMATION: u32 = 0x43; // 1 byte(s), sbyte
 }
 
 /// `TPreferences` record. [pt] Registro `TPreferences`.
 #[allow(dead_code)]
 pub(crate) mod preferences {
-    pub(crate) const STAFF_FAVOURITE_CLUBS1: usize = 0x4; // 4 byte(s), int
-    pub(crate) const STAFF_DISLIKED_CLUBS1: usize = 0x10; // 4 byte(s), int
-    pub(crate) const STAFF_DISLIKED_CLUBS2: usize = 0x14; // 4 byte(s), int
-    pub(crate) const STAFF_DISLIKED_CLUBS3: usize = 0x18; // 4 byte(s), int
-    pub(crate) const STAFF_FAVOURITE_STAFF1: usize = 0x1c; // 4 byte(s), int
-    pub(crate) const STAFF_FAVOURITE_STAFF2: usize = 0x20; // 4 byte(s), int
-    pub(crate) const STAFF_DISLIKED_STAFF1: usize = 0x28; // 4 byte(s), int
+    pub(crate) const STAFF_FAVOURITE_CLUBS1: u32 = 0x4; // 4 byte(s), int
+    pub(crate) const STAFF_DISLIKED_CLUBS1: u32 = 0x10; // 4 byte(s), int
+    pub(crate) const STAFF_DISLIKED_CLUBS2: u32 = 0x14; // 4 byte(s), int
+    pub(crate) const STAFF_DISLIKED_CLUBS3: u32 = 0x18; // 4 byte(s), int
+    pub(crate) const STAFF_FAVOURITE_STAFF1: u32 = 0x1c; // 4 byte(s), int
+    pub(crate) const STAFF_FAVOURITE_STAFF2: u32 = 0x20; // 4 byte(s), int
+    pub(crate) const STAFF_DISLIKED_STAFF1: u32 = 0x28; // 4 byte(s), int
 }
 
 /// Fields of the scheduled match record (date, competition at +0x14, the two clubs, result), named from how the routines use them. [pt] Campos do registro da partida marcada.
 #[allow(dead_code)]
 pub(crate) mod fixture {
-    pub(crate) const SIZE: usize = 0x4f; // the fixture record size (79 bytes)
-    pub(crate) const COMP_ID: usize = 0x0; // 4 byte(s): competition id (-1 none; -2 marks a removed or simulated fixture)
-    pub(crate) const STADIUM_ID: usize = 0x4; // 4 byte(s): stadium id (-1 none), set by Stadium::set_fixture_venue
-    pub(crate) const MATCH_STATS_SLOT: usize = 0x8; // 4 byte(s): slot of the match statistics record in match_stats_matches.tmp (-1 none, set at creation)
-    pub(crate) const HOME_CLUB_ID: usize = 0xc; // 4 byte(s): home club id (-1 none)
-    pub(crate) const AWAY_CLUB_ID: usize = 0x10; // 4 byte(s): away club id (-1 none)
-    pub(crate) const COMPETITION: usize = 0x14; // 4 byte(s): competition object pointer
-    pub(crate) const STADIUM: usize = 0x18; // 4 byte(s): stadium record pointer (0 none)
-    pub(crate) const HOME_CLUB: usize = 0x1c; // 4 byte(s): home club pointer
-    pub(crate) const AWAY_CLUB: usize = 0x20; // 4 byte(s): away club pointer
-    pub(crate) const NEXT_ROUND_YEAR: usize = 0x24; // 2 byte(s): year of the next round's date (cup; 0 in the last round)
-    pub(crate) const NEXT_ROUND_DAY: usize = 0x26; // 2 byte(s): day of year of the next round's date (cup; 0 in the last round)
-    pub(crate) const YEAR: usize = 0x28; // 2 byte(s): year of the fixture date
-    pub(crate) const DAY: usize = 0x2a; // 2 byte(s): day of year of the fixture date
-    pub(crate) const SEASON_YEAR: usize = 0x2c; // 2 byte(s): season year of the competition (the cup year)
-    pub(crate) const REFEREE: usize = 0x2e; // 2 byte(s): match official index (-1 none), set by OfficialsManager::choose_match_official
-    pub(crate) const ROUND_NAME: usize = 0x30; // 2 byte(s): round name code (comp_util name table; units digit = variant: 0 single match, 3 first leg, 4 second leg, 5 replay)
-    pub(crate) const ROUND_PREFIX: usize = 0x32; // 2 byte(s): round name prefix code (0x41f..0x426 groups A to H)
-    pub(crate) const ROUND_NUMBER: usize = 0x34; // 2 byte(s): round/matchday number (cup round +9; league round)
-    pub(crate) const ROUND_DRAW_RULES: usize = 0x36; // 2 byte(s): round rule word copied from the round (cup +0xb, league +0xdb) [inference: draw type]
-    pub(crate) const TIE_RULES: usize = 0x38; // 2 byte(s): tie-break rules (cup +0xd, league +0xab): 0x20 35-yard shoot-out, 0x10 draw counts, 0x800/0x1000, 0x4000
-    pub(crate) const CATEGORY: usize = 0x3a; // 1 byte(s): match category: 1 friendly, 2 league, 4 domestic cup, 5 league play-off, 6 cup final stage, 7/8 continental, 9 national-team friendly, 10 national teams, 23 club world cups
-    pub(crate) const STAGE: usize = 0x3b; // 1 byte(s): competition stage code (0xff none)
-    pub(crate) const NEUTRAL_VENUE: usize = 0x3c; // 1 byte(s): 1 when played on neutral ground
-    pub(crate) const HOME_RESULT_MARK: usize = 0x3d; // 1 byte(s): tie result mark of the home side (1/2 win, 3 extra time or shoot-out, minus 3 forfeit) written by the cup winner logic
-    pub(crate) const AWAY_RESULT_MARK: usize = 0x3e; // 1 byte(s): tie result mark of the away side (same coding as HOME_RESULT_MARK)
-    pub(crate) const TIME_SLICE: usize = 0x3f; // 1 byte(s): time slice of the day (1 weekend, 2 midweek); indexes the fixture manager day lists
-    pub(crate) const HOME_SIDE_MARK: usize = 0x40; // 1 byte(s): per-side byte of the home club (league 0, cup 1; find_fixtures side filter); 0 sets the match manager's +0x19 [inference]
-    pub(crate) const AWAY_SIDE_MARK: usize = 0x41; // 1 byte(s): per-side byte of the away club (same use as HOME_SIDE_MARK) [inference]
-    pub(crate) const STAGE_INDEX: usize = 0x42; // 1 byte(s): stage index/type of the competition the fixture belongs to (cup STAGE_INDEX; find_fixtures type filter)
-    pub(crate) const HOME_GOALS: usize = 0x43; // 1 byte(s): home goals at full time (0xff = not played)
-    pub(crate) const AWAY_GOALS: usize = 0x44; // 1 byte(s): away goals at full time
-    pub(crate) const HOME_GOALS_HALF_TIME: usize = 0x45; // 1 byte(s): home goals at half time (-1 none)
-    pub(crate) const AWAY_GOALS_HALF_TIME: usize = 0x46; // 1 byte(s): away goals at half time
-    pub(crate) const HOME_GOALS_EXTRA_TIME: usize = 0x47; // 1 byte(s): home goals after extra time (-1 none)
-    pub(crate) const AWAY_GOALS_EXTRA_TIME: usize = 0x48; // 1 byte(s): away goals after extra time
-    pub(crate) const HOME_PENALTIES: usize = 0x49; // 1 byte(s): home shoot-out goals (0xff none)
-    pub(crate) const AWAY_PENALTIES: usize = 0x4a; // 1 byte(s): away shoot-out goals
-    pub(crate) const HOME_AGGREGATE: usize = 0x4b; // 1 byte(s): two-legged tie: home side's first-leg/aggregate goals (0xff none) [inference]
-    pub(crate) const AWAY_AGGREGATE: usize = 0x4c; // 1 byte(s): two-legged tie: away side's first-leg/aggregate goals (0xff none) [inference]
-    pub(crate) const SQUAD_RULES: usize = 0x4d; // 2 byte(s): low nibble named reserves (squad = 11 + n), next nibble substitutions allowed; 0x400 single leg, 0x800 moved to the home club's preferred day, 0x100/0x200 national-team friendly side
-    pub(crate) const FLAGS: usize = 0x4e; // 1 byte(s): flags byte: bits 0-1 national-team call-up flags, bit 2 cup leg flag, bit 3 last league round [inference]
+    pub(crate) const SIZE: u32 = 0x4f; // the fixture record size (79 bytes)
+    pub(crate) const COMP_ID: u32 = 0x0; // 4 byte(s): competition id (-1 none; -2 marks a removed or simulated fixture)
+    pub(crate) const STADIUM_ID: u32 = 0x4; // 4 byte(s): stadium id (-1 none), set by Stadium::set_fixture_venue
+    pub(crate) const MATCH_STATS_SLOT: u32 = 0x8; // 4 byte(s): slot of the match statistics record in match_stats_matches.tmp (-1 none, set at creation)
+    pub(crate) const HOME_CLUB_ID: u32 = 0xc; // 4 byte(s): home club id (-1 none)
+    pub(crate) const AWAY_CLUB_ID: u32 = 0x10; // 4 byte(s): away club id (-1 none)
+    pub(crate) const COMPETITION: u32 = 0x14; // 4 byte(s): competition object pointer
+    pub(crate) const STADIUM: u32 = 0x18; // 4 byte(s): stadium record pointer (0 none)
+    pub(crate) const HOME_CLUB: u32 = 0x1c; // 4 byte(s): home club pointer
+    pub(crate) const AWAY_CLUB: u32 = 0x20; // 4 byte(s): away club pointer
+    pub(crate) const NEXT_ROUND_YEAR: u32 = 0x24; // 2 byte(s): year of the next round's date (cup; 0 in the last round)
+    pub(crate) const NEXT_ROUND_DAY: u32 = 0x26; // 2 byte(s): day of year of the next round's date (cup; 0 in the last round)
+    pub(crate) const YEAR: u32 = 0x28; // 2 byte(s): year of the fixture date
+    pub(crate) const DAY: u32 = 0x2a; // 2 byte(s): day of year of the fixture date
+    pub(crate) const SEASON_YEAR: u32 = 0x2c; // 2 byte(s): season year of the competition (the cup year)
+    pub(crate) const REFEREE: u32 = 0x2e; // 2 byte(s): match official index (-1 none), set by OfficialsManager::choose_match_official
+    pub(crate) const ROUND_NAME: u32 = 0x30; // 2 byte(s): round name code (comp_util name table; units digit = variant: 0 single match, 3 first leg, 4 second leg, 5 replay)
+    pub(crate) const ROUND_PREFIX: u32 = 0x32; // 2 byte(s): round name prefix code (0x41f..0x426 groups A to H)
+    pub(crate) const ROUND_NUMBER: u32 = 0x34; // 2 byte(s): round/matchday number (cup round +9; league round)
+    pub(crate) const ROUND_DRAW_RULES: u32 = 0x36; // 2 byte(s): round rule word copied from the round (cup +0xb, league +0xdb) [inference: draw type]
+    pub(crate) const TIE_RULES: u32 = 0x38; // 2 byte(s): tie-break rules (cup +0xd, league +0xab): 0x20 35-yard shoot-out, 0x10 draw counts, 0x800/0x1000, 0x4000
+    pub(crate) const CATEGORY: u32 = 0x3a; // 1 byte(s): match category: 1 friendly, 2 league, 4 domestic cup, 5 league play-off, 6 cup final stage, 7/8 continental, 9 national-team friendly, 10 national teams, 23 club world cups
+    pub(crate) const STAGE: u32 = 0x3b; // 1 byte(s): competition stage code (0xff none)
+    pub(crate) const NEUTRAL_VENUE: u32 = 0x3c; // 1 byte(s): 1 when played on neutral ground
+    pub(crate) const HOME_RESULT_MARK: u32 = 0x3d; // 1 byte(s): tie result mark of the home side (1/2 win, 3 extra time or shoot-out, minus 3 forfeit) written by the cup winner logic
+    pub(crate) const AWAY_RESULT_MARK: u32 = 0x3e; // 1 byte(s): tie result mark of the away side (same coding as HOME_RESULT_MARK)
+    pub(crate) const TIME_SLICE: u32 = 0x3f; // 1 byte(s): time slice of the day (1 weekend, 2 midweek); indexes the fixture manager day lists
+    pub(crate) const HOME_SIDE_MARK: u32 = 0x40; // 1 byte(s): per-side byte of the home club (league 0, cup 1; find_fixtures side filter); 0 sets the match manager's +0x19 [inference]
+    pub(crate) const AWAY_SIDE_MARK: u32 = 0x41; // 1 byte(s): per-side byte of the away club (same use as HOME_SIDE_MARK) [inference]
+    pub(crate) const STAGE_INDEX: u32 = 0x42; // 1 byte(s): stage index/type of the competition the fixture belongs to (cup STAGE_INDEX; find_fixtures type filter)
+    pub(crate) const HOME_GOALS: u32 = 0x43; // 1 byte(s): home goals at full time (0xff = not played)
+    pub(crate) const AWAY_GOALS: u32 = 0x44; // 1 byte(s): away goals at full time
+    pub(crate) const HOME_GOALS_HALF_TIME: u32 = 0x45; // 1 byte(s): home goals at half time (-1 none)
+    pub(crate) const AWAY_GOALS_HALF_TIME: u32 = 0x46; // 1 byte(s): away goals at half time
+    pub(crate) const HOME_GOALS_EXTRA_TIME: u32 = 0x47; // 1 byte(s): home goals after extra time (-1 none)
+    pub(crate) const AWAY_GOALS_EXTRA_TIME: u32 = 0x48; // 1 byte(s): away goals after extra time
+    pub(crate) const HOME_PENALTIES: u32 = 0x49; // 1 byte(s): home shoot-out goals (0xff none)
+    pub(crate) const AWAY_PENALTIES: u32 = 0x4a; // 1 byte(s): away shoot-out goals
+    pub(crate) const HOME_AGGREGATE: u32 = 0x4b; // 1 byte(s): two-legged tie: home side's first-leg/aggregate goals (0xff none) [inference]
+    pub(crate) const AWAY_AGGREGATE: u32 = 0x4c; // 1 byte(s): two-legged tie: away side's first-leg/aggregate goals (0xff none) [inference]
+    pub(crate) const SQUAD_RULES: u32 = 0x4d; // 2 byte(s): low nibble named reserves (squad = 11 + n), next nibble substitutions allowed; 0x400 single leg, 0x800 moved to the home club's preferred day, 0x100/0x200 national-team friendly side
+    pub(crate) const FLAGS: u32 = 0x4e; // 1 byte(s): flags byte: bits 0-1 national-team call-up flags, bit 2 cup leg flag, bit 3 last league round [inference]
 }
 
 /// Fields of the match-day manager object (one per side in match_man), named from how the routines use them. [pt] Campos do objeto de técnico do dia de jogo.
 #[allow(dead_code)]
 pub(crate) mod match_manager {
-    pub(crate) const MANAGER_CURRENT_REPUTATION: usize = 0x0; // 2 byte(s): copy of the manager sheet's current reputation
-    pub(crate) const MANAGER_HOME_REPUTATION: usize = 0x2; // 2 byte(s): copy of the manager sheet's home reputation
-    pub(crate) const MANAGER_WORLD_REPUTATION: usize = 0x4; // 2 byte(s): copy of the manager sheet's world reputation
-    pub(crate) const KEY_PLAYER_1: usize = 0x6; // 4 byte(s): first of the three highest-reputation selected players (person pointer) [inference: key players]
-    pub(crate) const KEY_PLAYER_2: usize = 0xa; // 4 byte(s): second key player (person pointer) [inference]
-    pub(crate) const KEY_PLAYER_3: usize = 0xe; // 4 byte(s): third key player (person pointer) [inference]
-    pub(crate) const ENGINE: usize = 0x12; // 4 byte(s): match engine pointer
-    pub(crate) const SELECTION_FLAG: usize = 0x16; // 1 byte(s): byte flag that sets mask bit 0x800000 in automatic selection and changes the substitution mode [inference]
-    pub(crate) const SUBSTITUTIONS_LEFT: usize = 0x17; // 1 byte(s): substitutions still available (min of allowed subs and spare players; decremented per change)
-    pub(crate) const SIDE: usize = 0x18; // 1 byte(s): side in the match (0 home block, 1 away block)
-    pub(crate) const TACTIC_SLOT: usize = 0x19; // 1 byte(s): 1 when the fixture side mark is 0, else 0; tactic slot passed to the human manager and the tactics table; headers call it 'human' [inference]
-    pub(crate) const SELECTION_MODE: usize = 0x1a; // 1 byte(s): selection mode: 0/1/2 rotation weight of today's match, 3 no rotation [inference]
-    pub(crate) const MANAGER: usize = 0x1b; // 4 byte(s): manager (staff person pointer)
-    pub(crate) const MANAGER_SHEET: usize = 0x1f; // 4 byte(s): manager's non-player sheet (staff +0x69)
-    pub(crate) const PLAYERS: usize = 0x23; // 4 byte(s): first of the side's 20 match players (0x1be bytes each)
-    pub(crate) const SQUAD_ROWS: usize = 0x27; // 4 byte(s): club squad rows (50 person pointers)
-    pub(crate) const TACTICS: usize = 0x2b; // 4 byte(s): the side's tactics object in the engine (engine +0x91e2 + 0x18e3 x side)
-    pub(crate) const CLUB: usize = 0x2f; // 4 byte(s): own club pointer
-    pub(crate) const OPPONENT: usize = 0x33; // 4 byte(s): opposing club pointer
-    pub(crate) const FIXTURE: usize = 0x37; // 4 byte(s): fixture (match record) pointer
-    pub(crate) const BEST_PLAYER: usize = 0x3b; // 4 byte(s): best-rated selected player (best_in_list) [inference: captain candidate]
-    pub(crate) const TACTICS_ROW: usize = 0x3f; // ? byte(s): the club's tactics row read from the tactics table and stored back by store_tactic
+    pub(crate) const MANAGER_CURRENT_REPUTATION: u32 = 0x0; // 2 byte(s): copy of the manager sheet's current reputation
+    pub(crate) const MANAGER_HOME_REPUTATION: u32 = 0x2; // 2 byte(s): copy of the manager sheet's home reputation
+    pub(crate) const MANAGER_WORLD_REPUTATION: u32 = 0x4; // 2 byte(s): copy of the manager sheet's world reputation
+    pub(crate) const KEY_PLAYER_1: u32 = 0x6; // 4 byte(s): first of the three highest-reputation selected players (person pointer) [inference: key players]
+    pub(crate) const KEY_PLAYER_2: u32 = 0xa; // 4 byte(s): second key player (person pointer) [inference]
+    pub(crate) const KEY_PLAYER_3: u32 = 0xe; // 4 byte(s): third key player (person pointer) [inference]
+    pub(crate) const ENGINE: u32 = 0x12; // 4 byte(s): match engine pointer
+    pub(crate) const SELECTION_FLAG: u32 = 0x16; // 1 byte(s): byte flag that sets mask bit 0x800000 in automatic selection and changes the substitution mode [inference]
+    pub(crate) const SUBSTITUTIONS_LEFT: u32 = 0x17; // 1 byte(s): substitutions still available (min of allowed subs and spare players; decremented per change)
+    pub(crate) const SIDE: u32 = 0x18; // 1 byte(s): side in the match (0 home block, 1 away block)
+    pub(crate) const TACTIC_SLOT: u32 = 0x19; // 1 byte(s): 1 when the fixture side mark is 0, else 0; tactic slot passed to the human manager and the tactics table; headers call it 'human' [inference]
+    pub(crate) const SELECTION_MODE: u32 = 0x1a; // 1 byte(s): selection mode: 0/1/2 rotation weight of today's match, 3 no rotation [inference]
+    pub(crate) const MANAGER: u32 = 0x1b; // 4 byte(s): manager (staff person pointer)
+    pub(crate) const MANAGER_SHEET: u32 = 0x1f; // 4 byte(s): manager's non-player sheet (staff +0x69)
+    pub(crate) const PLAYERS: u32 = 0x23; // 4 byte(s): first of the side's 20 match players (0x1be bytes each)
+    pub(crate) const SQUAD_ROWS: u32 = 0x27; // 4 byte(s): club squad rows (50 person pointers)
+    pub(crate) const TACTICS: u32 = 0x2b; // 4 byte(s): the side's tactics object in the engine (engine +0x91e2 + 0x18e3 x side)
+    pub(crate) const CLUB: u32 = 0x2f; // 4 byte(s): own club pointer
+    pub(crate) const OPPONENT: u32 = 0x33; // 4 byte(s): opposing club pointer
+    pub(crate) const FIXTURE: u32 = 0x37; // 4 byte(s): fixture (match record) pointer
+    pub(crate) const BEST_PLAYER: u32 = 0x3b; // 4 byte(s): best-rated selected player (best_in_list) [inference: captain candidate]
+    pub(crate) const TACTICS_ROW: u32 = 0x3f; // ? byte(s): the club's tactics row read from the tactics table and stored back by store_tactic
 }
 
 /// Fields of the club Finance object, named from how the routines use them. [pt] Campos do objeto Finance do clube.
 #[allow(dead_code)]
 pub(crate) mod finance {
-    pub(crate) const BALANCE: usize = 0x0; // 8 byte(s): bank balance (i64)
-    pub(crate) const CLUB_ID: usize = 0x8; // 4 byte(s): club id (index into the club table)
-    pub(crate) const WAGE_BILL: usize = 0xc; // 4 byte(s): weekly wage bill (squad and staff)
-    pub(crate) const HIGHEST_WAGE: usize = 0x10; // 4 byte(s): highest wage in the wage bill
-    pub(crate) const WAGE_CEILING: usize = 0x14; // 4 byte(s): wage ceiling (Finance::get_max_wage, adjust_max_wage)
-    pub(crate) const SEASON_TICKETS_SOLD: usize = 0x18; // 4 byte(s): season tickets sold
-    pub(crate) const INSTALMENT_BALANCE: usize = 0x1c; // 4 byte(s): Running share of transfer instalments still owed (buyer negative, seller positive); cleared when the club has none left [inference]
-    pub(crate) const LAST_MONTH_TOTALS: usize = 0x20; // 80 byte(s): previous month totals (copy of the 0x50-byte month block at month end)
-    pub(crate) const MONTH_PLAYERS_BOUGHT: usize = 0x70; // 8 byte(s): month: transfer fees paid (i64)
-    pub(crate) const MONTH_PLAYERS_SOLD: usize = 0x78; // 8 byte(s): month: transfer fees received (i64)
-    pub(crate) const MONTH_OTHER_COSTS: usize = 0x80; // 4 byte(s): month: other costs
-    pub(crate) const MONTH_INTEREST_PAID: usize = 0x84; // 4 byte(s): month: bank interest paid
-    pub(crate) const MONTH_FINES: usize = 0x88; // 4 byte(s): month: league fines
-    pub(crate) const MONTH_GROUND_COSTS: usize = 0x8c; // 4 byte(s): month: ground works and stadium maintenance
-    pub(crate) const MONTH_WAGES: usize = 0x90; // 4 byte(s): month: wages paid
-    pub(crate) const MONTH_DIVIDENDS: usize = 0x94; // 4 byte(s): month: dividends
-    pub(crate) const MONTH_BONUSES: usize = 0x98; // 4 byte(s): month: bonuses paid
-    pub(crate) const MONTH_SIGN_ON_FEES: usize = 0x9c; // 4 byte(s): month: signing-on fees
-    pub(crate) const MONTH_GATE_RECEIPTS: usize = 0xa0; // 4 byte(s): month: net gate receipts
-    pub(crate) const MONTH_SPONSORSHIP: usize = 0xa4; // 4 byte(s): month: sponsorship income
-    pub(crate) const MONTH_PRIZE_MONEY: usize = 0xa8; // 4 byte(s): month: prize money
-    pub(crate) const MONTH_SEASON_TICKETS: usize = 0xac; // 4 byte(s): month: season ticket income
-    pub(crate) const MONTH_INTEREST_RECEIVED: usize = 0xb0; // 4 byte(s): month: bank interest received
-    pub(crate) const MONTH_OTHER_INCOME: usize = 0xb4; // 4 byte(s): month: other income (cash injections, takeovers, boosts)
-    pub(crate) const MONTH_TV_REVENUE: usize = 0xb8; // 4 byte(s): month: TV revenue
-    pub(crate) const MONTH_MERCHANDISING: usize = 0xbc; // 4 byte(s): month: merchandising income
-    pub(crate) const LAST_SEASON_TOTALS: usize = 0xc0; // 80 byte(s): previous season's totals (copy of the 0x50-byte season block at season end)
-    pub(crate) const SEASON_PLAYERS_BOUGHT: usize = 0x110; // 8 byte(s): season: transfer fees paid (i64)
-    pub(crate) const SEASON_PLAYERS_SOLD: usize = 0x118; // 8 byte(s): season: transfer fees received (i64)
-    pub(crate) const SEASON_OTHER_COSTS: usize = 0x120; // 4 byte(s): season: other costs
-    pub(crate) const SEASON_INTEREST_PAID: usize = 0x124; // 4 byte(s): season: bank interest paid
-    pub(crate) const SEASON_FINES: usize = 0x128; // 4 byte(s): season: league fines
-    pub(crate) const SEASON_GROUND_COSTS: usize = 0x12c; // 4 byte(s): season: ground works and stadium maintenance
-    pub(crate) const SEASON_WAGES: usize = 0x130; // 4 byte(s): season: wages paid
-    pub(crate) const SEASON_DIVIDENDS: usize = 0x134; // 4 byte(s): season: dividends
-    pub(crate) const SEASON_BONUSES: usize = 0x138; // 4 byte(s): season: bonuses paid
-    pub(crate) const SEASON_SIGN_ON_FEES: usize = 0x13c; // 4 byte(s): season: signing-on fees
-    pub(crate) const SEASON_GATE_RECEIPTS: usize = 0x140; // 4 byte(s): season: net gate receipts
-    pub(crate) const SEASON_SPONSORSHIP: usize = 0x144; // 4 byte(s): season: sponsorship income
-    pub(crate) const SEASON_PRIZE_MONEY: usize = 0x148; // 4 byte(s): season: prize money
-    pub(crate) const SEASON_SEASON_TICKETS: usize = 0x14c; // 4 byte(s): season: season ticket income
-    pub(crate) const SEASON_INTEREST_RECEIVED: usize = 0x150; // 4 byte(s): season: bank interest received
-    pub(crate) const SEASON_OTHER_INCOME: usize = 0x154; // 4 byte(s): season: other income (cash injections, takeovers, boosts)
-    pub(crate) const SEASON_TV_REVENUE: usize = 0x158; // 4 byte(s): season: TV revenue
-    pub(crate) const SEASON_MERCHANDISING: usize = 0x15c; // 4 byte(s): season: merchandising income
-    pub(crate) const SEASON_TICKET_RATIO: usize = 0x160; // 4 byte(s): season tickets sold / places (f32, up to 0.875); also the gate-receipt discount
-    pub(crate) const SEASON_TICKET_STEP: usize = 0x164; // 1 byte(s): season ticket sales step (up to 8)
-    pub(crate) const CRISIS_STATE: usize = 0x165; // 1 byte(s): financial state: 0 normal, 1 crisis, 2 [inference: administration]
-    pub(crate) const SQUEEZE_COUNTER: usize = 0x166; // 1 byte(s): board squeeze counter (reset to 5/0/10 by wealth band; above 10 charges the club)
+    pub(crate) const BALANCE: u32 = 0x0; // 8 byte(s): bank balance (i64)
+    pub(crate) const CLUB_ID: u32 = 0x8; // 4 byte(s): club id (index into the club table)
+    pub(crate) const WAGE_BILL: u32 = 0xc; // 4 byte(s): weekly wage bill (squad and staff)
+    pub(crate) const HIGHEST_WAGE: u32 = 0x10; // 4 byte(s): highest wage in the wage bill
+    pub(crate) const WAGE_CEILING: u32 = 0x14; // 4 byte(s): wage ceiling (Finance::get_max_wage, adjust_max_wage)
+    pub(crate) const SEASON_TICKETS_SOLD: u32 = 0x18; // 4 byte(s): season tickets sold
+    pub(crate) const INSTALMENT_BALANCE: u32 = 0x1c; // 4 byte(s): Running share of transfer instalments still owed (buyer negative, seller positive); cleared when the club has none left [inference]
+    pub(crate) const LAST_MONTH_TOTALS: u32 = 0x20; // 80 byte(s): previous month totals (copy of the 0x50-byte month block at month end)
+    pub(crate) const MONTH_PLAYERS_BOUGHT: u32 = 0x70; // 8 byte(s): month: transfer fees paid (i64)
+    pub(crate) const MONTH_PLAYERS_SOLD: u32 = 0x78; // 8 byte(s): month: transfer fees received (i64)
+    pub(crate) const MONTH_OTHER_COSTS: u32 = 0x80; // 4 byte(s): month: other costs
+    pub(crate) const MONTH_INTEREST_PAID: u32 = 0x84; // 4 byte(s): month: bank interest paid
+    pub(crate) const MONTH_FINES: u32 = 0x88; // 4 byte(s): month: league fines
+    pub(crate) const MONTH_GROUND_COSTS: u32 = 0x8c; // 4 byte(s): month: ground works and stadium maintenance
+    pub(crate) const MONTH_WAGES: u32 = 0x90; // 4 byte(s): month: wages paid
+    pub(crate) const MONTH_DIVIDENDS: u32 = 0x94; // 4 byte(s): month: dividends
+    pub(crate) const MONTH_BONUSES: u32 = 0x98; // 4 byte(s): month: bonuses paid
+    pub(crate) const MONTH_SIGN_ON_FEES: u32 = 0x9c; // 4 byte(s): month: signing-on fees
+    pub(crate) const MONTH_GATE_RECEIPTS: u32 = 0xa0; // 4 byte(s): month: net gate receipts
+    pub(crate) const MONTH_SPONSORSHIP: u32 = 0xa4; // 4 byte(s): month: sponsorship income
+    pub(crate) const MONTH_PRIZE_MONEY: u32 = 0xa8; // 4 byte(s): month: prize money
+    pub(crate) const MONTH_SEASON_TICKETS: u32 = 0xac; // 4 byte(s): month: season ticket income
+    pub(crate) const MONTH_INTEREST_RECEIVED: u32 = 0xb0; // 4 byte(s): month: bank interest received
+    pub(crate) const MONTH_OTHER_INCOME: u32 = 0xb4; // 4 byte(s): month: other income (cash injections, takeovers, boosts)
+    pub(crate) const MONTH_TV_REVENUE: u32 = 0xb8; // 4 byte(s): month: TV revenue
+    pub(crate) const MONTH_MERCHANDISING: u32 = 0xbc; // 4 byte(s): month: merchandising income
+    pub(crate) const LAST_SEASON_TOTALS: u32 = 0xc0; // 80 byte(s): previous season's totals (copy of the 0x50-byte season block at season end)
+    pub(crate) const SEASON_PLAYERS_BOUGHT: u32 = 0x110; // 8 byte(s): season: transfer fees paid (i64)
+    pub(crate) const SEASON_PLAYERS_SOLD: u32 = 0x118; // 8 byte(s): season: transfer fees received (i64)
+    pub(crate) const SEASON_OTHER_COSTS: u32 = 0x120; // 4 byte(s): season: other costs
+    pub(crate) const SEASON_INTEREST_PAID: u32 = 0x124; // 4 byte(s): season: bank interest paid
+    pub(crate) const SEASON_FINES: u32 = 0x128; // 4 byte(s): season: league fines
+    pub(crate) const SEASON_GROUND_COSTS: u32 = 0x12c; // 4 byte(s): season: ground works and stadium maintenance
+    pub(crate) const SEASON_WAGES: u32 = 0x130; // 4 byte(s): season: wages paid
+    pub(crate) const SEASON_DIVIDENDS: u32 = 0x134; // 4 byte(s): season: dividends
+    pub(crate) const SEASON_BONUSES: u32 = 0x138; // 4 byte(s): season: bonuses paid
+    pub(crate) const SEASON_SIGN_ON_FEES: u32 = 0x13c; // 4 byte(s): season: signing-on fees
+    pub(crate) const SEASON_GATE_RECEIPTS: u32 = 0x140; // 4 byte(s): season: net gate receipts
+    pub(crate) const SEASON_SPONSORSHIP: u32 = 0x144; // 4 byte(s): season: sponsorship income
+    pub(crate) const SEASON_PRIZE_MONEY: u32 = 0x148; // 4 byte(s): season: prize money
+    pub(crate) const SEASON_SEASON_TICKETS: u32 = 0x14c; // 4 byte(s): season: season ticket income
+    pub(crate) const SEASON_INTEREST_RECEIVED: u32 = 0x150; // 4 byte(s): season: bank interest received
+    pub(crate) const SEASON_OTHER_INCOME: u32 = 0x154; // 4 byte(s): season: other income (cash injections, takeovers, boosts)
+    pub(crate) const SEASON_TV_REVENUE: u32 = 0x158; // 4 byte(s): season: TV revenue
+    pub(crate) const SEASON_MERCHANDISING: u32 = 0x15c; // 4 byte(s): season: merchandising income
+    pub(crate) const SEASON_TICKET_RATIO: u32 = 0x160; // 4 byte(s): season tickets sold / places (f32, up to 0.875); also the gate-receipt discount
+    pub(crate) const SEASON_TICKET_STEP: u32 = 0x164; // 1 byte(s): season ticket sales step (up to 8)
+    pub(crate) const CRISIS_STATE: u32 = 0x165; // 1 byte(s): financial state: 0 normal, 1 crisis, 2 [inference: administration]
+    pub(crate) const SQUEEZE_COUNTER: u32 = 0x166; // 1 byte(s): board squeeze counter (reset to 5/0/10 by wealth band; above 10 charges the club)
 }
 
 /// Fields of the Stadium object (`this` in comp/stadium.rs), named from how the routines use them. [pt] Campos do objeto Stadium.
 #[allow(dead_code)]
 pub(crate) mod stadium_obj {
-    pub(crate) const BOOKINGS: usize = 0x0; // 4 byte(s): stadium bookings array (12-byte entries: stadium id and date), sorted by date
-    pub(crate) const BOOKING_COUNT: usize = 0x4; // 4 byte(s): number of bookings
-    pub(crate) const BOOKING_CAPACITY: usize = 0x8; // 4 byte(s): allocated booking entries (grows by 30)
-    pub(crate) const VENUES: usize = 0xc; // 4 byte(s): neutral venue list (16-byte entries: nation id, continent id, national-stadium flag, stadium)
-    pub(crate) const VENUE_COUNT: usize = 0x10; // 4 byte(s): number of venues
-    pub(crate) const VENUE_CAPACITY: usize = 0x14; // 4 byte(s): allocated venue entries (grows by 30)
-    pub(crate) const VENUE_SORT: usize = 0x18; // 1 byte(s): current venue list order (1 by nation, 2 by continent, 3 by capacity)
+    pub(crate) const BOOKINGS: u32 = 0x0; // 4 byte(s): stadium bookings array (12-byte entries: stadium id and date), sorted by date
+    pub(crate) const BOOKING_COUNT: u32 = 0x4; // 4 byte(s): number of bookings
+    pub(crate) const BOOKING_CAPACITY: u32 = 0x8; // 4 byte(s): allocated booking entries (grows by 30)
+    pub(crate) const VENUES: u32 = 0xc; // 4 byte(s): neutral venue list (16-byte entries: nation id, continent id, national-stadium flag, stadium)
+    pub(crate) const VENUE_COUNT: u32 = 0x10; // 4 byte(s): number of venues
+    pub(crate) const VENUE_CAPACITY: u32 = 0x14; // 4 byte(s): allocated venue entries (grows by 30)
+    pub(crate) const VENUE_SORT: u32 = 0x18; // 1 byte(s): current venue list order (1 by nation, 2 by continent, 3 by capacity)
 }
 
 /// Fields of the FIXTURE_MANAGER object (`this` in comp/fix_man.rs), named from how the routines use them. [pt] Campos do objeto FIXTURE_MANAGER.
 #[allow(dead_code)]
 pub(crate) mod fixture_manager {
-    pub(crate) const DAY_LISTS: usize = 0x0; // 4392 byte(s): 366 days x 3 time slices of pointers to per-key-nation fixture list arrays
-    pub(crate) const MOVED_NEWS_QUEUE: usize = 0x1128; // 4 byte(s): list of queued fixture-moved news (created on first use)
-    pub(crate) const OTHER_YEAR: usize = 0x112c; // 4 byte(s): fixture manager block of another year (chained, 0x1184 bytes each)
-    pub(crate) const YEAR: usize = 0x1130; // 2 byte(s): calendar year of this block
-    pub(crate) const LEAP_YEAR: usize = 0x1132; // 1 byte(s): 1 when the year is a leap year
-    pub(crate) const FILE_NAME: usize = 0x1133; // 80 byte(s): name of the year's fixtures file (fixtures_<year>.tmp)
-    pub(crate) const IS_PRIMARY: usize = 0x1183; // 1 byte(s): nonzero in the main block (owns and destroys the other-year block)
+    pub(crate) const DAY_LISTS: u32 = 0x0; // 4392 byte(s): 366 days x 3 time slices of pointers to per-key-nation fixture list arrays
+    pub(crate) const MOVED_NEWS_QUEUE: u32 = 0x1128; // 4 byte(s): list of queued fixture-moved news (created on first use)
+    pub(crate) const OTHER_YEAR: u32 = 0x112c; // 4 byte(s): fixture manager block of another year (chained, 0x1184 bytes each)
+    pub(crate) const YEAR: u32 = 0x1130; // 2 byte(s): calendar year of this block
+    pub(crate) const LEAP_YEAR: u32 = 0x1132; // 1 byte(s): 1 when the year is a leap year
+    pub(crate) const FILE_NAME: u32 = 0x1133; // 80 byte(s): name of the year's fixtures file (fixtures_<year>.tmp)
+    pub(crate) const IS_PRIMARY: u32 = 0x1183; // 1 byte(s): nonzero in the main block (owns and destroys the other-year block)
 }
 
 /// Fields of the `age_record` object, named from how the routines use them. [pt] Campos do objeto `age_record`.
 #[allow(dead_code)]
 pub(crate) mod age_record {
-    pub(crate) const HOLDER_DATE: usize = 0x18; // 8 byte(s): Date of the record holder (holder at +8); +0 the age as a date
-    pub(crate) const MATCH_DATE: usize = 0x20; // 8 byte(s): Date of the match
+    pub(crate) const HOLDER_DATE: u32 = 0x18; // 8 byte(s): Date of the record holder (holder at +8); +0 the age as a date
+    pub(crate) const MATCH_DATE: u32 = 0x20; // 8 byte(s): Date of the match
 }
 
 /// Fields of the `appearance_clause` object, named from how the routines use them. [pt] Campos do objeto `appearance_clause`.
 #[allow(dead_code)]
 pub(crate) mod appearance_clause {
-    pub(crate) const AMOUNT: usize = 0x4; // 4 byte(s): Amount paid when the games are reached
-    pub(crate) const GAMES: usize = 0x8; // 1 byte(s): Games (or caps) needed
-    pub(crate) const CLUB_ID: usize = 0x9; // 4 byte(s): Selling club that receives the money
+    pub(crate) const AMOUNT: u32 = 0x4; // 4 byte(s): Amount paid when the games are reached
+    pub(crate) const GAMES: u32 = 0x8; // 1 byte(s): Games (or caps) needed
+    pub(crate) const CLUB_ID: u32 = 0x9; // 4 byte(s): Selling club that receives the money
 }
 
 /// Fields of the `ban_appeal` object, named from how the routines use them. [pt] Campos do objeto `ban_appeal`.
 #[allow(dead_code)]
 pub(crate) mod ban_appeal {
-    pub(crate) const RESULT: usize = 0x4; // 1 byte(s): appeal result (0 none yet)
-    pub(crate) const DATE: usize = 0x5; // 8 byte(s): date the appeal is heard (TCMDate)
-    pub(crate) const RULES: usize = 0xd; // 4 byte(s): up to 4 discipline rule indexes (signed bytes, negative unused)
-    pub(crate) const REVOKE_BY_LENGTH: usize = 0x11; // 1 byte(s): nonzero: an upheld appeal takes the appealed ban length (BAN_MATCHES/BAN_DAYS) off the ban instead of releasing it whole
-    pub(crate) const BAN_MATCHES: usize = 0x12; // 1 byte(s): matches of the appealed ban (from the ban news)
-    pub(crate) const BAN_DAYS: usize = 0x13; // 2 byte(s): days of the appealed ban (from the ban news)
-    pub(crate) const MATCHES_CUT: usize = 0x15; // 1 byte(s): matches taken off by the appeal (0xff none; 1 or 1..2)
-    pub(crate) const DAYS_CUT: usize = 0x16; // 2 byte(s): days taken off by the appeal (10/20/30/40; -1 none)
-    pub(crate) const BAN_REASON: usize = 0x18; // 1 byte(s): reason (kind) of the appealed ban: 0 points, 1 yellows, 2 sent off, 3 misconduct, 4 successive yellows; a misconduct appeal always fails [verified: submit_ban_appeal 0x6ab800 stores arg 10 at item+0x18 (0x6abab6/0x6abacd, item at esp+0x24, size 0x19) and with arg 10 == 3 clears the result and cuts (0x6abad7]
+    pub(crate) const RESULT: u32 = 0x4; // 1 byte(s): appeal result (0 none yet)
+    pub(crate) const DATE: u32 = 0x5; // 8 byte(s): date the appeal is heard (TCMDate)
+    pub(crate) const RULES: u32 = 0xd; // 4 byte(s): up to 4 discipline rule indexes (signed bytes, negative unused)
+    pub(crate) const REVOKE_BY_LENGTH: u32 = 0x11; // 1 byte(s): nonzero: an upheld appeal takes the appealed ban length (BAN_MATCHES/BAN_DAYS) off the ban instead of releasing it whole
+    pub(crate) const BAN_MATCHES: u32 = 0x12; // 1 byte(s): matches of the appealed ban (from the ban news)
+    pub(crate) const BAN_DAYS: u32 = 0x13; // 2 byte(s): days of the appealed ban (from the ban news)
+    pub(crate) const MATCHES_CUT: u32 = 0x15; // 1 byte(s): matches taken off by the appeal (0xff none; 1 or 1..2)
+    pub(crate) const DAYS_CUT: u32 = 0x16; // 2 byte(s): days taken off by the appeal (10/20/30/40; -1 none)
+    pub(crate) const BAN_REASON: u32 = 0x18; // 1 byte(s): reason (kind) of the appealed ban: 0 points, 1 yellows, 2 sent off, 3 misconduct, 4 successive yellows; a misconduct appeal always fails [verified: submit_ban_appeal 0x6ab800 stores arg 10 at item+0x18 (0x6abab6/0x6abacd, item at esp+0x24, size 0x19) and with arg 10 == 3 clears the result and cuts (0x6abad7]
 }
 
 /// Fields of the `ban_record` object, named from how the routines use them. [pt] Campos do objeto `ban_record`.
 #[allow(dead_code)]
 pub(crate) mod ban_record {
-    pub(crate) const MATCHES: usize = 0x0; // 1 byte(s): Matches of the ban; 0xff = a ban by days
-    pub(crate) const MATCHES_SERVED: usize = 0x1; // 1 byte(s): Matches served so far (signed); the ban ends when it reaches MATCHES
-    pub(crate) const DAYS: usize = 0x2; // 2 byte(s): Days of a ban by days (-1 = free slot together with MATCHES 0xff)
-    pub(crate) const START_DATE: usize = 0x4; // 8 byte(s): Date the ban starts (day i16 +4, year i16 +6)
-    pub(crate) const RULES: usize = 0xc; // 4 byte(s): The four rules (ruling body indexes, 0xff none) the ban applies under
-    pub(crate) const NATION_RULE: usize = 0xf; // 1 byte(s): Fourth rule: when set, the person is also listed in the discipline nation index
-    pub(crate) const REASON: usize = 0x10; // 1 byte(s): ban reason (0 points, 1 yellows, 2 red card(s), 3 misconduct, ...) [verified: docs/MAPA_DISCIPLINA BanRecord +0x10 reason, observed at 0x55d0a0; the node starts with a whole BanRecord]
-    pub(crate) const REASON_AMOUNT: usize = 0x11; // 2 byte(s): amount for the ban reason (points, cards) [verified: BanRecord::operator= copies the word +0x11; docs/MAPA_DISCIPLINA BanRecord +0x11 i16 amount for the reason, observed at 0x55d0a0]
-    pub(crate) const FLAGS: usize = 0x13; // 1 byte(s): Flags: bit 0 extended (merged with an existing ban); bits 0..2 copied by operator=
+    pub(crate) const MATCHES: u32 = 0x0; // 1 byte(s): Matches of the ban; 0xff = a ban by days
+    pub(crate) const MATCHES_SERVED: u32 = 0x1; // 1 byte(s): Matches served so far (signed); the ban ends when it reaches MATCHES
+    pub(crate) const DAYS: u32 = 0x2; // 2 byte(s): Days of a ban by days (-1 = free slot together with MATCHES 0xff)
+    pub(crate) const START_DATE: u32 = 0x4; // 8 byte(s): Date the ban starts (day i16 +4, year i16 +6)
+    pub(crate) const RULES: u32 = 0xc; // 4 byte(s): The four rules (ruling body indexes, 0xff none) the ban applies under
+    pub(crate) const NATION_RULE: u32 = 0xf; // 1 byte(s): Fourth rule: when set, the person is also listed in the discipline nation index
+    pub(crate) const REASON: u32 = 0x10; // 1 byte(s): ban reason (0 points, 1 yellows, 2 red card(s), 3 misconduct, ...) [verified: docs/MAPA_DISCIPLINA BanRecord +0x10 reason, observed at 0x55d0a0; the node starts with a whole BanRecord]
+    pub(crate) const REASON_AMOUNT: u32 = 0x11; // 2 byte(s): amount for the ban reason (points, cards) [verified: BanRecord::operator= copies the word +0x11; docs/MAPA_DISCIPLINA BanRecord +0x11 i16 amount for the reason, observed at 0x55d0a0]
+    pub(crate) const FLAGS: u32 = 0x13; // 1 byte(s): Flags: bit 0 extended (merged with an existing ban); bits 0..2 copied by operator=
 }
 
 /// Fields of the `ban_slot` object, named from how the routines use them. [pt] Campos do objeto `ban_slot`.
 #[allow(dead_code)]
 pub(crate) mod ban_slot {
-    pub(crate) const RULE: usize = 0x0; // 1 byte(s): Rule (ruling body index) of the slot; 0xff = free
-    pub(crate) const VALUE: usize = 0x1; // 4 byte(s): Value of the slot (-1 when free) [inference: link to the ruling body entry]
+    pub(crate) const RULE: u32 = 0x0; // 1 byte(s): Rule (ruling body index) of the slot; 0xff = free
+    pub(crate) const VALUE: u32 = 0x1; // 4 byte(s): Value of the slot (-1 when free) [inference: link to the ruling body entry]
 }
 
 /// Fields of the `board_record` object, named from how the routines use them. [pt] Campos do objeto `board_record`.
 #[allow(dead_code)]
 pub(crate) mod board_record {
-    pub(crate) const WEALTH_BAND: usize = 0x1; // 1 byte(s): club wealth band copied in at the season expectations
-    pub(crate) const FLAGS: usize = 0x2; // 1 byte(s): status bits: 0x01 NEW_MANAGER, 0x02 DEPARTURE_QUEUED, 0x04 PROJECTED_ABOVE_TARGET, 0x08 PROJECTED_BELOW_TARGET, 0x10 unknown, 0x20 unknown (board request repeat test), 0x40 STADIUM_EXPANSION_APPROVED, 0x80 TRAINING_FACILITIES_APPROVED
-    pub(crate) const REQUEST_STATE: usize = 0x3; // 1 byte(s): board-request state: bit 0 extra time to rebuild granted; bits 1..4 (signed 4-bit) the id (1..6) of the last board request
-    pub(crate) const REQUESTS_MADE: usize = 0x4; // 1 byte(s): number of board requests the manager has made since the last reset (season start, new manager)
-    pub(crate) const WAGE_RISE_GRANTED: usize = 0x5; // 1 byte(s): wage-budget rise in percent the board granted on request 4 ('Make extra funds for wages available') or a wage ultimatum (0 none)
-    pub(crate) const CONFIDENCE: usize = 0x6; // 2 byte(s): board confidence in the manager, 1..10000
-    pub(crate) const SUPPORTERS_CONFIDENCE: usize = 0x8; // 2 byte(s): the supporters' confidence in the manager (+1.15 x the match adjustment); below 3000 the supporters' protest news 0x1782
-    pub(crate) const STAFF_CONFIDENCE: usize = 0xa; // 2 byte(s): the staff's confidence in the manager (+0.5 x the match adjustment); departure reason 8, 'poor relationship with his staff' (0xa07540) [inference]
-    pub(crate) const CONFIDENCE_4: usize = 0xc; // 2 byte(s): fourth confidence value (+0.2 x the match adjustment)
-    pub(crate) const EXPECTATION_FLAGS: usize = 0xe; // 2 byte(s): season expectation flags (title, European places, top half, avoid relegation...)
-    pub(crate) const FINANCE_MOOD: usize = 0x10; // 2 byte(s): 
-    pub(crate) const LEAGUE_CONFIDENCE: usize = 0x12; // 2 byte(s): season change of the board's league confidence (signed; banded by get_league_confidence_band)
-    pub(crate) const TRANSFER_MOOD: usize = 0x14; // 2 byte(s): board mood changed by the transfer deal reasons (signed) [inference]
-    pub(crate) const FAVOURITES_MOOD: usize = 0x16; // 2 byte(s): board mood changed by sales of favoured or rejected players and media stories, floor -10000; below -750 is departure reason 4, 'overwhelming supporter pressure' (0xa0764c) [inference]
-    pub(crate) const LAST_REVIEW_DATE: usize = 0x18; // 8 byte(s): date of the last board review news (TCMDate)
-    pub(crate) const LAST_REVIEW_DATE_LEAP_YEAR: usize = 0x1c; // 4 byte(s): second dword of LAST_REVIEW_DATE (the TCMDate leap-year field, cm_date::LEAP_YEAR) [verified: passed with +0x18 as the two dwords of one date to date_days_since 0x54cdb0 (also 0x69aba0 pseudocode); same pattern as staff::DATE_JOINED_CLUB_LEAP_YEAR]
-    pub(crate) const JOB_APPLICATION_DATE: usize = 0x20; // 8 byte(s): date the club's manager last applied for another club's job (TCMDate, +0x20/+0x24); 23/07/1971 (never) at career start and after each appointment
-    pub(crate) const EXTRA_FUNDS_GRANTED: usize = 0x28; // 4 byte(s): money the board granted on a funds request or a funds ultimatum (0 none; cleared at season start and on a manager change) [inference]
-    pub(crate) const TARGET_POSITION: usize = 0x2c; // 4 byte(s): league position the board expects this season (club); for a national team the id of the competition it is expected in (from nationalteams_get_current_competition, -1 none); positions are read as a byte (handle_board_request 0x6a90d1, match preview line 1573)
-    pub(crate) const SPENDING: usize = 0x30; // 8 byte(s): double spending figure, reputation squared / 4 at the season start [inference]
-    pub(crate) const SQUAD_INVESTMENT: usize = 0x38; // 8 byte(s): net value of the players bought minus those sold (double), scaled by 0.25 each season so older spending weighs less; above SPENDING the board refuses funds (0x6a8dd1); departure reason 10, 'expensively assembled squad' (0xa0772c)
-    pub(crate) const DISCIPLINE_COUNTERS: usize = 0x40; // 1 byte(s): two bitfields: bits 0..2 = FA disciplinary fine level (signed 3-bit, 0..4, picks the fine and is raised after each fine); bits 3..7 = ban appeals made (+8 per appeal); & 7 clears the appeals (season expectations), & 0xf8 clears the fine level
-    pub(crate) const LAST_ULTIMATUM_DATE: usize = 0x41; // 8 byte(s): date of the manager's last ultimatum to the board (TCMDate, dword pair +0x41/+0x45); 23/06/1971 (never) at career start
+    pub(crate) const WEALTH_BAND: u32 = 0x1; // 1 byte(s): club wealth band copied in at the season expectations
+    pub(crate) const FLAGS: u32 = 0x2; // 1 byte(s): status bits: 0x01 NEW_MANAGER, 0x02 DEPARTURE_QUEUED, 0x04 PROJECTED_ABOVE_TARGET, 0x08 PROJECTED_BELOW_TARGET, 0x10 unknown, 0x20 unknown (board request repeat test), 0x40 STADIUM_EXPANSION_APPROVED, 0x80 TRAINING_FACILITIES_APPROVED
+    pub(crate) const REQUEST_STATE: u32 = 0x3; // 1 byte(s): board-request state: bit 0 extra time to rebuild granted; bits 1..4 (signed 4-bit) the id (1..6) of the last board request
+    pub(crate) const REQUESTS_MADE: u32 = 0x4; // 1 byte(s): number of board requests the manager has made since the last reset (season start, new manager)
+    pub(crate) const WAGE_RISE_GRANTED: u32 = 0x5; // 1 byte(s): wage-budget rise in percent the board granted on request 4 ('Make extra funds for wages available') or a wage ultimatum (0 none)
+    pub(crate) const CONFIDENCE: u32 = 0x6; // 2 byte(s): board confidence in the manager, 1..10000
+    pub(crate) const SUPPORTERS_CONFIDENCE: u32 = 0x8; // 2 byte(s): the supporters' confidence in the manager (+1.15 x the match adjustment); below 3000 the supporters' protest news 0x1782
+    pub(crate) const STAFF_CONFIDENCE: u32 = 0xa; // 2 byte(s): the staff's confidence in the manager (+0.5 x the match adjustment); departure reason 8, 'poor relationship with his staff' (0xa07540) [inference]
+    pub(crate) const CONFIDENCE_4: u32 = 0xc; // 2 byte(s): fourth confidence value (+0.2 x the match adjustment)
+    pub(crate) const EXPECTATION_FLAGS: u32 = 0xe; // 2 byte(s): season expectation flags (title, European places, top half, avoid relegation...)
+    pub(crate) const FINANCE_MOOD: u32 = 0x10; // 2 byte(s): 
+    pub(crate) const LEAGUE_CONFIDENCE: u32 = 0x12; // 2 byte(s): season change of the board's league confidence (signed; banded by get_league_confidence_band)
+    pub(crate) const TRANSFER_MOOD: u32 = 0x14; // 2 byte(s): board mood changed by the transfer deal reasons (signed) [inference]
+    pub(crate) const FAVOURITES_MOOD: u32 = 0x16; // 2 byte(s): board mood changed by sales of favoured or rejected players and media stories, floor -10000; below -750 is departure reason 4, 'overwhelming supporter pressure' (0xa0764c) [inference]
+    pub(crate) const LAST_REVIEW_DATE: u32 = 0x18; // 8 byte(s): date of the last board review news (TCMDate)
+    pub(crate) const LAST_REVIEW_DATE_LEAP_YEAR: u32 = 0x1c; // 4 byte(s): second dword of LAST_REVIEW_DATE (the TCMDate leap-year field, cm_date::LEAP_YEAR) [verified: passed with +0x18 as the two dwords of one date to date_days_since 0x54cdb0 (also 0x69aba0 pseudocode); same pattern as staff::DATE_JOINED_CLUB_LEAP_YEAR]
+    pub(crate) const JOB_APPLICATION_DATE: u32 = 0x20; // 8 byte(s): date the club's manager last applied for another club's job (TCMDate, +0x20/+0x24); 23/07/1971 (never) at career start and after each appointment
+    pub(crate) const EXTRA_FUNDS_GRANTED: u32 = 0x28; // 4 byte(s): money the board granted on a funds request or a funds ultimatum (0 none; cleared at season start and on a manager change) [inference]
+    pub(crate) const TARGET_POSITION: u32 = 0x2c; // 4 byte(s): league position the board expects this season (club); for a national team the id of the competition it is expected in (from nationalteams_get_current_competition, -1 none); positions are read as a byte (handle_board_request 0x6a90d1, match preview line 1573)
+    pub(crate) const SPENDING: u32 = 0x30; // 8 byte(s): double spending figure, reputation squared / 4 at the season start [inference]
+    pub(crate) const SQUAD_INVESTMENT: u32 = 0x38; // 8 byte(s): net value of the players bought minus those sold (double), scaled by 0.25 each season so older spending weighs less; above SPENDING the board refuses funds (0x6a8dd1); departure reason 10, 'expensively assembled squad' (0xa0772c)
+    pub(crate) const DISCIPLINE_COUNTERS: u32 = 0x40; // 1 byte(s): two bitfields: bits 0..2 = FA disciplinary fine level (signed 3-bit, 0..4, picks the fine and is raised after each fine); bits 3..7 = ban appeals made (+8 per appeal); & 7 clears the appeals (season expectations), & 0xf8 clears the fine level
+    pub(crate) const LAST_ULTIMATUM_DATE: u32 = 0x41; // 8 byte(s): date of the manager's last ultimatum to the board (TCMDate, dword pair +0x41/+0x45); 23/06/1971 (never) at career start
 }
 
 /// Fields of the `career_entry` object, named from how the routines use them. [pt] Campos do objeto `career_entry`.
 #[allow(dead_code)]
 pub(crate) mod career_entry {
-    pub(crate) const SEASON_YEAR: usize = 0x0; // 2 byte(s): season year of the entry (key_nation_get_club_season_year of the club)
-    pub(crate) const CLUB_ID: usize = 0x2; // 4 byte(s): Club id of the season entry (-1 none)
-    pub(crate) const STATS: usize = 0x6; // 32 byte(s): The category statistics (player_category_stats layout)
-    pub(crate) const STATS_SUB_APPEARANCES: usize = 0x7; // 1 byte(s): STATS + player_category_stats SUB_APPEARANCES
-    pub(crate) const STATS_GOALS: usize = 0x8; // 1 byte(s): STATS + player_category_stats GOALS
-    pub(crate) const STATS_RATING_TOTAL: usize = 0x14; // 2 byte(s): STATS + player_category_stats RATING_TOTAL (-1 none)
-    pub(crate) const TRANSFER_FEE: usize = 0x26; // 4 byte(s): Transfer fee of the club exit (-1 none)
-    pub(crate) const KIND: usize = 0x2a; // 1 byte(s): Category x 8, with the exit type (0 normal, 1 end, 2 loan, 3 other) in the low 3 bits
+    pub(crate) const SEASON_YEAR: u32 = 0x0; // 2 byte(s): season year of the entry (key_nation_get_club_season_year of the club)
+    pub(crate) const CLUB_ID: u32 = 0x2; // 4 byte(s): Club id of the season entry (-1 none)
+    pub(crate) const STATS: u32 = 0x6; // 32 byte(s): The category statistics (player_category_stats layout)
+    pub(crate) const STATS_SUB_APPEARANCES: u32 = 0x7; // 1 byte(s): STATS + player_category_stats SUB_APPEARANCES
+    pub(crate) const STATS_GOALS: u32 = 0x8; // 1 byte(s): STATS + player_category_stats GOALS
+    pub(crate) const STATS_RATING_TOTAL: u32 = 0x14; // 2 byte(s): STATS + player_category_stats RATING_TOTAL (-1 none)
+    pub(crate) const TRANSFER_FEE: u32 = 0x26; // 4 byte(s): Transfer fee of the club exit (-1 none)
+    pub(crate) const KIND: u32 = 0x2a; // 1 byte(s): Category x 8, with the exit type (0 normal, 1 end, 2 loan, 3 other) in the low 3 bits
 }
 
 /// Fields of the `club_discipline_record` object, named from how the routines use them. [pt] Campos do objeto `club_discipline_record`.
 #[allow(dead_code)]
 pub(crate) mod club_discipline_record {
-    pub(crate) const RED_CARDS: usize = 0x1; // 1 byte(s): Red cards; +0 the yellow cards
-    pub(crate) const HOLDER: usize = 0x2; // 24 byte(s): Record holder (record_holder layout)
-    pub(crate) const YEAR: usize = 0x1a; // 2 byte(s): Season year of the record
+    pub(crate) const RED_CARDS: u32 = 0x1; // 1 byte(s): Red cards; +0 the yellow cards
+    pub(crate) const HOLDER: u32 = 0x2; // 24 byte(s): Record holder (record_holder layout)
+    pub(crate) const YEAR: u32 = 0x1a; // 2 byte(s): Season year of the record
 }
 
 /// Fields of the `club_record` object, named from how the routines use them. [pt] Campos do objeto `club_record`.
 #[allow(dead_code)]
 pub(crate) mod club_record {
-    pub(crate) const BEST_POSITION_COMP: usize = 0x1; // 4 byte(s): Competition id of the best league position (-1 none); +0 the position
-    pub(crate) const BEST_POSITION_YEAR: usize = 0x5; // 2 byte(s): Season year of the best league position (0 in the season record)
-    pub(crate) const WORST_POSITION: usize = 0x7; // 1 byte(s): Worst league position
-    pub(crate) const WORST_POSITION_COMP: usize = 0x8; // 4 byte(s): Competition id of the worst league position (-1 none)
-    pub(crate) const WORST_POSITION_YEAR: usize = 0xc; // 2 byte(s): Season year of the worst league position (0 in the season record)
-    pub(crate) const SEASON_RATING: usize = 0x1f1; // 31 byte(s): Best average rating record (rating_record layout; f32 rating, -1.0 none)
-    pub(crate) const SEASON_RATING_GAMES: usize = 0x20d; // 1 byte(s): Games played by the rating record holder (SEASON_RATING + rating_record GAMES)
-    pub(crate) const SEASON_RATING_YEAR: usize = 0x20e; // 2 byte(s): SEASON_RATING + rating_record YEAR (0 in the season record) [inference]
-    pub(crate) const LEAGUE_APPEARANCES: usize = 0x247; // 2 byte(s): Most league appearances for the club (-1 none); holder reference at +0x249
-    pub(crate) const LEAGUE_GOALS: usize = 0x261; // 2 byte(s): Most league goals for the club (-1 none); holder reference at +0x263
-    pub(crate) const YOUNGEST_PLAYER_FIXTURE_ID: usize = 0x2a3; // 4 byte(s): fixture id of the match of the youngest-player record (club_match_record at +0x29b, its +8); -1 none
-    pub(crate) const OLDEST_PLAYER_FIXTURE_ID: usize = 0x2e2; // 4 byte(s): fixture id of the match of the oldest-player record (club_match_record at +0x2da, its +8); -1 none
-    pub(crate) const INTERNATIONAL_CAPS: usize = 0x2f9; // 2 byte(s): most international caps held by a player while at the club (-1 none); holder reference at +0x2fb
-    pub(crate) const FEE_PAID: usize = 0x313; // 41 byte(s): Highest transfer fee paid (transfer_fee_record layout; fee -1 none)
-    pub(crate) const FEE_PAID_HOLDER: usize = 0x317; // 24 byte(s): FEE_PAID + transfer_fee_record HOLDER
-    pub(crate) const FEE_PAID_OTHER_CLUB_ID: usize = 0x32f; // 4 byte(s): FEE_PAID + transfer_fee_record OTHER_CLUB_ID
-    pub(crate) const FEE_PAID_DATE: usize = 0x333; // 8 byte(s): FEE_PAID + transfer_fee_record DATE
-    pub(crate) const FEE_PAID_FLAG: usize = 0x33b; // 1 byte(s): FEE_PAID + transfer_fee_record FLAG
-    pub(crate) const FEE_RECEIVED: usize = 0x33c; // 41 byte(s): Highest transfer fee received (transfer_fee_record layout; fee -1 none)
-    pub(crate) const FEE_RECEIVED_HOLDER: usize = 0x340; // 24 byte(s): FEE_RECEIVED + transfer_fee_record HOLDER
-    pub(crate) const FEE_RECEIVED_OTHER_CLUB_ID: usize = 0x358; // 4 byte(s): FEE_RECEIVED + transfer_fee_record OTHER_CLUB_ID
-    pub(crate) const FEE_RECEIVED_DATE: usize = 0x35c; // 8 byte(s): FEE_RECEIVED + transfer_fee_record DATE
-    pub(crate) const FEE_RECEIVED_FLAG: usize = 0x364; // 1 byte(s): FEE_RECEIVED + transfer_fee_record FLAG
-    pub(crate) const TRANSFER_SPENDING: usize = 0x365; // 4 byte(s): Total transfer spending in a season (-1 none)
-    pub(crate) const TRANSFER_SPENDING_YEAR: usize = 0x369; // 2 byte(s): Season year of TRANSFER_SPENDING (0 in the season record)
-    pub(crate) const TRANSFER_INCOME: usize = 0x36b; // 4 byte(s): Total transfer income in a season (-1 none)
-    pub(crate) const TRANSFER_INCOME_YEAR: usize = 0x36f; // 2 byte(s): Season year of TRANSFER_INCOME (0 in the season record)
-    pub(crate) const FANS_PLAYER: usize = 0x371; // 26 byte(s): Fans' player of the year (fans_player_record layout)
+    pub(crate) const BEST_POSITION_COMP: u32 = 0x1; // 4 byte(s): Competition id of the best league position (-1 none); +0 the position
+    pub(crate) const BEST_POSITION_YEAR: u32 = 0x5; // 2 byte(s): Season year of the best league position (0 in the season record)
+    pub(crate) const WORST_POSITION: u32 = 0x7; // 1 byte(s): Worst league position
+    pub(crate) const WORST_POSITION_COMP: u32 = 0x8; // 4 byte(s): Competition id of the worst league position (-1 none)
+    pub(crate) const WORST_POSITION_YEAR: u32 = 0xc; // 2 byte(s): Season year of the worst league position (0 in the season record)
+    pub(crate) const SEASON_RATING: u32 = 0x1f1; // 31 byte(s): Best average rating record (rating_record layout; f32 rating, -1.0 none)
+    pub(crate) const SEASON_RATING_GAMES: u32 = 0x20d; // 1 byte(s): Games played by the rating record holder (SEASON_RATING + rating_record GAMES)
+    pub(crate) const SEASON_RATING_YEAR: u32 = 0x20e; // 2 byte(s): SEASON_RATING + rating_record YEAR (0 in the season record) [inference]
+    pub(crate) const LEAGUE_APPEARANCES: u32 = 0x247; // 2 byte(s): Most league appearances for the club (-1 none); holder reference at +0x249
+    pub(crate) const LEAGUE_GOALS: u32 = 0x261; // 2 byte(s): Most league goals for the club (-1 none); holder reference at +0x263
+    pub(crate) const YOUNGEST_PLAYER_FIXTURE_ID: u32 = 0x2a3; // 4 byte(s): fixture id of the match of the youngest-player record (club_match_record at +0x29b, its +8); -1 none
+    pub(crate) const OLDEST_PLAYER_FIXTURE_ID: u32 = 0x2e2; // 4 byte(s): fixture id of the match of the oldest-player record (club_match_record at +0x2da, its +8); -1 none
+    pub(crate) const INTERNATIONAL_CAPS: u32 = 0x2f9; // 2 byte(s): most international caps held by a player while at the club (-1 none); holder reference at +0x2fb
+    pub(crate) const FEE_PAID: u32 = 0x313; // 41 byte(s): Highest transfer fee paid (transfer_fee_record layout; fee -1 none)
+    pub(crate) const FEE_PAID_HOLDER: u32 = 0x317; // 24 byte(s): FEE_PAID + transfer_fee_record HOLDER
+    pub(crate) const FEE_PAID_OTHER_CLUB_ID: u32 = 0x32f; // 4 byte(s): FEE_PAID + transfer_fee_record OTHER_CLUB_ID
+    pub(crate) const FEE_PAID_DATE: u32 = 0x333; // 8 byte(s): FEE_PAID + transfer_fee_record DATE
+    pub(crate) const FEE_PAID_FLAG: u32 = 0x33b; // 1 byte(s): FEE_PAID + transfer_fee_record FLAG
+    pub(crate) const FEE_RECEIVED: u32 = 0x33c; // 41 byte(s): Highest transfer fee received (transfer_fee_record layout; fee -1 none)
+    pub(crate) const FEE_RECEIVED_HOLDER: u32 = 0x340; // 24 byte(s): FEE_RECEIVED + transfer_fee_record HOLDER
+    pub(crate) const FEE_RECEIVED_OTHER_CLUB_ID: u32 = 0x358; // 4 byte(s): FEE_RECEIVED + transfer_fee_record OTHER_CLUB_ID
+    pub(crate) const FEE_RECEIVED_DATE: u32 = 0x35c; // 8 byte(s): FEE_RECEIVED + transfer_fee_record DATE
+    pub(crate) const FEE_RECEIVED_FLAG: u32 = 0x364; // 1 byte(s): FEE_RECEIVED + transfer_fee_record FLAG
+    pub(crate) const TRANSFER_SPENDING: u32 = 0x365; // 4 byte(s): Total transfer spending in a season (-1 none)
+    pub(crate) const TRANSFER_SPENDING_YEAR: u32 = 0x369; // 2 byte(s): Season year of TRANSFER_SPENDING (0 in the season record)
+    pub(crate) const TRANSFER_INCOME: u32 = 0x36b; // 4 byte(s): Total transfer income in a season (-1 none)
+    pub(crate) const TRANSFER_INCOME_YEAR: u32 = 0x36f; // 2 byte(s): Season year of TRANSFER_INCOME (0 in the season record)
+    pub(crate) const FANS_PLAYER: u32 = 0x371; // 26 byte(s): Fans' player of the year (fans_player_record layout)
 }
 
 /// Fields of the `club_record_entry` object, named from how the routines use them. [pt] Campos do objeto `club_record_entry`.
 #[allow(dead_code)]
 pub(crate) mod club_record_entry {
-    pub(crate) const SEASON_INDEX: usize = 0x4; // 4 byte(s): Index of the club's season record in SEASON_RECORDS (-1 none); +0 the all-time index
-    pub(crate) const HISTORY_START: usize = 0x8; // 4 byte(s): offset of the club's first node in the club records history file (-1 none)
-    pub(crate) const HISTORY_LAST: usize = 0xc; // 4 byte(s): offset of the club's last node in the club records history file (-1 none)
-    pub(crate) const SEASON_GAMES: usize = 0x10; // 1 byte(s): Games played this season (signed)
-    pub(crate) const SEASONS: usize = 0x68; // 2 byte(s): Seasons recorded; record news needs 5 or more
+    pub(crate) const SEASON_INDEX: u32 = 0x4; // 4 byte(s): Index of the club's season record in SEASON_RECORDS (-1 none); +0 the all-time index
+    pub(crate) const HISTORY_START: u32 = 0x8; // 4 byte(s): offset of the club's first node in the club records history file (-1 none)
+    pub(crate) const HISTORY_LAST: u32 = 0xc; // 4 byte(s): offset of the club's last node in the club records history file (-1 none)
+    pub(crate) const SEASON_GAMES: u32 = 0x10; // 1 byte(s): Games played this season (signed)
+    pub(crate) const SEASONS: u32 = 0x68; // 2 byte(s): Seasons recorded; record news needs 5 or more
 }
 
 /// Fields of the `club_records_fields` object, named from how the routines use them. [pt] Campos do objeto `club_records_fields`.
 #[allow(dead_code)]
 pub(crate) mod club_records_fields {
-    pub(crate) const ALL_TIME_RECORDS: usize = 0x4; // 4 byte(s): Pointer to the 0x38b-byte all-time club records
-    pub(crate) const ALL_TIME_CAPACITY: usize = 0x8; // 4 byte(s): Capacity of ALL_TIME_RECORDS (grows by 50)
-    pub(crate) const ALL_TIME_COUNT: usize = 0xc; // 4 byte(s): Number of all-time club records
-    pub(crate) const SEASON_RECORDS: usize = 0x10; // 4 byte(s): Pointer to the 0x38b-byte season club records
-    pub(crate) const SEASON_CAPACITY: usize = 0x14; // 4 byte(s): Capacity of SEASON_RECORDS (grows by 50)
-    pub(crate) const SEASON_COUNT: usize = 0x18; // 4 byte(s): Number of season club records
-    pub(crate) const CLUB_ENTRIES: usize = 0x1c; // 4 byte(s): Pointer to the 0x6a-byte per-club entries, indexed by club id
-    pub(crate) const NEWS_QUEUE: usize = 0x24; // 4 byte(s): Pointer to the 6-byte record news queue (club id, record type, period)
-    pub(crate) const NEWS_QUEUE_CAPACITY: usize = 0x28; // 4 byte(s): Capacity of NEWS_QUEUE (grows by 5; freed at 100 or more)
-    pub(crate) const NEWS_QUEUE_COUNT: usize = 0x2c; // 4 byte(s): Number of queued record news items
+    pub(crate) const ALL_TIME_RECORDS: u32 = 0x4; // 4 byte(s): Pointer to the 0x38b-byte all-time club records
+    pub(crate) const ALL_TIME_CAPACITY: u32 = 0x8; // 4 byte(s): Capacity of ALL_TIME_RECORDS (grows by 50)
+    pub(crate) const ALL_TIME_COUNT: u32 = 0xc; // 4 byte(s): Number of all-time club records
+    pub(crate) const SEASON_RECORDS: u32 = 0x10; // 4 byte(s): Pointer to the 0x38b-byte season club records
+    pub(crate) const SEASON_CAPACITY: u32 = 0x14; // 4 byte(s): Capacity of SEASON_RECORDS (grows by 50)
+    pub(crate) const SEASON_COUNT: u32 = 0x18; // 4 byte(s): Number of season club records
+    pub(crate) const CLUB_ENTRIES: u32 = 0x1c; // 4 byte(s): Pointer to the 0x6a-byte per-club entries, indexed by club id
+    pub(crate) const NEWS_QUEUE: u32 = 0x24; // 4 byte(s): Pointer to the 6-byte record news queue (club id, record type, period)
+    pub(crate) const NEWS_QUEUE_CAPACITY: u32 = 0x28; // 4 byte(s): Capacity of NEWS_QUEUE (grows by 5; freed at 100 or more)
+    pub(crate) const NEWS_QUEUE_COUNT: u32 = 0x2c; // 4 byte(s): Number of queued record news items
 }
 
 /// Fields of the `club_shortlist` object, named from how the routines use them. [pt] Campos do objeto `club_shortlist`.
 #[allow(dead_code)]
 pub(crate) mod club_shortlist {
-    pub(crate) const ACTIVE: usize = 0x4; // 1 byte(s): Shortlist state of the club (1 active; 2 also seen) [inference]
-    pub(crate) const DAYS: usize = 0x8; // 1 byte(s): Day counter; set to 100 when the club suspends a player, bids skipped at 100 or more [inference]
+    pub(crate) const ACTIVE: u32 = 0x4; // 1 byte(s): Shortlist state of the club (1 active; 2 also seen) [inference]
+    pub(crate) const DAYS: u32 = 0x8; // 1 byte(s): Day counter; set to 100 when the club suspends a player, bids skipped at 100 or more [inference]
 }
 
 /// Fields of the `commentary_queue` object, named from how the routines use them. [pt] Campos do objeto `commentary_queue`.
 #[allow(dead_code)]
 pub(crate) mod commentary_queue {
-    pub(crate) const ACTIVE: usize = 0x5; // 1 byte(s): the queue is switched on (0 off: nothing to show)
-    pub(crate) const WRITE_POS: usize = 0x8; // 2 byte(s): write position in the ring of 12 slots
-    pub(crate) const SAVED_POS: usize = 0xa; // 2 byte(s): saved position; reaching it switches the queue off (-1 at construction)
-    pub(crate) const READ_POS: usize = 0xc; // 2 byte(s): read position in the ring of 12 slots
-    pub(crate) const SOUND_CHANNELS: usize = 0x10; // 16 byte(s): sound channel per event sound (-1 free, -2 waiting)
-    pub(crate) const LOOP_CHANNELS: usize = 0x20; // 16 byte(s): channels of the crowd loops (-1 none; side's loop at +0x20 + side) [inference]
-    pub(crate) const SLOTS: usize = 0x30; // 168 byte(s): 12 slots of 14 bytes: +0 event code (bit 0x8000 more parts), +2 record, +0xd current text part
-    pub(crate) const SLOT_RECORDS: usize = 0xd8; // 1608 byte(s): 12 records of 0x86 bytes, one per slot
-    pub(crate) const LAST_PERIOD_END: usize = 0x2d68; // 4 byte(s): engine PERIOD_END seen last; a change resets the queue (-1 forces it)
-    pub(crate) const SOUND_START_TIMES: usize = 0x2d6c; // 64 byte(s): start time (ms) of each of the 16 event sounds
-    pub(crate) const SOUND_DURATION: usize = 0x2dac; // 4 byte(s): length (ms) of an event sound window: weight x volume / 100
-    pub(crate) const COMMENTARY_SPEED: usize = 0x2db0; // 1 byte(s): commentary speed (125 at construction) [read: the value passed to set_commentary_speed]
+    pub(crate) const ACTIVE: u32 = 0x5; // 1 byte(s): the queue is switched on (0 off: nothing to show)
+    pub(crate) const WRITE_POS: u32 = 0x8; // 2 byte(s): write position in the ring of 12 slots
+    pub(crate) const SAVED_POS: u32 = 0xa; // 2 byte(s): saved position; reaching it switches the queue off (-1 at construction)
+    pub(crate) const READ_POS: u32 = 0xc; // 2 byte(s): read position in the ring of 12 slots
+    pub(crate) const SOUND_CHANNELS: u32 = 0x10; // 16 byte(s): sound channel per event sound (-1 free, -2 waiting)
+    pub(crate) const LOOP_CHANNELS: u32 = 0x20; // 16 byte(s): channels of the crowd loops (-1 none; side's loop at +0x20 + side) [inference]
+    pub(crate) const SLOTS: u32 = 0x30; // 168 byte(s): 12 slots of 14 bytes: +0 event code (bit 0x8000 more parts), +2 record, +0xd current text part
+    pub(crate) const SLOT_RECORDS: u32 = 0xd8; // 1608 byte(s): 12 records of 0x86 bytes, one per slot
+    pub(crate) const LAST_PERIOD_END: u32 = 0x2d68; // 4 byte(s): engine PERIOD_END seen last; a change resets the queue (-1 forces it)
+    pub(crate) const SOUND_START_TIMES: u32 = 0x2d6c; // 64 byte(s): start time (ms) of each of the 16 event sounds
+    pub(crate) const SOUND_DURATION: u32 = 0x2dac; // 4 byte(s): length (ms) of an event sound window: weight x volume / 100
+    pub(crate) const COMMENTARY_SPEED: u32 = 0x2db0; // 1 byte(s): commentary speed (125 at construction) [read: the value passed to set_commentary_speed]
 }
 
 /// Fields of the `comp_stats_club` object, named from how the routines use them. [pt] Campos do objeto `comp_stats_club`.
 #[allow(dead_code)]
 pub(crate) mod comp_stats_club {
-    pub(crate) const MATCHES_PLAYED: usize = 0x4; // 1 byte(s): matches the club has played in the competition [verified: Comp_Stats::record_match_result 0x49f570 increments byte +4 of the club entry for every match it records (0x49f6b0..0x49f6ba); the board compares it with 8, 25 ]
-    pub(crate) const HOME_MATCHES_PLAYED: usize = 0x5; // 1 byte(s): home matches the club has played in the competition
-    pub(crate) const HOME_ATTENDANCE_TOTAL: usize = 0x6; // 4 byte(s): summed attendance of the club's home matches in the competition
-    pub(crate) const WINNING_RUN: usize = 0x19; // 4 byte(s): current run of consecutive wins in the competition [verified: Comp_Stats::record_match_result 0x49fc4f increments +0x19 on a win and then clears +0x2d/+0x55 (0x49fe9d); restore_team_runs 0x4a22f0 restores the four runs +0x]
-    pub(crate) const LOSING_RUN: usize = 0x2d; // 4 byte(s): current run of consecutive defeats in the competition [verified: record_match_result 0x49feb9 increments +0x2d on the defeat path and the win path clears it; TEAM_LOSING_AGAIN commentary (match_eng context_commentary) reads +]
-    pub(crate) const UNBEATEN_RUN: usize = 0x41; // 4 byte(s): current unbeaten run (run record: game count +0, dates +0x45/+0x4d)
-    pub(crate) const WINLESS_RUN: usize = 0x55; // 4 byte(s): current winless run (run record: game count +0, dates +0x59/+0x61)
-    pub(crate) const FINAL_POSITION: usize = 0x72; // 1 byte(s): the club's final league position of the previous season (0 none) [verified: written by Comp_Stats::set_club_final_position 0x4a2540 (community name); read before any match is played, its weight falling as the season goes on]
-    pub(crate) const CURRENT_POSITION: usize = 0x73; // 1 byte(s): club's current position in the competition statistics
-    pub(crate) const BEST_POSITION: usize = 0x74; // 1 byte(s): best position reached
-    pub(crate) const WORST_POSITION: usize = 0x75; // 1 byte(s): worst position reached
+    pub(crate) const MATCHES_PLAYED: u32 = 0x4; // 1 byte(s): matches the club has played in the competition [verified: Comp_Stats::record_match_result 0x49f570 increments byte +4 of the club entry for every match it records (0x49f6b0..0x49f6ba); the board compares it with 8, 25 ]
+    pub(crate) const HOME_MATCHES_PLAYED: u32 = 0x5; // 1 byte(s): home matches the club has played in the competition
+    pub(crate) const HOME_ATTENDANCE_TOTAL: u32 = 0x6; // 4 byte(s): summed attendance of the club's home matches in the competition
+    pub(crate) const WINNING_RUN: u32 = 0x19; // 4 byte(s): current run of consecutive wins in the competition [verified: Comp_Stats::record_match_result 0x49fc4f increments +0x19 on a win and then clears +0x2d/+0x55 (0x49fe9d); restore_team_runs 0x4a22f0 restores the four runs +0x]
+    pub(crate) const LOSING_RUN: u32 = 0x2d; // 4 byte(s): current run of consecutive defeats in the competition [verified: record_match_result 0x49feb9 increments +0x2d on the defeat path and the win path clears it; TEAM_LOSING_AGAIN commentary (match_eng context_commentary) reads +]
+    pub(crate) const UNBEATEN_RUN: u32 = 0x41; // 4 byte(s): current unbeaten run (run record: game count +0, dates +0x45/+0x4d)
+    pub(crate) const WINLESS_RUN: u32 = 0x55; // 4 byte(s): current winless run (run record: game count +0, dates +0x59/+0x61)
+    pub(crate) const FINAL_POSITION: u32 = 0x72; // 1 byte(s): the club's final league position of the previous season (0 none) [verified: written by Comp_Stats::set_club_final_position 0x4a2540 (community name); read before any match is played, its weight falling as the season goes on]
+    pub(crate) const CURRENT_POSITION: u32 = 0x73; // 1 byte(s): club's current position in the competition statistics
+    pub(crate) const BEST_POSITION: u32 = 0x74; // 1 byte(s): best position reached
+    pub(crate) const WORST_POSITION: u32 = 0x75; // 1 byte(s): worst position reached
 }
 
 /// Fields of the `contract_offer` object, named from how the routines use them. [pt] Campos do objeto `contract_offer`.
 #[allow(dead_code)]
 pub(crate) mod contract_offer {
-    pub(crate) const CLUB_ID: usize = 0x4; // 4 byte(s): Club making the contract offer (the terms' contract club)
-    pub(crate) const CONTRACT_TYPE: usize = 0x35; // 1 byte(s): Contract type of the terms (low 6 bits; 5 and 6 skipped as current offers)
-    pub(crate) const STATE: usize = 0x50; // 1 byte(s): Offer state: 0 open, 2 agreed, 4 closed with the transfer offer
-    pub(crate) const OFFER_DATE: usize = 0x51; // 8 byte(s): Date the offer was made or updated (TCMDate)
-    pub(crate) const TRANSFER_OFFER_SLOT: usize = 0x59; // 4 byte(s): Slot of the linked transfer offer (-1 none)
-    pub(crate) const TRANSFER_OFFER_SERIAL: usize = 0x5d; // 4 byte(s): Serial of the linked transfer offer (matched against the offer's SERIAL)
-    pub(crate) const JOB: usize = 0x61; // 1 byte(s): Flag byte passed to add_contract_offer and resubmitted with held offers
-    pub(crate) const DECISION_VALID: usize = 0x62; // 1 byte(s): 1 when the offer counts for a decision (set outside type 6 contracts and when scheduled for a transfer) [inference]
-    pub(crate) const RESERVED_RECORD: usize = 0x63; // 4 byte(s): Non-player record reserved for the offer, -1 none; returned to the regen pool when removed
-    pub(crate) const RESERVED_RECORD_ARG1: usize = 0x67; // 4 byte(s): First extra argument returned with RESERVED_RECORD (add_spare_non_player_record) [inference]
-    pub(crate) const RESERVED_RECORD_ARG2: usize = 0x6b; // 4 byte(s): Second extra argument returned with RESERVED_RECORD [inference]
+    pub(crate) const CLUB_ID: u32 = 0x4; // 4 byte(s): Club making the contract offer (the terms' contract club)
+    pub(crate) const CONTRACT_TYPE: u32 = 0x35; // 1 byte(s): Contract type of the terms (low 6 bits; 5 and 6 skipped as current offers)
+    pub(crate) const STATE: u32 = 0x50; // 1 byte(s): Offer state: 0 open, 2 agreed, 4 closed with the transfer offer
+    pub(crate) const OFFER_DATE: u32 = 0x51; // 8 byte(s): Date the offer was made or updated (TCMDate)
+    pub(crate) const TRANSFER_OFFER_SLOT: u32 = 0x59; // 4 byte(s): Slot of the linked transfer offer (-1 none)
+    pub(crate) const TRANSFER_OFFER_SERIAL: u32 = 0x5d; // 4 byte(s): Serial of the linked transfer offer (matched against the offer's SERIAL)
+    pub(crate) const JOB: u32 = 0x61; // 1 byte(s): Flag byte passed to add_contract_offer and resubmitted with held offers
+    pub(crate) const DECISION_VALID: u32 = 0x62; // 1 byte(s): 1 when the offer counts for a decision (set outside type 6 contracts and when scheduled for a transfer) [inference]
+    pub(crate) const RESERVED_RECORD: u32 = 0x63; // 4 byte(s): Non-player record reserved for the offer, -1 none; returned to the regen pool when removed
+    pub(crate) const RESERVED_RECORD_ARG1: u32 = 0x67; // 4 byte(s): First extra argument returned with RESERVED_RECORD (add_spare_non_player_record) [inference]
+    pub(crate) const RESERVED_RECORD_ARG2: u32 = 0x6b; // 4 byte(s): Second extra argument returned with RESERVED_RECORD [inference]
 }
 
 /// Fields of the `contract_talks` object, named from how the routines use them. [pt] Campos do objeto `contract_talks`.
 #[allow(dead_code)]
 pub(crate) mod contract_talks {
-    pub(crate) const CLUB_ID: usize = 0x4; // 4 byte(s): Club in the contract talks
-    pub(crate) const MANAGER_ID: usize = 0x8; // 4 byte(s): Manager in the contract talks
-    pub(crate) const DATE: usize = 0xc; // 8 byte(s): date the talks took place [verified: daily_update 0x4c7caa..0x4c7cb1: rec+0xc passed to date_add_days with (25 - loyalty)*2; add_talks_record writes today there]
-    pub(crate) const ROLE: usize = 0x14; // 1 byte(s): role byte passed to add_talks_record (the squad role chosen on the set role screen)
+    pub(crate) const CLUB_ID: u32 = 0x4; // 4 byte(s): Club in the contract talks
+    pub(crate) const MANAGER_ID: u32 = 0x8; // 4 byte(s): Manager in the contract talks
+    pub(crate) const DATE: u32 = 0xc; // 8 byte(s): date the talks took place [verified: daily_update 0x4c7caa..0x4c7cb1: rec+0xc passed to date_add_days with (25 - loyalty)*2; add_talks_record writes today there]
+    pub(crate) const ROLE: u32 = 0x14; // 1 byte(s): role byte passed to add_talks_record (the squad role chosen on the set role screen)
 }
 
 /// Fields of the `count_record` object, named from how the routines use them. [pt] Campos do objeto `count_record`.
 #[allow(dead_code)]
 pub(crate) mod count_record {
-    pub(crate) const HOLDER: usize = 0x2; // 24 byte(s): Record holder (record_holder layout); +0 the count (word)
-    pub(crate) const HOLDER_DATE: usize = 0x12; // 8 byte(s): HOLDER + record_holder DATE
+    pub(crate) const HOLDER: u32 = 0x2; // 24 byte(s): Record holder (record_holder layout); +0 the count (word)
+    pub(crate) const HOLDER_DATE: u32 = 0x12; // 8 byte(s): HOLDER + record_holder DATE
 }
 
 /// Fields of the `cup_round` object, named from how the routines use them. [pt] Campos do objeto `cup_round`.
 #[allow(dead_code)]
 pub(crate) mod cup_round {
-    pub(crate) const LATER_TIE_RULES: usize = 0x11; // 2 byte(s): word +0x11 of a round record (between TWO_LEG_TIE_RULES +0xf and VENUE_VALUE +0x13)
-    pub(crate) const ROUND_REACHED_PRIZE: usize = 0x5c; // 4 byte(s): prize money paid for reaching the round (the first of the three prize dwords before WINNER_PRIZE/LOSER_PRIZE) [inference]
-    pub(crate) const SIZE: usize = 0x68; // the round record size (104 bytes)
-    pub(crate) const DAY: usize = 0x3; // 2 byte(s): day of year of the round date (0x68-byte round records of the cup ROUND_TABLE)
-    pub(crate) const YEAR_OFFSET: usize = 0x5; // 1 byte(s): signed year offset of the round date relative to the cup YEAR
-    pub(crate) const TIME_SLICE: usize = 0x6; // 1 byte(s): time slice of the round's fixtures (match time byte)
-    pub(crate) const ROUND_CODE: usize = 0x7; // 2 byte(s): round name code (copied to fixture ROUND_NAME; +3 for a two-legged round)
-    pub(crate) const ROUND_NUMBER: usize = 0x9; // 2 byte(s): round number copied to fixture ROUND_NUMBER
-    pub(crate) const DRAW_RULES: usize = 0xb; // 2 byte(s): draw rule bits copied to fixture ROUND_DRAW_RULES (bit 4 checked by draw_round)
-    pub(crate) const TIE_RULES: usize = 0xd; // 2 byte(s): tie rule bits copied to fixture TIE_RULES (0x100 no fixture news, 0x200 no draw news, 0x800 level-based home side)
-    pub(crate) const TWO_LEG_TIE_RULES: usize = 0xf; // 2 byte(s): tie-break rule bits ORed into the match's TIE_RULES (+0x38) by apply_round_rules_to_match
-    pub(crate) const VENUE_VALUE: usize = 0x13; // 4 byte(s): home venue value passed to Stadium::set_fixture_venue
-    pub(crate) const MATCH_CATEGORY: usize = 0x17; // 1 byte(s): match category copied to fixture CATEGORY
-    pub(crate) const TEAMS: usize = 0x18; // 2 byte(s): number of teams in the round
-    pub(crate) const TIES: usize = 0x1a; // 2 byte(s): number of ties in the round
-    pub(crate) const NEW_TEAMS: usize = 0x1c; // 2 byte(s): number of teams entering at this round
-    pub(crate) const FIRST_NEW_TEAM: usize = 0x1e; // 2 byte(s): team table index of the first team entering at this round (entrants already in)
-    pub(crate) const SINGLE_LEG_FLAG: usize = 0x20; // 1 byte(s): positive with fewer than 2 legs sets fixture SQUAD_RULES bit 0x400 [inference]
-    pub(crate) const LEGS: usize = 0x21; // 1 byte(s): number of legs (2 = two-legged)
-    pub(crate) const LEG_GAP_DAYS: usize = 0x22; // 1 byte(s): signed days from the first leg to the second leg
-    pub(crate) const SLOT_VENUE: usize = 0x23; // 4 byte(s): venue value of match-day slot 0 (8 slots of 7 bytes from +0x23)
-    pub(crate) const SLOT_WEEKDAY: usize = 0x27; // 1 byte(s): weekday of match-day slot 0 (-1..6)
-    pub(crate) const SLOT_TIME_SLICE: usize = 0x28; // 1 byte(s): time slice of match-day slot 0 (-1..2)
-    pub(crate) const SLOT_CODE: usize = 0x29; // 1 byte(s): code of match-day slot 0 (0xff = no slot)
-    pub(crate) const FIRST_TIE_NUMBER: usize = 0x5b; // 1 byte(s): number of the round's first tie, counted from the final backwards
-    pub(crate) const WINNER_PRIZE: usize = 0x60; // 4 byte(s): prize paid to each tie winner (-1 = share of the cup PRIZE_FUND)
-    pub(crate) const LOSER_PRIZE: usize = 0x64; // 4 byte(s): prize paid to each tie loser
+    pub(crate) const LATER_TIE_RULES: u32 = 0x11; // 2 byte(s): word +0x11 of a round record (between TWO_LEG_TIE_RULES +0xf and VENUE_VALUE +0x13)
+    pub(crate) const ROUND_REACHED_PRIZE: u32 = 0x5c; // 4 byte(s): prize money paid for reaching the round (the first of the three prize dwords before WINNER_PRIZE/LOSER_PRIZE) [inference]
+    pub(crate) const SIZE: u32 = 0x68; // the round record size (104 bytes)
+    pub(crate) const DAY: u32 = 0x3; // 2 byte(s): day of year of the round date (0x68-byte round records of the cup ROUND_TABLE)
+    pub(crate) const YEAR_OFFSET: u32 = 0x5; // 1 byte(s): signed year offset of the round date relative to the cup YEAR
+    pub(crate) const TIME_SLICE: u32 = 0x6; // 1 byte(s): time slice of the round's fixtures (match time byte)
+    pub(crate) const ROUND_CODE: u32 = 0x7; // 2 byte(s): round name code (copied to fixture ROUND_NAME; +3 for a two-legged round)
+    pub(crate) const ROUND_NUMBER: u32 = 0x9; // 2 byte(s): round number copied to fixture ROUND_NUMBER
+    pub(crate) const DRAW_RULES: u32 = 0xb; // 2 byte(s): draw rule bits copied to fixture ROUND_DRAW_RULES (bit 4 checked by draw_round)
+    pub(crate) const TIE_RULES: u32 = 0xd; // 2 byte(s): tie rule bits copied to fixture TIE_RULES (0x100 no fixture news, 0x200 no draw news, 0x800 level-based home side)
+    pub(crate) const TWO_LEG_TIE_RULES: u32 = 0xf; // 2 byte(s): tie-break rule bits ORed into the match's TIE_RULES (+0x38) by apply_round_rules_to_match
+    pub(crate) const VENUE_VALUE: u32 = 0x13; // 4 byte(s): home venue value passed to Stadium::set_fixture_venue
+    pub(crate) const MATCH_CATEGORY: u32 = 0x17; // 1 byte(s): match category copied to fixture CATEGORY
+    pub(crate) const TEAMS: u32 = 0x18; // 2 byte(s): number of teams in the round
+    pub(crate) const TIES: u32 = 0x1a; // 2 byte(s): number of ties in the round
+    pub(crate) const NEW_TEAMS: u32 = 0x1c; // 2 byte(s): number of teams entering at this round
+    pub(crate) const FIRST_NEW_TEAM: u32 = 0x1e; // 2 byte(s): team table index of the first team entering at this round (entrants already in)
+    pub(crate) const SINGLE_LEG_FLAG: u32 = 0x20; // 1 byte(s): positive with fewer than 2 legs sets fixture SQUAD_RULES bit 0x400 [inference]
+    pub(crate) const LEGS: u32 = 0x21; // 1 byte(s): number of legs (2 = two-legged)
+    pub(crate) const LEG_GAP_DAYS: u32 = 0x22; // 1 byte(s): signed days from the first leg to the second leg
+    pub(crate) const SLOT_VENUE: u32 = 0x23; // 4 byte(s): venue value of match-day slot 0 (8 slots of 7 bytes from +0x23)
+    pub(crate) const SLOT_WEEKDAY: u32 = 0x27; // 1 byte(s): weekday of match-day slot 0 (-1..6)
+    pub(crate) const SLOT_TIME_SLICE: u32 = 0x28; // 1 byte(s): time slice of match-day slot 0 (-1..2)
+    pub(crate) const SLOT_CODE: u32 = 0x29; // 1 byte(s): code of match-day slot 0 (0xff = no slot)
+    pub(crate) const FIRST_TIE_NUMBER: u32 = 0x5b; // 1 byte(s): number of the round's first tie, counted from the final backwards
+    pub(crate) const WINNER_PRIZE: u32 = 0x60; // 4 byte(s): prize paid to each tie winner (-1 = share of the cup PRIZE_FUND)
+    pub(crate) const LOSER_PRIZE: u32 = 0x64; // 4 byte(s): prize paid to each tie loser
 }
 
 /// Fields of the `cup_tie` object, named from how the routines use them. [pt] Campos do objeto `cup_tie`.
 #[allow(dead_code)]
 pub(crate) mod cup_tie {
-    pub(crate) const HOME_TEAM: usize = 0x0; // 2 byte(s): home team index in the cup TEAM_TABLE (-1 not decided) (0x35-byte ties of TIE_TABLES)
-    pub(crate) const AWAY_TEAM: usize = 0x2; // 2 byte(s): away team index (-1 not decided)
-    pub(crate) const FEEDER_TIE: usize = 0x6; // 2 byte(s): tie of the previous round whose winner comes here
-    pub(crate) const FEEDER_SIDE: usize = 0x8; // 2 byte(s): side the feeder winner takes here: 1 home, 0 away
-    pub(crate) const HOME_LINK_TIE: usize = 0xa; // 2 byte(s): tie linked to the home side in the other round (-1 none)
-    pub(crate) const AWAY_LINK_TIE: usize = 0xc; // 2 byte(s): tie linked to the away side (-1 none)
-    pub(crate) const HOME_LINK_ROUND: usize = 0xe; // 2 byte(s): round of the tie linked to the home side (-1 none)
-    pub(crate) const AWAY_LINK_ROUND: usize = 0x10; // 2 byte(s): round of the tie linked to the away side (-1 none)
-    pub(crate) const FEEDER_ROUND: usize = 0x12; // 2 byte(s): round of FEEDER_TIE
-    pub(crate) const FIRST_MATCH_HOME_GOALS: usize = 0x14; // 1 byte(s): goals of side A (home) in the first match, normal time; 0xff not played [verified: MAPA_SAVE 6.1 (tie result blocks, checked on real ties of the save); decide_tie_winner compares the pair]
-    pub(crate) const FIRST_MATCH_AWAY_GOALS: usize = 0x15; // 1 byte(s): goals of side B (away) in the first match, normal time [verified: MAPA_SAVE 6.1 (tie result blocks, checked on real ties of the save); decide_tie_winner compares the pair]
-    pub(crate) const FIRST_MATCH_HOME_EXTRA_TIME_GOALS: usize = 0x18; // 1 byte(s): side A score after extra time in the first match (0xff none) [verified: MAPA_SAVE 6.1 (tie result blocks, checked on real ties of the save); decide_tie_winner compares the pair]
-    pub(crate) const FIRST_MATCH_AWAY_EXTRA_TIME_GOALS: usize = 0x19; // 1 byte(s): side B score after extra time in the first match [verified: MAPA_SAVE 6.1 (tie result blocks, checked on real ties of the save); decide_tie_winner compares the pair]
-    pub(crate) const FIRST_MATCH_HOME_PENALTIES: usize = 0x1a; // 1 byte(s): side A shoot-out goals in the first match [verified: MAPA_SAVE 6.1 (tie result blocks, checked on real ties of the save); decide_tie_winner compares the pair]
-    pub(crate) const FIRST_MATCH_AWAY_PENALTIES: usize = 0x1b; // 1 byte(s): side B shoot-out goals in the first match [verified: MAPA_SAVE 6.1 (tie result blocks, checked on real ties of the save); decide_tie_winner compares the pair]
-    pub(crate) const SECOND_MATCH_HOME_GOALS: usize = 0x1e; // 1 byte(s): goals of the second match's home side (B) in normal time [verified: MAPA_SAVE 6.1 (tie result blocks, checked on real ties of the save); decide_tie_winner compares the pair]
-    pub(crate) const SECOND_MATCH_AWAY_GOALS: usize = 0x1f; // 1 byte(s): goals of the second match's away side (A) in normal time [verified: MAPA_SAVE 6.1 (tie result blocks, checked on real ties of the save); decide_tie_winner compares the pair]
-    pub(crate) const SECOND_MATCH_HOME_EXTRA_TIME_GOALS: usize = 0x22; // 1 byte(s): second match home side (B) score after extra time; 0xff no extra time [verified: MAPA_SAVE 6.1 (tie result blocks, checked on real ties of the save); decide_tie_winner compares the pair]
-    pub(crate) const SECOND_MATCH_AWAY_EXTRA_TIME_GOALS: usize = 0x23; // 1 byte(s): second match away side (A) score after extra time [verified: MAPA_SAVE 6.1 (tie result blocks, checked on real ties of the save); decide_tie_winner compares the pair]
-    pub(crate) const SECOND_MATCH_HOME_PENALTIES: usize = 0x24; // 1 byte(s): second match home side (B) shoot-out goals [verified: MAPA_SAVE 6.1 (tie result blocks, checked on real ties of the save); decide_tie_winner compares the pair]
-    pub(crate) const SECOND_MATCH_AWAY_PENALTIES: usize = 0x25; // 1 byte(s): second match away side (A) shoot-out goals [verified: MAPA_SAVE 6.1 (tie result blocks, checked on real ties of the save); decide_tie_winner compares the pair]
-    pub(crate) const SECOND_MATCH_HOME_AGGREGATE: usize = 0x26; // 1 byte(s): aggregate goals of the second match home side (B); 0xff none [verified: MAPA_SAVE 6.1: +0x1E..+0x27 second match pairs (B, A), the fifth pair the aggregate (example aggregate B 0-3 A); shown in the away column]
-    pub(crate) const SECOND_MATCH_AWAY_AGGREGATE: usize = 0x27; // 1 byte(s): aggregate goals of the second match away side (A) [verified: MAPA_SAVE 6.1 second match aggregate pair; shown in the home column of the tie]
-    pub(crate) const THIRD_MATCH_HOME_GOALS: usize = 0x28; // 1 byte(s): third match (tie-break) normal time goals of its first side, shown as side A; 0xff not played
-    pub(crate) const THIRD_MATCH_HOME_EXTRA_TIME_GOALS: usize = 0x2c; // 1 byte(s): third match score after extra time of its first side (0xff none)
-    pub(crate) const REPLAYS_PLAYED: usize = 0x32; // 1 byte(s): replays already played; with NEXT_MATCH picks the result block [verified: cleared at the tie reset of map_fixture_tree; MAPA_SAVE 6.1: process_fixture adds +0x32 and +0x33 to pick the result block (0x51A3CE), +0x33 written at 0x51A57F]
-    pub(crate) const NEXT_MATCH: usize = 0x33; // 1 byte(s): which match of the tie comes next (0 first, 1 second) [verified: cleared at the tie reset of map_fixture_tree; MAPA_SAVE 6.1: process_fixture adds +0x32 and +0x33 to pick the result block (0x51A3CE), +0x33 written at 0x51A57F]
-    pub(crate) const FIXTURE_STATE: usize = 0x34; // 1 byte(s): fixture creation state: 0 none, 1 postponed, 2 to create, 3 created
+    pub(crate) const HOME_TEAM: u32 = 0x0; // 2 byte(s): home team index in the cup TEAM_TABLE (-1 not decided) (0x35-byte ties of TIE_TABLES)
+    pub(crate) const AWAY_TEAM: u32 = 0x2; // 2 byte(s): away team index (-1 not decided)
+    pub(crate) const FEEDER_TIE: u32 = 0x6; // 2 byte(s): tie of the previous round whose winner comes here
+    pub(crate) const FEEDER_SIDE: u32 = 0x8; // 2 byte(s): side the feeder winner takes here: 1 home, 0 away
+    pub(crate) const HOME_LINK_TIE: u32 = 0xa; // 2 byte(s): tie linked to the home side in the other round (-1 none)
+    pub(crate) const AWAY_LINK_TIE: u32 = 0xc; // 2 byte(s): tie linked to the away side (-1 none)
+    pub(crate) const HOME_LINK_ROUND: u32 = 0xe; // 2 byte(s): round of the tie linked to the home side (-1 none)
+    pub(crate) const AWAY_LINK_ROUND: u32 = 0x10; // 2 byte(s): round of the tie linked to the away side (-1 none)
+    pub(crate) const FEEDER_ROUND: u32 = 0x12; // 2 byte(s): round of FEEDER_TIE
+    pub(crate) const FIRST_MATCH_HOME_GOALS: u32 = 0x14; // 1 byte(s): goals of side A (home) in the first match, normal time; 0xff not played [verified: MAPA_SAVE 6.1 (tie result blocks, checked on real ties of the save); decide_tie_winner compares the pair]
+    pub(crate) const FIRST_MATCH_AWAY_GOALS: u32 = 0x15; // 1 byte(s): goals of side B (away) in the first match, normal time [verified: MAPA_SAVE 6.1 (tie result blocks, checked on real ties of the save); decide_tie_winner compares the pair]
+    pub(crate) const FIRST_MATCH_HOME_EXTRA_TIME_GOALS: u32 = 0x18; // 1 byte(s): side A score after extra time in the first match (0xff none) [verified: MAPA_SAVE 6.1 (tie result blocks, checked on real ties of the save); decide_tie_winner compares the pair]
+    pub(crate) const FIRST_MATCH_AWAY_EXTRA_TIME_GOALS: u32 = 0x19; // 1 byte(s): side B score after extra time in the first match [verified: MAPA_SAVE 6.1 (tie result blocks, checked on real ties of the save); decide_tie_winner compares the pair]
+    pub(crate) const FIRST_MATCH_HOME_PENALTIES: u32 = 0x1a; // 1 byte(s): side A shoot-out goals in the first match [verified: MAPA_SAVE 6.1 (tie result blocks, checked on real ties of the save); decide_tie_winner compares the pair]
+    pub(crate) const FIRST_MATCH_AWAY_PENALTIES: u32 = 0x1b; // 1 byte(s): side B shoot-out goals in the first match [verified: MAPA_SAVE 6.1 (tie result blocks, checked on real ties of the save); decide_tie_winner compares the pair]
+    pub(crate) const SECOND_MATCH_HOME_GOALS: u32 = 0x1e; // 1 byte(s): goals of the second match's home side (B) in normal time [verified: MAPA_SAVE 6.1 (tie result blocks, checked on real ties of the save); decide_tie_winner compares the pair]
+    pub(crate) const SECOND_MATCH_AWAY_GOALS: u32 = 0x1f; // 1 byte(s): goals of the second match's away side (A) in normal time [verified: MAPA_SAVE 6.1 (tie result blocks, checked on real ties of the save); decide_tie_winner compares the pair]
+    pub(crate) const SECOND_MATCH_HOME_EXTRA_TIME_GOALS: u32 = 0x22; // 1 byte(s): second match home side (B) score after extra time; 0xff no extra time [verified: MAPA_SAVE 6.1 (tie result blocks, checked on real ties of the save); decide_tie_winner compares the pair]
+    pub(crate) const SECOND_MATCH_AWAY_EXTRA_TIME_GOALS: u32 = 0x23; // 1 byte(s): second match away side (A) score after extra time [verified: MAPA_SAVE 6.1 (tie result blocks, checked on real ties of the save); decide_tie_winner compares the pair]
+    pub(crate) const SECOND_MATCH_HOME_PENALTIES: u32 = 0x24; // 1 byte(s): second match home side (B) shoot-out goals [verified: MAPA_SAVE 6.1 (tie result blocks, checked on real ties of the save); decide_tie_winner compares the pair]
+    pub(crate) const SECOND_MATCH_AWAY_PENALTIES: u32 = 0x25; // 1 byte(s): second match away side (A) shoot-out goals [verified: MAPA_SAVE 6.1 (tie result blocks, checked on real ties of the save); decide_tie_winner compares the pair]
+    pub(crate) const SECOND_MATCH_HOME_AGGREGATE: u32 = 0x26; // 1 byte(s): aggregate goals of the second match home side (B); 0xff none [verified: MAPA_SAVE 6.1: +0x1E..+0x27 second match pairs (B, A), the fifth pair the aggregate (example aggregate B 0-3 A); shown in the away column]
+    pub(crate) const SECOND_MATCH_AWAY_AGGREGATE: u32 = 0x27; // 1 byte(s): aggregate goals of the second match away side (A) [verified: MAPA_SAVE 6.1 second match aggregate pair; shown in the home column of the tie]
+    pub(crate) const THIRD_MATCH_HOME_GOALS: u32 = 0x28; // 1 byte(s): third match (tie-break) normal time goals of its first side, shown as side A; 0xff not played
+    pub(crate) const THIRD_MATCH_HOME_EXTRA_TIME_GOALS: u32 = 0x2c; // 1 byte(s): third match score after extra time of its first side (0xff none)
+    pub(crate) const REPLAYS_PLAYED: u32 = 0x32; // 1 byte(s): replays already played; with NEXT_MATCH picks the result block [verified: cleared at the tie reset of map_fixture_tree; MAPA_SAVE 6.1: process_fixture adds +0x32 and +0x33 to pick the result block (0x51A3CE), +0x33 written at 0x51A57F]
+    pub(crate) const NEXT_MATCH: u32 = 0x33; // 1 byte(s): which match of the tie comes next (0 first, 1 second) [verified: cleared at the tie reset of map_fixture_tree; MAPA_SAVE 6.1: process_fixture adds +0x32 and +0x33 to pick the result block (0x51A3CE), +0x33 written at 0x51A57F]
+    pub(crate) const FIXTURE_STATE: u32 = 0x34; // 1 byte(s): fixture creation state: 0 none, 1 postponed, 2 to create, 3 created
 }
 
 /// Fields of the `day_competition` object, named from how the routines use them. [pt] Campos do objeto `day_competition`.
 #[allow(dead_code)]
 pub(crate) mod day_competition {
-    pub(crate) const COMP_ID: usize = 0x0; // 4 byte(s): competition id (-1 none)
-    pub(crate) const FIRST_MATCH: usize = 0x4; // 4 byte(s): index of its first day match
-    pub(crate) const LAST_MATCH: usize = 0x8; // 4 byte(s): index of its last day match
-    pub(crate) const INTERESTING: usize = 0xc; // 4 byte(s): 1 when the competition interests the human
-    pub(crate) const HAS_MARKED: usize = 0x10; // 4 byte(s): 1 when one of its matches is marked for the human
-    pub(crate) const FIXTURES_SEEN: usize = 0x14; // 64 byte(s): 0x40 bytes cleared when the day's matches are picked [inference]
+    pub(crate) const COMP_ID: u32 = 0x0; // 4 byte(s): competition id (-1 none)
+    pub(crate) const FIRST_MATCH: u32 = 0x4; // 4 byte(s): index of its first day match
+    pub(crate) const LAST_MATCH: u32 = 0x8; // 4 byte(s): index of its last day match
+    pub(crate) const INTERESTING: u32 = 0xc; // 4 byte(s): 1 when the competition interests the human
+    pub(crate) const HAS_MARKED: u32 = 0x10; // 4 byte(s): 1 when one of its matches is marked for the human
+    pub(crate) const FIXTURES_SEEN: u32 = 0x14; // 64 byte(s): 0x40 bytes cleared when the day's matches are picked [inference]
 }
 
 /// Fields of the `day_group` object, named from how the routines use them. [pt] Campos do objeto `day_group`.
 #[allow(dead_code)]
 pub(crate) mod day_group {
-    pub(crate) const FIRST_COMPETITION: usize = 0x4; // 4 byte(s): index of its first day competition
-    pub(crate) const LAST_COMPETITION: usize = 0x8; // 4 byte(s): index of its last day competition
-    pub(crate) const FIRST_MATCH: usize = 0xc; // 4 byte(s): index of its first day match (-1 none, while building)
-    pub(crate) const LAST_MATCH: usize = 0x10; // 4 byte(s): index of its last day match (while building)
-    pub(crate) const HAS_MARKED: usize = 0x14; // 4 byte(s): 1 when one of its matches is marked for the human
+    pub(crate) const FIRST_COMPETITION: u32 = 0x4; // 4 byte(s): index of its first day competition
+    pub(crate) const LAST_COMPETITION: u32 = 0x8; // 4 byte(s): index of its last day competition
+    pub(crate) const FIRST_MATCH: u32 = 0xc; // 4 byte(s): index of its first day match (-1 none, while building)
+    pub(crate) const LAST_MATCH: u32 = 0x10; // 4 byte(s): index of its last day match (while building)
+    pub(crate) const HAS_MARKED: u32 = 0x14; // 4 byte(s): 1 when one of its matches is marked for the human
 }
 
 /// Fields of the `day_match` object, named from how the routines use them. [pt] Campos do objeto `day_match`.
 #[allow(dead_code)]
 pub(crate) mod day_match {
-    pub(crate) const FIXTURE: usize = 0x0; // 4 byte(s): fixture (match record) the entry was copied from
-    pub(crate) const FIXTURE_COPY: usize = 0x4; // 79 byte(s): copy of the fixture's 0x4f bytes (fixture offset + 4)
-    pub(crate) const COMPETITION: usize = 0x18; // 4 byte(s): competition pointer (copy of fixture COMPETITION)
-    pub(crate) const HOME_CLUB: usize = 0x20; // 4 byte(s): home club pointer (copy of fixture HOME_CLUB)
-    pub(crate) const AWAY_CLUB: usize = 0x24; // 4 byte(s): away club pointer (copy of fixture AWAY_CLUB)
-    pub(crate) const HOME_SIDE_MARK: usize = 0x44; // 1 byte(s): copy of fixture HOME_SIDE_MARK
-    pub(crate) const AWAY_SIDE_MARK: usize = 0x45; // 1 byte(s): copy of fixture AWAY_SIDE_MARK
-    pub(crate) const STAGE_INDEX: usize = 0x46; // 1 byte(s): copy of fixture STAGE_INDEX (fixture +0x42 shifted by 4), second sort key of the day matches
-    pub(crate) const HOME_GOALS: usize = 0x47; // 1 byte(s): copy of fixture HOME_GOALS: -1 pending, -2 decided earlier, -3 recorded as an away game
-    pub(crate) const AWAY_GOALS: usize = 0x48; // 1 byte(s): copy of fixture AWAY_GOALS
-    pub(crate) const HOME_AGGREGATE: usize = 0x4b; // 1 byte(s): copy of fixture HOME_AGGREGATE
-    pub(crate) const AWAY_AGGREGATE: usize = 0x4c; // 1 byte(s): copy of fixture AWAY_AGGREGATE
-    pub(crate) const MARKED: usize = 0x53; // 4 byte(s): 1 when the match interests the human (human club or watched)
-    pub(crate) const ENGINE: usize = 0x57; // 4 byte(s): match engine while the match is being played (0 none)
-    pub(crate) const SCOREBOARD: usize = 0x5b; // 4 byte(s): humans' network scoreboard (0x11d bytes) [inference]
-    pub(crate) const SUMMARY: usize = 0x5f; // 4 byte(s): match summary created at the end (0xd7a bytes)
-    pub(crate) const DAY_COMPETITION: usize = 0x63; // 4 byte(s): the day competition entry the match belongs to
-    pub(crate) const STATE: usize = 0x67; // 1 byte(s): engine step state of the match (-1 not started; 2 or 8 finished)
+    pub(crate) const FIXTURE: u32 = 0x0; // 4 byte(s): fixture (match record) the entry was copied from
+    pub(crate) const FIXTURE_COPY: u32 = 0x4; // 79 byte(s): copy of the fixture's 0x4f bytes (fixture offset + 4)
+    pub(crate) const COMPETITION: u32 = 0x18; // 4 byte(s): competition pointer (copy of fixture COMPETITION)
+    pub(crate) const HOME_CLUB: u32 = 0x20; // 4 byte(s): home club pointer (copy of fixture HOME_CLUB)
+    pub(crate) const AWAY_CLUB: u32 = 0x24; // 4 byte(s): away club pointer (copy of fixture AWAY_CLUB)
+    pub(crate) const HOME_SIDE_MARK: u32 = 0x44; // 1 byte(s): copy of fixture HOME_SIDE_MARK
+    pub(crate) const AWAY_SIDE_MARK: u32 = 0x45; // 1 byte(s): copy of fixture AWAY_SIDE_MARK
+    pub(crate) const STAGE_INDEX: u32 = 0x46; // 1 byte(s): copy of fixture STAGE_INDEX (fixture +0x42 shifted by 4), second sort key of the day matches
+    pub(crate) const HOME_GOALS: u32 = 0x47; // 1 byte(s): copy of fixture HOME_GOALS: -1 pending, -2 decided earlier, -3 recorded as an away game
+    pub(crate) const AWAY_GOALS: u32 = 0x48; // 1 byte(s): copy of fixture AWAY_GOALS
+    pub(crate) const HOME_AGGREGATE: u32 = 0x4b; // 1 byte(s): copy of fixture HOME_AGGREGATE
+    pub(crate) const AWAY_AGGREGATE: u32 = 0x4c; // 1 byte(s): copy of fixture AWAY_AGGREGATE
+    pub(crate) const MARKED: u32 = 0x53; // 4 byte(s): 1 when the match interests the human (human club or watched)
+    pub(crate) const ENGINE: u32 = 0x57; // 4 byte(s): match engine while the match is being played (0 none)
+    pub(crate) const SCOREBOARD: u32 = 0x5b; // 4 byte(s): humans' network scoreboard (0x11d bytes) [inference]
+    pub(crate) const SUMMARY: u32 = 0x5f; // 4 byte(s): match summary created at the end (0xd7a bytes)
+    pub(crate) const DAY_COMPETITION: u32 = 0x63; // 4 byte(s): the day competition entry the match belongs to
+    pub(crate) const STATE: u32 = 0x67; // 1 byte(s): engine step state of the match (-1 not started; 2 or 8 finished)
 }
 
 /// Fields of the `decision_date` object, named from how the routines use them. [pt] Campos do objeto `decision_date`.
 #[allow(dead_code)]
 pub(crate) mod decision_date {
-    pub(crate) const DATE: usize = 0x4; // 8 byte(s): Date of the decision (TCMDate)
-    pub(crate) const SLICE: usize = 0xc; // 1 byte(s): Day slice of the decision
-    pub(crate) const KIND: usize = 0xd; // 1 byte(s): Decision kind (2, 3 = offer decision)
+    pub(crate) const DATE: u32 = 0x4; // 8 byte(s): Date of the decision (TCMDate)
+    pub(crate) const SLICE: u32 = 0xc; // 1 byte(s): Day slice of the decision
+    pub(crate) const KIND: u32 = 0xd; // 1 byte(s): Decision kind (2, 3 = offer decision)
 }
 
 /// Fields of the `discipline_fields` object, named from how the routines use them. [pt] Campos do objeto `discipline_fields`.
 #[allow(dead_code)]
 pub(crate) mod discipline_fields {
-    pub(crate) const RULING_BODIES: usize = 0x0; // 4 byte(s): Pointer to the table of 43 ruling body object pointers, indexed by rule (signed byte)
-    pub(crate) const BANS: usize = 0x4; // 4 byte(s): Pointer to the array of 20-byte ban records
-    pub(crate) const BAN_CAPACITY: usize = 0x8; // 2 byte(s): Capacity of the ban array (grows by 100, up to 0x7d00)
-    pub(crate) const BAN_COUNT: usize = 0xa; // 2 byte(s): Number of ban records in use (signed)
-    pub(crate) const NATION_INDEX: usize = 0xc; // 4 byte(s): Pointer to the nation index: 8-byte items (person id, nation id), sorted by 0x55e5f0
-    pub(crate) const NATION_INDEX_CAPACITY: usize = 0x10; // 2 byte(s): Capacity of the nation index (grows by 20)
-    pub(crate) const NATION_INDEX_COUNT: usize = 0x12; // 2 byte(s): Number of nation index items (signed)
-    pub(crate) const PERSON_RECORDS: usize = 0x14; // 4 byte(s): Pointer to the 29-byte per-person discipline records, indexed by staff id
-    pub(crate) const BAN_HISTORY: usize = 0x18; // 4 byte(s): Ban history file list object (0x58e340 adds, 0x58f110 drops the last)
-    pub(crate) const HELD_BANS: usize = 0x1c; // 14 byte(s): Inline LLIST of 10-byte held bans (person id, slot, the slot's 5 bytes) kept during a loan
-    pub(crate) const HELD_BANS_HEAD: usize = 0x1e; // 4 byte(s): First node of HELD_BANS (HELD_BANS + llist HEAD), the start the cursor is reset to
+    pub(crate) const RULING_BODIES: u32 = 0x0; // 4 byte(s): Pointer to the table of 43 ruling body object pointers, indexed by rule (signed byte)
+    pub(crate) const BANS: u32 = 0x4; // 4 byte(s): Pointer to the array of 20-byte ban records
+    pub(crate) const BAN_CAPACITY: u32 = 0x8; // 2 byte(s): Capacity of the ban array (grows by 100, up to 0x7d00)
+    pub(crate) const BAN_COUNT: u32 = 0xa; // 2 byte(s): Number of ban records in use (signed)
+    pub(crate) const NATION_INDEX: u32 = 0xc; // 4 byte(s): Pointer to the nation index: 8-byte items (person id, nation id), sorted by 0x55e5f0
+    pub(crate) const NATION_INDEX_CAPACITY: u32 = 0x10; // 2 byte(s): Capacity of the nation index (grows by 20)
+    pub(crate) const NATION_INDEX_COUNT: u32 = 0x12; // 2 byte(s): Number of nation index items (signed)
+    pub(crate) const PERSON_RECORDS: u32 = 0x14; // 4 byte(s): Pointer to the 29-byte per-person discipline records, indexed by staff id
+    pub(crate) const BAN_HISTORY: u32 = 0x18; // 4 byte(s): Ban history file list object (0x58e340 adds, 0x58f110 drops the last)
+    pub(crate) const HELD_BANS: u32 = 0x1c; // 14 byte(s): Inline LLIST of 10-byte held bans (person id, slot, the slot's 5 bytes) kept during a loan
+    pub(crate) const HELD_BANS_HEAD: u32 = 0x1e; // 4 byte(s): First node of HELD_BANS (HELD_BANS + llist HEAD), the start the cursor is reset to
 }
 
 /// Fields of the `discipline_record` object, named from how the routines use them. [pt] Campos do objeto `discipline_record`.
 #[allow(dead_code)]
 pub(crate) mod discipline_record {
-    pub(crate) const HISTORY_START: usize = 0x14; // 4 byte(s): Start offset of the person's ban history in the history file list
-    pub(crate) const HISTORY_LAST: usize = 0x18; // 4 byte(s): Offset of the person's last ban history entry (-1 none)
-    pub(crate) const HELD_BAN_COUNT: usize = 0x1c; // 1 byte(s): Number of the person's bans held in HELD_BANS (signed)
+    pub(crate) const HISTORY_START: u32 = 0x14; // 4 byte(s): Start offset of the person's ban history in the history file list
+    pub(crate) const HISTORY_LAST: u32 = 0x18; // 4 byte(s): Offset of the person's last ban history entry (-1 none)
+    pub(crate) const HELD_BAN_COUNT: u32 = 0x1c; // 1 byte(s): Number of the person's bans held in HELD_BANS (signed)
 }
 
 /// Fields of the `english_name_tables` object, named from how the routines use them. [pt] Campos do objeto `english_name_tables`.
 #[allow(dead_code)]
 pub(crate) mod english_name_tables {
-    pub(crate) const CONTINENT_COUNT: usize = 0x4; // 4 byte(s): number of continent name rows in eng.lng
-    pub(crate) const NATION_COMP_COUNT: usize = 0x8; // 4 byte(s): number of nation competition name rows in eng.lng
-    pub(crate) const NATION_COUNT: usize = 0xc; // 4 byte(s): number of nation name rows in eng.lng
-    pub(crate) const CITY_COUNT: usize = 0x10; // 4 byte(s): number of city name rows in eng.lng
-    pub(crate) const CLUB_COMP_COUNT: usize = 0x14; // 4 byte(s): number of club competitions; ids at or above it index the nation competition rows (eng.lng name tables object at G_ENGLISH_NAME_TABLES)
-    pub(crate) const STADIUM_COUNT: usize = 0x18; // 4 byte(s): number of stadium name rows in eng.lng
-    pub(crate) const STAFF_COMP_COUNT: usize = 0x1c; // 4 byte(s): number of staff competition name rows in eng.lng
-    pub(crate) const CLUB_ROWS: usize = 0x20; // 4 byte(s): English club name rows (first of the 8 row pointers +0x20..+0x3c)
-    pub(crate) const NATION_COMP_ROWS: usize = 0x28; // 4 byte(s): English nation competition name rows, 83 bytes each, by id minus CLUB_COMP_COUNT
-    pub(crate) const NATION_ROWS: usize = 0x2c; // 4 byte(s): English nation name rows, 109 bytes each (three-letter name at row +0x4f)
-    pub(crate) const STADIUM_ROWS: usize = 0x34; // 4 byte(s): English stadium name rows, 52 bytes each
-    pub(crate) const CLUB_COMP_ROWS: usize = 0x38; // 4 byte(s): English club competition name rows, 83 bytes each
-    pub(crate) const STAFF_COMP_ROWS: usize = 0x3c; // 4 byte(s): English staff competition name rows, 79 bytes each
+    pub(crate) const CONTINENT_COUNT: u32 = 0x4; // 4 byte(s): number of continent name rows in eng.lng
+    pub(crate) const NATION_COMP_COUNT: u32 = 0x8; // 4 byte(s): number of nation competition name rows in eng.lng
+    pub(crate) const NATION_COUNT: u32 = 0xc; // 4 byte(s): number of nation name rows in eng.lng
+    pub(crate) const CITY_COUNT: u32 = 0x10; // 4 byte(s): number of city name rows in eng.lng
+    pub(crate) const CLUB_COMP_COUNT: u32 = 0x14; // 4 byte(s): number of club competitions; ids at or above it index the nation competition rows (eng.lng name tables object at G_ENGLISH_NAME_TABLES)
+    pub(crate) const STADIUM_COUNT: u32 = 0x18; // 4 byte(s): number of stadium name rows in eng.lng
+    pub(crate) const STAFF_COMP_COUNT: u32 = 0x1c; // 4 byte(s): number of staff competition name rows in eng.lng
+    pub(crate) const CLUB_ROWS: u32 = 0x20; // 4 byte(s): English club name rows (first of the 8 row pointers +0x20..+0x3c)
+    pub(crate) const NATION_COMP_ROWS: u32 = 0x28; // 4 byte(s): English nation competition name rows, 83 bytes each, by id minus CLUB_COMP_COUNT
+    pub(crate) const NATION_ROWS: u32 = 0x2c; // 4 byte(s): English nation name rows, 109 bytes each (three-letter name at row +0x4f)
+    pub(crate) const STADIUM_ROWS: u32 = 0x34; // 4 byte(s): English stadium name rows, 52 bytes each
+    pub(crate) const CLUB_COMP_ROWS: u32 = 0x38; // 4 byte(s): English club competition name rows, 83 bytes each
+    pub(crate) const STAFF_COMP_ROWS: u32 = 0x3c; // 4 byte(s): English staff competition name rows, 79 bytes each
 }
 
 /// Fields of the `event_type` object, named from how the routines use them. [pt] Campos do objeto `event_type`.
 #[allow(dead_code)]
 pub(crate) mod event_type {
-    pub(crate) const VARIANTS: usize = 0x8; // 4 byte(s): array of 0x110-byte text/sound variants of the event
-    pub(crate) const VARIANT_COUNT: usize = 0xc; // 2 byte(s): number of variants
-    pub(crate) const TOTAL_WEIGHT: usize = 0xe; // 4 byte(s): sum of the variants' weights (scaled after loading)
+    pub(crate) const VARIANTS: u32 = 0x8; // 4 byte(s): array of 0x110-byte text/sound variants of the event
+    pub(crate) const VARIANT_COUNT: u32 = 0xc; // 2 byte(s): number of variants
+    pub(crate) const TOTAL_WEIGHT: u32 = 0xe; // 4 byte(s): sum of the variants' weights (scaled after loading)
 }
 
 /// Fields of the `exchange_player` object, named from how the routines use them. [pt] Campos do objeto `exchange_player`.
 #[allow(dead_code)]
 pub(crate) mod exchange_player {
-    pub(crate) const TERMS_STATE: usize = 0x4; // 1 byte(s): Personal-terms state of the exchange player (1 terms sent, 2 accepted, 0 cleared)
-    pub(crate) const JOB_TYPE: usize = 0x6; // 1 byte(s): Job the exchange player would take, set when terms are accepted
+    pub(crate) const TERMS_STATE: u32 = 0x4; // 1 byte(s): Personal-terms state of the exchange player (1 terms sent, 2 accepted, 0 cleared)
+    pub(crate) const JOB_TYPE: u32 = 0x6; // 1 byte(s): Job the exchange player would take, set when terms are accepted
 }
 
 /// Fields of the `fans_player_record` object, named from how the routines use them. [pt] Campos do objeto `fans_player_record`.
 #[allow(dead_code)]
 pub(crate) mod fans_player_record {
-    pub(crate) const YEAR: usize = 0x18; // 2 byte(s): Season year of the award; +0 the holder (record_holder layout)
+    pub(crate) const YEAR: u32 = 0x18; // 2 byte(s): Season year of the award; +0 the holder (record_holder layout)
 }
 
 /// Fields of the `free_transfer_entry` object, named from how the routines use them. [pt] Campos do objeto `free_transfer_entry`.
 #[allow(dead_code)]
 pub(crate) mod free_transfer_entry {
-    pub(crate) const REASON: usize = 0x4; // 1 byte(s): Reason code of the free transfer (0 = news to the human club)
-    pub(crate) const COMPENSATION: usize = 0x5; // 4 byte(s): Compensation paid to the club
+    pub(crate) const REASON: u32 = 0x4; // 1 byte(s): Reason code of the free transfer (0 = news to the human club)
+    pub(crate) const COMPENSATION: u32 = 0x5; // 4 byte(s): Compensation paid to the club
 }
 
 /// Fields of the `friendly_match` object, named from how the routines use them. [pt] Campos do objeto `friendly_match`.
 #[allow(dead_code)]
 pub(crate) mod friendly_match {
-    pub(crate) const DATE: usize = 0x0; // 8 byte(s): date of the friendly (TCMDate; day +0, year +2) (0x19-byte records of FRIENDLY_MATCH_LIST)
-    pub(crate) const REQUESTING_CLUB: usize = 0xc; // 4 byte(s): club that requested the friendly (0 = removed from the plans)
-    pub(crate) const HOME_CLUB: usize = 0x10; // 4 byte(s): home club pointer
-    pub(crate) const AWAY_CLUB: usize = 0x14; // 4 byte(s): away club pointer
-    pub(crate) const STATUS: usize = 0x18; // 1 byte(s): request status: 1 waiting for a reply, 3 accepted, 4 refused
+    pub(crate) const DATE: u32 = 0x0; // 8 byte(s): date of the friendly (TCMDate; day +0, year +2) (0x19-byte records of FRIENDLY_MATCH_LIST)
+    pub(crate) const REQUESTING_CLUB: u32 = 0xc; // 4 byte(s): club that requested the friendly (0 = removed from the plans)
+    pub(crate) const HOME_CLUB: u32 = 0x10; // 4 byte(s): home club pointer
+    pub(crate) const AWAY_CLUB: u32 = 0x14; // 4 byte(s): away club pointer
+    pub(crate) const STATUS: u32 = 0x18; // 1 byte(s): request status: 1 waiting for a reply, 3 accepted, 4 refused
 }
 
 /// Fields of the `future_transfer` object, named from how the routines use them. [pt] Campos do objeto `future_transfer`.
 #[allow(dead_code)]
 pub(crate) mod future_transfer {
-    pub(crate) const OFFER_SLOT: usize = 0x8; // 4 byte(s): Index of the offer in the manager's offer array
+    pub(crate) const OFFER_SLOT: u32 = 0x8; // 4 byte(s): Index of the offer in the manager's offer array
 }
 
 /// Fields of the `goals_in_match_record` object, named from how the routines use them. [pt] Campos do objeto `goals_in_match_record`.
 #[allow(dead_code)]
 pub(crate) mod goals_in_match_record {
-    pub(crate) const HOLDER: usize = 0x1; // 24 byte(s): Record holder (record_holder layout); +0 the goals
-    pub(crate) const HOLDER_DATE: usize = 0x11; // 8 byte(s): HOLDER + record_holder DATE
-    pub(crate) const MATCH: usize = 0x19; // 31 byte(s): The match (match record, copied by 0x448110)
+    pub(crate) const HOLDER: u32 = 0x1; // 24 byte(s): Record holder (record_holder layout); +0 the goals
+    pub(crate) const HOLDER_DATE: u32 = 0x11; // 8 byte(s): HOLDER + record_holder DATE
+    pub(crate) const MATCH: u32 = 0x19; // 31 byte(s): The match (match record, copied by 0x448110)
 }
 
 /// Fields of the `held_ban` object, named from how the routines use them. [pt] Campos do objeto `held_ban`.
 #[allow(dead_code)]
 pub(crate) mod held_ban {
-    pub(crate) const SLOT: usize = 0x4; // 1 byte(s): Record slot (0..2) the held ban came from
-    pub(crate) const SLOT_DATA: usize = 0x5; // 5 byte(s): The slot's 5 bytes (rule byte, value dword) to put back
+    pub(crate) const SLOT: u32 = 0x4; // 1 byte(s): Record slot (0..2) the held ban came from
+    pub(crate) const SLOT_DATA: u32 = 0x5; // 5 byte(s): The slot's 5 bytes (rule byte, value dword) to put back
 }
 
 /// Fields of the `human_manager_sheet` object, named from how the routines use them. [pt] Campos do objeto `human_manager_sheet`.
 #[allow(dead_code)]
 pub(crate) mod human_manager_sheet {
-    pub(crate) const LIVE_MATCH: usize = 0xe2; // 4 byte(s): live match (live_match) the manager is in; 0 none
-    pub(crate) const CLUB: usize = 0xe6; // 4 byte(s): club the manager leads in that match [inference]
-    pub(crate) const IN_MATCH_SCREEN: usize = 0xea; // 4 byte(s): 1 while the manager is on the live match screen
+    pub(crate) const LIVE_MATCH: u32 = 0xe2; // 4 byte(s): live match (live_match) the manager is in; 0 none
+    pub(crate) const CLUB: u32 = 0xe6; // 4 byte(s): club the manager leads in that match [inference]
+    pub(crate) const IN_MATCH_SCREEN: u32 = 0xea; // 4 byte(s): 1 while the manager is on the live match screen
 }
 
 /// Fields of the `illness_outbreak` object, named from how the routines use them. [pt] Campos do objeto `illness_outbreak`.
 #[allow(dead_code)]
 pub(crate) mod illness_outbreak {
-    pub(crate) const FIXTURE_ID: usize = 0xd; // 4 byte(s): id of the fixture where the outbreak started (-1 none); the club index is at +9 [verified: add_illness_outbreak writes the club at +9 and the fixture id here]
+    pub(crate) const FIXTURE_ID: u32 = 0xd; // 4 byte(s): id of the fixture where the outbreak started (-1 none); the club index is at +9 [verified: add_illness_outbreak writes the club at +9 and the fixture id here]
 }
 
 /// Fields of the `injury_entry` object, named from how the routines use them. [pt] Campos do objeto `injury_entry`.
 #[allow(dead_code)]
 pub(crate) mod injury_entry {
-    pub(crate) const MATCH_DATE: usize = 0x1; // 2 byte(s): year half of the injury match date
-    pub(crate) const MATCH_COMP_ID: usize = 0x9; // 4 byte(s): club competition index of the injury match
-    pub(crate) const MATCH_CLUB_ID: usize = 0x12; // 4 byte(s): id of the injured person's club in the match (club match record embedded at +1, its +0x11) [verified: fill_match_record_from_fixture (record_utils.rs, 0x7e4de0 family) writes the club id at out+0x11 with out = entry+1 (add_injury)]
-    pub(crate) const MATCH_OPPONENT_ID: usize = 0x16; // 4 byte(s): id of the opposing club in the match (club match record embedded at +1, its +0x15) [verified: fill_match_record_from_fixture writes the opponent club id at out+0x15 with out = entry+1]
-    pub(crate) const MATCH_GOALS_FOR: usize = 0x1a; // 1 byte(s): 0xff when the injury did not happen in a match
-    pub(crate) const MATCH_GOALS_AGAINST: usize = 0x1b; // 1 byte(s): goals of the opposing club in the match [verified: embedded club_match_record at +1: +1+0x1a = club_match_record::GOALS_AGAINST; compared with +0x1a for win/defeat/draw]
-    pub(crate) const MATCH_STATS_SLOT: usize = 0x1c; // 4 byte(s): slot of the match statistics record of the injury match [verified: embedded club_match_record at +1: +1+0x1b = club_match_record::MATCH_STATS_SLOT; passed to match_stats_fixture_entry_matches and as the 0x7d3 link]
-    pub(crate) const DATE: usize = 0x20; // 8 byte(s): date of the injury (TCMDate)
-    pub(crate) const DATE_YEAR: usize = 0x22; // 2 byte(s): year half of the injury date (news slot 6) [verified: DATE is a TCMDate at +0x20 (day i16, year +2, leap dword +4); slot 5 is the day, slot 6 the year; same style as staff::DATE_OF_BIRTH_YEAR]
-    pub(crate) const DATE_LEAP_YEAR: usize = 0x24; // 4 byte(s): second dword of DATE (TCMDate leap-year field) [verified: passed with DATE (+0x20) as the two dwords of the date to date_get_difference; TCMDate layout as staff::DATE_OF_BIRTH_LEAP_YEAR]
-    pub(crate) const DAYS_OUT: usize = 0x28; // 2 byte(s): total days out
-    pub(crate) const TRAINING_RETURN_DAYS: usize = 0x2a; // 2 byte(s): days until the return to light training
-    pub(crate) const DAYS_LEFT: usize = 0x2c; // 2 byte(s): days out still remaining (counted down daily)
-    pub(crate) const TRAINING_DAYS_LEFT: usize = 0x2e; // 2 byte(s): days until light training still remaining (counted down daily)
+    pub(crate) const MATCH_DATE: u32 = 0x1; // 2 byte(s): year half of the injury match date
+    pub(crate) const MATCH_COMP_ID: u32 = 0x9; // 4 byte(s): club competition index of the injury match
+    pub(crate) const MATCH_CLUB_ID: u32 = 0x12; // 4 byte(s): id of the injured person's club in the match (club match record embedded at +1, its +0x11) [verified: fill_match_record_from_fixture (record_utils.rs, 0x7e4de0 family) writes the club id at out+0x11 with out = entry+1 (add_injury)]
+    pub(crate) const MATCH_OPPONENT_ID: u32 = 0x16; // 4 byte(s): id of the opposing club in the match (club match record embedded at +1, its +0x15) [verified: fill_match_record_from_fixture writes the opponent club id at out+0x15 with out = entry+1]
+    pub(crate) const MATCH_GOALS_FOR: u32 = 0x1a; // 1 byte(s): 0xff when the injury did not happen in a match
+    pub(crate) const MATCH_GOALS_AGAINST: u32 = 0x1b; // 1 byte(s): goals of the opposing club in the match [verified: embedded club_match_record at +1: +1+0x1a = club_match_record::GOALS_AGAINST; compared with +0x1a for win/defeat/draw]
+    pub(crate) const MATCH_STATS_SLOT: u32 = 0x1c; // 4 byte(s): slot of the match statistics record of the injury match [verified: embedded club_match_record at +1: +1+0x1b = club_match_record::MATCH_STATS_SLOT; passed to match_stats_fixture_entry_matches and as the 0x7d3 link]
+    pub(crate) const DATE: u32 = 0x20; // 8 byte(s): date of the injury (TCMDate)
+    pub(crate) const DATE_YEAR: u32 = 0x22; // 2 byte(s): year half of the injury date (news slot 6) [verified: DATE is a TCMDate at +0x20 (day i16, year +2, leap dword +4); slot 5 is the day, slot 6 the year; same style as staff::DATE_OF_BIRTH_YEAR]
+    pub(crate) const DATE_LEAP_YEAR: u32 = 0x24; // 4 byte(s): second dword of DATE (TCMDate leap-year field) [verified: passed with DATE (+0x20) as the two dwords of the date to date_get_difference; TCMDate layout as staff::DATE_OF_BIRTH_LEAP_YEAR]
+    pub(crate) const DAYS_OUT: u32 = 0x28; // 2 byte(s): total days out
+    pub(crate) const TRAINING_RETURN_DAYS: u32 = 0x2a; // 2 byte(s): days until the return to light training
+    pub(crate) const DAYS_LEFT: u32 = 0x2c; // 2 byte(s): days out still remaining (counted down daily)
+    pub(crate) const TRAINING_DAYS_LEFT: u32 = 0x2e; // 2 byte(s): days until light training still remaining (counted down daily)
 }
 
 /// Fields of the `instalment` object, named from how the routines use them. [pt] Campos do objeto `instalment`.
 #[allow(dead_code)]
 pub(crate) mod instalment {
-    pub(crate) const PAYING_CLUB_ID: usize = 0x4; // 4 byte(s): Club paying the instalments (the buyer)
-    pub(crate) const RECEIVING_CLUB_ID: usize = 0x8; // 4 byte(s): Club receiving the instalments (the seller)
-    pub(crate) const REMAINING: usize = 0xc; // 1 byte(s): Instalments still to pay; the record leaves the list at 0
+    pub(crate) const PAYING_CLUB_ID: u32 = 0x4; // 4 byte(s): Club paying the instalments (the buyer)
+    pub(crate) const RECEIVING_CLUB_ID: u32 = 0x8; // 4 byte(s): Club receiving the instalments (the seller)
+    pub(crate) const REMAINING: u32 = 0xc; // 1 byte(s): Instalments still to pay; the record leaves the list at 0
 }
 
 /// Fields of the `intl_date_entry` object, named from how the routines use them. [pt] Campos do objeto `intl_date_entry`.
 #[allow(dead_code)]
 pub(crate) mod intl_date_entry {
-    pub(crate) const WEEKDAY: usize = 0x0; // 1 byte(s): weekday of the international friendly date (0x14-byte entries of the Friendly INTL_DATE_TABLE) [verified: Date::set 0x54a130 takes it as its 5th argument, the weekday]
-    pub(crate) const DAY: usize = 0x1; // 1 byte(s): day of the international date, written by build_international_date_table [verified: passed as the day to Date::set 0x54a130]
-    pub(crate) const MONTH: usize = 0x2; // 1 byte(s): month of the international date
-    pub(crate) const DATE: usize = 0x3; // 8 byte(s): resolved date (TCMDate) of the entry
-    pub(crate) const YEAR_OFFSET: usize = 0xb; // 1 byte(s): signed year offset added to the World Cup cycle year
-    pub(crate) const CONTINENT_ID: usize = 0xc; // 4 byte(s): continent id the date applies to (-1 = any)
-    pub(crate) const COMP_ID: usize = 0x10; // 4 byte(s): competition id tied to the date (-1 none)
+    pub(crate) const WEEKDAY: u32 = 0x0; // 1 byte(s): weekday of the international friendly date (0x14-byte entries of the Friendly INTL_DATE_TABLE) [verified: Date::set 0x54a130 takes it as its 5th argument, the weekday]
+    pub(crate) const DAY: u32 = 0x1; // 1 byte(s): day of the international date, written by build_international_date_table [verified: passed as the day to Date::set 0x54a130]
+    pub(crate) const MONTH: u32 = 0x2; // 1 byte(s): month of the international date
+    pub(crate) const DATE: u32 = 0x3; // 8 byte(s): resolved date (TCMDate) of the entry
+    pub(crate) const YEAR_OFFSET: u32 = 0xb; // 1 byte(s): signed year offset added to the World Cup cycle year
+    pub(crate) const CONTINENT_ID: u32 = 0xc; // 4 byte(s): continent id the date applies to (-1 = any)
+    pub(crate) const COMP_ID: u32 = 0x10; // 4 byte(s): competition id tied to the date (-1 none)
 }
 
 /// Fields of the `job_vacancy` object, named from how the routines use them. [pt] Campos do objeto `job_vacancy`.
 #[allow(dead_code)]
 pub(crate) mod job_vacancy {
-    pub(crate) const CLUB_ID: usize = 0xe; // 4 byte(s): id of the club with the vacancy
+    pub(crate) const CLUB_ID: u32 = 0xe; // 4 byte(s): id of the club with the vacancy
 }
 
 /// Fields of the `key_nation_record` object, named from how the routines use them. [pt] Campos do objeto `key_nation_record`.
 #[allow(dead_code)]
 pub(crate) mod key_nation_record {
-    pub(crate) const COMP_COUNT: usize = 0xc; // 4 byte(s): number of competition objects in COMP_LIST [verified: community data map g_league_table+0xc comp_count (high)]
-    pub(crate) const COMP_LIST: usize = 0x10; // 4 byte(s): pointer to the entry's list of competition objects; [+0] is the main competition [verified: community data map g_league_table+0x10 comp_list; read_usize(read_usize(entry+0x10)) gives the competition object]
-    pub(crate) const ACTIVE_INDEX: usize = 0x14; // 1 byte(s): position of the entry among the active league entries (passed as the group to get_fixture_list_for_date) [verified: community data map: g_league_table+0x14 active_index (s8), numbered by key_nation_number_active_entries]
-    pub(crate) const SEASON_END_DAY: usize = 0x15; // 2 byte(s): Day of year the nation's season ends (72-byte records at 0xb63d60)
-    pub(crate) const SPLIT_SEASON_FLAG: usize = 0x17; // 4 byte(s): 1 when the nation season spans two calendar years [verified: community data map g_league_table+0x17 split_season_flag (u32, read by 0x59b4c0); here nonzero selects the year 2002 instead of start year + 1]
-    pub(crate) const SEASON_SPANS_YEAR: usize = 0x1d; // 1 byte(s): Nonzero when the season ends in the following year [inference]
-    pub(crate) const LEAGUE_COMP: usize = 0x26; // 4 byte(s): pointer to the league competition record of the entry (its first dword is the comp id)
-    pub(crate) const START_DATE: usize = 0x2a; // 8 byte(s): season start date of the key nation [verified: community data map g_league_table+0x2a start_date (Date); passed as a date to date_days_since; fields.rs START_DATE_YEAR already describes START_DATE at +0x2a]
-    pub(crate) const START_DATE_YEAR: usize = 0x2c; // 2 byte(s): year half of the key nation's season start date (START_DATE at +0x2a) [verified: community map: g_league_table+0x2a start_date; t = record+0x2a, t+2 = +0x2c = START_DATE + cm_date::YEAR; same pattern as END_DATE_YEAR]
-    pub(crate) const START_MONTH: usize = 0x34; // 1 byte(s): month the nation season starts [verified: community data map g_league_table+0x34 start_month (u8, 0x59b4c0); compared with date_get_month of today]
-    pub(crate) const END_DATE: usize = 0x39; // 8 byte(s): second season date of the key nation entry (day half read here) [verified: globals.rs community map: g_league_table+0x2a start_date, +0x39 end_date; t = record+0x2a, so t+0xf = +0x39]
-    pub(crate) const END_DATE_YEAR: usize = 0x3b; // 2 byte(s): year half of END_DATE [verified: t+0x11 = record+0x3b = END_DATE (+0x39) + cm_date::YEAR]
+    pub(crate) const COMP_COUNT: u32 = 0xc; // 4 byte(s): number of competition objects in COMP_LIST [verified: community data map g_league_table+0xc comp_count (high)]
+    pub(crate) const COMP_LIST: u32 = 0x10; // 4 byte(s): pointer to the entry's list of competition objects; [+0] is the main competition [verified: community data map g_league_table+0x10 comp_list; read_usize(read_usize(entry+0x10)) gives the competition object]
+    pub(crate) const ACTIVE_INDEX: u32 = 0x14; // 1 byte(s): position of the entry among the active league entries (passed as the group to get_fixture_list_for_date) [verified: community data map: g_league_table+0x14 active_index (s8), numbered by key_nation_number_active_entries]
+    pub(crate) const SEASON_END_DAY: u32 = 0x15; // 2 byte(s): Day of year the nation's season ends (72-byte records at 0xb63d60)
+    pub(crate) const SPLIT_SEASON_FLAG: u32 = 0x17; // 4 byte(s): 1 when the nation season spans two calendar years [verified: community data map g_league_table+0x17 split_season_flag (u32, read by 0x59b4c0); here nonzero selects the year 2002 instead of start year + 1]
+    pub(crate) const SEASON_SPANS_YEAR: u32 = 0x1d; // 1 byte(s): Nonzero when the season ends in the following year [inference]
+    pub(crate) const LEAGUE_COMP: u32 = 0x26; // 4 byte(s): pointer to the league competition record of the entry (its first dword is the comp id)
+    pub(crate) const START_DATE: u32 = 0x2a; // 8 byte(s): season start date of the key nation [verified: community data map g_league_table+0x2a start_date (Date); passed as a date to date_days_since; fields.rs START_DATE_YEAR already describes START_DATE at +0x2a]
+    pub(crate) const START_DATE_YEAR: u32 = 0x2c; // 2 byte(s): year half of the key nation's season start date (START_DATE at +0x2a) [verified: community map: g_league_table+0x2a start_date; t = record+0x2a, t+2 = +0x2c = START_DATE + cm_date::YEAR; same pattern as END_DATE_YEAR]
+    pub(crate) const START_MONTH: u32 = 0x34; // 1 byte(s): month the nation season starts [verified: community data map g_league_table+0x34 start_month (u8, 0x59b4c0); compared with date_get_month of today]
+    pub(crate) const END_DATE: u32 = 0x39; // 8 byte(s): second season date of the key nation entry (day half read here) [verified: globals.rs community map: g_league_table+0x2a start_date, +0x39 end_date; t = record+0x2a, so t+0xf = +0x39]
+    pub(crate) const END_DATE_YEAR: u32 = 0x3b; // 2 byte(s): year half of END_DATE [verified: t+0x11 = record+0x3b = END_DATE (+0x39) + cm_date::YEAR]
 }
 
 /// Fields of the `language_entry` object, named from how the routines use them. [pt] Campos do objeto `language_entry`.
 #[allow(dead_code)]
 pub(crate) mod language_entry {
-    pub(crate) const LANGUAGE: usize = 0x4; // 1 byte(s): Language code (signed; 0xff in a search key matches any)
-    pub(crate) const FLUENCY: usize = 0x5; // 1 byte(s): Fluency 0..10
+    pub(crate) const LANGUAGE: u32 = 0x4; // 1 byte(s): Language code (signed; 0xff in a search key matches any)
+    pub(crate) const FLUENCY: u32 = 0x5; // 1 byte(s): Fluency 0..10
 }
 
 /// Fields of the `league_projection` object, named from how the routines use them. [pt] Campos do objeto `league_projection`.
 #[allow(dead_code)]
 pub(crate) mod league_projection {
-    pub(crate) const CLUB: usize = 0x0; // 4 byte(s): club pointer (0xe-byte projection entry built from the league table)
-    pub(crate) const POINTS_PER_GAME: usize = 0x4; // 4 byte(s): points per game so far (f32), scaled by the form factor
-    pub(crate) const POINTS: usize = 0x8; // 2 byte(s): points so far (table row POINTS)
-    pub(crate) const PROJECTED_POINTS: usize = 0xa; // 2 byte(s): projected final points = POINTS + remaining games x POINTS_PER_GAME
-    pub(crate) const PLAYED: usize = 0xc; // 2 byte(s): games played so far
+    pub(crate) const CLUB: u32 = 0x0; // 4 byte(s): club pointer (0xe-byte projection entry built from the league table)
+    pub(crate) const POINTS_PER_GAME: u32 = 0x4; // 4 byte(s): points per game so far (f32), scaled by the form factor
+    pub(crate) const POINTS: u32 = 0x8; // 2 byte(s): points so far (table row POINTS)
+    pub(crate) const PROJECTED_POINTS: u32 = 0xa; // 2 byte(s): projected final points = POINTS + remaining games x POINTS_PER_GAME
+    pub(crate) const PLAYED: u32 = 0xc; // 2 byte(s): games played so far
 }
 
 /// Fields of the `league_round_date` object, named from how the routines use them. [pt] Campos do objeto `league_round_date`.
 #[allow(dead_code)]
 pub(crate) mod league_round_date {
-    pub(crate) const SIZE: usize = 0x41; // the record size (65 bytes)
-    pub(crate) const DAY: usize = 0x0; // 2 byte(s): day of year of the round (0x41-byte entries of the league ROUND_DATES)
-    pub(crate) const YEAR_OFFSET: usize = 0x2; // 2 byte(s): year of the round minus the league YEAR
-    pub(crate) const TIME_SLICE: usize = 0x4; // 1 byte(s): time slice of the round's fixtures (copied to fixture TIME_SLICE)
-    pub(crate) const TV_SLOT_DATA: usize = 0x5; // 4 byte(s): dword of TV slot 0 (8 slots of 7 bytes from +5) [inference]
-    pub(crate) const TV_SLOT_WEEKDAY: usize = 0x9; // 1 byte(s): TV slot 0 weekday offset (-1..6), passed to Date::get_nearest_weekday
-    pub(crate) const TV_SLOT_TIME_SLICE: usize = 0xa; // 1 byte(s): TV slot 0 time slice (-1..2)
-    pub(crate) const TV_SLOT_KIND: usize = 0xb; // 1 byte(s): TV slot 0 kind (0xff = no slot, ends the list; 3 TV move, 4 special last round)
-    pub(crate) const VENUE_VALUE: usize = 0x3d; // 4 byte(s): value passed to Stadium::set_fixture_venue for the round's fixtures
+    pub(crate) const SIZE: u32 = 0x41; // the record size (65 bytes)
+    pub(crate) const DAY: u32 = 0x0; // 2 byte(s): day of year of the round (0x41-byte entries of the league ROUND_DATES)
+    pub(crate) const YEAR_OFFSET: u32 = 0x2; // 2 byte(s): year of the round minus the league YEAR
+    pub(crate) const TIME_SLICE: u32 = 0x4; // 1 byte(s): time slice of the round's fixtures (copied to fixture TIME_SLICE)
+    pub(crate) const TV_SLOT_DATA: u32 = 0x5; // 4 byte(s): dword of TV slot 0 (8 slots of 7 bytes from +5) [inference]
+    pub(crate) const TV_SLOT_WEEKDAY: u32 = 0x9; // 1 byte(s): TV slot 0 weekday offset (-1..6), passed to Date::get_nearest_weekday
+    pub(crate) const TV_SLOT_TIME_SLICE: u32 = 0xa; // 1 byte(s): TV slot 0 time slice (-1..2)
+    pub(crate) const TV_SLOT_KIND: u32 = 0xb; // 1 byte(s): TV slot 0 kind (0xff = no slot, ends the list; 3 TV move, 4 special last round)
+    pub(crate) const VENUE_VALUE: u32 = 0x3d; // 4 byte(s): value passed to Stadium::set_fixture_venue for the round's fixtures
 }
 
 /// Fields of the `league_table_row` object, named from how the routines use them. [pt] Campos do objeto `league_table_row`.
 #[allow(dead_code)]
 pub(crate) mod league_table_row {
-    pub(crate) const TOTALS: usize = 0xd; // 14 byte(s): overall totals block of the row (14 bytes from +0xd; PLAYED at +0x11) copied into the history record
-    pub(crate) const SIZE: usize = 0x3b; // the table row size (59 bytes)
-    pub(crate) const CLUB: usize = 0x0; // 4 byte(s): club pointer of the row (row 1 here: 0x3b-byte stride)
-    pub(crate) const POSITION: usize = 0x4; // 1 byte(s): table position index of the row (0x3b-byte rows of the league TABLE)
-    pub(crate) const H2H_ENTRIES: usize = 0x5; // 4 byte(s): pointer to the head-to-head entries, 14 bytes per opponent (tie-break rule 4)
-    pub(crate) const POSITION_HISTORY: usize = 0x9; // 4 byte(s): pointer to the per-round position history (allocated when the league has legs)
-    pub(crate) const PLAYED: usize = 0x11; // 1 byte(s): games played (overall totals block +0xd..+0x1a)
-    pub(crate) const WON: usize = 0x12; // 1 byte(s): games won (tie-break code 3)
-    pub(crate) const DRAWN: usize = 0x13; // 1 byte(s): games drawn
-    pub(crate) const LOST: usize = 0x14; // 1 byte(s): games lost
-    pub(crate) const GOALS_FOR: usize = 0x15; // 2 byte(s): goals scored
-    pub(crate) const GOALS_AGAINST: usize = 0x17; // 2 byte(s): goals conceded
-    pub(crate) const POINTS: usize = 0x19; // 2 byte(s): points
-    pub(crate) const HOME_PLAYED: usize = 0x1f; // 1 byte(s): home games played (home totals block +0x1b..+0x28)
-    pub(crate) const HOME_WON: usize = 0x20; // 1 byte(s): home wins
-    pub(crate) const HOME_DRAWN: usize = 0x21; // 1 byte(s): home draws
-    pub(crate) const HOME_LOST: usize = 0x22; // 1 byte(s): home defeats
-    pub(crate) const HOME_GOALS_FOR: usize = 0x23; // 2 byte(s): goals scored at home
-    pub(crate) const HOME_GOALS_AGAINST: usize = 0x25; // 2 byte(s): goals conceded at home
-    pub(crate) const HOME_POINTS: usize = 0x27; // 2 byte(s): points won at home
-    pub(crate) const AWAY_PLAYED: usize = 0x2d; // 1 byte(s): away games played (away totals block +0x29..+0x36)
-    pub(crate) const AWAY_WON: usize = 0x2e; // 1 byte(s): away wins
-    pub(crate) const AWAY_DRAWN: usize = 0x2f; // 1 byte(s): away draws
-    pub(crate) const AWAY_LOST: usize = 0x30; // 1 byte(s): away defeats
-    pub(crate) const AWAY_GOALS_FOR: usize = 0x31; // 2 byte(s): goals scored away (tie-break code 5)
-    pub(crate) const AWAY_GOALS_AGAINST: usize = 0x33; // 2 byte(s): goals conceded away
-    pub(crate) const AWAY_POINTS: usize = 0x35; // 2 byte(s): points won away
-    pub(crate) const STATUS: usize = 0x37; // 1 byte(s): decided table status (0xff = not decided yet), set by update_positions_and_status
-    pub(crate) const MARK: usize = 0x38; // 1 byte(s): flag given at init_table_row; 0 sets the fixture's side mark to 1
-    pub(crate) const BEST_POSSIBLE_POSITION: usize = 0x39; // 1 byte(s): best position still reachable (1-based)
-    pub(crate) const WORST_POSSIBLE_POSITION: usize = 0x3a; // 1 byte(s): worst position still possible (starts at CLUB_COUNT)
+    pub(crate) const TOTALS: u32 = 0xd; // 14 byte(s): overall totals block of the row (14 bytes from +0xd; PLAYED at +0x11) copied into the history record
+    pub(crate) const SIZE: u32 = 0x3b; // the table row size (59 bytes)
+    pub(crate) const CLUB: u32 = 0x0; // 4 byte(s): club pointer of the row (row 1 here: 0x3b-byte stride)
+    pub(crate) const POSITION: u32 = 0x4; // 1 byte(s): table position index of the row (0x3b-byte rows of the league TABLE)
+    pub(crate) const H2H_ENTRIES: u32 = 0x5; // 4 byte(s): pointer to the head-to-head entries, 14 bytes per opponent (tie-break rule 4)
+    pub(crate) const POSITION_HISTORY: u32 = 0x9; // 4 byte(s): pointer to the per-round position history (allocated when the league has legs)
+    pub(crate) const PLAYED: u32 = 0x11; // 1 byte(s): games played (overall totals block +0xd..+0x1a)
+    pub(crate) const WON: u32 = 0x12; // 1 byte(s): games won (tie-break code 3)
+    pub(crate) const DRAWN: u32 = 0x13; // 1 byte(s): games drawn
+    pub(crate) const LOST: u32 = 0x14; // 1 byte(s): games lost
+    pub(crate) const GOALS_FOR: u32 = 0x15; // 2 byte(s): goals scored
+    pub(crate) const GOALS_AGAINST: u32 = 0x17; // 2 byte(s): goals conceded
+    pub(crate) const POINTS: u32 = 0x19; // 2 byte(s): points
+    pub(crate) const HOME_PLAYED: u32 = 0x1f; // 1 byte(s): home games played (home totals block +0x1b..+0x28)
+    pub(crate) const HOME_WON: u32 = 0x20; // 1 byte(s): home wins
+    pub(crate) const HOME_DRAWN: u32 = 0x21; // 1 byte(s): home draws
+    pub(crate) const HOME_LOST: u32 = 0x22; // 1 byte(s): home defeats
+    pub(crate) const HOME_GOALS_FOR: u32 = 0x23; // 2 byte(s): goals scored at home
+    pub(crate) const HOME_GOALS_AGAINST: u32 = 0x25; // 2 byte(s): goals conceded at home
+    pub(crate) const HOME_POINTS: u32 = 0x27; // 2 byte(s): points won at home
+    pub(crate) const AWAY_PLAYED: u32 = 0x2d; // 1 byte(s): away games played (away totals block +0x29..+0x36)
+    pub(crate) const AWAY_WON: u32 = 0x2e; // 1 byte(s): away wins
+    pub(crate) const AWAY_DRAWN: u32 = 0x2f; // 1 byte(s): away draws
+    pub(crate) const AWAY_LOST: u32 = 0x30; // 1 byte(s): away defeats
+    pub(crate) const AWAY_GOALS_FOR: u32 = 0x31; // 2 byte(s): goals scored away (tie-break code 5)
+    pub(crate) const AWAY_GOALS_AGAINST: u32 = 0x33; // 2 byte(s): goals conceded away
+    pub(crate) const AWAY_POINTS: u32 = 0x35; // 2 byte(s): points won away
+    pub(crate) const STATUS: u32 = 0x37; // 1 byte(s): decided table status (0xff = not decided yet), set by update_positions_and_status
+    pub(crate) const MARK: u32 = 0x38; // 1 byte(s): flag given at init_table_row; 0 sets the fixture's side mark to 1
+    pub(crate) const BEST_POSSIBLE_POSITION: u32 = 0x39; // 1 byte(s): best position still reachable (1-based)
+    pub(crate) const WORST_POSSIBLE_POSITION: u32 = 0x3a; // 1 byte(s): worst position still possible (starts at CLUB_COUNT)
 }
 
 /// Fields of the `lineup_row` object, named from how the routines use them. [pt] Campos do objeto `lineup_row`.
 #[allow(dead_code)]
 pub(crate) mod lineup_row {
-    pub(crate) const PLAYER_ID: usize = 0x4; // 4 byte(s): Player data (TPlayer) id (-1 none); +0 the staff id
-    pub(crate) const GOALS: usize = 0x21; // 1 byte(s): Goals scored in the match
-    pub(crate) const GOALS_CONCEDED: usize = 0x22; // 1 byte(s): goals conceded (goalkeeper) in the match
-    pub(crate) const PENALTIES_TAKEN: usize = 0x23; // 1 byte(s): penalties taken in the match [verified: same 0x49-byte row as match_record_row (HOME_LINEUP 0x190 = ROW_STAFF_ID); match_record_row::PENALTIES_TAKEN 0x23]
-    pub(crate) const PENALTIES_SCORED: usize = 0x24; // 1 byte(s): penalties scored in the match [verified: same 0x49-byte row as match_record_row (HOME_LINEUP 0x190 = ROW_STAFF_ID); match_record_row::PENALTIES_SCORED 0x24]
-    pub(crate) const SHOTS: usize = 0x25; // 1 byte(s): shots in the match [verified: same 0x49-byte row as match_record_row; match_record_row::SHOTS 0x25 (verified there: fill_match_record copies match_player SHOTS)]
-    pub(crate) const SHOTS_ON_TARGET: usize = 0x26; // 1 byte(s): shots on target in the match [verified: same 0x49-byte row as match_record_row; match_record_row::SHOTS_ON_TARGET 0x26 (verified there: fill_match_record copies match_player SHOTS_ON_TARGET)]
-    pub(crate) const ASSISTS: usize = 0x27; // 1 byte(s): assists in the match
-    pub(crate) const DRIBBLES: usize = 0x28; // 1 byte(s): times he beat an opponent in the match [inference]
-    pub(crate) const YELLOW_CARDS: usize = 0x2c; // 1 byte(s): yellow cards in the match
-    pub(crate) const RED_CARD: usize = 0x2d; // 1 byte(s): red cards in the match [inference]
-    pub(crate) const MINUTE_OFF: usize = 0x30; // 1 byte(s): minute substituted off (negative = not)
-    pub(crate) const ENTRY_MINUTE: usize = 0x32; // 1 byte(s): Minute a substitute came on (0xff = did not play)
-    pub(crate) const MINUTE_LEFT_PITCH: usize = 0x34; // 1 byte(s): minute he left the pitch (negative = not)
-    pub(crate) const RATING: usize = 0x35; // 1 byte(s): Match rating
-    pub(crate) const PASSES: usize = 0x3e; // 1 byte(s): passes made in the match
-    pub(crate) const PASSES_COMPLETED: usize = 0x3f; // 1 byte(s): passes completed in the match
-    pub(crate) const TACKLES_WON: usize = 0x42; // 1 byte(s): tackles won in the match [inference]
+    pub(crate) const PLAYER_ID: u32 = 0x4; // 4 byte(s): Player data (TPlayer) id (-1 none); +0 the staff id
+    pub(crate) const GOALS: u32 = 0x21; // 1 byte(s): Goals scored in the match
+    pub(crate) const GOALS_CONCEDED: u32 = 0x22; // 1 byte(s): goals conceded (goalkeeper) in the match
+    pub(crate) const PENALTIES_TAKEN: u32 = 0x23; // 1 byte(s): penalties taken in the match [verified: same 0x49-byte row as match_record_row (HOME_LINEUP 0x190 = ROW_STAFF_ID); match_record_row::PENALTIES_TAKEN 0x23]
+    pub(crate) const PENALTIES_SCORED: u32 = 0x24; // 1 byte(s): penalties scored in the match [verified: same 0x49-byte row as match_record_row (HOME_LINEUP 0x190 = ROW_STAFF_ID); match_record_row::PENALTIES_SCORED 0x24]
+    pub(crate) const SHOTS: u32 = 0x25; // 1 byte(s): shots in the match [verified: same 0x49-byte row as match_record_row; match_record_row::SHOTS 0x25 (verified there: fill_match_record copies match_player SHOTS)]
+    pub(crate) const SHOTS_ON_TARGET: u32 = 0x26; // 1 byte(s): shots on target in the match [verified: same 0x49-byte row as match_record_row; match_record_row::SHOTS_ON_TARGET 0x26 (verified there: fill_match_record copies match_player SHOTS_ON_TARGET)]
+    pub(crate) const ASSISTS: u32 = 0x27; // 1 byte(s): assists in the match
+    pub(crate) const DRIBBLES: u32 = 0x28; // 1 byte(s): times he beat an opponent in the match [inference]
+    pub(crate) const YELLOW_CARDS: u32 = 0x2c; // 1 byte(s): yellow cards in the match
+    pub(crate) const RED_CARD: u32 = 0x2d; // 1 byte(s): red cards in the match [inference]
+    pub(crate) const MINUTE_OFF: u32 = 0x30; // 1 byte(s): minute substituted off (negative = not)
+    pub(crate) const ENTRY_MINUTE: u32 = 0x32; // 1 byte(s): Minute a substitute came on (0xff = did not play)
+    pub(crate) const MINUTE_LEFT_PITCH: u32 = 0x34; // 1 byte(s): minute he left the pitch (negative = not)
+    pub(crate) const RATING: u32 = 0x35; // 1 byte(s): Match rating
+    pub(crate) const PASSES: u32 = 0x3e; // 1 byte(s): passes made in the match
+    pub(crate) const PASSES_COMPLETED: u32 = 0x3f; // 1 byte(s): passes completed in the match
+    pub(crate) const TACKLES_WON: u32 = 0x42; // 1 byte(s): tackles won in the match [inference]
 }
 
 /// Fields of the `live_match` object, named from how the routines use them. [pt] Campos do objeto `live_match`.
 #[allow(dead_code)]
 pub(crate) mod live_match {
-    pub(crate) const SOURCE_FIXTURE: usize = 0x0; // 4 byte(s): pointer to the original fixture record (FIXTURE holds its copy)
-    pub(crate) const FIXTURE: usize = 0x4; // 79 byte(s): copy of the fixture record (fixture fields at FIXTURE + fixture::X)
-    pub(crate) const HOME_CLUB_ID: usize = 0x10; // 4 byte(s): fixture HOME_CLUB_ID of the copy
-    pub(crate) const COMPETITION: usize = 0x18; // 4 byte(s): fixture COMPETITION of the copy
-    pub(crate) const STADIUM: usize = 0x1c; // 4 byte(s): fixture STADIUM of the copy
-    pub(crate) const HOME_CLUB: usize = 0x20; // 4 byte(s): fixture HOME_CLUB of the copy
-    pub(crate) const AWAY_CLUB: usize = 0x24; // 4 byte(s): fixture AWAY_CLUB of the copy
-    pub(crate) const HOME_SIDE_MARK: usize = 0x44; // 1 byte(s): fixture HOME_SIDE_MARK of the copy
-    pub(crate) const AWAY_SIDE_MARK: usize = 0x45; // 1 byte(s): fixture AWAY_SIDE_MARK of the copy
-    pub(crate) const STAGE_INDEX: usize = 0x46; // 1 byte(s): fixture STAGE_INDEX of the copy (-1 = the competition itself)
-    pub(crate) const HOME_AGGREGATE: usize = 0x4f; // 1 byte(s): fixture HOME_AGGREGATE of the copy
-    pub(crate) const AWAY_AGGREGATE: usize = 0x50; // 1 byte(s): fixture AWAY_AGGREGATE of the copy
-    pub(crate) const ENGINE: usize = 0x57; // 4 byte(s): match engine of the live match; 0 until the watched match is started
-    pub(crate) const SPECTATORS: usize = 0x5b; // 4 byte(s): pointer to the spectators/viewers state (match_spectators)
-    pub(crate) const RECORD: usize = 0x5f; // 4 byte(s): match statistics record being filled (match_record)
-    pub(crate) const DAY_ENTRY: usize = 0x63; // 4 byte(s): match-day competition entry of the match (0x54 bytes; screen param 0xe of the match screen) [inference]
-    pub(crate) const STATE: usize = 0x67; // 1 byte(s): live state: 0xff = not live; 2 = finished (the score is already in the aggregate); set to 1 by the match screen [inference]
+    pub(crate) const SOURCE_FIXTURE: u32 = 0x0; // 4 byte(s): pointer to the original fixture record (FIXTURE holds its copy)
+    pub(crate) const FIXTURE: u32 = 0x4; // 79 byte(s): copy of the fixture record (fixture fields at FIXTURE + fixture::X)
+    pub(crate) const HOME_CLUB_ID: u32 = 0x10; // 4 byte(s): fixture HOME_CLUB_ID of the copy
+    pub(crate) const COMPETITION: u32 = 0x18; // 4 byte(s): fixture COMPETITION of the copy
+    pub(crate) const STADIUM: u32 = 0x1c; // 4 byte(s): fixture STADIUM of the copy
+    pub(crate) const HOME_CLUB: u32 = 0x20; // 4 byte(s): fixture HOME_CLUB of the copy
+    pub(crate) const AWAY_CLUB: u32 = 0x24; // 4 byte(s): fixture AWAY_CLUB of the copy
+    pub(crate) const HOME_SIDE_MARK: u32 = 0x44; // 1 byte(s): fixture HOME_SIDE_MARK of the copy
+    pub(crate) const AWAY_SIDE_MARK: u32 = 0x45; // 1 byte(s): fixture AWAY_SIDE_MARK of the copy
+    pub(crate) const STAGE_INDEX: u32 = 0x46; // 1 byte(s): fixture STAGE_INDEX of the copy (-1 = the competition itself)
+    pub(crate) const HOME_AGGREGATE: u32 = 0x4f; // 1 byte(s): fixture HOME_AGGREGATE of the copy
+    pub(crate) const AWAY_AGGREGATE: u32 = 0x50; // 1 byte(s): fixture AWAY_AGGREGATE of the copy
+    pub(crate) const ENGINE: u32 = 0x57; // 4 byte(s): match engine of the live match; 0 until the watched match is started
+    pub(crate) const SPECTATORS: u32 = 0x5b; // 4 byte(s): pointer to the spectators/viewers state (match_spectators)
+    pub(crate) const RECORD: u32 = 0x5f; // 4 byte(s): match statistics record being filled (match_record)
+    pub(crate) const DAY_ENTRY: u32 = 0x63; // 4 byte(s): match-day competition entry of the match (0x54 bytes; screen param 0xe of the match screen) [inference]
+    pub(crate) const STATE: u32 = 0x67; // 1 byte(s): live state: 0xff = not live; 2 = finished (the score is already in the aggregate); set to 1 by the match screen [inference]
 }
 
 /// Fields of the `llist` object, named from how the routines use them. [pt] Campos do objeto `llist`.
 #[allow(dead_code)]
 pub(crate) mod llist {
-    pub(crate) const COUNT: usize = 0x0; // 2 byte(s): Number of nodes in the linked list (LLIST, 14 bytes; 0x68d020 zeroes it)
-    pub(crate) const HEAD: usize = 0x2; // 4 byte(s): First node (LLIST_NODE pointer)
-    pub(crate) const TAIL: usize = 0x6; // 4 byte(s): Last node (add_tail 0x68d0d0 appends after it)
-    pub(crate) const CURSOR: usize = 0xa; // 4 byte(s): Iteration cursor: get_next (0x68d1b0) returns the cursor node data and moves to its next; reset by copying HEAD
+    pub(crate) const COUNT: u32 = 0x0; // 2 byte(s): Number of nodes in the linked list (LLIST, 14 bytes; 0x68d020 zeroes it)
+    pub(crate) const HEAD: u32 = 0x2; // 4 byte(s): First node (LLIST_NODE pointer)
+    pub(crate) const TAIL: u32 = 0x6; // 4 byte(s): Last node (add_tail 0x68d0d0 appends after it)
+    pub(crate) const CURSOR: u32 = 0xa; // 4 byte(s): Iteration cursor: get_next (0x68d1b0) returns the cursor node data and moves to its next; reset by copying HEAD
 }
 
 /// Fields of the `llist_node` object, named from how the routines use them. [pt] Campos do objeto `llist_node`.
 #[allow(dead_code)]
 pub(crate) mod llist_node {
-    pub(crate) const DATA: usize = 0x0; // 4 byte(s): Pointer to the copy of the item data (allocated by the node constructor 0x68cfc0)
-    pub(crate) const DATA_SIZE: usize = 0x4; // 2 byte(s): Size of the item data in bytes
-    pub(crate) const NEXT: usize = 0x6; // 4 byte(s): Next node, 0 at the tail
-    pub(crate) const PREV: usize = 0xa; // 4 byte(s): Previous node, 0 at the head
+    pub(crate) const DATA: u32 = 0x0; // 4 byte(s): Pointer to the copy of the item data (allocated by the node constructor 0x68cfc0)
+    pub(crate) const DATA_SIZE: u32 = 0x4; // 2 byte(s): Size of the item data in bytes
+    pub(crate) const NEXT: u32 = 0x6; // 4 byte(s): Next node, 0 at the tail
+    pub(crate) const PREV: u32 = 0xa; // 4 byte(s): Previous node, 0 at the head
 }
 
 /// Fields of the `loan_negotiation` object, named from how the routines use them. [pt] Campos do objeto `loan_negotiation`.
 #[allow(dead_code)]
 pub(crate) mod loan_negotiation {
-    pub(crate) const CLUB_ID: usize = 0x4; // 4 byte(s): Club negotiating the loan
+    pub(crate) const CLUB_ID: u32 = 0x4; // 4 byte(s): Club negotiating the loan
 }
 
 /// Fields of the `man_of_match_record` object, named from how the routines use them. [pt] Campos do objeto `man_of_match_record`.
 #[allow(dead_code)]
 pub(crate) mod man_of_match_record {
-    pub(crate) const HOLDER: usize = 0x1; // 24 byte(s): Record holder (record_holder layout); +0 the count
-    pub(crate) const YEAR: usize = 0x19; // 2 byte(s): Season year of the record
+    pub(crate) const HOLDER: u32 = 0x1; // 24 byte(s): Record holder (record_holder layout); +0 the count
+    pub(crate) const YEAR: u32 = 0x19; // 2 byte(s): Season year of the record
 }
 
 /// Fields of the `manager_manager_fields` object, named from how the routines use them. [pt] Campos do objeto `manager_manager_fields`.
 #[allow(dead_code)]
 pub(crate) mod manager_manager_fields {
-    pub(crate) const BOARD_RECORDS: usize = 0x0; // 4 byte(s): array of 0x49-byte board records, one per club id (board_record)
-    pub(crate) const DEPARTURE_LIST: usize = 0x4; // 4 byte(s): LLIST of pending manager departures (6-byte items: type, reason, club id)
-    pub(crate) const VACANCY_LIST: usize = 0x8; // 4 byte(s): LLIST of job vacancies (0x26-byte items, club id at +0xe)
-    pub(crate) const UNUSED_LIST_0C: usize = 0xc; // 4 byte(s): never read by the exe (second reading)
-    pub(crate) const ULTIMATUM_LIST: usize = 0x10; // 4 byte(s): LLIST of club ids under a board ultimatum
-    pub(crate) const BAN_APPEAL_LIST: usize = 0x14; // 4 byte(s): LLIST of pending ban appeals (ban_appeal items)
+    pub(crate) const BOARD_RECORDS: u32 = 0x0; // 4 byte(s): array of 0x49-byte board records, one per club id (board_record)
+    pub(crate) const DEPARTURE_LIST: u32 = 0x4; // 4 byte(s): LLIST of pending manager departures (6-byte items: type, reason, club id)
+    pub(crate) const VACANCY_LIST: u32 = 0x8; // 4 byte(s): LLIST of job vacancies (0x26-byte items, club id at +0xe)
+    pub(crate) const UNUSED_LIST_0C: u32 = 0xc; // 4 byte(s): never read by the exe (second reading)
+    pub(crate) const ULTIMATUM_LIST: u32 = 0x10; // 4 byte(s): LLIST of club ids under a board ultimatum
+    pub(crate) const BAN_APPEAL_LIST: u32 = 0x14; // 4 byte(s): LLIST of pending ban appeals (ban_appeal items)
 }
 
 /// Fields of the `manager_record` object, named from how the routines use them. [pt] Campos do objeto `manager_record`.
 #[allow(dead_code)]
 pub(crate) mod manager_record {
-    pub(crate) const BIGGEST_PURCHASE_DATE: usize = 0x10; // 8 byte(s): date of the biggest purchase
-    pub(crate) const BIGGEST_PURCHASE_FEE: usize = 0x18; // 4 byte(s): fee of the biggest purchase
-    pub(crate) const BIGGEST_PURCHASE_SWAP: usize = 0x1c; // 1 byte(s): 1 when the biggest purchase included a swap
-    pub(crate) const BIGGEST_PURCHASE_SELLER: usize = 0x1d; // 4 byte(s): selling club id of the biggest purchase (-1 none)
-    pub(crate) const BIGGEST_PURCHASE_BUYER: usize = 0x21; // 4 byte(s): buying club id of the biggest purchase
-    pub(crate) const BIGGEST_SALE_PERSON: usize = 0x25; // 16 byte(s): person id and three name keys of the biggest sale
-    pub(crate) const BIGGEST_SALE_DATE: usize = 0x35; // 8 byte(s): date of the biggest sale
-    pub(crate) const BIGGEST_SALE_FEE: usize = 0x3d; // 4 byte(s): fee of the biggest sale
-    pub(crate) const BIGGEST_SALE_SWAP: usize = 0x41; // 1 byte(s): 1 when the biggest sale included a swap
-    pub(crate) const BIGGEST_SALE_SELLER: usize = 0x42; // 4 byte(s): selling club id of the biggest sale
-    pub(crate) const BIGGEST_SALE_BUYER: usize = 0x46; // 4 byte(s): buying club id of the biggest sale (-1 none)
-    pub(crate) const CURRENT_CLUB: usize = 0x4a; // 4 byte(s): club id of the current job (-1 none)
-    pub(crate) const CURRENT_CLUB_SINCE: usize = 0x4e; // 8 byte(s): start date of the current job
-    pub(crate) const CURRENT_CLUB_SINCE_YEAR: usize = 0x50; // 2 byte(s): year word of CURRENT_CLUB_SINCE
-    pub(crate) const CURRENT_CLUB_SINCE_HIGH: usize = 0x52; // 4 byte(s): second dword of CURRENT_CLUB_SINCE
-    pub(crate) const CURRENT_CLUB_END: usize = 0x56; // 8 byte(s): end date of the current job (13/11/1975 placeholder when hired)
-    pub(crate) const LONGEST_CLUB: usize = 0x5e; // 4 byte(s): club id of the longest job (-1 none)
-    pub(crate) const LONGEST_START: usize = 0x62; // 8 byte(s): start date of the longest job
-    pub(crate) const LONGEST_START_HIGH: usize = 0x66; // 4 byte(s): second dword of LONGEST_START
-    pub(crate) const LONGEST_END: usize = 0x6a; // 8 byte(s): end date of the longest job
-    pub(crate) const SHORTEST_CLUB: usize = 0x72; // 4 byte(s): club id of the shortest job (-1 none)
-    pub(crate) const SHORTEST_START: usize = 0x76; // 8 byte(s): start date of the shortest job
-    pub(crate) const SHORTEST_START_YEAR: usize = 0x78; // 2 byte(s): year word of SHORTEST_START
-    pub(crate) const SHORTEST_START_HIGH: usize = 0x7a; // 4 byte(s): second dword of SHORTEST_START
-    pub(crate) const SHORTEST_END: usize = 0x7e; // 8 byte(s): end date of the shortest job
-    pub(crate) const OWNER: usize = 0x86; // 4 byte(s): person id the record belongs to (-1 free)
-    pub(crate) const CUPS_WON: usize = 0x8a; // 2 byte(s): cups won
-    pub(crate) const LEAGUES_WON: usize = 0x8c; // 2 byte(s): league titles won
-    pub(crate) const GAMES: usize = 0x8e; // 2 byte(s): matches managed
-    pub(crate) const WINS: usize = 0x90; // 2 byte(s): matches won
-    pub(crate) const DRAWS: usize = 0x92; // 2 byte(s): matches drawn
-    pub(crate) const LOSSES: usize = 0x94; // 2 byte(s): matches lost
-    pub(crate) const GOALS_FOR: usize = 0x96; // 4 byte(s): goals scored
-    pub(crate) const GOALS_AGAINST: usize = 0x9a; // 4 byte(s): goals conceded
-    pub(crate) const AWARDS: usize = 0x9e; // 2 byte(s): number of awards won by the manager (manager of the month and of the year: both 0x86c8c0 and 0x86c390 increment it) [verified: r = get_manager_record (0x86f5b0, 210-byte record); Staff_Records::add_month_award_record (0x86c8c0, community: counts it for a manager) increments this word; g]
-    pub(crate) const PLAYERS_BOUGHT: usize = 0xa0; // 2 byte(s): number of players bought
-    pub(crate) const PLAYERS_SOLD: usize = 0xa2; // 2 byte(s): number of players sold
-    pub(crate) const PURCHASES_TOTAL: usize = 0xa4; // 8 byte(s): total spent on players (i64)
-    pub(crate) const SALES_TOTAL: usize = 0xac; // 8 byte(s): total received for players (i64)
-    pub(crate) const CLUB_JOBS: usize = 0xb4; // 1 byte(s): number of club jobs taken
-    pub(crate) const NATIONAL_JOBS: usize = 0xb5; // 1 byte(s): number of national team jobs taken
-    pub(crate) const YEAR_POINTS: usize = 0xb6; // 4 byte(s): manager points this year (hall of fame, reset yearly)
-    pub(crate) const SEASON_POINTS: usize = 0xba; // 4 byte(s): club manager points this season (reset when SEASON_NATION changes)
-    pub(crate) const NATIONAL_SEASON_POINTS: usize = 0xbe; // 4 byte(s): national team manager points this season (reset when NATIONAL_NATION changes)
-    pub(crate) const SEASON_NATION: usize = 0xc2; // 4 byte(s): nation id of SEASON_POINTS (-1 none)
-    pub(crate) const NATIONAL_NATION: usize = 0xc6; // 4 byte(s): nation id of NATIONAL_SEASON_POINTS (-1 none)
-    pub(crate) const MONTH_POINTS: usize = 0xca; // 4 byte(s): manager points this month
-    pub(crate) const MONTH_LEAGUE_POINTS: usize = 0xce; // 4 byte(s): manager points this month in the club's own league (manager of the month)
+    pub(crate) const BIGGEST_PURCHASE_DATE: u32 = 0x10; // 8 byte(s): date of the biggest purchase
+    pub(crate) const BIGGEST_PURCHASE_FEE: u32 = 0x18; // 4 byte(s): fee of the biggest purchase
+    pub(crate) const BIGGEST_PURCHASE_SWAP: u32 = 0x1c; // 1 byte(s): 1 when the biggest purchase included a swap
+    pub(crate) const BIGGEST_PURCHASE_SELLER: u32 = 0x1d; // 4 byte(s): selling club id of the biggest purchase (-1 none)
+    pub(crate) const BIGGEST_PURCHASE_BUYER: u32 = 0x21; // 4 byte(s): buying club id of the biggest purchase
+    pub(crate) const BIGGEST_SALE_PERSON: u32 = 0x25; // 16 byte(s): person id and three name keys of the biggest sale
+    pub(crate) const BIGGEST_SALE_DATE: u32 = 0x35; // 8 byte(s): date of the biggest sale
+    pub(crate) const BIGGEST_SALE_FEE: u32 = 0x3d; // 4 byte(s): fee of the biggest sale
+    pub(crate) const BIGGEST_SALE_SWAP: u32 = 0x41; // 1 byte(s): 1 when the biggest sale included a swap
+    pub(crate) const BIGGEST_SALE_SELLER: u32 = 0x42; // 4 byte(s): selling club id of the biggest sale
+    pub(crate) const BIGGEST_SALE_BUYER: u32 = 0x46; // 4 byte(s): buying club id of the biggest sale (-1 none)
+    pub(crate) const CURRENT_CLUB: u32 = 0x4a; // 4 byte(s): club id of the current job (-1 none)
+    pub(crate) const CURRENT_CLUB_SINCE: u32 = 0x4e; // 8 byte(s): start date of the current job
+    pub(crate) const CURRENT_CLUB_SINCE_YEAR: u32 = 0x50; // 2 byte(s): year word of CURRENT_CLUB_SINCE
+    pub(crate) const CURRENT_CLUB_SINCE_HIGH: u32 = 0x52; // 4 byte(s): second dword of CURRENT_CLUB_SINCE
+    pub(crate) const CURRENT_CLUB_END: u32 = 0x56; // 8 byte(s): end date of the current job (13/11/1975 placeholder when hired)
+    pub(crate) const LONGEST_CLUB: u32 = 0x5e; // 4 byte(s): club id of the longest job (-1 none)
+    pub(crate) const LONGEST_START: u32 = 0x62; // 8 byte(s): start date of the longest job
+    pub(crate) const LONGEST_START_HIGH: u32 = 0x66; // 4 byte(s): second dword of LONGEST_START
+    pub(crate) const LONGEST_END: u32 = 0x6a; // 8 byte(s): end date of the longest job
+    pub(crate) const SHORTEST_CLUB: u32 = 0x72; // 4 byte(s): club id of the shortest job (-1 none)
+    pub(crate) const SHORTEST_START: u32 = 0x76; // 8 byte(s): start date of the shortest job
+    pub(crate) const SHORTEST_START_YEAR: u32 = 0x78; // 2 byte(s): year word of SHORTEST_START
+    pub(crate) const SHORTEST_START_HIGH: u32 = 0x7a; // 4 byte(s): second dword of SHORTEST_START
+    pub(crate) const SHORTEST_END: u32 = 0x7e; // 8 byte(s): end date of the shortest job
+    pub(crate) const OWNER: u32 = 0x86; // 4 byte(s): person id the record belongs to (-1 free)
+    pub(crate) const CUPS_WON: u32 = 0x8a; // 2 byte(s): cups won
+    pub(crate) const LEAGUES_WON: u32 = 0x8c; // 2 byte(s): league titles won
+    pub(crate) const GAMES: u32 = 0x8e; // 2 byte(s): matches managed
+    pub(crate) const WINS: u32 = 0x90; // 2 byte(s): matches won
+    pub(crate) const DRAWS: u32 = 0x92; // 2 byte(s): matches drawn
+    pub(crate) const LOSSES: u32 = 0x94; // 2 byte(s): matches lost
+    pub(crate) const GOALS_FOR: u32 = 0x96; // 4 byte(s): goals scored
+    pub(crate) const GOALS_AGAINST: u32 = 0x9a; // 4 byte(s): goals conceded
+    pub(crate) const AWARDS: u32 = 0x9e; // 2 byte(s): number of awards won by the manager (manager of the month and of the year: both 0x86c8c0 and 0x86c390 increment it) [verified: r = get_manager_record (0x86f5b0, 210-byte record); Staff_Records::add_month_award_record (0x86c8c0, community: counts it for a manager) increments this word; g]
+    pub(crate) const PLAYERS_BOUGHT: u32 = 0xa0; // 2 byte(s): number of players bought
+    pub(crate) const PLAYERS_SOLD: u32 = 0xa2; // 2 byte(s): number of players sold
+    pub(crate) const PURCHASES_TOTAL: u32 = 0xa4; // 8 byte(s): total spent on players (i64)
+    pub(crate) const SALES_TOTAL: u32 = 0xac; // 8 byte(s): total received for players (i64)
+    pub(crate) const CLUB_JOBS: u32 = 0xb4; // 1 byte(s): number of club jobs taken
+    pub(crate) const NATIONAL_JOBS: u32 = 0xb5; // 1 byte(s): number of national team jobs taken
+    pub(crate) const YEAR_POINTS: u32 = 0xb6; // 4 byte(s): manager points this year (hall of fame, reset yearly)
+    pub(crate) const SEASON_POINTS: u32 = 0xba; // 4 byte(s): club manager points this season (reset when SEASON_NATION changes)
+    pub(crate) const NATIONAL_SEASON_POINTS: u32 = 0xbe; // 4 byte(s): national team manager points this season (reset when NATIONAL_NATION changes)
+    pub(crate) const SEASON_NATION: u32 = 0xc2; // 4 byte(s): nation id of SEASON_POINTS (-1 none)
+    pub(crate) const NATIONAL_NATION: u32 = 0xc6; // 4 byte(s): nation id of NATIONAL_SEASON_POINTS (-1 none)
+    pub(crate) const MONTH_POINTS: u32 = 0xca; // 4 byte(s): manager points this month
+    pub(crate) const MONTH_LEAGUE_POINTS: u32 = 0xce; // 4 byte(s): manager points this month in the club's own league (manager of the month)
 }
 
 /// Fields of the `match_day` object, named from how the routines use them. [pt] Campos do objeto `match_day`.
 #[allow(dead_code)]
 pub(crate) mod match_day_fields {
-    pub(crate) const MODE: usize = 0x0; // 1 byte(s): match day mode (0..2)
-    pub(crate) const GROUPS: usize = 0x1; // 4 byte(s): array of 24-byte groups (key nation entries)
-    pub(crate) const GROUP_CAPACITY: usize = 0x5; // 4 byte(s): allocated group entries (grows by 5)
-    pub(crate) const GROUP_COUNT: usize = 0x9; // 4 byte(s): number of groups
-    pub(crate) const COMPETITIONS: usize = 0xd; // 4 byte(s): array of 0x54-byte day competitions
-    pub(crate) const COMPETITION_CAPACITY: usize = 0x11; // 4 byte(s): allocated day competition entries (grows by 5)
-    pub(crate) const COMPETITION_COUNT: usize = 0x15; // 4 byte(s): number of day competitions
-    pub(crate) const MATCHES: usize = 0x19; // 4 byte(s): array of 0x69-byte day matches
-    pub(crate) const MATCH_CAPACITY: usize = 0x1d; // 4 byte(s): allocated day match entries (grows by 5)
-    pub(crate) const MATCH_COUNT: usize = 0x21; // 4 byte(s): number of day matches
-    pub(crate) const FINISHED_COUNT: usize = 0x25; // 4 byte(s): matches already finished today
-    pub(crate) const MARKED_GROUP_COUNT: usize = 0x29; // 1 byte(s): groups with a match marked for the human
-    pub(crate) const MARKED_COMPETITION_COUNT: usize = 0x2a; // 1 byte(s): competitions with a match marked for the human
-    pub(crate) const HAS_INTEREST: usize = 0x2b; // 4 byte(s): 1 when something today interests the human
-    pub(crate) const CURRENT_MATCH: usize = 0x2f; // 4 byte(s): index of the match being played (-1 none yet, -2 finished)
-    pub(crate) const PASS: usize = 0x33; // 1 byte(s): start pass: 1 first, 2 second (also matches without a marked competition)
-    pub(crate) const HUMAN_MATCH: usize = 0x34; // 4 byte(s): the human's day match (the one shown), 0 none
+    pub(crate) const MODE: u32 = 0x0; // 1 byte(s): match day mode (0..2)
+    pub(crate) const GROUPS: u32 = 0x1; // 4 byte(s): array of 24-byte groups (key nation entries)
+    pub(crate) const GROUP_CAPACITY: u32 = 0x5; // 4 byte(s): allocated group entries (grows by 5)
+    pub(crate) const GROUP_COUNT: u32 = 0x9; // 4 byte(s): number of groups
+    pub(crate) const COMPETITIONS: u32 = 0xd; // 4 byte(s): array of 0x54-byte day competitions
+    pub(crate) const COMPETITION_CAPACITY: u32 = 0x11; // 4 byte(s): allocated day competition entries (grows by 5)
+    pub(crate) const COMPETITION_COUNT: u32 = 0x15; // 4 byte(s): number of day competitions
+    pub(crate) const MATCHES: u32 = 0x19; // 4 byte(s): array of 0x69-byte day matches
+    pub(crate) const MATCH_CAPACITY: u32 = 0x1d; // 4 byte(s): allocated day match entries (grows by 5)
+    pub(crate) const MATCH_COUNT: u32 = 0x21; // 4 byte(s): number of day matches
+    pub(crate) const FINISHED_COUNT: u32 = 0x25; // 4 byte(s): matches already finished today
+    pub(crate) const MARKED_GROUP_COUNT: u32 = 0x29; // 1 byte(s): groups with a match marked for the human
+    pub(crate) const MARKED_COMPETITION_COUNT: u32 = 0x2a; // 1 byte(s): competitions with a match marked for the human
+    pub(crate) const HAS_INTEREST: u32 = 0x2b; // 4 byte(s): 1 when something today interests the human
+    pub(crate) const CURRENT_MATCH: u32 = 0x2f; // 4 byte(s): index of the match being played (-1 none yet, -2 finished)
+    pub(crate) const PASS: u32 = 0x33; // 1 byte(s): start pass: 1 first, 2 second (also matches without a marked competition)
+    pub(crate) const HUMAN_MATCH: u32 = 0x34; // 4 byte(s): the human's day match (the one shown), 0 none
 }
 
 /// Fields of the `match_events_fields` object, named from how the routines use them. [pt] Campos do objeto `match_events_fields`.
 #[allow(dead_code)]
 pub(crate) mod match_events_fields {
-    pub(crate) const COUNT: usize = 0x6; // 2 byte(s): number of event entries (i16)
-    pub(crate) const ENTRIES: usize = 0x720; // ? byte(s): event entries of 14 bytes: +0 commentary code (i16), +4 minute, +5 player, +6 flag
-    pub(crate) const COMMENTARY_SPEED: usize = 0x2db0; // 1 byte(s): commentary speed setting chosen on the match screen
+    pub(crate) const COUNT: u32 = 0x6; // 2 byte(s): number of event entries (i16)
+    pub(crate) const ENTRIES: u32 = 0x720; // ? byte(s): event entries of 14 bytes: +0 commentary code (i16), +4 minute, +5 player, +6 flag
+    pub(crate) const COMMENTARY_SPEED: u32 = 0x2db0; // 1 byte(s): commentary speed setting chosen on the match screen
 }
 
 /// Fields of the `match_record` object, named from how the routines use them. [pt] Campos do objeto `match_record`.
 #[allow(dead_code)]
 pub(crate) mod match_record {
-    pub(crate) const HOME_CLUB_ID: usize = 0x0; // 4 byte(s): home club id (from the fixture)
-    pub(crate) const AWAY_CLUB_ID: usize = 0x4; // 4 byte(s): away club id (from the fixture)
-    pub(crate) const DAY: usize = 0x8; // 2 byte(s): day of the match
-    pub(crate) const YEAR: usize = 0xa; // 2 byte(s): year of the match
-    pub(crate) const BALL_TIME_THIRD_1: usize = 0xc; // 10 byte(s): five i16 (indexed by side, 0..4): ball time in the first pitch third, shown as a possession percentage [inference]
-    pub(crate) const BALL_TIME_THIRD_2: usize = 0x16; // 10 byte(s): five i16: ball time in the second pitch third [inference]
-    pub(crate) const BALL_TIME_THIRD_3: usize = 0x20; // 10 byte(s): five i16: ball time in the third pitch third [inference]
-    pub(crate) const BALL_IN_PLAY_TIME: usize = 0x2a; // 10 byte(s): five i16: ticks with the ball in play (x 60 / 11 = seconds)
-    pub(crate) const ATTENDANCE: usize = 0x34; // 4 byte(s): attendance
-    pub(crate) const GATE_RECEIPTS: usize = 0x38; // 4 byte(s): gate receipts (0 when filled without receipts)
-    pub(crate) const MAN_OF_THE_MATCH_ID: usize = 0x3c; // 4 byte(s): player id highlighted in the ratings and team stats (compared with the rows' PLAYER_ID); -1 none [inference]
-    pub(crate) const REFEREE_ID: usize = 0x40; // 4 byte(s): referee id; -1 none
-    pub(crate) const NO_STATISTICS: usize = 0x4c; // 1 byte(s): copy of the engine's first byte; set: the detail panels show 'no statistics' and reserve-competition matches are not written
-    pub(crate) const MINUTE: usize = 0x4d; // 2 byte(s): current minute (engine CLOCK / 11, i16)
-    pub(crate) const PERIOD_END: usize = 0x4f; // 2 byte(s): engine PERIOD_END in ticks: 0x1ef / 0x3de / 0x483 / 0x528 = minute 45 / 90 / 105 / 120 (x 11); 0 or 1 otherwise
-    pub(crate) const SUB_TICK: usize = 0x51; // 2 byte(s): engine SUB_TICK
-    pub(crate) const SHOOTOUT: usize = 0x53; // 4 byte(s): nonzero when the match went to a penalty shoot-out (shoot-out state 1 or 4, or a shoot-out event)
-    pub(crate) const EVENTS: usize = 0x57; // 200 byte(s): up to 50 events of 4 bytes: +0 side (0xff ends the list), +1 player row, +2 kind, +3 minute
-    pub(crate) const EVENT_PLAYER: usize = 0x58; // 1 byte(s): player row index of event k (base = record + 4 x k)
-    pub(crate) const EVENT_KIND: usize = 0x59; // 1 byte(s): kind of event k: 1 goal, 2 own goal, 3 penalty goal, 4 missed penalty, 5 card/sending off, 6 injury, 7/8 shoot-out kick (base = record + 4 x k)
-    pub(crate) const EVENT_MINUTE: usize = 0x5a; // 1 byte(s): minute of event k (shoot-out kicks: their order) (base = record + 4 x k)
-    pub(crate) const HOME_TEAM: usize = 0x11f; // 1573 byte(s): home team block (match_record_team); its first byte is the goals, 0xfd before kick-off
-    pub(crate) const HOME_SHOOTOUT_GOALS: usize = 0x120; // 1 byte(s): home penalty shoot-out goals
-    pub(crate) const HOME_SHOTS: usize = 0x127; // 1 byte(s): home shots on goal
-    pub(crate) const HOME_SHOTS_ON_TARGET: usize = 0x128; // 1 byte(s): home shots on target
-    pub(crate) const HOME_CORNERS: usize = 0x129; // 1 byte(s): home corners
-    pub(crate) const HOME_FREE_KICKS: usize = 0x12a; // 1 byte(s): home free kicks
-    pub(crate) const HOME_THROW_INS: usize = 0x12b; // 1 byte(s): home throw-ins
-    pub(crate) const HOME_FOULS: usize = 0x12c; // 1 byte(s): home fouls
-    pub(crate) const HOME_OFFSIDES: usize = 0x12d; // 1 byte(s): home offsides
-    pub(crate) const HOME_YELLOW_CARDS: usize = 0x12e; // 1 byte(s): home yellow cards
-    pub(crate) const HOME_RED_CARDS: usize = 0x12f; // 1 byte(s): home red cards
-    pub(crate) const HOME_PASSES: usize = 0x130; // 2 byte(s): home passes attempted
-    pub(crate) const HOME_PASSES_COMPLETED: usize = 0x132; // 2 byte(s): home passes completed
-    pub(crate) const HOME_TACKLES: usize = 0x134; // 2 byte(s): home tackles
-    pub(crate) const HOME_TACKLES_WON: usize = 0x136; // 2 byte(s): home tackles won
-    pub(crate) const HOME_HEADERS: usize = 0x138; // 2 byte(s): headers contested (the away percentage is 100 minus the home one) [inference]
-    pub(crate) const HOME_HEADERS_WON: usize = 0x13a; // 2 byte(s): home headers won
-    pub(crate) const HOME_POSSESSION: usize = 0x13e; // 5 byte(s): home possession percentages; [0] drives the action zones possession bar
-    pub(crate) const HOME_RECENT_POSSESSION: usize = 0x142; // 1 byte(s): home possession of the last five minutes (the overview possession bar) [inference]
-    pub(crate) const HOME_ZONE_1: usize = 0x143; // 5 byte(s): home share of the first pitch zone (action zones; 50 when empty)
-    pub(crate) const HOME_ZONE_2: usize = 0x148; // 5 byte(s): home share of the second pitch zone (action zones)
-    pub(crate) const HOME_ZONE_3: usize = 0x14d; // 5 byte(s): home share of the third pitch zone (action zones)
-    pub(crate) const HOME_KIT: usize = 0x152; // 1 byte(s): home kit used, for the club colours
-    pub(crate) const HOME_CAPTAIN: usize = 0x153; // 1 byte(s): home captain's row index
-    pub(crate) const HOME_FORMATION_X: usize = 0x154; // 22 byte(s): home side's general position word of each formation slot (away at +SIDE_SIZE)
-    pub(crate) const HOME_FORMATION_Y: usize = 0x16a; // 22 byte(s): home side's extra position word of each formation slot (away at +SIDE_SIZE)
-    pub(crate) const HOME_TACTICS_FLAGS: usize = 0x180; // 4 byte(s): home side's tactics flag dword (away at +SIDE_SIZE) [verified: 0x180 = HOME_TEAM 0x11f + match_record_team::TACTICS_FLAGS 0x61 (tactics +0x584); copied into formation_fields::FLAGS; disasm 0x5b2a4e mov ecx,[ebx+0x180]]
-    pub(crate) const HOME_MANAGER_ID: usize = 0x184; // 4 byte(s): staff id of the side manager (team block +0x65; away at +0x625); -1 none [verified: 0x184 = 0x11f + match_record_team::MANAGER_ID 0x65; -1 none, indexes the staff table]
-    pub(crate) const HOME_MANAGER_CURRENT_REPUTATION: usize = 0x188; // 2 byte(s): home manager's current reputation (team block +0x69; home and world reputations at +2/+4, away side at +0x625)
-    pub(crate) const HOME_MANAGER_HOME_REPUTATION: usize = 0x18a; // 2 byte(s): manager home reputation (team block +0x6b; away at +0x625) [verified: 0x18a = 0x11f + match_record_team::MANAGER_HOME_REPUTATION 0x6b; copied to non_player HOME_REPUTATION +8]
-    pub(crate) const HOME_MANAGER_WORLD_REPUTATION: usize = 0x18c; // 2 byte(s): manager world reputation (team block +0x6d; away at +0x625) [verified: 0x18c = 0x11f + match_record_team::MANAGER_WORLD_REPUTATION 0x6d; copied to non_player WORLD_REPUTATION +0xc]
-    pub(crate) const HOME_SIDE_REPUTATION: usize = 0x18e; // 2 byte(s): side reputation in the match record (team block +0x6f; away at +0x625) [verified: 0x18e = HOME_TEAM 0x11f + match_record_team::SIDE_REPUTATION 0x6f; written back as the club reputation at line 508]
-    pub(crate) const ROW_STAFF_ID: usize = 0x190; // 4 byte(s): staff id of a player row (base from match_player_row: record + 0x625 x side + 0x49 x idx); -1 empty
-    pub(crate) const ROW_PLAYER_ID: usize = 0x194; // 4 byte(s): player id of a player row (same base as ROW_STAFF_ID)
-    pub(crate) const ROW_FIRST_NAME_ID: usize = 0x198; // 4 byte(s): first name id of a player row (same base) [inference]
-    pub(crate) const ROW_SECOND_NAME_ID: usize = 0x19c; // 4 byte(s): second name id of a player row (same base) [inference]
-    pub(crate) const ROW_COMMON_NAME_ID: usize = 0x1a0; // 4 byte(s): common name id of a player row (same base) [inference]
-    pub(crate) const ROW_DATE_OF_BIRTH: usize = 0x1a4; // 8 byte(s): date of birth of a player row (TCMDate; same base)
-    pub(crate) const ROW_SHIRT_NUMBER: usize = 0x1ac; // 1 byte(s): shirt number of a player row (0 = none: the list shows the row number) [verified: 0x1ac = 0x190 + match_record_row::SHIRT_NUMBER 0x1c (row base record + 0x625*side + 0x49*i), same scheme as ROW_MINUTE_ON]
-    pub(crate) const ROW_POSITION: usize = 0x1ad; // 1 byte(s): position of a player row; 0xfb = empty row (same base)
-    pub(crate) const ROW_YELLOW_CARDS: usize = 0x1bc; // 1 byte(s): yellow cards of a player row (card colour of the cell) [verified: 0x1bc = 0x190 + match_record_row::YELLOW_CARDS 0x2c (row base record + 0x625*side + 0x49*i), same scheme as ROW_MINUTE_ON]
-    pub(crate) const ROW_RED_CARD: usize = 0x1bd; // 1 byte(s): red card of a player row (card colour of the cell) [verified: 0x1bd = 0x190 + match_record_row::RED_CARD 0x2d (row base record + 0x625*side + 0x49*i), same scheme as ROW_MINUTE_ON]
-    pub(crate) const ROW_MINUTE_OFF: usize = 0x1c0; // 1 byte(s): minute substituted off of a player row (base record + 0x625 x side + 0x49 x idx)
-    pub(crate) const ROW_MINUTE_ON: usize = 0x1c2; // 1 byte(s): minute player row k was brought on (0xff = not); substitutes (k >= 11) count only when they came on [verified: 0x1c2 = 0x190 + 0x32 = match_record_row::MINUTE_ON on the ROW_STAFF_ID base; same scheme as ROW_MINUTE_OFF 0x1c0 = 0x190 + 0x30]
-    pub(crate) const ROW_INJURY_MINUTE: usize = 0x1c3; // 1 byte(s): minute a player row was injured; negative = not [verified: 0x1c3 = 0x190 + match_record_row::INJURY_MINUTE 0x33 (row base record + 0x625*side + 0x49*i), same scheme as ROW_MINUTE_ON]
-    pub(crate) const ROW_MINUTE_LEFT_PITCH: usize = 0x1c4; // 1 byte(s): minute a player row left the pitch (same base as ROW_MINUTE_OFF)
-    pub(crate) const ROW_MATCH_GRADE: usize = 0x1c5; // 1 byte(s): match grade of a player row (base record + 0x625 x side + 0x49 x k; ROW_STAFF_ID + match_record_row::MATCH_GRADE)
-    pub(crate) const SIDE_SIZE: usize = 0x625; // stride between the home and away team blocks of the match record (0x625 bytes; AWAY_TEAM = HOME_TEAM + SIDE_SIZE) [verified: AWAY_TEAM 0x744 - HOME_TEAM 0x11f = 0x625; same constant as match_stats_record::SIDE_SIZE; used as 0x625 * side]
-    pub(crate) const AWAY_TEAM: usize = 0x744; // 1573 byte(s): away team block (match_record_team); its first byte is the goals, 0xfd before kick-off
-    pub(crate) const AWAY_SHOOTOUT_GOALS: usize = 0x745; // 1 byte(s): away penalty shoot-out goals
-    pub(crate) const AWAY_SHOTS: usize = 0x74c; // 1 byte(s): away shots on goal
-    pub(crate) const AWAY_SHOTS_ON_TARGET: usize = 0x74d; // 1 byte(s): away shots on target
-    pub(crate) const AWAY_CORNERS: usize = 0x74e; // 1 byte(s): away corners
-    pub(crate) const AWAY_FREE_KICKS: usize = 0x74f; // 1 byte(s): away free kicks
-    pub(crate) const AWAY_THROW_INS: usize = 0x750; // 1 byte(s): away throw-ins
-    pub(crate) const AWAY_FOULS: usize = 0x751; // 1 byte(s): away fouls
-    pub(crate) const AWAY_OFFSIDES: usize = 0x752; // 1 byte(s): away offsides
-    pub(crate) const AWAY_YELLOW_CARDS: usize = 0x753; // 1 byte(s): away yellow cards
-    pub(crate) const AWAY_RED_CARDS: usize = 0x754; // 1 byte(s): away red cards
-    pub(crate) const AWAY_PASSES: usize = 0x755; // 2 byte(s): away passes attempted
-    pub(crate) const AWAY_PASSES_COMPLETED: usize = 0x757; // 2 byte(s): away passes completed
-    pub(crate) const AWAY_TACKLES: usize = 0x759; // 2 byte(s): away tackles
-    pub(crate) const AWAY_TACKLES_WON: usize = 0x75b; // 2 byte(s): away tackles won
-    pub(crate) const AWAY_HEADERS: usize = 0x75d; // 2 byte(s): away headers contested [inference]
-    pub(crate) const AWAY_POSSESSION: usize = 0x763; // 5 byte(s): away possession percentages
-    pub(crate) const AWAY_RECENT_POSSESSION: usize = 0x767; // 1 byte(s): away possession of the last five minutes [inference]
-    pub(crate) const AWAY_ZONE_1: usize = 0x768; // 5 byte(s): away share of the first pitch zone (action zones)
-    pub(crate) const AWAY_ZONE_2: usize = 0x76d; // 5 byte(s): away share of the second pitch zone (action zones)
-    pub(crate) const AWAY_ZONE_3: usize = 0x772; // 5 byte(s): away share of the third pitch zone (action zones)
-    pub(crate) const AWAY_KIT: usize = 0x777; // 1 byte(s): away kit used, for the club colours
-    pub(crate) const EVENT_LOG: usize = 0xd69; // 13 byte(s): descriptor of the saved event log (zeroed, then filled by Match_Events::save_event_log; read back for the match report)
-    pub(crate) const WEATHER: usize = 0xd76; // 4 byte(s): weather of the match
+    pub(crate) const HOME_CLUB_ID: u32 = 0x0; // 4 byte(s): home club id (from the fixture)
+    pub(crate) const AWAY_CLUB_ID: u32 = 0x4; // 4 byte(s): away club id (from the fixture)
+    pub(crate) const DAY: u32 = 0x8; // 2 byte(s): day of the match
+    pub(crate) const YEAR: u32 = 0xa; // 2 byte(s): year of the match
+    pub(crate) const BALL_TIME_THIRD_1: u32 = 0xc; // 10 byte(s): five i16 (indexed by side, 0..4): ball time in the first pitch third, shown as a possession percentage [inference]
+    pub(crate) const BALL_TIME_THIRD_2: u32 = 0x16; // 10 byte(s): five i16: ball time in the second pitch third [inference]
+    pub(crate) const BALL_TIME_THIRD_3: u32 = 0x20; // 10 byte(s): five i16: ball time in the third pitch third [inference]
+    pub(crate) const BALL_IN_PLAY_TIME: u32 = 0x2a; // 10 byte(s): five i16: ticks with the ball in play (x 60 / 11 = seconds)
+    pub(crate) const ATTENDANCE: u32 = 0x34; // 4 byte(s): attendance
+    pub(crate) const GATE_RECEIPTS: u32 = 0x38; // 4 byte(s): gate receipts (0 when filled without receipts)
+    pub(crate) const MAN_OF_THE_MATCH_ID: u32 = 0x3c; // 4 byte(s): player id highlighted in the ratings and team stats (compared with the rows' PLAYER_ID); -1 none [inference]
+    pub(crate) const REFEREE_ID: u32 = 0x40; // 4 byte(s): referee id; -1 none
+    pub(crate) const NO_STATISTICS: u32 = 0x4c; // 1 byte(s): copy of the engine's first byte; set: the detail panels show 'no statistics' and reserve-competition matches are not written
+    pub(crate) const MINUTE: u32 = 0x4d; // 2 byte(s): current minute (engine CLOCK / 11, i16)
+    pub(crate) const PERIOD_END: u32 = 0x4f; // 2 byte(s): engine PERIOD_END in ticks: 0x1ef / 0x3de / 0x483 / 0x528 = minute 45 / 90 / 105 / 120 (x 11); 0 or 1 otherwise
+    pub(crate) const SUB_TICK: u32 = 0x51; // 2 byte(s): engine SUB_TICK
+    pub(crate) const SHOOTOUT: u32 = 0x53; // 4 byte(s): nonzero when the match went to a penalty shoot-out (shoot-out state 1 or 4, or a shoot-out event)
+    pub(crate) const EVENTS: u32 = 0x57; // 200 byte(s): up to 50 events of 4 bytes: +0 side (0xff ends the list), +1 player row, +2 kind, +3 minute
+    pub(crate) const EVENT_PLAYER: u32 = 0x58; // 1 byte(s): player row index of event k (base = record + 4 x k)
+    pub(crate) const EVENT_KIND: u32 = 0x59; // 1 byte(s): kind of event k: 1 goal, 2 own goal, 3 penalty goal, 4 missed penalty, 5 card/sending off, 6 injury, 7/8 shoot-out kick (base = record + 4 x k)
+    pub(crate) const EVENT_MINUTE: u32 = 0x5a; // 1 byte(s): minute of event k (shoot-out kicks: their order) (base = record + 4 x k)
+    pub(crate) const HOME_TEAM: u32 = 0x11f; // 1573 byte(s): home team block (match_record_team); its first byte is the goals, 0xfd before kick-off
+    pub(crate) const HOME_SHOOTOUT_GOALS: u32 = 0x120; // 1 byte(s): home penalty shoot-out goals
+    pub(crate) const HOME_SHOTS: u32 = 0x127; // 1 byte(s): home shots on goal
+    pub(crate) const HOME_SHOTS_ON_TARGET: u32 = 0x128; // 1 byte(s): home shots on target
+    pub(crate) const HOME_CORNERS: u32 = 0x129; // 1 byte(s): home corners
+    pub(crate) const HOME_FREE_KICKS: u32 = 0x12a; // 1 byte(s): home free kicks
+    pub(crate) const HOME_THROW_INS: u32 = 0x12b; // 1 byte(s): home throw-ins
+    pub(crate) const HOME_FOULS: u32 = 0x12c; // 1 byte(s): home fouls
+    pub(crate) const HOME_OFFSIDES: u32 = 0x12d; // 1 byte(s): home offsides
+    pub(crate) const HOME_YELLOW_CARDS: u32 = 0x12e; // 1 byte(s): home yellow cards
+    pub(crate) const HOME_RED_CARDS: u32 = 0x12f; // 1 byte(s): home red cards
+    pub(crate) const HOME_PASSES: u32 = 0x130; // 2 byte(s): home passes attempted
+    pub(crate) const HOME_PASSES_COMPLETED: u32 = 0x132; // 2 byte(s): home passes completed
+    pub(crate) const HOME_TACKLES: u32 = 0x134; // 2 byte(s): home tackles
+    pub(crate) const HOME_TACKLES_WON: u32 = 0x136; // 2 byte(s): home tackles won
+    pub(crate) const HOME_HEADERS: u32 = 0x138; // 2 byte(s): headers contested (the away percentage is 100 minus the home one) [inference]
+    pub(crate) const HOME_HEADERS_WON: u32 = 0x13a; // 2 byte(s): home headers won
+    pub(crate) const HOME_POSSESSION: u32 = 0x13e; // 5 byte(s): home possession percentages; [0] drives the action zones possession bar
+    pub(crate) const HOME_RECENT_POSSESSION: u32 = 0x142; // 1 byte(s): home possession of the last five minutes (the overview possession bar) [inference]
+    pub(crate) const HOME_ZONE_1: u32 = 0x143; // 5 byte(s): home share of the first pitch zone (action zones; 50 when empty)
+    pub(crate) const HOME_ZONE_2: u32 = 0x148; // 5 byte(s): home share of the second pitch zone (action zones)
+    pub(crate) const HOME_ZONE_3: u32 = 0x14d; // 5 byte(s): home share of the third pitch zone (action zones)
+    pub(crate) const HOME_KIT: u32 = 0x152; // 1 byte(s): home kit used, for the club colours
+    pub(crate) const HOME_CAPTAIN: u32 = 0x153; // 1 byte(s): home captain's row index
+    pub(crate) const HOME_FORMATION_X: u32 = 0x154; // 22 byte(s): home side's general position word of each formation slot (away at +SIDE_SIZE)
+    pub(crate) const HOME_FORMATION_Y: u32 = 0x16a; // 22 byte(s): home side's extra position word of each formation slot (away at +SIDE_SIZE)
+    pub(crate) const HOME_TACTICS_FLAGS: u32 = 0x180; // 4 byte(s): home side's tactics flag dword (away at +SIDE_SIZE) [verified: 0x180 = HOME_TEAM 0x11f + match_record_team::TACTICS_FLAGS 0x61 (tactics +0x584); copied into formation_fields::FLAGS; disasm 0x5b2a4e mov ecx,[ebx+0x180]]
+    pub(crate) const HOME_MANAGER_ID: u32 = 0x184; // 4 byte(s): staff id of the side manager (team block +0x65; away at +0x625); -1 none [verified: 0x184 = 0x11f + match_record_team::MANAGER_ID 0x65; -1 none, indexes the staff table]
+    pub(crate) const HOME_MANAGER_CURRENT_REPUTATION: u32 = 0x188; // 2 byte(s): home manager's current reputation (team block +0x69; home and world reputations at +2/+4, away side at +0x625)
+    pub(crate) const HOME_MANAGER_HOME_REPUTATION: u32 = 0x18a; // 2 byte(s): manager home reputation (team block +0x6b; away at +0x625) [verified: 0x18a = 0x11f + match_record_team::MANAGER_HOME_REPUTATION 0x6b; copied to non_player HOME_REPUTATION +8]
+    pub(crate) const HOME_MANAGER_WORLD_REPUTATION: u32 = 0x18c; // 2 byte(s): manager world reputation (team block +0x6d; away at +0x625) [verified: 0x18c = 0x11f + match_record_team::MANAGER_WORLD_REPUTATION 0x6d; copied to non_player WORLD_REPUTATION +0xc]
+    pub(crate) const HOME_SIDE_REPUTATION: u32 = 0x18e; // 2 byte(s): side reputation in the match record (team block +0x6f; away at +0x625) [verified: 0x18e = HOME_TEAM 0x11f + match_record_team::SIDE_REPUTATION 0x6f; written back as the club reputation at line 508]
+    pub(crate) const ROW_STAFF_ID: u32 = 0x190; // 4 byte(s): staff id of a player row (base from match_player_row: record + 0x625 x side + 0x49 x idx); -1 empty
+    pub(crate) const ROW_PLAYER_ID: u32 = 0x194; // 4 byte(s): player id of a player row (same base as ROW_STAFF_ID)
+    pub(crate) const ROW_FIRST_NAME_ID: u32 = 0x198; // 4 byte(s): first name id of a player row (same base) [inference]
+    pub(crate) const ROW_SECOND_NAME_ID: u32 = 0x19c; // 4 byte(s): second name id of a player row (same base) [inference]
+    pub(crate) const ROW_COMMON_NAME_ID: u32 = 0x1a0; // 4 byte(s): common name id of a player row (same base) [inference]
+    pub(crate) const ROW_DATE_OF_BIRTH: u32 = 0x1a4; // 8 byte(s): date of birth of a player row (TCMDate; same base)
+    pub(crate) const ROW_SHIRT_NUMBER: u32 = 0x1ac; // 1 byte(s): shirt number of a player row (0 = none: the list shows the row number) [verified: 0x1ac = 0x190 + match_record_row::SHIRT_NUMBER 0x1c (row base record + 0x625*side + 0x49*i), same scheme as ROW_MINUTE_ON]
+    pub(crate) const ROW_POSITION: u32 = 0x1ad; // 1 byte(s): position of a player row; 0xfb = empty row (same base)
+    pub(crate) const ROW_YELLOW_CARDS: u32 = 0x1bc; // 1 byte(s): yellow cards of a player row (card colour of the cell) [verified: 0x1bc = 0x190 + match_record_row::YELLOW_CARDS 0x2c (row base record + 0x625*side + 0x49*i), same scheme as ROW_MINUTE_ON]
+    pub(crate) const ROW_RED_CARD: u32 = 0x1bd; // 1 byte(s): red card of a player row (card colour of the cell) [verified: 0x1bd = 0x190 + match_record_row::RED_CARD 0x2d (row base record + 0x625*side + 0x49*i), same scheme as ROW_MINUTE_ON]
+    pub(crate) const ROW_MINUTE_OFF: u32 = 0x1c0; // 1 byte(s): minute substituted off of a player row (base record + 0x625 x side + 0x49 x idx)
+    pub(crate) const ROW_MINUTE_ON: u32 = 0x1c2; // 1 byte(s): minute player row k was brought on (0xff = not); substitutes (k >= 11) count only when they came on [verified: 0x1c2 = 0x190 + 0x32 = match_record_row::MINUTE_ON on the ROW_STAFF_ID base; same scheme as ROW_MINUTE_OFF 0x1c0 = 0x190 + 0x30]
+    pub(crate) const ROW_INJURY_MINUTE: u32 = 0x1c3; // 1 byte(s): minute a player row was injured; negative = not [verified: 0x1c3 = 0x190 + match_record_row::INJURY_MINUTE 0x33 (row base record + 0x625*side + 0x49*i), same scheme as ROW_MINUTE_ON]
+    pub(crate) const ROW_MINUTE_LEFT_PITCH: u32 = 0x1c4; // 1 byte(s): minute a player row left the pitch (same base as ROW_MINUTE_OFF)
+    pub(crate) const ROW_MATCH_GRADE: u32 = 0x1c5; // 1 byte(s): match grade of a player row (base record + 0x625 x side + 0x49 x k; ROW_STAFF_ID + match_record_row::MATCH_GRADE)
+    pub(crate) const SIDE_SIZE: u32 = 0x625; // stride between the home and away team blocks of the match record (0x625 bytes; AWAY_TEAM = HOME_TEAM + SIDE_SIZE) [verified: AWAY_TEAM 0x744 - HOME_TEAM 0x11f = 0x625; same constant as match_stats_record::SIDE_SIZE; used as 0x625 * side]
+    pub(crate) const AWAY_TEAM: u32 = 0x744; // 1573 byte(s): away team block (match_record_team); its first byte is the goals, 0xfd before kick-off
+    pub(crate) const AWAY_SHOOTOUT_GOALS: u32 = 0x745; // 1 byte(s): away penalty shoot-out goals
+    pub(crate) const AWAY_SHOTS: u32 = 0x74c; // 1 byte(s): away shots on goal
+    pub(crate) const AWAY_SHOTS_ON_TARGET: u32 = 0x74d; // 1 byte(s): away shots on target
+    pub(crate) const AWAY_CORNERS: u32 = 0x74e; // 1 byte(s): away corners
+    pub(crate) const AWAY_FREE_KICKS: u32 = 0x74f; // 1 byte(s): away free kicks
+    pub(crate) const AWAY_THROW_INS: u32 = 0x750; // 1 byte(s): away throw-ins
+    pub(crate) const AWAY_FOULS: u32 = 0x751; // 1 byte(s): away fouls
+    pub(crate) const AWAY_OFFSIDES: u32 = 0x752; // 1 byte(s): away offsides
+    pub(crate) const AWAY_YELLOW_CARDS: u32 = 0x753; // 1 byte(s): away yellow cards
+    pub(crate) const AWAY_RED_CARDS: u32 = 0x754; // 1 byte(s): away red cards
+    pub(crate) const AWAY_PASSES: u32 = 0x755; // 2 byte(s): away passes attempted
+    pub(crate) const AWAY_PASSES_COMPLETED: u32 = 0x757; // 2 byte(s): away passes completed
+    pub(crate) const AWAY_TACKLES: u32 = 0x759; // 2 byte(s): away tackles
+    pub(crate) const AWAY_TACKLES_WON: u32 = 0x75b; // 2 byte(s): away tackles won
+    pub(crate) const AWAY_HEADERS: u32 = 0x75d; // 2 byte(s): away headers contested [inference]
+    pub(crate) const AWAY_POSSESSION: u32 = 0x763; // 5 byte(s): away possession percentages
+    pub(crate) const AWAY_RECENT_POSSESSION: u32 = 0x767; // 1 byte(s): away possession of the last five minutes [inference]
+    pub(crate) const AWAY_ZONE_1: u32 = 0x768; // 5 byte(s): away share of the first pitch zone (action zones)
+    pub(crate) const AWAY_ZONE_2: u32 = 0x76d; // 5 byte(s): away share of the second pitch zone (action zones)
+    pub(crate) const AWAY_ZONE_3: u32 = 0x772; // 5 byte(s): away share of the third pitch zone (action zones)
+    pub(crate) const AWAY_KIT: u32 = 0x777; // 1 byte(s): away kit used, for the club colours
+    pub(crate) const EVENT_LOG: u32 = 0xd69; // 13 byte(s): descriptor of the saved event log (zeroed, then filled by Match_Events::save_event_log; read back for the match report)
+    pub(crate) const WEATHER: u32 = 0xd76; // 4 byte(s): weather of the match
 }
 
 /// Fields of the `match_record_row` object, named from how the routines use them. [pt] Campos do objeto `match_record_row`.
 #[allow(dead_code)]
 pub(crate) mod match_record_row {
-    pub(crate) const SIZE: usize = 0x49; // the row size (73 bytes)
-    pub(crate) const STAFF_ID: usize = 0x0; // 4 byte(s): staff id; -1 = empty row
-    pub(crate) const PLAYER_ID: usize = 0x4; // 4 byte(s): player id
-    pub(crate) const FIRST_NAME_ID: usize = 0x8; // 4 byte(s): first name id (checked against the person) [inference]
-    pub(crate) const SECOND_NAME_ID: usize = 0xc; // 4 byte(s): second name id [inference]
-    pub(crate) const COMMON_NAME_ID: usize = 0x10; // 4 byte(s): common name id [inference]
-    pub(crate) const DATE_OF_BIRTH: usize = 0x14; // 8 byte(s): date of birth (TCMDate)
-    pub(crate) const SHIRT_NUMBER: usize = 0x1c; // 1 byte(s): shirt number (0 = none: the list shows the row number)
-    pub(crate) const POSITION: usize = 0x1d; // 1 byte(s): position (match_player POSITION); 0xfb = empty row
-    pub(crate) const PREVIOUS_POSITION: usize = 0x1e; // 1 byte(s): previous position (match_player PREVIOUS_POSITION)
-    pub(crate) const INJURED_OFF: usize = 0x1f; // 1 byte(s): set when an injury forced the player off (copy of match_player INJURY_FORCES_OFF)
-    pub(crate) const FINAL_STAMINA: usize = 0x20; // 1 byte(s): player's stamina at the end of the match in percent (match_player STAMINA * 0.01, truncated)
-    pub(crate) const GOALS: usize = 0x21; // 1 byte(s): goals scored
-    pub(crate) const GOALS_CONCEDED: usize = 0x22; // 1 byte(s): goals conceded (copy of match_player GOALS_CONCEDED)
-    pub(crate) const PENALTIES_TAKEN: usize = 0x23; // 1 byte(s): penalties taken in the match (copy of match_player PENALTIES_TAKEN) [verified: match_screens fill_match_record: row+0x1c+7 <- match_player(+0x69 STAFF)-0x5c = match_player +0xd PENALTIES_TAKEN; taken - scored == 1 gives the missed-penalty ]
-    pub(crate) const PENALTIES_SCORED: usize = 0x24; // 1 byte(s): penalties scored in the match (copy of match_player PENALTIES_SCORED) [verified: match_screens fill_match_record: row+0x1c+8 <- match_player +0x69-0x5b = +0xe PENALTIES_SCORED; the pair also feeds player_category_stats +4/+5 and player_searc]
-    pub(crate) const SHOTS: usize = 0x25; // 1 byte(s): shots taken (copy of match_player SHOTS +0xa) [verified: fill_match_record: row+0x1c+9 <- match_player 0x69-0x5f = +0xa SHOTS]
-    pub(crate) const SHOTS_ON_TARGET: usize = 0x26; // 1 byte(s): shots on target (copy of match_player SHOTS_ON_TARGET +0xb) [verified: fill_match_record: row+0x1c+0xa <- match_player 0x69-0x5e = +0xb SHOTS_ON_TARGET]
-    pub(crate) const ASSISTS: usize = 0x27; // 1 byte(s): assists in the match (multiplied by the contract ASSIST_BONUS)
-    pub(crate) const DRIBBLES: usize = 0x28; // 1 byte(s): times he beat an opponent (copy of match_player DRIBBLES +0x11) [inference]
-    pub(crate) const FOULS: usize = 0x29; // 1 byte(s): fouls committed (copy of match_player FOULS +0x14) [verified: fill_match_record: row+0x1c+0xd <- match_player 0x69-0x55 = +0x14 FOULS]
-    pub(crate) const FOULS_SUFFERED: usize = 0x2a; // 1 byte(s): fouls suffered (copy of match_player FOULS_SUFFERED +0x15) [verified: fill_match_record: row+0x1c+0xe <- match_player 0x69-0x54 = +0x15 FOULS_SUFFERED]
-    pub(crate) const OFFSIDES: usize = 0x2b; // 1 byte(s): times caught offside (copy of match_player OFFSIDES +0x13) [verified: fill_match_record: row+0x1c+0xf <- match_player 0x69-0x56 = +0x13 OFFSIDES]
-    pub(crate) const YELLOW_CARDS: usize = 0x2c; // 1 byte(s): yellow cards
-    pub(crate) const RED_CARD: usize = 0x2d; // 1 byte(s): red card (drawn in red on the ratings) [inference]
-    pub(crate) const FIRST_CARD_OFFENCE: usize = 0x2e; // 1 byte(s): offence code (9..12 for a red) of the player's first card in the match
-    pub(crate) const SECOND_CARD_OFFENCE: usize = 0x2f; // 1 byte(s): offence code of the player's second card in the match
-    pub(crate) const MINUTE_OFF: usize = 0x30; // 1 byte(s): minute substituted off; negative = not
-    pub(crate) const MATCH_FORM: usize = 0x31; // 1 byte(s): in-match form byte of the player; row +0x31
-    pub(crate) const MINUTE_ON: usize = 0x32; // 1 byte(s): minute brought on; negative = not
-    pub(crate) const INJURY_MINUTE: usize = 0x33; // 1 byte(s): minute injured; negative = not
-    pub(crate) const MINUTE_LEFT_PITCH: usize = 0x34; // 1 byte(s): minute sent off / left the pitch; negative = not
-    pub(crate) const MATCH_GRADE: usize = 0x35; // 1 byte(s): match rating shown in the ratings
-    pub(crate) const STAMINA_CEILING: usize = 0x36; // 2 byte(s): stamina ceiling of the player when the record was filled (truncated f32); row +0x36 [inference]
-    pub(crate) const CURRENT_REPUTATION: usize = 0x38; // 2 byte(s): player's current reputation after the match; row +0x38
-    pub(crate) const HOME_REPUTATION: usize = 0x3a; // 2 byte(s): player's home reputation after the match; row +0x3a
-    pub(crate) const WORLD_REPUTATION: usize = 0x3c; // 2 byte(s): player's world reputation after the match; row +0x3c
-    pub(crate) const PASS_TACKLE_COUNTS: usize = 0x3e; // 9 byte(s): the player's 9 counters copied from match_player PASSES..KEY_CHALLENGES_WON (+1..+9); row +0x3e
-    pub(crate) const BALLS_CONTESTED: usize = 0x47; // 1 byte(s): loose balls contested by the player; row +0x47
+    pub(crate) const SIZE: u32 = 0x49; // the row size (73 bytes)
+    pub(crate) const STAFF_ID: u32 = 0x0; // 4 byte(s): staff id; -1 = empty row
+    pub(crate) const PLAYER_ID: u32 = 0x4; // 4 byte(s): player id
+    pub(crate) const FIRST_NAME_ID: u32 = 0x8; // 4 byte(s): first name id (checked against the person) [inference]
+    pub(crate) const SECOND_NAME_ID: u32 = 0xc; // 4 byte(s): second name id [inference]
+    pub(crate) const COMMON_NAME_ID: u32 = 0x10; // 4 byte(s): common name id [inference]
+    pub(crate) const DATE_OF_BIRTH: u32 = 0x14; // 8 byte(s): date of birth (TCMDate)
+    pub(crate) const SHIRT_NUMBER: u32 = 0x1c; // 1 byte(s): shirt number (0 = none: the list shows the row number)
+    pub(crate) const POSITION: u32 = 0x1d; // 1 byte(s): position (match_player POSITION); 0xfb = empty row
+    pub(crate) const PREVIOUS_POSITION: u32 = 0x1e; // 1 byte(s): previous position (match_player PREVIOUS_POSITION)
+    pub(crate) const INJURED_OFF: u32 = 0x1f; // 1 byte(s): set when an injury forced the player off (copy of match_player INJURY_FORCES_OFF)
+    pub(crate) const FINAL_STAMINA: u32 = 0x20; // 1 byte(s): player's stamina at the end of the match in percent (match_player STAMINA * 0.01, truncated)
+    pub(crate) const GOALS: u32 = 0x21; // 1 byte(s): goals scored
+    pub(crate) const GOALS_CONCEDED: u32 = 0x22; // 1 byte(s): goals conceded (copy of match_player GOALS_CONCEDED)
+    pub(crate) const PENALTIES_TAKEN: u32 = 0x23; // 1 byte(s): penalties taken in the match (copy of match_player PENALTIES_TAKEN) [verified: match_screens fill_match_record: row+0x1c+7 <- match_player(+0x69 STAFF)-0x5c = match_player +0xd PENALTIES_TAKEN; taken - scored == 1 gives the missed-penalty ]
+    pub(crate) const PENALTIES_SCORED: u32 = 0x24; // 1 byte(s): penalties scored in the match (copy of match_player PENALTIES_SCORED) [verified: match_screens fill_match_record: row+0x1c+8 <- match_player +0x69-0x5b = +0xe PENALTIES_SCORED; the pair also feeds player_category_stats +4/+5 and player_searc]
+    pub(crate) const SHOTS: u32 = 0x25; // 1 byte(s): shots taken (copy of match_player SHOTS +0xa) [verified: fill_match_record: row+0x1c+9 <- match_player 0x69-0x5f = +0xa SHOTS]
+    pub(crate) const SHOTS_ON_TARGET: u32 = 0x26; // 1 byte(s): shots on target (copy of match_player SHOTS_ON_TARGET +0xb) [verified: fill_match_record: row+0x1c+0xa <- match_player 0x69-0x5e = +0xb SHOTS_ON_TARGET]
+    pub(crate) const ASSISTS: u32 = 0x27; // 1 byte(s): assists in the match (multiplied by the contract ASSIST_BONUS)
+    pub(crate) const DRIBBLES: u32 = 0x28; // 1 byte(s): times he beat an opponent (copy of match_player DRIBBLES +0x11) [inference]
+    pub(crate) const FOULS: u32 = 0x29; // 1 byte(s): fouls committed (copy of match_player FOULS +0x14) [verified: fill_match_record: row+0x1c+0xd <- match_player 0x69-0x55 = +0x14 FOULS]
+    pub(crate) const FOULS_SUFFERED: u32 = 0x2a; // 1 byte(s): fouls suffered (copy of match_player FOULS_SUFFERED +0x15) [verified: fill_match_record: row+0x1c+0xe <- match_player 0x69-0x54 = +0x15 FOULS_SUFFERED]
+    pub(crate) const OFFSIDES: u32 = 0x2b; // 1 byte(s): times caught offside (copy of match_player OFFSIDES +0x13) [verified: fill_match_record: row+0x1c+0xf <- match_player 0x69-0x56 = +0x13 OFFSIDES]
+    pub(crate) const YELLOW_CARDS: u32 = 0x2c; // 1 byte(s): yellow cards
+    pub(crate) const RED_CARD: u32 = 0x2d; // 1 byte(s): red card (drawn in red on the ratings) [inference]
+    pub(crate) const FIRST_CARD_OFFENCE: u32 = 0x2e; // 1 byte(s): offence code (9..12 for a red) of the player's first card in the match
+    pub(crate) const SECOND_CARD_OFFENCE: u32 = 0x2f; // 1 byte(s): offence code of the player's second card in the match
+    pub(crate) const MINUTE_OFF: u32 = 0x30; // 1 byte(s): minute substituted off; negative = not
+    pub(crate) const MATCH_FORM: u32 = 0x31; // 1 byte(s): in-match form byte of the player; row +0x31
+    pub(crate) const MINUTE_ON: u32 = 0x32; // 1 byte(s): minute brought on; negative = not
+    pub(crate) const INJURY_MINUTE: u32 = 0x33; // 1 byte(s): minute injured; negative = not
+    pub(crate) const MINUTE_LEFT_PITCH: u32 = 0x34; // 1 byte(s): minute sent off / left the pitch; negative = not
+    pub(crate) const MATCH_GRADE: u32 = 0x35; // 1 byte(s): match rating shown in the ratings
+    pub(crate) const STAMINA_CEILING: u32 = 0x36; // 2 byte(s): stamina ceiling of the player when the record was filled (truncated f32); row +0x36 [inference]
+    pub(crate) const CURRENT_REPUTATION: u32 = 0x38; // 2 byte(s): player's current reputation after the match; row +0x38
+    pub(crate) const HOME_REPUTATION: u32 = 0x3a; // 2 byte(s): player's home reputation after the match; row +0x3a
+    pub(crate) const WORLD_REPUTATION: u32 = 0x3c; // 2 byte(s): player's world reputation after the match; row +0x3c
+    pub(crate) const PASS_TACKLE_COUNTS: u32 = 0x3e; // 9 byte(s): the player's 9 counters copied from match_player PASSES..KEY_CHALLENGES_WON (+1..+9); row +0x3e
+    pub(crate) const BALLS_CONTESTED: u32 = 0x47; // 1 byte(s): loose balls contested by the player; row +0x47
 }
 
 /// Fields of the `match_record_team` object, named from how the routines use them. [pt] Campos do objeto `match_record_team`.
 #[allow(dead_code)]
 pub(crate) mod match_record_team {
-    pub(crate) const GOALS: usize = 0x0; // 1 byte(s): goals; 0xfd before kick-off
-    pub(crate) const SHOOTOUT_GOALS: usize = 0x1; // 1 byte(s): penalty shoot-out goals
-    pub(crate) const SHOTS: usize = 0x8; // 1 byte(s): shots on goal
-    pub(crate) const SHOTS_ON_TARGET: usize = 0x9; // 1 byte(s): shots on target
-    pub(crate) const CORNERS: usize = 0xa; // 1 byte(s): corners
-    pub(crate) const FREE_KICKS: usize = 0xb; // 1 byte(s): free kicks
-    pub(crate) const THROW_INS: usize = 0xc; // 1 byte(s): throw-ins
-    pub(crate) const FOULS: usize = 0xd; // 1 byte(s): fouls
-    pub(crate) const OFFSIDES: usize = 0xe; // 1 byte(s): offsides
-    pub(crate) const YELLOW_CARDS: usize = 0xf; // 1 byte(s): yellow cards
-    pub(crate) const RED_CARDS: usize = 0x10; // 1 byte(s): red cards
-    pub(crate) const PASSES: usize = 0x11; // 2 byte(s): passes attempted
-    pub(crate) const PASSES_COMPLETED: usize = 0x13; // 2 byte(s): passes completed
-    pub(crate) const TACKLES: usize = 0x15; // 2 byte(s): tackles
-    pub(crate) const TACKLES_WON: usize = 0x17; // 2 byte(s): tackles won
-    pub(crate) const HEADERS: usize = 0x19; // 2 byte(s): headers contested [inference]
-    pub(crate) const HEADERS_WON: usize = 0x1b; // 2 byte(s): headers won
-    pub(crate) const POSSESSION: usize = 0x1f; // 5 byte(s): possession percentages; [4] is the last five minutes [inference]
-    pub(crate) const ZONE_1: usize = 0x24; // 5 byte(s): share of the first pitch zone (action zones)
-    pub(crate) const ZONE_2: usize = 0x29; // 5 byte(s): share of the second pitch zone
-    pub(crate) const ZONE_3: usize = 0x2e; // 5 byte(s): share of the third pitch zone
-    pub(crate) const KIT: usize = 0x33; // 1 byte(s): kit used (engine SIDE_KIT)
-    pub(crate) const CAPTAIN: usize = 0x34; // 1 byte(s): captain's row index
-    pub(crate) const FORMATION_X: usize = 0x35; // 22 byte(s): 11 u16: first coordinate of each formation slot (formation slot position, axis 0) [inference]
-    pub(crate) const FORMATION_Y: usize = 0x4b; // 22 byte(s): 11 u16: second coordinate of each formation slot (axis 1) [inference]
-    pub(crate) const TACTICS_FLAGS: usize = 0x61; // 4 byte(s): the side's tactics flag dword when the record was filled (tactics +0x584)
-    pub(crate) const MANAGER_ID: usize = 0x65; // 4 byte(s): staff id of the side's manager; -1 none
-    pub(crate) const MANAGER_CURRENT_REPUTATION: usize = 0x69; // 2 byte(s): manager's current reputation; 0xffff none
-    pub(crate) const MANAGER_HOME_REPUTATION: usize = 0x6b; // 2 byte(s): manager's home reputation; 0xffff none
-    pub(crate) const MANAGER_WORLD_REPUTATION: usize = 0x6d; // 2 byte(s): manager's world reputation; 0xffff none
-    pub(crate) const SIDE_REPUTATION: usize = 0x6f; // 2 byte(s): side reputation (engine SIDE_REPUTATION)
-    pub(crate) const ROWS: usize = 0x71; // 1460 byte(s): the 20 player rows (match_record_row, 0x49 bytes each)
+    pub(crate) const GOALS: u32 = 0x0; // 1 byte(s): goals; 0xfd before kick-off
+    pub(crate) const SHOOTOUT_GOALS: u32 = 0x1; // 1 byte(s): penalty shoot-out goals
+    pub(crate) const SHOTS: u32 = 0x8; // 1 byte(s): shots on goal
+    pub(crate) const SHOTS_ON_TARGET: u32 = 0x9; // 1 byte(s): shots on target
+    pub(crate) const CORNERS: u32 = 0xa; // 1 byte(s): corners
+    pub(crate) const FREE_KICKS: u32 = 0xb; // 1 byte(s): free kicks
+    pub(crate) const THROW_INS: u32 = 0xc; // 1 byte(s): throw-ins
+    pub(crate) const FOULS: u32 = 0xd; // 1 byte(s): fouls
+    pub(crate) const OFFSIDES: u32 = 0xe; // 1 byte(s): offsides
+    pub(crate) const YELLOW_CARDS: u32 = 0xf; // 1 byte(s): yellow cards
+    pub(crate) const RED_CARDS: u32 = 0x10; // 1 byte(s): red cards
+    pub(crate) const PASSES: u32 = 0x11; // 2 byte(s): passes attempted
+    pub(crate) const PASSES_COMPLETED: u32 = 0x13; // 2 byte(s): passes completed
+    pub(crate) const TACKLES: u32 = 0x15; // 2 byte(s): tackles
+    pub(crate) const TACKLES_WON: u32 = 0x17; // 2 byte(s): tackles won
+    pub(crate) const HEADERS: u32 = 0x19; // 2 byte(s): headers contested [inference]
+    pub(crate) const HEADERS_WON: u32 = 0x1b; // 2 byte(s): headers won
+    pub(crate) const POSSESSION: u32 = 0x1f; // 5 byte(s): possession percentages; [4] is the last five minutes [inference]
+    pub(crate) const ZONE_1: u32 = 0x24; // 5 byte(s): share of the first pitch zone (action zones)
+    pub(crate) const ZONE_2: u32 = 0x29; // 5 byte(s): share of the second pitch zone
+    pub(crate) const ZONE_3: u32 = 0x2e; // 5 byte(s): share of the third pitch zone
+    pub(crate) const KIT: u32 = 0x33; // 1 byte(s): kit used (engine SIDE_KIT)
+    pub(crate) const CAPTAIN: u32 = 0x34; // 1 byte(s): captain's row index
+    pub(crate) const FORMATION_X: u32 = 0x35; // 22 byte(s): 11 u16: first coordinate of each formation slot (formation slot position, axis 0) [inference]
+    pub(crate) const FORMATION_Y: u32 = 0x4b; // 22 byte(s): 11 u16: second coordinate of each formation slot (axis 1) [inference]
+    pub(crate) const TACTICS_FLAGS: u32 = 0x61; // 4 byte(s): the side's tactics flag dword when the record was filled (tactics +0x584)
+    pub(crate) const MANAGER_ID: u32 = 0x65; // 4 byte(s): staff id of the side's manager; -1 none
+    pub(crate) const MANAGER_CURRENT_REPUTATION: u32 = 0x69; // 2 byte(s): manager's current reputation; 0xffff none
+    pub(crate) const MANAGER_HOME_REPUTATION: u32 = 0x6b; // 2 byte(s): manager's home reputation; 0xffff none
+    pub(crate) const MANAGER_WORLD_REPUTATION: u32 = 0x6d; // 2 byte(s): manager's world reputation; 0xffff none
+    pub(crate) const SIDE_REPUTATION: u32 = 0x6f; // 2 byte(s): side reputation (engine SIDE_REPUTATION)
+    pub(crate) const ROWS: u32 = 0x71; // 1460 byte(s): the 20 player rows (match_record_row, 0x49 bytes each)
 }
 
 /// Fields of the `match_spectators` object, named from how the routines use them. [pt] Campos do objeto `match_spectators`.
 #[allow(dead_code)]
 pub(crate) mod match_spectators {
-    pub(crate) const UPDATE_FLAGS: usize = 0x0; // 1 byte(s): bits telling the match screens what to redraw (4 data panels, 0x10/0x20 view changes) [inference]
-    pub(crate) const IN_MATCH: usize = 0x5; // 64 byte(s): one u32 per human slot: 1 when the human takes part in (plays or watches) the network match
-    pub(crate) const CONFIRMED: usize = 0x45; // 64 byte(s): one u32 per human slot: 1 when the human confirmed the network match
-    pub(crate) const SEEN: usize = 0x85; // 64 byte(s): one u32 per human slot: 1 when the human has seen the current state
-    pub(crate) const HUMAN_MARKS: usize = 0xc5; // 64 byte(s): one i32 per human slot: 1 watching, -911 left
-    pub(crate) const IN_MATCH_COUNT: usize = 0x105; // 1 byte(s): number of humans taking part in the network match (set slots of IN_MATCH)
-    pub(crate) const CONFIRMED_COUNT: usize = 0x106; // 1 byte(s): number of humans who confirmed the network match
-    pub(crate) const SEEN_COUNT: usize = 0x107; // 1 byte(s): number of humans who have seen the current state
-    pub(crate) const COUNT: usize = 0x108; // 1 byte(s): number of humans watching
-    pub(crate) const CLOSED: usize = 0x119; // 4 byte(s): nonzero: the viewing is closed (the match screen input returns -9)
+    pub(crate) const UPDATE_FLAGS: u32 = 0x0; // 1 byte(s): bits telling the match screens what to redraw (4 data panels, 0x10/0x20 view changes) [inference]
+    pub(crate) const IN_MATCH: u32 = 0x5; // 64 byte(s): one u32 per human slot: 1 when the human takes part in (plays or watches) the network match
+    pub(crate) const CONFIRMED: u32 = 0x45; // 64 byte(s): one u32 per human slot: 1 when the human confirmed the network match
+    pub(crate) const SEEN: u32 = 0x85; // 64 byte(s): one u32 per human slot: 1 when the human has seen the current state
+    pub(crate) const HUMAN_MARKS: u32 = 0xc5; // 64 byte(s): one i32 per human slot: 1 watching, -911 left
+    pub(crate) const IN_MATCH_COUNT: u32 = 0x105; // 1 byte(s): number of humans taking part in the network match (set slots of IN_MATCH)
+    pub(crate) const CONFIRMED_COUNT: u32 = 0x106; // 1 byte(s): number of humans who confirmed the network match
+    pub(crate) const SEEN_COUNT: u32 = 0x107; // 1 byte(s): number of humans who have seen the current state
+    pub(crate) const COUNT: u32 = 0x108; // 1 byte(s): number of humans watching
+    pub(crate) const CLOSED: u32 = 0x119; // 4 byte(s): nonzero: the viewing is closed (the match screen input returns -9)
 }
 
 /// Fields of the `match_stats` object, named from how the routines use them. [pt] Campos do objeto `match_stats`.
 #[allow(dead_code)]
 pub(crate) mod match_stats {
-    pub(crate) const INDEX: usize = 0x0; // 4 byte(s): pointer to the record index (match_stats_entry, 12 bytes per slot)
-    pub(crate) const COUNT: usize = 0x4; // 4 byte(s): number of index entries (zeroed when the index is freed)
-    pub(crate) const BUCKET_CURSORS: usize = 0x8; // 16 byte(s): four i32 cursors: next slot of each bucket (bucket k covers slots k x n / 4 to (k + 1) x n / 4)
-    pub(crate) const EVENT_FILE_NUMBER: usize = 0x18; // 4 byte(s): number of the last event log file created (incremented by Match_Events::save_event_log)
-    pub(crate) const CAPACITY: usize = 0x1c; // 4 byte(s): number of record slots n in match_stats_matches.tmp
+    pub(crate) const INDEX: u32 = 0x0; // 4 byte(s): pointer to the record index (match_stats_entry, 12 bytes per slot)
+    pub(crate) const COUNT: u32 = 0x4; // 4 byte(s): number of index entries (zeroed when the index is freed)
+    pub(crate) const BUCKET_CURSORS: u32 = 0x8; // 16 byte(s): four i32 cursors: next slot of each bucket (bucket k covers slots k x n / 4 to (k + 1) x n / 4)
+    pub(crate) const EVENT_FILE_NUMBER: u32 = 0x18; // 4 byte(s): number of the last event log file created (incremented by Match_Events::save_event_log)
+    pub(crate) const CAPACITY: u32 = 0x1c; // 4 byte(s): number of record slots n in match_stats_matches.tmp
 }
 
 /// Fields of the `match_stats_entry` object, named from how the routines use them. [pt] Campos do objeto `match_stats_entry`.
 #[allow(dead_code)]
 pub(crate) mod match_stats_entry {
-    pub(crate) const HOME_CLUB_ID: usize = 0x0; // 4 byte(s): home club id of the stored match
-    pub(crate) const AWAY_CLUB_ID: usize = 0x4; // 4 byte(s): away club id
-    pub(crate) const DAY: usize = 0x8; // 2 byte(s): day of the match
-    pub(crate) const YEAR: usize = 0xa; // 2 byte(s): year of the match
+    pub(crate) const HOME_CLUB_ID: u32 = 0x0; // 4 byte(s): home club id of the stored match
+    pub(crate) const AWAY_CLUB_ID: u32 = 0x4; // 4 byte(s): away club id
+    pub(crate) const DAY: u32 = 0x8; // 2 byte(s): day of the match
+    pub(crate) const YEAR: u32 = 0xa; // 2 byte(s): year of the match
 }
 
 /// Fields of the `match_stats_record` object, named from how the routines use them. [pt] Campos do objeto `match_stats_record`.
 #[allow(dead_code)]
 pub(crate) mod match_stats_record {
-    pub(crate) const MAN_OF_THE_MATCH_ID: usize = 0x3c; // 4 byte(s): Player data id of the man of the match (compared with lineup_row PLAYER_ID)
-    pub(crate) const NO_STATISTICS: usize = 0x4c; // 1 byte(s): set: the match counts in the flagged rating sums (no-statistics match)
-    pub(crate) const DURATION: usize = 0x4d; // 2 byte(s): Match length in minutes, for players who stayed on to the end
-    pub(crate) const HOME_GOALS: usize = 0x11f; // 1 byte(s): Home side goals (away at HOME_GOALS + SIDE_SIZE)
-    pub(crate) const HOME_LINEUP: usize = 0x190; // 1460 byte(s): Home side lineup: 20 rows of 0x49 bytes (away at HOME_LINEUP + SIDE_SIZE)
-    pub(crate) const SIDE_SIZE: usize = 0x625; // ? byte(s): Stride between the home and away side blocks
-    pub(crate) const AWAY_GOALS: usize = 0x744; // 1 byte(s): Away side goals (HOME_GOALS + SIDE_SIZE)
+    pub(crate) const MAN_OF_THE_MATCH_ID: u32 = 0x3c; // 4 byte(s): Player data id of the man of the match (compared with lineup_row PLAYER_ID)
+    pub(crate) const NO_STATISTICS: u32 = 0x4c; // 1 byte(s): set: the match counts in the flagged rating sums (no-statistics match)
+    pub(crate) const DURATION: u32 = 0x4d; // 2 byte(s): Match length in minutes, for players who stayed on to the end
+    pub(crate) const HOME_GOALS: u32 = 0x11f; // 1 byte(s): Home side goals (away at HOME_GOALS + SIDE_SIZE)
+    pub(crate) const HOME_LINEUP: u32 = 0x190; // 1460 byte(s): Home side lineup: 20 rows of 0x49 bytes (away at HOME_LINEUP + SIDE_SIZE)
+    pub(crate) const SIDE_SIZE: u32 = 0x625; // ? byte(s): Stride between the home and away side blocks
+    pub(crate) const AWAY_GOALS: u32 = 0x744; // 1 byte(s): Away side goals (HOME_GOALS + SIDE_SIZE)
 }
 
 /// Fields of the `match_summary` object, named from how the routines use them. [pt] Campos do objeto `match_summary`.
 #[allow(dead_code)]
 pub(crate) mod match_summary {
-    pub(crate) const SIDES: usize = 0x11f; // 3146 byte(s): the two sides' summaries, 0x625 bytes each
+    pub(crate) const SIDES: u32 = 0x11f; // 3146 byte(s): the two sides' summaries, 0x625 bytes each
 }
 
 /// Fields of the `media_fields` object, named from how the routines use them. [pt] Campos do objeto `media_fields`.
 #[allow(dead_code)]
 pub(crate) mod media_fields {
-    pub(crate) const STORY_LOG: usize = 0x0; // 4 byte(s): array of 23-byte story log records (story_log_entry)
-    pub(crate) const STORY_LOG_CAPACITY: usize = 0x4; // 4 byte(s): capacity of STORY_LOG
-    pub(crate) const STORY_LOG_COUNT: usize = 0x8; // 4 byte(s): number of story log records
-    pub(crate) const TRANSFER_INTERESTS: usize = 0xc; // 4 byte(s): array of 25-byte transfer interest records (transfer_interest)
-    pub(crate) const INTEREST_CAPACITY: usize = 0x10; // 4 byte(s): capacity of TRANSFER_INTERESTS (grows by 20)
-    pub(crate) const INTEREST_COUNT: usize = 0x14; // 4 byte(s): number of transfer interest records
+    pub(crate) const STORY_LOG: u32 = 0x0; // 4 byte(s): array of 23-byte story log records (story_log_entry)
+    pub(crate) const STORY_LOG_CAPACITY: u32 = 0x4; // 4 byte(s): capacity of STORY_LOG
+    pub(crate) const STORY_LOG_COUNT: u32 = 0x8; // 4 byte(s): number of story log records
+    pub(crate) const TRANSFER_INTERESTS: u32 = 0xc; // 4 byte(s): array of 25-byte transfer interest records (transfer_interest)
+    pub(crate) const INTEREST_CAPACITY: u32 = 0x10; // 4 byte(s): capacity of TRANSFER_INTERESTS (grows by 20)
+    pub(crate) const INTEREST_COUNT: u32 = 0x14; // 4 byte(s): number of transfer interest records
 }
 
 /// Fields of the `nation_index_item` object, named from how the routines use them. [pt] Campos do objeto `nation_index_item`.
 #[allow(dead_code)]
 pub(crate) mod nation_index_item {
-    pub(crate) const NATION_ID: usize = 0x4; // 4 byte(s): Nation id of the person in the discipline nation index item (+0 the person id)
+    pub(crate) const NATION_ID: u32 = 0x4; // 4 byte(s): Nation id of the person in the discipline nation index item (+0 the person id)
 }
 
 /// Fields of the `national_squad_record` object, named from how the routines use them. [pt] Campos do objeto `national_squad_record`.
 #[allow(dead_code)]
 pub(crate) mod national_squad_record {
-    pub(crate) const CURRENT_COMPETITION: usize = 0x4; // 4 byte(s): competition the nation currently plays (-1 none)
-    pub(crate) const RESERVE_START: usize = 0x8; // 4 byte(s): index in the reserve pool where the nation's senior section starts (under-21 at +0x1d) [verified: 0x775ba0/0x76abf0: start = dword +8 plus the level capacities; o = 0x15 for the under-21 set]
-    pub(crate) const RESERVE_POOL_SIZE: usize = 0xc; // 1 byte(s): size of the nation's senior reserve section (player count within 10..100)
-    pub(crate) const RESERVE_GROUPS: usize = 0xd; // 42 byte(s): two 0x15-byte reserve level groups (senior, under-21) [inference]
-    pub(crate) const RESERVE_LEVEL_CAPACITY: usize = 0xe; // 1 byte(s): slots of reserve level j in the pool (senior; under-21 at +0x23); summed to find a level's start [verified: community 0x76abf0 build_selection_pools (four position groups); start of level n = +8 plus the capacities of the previous levels; add_to_reserves compares coun]
-    pub(crate) const RESERVE_LEVEL_MIN_REPUTATION: usize = 0xf; // 2 byte(s): lowest home reputation in the level (10000 when empty); a full level only takes a player above it [verified: compared with TPlayer +9 HomeReputation (FORMATOS); 10000 from build_selection_pools; community: pools sorted by home reputation]
-    pub(crate) const U21_RESERVE_START: usize = 0x1d; // 4 byte(s): index in the under-21 reserve pool where the nation's section starts [verified: RESERVE_START + 0x15; fields comment of RESERVE_START says under-21 at +0x1d; init_tables 0x76a9fd writes the under-21 running total there]
-    pub(crate) const U21_RESERVE_POOL_SIZE: usize = 0x21; // 1 byte(s): size of the nation's under-21 reserve section (player count within 10..50)
-    pub(crate) const U21_RESERVE_LEVEL_COUNT: usize = 0x22; // 1 byte(s): under-21 level count zeroed (RESERVE_LEVEL_COUNT + 0x15) [verified: the under-21 set is 0x15 bytes after the senior one (o = 0x15)]
-    pub(crate) const U21_RESERVE_LEVEL_MIN_REPUTATION: usize = 0x24; // 2 byte(s): under-21 lowest home reputation reset to 10000 (RESERVE_LEVEL_MIN_REPUTATION + 0x15) [verified: the under-21 set is 0x15 bytes after the senior one]
-    pub(crate) const SQUAD_STAMP_DATE: usize = 0x32; // 8 byte(s): today's stamp of the main squad (type t at +0x14 x t)
-    pub(crate) const SQUAD_DATE: usize = 0x3a; // 8 byte(s): squad date of the main squad (type t at +0x14 x t)
-    pub(crate) const MAX_SQUAD_SIZE: usize = 0x42; // 1 byte(s): largest squad size of the main squad slot (B +0x56, under-21 +0x6a) [verified: community map: 0x76d430 get_squad_size_limits writes out_max_size here (0x17/0x18/0x1a); 0x7754c0 get_max_squad_size returns it; can_change_squad compares the s]
-    pub(crate) const CALLED_UP_MARK: usize = 0x43; // 1 byte(s): called-up mark of the main squad (type t at +0x14 x t)
-    pub(crate) const SQUAD_SELECTED: usize = 0x44; // 1 byte(s): squad selected flag of the main squad slot (B +0x58, under-21 +0x6c): set by set_squad_selected, cleared on the squad date after the match; 0 = the squad can change [verified: community map: 0x76c0f0 NationalTeams::set_squad_selected / 0x76e010 is_squad_selected set/read byte +0x44 of the 0x14-byte squad slot record (nation record + 0]
-    pub(crate) const OPEN_SLOTS: usize = 0x45; // 1 byte(s): replacement slots open in the main squad (B +0x59, under-21 +0x6d): +1 when an injured player withdraws, -1 per replacement, 0 when none is found
-    pub(crate) const B_SQUAD_DATE: usize = 0x4e; // 8 byte(s): squad date of the B/Olympic squad
-    pub(crate) const B_MAX_SQUAD_SIZE: usize = 0x56; // 1 byte(s): largest squad size of the B/Olympic squad (set to 24)
-    pub(crate) const B_CALLED_UP_MARK: usize = 0x57; // 1 byte(s): called-up mark of the B/Olympic squad (cleared)
-    pub(crate) const B_SQUAD_SELECTED: usize = 0x58; // 1 byte(s): B/Olympic squad selected flag (0x44 + 0x14) [verified: community map: 0x76c0f0 NationalTeams::set_squad_selected / 0x76e010 is_squad_selected set/read byte +0x44 of the 0x14-byte squad slot record (nation record + 0]
-    pub(crate) const U21_SQUAD_DATE: usize = 0x62; // 8 byte(s): squad date of the under-21 squad
-    pub(crate) const U21_CALLED_UP_MARK: usize = 0x6b; // 1 byte(s): called-up mark of the under-21 squad
-    pub(crate) const U21_SQUAD_SELECTED: usize = 0x6c; // 1 byte(s): under-21 squad selected flag (0x44 + 0x28) [verified: community map: 0x76c0f0 NationalTeams::set_squad_selected / 0x76e010 is_squad_selected set/read byte +0x44 of the 0x14-byte squad slot record (nation record + 0]
+    pub(crate) const CURRENT_COMPETITION: u32 = 0x4; // 4 byte(s): competition the nation currently plays (-1 none)
+    pub(crate) const RESERVE_START: u32 = 0x8; // 4 byte(s): index in the reserve pool where the nation's senior section starts (under-21 at +0x1d) [verified: 0x775ba0/0x76abf0: start = dword +8 plus the level capacities; o = 0x15 for the under-21 set]
+    pub(crate) const RESERVE_POOL_SIZE: u32 = 0xc; // 1 byte(s): size of the nation's senior reserve section (player count within 10..100)
+    pub(crate) const RESERVE_GROUPS: u32 = 0xd; // 42 byte(s): two 0x15-byte reserve level groups (senior, under-21) [inference]
+    pub(crate) const RESERVE_LEVEL_CAPACITY: u32 = 0xe; // 1 byte(s): slots of reserve level j in the pool (senior; under-21 at +0x23); summed to find a level's start [verified: community 0x76abf0 build_selection_pools (four position groups); start of level n = +8 plus the capacities of the previous levels; add_to_reserves compares coun]
+    pub(crate) const RESERVE_LEVEL_MIN_REPUTATION: u32 = 0xf; // 2 byte(s): lowest home reputation in the level (10000 when empty); a full level only takes a player above it [verified: compared with TPlayer +9 HomeReputation (FORMATOS); 10000 from build_selection_pools; community: pools sorted by home reputation]
+    pub(crate) const U21_RESERVE_START: u32 = 0x1d; // 4 byte(s): index in the under-21 reserve pool where the nation's section starts [verified: RESERVE_START + 0x15; fields comment of RESERVE_START says under-21 at +0x1d; init_tables 0x76a9fd writes the under-21 running total there]
+    pub(crate) const U21_RESERVE_POOL_SIZE: u32 = 0x21; // 1 byte(s): size of the nation's under-21 reserve section (player count within 10..50)
+    pub(crate) const U21_RESERVE_LEVEL_COUNT: u32 = 0x22; // 1 byte(s): under-21 level count zeroed (RESERVE_LEVEL_COUNT + 0x15) [verified: the under-21 set is 0x15 bytes after the senior one (o = 0x15)]
+    pub(crate) const U21_RESERVE_LEVEL_MIN_REPUTATION: u32 = 0x24; // 2 byte(s): under-21 lowest home reputation reset to 10000 (RESERVE_LEVEL_MIN_REPUTATION + 0x15) [verified: the under-21 set is 0x15 bytes after the senior one]
+    pub(crate) const SQUAD_STAMP_DATE: u32 = 0x32; // 8 byte(s): today's stamp of the main squad (type t at +0x14 x t)
+    pub(crate) const SQUAD_DATE: u32 = 0x3a; // 8 byte(s): squad date of the main squad (type t at +0x14 x t)
+    pub(crate) const MAX_SQUAD_SIZE: u32 = 0x42; // 1 byte(s): largest squad size of the main squad slot (B +0x56, under-21 +0x6a) [verified: community map: 0x76d430 get_squad_size_limits writes out_max_size here (0x17/0x18/0x1a); 0x7754c0 get_max_squad_size returns it; can_change_squad compares the s]
+    pub(crate) const CALLED_UP_MARK: u32 = 0x43; // 1 byte(s): called-up mark of the main squad (type t at +0x14 x t)
+    pub(crate) const SQUAD_SELECTED: u32 = 0x44; // 1 byte(s): squad selected flag of the main squad slot (B +0x58, under-21 +0x6c): set by set_squad_selected, cleared on the squad date after the match; 0 = the squad can change [verified: community map: 0x76c0f0 NationalTeams::set_squad_selected / 0x76e010 is_squad_selected set/read byte +0x44 of the 0x14-byte squad slot record (nation record + 0]
+    pub(crate) const OPEN_SLOTS: u32 = 0x45; // 1 byte(s): replacement slots open in the main squad (B +0x59, under-21 +0x6d): +1 when an injured player withdraws, -1 per replacement, 0 when none is found
+    pub(crate) const B_SQUAD_DATE: u32 = 0x4e; // 8 byte(s): squad date of the B/Olympic squad
+    pub(crate) const B_MAX_SQUAD_SIZE: u32 = 0x56; // 1 byte(s): largest squad size of the B/Olympic squad (set to 24)
+    pub(crate) const B_CALLED_UP_MARK: u32 = 0x57; // 1 byte(s): called-up mark of the B/Olympic squad (cleared)
+    pub(crate) const B_SQUAD_SELECTED: u32 = 0x58; // 1 byte(s): B/Olympic squad selected flag (0x44 + 0x14) [verified: community map: 0x76c0f0 NationalTeams::set_squad_selected / 0x76e010 is_squad_selected set/read byte +0x44 of the 0x14-byte squad slot record (nation record + 0]
+    pub(crate) const U21_SQUAD_DATE: u32 = 0x62; // 8 byte(s): squad date of the under-21 squad
+    pub(crate) const U21_CALLED_UP_MARK: u32 = 0x6b; // 1 byte(s): called-up mark of the under-21 squad
+    pub(crate) const U21_SQUAD_SELECTED: u32 = 0x6c; // 1 byte(s): under-21 squad selected flag (0x44 + 0x28) [verified: community map: 0x76c0f0 NationalTeams::set_squad_selected / 0x76e010 is_squad_selected set/read byte +0x44 of the 0x14-byte squad slot record (nation record + 0]
 }
 
 /// Fields of the `national_teams_fields` object, named from how the routines use them. [pt] Campos do objeto `national_teams_fields`.
 #[allow(dead_code)]
 pub(crate) mod national_teams_fields {
-    pub(crate) const CALL_UP_LIST: usize = 0x0; // 4 byte(s): LLIST of call-ups (national side, opponent or competition, date)
-    pub(crate) const NATION_RECORDS: usize = 0x4; // 4 byte(s): array of 0x6e-byte records, one per nation id (national_squad_record)
-    pub(crate) const NEXT_COMPETITIONS: usize = 0x8; // 4 byte(s): array of i32 per nation id: queued next competition (-1 none)
-    pub(crate) const RESERVE_POOLS: usize = 0xc; // 8 byte(s): two reserve pool pointers (senior, under-21)
-    pub(crate) const RESERVE_POOL_SIZE: usize = 0x14; // 4 byte(s): slot count of the senior reserve pool (RESERVE_POOLS[0])
-    pub(crate) const U21_RESERVE_POOL_SIZE: usize = 0x18; // 4 byte(s): slot count of the under-21 reserve pool (RESERVE_POOLS[1]); the original sets it to the senior total
-    pub(crate) const FIFA_RANKING: usize = 0x1c; // 4 byte(s): FIFA ranking object
-    pub(crate) const CLUB_CALL_UP_RECORDS: usize = 0x20; // 4 byte(s): 6-byte record per club id (+0 vector of 9-byte entries, +4 flag, +5 count)
-    pub(crate) const CLUB_MARKS: usize = 0x24; // 4 byte(s): byte per club id marking clubs with fixtures (freed daily)
-    pub(crate) const NEW_QUALIFIERS: usize = 0x28; // 4 byte(s): LLIST of 8-byte items (nation, final stage) of newly qualified nations
-    pub(crate) const OLYMPIC_NATION_MARKS: usize = 0x36; // 4 byte(s): byte per nation id marked at the Olympic Games
+    pub(crate) const CALL_UP_LIST: u32 = 0x0; // 4 byte(s): LLIST of call-ups (national side, opponent or competition, date)
+    pub(crate) const NATION_RECORDS: u32 = 0x4; // 4 byte(s): array of 0x6e-byte records, one per nation id (national_squad_record)
+    pub(crate) const NEXT_COMPETITIONS: u32 = 0x8; // 4 byte(s): array of i32 per nation id: queued next competition (-1 none)
+    pub(crate) const RESERVE_POOLS: u32 = 0xc; // 8 byte(s): two reserve pool pointers (senior, under-21)
+    pub(crate) const RESERVE_POOL_SIZE: u32 = 0x14; // 4 byte(s): slot count of the senior reserve pool (RESERVE_POOLS[0])
+    pub(crate) const U21_RESERVE_POOL_SIZE: u32 = 0x18; // 4 byte(s): slot count of the under-21 reserve pool (RESERVE_POOLS[1]); the original sets it to the senior total
+    pub(crate) const FIFA_RANKING: u32 = 0x1c; // 4 byte(s): FIFA ranking object
+    pub(crate) const CLUB_CALL_UP_RECORDS: u32 = 0x20; // 4 byte(s): 6-byte record per club id (+0 vector of 9-byte entries, +4 flag, +5 count)
+    pub(crate) const CLUB_MARKS: u32 = 0x24; // 4 byte(s): byte per club id marking clubs with fixtures (freed daily)
+    pub(crate) const NEW_QUALIFIERS: u32 = 0x28; // 4 byte(s): LLIST of 8-byte items (nation, final stage) of newly qualified nations
+    pub(crate) const OLYMPIC_NATION_MARKS: u32 = 0x36; // 4 byte(s): byte per nation id marked at the Olympic Games
 }
 
 /// Fields of the `news_fields` object, named from how the routines use them. [pt] Campos do objeto `news_fields`.
 #[allow(dead_code)]
 pub(crate) mod news_fields {
-    pub(crate) const SLOT_COUNT: usize = 0x4; // 4 byte(s): number of stored news slots (grows by 100 per human ring)
-    pub(crate) const HUMAN_INBOXES: usize = 0x8; // 4 byte(s): 12-byte inbox record per human manager (ring start, position, count)
-    pub(crate) const INBOX_COUNT: usize = 0xc; // 4 byte(s): number of 12-byte human inboxes at HUMAN_INBOXES (16) [verified: News::News writes 0x10 (NEWS_INBOXES) and loops it over the inboxes; ~News zeroes it with the inbox pointer; news.dat save/load: SLOT_COUNT, items, this dword, ]
-    pub(crate) const LAST_ID: usize = 0x10; // 4 byte(s): last news id assigned
+    pub(crate) const SLOT_COUNT: u32 = 0x4; // 4 byte(s): number of stored news slots (grows by 100 per human ring)
+    pub(crate) const HUMAN_INBOXES: u32 = 0x8; // 4 byte(s): 12-byte inbox record per human manager (ring start, position, count)
+    pub(crate) const INBOX_COUNT: u32 = 0xc; // 4 byte(s): number of 12-byte human inboxes at HUMAN_INBOXES (16) [verified: News::News writes 0x10 (NEWS_INBOXES) and loops it over the inboxes; ~News zeroes it with the inbox pointer; news.dat save/load: SLOT_COUNT, items, this dword, ]
+    pub(crate) const LAST_ID: u32 = 0x10; // 4 byte(s): last news id assigned
 }
 
 /// Fields of the `news_item` object, named from how the routines use them. [pt] Campos do objeto `news_item`.
 #[allow(dead_code)]
 pub(crate) mod news_item {
-    pub(crate) const IMPORTANT: usize = 0x4; // 1 byte(s): 1 when the news is important
-    pub(crate) const DATA: usize = 0x5; // 200 byte(s): 50 data fields of 4 bytes (the text area ends at TEXT_END)
-    pub(crate) const TEXT_END: usize = 0xcc; // 1 byte(s): terminator of the text area
-    pub(crate) const DATE: usize = 0xcd; // 8 byte(s): date of the news (TCMDate)
-    pub(crate) const DAY_SLICE: usize = 0xd5; // 1 byte(s): time slice of the day the news was made
-    pub(crate) const ID: usize = 0xd6; // 4 byte(s): news id (0 empty slot)
-    pub(crate) const READ: usize = 0xda; // 4 byte(s): 1 read or free, 0 unread
-    pub(crate) const REACH: usize = 0xde; // 1 byte(s): delivery scope (0 club, 2 nation, 3 continent)
+    pub(crate) const IMPORTANT: u32 = 0x4; // 1 byte(s): 1 when the news is important
+    pub(crate) const DATA: u32 = 0x5; // 200 byte(s): 50 data fields of 4 bytes (the text area ends at TEXT_END)
+    pub(crate) const TEXT_END: u32 = 0xcc; // 1 byte(s): terminator of the text area
+    pub(crate) const DATE: u32 = 0xcd; // 8 byte(s): date of the news (TCMDate)
+    pub(crate) const DAY_SLICE: u32 = 0xd5; // 1 byte(s): time slice of the day the news was made
+    pub(crate) const ID: u32 = 0xd6; // 4 byte(s): news id (0 empty slot)
+    pub(crate) const READ: u32 = 0xda; // 4 byte(s): 1 read or free, 0 unread
+    pub(crate) const REACH: u32 = 0xde; // 1 byte(s): delivery scope (0 club, 2 nation, 3 continent)
 }
 
 /// Fields of the `official` object, named from how the routines use them. [pt] Campos do objeto `official`.
 #[allow(dead_code)]
 pub(crate) mod official {
-    pub(crate) const FIRST_NAME: usize = 0x4; // 4 byte(s): first name record pointer (names) [verified: community officials.dat layout (john_locke.txt; database_structure.txt cm3_officials)]
-    pub(crate) const SECOND_NAME: usize = 0x8; // 4 byte(s): second name record pointer (names) [verified: community officials.dat layout (john_locke.txt; database_structure.txt cm3_officials)]
-    pub(crate) const BIRTH_DAY: usize = 0xc; // 2 byte(s): day of year of the birth date
-    pub(crate) const BIRTH_YEAR: usize = 0xe; // 2 byte(s): year of the birth date
-    pub(crate) const YEAR_OF_BIRTH: usize = 0x14; // 2 byte(s): year of birth when the date is unknown [verified: community officials.dat layout (john_locke.txt; database_structure.txt cm3_officials): 20 - 2 bytes - year of birth, used when date of birth is unknown; operato]
-    pub(crate) const NATION: usize = 0x16; // 4 byte(s): nation record pointer
-    pub(crate) const CITY: usize = 0x1a; // 4 byte(s): city record pointer (0 none) [verified: community officials.dat layout (john_locke.txt; database_structure.txt cm3_officials): 26 - 4 bytes - city they are from (OfficialCity pointer); generate_offici]
-    pub(crate) const CURRENT_ABILITY: usize = 0x1e; // 2 byte(s): current ability (1..200)
-    pub(crate) const POTENTIAL_ABILITY: usize = 0x20; // 2 byte(s): potential ability, at least CURRENT_ABILITY
-    pub(crate) const REPUTATION: usize = 0x22; // 2 byte(s): the referee's reputation (1..200); with REFEREEING x 50 it sorts referees [verified: community officials.dat layout (john_locke.txt; database_structure.txt cm3_officials)]
-    pub(crate) const ALLOWING_FLOW: usize = 0x24; // 1 byte(s): allowing the flow attribute (1..20) [verified: community officials.dat layout (john_locke.txt; database_structure.txt cm3_officials)]
-    pub(crate) const DISCIPLINE: usize = 0x25; // 1 byte(s): discipline attribute (1..20) [verified: community officials.dat layout (john_locke.txt; database_structure.txt cm3_officials)]
-    pub(crate) const IMPORTANT_MATCHES: usize = 0x26; // 1 byte(s): important matches attribute (1..20) [verified: community officials.dat layout (john_locke.txt; database_structure.txt cm3_officials)]
-    pub(crate) const PRESSURE: usize = 0x27; // 1 byte(s): pressure attribute (1..20) [verified: community officials.dat layout (john_locke.txt; database_structure.txt cm3_officials): 39 - 1 byte - pressure]
-    pub(crate) const REFEREEING: usize = 0x28; // 1 byte(s): refereeing attribute (1..20) [verified: community officials.dat layout (john_locke.txt; database_structure.txt cm3_officials): 40 - 1 byte - refereeing; weighted x50 with +0x22 in the sort quality]
-    pub(crate) const RUNNING_LINE: usize = 0x29; // 1 byte(s): running the line attribute (1..20) [verified: community officials.dat layout (john_locke.txt; database_structure.txt cm3_officials): 41 - 1 byte - running the line]
-    pub(crate) const TIMEKEEPING: usize = 0x2a; // 1 byte(s): time keeping attribute (1..20) [verified: community officials.dat layout (john_locke.txt; database_structure.txt cm3_officials): 42 - 1 byte - time keeping]
+    pub(crate) const FIRST_NAME: u32 = 0x4; // 4 byte(s): first name record pointer (names) [verified: community officials.dat layout (john_locke.txt; database_structure.txt cm3_officials)]
+    pub(crate) const SECOND_NAME: u32 = 0x8; // 4 byte(s): second name record pointer (names) [verified: community officials.dat layout (john_locke.txt; database_structure.txt cm3_officials)]
+    pub(crate) const BIRTH_DAY: u32 = 0xc; // 2 byte(s): day of year of the birth date
+    pub(crate) const BIRTH_YEAR: u32 = 0xe; // 2 byte(s): year of the birth date
+    pub(crate) const YEAR_OF_BIRTH: u32 = 0x14; // 2 byte(s): year of birth when the date is unknown [verified: community officials.dat layout (john_locke.txt; database_structure.txt cm3_officials): 20 - 2 bytes - year of birth, used when date of birth is unknown; operato]
+    pub(crate) const NATION: u32 = 0x16; // 4 byte(s): nation record pointer
+    pub(crate) const CITY: u32 = 0x1a; // 4 byte(s): city record pointer (0 none) [verified: community officials.dat layout (john_locke.txt; database_structure.txt cm3_officials): 26 - 4 bytes - city they are from (OfficialCity pointer); generate_offici]
+    pub(crate) const CURRENT_ABILITY: u32 = 0x1e; // 2 byte(s): current ability (1..200)
+    pub(crate) const POTENTIAL_ABILITY: u32 = 0x20; // 2 byte(s): potential ability, at least CURRENT_ABILITY
+    pub(crate) const REPUTATION: u32 = 0x22; // 2 byte(s): the referee's reputation (1..200); with REFEREEING x 50 it sorts referees [verified: community officials.dat layout (john_locke.txt; database_structure.txt cm3_officials)]
+    pub(crate) const ALLOWING_FLOW: u32 = 0x24; // 1 byte(s): allowing the flow attribute (1..20) [verified: community officials.dat layout (john_locke.txt; database_structure.txt cm3_officials)]
+    pub(crate) const DISCIPLINE: u32 = 0x25; // 1 byte(s): discipline attribute (1..20) [verified: community officials.dat layout (john_locke.txt; database_structure.txt cm3_officials)]
+    pub(crate) const IMPORTANT_MATCHES: u32 = 0x26; // 1 byte(s): important matches attribute (1..20) [verified: community officials.dat layout (john_locke.txt; database_structure.txt cm3_officials)]
+    pub(crate) const PRESSURE: u32 = 0x27; // 1 byte(s): pressure attribute (1..20) [verified: community officials.dat layout (john_locke.txt; database_structure.txt cm3_officials): 39 - 1 byte - pressure]
+    pub(crate) const REFEREEING: u32 = 0x28; // 1 byte(s): refereeing attribute (1..20) [verified: community officials.dat layout (john_locke.txt; database_structure.txt cm3_officials): 40 - 1 byte - refereeing; weighted x50 with +0x22 in the sort quality]
+    pub(crate) const RUNNING_LINE: u32 = 0x29; // 1 byte(s): running the line attribute (1..20) [verified: community officials.dat layout (john_locke.txt; database_structure.txt cm3_officials): 41 - 1 byte - running the line]
+    pub(crate) const TIMEKEEPING: u32 = 0x2a; // 1 byte(s): time keeping attribute (1..20) [verified: community officials.dat layout (john_locke.txt; database_structure.txt cm3_officials): 42 - 1 byte - time keeping]
 }
 
 /// Fields of the `official_stats` object, named from how the routines use them. [pt] Campos do objeto `official_stats`.
 #[allow(dead_code)]
 pub(crate) mod official_stats {
-    pub(crate) const AVERAGE_GRADE: usize = 0x4; // 4 byte(s): f32 average grade (GRADE_SUM / MATCHES)
-    pub(crate) const FOULS: usize = 0x8; // 2 byte(s): fouls total
-    pub(crate) const GRADE_SUM: usize = 0xa; // 2 byte(s): sum of the grades
-    pub(crate) const MATCHES: usize = 0xc; // 2 byte(s): matches refereed
-    pub(crate) const HARSHNESS: usize = 0xe; // 1 byte(s): harshness code of the official (1..4 from DISCIPLINE)
-    pub(crate) const CARDS: usize = 0xf; // 1 byte(s): cards total
-    pub(crate) const LAST_GRADE: usize = 0x10; // 1 byte(s): last grade
+    pub(crate) const AVERAGE_GRADE: u32 = 0x4; // 4 byte(s): f32 average grade (GRADE_SUM / MATCHES)
+    pub(crate) const FOULS: u32 = 0x8; // 2 byte(s): fouls total
+    pub(crate) const GRADE_SUM: u32 = 0xa; // 2 byte(s): sum of the grades
+    pub(crate) const MATCHES: u32 = 0xc; // 2 byte(s): matches refereed
+    pub(crate) const HARSHNESS: u32 = 0xe; // 1 byte(s): harshness code of the official (1..4 from DISCIPLINE)
+    pub(crate) const CARDS: u32 = 0xf; // 1 byte(s): cards total
+    pub(crate) const LAST_GRADE: u32 = 0x10; // 1 byte(s): last grade
 }
 
 /// Fields of the `officials_comp_slot` object, named from how the routines use them. [pt] Campos do objeto `officials_comp_slot`.
 #[allow(dead_code)]
 pub(crate) mod officials_comp_slot {
-    pub(crate) const FIRST: usize = 0x0; // 4 byte(s): first referee index of the slot's share
-    pub(crate) const SHARE: usize = 0x4; // 4 byte(s): number of referees in the slot's share
-    pub(crate) const REQUEST: usize = 0x8; // 4 byte(s): referees requested (competition +0x3e / 2 + 10)
-    pub(crate) const COMP_ID: usize = 0xc; // 4 byte(s): competition id of the slot (-1 none)
+    pub(crate) const FIRST: u32 = 0x0; // 4 byte(s): first referee index of the slot's share
+    pub(crate) const SHARE: u32 = 0x4; // 4 byte(s): number of referees in the slot's share
+    pub(crate) const REQUEST: u32 = 0x8; // 4 byte(s): referees requested (competition +0x3e / 2 + 10)
+    pub(crate) const COMP_ID: u32 = 0xc; // 4 byte(s): competition id of the slot (-1 none)
 }
 
 /// Fields of the `officials_manager_fields` object, named from how the routines use them. [pt] Campos do objeto `officials_manager_fields`.
 #[allow(dead_code)]
 pub(crate) mod officials_manager_fields {
-    pub(crate) const GRADE_ROWS: usize = 0x0; // 4 byte(s): array of 17-byte referee grade rows per official id (official_stats)
-    pub(crate) const BUSY_COUNT: usize = 0x4; // 4 byte(s): number of busy flags
-    pub(crate) const BUSY_FLAGS: usize = 0x8; // 4 byte(s): byte per official id: busy today
-    pub(crate) const NATION_BLOCKS: usize = 0xc; // 4 byte(s): array of 0x102-byte per-nation blocks (officials_nation_block)
+    pub(crate) const GRADE_ROWS: u32 = 0x0; // 4 byte(s): array of 17-byte referee grade rows per official id (official_stats)
+    pub(crate) const BUSY_COUNT: u32 = 0x4; // 4 byte(s): number of busy flags
+    pub(crate) const BUSY_FLAGS: u32 = 0x8; // 4 byte(s): byte per official id: busy today
+    pub(crate) const NATION_BLOCKS: u32 = 0xc; // 4 byte(s): array of 0x102-byte per-nation blocks (officials_nation_block)
 }
 
 /// Fields of the `officials_nation_block` object, named from how the routines use them. [pt] Campos do objeto `officials_nation_block`.
 #[allow(dead_code)]
 pub(crate) mod officials_nation_block {
-    pub(crate) const NATION: usize = 0x0; // 4 byte(s): nation id
-    pub(crate) const REFEREE_COUNT: usize = 0x4; // 4 byte(s): number of referees kept for the nation
-    pub(crate) const FIRST_REFEREE: usize = 0x8; // 4 byte(s): index of the nation's first referee
-    pub(crate) const DEMAND: usize = 0xc; // 4 byte(s): referees the nation's competitions ask for
-    pub(crate) const COMP_COUNT: usize = 0x10; // 2 byte(s): number of competition slots used
-    pub(crate) const COMP_SLOTS: usize = 0x12; // 240 byte(s): 15 competition slots of 16 bytes (officials_comp_slot)
+    pub(crate) const NATION: u32 = 0x0; // 4 byte(s): nation id
+    pub(crate) const REFEREE_COUNT: u32 = 0x4; // 4 byte(s): number of referees kept for the nation
+    pub(crate) const FIRST_REFEREE: u32 = 0x8; // 4 byte(s): index of the nation's first referee
+    pub(crate) const DEMAND: u32 = 0xc; // 4 byte(s): referees the nation's competitions ask for
+    pub(crate) const COMP_COUNT: u32 = 0x10; // 2 byte(s): number of competition slots used
+    pub(crate) const COMP_SLOTS: u32 = 0x12; // 240 byte(s): 15 competition slots of 16 bytes (officials_comp_slot)
 }
 
 /// Fields of the `past_transfer` object, named from how the routines use them. [pt] Campos do objeto `past_transfer`.
 #[allow(dead_code)]
 pub(crate) mod past_transfer {
-    pub(crate) const FIRST_NAME_ID: usize = 0x4; // 4 byte(s): First name id of the person (+0x33 of the staff FIRST_NAME record)
-    pub(crate) const SECOND_NAME_ID: usize = 0x8; // 4 byte(s): Second name id of the person (+0x33 of the staff SECOND_NAME record)
-    pub(crate) const COMMON_NAME_ID: usize = 0xc; // 4 byte(s): Common name id of the person (+0x33 of the staff COMMON_NAME record)
-    pub(crate) const TO_CLUB_ID: usize = 0x10; // 4 byte(s): Club the person moved to (-1 when released) [inference]
-    pub(crate) const FROM_CLUB_ID: usize = 0x14; // 4 byte(s): Club the person left (-1 when none) [inference]
-    pub(crate) const FEE: usize = 0x18; // 4 byte(s): Fee of the move (0 for loans and releases) [inference]
-    pub(crate) const MOVE_TYPE: usize = 0x1c; // 1 byte(s): Kind of move: 2 loan, 3 release, 5 record only
-    pub(crate) const DATE: usize = 0x1d; // 8 byte(s): Date of the move (TCMDate)
+    pub(crate) const FIRST_NAME_ID: u32 = 0x4; // 4 byte(s): First name id of the person (+0x33 of the staff FIRST_NAME record)
+    pub(crate) const SECOND_NAME_ID: u32 = 0x8; // 4 byte(s): Second name id of the person (+0x33 of the staff SECOND_NAME record)
+    pub(crate) const COMMON_NAME_ID: u32 = 0xc; // 4 byte(s): Common name id of the person (+0x33 of the staff COMMON_NAME record)
+    pub(crate) const TO_CLUB_ID: u32 = 0x10; // 4 byte(s): Club the person moved to (-1 when released) [inference]
+    pub(crate) const FROM_CLUB_ID: u32 = 0x14; // 4 byte(s): Club the person left (-1 when none) [inference]
+    pub(crate) const FEE: u32 = 0x18; // 4 byte(s): Fee of the move (0 for loans and releases) [inference]
+    pub(crate) const MOVE_TYPE: u32 = 0x1c; // 1 byte(s): Kind of move: 2 loan, 3 release, 5 record only
+    pub(crate) const DATE: u32 = 0x1d; // 8 byte(s): Date of the move (TCMDate)
 }
 
 /// Fields of the `person_transfer_record` object, named from how the routines use them. [pt] Campos do objeto `person_transfer_record`.
 #[allow(dead_code)]
 pub(crate) mod person_transfer_record {
-    pub(crate) const OFFER_COUNT: usize = 0x1; // 1 byte(s): Number of offers made for the person (bumped when an offer is added)
-    pub(crate) const RECENT_INTERNATIONAL_BITS: usize = 0x3; // 2 byte(s): Bits of the last national-team matches (bit 0 = latest), shifted one per match
-    pub(crate) const LAST_INTERNATIONAL_MATCH: usize = 0x5; // 2 byte(s): Number of the last national-team match recorded in RECENT_INTERNATIONAL_BITS
-    pub(crate) const INTERNATIONAL_APPS_AT_DEAL: usize = 0x7; // 1 byte(s): International caps when the clause was agreed (the clause counts caps since)
+    pub(crate) const OFFER_COUNT: u32 = 0x1; // 1 byte(s): Number of offers made for the person (bumped when an offer is added)
+    pub(crate) const RECENT_INTERNATIONAL_BITS: u32 = 0x3; // 2 byte(s): Bits of the last national-team matches (bit 0 = latest), shifted one per match
+    pub(crate) const LAST_INTERNATIONAL_MATCH: u32 = 0x5; // 2 byte(s): Number of the last national-team match recorded in RECENT_INTERNATIONAL_BITS
+    pub(crate) const INTERNATIONAL_APPS_AT_DEAL: u32 = 0x7; // 1 byte(s): International caps when the clause was agreed (the clause counts caps since)
 }
 
 /// Fields of the `physical_record` object, named from how the routines use them. [pt] Campos do objeto `physical_record`.
 #[allow(dead_code)]
 pub(crate) mod physical_record {
-    pub(crate) const FORM: usize = 0x8; // 2 byte(s): fitness form of the person (10000 = full); condition x form / 10000 is the playable fitness
-    pub(crate) const CONDITION: usize = 0xa; // 2 byte(s): condition, 10000 = full
-    pub(crate) const FATIGUE: usize = 0xc; // 2 byte(s): accumulated wear (0 none)
-    pub(crate) const CURRENT_INJURY: usize = 0xe; // 4 byte(s): index of the current injury in INJURY_ENTRIES (-1 none)
-    pub(crate) const RECURRING_TYPE: usize = 0x12; // 1 byte(s): injury type that can recur (0xff none)
-    pub(crate) const RECURRENCE_GRADE: usize = 0x13; // 1 byte(s): recurrence grade/count of RECURRING_TYPE
-    pub(crate) const HISTORY_FIRST: usize = 0x14; // 4 byte(s): first offset of the person's injury history (-1 none)
-    pub(crate) const HISTORY_LAST: usize = 0x18; // 4 byte(s): last offset of the person's injury history (-1 none)
-    pub(crate) const TRAINING_NEWS_SENT: usize = 0x1c; // 1 byte(s): 1 once the return-to-light-training news of the current injury was posted; 0 on a new injury
-    pub(crate) const LAST_INJURY_TYPE: usize = 0x1d; // 1 byte(s): type of the last injury or illness (0xff none)
-    pub(crate) const PRONENESS: usize = 0x1e; // 1 byte(s): injury proneness (50 at start)
+    pub(crate) const FORM: u32 = 0x8; // 2 byte(s): fitness form of the person (10000 = full); condition x form / 10000 is the playable fitness
+    pub(crate) const CONDITION: u32 = 0xa; // 2 byte(s): condition, 10000 = full
+    pub(crate) const FATIGUE: u32 = 0xc; // 2 byte(s): accumulated wear (0 none)
+    pub(crate) const CURRENT_INJURY: u32 = 0xe; // 4 byte(s): index of the current injury in INJURY_ENTRIES (-1 none)
+    pub(crate) const RECURRING_TYPE: u32 = 0x12; // 1 byte(s): injury type that can recur (0xff none)
+    pub(crate) const RECURRENCE_GRADE: u32 = 0x13; // 1 byte(s): recurrence grade/count of RECURRING_TYPE
+    pub(crate) const HISTORY_FIRST: u32 = 0x14; // 4 byte(s): first offset of the person's injury history (-1 none)
+    pub(crate) const HISTORY_LAST: u32 = 0x18; // 4 byte(s): last offset of the person's injury history (-1 none)
+    pub(crate) const TRAINING_NEWS_SENT: u32 = 0x1c; // 1 byte(s): 1 once the return-to-light-training news of the current injury was posted; 0 on a new injury
+    pub(crate) const LAST_INJURY_TYPE: u32 = 0x1d; // 1 byte(s): type of the last injury or illness (0xff none)
+    pub(crate) const PRONENESS: u32 = 0x1e; // 1 byte(s): injury proneness (50 at start)
 }
 
 /// Fields of the `planned_friendly` object, named from how the routines use them. [pt] Campos do objeto `planned_friendly`.
 #[allow(dead_code)]
 pub(crate) mod planned_friendly {
-    pub(crate) const DATE: usize = 0x0; // 8 byte(s): date of the planned AI preseason friendly (0x14-byte entries of PLANNED_FRIENDLIES)
-    pub(crate) const HOST_CLUB_ID: usize = 0x8; // 4 byte(s): id of the club that planned it (-1 invalid)
-    pub(crate) const HOME_CLUB_ID: usize = 0xc; // 4 byte(s): home club id
-    pub(crate) const AWAY_CLUB_ID: usize = 0x10; // 4 byte(s): away club id
+    pub(crate) const DATE: u32 = 0x0; // 8 byte(s): date of the planned AI preseason friendly (0x14-byte entries of PLANNED_FRIENDLIES)
+    pub(crate) const HOST_CLUB_ID: u32 = 0x8; // 4 byte(s): id of the club that planned it (-1 invalid)
+    pub(crate) const HOME_CLUB_ID: u32 = 0xc; // 4 byte(s): home club id
+    pub(crate) const AWAY_CLUB_ID: u32 = 0x10; // 4 byte(s): away club id
 }
 
 /// Fields of the `player_category_stats` object, named from how the routines use them. [pt] Campos do objeto `player_category_stats`.
 #[allow(dead_code)]
 pub(crate) mod player_category_stats {
-    pub(crate) const SUB_APPEARANCES: usize = 0x1; // 1 byte(s): Appearances as a substitute
-    pub(crate) const GOALS: usize = 0x2; // 1 byte(s): Goals scored
-    pub(crate) const GOALS_CONCEDED: usize = 0x3; // 1 byte(s): goals conceded (goalkeeper) summed over the matches
-    pub(crate) const PENALTIES_TAKEN: usize = 0x4; // 1 byte(s): penalties taken summed over the matches
-    pub(crate) const PENALTIES_SCORED: usize = 0x5; // 1 byte(s): penalties scored summed over the matches
-    pub(crate) const ASSISTS: usize = 0x6; // 1 byte(s): assists summed over the matches
-    pub(crate) const TEAM_GOALS_FOR: usize = 0x7; // 1 byte(s): Goals scored by his side in his matches
-    pub(crate) const TEAM_GOALS_AGAINST: usize = 0x8; // 1 byte(s): Goals conceded by his side in his matches
-    pub(crate) const WINS: usize = 0x9; // 1 byte(s): Matches won
-    pub(crate) const DEFEATS: usize = 0xa; // 1 byte(s): Matches lost
-    pub(crate) const YELLOW_CARDS: usize = 0xb; // 1 byte(s): yellow cards summed over the matches
-    pub(crate) const RED_CARDS: usize = 0xc; // 1 byte(s): red cards summed over the matches [inference]
-    pub(crate) const MAN_OF_THE_MATCH: usize = 0xd; // 1 byte(s): Man of the match awards
-    pub(crate) const RATING_TOTAL: usize = 0xe; // 2 byte(s): Sum of match ratings (average = RATING_TOTAL / matches); 0xffff marks a loose record
-    pub(crate) const PASSES: usize = 0x10; // 2 byte(s): passes made summed over the matches
-    pub(crate) const PASSES_COMPLETED: usize = 0x12; // 2 byte(s): passes completed summed over the matches
-    pub(crate) const TACKLES_WON: usize = 0x14; // 2 byte(s): tackles won summed over the matches [inference]
-    pub(crate) const DRIBBLES: usize = 0x16; // 2 byte(s): times he beat an opponent summed over the matches [inference]
-    pub(crate) const SHOTS: usize = 0x18; // 2 byte(s): shots summed over the matches
-    pub(crate) const SHOTS_ON_TARGET: usize = 0x1a; // 2 byte(s): shots on target summed over the matches
-    pub(crate) const MINUTES: usize = 0x1c; // 4 byte(s): Minutes played
+    pub(crate) const SUB_APPEARANCES: u32 = 0x1; // 1 byte(s): Appearances as a substitute
+    pub(crate) const GOALS: u32 = 0x2; // 1 byte(s): Goals scored
+    pub(crate) const GOALS_CONCEDED: u32 = 0x3; // 1 byte(s): goals conceded (goalkeeper) summed over the matches
+    pub(crate) const PENALTIES_TAKEN: u32 = 0x4; // 1 byte(s): penalties taken summed over the matches
+    pub(crate) const PENALTIES_SCORED: u32 = 0x5; // 1 byte(s): penalties scored summed over the matches
+    pub(crate) const ASSISTS: u32 = 0x6; // 1 byte(s): assists summed over the matches
+    pub(crate) const TEAM_GOALS_FOR: u32 = 0x7; // 1 byte(s): Goals scored by his side in his matches
+    pub(crate) const TEAM_GOALS_AGAINST: u32 = 0x8; // 1 byte(s): Goals conceded by his side in his matches
+    pub(crate) const WINS: u32 = 0x9; // 1 byte(s): Matches won
+    pub(crate) const DEFEATS: u32 = 0xa; // 1 byte(s): Matches lost
+    pub(crate) const YELLOW_CARDS: u32 = 0xb; // 1 byte(s): yellow cards summed over the matches
+    pub(crate) const RED_CARDS: u32 = 0xc; // 1 byte(s): red cards summed over the matches [inference]
+    pub(crate) const MAN_OF_THE_MATCH: u32 = 0xd; // 1 byte(s): Man of the match awards
+    pub(crate) const RATING_TOTAL: u32 = 0xe; // 2 byte(s): Sum of match ratings (average = RATING_TOTAL / matches); 0xffff marks a loose record
+    pub(crate) const PASSES: u32 = 0x10; // 2 byte(s): passes made summed over the matches
+    pub(crate) const PASSES_COMPLETED: u32 = 0x12; // 2 byte(s): passes completed summed over the matches
+    pub(crate) const TACKLES_WON: u32 = 0x14; // 2 byte(s): tackles won summed over the matches [inference]
+    pub(crate) const DRIBBLES: u32 = 0x16; // 2 byte(s): times he beat an opponent summed over the matches [inference]
+    pub(crate) const SHOTS: u32 = 0x18; // 2 byte(s): shots summed over the matches
+    pub(crate) const SHOTS_ON_TARGET: u32 = 0x1a; // 2 byte(s): shots on target summed over the matches
+    pub(crate) const MINUTES: u32 = 0x1c; // 4 byte(s): Minutes played
 }
 
 /// Fields of the `player_stats_entry` object, named from how the routines use them. [pt] Campos do objeto `player_stats_entry`.
 #[allow(dead_code)]
 pub(crate) mod player_stats_entry {
-    pub(crate) const HISTORY_START: usize = 0x18; // 4 byte(s): Start offset of the player's career history in HISTORY_FILE
-    pub(crate) const HISTORY_LAST: usize = 0x1c; // 4 byte(s): Offset of the last career history node in HISTORY_FILE
-    pub(crate) const CLUB_LEAGUE_GAMES: usize = 0x20; // 2 byte(s): League games for the current club (stat field 1)
-    pub(crate) const CLUB_LEAGUE_GOALS: usize = 0x22; // 2 byte(s): League goals for the current club (stat field 2)
-    pub(crate) const RECENT_RATINGS: usize = 0x24; // 3 byte(s): Last five match ratings, 4 bits each (+0x24, +0x25 both nibbles, +0x26 low nibble newest)
-    pub(crate) const LAST_RATING: usize = 0x26; // 1 byte(s): Low nibble: the last match rating (0 none); high nibble part of RECENT_RATINGS
+    pub(crate) const HISTORY_START: u32 = 0x18; // 4 byte(s): Start offset of the player's career history in HISTORY_FILE
+    pub(crate) const HISTORY_LAST: u32 = 0x1c; // 4 byte(s): Offset of the last career history node in HISTORY_FILE
+    pub(crate) const CLUB_LEAGUE_GAMES: u32 = 0x20; // 2 byte(s): League games for the current club (stat field 1)
+    pub(crate) const CLUB_LEAGUE_GOALS: u32 = 0x22; // 2 byte(s): League goals for the current club (stat field 2)
+    pub(crate) const RECENT_RATINGS: u32 = 0x24; // 3 byte(s): Last five match ratings, 4 bits each (+0x24, +0x25 both nibbles, +0x26 low nibble newest)
+    pub(crate) const LAST_RATING: u32 = 0x26; // 1 byte(s): Low nibble: the last match rating (0 none); high nibble part of RECENT_RATINGS
 }
 
 /// Fields of the `player_stats_fields` object, named from how the routines use them. [pt] Campos do objeto `player_stats_fields`.
 #[allow(dead_code)]
 pub(crate) mod player_stats_fields {
-    pub(crate) const HISTORY_FILE: usize = 0x0; // 4 byte(s): Career history FILE_LLIST object (add_node 0x58e340, get_nodes 0x58f120)
-    pub(crate) const CATEGORY_RECORDS: usize = 0x4; // 4 byte(s): Pointer to the array of 0x20-byte category statistics records
-    pub(crate) const CATEGORY_CAPACITY: usize = 0x8; // 4 byte(s): Capacity of CATEGORY_RECORDS (grows by 100)
-    pub(crate) const CATEGORY_COUNT: usize = 0xc; // 4 byte(s): Number of category records in use
-    pub(crate) const RATING_SUM: usize = 0x10; // 8 byte(s): Double sum of match ratings of every recorded player (match flag +0x4c clear)
-    pub(crate) const RATED_COUNT: usize = 0x18; // 8 byte(s): Double count of ratings added to RATING_SUM
-    pub(crate) const FLAGGED_RATING_SUM: usize = 0x20; // 8 byte(s): Double sum of match ratings for matches with the +0x4c flag set
-    pub(crate) const FLAGGED_RATED_COUNT: usize = 0x28; // 8 byte(s): Double count of ratings added to FLAGGED_RATING_SUM
-    pub(crate) const PLAYER_ENTRIES: usize = 0x30; // 4 byte(s): Pointer to the 39-byte per-player entries, indexed by player data (TPlayer) id
-    pub(crate) const FREE_CATEGORY_COUNT: usize = 0x38; // 4 byte(s): Number of loose category records (RATING_TOTAL 0xffff) available for reuse
-    pub(crate) const LANGUAGES: usize = 0x3c; // 4 byte(s): Pointer to the 6-byte language records (person id, language, fluency), sorted by 0x7c6d40
-    pub(crate) const LANGUAGE_CAPACITY: usize = 0x40; // 4 byte(s): Capacity of LANGUAGES (starts at 100, grows by 100)
-    pub(crate) const LANGUAGE_COUNT: usize = 0x44; // 4 byte(s): Number of language records
+    pub(crate) const HISTORY_FILE: u32 = 0x0; // 4 byte(s): Career history FILE_LLIST object (add_node 0x58e340, get_nodes 0x58f120)
+    pub(crate) const CATEGORY_RECORDS: u32 = 0x4; // 4 byte(s): Pointer to the array of 0x20-byte category statistics records
+    pub(crate) const CATEGORY_CAPACITY: u32 = 0x8; // 4 byte(s): Capacity of CATEGORY_RECORDS (grows by 100)
+    pub(crate) const CATEGORY_COUNT: u32 = 0xc; // 4 byte(s): Number of category records in use
+    pub(crate) const RATING_SUM: u32 = 0x10; // 8 byte(s): Double sum of match ratings of every recorded player (match flag +0x4c clear)
+    pub(crate) const RATED_COUNT: u32 = 0x18; // 8 byte(s): Double count of ratings added to RATING_SUM
+    pub(crate) const FLAGGED_RATING_SUM: u32 = 0x20; // 8 byte(s): Double sum of match ratings for matches with the +0x4c flag set
+    pub(crate) const FLAGGED_RATED_COUNT: u32 = 0x28; // 8 byte(s): Double count of ratings added to FLAGGED_RATING_SUM
+    pub(crate) const PLAYER_ENTRIES: u32 = 0x30; // 4 byte(s): Pointer to the 39-byte per-player entries, indexed by player data (TPlayer) id
+    pub(crate) const FREE_CATEGORY_COUNT: u32 = 0x38; // 4 byte(s): Number of loose category records (RATING_TOTAL 0xffff) available for reuse
+    pub(crate) const LANGUAGES: u32 = 0x3c; // 4 byte(s): Pointer to the 6-byte language records (person id, language, fluency), sorted by 0x7c6d40
+    pub(crate) const LANGUAGE_CAPACITY: u32 = 0x40; // 4 byte(s): Capacity of LANGUAGES (starts at 100, grows by 100)
+    pub(crate) const LANGUAGE_COUNT: u32 = 0x44; // 4 byte(s): Number of language records
 }
 
 /// Fields of the `preseason_candidate` object, named from how the routines use them. [pt] Campos do objeto `preseason_candidate`.
 #[allow(dead_code)]
 pub(crate) mod preseason_candidate {
-    pub(crate) const CLUB_ID: usize = 0x0; // 4 byte(s): club id (0x16-byte preseason planning candidate)
-    pub(crate) const REPUTATION_BAND: usize = 0x5; // 1 byte(s): club reputation / 500
-    pub(crate) const NATION_ID: usize = 0x6; // 4 byte(s): id of the club's nation (sort key)
-    pub(crate) const OPPONENTS: usize = 0xa; // 4 byte(s): LLIST of the opponent candidates already planned against
-    pub(crate) const WINDOW_START: usize = 0xe; // 2 byte(s): first day (offset from PRESEASON_BASE_DATE) of the friendly window (-1 none)
-    pub(crate) const WINDOW_END: usize = 0x10; // 2 byte(s): last day of the friendly window (-1 none)
-    pub(crate) const PLANNED_DATES: usize = 0x12; // 4 byte(s): LLIST of the dates already planned for the club
+    pub(crate) const CLUB_ID: u32 = 0x0; // 4 byte(s): club id (0x16-byte preseason planning candidate)
+    pub(crate) const REPUTATION_BAND: u32 = 0x5; // 1 byte(s): club reputation / 500
+    pub(crate) const NATION_ID: u32 = 0x6; // 4 byte(s): id of the club's nation (sort key)
+    pub(crate) const OPPONENTS: u32 = 0xa; // 4 byte(s): LLIST of the opponent candidates already planned against
+    pub(crate) const WINDOW_START: u32 = 0xe; // 2 byte(s): first day (offset from PRESEASON_BASE_DATE) of the friendly window (-1 none)
+    pub(crate) const WINDOW_END: u32 = 0x10; // 2 byte(s): last day of the friendly window (-1 none)
+    pub(crate) const PLANNED_DATES: u32 = 0x12; // 4 byte(s): LLIST of the dates already planned for the club
 }
 
 /// Fields of the `rating_record` object, named from how the routines use them. [pt] Campos do objeto `rating_record`.
 #[allow(dead_code)]
 pub(crate) mod rating_record {
-    pub(crate) const HOLDER: usize = 0x4; // 24 byte(s): Record holder (record_holder layout); +0 the rating (f32)
-    pub(crate) const GAMES: usize = 0x1c; // 1 byte(s): Games played by the holder
-    pub(crate) const YEAR: usize = 0x1d; // 2 byte(s): Season year of the record [inference]
+    pub(crate) const HOLDER: u32 = 0x4; // 24 byte(s): Record holder (record_holder layout); +0 the rating (f32)
+    pub(crate) const GAMES: u32 = 0x1c; // 1 byte(s): Games played by the holder
+    pub(crate) const YEAR: u32 = 0x1d; // 2 byte(s): Season year of the record [inference]
 }
 
 /// Fields of the `record_holder` object, named from how the routines use them. [pt] Campos do objeto `record_holder`.
 #[allow(dead_code)]
 pub(crate) mod record_holder {
-    pub(crate) const SECOND_NAME_ID: usize = 0x4; // 4 byte(s): second name id of the holder (staff +8) [verified: fill_staff_name_ref (0x7e4920) writes the three name ids at +0/+4/+8 from staff FIRST/SECOND/COMMON_NAME and the id at +0xc]
-    pub(crate) const COMMON_NAME_ID: usize = 0x8; // 4 byte(s): common name id of the holder (staff +0xc) [verified: fill_staff_name_ref (0x7e4920) writes the three name ids at +0/+4/+8 from staff FIRST/SECOND/COMMON_NAME and the id at +0xc]
-    pub(crate) const STAFF_ID: usize = 0xc; // 4 byte(s): id of the person (staff index) in the name reference [verified: fill_staff_name_ref (0x7e4920) writes read_u32(person) at out+0xc; record_holder comment: +0..+0xc name ids and staff index; scout_report PLAYER_NAME_REF+0xc = ]
-    pub(crate) const DATE: usize = 0x10; // 8 byte(s): Date of the record; +0..+0xc the holder's name ids and staff index
+    pub(crate) const SECOND_NAME_ID: u32 = 0x4; // 4 byte(s): second name id of the holder (staff +8) [verified: fill_staff_name_ref (0x7e4920) writes the three name ids at +0/+4/+8 from staff FIRST/SECOND/COMMON_NAME and the id at +0xc]
+    pub(crate) const COMMON_NAME_ID: u32 = 0x8; // 4 byte(s): common name id of the holder (staff +0xc) [verified: fill_staff_name_ref (0x7e4920) writes the three name ids at +0/+4/+8 from staff FIRST/SECOND/COMMON_NAME and the id at +0xc]
+    pub(crate) const STAFF_ID: u32 = 0xc; // 4 byte(s): id of the person (staff index) in the name reference [verified: fill_staff_name_ref (0x7e4920) writes read_u32(person) at out+0xc; record_holder comment: +0..+0xc name ids and staff index; scout_report PLAYER_NAME_REF+0xc = ]
+    pub(crate) const DATE: u32 = 0x10; // 8 byte(s): Date of the record; +0..+0xc the holder's name ids and staff index
 }
 
 /// Fields of the `record_news_item` object, named from how the routines use them. [pt] Campos do objeto `record_news_item`.
 #[allow(dead_code)]
 pub(crate) mod record_news_item {
-    pub(crate) const RECORD_TYPE: usize = 0x4; // 1 byte(s): Record type of the news (1 best position, 2 worst, 0x1c..0x1f transfer records)
-    pub(crate) const PERIOD: usize = 0x5; // 1 byte(s): 2 = season record, otherwise all-time
+    pub(crate) const RECORD_TYPE: u32 = 0x4; // 1 byte(s): Record type of the news (1 best position, 2 worst, 0x1c..0x1f transfer records)
+    pub(crate) const PERIOD: u32 = 0x5; // 1 byte(s): 2 = season record, otherwise all-time
 }
 
 /// Fields of the `regen_pool_item` object, named from how the routines use them. [pt] Campos do objeto `regen_pool_item`.
 #[allow(dead_code)]
 pub(crate) mod regen_pool_item {
-    pub(crate) const NATION_ID: usize = 0x4; // 4 byte(s): Nation id; +0 the record id
-    pub(crate) const SECOND_NATION_ID: usize = 0x8; // 4 byte(s): Second nation id
-    pub(crate) const STAFF_ID: usize = 0xc; // 4 byte(s): Staff id of the person the record came from (spare non-player records)
+    pub(crate) const NATION_ID: u32 = 0x4; // 4 byte(s): Nation id; +0 the record id
+    pub(crate) const SECOND_NATION_ID: u32 = 0x8; // 4 byte(s): Second nation id
+    pub(crate) const STAFF_ID: u32 = 0xc; // 4 byte(s): Staff id of the person the record came from (spare non-player records)
 }
 
 /// Fields of the `regen_queue_entry` object, named from how the routines use them. [pt] Campos do objeto `regen_queue_entry`.
 #[allow(dead_code)]
 pub(crate) mod regen_queue_entry {
-    pub(crate) const REGEN_DATE: usize = 0x4; // 8 byte(s): Date the regen is created (day +4, year +6); +0 the staff id
-    pub(crate) const REGEN_YEAR: usize = 0x6; // 2 byte(s): Year of REGEN_DATE
+    pub(crate) const REGEN_DATE: u32 = 0x4; // 8 byte(s): Date the regen is created (day +4, year +6); +0 the staff id
+    pub(crate) const REGEN_YEAR: u32 = 0x6; // 2 byte(s): Year of REGEN_DATE
 }
 
 /// Fields of the `retirement_entry` object, named from how the routines use them. [pt] Campos do objeto `retirement_entry`.
 #[allow(dead_code)]
 pub(crate) mod retirement_entry {
-    pub(crate) const CLUB_ID: usize = 0x4; // 4 byte(s): Club id of the person (-1 none); +0 the staff id
-    pub(crate) const ANNOUNCE_DATE: usize = 0x8; // 8 byte(s): Date the retirement is announced (day +8, year +0xa)
-    pub(crate) const ANNOUNCE_YEAR: usize = 0xa; // 2 byte(s): Year of ANNOUNCE_DATE
-    pub(crate) const ANNOUNCE_DATE_LEAP_YEAR: usize = 0xc; // 4 byte(s): second dword of ANNOUNCE_DATE (TCMDate leap-year field) [verified: ANNOUNCE_DATE at +8 is a TCMDate (cm_date::LEAP_YEAR +4); +8 and +0xc passed as its two dwords to date_days_since]
-    pub(crate) const RETIRE_DATE: usize = 0x10; // 8 byte(s): Date the person retires (day +0x10, year +0x12)
-    pub(crate) const RETIRE_YEAR: usize = 0x12; // 2 byte(s): Year of RETIRE_DATE
-    pub(crate) const REASON: usize = 0x18; // 1 byte(s): Retirement reason (8 injury, 0x10 unemployed, ...)
-    pub(crate) const ANNOUNCED: usize = 0x19; // 1 byte(s): Set once the retirement was announced
-    pub(crate) const SIZE: usize = 0x1a; // ? byte(s): The record size (26 bytes)
+    pub(crate) const CLUB_ID: u32 = 0x4; // 4 byte(s): Club id of the person (-1 none); +0 the staff id
+    pub(crate) const ANNOUNCE_DATE: u32 = 0x8; // 8 byte(s): Date the retirement is announced (day +8, year +0xa)
+    pub(crate) const ANNOUNCE_YEAR: u32 = 0xa; // 2 byte(s): Year of ANNOUNCE_DATE
+    pub(crate) const ANNOUNCE_DATE_LEAP_YEAR: u32 = 0xc; // 4 byte(s): second dword of ANNOUNCE_DATE (TCMDate leap-year field) [verified: ANNOUNCE_DATE at +8 is a TCMDate (cm_date::LEAP_YEAR +4); +8 and +0xc passed as its two dwords to date_days_since]
+    pub(crate) const RETIRE_DATE: u32 = 0x10; // 8 byte(s): Date the person retires (day +0x10, year +0x12)
+    pub(crate) const RETIRE_YEAR: u32 = 0x12; // 2 byte(s): Year of RETIRE_DATE
+    pub(crate) const REASON: u32 = 0x18; // 1 byte(s): Retirement reason (8 injury, 0x10 unemployed, ...)
+    pub(crate) const ANNOUNCED: u32 = 0x19; // 1 byte(s): Set once the retirement was announced
+    pub(crate) const SIZE: u32 = 0x1a; // ? byte(s): The record size (26 bytes)
 }
 
 /// Fields of the `ruling_body` object, named from how the routines use them. [pt] Campos do objeto `ruling_body`.
 #[allow(dead_code)]
 pub(crate) mod ruling_body {
-    pub(crate) const RECORD_SLOT: usize = 0x4; // 1 byte(s): slot of the person discipline record this ruling body uses (0..3) [verified: passed as slot to find_held_ban/set_slot; docs/MAPA_DISCIPLINA rule set +0x04 observed (FIFA slot 3, confederations 2, FAs 0/1)]
-    pub(crate) const RULE_SET_INDEX: usize = 0x5; // 1 byte(s): index of this ruling body in the discipline table (0..42) [verified: compared with the held slot's rule byte and passed as the rule to set_slot; docs/MAPA_DISCIPLINA rule set +0x05 observed]
-    pub(crate) const BAN_SCALE: usize = 0x6; // 1 byte(s): scale byte that maps the offence code to ban matches/days [verified: community map: make_points_ban maps code 9..12 and the body's scale byte at +6 to matches or days]
-    pub(crate) const ENTRIES: usize = 0xb; // 4 byte(s): Pointer to the 14-byte ruling body entries (ruling_body_entry)
-    pub(crate) const ENTRY_CAPACITY: usize = 0xf; // 4 byte(s): Allocated entries in ENTRIES (count + 100 after compact_entries)
-    pub(crate) const ENTRY_COUNT: usize = 0x13; // 4 byte(s): Number of entries used in ENTRIES
-    pub(crate) const NATION_ID: usize = 0x17; // 4 byte(s): Nation the ruling body covers (-1 none)
-    pub(crate) const CONTINENT_ID: usize = 0x1b; // 4 byte(s): Continent the ruling body covers when it has no nation (-1 none)
-    pub(crate) const LEAGUE_RULE_SET: usize = 0x1f; // 1 byte(s): rule set index of the area's league ruling body (0xff none) [verified: all 43 RulingBodyClass constructors (e.g. RbEngland 0x7dcf90: +0x1f = own rule set 9, +0x20 = 0xff, +0x21 = 1); cup/league pairs write the same two values (Belg]
-    pub(crate) const CUP_RULE_SET: usize = 0x20; // 1 byte(s): rule set index of the area's cup ruling body (0xff none) [verified: all 43 RulingBodyClass constructors write +0x1f league / +0x20 cup / +0x21 continental rule sets (v_ruling_body__rb_asia); here compared with 0xff]
-    pub(crate) const CONTINENTAL_RULE_SET: usize = 0x21; // 1 byte(s): rule set index of the area's continental ruling body (0xff none) [verified: all 43 RulingBodyClass constructors (e.g. RbEngland 0x7dcf90: +0x1f = own rule set 9, +0x20 = 0xff, +0x21 = 1); cup/league pairs write the same two values (Belg]
-    pub(crate) const UNUSED_22: usize = 0x22; // 1 byte(s): never read by the exe (second reading)
-    pub(crate) const UNUSED_23: usize = 0x23; // 8 byte(s): never read by the exe (second reading)
+    pub(crate) const RECORD_SLOT: u32 = 0x4; // 1 byte(s): slot of the person discipline record this ruling body uses (0..3) [verified: passed as slot to find_held_ban/set_slot; docs/MAPA_DISCIPLINA rule set +0x04 observed (FIFA slot 3, confederations 2, FAs 0/1)]
+    pub(crate) const RULE_SET_INDEX: u32 = 0x5; // 1 byte(s): index of this ruling body in the discipline table (0..42) [verified: compared with the held slot's rule byte and passed as the rule to set_slot; docs/MAPA_DISCIPLINA rule set +0x05 observed]
+    pub(crate) const BAN_SCALE: u32 = 0x6; // 1 byte(s): scale byte that maps the offence code to ban matches/days [verified: community map: make_points_ban maps code 9..12 and the body's scale byte at +6 to matches or days]
+    pub(crate) const ENTRIES: u32 = 0xb; // 4 byte(s): Pointer to the 14-byte ruling body entries (ruling_body_entry)
+    pub(crate) const ENTRY_CAPACITY: u32 = 0xf; // 4 byte(s): Allocated entries in ENTRIES (count + 100 after compact_entries)
+    pub(crate) const ENTRY_COUNT: u32 = 0x13; // 4 byte(s): Number of entries used in ENTRIES
+    pub(crate) const NATION_ID: u32 = 0x17; // 4 byte(s): Nation the ruling body covers (-1 none)
+    pub(crate) const CONTINENT_ID: u32 = 0x1b; // 4 byte(s): Continent the ruling body covers when it has no nation (-1 none)
+    pub(crate) const LEAGUE_RULE_SET: u32 = 0x1f; // 1 byte(s): rule set index of the area's league ruling body (0xff none) [verified: all 43 RulingBodyClass constructors (e.g. RbEngland 0x7dcf90: +0x1f = own rule set 9, +0x20 = 0xff, +0x21 = 1); cup/league pairs write the same two values (Belg]
+    pub(crate) const CUP_RULE_SET: u32 = 0x20; // 1 byte(s): rule set index of the area's cup ruling body (0xff none) [verified: all 43 RulingBodyClass constructors write +0x1f league / +0x20 cup / +0x21 continental rule sets (v_ruling_body__rb_asia); here compared with 0xff]
+    pub(crate) const CONTINENTAL_RULE_SET: u32 = 0x21; // 1 byte(s): rule set index of the area's continental ruling body (0xff none) [verified: all 43 RulingBodyClass constructors (e.g. RbEngland 0x7dcf90: +0x1f = own rule set 9, +0x20 = 0xff, +0x21 = 1); cup/league pairs write the same two values (Belg]
+    pub(crate) const UNUSED_22: u32 = 0x22; // 1 byte(s): never read by the exe (second reading)
+    pub(crate) const UNUSED_23: u32 = 0x23; // 8 byte(s): never read by the exe (second reading)
 }
 
 /// Fields of the `ruling_body_entry` object, named from how the routines use them. [pt] Campos do objeto `ruling_body_entry`.
 #[allow(dead_code)]
 pub(crate) mod ruling_body_entry {
-    pub(crate) const PERSON_ID: usize = 0x0; // 4 byte(s): Person id of the entry (-1 = free) [inference]
-    pub(crate) const YELLOW_CARDS: usize = 0x4; // 1 byte(s): bookings accumulated this season [verified: zeroed at the new season; docs/MAPA_DISCIPLINA entry +0x4 yellow cards (0x7df910)]
-    pub(crate) const RED_CARDS: usize = 0x5; // 1 byte(s): red cards this season [verified: zeroed at the new season; docs/MAPA_DISCIPLINA entry +0x5 (0x7db6c9, 0x7dd1e7)]
-    pub(crate) const BAN_INDEX: usize = 0x6; // 2 byte(s): Index of the person's ban in the discipline BANS array (-1 none)
-    pub(crate) const DISCIPLINE_POINTS: usize = 0x8; // 2 byte(s): disciplinary points this season (points-based rules) [verified: zeroed at the new season; docs/MAPA_DISCIPLINA entry +0x8 (0x7dccd8)]
-    pub(crate) const RULE_HISTORY: usize = 0xa; // 3 byte(s): rule-specific history bytes +0xa..+0xc of the entry, kept across seasons (France: ten-match booking window; Ireland: five-match card history; Scotland league: points bans of past seasons +0xa and this season +0xb)
-    pub(crate) const SEASON_FLAGS: usize = 0xd; // 1 byte(s): flag byte of the entry; the low 6 bits are cleared at the new season, the top 2 kept
+    pub(crate) const PERSON_ID: u32 = 0x0; // 4 byte(s): Person id of the entry (-1 = free) [inference]
+    pub(crate) const YELLOW_CARDS: u32 = 0x4; // 1 byte(s): bookings accumulated this season [verified: zeroed at the new season; docs/MAPA_DISCIPLINA entry +0x4 yellow cards (0x7df910)]
+    pub(crate) const RED_CARDS: u32 = 0x5; // 1 byte(s): red cards this season [verified: zeroed at the new season; docs/MAPA_DISCIPLINA entry +0x5 (0x7db6c9, 0x7dd1e7)]
+    pub(crate) const BAN_INDEX: u32 = 0x6; // 2 byte(s): Index of the person's ban in the discipline BANS array (-1 none)
+    pub(crate) const DISCIPLINE_POINTS: u32 = 0x8; // 2 byte(s): disciplinary points this season (points-based rules) [verified: zeroed at the new season; docs/MAPA_DISCIPLINA entry +0x8 (0x7dccd8)]
+    pub(crate) const RULE_HISTORY: u32 = 0xa; // 3 byte(s): rule-specific history bytes +0xa..+0xc of the entry, kept across seasons (France: ten-match booking window; Ireland: five-match card history; Scotland league: points bans of past seasons +0xa and this season +0xb)
+    pub(crate) const SEASON_FLAGS: u32 = 0xd; // 1 byte(s): flag byte of the entry; the low 6 bits are cleared at the new season, the top 2 kept
 }
 
 /// Fields of the `run_record` object, named from how the routines use them. [pt] Campos do objeto `run_record`.
 #[allow(dead_code)]
 pub(crate) mod run_record {
-    pub(crate) const START_DATE: usize = 0x4; // 8 byte(s): First date of the run; +0 the game count
-    pub(crate) const END_DATE: usize = 0xc; // 8 byte(s): Last date of the run
+    pub(crate) const START_DATE: u32 = 0x4; // 8 byte(s): First date of the run; +0 the game count
+    pub(crate) const END_DATE: u32 = 0xc; // 8 byte(s): Last date of the run
 }
 
 /// Fields of the `scheduled_friendly_slot` object, named from how the routines use them. [pt] Campos do objeto `scheduled_friendly_slot`.
 #[allow(dead_code)]
 pub(crate) mod scheduled_friendly_slot {
-    pub(crate) const DAY: usize = 0x0; // 2 byte(s): day of year of the scheduled friendly (25-byte slots from +9 of a SCHEDULED_SLOT_LIST record)
-    pub(crate) const YEAR: usize = 0x2; // 2 byte(s): year of the scheduled friendly
-    pub(crate) const REQUESTING_CLUB: usize = 0xc; // 4 byte(s): club that asked for the date slot; zeroed once today is past the slot date minus 2 (removed from the plans) [inference]
-    pub(crate) const OPPONENT: usize = 0x10; // 4 byte(s): opponent club pointer (0 = slot free)
-    pub(crate) const CLUB: usize = 0x14; // 4 byte(s): club of the slot, passed with the opponent to Friendly::add_friendly_match [inference]
-    pub(crate) const STATUS: usize = 0x18; // 1 byte(s): slot status: 0 free, 3 friendly accepted
+    pub(crate) const DAY: u32 = 0x0; // 2 byte(s): day of year of the scheduled friendly (25-byte slots from +9 of a SCHEDULED_SLOT_LIST record)
+    pub(crate) const YEAR: u32 = 0x2; // 2 byte(s): year of the scheduled friendly
+    pub(crate) const REQUESTING_CLUB: u32 = 0xc; // 4 byte(s): club that asked for the date slot; zeroed once today is past the slot date minus 2 (removed from the plans) [inference]
+    pub(crate) const OPPONENT: u32 = 0x10; // 4 byte(s): opponent club pointer (0 = slot free)
+    pub(crate) const CLUB: u32 = 0x14; // 4 byte(s): club of the slot, passed with the opponent to Friendly::add_friendly_match [inference]
+    pub(crate) const STATUS: u32 = 0x18; // 1 byte(s): slot status: 0 free, 3 friendly accepted
 }
 
 /// Fields of the `scout_manager_fields` object, named from how the routines use them. [pt] Campos do objeto `scout_manager_fields`.
 #[allow(dead_code)]
 pub(crate) mod scout_manager_fields {
-    pub(crate) const EDIT_SESSIONS: usize = 0xc; // 0x40 byte(s): 16 pointers to the player-search edit sessions
-    pub(crate) const SELECTED_LISTS: usize = 0x4c; // 0x10 byte(s): 16 bytes: the selected list per session
-    pub(crate) const SCOUT_REQUESTS: usize = 0x5c; // 4 byte(s): Pointer to the sorted array of 17-byte scout requests
-    pub(crate) const SCOUT_REQUEST_CAPACITY: usize = 0x60; // 4 byte(s): capacity of the scout requests array (10 at first, grows by 10; load sets it to the count) [verified: 0x7f9290 add_scout_request: mov [esi+0x60],0xa (0x7f93f4) and compares it with the count; ctor 0x7f68c8 writes [ebp+0x60]]
-    pub(crate) const SCOUT_REQUEST_COUNT: usize = 0x64; // 4 byte(s): Number of scout requests
-    pub(crate) const COMPARE_PLAYERS_1: usize = 0x68; // 64 byte(s): compare player 1 of each of the 16 human managers [verified: 0x7f7780 SCOUT_MANAGER::set_compare_player (community: stores compare player 1 or 2): [ecx+eax*4+0x68] (0x7f7837, 0x7f785e)]
-    pub(crate) const COMPARE_PLAYERS_2: usize = 0xa8; // 64 byte(s): compare player 2 of each of the 16 human managers [verified: 0x7f7780 set_compare_player: [ecx+eax*4+0xa8] (0x7f7845, 0x7f7891); ctor 0x7f6785 lea eax,[ebp+0xa8]]
+    pub(crate) const EDIT_SESSIONS: u32 = 0xc; // 0x40 byte(s): 16 pointers to the player-search edit sessions
+    pub(crate) const SELECTED_LISTS: u32 = 0x4c; // 0x10 byte(s): 16 bytes: the selected list per session
+    pub(crate) const SCOUT_REQUESTS: u32 = 0x5c; // 4 byte(s): Pointer to the sorted array of 17-byte scout requests
+    pub(crate) const SCOUT_REQUEST_CAPACITY: u32 = 0x60; // 4 byte(s): capacity of the scout requests array (10 at first, grows by 10; load sets it to the count) [verified: 0x7f9290 add_scout_request: mov [esi+0x60],0xa (0x7f93f4) and compares it with the count; ctor 0x7f68c8 writes [ebp+0x60]]
+    pub(crate) const SCOUT_REQUEST_COUNT: u32 = 0x64; // 4 byte(s): Number of scout requests
+    pub(crate) const COMPARE_PLAYERS_1: u32 = 0x68; // 64 byte(s): compare player 1 of each of the 16 human managers [verified: 0x7f7780 SCOUT_MANAGER::set_compare_player (community: stores compare player 1 or 2): [ecx+eax*4+0x68] (0x7f7837, 0x7f785e)]
+    pub(crate) const COMPARE_PLAYERS_2: u32 = 0xa8; // 64 byte(s): compare player 2 of each of the 16 human managers [verified: 0x7f7780 set_compare_player: [ecx+eax*4+0xa8] (0x7f7845, 0x7f7891); ctor 0x7f6785 lea eax,[ebp+0xa8]]
 }
 
 /// Fields of the `scout_report` object, named from how the routines use them. [pt] Campos do objeto `scout_report`.
 #[allow(dead_code)]
 pub(crate) mod scout_report {
-    pub(crate) const PLAYER_NAME_REF: usize = 0x1f; // 24 byte(s): the scouted player's name reference: name ids, staff index at +0xc (= PLAYER_ID 0x2b), date at +0x10 [verified: 0x7b62a0 at 0x7b6f48: fill_staff_name_ref(player, report+0x1f); +0x1f+0xc = existing scout_report::PLAYER_ID]
-    pub(crate) const PLAYER_ID: usize = 0x2b; // 4 byte(s): Id of the scouted player
-    pub(crate) const SCOUT_NAME_REF: usize = 0x37; // 24 byte(s): the scout's name reference: name ids, staff index at +0xc, date at +0x10 [verified: 0x7b62a0 at 0x7b6f57: fill_staff_name_ref(ebx, report+0x37), ebx = the search's checked scout (0x7b637d); his club id goes to CLUB_ID +0x50]
-    pub(crate) const CLUB_ID: usize = 0x50; // 4 byte(s): Id of the club the report is for
-    pub(crate) const WORK_PERMIT_GRANTED: usize = 0x54; // 4 byte(s): 1 when the needed work permit would be granted; 0 when refused or when no permit is needed
-    pub(crate) const ELIGIBILITY_NOTE: usize = 0x58; // 1 byte(s): eligibility note: 1 needs a work permit (outcome in WORK_PERMIT_GRANTED), 2 eligible through a second nationality of membership group 2, 0 none [inference]
-    pub(crate) const PLAYER_AGE: usize = 0x59; // 1 byte(s): age of the scouted player when the report was made [verified: 0x7b6f27/0x7b6f2b: mov dl,[ebp+0x18] (staff::AGE of the player ebp, the same ebp passed to fill_staff_name_ref for +0x1f); mov [esi+0x59],dl]
-    pub(crate) const POSITION_MASK: usize = 0x5a; // 2 byte(s): position mask of the scouted player
-    pub(crate) const CURRENT_RATING: usize = 0x5c; // 1 byte(s): scout's 0-5 grade of the player's current score; the news packs it times 8 [inference]
-    pub(crate) const POTENTIAL_RATING: usize = 0x5d; // 1 byte(s): scout's 0-5 grade of the player's projected score; the news packs it in the low 3 bits [inference]
-    pub(crate) const HAS_MATCH: usize = 0x5e; // 4 byte(s): 1 when the report comes from a watched match (match data at +0 filled), 0 otherwise
-    pub(crate) const LEAGUE_MATCH: usize = 0x62; // 4 byte(s): 1 when the watched fixture's HOME_SIDE_MARK byte (+0x40) is 0 (league match by that field's reading) [inference]
-    pub(crate) const REPORT_MODE: usize = 0x66; // 1 byte(s): report mode (0 assigned target, 1 requested, 2 general); 0xff = no report produced
+    pub(crate) const PLAYER_NAME_REF: u32 = 0x1f; // 24 byte(s): the scouted player's name reference: name ids, staff index at +0xc (= PLAYER_ID 0x2b), date at +0x10 [verified: 0x7b62a0 at 0x7b6f48: fill_staff_name_ref(player, report+0x1f); +0x1f+0xc = existing scout_report::PLAYER_ID]
+    pub(crate) const PLAYER_ID: u32 = 0x2b; // 4 byte(s): Id of the scouted player
+    pub(crate) const SCOUT_NAME_REF: u32 = 0x37; // 24 byte(s): the scout's name reference: name ids, staff index at +0xc, date at +0x10 [verified: 0x7b62a0 at 0x7b6f57: fill_staff_name_ref(ebx, report+0x37), ebx = the search's checked scout (0x7b637d); his club id goes to CLUB_ID +0x50]
+    pub(crate) const CLUB_ID: u32 = 0x50; // 4 byte(s): Id of the club the report is for
+    pub(crate) const WORK_PERMIT_GRANTED: u32 = 0x54; // 4 byte(s): 1 when the needed work permit would be granted; 0 when refused or when no permit is needed
+    pub(crate) const ELIGIBILITY_NOTE: u32 = 0x58; // 1 byte(s): eligibility note: 1 needs a work permit (outcome in WORK_PERMIT_GRANTED), 2 eligible through a second nationality of membership group 2, 0 none [inference]
+    pub(crate) const PLAYER_AGE: u32 = 0x59; // 1 byte(s): age of the scouted player when the report was made [verified: 0x7b6f27/0x7b6f2b: mov dl,[ebp+0x18] (staff::AGE of the player ebp, the same ebp passed to fill_staff_name_ref for +0x1f); mov [esi+0x59],dl]
+    pub(crate) const POSITION_MASK: u32 = 0x5a; // 2 byte(s): position mask of the scouted player
+    pub(crate) const CURRENT_RATING: u32 = 0x5c; // 1 byte(s): scout's 0-5 grade of the player's current score; the news packs it times 8 [inference]
+    pub(crate) const POTENTIAL_RATING: u32 = 0x5d; // 1 byte(s): scout's 0-5 grade of the player's projected score; the news packs it in the low 3 bits [inference]
+    pub(crate) const HAS_MATCH: u32 = 0x5e; // 4 byte(s): 1 when the report comes from a watched match (match data at +0 filled), 0 otherwise
+    pub(crate) const LEAGUE_MATCH: u32 = 0x62; // 4 byte(s): 1 when the watched fixture's HOME_SIDE_MARK byte (+0x40) is 0 (league match by that field's reading) [inference]
+    pub(crate) const REPORT_MODE: u32 = 0x66; // 1 byte(s): report mode (0 assigned target, 1 requested, 2 general); 0xff = no report produced
 }
 
 /// Fields of the `scout_request` object, named from how the routines use them. [pt] Campos do objeto `scout_request`.
 #[allow(dead_code)]
 pub(crate) mod scout_request {
-    pub(crate) const CLUB_ID: usize = 0x0; // 4 byte(s): id of the club that asked for the scouting (r + 0x11 = the next request's +0)
-    pub(crate) const PLAYER_ID: usize = 0x4; // 4 byte(s): Id of the player to scout
-    pub(crate) const DATE: usize = 0x8; // 8 byte(s): Date of the request (TCMDate)
-    pub(crate) const DATE_YEAR: usize = 0xa; // 2 byte(s): Year half of DATE
-    pub(crate) const REPORT_COUNT: usize = 0x10; // 1 byte(s): Reports already made (3 or more ends the request)
+    pub(crate) const CLUB_ID: u32 = 0x0; // 4 byte(s): id of the club that asked for the scouting (r + 0x11 = the next request's +0)
+    pub(crate) const PLAYER_ID: u32 = 0x4; // 4 byte(s): Id of the player to scout
+    pub(crate) const DATE: u32 = 0x8; // 8 byte(s): Date of the request (TCMDate)
+    pub(crate) const DATE_YEAR: u32 = 0xa; // 2 byte(s): Year half of DATE
+    pub(crate) const REPORT_COUNT: u32 = 0x10; // 1 byte(s): Reports already made (3 or more ends the request)
 }
 
 /// Fields of the `sell_on_clause` object, named from how the routines use them. [pt] Campos do objeto `sell_on_clause`.
 #[allow(dead_code)]
 pub(crate) mod sell_on_clause {
-    pub(crate) const PAYING_CLUB_ID: usize = 0x1; // 4 byte(s): Club that bought the person and owes the percentage on the next sale
-    pub(crate) const RECEIVING_CLUB_ID: usize = 0x5; // 4 byte(s): Selling club that receives the percentage of the next sale
-    pub(crate) const PERSON_ID: usize = 0x9; // 4 byte(s): Id of the person the clause is on
+    pub(crate) const PAYING_CLUB_ID: u32 = 0x1; // 4 byte(s): Club that bought the person and owes the percentage on the next sale
+    pub(crate) const RECEIVING_CLUB_ID: u32 = 0x5; // 4 byte(s): Selling club that receives the percentage of the next sale
+    pub(crate) const PERSON_ID: u32 = 0x9; // 4 byte(s): Id of the person the clause is on
 }
 
 /// Fields of the `shortlist_pair` object, named from how the routines use them. [pt] Campos do objeto `shortlist_pair`.
 #[allow(dead_code)]
 pub(crate) mod shortlist_pair {
-    pub(crate) const CLUB_ID: usize = 0x4; // 4 byte(s): Club of the (person, club) shortlist pair
+    pub(crate) const CLUB_ID: u32 = 0x4; // 4 byte(s): Club of the (person, club) shortlist pair
 }
 
 /// Fields of the `shortlist_slot` object, named from how the routines use them. [pt] Campos do objeto `shortlist_slot`.
 #[allow(dead_code)]
 pub(crate) mod shortlist_slot {
-    pub(crate) const POSITION: usize = 0x1; // 2 byte(s): Position mask the slot is for (1 = goalkeeper)
-    pub(crate) const VALUATION: usize = 0x3; // 4 byte(s): Club's valuation of the target, compared with PRICE in compensation deals [inference]
-    pub(crate) const MAX_PRICE: usize = 0x7; // 4 byte(s): price ceiling of the slot (at least 1)
-    pub(crate) const PRICE: usize = 0xb; // 4 byte(s): Price or budget allotted to the slot (summed when allocating the transfer budget)
-    pub(crate) const TARGET_STAFF_ID: usize = 0xf; // 4 byte(s): Id of the slot's target (-1 none)
-    pub(crate) const REPLACEMENT_STAFF_ID: usize = 0x13; // 4 byte(s): Id of the person the slot would replace (-1 none)
-    pub(crate) const OFFER_REF: usize = 0x17; // 4 byte(s): Bid or request made for the target (-1 none)
-    pub(crate) const DATE: usize = 0x1b; // 8 byte(s): Date stored by set_slot_date (TCMDate)
-    pub(crate) const INDEX: usize = 0x23; // 1 byte(s): Signed slot index used to sort the slots
-    pub(crate) const FLAGS: usize = 0x24; // 1 byte(s): Bit 0 loan slot, bits 1-4 slot type / squad status, bit 5 bid marker
+    pub(crate) const POSITION: u32 = 0x1; // 2 byte(s): Position mask the slot is for (1 = goalkeeper)
+    pub(crate) const VALUATION: u32 = 0x3; // 4 byte(s): Club's valuation of the target, compared with PRICE in compensation deals [inference]
+    pub(crate) const MAX_PRICE: u32 = 0x7; // 4 byte(s): price ceiling of the slot (at least 1)
+    pub(crate) const PRICE: u32 = 0xb; // 4 byte(s): Price or budget allotted to the slot (summed when allocating the transfer budget)
+    pub(crate) const TARGET_STAFF_ID: u32 = 0xf; // 4 byte(s): Id of the slot's target (-1 none)
+    pub(crate) const REPLACEMENT_STAFF_ID: u32 = 0x13; // 4 byte(s): Id of the person the slot would replace (-1 none)
+    pub(crate) const OFFER_REF: u32 = 0x17; // 4 byte(s): Bid or request made for the target (-1 none)
+    pub(crate) const DATE: u32 = 0x1b; // 8 byte(s): Date stored by set_slot_date (TCMDate)
+    pub(crate) const INDEX: u32 = 0x23; // 1 byte(s): Signed slot index used to sort the slots
+    pub(crate) const FLAGS: u32 = 0x24; // 1 byte(s): Bit 0 loan slot, bits 1-4 slot type / squad status, bit 5 bid marker
 }
 
 /// Fields of the `staff_records_fields` object, named from how the routines use them. [pt] Campos do objeto `staff_records_fields`.
 #[allow(dead_code)]
 pub(crate) mod staff_records_fields {
-    pub(crate) const PERSON_HISTORY_FILE: usize = 0x0; // 4 byte(s): FILE_LLIST of the person histories
-    pub(crate) const CLUB_HISTORY_FILE: usize = 0x4; // 4 byte(s): FILE_LLIST of the club histories
-    pub(crate) const MANAGER_RECORDS: usize = 0x8; // 4 byte(s): array of 0xd2-byte manager records (manager_record)
-    pub(crate) const PERSON_HISTORY_LISTS: usize = 0xc; // 4 byte(s): 8-byte start/end pair per person id into PERSON_HISTORY_FILE
-    pub(crate) const CLUB_HISTORY_LISTS: usize = 0x10; // 4 byte(s): 8-byte start/end pair per club id into CLUB_HISTORY_FILE
-    pub(crate) const CURRENT_MONTH: usize = 0x14; // 2 byte(s): month of the last daily update
-    pub(crate) const CURRENT_YEAR: usize = 0x16; // 2 byte(s): year of the last daily update
+    pub(crate) const PERSON_HISTORY_FILE: u32 = 0x0; // 4 byte(s): FILE_LLIST of the person histories
+    pub(crate) const CLUB_HISTORY_FILE: u32 = 0x4; // 4 byte(s): FILE_LLIST of the club histories
+    pub(crate) const MANAGER_RECORDS: u32 = 0x8; // 4 byte(s): array of 0xd2-byte manager records (manager_record)
+    pub(crate) const PERSON_HISTORY_LISTS: u32 = 0xc; // 4 byte(s): 8-byte start/end pair per person id into PERSON_HISTORY_FILE
+    pub(crate) const CLUB_HISTORY_LISTS: u32 = 0x10; // 4 byte(s): 8-byte start/end pair per club id into CLUB_HISTORY_FILE
+    pub(crate) const CURRENT_MONTH: u32 = 0x14; // 2 byte(s): month of the last daily update
+    pub(crate) const CURRENT_YEAR: u32 = 0x16; // 2 byte(s): year of the last daily update
 }
 
 /// Fields of the `staff_state` object, named from how the routines use them. [pt] Campos do objeto `staff_state`.
 #[allow(dead_code)]
 pub(crate) mod staff_state {
-    pub(crate) const SIZE: usize = 0x4f; // the record size (79 bytes)
-    pub(crate) const UNREST_LEVEL: usize = 0xa; // 1 byte(s): unrest level of the person, 0..100: rises per injury day (by natural fitness), on holiday (by professionalism, up to 50) and with media stories; fines bite above 12, progress news only below 10 [inference: a sampled 2001-02 career saw it move weekly for ~6,800 players, mostly 0..20, rising in pre-season, never with a transfer]
-    pub(crate) const STATUS_FLAGS: usize = 0xb; // 1 byte(s): bit 0x40 regen mark, bits 0x30 retirement state (0x10 announced, 0x20 retired)
-    pub(crate) const EXTRA_FLAGS: usize = 0xc; // 1 byte(s): flag byte of the 79-byte staff state record after STATUS_FLAGS: bit 0x1 cleared when the physical record is created and after the holiday recovery news; bit 0x2 blocks a foreign player's call-up by his second nation
-    pub(crate) const B_INTERNATIONAL_PLAYED: usize = 0xd; // 1 byte(s): set to 1 for each player who played a B international
-    pub(crate) const FORMER_CLUB_ID: usize = 0xe; // 4 byte(s): club id of the first of five former-club slots (5-byte steps; -1 empty), paid a share of the fee on a sale
-    pub(crate) const FORMER_CLUB_WEIGHT: usize = 0x12; // 1 byte(s): signed weight of the first former-club slot (5-byte steps) in the fee-share split
-    pub(crate) const OPINION_LINK_STAFF_ID: usize = 0x27; // 4 byte(s): staff id of the first opinion link (-1 empty); the second link is at +0x14 (+0x3b)
-    pub(crate) const OPINION_LINK_FLAG: usize = 0x37; // 4 byte(s): contract flag value of the first opinion link (-1 empty); the second link's is at +0x14 (+0x4b)
+    pub(crate) const SIZE: u32 = 0x4f; // the record size (79 bytes)
+    pub(crate) const UNREST_LEVEL: u32 = 0xa; // 1 byte(s): unrest level of the person, 0..100: rises per injury day (by natural fitness), on holiday (by professionalism, up to 50) and with media stories; fines bite above 12, progress news only below 10 [inference: a sampled 2001-02 career saw it move weekly for ~6,800 players, mostly 0..20, rising in pre-season, never with a transfer]
+    pub(crate) const STATUS_FLAGS: u32 = 0xb; // 1 byte(s): bit 0x40 regen mark, bits 0x30 retirement state (0x10 announced, 0x20 retired)
+    pub(crate) const EXTRA_FLAGS: u32 = 0xc; // 1 byte(s): flag byte of the 79-byte staff state record after STATUS_FLAGS: bit 0x1 cleared when the physical record is created and after the holiday recovery news; bit 0x2 blocks a foreign player's call-up by his second nation
+    pub(crate) const B_INTERNATIONAL_PLAYED: u32 = 0xd; // 1 byte(s): set to 1 for each player who played a B international
+    pub(crate) const FORMER_CLUB_ID: u32 = 0xe; // 4 byte(s): club id of the first of five former-club slots (5-byte steps; -1 empty), paid a share of the fee on a sale
+    pub(crate) const FORMER_CLUB_WEIGHT: u32 = 0x12; // 1 byte(s): signed weight of the first former-club slot (5-byte steps) in the fee-share split
+    pub(crate) const OPINION_LINK_STAFF_ID: u32 = 0x27; // 4 byte(s): staff id of the first opinion link (-1 empty); the second link is at +0x14 (+0x3b)
+    pub(crate) const OPINION_LINK_FLAG: u32 = 0x37; // 4 byte(s): contract flag value of the first opinion link (-1 empty); the second link's is at +0x14 (+0x4b)
 }
 
 /// Fields of the `story_log_entry` object, named from how the routines use them. [pt] Campos do objeto `story_log_entry`.
 #[allow(dead_code)]
 pub(crate) mod story_log_entry {
-    pub(crate) const DATE: usize = 0x0; // 8 byte(s): date the story was logged
-    pub(crate) const PERSON_A: usize = 0x8; // 4 byte(s): id of the first person (-1 none)
-    pub(crate) const PERSON_B: usize = 0xc; // 4 byte(s): id of the second person (-1 none)
-    pub(crate) const RESPONSE: usize = 0x10; // 1 byte(s): response code
-    pub(crate) const SUBTYPE: usize = 0x11; // 2 byte(s): story subtype (signed byte stored as a word)
-    pub(crate) const TYPE: usize = 0x13; // 4 byte(s): news type (0xbdf team history, 0xbd0 media story...)
+    pub(crate) const DATE: u32 = 0x0; // 8 byte(s): date the story was logged
+    pub(crate) const PERSON_A: u32 = 0x8; // 4 byte(s): id of the first person (-1 none)
+    pub(crate) const PERSON_B: u32 = 0xc; // 4 byte(s): id of the second person (-1 none)
+    pub(crate) const RESPONSE: u32 = 0x10; // 1 byte(s): response code
+    pub(crate) const SUBTYPE: u32 = 0x11; // 2 byte(s): story subtype (signed byte stored as a word)
+    pub(crate) const TYPE: u32 = 0x13; // 4 byte(s): news type (0xbdf team history, 0xbd0 media story...)
 }
 
 /// Fields of the `tactics` object, named from how the routines use them. [pt] Campos do objeto `tactics`.
 #[allow(dead_code)]
 pub(crate) mod tactics_fields {
-    pub(crate) const TACTIC_STATS: usize = 0x0; // 4 byte(s): Pointer to the 0x28-byte per-tactic result statistics (read by the AI formation choice)
-    pub(crate) const UNDO_SLOTS: usize = 0x30; // 1472 byte(s): 16 undo/stored-instruction slots of 0x5c bytes, one per human (staff count - id - 1)
-    pub(crate) const FLAGS: usize = 0x584; // 4 byte(s): tactics flag dword (0x1000 marking by ball side, 0x4000, 0x400...); engine TACTICS_FLAGS for side 0
-    pub(crate) const UNDO_COUNT: usize = 0x5f0; // 1 byte(s): Number of UNDO_SLOTS in use
-    pub(crate) const CUSTOM_TACTICS: usize = 0x5f1; // 4 byte(s): Pointer to the clubs' own tactic blocks (0x18e3 bytes each)
-    pub(crate) const CUSTOM_TACTIC_COUNT: usize = 0x5f5; // 4 byte(s): Number of CUSTOM_TACTICS
-    pub(crate) const PRESET_TACTICS: usize = 0x5f9; // 4 byte(s): Pointer to the preset tactic blocks (0x18e3 bytes each)
-    pub(crate) const PRESET_TACTIC_COUNT: usize = 0x5fd; // 4 byte(s): Number of PRESET_TACTICS; tactic indexes at or above it are CUSTOM_TACTICS
-    pub(crate) const ROWS: usize = 0x601; // 4 byte(s): Pointer to the 0x91-byte per-club tactics rows (clubs, then human managers)
-    pub(crate) const ROW_COUNT: usize = 0x605; // 4 byte(s): Number of tactics rows
-    pub(crate) const FORMATION: usize = 0x187b; // 4 byte(s): formation (shape) object of the tactic, compared with the manager's favourite formation [inference]
-    pub(crate) const POSITION_MARKS: usize = 0x188b; // 88 byte(s): per tactical position mark bits, one u64 per position (11), read by position_marks [inference: same block layout as the engine tactics]
+    pub(crate) const TACTIC_STATS: u32 = 0x0; // 4 byte(s): Pointer to the 0x28-byte per-tactic result statistics (read by the AI formation choice)
+    pub(crate) const UNDO_SLOTS: u32 = 0x30; // 1472 byte(s): 16 undo/stored-instruction slots of 0x5c bytes, one per human (staff count - id - 1)
+    pub(crate) const FLAGS: u32 = 0x584; // 4 byte(s): tactics flag dword (0x1000 marking by ball side, 0x4000, 0x400...); engine TACTICS_FLAGS for side 0
+    pub(crate) const UNDO_COUNT: u32 = 0x5f0; // 1 byte(s): Number of UNDO_SLOTS in use
+    pub(crate) const CUSTOM_TACTICS: u32 = 0x5f1; // 4 byte(s): Pointer to the clubs' own tactic blocks (0x18e3 bytes each)
+    pub(crate) const CUSTOM_TACTIC_COUNT: u32 = 0x5f5; // 4 byte(s): Number of CUSTOM_TACTICS
+    pub(crate) const PRESET_TACTICS: u32 = 0x5f9; // 4 byte(s): Pointer to the preset tactic blocks (0x18e3 bytes each)
+    pub(crate) const PRESET_TACTIC_COUNT: u32 = 0x5fd; // 4 byte(s): Number of PRESET_TACTICS; tactic indexes at or above it are CUSTOM_TACTICS
+    pub(crate) const ROWS: u32 = 0x601; // 4 byte(s): Pointer to the 0x91-byte per-club tactics rows (clubs, then human managers)
+    pub(crate) const ROW_COUNT: u32 = 0x605; // 4 byte(s): Number of tactics rows
+    pub(crate) const FORMATION: u32 = 0x187b; // 4 byte(s): formation (shape) object of the tactic, compared with the manager's favourite formation [inference]
+    pub(crate) const POSITION_MARKS: u32 = 0x188b; // 88 byte(s): per tactical position mark bits, one u64 per position (11), read by position_marks [inference: same block layout as the engine tactics]
 }
 
 /// Fields of the `tactics_row` object, named from how the routines use them. [pt] Campos do objeto `tactics_row`.
 #[allow(dead_code)]
 pub(crate) mod tactics_row {
-    pub(crate) const SELECTION: usize = 0x2; // 80 byte(s): The 20 line-up slots: staff ids (-1 empty); +0 the tactic index (i16)
-    pub(crate) const CAPTAIN: usize = 0x52; // 4 byte(s): Staff id of the captain
-    pub(crate) const PLAYMAKER: usize = 0x56; // 4 byte(s): First of the two extra role slots (staff id, -1 none)
-    pub(crate) const SECOND_PLAYMAKER: usize = 0x5a; // 4 byte(s): Second extra role slot (staff id, -1 none); moves down when the first is cleared
-    pub(crate) const SET_PIECE_TAKERS: usize = 0x5e; // 40 byte(s): 10 staff ids (-1 none): set piece taker per role 0..4 and choice 0..1 at +0x5e + (choice + role*2)*4 [verified: community name Tactics::get_set_piece_taker (0x897990, high: role 0..4, choice 0..1) reads this cell; ends at +0x86 where SHOOTOUT_ORDER starts]
-    pub(crate) const SHOOTOUT_ORDER: usize = 0x86; // 11 byte(s): selection slot of the taker of each of the 11 shoot-out kicks (+0x86 + order) [verified: community name Tactics::get_shootout_taker_slot (0x898040, high: order 0..10, returns the selection slot); fills the row up to 0x91]
+    pub(crate) const SELECTION: u32 = 0x2; // 80 byte(s): The 20 line-up slots: staff ids (-1 empty); +0 the tactic index (i16)
+    pub(crate) const CAPTAIN: u32 = 0x52; // 4 byte(s): Staff id of the captain
+    pub(crate) const PLAYMAKER: u32 = 0x56; // 4 byte(s): First of the two extra role slots (staff id, -1 none)
+    pub(crate) const SECOND_PLAYMAKER: u32 = 0x5a; // 4 byte(s): Second extra role slot (staff id, -1 none); moves down when the first is cleared
+    pub(crate) const SET_PIECE_TAKERS: u32 = 0x5e; // 40 byte(s): 10 staff ids (-1 none): set piece taker per role 0..4 and choice 0..1 at +0x5e + (choice + role*2)*4 [verified: community name Tactics::get_set_piece_taker (0x897990, high: role 0..4, choice 0..1) reads this cell; ends at +0x86 where SHOOTOUT_ORDER starts]
+    pub(crate) const SHOOTOUT_ORDER: u32 = 0x86; // 11 byte(s): selection slot of the taker of each of the 11 shoot-out kicks (+0x86 + order) [verified: community name Tactics::get_shootout_taker_slot (0x898040, high: order 0..10, returns the selection slot); fills the row up to 0x91]
 }
 
 /// Fields of the `tally_record` object, named from how the routines use them. [pt] Campos do objeto `tally_record`.
 #[allow(dead_code)]
 pub(crate) mod tally_record {
-    pub(crate) const HOLDER_DATE: usize = 0x11; // 8 byte(s): Date of the holder at +1 (holder + record_holder DATE)
+    pub(crate) const HOLDER_DATE: u32 = 0x11; // 8 byte(s): Date of the holder at +1 (holder + record_holder DATE)
 }
 
 /// Fields of the `tournament_slot` object, named from how the routines use them. [pt] Campos do objeto `tournament_slot`.
 #[allow(dead_code)]
 pub(crate) mod tournament_slot {
-    pub(crate) const HOST: usize = 0x0; // 4 byte(s): host club pointer; 0 = free slot (one of the Friendly object's 127 tournament slots of 0x69 bytes)
-    pub(crate) const START_DATE: usize = 0x4; // 8 byte(s): tournament start date (TCMDate)
-    pub(crate) const KIND: usize = 0xc; // 1 byte(s): tournament type, passed to is_club_free_on_date
-    pub(crate) const WIN_POINTS: usize = 0xd; // 1 byte(s): points for a win in a friendly league tournament (argument a of add_tournament: 3 for a league, 0 for a cup) [verified: create_friendly_tournament_comp passes [t+0xd] as MiniLeague::MiniLeague p6; the constructor 0x766500 stores that argument ([esp+0x23c]) in [esi+0xc2] = league:]
-    pub(crate) const FIRST_TIEBREAK: usize = 0xe; // 1 byte(s): first tie-break code of a friendly league tournament (followed by 1, 2, 3)
-    pub(crate) const COMP_FLAGS_A: usize = 0xf; // 2 byte(s): first rule-flags word for the tournament competition; value 0x80 also adds flag 2 [inference]
-    pub(crate) const COMP_FLAGS_B: usize = 0x11; // 2 byte(s): second rule-flags word, OR-ed with COMP_FLAGS_A into the last flags argument of the MiniCup/MiniLeague constructor [inference]
-    pub(crate) const TEAM_COUNT: usize = 0x13; // 2 byte(s): number of participating clubs (host plus invited) [verified: 0x5c5820 passes [t+0x13] as team_count of MiniLeague::MiniLeague (community map); 0x5c5310 loops the invited clubs 1..[t+0x13]; 0x5c3be0 passes its club count p]
-    pub(crate) const INVITED_CLUBS: usize = 0x15; // 16 byte(s): the 4 invited club pointers (0 = empty)
-    pub(crate) const INVITE_PENDING: usize = 0x25; // 4 byte(s): per invited club, 1 while the invitation has not been accepted (no cancellation news to it)
-    pub(crate) const IN_USE: usize = 0x29; // 4 byte(s): nonzero once the tournament is under way; find_human_club_tournament only returns slots with it set [inference]
-    pub(crate) const INVITE_SCREEN_ARG: usize = 0x2d; // 4 byte(s): argument the host opened the invitations screen with; nonzero after an invite answer reopens it (pending command 0x10 with the tournament), then cleared
-    pub(crate) const NAME: usize = 0x31; // 51 byte(s): tournament name, zero-terminated
-    pub(crate) const SLOT_INDEX: usize = 0x64; // 1 byte(s): slot index; comp id = Friendly FIRST_TOURNAMENT_COMP_ID + this
-    pub(crate) const COMPETITION: usize = 0x65; // 4 byte(s): competition object created for the tournament (0 none); destroyed when it is cancelled
+    pub(crate) const HOST: u32 = 0x0; // 4 byte(s): host club pointer; 0 = free slot (one of the Friendly object's 127 tournament slots of 0x69 bytes)
+    pub(crate) const START_DATE: u32 = 0x4; // 8 byte(s): tournament start date (TCMDate)
+    pub(crate) const KIND: u32 = 0xc; // 1 byte(s): tournament type, passed to is_club_free_on_date
+    pub(crate) const WIN_POINTS: u32 = 0xd; // 1 byte(s): points for a win in a friendly league tournament (argument a of add_tournament: 3 for a league, 0 for a cup) [verified: create_friendly_tournament_comp passes [t+0xd] as MiniLeague::MiniLeague p6; the constructor 0x766500 stores that argument ([esp+0x23c]) in [esi+0xc2] = league:]
+    pub(crate) const FIRST_TIEBREAK: u32 = 0xe; // 1 byte(s): first tie-break code of a friendly league tournament (followed by 1, 2, 3)
+    pub(crate) const COMP_FLAGS_A: u32 = 0xf; // 2 byte(s): first rule-flags word for the tournament competition; value 0x80 also adds flag 2 [inference]
+    pub(crate) const COMP_FLAGS_B: u32 = 0x11; // 2 byte(s): second rule-flags word, OR-ed with COMP_FLAGS_A into the last flags argument of the MiniCup/MiniLeague constructor [inference]
+    pub(crate) const TEAM_COUNT: u32 = 0x13; // 2 byte(s): number of participating clubs (host plus invited) [verified: 0x5c5820 passes [t+0x13] as team_count of MiniLeague::MiniLeague (community map); 0x5c5310 loops the invited clubs 1..[t+0x13]; 0x5c3be0 passes its club count p]
+    pub(crate) const INVITED_CLUBS: u32 = 0x15; // 16 byte(s): the 4 invited club pointers (0 = empty)
+    pub(crate) const INVITE_PENDING: u32 = 0x25; // 4 byte(s): per invited club, 1 while the invitation has not been accepted (no cancellation news to it)
+    pub(crate) const IN_USE: u32 = 0x29; // 4 byte(s): nonzero once the tournament is under way; find_human_club_tournament only returns slots with it set [inference]
+    pub(crate) const INVITE_SCREEN_ARG: u32 = 0x2d; // 4 byte(s): argument the host opened the invitations screen with; nonzero after an invite answer reopens it (pending command 0x10 with the tournament), then cleared
+    pub(crate) const NAME: u32 = 0x31; // 51 byte(s): tournament name, zero-terminated
+    pub(crate) const SLOT_INDEX: u32 = 0x64; // 1 byte(s): slot index; comp id = Friendly FIRST_TOURNAMENT_COMP_ID + this
+    pub(crate) const COMPETITION: u32 = 0x65; // 4 byte(s): competition object created for the tournament (0 none); destroyed when it is cancelled
 }
 
 /// Fields of the `transfer_fee_record` object, named from how the routines use them. [pt] Campos do objeto `transfer_fee_record`.
 #[allow(dead_code)]
 pub(crate) mod transfer_fee_record {
-    pub(crate) const HOLDER: usize = 0x4; // 24 byte(s): The player (record_holder layout); +0 the fee
-    pub(crate) const HOLDER_DATE: usize = 0x14; // 8 byte(s): HOLDER + record_holder DATE
-    pub(crate) const OTHER_CLUB_ID: usize = 0x1c; // 4 byte(s): Id of the other club in the transfer
-    pub(crate) const DATE: usize = 0x20; // 8 byte(s): Date of the transfer
-    pub(crate) const FLAG: usize = 0x28; // 1 byte(s): Transfer flag: 1 when the transfer's +4 was set (loan or part exchange) [inference]
+    pub(crate) const HOLDER: u32 = 0x4; // 24 byte(s): The player (record_holder layout); +0 the fee
+    pub(crate) const HOLDER_DATE: u32 = 0x14; // 8 byte(s): HOLDER + record_holder DATE
+    pub(crate) const OTHER_CLUB_ID: u32 = 0x1c; // 4 byte(s): Id of the other club in the transfer
+    pub(crate) const DATE: u32 = 0x20; // 8 byte(s): Date of the transfer
+    pub(crate) const FLAG: u32 = 0x28; // 1 byte(s): Transfer flag: 1 when the transfer's +4 was set (loan or part exchange) [inference]
 }
 
 /// Fields of the `transfer_interest` object, named from how the routines use them. [pt] Campos do objeto `transfer_interest`.
 #[allow(dead_code)]
 pub(crate) mod transfer_interest {
-    pub(crate) const PLAYER: usize = 0x0; // 4 byte(s): player id
-    pub(crate) const CLUB: usize = 0x4; // 4 byte(s): interested club id
-    pub(crate) const DATE: usize = 0x8; // 8 byte(s): date the interest was recorded
-    pub(crate) const DATE_YEAR: usize = 0xa; // 2 byte(s): year word of DATE
-    pub(crate) const STATE: usize = 0x10; // 1 byte(s): 0 rumour not out yet, 1 out, 2 resolved
-    pub(crate) const VALUE: usize = 0x11; // 4 byte(s): capped interest value
-    pub(crate) const RATING: usize = 0x15; // 4 byte(s): club's rating of the player x 100
+    pub(crate) const PLAYER: u32 = 0x0; // 4 byte(s): player id
+    pub(crate) const CLUB: u32 = 0x4; // 4 byte(s): interested club id
+    pub(crate) const DATE: u32 = 0x8; // 8 byte(s): date the interest was recorded
+    pub(crate) const DATE_YEAR: u32 = 0xa; // 2 byte(s): year word of DATE
+    pub(crate) const STATE: u32 = 0x10; // 1 byte(s): 0 rumour not out yet, 1 out, 2 resolved
+    pub(crate) const VALUE: u32 = 0x11; // 4 byte(s): capped interest value
+    pub(crate) const RATING: u32 = 0x15; // 4 byte(s): club's rating of the player x 100
 }
 
 /// Fields of the `transfer_rules` object, named from how the routines use them. [pt] Campos do objeto `transfer_rules`.
 #[allow(dead_code)]
 pub(crate) mod transfer_rules {
-    pub(crate) const NATION_ID: usize = 0xa; // 4 byte(s): Nation the transfer rules apply to (matched against the club's nation)
-    pub(crate) const CONTINENT_ID: usize = 0xe; // 4 byte(s): Continent of the rules, used when the fixture scope is continental (SCOPE 2)
-    pub(crate) const SCOPE: usize = 0x12; // 1 byte(s): Scope of the squad restriction rules (2 continental; otherwise compared with the fixture rules type) [inference]
-    pub(crate) const FOREIGN_PLAYER_LIMIT: usize = 0x13; // 1 byte(s): Maximum foreign players in the squad (base default 50, 0xff = no limit); written 50 by this constructor [verified: TRANSFER_RULES::can_sign_player 0x8e8560 counts squad players for whom database_is_staff_foreign holds and refuses (reason 0x14) at this byte; base ctor 0x8e84a]
-    pub(crate) const NON_EU_PLAYER_LIMIT: usize = 0x14; // 1 byte(s): Maximum non-EU foreign players in the squad, applied when the rules nation is in Europe (base default 30, 0xff = no limit); written 50 here [verified: 0x8e8560 second loop counts foreign squad players failing database_is_staff_eu_national (0x53d740) against this byte, only when the nation's continent is Europe]
-    pub(crate) const SKIP_CONTRACT_TYPE_5_INELIGIBILITY: usize = 0x15; // 4 byte(s): Nonzero: get_ineligibility_code does not rule out (code 3) a player whose contract type is 5 in non-friendly, non-minor matches (base 0; Scotland and Finland 1)
+    pub(crate) const NATION_ID: u32 = 0xa; // 4 byte(s): Nation the transfer rules apply to (matched against the club's nation)
+    pub(crate) const CONTINENT_ID: u32 = 0xe; // 4 byte(s): Continent of the rules, used when the fixture scope is continental (SCOPE 2)
+    pub(crate) const SCOPE: u32 = 0x12; // 1 byte(s): Scope of the squad restriction rules (2 continental; otherwise compared with the fixture rules type) [inference]
+    pub(crate) const FOREIGN_PLAYER_LIMIT: u32 = 0x13; // 1 byte(s): Maximum foreign players in the squad (base default 50, 0xff = no limit); written 50 by this constructor [verified: TRANSFER_RULES::can_sign_player 0x8e8560 counts squad players for whom database_is_staff_foreign holds and refuses (reason 0x14) at this byte; base ctor 0x8e84a]
+    pub(crate) const NON_EU_PLAYER_LIMIT: u32 = 0x14; // 1 byte(s): Maximum non-EU foreign players in the squad, applied when the rules nation is in Europe (base default 30, 0xff = no limit); written 50 here [verified: 0x8e8560 second loop counts foreign squad players failing database_is_staff_eu_national (0x53d740) against this byte, only when the nation's continent is Europe]
+    pub(crate) const SKIP_CONTRACT_TYPE_5_INELIGIBILITY: u32 = 0x15; // 4 byte(s): Nonzero: get_ineligibility_code does not rule out (code 3) a player whose contract type is 5 in non-friendly, non-minor matches (base 0; Scotland and Finland 1)
 }
 
 /// Fields of the `transfer_window` object, named from how the routines use them. [pt] Campos do objeto `transfer_window`.
 #[allow(dead_code)]
 pub(crate) mod transfer_window {
-    pub(crate) const MONTH: usize = 0x4; // 1 byte(s): Month of the window date
-    pub(crate) const CLOSES: usize = 0x5; // 1 byte(s): Non-zero when the date closes the window, 0 when it opens
+    pub(crate) const MONTH: u32 = 0x4; // 1 byte(s): Month of the window date
+    pub(crate) const CLOSES: u32 = 0x5; // 1 byte(s): Non-zero when the date closes the window, 0 when it opens
 }
 
 /// Fields of the `undo_slot` object, named from how the routines use them. [pt] Campos do objeto `undo_slot`.
 #[allow(dead_code)]
 pub(crate) mod undo_slot {
-    pub(crate) const CLUB: usize = 0x0; // 4 byte(s): club pointer the stored instructions belong to (slot +0)
-    pub(crate) const TEAM: usize = 0x4; // 4 byte(s): Team/human argument of the slot; +0 the club
-    pub(crate) const IN_USE: usize = 0x8; // 4 byte(s): Nonzero while the slot holds a copy
-    pub(crate) const INSTRUCTIONS: usize = 0xc; // 80 byte(s): copy of the 20 line-up slots (tactics_row SELECTION dwords) saved by store_instructions
+    pub(crate) const CLUB: u32 = 0x0; // 4 byte(s): club pointer the stored instructions belong to (slot +0)
+    pub(crate) const TEAM: u32 = 0x4; // 4 byte(s): Team/human argument of the slot; +0 the club
+    pub(crate) const IN_USE: u32 = 0x8; // 4 byte(s): Nonzero while the slot holds a copy
+    pub(crate) const INSTRUCTIONS: u32 = 0xc; // 80 byte(s): copy of the 20 line-up slots (tactics_row SELECTION dwords) saved by store_instructions
 }
 
 /// Fields of the `work_permit` object, named from how the routines use them. [pt] Campos do objeto `work_permit`.
 #[allow(dead_code)]
 pub(crate) mod work_permit {
-    pub(crate) const MATCHES_PLAYED: usize = 0x4; // 2 byte(s): Matches played under the permit
-    pub(crate) const MATCHES_MISSED: usize = 0x6; // 2 byte(s): Matches missed under the permit (permit kept while played > 3 x missed or missed < 4)
-    pub(crate) const YEAR: usize = 0x8; // 2 byte(s): Year the permit was granted
-    pub(crate) const NATION_ID: usize = 0xa; // 4 byte(s): Nation the permit is for
+    pub(crate) const MATCHES_PLAYED: u32 = 0x4; // 2 byte(s): Matches played under the permit
+    pub(crate) const MATCHES_MISSED: u32 = 0x6; // 2 byte(s): Matches missed under the permit (permit kept while played > 3 x missed or missed < 4)
+    pub(crate) const YEAR: u32 = 0x8; // 2 byte(s): Year the permit was granted
+    pub(crate) const NATION_ID: u32 = 0xa; // 4 byte(s): Nation the permit is for
 }
 
 /// `TCMDate` record. [pt] Registro `TCMDate`.
 #[allow(dead_code)]
 pub(crate) mod cm_date {
-    pub(crate) const YEAR: usize = 0x2; // 2 byte(s), short
-    pub(crate) const LEAP_YEAR: usize = 0x4; // 4 byte(s), int
+    pub(crate) const YEAR: u32 = 0x2; // 2 byte(s), short
+    pub(crate) const LEAP_YEAR: u32 = 0x4; // 4 byte(s), int
 }
 
 /// Fields of the `african_nations` object, named from how the routines use them. [pt] Campos do objeto `african_nations`.
 #[allow(dead_code)]
 pub(crate) mod african_nations {
-    pub(crate) const DRAWN_CLUBS: usize = 0xee; // 4 byte(s): Pointer to the nations drawn from 4 pots into 4 groups of 4; freed and zeroed once the group stages are built
-    pub(crate) const DRAWN_CLUB_COUNT: usize = 0xf2; // 2 byte(s): Number of entries in DRAWN_CLUBS, zeroed with the list
+    pub(crate) const DRAWN_CLUBS: u32 = 0xee; // 4 byte(s): Pointer to the nations drawn from 4 pots into 4 groups of 4; freed and zeroed once the group stages are built
+    pub(crate) const DRAWN_CLUB_COUNT: u32 = 0xf2; // 2 byte(s): Number of entries in DRAWN_CLUBS, zeroed with the list
 }
 
 /// Fields of the `awol_fields` object, named from how the routines use them. [pt] Campos do objeto `awol_fields`.
 #[allow(dead_code)]
 pub(crate) mod awol_fields {
-    pub(crate) const PERSON_FLAGS: usize = 0xc; // 4 byte(s): Pointer to one absence flag byte per staff id (bit 1 absent without leave, bit 2 missed training; flipped by the mark routines) [inference]
+    pub(crate) const PERSON_FLAGS: u32 = 0xc; // 4 byte(s): Pointer to one absence flag byte per staff id (bit 1 absent without leave, bit 2 missed training; flipped by the mark routines) [inference]
 }
 
 /// Fields of the `comp_history_row` object, named from how the routines use them. [pt] Campos do objeto `comp_history_row`.
 #[allow(dead_code)]
 pub(crate) mod comp_history_row {
-    pub(crate) const CHAMPION: usize = 0xa; // 4 byte(s): Club pointer of the season's champion (team table status 1) in a competition history row (row +4 competition, +8 year)
-    pub(crate) const RUNNER_UP: usize = 0xe; // 4 byte(s): Club pointer of the runner-up (team table status 2)
-    pub(crate) const THIRD_PLACE: usize = 0x12; // 4 byte(s): Club pointer of the third-placed team (team table status 3)
-    pub(crate) const HOST: usize = 0x16; // 4 byte(s): Host of the competition, fourth value of season_honours [inference]
+    pub(crate) const CHAMPION: u32 = 0xa; // 4 byte(s): Club pointer of the season's champion (team table status 1) in a competition history row (row +4 competition, +8 year)
+    pub(crate) const RUNNER_UP: u32 = 0xe; // 4 byte(s): Club pointer of the runner-up (team table status 2)
+    pub(crate) const THIRD_PLACE: u32 = 0x12; // 4 byte(s): Club pointer of the third-placed team (team table status 3)
+    pub(crate) const HOST: u32 = 0x16; // 4 byte(s): Host of the competition, fourth value of season_honours [inference]
 }
 
 /// Fields of the `con_merc_cup` object, named from how the routines use them. [pt] Campos do objeto `con_merc_cup`.
 #[allow(dead_code)]
 pub(crate) mod con_merc_cup {
-    pub(crate) const DRAWN_CLUBS: usize = 0xee; // 4 byte(s): Pointer to the shuffled list of invited club pointers (Mexico, Colombia, Peru, Bolivia, MLS) that fills the group tables
-    pub(crate) const DRAWN_CLUB_COUNT: usize = 0xf2; // ? byte(s): Number of clubs in DRAWN_CLUBS (16 once selected)
+    pub(crate) const DRAWN_CLUBS: u32 = 0xee; // 4 byte(s): Pointer to the shuffled list of invited club pointers (Mexico, Colombia, Peru, Bolivia, MLS) that fills the group tables
+    pub(crate) const DRAWN_CLUB_COUNT: u32 = 0xf2; // ? byte(s): Number of clubs in DRAWN_CLUBS (16 once selected)
 }
 
 /// Fields of the `conmebol_liber` object, named from how the routines use them. [pt] Campos do objeto `conmebol_liber`.
 #[allow(dead_code)]
 pub(crate) mod conmebol_liber {
-    pub(crate) const DRAWN_CLUBS: usize = 0xee; // 4 byte(s): Pointer to the drawn list of qualified club pointers that fills the first group tables; freed and zeroed once the groups are built
-    pub(crate) const DRAWN_CLUB_COUNT: usize = 0xf2; // ? byte(s): Number of clubs in DRAWN_CLUBS [inference]
+    pub(crate) const DRAWN_CLUBS: u32 = 0xee; // 4 byte(s): Pointer to the drawn list of qualified club pointers that fills the first group tables; freed and zeroed once the groups are built
+    pub(crate) const DRAWN_CLUB_COUNT: u32 = 0xf2; // ? byte(s): Number of clubs in DRAWN_CLUBS [inference]
 }
 
 /// Fields of the `conmebol_merc` object, named from how the routines use them. [pt] Campos do objeto `conmebol_merc`.
 #[allow(dead_code)]
 pub(crate) mod conmebol_merc {
-    pub(crate) const DRAWN_CLUBS: usize = 0xee; // 4 byte(s): Pointer to the drawn list of invited club pointers that fills the first group tables; freed and zeroed once the groups are built
-    pub(crate) const DRAWN_CLUB_COUNT: usize = 0xf2; // ? byte(s): Number of clubs in DRAWN_CLUBS [inference]
+    pub(crate) const DRAWN_CLUBS: u32 = 0xee; // 4 byte(s): Pointer to the drawn list of invited club pointers that fills the first group tables; freed and zeroed once the groups are built
+    pub(crate) const DRAWN_CLUB_COUNT: u32 = 0xf2; // ? byte(s): Number of clubs in DRAWN_CLUBS [inference]
 }
 
 /// Fields of the `conmebol_seeding` object, named from how the routines use them. [pt] Campos do objeto `conmebol_seeding`.
 #[allow(dead_code)]
 pub(crate) mod conmebol_seeding {
-    pub(crate) const NATION_COUNT: usize = 0x6e; // 1 byte(s): number of 10-byte nation quota rows at the start of the object (+0 nation id, +8 quota); 11 [verified: save_to_temp_file writes it first (1 byte) then that many 10-byte rows from +0; MAPA_SAVE conmebol_seeding.tmp: count (+0x6E, u8); assign_libertadores_places wa]
-    pub(crate) const LAST_SEASON_YEAR: usize = 0x6f; // 2 byte(s): Game year of the last update_for_new_season; the club table and the Libertadores places are rebuilt only when the year changes
-    pub(crate) const BRA_CHAMP_CUP_WINNER_ID: usize = 0x71; // 4 byte(s): Club id of the Copa dos Campeoes winner (its Libertadores place from 2003 on), set by set_bra_champ_cup_winner
+    pub(crate) const NATION_COUNT: u32 = 0x6e; // 1 byte(s): number of 10-byte nation quota rows at the start of the object (+0 nation id, +8 quota); 11 [verified: save_to_temp_file writes it first (1 byte) then that many 10-byte rows from +0; MAPA_SAVE conmebol_seeding.tmp: count (+0x6E, u8); assign_libertadores_places wa]
+    pub(crate) const LAST_SEASON_YEAR: u32 = 0x6f; // 2 byte(s): Game year of the last update_for_new_season; the club table and the Libertadores places are rebuilt only when the year changes
+    pub(crate) const BRA_CHAMP_CUP_WINNER_ID: u32 = 0x71; // 4 byte(s): Club id of the Copa dos Campeoes winner (its Libertadores place from 2003 on), set by set_bra_champ_cup_winner
 }
 
 /// Fields of the `euro_champ_qual` object, named from how the routines use them. [pt] Campos do objeto `euro_champ_qual`.
 #[allow(dead_code)]
 pub(crate) mod euro_champ_qual {
-    pub(crate) const STORED_RESULTS: usize = 0x10; // 4 byte(s): pointer to the LLIST of stored group results (fixture::SIZE records), passed to the runners-up sub-leagues and saved/loaded
-    pub(crate) const ENTRY_POOL: usize = 0xee; // 4 byte(s): pointer to the malloc'd list of entrant national teams (51 minus the European hosts), sorted by reputation; freed after the draw
-    pub(crate) const ENTRY_POOL_COUNT: usize = 0xf2; // 4 byte(s): number of national teams in ENTRY_POOL (0x33 minus the European hosts)
-    pub(crate) const GROUP_FORMAT: usize = 0xf6; // 1 byte(s): Group format (1 or 2): decides whether group g has 6 or 5 teams (get_group_team_count)
-    pub(crate) const DRAWN_TEAMS: usize = 0xf7; // 4 byte(s): pointer to the malloc'd array of drawn national teams, group by group (group 1 first)
-    pub(crate) const PLAY_OFF_QUALIFIERS_MARKED: usize = 0xfb; // 4 byte(s): done flag: set to 1 once the qualifiers completed and the play-off qualifiers were marked (0x580040); saved and loaded
-    pub(crate) const LAST_GROUP_STAGE: usize = 0xff; // 1 byte(s): stage index of the last group stage (group count = it + 2, the qualifiers themselves being group -1); ctor sets 7
-    pub(crate) const RUNNERS_UP_STAGE: usize = 0x100; // 1 byte(s): stage index of the runners-up ranking league stage; ctor sets 8
-    pub(crate) const PLAY_OFF_STAGE: usize = 0x101; // 1 byte(s): stage index of the play-off cup stage; ctor sets 9
+    pub(crate) const STORED_RESULTS: u32 = 0x10; // 4 byte(s): pointer to the LLIST of stored group results (fixture::SIZE records), passed to the runners-up sub-leagues and saved/loaded
+    pub(crate) const ENTRY_POOL: u32 = 0xee; // 4 byte(s): pointer to the malloc'd list of entrant national teams (51 minus the European hosts), sorted by reputation; freed after the draw
+    pub(crate) const ENTRY_POOL_COUNT: u32 = 0xf2; // 4 byte(s): number of national teams in ENTRY_POOL (0x33 minus the European hosts)
+    pub(crate) const GROUP_FORMAT: u32 = 0xf6; // 1 byte(s): Group format (1 or 2): decides whether group g has 6 or 5 teams (get_group_team_count)
+    pub(crate) const DRAWN_TEAMS: u32 = 0xf7; // 4 byte(s): pointer to the malloc'd array of drawn national teams, group by group (group 1 first)
+    pub(crate) const PLAY_OFF_QUALIFIERS_MARKED: u32 = 0xfb; // 4 byte(s): done flag: set to 1 once the qualifiers completed and the play-off qualifiers were marked (0x580040); saved and loaded
+    pub(crate) const LAST_GROUP_STAGE: u32 = 0xff; // 1 byte(s): stage index of the last group stage (group count = it + 2, the qualifiers themselves being group -1); ctor sets 7
+    pub(crate) const RUNNERS_UP_STAGE: u32 = 0x100; // 1 byte(s): stage index of the runners-up ranking league stage; ctor sets 8
+    pub(crate) const PLAY_OFF_STAGE: u32 = 0x101; // 1 byte(s): stage index of the play-off cup stage; ctor sets 9
 }
 
 /// Fields of the `formation` object, named from how the routines use them. [pt] Campos do objeto `formation`.
 #[allow(dead_code)]
 pub(crate) mod formation_fields {
-    pub(crate) const LEGACY_POSITION_MARKS: usize = 0x588; // 4 byte(s): pre-current-version per position 4-byte mark (11 x 4 bytes); converted to the 8-byte PLAYER_INSTRUCTIONS on load
-    pub(crate) const SAVED: usize = 0x1887; // 4 byte(s): 1 once the formation was read from or written to a file; 0 when built from a match record [inference]
-    pub(crate) const SIZE: usize = 0x18e3; // the per-side tactics block size (6371 bytes)
-    pub(crate) const PASSWORD: usize = 0x33; // 50 byte(s): formation password string, stored inverted in the file (each byte ~b, 0xff kept) [verified: load_from_disk exe error strings 'unable to read in the %s' (0x5b5d10): 'password' read into +0x33, 0x32 bytes]
-    pub(crate) const CREATOR: usize = 0x65; // 200 byte(s): formation creator string [verified: load_from_disk exe error strings 'unable to read in the %s' (0x5b5d10): 'creator' read into +0x65, 200 bytes]
-    pub(crate) const SLOT_CELLS: usize = 0x12d; // 22 byte(s): Tactical grid cell codes of the 11 formation slots (words; a second set follows at +0x14e)
-    pub(crate) const DISPLAY_ORDER: usize = 0x143; // 11 byte(s): per slot display-order byte; set to 1 on the slot that takes a position, 0 on the others sharing it; compared in check_duplicate_position [verified: load_from_disk exe error strings 'unable to read in the %s' (0x5b5d10): 'display order' read into +0x143, 11 bytes]
-    pub(crate) const EXTRA_SLOT_CELLS: usize = 0x14e; // 22 byte(s): extra general position code of each of the 11 slots (the with/without-ball counterpart of SLOT_CELLS) [verified: load_from_disk exe error strings 'unable to read in the %s' (0x5b5d10): 'extra general positions' read into +0x14e; engine ARROW_TABLE_DATA = TACTICS + 0x14e]
-    pub(crate) const SLOT_COORDINATES: usize = 0x164; // 1056 byte(s): pitch coordinates (x word, y word) per slot x stage (0 without, 1 with the ball) x band 0..2 x height 0..3: 0x60 x slot + 0x30 x stage + 0x10 x band + 4 x height [verified: load_from_disk exe error strings 'unable to read in the %s' (0x5b5d10): 'actual positions' read into +0x164, 0x420 bytes; indexing in stored_cell/set_slot_coord]
-    pub(crate) const FLAGS: usize = 0x584; // 4 byte(s): Tactics flag dword (0x1000 marking by ball side, 0x4000, 0x400...), changed by set_formation_flag
-    pub(crate) const MARKING_TYPES: usize = 0x5b4; // 11 byte(s): Marking type byte of each of the 11 slots (4 and 8 become 2 in clear_assigned)
-    pub(crate) const DESIGNATED_PEOPLE: usize = 0x5bf; // 44 byte(s): Person record index designated for each of the 11 positions (-1 none)
-    pub(crate) const POSITION_LOOKUP: usize = 0x5eb; // 4752 byte(s): Position lookup tables built by build_position_lookup (up to FORMATION_MASK)
-    pub(crate) const FORMATION_MASK: usize = 0x187b; // 4 byte(s): OR of the position bits of the 11 slots (formation_mask)
-    pub(crate) const CHANGED_FLAG: usize = 0x187f; // 4 byte(s): Changed flag of the formation, cleared by set_square and written with the marking and formation flags
-    pub(crate) const HAS_PASSWORD: usize = 0x1883; // 4 byte(s): 1 when PASSWORD is not empty, set at load
-    pub(crate) const PLAYER_INSTRUCTIONS: usize = 0x188b; // 88 byte(s): per position (0..10) 64-bit instruction mask (+0x188b + 8 x position); bits of a group are mutually exclusive
+    pub(crate) const LEGACY_POSITION_MARKS: u32 = 0x588; // 4 byte(s): pre-current-version per position 4-byte mark (11 x 4 bytes); converted to the 8-byte PLAYER_INSTRUCTIONS on load
+    pub(crate) const SAVED: u32 = 0x1887; // 4 byte(s): 1 once the formation was read from or written to a file; 0 when built from a match record [inference]
+    pub(crate) const SIZE: u32 = 0x18e3; // the per-side tactics block size (6371 bytes)
+    pub(crate) const PASSWORD: u32 = 0x33; // 50 byte(s): formation password string, stored inverted in the file (each byte ~b, 0xff kept) [verified: load_from_disk exe error strings 'unable to read in the %s' (0x5b5d10): 'password' read into +0x33, 0x32 bytes]
+    pub(crate) const CREATOR: u32 = 0x65; // 200 byte(s): formation creator string [verified: load_from_disk exe error strings 'unable to read in the %s' (0x5b5d10): 'creator' read into +0x65, 200 bytes]
+    pub(crate) const SLOT_CELLS: u32 = 0x12d; // 22 byte(s): Tactical grid cell codes of the 11 formation slots (words; a second set follows at +0x14e)
+    pub(crate) const DISPLAY_ORDER: u32 = 0x143; // 11 byte(s): per slot display-order byte; set to 1 on the slot that takes a position, 0 on the others sharing it; compared in check_duplicate_position [verified: load_from_disk exe error strings 'unable to read in the %s' (0x5b5d10): 'display order' read into +0x143, 11 bytes]
+    pub(crate) const EXTRA_SLOT_CELLS: u32 = 0x14e; // 22 byte(s): extra general position code of each of the 11 slots (the with/without-ball counterpart of SLOT_CELLS) [verified: load_from_disk exe error strings 'unable to read in the %s' (0x5b5d10): 'extra general positions' read into +0x14e; engine ARROW_TABLE_DATA = TACTICS + 0x14e]
+    pub(crate) const SLOT_COORDINATES: u32 = 0x164; // 1056 byte(s): pitch coordinates (x word, y word) per slot x stage (0 without, 1 with the ball) x band 0..2 x height 0..3: 0x60 x slot + 0x30 x stage + 0x10 x band + 4 x height [verified: load_from_disk exe error strings 'unable to read in the %s' (0x5b5d10): 'actual positions' read into +0x164, 0x420 bytes; indexing in stored_cell/set_slot_coord]
+    pub(crate) const FLAGS: u32 = 0x584; // 4 byte(s): Tactics flag dword (0x1000 marking by ball side, 0x4000, 0x400...), changed by set_formation_flag
+    pub(crate) const MARKING_TYPES: u32 = 0x5b4; // 11 byte(s): Marking type byte of each of the 11 slots (4 and 8 become 2 in clear_assigned)
+    pub(crate) const DESIGNATED_PEOPLE: u32 = 0x5bf; // 44 byte(s): Person record index designated for each of the 11 positions (-1 none)
+    pub(crate) const POSITION_LOOKUP: u32 = 0x5eb; // 4752 byte(s): Position lookup tables built by build_position_lookup (up to FORMATION_MASK)
+    pub(crate) const FORMATION_MASK: u32 = 0x187b; // 4 byte(s): OR of the position bits of the 11 slots (formation_mask)
+    pub(crate) const CHANGED_FLAG: u32 = 0x187f; // 4 byte(s): Changed flag of the formation, cleared by set_square and written with the marking and formation flags
+    pub(crate) const HAS_PASSWORD: u32 = 0x1883; // 4 byte(s): 1 when PASSWORD is not empty, set at load
+    pub(crate) const PLAYER_INSTRUCTIONS: u32 = 0x188b; // 88 byte(s): per position (0..10) 64-bit instruction mask (+0x188b + 8 x position); bits of a group are mutually exclusive
 }
 
 /// Fields of the `goldcup` object, named from how the routines use them. [pt] Campos do objeto `goldcup`.
 #[allow(dead_code)]
 pub(crate) mod goldcup {
-    pub(crate) const DRAWN_CLUBS: usize = 0xee; // 4 byte(s): Pointer to the list of team pointers (the continent's nations and the guests) built by set_up_team_list
-    pub(crate) const DRAWN_CLUB_COUNT: usize = 0xf2; // 4 byte(s): Number of teams in DRAWN_CLUBS (12 when full)
+    pub(crate) const DRAWN_CLUBS: u32 = 0xee; // 4 byte(s): Pointer to the list of team pointers (the continent's nations and the guests) built by set_up_team_list
+    pub(crate) const DRAWN_CLUB_COUNT: u32 = 0xf2; // 4 byte(s): Number of teams in DRAWN_CLUBS (12 when full)
 }
 
 /// Fields of the `grid_cell` object, named from how the routines use them. [pt] Campos do objeto `grid_cell`.
 #[allow(dead_code)]
 pub(crate) mod grid_cell {
-    pub(crate) const OCCUPANTS: usize = 0x0; // 88 byte(s): per-side list of the match players standing on the cell, 11 pointers per side (side 1 at +0x2c)
-    pub(crate) const OCCUPANT_COUNT: usize = 0x58; // 2 byte(s): per-side number of OCCUPANTS (i8, +0x58 + side); engine GRID + 0x58 is the first cell's
+    pub(crate) const OCCUPANTS: u32 = 0x0; // 88 byte(s): per-side list of the match players standing on the cell, 11 pointers per side (side 1 at +0x2c)
+    pub(crate) const OCCUPANT_COUNT: u32 = 0x58; // 2 byte(s): per-side number of OCCUPANTS (i8, +0x58 + side); engine GRID + 0x58 is the first cell's
 }
 
 /// Fields of the `match_incident` object, named from how the routines use them. [pt] Campos do objeto `match_incident`.
 #[allow(dead_code)]
 pub(crate) mod match_incident {
-    pub(crate) const CLUB_ID: usize = 0x4; // 4 byte(s): club id of the day incident (0x19-byte entries of the match-day player incident list; +0 the person id)
-    pub(crate) const SIDE: usize = 0xd; // 1 byte(s): side (0 home, 1 away) of the player the day incident is about
-    pub(crate) const OUTCOME: usize = 0xe; // 1 byte(s): outcome mark set at the match wrap-up (1 accepted by the other manager, 0 otherwise)
-    pub(crate) const RESPONDER_ID: usize = 0xf; // 4 byte(s): staff id of the manager who answered the incident (-1 none)
-    pub(crate) const KIND: usize = 0x13; // 2 byte(s): incident kind (0x82, 0x1e, 0x0b...) selecting the news and reactions
-    pub(crate) const OTHER_PERSON_ID: usize = 0x15; // 4 byte(s): second person of the incident (passed with +0 to the two-person news)
+    pub(crate) const CLUB_ID: u32 = 0x4; // 4 byte(s): club id of the day incident (0x19-byte entries of the match-day player incident list; +0 the person id)
+    pub(crate) const SIDE: u32 = 0xd; // 1 byte(s): side (0 home, 1 away) of the player the day incident is about
+    pub(crate) const OUTCOME: u32 = 0xe; // 1 byte(s): outcome mark set at the match wrap-up (1 accepted by the other manager, 0 otherwise)
+    pub(crate) const RESPONDER_ID: u32 = 0xf; // 4 byte(s): staff id of the manager who answered the incident (-1 none)
+    pub(crate) const KIND: u32 = 0x13; // 2 byte(s): incident kind (0x82, 0x1e, 0x0b...) selecting the news and reactions
+    pub(crate) const OTHER_PERSON_ID: u32 = 0x15; // 4 byte(s): second person of the incident (passed with +0 to the two-person news)
 }
 
 /// Fields of the `nation_club_bucket` object, named from how the routines use them. [pt] Campos do objeto `nation_club_bucket`.
 #[allow(dead_code)]
 pub(crate) mod nation_club_bucket {
-    pub(crate) const CLUB_COUNT: usize = 0xc8; // 4 byte(s): number of club ids kept in the bucket (0xd0-byte per-nation buckets of up to 50 ids at +0, database_trim_club_table)
-    pub(crate) const WEAKEST_SLOT: usize = 0xcc; // 4 byte(s): index of the kept club with the lowest reputation, replaced first
+    pub(crate) const CLUB_COUNT: u32 = 0xc8; // 4 byte(s): number of club ids kept in the bucket (0xd0-byte per-nation buckets of up to 50 ids at +0, database_trim_club_table)
+    pub(crate) const WEAKEST_SLOT: u32 = 0xcc; // 4 byte(s): index of the kept club with the lowest reputation, replaced first
 }
 
 /// Fields of the `nation_name_index` object, named from how the routines use them. [pt] Campos do objeto `nation_name_index`.
 #[allow(dead_code)]
 pub(crate) mod nation_name_index {
-    pub(crate) const FIRST_NAME_START: usize = 0x0; // 4 byte(s): first row of the nation's first names in the first-name table (0x24-byte entries at [0xae2338]; -1 none)
-    pub(crate) const SECOND_NAME_START: usize = 0x4; // 4 byte(s): first row of the nation's second names (-1 none)
-    pub(crate) const COMMON_NAME_START: usize = 0x8; // 4 byte(s): first row of the nation's common names (-1 none)
-    pub(crate) const FIRST_NAME_WEIGHT_SUM: usize = 0xc; // 4 byte(s): sum of the weights (TNames Count) of the nation's first names
-    pub(crate) const SECOND_NAME_WEIGHT_SUM: usize = 0x10; // 4 byte(s): sum of the weights of the nation's second names
-    pub(crate) const COMMON_NAME_WEIGHT_SUM: usize = 0x14; // 4 byte(s): sum of the weights of the nation's common names
-    pub(crate) const FIRST_NAME_COUNT: usize = 0x18; // 4 byte(s): number of first names of the nation
-    pub(crate) const SECOND_NAME_COUNT: usize = 0x1c; // 4 byte(s): number of second names of the nation
-    pub(crate) const COMMON_NAME_COUNT: usize = 0x20; // 4 byte(s): number of common names of the nation
+    pub(crate) const FIRST_NAME_START: u32 = 0x0; // 4 byte(s): first row of the nation's first names in the first-name table (0x24-byte entries at [0xae2338]; -1 none)
+    pub(crate) const SECOND_NAME_START: u32 = 0x4; // 4 byte(s): first row of the nation's second names (-1 none)
+    pub(crate) const COMMON_NAME_START: u32 = 0x8; // 4 byte(s): first row of the nation's common names (-1 none)
+    pub(crate) const FIRST_NAME_WEIGHT_SUM: u32 = 0xc; // 4 byte(s): sum of the weights (TNames Count) of the nation's first names
+    pub(crate) const SECOND_NAME_WEIGHT_SUM: u32 = 0x10; // 4 byte(s): sum of the weights of the nation's second names
+    pub(crate) const COMMON_NAME_WEIGHT_SUM: u32 = 0x14; // 4 byte(s): sum of the weights of the nation's common names
+    pub(crate) const FIRST_NAME_COUNT: u32 = 0x18; // 4 byte(s): number of first names of the nation
+    pub(crate) const SECOND_NAME_COUNT: u32 = 0x1c; // 4 byte(s): number of second names of the nation
+    pub(crate) const COMMON_NAME_COUNT: u32 = 0x20; // 4 byte(s): number of common names of the nation
 }
 
 /// Fields of the `oceania_club_champ` object, named from how the routines use them. [pt] Campos do objeto `oceania_club_champ`.
 #[allow(dead_code)]
 pub(crate) mod oceania_club_champ {
-    pub(crate) const DRAWN_CLUBS: usize = 0xee; // 4 byte(s): Pointer to the 8 selected club pointers (group A slots 0..3, group B 4..7); freed and zeroed once the groups are built
-    pub(crate) const DRAWN_CLUB_COUNT: usize = 0xf2; // ? byte(s): Number of clubs in DRAWN_CLUBS, zeroed with the list [inference]
+    pub(crate) const DRAWN_CLUBS: u32 = 0xee; // 4 byte(s): Pointer to the 8 selected club pointers (group A slots 0..3, group B 4..7); freed and zeroed once the groups are built
+    pub(crate) const DRAWN_CLUB_COUNT: u32 = 0xf2; // ? byte(s): Number of clubs in DRAWN_CLUBS, zeroed with the list [inference]
 }
 
 /// Fields of the `uefa_seeding` object, named from how the routines use them. [pt] Campos do objeto `uefa_seeding`.
 #[allow(dead_code)]
 pub(crate) mod uefa_seeding {
-    pub(crate) const NATION_COUNT: usize = 0x438; // 1 byte(s): number of nation entries (0x12 bytes each from +0) in the seeding table
-    pub(crate) const SEASON_YEAR: usize = 0x439; // 2 byte(s): game year of the last seeding rollover (seeding redone when the year changes)
-    pub(crate) const INTERTOTO_VOLUNTEERS: usize = 0x43b; // 4 byte(s): Pointer to the list of up to 30 club ids volunteering for the Intertoto (0x78 bytes; count at +0x43f), freed after the places are given
-    pub(crate) const INTERTOTO_VOLUNTEER_COUNT: usize = 0x43f; // 1 byte(s): number of club ids in INTERTOTO_VOLUNTEERS (up to 30)
-    pub(crate) const CUP_FINALS: usize = 0x440; // 600 byte(s): 50 records of 12 bytes (cup, winner, runner-up) of national cup finals, written by register_semi_final_losers_for_uefa and read when giving UEFA places
+    pub(crate) const NATION_COUNT: u32 = 0x438; // 1 byte(s): number of nation entries (0x12 bytes each from +0) in the seeding table
+    pub(crate) const SEASON_YEAR: u32 = 0x439; // 2 byte(s): game year of the last seeding rollover (seeding redone when the year changes)
+    pub(crate) const INTERTOTO_VOLUNTEERS: u32 = 0x43b; // 4 byte(s): Pointer to the list of up to 30 club ids volunteering for the Intertoto (0x78 bytes; count at +0x43f), freed after the places are given
+    pub(crate) const INTERTOTO_VOLUNTEER_COUNT: u32 = 0x43f; // 1 byte(s): number of club ids in INTERTOTO_VOLUNTEERS (up to 30)
+    pub(crate) const CUP_FINALS: u32 = 0x440; // 600 byte(s): 50 records of 12 bytes (cup, winner, runner-up) of national cup finals, written by register_semi_final_losers_for_uefa and read when giving UEFA places
 }
 
 /// `TNames` record (first_names/second_names/common_names.dat, 60 bytes). [pt] Registro `TNames`.
 #[allow(dead_code)]
 pub(crate) mod names {
-    pub(crate) const ID: usize = 0x33; // 4 byte(s): TNames record (first_names/second_names/common_names.dat, 60 bytes: Name[51] at 0, ID 0x33, Nation 0x37, Count 0x3b); +0x33 is the name id [verified: docs/FORMATOS TNames +0x33 ID (community format); person_transfer_record::FIRST_NAME_ID says +0x33 of the staff FIRST_NAME record]
-    pub(crate) const NATION: usize = 0x37; // 4 byte(s): nation id of the name (-1 none) [verified: docs/FORMATOS TNames +0x37 Nation (int); checked against G_NATION_COUNT and turned into the nation record]
-    pub(crate) const WEIGHT: usize = 0x3b; // 1 byte(s): weight (TNames Count) of the name in the weighted draws [verified: docs/FORMATOS TNames +0x3b Count (sbyte); summed into nation_name_index *_WEIGHT_SUM and compared as the draw weight]
+    pub(crate) const ID: u32 = 0x33; // 4 byte(s): TNames record (first_names/second_names/common_names.dat, 60 bytes: Name[51] at 0, ID 0x33, Nation 0x37, Count 0x3b); +0x33 is the name id [verified: docs/FORMATOS TNames +0x33 ID (community format); person_transfer_record::FIRST_NAME_ID says +0x33 of the staff FIRST_NAME record]
+    pub(crate) const NATION: u32 = 0x37; // 4 byte(s): nation id of the name (-1 none) [verified: docs/FORMATOS TNames +0x37 Nation (int); checked against G_NATION_COUNT and turned into the nation record]
+    pub(crate) const WEIGHT: u32 = 0x3b; // 1 byte(s): weight (TNames Count) of the name in the weighted draws [verified: docs/FORMATOS TNames +0x3b Count (sbyte); summed into nation_name_index *_WEIGHT_SUM and compared as the draw weight]
 }
 
 /// engine per-side match stats block (engine SIDE_STATS + 0x36 x side, 0x36 bytes; +0 shoot-out goals, +1 score)
 #[allow(dead_code)]
 pub(crate) mod side_stats {
-    pub(crate) const SIZE: usize = 0x36; // the per-side block size (54 bytes)
-    pub(crate) const CAPTAIN: usize = 0x11; // 1 byte(s): captain's row index of the side
-    pub(crate) const POSSESSION: usize = 0x12; // 5 byte(s): possession percentages of the side (5 bytes)
+    pub(crate) const SIZE: u32 = 0x36; // the per-side block size (54 bytes)
+    pub(crate) const CAPTAIN: u32 = 0x11; // 1 byte(s): captain's row index of the side
+    pub(crate) const POSSESSION: u32 = 0x12; // 5 byte(s): possession percentages of the side (5 bytes)
 
-    pub(crate) const ZONE_3: usize = 0x17; // 5 byte(s): share of the third pitch zone (5 bytes)
-    pub(crate) const ZONE_2: usize = 0x1c; // 5 byte(s): share of the second pitch zone (5 bytes)
-    pub(crate) const ZONE_1: usize = 0x21; // 5 byte(s): share of the first pitch zone (5 bytes)
+    pub(crate) const ZONE_3: u32 = 0x17; // 5 byte(s): share of the third pitch zone (5 bytes)
+    pub(crate) const ZONE_2: u32 = 0x1c; // 5 byte(s): share of the second pitch zone (5 bytes)
+    pub(crate) const ZONE_1: u32 = 0x21; // 5 byte(s): share of the first pitch zone (5 bytes)
 }
 
 /// the screen manager's Display (display list) of a slot, 0x12f550 bytes; items of 0x18c bytes from +0xba95e (screen_build_regions)
 #[allow(dead_code)]
 pub(crate) mod display {
-    pub(crate) const ITEMS: usize = 0xba95e; // 396 byte(s): GUI item table (0x18c bytes per item)
-    pub(crate) const ITEM_ID: usize = 0xba966; // 2 byte(s): id of display item k (+0x18c x k; item +8); 0 = the default command id [0xdd6bde]
-    pub(crate) const ITEM_VALUE: usize = 0xba9a6; // 4 byte(s): value attached to display item k (+0x18c x k; item +0x48): tab number, club pointer, commentary speed
-    pub(crate) const AREA_COUNT: usize = 0x12e99e; // 2 byte(s): number of areas in the Display
-    pub(crate) const ITEM_COUNT: usize = 0x12e9a0; // 2 byte(s): number of items in the item table
-    pub(crate) const FOCUS_FLAGS: usize = 0x12f4fe; // 1 byte(s): flag byte written with the focus (0x20 here) [inference]
-    pub(crate) const FOCUS_ITEM: usize = 0x12f4ff; // 2 byte(s): display item that receives the focus
+    pub(crate) const ITEMS: u32 = 0xba95e; // 396 byte(s): GUI item table (0x18c bytes per item)
+    pub(crate) const ITEM_ID: u32 = 0xba966; // 2 byte(s): id of display item k (+0x18c x k; item +8); 0 = the default command id [0xdd6bde]
+    pub(crate) const ITEM_VALUE: u32 = 0xba9a6; // 4 byte(s): value attached to display item k (+0x18c x k; item +0x48): tab number, club pointer, commentary speed
+    pub(crate) const AREA_COUNT: u32 = 0x12e99e; // 2 byte(s): number of areas in the Display
+    pub(crate) const ITEM_COUNT: u32 = 0x12e9a0; // 2 byte(s): number of items in the item table
+    pub(crate) const FOCUS_FLAGS: u32 = 0x12f4fe; // 1 byte(s): flag byte written with the focus (0x20 here) [inference]
+    pub(crate) const FOCUS_ITEM: u32 = 0x12f4ff; // 2 byte(s): display item that receives the focus
 
-    pub(crate) const ITEM_OVERFLOW: usize = 0x12f549; // 4 byte(s): set when an item did not fit in the table (the next dword is the area overflow)
+    pub(crate) const ITEM_OVERFLOW: u32 = 0x12f549; // 4 byte(s): set when an item did not fit in the table (the next dword is the area overflow)
 }
 
 /// the screen manager object (0xb74450): one 0x300-byte slot per human manager (manager key +0x7d6, Display +0x7fc), current slot at +0x382a
 #[allow(dead_code)]
 pub(crate) mod screen_manager {
-    pub(crate) const NETWORK_SLOT: usize = 0x7d4; // 2 byte(s): nonzero when slot k's screen updates go over the network (+0x300 x k) [inference]
-    pub(crate) const HUMAN_MANAGER: usize = 0x7d6; // 4 byte(s): human manager (staff pointer) of slot k (+0x300 x k) [verified: community global g_screen_records_manager 0xb74c26 = 0xb74450 + 0x7d6 (Staff*, the human manager of the channel record); read as the human whose club/national j]
-    pub(crate) const PARAM_BLOCK: usize = 0x7e2; // 4 byte(s): current screen's parameter block of slot k (+0x300 x k; param n at +0x14 + 8n)
-    pub(crate) const DISPLAY: usize = 0x7fc; // 4 byte(s): Display (display list) of slot k (+0x300 x k)
-    pub(crate) const DEFAULT_LEAVE: usize = 0x37e0; // 4 byte(s): leave function of the default screen
-    pub(crate) const DEFAULT_EXIT: usize = 0x37e4; // 4 byte(s): exit function of the default screen
-    pub(crate) const CURRENT_SLOT: usize = 0x382a; // 2 byte(s): index of the slot whose screen is being worked on [verified: global G_SCREEN_MANAGER_CURRENT_SLOT 0xb77c7a = 0xb74450 + 0x382a]
+    pub(crate) const NETWORK_SLOT: u32 = 0x7d4; // 2 byte(s): nonzero when slot k's screen updates go over the network (+0x300 x k) [inference]
+    pub(crate) const HUMAN_MANAGER: u32 = 0x7d6; // 4 byte(s): human manager (staff pointer) of slot k (+0x300 x k) [verified: community global g_screen_records_manager 0xb74c26 = 0xb74450 + 0x7d6 (Staff*, the human manager of the channel record); read as the human whose club/national j]
+    pub(crate) const PARAM_BLOCK: u32 = 0x7e2; // 4 byte(s): current screen's parameter block of slot k (+0x300 x k; param n at +0x14 + 8n)
+    pub(crate) const DISPLAY: u32 = 0x7fc; // 4 byte(s): Display (display list) of slot k (+0x300 x k)
+    pub(crate) const DEFAULT_LEAVE: u32 = 0x37e0; // 4 byte(s): leave function of the default screen
+    pub(crate) const DEFAULT_EXIT: u32 = 0x37e4; // 4 byte(s): exit function of the default screen
+    pub(crate) const CURRENT_SLOT: u32 = 0x382a; // 2 byte(s): index of the slot whose screen is being worked on [verified: global G_SCREEN_MANAGER_CURRENT_SLOT 0xb77c7a = 0xb74450 + 0x382a]
 
-    pub(crate) const PENDING_COMMAND_DISPATCH: usize = 0x3834; // 4 byte(s): nonzero when a confirmation box answer (G_PENDING_COMMAND_CODE/ARG) waits to be handled by the screen [verified: community global g_pending_command_dispatch_flag 0xb77c84 = 0xb74450 + 0x3834; set, the handler reads the pending command code and argument first]
-    pub(crate) const LOCAL_DISPLAY: usize = 0x3844; // 1242448 byte(s): the manager's local Display (embedded, 0x12f550 bytes) that receives the update packets
+    pub(crate) const PENDING_COMMAND_DISPATCH: u32 = 0x3834; // 4 byte(s): nonzero when a confirmation box answer (G_PENDING_COMMAND_CODE/ARG) waits to be handled by the screen [verified: community global g_pending_command_dispatch_flag 0xb77c84 = 0xb74450 + 0x3834; set, the handler reads the pending command code and argument first]
+    pub(crate) const LOCAL_DISPLAY: u32 = 0x3844; // 1242448 byte(s): the manager's local Display (embedded, 0x12f550 bytes) that receives the update packets
 }
 
 /// 22-byte entry of the Injury return-to-training news queue (injury_fields::RECOVERY_NEWS_QUEUE, sorted by date): +0 light-training date, +8 full return date, +0x10 person id, +0x14 force flag, +0x15 injury type
 #[allow(dead_code)]
 pub(crate) mod recovery_news_entry {
-    pub(crate) const FULL_RETURN_DATE_YEAR: usize = 0xa; // 2 byte(s): year half of the full return date (TCMDate at +8)
-    pub(crate) const FULL_RETURN_DATE_LEAP_YEAR: usize = 0xc; // 4 byte(s): second dword of the full return date (TCMDate leap-year field)
-    pub(crate) const PERSON_ID: usize = 0x10; // 4 byte(s): staff id of the person returning
+    pub(crate) const FULL_RETURN_DATE_YEAR: u32 = 0xa; // 2 byte(s): year half of the full return date (TCMDate at +8)
+    pub(crate) const FULL_RETURN_DATE_LEAP_YEAR: u32 = 0xc; // 4 byte(s): second dword of the full return date (TCMDate leap-year field)
+    pub(crate) const PERSON_ID: u32 = 0x10; // 4 byte(s): staff id of the person returning
 
-    pub(crate) const FORCE_DELIVERY: usize = 0x14; // 1 byte(s): deliver the news even when the club has no human manager
-    pub(crate) const INJURY_TYPE: usize = 0x15; // 1 byte(s): injury type of the news (post_recovery_news kind)
+    pub(crate) const FORCE_DELIVERY: u32 = 0x14; // 1 byte(s): deliver the news even when the club has no human manager
+    pub(crate) const INJURY_TYPE: u32 = 0x15; // 1 byte(s): injury type of the news (post_recovery_news kind)
 }
 
 /// 0x28-byte per-tactic result statistics entry (tactics_fields::TACTIC_STATS): +0 tactic index u16, +2 games count i16, three f64 scores by stance
 #[allow(dead_code)]
 pub(crate) mod tactic_stats {
-    pub(crate) const GAMES: usize = 0x2; // 2 byte(s): games played with the tactic
-    pub(crate) const WINS: usize = 0x4; // 2 byte(s): wins with the tactic
-    pub(crate) const DRAWS: usize = 0x6; // 2 byte(s): draws with the tactic
-    pub(crate) const LOSSES: usize = 0x8; // 2 byte(s): losses with the tactic
-    pub(crate) const GOALS_FOR: usize = 0xa; // 2 byte(s): goals scored with the tactic
-    pub(crate) const GOALS_AGAINST: usize = 0xc; // 2 byte(s): goals conceded with the tactic
-    pub(crate) const POINTS: usize = 0xe; // 2 byte(s): points won with the tactic (3 a win, 1 a draw)
-    pub(crate) const ALL_OUT_ATTACK_SCORE: usize = 0x10; // 8 byte(s): f64 score of the tactic used when the stance is 1 (all-out attack) [inference]
+    pub(crate) const GAMES: u32 = 0x2; // 2 byte(s): games played with the tactic
+    pub(crate) const WINS: u32 = 0x4; // 2 byte(s): wins with the tactic
+    pub(crate) const DRAWS: u32 = 0x6; // 2 byte(s): draws with the tactic
+    pub(crate) const LOSSES: u32 = 0x8; // 2 byte(s): losses with the tactic
+    pub(crate) const GOALS_FOR: u32 = 0xa; // 2 byte(s): goals scored with the tactic
+    pub(crate) const GOALS_AGAINST: u32 = 0xc; // 2 byte(s): goals conceded with the tactic
+    pub(crate) const POINTS: u32 = 0xe; // 2 byte(s): points won with the tactic (3 a win, 1 a draw)
+    pub(crate) const ALL_OUT_ATTACK_SCORE: u32 = 0x10; // 8 byte(s): f64 score of the tactic used when the stance is 1 (all-out attack) [inference]
 
-    pub(crate) const ATTACK_SCORE: usize = 0x18; // 8 byte(s): f64 score of the tactic used for stance 2 (attack) and any other value [inference]
-    pub(crate) const DEFENSIVE_SCORE: usize = 0x20; // 8 byte(s): f64 score of the tactic used for stances 3..5 (balanced, defend, park the bus) [inference]
+    pub(crate) const ATTACK_SCORE: u32 = 0x18; // 8 byte(s): f64 score of the tactic used for stance 2 (attack) and any other value [inference]
+    pub(crate) const DEFENSIVE_SCORE: u32 = 0x20; // 8 byte(s): f64 score of the tactic used for stances 3..5 (balanced, defend, park the bus) [inference]
 }
 
 /// 0x12-byte item of the NationalTeams call-up list (national_teams_fields::CALL_UP_LIST): +0 national side id, +4 competition id, +8 duty start date (TCMDate), +0x10 duty end day
 #[allow(dead_code)]
 pub(crate) mod call_up_entry {
-    pub(crate) const DUTY_START_DATE: usize = 0x8; // 2 byte(s): year half of the duty start date
-    pub(crate) const DUTY_END_DAY: usize = 0x10; // 2 byte(s): day of year the call-up ends (1000 = open; set to tomorrow by end_duty_*, item removed when it equals today)
+    pub(crate) const DUTY_START_DATE: u32 = 0x8; // 2 byte(s): year half of the duty start date
+    pub(crate) const DUTY_END_DAY: u32 = 0x10; // 2 byte(s): day of year the call-up ends (1000 = open; set to tomorrow by end_duty_*, item removed when it equals today)
 
 }
 
 /// the 42,735-byte human manager record (one per human manager, found by person_and_human_record in human_manager.rs; +0x9a06, +0x9ace also read there)
 #[allow(dead_code)]
 pub(crate) mod human_manager_record {
-    pub(crate) const ON_HOLIDAY: usize = 0x9a01; // 4 byte(s): holiday flag of the human manager (nonzero: on holiday; the computer runs his team) [verified: community names HUMAN_MANAGER::is_on_holiday (0x5fd210, high) returns it and set_on_holiday (0x5fd2f0, high) writes it, keeping the holiday count at HUMAN_MANAG]
-    pub(crate) const CONTROLS_RESERVE_TEAM: usize = 0x9a05; // 1 byte(s): option byte: Control Reserve Team turned on [verified: community name HUMAN_MANAGER::controls_reserve_team (0x5fd480, high): Control Reserve Team option; returns byte +0x9a05 != 0]
-    pub(crate) const CONTROLS_ALL_NATIONAL_TEAMS: usize = 0x9a06; // 1 byte(s): option byte: the manager controls all teams of his nation [verified: community name HUMAN_MANAGER::controls_all_national_teams (0x5fd6b0, high) returns byte +0x9a06 != 0]
-    pub(crate) const DRAFT_CONTRACT: usize = 0x9a09; // 80 byte(s): draft contract offer block (embedded STAFF_CONTRACT, 0x50 bytes) of the offer contract screens [verified: community HUMAN_MANAGER::get_contract_offer (0x5fd930, high) returns record + 0x9a09; HUMAN_RECORD ctor runs STAFF_CONTRACT::STAFF_CONTRACT on it; reset copies ]
-    pub(crate) const BID_OFFER: usize = 0x9a59; // 4 byte(s): pointer to the pending transfer bid offer (TRANSFER_OFFER*, 0 none) used by the bid screen [verified: community HUMAN_MANAGER::get_bid_offer_slot (0x5fda30, high) returns record + 0x9a59; reset/load clear it, drop_record_offer destroys it]
-    pub(crate) const CONFIRM_OFFER: usize = 0x9a5d; // 4 byte(s): pointer to the transfer offer (TRANSFER_OFFER*, 0 none) of the confirm transfer screen [verified: community HUMAN_MANAGER::get_confirm_offer_slot (0x5fdb30, high) returns record + 0x9a5d]
-    pub(crate) const HOLIDAY_STAMP: usize = 0x9a65; // 4 byte(s): millisecond clock stamp stored when the manager's holiday hold restarted [verified: community names HUMAN_MANAGER::get_holiday_stamp (0x5fdc30, high) reads it and set_holiday_stamp (0x5fdd30, high) writes it]
-    pub(crate) const ACTIVE_TACTIC_SLOT: usize = 0x9a69; // 1 byte(s): active tactic slot 0..4 (0 first team, 1 reserve, 2 national, 3 national reserve, 4 second national team); tactic block at record + slot*0x1ecd [verified: community names HUMAN_MANAGER::get_active_tactic (0x5fbd00, high) reads it as a signed byte and select_tactic_slot (0x5fbe20) writes it]
-    pub(crate) const PASSWORD: usize = 0x9a6a; // 50 byte(s): the manager's password string [verified: community HUMAN_MANAGER::get_password (0x5fde40, high) returns record + 0x9a6a; 50 bytes up to PASSWORD_ENTRY]
-    pub(crate) const PASSWORD_ENTRY: usize = 0x9a9c; // 50 byte(s): 50-byte typed password buffer compared with PASSWORD by the password boxes [verified: community HUMAN_MANAGER::get_password_entry (0x5fdf40, high) returns record + 0x9a9c (50-byte buffer)]
-    pub(crate) const COMPUTER_CONTROLLED: usize = 0x9ace; // 4 byte(s): flag: the human manager handed his team over to computer control [verified: community name HUMAN_MANAGER::is_computer_controlled (0x5fe040, medium) returns this dword; human_club excludes such managers]
-    pub(crate) const COMMENTARY_SPEED: usize = 0x9ad2; // 2 byte(s): match commentary speed word (0x7d Slow on reset) [verified: community HUMAN_MANAGER::get_commentary_speed (0x5fcff0, high) / set_commentary_speed (0x5fd100) read/write the word +0x9ad2]
-    pub(crate) const WATCHED_FIXTURE: usize = 0x9ad4; // 4 byte(s): fixture::HOME_CLUB_ID of the watched fixture [verified: is_watching_fixture (community 0x5fe290) compares it with fixture::HOME_CLUB_ID (+0xc) of the given fixture]
-    pub(crate) const WATCHED_FIXTURE_STADIUM_ID: usize = 0x9ad8; // 4 byte(s): fixture::STADIUM_ID of the watched fixture (79-byte fixture copy at WATCHED_FIXTURE 0x9ad4) [verified: 0x9ad4 + fixture::STADIUM_ID (+0x4); is_watching_fixture (community 0x5fe290) / load compare and rebuild it as that fixture field]
-    pub(crate) const WATCHED_FIXTURE_HOME_CLUB_ID: usize = 0x9ae0; // 4 byte(s): fixture::HOME_CLUB_ID of the watched fixture (79-byte fixture copy at WATCHED_FIXTURE 0x9ad4) [verified: 0x9ad4 + fixture::HOME_CLUB_ID (+0xc); is_watching_fixture (community 0x5fe290) / load compare and rebuild it as that fixture field]
-    pub(crate) const WATCHED_FIXTURE_AWAY_CLUB_ID: usize = 0x9ae4; // 4 byte(s): fixture::AWAY_CLUB_ID of the watched fixture (79-byte fixture copy at WATCHED_FIXTURE 0x9ad4) [verified: 0x9ad4 + fixture::AWAY_CLUB_ID (+0x10); is_watching_fixture (community 0x5fe290) / load compare and rebuild it as that fixture field]
-    pub(crate) const WATCHED_FIXTURE_COMPETITION: usize = 0x9ae8; // 4 byte(s): fixture::COMPETITION of the watched fixture (79-byte fixture copy at WATCHED_FIXTURE 0x9ad4) [verified: 0x9ad4 + fixture::COMPETITION (+0x14); is_watching_fixture (community 0x5fe290) / load compare and rebuild it as that fixture field]
-    pub(crate) const WATCHED_FIXTURE_STADIUM: usize = 0x9aec; // 4 byte(s): fixture::STADIUM of the watched fixture (79-byte fixture copy at WATCHED_FIXTURE 0x9ad4) [verified: 0x9ad4 + fixture::STADIUM (+0x18); is_watching_fixture (community 0x5fe290) / load compare and rebuild it as that fixture field]
-    pub(crate) const WATCHED_FIXTURE_HOME_CLUB: usize = 0x9af0; // 4 byte(s): fixture::HOME_CLUB of the watched fixture (79-byte fixture copy at WATCHED_FIXTURE 0x9ad4) [verified: 0x9ad4 + fixture::HOME_CLUB (+0x1c); is_watching_fixture (community 0x5fe290) / load compare and rebuild it as that fixture field]
-    pub(crate) const WATCHED_FIXTURE_AWAY_CLUB: usize = 0x9af4; // 4 byte(s): fixture::AWAY_CLUB of the watched fixture (79-byte fixture copy at WATCHED_FIXTURE 0x9ad4) [verified: 0x9ad4 + fixture::AWAY_CLUB (+0x20); is_watching_fixture (community 0x5fe290) / load compare and rebuild it as that fixture field]
-    pub(crate) const WATCHED_FIXTURE_YEAR: usize = 0x9afc; // 2 byte(s): fixture::YEAR of the watched fixture (79-byte fixture copy at WATCHED_FIXTURE 0x9ad4) [verified: 0x9ad4 + fixture::YEAR (+0x28); is_watching_fixture (community 0x5fe290) / load compare and rebuild it as that fixture field]
-    pub(crate) const WATCHED_FIXTURE_DAY: usize = 0x9afe; // 2 byte(s): fixture::DAY of the watched fixture (79-byte fixture copy at WATCHED_FIXTURE 0x9ad4) [verified: 0x9ad4 + fixture::DAY (+0x2a); is_watching_fixture (community 0x5fe290) / load compare and rebuild it as that fixture field]
-    pub(crate) const WATCHED_FIXTURE_ROUND_NUMBER: usize = 0x9b08; // 2 byte(s): fixture::ROUND_NUMBER of the watched fixture (79-byte fixture copy at WATCHED_FIXTURE 0x9ad4) [verified: 0x9ad4 + fixture::ROUND_NUMBER (+0x34); is_watching_fixture (community 0x5fe290) / load compare and rebuild it as that fixture field]
-    pub(crate) const WATCHED_FIXTURE_TIME_SLICE: usize = 0x9b13; // 1 byte(s): fixture::TIME_SLICE of the watched fixture (79-byte fixture copy at WATCHED_FIXTURE 0x9ad4) [verified: 0x9ad4 + fixture::TIME_SLICE (+0x3f); is_watching_fixture (community 0x5fe290) / load compare and rebuild it as that fixture field]
-    pub(crate) const HOLIDAY_OPTIONS: usize = 0x9b23; // 1 byte(s): holiday option bytes of the human manager record, indexed by option [verified: community name HUMAN_MANAGER::get_holiday_option (0x5fea50, high) returns byte +0x9b23 + option]
+    pub(crate) const ON_HOLIDAY: u32 = 0x9a01; // 4 byte(s): holiday flag of the human manager (nonzero: on holiday; the computer runs his team) [verified: community names HUMAN_MANAGER::is_on_holiday (0x5fd210, high) returns it and set_on_holiday (0x5fd2f0, high) writes it, keeping the holiday count at HUMAN_MANAG]
+    pub(crate) const CONTROLS_RESERVE_TEAM: u32 = 0x9a05; // 1 byte(s): option byte: Control Reserve Team turned on [verified: community name HUMAN_MANAGER::controls_reserve_team (0x5fd480, high): Control Reserve Team option; returns byte +0x9a05 != 0]
+    pub(crate) const CONTROLS_ALL_NATIONAL_TEAMS: u32 = 0x9a06; // 1 byte(s): option byte: the manager controls all teams of his nation [verified: community name HUMAN_MANAGER::controls_all_national_teams (0x5fd6b0, high) returns byte +0x9a06 != 0]
+    pub(crate) const DRAFT_CONTRACT: u32 = 0x9a09; // 80 byte(s): draft contract offer block (embedded STAFF_CONTRACT, 0x50 bytes) of the offer contract screens [verified: community HUMAN_MANAGER::get_contract_offer (0x5fd930, high) returns record + 0x9a09; HUMAN_RECORD ctor runs STAFF_CONTRACT::STAFF_CONTRACT on it; reset copies ]
+    pub(crate) const BID_OFFER: u32 = 0x9a59; // 4 byte(s): pointer to the pending transfer bid offer (TRANSFER_OFFER*, 0 none) used by the bid screen [verified: community HUMAN_MANAGER::get_bid_offer_slot (0x5fda30, high) returns record + 0x9a59; reset/load clear it, drop_record_offer destroys it]
+    pub(crate) const CONFIRM_OFFER: u32 = 0x9a5d; // 4 byte(s): pointer to the transfer offer (TRANSFER_OFFER*, 0 none) of the confirm transfer screen [verified: community HUMAN_MANAGER::get_confirm_offer_slot (0x5fdb30, high) returns record + 0x9a5d]
+    pub(crate) const HOLIDAY_STAMP: u32 = 0x9a65; // 4 byte(s): millisecond clock stamp stored when the manager's holiday hold restarted [verified: community names HUMAN_MANAGER::get_holiday_stamp (0x5fdc30, high) reads it and set_holiday_stamp (0x5fdd30, high) writes it]
+    pub(crate) const ACTIVE_TACTIC_SLOT: u32 = 0x9a69; // 1 byte(s): active tactic slot 0..4 (0 first team, 1 reserve, 2 national, 3 national reserve, 4 second national team); tactic block at record + slot*0x1ecd [verified: community names HUMAN_MANAGER::get_active_tactic (0x5fbd00, high) reads it as a signed byte and select_tactic_slot (0x5fbe20) writes it]
+    pub(crate) const PASSWORD: u32 = 0x9a6a; // 50 byte(s): the manager's password string [verified: community HUMAN_MANAGER::get_password (0x5fde40, high) returns record + 0x9a6a; 50 bytes up to PASSWORD_ENTRY]
+    pub(crate) const PASSWORD_ENTRY: u32 = 0x9a9c; // 50 byte(s): 50-byte typed password buffer compared with PASSWORD by the password boxes [verified: community HUMAN_MANAGER::get_password_entry (0x5fdf40, high) returns record + 0x9a9c (50-byte buffer)]
+    pub(crate) const COMPUTER_CONTROLLED: u32 = 0x9ace; // 4 byte(s): flag: the human manager handed his team over to computer control [verified: community name HUMAN_MANAGER::is_computer_controlled (0x5fe040, medium) returns this dword; human_club excludes such managers]
+    pub(crate) const COMMENTARY_SPEED: u32 = 0x9ad2; // 2 byte(s): match commentary speed word (0x7d Slow on reset) [verified: community HUMAN_MANAGER::get_commentary_speed (0x5fcff0, high) / set_commentary_speed (0x5fd100) read/write the word +0x9ad2]
+    pub(crate) const WATCHED_FIXTURE: u32 = 0x9ad4; // 4 byte(s): fixture::HOME_CLUB_ID of the watched fixture [verified: is_watching_fixture (community 0x5fe290) compares it with fixture::HOME_CLUB_ID (+0xc) of the given fixture]
+    pub(crate) const WATCHED_FIXTURE_STADIUM_ID: u32 = 0x9ad8; // 4 byte(s): fixture::STADIUM_ID of the watched fixture (79-byte fixture copy at WATCHED_FIXTURE 0x9ad4) [verified: 0x9ad4 + fixture::STADIUM_ID (+0x4); is_watching_fixture (community 0x5fe290) / load compare and rebuild it as that fixture field]
+    pub(crate) const WATCHED_FIXTURE_HOME_CLUB_ID: u32 = 0x9ae0; // 4 byte(s): fixture::HOME_CLUB_ID of the watched fixture (79-byte fixture copy at WATCHED_FIXTURE 0x9ad4) [verified: 0x9ad4 + fixture::HOME_CLUB_ID (+0xc); is_watching_fixture (community 0x5fe290) / load compare and rebuild it as that fixture field]
+    pub(crate) const WATCHED_FIXTURE_AWAY_CLUB_ID: u32 = 0x9ae4; // 4 byte(s): fixture::AWAY_CLUB_ID of the watched fixture (79-byte fixture copy at WATCHED_FIXTURE 0x9ad4) [verified: 0x9ad4 + fixture::AWAY_CLUB_ID (+0x10); is_watching_fixture (community 0x5fe290) / load compare and rebuild it as that fixture field]
+    pub(crate) const WATCHED_FIXTURE_COMPETITION: u32 = 0x9ae8; // 4 byte(s): fixture::COMPETITION of the watched fixture (79-byte fixture copy at WATCHED_FIXTURE 0x9ad4) [verified: 0x9ad4 + fixture::COMPETITION (+0x14); is_watching_fixture (community 0x5fe290) / load compare and rebuild it as that fixture field]
+    pub(crate) const WATCHED_FIXTURE_STADIUM: u32 = 0x9aec; // 4 byte(s): fixture::STADIUM of the watched fixture (79-byte fixture copy at WATCHED_FIXTURE 0x9ad4) [verified: 0x9ad4 + fixture::STADIUM (+0x18); is_watching_fixture (community 0x5fe290) / load compare and rebuild it as that fixture field]
+    pub(crate) const WATCHED_FIXTURE_HOME_CLUB: u32 = 0x9af0; // 4 byte(s): fixture::HOME_CLUB of the watched fixture (79-byte fixture copy at WATCHED_FIXTURE 0x9ad4) [verified: 0x9ad4 + fixture::HOME_CLUB (+0x1c); is_watching_fixture (community 0x5fe290) / load compare and rebuild it as that fixture field]
+    pub(crate) const WATCHED_FIXTURE_AWAY_CLUB: u32 = 0x9af4; // 4 byte(s): fixture::AWAY_CLUB of the watched fixture (79-byte fixture copy at WATCHED_FIXTURE 0x9ad4) [verified: 0x9ad4 + fixture::AWAY_CLUB (+0x20); is_watching_fixture (community 0x5fe290) / load compare and rebuild it as that fixture field]
+    pub(crate) const WATCHED_FIXTURE_YEAR: u32 = 0x9afc; // 2 byte(s): fixture::YEAR of the watched fixture (79-byte fixture copy at WATCHED_FIXTURE 0x9ad4) [verified: 0x9ad4 + fixture::YEAR (+0x28); is_watching_fixture (community 0x5fe290) / load compare and rebuild it as that fixture field]
+    pub(crate) const WATCHED_FIXTURE_DAY: u32 = 0x9afe; // 2 byte(s): fixture::DAY of the watched fixture (79-byte fixture copy at WATCHED_FIXTURE 0x9ad4) [verified: 0x9ad4 + fixture::DAY (+0x2a); is_watching_fixture (community 0x5fe290) / load compare and rebuild it as that fixture field]
+    pub(crate) const WATCHED_FIXTURE_ROUND_NUMBER: u32 = 0x9b08; // 2 byte(s): fixture::ROUND_NUMBER of the watched fixture (79-byte fixture copy at WATCHED_FIXTURE 0x9ad4) [verified: 0x9ad4 + fixture::ROUND_NUMBER (+0x34); is_watching_fixture (community 0x5fe290) / load compare and rebuild it as that fixture field]
+    pub(crate) const WATCHED_FIXTURE_TIME_SLICE: u32 = 0x9b13; // 1 byte(s): fixture::TIME_SLICE of the watched fixture (79-byte fixture copy at WATCHED_FIXTURE 0x9ad4) [verified: 0x9ad4 + fixture::TIME_SLICE (+0x3f); is_watching_fixture (community 0x5fe290) / load compare and rebuild it as that fixture field]
+    pub(crate) const HOLIDAY_OPTIONS: u32 = 0x9b23; // 1 byte(s): holiday option bytes of the human manager record, indexed by option [verified: community name HUMAN_MANAGER::get_holiday_option (0x5fea50, high) returns byte +0x9b23 + option]
 
-    pub(crate) const SAVED_LINEUP: usize = 0x9b28; // 128 byte(s): 16 saved (player, position) pairs that keep the team while on holiday [verified: community name HUMAN_MANAGER::get_saved_lineup (0x5fed50, high) returns record + 0x9b28]
-    pub(crate) const SEARCH_FOLDER: usize = 0x9ba8; // 260 byte(s): folder path of the search files (0x104 bytes; its recent files follow)
-    pub(crate) const SEARCH_RECENT_FILES: usize = 0x9cac; // 1040 byte(s): the four recent search file paths (4 x 0x104), right after SEARCH_FOLDER
-    pub(crate) const TRAINING_FOLDER: usize = 0xa0bc; // 260 byte(s): folder path of the training files (0x104 bytes; its recent files follow)
-    pub(crate) const TRAINING_RECENT_FILES: usize = 0xa1c0; // 1040 byte(s): the four recent training file paths (4 x 0x104), right after TRAINING_FOLDER
-    pub(crate) const PRINT_FOLDER: usize = 0xa5d0; // 1 byte(s): last byte (terminator) of PRINT_FOLDER after strncpy
-    pub(crate) const SQUAD_VIEW_SETTINGS: usize = 0xa6d4; // 15 byte(s): 15-byte squad screen view settings block kept between visits [verified: community HUMAN_MANAGER::get_squad_view_settings (0x5fe950) returns record + 0xa6d4; ctor runs SQUAD_VIEW_SETTINGS::SQUAD_VIEW_SETTINGS on it]
-    pub(crate) const NICKNAMES: usize = 0xa6e3; // 4 byte(s): pointer to the sorted array of 30-byte nickname entries (person id at +0) the manager gave [verified: community names HUMAN_MANAGER::has_nickname (0x600740, high) and remove_nickname_from_all (0x5fff30) bsearch/qsort it with compare_int_keys (0x601a10), 0x1e-byt]
-    pub(crate) const NICKNAME_CAPACITY: usize = 0xa6e7; // 4 byte(s): allocated capacity (entries) of the NICKNAMES array
-    pub(crate) const NICKNAME_COUNT: usize = 0xa6eb; // 4 byte(s): number of entries in NICKNAMES [verified: passed as count to bsearch/qsort with NICKNAMES; remove_nickname_from_all decrements it]
+    pub(crate) const SAVED_LINEUP: u32 = 0x9b28; // 128 byte(s): 16 saved (player, position) pairs that keep the team while on holiday [verified: community name HUMAN_MANAGER::get_saved_lineup (0x5fed50, high) returns record + 0x9b28]
+    pub(crate) const SEARCH_FOLDER: u32 = 0x9ba8; // 260 byte(s): folder path of the search files (0x104 bytes; its recent files follow)
+    pub(crate) const SEARCH_RECENT_FILES: u32 = 0x9cac; // 1040 byte(s): the four recent search file paths (4 x 0x104), right after SEARCH_FOLDER
+    pub(crate) const TRAINING_FOLDER: u32 = 0xa0bc; // 260 byte(s): folder path of the training files (0x104 bytes; its recent files follow)
+    pub(crate) const TRAINING_RECENT_FILES: u32 = 0xa1c0; // 1040 byte(s): the four recent training file paths (4 x 0x104), right after TRAINING_FOLDER
+    pub(crate) const PRINT_FOLDER: u32 = 0xa5d0; // 1 byte(s): last byte (terminator) of PRINT_FOLDER after strncpy
+    pub(crate) const SQUAD_VIEW_SETTINGS: u32 = 0xa6d4; // 15 byte(s): 15-byte squad screen view settings block kept between visits [verified: community HUMAN_MANAGER::get_squad_view_settings (0x5fe950) returns record + 0xa6d4; ctor runs SQUAD_VIEW_SETTINGS::SQUAD_VIEW_SETTINGS on it]
+    pub(crate) const NICKNAMES: u32 = 0xa6e3; // 4 byte(s): pointer to the sorted array of 30-byte nickname entries (person id at +0) the manager gave [verified: community names HUMAN_MANAGER::has_nickname (0x600740, high) and remove_nickname_from_all (0x5fff30) bsearch/qsort it with compare_int_keys (0x601a10), 0x1e-byt]
+    pub(crate) const NICKNAME_CAPACITY: u32 = 0xa6e7; // 4 byte(s): allocated capacity (entries) of the NICKNAMES array
+    pub(crate) const NICKNAME_COUNT: u32 = 0xa6eb; // 4 byte(s): number of entries in NICKNAMES [verified: passed as count to bsearch/qsort with NICKNAMES; remove_nickname_from_all decrements it]
 }
 
 /// TStaffHistory, 17-byte rows of staff_history.dat (+4 staff, +8 year, +0xa club, +0xe on loan, +0xf apps, +0x10 goals)
 #[allow(dead_code)]
 pub(crate) mod staff_history {
-    pub(crate) const STAFF_ID: usize = 0x4; // 4 byte(s): staff (person) id of the history row [verified: docs/FORMATOS TStaffHistory +0x4 StaffID; qsort key by person]
-    pub(crate) const YEAR: usize = 0x8; // 2 byte(s): season year of the history row [verified: docs/FORMATOS TStaffHistory +0x8 Year (Int16); signed word compare]
-    pub(crate) const CLUB: usize = 0xa; // 4 byte(s): club of the career history row (id in the file, pointer after load) [verified: docs/FORMATOS TStaffHistory +0xa ClubID; the load converts it with G_CLUB_TABLE/581 (line 6392)]
+    pub(crate) const STAFF_ID: u32 = 0x4; // 4 byte(s): staff (person) id of the history row [verified: docs/FORMATOS TStaffHistory +0x4 StaffID; qsort key by person]
+    pub(crate) const YEAR: u32 = 0x8; // 2 byte(s): season year of the history row [verified: docs/FORMATOS TStaffHistory +0x8 Year (Int16); signed word compare]
+    pub(crate) const CLUB: u32 = 0xa; // 4 byte(s): club of the career history row (id in the file, pointer after load) [verified: docs/FORMATOS TStaffHistory +0xa ClubID; the load converts it with G_CLUB_TABLE/581 (line 6392)]
 
-    pub(crate) const ON_LOAN: usize = 0xe; // 1 byte(s): row is a loan spell [verified: docs/FORMATOS TStaffHistory +0xe OnLoan (sbyte); nonzero sets the exit type of the entries]
-    pub(crate) const APPEARANCES: usize = 0xf; // 1 byte(s): appearances in the history row [verified: docs/FORMATOS TStaffHistory +0xf Apps (sbyte); goals cleared when there are no apps]
-    pub(crate) const GOALS: usize = 0x10; // 1 byte(s): goals in the history row [verified: docs/FORMATOS TStaffHistory +0x10 Goals (sbyte); summed as goals for club records]
+    pub(crate) const ON_LOAN: u32 = 0xe; // 1 byte(s): row is a loan spell [verified: docs/FORMATOS TStaffHistory +0xe OnLoan (sbyte); nonzero sets the exit type of the entries]
+    pub(crate) const APPEARANCES: u32 = 0xf; // 1 byte(s): appearances in the history row [verified: docs/FORMATOS TStaffHistory +0xf Apps (sbyte); goals cleared when there are no apps]
+    pub(crate) const GOALS: u32 = 0x10; // 1 byte(s): goals in the history row [verified: docs/FORMATOS TStaffHistory +0x10 Goals (sbyte); summed as goals for club records]
 }
 
 /// colour.dat rows (58 bytes, table [0xae23ec], count [0xae2394]); RGB bytes at +0x37..+0x39
 #[allow(dead_code)]
 pub(crate) mod colour {
-    pub(crate) const RED: usize = 0x37; // 1 byte(s): red component of the colour.dat row
+    pub(crate) const RED: u32 = 0x37; // 1 byte(s): red component of the colour.dat row
 
-    pub(crate) const GREEN: usize = 0x38; // 1 byte(s): green component of the colour.dat row
-    pub(crate) const BLUE: usize = 0x39; // 1 byte(s): blue component of the colour.dat row
+    pub(crate) const GREEN: u32 = 0x38; // 1 byte(s): green component of the colour.dat row
+    pub(crate) const BLUE: u32 = 0x39; // 1 byte(s): blue component of the colour.dat row
 }
 
 /// 15-byte entry of the fixture leg check list (G_FIXTURE_LEGS_LIST, check_fixture_legs.tmp): a leg of a two-legged tie to check later (comp id, stage, round, clubs)
 #[allow(dead_code)]
 pub(crate) mod fixture_leg_check {
-    pub(crate) const STAGE_INDEX: usize = 0x4; // 1 byte(s): stage index of the competition (copied from fixture STAGE_INDEX; -1 = the competition itself)
-    pub(crate) const ROUND_NUMBER: usize = 0x5; // 2 byte(s): round number of the leg (copied from fixture ROUND_NUMBER)
-    pub(crate) const HOME_CLUB_ID: usize = 0x7; // 4 byte(s): home club id of the leg (copied from fixture HOME_CLUB_ID)
-    pub(crate) const AWAY_CLUB_ID: usize = 0xb; // 4 byte(s): away club id of the leg (copied from fixture AWAY_CLUB_ID)
+    pub(crate) const STAGE_INDEX: u32 = 0x4; // 1 byte(s): stage index of the competition (copied from fixture STAGE_INDEX; -1 = the competition itself)
+    pub(crate) const ROUND_NUMBER: u32 = 0x5; // 2 byte(s): round number of the leg (copied from fixture ROUND_NUMBER)
+    pub(crate) const HOME_CLUB_ID: u32 = 0x7; // 4 byte(s): home club id of the leg (copied from fixture HOME_CLUB_ID)
+    pub(crate) const AWAY_CLUB_ID: u32 = 0xb; // 4 byte(s): away club id of the leg (copied from fixture AWAY_CLUB_ID)
 
 }
 
 /// Entry of the league's fixed fixture list (league::FIXED_FIXTURES, 0x10 bytes): +0 date (day, +2 year), +8 home club id, +0xc away club id
 #[allow(dead_code)]
 pub(crate) mod fixed_fixture {
-    pub(crate) const AWAY_CLUB_ID: usize = 0xc; // 4 byte(s): away club id of a fixed fixture (+8 is the home club id)
+    pub(crate) const AWAY_CLUB_ID: u32 = 0xc; // 4 byte(s): away club id of a fixed fixture (+8 is the home club id)
 
 }
 
 /// Head-to-head entry of a league table row (league_table_row::H2H_ENTRIES, 14 bytes per opponent): +0 opponent club, then the totals of a table column block
 #[allow(dead_code)]
 pub(crate) mod h2h_entry {
-    pub(crate) const GOALS_FOR: usize = 0x8; // 2 byte(s): goals scored against that opponent
-    pub(crate) const GOALS_AGAINST: usize = 0xa; // 2 byte(s): goals conceded against that opponent
+    pub(crate) const GOALS_FOR: u32 = 0x8; // 2 byte(s): goals scored against that opponent
+    pub(crate) const GOALS_AGAINST: u32 = 0xa; // 2 byte(s): goals conceded against that opponent
 
-    pub(crate) const POINTS: usize = 0xc; // 2 byte(s): points won against that opponent
+    pub(crate) const POINTS: u32 = 0xc; // 2 byte(s): points won against that opponent
 }
 
 /// One watched match in a scouted player's 10-match history (0x29 bytes, at slot + 6 + k*0x29; the code's base l = slot + k*0x29 = entry - 6): +0 day, +2 year, +4 opponent club id (negated for a reserve competition), +8 goals for, +9 goals against, +0xa fixture MATCH_STATS_SLOT, +0xe venue side, +0xf minutes played, +0x10 goals, +0x11 assists, +0x12 goals conceded, +0x13 yellow cards, +0x14 red card, +0x15 match grade, +0x16..+0x1f the 10 row counters (PASS_TACKLE_COUNTS + BALLS_CONTESTED), +0x20 dribbles, +0x21 shots, +0x22 shots on target, +0x23 fouls, +0x24 fouls suffered, +0x25 offsides, +0x26 penalties taken, +0x27 penalties scored, +0x28 kind (1 starter, 2 substitute, 5/6 substituted off)
 #[allow(dead_code)]
 pub(crate) mod scouted_match_entry {
-    pub(crate) const OPPONENT_CLUB_ID: usize = 0x4; // 4 byte(s): opponent club id; negated when the fixture is of the club reserve competition
-    pub(crate) const GOALS_FOR: usize = 0x8; // 1 byte(s): goals scored by the player's side in that match
-    pub(crate) const GOALS_AGAINST: usize = 0x9; // 1 byte(s): goals conceded by the player's side in that match
-    pub(crate) const MATCH_STATS_SLOT: usize = 0xa; // 4 byte(s): the fixture's match statistics slot (to open the stored match) [verified: written from game.match_stats_slot() = fixture::MATCH_STATS_SLOT; l = entry - 6, so entry +0xa]
+    pub(crate) const OPPONENT_CLUB_ID: u32 = 0x4; // 4 byte(s): opponent club id; negated when the fixture is of the club reserve competition
+    pub(crate) const GOALS_FOR: u32 = 0x8; // 1 byte(s): goals scored by the player's side in that match
+    pub(crate) const GOALS_AGAINST: u32 = 0x9; // 1 byte(s): goals conceded by the player's side in that match
+    pub(crate) const MATCH_STATS_SLOT: u32 = 0xa; // 4 byte(s): the fixture's match statistics slot (to open the stored match) [verified: written from game.match_stats_slot() = fixture::MATCH_STATS_SLOT; l = entry - 6, so entry +0xa]
 
-    pub(crate) const VENUE_SIDE: usize = 0xe; // 1 byte(s): venue side of the scouting club in that fixture (comp_util_get_fixture_venue_side)
-    pub(crate) const MINUTES_PLAYED: usize = 0xf; // 1 byte(s): minutes the player was on the pitch in that match
-    pub(crate) const GOALS: usize = 0x10; // 1 byte(s): goals scored by the player in that match
-    pub(crate) const ASSISTS: usize = 0x11; // 1 byte(s): assists of the player in that match
-    pub(crate) const GOALS_CONCEDED: usize = 0x12; // 1 byte(s): goals conceded (goalkeeper) in that match
-    pub(crate) const YELLOW_CARDS: usize = 0x13; // 1 byte(s): yellow cards of the player in that match
-    pub(crate) const RED_CARD: usize = 0x14; // 1 byte(s): red card of the player in that match
-    pub(crate) const MATCH_GRADE: usize = 0x15; // 1 byte(s): match grade (1..10) of the player in that match
-    pub(crate) const DRIBBLES: usize = 0x20; // 1 byte(s): dribbles in that match
-    pub(crate) const SHOTS: usize = 0x21; // 1 byte(s): shots in that match
-    pub(crate) const SHOTS_ON_TARGET: usize = 0x22; // 1 byte(s): shots on target in that match
-    pub(crate) const FOULS: usize = 0x23; // 1 byte(s): fouls committed in that match
-    pub(crate) const FOULS_SUFFERED: usize = 0x24; // 1 byte(s): fouls suffered in that match
-    pub(crate) const OFFSIDES: usize = 0x25; // 1 byte(s): offsides in that match
-    pub(crate) const PENALTIES_TAKEN: usize = 0x26; // 1 byte(s): penalties taken in that match
-    pub(crate) const PENALTIES_SCORED: usize = 0x27; // 1 byte(s): penalties scored in that match
-    pub(crate) const APPEARANCE_KIND: usize = 0x28; // 1 byte(s): how he took part: 1 starter, 2 substitute, 5/6 starter/substitute with MINUTE_OFF set (0 before)
+    pub(crate) const VENUE_SIDE: u32 = 0xe; // 1 byte(s): venue side of the scouting club in that fixture (comp_util_get_fixture_venue_side)
+    pub(crate) const MINUTES_PLAYED: u32 = 0xf; // 1 byte(s): minutes the player was on the pitch in that match
+    pub(crate) const GOALS: u32 = 0x10; // 1 byte(s): goals scored by the player in that match
+    pub(crate) const ASSISTS: u32 = 0x11; // 1 byte(s): assists of the player in that match
+    pub(crate) const GOALS_CONCEDED: u32 = 0x12; // 1 byte(s): goals conceded (goalkeeper) in that match
+    pub(crate) const YELLOW_CARDS: u32 = 0x13; // 1 byte(s): yellow cards of the player in that match
+    pub(crate) const RED_CARD: u32 = 0x14; // 1 byte(s): red card of the player in that match
+    pub(crate) const MATCH_GRADE: u32 = 0x15; // 1 byte(s): match grade (1..10) of the player in that match
+    pub(crate) const DRIBBLES: u32 = 0x20; // 1 byte(s): dribbles in that match
+    pub(crate) const SHOTS: u32 = 0x21; // 1 byte(s): shots in that match
+    pub(crate) const SHOTS_ON_TARGET: u32 = 0x22; // 1 byte(s): shots on target in that match
+    pub(crate) const FOULS: u32 = 0x23; // 1 byte(s): fouls committed in that match
+    pub(crate) const FOULS_SUFFERED: u32 = 0x24; // 1 byte(s): fouls suffered in that match
+    pub(crate) const OFFSIDES: u32 = 0x25; // 1 byte(s): offsides in that match
+    pub(crate) const PENALTIES_TAKEN: u32 = 0x26; // 1 byte(s): penalties taken in that match
+    pub(crate) const PENALTIES_SCORED: u32 = 0x27; // 1 byte(s): penalties scored in that match
+    pub(crate) const APPEARANCE_KIND: u32 = 0x28; // 1 byte(s): how he took part: 1 starter, 2 substitute, 5/6 starter/substitute with MINUTE_OFF set (0 before)
 }
 
 /// Scouted player slot (0x1a2 bytes; 50 of them from +4 of the scouted club record at PLAYER_SEARCH+0x170): +0 staff id (-1 free), +4 u16 matches watched, +6 ring of 10 scouted_match_entry (0x29 bytes), +0x1a0 ring start, +0x1a1 ring count
 #[allow(dead_code)]
 pub(crate) mod scouted_player_slot {
-    pub(crate) const HISTORY_START: usize = 0x1a0; // 1 byte(s): index (0..9) of the oldest match in the 10-entry history ring
+    pub(crate) const HISTORY_START: u32 = 0x1a0; // 1 byte(s): index (0..9) of the oldest match in the 10-entry history ring
 
-    pub(crate) const HISTORY_COUNT: usize = 0x1a1; // 1 byte(s): number of matches stored in the history ring (0..10)
+    pub(crate) const HISTORY_COUNT: u32 = 0x1a1; // 1 byte(s): number of matches stored in the history ring (0..10)
 }
 
 /// One player search result (0x2d bytes, sorted array at PLAYER_SEARCH+0x1ee, key = staff id at +0xc): +0..+0xc name ref of the person (ids + staff index), +0x10 date, +0x18 date of the last update (today on insert/update), +0x20 flags (bit 0 removed), +0x21/+0x25 dwords, +0x29.. bytes
 #[allow(dead_code)]
 pub(crate) mod search_result {
-    pub(crate) const STAFF_ID: usize = 0xc; // 4 byte(s): staff index of the listed person (sort and search key) [verified: community 0x7bce50 player_search_compare_results_by_person orders by person index at +0xc; fill_staff_name_ref writes the id at +0xc]
-    pub(crate) const NAME_REF_DATE: usize = 0x10; // 8 byte(s): date of the person name reference (+0..+0xc ids and index), checked with the names
-    pub(crate) const LAST_UPDATE_DATE: usize = 0x18; // 8 byte(s): date the result was last added/updated (today)
+    pub(crate) const STAFF_ID: u32 = 0xc; // 4 byte(s): staff index of the listed person (sort and search key) [verified: community 0x7bce50 player_search_compare_results_by_person orders by person index at +0xc; fill_staff_name_ref writes the id at +0xc]
+    pub(crate) const NAME_REF_DATE: u32 = 0x10; // 8 byte(s): date of the person name reference (+0..+0xc ids and index), checked with the names
+    pub(crate) const LAST_UPDATE_DATE: u32 = 0x18; // 8 byte(s): date the result was last added/updated (today)
 
-    pub(crate) const FLAGS: usize = 0x20; // 1 byte(s): result flags (bit 0: removed)
-    pub(crate) const CURRENT_WORTH: usize = 0x21; // 4 byte(s): scout's rating of the person's current worth (for a non-player: his reputation as the manager sees it) [verified: community 0x7bce80 compare_results_by_current_rating at +0x21; motor.rs RESULT_CURRENT_WORTH; scout_target_add writes it]
-    pub(crate) const POTENTIAL_WORTH: usize = 0x25; // 4 byte(s): scout's rating of the person's potential worth [verified: community 0x7bceb0 compare_results_by_potential_rating (future rating) at +0x25; motor.rs RESULT_POTENTIAL_WORTH; compared with 33333/40000 for youth]
-    pub(crate) const CURRENT_GRADE: usize = 0x29; // 1 byte(s): scout's 0-5 grade of the current worth (scout_grade)
-    pub(crate) const POTENTIAL_GRADE: usize = 0x2a; // 1 byte(s): scout's 0-5 grade of the potential worth
-    pub(crate) const STATUS_CODE: usize = 0x2b; // 1 byte(s): player status code, filled only before sorting by status (often left unset) [verified: community search_screens_compare_results_by_status_code reads byte 0x2b; prepare_order writes get_player_status_code]
-    pub(crate) const NOTE_REASON: usize = 0x2c; // 1 byte(s): reason byte of the owning manager's note on the person (0xff = no note); the screen sorts by it as the note rating
+    pub(crate) const FLAGS: u32 = 0x20; // 1 byte(s): result flags (bit 0: removed)
+    pub(crate) const CURRENT_WORTH: u32 = 0x21; // 4 byte(s): scout's rating of the person's current worth (for a non-player: his reputation as the manager sees it) [verified: community 0x7bce80 compare_results_by_current_rating at +0x21; motor.rs RESULT_CURRENT_WORTH; scout_target_add writes it]
+    pub(crate) const POTENTIAL_WORTH: u32 = 0x25; // 4 byte(s): scout's rating of the person's potential worth [verified: community 0x7bceb0 compare_results_by_potential_rating (future rating) at +0x25; motor.rs RESULT_POTENTIAL_WORTH; compared with 33333/40000 for youth]
+    pub(crate) const CURRENT_GRADE: u32 = 0x29; // 1 byte(s): scout's 0-5 grade of the current worth (scout_grade)
+    pub(crate) const POTENTIAL_GRADE: u32 = 0x2a; // 1 byte(s): scout's 0-5 grade of the potential worth
+    pub(crate) const STATUS_CODE: u32 = 0x2b; // 1 byte(s): player status code, filled only before sorting by status (often left unset) [verified: community search_screens_compare_results_by_status_code reads byte 0x2b; prepare_order writes get_player_status_code]
+    pub(crate) const NOTE_REASON: u32 = 0x2c; // 1 byte(s): reason byte of the owning manager's note on the person (0xff = no note); the screen sorts by it as the note rating
 }
 
 /// GUI area (Area.cpp, 0xbf1 bytes, 249 per Display from Display+4): rectangle, flags, column/row grid, item list, scrollbar
 #[allow(dead_code)]
 pub(crate) mod area_fields {
-    pub(crate) const Y2: usize = 0xc; // 4 byte(s): bottom edge of the area's rectangle (screen pixels)
-    pub(crate) const FLAGS: usize = 0x18; // 4 byte(s): area style flags passed to the panel draw (0x80000 grid-only, 1 no margins, 0x10 thin margins) [verified: Area::init flags param (community map); passed to gui_draw_panel and tested in layout/draw]
-    pub(crate) const COLUMN_STARTS: usize = 0x1c; // 120 byte(s): per-column left pixel bound, relative to x1 (30 i32)
-    pub(crate) const ROW_STARTS: usize = 0x94; // 120 byte(s): per-row top pixel bound, relative to y1 (30 i32)
-    pub(crate) const COLUMN_ENDS: usize = 0x10c; // 120 byte(s): per-column right pixel bound, relative to x1 (30 i32)
-    pub(crate) const ROW_ENDS: usize = 0x184; // 120 byte(s): per-row bottom pixel bound, relative to y1 (30 i32)
-    pub(crate) const SCROLL_ROW: usize = 0x1fc; // 4 byte(s): scroll row of the area (first list row shown)
-    pub(crate) const SAVED_IMAGE: usize = 0x200; // 4 byte(s): saved screen image behind the area (popup background), freed on redraw [verified: draw frees/saves it via 0x5e42b0/0x5e3dd0; community Area::release frees the saved area image]
-    pub(crate) const AREAS: usize = 0x204; // 4 byte(s): pointer to the Display's area table this area belongs to
-    pub(crate) const ITEMS: usize = 0x208; // 4 byte(s): pointer to the Display's item (widget) table, 0x18c bytes per item
-    pub(crate) const COLOUR: usize = 0x20c; // 2 byte(s): panel colour of the area (RGB555/565) [verified: community Area::convert_colour_to_pixel_format decodes the area colour at +0x20c; passed to gui_draw_panel]
-    pub(crate) const OWNER_ITEM: usize = 0x20e; // 2 byte(s): item index the popup area opens on top of (-1 for ordinary areas)
-    pub(crate) const UNUSED_210: usize = 0x210; // 2 byte(s): never read by the exe (second reading)
-    pub(crate) const ITEM_LIST: usize = 0x212; // 2400 byte(s): indices of the area's items in ITEMS, sorted by row (up to 1200) [verified: community Area::add_widget: sorted widget index list up to 1200; area_list_item reads i16 at +0x212 + 2i]
+    pub(crate) const Y2: u32 = 0xc; // 4 byte(s): bottom edge of the area's rectangle (screen pixels)
+    pub(crate) const FLAGS: u32 = 0x18; // 4 byte(s): area style flags passed to the panel draw (0x80000 grid-only, 1 no margins, 0x10 thin margins) [verified: Area::init flags param (community map); passed to gui_draw_panel and tested in layout/draw]
+    pub(crate) const COLUMN_STARTS: u32 = 0x1c; // 120 byte(s): per-column left pixel bound, relative to x1 (30 i32)
+    pub(crate) const ROW_STARTS: u32 = 0x94; // 120 byte(s): per-row top pixel bound, relative to y1 (30 i32)
+    pub(crate) const COLUMN_ENDS: u32 = 0x10c; // 120 byte(s): per-column right pixel bound, relative to x1 (30 i32)
+    pub(crate) const ROW_ENDS: u32 = 0x184; // 120 byte(s): per-row bottom pixel bound, relative to y1 (30 i32)
+    pub(crate) const SCROLL_ROW: u32 = 0x1fc; // 4 byte(s): scroll row of the area (first list row shown)
+    pub(crate) const SAVED_IMAGE: u32 = 0x200; // 4 byte(s): saved screen image behind the area (popup background), freed on redraw [verified: draw frees/saves it via 0x5e42b0/0x5e3dd0; community Area::release frees the saved area image]
+    pub(crate) const AREAS: u32 = 0x204; // 4 byte(s): pointer to the Display's area table this area belongs to
+    pub(crate) const ITEMS: u32 = 0x208; // 4 byte(s): pointer to the Display's item (widget) table, 0x18c bytes per item
+    pub(crate) const COLOUR: u32 = 0x20c; // 2 byte(s): panel colour of the area (RGB555/565) [verified: community Area::convert_colour_to_pixel_format decodes the area colour at +0x20c; passed to gui_draw_panel]
+    pub(crate) const OWNER_ITEM: u32 = 0x20e; // 2 byte(s): item index the popup area opens on top of (-1 for ordinary areas)
+    pub(crate) const UNUSED_210: u32 = 0x210; // 2 byte(s): never read by the exe (second reading)
+    pub(crate) const ITEM_LIST: u32 = 0x212; // 2400 byte(s): indices of the area's items in ITEMS, sorted by row (up to 1200) [verified: community Area::add_widget: sorted widget index list up to 1200; area_list_item reads i16 at +0x212 + 2i]
 
-    pub(crate) const AREA_INDEX: usize = 0xb72; // 2 byte(s): index of this area in the Display's area table
-    pub(crate) const ITEM_COUNT: usize = 0xb74; // 2 byte(s): number of entries in ITEM_LIST [verified: draw loops i < read_i16(+0xb74); community Area::add_widget appends to the list]
-    pub(crate) const FIRST_VISIBLE_ITEM: usize = 0xb76; // 2 byte(s): ITEM_LIST position of the first visible item (-1 before layout)
-    pub(crate) const SCROLLBAR: usize = 0xb7a; // 49 byte(s): scrollbar state (rectangles, thumb), cleared by init [verified: community g_active_area_scrollbar 0xad9c58 = Area + 0xb7a (Area::setup_scrollbar); init clears 0x31 bytes]
-    pub(crate) const COLUMN_COUNT: usize = 0xbab; // 1 byte(s): number of grid columns (at most 30)
-    pub(crate) const ROW_COUNT: usize = 0xbac; // 1 byte(s): number of visible grid rows (at most 30; extra rows go to the scrollbar)
-    pub(crate) const COLUMN_WEIGHTS: usize = 0xbad; // 30 byte(s): relative width weight of each column
-    pub(crate) const ROW_WEIGHTS: usize = 0xbcb; // 30 byte(s): relative height weight of each row
-    pub(crate) const IS_OPEN: usize = 0xbe9; // 4 byte(s): open flag (1 for ordinary areas; popup areas start closed)
+    pub(crate) const AREA_INDEX: u32 = 0xb72; // 2 byte(s): index of this area in the Display's area table
+    pub(crate) const ITEM_COUNT: u32 = 0xb74; // 2 byte(s): number of entries in ITEM_LIST [verified: draw loops i < read_i16(+0xb74); community Area::add_widget appends to the list]
+    pub(crate) const FIRST_VISIBLE_ITEM: u32 = 0xb76; // 2 byte(s): ITEM_LIST position of the first visible item (-1 before layout)
+    pub(crate) const SCROLLBAR: u32 = 0xb7a; // 49 byte(s): scrollbar state (rectangles, thumb), cleared by init [verified: community g_active_area_scrollbar 0xad9c58 = Area + 0xb7a (Area::setup_scrollbar); init clears 0x31 bytes]
+    pub(crate) const COLUMN_COUNT: u32 = 0xbab; // 1 byte(s): number of grid columns (at most 30)
+    pub(crate) const ROW_COUNT: u32 = 0xbac; // 1 byte(s): number of visible grid rows (at most 30; extra rows go to the scrollbar)
+    pub(crate) const COLUMN_WEIGHTS: u32 = 0xbad; // 30 byte(s): relative width weight of each column
+    pub(crate) const ROW_WEIGHTS: u32 = 0xbcb; // 30 byte(s): relative height weight of each row
+    pub(crate) const IS_OPEN: u32 = 0xbe9; // 4 byte(s): open flag (1 for ordinary areas; popup areas start closed)
 }
 
 /// GUI item/widget of a Display (Guio.cpp, 0x18c bytes each, table at Display +0xba95e)
 #[allow(dead_code)]
 pub(crate) mod guio {
-    pub(crate) const POPUP_AREA_INDEX: usize = 0x7c; // 2 byte(s): index of the popup area that opens on top of this item (written by Area::layout)
+    pub(crate) const POPUP_AREA_INDEX: u32 = 0x7c; // 2 byte(s): index of the popup area that opens on top of this item (written by Area::layout)
 
 }
 
 /// UEFA seeding nation entry (0x12 bytes, from the uefa_seeding object +0 x i): +0 nation id, +4 nation, +8 coefficient (float), places and season points
 #[allow(dead_code)]
 pub(crate) mod uefa_seeding_nation {
-    pub(crate) const CHAMPIONS_LEAGUE_PLACES: usize = 0xc; // 1 byte(s): Champions League places of the nation by coefficient position
-    pub(crate) const UEFA_CUP_PLACES: usize = 0xd; // 1 byte(s): UEFA Cup places of the nation (plus fair play extra)
-    pub(crate) const INTERTOTO_PLACES: usize = 0xe; // 1 byte(s): Intertoto places of the nation
-    pub(crate) const SEASON_POINTS: usize = 0xf; // 2 byte(s): points the nation's clubs earned in the European cups this season
-    pub(crate) const CLUBS_IN_CUPS: usize = 0x11; // 1 byte(s): number of the nation's clubs given a European place this season
+    pub(crate) const CHAMPIONS_LEAGUE_PLACES: u32 = 0xc; // 1 byte(s): Champions League places of the nation by coefficient position
+    pub(crate) const UEFA_CUP_PLACES: u32 = 0xd; // 1 byte(s): UEFA Cup places of the nation (plus fair play extra)
+    pub(crate) const INTERTOTO_PLACES: u32 = 0xe; // 1 byte(s): Intertoto places of the nation
+    pub(crate) const SEASON_POINTS: u32 = 0xf; // 2 byte(s): points the nation's clubs earned in the European cups this season
+    pub(crate) const CLUBS_IN_CUPS: u32 = 0x11; // 1 byte(s): number of the nation's clubs given a European place this season
 
 }
 
 /// European clubs table entry (12 bytes, built by collect_european_clubs, sorted by nation): +0 club, +4 nation id, +8 reputation/500, +9 division reputation, +0xb last position
 #[allow(dead_code)]
 pub(crate) mod european_club_entry {
-    pub(crate) const LAST_POSITION: usize = 0xb; // 1 byte(s): club's last league position (0x7f without a division), sort key within the nation
+    pub(crate) const LAST_POSITION: u32 = 0xb; // 1 byte(s): club's last league position (0x7f without a division), sort key within the nation
 
 }
 
 /// TRAINING_MANAGER object (training.dat): 167 schedules of 0x9b bytes at +0 (7 computer + 16 humans x 10), player entries, position training list, coach assignments, week counter
 #[allow(dead_code)]
 pub(crate) mod training_manager_fields {
-    pub(crate) const HUMAN_SCHEDULES: usize = 0x43d; // 24800 byte(s): the ten 0x9b-byte schedules of each of the 16 human managers, after the computer's seven at +0 (7 x 0x9b = 0x43d)
-    pub(crate) const PLAYER_ENTRIES: usize = 0x651d; // 4 byte(s): pointer to the calloc'ed array of 6-byte training entries, one per player sheet (indexed by sheet id)
+    pub(crate) const HUMAN_SCHEDULES: u32 = 0x43d; // 24800 byte(s): the ten 0x9b-byte schedules of each of the 16 human managers, after the computer's seven at +0 (7 x 0x9b = 0x43d)
+    pub(crate) const PLAYER_ENTRIES: u32 = 0x651d; // 4 byte(s): pointer to the calloc'ed array of 6-byte training entries, one per player sheet (indexed by sheet id)
 
-    pub(crate) const POSITION_TRAINING_ITEMS: usize = 0x6521; // 4 byte(s): pointer to the position training items (8 bytes: +0 person id, +4 mask, +6 rating, +7 rate), sorted by person id
-    pub(crate) const POSITION_TRAINING_COUNT: usize = 0x6525; // 4 byte(s): number of 8-byte position training items in the list at +0x6521
-    pub(crate) const POSITION_TRAINING_CAPACITY: usize = 0x6529; // 4 byte(s): allocated capacity (items) of POSITION_TRAINING_ITEMS; grows by 10; the dword saved in training.dat (load sets the count from it)
-    pub(crate) const COACH_ASSIGNMENTS: usize = 0x652d; // 864 byte(s): coach assignments of the 16 human managers: 54 bytes each (six 9-byte slots: +0 coach id, +4..+8 category flags/ratings)
-    pub(crate) const WEEK_COUNTER: usize = 0x688d; // 2 byte(s): training week counter, +1 on each 7th day; entry +1 keeps the week of the player's last update
+    pub(crate) const POSITION_TRAINING_ITEMS: u32 = 0x6521; // 4 byte(s): pointer to the position training items (8 bytes: +0 person id, +4 mask, +6 rating, +7 rate), sorted by person id
+    pub(crate) const POSITION_TRAINING_COUNT: u32 = 0x6525; // 4 byte(s): number of 8-byte position training items in the list at +0x6521
+    pub(crate) const POSITION_TRAINING_CAPACITY: u32 = 0x6529; // 4 byte(s): allocated capacity (items) of POSITION_TRAINING_ITEMS; grows by 10; the dword saved in training.dat (load sets the count from it)
+    pub(crate) const COACH_ASSIGNMENTS: u32 = 0x652d; // 864 byte(s): coach assignments of the 16 human managers: 54 bytes each (six 9-byte slots: +0 coach id, +4..+8 category flags/ratings)
+    pub(crate) const WEEK_COUNTER: u32 = 0x688d; // 2 byte(s): training week counter, +1 on each 7th day; entry +1 keeps the week of the player's last update
 }
 
 /// TRAINING_SCHEDULE, 0x9b bytes: +0 slot (dword), +4..+8 five category levels, +0x15 type
 #[allow(dead_code)]
 pub(crate) mod training_schedule {
-    pub(crate) const NAME: usize = 0x9; // 12 byte(s): schedule name (NUL-terminated, before TYPE)
-    pub(crate) const TYPE: usize = 0x15; // 1 byte(s): schedule type: 0/7 none, 1 general, 2-5 one category, 6 goalkeepers
+    pub(crate) const NAME: u32 = 0x9; // 12 byte(s): schedule name (NUL-terminated, before TYPE)
+    pub(crate) const TYPE: u32 = 0x15; // 1 byte(s): schedule type: 0/7 none, 1 general, 2-5 one category, 6 goalkeepers
 
-    pub(crate) const POSITION_TRAINING_FLAGS: usize = 0x16; // 2 byte(s): position (0x207f) and side (0x4a80) training bits of the schedule [verified: community TRAINING_SCHEDULE::set_position_training 0x8b5090 / set_side_training 0x8b50c0 set the position/side bits of this word (keep 0xdf80 / 0xb57f); update_]
-    pub(crate) const SQUAD_VIEW: usize = 0x18; // 125 byte(s): the schedule's squad view (0x7d bytes: flags, sort attribute, reversed, scroll row, filter)
-    pub(crate) const FILE_HEADER: usize = 0x29; // 4 byte(s): schedule file header magic 0x200cb (start of the 0x6a-byte header written to the file) [verified: community TRAINING_SCHEDULE::TRAINING_SCHEDULE 0x8b4e10: 'setting the file header magic 0x200cb and version 1'; load_from_file checks it]
-    pub(crate) const FILE_VERSION: usize = 0x2d; // 1 byte(s): schedule file header version byte (1) [verified: community TRAINING_SCHEDULE::TRAINING_SCHEDULE 0x8b4e10 sets version 1; load_from_file requires header byte 4 == 1]
-    pub(crate) const FILE_NAME: usize = 0x2e; // 101 byte(s): file name (no folder, no extension) of the schedule file it was saved to or loaded from; inside the 0x6a-byte file header
-    pub(crate) const SAVED: usize = 0x93; // 4 byte(s): 1 when the schedule matches its saved file; cleared when a level or training bit changes [verified: community set_category_level 0x8b4f30 'clears its saved flag', save_to_file 0x8b53d0 'marks it saved'; constructor sets 1]
-    pub(crate) const HAS_FILE: usize = 0x97; // 4 byte(s): set to 1 when the schedule is saved to or loaded from a file; only the constructor clears it (unlike SAVED) [inference]
+    pub(crate) const POSITION_TRAINING_FLAGS: u32 = 0x16; // 2 byte(s): position (0x207f) and side (0x4a80) training bits of the schedule [verified: community TRAINING_SCHEDULE::set_position_training 0x8b5090 / set_side_training 0x8b50c0 set the position/side bits of this word (keep 0xdf80 / 0xb57f); update_]
+    pub(crate) const SQUAD_VIEW: u32 = 0x18; // 125 byte(s): the schedule's squad view (0x7d bytes: flags, sort attribute, reversed, scroll row, filter)
+    pub(crate) const FILE_HEADER: u32 = 0x29; // 4 byte(s): schedule file header magic 0x200cb (start of the 0x6a-byte header written to the file) [verified: community TRAINING_SCHEDULE::TRAINING_SCHEDULE 0x8b4e10: 'setting the file header magic 0x200cb and version 1'; load_from_file checks it]
+    pub(crate) const FILE_VERSION: u32 = 0x2d; // 1 byte(s): schedule file header version byte (1) [verified: community TRAINING_SCHEDULE::TRAINING_SCHEDULE 0x8b4e10 sets version 1; load_from_file requires header byte 4 == 1]
+    pub(crate) const FILE_NAME: u32 = 0x2e; // 101 byte(s): file name (no folder, no extension) of the schedule file it was saved to or loaded from; inside the 0x6a-byte file header
+    pub(crate) const SAVED: u32 = 0x93; // 4 byte(s): 1 when the schedule matches its saved file; cleared when a level or training bit changes [verified: community set_category_level 0x8b4f30 'clears its saved flag', save_to_file 0x8b53d0 'marks it saved'; constructor sets 1]
+    pub(crate) const HAS_FILE: u32 = 0x97; // 4 byte(s): set to 1 when the schedule is saved to or loaded from a file; only the constructor clears it (unlike SAVED) [inference]
 }
 
 /// neutral venue entry (16 bytes of stadium_obj::VENUES): +0 nation id, +4 continent id, +8 national-stadium flag, +0xc stadium pointer
 #[allow(dead_code)]
 pub(crate) mod stadium_venue {
-    pub(crate) const STADIUM: usize = 0xc; // 4 byte(s): pointer to the venue's stadium record [verified: stadium_build_venue_list writes r+0xc = stadium record e (line 1337); stadium_obj::VENUES says 16-byte entries: nation id, continent id, national-stadium flag, ]
+    pub(crate) const STADIUM: u32 = 0xc; // 4 byte(s): pointer to the venue's stadium record [verified: stadium_build_venue_list writes r+0xc = stadium record e (line 1337); stadium_obj::VENUES says 16-byte entries: nation id, continent id, national-stadium flag, ]
 
 }
 
 /// WorldCup object (League subclass): extra fields beyond the League layout (draw slots, seeding date)
 #[allow(dead_code)]
 pub(crate) mod world_cup_fields {
-    pub(crate) const DRAW_SLOT_CLUB: usize = 0xee; // 4 byte(s): club id of draw slot 0 (32 slots of 5 bytes from here: +0 club id, +4 pot)
+    pub(crate) const DRAW_SLOT_CLUB: u32 = 0xee; // 4 byte(s): club id of draw slot 0 (32 slots of 5 bytes from here: +0 club id, +4 pot)
 
-    pub(crate) const DRAW_SLOT_POT: usize = 0xf2; // 1 byte(s): pot of draw slot 0 (0 seed, 1..3 continent pot; 0xff = already drawn)
-    pub(crate) const SEEDING_DAY: usize = 0x18e; // 2 byte(s): day of year of the seeding date (15/12 of the year before the World Cup)
-    pub(crate) const SEEDING_YEAR_OFFSET: usize = 0x190; // 2 byte(s): year of the seeding date relative to the World Cup YEAR (+0x40)
+    pub(crate) const DRAW_SLOT_POT: u32 = 0xf2; // 1 byte(s): pot of draw slot 0 (0 seed, 1..3 continent pot; 0xff = already drawn)
+    pub(crate) const SEEDING_DAY: u32 = 0x18e; // 2 byte(s): day of year of the seeding date (15/12 of the year before the World Cup)
+    pub(crate) const SEEDING_YEAR_OFFSET: u32 = 0x190; // 2 byte(s): year of the seeding date relative to the World Cup YEAR (+0x40)
 }
 
 /// the HUMAN_MANAGER object ([0xb63c98]): records array at +0, count, humans-on-holiday count
 #[allow(dead_code)]
 pub(crate) mod human_manager_fields {
-    pub(crate) const RECORD_COUNT: usize = 0x4; // 4 byte(s): number of human manager records at [+0] (index valid 0..count-1) [verified: every human manager routine bounds the index (id - staff count + 16) by [this+4] - 1; community thiscall HUMAN_MANAGER* this]
-    pub(crate) const HOLIDAY_COUNT: usize = 0xc; // 4 byte(s): number of human managers on holiday [verified: community HUMAN_MANAGER::set_on_holiday (0x5fd2f0, high): keeps the count of humans on holiday; +1 when ON_HOLIDAY turns on, -1 when off]
+    pub(crate) const RECORD_COUNT: u32 = 0x4; // 4 byte(s): number of human manager records at [+0] (index valid 0..count-1) [verified: every human manager routine bounds the index (id - staff count + 16) by [this+4] - 1; community thiscall HUMAN_MANAGER* this]
+    pub(crate) const HOLIDAY_COUNT: u32 = 0xc; // 4 byte(s): number of human managers on holiday [verified: community HUMAN_MANAGER::set_on_holiday (0x5fd2f0, high): keeps the count of humans on holiday; +1 when ON_HOLIDAY turns on, -1 when off]
 
 }
 
 /// AWOL fitness incident record (0x11 bytes, in the list at AWOL+8): +0 staff id, +4 club id, +8 TCMDate, +0x10 repeat byte
 #[allow(dead_code)]
 pub(crate) mod awol_fitness_incident {
-    pub(crate) const REPEAT_CASE: usize = 0x10; // 1 byte(s): nonzero takes the repeat path (professionalism/temperament draws); never set by report_poor_fitness (stack leftover) [inference]
+    pub(crate) const REPEAT_CASE: u32 = 0x10; // 1 byte(s): nonzero takes the repeat path (professionalism/temperament draws); never set by report_poor_fitness (stack leftover) [inference]
 
 }
 
 /// AWOL missed-training record (13 bytes, in the list at AWOL+4): +0 staff id, +4 TCMDate of the miss, +0xc repeat byte
 #[allow(dead_code)]
 pub(crate) mod awol_missed_training {
-    pub(crate) const REPEAT_CASE: usize = 0xc; // 1 byte(s): nonzero = repeat case: professionalism/temperament draws and a new miss; miss_training leaves it as stack residue (0x90)
+    pub(crate) const REPEAT_CASE: u32 = 0xc; // 1 byte(s): nonzero = repeat case: professionalism/temperament draws and a new miss; miss_training leaves it as stack residue (0x90)
 
 }
 
 /// index.dat entry (67 bytes): name (51, zero-terminated), table type i32 +0x33, record count i32 +0x37, file offset i32 +0x3b, version i32 +0x3f
 #[allow(dead_code)]
 pub(crate) mod db_index_entry {
-    pub(crate) const RECORD_COUNT: usize = 0x37; // 4 byte(s): number of records of the table described by this index.dat entry [verified: docs/FORMATOS index.dat: 67-byte entries name(51), type, count, offset, version -> +0x37 count, +0x3f version; this code reads n records and checks version 1/2]
+    pub(crate) const RECORD_COUNT: u32 = 0x37; // 4 byte(s): number of records of the table described by this index.dat entry [verified: docs/FORMATOS index.dat: 67-byte entries name(51), type, count, offset, version -> +0x37 count, +0x3f version; this code reads n records and checks version 1/2]
 
-    pub(crate) const VERSION: usize = 0x3f; // 4 byte(s): format version of the table (1 = old layout through the field-by-field converter, 2 = current) [verified: docs/FORMATOS index.dat: 67-byte entries name(51), type, count, offset, version -> +0x37 count, +0x3f version; this code reads n records and checks version 1/2]
+    pub(crate) const VERSION: u32 = 0x3f; // 4 byte(s): format version of the table (1 = old layout through the field-by-field converter, 2 = current) [verified: docs/FORMATOS index.dat: 67-byte entries name(51), type, count, offset, version -> +0x37 count, +0x3f version; this code reads n records and checks version 1/2]
 }
 
 /// SI container (zipdir.cpp, not PKZIP) header + central directory as stored at the start of a .sav/.qst, 0x416ec bytes: archive type +0, archive id +4, entry count +8, 1000 directory entries of 0x10c from +0xc
 #[allow(dead_code)]
 pub(crate) mod zip_header {
-    pub(crate) const CENTRAL_DIRECTORY: usize = 0xc; // 268000 byte(s): central directory: 1000 entries of 0x10c bytes (data offset +0, uncompressed size +4, file name +8, 0x104) [verified: fread of 0x3e8 (0xfa old types) entries of 0x10c right after the 12-byte header; MAPA_SAVE index after header]
+    pub(crate) const CENTRAL_DIRECTORY: u32 = 0xc; // 268000 byte(s): central directory: 1000 entries of 0x10c bytes (data offset +0, uncompressed size +4, file name +8, 0x104) [verified: fread of 0x3e8 (0xfa old types) entries of 0x10c right after the 12-byte header; MAPA_SAVE index after header]
 
 }
 
 /// file search state of file_find_first 0x4c0aa0 (0x114 bytes, local): handle +0, found file name +0x10 (0x100), filter +0x110
 #[allow(dead_code)]
 pub(crate) mod file_find_state {
-    pub(crate) const FILE_NAME: usize = 0x10; // 256 byte(s): name of the file found by FindFirstFile/FindNextFile
+    pub(crate) const FILE_NAME: u32 = 0x10; // 256 byte(s): name of the file found by FindFirstFile/FindNextFile
 
 }
 
 /// ZFILE, the open container item (0xa3191 bytes, zopen 0x9326e0): FILE +0, mode +4, logical position +8, entry +0xc, RLE state +0x10/+0x14/+0x18, header copy +0x19, read buffer +0x41705, write buffer +0x72445, cursors +0xa3185..
 #[allow(dead_code)]
 pub(crate) mod zfile {
-    pub(crate) const RLE_REPEAT_BYTE: usize = 0x18; // 1 byte(s): byte value of the pending RLE run (count at +0x14) [verified: zread copies it n times (n = byte - 0x80 at +0x14); zwrite compares input bytes with it; zclose flushes it; MAPA_SAVE RLE state +0x10/+0x14/+0x18]
-    pub(crate) const HEADER: usize = 0x19; // 268012 byte(s): copy of the container header + central directory (zip_header layout: type +0x19, archive id +0x1d, entry count +0x21, directory +0x25) [verified: zclose fseek 0 then fwrite(z + 0x19, 0x416ec): rewrites header and index at the file start; zread tests +0x19 == 4 as the archive type]
-    pub(crate) const READ_BUFFER: usize = 0x41705; // 200000 byte(s): 0x30d40-byte buffer of raw (compressed) bytes read from the container file (reused as scratch by zadd) [verified: docs/MAPA_SAVE zipdir: ZFILE holds header and index at +0x19/+0x25, read buffer +0x41705, write buffer +0x72445 (0x30d40 each); zipdir.rs ZFILE comment]
+    pub(crate) const RLE_REPEAT_BYTE: u32 = 0x18; // 1 byte(s): byte value of the pending RLE run (count at +0x14) [verified: zread copies it n times (n = byte - 0x80 at +0x14); zwrite compares input bytes with it; zclose flushes it; MAPA_SAVE RLE state +0x10/+0x14/+0x18]
+    pub(crate) const HEADER: u32 = 0x19; // 268012 byte(s): copy of the container header + central directory (zip_header layout: type +0x19, archive id +0x1d, entry count +0x21, directory +0x25) [verified: zclose fseek 0 then fwrite(z + 0x19, 0x416ec): rewrites header and index at the file start; zread tests +0x19 == 4 as the archive type]
+    pub(crate) const READ_BUFFER: u32 = 0x41705; // 200000 byte(s): 0x30d40-byte buffer of raw (compressed) bytes read from the container file (reused as scratch by zadd) [verified: docs/MAPA_SAVE zipdir: ZFILE holds header and index at +0x19/+0x25, read buffer +0x41705, write buffer +0x72445 (0x30d40 each); zipdir.rs ZFILE comment]
 
-    pub(crate) const WRITE_BUFFER: usize = 0x72445; // 200000 byte(s): 0x30d40-byte buffer of compressed bytes to be written to the container file (reused as scratch by zextract) [verified: docs/MAPA_SAVE zipdir: ZFILE holds header and index at +0x19/+0x25, read buffer +0x41705, write buffer +0x72445 (0x30d40 each); zipdir.rs ZFILE comment]
+    pub(crate) const WRITE_BUFFER: u32 = 0x72445; // 200000 byte(s): 0x30d40-byte buffer of compressed bytes to be written to the container file (reused as scratch by zextract) [verified: docs/MAPA_SAVE zipdir: ZFILE holds header and index at +0x19/+0x25, read buffer +0x41705, write buffer +0x72445 (0x30d40 each); zipdir.rs ZFILE comment]
 }
 
 /// Fields of the ItaCup / ItaCCup objects (Coppa Italia and Serie C cup; League subclass, the League body ends at 0xee): the entrant list that feeds the groups and the knockout
 #[allow(dead_code)]
 pub(crate) mod ita_cup_fields {
-    pub(crate) const ENTRANT_CLUBS: usize = 0xee; // 4 byte(s): Pointer to the vector of entrant club pointers (48 Coppa Italia / 90 Serie C cup); each slot is zeroed when its club is placed in a group table or the knockout
+    pub(crate) const ENTRANT_CLUBS: u32 = 0xee; // 4 byte(s): Pointer to the vector of entrant club pointers (48 Coppa Italia / 90 Serie C cup); each slot is zeroed when its club is placed in a group table or the knockout
 
-    pub(crate) const ENTRANT_CLUB_COUNT: usize = 0xf2; // 4 byte(s): Number of slots in ENTRANT_CLUBS (0x30 Coppa Italia, 0x5a Serie C cup); push_entrant stops when the count reaches it
+    pub(crate) const ENTRANT_CLUB_COUNT: u32 = 0xf2; // 4 byte(s): Number of slots in ENTRANT_CLUBS (0x30 Coppa Italia, 0x5a Serie C cup); push_entrant stops when the count reaches it
 }
 
 /// FIFA ranking table entry, 0x2c bytes, one per nation (FIFA_RANKINGS +0 points to the table): +0 nation index, history, score, positions, yearly totals
 #[allow(dead_code)]
 pub(crate) mod fifa_ranking_entry {
-    pub(crate) const HISTORY: usize = 0x4; // 4 byte(s): Pointer to the results history (fifa_result_entry, 5 bytes each)
-    pub(crate) const HISTORY_CAPACITY: usize = 0x8; // 2 byte(s): Capacity of HISTORY in entries (grows by 5)
-    pub(crate) const HISTORY_COUNT: usize = 0xa; // 2 byte(s): Number of results in HISTORY
-    pub(crate) const SCORE: usize = 0xc; // 4 byte(s): Ranking score: weighted sum of the six yearly totals x 0.001; sort key of the ranking
-    pub(crate) const POSITION: usize = 0x10; // 2 byte(s): Ranking position, 1-based
-    pub(crate) const PREVIOUS_POSITION: usize = 0x12; // 2 byte(s): Ranking position before the last update
-    pub(crate) const YEAR_TOTALS: usize = 0x14; // 4 byte(s): Last year total (YEAR_TOTALS[1])
+    pub(crate) const HISTORY: u32 = 0x4; // 4 byte(s): Pointer to the results history (fifa_result_entry, 5 bytes each)
+    pub(crate) const HISTORY_CAPACITY: u32 = 0x8; // 2 byte(s): Capacity of HISTORY in entries (grows by 5)
+    pub(crate) const HISTORY_COUNT: u32 = 0xa; // 2 byte(s): Number of results in HISTORY
+    pub(crate) const SCORE: u32 = 0xc; // 4 byte(s): Ranking score: weighted sum of the six yearly totals x 0.001; sort key of the ranking
+    pub(crate) const POSITION: u32 = 0x10; // 2 byte(s): Ranking position, 1-based
+    pub(crate) const PREVIOUS_POSITION: u32 = 0x12; // 2 byte(s): Ranking position before the last update
+    pub(crate) const YEAR_TOTALS: u32 = 0x14; // 4 byte(s): Last year total (YEAR_TOTALS[1])
 
 }
 
 /// International result in a FIFA ranking history, 5 bytes: +0 points (i16), +2 month (u8), +3 year (u16)
 #[allow(dead_code)]
 pub(crate) mod fifa_result_entry {
-    pub(crate) const MONTH: usize = 0x2; // 1 byte(s): Month of the match (from match_month_year)
+    pub(crate) const MONTH: u32 = 0x2; // 1 byte(s): Month of the match (from match_month_year)
 
-    pub(crate) const YEAR: usize = 0x3; // 2 byte(s): Year of the match
+    pub(crate) const YEAR: u32 = 0x3; // 2 byte(s): Year of the match
 }
 
 /// FIFA_RANKINGS object: +0 pointer to the fifa_ranking_entry table, +4 rollover month, +5 date of the last update
 #[allow(dead_code)]
 pub(crate) mod fifa_rankings_fields {
-    pub(crate) const ROLLOVER_MONTH: usize = 0x4; // 1 byte(s): Month in which the yearly totals roll one slot (outside the start year)
-    pub(crate) const LAST_UPDATE_DATE: usize = 0x5; // 8 byte(s): Date of the last ranking update (the 18th)
+    pub(crate) const ROLLOVER_MONTH: u32 = 0x4; // 1 byte(s): Month in which the yearly totals roll one slot (outside the start year)
+    pub(crate) const LAST_UPDATE_DATE: u32 = 0x5; // 8 byte(s): Date of the last ranking update (the 18th)
 
 }
 
 /// 31-byte club-side match record filled by fill_match_record_from_fixture (0x7e4750): +0 date, +8 fixture id, +0xc/+0xe round codes, +0x10 venue side, +0x11 club id, +0x15 opponent id, +0x19/+0x1a goals for/against, +0x1b match stats slot; embedded in goals_in_match_record::MATCH and injury_entry +1
 #[allow(dead_code)]
 pub(crate) mod club_match_record {
-    pub(crate) const FIXTURE_ID: usize = 0x8; // 4 byte(s): id of the fixture (its +0)
+    pub(crate) const FIXTURE_ID: u32 = 0x8; // 4 byte(s): id of the fixture (its +0)
 
-    pub(crate) const ROUND_PREFIX: usize = 0xc; // 2 byte(s): round name prefix code of the fixture
-    pub(crate) const ROUND_NAME: usize = 0xe; // 2 byte(s): round name code of the fixture
-    pub(crate) const VENUE: usize = 0x10; // 1 byte(s): venue side of the club in the match (comp_util_get_fixture_venue_side)
-    pub(crate) const CLUB_ID: usize = 0x11; // 4 byte(s): id of the club the record is seen from [verified: fill_match_record_from_fixture (0x7e4750) writes read_u32(club); injury_entry::MATCH_CLUB_ID (+1+0x11) verified the same]
-    pub(crate) const OPPONENT_ID: usize = 0x15; // 4 byte(s): id of the opposing club [verified: fill_match_record_from_fixture (0x7e4750): away club id when the club is home, home club id otherwise; injury_entry::MATCH_OPPONENT_ID (+1+0x15) verified the sa]
-    pub(crate) const GOALS_FOR: usize = 0x19; // 1 byte(s): goals scored by the club (extra-time score if any) [verified: fill_match_record_from_fixture (0x7e4750) writes the club's own goals; match_record_result_code / is_bigger_win compare it signed with +0x1a; injury_entry::MATC]
-    pub(crate) const GOALS_AGAINST: usize = 0x1a; // 1 byte(s): goals conceded by the club (extra-time score if any) [verified: fill_match_record_from_fixture (0x7e4750) writes the opponent's goals; result code: for > against = win]
-    pub(crate) const MATCH_STATS_SLOT: usize = 0x1b; // 4 byte(s): slot of the match statistics record in match_stats_matches.tmp (-1 none)
+    pub(crate) const ROUND_PREFIX: u32 = 0xc; // 2 byte(s): round name prefix code of the fixture
+    pub(crate) const ROUND_NAME: u32 = 0xe; // 2 byte(s): round name code of the fixture
+    pub(crate) const VENUE: u32 = 0x10; // 1 byte(s): venue side of the club in the match (comp_util_get_fixture_venue_side)
+    pub(crate) const CLUB_ID: u32 = 0x11; // 4 byte(s): id of the club the record is seen from [verified: fill_match_record_from_fixture (0x7e4750) writes read_u32(club); injury_entry::MATCH_CLUB_ID (+1+0x11) verified the same]
+    pub(crate) const OPPONENT_ID: u32 = 0x15; // 4 byte(s): id of the opposing club [verified: fill_match_record_from_fixture (0x7e4750): away club id when the club is home, home club id otherwise; injury_entry::MATCH_OPPONENT_ID (+1+0x15) verified the sa]
+    pub(crate) const GOALS_FOR: u32 = 0x19; // 1 byte(s): goals scored by the club (extra-time score if any) [verified: fill_match_record_from_fixture (0x7e4750) writes the club's own goals; match_record_result_code / is_bigger_win compare it signed with +0x1a; injury_entry::MATC]
+    pub(crate) const GOALS_AGAINST: u32 = 0x1a; // 1 byte(s): goals conceded by the club (extra-time score if any) [verified: fill_match_record_from_fixture (0x7e4750) writes the opponent's goals; result code: for > against = win]
+    pub(crate) const MATCH_STATS_SLOT: u32 = 0x1b; // 4 byte(s): slot of the match statistics record in match_stats_matches.tmp (-1 none)
 }
 
 /// MSVC CRT FILE structure (fopen result): +0xc _flag
 #[allow(dead_code)]
 pub(crate) mod crt_file {
-    pub(crate) const FLAGS: usize = 0xc; // 4 byte(s): CRT stream flags (_flag) [verified: f = crt_fopen result; MSVC FILE _flag at +0xc, bit 0x10 (_IOEOF) tested as end of file]
+    pub(crate) const FLAGS: u32 = 0xc; // 4 byte(s): CRT stream flags (_flag) [verified: f = crt_fopen result; MSVC FILE _flag at +0xc, bit 0x10 (_IOEOF) tested as end of file]
 
 }
 
 /// 0x110-byte text/sound variant of a commentary event (event_type::VARIANTS array; one '>' line of events_<lang>.cfg): +0 weight, +2 line delay, +4 sound file name, +0x108 live text (G line), +0x10c report text (R line)
 #[allow(dead_code)]
 pub(crate) mod event_variant {
-    pub(crate) const LIVE_TEXT: usize = 0x108; // 4 byte(s): text shown live on the commentary panel (events cfg G line, present tense) [verified: read_match_events_config: the G line is stored at variant+0x108, the R line at +0x10c; events_eng.cfg G lines are present tense ('<p1> holds up the ball'), R li]
+    pub(crate) const LIVE_TEXT: u32 = 0x108; // 4 byte(s): text shown live on the commentary panel (events cfg G line, present tense) [verified: read_match_events_config: the G line is stored at variant+0x108, the R line at +0x10c; events_eng.cfg G lines are present tense ('<p1> holds up the ball'), R li]
 
-    pub(crate) const REPORT_TEXT: usize = 0x10c; // 4 byte(s): text for the match report (events cfg R line, past tense) [verified: read_match_events_config: the G line is stored at variant+0x108, the R line at +0x10c; events_eng.cfg G lines are present tense ('<p1> holds up the ball'), R li]
+    pub(crate) const REPORT_TEXT: u32 = 0x10c; // 4 byte(s): text for the match report (events cfg R line, past tense) [verified: read_match_events_config: the G line is stored at variant+0x108, the R line at +0x10c; events_eng.cfg G lines are present tense ('<p1> holds up the ball'), R li]
 }
 
 /// 14-byte commentary queue slot (commentary_queue::SLOTS): +0 event code (bit 0x8000 more parts), +2 variant index, +5.. players, +0xd current text part
 #[allow(dead_code)]
 pub(crate) mod commentary_slot {
-    pub(crate) const PLAYER_ROW: usize = 0x5; // 1 byte(s): row index of the event player in his side block (0xff none)
-    pub(crate) const PLAYER_SIDE: usize = 0x6; // 1 byte(s): side (0 home, 1 away) of the event player; picks the club and kit of the move
-    pub(crate) const OTHER_PLAYER_ROW: usize = 0x7; // 1 byte(s): row index of the second player of the event (0xff none)
-    pub(crate) const OTHER_PLAYER_SIDE: usize = 0x8; // 1 byte(s): side of the second player of the event
-    pub(crate) const CURRENT_PART: usize = 0xd; // 1 byte(s): current part of the event text being shown (-1 none yet)
+    pub(crate) const PLAYER_ROW: u32 = 0x5; // 1 byte(s): row index of the event player in his side block (0xff none)
+    pub(crate) const PLAYER_SIDE: u32 = 0x6; // 1 byte(s): side (0 home, 1 away) of the event player; picks the club and kit of the move
+    pub(crate) const OTHER_PLAYER_ROW: u32 = 0x7; // 1 byte(s): row index of the second player of the event (0xff none)
+    pub(crate) const OTHER_PLAYER_SIDE: u32 = 0x8; // 1 byte(s): side of the second player of the event
+    pub(crate) const CURRENT_PART: u32 = 0xd; // 1 byte(s): current part of the event text being shown (-1 none yet)
 
 }
 
 /// Italian League subclass (ItaSerA/ItaSerB: League plus own fields from +0xee): the tie-break play-off state
 #[allow(dead_code)]
 pub(crate) mod italian_league {
-    pub(crate) const TIEBREAK_TIE_COUNT: usize = 0xee; // 1 byte(s): number of tie-break matches to play (pairs of clubs level on points across a band boundary); the play-off round gets 2n teams and n ties
+    pub(crate) const TIEBREAK_TIE_COUNT: u32 = 0xee; // 1 byte(s): number of tie-break matches to play (pairs of clubs level on points across a band boundary); the play-off round gets 2n teams and n ties
 
 }
 
 /// Config object (g_config 0xae3138, size 0x31b): game options, language, currency, display settings and save name
 #[allow(dead_code)]
 pub(crate) mod config {
-    pub(crate) const SAVE_NAME: usize = 0x113; // ? byte(s): current save game name (text) [verified: community data map: menubar_handle_command copies Config +0x113 as the save game name; here set to 'auto setup game']
+    pub(crate) const SAVE_NAME: u32 = 0x113; // ? byte(s): current save game name (text) [verified: community data map: menubar_handle_command copies Config +0x113 as the save game name; here set to 'auto setup game']
 
 }
 
 /// save summary block of general.dat (0xf74 bytes; 0xf70 before 0x3e027), built by build_save_game_summary 0x591f80
 #[allow(dead_code)]
 pub(crate) mod save_summary {
-    pub(crate) const BACKGROUND_LEAGUES: usize = 0x3e8; // 1000 byte(s): text list of the nations whose leagues run in the background (league_selected bit 1) [verified: build_save_game_summary fills +1000 from league_selected bit 1; the info screen shows it under 'Background Leagues' (0x9c7d18); +0 is the foreground list ('Fore]
-    pub(crate) const VERSION: usize = 0x7d0; // 20 byte(s): version text of the game that saved (utils_get_version_string) [verified: build_save_game_summary copies utils_get_version_string to +0x7d0; shown under 'Version' (0x9c7f60)]
-    pub(crate) const MANAGERS: usize = 0x7e4; // 1920 byte(s): 16 human manager rows of 0x78 bytes: name [0x3c] then 'club / nation' text [0x3c] [verified: build_save_game_summary writes the name at +0x7e4 + 0x78 i and the club at +0x820 + 0x78 i; shown under 'Managers' (0x9c7d0c); ends at GAME_DATE 0xf64]
-    pub(crate) const MANAGER_CLUB: usize = 0x820; // 60 byte(s): club / nation text of the manager row [verified: build_save_game_summary writes club and nation short names at +0x820 + 0x78 i; format '<%s - Manager Name> (<%s Club Name>)' (0x9c7ce4)]
-    pub(crate) const GAME_DATE: usize = 0xf64; // 8 byte(s): game date when saved [verified: build_save_game_summary (0x591f80, file_screens.rs) writes G_CURRENT_DATE at +0xf64; +0x7d0 version text, +0xf6c play time, +0xf70 time()]
+    pub(crate) const BACKGROUND_LEAGUES: u32 = 0x3e8; // 1000 byte(s): text list of the nations whose leagues run in the background (league_selected bit 1) [verified: build_save_game_summary fills +1000 from league_selected bit 1; the info screen shows it under 'Background Leagues' (0x9c7d18); +0 is the foreground list ('Fore]
+    pub(crate) const VERSION: u32 = 0x7d0; // 20 byte(s): version text of the game that saved (utils_get_version_string) [verified: build_save_game_summary copies utils_get_version_string to +0x7d0; shown under 'Version' (0x9c7f60)]
+    pub(crate) const MANAGERS: u32 = 0x7e4; // 1920 byte(s): 16 human manager rows of 0x78 bytes: name [0x3c] then 'club / nation' text [0x3c] [verified: build_save_game_summary writes the name at +0x7e4 + 0x78 i and the club at +0x820 + 0x78 i; shown under 'Managers' (0x9c7d0c); ends at GAME_DATE 0xf64]
+    pub(crate) const MANAGER_CLUB: u32 = 0x820; // 60 byte(s): club / nation text of the manager row [verified: build_save_game_summary writes club and nation short names at +0x820 + 0x78 i; format '<%s - Manager Name> (<%s Club Name>)' (0x9c7ce4)]
+    pub(crate) const GAME_DATE: u32 = 0xf64; // 8 byte(s): game date when saved [verified: build_save_game_summary (0x591f80, file_screens.rs) writes G_CURRENT_DATE at +0xf64; +0x7d0 version text, +0xf6c play time, +0xf70 time()]
 
-    pub(crate) const PLAY_TIME_TOTAL: usize = 0xf6c; // 4 byte(s): total play time of the career when saved (G_GAME_PLAY_TIME_TOTAL after adding the current session) [verified: build_save_game_summary writes the updated G_GAME_PLAY_TIME_TOTAL at +0xf6c (time() at +0xf70); save_summary::GAME_DATE comment names +0xf6c play time]
-    pub(crate) const SAVED_TIME: usize = 0xf70; // 4 byte(s): time() when the career was saved (Last Saved); 0 for the short (0xf70-byte) summaries of older versions [verified: build_save_game_summary 0x591f80 writes time(NULL) at +0xf70; the info screen labels it 'Last Saved' (0x9c7fe4) through localtime; short versions read 0xf70 byt]
+    pub(crate) const PLAY_TIME_TOTAL: u32 = 0xf6c; // 4 byte(s): total play time of the career when saved (G_GAME_PLAY_TIME_TOTAL after adding the current session) [verified: build_save_game_summary writes the updated G_GAME_PLAY_TIME_TOTAL at +0xf6c (time() at +0xf70); save_summary::GAME_DATE comment names +0xf6c play time]
+    pub(crate) const SAVED_TIME: u32 = 0xf70; // 4 byte(s): time() when the career was saved (Last Saved); 0 for the short (0xf70-byte) summaries of older versions [verified: build_save_game_summary 0x591f80 writes time(NULL) at +0xf70; the info screen labels it 'Last Saved' (0x9c7fe4) through localtime; short versions read 0xf70 byt]
 }
 
 /// one 0x22-byte entry of the HostCountry table (HostCountry.tmp): competition, edition year, three bids of host/co-host nations, chosen bid, decision day, interval
 #[allow(dead_code)]
 pub(crate) mod host_entry {
-    pub(crate) const COMP: usize = 0x0; // 4 byte(s): competition id (value of the competition key)
-    pub(crate) const YEAR: usize = 0x4; // 2 byte(s): edition year (0 = no edition)
-    pub(crate) const HOST: usize = 0x6; // 4 byte(s): host nation of bid k (+8*k; bid 0 = the default host); -1 none
-    pub(crate) const CO_HOST: usize = 0xa; // 4 byte(s): co-host nation of the second bid
+    pub(crate) const COMP: u32 = 0x0; // 4 byte(s): competition id (value of the competition key)
+    pub(crate) const YEAR: u32 = 0x4; // 2 byte(s): edition year (0 = no edition)
+    pub(crate) const HOST: u32 = 0x6; // 4 byte(s): host nation of bid k (+8*k; bid 0 = the default host); -1 none
+    pub(crate) const CO_HOST: u32 = 0xa; // 4 byte(s): co-host nation of the second bid
 
-    pub(crate) const CHOSEN_BID: usize = 0x1e; // 1 byte(s): chosen bid 0..2; -1 voting open, -2 voting closed, -3 fixed default host
-    pub(crate) const DECISION_DAY: usize = 0x1f; // 2 byte(s): day of year of the host decision (+ random -35..+34)
-    pub(crate) const EDITION_INTERVAL: usize = 0x21; // 1 byte(s): years between editions; added to the year on 1 January
+    pub(crate) const CHOSEN_BID: u32 = 0x1e; // 1 byte(s): chosen bid 0..2; -1 voting open, -2 voting closed, -3 fixed default host
+    pub(crate) const DECISION_DAY: u32 = 0x1f; // 2 byte(s): day of year of the host decision (+ random -35..+34)
+    pub(crate) const EDITION_INTERVAL: u32 = 0x21; // 1 byte(s): years between editions; added to the year on 1 January
 }
 
 /// AsiaClubChamp / AsiaCupWinner objects (Cup subclass; the Cup body ends at +0xb2): the qualified club list
 #[allow(dead_code)]
 pub(crate) mod asia_club_champ_fields {
-    pub(crate) const QUALIFIED_CLUBS: usize = 0xb2; // 4 byte(s): pointer to the array of qualified club pointers (32 slots: first zone 0..15, second zone 16..31) [verified: community map: AsiaClubChamp::build_team_table builds the team table from the first 16 qualified clubs, select_qualified_clubs fills 32 slots, the destructor fr]
+    pub(crate) const QUALIFIED_CLUBS: u32 = 0xb2; // 4 byte(s): pointer to the array of qualified club pointers (32 slots: first zone 0..15, second zone 16..31) [verified: community map: AsiaClubChamp::build_team_table builds the team table from the first 16 qualified clubs, select_qualified_clubs fills 32 slots, the destructor fr]
 
-    pub(crate) const QUALIFIED_CLUB_COUNT: usize = 0xb6; // 4 byte(s): number of places in QUALIFIED_CLUBS (32)
+    pub(crate) const QUALIFIED_CLUB_COUNT: u32 = 0xb6; // 4 byte(s): number of places in QUALIFIED_CLUBS (32)
 }
 
 /// 6-byte entry of the cup team table (cup::TEAM_TABLE +0xa7): +0 club pointer, +4 seed level, +5 status
 #[allow(dead_code)]
 pub(crate) mod cup_team_entry {
-    pub(crate) const CLUB: usize = 0x0; // 4 byte(s): club of the second entrant
-    pub(crate) const SEED_LEVEL: usize = 0x4; // 1 byte(s): seed level of the second entrant
+    pub(crate) const CLUB: u32 = 0x0; // 4 byte(s): club of the second entrant
+    pub(crate) const SEED_LEVEL: u32 = 0x4; // 1 byte(s): seed level of the second entrant
 
-    pub(crate) const STATUS: usize = 0x5; // 1 byte(s): status of the second entrant
+    pub(crate) const STATUS: u32 = 0x5; // 1 byte(s): status of the second entrant
 }
 
 /// 0x70-byte pending ban node of a ruling body (list at RulingBody +7, saved in discipline.dat): +0 a whole BanRecord, +0x14 effective date, +0x1c person id
 #[allow(dead_code)]
 pub(crate) mod pending_ban {
-    pub(crate) const EFFECTIVE_DATE: usize = 0x14; // 8 byte(s): date the pending ban takes effect [verified: docs/MAPA_DISCIPLINA pending node +0x14 TCMDate; same as v_ruling_body__rb_france]
-    pub(crate) const PERSON_ID: usize = 0x1c; // 4 byte(s): staff id of the banned person [verified: written from the row's staff id (+0); docs/MAPA_DISCIPLINA: remove_pending_bans 0x7e91d0 drops nodes with [node+0x1c] == staff id]
+    pub(crate) const EFFECTIVE_DATE: u32 = 0x14; // 8 byte(s): date the pending ban takes effect [verified: docs/MAPA_DISCIPLINA pending node +0x14 TCMDate; same as v_ruling_body__rb_france]
+    pub(crate) const PERSON_ID: u32 = 0x1c; // 4 byte(s): staff id of the banned person [verified: written from the row's staff id (+0); docs/MAPA_DISCIPLINA: remove_pending_bans 0x7e91d0 drops nodes with [node+0x1c] == staff id]
 
-    pub(crate) const FIXTURE: usize = 0x20; // 79 byte(s): copy of the fixture's first 0x4f bytes, the match for the ban news
-    pub(crate) const UNUSED_6F: usize = 0x6f; // 1 byte(s): never read by the exe (second reading)
+    pub(crate) const FIXTURE: u32 = 0x20; // 79 byte(s): copy of the fixture's first 0x4f bytes, the match for the ban news
+    pub(crate) const UNUSED_6F: u32 = 0x6f; // 1 byte(s): never read by the exe (second reading)
 }
 
 /// MONTH_RATINGS object (month ratings table): +0 pointer to 12-byte month_rating_entry records, +4 count, +8 capacity, +0xc month (u8), +0xd year (i16)
 #[allow(dead_code)]
 pub(crate) mod month_ratings_fields {
-    pub(crate) const MONTH: usize = 0xc; // 1 byte(s): month the ratings cover (-1 before the first reset) [verified: community MONTH_RATINGS::reset(month, year) / constructor month -1; read as the month passed to set_winner]
-    pub(crate) const YEAR: usize = 0xd; // 2 byte(s): year of the month the ratings cover [verified: community MONTH_RATINGS::reset(month, year) stores the new month and year; constructor sets month -1 and year 0; read as the year passed to set_winner]
+    pub(crate) const MONTH: u32 = 0xc; // 1 byte(s): month the ratings cover (-1 before the first reset) [verified: community MONTH_RATINGS::reset(month, year) / constructor month -1; read as the month passed to set_winner]
+    pub(crate) const YEAR: u32 = 0xd; // 2 byte(s): year of the month the ratings cover [verified: community MONTH_RATINGS::reset(month, year) stores the new month and year; constructor sets month -1 and year 0; read as the year passed to set_winner]
 
 }
 
 /// MONTH_AWARD (month award, on the AWARD base fields of award_fields): from +0x1d twelve 11-byte month slots (+0 winner staff id, +4 winner club id, +8 month, +9 year)
 #[allow(dead_code)]
 pub(crate) mod month_award_fields {
-    pub(crate) const SLOT_WINNER_ID: usize = 0x1d; // 4 byte(s): staff id of the winner of month slot k (-1 none) [verified: MONTH_AWARD::set_winner 0x7671c0 (community: thiscall(this, staff_id, club_id, char month, short year)): 12 slots of 11 bytes, matches month at +0x25 and year a]
-    pub(crate) const SLOT_CLUB_ID: usize = 0x21; // 4 byte(s): club id of the winner of month slot k (-1 none) [verified: MONTH_AWARD::set_winner 0x7671c0 (community: thiscall(this, staff_id, club_id, char month, short year)): 12 slots of 11 bytes, matches month at +0x25 and year a]
-    pub(crate) const SLOT_MONTH: usize = 0x25; // 1 byte(s): month of month slot k (slot stride 11, 12 slots) [verified: MONTH_AWARD::set_winner 0x7671c0 (community: thiscall(this, staff_id, club_id, char month, short year)): 12 slots of 11 bytes, matches month at +0x25 and year a]
+    pub(crate) const SLOT_WINNER_ID: u32 = 0x1d; // 4 byte(s): staff id of the winner of month slot k (-1 none) [verified: MONTH_AWARD::set_winner 0x7671c0 (community: thiscall(this, staff_id, club_id, char month, short year)): 12 slots of 11 bytes, matches month at +0x25 and year a]
+    pub(crate) const SLOT_CLUB_ID: u32 = 0x21; // 4 byte(s): club id of the winner of month slot k (-1 none) [verified: MONTH_AWARD::set_winner 0x7671c0 (community: thiscall(this, staff_id, club_id, char month, short year)): 12 slots of 11 bytes, matches month at +0x25 and year a]
+    pub(crate) const SLOT_MONTH: u32 = 0x25; // 1 byte(s): month of month slot k (slot stride 11, 12 slots) [verified: MONTH_AWARD::set_winner 0x7671c0 (community: thiscall(this, staff_id, club_id, char month, short year)): 12 slots of 11 bytes, matches month at +0x25 and year a]
 
-    pub(crate) const SLOT_YEAR: usize = 0x26; // 2 byte(s): year of month slot k (slot stride 11) [verified: MONTH_AWARD::set_winner 0x7671c0 (community: thiscall(this, staff_id, club_id, char month, short year)): 12 slots of 11 bytes, matches month at +0x25 and year a]
+    pub(crate) const SLOT_YEAR: u32 = 0x26; // 2 byte(s): year of month slot k (slot stride 11) [verified: MONTH_AWARD::set_winner 0x7671c0 (community: thiscall(this, staff_id, club_id, char month, short year)): 12 slots of 11 bytes, matches month at +0x25 and year a]
 }
 
 /// AWARD base object (shared by month, year and team awards): +5 staff competition pointer, +9 club competition pointer, +0xd/+0x11 constructor args, +0x15 national reputation, +0x17 world reputation, +0x19 player award flag
 #[allow(dead_code)]
 pub(crate) mod award_fields {
-    pub(crate) const NATIONAL_REPUTATION: usize = 0x15; // 2 byte(s): national reputation of the award (winner's home/current reputation bonus and floor) [verified: AWARD::AWARD 0x412e40 stores rep_bonus_a at +0x15, rep_bonus_b at +0x17 and arg8 at +0x19 (community signature: staff_comp_index, short rep_bonus_a, short rep_b]
-    pub(crate) const WORLD_REPUTATION: usize = 0x17; // 2 byte(s): world reputation of the award (winner's world reputation bonus and floor) [verified: AWARD::AWARD 0x412e40 stores rep_bonus_a at +0x15, rep_bonus_b at +0x17 and arg8 at +0x19 (community signature: staff_comp_index, short rep_bonus_a, short rep_b]
-    pub(crate) const FOR_PLAYERS: usize = 0x19; // 4 byte(s): nonzero for a player award, 0 for a non-player (manager) award [verified: AWARD::AWARD 0x412e40 stores rep_bonus_a at +0x15, rep_bonus_b at +0x17 and arg8 at +0x19 (community signature: staff_comp_index, short rep_bonus_a, short rep_b]
+    pub(crate) const NATIONAL_REPUTATION: u32 = 0x15; // 2 byte(s): national reputation of the award (winner's home/current reputation bonus and floor) [verified: AWARD::AWARD 0x412e40 stores rep_bonus_a at +0x15, rep_bonus_b at +0x17 and arg8 at +0x19 (community signature: staff_comp_index, short rep_bonus_a, short rep_b]
+    pub(crate) const WORLD_REPUTATION: u32 = 0x17; // 2 byte(s): world reputation of the award (winner's world reputation bonus and floor) [verified: AWARD::AWARD 0x412e40 stores rep_bonus_a at +0x15, rep_bonus_b at +0x17 and arg8 at +0x19 (community signature: staff_comp_index, short rep_bonus_a, short rep_b]
+    pub(crate) const FOR_PLAYERS: u32 = 0x19; // 4 byte(s): nonzero for a player award, 0 for a non-player (manager) award [verified: AWARD::AWARD 0x412e40 stores rep_bonus_a at +0x15, rep_bonus_b at +0x17 and arg8 at +0x19 (community signature: staff_comp_index, short rep_bonus_a, short rep_b]
 
-    pub(crate) const SHORTLIST: usize = 0x1f; // 4 byte(s): the year award's shortlist (nominees list; 0 none, its u16 count at +4)
+    pub(crate) const SHORTLIST: u32 = 0x1f; // 4 byte(s): the year award's shortlist (nominees list; 0 none, its u16 count at +4)
 }
 
 /// Month rating entry (12 bytes, array at MONTH_RATINGS +0): +0 staff id, +4 league comp id of the person's club (-1 none), +8 u16 sum of match ratings, +0xa matches, +0xb age
 #[allow(dead_code)]
 pub(crate) mod month_rating_entry {
-    pub(crate) const MATCHES: usize = 0xa; // 1 byte(s): matches counted for the person this month [verified: community MONTH_RATINGS::add_player_rating: adds the match rating and counts one more match; incremented here, zeroed on append; find_best_player needs at least]
+    pub(crate) const MATCHES: u32 = 0xa; // 1 byte(s): matches counted for the person this month [verified: community MONTH_RATINGS::add_player_rating: adds the match rating and counts one more match; incremented here, zeroed on append; find_best_player needs at least]
 
-    pub(crate) const AGE: usize = 0xb; // 1 byte(s): age of the person when the entry was created
+    pub(crate) const AGE: u32 = 0xb; // 1 byte(s): age of the person when the entry was created
 }
 
 /// Pundit record (0xd4 bytes, PunditList national [this] and local [this+4] lists): +0 id (i16), +2 name (100 chars), +0xca media type, +0xcb city id, +0xcf nation id, +0xd3 gender
 #[allow(dead_code)]
 pub(crate) mod pundit {
-    pub(crate) const MEDIA_TYPE: usize = 0xca; // 1 byte(s): media type of the pundit (1 national daily, 2 local paper, 3 radio, 4 local radio, 5 magazine, 7 Sunday paper...) [verified: PunditList::read_pundit_line 0x7da6e0 builds the 0xd4-byte record: media type from parse_media_type_name at +0xca, city index (or the club's stadium city id) at]
-    pub(crate) const CITY_ID: usize = 0xcb; // 4 byte(s): id of the pundit's city (local media) [verified: PunditList::read_pundit_line 0x7da6e0 builds the 0xd4-byte record: media type from parse_media_type_name at +0xca, city index (or the club's stadium city id) at]
+    pub(crate) const MEDIA_TYPE: u32 = 0xca; // 1 byte(s): media type of the pundit (1 national daily, 2 local paper, 3 radio, 4 local radio, 5 magazine, 7 Sunday paper...) [verified: PunditList::read_pundit_line 0x7da6e0 builds the 0xd4-byte record: media type from parse_media_type_name at +0xca, city index (or the club's stadium city id) at]
+    pub(crate) const CITY_ID: u32 = 0xcb; // 4 byte(s): id of the pundit's city (local media) [verified: PunditList::read_pundit_line 0x7da6e0 builds the 0xd4-byte record: media type from parse_media_type_name at +0xca, city index (or the club's stadium city id) at]
 
-    pub(crate) const NATION_ID: usize = 0xcf; // 4 byte(s): id of the pundit's nation [verified: PunditList::read_pundit_line 0x7da6e0 builds the 0xd4-byte record: media type from parse_media_type_name at +0xca, city index (or the club's stadium city id) at]
-    pub(crate) const GENDER: usize = 0xd3; // 1 byte(s): gender byte of the pundit's name (for the news text grammar) [verified: community PunditList::get_pundit_name(..., char* out_name, char* out_gender) returns this byte through out_gender; PunditList::read_pundit_line 0x7da6e0 builds ]
+    pub(crate) const NATION_ID: u32 = 0xcf; // 4 byte(s): id of the pundit's nation [verified: PunditList::read_pundit_line 0x7da6e0 builds the 0xd4-byte record: media type from parse_media_type_name at +0xca, city index (or the club's stadium city id) at]
+    pub(crate) const GENDER: u32 = 0xd3; // 1 byte(s): gender byte of the pundit's name (for the news text grammar) [verified: community PunditList::get_pundit_name(..., char* out_name, char* out_gender) returns this byte through out_gender; PunditList::read_pundit_line 0x7da6e0 builds ]
 }
 
 /// Club_History object (club history store): +8 pointer to the 16-byte per-club history records, +0xc number of records (club count)
 #[allow(dead_code)]
 pub(crate) mod club_history_fields {
-    pub(crate) const RECORD_COUNT: usize = 0xc; // 4 byte(s): number of per-club history records (the club count) [verified: community Club_History::save/load 0x443f50/0x443cd0: writes the club count and the per-club history records; save writes the dword +0xc then +0xc records of 0x1]
+    pub(crate) const RECORD_COUNT: u32 = 0xc; // 4 byte(s): number of per-club history records (the club count) [verified: community Club_History::save/load 0x443f50/0x443cd0: writes the club count and the per-club history records; save writes the dword +0xc then +0xc records of 0x1]
 
 }
 
 /// Screen history node (the current screen block of a ScreenManager slot, screen_manager::PARAM_BLOCK; params at +0x14 + 8n): +0x1f8 next node
 #[allow(dead_code)]
 pub(crate) mod screen_node {
-    pub(crate) const PARAMS: usize = 0x14; // 4 byte(s): screen parameter 0 (param n at +0x14 + 8n)
-    pub(crate) const NEXT_NODE: usize = 0x1f8; // 4 byte(s): next screen history node (0 = nothing to go forward to) [verified: community ScreenManager::is_forward_unavailable 0x7febb0 (high): true when the current screen history node has no next node; tests this dword for 0]
+    pub(crate) const PARAMS: u32 = 0x14; // 4 byte(s): screen parameter 0 (param n at +0x14 + 8n)
+    pub(crate) const NEXT_NODE: u32 = 0x1f8; // 4 byte(s): next screen history node (0 = nothing to go forward to) [verified: community ScreenManager::is_forward_unavailable 0x7febb0 (high): true when the current screen history node has no next node; tests this dword for 0]
 
 }
 
 /// TContinent record (continent.dat, 198 bytes): +0 id, +4 name, +0x1f three-letter name, +0x23 adjective, +0x3d federation name
 #[allow(dead_code)]
 pub(crate) mod continent {
-    pub(crate) const NAME: usize = 0x4; // 26 byte(s): continent name [verified: docs/FORMATOS TContinent +0x4 ContinentName (26); 0x1a bytes copied]
-    pub(crate) const GENDER_NAME: usize = 0x1e; // 1 byte(s): grammatical gender of the continent name [verified: docs/FORMATOS TContinent +0x1e ContinentGenderName; clamped by lng_clamp_gender]
-    pub(crate) const THREE_LETTER_NAME: usize = 0x1f; // 4 byte(s): three-letter name of the continent [verified: FORMATOS TContinent +0x1f ContinentNameThreeLetter (byte[4]); shown next to the nation]
-    pub(crate) const ADJECTIVE: usize = 0x23; // 26 byte(s): continent adjective text (ContinentNameContinentality) [verified: docs/FORMATOS TContinent +0x23 ContinentNameContinentality (26 bytes); get_continent_adjective copies it as the record's own adjective]
+    pub(crate) const NAME: u32 = 0x4; // 26 byte(s): continent name [verified: docs/FORMATOS TContinent +0x4 ContinentName (26); 0x1a bytes copied]
+    pub(crate) const GENDER_NAME: u32 = 0x1e; // 1 byte(s): grammatical gender of the continent name [verified: docs/FORMATOS TContinent +0x1e ContinentGenderName; clamped by lng_clamp_gender]
+    pub(crate) const THREE_LETTER_NAME: u32 = 0x1f; // 4 byte(s): three-letter name of the continent [verified: FORMATOS TContinent +0x1f ContinentNameThreeLetter (byte[4]); shown next to the nation]
+    pub(crate) const ADJECTIVE: u32 = 0x23; // 26 byte(s): continent adjective text (ContinentNameContinentality) [verified: docs/FORMATOS TContinent +0x23 ContinentNameContinentality (26 bytes); get_continent_adjective copies it as the record's own adjective]
 
-    pub(crate) const FEDERATION_NAME: usize = 0x3d; // 101 byte(s): continental federation name [verified: docs/FORMATOS TContinent +0x3d ContinentFederationName (101); 0x65 bytes copied]
-    pub(crate) const FEDERATION_GENDER_NAME: usize = 0xa2; // 1 byte(s): grammatical gender of the federation name [verified: docs/FORMATOS TContinent +0xa2 ContinentGenderFederationName]
-    pub(crate) const FEDERATION_SHORT_NAME: usize = 0xa3; // 26 byte(s): federation short name [verified: docs/FORMATOS TContinent +0xa3 ContinentFederationNameShort (26); 0x1a bytes copied]
-    pub(crate) const FEDERATION_SHORT_GENDER_NAME: usize = 0xbd; // 1 byte(s): grammatical gender of the federation short name [verified: docs/FORMATOS TContinent +0xbd ContinentGenderFederationNameShort]
-    pub(crate) const REGIONAL_STRENGTH: usize = 0xbe; // 8 byte(s): regional strength weight of the continent (double), applied to matches between nations of the same continent [verified: docs/FORMATOS TContinent +0xbe ContinentRegionalStrength (8 bytes, double); read_f64 here as the continent weight]
+    pub(crate) const FEDERATION_NAME: u32 = 0x3d; // 101 byte(s): continental federation name [verified: docs/FORMATOS TContinent +0x3d ContinentFederationName (101); 0x65 bytes copied]
+    pub(crate) const FEDERATION_GENDER_NAME: u32 = 0xa2; // 1 byte(s): grammatical gender of the federation name [verified: docs/FORMATOS TContinent +0xa2 ContinentGenderFederationName]
+    pub(crate) const FEDERATION_SHORT_NAME: u32 = 0xa3; // 26 byte(s): federation short name [verified: docs/FORMATOS TContinent +0xa3 ContinentFederationNameShort (26); 0x1a bytes copied]
+    pub(crate) const FEDERATION_SHORT_GENDER_NAME: u32 = 0xbd; // 1 byte(s): grammatical gender of the federation short name [verified: docs/FORMATOS TContinent +0xbd ContinentGenderFederationNameShort]
+    pub(crate) const REGIONAL_STRENGTH: u32 = 0xbe; // 8 byte(s): regional strength weight of the continent (double), applied to matches between nations of the same continent [verified: docs/FORMATOS TContinent +0xbe ContinentRegionalStrength (8 bytes, double); read_f64 here as the continent weight]
 }
 
 /// SpaFirst (Spanish Primera Division league): League base plus the pointer to the background lower division
 #[allow(dead_code)]
 pub(crate) mod spa_first_fields {
-    pub(crate) const LOWER_DIVISION: usize = 0xee; // 4 byte(s): pointer to the background Spanish lower division league (SpaLower), 0 when the lower division is playable
+    pub(crate) const LOWER_DIVISION: u32 = 0xee; // 4 byte(s): pointer to the background Spanish lower division league (SpaLower), 0 when the lower division is playable
 
 }
 
 /// WcSouthAmericanLeague (South American World Cup qualifying league): League base plus the exempt nation counts
 #[allow(dead_code)]
 pub(crate) mod wc_south_american_league_fields {
-    pub(crate) const EXEMPT_COUNT: usize = 0xee; // 1 byte(s): number of South American nations exempt (finals hosts and holder) [verified: community map: count_exempt_nations 0x920d10 counts the South American hosts/holder into +0xee; load_extra_data 0x921590 reads this one-byte exempt count; build]
-    pub(crate) const OCEANIA_EXEMPT_COUNT: usize = 0xef; // 1 byte(s): number of exempt nations (finals hosts and holder) that belong to Oceania [verified: community map: count_exempt_nations 0x920d10 counts hosts/holder of Oceania into +0xef (zeroed there); set_up_rules copies the Oceania section's exempt count he]
+    pub(crate) const EXEMPT_COUNT: u32 = 0xee; // 1 byte(s): number of South American nations exempt (finals hosts and holder) [verified: community map: count_exempt_nations 0x920d10 counts the South American hosts/holder into +0xee; load_extra_data 0x921590 reads this one-byte exempt count; build]
+    pub(crate) const OCEANIA_EXEMPT_COUNT: u32 = 0xef; // 1 byte(s): number of exempt nations (finals hosts and holder) that belong to Oceania [verified: community map: count_exempt_nations 0x920d10 counts hosts/holder of Oceania into +0xef (zeroed there); set_up_rules copies the Oceania section's exempt count he]
 
 }
 
 /// WcOceaniaLeague (Oceania World Cup qualifying section): League base plus the exempt count and the entrant pool
 #[allow(dead_code)]
 pub(crate) mod wc_oceania_league_fields {
-    pub(crate) const EXEMPT_COUNT: usize = 0xee; // 1 byte(s): number of Oceania nations exempt from qualifying (finals hosts and holder) [verified: o = comp object of the Oceania qualifying section; build_entrant_pool 0x91fa80 zeroes +0xee before leaving out hosts and holder; community map: load_extra_data ]
+    pub(crate) const EXEMPT_COUNT: u32 = 0xee; // 1 byte(s): number of Oceania nations exempt from qualifying (finals hosts and holder) [verified: o = comp object of the Oceania qualifying section; build_entrant_pool 0x91fa80 zeroes +0xee before leaving out hosts and holder; community map: load_extra_data ]
 
-    pub(crate) const ENTRANT_COUNT: usize = 0xf3; // 4 byte(s): number of national teams in ENTRANT_LIST (10 minus the exempt count)
+    pub(crate) const ENTRANT_COUNT: u32 = 0xf3; // 4 byte(s): number of national teams in ENTRANT_LIST (10 minus the exempt count)
 }
 
 /// weather region of weather.cfg (0x6e bytes): +0 id, +4 name, four 0x13-byte periods from +0x1e
 #[allow(dead_code)]
 pub(crate) mod weather_region {
-    pub(crate) const PERIOD_START_DAY: usize = 0x1e; // 2 byte(s): start day of period 0 of the region (four 0x13-byte periods from +0x1e)
-    pub(crate) const WIND_THRESHOLDS: usize = 0x20; // 1 byte(s): the five wind thresholds (W) of period 0 (period p at + 0x13 x p)
+    pub(crate) const PERIOD_START_DAY: u32 = 0x1e; // 2 byte(s): start day of period 0 of the region (four 0x13-byte periods from +0x1e)
+    pub(crate) const WIND_THRESHOLDS: u32 = 0x20; // 1 byte(s): the five wind thresholds (W) of period 0 (period p at + 0x13 x p)
 
-    pub(crate) const RAIN_THRESHOLDS: usize = 0x25; // 1 byte(s): the five rain thresholds (P) of period 0 (period p at + 0x13 x p)
-    pub(crate) const TEMPERATURE_THRESHOLDS: usize = 0x2a; // 1 byte(s): the seven temperature-band thresholds (H) of period 0 (period p at + 0x13 x p)
+    pub(crate) const RAIN_THRESHOLDS: u32 = 0x25; // 1 byte(s): the five rain thresholds (P) of period 0 (period p at + 0x13 x p)
+    pub(crate) const TEMPERATURE_THRESHOLDS: u32 = 0x2a; // 1 byte(s): the seven temperature-band thresholds (H) of period 0 (period p at + 0x13 x p)
 }
 
 /// T2K automatic hinter context (ag_DataType, packed, 0x450 bytes, made by glyph_hint_create 0x9365d0; the GlyphHinter struct in motor.rs): magic words at +0 and +0x44c, copied outline pointers, per-point work arrays, hint values, height bands, font zones and stem widths, scale search state
 #[allow(dead_code)]
 pub(crate) mod glyph_hinter {
-    pub(crate) const CONTOUR_ENDS: usize = 0xa; // 4 byte(s): contour end points (i16 array)
-    pub(crate) const ON_CURVE: usize = 0xe; // 4 byte(s): on-curve flags (u8 array)
-    pub(crate) const ORIGINAL_X: usize = 0x12; // 4 byte(s): original x coordinates in font units (i16 array)
-    pub(crate) const ORIGINAL_Y: usize = 0x16; // 4 byte(s): original y coordinates in font units (i16 array)
-    pub(crate) const IS_FIGURE: usize = 0x1a; // 2 byte(s): set for a figure glyph (figure zones apply) [inference]
-    pub(crate) const NEXT_POINT: usize = 0x1c; // 4 byte(s): next point on the contour (i16 array)
-    pub(crate) const PREV_POINT: usize = 0x20; // 4 byte(s): previous point on the contour (i16 array)
-    pub(crate) const EDGE_LIST: usize = 0x24; // 4 byte(s): edge point list
-    pub(crate) const POINT_FLAGS: usize = 0x28; // 4 byte(s): per-point hint flags (u16 array)
-    pub(crate) const MID_X: usize = 0x2c; // 4 byte(s): per-point midpoints x (i16 array)
-    pub(crate) const MID_Y: usize = 0x30; // 4 byte(s): per-point midpoints y (i16 array)
-    pub(crate) const FORWARD_PARTNER: usize = 0x34; // 4 byte(s): pointer to the stem partner found along the forward direction (i16 array, -1 none)
-    pub(crate) const BACKWARD_PARTNER: usize = 0x38; // 4 byte(s): pointer to the stem partner found along the backward direction (i16 array, -1 none)
-    pub(crate) const POINT_GROUPS: usize = 0x3c; // 4 byte(s): pointer to a per-point i16 work array; the fitting stores each point's edge group in it [inference]
-    pub(crate) const FORWARD_DIR_X: usize = 0x40; // 4 byte(s): unit direction toward the next point, x (i32 array, 2.14)
-    pub(crate) const FORWARD_DIR_Y: usize = 0x44; // 4 byte(s): unit direction toward the next point, y (i32 array, 2.14)
-    pub(crate) const BACKWARD_DIR_X: usize = 0x48; // 4 byte(s): unit direction from the previous point, x (i32 array, 2.14)
-    pub(crate) const BACKWARD_DIR_Y: usize = 0x4c; // 4 byte(s): unit direction from the previous point, y (i32 array, 2.14)
-    pub(crate) const CONSTRAINT_COUNT: usize = 0x50; // 4 byte(s): number of records in the constraint list
-    pub(crate) const CONSTRAINT_CAPACITY: usize = 0x54; // 4 byte(s): capacity of the constraint list (2 x point capacity)
-    pub(crate) const CONSTRAINT_LIST: usize = 0x58; // 4 byte(s): pointer to the constraint list (8-byte records)
-    pub(crate) const HINT_VALUES: usize = 0x5c; // 4 byte(s): hint values in 26.6 (i32 x 0x60): zone heights/overshoots by pairs, x stem widths from slot 0x48, y from 0x54
-    pub(crate) const HINT_UNITS: usize = 0x1dc; // 2 byte(s): hint values in font units (i16 x 0x60), same slots as HINT_VALUES
-    pub(crate) const UNITS_PER_EM: usize = 0x29c; // 2 byte(s): font units per em
-    pub(crate) const X_PPEM: usize = 0x29e; // 4 byte(s): x pixels per em
-    pub(crate) const Y_PPEM: usize = 0x2a2; // 4 byte(s): y pixels per em
-    pub(crate) const MODE: usize = 0x2a6; // 4 byte(s): render mode (1 and 2 seen) [inference]
-    pub(crate) const HEIGHT_EXACT: usize = 0x2aa; // 4 byte(s): exact 26.6 scaling of each main height (4 entries, stride 12)
-    pub(crate) const HEIGHT_HINTED: usize = 0x2ae; // 4 byte(s): hinted 26.6 value of each main height (4 entries, stride 12)
-    pub(crate) const HEIGHT_DELTA: usize = 0x2b2; // 4 byte(s): hinted minus exact of each main height (4 entries, stride 12) (element)
-    pub(crate) const MAIN_HEIGHTS: usize = 0x2da; // 2 byte(s): the four main heights in font units: cap height, x height, baseline, descender (element)
+    pub(crate) const CONTOUR_ENDS: u32 = 0xa; // 4 byte(s): contour end points (i16 array)
+    pub(crate) const ON_CURVE: u32 = 0xe; // 4 byte(s): on-curve flags (u8 array)
+    pub(crate) const ORIGINAL_X: u32 = 0x12; // 4 byte(s): original x coordinates in font units (i16 array)
+    pub(crate) const ORIGINAL_Y: u32 = 0x16; // 4 byte(s): original y coordinates in font units (i16 array)
+    pub(crate) const IS_FIGURE: u32 = 0x1a; // 2 byte(s): set for a figure glyph (figure zones apply) [inference]
+    pub(crate) const NEXT_POINT: u32 = 0x1c; // 4 byte(s): next point on the contour (i16 array)
+    pub(crate) const PREV_POINT: u32 = 0x20; // 4 byte(s): previous point on the contour (i16 array)
+    pub(crate) const EDGE_LIST: u32 = 0x24; // 4 byte(s): edge point list
+    pub(crate) const POINT_FLAGS: u32 = 0x28; // 4 byte(s): per-point hint flags (u16 array)
+    pub(crate) const MID_X: u32 = 0x2c; // 4 byte(s): per-point midpoints x (i16 array)
+    pub(crate) const MID_Y: u32 = 0x30; // 4 byte(s): per-point midpoints y (i16 array)
+    pub(crate) const FORWARD_PARTNER: u32 = 0x34; // 4 byte(s): pointer to the stem partner found along the forward direction (i16 array, -1 none)
+    pub(crate) const BACKWARD_PARTNER: u32 = 0x38; // 4 byte(s): pointer to the stem partner found along the backward direction (i16 array, -1 none)
+    pub(crate) const POINT_GROUPS: u32 = 0x3c; // 4 byte(s): pointer to a per-point i16 work array; the fitting stores each point's edge group in it [inference]
+    pub(crate) const FORWARD_DIR_X: u32 = 0x40; // 4 byte(s): unit direction toward the next point, x (i32 array, 2.14)
+    pub(crate) const FORWARD_DIR_Y: u32 = 0x44; // 4 byte(s): unit direction toward the next point, y (i32 array, 2.14)
+    pub(crate) const BACKWARD_DIR_X: u32 = 0x48; // 4 byte(s): unit direction from the previous point, x (i32 array, 2.14)
+    pub(crate) const BACKWARD_DIR_Y: u32 = 0x4c; // 4 byte(s): unit direction from the previous point, y (i32 array, 2.14)
+    pub(crate) const CONSTRAINT_COUNT: u32 = 0x50; // 4 byte(s): number of records in the constraint list
+    pub(crate) const CONSTRAINT_CAPACITY: u32 = 0x54; // 4 byte(s): capacity of the constraint list (2 x point capacity)
+    pub(crate) const CONSTRAINT_LIST: u32 = 0x58; // 4 byte(s): pointer to the constraint list (8-byte records)
+    pub(crate) const HINT_VALUES: u32 = 0x5c; // 4 byte(s): hint values in 26.6 (i32 x 0x60): zone heights/overshoots by pairs, x stem widths from slot 0x48, y from 0x54
+    pub(crate) const HINT_UNITS: u32 = 0x1dc; // 2 byte(s): hint values in font units (i16 x 0x60), same slots as HINT_VALUES
+    pub(crate) const UNITS_PER_EM: u32 = 0x29c; // 2 byte(s): font units per em
+    pub(crate) const X_PPEM: u32 = 0x29e; // 4 byte(s): x pixels per em
+    pub(crate) const Y_PPEM: u32 = 0x2a2; // 4 byte(s): y pixels per em
+    pub(crate) const MODE: u32 = 0x2a6; // 4 byte(s): render mode (1 and 2 seen) [inference]
+    pub(crate) const HEIGHT_EXACT: u32 = 0x2aa; // 4 byte(s): exact 26.6 scaling of each main height (4 entries, stride 12)
+    pub(crate) const HEIGHT_HINTED: u32 = 0x2ae; // 4 byte(s): hinted 26.6 value of each main height (4 entries, stride 12)
+    pub(crate) const HEIGHT_DELTA: u32 = 0x2b2; // 4 byte(s): hinted minus exact of each main height (4 entries, stride 12) (element)
+    pub(crate) const MAIN_HEIGHTS: u32 = 0x2da; // 2 byte(s): the four main heights in font units: cap height, x height, baseline, descender (element)
 
-    pub(crate) const BAND_SPANS: usize = 0x2e2; // 4 byte(s): numerator of each band scale: the hinted span of the 5 height bands (26.6) (element)
-    pub(crate) const BAND_UNIT_SPANS: usize = 0x2f6; // 4 byte(s): denominator of each band scale: the unit span of the 5 height bands (element)
-    pub(crate) const BAND_OFFSETS: usize = 0x30a; // 4 byte(s): offset of each of the 5 height bands (26.6), added after the band scale (element)
-    pub(crate) const BAND_SCALES: usize = 0x31e; // 4 byte(s): scale (16.16) of each of the 5 height bands
-    pub(crate) const MAIN_HEIGHTS_COPY: usize = 0x336; // 4 byte(s): the four main heights again, widened to i32 (no reader seen) [inference]
-    pub(crate) const HEIGHTS_DISORDERED: usize = 0x346; // 4 byte(s): set when the main heights are not in descending order
-    pub(crate) const POINT_CAPACITY: usize = 0x34a; // 4 byte(s): point capacity of the work arrays (max points + 4 phantom points)
-    pub(crate) const ALIGNMENT_ZONES: usize = 0x34e; // 2 byte(s): the font hint parameters (27 dwords) starting with the 10 alignment zones of 6 bytes (+0 height, +4 overshoot, font units)
-    pub(crate) const X_STEM_WIDTHS: usize = 0x38a; // 2 byte(s): the 12 x stem widths in font units
-    pub(crate) const Y_STEM_WIDTHS: usize = 0x3a2; // 2 byte(s): the 12 y stem widths in font units
-    pub(crate) const X_SCALED: usize = 0x3c8; // 4 byte(s): original x scaled to 26.6 (i32 array)
-    pub(crate) const Y_SCALED: usize = 0x3cc; // 4 byte(s): original y scaled to 26.6 (i32 array)
-    pub(crate) const UNUSED_3F8: usize = 0x3f8; // 2 byte(s): never read by the exe (second reading)
-    pub(crate) const UNUSED_3FA: usize = 0x3fa; // 2 byte(s): never read by the exe (second reading)
-    pub(crate) const UNUSED_3FC: usize = 0x3fc; // 2 byte(s): never read by the exe (second reading)
-    pub(crate) const SCALE_UPPER: usize = 0x41e; // 4 byte(s): scale search upper bound
-    pub(crate) const SCALE_LOWER: usize = 0x422; // 4 byte(s): scale search lower bound
-    pub(crate) const SCALE_FACTOR: usize = 0x426; // 4 byte(s): scale search factor (0x1000 = 1.0)
-    pub(crate) const SCALE_STEPS: usize = 0x42a; // 4 byte(s): scale search step count
-    pub(crate) const SCALE_LAST_MISS: usize = 0x42e; // 4 byte(s): last miss of the scale search (hinted - rounded)
-    pub(crate) const SCALE_SEARCHING: usize = 0x432; // 4 byte(s): 1 while the scale search is running
-    pub(crate) const UNUSED_43E: usize = 0x43e; // 2 byte(s): never read by the exe (second reading)
-    pub(crate) const UNUSED_440: usize = 0x440; // 2 byte(s): never read by the exe (second reading)
-    pub(crate) const ZONES_SCALED: usize = 0x442; // 1 byte(s): set once the zones were scaled for a size [inference]
-    pub(crate) const PARAMS_SET: usize = 0x443; // 1 byte(s): set when font hint parameters were stored [inference]
-    pub(crate) const MEM: usize = 0x444; // 4 byte(s): the T2K memory handler the hinter allocates from
-    pub(crate) const UNROUNDED: usize = 0x448; // 4 byte(s): set when the advance is not rounded (grey mode) [inference]
-    pub(crate) const MAGIC_END: usize = 0x44c; // 4 byte(s): closing magic word (0x0fa55af0)
+    pub(crate) const BAND_SPANS: u32 = 0x2e2; // 4 byte(s): numerator of each band scale: the hinted span of the 5 height bands (26.6) (element)
+    pub(crate) const BAND_UNIT_SPANS: u32 = 0x2f6; // 4 byte(s): denominator of each band scale: the unit span of the 5 height bands (element)
+    pub(crate) const BAND_OFFSETS: u32 = 0x30a; // 4 byte(s): offset of each of the 5 height bands (26.6), added after the band scale (element)
+    pub(crate) const BAND_SCALES: u32 = 0x31e; // 4 byte(s): scale (16.16) of each of the 5 height bands
+    pub(crate) const MAIN_HEIGHTS_COPY: u32 = 0x336; // 4 byte(s): the four main heights again, widened to i32 (no reader seen) [inference]
+    pub(crate) const HEIGHTS_DISORDERED: u32 = 0x346; // 4 byte(s): set when the main heights are not in descending order
+    pub(crate) const POINT_CAPACITY: u32 = 0x34a; // 4 byte(s): point capacity of the work arrays (max points + 4 phantom points)
+    pub(crate) const ALIGNMENT_ZONES: u32 = 0x34e; // 2 byte(s): the font hint parameters (27 dwords) starting with the 10 alignment zones of 6 bytes (+0 height, +4 overshoot, font units)
+    pub(crate) const X_STEM_WIDTHS: u32 = 0x38a; // 2 byte(s): the 12 x stem widths in font units
+    pub(crate) const Y_STEM_WIDTHS: u32 = 0x3a2; // 2 byte(s): the 12 y stem widths in font units
+    pub(crate) const X_SCALED: u32 = 0x3c8; // 4 byte(s): original x scaled to 26.6 (i32 array)
+    pub(crate) const Y_SCALED: u32 = 0x3cc; // 4 byte(s): original y scaled to 26.6 (i32 array)
+    pub(crate) const UNUSED_3F8: u32 = 0x3f8; // 2 byte(s): never read by the exe (second reading)
+    pub(crate) const UNUSED_3FA: u32 = 0x3fa; // 2 byte(s): never read by the exe (second reading)
+    pub(crate) const UNUSED_3FC: u32 = 0x3fc; // 2 byte(s): never read by the exe (second reading)
+    pub(crate) const SCALE_UPPER: u32 = 0x41e; // 4 byte(s): scale search upper bound
+    pub(crate) const SCALE_LOWER: u32 = 0x422; // 4 byte(s): scale search lower bound
+    pub(crate) const SCALE_FACTOR: u32 = 0x426; // 4 byte(s): scale search factor (0x1000 = 1.0)
+    pub(crate) const SCALE_STEPS: u32 = 0x42a; // 4 byte(s): scale search step count
+    pub(crate) const SCALE_LAST_MISS: u32 = 0x42e; // 4 byte(s): last miss of the scale search (hinted - rounded)
+    pub(crate) const SCALE_SEARCHING: u32 = 0x432; // 4 byte(s): 1 while the scale search is running
+    pub(crate) const UNUSED_43E: u32 = 0x43e; // 2 byte(s): never read by the exe (second reading)
+    pub(crate) const UNUSED_440: u32 = 0x440; // 2 byte(s): never read by the exe (second reading)
+    pub(crate) const ZONES_SCALED: u32 = 0x442; // 1 byte(s): set once the zones were scaled for a size [inference]
+    pub(crate) const PARAMS_SET: u32 = 0x443; // 1 byte(s): set when font hint parameters were stored [inference]
+    pub(crate) const MEM: u32 = 0x444; // 4 byte(s): the T2K memory handler the hinter allocates from
+    pub(crate) const UNROUNDED: u32 = 0x448; // 4 byte(s): set when the advance is not rounded (grey mode) [inference]
+    pub(crate) const MAGIC_END: u32 = 0x44c; // 4 byte(s): closing magic word (0x0fa55af0)
 }
 
 /// T2K TrueType interpreter global graphics state (fnt_GlobalGraphicStateType, TtGlobalState), embedded at tt_exec::GLOBAL
 #[allow(dead_code)]
 pub(crate) mod tt_global_state {
-    pub(crate) const PPEM: usize = 0xc; // 2 byte(s): pixels per em of the current size
-    pub(crate) const POINT_SIZE: usize = 0xe; // 2 byte(s): point size of the current size
-    pub(crate) const FIXED_PPEM: usize = 0x10; // 4 byte(s): pixels per em as 16.16
-    pub(crate) const ENGINE_COMPENSATION: usize = 0x14; // 4 byte(s): engine compensation [4] (zeroed, never read here) [inference]
-    pub(crate) const DEFAULT_GRAPHICS_STATE: usize = 0x24; // 52 byte(s): default graphics state (13 dwords), copied to GRAPHICS_STATE before each program
-    pub(crate) const GRAPHICS_STATE: usize = 0x58; // 4 byte(s): control value cut-in
-    pub(crate) const SINGLE_WIDTH_CUT_IN: usize = 0x5c; // 4 byte(s): single width cut-in
-    pub(crate) const SINGLE_WIDTH: usize = 0x60; // 4 byte(s): single width value (scaled)
-    pub(crate) const SCAN_CONTROL: usize = 0x64; // 4 byte(s): SCANCTRL word of the hinting context (low byte = ppem threshold, 0xff = always)
-    pub(crate) const INSTRUCT_CONTROL: usize = 0x68; // 4 byte(s): INSTCTRL flags
-    pub(crate) const MIN_DISTANCE: usize = 0x6c; // 4 byte(s): minimum distance (26.6)
-    pub(crate) const ROUND_FN: usize = 0x70; // 4 byte(s): round function address (one of the tt_round_* routines)
-    pub(crate) const PERIOD_MASK: usize = 0x74; // 4 byte(s): super round period mask
-    pub(crate) const PERIOD_45: usize = 0x78; // 4 byte(s): super round 45 period (16.16)
-    pub(crate) const PHASE: usize = 0x7e; // 2 byte(s): super round phase (26.6)
-    pub(crate) const THRESHOLD: usize = 0x80; // 2 byte(s): super round threshold (26.6)
-    pub(crate) const DELTA_BASE: usize = 0x82; // 2 byte(s): delta base (SDB)
-    pub(crate) const DELTA_SHIFT: usize = 0x84; // 2 byte(s): delta shift (SDS)
-    pub(crate) const ANGLE_WEIGHT: usize = 0x86; // 2 byte(s): angle weight (SANGW)
-    pub(crate) const SINGLE_WIDTH_UNITS: usize = 0x88; // 2 byte(s): single width in font units (SSW)
-    pub(crate) const AUTO_FLIP: usize = 0x8a; // 1 byte(s): auto flip flag (FLIPON/FLIPOFF)
-    pub(crate) const OPCODE_TABLE: usize = 0x8c; // 4 byte(s): opcode handler table block
-    pub(crate) const FUNCTION_DEFS: usize = 0x90; // 4 byte(s): function definitions (8 bytes each)
-    pub(crate) const INSTRUCTION_DEFS: usize = 0x94; // 4 byte(s): instruction definitions (8 bytes each)
-    pub(crate) const SCALE_FN: usize = 0x98; // 4 byte(s): font-unit scaler function address (value -> 26.6)
-    pub(crate) const PROGRAM_BASE: usize = 0x9c; // 4 byte(s): first byte of each program, indexed by CURRENT_PROGRAM (0 prep, 1 fpgm as filled by tt_exec_create 0x941830)
-    pub(crate) const SCALE_RATIO: usize = 0xa4; // 4 byte(s): 16.16 font unit to pixel ratio (scale mode 2)
-    pub(crate) const SCALE_MULTIPLIER: usize = 0xa8; // 4 byte(s): scale multiplier (size << 6 reduced)
-    pub(crate) const SCALE_DIVISOR: usize = 0xac; // 4 byte(s): scale divisor (units per em reduced)
-    pub(crate) const SCALE_ROUNDING: usize = 0xb0; // 4 byte(s): scale rounding term (divisor / 2)
-    pub(crate) const SCALE_SHIFT: usize = 0xb4; // 2 byte(s): scale shift count (written i16, read as its low byte)
-    pub(crate) const SQUARE_PIXELS: usize = 0xb6; // 1 byte(s): square pixels (no stretch)
-    pub(crate) const INFO_FLAGS: usize = 0xb7; // 1 byte(s): GETINFO flags (bit 0 rotated, bit 1 stretched)
-    pub(crate) const X_STRETCH: usize = 0xb8; // 4 byte(s): x stretch ratio (16.16) applied to the original x
-    pub(crate) const Y_STRETCH: usize = 0xbc; // 4 byte(s): y stretch ratio (16.16) applied to the original y
+    pub(crate) const PPEM: u32 = 0xc; // 2 byte(s): pixels per em of the current size
+    pub(crate) const POINT_SIZE: u32 = 0xe; // 2 byte(s): point size of the current size
+    pub(crate) const FIXED_PPEM: u32 = 0x10; // 4 byte(s): pixels per em as 16.16
+    pub(crate) const ENGINE_COMPENSATION: u32 = 0x14; // 4 byte(s): engine compensation [4] (zeroed, never read here) [inference]
+    pub(crate) const DEFAULT_GRAPHICS_STATE: u32 = 0x24; // 52 byte(s): default graphics state (13 dwords), copied to GRAPHICS_STATE before each program
+    pub(crate) const GRAPHICS_STATE: u32 = 0x58; // 4 byte(s): control value cut-in
+    pub(crate) const SINGLE_WIDTH_CUT_IN: u32 = 0x5c; // 4 byte(s): single width cut-in
+    pub(crate) const SINGLE_WIDTH: u32 = 0x60; // 4 byte(s): single width value (scaled)
+    pub(crate) const SCAN_CONTROL: u32 = 0x64; // 4 byte(s): SCANCTRL word of the hinting context (low byte = ppem threshold, 0xff = always)
+    pub(crate) const INSTRUCT_CONTROL: u32 = 0x68; // 4 byte(s): INSTCTRL flags
+    pub(crate) const MIN_DISTANCE: u32 = 0x6c; // 4 byte(s): minimum distance (26.6)
+    pub(crate) const ROUND_FN: u32 = 0x70; // 4 byte(s): round function address (one of the tt_round_* routines)
+    pub(crate) const PERIOD_MASK: u32 = 0x74; // 4 byte(s): super round period mask
+    pub(crate) const PERIOD_45: u32 = 0x78; // 4 byte(s): super round 45 period (16.16)
+    pub(crate) const PHASE: u32 = 0x7e; // 2 byte(s): super round phase (26.6)
+    pub(crate) const THRESHOLD: u32 = 0x80; // 2 byte(s): super round threshold (26.6)
+    pub(crate) const DELTA_BASE: u32 = 0x82; // 2 byte(s): delta base (SDB)
+    pub(crate) const DELTA_SHIFT: u32 = 0x84; // 2 byte(s): delta shift (SDS)
+    pub(crate) const ANGLE_WEIGHT: u32 = 0x86; // 2 byte(s): angle weight (SANGW)
+    pub(crate) const SINGLE_WIDTH_UNITS: u32 = 0x88; // 2 byte(s): single width in font units (SSW)
+    pub(crate) const AUTO_FLIP: u32 = 0x8a; // 1 byte(s): auto flip flag (FLIPON/FLIPOFF)
+    pub(crate) const OPCODE_TABLE: u32 = 0x8c; // 4 byte(s): opcode handler table block
+    pub(crate) const FUNCTION_DEFS: u32 = 0x90; // 4 byte(s): function definitions (8 bytes each)
+    pub(crate) const INSTRUCTION_DEFS: u32 = 0x94; // 4 byte(s): instruction definitions (8 bytes each)
+    pub(crate) const SCALE_FN: u32 = 0x98; // 4 byte(s): font-unit scaler function address (value -> 26.6)
+    pub(crate) const PROGRAM_BASE: u32 = 0x9c; // 4 byte(s): first byte of each program, indexed by CURRENT_PROGRAM (0 prep, 1 fpgm as filled by tt_exec_create 0x941830)
+    pub(crate) const SCALE_RATIO: u32 = 0xa4; // 4 byte(s): 16.16 font unit to pixel ratio (scale mode 2)
+    pub(crate) const SCALE_MULTIPLIER: u32 = 0xa8; // 4 byte(s): scale multiplier (size << 6 reduced)
+    pub(crate) const SCALE_DIVISOR: u32 = 0xac; // 4 byte(s): scale divisor (units per em reduced)
+    pub(crate) const SCALE_ROUNDING: u32 = 0xb0; // 4 byte(s): scale rounding term (divisor / 2)
+    pub(crate) const SCALE_SHIFT: u32 = 0xb4; // 2 byte(s): scale shift count (written i16, read as its low byte)
+    pub(crate) const SQUARE_PIXELS: u32 = 0xb6; // 1 byte(s): square pixels (no stretch)
+    pub(crate) const INFO_FLAGS: u32 = 0xb7; // 1 byte(s): GETINFO flags (bit 0 rotated, bit 1 stretched)
+    pub(crate) const X_STRETCH: u32 = 0xb8; // 4 byte(s): x stretch ratio (16.16) applied to the original x
+    pub(crate) const Y_STRETCH: u32 = 0xbc; // 4 byte(s): y stretch ratio (16.16) applied to the original y
 
-    pub(crate) const ANGLE_POINTS: usize = 0xc0; // 4 byte(s): pointer to the angle points (inside the opcode block)
-    pub(crate) const ANGLE_DISTANCES: usize = 0xc4; // 4 byte(s): pointer to the angle distances (inside the opcode block)
-    pub(crate) const INSTRUCT_CONTROL_ALLOWED: usize = 0xc8; // 1 byte(s): INSTCTRL allowed (set while the control value program runs)
-    pub(crate) const CURRENT_PROGRAM: usize = 0xc9; // 1 byte(s): index of the running program in PROGRAMS
-    pub(crate) const INSTRUCTION_DEF_COUNT: usize = 0xca; // 2 byte(s): number of instruction definitions
+    pub(crate) const ANGLE_POINTS: u32 = 0xc0; // 4 byte(s): pointer to the angle points (inside the opcode block)
+    pub(crate) const ANGLE_DISTANCES: u32 = 0xc4; // 4 byte(s): pointer to the angle distances (inside the opcode block)
+    pub(crate) const INSTRUCT_CONTROL_ALLOWED: u32 = 0xc8; // 1 byte(s): INSTCTRL allowed (set while the control value program runs)
+    pub(crate) const CURRENT_PROGRAM: u32 = 0xc9; // 1 byte(s): index of the running program in PROGRAMS
+    pub(crate) const INSTRUCTION_DEF_COUNT: u32 = 0xca; // 2 byte(s): number of instruction definitions
 }
 
 /// T2K fnt_LocalGraphicStateType (TtLocalState, packed, 0xa0 bytes on the stack of tt_interpreter_run 0x937090): the TrueType interpreter local graphics state
 #[allow(dead_code)]
 pub(crate) mod tt_local_state {
-    pub(crate) const PROJ_X: usize = 0x14; // 2 byte(s): projection vector x (2.14)
-    pub(crate) const PROJ_Y: usize = 0x16; // 2 byte(s): projection vector y (2.14)
-    pub(crate) const FREE_X: usize = 0x18; // 2 byte(s): freedom vector x (2.14)
-    pub(crate) const FREE_Y: usize = 0x1a; // 2 byte(s): freedom vector y (2.14)
-    pub(crate) const DUAL_X: usize = 0x1c; // 2 byte(s): dual projection vector x (2.14)
-    pub(crate) const DUAL_Y: usize = 0x1e; // 2 byte(s): dual projection vector y (2.14)
-    pub(crate) const STACK_PTR: usize = 0x20; // 4 byte(s): interpreter stack pointer (next free slot)
-    pub(crate) const ZONES: usize = 0x24; // 4 byte(s): zone array (twilight zone, glyph)
-    pub(crate) const GLOBAL: usize = 0x28; // 4 byte(s): global graphics state pointer
-    pub(crate) const TRACE: usize = 0x2c; // 4 byte(s): trace hook (0 without one)
-    pub(crate) const REFERENCE_POINTS: usize = 0x30; // 12 byte(s): reference points rp0, rp1, rp2
-    pub(crate) const ROUND_STATE_CODE: usize = 0x3c; // 2 byte(s): round state as a number for the trace hook
-    pub(crate) const LOOP: usize = 0x3e; // 2 byte(s): loop counter (SLOOP value - 1)
-    pub(crate) const PROJ_DOT_FREE: usize = 0x40; // 2 byte(s): dot product of projection and freedom vectors (2.14)
-    pub(crate) const MOVE_POINT_FN: usize = 0x42; // 4 byte(s): point mover function address
-    pub(crate) const PROJECT_FN: usize = 0x46; // 4 byte(s): projector function address
-    pub(crate) const DUAL_PROJECT_FN: usize = 0x4a; // 4 byte(s): dual projector function address
-    pub(crate) const INTERPRETER_FN: usize = 0x4e; // 4 byte(s): instruction loop function
-    pub(crate) const READ_CVT_FN: usize = 0x52; // 4 byte(s): control value reader function
-    pub(crate) const READ_SINGLE_WIDTH_FN: usize = 0x56; // 4 byte(s): single width reader function
-    pub(crate) const JUMP_BUFFER: usize = 0x5a; // 64 byte(s): jump buffer of the interpreter error exit (setjmp/longjmp)
+    pub(crate) const PROJ_X: u32 = 0x14; // 2 byte(s): projection vector x (2.14)
+    pub(crate) const PROJ_Y: u32 = 0x16; // 2 byte(s): projection vector y (2.14)
+    pub(crate) const FREE_X: u32 = 0x18; // 2 byte(s): freedom vector x (2.14)
+    pub(crate) const FREE_Y: u32 = 0x1a; // 2 byte(s): freedom vector y (2.14)
+    pub(crate) const DUAL_X: u32 = 0x1c; // 2 byte(s): dual projection vector x (2.14)
+    pub(crate) const DUAL_Y: u32 = 0x1e; // 2 byte(s): dual projection vector y (2.14)
+    pub(crate) const STACK_PTR: u32 = 0x20; // 4 byte(s): interpreter stack pointer (next free slot)
+    pub(crate) const ZONES: u32 = 0x24; // 4 byte(s): zone array (twilight zone, glyph)
+    pub(crate) const GLOBAL: u32 = 0x28; // 4 byte(s): global graphics state pointer
+    pub(crate) const TRACE: u32 = 0x2c; // 4 byte(s): trace hook (0 without one)
+    pub(crate) const REFERENCE_POINTS: u32 = 0x30; // 12 byte(s): reference points rp0, rp1, rp2
+    pub(crate) const ROUND_STATE_CODE: u32 = 0x3c; // 2 byte(s): round state as a number for the trace hook
+    pub(crate) const LOOP: u32 = 0x3e; // 2 byte(s): loop counter (SLOOP value - 1)
+    pub(crate) const PROJ_DOT_FREE: u32 = 0x40; // 2 byte(s): dot product of projection and freedom vectors (2.14)
+    pub(crate) const MOVE_POINT_FN: u32 = 0x42; // 4 byte(s): point mover function address
+    pub(crate) const PROJECT_FN: u32 = 0x46; // 4 byte(s): projector function address
+    pub(crate) const DUAL_PROJECT_FN: u32 = 0x4a; // 4 byte(s): dual projector function address
+    pub(crate) const INTERPRETER_FN: u32 = 0x4e; // 4 byte(s): instruction loop function
+    pub(crate) const READ_CVT_FN: u32 = 0x52; // 4 byte(s): control value reader function
+    pub(crate) const READ_SINGLE_WIDTH_FN: u32 = 0x56; // 4 byte(s): single width reader function
+    pub(crate) const JUMP_BUFFER: u32 = 0x5a; // 64 byte(s): jump buffer of the interpreter error exit (setjmp/longjmp)
 
 }
 
 /// T2K fnt_ElementType (TtZone, 0x2c bytes): a zone of points (twilight zone or glyph outline)
 #[allow(dead_code)]
 pub(crate) mod tt_zone {
-    pub(crate) const ORIGINAL_Y: usize = 0xc; // 4 byte(s): original y coordinates (i32 array)
+    pub(crate) const ORIGINAL_Y: u32 = 0xc; // 4 byte(s): original y coordinates (i32 array)
 
-    pub(crate) const OOX: usize = 0x10; // 4 byte(s): original x in font units (array)
-    pub(crate) const OOY: usize = 0x14; // 4 byte(s): original y in font units (array)
-    pub(crate) const ON_CURVE: usize = 0x18; // 4 byte(s): per-point outline flags (u8 array, bit 0 on curve)
-    pub(crate) const CONTOUR_COUNT: usize = 0x1c; // 2 byte(s): number of contours
-    pub(crate) const CONTOUR_STARTS: usize = 0x20; // 4 byte(s): first point of each contour (i16 array)
-    pub(crate) const CONTOUR_ENDS: usize = 0x24; // 4 byte(s): last point of each contour (i16 array)
-    pub(crate) const POINT_FLAGS: usize = 0x28; // 4 byte(s): per-point flags (u8 array; bit 0 touched in x, bit 1 touched in y)
+    pub(crate) const OOX: u32 = 0x10; // 4 byte(s): original x in font units (array)
+    pub(crate) const OOY: u32 = 0x14; // 4 byte(s): original y in font units (array)
+    pub(crate) const ON_CURVE: u32 = 0x18; // 4 byte(s): per-point outline flags (u8 array, bit 0 on curve)
+    pub(crate) const CONTOUR_COUNT: u32 = 0x1c; // 2 byte(s): number of contours
+    pub(crate) const CONTOUR_STARTS: u32 = 0x20; // 4 byte(s): first point of each contour (i16 array)
+    pub(crate) const CONTOUR_ENDS: u32 = 0x24; // 4 byte(s): last point of each contour (i16 array)
+    pub(crate) const POINT_FLAGS: u32 = 0x28; // 4 byte(s): per-point flags (u8 array; bit 0 touched in x, bit 1 touched in y)
 }
 
 /// the block pointed by tt_global_state::OPCODE_TABLE (0x4c8 bytes): 256 opcode handler addresses, then the angle points and the angle distances
 #[allow(dead_code)]
 pub(crate) mod tt_opcode_block {
-    pub(crate) const ANGLE_POINTS: usize = 0x400; // 160 byte(s): angle points after the 256 handlers
+    pub(crate) const ANGLE_POINTS: u32 = 0x400; // 160 byte(s): angle points after the 256 handlers
 
-    pub(crate) const ANGLE_DISTANCES: usize = 0x4a0; // 40 byte(s): angle distances
+    pub(crate) const ANGLE_DISTANCES: u32 = 0x4a0; // 40 byte(s): angle distances
 }
 
 /// T2K autogrid ag_ElementType (HintGlyph): the glyph outline the automatic hinter works on
 #[allow(dead_code)]
 pub(crate) mod hint_glyph {
-    pub(crate) const ORIGINAL_X: usize = 0xc; // 4 byte(s): original x (i16 array)
+    pub(crate) const ORIGINAL_X: u32 = 0xc; // 4 byte(s): original x (i16 array)
 
-    pub(crate) const ORIGINAL_Y: usize = 0x10; // 4 byte(s): original y (i16 array)
-    pub(crate) const ON_CURVE: usize = 0x14; // 4 byte(s): pointer to the on-curve flags (u8 array)
-    pub(crate) const HINTED_X: usize = 0x18; // 4 byte(s): hinted x (i32 array, 26.6)
-    pub(crate) const HINTED_Y: usize = 0x1c; // 4 byte(s): hinted y (i32 array, 26.6)
-    pub(crate) const ADVANCE: usize = 0x20; // 4 byte(s): advance in 26.6 (second phantom x minus the first)
-    pub(crate) const HINTED_ADVANCE: usize = 0x24; // 4 byte(s): hinted advance in whole pixels (rounded)
+    pub(crate) const ORIGINAL_Y: u32 = 0x10; // 4 byte(s): original y (i16 array)
+    pub(crate) const ON_CURVE: u32 = 0x14; // 4 byte(s): pointer to the on-curve flags (u8 array)
+    pub(crate) const HINTED_X: u32 = 0x18; // 4 byte(s): hinted x (i32 array, 26.6)
+    pub(crate) const HINTED_Y: u32 = 0x1c; // 4 byte(s): hinted y (i32 array, 26.6)
+    pub(crate) const ADVANCE: u32 = 0x20; // 4 byte(s): advance in 26.6 (second phantom x minus the first)
+    pub(crate) const HINTED_ADVANCE: u32 = 0x24; // 4 byte(s): hinted advance in whole pixels (rounded)
 }
 
 /// the auto hinter's font hint parameters (T2KG table: 10 alignment zones of 6 bytes, then 12 x and 12 y stem widths; kept at GlyphHinter + 0x34e)
 #[allow(dead_code)]
 pub(crate) mod hint_font_params {
-    pub(crate) const X_STEM_WIDTHS: usize = 0x3c; // 2 byte(s): 12 x stem widths (i16 array)
+    pub(crate) const X_STEM_WIDTHS: u32 = 0x3c; // 2 byte(s): 12 x stem widths (i16 array)
 
-    pub(crate) const Y_STEM_WIDTHS: usize = 0x54; // 2 byte(s): 12 y stem widths (i16 array)
+    pub(crate) const Y_STEM_WIDTHS: u32 = 0x54; // 2 byte(s): 12 y stem widths (i16 array)
 }
 
 /// the T2K sfnt table directory block (0x14 bytes: +0 mem, +4 version, +8 table count, +0x10 entries)
 #[allow(dead_code)]
 pub(crate) mod tt_table_directory {
-    pub(crate) const ENTRIES: usize = 0x10; // 4 byte(s): table directory entry pointers [verified: tt_find_table_by_tag 0x942290: mov esi,[ecx+0x10] after movsx edx,[ecx+8]; read_table_directory allocs it]
+    pub(crate) const ENTRIES: u32 = 0x10; // 4 byte(s): table directory entry pointers [verified: tt_find_table_by_tag 0x942290: mov esi,[ecx+0x10] after movsx edx,[ecx+8]; read_table_directory allocs it]
 
 }
 
 /// one sfnt table directory entry (0x14 bytes: +0 mem, +4 tag, +8 checksum, +0xc offset, +0x10 length)
 #[allow(dead_code)]
 pub(crate) mod tt_table_entry {
-    pub(crate) const OFFSET: usize = 0xc; // 4 byte(s): table offset in the font file [verified: tt_read_table_directory_entry fills tag, checksum, offset, length (sfnt order); used as stream offset (0x941a0c)]
+    pub(crate) const OFFSET: u32 = 0xc; // 4 byte(s): table offset in the font file [verified: tt_read_table_directory_entry fills tag, checksum, offset, length (sfnt order); used as stream offset (0x941a0c)]
 
-    pub(crate) const LENGTH: usize = 0x10; // 4 byte(s): table length in bytes [verified: sfnt directory order; used as stream length and program length (0x941a1a)]
+    pub(crate) const LENGTH: u32 = 0x10; // 4 byte(s): table length in bytes [verified: sfnt directory order; used as stream length and program length (0x941a1a)]
 }
 
 /// a T2K hmtx/vmtx metrics block (0x14 bytes: +0 mem, +4 glyph count, +8 metrics count, +0xc bearings, +0x10 advances)
 #[allow(dead_code)]
 pub(crate) mod tt_metrics {
-    pub(crate) const BEARINGS: usize = 0xc; // 4 byte(s): side bearings (i16 per glyph)
+    pub(crate) const BEARINGS: u32 = 0xc; // 4 byte(s): side bearings (i16 per glyph)
 
-    pub(crate) const ADVANCES: usize = 0x10; // 4 byte(s): advances (i16 per glyph)
+    pub(crate) const ADVANCES: u32 = 0x10; // 4 byte(s): advances (i16 per glyph)
 }
 
 /// a kern format 0 body (0x10 bytes: +0 mem, +4 pair count, +6.. search fields, +0xc pairs of 6 bytes)
 #[allow(dead_code)]
 pub(crate) mod tt_kern_format0 {
-    pub(crate) const PAIRS: usize = 0xc; // 4 byte(s): kerning pairs (6 bytes each: u32 glyph pair, i16 value)
+    pub(crate) const PAIRS: u32 = 0xc; // 4 byte(s): kerning pairs (6 bytes each: u32 glyph pair, i16 value)
 
 }
 
 /// the T2K kern table block (0xe bytes: +0 mem, +4 version, +6 subtable count, +0xa subtables)
 #[allow(dead_code)]
 pub(crate) mod tt_kern {
-    pub(crate) const SUBTABLES: usize = 0xa; // 4 byte(s): subtable pointers (subtable count x 4)
+    pub(crate) const SUBTABLES: u32 = 0xa; // 4 byte(s): subtable pointers (subtable count x 4)
 
 }
 
 /// one kern subtable (0x10 bytes: +0 mem, +4 format, +6 length, +0xa coverage, +0xc format 0 body)
 #[allow(dead_code)]
 pub(crate) mod tt_kern_subtable {
-    pub(crate) const COVERAGE: usize = 0xa; // 2 byte(s): kern subtable coverage (low byte = format in Apple's header)
+    pub(crate) const COVERAGE: u32 = 0xa; // 2 byte(s): kern subtable coverage (low byte = format in Apple's header)
 
-    pub(crate) const FORMAT0: usize = 0xc; // 4 byte(s): format 0 body (tt_kern_format0) or 0
+    pub(crate) const FORMAT0: u32 = 0xc; // 4 byte(s): format 0 body (tt_kern_format0) or 0
 }
 
 /// the T2K in-memory head table (+0 mem, then the file fields shifted by 4)
 #[allow(dead_code)]
 pub(crate) mod tt_head {
-    pub(crate) const UNITS_PER_EM: usize = 0x16; // 2 byte(s): units per em [verified: head file offset 0x12 (unitsPerEm) + 4 for the mem word; tt_font_get_units_per_em]
+    pub(crate) const UNITS_PER_EM: u32 = 0x16; // 2 byte(s): units per em [verified: head file offset 0x12 (unitsPerEm) + 4 for the mem word; tt_font_get_units_per_em]
 
-    pub(crate) const LOWEST_REC_PPEM: usize = 0x32; // 2 byte(s): lowestRecPPEM: smallest readable pixel size (TrueType hinting off below it) [verified: 0x93e9bb: movsx eax,word [eax+0x32], compared with the x/y ppem; head file offset 0x2e + 4 (unitsPerEm at 0x16 = 0x12 + 4)]
-    pub(crate) const INDEX_TO_LOC_FORMAT: usize = 0x36; // 2 byte(s): loca format (0 short, 1 long) [verified: head in sfnt order from +4: indexToLocFormat at +0x36; read_loca uses it as format 0/1]
-    pub(crate) const GLYPH_DATA_FORMAT: usize = 0x38; // 2 byte(s): glyph data format (2000 = T2K compressed) [verified: head read in sfnt order from +4: glyphDataFormat is the last field (+0x38); compared with 0x7d0 at 0x9424a0]
+    pub(crate) const LOWEST_REC_PPEM: u32 = 0x32; // 2 byte(s): lowestRecPPEM: smallest readable pixel size (TrueType hinting off below it) [verified: 0x93e9bb: movsx eax,word [eax+0x32], compared with the x/y ppem; head file offset 0x2e + 4 (unitsPerEm at 0x16 = 0x12 + 4)]
+    pub(crate) const INDEX_TO_LOC_FORMAT: u32 = 0x36; // 2 byte(s): loca format (0 short, 1 long) [verified: head in sfnt order from +4: indexToLocFormat at +0x36; read_loca uses it as format 0/1]
+    pub(crate) const GLYPH_DATA_FORMAT: u32 = 0x38; // 2 byte(s): glyph data format (2000 = T2K compressed) [verified: head read in sfnt order from +4: glyphDataFormat is the last field (+0x38); compared with 0x7d0 at 0x9424a0]
 }
 
 /// the T2K in-memory maxp table (+0 mem, then the file fields shifted by 4)
 #[allow(dead_code)]
 pub(crate) mod tt_maxp {
-    pub(crate) const MAX_POINTS: usize = 0xa; // 2 byte(s): maxPoints (simple glyph point limit) [verified: maxp file offset 6 + 4; tt_exec_create uses the same max for the work buffer; other fields (+0x14 twilight, +0x16 storage, +0x1c stack) fit the same shift]
+    pub(crate) const MAX_POINTS: u32 = 0xa; // 2 byte(s): maxPoints (simple glyph point limit) [verified: maxp file offset 6 + 4; tt_exec_create uses the same max for the work buffer; other fields (+0x14 twilight, +0x16 storage, +0x1c stack) fit the same shift]
 
-    pub(crate) const MAX_COMPOSITE_POINTS: usize = 0xe; // 2 byte(s): maxCompositePoints [verified: maxp file offset 10 + 4]
-    pub(crate) const MAX_TWILIGHT_POINTS: usize = 0x14; // 2 byte(s): maximum twilight points [verified: tt_font reader stores version at +4 then 14 u16 maxp fields from +8 (numGlyphs +8, read by tt_font_get_glyph_count); TrueType maxp field order]
-    pub(crate) const MAX_STORAGE: usize = 0x16; // 2 byte(s): storage area size (words) [verified: tt_font reader stores version at +4 then 14 u16 maxp fields from +8 (numGlyphs +8, read by tt_font_get_glyph_count); TrueType maxp field order]
-    pub(crate) const MAX_FUNCTION_DEFS: usize = 0x18; // 2 byte(s): maximum function definitions [verified: tt_font reader stores version at +4 then 14 u16 maxp fields from +8 (numGlyphs +8, read by tt_font_get_glyph_count); TrueType maxp field order]
-    pub(crate) const MAX_INSTRUCTION_DEFS: usize = 0x1a; // 2 byte(s): maximum instruction definitions [verified: tt_font reader stores version at +4 then 14 u16 maxp fields from +8 (numGlyphs +8, read by tt_font_get_glyph_count); TrueType maxp field order]
-    pub(crate) const MAX_STACK_ELEMENTS: usize = 0x1c; // 2 byte(s): maximum interpreter stack depth [verified: tt_font reader stores version at +4 then 14 u16 maxp fields from +8 (numGlyphs +8, read by tt_font_get_glyph_count); TrueType maxp field order]
+    pub(crate) const MAX_COMPOSITE_POINTS: u32 = 0xe; // 2 byte(s): maxCompositePoints [verified: maxp file offset 10 + 4]
+    pub(crate) const MAX_TWILIGHT_POINTS: u32 = 0x14; // 2 byte(s): maximum twilight points [verified: tt_font reader stores version at +4 then 14 u16 maxp fields from +8 (numGlyphs +8, read by tt_font_get_glyph_count); TrueType maxp field order]
+    pub(crate) const MAX_STORAGE: u32 = 0x16; // 2 byte(s): storage area size (words) [verified: tt_font reader stores version at +4 then 14 u16 maxp fields from +8 (numGlyphs +8, read by tt_font_get_glyph_count); TrueType maxp field order]
+    pub(crate) const MAX_FUNCTION_DEFS: u32 = 0x18; // 2 byte(s): maximum function definitions [verified: tt_font reader stores version at +4 then 14 u16 maxp fields from +8 (numGlyphs +8, read by tt_font_get_glyph_count); TrueType maxp field order]
+    pub(crate) const MAX_INSTRUCTION_DEFS: u32 = 0x1a; // 2 byte(s): maximum instruction definitions [verified: tt_font reader stores version at +4 then 14 u16 maxp fields from +8 (numGlyphs +8, read by tt_font_get_glyph_count); TrueType maxp field order]
+    pub(crate) const MAX_STACK_ELEMENTS: u32 = 0x1c; // 2 byte(s): maximum interpreter stack depth [verified: tt_font reader stores version at +4 then 14 u16 maxp fields from +8 (numGlyphs +8, read by tt_font_get_glyph_count); TrueType maxp field order]
 }
 
 /// the line metrics record filled by tt_font_get_line_metrics (T2K FontWideMetrics: +0 present, +4..+0xa ascender, descender, line gap, max advance, +0xc/+0x10 caret, +0x14/+0x16 underline)
 #[allow(dead_code)]
 pub(crate) mod tt_line_metrics {
-    pub(crate) const CARET_DX: usize = 0xc; // 4 byte(s): caret slope x (from caretSlopeRun, doubled up to 16 times) [verified: 0x943de4: movsx [hhea+0x18] -> [eax+0xc]]
-    pub(crate) const CARET_DY: usize = 0x10; // 4 byte(s): caret slope y (from caretSlopeRise, doubled up to 16 times) [verified: 0x943dee: movsx [hhea+0x16] -> [eax+0x10]]
-    pub(crate) const UNDERLINE_POSITION: usize = 0x14; // 2 byte(s): underline position (horizontal record only) [verified: 0x943d84..0x943d99: cleared, then [eax+0x14] = font+0x34 (tt_font::UNDERLINE_POSITION)]
+    pub(crate) const CARET_DX: u32 = 0xc; // 4 byte(s): caret slope x (from caretSlopeRun, doubled up to 16 times) [verified: 0x943de4: movsx [hhea+0x18] -> [eax+0xc]]
+    pub(crate) const CARET_DY: u32 = 0x10; // 4 byte(s): caret slope y (from caretSlopeRise, doubled up to 16 times) [verified: 0x943dee: movsx [hhea+0x16] -> [eax+0x10]]
+    pub(crate) const UNDERLINE_POSITION: u32 = 0x14; // 2 byte(s): underline position (horizontal record only) [verified: 0x943d84..0x943d99: cleared, then [eax+0x14] = font+0x34 (tt_font::UNDERLINE_POSITION)]
 
-    pub(crate) const UNDERLINE_THICKNESS: usize = 0x16; // 2 byte(s): underline thickness (horizontal record only) [verified: 0x943d88..0x943da1: [eax+0x16] = font+0x36 (tt_font::UNDERLINE_THICKNESS)]
+    pub(crate) const UNDERLINE_THICKNESS: u32 = 0x16; // 2 byte(s): underline thickness (horizontal record only) [verified: 0x943d88..0x943da1: [eax+0x16] = font+0x36 (tt_font::UNDERLINE_THICKNESS)]
 }
 
 /// the T2K in-memory hhea/vhea table (0x28 bytes: +0 mem, +4 version, sixteen i16 from +8)
 #[allow(dead_code)]
 pub(crate) mod tt_hhea {
-    pub(crate) const DESCENDER: usize = 0xa; // 2 byte(s): descender (negative) [verified: hhea fields read in sfnt order from +8 (ascender, descender, lineGap); line height = lineGap - descender + ascender]
-    pub(crate) const LINE_GAP: usize = 0xc; // 2 byte(s): line gap [verified: hhea fields read in sfnt order from +8 (ascender, descender, lineGap); line height = lineGap - descender + ascender]
-    pub(crate) const CARET_SLOPE_RISE: usize = 0x16; // 2 byte(s): caretSlopeRise [verified: hhea file offset 0x12 + 4; 0x943dee]
-    pub(crate) const CARET_SLOPE_RUN: usize = 0x18; // 2 byte(s): caretSlopeRun [verified: hhea file offset 0x14 + 4 (reader: i16 fields from +8 in file order); 0x943de4]
+    pub(crate) const DESCENDER: u32 = 0xa; // 2 byte(s): descender (negative) [verified: hhea fields read in sfnt order from +8 (ascender, descender, lineGap); line height = lineGap - descender + ascender]
+    pub(crate) const LINE_GAP: u32 = 0xc; // 2 byte(s): line gap [verified: hhea fields read in sfnt order from +8 (ascender, descender, lineGap); line height = lineGap - descender + ascender]
+    pub(crate) const CARET_SLOPE_RISE: u32 = 0x16; // 2 byte(s): caretSlopeRise [verified: hhea file offset 0x12 + 4; 0x943dee]
+    pub(crate) const CARET_SLOPE_RUN: u32 = 0x18; // 2 byte(s): caretSlopeRun [verified: hhea file offset 0x14 + 4 (reader: i16 fields from +8 in file order); 0x943de4]
 
-    pub(crate) const METRICS_COUNT: usize = 0x26; // 2 byte(s): number of (advance, bearing) pairs in hmtx/vmtx [verified: 16th i16 field from +8 = numberOfHMetrics in sfnt hhea; passed as metrics count to tt_read_hmtx_or_vmtx]
+    pub(crate) const METRICS_COUNT: u32 = 0x26; // 2 byte(s): number of (advance, bearing) pairs in hmtx/vmtx [verified: 16th i16 field from +8 = numberOfHMetrics in sfnt hhea; passed as metrics count to tt_read_hmtx_or_vmtx]
 }
 
 /// T2K character map record (0x2c bytes, tt_cmap_load)
 #[allow(dead_code)]
 pub(crate) mod tt_cmap {
-    pub(crate) const DATA: usize = 0xc; // 4 byte(s): copy of the whole cmap table (size at +0x10)
+    pub(crate) const DATA: u32 = 0xc; // 4 byte(s): copy of the whole cmap table (size at +0x10)
 
-    pub(crate) const SIZE: usize = 0x10; // 4 byte(s): size of the table copy [verified: tt_cmap_load 0x942c00 writes [esi+0x10] size, [esi+0xc] alloc'd copy, [esi+0x14] chosen index, [esi+0x16] format, digits at esi+0x18; cmap_subtable reads record]
-    pub(crate) const SUBTABLE_INDEX: usize = 0x14; // 2 byte(s): index of the chosen subtable record
-    pub(crate) const FORMAT: usize = 0x16; // 2 byte(s): format of the chosen subtable (0, 4 or 6) [verified: tt_cmap_load 0x942c00 writes [esi+0x10] size, [esi+0xc] alloc'd copy, [esi+0x14] chosen index, [esi+0x16] format, digits at esi+0x18; cmap_subtable reads record]
-    pub(crate) const DIGIT_GLYPHS: usize = 0x18; // 20 byte(s): glyph indexes of '0'..'9' (0xffff unmapped) [verified: tt_cmap_load 0x942c00 writes [esi+0x10] size, [esi+0xc] alloc'd copy, [esi+0x14] chosen index, [esi+0x16] format, digits at esi+0x18; cmap_subtable reads record]
+    pub(crate) const SIZE: u32 = 0x10; // 4 byte(s): size of the table copy [verified: tt_cmap_load 0x942c00 writes [esi+0x10] size, [esi+0xc] alloc'd copy, [esi+0x14] chosen index, [esi+0x16] format, digits at esi+0x18; cmap_subtable reads record]
+    pub(crate) const SUBTABLE_INDEX: u32 = 0x14; // 2 byte(s): index of the chosen subtable record
+    pub(crate) const FORMAT: u32 = 0x16; // 2 byte(s): format of the chosen subtable (0, 4 or 6) [verified: tt_cmap_load 0x942c00 writes [esi+0x10] size, [esi+0xc] alloc'd copy, [esi+0x14] chosen index, [esi+0x16] format, digits at esi+0x18; cmap_subtable reads record]
+    pub(crate) const DIGIT_GLYPHS: u32 = 0x18; // 20 byte(s): glyph indexes of '0'..'9' (0xffff unmapped) [verified: tt_cmap_load 0x942c00 writes [esi+0x10] size, [esi+0xc] alloc'd copy, [esi+0x14] chosen index, [esi+0x16] format, digits at esi+0x18; cmap_subtable reads record]
 }
 
 /// T2K scale record filled by tt_compute_scale_factor (0x12 bytes, TtScaleRecord)
 #[allow(dead_code)]
 pub(crate) mod tt_scale_record {
-    pub(crate) const RATIO: usize = 0xc; // 4 byte(s): 16.16 ratio fixed_div(size << 6, units)
-    pub(crate) const MODE: usize = 0x10; // 2 byte(s): scale mode: 0 shift, 1 division, 2 16.16 ratio
+    pub(crate) const RATIO: u32 = 0xc; // 4 byte(s): 16.16 ratio fixed_div(size << 6, units)
+    pub(crate) const MODE: u32 = 0x10; // 2 byte(s): scale mode: 0 shift, 1 division, 2 16.16 ratio
 
 }
 
 /// T2K graphics state parameter block (fnt_ParameterBlock, 0x34 bytes; default copy at tt_global_state +0x24, running copy at +0x58)
 #[allow(dead_code)]
 pub(crate) mod tt_graphics_state {
-    pub(crate) const SCAN_CONTROL: usize = 0xc; // 4 byte(s): scan control word (SCANCTRL/SCANTYPE)
-    pub(crate) const INSTRUCT_CONTROL: usize = 0x10; // 4 byte(s): instruction control flags (INSTCTRL)
-    pub(crate) const MIN_DISTANCE: usize = 0x14; // 4 byte(s): minimum distance (26.6; default 0x40 = 1 pixel) [verified: lands at global +0x6c = TtGlobalState::min_distance; TrueType default 1 pixel]
-    pub(crate) const ROUND_FN: usize = 0x18; // 4 byte(s): round function (exe address; default tt_round_to_grid) [verified: default 0x936f10; lands at global +0x70 = TtGlobalState::round_fn; TrueType default round state grid]
+    pub(crate) const SCAN_CONTROL: u32 = 0xc; // 4 byte(s): scan control word (SCANCTRL/SCANTYPE)
+    pub(crate) const INSTRUCT_CONTROL: u32 = 0x10; // 4 byte(s): instruction control flags (INSTCTRL)
+    pub(crate) const MIN_DISTANCE: u32 = 0x14; // 4 byte(s): minimum distance (26.6; default 0x40 = 1 pixel) [verified: lands at global +0x6c = TtGlobalState::min_distance; TrueType default 1 pixel]
+    pub(crate) const ROUND_FN: u32 = 0x18; // 4 byte(s): round function (exe address; default tt_round_to_grid) [verified: default 0x936f10; lands at global +0x70 = TtGlobalState::round_fn; TrueType default round state grid]
 
-    pub(crate) const DELTA_BASE: usize = 0x2a; // 2 byte(s): delta base (default 9) [verified: lands at global +0x82 = TtGlobalState::delta_base; TrueType default 9]
-    pub(crate) const DELTA_SHIFT: usize = 0x2c; // 2 byte(s): delta shift (default 3) [verified: lands at global +0x84 = TtGlobalState::delta_shift; TrueType default 3]
-    pub(crate) const ANGLE_WEIGHT: usize = 0x2e; // 2 byte(s): angle weight (default 0x80)
-    pub(crate) const SINGLE_WIDTH_UNITS: usize = 0x30; // 2 byte(s): single width in font units (SSW)
-    pub(crate) const AUTO_FLIP: usize = 0x32; // 1 byte(s): auto flip flag (default 1) [verified: lands at global +0x8a = TtGlobalState::auto_flip; TrueType default autoFlip TRUE]
+    pub(crate) const DELTA_BASE: u32 = 0x2a; // 2 byte(s): delta base (default 9) [verified: lands at global +0x82 = TtGlobalState::delta_base; TrueType default 9]
+    pub(crate) const DELTA_SHIFT: u32 = 0x2c; // 2 byte(s): delta shift (default 3) [verified: lands at global +0x84 = TtGlobalState::delta_shift; TrueType default 3]
+    pub(crate) const ANGLE_WEIGHT: u32 = 0x2e; // 2 byte(s): angle weight (default 0x80)
+    pub(crate) const SINGLE_WIDTH_UNITS: u32 = 0x30; // 2 byte(s): single width in font units (SSW)
+    pub(crate) const AUTO_FLIP: u32 = 0x32; // 1 byte(s): auto flip flag (default 1) [verified: lands at global +0x8a = TtGlobalState::auto_flip; TrueType default autoFlip TRUE]
 }
 
 /// TrueType collection header block (0x10 bytes): +0 mem, +4 version, +8 font count, +0xc font offsets
 #[allow(dead_code)]
 pub(crate) mod tt_collection {
-    pub(crate) const FONT_OFFSETS: usize = 0xc; // 4 byte(s): offsets of the fonts in the collection (u32 array) [verified: ttcf header: tag, version, numFonts, offset table (+0xc after mem); seek to offsets[ttc_index]]
+    pub(crate) const FONT_OFFSETS: u32 = 0xc; // 4 byte(s): offsets of the fonts in the collection (u32 array) [verified: ttcf header: tag, version, numFonts, offset table (+0xc after mem); seek to offsets[ttc_index]]
 
 }
 
 /// loca block (0xe bytes): +0 mem, +4 offsets, +8 count, +0xc format
 #[allow(dead_code)]
 pub(crate) mod tt_loca {
-    pub(crate) const FORMAT: usize = 0xc; // 2 byte(s): loca format (head indexToLocFormat)
+    pub(crate) const FORMAT: u32 = 0xc; // 2 byte(s): loca format (head indexToLocFormat)
 
 }
 
 /// the 14-byte edge record of the T2K autogrid fitting (glyph_hint_fit_outline_both_axes 0x93c680): point, partner, zone slot, group, partner group, link, flags
 #[allow(dead_code)]
 pub(crate) mod fit_edge {
-    pub(crate) const LINK: usize = 0xa; // 2 byte(s): edge that points back to this one (-1 none)
+    pub(crate) const LINK: u32 = 0xa; // 2 byte(s): edge that points back to this one (-1 none)
 
-    pub(crate) const FLAGS: usize = 0xc; // 2 byte(s): edge flags (EDGE_MERGED 1, EDGE_PLACED 2, EDGE_ZONE 4)
+    pub(crate) const FLAGS: u32 = 0xc; // 2 byte(s): edge flags (EDGE_MERGED 1, EDGE_PLACED 2, EDGE_ZONE 4)
 }
 
 /// 0x1ecd-byte human tactic slot (5 per human_manager_record at record + k*0x1ecd, k = ACTIVE_TACTIC_SLOT): a formation block (formation_fields, 0x18e3 bytes) then the tactics screen state, the tactics folder, recent files and squad numbers
 #[allow(dead_code)]
 pub(crate) mod human_tactic_slot {
-    pub(crate) const ZONE_SELECTION: usize = 0x18e3; // 4 byte(s): stored zone selection of the tactics screen; first field of the screen state after the formation block
-    pub(crate) const VIEW_MODE: usize = 0x18eb; // 1 byte(s): tactics screen view mode byte (1 overview, with ball, without ball) [verified: community HUMAN_MANAGER::get_tactic_view_mode_ptr (0x5fc250, high) returns slot + 0x18eb]
-    pub(crate) const PREV_VIEW_MODE: usize = 0x18ec; // 1 byte(s): previous tactics screen view mode byte
-    pub(crate) const SHOW_RUNS: usize = 0x18ed; // 4 byte(s): Show Runs flag of the tactics screen [verified: community HUMAN_MANAGER::get_tactic_show_runs_ptr (0x5fc490, high) returns slot + 0x18ed (int*)]
-    pub(crate) const TACTICS_FOLDER: usize = 0x18f1; // 1 byte(s): last byte (terminator) of TACTICS_FOLDER after strncpy
-    pub(crate) const RECENT_TACTICS_FILES: usize = 0x19f5; // 1040 byte(s): the four recent tactics file paths (4 x 0x104), right after TACTICS_FOLDER
-    pub(crate) const SQUAD_NUMBERS: usize = 0x1e05; // 200 byte(s): squad number table: 50 player ids (-1 free number)
+    pub(crate) const ZONE_SELECTION: u32 = 0x18e3; // 4 byte(s): stored zone selection of the tactics screen; first field of the screen state after the formation block
+    pub(crate) const VIEW_MODE: u32 = 0x18eb; // 1 byte(s): tactics screen view mode byte (1 overview, with ball, without ball) [verified: community HUMAN_MANAGER::get_tactic_view_mode_ptr (0x5fc250, high) returns slot + 0x18eb]
+    pub(crate) const PREV_VIEW_MODE: u32 = 0x18ec; // 1 byte(s): previous tactics screen view mode byte
+    pub(crate) const SHOW_RUNS: u32 = 0x18ed; // 4 byte(s): Show Runs flag of the tactics screen [verified: community HUMAN_MANAGER::get_tactic_show_runs_ptr (0x5fc490, high) returns slot + 0x18ed (int*)]
+    pub(crate) const TACTICS_FOLDER: u32 = 0x18f1; // 1 byte(s): last byte (terminator) of TACTICS_FOLDER after strncpy
+    pub(crate) const RECENT_TACTICS_FILES: u32 = 0x19f5; // 1040 byte(s): the four recent tactics file paths (4 x 0x104), right after TACTICS_FOLDER
+    pub(crate) const SQUAD_NUMBERS: u32 = 0x1e05; // 200 byte(s): squad number table: 50 player ids (-1 free number)
 
 }
 
 /// team award selection slot (0x19 bytes, 20 slots at team_award_obj::RECORD +0x4e): +0 staff id, +4/+8/+0xc first/second/common name ids, +0x10 club id, +0x14 squad number, +0x15 rating (f32)
 #[allow(dead_code)]
 pub(crate) mod team_award_slot {
-    pub(crate) const COMMON_NAME_ID: usize = 0xc; // 4 byte(s): common name id of the player (-1 none)
-    pub(crate) const CLUB_ID: usize = 0x10; // 4 byte(s): id of the club the player was chosen from (-1 none)
-    pub(crate) const SQUAD_NUMBER: usize = 0x14; // 1 byte(s): player's squad number at his club (absolute value, 0 when the club has no squad numbers)
-    pub(crate) const RATING: usize = 0x15; // 4 byte(s): match rating of the player in this slot (kept at his best)
+    pub(crate) const COMMON_NAME_ID: u32 = 0xc; // 4 byte(s): common name id of the player (-1 none)
+    pub(crate) const CLUB_ID: u32 = 0x10; // 4 byte(s): id of the club the player was chosen from (-1 none)
+    pub(crate) const SQUAD_NUMBER: u32 = 0x14; // 1 byte(s): player's squad number at his club (absolute value, 0 when the club has no squad numbers)
+    pub(crate) const RATING: u32 = 0x15; // 4 byte(s): match rating of the player in this slot (kept at his best)
 
 }
 
 /// TStaffComp record (staff_comp.dat, 101 bytes: +0 id, +4 name, +0x37 gender, +0x38 short name, +0x52 short gender, +0x53 continent, +0x57 nation, +0x5b/+0x5f colours, +0x63 reputation)
 #[allow(dead_code)]
 pub(crate) mod staff_comp {
-    pub(crate) const NAME: usize = 0x4; // 51 byte(s): staff competition (award) name [verified: docs/FORMATOS TStaffComp +0x4 Name (51 bytes); linked as the competition (0x7d4)]
-    pub(crate) const GENDER_NAME: usize = 0x37; // 1 byte(s): gender byte of the staff competition name (text grammar) [verified: docs/FORMATOS TStaffComp +0x37 GenderName; passed with the name (+4) to the news templates]
+    pub(crate) const NAME: u32 = 0x4; // 51 byte(s): staff competition (award) name [verified: docs/FORMATOS TStaffComp +0x4 Name (51 bytes); linked as the competition (0x7d4)]
+    pub(crate) const GENDER_NAME: u32 = 0x37; // 1 byte(s): gender byte of the staff competition name (text grammar) [verified: docs/FORMATOS TStaffComp +0x37 GenderName; passed with the name (+4) to the news templates]
 
-    pub(crate) const SHORT_NAME: usize = 0x38; // 26 byte(s): short name of the staff competition (headline) [verified: docs/FORMATOS TStaffComp +0x38 ShortName]
-    pub(crate) const SHORT_GENDER_NAME: usize = 0x52; // 1 byte(s): gender byte of the short name [verified: docs/FORMATOS TStaffComp +0x52 GenderNameShort; passed with the short name]
-    pub(crate) const CONTINENT: usize = 0x53; // 4 byte(s): continent (pointer) of the staff competition [verified: docs/FORMATOS TStaffComp +0x53 Continent; 0x9307c9 mov edx,[ecx+0x53]]
-    pub(crate) const NATION: usize = 0x57; // 4 byte(s): nation (pointer) of the staff competition [verified: docs/FORMATOS TStaffComp +0x57 Nation; 0x930768 mov ecx,[eax+0x57] -> NewsPost::Nation]
+    pub(crate) const SHORT_NAME: u32 = 0x38; // 26 byte(s): short name of the staff competition (headline) [verified: docs/FORMATOS TStaffComp +0x38 ShortName]
+    pub(crate) const SHORT_GENDER_NAME: u32 = 0x52; // 1 byte(s): gender byte of the short name [verified: docs/FORMATOS TStaffComp +0x52 GenderNameShort; passed with the short name]
+    pub(crate) const CONTINENT: u32 = 0x53; // 4 byte(s): continent (pointer) of the staff competition [verified: docs/FORMATOS TStaffComp +0x53 Continent; 0x9307c9 mov edx,[ecx+0x53]]
+    pub(crate) const NATION: u32 = 0x57; // 4 byte(s): nation (pointer) of the staff competition [verified: docs/FORMATOS TStaffComp +0x57 Nation; 0x930768 mov ecx,[eax+0x57] -> NewsPost::Nation]
 }
 
 /// year ratings entry (21 bytes, array at YEAR_RATINGS +0): +0 staff id, +4 nation id (-1 none), +8/+0xa/+0xc three weighted rating sums (i16), +0xe matches (u8), +0xf goals, +0x11 assists, +0x13 cards (yellow + 2 x red) (u16)
 #[allow(dead_code)]
 pub(crate) mod year_rating_entry {
-    pub(crate) const NATION_ID: usize = 0x4; // 4 byte(s): nation id of the player (-1 none)
-    pub(crate) const RATING_SUMS: usize = 0x8; // 2 byte(s): three weighted rating sums (i16 at +8, +0xa, +0xc; +2*k)
-    pub(crate) const MATCHES: usize = 0xe; // 1 byte(s): matches counted for the player this year (0 on a new entry)
+    pub(crate) const NATION_ID: u32 = 0x4; // 4 byte(s): nation id of the player (-1 none)
+    pub(crate) const RATING_SUMS: u32 = 0x8; // 2 byte(s): three weighted rating sums (i16 at +8, +0xa, +0xc; +2*k)
+    pub(crate) const MATCHES: u32 = 0xe; // 1 byte(s): matches counted for the player this year (0 on a new entry)
 
-    pub(crate) const GOALS: usize = 0xf; // 2 byte(s): goals this year
-    pub(crate) const ASSISTS: usize = 0x11; // 2 byte(s): assists this year
-    pub(crate) const CARDS: usize = 0x13; // 2 byte(s): yellow cards + 2 x red cards this year
+    pub(crate) const GOALS: u32 = 0xf; // 2 byte(s): goals this year
+    pub(crate) const ASSISTS: u32 = 0x11; // 2 byte(s): assists this year
+    pub(crate) const CARDS: u32 = 0x13; // 2 byte(s): yellow cards + 2 x red cards this year
 }
 
 /// YEAR_RATINGS object (0xe bytes): +0 pointer to the 21-byte year_rating_entry records, +4 count, +8 capacity, +0xc reset day (u16)
 #[allow(dead_code)]
 pub(crate) mod year_ratings_fields {
-    pub(crate) const RESET_DAY: usize = 0xc; // 2 byte(s): day of the year (TCMDate day) on which the table is emptied
+    pub(crate) const RESET_DAY: u32 = 0xc; // 2 byte(s): day of the year (TCMDate day) on which the table is emptied
 
 }
 
 /// TEAM_AWARD history record, 0x205 bytes (copy of TEAM_AWARD +0x4e, team_award_obj::RECORD): 20 team_award_slot entries from +0, period start date +0x1f4, period end date +0x1fc
 #[allow(dead_code)]
 pub(crate) mod team_award_record {
-    pub(crate) const PERIOD_START: usize = 0x1f4; // 8 byte(s): first date of the period the team covers (day word -1: a whole season)
+    pub(crate) const PERIOD_START: u32 = 0x1f4; // 8 byte(s): first date of the period the team covers (day word -1: a whole season)
 
-    pub(crate) const PERIOD_END: usize = 0x1fc; // 8 byte(s): last date of the period the team covers
+    pub(crate) const PERIOD_END: u32 = 0x1fc; // 8 byte(s): last date of the period the team covers
 }
 
 /// Squad screen view settings of a human manager (15 bytes, HumanManager::get_squad_view_settings; built by squad_view_settings_construct 0x487810): +0 view flags (param 7), +4 sort flags (param 8), +8 filter flags (param 0x18), +0xc statistics category (param 9), +0xd/+0xe two more bytes (params 0x19/0x1a)
 #[allow(dead_code)]
 pub(crate) mod squad_view_settings {
-    pub(crate) const STATS_CATEGORY: usize = 0xc; // 1 byte(s): statistics category of the squad view (screen param 9; default 6)
+    pub(crate) const STATS_CATEGORY: u32 = 0xc; // 1 byte(s): statistics category of the squad view (screen param 9; default 6)
 
-    pub(crate) const SORT_STAT_FIELD: usize = 0xd; // 1 byte(s): byte copied to/from squad screen param 0x19 (default 0xff)
-    pub(crate) const SORT_ATTRIBUTE: usize = 0xe; // 1 byte(s): byte copied to/from squad screen param 0x1a (default 0xff)
+    pub(crate) const SORT_STAT_FIELD: u32 = 0xd; // 1 byte(s): byte copied to/from squad screen param 0x19 (default 0xff)
+    pub(crate) const SORT_ATTRIBUTE: u32 = 0xe; // 1 byte(s): byte copied to/from squad screen param 0x1a (default 0xff)
 }
 
 /// Tab of a GUI tab bar (gui_add_tab_bar, 0xd4 bytes each; club screen CLUB_TAB_SIZE): +2 colour, +4 text, +0xcc link id, +0xd0 link data
 #[allow(dead_code)]
 pub(crate) mod gui_tab {
-    pub(crate) const LINK_ID: usize = 0xcc; // 4 byte(s): link id of the tab (2 club tab, 3 tactics, 4 training, 5 last match, 6 history, 0x7d0/0x7e5 competition, 0 none)
+    pub(crate) const LINK_ID: u32 = 0xcc; // 4 byte(s): link id of the tab (2 club tab, 3 tactics, 4 training, 5 last match, 6 history, 0x7d0/0x7e5 competition, 0 none)
 
-    pub(crate) const LINK_DATA: usize = 0xd0; // 4 byte(s): data of the tab link (club tab number, competition/stage link, 0)
+    pub(crate) const LINK_DATA: u32 = 0xd0; // 4 byte(s): data of the tab link (club tab number, competition/stage link, 0)
 }
 
 /// Friendly dates request / tour request (FriendlyDatesRequest, 0x107 bytes; Friendly::add_friendly_dates_request 0x5c71f0, list Friendly +0x34cc): +0 club, +4 nation (tour), +8 slot count, +9 ten 0x19-byte date slots (scheduled_friendly_slot), +0x103 open flag
 #[allow(dead_code)]
 pub(crate) mod friendly_dates_request {
-    pub(crate) const AWAITING_OPPONENTS: usize = 0x103; // 4 byte(s): nonzero while the human is still choosing the opponents (tour club choice open) [verified: disassembly of Friendly::find_human_club_open_dates_request 0x5c6920 returns the request whose +0 is the human club and +0x103 nonzero (community: "still waits ]
+    pub(crate) const AWAITING_OPPONENTS: u32 = 0x103; // 4 byte(s): nonzero while the human is still choosing the opponents (tour club choice open) [verified: disassembly of Friendly::find_human_club_open_dates_request 0x5c6920 returns the request whose +0 is the human club and +0x103 nonzero (community: "still waits ]
 
 }
 
 /// CM Cup tournament settings (0xd1 bytes; friendly_new_cup_settings, Configure Tournament screen 0x472a00): +0 name, +0xc8 type (1 cup, 2 league), +0xc9 points for a win, +0xca tie-break, +0xcb extra time, +0xcd decider, +0xcf number of teams
 #[allow(dead_code)]
 pub(crate) mod tournament_settings {
-    pub(crate) const TOURNAMENT_TYPE: usize = 0xc8; // 1 byte(s): tournament type: 1 cup, 2 league
+    pub(crate) const TOURNAMENT_TYPE: u32 = 0xc8; // 1 byte(s): tournament type: 1 cup, 2 league
 
-    pub(crate) const WIN_POINTS: usize = 0xc9; // 1 byte(s): points for a win (3 or 2; league only)
-    pub(crate) const TIEBREAK: usize = 0xca; // 1 byte(s): tie-break: 1 goal difference, 2 goals for, 3 games won
-    pub(crate) const EXTRA_TIME: usize = 0xcb; // 2 byte(s): extra time: 0 none, 2 thirty minutes, 0x80 golden goal
-    pub(crate) const DECIDER: usize = 0xcd; // 2 byte(s): decider of a level match: 0 none, 1 penalties
-    pub(crate) const TEAM_COUNT: usize = 0xcf; // 2 byte(s): number of teams (4 or 3)
+    pub(crate) const WIN_POINTS: u32 = 0xc9; // 1 byte(s): points for a win (3 or 2; league only)
+    pub(crate) const TIEBREAK: u32 = 0xca; // 1 byte(s): tie-break: 1 goal difference, 2 goals for, 3 games won
+    pub(crate) const EXTRA_TIME: u32 = 0xcb; // 2 byte(s): extra time: 0 none, 2 thirty minutes, 0x80 golden goal
+    pub(crate) const DECIDER: u32 = 0xcd; // 2 byte(s): decider of a level match: 0 none, 1 penalties
+    pub(crate) const TEAM_COUNT: u32 = 0xcf; // 2 byte(s): number of teams (4 or 3)
 }
 
 /// Past meetings cache / club history state (0x2a bytes, 16 of them; club_history_state_construct 0x453c90): +0 date, +8 club, +0xc opposition, +0x10 reserves, +0x14 filter, +0x18 LLIST of 0x4f-byte fixture copies, +0x26 head-to-head SubLeague object
 #[allow(dead_code)]
 pub(crate) mod past_meetings_cache {
-    pub(crate) const LIST: usize = 0x18; // 14 byte(s): list of the meetings found (0x4f-byte fixture copies)
+    pub(crate) const LIST: u32 = 0x18; // 14 byte(s): list of the meetings found (0x4f-byte fixture copies)
 
-    pub(crate) const TABLE: usize = 0x26; // 4 byte(s): head-to-head SubLeague object (0 none)
+    pub(crate) const TABLE: u32 = 0x26; // 4 byte(s): head-to-head SubLeague object (0 none)
 }
 
 /// Future transfer line (0x1b bytes, array built by TRANSFER_MANAGER::get_club_future_transfer_list 0x8ccb80 from the club's open offers): +0 date, +8 person id, +0xc other club id (-1 free), +0x10 outgoing flag, +0x14 fee, +0x18 transfer type, +0x19 stage, +0x1a flag
 #[allow(dead_code)]
 pub(crate) mod future_transfer_line {
-    pub(crate) const OTHER_CLUB_ID: usize = 0xc; // 4 byte(s): id of the other club (-1 free transfer)
-    pub(crate) const OUTGOING: usize = 0x10; // 4 byte(s): nonzero when the person leaves the club (text "to <club>", fee added to the balance)
-    pub(crate) const FEE: usize = 0x14; // 4 byte(s): transfer fee
-    pub(crate) const TRANSFER_TYPE: usize = 0x18; // 1 byte(s): type: 1 part exchange (fee shown "<cash> p/x"), 2 loan, 4 Bosman, else free
-    pub(crate) const STAGE: usize = 0x19; // 1 byte(s): stage: 0 offer, 1 negotiation, 2 contract, 3 work permit, 4 confirmation, 5 delayed (else the date); 6 always shown
-    pub(crate) const SHOWN: usize = 0x1a; // 1 byte(s): nonzero makes the line shown even for a club no human runs [inference]
+    pub(crate) const OTHER_CLUB_ID: u32 = 0xc; // 4 byte(s): id of the other club (-1 free transfer)
+    pub(crate) const OUTGOING: u32 = 0x10; // 4 byte(s): nonzero when the person leaves the club (text "to <club>", fee added to the balance)
+    pub(crate) const FEE: u32 = 0x14; // 4 byte(s): transfer fee
+    pub(crate) const TRANSFER_TYPE: u32 = 0x18; // 1 byte(s): type: 1 part exchange (fee shown "<cash> p/x"), 2 loan, 4 Bosman, else free
+    pub(crate) const STAGE: u32 = 0x19; // 1 byte(s): stage: 0 offer, 1 negotiation, 2 contract, 3 work permit, 4 confirmation, 5 delayed (else the date); 6 always shown
+    pub(crate) const SHOWN: u32 = 0x1a; // 1 byte(s): nonzero makes the line shown even for a club no human runs [inference]
 
 }
 
 /// League history record (LeagueHistoryRecord, filled by club_history_get_current_league_record 0x444190 and kept in the club history league lists): +0 competition id, +4 season year, +6 table position, +7..+0x14 copy of the league table row's overall totals block (row +0xd..+0x1a)
 #[allow(dead_code)]
 pub(crate) mod league_history_record {
-    pub(crate) const PLAYED: usize = 0xb; // 1 byte(s): games played [verified: disassembly of club_history_get_current_league_record 0x444190 copies the league table row +0xd..+0x1a to the record +7 (row +0x11 played .. +0x19 points -> rec]
+    pub(crate) const PLAYED: u32 = 0xb; // 1 byte(s): games played [verified: disassembly of club_history_get_current_league_record 0x444190 copies the league table row +0xd..+0x1a to the record +7 (row +0x11 played .. +0x19 points -> rec]
 
-    pub(crate) const WON: usize = 0xc; // 1 byte(s): games won [verified: disassembly of club_history_get_current_league_record 0x444190 copies the league table row +0xd..+0x1a to the record +7 (row +0x11 played .. +0x19 points -> rec]
-    pub(crate) const DRAWN: usize = 0xd; // 1 byte(s): games drawn [verified: disassembly of club_history_get_current_league_record 0x444190 copies the league table row +0xd..+0x1a to the record +7 (row +0x11 played .. +0x19 points -> rec]
-    pub(crate) const LOST: usize = 0xe; // 1 byte(s): games lost [verified: disassembly of club_history_get_current_league_record 0x444190 copies the league table row +0xd..+0x1a to the record +7 (row +0x11 played .. +0x19 points -> rec]
-    pub(crate) const GOALS_FOR: usize = 0xf; // 2 byte(s): goals scored [verified: disassembly of club_history_get_current_league_record 0x444190 copies the league table row +0xd..+0x1a to the record +7 (row +0x11 played .. +0x19 points -> rec]
-    pub(crate) const GOALS_AGAINST: usize = 0x11; // 2 byte(s): goals conceded [verified: disassembly of club_history_get_current_league_record 0x444190 copies the league table row +0xd..+0x1a to the record +7 (row +0x11 played .. +0x19 points -> rec]
-    pub(crate) const POINTS: usize = 0x13; // 2 byte(s): points [verified: disassembly of club_history_get_current_league_record 0x444190 copies the league table row +0xd..+0x1a to the record +7 (row +0x11 played .. +0x19 points -> rec]
+    pub(crate) const WON: u32 = 0xc; // 1 byte(s): games won [verified: disassembly of club_history_get_current_league_record 0x444190 copies the league table row +0xd..+0x1a to the record +7 (row +0x11 played .. +0x19 points -> rec]
+    pub(crate) const DRAWN: u32 = 0xd; // 1 byte(s): games drawn [verified: disassembly of club_history_get_current_league_record 0x444190 copies the league table row +0xd..+0x1a to the record +7 (row +0x11 played .. +0x19 points -> rec]
+    pub(crate) const LOST: u32 = 0xe; // 1 byte(s): games lost [verified: disassembly of club_history_get_current_league_record 0x444190 copies the league table row +0xd..+0x1a to the record +7 (row +0x11 played .. +0x19 points -> rec]
+    pub(crate) const GOALS_FOR: u32 = 0xf; // 2 byte(s): goals scored [verified: disassembly of club_history_get_current_league_record 0x444190 copies the league table row +0xd..+0x1a to the record +7 (row +0x11 played .. +0x19 points -> rec]
+    pub(crate) const GOALS_AGAINST: u32 = 0x11; // 2 byte(s): goals conceded [verified: disassembly of club_history_get_current_league_record 0x444190 copies the league table row +0xd..+0x1a to the record +7 (row +0x11 played .. +0x19 points -> rec]
+    pub(crate) const POINTS: u32 = 0x13; // 2 byte(s): points [verified: disassembly of club_history_get_current_league_record 0x444190 copies the league table row +0xd..+0x1a to the record +7 (row +0x11 played .. +0x19 points -> rec]
 }
 
 /// Finance period block (0x50 bytes; the Finance object has three: month +0x70, last season +0xc0, season +0x110): +0 players bought (i64), +8 players sold (i64), +0x10..+0x2c eight expenditure dwords, +0x30..+0x4c eight income dwords
 #[allow(dead_code)]
 pub(crate) mod finance_period {
-    pub(crate) const OTHER_COSTS: usize = 0x10; // 4 byte(s): other costs, first of the eight expenditure dwords (+0x10..+0x2c)
-    pub(crate) const GATE_RECEIPTS: usize = 0x30; // 4 byte(s): gate receipts, first of the eight income dwords (+0x30..+0x4c)
+    pub(crate) const OTHER_COSTS: u32 = 0x10; // 4 byte(s): other costs, first of the eight expenditure dwords (+0x10..+0x2c)
+    pub(crate) const GATE_RECEIPTS: u32 = 0x30; // 4 byte(s): gate receipts, first of the eight income dwords (+0x30..+0x4c)
 
 }
 
 /// entry of the competition match date list (20 bytes, Comp::build_match_date_list 0x48d500): +0 stage, +4 round, +8 competition id, +0xc day, +0xe year, +0x10 stage label, +0x12 round code
 #[allow(dead_code)]
 pub(crate) mod match_date_entry {
-    pub(crate) const DAY: usize = 0xc; // 2 byte(s): day of year of the match day [verified: write_match_date_entry copies the date day here; the qsort compares +0xe then +0xc; as v_comp_screens]
+    pub(crate) const DAY: u32 = 0xc; // 2 byte(s): day of year of the match day [verified: write_match_date_entry copies the date day here; the qsort compares +0xe then +0xc; as v_comp_screens]
 
-    pub(crate) const YEAR: usize = 0xe; // 2 byte(s): year of the match day [verified: write_match_date_entry copies the date year (date+2) here; as v_comp_screens]
-    pub(crate) const STAGE_LABEL: usize = 0x10; // 2 byte(s): stage label code (the schedule extra word) [verified: write_match_date_entry writes label at +0x10; as v_comp_screens]
-    pub(crate) const ROUND_CODE: usize = 0x12; // 2 byte(s): round name code (+3/+4 for the legs of a two-legged round) [verified: write_match_date_entry writes code at +0x12; as v_comp_screens]
+    pub(crate) const YEAR: u32 = 0xe; // 2 byte(s): year of the match day [verified: write_match_date_entry copies the date year (date+2) here; as v_comp_screens]
+    pub(crate) const STAGE_LABEL: u32 = 0x10; // 2 byte(s): stage label code (the schedule extra word) [verified: write_match_date_entry writes label at +0x10; as v_comp_screens]
+    pub(crate) const ROUND_CODE: u32 = 0x12; // 2 byte(s): round name code (+3/+4 for the legs of a two-legged round) [verified: write_match_date_entry writes code at +0x12; as v_comp_screens]
 }
 
 /// GreCup (Greek Cup, League subclass, ctor 0x5e88a0; the League body ends at 0xee): +0xee entrant club list, +0xf2 its slot count (44)
 #[allow(dead_code)]
 pub(crate) mod gre_cup_fields {
-    pub(crate) const ENTRANT_CLUBS: usize = 0xee; // 4 byte(s): pointer to the calloc'd vector of the 44 entrant club pointers
-    pub(crate) const ENTRANT_CLUB_COUNT: usize = 0xf2; // 4 byte(s): number of slots in ENTRANT_CLUBS (44)
+    pub(crate) const ENTRANT_CLUBS: u32 = 0xee; // 4 byte(s): pointer to the calloc'd vector of the 44 entrant club pointers
+    pub(crate) const ENTRANT_CLUB_COUNT: u32 = 0xf2; // 4 byte(s): number of slots in ENTRANT_CLUBS (44)
 
 }
 
 /// KorLeagueCup (Korean League Cup, League subclass, ctor 0x66bf00; the League body ends at 0xee): +0xee entrant club list, +0xf2 its slot count (10)
 #[allow(dead_code)]
 pub(crate) mod kor_league_cup_fields {
-    pub(crate) const ENTRANT_CLUBS: usize = 0xee; // 4 byte(s): pointer to the vector of the 10 entrant club pointers, sorted by last season's position
-    pub(crate) const ENTRANT_CLUB_COUNT: usize = 0xf2; // 4 byte(s): number of slots in ENTRANT_CLUBS (10)
+    pub(crate) const ENTRANT_CLUBS: u32 = 0xee; // 4 byte(s): pointer to the vector of the 10 entrant club pointers, sorted by last season's position
+    pub(crate) const ENTRANT_CLUB_COUNT: u32 = 0xf2; // 4 byte(s): number of slots in ENTRANT_CLUBS (10)
 
 }
 
 /// ScoLgeCup object (Cup subclass, sco_lge_cup.cpp): +0xb2 the byes byte, as eng_cc_cup
 #[allow(dead_code)]
 pub(crate) mod sco_lge_cup {
-    pub(crate) const EUROPEAN_ENTRANT_COUNT: usize = 0xb2; // 1 byte(s): signed count of entrants in the European cups (byes), who enter later
+    pub(crate) const EUROPEAN_ENTRANT_COUNT: u32 = 0xb2; // 1 byte(s): signed count of entrants in the European cups (byes), who enter later
 
 }
 
 /// WorldClubChamp (League subclass, own fields from +0xee): the drawn club list and its count
 #[allow(dead_code)]
 pub(crate) mod world_club_champ {
-    pub(crate) const DRAWN_CLUBS: usize = 0xee; // 4 byte(s): pointer to the drawn club list; freed once the group stages are built
+    pub(crate) const DRAWN_CLUBS: u32 = 0xee; // 4 byte(s): pointer to the drawn club list; freed once the group stages are built
 
-    pub(crate) const DRAWN_CLUB_COUNT: usize = 0xf2; // 4 byte(s): number of clubs in DRAWN_CLUBS (12), zeroed with the list
+    pub(crate) const DRAWN_CLUB_COUNT: u32 = 0xf2; // 4 byte(s): number of clubs in DRAWN_CLUBS (12), zeroed with the list
 }
 
 /// MiniCup (friendly mini tournament, Cup object): Cup base (up to 0xb2) plus +0xb2 start date (8 bytes) and +0xba tie rules word
 #[allow(dead_code)]
 pub(crate) mod mini_cup {
-    pub(crate) const START_DATE: usize = 0xb2; // 8 byte(s): date of the mini cup start (the semi-finals are played on it)
+    pub(crate) const START_DATE: u32 = 0xb2; // 8 byte(s): date of the mini cup start (the semi-finals are played on it)
 
-    pub(crate) const TIE_RULES: usize = 0xba; // 2 byte(s): tie rules word copied into each round TIE_RULES
+    pub(crate) const TIE_RULES: u32 = 0xba; // 2 byte(s): tie rules word copied into each round TIE_RULES
 }
 
 /// MiniLeague object (League subclass, mini_league.cpp): +0xee the start date
 #[allow(dead_code)]
 pub(crate) mod mini_league {
-    pub(crate) const START_DATE: usize = 0xee; // 8 byte(s): date of the mini league's first round; rounds 1 and 2 on the following days
+    pub(crate) const START_DATE: u32 = 0xee; // 8 byte(s): date of the mini league's first round; rounds 1 and 2 on the following days
 
 }
 
 /// national-team finals tournaments with a draw sharing nations_tournament_day (AsiaNations, FifaConfed, Olympics; League subclass, own fields from +0xee): the drawn team list and its count
 #[allow(dead_code)]
 pub(crate) mod nations_tournament {
-    pub(crate) const DRAWN_CLUBS: usize = 0xee; // 4 byte(s): pointer to the drawn list of national teams; freed once the group stages are built
+    pub(crate) const DRAWN_CLUBS: u32 = 0xee; // 4 byte(s): pointer to the drawn list of national teams; freed once the group stages are built
 
-    pub(crate) const DRAWN_CLUB_COUNT: usize = 0xf2; // 4 byte(s): number of teams in DRAWN_CLUBS, zeroed as a dword (FifaConfed, Olympics)
+    pub(crate) const DRAWN_CLUB_COUNT: u32 = 0xf2; // 4 byte(s): number of teams in DRAWN_CLUBS, zeroed as a dword (FifaConfed, Olympics)
 }
 
 /// EuroChamp object (League subclass, euro_champ.cpp): +0xee 16 seeded 5-byte entries, +0x13e seeding day, +0x140 seeding year offset
 #[allow(dead_code)]
 pub(crate) mod euro_champ {
-    pub(crate) const SEEDED_LIST: usize = 0xee; // 80 byte(s): the 16 seeded nations, 5-byte entries
-    pub(crate) const SEEDING_DAY: usize = 0x13e; // 2 byte(s): day of year of the seeding into pots
+    pub(crate) const SEEDED_LIST: u32 = 0xee; // 80 byte(s): the 16 seeded nations, 5-byte entries
+    pub(crate) const SEEDING_DAY: u32 = 0x13e; // 2 byte(s): day of year of the seeding into pots
 
-    pub(crate) const SEEDING_YEAR_OFFSET: usize = 0x140; // 2 byte(s): year of the seeding relative to league YEAR
+    pub(crate) const SEEDING_YEAR_OFFSET: u32 = 0x140; // 2 byte(s): year of the seeding relative to league YEAR
 }
 
 /// GuiImage (GUI saved/loaded image header, 0x30 bytes, IMAGE_HEADER_SIZE): +0 width, +4 height, +8 pixel bytes, +0xc pixel buffer, +0x10 DDPIXELFORMAT copy (0x20)
 #[allow(dead_code)]
 pub(crate) mod gui_image {
-    pub(crate) const PIXELS: usize = 0xc; // 4 byte(s): pointer to the 16-bit pixel buffer (PIXEL_BYTES bytes)
+    pub(crate) const PIXELS: u32 = 0xc; // 4 byte(s): pointer to the 16-bit pixel buffer (PIXEL_BYTES bytes)
 
-    pub(crate) const PIXEL_FORMAT: usize = 0x10; // 32 byte(s): copy of the DDPIXELFORMAT the pixels are in (its green mask at +0x24)
+    pub(crate) const PIXEL_FORMAT: u32 = 0x10; // 32 byte(s): copy of the DDPIXELFORMAT the pixels are in (its green mask at +0x24)
 }
 
 /// DDPIXELFORMAT (DirectDraw pixel format, 0x20 bytes, Win32 layout): +0 dwSize, +4 dwFlags, +8 dwFourCC, +0xc dwRGBBitCount, +0x10/+0x14/+0x18 R/G/B masks, +0x1c alpha mask; the screen's copy is SCREEN_PIXEL_FORMAT
 #[allow(dead_code)]
 pub(crate) mod dd_pixel_format {
-    pub(crate) const RED_MASK: usize = 0x10; // 4 byte(s): red bit mask of the pixel format [verified: Win32 DDPIXELFORMAT layout (+0x10 dwRBitMask); the code tests the green mask against 0x7e0 for RGB565 and divides channels by the masks]
-    pub(crate) const GREEN_MASK: usize = 0x14; // 4 byte(s): green bit mask (0x7e0 = RGB565, else 555) [verified: Win32 DDPIXELFORMAT layout (+0x14 dwGBitMask); the code tests the green mask against 0x7e0 for RGB565 and divides channels by the masks]
-    pub(crate) const BLUE_MASK: usize = 0x18; // 4 byte(s): blue bit mask of the pixel format [verified: Win32 DDPIXELFORMAT layout (+0x18 dwBBitMask); the code tests the green mask against 0x7e0 for RGB565 and divides channels by the masks]
+    pub(crate) const RED_MASK: u32 = 0x10; // 4 byte(s): red bit mask of the pixel format [verified: Win32 DDPIXELFORMAT layout (+0x10 dwRBitMask); the code tests the green mask against 0x7e0 for RGB565 and divides channels by the masks]
+    pub(crate) const GREEN_MASK: u32 = 0x14; // 4 byte(s): green bit mask (0x7e0 = RGB565, else 555) [verified: Win32 DDPIXELFORMAT layout (+0x14 dwGBitMask); the code tests the green mask against 0x7e0 for RGB565 and divides channels by the masks]
+    pub(crate) const BLUE_MASK: u32 = 0x18; // 4 byte(s): blue bit mask of the pixel format [verified: Win32 DDPIXELFORMAT layout (+0x18 dwBBitMask); the code tests the green mask against 0x7e0 for RGB565 and divides channels by the masks]
 
 }
 
 /// BitmapFont slot (FONT_TABLE entry, 0x1404 bytes): +0 height, +4 256 glyph records of 0x14 bytes (+0 width, +4 row bytes, +8/+0xc bearings, +0x10 bitmap)
 #[allow(dead_code)]
 pub(crate) mod bitmap_font {
-    pub(crate) const SPACE_GLYPH_WIDTH: usize = 0x284; // 4 byte(s): width of the space character's glyph (glyph record 0x20, +0): 3/4 of it is the base gap between characters
+    pub(crate) const SPACE_GLYPH_WIDTH: u32 = 0x284; // 4 byte(s): width of the space character's glyph (glyph record 0x20, +0): 3/4 of it is the base gap between characters
 
 }
 
 /// DDBLTFX (DirectDraw blit effects, 0x64 bytes, Win32 layout): +0 dwSize, +0x50 dwFillColor
 #[allow(dead_code)]
 pub(crate) mod dd_blt_fx {
-    pub(crate) const FILL_COLOR: usize = 0x50; // 4 byte(s): dwFillColor: colour for DDBLT_COLORFILL [verified: Win32 DDBLTFX layout (dwFillColor at +0x50); passed to Blt with DDBLT_COLORFILL|DDBLT_WAIT 0x1000400]
+    pub(crate) const FILL_COLOR: u32 = 0x50; // 4 byte(s): dwFillColor: colour for DDBLT_COLORFILL [verified: Win32 DDBLTFX layout (dwFillColor at +0x50); passed to Blt with DDBLT_COLORFILL|DDBLT_WAIT 0x1000400]
 
 }
 
 /// DDSURFACEDESC (DirectDraw surface description, 0x6c bytes, Win32 layout): +0 dwSize, +4 dwFlags, +8 height, +0xc width, +0x10 pitch, +0x24 lpSurface, +0x48 DDPIXELFORMAT, +0x68 DDSCAPS (goldcup.rs already has SURFACE_DESC_SIZE/PITCH/SURFACE)
 #[allow(dead_code)]
 pub(crate) mod dd_surface_desc {
-    pub(crate) const WIDTH: usize = 0xc; // 4 byte(s): dwWidth: surface width in pixels [verified: Win32 DDSURFACEDESC layout; written with width next to +8 height and flags 7 (DDSD_CAPS|DDSD_HEIGHT|DDSD_WIDTH)]
-    pub(crate) const PIXEL_FORMAT: usize = 0x48; // 32 byte(s): ddpfPixelFormat: the surface pixel format (DDPIXELFORMAT) [verified: Win32 DDSURFACEDESC layout; after GetSurfaceDesc (slot 0x58) 0x20 bytes from +0x48 are copied to SCREEN_PIXEL_FORMAT]
-    pub(crate) const CAPS: usize = 0x68; // 4 byte(s): ddsCaps.dwCaps: surface capabilities (0x200 primary, 0x840 offscreen system memory) [verified: Win32 DDSURFACEDESC layout; written 0x200 DDSCAPS_PRIMARYSURFACE / 0x840 before CreateSurface (slot 0x18)]
+    pub(crate) const WIDTH: u32 = 0xc; // 4 byte(s): dwWidth: surface width in pixels [verified: Win32 DDSURFACEDESC layout; written with width next to +8 height and flags 7 (DDSD_CAPS|DDSD_HEIGHT|DDSD_WIDTH)]
+    pub(crate) const PIXEL_FORMAT: u32 = 0x48; // 32 byte(s): ddpfPixelFormat: the surface pixel format (DDPIXELFORMAT) [verified: Win32 DDSURFACEDESC layout; after GetSurfaceDesc (slot 0x58) 0x20 bytes from +0x48 are copied to SCREEN_PIXEL_FORMAT]
+    pub(crate) const CAPS: u32 = 0x68; // 4 byte(s): ddsCaps.dwCaps: surface capabilities (0x200 primary, 0x840 offscreen system memory) [verified: Win32 DDSURFACEDESC layout; written 0x200 DDSCAPS_PRIMARYSURFACE / 0x840 before CreateSurface (slot 0x18)]
 
 }
 
 /// OceaniaNations (Oceania Nations Cup, League subclass): League base (0xee) plus +0xee pointer to the 6 drawn national teams (slots 0/3 Australia and New Zealand, 1/4 Melanesian, 2/5 Polynesian) and +0xf2 their count (word)
 #[allow(dead_code)]
 pub(crate) mod oceania_nations {
-    pub(crate) const DRAWN_CLUBS: usize = 0xee; // 4 byte(s): pointer to the 6 drawn national teams (malloc 0x18); freed and zeroed once the group stages are built
-    pub(crate) const DRAWN_CLUB_COUNT: usize = 0xf2; // 2 byte(s): number of entries in DRAWN_CLUBS (6), zeroed with the list
+    pub(crate) const DRAWN_CLUBS: u32 = 0xee; // 4 byte(s): pointer to the 6 drawn national teams (malloc 0x18); freed and zeroed once the group stages are built
+    pub(crate) const DRAWN_CLUB_COUNT: u32 = 0xf2; // 2 byte(s): number of entries in DRAWN_CLUBS (6), zeroed with the list
 
 }
 
 /// HolFirst, the Eerste Divisie (League subclass; League body ends at 0xee): the four period-winner flags
 #[allow(dead_code)]
 pub(crate) mod hol_first {
-    pub(crate) const PERIOD_WON: usize = 0xee; // 4 byte(s): four period-winner flags, one byte per period (+0xee..+0xf1), 1 once that period's winner is known; loaded from the save
+    pub(crate) const PERIOD_WON: u32 = 0xee; // 4 byte(s): four period-winner flags, one byte per period (+0xee..+0xf1), 1 once that period's winner is known; loaded from the save
 
 }
 
 /// IrePrm object (League subclass, ire_prm.cpp): +0xee the fixed draw slot table
 #[allow(dead_code)]
 pub(crate) mod ire_prm {
-    pub(crate) const FIXED_DRAW_SLOTS: usize = 0xee; // 50 byte(s): 10 fixed draw slot entries of 5 bytes (+0 club id, -1 free; +4 slot) [verified: community names IrePrm::get_fixed_draw_slot 0x63aba0 / set_fixed_draw_slot 0x63abe0 scan the 10 entries; save/load 10x5 bytes; local const IRE_DRAW_SLOTS = 0xee]
+    pub(crate) const FIXED_DRAW_SLOTS: u32 = 0xee; // 50 byte(s): 10 fixed draw slot entries of 5 bytes (+0 club id, -1 free; +4 slot) [verified: community names IrePrm::get_fixed_draw_slot 0x63aba0 / set_fixed_draw_slot 0x63abe0 scan the 10 entries; save/load 10x5 bytes; local const IRE_DRAW_SLOTS = 0xee]
 
 }
 
 /// PolFirst, the Polish First Division (League subclass; League body ends at 0xee): the list of its 16 clubs
 #[allow(dead_code)]
 pub(crate) mod pol_first {
-    pub(crate) const CLUB_LIST: usize = 0xee; // 4 byte(s): pointer to the list of the 16 clubs (16 dwords, calloc'd by create_table; sorted by strength for the predicted positions); freed by the destructor
+    pub(crate) const CLUB_LIST: u32 = 0xee; // 4 byte(s): pointer to the list of the 16 clubs (16 dwords, calloc'd by create_table; sorted by strength for the predicted positions); freed by the destructor
 
 }
 
 /// RusPrm object (League subclass, rus_prm.cpp): +0xee the title play-off pair count
 #[allow(dead_code)]
 pub(crate) mod rus_prm {
-    pub(crate) const TITLE_PLAYOFF_PAIR_COUNT: usize = 0xee; // 1 byte(s): number of title play-off pairs (0 or 1)
+    pub(crate) const TITLE_PLAYOFF_PAIR_COUNT: u32 = 0xee; // 1 byte(s): number of title play-off pairs (0 or 1)
 
 }
 
 /// SweSecond object (League subclass, swe_second.cpp): +0xee the twelve club ids promoted into it at the turnover
 #[allow(dead_code)]
 pub(crate) mod swe_second {
-    pub(crate) const PROMOTED_CLUB_IDS: usize = 0xee; // 48 byte(s): ids of the twelve lower-division clubs promoted into the Second Division
+    pub(crate) const PROMOTED_CLUB_IDS: u32 = 0xee; // 48 byte(s): ids of the twelve lower-division clubs promoted into the Second Division
 
 }
 
 /// WcAsiaLeague (Asian World Cup qualifying section): League base (0xee) plus +0xee exempt nation count (byte), +0xef entrant national team list, +0xf3 entrant count (dword), +0xf7 first round drawn group slots
 #[allow(dead_code)]
 pub(crate) mod wc_asia_league_fields {
-    pub(crate) const EXEMPT_COUNT: usize = 0xee; // 1 byte(s): number of Asian nations exempt (next World Cup hosts and last winner when Asian)
-    pub(crate) const ENTRANT_LIST: usize = 0xef; // 4 byte(s): pointer to the malloc'd list of entrant national teams, sorted by reputation
-    pub(crate) const ENTRANT_COUNT: usize = 0xf3; // 4 byte(s): number of national teams in ENTRANT_LIST (44 minus exempt, capped at 40)
-    pub(crate) const DRAWN_TEAMS: usize = 0xf7; // 4 byte(s): pointer to the malloc'd first round draw: ten groups of four national team slots
+    pub(crate) const EXEMPT_COUNT: u32 = 0xee; // 1 byte(s): number of Asian nations exempt (next World Cup hosts and last winner when Asian)
+    pub(crate) const ENTRANT_LIST: u32 = 0xef; // 4 byte(s): pointer to the malloc'd list of entrant national teams, sorted by reputation
+    pub(crate) const ENTRANT_COUNT: u32 = 0xf3; // 4 byte(s): number of national teams in ENTRANT_LIST (44 minus exempt, capped at 40)
+    pub(crate) const DRAWN_TEAMS: u32 = 0xf7; // 4 byte(s): pointer to the malloc'd first round draw: ten groups of four national team slots
 
 }
 
 /// WcConcacafCup (CONCACAF World Cup qualifying section): Cup base (fields up to 0xb1) plus +0xb2 entrant list (35 national team slots, wc_cup_turnover_consts::CUP_ENTRANT_LIST), +0xb6 entrant count, +0xba exempt North American nations (hosts and holder), +0xbb of them Caribbean, +0xbc of them Central/North American
 #[allow(dead_code)]
 pub(crate) mod wc_concacaf_cup_fields {
-    pub(crate) const ENTRANT_COUNT: usize = 0xb6; // 4 byte(s): number of slots in CUP_ENTRANT_LIST (35) [verified: select_entrants 0x916250 writes dword 0x23 to [esi+0xb6]; save_extra_data 0x917cd0 writes it then that many indices; rank_teams 0x917db0 copies [ebp+0xb6] entri]
-    pub(crate) const EXEMPT_COUNT: usize = 0xba; // 1 byte(s): number of North American nations exempt from qualifying (World Cup hosts and holder); signed byte [verified: select_entrants 0x916250 zeroes then increments [esi+0xba] for each North American host/holder; final group qualifiers = 3 - it (0x917853); community map: the t]
-    pub(crate) const CARIBBEAN_EXEMPT_COUNT: usize = 0xbb; // 1 byte(s): of EXEMPT_COUNT, the nations of region 6 (Caribbean); reduces the 25 Caribbean places and the knockout team count
+    pub(crate) const ENTRANT_COUNT: u32 = 0xb6; // 4 byte(s): number of slots in CUP_ENTRANT_LIST (35) [verified: select_entrants 0x916250 writes dword 0x23 to [esi+0xb6]; save_extra_data 0x917cd0 writes it then that many indices; rank_teams 0x917db0 copies [ebp+0xb6] entri]
+    pub(crate) const EXEMPT_COUNT: u32 = 0xba; // 1 byte(s): number of North American nations exempt from qualifying (World Cup hosts and holder); signed byte [verified: select_entrants 0x916250 zeroes then increments [esi+0xba] for each North American host/holder; final group qualifiers = 3 - it (0x917853); community map: the t]
+    pub(crate) const CARIBBEAN_EXEMPT_COUNT: u32 = 0xbb; // 1 byte(s): of EXEMPT_COUNT, the nations of region 6 (Caribbean); reduces the 25 Caribbean places and the knockout team count
 
-    pub(crate) const CENTRAL_NORTH_EXEMPT_COUNT: usize = 0xbc; // 1 byte(s): of EXEMPT_COUNT, the non-Caribbean (Central/North American) nations; reduces the 10 places and shapes the Central American groups
+    pub(crate) const CENTRAL_NORTH_EXEMPT_COUNT: u32 = 0xbc; // 1 byte(s): of EXEMPT_COUNT, the non-Caribbean (Central/North American) nations; reduces the 10 places and shapes the Central American groups
 }
 
 /// WcEuropeLeague (European World Cup qualifying section, 0x102 bytes): League base (0xee) plus +0xee entry pool, +0xf2 pool count, +0xf6 exempt count, +0xf7 drawn group slots, +0xfb play-off qualifiers marked flag, +0xff/+0x100/+0x101 last group / runners-up / play-off stage indices; uses Comp slot +0x10 as its stored group results list
 #[allow(dead_code)]
 pub(crate) mod wc_europe_league_fields {
-    pub(crate) const STORED_RESULTS: usize = 0x10; // 4 byte(s): pointer to the LLIST of stored group results (fixture::SIZE records), passed to the runners-up sub-leagues and saved/loaded
-    pub(crate) const ENTRY_POOL: usize = 0xee; // 4 byte(s): pointer to the malloc'd entry pool: the European national teams, sorted by reputation
-    pub(crate) const ENTRY_POOL_COUNT: usize = 0xf2; // 4 byte(s): number of nations in ENTRY_POOL (set to 50 minus the exempt count by build_entry_pool)
+    pub(crate) const STORED_RESULTS: u32 = 0x10; // 4 byte(s): pointer to the LLIST of stored group results (fixture::SIZE records), passed to the runners-up sub-leagues and saved/loaded
+    pub(crate) const ENTRY_POOL: u32 = 0xee; // 4 byte(s): pointer to the malloc'd entry pool: the European national teams, sorted by reputation
+    pub(crate) const ENTRY_POOL_COUNT: u32 = 0xf2; // 4 byte(s): number of nations in ENTRY_POOL (set to 50 minus the exempt count by build_entry_pool)
 
-    pub(crate) const DRAWN_TEAMS: usize = 0xf7; // 4 byte(s): pointer to the malloc'd group slot table of the draw: six national teams per group (section's own group first)
-    pub(crate) const PLAY_OFF_QUALIFIERS_MARKED: usize = 0xfb; // 4 byte(s): done flag: set to 1 once mark_play_off_qualifiers gave the qualified status after the section completed
-    pub(crate) const LAST_GROUP_STAGE: usize = 0xff; // 1 byte(s): stage index of the last group stage (group count = it + 2, with the section itself as group -1)
-    pub(crate) const RUNNERS_UP_STAGE: usize = 0x100; // 1 byte(s): stage index of the runners-up ranking league stage
-    pub(crate) const PLAY_OFF_STAGE: usize = 0x101; // 1 byte(s): stage index of the play-off cup stage (-1 none)
+    pub(crate) const DRAWN_TEAMS: u32 = 0xf7; // 4 byte(s): pointer to the malloc'd group slot table of the draw: six national teams per group (section's own group first)
+    pub(crate) const PLAY_OFF_QUALIFIERS_MARKED: u32 = 0xfb; // 4 byte(s): done flag: set to 1 once mark_play_off_qualifiers gave the qualified status after the section completed
+    pub(crate) const LAST_GROUP_STAGE: u32 = 0xff; // 1 byte(s): stage index of the last group stage (group count = it + 2, with the section itself as group -1)
+    pub(crate) const RUNNERS_UP_STAGE: u32 = 0x100; // 1 byte(s): stage index of the runners-up ranking league stage
+    pub(crate) const PLAY_OFF_STAGE: u32 = 0x101; // 1 byte(s): stage index of the play-off cup stage (-1 none)
 }
 
 /// row of a league points-average table (league::AVERAGE_POINTS, 0x13 bytes): +0 club id, +4 f32 average, +8 year, +0xa/+0xd/+0x10 i16 points of three seasons, +0xc/+0xf/+0x12 i8 games
 #[allow(dead_code)]
 pub(crate) mod average_points_row {
-    pub(crate) const THIRD_SEASON_GAMES: usize = 0x12; // 1 byte(s): games of the third season slot; 0xff when only two seasons are kept
+    pub(crate) const THIRD_SEASON_GAMES: u32 = 0x12; // 1 byte(s): games of the third season slot; 0xff when only two seasons are kept
 
 }
 
 /// competition rating record (0x23 bytes: f32 rating +0, record holder +4, games +0x1c, club +0x1d, year +0x21); the club records rating_record (0x1f bytes) has no club
 #[allow(dead_code)]
 pub(crate) mod comp_rating_record {
-    pub(crate) const GAMES: usize = 0x1c; // 1 byte(s): games (appearances) of the holder [verified: record 18 text "<%4.2f - average rating> ... (<%d - appearances> apps)" reads +0x1a5 = 0x189 + 0x1c; comp_stats_obj::SEASON_RATING_GAMES = SEASON_RATING + 0x1c]
+    pub(crate) const GAMES: u32 = 0x1c; // 1 byte(s): games (appearances) of the holder [verified: record 18 text "<%4.2f - average rating> ... (<%d - appearances> apps)" reads +0x1a5 = 0x189 + 0x1c; comp_stats_obj::SEASON_RATING_GAMES = SEASON_RATING + 0x1c]
 
-    pub(crate) const CLUB: usize = 0x1d; // 4 byte(s): club id of the holder
-    pub(crate) const YEAR: usize = 0x21; // 2 byte(s): season year of the record (0 all-time)
+    pub(crate) const CLUB: u32 = 0x1d; // 4 byte(s): club id of the holder
+    pub(crate) const YEAR: u32 = 0x21; // 2 byte(s): season year of the record (0 all-time)
 }
 
 /// Hyperlink entry of a Text object (0xd0 bytes, LLIST item made by Text::add_link 0x4ae8a0): +0 the linked phrase (NUL-terminated, < 200 bytes), +0xc8 link kind, +0xcc link data
 #[allow(dead_code)]
 pub(crate) mod text_link {
-    pub(crate) const KIND: usize = 0xc8; // 4 byte(s): link kind passed as add_item field 15 [verified: Text::add_link 0x4ae8a0 stores its kind at +0xc8 (comp_text.rs TEXT_LINK_KIND); same as v_media]
+    pub(crate) const KIND: u32 = 0xc8; // 4 byte(s): link kind passed as add_item field 15 [verified: Text::add_link 0x4ae8a0 stores its kind at +0xc8 (comp_text.rs TEXT_LINK_KIND); same as v_media]
 
-    pub(crate) const DATA: usize = 0xcc; // 4 byte(s): link data (the linked object) passed as add_item field 16 [verified: Text::add_link 0x4ae8a0 stores its data at +0xcc (comp_text.rs TEXT_LINK_DATA); same as v_media]
+    pub(crate) const DATA: u32 = 0xcc; // 4 byte(s): link data (the linked object) passed as add_item field 16 [verified: Text::add_link 0x4ae8a0 stores its data at +0xcc (comp_text.rs TEXT_LINK_DATA); same as v_media]
 }
 
 /// contract record of saves before data version 0x3e032 (76 bytes, stride 0x4c): the 80-byte contract layout up to +0x3f, without the FLAGS dword, so the later fields sit 4 bytes earlier; converted by CONTRACT_MANAGER::load_from_disk 0x4db5c0
 #[allow(dead_code)]
 pub(crate) mod old_contract {
-    pub(crate) const MORALE: usize = 0x40; // 1 byte(s): morale of the old 76-byte contract [verified: load_from_disk 0x4db5c0 (edi = old record + 8): byte [edi+0x38]=old+0x40 -> new contract::MORALE +0x44 (0x4dbaa3); [edi+0x3d]=old+0x45 -> +0x49; dword [edi+0x3e]
+    pub(crate) const MORALE: u32 = 0x40; // 1 byte(s): morale of the old 76-byte contract [verified: load_from_disk 0x4db5c0 (edi = old record + 8): byte [edi+0x38]=old+0x40 -> new contract::MORALE +0x44 (0x4dbaa3); [edi+0x3d]=old+0x45 -> +0x49; dword [edi+0x3e]
 
-    pub(crate) const LEAVING_ON_BOSMAN: usize = 0x45; // 1 byte(s): Bosman flag of the old 76-byte contract [verified: load_from_disk 0x4db5c0 (edi = old record + 8): byte [edi+0x38]=old+0x40 -> new contract::MORALE +0x44 (0x4dbaa3); [edi+0x3d]=old+0x45 -> +0x49; dword [edi+0x3e]
-    pub(crate) const TRANSFER_ARRANGED_FOR: usize = 0x46; // 4 byte(s): transfer arranged for, old 76-byte contract [verified: load_from_disk 0x4db5c0 (edi = old record + 8): byte [edi+0x38]=old+0x40 -> new contract::MORALE +0x44 (0x4dbaa3); [edi+0x3d]=old+0x45 -> +0x49; dword [edi+0x3e]
-    pub(crate) const TRANSFER_STATUS: usize = 0x4a; // 1 byte(s): transfer status of the old 76-byte contract [verified: load_from_disk 0x4db5c0 (edi = old record + 8): byte [edi+0x38]=old+0x40 -> new contract::MORALE +0x44 (0x4dbaa3); [edi+0x3d]=old+0x45 -> +0x49; dword [edi+0x3e]
-    pub(crate) const SQUAD_STATUS: usize = 0x4b; // 1 byte(s): squad status of the old 76-byte contract (both nibbles merged into the new byte) [verified: load_from_disk 0x4db5c0 (edi = old record + 8): byte [edi+0x38]=old+0x40 -> new contract::MORALE +0x44 (0x4dbaa3); [edi+0x3d]=old+0x45 -> +0x49; dword [edi+0x3e]
+    pub(crate) const LEAVING_ON_BOSMAN: u32 = 0x45; // 1 byte(s): Bosman flag of the old 76-byte contract [verified: load_from_disk 0x4db5c0 (edi = old record + 8): byte [edi+0x38]=old+0x40 -> new contract::MORALE +0x44 (0x4dbaa3); [edi+0x3d]=old+0x45 -> +0x49; dword [edi+0x3e]
+    pub(crate) const TRANSFER_ARRANGED_FOR: u32 = 0x46; // 4 byte(s): transfer arranged for, old 76-byte contract [verified: load_from_disk 0x4db5c0 (edi = old record + 8): byte [edi+0x38]=old+0x40 -> new contract::MORALE +0x44 (0x4dbaa3); [edi+0x3d]=old+0x45 -> +0x49; dword [edi+0x3e]
+    pub(crate) const TRANSFER_STATUS: u32 = 0x4a; // 1 byte(s): transfer status of the old 76-byte contract [verified: load_from_disk 0x4db5c0 (edi = old record + 8): byte [edi+0x38]=old+0x40 -> new contract::MORALE +0x44 (0x4dbaa3); [edi+0x3d]=old+0x45 -> +0x49; dword [edi+0x3e]
+    pub(crate) const SQUAD_STATUS: u32 = 0x4b; // 1 byte(s): squad status of the old 76-byte contract (both nibbles merged into the new byte) [verified: load_from_disk 0x4db5c0 (edi = old record + 8): byte [edi+0x38]=old+0x40 -> new contract::MORALE +0x44 (0x4dbaa3); [edi+0x3d]=old+0x45 -> +0x49; dword [edi+0x3e]
 }
 
 /// one name row of a .lng/eng.lng file (79-byte clubs/staff comps, 83-byte comps, 109-byte nations, 52-byte stadiums/cities): name +0 (51), gender +0x33, short name +0x34 (26), short gender +0x4e, three-letter name +0x4f (4), nationality +0x53 (26, nations)
 #[allow(dead_code)]
 pub(crate) mod lng_name_row {
-    pub(crate) const GENDER_NAME: usize = 0x33; // 1 byte(s): grammatical gender of the row's name
+    pub(crate) const GENDER_NAME: u32 = 0x33; // 1 byte(s): grammatical gender of the row's name
 
-    pub(crate) const SHORT_NAME: usize = 0x34; // 26 byte(s): short name (empty = derive from the name)
-    pub(crate) const SHORT_GENDER_NAME: usize = 0x4e; // 1 byte(s): grammatical gender of the short name
-    pub(crate) const THREE_LETTER_NAME: usize = 0x4f; // 4 byte(s): three-letter name [verified: tested then copied 4 bytes to comp +0x53 (TComp ThreeLetterName); english_name_tables::NATION_ROWS notes three-letter name at row +0x4f]
-    pub(crate) const NATIONALITY: usize = 0x53; // 26 byte(s): nationality adjective (nation rows only) [verified: tested then copied 26 bytes to nation::NATIONALITY]
+    pub(crate) const SHORT_NAME: u32 = 0x34; // 26 byte(s): short name (empty = derive from the name)
+    pub(crate) const SHORT_GENDER_NAME: u32 = 0x4e; // 1 byte(s): grammatical gender of the short name
+    pub(crate) const THREE_LETTER_NAME: u32 = 0x4f; // 4 byte(s): three-letter name [verified: tested then copied 4 bytes to comp +0x53 (TComp ThreeLetterName); english_name_tables::NATION_ROWS notes three-letter name at row +0x4f]
+    pub(crate) const NATIONALITY: u32 = 0x53; // 26 byte(s): nationality adjective (nation rows only) [verified: tested then copied 26 bytes to nation::NATIONALITY]
 }
 
 /// one 186-byte continent row of a .lng/eng.lng file: name +0 (26), gender +0x1a, three-letter +0x1b (4), adjective +0x1f (26), federation name +0x39 (101), its gender +0x9e, federation short name +0x9f (26), its gender +0xb9
 #[allow(dead_code)]
 pub(crate) mod lng_continent_row {
-    pub(crate) const GENDER_NAME: usize = 0x1a; // 1 byte(s): gender of the continent name [verified: copied to TContinent +0x1e GenderName; row name +0 is 26 bytes so gender follows at +0x1a]
+    pub(crate) const GENDER_NAME: u32 = 0x1a; // 1 byte(s): gender of the continent name [verified: copied to TContinent +0x1e GenderName; row name +0 is 26 bytes so gender follows at +0x1a]
 
-    pub(crate) const THREE_LETTER_NAME: usize = 0x1b; // 4 byte(s): three-letter continent name [verified: tested then copied 4 bytes to TContinent +0x1f ThreeLetter]
-    pub(crate) const ADJECTIVE: usize = 0x1f; // 26 byte(s): continent adjective [verified: tested then copied 26 bytes to continent::ADJECTIVE (+0x23)]
-    pub(crate) const FEDERATION_NAME: usize = 0x39; // 101 byte(s): federation name [verified: tested then copied 0x65 bytes to TContinent +0x3d FederationName]
-    pub(crate) const FEDERATION_GENDER_NAME: usize = 0x9e; // 1 byte(s): gender of the federation name [verified: copied to TContinent +0xa2 GenderFederationName]
-    pub(crate) const FEDERATION_SHORT_NAME: usize = 0x9f; // 26 byte(s): federation short name [verified: tested then copied 26 bytes to TContinent +0xa3 FederationNameShort]
-    pub(crate) const FEDERATION_SHORT_GENDER_NAME: usize = 0xb9; // 1 byte(s): gender of the federation short name [verified: copied to TContinent +0xbd GenderFederationNameShort]
+    pub(crate) const THREE_LETTER_NAME: u32 = 0x1b; // 4 byte(s): three-letter continent name [verified: tested then copied 4 bytes to TContinent +0x1f ThreeLetter]
+    pub(crate) const ADJECTIVE: u32 = 0x1f; // 26 byte(s): continent adjective [verified: tested then copied 26 bytes to continent::ADJECTIVE (+0x23)]
+    pub(crate) const FEDERATION_NAME: u32 = 0x39; // 101 byte(s): federation name [verified: tested then copied 0x65 bytes to TContinent +0x3d FederationName]
+    pub(crate) const FEDERATION_GENDER_NAME: u32 = 0x9e; // 1 byte(s): gender of the federation name [verified: copied to TContinent +0xa2 GenderFederationName]
+    pub(crate) const FEDERATION_SHORT_NAME: u32 = 0x9f; // 26 byte(s): federation short name [verified: tested then copied 26 bytes to TContinent +0xa3 FederationNameShort]
+    pub(crate) const FEDERATION_SHORT_GENDER_NAME: u32 = 0xb9; // 1 byte(s): gender of the federation short name [verified: copied to TContinent +0xbd GenderFederationNameShort]
 }
 
 /// per-nation list (0x1c8 bytes, calloc'd by trim_mark_best_staff_per_nation): 10 non-player ids +0, count +0x28, weakest slot +0x2c, 100 player ids +0x30, count +0x1c0, weakest slot +0x1c4
 #[allow(dead_code)]
 pub(crate) mod trim_nation_list {
-    pub(crate) const NON_PLAYER_COUNT: usize = 0x28; // 4 byte(s): number of non-player ids in the list (up to 10)
+    pub(crate) const NON_PLAYER_COUNT: u32 = 0x28; // 4 byte(s): number of non-player ids in the list (up to 10)
 
-    pub(crate) const NON_PLAYER_WEAKEST: usize = 0x2c; // 4 byte(s): slot of the weakest non-player in the list
-    pub(crate) const PLAYER_IDS: usize = 0x30; // 400 byte(s): ids of the best players of the nation (100 slots)
-    pub(crate) const PLAYER_COUNT: usize = 0x1c0; // 4 byte(s): number of player ids in the list (up to 100)
-    pub(crate) const PLAYER_WEAKEST: usize = 0x1c4; // 4 byte(s): slot of the weakest player in the list
+    pub(crate) const NON_PLAYER_WEAKEST: u32 = 0x2c; // 4 byte(s): slot of the weakest non-player in the list
+    pub(crate) const PLAYER_IDS: u32 = 0x30; // 400 byte(s): ids of the best players of the nation (100 slots)
+    pub(crate) const PLAYER_COUNT: u32 = 0x1c0; // 4 byte(s): number of player ids in the list (up to 100)
+    pub(crate) const PLAYER_WEAKEST: u32 = 0x1c4; // 4 byte(s): slot of the weakest player in the list
 }
 
 /// one 0x74042-byte slot per channel of the widget snapshot pool [0xae2918]: 1200 Guio items (0x18c each) then the item count word
 #[allow(dead_code)]
 pub(crate) mod guio_snapshot_slot {
-    pub(crate) const ITEM_COUNT: usize = 0x74040; // 2 byte(s): number of saved widgets in this channel's slot of the widget snapshot pool (after 1200 items of 0x18c bytes)
+    pub(crate) const ITEM_COUNT: u32 = 0x74040; // 2 byte(s): number of saved widgets in this channel's slot of the widget snapshot pool (after 1200 items of 0x18c bytes)
 
 }
 
 /// Dispute hearing record (0x11 bytes, LLIST item of DISPUTE [this]): +0 player staff id, +4 club id, +8 TCMDate of the hearing, +0x10 player-stays byte
 #[allow(dead_code)]
 pub(crate) mod dispute_hearing {
-    pub(crate) const PLAYER_STAYS: usize = 0x10; // 1 byte(s): nonzero: the player stays at his club after the hearing
+    pub(crate) const PLAYER_STAYS: u32 = 0x10; // 1 byte(s): nonzero: the player stays at his club after the hearing
 
 }
 
 /// C runtime struct tm returned by localtime (0x946c40): sec, min, hour, mday, mon, year-1900, wday, yday, isdst
 #[allow(dead_code)]
 pub(crate) mod crt_tm {
-    pub(crate) const DAY_OF_MONTH: usize = 0xc; // 4 byte(s): day of the month 1..31 (tm_mday) [verified: struct tm tm_mday at +0xc, printed as the day; +8 hour and +4 minute beside it]
-    pub(crate) const MONTH: usize = 0x10; // 4 byte(s): month 0..11 (tm_mon) [verified: struct tm tm_mon at +0x10, passed to date_get_month_name]
-    pub(crate) const YEAR: usize = 0x14; // 4 byte(s): years since 1900 (tm_year) [verified: struct tm tm_year at +0x14; + 0x76c (1900) gives the year]
-    pub(crate) const WEEKDAY: usize = 0x18; // 4 byte(s): day of the week, 0 = Sunday (tm_wday) [verified: C runtime struct tm (MSVC): tm_wday at +0x18; the code shifts it to start on Monday]
+    pub(crate) const DAY_OF_MONTH: u32 = 0xc; // 4 byte(s): day of the month 1..31 (tm_mday) [verified: struct tm tm_mday at +0xc, printed as the day; +8 hour and +4 minute beside it]
+    pub(crate) const MONTH: u32 = 0x10; // 4 byte(s): month 0..11 (tm_mon) [verified: struct tm tm_mon at +0x10, passed to date_get_month_name]
+    pub(crate) const YEAR: u32 = 0x14; // 4 byte(s): years since 1900 (tm_year) [verified: struct tm tm_year at +0x14; + 0x76c (1900) gives the year]
+    pub(crate) const WEEKDAY: u32 = 0x18; // 4 byte(s): day of the week, 0 = Sunday (tm_wday) [verified: C runtime struct tm (MSVC): tm_wday at +0x18; the code shifts it to start on Monday]
 
 }
 
 /// 14-byte fine record of the Fine list ([Fine + 0], fine.dat): +0 player id, +4 reason, +5 fair/accepted flag, +6 end date (TCMDate: day +6, year +8, leap dword +0xa)
 #[allow(dead_code)]
 pub(crate) mod fine_record {
-    pub(crate) const END_DATE_LEAP_YEAR: usize = 0xa; // 4 byte(s): second dword of the fine's end date (TCMDate leap-year field)
+    pub(crate) const END_DATE_LEAP_YEAR: u32 = 0xa; // 4 byte(s): second dword of the fine's end date (TCMDate leap-year field)
 
 }
 
 /// 17-byte coach feedback record of the Fine object ([Fine + 4], fine.dat): +0 assistant manager id, +4 fined player id, +8 outcome, +9 report date (TCMDate, leap dword +0xd)
 #[allow(dead_code)]
 pub(crate) mod coach_fine_feedback {
-    pub(crate) const REPORT_DATE_LEAP_YEAR: usize = 0xd; // 4 byte(s): second dword of the feedback's report date (TCMDate leap-year field)
+    pub(crate) const REPORT_DATE_LEAP_YEAR: u32 = 0xd; // 4 byte(s): second dword of the feedback's report date (TCMDate leap-year field)
 
 }
 
 /// TrueType 'name' table NameRecord (12 bytes, six big-endian words): +0 platform id, +2 encoding id, +4 language id, +6 name id, +8 string length, +0xa string offset from the storage area
 #[allow(dead_code)]
 pub(crate) mod ttf_name_record {
-    pub(crate) const STRING_OFFSET: usize = 0xa; // 2 byte(s): offset of the string from the start of the name table storage area [verified: TrueType spec NameRecord.offset at +10; added to storage for the fseek; ttf_swap_name_record swaps the six words]
+    pub(crate) const STRING_OFFSET: u32 = 0xa; // 2 byte(s): offset of the string from the start of the name table storage area [verified: TrueType spec NameRecord.offset at +10; added to storage for the fseek; ttf_swap_name_record swaps the six words]
 
 }
 
 /// one 0x230-byte entry (HISTORY_FILE_ENTRY_SIZE) of the written-history file list: file name without extension [0x104] then the title [0x12c]; sorted by title with qsort
 #[allow(dead_code)]
 pub(crate) mod history_file_entry {
-    pub(crate) const TITLE: usize = 0x104; // 300 byte(s): title of the .his file (from 0x5f2700), shown in the list and the qsort key
+    pub(crate) const TITLE: u32 = 0x104; // 300 byte(s): title of the .his file (from 0x5f2700), shown in the list and the qsort key
 
 }
 
 /// NATION_MENU_SPLIT object (0xe bytes, key_nation.cpp): +0 split letter, +1 order array pointer, +5 selected-only flag, +9 nation count, +0xa short-name flag
 #[allow(dead_code)]
 pub(crate) mod nation_menu_split {
-    pub(crate) const USE_SHORT_NAME: usize = 0xa; // 4 byte(s): nonzero: the split letter comes from the nation's short name, else from its name
+    pub(crate) const USE_SHORT_NAME: u32 = 0xa; // 4 byte(s): nonzero: the split letter comes from the nation's short name, else from its name
 
 }
 
 /// Player outburst story record (0x17 bytes, built on the stack and passed to Media::create_player_outburst_story 0x733a60): +0 player staff id, +4 club index, +0xc signed byte, +0xe assistant report flag, +0xf other person staff id (-1 none), +0x13 story kind (word)
 #[allow(dead_code)]
 pub(crate) mod player_outburst {
-    pub(crate) const IS_CAPTAIN: usize = 0xc; // 1 byte(s): signed byte copied into news slot 2
-    pub(crate) const ASSISTANT_REPORT: usize = 0xe; // 1 byte(s): nonzero: the assistant manager's report on the player instead of a public outburst
-    pub(crate) const OTHER_PERSON_ID: usize = 0xf; // 4 byte(s): staff id of the other person (-1 none)
+    pub(crate) const IS_CAPTAIN: u32 = 0xc; // 1 byte(s): signed byte copied into news slot 2
+    pub(crate) const ASSISTANT_REPORT: u32 = 0xe; // 1 byte(s): nonzero: the assistant manager's report on the player instead of a public outburst
+    pub(crate) const OTHER_PERSON_ID: u32 = 0xf; // 4 byte(s): staff id of the other person (-1 none)
 
-    pub(crate) const KIND: usize = 0x13; // 2 byte(s): story kind (0x1e, 0x52 ...)
+    pub(crate) const KIND: u32 = 0x13; // 2 byte(s): story kind (0x1e, 0x52 ...)
 }
 
 /// Old 22-byte story log record (media.dat before MEDIA_LOG_23_BYTES_VERSION), converted to story_log_entry by media_convert_old_story_log: +0 date, +8/+0xc ids, +0x10 response byte, +0x11 story code byte, +0x12 news type dword
 #[allow(dead_code)]
 pub(crate) mod story_log_entry_old {
-    pub(crate) const PERSON_B: usize = 0xc; // 4 byte(s): second id copied as is
+    pub(crate) const PERSON_B: u32 = 0xc; // 4 byte(s): second id copied as is
 
-    pub(crate) const RESPONSE: usize = 0x10; // 1 byte(s): response code
-    pub(crate) const SUBTYPE: usize = 0x11; // 1 byte(s): story code byte
-    pub(crate) const TYPE: usize = 0x12; // 4 byte(s): news type
+    pub(crate) const RESPONSE: u32 = 0x10; // 1 byte(s): response code
+    pub(crate) const SUBTYPE: u32 = 0x11; // 1 byte(s): story code byte
+    pub(crate) const TYPE: u32 = 0x12; // 4 byte(s): news type
 }
 
 /// Note record (0x114 bytes, LLIST item of Notes): +0 staff id, +4 text (0xff bytes, strncpy), +0x103 and +0x10b two TCMDates (written and reminder), +0x113 reason byte
 #[allow(dead_code)]
 pub(crate) mod note {
-    pub(crate) const TEXT: usize = 0x4; // 1 byte(s): last byte of the note text (terminator)
+    pub(crate) const TEXT: u32 = 0x4; // 1 byte(s): last byte of the note text (terminator)
 
-    pub(crate) const REASON: usize = 0x113; // 1 byte(s): reason code of a manager's note on a staff member
+    pub(crate) const REASON: u32 = 0x113; // 1 byte(s): reason code of a manager's note on a staff member
 }
 
 /// Scout report best-player entry (0x1a bytes; local array sorted by 0x7be640 and packed 7 slots each into the search news): +0 worth, +4 staff id, +8/+0xc/+0x10 name ids, +0x14 player flags, +0x18 current ability
 #[allow(dead_code)]
 pub(crate) mod report_player_entry {
-    pub(crate) const SECOND_NAME_ID: usize = 0xc; // 4 byte(s): second name id of the player
+    pub(crate) const SECOND_NAME_ID: u32 = 0xc; // 4 byte(s): second name id of the player
 
-    pub(crate) const COMMON_NAME_ID: usize = 0x10; // 4 byte(s): common name id of the player
-    pub(crate) const PLAYER_FLAGS: usize = 0x14; // 4 byte(s): strength flags of the player (scout_day_player_flags: 0x200 defender, 0x400 midfielder...)
-    pub(crate) const CURRENT_ABILITY: usize = 0x18; // 2 byte(s): the player's current ability
+    pub(crate) const COMMON_NAME_ID: u32 = 0x10; // 4 byte(s): common name id of the player
+    pub(crate) const PLAYER_FLAGS: u32 = 0x14; // 4 byte(s): strength flags of the player (scout_day_player_flags: 0x200 defender, 0x400 midfielder...)
+    pub(crate) const CURRENT_ABILITY: u32 = 0x18; // 2 byte(s): the player's current ability
 }
 
 /// ReserveComp object (record_utils.cpp; Comp subclass, the Comp body ends at 0xa3): +0xa3 B international competition, +0xa7 Under 21 international competition
 #[allow(dead_code)]
 pub(crate) mod reserve_comp_fields {
-    pub(crate) const B_INTERNATIONAL_COMP: usize = 0xa3; // 4 byte(s): pointer to the B international competition object created by create_sub_comps
+    pub(crate) const B_INTERNATIONAL_COMP: u32 = 0xa3; // 4 byte(s): pointer to the B international competition object created by create_sub_comps
 
-    pub(crate) const UNDER_21_INTERNATIONAL_COMP: usize = 0xa7; // 4 byte(s): pointer to the Under 21 international competition object created by create_sub_comps
+    pub(crate) const UNDER_21_INTERNATIONAL_COMP: u32 = 0xa7; // 4 byte(s): pointer to the Under 21 international competition object created by create_sub_comps
 }
 
 
 /// View and sort state of one player search list (0x11 bytes at PLAYER_SEARCH+0x293 = edit-session list +0x294 (finder_list::VIEW); ctor search_filter_record_init 0x81b800 called with lea ecx,[esi+0x293] at 0x7ae40e; the screens reach it through FINDER_VIEW_FLAGS 0xdd6cc8): +0 view flags, +4 sort flags, +8 statistic sort column, +9 attribute sort column, +0xa sort descending, +0xe page, +0x10 byte
 #[allow(dead_code)]
 pub(crate) mod search_view {
-    pub(crate) const SORT_FLAGS: usize = 0x4; // 4 byte(s): sort column flags (one bit per column; 0x400 statistic column, 0x800 attribute column; top bits kept)
-    pub(crate) const SORT_STAT_COLUMN: usize = 0x8; // 1 byte(s): statistic column index of a statistic sort (sort bit 0x400)
+    pub(crate) const SORT_FLAGS: u32 = 0x4; // 4 byte(s): sort column flags (one bit per column; 0x400 statistic column, 0x800 attribute column; top bits kept)
+    pub(crate) const SORT_STAT_COLUMN: u32 = 0x8; // 1 byte(s): statistic column index of a statistic sort (sort bit 0x400)
 
-    pub(crate) const SORT_ATTRIBUTE_COLUMN: usize = 0x9; // 1 byte(s): attribute column index of an attribute sort (sort bit 0x800)
-    pub(crate) const SORT_DESCENDING: usize = 0xa; // 4 byte(s): sort direction: nonzero = descending
-    pub(crate) const PAGE: usize = 0xe; // 2 byte(s): current result page (1-based)
-    pub(crate) const FILTERS_PAGE: usize = 0x10; // 1 byte(s): byte set to 1 by the ctor; no reader found [verified: view+0x10 = PLAYER_SEARCH+0x2a3 = session+0x2a4 (+k*0x2b0). open_filters_screen 0x813343 reads that byte (mov cl,[eax+ebp+0x2a4]) as screen param 2. handle_filt]
+    pub(crate) const SORT_ATTRIBUTE_COLUMN: u32 = 0x9; // 1 byte(s): attribute column index of an attribute sort (sort bit 0x800)
+    pub(crate) const SORT_DESCENDING: u32 = 0xa; // 4 byte(s): sort direction: nonzero = descending
+    pub(crate) const PAGE: u32 = 0xe; // 2 byte(s): current result page (1-based)
+    pub(crate) const FILTERS_PAGE: u32 = 0x10; // 1 byte(s): byte set to 1 by the ctor; no reader found [verified: view+0x10 = PLAYER_SEARCH+0x2a3 = session+0x2a4 (+k*0x2b0). open_filters_screen 0x813343 reads that byte (mov cl,[eax+ebp+0x2a4]) as screen param 2. handle_filt]
 }
 
 /// ShortlistOldSlot (0x24 bytes, shortlist slot of saves older than SHORTLIST_OLD_RECORDS_GONE; converted by Shortlist_Manager::load 0x83a9d0): the shortlist_slot layout shifted down one byte (+0 position, +2 valuation, +6 max price, +0xa price, +0xe target, +0x12 replacement, +0x16 offer, +0x1a date, +0x22 index, +0x23 flags)
 #[allow(dead_code)]
 pub(crate) mod shortlist_old_slot {
-    pub(crate) const VALUATION: usize = 0x2; // 4 byte(s): club valuation, copied to shortlist_slot::VALUATION [verified: 0x83b0d6 [ebx] (old+2) -> new +3]
-    pub(crate) const MAX_PRICE: usize = 0x6; // 4 byte(s): price ceiling, copied to shortlist_slot::MAX_PRICE [verified: 0x83b0e5 [ebx+4] (old+6) -> new +7]
-    pub(crate) const PRICE: usize = 0xa; // 4 byte(s): price, copied to shortlist_slot::PRICE [verified: 0x83b0f5 [ebx+8] (old+0xa) -> new +0xb]
-    pub(crate) const TARGET_STAFF_ID: usize = 0xe; // 4 byte(s): target id, copied to shortlist_slot::TARGET_STAFF_ID [verified: 0x83b105 [ebx+0xc] (old+0xe) -> new +0xf]
-    pub(crate) const REPLACEMENT_STAFF_ID: usize = 0x12; // 4 byte(s): replaced person id, copied to shortlist_slot::REPLACEMENT_STAFF_ID [verified: 0x83b115 [ebx+0x10] (old+0x12) -> new +0x13]
-    pub(crate) const OFFER_REF: usize = 0x16; // 4 byte(s): bid/request ref, copied to shortlist_slot::OFFER_REF [verified: 0x83b142 [ebx+0x14] (old+0x16) -> new +0x17]
-    pub(crate) const DATE: usize = 0x1a; // 8 byte(s): slot date (Date::Date at construction) [verified: 0x83b363 lea ecx,[esi+0x1a]; call 0x54a110 (Date::Date); load copies it into shortlist_slot::DATE (0x83b1a0 [ebx+0x18] = old+0x1a -> new +0x1b)]
+    pub(crate) const VALUATION: u32 = 0x2; // 4 byte(s): club valuation, copied to shortlist_slot::VALUATION [verified: 0x83b0d6 [ebx] (old+2) -> new +3]
+    pub(crate) const MAX_PRICE: u32 = 0x6; // 4 byte(s): price ceiling, copied to shortlist_slot::MAX_PRICE [verified: 0x83b0e5 [ebx+4] (old+6) -> new +7]
+    pub(crate) const PRICE: u32 = 0xa; // 4 byte(s): price, copied to shortlist_slot::PRICE [verified: 0x83b0f5 [ebx+8] (old+0xa) -> new +0xb]
+    pub(crate) const TARGET_STAFF_ID: u32 = 0xe; // 4 byte(s): target id, copied to shortlist_slot::TARGET_STAFF_ID [verified: 0x83b105 [ebx+0xc] (old+0xe) -> new +0xf]
+    pub(crate) const REPLACEMENT_STAFF_ID: u32 = 0x12; // 4 byte(s): replaced person id, copied to shortlist_slot::REPLACEMENT_STAFF_ID [verified: 0x83b115 [ebx+0x10] (old+0x12) -> new +0x13]
+    pub(crate) const OFFER_REF: u32 = 0x16; // 4 byte(s): bid/request ref, copied to shortlist_slot::OFFER_REF [verified: 0x83b142 [ebx+0x14] (old+0x16) -> new +0x17]
+    pub(crate) const DATE: u32 = 0x1a; // 8 byte(s): slot date (Date::Date at construction) [verified: 0x83b363 lea ecx,[esi+0x1a]; call 0x54a110 (Date::Date); load copies it into shortlist_slot::DATE (0x83b1a0 [ebx+0x18] = old+0x1a -> new +0x1b)]
 
-    pub(crate) const INDEX: usize = 0x22; // 1 byte(s): slot sort index, copied to shortlist_slot::INDEX [verified: 0x83b16f [ebx+0x20] (old+0x22) -> new +0x23]
-    pub(crate) const FLAGS: usize = 0x23; // 1 byte(s): flag bits (bit 0 loan slot, bits 1-4 type, bit 5 bid marker) copied into shortlist_slot::FLAGS [verified: 0x83b132 xor dl,[ebx+0x21] (ebx = old+2) masked 0x1e/1/0x20 into new +0x24]
+    pub(crate) const INDEX: u32 = 0x22; // 1 byte(s): slot sort index, copied to shortlist_slot::INDEX [verified: 0x83b16f [ebx+0x20] (old+0x22) -> new +0x23]
+    pub(crate) const FLAGS: u32 = 0x23; // 1 byte(s): flag bits (bit 0 loan slot, bits 1-4 type, bit 5 bid marker) copied into shortlist_slot::FLAGS [verified: 0x83b132 xor dl,[ebx+0x21] (ebx = old+2) masked 0x1e/1/0x20 into new +0x24]
 }
 
 /// Win32 PRINTDLGA structure (commdlg.h, packed, 0x42 bytes) passed to PrintDlgA by print_text_lines: +0 lStructSize, +4 hwndOwner, +8 hDevMode, +0xc hDevNames, +0x10 hDC, +0x14 Flags, +0x18 nFromPage, +0x1a nToPage, +0x1c nMinPage, +0x1e nMaxPage, +0x20 nCopies
 #[allow(dead_code)]
 pub(crate) mod print_dlg {
-    pub(crate) const DC: usize = 0x10; // 4 byte(s): printer device context returned by PrintDlgA (hDC) [verified: Win32 PRINTDLGA layout: hDC at +0x10, filled because of PD_RETURNDC; passed to StartDocA]
-    pub(crate) const FLAGS: usize = 0x14; // 4 byte(s): PrintDlg flags (0x100 = PD_RETURNDC) [verified: Win32 PRINTDLGA layout: Flags at +0x14; size 0x42 written at +0]
+    pub(crate) const DC: u32 = 0x10; // 4 byte(s): printer device context returned by PrintDlgA (hDC) [verified: Win32 PRINTDLGA layout: hDC at +0x10, filled because of PD_RETURNDC; passed to StartDocA]
+    pub(crate) const FLAGS: u32 = 0x14; // 4 byte(s): PrintDlg flags (0x100 = PD_RETURNDC) [verified: Win32 PRINTDLGA layout: Flags at +0x14; size 0x42 written at +0]
 
-    pub(crate) const FROM_PAGE: usize = 0x18; // 2 byte(s): first page to print (nFromPage) [verified: Win32 PRINTDLGA layout: nFromPage at +0x18]
-    pub(crate) const TO_PAGE: usize = 0x1a; // 2 byte(s): last page to print (nToPage) [verified: Win32 PRINTDLGA layout: nToPage at +0x1a]
-    pub(crate) const COPIES: usize = 0x20; // 2 byte(s): number of copies (nCopies) [verified: Win32 PRINTDLGA layout: nCopies at +0x20]
+    pub(crate) const FROM_PAGE: u32 = 0x18; // 2 byte(s): first page to print (nFromPage) [verified: Win32 PRINTDLGA layout: nFromPage at +0x18]
+    pub(crate) const TO_PAGE: u32 = 0x1a; // 2 byte(s): last page to print (nToPage) [verified: Win32 PRINTDLGA layout: nToPage at +0x1a]
+    pub(crate) const COPIES: u32 = 0x20; // 2 byte(s): number of copies (nCopies) [verified: Win32 PRINTDLGA layout: nCopies at +0x20]
 }
 
 /// club history list item (Staff_Records CLUB_HISTORY_FILE, 0x31 bytes): +8 kind byte (CLUB_HISTORY_KIND); kind 0x96 manager change: +9 staff id, +0xd/+0x11/+0x15 first/second/common name ids, +0x19 change (1 hired, 0 resigned, else sacked); kinds 0/1/2/5/8/9: +9 club competition index
 #[allow(dead_code)]
 pub(crate) mod club_history_entry {
-    pub(crate) const FIRST_NAME_ID: usize = 0xd; // 4 byte(s): first name id of the manager in a manager change entry (kind 0x96)
+    pub(crate) const FIRST_NAME_ID: u32 = 0xd; // 4 byte(s): first name id of the manager in a manager change entry (kind 0x96)
 
-    pub(crate) const SECOND_NAME_ID: usize = 0x11; // 4 byte(s): second name id of the manager in a manager change entry (kind 0x96)
-    pub(crate) const COMMON_NAME_ID: usize = 0x15; // 4 byte(s): common name id of the manager in a manager change entry (kind 0x96)
-    pub(crate) const MANAGER_CHANGE: usize = 0x19; // 1 byte(s): manager change kind (kind 0x96): 1 hired, 0 resigned, other sacked
+    pub(crate) const SECOND_NAME_ID: u32 = 0x11; // 4 byte(s): second name id of the manager in a manager change entry (kind 0x96)
+    pub(crate) const COMMON_NAME_ID: u32 = 0x15; // 4 byte(s): common name id of the manager in a manager change entry (kind 0x96)
+    pub(crate) const MANAGER_CHANGE: u32 = 0x19; // 1 byte(s): manager change kind (kind 0x96): 1 hired, 0 resigned, other sacked
 }
 
 /// person history list item (Staff_Records PERSON_HISTORY_FILE, 0x35 bytes): +0xc kind byte, data after it (e.g. kind 0x97: +0xd change, +0x11 staff id, +0x15/+0x19/+0x1d name ids; awards +0xd staff comp index)
 #[allow(dead_code)]
 pub(crate) mod person_history_entry {
-    pub(crate) const KIND: usize = 0xc; // 1 byte(s): kind of the person history entry (selects the text: 0..0x31 club, 0x32.. awards, 0x96.. jobs)
+    pub(crate) const KIND: u32 = 0xc; // 1 byte(s): kind of the person history entry (selects the text: 0..0x31 club, 0x32.. awards, 0x96.. jobs)
 
 }
 
 /// One row of the compare-players tables (0x65 bytes, globals 0xddf570 first, 0xdda680 second, 0xddcdf8 diff; sorted by qsort 0x88bc50): +0 attribute name (100 bytes), +0x64 value byte
 #[allow(dead_code)]
 pub(crate) mod compare_table_row {
-    pub(crate) const VALUE: usize = 0x64; // 1 byte(s): value byte after the 100-byte row name: attribute value (first/second table), difference (diff table) or, in the first table, the extra-row code (0xf4..0xff)
+    pub(crate) const VALUE: u32 = 0x64; // 1 byte(s): value byte after the 100-byte row name: attribute value (first/second table), difference (diff table) or, in the first table, the extra-row code (0xf4..0xff)
 
 }
 
 /// TRAINING_EDIT_SESSION (0x819 bytes, training_edit_session.cpp): +0 50 squad entries of 5 bytes, +0xfa 11 TRAINING_SCHEDULEs of 0x9b, +0x7a3 coach assignments (0x36), +0x7d9 selected schedule (i8), +0x7da changed flag per schedule, +0x802 session changed, +0x806 club, +0x80a player LLIST, +0x818 listed count
 #[allow(dead_code)]
 pub(crate) mod training_edit_session_fields {
-    pub(crate) const SCHEDULES: usize = 0xfa; // 1705 byte(s): the 11 TRAINING_SCHEDULEs of 0x9b bytes (ten tabs and a spare) [verified: 0x8b9740: add esi,0xfa; vector destructor iterator count 0xb size 0x9b; motor const TRAINING_SESSION_SCHEDULES]
-    pub(crate) const CURRENT_SCHEDULE: usize = 0x7d9; // 1 byte(s): index (0..9) of the selected schedule tab [verified: read as i8 and used as the schedule index; motor consts TRAINING_SESSION_SELECTED / TRAINING_SESSION_CURRENT = 0x7d9]
-    pub(crate) const PLAYER_LIST: usize = 0x80a; // 14 byte(s): LLIST of the squad entries listed for the current schedule [verified: 0x8b9740: lea ecx,[esi+0x80a]; call 0x68d040 (LLIST destructor); motor const TRAINING_SESSION_LIST; built by new_llist in the session constructor]
+    pub(crate) const SCHEDULES: u32 = 0xfa; // 1705 byte(s): the 11 TRAINING_SCHEDULEs of 0x9b bytes (ten tabs and a spare) [verified: 0x8b9740: add esi,0xfa; vector destructor iterator count 0xb size 0x9b; motor const TRAINING_SESSION_SCHEDULES]
+    pub(crate) const CURRENT_SCHEDULE: u32 = 0x7d9; // 1 byte(s): index (0..9) of the selected schedule tab [verified: read as i8 and used as the schedule index; motor consts TRAINING_SESSION_SELECTED / TRAINING_SESSION_CURRENT = 0x7d9]
+    pub(crate) const PLAYER_LIST: u32 = 0x80a; // 14 byte(s): LLIST of the squad entries listed for the current schedule [verified: 0x8b9740: lea ecx,[esi+0x80a]; call 0x68d040 (LLIST destructor); motor const TRAINING_SESSION_LIST; built by new_llist in the session constructor]
 
-    pub(crate) const LISTED_COUNT: usize = 0x818; // 1 byte(s): number of squad entries listed in PLAYER_LIST for the current schedule
+    pub(crate) const LISTED_COUNT: u32 = 0x818; // 1 byte(s): number of squad entries listed in PLAYER_LIST for the current schedule
 }
 
 /// Training squad view (the 0x7d bytes at TRAINING_SCHEDULE +0x18, pointed by TRAINING_SQUAD_VIEW): +0 view flags, +4 sort attribute, +5 reversed, +9 list scroll row, +0xd position/side filter
 #[allow(dead_code)]
 pub(crate) mod training_squad_view {
-    pub(crate) const SORT_ATTRIBUTE: usize = 0x4; // 1 byte(s): attribute id the list is sorted by (0xff none)
-    pub(crate) const REVERSED: usize = 0x5; // 4 byte(s): nonzero: the list is shown from the end
-    pub(crate) const SCROLL_ROW: usize = 0x9; // 4 byte(s): scroll row of the squad list, restored on redraw [inference]
-    pub(crate) const FILTER: usize = 0xd; // 4 byte(s): position/side filter bits of the squad list (default 0x21: all positions, all sides) [verified: 0x8bba24 mov dword [eax+0xd],0x21; motor const TRAINING_VIEW_FILTER = 0xd; filter menu (training_edit_and_filter) toggles 1..0x10 positions and 0x20..0x100 side]
+    pub(crate) const SORT_ATTRIBUTE: u32 = 0x4; // 1 byte(s): attribute id the list is sorted by (0xff none)
+    pub(crate) const REVERSED: u32 = 0x5; // 4 byte(s): nonzero: the list is shown from the end
+    pub(crate) const SCROLL_ROW: u32 = 0x9; // 4 byte(s): scroll row of the squad list, restored on redraw [inference]
+    pub(crate) const FILTER: u32 = 0xd; // 4 byte(s): position/side filter bits of the squad list (default 0x21: all positions, all sides) [verified: 0x8bba24 mov dword [eax+0xd],0x21; motor const TRAINING_VIEW_FILTER = 0xd; filter menu (training_edit_and_filter) toggles 1..0x10 positions and 0x20..0x100 side]
 
 }
 
 /// SearchFilters record (search_filters.cpp, SEARCH_FILTERS_SIZE 0x80): +0/+4 the 64-bit option mask, +8..+0x17 remembered option pairs, single-value filters (SEARCH_* consts in search_filters.rs), two attribute range tables, the free text at +0x7f
 #[allow(dead_code)]
 pub(crate) mod search_filters_block {
-    pub(crate) const NATIONALITY_OPTION: usize = 0x8; // 4 byte(s): remembered nationality option low dword (default 0x10)
+    pub(crate) const NATIONALITY_OPTION: u32 = 0x8; // 4 byte(s): remembered nationality option low dword (default 0x10)
 
 }
 
 /// version 1 staff.dat person record (157 bytes, table 0xae2404): same layout as TStaff up to +0x60, then the 12 preference links at +0x61, player +0x91, non-player +0x99
 #[allow(dead_code)]
 pub(crate) mod staff_v1 {
-    pub(crate) const PREFERENCES: usize = 0x61; // 48 byte(s): the twelve preference links kept inside the version 1 record
-    pub(crate) const PLAYER: usize = 0x91; // 4 byte(s): player sheet id of a version 1 staff.dat record
+    pub(crate) const PREFERENCES: u32 = 0x61; // 48 byte(s): the twelve preference links kept inside the version 1 record
+    pub(crate) const PLAYER: u32 = 0x91; // 4 byte(s): player sheet id of a version 1 staff.dat record
 
-    pub(crate) const NON_PLAYER: usize = 0x99; // 4 byte(s): non-player sheet id of a version 1 staff.dat record
+    pub(crate) const NON_PLAYER: u32 = 0x99; // 4 byte(s): non-player sheet id of a version 1 staff.dat record
 }

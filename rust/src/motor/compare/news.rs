@@ -3,13 +3,13 @@ use super::*;
 // The comparers of the routines in ../news.rs.
 
 /// Comparer for `mark_item_read`.
-pub(crate) unsafe extern "thiscall" fn compare_mark_item_read(this: usize, manager: usize, id: u32, sincronizar: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32) -> u32>(IDX_MARK_ITEM_READ);
+pub(crate) unsafe extern "thiscall" fn compare_mark_item_read(this: u32, manager: u32, id: u32, sincronizar: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32) -> u32>(IDX_MARK_ITEM_READ as u32);
     if manager == 0 || id == 0 || read_i32(manager).wrapping_sub(read_i32(G_STAFF_COUNT)).wrapping_add(0x10) < 0 || read_usize(this) == 0 {
         return o(this, manager, id, sincronizar);
     }
     let regions = [
-        (read_usize(this), read_i32(this + news_fields::SLOT_COUNT).max(0) as usize * STORED_NEWS_SIZE),
+        (read_usize(this), read_i32(this + news_fields::SLOT_COUNT).max(0) as u32 * STORED_NEWS_SIZE),
         (read_usize(this + news_fields::HUMAN_INBOXES), 0x10 * 12),
         (0xde1f64, 0x7d0),
     ];
@@ -19,29 +19,29 @@ pub(crate) unsafe extern "thiscall" fn compare_mark_item_read(this: usize, manag
 }
 
 /// Comparer for `find_item_by_id`.
-pub(crate) unsafe extern "thiscall" fn compare_find_item_by_id(this: usize, manager: usize, id: u32, out: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize) -> u32>(IDX_FIND_ITEM_BY_ID);
+pub(crate) unsafe extern "thiscall" fn compare_find_item_by_id(this: u32, manager: u32, id: u32, out: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32) -> u32>(IDX_FIND_ITEM_BY_ID as u32);
     if id == 0 || out == 0 || (manager != 0 && read_i32(manager).wrapping_sub(read_i32(G_STAFF_COUNT)).wrapping_add(0x10) < 0) {
         return o(this, manager, id, out);
     }
-    let (r, n, igual, mo, mr) = crate::comparison::side_by_side(&[(out, STORED_NEWS_SIZE)], || o(this, manager, id, out), || find_item_by_id(this, manager, id, out));
+    let (r, n, igual, mo, mr) = crate::comparison::side_by_side(&[(out as usize as u32, STORED_NEWS_SIZE as usize as u32)], || o(this, manager, id, out), || find_item_by_id(this, manager, id, out));
     SCOREBOARD.record(igual && r == n, || format!("find_item_by_id(id {}) original={} rust={} {:x?} x {:x?}", id, r, n, mo.0[0].1, mr.0[0].1));
     r
 }
 
 /// Comparer for `send_by_scope`.
-pub(crate) unsafe extern "thiscall" fn compare_send_by_scope(this: usize, news: usize, club: usize, competition: usize, nation: usize, continent: usize, reach: u32) -> u32 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize, usize, usize, u32) -> u32>(IDX_SEND_BY_SCOPE)(this, news, club, competition, nation, continent, reach);
+pub(crate) unsafe extern "thiscall" fn compare_send_by_scope(this: u32, news: u32, club: u32, competition: u32, nation: u32, continent: u32, reach: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32) -> u32>(IDX_SEND_BY_SCOPE as u32)(this, news, club, competition, nation, continent, reach);
     let away = !(0..=5).contains(&(reach as u8 as i8));
     SCOREBOARD.record(!away || r == 0, || format!("send_by_scope reach {} returned {}", reach as u8 as i8, r));
     r
 }
 
 /// Comparer for `send_to_club_manager`.
-pub(crate) unsafe extern "thiscall" fn compare_send_to_club_manager(this: usize, news: usize, club: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_send_to_club_manager(this: u32, news: u32, club: u32) -> u32 {
     let _texts = news_texts_posting(news); // CM_TEXTO_NOTICIAS
     let club = Club(club);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> u32>(IDX_SEND_TO_CLUB_MANAGER);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_SEND_TO_CLUB_MANAGER as u32);
     if news == 0 || club.is_null() {
         return o(this, news, club.addr());
     }
@@ -54,13 +54,13 @@ pub(crate) unsafe extern "thiscall" fn compare_send_to_club_manager(this: usize,
 }
 
 /// Comparer for `deliver_to_manager`.
-pub(crate) unsafe extern "thiscall" fn compare_deliver_to_manager(this: usize, news: usize, manager: usize, free: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_deliver_to_manager(this: u32, news: u32, manager: u32, free: u32) -> u32 {
     let _texts = news_texts_posting(news); // CM_TEXTO_NOTICIAS
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, u32) -> u32>(IDX_DELIVER_TO_MANAGER);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32) -> u32>(IDX_DELIVER_TO_MANAGER as u32);
     if news == 0 || manager == 0 || news_human_manager_index(manager) < 0 {
         return o(this, news, manager, free);
     }
-    let idx = news_human_manager_index(manager) as usize;
+    let idx = news_human_manager_index(manager) as u32;
     let e = read_usize(this + news_fields::HUMAN_INBOXES) + idx * 12;
     // o plano
     let new = read_i32(e) == -1;
@@ -74,7 +74,7 @@ pub(crate) unsafe extern "thiscall" fn compare_deliver_to_manager(this: usize, n
     let (repetida, livre_atual) = if new {
         (id == 0, true)
     } else {
-        let v = |k: i32| read_usize(this).wrapping_add((k as usize).wrapping_mul(NEWS_NEWS_RECORD_SIZE));
+        let v = |k: i32| read_usize(this).wrapping_add((k as u32).wrapping_mul(NEWS_NEWS_RECORD_SIZE));
         (read_usize(v(previous) + news_item::ID) == id, read_usize(v(atual) + news_item::READ) != 0)
     };
     let (prox, conta_depois) = if repetida {
@@ -92,7 +92,7 @@ pub(crate) unsafe extern "thiscall" fn compare_deliver_to_manager(this: usize, n
         return r;
     }
     let extra = if responde { (read_i32(e + 4) - prox).rem_euclid(0x64) } else { 0 };
-    let slot = read_usize(this).wrapping_add((atual as usize).wrapping_mul(NEWS_NEWS_RECORD_SIZE));
+    let slot = read_usize(this).wrapping_add((atual as u32).wrapping_mul(NEWS_NEWS_RECORD_SIZE));
     let ok = r == 1 && read_i32(e) == inicio && read_i32(e + 4) == if extra == 0 { prox } else { read_i32(e + 4) }
         && read_i32(e + 8) >= conta_depois && read_i32(e + 8) <= conta_depois + extra
         && (read_usize(this + news_fields::LAST_ID) == contador_depois || (extra > 0 && read_usize(this + news_fields::LAST_ID) > contador_depois))
@@ -104,34 +104,34 @@ pub(crate) unsafe extern "thiscall" fn compare_deliver_to_manager(this: usize, n
 }
 
 /// Comparer for `auto_respond_all`.
-pub(crate) unsafe extern "thiscall" fn compare_auto_respond_all(this: usize, manager: usize, club: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_auto_respond_all(this: u32, manager: u32, club: u32) -> u32 {
     let human = manager != 0 && read_i32(manager).wrapping_sub(read_i32(G_STAFF_COUNT)).wrapping_add(0x10) >= 0;
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> u32>(IDX_AUTO_RESPOND_ALL)(this, manager, club);
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_AUTO_RESPOND_ALL as u32)(this, manager, club);
     SCOREBOARD.record(r == human as u32, || format!("auto_respond_all(manager {:x}, human {}) returned {}", manager, human, r));
     r
 }
 
 /// Comparer for `has_urgent_items`.
-pub(crate) unsafe extern "thiscall" fn compare_has_urgent_items(this: usize, manager: usize, so_urgentes: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> u32>(IDX_HAS_URGENT_ITEMS);
+pub(crate) unsafe extern "thiscall" fn compare_has_urgent_items(this: u32, manager: u32, so_urgentes: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_HAS_URGENT_ITEMS as u32);
     if so_urgentes != 0 && read_i32(manager).wrapping_sub(read_i32(G_STAFF_COUNT)).wrapping_add(0x10) < 0 {
         return o(this, manager, so_urgentes); // a caixa "Error"
     }
-    let reg = [(0xde1f64usize, 0x7d0usize)];
+    let reg = [(0xde1f64u32, 0x7d0u32)];
     let (r, n, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(this, manager, so_urgentes), || has_urgent_items(this, manager, so_urgentes));
     SCOREBOARD.record(igual && r == n, || format!("has_urgent_items(urgentes {}) {} x {} {:x?} x {:x?}", so_urgentes, r, n, mo, mr));
     r
 }
 
 /// Comparer for `set_slot_string`.
-pub(crate) unsafe extern "thiscall" fn compare_set_slot_string(this: usize, field: u32, text: *const u8, next: *mut u8) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *const u8, *mut u8) -> u32>(IDX_SET_SLOT_STRING);
+pub(crate) unsafe extern "thiscall" fn compare_set_slot_string(this: u32, field: u32, text: *const u8, next: *mut u8) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *const u8, *mut u8) -> u32>(IDX_SET_SLOT_STRING as u32);
     if !(0..0x32).contains(&(field as u8 as i8)) || text.is_null() {
         return o(this, field, text, next); // a caixa "Error"
     }
-    let mut reg = vec![(this + 5, 0xc8usize)];
+    let mut reg = vec![(this + 5, 0xc8u32)];
     if !next.is_null() {
-        reg.push((next as usize, 1));
+        reg.push((next as u32, 1));
     }
     let (r, n, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(this, field, text, next), || set_slot_string(this, field, text, next));
     SCOREBOARD.record(igual && r == n, || format!("set_slot_string(field {}) {:x?} x {:x?}", field as u8 as i8, mo, mr));
@@ -139,22 +139,22 @@ pub(crate) unsafe extern "thiscall" fn compare_set_slot_string(this: usize, fiel
 }
 
 /// Comparer for `send_to_continent_managers`.
-pub(crate) unsafe extern "thiscall" fn compare_send_to_continent_managers(this: usize, news: usize, continent: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_send_to_continent_managers(this: u32, news: u32, continent: u32) -> u32 {
     let _texts = news_texts_posting(news); // CM_TEXTO_NOTICIAS
     covered!("send_to_continent_managers");
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> u32>(IDX_SEND_TO_CONTINENT_MANAGERS)(this, news, continent)
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_SEND_TO_CONTINENT_MANAGERS as u32)(this, news, continent)
 }
 
 /// Comparer for `send_to_comp_region`.
-pub(crate) unsafe extern "thiscall" fn compare_send_to_comp_region(this: usize, news: usize, comp: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_send_to_comp_region(this: u32, news: u32, comp: u32) -> u32 {
     let _texts = news_texts_posting(news); // CM_TEXTO_NOTICIAS
     covered!("send_to_comp_region");
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> u32>(IDX_SEND_TO_COMP_REGION)(this, news, comp)
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_SEND_TO_COMP_REGION as u32)(this, news, comp)
 }
 
 /// Comparer for `is_important_for`.
-pub(crate) unsafe extern "thiscall" fn compare_is_important_for(news: usize, person: usize) -> u8 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u8>(IDX_IS_IMPORTANT_FOR)(news, person);
+pub(crate) unsafe extern "thiscall" fn compare_is_important_for(news: u32, person: u32) -> u8 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u8>(IDX_IS_IMPORTANT_FOR as u32)(news, person);
     let t = read_usize(news) as i32;
     if person == 0 || !(1..=0x1790).contains(&t) {
         return r;
@@ -165,71 +165,71 @@ pub(crate) unsafe extern "thiscall" fn compare_is_important_for(news: usize, per
 }
 
 /// Comparador: lado a lado pelos `n` bytes do destino.
-pub(crate) unsafe extern "thiscall" fn compare_get_slot_string(news: usize, given: u32, target: *mut u8, n: i32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut u8, i32) -> u32>(IDX_GET_SLOT_STRING);
+pub(crate) unsafe extern "thiscall" fn compare_get_slot_string(news: u32, given: u32, target: *mut u8, n: i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut u8, i32) -> u32>(IDX_GET_SLOT_STRING as u32);
     let k = given as u8 as i8;
     if !(0..0x32).contains(&k) || target.is_null() || n < 1 {
         return o(news, given, target, n);
     }
-    let reg = [(target as usize, n as usize)];
+    let reg = [(target as u32, n as u32)];
     let (r, m, igual, mo, mr) = crate::comparison::side_by_side_light(&reg, || o(news, given, target, n), || get_slot_string(news, given, target, n));
     SCOREBOARD.record(igual && r == m, || format!("get_slot_string({}, {}) {:x?} x {:x?}", k, n, mo, mr));
     r
 }
 
 /// Comparer for `send_to_all_managers`.
-pub(crate) unsafe extern "thiscall" fn compare_send_to_all_managers(this: usize, news: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_send_to_all_managers(this: u32, news: u32) -> u32 {
     let _texts = news_texts_posting(news); // CM_TEXTO_NOTICIAS
     covered!("send_to_all_managers");
-    original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_SEND_TO_ALL_MANAGERS)(this, news)
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_SEND_TO_ALL_MANAGERS as u32)(this, news)
 }
 
 /// Comparer for `send_to_division_managers`.
-pub(crate) unsafe extern "thiscall" fn compare_send_to_division_managers(this: usize, news: usize, division: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_send_to_division_managers(this: u32, news: u32, division: u32) -> u32 {
     let _texts = news_texts_posting(news); // CM_TEXTO_NOTICIAS
     covered!("send_to_division_managers");
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> u32>(IDX_SEND_TO_DIVISION_MANAGERS)(this, news, division)
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_SEND_TO_DIVISION_MANAGERS as u32)(this, news, division)
 }
 
 /// Comparer for `send_to_nation_managers`.
-pub(crate) unsafe extern "thiscall" fn compare_send_to_nation_managers(this: usize, news: usize, nation: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_send_to_nation_managers(this: u32, news: u32, nation: u32) -> u32 {
     let _texts = news_texts_posting(news); // CM_TEXTO_NOTICIAS
     covered!("send_to_nation_managers");
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> u32>(IDX_SEND_TO_NATION_MANAGERS)(this, news, nation)
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_SEND_TO_NATION_MANAGERS as u32)(this, news, nation)
 }
 
 /// Comparer for `send_to_nation_club_managers`.
-pub(crate) unsafe extern "thiscall" fn compare_send_to_nation_club_managers(this: usize, news: usize, nation: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_send_to_nation_club_managers(this: u32, news: u32, nation: u32) -> u32 {
     let _texts = news_texts_posting(news); // CM_TEXTO_NOTICIAS
     covered!("send_to_nation_club_managers");
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> u32>(IDX_SEND_TO_NATION_CLUB_MANAGERS)(this, news, nation)
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_SEND_TO_NATION_CLUB_MANAGERS as u32)(this, news, nation)
 }
 
 /// Comparer for `count_unread`.
-pub(crate) unsafe extern "thiscall" fn compare_count_unread(news: usize, manager: usize, category: u32) -> i32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> i32>(IDX_COUNT_UNREAD);
+pub(crate) unsafe extern "thiscall" fn compare_count_unread(news: u32, manager: u32, category: u32) -> i32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> i32>(IDX_COUNT_UNREAD as u32);
     let entry = if manager == 0 { None } else { manager_inbox_entry(news, manager) };
     let Some(entry) = entry else {
         return o(news, manager, category);
     };
-    let (r, n, igual, mo, mr) = crate::comparison::side_by_side_light(&[(entry + 8, 4)], || o(news, manager, category),
+    let (r, n, igual, mo, mr) = crate::comparison::side_by_side_light(&[((entry + 8) as usize as u32, 4)], || o(news, manager, category),
         || count_unread(news, manager, category));
     SCOREBOARD.record(igual && r == n, || format!("count_unread(category {}) original={} rust={} {:x?} x {:x?}", category as u8, r, n, mo, mr));
     r
 }
 
 /// Comparer for `set_item_slot`.
-pub(crate) unsafe extern "thiscall" fn compare_set_item_slot(news: usize, manager: usize, id: u32, slot: i32, value: u32, copy: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, i32, u32, usize) -> u32>(IDX_SET_ITEM_SLOT);
+pub(crate) unsafe extern "thiscall" fn compare_set_item_slot(news: u32, manager: u32, id: u32, slot: i32, value: u32, copy: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, i32, u32, u32) -> u32>(IDX_SET_ITEM_SLOT as u32);
     let Ok(target) = set_slot_target(news, manager, id, slot, copy) else {
         return o(news, manager, id, slot, value, copy);
     };
     let mut regions = vec![];
     if copy != 0 {
-        regions.push((copy + 5 + 4 * slot as usize, 4));
+        regions.push((copy + 5 + 4 * slot as u32, 4));
     }
     if let Some(a) = target {
-        regions.push((a + 5 + 4 * slot as usize, 4));
+        regions.push((a + 5 + 4 * slot as u32, 4));
     }
     let (r, n, igual, mo, mr) = crate::comparison::side_by_side_light(&regions, || o(news, manager, id, slot, value, copy),
         || set_item_slot(news, manager, id, slot, value, copy));
@@ -238,18 +238,18 @@ pub(crate) unsafe extern "thiscall" fn compare_set_item_slot(news: usize, manage
 }
 
 /// Comparer for `news_club_has_human_manager`.
-pub(crate) unsafe extern "stdcall" fn compare_news_club_has_human_manager(club: usize) -> u32 {
+pub(crate) unsafe extern "stdcall" fn compare_news_club_has_human_manager(club: u32) -> u32 {
     // queries only: both run again with no effect
-    let r = original_fn::<unsafe extern "stdcall" fn(usize) -> u32>(IDX_NEWS_CLUB_HAS_HUMAN_MANAGER)(club);
+    let r = original_fn::<unsafe extern "stdcall" fn(u32) -> u32>(IDX_NEWS_CLUB_HAS_HUMAN_MANAGER as u32)(club);
     let n = news_club_has_human_manager(club);
     SCOREBOARD.record(r == n, || format!("news_club_has_human_manager original={} rust={}", r, n));
     r
 }
 
 /// Comparer for `clear_inbox`.
-pub(crate) unsafe extern "thiscall" fn compare_clear_inbox(this: usize, manager: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_clear_inbox(this: u32, manager: u32) {
     let manager = Staff(manager);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_CLEAR_INBOX);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_CLEAR_INBOX as u32);
     if manager.is_null() {
         return o(this, manager.addr());
     }
@@ -257,7 +257,7 @@ pub(crate) unsafe extern "thiscall" fn compare_clear_inbox(this: usize, manager:
     if h < 0 {
         return o(this, manager.addr());
     }
-    let caixa = (read_i32(this + news_fields::HUMAN_INBOXES) as u32).wrapping_add((h as u32).wrapping_mul(12)) as usize;
+    let caixa = (read_i32(this + news_fields::HUMAN_INBOXES) as u32).wrapping_add((h as u32).wrapping_mul(12)) as u32;
     if (manager.club_job().addr() as i32) != 0 || (manager.national_job().addr() as i32) != 0 {
         o(this, manager.addr());
         let first = read_i32(caixa);
@@ -273,20 +273,20 @@ pub(crate) unsafe extern "thiscall" fn compare_clear_inbox(this: usize, manager:
 }
 
 /// Comparer for `construct_news_item`.
-pub(crate) unsafe extern "thiscall" fn compare_construct_news_item(this: usize, kind: u32, importante: u32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32) -> usize>(IDX_CONSTRUCT_NEWS_ITEM);
-    let (r, n, igual, mo, mr) = crate::comparison::side_by_side(&[(this, 0xde)], || o(this, kind, importante), || construct_news_item(this, kind, importante));
+pub(crate) unsafe extern "thiscall" fn compare_construct_news_item(this: u32, kind: u32, importante: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_NEWS_ITEM as u32);
+    let (r, n, igual, mo, mr) = crate::comparison::side_by_side(&[(this as usize as u32, 0xde)], || o(this, kind, importante), || construct_news_item(this, kind, importante));
     SCOREBOARD.record(igual && r == n, || format!("construct_news_item(kind {:#x}, {}) {:x?} x {:x?}", kind, importante as u8, mo.0[0].1, mr.0[0].1));
     r
 }
 
 /// Comparer for `get_inbox_items`.
-pub(crate) unsafe extern "thiscall" fn compare_get_inbox_items(this: usize, manager: usize, count: *mut i32, category: u32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, *mut i32, u32) -> usize>(IDX_GET_INBOX_ITEMS);
+pub(crate) unsafe extern "thiscall" fn compare_get_inbox_items(this: u32, manager: u32, count: *mut i32, category: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i32, u32) -> u32>(IDX_GET_INBOX_ITEMS as u32);
     if manager == 0 || read_i32(manager).wrapping_sub(read_i32(G_STAFF_COUNT)).wrapping_add(0x10) < 0 {
         return o(this, manager, count, category);
     }
-    let e = read_usize(this + news_fields::HUMAN_INBOXES) + (read_i32(manager).wrapping_sub(read_i32(G_STAFF_COUNT)).wrapping_add(0x10)) as usize * 12;
+    let e = read_usize(this + news_fields::HUMAN_INBOXES) + (read_i32(manager).wrapping_sub(read_i32(G_STAFF_COUNT)).wrapping_add(0x10)) as u32 * 12;
     let mut ids = Vec::new();
     if read_i32(e) != -1 {
         let mut k = read_i32(e + 4) - 1;
@@ -294,7 +294,7 @@ pub(crate) unsafe extern "thiscall" fn compare_get_inbox_items(this: usize, mana
             if k < read_i32(e) {
                 k = read_i32(e) + 0x63;
             }
-            let slot = read_usize(this).wrapping_add((k as usize).wrapping_mul(MEDIA_NEWS_ITEM_SIZE));
+            let slot = read_usize(this).wrapping_add((k as u32).wrapping_mul(MEDIA_NEWS_ITEM_SIZE));
             if read_usize(slot + news_item::ID) == 0 {
                 break;
             }
@@ -311,15 +311,15 @@ pub(crate) unsafe extern "thiscall" fn compare_get_inbox_items(this: usize, mana
     let ok = if ids.is_empty() {
         r == 0
     } else {
-        r == 0 || (*count as usize == ids.len() && ids.iter().enumerate().all(|(i, &id)| read_usize(r + i * MEDIA_NEWS_ITEM_SIZE + news_item::ID) == id))
+        r == 0 || (*count as u32 == (ids.len() as u32) && ids.iter().enumerate().all(|(i, &id)| read_usize(r + ((i * (MEDIA_NEWS_ITEM_SIZE as usize)) as u32) + news_item::ID) == id))
     };
     SCOREBOARD.record(ok, || format!("get_inbox_items(category {}) {} news, esperava {:?}", category as u8, if r == 0 { 0 } else { *count }, ids));
     r
 }
 
 /// Comparer for `get_category`.
-pub(crate) unsafe extern "thiscall" fn compare_get_category(news: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_GET_CATEGORY);
+pub(crate) unsafe extern "thiscall" fn compare_get_category(news: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_GET_CATEGORY as u32);
     let t = read_i32(news);
     if !(1..=0x1790).contains(&t) {
         return o(news);
@@ -331,8 +331,8 @@ pub(crate) unsafe extern "thiscall" fn compare_get_category(news: usize) -> u32 
 }
 
 /// Comparer for `get_slot`.
-pub(crate) unsafe extern "thiscall" fn compare_get_slot(news: usize, slot: i8) -> u32 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, i8) -> u32>(IDX_GET_SLOT)(news, slot);
+pub(crate) unsafe extern "thiscall" fn compare_get_slot(news: u32, slot: i8) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, i8) -> u32>(IDX_GET_SLOT as u32)(news, slot);
     if !(0..0x32).contains(&slot) {
         return r;
     }
@@ -342,18 +342,18 @@ pub(crate) unsafe extern "thiscall" fn compare_get_slot(news: usize, slot: i8) -
 }
 
 /// Comparer for `set_news_field`.
-pub(crate) unsafe extern "thiscall" fn compare_set_news_field(t: usize, k: i8, value: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, i8, u32) -> u32>(IDX_SET_NEWS_FIELD);
-    let reg = if (0..0x32).contains(&k) { vec![(t + 5 + 4 * k as usize, 4)] } else { vec![] };
+pub(crate) unsafe extern "thiscall" fn compare_set_news_field(t: u32, k: i8, value: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, i8, u32) -> u32>(IDX_SET_NEWS_FIELD as u32);
+    let reg = if (0..0x32).contains(&k) { vec![(t + 5 + 4 * k as u32, 4)] } else { vec![] };
     let (r, v, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(t, k, value), || set_news_field(t, k, value));
     SCOREBOARD.record(igual && r == v, || format!("set_news_field({:#x}, {}, {:#x}) original={} {:x?} rust={} {:x?}", t, k, value, r, mo, v, mr));
     r
 }
 
 /// Comparer for `news_operator`.
-pub(crate) unsafe extern "thiscall" fn compare_news_operator(this: usize, source: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_NEWS_OPERATOR);
-    let (r, n, igual, mo, mr) = crate::comparison::side_by_side_light(&[(this, 0xdf)], || o(this, source), || news_operator(this, source));
+pub(crate) unsafe extern "thiscall" fn compare_news_operator(this: u32, source: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_NEWS_OPERATOR as u32);
+    let (r, n, igual, mo, mr) = crate::comparison::side_by_side_light(&[(this as usize as u32, 0xdf)], || o(this, source), || news_operator(this, source));
     SCOREBOARD.record(igual && r == n, || format!("news_operator {:x?} x {:x?}", mo, mr));
     r
 }

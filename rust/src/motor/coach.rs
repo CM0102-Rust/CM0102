@@ -8,7 +8,7 @@ use super::*;
 /// id, 1 = the bit of the coach among the candidates (the last match; 0 when he is not one), 2 = the id of the club
 /// or, for a B team (`club_get_linked_b_team` without the senior flag), of its senior side.
 /// Original: `coach_open_report_request_screen` (0x48bc00, coach.cpp, cdecl).
-pub(crate) unsafe extern "C" fn coach_open_report_request_screen(player: usize, coach: usize) {
+pub(crate) unsafe extern "C" fn coach_open_report_request_screen(player: u32, coach: u32) {
     let coach = Staff(coach);
     if player == 0 || coach.is_null() {
         return;
@@ -26,13 +26,13 @@ pub(crate) unsafe extern "C" fn coach_open_report_request_screen(player: usize, 
     }
     covered!("tel30_9 coach report screen opened");
     let mut mask: u32 = 0;
-    for (k, &c) in list.iter().take(n as usize).enumerate() {
+    for (k, &c) in list.iter().take(n as u32 as usize).enumerate() {
         if c == coach.addr() {
             mask = 1 << k;
         }
     }
     exe::screenmanager_set_screen_param(G_SCREEN_MANAGER, 0, read_usize(player), 0);
-    exe::screenmanager_set_screen_param(G_SCREEN_MANAGER, 1, mask as usize, 0);
+    exe::screenmanager_set_screen_param(G_SCREEN_MANAGER, 1, mask as u32, 0);
     let mut senior = 0u32;
     let linked = exe::club_get_linked_b_team(club, &mut senior, 1);
     if linked != 0 && senior == 0 {
@@ -56,8 +56,8 @@ pub(crate) unsafe extern "C" fn coach_open_report_request_screen(player: usize, 
 /// plain text with no coach chosen). The colour words are passed zero-extended.
 /// Original: `coach_report_request_draw` (0x48bd20, coach.cpp, cdecl).
 pub(crate) unsafe extern "C" fn coach_report_request_draw() {
-    let mut text = [0usize; 2];
-    exe::new_text(text.as_mut_ptr(), 0usize);
+    let mut text = [0u32; 2];
+    exe::new_text(text.as_mut_ptr(), 0u32);
     let mut row: i32 = 0;
     let player = coach_report_player();
     let chosen = get_screen_param(1) as u32;
@@ -67,9 +67,9 @@ pub(crate) unsafe extern "C" fn coach_report_request_draw() {
     let (mut foreground, mut background) = (0u32, 0u32);
     exe::database_get_club_kit_colours(club, 1, &mut foreground, &mut background);
     let mut name = [0u8; 500];
-    exe::database_format_staff_name(player, name.as_mut_ptr() as usize, 0x1f4, 1);
-    exe::screenmanager_add_screen_title(G_SCREEN_MANAGER, background & 0xffff, foreground & 0xffff, name.as_ptr() as usize);
-    let langlib: unsafe extern "C" fn(usize, usize, ...) -> usize = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    exe::database_format_staff_name(player, name.as_mut_ptr() as u32, 0x1f4, 1);
+    exe::screenmanager_add_screen_title(G_SCREEN_MANAGER, background & 0xffff, foreground & 0xffff, name.as_ptr() as u32);
+    let langlib: unsafe extern "C" fn(u32, u32, ...) -> u32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     langlib(JOB_TEXT, COACH_REPORT_TITLE);
     exe::screenmanager_add_screen_subtitle(G_SCREEN_MANAGER, JOB_TEXT, 1);
     langlib(JOB_TEXT, COACH_REPORT_SELECT_ALL);
@@ -79,8 +79,8 @@ pub(crate) unsafe extern "C" fn coach_report_request_draw() {
     if n == 1 {
         covered!("tel30_9 coach report: a single coach");
         let mut coach_name = [0u8; 0x96];
-        exe::database_format_staff_name(list[0], coach_name.as_mut_ptr() as usize, 0x96, 1);
-        exe::database_format_staff_name(player, name.as_mut_ptr() as usize, 0x96, 1);
+        exe::database_format_staff_name(list[0], coach_name.as_mut_ptr() as u32, 0x96, 1);
+        exe::database_format_staff_name(player, name.as_mut_ptr() as u32, 0x96, 1);
         langlib(JOB_TEXT, COACH_REPORT_ASK_ONE, coach_name.as_ptr(), name.as_ptr());
         tel26_text_area([0x6e, 0x8c, 0x30c, 0x221, 2, 0, rows as i8 as i32 as u32, 3, pale, JOB_TEXT as u32, 0]);
     } else {
@@ -88,15 +88,15 @@ pub(crate) unsafe extern "C" fn coach_report_request_draw() {
         let coaches: [u8; 3] = [2, 0x11, 0xa];
         let intro = tel26_add_area(current_human_display(), [0x6e, 0x9b, 0x30c, 0x221, 7, question.as_ptr() as u32, rows as u32, 0, 2, 0, 0xffff_ffff]);
         langlib(JOB_TEXT, COACH_REPORT_ASK_WHICH, name.as_ptr());
-        exe::text_set_string(text.as_mut_ptr() as usize, JOB_TEXT as *const u8);
-        exe::text_add_link(text.as_mut_ptr() as usize, name.as_ptr(), 0x7d7, player);
-        exe::text_draw_wrapped(text.as_mut_ptr() as usize, intro, 0x6e, 0x30c, &mut row, 3, pale, 0, 0);
+        exe::text_set_string(text.as_mut_ptr() as u32, JOB_TEXT as *const u8);
+        exe::text_add_link(text.as_mut_ptr() as u32, name.as_ptr(), 0x7d7, player);
+        exe::text_draw_wrapped(text.as_mut_ptr() as u32, intro, 0x6e, 0x30c, &mut row, 3, pale, 0, 0);
         let area = tel26_add_area(current_human_display(), [0x6e, 0x9b, 0x30c, 0x221, 3, coaches.as_ptr() as u32, rows as u32, 0, 1, 0, 0xffff_ffff]);
         row += 2;
         let mut bit: u32 = 1;
-        for &c in list.iter().take(n.max(0) as usize) {
+        for &c in list.iter().take(n.max(0) as u32 as usize) {
             // the original writes each coach's name over the player's, in the same buffer
-            exe::database_format_staff_name(c, name.as_mut_ptr() as usize, 0x96, 1);
+            exe::database_format_staff_name(c, name.as_mut_ptr() as u32, 0x96, 1);
             let colour = if bit & chosen != 0 { yellow } else { grey };
             tel26_area_button([area, 1, row as u32, 1, 0, 1, 3, colour, name.as_ptr() as u32, COACH_REPORT_ITEM_COACH as u32, bit]);
             let job = exe::database_get_job_name(read_u8(c + staff::JOB_FOR_CLUB) as u32, 0, 1, core::ptr::null_mut());
@@ -138,7 +138,7 @@ pub(crate) unsafe extern "C" fn coach_report_request_handle_action(item: u32) ->
     }
     let id = tel26_item_id(item as i16);
     if id == COACH_REPORT_ITEM_COACH {
-        set_screen_param(1, (tel26_item_value(item as i16) ^ chosen) as usize);
+        set_screen_param(1, (tel26_item_value(item as i16) ^ chosen) as u32);
         return -11;
     }
     if id == COACH_REPORT_ITEM_SELECT_ALL {
@@ -147,14 +147,14 @@ pub(crate) unsafe extern "C" fn coach_report_request_handle_action(item: u32) ->
         for k in 0..n.max(0) {
             all |= 1 << k;
         }
-        set_screen_param(1, all as usize);
+        set_screen_param(1, all as u32);
         return -11;
     }
     if id == COACH_REPORT_ITEM_CONFIRM {
         covered!("tel30_9 coach reports requested");
         let (n, list) = coach_report_candidates(club, player);
         let mut bit: u32 = 1;
-        for &c in list.iter().take(n.max(0) as usize) {
+        for &c in list.iter().take(n.max(0) as u32 as usize) {
             if chosen & bit != 0 {
                 exe::coach_post_report_news(COACH_REPORTS, c, player);
             }
@@ -173,17 +173,17 @@ pub(crate) unsafe extern "C" fn coach_report_request_handle_action(item: u32) ->
 }
 
 /// Comparer for `coach_open_report_request_screen`.
-pub(crate) unsafe extern "C" fn compare_coach_open_report_request_screen(player: usize, coach: usize) {
+pub(crate) unsafe extern "C" fn compare_coach_open_report_request_screen(player: u32, coach: u32) {
     let coach = Staff(coach);
-    original_fn::<unsafe extern "C" fn(usize, usize)>(IDX_COACH_OPEN_REPORT_REQUEST_SCREEN)(player, coach.addr());
+    original_fn::<unsafe extern "C" fn(u32, u32)>(IDX_COACH_OPEN_REPORT_REQUEST_SCREEN as u32)(player, coach.addr());
     let node = current_screen_node(G_SCREEN_MANAGER);
     if player == 0 || coach.is_null() || node == 0 || read_usize(node) != FN_COACH_REPORT_REQUEST_DRAW || get_screen_param(0) != read_usize(player) {
         return;
     }
     let club = coach.club_job().addr();
     let (n, list) = coach_report_candidates(club, player);
-    let mut mask: usize = 0;
-    for (k, &c) in list.iter().take(n.max(0) as usize).enumerate() {
+    let mut mask: u32 = 0;
+    for (k, &c) in list.iter().take(n.max(0) as u32 as usize).enumerate() {
         if c == coach.addr() {
             mask = 1 << k;
         }
@@ -195,7 +195,7 @@ pub(crate) unsafe extern "C" fn compare_coach_open_report_request_screen(player:
 /// Comparer for `coach_report_request_draw`: through the display list (`compare_by_display_list_with`), plus the
 /// screen's picture path.
 pub(crate) unsafe extern "C" fn compare_coach_report_request_draw() {
-    let o = original_fn::<unsafe extern "C" fn()>(IDX_COACH_REPORT_REQUEST_DRAW);
+    let o = original_fn::<unsafe extern "C" fn()>(IDX_COACH_REPORT_REQUEST_DRAW as u32);
     let mut extra = Vec::new();
     let node = current_screen_node(G_SCREEN_MANAGER);
     if node != 0 {
@@ -211,18 +211,18 @@ pub(crate) unsafe extern "C" fn compare_coach_report_request_handle_action(item:
     let id = tel26_item_id(item as i16);
     let stays = read_u32(COACH_REPORT_NETWORK_GAME) == 0
         && (id == COACH_REPORT_ITEM_COACH || id == COACH_REPORT_ITEM_SELECT_ALL || id == COACH_REPORT_ITEM_CANCEL);
-    compare_resposta("coach_report_request_handle_action (Request Coach Report)", item, original_fn(IDX_COACH_REPORT_REQUEST_HANDLE_ACTION), coach_report_request_handle_action, !stays)
+    compare_resposta("coach_report_request_handle_action (Request Coach Report)", item, original_fn(IDX_COACH_REPORT_REQUEST_HANDLE_ACTION as u32), coach_report_request_handle_action, !stays)
 }
 
 /// The coaches a club can ask for a report on `player`: its manager (+0xd3) and its five coaches (+0x19f), each when
 /// present, with a non-player record (`staff::NON_PLAYER`) and not the player himself; returns the count and the list.
-pub(crate) unsafe fn coach_report_candidates(club: usize, player: usize) -> (i8, [usize; 6]) {
+pub(crate) unsafe fn coach_report_candidates(club: u32, player: u32) -> (i8, [u32; 6]) {
     let club = Club(club);
-    let (mut n, mut list) = (0i8, [0usize; 6]);
+    let (mut n, mut list) = (0i8, [0u32; 6]);
     for at in core::iter::once(club.addr() + club::ASSISTANT_MANAGER).chain((0..5).map(|k| club.addr() + club::COACHES + k * 4)) {
         let c = Staff(read_usize(at));
         if !c.is_null() && c.non_player().addr() != 0 && c.addr() != player {
-            list[n as usize] = c.addr();
+            list[n as u32 as usize] = c.addr();
             n += 1;
         }
     }
@@ -230,31 +230,31 @@ pub(crate) unsafe fn coach_report_candidates(club: usize, player: usize) -> (i8,
 }
 
 /// The player (parameter 0, a staff id) and the club (parameter 2, a club id) of the screen.
-pub(crate) unsafe fn coach_report_player() -> usize {
+pub(crate) unsafe fn coach_report_player() -> u32 {
     read_usize(G_STAFF_TABLE).wrapping_add(get_screen_param(0).wrapping_mul(staff::SIZE))
 }
 
-pub(crate) unsafe fn coach_report_club() -> usize {
+pub(crate) unsafe fn coach_report_club() -> u32 {
     read_usize(G_CLUB_TABLE).wrapping_add(get_screen_param(2).wrapping_mul(club::SIZE))
 }
 
 /// The screen's build and input functions (passed to `ScreenManager::open_screen`) and the coach report owner
 /// (0xadadf4, ecx of `coach_post_report_news`).
-pub(crate) const FN_COACH_REPORT_REQUEST_DRAW: usize = 0x48bd20;
+pub(crate) const FN_COACH_REPORT_REQUEST_DRAW: u32 = 0x48bd20;
 
-pub(crate) const FN_COACH_REPORT_REQUEST_HANDLE_ACTION: usize = 0x48c290;
+pub(crate) const FN_COACH_REPORT_REQUEST_HANDLE_ACTION: u32 = 0x48c290;
 
-pub(crate) const COACH_REPORTS: usize = 0xadadf4;
+pub(crate) const COACH_REPORTS: u32 = 0xadadf4;
 
 /// The texts "Request Coach Report", "Select All", "  Ask <%s - Coach Name...> to file a report on <%s - Player
 /// name...> ?" and "  Specify the coach you want to file a report on <%s - Player name...>:".
-pub(crate) const COACH_REPORT_TITLE: usize = 0x99b4d4;
+pub(crate) const COACH_REPORT_TITLE: u32 = 0x99b4d4;
 
-pub(crate) const COACH_REPORT_SELECT_ALL: usize = 0x99b4c8;
+pub(crate) const COACH_REPORT_SELECT_ALL: u32 = 0x99b4c8;
 
-pub(crate) const COACH_REPORT_ASK_ONE: usize = 0x99b460;
+pub(crate) const COACH_REPORT_ASK_ONE: u32 = 0x99b460;
 
-pub(crate) const COACH_REPORT_ASK_WHICH: usize = 0x99b408;
+pub(crate) const COACH_REPORT_ASK_WHICH: u32 = 0x99b408;
 
 /// The item ids: a coach (its value is its bit), Cancel, Confirm, Select All.
 pub(crate) const COACH_REPORT_ITEM_COACH: u16 = 1;
@@ -266,12 +266,12 @@ pub(crate) const COACH_REPORT_ITEM_CONFIRM: u16 = 3;
 pub(crate) const COACH_REPORT_ITEM_SELECT_ALL: u16 = 4;
 
 /// "Cancel" and "Confirm" (0x98a1a0, 0x98a198).
-pub(crate) const COACH_REPORT_CANCEL: usize = 0x98a1a0;
+pub(crate) const COACH_REPORT_CANCEL: u32 = 0x98a1a0;
 
-pub(crate) const COACH_REPORT_CONFIRM: usize = 0x98a198;
+pub(crate) const COACH_REPORT_CONFIRM: u32 = 0x98a198;
 
 /// u32: the game is a network game.
-pub(crate) const COACH_REPORT_NETWORK_GAME: usize = 0xb77c84;
+pub(crate) const COACH_REPORT_NETWORK_GAME: u32 = 0xb77c84;
 
 /// rule: a player's career stage for a coach's report: 4 (veteran) past 115% of his position's age limit (33 for a
 /// goalkeeper, 31 for a defender or defensive midfielder, 29 for a midfielder or attacking midfielder, 28 otherwise) or
@@ -282,14 +282,14 @@ pub(crate) const COACH_REPORT_NETWORK_GAME: usize = 0xb77c84;
 /// then `DEFENDER` or `DEFENSIVE_MIDFIELDER`, then `MIDFIELDER` or `ATTACKING_MIDFIELDER`), then the bands; the caps are
 /// `staff::INT_APPS`, the reputation `player_sheet::CURRENT_REPUTATION` (signed). Only `al`; `this` is not read.
 /// Original: `coach_get_player_career_stage` (0x48af30, coach.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn coach_get_player_career_stage(_this: usize, player: usize) -> u8 {
+pub(crate) unsafe extern "thiscall" fn coach_get_player_career_stage(_this: u32, player: u32) -> u8 {
     let player = Staff(player);
     if player.is_null() || player.player().is_null() {
         return 0;
     }
     covered!("rx08b_1 career stage");
     let sheet = player.player();
-    let best = |k: usize| read_i8(sheet.addr() + k) == 20;
+    let best = |k: u32| read_i8(sheet.addr() + k) == 20;
     let limit: i32 = if best(player_sheet::GOALKEEPER) {
         0x21
     } else if best(player_sheet::DEFENDER) || best(player_sheet::DEFENSIVE_MIDFIELDER) {
@@ -325,7 +325,7 @@ pub(crate) unsafe extern "thiscall" fn coach_get_player_career_stage(_this: usiz
 /// youth contract (`exe::contract_manager_get_contract`, kept in `G_CONTRACT_LOOKUP_RESULT`, its type & 0x3f = 5) and
 /// mod 35 otherwise (signed). `this` is not read.
 /// Original: `coach_get_assessment_days` (0x48ba10, coach.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn coach_get_assessment_days(_this: usize, coach: usize, player: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn coach_get_assessment_days(_this: u32, coach: u32, player: u32) -> i32 {
     let (coach, player) = (Staff(coach), Staff(player));
     if coach.is_null() || coach.non_player().is_null() {
         show_error_at(COACH_CPP, 0xabc);
@@ -376,7 +376,7 @@ pub(crate) unsafe extern "thiscall" fn coach_get_assessment_days(_this: usize, c
 /// 710 days or more at the club or is 20 or older and 0x100 otherwise, and below it 2 for under 1050 days under 20 or
 /// under 710 days under 23, 1 otherwise. Then the softening (`coach_soften_verdicts`).
 /// Original: `coach_assess_player` (0x48aff0, coach.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn coach_assess_player(this: usize, coach: usize, player: usize, verdict: usize, potential: usize) {
+pub(crate) unsafe extern "thiscall" fn coach_assess_player(this: u32, coach: u32, player: u32, verdict: u32, potential: u32) {
     let (coach, player) = (Staff(coach), Staff(player));
     write_u16(verdict, 0);
     write_u16(potential, 0);
@@ -398,7 +398,7 @@ pub(crate) unsafe extern "thiscall" fn coach_assess_player(this: usize, coach: u
         return;
     }
     covered!("rx08b_1 player assessed");
-    let byte = |k: usize| read_u8(sheet + k);
+    let byte = |k: u32| read_u8(sheet + k);
     let age = player.age() as i8;
     let build = [player_sheet::WORK_RATE, player_sheet::TEAMWORK, player_sheet::STRENGTH, player_sheet::STAMINA, player_sheet::JUMPING]
         .iter().fold(0u8, |s, &k| s.wrapping_add(byte(k))) as i8;
@@ -458,7 +458,7 @@ pub(crate) unsafe extern "thiscall" fn coach_assess_player(this: usize, coach: u
 /// (`exe::awol_is_player_awol`, its `al`), 22 a non-player sheet; sent to the coach's club's manager
 /// (`exe::news_send_to_club_manager`).
 /// Original: `coach_post_report_news` (0x487c70, coach.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn coach_post_report_news(this: usize, coach: usize, player: usize) {
+pub(crate) unsafe extern "thiscall" fn coach_post_report_news(this: u32, coach: u32, player: u32) {
     let (coach, player) = (Staff(coach), Staff(player));
     if coach.is_null() || coach.club_job().is_null() || player.is_null() || player.club_job().is_null() {
         return;
@@ -469,12 +469,12 @@ pub(crate) unsafe extern "thiscall" fn coach_post_report_news(this: usize, coach
     let settled: i8 = if days > 0x3e8 && player.loyalty() > 10 { 1 } else if days >= settle_days { 4 } else { 2 }; // rx08b_1: how settled
     let stage = coach_get_player_career_stage(this, player.addr()) as i8;
     let (mut verdict, mut potential, mut traits) = (0u16, 0u16, [0i16; 2]);
-    coach_assess_player(this, coach.addr(), player.addr(), &mut verdict as *mut u16 as usize, &mut potential as *mut u16 as usize);
+    coach_assess_player(this, coach.addr(), player.addr(), &mut verdict as *mut u16 as u32, &mut potential as *mut u16 as u32);
     exe::player_search_assess_player_traits(player, coach, traits.as_mut_ptr(), traits.as_mut_ptr().add(1));
     let mut news = [0u32; 0x3a]; // the local news item (0xe0 bytes in the original)
-    let n = news.as_mut_ptr() as usize;
+    let n = news.as_mut_ptr() as u32;
     exe::new_newsitem(n, COACH_REPORT_NEWS, 0);
-    let name_id = |s: Staff, field: usize| read_u32(read_usize(s.addr() + field) + names::ID); // the name record's id
+    let name_id = |s: Staff, field: u32| read_u32(read_usize(s.addr() + field) + names::ID); // the name record's id
     let club = coach.club_job().addr();
     let sheet = player.player().addr();
     let slots = [read_u32(coach.addr()), name_id(coach, staff::FIRST_NAME), name_id(coach, staff::SECOND_NAME), name_id(coach, staff::COMMON_NAME),
@@ -496,8 +496,8 @@ pub(crate) unsafe extern "thiscall" fn coach_post_report_news(this: usize, coach
 }
 
 /// Comparer for `coach_get_player_career_stage`: side by side on the answer (`al`).
-pub(crate) unsafe extern "thiscall" fn compare_coach_get_player_career_stage(this: usize, player: usize) -> u8 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u8>(IDX_COACH_GET_PLAYER_CAREER_STAGE)(this, player);
+pub(crate) unsafe extern "thiscall" fn compare_coach_get_player_career_stage(this: u32, player: u32) -> u8 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u8>(IDX_COACH_GET_PLAYER_CAREER_STAGE as u32)(this, player);
     let r = coach_get_player_career_stage(this, player);
     SCOREBOARD.record(o == r, || format!("coach_get_player_career_stage (coach report): original {} rust {}", o, r));
     o
@@ -505,20 +505,20 @@ pub(crate) unsafe extern "thiscall" fn compare_coach_get_player_career_stage(thi
 
 /// Comparer for `coach_get_assessment_days`: side by side on the answer and on the contract lookup it leaves; a
 /// missing coach or player runs only the original (the box).
-pub(crate) unsafe extern "thiscall" fn compare_coach_get_assessment_days(this: usize, coach: usize, player: usize) -> i32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> i32>(IDX_COACH_GET_ASSESSMENT_DAYS);
+pub(crate) unsafe extern "thiscall" fn compare_coach_get_assessment_days(this: u32, coach: u32, player: u32) -> i32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> i32>(IDX_COACH_GET_ASSESSMENT_DAYS as u32);
     if coach == 0 || player == 0 || Staff(coach).non_player().is_null() || Staff(player).player().is_null() {
         return o(this, coach, player);
     }
-    let (a, b, same, mo, mr) = crate::comparison::side_by_side(&[(G_CONTRACT_LOOKUP_RESULT, 4)], || o(this, coach, player), || coach_get_assessment_days(this, coach, player));
+    let (a, b, same, mo, mr) = crate::comparison::side_by_side(&[(G_CONTRACT_LOOKUP_RESULT as usize as u32, 4)], || o(this, coach, player), || coach_get_assessment_days(this, coach, player));
     SCOREBOARD.record(same && a == b, || format!("coach_get_assessment_days (coach report): original {} rust {} {:?}", a, b, first_differences(&mo, &mr)));
     a
 }
 
 /// Comparer for `coach_assess_player`: side by side on the two verdict words, the contract lookup and the random
 /// generator (the copy's draws not counted).
-pub(crate) unsafe extern "thiscall" fn compare_coach_assess_player(this: usize, coach: usize, player: usize, verdict: usize, potential: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize, usize)>(IDX_COACH_ASSESS_PLAYER);
+pub(crate) unsafe extern "thiscall" fn compare_coach_assess_player(this: u32, coach: u32, player: u32, verdict: u32, potential: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32)>(IDX_COACH_ASSESS_PLAYER as u32);
     let mut regions = crate::rng::STATE_REGIONS.to_vec();
     regions.extend([(verdict, 2), (potential, 2), (G_CONTRACT_LOOKUP_RESULT, 4)]);
     let (_, _, same, mo, mr) = crate::comparison::side_by_side(&regions, || o(this, coach, player, verdict, potential),
@@ -528,8 +528,8 @@ pub(crate) unsafe extern "thiscall" fn compare_coach_assess_player(this: usize, 
 
 /// Comparer for `coach_post_report_news`: it sends a news item (it cannot run twice), so only the original runs; its
 /// parts are compared by their own comparers and the item by playing comparing.
-pub(crate) unsafe extern "thiscall" fn compare_coach_post_report_news(this: usize, coach: usize, player: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_COACH_POST_REPORT_NEWS)(this, coach, player);
+pub(crate) unsafe extern "thiscall" fn compare_coach_post_report_news(this: u32, coach: u32, player: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_COACH_POST_REPORT_NEWS as u32)(this, coach, player);
 }
 
 /// Writes the headline or the body of a coach's report on a player (news item 0x1391, `coach_post_report_news`).
@@ -552,12 +552,12 @@ pub(crate) unsafe extern "thiscall" fn compare_coach_post_report_news(this: usiz
 /// two sentences are written and then overwritten at once; one test (`settled_in_young`) is always true; a settled-in
 /// player with no career stage gets no sentence and the body repeats what the text buffer held.
 /// Original: `write_coach_report_news_text` (0x487f60, coach.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn write_coach_report_news_text(_this: usize, news: usize, body: u32, out: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn write_coach_report_news_text(_this: u32, news: u32, body: u32, out: u32) -> u32 {
     let r = CoachReport::read(news);
     let mut t = CoachReportTexts { coach: [0; 0xc8], player: [0; 0xc8], coach_short: [0; 0xc8], player_short: [0; 0xc8], position: [0; 0xc8],
         position_gender: 0, club: r.club };
-    let g = exe::write_position_name(r.positions, t.position.as_mut_ptr() as usize, 0xc8, 1);
-    let g = exe::write_player_description(r.player, r.positions, r.strengths, t.position.as_mut_ptr() as usize, 0xc8, g as u32, 1);
+    let g = exe::write_position_name(r.positions, t.position.as_mut_ptr() as u32, 0xc8, 1);
+    let g = exe::write_player_description(r.player, r.positions, r.strengths, t.position.as_mut_ptr() as u32, 0xc8, g as u32, 1);
     t.position_gender = g as i8 as i32;
     CoachReport::format_name(&r.coach_names, r.coach, &mut t.coach, 1);
     CoachReport::format_name(&r.player_names, r.player, &mut t.player, 1);
@@ -572,7 +572,7 @@ pub(crate) unsafe extern "thiscall" fn write_coach_report_news_text(_this: usize
     let mut traits = [0u8; 0x3e8];
     let weaknesses = if r.player_is_regen() { r.noticed_weaknesses } else { 0 };
     // player_search_write_traits_report_text (0x7bdee0)
-    exe::player_search_write_traits_report_text(r.noticed_strengths, weaknesses, r.reputation, r.age as u32, traits.as_mut_ptr() as usize, t.coach_short.as_ptr() as usize, t.player_short.as_ptr() as usize);
+    exe::player_search_write_traits_report_text(r.noticed_strengths, weaknesses, r.reputation, r.age as u32, traits.as_mut_ptr() as u32, t.coach_short.as_ptr() as u32, t.player_short.as_ptr() as u32);
     if exe::langlib_get_language() == 9 || !t.developer_joke(r.player) {
         if r.awol {
             covered!("r7_04_1 absent without leave");
@@ -606,8 +606,8 @@ pub(crate) unsafe extern "thiscall" fn write_coach_report_news_text(_this: usize
 }
 
 /// Comparer for `write_coach_report_news_text` (`compare_text_writer`: the text, the links and the generator).
-pub(crate) unsafe extern "thiscall" fn compare_write_coach_report_news_text(this: usize, news: usize, body: u32, out: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize) -> u32>(IDX_WRITE_COACH_REPORT_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_coach_report_news_text(this: u32, news: u32, body: u32, out: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32) -> u32>(IDX_WRITE_COACH_REPORT_NEWS_TEXT as u32);
     let mut ro = 0;
     compare_text_writer(out, || ro = o(this, news, body, out), |t| {
         write_coach_report_news_text(this, news, body, t);
@@ -620,7 +620,7 @@ pub(crate) unsafe extern "thiscall" fn compare_write_coach_report_news_text(this
 /// acceleration below 24 (× (sum / 48 + 0.5)) and by the build below 50 (× (build / 100 + 0.5)), then raised for the
 /// strongest builds (above 75 with pace above 30: × 1.2; above 65 or 50 with pace above 24: × 1.1 or × 1.05); each
 /// step truncated.
-pub(crate) unsafe fn coach_potential_score(coach: Staff, player: Staff, sheet: usize, now: i32, (age, pace, build): (i8, i8, i8)) -> i32 {
+pub(crate) unsafe fn coach_potential_score(coach: Staff, player: Staff, sheet: u32, now: i32, (age, pace, build): (i8, i8, i8)) -> i32 {
     let draw = random(500) - random(500);
     let mut potential = draw + lineup_slot_score(player.addr(), sheet, 0, 0, COACH_ROLE_POTENTIAL, 0, 0, coach.addr(), -1, 0, 0, 0, 0, 0, 0);
     let scale = |v: i32, k: f64| ftol(v as f64 * k);
@@ -668,7 +668,7 @@ pub(crate) unsafe fn coach_squad_status_bars(status: i8, target: i32, now: &mut 
 /// The current score's cuts for the player's standing: a reputation above 6250 needs 1.2 × target (× 1.05 below
 /// it); a coach better than the player (ability above (player id mod 40) + 80) judges a current ability above 145
 /// below 0.9 × target with × 1.15, and otherwise one above 125 below 0.8 × target with × 1.1 (truncated).
-pub(crate) unsafe fn coach_standing_cuts(coach: Staff, player: Staff, sheet: usize, target: i32, now: &mut i32) {
+pub(crate) unsafe fn coach_standing_cuts(coach: Staff, player: Staff, sheet: u32, target: i32, now: &mut i32) {
     let sheet = PlayerSheet(sheet);
     let t = target as f64;
     if sheet.current_reputation() > 0x186a && (*now as f64) < t * read_f64(rdata::F64_1_2) {
@@ -721,7 +721,7 @@ pub(crate) unsafe fn coach_band(score: i32, target: f64, close: u16) -> Option<u
 ///   `G_CONTRACT_LOOKUP_RESULT`): potential | 0x40; the eleven position ratings (goalkeeper to free role, not wing back)
 ///   summing above 95: potential | 0x80;
 /// - a squad of fewer than 15 (`database_count_club_squad` of the coach's club): both "1" become 2.
-pub(crate) unsafe fn coach_soften_verdicts(coach: Staff, player: Staff, sheet: usize, contract: Contract, club: usize, (verdict, potential): (usize, usize)) {
+pub(crate) unsafe fn coach_soften_verdicts(coach: Staff, player: Staff, sheet: u32, contract: Contract, club: u32, (verdict, potential): (u32, u32)) {
     let pressure = coach.pressure();
     let determination = coach.determination();
     match (contract.squad_status() >> 4) as i8 {
@@ -815,7 +815,7 @@ pub(crate) unsafe fn coach_soften_verdicts(coach: Staff, player: Staff, sheet: u
 
 /// The headline: "<coach> files his report on <player>" (both short names, in 0x190-byte buffers) through the game's
 /// text buffer; the player's and then the coach's name link to them (0x7d7) when the names still match.
-pub(crate) unsafe fn write_coach_report_headline(r: &CoachReport, out: usize) {
+pub(crate) unsafe fn write_coach_report_headline(r: &CoachReport, out: u32) {
     let (mut coach, mut player) = ([0u8; 0x190], [0u8; 0x190]);
     CoachReport::format_name(&r.coach_names, r.coach, &mut coach, 5);
     CoachReport::format_name(&r.player_names, r.player, &mut player, 5);
@@ -830,7 +830,7 @@ pub(crate) unsafe fn write_coach_report_headline(r: &CoachReport, out: usize) {
 }
 
 /// When the verdict word has the bit `from`, takes it off and puts `to` on.
-pub(crate) unsafe fn coach_demote(word: usize, from: u16, to: u16) {
+pub(crate) unsafe fn coach_demote(word: u32, from: u16, to: u16) {
     let v = read_u16(word);
     if v & from != 0 {
         write_u16(word, (v ^ from) | to);
@@ -838,7 +838,7 @@ pub(crate) unsafe fn coach_demote(word: usize, from: u16, to: u16) {
 }
 
 /// "E:\dev\CM3\cm3 00-01\cm3\code\coach.cpp" (the error boxes).
-pub(crate) const COACH_CPP: usize = 0x99b3e0;
+pub(crate) const COACH_CPP: u32 = 0x99b3e0;
 
 /// The coach report news item.
 pub(crate) const COACH_REPORT_NEWS: u32 = 0x1391;
@@ -849,7 +849,7 @@ pub(crate) const COACH_ROLE_NOW: u32 = 0x1e82;
 pub(crate) const COACH_ROLE_POTENTIAL: u32 = 0x1f02;
 
 /// f64 = 1/48 (no name in `rdata`): the weight of pace and acceleration in a young player's potential.
-pub(crate) const COACH_PACE_WEIGHT: usize = 0x9689c8;
+pub(crate) const COACH_PACE_WEIGHT: u32 = 0x9689c8;
 
 /// The slots of a coach report news item (0x1391), as `coach_post_report_news` writes them.
 pub(crate) struct CoachReport {
@@ -880,12 +880,12 @@ pub(crate) struct CoachReport {
 }
 
 impl CoachReport {
-    pub(crate) unsafe fn read(news: usize) -> Self {
+    pub(crate) unsafe fn read(news: u32) -> Self {
         let slot = |k: u32| exe::newsitem_get_slot(news, k);
         let names = |k: u32| [slot(k), slot(k + 1), slot(k + 2)];
         CoachReport { coach: slot(0) as i32, coach_names: names(1), player: slot(4) as i32, player_names: names(5), settled: slot(8),
             stage: slot(9), verdict: slot(10), potential: slot(11), noticed_strengths: slot(12), noticed_weaknesses: slot(13), strengths: slot(14),
-            positions: slot(16), age: slot(17) as u8, reputation: slot(18), club: club_at(slot(19) as i16 as isize),
+            positions: slot(16), age: slot(17) as u8, reputation: slot(18), club: club_at(slot(19) as i16 as i32),
             future_transfer: slot(20) as u8 != 0, awol: slot(21) as u8 != 0 }
     }
 
@@ -919,13 +919,13 @@ impl CoachReport {
 
     /// The person `id` still has these names (`exe::database_staff_matches_names`, no date).
     pub(crate) unsafe fn still_named(names: &[u32; 3], id: i32) -> Option<Staff> {
-        let person = staff_at(id as isize);
-        (exe::database_staff_matches_names(person, names[0], names[1], names[2], 0usize) != 0).then_some(person)
+        let person = staff_at(id as i32);
+        (exe::database_staff_matches_names(person, names[0], names[1], names[2], 0u32) != 0).then_some(person)
     }
 
     /// The player is a regen (`staff_state_status_flags::REGEN_MARK` of his 79-byte row).
     pub(crate) unsafe fn player_is_regen(&self) -> bool {
-        let row = read_usize(G_STAFF_STATE_TABLE).wrapping_add((self.player as usize).wrapping_mul(staff_state::SIZE));
+        let row = read_usize(G_STAFF_STATE_TABLE).wrapping_add((self.player as u32).wrapping_mul(staff_state::SIZE));
         read_u8(row + staff_state::STATUS_FLAGS) & staff_state_status_flags::REGEN_MARK != 0
     }
 
@@ -1720,25 +1720,25 @@ pub(crate) struct CoachReportTexts {
 }
 
 impl CoachReportTexts {
-    pub(crate) unsafe fn word(&self, w: CoachWord) -> usize {
+    pub(crate) unsafe fn word(&self, w: CoachWord) -> u32 {
         let club = self.club.addr();
         match w {
-            CoachWord::CoachName => self.coach.as_ptr() as usize,
-            CoachWord::PlayerName => self.player.as_ptr() as usize,
-            CoachWord::PlayerShortName => self.player_short.as_ptr() as usize,
-            CoachWord::PositionText => self.position.as_ptr() as usize,
-            CoachWord::PositionGender => self.position_gender as usize,
+            CoachWord::CoachName => self.coach.as_ptr() as u32,
+            CoachWord::PlayerName => self.player.as_ptr() as u32,
+            CoachWord::PlayerShortName => self.player_short.as_ptr() as u32,
+            CoachWord::PositionText => self.position.as_ptr() as u32,
+            CoachWord::PositionGender => self.position_gender as u32,
             CoachWord::Gender100 => 0x64,
             CoachWord::ClubName => self.club.name_addr(),
-            CoachWord::ClubGender => self.club.gender_name() as usize,
+            CoachWord::ClubGender => self.club.gender_name() as u32,
             CoachWord::ClubShortName => club + club::SHORT_NAME,
-            CoachWord::ClubShortGender => read_i8(club + club::SHORT_GENDER_NAME) as usize,
+            CoachWord::ClubShortGender => read_i8(club + club::SHORT_GENDER_NAME) as u32,
         }
     }
 
     /// The sentence `template` with `words` into the game's text buffer (`NEWS_TEXT_BUFFER`).
     pub(crate) unsafe fn say(&self, template: u32, words: &[CoachWord]) {
-        let mut a = [0usize; 8];
+        let mut a = [0u32; 8];
         for (k, &w) in words.iter().enumerate() {
             a[k] = self.word(w);
         }
@@ -1760,7 +1760,7 @@ impl CoachReportTexts {
     /// The developers' in-joke for the player, when he has one of their names and was born before 11/11/1977
     /// (`COACH_REPORT_JOKES`; the year compared unsigned, then the day signed); true when it was written.
     pub(crate) unsafe fn developer_joke(&self, player: i32) -> bool {
-        let person = staff_at(player as isize);
+        let person = staff_at(player as i32);
         for &(name, template) in COACH_REPORT_JOKES.iter() {
             if exe::staff_name_equals(person, name) == 0 {
                 continue;
@@ -1788,7 +1788,7 @@ impl CoachReportTexts {
 /// The developers' in-jokes: a player with one of these names, born before 11/11/1977, gets this sentence instead of
 /// the report (the coach's name its only argument). "Paul Norman" has a second sentence on odd days
 /// (`COACH_JOKE_PAUL_NORMAN_ODD_DAY`).
-pub(crate) const COACH_REPORT_JOKES: [(usize, u32); 13] = [
+pub(crate) const COACH_REPORT_JOKES: [(u32, u32); 13] = [
     (0x99b3d4, 0x99b250), // "Paul Norman": "... is an alien scout ..."
     (0x99b240, 0x99b180), // "Oliver Collyer"
     (0x99b170, 0x99b084), // "Paul Collyer"

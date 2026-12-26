@@ -2,7 +2,7 @@ use super::*;
 
 /// Allocates a marker competition (0xa3 bytes, Comp::Comp, vtable, +0x42 = 1, id record of global g at +4, +0x50 =
 /// 0xff); 0 without memory.
-pub(crate) unsafe fn new_marker_comp(vtabela: usize, g: usize) -> usize {
+pub(crate) unsafe fn new_marker_comp(vtabela: u32, g: u32) -> u32 {
     let c = League(exe::crt_operator_new(0xa3));
     if c.is_null() {
         return 0;
@@ -47,7 +47,7 @@ pub(crate) unsafe fn new_marker_comp(vtabela: usize, g: usize) -> usize {
 /// mov ecx -> thiscall, ret 4) and the lower division (`exe::new_fralower`, the same), which leave their matches in the
 /// game calendar, and are destroyed (virtual 0 with 1: push 1; mov ecx -> thiscall, ret 4).
 /// Original: `FraFirst::FraFirst` (0x5bb160, fra_first.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_fra_first(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_fra_first(this: u32, year: u32, record: u32) -> u32 {
     let this = League(this);
     exe::new_league(this);
     write_usize(this.addr(), 0x96aa24);
@@ -100,7 +100,7 @@ pub(crate) unsafe extern "thiscall" fn construct_fra_first(this: usize, year: u3
         show_error_at(0x9ccb5c, 0x73);
         return this.addr();
     }
-    if exe::league_sort_table(this, (0) as u32 as usize) == 0 {
+    if exe::league_sort_table(this, (0) as u32 as u32) == 0 {
         show_error_at(0x9ccb5c, 0x7c);
         return this.addr();
     }
@@ -119,7 +119,7 @@ pub(crate) unsafe extern "thiscall" fn construct_fra_first(this: usize, year: u3
     let ligas_baixo = if b != 0 { exe::new_fralower(b, year) } else { 0 };
     for l in [ligas_cfa, ligas_baixo] {
         if l != 0 {
-            let destroy: unsafe extern "thiscall" fn(usize, u32) -> usize = core::mem::transmute(read_usize(read_usize(l)));
+            let destroy: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(read_usize(read_usize(l)) as usize);
             destroy(l, 1);
         }
     }
@@ -143,11 +143,11 @@ pub(crate) unsafe extern "thiscall" fn construct_fra_first(this: usize, year: u3
 /// vector destructor iterator` `exe::crt_vector_destructor_iterator`: push 0x5a53c0; push count; push 0x10; push vector -> stdcall, ret 0x10;
 /// operator delete `exe::crt_operator_delete` of the block: push; add esp, 4 -> cdecl) and +0xea = 0: the league goes back to the
 /// randomly drawn calendar.
-pub(crate) unsafe fn set_up_fixed_fixtures_body(this: League, table: &[(u8, u8, u16, u32, u32)], file: usize, row: u32) {
+pub(crate) unsafe fn set_up_fixed_fixtures_body(this: League, table: &[(u8, u8, u16, u32, u32)], file: u32, row: u32) {
     let n = league_match_count(this);
     let block = exe::crt_operator_new((n as u32).wrapping_mul(16).wrapping_add(4));
     let array = if block != 0 {
-        write_usize(block, n as usize);
+        write_usize(block, n as u32);
         exe::crt_vector_constructor_iterator(block + 4, 0x10, n as u32, 0x645800, 0x5a53c0);
         block + 4
     } else {
@@ -159,7 +159,7 @@ pub(crate) unsafe fn set_up_fixed_fixtures_body(this: League, table: &[(u8, u8, 
         return;
     }
     for (k, &(day, mes, year, home, away)) in table.iter().enumerate() {
-        exe::fixed_fixture_set_by_club_names(this.fixed_fixtures() + k * 0x10, this, day as u32, mes as u32, year as u32, home, away); // cqn6: each fixed match
+        exe::fixed_fixture_set_by_club_names(this.fixed_fixtures() + ((k * 0x10) as u32), this, day as u32, mes as u32, year as u32, home, away); // cqn6: each fixed match
     }
     covered!("cqn_6 fixed calendar");
     let n = league_match_count(this);
@@ -167,7 +167,7 @@ pub(crate) unsafe fn set_up_fixed_fixtures_body(this: League, table: &[(u8, u8, 
         return;
     }
     let v = this.fixed_fixtures();
-    for i in 0..n as usize {
+    for i in 0..n as u32 {
         let f = v + i * 0x10;
         if read_usize(f + 8) == 0xffff_ffff || read_usize(f + fixed_fixture::AWAY_CLUB_ID) == 0xffff_ffff { // cqn6: a club not found drops the list
             if v != 0 {
@@ -185,19 +185,19 @@ pub(crate) unsafe fn fra_first_compare_fixed_fixtures(name: &str, this: League, 
     original();
     let v = this.fixed_fixtures();
     let n = league_match_count(this);
-    let ok = v == 0 || (read_usize(v - 4) as i32 == n && (0..n.max(0) as usize).all(|i| read_usize(v + i * 0x10 + 8) != 0xffff_ffff && read_usize(v + i * 0x10 + fixed_fixture::AWAY_CLUB_ID) != 0xffff_ffff));
+    let ok = v == 0 || (read_usize(v - 4) as i32 == n && (0..n.max(0) as u32).all(|i| read_usize(v + i * 0x10 + 8) != 0xffff_ffff && read_usize(v + i * 0x10 + fixed_fixture::AWAY_CLUB_ID) != 0xffff_ffff));
     SCOREBOARD.record(ok, || format!("{}({:#x}): a list of the games fixed (+0xea = {:#x}) away of the expected", name, this.addr(), v));
 }
 
 /// the add_result stub of competitions that play no matches: returns 1
 /// Original: `stub_return_one_ret8` (0x5bb540, fra_first.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn stub_return_one_ret8(_this: usize, _a: u32, _b: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn stub_return_one_ret8(_this: u32, _a: u32, _b: u32) -> u32 {
     1 // cqn6: the stub returns 1
 }
 
 /// the default of competition slot 25 and ruling body slot 6: returns 1
 /// Original: `stub_return_one_ret4` (0x5bb550, fra_first.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn stub_return_one_ret4(_this: usize, _a: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn stub_return_one_ret4(_this: u32, _a: u32) -> u32 {
     1
 }
 
@@ -830,7 +830,7 @@ pub(crate) static FRA_FIRST_RULES_DRY_RUN: AtomicBool = AtomicBool::new(false);
 
 /// Writes the (offset, size, value) rules into the league and builds the round table via vtable +0x3c into +0xba
 /// (skipped in dry run); returns 1.
-pub(crate) unsafe fn fra_first_apply_league_rules(this: League, written: &[(usize, u8, u32)]) -> u32 {
+pub(crate) unsafe fn fra_first_apply_league_rules(this: League, written: &[(u32, u8, u32)]) -> u32 {
     for &(d, t, v) in written {
         match t {
             1 => *((this.addr() + d) as *mut u8) = v as u8,
@@ -839,7 +839,7 @@ pub(crate) unsafe fn fra_first_apply_league_rules(this: League, written: &[(usiz
         }
     }
     if !FRA_FIRST_RULES_DRY_RUN.load(Relaxed) {
-        let rounds: unsafe extern "thiscall" fn(usize, u32, usize, usize, u32) -> usize = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE));
+        let rounds: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE)) as usize);
         let t = rounds(this.addr(), 0xffff_ffff, this.addr() + league::ROUND_COUNT, this.addr() + league::STAGE_ID, 0);
         this.set_round_dates(t);
     }
@@ -856,7 +856,7 @@ pub(crate) unsafe fn is_2001_season(this: League) -> bool {
 /// 1 point for a draw (`+0xc3`), category 2 for the matches (`+0xc4`), national clubs (`+0x42` = 1), tie-breakers 1, 2
 /// and 3 (`+0xc5`..`+0xc7`), no play-off (`+0xbf` = `+0xc0` = 0), the rule bits `+0xd9` = 0x83 (the league has a
 /// champion, the top places are promotion places and the round order is split in half) and 3 substitutions (`+0x4a`).
-pub(crate) fn common_rules() -> Vec<(usize, u8, u32)> {
+pub(crate) fn common_rules() -> Vec<(u32, u8, u32)> {
     vec![(0xc3, 1, 1), (0xc4, 1, 2), (0x42, 1, 1), (0xc5, 1, 1), (0xc6, 1, 2), (0xc7, 1, 3), (0xbf, 1, 0), (0xc0, 1, 0), (0xd9, 2, 0x83), (0x4a, 1, 3)]
 }
 
@@ -864,13 +864,13 @@ pub(crate) fn common_rules() -> Vec<(usize, u8, u32)> {
 /// clubs, the league grows to 20) and 3 afterwards; tie-breaks 1, 2 and 3 [codes]; 5 substitutes and 3 substitutions;
 /// round order split in halves (+0xd9 = 0x83)
 /// Original: `FraFirst::set_up_rules` (0x5bc410, fra_first.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn fra_first_set_up_rules(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn fra_first_set_up_rules(this: u32) -> u32 {
     covered!("cqj_5 first division rules");
     fra_first_apply_league_rules(League(this), &fra_first_first_division_rules(this))
 }
 
 /// Rule writes of the French first division (relegation 2 in 2001, else 3).
-pub(crate) unsafe fn fra_first_first_division_rules(this: usize) -> Vec<(usize, u8, u32)> {
+pub(crate) unsafe fn fra_first_first_division_rules(this: u32) -> Vec<(u32, u8, u32)> {
     let mut v = common_rules();
     v.extend_from_slice(&[(0x3c, 2, 2), (0xc2, 1, 3), (0xab, 2, 0), (0xdb, 2, 0), (0xbe, 1, 0)]);
     let caem = if is_2001_season(League(this)) { 2 } else { 3 }; // cqj5: the first relegates 2 in 2001
@@ -879,7 +879,7 @@ pub(crate) unsafe fn fra_first_first_division_rules(this: usize) -> Vec<(usize, 
 }
 
 /// Rule writes of the French second division (promotion/relegation by season).
-pub(crate) unsafe fn fra_first_second_division_rules(this: usize) -> Vec<(usize, u8, u32)> {
+pub(crate) unsafe fn fra_first_second_division_rules(this: u32) -> Vec<(u32, u8, u32)> {
     let mut v = common_rules();
     v.extend_from_slice(&[(0x3c, 2, 2), (0xc2, 1, 3)]); // cqj5: the second gives 3 points per win
     let (sobem, caem) = if is_2001_season(League(this)) { (4, 2) } else { (3, 3) };
@@ -888,7 +888,7 @@ pub(crate) unsafe fn fra_first_second_division_rules(this: usize) -> Vec<(usize,
 }
 
 /// Rule writes of the French National (third division).
-pub(crate) unsafe fn national_division_rules(this: usize) -> Vec<(usize, u8, u32)> {
+pub(crate) unsafe fn national_division_rules(this: u32) -> Vec<(u32, u8, u32)> {
     let mut v = common_rules();
     v.extend_from_slice(&[(0x3c, 2, 2), (0xc2, 1, 3)]); // cqj5: o National joga 2 turnos
     let sobem = if is_2001_season(League(this)) { 4 } else { 3 };
@@ -898,7 +898,7 @@ pub(crate) unsafe fn national_division_rules(this: usize) -> Vec<(usize, u8, u32
 
 /// Comparer for the three: original runs fully, then the copy in dry run on the restored range +0x1c..+0xec; the
 /// written fields and the return must match.
-pub(crate) unsafe fn fra_first_compare_league_rules(name: &str, this: League, written: Vec<(usize, u8, u32)>, original: impl FnOnce() -> u32, copy: impl FnOnce() -> u32) -> u32 {
+pub(crate) unsafe fn fra_first_compare_league_rules(name: &str, this: League, written: Vec<(u32, u8, u32)>, original: impl FnOnce() -> u32, copy: impl FnOnce() -> u32) -> u32 {
     let band = [(this.addr() + league::UPPER_DIVISION_ID, 0xd0)];
     let before = crate::comparison::MemorySnapshot::read(&band);
     let r = original();
@@ -909,15 +909,15 @@ pub(crate) unsafe fn fra_first_compare_league_rules(name: &str, this: League, wr
     FRA_FIRST_RULES_DRY_RUN.store(false, Relaxed);
     let mr = crate::comparison::MemorySnapshot::read(&band);
     mo.write_back();
-    let field = |m: &crate::comparison::MemorySnapshot, d: usize, t: u8| -> u32 {
-        let b = &m.0[0].1[d - 0x1c..];
+    let field = |m: &crate::comparison::MemorySnapshot, d: u32, t: u8| -> u32 {
+        let b = &m.0[0].1[(d - 0x1c) as usize..];
         match t {
             1 => b[0] as u32,
             2 => u16::from_le_bytes([b[0], b[1]]) as u32,
             _ => u32::from_le_bytes([b[0], b[1], b[2], b[3]]),
         }
     };
-    let difs: Vec<(usize, u32, u32)> = written.iter().filter(|e| field(&mo, e.0, e.1) != field(&mr, e.0, e.1)).map(|e| (e.0, field(&mo, e.0, e.1), field(&mr, e.0, e.1))).collect();
+    let difs: Vec<(u32, u32, u32)> = written.iter().filter(|e| field(&mo, e.0, e.1) != field(&mr, e.0, e.1)).map(|e| (e.0, field(&mo, e.0, e.1), field(&mr, e.0, e.1))).collect();
     SCOREBOARD.record(difs.is_empty() && r == rr, || format!("{}({:#x}) original={} rust={} (offset, original, rust)={:x?}", name, this.addr(), r, rr, difs));
     r
 }
@@ -929,7 +929,7 @@ pub(crate) unsafe fn fra_first_compare_league_rules(name: &str, this: League, wr
 /// None); the clubs of [0xae23b4] (0x245 bytes, [0xae235c] of them) whose competition (+0x57, the id in its +0) is that
 /// of global `g`, in database order, each in the next row (League::init_table_row `init_table_row`: thiscall(league, row, club,
 /// 0, 0), ret 0x10), until full.
-pub(crate) unsafe fn fra_first_fill_league_table(this: League, file: usize, row: u32, g: usize) -> Option<bool> {
+pub(crate) unsafe fn fra_first_fill_league_table(this: League, file: u32, row: u32, g: u32) -> Option<bool> {
     let t = exe::crt_malloc((this.club_count() as i32 as u32).wrapping_mul(0x3b));
     this.set_table(t);
     if t == 0 {
@@ -964,7 +964,7 @@ pub(crate) unsafe fn fra_first_fill_league_table(this: League, file: usize, row:
 /// (`KEY_CLUB_COMP_FRENCH_FIRST_DIVISION`), `.set_games_per_club()` = −1; once filled, the fund by the 200,000 share
 /// and the TV money of 6,000,000 to each club; returns 1 (0 if it could not fill). Source `0x9ccb5c`, line `0x1d3`.
 /// Original: `FraFirst::create_table` (0x5bc2b0, fra_first.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn fra_first_create_table(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn fra_first_create_table(this: u32) -> u32 {
     let this = League(this);
     let n: i16 = if (this.year() as u16) == 0x7d1 { 0x12 } else { 0x14 };
     this.set_club_count(n);
@@ -984,11 +984,11 @@ pub(crate) unsafe extern "thiscall" fn fra_first_create_table(this: usize) -> u3
 /// The plan: the division's clubs in database order (up to `n`). Afterwards: +0x3e = `n`, the return value = 1 if the
 /// plan filled up, the rows with the plan's clubs in order and, when full, +0xe1 and +0x28 as the routine writes them
 /// (`cota`: the share fund and 1; None: 0 and 2).
-pub(crate) unsafe fn fra_first_compare_league_table(name: &str, this: League, n: i16, g: usize, quota: Option<i32>, original: impl FnOnce() -> u32) -> u32 {
-    let mut plan: Vec<usize> = Vec::new();
+pub(crate) unsafe fn fra_first_compare_league_table(name: &str, this: League, n: i16, g: u32, quota: Option<i32>, original: impl FnOnce() -> u32) -> u32 {
+    let mut plan: Vec<u32> = Vec::new();
     let mut i: i32 = 0;
     while i < read_usize(G_CLUB_COUNT) as i32 && (plan.len() as i16) < n {
-        let club = Club(read_usize(G_CLUB_TABLE) + (i as usize) * club::SIZE);
+        let club = Club(read_usize(G_CLUB_TABLE) + (i as u32) * club::SIZE);
         let comp = club.division().addr();
         if comp != 0 && read_usize(comp) == read_usize(g) {
             plan.push(club.addr());
@@ -998,9 +998,9 @@ pub(crate) unsafe fn fra_first_compare_league_table(name: &str, this: League, n:
     let r = original();
     let t = this.table();
     let mut same = r == (plan.len() as i16 == n) as u32 && this.club_count() == n && t != 0;
-    let mut found: Vec<usize> = Vec::new();
+    let mut found: Vec<u32> = Vec::new();
     if same {
-        found = (0..plan.len()).map(|k| read_usize(t + k * 0x3b)).collect();
+        found = (0..plan.len()).map(|k| read_usize(t + ((k * 0x3b) as u32))).collect();
         same = found == plan;
         if r == 1 {
             let e1 = this.prize_mode();
@@ -1022,7 +1022,7 @@ pub(crate) unsafe fn fra_first_compare_league_table(name: &str, this: League, n:
 /// (20 clubs), with four extra dates in January and March (8 and 22 January, 4 and 18 March); nearly all with two
 /// matches in TV slots (days 6, 4 or 1, slots 1 and 2); main stage only
 /// Original: `FraFirst::create_schedule` (0x5bb690, fra_first.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn fra_first_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn fra_first_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
     let this = League(this);
     if stage as u8 != 0xff {
         return 0;
@@ -1072,7 +1072,7 @@ pub(crate) unsafe extern "thiscall" fn fra_first_create_schedule(this: usize, st
 /// 0x6831a0, thiscall(this, club, the record of [`KEY_CLUB_COMP_A_LOWER_DIVISION`], 1), ret 0xc) with the CFA record
 /// as its reserve division (`club::RESERVE_DIVISION`). The list is freed.
 /// Original: `FraFirst::exchange_cfa_national_clubs` (0x5bc780, fra_first.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn fra_first_exchange_cfa_national_clubs(this: usize) {
+pub(crate) unsafe extern "thiscall" fn fra_first_exchange_cfa_national_clubs(this: u32) {
     let this = League(this);
     let national = League(comp_by_global(KEY_CLUB_COMP_FRENCH_NATIONAL));
     let list = exe::crt_malloc((read_i32(G_CLUB_COUNT) as u32).wrapping_mul(4));
@@ -1083,10 +1083,10 @@ pub(crate) unsafe extern "thiscall" fn fra_first_exchange_cfa_national_clubs(thi
     let mut n = 0i16;
     let mut k = 0i32;
     while k < read_i32(G_CLUB_COUNT) {
-        let c = Club(read_usize(G_CLUB_TABLE) + k as usize * club::SIZE);
+        let c = Club(read_usize(G_CLUB_TABLE) + k as u32 * club::SIZE);
         let (d, r) = (c.division().addr(), c.reserve_division().addr());
         if d != 0 && c.nation().addr() != 0 && r != 0 && read_u32(d) == read_u32(KEY_CLUB_COMP_A_LOWER_DIVISION) && read_u32(r) == read_u32(KEY_CLUB_COMP_FRENCH_CFA) {
-            write_usize(list + n as usize * 4, c.addr());
+            write_usize(list + n as u32 * 4, c.addr());
             n = n.wrapping_add(1);
         }
         k += 1;
@@ -1098,7 +1098,7 @@ pub(crate) unsafe extern "thiscall" fn fra_first_exchange_cfa_national_clubs(thi
     covered!("mwf_15 cfa up to national");
     exe::comp_util_sort_and_shuffle_top_clubs(list, n as u16 as u32, 4); // mwf15: the CFA clubs by reputation, shuffled in fours
     let up: i8 = if this.year() == 0x7d1 { 6 } else { 4 }; // six up in 2001, four later
-    for t in 0..up.max(0) as usize {
+    for t in 0..up.max(0) as u32 {
         exe::league_move_club_to_division(this, read_usize(list + t * 4), comp_record_of_key(KEY_CLUB_COMP_FRENCH_NATIONAL), 1);
     }
     let mut i = 0i32;
@@ -1116,11 +1116,11 @@ pub(crate) unsafe extern "thiscall" fn fra_first_exchange_cfa_national_clubs(thi
 /// Comparer for `fra_first_exchange_cfa_national_clubs`: only the original runs (it draws, moves clubs and sends
 /// news); afterwards every club in a National row marked relegated (status 3) must be in the lower division with the
 /// CFA as its reserve division.
-pub(crate) unsafe extern "thiscall" fn compare_fra_first_exchange_cfa_national_clubs(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_FRA_FIRST_EXCHANGE_CFA_NATIONAL_CLUBS)(this);
+pub(crate) unsafe extern "thiscall" fn compare_fra_first_exchange_cfa_national_clubs(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_FRA_FIRST_EXCHANGE_CFA_NATIONAL_CLUBS as u32)(this);
     let national = League(comp_by_global(KEY_CLUB_COMP_FRENCH_NATIONAL));
     let (lower, cfa) = (comp_record_of_key(KEY_CLUB_COMP_A_LOWER_DIVISION), comp_record_of_key(KEY_CLUB_COMP_FRENCH_CFA));
-    let wrong: Vec<usize> = (0..national.club_count().max(0) as i32)
+    let wrong: Vec<u32> = (0..national.club_count().max(0) as i32)
         .map(|i| exe::league_get_table_row(national, i))
         .filter(|&row| read_u8(row + league_table_row::STATUS) == 3)
         .map(|row| read_usize(row))
@@ -1152,10 +1152,10 @@ pub(crate) unsafe extern "thiscall" fn compare_fra_first_exchange_cfa_national_c
 /// it was built. Returns the referee renewal's eax (simplification: the original returns the eax of its last call; the
 /// turnover's caller does not read it). After a box the copy returns 0.
 /// Original: `FraFirst::start_new_season` (0x5bc4d0, fra_first.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn fra_first_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn fra_first_start_new_season(this: u32) -> u32 {
     let this = League(this);
     this.set_season_closed(0);
-    let chain: unsafe extern "thiscall" fn(usize, u32) -> u32 = core::mem::transmute(read_usize(read_usize(this.addr()) + league_vtable::PROCESS_PROMOTION_RELEGATION_CHAIN));
+    let chain: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this.addr()) + league_vtable::PROCESS_PROMOTION_RELEGATION_CHAIN)) as usize);
     chain(this.addr(), 0);
     exe::frafirst_exchange_cfa_national_clubs(this); // the CFA and National exchange
     exe::league_free_table(this, 0);
@@ -1192,19 +1192,19 @@ pub(crate) unsafe extern "thiscall" fn fra_first_start_new_season(this: usize) -
     bra_nat_first_call_virtual_no_args(comp_by_global(KEY_CLUB_COMP_FRENCH_NATIONAL), comp_vtable::START_NEW_SEASON);
     bra_nat_first_call_virtual_no_args(this.addr(), comp_vtable::SET_PREDICTED_POSITIONS);
     let r = set_expectations_and_renew_officials(this);
-    let build = |ctor: usize| -> usize {
+    let build = |ctor: u32| -> u32 {
         let p = exe::crt_operator_new(0xee);
         if p == 0 {
             return 0;
         }
-        let construct: unsafe extern "thiscall" fn(usize, u32) -> usize = core::mem::transmute(ctor);
+        let construct: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(ctor as usize);
         construct(p, this.year() as u16 as u32)
     };
     let cfa = build(FN_FRACFA_FRACFA);
     let lower = build(FN_FRALOWER_FRALOWER);
     for o in [cfa, lower] {
         if o != 0 {
-            let destroy: unsafe extern "thiscall" fn(usize, u32) -> usize = core::mem::transmute(read_usize(read_usize(o)));
+            let destroy: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(read_usize(read_usize(o)) as usize);
             destroy(o, 1);
         }
     }
@@ -1213,39 +1213,39 @@ pub(crate) unsafe extern "thiscall" fn fra_first_start_new_season(this: usize) -
 
 /// Comparer for `fra_first_start_new_season`: only the original runs (it moves clubs and rebuilds the French leagues);
 /// the year must go up by one.
-pub(crate) unsafe extern "thiscall" fn compare_fra_first_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_FRA_FIRST_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_fra_first_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_FRA_FIRST_START_NEW_SEASON as u32);
     compare_state_league_new_season("fra_first_start_new_season", League(this), || o(this))
 }
 
 /// A competition record of the club competition table by the id held in a key (`G_CLUB_COMP_TABLE` +
 /// [key] × 0x6b).
-pub(crate) unsafe fn comp_record_of_key(key: usize) -> usize {
-    read_usize(G_CLUB_COMP_TABLE) + read_u32(key) as usize * 0x6b
+pub(crate) unsafe fn comp_record_of_key(key: u32) -> u32 {
+    read_usize(G_CLUB_COMP_TABLE) + read_u32(key) as u32 * 0x6b
 }
 
 /// Destroys the CFA placeholder comp of the French First Division (`drop_placeholder_comp` with the vtable 0x96a994).
 /// Original: `FraCfaStubComp::~FraCfaStubComp` (0x5bb580, fra_first.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_fra_cfa_stub_comp(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_fra_cfa_stub_comp(this: u32) {
     drop_placeholder_comp(this, 0x96a994);
 }
 
 /// The scalar deleting destructor of the CFA placeholder comp (`delete_through`).
 /// Original: `FraCfaStubComp::scalar_deleting_destructor` (0x5bb560, fra_first.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_fra_cfa_stub_comp(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_fra_cfa_stub_comp(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x5bb580)
 }
 
 /// Destroys the lower division placeholder comp of the French First Division (`drop_placeholder_comp` with the vtable
 /// 0x96a904).
 /// Original: `FraLowerStubComp::~FraLowerStubComp` (0x5bb5b0, fra_first.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_fra_lower_stub_comp(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_fra_lower_stub_comp(this: u32) {
     drop_placeholder_comp(this, 0x96a904);
 }
 
 /// The scalar deleting destructor of the lower division placeholder comp (`delete_through`).
 /// Original: `FraLowerStubComp::scalar_deleting_destructor` (0x5bb590, fra_first.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_fra_lower_stub_comp(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_fra_lower_stub_comp(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x5bb5b0)
 }
 
@@ -1254,7 +1254,7 @@ pub(crate) unsafe extern "thiscall" fn delete_fra_lower_stub_comp(this: usize, f
 /// lower division placeholder comp (`lower_marker`) destroyed through their virtual slot 0 with 1 (both pointers left
 /// as they are), then League::~League (`exe::drop_league`).
 /// Original: `FraFirst::~FraFirst` (0x5bb5e0, fra_first.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_fra_first(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_fra_first(this: u32) {
     let l = League(this);
     write_usize(this, 0x96aa24);
     exe::league_free_table(l, 0);
@@ -1271,45 +1271,45 @@ pub(crate) unsafe extern "thiscall" fn drop_fra_first(this: usize) {
 
 /// The scalar deleting destructor of the French First Division (`delete_through`).
 /// Original: `FraFirst::scalar_deleting_destructor` (0x5bb5c0, fra_first.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_fra_first(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_fra_first(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x5bb5e0)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_fra_cfa_stub_comp(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_FRA_CFA_STUB_COMP)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_fra_cfa_stub_comp(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_FRA_CFA_STUB_COMP as u32)(this)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_fra_cfa_stub_comp(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_FRA_CFA_STUB_COMP)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_fra_cfa_stub_comp(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_FRA_CFA_STUB_COMP as u32)(this, flags)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_fra_lower_stub_comp(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_FRA_LOWER_STUB_COMP)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_fra_lower_stub_comp(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_FRA_LOWER_STUB_COMP as u32)(this)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_fra_lower_stub_comp(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_FRA_LOWER_STUB_COMP)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_fra_lower_stub_comp(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_FRA_LOWER_STUB_COMP as u32)(this, flags)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_fra_first(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_FRA_FIRST)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_fra_first(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_FRA_FIRST as u32)(this)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_fra_first(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_FRA_FIRST)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_fra_first(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_FRA_FIRST as u32)(this, flags)
 }
 
 /// Destroys an owned competition through its scalar deleting destructor (virtual slot 0) with 1, when there is one.
-pub(crate) unsafe fn delete_owned_comp(comp: usize) {
+pub(crate) unsafe fn delete_owned_comp(comp: u32) {
     if comp != 0 {
-        let destroy: unsafe extern "thiscall" fn(usize, u32) -> usize = core::mem::transmute(read_usize(read_usize(comp) + comp_vtable::SCALAR_DELETING_DESTRUCTOR));
+        let destroy: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute((read_usize(read_usize(comp) + comp_vtable::SCALAR_DELETING_DESTRUCTOR)) as usize);
         destroy(comp, 1);
     }
 }
 
 /// Destroys a placeholder comp: its vtable back, then Comp::~Comp (0x48c650, through its detour).
-pub(crate) unsafe fn drop_placeholder_comp(this: usize, vtable: usize) {
+pub(crate) unsafe fn drop_placeholder_comp(this: u32, vtable: u32) {
     write_usize(this, vtable);
-    let base: unsafe extern "thiscall" fn(usize) = core::mem::transmute(FN_COMP_DESTRUCTOR_COMP); // Comp::~Comp
+    let base: unsafe extern "thiscall" fn(u32) = core::mem::transmute(FN_COMP_DESTRUCTOR_COMP as usize); // Comp::~Comp
     base(this);
 }

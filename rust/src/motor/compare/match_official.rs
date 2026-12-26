@@ -3,16 +3,16 @@ use super::*;
 // The comparers of the routines in ../match_official.rs.
 
 /// Comparer for `construct_referee`.
-pub(crate) unsafe extern "thiscall" fn compare_construct_referee(a: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> usize>(IDX_CONSTRUCT_REFEREE);
-    let (r, v, igual, mo, mr) = crate::comparison::side_by_side_light(&[(a, 8)], || o(a), || construct_referee(a));
+pub(crate) unsafe extern "thiscall" fn compare_construct_referee(a: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_CONSTRUCT_REFEREE as u32);
+    let (r, v, igual, mo, mr) = crate::comparison::side_by_side_light(&[(a as usize as u32, 8)], || o(a), || construct_referee(a));
     SCOREBOARD.record(igual && r == v, || format!("construct_referee({:#x}) original={:#x} {:x?} rust={:#x} {:x?}", a, r, mo, v, mr));
     r
 }
 
 /// Comparer for `init_strictness`.
-pub(crate) unsafe extern "thiscall" fn compare_init_strictness(this: usize, engine: u32, person: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize)>(IDX_INIT_STRICTNESS);
+pub(crate) unsafe extern "thiscall" fn compare_init_strictness(this: u32, engine: u32, person: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_INIT_STRICTNESS as u32);
     let mut reg = vec![(this, 10)];
     reg.extend(crate::rng::STATE_REGIONS);
     let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(this, engine, person), || crate::rng::without_counting(|| init_strictness(this, engine, person)));
@@ -20,19 +20,19 @@ pub(crate) unsafe extern "thiscall" fn compare_init_strictness(this: usize, engi
 }
 
 /// Comparer for `move_counts`.
-pub(crate) unsafe extern "thiscall" fn compare_move_counts(this: usize) -> u8 {
+pub(crate) unsafe extern "thiscall" fn compare_move_counts(this: u32) -> u8 {
     let this = Engine(this);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u8>(IDX_MOVE_COUNTS);
-    let (r, n, igual, mo, mr) = crate::comparison::side_by_side(&[(this.addr() + engine::PENDING_PLAY_KIND, 16)], || o(this.addr()), || move_counts(this.addr()));
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u8>(IDX_MOVE_COUNTS as u32);
+    let (r, n, igual, mo, mr) = crate::comparison::side_by_side(&[((this.addr() + engine::PENDING_PLAY_KIND) as usize as u32, 16)], || o(this.addr()), || move_counts(this.addr()));
     SCOREBOARD.record(igual && r == n, || format!("move_counts original={} {:x?} rust={} {:x?}", r, mo, n, mr));
     r
 }
 
 /// Comparer for `decide_foul`.
-pub(crate) unsafe extern "thiscall" fn compare_decide_foul(this: usize, j: usize, code: u16, kind: *mut u8, value: *mut u8) -> u8 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u16, *mut u8, *mut u8) -> u8>(IDX_DECIDE_FOUL);
+pub(crate) unsafe extern "thiscall" fn compare_decide_foul(this: u32, j: u32, code: u16, kind: *mut u8, value: *mut u8) -> u8 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u16, *mut u8, *mut u8) -> u8>(IDX_DECIDE_FOUL as u32);
     let engine = Engine(read_usize(this));
-    let mut reg = vec![(this + 8, 2), (kind as usize, 1), (value as usize, 1), (engine.addr() + engine::PENDING_PLAY_KIND, 16)];
+    let mut reg = vec![(this + 8, 2), (kind as u32, 1), (value as u32, 1), (engine.addr() + engine::PENDING_PLAY_KIND, 16)];
     reg.extend(crate::rng::STATE_REGIONS);
     let (r, n, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(this, j, code, kind, value), || crate::rng::without_counting(|| decide_foul(this, j, code, kind, value)));
     SCOREBOARD.record(igual && r == n, || format!("decide_foul({:#x}) original={} {:x?} rust={} {:x?}", code, r, mo, n, mr));
@@ -40,8 +40,8 @@ pub(crate) unsafe extern "thiscall" fn compare_decide_foul(this: usize, j: usize
 }
 
 /// Comparer for `punish_foul`.
-pub(crate) unsafe extern "thiscall" fn compare_punish_foul(this: usize, j: usize, kind: *mut u8, x: i8, sev: i8, flag: u8, weight: *mut f32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, *mut u8, i8, i8, u8, *mut f32)>(IDX_PUNISH_FOUL);
+pub(crate) unsafe extern "thiscall" fn compare_punish_foul(this: u32, j: u32, kind: *mut u8, x: i8, sev: i8, flag: u8, weight: *mut f32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut u8, i8, i8, u8, *mut f32)>(IDX_PUNISH_FOUL as u32);
     let reg = card_regions(read_usize(this), j, kind, weight);
     let t0 = *kind;
     let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(this, j, kind, x, sev, flag, weight), || crate::rng::without_counting(|| punish_foul(this, j, kind, x, sev, flag, weight)));
@@ -49,9 +49,9 @@ pub(crate) unsafe extern "thiscall" fn compare_punish_foul(this: usize, j: usize
 }
 
 /// Comparer for `punish_move`.
-pub(crate) unsafe extern "thiscall" fn compare_punish_move(this: usize, j: usize, other: usize, kind: *mut u8, x: i8, sev: i8, flag: u8, weight: *mut f32, send_off: u8) {
+pub(crate) unsafe extern "thiscall" fn compare_punish_move(this: u32, j: u32, other: u32, kind: *mut u8, x: i8, sev: i8, flag: u8, weight: *mut f32, send_off: u8) {
     let other = MatchPlayer(other);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, *mut u8, i8, i8, u8, *mut f32, u8)>(IDX_PUNISH_MOVE);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, *mut u8, i8, i8, u8, *mut f32, u8)>(IDX_PUNISH_MOVE as u32);
     let mut reg = card_regions(read_usize(this), j, kind, weight);
     reg.push((other.addr() + match_player::FOULS_SUFFERED, 1));
     let t0 = *kind;
@@ -62,10 +62,10 @@ pub(crate) unsafe extern "thiscall" fn compare_punish_move(this: usize, j: usize
 /// Comparer for `foul_decision`.
 #[allow(clippy::too_many_arguments)]
 pub(crate) unsafe extern "thiscall" fn compare_foul_decision(
-    this: usize, j: usize, other: usize, kind: i8, who: i8, card: *mut u8, grav: *mut i8, advantage: *mut u8,
+    this: u32, j: u32, other: u32, kind: i8, who: i8, card: *mut u8, grav: *mut i8, advantage: *mut u8,
 ) -> u8 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, i8, i8, *mut u8, *mut i8, *mut u8) -> u8>(IDX_FOUL_DECISION);
-    let mut regions = vec![(this + 8, 2), (card as usize, 1), (grav as usize, 1), (advantage as usize, 1)];
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, i8, i8, *mut u8, *mut i8, *mut u8) -> u8>(IDX_FOUL_DECISION as u32);
+    let mut regions = vec![(this + 8, 2), (card as u32, 1), (grav as u32, 1), (advantage as u32, 1)];
     for p in [j, other] {
         if p != 0 {
             regions.push((p, 0x1be));
@@ -79,7 +79,7 @@ pub(crate) unsafe extern "thiscall" fn compare_foul_decision(
     );
     SCOREBOARD.record(igual && r == v, || {
         let (a, b) = (&mo.0, &mr.0);
-        let dif: Vec<usize> = (0..a.len()).flat_map(|q| (0..a[q].1.len()).filter(move |&i| a[q].1[i] != b[q].1[i]).map(move |i| a[q].0 + i)).take(16).collect();
+        let dif: Vec<u32> = (0..a.len()).flat_map(|q| (0..a[q].1.len()).filter(move |&i| a[q].1[i] != b[q].1[i]).map(move |i| a[q].0 + (i as u32))).take(16).collect();
         format!("foul_decision(kind {:#x}) original={} rust={} differences em {:x?}", kind, r, v, dif)
     });
     r

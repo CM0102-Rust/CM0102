@@ -14,15 +14,15 @@ use super::*;
 /// is created and destroyed by the runtime's vector iterators
 /// (`exe::crt_vector_constructor_iterator`/`exe::crt_vector_destructor_iterator`) as in the original.
 /// Original: `Match_Stats::Match_Stats` (0x729000, match_stats.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn construct_match_stats(stats: usize, zip: usize, n: i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_match_stats(stats: u32, zip: u32, n: i32) -> u32 {
     covered!("statistics build");
-    let units_digit: unsafe extern "system" fn(u32, *mut u8) -> u32 = core::mem::transmute(read_usize(0x9670f8));
-    let kind: unsafe extern "system" fn(usize) -> u32 = core::mem::transmute(read_usize(0x967100));
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
-    let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    let units_digit: unsafe extern "system" fn(u32, *mut u8) -> u32 = core::mem::transmute(read_usize(0x9670f8) as usize);
+    let kind: unsafe extern "system" fn(u32) -> u32 = core::mem::transmute(read_usize(0x967100) as usize);
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
+    let text: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
 
     let mut record = [0u8; 0xd7a];
-    let r = MatchRecord(record.as_mut_ptr() as usize);
+    let r = MatchRecord(record.as_mut_ptr() as u32);
     exe::crt_vector_constructor_iterator(r.addr() + match_record::HOME_TEAM, 0x625, 2, 0x453c30, 0x453c10);
 
     // correction decided by Lucas on 15/12/2026: the Rust version never asks for the CD; every copy takes the portable path
@@ -33,15 +33,15 @@ pub(crate) unsafe extern "thiscall" fn construct_match_stats(stats: usize, zip: 
         // (more than 50 letters), impossible
         let mut list = [0u8; 0x100];
         if units_digit(200, list.as_mut_ptr()) != 0 && list[0] != 0 {
-            let mut i = 0usize;
+            let mut i = 0u32;
             loop {
-                let raiz = list.as_ptr() as usize + i;
+                let raiz = list.as_ptr() as u32 + i;
                 if any_unit || kind(raiz) == 5 {
                     let mut name = [0u8; 0x104];
                     let mut found = [0u8; 0x114];
-                    let nm = name.as_mut_ptr() as usize;
+                    let nm = name.as_mut_ptr() as u32;
                     format(nm, 0x987e00, raiz, 0x63u32, 0x6du32, 0x30u32, 0x31u32, 0x30u32, 0x32u32, 0x2eu32, 0x65u32, 0x78u32, 0x65u32);
-                    let ach = found.as_mut_ptr() as usize;
+                    let ach = found.as_mut_ptr() as u32;
                     if exe::file_find_first(nm, ach, 0) == 0 || always_found {
                         break 'cd;
                     }
@@ -49,16 +49,16 @@ pub(crate) unsafe extern "thiscall" fn construct_match_stats(stats: usize, zip: 
                 }
                 // simplification: the original walks with an i8 (steps of 4): it would only pass 127 with more than 32 units
                 i += 4;
-                if list[i] == 0 {
+                if list[i as usize] == 0 {
                     break;
                 }
             }
         }
         let mut title = [0u8; 0x100];
         let mut msg = [0u8; 0x100];
-        text(title.as_mut_ptr() as usize, 0x987df4);
-        text(msg.as_mut_ptr() as usize, 0x987dc4);
-        exe::gui_show_message_box(title.as_ptr() as usize, msg.as_ptr() as usize, 1);
+        text(title.as_mut_ptr() as u32, 0x987df4);
+        text(msg.as_mut_ptr() as u32, 0x987dc4);
+        exe::gui_show_message_box(title.as_ptr() as u32, msg.as_ptr() as u32, 1);
     }
 
     if zip != 0 && exe::match_stats_load(stats, zip) != 0 {
@@ -104,7 +104,7 @@ pub(crate) unsafe extern "thiscall" fn construct_match_stats(stats: usize, zip: 
 
 /// frees the record index and clears its pointer and count
 /// Original: `Match_Stats::~Match_Stats` (0x7293c0, match_stats.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn destroy_match_stats(stats: usize) {
+pub(crate) unsafe extern "thiscall" fn destroy_match_stats(stats: u32) {
     covered!("statistics tear down");
     let t = read_usize(stats);
     if t != 0 {
@@ -133,15 +133,15 @@ pub(crate) unsafe extern "thiscall" fn destroy_match_stats(stats: usize) {
 /// `exe::squad_manager_allocate_squad_number` when missing). Null match or record (after the static date): the error
 /// box (`match_stats.cpp 701` and `709`) and 0.
 /// Original: `Match_Stats::fill_match_record` (0x729ff0, match_screens.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn fill_match_record(_stats: usize, m: usize, reg: usize, sem_renda: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn fill_match_record(_stats: u32, m: u32, reg: u32, sem_renda: u32) -> u32 {
     let reg = MatchRecord(reg);
     let m = Engine(m);
-    let b = |p: usize| read_u8(p);
-    let w = |p: usize| read_u16(p);
-    let d = |p: usize| read_u32(p);
-    let pb = |p: usize, v: u8| write_u8(p, v);
-    let pw = |p: usize, v: u16| write_u16(p, v);
-    let pd = |p: usize, v: u32| write_u32(p, v);
+    let b = |p: u32| read_u8(p);
+    let w = |p: u32| read_u16(p);
+    let d = |p: u32| read_u32(p);
+    let pb = |p: u32, v: u8| write_u8(p, v);
+    let pw = |p: u32, v: u16| write_u16(p, v);
+    let pd = |p: u32, v: u32| write_u32(p, v);
     // the static date (day 0x29 of 1972) of the first call: the mark before construction, as in the original
     if b(G_MATCH_STATS_FILL_RECORD_STATIC_DATE_GUARD) & 1 == 0 {
         pb(G_MATCH_STATS_FILL_RECORD_STATIC_DATE_GUARD, b(G_MATCH_STATS_FILL_RECORD_STATIC_DATE_GUARD) | 1);
@@ -156,7 +156,7 @@ pub(crate) unsafe extern "thiscall" fn fill_match_record(_stats: usize, m: usize
         show_error_at(0xa17ba0, 0x2c5);
         return 0;
     }
-    let game = || (m.r#match() as u32) as usize;
+    let game = || (m.r#match() as u32) as u32;
     pd(reg.addr(), d(game() + fixture::HOME_CLUB_ID));
     pd(reg.addr() + match_record::AWAY_CLUB_ID, d(game() + fixture::AWAY_CLUB_ID));
     pw(reg.addr() + match_record::DAY, w(game() + fixture::DAY));
@@ -170,26 +170,26 @@ pub(crate) unsafe extern "thiscall" fn fill_match_record(_stats: usize, m: usize
     }
     pd(reg.addr() + match_record::GATE_RECEIPTS, 0);
     let stadium = m.adjusted_player_id() as i32;
-    let p = if stadium > -1 { d((d(G_STAFF_TABLE) as i32 + stadium * (staff::SIZE as i32) + (staff::PLAYER as i32)) as usize) as usize } else { 0 };
+    let p = if stadium > -1 { d((d(G_STAFF_TABLE) as i32 + stadium * (staff::SIZE as i32) + (staff::PLAYER as i32)) as u32) as u32 } else { 0 };
     pd(reg.addr() + match_record::MAN_OF_THE_MATCH_ID, if p != 0 { d(p) } else { u32::MAX });
-    let q = (m.referee_id() as u32) as usize;
+    let q = (m.referee_id() as u32) as u32;
     pd(reg.addr() + match_record::REFEREE_ID, if q != 0 && d(q) as i32 > -1 { d(q) } else { u32::MAX });
     pw(reg.addr() + match_record::MINUTE, ((m.clock() as u16) as i16 as i32 / 11) as u16);
     pw(reg.addr() + match_record::PERIOD_END, m.period_end() as u16);
     pw(reg.addr() + match_record::SUB_TICK, m.sub_tick() as u16);
     pb(reg.addr() + match_record::NO_STATISTICS, b(m.addr()));
     pd(reg.addr() + match_record::SHOOTOUT, matches!(m.shootout_state() as u8 , 1 | 4) as u32);
-    exe::weather_get_match_weather(d(G_WEATHER) as usize, reg.addr() + match_record::WEATHER, game());
+    exe::weather_get_match_weather(d(G_WEATHER) as u32, reg.addr() + match_record::WEATHER, game());
     if sem_renda == 0 {
-        pd(reg.addr() + match_record::GATE_RECEIPTS, exe::financetable_calc_gate_receipts(d(G_FINANCE_TABLE) as usize, game(), reg.attendance()));
+        pd(reg.addr() + match_record::GATE_RECEIPTS, exe::financetable_calc_gate_receipts(d(G_FINANCE_TABLE) as u32, game(), reg.attendance()));
     }
     // the events: move code → type (1..8); 7 and 8 mark +0x53 and store the order in place of the minute
-    let ev = (m.commentator() as u32) as usize;
+    let ev = (m.commentator() as u32) as u32;
     let mut n: u32 = 0;
     if ev != 0 && (read_u16(ev + match_events_fields::COUNT) as i16) > 0 {
         let mut i: i32 = 0;
         while i < read_u16(ev + match_events_fields::COUNT) as i16 as i32 {
-            let e = ev + match_events_fields::ENTRIES + (i as i16 as i32 * 14) as usize;
+            let e = ev + match_events_fields::ENTRIES + (i as i16 as i32 * 14) as u32;
             let c = w(e) as i16 as i32;
             let kind: u8 = match c {
                 0x1f56 | 0x1f57 => 6,
@@ -207,7 +207,7 @@ pub(crate) unsafe extern "thiscall" fn fill_match_record(_stats: usize, m: usize
                 if special {
                     pd(reg.addr() + match_record::SHOOTOUT, 1);
                 }
-                let s = reg.addr() + match_record::EVENTS + 4 * n as usize;
+                let s = reg.addr() + match_record::EVENTS + 4 * n as u32;
                 pb(s, (b(e + 6) != 0) as u8 | ((n as u8).wrapping_add(1) << 1));
                 pb(s + 1, b(e + 5));
                 pb(s + 2, kind);
@@ -218,20 +218,20 @@ pub(crate) unsafe extern "thiscall" fn fill_match_record(_stats: usize, m: usize
         }
         if n > 0 {
             exe::crt_qsort(reg.addr() + match_record::EVENTS, n, 4, 0x72b160);
-            for k in 0..n as usize {
+            for k in 0..n as u32 {
                 pb(reg.addr() + match_record::EVENTS + 4 * k, b(reg.addr() + match_record::EVENTS + 4 * k) & 1);
             }
         }
     }
     if n < 0x32 {
-        pb(reg.addr() + match_record::EVENTS + 4 * n as usize, 0xff);
+        pb(reg.addr() + match_record::EVENTS + 4 * n as u32, 0xff);
     }
-    for t in 0..2usize {
+    for t in 0..2u32 {
         let tm = reg.addr() + match_record::SIDE_SIZE * t + match_record::HOME_TEAM;
         let s = m.addr() + side_stats::SIZE * t + engine::SIDE_STATS;
         let id = d(reg.addr() + match_record::AWAY_CLUB_ID * t) as i32;
-        let club = (d(G_CLUB_TABLE) as i32 + id * (club::SIZE as i32)) as usize;
-        let uses = b(game() + fixture::HOME_SIDE_MARK + t) != 0 && exe::squad_manager_club_uses_squad_numbers(d(G_SQUAD_MANAGER) as usize, club, 0) != 0;
+        let club = (d(G_CLUB_TABLE) as i32 + id * (club::SIZE as i32)) as u32;
+        let uses = b(game() + fixture::HOME_SIDE_MARK + t) != 0 && exe::squad_manager_club_uses_squad_numbers(d(G_SQUAD_MANAGER) as u32, club, 0) != 0;
         for (o, de) in [(0, 1), (1, 0), (3, 4), (4, 5), (2, 6), (5, 7), (6, 8), (7, 9), (8, 2), (9, 3), (0xa, 0xb),
                         (0xb, 0xa), (0xc, 0xc), (0xd, 0xd), (0xe, 0xe), (0xf, 0x10), (0x10, 0xf)] {
             pb(tm + o, b(s + de));
@@ -248,8 +248,8 @@ pub(crate) unsafe extern "thiscall" fn fill_match_record(_stats: usize, m: usize
         pb(tm + match_record_team::KIT, b(m.addr() + engine::SIDE_KIT + t));
         if sem_renda != 0 {
             let away = (b(game() + fixture::HOME_SIDE_MARK + t) == 0) as i32;
-            let c = exe::tactics_find_captain_slot(d(G_TACTICS) as usize, d(game() + fixture::HOME_CLUB + 4 * t) as usize, (away) as u32, (0) as u32) as i32;
-            pb(tm + match_record_team::CAPTAIN, b(m.player(t as i8, c as usize).addr()));
+            let c = exe::tactics_find_captain_slot(d(G_TACTICS) as u32, d(game() + fixture::HOME_CLUB + 4 * t) as u32, (away) as u32, (0) as u32) as i32;
+            pb(tm + match_record_team::CAPTAIN, b(m.player(t as i8, c as u32).addr()));
         } else {
             pb(tm + match_record_team::CAPTAIN, b(s + side_stats::CAPTAIN));
         }
@@ -260,7 +260,7 @@ pub(crate) unsafe extern "thiscall" fn fill_match_record(_stats: usize, m: usize
         }
         pd(tm + match_record_team::TACTICS_FLAGS, d(f + engine::TACTICS_BACKUP_FLAGS));
         let g = Engine(m.addr() + 0xd0 * t);
-        let side_manager = (g.side0_manager().addr() as u32) as usize;
+        let side_manager = (g.side0_manager().addr() as u32) as u32;
         let last = if side_manager != 0 {
             pd(tm + match_record_team::MANAGER_ID, d(side_manager));
             pw(tm + match_record_team::MANAGER_CURRENT_REPUTATION, g.match_managers());
@@ -274,37 +274,37 @@ pub(crate) unsafe extern "thiscall" fn fill_match_record(_stats: usize, m: usize
         };
         pw(tm + match_record_team::MANAGER_WORLD_REPUTATION, last);
         pw(tm + match_record_team::SIDE_REPUTATION, w(m.addr() + 2 * t + engine::SIDE_REPUTATION));
-        for k in 0..20usize {
+        for k in 0..20u32 {
             let x = tm + match_record_team::ROWS + 0x1c + 0x49 * k;
             let y = m.player(t as i8, k).addr() + match_player::STAFF;
-            let manager = || d(G_SQUAD_MANAGER) as usize;
+            let manager = || d(G_SQUAD_MANAGER) as u32;
             if uses {
                 if d(y + 4) == 0 {
                     pb(x, 0);
                 } else {
-                    let mut v = (exe::squad_manager_get_squad_number(manager(), d(y) as usize, club) as i32).wrapping_abs() as u8;
+                    let mut v = (exe::squad_manager_get_squad_number(manager(), d(y) as u32, club) as i32).wrapping_abs() as u8;
                     pb(x, v);
                     if v == 0 {
-                        exe::squad_manager_allocate_squad_number(manager(), club, d(y) as usize);
-                        v = (exe::squad_manager_get_squad_number(manager(), d(y) as usize, club) as i32).wrapping_abs() as u8;
+                        exe::squad_manager_allocate_squad_number(manager(), club, d(y) as u32);
+                        v = (exe::squad_manager_get_squad_number(manager(), d(y) as u32, club) as i32).wrapping_abs() as u8;
                         pb(x, v);
                     }
                 }
             } else {
                 pb(x, if d(y) == 0 { 0 } else { (k as u8) + 1 });
             }
-            pd(x - 0x1c, if d(y) != 0 { d(d(y) as usize) } else { u32::MAX });
+            pd(x - 0x1c, if d(y) != 0 { d(d(y) as u32) } else { u32::MAX });
             pb(x + 1, b(y - 0x50));
             pb(x + 2, b(y - 0x4f));
             if d(x - 0x1c) as i32 <= -1 {
                 continue;
             }
-            pd(x - 0x18, if d(y + 4) != 0 { d(d(y + 4) as usize) } else { u32::MAX });
+            pd(x - 0x18, if d(y + 4) != 0 { d(d(y + 4) as u32) } else { u32::MAX });
             pd(x - 0x14, d(y - 0xc));
             pd(x - 0x10, d(y - 8));
             pd(x - 0xc, d(y - 4));
             let mut copy = [0u8; 8];
-            exe::date_operator_3d(x - 8, copy.as_mut_ptr() as usize, if d(y) != 0 { d(y) as usize + staff::DATE_OF_BIRTH } else { G_MATCH_STATS_FILL_RECORD_STATIC_DATE });
+            exe::date_operator_3d(x - 8, copy.as_mut_ptr() as u32, if d(y) != 0 { d(y) as u32 + staff::DATE_OF_BIRTH } else { G_MATCH_STATS_FILL_RECORD_STATIC_DATE });
             pb(x + 3, b(y - 0x4d));
             // simplification: fld f32 × fmul f64 (0.01) in 80 bits on the x87; in f64 it gives the same truncation (f32 × 0.01 never falls within 2^-53 of an integer)
             let rating = read_f32(y - 0x1c) as f64 * read_f64(rdata::F64_0_01);
@@ -358,22 +358,22 @@ pub(crate) type MatchTabs = [u32; 0x14b4 / 4];
 
 /// Constructs the 25 match tab objects (0xd4 bytes each) with the CRT vector constructor.
 pub(crate) unsafe fn construct_match_tabs(tabs: &mut MatchTabs) {
-    exe::crt_vector_constructor_iterator(tabs.as_mut_ptr() as usize, 0xd4, 0x19, 0x4568f0, 0x5a53c0);
+    exe::crt_vector_constructor_iterator(tabs.as_mut_ptr() as u32, 0xd4, 0x19, 0x4568f0, 0x5a53c0);
 }
 
 /// Destroys the 25 match tab objects with the CRT vector destructor.
 pub(crate) unsafe fn destruct_match_tabs(tabs: &mut MatchTabs) {
-    exe::crt_vector_destructor_iterator(tabs.as_mut_ptr() as usize, 0xd4, 0x19, 0x5a53c0);
+    exe::crt_vector_destructor_iterator(tabs.as_mut_ptr() as u32, 0xd4, 0x19, 0x5a53c0);
 }
 
 /// Address of the title text (+4) of match tab k.
-pub(crate) unsafe fn match_tab_title(tabs: &mut MatchTabs, k: usize) -> usize {
-    tabs.as_mut_ptr() as usize + k * 0xd4 + 4
+pub(crate) unsafe fn match_tab_title(tabs: &mut MatchTabs, k: u32) -> u32 {
+    tabs.as_mut_ptr() as u32 + k * 0xd4 + 4
 }
 /// Sets the flag and value dwords of match tab k.
-pub(crate) unsafe fn set_match_tab_flags(tabs: &mut MatchTabs, k: usize, mark: u32, value: u32) {
-    tabs[k * 53 + 51] = mark;
-    tabs[k * 53 + 52] = value;
+pub(crate) unsafe fn set_match_tab_flags(tabs: &mut MatchTabs, k: u32, mark: u32, value: u32) {
+    tabs[(k * 53 + 51) as usize] = mark;
+    tabs[(k * 53 + 52) as usize] = value;
 }
 
 /// Frees the match state copy in screen param 0x1d (destroys its two team blocks, deletes it) and clears the param.
@@ -389,14 +389,14 @@ pub(crate) unsafe fn free_match_snapshot() {
 }
 
 /// Match screen background: stadium picture, else competition, else club then random; returns the last call's eax.
-pub(crate) unsafe fn set_match_background(photo: usize, competition: usize, club: usize) -> usize {
+pub(crate) unsafe fn set_match_background(photo: u32, competition: u32, club: u32) -> u32 {
     if photo != 0 {
         let r = exe::background_set_stadium_picture(photo, 0, 1);
         if r != 0 {
             return r;
         }
     }
-    let r = exe::background_set_comp_picture(competition, 0, 1) as usize;
+    let r = exe::background_set_comp_picture(competition, 0, 1) as u32;
     if r != 0 {
         return r;
     }
@@ -411,8 +411,8 @@ pub(crate) unsafe fn match_screens_error_box(row: u32) {
 
 /// Formats the team name into 0xde1f64 for the match header: name only, or with B-team / reserves suffix.
 pub(crate) unsafe fn format_match_team_name(team: Club, so_name: u8) {
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
-    let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
+    let text: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     if so_name != 0 {
         format(0xde1f64, 0x987ff0, team.addr() + club::SHORT_NAME);
     } else if exe::database_is_national_team(team) != 0 {
@@ -430,14 +430,14 @@ pub(crate) unsafe fn format_match_team_name(team: Club, so_name: u8) {
 /// The original pushes one of the three colours (0xae31aa, 0xaebdec, 0xaebdea, in that order) in the `eax` left over
 /// from `exe::human_manager_get_commentary_speed` (with the high 16 bits known) and the others in dirty registers (extended here); `sujo` says which, as
 /// (flagged, not flagged).
-pub(crate) unsafe fn add_commentary_speed_row(list: usize, value: u16, v: u32, sujo: (usize, usize)) -> usize {
-    let row: DisplayLineFn = core::mem::transmute(FN_DISPLAY_ADD_ITEM);
+pub(crate) unsafe fn add_commentary_speed_row(list: u32, value: u16, v: u32, sujo: (u32, u32)) -> u32 {
+    let row: DisplayLineFn = core::mem::transmute(FN_DISPLAY_ADD_ITEM as usize);
     let marked = v as u16 == value;
     let k = if marked { sujo.0 } else { sujo.1 };
-    let enderecos = [0xae31aausize, G_GUI_COLOUR_YELLOW, G_GUI_COLOUR_BLACK];
-    let colour = |i: usize| if i == k { colour_with_high_bits(v as usize, enderecos[i]) } else { colour_word(enderecos[i]) };
+    let enderecos = [0xae31aau32, G_GUI_COLOUR_YELLOW, G_GUI_COLOUR_BLACK];
+    let colour = |i: u32| if i == k { colour_with_high_bits(v as u32, enderecos[i as usize]) } else { colour_word(enderecos[i as usize]) };
     let mark = if marked { 0x2002 } else { 2 };
-    row(current_human_display(), mark, 0, 0, 0, 0, 0, 0, 0x10, colour(0), colour(1), 1, 1, colour(2), 0xde1f64, 0, 0xc, value as usize, list)
+    row(current_human_display(), mark, 0, 0, 0, 0, 0, 0, 0x10, colour(0), colour(1), 1, 1, colour(2), 0xde1f64, 0, 0xc, value as u32, list)
 }
 
 /// Builds the live match screen: team headers and score, commentary, clock, control, tactics buttons, commentary
@@ -466,24 +466,24 @@ pub(crate) unsafe fn add_commentary_speed_row(list: usize, value: u16, v: u32, s
 pub(crate) unsafe extern "C" fn build_match_screen() {
     covered!("screens build the match");
     let sm = SCREEN_MANAGER;
-    const BUF: usize = 0xde1f64;
-    const MENOS1: usize = usize::MAX;
-    let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
-    let text_of_manager: ManagerTextFn = core::mem::transmute(FN_SCREENMANAGER_ADD_TEXT_ITEM);
-    let caixa: ManagerBoxFn = core::mem::transmute(FN_SCREENMANAGER_ADD_BUTTON_ITEM);
-    let cell: ListCellFn = core::mem::transmute(FN_SCREENMANAGER_ADD_AREA_BUTTON);
-    let text_of_cell: ListCellTextFn = core::mem::transmute(FN_SCREENMANAGER_ADD_AREA_TEXT);
-    let list: DisplayListFn = core::mem::transmute(FN_DISPLAY_ADD_AREA);
-    let row: DisplayLineFn = core::mem::transmute(FN_DISPLAY_ADD_ITEM);
-    let colours: unsafe extern "C" fn(usize, usize, *mut u32, *mut u32) = core::mem::transmute(FN_DATABASE_GET_CLUB_KIT_COLOURS);
-    let rd = |a: usize| read_usize(a);
-    let rb = |a: usize| read_u8(a);
-    let sx = |a: usize| read_i8(a) as i32;
+    const BUF: u32 = 0xde1f64;
+    const MENOS1: u32 = u32::MAX;
+    let text: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
+    let text_of_manager: ManagerTextFn = core::mem::transmute(FN_SCREENMANAGER_ADD_TEXT_ITEM as usize);
+    let caixa: ManagerBoxFn = core::mem::transmute(FN_SCREENMANAGER_ADD_BUTTON_ITEM as usize);
+    let cell: ListCellFn = core::mem::transmute(FN_SCREENMANAGER_ADD_AREA_BUTTON as usize);
+    let text_of_cell: ListCellTextFn = core::mem::transmute(FN_SCREENMANAGER_ADD_AREA_TEXT as usize);
+    let list: DisplayListFn = core::mem::transmute(FN_DISPLAY_ADD_AREA as usize);
+    let row: DisplayLineFn = core::mem::transmute(FN_DISPLAY_ADD_ITEM as usize);
+    let colours: unsafe extern "C" fn(u32, u32, *mut u32, *mut u32) = core::mem::transmute(FN_DATABASE_GET_CLUB_KIT_COLOURS as usize);
+    let rd = |a: u32| read_usize(a);
+    let rb = |a: u32| read_u8(a);
+    let sx = |a: u32| read_i8(a) as i32;
     let speed = || {
         exe::human_manager_get_commentary_speed(read_usize(G_HUMAN_MANAGER), 0) as u32 
     };
-    let write_item = |k: u32, r: usize| set_screen_param(k, r as i16 as isize as usize);
+    let write_item = |k: u32, r: u32| set_screen_param(k, r as i16 as i32 as u32);
 
     let mut tabs: MatchTabs = [0; 0x14b4 / 4];
     construct_match_tabs(&mut tabs);
@@ -501,30 +501,30 @@ pub(crate) unsafe extern "C" fn build_match_screen() {
     }
     let espectadores = p.spectators();
     let st = MatchRecord(p.record());
-    let h = read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize;
-    let mark = (espectadores as isize + (match_spectators::HUMAN_MARKS as isize) + h * 4) as *mut i32;
+    let h = read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32;
+    let mark = (espectadores as i32 + (match_spectators::HUMAN_MARKS as i32) + h * 4) as *mut i32;
     if core::ptr::read_unaligned(mark) == -911 {
         core::ptr::write_unaligned(mark, 0);
         let n = (espectadores + match_spectators::COUNT) as *mut u8;
         *n = (*n).wrapping_sub(1);
     }
-    set_match_background(p.stadium() as usize , p.competition() as usize , p.home_club() as usize);
+    set_match_background(p.stadium() as u32 , p.competition() as u32 , p.home_club() as u32);
 
     // the headers: the u16 colours (the rest of the original’s variables is stack garbage, here 0); the byte of the
     // uniforme vai num registrador sujo (estendido)
     let (mut cor_a, mut cor_b) = (0u32, 0u32);
-    colours(p.home_club() as usize , st.home_kit() as usize, &mut cor_a, &mut cor_b);
-    format_match_team_name(Club(p.home_club() as usize), p.home_side_mark());
-    text_of_manager(sm, 0x64, 0xa, 0x1bc, 0x46, 0x30, cor_b as usize, 1, 7, cor_a as usize, BUF, 1);
-    caixa(sm, 0x64, 0xa, 0x1bc, 0x46, 1, 0, 1, 7, 0, 0, 1, p.home_club() as usize);
+    colours(p.home_club() as u32 , st.home_kit() as u32, &mut cor_a, &mut cor_b);
+    format_match_team_name(Club(p.home_club() as u32), p.home_side_mark());
+    text_of_manager(sm, 0x64, 0xa, 0x1bc, 0x46, 0x30, cor_b as u32, 1, 7, cor_a as u32, BUF, 1);
+    caixa(sm, 0x64, 0xa, 0x1bc, 0x46, 1, 0, 1, 7, 0, 0, 1, p.home_club() as u32);
     let r = if st.home_team() == 0xfd { format(BUF, 0x9b760c) } else { format(BUF, 0x98806c, st.home_team() as u32) };
-    text_of_manager(sm, 0x18f, 0xf, 0x1b7, 0x41, 0x30, colour_word(G_GUI_COLOUR_PALE_GREY), 0xc, 6, colour_with_high_bits(r as usize, G_GUI_COLOUR_BLACK), BUF, 1);
-    colours(p.away_club() as usize , st.away_kit() as usize, &mut cor_a, &mut cor_b);
-    format_match_team_name(Club(p.away_club() as usize), p.away_side_mark());
-    text_of_manager(sm, 0x1be, 0xa, 0x316, 0x46, 0x30, cor_b as usize, 1, 7, cor_a as usize, BUF, 1);
-    caixa(sm, 0x1be, 0xa, 0x316, 0x46, 1, 0, 1, 7, 0, 0, 1, p.away_club() as usize);
+    text_of_manager(sm, 0x18f, 0xf, 0x1b7, 0x41, 0x30, colour_word(G_GUI_COLOUR_PALE_GREY), 0xc, 6, colour_with_high_bits(r as u32, G_GUI_COLOUR_BLACK), BUF, 1);
+    colours(p.away_club() as u32 , st.away_kit() as u32, &mut cor_a, &mut cor_b);
+    format_match_team_name(Club(p.away_club() as u32), p.away_side_mark());
+    text_of_manager(sm, 0x1be, 0xa, 0x316, 0x46, 0x30, cor_b as u32, 1, 7, cor_a as u32, BUF, 1);
+    caixa(sm, 0x1be, 0xa, 0x316, 0x46, 1, 0, 1, 7, 0, 0, 1, p.away_club() as u32);
     let r = if st.home_team() == 0xfd { format(BUF, 0x9b760c) } else { format(BUF, 0x98806c, st.away_team() as u32) };
-    text_of_manager(sm, 0x2e9, 0xf, 0x311, 0x41, 0x30, colour_word(G_GUI_COLOUR_PALE_GREY), 0xc, 6, colour_with_high_bits(r as usize, G_GUI_COLOUR_BLACK), BUF, 1);
+    text_of_manager(sm, 0x2e9, 0xf, 0x311, 0x41, 0x30, colour_word(G_GUI_COLOUR_PALE_GREY), 0xc, 6, colour_with_high_bits(r as u32, G_GUI_COLOUR_BLACK), BUF, 1);
     let aggregate = sx(p.addr() + live_match::HOME_AGGREGATE);
     if aggregate > -1 {
         let (a, b) = if p.state() != live_match_state::FULL_TIME {
@@ -533,12 +533,12 @@ pub(crate) unsafe extern "C" fn build_match_screen() {
             (aggregate, sx(p.addr() + live_match::AWAY_AGGREGATE))
         };
         text(BUF, 0xa16454, a, b);
-        text_of_manager(sm, 0x1c3, 0x37, 0x2e4, 0x41, 1, 0, 0x40, 1, cor_a as usize, BUF, 1);
+        text_of_manager(sm, 0x1c3, 0x37, 0x2e4, 0x41, 1, 0, 0x40, 1, cor_a as u32, BUF, 1);
     }
 
     // the commentary, the clock and the arrows
     // y2 and the push immediate at 0x719345: 0x257 in the 800x600 exe, 0x437 in cm0102-1080 (resolucao.py)
-    let y2 = read_u32(0x719346) as usize;
+    let y2 = read_u32(0x719346) as u32;
     let commentary = list(current_human_display(), 0, 0, 0x59, y2, 1, 0, 1, 0, 1, 0, MENOS1);
     let bottom = exe::utils_build_file_path(0x9b5348, 0xa16448);
     row(current_human_display(), 0x400, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0xc, 1, 0, bottom, 0, 0, 0, commentary);
@@ -549,27 +549,27 @@ pub(crate) unsafe extern "C" fn build_match_screen() {
     let setas = list(current_human_display(), 5, 0xa, 0x55, 0x24e, 2, 0, 0xd, 0, 1, 0, MENOS1);
     if read_i32(G_FONT_MODE) != -1 {
         format(BUF, 0x99ec1c, 0x28);
-        cell(sm, setas, 0, 1, 0x1021, 0, 0xc, 0, colour_word(G_GUI_COLOUR_YELLOW), BUF, (-2isize) as usize, 0);
+        cell(sm, setas, 0, 1, 0x1021, 0, 0xc, 0, colour_word(G_GUI_COLOUR_YELLOW), BUF, (-2i32) as u32, 0);
     } else {
         // the original pushes eax with [0x9cc2c4] = −1 above the colour
-        cell(sm, setas, 0, 1, 0x1021, 0, 0xc, 1, colour_with_high_bits(MENOS1, G_GUI_COLOUR_PALE_GREY), 0xa16444, (-2isize) as usize, 0);
+        cell(sm, setas, 0, 1, 0x1021, 0, 0xc, 1, colour_with_high_bits(MENOS1, G_GUI_COLOUR_PALE_GREY), 0xa16444, (-2i32) as u32, 0);
     }
     if read_i32(G_FONT_MODE) != -1 {
         format(BUF, 0x99ec1c, 0x29);
-        cell(sm, setas, 1, 1, 0x1021, 0, 0xc, 0, colour_word(G_GUI_COLOUR_YELLOW), BUF, (-3isize) as usize, 0);
+        cell(sm, setas, 1, 1, 0x1021, 0, 0xc, 0, colour_word(G_GUI_COLOUR_YELLOW), BUF, (-3i32) as u32, 0);
     } else {
-        cell(sm, setas, 1, 1, 0x1021, 0, 0xc, 1, colour_word(G_GUI_COLOUR_PALE_GREY), 0xa16440, (-3isize) as usize, 0);
+        cell(sm, setas, 1, 1, 0x1021, 0, 0xc, 1, colour_word(G_GUI_COLOUR_PALE_GREY), 0xa16440, (-3i32) as u32, 0);
     }
 
     // the match control (0x725a70 reads only the mode byte; the original’s color stays in the low 16 bits
     // of the variable that held the attendance)
     let mut marks: u32 = 0;
     exe::match_screens_get_match_control_label(mode as u32, espectadores, BUF, 0x7d0, &mut marks);
-    let r = row(current_human_display(), 2, 0, 0, 0, 0, 0, 2, marks as usize, 0, 0, 0xc, 1, colour_with_high_bits(espectadores, G_GUI_COLOUR_PALE_GREY), BUF, 0, 2, 0, clock);
+    let r = row(current_human_display(), 2, 0, 0, 0, 0, 0, 2, marks as u32, 0, 0, 0xc, 1, colour_with_high_bits(espectadores, G_GUI_COLOUR_PALE_GREY), BUF, 0, 2, 0, clock);
     write_item(4, r);
 
     // the tactical buttons of both teams (the one of parameter 0x15 marked)
-    for (k, side, param) in [(3usize, 0x20usize, 5u32), (4, 0x24, 6)] {
+    for (k, side, param) in [(3u32, 0x20u32, 5u32), (4, 0x24, 6)] {
         let t = Club(rd(p.addr() + side));
         let c = sx(t.addr() + club::SHORT_GENDER_NAME);
         text(BUF, 0xa16428, c, c, t.addr() + club::SHORT_NAME);
@@ -584,9 +584,9 @@ pub(crate) unsafe extern "C" fn build_match_screen() {
     }
 
     // the commentary speeds
-    let mostrar = exe::human_manager_current_controls_club(p.home_club() as usize , 0, 1) != 0
-        || exe::human_manager_current_controls_club(p.away_club() as usize , 0, 1) != 0
-        || (exe::human_manager_is_human_club(p.home_club() as usize , 0, 1, 0, 0) == 0 && exe::human_manager_is_human_club(p.away_club() as usize , 0, 1, 0, 0) == 0);
+    let mostrar = exe::human_manager_current_controls_club(p.home_club() as u32 , 0, 1) != 0
+        || exe::human_manager_current_controls_club(p.away_club() as u32 , 0, 1) != 0
+        || (exe::human_manager_is_human_club(p.home_club() as u32 , 0, 1, 0, 0) == 0 && exe::human_manager_is_human_club(p.away_club() as u32 , 0, 1, 0, 0) == 0);
     if mostrar {
         text(BUF, 0xa16414);
         let r = row(current_human_display(), 0x82, 0, 0, 0, 0, 0, 5, 0x1021, 0, 0, 0xc, 1, colour_with_high_bits(p15, G_GUI_COLOUR_PALE_GREY), BUF, 0, 0, 0, clock);
@@ -612,7 +612,7 @@ pub(crate) unsafe extern "C" fn build_match_screen() {
         let d = current_human_display();
         write_u16(d + display::FOCUS_ITEM, foco as u16);
         write_u8(d + display::FOCUS_FLAGS, 0x20);
-        let commentator = rd((p.engine() as usize) + engine::COMMENTATOR);
+        let commentator = rd((p.engine() as u32) + engine::COMMENTATOR);
         write_u8(commentator + match_events_fields::COMMENTARY_SPEED, speed() as u8);
     }
     write_u8(exe::get_human_manager_record(0), 3);
@@ -626,28 +626,28 @@ pub(crate) unsafe extern "C" fn build_match_screen() {
     set_match_tab_flags(&mut tabs, 2, 3, 3);
     text(match_tab_title(&mut tabs, 3), 0xa1637c);
     set_match_tab_flags(&mut tabs, 3, 3, 4);
-    let t1 = Club(p.home_club() as usize);
+    let t1 = Club(p.home_club() as u32);
     text(match_tab_title(&mut tabs, 4), 0xa16364, sx(t1.addr() + club::SHORT_GENDER_NAME), sx(t1.addr() + club::SHORT_GENDER_NAME), t1.addr() + club::SHORT_NAME);
     set_match_tab_flags(&mut tabs, 4, 3, 6);
     text(match_tab_title(&mut tabs, 5), 0xa16354);
     set_match_tab_flags(&mut tabs, 5, 3, 7);
     text(match_tab_title(&mut tabs, 6), 0xa16328, 0xad9c64);
     set_match_tab_flags(&mut tabs, 6, 3, 8);
-    let mut n: usize = 7;
+    let mut n: u32 = 7;
     // the league table of the match (for national teams by the continent of the human’s club; cup match by stage)
-    let ligas = |k: isize| rd((rd(G_COMP_OBJECT_TABLE) as isize + k * 4) as usize);
-    let comp = p.fixture() as i32 as isize;
+    let ligas = |k: i32| rd((rd(G_COMP_OBJECT_TABLE) as i32 + k * 4) as u32);
+    let comp = p.fixture() as i32 as i32;
     let entry = League(ligas(comp));
-    let mut league: usize = 0;
+    let mut league: u32 = 0;
     if !entry.is_null() {
-        let national_teams = read_i32(KEY_CLUB_COMP_AMERICAN_MAJOR_LEAGUE) as isize;
+        let national_teams = read_i32(KEY_CLUB_COMP_AMERICAN_MAJOR_LEAGUE) as i32;
         let candidata = if comp == national_teams {
             if sx(p.addr() + live_match::STAGE_INDEX) >= 2 {
                 None
             } else {
-                let slot = rd((0xb74c26 + h * 0x300) as usize);
-                let side = if rd((p.away_club() as usize) + club::MANAGER) == slot { p.away_club() as usize  } else { p.home_club() as usize  };
-                let national_teams = || read_i32(KEY_CLUB_COMP_AMERICAN_MAJOR_LEAGUE) as isize;
+                let slot = rd((0xb74c26 + h * 0x300) as u32);
+                let side = if rd((p.away_club() as u32) + club::MANAGER) == slot { p.away_club() as u32  } else { p.home_club() as u32  };
+                let national_teams = || read_i32(KEY_CLUB_COMP_AMERICAN_MAJOR_LEAGUE) as i32;
                 Some(if (exe::usa_mls_get_club_division(side) as u32) as u16 == 0x414 {
                     rd(rd(ligas(national_teams()) + league::STAGES) + 4)
                 } else if (exe::usa_mls_get_club_division(side) as u32) as u16 == 0x47b {
@@ -658,7 +658,7 @@ pub(crate) unsafe extern "C" fn build_match_screen() {
             }
         } else {
             let stage = p.stage_index();
-            Some(if stage == -1 { entry.addr() } else { rd((rd(entry.addr() + league::STAGES) as isize + stage as isize * 4) as usize) })
+            Some(if stage == -1 { entry.addr() } else { rd((rd(entry.addr() + league::STAGES) as i32 + stage as i32 * 4) as u32) })
         };
         if let Some(l) = candidata {
             league = l;
@@ -669,15 +669,15 @@ pub(crate) unsafe extern "C" fn build_match_screen() {
             }
         }
     }
-    let t2 = Club(p.away_club() as usize);
+    let t2 = Club(p.away_club() as u32);
     text(match_tab_title(&mut tabs, n), 0xa16364, sx(t2.addr() + club::SHORT_GENDER_NAME), sx(t2.addr() + club::SHORT_GENDER_NAME), t2.addr() + club::SHORT_NAME);
     set_match_tab_flags(&mut tabs, n, 3, 9);
     let (mut top, mut base) = (0x50i32, 0x221i32);
     let aba = aba as i8 as i32;
-    exe::gui_add_tab_bar(tabs.as_mut_ptr() as usize, n as u32 + 1, aba, &mut top, &mut base, 0);
+    exe::gui_add_tab_bar(tabs.as_mut_ptr() as u32, n as u32 + 1, aba, &mut top, &mut base, 0);
     set_screen_param(8, MENOS1);
-    let panel = |f: usize, top: *mut i32, base: *mut i32| {
-        let g: unsafe extern "C" fn(*mut i32, *mut i32) = core::mem::transmute(f);
+    let panel = |f: u32, top: *mut i32, base: *mut i32| {
+        let g: unsafe extern "C" fn(*mut i32, *mut i32) = core::mem::transmute(f as usize);
         g(top, base)
     };
     match aba {
@@ -696,26 +696,26 @@ pub(crate) unsafe extern "C" fn build_match_screen() {
     }
 
     // the stadium (”stadium, city”; without a city only the name, without a stadium ”Unknown Stadium”)
-    let stadium = Stadium(p.stadium() as usize);
-    let r: usize = if !stadium.is_null() {
+    let stadium = Stadium(p.stadium() as u32);
+    let r: u32 = if !stadium.is_null() {
         let city = stadium.city();
         if city != 0 {
             let (a, b) = (sx(stadium.addr() + stadium::GENDER_NAME), sx(city + city::GENDER_NAME));
-            text(BUF, 0x9902a4, a, a, b, b, stadium.addr() + stadium::NAME, city + 4) as usize
+            text(BUF, 0x9902a4, a, a, b, b, stadium.addr() + stadium::NAME, city + 4) as u32
         } else {
             // the original’s strcpy leaves eax and ecx at 0
             copy_to_work_text(stadium.addr() + stadium::NAME);
             0
         }
     } else {
-        text(BUF, 0x99c1a4) as usize
+        text(BUF, 0x99c1a4) as u32
     };
     text_of_manager(sm, 0x64, 0x22b, 0x316, 0x24e, 0x30, colour_word(G_GUI_COLOUR_GREY), 0xc, 3, colour_with_high_bits(r, G_GUI_COLOUR_PALE_GREY), BUF, 1);
 
     // the commentary panel
     if get_screen_param(8) as u16 == 0xffff {
         if get_screen_param(7) != 0 {
-            let commentator = rd((p.engine() as usize) + engine::COMMENTATOR);
+            let commentator = rd((p.engine() as u32) + engine::COMMENTATOR);
             let r = text_of_manager(sm, 0x64, 0x22b, 0x316, 0x24e, 1, 0, 0xc, 3, 0, 0, 1);
             exe::match_events_show_event_text(commentator, rd(p.spectators() + 1), st, p.fixture(), r, 0x2b2, 0, 3, 0);
             write_item(8, r);
@@ -756,11 +756,11 @@ pub(crate) unsafe extern "C" fn build_match_screen() {
 pub(crate) unsafe extern "C" fn handle_match_screen_input(item: u32) -> i32 {
     covered!("screens respond match");
     let sm = SCREEN_MANAGER;
-    const BUF: usize = 0xde1f64;
-    let g = |a: usize| read_u32(a);
-    let por = |a: usize, v: u32| write_u32(a, v);
-    let rd = |a: usize| read_usize(a);
-    let rb = |a: usize| read_u8(a);
+    const BUF: u32 = 0xde1f64;
+    let g = |a: u32| read_u32(a);
+    let por = |a: u32, v: u32| write_u32(a, v);
+    let rd = |a: u32| read_usize(a);
+    let rb = |a: u32| read_u8(a);
     let h = || read_i16(G_SCREEN_MANAGER_CURRENT_SLOT);
     if g(0xb77c84) != 0 {
         return 0;
@@ -779,19 +779,19 @@ pub(crate) unsafe extern "C" fn handle_match_screen_input(item: u32) -> i32 {
         return -9;
     }
     if mode == 1 {
-        if (p.engine() as usize) == 0 {
+        if (p.engine() as u32) == 0 {
             exe::match_day_start_watched_match(read_usize(G_MATCH_DAY), p);
         }
-        if (p.engine() as usize) == 0 {
+        if (p.engine() as u32) == 0 {
             return 0;
         }
         set_screen_param(1, 2);
         return -11;
     }
-    let pm = Engine(p.engine() as usize);
+    let pm = Engine(p.engine() as u32);
     let st = MatchRecord(p.record());
     let item16 = item as u16 as i16;
-    let record = |i: i16| (current_human_display() as isize + i as isize * 0x18c) as usize;
+    let record = |i: i16| (current_human_display() as i32 + i as i32 * 0x18c) as u32;
     if item_id_or_default(item16) == 0xc {
         let v = if item16 != -1 { rb(record(item16) + display::ITEM_VALUE) } else { 0 };
         write_u8(pm.commentator() + match_events_fields::COMMENTARY_SPEED, v);
@@ -805,7 +805,7 @@ pub(crate) unsafe extern "C" fn handle_match_screen_input(item: u32) -> i32 {
     por(G_MATCH_SCREEN_LIVE_DATA_FLAG, 0);
     por(G_MATCH_SCREEN_VIEW_CHANGED_FLAG, 0);
     por(G_MATCH_SCREEN_PANEL_REFRESHED_FLAG, 0);
-    let espectador = || (m as isize + (match_spectators::HUMAN_MARKS as isize) + h() as isize * 4) as *mut i32;
+    let espectador = || (m as i32 + (match_spectators::HUMAN_MARKS as i32) + h() as i32 * 4) as *mut i32;
     let how_many = (m + match_spectators::COUNT) as *mut u8;
     let assistir = || {
         if core::ptr::read_unaligned(espectador()) == 0 {
@@ -819,12 +819,12 @@ pub(crate) unsafe extern "C" fn handle_match_screen_input(item: u32) -> i32 {
             *how_many = (*how_many).wrapping_sub(1);
         }
     };
-    let t_of_menu = |d: usize| {
+    let t_of_menu = |d: u32| {
         let x = pm.r#match();
         if x != 0 { rd(x + d) } else { 0 }
     };
     // is team `t` that of the current human (0x600a50 and his slot at 0x7fffa0)? then it is the one of parameter 0x15
-    let mark_se_of_human = |t: usize, p15: &mut usize| {
+    let mark_se_of_human = |t: u32, p15: &mut u32| {
         if exe::human_manager_is_human_club(t, 0, 1, 0, 0) != 0 && exe::screenmanager_find_manager_channel(sm, exe::database_get_club_manager(t)) == h() as u16 {
             *p15 = t;
             set_screen_param(0x15, t);
@@ -832,9 +832,9 @@ pub(crate) unsafe extern "C" fn handle_match_screen_input(item: u32) -> i32 {
     };
 
     // the team to open (Some) or move on to the item
-    let target: Option<usize> = if item16 == -1 {
+    let target: Option<u32> = if item16 == -1 {
         let mut to_play = false;
-        if rd((0xb74c26 + h() as isize * 0x300) as usize) != 0 {
+        if rd((0xb74c26 + h() as i32 * 0x300) as u32) != 0 {
             if exe::human_manager_is_on_holiday(read_usize(G_HUMAN_MANAGER), 0) != 0 {
                 if mode == 2 || mode == 3 {
                     set_screen_param(1, 4);
@@ -852,7 +852,7 @@ pub(crate) unsafe extern "C" fn handle_match_screen_input(item: u32) -> i32 {
         if !to_play && mode == 4 {
             to_play = true;
         }
-        let play: unsafe extern "thiscall" fn(usize, usize) -> u32 = core::mem::transmute(FN_MATCH_DAY_STEP_LIVE_MATCH);
+        let play: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(FN_MATCH_DAY_STEP_LIVE_MATCH as usize);
         if to_play && play(read_usize(G_MATCH_DAY), p.addr()) != 0 {
             let marks = || rb(m);
             if marks() & 1 != 0 {
@@ -862,7 +862,7 @@ pub(crate) unsafe extern "C" fn handle_match_screen_input(item: u32) -> i32 {
                 por(G_MATCH_SCREEN_VIEW_CHANGED_FLAG, 1);
             }
             if marks() & 4 != 0 && g(G_MATCH_SCREEN_VIEW_CHANGED_FLAG) == 0 {
-                let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+                let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
                 format(BUF, 0x98806c, st.minute() as i32);
                 exe::screenmanager_set_widget_text(sm, p3 as u32, BUF);
                 por(G_MATCH_SCREEN_PANEL_REFRESHED_FLAG, 1);
@@ -871,7 +871,7 @@ pub(crate) unsafe extern "C" fn handle_match_screen_input(item: u32) -> i32 {
                 if g(G_MATCH_SCREEN_VIEW_CHANGED_FLAG) == 0 {
                     let commentator = pm.commentator();
                     // (width, wrap, font, mode); the original’s mode is a seven in dl over a dirty edx
-                    let (largura, quebrar, fonte, modo_n) = if aba == 1 && (st.shootout() as usize) == 0 { (0x262, 1, 5, 0) } else { (0x2b2, 0, 3, (aba == 5) as u32) };
+                    let (largura, quebrar, fonte, modo_n) = if aba == 1 && (st.shootout() as u32) == 0 { (0x262, 1, 5, 0) } else { (0x2b2, 0, 3, (aba == 5) as u32) };
                     let comp = rd(pm.r#match());
                     exe::match_events_show_event_text(commentator, rd(m + 1), st, comp, p8, largura, quebrar, fonte, modo_n);
                     por(G_MATCH_SCREEN_PANEL_REFRESHED_FLAG, 1);
@@ -920,7 +920,7 @@ pub(crate) unsafe extern "C" fn handle_match_screen_input(item: u32) -> i32 {
                 exe::screenmanager_set_widget_text(sm, p4 as u32, BUF);
                 por(G_MATCH_SCREEN_PANEL_REFRESHED_FLAG, 1);
             }
-            set_screen_param(0x24, esperando as usize);
+            set_screen_param(0x24, esperando as u32);
         }
         if p15 == 0 {
             let stage = pm.shootout_state() as u8;
@@ -947,15 +947,15 @@ pub(crate) unsafe extern "C" fn handle_match_screen_input(item: u32) -> i32 {
             // opens the team’s tactics
             let mut side: u32 = 0;
             if exe::human_manager_is_human_club(target, 0, 1, 0, 0) != 0 {
-                let slot = || rd((0xb74c26 + h() as isize * 0x300) as usize);
+                let slot = || rd((0xb74c26 + h() as i32 * 0x300) as u32);
                 if exe::database_get_club_manager(target) != slot() {
                     let v = slot();
                     let u = exe::database_get_club_manager(target);
-                    let swap: unsafe extern "thiscall" fn(usize, usize, usize) = core::mem::transmute(FN_SCREENMANAGER_SWAP_MANAGER_KEYS);
+                    let swap: unsafe extern "thiscall" fn(u32, u32, u32) = core::mem::transmute(FN_SCREENMANAGER_SWAP_MANAGER_KEYS as usize);
                     swap(sm, v, u);
                 }
             }
-            if (target == (p.home_club() as usize) && p.home_side_mark() == 0) || (target == (p.away_club() as usize) && p.away_side_mark() == 0) {
+            if (target == (p.home_club() as u32) && p.home_side_mark() == 0) || (target == (p.away_club() as u32) && p.away_side_mark() == 0) {
                 side = 1;
             }
             set_screen_param(0x15, 0);
@@ -1032,8 +1032,8 @@ pub(crate) unsafe extern "C" fn handle_match_screen_input(item: u32) -> i32 {
         let q = get_screen_param(0);
         g(G_MATCH_SCREEN_LIVE_DATA_FLAG) != 0 && rb(read_usize(q + live_match::SPECTATORS)) & bit != 0
     };
-    let redo = |f: usize| {
-        let r: unsafe extern "C" fn() = core::mem::transmute(f);
+    let redo = |f: u32| {
+        let r: unsafe extern "C" fn() = core::mem::transmute(f as usize);
         r();
         por(G_MATCH_SCREEN_PANEL_REFRESHED_FLAG, 1);
     };
@@ -1095,7 +1095,7 @@ pub(crate) unsafe extern "C" fn handle_match_screen_input(item: u32) -> i32 {
             }
         }
         8 => {
-            let swap: unsafe extern "C" fn(u32) -> i32 = core::mem::transmute(FN_MATCH_SCREENS_HANDLE_LATEST_SCORES_CYCLE);
+            let swap: unsafe extern "C" fn(u32) -> i32 = core::mem::transmute(FN_MATCH_SCREENS_HANDLE_LATEST_SCORES_CYCLE as usize);
             let r = swap(item);
             if r != 0 {
                 return r;
@@ -1134,15 +1134,15 @@ pub(crate) unsafe extern "C" fn handle_match_screen_input(item: u32) -> i32 {
 pub(crate) unsafe extern "C" fn build_match_details_screen() {
     covered!("screens build the details");
     let sm = SCREEN_MANAGER;
-    const BUF: usize = 0xde1f64;
-    let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
-    let text_of_manager: ManagerTextFn = core::mem::transmute(FN_SCREENMANAGER_ADD_TEXT_ITEM);
-    let caixa: ManagerBoxFn = core::mem::transmute(FN_SCREENMANAGER_ADD_BUTTON_ITEM);
-    let colours: unsafe extern "C" fn(usize, usize, *mut u32, *mut u32) = core::mem::transmute(FN_DATABASE_GET_CLUB_KIT_COLOURS);
-    let _rd = |a: usize| read_usize(a);
-    let _rb = |a: usize| read_u8(a);
-    let sx = |a: usize| read_i8(a) as i32;
+    const BUF: u32 = 0xde1f64;
+    let text: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
+    let text_of_manager: ManagerTextFn = core::mem::transmute(FN_SCREENMANAGER_ADD_TEXT_ITEM as usize);
+    let caixa: ManagerBoxFn = core::mem::transmute(FN_SCREENMANAGER_ADD_BUTTON_ITEM as usize);
+    let colours: unsafe extern "C" fn(u32, u32, *mut u32, *mut u32) = core::mem::transmute(FN_DATABASE_GET_CLUB_KIT_COLOURS as usize);
+    let _rd = |a: u32| read_usize(a);
+    let _rb = |a: u32| read_u8(a);
+    let sx = |a: u32| read_i8(a) as i32;
 
     let mut tabs: MatchTabs = [0; 0x14b4 / 4];
     construct_match_tabs(&mut tabs);
@@ -1182,23 +1182,23 @@ pub(crate) unsafe extern "C" fn build_match_details_screen() {
     let r = set_match_background(read_usize(reg + fixture::STADIUM), read_usize(reg + fixture::COMPETITION), read_usize(reg + fixture::HOME_CLUB));
     // the u16 colours (the rest of the original’s variables is stack garbage, here 0)
     let (mut cor_a, mut cor_b) = (0u32, 0u32);
-    colours(read_usize(reg + fixture::HOME_CLUB), (r & !0xff) | read_u8(photo + match_record::HOME_KIT) as usize, &mut cor_a, &mut cor_b);
+    colours(read_usize(reg + fixture::HOME_CLUB), (r & !0xff) | read_u8(photo + match_record::HOME_KIT) as u32, &mut cor_a, &mut cor_b);
     format(BUF, 0x987ff0, read_usize(reg + fixture::HOME_CLUB) + club::SHORT_NAME);
-    text_of_manager(sm, 0x64, 0xa, 0x1bc, 0x46, 0x30, cor_b as usize, 1, 7, cor_a as usize, BUF, 1);
+    text_of_manager(sm, 0x64, 0xa, 0x1bc, 0x46, 0x30, cor_b as u32, 1, 7, cor_a as u32, BUF, 1);
     caixa(sm, 0x64, 0xa, 0x1bc, 0x46, 1, 0, 1, 7, 0, 0, 2, read_usize(reg + fixture::HOME_CLUB));
     let r = if read_u8(photo + match_record::HOME_TEAM) == 0xfd { text(BUF, 0xa164c4, 0xad9c64) } else { format(BUF, 0x98806c, read_u8(photo + match_record::HOME_TEAM) as u32) };
-    text_of_manager(sm, 0x18f, 0xf, 0x1b7, 0x41, 0x30, colour_word(G_GUI_COLOUR_PALE_GREY), 0xc, 6, colour_with_high_bits(r as usize, G_GUI_COLOUR_BLACK), BUF, 1);
+    text_of_manager(sm, 0x18f, 0xf, 0x1b7, 0x41, 0x30, colour_word(G_GUI_COLOUR_PALE_GREY), 0xc, 6, colour_with_high_bits(r as u32, G_GUI_COLOUR_BLACK), BUF, 1);
     // the second team’s kit byte goes in a dirty (extended) ecx
-    colours(read_usize(reg + fixture::AWAY_CLUB), read_u8(photo + match_record::AWAY_KIT) as usize, &mut cor_a, &mut cor_b);
+    colours(read_usize(reg + fixture::AWAY_CLUB), read_u8(photo + match_record::AWAY_KIT) as u32, &mut cor_a, &mut cor_b);
     format(BUF, 0x987ff0, read_usize(reg + fixture::AWAY_CLUB) + club::SHORT_NAME);
-    text_of_manager(sm, 0x1be, 0xa, 0x316, 0x46, 0x30, cor_b as usize, 1, 7, cor_a as usize, BUF, 1);
+    text_of_manager(sm, 0x1be, 0xa, 0x316, 0x46, 0x30, cor_b as u32, 1, 7, cor_a as u32, BUF, 1);
     caixa(sm, 0x1be, 0xa, 0x316, 0x46, 1, 0, 1, 7, 0, 0, 2, read_usize(reg + fixture::AWAY_CLUB));
     let r = if read_u8(photo + match_record::HOME_TEAM) == 0xfd { text(BUF, 0xa164c4, 0xad9c64) } else { format(BUF, 0x98806c, read_u8(photo + match_record::AWAY_TEAM) as u32) };
-    text_of_manager(sm, 0x2e9, 0xf, 0x311, 0x41, 0x30, colour_with_high_bits(r as usize, G_GUI_COLOUR_PALE_GREY), 0xc, 6, colour_word(G_GUI_COLOUR_BLACK), BUF, 1);
+    text_of_manager(sm, 0x2e9, 0xf, 0x311, 0x41, 0x30, colour_with_high_bits(r as u32, G_GUI_COLOUR_PALE_GREY), 0xc, 6, colour_word(G_GUI_COLOUR_BLACK), BUF, 1);
     let aggregate = sx(reg + fixture::HOME_AGGREGATE);
     if aggregate > -1 {
         text(BUF, 0xa16454, aggregate, sx(reg + fixture::AWAY_AGGREGATE));
-        text_of_manager(sm, 0x1c3, 0x37, 0x2e4, 0x41, 1, 0, 0x40, 1, cor_a as usize, BUF, 1);
+        text_of_manager(sm, 0x1c3, 0x37, 0x2e4, 0x41, 1, 0, 0x40, 1, cor_a as u32, BUF, 1);
     }
     exe::menubar_build(4, 0);
 
@@ -1220,12 +1220,12 @@ pub(crate) unsafe extern "C" fn build_match_details_screen() {
     set_match_tab_flags(&mut tabs, 6, 1, 7);
     let (mut top, mut base) = (0x50i32, 0x221i32);
     let aba = aba as i8 as i32;
-    exe::gui_add_tab_bar(tabs.as_mut_ptr() as usize, 7, aba, &mut top, &mut base, 1);
+    exe::gui_add_tab_bar(tabs.as_mut_ptr() as u32, 7, aba, &mut top, &mut base, 1);
     let advance = (exe::screenmanager_is_forward_unavailable(sm) == 0) as u32;
     let go_back = (exe::screenmanager_is_back_unavailable(sm, 0) == 0) as u32;
     exe::gui_add_back_next_buttons(go_back, advance);
-    let panel = |f: usize, top: *mut i32, base: *mut i32| {
-        let g: unsafe extern "C" fn(*mut i32, *mut i32) = core::mem::transmute(f);
+    let panel = |f: u32, top: *mut i32, base: *mut i32| {
+        let g: unsafe extern "C" fn(*mut i32, *mut i32) = core::mem::transmute(f as usize);
         g(top, base)
     };
     match aba {
@@ -1256,9 +1256,9 @@ pub(crate) unsafe extern "C" fn build_match_details_screen() {
 /// exist).
 /// Original: `refresh_possession_bar` (0x71d9e0, match_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn refresh_possession_bar() {
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
     let sm = SCREEN_MANAGER;
-    const BUF: usize = 0xde1f64;
+    const BUF: u32 = 0xde1f64;
 
     let p0 = LiveMatch(get_screen_param(0));
     let copy = MatchRecord(get_screen_param(0x1d));
@@ -1270,7 +1270,7 @@ pub(crate) unsafe extern "C" fn refresh_possession_bar() {
     let e = MatchRecord(p0.record());
     if e.shootout() == 0 {
         // the colours: 0x53b640 writes u16; the rest of the original’s variable is stack garbage (0x801040 only reads the word)
-        let club = |k: usize| read_usize(G_CLUB_TABLE).wrapping_add(read_usize(e.addr() + k).wrapping_mul(club::SIZE));
+        let club = |k: u32| read_usize(G_CLUB_TABLE).wrapping_add(read_usize(e.addr() + k).wrapping_mul(club::SIZE));
         let (mut c1, mut c1b, mut c2, mut c2b) = (0u32, 0u32, 0u32, 0u32);
         exe::database_get_club_kit_colours(club(0), e.home_kit() as u32, &mut c1, &mut c1b);
         exe::database_get_club_kit_colours(club(4), e.away_kit() as u32, &mut c2, &mut c2b);
@@ -1291,8 +1291,8 @@ pub(crate) unsafe extern "C" fn refresh_possession_bar() {
 }
 
 /// Address of the player row (0x49 bytes) idx of side in match state e.
-pub(crate) fn match_player_row(e: usize, side: u8, idx: u8) -> usize {
-    (e as isize + side as i8 as isize * 0x625 + idx as i8 as isize * 0x49) as usize
+pub(crate) fn match_player_row(e: u32, side: u8, idx: u8) -> u32 {
+    (e as i32 + side as i8 as i32 * 0x625 + idx as i8 as i32 * 0x49) as u32
 }
 
 /// Would the match overview show its error box (the match_screens.cpp "Error" box, after which it carries on)?
@@ -1337,22 +1337,22 @@ pub(crate) unsafe fn overview_would_error() -> bool {
 /// (`3076`).
 /// Original: `draw_match_overview_panel` (0x71c270, match_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn draw_match_overview_panel(top: *mut i32, base: *mut i32) {
-    let txt: ManagerTextFn = core::mem::transmute(FN_SCREENMANAGER_ADD_TEXT_ITEM);
-    let caixa: ManagerBoxFn = core::mem::transmute(FN_SCREENMANAGER_ADD_BUTTON_ITEM);
-    let list: DisplayListFn = core::mem::transmute(FN_DISPLAY_ADD_AREA);
-    let row: DisplayLineFn = core::mem::transmute(FN_DISPLAY_ADD_ITEM);
-    let cell: ListCellFn = core::mem::transmute(FN_SCREENMANAGER_ADD_AREA_BUTTON);
-    let text_of_cell: ListCellTextFn = core::mem::transmute(FN_SCREENMANAGER_ADD_AREA_TEXT);
-    let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+    let txt: ManagerTextFn = core::mem::transmute(FN_SCREENMANAGER_ADD_TEXT_ITEM as usize);
+    let caixa: ManagerBoxFn = core::mem::transmute(FN_SCREENMANAGER_ADD_BUTTON_ITEM as usize);
+    let list: DisplayListFn = core::mem::transmute(FN_DISPLAY_ADD_AREA as usize);
+    let row: DisplayLineFn = core::mem::transmute(FN_DISPLAY_ADD_ITEM as usize);
+    let cell: ListCellFn = core::mem::transmute(FN_SCREENMANAGER_ADD_AREA_BUTTON as usize);
+    let text_of_cell: ListCellTextFn = core::mem::transmute(FN_SCREENMANAGER_ADD_AREA_TEXT as usize);
+    let text: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
     let sm = SCREEN_MANAGER;
-    const BUF: usize = 0xde1f64;
-    const MAX: usize = usize::MAX;
-    let u = |a: usize| read_usize(a);
-    let b8 = |a: usize| read_u8(a);
-    let i8_ = |a: usize| read_i8(a) as i32;
-    let z = |v: i32| v as usize;
-    let item16 = |r: usize| r as u16 as i16 as i32 as usize;
+    const BUF: u32 = 0xde1f64;
+    const MAX: u32 = u32::MAX;
+    let u = |a: u32| read_usize(a);
+    let b8 = |a: u32| read_u8(a);
+    let i8_ = |a: u32| read_i8(a) as i32;
+    let z = |v: i32| v as u32;
+    let item16 = |r: u32| r as u16 as i16 as i32 as u32;
 
     let mut colunas3: [u8; 4] = [1, 1, 1, 0];
     let mut colunas4: [u8; 4] = [2, 1, 2, 1];
@@ -1402,7 +1402,7 @@ pub(crate) unsafe extern "C" fn draw_match_overview_panel(top: *mut i32, base: *
             let b = *base;
             list(current_human_display(), 0x6e, z(b - 0x36), 0x30c, z(b), 1, 0, 1, 0, 2, 0, MAX);
             // 0x53b640 writes u16; the rest of the original’s variable is stack garbage (only the word counts)
-            let club = |k: usize| read_usize(G_CLUB_TABLE).wrapping_add(u(e + k).wrapping_mul(club::SIZE));
+            let club = |k: u32| read_usize(G_CLUB_TABLE).wrapping_add(u(e + k).wrapping_mul(club::SIZE));
             let (mut c68, mut c58, mut c5c, mut c64) = (0u32, 0u32, 0u32, 0u32);
             exe::database_get_club_kit_colours(club(0), read_u8(e + match_record::HOME_KIT) as u32, &mut c68, &mut c58);
             exe::database_get_club_kit_colours(club(4), read_u8(e + match_record::AWAY_KIT) as u32, &mut c5c, &mut c64);
@@ -1414,8 +1414,8 @@ pub(crate) unsafe extern "C" fn draw_match_overview_panel(top: *mut i32, base: *
             txt(sm, 0xaf, z(b - 0x2d), 0xfa, z(b - 0xa), 1, 0, 0xc, 1, colour_word(G_GUI_COLOUR_PALE_GREY), BUF, 1);
             let b = *base;
             txt(sm, 0x113, z(b - 0x25), 0x2cb, z(b - 0x12), 0x60, colour_word(G_GUI_COLOUR_GREY), 0xc, 1, colour_with_high_bits(z(b), G_GUI_COLOUR_PALE_GREY), 0, 1);
-            txt(sm, 0x115, z(b - 0x23), 0x1ef, z(b - 0x14), 0x10, c58 as usize, 0xc, 1, c68 as usize, 0, 1);
-            let r = txt(sm, 0x1ef, z(b - 0x23), 0x2c9, z(b - 0x14), 0x10, c64 as usize, 0xc, 1, c5c as usize, 0, 1);
+            txt(sm, 0x115, z(b - 0x23), 0x1ef, z(b - 0x14), 0x10, c58 as u32, 0xc, 1, c68 as u32, 0, 1);
+            let r = txt(sm, 0x1ef, z(b - 0x23), 0x2c9, z(b - 0x14), 0x10, c64 as u32, 0xc, 1, c5c as u32, 0, 1);
             row(current_human_display(), 1, 0x1ef, z(b - 0x23), 0x1ef, z(b - 0x20), 0, 0, 0x400, colour_with_high_bits(r, G_GUI_COLOUR_BLACK), 0, 0, 0, 0, 0, 0, 0, 0, MAX);
             set_screen_param(0x22, z(*base));
             *base -= 0x37;
@@ -1424,9 +1424,9 @@ pub(crate) unsafe extern "C" fn draw_match_overview_panel(top: *mut i32, base: *
             let y = (*base - t - 0x46) / 2 + t;
             if get_screen_param(7) != 0 {
                 covered!("screens overview with the commentator");
-                let rel = u((p0.engine() as usize) + engine::COMMENTATOR);
+                let rel = u((p0.engine() as u32) + engine::COMMENTATOR);
                 let r = txt(sm, 0x8c, z(y), 0x2ee, z(y + 0x46), 1, 0, 0x10c, 5, 0, 0, 1);
-                let m = p0.engine() as usize;
+                let m = p0.engine() as u32;
                 exe::match_events_show_event_text(rel, u(p0.spectators() + 1), e, u(read_usize(m + engine::MATCH)), r, 0x262, 1, 5, 0);
                 set_screen_param(8, item16(r));
             } else {
@@ -1457,8 +1457,8 @@ pub(crate) unsafe extern "C" fn draw_match_overview_panel(top: *mut i32, base: *
 
     // the date, the score and the competition
     let mut data = [0u8; 8];
-    exe::new_date(data.as_mut_ptr() as usize, read_u16(part + fixture::DAY) as u32, read_u16(part + fixture::YEAR) as u32);
-    exe::date_get_long_date_string(data.as_mut_ptr() as usize, BUF, 0x7d0, 0xff);
+    exe::new_date(data.as_mut_ptr() as u32, read_u16(part + fixture::DAY) as u32, read_u16(part + fixture::YEAR) as u32);
+    exe::date_get_long_date_string(data.as_mut_ptr() as u32, BUF, 0x7d0, 0xff);
     let mut w = exe::font_text_width(1, (BUF) as *const u8) + 0xf;
     if w <= 0x7d {
         w = 0x7d;
@@ -1467,7 +1467,7 @@ pub(crate) unsafe extern "C" fn draw_match_overview_panel(top: *mut i32, base: *
     txt(sm, 0x6e, z(t), z(w + 0x6e), z(t + 0x14), 2, 0, 0xc, 1, colour_word(0xaebde8), BUF, 1);
     exe::comp_util_format_fixture_round_label(part, 3, BUF, 0x7d0);
     let mut aux = [0u8; 0x200];
-    let pa = aux.as_mut_ptr() as usize;
+    let pa = aux.as_mut_ptr() as u32;
     if i8_(part + fixture::HOME_GOALS_HALF_TIME) >= 0 {
         text(pa, 0xa16714, i8_(part + fixture::HOME_GOALS_HALF_TIME), i8_(part + fixture::AWAY_GOALS_HALF_TIME));
         append_to_text_buffer(aux.as_ptr());
@@ -1493,7 +1493,7 @@ pub(crate) unsafe extern "C" fn draw_match_overview_panel(top: *mut i32, base: *
         let key = ((read_u32(read_usize(part + fixture::COMPETITION)) << 11 | (read_u16(part + fixture::ROUND_PREFIX) as u32 & 0x7ff)) << 11)
             | (read_u16(part + fixture::ROUND_NAME) as u32 & 0x7ff);
         let t = *top;
-        caixa(sm, z(0x30c - x), z(t), 0x30c, z(t + 0x14), 2, 0, 0xc, 1, colour_with_high_bits(key as usize, 0xaebde8), BUF, 0x7e5, key as usize);
+        caixa(sm, z(0x30c - x), z(t), 0x30c, z(t + 0x14), 2, 0, 0xc, 1, colour_with_high_bits(key as u32, 0xaebde8), BUF, 0x7e5, key as u32);
     } else {
         let t = *top;
         txt(sm, z(0x30c - x), z(t), 0x30c, z(t + 0x14), 2, 0, 0xc, 1, colour_word(0xaebde8), BUF, 1);
@@ -1504,38 +1504,38 @@ pub(crate) unsafe extern "C" fn draw_match_overview_panel(top: *mut i32, base: *
     let (ini, fim) = (*top, *base);
     let a = exe::font_get_height(4);
     let n = ((fim - ini - 0x10) / a) as u8;
-    let lst = list(current_human_display(), 0x6e, z(ini), 0x30c, z(fim), 4, colunas4.as_mut_ptr() as usize, n as usize, 0, 2, 0, MAX);
+    let lst = list(current_human_display(), 0x6e, z(ini), 0x30c, z(fim), 4, colunas4.as_mut_ptr() as u32, n as u32, 0, 2, 0, MAX);
     let mut marks = [0u32; 50];
     let mut rows = [0i32; 2];
-    let mut side_of_row = 0usize;
+    let mut side_of_row = 0u32;
     let mut col: u32;
     // [esp+0x24] of the original: the fixed colours replace only the low word, the green one (0x5e4800) all of it
     let mut colour = 0u32;
-    let word = |c: u32, a: usize| (c & 0xffff_0000) | read_u16(a) as u32;
+    let word = |c: u32, a: u32| (c & 0xffff_0000) | read_u16(a) as u32;
     let mut name = [0u8; 200];
     let mut junto = [0u8; 0x200];
-    let pj = junto.as_mut_ptr() as usize;
-    let persons = G_STAFF_TABLE as *const usize;
+    let pj = junto.as_mut_ptr() as u32;
+    let persons = G_STAFF_TABLE as *const u32;
     // the name cell: with the player checked (0x53e990), the cell with the shortcut to the person
     // (0x7dc national-team club, 0x7d7 otherwise); otherwise only the text
-    let cell_of_name = |queue: usize, col: u32, colour: u32, side: u8, f198: u32, f19c: u32, f1a0: u32, l: i32| {
+    let cell_of_name = |queue: u32, col: u32, colour: u32, side: u8, f198: u32, f19c: u32, f1a0: u32, l: i32| {
         let pid = read_i32(queue + match_record::ROW_STAFF_ID);
-        if pid >= 0 && pid < read_i32(G_STAFF_COUNT) && exe::database_staff_matches_names((*persons).wrapping_add(pid as usize * 110), f198, f19c, f1a0, queue + match_record::ROW_DATE_OF_BIRTH) != 0 {
+        if pid >= 0 && pid < read_i32(G_STAFF_COUNT) && exe::database_staff_matches_names((*persons).wrapping_add(pid as u32 * 110), f198, f19c, f1a0, queue + match_record::ROW_DATE_OF_BIRTH) != 0 {
             let club = if side == 0 { u(e) } else { read_usize(e + match_record::AWAY_CLUB_ID) } as i32;
             let atalho = if club >= read_i32(G_CLUB_COUNT) - 2 * read_i32(G_NATION_COUNT) { 0x7dc } else { 0x7d7 };
-            cell(sm, lst, col as usize, z(l), 1, 0, 1, 4, colour as usize, BUF, atalho, (*persons).wrapping_add(pid as usize * 110));
+            cell(sm, lst, col as u32, z(l), 1, 0, 1, 4, colour as u32, BUF, atalho, (*persons).wrapping_add(pid as u32 * 110));
         } else {
-            text_of_cell(sm, lst, col as usize, z(l), 1, 0, 1, 4, colour as usize, BUF);
+            text_of_cell(sm, lst, col as u32, z(l), 1, 0, 1, 4, colour as u32, BUF);
         }
         pid
     };
-    for i in 1..=50usize {
+    for i in 1..=50u32 {
         let ev = e + match_record::EVENTS + 4 * (i - 1);
         let side = b8(ev);
         if side == 0xff {
             break;
         }
-        if marks[i - 1] != 0 {
+        if marks[(i - 1) as usize] != 0 {
             continue;
         }
         let idx = b8(ev + 1);
@@ -1547,7 +1547,7 @@ pub(crate) unsafe extern "C" fn draw_match_overview_panel(top: *mut i32, base: *
                 // the own goal goes to the other side
                 let other = (kind == 2) != (side != 0);
                 col = if other { 2 } else { 0 };
-                side_of_row = other as usize;
+                side_of_row = other as u32;
                 exe::match_events_format_player_name(e, idx as i8 as i32, side as i8 as i32, name.as_mut_ptr(), 0xc8, 0, 0, 2);
                 let np = name.as_ptr();
                 match kind {
@@ -1575,8 +1575,8 @@ pub(crate) unsafe extern "C" fn draw_match_overview_panel(top: *mut i32, base: *
                 continue;
             }
         }
-        let pid = cell_of_name(queue, col, colour, side, f198, f19c, f1a0, rows[side_of_row]);
-        let minute = |ev: usize| {
+        let pid = cell_of_name(queue, col, colour, side, f198, f19c, f1a0, rows[side_of_row as usize]);
+        let minute = |ev: u32| {
             let m = b8(ev + 3) as u32 + 1;
             if b8(ev + 2) == 3 {
                 text(BUF, 0xa165fc, m);
@@ -1592,7 +1592,7 @@ pub(crate) unsafe extern "C" fn draw_match_overview_panel(top: *mut i32, base: *
                 if lj == 0xff {
                     break;
                 }
-                if marks[j] != 0 {
+                if marks[j as usize] != 0 {
                     continue;
                 }
                 if read_i32(match_player_row(e, lj, b8(evj + 1)) + match_record::ROW_STAFF_ID) != pid {
@@ -1610,41 +1610,41 @@ pub(crate) unsafe extern "C" fn draw_match_overview_panel(top: *mut i32, base: *
                 }
                 if junto.iter().position(|&c| c == 0).unwrap_or(0) > 10 {
                     append_to_text_buffer(0xa165cc as *const u8);
-                    let l = rows[side_of_row];
-                    text_of_cell(sm, lst, col as usize + 1, z(l), 1, 0, 1, 4, colour_word(G_GUI_COLOUR_YELLOW), BUF);
-                    rows[side_of_row] = l + 1;
+                    let l = rows[side_of_row as usize];
+                    text_of_cell(sm, lst, col as u32 + 1, z(l), 1, 0, 1, 4, colour_word(G_GUI_COLOUR_YELLOW), BUF);
+                    rows[side_of_row as usize] = l + 1;
                     minute(evj);
                 } else {
                     copy_to_work_text(pj);
                 }
-                marks[j] = 1;
+                marks[j as usize] = 1;
             }
         }
-        let l = rows[side_of_row];
-        text_of_cell(sm, lst, col as usize + 1, z(l), 1, 0, 1, 4, colour_word(G_GUI_COLOUR_YELLOW), BUF);
-        rows[side_of_row] = l + 1;
-        marks[i - 1] = 1;
+        let l = rows[side_of_row as usize];
+        text_of_cell(sm, lst, col as u32 + 1, z(l), 1, 0, 1, 4, colour_word(G_GUI_COLOUR_YELLOW), BUF);
+        rows[side_of_row as usize] = l + 1;
+        marks[(i - 1) as usize] = 1;
     }
 
     // the penalty shoot-out
     if read_u32(e + match_record::SHOOTOUT) != 0 {
         let m = if rows[0] > rows[1] { rows[0] } else { rows[1] };
-        rows[side_of_row] = m;
+        rows[side_of_row as usize] = m;
         text_of_cell(sm, lst, 0, z(m), 1, 0, 1, 3, colour_word(G_GUI_COLOUR_YELLOW), EMPTY_TEXT);
         let r = m + 1;
-        rows[side_of_row] = r;
+        rows[side_of_row as usize] = r;
         text(BUF, if read_u8(part + fixture::TIE_RULES) & 0x20 != 0 { 0xa165b8 } else { 0xa165a4 });
         let mut w = exe::font_text_width(3, (BUF) as *const u8) + 0x73;
         if w >= 0x2f1 {
             w = 0x2f1;
         }
-        rows[side_of_row] = r + 1;
+        rows[side_of_row as usize] = r + 1;
         // the original pushes edx = the row pointer with the colour in dx; 0x55f990 only reads the word
         row(current_human_display(), 1, 0x73, 0, z(w), 0, 0, z(r), 1, 0, 0, 1, 3, colour_word(G_GUI_COLOUR_YELLOW), BUF, 0, 0, 0, lst);
         row(current_human_display(), 1, 0x73, 0, z(w), 0, 0, z(r + 1), 0xc400, colour_word(G_GUI_COLOUR_YELLOW), 0, 0, 0, 0, 0, 0, 0, 0, lst);
-        rows[side_of_row] = r + 2;
+        rows[side_of_row as usize] = r + 2;
         rows[0] = r + 2;
-        rows[1] = rows[side_of_row];
+        rows[1] = rows[side_of_row as usize];
         for k in 0..50 {
             let ev = e + match_record::EVENTS + 4 * k;
             let side = b8(ev);
@@ -1659,7 +1659,7 @@ pub(crate) unsafe extern "C" fn draw_match_overview_panel(top: *mut i32, base: *
                 continue;
             }
             col = if side != 0 { 2 } else { 0 };
-            side_of_row = (side != 0) as usize;
+            side_of_row = (side != 0) as u32;
             exe::match_events_format_player_name(e, idx as i8 as i32, side as i8 as i32, name.as_mut_ptr(), 0xc8, 0, 0, 2);
             if kind == 7 {
                 text(BUF, 0xa16588, name.as_ptr());
@@ -1668,19 +1668,19 @@ pub(crate) unsafe extern "C" fn draw_match_overview_panel(top: *mut i32, base: *
                 text(BUF, 0xa1656c, name.as_ptr());
                 colour = exe::graphics_rgb_to_pixel(0, 0xc0, 0, 0);
             }
-            let l = rows[side_of_row];
+            let l = rows[side_of_row as usize];
             cell_of_name(queue, col, colour, side, f198, f19c, f1a0, l);
-            rows[side_of_row] = l + 1;
+            rows[side_of_row as usize] = l + 1;
         }
     }
 
     // the referee, the attendance and the weather
     let base23 = base0 - 0x23;
     list(current_human_display(), 0x6e, z(base23), 0x30c, z(base0), 1, 0, 1, 0, 2, 0, MAX);
-    let l2 = list(current_human_display(), 0x78, z(base23), 0x302, z(base0), 3, colunas3.as_mut_ptr() as usize, 1, 0, 1, 0, MAX);
+    let l2 = list(current_human_display(), 0x78, z(base23), 0x302, z(base0), 3, colunas3.as_mut_ptr() as u32, 1, 0, 1, 0, MAX);
     let referee = read_i16(part + fixture::REFEREE);
     if referee > -1 {
-        exe::database_format_official_name(read_usize(G_OFFICIAL_TABLE).wrapping_add(referee as usize * 0x2b), aux.as_mut_ptr(), 0xc8, 1);
+        exe::database_format_official_name(read_usize(G_OFFICIAL_TABLE).wrapping_add(referee as u32 * 0x2b), aux.as_mut_ptr(), 0xc8, 1);
         text(BUF, 0xa16550, aux.as_ptr());
     } else {
         text(BUF, 0xa1653c);
@@ -1725,33 +1725,33 @@ pub(crate) unsafe extern "C" fn draw_match_overview_panel(top: *mut i32, base: *
 /// the scrolling (param `0x25`) and the table item in `0x26`. No league (`match_screens.cpp 8594`) or no param `0xe`
 /// (`8612`, after the copy): the error box, the local league destroyed and nothing else.
 /// Original: `match_screens_draw_live_league_table` (0x7280e0, match_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn match_screens_draw_live_league_table(league: usize, top: i32, base: i32) {
+pub(crate) unsafe extern "C" fn match_screens_draw_live_league_table(league: u32, top: i32, base: i32) {
     let league = League(league);
-    let txt: ManagerTextFn = core::mem::transmute(FN_SCREENMANAGER_ADD_TEXT_ITEM);
-    let list: DisplayListFn = core::mem::transmute(FN_DISPLAY_ADD_AREA);
-    let row: DisplayLineFn = core::mem::transmute(FN_DISPLAY_ADD_ITEM);
-    let cell: ListCellFn = core::mem::transmute(FN_SCREENMANAGER_ADD_AREA_BUTTON);
-    let text_of_cell: ListCellTextFn = core::mem::transmute(FN_SCREENMANAGER_ADD_AREA_TEXT);
-    let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
-    let message: unsafe extern "C" fn(usize, usize, usize, usize, usize, usize, usize, usize, usize, usize, usize) -> usize =
-        core::mem::transmute(FN_GUI_ADD_TEXT_AREA);
+    let txt: ManagerTextFn = core::mem::transmute(FN_SCREENMANAGER_ADD_TEXT_ITEM as usize);
+    let list: DisplayListFn = core::mem::transmute(FN_DISPLAY_ADD_AREA as usize);
+    let row: DisplayLineFn = core::mem::transmute(FN_DISPLAY_ADD_ITEM as usize);
+    let cell: ListCellFn = core::mem::transmute(FN_SCREENMANAGER_ADD_AREA_BUTTON as usize);
+    let text_of_cell: ListCellTextFn = core::mem::transmute(FN_SCREENMANAGER_ADD_AREA_TEXT as usize);
+    let text: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
+    let message: unsafe extern "C" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32 =
+        core::mem::transmute(FN_GUI_ADD_TEXT_AREA as usize);
     let sm = SCREEN_MANAGER;
-    const BUF: usize = 0xde1f64;
-    const MAX: usize = usize::MAX;
-    let u = |a: usize| read_usize(a);
-    let w16 = |a: usize| read_u16(a);
-    let b8 = |a: usize| read_u8(a);
-    let z = |v: i32| v as usize;
+    const BUF: u32 = 0xde1f64;
+    const MAX: u32 = u32::MAX;
+    let u = |a: u32| read_usize(a);
+    let w16 = |a: u32| read_u16(a);
+    let b8 = |a: u32| read_u8(a);
+    let z = |v: i32| v as u32;
 
     // the original’s frame ([esp+N] after the four registers): the variables in the same places
     // (+0x1c columns, +0x30 draw date, +0x38 today / league record, +0x40 and +0x180 matches,
     // +0x90 the local league, +0x1d0 the temporary one, +0x3d0 the date in words, +0xba0 the title)
     let mut quadro = [0u32; 0x1370 / 4];
-    let s = quadro.as_mut_ptr() as usize;
-    let gravar8 = |a: usize, v: u8| write_u8(a, v);
+    let s = quadro.as_mut_ptr() as u32;
+    let gravar8 = |a: u32, v: u8| write_u8(a, v);
     for (k, &v) in [4u8, 2, 0x10, 0, 4, 4, 4, 4, 4, 4, 4].iter().enumerate() {
-        gravar8(s + 0x1c + k, v);
+        gravar8(s + 0x1c + (k as u32), v);
     }
     let local = League(s + 0x90);
     exe::new_league(local);
@@ -1772,16 +1772,16 @@ pub(crate) unsafe extern "C" fn match_screens_draw_live_league_table(league: usi
     }
 
     // the group’s matches of the day in the local copy
-    let m = Engine(p0.engine() as usize);
+    let m = Engine(p0.engine() as u32);
     if !m.is_null() && (m.clock() as u16) != 0 {
         let mut k = read_i32(pe + 4);
         while k <= read_i32(pe + 8) {
-            let game = Fixture(u(read_usize(G_MATCH_DAY) + match_day_fields::MATCHES).wrapping_add((k as usize).wrapping_mul(0x69)) + 4);
+            let game = Fixture(u(read_usize(G_MATCH_DAY) + match_day_fields::MATCHES).wrapping_add((k as u32).wrapping_mul(0x69)) + 4);
             if u(pe) == u(game.addr()) && (game.home_goals() as u8) != 0xfd {
                 if (game.home_goals() as u8) == 0xff {
                     let a = s + 0x40;
                     core::ptr::copy_nonoverlapping(game.addr() as *const u8, a as *mut u8, 0x4f);
-                    if read_usize(a + fixture::HOME_CLUB_ID) == (p0.home_club_id() as usize) {
+                    if read_usize(a + fixture::HOME_CLUB_ID) == (p0.home_club_id() as u32) {
                         let e = MatchRecord(p0.record());
                         gravar8(a + fixture::HOME_GOALS, e.home_team());
                         gravar8(a + fixture::AWAY_GOALS, e.away_team());
@@ -1829,7 +1829,7 @@ pub(crate) unsafe extern "C" fn match_screens_draw_live_league_table(league: usi
                 if k == -1 {
                     k = c as i32;
                 }
-                exe::comp_util_get_stage_name((BUF) as usize as *mut u8, (0x7d0) as u32 as i32, k as u32, 0);
+                exe::comp_util_get_stage_name((BUF) as u32 as *mut u8, (0x7d0) as u32 as i32, k as u32, 0);
                 txt(sm, 0x6e, z(top), 0x30c, z(top + 0x23), 2, 0, 0xc, 3, colour_word(G_GUI_COLOUR_YELLOW), BUF, 1);
                 y = top + 0x28;
             }
@@ -1839,7 +1839,7 @@ pub(crate) unsafe extern "C" fn match_screens_draw_live_league_table(league: usi
             let d = exe::date_get_weekday(s + 0x30) as u32;
             let g = exe::date_get_weekday_gender(exe::langlib_get_language() as u32 , d) as u32;
             text(BUF, 0x99c2e8, g as u8 as i8 as i32, s + 0x3d0);
-            message(0x6e, z(y), 0x30c, z(base), 2, 0, n as usize, 3, colour_word(G_GUI_COLOUR_PALE_GREY), BUF, 0);
+            message(0x6e, z(y), 0x30c, z(base), 2, 0, n as u32, 3, colour_word(G_GUI_COLOUR_PALE_GREY), BUF, 0);
             exe::drop_league(local);
             return;
         }
@@ -1850,7 +1850,7 @@ pub(crate) unsafe extern "C" fn match_screens_draw_live_league_table(league: usi
     gravar8(s + 0x3d0, 0);
     let c = league.stage_id() as u16;
     if c != 0 {
-        exe::comp_util_get_stage_name((title) as usize as *mut u8, (0x7d0) as u32 as i32, c as u32, 0);
+        exe::comp_util_get_stage_name((title) as u32 as *mut u8, (0x7d0) as u32 as i32, c as u32, 0);
     } else {
         text(title, 0xa17b74);
     }
@@ -1875,8 +1875,8 @@ pub(crate) unsafe extern "C" fn match_screens_draw_live_league_table(league: usi
         let a = exe::font_get_height(3);
         n = ((alto - 0x10) / a) as u8;
     }
-    let lst = list(current_human_display(), 0x6e, z(y), 0x30c, z(alto + y), 0xb, s + 0x1c, n as usize, 0, 2, 0, MAX);
-    let cabecalho = |col: usize| {
+    let lst = list(current_human_display(), 0x6e, z(y), 0x30c, z(alto + y), 0xb, s + 0x1c, n as u32, 0, 2, 0, MAX);
+    let cabecalho = |col: u32| {
         text_of_cell(sm, lst, col, 0, 0x30, colour_word(G_GUI_COLOUR_GREY), 0xc, 1, colour_word(G_GUI_COLOUR_PALE_GREY), BUF);
     };
     text(BUF, 0x990b3c);
@@ -1898,8 +1898,8 @@ pub(crate) unsafe extern "C" fn match_screens_draw_live_league_table(league: usi
     // the real league sorted by the column of parameter 0x28, for the position arrows
     league.set_table_column(column);
     exe::league_sort_table(league, 0);
-    let mut queue = 1usize;
-    let c8 = |o: usize| b8(local.addr() + o) as i8 as i32;
+    let mut queue = 1u32;
+    let c8 = |o: u32| b8(local.addr() + o) as i8 as i32;
     let mut i = 0i32;
     while i < local.club_count() as i32 {
         let total = local.club_count() as i32;
@@ -1965,11 +1965,11 @@ pub(crate) unsafe extern "C" fn match_screens_draw_live_league_table(league: usi
         let colour = if exe::human_manager_is_human_club(club, 0, 1, 0, 0) != 0 { colour_word(G_GUI_COLOUR_YELLOW) } else { colour_word(G_GUI_COLOUR_PALE_GREY) };
         cell(sm, lst, 2, queue, 1, 0, 1, 3, colour, club.addr() + club::SHORT_NAME, 0x7d5, club.addr());
         let d = r + column.wrapping_mul(14);
-        for (o, col) in [(0x11usize, 4usize), (0x12, 5), (0x13, 6), (0x14, 7)] {
+        for (o, col) in [(0x11u32, 4u32), (0x12, 5), (0x13, 6), (0x14, 7)] {
             format(BUF, FORMAT_D, b8(d + o) as i8 as i32);
             text_of_cell(sm, lst, col, queue, 1, 0, 0xc, 2, colour_word(G_GUI_COLOUR_PALE_GREY), BUF);
         }
-        for (o, col) in [(0x15usize, 8usize), (0x17, 9)] {
+        for (o, col) in [(0x15u32, 8u32), (0x17, 9)] {
             format(BUF, FORMAT_D, read_i16(d + o) as i32);
             text_of_cell(sm, lst, col, queue, 1, 0, 0xc, 2, colour_word(G_GUI_COLOUR_PALE_GREY), BUF);
         }
@@ -1983,9 +1983,9 @@ pub(crate) unsafe extern "C" fn match_screens_draw_live_league_table(league: usi
     let disp = current_human_display();
     let id = lst as u16 as i16;
     if id != -1 {
-        exe::area_set_scroll_row(disp.wrapping_add((id as isize * 0xbf1) as usize) + 4, scroll);
+        exe::area_set_scroll_row(disp.wrapping_add((id as i32 * 0xbf1) as u32) + 4, scroll);
     }
-    set_screen_param(0x26, id as i32 as usize);
+    set_screen_param(0x26, id as i32 as u32);
     let t = local.table();
     if t != 0 {
         exe::league_free_table(local, t);
@@ -2021,26 +2021,26 @@ pub(crate) unsafe fn match_screens_c_strcat(d: *mut u8, s: *const u8) {
 
 /// Sets the team selection subtitle ("Team Selection" / "Please Confirm") via langlib into 0xde1f64 and the screen
 /// manager.
-pub(crate) unsafe fn set_selection_subtitle(t: usize) {
-    let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+pub(crate) unsafe fn set_selection_subtitle(t: u32) {
+    let text: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     text(0xde1f64, t);
     exe::screenmanager_add_screen_subtitle(SCREEN_MANAGER, 0xde1f64, 1);
 }
 
 /// Joins the names of n players into 0xde1f64 ("a", "a and b", "a, b, and c") and adds a text link for each.
-pub(crate) unsafe fn join_selection_names(text_obj: usize, list: &[usize], n: i8, club: usize) {
-    let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+pub(crate) unsafe fn join_selection_names(text_obj: u32, list: &[u32], n: i8, club: u32) {
+    let text: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     let mut name = [0u8; 0xc8];
     let mut juntos = [0u8; 0x7d0];
     let mut k: i8 = 0;
     while k < n {
-        let p = list[k as usize];
-        exe::database_format_staff_name(p, (name.as_mut_ptr()) as *mut u8 as usize, 0xc8, 1);
+        let p = list[k as u32 as usize];
+        exe::database_format_staff_name(p, (name.as_mut_ptr()) as *mut u8 as u32, 0xc8, 1);
         if k == 0 {
             match_screens_c_strcpy(juntos.as_mut_ptr(), name.as_ptr());
         } else {
-            let template: usize = if k as i32 == n as i32 - 1 { if n == 2 { 0xa17b40 } else { 0xa17b18 } } else { 0xa17af4 };
-            text(juntos.as_mut_ptr() as usize, template, 0xde1f64usize, name.as_ptr() as usize);
+            let template: u32 = if k as i32 == n as i32 - 1 { if n == 2 { 0xa17b40 } else { 0xa17b18 } } else { 0xa17af4 };
+            text(juntos.as_mut_ptr() as u32, template, 0xde1f64u32, name.as_ptr() as u32);
         }
         match_screens_c_strcpy(0xde1f64 as *mut u8, juntos.as_ptr());
         let kind = if exe::database_is_national_team(club) != 0 { 0x7dc } else { 0x7d7 };
@@ -2054,17 +2054,17 @@ pub(crate) unsafe fn join_selection_names(text_obj: usize, list: &[usize], n: i8
 ///
 /// `caixa_sobre`/`ok_sobre`: where the original pushes the box colour / the button text colour with the high 16 bits
 /// from the previous call's return value (varies by branch).
-pub(crate) unsafe fn show_selection_warning(text_obj: usize, msg: *const u8, caixa_sobre: bool, ok_sobre: bool) {
-    let area: unsafe extern "C" fn(usize, usize, usize, usize, usize, usize, usize, usize, usize, usize) -> usize =
-        core::mem::transmute(FN_GUI_ADD_TEXT_AREA_FROM_TEXT);
-    let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
-    let row: DisplayLineFn = core::mem::transmute(FN_DISPLAY_ADD_ITEM);
+pub(crate) unsafe fn show_selection_warning(text_obj: u32, msg: *const u8, caixa_sobre: bool, ok_sobre: bool) {
+    let area: unsafe extern "C" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32 =
+        core::mem::transmute(FN_GUI_ADD_TEXT_AREA_FROM_TEXT as usize);
+    let text: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
+    let row: DisplayLineFn = core::mem::transmute(FN_DISPLAY_ADD_ITEM as usize);
     let r = exe::text_set_string(text_obj, msg);
     let colour = if caixa_sobre { colour_with_high_bits(r, G_GUI_COLOUR_PALE_GREY) } else { colour_word(G_GUI_COLOUR_PALE_GREY) };
     area(0x6e, 0x91, 0x30c, 0x217, 2, 0, 0x10, 4, colour, text_obj);
-    let r = text(0xde1f64, 0x990f7c) as usize;
+    let r = text(0xde1f64, 0x990f7c) as u32;
     let colour_of_text = if ok_sobre { colour_with_high_bits(r, G_GUI_COLOUR_PALE_GREY) } else { colour_word(G_GUI_COLOUR_PALE_GREY) };
-    row(current_human_display(), 2, 0x64, 0x22b, 0x316, 0x24e, 0, 0, 0x30, colour_with_high_bits(r, G_GUI_COLOUR_GREY), colour_word(G_GUI_COLOUR_GREY), 0xc, 4, colour_of_text, 0xde1f64, 0, 1, 0, usize::MAX);
+    row(current_human_display(), 2, 0x64, 0x22b, 0x316, 0x24e, 0, 0, 0x30, colour_with_high_bits(r, G_GUI_COLOUR_GREY), colour_word(G_GUI_COLOUR_GREY), 0xc, 4, colour_of_text, 0xde1f64, 0, 1, 0, u32::MAX);
 }
 
 /// Draws the team selection check for the club (param 0), the match (param 1) and the squad (param 2): warns (with
@@ -2092,19 +2092,19 @@ pub(crate) unsafe fn show_selection_warning(text_obj: usize, msg: *const u8, cai
 /// Original: `match_screens_draw_team_selection` (0x7260f0, match_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn match_screens_draw_team_selection() {
     covered!("screens line-up check");
-    let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
-    let area: unsafe extern "C" fn(usize, usize, usize, usize, usize, usize, usize, usize, usize, usize) -> usize =
-        core::mem::transmute(FN_GUI_ADD_TEXT_AREA_FROM_TEXT);
-    let list: DisplayListFn = core::mem::transmute(FN_DISPLAY_ADD_AREA);
-    let cell: ListCellFn = core::mem::transmute(FN_SCREENMANAGER_ADD_AREA_BUTTON);
-    let g = |a: usize| read_usize(a);
-    const BUF: usize = 0xde1f64;
-    const SEPARADOR: usize = 0x9ed918; // "\n\n"
+    let text: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
+    let area: unsafe extern "C" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32 =
+        core::mem::transmute(FN_GUI_ADD_TEXT_AREA_FROM_TEXT as usize);
+    let list: DisplayListFn = core::mem::transmute(FN_DISPLAY_ADD_AREA as usize);
+    let cell: ListCellFn = core::mem::transmute(FN_SCREENMANAGER_ADD_AREA_BUTTON as usize);
+    let g = |a: u32| read_usize(a);
+    const BUF: u32 = 0xde1f64;
+    const SEPARADOR: u32 = 0x9ed918; // "\n\n"
 
-    let mut obj = [0usize; 2];
+    let mut obj = [0u32; 2];
     let t = obj.as_mut_ptr();
-    let tu = t as usize;
+    let tu = t as u32;
     let mut reason: u8 = 0;
     exe::new_text(t, 0);
     let columns: [u8; 2] = [3, 1];
@@ -2115,15 +2115,15 @@ pub(crate) unsafe extern "C" fn match_screens_draw_team_selection() {
     let competition = || game.competition();
 
     let (mut starters, mut reservas, mut away) = (0i8, 0i8, 0i8);
-    let mut convocados = ([0usize; 20], 0i8);
-    let mut emprestados = ([0usize; 20], 0i8);
-    let mut indisponiveis = ([0usize; 20], 0i8);
-    let mut inelegiveis = ([0usize; 20], 0i8);
-    let mut suspensos = ([0usize; 20], 0i8);
-    let mut lesionados = ([0usize; 20], 0i8);
-    let mut sem_visto = ([0usize; 20], 0i8);
-    let por = |g: &mut ([usize; 20], i8), p: usize| {
-        g.0[g.1 as usize] = p;
+    let mut convocados = ([0u32; 20], 0i8);
+    let mut emprestados = ([0u32; 20], 0i8);
+    let mut indisponiveis = ([0u32; 20], 0i8);
+    let mut inelegiveis = ([0u32; 20], 0i8);
+    let mut suspensos = ([0u32; 20], 0i8);
+    let mut lesionados = ([0u32; 20], 0i8);
+    let mut sem_visto = ([0u32; 20], 0i8);
+    let por = |g: &mut ([u32; 20], i8), p: u32| {
+        g.0[g.1 as u32 as usize] = p;
         g.1 += 1;
     };
     for vaga in 0..0x14u8 {
@@ -2144,7 +2144,7 @@ pub(crate) unsafe extern "C" fn match_screens_draw_team_selection() {
         if v >= bench() + 0xb {
             continue;
         }
-        if (exe::nationalteams_get_international_duty_club(g(G_NATIONAL_TEAMS), p, G_CURRENT_DATE, club, (0) as u32, (0) as u32) as usize) != 0 {
+        if (exe::nationalteams_get_international_duty_club(g(G_NATIONAL_TEAMS), p, G_CURRENT_DATE, club, (0) as u32, (0) as u32) as u32) != 0 {
             por(&mut convocados, p);
         }
         if exe::contract_manager_get_loan_contract(g(G_CONTRACT_MANAGER), p) != 0
@@ -2162,7 +2162,7 @@ pub(crate) unsafe extern "C" fn match_screens_draw_team_selection() {
         if exe::discipline_is_player_banned(g(G_DISCIPLINE), p, competition(), 1, 0) != 0 {
             por(&mut suspensos, p);
         }
-        let kind_bad = |l: usize| l != 0 && (0x4d..=0x51).contains(&*(l as *const i8));
+        let kind_bad = |l: u32| l != 0 && (0x4d..=0x51).contains(&*(l as *const i8));
         if exe::injury_get_player_injury_status(g(G_INJURY), p) == 1 {
             let l = exe::injury_get_player_injury(g(G_INJURY), p);
             if kind_bad(l) {
@@ -2195,14 +2195,14 @@ pub(crate) unsafe extern "C" fn match_screens_draw_team_selection() {
     let (mut frente, mut fundo_da_cor) = (0u32, 0u32);
     exe::database_get_club_kit_colours(club, 1, &mut frente, &mut fundo_da_cor);
     exe::club_get_national_team_name(club, equipe, BUF, 0x7d0, 3, 1);
-    exe::screenmanager_add_screen_title(SCREEN_MANAGER, (fundo_da_cor as usize) as u32, (frente as usize) as u32, BUF);
+    exe::screenmanager_add_screen_title(SCREEN_MANAGER, (fundo_da_cor as u32) as u32, (frente as u32) as u32, BUF);
 
     // simplification: an ineligibility reason outside 1 to 11 leaves the original’s message with whatever
     // was left on the stack; here it starts empty
     let mut msg = [0u8; 0x2710];
     let m = msg.as_mut_ptr();
-    let mu = m as usize;
-    let group = |g: &([usize; 20], i8), plural: usize, singular: usize, translate: bool| {
+    let mu = m as u32;
+    let group = |g: &([u32; 20], i8), plural: u32, singular: u32, translate: bool| {
         set_selection_subtitle(0xa17b64);
         join_selection_names(tu, &g.0, g.1, club);
         let template = if g.1 > 1 { plural } else { singular };
@@ -2232,10 +2232,10 @@ pub(crate) unsafe extern "C" fn match_screens_draw_team_selection() {
     } else if inelegiveis.1 != 0 {
         set_selection_subtitle(0xa17b64);
         join_selection_names(tu, &inelegiveis.0, inelegiveis.1, club);
-        const PLURAL: [usize; 11] = [0xa1793c, 0xa17908, 0xa178c0, 0xa17878, 0xa1782c, 0xa177dc, 0xa1778c, 0xa1773c, 0xa176f4, 0xa17694, 0xa1763c];
-        const SINGULAR: [usize; 11] = [0xa17610, 0xa175e0, 0xa175a0, 0xa1755c, 0xa17514, 0xa174cc, 0xa17484, 0xa1743c, 0xa173fc, 0xa173a8, 0xa17358];
+        const PLURAL: [u32; 11] = [0xa1793c, 0xa17908, 0xa178c0, 0xa17878, 0xa1782c, 0xa177dc, 0xa1778c, 0xa1773c, 0xa176f4, 0xa17694, 0xa1763c];
+        const SINGULAR: [u32; 11] = [0xa17610, 0xa175e0, 0xa175a0, 0xa1755c, 0xa17514, 0xa174cc, 0xa17484, 0xa1743c, 0xa173fc, 0xa173a8, 0xa17358];
         if (1..=11).contains(&reason) {
-            let template = if inelegiveis.1 > 1 { PLURAL[reason as usize - 1] } else { SINGULAR[reason as usize - 1] };
+            let template = if inelegiveis.1 > 1 { PLURAL[(reason as u32 - 1) as usize] } else { SINGULAR[(reason as u32 - 1) as usize] };
             text(mu, template, BUF);
         }
         show_selection_warning(tu, m, true, false);
@@ -2265,7 +2265,7 @@ pub(crate) unsafe extern "C" fn match_screens_draw_team_selection() {
     } else {
         set_selection_subtitle(0x9909b8);
         *m = 0;
-        let append = |s: usize| {
+        let append = |s: u32| {
             if *m != 0 {
                 match_screens_c_strcat(m, SEPARADOR as *const u8);
             }
@@ -2281,7 +2281,7 @@ pub(crate) unsafe extern "C" fn match_screens_draw_team_selection() {
                 // simplification: as in the slot above, the top 3 bytes of the pushed dword are uninitialized
                 let p = exe::tactics_get_selected_player(g(G_TACTICS), club, s as u8 as u32, (equipe) as i32);
                 if p != 0 {
-                    exe::database_format_staff_name(p, (name.as_mut_ptr()) as *mut u8 as usize, 0xc8, 1);
+                    exe::database_format_staff_name(p, (name.as_mut_ptr()) as *mut u8 as u32, 0xc8, 1);
                     text(BUF, 0xa16fec, name.as_ptr());
                     append(BUF);
                     let kind = if exe::database_is_national_team(club) != 0 { 0x7dc } else { 0x7d7 };
@@ -2291,13 +2291,13 @@ pub(crate) unsafe extern "C" fn match_screens_draw_team_selection() {
         }
         // the set-piece takers (5 roles × 2 choices) who are not in the 11, without repeating; the choice
         // goes in the low byte of the team’s dword (the original reuses the variable)
-        let mut cobradores = ([0usize; 20], 0i8);
-        for papel in 0..5usize {
-            for escolha in 0..2usize {
+        let mut cobradores = ([0u32; 20], 0i8);
+        for papel in 0..5u32 {
+            for escolha in 0..2u32 {
                 let p = exe::tactics_get_set_piece_taker(g(G_TACTICS), club, (papel) as i32, ((equipe & !0xff) | escolha) as i32, (equipe) as i32);
                 if p != 0 {
                     let s = exe::tactics_find_selection_slot(g(G_TACTICS), club, p, (equipe) as u32) as i8;
-                    if !(0..=10).contains(&s) && !cobradores.0[..cobradores.1 as usize].contains(&p) {
+                    if !(0..=10).contains(&s) && !cobradores.0[..cobradores.1 as u32 as usize].contains(&p) {
                         por(&mut cobradores, p);
                     }
                 }
@@ -2306,8 +2306,8 @@ pub(crate) unsafe extern "C" fn match_screens_draw_team_selection() {
         if cobradores.1 > 0 {
             join_selection_names(tu, &cobradores.0, cobradores.1, club);
             let mut aviso = [0u8; 0x7c0];
-            text(aviso.as_mut_ptr() as usize, if cobradores.1 > 1 { 0xa16f8c } else { 0xa16f34 }, BUF);
-            append(aviso.as_ptr() as usize);
+            text(aviso.as_mut_ptr() as u32, if cobradores.1 > 1 { 0xa16f8c } else { 0xa16f34 }, BUF);
+            append(aviso.as_ptr() as u32);
         }
         if reservas < bench() {
             exe::utils_number_to_words(bench() as i32, name.as_mut_ptr(), 0xc8, 1);
@@ -2332,8 +2332,8 @@ pub(crate) unsafe extern "C" fn match_screens_draw_team_selection() {
         append(BUF);
         exe::text_set_string(tu, m);
         area(0x6e, 0x91, 0x30c, 0x217, 2, 0, 0x10, 4, colour_word(G_GUI_COLOUR_PALE_GREY), tu);
-        let id = list(current_human_display(), 0x64, 0x22b, 0x316, 0x24e, 2, columns.as_ptr() as usize, 1, 0, 1, 0, usize::MAX);
-        let r = text(BUF, 0x98e8cc) as usize;
+        let id = list(current_human_display(), 0x64, 0x22b, 0x316, 0x24e, 2, columns.as_ptr() as u32, 1, 0, 1, 0, u32::MAX);
+        let r = text(BUF, 0x98e8cc) as u32;
         cell(SCREEN_MANAGER, id, 0, 0, 0x30, colour_with_high_bits(r, G_GUI_COLOUR_GREY), 0xc, 3, colour_word(G_GUI_COLOUR_PALE_GREY), BUF, 2, 0);
         text(BUF, 0x98e8d0);
         cell(SCREEN_MANAGER, id, 1, 0, 0x30, colour_word(G_GUI_COLOUR_GREY), 0xc, 3, colour_word(G_GUI_COLOUR_PALE_GREY), BUF, 3, 0);
@@ -2349,7 +2349,7 @@ pub(crate) unsafe extern "C" fn match_screens_draw_team_selection() {
 /// `match_stats::EVENT_FILE_NUMBER`. Null zip: error `0x496` and 0. No file: error `0x49e`; read or
 /// allocation failure: error `0x4a5`/`0x4ae`/`0x4b6`/`0x4be`/`0x4c6`/`0x4ce` and it closes.
 /// Original: `Match_Stats::load` (0x72aa80, match_stats.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn match_screens_load(stats: usize, zip: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn match_screens_load(stats: u32, zip: u32) -> u32 {
     if zip == 0 {
         show_error_at(0xa17ba0, 0x496);
         return 0;
@@ -2360,13 +2360,13 @@ pub(crate) unsafe extern "thiscall" fn match_screens_load(stats: usize, zip: usi
         show_error_at(0xa17ba0, 0x49e);
         return 0;
     }
-    let falha = |row: u32, mut h: usize| {
+    let falha = |row: u32, mut h: u32| {
         show_error_at(0xa17ba0, row);
         exe::zclose(&mut h);
         0
     };
     let n = (stats + match_stats::COUNT) as *mut i32;
-    if exe::zread(n as usize, 4, 1, h) != 1 {
+    if exe::zread(n as u32, 4, 1, h) != 1 {
         return falha(0x4a5, h);
     }
     let table = exe::crt_operator_new((*n).wrapping_mul(12) as u32);
@@ -2397,7 +2397,7 @@ pub(crate) unsafe extern "thiscall" fn match_screens_load(stats: usize, zip: usi
 /// cursors (`+8`), `match_stats::CAPACITY` and `match_stats::EVENT_FILE_NUMBER`. Null zip: error `0x4e9` and 0; if it cannot open, the game stops (error `0x4f1`); write failure: error
 /// `0x4f8`/`0x500`/`0x508`/`0x510`/`0x518` and it closes.
 /// Original: `Match_Stats::save` (0x72adf0, match_stats.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn match_screens_save(stats: usize, zip: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn match_screens_save(stats: u32, zip: u32) -> u32 {
     if zip == 0 {
         show_error_at(0xa17ba0, 0x4e9);
         return 0;
@@ -2407,13 +2407,13 @@ pub(crate) unsafe extern "thiscall" fn match_screens_save(stats: usize, zip: usi
     if h == 0 {
         fatal_error_at(0xa17ba0, 0x4f1);
     }
-    let falha = |row: u32, mut h: usize| {
+    let falha = |row: u32, mut h: u32| {
         show_error_at(0xa17ba0, row);
         exe::zclose(&mut h);
         0
     };
     let n = (stats + match_stats::COUNT) as *const i32;
-    if exe::zwrite(n as usize, 4, 1, h) != 1 {
+    if exe::zwrite(n as u32, 4, 1, h) != 1 {
         return falha(0x4f8, h);
     }
     if exe::zwrite(read_usize(stats), 0xc, *n as u32, h) != *n as u32 {
@@ -2444,7 +2444,7 @@ pub(crate) const MATCH_STATS_RECORD_SIZE: u32 = 0xd7a;
 /// Index −1: returns 0 silently; outside 0..`match_stats::CAPACITY`: error `0x118` and 0; null output: error `0x120`
 /// and 0. Cannot open: error `0x128`; fseek or fread fail: error `0x12f`/`0x137` and it closes.
 /// Original: `Match_Stats::read_match_record` (0x729600, match_stats.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn read_match_record(stats: usize, k: i32, out: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn read_match_record(stats: u32, k: i32, out: u32) -> u32 {
     if k < 0 || k > read_i32(stats + match_stats::CAPACITY).wrapping_sub(1) {
         if k != -1 {
             show_error_at(0xa17ba0, 0x118);
@@ -2482,7 +2482,7 @@ pub(crate) unsafe extern "thiscall" fn read_match_record(stats: usize, k: i32, o
 /// writes it (`exe::match_stats_write_match_record`) with fixture `m.r#match()` and events `m.commentator()`. Null
 /// match (error `0xad`) or record (`0xb5`): the error box and 0.
 /// Original: `Match_Stats::record_match` (0x7293f0, match_stats.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn match_screens_record_match(stats: usize, m: usize, r: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn match_screens_record_match(stats: u32, m: u32, r: u32) -> u32 {
     let r = MatchRecord(r);
     let m = Engine(m);
     if m.is_null() {
@@ -2516,7 +2516,7 @@ pub(crate) unsafe extern "thiscall" fn match_screens_record_match(stats: usize, 
 /// `fixture::AWAY_CLUB_ID` and the dates `.day()`/`.year()`. Null fixture, record or events: error `0x156`/`0x15e`/`0x166` and 0. File
 /// failures: error `0x172`/`0x17f`/`0x18d`/`0x1a3` (closing, as the original does).
 /// Original: `Match_Stats::write_match_record` (0x729820, match_stats.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn write_match_record(stats: usize, game: usize, r: usize, events: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn write_match_record(stats: u32, game: u32, r: u32, events: u32) -> u32 {
     let r = MatchRecord(r);
     let game = Fixture(game);
     for (null, row) in [(game.is_null(), 0x156), (r.is_null(), 0x15e), (events == 0, 0x166)] {
@@ -2526,7 +2526,7 @@ pub(crate) unsafe extern "thiscall" fn write_match_record(stats: usize, game: us
         }
     }
     covered!("statistics write record");
-    let j = |o: usize| (game.addr() + o) as *mut i32;
+    let j = |o: u32| (game.addr() + o) as *mut i32;
 
     let desc = r.addr() + match_record::EVENT_LOG;
     core::ptr::write_bytes(desc as *mut u8, 0, 13);
@@ -2545,8 +2545,8 @@ pub(crate) unsafe extern "thiscall" fn write_match_record(stats: usize, game: us
             return 0;
         }
     } else {
-        let b = exe::match_stats_get_record_bucket(stats, game, r) as i8 as isize;
-        let cursor = (stats + 8 + 4 * b as usize) as *mut i32;
+        let b = exe::match_stats_get_record_bucket(stats, game, r) as i8 as i32;
+        let cursor = (stats + 8 + 4 * b as u32) as *mut i32;
         if exe::crt_fseek(f, (*cursor).wrapping_mul(MATCH_STATS_RECORD_SIZE as i32), 0) != 0 {
             show_error_at(0xa17ba0, 0x18d);
             exe::crt_fclose(f);
@@ -2566,7 +2566,7 @@ pub(crate) unsafe extern "thiscall" fn write_match_record(stats: usize, game: us
         return 0;
     }
     exe::crt_fclose(f);
-    let e = (read_usize(stats) as isize + *j(8) as isize * 12) as usize;
+    let e = (read_usize(stats) as i32 + *j(8) as i32 * 12) as u32;
     write_i32(e, *j(fixture::HOME_CLUB_ID));
     write_i32(e + match_stats_entry::AWAY_CLUB_ID, *j(fixture::AWAY_CLUB_ID));
     write_u16(e + match_stats_entry::DAY, game.day());
@@ -2579,7 +2579,7 @@ pub(crate) unsafe extern "thiscall" fn write_match_record(stats: usize, game: us
 // prove in Rust mode (the branches) and by the career with the mutations.
 
 /// 16-bit colour stored at a, as u32.
-pub(crate) unsafe fn colour_word_u32(a: usize) -> u32 {
+pub(crate) unsafe fn colour_word_u32(a: u32) -> u32 {
     read_u16(a) as u32
 }
 
@@ -2588,14 +2588,14 @@ pub(crate) unsafe fn colour_word_u32(a: usize) -> u32 {
 /// (+0x3844).
 ///
 /// An update that goes over the network (slot with [+0x7d4] ≠ 0): `None` (the packet would be sent twice).
-pub(crate) unsafe fn screen_update_regions(assembly: bool) -> Option<Vec<(usize, usize)>> {
+pub(crate) unsafe fn screen_update_regions(assembly: bool) -> Option<Vec<(u32, u32)>> {
     let mut r = screen_build_regions();
     r.push((0xae290c, 4));
     if assembly {
         return Some(r);
     }
-    let slot = *((SCREEN_MANAGER + screen_manager::CURRENT_SLOT) as *const i16) as isize;
-    if core::ptr::read_unaligned((SCREEN_MANAGER as isize + (screen_manager::NETWORK_SLOT as isize) + slot * 0x300) as *const u16) != 0 {
+    let slot = *((SCREEN_MANAGER + screen_manager::CURRENT_SLOT) as *const i16) as i32;
+    if core::ptr::read_unaligned((SCREEN_MANAGER as i32 + (screen_manager::NETWORK_SLOT as i32) + slot * 0x300) as *const u16) != 0 {
         return None;
     }
     let local = SCREEN_MANAGER + screen_manager::LOCAL_DISPLAY;
@@ -2617,14 +2617,14 @@ pub(crate) fn first_differences(mo: &crate::comparison::MemorySnapshot, mr: &cra
 
 /// Appends text to the 0xde1f64 buffer (the original's strcat).
 pub(crate) unsafe fn append_to_text_buffer(source: *const u8) {
-    let mut end = 0xde1f64usize;
+    let mut end = 0xde1f64u32;
     while read_u8(end) != 0 {
         end += 1;
     }
     let mut i = 0;
     loop {
         let b = *source.add(i);
-        write_u8(end + i, b);
+        write_u8(end + (i as u32), b);
         if b == 0 {
             break;
         }
@@ -2633,7 +2633,7 @@ pub(crate) unsafe fn append_to_text_buffer(source: *const u8) {
 }
 
 /// Colunas 5 a 24 das estatísticas do time: a cor e o campo (byte da linha do jogador) mostrado.
-pub(crate) const TEAM_STATS_FIELDS: [(usize, usize); 20] = [
+pub(crate) const TEAM_STATS_FIELDS: [(u32, u32); 20] = [
     (G_GUI_COLOUR_YELLOW, 0x1ce), (G_GUI_COLOUR_YELLOW, 0x1cf), (G_GUI_COLOUR_YELLOW, 0x1d0), (0xaebdd4, 0x1d1), (0xaebdd4, 0x1d2),
     (0xaebdd4, 0x1d3), (G_GUI_COLOUR_YELLOW, 0x1d4), (G_GUI_COLOUR_YELLOW, 0x1d5), (G_GUI_COLOUR_YELLOW, 0x1d6), (0xaebdd4, 0x1b7),
     (0xaebdd4, 0x1b5), (0xaebdd4, 0x1b6), (G_GUI_COLOUR_YELLOW, 0x1d7), (G_GUI_COLOUR_YELLOW, 0x1b8), (G_GUI_COLOUR_YELLOW, 0x1bb),
@@ -2656,14 +2656,14 @@ pub(crate) const TEAM_STATS_FIELDS: [(usize, usize); 20] = [
 /// `exe::screenmanager_set_widget_style`, `exe::screenmanager_set_widget_text_colour`). Param `0x1c` other than 1 and 2
 /// (the original reads the table from a stack slot it never wrote): corrected, nothing is written.
 /// Original: `fill_team_stats_rows` (0x721cd0, match_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn fill_team_stats_rows(mode: u32, area: usize) {
-    type T9 = unsafe extern "thiscall" fn(usize, usize, u32, i32, u32, u32, u32, u32, u32, usize) -> u32;
-    type T11 = unsafe extern "thiscall" fn(usize, usize, u32, i32, u32, u32, u32, u32, u32, usize, u32, usize) -> u32;
-    let cell: T11 = core::mem::transmute(FN_SCREENMANAGER_ADD_AREA_BUTTON);
-    let text_of_cell: T9 = core::mem::transmute(FN_SCREENMANAGER_ADD_AREA_TEXT);
-    let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
-    const BUF: usize = 0xde1f64;
+pub(crate) unsafe extern "C" fn fill_team_stats_rows(mode: u32, area: u32) {
+    type T9 = unsafe extern "thiscall" fn(u32, u32, u32, i32, u32, u32, u32, u32, u32, u32) -> u32;
+    type T11 = unsafe extern "thiscall" fn(u32, u32, u32, i32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32;
+    let cell: T11 = core::mem::transmute(FN_SCREENMANAGER_ADD_AREA_BUTTON as usize);
+    let text_of_cell: T9 = core::mem::transmute(FN_SCREENMANAGER_ADD_AREA_TEXT as usize);
+    let text: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
+    const BUF: u32 = 0xde1f64;
     let sm = SCREEN_MANAGER;
 
     let side = get_screen_param(0x1b) as u8 as i8;
@@ -2688,21 +2688,21 @@ pub(crate) unsafe extern "C" fn fill_team_stats_rows(mode: u32, area: usize) {
     // the cell state carries from one to the next, as in the original (the column goes back to 1 only in column 0)
     let (mut coluna, mut cor, mut fundo, mut fonte, mut marcas, mut estilo) = (0u32, 0u32, 0u32, 0u32, 0u32, 0u32);
     for i in 0..20i32 {
-        let row = base_side.wrapping_add(73 * i) as usize;
+        let row = base_side.wrapping_add(73 * i) as u32;
         let reg = data.wrapping_add(row);
-        let b = |o: usize| read_u8(reg + o);
-        let bi = |o: usize| read_i8(reg + o);
-        for j in 0..22usize {
-            let mut botao: (u32, usize) = (0, 0);
+        let b = |o: u32| read_u8(reg + o);
+        let bi = |o: u32| read_i8(reg + o);
+        for j in 0..22u32 {
+            let mut botao: (u32, u32) = (0, 0);
             write_u8(BUF, 0);
             let photo = if before != 0 { row.wrapping_add(before).wrapping_add(0x190) } else { 0 };
             // the row’s `o` field equal to the previous snapshot’s
-            let same = |o: usize| read_u8(photo + o - 0x190) == b(o);
+            let same = |o: u32| read_u8(photo + o - 0x190) == b(o);
             let id = read_i32(reg + match_record::ROW_STAFF_ID);
             if b(match_record::ROW_POSITION) == 0xfb {
                 continue;
             }
-            let code = read_u8(table + j) as usize;
+            let code = read_u8(table + j) as u32;
             if code > 0x18 {
                 continue;
             }
@@ -2755,14 +2755,14 @@ pub(crate) unsafe extern "C" fn fill_team_stats_rows(mode: u32, area: usize) {
                     fundo = 0;
                     let mut name = [0u8; 0xc8];
                     exe::database_format_name_from_ids(n1, n2, n3, name.as_mut_ptr(), 0xc8, 1, id as u32);
-                    let capitao = read_i8(data.wrapping_add(base_side as usize) + match_record::HOME_CAPTAIN) as i32;
+                    let capitao = read_i8(data.wrapping_add(base_side as u32) + match_record::HOME_CAPTAIN) as i32;
                     if i == capitao {
                         text(BUF, 0xa16a7c, name.as_ptr());
                     } else {
-                        copy_to_work_text(name.as_ptr() as usize);
+                        copy_to_work_text(name.as_ptr() as u32);
                     }
                     if id >= 0 && id < read_i32(G_STAFF_COUNT) {
-                        let person = read_usize(G_STAFF_TABLE).wrapping_add(id as usize * staff::SIZE);
+                        let person = read_usize(G_STAFF_TABLE).wrapping_add(id as u32 * staff::SIZE);
                         if exe::database_staff_matches_names(person, n1, n2, n3, reg + match_record::ROW_DATE_OF_BIRTH) != 0 {
                             let v = if side == 0 { read_i32(data) } else { read_i32(data + match_record::AWAY_CLUB_ID) };
                             let limit = read_i32(G_CLUB_COUNT).wrapping_sub(read_i32(G_NATION_COUNT).wrapping_mul(2));
@@ -2802,7 +2802,7 @@ pub(crate) unsafe extern "C" fn fill_team_stats_rows(mode: u32, area: usize) {
                     }
                 }
                 _ => {
-                    let (endereco_da_cor, campo) = TEAM_STATS_FIELDS[code - 5];
+                    let (endereco_da_cor, campo) = TEAM_STATS_FIELDS[(code - 5) as usize];
                     coluna = coluna.wrapping_add(1);
                     cor = colour_word_u32(endereco_da_cor);
                     marcas = 1;
@@ -2834,7 +2834,7 @@ pub(crate) unsafe extern "C" fn fill_team_stats_rows(mode: u32, area: usize) {
                     text_of_cell(sm, area, coluna, i + 1, marcas, fundo, fonte, estilo, cor, BUF)
                 };
                 if item as u16 == 0xffff {
-                    set_screen_param(0x1a, r as u16 as i16 as i32 as usize);
+                    set_screen_param(0x1a, r as u16 as i16 as i32 as u32);
                     item = r;
                 }
             } else {
@@ -2860,14 +2860,14 @@ pub(crate) unsafe extern "C" fn fill_team_stats_rows(mode: u32, area: usize) {
 /// end the time in param `0x14`.
 /// Original: `refresh_latest_scores_rows` (0x724520, match_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn refresh_latest_scores_rows() {
-    let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
-    const BUF: usize = 0xde1f64;
+    let text: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
+    const BUF: u32 = 0xde1f64;
     let sm = SCREEN_MANAGER;
-    let u = |a: usize| read_usize(a);
-    let i32_em = |a: usize| read_i32(a);
-    let i16_em = |a: usize| read_i16(a);
-    let b = |a: usize| read_u8(a);
+    let u = |a: u32| read_usize(a);
+    let i32_em = |a: u32| read_i32(a);
+    let i16_em = |a: u32| read_i16(a);
+    let b = |a: u32| read_u8(a);
 
     let p0 = get_screen_param(0);
     let entry = get_screen_param(0xe);
@@ -2882,13 +2882,13 @@ pub(crate) unsafe extern "C" fn refresh_latest_scores_rows() {
         let it = item(r, 0);
         exe::screenmanager_set_widget_rect(sm, it, (0) as i32, (0) as i32, 0, (0) as i32);
         exe::screenmanager_set_widget_style(sm, it, 1);
-        exe::screenmanager_set_widget_font(sm, it, (3) as usize);
+        exe::screenmanager_set_widget_font(sm, it, (3) as u32);
         exe::screenmanager_set_widget_text(sm, it, 0xad9c64);
         exe::screenmanager_set_widget_id(sm, it, 0);
         exe::screenmanager_set_widget_text(sm, it + 1, 0xad9c64);
         exe::screenmanager_set_widget_text(sm, it + 2, 0xad9c64);
         exe::screenmanager_set_widget_text(sm, it + 3, 0xad9c64);
-        exe::screenmanager_set_widget_font(sm, it + 4, (3) as usize);
+        exe::screenmanager_set_widget_font(sm, it + 4, (3) as u32);
         exe::screenmanager_set_widget_text(sm, it + 4, 0xad9c64);
         exe::screenmanager_set_widget_id(sm, it + 4, 0);
         exe::screenmanager_set_widget_text(sm, it + 5, 0xad9c64);
@@ -2901,14 +2901,14 @@ pub(crate) unsafe extern "C" fn refresh_latest_scores_rows() {
     let mut high = k as u32 & 0xffff0000;
     if k <= end {
         let mut nova_pagina = true;
-        let mut previous = 0usize;
+        let mut previous = 0u32;
         let (mut row, mut folga) = (0i32, 0i32);
-        let abandoned = |fixture: usize| {
+        let abandoned = |fixture: u32| {
             let e = read_usize(fixture + live_match::ENGINE);
             e != 0 && exe::cm3_match_engine_is_match_abandoned(e) != 0
         };
         loop {
-            let offset = k.wrapping_mul(105) as usize;
+            let offset = k.wrapping_mul(105) as u32;
             let fixture = u(read_usize(G_MATCH_DAY) + match_day_fields::MATCHES).wrapping_add(offset);
             let m4 = Fixture(fixture + live_match::FIXTURE);
             let (ebp, extras) = 'refaz: loop {
@@ -2917,7 +2917,7 @@ pub(crate) unsafe extern "C" fn refresh_latest_scores_rows() {
                     previous = 0;
                     row = 0;
                     folga = 0;
-                    set_screen_param(0x13, paginas as i32 as usize);
+                    set_screen_param(0x13, paginas as i32 as u32);
                     nova_pagina = false;
                 }
                 let (mut g1, mut g2): (u8, u8) = (0, 0);
@@ -2950,7 +2950,7 @@ pub(crate) unsafe extern "C" fn refresh_latest_scores_rows() {
                                 exe::screenmanager_set_widget_text(sm, it, BUF);
                                 exe::screenmanager_set_widget_id(sm, it, 0x7e5);
                                 let key = ((read_u32(comp.addr()) << 11 | (w32 as u16 as u32 & 0x7ff)) << 11) | (w30 as u16 as u32 & 0x7ff);
-                                exe::screenmanager_set_widget_data(sm, it, key as usize);
+                                exe::screenmanager_set_widget_data(sm, it, key as u32);
                             } else {
                                 exe::screenmanager_set_widget_rect(sm, it, (0x7d) as i32, (0) as i32, x, (0) as i32);
                                 exe::screenmanager_set_widget_text_colour(sm, it, colour_word_u32(G_GUI_COLOUR_YELLOW));
@@ -2973,13 +2973,13 @@ pub(crate) unsafe extern "C" fn refresh_latest_scores_rows() {
                     if passe == 2 {
                         // the match row
                         let it = item(ebp, 0);
-                        for (side, desvio) in [(0x1cusize, 0u32), (0x20, 4)] {
+                        for (side, desvio) in [(0x1cu32, 0u32), (0x20, 4)] {
                             let team = Club(u(m4.addr() + side));
                             format(BUF, 0x987ff0, team.addr() + club::SHORT_NAME);
                             let h = exe::human_manager_is_human_club(team, 0, 1, 0, 0);
                             exe::screenmanager_set_widget_text_colour(sm, it + desvio, if h != 0 { colour_word_u32(G_GUI_COLOUR_YELLOW) } else { colour_word_u32(0xaebde8) });
                             exe::screenmanager_set_widget_text(sm, it + desvio, BUF);
-                            exe::screenmanager_set_widget_id(sm, it + desvio, if b(m4.addr() + fixture::HOME_SIDE_MARK + desvio as usize / 4) != 0 { 0x7d5 } else { 0x7d6 });
+                            exe::screenmanager_set_widget_id(sm, it + desvio, if b(m4.addr() + fixture::HOME_SIDE_MARK + desvio as u32 / 4) != 0 { 0x7d5 } else { 0x7d6 });
                             exe::screenmanager_set_widget_data(sm, it + desvio, team);
                             if desvio == 0 {
                                 match g1 {
@@ -2999,7 +2999,7 @@ pub(crate) unsafe extern "C" fn refresh_latest_scores_rows() {
                             }
                         }
                         // the period
-                        let rotulo = (|| -> usize {
+                        let rotulo = (|| -> u32 {
                             if reference.state() == live_match_state::NOT_LIVE {
                                 return 0x98ba0c;
                             }
@@ -3063,16 +3063,16 @@ pub(crate) unsafe extern "C" fn refresh_latest_scores_rows() {
                         e != 0 && (minute as i16) <= i16_em(e + match_record::MINUTE)
                     };
                     let record = |side: u8, player: u8| {
-                        ev.wrapping_add((side as i8 as i32 * 1573) as usize).wrapping_add((player as i8 as i32 * 73) as usize)
+                        ev.wrapping_add((side as i8 as i32 * 1573) as u32).wrapping_add((player as i8 as i32 * 73) as u32)
                     };
-                    let mut j = 0usize;
+                    let mut j = 0u32;
                     while ev != 0 && j < 0x32 {
                         let e = ev + match_record::AWAY_CLUB_ID * j;
                         let side = b(e + match_record::EVENTS);
                         if side == 0xff {
                             break;
                         }
-                        if usados[j] != 0 || !valid(b(e + match_record::EVENT_MINUTE)) {
+                        if usados[j as usize] != 0 || !valid(b(e + match_record::EVENT_MINUTE)) {
                             j += 1;
                             continue;
                         }
@@ -3140,7 +3140,7 @@ pub(crate) unsafe extern "C" fn refresh_latest_scores_rows() {
                             if side_m == 0xff {
                                 break;
                             }
-                            if usados[m] != 0 || !valid(read_u8(em + match_record::EVENT_MINUTE)) {
+                            if usados[m as usize] != 0 || !valid(read_u8(em + match_record::EVENT_MINUTE)) {
                                 continue;
                             }
                             let minute_m = read_u8(em + match_record::EVENT_MINUTE) as u32;
@@ -3154,9 +3154,9 @@ pub(crate) unsafe extern "C" fn refresh_latest_scores_rows() {
                             if passe == 2 {
                                 let mut more = [0u8; 0x100];
                                 if tm == 3 {
-                                    text(more.as_mut_ptr() as usize, 0xa16bd4, minute_m + 1);
+                                    text(more.as_mut_ptr() as u32, 0xa16bd4, minute_m + 1);
                                 } else {
-                                    format(more.as_mut_ptr() as usize, 0x990b40, minute_m + 1);
+                                    format(more.as_mut_ptr() as u32, 0x990b40, minute_m + 1);
                                 }
                                 append_to_text_buffer(more.as_ptr());
                             } else if abandoned(fixture) {
@@ -3167,14 +3167,14 @@ pub(crate) unsafe extern "C" fn refresh_latest_scores_rows() {
                             } else if tm == 2 {
                                 if side_m != 0 { g1 = g1.wrapping_add(1) } else { g2 = g2.wrapping_add(1) }
                             }
-                            usados[m] = 1;
+                            usados[m as usize] = 1;
                         }
                         if passe == 2 {
                             let it = item(r24, coluna44 * 2);
                             exe::screenmanager_set_widget_text_colour(sm, it, cor4c);
                             exe::screenmanager_set_widget_text(sm, it, BUF);
                             if id >= 0 && id < read_i32(G_STAFF_COUNT) {
-                                let person = read_usize(G_STAFF_TABLE).wrapping_add(id as usize * staff::SIZE);
+                                let person = read_usize(G_STAFF_TABLE).wrapping_add(id as u32 * staff::SIZE);
                                 if exe::database_staff_matches_names(person, n98, na0, na4, reg + match_record::ROW_DATE_OF_BIRTH) != 0 {
                                     let v = if side == 0 { i32_em(ev) } else { read_i32(ev + match_record::AWAY_CLUB_ID) };
                                     let limit = read_i32(G_CLUB_COUNT).wrapping_sub(read_i32(G_NATION_COUNT).wrapping_mul(2));
@@ -3186,7 +3186,7 @@ pub(crate) unsafe extern "C" fn refresh_latest_scores_rows() {
                             nova_pagina = true;
                             continue 'refaz;
                         }
-                        usados[j] = 1;
+                        usados[j as usize] = 1;
                         if (side == 0 && casa > fora) || (side == 1 && fora > casa) {
                             extras += 1;
                         }
@@ -3211,7 +3211,7 @@ pub(crate) unsafe extern "C" fn refresh_latest_scores_rows() {
                             let first_leg = Fixture(u(fixture));
                             text(BUF, 0xa16bb0, (first_leg.home_aggregate() as u8) as i8 as i32 + g1 as i8 as i32, (first_leg.away_aggregate() as u8) as i8 as i32 + g2 as i8 as i32);
                             let it = item(r, if do_fora { 4 } else { 0 });
-                            exe::screenmanager_set_widget_font(sm, it, (2) as usize);
+                            exe::screenmanager_set_widget_font(sm, it, (2) as u32);
                             exe::screenmanager_set_widget_text_colour(sm, it, colour_word_u32(G_GUI_COLOUR_YELLOW));
                             exe::screenmanager_set_widget_text(sm, it, BUF);
                         } else if prox > n {
@@ -3237,7 +3237,7 @@ pub(crate) unsafe extern "C" fn refresh_latest_scores_rows() {
         }
     }
 
-    let it = (first as usize).wrapping_add(((high | n as u32) as usize).wrapping_mul(6)) as u32;
+    let it = (first as u32).wrapping_add(((high | n as u32) as u32).wrapping_mul(6)) as u32;
     if paginas > 1 {
         exe::screenmanager_set_widget_style(sm, it, 0x30);
         if read_i32(G_FONT_MODE) != -1 {
@@ -3263,7 +3263,7 @@ pub(crate) unsafe extern "C" fn refresh_latest_scores_rows() {
             exe::screenmanager_set_widget_text(sm, it + d, 0xad9c64);
         }
     }
-    set_screen_param(0x14, exe::utils_get_time_ms() as usize);
+    set_screen_param(0x14, exe::utils_get_time_ms() as u32);
 }
 
 /// Handles the waiting screen of a network game: waits for the other humans of the same fixture, or closes the screens,
@@ -3278,25 +3278,25 @@ pub(crate) unsafe extern "C" fn refresh_latest_scores_rows() {
 /// Original: `match_screens_handle_waiting_screen` (0x727fb0, match_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn match_screens_handle_waiting_screen() -> i32 {
     covered!("screens wait for other players");
-    let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    let text: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     let sm = SCREEN_MANAGER;
     let h = || *(G_SCREEN_MANAGER_CURRENT_SLOT as *const i16);
-    let key_current = || core::ptr::read_unaligned((0xb74c26 + h() as isize * 0x300) as *const usize);
+    let key_current = || core::ptr::read_unaligned((0xb74c26 + h() as i32 * 0x300) as *const u32);
     if exe::get_human_manager_record(0) == 0 {
         return -6;
     }
-    let fixture = core::ptr::read_unaligned((exe::get_human_manager_record(0) + human_manager_sheet::LIVE_MATCH) as *const usize);
+    let fixture = core::ptr::read_unaligned((exe::get_human_manager_record(0) + human_manager_sheet::LIVE_MATCH) as *const u32);
     if fixture == 0 {
         return -6;
     }
-    let mut keys = [0usize; 16];
+    let mut keys = [0u32; 16];
     let mut how_many: i16 = 0;
     exe::screenmanager_get_channel_manager_keys(sm, keys.as_mut_ptr(), &mut how_many, h() as i32);
-    let mut k = 0usize;
+    let mut k = 0u32;
     while (k as i32) < how_many as i32 {
-        let c = keys[k];
-        if c != key_current() && exe::screenmanager_is_manager_away(sm, c) == 0 && core::ptr::read_unaligned((exe::get_human_manager_record(c) + human_manager_sheet::LIVE_MATCH) as *const usize) == fixture {
-            *(G_MATCH_WAITING_MANAGER as *mut usize) = c;
+        let c = keys[k as usize];
+        if c != key_current() && exe::screenmanager_is_manager_away(sm, c) == 0 && core::ptr::read_unaligned((exe::get_human_manager_record(c) + human_manager_sheet::LIVE_MATCH) as *const u32) == fixture {
+            *(G_MATCH_WAITING_MANAGER as *mut u32) = c;
             return -6;
         }
         k += 1;
@@ -3313,24 +3313,24 @@ pub(crate) unsafe extern "C" fn match_screens_handle_waiting_screen() -> i32 {
 // simplification: the wait closes the screens, shows the message and opens the match screen (network); does not run twice
 // twice: in comparison mode original only (the copy is proven in Rust mode by the branch)
 
-pub(crate) type DisplayLineFn = unsafe extern "thiscall" fn(usize, usize, usize, usize, usize, usize, usize, usize, usize, usize, usize, usize, usize, usize, usize, usize, usize, usize, usize) -> usize;
-pub(crate) type ManagerBoxFn = unsafe extern "thiscall" fn(usize, usize, usize, usize, usize, usize, usize, usize, usize, usize, usize, usize, usize) -> usize;
-pub(crate) type ManagerTextFn = unsafe extern "thiscall" fn(usize, usize, usize, usize, usize, usize, usize, usize, usize, usize, usize, usize) -> usize;
+pub(crate) type DisplayLineFn = unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32;
+pub(crate) type ManagerBoxFn = unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32;
+pub(crate) type ManagerTextFn = unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32;
 
 /// Colour word at a combined with the high 16 bits of x (reproduces registers pushed with known upper halves).
-pub(crate) unsafe fn colour_with_high_bits(x: usize, a: usize) -> usize {
+pub(crate) unsafe fn colour_with_high_bits(x: u32, a: u32) -> u32 {
     (x & 0xffff_0000) | colour_word(a)
 }
 
 /// "Nothing to show" message of match panels: text area sized to the lines that fit in font 3.
-pub(crate) unsafe fn show_panel_empty_message(top: *mut i32, base: *mut i32, text_id: usize) {
-    let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
-    let message: unsafe extern "C" fn(usize, usize, usize, usize, usize, usize, usize, usize, usize, usize, usize) -> usize =
-        core::mem::transmute(FN_GUI_ADD_TEXT_AREA);
+pub(crate) unsafe fn show_panel_empty_message(top: *mut i32, base: *mut i32, text_id: u32) {
+    let text: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
+    let message: unsafe extern "C" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32 =
+        core::mem::transmute(FN_GUI_ADD_TEXT_AREA as usize);
     let a = exe::font_get_height(3);
     let n = ((*base - *top - 0x10) / a) as u8;
     text(0xde1f64, text_id);
-    message(0x6e, *top as usize, 0x30c, *base as usize, 2, 0, n as usize, 3, colour_word(G_GUI_COLOUR_PALE_GREY), 0xde1f64, 0);
+    message(0x6e, *top as u32, 0x30c, *base as u32, 2, 0, n as u32, 3, colour_word(G_GUI_COLOUR_PALE_GREY), 0xde1f64, 0);
 }
 
 /// Draws the action zones from `*top` to `*base`: the period selector, the pitch split into three zones with both
@@ -3346,13 +3346,13 @@ pub(crate) unsafe fn show_panel_empty_message(top: *mut i32, base: *mut i32, tex
 /// Original: `draw_action_zones_panel` (0x71f500, match_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn draw_action_zones_panel(top: *mut i32, base: *mut i32) {
     covered!("screens action zones panel");
-    let caixa: ManagerBoxFn = core::mem::transmute(FN_SCREENMANAGER_ADD_BUTTON_ITEM);
-    let txt: ManagerTextFn = core::mem::transmute(FN_SCREENMANAGER_ADD_TEXT_ITEM);
-    let list: DisplayListFn = core::mem::transmute(FN_DISPLAY_ADD_AREA);
-    let row: DisplayLineFn = core::mem::transmute(FN_DISPLAY_ADD_ITEM);
-    let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    let caixa: ManagerBoxFn = core::mem::transmute(FN_SCREENMANAGER_ADD_BUTTON_ITEM as usize);
+    let txt: ManagerTextFn = core::mem::transmute(FN_SCREENMANAGER_ADD_TEXT_ITEM as usize);
+    let list: DisplayListFn = core::mem::transmute(FN_DISPLAY_ADD_AREA as usize);
+    let row: DisplayLineFn = core::mem::transmute(FN_DISPLAY_ADD_ITEM as usize);
+    let text: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     let sm = SCREEN_MANAGER;
-    const BUF: usize = 0xde1f64;
+    const BUF: u32 = 0xde1f64;
 
     let guarda = G_ACTION_ZONES_STATIC_GUARD as *mut u8;
     if *guarda & 1 == 0 {
@@ -3372,21 +3372,21 @@ pub(crate) unsafe extern "C" fn draw_action_zones_panel(top: *mut i32, base: *mu
     });
 
     text(BUF, 0x988004);
-    let t = *top as usize;
+    let t = *top as u32;
     let c = caixa(sm, 0x6e, t, 0xeb, t + 0x14, 0x30, colour_word(G_GUI_COLOUR_GREY), 0xc, 1, colour_word(G_GUI_COLOUR_PALE_GREY), BUF, 0, 0);
     let periodos = list(current_human_display(), 0, 0, 0, 0, 0, 0, 0, 0, 0x130, colour_word(0xae31aa), c);
     // simplification: with the view outside 0 to 4 the original passes the text of a local variable with no value; here empty
     let mut title = [0u8; 200];
-    for (k, &(rotulo, item)) in [(0xa16738usize, 4u8), (0xa167ec, 0), (0xa167e0, 1), (0xa168a8, 2), (0x98800c, 3)].iter().enumerate() {
+    for (k, &(rotulo, item)) in [(0xa16738u32, 4u8), (0xa167ec, 0), (0xa167e0, 1), (0xa168a8, 2), (0x98800c, 3)].iter().enumerate() {
         text(BUF, rotulo);
-        let r = row(current_human_display(), 2, 0, 0, 0, 0, 0, 0, 0x90, colour_word(0xae31aa), colour_word(G_GUI_COLOUR_YELLOW), 0x21, 1, colour_word(G_GUI_COLOUR_BLACK), BUF, 0, 0, item as usize, periodos);
+        let r = row(current_human_display(), 2, 0, 0, 0, 0, 0, 0, 0x90, colour_word(0xae31aa), colour_word(G_GUI_COLOUR_YELLOW), 0x21, 1, colour_word(G_GUI_COLOUR_BLACK), BUF, 0, 0, item as u32, periodos);
         if k == 0 {
-            set_screen_param(0x23, r as u16 as i16 as i32 as usize);
+            set_screen_param(0x23, r as u16 as i16 as i32 as u32);
         }
         if vista == item {
             for i in 0..200 {
                 let b = read_u8(BUF + i);
-                title[i] = b;
+                title[i as usize] = b;
                 if b == 0 {
                     break;
                 }
@@ -3395,21 +3395,21 @@ pub(crate) unsafe extern "C" fn draw_action_zones_panel(top: *mut i32, base: *mu
     }
 
     *top += 0x19;
-    list(current_human_display(), 0x6e, *top as usize, 0x30c, *base as usize, 1, 0, 1, 0, 2, 0, usize::MAX);
+    list(current_human_display(), 0x6e, *top as u32, 0x30c, *base as u32, 1, 0, 1, 0, 2, 0, u32::MAX);
     let (mut x0, mut y0, mut x1, mut y1) = (0i32, 0i32, 0i32, 0i32);
     let field: unsafe extern "C" fn(i32, i32, i32, i32, *mut i32, *mut i32, *mut i32, *mut i32, u32, i32, u32) =
-        core::mem::transmute(FN_DRAW_PITCH);
+        core::mem::transmute(FN_DRAW_PITCH as usize);
     field(0xb9, *top + 10, 0x2c1, *base - 0x37, &mut x0, &mut y0, &mut x1, &mut y1, 1, -1, 0x4080_0000);
     let w = x1 - x0;
     let third = w / 3;
     let two = w.wrapping_mul(2) / 3;
-    let u = |v: i32| v as usize;
+    let u = |v: i32| v as u32;
 
-    row(current_human_display(), 1, u(x0 + third), u(y0), u(x0 + third), u(y1), 0, 0, 0x2400, colour_with_high_bits(u(w), G_ACTION_ZONES_STATIC_COLOUR), 0, 0, 0, 0, 0, 0, 0, 0, usize::MAX);
-    row(current_human_display(), 1, u(x0 + two), u(y0), u(x0 + two), u(y1), 0, 0, 0x2400, colour_with_high_bits(u(w.wrapping_mul(2)), G_ACTION_ZONES_STATIC_COLOUR), 0, 0, 0, 0, 0, 0, 0, 0, usize::MAX);
-    txt(sm, u(x0 + third + 10), u(y0 + 5), u(x0 + two - 10), u(y0 + 0x19), 2, 0, 0xc, 2, colour_word(G_GUI_COLOUR_PALE_GREY), title.as_ptr() as usize, 1);
+    row(current_human_display(), 1, u(x0 + third), u(y0), u(x0 + third), u(y1), 0, 0, 0x2400, colour_with_high_bits(u(w), G_ACTION_ZONES_STATIC_COLOUR), 0, 0, 0, 0, 0, 0, 0, 0, u32::MAX);
+    row(current_human_display(), 1, u(x0 + two), u(y0), u(x0 + two), u(y1), 0, 0, 0x2400, colour_with_high_bits(u(w.wrapping_mul(2)), G_ACTION_ZONES_STATIC_COLOUR), 0, 0, 0, 0, 0, 0, 0, 0, u32::MAX);
+    txt(sm, u(x0 + third + 10), u(y0 + 5), u(x0 + two - 10), u(y0 + 0x19), 2, 0, 0xc, 2, colour_word(G_GUI_COLOUR_PALE_GREY), title.as_ptr() as u32, 1);
     let r = txt(sm, u(x0), u(y0), u(x0 + third), u(y1), 1, 0, 0xc, 4, colour_word(G_GUI_COLOUR_YELLOW), 0, 1);
-    set_screen_param(0xb, r as u16 as i16 as i32 as usize);
+    set_screen_param(0xb, r as u16 as i16 as i32 as u32);
     txt(sm, u(x0 + third), u(y0), u(x0 + two), u(y1), 1, 0, 0xc, 4, colour_word(G_GUI_COLOUR_YELLOW), 0, 1);
     txt(sm, u(x0 + two), u(y0), u(x1), u(y1), 1, 0, 0xc, 4, colour_word(G_GUI_COLOUR_YELLOW), 0, 1);
     txt(sm, u(x0 + two + 10), u(y0 + 5), u(x1 - 10), u(y0 + 0x19), 1, 0, 0xc, 1, colour_word(G_GUI_COLOUR_YELLOW), 0, 1);
@@ -3418,21 +3418,21 @@ pub(crate) unsafe extern "C" fn draw_action_zones_panel(top: *mut i32, base: *mu
     let (mut c1a, mut c1b, mut c2a, mut c2b) = (0u32, 0u32, 0u32, 0u32);
     let _clubs = read_usize(G_CLUB_TABLE);
     let id1 = read_i32(data.addr());
-    exe::database_get_club_kit_colours(club_at(id1 as isize).addr(), data.home_kit() as u32, &mut c1a, &mut c1b);
+    exe::database_get_club_kit_colours(club_at(id1 as i32).addr(), data.home_kit() as u32, &mut c1a, &mut c1b);
     let id2 = data.away_club_id();
-    exe::database_get_club_kit_colours(club_at(id2 as isize).addr(), data.away_kit() as u32, &mut c2a, &mut c2b);
+    exe::database_get_club_kit_colours(club_at(id2 as i32).addr(), data.away_kit() as u32, &mut c2a, &mut c2b);
 
     // a zone: the frame, the panel from `l` to `r`, the bars of the two colors and the middle line; returns that of the line
-    let zona = |a: (i32, i32), colour: usize, l: i32, r: i32, colour_b: (usize, usize)| -> usize {
+    let zona = |a: (i32, i32), colour: u32, l: i32, r: i32, colour_b: (u32, u32)| -> u32 {
         txt(sm, u(a.0), u(y1 - 0x19), u(a.1), u(y1 - 5), 0x30, colour, 0xc, 1, colour_word(G_GUI_COLOUR_PALE_GREY), 0, 1);
         txt(sm, u(l), u(y1 - 0x14), u(r), u(y1 - 10), 0x60, colour_b.0, 0xc, 1, colour_b.1, 0, 1);
         let d = r - l;
         let middle = (d * 25 - 100) * 2 / 100 + l + 2;
-        txt(sm, u(l + 2), u(y1 - 0x12), u(middle), u(y1 - 12), 0x10, c1b as usize, 0xc, 1, c1a as usize, 0, 1);
-        txt(sm, u(middle), u(y1 - 0x12), u(r - 2), u(y1 - 12), 0x10, c2b as usize, 0xc, 1, c2a as usize, 0, 1);
+        txt(sm, u(l + 2), u(y1 - 0x12), u(middle), u(y1 - 12), 0x10, c1b as u32, 0xc, 1, c1a as u32, 0, 1);
+        txt(sm, u(middle), u(y1 - 0x12), u(r - 2), u(y1 - 12), 0x10, c2b as u32, 0xc, 1, c2a as u32, 0, 1);
         let xm = l + d / 2;
         let sign = if d < 0 { 0xffff_0000 } else { 0 };
-        row(current_human_display(), 1, u(xm), u(y1 - 0x12), u(xm), u(y1 - 0x10), 0, 0, 0x400, sign | colour_word(G_GUI_COLOUR_BLACK), 0, 0, 0, 0, 0, 0, 0, 0, usize::MAX)
+        row(current_human_display(), 1, u(xm), u(y1 - 0x12), u(xm), u(y1 - 0x10), 0, 0, 0x400, sign | colour_word(G_GUI_COLOUR_BLACK), 0, 0, 0, 0, 0, 0, 0, 0, u32::MAX)
     };
     let r1 = zona((x0 + 5, x0 + third - 5), colour_word(G_GUI_COLOUR_GREY), x0 + 10, x0 + third - 10, (colour_with_high_bits(u(y1), G_GUI_COLOUR_GREY), colour_word(G_GUI_COLOUR_PALE_GREY)));
     let r2 = zona((x0 + third + 5, x0 + two - 5), colour_with_high_bits(r1, G_GUI_COLOUR_GREY), x0 + third + 10, x0 + two - 10, (colour_with_high_bits(u(third), G_GUI_COLOUR_GREY), colour_with_high_bits(u(w), G_GUI_COLOUR_PALE_GREY)));
@@ -3441,9 +3441,9 @@ pub(crate) unsafe extern "C" fn draw_action_zones_panel(top: *mut i32, base: *mu
     let b = *base;
     let r = txt(sm, 0xb9, u(b - 0x2d), 0x2c1, u(b - 10), 0x30, colour_word(G_GUI_COLOUR_GREY), 0xc, 1, colour_word(G_GUI_COLOUR_PALE_GREY), 0, 1);
     txt(sm, 0xd2, u(b - 0x25), 0x2a8, u(b - 0x12), 0x60, colour_word(G_GUI_COLOUR_GREY), 0xc, 1, colour_with_high_bits(r, G_GUI_COLOUR_PALE_GREY), 0, 1);
-    txt(sm, 0xd4, u(b - 0x23), 0x1bd, u(b - 0x14), 0x10, c1b as usize, 0xc, 1, c1a as usize, 0, 1);
-    let r = txt(sm, 0x1bd, u(b - 0x23), 0x2a6, u(b - 0x14), 0x10, c2b as usize, 0xc, 1, c2a as usize, 0, 1);
-    row(current_human_display(), 1, 0x1bd, u(b - 0x23), 0x1bd, u(b - 0x20), 0, 0, 0x400, colour_with_high_bits(r, G_GUI_COLOUR_BLACK), 0, 0, 0, 0, 0, 0, 0, 0, usize::MAX);
+    txt(sm, 0xd4, u(b - 0x23), 0x1bd, u(b - 0x14), 0x10, c1b as u32, 0xc, 1, c1a as u32, 0, 1);
+    let r = txt(sm, 0x1bd, u(b - 0x23), 0x2a6, u(b - 0x14), 0x10, c2b as u32, 0xc, 1, c2a as u32, 0, 1);
+    row(current_human_display(), 1, 0x1bd, u(b - 0x23), 0x1bd, u(b - 0x20), 0, 0, 0x400, colour_with_high_bits(r, G_GUI_COLOUR_BLACK), 0, 0, 0, 0, 0, 0, 0, 0, u32::MAX);
     set_screen_param(0x16, u(x0));
     set_screen_param(0x17, u(y0));
     set_screen_param(0x18, u(x1));
@@ -3468,17 +3468,17 @@ pub(crate) unsafe extern "C" fn draw_action_zones_panel(top: *mut i32, base: *mu
 /// from `*top` to `*base`.
 /// Original: `draw_match_report_panel` (0x721000, match_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn draw_match_report_panel(top: *mut i32, base: *mut i32) {
-    let text_of_cell: ListCellTextFn = core::mem::transmute(FN_SCREENMANAGER_ADD_AREA_TEXT);
-    let list: DisplayListFn = core::mem::transmute(FN_DISPLAY_ADD_AREA);
-    let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+    let text_of_cell: ListCellTextFn = core::mem::transmute(FN_SCREENMANAGER_ADD_AREA_TEXT as usize);
+    let list: DisplayListFn = core::mem::transmute(FN_DISPLAY_ADD_AREA as usize);
+    let text: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
     let sm = SCREEN_MANAGER;
-    const BUF: usize = 0xde1f64;
-    const SEM_RELATORIO: usize = 0xa16900;
+    const BUF: u32 = 0xde1f64;
+    const SEM_RELATORIO: u32 = 0xa16900;
     // no report: the error box and an empty area over the panel
     let failed = |row: u32| {
         show_error_at(0xa161d4, row);
-        list(current_human_display(), 0x6e, *top as usize, 0x30c, *base as usize, 1, 0, 1, 0, 2, 0, usize::MAX);
+        list(current_human_display(), 0x6e, *top as u32, 0x30c, *base as u32, 1, 0, 1, 0, 2, 0, u32::MAX);
     };
 
     let p0 = get_screen_param(0);
@@ -3501,7 +3501,7 @@ pub(crate) unsafe extern "C" fn draw_match_report_panel(top: *mut i32, base: *mu
             set_screen_param(0x2d, r);
             if (exe::match_events_load_event_log(r, dados + match_record::EVENT_LOG) as u32) as u8 == 0 {
                 show_panel_empty_message(top, base, SEM_RELATORIO);
-                let destroy: unsafe extern "thiscall" fn(usize) = core::mem::transmute(FN_SHARED_NOOP_RET0_5A8F60);
+                let destroy: unsafe extern "thiscall" fn(u32) = core::mem::transmute(FN_SHARED_NOOP_RET0_5A8F60 as usize);
                 destroy(r);
                 exe::crt_operator_delete(r);
                 set_screen_param(0x2d, 0);
@@ -3521,19 +3521,19 @@ pub(crate) unsafe extern "C" fn draw_match_report_panel(top: *mut i32, base: *mu
     }
     covered!("screens match report panel");
 
-    let lances = |r: usize| read_i16(r + 6);
+    let lances = |r: u32| read_i16(r + 6);
     let mut columns: [u8; 2] = [1, 5];
     let mut last_minute: u8 = 0xff;
     let mut rows: i32 = 0;
-    let mut table: usize = 0;
+    let mut table: u32 = 0;
     // the row colour: the u16 colours swap only the low 16 bits (the high ones start with garbage in the original)
-    let mut colour: usize = 0;
+    let mut colour: u32 = 0;
     if lances(relatorio) <= 0 {
         return show_panel_empty_message(top, base, SEM_RELATORIO);
     }
     let mut i: i16 = 0;
     loop {
-        let entry = if i >= 0 && i < lances(relatorio) { relatorio + match_events_fields::ENTRIES + i as usize * 14 } else { 0 };
+        let entry = if i >= 0 && i < lances(relatorio) { relatorio + match_events_fields::ENTRIES + i as u32 * 14 } else { 0 };
         let code = read_u16(dados + match_record::PERIOD_END);
         let skip = code == 0x1ef
             || (code == 0x3de && *((entry + 4) as *const u8) >= 0x2d)
@@ -3553,13 +3553,13 @@ pub(crate) unsafe extern "C" fn draw_match_report_panel(top: *mut i32, base: *mu
                     let (b, a) = (*base, *top);
                     let n = ((b - a) / exe::font_get_height(2)) as u8;
                     // simplification: the top 3 bytes of the rows are stack garbage in the original; here 0
-                    table = list(current_human_display(), 0x6e, a as usize, 0x30c, b as usize, 2, columns.as_mut_ptr() as usize, n as usize, 0, 1, 0, usize::MAX);
+                    table = list(current_human_display(), 0x6e, a as u32, 0x30c, b as u32, 2, columns.as_mut_ptr() as u32, n as u32, 0, 1, 0, u32::MAX);
                 }
                 let k = read_i16(entry) as i32;
-                let word = |a: usize| (colour & 0xffff_0000) | colour_word(a);
+                let word = |a: u32| (colour & 0xffff_0000) | colour_word(a);
                 colour = match k {
-                    0x1f56 | 0x1f57 | 0x1fce | 0x2008 => exe::graphics_rgb_to_pixel(0, 0xc0, 0, 0) as usize ,
-                    0x1fcc | 0x1fcf | 0x2000 | 0x2013..=0x201b | 0x2114 => exe::graphics_rgb_to_pixel(0, 0x96, 0xff, 0) as usize ,
+                    0x1f56 | 0x1f57 | 0x1fce | 0x2008 => exe::graphics_rgb_to_pixel(0, 0xc0, 0, 0) as u32 ,
+                    0x1fcc | 0x1fcf | 0x2000 | 0x2013..=0x201b | 0x2114 => exe::graphics_rgb_to_pixel(0, 0x96, 0xff, 0) as u32 ,
                     0x1fcd => word(0xaebdd4),
                     0x1ff5..=0x1ff8 => word(G_GUI_COLOUR_RED),
                     0x1ff9 => word(G_GUI_COLOUR_YELLOW),
@@ -3569,7 +3569,7 @@ pub(crate) unsafe extern "C" fn draw_match_report_panel(top: *mut i32, base: *mu
                     first = rows;
                 }
                 format(BUF, 0x98ed14, t);
-                text_of_cell(sm, table, 1, rows as usize, 2, 0, 1, 2, colour, BUF);
+                text_of_cell(sm, table, 1, rows as u32, 2, 0, 1, 2, colour, BUF);
                 rows += 1;
             }
             if first != -1 {
@@ -3582,11 +3582,11 @@ pub(crate) unsafe extern "C" fn draw_match_report_panel(top: *mut i32, base: *mu
                     } else {
                         format(BUF, 0xa168e4, exe::utils_format_ordinal((minute.wrapping_add(1) as u32) as i32, (2) as i32));
                     }
-                    text_of_cell(sm, table, 0, k as usize, 2, 0, 0xc, 2, colour_word(G_GUI_COLOUR_YELLOW), BUF);
+                    text_of_cell(sm, table, 0, k as u32, 2, 0, 0xc, 2, colour_word(G_GUI_COLOUR_YELLOW), BUF);
                     k += 1;
                 }
                 while k < rows {
-                    text_of_cell(sm, table, 0, k as usize, 2, 0, 0xc, 2, colour_word(G_GUI_COLOUR_PALE_GREY), 0xad9c64);
+                    text_of_cell(sm, table, 0, k as u32, 2, 0, 0xc, 2, colour_word(G_GUI_COLOUR_PALE_GREY), 0xad9c64);
                     k += 1;
                 }
             }
@@ -3600,8 +3600,8 @@ pub(crate) unsafe extern "C" fn draw_match_report_panel(top: *mut i32, base: *mu
         return show_panel_empty_message(top, base, SEM_RELATORIO);
     }
     while rows < 0x14 {
-        let r = text_of_cell(sm, table, 0, rows as usize, 2, 0, 0xc, 3, colour_word(G_GUI_COLOUR_PALE_GREY), 0xad9c64);
-        text_of_cell(sm, table, 1, rows as usize, 2, 0, 1, 2, colour_with_high_bits(r, G_GUI_COLOUR_PALE_GREY), 0xad9c64);
+        let r = text_of_cell(sm, table, 0, rows as u32, 2, 0, 0xc, 3, colour_word(G_GUI_COLOUR_PALE_GREY), 0xad9c64);
+        text_of_cell(sm, table, 1, rows as u32, 2, 0, 1, 2, colour_with_high_bits(r, G_GUI_COLOUR_PALE_GREY), 0xad9c64);
         rows += 1;
     }
 }
@@ -3621,47 +3621,47 @@ pub(crate) unsafe extern "C" fn draw_match_report_panel(top: *mut i32, base: *mu
 /// Original: `build_day_fixtures_screen` (0x717db0, match_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn build_day_fixtures_screen() {
     covered!("screens build the day matches");
-    let caixa: ManagerBoxFn = core::mem::transmute(FN_SCREENMANAGER_ADD_BUTTON_ITEM);
-    let text_of_cell: ListCellTextFn = core::mem::transmute(FN_SCREENMANAGER_ADD_AREA_TEXT);
-    let list: DisplayListFn = core::mem::transmute(FN_DISPLAY_ADD_AREA);
-    let row: DisplayLineFn = core::mem::transmute(FN_DISPLAY_ADD_ITEM);
-    let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
-    let sem_selo = |c: usize| {
-        exe::friendly_is_own_comp_record(*(G_FRIENDLY as *const usize), c) == 0 && exe::comp_is_reserve_or_minor_comp(*(G_RESERVE_COMP as *const usize), c) == 0
+    let caixa: ManagerBoxFn = core::mem::transmute(FN_SCREENMANAGER_ADD_BUTTON_ITEM as usize);
+    let text_of_cell: ListCellTextFn = core::mem::transmute(FN_SCREENMANAGER_ADD_AREA_TEXT as usize);
+    let list: DisplayListFn = core::mem::transmute(FN_DISPLAY_ADD_AREA as usize);
+    let row: DisplayLineFn = core::mem::transmute(FN_DISPLAY_ADD_ITEM as usize);
+    let text: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
+    let sem_selo = |c: u32| {
+        exe::friendly_is_own_comp_record(*(G_FRIENDLY as *const u32), c) == 0 && exe::comp_is_reserve_or_minor_comp(*(G_RESERVE_COMP as *const u32), c) == 0
     };
-    let rd = |a: usize| core::ptr::read_unaligned(a as *const usize);
-    let rd32 = |a: usize| core::ptr::read_unaligned(a as *const i32);
+    let rd = |a: u32| core::ptr::read_unaligned(a as *const u32);
+    let rd32 = |a: u32| core::ptr::read_unaligned(a as *const i32);
     let sm = SCREEN_MANAGER;
-    const BUF: usize = 0xde1f64;
+    const BUF: u32 = 0xde1f64;
 
     let mut columns: [u8; 9] = [3, 2, 0x12, 1, 4, 1, 0x12, 2, 3];
     let group = get_screen_param(1);
-    let comp = (*(G_CLUB_COMP_TABLE as *const usize) as isize + rd32(group) as isize * 107) as usize;
+    let comp = (*(G_CLUB_COMP_TABLE as *const u32) as i32 + rd32(group) as i32 * 107) as u32;
     exe::background_set_comp_picture(comp, 0, 0);
     // the competition’s colors (0x53b7c0 writes u16; the rest of the original’s variable is stack garbage, here 0)
     let (mut ca, mut cb) = (0u32, 0u32);
     exe::database_get_comp_colours(comp, &mut ca, &mut cb);
     let more_of_one = rd32(group + 8) > rd32(group + 4);
-    let key = *(comp as *const usize);
-    if key == *(KEY_CLUB_COMP_FRIENDLY as *const usize) && more_of_one {
+    let key = *(comp as *const u32);
+    if key == *(KEY_CLUB_COMP_FRIENDLY as *const u32) && more_of_one {
         text(BUF, 0xa1631c);
-    } else if key == *(KEY_CLUB_COMP_RESERVE as *const usize) && more_of_one {
+    } else if key == *(KEY_CLUB_COMP_RESERVE as *const u32) && more_of_one {
         text(BUF, 0xa16310);
     } else {
         copy_to_work_text(comp + 4);
     }
     exe::screenmanager_add_screen_title(sm, cb, ca, BUF);
     if sem_selo(comp) {
-        row(current_human_display(), 6, 0x7d, 0xa, 0x316, 0x46, 0, 0, 1, 0, 0, 0xc, 7, 0, 0, 0, 0x7d0, comp, usize::MAX);
+        row(current_human_display(), 6, 0x7d, 0xa, 0x316, 0x46, 0, 0, 1, 0, 0, 0xc, 7, 0, 0, 0, 0x7d0, comp, u32::MAX);
     }
     exe::menubar_build(4, 0);
 
     // the day’s title; the date byte goes whole (the routines only read the byte)
     let md = rd(G_MATCH_DAY);
     let start = rd32(group + 4);
-    let played = *((rd(read_usize(md + match_day_fields::MATCHES) + start as usize * 105) + fixture::HOME_GOALS) as *const u8) != 0xff;
+    let played = *((rd(read_usize(md + match_day_fields::MATCHES) + start as u32 * 105) + fixture::HOME_GOALS) as *const u8) != 0xff;
     let formato = match (played, rd32(group + 8) > start) {
-        (false, true) => 0xa162f0usize,
+        (false, true) => 0xa162f0u32,
         (false, false) => 0xa162d0,
         (true, true) => 0xa162b0,
         (true, false) => 0xa16290,
@@ -3673,9 +3673,9 @@ pub(crate) unsafe extern "C" fn build_day_fixtures_screen() {
     exe::screenmanager_add_screen_subtitle(sm, BUF, 1);
 
     // the top 3 bytes of the table’s row count: the group counter the original left on the stack
-    let mut rest: usize = 0;
+    let mut rest: u32 = 0;
     if rd32(rd(G_MATCH_DAY) + match_day_fields::COMPETITION_COUNT) > 1 {
-        let cabeca = caixa(sm, 0x69, 0xf, 0x78, 0x23, 0x30, cb as usize, 0xc, 1, ca as usize, 0, 0, 0);
+        let cabeca = caixa(sm, 0x69, 0xf, 0x78, 0x23, 0x30, cb as u32, 0xc, 1, ca as u32, 0, 0, 0);
         let raiz = list(current_human_display(), 0, 0, 0, 0, 0, 0, 0, 0, 0x30, colour_word(0xae31aa), cabeca);
         let mut i: i32 = 0;
         loop {
@@ -3684,7 +3684,7 @@ pub(crate) unsafe extern "C" fn build_day_fixtures_screen() {
             if i >= n {
                 break;
             }
-            let e = read_usize(md + match_day_fields::GROUPS) + i as usize * 0x18;
+            let e = read_usize(md + match_day_fields::GROUPS) + i as u32 * 0x18;
             let parent = if n == 1 {
                 raiz
             } else {
@@ -3701,10 +3701,10 @@ pub(crate) unsafe extern "C" fn build_day_fixtures_screen() {
                     }
                     3..=7 => {
                         let mut name = [0u8; 0x64];
-                        exe::get_continent_adjective(*((0xb63d64 + kind as isize * 72) as *const usize), name.as_mut_ptr(), 0x64, 6);
-                        copy_to_work_text(name.as_ptr() as usize);
+                        exe::get_continent_adjective(*((0xb63d64 + kind as i32 * 72) as *const u32), name.as_mut_ptr(), 0x64, 6);
+                        copy_to_work_text(name.as_ptr() as u32);
                     }
-                    _ => copy_to_work_text(*((0xb63d60 + kind as isize * 72) as *const usize) + 4),
+                    _ => copy_to_work_text(*((0xb63d60 + kind as i32 * 72) as *const u32) + 4),
                 }
                 if *((e + day_group::HAS_MARKED) as *const u32) != 0 {
                     let r = row(current_human_display(), 2, 0, 0, 0, 0, 0, 0, 0x10, colour_with_high_bits(raiz, 0xae31aa), colour_word(G_GUI_COLOUR_BLACK), 1, 1, colour_word(G_GUI_COLOUR_PALE_GREY), BUF, 0, 0, 0, raiz);
@@ -3716,10 +3716,10 @@ pub(crate) unsafe extern "C" fn build_day_fixtures_screen() {
             };
             let mut k = rd32(e + 4);
             while k <= rd32(e + 8) {
-                let m = (rd(rd(G_MATCH_DAY) + match_day_fields::COMPETITIONS) as isize + k as isize * 0x54) as usize;
-                let c = (*(G_CLUB_COMP_TABLE as *const usize) as isize + *(m as *const i32) as isize * 107) as usize;
+                let m = (rd(rd(G_MATCH_DAY) + match_day_fields::COMPETITIONS) as i32 + k as i32 * 0x54) as u32;
+                let c = (*(G_CLUB_COMP_TABLE as *const u32) as i32 + *(m as *const i32) as i32 * 107) as u32;
                 panel_competition_name(Competition(c), m);
-                let v = *((m + day_competition::HAS_MARKED) as *const u32) as usize;
+                let v = *((m + day_competition::HAS_MARKED) as *const u32) as u32;
                 if v != 0 {
                     row(current_human_display(), 2, 0, 0, 0, 0, 0, 0, 0x10, colour_word(0xae31aa), colour_word(G_GUI_COLOUR_BLACK), 1, 1, colour_with_high_bits(v, G_GUI_COLOUR_PALE_GREY), BUF, 0, 1, m, parent);
                 } else {
@@ -3729,32 +3729,32 @@ pub(crate) unsafe extern "C" fn build_day_fixtures_screen() {
             }
             i += 1;
         }
-        rest = i as usize;
+        rest = i as u32;
     }
 
-    let mut esquerda = 0x91usize;
+    let mut esquerda = 0x91u32;
     if sem_selo(comp) {
-        let r = text(BUF, 0xa16204) as u32 as usize;
+        let r = text(BUF, 0xa16204) as u32 as u32;
         caixa(sm, 0x28f, 0x91, 0x30c, 0xa5, 0x30, colour_with_high_bits(r, G_GUI_COLOUR_GREY), 0xc, 1, colour_word(G_GUI_COLOUR_PALE_GREY), BUF, 0x7d0, comp);
         esquerda = 0xaa;
     }
     let n = ((0x207 - esquerda as i32) / exe::font_get_height(3)) as u8;
-    let table = list(current_human_display(), 0x6e, esquerda, 0x30c, 0x217, 9, columns.as_mut_ptr() as usize, (rest & !0xff) | n as usize, 0, 2, 0, usize::MAX);
+    let table = list(current_human_display(), 0x6e, esquerda, 0x30c, 0x217, 9, columns.as_mut_ptr() as u32, (rest & !0xff) | n as u32, 0, 2, 0, u32::MAX);
 
     let mut k: i32 = 0;
     let mut target: i32 = -1;
-    let mut previous: usize = 0;
+    let mut previous: u32 = 0;
     let mut j = rd32(group + 4);
     while j <= rd32(group + 8) {
         let partidas = rd(rd(G_MATCH_DAY) + match_day_fields::MATCHES);
-        let fx = Fixture(rd(partidas + j as usize * 105));
+        let fx = Fixture(rd(partidas + j as u32 * 105));
         let w30 = fx.round_name();
         let w32 = fx.round_prefix();
         let same_round = previous != 0 && w32 == *((previous + fixture::ROUND_PREFIX) as *const i16) && w30 == *((previous + fixture::ROUND_NAME) as *const i16);
         if !same_round && !(w32 == 0 && w30 == 0) {
             if previous != 0 {
                 // the original pushes edx = the matches pointer with the color in dx
-                text_of_cell(sm, table, 0, k as usize, 1, 0, 1, 1, colour_with_high_bits(partidas, G_GUI_COLOUR_PALE_GREY), 0);
+                text_of_cell(sm, table, 0, k as u32, 1, 0, 1, 1, colour_with_high_bits(partidas, G_GUI_COLOUR_PALE_GREY), 0);
                 k += 1;
             }
             exe::comp_util_format_stage_round_name(w32 as i32, w30 as i32, BUF, 0x7d0, 0);
@@ -3762,15 +3762,15 @@ pub(crate) unsafe extern "C" fn build_day_fixtures_screen() {
             if width >= 0x2f1 {
                 width = 0x2f1;
             }
-            let width = width as usize;
-            if exe::comp_is_reserve_or_minor_comp(*(G_RESERVE_COMP as *const usize), comp) == 0 {
+            let width = width as u32;
+            if exe::comp_is_reserve_or_minor_comp(*(G_RESERVE_COMP as *const u32), comp) == 0 {
                 let base_id = *(fx.competition().addr() as *const u32);
                 let id = (((base_id << 11) | (w32 as u32 & 0x7ff)) << 11) | (w30 as u32 & 0x7ff);
-                row(current_human_display(), 2, 0x73, 0, width, 0, 0, k as usize, 1, 0, 0, 1, 3, colour_with_high_bits(id as usize, G_GUI_COLOUR_YELLOW), BUF, 0, 0x7e5, id as usize, table);
+                row(current_human_display(), 2, 0x73, 0, width, 0, 0, k as u32, 1, 0, 0, 1, 3, colour_with_high_bits(id as u32, G_GUI_COLOUR_YELLOW), BUF, 0, 0x7e5, id as u32, table);
             } else {
-                row(current_human_display(), 1, 0x73, 0, width, 0, 0, k as usize, 1, 0, 0, 1, 3, colour_word(G_GUI_COLOUR_YELLOW), BUF, 0, 0, 0, table);
+                row(current_human_display(), 1, 0x73, 0, width, 0, 0, k as u32, 1, 0, 0, 1, 3, colour_word(G_GUI_COLOUR_YELLOW), BUF, 0, 0, 0, table);
             }
-            row(current_human_display(), 1, 0x73, 0, width, 0, 0, (k + 1) as usize, 0xc400, colour_word(G_GUI_COLOUR_YELLOW), 0, 0, 0, 0, 0, 0, 0, 0, table);
+            row(current_human_display(), 1, 0x73, 0, width, 0, 0, (k + 1) as u32, 0xc400, colour_word(G_GUI_COLOUR_YELLOW), 0, 0, 0, 0, 0, 0, 0, 0, table);
             k += 2;
         }
         let (c1, c2) = (fx.home_club(), fx.away_club());
@@ -3789,25 +3789,25 @@ pub(crate) unsafe extern "C" fn build_day_fixtures_screen() {
     exe::gui_add_back_next_buttons(go_back, advance);
 
     let item = table as u16 as i16;
-    let rolar = |pos: usize| {
+    let rolar = |pos: u32| {
         if item != -1 {
-            exe::area_set_scroll_row((current_human_display() as isize + item as isize * 3057 + 4) as usize, pos);
+            exe::area_set_scroll_row((current_human_display() as i32 + item as i32 * 3057 + 4) as u32, pos);
         }
     };
     if get_screen_param(4) != 0 {
         if target > -1 {
             let p = target - (n >> 1) as i32;
-            rolar(if p <= 0 { 0 } else { p as usize });
+            rolar(if p <= 0 { 0 } else { p as u32 });
         } else {
             rolar(get_screen_param(2));
         }
-        set_screen_param(3, item as i32 as usize);
+        set_screen_param(3, item as i32 as u32);
         set_screen_param(4, 0);
     } else {
         rolar(get_screen_param(2));
-        set_screen_param(3, item as i32 as usize);
+        set_screen_param(3, item as i32 as u32);
     }
-    *((group as isize + (day_competition::FIXTURES_SEEN as isize) + *(G_SCREEN_MANAGER_CURRENT_SLOT as *const i16) as isize * 4) as *mut u32) = 1;
+    *((group as i32 + (day_competition::FIXTURES_SEEN as i32) + *(G_SCREEN_MANAGER_CURRENT_SLOT as *const i16) as i32 * 4) as *mut u32) = 1;
 }
 
 /// Saves into `copia` (screen parameter 0x1d) the match state `estado` (0xd7a bytes), as the three values routines do
@@ -3815,7 +3815,7 @@ pub(crate) unsafe extern "C" fn build_day_fixtures_screen() {
 ///
 /// Fields of 4, 2 and 1 bytes up to 0x11f, the two team blocks of 0x625 bytes and the tail 0xd69..0xd7a. With no copy
 /// yet: allocates it (`exe::crt_operator_new`), constructs the two blocks (`exe::crt_vector_constructor_iterator` with 0x453c30) and writes it into parameter 0x1d.
-pub(crate) unsafe fn save_match_snapshot(mut copy: usize, state: MatchRecord) {
+pub(crate) unsafe fn save_match_snapshot(mut copy: u32, state: MatchRecord) {
     if copy == 0 {
         covered!("screens create the match state copy");
         copy = exe::crt_operator_new(0xd7a);
@@ -3848,7 +3848,7 @@ pub(crate) unsafe fn save_match_snapshot(mut copy: usize, state: MatchRecord) {
 }
 
 /// Match state the value routines display: [param0 + 0x5f] during the match, else screen param 0x20.
-pub(crate) unsafe fn displayed_match_state(p0: usize) -> MatchRecord {
+pub(crate) unsafe fn displayed_match_state(p0: u32) -> MatchRecord {
     let p0 = LiveMatch(p0);
     if !p0.is_null() {
         MatchRecord(p0.record())
@@ -3857,9 +3857,9 @@ pub(crate) unsafe fn displayed_match_state(p0: usize) -> MatchRecord {
     }
 }
 
-pub(crate) const EMPTY_TEXT: usize = 0xad9c64;
-pub(crate) const FORMAT_D: usize = 0x98806c; // "%d"
-pub(crate) const FORMAT_PCT: usize = 0x98e8d4; // "%d%%"
+pub(crate) const EMPTY_TEXT: u32 = 0xad9c64;
+pub(crate) const FORMAT_D: u32 = 0x98806c; // "%d"
+pub(crate) const FORMAT_PCT: u32 = 0x98e8d4; // "%d%%"
 
 /// Sends the match stats cells (from the item in param 9) the state values that changed since the match state copy
 /// (param `0x1d`; with no copy, all) and updates the copy.
@@ -3870,27 +3870,27 @@ pub(crate) const FORMAT_PCT: usize = 0x98e8d4; // "%d%%"
 /// of `+0x138`, as the original does). At the end it stores the state in the copy.
 /// Original: `refresh_match_stats_values` (0x71e750, match_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn refresh_match_stats_values() {
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
     let sm = SCREEN_MANAGER;
-    const BUF: usize = 0xde1f64;
+    const BUF: u32 = 0xde1f64;
 
     let p0 = get_screen_param(0);
     let item = get_screen_param(9) as u32;
     let copy = get_screen_param(0x1d);
     let e = displayed_match_state(p0);
-    let stat_cell = |k: usize, d: u32| {
+    let stat_cell = |k: u32, d: u32| {
         if copy == 0 || (read_u8(e.addr() + k) as i32) != (read_u8(copy + k) as i32) {
             format(BUF, FORMAT_D, read_u8(e.addr() + k) as i32);
             exe::screenmanager_set_widget_text(sm, item.wrapping_add(d), BUF);
         }
     };
-    let diferenca = |a: usize, b: usize, d: u32| {
+    let diferenca = |a: u32, b: u32, d: u32| {
         if copy == 0 || (read_u8(e.addr() + a) as i32) - (read_u8(e.addr() + b) as i32) != (read_u8(copy + a) as i32) - (read_u8(copy + b) as i32) {
             format(BUF, FORMAT_D, (read_u8(e.addr() + a) as i32) - (read_u8(e.addr() + b) as i32));
             exe::screenmanager_set_widget_text(sm, item.wrapping_add(d), BUF);
         }
     };
-    let write_percent_pair = |muda: usize, den: usize, num: usize, d: u32, inverter: bool| {
+    let write_percent_pair = |muda: u32, den: u32, num: u32, d: u32, inverter: bool| {
         if copy == 0 || (read_i16(e.addr() + muda) as i32) != (read_i16(copy + muda) as i32) {
             if (read_i16(e.addr() + den) as i32) == 0 {
                 *(BUF as *mut [u8; 2]) = *b"-\0";
@@ -3938,13 +3938,13 @@ pub(crate) unsafe extern "C" fn refresh_match_stats_values() {
 /// param `0xc`. At the end it stores the state.
 /// Original: `refresh_action_zones_values` (0x720320, match_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn refresh_action_zones_values() {
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
-    let translated: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
+    let translated: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     let sm = SCREEN_MANAGER;
-    const BUF: usize = 0xde1f64;
+    const BUF: u32 = 0xde1f64;
 
     let p0 = get_screen_param(0);
-    let side = get_screen_param(0xa) as u8 as i8 as isize;
+    let side = get_screen_param(0xa) as u8 as i8 as i32;
     let b = get_screen_param(0xb) as u32;
     let height = get_screen_param(0xc) as i32;
     let esq = get_screen_param(0x16) as i32;
@@ -3962,7 +3962,7 @@ pub(crate) unsafe extern "C" fn refresh_action_zones_values() {
         }
     }
 
-    let s = |x: usize, k: isize| core::ptr::read_unaligned((x as isize + side * 2 + k) as *const i16) as i32;
+    let s = |x: u32, k: i32| core::ptr::read_unaligned((x as i32 + side * 2 + k) as *const i16) as i32;
     if copy == 0 || s(e.addr(), 0xc) != s(copy, 0xc) || s(e.addr(), 0x16) != s(copy, 0x16) || s(e.addr(), 0x20) != s(copy, 0x20) {
         let total = || s(e.addr(), 0xc) + s(e.addr(), 0x16) + s(e.addr(), 0x20);
         let a = if total() == 0 { 0 } else { (s(e.addr(), 0xc) * 100 / total()) as i8 as i32 };
@@ -3986,15 +3986,15 @@ pub(crate) unsafe extern "C" fn refresh_action_zones_values() {
 
     // the club colors: the first output (+0x3c on the original’s stack) is the bar color; the second
     // each call’s output is not used. Only the low 16 bits count (0x801040 reads a word).
-    let club = |k: usize| (*(G_CLUB_TABLE as *const usize)).wrapping_add((*((e.addr() + k) as *const usize)).wrapping_mul(club::SIZE));
+    let club = |k: u32| (*(G_CLUB_TABLE as *const u32)).wrapping_add((*((e.addr() + k) as *const u32)).wrapping_mul(club::SIZE));
     let (mut cor1, mut cor2, mut resto1, mut resto2) = ([0u8; 2], [0u8; 2], [0u8; 2], [0u8; 2]);
     exe::database_get_club_kit_colours(club(0), e.home_kit() as u32 , (cor1.as_mut_ptr()) as *mut u32, (resto1.as_mut_ptr()) as *mut u32);
     exe::database_get_club_kit_colours(club(4), e.away_kit() as u32 , (cor2.as_mut_ptr()) as *mut u32, (resto2.as_mut_ptr()) as *mut u32);
     let colour = |pct: u32| u16::from_le_bytes(if pct < 0x32 { cor2 } else { cor1 }) as u32;
-    let value = |field: isize| *((e.addr() as isize + side + field) as *const u8);
-    let changed = |field: isize| copy == 0 || value(field) != *((copy as isize + side + field) as *const u8);
-    let pct = |field: isize, mark: isize| if value(field) == 0 || value(mark) == 0 { 0x32 } else { value(field) as u32 };
-    let zona = |field: isize, mark: isize, start: i32, end: i32, d: u32| {
+    let value = |field: i32| *((e.addr() as i32 + side + field) as *const u8);
+    let changed = |field: i32| copy == 0 || value(field) != *((copy as i32 + side + field) as *const u8);
+    let pct = |field: i32, mark: i32| if value(field) == 0 || value(mark) == 0 { 0x32 } else { value(field) as u32 };
+    let zona = |field: i32, mark: i32, start: i32, end: i32, d: u32| {
         let p = pct(field, mark);
         let x = (end - start - 4) * p as i32 / 100 + start + 2;
         exe::screenmanager_set_widget_rect(sm, it(d), start + 2, base - 0x12, x, base - 0xc);
@@ -4037,18 +4037,18 @@ pub(crate) unsafe extern "C" fn refresh_action_zones_values() {
 /// the end it stores the state.
 /// Original: `refresh_player_ratings_rows` (0x723350, match_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn refresh_player_ratings_rows() {
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
-    let translated: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
+    let translated: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     let sm = SCREEN_MANAGER;
-    const BUF: usize = 0xde1f64;
+    const BUF: u32 = 0xde1f64;
 
     let p0 = get_screen_param(0);
     let mut item = get_screen_param(0xd) as u32;
     let copy = MatchRecord(get_screen_param(0x1d));
     let e = MatchRecord((displayed_match_state(p0)).addr());
     let current = e.man_of_the_match_id();
-    for t in 0..2usize {
-        for j in 0..20usize {
+    for t in 0..2u32 {
+        for j in 0..20u32 {
             if item as i16 as i32 + 6 > 0x4af {
                 continue;
             }
@@ -4056,9 +4056,9 @@ pub(crate) unsafe extern "C" fn refresh_player_ratings_rows() {
             let i = item.wrapping_add(1);
             let r = MatchRecordRow(e.addr() + t * match_record::SIDE_SIZE + row + match_record::ROW_STAFF_ID);
             let c = if !copy.is_null() { copy.addr() + t * match_record::SIDE_SIZE + row + match_record::ROW_STAFF_ID } else { 0 };
-            let er = |k: usize| read_u8(r.addr() + k);
-            let cr = |k: usize| read_u8(c + k);
-            let difere = |ks: &[usize]| c == 0 || ks.iter().any(|&k| er(k) != cr(k));
+            let er = |k: u32| read_u8(r.addr() + k);
+            let cr = |k: u32| read_u8(c + k);
+            let difere = |ks: &[u32]| c == 0 || ks.iter().any(|&k| er(k) != cr(k));
             if er(match_record_row::POSITION) == 0xfb {
                 if c == 0 {
                     exe::screenmanager_set_widget_style(sm, i, 1);
@@ -4088,10 +4088,10 @@ pub(crate) unsafe extern "C" fn refresh_player_ratings_rows() {
                         exe::screenmanager_set_widget_style(sm, i + 1, 1);
                     }
                 }
-                let m = |k: usize| er(k) as i8;
+                let m = |k: u32| er(k) as i8;
                 if difere(&[0x33, 0x34, 0x30, 0x32]) {
                     let minute = if m(0x33) >= 0 {
-                        Some((0xa16a68usize, m(0x33), 0xae3154usize)) // "inj <%d - minute>"
+                        Some((0xa16a68u32, m(0x33), 0xae3154u32)) // "inj <%d - minute>"
                     } else if m(0x34) >= 0 {
                         Some((0xa16a54, m(0x34), 0xae3154)) // "off <%d - minute>"
                     } else if m(0x30) >= 0 {
@@ -4147,18 +4147,18 @@ pub(crate) unsafe extern "C" fn refresh_player_ratings_rows() {
     save_match_snapshot(copy.addr(), e);
 }
 
-pub(crate) type ListCellFn = unsafe extern "thiscall" fn(usize, usize, usize, usize, usize, usize, usize, usize, usize, usize, usize, usize) -> usize;
-pub(crate) type ListCellTextFn = unsafe extern "thiscall" fn(usize, usize, usize, usize, usize, usize, usize, usize, usize, usize) -> usize;
-pub(crate) type DisplayListFn = unsafe extern "thiscall" fn(usize, usize, usize, usize, usize, usize, usize, usize, usize, usize, usize, usize) -> usize;
+pub(crate) type ListCellFn = unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32;
+pub(crate) type ListCellTextFn = unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32;
+pub(crate) type DisplayListFn = unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32;
 
 /// The current human's Display ([0xb74c4c + 0x300 x slot]).
-pub(crate) unsafe fn current_human_display() -> usize {
-    *((0xb74c4c + *(0xb77c7a as *const i16) as isize * 0x300) as *const usize)
+pub(crate) unsafe fn current_human_display() -> u32 {
+    *((0xb74c4c + *(0xb77c7a as *const i16) as i32 * 0x300) as *const u32)
 }
 
 /// 16-bit colour stored at a, zero-extended.
-pub(crate) unsafe fn colour_word(a: usize) -> usize {
-    read_u16(a) as usize
+pub(crate) unsafe fn colour_word(a: u32) -> u32 {
+    read_u16(a) as u32
 }
 
 /// Draws one team's stats table from `*top` to `*base` (page header, arrows, column titles) or the no-stats message.
@@ -4174,13 +4174,13 @@ pub(crate) unsafe fn colour_word(a: usize) -> usize {
 /// Original: `draw_team_stats_panel` (0x7217a0, match_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn draw_team_stats_panel(side: u32, top: *mut i32, base: *mut i32) {
     covered!("screens team statistics panel");
-    let cell: ListCellFn = core::mem::transmute(FN_SCREENMANAGER_ADD_AREA_BUTTON);
-    let text_of_cell: ListCellTextFn = core::mem::transmute(FN_SCREENMANAGER_ADD_AREA_TEXT);
-    let list: DisplayListFn = core::mem::transmute(FN_DISPLAY_ADD_AREA);
-    let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+    let cell: ListCellFn = core::mem::transmute(FN_SCREENMANAGER_ADD_AREA_BUTTON as usize);
+    let text_of_cell: ListCellTextFn = core::mem::transmute(FN_SCREENMANAGER_ADD_AREA_TEXT as usize);
+    let list: DisplayListFn = core::mem::transmute(FN_DISPLAY_ADD_AREA as usize);
+    let text: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
     let sm = SCREEN_MANAGER;
-    const BUF: usize = 0xde1f64;
+    const BUF: u32 = 0xde1f64;
 
     let pagina = get_screen_param(0x1c) as u8;
     let mut cabecalho: [u8; 22] = [1, 1, 1, 0x49, 8, 8, 3, 0xb, 0xb, 0xb, 0xb, 0xb, 0xb, 0xb, 0xb, 0xb, 0xb, 0xb, 0xb, 0xb, 0xe, 0];
@@ -4189,14 +4189,14 @@ pub(crate) unsafe extern "C" fn draw_team_stats_panel(side: u32, top: *mut i32, 
         let a = exe::font_get_height(3);
         let n = ((*base - *top - 0x10) / a) as u8;
         text(BUF, 0xa16a08);
-        let message: unsafe extern "C" fn(usize, usize, usize, usize, usize, usize, usize, usize, usize, usize, usize) -> usize =
-            core::mem::transmute(FN_GUI_ADD_TEXT_AREA);
-        message(0x6e, *top as usize, 0x30c, *base as usize, 2, 0, n as usize, 3, colour_word(G_GUI_COLOUR_PALE_GREY), BUF, 0);
+        let message: unsafe extern "C" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32 =
+            core::mem::transmute(FN_GUI_ADD_TEXT_AREA as usize);
+        message(0x6e, *top as u32, 0x30c, *base as u32, 2, 0, n as u32, 3, colour_word(G_GUI_COLOUR_PALE_GREY), BUF, 0);
         return;
     }
 
-    list(current_human_display(), 0x6e, *top as usize, 0x30c, *base as usize, 1, 0, 1, 0, 2, 0, usize::MAX);
-    let table = list(current_human_display(), 0x6e, *top as usize, 0x30c, *base as usize, 0x16, cabecalho.as_mut_ptr() as usize, 0x15, 0, 1, 0, usize::MAX);
+    list(current_human_display(), 0x6e, *top as u32, 0x30c, *base as u32, 1, 0, 1, 0, 2, 0, u32::MAX);
+    let table = list(current_human_display(), 0x6e, *top as u32, 0x30c, *base as u32, 0x16, cabecalho.as_mut_ptr() as u32, 0x15, 0, 1, 0, u32::MAX);
     // the ”<<” arrow: with the normal font the original pushes eax = [0x9cc2c4] (-1) with the colour in ax
     let r = if read_i32(G_FONT_MODE) != -1 {
         format(BUF, 0x99ec1c, 0x2a);
@@ -4204,7 +4204,7 @@ pub(crate) unsafe extern "C" fn draw_team_stats_panel(side: u32, top: *mut i32, 
     } else {
         cell(sm, table, 4, 0, 0x30, colour_word(G_GUI_COLOUR_DARK_BLUE), 0xc, 1, 0xffff_0000 | colour_word(G_GUI_COLOUR_PALE_GREY), 0x98e7c4, 9, 0)
     };
-    set_screen_param(0x1a, r as u16 as i16 as i32 as usize);
+    set_screen_param(0x1a, r as u16 as i16 as i32 as u32);
     if read_i32(G_FONT_MODE) != -1 {
         format(BUF, 0x99ec1c, 0x2b);
         cell(sm, table, 5, 0, 0x30, colour_word(G_GUI_COLOUR_DARK_BLUE), 0xc, 0, colour_word(G_GUI_COLOUR_PALE_GREY), BUF, 0xa, 0);
@@ -4216,18 +4216,18 @@ pub(crate) unsafe extern "C" fn draw_team_stats_panel(side: u32, top: *mut i32, 
     let (colunas, seta) = match pagina {
         1 => (G_TEAM_STATS_COLUMN_IDS_VIEW_1, r),
         2 => (G_TEAM_STATS_COLUMN_IDS_VIEW_2, r.wrapping_add(1)),
-        _ => (base as usize, r.wrapping_add(1)),
+        _ => (base as u32, r.wrapping_add(1)),
     };
     exe::screenmanager_set_widget_flags(sm, seta, 1);
-    for c in 7..0x14usize {
-        let k = read_u8(colunas + c - 2) as usize;
+    for c in 7..0x14u32 {
+        let k = read_u8(colunas + c - 2) as u32;
         let rotulo = read_usize(0xa16118 + k * 4);
         if rotulo == 0 {
             continue;
         }
         let own = match pagina {
             1 => match c {
-                0xb => Some(0xa16968usize),
+                0xb => Some(0xa16968u32),
                 0xe => Some(0xa169e8),
                 0x11 => Some(0xa169cc),
                 0x12 => Some(0xa169a8),
@@ -4235,7 +4235,7 @@ pub(crate) unsafe extern "C" fn draw_team_stats_panel(side: u32, top: *mut i32, 
                 _ => None,
             },
             2 => match c {
-                9 => Some(0xa16968usize),
+                9 => Some(0xa16968u32),
                 0xc => Some(0xa169cc),
                 0xd => Some(0xa169a8),
                 0xe => Some(0xa16944),
@@ -4251,9 +4251,9 @@ pub(crate) unsafe extern "C" fn draw_team_stats_panel(side: u32, top: *mut i32, 
         };
         text_of_cell(sm, table, c, 0, 0x30, colour_word(G_GUI_COLOUR_GREY), 0xc, 1, colour_word(G_GUI_COLOUR_PALE_GREY), BUF);
     }
-    let table_of_the_values = list(current_human_display(), 0x6e, *top as usize, 0x30c, *base as usize, 0x16, values.as_mut_ptr() as usize, 0x15, 0, 1, 0, usize::MAX);
-    set_screen_param(0x1b, side as u8 as i8 as i32 as usize);
-    set_screen_param(0x1a, usize::MAX);
+    let table_of_the_values = list(current_human_display(), 0x6e, *top as u32, 0x30c, *base as u32, 0x16, values.as_mut_ptr() as u32, 0x15, 0, 1, 0, u32::MAX);
+    set_screen_param(0x1b, side as u8 as i8 as i32 as u32);
+    set_screen_param(0x1a, u32::MAX);
     exe::fill_team_stats_rows(1, table_of_the_values);
 }
 
@@ -4270,13 +4270,13 @@ pub(crate) unsafe extern "C" fn draw_team_stats_panel(side: u32, top: *mut i32, 
 /// Original: `draw_player_ratings_panel` (0x722ed0, match_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn draw_player_ratings_panel(top: *mut i32, base: *mut i32) {
     covered!("screens player ratings panel");
-    let cell: ListCellFn = core::mem::transmute(FN_SCREENMANAGER_ADD_AREA_BUTTON);
-    let text_of_cell: ListCellTextFn = core::mem::transmute(FN_SCREENMANAGER_ADD_AREA_TEXT);
-    let list: DisplayListFn = core::mem::transmute(FN_DISPLAY_ADD_AREA);
-    let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+    let cell: ListCellFn = core::mem::transmute(FN_SCREENMANAGER_ADD_AREA_BUTTON as usize);
+    let text_of_cell: ListCellTextFn = core::mem::transmute(FN_SCREENMANAGER_ADD_AREA_TEXT as usize);
+    let list: DisplayListFn = core::mem::transmute(FN_DISPLAY_ADD_AREA as usize);
+    let text: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
     let sm = SCREEN_MANAGER;
-    const BUF: usize = 0xde1f64;
+    const BUF: u32 = 0xde1f64;
 
     let mut columns: [u8; 16] = [0xe, 1, 5, 1, 0x46, 0x15, 7, 7, 0xe, 1, 5, 1, 0x46, 0x15, 7, 7];
     let p0 = LiveMatch(get_screen_param(0));
@@ -4286,23 +4286,23 @@ pub(crate) unsafe extern "C" fn draw_player_ratings_panel(top: *mut i32, base: *
         let d = get_screen_param(0x20);
         (d, get_screen_param(0x1f))
     };
-    let table = list(current_human_display(), 0x6e, *top as usize, 0x30c, *base as usize, 0x10, columns.as_mut_ptr() as usize, 0x14, 0, 2, 0, usize::MAX);
-    for i in 0..2usize {
+    let table = list(current_human_display(), 0x6e, *top as u32, 0x30c, *base as u32, 0x10, columns.as_mut_ptr() as u32, 0x14, 0, 2, 0, u32::MAX);
+    for i in 0..2u32 {
         let col = 8 * i;
-        for j in 0..0x14usize {
+        for j in 0..0x14u32 {
             let reg = MatchRecordRow(dados + match_record::SIDE_SIZE * i + match_record_row::SIZE * j + match_record::ROW_STAFF_ID);
             let camisa = reg.shirt_number();
             format(BUF, 0x98806c, if camisa > 0 { camisa as i32 } else { j as i32 + 1 });
-            let starters = (read_u8(partida + fixture::SQUAD_RULES) & 0xf) as usize + 0xb;
+            let starters = (read_u8(partida + fixture::SQUAD_RULES) & 0xf) as u32 + 0xb;
             // the first 11: the original pushes eax = the match with the color in ax
-            let bottom = if j < 0xb { (partida & 0xffff_0000) | colour_word(G_GUI_COLOUR_DARK_BLUE) } else { exe::graphics_rgb_to_pixel(0, 0, 0x40, 0) as usize  };
+            let bottom = if j < 0xb { (partida & 0xffff_0000) | colour_word(G_GUI_COLOUR_DARK_BLUE) } else { exe::graphics_rgb_to_pixel(0, 0, 0x40, 0) as u32  };
             let r = if j < starters {
                 text_of_cell(sm, table, col, j, 0x30, bottom, 0xc, 1, colour_word(G_GUI_COLOUR_PALE_GREY), BUF)
             } else {
                 text_of_cell(sm, table, col, j, 0x30, bottom, 0x2c, 1, colour_word(G_GUI_COLOUR_PALE_GREY), 0xad9c64)
             };
             if i == 0 && j == 0 {
-                set_screen_param(0xd, r as u16 as i16 as i32 as usize);
+                set_screen_param(0xd, r as u16 as i16 as i32 as u32);
             }
             text_of_cell(sm, table, col + 2, j, 1, colour_word(G_GUI_COLOUR_YELLOW), 0xc, 1, colour_word(G_GUI_COLOUR_BLACK), 0);
             text_of_cell(sm, table, col + 2, j, 1, colour_word(G_GUI_COLOUR_RED), 0xc, 1, colour_word(G_GUI_COLOUR_BLACK), 0);
@@ -4314,16 +4314,16 @@ pub(crate) unsafe extern "C" fn draw_player_ratings_panel(top: *mut i32, base: *
                 let b = reg.second_name_id();
                 let c = reg.common_name_id();
                 let mut name = [0u8; 0xc8];
-                exe::database_format_name_from_ids(a, b, c, (name.as_mut_ptr() as usize) as *mut u8, 0xc8, 1, (id) as u32);
+                exe::database_format_name_from_ids(a, b, c, (name.as_mut_ptr() as u32) as *mut u8, 0xc8, 1, (id) as u32);
                 let capitao = read_i8(dados + match_record::SIDE_SIZE * i + match_record::HOME_CAPTAIN) as i32;
                 if j as i32 == capitao {
-                    text(BUF, 0xa16a7c, name.as_ptr() as usize);
+                    text(BUF, 0xa16a7c, name.as_ptr() as u32);
                 } else {
-                    copy_to_work_text(name.as_ptr() as usize);
+                    copy_to_work_text(name.as_ptr() as u32);
                 }
                 let mut botao = false;
                 if id >= 0 && id < read_i32(G_STAFF_COUNT) {
-                    let person = (read_usize(G_STAFF_TABLE) as isize + id as isize * (staff::SIZE as isize)) as usize;
+                    let person = (read_usize(G_STAFF_TABLE) as i32 + id as i32 * (staff::SIZE as i32)) as u32;
                     if exe::database_staff_matches_names(person, a, b, c, reg.addr() + match_record_row::DATE_OF_BIRTH) != 0 {
                         botao = true;
                         let goal_difference = if i == 0 { read_i32(dados) } else { read_i32(dados + match_record::AWAY_CLUB_ID) };
@@ -4345,7 +4345,7 @@ pub(crate) unsafe extern "C" fn draw_player_ratings_panel(top: *mut i32, base: *
 }
 
 /// The labels of the 13 rows of the match statistics and their colours.
-pub(crate) const MATCH_STATS_LABELS: [(usize, usize); 13] = [
+pub(crate) const MATCH_STATS_LABELS: [(u32, u32); 13] = [
     (0xa16870, G_GUI_COLOUR_PALE_GREY), // Shots On Goal
     (0xa16864, G_GUI_COLOUR_PALE_GREY), // On Target
     (0xa16858, G_GUI_COLOUR_PALE_GREY), // Off Target
@@ -4369,29 +4369,29 @@ pub(crate) const MATCH_STATS_LABELS: [(usize, usize); 13] = [
 /// Original: `draw_match_stats_panel` (0x71e040, match_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn draw_match_stats_panel(top: *mut i32, base: *mut i32) {
     covered!("screens match statistics panel");
-    let text_of_cell: ListCellTextFn = core::mem::transmute(FN_SCREENMANAGER_ADD_AREA_TEXT);
-    let list: DisplayListFn = core::mem::transmute(FN_DISPLAY_ADD_AREA);
-    let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    let text_of_cell: ListCellTextFn = core::mem::transmute(FN_SCREENMANAGER_ADD_AREA_TEXT as usize);
+    let list: DisplayListFn = core::mem::transmute(FN_DISPLAY_ADD_AREA as usize);
+    let text: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     let sm = SCREEN_MANAGER;
-    const BUF: usize = 0xde1f64;
+    const BUF: u32 = 0xde1f64;
 
     let mut columns: [u8; 3] = [1, 5, 1];
-    let table = list(current_human_display(), 0x6e, *top as usize, 0x30c, *base as usize, 3, columns.as_mut_ptr() as usize, 0xd, 0, 2, 0, usize::MAX);
+    let table = list(current_human_display(), 0x6e, *top as u32, 0x30c, *base as u32, 3, columns.as_mut_ptr() as u32, 0xd, 0, 2, 0, u32::MAX);
     for (k, &(rotulo, cor)) in MATCH_STATS_LABELS.iter().enumerate() {
-        let r = text_of_cell(sm, table, 0, k, 0x30, colour_word(G_GUI_COLOUR_DARK_BLUE), 0xc, 3, colour_word(0xaebde8), 0);
+        let r = text_of_cell(sm, table, 0, k as u32, 0x30, colour_word(G_GUI_COLOUR_DARK_BLUE), 0xc, 3, colour_word(0xaebde8), 0);
         if k == 0 {
-            set_screen_param(9, r as u16 as i16 as i32 as usize);
+            set_screen_param(9, r as u16 as i16 as i32 as u32);
         }
         text(BUF, rotulo);
-        text_of_cell(sm, table, 1, k, 1, 0, 0xc, 4, colour_word(cor), BUF);
-        text_of_cell(sm, table, 2, k, 0x30, colour_word(G_GUI_COLOUR_DARK_BLUE), 0xc, 3, colour_word(0xaebde8), 0);
+        text_of_cell(sm, table, 1, k as u32, 1, 0, 0xc, 4, colour_word(cor), BUF);
+        text_of_cell(sm, table, 2, k as u32, 0x30, colour_word(G_GUI_COLOUR_DARK_BLUE), 0xc, 3, colour_word(0xaebde8), 0);
     }
     exe::refresh_match_stats_values();
 }
 
 /// Value at [0xb74c26 + 0x300 x current slot]: the current human's slot entry [inference: his person pointer].
-pub(crate) unsafe fn current_human_screen_person() -> usize {
-    core::ptr::read_unaligned((0xb74c26 + *(0xb77c7a as *const i16) as isize * 0x300) as *const usize)
+pub(crate) unsafe fn current_human_screen_person() -> u32 {
+    core::ptr::read_unaligned((0xb74c26 + *(0xb77c7a as *const i16) as i32 * 0x300) as *const u32)
 }
 
 /// Id of display item (or the default [0xdd6bde] when item is -1).
@@ -4419,10 +4419,10 @@ pub(crate) unsafe fn item_id_or_default(item: i16) -> u16 {
 /// Original: `match_screens_handle_continue_command` (0x725ca0, match_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn match_screens_handle_continue_command(item: u32) -> i32 {
     covered!("screens respond on continue");
-    let g = |a: usize| *(a as *const u32);
+    let g = |a: u32| *(a as *const u32);
     let human = || *(G_SCREEN_MANAGER_CURRENT_SLOT as *const i16);
     let r = exe::get_human_manager_record(0);
-    let club = if r != 0 { core::ptr::read_unaligned((r + human_manager_sheet::LIVE_MATCH) as *const usize) } else { 0 };
+    let club = if r != 0 { core::ptr::read_unaligned((r + human_manager_sheet::LIVE_MATCH) as *const u32) } else { 0 };
     if g(0xb77c84) != 0 {
         let comando = g(G_PENDING_COMMAND_CODE);
         if comando == 1 {
@@ -4430,18 +4430,18 @@ pub(crate) unsafe extern "C" fn match_screens_handle_continue_command(item: u32)
             *(G_PENDING_COMMAND_CODE as *mut u32) = 0;
             *(G_PENDING_COMMAND_ARG as *mut u32) = 0;
             if choice == 3 {
-                let (mut n, mut lista) = (0i16, [0usize; 16]);
+                let (mut n, mut lista) = (0i16, [0u32; 16]);
                 // the original pushes the whole eax: the high 16 bits are those of the record returned by 0x765480
                 exe::screenmanager_get_channel_manager_keys(SCREEN_MANAGER, lista.as_mut_ptr(), &mut n, ((r as u32 & 0xffff_0000) | human() as u16 as u32) as i32);
                 let mut i: i8 = 0;
                 if n > 0 {
                     loop {
-                        let e = *lista.as_ptr().offset(i as isize);
+                        let e = *lista.as_ptr().offset(i as i32 as isize);
                         if e != current_human_screen_person()
                             && exe::screenmanager_is_manager_away(SCREEN_MANAGER, e) == 0
-                            && core::ptr::read_unaligned((exe::get_human_manager_record(e) + human_manager_sheet::LIVE_MATCH) as *const usize) == club
+                            && core::ptr::read_unaligned((exe::get_human_manager_record(e) + human_manager_sheet::LIVE_MATCH) as *const u32) == club
                         {
-                            core::ptr::write_unaligned(G_MATCH_WAITING_MANAGER as *mut usize, e);
+                            core::ptr::write_unaligned(G_MATCH_WAITING_MANAGER as *mut u32, e);
                             return -6;
                         }
                         i = i.wrapping_add(1);
@@ -4453,7 +4453,7 @@ pub(crate) unsafe extern "C" fn match_screens_handle_continue_command(item: u32)
                 if exe::screenmanager_close_all_screens_803d80(SCREEN_MANAGER) == 0 {
                     return -11;
                 }
-                let format_text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+                let format_text: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
                 format_text(0xde1f64, 0xa16d94);
                 // simplification: the original pushes ecx with high 16 bits left over from 0x66f4e0 (unpredictable); here zero
                 exe::screenmanager_send_network_status_message(SCREEN_MANAGER, 0xde1f64, (0) as i32, 0, (human() as u16 as u32) as i32);
@@ -4470,16 +4470,16 @@ pub(crate) unsafe extern "C" fn match_screens_handle_continue_command(item: u32)
         return 0;
     }
     if g(G_MATCH_DAY_SCREEN_SHOWING_FLAG) != 0 {
-        let n = core::ptr::read_unaligned((*(G_MATCH_DAY as *const usize) + match_day_fields::COMPETITION_COUNT) as *const i32);
+        let n = core::ptr::read_unaligned((*(G_MATCH_DAY as *const u32) + match_day_fields::COMPETITION_COUNT) as *const i32);
         for modo in 1..=2u8 {
-            let base = core::ptr::read_unaligned((*(G_MATCH_DAY as *const usize) + match_day_fields::COMPETITIONS) as *const usize);
+            let base = core::ptr::read_unaligned((*(G_MATCH_DAY as *const u32) + match_day_fields::COMPETITIONS) as *const u32);
             let field = if modo == 1 { 0x10 } else { 0xc };
             let mut i: i8 = 0;
             if n > 0 {
                 loop {
-                    let e = (base as isize + i as isize * 0x54) as usize;
+                    let e = (base as i32 + i as i32 * 0x54) as u32;
                     if core::ptr::read_unaligned((e + field) as *const u32) != 0
-                        && core::ptr::read_unaligned((e as isize + human() as isize * 4 + (day_competition::FIXTURES_SEEN as isize)) as *const u32) == 0
+                        && core::ptr::read_unaligned((e as i32 + human() as i32 * 4 + (day_competition::FIXTURES_SEEN as i32)) as *const u32) == 0
                     {
                         exe::open_day_fixtures_screen((current_human_screen_person()) as u32, e);
                         return -4;
@@ -4515,7 +4515,7 @@ pub(crate) unsafe extern "C" fn match_screens_open_team_selection() {
     if exe::screenmanager_open_screen(SCREEN_MANAGER, 0x7260f0, 0x727c30, 1, 0, 0) == 0 {
         return;
     }
-    const FONTE: usize = 0xa161d4; // match_screens.cpp
+    const FONTE: u32 = 0xa161d4; // match_screens.cpp
     let r = exe::get_human_manager_record(0);
     if r == 0 {
         return show_error_at(FONTE, 0x1e1c);
@@ -4528,12 +4528,12 @@ pub(crate) unsafe extern "C" fn match_screens_open_team_selection() {
     if fixture == 0 {
         return show_error_at(FONTE, 0x1e2c);
     }
-    let d = |o: usize| read_usize(fixture + o);
-    let b = |o: usize| read_u8(fixture + o);
+    let d = |o: u32| read_usize(fixture + o);
+    let b = |o: u32| read_u8(fixture + o);
     let in_home = (club == d(fixture::HOME_CLUB) && b(fixture::HOME_SIDE_MARK) == 0) || (club == d(fixture::AWAY_CLUB) && b(fixture::AWAY_SIDE_MARK) == 0);
     set_screen_param(0, club);
     set_screen_param(1, fixture);
-    set_screen_param(2, in_home as usize);
+    set_screen_param(2, in_home as u32);
 }
 
 /// Handles the Team Selection buttons (item `item`, −1 none): appoints the captain (the best starter) when missing and
@@ -4578,7 +4578,7 @@ pub(crate) unsafe extern "C" fn match_screens_handle_team_selection_input(item: 
 // original only; the copy is proven in Rust mode by the branches
 
 /// Copies fields of size 1, 2 or 4 bytes from s to d over [ini, fim) in ascending order like the original.
-pub(crate) unsafe fn copy_fields(d: usize, s: usize, start: usize, end: usize, size: usize) {
+pub(crate) unsafe fn copy_fields(d: u32, s: u32, start: u32, end: u32, size: u32) {
     let mut k = start;
     while k < end {
         match size {
@@ -4596,7 +4596,7 @@ pub(crate) unsafe fn copy_fields(d: usize, s: usize, start: usize, end: usize, s
 /// (`0x35`, `0x4b`), the doubles `0x61`/`0x65`, the words `0x69`..`0x71` and the 20 player rows of `0x49` bytes (from
 /// `match_record_team::ROWS`, `exe::match_player_row_assign`).
 /// Original: `match_team_block_assign` (0x71dd70, match_screens.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn match_team_block_assign(this: usize, src: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn match_team_block_assign(this: u32, src: u32) -> u32 {
     copy_fields(this, src, 0, 0x11, 1);
     copy_fields(this, src, 0x11, 0x1f, 2);
     copy_fields(this, src, 0x1f, 0x35, 1);
@@ -4614,12 +4614,12 @@ pub(crate) unsafe extern "thiscall" fn match_team_block_assign(this: usize, src:
 /// Doubles 0..`0x14`, the date at `match_record_row::DATE_OF_BIRTH` through Date::operator= (`exe::date_operator_3d`,
 /// with the return value in a local), bytes `0x1c`..`0x36`, words `0x36`..`0x3e` and bytes `0x3e`..`0x49`.
 /// Original: `match_player_row_assign` (0x71df00, match_screens.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn match_player_row_assign(this: usize, src: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn match_player_row_assign(this: u32, src: u32) -> u32 {
     let this = MatchRecordRow(this);
     let src = MatchRecordRow(src);
     copy_fields(this.addr(), src.addr(), 0, 0x14, 4);
     let mut date_buf = [0u8; 8];
-    exe::date_operator_3d(this.addr() + match_record_row::DATE_OF_BIRTH, (&mut date_buf) as *mut [u8; 8] as usize, src.addr() + match_record_row::DATE_OF_BIRTH);
+    exe::date_operator_3d(this.addr() + match_record_row::DATE_OF_BIRTH, (&mut date_buf) as *mut [u8; 8] as u32, src.addr() + match_record_row::DATE_OF_BIRTH);
     copy_fields(this.addr(), src.addr(), 0x1c, 0x36, 1);
     copy_fields(this.addr(), src.addr(), 0x36, 0x3e, 2);
     copy_fields(this.addr(), src.addr(), 0x3e, 0x49, 1);
@@ -4636,7 +4636,7 @@ pub(crate) unsafe extern "thiscall" fn match_player_row_assign(this: usize, src:
 /// (`fixture::HOME_PENALTIES`/`fixture::AWAY_PENALTIES`, which start at `0xff` and go to 1 on the first); 8 and the
 /// others: nothing. It first zeroes `+0x43..+0x46` and `+0x4b`/`+0x4c`. Null result or match: nothing.
 /// Original: `match_screens_tally_live_score` (0x728e90, match_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn match_screens_tally_live_score(fixture: usize, index: u32, res: usize) {
+pub(crate) unsafe extern "C" fn match_screens_tally_live_score(fixture: u32, index: u32, res: u32) {
     let fixture = LiveMatch(fixture);
     let res = Fixture(res);
     if res.is_null() || fixture.is_null() {
@@ -4650,7 +4650,7 @@ pub(crate) unsafe extern "C" fn match_screens_tally_live_score(fixture: usize, i
     res.set_away_goals_half_time(0);
     res.set_home_goals_half_time(0);
     let day = read_u32(read_usize(G_MATCH_DAY) + match_day_fields::MATCHES);
-    let game = MatchRecord(read_usize(day.wrapping_add(index.wrapping_mul(0x69)).wrapping_add(0x5f) as usize));
+    let game = MatchRecord(read_usize(day.wrapping_add(index.wrapping_mul(0x69)).wrapping_add(0x5f) as u32));
     if game.is_null() {
         return;
     }
@@ -4685,7 +4685,7 @@ pub(crate) unsafe extern "C" fn match_screens_tally_live_score(fixture: usize, i
 /// reports whether a match statistics entry holds the two given clubs in either order and the given date; an index
 /// below −1 or past the capacity shows the error box (`match_stats.cpp 234`) and gives 0, −1 gives 0
 /// Original: `Match_Stats::fixture_entry_matches` (0x729500, match_screens.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn fixture_entry_matches(stats: usize, k: i32, a: i32, b: i32, data_a: i16, data_b: i16) -> i32 {
+pub(crate) unsafe extern "thiscall" fn fixture_entry_matches(stats: u32, k: i32, a: i32, b: i32, data_a: i16, data_b: i16) -> i32 {
     if k < -1 || k > read_i32(stats + match_stats::CAPACITY).wrapping_sub(1) {
         show_error_at(0xa17ba0, 0xea);
         return 0;
@@ -4693,9 +4693,9 @@ pub(crate) unsafe extern "thiscall" fn fixture_entry_matches(stats: usize, k: i3
     if k == -1 {
         return 0;
     }
-    let e = (read_usize(stats) as isize + k as isize * 12) as usize;
-    let d = |o: usize| read_i32(e + o);
-    let w = |o: usize| read_i16(e + o);
+    let e = (read_usize(stats) as i32 + k as i32 * 12) as u32;
+    let d = |o: u32| read_i32(e + o);
+    let w = |o: u32| read_i16(e + o);
     let clubs = (d(0) == a && d(4) == b) || (d(0) == b && d(4) == a);
     (clubs && w(8) == data_a && w(match_stats_entry::YEAR) == data_b) as i32
 }
@@ -4710,7 +4710,7 @@ pub(crate) unsafe extern "thiscall" fn fixture_entry_matches(stats: usize, k: i3
 /// `.reputation()` exceeds 4999 or `0x157b`, otherwise 2; otherwise by the type (jump table at `0x729d38`) and the
 /// exe's byte tables at `0x729d64` and `0x729d94`.
 /// Original: `match_stats_get_record_bucket` (0x729bd0, match_screens.cpp, stdcall).
-pub(crate) unsafe extern "stdcall" fn match_stats_get_record_bucket(game: usize, record: usize) -> u8 {
+pub(crate) unsafe extern "stdcall" fn match_stats_get_record_bucket(game: u32, record: u32) -> u8 {
     let record = MatchRecord(record);
     let game = Fixture(game);
     let limit = read_i32(G_STAFF_COUNT);
@@ -4737,7 +4737,7 @@ pub(crate) unsafe extern "stdcall" fn match_stats_get_record_bucket(game: usize,
         return if v as i32 * 2 >= 10000 || v >= 0x157c { 0 } else { 2 };
     }
     // simplification: the two byte tables of the jumps are read from the exe itself (the hook only replaces the start of the routine)
-    let table = |end: usize, i: i32| read_u8(end + i as usize);
+    let table = |end: u32, i: i32| read_u8(end + i as u32);
     match ((game.category() as i8) as i32).wrapping_sub(1) {
         0 => 3,
         4 | 8 => 1,
@@ -4772,7 +4772,7 @@ pub(crate) unsafe extern "stdcall" fn match_stats_get_record_bucket(game: usize,
 /// handler; it writes its params (`exe::screenmanager_set_screen_param_for_each_record`): 1 the fixture group, 2 and 3
 /// zero, 4 one. Null group: the error box (`match_screens.cpp 206`) and nothing else.
 /// Original: `open_day_fixtures_screen` (0x717cc0, match_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn open_day_fixtures_screen(slot: u32, group: usize) {
+pub(crate) unsafe extern "C" fn open_day_fixtures_screen(slot: u32, group: u32) {
     if group == 0 {
         return show_error_at(0xa161d4, 0xce);
     }
@@ -4801,17 +4801,17 @@ pub(crate) unsafe extern "C" fn handle_day_fixtures_input(item: u32) -> i32 {
     let id = |i: i16| if i == -1 { *(G_CURRENT_COMMAND_ID as *const u16) } else { display_item_id(i) };
     let given = |i: i16| {
         if i == -1 {
-            return 0usize;
+            return 0u32;
         }
-        let display = *((0xb74c4c + *(0xb77c7a as *const i16) as isize * 0x300) as *const usize);
-        core::ptr::read_unaligned((display as isize + i as isize * 0x18c + (display::ITEM_VALUE as isize)) as *const usize)
+        let display = *((0xb74c4c + *(0xb77c7a as *const i16) as i32 * 0x300) as *const u32);
+        core::ptr::read_unaligned((display as i32 + i as i32 * 0x18c + (display::ITEM_VALUE as i32)) as *const u32)
     };
     if i != -1 {
         set_screen_param(2, exe::screenmanager_get_area_scroll_row(SCREEN_MANAGER, get_screen_param(3)));
     }
     match id(i) {
         1 => {
-            let slot = *((0xb74c26 + *(0xb77c7a as *const i16) as isize * 0x300) as *const u32);
+            let slot = *((0xb74c26 + *(0xb77c7a as *const i16) as i32 * 0x300) as *const u32);
             exe::open_day_fixtures_screen(slot, given(i));
             -11
         }
@@ -4836,7 +4836,7 @@ pub(crate) unsafe extern "C" fn handle_day_fixtures_input(item: u32) -> i32 {
 /// 0, tactic)`, i16 comparison; on a tie the first one stays. Null tactic: the error box (`match_screens.cpp 8417`)
 /// and `0xff`. Callers only use `al`.
 /// Original: `match_screens_find_best_rated_starter_slot` (0x727e20, match_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn match_screens_find_best_rated_starter_slot(tactic: usize, contexto: i32) -> u8 {
+pub(crate) unsafe extern "C" fn match_screens_find_best_rated_starter_slot(tactic: u32, contexto: i32) -> u8 {
     if tactic == 0 {
         show_error_at(0xa161d4, 0x20e1);
         return 0xff;
@@ -4860,9 +4860,9 @@ pub(crate) unsafe extern "C" fn match_screens_find_best_rated_starter_slot(tacti
 // original runs; the copies are proved in Lucas’s game in Rust mode (”telas ...” counters in ddraw.log)
 
 /// Regions of the current screen's parameter block and the marks at 0xb6b7a8.
-pub(crate) unsafe fn screen_param_regions() -> Vec<(usize, usize)> {
-    let slot = *((SCREEN_MANAGER + screen_manager::CURRENT_SLOT) as *const i16) as isize;
-    let block = core::ptr::read_unaligned((SCREEN_MANAGER as isize + (screen_manager::PARAM_BLOCK as isize) + slot * 0x300) as *const usize);
+pub(crate) unsafe fn screen_param_regions() -> Vec<(u32, u32)> {
+    let slot = *((SCREEN_MANAGER + screen_manager::CURRENT_SLOT) as *const i16) as i32;
+    let block = core::ptr::read_unaligned((SCREEN_MANAGER as i32 + (screen_manager::PARAM_BLOCK as i32) + slot * 0x300) as *const u32);
     let mut r = vec![(G_MATCH_SCREEN_PANEL_REFRESHED_FLAG, 12)];
     if block != 0 {
         r.push((block, 0x200));
@@ -4872,8 +4872,8 @@ pub(crate) unsafe fn screen_param_regions() -> Vec<(usize, usize)> {
 
 /// Id of item in the current human's display list (0 becomes the default [0xdd6bde]).
 pub(crate) unsafe fn display_item_id(item: i16) -> u16 {
-    let display = *((0xb74c4c + *(0xb77c7a as *const i16) as isize * 0x300) as *const usize);
-    let w = core::ptr::read_unaligned((display as isize + item as isize * 0x18c + (display::ITEM_ID as isize)) as *const u16);
+    let display = *((0xb74c4c + *(0xb77c7a as *const i16) as i32 * 0x300) as *const u32);
+    let w = core::ptr::read_unaligned((display as i32 + item as i32 * 0x18c + (display::ITEM_ID as i32)) as *const u16);
     if w == 0 { *(G_CURRENT_COMMAND_ID as *const u16) } else { w }
 }
 
@@ -4887,7 +4887,7 @@ pub(crate) unsafe fn display_item_id(item: i16) -> u16 {
 /// (`exe::match_day_start_watched_match`) and, if confirmed, writes 2 in param 1. Null slot or match: the error box
 /// (`match_screens.cpp 587`) and nothing else.
 /// Original: `open_match_screen` (0x718aa0, match_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn open_match_screen(slot: u32, fixture: usize) {
+pub(crate) unsafe extern "C" fn open_match_screen(slot: u32, fixture: u32) {
     let fixture = LiveMatch(fixture);
     if slot == 0 || fixture.is_null() {
         return show_error_at(0xa161d4, 0x24b);
@@ -4896,7 +4896,7 @@ pub(crate) unsafe extern "C" fn open_match_screen(slot: u32, fixture: usize) {
     if exe::screenmanager_open_screen_for_each_record(SCREEN_MANAGER, slot, 0x718e90, 0x71a240, 1, 0x71b120, 0) == 0 {
         return;
     }
-    const M: usize = usize::MAX;
+    const M: u32 = u32::MAX;
     let e = fixture.day_entry();
     for (k, v) in [
         (0u32, fixture.addr()), (1, 1), (2, 1), (3, M), (4, M), (5, M), (6, M), (7, 0), (8, M), (9, M), (0xa, 3), (0xb, M), (0xc, 0), (0xd, M),
@@ -4907,7 +4907,7 @@ pub(crate) unsafe extern "C" fn open_match_screen(slot: u32, fixture: usize) {
         exe::screenmanager_set_screen_param_for_each_record(SCREEN_MANAGER, slot, k, v, 0);
     }
     let espectadores = fixture.spectators();
-    let mark = (espectadores as isize + (match_spectators::HUMAN_MARKS as isize) + read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize * 4) as *mut u32;
+    let mark = (espectadores as i32 + (match_spectators::HUMAN_MARKS as i32) + read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32 * 4) as *mut u32;
     if *mark == 0 {
         *mark = 1;
         let n = (espectadores + match_spectators::COUNT) as *mut u8;
@@ -4936,7 +4936,7 @@ pub(crate) unsafe extern "C" fn match_screens_handle_latest_scores_cycle(item: u
     let stopped = get_screen_param(0x12);
     let paginas = get_screen_param(0x13) as u8 as i8;
     let quando = get_screen_param(0x14) as u32;
-    let next = if pagina == paginas { 1 } else { (pagina as i32 + 1) as usize };
+    let next = if pagina == paginas { 1 } else { (pagina as i32 + 1) as u32 };
     if exe::utils_get_time_ms() >= quando.wrapping_add(5000) {
         if paginas > 1 && stopped == 0 {
             set_screen_param(0x11, next);
@@ -4952,19 +4952,19 @@ pub(crate) unsafe extern "C" fn match_screens_handle_latest_scores_cycle(item: u
     }
     let b0 = G_MATCH_SCREEN_VIEW_CHANGED_FLAG as *mut u32;
     if display_item_id(item16) == 5 {
-        let display = *((0xb74c4c + *(0xb77c7a as *const i16) as isize * 0x300) as *const usize);
-        let given = core::ptr::read_unaligned((display as isize + item16 as isize * 0x18c + (display::ITEM_VALUE as isize)) as *const usize);
+        let display = *((0xb74c4c + *(0xb77c7a as *const i16) as i32 * 0x300) as *const u32);
+        let given = core::ptr::read_unaligned((display as i32 + item16 as i32 * 0x18c + (display::ITEM_VALUE as i32)) as *const u32);
         set_screen_param(0xe, given);
         set_screen_param(0x11, 1);
         *b0 = 1;
     }
     if display_item_id(item16) == 6 {
         // the page read at the start (the original does not reread after item 5)
-        set_screen_param(0x11, if pagina == 1 { paginas as i32 as usize } else { (pagina as i32 - 1) as usize });
+        set_screen_param(0x11, if pagina == 1 { paginas as i32 as u32 } else { (pagina as i32 - 1) as u32 });
         *b0 = 1;
     }
     if display_item_id(item16) == 7 {
-        set_screen_param(0x12, (stopped == 0) as usize);
+        set_screen_param(0x12, (stopped == 0) as u32);
         *b0 = 1;
     }
     if display_item_id(item16) == 8 {
@@ -4987,7 +4987,7 @@ pub(crate) unsafe extern "C" fn handle_team_stats_input(item: u32) -> i32 {
     let p0 = LiveMatch(get_screen_param(0));
     let row = get_screen_param(0x1c) as u8 as i8;
     if read_u32(G_MATCH_SCREEN_LIVE_DATA_FLAG) != 0 && *(p0.spectators() as *const u8) & 4 != 0 && *(G_MATCH_SCREEN_VIEW_CHANGED_FLAG as *const u32) == 0 {
-        exe::fill_team_stats_rows(0, (-1) as i32 as usize);
+        exe::fill_team_stats_rows(0, (-1) as i32 as u32);
         write_u32(G_MATCH_SCREEN_PANEL_REFRESHED_FLAG, 1);
     }
     let item16 = item as u16 as i16;
@@ -4995,11 +4995,11 @@ pub(crate) unsafe extern "C" fn handle_team_stats_input(item: u32) -> i32 {
         return 0;
     }
     if display_item_id(item16) == 9 {
-        set_screen_param(0x1c, (row as i32 - 1) as usize);
+        set_screen_param(0x1c, (row as i32 - 1) as u32);
         write_u32(G_MATCH_SCREEN_VIEW_CHANGED_FLAG, 1);
     }
     if display_item_id(item16) == 0xa {
-        set_screen_param(0x1c, (row as i32 + 1) as usize);
+        set_screen_param(0x1c, (row as i32 + 1) as u32);
         write_u32(G_MATCH_SCREEN_VIEW_CHANGED_FLAG, 1);
     }
     0
@@ -5008,24 +5008,24 @@ pub(crate) unsafe extern "C" fn handle_team_stats_input(item: u32) -> i32 {
 // simplification: opening the screen touches screens and the network (does not run twice): in comparison mode original only
 
 /// Reads parameter k of the current screen (screen manager `exe::screenmanager_get_screen_param`).
-pub(crate) unsafe fn get_screen_param(k: u32) -> usize {
+pub(crate) unsafe fn get_screen_param(k: u32) -> u32 {
     exe::screenmanager_get_screen_param(G_SCREEN_MANAGER, k)
 }
 /// Writes parameter k of the current screen (screen manager `exe::screenmanager_set_screen_param`).
-pub(crate) unsafe fn set_screen_param(k: u32, v: usize) {
+pub(crate) unsafe fn set_screen_param(k: u32, v: u32) {
     exe::screenmanager_set_screen_param(G_SCREEN_MANAGER, k, v, 0);
 }
 
 /// opens the details screen of a match and writes its parameters
 /// Original: `open_match_details` (0x71b4a0, match_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn open_match_details(fixture: usize) {
+pub(crate) unsafe extern "C" fn open_match_details(fixture: u32) {
     covered!("screens open the details");
     if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x71b630, 0x71bdc0, 0, 0x71c170, 0) == 0 {
         return;
     }
-    const MENOS1: usize = usize::MAX;
+    const MENOS1: u32 = u32::MAX;
     for (k, v) in [
-        (0u32, 0usize), (2, 6), (9, MENOS1), (0xa, 3), (0xb, MENOS1), (0xc, 0), (0xd, MENOS1), (0x16, 0), (0x17, 0), (0x18, 0), (0x19, 0),
+        (0u32, 0u32), (2, 6), (9, MENOS1), (0xa, 3), (0xb, MENOS1), (0xc, 0), (0xd, MENOS1), (0x16, 0), (0x17, 0), (0x18, 0), (0x19, 0),
         (0x1a, MENOS1), (0x1b, 0), (0x1c, 1), (0x1d, 0), (0x1e, fixture), (0x1f, 0), (0x20, 0), (0x21, MENOS1), (0x22, 0), (0x23, MENOS1), (0x2d, 0),
     ] {
         set_screen_param(k, v);
@@ -5046,9 +5046,9 @@ pub(crate) unsafe extern "C" fn open_match_details(fixture: usize) {
 /// Original: `match_details_input` (0x71bdc0, match_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn match_details_input(item: u32) -> i32 {
     covered!("screens respond details");
-    let g = |a: usize| *(a as *const u32);
+    let g = |a: u32| *(a as *const u32);
     let item16 = item as u16 as i16;
-    let current_human_display = || *((0xb74c4c + *(0xb77c7a as *const i16) as isize * 0x300) as *const usize);
+    let current_human_display = || *((0xb74c4c + *(0xb77c7a as *const i16) as i32 * 0x300) as *const u32);
     let id_ou_default = |w: u16| if w == 0 { *(G_CURRENT_COMMAND_ID as *const u16) } else { w };
     if g(0xb77c84) == 0 {
         let aba = get_screen_param(2) as u8 as i8;
@@ -5058,11 +5058,11 @@ pub(crate) unsafe extern "C" fn match_details_input(item: u32) -> i32 {
         *(G_MATCH_SCREEN_VIEW_CHANGED_FLAG as *mut u32) = 0;
         *(G_MATCH_SCREEN_PANEL_REFRESHED_FLAG as *mut u32) = 0;
         if item16 != -1 {
-            let offset = item16 as isize * 0x18c;
-            let record = |d: usize| (d as isize + offset) as usize;
+            let offset = item16 as i32 * 0x18c;
+            let record = |d: u32| (d as i32 + offset) as u32;
             let e = record(current_human_display());
             if id_ou_default(core::ptr::read_unaligned((e + display::ITEM_ID) as *const u16)) == 1 {
-                let given = core::ptr::read_unaligned((e + display::ITEM_VALUE) as *const usize);
+                let given = core::ptr::read_unaligned((e + display::ITEM_VALUE) as *const u32);
                 if given != get_screen_param(2) {
                     set_screen_param(2, given);
                     *(G_MATCH_SCREEN_VIEW_CHANGED_FLAG as *mut u32) = 1;
@@ -5070,22 +5070,22 @@ pub(crate) unsafe extern "C" fn match_details_input(item: u32) -> i32 {
             }
             let e = record(current_human_display());
             if id_ou_default(core::ptr::read_unaligned((e + display::ITEM_ID) as *const u16)) == 2 {
-                let club = core::ptr::read_unaligned((e + display::ITEM_VALUE) as *const usize);
+                let club = core::ptr::read_unaligned((e + display::ITEM_VALUE) as *const u32);
                 let mark = if club == p1f.home_club().addr() { p1f.home_side_mark() } else { p1f.away_side_mark() as u8  };
-                exe::tactics_screen_open(club, (mark == 0) as u32, (0) as usize, 0, (v1e) as i32, 0);
+                exe::tactics_screen_open(club, (mark == 0) as u32, (0) as u32, 0, (v1e) as i32, 0);
                 return -4;
             }
         }
         let menu_of_the_match = |bit: u8| {
             let p = get_screen_param(0);
-            g(G_MATCH_SCREEN_LIVE_DATA_FLAG) != 0 && *(*((p + live_match::SPECTATORS) as *const usize) as *const u8) & bit != 0
+            g(G_MATCH_SCREEN_LIVE_DATA_FLAG) != 0 && *(*((p + live_match::SPECTATORS) as *const u32) as *const u8) & bit != 0
         };
-        let redo = |f: usize| -> bool {
+        let redo = |f: u32| -> bool {
             // the tab redraws: with flag 4; with [0xb6b7b0] on the answer is −11
             if g(G_MATCH_SCREEN_VIEW_CHANGED_FLAG) != 0 {
                 return true;
             }
-            let r: unsafe extern "C" fn() = core::mem::transmute(f);
+            let r: unsafe extern "C" fn() = core::mem::transmute(f as usize);
             r();
             *(G_MATCH_SCREEN_PANEL_REFRESHED_FLAG as *mut u32) = 1;
             false
@@ -5094,7 +5094,7 @@ pub(crate) unsafe extern "C" fn match_details_input(item: u32) -> i32 {
             1 => {
                 let p = get_screen_param(0);
                 if g(G_MATCH_SCREEN_LIVE_DATA_FLAG) != 0 {
-                    let m = *(*((p + live_match::SPECTATORS) as *const usize) as *const u8);
+                    let m = *(*((p + live_match::SPECTATORS) as *const u32) as *const u8);
                     if m & 0x20 != 0 || m & 0x10 != 0 {
                         *(G_MATCH_SCREEN_VIEW_CHANGED_FLAG as *mut u32) = 1;
                     }
@@ -5115,7 +5115,7 @@ pub(crate) unsafe extern "C" fn match_details_input(item: u32) -> i32 {
                 if item16 != -1 {
                     let d = current_human_display();
                     if id_ou_default(exe::display_get_widget_id(d, item)) == 4 {
-                        let given: unsafe extern "thiscall" fn(usize, u32) -> usize = core::mem::transmute(FN_DISPLAY_GET_WIDGET_DATA);
+                        let given: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(FN_DISPLAY_GET_WIDGET_DATA as usize);
                         if given(d, item) != get_screen_param(0xa) {
                             set_screen_param(0xa, exe::screenmanager_get_widget_action_data(G_SCREEN_MANAGER, item));
                             *(G_MATCH_SCREEN_VIEW_CHANGED_FLAG as *mut u32) = 1;
@@ -5161,7 +5161,7 @@ pub(crate) unsafe extern "C" fn match_details_input(item: u32) -> i32 {
 /// Original: `close_match_details` (0x71c170, match_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn close_match_details() {
     covered!("screens close the details");
-    for (k, destrutor) in [(0x2du32, Some(0x5a8f60usize)), (0x1d, Some(0x453bc0)), (0x1f, None), (0x20, Some(0x453bc0))] {
+    for (k, destrutor) in [(0x2du32, Some(0x5a8f60u32)), (0x1d, Some(0x453bc0)), (0x1f, None), (0x20, Some(0x453bc0))] {
         if get_screen_param(k) == 0 {
             continue;
         }
@@ -5169,7 +5169,7 @@ pub(crate) unsafe extern "C" fn close_match_details() {
         match destrutor {
             Some(d) => {
                 if p != 0 {
-                    let destroy: unsafe extern "thiscall" fn(usize) = core::mem::transmute(d);
+                    let destroy: unsafe extern "thiscall" fn(u32) = core::mem::transmute(d as usize);
                     destroy(p);
                     exe::crt_operator_delete(p);
                 }
@@ -5185,15 +5185,15 @@ pub(crate) unsafe extern "C" fn close_match_details() {
 
 /// O gerente de telas (o objeto [0xb74450], que tem a vaga da tela atual em +0x382a e um `Display` por
 /// vaga em +0x7fc + 0x300 x vaga).
-pub(crate) const SCREEN_MANAGER: usize = G_SCREEN_MANAGER;
+pub(crate) const SCREEN_MANAGER: u32 = G_SCREEN_MANAGER;
 
 /// Regions building a screen touches: the screen manager (0x3840 bytes) and the current screen's Display (0x12f550
 /// bytes).
-pub(crate) unsafe fn screen_build_regions() -> Vec<(usize, usize)> {
+pub(crate) unsafe fn screen_build_regions() -> Vec<(u32, u32)> {
     let slot = read_i16(SCREEN_MANAGER + screen_manager::CURRENT_SLOT);
     let mut r = vec![(SCREEN_MANAGER, 0x3840)];
     if (0..64).contains(&slot) {
-        let display = read_usize(SCREEN_MANAGER + screen_manager::DISPLAY + slot as usize * 0x300);
+        let display = read_usize(SCREEN_MANAGER + screen_manager::DISPLAY + slot as u32 * 0x300);
         if display != 0 {
             r.push((display, 0x12f550));
         }
@@ -5207,7 +5207,7 @@ pub(crate) unsafe fn screen_build_regions() -> Vec<(usize, usize)> {
 /// (`exe::screenmanager_set_screen_param_for_each_record`): 0 and `0xe` (the entry) and `0xf..0x14` (0, −1, 1, 0, 1,
 /// 0). Null slot or entry: the error box (`match_screens.cpp 2054`) and nothing else.
 /// Original: `open_latest_scores` (0x71b1b0, match_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn open_latest_scores(slot: u32, entry: usize) {
+pub(crate) unsafe extern "C" fn open_latest_scores(slot: u32, entry: u32) {
     if slot == 0 || entry == 0 {
         return show_error_at(0xa161d4, 0x806);
     }
@@ -5215,7 +5215,7 @@ pub(crate) unsafe extern "C" fn open_latest_scores(slot: u32, entry: usize) {
     if exe::screenmanager_open_screen_for_each_record(SCREEN_MANAGER, slot, 0x71b300, 0x71b3d0, 0, 0, 0) == 0 {
         return;
     }
-    for (k, v) in [(0u32, 0usize), (0xe, entry), (0xf, 0), (0x10, usize::MAX), (0x11, 1), (0x12, 0), (0x13, 1), (0x14, 0)] {
+    for (k, v) in [(0u32, 0u32), (0xe, entry), (0xf, 0), (0x10, u32::MAX), (0x11, 1), (0x12, 0), (0x13, 1), (0x14, 0)] {
         exe::screenmanager_set_screen_param_for_each_record(SCREEN_MANAGER, slot, k, v, 0);
     }
 }
@@ -5232,8 +5232,8 @@ pub(crate) unsafe extern "C" fn build_latest_scores() {
     covered!("screens build the latest scores");
     let entry = exe::screenmanager_get_screen_param(SCREEN_MANAGER, 0xe);
     let id = read_i32(entry);
-    exe::background_set_comp_picture((read_usize(G_CLUB_COMP_TABLE) as isize + id as isize * 107) as usize, 0, 0);
-    let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    exe::background_set_comp_picture((read_usize(G_CLUB_COMP_TABLE) as i32 + id as i32 * 107) as u32, 0, 0);
+    let text: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     text(0xde1f64, 0xa16328, 0xad9c64);
     let (c1, c0) = ((exe::get_heading_colour(1) as u32), (exe::get_heading_colour(0) as u32));
     exe::screenmanager_add_screen_title(SCREEN_MANAGER, c0, c1, 0xde1f64);
@@ -5258,16 +5258,16 @@ pub(crate) unsafe extern "C" fn build_latest_scores() {
 /// Original: `latest_scores_input` (0x71b3d0, match_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn latest_scores_input(item: u32) -> i32 {
     covered!("screens respond latest scores");
-    let g = |a: usize| *(a as *const u32);
+    let g = |a: u32| *(a as *const u32);
     if g(0xb77c84) == 0 {
-        let m = g(G_MATCH_DAY) as usize;
+        let m = g(G_MATCH_DAY) as u32;
         *(G_MATCH_SCREEN_LIVE_DATA_FLAG as *mut u32) = 0;
         *(G_MATCH_SCREEN_VIEW_CHANGED_FLAG as *mut u32) = 0;
         *(G_MATCH_SCREEN_PANEL_REFRESHED_FLAG as *mut u32) = 0;
-        if *((*((m + match_day_fields::HUMAN_MATCH) as *const usize) + live_match::STATE) as *const u8) != 2 {
-            let human = *(G_SCREEN_MANAGER_CURRENT_SLOT as *const i16) as isize;
+        if *((*((m + match_day_fields::HUMAN_MATCH) as *const u32) + live_match::STATE) as *const u8) != 2 {
+            let human = *(G_SCREEN_MANAGER_CURRENT_SLOT as *const i16) as i32;
             if *((0xb74c26 + human * 0x300) as *const u32) != 0 {
-                let tecnicos = g(G_HUMAN_MANAGER) as usize;
+                let tecnicos = g(G_HUMAN_MANAGER) as u32;
                 if exe::human_manager_is_on_holiday(tecnicos, 0) != 0 {
                     exe::human_manager_set_holiday_stamp(tecnicos, exe::utils_get_time_ms(), 0);
                 }
@@ -5301,25 +5301,25 @@ pub(crate) unsafe extern "C" fn latest_scores_input(item: u32) -> i32 {
 /// disabled). With no match, no output or fewer than 100 bytes: the error box (`match_screens.cpp 7396`) and 0; the
 /// state out of range: after the empty text and the flags, the error box (`7444`) and 0.
 /// Original: `match_control_label` (0x725a70, match_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn match_control_label(state: u8, m: usize, out: *mut u8, size: i32, marks: *mut u32) -> u32 {
+pub(crate) unsafe extern "C" fn match_control_label(state: u8, m: u32, out: *mut u8, size: i32, marks: *mut u32) -> u32 {
     if m == 0 || out.is_null() || size < 100 {
         show_error_at(0xa161d4, 0x1ce4);
         return 0;
     }
-    let text: unsafe extern "C" fn(*mut u8, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    let text: unsafe extern "C" fn(*mut u8, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     *out = 0;
     *marks = 0x1021;
     if !(1..=5).contains(&state) {
         show_error_at(0xa161d4, 0x1d14);
         return 0;
     }
-    let human = *(G_SCREEN_MANAGER_CURRENT_SLOT as *const i16) as isize;
+    let human = *(G_SCREEN_MANAGER_CURRENT_SLOT as *const i16) as i32;
     let (formato, desligado) = match state {
         1 => (0xa16d8c, false),
         2 => (0xa16d7c, false),
         3 => (0xa16d6c, false),
         4 => {
-            if core::ptr::read_unaligned((m as isize + (match_spectators::HUMAN_MARKS as isize) + 4 * human) as *const u32) != 0 {
+            if core::ptr::read_unaligned((m as i32 + (match_spectators::HUMAN_MARKS as i32) + 4 * human) as *const u32) != 0 {
                 (0xa16d5c, false)
             } else if *((m + match_spectators::COUNT) as *const u8) != 0 {
                 (0xa16d54, true)
@@ -5344,13 +5344,13 @@ pub(crate) unsafe extern "C" fn match_control_label(state: u8, m: usize, out: *m
 /// Original: `close_match_screen` (0x71b120, match_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn close_match_screen() {
     covered!("screens close the match");
-    for (k, destrutor) in [(0x2du32, 0x5a8f60usize), (0x1d, 0x453bc0)] {
+    for (k, destrutor) in [(0x2du32, 0x5a8f60u32), (0x1d, 0x453bc0)] {
         if exe::screenmanager_get_screen_param(G_SCREEN_MANAGER, k) == 0 {
             continue;
         }
         let p = exe::screenmanager_get_screen_param(G_SCREEN_MANAGER, k);
         if p != 0 {
-            let destroy: unsafe extern "thiscall" fn(usize) = core::mem::transmute(destrutor);
+            let destroy: unsafe extern "thiscall" fn(u32) = core::mem::transmute(destrutor as usize);
             destroy(p);
             exe::crt_operator_delete(p);
         }
@@ -5389,38 +5389,38 @@ pub(crate) unsafe extern "C" fn open_waiting_screen(slot: u32) {
 /// Original: `draw_latest_scores_panel` (0x723d20, match_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn draw_latest_scores_panel(top: *mut i32, base: *mut i32) {
     covered!("screens latest scores panel");
-    type T9 = unsafe extern "thiscall" fn(usize, usize, usize, usize, usize, usize, usize, usize, usize, usize) -> usize;
-    type T11 = unsafe extern "thiscall" fn(usize, usize, usize, usize, usize, usize, usize, usize, usize, usize, usize, usize) -> usize;
-    type T12 = unsafe extern "thiscall" fn(usize, usize, usize, usize, usize, usize, usize, usize, usize, usize, usize, usize, usize) -> usize;
-    type T18 = unsafe extern "thiscall" fn(usize, usize, usize, usize, usize, usize, usize, usize, usize, usize, usize, usize, usize, usize, usize, usize, usize, usize, usize) -> usize;
-    let title: T11 = core::mem::transmute(FN_SCREENMANAGER_ADD_TEXT_ITEM);
-    let caixa: T12 = core::mem::transmute(FN_SCREENMANAGER_ADD_BUTTON_ITEM);
-    let cell: T11 = core::mem::transmute(FN_SCREENMANAGER_ADD_AREA_BUTTON);
-    let text_of_cell: T9 = core::mem::transmute(FN_SCREENMANAGER_ADD_AREA_TEXT);
-    let row: T18 = core::mem::transmute(FN_DISPLAY_ADD_ITEM);
-    let list: T11 = core::mem::transmute(FN_DISPLAY_ADD_AREA);
-    let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
-    let colour = |a: usize| *(a as *const u16) as usize;
-    let display = || *((0xb74c4c + *(0xb77c7a as *const i16) as isize * 0x300) as *const usize);
+    type T9 = unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32;
+    type T11 = unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32;
+    type T12 = unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32;
+    type T18 = unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32;
+    let title: T11 = core::mem::transmute(FN_SCREENMANAGER_ADD_TEXT_ITEM as usize);
+    let caixa: T12 = core::mem::transmute(FN_SCREENMANAGER_ADD_BUTTON_ITEM as usize);
+    let cell: T11 = core::mem::transmute(FN_SCREENMANAGER_ADD_AREA_BUTTON as usize);
+    let text_of_cell: T9 = core::mem::transmute(FN_SCREENMANAGER_ADD_AREA_TEXT as usize);
+    let row: T18 = core::mem::transmute(FN_DISPLAY_ADD_ITEM as usize);
+    let list: T11 = core::mem::transmute(FN_DISPLAY_ADD_AREA as usize);
+    let text: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
+    let colour = |a: u32| *(a as *const u16) as u32;
+    let display = || *((0xb74c4c + *(0xb77c7a as *const i16) as i32 * 0x300) as *const u32);
     let sm = SCREEN_MANAGER;
-    const BUF: usize = 0xde1f64;
-    let sem_selo = |c: usize| {
-        exe::friendly_is_own_comp_record(*(G_FRIENDLY as *const usize), c) == 0 && exe::comp_is_reserve_or_minor_comp(*(G_RESERVE_COMP as *const usize), c) == 0
+    const BUF: u32 = 0xde1f64;
+    let sem_selo = |c: u32| {
+        exe::friendly_is_own_comp_record(*(G_FRIENDLY as *const u32), c) == 0 && exe::comp_is_reserve_or_minor_comp(*(G_RESERVE_COMP as *const u32), c) == 0
     };
 
     let fixture = get_screen_param(0);
     let entry = get_screen_param(0xe);
-    let comp = Competition((*(G_CLUB_COMP_TABLE as *const usize) as isize + *(entry as *const i32) as isize * 107) as usize);
-    let t = *top as usize;
+    let comp = Competition((*(G_CLUB_COMP_TABLE as *const u32) as i32 + *(entry as *const i32) as i32 * 107) as u32);
+    let t = *top as u32;
     let (esquerda, largura);
     if fixture != 0 {
         esquerda = 0x6e;
         largura = 0x30c;
         let more_of_one = core::ptr::read_unaligned((entry + 8) as *const i32) > core::ptr::read_unaligned((entry + 4) as *const i32);
-        let key = *(comp.addr() as *const usize);
-        if key == *(KEY_CLUB_COMP_FRIENDLY as *const usize) && more_of_one {
+        let key = *(comp.addr() as *const u32);
+        if key == *(KEY_CLUB_COMP_FRIENDLY as *const u32) && more_of_one {
             text(BUF, 0xa16b28, 0xad9c64);
-        } else if key == *(KEY_CLUB_COMP_RESERVE as *const usize) && more_of_one {
+        } else if key == *(KEY_CLUB_COMP_RESERVE as *const u32) && more_of_one {
             text(BUF, 0xa16aec, 0xad9c64);
         } else {
             let g = (comp.short_gender_name() as i8) as i32;
@@ -5442,13 +5442,13 @@ pub(crate) unsafe extern "C" fn draw_latest_scores_panel(top: *mut i32, base: *m
         *top += 0x41;
     }
 
-    let md = *(G_MATCH_DAY as *const usize);
+    let md = *(G_MATCH_DAY as *const u32);
     if *((md + match_day_fields::MARKED_COMPETITION_COUNT) as *const i8) > 1 {
         let cabeca = caixa(sm, esquerda + 5, t + 5, esquerda + 0x14, t + 0x19, 0x30, colour(G_GUI_COLOUR_BLACK), 0xc, 1, colour(G_GUI_COLOUR_PALE_GREY), 0, 0, 0);
         let h = list(display(), 0, 0, 0, 0, 0, 0, 0, 0, 0x30, colour(0xae31aa), cabeca);
         let groups = core::ptr::read_unaligned((md + match_day_fields::GROUP_COUNT) as *const i32);
-        for i in 0..groups.max(0) as usize {
-            let g = core::ptr::read_unaligned((md + match_day_fields::GROUPS) as *const usize) + i * 0x18;
+        for i in 0..groups.max(0) as u32 {
+            let g = core::ptr::read_unaligned((md + match_day_fields::GROUPS) as *const u32) + i * 0x18;
             if *((g + day_group::HAS_MARKED) as *const u32) == 0 {
                 continue;
             }
@@ -5467,7 +5467,7 @@ pub(crate) unsafe extern "C" fn draw_latest_scores_panel(top: *mut i32, base: *m
                         text(BUF, 0xa16a90, 0xad9c64);
                     }
                     _ => {
-                        let nation = *((0xb63d60 + kind as isize * 72) as *const usize);
+                        let nation = *((0xb63d60 + kind as i32 * 72) as *const u32);
                         if nation != 0 {
                             copy_to_work_text(nation + 4);
                         } else {
@@ -5480,9 +5480,9 @@ pub(crate) unsafe extern "C" fn draw_latest_scores_panel(top: *mut i32, base: *m
             };
             let mut k = *((g + 4) as *const i32);
             while k <= *((g + 8) as *const i32) {
-                let m = (core::ptr::read_unaligned((md + match_day_fields::COMPETITIONS) as *const usize) as isize + k as isize * 84) as usize;
+                let m = (core::ptr::read_unaligned((md + match_day_fields::COMPETITIONS) as *const u32) as i32 + k as i32 * 84) as u32;
                 if *((m + day_competition::HAS_MARKED) as *const u32) != 0 {
-                    let c = (*(G_CLUB_COMP_TABLE as *const usize) as isize + *(m as *const i32) as isize * 107) as usize;
+                    let c = (*(G_CLUB_COMP_TABLE as *const u32) as i32 + *(m as *const i32) as i32 * 107) as u32;
                     panel_competition_name(Competition(c), m);
                     row(display(), 2, 0, 0, 0, 0, 0, 0, 0x10, colour(0xae31aa), colour(G_GUI_COLOUR_YELLOW), 1, 1, colour(G_GUI_COLOUR_BLACK), BUF, 0, 5, m, parent);
                 }
@@ -5493,15 +5493,15 @@ pub(crate) unsafe extern "C" fn draw_latest_scores_panel(top: *mut i32, base: *m
 
     let a = exe::font_get_height(3);
     let n = ((*base - *top - 0x10) / a) as u8;
-    set_screen_param(0xf, n as usize);
+    set_screen_param(0xf, n as u32);
     let mut columns: [u8; 4] = [0x16, 4, 0x16, 4];
     // the original passes the row byte over the `base` pointer on the stack (the top 3 bytes remain)
-    let rows = (base as usize & !0xff) | n as usize;
-    let table = list(display(), 0x6e, *top as usize, 0x30c, *base as usize, 4, columns.as_mut_ptr() as usize, rows, 0, 2, 0, usize::MAX);
-    for s in 0..n as usize {
+    let rows = (base as u32 & !0xff) | n as u32;
+    let table = list(display(), 0x6e, *top as u32, 0x30c, *base as u32, 4, columns.as_mut_ptr() as u32, rows, 0, 2, 0, u32::MAX);
+    for s in 0..n as u32 {
         let r = cell(sm, table, 0, s, 1, 0, 1, 3, colour(0xaebde8), 0, 0, 0) as u16 as i16;
         if s == 0 {
-            set_screen_param(0x10, r as i32 as usize);
+            set_screen_param(0x10, r as i32 as u32);
         }
         for _ in 0..3 {
             text_of_cell(sm, table, 1, s, 1, 0, 0xc, 3, colour(G_GUI_COLOUR_YELLOW), 0);
@@ -5531,14 +5531,14 @@ pub(crate) unsafe extern "C" fn match_stats_static_date_atexit() {}
 /// Comparer for `match_screens_draw_waiting_screen`: side by side over the screen's parameter block (where the
 /// picture name goes).
 pub(crate) unsafe extern "C" fn compare_match_screens_draw_waiting_screen() {
-    let o = original_fn::<unsafe extern "C" fn()>(IDX_MATCH_SCREENS_DRAW_WAITING_SCREEN);
+    let o = original_fn::<unsafe extern "C" fn()>(IDX_MATCH_SCREENS_DRAW_WAITING_SCREEN as u32);
     let (_, _, same, mo, mr) = crate::comparison::side_by_side(&screen_param_regions(), || o(), || match_screens_draw_waiting_screen());
     SCOREBOARD.record(same, || format!("waiting for players screen: differences {:?}", first_differences(&mo, &mr)));
 }
 
 /// Comparer for `match_stats_static_date_atexit`: the original (nothing to compare).
 pub(crate) unsafe extern "C" fn compare_match_stats_static_date_atexit() {
-    original_fn::<unsafe extern "C" fn()>(IDX_MATCH_STATS_STATIC_DATE_ATEXIT)()
+    original_fn::<unsafe extern "C" fn()>(IDX_MATCH_STATS_STATIC_DATE_ATEXIT as u32)()
 }
 
 
@@ -5555,14 +5555,14 @@ pub(crate) unsafe fn training_rolled_by(f: impl FnOnce()) -> bool {
         let training = if tm == 0 { 0 } else { read_usize(tm + training_manager_fields::PLAYER_ENTRIES) };
         let injury = read_usize(G_INJURY);
         let fitness = if injury == 0 { 0 } else { read_usize(injury) };
-        [(training, read_i32(G_PLAYER_DATA_COUNT).max(0) as usize * 6), (fitness, read_i32(G_STAFF_COUNT).max(0) as usize * 31)]
+        [(training, read_i32(G_PLAYER_DATA_COUNT).max(0) as u32 * 6), (fitness, read_i32(G_STAFF_COUNT).max(0) as u32 * 31)]
     };
     let before_tables = tables();
-    let copies: Vec<Vec<u8>> = before_tables.iter().map(|&(p, n)| if p == 0 || n == 0 { Vec::new() } else { core::slice::from_raw_parts(p as *const u8, n).to_vec() }).collect();
+    let copies: Vec<Vec<u8>> = before_tables.iter().map(|&(p, n)| if p == 0 || n == 0 { Vec::new() } else { core::slice::from_raw_parts(p as *const u8, n as usize).to_vec() }).collect();
     f();
     // a table reallocated by the original (a new player sheet or person) changed too
     tables() != before_tables
-        || before_tables.iter().zip(copies.iter()).any(|(&(p, n), c)| p != 0 && n != 0 && c.as_slice() != core::slice::from_raw_parts(p as *const u8, n))
+        || before_tables.iter().zip(copies.iter()).any(|(&(p, n), c)| p != 0 && n != 0 && c.as_slice() != core::slice::from_raw_parts(p as *const u8, n as usize))
 }
 
 
@@ -5630,7 +5630,7 @@ pub(crate) unsafe fn club_screen_planned_answer(widget: u32) -> Option<i32> {
 }
 
 /// `SCOUT_MANAGER::get_compare_player` (0x7f7920, thiscall, ret 4): compare player 1 or 2 of the current human.
-pub(crate) unsafe fn compare_screen_player(which: u32) -> usize {
+pub(crate) unsafe fn compare_screen_player(which: u32) -> u32 {
     exe::scout_manager_get_compare_player(read_usize(G_SCOUT_MANAGER), which)
 }
 
@@ -5649,7 +5649,7 @@ pub(crate) unsafe fn club_screen_data(widget: u32) -> u32 {
 /// goes back to 0; with a name, the answer too, and the printout of kind param 0x1f is written to it (the option bit
 /// `PRINTOUT_SAVE_OPTION` passed as 1 or 0); when it cannot be written, the "Unable To Save" box ("The printout
 /// "<file>" could not be saved.", title "Save Printout") and the answer −4. The name string is deleted either way.
-pub(crate) unsafe fn club_screen_printout_answer(club: usize, reserves: usize, colours: (usize, usize)) -> Option<i32> {
+pub(crate) unsafe fn club_screen_printout_answer(club: u32, reserves: u32, colours: (u32, u32)) -> Option<i32> {
     if read_u32(CLUB_TABS_DIALOG_ANSWERED) == 0 || read_u32(G_PENDING_COMMAND_CODE) != CLUB_SCREEN_PRINTOUT_DIALOG {
         return None;
     }
@@ -5665,11 +5665,11 @@ pub(crate) unsafe fn club_screen_printout_answer(club: usize, reserves: usize, c
         return None;
     }
     covered!("tel03_5 printout not saved");
-    let lang: unsafe extern "C" fn(usize, usize, ...) -> usize = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    let lang: unsafe extern "C" fn(u32, u32, ...) -> u32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     let (mut heading, mut title) = ([0u8; 0x100], [0u8; 0x100]);
     let message = lang(CLUB_TABS_TEXT, 0x99082c, file); // "The printout "<%s - file>" could not be saved."
-    let h = lang(heading.as_mut_ptr() as usize, 0x99081c); // "Unable To Save"
-    let t = lang(title.as_mut_ptr() as usize, 0x99080c); // "Save Printout"
+    let h = lang(heading.as_mut_ptr() as u32, 0x99081c); // "Unable To Save"
+    let t = lang(title.as_mut_ptr() as u32, 0x99080c); // "Save Printout"
     club_screen_message_box(t, h, message, colours);
     exe::crt_operator_delete(file);
     Some(-4)
@@ -5680,7 +5680,7 @@ pub(crate) unsafe fn club_screen_printout_answer(club: usize, reserves: usize, c
 /// English name (−4); 0x22 Print (`club_screen_printout_action`); 2 changes the tab (param 4 gets the widget's value,
 /// −11) when it differs; 4 opens the training screen (−4); 3 Tactics and 5 Match Stats of the last match; 6 the
 /// club's history (−4). None: on to the open tab.
-pub(crate) unsafe fn club_screen_common_actions(w: i16, club: usize, reserves: usize, last_match: usize, colours: (usize, usize)) -> Option<i32> {
+pub(crate) unsafe fn club_screen_common_actions(w: i16, club: u32, reserves: u32, last_match: u32, colours: (u32, u32)) -> Option<i32> {
     match club_tabs_action(w) {
         1 => {
             club_screen_open_squad(club_tabs_value(w), reserves);
@@ -5704,7 +5704,7 @@ pub(crate) unsafe fn club_screen_common_actions(w: i16, club: usize, reserves: u
         3 => Some(club_screen_last_match_tactics(club, reserves, last_match, colours)),
         5 => Some(club_screen_last_match_stats(club, reserves, last_match, colours)),
         6 => {
-            let history: unsafe extern "C" fn(usize, u32, u32) = core::mem::transmute(FN_OPEN_CLUB_HISTORY_SCREEN);
+            let history: unsafe extern "C" fn(u32, u32, u32) = core::mem::transmute(FN_OPEN_CLUB_HISTORY_SCREEN as usize);
             history(club, 0, 0);
             Some(-4)
         }
@@ -5752,17 +5752,17 @@ pub(crate) unsafe fn club_screen_squad_tab_input(widget: u32) -> Option<i32> {
         return Some(r);
     }
     if club_history_action(widget) == 0x24 {
-        let person = club_screen_data(widget) as usize;
+        let person = club_screen_data(widget) as u32;
         let hm = read_usize(G_HUMAN_MANAGER);
         for k in 0..0x32u8 {
-            if exe::human_manager_get_squad_number_player(hm, k as i32, 0usize) == 0 {
+            if exe::human_manager_get_squad_number_player(hm, k as i32, 0u32) == 0 {
                 exe::human_manager_set_squad_number_player(read_usize(G_HUMAN_MANAGER), k as u32, person, 0);
                 return Some(-11);
             }
         }
     }
     if club_history_action(widget) == 0xf {
-        exe::transfer_screens_open_transfer_status_screen(club_screen_data(widget) as usize, 0, -1, 0);
+        exe::transfer_screens_open_transfer_status_screen(club_screen_data(widget) as u32, 0, -1, 0);
         return Some(-4);
     }
     None
@@ -5782,17 +5782,17 @@ pub(crate) unsafe fn club_screen_transfers_tab_input(widget: u32) -> Option<i32>
         let bit = club_screen_data(widget);
         if view & bit == 0 {
             if let Some(v) = club_screen_exclusive_pick(view, bit, &[0xff]) {
-                set_screen_param(0x12, v as usize);
+                set_screen_param(0x12, v as u32);
             }
             return Some(-11);
         }
     }
     if club_history_action(widget) == 0x1b {
-        set_screen_param(0x17, (page & 0xffff).wrapping_sub(1) as usize); // tel03_5 the previous page
+        set_screen_param(0x17, (page & 0xffff).wrapping_sub(1) as u32); // tel03_5 the previous page
         return Some(-11);
     }
     if club_history_action(widget) == 0x1c {
-        set_screen_param(0x17, (page & 0xffff).wrapping_add(1) as usize);
+        set_screen_param(0x17, (page & 0xffff).wrapping_add(1) as u32);
         return Some(-11);
     }
     None
@@ -5812,7 +5812,7 @@ pub(crate) unsafe fn club_screen_info_tab_input(widget: u32) -> Option<i32> {
         let bit = club_screen_data(widget);
         if view & bit == 0 {
             if let Some(v) = club_screen_exclusive_pick(view, bit, &[0x1f]) {
-                set_screen_param(0x1b, v as usize);
+                set_screen_param(0x1b, v as u32);
             }
             return Some(-11);
         }
@@ -5838,7 +5838,7 @@ pub(crate) unsafe fn club_screen_answer(widget: u32) -> i32 {
         1 => club_screen_squad_tab_input(widget),
         2 => club_screen_transfers_tab_input(widget),
         3 | 4 => {
-            let f: unsafe extern "C" fn(u32) -> i32 = core::mem::transmute(if table == 3 { 0x468c10usize } else { 0x4691d0usize });
+            let f: unsafe extern "C" fn(u32) -> i32 = core::mem::transmute((if table == 3 { 0x468c10u32 } else { 0x4691d0u32 }) as usize);
             let r = f(widget);
             if r != 0 { Some(r) } else { None }
         }
@@ -5868,7 +5868,7 @@ pub(crate) unsafe fn club_screen_answer(widget: u32) -> i32 {
 
 /// The colours of the compare screen by the colour-blind option (`G_PLAYER_SETUP_COLOURBLIND_FLAG`): (the second
 /// player better, the same) = yellow and 0xae3152 with it, red and yellow without.
-pub(crate) unsafe fn compare_screen_colours() -> (usize, usize) {
+pub(crate) unsafe fn compare_screen_colours() -> (u32, u32) {
     if read_u8(G_PLAYER_SETUP_COLOURBLIND_FLAG) != 0 {
         (colour_word(G_GUI_COLOUR_YELLOW), colour_word(0xae3152))
     } else {
@@ -5879,18 +5879,18 @@ pub(crate) unsafe fn compare_screen_colours() -> (usize, usize) {
 
 /// The printout writer of printouts.cpp (0x7d4460, cdecl): the club's printout `kind` (the reserves side with
 /// `reserves`) into `file` (0 = to the printer) with the option `option`; nonzero when it was written.
-pub(crate) unsafe fn club_screen_write_printout(club: usize, reserves: usize, kind: usize, file: usize, option: u32) -> u32 {
+pub(crate) unsafe fn club_screen_write_printout(club: u32, reserves: u32, kind: u32, file: u32, option: u32) -> u32 {
     exe::at_7d4460(club, reserves, kind, file, option)
 }
 
 /// `confirm_push` (0x591840) with the OK button only and no dialog code: a message box in the club's colours.
-pub(crate) unsafe fn club_screen_message_box(title: usize, heading: usize, message: usize, colours: (usize, usize)) {
-    exe::confirm_push(title, heading, message, 0, (colours.0) as usize as u32, (colours.1) as usize as u32, 0);
+pub(crate) unsafe fn club_screen_message_box(title: u32, heading: u32, message: u32, colours: (u32, u32)) {
+    exe::confirm_push(title, heading, message, 0, (colours.0) as u32 as u32, (colours.1) as u32 as u32, 0);
 }
 
 /// `open_club_squad_screen` (0x453d60, cdecl): the squad screen of `club` (its reserves with `reserves`), restoring
 /// the views (1), no alternative view, not locked.
-pub(crate) unsafe fn club_screen_open_squad(club: usize, reserves: usize) {
+pub(crate) unsafe fn club_screen_open_squad(club: u32, reserves: u32) {
     exe::open_club_squad_screen(club, reserves, 1, 0, 0);
 }
 
@@ -5908,7 +5908,7 @@ pub(crate) fn club_screen_exclusive_pick(flags: u32, bit: u32, groups: &[u32]) -
 /// and the "Save Printout" / "Enter File Name" file box opens on the human's printouts folder
 /// (`HUMAN_MANAGER::get_folder_path` of the screen slot's human, kind 4), ".txt", the name buffer `PRINTOUT_FILE_NAME`,
 /// the club's colours and the dialog code 0x38 (−4).
-pub(crate) unsafe fn club_screen_printout_action(w: i16, club: usize, reserves: usize, colours: (usize, usize)) -> i32 {
+pub(crate) unsafe fn club_screen_printout_action(w: i16, club: u32, reserves: u32, colours: (u32, u32)) -> i32 {
     let kind = club_tabs_value(w);
     if club_screen_options() & PRINTOUT_STRAIGHT_AWAY != 0 {
         covered!("tel03_5 printout straight away");
@@ -5916,21 +5916,21 @@ pub(crate) unsafe fn club_screen_printout_action(w: i16, club: usize, reserves: 
         return 0;
     }
     set_screen_param(0x1f, kind);
-    let lang: unsafe extern "C" fn(usize, usize, ...) -> usize = core::mem::transmute(FN_LANGLIB_SPRINTF);
-    let slot = read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize;
-    let human = read_usize((G_SCREEN_RECORDS_MANAGER as isize + slot * 0x300) as usize);
+    let lang: unsafe extern "C" fn(u32, u32, ...) -> u32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
+    let slot = read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32;
+    let human = read_usize((G_SCREEN_RECORDS_MANAGER as i32 + slot * 0x300) as u32);
     let dir = exe::human_manager_get_folder_path(read_usize(G_HUMAN_MANAGER), human, 4);
     let (mut heading, mut title) = ([0u8; 0x100], [0u8; 0x100]);
-    let h = lang(heading.as_mut_ptr() as usize, 0x9907f4); // "Enter File Name"
-    let t = lang(title.as_mut_ptr() as usize, 0x99080c); // "Save Printout"
-    exe::open_file_dialog(t, h, 1, dir, 0x990804, PRINTOUT_FILE_NAME, (0) as u32 as usize, colours.0, colours.1, CLUB_SCREEN_PRINTOUT_DIALOG, 0, 0, 0, 0); // ".txt"
+    let h = lang(heading.as_mut_ptr() as u32, 0x9907f4); // "Enter File Name"
+    let t = lang(title.as_mut_ptr() as u32, 0x99080c); // "Save Printout"
+    exe::open_file_dialog(t, h, 1, dir, 0x990804, PRINTOUT_FILE_NAME, (0) as u32 as u32, colours.0, colours.1, CLUB_SCREEN_PRINTOUT_DIALOG, 0, 0, 0, 0); // ".txt"
     -4
 }
 
 /// The club screen's squad link (action 0x1f): a widget whose value is a club (2000 or more, or −2000 or less) opens
 /// that club's first team squad; a value between them other than 0 does nothing (answer 0); value 0 or no widget opens
 /// the other side of this club (the reserves from the first team and back) (−4).
-pub(crate) unsafe fn club_screen_squad_link(w: i16, club: usize, reserves: usize) -> i32 {
+pub(crate) unsafe fn club_screen_squad_link(w: i16, club: u32, reserves: u32) -> i32 {
     if w != -1 {
         let v = club_tabs_value(w) as i32;
         if v < 2000 && v > -2000 {
@@ -5938,25 +5938,25 @@ pub(crate) unsafe fn club_screen_squad_link(w: i16, club: usize, reserves: usize
                 return 0;
             }
         } else {
-            club_screen_open_squad(v as usize, 1);
+            club_screen_open_squad(v as u32, 1);
             return -4;
         }
     }
-    club_screen_open_squad(club, (reserves == 0) as usize);
+    club_screen_open_squad(club, (reserves == 0) as u32);
     -4
 }
 
 /// The club screen's Tactics button (action 3): a club the current human controls opens its tactics screen (no
 /// match, −1); otherwise the tactics of the club's last match (param 2) when it is still in the match stats, else the
 /// "No Recent Matches" or "No Tactics Available" box (−4).
-pub(crate) unsafe fn club_screen_last_match_tactics(club: usize, reserves: usize, last_match: usize, colours: (usize, usize)) -> i32 {
+pub(crate) unsafe fn club_screen_last_match_tactics(club: u32, reserves: u32, last_match: u32, colours: (u32, u32)) -> i32 {
     if exe::human_manager_current_controls_club(club, 0, 1) != 0 {
-        exe::tactics_screen_open(club, reserves as u32, 0usize, 1, -1, 0);
+        exe::tactics_screen_open(club, reserves as u32, 0u32, 1, -1, 0);
     } else if last_match == 0 {
         club_screen_no_last_match_box(&NO_RECENT_MATCHES, club, reserves, colours);
     } else if club_screen_last_match_found(last_match) {
         covered!("tel03_5 last match tactics");
-        exe::tactics_screen_open(club, reserves as u32, 0usize, 0, read_i32(last_match + 8), 0);
+        exe::tactics_screen_open(club, reserves as u32, 0u32, 0, read_i32(last_match + 8), 0);
     } else {
         club_screen_no_last_match_box(&NO_LAST_MATCH_TACTICS, club, reserves, colours);
     }
@@ -5965,7 +5965,7 @@ pub(crate) unsafe fn club_screen_last_match_tactics(club: usize, reserves: usize
 
 /// The club screen's Match Stats button (action 5): the details screen of the club's last match (param 2) when it is
 /// still in the match stats, else the "No Recent Matches" or "No Stats Available" box (−4).
-pub(crate) unsafe fn club_screen_last_match_stats(club: usize, reserves: usize, last_match: usize, colours: (usize, usize)) -> i32 {
+pub(crate) unsafe fn club_screen_last_match_stats(club: u32, reserves: u32, last_match: u32, colours: (u32, u32)) -> i32 {
     if last_match == 0 {
         club_screen_no_last_match_box(&NO_RECENT_MATCHES, club, reserves, colours);
     } else if club_screen_last_match_found(last_match) {
@@ -5997,7 +5997,7 @@ pub(crate) unsafe fn club_screen_squad_view_flags(widget: u32, view: u32, column
             club_screen_exclusive_pick(view, bit, &[0x103f, 0x7c0, 0x800]) // tel03_5 the squad view groups
         };
         if let Some(v) = picked {
-            set_screen_param(7, v as usize);
+            set_screen_param(7, v as u32);
         }
         return Some(-11);
     }
@@ -6005,7 +6005,7 @@ pub(crate) unsafe fn club_screen_squad_view_flags(widget: u32, view: u32, column
         let bit = club_screen_data(widget);
         if columns & bit == 0 {
             if let Some(v) = club_screen_exclusive_pick(columns, bit, &[0x1f, 0x1e0, 0x600, 0x3800, 0xc000, 0x30000, 0xc0000, 0x300000]) {
-                set_screen_param(0x18, v as usize);
+                set_screen_param(0x18, v as u32);
             }
             return Some(-11);
         }
@@ -6025,22 +6025,22 @@ pub(crate) unsafe fn club_screen_squad_sort(widget: u32, sort: u32, filter: u8, 
     let action = club_history_action(widget);
     if action == 9 {
         if club_screen_data(widget) as u8 != filter {
-            set_screen_param(9, club_screen_data(widget) as usize);
+            set_screen_param(9, club_screen_data(widget) as u32);
             return Some(-11);
         }
         return None;
     }
     if action == 0xc {
         let flags = if sort & club_screen_data(widget) != 0 && sort & FLAG == 0 { sort | FLAG } else { sort & !FLAG };
-        set_screen_param(8, (club_screen_data(widget) | (flags & 0xc1000000)) as usize);
+        set_screen_param(8, (club_screen_data(widget) | (flags & 0xc1000000)) as u32);
         return Some(-11);
     }
     for (id, bit, param, current) in [(0xd, 0x400u32, 0x19u32, sort_a), (0xe, 0x800, 0x1a, sort_b)] {
         if action == id {
             let again = sort & bit != 0 && club_screen_data(widget) as u8 == current && sort & FLAG == 0;
             let flags = if again { sort | FLAG } else { sort & !FLAG };
-            set_screen_param(8, ((flags & 0xc1000000) | bit) as usize);
-            set_screen_param(param, club_screen_data(widget) as usize);
+            set_screen_param(8, ((flags & 0xc1000000) | bit) as u32);
+            set_screen_param(param, club_screen_data(widget) as u32);
             return Some(-11);
         }
     }
@@ -6056,10 +6056,10 @@ pub(crate) unsafe fn club_screen_squad_sort(widget: u32, sort: u32, filter: u8, 
 /// (`Formation::get_slots_in_position_order`), then places 11..19, takes him (−11); none empty goes on. The original
 /// passes the place bytes in dword slots whose high bytes are stack or register leftovers (0 here: the callees read the
 /// byte). None: on to the other squad answers.
-pub(crate) unsafe fn club_screen_squad_lineup_drag(widget: u32, club: usize, reserves: usize) -> Option<i32> {
+pub(crate) unsafe fn club_screen_squad_lineup_drag(widget: u32, club: u32, reserves: u32) -> Option<i32> {
     let tactics = read_usize(G_TACTICS);
     let selected = |slot: u8| exe::tactics_get_selected_player(tactics, club, slot as u32, reserves as i32);
-    let put = |slot: u8, person: usize| {
+    let put = |slot: u8, person: u32| {
         exe::tactics_remove_player_from_selection(tactics, club, person, reserves as u32, 0);
         exe::tactics_set_selected_player(tactics, club, slot as u32, person, reserves as u32);
     };
@@ -6075,7 +6075,7 @@ pub(crate) unsafe fn club_screen_squad_lineup_drag(widget: u32, club: usize, res
                 }
             } else if selected(a) != 0 || selected(b) != 0 {
                 covered!("tel03_5 line-up swap");
-                let swap: unsafe extern "thiscall" fn(usize, usize, u32, u32, u32) -> u32 = core::mem::transmute(FN_TACTICS_SWAP_SELECTION_SLOTS);
+                let swap: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32) -> u32 = core::mem::transmute(FN_TACTICS_SWAP_SELECTION_SLOTS as usize);
                 swap(tactics, club, a as u32, b as u32, reserves as u32);
                 return Some(-11);
             }
@@ -6088,7 +6088,7 @@ pub(crate) unsafe fn club_screen_squad_lineup_drag(widget: u32, club: usize, res
         let target = club_screen_drop_target(widget);
         if target as i16 != -1 && matches!(club_history_action(target), 0x7d7 | 0x7dc | 0xb) {
             let slot = club_screen_data(widget) as u8;
-            let person = club_screen_data(target) as usize;
+            let person = club_screen_data(target) as u32;
             if person != selected(slot) {
                 put(slot, person);
                 return Some(-11);
@@ -6099,9 +6099,9 @@ pub(crate) unsafe fn club_screen_squad_lineup_drag(widget: u32, club: usize, res
         let target = club_screen_drop_target(widget);
         if target as i16 != -1 && matches!(club_history_action(target), 0x7d7 | 0x24) {
             let number = club_screen_data(widget) as u8;
-            let person = club_screen_data(target) as usize;
+            let person = club_screen_data(target) as u32;
             let hm = read_usize(G_HUMAN_MANAGER);
-            if person != exe::human_manager_get_squad_number_player(hm, number as i32, 0usize) {
+            if person != exe::human_manager_get_squad_number_player(hm, number as i32, 0u32) {
                 exe::human_manager_clear_player_squad_number(hm, person, 0);
                 exe::human_manager_set_squad_number_player(hm, number as u32, person, 0);
                 return Some(-11);
@@ -6109,12 +6109,12 @@ pub(crate) unsafe fn club_screen_squad_lineup_drag(widget: u32, club: usize, res
         }
     }
     if club_history_action(widget) == 0xb {
-        let person = club_screen_data(widget) as usize;
-        let formation = exe::human_manager_get_active_tactic(read_usize(G_HUMAN_MANAGER), 0usize);
+        let person = club_screen_data(widget) as u32;
+        let formation = exe::human_manager_get_active_tactic(read_usize(G_HUMAN_MANAGER), 0u32);
         let mut order = [0u8; 0xb];
         exe::formation_get_slots_in_position_order(formation, order.as_mut_ptr(), 0xb);
         for k in 0..0x14u8 {
-            let slot = if k < 0xb { order[k as usize] } else { k };
+            let slot = if k < 0xb { order[k as u32 as usize] } else { k };
             if selected(slot) == 0 {
                 put(slot, person);
                 return Some(-11);
@@ -6125,7 +6125,7 @@ pub(crate) unsafe fn club_screen_squad_lineup_drag(widget: u32, club: usize, res
 }
 
 /// The CRT's inline strcpy of the original (dwords then bytes: the same bytes).
-pub(crate) unsafe fn compare_screen_strcpy(dst: usize, src: usize) {
+pub(crate) unsafe fn compare_screen_strcpy(dst: u32, src: u32) {
     let mut i = 0;
     loop {
         let c = read_u8(src + i);
@@ -6138,16 +6138,16 @@ pub(crate) unsafe fn compare_screen_strcpy(dst: usize, src: usize) {
 }
 
 /// `Display::add_area` on the current human's Display, parent −1: the boxes and tables of the compare screen.
-pub(crate) unsafe fn compare_screen_area(x1: i32, y1: i32, x2: i32, y2: i32, cols: u32, align: usize, rows: u32, a8: u32, a9: u32, colour: usize) -> usize {
-    let f: DisplayListFn = core::mem::transmute(FN_DISPLAY_ADD_AREA);
-    f(current_human_display(), x1 as usize, y1 as usize, x2 as usize, y2 as usize, cols as usize, align, rows as usize, a8 as usize, a9 as usize, colour, usize::MAX)
+pub(crate) unsafe fn compare_screen_area(x1: i32, y1: i32, x2: i32, y2: i32, cols: u32, align: u32, rows: u32, a8: u32, a9: u32, colour: u32) -> u32 {
+    let f: DisplayListFn = core::mem::transmute(FN_DISPLAY_ADD_AREA as usize);
+    f(current_human_display(), x1 as u32, y1 as u32, x2 as u32, y2 as u32, cols as u32, align, rows as u32, a8 as u32, a9 as u32, colour, u32::MAX)
 }
 
 /// `ScreenManager::add_area_text` of the compare screen: cell (`col`, `row`) of table `area` (the fixed 2 and 0, then
 /// the font flag `font` and the style `style`).
-pub(crate) unsafe fn compare_screen_cell(area: usize, col: u32, row: i32, font: u32, style: u32, colour: usize, text: usize) -> usize {
-    let f: ListCellTextFn = core::mem::transmute(FN_SCREENMANAGER_ADD_AREA_TEXT);
-    f(SCREEN_MANAGER, area, col as usize, row as usize, 2, 0, font as usize, style as usize, colour, text)
+pub(crate) unsafe fn compare_screen_cell(area: u32, col: u32, row: i32, font: u32, style: u32, colour: u32, text: u32) -> u32 {
+    let f: ListCellTextFn = core::mem::transmute(FN_SCREENMANAGER_ADD_AREA_TEXT as usize);
+    f(SCREEN_MANAGER, area, col as u32, row as u32, 2, 0, font as u32, style as u32, colour, text)
 }
 
 /// The nationality line of one player of the compare screen into `out` (200 bytes): the adjective of his nation
@@ -6155,19 +6155,19 @@ pub(crate) unsafe fn compare_screen_cell(area: usize, col: u32, row: i32, font: 
 /// and, when he has a second nation that is not the first one, has no international caps (`staff::INT_APPS` 0) and is
 /// not Portugal (`KEY_NATION_PORTUGAL`), "/" and the second adjective, also capitalised (`extra`, 200 bytes, keeps
 /// it). No nation: empty.
-pub(crate) unsafe fn compare_screen_nationality(p: usize, out: &mut [u8; 0xc8], extra: &mut [u8; 0xc8]) {
+pub(crate) unsafe fn compare_screen_nationality(p: u32, out: &mut [u8; 0xc8], extra: &mut [u8; 0xc8]) {
     let p = Staff(p);
     let nation = p.nation().addr();
     let second = p.second_nation().addr();
     if nation != 0 && second != nation && second != 0 && p.int_apps() == 0 && read_i32(second) != read_i32(KEY_NATION_PORTUGAL) {
-        exe::nation_get_nationality_adjective(nation, out.as_mut_ptr() as usize, 0xc8, 0xc);
+        exe::nation_get_nationality_adjective(nation, out.as_mut_ptr() as u32, 0xc8, 0xc);
         out[0] = exe::at_9471cd(out[0] as i8 as i32) as u8;
-        exe::nation_get_nationality_adjective(second, extra.as_mut_ptr() as usize, 0xc8, 0xc);
+        exe::nation_get_nationality_adjective(second, extra.as_mut_ptr() as u32, 0xc8, 0xc);
         extra[0] = exe::at_9471cd(extra[0] as i8 as i32) as u8;
-        compare_screen_strcat(out.as_mut_ptr() as usize, 0x9b7630); // "/"
-        compare_screen_strcat(out.as_mut_ptr() as usize, extra.as_ptr() as usize);
+        compare_screen_strcat(out.as_mut_ptr() as u32, 0x9b7630); // "/"
+        compare_screen_strcat(out.as_mut_ptr() as u32, extra.as_ptr() as u32);
     } else if nation != 0 {
-        exe::nation_get_nationality_adjective(nation, out.as_mut_ptr() as usize, 0xc8, 0xc);
+        exe::nation_get_nationality_adjective(nation, out.as_mut_ptr() as u32, 0xc8, 0xc);
         out[0] = exe::at_9471cd(out[0] as i8 as i32) as u8;
     } else {
         out[0] = 0;
@@ -6178,14 +6178,14 @@ pub(crate) unsafe fn compare_screen_nationality(p: usize, out: &mut [u8; 0xc8], 
 /// One star cell of the compare screen's position table: "n/a" (grey) when the mark is not 1; otherwise the word in
 /// stars, "  -" (the "same" colour) between −6 and 6, one to five stars by the bands 6/12/19/27/36 in the colour of
 /// the better player (`better1` positive, `better2` negative).
-pub(crate) unsafe fn compare_screen_stars(area: usize, col: u32, row: i32, mark: usize, word: usize, better1: usize, same: usize, better2: usize) {
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
-    let lang: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
-    const BUF: usize = 0xde1f64;
+pub(crate) unsafe fn compare_screen_stars(area: u32, col: u32, row: i32, mark: u32, word: u32, better1: u32, same: u32, better2: u32) {
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
+    let lang: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
+    const BUF: u32 = 0xde1f64;
     let colour = if read_u8(mark) == 1 {
         let v = read_u16(word) as i16;
         let (s, c) = match v {
-            i16::MIN..=-37 => (0xa8591cusize, better2), // "  *****"
+            i16::MIN..=-37 => (0xa8591cu32, better2), // "  *****"
             -36..=-28 => (0xa85914, better2),           // "  ****"
             -27..=-20 => (0xa8590c, better2),           // "  ***"
             -19..=-13 => (0xa85904, better2),           // "  **"
@@ -6208,27 +6208,27 @@ pub(crate) unsafe fn compare_screen_stars(area: usize, col: u32, row: i32, mark:
 }
 
 /// Copies the C string at `src` into `dst` (the CRT's inline strcpy of the original).
-pub(crate) unsafe fn compare_screen_copy(dst: &mut [u8; 0xc8], src: usize) {
-    compare_screen_strcpy(dst.as_mut_ptr() as usize, src);
+pub(crate) unsafe fn compare_screen_copy(dst: &mut [u8; 0xc8], src: u32) {
+    compare_screen_strcpy(dst.as_mut_ptr() as u32, src);
 }
 
 
 /// The foot line of one player ("LO", "L", "B", "RO" or "R" with their comments): left foot 15 or more: right foot below
 /// 8 left only, below 14 left, otherwise both; left foot below 8 right only, otherwise right.
-pub(crate) unsafe fn compare_screen_foot(p: usize, out: &mut [u8; 0xc8]) {
+pub(crate) unsafe fn compare_screen_foot(p: u32, out: &mut [u8; 0xc8]) {
     let p = Staff(p);
-    let lang: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    let lang: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     let sheet = p.player();
     let left = sheet.left_foot();
     let right = sheet.right_foot();
     let fmt = if left >= 0xf {
-        if right < 8 { 0xa857f4usize } else if right < 0xe { 0xa857d0 } else { 0xa857ac }
+        if right < 8 { 0xa857f4u32 } else if right < 0xe { 0xa857d0 } else { 0xa857ac }
     } else if left < 8 {
         0xa85780
     } else {
         0xa85758
     };
-    lang(out.as_mut_ptr() as usize, fmt, 0xad9c64usize);
+    lang(out.as_mut_ptr() as u32, fmt, 0xad9c64u32);
 }
 
 /// `ScreenManager::get_widget_drop_target` (0x468bd0) of the club screen's widget: the widget a drag ended on, or −1.
@@ -6240,21 +6240,21 @@ pub(crate) unsafe fn club_screen_drop_target(widget: u32) -> u32 {
 /// (`reserves`) the message for a national team's 'B' side or a reserve side and the title "<club> 'B' Squad" or "<club>
 /// Reserves" (the short name with its gender byte, twice); for the first team the first team message and the club's
 /// name as the title. The heading is the texts' own; the box is in the club's colours.
-pub(crate) unsafe fn club_screen_no_last_match_box(texts: &NoLastMatchTexts, club: usize, reserves: usize, colours: (usize, usize)) {
+pub(crate) unsafe fn club_screen_no_last_match_box(texts: &NoLastMatchTexts, club: u32, reserves: u32, colours: (u32, u32)) {
     let club = Club(club);
-    let lang: unsafe extern "C" fn(usize, usize, ...) -> usize = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    let lang: unsafe extern "C" fn(u32, u32, ...) -> u32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     let (mut heading, mut title) = ([0u8; 0x100], [0u8; 0x100]);
     if reserves != 0 {
         let b_side = exe::database_is_national_team(club) != 0;
         let gender = (club.short_gender_name() as i8) as i32;
         let message = lang(CLUB_TABS_TEXT, if b_side { texts.b_side } else { texts.reserves });
-        let h = lang(heading.as_mut_ptr() as usize, texts.heading);
+        let h = lang(heading.as_mut_ptr() as u32, texts.heading);
         // "{}<%s - club name>{} 'B' Squad" / "{}<%s - club name>{} Reserves"
-        let t = lang(title.as_mut_ptr() as usize, if b_side { 0x990780 } else { 0x990728 }, gender, gender, club.addr() + club::SHORT_NAME);
+        let t = lang(title.as_mut_ptr() as u32, if b_side { 0x990780 } else { 0x990728 }, gender, gender, club.addr() + club::SHORT_NAME);
         club_screen_message_box(t, h, message, colours);
     } else {
         let message = lang(CLUB_TABS_TEXT, texts.first_team);
-        let h = lang(heading.as_mut_ptr() as usize, texts.heading);
+        let h = lang(heading.as_mut_ptr() as u32, texts.heading);
         club_screen_message_box(club.addr() + club::NAME, h, message, colours);
     }
 }
@@ -6262,7 +6262,7 @@ pub(crate) unsafe fn club_screen_no_last_match_box(texts: &NoLastMatchTexts, clu
 /// Whether the club's last match (param 2) is still in the match stats (`Match_Stats::fixture_entry_matches` with its
 /// stats index +8, its two clubs +0xc and +0x10 and its two date words +0x2a and +0x28; the original passes the words
 /// in dword slots whose high halves are register leftovers, 0 here: the callee compares words).
-pub(crate) unsafe fn club_screen_last_match_found(last_match: usize) -> bool {
+pub(crate) unsafe fn club_screen_last_match_found(last_match: u32) -> bool {
     let last_match = Fixture(last_match);
     exe::match_stats_fixture_entry_matches(read_usize(G_MATCH_STATS), read_i32(last_match.addr() + 8), last_match.home_club_id() as i32 , last_match.away_club_id() as i32 , last_match.day() as i32, last_match.year() as i32) != 0
 }
@@ -6280,7 +6280,7 @@ pub(crate) unsafe fn club_screen_squad_number_drag(widget: u32) -> Option<i32> {
         return None;
     }
     let hm = read_usize(G_HUMAN_MANAGER);
-    let holder = |n: u8| exe::human_manager_get_squad_number_player(hm, n as i32, 0usize);
+    let holder = |n: u8| exe::human_manager_get_squad_number_player(hm, n as i32, 0u32);
     let a = club_screen_data(widget) as u8;
     let b = club_screen_data(target) as u8;
     if a == b {
@@ -6289,7 +6289,7 @@ pub(crate) unsafe fn club_screen_squad_number_drag(widget: u32) -> Option<i32> {
             return Some(-11);
         }
     } else if holder(a) != 0 || holder(b) != 0 {
-        let swap: unsafe extern "thiscall" fn(usize, u32, u32, u32) = core::mem::transmute(FN_HUMAN_MANAGER_SWAP_SQUAD_NUMBERS);
+        let swap: unsafe extern "thiscall" fn(u32, u32, u32, u32) = core::mem::transmute(FN_HUMAN_MANAGER_SWAP_SQUAD_NUMBERS as usize);
         swap(hm, a as u32, b as u32, 0);
         return Some(-11);
     }
@@ -6297,7 +6297,7 @@ pub(crate) unsafe fn club_screen_squad_number_drag(widget: u32) -> Option<i32> {
 }
 
 /// The CRT's inline strcat of the original.
-pub(crate) unsafe fn compare_screen_strcat(dst: usize, src: usize) {
+pub(crate) unsafe fn compare_screen_strcat(dst: u32, src: u32) {
     let mut n = 0;
     while read_u8(dst + n) != 0 {
         n += 1;
@@ -6306,7 +6306,7 @@ pub(crate) unsafe fn compare_screen_strcat(dst: usize, src: usize) {
 }
 
 /// The CRT's inline strcmp of the original, as "equal".
-pub(crate) unsafe fn compare_screen_streq(a: usize, b: usize) -> bool {
+pub(crate) unsafe fn compare_screen_streq(a: u32, b: u32) -> bool {
     let mut i = 0;
     loop {
         let (x, y) = (read_u8(a + i), read_u8(b + i));
@@ -6332,7 +6332,7 @@ pub(crate) const PRINTOUT_SAVE_OPTION: u32 = 0x4000000;
 pub(crate) const CLUB_SCREEN_PRINTOUT_DIALOG: u32 = 0x38;
 
 /// The default file name buffer the Save Printout box edits (0xad9c64).
-pub(crate) const PRINTOUT_FILE_NAME: usize = 0xad9c64;
+pub(crate) const PRINTOUT_FILE_NAME: u32 = 0xad9c64;
 
 /// "No Tactics Available": the last match is no longer in the match stats.
 pub(crate) const NO_LAST_MATCH_TACTICS: NoLastMatchTexts = NoLastMatchTexts { b_side: 0x9907b8, reserves: 0x990748, first_team: 0x9906f8, heading: 0x9907a0 };
@@ -6343,66 +6343,66 @@ pub(crate) const NO_LAST_MATCH_STATS: NoLastMatchTexts = NoLastMatchTexts { b_si
 /// The rows of the compare players tables (`database_get_player_attribute_name` fills the name, the byte after it holds
 /// the value): the first player's values and the code of the extra rows (0xddf570), the second player's (0xdda680),
 /// the differences (0xddcdf8) and the "masked" marks (0xdd7f6c, the byte of each 101-byte row). Rows of 0x65 bytes.
-pub(crate) const COMPARE_ROW: usize = 0x65;
+pub(crate) const COMPARE_ROW: u32 = 0x65;
 
-pub(crate) const COMPARE_TABLE_FIRST: usize = 0xddf570;
+pub(crate) const COMPARE_TABLE_FIRST: u32 = 0xddf570;
 
-pub(crate) const COMPARE_TABLE_SECOND: usize = 0xdda680;
+pub(crate) const COMPARE_TABLE_SECOND: u32 = 0xdda680;
 
-pub(crate) const COMPARE_TABLE_DIFF: usize = 0xddcdf8;
+pub(crate) const COMPARE_TABLE_DIFF: u32 = 0xddcdf8;
 
-pub(crate) const COMPARE_MASKED: usize = 0xdd7f6c;
+pub(crate) const COMPARE_MASKED: u32 = 0xdd7f6c;
 
 /// The position comparison words of the compare screen (i16, positive = the first player better) and their "both can
 /// play it" marks (u8): goalkeeper, centre back, full back, wing back, sweeper, defensive midfielder, midfielder,
 /// winger, plus the two partial sums (defence and attack) and the striker; the attacking midfielder pair lives apart
 /// (0xdda67c / 0xdda67e). 0xde1d04 is set when both players are goalkeepers.
-pub(crate) const COMPARE_POS_GK: usize = 0xde1ce4;
+pub(crate) const COMPARE_POS_GK: u32 = 0xde1ce4;
 
-pub(crate) const COMPARE_POS_CB: usize = 0xde1ce6;
+pub(crate) const COMPARE_POS_CB: u32 = 0xde1ce6;
 
-pub(crate) const COMPARE_POS_FB: usize = 0xde1ce8;
+pub(crate) const COMPARE_POS_FB: u32 = 0xde1ce8;
 
-pub(crate) const COMPARE_POS_WB: usize = 0xde1cea;
+pub(crate) const COMPARE_POS_WB: u32 = 0xde1cea;
 
-pub(crate) const COMPARE_POS_SW: usize = 0xde1cec;
+pub(crate) const COMPARE_POS_SW: u32 = 0xde1cec;
 
-pub(crate) const COMPARE_POS_DM: usize = 0xde1cee;
+pub(crate) const COMPARE_POS_DM: u32 = 0xde1cee;
 
-pub(crate) const COMPARE_POS_MC: usize = 0xde1cf0;
+pub(crate) const COMPARE_POS_MC: u32 = 0xde1cf0;
 
-pub(crate) const COMPARE_POS_WG: usize = 0xde1cf2;
+pub(crate) const COMPARE_POS_WG: u32 = 0xde1cf2;
 
-pub(crate) const COMPARE_POS_DEFENCE: usize = 0xde1cf4;
+pub(crate) const COMPARE_POS_DEFENCE: u32 = 0xde1cf4;
 
-pub(crate) const COMPARE_POS_ATTACK: usize = 0xde1cf6;
+pub(crate) const COMPARE_POS_ATTACK: u32 = 0xde1cf6;
 
-pub(crate) const COMPARE_POS_ST: usize = 0xde1cf8;
+pub(crate) const COMPARE_POS_ST: u32 = 0xde1cf8;
 
-pub(crate) const COMPARE_POS_AM: usize = 0xdda67c;
+pub(crate) const COMPARE_POS_AM: u32 = 0xdda67c;
 
-pub(crate) const COMPARE_MARK_GK: usize = 0xde1cfa;
+pub(crate) const COMPARE_MARK_GK: u32 = 0xde1cfa;
 
-pub(crate) const COMPARE_MARK_CB: usize = 0xde1cfb;
+pub(crate) const COMPARE_MARK_CB: u32 = 0xde1cfb;
 
-pub(crate) const COMPARE_MARK_FB: usize = 0xde1cfc;
+pub(crate) const COMPARE_MARK_FB: u32 = 0xde1cfc;
 
-pub(crate) const COMPARE_MARK_WB: usize = 0xde1cfd;
+pub(crate) const COMPARE_MARK_WB: u32 = 0xde1cfd;
 
-pub(crate) const COMPARE_MARK_SW: usize = 0xde1cfe;
+pub(crate) const COMPARE_MARK_SW: u32 = 0xde1cfe;
 
-pub(crate) const COMPARE_MARK_DM: usize = 0xde1cff;
+pub(crate) const COMPARE_MARK_DM: u32 = 0xde1cff;
 
-pub(crate) const COMPARE_MARK_MC: usize = 0xde1d00;
+pub(crate) const COMPARE_MARK_MC: u32 = 0xde1d00;
 
-pub(crate) const COMPARE_MARK_WG: usize = 0xde1d01;
+pub(crate) const COMPARE_MARK_WG: u32 = 0xde1d01;
 
-pub(crate) const COMPARE_MARK_ST: usize = 0xde1d02;
+pub(crate) const COMPARE_MARK_ST: u32 = 0xde1d02;
 
-pub(crate) const COMPARE_MARK_AM: usize = 0xdda67e;
+pub(crate) const COMPARE_MARK_AM: u32 = 0xdda67e;
 
-pub(crate) const COMPARE_BOTH_GOALKEEPERS: usize = 0xde1d04;
+pub(crate) const COMPARE_BOTH_GOALKEEPERS: u32 = 0xde1d04;
 
 /// `Text::draw_wrapped` (0x4aeaf0, thiscall, ret 0x20): draws a Text into area `area` from x1 to x2, starting at row
 /// `*row` (which it moves on), with the font, the colour and two more flags.
-pub(crate) type TextDrawWrappedFn = unsafe extern "thiscall" fn(*mut usize, usize, usize, usize, *mut i32, usize, usize, usize, usize) -> usize;
+pub(crate) type TextDrawWrappedFn = unsafe extern "thiscall" fn(*mut u32, u32, u32, u32, *mut i32, u32, u32, u32, u32) -> u32;

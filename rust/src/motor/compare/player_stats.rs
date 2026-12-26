@@ -4,7 +4,7 @@ use super::*;
 
 /// Comparer for `player_statistic`.
 pub(crate) unsafe extern "stdcall" fn compare_player_statistic(r: *const u8, which: i8, weight: f32) -> f64 {
-    let o = original_fn::<unsafe extern "stdcall" fn(*const u8, i8, f32) -> f64>(IDX_PLAYER_STATISTIC)(r, which, weight);
+    let o = original_fn::<unsafe extern "stdcall" fn(*const u8, i8, f32) -> f64>(IDX_PLAYER_STATISTIC as u32)(r, which, weight);
     let n = player_statistic(r, which, weight);
     SCOREBOARD.record(o.to_bits() == n.to_bits(), || format!("player_statistic({:p}, {}, {}) original={} rust={}", r, which, weight, o, n));
     o
@@ -19,18 +19,18 @@ pub(crate) unsafe extern "stdcall" fn compare_player_statistic(r: *const u8, whi
 ///
 /// The history positions (+0x18, +0x1c), which only the original's write moves, are left out. Null person or no player
 /// sheet: only the original.
-pub(crate) unsafe extern "thiscall" fn compare_archive_player_stats(this: usize, p: usize, value: u32, loan: u32, end: u32, club_id: u32, other: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_archive_player_stats(this: u32, p: u32, value: u32, loan: u32, end: u32, club_id: u32, other: u32) -> u32 {
     let p = Staff(p);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32, u32) -> u32>(IDX_ARCHIVE_PLAYER_STATS);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32) -> u32>(IDX_ARCHIVE_PLAYER_STATS as u32);
     if p.is_null() || p.player().is_null() {
         return o(this, p.addr(), value, loan, end, club_id, other);
     }
-    let reg = read_usize(this + player_stats_fields::PLAYER_ENTRIES).wrapping_add((read_i32(p.player().addr()) as isize * 0x27) as usize);
+    let reg = read_usize(this + player_stats_fields::PLAYER_ENTRIES).wrapping_add((read_i32(p.player().addr()) as i32 * 0x27) as u32);
     let mut regions = vec![(reg + player_stats_entry::CLUB_LEAGUE_GAMES, 4)];
-    for cat in 0..6usize {
+    for cat in 0..6u32 {
         let id = read_i32(reg + 4 * cat);
         if id != -1 {
-            regions.push((read_usize(this + player_stats_fields::CATEGORY_RECORDS).wrapping_add((id as isize * 0x20) as usize), 32));
+            regions.push((read_usize(this + player_stats_fields::CATEGORY_RECORDS).wrapping_add((id as i32 * 0x20) as u32), 32));
         }
     }
     let before = crate::comparison::MemorySnapshot::read(&regions);
@@ -54,9 +54,9 @@ pub(crate) unsafe extern "thiscall" fn compare_archive_player_stats(this: usize,
 ///
 /// The copy's table is freed (`0x9452ca`) and the game carries on with the original's. The error cases (box): only the
 /// original routine.
-pub(crate) unsafe extern "thiscall" fn compare_build_career_history(this: usize, p: usize, count: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn compare_build_career_history(this: u32, p: u32, count: *mut i32) -> u32 {
     let p = Staff(p);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, *mut i32) -> usize>(IDX_BUILD_CAREER_HISTORY);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i32) -> u32>(IDX_BUILD_CAREER_HISTORY as u32);
     if p.is_null() || (read_i32(p.addr()) < read_i32(G_STAFF_COUNT) && p.player().is_null()) {
         return o(this, p.addr(), count);
     }
@@ -67,15 +67,15 @@ pub(crate) unsafe extern "thiscall" fn compare_build_career_history(this: usize,
         r == t && *count == n
     } else {
         *count == n
-            && core::slice::from_raw_parts(r as *const u8, n.max(0) as usize * HISTORY_ENTRY_SIZE)
-                == core::slice::from_raw_parts(t as *const u8, n.max(0) as usize * HISTORY_ENTRY_SIZE)
+            && core::slice::from_raw_parts(r as *const u8, (n.max(0) as u32 * HISTORY_ENTRY_SIZE) as usize)
+                == core::slice::from_raw_parts(t as *const u8, (n.max(0) as u32 * HISTORY_ENTRY_SIZE) as usize)
     };
     SCOREBOARD.record(same, || {
-        let k = (*count).max(n).max(0) as usize;
+        let k = (*count).max(n).max(0) as u32;
         let dif = (0..k).find(|&i| {
-            r == 0 || t == 0 || core::slice::from_raw_parts((r + i * HISTORY_ENTRY_SIZE) as *const u8, HISTORY_ENTRY_SIZE) != core::slice::from_raw_parts((t + i * HISTORY_ENTRY_SIZE) as *const u8, HISTORY_ENTRY_SIZE)
+            r == 0 || t == 0 || core::slice::from_raw_parts((r + i * HISTORY_ENTRY_SIZE) as *const u8, HISTORY_ENTRY_SIZE as usize) != core::slice::from_raw_parts((t + i * HISTORY_ENTRY_SIZE) as *const u8, HISTORY_ENTRY_SIZE as usize)
         });
-        let bytes = |b: usize, i: usize| if b == 0 { Vec::new() } else { core::slice::from_raw_parts((b + i * HISTORY_ENTRY_SIZE) as *const u8, HISTORY_ENTRY_SIZE).to_vec() };
+        let bytes = |b: u32, i: u32| if b == 0 { Vec::new() } else { core::slice::from_raw_parts((b + i * HISTORY_ENTRY_SIZE) as *const u8, HISTORY_ENTRY_SIZE as usize).to_vec() };
         let (eo, er) = dif.map(|i| (bytes(r, i), bytes(t, i))).unwrap_or_default();
         format!("build_career_history(person {:x}) count original={} rust={}, first entry different {:?}: original {:02x?} rust {:02x?}", p.addr(), *count, n, dif, eo, er)
     });
@@ -86,9 +86,9 @@ pub(crate) unsafe extern "thiscall" fn compare_build_career_history(this: usize,
 }
 
 /// Comparer for `player_stats_years_since_at_club`.
-pub(crate) unsafe extern "stdcall" fn compare_player_stats_years_since_at_club(p: usize, club: usize) -> i16 {
+pub(crate) unsafe extern "stdcall" fn compare_player_stats_years_since_at_club(p: u32, club: u32) -> i16 {
     let p = Staff(p);
-    let o = original_fn::<unsafe extern "stdcall" fn(usize, usize) -> i16>(IDX_PLAYER_STATS_YEARS_SINCE_AT_CLUB);
+    let o = original_fn::<unsafe extern "stdcall" fn(u32, u32) -> i16>(IDX_PLAYER_STATS_YEARS_SINCE_AT_CLUB as u32);
     if p.is_null() || club == 0 || (read_i32(p.addr()) < read_i32(G_STAFF_COUNT) && p.club_job() != Club(club) && p.player().is_null()) {
         return o(p.addr(), club);
     }
@@ -99,16 +99,16 @@ pub(crate) unsafe extern "stdcall" fn compare_player_stats_years_since_at_club(p
 }
 
 /// Comparer for `player_stats_compare_history_by_staff`.
-pub(crate) unsafe extern "C" fn compare_player_stats_compare_history_by_staff(a: usize, b: usize) -> i32 {
-    let r = original_fn::<unsafe extern "C" fn(usize, usize) -> i32>(IDX_PLAYER_STATS_COMPARE_HISTORY_BY_STAFF)(a, b);
+pub(crate) unsafe extern "C" fn compare_player_stats_compare_history_by_staff(a: u32, b: u32) -> i32 {
+    let r = original_fn::<unsafe extern "C" fn(u32, u32) -> i32>(IDX_PLAYER_STATS_COMPARE_HISTORY_BY_STAFF as u32)(a, b);
     let n = player_stats_compare_history_by_staff(a, b);
     SCOREBOARD.record(r == n, || format!("player_stats_compare_history_by_staff({:x}, {:x}) original={} rust={}", a, b, r, n));
     r
 }
 
 /// Comparer for `get_stat`.
-pub(crate) unsafe extern "thiscall" fn compare_get_stat(this: usize, player: usize, category: u32, which: u32, default: f32) -> f64 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, f32) -> f64>(IDX_GET_STAT);
+pub(crate) unsafe extern "thiscall" fn compare_get_stat(this: u32, player: u32, category: u32, which: u32, default: f32) -> f64 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, f32) -> f64>(IDX_GET_STAT as u32);
     if player == 0 || (read_usize(player) as i32) >= read_usize(G_PLAYER_DATA_COUNT) as i32 {
         return o(this, player, category, which, default);
     }
@@ -129,25 +129,25 @@ pub(crate) unsafe extern "thiscall" fn compare_get_stat(this: usize, player: usi
 }
 
 /// Comparer for `player_stats_compare_language_entries`.
-pub(crate) unsafe extern "C" fn compare_player_stats_compare_language_entries(a: usize, b: usize) -> i32 {
-    let r = original_fn::<unsafe extern "C" fn(usize, usize) -> i32>(IDX_PLAYER_STATS_COMPARE_LANGUAGE_ENTRIES)(a, b);
+pub(crate) unsafe extern "C" fn compare_player_stats_compare_language_entries(a: u32, b: u32) -> i32 {
+    let r = original_fn::<unsafe extern "C" fn(u32, u32) -> i32>(IDX_PLAYER_STATS_COMPARE_LANGUAGE_ENTRIES as u32)(a, b);
     let n = player_stats_compare_language_entries(a, b);
     SCOREBOARD.record(r == n, || format!("player_stats_compare_language_entries({:x}, {:x}) original={} rust={}", a, b, r, n));
     r
 }
 
 /// Comparer for `player_stats_compare_history_by_club`.
-pub(crate) unsafe extern "C" fn compare_player_stats_compare_history_by_club(a: usize, b: usize) -> i32 {
-    let r = original_fn::<unsafe extern "C" fn(usize, usize) -> i32>(IDX_PLAYER_STATS_COMPARE_HISTORY_BY_CLUB)(a, b);
+pub(crate) unsafe extern "C" fn compare_player_stats_compare_history_by_club(a: u32, b: u32) -> i32 {
+    let r = original_fn::<unsafe extern "C" fn(u32, u32) -> i32>(IDX_PLAYER_STATS_COMPARE_HISTORY_BY_CLUB as u32)(a, b);
     let n = player_stats_compare_history_by_club(a, b);
     SCOREBOARD.record(r == n, || format!("player_stats_compare_history_by_club({:x}, {:x}) original={} rust={}", a, b, r, n));
     r
 }
 
 /// Comparer for `player_stats_get_career_goals`.
-pub(crate) unsafe extern "stdcall" fn compare_player_stats_get_career_goals(person: usize) -> u16 {
+pub(crate) unsafe extern "stdcall" fn compare_player_stats_get_career_goals(person: u32) -> u16 {
     let person = Staff(person);
-    let o = original_fn::<unsafe extern "stdcall" fn(usize) -> u16>(IDX_PLAYER_STATS_GET_CAREER_GOALS);
+    let o = original_fn::<unsafe extern "stdcall" fn(u32) -> u16>(IDX_PLAYER_STATS_GET_CAREER_GOALS as u32);
     if person.is_null() || (read_i32(person.addr()) < read_i32(G_STAFF_COUNT) && person.player().is_null()) {
         return o(person.addr());
     }
@@ -158,8 +158,8 @@ pub(crate) unsafe extern "stdcall" fn compare_player_stats_get_career_goals(pers
 }
 
 /// Comparer for `get_category_record`.
-pub(crate) unsafe extern "thiscall" fn compare_get_category_record(this: usize, player: usize, category: u32) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> usize>(IDX_GET_CATEGORY_RECORD)(this, player, category);
+pub(crate) unsafe extern "thiscall" fn compare_get_category_record(this: u32, player: u32, category: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_GET_CATEGORY_RECORD as u32)(this, player, category);
     if category_slot(this, player, category).is_none() {
         return r;
     }
@@ -175,8 +175,8 @@ pub(crate) unsafe extern "thiscall" fn compare_get_category_record(this: usize, 
 /// ones and the record zeroed when it is new.
 ///
 /// Simplification: the error cases and running out of memory only in the original, unchecked.
-pub(crate) unsafe extern "thiscall" fn compare_create_stats(this: usize, player: usize, category: u32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> usize>(IDX_CREATE_STATS);
+pub(crate) unsafe extern "thiscall" fn compare_create_stats(this: u32, player: u32, category: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CREATE_STATS as u32);
     let slot = match category_slot(this, player, category) {
         Some(v) => v,
         _ => return o(this, player, category),
@@ -184,7 +184,7 @@ pub(crate) unsafe extern "thiscall" fn compare_create_stats(this: usize, player:
     let current = read_usize(slot) as i32;
     let (n, soltos) = (read_usize(this + player_stats_fields::CATEGORY_COUNT), read_usize(this + player_stats_fields::FREE_CATEGORY_COUNT));
     let solto = if current == -1 && soltos != 0 {
-        (0..n as i32).find(|&i| read_u16(read_usize(this + player_stats_fields::CATEGORY_RECORDS) + ((i as usize) << 5) + player_category_stats::RATING_TOTAL) == 0xffff)
+        (0..n as i32).find(|&i| read_u16(read_usize(this + player_stats_fields::CATEGORY_RECORDS) + ((i as u32) << 5) + player_category_stats::RATING_TOTAL) == 0xffff)
     } else {
         None
     };
@@ -197,7 +197,7 @@ pub(crate) unsafe extern "thiscall" fn compare_create_stats(this: usize, player:
     if r == 0 {
         return r;
     }
-    let expected = read_usize(this + player_stats_fields::CATEGORY_RECORDS).wrapping_add((indice as usize) << 5);
+    let expected = read_usize(this + player_stats_fields::CATEGORY_RECORDS).wrapping_add((indice as u32) << 5);
     let cleared = current != -1 || (0..0x20).all(|k| read_u8(r + k) == 0);
     let same = r == expected && read_usize(slot) as i32 == indice && read_usize(this + player_stats_fields::CATEGORY_COUNT) == n2 && read_usize(this + player_stats_fields::FREE_CATEGORY_COUNT) == soltos2 && cleared;
     SCOREBOARD.record(same, || format!("create_stats({:x}, {:x}, {}) original={:x} plan={:x} index {} x {} count {} x {} soltos {} x {} cleared={}",
@@ -210,14 +210,14 @@ pub(crate) unsafe extern "thiscall" fn compare_create_stats(this: usize, player:
 /// It allocates and reallocates the table (it cannot run twice): the plan beforehand (the count and capacity
 /// afterwards, the fluency), then the original runs; it checks the count, the capacity and the new record (at the end
 /// when not sorting; with `ordenar`, somewhere in the table).
-pub(crate) unsafe extern "thiscall" fn compare_add_language(this: usize, person: usize, language: u32, fluencia: u32, sort: u32) {
+pub(crate) unsafe extern "thiscall" fn compare_add_language(this: u32, person: u32, language: u32, fluencia: u32, sort: u32) {
     let (n, cap) = if read_usize(this + player_stats_fields::LANGUAGES) == 0 { (read_usize(this + player_stats_fields::LANGUAGE_COUNT), 100) } else { (read_usize(this + player_stats_fields::LANGUAGE_COUNT), read_usize(this + player_stats_fields::LANGUAGE_CAPACITY)) };
     let cap = if cap == n { cap.wrapping_add(100) } else { cap };
     let f = fluencia as u8;
     let new = (read_usize(person) as u32, language as u8, if (f as i8) > 10 { 10 } else { f });
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32)>(IDX_ADD_LANGUAGE)(this, person, language, fluencia, sort);
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32)>(IDX_ADD_LANGUAGE as u32)(this, person, language, fluencia, sort);
     let base = read_usize(this + player_stats_fields::LANGUAGES);
-    let e = |i: usize| {
+    let e = |i: u32| {
         let r = base.wrapping_add(i * 6);
         (read_usize(r) as u32, read_u8(r + language_entry::LANGUAGE), read_u8(r + language_entry::FLUENCY))
     };
@@ -231,27 +231,27 @@ pub(crate) unsafe extern "thiscall" fn compare_add_language(this: usize, person:
 }
 
 /// Comparer for `improve_language`.
-pub(crate) unsafe extern "thiscall" fn compare_improve_language(this: usize, person: usize, language: u32, raise: u32, sort: u32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32)>(IDX_IMPROVE_LANGUAGE);
+pub(crate) unsafe extern "thiscall" fn compare_improve_language(this: u32, person: u32, language: u32, raise: u32, sort: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32)>(IDX_IMPROVE_LANGUAGE as u32);
     let r = if read_usize(this + player_stats_fields::LANGUAGES) == 0 { 0 } else { find_language_record(this, person, language as u8) };
     if r == 0 {
         return o(this, person, language, raise, sort);
     }
-    let (_, _, igual, mo, mr) = crate::comparison::side_by_side_light(&[(r, 6)],
+    let (_, _, igual, mo, mr) = crate::comparison::side_by_side_light(&[(r as usize as u32, 6)],
         || o(this, person, language, raise, sort), || improve_language(this, person, language, raise, sort));
     SCOREBOARD.record(igual, || format!("improve_language({}, language {}, +{}) {:x?} x {:x?}", read_usize(person), language as u8, raise as u8, mo, mr));
 }
 
 /// Comparer for `player_stats_reset_player`.
-pub(crate) unsafe extern "thiscall" fn compare_player_stats_reset_player(this: usize, person: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn compare_player_stats_reset_player(this: u32, person: u32) -> u32 {
     let person = Staff(person);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_PLAYER_STATS_RESET_PLAYER);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_PLAYER_STATS_RESET_PLAYER as u32);
     if person.is_null() || person.player().is_null() {
         return o(this, person.addr());
     }
     let r = read_usize(this + player_stats_fields::PLAYER_ENTRIES).wrapping_add(read_usize(person.player().addr()).wrapping_mul(39)); // the id of the player profile (+0x61), not the person’s
     let mut reg = vec![(r, 39), (this + player_stats_fields::FREE_CATEGORY_COUNT, 4)];
-    for k in 0..6usize {
+    for k in 0..6u32 {
         let i = read_usize(r + 4 * k);
         if i as u32 != 0xffff_ffff {
             reg.push((read_usize(this + player_stats_fields::CATEGORY_RECORDS).wrapping_add(i << 5) + player_category_stats::RATING_TOTAL, 2));
@@ -263,8 +263,8 @@ pub(crate) unsafe extern "thiscall" fn compare_player_stats_reset_player(this: u
 }
 
 /// Comparer for `get_language_fluency`.
-pub(crate) unsafe extern "thiscall" fn compare_get_language_fluency(this: usize, person: usize, club: usize, language: u32, by_contract: u32) -> u8 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, u32, u32) -> u8>(IDX_GET_LANGUAGE_FLUENCY)(this, person, club, language, by_contract);
+pub(crate) unsafe extern "thiscall" fn compare_get_language_fluency(this: u32, person: u32, club: u32, language: u32, by_contract: u32) -> u8 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32) -> u8>(IDX_GET_LANGUAGE_FLUENCY as u32)(this, person, club, language, by_contract);
     let n = get_language_fluency(this, person, club, language, by_contract);
     SCOREBOARD.record(r == n, || format!("get_language_fluency({:x}, {:x}, {}, {}) original={} rust={}", person, club, language as u8, by_contract, r, n));
     r
@@ -277,14 +277,14 @@ pub(crate) unsafe extern "thiscall" fn compare_get_language_fluency(this: usize,
 /// the random-draw state (and the two possible categories), with the copy's random draw left out of the count. A null
 /// match or fixture, the box of a competition with no known type, or a category record still to be created (`0x7c5d80`
 /// grows the vector): only the original routine.
-pub(crate) unsafe extern "thiscall" fn compare_player_stats_record_match(this: usize, p: usize, game: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> u32>(IDX_PLAYER_STATS_RECORD_MATCH);
+pub(crate) unsafe extern "thiscall" fn compare_player_stats_record_match(this: u32, p: u32, game: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_PLAYER_STATS_RECORD_MATCH as u32);
     if p == 0 || game == 0 {
         return o(this, p, game); // simplification: the boxes, original only
     }
     let simulated = read_usize(p) as i32 == -2;
     let mut regions = vec![(this + player_stats_fields::RATING_SUM, 0x20)];
-    for side in 0..2usize {
+    for side in 0..2u32 {
         let cats: Vec<u8> = if simulated {
             vec![2, 3, 6]
         } else {
@@ -295,7 +295,7 @@ pub(crate) unsafe extern "thiscall" fn compare_player_stats_record_match(this: u
             }
             stats_categories_for(c).into_iter().flatten().collect()
         };
-        for k in 0..20usize {
+        for k in 0..20u32 {
             let Some((e, person, dados)) = match_lineup_row(game, side, k) else { continue };
             for &c in &cats {
                 let r = player_category_record(this, dados, c);
@@ -322,28 +322,28 @@ pub(crate) unsafe extern "thiscall" fn compare_player_stats_record_match(this: u
 }
 
 /// Comparer for `end_season_for_key_nation`.
-pub(crate) unsafe extern "thiscall" fn compare_end_season_for_key_nation(this: usize, nation: usize) -> u32 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_END_SEASON_FOR_KEY_NATION)(this, nation);
+pub(crate) unsafe extern "thiscall" fn compare_end_season_for_key_nation(this: u32, nation: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_END_SEASON_FOR_KEY_NATION as u32)(this, nation);
     SCOREBOARD.record(r == (nation != 0) as u32, || format!("end_season_for_key_nation({:x}) returned {}", nation, r));
     r
 }
 
 /// Comparer for `remove_language`.
-pub(crate) unsafe extern "thiscall" fn compare_remove_language(stats: usize, sheet: usize, language: i8) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, i8)>(IDX_REMOVE_LANGUAGE);
+pub(crate) unsafe extern "thiscall" fn compare_remove_language(stats: u32, sheet: u32, language: i8) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, i8)>(IDX_REMOVE_LANGUAGE as u32);
     let table = read_usize(stats + player_stats_fields::LANGUAGES);
     let count = read_i32(stats + player_stats_fields::LANGUAGE_COUNT);
     if table == 0 || count <= 0 {
         return o(stats, sheet, language);
     }
-    let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&[(stats + player_stats_fields::LANGUAGE_COUNT, 4), (table, count as usize * 6)],
+    let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&[((stats + player_stats_fields::LANGUAGE_COUNT) as usize as u32, 4), (table as usize as u32, (count as u32 * 6) as usize as u32)],
         || o(stats, sheet, language), || remove_language(stats, sheet, language));
     SCOREBOARD.record(igual, || format!("remove_language({}) count {:x?} x {:x?}", language, mo.0[0].1, mr.0[0].1));
 }
 
 /// Comparer for `get_club_league_stat`.
-pub(crate) unsafe extern "thiscall" fn compare_get_club_league_stat(stats: usize, player: usize, field: i8) -> f32 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize, i8) -> f32>(IDX_GET_CLUB_LEAGUE_STAT)(stats, player, field);
+pub(crate) unsafe extern "thiscall" fn compare_get_club_league_stat(stats: u32, player: u32, field: i8) -> f32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, i8) -> f32>(IDX_GET_CLUB_LEAGUE_STAT as u32)(stats, player, field);
     if player == 0 || !(1..=2).contains(&field) {
         return r;
     }
@@ -353,8 +353,8 @@ pub(crate) unsafe extern "thiscall" fn compare_get_club_league_stat(stats: usize
 }
 
 /// Comparer for `get_last_match_rating`.
-pub(crate) unsafe extern "thiscall" fn compare_get_last_match_rating(stats: usize, id: *const i32) -> f32 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, *const i32) -> f32>(IDX_GET_LAST_MATCH_RATING)(stats, id);
+pub(crate) unsafe extern "thiscall" fn compare_get_last_match_rating(stats: u32, id: *const i32) -> f32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, *const i32) -> f32>(IDX_GET_LAST_MATCH_RATING as u32)(stats, id);
     if id.is_null() {
         return r;
     }
@@ -364,9 +364,9 @@ pub(crate) unsafe extern "thiscall" fn compare_get_last_match_rating(stats: usiz
 }
 
 /// Comparer for `player_stats_get_goals_for_club`.
-pub(crate) unsafe extern "stdcall" fn compare_player_stats_get_goals_for_club(person: usize, club: usize) -> u16 {
+pub(crate) unsafe extern "stdcall" fn compare_player_stats_get_goals_for_club(person: u32, club: u32) -> u16 {
     let person = Staff(person);
-    let o = original_fn::<unsafe extern "stdcall" fn(usize, usize) -> u16>(IDX_PLAYER_STATS_GET_GOALS_FOR_CLUB);
+    let o = original_fn::<unsafe extern "stdcall" fn(u32, u32) -> u16>(IDX_PLAYER_STATS_GET_GOALS_FOR_CLUB as u32);
     if person.is_null() || club == 0 || (read_i32(person.addr()) < read_i32(G_STAFF_COUNT) && person.player().is_null()) {
         return o(person.addr(), club);
     }
@@ -377,8 +377,8 @@ pub(crate) unsafe extern "stdcall" fn compare_player_stats_get_goals_for_club(pe
 }
 
 /// Comparer for `competition_weight`.
-pub(crate) unsafe extern "stdcall" fn compare_competition_weight(p: usize, code: i8) -> u16 {
-    let r = original_fn::<unsafe extern "stdcall" fn(usize, i8) -> u16>(IDX_COMPETITION_WEIGHT)(p, code);
+pub(crate) unsafe extern "stdcall" fn compare_competition_weight(p: u32, code: i8) -> u16 {
+    let r = original_fn::<unsafe extern "stdcall" fn(u32, i8) -> u16>(IDX_COMPETITION_WEIGHT as u32)(p, code);
     let n = competition_weight(p, code);
     SCOREBOARD.record(r == n, || format!("competition_weight({:#x}, {}) original={} rust={}", p, code, r, n));
     r

@@ -3,19 +3,19 @@ use super::*;
 // The comparers of the routines in ../match_events.rs.
 
 /// Comparer for `record_events`.
-pub(crate) unsafe extern "thiscall" fn compare_record_events(e: usize, desc: *mut u32, human: u8) -> u8 {
-    original_fn::<unsafe extern "thiscall" fn(usize, *mut u32, u8) -> u8>(IDX_RECORD_EVENTS)(e, desc, human)
+pub(crate) unsafe extern "thiscall" fn compare_record_events(e: u32, desc: *mut u32, human: u8) -> u8 {
+    original_fn::<unsafe extern "thiscall" fn(u32, *mut u32, u8) -> u8>(IDX_RECORD_EVENTS as u32)(e, desc, human)
 }
 
 /// Ler os eventos so le arquivo (sem efeito fora do registro): a original e a copia leem os mesmos
 /// eventos (+6 quantos, +0x720 os eventos de 0xe bytes) e o resultado e conferido. Nasceu do erro
 /// `Area.cpp 507` ao rever o relatorio de uma partida antiga (17/10/2026).
-pub(crate) unsafe extern "thiscall" fn compare_read_events(e: usize, desc: *const u32) -> u8 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, *const u32) -> u8>(IDX_READ_EVENTS);
+pub(crate) unsafe extern "thiscall" fn compare_read_events(e: u32, desc: *const u32) -> u8 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, *const u32) -> u8>(IDX_READ_EVENTS as u32);
     if desc.is_null() {
         return o(e, desc);
     }
-    let n = (*desc.add(1) as usize).min(0x10000);
+    let n = (*desc.add(1) as u32).min(0x10000);
     let reg = [(e + 6, 2), (e + match_events_fields::ENTRIES, 0xe * n)];
     let (r, rr, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(e, desc), || read_events(e, desc));
     SCOREBOARD.record(igual && r == rr, || format!("read_events(pos {} n {} number {} human {}) original={} rust={} {:x?} x {:x?}", *desc, *desc.add(1), *desc.add(2), *(desc.add(3) as *const u8), r, rr, mo, mr));
@@ -24,33 +24,33 @@ pub(crate) unsafe extern "thiscall" fn compare_read_events(e: usize, desc: *cons
 
 /// Comparer for `read_events_cfg`.
 pub(crate) unsafe extern "C" fn compare_read_events_cfg() {
-    original_fn::<unsafe extern "C" fn()>(IDX_READ_EVENTS_CFG)()
+    original_fn::<unsafe extern "C" fn()>(IDX_READ_EVENTS_CFG as u32)()
 }
 
 /// Comparer for `event_text`.
-pub(crate) unsafe extern "stdcall" fn compare_event_text(ev: usize, ctx: usize, comp: i32, variant: u32) -> usize {
-    let o = original_fn::<unsafe extern "stdcall" fn(usize, usize, i32, u32) -> usize>(IDX_EVENT_TEXT);
+pub(crate) unsafe extern "stdcall" fn compare_event_text(ev: u32, ctx: u32, comp: i32, variant: u32) -> u32 {
+    let o = original_fn::<unsafe extern "stdcall" fn(u32, u32, i32, u32) -> u32>(IDX_EVENT_TEXT as u32);
     if ev == 0 {
         return o(ev, ctx, comp, variant);
     }
     let reg = [(ev + 2, 2), (0xb67ea0, 0x400), (0xb67dd8, 0xc8)];
     let (r, rr, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(ev, ctx, comp, variant) as u32, || event_text(ev, ctx, comp, variant) as u32);
     SCOREBOARD.record(igual && r == rr, || format!("event_text(code {:#x} variant {}) original={:#x} rust={:#x} {:x?} x {:x?}", read_u16(ev), variant, r, rr, mo, mr));
-    r as usize
+    r as u32
 }
 
 /// Comparer for `commentate_on_panel`.
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn compare_commentate_on_panel(nar: usize, ev: usize, ctx: usize, comp: i32, panel: u32, width: i32, quebrar: u32, font: usize, mode: u32) -> u32 {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, i32, u32, i32, u32, usize, u32) -> u32>(IDX_COMMENTATE_ON_PANEL)(nar, ev, ctx, comp, panel, width, quebrar, font, mode)
+pub(crate) unsafe extern "thiscall" fn compare_commentate_on_panel(nar: u32, ev: u32, ctx: u32, comp: i32, panel: u32, width: i32, quebrar: u32, font: u32, mode: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, i32, u32, i32, u32, u32, u32) -> u32>(IDX_COMMENTATE_ON_PANEL as u32)(nar, ev, ctx, comp, panel, width, quebrar, font, mode)
 }
 
 /// Comparer for `next_event`.
-pub(crate) unsafe extern "thiscall" fn compare_next_event(t: usize, out: *mut usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, *mut usize) -> usize>(IDX_NEXT_EVENT);
+pub(crate) unsafe extern "thiscall" fn compare_next_event(t: u32, out: *mut u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, *mut u32) -> u32>(IDX_NEXT_EVENT as u32);
     let mut reg = vec![(t, 0x2db4)];
     if !out.is_null() {
-        reg.push((out as usize, 4));
+        reg.push((out as u32, 4));
     }
     let (r, n, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(t, out), || next_event(t, out));
     SCOREBOARD.record(igual && r == n, || format!("next_event({:#x}) original={:#x} rust={:#x} {:x?} x {:x?}", t, r, n, mo, mr));
@@ -59,17 +59,17 @@ pub(crate) unsafe extern "thiscall" fn compare_next_event(t: usize, out: *mut us
 
 /// Comparer for `commentary_player_name`.
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "C" fn compare_commentary_player_name(pt: usize, player: i8, side: i8, buf: *mut u8, size: u32, short: u8, x: u32, longa: u32) {
-    let o = original_fn::<unsafe extern "C" fn(usize, i8, i8, *mut u8, u32, u8, u32, u32)>(IDX_COMMENTARY_PLAYER_NAME);
+pub(crate) unsafe extern "C" fn compare_commentary_player_name(pt: u32, player: i8, side: i8, buf: *mut u8, size: u32, short: u8, x: u32, longa: u32) {
+    let o = original_fn::<unsafe extern "C" fn(u32, i8, i8, *mut u8, u32, u8, u32, u32)>(IDX_COMMENTARY_PLAYER_NAME as u32);
     let mut reg = crate::rng::STATE_REGIONS.to_vec();
-    reg.push((buf as usize, size as usize));
+    reg.push((buf as u32, size as u32));
     let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(pt, player, side, buf, size, short, x, longa), || crate::rng::without_counting(|| commentary_player_name(pt, player, side, buf, size, short, x, longa)));
     SCOREBOARD.record(igual, || format!("commentary_player_name({}, {}) {:x?} x {:x?}", player, side, mo, mr));
 }
 
 /// Comparer for `combine_with_previous`.
-pub(crate) unsafe extern "thiscall" fn compare_combine_with_previous(t: usize, e: usize, m: usize) -> i16 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> i16>(IDX_COMBINE_WITH_PREVIOUS);
+pub(crate) unsafe extern "thiscall" fn compare_combine_with_previous(t: u32, e: u32, m: u32) -> i16 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> i16>(IDX_COMBINE_WITH_PREVIOUS as u32);
     if is_recording_top_level() {
         return o(t, e, m);
     }
@@ -81,28 +81,28 @@ pub(crate) unsafe extern "thiscall" fn compare_combine_with_previous(t: usize, e
 }
 
 /// Comparer for `event_at_front`.
-pub(crate) unsafe extern "thiscall" fn compare_event_at_front(t: usize, a: u32, b: u32, c: u32, d: u32, e: u32, f: u32, g: u32) -> u32 {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32, u32, u32) -> u32>(IDX_EVENT_AT_FRONT)(t, a, b, c, d, e, f, g)
+pub(crate) unsafe extern "thiscall" fn compare_event_at_front(t: u32, a: u32, b: u32, c: u32, d: u32, e: u32, f: u32, g: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32) -> u32>(IDX_EVENT_AT_FRONT as u32)(t, a, b, c, d, e, f, g)
 }
 
 /// Comparer for `construct_commentary_queue`.
-pub(crate) unsafe extern "thiscall" fn compare_construct_commentary_queue(t: usize, goal_crowd_reaction: u8) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u8) -> usize>(IDX_CONSTRUCT_COMMENTARY_QUEUE)(t, goal_crowd_reaction)
+pub(crate) unsafe extern "thiscall" fn compare_construct_commentary_queue(t: u32, goal_crowd_reaction: u8) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u8) -> u32>(IDX_CONSTRUCT_COMMENTARY_QUEUE as u32)(t, goal_crowd_reaction)
 }
 
 /// Comparer for `free_event_tables`.
 pub(crate) unsafe extern "C" fn compare_free_event_tables() {
-    original_fn::<unsafe extern "C" fn()>(IDX_FREE_EVENT_TABLES)()
+    original_fn::<unsafe extern "C" fn()>(IDX_FREE_EVENT_TABLES as u32)()
 }
 
 /// Comparer for `sounds_finished`.
-pub(crate) unsafe extern "thiscall" fn compare_sounds_finished(e: usize, ativos: *const u32) -> u8 {
-    original_fn::<unsafe extern "thiscall" fn(usize, *const u32) -> u8>(IDX_SOUNDS_FINISHED)(e, ativos)
+pub(crate) unsafe extern "thiscall" fn compare_sounds_finished(e: u32, ativos: *const u32) -> u8 {
+    original_fn::<unsafe extern "thiscall" fn(u32, *const u32) -> u8>(IDX_SOUNDS_FINISHED as u32)(e, ativos)
 }
 
 /// Comparer for `event_variant`.
 pub(crate) unsafe extern "system" fn compare_event_variant(e: *const i16, sides: u32, kind: u8) -> i16 {
-    let o = original_fn::<unsafe extern "system" fn(*const i16, u32, u8) -> i16>(IDX_EVENT_VARIANT);
+    let o = original_fn::<unsafe extern "system" fn(*const i16, u32, u8) -> i16>(IDX_EVENT_VARIANT as u32);
     if is_recording_top_level() {
         return o(e, sides, kind);
     }

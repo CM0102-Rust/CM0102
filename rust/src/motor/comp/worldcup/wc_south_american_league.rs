@@ -6,7 +6,7 @@ use super::*;
 /// `wc_south_american_league_fields::OCEANIA_EXEMPT_COUNT` [inference]); the fifth goes to the play-off (+0xbf = 1);
 /// category 10, 7 substitutes and 3 changes; starts on 25 of month 0 on weekday 5
 /// Original: `WcSouthAmericanLeague::set_up_rules` (0x921040, wc_south_american_league.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn wc_south_american_league_set_up_rules(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn wc_south_american_league_set_up_rules(this: u32) -> u32 {
     let this = League(this);
     let list = read_usize(G_COMP_OBJECT_TABLE);
     if list != 0 {
@@ -34,7 +34,7 @@ pub(crate) unsafe extern "thiscall" fn wc_south_american_league_set_up_rules(thi
 /// the team slots (WcSouthAmericanLeague::build_team_slots, thiscall, ret 0; 0: the box of line 0x2e8), whose eax it
 /// returns. After a box the copy returns 0 (the original the box's eax).
 /// Original: `WcSouthAmericanLeague::start_new_season` (0x921470, wc_south_american_league.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn wc_south_american_league_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn wc_south_american_league_start_new_season(this: u32) -> u32 {
     use wc_turnover_consts as wt;
     let this = League(this);
     qualifying_turnover_free_table(this);
@@ -58,8 +58,8 @@ pub(crate) unsafe extern "thiscall" fn wc_south_american_league_start_new_season
 }
 
 /// Comparer for `wc_south_american_league_start_new_season` (original only, then the plan).
-pub(crate) unsafe extern "thiscall" fn compare_wc_south_american_league_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_WC_SOUTH_AMERICAN_LEAGUE_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_wc_south_american_league_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_WC_SOUTH_AMERICAN_LEAGUE_START_NEW_SEASON as u32);
     compare_qualifying_turnover("wc_south_american_league_start_new_season", League(this), || o(this))
 }
 
@@ -78,7 +78,7 @@ pub(crate) unsafe extern "thiscall" fn compare_wc_south_american_league_start_ne
 /// (`exe::nationalteams_set_current_competition`(national teams, nation, the record `league::COMPETITION`): 2 pushes;
 /// mov ecx -> thiscall, ret 8). Then the league day with `full` (`League::update_for_date`), whose al it passes on.
 /// Original: `WcSouthAmericanLeague::update_for_date` (0x921160, wc_south_american_league.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn wc_south_american_league_update_for_date(this: usize, today: usize, full: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn wc_south_american_league_update_for_date(this: u32, today: u32, full: u32) -> u32 {
     let this = League(this);
     let league = this;
     // the full eax is passed on (the exe:: wrapper reads only the byte)
@@ -99,13 +99,13 @@ pub(crate) unsafe extern "thiscall" fn wc_south_american_league_update_for_date(
             return 0;
         }
         league.set_active(1);
-        let predicted: unsafe extern "thiscall" fn(usize) = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::SET_PREDICTED_POSITIONS));
+        let predicted: unsafe extern "thiscall" fn(u32) = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::SET_PREDICTED_POSITIONS)) as usize);
         predicted(this.addr());
         let continent = read_usize(G_CONTINENT_TABLE).wrapping_add(read_usize(KEY_CONTINENT_SOUTH_AMERICA).wrapping_mul(0xc6));
         exe::nationalteams_release_competitions_of_continent(read_usize(G_NATIONAL_TEAMS), continent, 0); // cqz12: the South American teams leave their continental competitions
         let mut k = 0i16;
         while k < this.club_count() {
-            let club = Club(read_usize(this.table() + (k as isize * 0x3b) as usize));
+            let club = Club(read_usize(this.table() + (k as i32 * 0x3b) as u32));
             exe::nationalteams_set_current_competition(read_usize(G_NATIONAL_TEAMS), club.nation(), this.competition().addr());
             k = k.wrapping_add(1);
         }
@@ -113,8 +113,8 @@ pub(crate) unsafe extern "thiscall" fn wc_south_american_league_update_for_date(
     exe::league_update_for_date(this, today, full) as u32
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_wc_south_american_league_update_for_date(this: usize, today: usize, full: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> u32>(IDX_WC_SOUTH_AMERICAN_LEAGUE_UPDATE_FOR_DATE);
+pub(crate) unsafe extern "thiscall" fn compare_wc_south_american_league_update_for_date(this: u32, today: u32, full: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_WC_SOUTH_AMERICAN_LEAGUE_UPDATE_FOR_DATE as u32);
     let league = League(this);
     let starts = full != 0 && league.active() == 0 && qualifying_day_before_draw(league, today).1;
     let r = o(this, today, full);
@@ -138,21 +138,21 @@ pub(crate) unsafe extern "thiscall" fn compare_wc_south_american_league_update_f
 /// edition, the real 2000-2001 campaign (WcSouthAmericanLeague::load_2002_campaign 0x9216d0, thiscall, ret 0). Returns
 /// this.
 /// Original: `WcSouthAmericanLeague::WcSouthAmericanLeague` (0x9202b0, wc_south_american_league.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_wc_south_american_league(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_wc_south_american_league(this: u32, year: u32, record: u32) -> u32 {
     let this = League(this);
     let league = this;
     let edition = qualifying_campaign_year(year as i16).max(0x7d4); // cqz4: the South American campaign, from 2004
     start_qualifying_section(league, 0x970e2c, record, KEY_CLUB_COMP_WORLD_CUP_OCEANIA_QUALIFYING_SECTION, KEY_CLUB_COMP_WORLD_CUP_AFRICAN_QUALIFYING_SECTION, edition);
-    this.set_active((0) as usize);
+    this.set_active((0) as u32);
     if exe::league_load_from_temp_file(league, 1) != 0 {
         return this.addr();
     }
     covered!("cqz_4 south american qualifying");
     league.set_league_flags(0x24);
     league.set_stage_index(stage_index::MAIN);
-    this.set_current_stage((0xffff_ffff) as usize);
-    this.set_stage_count((0) as usize);
-    this.set_stages((0) as usize);
+    this.set_current_stage((0xffff_ffff) as u32);
+    this.set_stage_count((0) as u32);
+    this.set_stages((0) as u32);
     call_qualifier_routine(0x920d10, this.addr());
     if call_qualifier_routine(0x921040, this.addr()) == 0 {
         show_error_at(0xad4ce0, 0x65);
@@ -173,8 +173,8 @@ pub(crate) unsafe extern "thiscall" fn construct_wc_south_american_league(this: 
 }
 
 /// Comparer for `construct_wc_south_american_league` (original only, then the plan).
-pub(crate) unsafe extern "thiscall" fn compare_construct_wc_south_american_league(this: usize, year: u32, record: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_WC_SOUTH_AMERICAN_LEAGUE);
+pub(crate) unsafe extern "thiscall" fn compare_construct_wc_south_american_league(this: u32, year: u32, record: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_WC_SOUTH_AMERICAN_LEAGUE as u32);
     compare_qualifying_ctor("construct_wc_south_american_league", League(this), record, 0x970e2c, qualifying_campaign_year(year as i16).max(0x7d4),
         KEY_CLUB_COMP_WORLD_CUP_OCEANIA_QUALIFYING_SECTION, KEY_CLUB_COMP_WORLD_CUP_AFRICAN_QUALIFYING_SECTION, || o(this, year, record))
 }
@@ -190,13 +190,13 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_wc_south_american_leagu
 /// line when out of memory (0xb5); every stage −128..127 and both exempt cases checked against the original by
 /// emulation.
 /// Original: `WcSouthAmericanLeague::create_schedule` (0x920590, wc_south_american_league.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn wc_south_american_league_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn wc_south_american_league_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
     build_phase_table(League(this), wc_south_american_phase(League(this), stage), rounds, extra, league, 0xad4ce0)
 }
 
 /// Comparer for `wc_south_american_league_create_schedule`: side by side (`compare_phase_table`).
-pub(crate) unsafe extern "thiscall" fn compare_wc_south_american_league_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_WC_SOUTH_AMERICAN_LEAGUE_CREATE_SCHEDULE);
+pub(crate) unsafe extern "thiscall" fn compare_wc_south_american_league_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_WC_SOUTH_AMERICAN_LEAGUE_CREATE_SCHEDULE as u32);
     compare_phase_table("wc_south_american_league_create_schedule", stage, wc_south_american_phase(League(this), stage), rounds, extra, league,
         || o(this, stage, rounds, extra, league), |r, e, l| wc_south_american_league_create_schedule(this, stage, r, e, l))
 }
@@ -213,7 +213,7 @@ pub(crate) unsafe extern "thiscall" fn compare_wc_south_american_league_create_s
 /// adds one to +0xee; then (the nation read again) with a continent, from Oceania and neither host, one to +0xef. Both
 /// host slots start at −1 and stay so without [`G_HOST_COUNTRY`].
 /// Original: `WcSouthAmericanLeague::count_exempt_nations` (0x920d10, wc_south_american_league.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn wc_south_american_league_count_exempt_nations(this: usize) {
+pub(crate) unsafe extern "thiscall" fn wc_south_american_league_count_exempt_nations(this: u32) {
     let league = League(this);
     let south = this + wc_south_american_league_fields::EXEMPT_COUNT;
     let oceania = this + wc_south_american_league_fields::OCEANIA_EXEMPT_COUNT;
@@ -227,15 +227,15 @@ pub(crate) unsafe extern "thiscall" fn wc_south_american_league_count_exempt_nat
         let n = south_american_world_cup_hosts(league, &mut hosts);
         let mut k = 0i8;
         // simplification: the original reads the host slot k of its two locals for any k below the count; find_hosts gives at most two
-        while k < n && (k as usize) < hosts.len() {
-            let id = hosts[k as usize];
+        while k < n && (k as u32) < (hosts.len() as u32) {
+            let id = hosts[k as u32 as usize];
             if id == -1 {
                 break;
             }
-            if nation_id_on_continent(id as usize, KEY_CONTINENT_SOUTH_AMERICA) {
+            if nation_id_on_continent(id as u32, KEY_CONTINENT_SOUTH_AMERICA) {
                 covered!("cqz_8 south american host");
                 write_u8(south, read_u8(south).wrapping_add(1)); // cqz8: a South American host is exempt
-            } else if nation_id_on_continent(id as usize, KEY_CONTINENT_OCEANIA) {
+            } else if nation_id_on_continent(id as u32, KEY_CONTINENT_OCEANIA) {
                 write_u8(oceania, read_u8(oceania).wrapping_add(1));
             }
             k += 1;
@@ -265,8 +265,8 @@ pub(crate) unsafe extern "thiscall" fn wc_south_american_league_count_exempt_nat
 
 /// Comparer for `wc_south_american_league_count_exempt_nations`: side by side (it only reads and writes the two counts;
 /// the error box needs a missing host table), the two counts equal.
-pub(crate) unsafe extern "thiscall" fn compare_wc_south_american_league_count_exempt_nations(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_WC_SOUTH_AMERICAN_LEAGUE_COUNT_EXEMPT_NATIONS);
+pub(crate) unsafe extern "thiscall" fn compare_wc_south_american_league_count_exempt_nations(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_WC_SOUTH_AMERICAN_LEAGUE_COUNT_EXEMPT_NATIONS as u32);
     let south = this + wc_south_american_league_fields::EXEMPT_COUNT;
     let (a, b) = (read_u8(south), read_u8(south + 1));
     // 0x4afd80 re-sorts the competition history (unstable qsort): the original runs on the history as it was
@@ -294,7 +294,7 @@ pub(crate) unsafe extern "thiscall" fn compare_wc_south_american_league_count_ex
 /// mov ecx -> thiscall, ret 0x10; the row index pushed with garbage in the high bytes, read as a byte). Returns 1 when
 /// the rows filled the count, else 0.
 /// Original: `WcSouthAmericanLeague::build_team_slots` (0x920eb0, wc_south_american_league.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn wc_south_american_league_build_team_slots(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn wc_south_american_league_build_team_slots(this: u32) -> u32 {
     let league = League(this);
     let mut hosts = [-1i32; 2];
     south_american_world_cup_hosts(league, &mut hosts);
@@ -310,7 +310,7 @@ pub(crate) unsafe extern "thiscall" fn wc_south_american_league_build_team_slots
     let mut b = 0i8;
     let mut i = 0i16;
     while (i as i32) < read_usize(G_NATION_COUNT) as i32 {
-        let nation = Nation(read_usize(G_NATION_TABLE).wrapping_add((i as isize as usize).wrapping_mul(nation::SIZE)));
+        let nation = Nation(read_usize(G_NATION_TABLE).wrapping_add((i as i32 as u32).wrapping_mul(nation::SIZE)));
         let c = nation.continent();
         if c != 0 && read_usize(c) == read_usize(KEY_CONTINENT_SOUTH_AMERICA) && (b as i16) < league.club_count() {
             let team = exe::database_get_national_team(nation);
@@ -326,14 +326,14 @@ pub(crate) unsafe extern "thiscall" fn wc_south_american_league_build_team_slots
     ((b as i16) == league.club_count()) as u32
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_wc_south_american_league_build_team_slots(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_WC_SOUTH_AMERICAN_LEAGUE_BUILD_TEAM_SLOTS);
+pub(crate) unsafe extern "thiscall" fn compare_wc_south_american_league_build_team_slots(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_WC_SOUTH_AMERICAN_LEAGUE_BUILD_TEAM_SLOTS as u32);
     let r = o(this);
     let league = League(this);
     let expected = 10 - read_u8(this + wc_south_american_league_fields::EXEMPT_COUNT) as i8 as i16;
     let mut ok = league.club_count() == expected && (r == 0 || r == 1);
     if r == 1 && league.table() != 0 {
-        for k in 0..expected.max(0) as usize {
+        for k in 0..expected.max(0) as u32 {
             let team = read_usize(league.table() + k * 0x3b);
             let nation = if team != 0 { Club(team).nation() } else { Nation(0) };
             let c = if nation.is_null() { 0 } else { nation.continent() };
@@ -356,7 +356,7 @@ pub(crate) unsafe fn wc_south_american_phase(this: League, stage: u32) -> Option
 
 /// Whether the nation with id `id` (`G_NATION_TABLE` + `nation::SIZE` × id) has a continent whose id is the one of the
 /// key `continent`.
-pub(crate) unsafe fn nation_id_on_continent(id: usize, continent: usize) -> bool {
+pub(crate) unsafe fn nation_id_on_continent(id: u32, continent: u32) -> bool {
     let c = Nation(read_usize(G_NATION_TABLE).wrapping_add(id.wrapping_mul(nation::SIZE))).continent();
     c != 0 && read_usize(c) == read_usize(continent)
 }
@@ -371,7 +371,7 @@ pub(crate) unsafe fn south_american_world_cup_hosts(this: League, hosts: &mut [i
 
 /// The last World Cup winner (`exe::comp_util_get_latest_placed_club`(World Cup competition record, 0): 2 pushes; add
 /// esp, 8 -> cdecl), or 0.
-pub(crate) unsafe fn last_world_cup_winner() -> usize {
+pub(crate) unsafe fn last_world_cup_winner() -> u32 {
     let world_cup = read_usize(G_CLUB_COMP_TABLE).wrapping_add(read_usize(KEY_CLUB_COMP_FIFA_WORLD_CUP).wrapping_mul(0x6b));
     exe::comp_util_get_latest_placed_club(world_cup, 0)
 }
@@ -433,7 +433,7 @@ pub(crate) const WC_SOUTH_AMERICAN_EIGHT_OPS_1: [GoldcupScheduleOp; 28] = [
 ///
 /// `qualifying_stat_byte`(club, 0x12) below `south_american_qualifying_places`: −2, otherwise −3 (a word).
 /// Original: `WcSouthAmericanLeague::get_qualification_status` (0x921630, wc_south_american_league.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn wc_south_american_league_get_qualification_status(this: usize, club: usize) -> i16 {
+pub(crate) unsafe extern "thiscall" fn wc_south_american_league_get_qualification_status(this: u32, club: u32) -> i16 {
     covered!("cx17_2 south american qualification status");
     let now = qualifying_stat_byte(this, club, 0x12) as i32;
     (now < south_american_qualifying_places(this)) as i16 - 3
@@ -445,7 +445,7 @@ pub(crate) unsafe extern "thiscall" fn wc_south_american_league_get_qualificatio
 /// `qualifying_stat_byte` of 0x13 (before) and 0x12 (now), signed, against `south_american_qualifying_places`: now
 /// inside, (before inside) − 1; otherwise (before inside). The byte in al.
 /// Original: `WcSouthAmericanLeague::get_qualification_status_change` (0x921670, wc_south_american_league.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn wc_south_american_league_get_qualification_status_change(this: usize, club: usize) -> i8 {
+pub(crate) unsafe extern "thiscall" fn wc_south_american_league_get_qualification_status_change(this: u32, club: u32) -> i8 {
     covered!("cx17_2 south american status change");
     let before = qualifying_stat_byte(this, club, 0x13) as i32;
     let now = qualifying_stat_byte(this, club, 0x12) as i32;
@@ -472,8 +472,8 @@ pub(crate) unsafe extern "thiscall" fn wc_south_american_league_get_qualificatio
 /// `european_cup_add_failed_to_qualify_record`(club, `league::COMPETITION`, 0, 0x64) and the national team's campaign
 /// ended (`clear_national_team_competition`); 0. Any other outcome: 0.
 /// Original: `WcSouthAmericanLeague::update_staff_records_for_status` (0x920a50, wc_south_american_league.cpp, thiscall, ret 0x18).
-pub(crate) unsafe extern "thiscall" fn wc_south_american_league_update_staff_records_for_status(this: usize, club: usize, outcome: u32, _stage: u32, out: usize, _game: usize, _a6: u32) -> u32 {
-    let comp_record = |key: usize| read_usize(G_CLUB_COMP_TABLE).wrapping_add(read_usize(key).wrapping_mul(0x6b));
+pub(crate) unsafe extern "thiscall" fn wc_south_american_league_update_staff_records_for_status(this: u32, club: u32, outcome: u32, _stage: u32, out: u32, _game: u32, _a6: u32) -> u32 {
+    let comp_record = |key: u32| read_usize(G_CLUB_COMP_TABLE).wrapping_add(read_usize(key).wrapping_mul(0x6b));
     match outcome as u8 {
         7 => {
             covered!("cx17_2 south american to the world cup");
@@ -500,15 +500,15 @@ pub(crate) unsafe extern "thiscall" fn wc_south_american_league_update_staff_rec
 }
 
 /// Comparers of the two status readers: they only read the statistics; side by side on the result (the word or byte).
-pub(crate) unsafe extern "thiscall" fn compare_wc_south_american_league_get_qualification_status(this: usize, club: usize) -> i16 {
-    let a = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> i16>(IDX_WC_SOUTH_AMERICAN_LEAGUE_GET_QUALIFICATION_STATUS)(this, club);
+pub(crate) unsafe extern "thiscall" fn compare_wc_south_american_league_get_qualification_status(this: u32, club: u32) -> i16 {
+    let a = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> i16>(IDX_WC_SOUTH_AMERICAN_LEAGUE_GET_QUALIFICATION_STATUS as u32)(this, club);
     let b = wc_south_american_league_get_qualification_status(this, club);
     SCOREBOARD.record(a == b, || format!("wc_south_american_league_get_qualification_status({:#x}, {:#x}) original={} rust={}", this, club, a, b));
     a
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_wc_south_american_league_get_qualification_status_change(this: usize, club: usize) -> i8 {
-    let a = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> i8>(IDX_WC_SOUTH_AMERICAN_LEAGUE_GET_QUALIFICATION_STATUS_CHANGE)(this, club);
+pub(crate) unsafe extern "thiscall" fn compare_wc_south_american_league_get_qualification_status_change(this: u32, club: u32) -> i8 {
+    let a = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> i8>(IDX_WC_SOUTH_AMERICAN_LEAGUE_GET_QUALIFICATION_STATUS_CHANGE as u32)(this, club);
     let b = wc_south_american_league_get_qualification_status_change(this, club);
     SCOREBOARD.record(a == b, || format!("wc_south_american_league_get_qualification_status_change({:#x}, {:#x}) original={} rust={}", this, club, a, b));
     a
@@ -517,8 +517,8 @@ pub(crate) unsafe extern "thiscall" fn compare_wc_south_american_league_get_qual
 /// Comparer for `wc_south_american_league_update_staff_records_for_status`: the records, the end of the national team's
 /// campaign and the World Cup place do not run twice, so only the original runs; the plan: −1 for a qualified nation
 /// (outcome 7) with `*out` = 4 and the World Cup's entrant count one more when it had room, 0 otherwise.
-pub(crate) unsafe extern "thiscall" fn compare_wc_south_american_league_update_staff_records_for_status(this: usize, club: usize, outcome: u32, stage: u32, out: usize, game: usize, a6: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, usize, usize, u32) -> u32>(IDX_WC_SOUTH_AMERICAN_LEAGUE_UPDATE_STAFF_RECORDS_FOR_STATUS);
+pub(crate) unsafe extern "thiscall" fn compare_wc_south_american_league_update_staff_records_for_status(this: u32, club: u32, outcome: u32, stage: u32, out: u32, game: u32, a6: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32) -> u32>(IDX_WC_SOUTH_AMERICAN_LEAGUE_UPDATE_STAFF_RECORDS_FOR_STATUS as u32);
     let qualified = outcome as u8 == 7 && out != 0;
     let world_cup = League(read_usize(read_usize(G_COMP_OBJECT_TABLE).wrapping_add(read_usize(KEY_CLUB_COMP_FIFA_WORLD_CUP).wrapping_mul(4))));
     if qualified && world_cup.is_null() {
@@ -553,13 +553,13 @@ pub(crate) unsafe extern "thiscall" fn compare_wc_south_american_league_update_s
 ///   the original builds: the word `league::STAGE_ID` over the high half of `text` (the callee reads the word).
 /// Original: `WcSouthAmericanLeague::build_fate_news_text` (0x920b40, wc_south_american_league.cpp, thiscall, ret 0x28).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn wc_south_american_league_build_fate_news_text(this: usize, club_index: u32, fate: u32, stage: u32, a3: u32, a4: u32, a5: u32, a6: u32, a7: u32, full_sentence: u32, text: usize) {
+pub(crate) unsafe extern "thiscall" fn wc_south_american_league_build_fate_news_text(this: u32, club_index: u32, fate: u32, stage: u32, a3: u32, a4: u32, a5: u32, a6: u32, a7: u32, full_sentence: u32, text: u32) {
     let _ = (stage, a3, a4, a5, a6, a7);
     let this = League(this);
-    let club = club_at(club_index as i32 as isize);
+    let club = club_at(club_index as i32 as i32);
     let club_name = club.addr() + club::SHORT_NAME;
     let club_gender = club.short_gender_name() as i8 as i32;
-    let sprintf: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    let sprintf: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     // simplification: the original leaves al with the fate byte or a callee's eax; the callers do not read it
     match fate as u8 {
         7 if full_sentence != 0 => {
@@ -588,7 +588,7 @@ pub(crate) unsafe extern "thiscall" fn wc_south_american_league_build_fate_news_
         }
         0xfe => {
             covered!("cx17_3 south american out");
-            let sentence: unsafe extern "C" fn(u32, u32, usize, i32, u32, usize) = core::mem::transmute(FN_COMP_UTIL_WRITE_GROUP_QUALIFY_NEWS);
+            let sentence: unsafe extern "C" fn(u32, u32, u32, i32, u32, u32) = core::mem::transmute(FN_COMP_UTIL_WRITE_GROUP_QUALIFY_NEWS as usize);
             let stage_id = (text as u32 & 0xffff_0000) | this.stage_id() as u16 as u32;
             sentence(club_index, stage_id, this.competition().addr(), -2, full_sentence, text);
         }
@@ -598,8 +598,8 @@ pub(crate) unsafe extern "thiscall" fn wc_south_american_league_build_fate_news_
 
 /// Comparer for `wc_south_american_league_build_fate_news_text`: side by side into two Texts (`compare_text_writer`).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn compare_wc_south_american_league_build_fate_news_text(this: usize, club_index: u32, fate: u32, stage: u32, a3: u32, a4: u32, a5: u32, a6: u32, a7: u32, full_sentence: u32, text: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32, u32, u32, u32, u32, usize)>(IDX_WC_SOUTH_AMERICAN_LEAGUE_BUILD_FATE_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_wc_south_american_league_build_fate_news_text(this: u32, club_index: u32, fate: u32, stage: u32, a3: u32, a4: u32, a5: u32, a6: u32, a7: u32, full_sentence: u32, text: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32)>(IDX_WC_SOUTH_AMERICAN_LEAGUE_BUILD_FATE_NEWS_TEXT as u32);
     compare_text_writer(text, || o(this, club_index, fate, stage, a3, a4, a5, a6, a7, full_sentence, text),
         |t| wc_south_american_league_build_fate_news_text(this, club_index, fate, stage, a3, a4, a5, a6, a7, full_sentence, t),
         || format!("wc_south_american_league_build_fate_news_text(club {}, fate {}, full {})", club_index, fate as u8, full_sentence));
@@ -608,14 +608,14 @@ pub(crate) unsafe extern "thiscall" fn compare_wc_south_american_league_build_fa
 /// The qualifying places of the South American section: six less the exempt nations
 /// (`wc_south_american_league_fields::EXEMPT_COUNT`, a signed byte); a progress code (the table position) below it is
 /// inside them.
-pub(crate) unsafe fn south_american_qualifying_places(this: usize) -> i32 {
+pub(crate) unsafe fn south_american_qualifying_places(this: u32) -> i32 {
     6 - read_u8(this + wc_south_american_league_fields::EXEMPT_COUNT) as i8 as i32 // cx17_2: six places less the exempt
 }
 
 /// Reads the South American qualifying's own data from the saved game (`exe::crt_fread`, cdecl): the exempt count
 /// (`wc_south_american_league_fields::EXEMPT_COUNT`, a byte); short, the error box of line 0x2ff and 0. Returns 1.
 /// Original: `WcSouthAmericanLeague::load_extra_data` (0x921590, wc_south_american_league.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn wc_south_american_league_load_extra_data(this: usize, file: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn wc_south_american_league_load_extra_data(this: u32, file: u32) -> u32 {
     if exe::crt_fread(this + wc_south_american_league_fields::EXEMPT_COUNT, 1, 1, file) != 1 {
         show_error_at(wc_turnover_consts::WC_SOUTH_AMERICAN_LEAGUE_CPP, 0x2ff);
         return 0;
@@ -624,8 +624,8 @@ pub(crate) unsafe extern "thiscall" fn wc_south_american_league_load_extra_data(
     1
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_wc_south_american_league_load_extra_data(this: usize, file: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_WC_SOUTH_AMERICAN_LEAGUE_LOAD_EXTRA_DATA);
+pub(crate) unsafe extern "thiscall" fn compare_wc_south_american_league_load_extra_data(this: u32, file: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_WC_SOUTH_AMERICAN_LEAGUE_LOAD_EXTRA_DATA as u32);
     compare_fixed_fields_load("wc_south_american_league_load_extra_data", this, file, &[(wc_south_american_league_fields::EXEMPT_COUNT, 1)],
         || o(this, file), || wc_south_american_league_load_extra_data(this, file))
 }
@@ -633,13 +633,13 @@ pub(crate) unsafe extern "thiscall" fn compare_wc_south_american_league_load_ext
 /// Comparer of a reader of fixed fields: the original reads first; the file goes back to where it was, the fields to
 /// what they held, and the copy reads the same bytes again; the returns, the `fields` bytes and the file positions must
 /// match. Then the original's fields and position are put back.
-pub(crate) unsafe fn compare_fixed_fields_load(name: &str, this: usize, file: usize, fields: &[(usize, usize)], original: impl FnOnce() -> u32, copy: impl FnOnce() -> u32) -> u32 {
-    let snapshot = || -> Vec<u8> { fields.iter().flat_map(|&(o, n)| core::slice::from_raw_parts((this + o) as *const u8, n).to_vec()).collect() };
+pub(crate) unsafe fn compare_fixed_fields_load(name: &str, this: u32, file: u32, fields: &[(u32, u32)], original: impl FnOnce() -> u32, copy: impl FnOnce() -> u32) -> u32 {
+    let snapshot = || -> Vec<u8> { fields.iter().flat_map(|&(o, n)| core::slice::from_raw_parts((this + o) as *const u8, n as usize).to_vec()).collect() };
     let restore = |bytes: &[u8]| {
         let mut k = 0;
         for &(o, n) in fields {
-            core::ptr::copy_nonoverlapping(bytes.as_ptr().add(k), (this + o) as *mut u8, n);
-            k += n;
+            core::ptr::copy_nonoverlapping(bytes.as_ptr().add(k), (this + o) as *mut u8, n as usize);
+            k += (n as usize);
         }
     };
     let before = snapshot();
@@ -661,7 +661,7 @@ pub(crate) unsafe fn compare_fixed_fields_load(name: &str, this: usize, file: us
 /// cleared, the statistics destroyed (`delete_comp_stats`, the pointer left), then League::~League (`exe::drop_league`).
 /// The section has no stages of its own.
 /// Original: `WcSouthAmericanLeague::~WcSouthAmericanLeague` (0x920500, wc_south_american_league.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_wc_south_american_league(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_wc_south_american_league(this: u32) {
     covered!("cx17_1 south american qualifying destroyed");
     let league = League(this);
     write_usize(this, WC_SOUTH_AMERICAN_LEAGUE_VTABLE);
@@ -677,7 +677,7 @@ pub(crate) unsafe extern "thiscall" fn drop_wc_south_american_league(this: usize
 /// The scalar deleting destructor of the South American qualifying (`delete_through` with
 /// `WcSouthAmericanLeague::~WcSouthAmericanLeague`).
 /// Original: `WcSouthAmericanLeague::scalar_deleting_destructor` (0x9204e0, wc_south_american_league.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_wc_south_american_league(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_wc_south_american_league(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x920500)
 }
 
@@ -690,8 +690,8 @@ pub(crate) unsafe extern "thiscall" fn delete_wc_south_american_league(this: usi
 /// (signed size) shows the wc_south_american_league.cpp box (line 0x2ae) and writes nothing. Returns what the writer
 /// returned.
 /// Original: `WcSouthAmericanLeague::write_progress_text` (0x921390, wc_south_american_league.cpp, thiscall, ret 0x18).
-pub(crate) unsafe extern "thiscall" fn wc_south_american_league_write_progress_text(_this: usize, buf: usize, size: i32, _round: u32, _sub_round: u32, status: u32, comp: usize) -> i32 {
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+pub(crate) unsafe extern "thiscall" fn wc_south_american_league_write_progress_text(_this: u32, buf: u32, size: i32, _round: u32, _sub_round: u32, status: u32, comp: u32) -> i32 {
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     if size < 0x1e {
         // simplification: after the box the original returns whatever the box left in eax; the callers do not read it
         show_error_at(wc_turnover_consts::WC_SOUTH_AMERICAN_LEAGUE_CPP, 0x2ae);
@@ -707,14 +707,14 @@ pub(crate) unsafe extern "thiscall" fn wc_south_american_league_write_progress_t
 /// Comparer for `wc_south_american_league_write_progress_text`: the original into the caller's buffer, the copy into a
 /// local one of the same size (up to 4 KB) side by side; the texts must match. Below 30 bytes (the box) only the
 /// original.
-pub(crate) unsafe extern "thiscall" fn compare_wc_south_american_league_write_progress_text(this: usize, buf: usize, size: i32, round: u32, sub_round: u32, status: u32, comp: usize) -> i32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, i32, u32, u32, u32, usize) -> i32>(IDX_WC_SOUTH_AMERICAN_LEAGUE_WRITE_PROGRESS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_wc_south_american_league_write_progress_text(this: u32, buf: u32, size: i32, round: u32, sub_round: u32, status: u32, comp: u32) -> i32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, i32, u32, u32, u32, u32) -> i32>(IDX_WC_SOUTH_AMERICAN_LEAGUE_WRITE_PROGRESS_TEXT as u32);
     let r = o(this, buf, size, round, sub_round, status, comp);
     if size < 0x1e || buf == 0 {
         return r;
     }
-    let mut local = vec![0u8; (size as usize).min(0x1000)];
-    wc_south_american_league_write_progress_text(this, local.as_mut_ptr() as usize, local.len() as i32, round, sub_round, status, comp);
+    let mut local = vec![0u8; (size as u32).min(0x1000) as usize];
+    wc_south_american_league_write_progress_text(this, local.as_mut_ptr() as u32, local.len() as i32, round, sub_round, status, comp);
     let c = |p: *const u8| core::ffi::CStr::from_ptr(p as *const core::ffi::c_char).to_bytes().to_vec();
     let (mo, mr) = (c(buf as *const u8), c(local.as_ptr()));
     SCOREBOARD.record(mo == mr, || format!("wc_south_american_league_write_progress_text(status {}): original {:?} rust {:?}", status as u8, String::from_utf8_lossy(&mo), String::from_utf8_lossy(&mr)));
@@ -722,16 +722,16 @@ pub(crate) unsafe extern "thiscall" fn compare_wc_south_american_league_write_pr
 }
 
 /// Comparers of the destructors: they free memory (they cannot run twice); only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_drop_wc_south_american_league(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_WC_SOUTH_AMERICAN_LEAGUE)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_wc_south_american_league(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_WC_SOUTH_AMERICAN_LEAGUE as u32)(this)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_wc_south_american_league(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_WC_SOUTH_AMERICAN_LEAGUE)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_wc_south_american_league(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_WC_SOUTH_AMERICAN_LEAGUE as u32)(this, flags)
 }
 
 /// The South American section's vtable (WcSouthAmericanLeague).
-pub(crate) const WC_SOUTH_AMERICAN_LEAGUE_VTABLE: usize = 0x970e2c;
+pub(crate) const WC_SOUTH_AMERICAN_LEAGUE_VTABLE: u32 = 0x970e2c;
 
 /// rule: a historical South American qualifying fixture of the 2002 campaign goes into the calendar with its score; when
 /// it was already played by the game's start date, the table takes the result
@@ -743,11 +743,11 @@ pub(crate) const WC_SOUTH_AMERICAN_LEAGUE_VTABLE: usize = 0x970e2c;
 /// index 0xff); with a result, the section's `comp_vtable::ADD_RESULT` and its table sorted (`exe::league_sort_table`,
 /// rows 0: the stage index 0xff always names the section's own table).
 /// Original: `WcSouthAmericanLeague::add_fixed_fixture` (0x922350, wc_south_american_league.cpp, thiscall, ret 0x20).
-pub(crate) unsafe extern "thiscall" fn wc_south_american_league_add_fixed_fixture(this: usize, stage: u32, day: u32, month: u32, year: u32, home: u32,
+pub(crate) unsafe extern "thiscall" fn wc_south_american_league_add_fixed_fixture(this: u32, stage: u32, day: u32, month: u32, year: u32, home: u32,
     home_goals: u32, away: u32, away_goals: u32) {
     let league = League(this);
     let stage = stage as u8 as i8;
-    if stage as i32 > league.current_stage() as i32 || (stage != -1 && read_usize(league.stages().wrapping_add((stage as isize as usize).wrapping_mul(4))) == 0) {
+    if stage as i32 > league.current_stage() as i32 || (stage != -1 && read_usize(league.stages().wrapping_add((stage as i32 as u32).wrapping_mul(4))) == 0) {
         show_error_at(wc_turnover_consts::WC_SOUTH_AMERICAN_LEAGUE_CPP, 0x3c7);
         return;
     }
@@ -757,10 +757,10 @@ pub(crate) unsafe extern "thiscall" fn wc_south_american_league_add_fixed_fixtur
     }
     covered!("r7_06_1 south american fixed fixture");
     let mut record = [0u8; 0x60];
-    let r = Fixture(record.as_mut_ptr() as usize);
+    let r = Fixture(record.as_mut_ptr() as u32);
     if add_fixed_qualifying_fixture(league, r, league.stage_id(), 0xff, day, month, year, home, home_goals, away, away_goals) {
         add_fixed_match_result(league, r);
-        exe::league_sort_table(this, 0usize);
+        exe::league_sort_table(this, 0u32);
     }
 }
 
@@ -775,30 +775,30 @@ pub(crate) unsafe extern "thiscall" fn wc_south_american_league_add_fixed_fixtur
 /// patched to one after a campaign year (e.g. 2005), the 2000-2001 fixtures go into a later campaign, the played ones
 /// into its table and the 15 without a score stay in the calendar, in the past, never played.
 /// Original: `WcSouthAmericanLeague::load_2002_campaign` (0x9216d0, wc_south_american_league.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn wc_south_american_league_load_2002_campaign(this: usize) {
+pub(crate) unsafe extern "thiscall" fn wc_south_american_league_load_2002_campaign(this: u32) {
     let league = League(this);
-    let predicted: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(vtable_method(league, comp_vtable::SET_PREDICTED_POSITIONS));
+    let predicted: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute((vtable_method(league, comp_vtable::SET_PREDICTED_POSITIONS)) as usize);
     predicted(this);
     league.set_active(1);
     covered!("r7_06_1 south american 2002 campaign");
-    let add: unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32, u32, u32, u32) = core::mem::transmute(FN_WC_SOUTH_AMERICAN_LEAGUE_ADD_FIXED_FIXTURE);
+    let add: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32) = core::mem::transmute(FN_WC_SOUTH_AMERICAN_LEAGUE_ADD_FIXED_FIXTURE as usize);
     for &(day, month, year, home, home_goals, away, away_goals) in WC_SOUTH_AMERICA_2002_RESULTS.iter() {
         add(this, u32::MAX, day as u32, month as u32, year as u32, read_u32(home), home_goals as i32 as u32, read_u32(away), away_goals as i32 as u32);
     }
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_wc_south_american_league_add_fixed_fixture(this: usize, stage: u32, day: u32, month: u32, year: u32, home: u32,
+pub(crate) unsafe extern "thiscall" fn compare_wc_south_american_league_add_fixed_fixture(this: u32, stage: u32, day: u32, month: u32, year: u32, home: u32,
     home_goals: u32, away: u32, away_goals: u32) {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32, u32, u32, u32)>(IDX_WC_SOUTH_AMERICAN_LEAGUE_ADD_FIXED_FIXTURE)(this, stage, day, month, year, home, home_goals, away, away_goals)
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32)>(IDX_WC_SOUTH_AMERICAN_LEAGUE_ADD_FIXED_FIXTURE as u32)(this, stage, day, month, year, home, home_goals, away, away_goals)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_wc_south_american_league_load_2002_campaign(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_WC_SOUTH_AMERICAN_LEAGUE_LOAD_2002_CAMPAIGN)(this);
+pub(crate) unsafe extern "thiscall" fn compare_wc_south_american_league_load_2002_campaign(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_WC_SOUTH_AMERICAN_LEAGUE_LOAD_2002_CAMPAIGN as u32)(this);
     SCOREBOARD.record(League(this).active() == 1, || format!("wc_south_american_league_load_2002_campaign({:#x}): active {}", this, League(this).active()));
 }
 
 /// WcSouthAmericanLeague::add_fixed_fixture (thiscall, ret 0x20; hooked: the copy below), called by the campaign load.
-pub(crate) const FN_WC_SOUTH_AMERICAN_LEAGUE_ADD_FIXED_FIXTURE: usize = 0x922350;
+pub(crate) const FN_WC_SOUTH_AMERICAN_LEAGUE_ADD_FIXED_FIXTURE: u32 = 0x922350;
 
 /// The 90 South American matches of the 2002 campaign (28 March 2000 to 14 November 2001), in the original's order:
 /// (day; month from 0; year; home nation key; its goals; away nation key; its goals); all in stage −1 (the section's
@@ -898,4 +898,4 @@ pub(crate) const WC_SOUTH_AMERICA_2002_RESULTS: [Fixed2002Fixture; 90] = [
 
 /// One fixed 2002 South American fixture: (day, month from 0, year, home nation key, home goals, away nation key, away
 /// goals); goals −1: not played.
-pub(crate) type Fixed2002Fixture = (u8, u8, u16, usize, i8, usize, i8);
+pub(crate) type Fixed2002Fixture = (u8, u8, u16, u32, i8, u32, i8);

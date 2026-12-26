@@ -11,8 +11,8 @@ use super::*;
 /// (the byte, sign-extended: 0 the Find screen, 1 the friendly clubs, 2 the friendly nations only); the rest (the
 /// scroll rows and the areas of each tab) 0.
 /// Original: `open_choose_friendly_teams_screen` (0x5a0650, find_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn open_choose_friendly_teams_screen(table: u32, continent: usize, nation: usize, mode: u32) {
-    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x5a0840usize, 0x5a2780usize, 0, 0usize, 0) == 0 {
+pub(crate) unsafe extern "C" fn open_choose_friendly_teams_screen(table: u32, continent: u32, nation: u32, mode: u32) {
+    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x5a0840u32, 0x5a2780u32, 0, 0u32, 0) == 0 {
         return;
     }
     covered!("tel28_1 open choose friendly teams");
@@ -26,11 +26,11 @@ pub(crate) unsafe extern "C" fn open_choose_friendly_teams_screen(table: u32, co
 
 /// Comparer for `open_choose_friendly_teams_screen`: only the original runs (it opens a screen), and the parameters
 /// are checked against the plan afterwards.
-pub(crate) unsafe extern "C" fn compare_open_choose_friendly_teams_screen(table: u32, continent: usize, nation: usize, mode: u32) {
+pub(crate) unsafe extern "C" fn compare_open_choose_friendly_teams_screen(table: u32, continent: u32, nation: u32, mode: u32) {
     let plan = find_screen_planned_params(table, continent, nation, mode);
-    original_fn::<unsafe extern "C" fn(u32, usize, usize, u32)>(IDX_OPEN_CHOOSE_FRIENDLY_TEAMS_SCREEN)(table, continent, nation, mode);
+    original_fn::<unsafe extern "C" fn(u32, u32, u32, u32)>(IDX_OPEN_CHOOSE_FRIENDLY_TEAMS_SCREEN as u32)(table, continent, nation, mode);
     if continent != 0 && get_screen_param(1) == continent && get_screen_param(0x13) == plan[0x13] {
-        let mut got = [0usize; 0x14];
+        let mut got = [0u32; 0x14];
         for (k, v) in got.iter_mut().enumerate() {
             *v = get_screen_param(k as u32);
         }
@@ -50,7 +50,7 @@ pub(crate) unsafe extern "C" fn compare_open_choose_friendly_teams_screen(table:
 /// buttons.
 /// Original: `draw_choose_friendly_teams_screen` (0x5a0840, find_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn draw_choose_friendly_teams_screen() {
-    let mut items = [[0u8; FIND_SCREEN_MENU_ITEM]; 0x19];
+    let mut items = [[0u8; FIND_SCREEN_MENU_ITEM as usize]; 0x19];
     for it in items.iter_mut() {
         it[0] = 0xff;
         it[1] = 0xff;
@@ -61,7 +61,7 @@ pub(crate) unsafe extern "C" fn draw_choose_friendly_teams_screen() {
     if mode != 0 {
         tel28_lang()(JOB_TEXT, 0x9c9f6c); // "Choose Friendly Teams"
     } else {
-        let title: unsafe extern "C" fn() -> *const u8 = core::mem::transmute(FN_GET_GAME_TITLE);
+        let title: unsafe extern "C" fn() -> *const u8 = core::mem::transmute(FN_GET_GAME_TITLE as usize);
         tel26_copy_text(JOB_TEXT as *mut u8, title());
     }
     let colour_1 = exe::get_heading_colour(1) as u32;
@@ -72,12 +72,12 @@ pub(crate) unsafe extern "C" fn draw_choose_friendly_teams_screen() {
         set_screen_param(0, 1);
         table = 1;
     } else {
-        fn set_kind(items: &mut [[u8; FIND_SCREEN_MENU_ITEM]; 0x19], k: usize, value: u32) {
-            items[k][0xcc..0xd0].copy_from_slice(&1u32.to_le_bytes());
-            items[k][0xd0..0xd4].copy_from_slice(&value.to_le_bytes());
+        fn set_kind(items: &mut [[u8; FIND_SCREEN_MENU_ITEM as usize]; 0x19], k: u32, value: u32) {
+            items[k as usize][0xcc..0xd0].copy_from_slice(&1u32.to_le_bytes());
+            items[k as usize][0xd0..0xd4].copy_from_slice(&value.to_le_bytes());
         }
-        let text = |items: &mut [[u8; FIND_SCREEN_MENU_ITEM]; 0x19], k: usize| items[k][4..].as_mut_ptr() as usize;
-        let mut k = 0usize;
+        let text = |items: &mut [[u8; FIND_SCREEN_MENU_ITEM as usize]; 0x19], k: u32| items[k as usize][4..].as_mut_ptr() as u32;
+        let mut k = 0u32;
         if mode != 1 {
             tel28_lang()(text(&mut items, 0), 0x9c9f64); // "Nations"
             set_kind(&mut items, 0, 1);
@@ -85,30 +85,30 @@ pub(crate) unsafe extern "C" fn draw_choose_friendly_teams_screen() {
             set_kind(&mut items, 1, 2);
             k = 2;
         }
-        for (fmt, value) in [(0x9c9f4cusize, 3u32), (0x990f4c, 4), (0x9c9f40, 5)] {
+        for (fmt, value) in [(0x9c9f4cu32, 3u32), (0x990f4c, 4), (0x9c9f40, 5)] {
             tel28_lang()(text(&mut items, k), fmt); // "Major Clubs", "League", "Non-League"
             set_kind(&mut items, k, value);
             k += 1;
         }
-        tel28_lang()(text(&mut items, k), 0x9c9f1c, 0xad9c64usize); // "Other<%s - COMMENT - other clubs>"
+        tel28_lang()(text(&mut items, k), 0x9c9f1c, 0xad9c64u32); // "Other<%s - COMMENT - other clubs>"
         set_kind(&mut items, k, 6);
         k += 1;
-        exe::gui_add_tab_bar(items.as_mut_ptr() as usize, k as u32, table as i32, &mut top, &mut bottom, 1);
+        exe::gui_add_tab_bar(items.as_mut_ptr() as u32, k as u32, table as i32, &mut top, &mut bottom, 1);
     }
-    let table_routine = |address: usize| {
-        let f: unsafe extern "C" fn(i32, i32) = core::mem::transmute(address);
+    let table_routine = |address: u32| {
+        let f: unsafe extern "C" fn(i32, i32) = core::mem::transmute(address as usize);
         f(top, bottom);
     };
     match table {
         1 => find_nations_tab(top, bottom),
         2 => {
-            let picture: unsafe extern "C" fn(u32, u32, u32) = core::mem::transmute(FN_BACKGROUND_SET_NATION_PICTURE);
+            let picture: unsafe extern "C" fn(u32, u32, u32) = core::mem::transmute(FN_BACKGROUND_SET_NATION_PICTURE as usize);
             picture(0, 0, 0);
             table_routine(0x5a1030);
         }
         3..=6 => {
-            exe::background_set_club_picture(0usize, 0, 0);
-            table_routine([0x5a1480usize, 0x5a1990, 0x5a1e10, 0x5a2250][(table - 3) as usize]);
+            exe::background_set_club_picture(0u32, 0, 0);
+            table_routine([0x5a1480u32, 0x5a1990, 0x5a1e10, 0x5a2250][(table - 3) as u32 as usize]);
         }
         _ => {
             exe::background_set_random_picture();
@@ -121,7 +121,7 @@ pub(crate) unsafe extern "C" fn draw_choose_friendly_teams_screen() {
 /// Comparer for `draw_choose_friendly_teams_screen`: side by side over the display list (`compare_match_screen_build`);
 /// a build with an error box (no continent) only the original.
 pub(crate) unsafe extern "C" fn compare_draw_choose_friendly_teams_screen() {
-    let o = original_fn::<unsafe extern "C" fn()>(IDX_DRAW_CHOOSE_FRIENDLY_TEAMS_SCREEN);
+    let o = original_fn::<unsafe extern "C" fn()>(IDX_DRAW_CHOOSE_FRIENDLY_TEAMS_SCREEN as u32);
     if find_screen_build_has_box() {
         // simplification: the error box does not run twice
         return o();
@@ -157,15 +157,15 @@ pub(crate) unsafe extern "C" fn draw_choose_friendly_under21s_tab(top: i32, bott
         return;
     }
     covered!("tel28_1 under-21s tab");
-    let (mut n, mut last) = (0i32, 0usize);
+    let (mut n, mut last) = (0i32, 0u32);
     let count = read_i32(G_CLUB_COUNT);
     for i in (count - read_i32(G_NATION_COUNT)).max(0)..count.max(0) {
-        let club = Club(read_usize(G_CLUB_TABLE) + i as usize * club::SIZE);
+        let club = Club(read_usize(G_CLUB_TABLE) + i as u32 * club::SIZE);
         last = club.addr();
         if exe::database_is_national_team(club) != 0 {
             let nation = club.nation();
             if !nation.is_null() && nation.continent() == continent {
-                write_usize(list + n as usize * 4, club.addr());
+                write_usize(list + n as u32 * 4, club.addr());
                 n += 1;
             }
         }
@@ -181,7 +181,7 @@ pub(crate) unsafe extern "C" fn draw_choose_friendly_under21s_tab(top: i32, bott
 
 /// Comparer for `draw_choose_friendly_under21s_tab`: side by side over the display list.
 pub(crate) unsafe extern "C" fn compare_draw_choose_friendly_under21s_tab(top: i32, bottom: i32) {
-    let o = original_fn::<unsafe extern "C" fn(i32, i32)>(IDX_DRAW_CHOOSE_FRIENDLY_UNDER21S_TAB);
+    let o = original_fn::<unsafe extern "C" fn(i32, i32)>(IDX_DRAW_CHOOSE_FRIENDLY_UNDER21S_TAB as u32);
     if get_screen_param(4) == 0 {
         return o(top, bottom);
     }
@@ -217,11 +217,11 @@ pub(crate) unsafe extern "C" fn draw_choose_friendly_major_clubs_tab(top: i32, b
     covered!("tel28_1 major clubs tab");
     let (mut n, mut i) = (0i32, 0i32);
     while i < read_i32(G_CLUB_COUNT) - 2 * read_i32(G_NATION_COUNT) {
-        let club = Club(read_usize(G_CLUB_TABLE) + i as usize * club::SIZE);
+        let club = Club(read_usize(G_CLUB_TABLE) + i as u32 * club::SIZE);
         if exe::database_is_national_team(club) == 0 {
             let nation = club.nation();
             if !nation.is_null() && nation.continent() == continent {
-                write_usize(list + n as usize * 4, club.addr());
+                write_usize(list + n as u32 * 4, club.addr());
                 n += 1;
             }
         }
@@ -239,7 +239,7 @@ pub(crate) unsafe extern "C" fn draw_choose_friendly_major_clubs_tab(top: i32, b
 
 /// Comparer for `draw_choose_friendly_major_clubs_tab`: side by side over the display list.
 pub(crate) unsafe extern "C" fn compare_draw_choose_friendly_major_clubs_tab(top: i32, bottom: i32) {
-    let o = original_fn::<unsafe extern "C" fn(i32, i32)>(IDX_DRAW_CHOOSE_FRIENDLY_MAJOR_CLUBS_TAB);
+    let o = original_fn::<unsafe extern "C" fn(i32, i32)>(IDX_DRAW_CHOOSE_FRIENDLY_MAJOR_CLUBS_TAB as u32);
     if get_screen_param(7) == 0 {
         return o(top, bottom);
     }
@@ -263,7 +263,7 @@ pub(crate) unsafe extern "C" fn draw_choose_friendly_league_clubs_tab(top: i32, 
     // simplification: the original adds 2 to a register whose upper bytes are a callee's leftovers; the gender is
     // read as its byte
     let gender = (exe::langlib_get_language() == 4) as u32 + 2;
-    exe::nation_get_nationality_adjective(nation, adjective.as_mut_ptr() as usize, 0x64, gender);
+    exe::nation_get_nationality_adjective(nation, adjective.as_mut_ptr() as u32, 0x64, gender);
     let y = top + 0x19;
     find_tab_heading(y, 0x9c9fe4, nation.gender_name(), &adjective); // "{}<%s>{} League Clubs"
     let y = y + 0x28;
@@ -274,11 +274,11 @@ pub(crate) unsafe extern "C" fn draw_choose_friendly_league_clubs_tab(top: i32, 
     covered!("tel28_1 league clubs tab");
     let (mut n, mut i) = (0i32, 0i32);
     while i < read_i32(G_CLUB_COUNT) - read_i32(G_NATION_COUNT) {
-        let club = Club(read_usize(G_CLUB_TABLE) + i as usize * club::SIZE);
+        let club = Club(read_usize(G_CLUB_TABLE) + i as u32 * club::SIZE);
         if exe::database_is_national_team(club) == 0 && club.nation() == nation {
             let division = club.division().addr();
-            if division != 0 && read_usize(read_usize(G_COMP_OBJECT_TABLE) + read_u32(division) as usize * 4) != 0 {
-                write_usize(list + n as usize * 4, club.addr());
+            if division != 0 && read_usize(read_usize(G_COMP_OBJECT_TABLE) + read_u32(division) as u32 * 4) != 0 {
+                write_usize(list + n as u32 * 4, club.addr());
                 n += 1;
             }
         }
@@ -294,7 +294,7 @@ pub(crate) unsafe extern "C" fn draw_choose_friendly_league_clubs_tab(top: i32, 
 
 /// Comparer for `draw_choose_friendly_league_clubs_tab`: side by side over the display list.
 pub(crate) unsafe extern "C" fn compare_draw_choose_friendly_league_clubs_tab(top: i32, bottom: i32) {
-    let o = original_fn::<unsafe extern "C" fn(i32, i32)>(IDX_DRAW_CHOOSE_FRIENDLY_LEAGUE_CLUBS_TAB);
+    let o = original_fn::<unsafe extern "C" fn(i32, i32)>(IDX_DRAW_CHOOSE_FRIENDLY_LEAGUE_CLUBS_TAB as u32);
     compare_match_screen_build("choose friendly teams screen (League)", &[], || o(top, bottom), || draw_choose_friendly_league_clubs_tab(top, bottom));
 }
 
@@ -313,7 +313,7 @@ pub(crate) unsafe extern "C" fn draw_choose_friendly_non_league_tab(top: i32, bo
     let nation = Nation(get_screen_param(0xd));
     find_tab_selector(top, 0x9ca010, 0x7651e0, 6, nation.addr()); // "Nation"
     let mut adjective = [0u8; 0x64];
-    exe::nation_get_nationality_adjective(nation, adjective.as_mut_ptr() as usize, 0x64, 2);
+    exe::nation_get_nationality_adjective(nation, adjective.as_mut_ptr() as u32, 0x64, 2);
     let y = top + 0x19;
     find_tab_heading(y, 0x9ca018, nation.gender_name(), &adjective); // "{}<%s>{} Non-League Clubs"
     let y = y + 0x28;
@@ -324,11 +324,11 @@ pub(crate) unsafe extern "C" fn draw_choose_friendly_non_league_tab(top: i32, bo
     covered!("tel28_1 non-league tab");
     let (mut n, mut i) = (0i32, 0i32);
     while i < read_i32(G_CLUB_COUNT) - 2 * read_i32(G_NATION_COUNT) {
-        let club = Club(read_usize(G_CLUB_TABLE) + i as usize * club::SIZE);
+        let club = Club(read_usize(G_CLUB_TABLE) + i as u32 * club::SIZE);
         if exe::database_is_national_team(club) == 0 && club.nation() == nation {
             let division = club.division().addr();
-            if division == 0 || read_usize(read_usize(G_COMP_OBJECT_TABLE) + read_u32(division) as usize * 4) == 0 {
-                write_usize(list + n as usize * 4, club.addr());
+            if division == 0 || read_usize(read_usize(G_COMP_OBJECT_TABLE) + read_u32(division) as u32 * 4) == 0 {
+                write_usize(list + n as u32 * 4, club.addr());
                 n += 1;
             }
         }
@@ -346,7 +346,7 @@ pub(crate) unsafe extern "C" fn draw_choose_friendly_non_league_tab(top: i32, bo
 
 /// Comparer for `draw_choose_friendly_non_league_tab`: side by side over the display list.
 pub(crate) unsafe extern "C" fn compare_draw_choose_friendly_non_league_tab(top: i32, bottom: i32) {
-    let o = original_fn::<unsafe extern "C" fn(i32, i32)>(IDX_DRAW_CHOOSE_FRIENDLY_NON_LEAGUE_TAB);
+    let o = original_fn::<unsafe extern "C" fn(i32, i32)>(IDX_DRAW_CHOOSE_FRIENDLY_NON_LEAGUE_TAB as u32);
     compare_match_screen_build("choose friendly teams screen (Non-League)", &[], || o(top, bottom), || draw_choose_friendly_non_league_tab(top, bottom));
 }
 
@@ -381,11 +381,11 @@ pub(crate) unsafe extern "C" fn draw_choose_friendly_other_clubs_tab(top: i32, b
     covered!("tel28_1 other clubs tab");
     let (mut n, mut i) = (0i32, 0i32);
     while i < read_i32(G_CLUB_COUNT) - read_i32(G_NATION_COUNT) {
-        let club = Club(read_usize(G_CLUB_TABLE) + i as usize * club::SIZE);
+        let club = Club(read_usize(G_CLUB_TABLE) + i as u32 * club::SIZE);
         if exe::database_is_national_team(club) == 0 {
             let nation = club.nation();
             if !nation.is_null() && nation.league_selected() == 0 && nation.continent() == continent {
-                write_usize(list + n as usize * 4, club.addr());
+                write_usize(list + n as u32 * 4, club.addr());
                 n += 1;
             }
         }
@@ -394,8 +394,8 @@ pub(crate) unsafe extern "C" fn draw_choose_friendly_other_clubs_tab(top: i32, b
     exe::crt_qsort(list, n as u32, 4, FIND_SORT_BY_REPUTATION);
     let skip = find_best_quarter(n);
     let rest = (n - skip).min(0x64);
-    for k in 0..rest.max(0) as usize {
-        write_usize(list + k * 4, read_usize(list + (skip as usize + k) * 4));
+    for k in 0..rest.max(0) as u32 {
+        write_usize(list + k * 4, read_usize(list + (skip as u32 + k) * 4));
     }
     exe::crt_qsort(list, rest as u32, 4, FIND_SORT_BY_NAME);
     let rows = find_rows_dword(bottom, y, i as u32);
@@ -407,7 +407,7 @@ pub(crate) unsafe extern "C" fn draw_choose_friendly_other_clubs_tab(top: i32, b
 
 /// Comparer for `draw_choose_friendly_other_clubs_tab`: side by side over the display list.
 pub(crate) unsafe extern "C" fn compare_draw_choose_friendly_other_clubs_tab(top: i32, bottom: i32) {
-    let o = original_fn::<unsafe extern "C" fn(i32, i32)>(IDX_DRAW_CHOOSE_FRIENDLY_OTHER_CLUBS_TAB);
+    let o = original_fn::<unsafe extern "C" fn(i32, i32)>(IDX_DRAW_CHOOSE_FRIENDLY_OTHER_CLUBS_TAB as u32);
     if get_screen_param(0x10) == 0 {
         return o(top, bottom);
     }
@@ -459,7 +459,7 @@ pub(crate) unsafe extern "C" fn choose_friendly_teams_screen_input(widget: u32) 
 /// Comparer for `choose_friendly_teams_screen_input`: side by side for the picks (a continent, a nation or a tab);
 /// the menu bar, the object links and tab 6 (its own input routine) only the original.
 pub(crate) unsafe extern "C" fn compare_choose_friendly_teams_screen_input(widget: u32) -> i32 {
-    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_CHOOSE_FRIENDLY_TEAMS_SCREEN_INPUT);
+    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_CHOOSE_FRIENDLY_TEAMS_SCREEN_INPUT as u32);
     let w = widget as i16;
     let table = get_screen_param(0) as u8 as i8;
     let data = exe::screenmanager_get_widget_action_data(G_SCREEN_MANAGER, widget);
@@ -483,9 +483,9 @@ pub(crate) unsafe extern "C" fn choose_friendly_teams_other_clubs_input(raw: u32
         let row = exe::screenmanager_get_area_scroll_row(G_SCREEN_MANAGER, get_screen_param(0x12));
         set_screen_param(0x11, row);
     }
-    if tel26_item_id(item) == 7 && tel26_item_value(item) as usize != get_screen_param(0x10) {
+    if tel26_item_id(item) == 7 && tel26_item_value(item) as u32 != get_screen_param(0x10) {
         covered!("tel34_6 friendly other club");
-        set_screen_param(0x10, tel26_item_value(item) as usize);
+        set_screen_param(0x10, tel26_item_value(item) as u32);
         return -11;
     }
     0
@@ -499,15 +499,15 @@ pub(crate) unsafe extern "C" fn choose_friendly_teams_other_clubs_input(raw: u32
 /// 1, first row, scroll and area 0; then parameter 0x19 = 1.
 /// Original: `open_find_screen` (0x5a2c30, find_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn open_find_screen(table: u32) {
-    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x5a2e60usize, 0x5a45c0usize, 0, 0x5a4eb0usize, 0) == 0 {
+    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x5a2e60u32, 0x5a45c0u32, 0, 0x5a4eb0u32, 0) == 0 {
         return;
     }
     covered!("tel34_6 open find screen");
-    set_screen_param(0, table as u8 as i8 as isize as usize);
+    set_screen_param(0, table as u8 as i8 as i32 as u32);
     let mut spaces = [0x20u8; 26];
     spaces[25] = 0;
     for base in [0u32, 6, 0xc, 0x12] {
-        exe::screenmanager_set_screen_param(G_SCREEN_MANAGER, base + 1, spaces.as_ptr() as usize, 1);
+        exe::screenmanager_set_screen_param(G_SCREEN_MANAGER, base + 1, spaces.as_ptr() as u32, 1);
         write_u8(get_screen_param(base + 1), 0);
         set_screen_param(base + 2, 0);
         set_screen_param(base + 3, 1);
@@ -529,7 +529,7 @@ pub(crate) unsafe extern "C" fn open_find_screen(table: u32) {
 /// bottom). Then the Back/Next buttons.
 /// Original: `draw_find_screen` (0x5a2e60, find_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn draw_find_screen() {
-    let mut entries = [[0u8; FIND_TAB_ENTRY_SIZE]; 0x19];
+    let mut entries = [[0u8; FIND_TAB_ENTRY_SIZE as usize]; 0x19];
     for e in entries.iter_mut() {
         e[0] = 0xff;
         e[1] = 0xff;
@@ -538,22 +538,22 @@ pub(crate) unsafe extern "C" fn draw_find_screen() {
     let table = get_screen_param(0) as u8 as i8;
     tel34_game_title();
     exe::menubar_build(4, 0);
-    let lang: Tel34FormatFn = core::mem::transmute(FN_LANGLIB_SPRINTF);
-    for (k, text) in [0x9ca010usize, 0x9ca08c, 0x9ca080, 0x9ca078].into_iter().enumerate() {
+    let lang: Tel34FormatFn = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
+    for (k, text) in [0x9ca010u32, 0x9ca08c, 0x9ca080, 0x9ca078].into_iter().enumerate() {
         // "Nation", "Club", "Non-Player", "Player"
-        lang(entries[k][4..].as_mut_ptr() as usize, text);
+        lang(entries[k][4..].as_mut_ptr() as u32, text);
         entries[k][0xcc..0xd0].copy_from_slice(&1u32.to_le_bytes());
         entries[k][0xd0..0xd4].copy_from_slice(&(k as u32 + 1).to_le_bytes());
     }
     let (mut top, mut bottom) = (0x50i32, 0x221i32);
-    exe::gui_add_tab_bar(entries.as_mut_ptr() as usize, 4, table as i32, &mut top, &mut bottom, 1);
-    let picture = |address: usize| {
-        let f: unsafe extern "C" fn(usize, u32, u32) -> u32 = core::mem::transmute(address);
+    exe::gui_add_tab_bar(entries.as_mut_ptr() as u32, 4, table as i32, &mut top, &mut bottom, 1);
+    let picture = |address: u32| {
+        let f: unsafe extern "C" fn(u32, u32, u32) -> u32 = core::mem::transmute(address as usize);
         f(0, 0, 0);
     };
     // the result tabs by their exe addresses: the 1080 exe has its own (27 rows per page), left unhooked there
-    let results = |address: usize| {
-        let f: unsafe extern "C" fn(i32, i32) = core::mem::transmute(address);
+    let results = |address: u32| {
+        let f: unsafe extern "C" fn(i32, i32) = core::mem::transmute(address as usize);
         f(top, bottom);
     };
     match table {
@@ -685,9 +685,9 @@ pub(crate) unsafe extern "C" fn find_screen_input(raw: u32) -> i32 {
         return r;
     }
     let item = raw as i16;
-    if tel26_item_id(item) as i16 == 1 && tel26_item_value(item) as usize != get_screen_param(0) {
+    if tel26_item_id(item) as i16 == 1 && tel26_item_value(item) as u32 != get_screen_param(0) {
         covered!("tel34_6 change tab");
-        set_screen_param(0, tel26_item_value(item) as usize);
+        set_screen_param(0, tel26_item_value(item) as u32);
         return -11;
     }
     let r = exe::menubar_handle_command(raw);
@@ -732,7 +732,7 @@ pub(crate) unsafe extern "C" fn release_find_screen() {
 
 /// Comparer for `choose_friendly_teams_other_clubs_input`: side by side over the screen parameters and the answer.
 pub(crate) unsafe extern "C" fn compare_choose_friendly_teams_other_clubs_input(raw: u32) -> i32 {
-    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_CHOOSE_FRIENDLY_TEAMS_OTHER_CLUBS_INPUT);
+    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_CHOOSE_FRIENDLY_TEAMS_OTHER_CLUBS_INPUT as u32);
     let regions = screen_param_regions();
     let (ro, rr, equal, mo, mr) = crate::comparison::side_by_side(&regions, || o(raw), || choose_friendly_teams_other_clubs_input(raw));
     SCOREBOARD.record(equal && ro == rr, || format!("Choose Friendly Teams (choose_friendly_teams_other_clubs_input): answer {} x {}, differences in {:?}",
@@ -743,14 +743,14 @@ pub(crate) unsafe extern "C" fn compare_choose_friendly_teams_other_clubs_input(
 /// Comparer for `open_find_screen`.
 pub(crate) unsafe extern "C" fn compare_open_find_screen(table: u32) {
     // simplification: opening a screen does not run twice; proven in Rust mode
-    original_fn::<unsafe extern "C" fn(u32)>(IDX_OPEN_FIND_SCREEN)(table)
+    original_fn::<unsafe extern "C" fn(u32)>(IDX_OPEN_FIND_SCREEN as u32)(table)
 }
 
 /// Comparer for `draw_find_screen`: the Search For screen side by side over the display list, when every tab already
 /// has its search engine and none has a search pending (a first build allocates the engine and searches: only the
 /// original runs).
 pub(crate) unsafe extern "C" fn compare_draw_find_screen() {
-    let o = original_fn::<unsafe extern "C" fn()>(IDX_DRAW_FIND_SCREEN);
+    let o = original_fn::<unsafe extern "C" fn()>(IDX_DRAW_FIND_SCREEN as u32);
     let table = get_screen_param(0) as u8 as i8;
     let base = match table {
         1 => FIND_NATIONS.base,
@@ -768,44 +768,44 @@ pub(crate) unsafe extern "C" fn compare_draw_find_screen() {
 
 /// Comparer for `draw_find_nations_results`.
 pub(crate) unsafe extern "C" fn compare_draw_find_nations_results(top: i32, bottom: i32) {
-    let o = original_fn::<unsafe extern "C" fn(i32, i32)>(IDX_DRAW_FIND_NATIONS_RESULTS);
+    let o = original_fn::<unsafe extern "C" fn(i32, i32)>(IDX_DRAW_FIND_NATIONS_RESULTS as u32);
     tel34_compare_find_results(&FIND_NATIONS, "Search For screen (draw_find_nations_results)", || o(top, bottom), || draw_find_nations_results(top, bottom));
 }
 
 /// Comparer for `draw_find_clubs_results`.
 pub(crate) unsafe extern "C" fn compare_draw_find_clubs_results(top: i32, bottom: i32) {
-    let o = original_fn::<unsafe extern "C" fn(i32, i32)>(IDX_DRAW_FIND_CLUBS_RESULTS);
+    let o = original_fn::<unsafe extern "C" fn(i32, i32)>(IDX_DRAW_FIND_CLUBS_RESULTS as u32);
     tel34_compare_find_results(&FIND_CLUBS, "Search For screen (draw_find_clubs_results)", || o(top, bottom), || draw_find_clubs_results(top, bottom));
 }
 
 /// Comparer for `draw_find_non_players_results`.
 pub(crate) unsafe extern "C" fn compare_draw_find_non_players_results(top: i32, bottom: i32) {
-    let o = original_fn::<unsafe extern "C" fn(i32, i32)>(IDX_DRAW_FIND_NON_PLAYERS_RESULTS);
+    let o = original_fn::<unsafe extern "C" fn(i32, i32)>(IDX_DRAW_FIND_NON_PLAYERS_RESULTS as u32);
     tel34_compare_find_results(&FIND_NON_PLAYERS, "Search For screen (draw_find_non_players_results)", || o(top, bottom),
         || draw_find_non_players_results(top, bottom));
 }
 
 /// Comparer for `draw_find_players_results`.
 pub(crate) unsafe extern "C" fn compare_draw_find_players_results(top: i32, bottom: i32) {
-    let o = original_fn::<unsafe extern "C" fn(i32, i32)>(IDX_DRAW_FIND_PLAYERS_RESULTS);
+    let o = original_fn::<unsafe extern "C" fn(i32, i32)>(IDX_DRAW_FIND_PLAYERS_RESULTS as u32);
     tel34_compare_find_results(&FIND_PLAYERS, "Search For screen (draw_find_players_results)", || o(top, bottom), || draw_find_players_results(top, bottom));
 }
 
 /// Comparer for `find_screen_input`.
 pub(crate) unsafe extern "C" fn compare_find_screen_input(raw: u32) -> i32 {
     // simplification: the menu bar commands (they open screens) do not run twice; proven in Rust mode
-    original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_FIND_SCREEN_INPUT)(raw)
+    original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_FIND_SCREEN_INPUT as u32)(raw)
 }
 
 /// Comparer for `find_screen_non_players_input`.
 pub(crate) unsafe extern "C" fn compare_find_screen_non_players_input(raw: u32) -> u32 {
-    let o = original_fn::<unsafe extern "C" fn(u32) -> u32>(IDX_FIND_SCREEN_NON_PLAYERS_INPUT);
+    let o = original_fn::<unsafe extern "C" fn(u32) -> u32>(IDX_FIND_SCREEN_NON_PLAYERS_INPUT as u32);
     tel34_compare_tab_input("find_screen_non_players_input", || o(raw), || find_screen_non_players_input(raw))
 }
 
 /// Comparer for `find_screen_players_input`.
 pub(crate) unsafe extern "C" fn compare_find_screen_players_input(raw: u32) -> u32 {
-    let o = original_fn::<unsafe extern "C" fn(u32) -> u32>(IDX_FIND_SCREEN_PLAYERS_INPUT);
+    let o = original_fn::<unsafe extern "C" fn(u32) -> u32>(IDX_FIND_SCREEN_PLAYERS_INPUT as u32);
     tel34_compare_tab_input("find_screen_players_input", || o(raw), || find_screen_players_input(raw))
 }
 
@@ -813,42 +813,42 @@ pub(crate) unsafe extern "C" fn compare_find_screen_players_input(raw: u32) -> u
 /// the plan afterwards (2, 8, 0xe and 0x14 cleared, the others as they were).
 pub(crate) unsafe extern "C" fn compare_release_find_screen() {
     let mut plan = tel34_find_params();
-    for k in [2usize, 8, 0xe, 0x14] {
-        plan[k] = 0;
+    for k in [2u32, 8, 0xe, 0x14] {
+        plan[k as usize] = 0;
     }
-    original_fn::<unsafe extern "C" fn()>(IDX_RELEASE_FIND_SCREEN)();
+    original_fn::<unsafe extern "C" fn()>(IDX_RELEASE_FIND_SCREEN as u32)();
     let got = tel34_find_params();
     SCOREBOARD.record(got == plan, || format!("Search For screen (release_find_screen): params {:x?} x plan {:x?}", got, plan));
 }
 
 /// The 20 parameters of the Choose Friendly Teams screen as `open_choose_friendly_teams_screen` leaves them.
-pub(crate) fn find_screen_planned_params(table: u32, continent: usize, nation: usize, mode: u32) -> [usize; 0x14] {
-    let mut p = [0usize; 0x14];
-    p[0] = table as u8 as i8 as isize as usize;
+pub(crate) fn find_screen_planned_params(table: u32, continent: u32, nation: u32, mode: u32) -> [u32; 0x14] {
+    let mut p = [0u32; 0x14];
+    p[0] = table as u8 as i8 as i32 as u32;
     p[1] = continent;
     p[4] = continent;
     p[7] = continent;
     p[0xa] = nation;
     p[0xd] = nation;
     p[0x10] = continent;
-    p[0x13] = mode as u8 as i8 as isize as usize;
+    p[0x13] = mode as u8 as i8 as i32 as u32;
     p
 }
 
 /// The selector button of a friendly list tab ("Continent" or "Nation" at `label`) at the top, its popup area (flags
 /// 0x130, the popup colour, owned by the button) and the popup's entries (`filler`: 0x765010 the continents, 0x7651e0
 /// the nations; cdecl(area, code, the chosen record)).
-pub(crate) unsafe fn find_tab_selector(top: i32, label: usize, filler: usize, code: u32, record: usize) {
+pub(crate) unsafe fn find_tab_selector(top: i32, label: u32, filler: u32, code: u32, record: u32) {
     tel28_lang()(JOB_TEXT, label);
     let button = tel26_add_button([0x6e, top as u32, 0xeb, (top + 0x14) as u32, 0x30, job_colour(JOB_COLOUR_317E), 0xc, 1, job_colour(JOB_COLOUR_3184), JOB_TEXT as u32, 0, 0]);
     let popup = tel26_add_area(current_human_display(), [0, 0, 0, 0, 0, 0, 0, 0, 0x130, job_colour(JOB_COLOUR_31AA), button]);
-    let fill: unsafe extern "C" fn(u32, u32, usize) = core::mem::transmute(filler);
+    let fill: unsafe extern "C" fn(u32, u32, u32) = core::mem::transmute(filler as usize);
     fill(popup, code, record);
 }
 
 /// The heading of a friendly list tab: `fmt` with the gender byte twice and the adjective, a text item in the
 /// highlight colour font 3 from `y` to `y` + 0x23.
-pub(crate) unsafe fn find_tab_heading(y: i32, fmt: usize, gender: u8, adjective: &[u8; 0x64]) {
+pub(crate) unsafe fn find_tab_heading(y: i32, fmt: u32, gender: u8, adjective: &[u8; 0x64]) {
     let g = gender as i8 as i32;
     tel28_lang()(JOB_TEXT, fmt, g, g, adjective.as_ptr());
     tel28_text_item([0x6e, y as u32, 0x30c, (y + 0x23) as u32, 2, 0, 0xc, 3, job_colour(JOB_COLOUR_BDEC), JOB_TEXT as u32, 1]);
@@ -856,9 +856,9 @@ pub(crate) unsafe fn find_tab_heading(y: i32, fmt: usize, gender: u8, adjective:
 
 /// The rows of a two-column-pair list (Nations, Under-21s): per club its cell and its continent's three-letter name
 /// (highlight colour), two clubs per row.
-pub(crate) unsafe fn find_rows_with_continent(area: u32, list: usize, n: i32) {
+pub(crate) unsafe fn find_rows_with_continent(area: u32, list: u32, n: i32) {
     let (mut column, mut row) = (0i32, 0i32);
-    for k in 0..n.max(0) as usize {
+    for k in 0..n.max(0) as u32 {
         let club = Club(read_usize(list + k * 4));
         find_club_cell(area, column, row, club.addr());
         let continent = read_usize(club.nation().addr() + nation::CONTINENT);
@@ -873,9 +873,9 @@ pub(crate) unsafe fn find_rows_with_continent(area: u32, list: usize, n: i32) {
 
 /// The rows of a three-column-pair list (Major Clubs, League, Other; Non-League without the division): per club its
 /// cell, its nation and its division, two clubs per row.
-pub(crate) unsafe fn find_rows_with_nation(area: u32, list: usize, n: i32, division: bool) {
+pub(crate) unsafe fn find_rows_with_nation(area: u32, list: u32, n: i32, division: bool) {
     let (mut column, mut row) = (0i32, 0i32);
-    for k in 0..n.max(0) as usize {
+    for k in 0..n.max(0) as u32 {
         let club = read_usize(list + k * 4);
         find_club_cell(area, column, row, club);
         find_nation_cell(area, column, row, club);
@@ -902,13 +902,13 @@ pub(crate) unsafe fn find_rows_dword(bottom: i32, y: i32, over: u32) -> u32 {
 pub(crate) unsafe fn find_restore_scroll(area: u32, row_param: u32, area_param: u32) {
     let row = get_screen_param(row_param);
     if area as i16 != -1 {
-        exe::area_set_scroll_row(current_human_display() + 4 + (area as i16 as isize as usize).wrapping_mul(0xbf1), row);
+        exe::area_set_scroll_row(current_human_display() + 4 + (area as i16 as i32 as u32).wrapping_mul(0xbf1), row);
     }
-    set_screen_param(area_param, area as i16 as isize as usize);
+    set_screen_param(area_param, area as i16 as i32 as u32);
 }
 
 /// The friendly list buffer (one pointer per club, `crt_malloc`); none: the find_screens.cpp box at `line`.
-pub(crate) unsafe fn find_list_alloc(line: u32) -> usize {
+pub(crate) unsafe fn find_list_alloc(line: u32) -> u32 {
     let list = exe::crt_malloc((read_i32(G_CLUB_COUNT) * 4) as u32);
     if list == 0 {
         tel26_error_box(FIND_SCREENS_CPP, line);
@@ -926,7 +926,7 @@ pub(crate) unsafe fn find_list_alloc(line: u32) -> usize {
 /// their continent; the scroll row of parameter 2 and the area to parameter 3. No list buffer: the box of line 0x184.
 /// Original: part of `draw_choose_friendly_teams_screen` (0x5a0840, find_screens.cpp).
 pub(crate) unsafe fn find_nations_tab(top: i32, bottom: i32) {
-    let picture: unsafe extern "C" fn(u32, u32, u32) = core::mem::transmute(FN_BACKGROUND_SET_NATION_PICTURE);
+    let picture: unsafe extern "C" fn(u32, u32, u32) = core::mem::transmute(FN_BACKGROUND_SET_NATION_PICTURE as usize);
     picture(0, 0, 0);
     let weights = FIND_WEIGHTS_4;
     let continent = get_screen_param(1);
@@ -945,23 +945,23 @@ pub(crate) unsafe fn find_nations_tab(top: i32, bottom: i32) {
     }
     covered!("tel28_1 nations tab");
     let mut n = 0i32;
-    for i in 0..(read_i32(G_CLUB_COUNT) - read_i32(G_NATION_COUNT)).max(0) as usize {
+    for i in 0..(read_i32(G_CLUB_COUNT) - read_i32(G_NATION_COUNT)).max(0) as u32 {
         let club = Club(read_usize(G_CLUB_TABLE) + i * club::SIZE);
         if exe::database_is_national_team(club) != 0 {
             let nation = club.nation();
             if !nation.is_null() && nation.continent() == continent {
-                write_usize(list + n as usize * 4, club.addr());
+                write_usize(list + n as u32 * 4, club.addr());
                 n += 1;
             }
         }
     }
     exe::crt_qsort(list, n as u32, 4, FIND_SORT_BY_NAME);
     let rows = find_rows_dword(bottom, y, bottom as u32);
-    let area = exe::screenmanager_add_area(G_SCREEN_MANAGER, (0x6e) as u32 as usize, (y as u32) as u32 as usize, (0x30c) as u32 as usize, (bottom as u32) as u32 as usize, (4) as u32 as usize, (weights.as_ptr() as u32) as u32 as usize, (rows) as u32 as usize, (0) as u32 as usize, (2) as u32 as usize, (0) as u32 as usize, (u32::MAX) as u32 as usize) as u32;
+    let area = exe::screenmanager_add_area(G_SCREEN_MANAGER, (0x6e) as u32 as u32, (y as u32) as u32 as u32, (0x30c) as u32 as u32, (bottom as u32) as u32 as u32, (4) as u32 as u32, (weights.as_ptr() as u32) as u32 as u32, (rows) as u32 as u32, (0) as u32 as u32, (2) as u32 as u32, (0) as u32 as u32, (u32::MAX) as u32 as u32) as u32;
     find_rows_with_continent(area, list, n);
     exe::crt_free(list);
     exe::screenmanager_set_area_scroll_row(G_SCREEN_MANAGER, area, get_screen_param(2) as u32);
-    set_screen_param(3, area as i16 as isize as usize);
+    set_screen_param(3, area as i16 as i32 as u32);
 }
 
 /// Whether building the Choose Friendly Teams screen would show an error box (the open tab's continent or nation
@@ -1004,13 +1004,13 @@ pub(crate) unsafe fn find_action_id(widget: u32) -> i32 {
 
 /// A cell of a result row in the list area: `add_area_text` in column `column` of row `row`, the result style
 /// (1, 0, 1, 2) in the colour word at `colour`.
-pub(crate) unsafe fn tel34_find_cell_text(area: u32, column: u32, row: u32, colour: usize, text: usize) {
+pub(crate) unsafe fn tel34_find_cell_text(area: u32, column: u32, row: u32, colour: u32, text: u32) {
     tel26_area_text([area, column, row, 1, 0, 1, 2, job_colour(colour), text as u32]);
 }
 
 /// A linked cell of a result row: `add_area_button` in column `column` of row `row` (style 1, 0, 1, `font`) with the
 /// link id and object.
-pub(crate) unsafe fn tel34_find_cell_link(area: u32, column: u32, row: u32, font: u32, colour: u32, text: usize, id: u32, object: usize) {
+pub(crate) unsafe fn tel34_find_cell_link(area: u32, column: u32, row: u32, font: u32, colour: u32, text: u32, id: u32, object: u32) {
     tel26_area_button([area, column, row, 1, 0, 1, font, colour, text as u32, id, object as u32]);
 }
 
@@ -1030,7 +1030,7 @@ pub(crate) unsafe fn tel34_find_cell_link(area: u32, column: u32, row: u32, font
 /// `per_page` is the rows-per-page immediate the caller reads from the running exe (16; 27 in the 1920 × 1080 exe,
 /// whose stub at 0x601f38 gives the page = first / 27 + 1 and the pages = (found − `less`) / 27 + 1, `less` 1 only on
 /// the non-players tab, where that exe puts a `dec eax` before the call).
-pub(crate) unsafe fn tel34_find_results(table: &Tel34FindTab, top: i32, bottom: i32, (per_page, less): (i32, i32), mut row: impl FnMut(u32, u32, usize)) {
+pub(crate) unsafe fn tel34_find_results(table: &Tel34FindTab, top: i32, bottom: i32, (per_page, less): (i32, i32), mut row: impl FnMut(u32, u32, u32)) {
     let weights: [u8; 3] = [3, 2, 2];
     let text = get_screen_param(table.base + 1);
     let mut engine = get_screen_param(table.base + 2);
@@ -1054,7 +1054,7 @@ pub(crate) unsafe fn tel34_find_results(table: &Tel34FindTab, top: i32, bottom: 
         table.edit_id, 0, edit_area]);
     if get_screen_param(table.base + 3) != 0 {
         covered!("tel34_6 search");
-        let search: unsafe extern "thiscall" fn(usize, usize, u32) = core::mem::transmute(table.search);
+        let search: unsafe extern "thiscall" fn(u32, u32, u32) = core::mem::transmute(table.search as usize);
         search(engine, text, table.mode);
         set_screen_param(table.base + 3, 0);
     }
@@ -1063,11 +1063,11 @@ pub(crate) unsafe fn tel34_find_results(table: &Tel34FindTab, top: i32, bottom: 
     if paged {
         covered!("tel34_6 page buttons");
         type PageButtons = unsafe extern "C" fn(i32, i32, i32, i32, u32, u32, u32, u32) -> i32;
-        let pages: PageButtons = core::mem::transmute(FN_GUI_ADD_PAGE_BUTTONS);
+        let pages: PageButtons = core::mem::transmute(FN_GUI_ADD_PAGE_BUTTONS as usize);
         let total = if per_page == 16 { count / 16 + (count % 16 != 0) as i32 } else { count.wrapping_sub(less) / per_page + 1 };
         pages(0x30c, top, start / per_page + 1, total, 2, 3, 4, 5);
     }
-    let lang: Tel34FormatFn = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    let lang: Tel34FormatFn = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     if read_u8(text) != 0 {
         lang(JOB_TEXT, table.matching, text);
     } else {
@@ -1084,7 +1084,7 @@ pub(crate) unsafe fn tel34_find_results(table: &Tel34FindTab, top: i32, bottom: 
         if paged && k >= per_page {
             break;
         }
-        let record = read_usize(results.wrapping_add((start.wrapping_add(k) as usize).wrapping_mul(4)));
+        let record = read_usize(results.wrapping_add((start.wrapping_add(k) as u32).wrapping_mul(4)));
         row(area, k as u32, record);
         k += 1;
     }
@@ -1092,14 +1092,14 @@ pub(crate) unsafe fn tel34_find_results(table: &Tel34FindTab, top: i32, bottom: 
     if area as i16 != -1 {
         exe::area_set_scroll_row(display_area_at(current_human_display(), area as i16), scroll);
     }
-    set_screen_param(table.base + 6, area as i16 as isize as usize);
+    set_screen_param(table.base + 6, area as i16 as i32 as u32);
 }
 
 /// The first cell of a club result row: the club's short name ("  %s") linked to the club (id 0x7d5) in the
 /// highlight colour when a human manages it (`human_manager_is_human_club`, 0, 1, 0, 0), otherwise in the text colour.
-pub(crate) unsafe fn tel34_find_club_name(area: u32, row: u32, club: usize) {
+pub(crate) unsafe fn tel34_find_club_name(area: u32, row: u32, club: u32) {
     let club = Club(club);
-    let crt: Tel34FormatFn = core::mem::transmute(FN_CRT_SPRINTF);
+    let crt: Tel34FormatFn = core::mem::transmute(FN_CRT_SPRINTF as usize);
     let human = exe::human_manager_is_human_club(club, 0, 1, 0, 0) != 0;
     crt(JOB_TEXT, 0x987ff0, club.addr() + club::SHORT_NAME); // "  %s"
     let colour = if human { job_colour(JOB_COLOUR_BDEC) } else { job_colour(JOB_COLOUR_3184) };
@@ -1110,7 +1110,7 @@ pub(crate) unsafe fn tel34_find_club_name(area: u32, row: u32, club: usize) {
 /// loaded (an object in [`G_COMP_OBJECT_TABLE`]), as plain text otherwise; "Unknown Division" without one. With
 /// `lower_division`, a division whose nation's league is selected (`nation::LEAGUE_SELECTED`) but not loaded shows "A
 /// lower division" (`KEY_CLUB_COMP_A_LOWER_DIVISION`'s short name).
-pub(crate) unsafe fn tel34_find_division_cell(area: u32, row: u32, club: usize, lower_division: bool) {
+pub(crate) unsafe fn tel34_find_division_cell(area: u32, row: u32, club: u32, lower_division: bool) {
     let club = Club(club);
     let division = club.division().addr();
     if division == 0 {
@@ -1118,11 +1118,11 @@ pub(crate) unsafe fn tel34_find_division_cell(area: u32, row: u32, club: usize, 
         tel34_find_cell_text(area, 2, row, JOB_COLOUR_BDD4, JOB_TEXT);
         return;
     }
-    let loaded = read_usize(read_usize(G_COMP_OBJECT_TABLE).wrapping_add((read_u32(division) as usize).wrapping_mul(4))) != 0;
+    let loaded = read_usize(read_usize(G_COMP_OBJECT_TABLE).wrapping_add((read_u32(division) as u32).wrapping_mul(4))) != 0;
     if lower_division {
         let nation = Nation(read_usize(division + competition::NATION));
         if !nation.is_null() && nation.league_selected() != 0 && !loaded {
-            let generic = read_usize(G_CLUB_COMP_TABLE).wrapping_add((read_i32(KEY_CLUB_COMP_A_LOWER_DIVISION) as usize).wrapping_mul(FIND_COMP_RECORD_SIZE));
+            let generic = read_usize(G_CLUB_COMP_TABLE).wrapping_add((read_i32(KEY_CLUB_COMP_A_LOWER_DIVISION) as u32).wrapping_mul(FIND_COMP_RECORD_SIZE));
             tel34_find_cell_text(area, 2, row, JOB_COLOUR_BDD4, generic + competition::SHORT_NAME);
             return;
         }
@@ -1137,12 +1137,12 @@ pub(crate) unsafe fn tel34_find_division_cell(area: u32, row: u32, club: usize, 
 /// A staff result row: the person's name ("  %s", `database_format_staff_name` 2000 bytes, style 3) linked to him
 /// (id 0x7d7), highlighted when his club is a human's; then his club's short name linked to it (id 0x7d5) and its
 /// division (`tel34_find_division_cell`), or "No Club" and "No Division".
-pub(crate) unsafe fn tel34_find_staff_row(area: u32, row: u32, person: usize, club: usize) {
+pub(crate) unsafe fn tel34_find_staff_row(area: u32, row: u32, person: u32, club: u32) {
     let club = Club(club);
-    let crt: Tel34FormatFn = core::mem::transmute(FN_CRT_SPRINTF);
+    let crt: Tel34FormatFn = core::mem::transmute(FN_CRT_SPRINTF as usize);
     let mut name = [0u8; 0x7d0];
     let human = !club.is_null() && exe::human_manager_is_human_club(club, 0, 1, 0, 0) != 0;
-    exe::database_format_staff_name(person, name.as_mut_ptr() as usize, 0x7d0, 3);
+    exe::database_format_staff_name(person, name.as_mut_ptr() as u32, 0x7d0, 3);
     crt(JOB_TEXT, 0x987ff0, name.as_ptr()); // "  %s"
     let colour = if human { job_colour(JOB_COLOUR_BDEC) } else { job_colour(JOB_COLOUR_3184) };
     tel34_find_cell_link(area, 0, row, 3, colour, JOB_TEXT, 0x7d7, person);
@@ -1213,13 +1213,13 @@ pub(crate) unsafe fn tel34_find_tab_input(raw: u32, base: u32, edit_id: u16, p: 
         _ => return 0,
     };
     covered!("tel34_6 page");
-    set_screen_param(base + 4, next as usize);
+    set_screen_param(base + 4, next as u32);
     -11
 }
 
 /// The parameters a find screen routine may write: the whole parameter block of the current screen (0x1a dwords).
-pub(crate) unsafe fn tel34_find_params() -> [usize; 0x1a] {
-    let mut p = [0usize; 0x1a];
+pub(crate) unsafe fn tel34_find_params() -> [u32; 0x1a] {
+    let mut p = [0u32; 0x1a];
     for (k, v) in p.iter_mut().enumerate() {
         *v = get_screen_param(k as u32);
     }
@@ -1247,7 +1247,7 @@ pub(crate) unsafe fn tel34_compare_tab_input(name: &str, original: impl FnOnce()
 
 /// The club cell of a friendly list: "  short name" as a button (id 0x7d5, the club), in the highlight colour for a
 /// human's club, else pale grey.
-pub(crate) unsafe fn find_club_cell(area: u32, column: i32, row: i32, club: usize) {
+pub(crate) unsafe fn find_club_cell(area: u32, column: i32, row: i32, club: u32) {
     let club = Club(club);
     let colour = if exe::human_manager_is_human_club(club, 0, 1, 0, 0) != 0 { job_colour(JOB_COLOUR_BDEC) } else { job_colour(JOB_COLOUR_3184) };
     tel28_crt()(JOB_TEXT, 0x987ff0, club.addr() + club::SHORT_NAME); // "  %s"
@@ -1256,7 +1256,7 @@ pub(crate) unsafe fn find_club_cell(area: u32, column: i32, row: i32, club: usiz
 
 /// The nation cell of a friendly list: the club's nation's three-letter name as a button (id 0x7d5, the national team
 /// from `database_get_national_team`).
-pub(crate) unsafe fn find_nation_cell(area: u32, column: i32, row: i32, club: usize) {
+pub(crate) unsafe fn find_nation_cell(area: u32, column: i32, row: i32, club: u32) {
     let club = Club(club);
     let national = exe::database_get_national_team(club.nation().addr());
     let nation = club.nation();
@@ -1265,14 +1265,14 @@ pub(crate) unsafe fn find_nation_cell(area: u32, column: i32, row: i32, club: us
 
 /// The division cell of a friendly list: with a division, its three-letter name as a button (id 0x7d0, the
 /// competition) when the competition table has an object for it, else as text (grey-blue).
-pub(crate) unsafe fn find_division_cell(area: u32, column: i32, row: i32, club: usize) {
+pub(crate) unsafe fn find_division_cell(area: u32, column: i32, row: i32, club: u32) {
     let club = Club(club);
     let division = club.division().addr();
     if division == 0 {
         return;
     }
     let text = (division + FIND_COMP_THREE_LETTER) as u32;
-    if read_usize(read_usize(G_COMP_OBJECT_TABLE) + read_u32(division) as usize * 4) != 0 {
+    if read_usize(read_usize(G_COMP_OBJECT_TABLE) + read_u32(division) as u32 * 4) != 0 {
         tel26_area_button([area, (column + 2) as u32, row as u32, 1, 0, 0xc, 2, job_colour(JOB_COLOUR_BDD4), text, 0x7d0, division as u32]);
     } else {
         tel26_area_text([area, (column + 2) as u32, row as u32, 1, 0, 0xc, 2, job_colour(JOB_COLOUR_BDD4), text]);
@@ -1282,31 +1282,31 @@ pub(crate) unsafe fn find_division_cell(area: u32, column: i32, row: i32, club: 
 /// `ScreenManager::add_text_item` (0x803fd0, thiscall, ret 0x2c): x1, y1, x2, y2, the style, the colour, the text
 /// flags, the font, the text colour, the text and an unused dword.
 pub(crate) unsafe fn tel34_text_item(f: [u32; 11]) -> u32 {
-    type TextItem = unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32;
-    let g: TextItem = core::mem::transmute(FN_SCREENMANAGER_ADD_TEXT_ITEM);
+    type TextItem = unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32;
+    let g: TextItem = core::mem::transmute(FN_SCREENMANAGER_ADD_TEXT_ITEM as usize);
     g(G_SCREEN_MANAGER, f[0], f[1], f[2], f[3], f[4], f[5], f[6], f[7], f[8], f[9], f[10])
 }
 
 /// "E:\dev\CM3\cm3 00-01\cm3\code\find_screens.cpp", the path the find_screens.cpp error boxes print.
-pub(crate) const FIND_SCREENS_CPP: usize = 0x9c9eb4;
+pub(crate) const FIND_SCREENS_CPP: u32 = 0x9c9eb4;
 
 /// A MenuItem of the tab bar (0xd4 bytes): word +0 = -1 and word +2 = 0 (MenuItem::MenuItem 0x4568f0), the text at
 /// +4, the kind at +0xcc and the value at +0xd0.
-pub(crate) const FIND_SCREEN_MENU_ITEM: usize = 0xd4;
+pub(crate) const FIND_SCREEN_MENU_ITEM: u32 = 0xd4;
 
 /// A continent: its gender byte (+0x1e) and its three-letter name (+0x1f) (docs/FORMATOS TContinent).
-pub(crate) const FIND_CONTINENT_GENDER: usize = 0x1e;
+pub(crate) const FIND_CONTINENT_GENDER: u32 = 0x1e;
 
-pub(crate) const FIND_CONTINENT_THREE_LETTER: usize = 0x1f;
+pub(crate) const FIND_CONTINENT_THREE_LETTER: u32 = 0x1f;
 
 /// A competition's three-letter name (+0x53) [inference: between the short gender byte +0x52 and the continent +0x59].
-pub(crate) const FIND_COMP_THREE_LETTER: usize = 0x53;
+pub(crate) const FIND_COMP_THREE_LETTER: u32 = 0x53;
 
 /// The comparators of the friendly lists: by reputation (0x53ffe0) and by name (0x540080), qsort callbacks of 4-byte
 /// club pointers [inference: from how the Major Clubs tab keeps the best quarter].
-pub(crate) const FIND_SORT_BY_REPUTATION: usize = 0x53ffe0;
+pub(crate) const FIND_SORT_BY_REPUTATION: u32 = 0x53ffe0;
 
-pub(crate) const FIND_SORT_BY_NAME: usize = 0x540080;
+pub(crate) const FIND_SORT_BY_NAME: u32 = 0x540080;
 
 /// The two-column weights of the club lists (club, place) and the six-column ones (club, nation, division).
 pub(crate) const FIND_WEIGHTS_4: [u8; 4] = [5, 1, 5, 1];
@@ -1317,20 +1317,20 @@ pub(crate) const FIND_WEIGHTS_6: [u8; 6] = [5, 1, 1, 5, 1, 1];
 /// pointers) and their count (+0x38).
 pub(crate) const SEARCH_ENGINE_SIZE: u32 = 0x3c;
 
-pub(crate) const SEARCH_ENGINE_RESULTS: usize = 0x34;
+pub(crate) const SEARCH_ENGINE_RESULTS: u32 = 0x34;
 
-pub(crate) const SEARCH_ENGINE_COUNT: usize = 0x38;
+pub(crate) const SEARCH_ENGINE_COUNT: u32 = 0x38;
 
 /// A continent record: its name (+4) and its federation's name (+0xa3), as the nations tab shows them [inference].
-pub(crate) const CONTINENT_NAME: usize = 0x4;
+pub(crate) const CONTINENT_NAME: u32 = 0x4;
 
-pub(crate) const CONTINENT_FEDERATION_NAME: usize = 0xa3;
+pub(crate) const CONTINENT_FEDERATION_NAME: u32 = 0xa3;
 
 /// A tab bar entry (`MenuItem`, 0xd4 bytes): the text at +4, the kind at +0xcc and the value at +0xd0.
-pub(crate) const FIND_TAB_ENTRY_SIZE: usize = 0xd4;
+pub(crate) const FIND_TAB_ENTRY_SIZE: u32 = 0xd4;
 
 /// The size of a competition record of `G_CLUB_COMP_TABLE` (107 bytes).
-pub(crate) const FIND_COMP_RECORD_SIZE: usize = 0x6b;
+pub(crate) const FIND_COMP_RECORD_SIZE: u32 = 0x6b;
 
 pub(crate) const FIND_NATIONS: Tel34FindTab = Tel34FindTab { base: 0, edit_kind: 0x880018, edit_id: 6, search: 0x804fe0, mode: 1, matching: 0x9ca0c8, all: 0x9ca0bc };
 
@@ -1348,8 +1348,8 @@ pub(crate) struct Tel34FindTab {
     pub(crate) base: u32,
     pub(crate) edit_kind: u32,
     pub(crate) edit_id: u32,
-    pub(crate) search: usize,
+    pub(crate) search: u32,
     pub(crate) mode: u32,
-    pub(crate) matching: usize,
-    pub(crate) all: usize,
+    pub(crate) matching: u32,
+    pub(crate) all: u32,
 }

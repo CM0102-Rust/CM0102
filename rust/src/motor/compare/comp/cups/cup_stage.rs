@@ -4,18 +4,18 @@ use super::*;
 
 /// Comparer for `construct_cup_stage`.
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn compare_construct_cup_stage(this: usize, parent: usize, n: u32, teams: usize, rounds: u32, a5: u32, template: usize, year: u32, stage: u32, b2: u32,
-    id: u32, b3: u32, arvore: u32, by_order: u32, a14: u32, seeds: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn compare_construct_cup_stage(this: u32, parent: u32, n: u32, teams: u32, rounds: u32, a5: u32, template: u32, year: u32, stage: u32, b2: u32,
+    id: u32, b3: u32, arvore: u32, by_order: u32, a14: u32, seeds: u32) -> u32 {
     let this = Cup(this);
     #[allow(clippy::type_complexity)]
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize, u32, u32, usize, u32, u32, u32, u32, u32, u32, u32, u32, usize) -> usize>(IDX_CONSTRUCT_CUP_STAGE);
-    let k = (n as u16 as i16).max(0) as usize;
-    let plan: Vec<(usize, u8)> = (0..k).map(|i| {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32>(IDX_CONSTRUCT_CUP_STAGE as u32);
+    let k = (n as u16 as i16).max(0) as u32;
+    let plan: Vec<(u32, u8)> = (0..k).map(|i| {
         let s = if seeds != 0 { read_u8(seeds + i) } else if by_order != 0 { i as u8 } else { 0 };
         (read_usize(teams + i * 4), s)
     }).collect();
-    let size = (rounds as u16 as i16 as i32 * 0x68).max(0) as usize;
-    let template_before: Vec<u8> = core::slice::from_raw_parts(template as *const u8, size).to_vec();
+    let size = (rounds as u16 as i16 as i32 * 0x68).max(0) as u32;
+    let template_before: Vec<u8> = core::slice::from_raw_parts(template as *const u8, size as usize).to_vec();
     let r = o(this.addr(), parent, n, teams, rounds, a5, template, year, stage, b2, id, b3, arvore, by_order, a14, seeds);
     let l = this.team_table();
     let t = this.round_table();
@@ -24,8 +24,8 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_cup_stage(this: usize, 
     let _ = &template_before;
     let ok = r == this.addr() && this.team_count() as u16 == n as u16 && this.round_count() as u16 == rounds as u16 && built_year_ok(this.year() as u16, year as u16)
         && t != 0 && l != 0 && {
-            let mut a: Vec<usize> = (0..plan.len()).map(|i| read_usize(l + i * 6)).collect();
-            let mut b: Vec<usize> = plan.iter().map(|x| x.0).collect();
+            let mut a: Vec<u32> = (0..plan.len()).map(|i| read_usize(l + ((i * 6) as u32))).collect();
+            let mut b: Vec<u32> = plan.iter().map(|x| x.0).collect();
             a.sort_unstable();
             b.sort_unstable();
             a == b
@@ -35,6 +35,6 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_cup_stage(this: usize, 
 }
 
 /// Comparer for `destroy_cup_stage`.
-pub(crate) unsafe extern "thiscall" fn compare_destroy_cup_stage(this: usize) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize) -> usize>(IDX_DESTROY_CUP_STAGE)(this)
+pub(crate) unsafe extern "thiscall" fn compare_destroy_cup_stage(this: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_DESTROY_CUP_STAGE as u32)(this)
 }

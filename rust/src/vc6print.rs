@@ -10,22 +10,22 @@
 use crate::registro::linha;
 use core::sync::atomic::{AtomicU32, Ordering::Relaxed};
 
-unsafe fn rd(a: usize) -> usize {
-    *(a as *const usize)
+unsafe fn rd(a: u32) -> u32 {
+    *(a as *const u32)
 }
 
-unsafe fn rd8(a: usize) -> u8 {
+unsafe fn rd8(a: u32) -> u8 {
     *(a as *const u8)
 }
 
-unsafe fn wr8(a: usize, v: u8) {
+unsafe fn wr8(a: u32, v: u8) {
     *(a as *mut u8) = v;
 }
 
 /// The text of a `%s`. Windows never maps the first 64 KB of a process, so a value there is a gender or a stray word that
 /// a call gives in a text's place, and the original closes the game reading it. Here it is written as a null text is,
 /// with a line in the log.
-unsafe fn text_or_null(p: usize, null: usize) -> usize {
+unsafe fn text_or_null(p: u32, null: u32) -> u32 {
     static SEEN: AtomicU32 = AtomicU32::new(0);
     if p >= 0x10000 {
         return p;
@@ -38,12 +38,12 @@ unsafe fn text_or_null(p: usize, null: usize) -> usize {
 
 #[test]
 fn a_gender_in_the_place_of_a_text_is_a_null_text() {
-    let null = 0x12345678usize;
-    let at = core::ptr::addr_of!(null) as usize;
+    let null = 0x12345678u32;
+    let at = core::ptr::addr_of!(null) as u32;
     unsafe { assert_eq!([text_or_null(0, at), text_or_null(1, at), text_or_null(at, at)], [null, null, at]) };
 }
 
-unsafe fn strlen(p: usize) -> usize {
+unsafe fn strlen(p: u32) -> u32 {
     let mut n = 0;
     while rd8(p + n) != 0 {
         n += 1;
@@ -51,40 +51,40 @@ unsafe fn strlen(p: usize) -> usize {
     n
 }
 
-const LC_HANDLE_CTYPE: usize = 0xde3048;
-const LC_CODEPAGE: usize = 0xde3058;
-const MB_CUR_MAX: usize = 0xad91dc;
-const PCTYPE_PTR: usize = 0xad8fd0; // _pctype
-const DECIMAL_POINT: usize = 0xad91e0; // *__decimal_point
-const ERRNO: usize = 0xde2f8c;
-const NULL_STRING: usize = 0xad6c48; // "(null)"
-const NULL_WIDE_STRING: usize = 0xad6c4c; // L"(null)"
-const G_FMT: usize = 0xde3028; // g_fmt (byte)
-const G_PFLT: usize = 0xde3024; // g_pflt
-const G_MAGNITUDE: usize = 0xde302c; // g_magnitude
-const G_ROUND_EXPANSION: usize = 0xde3030; // g_round_expansion (byte)
-const FOS: usize = 0xde3260; // the static FOS of _fltout2: exp (i16), sign, ManLen, man[]
-const STRFLT: usize = 0xde3280; // the static STRFLT of _fltout2: sign, decpt, flag, mantissa
-const FLSBUF: usize = 0x947b52; // _flsbuf
+const LC_HANDLE_CTYPE: u32 = 0xde3048;
+const LC_CODEPAGE: u32 = 0xde3058;
+const MB_CUR_MAX: u32 = 0xad91dc;
+const PCTYPE_PTR: u32 = 0xad8fd0; // _pctype
+const DECIMAL_POINT: u32 = 0xad91e0; // *__decimal_point
+const ERRNO: u32 = 0xde2f8c;
+const NULL_STRING: u32 = 0xad6c48; // "(null)"
+const NULL_WIDE_STRING: u32 = 0xad6c4c; // L"(null)"
+const G_FMT: u32 = 0xde3028; // g_fmt (byte)
+const G_PFLT: u32 = 0xde3024; // g_pflt
+const G_MAGNITUDE: u32 = 0xde302c; // g_magnitude
+const G_ROUND_EXPANSION: u32 = 0xde3030; // g_round_expansion (byte)
+const FOS: u32 = 0xde3260; // the static FOS of _fltout2: exp (i16), sign, ManLen, man[]
+const STRFLT: u32 = 0xde3280; // the static STRFLT of _fltout2: sign, decpt, flag, mantissa
+const FLSBUF: u32 = 0x947b52; // _flsbuf
 
 // ---------- 96-bit mantissas (_LDBL12) ----------
 
 type Ld12 = [u8; 12];
 
-fn w16(x: &Ld12, o: usize) -> u16 {
-    u16::from_le_bytes([x[o], x[o + 1]])
+fn w16(x: &Ld12, o: u32) -> u16 {
+    u16::from_le_bytes([x[o as usize], x[(o + 1) as usize]])
 }
 
-fn set16(x: &mut Ld12, o: usize, v: u16) {
-    x[o..o + 2].copy_from_slice(&v.to_le_bytes());
+fn set16(x: &mut Ld12, o: u32, v: u16) {
+    x[o as usize..(o + 2) as usize].copy_from_slice(&v.to_le_bytes());
 }
 
-fn w32(x: &Ld12, o: usize) -> u32 {
-    u32::from_le_bytes([x[o], x[o + 1], x[o + 2], x[o + 3]])
+fn w32(x: &Ld12, o: u32) -> u32 {
+    u32::from_le_bytes([x[o as usize], x[(o + 1) as usize], x[(o + 2) as usize], x[(o + 3) as usize]])
 }
 
-fn set32(x: &mut Ld12, o: usize, v: u32) {
-    x[o..o + 4].copy_from_slice(&v.to_le_bytes());
+fn set32(x: &mut Ld12, o: u32, v: u32) {
+    x[o as usize..(o + 4) as usize].copy_from_slice(&v.to_le_bytes());
 }
 
 /// `__addl` (0x951f87): the sum and whether it carried.
@@ -168,9 +168,9 @@ fn ld12mul(px: &mut Ld12, py: &Ld12) {
             return;
         }
     }
-    let mut roffs = 0usize;
-    for i in 0..5usize {
-        let (mut poffs, mut qoffs) = (i * 2, 8usize);
+    let mut roffs = 0u32;
+    for i in 0..5u32 {
+        let (mut poffs, mut qoffs) = (i * 2, 8u32);
         for _ in 0..5 - i {
             let prod = w16(px, poffs) as u32 * w16(py, qoffs) as u32;
             let mut r = 0;
@@ -239,7 +239,7 @@ fn ld12mul(px: &mut Ld12, py: &Ld12) {
 
 /// `__multtenpow12` (0x9531a6): x *= 10^pow through the original's tables (`_pow10pos`, `_pow10neg`).
 unsafe fn multtenpow12(x: &mut Ld12, pow: i32, mult12: bool) {
-    let mut table = 0xad9998usize - 0x60;
+    let mut table = 0xad9998u32 - 0x60;
     let mut pow = pow;
     if pow == 0 {
         return;
@@ -253,7 +253,7 @@ unsafe fn multtenpow12(x: &mut Ld12, pow: i32, mult12: bool) {
     }
     while pow != 0 {
         table += 0x54;
-        let last3 = (pow & 7) as usize;
+        let last3 = (pow & 7) as u32;
         pow >>= 3;
         if last3 == 0 {
             continue;
@@ -300,13 +300,13 @@ fn dtold(d: u64) -> (u32, u32, u16) {
 
 /// `$I10_OUTPUT` (0x9525f9): `ndigits` significant digits of the long double into the FOS at `fos` (exponent, sign,
 /// length, digits), rounded half up on the string. Returns 0 for the special values (INF, NAN...), else 1.
-unsafe fn i10_output(lo: u32, hi: u32, exp_sign: u16, ndigits: i32, flags: u32, fos: usize) -> i32 {
+unsafe fn i10_output(lo: u32, hi: u32, exp_sign: u16, ndigits: i32, flags: u32, fos: u32) -> i32 {
     let one_tenth: Ld12 = [0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xfb, 0x3f];
     let mut retval = 1;
     let expn = exp_sign & 0x7fff;
     wr8(fos + 2, if exp_sign & 0x8000 != 0 { b'-' } else { b' ' });
     let man = fos + 4;
-    let zero_result = |fos: usize| {
+    let zero_result = |fos: u32| {
         *(fos as *mut i16) = 0;
         wr8(fos + 2, b' ');
         wr8(fos + 3, 1);
@@ -402,13 +402,13 @@ unsafe fn i10_output(lo: u32, hi: u32, exp_sign: u16, ndigits: i32, flags: u32, 
     }
     let len = (q - man + 1) as u8;
     wr8(fos + 3, len);
-    wr8(man + len as usize, 0);
+    wr8(man + len as u32, 0);
     let _ = &mut retval;
     retval
 }
 
 /// `_fltout2` (0x94fb44): the STRFLT of a double (17 digits), in the static FOS and STRFLT.
-unsafe fn fltout2(d: u64) -> usize {
+unsafe fn fltout2(d: u64) -> u32 {
     // the callers pass the value through the x87 (`fld`/`fstp qword`), which makes a signalling NaN quiet
     let d = if d >> 52 & 0x7ff == 0x7ff && d & 0xf_ffff_ffff_ffff != 0 { d | 1 << 51 } else { d };
     let (lo, hi, es) = dtold(d);
@@ -416,28 +416,28 @@ unsafe fn fltout2(d: u64) -> usize {
     *((STRFLT + 8) as *mut i32) = flag;
     *(STRFLT as *mut i32) = rd8(FOS + 2) as i8 as i32;
     *((STRFLT + 4) as *mut i32) = *(FOS as *const i16) as i32;
-    *((STRFLT + 0xc) as *mut usize) = FOS + 4;
+    *((STRFLT + 0xc) as *mut u32) = FOS + 4;
     STRFLT
 }
 
-fn sign_of(pflt: usize) -> usize {
-    unsafe { (*(pflt as *const i32) == b'-' as i32) as usize }
+fn sign_of(pflt: u32) -> u32 {
+    unsafe { (*(pflt as *const i32) == b'-' as i32) as u32 }
 }
 
-fn decpt(pflt: usize) -> i32 {
+fn decpt(pflt: u32) -> i32 {
     unsafe { *((pflt + 4) as *const i32) }
 }
 
 /// `_shift` (0x94ab27): moves the string `dist` places to the right (with its null).
-unsafe fn shift(s: usize, dist: usize) {
+unsafe fn shift(s: u32, dist: u32) {
     if dist != 0 {
-        core::ptr::copy(s as *const u8, (s + dist) as *mut u8, strlen(s) + 1);
+        core::ptr::copy(s as *const u8, (s + dist) as *mut u8, (strlen(s) + 1) as usize);
     }
 }
 
 /// `_fptostr` (0x94facd): `digits` digits of the mantissa into `buf` (after a leading '0' for the carry), rounded
 /// half up; a carry into the leading '0' raises `decpt`, otherwise the '0' is dropped.
-unsafe fn fptostr(buf: usize, digits: i32, pflt: usize) {
+unsafe fn fptostr(buf: u32, digits: i32, pflt: u32) {
     let mut mantissa = rd(pflt + 0xc);
     wr8(buf, b'0');
     let mut p = buf + 1;
@@ -465,12 +465,12 @@ unsafe fn fptostr(buf: usize, digits: i32, pflt: usize) {
     if rd8(buf) == b'1' {
         *((pflt + 4) as *mut i32) += 1;
     } else {
-        core::ptr::copy((buf + 1) as *const u8, buf as *mut u8, strlen(buf + 1) + 1);
+        core::ptr::copy((buf + 1) as *const u8, buf as *mut u8, (strlen(buf + 1) + 1) as usize);
     }
 }
 
 /// `_cftoe2`: the exponent form of the digits already in `buf`.
-unsafe fn cftoe2(buf: usize, ndec: i32, caps: i32, pflt: usize, g_fmt: bool) {
+unsafe fn cftoe2(buf: u32, ndec: i32, caps: i32, pflt: u32, g_fmt: bool) {
     let mut p = buf;
     if sign_of(pflt) == 1 {
         wr8(p, b'-');
@@ -481,7 +481,7 @@ unsafe fn cftoe2(buf: usize, ndec: i32, caps: i32, pflt: usize, g_fmt: bool) {
         p += 1;
         wr8(p, rd8(DECIMAL_POINT));
     }
-    let e = p + ndec as usize + (!g_fmt) as usize;
+    let e = p + ndec as u32 + (!g_fmt) as u32;
     core::ptr::copy_nonoverlapping(b"e+000\0".as_ptr(), e as *mut u8, 6);
     let mut q = e;
     if caps != 0 {
@@ -509,21 +509,21 @@ unsafe fn cftoe2(buf: usize, ndec: i32, caps: i32, pflt: usize, g_fmt: bool) {
 }
 
 /// `_cftoe` (0x94a80f).
-unsafe fn cftoe(value: usize, buf: usize, ndec: i32, caps: i32) -> usize {
+unsafe fn cftoe(value: u32, buf: u32, ndec: i32, caps: i32) -> u32 {
     let pflt;
     if rd8(G_FMT) != 0 {
         pflt = rd(G_PFLT);
-        shift(buf + sign_of(pflt), (ndec > 0) as usize);
+        shift(buf + sign_of(pflt), (ndec > 0) as u32);
     } else {
         pflt = fltout2(*(value as *const u64));
-        fptostr(buf + sign_of(pflt) + (ndec > 0) as usize, ndec + 1, pflt);
+        fptostr(buf + sign_of(pflt) + (ndec > 0) as u32, ndec + 1, pflt);
     }
     cftoe2(buf, ndec, caps, pflt, rd8(G_FMT) != 0);
     buf
 }
 
 /// `_cftof` (0x94a913).
-unsafe fn cftof(value: usize, buf: usize, ndec: i32) -> usize {
+unsafe fn cftof(value: u32, buf: u32, ndec: i32) -> u32 {
     let pflt;
     let mut ndec = ndec;
     if rd8(G_FMT) != 0 {
@@ -547,7 +547,7 @@ unsafe fn cftof(value: usize, buf: usize, ndec: i32) -> usize {
         wr8(p, b'0');
         p += 1;
     } else {
-        p += decpt(pflt) as usize;
+        p += decpt(pflt) as u32;
     }
     if ndec > 0 {
         shift(p, 1);
@@ -558,17 +558,17 @@ unsafe fn cftof(value: usize, buf: usize, ndec: i32) -> usize {
             if rd8(G_FMT) != 0 || ndec >= -d {
                 ndec = -d;
             }
-            shift(p, ndec as usize);
-            core::ptr::write_bytes(p as *mut u8, b'0', ndec as usize);
+            shift(p, ndec as u32);
+            core::ptr::write_bytes(p as *mut u8, b'0', ndec as u32 as usize);
         }
     }
     buf
 }
 
 /// `_cftog` (0x94a9f1): `%g`, through `_cftoe` or `_cftof` with the digits already made (`g_fmt`).
-unsafe fn cftog(value: usize, buf: usize, ndec: i32, caps: i32) -> usize {
+unsafe fn cftog(value: u32, buf: u32, ndec: i32, caps: i32) -> u32 {
     let pflt = fltout2(*(value as *const u64));
-    *(G_PFLT as *mut usize) = pflt;
+    *(G_PFLT as *mut u32) = pflt;
     *(G_MAGNITUDE as *mut i32) = decpt(pflt) - 1;
     let mut p = buf + sign_of(pflt);
     fptostr(p, ndec, pflt);
@@ -596,7 +596,7 @@ unsafe fn cftog(value: usize, buf: usize, ndec: i32, caps: i32) -> usize {
 }
 
 /// `_cfltcvt` (0x94aad6): 'e'/'E', 'f', or 'g'/'G'.
-unsafe extern "C" fn cfltcvt(value: usize, buf: usize, format: i32, precision: i32, caps: i32) -> usize {
+unsafe extern "C" fn cfltcvt(value: u32, buf: u32, format: i32, precision: i32, caps: i32) -> u32 {
     if format == b'e' as i32 || format == b'E' as i32 {
         cftoe(value, buf, precision, caps)
     } else if format == b'f' as i32 {
@@ -607,7 +607,7 @@ unsafe extern "C" fn cfltcvt(value: usize, buf: usize, format: i32, precision: i
 }
 
 /// `_cropzeros` (0x94a76b): the trailing zeros of the fraction (and a lone decimal point) go.
-unsafe extern "C" fn cropzeros(buf: usize) {
+unsafe extern "C" fn cropzeros(buf: u32) {
     let dp = rd8(DECIMAL_POINT);
     let mut p = buf;
     while rd8(p) != 0 && rd8(p) != dp {
@@ -640,13 +640,13 @@ unsafe extern "C" fn cropzeros(buf: usize) {
 }
 
 /// `_forcdecpt` (0x94a711): a decimal point after the integer digits ('#' with precision 0).
-unsafe extern "C" fn forcdecpt(buf: usize) {
+unsafe extern "C" fn forcdecpt(buf: u32) {
     let mut p = buf;
     let lower = |c: u8| if c.is_ascii_uppercase() { c + 0x20 } else { c };
     if lower(rd8(p)) != b'e' {
         loop {
             p += 1;
-            let digit = if rd(MB_CUR_MAX) > 1 { stop_locale() } else { *((rd(PCTYPE_PTR) + rd8(p) as i8 as isize as usize * 2) as *const u16) & 4 != 0 };
+            let digit = if rd(MB_CUR_MAX) > 1 { stop_locale() } else { *((rd(PCTYPE_PTR) + rd8(p) as i8 as i32 as u32 * 2) as *const u16) & 4 != 0 };
             if !digit {
                 break;
             }
@@ -676,7 +676,7 @@ unsafe fn stop_locale() -> bool {
 // ---------- _output ----------
 
 /// `wctomb` (0x94eca1, cdecl).
-pub unsafe extern "C" fn wctomb(s: usize, wc: u32) -> i32 {
+pub unsafe extern "C" fn wctomb(s: u32, wc: u32) -> i32 {
     if s == 0 {
         return 0;
     }
@@ -690,8 +690,8 @@ pub unsafe extern "C" fn wctomb(s: usize, wc: u32) -> i32 {
         return 1;
     }
     let mut defused = 0i32;
-    type W2M = unsafe extern "system" fn(u32, u32, *const u16, i32, usize, i32, usize, *mut i32) -> i32;
-    let w2m: W2M = core::mem::transmute(rd(0x9670d8));
+    type W2M = unsafe extern "system" fn(u32, u32, *const u16, i32, u32, i32, u32, *mut i32) -> i32;
+    let w2m: W2M = core::mem::transmute(rd(0x9670d8) as usize);
     let n = w2m(rd(LC_CODEPAGE) as u32, 0x220, &wc, 1, s, rd(MB_CUR_MAX) as i32, 0, &mut defused);
     if n == 0 || defused != 0 {
         *(ERRNO as *mut u32) = 42;
@@ -701,16 +701,16 @@ pub unsafe extern "C" fn wctomb(s: usize, wc: u32) -> i32 {
 }
 
 /// `write_char` (0x9483a8): one byte into the stream (`_flsbuf` when its buffer is full).
-unsafe fn write_char(ch: i32, stream: usize, count: &mut i32) {
+unsafe fn write_char(ch: i32, stream: u32, count: &mut i32) {
     let cnt = (stream + 4) as *mut i32;
     *cnt -= 1;
     let r = if *cnt >= 0 {
-        let ptr = stream as *mut usize;
+        let ptr = stream as *mut u32;
         wr8(*ptr, ch as u8);
         *ptr += 1;
         ch as u8 as i32
     } else {
-        core::mem::transmute::<usize, unsafe extern "C" fn(i32, usize) -> i32>(FLSBUF)(ch, stream)
+        core::mem::transmute::<usize, unsafe extern "C" fn(i32, u32) -> i32>(FLSBUF as usize)(ch, stream)
     };
     if r == -1 {
         *count = -1;
@@ -719,7 +719,7 @@ unsafe fn write_char(ch: i32, stream: usize, count: &mut i32) {
     }
 }
 
-unsafe fn write_multi_char(ch: i32, n: i32, stream: usize, count: &mut i32) {
+unsafe fn write_multi_char(ch: i32, n: i32, stream: u32, count: &mut i32) {
     let mut n = n;
     while n > 0 {
         n -= 1;
@@ -730,7 +730,7 @@ unsafe fn write_multi_char(ch: i32, n: i32, stream: usize, count: &mut i32) {
     }
 }
 
-unsafe fn write_string(s: usize, n: i32, stream: usize, count: &mut i32) {
+unsafe fn write_string(s: u32, n: i32, stream: u32, count: &mut i32) {
     let mut n = n;
     let mut p = s;
     while n > 0 {
@@ -757,7 +757,7 @@ const FL_WIDECHAR: u32 = 0x800;
 const FL_I64: u32 = 0x8000;
 
 /// Original: `_output` (0x947c67, cdecl): the printf engine. `ap` is the address of the first variable argument.
-pub unsafe extern "C" fn output(stream: usize, format: usize, ap: usize) -> i32 {
+pub unsafe extern "C" fn output(stream: u32, format: u32, ap: u32) -> i32 {
     let mut ap = ap;
     let mut arg32 = || {
         let v = *(ap as *const u32);
@@ -766,25 +766,25 @@ pub unsafe extern "C" fn output(stream: usize, format: usize, ap: usize) -> i32 
     };
     let mut fmt = format;
     let mut count: i32 = 0;
-    let mut state: usize = 0;
-    let (mut flags, mut precision, mut width, mut prefixlen, mut textlen, mut text) = (0u32, 0i32, 0i32, 0i32, 0i32, 0usize);
+    let mut state: u32 = 0;
+    let (mut flags, mut precision, mut width, mut prefixlen, mut textlen, mut text) = (0u32, 0i32, 0i32, 0i32, 0i32, 0u32);
     let (mut bufferiswide, mut no_output, mut capexp, mut hexadd, mut radix) = (false, false, 0i32, 0u8, 0u32);
     let mut prefix = [0u8; 2];
     let mut buffer = [0u8; 0x200];
-    let buf = buffer.as_mut_ptr() as usize;
+    let buf = buffer.as_mut_ptr() as u32;
     loop {
         let ch = rd8(fmt);
         fmt += 1;
         if ch == 0 || count < 0 {
             break;
         }
-        let class = if (0x20..=0x78).contains(&ch) { rd8(0x971434 + ch as usize) & 0xf } else { 0 };
-        state = (rd8(0x971454 + class as usize * 8 + state) as i8 >> 4) as usize;
+        let class = if (0x20..=0x78).contains(&ch) { rd8(0x971434 + ch as u32) & 0xf } else { 0 };
+        state = (rd8(0x971454 + class as u32 * 8 + state) as i8 >> 4) as u32;
         match state {
             0 => {
                 // ST_NORMAL: the character itself (a lead byte with its trail)
                 bufferiswide = false;
-                if *((rd(PCTYPE_PTR) + ch as usize * 2) as *const u16) & 0x8000 != 0 {
+                if *((rd(PCTYPE_PTR) + ch as u32 * 2) as *const u16) & 0x8000 != 0 {
                     write_char(ch as i8 as i32, stream, &mut count);
                     let next = rd8(fmt);
                     fmt += 1;
@@ -861,7 +861,7 @@ pub unsafe extern "C" fn output(stream: usize, format: usize, ap: usize) -> i32 
                             flags |= FL_WIDECHAR;
                         }
                         let mut n = if precision == -1 { i32::MAX } else { precision };
-                        let p = arg32() as usize;
+                        let p = arg32() as u32;
                         if flags & (FL_LONG | FL_WIDECHAR) != 0 {
                             text = text_or_null(p, NULL_WIDE_STRING);
                             bufferiswide = true;
@@ -899,7 +899,7 @@ pub unsafe extern "C" fn output(stream: usize, format: usize, ap: usize) -> i32 
                     }
                     b'Z' => {
                         // ANSI_STRING / UNICODE_STRING
-                        let p = arg32() as usize;
+                        let p = arg32() as u32;
                         if p == 0 || rd(p + 4) == 0 {
                             text = rd(NULL_STRING);
                             textlen = strlen(text) as i32;
@@ -926,7 +926,7 @@ pub unsafe extern "C" fn output(stream: usize, format: usize, ap: usize) -> i32 
                             precision = 1;
                         }
                         let value = [arg32(), arg32()];
-                        cfltcvt(value.as_ptr() as usize, buf, c as i32, precision, capexp);
+                        cfltcvt(value.as_ptr() as u32, buf, c as i32, precision, capexp);
                         if flags & FL_ALTERNATE != 0 && precision == 0 {
                             forcdecpt(buf);
                         }
@@ -968,7 +968,7 @@ pub unsafe extern "C" fn output(stream: usize, format: usize, ap: usize) -> i32 
                         integer = true;
                     }
                     b'n' => {
-                        let p = arg32() as usize;
+                        let p = arg32() as u32;
                         if flags & FL_SHORT != 0 {
                             *(p as *mut u16) = count as u16;
                         } else {
@@ -1049,7 +1049,7 @@ pub unsafe extern "C" fn output(stream: usize, format: usize, ap: usize) -> i32 
                     if flags & (FL_LEFT | FL_LEADZERO) == 0 {
                         write_multi_char(b' ' as i32, padding, stream, &mut count);
                     }
-                    write_string(prefix.as_ptr() as usize, prefixlen, stream, &mut count);
+                    write_string(prefix.as_ptr() as u32, prefixlen, stream, &mut count);
                     if flags & FL_LEADZERO != 0 && flags & FL_LEFT == 0 {
                         write_multi_char(b'0' as i32, padding, stream, &mut count);
                     }
@@ -1059,12 +1059,12 @@ pub unsafe extern "C" fn output(stream: usize, format: usize, ap: usize) -> i32 
                         while n > 0 {
                             n -= 1;
                             let mut mb = [0u8; 8];
-                            let k = wctomb(mb.as_mut_ptr() as usize, *(p as *const u16) as u32);
+                            let k = wctomb(mb.as_mut_ptr() as u32, *(p as *const u16) as u32);
                             p += 2;
                             if k <= 0 {
                                 break;
                             }
-                            write_string(mb.as_ptr() as usize, k, stream, &mut count);
+                            write_string(mb.as_ptr() as u32, k, stream, &mut count);
                         }
                     } else {
                         write_string(text, textlen, stream, &mut count);
@@ -1081,16 +1081,16 @@ pub unsafe extern "C" fn output(stream: usize, format: usize, ap: usize) -> i32 
 }
 
 /// Original: `vsprintf` (0x9470ce, cdecl): `_output` into a string stream of unlimited room, then the null.
-pub unsafe extern "C" fn vsprintf(out: usize, format: usize, ap: usize) -> i32 {
+pub unsafe extern "C" fn vsprintf(out: u32, format: u32, ap: u32) -> i32 {
     // FILE: _ptr, _cnt, _base, _flag (_IOWRT | _IOSTRG)
-    let mut stream: [usize; 8] = [out, 0x7fff_ffff, out, 0x42, 0, 0, 0, 0];
-    let s = stream.as_mut_ptr() as usize;
+    let mut stream: [u32; 8] = [out, 0x7fff_ffff, out, 0x42, 0, 0, 0, 0];
+    let s = stream.as_mut_ptr() as u32;
     let r = output(s, format, ap);
     stream[1] = stream[1].wrapping_sub(1);
     if (stream[1] as i32) >= 0 {
         wr8(stream[0], 0);
     } else {
-        core::mem::transmute::<usize, unsafe extern "C" fn(i32, usize) -> i32>(FLSBUF)(0, s);
+        core::mem::transmute::<usize, unsafe extern "C" fn(i32, u32) -> i32>(FLSBUF as usize)(0, s);
     }
     r
 }
@@ -1114,8 +1114,8 @@ extern "C" {
 }
 
 /// The address of the `sprintf` entry (the trampoline above).
-pub fn sprintf_entry() -> usize {
-    vc6_sprintf_entry as *const () as usize
+pub fn sprintf_entry() -> u32 {
+    vc6_sprintf_entry as *const () as u32
 }
 
 // ---------- self-test against the original (DLL only) ----------
@@ -1123,7 +1123,7 @@ pub fn sprintf_entry() -> usize {
 /// `crt_selftest.txt` next to the exe (DLL, first DirectDrawCreate): `n` random formats and values through the
 /// original `vsprintf` and through this one; every difference goes to the log (the first 20 in full).
 pub unsafe fn self_test(n: u32) {
-    let original: unsafe extern "C" fn(usize, usize, usize) -> i32 = core::mem::transmute(0x9470ceusize);
+    let original: unsafe extern "C" fn(u32, u32, u32) -> i32 = core::mem::transmute(0x9470ceu32 as usize);
     let mut seed = 0x1234_5678u64;
     let mut next = || {
         seed ^= seed << 13;
@@ -1138,11 +1138,11 @@ pub unsafe fn self_test(n: u32) {
     let words: [&[u8]; 6] = [b"Flamengo\0", b"\0", b"a\0", b"CM 01/02\0", b"Copa do Brasil 2001\0", b"\xe9t\xe9\0"];
     let (mut diffs, mut float_cases) = (0u32, 0u32);
     for case in 0..n {
-        let k = kinds[(next() % kinds.len() as u64) as usize];
+        let k = kinds[(next() % kinds.len() as u64) as u32 as usize];
         let mut fmt: Vec<u8> = b"<%".to_vec();
-        fmt.extend_from_slice(flags[(next() % flags.len() as u64) as usize]);
-        fmt.extend_from_slice(widths[(next() % widths.len() as u64) as usize]);
-        fmt.extend_from_slice(precisions[(next() % precisions.len() as u64) as usize]);
+        fmt.extend_from_slice(flags[(next() % flags.len() as u64) as u32 as usize]);
+        fmt.extend_from_slice(widths[(next() % widths.len() as u64) as u32 as usize]);
+        fmt.extend_from_slice(precisions[(next() % precisions.len() as u64) as u32 as usize]);
         let long64 = matches!(k, b'd' | b'i' | b'u' | b'x' | b'X' | b'o') && next() % 4 == 0;
         if long64 {
             fmt.extend_from_slice(b"I64");
@@ -1157,16 +1157,16 @@ pub unsafe fn self_test(n: u32) {
                 float_cases += 1;
                 let bits = match next() % 6 {
                     0 => next(), // any pattern: NaN, infinities, subnormals included
-                    1 => (((next() % 2000) as f64 - 1000.0) / [1.0, 2.0, 4.0, 8.0, 10.0, 100.0, 1000.0][(next() % 7) as usize]).to_bits(),
+                    1 => (((next() % 2000) as f64 - 1000.0) / [1.0, 2.0, 4.0, 8.0, 10.0, 100.0, 1000.0][(next() % 7) as u32 as usize]).to_bits(),
                     2 => ((next() % 10_000_000) as f64 * 0.001).to_bits(),
                     3 => (next() as i64 as f64 * 1e-12).to_bits(),
-                    4 => [0.0f64, -0.0, 0.5, 1.5, 2.5, 0.125, 0.375, 9.995, 99.995, 1e21, 1e-5, 123456789.0][(next() % 12) as usize].to_bits(),
+                    4 => [0.0f64, -0.0, 0.5, 1.5, 2.5, 0.125, 0.375, 9.995, 99.995, 1e21, 1e-5, 123456789.0][(next() % 12) as u32 as usize].to_bits(),
                     _ => f64::from_bits(next()).to_bits() & 0x7fff_ffff_ffff_ffff | (next() & 1) << 63,
                 };
                 args[0] = bits as u32;
                 args[1] = (bits >> 32) as u32;
             }
-            b's' => args[0] = words[(next() % words.len() as u64) as usize].as_ptr() as u32,
+            b's' => args[0] = words[(next() % words.len() as u64) as u32 as usize].as_ptr() as u32,
             b'c' => args[0] = (next() % 256) as u32,
             _ => {
                 args[0] = next() as u32;
@@ -1178,8 +1178,8 @@ pub unsafe fn self_test(n: u32) {
             }
         }
         let (mut a, mut b) = ([0u8; 0x200], [0u8; 0x200]);
-        let ra = original(a.as_mut_ptr() as usize, fmt.as_ptr() as usize, args.as_ptr() as usize);
-        let rb = vsprintf(b.as_mut_ptr() as usize, fmt.as_ptr() as usize, args.as_ptr() as usize);
+        let ra = original(a.as_mut_ptr() as u32, fmt.as_ptr() as u32, args.as_ptr() as u32);
+        let rb = vsprintf(b.as_mut_ptr() as u32, fmt.as_ptr() as u32, args.as_ptr() as u32);
         if ra != rb || a != b {
             diffs += 1;
             if diffs <= 20 {

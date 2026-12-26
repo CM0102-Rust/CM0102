@@ -3,8 +3,8 @@ use super::*;
 /// Builds the Japanese awards (`nation_awards_construct` with `JAPAN_AWARDS`): the saved awards with a file, else
 /// `JapanAwards::init_awards(file)`. Returns this.
 /// Original: `JapanAwards::JapanAwards` (0x666690, japan_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn japan_awards_construct(this: usize, file: usize) -> usize {
-    nation_awards_construct(this, &JAPAN_AWARDS, file, core::mem::transmute(FN_JAPAN_AWARDS_INIT))
+pub(crate) unsafe extern "thiscall" fn japan_awards_construct(this: u32, file: u32) -> u32 {
+    nation_awards_construct(this, &JAPAN_AWARDS, file, core::mem::transmute(FN_JAPAN_AWARDS_INIT as usize))
 }
 
 /// Builds the eight Japanese awards (`nation_awards_build`, the error box at line 0x66), kind 0 and no competition for
@@ -13,12 +13,12 @@ pub(crate) unsafe extern "thiscall" fn japan_awards_construct(this: usize, file:
 /// span 1) and team of the year (3000/100) and the J2 League team of the week (1000/0, span 1) and team of the year
 /// (1500/50), mode 0.
 /// Original: `JapanAwards::init_awards` (0x666720, japan_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn japan_awards_init(this: usize, file: usize) {
+pub(crate) unsafe extern "thiscall" fn japan_awards_init(this: u32, file: u32) {
     let n = read_u32(this + nation_awards_fields::NATION_ID);
     let f = file as u32;
-    let k = |key: usize| read_u32(key);
-    let year = |i: u32, key: usize, national: u32, world: u32, players: u32| AwardSpec::Year([n, i, k(key), national, world, u32::MAX, 0, 0, 0, f, players]);
-    let team = |i: u32, key: usize, national: u32, world: u32, comp: usize, span: u32| AwardSpec::Team([n, i, k(key), national, world, k(comp), span, 0, f, 1]);
+    let k = |key: u32| read_u32(key);
+    let year = |i: u32, key: u32, national: u32, world: u32, players: u32| AwardSpec::Year([n, i, k(key), national, world, u32::MAX, 0, 0, 0, f, players]);
+    let team = |i: u32, key: u32, national: u32, world: u32, comp: u32, span: u32| AwardSpec::Team([n, i, k(key), national, world, k(comp), span, 0, f, 1]);
     let (j1, j2) = (KEY_CLUB_COMP_JAPANESE_J_LEAGUE_1, KEY_CLUB_COMP_JAPANESE_J_LEAGUE_2);
     let specs = [
         year(0, KEY_STAFF_COMP_JAPANESE_MANAGER_OF_THE_YEAR, 5000, 0, 0),
@@ -38,7 +38,7 @@ pub(crate) unsafe extern "thiscall" fn japan_awards_init(this: usize, file: usiz
 /// player (statistic 0x11), the top goalscorer (2) and the young player (up to 21) of the year, the J1 manager of the
 /// year and the teams of the season of the J1 and J2 Leagues; then, every day, the base daily update.
 /// Original: `JapanAwards::daily_update` (0x666ab0, japan_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn japan_awards_daily_update(this: usize, today: usize) {
+pub(crate) unsafe extern "thiscall" fn japan_awards_daily_update(this: u32, today: u32) {
     if awards_day_is(today, 0x14, 0xb) {
         covered!("sx04c_2 japanese awards day");
         let j1 = KEY_CLUB_COMP_JAPANESE_J_LEAGUE_1;
@@ -52,26 +52,26 @@ pub(crate) unsafe extern "thiscall" fn japan_awards_daily_update(this: usize, to
     nation_awards_base_daily_update(this, today);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_japan_awards_construct(this: usize, file: usize) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_JAPAN_AWARDS_CONSTRUCT)(this, file);
+pub(crate) unsafe extern "thiscall" fn compare_japan_awards_construct(this: u32, file: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_JAPAN_AWARDS_CONSTRUCT as u32)(this, file);
     compare_nation_awards_built(r, this, file, &JAPAN_AWARDS, 8, "japan_awards_construct")
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_japan_awards_init(this: usize, file: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_JAPAN_AWARDS_INIT);
+pub(crate) unsafe extern "thiscall" fn compare_japan_awards_init(this: u32, file: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_JAPAN_AWARDS_INIT as u32);
     compare_nation_awards_init(this, || o(this, file), "japan_awards_init");
 }
 
 /// Comparer for `japan_awards_daily_update`: the awards cannot be given twice; only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_japan_awards_daily_update(this: usize, today: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_JAPAN_AWARDS_DAILY_UPDATE)(this, today)
+pub(crate) unsafe extern "thiscall" fn compare_japan_awards_daily_update(this: u32, today: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_JAPAN_AWARDS_DAILY_UPDATE as u32)(this, today)
 }
 
 /// "E:\dev\CM3\cm3 00-01\cm3\code\award\japan_awards.cpp" (the error box).
-pub(crate) const JAPAN_AWARDS_CPP: usize = 0x9eaf84;
+pub(crate) const JAPAN_AWARDS_CPP: u32 = 0x9eaf84;
 
 /// `JapanAwards::init_awards(file)` (0x666720, thiscall, ret 4), through its hook.
-pub(crate) const FN_JAPAN_AWARDS_INIT: usize = 0x666720;
+pub(crate) const FN_JAPAN_AWARDS_INIT: u32 = 0x666720;
 
 /// The Japanese awards' class: the vtable 0x96cce8, Japan (`KEY_NATION_JAPAN`), nation id 0xe, type 1, no month
 /// ratings.
@@ -79,14 +79,14 @@ pub(crate) const JAPAN_AWARDS: NationAwardsClass = NationAwardsClass { vtable: 0
 
 /// Builds the team of the week of a team award of Japan: only for the J1 and J2 League teams of the week (awards 4 and 6) (`JAPAN_TEAMS_OF_THE_WEEK`).
 /// Original: `JapanAwards::update_team_of_the_week` (0x666bb0, japan_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn japan_awards_team_of_the_week(this: usize, award: usize) {
+pub(crate) unsafe extern "thiscall" fn japan_awards_team_of_the_week(this: u32, award: u32) {
     nation_awards_team_of_the_week_of(this, award, &JAPAN_TEAMS_OF_THE_WEEK);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_japan_awards_team_of_the_week(this: usize, award: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_JAPAN_AWARDS_TEAM_OF_THE_WEEK);
+pub(crate) unsafe extern "thiscall" fn compare_japan_awards_team_of_the_week(this: u32, award: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_JAPAN_AWARDS_TEAM_OF_THE_WEEK as u32);
     compare_team_of_the_week_of(this, award, &JAPAN_TEAMS_OF_THE_WEEK, || o(this, award), "japan_awards_team_of_the_week");
 }
 
 /// The team awards of Japan: the J1 and J2 League teams of the week (awards 4 and 6).
-pub(crate) const JAPAN_TEAMS_OF_THE_WEEK: [usize; 2] = [4, 6];
+pub(crate) const JAPAN_TEAMS_OF_THE_WEEK: [u32; 2] = [4, 6];

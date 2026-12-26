@@ -6,7 +6,7 @@ use super::*;
 /// string (when there is one) through `Text::set_string`, then, with a link list, the list read from its head (the
 /// other's cursor moves) and each link added through `Text::add_link(phrase, kind, data)`. Returns `this`.
 /// Original: `Text::Text` (0x4ae5c0, comp_text.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn text_construct_copy(this: usize, other: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn text_construct_copy(this: u32, other: u32) -> u32 {
     write_usize(this + TEXT_STRING, 0);
     write_usize(this + TEXT_LINKS, 0);
     if other == 0 {
@@ -34,12 +34,12 @@ pub(crate) unsafe extern "thiscall" fn text_construct_copy(this: usize, other: u
 
 /// Comparer for `text_construct_copy`: the copy builds a local Text, the original the real one; string and links
 /// equal.
-pub(crate) unsafe extern "thiscall" fn compare_text_construct_copy(this: usize, other: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_TEXT_CONSTRUCT_COPY);
-    let mut local = [0usize; 2];
-    text_construct_copy(local.as_mut_ptr() as usize, other);
+pub(crate) unsafe extern "thiscall" fn compare_text_construct_copy(this: u32, other: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_TEXT_CONSTRUCT_COPY as u32);
+    let mut local = [0u32; 2];
+    text_construct_copy(local.as_mut_ptr() as u32, other);
     let r = o(this, other);
-    let (mo, mr) = (text_contents(this), text_contents(local.as_ptr() as usize));
+    let (mo, mr) = (text_contents(this), text_contents(local.as_ptr() as u32));
     comp_text_free(&mut local);
     SCOREBOARD.record(r == this && mo == mr, || format!("Text::Text (copy): original {:?} {:x?}, rust {:?} {:x?}", String::from_utf8_lossy(&mo.0), mo.1,
         String::from_utf8_lossy(&mr.0), mr.1));
@@ -52,7 +52,7 @@ pub(crate) unsafe extern "thiscall" fn compare_text_construct_copy(this: usize, 
 /// string is freed (operator delete), the new one allocated (operator new, the length + 1) and stored even when null
 /// (then the 151 box and 0); the source is copied with its terminator and 1 comes back.
 /// Original: `Text::set_string` (0x4ae660, comp_text.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn text_set_string(this: usize, source: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn text_set_string(this: u32, source: u32) -> u32 {
     if source == 0 {
         tel26_error_box(COMP_TEXT_CPP, 0x8b);
         return 0;
@@ -70,7 +70,7 @@ pub(crate) unsafe extern "thiscall" fn text_set_string(this: usize, source: usiz
         tel26_error_box(COMP_TEXT_CPP, 0x97);
         return 0;
     }
-    core::ptr::copy_nonoverlapping(source as *const u8, p as *mut u8, n);
+    core::ptr::copy_nonoverlapping(source as *const u8, p as *mut u8, n as usize);
     1
 }
 
@@ -81,7 +81,7 @@ pub(crate) unsafe extern "thiscall" fn text_set_string(this: usize, source: usiz
 /// memory the 192 box and 0, keeping the old string; the original lost and leaked it), the two are joined into it (`sprintf`
 /// "%s%s"), the old string is freed and 1 comes back.
 /// Original: `Text::append_string` (0x4ae770, comp_text.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn text_append_string(this: usize, source: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn text_append_string(this: u32, source: u32) -> u32 {
     if source == 0 {
         tel26_error_box(COMP_TEXT_CPP, 0xb1);
         return 0;
@@ -100,7 +100,7 @@ pub(crate) unsafe extern "thiscall" fn text_append_string(this: usize, source: u
         return 0;
     }
     write_usize(this + TEXT_STRING, p);
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
     // tel39_6: the old string, then the new one
     format(p, COMP_TEXT_JOIN, old, source);
     exe::crt_operator_delete(old);
@@ -116,7 +116,7 @@ pub(crate) unsafe extern "thiscall" fn text_append_string(this: usize, source: u
 /// Otherwise a 0xd0-byte link (the phrase with its terminator, the kind at +0xc8, the data at +0xcc; the bytes past
 /// the terminator are stack garbage in the original, zero here) is appended (`LLIST::add_tail`) and 1 comes back.
 /// Original: `Text::add_link` (0x4ae8a0, comp_text.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn text_add_link(this: usize, phrase: usize, kind: u32, data: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn text_add_link(this: u32, phrase: u32, kind: u32, data: u32) -> u32 {
     if phrase == 0 {
         tel26_error_box(COMP_TEXT_CPP, 0xe3);
         return 0;
@@ -137,31 +137,31 @@ pub(crate) unsafe extern "thiscall" fn text_add_link(this: usize, phrase: usize,
     }
     let list = read_usize(this + TEXT_LINKS);
     list_rewind(list);
-    let wanted = core::slice::from_raw_parts(phrase as *const u8, n);
+    let wanted = core::slice::from_raw_parts(phrase as *const u8, n as usize);
     loop {
         let e = exe::llist_get_next(read_usize(this + TEXT_LINKS));
         if e == 0 {
             break;
         }
-        if core::slice::from_raw_parts(e as *const u8, n) == wanted {
+        if core::slice::from_raw_parts(e as *const u8, n as usize) == wanted {
             covered!("tel39_6 link already there");
             // tel39_6: the same phrase linked to the same object
             return (read_u32(e + TEXT_LINK_KIND) == kind && read_u32(e + TEXT_LINK_DATA) == data) as u32;
         }
     }
     covered!("tel39_6 add a link");
-    let mut link = [0u8; TEXT_LINK_SIZE];
-    link[..n].copy_from_slice(wanted);
-    link[TEXT_LINK_KIND..TEXT_LINK_KIND + 4].copy_from_slice(&kind.to_le_bytes());
-    link[TEXT_LINK_DATA..TEXT_LINK_DATA + 4].copy_from_slice(&data.to_le_bytes());
-    exe::llist_add_tail(read_usize(this + TEXT_LINKS), link.as_ptr() as usize, TEXT_LINK_SIZE as u32);
+    let mut link = [0u8; TEXT_LINK_SIZE as usize];
+    link[..n as usize].copy_from_slice(wanted);
+    link[TEXT_LINK_KIND as usize..(TEXT_LINK_KIND + 4) as usize].copy_from_slice(&kind.to_le_bytes());
+    link[TEXT_LINK_DATA as usize..(TEXT_LINK_DATA + 4) as usize].copy_from_slice(&data.to_le_bytes());
+    exe::llist_add_tail(read_usize(this + TEXT_LINKS), link.as_ptr() as u32, TEXT_LINK_SIZE as u32);
     1
 }
 
 /// Comparer for `text_set_string`: side by side on a local Text (a null source, which shows the box, only the
 /// original).
-pub(crate) unsafe extern "thiscall" fn compare_text_set_string(this: usize, source: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_TEXT_SET_STRING);
+pub(crate) unsafe extern "thiscall" fn compare_text_set_string(this: u32, source: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_TEXT_SET_STRING as u32);
     if source == 0 {
         return o(this, source);
     }
@@ -169,8 +169,8 @@ pub(crate) unsafe extern "thiscall" fn compare_text_set_string(this: usize, sour
 }
 
 /// Comparer for `text_append_string`: side by side on a local copy of the Text (a null source only the original).
-pub(crate) unsafe extern "thiscall" fn compare_text_append_string(this: usize, source: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_TEXT_APPEND_STRING);
+pub(crate) unsafe extern "thiscall" fn compare_text_append_string(this: u32, source: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_TEXT_APPEND_STRING as u32);
     if source == 0 {
         return o(this, source);
     }
@@ -179,8 +179,8 @@ pub(crate) unsafe extern "thiscall" fn compare_text_append_string(this: usize, s
 
 /// Comparer for `text_add_link`: side by side on a local copy of the Text and its links (a null or too long phrase,
 /// which shows a box, only the original).
-pub(crate) unsafe extern "thiscall" fn compare_text_add_link(this: usize, phrase: usize, kind: u32, data: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32) -> u32>(IDX_TEXT_ADD_LINK);
+pub(crate) unsafe extern "thiscall" fn compare_text_add_link(this: u32, phrase: u32, kind: u32, data: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32) -> u32>(IDX_TEXT_ADD_LINK as u32);
     if phrase == 0 || comp_text_len(phrase) + 1 > TEXT_LINK_MAX_PHRASE {
         return o(this, phrase, kind, data);
     }
@@ -192,7 +192,7 @@ pub(crate) unsafe extern "thiscall" fn compare_text_add_link(this: usize, phrase
 /// `Text::Text(this, source)`: string and link list null; a non-null source goes to `Text::set_string`. Returns
 /// `this`.
 /// Original: `Text::Text` (0x4ae590, comp_text.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn text_construct(this: usize, source: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn text_construct(this: u32, source: u32) -> u32 {
     covered!("tel39_7 construct a text");
     write_usize(this + TEXT_STRING, 0);
     write_usize(this + TEXT_LINKS, 0);
@@ -206,7 +206,7 @@ pub(crate) unsafe extern "thiscall" fn text_construct(this: usize, source: usize
 ///
 /// `Text::~Text(this)`: the string with operator delete; the list with `LLIST::~LLIST` and operator delete.
 /// Original: `Text::~Text` (0x4ae630, comp_text.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn text_destruct(this: usize) {
+pub(crate) unsafe extern "thiscall" fn text_destruct(this: u32) {
     covered!("tel39_7 destroy a text");
     let s = read_usize(this + TEXT_STRING);
     if s != 0 {
@@ -224,7 +224,7 @@ pub(crate) unsafe extern "thiscall" fn text_destruct(this: usize) {
 /// `Text::clear(this)`: the string with operator delete, then null; the list with `LLIST::~LLIST` and operator
 /// delete, then null. Returns 1.
 /// Original: `Text::clear` (0x4afa40, comp_text.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn text_clear(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn text_clear(this: u32) -> u32 {
     covered!("tel39_7 clear a text");
     let s = read_usize(this + TEXT_STRING);
     if s != 0 {
@@ -242,26 +242,26 @@ pub(crate) unsafe extern "thiscall" fn text_clear(this: usize) -> u32 {
 }
 
 /// Comparer for `text_construct`: the copy builds a local Text, the original the real one; string and links equal.
-pub(crate) unsafe extern "thiscall" fn compare_text_construct(this: usize, source: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_TEXT_CONSTRUCT);
-    let mut local = [0usize; 2];
-    text_construct(local.as_mut_ptr() as usize, source);
+pub(crate) unsafe extern "thiscall" fn compare_text_construct(this: u32, source: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_TEXT_CONSTRUCT as u32);
+    let mut local = [0u32; 2];
+    text_construct(local.as_mut_ptr() as u32, source);
     let r = o(this, source);
-    let (mo, mr) = (text_contents(this), text_contents(local.as_ptr() as usize));
+    let (mo, mr) = (text_contents(this), text_contents(local.as_ptr() as u32));
     comp_text_free(&mut local);
     SCOREBOARD.record(r == this && mo == mr, || format!("Text::Text: original {:?}, rust {:?}", String::from_utf8_lossy(&mo.0), String::from_utf8_lossy(&mr.0)));
     r
 }
 
 /// Comparer for `text_destruct`: only the original runs (freeing does not run twice; nothing is left to check).
-pub(crate) unsafe extern "thiscall" fn compare_text_destruct(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_TEXT_DESTRUCT)(this)
+pub(crate) unsafe extern "thiscall" fn compare_text_destruct(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_TEXT_DESTRUCT as u32)(this)
 }
 
 /// Comparer for `text_clear`: only the original runs (freeing does not run twice); then both pointers must be null
 /// and the answer 1, the outcome the copy guarantees.
-pub(crate) unsafe extern "thiscall" fn compare_text_clear(this: usize) -> u32 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_TEXT_CLEAR)(this);
+pub(crate) unsafe extern "thiscall" fn compare_text_clear(this: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_TEXT_CLEAR as u32)(this);
     let (s, l) = (read_usize(this + TEXT_STRING), read_usize(this + TEXT_LINKS));
     SCOREBOARD.record(r == 1 && s == 0 && l == 0, || format!("Text::clear({:#x}): answer {}, string {:#x}, links {:#x}", this, r, s, l));
     r
@@ -291,19 +291,19 @@ pub(crate) unsafe extern "thiscall" fn compare_text_clear(this: usize) -> u32 {
 /// not found in the lines shows the "comp_text.cpp 569" or "570" error box.
 /// Original: `Text::draw_wrapped` (0x4aeaf0, comp_text.cpp, thiscall, ret 0x20).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn text_draw_wrapped(text: usize, area: u32, x1: i32, x2: i32, row: usize, font: u32, colour: u32,
+pub(crate) unsafe extern "thiscall" fn text_draw_wrapped(text: u32, area: u32, x1: i32, x2: i32, row: u32, font: u32, colour: u32,
     flags: u32, max_lines: u32) -> u32 {
     let s = read_usize(text);
     if s == 0 {
         return 0;
     }
     let len = c_string_len(s) as i32;
-    let width = |p: usize| exe::font_text_width((font & 0xffff) as usize, p as *const u8);
+    let width = |p: u32| exe::font_text_width((font & 0xffff) as u32, p as *const u8);
     let mut x2 = x2;
     let mut pass = 1;
     let mut lines: i32;
     let mut carry = [0u8; 0x200];
-    let carry_at = carry.as_mut_ptr() as usize;
+    let carry_at = carry.as_mut_ptr() as u32;
     let mut carry_pending = false;
     loop {
         lines = 0;
@@ -318,50 +318,50 @@ pub(crate) unsafe extern "thiscall" fn text_draw_wrapped(text: usize, area: u32,
         covered!("tel31_4 wrap");
         let mut k = c_string_len(s) as i32 - 1;
         while k >= 0 {
-            if read_u8(s + k as usize) == b'?' {
-                while k > 0 && read_u8(s + k as usize - 1) == b' ' {
-                    write_u8(s + k as usize - 1, b'|');
+            if read_u8(s + k as u32) == b'?' {
+                while k > 0 && read_u8(s + k as u32 - 1) == b' ' {
+                    write_u8(s + k as u32 - 1, b'|');
                     k -= 1;
                 }
             }
             k -= 1;
         }
-        let mut cur = 0usize;
+        let mut cur = 0u32;
         write_u8(wrapped_line(0), 0);
         let mut i = 0i32;
         while i < len {
-            let c = read_u8(s + i as usize);
+            let c = read_u8(s + i as u32);
             i += 1;
             let mut piece = [0u8; 8];
             if c == b'\n' {
                 piece[0] = b' ';
                 carry_pending = true;
                 write_u8(carry_at, 0);
-            } else if c == b'#' && i < len - 4 && read_u8(s + i as usize + 4) == b'#' {
+            } else if c == b'#' && i < len - 4 && read_u8(s + i as u32 + 4) == b'#' {
                 piece[0] = c;
                 for n in 0..5 {
-                    piece[1 + n] = read_u8(s + i as usize + n);
+                    piece[1 + n] = read_u8(s + i as u32 + (n as u32));
                 }
                 i += 5;
             } else {
                 piece[0] = c;
             }
             let line = wrapped_line(cur);
-            append_c_string(line, piece.as_ptr() as usize);
+            append_c_string(line, piece.as_ptr() as u32);
             if width(line) > x2 - x1 + 1 {
                 let mut searching = true;
                 let mut first = true;
                 let mut j = c_string_len(line) as i32 - 1;
                 while j > 0 && searching {
-                    if read_u8(line + j as usize) == b'#' && j > 5 && read_u8(line + j as usize - 5) == b'#' {
+                    if read_u8(line + j as u32) == b'#' && j > 5 && read_u8(line + j as u32 - 5) == b'#' {
                         covered!("tel31_4 cut at a colour code");
                         j = if first { j - 5 } else { j + 1 };
-                        copy_c_string(carry_at, line + j as usize);
-                        write_u8(line + j as usize, 0);
+                        copy_c_string(carry_at, line + j as u32);
+                        write_u8(line + j as u32, 0);
                         searching = false;
-                    } else if read_u8(line + j as usize) == b' ' {
-                        copy_c_string(carry_at, line + j as usize + 1);
-                        write_u8(line + j as usize + 1, 0);
+                    } else if read_u8(line + j as u32) == b' ' {
+                        copy_c_string(carry_at, line + j as u32 + 1);
+                        write_u8(line + j as u32 + 1, 0);
                         searching = false;
                     }
                     first = false;
@@ -389,7 +389,7 @@ pub(crate) unsafe extern "thiscall" fn text_draw_wrapped(text: usize, area: u32,
     if lines == 0 {
         return 1;
     }
-    if lines as usize > WRAPPED_MAX_LINES {
+    if lines as u32 > WRAPPED_MAX_LINES {
         // the original's drawing runs over its own 50-line stack arrays here; corrected (Lucas, 15/12/2026,
         // docs/DEFEITOS_DO_ORIGINAL.md): the first 50 lines are drawn
         covered!("tel31_4 over 50 lines");
@@ -398,20 +398,20 @@ pub(crate) unsafe extern "thiscall" fn text_draw_wrapped(text: usize, area: u32,
     // the original pushes the 16-bit arguments with whatever the register held in its high half
     let high = |v: i32| v as u32 & 0xffff_0000;
     let (area, font, colour) = (area & 0xffff, font & 0xffff, colour & 0xffff);
-    let mut left = [0i32; WRAPPED_MAX_LINES];
-    let mut right = [0i32; WRAPPED_MAX_LINES];
-    for k in 0..lines as usize {
+    let mut left = [0i32; WRAPPED_MAX_LINES as usize];
+    let mut right = [0i32; WRAPPED_MAX_LINES as usize];
+    for k in 0..lines as u32 {
         if flags & 1 != 0 {
             let w = width(wrapped_line(k));
-            left[k] = x1 + (x2 - x1 + 1 - w) / 2;
-            right[k] = left[k] + w - 1;
+            left[k as usize] = x1 + (x2 - x1 + 1 - w) / 2;
+            right[k as usize] = left[k as usize] + w - 1;
         } else {
-            left[k] = x1;
-            right[k] = x2;
+            left[k as usize] = x1;
+            right[k as usize] = x2;
         }
         if k == 0 || flags & 2 == 0 {
-            tel26_add_item(current_human_display(), [1, left[k] as u32, 0, right[k] as u32, 0, 0, read_i32(row).wrapping_add(k as i32) as u32, 1, 0, 0, 1,
-                font | high(right[k]), colour | high(left[k]), wrapped_line(k) as u32, 0, 0, 0, area | high(right[k])]);
+            tel26_add_item(current_human_display(), [1, left[k as usize] as u32, 0, right[k as usize] as u32, 0, 0, read_i32(row).wrapping_add(k as i32) as u32, 1, 0, 0, 1,
+                font | high(right[k as usize]), colour | high(left[k as usize]), wrapped_line(k) as u32, 0, 0, 0, area | high(right[k as usize])]);
         }
     }
     if read_usize(text + 4) != 0 {
@@ -428,7 +428,7 @@ pub(crate) unsafe extern "thiscall" fn text_draw_wrapped(text: usize, area: u32,
                 if (pos + c_string_len(link) as i32 - 1) as u32 > c_string_len(read_usize(text)) as u32 {
                     continue 'links;
                 }
-                let hit = exe::crt_strstr(read_usize(text) + pos as usize, link);
+                let hit = exe::crt_strstr(read_usize(text) + pos as u32, link);
                 if hit == 0 {
                     continue 'links;
                 }
@@ -437,7 +437,7 @@ pub(crate) unsafe extern "thiscall" fn text_draw_wrapped(text: usize, area: u32,
                 pos = start + 1;
                 let (mut a, mut b, mut acc) = (-1i32, -1i32, 0i32);
                 for k in 0..lines {
-                    let n = c_string_len(wrapped_line(k as usize)) as i32;
+                    let n = c_string_len(wrapped_line(k as u32)) as i32;
                     if start >= acc && start < acc + n && a == -1 {
                         start -= acc;
                         a = k;
@@ -454,17 +454,17 @@ pub(crate) unsafe extern "thiscall" fn text_draw_wrapped(text: usize, area: u32,
                     continue 'links;
                 }
                 let mut cut = [0u8; 0x200];
-                let cut_at = cut.as_mut_ptr() as usize;
-                copy_c_string(cut_at, wrapped_line(a as usize));
-                write_u8(cut_at + start as usize, 0);
-                let from = left[a as usize] + width_through_call(0x4af58c as *const i32, 0x4af590, font, cut_at);
+                let cut_at = cut.as_mut_ptr() as u32;
+                copy_c_string(cut_at, wrapped_line(a as u32));
+                write_u8(cut_at + start as u32, 0);
+                let from = left[a as u32 as usize] + width_through_call(0x4af58c as *const i32, 0x4af590, font, cut_at);
                 if b == -1 {
                     tel26_error_box(COMP_TEXT_CPP, 0x246);
                     continue 'links;
                 }
-                copy_c_string(cut_at, wrapped_line(b as usize));
-                write_u8(cut_at + end as usize + 1, 0);
-                let to = left[b as usize] + width_through_call(0x4af670 as *const i32, 0x4af674, font, cut_at);
+                copy_c_string(cut_at, wrapped_line(b as u32));
+                write_u8(cut_at + end as u32 + 1, 0);
+                let to = left[b as u32 as usize] + width_through_call(0x4af670 as *const i32, 0x4af674, font, cut_at);
                 let (field_c8, field_cc) = (read_u32(link + text_link::KIND), read_u32(link + text_link::DATA));
                 let add = |x1: i32, x2: i32, k: i32, hi: u32| {
                     tel26_add_item(current_human_display(), [2, x1 as u32, 0, x2 as u32, 0, 0, read_i32(row).wrapping_add(k) as u32, 1, 0, 0, 1,
@@ -477,15 +477,15 @@ pub(crate) unsafe extern "thiscall" fn text_draw_wrapped(text: usize, area: u32,
                 } else {
                     covered!("tel31_4 link over lines");
                     if a == 0 || flags & 2 == 0 {
-                        add(from, right[a as usize], a, high(read_i32(row).wrapping_add(a)));
+                        add(from, right[a as u32 as usize], a, high(read_i32(row).wrapping_add(a)));
                     }
                     for k in a + 1..b {
                         if k == 0 || flags & 2 == 0 {
-                            add(left[k as usize], right[k as usize], k, high(right[k as usize]));
+                            add(left[k as u32 as usize], right[k as u32 as usize], k, high(right[k as u32 as usize]));
                         }
                     }
                     if b == 0 || flags & 2 == 0 {
-                        add(left[b as usize], to, b, high(read_i32(row).wrapping_add(b)));
+                        add(left[b as u32 as usize], to, b, high(read_i32(row).wrapping_add(b)));
                     }
                 }
             }
@@ -501,10 +501,10 @@ pub(crate) unsafe extern "thiscall" fn text_draw_wrapped(text: usize, area: u32,
 /// list cursor, and the return. Only the original runs with no string or no display, and when the free item order
 /// could fill up (the display.cpp 746 box).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn compare_text_draw_wrapped(text: usize, area: u32, x1: i32, x2: i32, row: usize, font: u32, colour: u32,
+pub(crate) unsafe extern "thiscall" fn compare_text_draw_wrapped(text: u32, area: u32, x1: i32, x2: i32, row: u32, font: u32, colour: u32,
     flags: u32, max_lines: u32) -> u32 {
-    type DrawWrapped = unsafe extern "thiscall" fn(usize, u32, i32, i32, usize, u32, u32, u32, u32) -> u32;
-    let o = original_fn::<DrawWrapped>(IDX_TEXT_DRAW_WRAPPED);
+    type DrawWrapped = unsafe extern "thiscall" fn(u32, u32, i32, i32, u32, u32, u32, u32, u32) -> u32;
+    let o = original_fn::<DrawWrapped>(IDX_TEXT_DRAW_WRAPPED as u32);
     let run = || o(text, area, x1, x2, row, font, colour, flags, max_lines);
     let s = read_usize(text);
     let d = current_human_display();
@@ -516,8 +516,8 @@ pub(crate) unsafe extern "thiscall" fn compare_text_draw_wrapped(text: usize, ar
     let order = read_i16(d + display_list::ITEM_ORDER_COUNT);
     let area16 = area as i16;
     // ponytail: at most 64 new items compared; a text with more still compares the counts
-    let slots = (0x4af - count as i32).clamp(0, 64) as usize;
-    if count < 0 || order < 0 || (area16 == -1 && order as usize + slots >= 0x4b0) {
+    let slots = (0x4af - count as i32).clamp(0, 64) as u32;
+    if count < 0 || order < 0 || (area16 == -1 && order as u32 + slots >= 0x4b0) {
         // simplification: the error box does not run twice
         return run();
     }
@@ -528,7 +528,7 @@ pub(crate) unsafe extern "thiscall" fn compare_text_draw_wrapped(text: usize, ar
         reg.push((display_item_at(d, count), slots * display_list::ITEM_SIZE));
     }
     if area16 == -1 {
-        reg.push((d + display_list::ITEM_ORDER + order as usize * 2, slots * 2));
+        reg.push((d + display_list::ITEM_ORDER + order as u32 * 2, slots * 2));
     } else {
         reg.push((display_area_at(d, area16), display_list::AREA_SIZE));
     }
@@ -543,12 +543,12 @@ pub(crate) unsafe extern "thiscall" fn compare_text_draw_wrapped(text: usize, ar
 }
 
 /// The length of a C string.
-pub(crate) unsafe fn comp_text_len(s: usize) -> usize {
-    core::ffi::CStr::from_ptr(s as *const core::ffi::c_char).to_bytes().len()
+pub(crate) unsafe fn comp_text_len(s: u32) -> u32 {
+    core::ffi::CStr::from_ptr(s as *const core::ffi::c_char).to_bytes().len() as u32
 }
 
 /// Frees a comparer's local Text (its string and its list), as `Text::clear` does.
-pub(crate) unsafe fn comp_text_free(c: &mut [usize; 2]) {
+pub(crate) unsafe fn comp_text_free(c: &mut [u32; 2]) {
     if c[0] != 0 {
         exe::crt_operator_delete(c[0]);
     }
@@ -561,11 +561,11 @@ pub(crate) unsafe fn comp_text_free(c: &mut [usize; 2]) {
 
 /// The comparison of a Text method: the copy runs first on a local clone of the Text (so it reads the source before
 /// the original frees anything), then the original on the Text; the string, the links and the answers must match.
-pub(crate) unsafe fn compare_text_method(name: &str, this: usize, with_links: bool, original: impl FnOnce() -> u32, rust: impl FnOnce(usize) -> u32) -> u32 {
+pub(crate) unsafe fn compare_text_method(name: &str, this: u32, with_links: bool, original: impl FnOnce() -> u32, rust: impl FnOnce(u32) -> u32) -> u32 {
     let mut local = comp_text_clone(this, with_links);
-    let n = rust(local.as_mut_ptr() as usize);
+    let n = rust(local.as_mut_ptr() as u32);
     let r = original();
-    let (mo, mr) = (text_contents(this), text_contents(local.as_ptr() as usize));
+    let (mo, mr) = (text_contents(this), text_contents(local.as_ptr() as u32));
     let same = if with_links { mo == mr } else { mo.0 == mr.0 };
     comp_text_free(&mut local);
     SCOREBOARD.record(same && r == n, || format!("{}: original {} {:?} {:x?}, rust {} {:?} {:x?}", name, r, String::from_utf8_lossy(&mo.0), mo.1,
@@ -574,7 +574,7 @@ pub(crate) unsafe fn compare_text_method(name: &str, this: usize, with_links: bo
 }
 
 /// Length of the C string at `s`.
-pub(crate) unsafe fn c_string_len(s: usize) -> usize {
+pub(crate) unsafe fn c_string_len(s: u32) -> u32 {
     let mut n = 0;
     while read_u8(s + n) != 0 {
         n += 1;
@@ -583,7 +583,7 @@ pub(crate) unsafe fn c_string_len(s: usize) -> usize {
 }
 
 /// Line `k` of the wrapped lines table.
-pub(crate) fn wrapped_line(k: usize) -> usize {
+pub(crate) fn wrapped_line(k: u32) -> u32 {
     WRAPPED_LINES + k * WRAPPED_LINE_SIZE
 }
 
@@ -591,9 +591,9 @@ pub(crate) fn wrapped_line(k: usize) -> usize {
 /// displacement of that call and `next` the address after it. The 1920 × 1080 exe sends the two calls that measure
 /// where a link starts and ends (0x4af58b, 0x4af66f) to a stub of its own that scales the width; the copy follows
 /// whatever the running exe calls.
-pub(crate) unsafe fn width_through_call(rel32: *const i32, next: usize, font: u32, s: usize) -> i32 {
-    let target = next.wrapping_add(exe_immediate(rel32) as usize);
-    let f: unsafe extern "C" fn(u32, usize) -> i32 = core::mem::transmute(target);
+pub(crate) unsafe fn width_through_call(rel32: *const i32, next: u32, font: u32, s: u32) -> i32 {
+    let target = next.wrapping_add(exe_immediate(rel32) as u32);
+    let f: unsafe extern "C" fn(u32, u32) -> i32 = core::mem::transmute(target as usize);
     f(font, s)
 }
 
@@ -601,18 +601,18 @@ pub(crate) unsafe fn width_through_call(rel32: *const i32, next: usize, font: u3
 /// 800-pixel layout, `font_text_width(font, s) × 800 / width`, with the screen width read where that exe keeps it
 /// (0x5d79f3). Hooked only in the standalone exe, at 0x602174 (in the DLL the 1080 exe's own stub runs).
 /// Original: the stub at 0x602174 of cm0102-1080.exe (resolucao.py), cdecl.
-pub(crate) unsafe extern "C" fn width_in_800_layout(font: u32, s: usize) -> i32 {
-    exe::font_text_width(font as usize, s as *const u8).wrapping_mul(800) / (0x5d79f3 as *const i32).read_unaligned()
+pub(crate) unsafe extern "C" fn width_in_800_layout(font: u32, s: u32) -> i32 {
+    exe::font_text_width(font as u32, s as *const u8).wrapping_mul(800) / (0x5d79f3 as *const i32).read_unaligned()
 }
 
 /// A local Text for the comparers: a copy of the string (operator new) and of the link list of `t`.
-pub(crate) unsafe fn comp_text_clone(t: usize, with_links: bool) -> [usize; 2] {
-    let mut c = [0usize; 2];
+pub(crate) unsafe fn comp_text_clone(t: u32, with_links: bool) -> [u32; 2] {
+    let mut c = [0u32; 2];
     let s = read_usize(t + TEXT_STRING);
     if s != 0 {
         let n = comp_text_len(s) + 1;
         c[0] = exe::crt_operator_new(n as u32);
-        core::ptr::copy_nonoverlapping(s as *const u8, c[0] as *mut u8, n);
+        core::ptr::copy_nonoverlapping(s as *const u8, c[0] as *mut u8, n as usize);
     }
     let l = read_usize(t + TEXT_LINKS);
     if with_links && l != 0 {
@@ -623,29 +623,29 @@ pub(crate) unsafe fn comp_text_clone(t: usize, with_links: bool) -> [usize; 2] {
 }
 
 /// "%s%s", the format of the appended string.
-pub(crate) const COMP_TEXT_JOIN: usize = 0x99ec04;
+pub(crate) const COMP_TEXT_JOIN: u32 = 0x99ec04;
 
 /// A Text object (8 bytes): the string (+0, heap, operator new) and the link list (+4, an LLIST of 0xd0-byte links:
 /// the phrase at +0, at most 200 bytes with its terminator, the link kind at +0xc8 and its data at +0xcc).
-pub(crate) const TEXT_STRING: usize = 0;
+pub(crate) const TEXT_STRING: u32 = 0;
 
-pub(crate) const TEXT_LINKS: usize = 4;
+pub(crate) const TEXT_LINKS: u32 = 4;
 
-pub(crate) const TEXT_LINK_SIZE: usize = 0xd0;
+pub(crate) const TEXT_LINK_SIZE: u32 = 0xd0;
 
-pub(crate) const TEXT_LINK_KIND: usize = 0xc8;
+pub(crate) const TEXT_LINK_KIND: u32 = 0xc8;
 
-pub(crate) const TEXT_LINK_DATA: usize = 0xcc;
+pub(crate) const TEXT_LINK_DATA: u32 = 0xcc;
 
-pub(crate) const TEXT_LINK_MAX_PHRASE: usize = 0xc8;
+pub(crate) const TEXT_LINK_MAX_PHRASE: u32 = 0xc8;
 
 /// The lines `Text::draw_wrapped` breaks a text into: a global table of 501-byte C strings.
-pub(crate) const WRAPPED_LINES: usize = 0xadae1c;
+pub(crate) const WRAPPED_LINES: u32 = 0xadae1c;
 
-pub(crate) const WRAPPED_LINE_SIZE: usize = 0x1f5;
+pub(crate) const WRAPPED_LINE_SIZE: u32 = 0x1f5;
 
 /// Lines the original's left and right tables hold (two 50-int arrays on its stack).
-pub(crate) const WRAPPED_MAX_LINES: usize = 50;
+pub(crate) const WRAPPED_MAX_LINES: u32 = 50;
 
 /// The comp_text.cpp path of the error box.
-pub(crate) const COMP_TEXT_CPP: usize = 0x99ebd8;
+pub(crate) const COMP_TEXT_CPP: u32 = 0x99ebd8;

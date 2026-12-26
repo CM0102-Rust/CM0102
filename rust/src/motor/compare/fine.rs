@@ -3,8 +3,8 @@ use super::*;
 // The comparers of the routines in ../fine.rs.
 
 /// Comparer for `post_fine_reaction_news`.
-pub(crate) unsafe extern "stdcall" fn compare_post_fine_reaction_news(player: usize, reason: u32, reaction: u32, deadline: u32, efeitos: u32) {
-    let o = original_fn::<unsafe extern "stdcall" fn(usize, u32, u32, u32, u32)>(IDX_POST_FINE_REACTION_NEWS);
+pub(crate) unsafe extern "stdcall" fn compare_post_fine_reaction_news(player: u32, reason: u32, reaction: u32, deadline: u32, efeitos: u32) {
+    let o = original_fn::<unsafe extern "stdcall" fn(u32, u32, u32, u32, u32)>(IDX_POST_FINE_REACTION_NEWS as u32);
     let mut regions = vec![(G_CONTRACT_LOOKUP_RESULT, 4)];
     regions.extend(crate::rng::STATE_REGIONS);
     let before = crate::comparison::MemorySnapshot::read(&regions);
@@ -22,6 +22,6 @@ pub(crate) unsafe extern "stdcall" fn compare_post_fine_reaction_news(player: us
 }
 
 /// Comparer for `post_coach_fine_feedback_news`.
-pub(crate) unsafe extern "stdcall" fn compare_post_coach_fine_feedback_news(player: usize, coach: usize, outcome: u32) {
-    original_fn::<unsafe extern "stdcall" fn(usize, usize, u32)>(IDX_POST_COACH_FINE_FEEDBACK_NEWS)(player, coach, outcome)
+pub(crate) unsafe extern "stdcall" fn compare_post_coach_fine_feedback_news(player: u32, coach: u32, outcome: u32) {
+    original_fn::<unsafe extern "stdcall" fn(u32, u32, u32)>(IDX_POST_COACH_FINE_FEEDBACK_NEWS as u32)(player, coach, outcome)
 }

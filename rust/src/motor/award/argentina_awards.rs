@@ -8,9 +8,9 @@ use super::*;
 /// not overlap); with a file, the saved awards; when they do not load (or without a file),
 /// `ArgentinaAwards::init_awards(file)`. Returns this.
 /// Original: `ArgentinaAwards::ArgentinaAwards` (0x40a350, argentina_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn argentina_awards_construct(this: usize, file: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn argentina_awards_construct(this: u32, file: u32) -> u32 {
     covered!("rx13_3 argentine awards object");
-    nation_awards_construct(this, &ARGENTINA_AWARDS, file, core::mem::transmute(FN_ARGENTINA_AWARDS_INIT))
+    nation_awards_construct(this, &ARGENTINA_AWARDS, file, core::mem::transmute(FN_ARGENTINA_AWARDS_INIT as usize))
 }
 
 /// rule: Argentina has two awards, the team of the week of the first division (national reputation 2000) and of the
@@ -21,7 +21,7 @@ pub(crate) unsafe extern "thiscall" fn argentina_awards_construct(this: usize, f
 /// reputation, world reputation 0, the division, span 1, mode 0, the file, for players. The original counts the slot
 /// index only when the first award's new succeeds; the copy keeps the fixed slots.
 /// Original: `ArgentinaAwards::init_awards` (0x40a3e0, argentina_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn argentina_awards_init(this: usize, file: usize) {
+pub(crate) unsafe extern "thiscall" fn argentina_awards_init(this: u32, file: u32) {
     let n = read_u32(this + nation_awards_fields::NATION_ID);
     let specs: Vec<AwardSpec> = ARGENTINA_TEAM_AWARDS.iter().enumerate()
         .map(|(k, &(key, national, comp))| AwardSpec::Team([n, k as u32, read_u32(key), national, 0, read_u32(comp), 1, 0, file as u32, 1]))
@@ -34,24 +34,24 @@ pub(crate) unsafe extern "thiscall" fn argentina_awards_init(this: usize, file: 
 ///
 /// `nation_awards_base_daily_update(this, today)`.
 /// Original: `ArgentinaAwards::daily_update` (0x40a550, argentina_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn argentina_awards_daily_update(this: usize, today: usize) {
+pub(crate) unsafe extern "thiscall" fn argentina_awards_daily_update(this: u32, today: u32) {
     covered!("rx13_3 argentine awards day");
     nation_awards_base_daily_update(this, today)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_argentina_awards_construct(this: usize, file: usize) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_ARGENTINA_AWARDS_CONSTRUCT)(this, file);
+pub(crate) unsafe extern "thiscall" fn compare_argentina_awards_construct(this: u32, file: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_ARGENTINA_AWARDS_CONSTRUCT as u32)(this, file);
     compare_nation_awards_built(r, this, file, &ARGENTINA_AWARDS, 2, "argentina_awards_construct")
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_argentina_awards_init(this: usize, file: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_ARGENTINA_AWARDS_INIT);
+pub(crate) unsafe extern "thiscall" fn compare_argentina_awards_init(this: u32, file: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_ARGENTINA_AWARDS_INIT as u32);
     compare_nation_awards_init(this, || o(this, file), "argentina_awards_init");
 }
 
 /// Only the original (the month change gives the month awards once).
-pub(crate) unsafe extern "thiscall" fn compare_argentina_awards_daily_update(this: usize, today: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_ARGENTINA_AWARDS_DAILY_UPDATE)(this, today)
+pub(crate) unsafe extern "thiscall" fn compare_argentina_awards_daily_update(this: u32, today: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_ARGENTINA_AWARDS_DAILY_UPDATE as u32)(this, today)
 }
 
 /// rule: each week, the team of the week of the Argentine first and second divisions, when the award asked for is one
@@ -60,21 +60,21 @@ pub(crate) unsafe extern "thiscall" fn compare_argentina_awards_daily_update(thi
 /// `nation_awards_team_of_the_week_of` with the slots 0 and 1: when `award` is one of them, the team of the week of its
 /// competition (`build_team_of_the_week`); any other award, nothing.
 /// Original: `ArgentinaAwards::update_team_of_the_week` (0x40a560, argentina_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn argentina_awards_update_team_of_the_week(this: usize, award: usize) {
+pub(crate) unsafe extern "thiscall" fn argentina_awards_update_team_of_the_week(this: u32, award: u32) {
     covered!("rx13_4 argentine team of the week");
     nation_awards_team_of_the_week_of(this, award, &[0, 1]) // rx13_4: both divisions
 }
 
 /// Only the original (the team of the week is chosen once).
-pub(crate) unsafe extern "thiscall" fn compare_argentina_awards_update_team_of_the_week(this: usize, award: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_ARGENTINA_AWARDS_UPDATE_TEAM_OF_THE_WEEK)(this, award)
+pub(crate) unsafe extern "thiscall" fn compare_argentina_awards_update_team_of_the_week(this: u32, award: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_ARGENTINA_AWARDS_UPDATE_TEAM_OF_THE_WEEK as u32)(this, award)
 }
 
 /// "E:\dev\CM3\cm3 00-01\cm3\code\award\argentina_awards.cpp" (the error boxes).
-pub(crate) const ARGENTINA_AWARDS_CPP: usize = 0x987924;
+pub(crate) const ARGENTINA_AWARDS_CPP: u32 = 0x987924;
 
 /// `ArgentinaAwards::init_awards(file)` (0x40a3e0, thiscall, ret 4), through its hook.
-pub(crate) const FN_ARGENTINA_AWARDS_INIT: usize = 0x40a3e0;
+pub(crate) const FN_ARGENTINA_AWARDS_INIT: u32 = 0x40a3e0;
 
 /// The Argentine awards' class: the vtable 0x96748c, Argentina (`KEY_NATION_ARGENTINA`), nation id 3, type 1, no month
 /// ratings.
@@ -83,7 +83,7 @@ pub(crate) const ARGENTINA_AWARDS: NationAwardsClass = NationAwardsClass { vtabl
 
 /// The Argentine team of the week awards in table order: the staff competition, the national reputation and the club
 /// competition (the first and the second division).
-pub(crate) const ARGENTINA_TEAM_AWARDS: [(usize, u32, usize); 2] = [
+pub(crate) const ARGENTINA_TEAM_AWARDS: [(u32, u32, u32); 2] = [
     (KEY_STAFF_COMP_ARGENTINIAN_PREMIER_DIVISION_TEAM_OF_THE, 2000, KEY_CLUB_COMP_ARGENTINE_PREMIER_DIVISION),
     (KEY_STAFF_COMP_ARGENTINIAN_SECOND_DIVISION_TEAM_OF_THE, 1000, KEY_CLUB_COMP_ARGENTINE_SECOND_DIVISION),
 ];

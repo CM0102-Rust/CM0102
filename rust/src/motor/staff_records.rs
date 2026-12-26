@@ -5,7 +5,7 @@ use super::*;
 /// The copies run without the histories (file), without the news (`0x75c390`), without ending the call-ups (`0x774f30`)
 /// and without the renewal (`0x4cda70`), noting the contracts the renewal would touch.
 pub(crate) static STAFF_HISTORY_DRY_RUN: AtomicBool = AtomicBool::new(false);
-pub(crate) static mut DRY_RUN_RENEWED_CONTRACTS: Vec<usize> = Vec::new();
+pub(crate) static mut DRY_RUN_RENEWED_CONTRACTS: Vec<u32> = Vec::new();
 /// After the copy's last day count (`exe::date_days_since`), the rehearsal skipped a call of the original routine that also counts
 /// days and leaves its static scratch date (0xae2470) in another year: the renewal (`contract_manager_offer_contract`, by age), the end of the
 /// call-ups (`end_duty_for_competition`) or the praise news item (`queue_trophy_praise_story`). That date is then left out of the check.
@@ -30,7 +30,7 @@ pub(crate) unsafe fn raise_champion_reputation(club: Club, weight: i16, champion
 }
 
 /// Adds d to the contract morale byte (+0x44), clamped to −100..100.
-pub(crate) unsafe fn add_contract_morale(k: usize, d: i32) {
+pub(crate) unsafe fn add_contract_morale(k: u32, d: i32) {
     let k = Contract(k);
     let c = k.morale();
     let x = c as i32 + d;
@@ -68,13 +68,13 @@ pub(crate) unsafe fn offer_renewal_if_due(club: Club, p: Staff, k: Contract) {
 
 /// Adds history entry e for each of the 20 lineup players (+0x190, 0x49 bytes, −1 empty) except non-players and the
 /// manager.
-pub(crate) unsafe fn add_lineup_histories(this: usize, club: Club, lineup: usize, e: &[u8; 0x40]) {
-    for j in 0..0x14usize {
+pub(crate) unsafe fn add_lineup_histories(this: u32, club: Club, lineup: u32, e: &[u8; 0x40]) {
+    for j in 0..0x14u32 {
         let id = read_i32(lineup + 0x49 * j);
         if id == -1 {
             continue;
         }
-        let p = read_usize(G_STAFF_TABLE).wrapping_add((id as u32).wrapping_mul(staff::SIZE as u32) as usize);
+        let p = read_usize(G_STAFF_TABLE).wrapping_add((id as u32).wrapping_mul(staff::SIZE as u32) as u32);
         if p != 0 && read_i32(p) >= read_i32(G_STAFF_COUNT) {
             continue;
         }
@@ -91,7 +91,7 @@ pub(crate) unsafe fn add_lineup_histories(this: usize, club: Club, lineup: usize
 
 /// Adds a dated club history entry (type at +8, competition id at +9) to the club history FILE_LLIST [this+4]; skipped
 /// in rehearsal.
-pub(crate) unsafe fn add_club_history(this: usize, club: Club, kind: u8, comp: Competition) {
+pub(crate) unsafe fn add_club_history(this: u32, club: Club, kind: u8, comp: Competition) {
     let mut e = history_entry();
     stamp_game_date(e.as_mut_ptr());
     e[8] = kind;
@@ -114,7 +114,7 @@ pub(crate) unsafe fn post_trophy_praise(club: Club, comp: Competition, mark: u32
 
 /// Manager rating increments (k1, k2) by competition stage: 400/400, or 200 (foreign manager) / 200 in a stage-1
 /// competition (+0x42 = 1).
-pub(crate) unsafe fn manager_rating_gains(t: Staff, club: Club, id_comp: usize) -> (i32, i32) {
+pub(crate) unsafe fn manager_rating_gains(t: Staff, club: Club, id_comp: u32) -> (i32, i32) {
     let c = League(read_usize(read_usize(G_COMP_OBJECT_TABLE).wrapping_add(4 * id_comp)));
     if (c.club_sides() as i8) != 1 {
         (400, 400)
@@ -146,7 +146,7 @@ pub(crate) unsafe fn manager_rating_gains(t: Staff, club: Club, id_comp: usize) 
 /// renewal; otherwise morale +10 and +50 on the contract. The club's history (type 5); with the media (`G_MEDIA`) and
 /// weight above 3, the praise (`queue_trophy_praise_story` with 1) and, above 12, with 3.
 /// Original: `Staff_Records::add_league_champions_record` (0x868c50, staff_records.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn add_league_champions_record(this: usize, club: usize, comp: usize) {
+pub(crate) unsafe extern "thiscall" fn add_league_champions_record(this: u32, club: u32, comp: u32) {
     let comp = Competition(comp);
     let club = Club(club);
     if club.is_null() || comp.is_null() {
@@ -204,7 +204,7 @@ pub(crate) unsafe extern "thiscall" fn add_league_champions_record(this: usize, 
     }
     // 0x7c1e30: push 6,5f; push 1; push 2; push player sheet; mov ecx, [0xb74350] -> thiscall (ret 0x10, x87); 0x544710: 3
     // pushes; add esp, 0xc -> cdecl; 0x4cf5f0: push club; push p; mov ecx, [0xae1050] -> thiscall (ret 8)
-    for j in 0..50usize {
+    for j in 0..50u32 {
         let p = Staff(club.squad(j));
         if p.is_null() || p.player().is_null() || read_i32(p.addr()) >= read_i32(G_STAFF_COUNT) || p.club_job() != club
             || p == club.manager()
@@ -259,7 +259,7 @@ pub(crate) unsafe extern "thiscall" fn add_league_champions_record(this: usize, 
 /// (`exe::nationalteams_end_duty_for_competition`); the club's history (type 0); with the media and weight above 10,
 /// the praise (`queue_trophy_praise_story` with 1) and, with weight above 12 or reputation below 2500, with 3.
 /// Original: `Staff_Records::add_cup_winners_record` (0x86a800, staff_records.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn add_cup_winners_record(this: usize, club: usize, game: usize, fixture: usize) {
+pub(crate) unsafe extern "thiscall" fn add_cup_winners_record(this: u32, club: u32, game: u32, fixture: u32) {
     let fixture = MatchRecord(fixture);
     let game = Fixture(game);
     let club = Club(club);
@@ -278,7 +278,7 @@ pub(crate) unsafe extern "thiscall" fn add_cup_winners_record(this: usize, club:
     if !t.is_null() {
         if !t.non_player().is_null() {
             let (k1, k2) = manager_rating_gains(t, club, read_usize(game.addr()));
-            let side = fixture.addr() + match_record::HOME_MANAGER_CURRENT_REPUTATION + match_record::SIDE_SIZE * (game.away_club() == club) as usize;
+            let side = fixture.addr() + match_record::HOME_MANAGER_CURRENT_REPUTATION + match_record::SIDE_SIZE * (game.away_club() == club) as u32;
             raise_side_rating(side, weight, 400);
             raise_side_rating(side + 2, weight, k1);
             raise_side_rating(side + 4, weight, k2);
@@ -302,9 +302,9 @@ pub(crate) unsafe extern "thiscall" fn add_cup_winners_record(this: usize, club:
     if chairman != 0 {
         append_person_history_by_id(!STAFF_HISTORY_DRY_RUN.load(Relaxed), this, read_usize(chairman), &e);
     }
-    let lineup = fixture.addr() + match_record::ROW_STAFF_ID + match_record::SIDE_SIZE * (club != game.home_club()) as usize;
+    let lineup = fixture.addr() + match_record::ROW_STAFF_ID + match_record::SIDE_SIZE * (club != game.home_club()) as u32;
     add_lineup_histories(this, club, lineup, &e);
-    for j in 0..50usize {
+    for j in 0..50u32 {
         if (comp.reputation() as i32).wrapping_mul(400) < club.reputation() as i32 {
             break;
         }
@@ -360,11 +360,11 @@ pub(crate) unsafe extern "thiscall" fn add_cup_winners_record(this: usize, club:
 /// the first renewed one is left out of the equality and checked against the range of `0x544710`; the static date is
 /// left out when the dry run skipped, after the copy's last day count, an original call that counts days
 /// (DRY_RUN_STRAY_SCRATCH_DATE). Seen in ENG in May 2002 and in the 8-league audit.
-pub(crate) unsafe fn compare_champion_update(name: &str, this: usize, club: Club, notes: (usize, usize), league: bool, original: impl FnOnce(), copy: impl FnOnce()) {
-    let mut fixas: Vec<(usize, usize)> = vec![(club.addr() + club::REPUTATION, 2), (G_DAYS_SINCE_SCRATCH_DATE, 8), notes];
+pub(crate) unsafe fn compare_champion_update(name: &str, this: u32, club: Club, notes: (u32, u32), league: bool, original: impl FnOnce(), copy: impl FnOnce()) {
+    let mut fixas: Vec<(u32, u32)> = vec![(club.addr() + club::REPUTATION, 2), (G_DAYS_SINCE_SCRATCH_DATE, 8), notes];
     let t = club.manager().addr();
     if t != 0 {
-        let record: unsafe extern "thiscall" fn(usize, usize, u32) -> usize = core::mem::transmute(FN_STAFF_RECORDS_GET_MANAGER_RECORD);
+        let record: unsafe extern "thiscall" fn(u32, u32, u32) -> u32 = core::mem::transmute(FN_STAFF_RECORDS_GET_MANAGER_RECORD as usize);
         let r = record(this, t, 1);
         if r != 0 {
             fixas.push((r, 0xd2));
@@ -376,7 +376,7 @@ pub(crate) unsafe fn compare_champion_update(name: &str, this: usize, club: Club
     }
     let mut contracts = Vec::new();
     let mut sheets = Vec::new(); // (morale from the record, contract or 0, previous morale), in squad order
-    for j in 0..50usize {
+    for j in 0..50u32 {
         let p = Staff(club.squad(j));
         if p.is_null() || p.player().is_null() || read_i32(p.addr()) >= read_i32(G_STAFF_COUNT) {
             continue;
@@ -409,7 +409,7 @@ pub(crate) unsafe fn compare_champion_update(name: &str, this: usize, club: Club
     count.extend(sheets.iter().take(cut + 1).map(|&(m, _, _)| (m, 1)));
     count.extend(contracts.iter().filter(|k| !renovados.contains(k)).map(|&k| (k + contract::MORALE, 1)));
     // The later ones, by the range of 0x544710: morale m rises from 0 to 20 (+20 or +10 drawn), clamped to 1..20.
-    let band = |&(m, _, m0): &(usize, usize, i8)| -> bool {
+    let band = |&(m, _, m0): &(u32, u32, i8)| -> bool {
         let (m0, v) = (m0 as i32, read_i8(m) as i32);
         v >= m0.clamp(1, 20) && v <= (m0 + 20).clamp(1, 20)
     };
@@ -431,28 +431,28 @@ pub(crate) unsafe fn compare_champion_update(name: &str, this: usize, club: Club
 /// otherwise, as in the original, the person itself. Zeroes the 0xd2 bytes and puts −1 in +0x86, +0xc2, +0xc6, +0x4a,
 /// +0x5e and +0x72.
 /// Original: `Staff_Records::clear_human_manager_record` (0x86fc70, staff_records.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn clear_human_manager_record(this: usize, person: usize) {
+pub(crate) unsafe extern "thiscall" fn clear_human_manager_record(this: u32, person: u32) {
     let id = read_i32(person);
     let lim = read_i32(G_STAFF_COUNT);
     let r = if id >= lim.wrapping_sub(0x10) && id < lim {
         let slot = id.wrapping_sub(lim).wrapping_add(read_i32(G_NON_PLAYER_COUNT)).wrapping_add(0x10);
-        read_usize(this + staff_records_fields::MANAGER_RECORDS).wrapping_add((slot as usize).wrapping_mul(0xd2))
+        read_usize(this + staff_records_fields::MANAGER_RECORDS).wrapping_add((slot as u32).wrapping_mul(0xd2))
     } else {
         person
     };
     core::ptr::write_bytes(r as *mut u8, 0, 0xd2);
-    for o in [0x86usize, 0xc2, 0xc6, 0x4a, 0x5e, 0x72] {
+    for o in [0x86u32, 0xc2, 0xc6, 0x4a, 0x5e, 0x72] {
         write_i32(r + o, -1);
     }
 }
 
 /// Adds 1 to the i16 at address a.
-pub(crate) unsafe fn increment_i16(a: usize) {
+pub(crate) unsafe fn increment_i16(a: u32) {
     write_i16(a, read_i16(a).wrapping_add(1));
 }
 
 /// Returns the club manager's points record (FN_STAFF_RECORDS_GET_MANAGER_RECORD with create), or 0 without a manager.
-pub(crate) unsafe fn club_manager_record(this: usize, club: Club) -> ManagerRecord {
+pub(crate) unsafe fn club_manager_record(this: u32, club: Club) -> ManagerRecord {
     let t = club.manager().addr();
     if t == 0 {
         return ManagerRecord(0);
@@ -461,7 +461,7 @@ pub(crate) unsafe fn club_manager_record(this: usize, club: Club) -> ManagerReco
 }
 
 /// Points of one side in match m from four signed bytes: (((a + b) × 5 + (c − b)) × 2 + d) × 5.
-pub(crate) unsafe fn side_match_points(m: usize, a: usize, b: usize, c: usize, d: usize) -> i32 {
+pub(crate) unsafe fn side_match_points(m: u32, a: u32, b: u32, c: u32, d: u32) -> i32 {
     let x = read_i8_as_i32(m + a).wrapping_add(read_i8_as_i32(m + b));
     let y = read_u8(m + c).wrapping_sub(read_u8(m + b)) as i8 as i32;
     let x = x.wrapping_mul(5).wrapping_add(y);
@@ -503,7 +503,7 @@ pub(crate) unsafe fn match_rating_for_manager(p: Fixture, side: u32, out: &mut u
 /// `.national_season_points()`/`.season_points()` received the routine's [esp+0x10], the home manager's rating (or his
 /// bonus, without a record); they now receive his own rating.
 /// Original: `Staff_Records::record_match_result` (0x868830, staff_records.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn record_match_result(this: usize, p: usize, m: usize) {
+pub(crate) unsafe extern "thiscall" fn record_match_result(this: u32, p: u32, m: u32) {
     let p = Fixture(p);
     if p.category() == match_category::FRIENDLY {
         return;
@@ -604,7 +604,7 @@ pub(crate) unsafe extern "thiscall" fn record_match_result(this: usize, p: usize
 /// (`.manager()`; type 0xa: the club id, the competition of `.competition()`, the stage `.stage_id()` and the position
 /// k + 1), in the archive (0x58e340).
 /// Original: `Staff_Records::add_league_finish_records` (0x86a070, staff_records.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn add_league_finish_records(this: usize, league: usize) {
+pub(crate) unsafe extern "thiscall" fn add_league_finish_records(this: u32, league: u32) {
     let league = League(league);
     covered!("cqa_11 end of the league");
     let mut e = history_entry();
@@ -639,7 +639,7 @@ pub(crate) static SUPPORTERS_PLAYER_OF_YEAR_DRY_RUN: AtomicBool = AtomicBool::ne
 /// (`staff_records.cpp 4112`) in place of the history, then the read of the null person's `.loyalty()` faults, as in
 /// the original.
 /// Original: `Staff_Records::add_supporters_player_of_year_record` (0x86dc30, staff_records.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn add_supporters_player_of_year_record(this: usize, person: usize, club: usize, a: u32, b: u32) {
+pub(crate) unsafe extern "thiscall" fn add_supporters_player_of_year_record(this: u32, person: u32, club: u32, a: u32, b: u32) {
     let person = Staff(person);
     let mut e = history_entry();
     stamp_game_date(e.as_mut_ptr());
@@ -665,7 +665,7 @@ pub(crate) static CUP_PLACED_CLUB_DRY_RUN: AtomicBool = AtomicBool::new(false);
 
 /// Appends history entry e to club id's list in the club history FILE_LLIST [this+4]; nothing in rehearsal (takes the
 /// club id; skipped in rehearsal).
-pub(crate) unsafe fn append_club_history_by_id(this: usize, id: usize, e: &[u8; 0x40]) {
+pub(crate) unsafe fn append_club_history_by_id(this: u32, id: u32, e: &[u8; 0x40]) {
     if CUP_PLACED_CLUB_DRY_RUN.load(Relaxed) {
         return;
     }
@@ -674,7 +674,7 @@ pub(crate) unsafe fn append_club_history_by_id(this: usize, id: usize, e: &[u8; 
 }
 
 /// Raises a side rating word by ftol(weight × k × [0x96ff88]), floored at weight × k and capped at 10000.
-pub(crate) unsafe fn raise_side_rating(a: usize, weight: i16, k: i32) {
+pub(crate) unsafe fn raise_side_rating(a: u32, weight: i16, k: i32) {
     let sum = ftol((weight as i32).wrapping_mul(k) as f64 * read_f64(rdata::F64_0_1639344262));
     let x = read_i16(a).wrapping_add(sum as i16);
     write_i16(a, x);
@@ -695,7 +695,7 @@ pub(crate) unsafe fn raise_side_rating(a: usize, weight: i16, k: i32) {
 /// line-up (+0x190, 0x49 bytes, −1 empty; valid persons and excluding the manager); for third place, the call-ups end
 /// in the stored competitions (0x76d940, `end_duty_for_nation_in_competition` with both clubs); finally the club history (type at +8, competition
 /// at +9).
-pub(crate) unsafe fn update_cup_placed_club(this: usize, club: Club, game: Fixture, fixture: MatchRecord, kind: u8) {
+pub(crate) unsafe fn update_cup_placed_club(this: u32, club: Club, game: Fixture, fixture: MatchRecord, kind: u8) {
     let (limiar, teto, k, metade) = if kind == 1 { (500, 350, 300, 150) } else { (500, 200, 200, 100) };
     let comp = game.competition();
     let weight = comp.reputation();
@@ -727,7 +727,7 @@ pub(crate) unsafe fn update_cup_placed_club(this: usize, club: Club, game: Fixtu
             } else {
                 (if exe::database_is_staff_foreign(t, club.nation().addr(), 1) != 0 { metade } else { k }, metade)
             };
-            let side = fixture.addr() + match_record::HOME_MANAGER_CURRENT_REPUTATION + match_record::SIDE_SIZE * (game.away_club() == club) as usize;
+            let side = fixture.addr() + match_record::HOME_MANAGER_CURRENT_REPUTATION + match_record::SIDE_SIZE * (game.away_club() == club) as u32;
             raise_side_rating(side, weight, k);
             raise_side_rating(side + 2, weight, k1);
             raise_side_rating(side + 4, weight, k2);
@@ -738,13 +738,13 @@ pub(crate) unsafe fn update_cup_placed_club(this: usize, club: Club, game: Fixtu
     if chairman != 0 {
         append_person_history_by_id(!CUP_PLACED_CLUB_DRY_RUN.load(Relaxed), this, read_usize(chairman), &e);
     }
-    let lineup = fixture.addr() + match_record::ROW_STAFF_ID + match_record::SIDE_SIZE * (club != game.home_club()) as usize;
-    for j in 0..0x14usize {
+    let lineup = fixture.addr() + match_record::ROW_STAFF_ID + match_record::SIDE_SIZE * (club != game.home_club()) as u32;
+    for j in 0..0x14u32 {
         let id = read_i32(lineup + 0x49 * j);
         if id == -1 {
             continue;
         }
-        let p = read_usize(G_STAFF_TABLE).wrapping_add((id as u32).wrapping_mul(staff::SIZE as u32) as usize);
+        let p = read_usize(G_STAFF_TABLE).wrapping_add((id as u32).wrapping_mul(staff::SIZE as u32) as u32);
         if p != 0 && read_i32(p) >= read_i32(G_STAFF_COUNT) {
             continue;
         }
@@ -758,7 +758,7 @@ pub(crate) unsafe fn update_cup_placed_club(this: usize, club: Club, game: Fixtu
         append_person_history_by_id(!CUP_PLACED_CLUB_DRY_RUN.load(Relaxed), this, read_usize(p), &e);
     }
     if kind == 2 && !CUP_PLACED_CLUB_DRY_RUN.load(Relaxed) {
-        let stored: unsafe extern "stdcall" fn(usize) -> u32 = core::mem::transmute(FN_NATIONAL_TEAMS_IS_FINALS_COMP);
+        let stored: unsafe extern "stdcall" fn(u32) -> u32 = core::mem::transmute(FN_NATIONAL_TEAMS_IS_FINALS_COMP as usize);
         if stored(game.competition().addr()) != 0 {
             exe::nationalteams_end_duty_for_nation_in_competition(read_usize(G_NATIONAL_TEAMS), game.home_club(), game.competition());
             exe::nationalteams_end_duty_for_nation_in_competition(read_usize(G_NATIONAL_TEAMS), game.away_club(), game.competition());
@@ -774,7 +774,7 @@ pub(crate) unsafe fn update_cup_placed_club(this: usize, club: Club, game: Fixtu
 /// the cup runner-up: the club reputation rises up to weight × 500 (at most 350 at once), its side's three match
 /// ratings by the weight, and the manager, chairman, line-up and club histories
 /// Original: `Staff_Records::add_cup_runners_up_record` (0x86b0b0, staff_records.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn add_cup_runners_up_record(this: usize, club: usize, game: usize, fixture: usize) {
+pub(crate) unsafe extern "thiscall" fn add_cup_runners_up_record(this: u32, club: u32, game: u32, fixture: u32) {
     if club == 0 || game == 0 || fixture == 0 {
         return show_error_at(0xa83b78, 0x5f6);
     }
@@ -784,7 +784,7 @@ pub(crate) unsafe extern "thiscall" fn add_cup_runners_up_record(this: usize, cl
 /// the cup third place: the same with weight × 200 (at most 200) and smaller ratings; ends the call-ups in the stored
 /// competitions
 /// Original: `Staff_Records::add_cup_third_place_record` (0x86b710, staff_records.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn add_cup_third_place_record(this: usize, club: usize, game: usize, fixture: usize) {
+pub(crate) unsafe extern "thiscall" fn add_cup_third_place_record(this: u32, club: u32, game: u32, fixture: u32) {
     if club == 0 || game == 0 || fixture == 0 {
         return show_error_at(0xa83b78, 0x67b);
     }
@@ -797,7 +797,7 @@ pub(crate) unsafe fn compare_cup_placed(name: &str, club: Club, game: Fixture, f
     if club.is_null() || game.is_null() || fixture.is_null() {
         return original();
     }
-    let reg = [(club.addr() + club::REPUTATION, 2), (fixture.addr() + match_record::HOME_MANAGER_CURRENT_REPUTATION + match_record::SIDE_SIZE * (game.away_club() == club) as usize, 6)];
+    let reg = [(club.addr() + club::REPUTATION, 2), (fixture.addr() + match_record::HOME_MANAGER_CURRENT_REPUTATION + match_record::SIDE_SIZE * (game.away_club() == club) as u32, 6)];
     let before = crate::comparison::MemorySnapshot::read(&reg);
     CUP_PLACED_CLUB_DRY_RUN.store(true, Relaxed);
     copy();
@@ -810,13 +810,13 @@ pub(crate) unsafe fn compare_cup_placed(name: &str, club: Club, game: Fixture, f
 }
 
 /// Copies date src into dst (`exe::date_operator_3d`).
-pub(crate) unsafe fn staff_records_copy_date(dst: usize, src: usize) {
+pub(crate) unsafe fn staff_records_copy_date(dst: u32, src: u32) {
     let mut t = [0u8; 8];
-    exe::date_operator_3d(dst, (t.as_mut_ptr()) as usize, src);
+    exe::date_operator_3d(dst, (t.as_mut_ptr()) as u32, src);
 }
 
 /// Days of date a minus date b (`exe::date_days_since`, b by value; writes the static date 0xae2470).
-pub(crate) unsafe fn days_between(a: usize, b: usize) -> i32 {
+pub(crate) unsafe fn days_between(a: u32, b: u32) -> i32 {
     exe::date_days_since(a, read_usize(b) as u32, read_usize(b + 4) as u32)
 }
 
@@ -840,7 +840,7 @@ pub(crate) unsafe fn days_between(a: usize, b: usize) -> i32 {
 /// manager and the three keys) and the club's (type 0x96 in +8, the manager, the keys and signed). Null manager or
 /// club: the error box (line 0x3b1).
 /// Original: `Staff_Records::record_manager_job_change` (0x869aa0, staff_records.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn record_manager_job_change(this: usize, manager: usize, club: usize, signed: u32) {
+pub(crate) unsafe extern "thiscall" fn record_manager_job_change(this: u32, manager: u32, club: u32, signed: u32) {
     let club = Club(club);
     if club.is_null() || manager == 0 {
         return show_error_at(0xa83b78, 0x3b1);
@@ -929,7 +929,7 @@ pub(crate) unsafe extern "thiscall" fn record_manager_job_change(this: usize, ma
 /// Null person or award: the "Error" box (line 0x7ee). Otherwise the person's history (type 0x32: the club id or −1,
 /// the award id, `a` as unsigned 16 bits and `b` as a signed byte), in the archive (0x58e340).
 /// Original: `Staff_Records::add_team_of_year_record` (0x86c730, staff_records.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn add_team_of_year_record(this: usize, person: usize, club: usize, prize: usize, a: u32, b: u32) {
+pub(crate) unsafe extern "thiscall" fn add_team_of_year_record(this: u32, person: u32, club: u32, prize: u32, a: u32, b: u32) {
     covered!("cps_10 team of the year");
     if person == 0 || prize == 0 {
         show_error_at(0xa83b78, 0x7ee);
@@ -964,7 +964,7 @@ pub(crate) unsafe fn club_manager_record_global(club: Club) -> ManagerRecord {
 /// The records of the two clubs' managers (club_manager_record_global); neither, 0; only `a`'s missing, 1; only `b`'s
 /// missing, −1; with both, `b`'s league season points (`.season_points()`) minus `a`'s (more points first).
 /// Original: `staff_records_compare_clubs_by_manager_points` (0x870220, staff_records.cpp, cdecl).
-pub(crate) unsafe extern "C" fn staff_records_compare_clubs_by_manager_points(a: usize, b: usize) -> i32 {
+pub(crate) unsafe extern "C" fn staff_records_compare_clubs_by_manager_points(a: u32, b: u32) -> i32 {
     let (ca, cb) = (read_usize(a), read_usize(b));
     let ra = ManagerRecord((club_manager_record_global(Club(ca))).addr());
     let rb = ManagerRecord((club_manager_record_global(Club(cb))).addr());
@@ -981,7 +981,7 @@ pub(crate) unsafe extern "C" fn staff_records_compare_clubs_by_manager_points(a:
 // simplification: 0x86f5b0 creates the missing record; the original runs first and the copy only finds the ones it created.
 
 /// Adds v to the i32 at address a.
-pub(crate) unsafe fn staff_records_add_i32(a: usize, v: i32) {
+pub(crate) unsafe fn staff_records_add_i32(a: u32, v: i32) {
     write_i32(a, read_i32(a).wrapping_add(v));
 }
 
@@ -993,18 +993,18 @@ pub(crate) unsafe fn staff_records_add_i32(a: usize, v: i32) {
 pub(crate) unsafe fn dated_history_entry() -> [u8; 0x40] {
     let mut e = [0u8; 0x40];
     let mut t = [0u8; 8];
-    exe::date_date_54a110((e.as_mut_ptr()) as usize);
-    exe::date_operator_3d((e.as_mut_ptr()) as usize, (t.as_mut_ptr()) as usize, G_CURRENT_DATE);
+    exe::date_date_54a110((e.as_mut_ptr()) as u32);
+    exe::date_operator_3d((e.as_mut_ptr()) as u32, (t.as_mut_ptr()) as u32, G_CURRENT_DATE);
     e
 }
 
 /// Writes u32 v at offset o of a history entry.
-pub(crate) unsafe fn put_u32(e: &mut [u8; 0x40], o: usize, v: u32) {
-    e[o..o + 4].copy_from_slice(&v.to_le_bytes());
+pub(crate) unsafe fn put_u32(e: &mut [u8; 0x40], o: u32, v: u32) {
+    e[o as usize..(o + 4) as usize].copy_from_slice(&v.to_le_bytes());
 }
 
 /// Appends entry e to the list of id (head/tail at base + id × 8) in FILE_LLIST arq; nothing when not writing.
-pub(crate) unsafe fn append_history(write: bool, arq: usize, base: usize, id: usize, e: &[u8; 0x40]) {
+pub(crate) unsafe fn append_history(write: bool, arq: u32, base: u32, id: u32, e: &[u8; 0x40]) {
     if !write {
         return;
     }
@@ -1013,12 +1013,12 @@ pub(crate) unsafe fn append_history(write: bool, arq: usize, base: usize, id: us
 }
 
 /// Appends entry e to the person's history (file [this], lists [this+0xc]).
-pub(crate) unsafe fn append_person_history(write: bool, this: usize, person: Staff, e: &[u8; 0x40]) {
+pub(crate) unsafe fn append_person_history(write: bool, this: u32, person: Staff, e: &[u8; 0x40]) {
     append_history(write, read_usize(this), read_usize(this + staff_records_fields::PERSON_HISTORY_LISTS), read_usize(person.addr()), e);
 }
 
 /// Appends a dated club history entry with type and competition id (file [this+4], lists [this+0x10]).
-pub(crate) unsafe fn append_club_history(write: bool, this: usize, club: Club, kind: u8, comp: Competition) {
+pub(crate) unsafe fn append_club_history(write: bool, this: u32, club: Club, kind: u8, comp: Competition) {
     let mut e = dated_history_entry();
     e[8] = kind;
     put_u32(&mut e, 9, read_usize(comp.addr()) as u32);
@@ -1036,8 +1036,8 @@ pub(crate) unsafe fn person_history_entry(club: Club, kind: u8, comp: u32) -> [u
 
 /// Iterates the club's 50 squad slots yielding players with a player record (+0x61), id below [0xae2364] and not the
 /// manager.
-pub(crate) unsafe fn counted_squad_players(club: Club) -> impl Iterator<Item = usize> {
-    (0..50usize).filter_map(move |k| {
+pub(crate) unsafe fn counted_squad_players(club: Club) -> impl Iterator<Item = u32> {
+    (0..50u32).filter_map(move |k| {
         let p = Staff(club.squad(k));
         if p.is_null() || p.player().is_null() || read_i32(p.addr()) >= read_i32(G_STAFF_COUNT) || p == club.manager() {
             None
@@ -1049,12 +1049,12 @@ pub(crate) unsafe fn counted_squad_players(club: Club) -> impl Iterator<Item = u
 
 /// Read-only: true if `contract_manager_offer_contract` would run, i.e. transfer manager exists, contract older than 300 days (+0x25) and the
 /// player is on the club shortlist.
-pub(crate) unsafe fn will_renew_contract(club: Club, p: usize, c: Contract) -> bool {
+pub(crate) unsafe fn will_renew_contract(club: Club, p: u32, c: Contract) -> bool {
     let gt = TransferManagerFields(read_usize(G_TRANSFER_MANAGER));
     if gt.is_null() {
         return false;
     }
-    let days: unsafe extern "thiscall" fn(usize, usize, usize) -> i32 = core::mem::transmute(FN_DATE_DAYS_SINCE);
+    let days: unsafe extern "thiscall" fn(u32, u32, u32) -> i32 = core::mem::transmute(FN_DATE_DAYS_SINCE as usize);
     if days(G_CURRENT_DATE, c.date_started(), read_usize(c.addr() + contract::DATE_STARTED + 4)) <= 0x12c {
         return false;
     }
@@ -1063,18 +1063,18 @@ pub(crate) unsafe fn will_renew_contract(club: Club, p: usize, c: Contract) -> b
 }
 
 /// Offers a contract renewal (`contract_manager_offer_contract` on G_CONTRACT_MANAGER: player, no club or terms, slot −1, factor 1.0, mode 1).
-pub(crate) unsafe fn offer_renewal(p: usize) {
-    let f: unsafe extern "thiscall" fn(usize, usize, u32, u32, i32, u32, u32, u32) -> u32 = core::mem::transmute(FN_CONTRACT_MANAGER_OFFER_CONTRACT);
+pub(crate) unsafe fn offer_renewal(p: u32) {
+    let f: unsafe extern "thiscall" fn(u32, u32, u32, u32, i32, u32, u32, u32) -> u32 = core::mem::transmute(FN_CONTRACT_MANAGER_OFFER_CONTRACT as usize);
     f(read_usize(G_CONTRACT_MANAGER), p, 0, 0, -1, 0, 0x3ff0_0000, 1);
 }
 
 /// Adjusts the person's morale by delta (FN_STAFF_ADJUST_MORALE with 1).
-pub(crate) unsafe fn adjust_morale(p: usize, delta: i32) {
+pub(crate) unsafe fn adjust_morale(p: u32, delta: i32) {
     exe::staff_adjust_morale(p, (delta) as u32, 1);
 }
 
 /// Raises a non-player rating i16 by ftol(x × weight × [0x96ff88]), floored at x × weight and capped at 10000.
-pub(crate) unsafe fn raise_promotion_rating(a: usize, x: i32, weight: i32) {
+pub(crate) unsafe fn raise_promotion_rating(a: u32, x: i32, weight: i32) {
     write_i16(a, read_i16(a).wrapping_add(ftol(x.wrapping_mul(weight) as f64 * read_f64(rdata::F64_0_1639344262)) as i16));
     let minimum = (x as i16).wrapping_mul(weight as i16);
     let v = read_i16(a);
@@ -1083,7 +1083,7 @@ pub(crate) unsafe fn raise_promotion_rating(a: usize, x: i32, weight: i32) {
 
 /// Promotion of a club: reputation +500, max attendance, manager ratings, histories for manager, chairman and squad,
 /// squad reputations and morale, renewals; no file histories when not writing.
-pub(crate) unsafe fn apply_promotion(this: usize, club: Club, comp: Competition, weight: u32, write: bool) {
+pub(crate) unsafe fn apply_promotion(this: u32, club: Club, comp: Competition, weight: u32, write: bool) {
     if club.is_null() || comp.is_null() {
         show_error_at(0xa83b78, 0x301);
         return;
@@ -1103,7 +1103,7 @@ pub(crate) unsafe fn apply_promotion(this: usize, club: Club, comp: Competition,
             let object = League(read_usize(read_usize(G_COMP_OBJECT_TABLE).wrapping_add(read_usize(comp.addr()).wrapping_mul(4))));
             let mut pela = comp.addr();
             if !object.is_null() && object.upper_division_id() > -1 {
-                let cc = read_usize(G_CLUB_COMP_TABLE).wrapping_add((object.upper_division_id() as usize).wrapping_mul(0x6b));
+                let cc = read_usize(G_CLUB_COMP_TABLE).wrapping_add((object.upper_division_id() as u32).wrapping_mul(0x6b));
                 pela = if cc != 0 { cc } else { comp.addr() };
             }
             let (p1, p2) = if object.club_sides() as i8 != 1 {
@@ -1166,7 +1166,7 @@ pub(crate) unsafe fn apply_promotion(this: usize, club: Club, comp: Competition,
 /// (`contract_manager_offer_contract`) of the expiring contracts of types 1, 2, 3 and 5; finally the club's history
 /// (type 8). Null club or competition: the "Error" box (line 0x301).
 /// Original: `Staff_Records::add_promotion_record` (0x869480, staff_records.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn add_promotion_record(this: usize, club: usize, comp: usize, weight: u32) {
+pub(crate) unsafe extern "thiscall" fn add_promotion_record(this: u32, club: u32, comp: u32, weight: u32) {
     covered!("cpq_3 promotion");
     apply_promotion(this, Club(club), Competition(comp), weight, true)
 }
@@ -1178,7 +1178,7 @@ pub(crate) unsafe extern "thiscall" fn add_promotion_record(this: usize, club: u
 /// (created beforehand, as the original would), and the morale (+0x45) and reputations (+9..+0xe) of each squad player
 /// and the link (+0x44) of his contract. `None` if any contract goes to renewal (`contract_manager_offer_contract` makes the offer: it does not
 /// run twice; on promotion types 1, 2, 3 and 5, on relegation 1 and 2).
-pub(crate) unsafe fn promotion_regions(this: usize, club: Club, promotion: bool) -> Option<Vec<(usize, usize)>> {
+pub(crate) unsafe fn promotion_regions(this: u32, club: Club, promotion: bool) -> Option<Vec<(u32, u32)>> {
     let mut reg = crate::rng::STATE_REGIONS.to_vec();
     reg.push((club.addr(), club::SIZE));
     let manager = club.manager();
@@ -1210,14 +1210,14 @@ pub(crate) unsafe fn promotion_regions(this: usize, club: Club, promotion: bool)
 }
 
 /// Adds v to a non-player rating i16, clamped to 1..10000.
-pub(crate) unsafe fn add_rating_clamped(a: usize, v: i16) {
+pub(crate) unsafe fn add_rating_clamped(a: u32, v: i16) {
     write_i16(a, read_i16(a).wrapping_add(v));
     let n = read_i16(a);
     write_i16(a, if n < 1 { 1 } else if n > 0x2710 { 0x2710 } else { n });
 }
 
 /// Multiplies the player record reputations (+0xb current, +9 home, +0xd world) by k.
-pub(crate) unsafe fn scale_player_reputations(j: usize, k: f64) {
+pub(crate) unsafe fn scale_player_reputations(j: u32, k: f64) {
     for o in [0xb, 9, 0xd] {
         write_i16(j + o, ftol(read_i16(j + o) as i32 as f64 * k) as i16);
     }
@@ -1225,7 +1225,7 @@ pub(crate) unsafe fn scale_player_reputations(j: usize, k: f64) {
 
 /// Relegation of a club: reputation −500 (min 750), manager ratings down, histories for manager, chairman and squad,
 /// squad reputations and morale.
-pub(crate) unsafe fn apply_relegation(this: usize, club: Club, comp: Competition, write: bool) {
+pub(crate) unsafe fn apply_relegation(this: u32, club: Club, comp: Competition, write: bool) {
     if club.is_null() || comp.is_null() {
         show_error_at(0xa83b78, 0x476);
         return;
@@ -1289,14 +1289,14 @@ pub(crate) unsafe fn apply_relegation(this: usize, club: Club, comp: Competition
 /// expiring; 3 to 5, reputations × 0.95. Finally the club's history (type 9). Null club or competition: the "Error" box
 /// (line 0x476).
 /// Original: `Staff_Records::add_relegation_record` (0x86a1c0, staff_records.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn add_relegation_record(this: usize, club: usize, comp: usize) {
+pub(crate) unsafe extern "thiscall" fn add_relegation_record(this: u32, club: u32, comp: u32) {
     covered!("cpq_3 relegation");
     apply_relegation(this, Club(club), Competition(comp), true)
 }
 
 /// Qualification of a club: person history entry (type 3, stage, base round) for the manager and adds reputation² ×
 /// weight points to his record (national team or club totals).
-pub(crate) unsafe fn record_qualification(this: usize, club: Club, comp: Competition, stage: u32, round: u32, weight: u32, write: bool) {
+pub(crate) unsafe fn record_qualification(this: u32, club: Club, comp: Competition, stage: u32, round: u32, weight: u32, write: bool) {
     if club.is_null() {
         show_error_at(0xa83b78, 0x703);
         return;
@@ -1334,37 +1334,37 @@ pub(crate) unsafe fn record_qualification(this: usize, club: Club, comp: Competi
 /// (`exe::database_is_national_team`), `manager_record::NATIONAL_SEASON_POINTS` (cup), or for a club
 /// `manager_record::SEASON_POINTS` (league). Null club: the "Error" box (line 0x703).
 /// Original: `Staff_Records::add_qualified_for_round_record` (0x86bdd0, staff_records.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn add_qualified_for_round_record(this: usize, club: usize, comp: usize, stage: u32, round: u32, weight: u32) {
+pub(crate) unsafe extern "thiscall" fn add_qualified_for_round_record(this: u32, club: u32, comp: u32, stage: u32, round: u32, weight: u32) {
     record_qualification(this, Club(club), Competition(comp), stage, round, weight, true)
 }
 
 /// Adds sign-extended v to the i64 at address a.
-pub(crate) unsafe fn staff_records_add_i64(a: usize, v: i32) {
+pub(crate) unsafe fn staff_records_add_i64(a: u32, v: i32) {
     let x = read_i64(a);
     write_i64(a, x.wrapping_add(v as i64));
 }
 
 /// Writes i32 v at offset o of a history entry.
-pub(crate) unsafe fn put_i32(e: &mut [u8; 0x40], o: usize, v: i32) {
-    e[o..o + 4].copy_from_slice(&v.to_le_bytes());
+pub(crate) unsafe fn put_i32(e: &mut [u8; 0x40], o: u32, v: i32) {
+    e[o as usize..(o + 4) as usize].copy_from_slice(&v.to_le_bytes());
 }
 
 /// Copies the current game date (0xae2c90) into the date at a.
 pub(crate) unsafe fn stamp_game_date(a: *mut u8) {
     let mut t = [0u8; 8];
-    exe::date_operator_3d((a) as usize, (t.as_mut_ptr()) as usize, G_CURRENT_DATE);
+    exe::date_operator_3d((a) as u32, (t.as_mut_ptr()) as u32, G_CURRENT_DATE);
 }
 
 /// New 0x40-byte history entry on the stack with a constructed Date (`exe::date_date_54a110`).
 pub(crate) unsafe fn history_entry() -> [u8; 0x40] {
     let mut e = [0u8; 0x40];
-    exe::date_date_54a110((e.as_mut_ptr()) as usize);
+    exe::date_date_54a110((e.as_mut_ptr()) as u32);
     e
 }
 
 /// Appends entry e to person id's list in the person history FILE_LLIST [this] (heads at [this+0xc]); nothing when not
 /// writing (takes the person id and this directly).
-pub(crate) unsafe fn append_person_history_by_id(write: bool, this: usize, id: usize, e: &[u8; 0x40]) {
+pub(crate) unsafe fn append_person_history_by_id(write: bool, this: u32, id: u32, e: &[u8; 0x40]) {
     if !write {
         return;
     }
@@ -1383,7 +1383,7 @@ pub(crate) unsafe fn club_job_id(person: Staff) -> i32 {
 }
 
 /// Returns the record's id, or −1 for a null pointer.
-pub(crate) unsafe fn staff_records_id_or_minus_one(p: usize) -> i32 {
+pub(crate) unsafe fn staff_records_id_or_minus_one(p: u32) -> i32 {
     if p == 0 {
         -1
     } else {
@@ -1392,20 +1392,20 @@ pub(crate) unsafe fn staff_records_id_or_minus_one(p: usize) -> i32 {
 }
 
 /// Writes the person's id and the +0x33 ids of its +4, +8, +0xc pointers into entry e from offset o.
-pub(crate) unsafe fn put_person_keys(e: &mut [u8; 0x40], o: usize, p: usize) {
+pub(crate) unsafe fn put_person_keys(e: &mut [u8; 0x40], o: u32, p: u32) {
     put_i32(e, o, read_i32(p));
-    for k in 0..3usize {
+    for k in 0..3u32 {
         put_i32(e, o + 4 + 4 * k, read_i32(read_usize(p + 4 + 4 * k) + names::ID));
     }
 }
 
 /// Calls f for each item of the transfer's swap list (LLIST at +4), resetting the cursor first.
-pub(crate) unsafe fn for_each_swap_item(t: Offer, mut f: impl FnMut(usize)) {
+pub(crate) unsafe fn for_each_swap_item(t: Offer, mut f: impl FnMut(u32)) {
     let l = t.exchange_players();
     if l.is_null() {
         return;
     }
-    l.set_cursor((l.head() as u32) as usize);
+    l.set_cursor((l.head() as u32) as u32);
     let mut e = exe::llist_get_next(t.exchange_players());
     while e != 0 {
         f(e);
@@ -1419,12 +1419,12 @@ pub(crate) unsafe fn staff_records_is_player_job(job: u8) -> bool {
 }
 
 /// Returns the manager's points record (FN_STAFF_RECORDS_GET_MANAGER_RECORD with create).
-pub(crate) unsafe fn staff_records_manager_record(this: usize, manager: Staff) -> usize {
+pub(crate) unsafe fn staff_records_manager_record(this: u32, manager: Staff) -> u32 {
     exe::staff_records_get_manager_record(this, manager, 1)
 }
 
 /// Sides of a transfer: (person, his contract, selling club or 0, buying club).
-pub(crate) unsafe fn transfer_parties(t: Offer) -> (usize, usize, usize, usize) {
+pub(crate) unsafe fn transfer_parties(t: Offer) -> (u32, u32, u32, u32) {
     let person = staff_records_staff_by_id(t.target_staff_id());
     let c = Contract(exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), person));
     let seller = if !c.is_null() && c.contract_type() & 0x3f != 5 {
@@ -1437,7 +1437,7 @@ pub(crate) unsafe fn transfer_parties(t: Offer) -> (usize, usize, usize, usize) 
 
 /// Records a transfer in the staff records: biggest purchase/sale and totals in the buying and selling managers'
 /// records, plus history entries for the player and clubs; no file histories when not writing.
-pub(crate) unsafe fn record_transfer(this: usize, t: Offer, write: bool) {
+pub(crate) unsafe fn record_transfer(this: u32, t: Offer, write: bool) {
     let (person, c, vendedor, comprador) = transfer_parties(t);
     write_usize(G_CONTRACT_LOOKUP_RESULT, c);
     let mut e = history_entry();
@@ -1451,7 +1451,7 @@ pub(crate) unsafe fn record_transfer(this: usize, t: Offer, write: bool) {
             covered!("cpq_4 purchase");
             if value > read_i32(r + manager_record::BIGGEST_PURCHASE_FEE) {
                 covered!("cpq_4 biggest purchase");
-                for k in 0..4usize {
+                for k in 0..4u32 {
                     write_i32(r + 4 * k, if k == 0 { read_i32(person) } else { read_i32(read_usize(person + staff::FIRST_NAME * k) + names::ID) });
                 }
                 stamp_game_date((r + manager_record::BIGGEST_PURCHASE_DATE) as *mut u8);
@@ -1493,7 +1493,7 @@ pub(crate) unsafe fn record_transfer(this: usize, t: Offer, write: bool) {
         if r != 0 {
             covered!("cpq_4 sale");
             if value > read_i32(r + manager_record::BIGGEST_SALE_FEE) {
-                for k in 0..4usize {
+                for k in 0..4u32 {
                     write_i32(r + manager_record::BIGGEST_SALE_PERSON + 4 * k, if k == 0 { read_i32(person) } else { read_i32(read_usize(person + staff::FIRST_NAME * k) + names::ID) });
                 }
                 stamp_game_date((r + manager_record::BIGGEST_SALE_DATE) as *mut u8);
@@ -1581,13 +1581,13 @@ pub(crate) unsafe fn record_transfer(this: usize, t: Offer, write: bool) {
 /// The histories (types 0x64 buy, 0x65 sale, 0x66 transfer) of the buyer's manager, the seller's manager, the person
 /// and the exchange players, in the archive (0x58e340).
 /// Original: `Staff_Records::add_transfer_records` (0x86cd70, staff_records.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn add_transfer_records(this: usize, t: usize) {
+pub(crate) unsafe extern "thiscall" fn add_transfer_records(this: u32, t: u32) {
     record_transfer(this, Offer(t), true)
 }
 
 /// Builds a dated person history entry with club id (+8), type (+0xc), competition id or −1 (+0xd) and the signed stage
 /// (+0x11).
-pub(crate) unsafe fn stage_history_entry(club: Club, kind: u8, comp: usize, stage: u32) -> [u8; 0x40] {
+pub(crate) unsafe fn stage_history_entry(club: Club, kind: u8, comp: u32, stage: u32) -> [u8; 0x40] {
     let mut e = history_entry();
     stamp_game_date(e.as_mut_ptr());
     put_i32(&mut e, 8, read_i32(club.addr()));
@@ -1599,7 +1599,7 @@ pub(crate) unsafe fn stage_history_entry(club: Club, kind: u8, comp: usize, stag
 
 /// If the competition is the stored national-team finals competition (0x76d940 on G_NATIONAL_TEAMS), ends the nation's
 /// call-ups for it (`end_duty_for_nation_in_competition`).
-pub(crate) unsafe fn end_national_duty(club: Club, comp: usize) {
+pub(crate) unsafe fn end_national_duty(club: Club, comp: u32) {
     if exe::national_teams_is_finals_comp(read_usize(G_NATIONAL_TEAMS), comp) != 0 {
         covered!("cpq_4 end of call-ups");
         exe::nationalteams_end_duty_for_nation_in_competition(read_usize(G_NATIONAL_TEAMS), club, comp);
@@ -1612,7 +1612,7 @@ pub(crate) unsafe fn end_national_duty(club: Club, comp: usize) {
 /// `exe::comp_util_get_base_round_id`) and the end of the national team's call-ups in the stored competition. Null
 /// club: the "Error" box (line 0x73b).
 /// Original: `Staff_Records::add_knocked_out_record` (0x86c000, staff_records.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn add_knocked_out_record(this: usize, club: usize, comp: usize, stage: u32, round: u32, _x: u32) {
+pub(crate) unsafe extern "thiscall" fn add_knocked_out_record(this: u32, club: u32, comp: u32, stage: u32, round: u32, _x: u32) {
     let club = Club(club);
     if club.is_null() {
         return show_error_at(0xa83b78, 0x73b);
@@ -1634,7 +1634,7 @@ pub(crate) unsafe extern "thiscall" fn add_knocked_out_record(this: usize, club:
 /// The manager's history (type 7: club, competition or −1, the signed stage) and the end of the national team's
 /// call-ups in the stored competition. Null club: the "Error" box (line 0x768).
 /// Original: `Staff_Records::add_failed_to_qualify_record` (0x86c1d0, staff_records.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn add_failed_to_qualify_record(this: usize, club: usize, comp: usize, stage: u32, _x: u32) {
+pub(crate) unsafe extern "thiscall" fn add_failed_to_qualify_record(this: u32, club: u32, comp: u32, stage: u32, _x: u32) {
     let club = Club(club);
     if club.is_null() {
         return show_error_at(0xa83b78, 0x768);
@@ -1654,7 +1654,7 @@ pub(crate) unsafe extern "thiscall" fn add_failed_to_qualify_record(this: usize,
 ///
 /// +0x86 person id (−1 empty), +0xb6 points for the year, +0xba/+0xbe points in the league and in the cup (+0xc2 and
 /// +0xc6 their competitions, −1 none), +0xca/+0xce those for the month.
-pub(crate) const MANAGER_RECORD_SIZE: usize = 0xd2;
+pub(crate) const MANAGER_RECORD_SIZE: u32 = 0xd2;
 
 /// Number of manager records: [0xae2368] (non-player count) + 16 human slots.
 pub(crate) unsafe fn manager_record_count() -> i32 {
@@ -1662,17 +1662,17 @@ pub(crate) unsafe fn manager_record_count() -> i32 {
 }
 
 /// Returns manager record k in the records array [this+8] (MANAGER_RECORD_SIZE bytes each).
-pub(crate) unsafe fn manager_record_at(this: usize, k: i32) -> usize {
-    read_usize(this + staff_records_fields::MANAGER_RECORDS).wrapping_add((k as usize).wrapping_mul(MANAGER_RECORD_SIZE))
+pub(crate) unsafe fn manager_record_at(this: u32, k: i32) -> u32 {
+    read_usize(this + staff_records_fields::MANAGER_RECORDS).wrapping_add((k as u32).wrapping_mul(MANAGER_RECORD_SIZE))
 }
 
 /// Returns the staff record of id ([G_STAFF_TABLE] + id × 0x6e; −1 gives the record before the table, as the original).
-pub(crate) unsafe fn staff_records_staff_by_id(id: usize) -> Staff {
+pub(crate) unsafe fn staff_records_staff_by_id(id: u32) -> Staff {
     Staff(read_usize(G_STAFF_TABLE).wrapping_add(id.wrapping_mul(staff::SIZE)))
 }
 
 /// Returns the month of a date (FN_DATE_GET_MONTH, low byte signed).
-pub(crate) unsafe fn date_month(data: usize) -> i16 {
+pub(crate) unsafe fn date_month(data: u32) -> i16 {
     (exe::date_get_month(data) as i8) as i16
 }
 
@@ -1685,12 +1685,12 @@ pub(crate) unsafe fn date_month(data: usize) -> i16 {
 /// with a person (`manager_record::OWNER`) to the hall of fame (`exe::halloffame_add_calendar_year_entry` on
 /// `G_HALL_OF_FAME`) and zeroes them.
 /// Original: `Staff_Records::daily_update` (0x86dda0, staff_records.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn staff_records_daily_update(this: usize, data: usize) {
+pub(crate) unsafe extern "thiscall" fn staff_records_daily_update(this: u32, data: u32) {
     if date_month(data) as i32 != read_i16(this + staff_records_fields::CURRENT_MONTH) as u16 as i32 || read_i16(data + 2) != read_i16(this + staff_records_fields::CURRENT_YEAR) {
         covered!("cpo_3 month rollover");
         let base = read_usize(this + staff_records_fields::MANAGER_RECORDS);
         let n = manager_record_count();
-        for k in 0..n.max(0) as usize {
+        for k in 0..n.max(0) as u32 {
             let e = base.wrapping_add(k * MANAGER_RECORD_SIZE);
             write_usize(e + manager_record::MONTH_POINTS, 0);
             write_usize(e + manager_record::MONTH_LEAGUE_POINTS, 0); // the month’s points
@@ -1703,7 +1703,7 @@ pub(crate) unsafe extern "thiscall" fn staff_records_daily_update(this: usize, d
         let base = read_usize(this + staff_records_fields::MANAGER_RECORDS);
         let mut k = 0i32;
         while k < manager_record_count() {
-            let e = base.wrapping_add((k as usize).wrapping_mul(MANAGER_RECORD_SIZE));
+            let e = base.wrapping_add((k as u32).wrapping_mul(MANAGER_RECORD_SIZE));
             let id = read_usize(e + manager_record::OWNER);
             if id as i32 != -1 {
                 exe::halloffame_add_calendar_year_entry(read_usize(G_HALL_OF_FAME), staff_records_staff_by_id(id), read_usize(e + manager_record::YEAR_POINTS));
@@ -1724,7 +1724,7 @@ pub(crate) unsafe extern "thiscall" fn staff_records_daily_update(this: usize, d
 /// the competition keeps them (`.league_selected()`), zeroes them and +0xc2 = −1; only the competition's cup: passes
 /// +0xbe, zeroes it and +0xc6 = −1.
 /// Original: `Staff_Records::end_season_for_nation` (0x86d6e0, staff_records.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn staff_records_end_season_for_nation(this: usize, entry: usize) {
+pub(crate) unsafe extern "thiscall" fn staff_records_end_season_for_nation(this: u32, entry: u32) {
     let p = read_usize(entry + 4);
     let pela_global = p != 0 && read_usize(p) == read_usize(KEY_CONTINENT_EUROPE);
     if !pela_global && read_usize(entry) == 0 {
@@ -1736,26 +1736,26 @@ pub(crate) unsafe extern "thiscall" fn staff_records_end_season_for_nation(this:
     let base = read_usize(this + staff_records_fields::MANAGER_RECORDS);
     let mut k = 0i32;
     while k < manager_record_count() {
-        let s = base.wrapping_add((k as usize).wrapping_mul(MANAGER_RECORD_SIZE)) + manager_record::SEASON_POINTS;
+        let s = base.wrapping_add((k as u32).wrapping_mul(MANAGER_RECORD_SIZE)) + manager_record::SEASON_POINTS;
         let cup = read_i32(s + 0xc);
         if read_i32(s + 8) == id {
             covered!("cpo_3 end of the league");
             if cup == id {
                 write_usize(s, read_usize(s).wrapping_add(read_usize(s + 4)));
-                write_usize(s + 0xc, usize::MAX);
+                write_usize(s + 0xc, u32::MAX);
                 write_usize(s + 4, 0);
             }
             if guarda(Nation(read_usize(entry))) {
                 exe::halloffame_add_league_entry(read_usize(G_HALL_OF_FAME), staff_records_staff_by_id(read_usize(s - 0x34)), id, read_usize(s));
             }
             write_usize(s, 0);
-            write_usize(s + 8, usize::MAX);
+            write_usize(s + 8, u32::MAX);
         } else if cup == id {
             if guarda(Nation(read_usize(entry))) {
                 exe::halloffame_add_league_entry(read_usize(G_HALL_OF_FAME), staff_records_staff_by_id(read_usize(s - 0x34)), id, read_usize(s + 4));
             }
             write_usize(s + 4, 0);
-            write_usize(s + 0xc, usize::MAX);
+            write_usize(s + 0xc, u32::MAX);
         }
         k += 1;
     }
@@ -1770,17 +1770,17 @@ pub(crate) unsafe extern "thiscall" fn staff_records_end_season_for_nation(this:
 /// (`.month_league_points()` of the record `exe::staff_records_get_manager_record`, created if missing), only above 0.
 /// Returns the manager or 0.
 /// Original: `Staff_Records::find_manager_of_the_month` (0x86f950, staff_records.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn find_manager_of_the_month(this: usize, index: i32) -> usize {
-    let league = League(read_usize(read_usize(G_COMP_OBJECT_TABLE).wrapping_add((index as usize).wrapping_mul(4))));
+pub(crate) unsafe extern "thiscall" fn find_manager_of_the_month(this: u32, index: i32) -> u32 {
+    let league = League(read_usize(read_usize(G_COMP_OBJECT_TABLE).wrapping_add((index as u32).wrapping_mul(4))));
     if league.comp_type() != comp_type::LEAGUE {
         show_error_at(0xa83b78, 0x104e);
         return 0;
     }
     let mut best_points = 0i32;
-    let mut best = 0usize;
+    let mut best = 0u32;
     let mut k = 0i32;
     while k < league.club_count() as i32 {
-        let club = Club(read_usize(league.table().wrapping_add((k as usize).wrapping_mul(league_table_row::SIZE))));
+        let club = Club(read_usize(league.table().wrapping_add((k as u32).wrapping_mul(league_table_row::SIZE))));
         let manager = club.manager();
         if !manager.is_null() && !manager.club_job().is_null() {
             let mut d = [0u32; 2];
@@ -1816,15 +1816,15 @@ pub(crate) unsafe extern "thiscall" fn find_manager_of_the_month(this: usize, in
 /// unsigned, day signed) and has a record (`exe::staff_records_get_manager_record` with 1) with games (`.games()`),
 /// copied to the start of the vector itself. Returns how many.
 /// Original: `Staff_Records::get_manager_of_year_candidates` (0x86fab0, staff_records.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn get_manager_of_year_candidates(this: usize, clubs: usize, n: u32) -> u8 {
-    let weeks: unsafe extern "thiscall" fn(usize, *mut u8, u32) -> usize = core::mem::transmute(FN_DATE_SUB_WEEKS);
+pub(crate) unsafe extern "thiscall" fn get_manager_of_year_candidates(this: u32, clubs: u32, n: u32) -> u8 {
+    let weeks: unsafe extern "thiscall" fn(u32, *mut u8, u32) -> u32 = core::mem::transmute(FN_DATE_SUB_WEEKS as usize);
     let mut lim = [0u8; 8];
     weeks(G_CURRENT_DATE, lim.as_mut_ptr(), 0x1c);
     let n = n as u16 as i16 as i32;
     exe::crt_qsort(clubs, n as u32, 4, 0x870220);
     let (ld, la) = (i16::from_le_bytes([lim[0], lim[1]]), u16::from_le_bytes([lim[2], lim[3]]));
     let mut k = 0u8;
-    for i in 0..n.max(0) as usize {
+    for i in 0..n.max(0) as u32 {
         if k as i8 >= 3 {
             break;
         }
@@ -1838,7 +1838,7 @@ pub(crate) unsafe extern "thiscall" fn get_manager_of_year_candidates(this: usiz
         }
         let r = ManagerRecord(exe::staff_records_get_manager_record(this, manager, 1));
         if !r.is_null() && r.games() != 0 {
-            write_u32(clubs + 4 * k as usize, read_usize(clubs + 4 * i) as u32);
+            write_u32(clubs + 4 * k as u32, read_usize(clubs + 4 * i) as u32);
             k += 1;
         }
     }
@@ -1862,11 +1862,11 @@ pub(crate) unsafe extern "thiscall" fn get_manager_of_year_candidates(this: usiz
 /// `manager_record::SHORTEST_START`..`manager_record::SHORTEST_END`) through `exe::date_days_since`, today's in
 /// `manager_record::LONGEST_END` / `manager_record::SHORTEST_END`. Returns the record.
 /// Original: `Staff_Records::get_manager_record` (0x86f5b0, staff_records.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn get_manager_record(this: usize, person: usize, create: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn get_manager_record(this: u32, person: u32, create: u32) -> u32 {
     let person = Staff(person);
     if person.is_null() {
-        let version: unsafe extern "C" fn(*mut u8, *mut u8, u32) -> usize = core::mem::transmute(FN_UTILS_GET_VERSION_STRING);
-        let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+        let version: unsafe extern "C" fn(*mut u8, *mut u8, u32) -> u32 = core::mem::transmute(FN_UTILS_GET_VERSION_STRING as usize);
+        let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
         let (mut nome, mut ext) = ([0u8; 256], [0u8; 256]);
         exe::crt_strtok(0xa83b78, 0, 0, nome.as_mut_ptr(), ext.as_mut_ptr());
         let v = version(nome.as_mut_ptr(), ext.as_mut_ptr(), 0xf6e);
@@ -1892,23 +1892,23 @@ pub(crate) unsafe extern "thiscall" fn get_manager_record(this: usize, person: u
             break r;
         }
         // the slot belongs to someone else: zero his profile record and look again
-        let z = (read_u32(this + staff_records_fields::MANAGER_RECORDS) as usize).wrapping_add((read_u32((person.non_player().addr() as u32) as usize) as usize).wrapping_mul(0xd2));
+        let z = (read_u32(this + staff_records_fields::MANAGER_RECORDS) as u32).wrapping_add((read_u32((person.non_player().addr() as u32) as u32) as u32).wrapping_mul(0xd2));
         core::ptr::write_bytes(z as *mut u8, 0, 0xd2);
         for o in [0x86, 0xc2, 0xc6, 0x4a, 0x5e, 0x72] {
             write_u32(z + o, u32::MAX);
         }
     };
-    let club = (person.club_job().addr() as u32) as usize;
+    let club = (person.club_job().addr() as u32) as u32;
     if club != 0 {
-        let nation = read_u32(club + club::NATION) as usize;
+        let nation = read_u32(club + club::NATION) as u32;
         if nation != 0 && read_u32(nation) != read_u32(r + manager_record::SEASON_NATION) {
             write_u32(r + manager_record::SEASON_NATION, read_u32(nation));
             write_u32(r + manager_record::SEASON_POINTS, 0);
         }
     }
-    let national_team = Club((person.national_job().addr() as u32) as usize);
+    let national_team = Club((person.national_job().addr() as u32) as u32);
     if !national_team.is_null() {
-        let nation = (national_team.nation().addr() as u32) as usize;
+        let nation = (national_team.nation().addr() as u32) as u32;
         if nation != 0 && read_u32(nation) != read_u32(r + manager_record::NATIONAL_NATION) {
             write_u32(r + manager_record::NATIONAL_NATION, read_u32(nation));
             write_u32(r + manager_record::NATIONAL_SEASON_POINTS, 0);
@@ -1920,7 +1920,7 @@ pub(crate) unsafe extern "thiscall" fn get_manager_record(this: usize, person: u
         return r; // the date in [0xdd6ec8] has not come yet
     }
     if read_u32(r + manager_record::CURRENT_CLUB) as i32 == -1 {
-        let club = (person.club_job().addr() as u32) as usize;
+        let club = (person.club_job().addr() as u32) as u32;
         if club != 0 {
             covered!("cpp_3 open spell");
             write_u32(r + manager_record::CURRENT_CLUB, read_u32(club));
@@ -1975,7 +1975,7 @@ pub(crate) unsafe extern "thiscall" fn get_manager_record(this: usize, person: u
 /// history (type 0x68: the club, the person and her three ids +0x33 of +4, +8 and +0xc); then the person's (type 0x67:
 /// the club or −1), in the archive (0x58e340). Null person: the "Error" box (line 0x1010).
 /// Original: `Staff_Records::add_free_release_records` (0x86d800, staff_records.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn add_free_release_records(this: usize, person: usize) {
+pub(crate) unsafe extern "thiscall" fn add_free_release_records(this: u32, person: u32) {
     covered!("cpr_9 released");
     let mut e = history_entry();
     let c = Contract(exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), person));
@@ -2006,7 +2006,7 @@ pub(crate) unsafe extern "thiscall" fn add_free_release_records(this: usize, per
 /// the id of `of`), in the archive (0x58e340). The club is read before the person check, as in the original; null
 /// person: the "Error" box (line 0x1010).
 /// Original: `Staff_Records::add_loan_records` (0x86da20, staff_records.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn add_loan_records(this: usize, person: usize, of: usize, club: usize) {
+pub(crate) unsafe extern "thiscall" fn add_loan_records(this: u32, person: u32, of: u32, club: u32) {
     let club = Club(club);
     covered!("cps_9 loan");
     let mut e = history_entry();
@@ -2036,7 +2036,7 @@ pub(crate) unsafe extern "thiscall" fn add_loan_records(this: usize, person: usi
 ///
 /// Null person: the fatal error box (`staff_records.cpp 4267`): the game ends.
 /// Original: `Staff_Records::rewind_staff_history` (0x86fb80, staff_records.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn rewind_staff_history(this: usize, person: usize) {
+pub(crate) unsafe extern "thiscall" fn rewind_staff_history(this: u32, person: u32) {
     if person == 0 {
         fatal_error_at(0xa83b78, 0x10ab);
     }
@@ -2061,7 +2061,7 @@ pub(crate) unsafe extern "thiscall" fn rewind_staff_history(this: usize, person:
 /// news of thanks to the manager (`exe::news_post_player_credits_manager_for_award`). No person or no award: the error
 /// box (`staff_records.cpp 1942`) and nothing else.
 /// Original: `Staff_Records::add_year_award_record` (0x86c390, staff_records.cpp, thiscall, ret 0x18).
-pub(crate) unsafe extern "thiscall" fn add_year_award_record(this: usize, p: usize, club: usize, prize: usize, a4: u32, a5: u32, credito: u32) {
+pub(crate) unsafe extern "thiscall" fn add_year_award_record(this: u32, p: u32, club: u32, prize: u32, a4: u32, a5: u32, credito: u32) {
     if p == 0 || prize == 0 {
         return show_error_at(0xa83b78, 0x796);
     }
@@ -2075,7 +2075,7 @@ pub(crate) unsafe extern "thiscall" fn add_year_award_record(this: usize, p: usi
 /// `.age()`, signed), in the archive (0x58e340). The club is read before the person check, as in the original; null
 /// person: the "Error" box (line 0x1010).
 /// Original: `Staff_Records::add_first_cap_record` (0x86cc50, staff_records.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn add_first_cap_record(this: usize, person: usize, opponent: usize) {
+pub(crate) unsafe extern "thiscall" fn add_first_cap_record(this: u32, person: u32, opponent: u32) {
     let person = Staff(person);
     covered!("cps_8 first call-up");
     let mut e = history_entry();
@@ -2106,7 +2106,7 @@ pub(crate) unsafe extern "thiscall" fn add_first_cap_record(this: usize, person:
 /// (`exe::news_post_player_credits_manager_for_award`). No person or no award: the error box (`staff_records.cpp
 /// 2067`) and nothing else.
 /// Original: `Staff_Records::add_month_award_record` (0x86c8c0, staff_records.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn add_month_award_record(this: usize, p: usize, club: usize, prize: usize, a4: u32, a5: u32) {
+pub(crate) unsafe extern "thiscall" fn add_month_award_record(this: u32, p: u32, club: u32, prize: u32, a4: u32, a5: u32) {
     if p == 0 || prize == 0 {
         return show_error_at(0xa83b78, 0x813);
     }
@@ -2115,7 +2115,7 @@ pub(crate) unsafe extern "thiscall" fn add_month_award_record(this: usize, p: us
 
 /// clears the manager record and sets the owner, league and club ids to −1
 /// Original: `Staff_Records::clear_manager_record` (0x86fc20, staff_records.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn clear_manager_record(records: usize, id: *const i32) {
+pub(crate) unsafe extern "thiscall" fn clear_manager_record(records: u32, id: *const i32) {
     let r = friendly_manager_record(records, id);
     core::ptr::write_bytes(r as *mut u8, 0, 210);
     for o in [0x86, 0xc2, 0xc6, 0x4a, 0x5e, 0x72] {
@@ -2132,7 +2132,7 @@ pub(crate) unsafe extern "thiscall" fn clear_manager_record(records: usize, id: 
 /// (-1), each club or national team manager (job 5 or 12) with a non-player record owns his record with one club or
 /// national job, and every list head is empty (-1). Returns `this`.
 /// Original: `Staff_Records::Staff_Records` (0x868390, staff_records.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn staff_records_staff_records(this: usize, save: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn staff_records_staff_records(this: u32, save: u32) -> u32 {
     use staff_records_fields as f;
     // simplification: the original also builds a local Date (13/11/1975) that nothing reads
     wait_for_game_cd(STAFF_RECORDS_CD_DRIVE_TYPE_JUMP, STAFF_RECORDS_CD_FOUND_TEST);
@@ -2157,7 +2157,7 @@ pub(crate) unsafe extern "thiscall" fn staff_records_staff_records(this: usize, 
         return this;
     }
     if save != 0 {
-        let load: unsafe extern "thiscall" fn(usize, usize) -> u32 = core::mem::transmute(FN_STAFF_RECORDS_LOAD); // Staff_Records::load
+        let load: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(FN_STAFF_RECORDS_LOAD as usize); // Staff_Records::load
         if load(this, save) != 0 {
             return this;
         }
@@ -2165,7 +2165,7 @@ pub(crate) unsafe extern "thiscall" fn staff_records_staff_records(this: usize, 
     covered!("sx20_6 staff records built");
     let mut k = 0i32;
     while k < read_i32(G_NON_PLAYER_COUNT) + 16 {
-        let r = records + k as usize * MANAGER_RECORD_SIZE;
+        let r = records + k as u32 * MANAGER_RECORD_SIZE;
         for o in [manager_record::OWNER, manager_record::SEASON_NATION, manager_record::NATIONAL_NATION, manager_record::CURRENT_CLUB,
                   manager_record::LONGEST_CLUB, manager_record::SHORTEST_CLUB] {
             write_i32(r + o, -1);
@@ -2173,7 +2173,7 @@ pub(crate) unsafe extern "thiscall" fn staff_records_staff_records(this: usize, 
         k += 1;
     }
     for i in 0..read_i32(G_STAFF_COUNT) {
-        let person = staff_at(i as isize);
+        let person = staff_at(i as i32);
         let manager = |job: u8| job == 5 || job == 12; // sx20_6: the manager jobs
         if manager(person.job_for_club()) && !person.club_job().is_null() && person.non_player().addr() != 0 {
             let r = staff_records_record_of_non_player(this, person.non_player().addr());
@@ -2186,29 +2186,29 @@ pub(crate) unsafe extern "thiscall" fn staff_records_staff_records(this: usize, 
             write_u8(r + manager_record::NATIONAL_JOBS, 1);
         }
     }
-    core::ptr::write_bytes(read_usize(this + f::PERSON_HISTORY_LISTS) as *mut u8, 0xff, read_u32(G_STAFF_COUNT).wrapping_mul(8) as usize);
-    core::ptr::write_bytes(read_usize(this + f::CLUB_HISTORY_LISTS) as *mut u8, 0xff, read_u32(G_CLUB_COUNT).wrapping_mul(8) as usize);
+    core::ptr::write_bytes(read_usize(this + f::PERSON_HISTORY_LISTS) as *mut u8, 0xff, read_u32(G_STAFF_COUNT).wrapping_mul(8) as u32 as usize);
+    core::ptr::write_bytes(read_usize(this + f::CLUB_HISTORY_LISTS) as *mut u8, 0xff, read_u32(G_CLUB_COUNT).wrapping_mul(8) as u32 as usize);
     this
 }
 
 /// Comparer for `staff_records_staff_records`.
-pub(crate) unsafe extern "thiscall" fn compare_staff_records_staff_records(this: usize, save: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn compare_staff_records_staff_records(this: u32, save: u32) -> u32 {
     // simplification: opens the temporary lists and allocates the tables (cannot run twice); the copy is proven by the career
-    original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_STAFF_RECORDS_STAFF_RECORDS)(this, save)
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_STAFF_RECORDS_STAFF_RECORDS as u32)(this, save)
 }
 
 /// The manager record of a non-player (its index is the first dword of the non-player record).
-pub(crate) unsafe fn staff_records_record_of_non_player(this: usize, non_player: usize) -> usize {
-    read_usize(this + staff_records_fields::MANAGER_RECORDS).wrapping_add((read_i32(non_player) as usize).wrapping_mul(MANAGER_RECORD_SIZE))
+pub(crate) unsafe fn staff_records_record_of_non_player(this: u32, non_player: u32) -> u32 {
+    read_usize(this + staff_records_fields::MANAGER_RECORDS).wrapping_add((read_i32(non_player) as u32).wrapping_mul(MANAGER_RECORD_SIZE))
 }
 
 /// staff_records.cpp, the source path of the error boxes.
-pub(crate) const STAFF_RECORDS_SOURCE: usize = 0xa83b78;
+pub(crate) const STAFF_RECORDS_SOURCE: u32 = 0xa83b78;
 
 
-pub(crate) const STAFF_RECORDS_CD_DRIVE_TYPE_JUMP: usize = 0x86840b;
+pub(crate) const STAFF_RECORDS_CD_DRIVE_TYPE_JUMP: u32 = 0x86840b;
 
-pub(crate) const STAFF_RECORDS_CD_FOUND_TEST: usize = 0x86844e;
+pub(crate) const STAFF_RECORDS_CD_FOUND_TEST: u32 = 0x86844e;
 
 /// Reads the staff records from the saved game: the "staff records.dat" item (missing: the error box, line 0x1103,
 /// and 0); each manager record (non-player count + 16), 0xce bytes with `manager_record::MONTH_LEAGUE_POINTS` = 0 from
@@ -2217,7 +2217,7 @@ pub(crate) const STAFF_RECORDS_CD_FOUND_TEST: usize = 0x86844e;
 /// (2 bytes each; lines 0x1134 and 0x113b); closes the item and returns 1. Every error returns 0 leaving the item
 /// open (the constructor then rebuilds the records from scratch).
 /// Original: `Staff_Records::load` (0x86fce0, staff_records.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn staff_records_load(this: usize, save: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn staff_records_load(this: u32, save: u32) -> u32 {
     use staff_records_fields as f;
     let mut z = exe::zopen(save, STAFF_RECORDS_SAVE_ITEM, 0, 0x16, 4);
     if z == 0 {
@@ -2227,7 +2227,7 @@ pub(crate) unsafe extern "thiscall" fn staff_records_load(this: usize, save: usi
     covered!("sx20_7 load staff records");
     let mut k = 0i32;
     while k < read_i32(G_NON_PLAYER_COUNT) + 16 {
-        let r = read_usize(this + f::MANAGER_RECORDS) + k as usize * MANAGER_RECORD_SIZE;
+        let r = read_usize(this + f::MANAGER_RECORDS) + k as u32 * MANAGER_RECORD_SIZE;
         if read_i32(G_GAME_DATA_VERSION).wrapping_abs() < STAFF_RECORDS_SHORT_RECORD_VERSION { // sx20_7: the old record
             if exe::zread(r, manager_record::MONTH_LEAGUE_POINTS as u32, 1, z) != 1 {
                 show_error_at(STAFF_RECORDS_SOURCE, 0x1110);
@@ -2265,7 +2265,7 @@ pub(crate) unsafe extern "thiscall" fn staff_records_load(this: usize, save: usi
 /// (lines 0x1165 and 0x116d), the stored month and year (lines 0x1174 and 0x117b), and closes the item. After an
 /// error the item stays open.
 /// Original: `Staff_Records::save` (0x86ffd0, staff_records.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn staff_records_save(this: usize, save: usize) {
+pub(crate) unsafe extern "thiscall" fn staff_records_save(this: u32, save: u32) {
     use staff_records_fields as f;
     let mut z = zip_open_item(save, STAFF_RECORDS_SAVE_ITEM);
     if z == 0 {
@@ -2274,7 +2274,7 @@ pub(crate) unsafe extern "thiscall" fn staff_records_save(this: usize, save: usi
     }
     covered!("sx20_7 save staff records");
     let records = read_u32(G_NON_PLAYER_COUNT).wrapping_add(16);
-    let parts: [(usize, u32, u32, u32); 5] = [
+    let parts: [(u32, u32, u32, u32); 5] = [
         (read_usize(this + f::MANAGER_RECORDS), MANAGER_RECORD_SIZE as u32, records, 0x115d), // sx20_7: the manager records
         (read_usize(this + f::PERSON_HISTORY_LISTS), 8, read_u32(G_STAFF_COUNT), 0x1165),
         (read_usize(this + f::CLUB_HISTORY_LISTS), 8, read_u32(G_CLUB_COUNT), 0x116d),
@@ -2291,23 +2291,23 @@ pub(crate) unsafe extern "thiscall" fn staff_records_save(this: usize, save: usi
 }
 
 /// Comparer for `staff_records_load`.
-pub(crate) unsafe extern "thiscall" fn compare_staff_records_load(this: usize, save: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_staff_records_load(this: u32, save: u32) -> u32 {
     // simplification: reads the save item (cannot run twice); the copy is proven by loading the save
-    original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_STAFF_RECORDS_LOAD)(this, save)
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_STAFF_RECORDS_LOAD as u32)(this, save)
 }
 
 /// Comparer for `staff_records_save`.
-pub(crate) unsafe extern "thiscall" fn compare_staff_records_save(this: usize, save: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_staff_records_save(this: u32, save: u32) {
     // simplification: writes into the save container (cannot run twice); the copy is proven by the save proof
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_STAFF_RECORDS_SAVE)(this, save)
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_STAFF_RECORDS_SAVE as u32)(this, save)
 }
 
 /// Frees the staff records: the person and club history temporary lists (`FILE_LLIST` destructor and `delete`), the
 /// manager records and the two history list head tables; the pointers keep their values.
 /// Original: `Staff_Records::~Staff_Records` (0x8687c0, staff_records.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn staff_records_destructor(this: usize) {
+pub(crate) unsafe extern "thiscall" fn staff_records_destructor(this: u32) {
     use staff_records_fields as f;
-    let destruct: unsafe extern "thiscall" fn(usize) = core::mem::transmute(FILE_LLIST_DESTRUCT);
+    let destruct: unsafe extern "thiscall" fn(u32) = core::mem::transmute(FILE_LLIST_DESTRUCT as usize);
     for at in [f::PERSON_HISTORY_FILE, f::CLUB_HISTORY_FILE] {
         let list = read_usize(this + at);
         if list != 0 {
@@ -2324,13 +2324,13 @@ pub(crate) unsafe extern "thiscall" fn staff_records_destructor(this: usize) {
 }
 
 /// Comparer for `staff_records_destructor`.
-pub(crate) unsafe extern "thiscall" fn compare_staff_records_destructor(this: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_staff_records_destructor(this: u32) {
     // simplification: frees memory (cannot run twice)
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_STAFF_RECORDS_DESTRUCTOR)(this)
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_STAFF_RECORDS_DESTRUCTOR as u32)(this)
 }
 
 /// The save item of the staff records.
-pub(crate) const STAFF_RECORDS_SAVE_ITEM: usize = 0xa84a64; // "staff records.dat"
+pub(crate) const STAFF_RECORDS_SAVE_ITEM: u32 = 0xa84a64; // "staff records.dat"
 
 /// Saves of a game data version below this (in absolute value) have 0xce-byte manager records (without
 /// `manager_record::MONTH_LEAGUE_POINTS`).
@@ -2339,7 +2339,7 @@ pub(crate) const STAFF_RECORDS_SHORT_RECORD_VERSION: i32 = 0x3e031;
 /// The history list of a person, without the entries whose kind falls outside `mask` (`history_kind_wanted`); without
 /// a person the error box (line 0xa74) and no list.
 /// Original: `Staff_Records::get_staff_history` (0x86de70, staff_records.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn staff_records_get_staff_history(this: usize, person: Staff, mask: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn staff_records_get_staff_history(this: u32, person: Staff, mask: u32) -> u32 {
     if person.is_null() {
         show_error_at(0xa83b78, 0xa74); // staff_records.cpp
         return 0;
@@ -2351,7 +2351,7 @@ pub(crate) unsafe extern "thiscall" fn staff_records_get_staff_history(this: usi
 /// The history list of a club, without the entries whose kind falls outside `mask`; without a club the error box
 /// (line 0xad7) and no list.
 /// Original: `Staff_Records::get_club_history` (0x86df90, staff_records.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn staff_records_get_club_history(this: usize, club: Club, mask: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn staff_records_get_club_history(this: u32, club: Club, mask: u32) -> u32 {
     if club.is_null() {
         show_error_at(0xa83b78, 0xad7); // staff_records.cpp
         return 0;
@@ -2367,7 +2367,7 @@ pub(crate) unsafe extern "thiscall" fn staff_records_get_club_history(this: usiz
 /// Defect of the original: a promotion or relegation line without a competition (id -1) reads the gender byte at
 /// address 0x37 and crashes the game.
 /// Original: `Staff_Records::format_club_history_entry` (0x86f300, staff_records.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn staff_records_format_club_history_entry(_this: usize, node: usize, out: usize) {
+pub(crate) unsafe extern "thiscall" fn staff_records_format_club_history_entry(_this: u32, node: u32, out: u32) {
     let kind = read_u8(node + CLUB_HISTORY_KIND);
     match kind {
         0x96 => {
@@ -2380,10 +2380,10 @@ pub(crate) unsafe extern "thiscall" fn staff_records_format_club_history_entry(_
                 0 => 0xa84a04, // "  <%s - Staff Name(e.g.Alex Ferguson)> resigned"
                 _ => 0xa849d4, // "  Sacked <%s - Staff Name(e.g.Alex Ferguson)>"
             };
-            langlib_text(0xde1f64, template, &[name.as_ptr() as usize]);
+            langlib_text(0xde1f64, template, &[name.as_ptr() as u32]);
             exe::text_set_string(out, 0xde1f64 as *const u8);
-            let person = staff_at(id as i32 as isize);
-            if exe::database_staff_matches_names(person, first, second, common, 0usize) != 0 {
+            let person = staff_at(id as i32 as i32);
+            if exe::database_staff_matches_names(person, first, second, common, 0u32) != 0 {
                 exe::text_add_link(out, name.as_ptr(), 0x7d7, person);
             }
         }
@@ -2394,11 +2394,11 @@ pub(crate) unsafe extern "thiscall" fn staff_records_format_club_history_entry(_
                 2 => 0xa847e8, // ".. third placed"
                 _ => 0xa847b0, // "  {}<%s - League name(e.g.FA Premiership)>{} champions"
             };
-            club_history_comp_line(out, template, club_comp_record(read_i32(node + 9) as usize), true);
+            club_history_comp_line(out, template, club_comp_record(read_i32(node + 9) as u32), true);
         }
         8 | 9 => {
             let id = read_i32(node + 9);
-            let comp = if id == -1 { 0 } else { club_comp_record(id as usize) };
+            let comp = if id == -1 { 0 } else { club_comp_record(id as u32) };
             let template = if kind == 8 { 0xa843ac } else { 0xa84368 }; // "  Promotion from {}..{}", "  Relegation from {}..{}"
             club_history_comp_line(out, template, comp, comp != 0);
         }
@@ -2407,8 +2407,8 @@ pub(crate) unsafe extern "thiscall" fn staff_records_format_club_history_entry(_
 }
 
 /// Comparer for `staff_records_get_staff_history`.
-pub(crate) unsafe extern "thiscall" fn compare_staff_records_get_staff_history(this: usize, person: Staff, mask: u32) -> usize {
-    let original = original_fn::<unsafe extern "thiscall" fn(usize, Staff, u32) -> usize>(IDX_STAFF_RECORDS_GET_STAFF_HISTORY);
+pub(crate) unsafe extern "thiscall" fn compare_staff_records_get_staff_history(this: u32, person: Staff, mask: u32) -> u32 {
+    let original = original_fn::<unsafe extern "thiscall" fn(u32, Staff, u32) -> u32>(IDX_STAFF_RECORDS_GET_STAFF_HISTORY as u32);
     if person.is_null() {
         return original(this, person, mask); // the error box: once
     }
@@ -2417,8 +2417,8 @@ pub(crate) unsafe extern "thiscall" fn compare_staff_records_get_staff_history(t
 }
 
 /// Comparer for `staff_records_get_club_history`.
-pub(crate) unsafe extern "thiscall" fn compare_staff_records_get_club_history(this: usize, club: Club, mask: u32) -> usize {
-    let original = original_fn::<unsafe extern "thiscall" fn(usize, Club, u32) -> usize>(IDX_STAFF_RECORDS_GET_CLUB_HISTORY);
+pub(crate) unsafe extern "thiscall" fn compare_staff_records_get_club_history(this: u32, club: Club, mask: u32) -> u32 {
+    let original = original_fn::<unsafe extern "thiscall" fn(u32, Club, u32) -> u32>(IDX_STAFF_RECORDS_GET_CLUB_HISTORY as u32);
     if club.is_null() {
         return original(this, club, mask); // the error box: once
     }
@@ -2427,8 +2427,8 @@ pub(crate) unsafe extern "thiscall" fn compare_staff_records_get_club_history(th
 }
 
 /// Comparer for `staff_records_format_club_history_entry`.
-pub(crate) unsafe extern "thiscall" fn compare_staff_records_format_club_history_entry(this: usize, node: usize, out: usize) {
-    let original = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_STAFF_RECORDS_FORMAT_CLUB_HISTORY_ENTRY);
+pub(crate) unsafe extern "thiscall" fn compare_staff_records_format_club_history_entry(this: u32, node: u32, out: u32) {
+    let original = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_STAFF_RECORDS_FORMAT_CLUB_HISTORY_ENTRY as u32);
     compare_text_writer(out, || original(this, node, out), |t| staff_records_format_club_history_entry(this, node, t),
         || format!("staff_records_format_club_history_entry (club history screen, kind {:#x})", read_u8(node + CLUB_HISTORY_KIND)))
 }
@@ -2464,17 +2464,17 @@ pub(crate) unsafe extern "thiscall" fn compare_staff_records_format_club_history
 /// 0x37 and the game crashes; the copy writes the line with an empty name and no link.
 /// Original: `Staff_Records::format_staff_history_entry` (0x86e0b0, staff_records.cpp, thiscall, ret 8; this is not
 /// read).
-pub(crate) unsafe extern "thiscall" fn format_staff_history_entry(_this: usize, node: usize, out: usize) {
+pub(crate) unsafe extern "thiscall" fn format_staff_history_entry(_this: u32, node: u32, out: u32) {
     let n = HistoryNode(node);
     let fmt = news_text_format();
     let buf = NEWS_TEXT_BUFFER;
     let kind = n.kind();
-    let set = |out: usize| {
+    let set = |out: u32| {
         exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
     };
     match kind {
         0x96 => {
-            let club = club_at(n.dword(8) as isize);
+            let club = club_at(n.dword(8) as i32);
             let g = club.gender_name() as i8 as i32;
             let template = match n.byte(0xd) { 1 => 0xa8499c, 0 => 0xa84960, _ => 0xa84924 }; // hired, resigned, sacked
             fmt(buf, template, g, g, club.addr() + club::NAME);
@@ -2484,7 +2484,7 @@ pub(crate) unsafe extern "thiscall" fn format_staff_history_entry(_this: usize, 
         0x97 => {
             let ids = (n.dword(0x15) as u32, n.dword(0x19) as u32, n.dword(0x1d) as u32);
             let mut name = [0u8; 0x1f4];
-            let np = name.as_mut_ptr() as usize;
+            let np = name.as_mut_ptr() as u32;
             exe::database_format_name_from_ids(ids.0, ids.1, ids.2, name.as_mut_ptr(), 0x1f4, 1, n.dword(0x11) as u32);
             let template = match n.byte(0xd) { 1 => 0xa848ec, 0 => 0xa848b0, _ => 0xa84874 }; // hired, resigned, sacked
             fmt(buf, template, np);
@@ -2492,7 +2492,7 @@ pub(crate) unsafe extern "thiscall" fn format_staff_history_entry(_this: usize, 
             history_person_link(out, np, n.dword(0x11), ids);
         }
         0 | 1 | 2 | 5 => {
-            let comp = club_comp_record(n.dword(0xd) as usize);
+            let comp = club_comp_record(n.dword(0xd) as u32);
             let g = read_i8(comp + competition::GENDER_NAME) as i32; // the competition's gender
             let template = match kind { 0 => 0xa84848, 1 => 0xa84818, 2 => 0xa847e8, _ => 0xa847b0 }; // winners .. champions
             fmt(buf, template, g, g, comp + 4);
@@ -2502,15 +2502,15 @@ pub(crate) unsafe extern "thiscall" fn format_staff_history_entry(_this: usize, 
         0x34 | 0x32 | 0x33 => history_award_line(&n, out),
         0x35 => {
             let mut season = [0u8; 0x20];
-            let sp = season.as_mut_ptr() as usize;
+            let sp = season.as_mut_ptr() as u32;
             let year = n.word(0xd) as i32;
             history_season_text(sp, n.dword(0x11) != 0, year, year + 1, year);
             let mut award = [0u8; 0x190];
-            let ap = award.as_mut_ptr() as usize;
+            let ap = award.as_mut_ptr() as u32;
             fmt(ap, 0xa84590); // "Supporters Player of the Year"
             fmt(buf, 0xa84534, sp, ap);
             set(out);
-            exe::text_add_link(out, award.as_ptr(), 0x7e6, club_at(n.dword(8) as isize));
+            exe::text_add_link(out, award.as_ptr(), 0x7e6, club_at(n.dword(8) as i32));
         }
         6 => {
             let (club, short, g) = history_club(n.dword(0xd));
@@ -2520,13 +2520,13 @@ pub(crate) unsafe extern "thiscall" fn format_staff_history_entry(_this: usize, 
         }
         3 | 4 | 7 => {
             let index = n.dword(0xd);
-            let comp = if index != -1 { club_comp_record(index as usize) } else { 0 };
+            let comp = if index != -1 { club_comp_record(index as u32) } else { 0 };
             let (stage, round) = if kind == 7 { (n.word(0x11) as u32, 0) } else { (n.word(0x11) as u32, n.word(0x15) as u32) };
             let mut label = [0u8; 0x190];
             exe::comp_util_format_comp_stage_round_label(comp, stage, round, 2, label.as_mut_ptr(), 0x190);
             let g = exe::comp_util_get_label_gender(comp as u32, stage, round, 2) as i8 as i32;
             let template = match kind { 3 => 0xa8448c, 4 => 0xa84440, _ => 0xa843f0 }; // qualified, knocked out, failed
-            fmt(buf, template, g, g, label.as_ptr() as usize);
+            fmt(buf, template, g, g, label.as_ptr() as u32);
             set(out);
             if comp != 0 {
                 exe::text_add_link(out, label.as_ptr(), 0x7d0, comp);
@@ -2536,24 +2536,24 @@ pub(crate) unsafe extern "thiscall" fn format_staff_history_entry(_this: usize, 
             let index = n.dword(0xd);
             let template = if kind == 8 { 0xa843ac } else { 0xa84368 }; // promotion from, relegation from
             if index == -1 {
-                fmt(buf, template, 0, 0, b"\0".as_ptr() as usize); // the original crashes here
+                fmt(buf, template, 0, 0, b"\0".as_ptr() as u32); // the original crashes here
                 set(out);
                 return;
             }
-            let comp = club_comp_record(index as usize);
+            let comp = club_comp_record(index as u32);
             let g = read_i8(comp + competition::GENDER_NAME) as i32;
             fmt(buf, template, g, g, comp + 4);
             set(out);
             exe::text_add_link(out, (comp + 4) as *const u8, 0x7d0, comp);
         }
         0xa => {
-            let comp = club_comp_record(n.dword(0xd) as usize);
+            let comp = club_comp_record(n.dword(0xd) as u32);
             let stage = n.word(0x11) as u32;
             let mut label = [0u8; 0xc8];
             exe::comp_util_format_comp_stage_round_label(comp, stage, 0, 1, label.as_mut_ptr(), 0xc8);
             let g = exe::comp_util_get_label_gender(comp as u32, stage, 0, 1) as i8 as i32;
             let position = exe::utils_format_ordinal(n.byte(0x15) as i8 as i32, -1);
-            fmt(buf, 0xa84310, g, g, position, label.as_ptr() as usize); // "Finished <position> in <league>"
+            fmt(buf, 0xa84310, g, g, position, label.as_ptr() as u32); // "Finished <position> in <league>"
             set(out);
             exe::text_add_link(out, label.as_ptr(), 0x7d0, comp);
         }
@@ -2567,7 +2567,7 @@ pub(crate) unsafe extern "thiscall" fn format_staff_history_entry(_this: usize, 
             let id = n.dword(0xd);
             let ids = (n.dword(0x11) as u32, n.dword(0x15) as u32, n.dword(0x19) as u32);
             let mut name = [0u8; 0x12c];
-            let np = name.as_mut_ptr() as usize;
+            let np = name.as_mut_ptr() as u32;
             exe::database_format_name_from_ids(ids.0, ids.1, ids.2, name.as_mut_ptr(), 0x12c, 1, id as u32);
             if kind == 0x68 {
                 fmt(buf, 0xa83e0c, np); // "Released <person> on free transfer"
@@ -2593,8 +2593,8 @@ pub(crate) unsafe extern "thiscall" fn format_staff_history_entry(_this: usize, 
 
 /// Comparer for `format_staff_history_entry`: the original into the caller's Text, the copy into a local one
 /// (`compare_text_writer`).
-pub(crate) unsafe extern "thiscall" fn compare_format_staff_history_entry(this: usize, node: usize, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_FORMAT_STAFF_HISTORY_ENTRY);
+pub(crate) unsafe extern "thiscall" fn compare_format_staff_history_entry(this: u32, node: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_FORMAT_STAFF_HISTORY_ENTRY as u32);
     compare_text_writer(out, || o(this, node, out), |t| format_staff_history_entry(this, node, t),
         || format!("format_staff_history_entry(kind {:#x})", read_u8(node + person_history_entry::KIND)));
 }
@@ -2611,8 +2611,8 @@ pub(crate) fn history_kind_wanted(kind: u8, mask: u32) -> bool {
 /// The history list of entry `id` (`FILE_LLIST::get_nodes` of the file at `file` between the start and end of the
 /// entry's pair in the head table at `heads`), without the nodes whose kind byte (at `kind`) falls outside `mask`
 /// (none removed when `mask` is 0).
-pub(crate) unsafe fn history_list(this: usize, file: usize, heads: usize, id: i32, mask: u32, kind: usize) -> usize {
-    let pair = read_usize(this + heads).wrapping_add((id as usize).wrapping_mul(8));
+pub(crate) unsafe fn history_list(this: u32, file: u32, heads: u32, id: i32, mask: u32, kind: u32) -> u32 {
+    let pair = read_usize(this + heads).wrapping_add((id as u32).wrapping_mul(8));
     let list = exe::file_llist_get_nodes(read_usize(this + file), read_u32(pair), read_u32(pair + 4));
     if mask == 0 || list == 0 {
         return list;
@@ -2632,8 +2632,8 @@ pub(crate) unsafe fn history_list(this: usize, file: usize, heads: usize, id: i3
 
 /// Sets a history line about competition `comp`: the template filled with the competition's gender byte twice and its
 /// name (into the shared text 0xde1f64), and, when `linked`, a link to the competition (kind 0x7d0).
-pub(crate) unsafe fn club_history_comp_line(out: usize, template: usize, comp: usize, linked: bool) {
-    let gender = read_i8(comp + competition::GENDER_NAME) as i32 as usize;
+pub(crate) unsafe fn club_history_comp_line(out: u32, template: u32, comp: u32, linked: bool) {
+    let gender = read_i8(comp + competition::GENDER_NAME) as i32 as u32;
     langlib_text(0xde1f64, template, &[gender, gender, comp + competition::NAME]);
     exe::text_set_string(out, 0xde1f64 as *const u8);
     if linked {
@@ -2642,8 +2642,8 @@ pub(crate) unsafe fn club_history_comp_line(out: usize, template: usize, comp: u
 }
 
 /// The text of a season (CRT sprintf into `buf`): "<first>/<second mod 100>" ("%d/%02d") when `split`, else "<year>".
-pub(crate) unsafe fn history_season_text(buf: usize, split: bool, first: i32, second: i32, year: i32) {
-    let crt_format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+pub(crate) unsafe fn history_season_text(buf: u32, split: bool, first: i32, second: i32, year: i32) {
+    let crt_format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
     if split {
         crt_format(buf, 0x988070, first, second % 100); // "%d/%02d"
     } else {
@@ -2652,26 +2652,26 @@ pub(crate) unsafe fn history_season_text(buf: usize, split: bool, first: i32, se
 }
 
 /// The person's link (0x7d7) on `name` when the name ids still match the person (`database_staff_matches_names`).
-pub(crate) unsafe fn history_person_link(out: usize, name: usize, id: i32, ids: (u32, u32, u32)) {
-    let person = staff_at(id as isize);
-    if exe::database_staff_matches_names(person, ids.0, ids.1, ids.2, 0usize) != 0 {
+pub(crate) unsafe fn history_person_link(out: u32, name: u32, id: i32, ids: (u32, u32, u32)) {
+    let person = staff_at(id as i32);
+    if exe::database_staff_matches_names(person, ids.0, ids.1, ids.2, 0u32) != 0 {
         exe::text_add_link(out, name as *const u8, 0x7d7, person);
     }
 }
 
 /// The club's link (0x7d5) on its short name.
-pub(crate) unsafe fn history_club_link(out: usize, club: Club) {
+pub(crate) unsafe fn history_club_link(out: u32, club: Club) {
     exe::text_add_link(out, (club.addr() + club::SHORT_NAME) as *const u8, 0x7d5, club);
 }
 
 /// A club's short name and its gender, sign-extended.
-pub(crate) unsafe fn history_club(index: i32) -> (Club, usize, i32) {
-    let club = club_at(index as isize);
+pub(crate) unsafe fn history_club(index: i32) -> (Club, u32, i32) {
+    let club = club_at(index as i32);
     (club, club.addr() + club::SHORT_NAME, club.short_gender_name() as i8 as i32)
 }
 
 /// History kinds 0x34, 0x32 and 0x33: an award of a season or of a month (`format_staff_history_entry`).
-pub(crate) unsafe fn history_award_line(n: &HistoryNode, out: usize) {
+pub(crate) unsafe fn history_award_line(n: &HistoryNode, out: u32) {
     let fmt = news_text_format();
     let kind = n.kind();
     let award = staff_comp_record(n.dword(0xd));
@@ -2682,7 +2682,7 @@ pub(crate) unsafe fn history_award_line(n: &HistoryNode, out: usize) {
         fmt(NEWS_TEXT_BUFFER, 0xa845b0, g, g, name, month); // "<award> for <month>"
     } else {
         let mut season = [0u8; 0x20];
-        let sp = season.as_mut_ptr() as usize;
+        let sp = season.as_mut_ptr() as u32;
         let (year, span) = (n.word(0x11) as i32, n.byte(0x15) as i8 as i32);
         if kind == 0x34 {
             history_season_text(sp, span != 0, year - span, year, year);
@@ -2699,17 +2699,17 @@ pub(crate) unsafe fn history_award_line(n: &HistoryNode, out: usize) {
 }
 
 /// History kinds 0x64 (a person signed) and 0x65 (a person left), `format_staff_history_entry`.
-pub(crate) unsafe fn history_transfer_line(n: &HistoryNode, out: usize) {
+pub(crate) unsafe fn history_transfer_line(n: &HistoryNode, out: u32) {
     let fmt = news_text_format();
     let incoming = n.kind() == 0x64;
     let id = n.dword(0xd);
     let ids = (n.dword(0x11) as u32, n.dword(0x15) as u32, n.dword(0x19) as u32);
     let (fee, part_exchange, club_index, job) = (n.dword(0x1d), n.byte(0x21) != 0, n.dword(0x25), n.byte(0x29));
     let mut name = [0u8; 0x1f4];
-    let np = name.as_mut_ptr() as usize;
+    let np = name.as_mut_ptr() as u32;
     exe::database_format_name_from_ids(ids.0, ids.1, ids.2, name.as_mut_ptr(), 0x1f4, 1, id as u32);
     let mut money = [0u8; 0x64];
-    let mp = money.as_mut_ptr() as usize;
+    let mp = money.as_mut_ptr() as u32;
     if fee > 0 {
         history_fee_text(mp, fee); // formatted for any job, used only for a player
     }
@@ -2755,12 +2755,12 @@ pub(crate) unsafe fn history_transfer_line(n: &HistoryNode, out: usize) {
     exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
     history_person_link(out, np, id, ids);
     if club_index != -1 {
-        history_club_link(out, club_at(club_index as isize));
+        history_club_link(out, club_at(club_index as i32));
     }
 }
 
 /// History kind 0x66: the person joined a club (`format_staff_history_entry`).
-pub(crate) unsafe fn history_joined_line(n: &HistoryNode, out: usize) {
+pub(crate) unsafe fn history_joined_line(n: &HistoryNode, out: u32) {
     let fmt = news_text_format();
     let club_index = n.dword(0xd);
     let (fee, part_exchange, job) = (n.dword(0x11), n.byte(0x15) != 0, n.byte(0x19));
@@ -2772,7 +2772,7 @@ pub(crate) unsafe fn history_joined_line(n: &HistoryNode, out: usize) {
     let (club, short, g) = history_club(club_index);
     if fee > 0 && job == 0xb {
         let mut money = [0u8; 0x64];
-        let mp = money.as_mut_ptr() as usize;
+        let mp = money.as_mut_ptr() as u32;
         history_fee_text(mp, fee);
         fmt(NEWS_TEXT_BUFFER, if part_exchange { 0xa83da4 } else { 0xa83d4c }, g, g, short, mp); // "Bought by .. for .."
     } else if part_exchange {
@@ -2790,48 +2790,48 @@ pub(crate) unsafe fn history_joined_line(n: &HistoryNode, out: usize) {
 }
 
 /// The record of a staff competition (an award: `G_STAFF_COMP_TABLE`, 0x65 bytes; its name at +4 and gender at +0x37).
-pub(crate) unsafe fn staff_comp_record(index: i32) -> usize {
-    read_usize(G_STAFF_COMP_TABLE).wrapping_add((index as usize).wrapping_mul(0x65))
+pub(crate) unsafe fn staff_comp_record(index: i32) -> u32 {
+    read_usize(G_STAFF_COMP_TABLE).wrapping_add((index as u32).wrapping_mul(0x65))
 }
 
 /// A fee as text (100 bytes): `Cash::get_display_amount` (flags 5) and `cash_format_money` (flags 5).
-pub(crate) unsafe fn history_fee_text(buf: usize, fee: i32) {
+pub(crate) unsafe fn history_fee_text(buf: u32, fee: i32) {
     let cash = [fee as u32];
     let amount = exe::cash_get_display_amount(cash.as_ptr(), 5);
     exe::cash_format_money(buf, 0x64, amount, 5);
 }
 
 /// The name of a job (`database_get_job_name`, its gender into `gender`).
-pub(crate) unsafe fn history_job_name(job: u8, gender: &mut i8) -> usize {
+pub(crate) unsafe fn history_job_name(job: u8, gender: &mut i8) -> u32 {
     exe::database_get_job_name(job as u32, 0, 0, gender)
 }
 
 /// The size of a club competition record (`G_CLUB_COMP_TABLE`).
-pub(crate) const CLUB_COMP_SIZE: usize = 0x6b;
+pub(crate) const CLUB_COMP_SIZE: u32 = 0x6b;
 
 /// The history node sizes of the person and club history lists, and where each keeps its kind byte.
-pub(crate) const STAFF_HISTORY_NODE_SIZE: usize = 0x35;
+pub(crate) const STAFF_HISTORY_NODE_SIZE: u32 = 0x35;
 
-pub(crate) const CLUB_HISTORY_NODE_SIZE: usize = 0x31;
+pub(crate) const CLUB_HISTORY_NODE_SIZE: u32 = 0x31;
 
-pub(crate) const STAFF_HISTORY_KIND: usize = 0xc;
+pub(crate) const STAFF_HISTORY_KIND: u32 = 0xc;
 
-pub(crate) const CLUB_HISTORY_KIND: usize = 0x8;
+pub(crate) const CLUB_HISTORY_KIND: u32 = 0x8;
 
 /// A history node's fields: the kind byte at +0xc and the data after it.
-pub(crate) struct HistoryNode(pub(crate) usize);
+pub(crate) struct HistoryNode(pub(crate) u32);
 
 impl HistoryNode {
     pub(crate) unsafe fn kind(&self) -> u8 {
         read_u8(self.0 + person_history_entry::KIND)
     }
-    pub(crate) unsafe fn byte(&self, at: usize) -> u8 {
+    pub(crate) unsafe fn byte(&self, at: u32) -> u8 {
         read_u8(self.0 + at)
     }
-    pub(crate) unsafe fn word(&self, at: usize) -> u16 {
+    pub(crate) unsafe fn word(&self, at: u32) -> u16 {
         read_u16(self.0 + at)
     }
-    pub(crate) unsafe fn dword(&self, at: usize) -> i32 {
+    pub(crate) unsafe fn dword(&self, at: u32) -> i32 {
         read_i32(self.0 + at)
     }
 }

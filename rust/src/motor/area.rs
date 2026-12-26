@@ -1,7 +1,7 @@
 use super::*;
 
 /// Area.cpp's path, for the error boxes.
-pub(crate) const AREA_CPP: usize = 0x9873c0;
+pub(crate) const AREA_CPP: u32 = 0x9873c0;
 
 // The area (0xbf1 bytes, 249 per Display starting at Display+4; created by list 0x55fba0): +0 x1,
 // +4 y1, +8 x2, +0xc y2; +0x10 the first and +0x14 the last row of the items; +0x18 the marks; the
@@ -14,24 +14,24 @@ pub(crate) const AREA_CPP: usize = 0x9873c0;
 // (30 u8 each); +0xbe9 open; +0xbed has a scroll bar.
 
 /// Address of item k (0x18c bytes each) in the item table base.
-pub(crate) fn area_item_at(base: usize, k: i16) -> usize {
-    (base as isize).wrapping_add(k as isize * 0x18c) as usize
+pub(crate) fn area_item_at(base: u32, k: i16) -> u32 {
+    (base as i32).wrapping_add(k as i32 * 0x18c) as u32
 }
 
 /// Item at position i of the area's item list (+0x212).
-pub(crate) unsafe fn area_list_item(area: usize, i: i16) -> usize {
-    let k = core::ptr::read_unaligned((area as isize + i as isize * 2 + (area_fields::ITEM_LIST as isize)) as *const i16);
-    area_item_at(*((area + area_fields::ITEMS) as *const usize), k)
+pub(crate) unsafe fn area_list_item(area: u32, i: i16) -> u32 {
+    let k = core::ptr::read_unaligned((area as i32 + i as i32 * 2 + (area_fields::ITEM_LIST as i32)) as *const i16);
+    area_item_at(*((area + area_fields::ITEMS) as *const u32), k)
 }
 
 /// Reads an unaligned i32 at area + offset.
-pub(crate) unsafe fn read_i32_at(area: usize, desl: isize) -> i32 {
-    core::ptr::read_unaligned((area as isize).wrapping_add(desl) as *const i32)
+pub(crate) unsafe fn read_i32_at(area: u32, desl: i32) -> i32 {
+    core::ptr::read_unaligned((area as i32).wrapping_add(desl) as *const i32)
 }
 
 /// Writes an unaligned i32 at area + offset.
-pub(crate) unsafe fn write_i32_at(area: usize, desl: isize, v: i32) {
-    core::ptr::write_unaligned((area as isize).wrapping_add(desl) as *mut i32, v)
+pub(crate) unsafe fn write_i32_at(area: u32, desl: i32, v: i32) {
+    core::ptr::write_unaligned((area as i32).wrapping_add(desl) as *mut i32, v)
 }
 
 /// Lays out the area grid: splits the area width and height by the column and row weights and sets up the scrollbar.
@@ -50,7 +50,7 @@ pub(crate) unsafe fn write_i32_at(area: usize, desl: isize, v: i32) {
 /// box and stayed without a place on the screen, and one of 29 or 30 is higher than the 800 × 600 screen and does not
 /// open. It is laid out in columns (`popup_into_columns`).
 /// Original: `Area::layout` (0x403350, Area.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn area_layout(area: usize) {
+pub(crate) unsafe extern "thiscall" fn area_layout(area: u32) {
     if too_long_a_popup(area) {
         popup_into_columns(area);
     }
@@ -64,7 +64,7 @@ pub(crate) unsafe extern "thiscall" fn area_layout(area: usize) {
     let owner = core::ptr::read_unaligned((area + area_fields::OWNER_ITEM) as *const i16);
     if owner != -1 {
         *((area + area_fields::IS_OPEN) as *mut u32) = 0;
-        let item = area_item_at(*((area + area_fields::ITEMS) as *const usize), owner);
+        let item = area_item_at(*((area + area_fields::ITEMS) as *const u32), owner);
         core::ptr::write_unaligned((item + guio::POPUP_AREA_INDEX) as *mut u16, core::ptr::read_unaligned((area + area_fields::AREA_INDEX) as *const u16));
     }
     core::ptr::write_unaligned((area + area_fields::FIRST_VISIBLE_ITEM) as *mut i16, 0);
@@ -88,22 +88,22 @@ pub(crate) unsafe extern "thiscall" fn area_layout(area: usize) {
         width = width.wrapping_sub(0x16);
     }
     // columns: +0x1c start and +0x10c end, by weights +0xbad
-    let weights = |desl: usize, n: usize| (0..n).map(|k| *((area + desl + k) as *const u8) as i32).fold(0i32, |a, b| a.wrapping_add(b));
+    let weights = |desl: u32, n: u32| (0..n).map(|k| *((area + desl + k) as *const u8) as i32).fold(0i32, |a, b| a.wrapping_add(b));
     let n = *((area + area_fields::COLUMN_COUNT) as *const u8) as i32 - 1;
-    let sum = weights(area_fields::COLUMN_WEIGHTS, (n + 1) as usize);
+    let sum = weights(area_fields::COLUMN_WEIGHTS, (n + 1) as u32);
     let mut accumulated = 0i32;
     let mut c = 0i32;
     while c <= n {
-        accumulated = accumulated.wrapping_add(*((area as isize + c as isize + (area_fields::COLUMN_WEIGHTS as isize)) as *const u8) as i32);
+        accumulated = accumulated.wrapping_add(*((area as i32 + c as i32 + (area_fields::COLUMN_WEIGHTS as i32)) as *const u8) as i32);
         if c == 0 {
             write_i32_at(area, 0x1c, side);
         } else {
-            write_i32_at(area, c as isize * 4 + (area_fields::COLUMN_STARTS as isize), read_i32_at(area, c as isize * 4 + 0x108).wrapping_add(2));
+            write_i32_at(area, c as i32 * 4 + (area_fields::COLUMN_STARTS as i32), read_i32_at(area, c as i32 * 4 + 0x108).wrapping_add(2));
         }
         if c < *((area + area_fields::COLUMN_COUNT) as *const u8) as i32 - 1 {
-            write_i32_at(area, c as isize * 4 + (area_fields::COLUMN_ENDS as isize), accumulated.wrapping_mul(width).wrapping_div(sum).wrapping_add(side - 1));
+            write_i32_at(area, c as i32 * 4 + (area_fields::COLUMN_ENDS as i32), accumulated.wrapping_mul(width).wrapping_div(sum).wrapping_add(side - 1));
         } else {
-            write_i32_at(area, c as isize * 4 + (area_fields::COLUMN_ENDS as isize), width.wrapping_add(side - 1));
+            write_i32_at(area, c as i32 * 4 + (area_fields::COLUMN_ENDS as i32), width.wrapping_add(side - 1));
         }
         c += 1;
         if c > *((area + area_fields::COLUMN_COUNT) as *const u8) as i32 - 1 {
@@ -112,22 +112,22 @@ pub(crate) unsafe extern "thiscall" fn area_layout(area: usize) {
     }
     // rows: +0x94 start and +0x184 end, by weights +0xbcb
     let n = *((area + area_fields::ROW_COUNT) as *const u8) as i32 - 1;
-    let sum = weights(area_fields::ROW_WEIGHTS, (n + 1) as usize);
+    let sum = weights(area_fields::ROW_WEIGHTS, (n + 1) as u32);
     let mut accumulated = 0i32;
     let mut l = 0i32;
     while l <= n {
-        accumulated = accumulated.wrapping_add(*((area as isize + l as isize + (area_fields::ROW_WEIGHTS as isize)) as *const u8) as i32);
+        accumulated = accumulated.wrapping_add(*((area as i32 + l as i32 + (area_fields::ROW_WEIGHTS as i32)) as *const u8) as i32);
         if l == 0 {
             write_i32_at(area, 0x94, cima);
         } else {
-            write_i32_at(area, l as isize * 4 + (area_fields::ROW_STARTS as isize), read_i32_at(area, l as isize * 4 + 0x180).wrapping_add(2));
+            write_i32_at(area, l as i32 * 4 + (area_fields::ROW_STARTS as i32), read_i32_at(area, l as i32 * 4 + 0x180).wrapping_add(2));
         }
         let end = if l < *((area + area_fields::ROW_COUNT) as *const u8) as i32 - 1 {
             accumulated.wrapping_mul(height).wrapping_div(sum).wrapping_add(cima - 1)
         } else {
             height.wrapping_add(cima - 1)
         };
-        write_i32_at(area, l as isize * 4 + (area_fields::ROW_ENDS as isize), end);
+        write_i32_at(area, l as i32 * 4 + (area_fields::ROW_ENDS as i32), end);
         l += 1;
         if l > *((area + area_fields::ROW_COUNT) as *const u8) as i32 - 1 {
             break;
@@ -138,7 +138,7 @@ pub(crate) unsafe extern "thiscall" fn area_layout(area: usize) {
 /// How many rows of a popup menu, a row per item, have a place: the grid's 30, or as many as the screen is high (`Area::move_to`
 /// refuses what passes its last line, read from the exe, which the 1080 one rewrites; the unit tests have no exe). One that opens
 /// under or over its button (`POPUP_BESIDE`): as many as fit on the side with more room.
-unsafe fn popup_room(area: usize) -> i32 {
+unsafe fn popup_room(area: u32) -> i32 {
     let last_line = if cfg!(test) { 599 } else { exe_immediate(0x403bde as *const i32) };
     let height = read_i32(area + area_fields::Y2) - read_i32(area + 4);
     let count = read_u8(area + area_fields::ROW_COUNT) as i32;
@@ -156,13 +156,13 @@ fn rows_beside([y1, y2]: [i32; 2], screen: i32, row: i32) -> i32 {
 }
 
 /// Whether an area is a popup menu, a row per item, with more rows than have a place.
-pub(crate) unsafe fn too_long_a_popup(area: usize) -> bool {
+pub(crate) unsafe fn too_long_a_popup(area: u32) -> bool {
     read_i16(area + area_fields::OWNER_ITEM) != -1 && read_u8(area + area_fields::COLUMN_COUNT) == 1 && read_u8(area + area_fields::ROW_COUNT) as i32 > popup_room(area)
 }
 
 /// Lays out a popup menu of one column, a row per item, in as many columns as its items need at `popup_room` rows each:
 /// the items keep their order, down one column and then the next.
-unsafe fn popup_into_columns(area: usize) {
+unsafe fn popup_into_columns(area: u32) {
     let (count, room) = (read_u8(area + area_fields::ROW_COUNT) as i32, popup_room(area));
     let columns = (count + room - 1) / room;
     let rows = (count + columns - 1) / columns;
@@ -196,8 +196,8 @@ mod popup_tests {
     fn a_long_menu_goes_to_columns() {
         const COUNT: i32 = 64;
         let area = vec![0u8; area_scroll::AREA_SIZE];
-        let items = vec![0u8; display_list::ITEM_SIZE * (COUNT as usize + 1)];
-        let (a, t) = (area.as_ptr() as usize, items.as_ptr() as usize);
+        let items = vec![0u8; display_list::ITEM_SIZE * (COUNT as u32 + 1)];
+        let (a, t) = (area.as_ptr() as u32, items.as_ptr() as u32);
         unsafe {
             write_usize(a + area_fields::ITEMS, t);
             write_i16(a + area_fields::OWNER_ITEM, COUNT as i16);
@@ -209,7 +209,7 @@ mod popup_tests {
             write_i16(a + area_fields::ITEM_COUNT, COUNT as i16);
             core::ptr::write_bytes((a + area_fields::COLUMN_WEIGHTS) as *mut u8, 1, 60);
             for k in 0..COUNT {
-                write_i16(a + area_fields::ITEM_LIST + 2 * k as usize, k as i16);
+                write_i16(a + area_fields::ITEM_LIST + 2 * k as u32, k as i16);
                 write_i32(area_list_item(a, k as i16) + display_item::ROW, k);
             }
             for (rows, too_long) in [(28, false), (29, true)] {
@@ -247,8 +247,8 @@ mod popup_tests {
 /// Original: `Area::init` (0x402ac0, Area.cpp, thiscall).
 #[allow(clippy::too_many_arguments)]
 pub(crate) unsafe extern "thiscall" fn init(
-    area: usize, areas: usize, items: usize, index: u32, x1: i32, y1: i32, x2: i32, y2: i32, columns: u32,
-    weights_columns: usize, rows: u32, weights_rows: usize, marks: u32, colour: u32, owner: u32,
+    area: u32, areas: u32, items: u32, index: u32, x1: i32, y1: i32, x2: i32, y2: i32, columns: u32,
+    weights_columns: u32, rows: u32, weights_rows: u32, marks: u32, colour: u32, owner: u32,
 ) {
     covered!("screens start the area");
     let rows = cap_area_rows(rows);
@@ -306,9 +306,9 @@ pub(crate) unsafe extern "thiscall" fn init(
     }
     for (n, pesos, desl) in [(columns, weights_columns, 0xbad), (rows, weights_rows, 0xbcb)] {
         if pesos != 0 && n != 0 && n < 30 {
-            core::ptr::copy(pesos as *const u8, (area + desl) as *mut u8, n as usize);
+            core::ptr::copy(pesos as *const u8, (area + desl) as *mut u8, n as u32 as usize);
         } else {
-            core::ptr::write_bytes((area + desl) as *mut u8, 1, n as usize);
+            core::ptr::write_bytes((area + desl) as *mut u8, 1, n as u32 as usize);
         }
     }
 }
@@ -349,14 +349,14 @@ pub(crate) fn cap_area_rows(rows: u32) -> u32 {
 /// Without a first visible widget (`area_fields::FIRST_VISIBLE_ITEM` = -1): the error box `Area.cpp 245`, the layout
 /// (`area_layout`) and then the drawing.
 /// Original: `Area::draw` (0x402e70, Area.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn draw(area: usize, redraw: u32) {
+pub(crate) unsafe extern "thiscall" fn draw(area: u32, redraw: u32) {
     if read_i16(area + area_fields::FIRST_VISIBLE_ITEM) == -1 {
         show_error_at(AREA_CPP, 0xf5);
         area_layout(area);
     } else {
         covered!("screens draw the area");
     }
-    let image = (area + area_fields::SAVED_IMAGE) as *mut usize;
+    let image = (area + area_fields::SAVED_IMAGE) as *mut u32;
     if redraw != 0 && *image != 0 {
         exe::gui_free_image(*image);
         *image = 0;
@@ -412,17 +412,17 @@ pub(crate) unsafe extern "thiscall" fn draw(area: usize, redraw: u32) {
 
 /// Sets the item's screen rectangle (+0x10..+0x1c): its own (+0x28..+0x34) or, where 0, the grid cell (column +0x20,
 /// row = area's first row + d).
-pub(crate) unsafe fn position_area_item(area: usize, item: usize, d: i32) {
+pub(crate) unsafe fn position_area_item(area: u32, item: u32, d: i32) {
     let (mut x1, mut x2, mut y1, mut y2) = (read_i32_at(item, 0x28), read_i32_at(item, 0x2c), read_i32_at(item, 0x30), read_i32_at(item, 0x34));
     if x1 == 0 {
-        let c = read_i32_at(item, 0x20) as isize;
-        x1 = read_i32_at(area, c * 4 + (area_fields::COLUMN_STARTS as isize)).wrapping_add(read_i32_at(area, 0));
-        x2 = read_i32_at(area, c * 4 + (area_fields::COLUMN_ENDS as isize)).wrapping_add(read_i32_at(area, 0));
+        let c = read_i32_at(item, 0x20) as i32;
+        x1 = read_i32_at(area, c * 4 + (area_fields::COLUMN_STARTS as i32)).wrapping_add(read_i32_at(area, 0));
+        x2 = read_i32_at(area, c * 4 + (area_fields::COLUMN_ENDS as i32)).wrapping_add(read_i32_at(area, 0));
     }
     if y1 == 0 {
-        let l = read_i32_at(area, 0x10).wrapping_add(d) as isize;
-        y1 = read_i32_at(area, l * 4 + (area_fields::ROW_STARTS as isize)).wrapping_add(read_i32_at(area, 4));
-        y2 = read_i32_at(area, l * 4 + (area_fields::ROW_ENDS as isize)).wrapping_add(read_i32_at(area, 4));
+        let l = read_i32_at(area, 0x10).wrapping_add(d) as i32;
+        y1 = read_i32_at(area, l * 4 + (area_fields::ROW_STARTS as i32)).wrapping_add(read_i32_at(area, 4));
+        y2 = read_i32_at(area, l * 4 + (area_fields::ROW_ENDS as i32)).wrapping_add(read_i32_at(area, 4));
     }
     write_i32_at(item, 0x10, x1);
     write_i32_at(item, 0x18, x2);
@@ -437,7 +437,7 @@ pub(crate) unsafe fn position_area_item(area: usize, item: usize, d: i32) {
 /// Frees an area's saved images: the one behind the scroll bar and the one behind the area (`exe::gui_free_image`,
 /// each pointer cleared), and clears the keyboard scroll bar ([`G_ACTIVE_AREA_SCROLLBAR`]) when it is this area's.
 /// Original: `Area::release` (0x4031a0, Area.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn area_release(area: usize) {
+pub(crate) unsafe extern "thiscall" fn area_release(area: u32) {
     covered!("tel29_2 area released");
     if read_usize(area + area_scroll::BAR_IMAGE) != 0 {
         exe::gui_free_image(read_usize(area + area_scroll::BAR_IMAGE));
@@ -453,8 +453,8 @@ pub(crate) unsafe extern "thiscall" fn area_release(area: usize) {
 }
 
 /// Comparer for `area_release`.
-pub(crate) unsafe extern "thiscall" fn compare_area_release(area: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_AREA_RELEASE)(area);
+pub(crate) unsafe extern "thiscall" fn compare_area_release(area: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_AREA_RELEASE as u32)(area);
     let ok = read_usize(area + area_scroll::BAR_IMAGE) == 0 && read_usize(area + area_fields::SAVED_IMAGE) == 0
         && read_usize(G_ACTIVE_AREA_SCROLLBAR) != area + area_fields::SCROLLBAR;
     SCOREBOARD.record(ok, || format!("area_release {:#x}: images {:#x} {:#x}", area, read_usize(area + area_scroll::BAR_IMAGE), read_usize(area + area_fields::SAVED_IMAGE)));
@@ -468,7 +468,7 @@ pub(crate) unsafe extern "thiscall" fn compare_area_release(area: usize) {
 /// row when lower, the last (`LAST_ROW`) rises to it when higher; the widget goes in after the last entry whose row is
 /// not above its own (insertion from the end: equal rows keep their order).
 /// Original: `Area::add_widget` (0x403200, Area.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn area_add_widget(area: usize, widget: i16) {
+pub(crate) unsafe extern "thiscall" fn area_add_widget(area: u32, widget: i16) {
     use area_scroll as s;
     let count = read_i16(area + area_fields::ITEM_COUNT);
     if widget == -1 || count >= 1200 || read_u32(area + area_fields::FLAGS) & area_fields_flags::GRID_ONLY != 0 {
@@ -484,7 +484,7 @@ pub(crate) unsafe extern "thiscall" fn area_add_widget(area: usize, widget: i16)
     if row > read_i32(area + s::LAST_ROW) {
         write_i32(area + s::LAST_ROW, row);
     }
-    let list = |k: i16| (area as isize + area_fields::ITEM_LIST as isize + k as isize * 2) as usize;
+    let list = |k: i16| (area as i32 + area_fields::ITEM_LIST as i32 + k as i32 * 2) as u32;
     let mut k = total.wrapping_sub(2);
     while k >= 0 {
         let other = read_i16(list(k));
@@ -499,16 +499,16 @@ pub(crate) unsafe extern "thiscall" fn area_add_widget(area: usize, widget: i16)
 }
 
 /// Comparer for `area_add_widget`: side by side over the area.
-pub(crate) unsafe extern "thiscall" fn compare_area_add_widget(area: usize, widget: i16) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, i16)>(IDX_AREA_ADD_WIDGET);
-    let (_, _, equal, mo, mr) = crate::comparison::side_by_side(&[(area, area_scroll::AREA_SIZE)], || o(area, widget), || area_add_widget(area, widget));
+pub(crate) unsafe extern "thiscall" fn compare_area_add_widget(area: u32, widget: i16) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, i16)>(IDX_AREA_ADD_WIDGET as u32);
+    let (_, _, equal, mo, mr) = crate::comparison::side_by_side(&[(area as usize as u32, area_scroll::AREA_SIZE as usize as u32)], || o(area, widget), || area_add_widget(area, widget));
     SCOREBOARD.record(equal, || format!("area_add_widget {:#x}({}): differences em {:?}", area, widget, first_differences(&mo, &mr)));
 }
 
 /// The row of the first visible widget (`area_fields::FIRST_VISIBLE_ITEM` in the list) when the area has a scroll bar
 /// (`area_scroll::HAS_SCROLLBAR`), 0 when it has none.
 /// Original: `Area::get_shown_row` (0x4032e0, Area.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn area_get_shown_row(area: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn area_get_shown_row(area: u32) -> u32 {
     if read_u32(area + area_scroll::HAS_SCROLLBAR) == 0 {
         return 0;
     }
@@ -518,16 +518,16 @@ pub(crate) unsafe extern "thiscall" fn area_get_shown_row(area: usize) -> u32 {
 /// Stores a requested scroll row (`area_scroll::PENDING_ROW`): at most the last row less the visible rows plus one
 /// (`LAST_ROW` − `area_fields::ROW_COUNT` + 1), and at least 0.
 /// Original: `Area::set_scroll_row` (0x403320, Area.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn area_set_scroll_row(area: usize, row: i32) {
+pub(crate) unsafe extern "thiscall" fn area_set_scroll_row(area: u32, row: i32) {
     let top = read_i32(area + area_scroll::LAST_ROW).wrapping_sub(read_u8(area + area_fields::ROW_COUNT) as i32).wrapping_add(1);
     let row = if row < top { row } else { top };
     write_i32(area + area_scroll::PENDING_ROW, if row > 0 { row } else { 0 }); // tel29_2: never above the first row
 }
 
 /// Comparer for `area_set_scroll_row`: side by side over the pending row.
-pub(crate) unsafe extern "thiscall" fn compare_area_set_scroll_row(area: usize, row: i32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, i32)>(IDX_AREA_SET_SCROLL_ROW);
-    let (_, _, equal, mo, mr) = crate::comparison::side_by_side_light(&[(area + area_scroll::PENDING_ROW, 4)], || o(area, row), || area_set_scroll_row(area, row));
+pub(crate) unsafe extern "thiscall" fn compare_area_set_scroll_row(area: u32, row: i32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, i32)>(IDX_AREA_SET_SCROLL_ROW as u32);
+    let (_, _, equal, mo, mr) = crate::comparison::side_by_side_light(&[((area + area_scroll::PENDING_ROW) as usize as u32, 4)], || o(area, row), || area_set_scroll_row(area, row));
     SCOREBOARD.record(equal, || format!("area_set_scroll_row({}) original={:x?} rust={:x?}", row, mo, mr));
 }
 
@@ -542,7 +542,7 @@ pub(crate) unsafe extern "thiscall" fn compare_area_set_scroll_row(area: usize, 
 /// pointer and the pressed arrow are cleared (the image is not freed), the area has a bar, and the keyboard scroll bar
 /// ([`G_ACTIVE_AREA_SCROLLBAR`]) is this one.
 /// Original: `Area::setup_scrollbar` (0x403600, Area.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn area_setup_scrollbar(area: usize, mx: i32, my: i32) {
+pub(crate) unsafe extern "thiscall" fn area_setup_scrollbar(area: u32, mx: i32, my: i32) {
     use area_scroll as s;
     covered!("tel29_2 scroll bar set up");
     let x2 = read_i32(area + 8).wrapping_sub(mx);
@@ -588,8 +588,8 @@ pub(crate) unsafe extern "thiscall" fn area_setup_scrollbar(area: usize, mx: i32
 }
 
 /// Comparer for `area_setup_scrollbar`: side by side over the area and the keyboard scroll bar.
-pub(crate) unsafe extern "thiscall" fn compare_area_setup_scrollbar(area: usize, mx: i32, my: i32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, i32, i32)>(IDX_AREA_SETUP_SCROLLBAR);
+pub(crate) unsafe extern "thiscall" fn compare_area_setup_scrollbar(area: u32, mx: i32, my: i32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, i32, i32)>(IDX_AREA_SETUP_SCROLLBAR as u32);
     let regions = [(area, area_scroll::AREA_SIZE), (G_ACTIVE_AREA_SCROLLBAR, 4)];
     let (_, _, equal, mo, mr) = crate::comparison::side_by_side(&regions, || o(area, mx, my), || area_setup_scrollbar(area, mx, my));
     SCOREBOARD.record(equal, || format!("area_setup_scrollbar {:#x}({}, {}): differences em {:?}", area, mx, my, first_differences(&mo, &mr)));
@@ -610,7 +610,7 @@ pub(crate) unsafe extern "thiscall" fn compare_area_setup_scrollbar(area: usize,
 /// exe rewrites it); the 400 is fixed in both. Without an owner widget: the error box `Area.cpp 718` and
 /// nothing else.
 /// Original: `Area::get_popup_position` (0x403760, Area.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn area_get_popup_position(area: usize, out_x: *mut i32, out_y: *mut i32) {
+pub(crate) unsafe extern "thiscall" fn area_get_popup_position(area: u32, out_x: *mut i32, out_y: *mut i32) {
     use area_scroll as s;
     let owner = read_i16(area + area_fields::OWNER_ITEM);
     if owner == -1 {
@@ -621,7 +621,7 @@ pub(crate) unsafe extern "thiscall" fn area_get_popup_position(area: usize, out_
     let height = y2.wrapping_sub(y1);
     let clamp0 = |v: i32| if v > 0 { v } else { 0 };
     let parent_index = read_i16(w + s::WIDGET_AREA);
-    let parent = if parent_index != -1 { read_usize(area + area_fields::AREAS).wrapping_add((parent_index as isize * s::AREA_SIZE as isize) as usize) } else { 0 };
+    let parent = if parent_index != -1 { read_usize(area + area_fields::AREAS).wrapping_add((parent_index as i32 * s::AREA_SIZE as i32) as u32) } else { 0 };
     if parent != 0 && read_i16(parent + area_fields::OWNER_ITEM) != -1 && read_u32(parent + area_fields::FLAGS) & s::POPUP_BESIDE == 0 {
         covered!("tel29_2 popup from a popup");
         let wy1 = read_i32(w + s::WIDGET_Y1);
@@ -665,12 +665,12 @@ pub(crate) unsafe extern "thiscall" fn area_get_popup_position(area: usize, out_
 }
 
 /// Comparer for `area_get_popup_position`: side by side over the two outputs.
-pub(crate) unsafe extern "thiscall" fn compare_area_get_popup_position(area: usize, out_x: *mut i32, out_y: *mut i32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, *mut i32, *mut i32)>(IDX_AREA_GET_POPUP_POSITION);
+pub(crate) unsafe extern "thiscall" fn compare_area_get_popup_position(area: u32, out_x: *mut i32, out_y: *mut i32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, *mut i32, *mut i32)>(IDX_AREA_GET_POPUP_POSITION as u32);
     if read_i16(area + area_fields::OWNER_ITEM) == -1 {
         return o(area, out_x, out_y);
     }
-    let regions = [(out_x as usize, 4), (out_y as usize, 4)];
+    let regions = [(out_x as u32, 4), (out_y as u32, 4)];
     let (_, _, equal, mo, mr) = crate::comparison::side_by_side_light(&regions, || o(area, out_x, out_y), || area_get_popup_position(area, out_x, out_y));
     SCOREBOARD.record(equal, || format!("area_get_popup_position {:#x}: original={:x?} rust={:x?}", area, mo, mr));
 }
@@ -682,7 +682,7 @@ pub(crate) unsafe extern "thiscall" fn compare_area_get_popup_position(area: usi
 /// `833`, `838`) and the move clamped to the screen. Otherwise all four corners shift by the difference
 /// (nothing written when it is zero).
 /// Original: `Area::move_to` (0x403a70, Area.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn area_move_to(area: usize, x: i32, y: i32) {
+pub(crate) unsafe extern "thiscall" fn area_move_to(area: u32, x: i32, y: i32) {
     let mut dx = x.wrapping_sub(read_i32(area));
     let mut dy = y.wrapping_sub(read_i32(area + 4));
     // off the screen: an error box per edge and the move clamped to it (the edges are read from the exe, which the
@@ -715,14 +715,14 @@ pub(crate) unsafe extern "thiscall" fn area_move_to(area: usize, x: i32, y: i32)
 }
 
 /// Comparer for `area_move_to`: side by side over the rectangle (off the screen, only the original: the boxes).
-pub(crate) unsafe extern "thiscall" fn compare_area_move_to(area: usize, x: i32, y: i32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, i32, i32)>(IDX_AREA_MOVE_TO);
+pub(crate) unsafe extern "thiscall" fn compare_area_move_to(area: u32, x: i32, y: i32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, i32, i32)>(IDX_AREA_MOVE_TO as u32);
     let dx = x.wrapping_sub(read_i32(area));
     let dy = y.wrapping_sub(read_i32(area + 4));
     if x < 0 || read_i32(area + 8).wrapping_add(dx) > (0x403b02 as *const i32).read_unaligned() || y < 0 || read_i32(area + area_fields::Y2).wrapping_add(dy) > (0x403bde as *const i32).read_unaligned() {
         return o(area, x, y);
     }
-    let (_, _, equal, mo, mr) = crate::comparison::side_by_side_light(&[(area, 16)], || o(area, x, y), || area_move_to(area, x, y));
+    let (_, _, equal, mo, mr) = crate::comparison::side_by_side_light(&[(area as usize as u32, 16)], || o(area, x, y), || area_move_to(area, x, y));
     SCOREBOARD.record(equal, || format!("area_move_to {:#x}({}, {}): original={:x?} rust={:x?}", area, x, y, mo, mr));
 }
 
@@ -737,21 +737,21 @@ pub(crate) unsafe extern "thiscall" fn compare_area_move_to(area: usize, x: i32,
 /// `THUMB_BOTTOM`, style 0x30, grey); the down button from the track bottom + 1 to the bar's bottom (pressed = 2), its
 /// arrow (`GLYPH_DOWN`, centred with the up arrow's width and height, as the original does).
 /// Original: `Area::draw_scrollbar` (0x403c80, Area.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn area_draw_scrollbar(area: usize) {
+pub(crate) unsafe extern "thiscall" fn area_draw_scrollbar(area: u32) {
     use area_scroll as s;
     if read_u32(area + s::HAS_SCROLLBAR) == 0 {
         return show_error_at(AREA_CPP, 0x366);
     }
     covered!("tel29_2 scroll bar drawn");
-    let r = |f: usize| read_i32(area + f);
+    let r = |f: u32| read_i32(area + f);
     if read_usize(area + s::BAR_IMAGE) == 0 {
-        write_usize(area + s::BAR_IMAGE, exe::gui_save_screen_image(r(s::BAR_X1), r(s::BAR_Y1), r(s::BAR_X2), r(s::BAR_Y2), 0usize));
+        write_usize(area + s::BAR_IMAGE, exe::gui_save_screen_image(r(s::BAR_X1), r(s::BAR_Y1), r(s::BAR_X2), r(s::BAR_Y2), 0u32));
     }
     // simplification: the original pushes the colours from 16-bit loads into registers with leftover high bits; here
     // zero-extended
     let grey = read_u16(G_GUI_COLOUR_GREY) as u32;
     let black = read_u16(G_GUI_COLOUR_BLACK) as u32;
-    let centre = |size_byte: usize| (0x14 - read_u8(size_byte) as i32) / 2;
+    let centre = |size_byte: u32| (0x14 - read_u8(size_byte) as i32) / 2;
     let (off, style) = if read_u8(area + s::PRESSED_ARROW) == 1 { (2, 0x70) } else { (0, 0x30) };
     exe::gui_draw_panel(r(s::BAR_X1), r(s::BAR_Y1), r(s::BAR_X2), r(s::TRACK_TOP) - 1, style, grey, 0);
     exe::gui_draw_glyph(centre(s::GLYPH_UP) + r(s::BAR_X1) + off, centre(s::GLYPH_UP + 1) + r(s::BAR_Y1) + off, black, s::GLYPH_UP);
@@ -763,8 +763,8 @@ pub(crate) unsafe extern "thiscall" fn area_draw_scrollbar(area: usize) {
 }
 
 /// Comparer for `area_draw_scrollbar`.
-pub(crate) unsafe extern "thiscall" fn compare_area_draw_scrollbar(area: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_AREA_DRAW_SCROLLBAR)(area)
+pub(crate) unsafe extern "thiscall" fn compare_area_draw_scrollbar(area: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_AREA_DRAW_SCROLLBAR as u32)(area)
 }
 
 /// Opens a popup area: moves it to its popup position, marks it open, draws it and flips its rectangle.
@@ -773,7 +773,7 @@ pub(crate) unsafe extern "thiscall" fn compare_area_draw_scrollbar(area: usize) 
 /// moved there (`Area::move_to` 0x403a70). Then `area_fields::IS_OPEN` = 1, `Area::draw(area, 0)` and the flip of
 /// (x1, y1, x2, y2).
 /// Original: `Area::open_popup` (0x402d10, Area.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn area_open_popup(area: usize) {
+pub(crate) unsafe extern "thiscall" fn area_open_popup(area: u32) {
     covered!("tel37_2 open a popup");
     let (mut x, mut y) = (0i32, 0i32);
     exe::area_get_popup_position(area, &mut x, &mut y);
@@ -797,7 +797,7 @@ pub(crate) unsafe extern "thiscall" fn area_open_popup(area: usize) {
 /// closed the same way. Then `IS_OPEN` = 0; with a saved image (`area_fields::SAVED_IMAGE`) it is put back at (x1, y1),
 /// freed and cleared, and the rectangle is flipped.
 /// Original: `Area::close_popup` (0x402d80, Area.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn area_close_popup(area: usize) {
+pub(crate) unsafe extern "thiscall" fn area_close_popup(area: u32) {
     if read_u32(area + area_fields::IS_OPEN) == 0 {
         return;
     }
@@ -835,7 +835,7 @@ pub(crate) unsafe extern "thiscall" fn area_close_popup(area: usize) {
 /// is drawn (`Guio::draw(item, 0)`). Then the flip of (x1, y1, x2 - 22, y2) and `ScreenManager` 0x800330 (the area
 /// index and the first visible widget's row).
 /// Original: `Area::scroll_rows` (0x403ee0, Area.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn area_scroll_rows(area: usize, delta: i32) {
+pub(crate) unsafe extern "thiscall" fn area_scroll_rows(area: u32, delta: i32) {
     if read_u8(area + area_fields::ROW_COUNT) == 0 || read_i16(area + area_fields::ITEM_COUNT) <= 0 {
         return;
     }
@@ -875,7 +875,7 @@ pub(crate) unsafe extern "thiscall" fn area_scroll_rows(area: usize, delta: i32)
 /// green and blue by the masks of the other format (`graphics` 0x5e49f0: 5-5-5 when `to_565` is 0, 5-6-5 otherwise)
 /// and joined again by `graphics_rgb_to_pixel` (the current format).
 /// Original: `Area::convert_colour_to_pixel_format` (0x4041d0, Area.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn area_convert_colour_to_pixel_format(area: usize, to_565: u32) {
+pub(crate) unsafe extern "thiscall" fn area_convert_colour_to_pixel_format(area: u32, to_565: u32) {
     // the pixel format record: only the red, green and blue masks (+0x10, +0x14, +0x18) are read
     let mut format = [0u32; 7];
     (format[4], format[5]) = if to_565 != 0 { (0xf800, 0x7e0) } else { (0x7c00, 0x3e0) };
@@ -889,9 +889,9 @@ pub(crate) unsafe extern "thiscall" fn area_convert_colour_to_pixel_format(area:
 
 /// Comparer for `area_open_popup`: only the original (it draws); afterwards the area must be open at its popup
 /// position (asked before, `Area::get_popup_position`).
-pub(crate) unsafe extern "thiscall" fn compare_area_open_popup(area: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_AREA_OPEN_POPUP);
-    let position: unsafe extern "thiscall" fn(usize, *mut i32, *mut i32) = core::mem::transmute(FN_AREA_GET_POPUP_POSITION);
+pub(crate) unsafe extern "thiscall" fn compare_area_open_popup(area: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_AREA_OPEN_POPUP as u32);
+    let position: unsafe extern "thiscall" fn(u32, *mut i32, *mut i32) = core::mem::transmute(FN_AREA_GET_POPUP_POSITION as usize);
     let (mut x, mut y) = (0i32, 0i32);
     position(area, &mut x, &mut y);
     o(area);
@@ -902,8 +902,8 @@ pub(crate) unsafe extern "thiscall" fn compare_area_open_popup(area: usize) {
 
 /// Comparer for `area_close_popup`: only the original (it puts the screen back); afterwards the area must be closed,
 /// its saved image gone and its widgets from the first visible one unhighlighted.
-pub(crate) unsafe extern "thiscall" fn compare_area_close_popup(area: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_AREA_CLOSE_POPUP);
+pub(crate) unsafe extern "thiscall" fn compare_area_close_popup(area: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_AREA_CLOSE_POPUP as u32);
     let was_open = read_u32(area + area_fields::IS_OPEN) != 0;
     o(area);
     if !was_open {
@@ -927,8 +927,8 @@ pub(crate) unsafe extern "thiscall" fn compare_area_close_popup(area: usize) {
 
 /// Comparer for `area_scroll_rows`: only the original (it draws); the plan (the new first visible position and the
 /// rectangles of the visible widgets) is computed before and checked afterwards.
-pub(crate) unsafe extern "thiscall" fn compare_area_scroll_rows(area: usize, delta: i32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, i32)>(IDX_AREA_SCROLL_ROWS);
+pub(crate) unsafe extern "thiscall" fn compare_area_scroll_rows(area: u32, delta: i32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, i32)>(IDX_AREA_SCROLL_ROWS as u32);
     if read_u8(area + area_fields::ROW_COUNT) == 0 || read_i16(area + area_fields::ITEM_COUNT) <= 0 {
         return o(area, delta);
     }
@@ -960,8 +960,8 @@ pub(crate) unsafe extern "thiscall" fn compare_area_scroll_rows(area: usize, del
 }
 
 /// Comparer for `area_convert_colour_to_pixel_format`: the area colour side by side.
-pub(crate) unsafe extern "thiscall" fn compare_area_convert_colour_to_pixel_format(area: usize, to_565: u32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32)>(IDX_AREA_CONVERT_COLOUR_TO_PIXEL_FORMAT);
+pub(crate) unsafe extern "thiscall" fn compare_area_convert_colour_to_pixel_format(area: u32, to_565: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_AREA_CONVERT_COLOUR_TO_PIXEL_FORMAT as u32);
     let reg = [(area + area_fields::COLOUR, 2)];
     let (_, _, same, mo, mr) = crate::comparison::side_by_side_light(&reg, || o(area, to_565), || area_convert_colour_to_pixel_format(area, to_565));
     SCOREBOARD.record(same, || format!("Area::convert_colour_to_pixel_format({}): {:?}", to_565, first_differences(&mo, &mr)));
@@ -970,28 +970,28 @@ pub(crate) unsafe extern "thiscall" fn compare_area_convert_colour_to_pixel_form
 /// The screen limits the 1920 × 1080 exe rewrites in these routines, read from the exe itself: the 600 height of the
 /// popup tests (`cmp reg, imm` at 0x40384b, 0x403922, 0x4039b5) and the 0x31f / 0x257 right and bottom edges of
 /// Area::move_to (0x403b00 and 0x403bdc). The 400 middle of the popup tests is not rewritten.
-pub(crate) unsafe fn popup_screen_height(k: usize) -> i32 {
+pub(crate) unsafe fn popup_screen_height(k: u32) -> i32 {
     let imm = match k { 0 => 0x40384d as *const i32, 1 => 0x403924 as *const i32, _ => 0x4039b7 as *const i32 };
     imm.read_unaligned()
 }
 
 /// A widget of the area's widget table (`area_fields::ITEMS`, 0x18c bytes each).
-pub(crate) unsafe fn area_widget(area: usize, k: i16) -> usize {
+pub(crate) unsafe fn area_widget(area: u32, k: i16) -> u32 {
     area_item_at(read_usize(area + area_fields::ITEMS), k)
 }
 
 /// The screen-flip call (`graphics_flip_rect` 0x5e2eb0) over an area's rectangle.
-pub(crate) unsafe fn area_flip(area: usize) {
+pub(crate) unsafe fn area_flip(area: u32) {
     display_rect_call(0x5e2eb0, read_i32(area), read_i32(area + 4), read_i32(area + 8), read_i32(area + area_fields::Y2));
 }
 
 /// Element `k` of a table of `size`-byte records at `base` (signed index).
-pub(crate) fn area_item_at_size(base: usize, k: i16, size: usize) -> usize {
-    (base as isize).wrapping_add(k as isize * size as isize) as usize
+pub(crate) fn area_item_at_size(base: u32, k: i16, size: u32) -> u32 {
+    (base as i32).wrapping_add(k as i32 * size as i32) as u32
 }
 
 /// The row (`display_item::ROW`) of the widget at list position `k`.
-pub(crate) unsafe fn area_row_at(area: usize, k: i16) -> i32 {
+pub(crate) unsafe fn area_row_at(area: u32, k: i16) -> i32 {
     read_i32(area_list_item(area, k) + display_item::ROW)
 }
 
@@ -1000,7 +1000,7 @@ pub(crate) unsafe fn area_row_at(area: usize, k: i16) -> i32 {
 /// Down (`delta` > 0): the first position whose row is at least `delta` rows past the current first one (or the last
 /// position). Up (otherwise): the last position going back whose row is at most `delta` rows from the current first one
 /// (or position 0), then back to the first position of that row (equal rows go together).
-pub(crate) unsafe fn area_scroll_target(area: usize, delta: i32) -> i16 {
+pub(crate) unsafe fn area_scroll_target(area: u32, delta: i32) -> i16 {
     let count = read_i16(area + area_fields::ITEM_COUNT);
     let first = read_i16(area + area_fields::FIRST_VISIBLE_ITEM);
     let mut k = first;
@@ -1041,47 +1041,47 @@ pub(crate) unsafe fn area_scroll_target(area: usize, delta: i32) -> i16 {
 /// The rectangle (x1, y1, x2, y2) of a widget shown `distance` rows below the first visible one: its fixed x and y
 /// when set (`guio_rect::FIXED_X1`, `FIXED_Y1`), else its column's bounds and the row `AREA_FIRST_ROW` + `distance`
 /// of the area's grid, from the area's x1/y1.
-pub(crate) unsafe fn area_visible_item_rect(area: usize, item: usize, distance: i32) -> [i32; 4] {
+pub(crate) unsafe fn area_visible_item_rect(area: u32, item: u32, distance: i32) -> [i32; 4] {
     let (x1, x2) = if read_i32(item + guio_rect::FIXED_X1) != 0 {
         (read_i32(item + guio_rect::FIXED_X1), read_i32(item + guio_rect::FIXED_X2))
     } else {
-        let column = read_i32(item + guio_rect::COLUMN) as isize;
+        let column = read_i32(item + guio_rect::COLUMN) as i32;
         let left = read_i32(area);
-        (read_i32((area as isize + area_fields::COLUMN_STARTS as isize + column * 4) as usize).wrapping_add(left),
-         read_i32((area as isize + area_fields::COLUMN_ENDS as isize + column * 4) as usize).wrapping_add(left))
+        (read_i32((area as i32 + area_fields::COLUMN_STARTS as i32 + column * 4) as u32).wrapping_add(left),
+         read_i32((area as i32 + area_fields::COLUMN_ENDS as i32 + column * 4) as u32).wrapping_add(left))
     };
     let (y1, y2) = if read_i32(item + guio_rect::FIXED_Y1) != 0 {
         (read_i32(item + guio_rect::FIXED_Y1), read_i32(item + guio_rect::FIXED_Y2))
     } else {
-        let row = read_i32(area + AREA_FIRST_ROW).wrapping_add(distance) as isize;
+        let row = read_i32(area + AREA_FIRST_ROW).wrapping_add(distance) as i32;
         let top = read_i32(area + 4);
-        (read_i32((area as isize + area_fields::ROW_STARTS as isize + row * 4) as usize).wrapping_add(top),
-         read_i32((area as isize + area_fields::ROW_ENDS as isize + row * 4) as usize).wrapping_add(top))
+        (read_i32((area as i32 + area_fields::ROW_STARTS as i32 + row * 4) as u32).wrapping_add(top),
+         read_i32((area as i32 + area_fields::ROW_ENDS as i32 + row * 4) as u32).wrapping_add(top))
     };
     [x1, y1, x2, y2]
 }
 
 /// i32: the first row of the area's grid that the widgets use (`Area::init` sets 0x7fffffff, `add_widget` lowers it).
-pub(crate) const AREA_FIRST_ROW: usize = 0x10;
+pub(crate) const AREA_FIRST_ROW: u32 = 0x10;
 
 /// The shared constructor of the nations' awards: the `NationAwards` base, the class's vtable, the nation record
 /// (`G_NATION_TABLE` at the nation key's index, or 0) and id, the type byte; with a file, the saved awards
 /// (`NationAwards::load_from_disk`) and nothing more when they load. Otherwise, a class with month ratings builds them
 /// (0xf bytes, `MONTH_RATINGS::MONTH_RATINGS(0)`; out of memory, the box and no awards) and then `init(this, file)`.
-pub(crate) unsafe fn nation_awards_construct(this: usize, class: &NationAwardsClass, file: usize, init: unsafe extern "thiscall" fn(usize, usize)) -> usize {
+pub(crate) unsafe fn nation_awards_construct(this: u32, class: &NationAwardsClass, file: u32, init: unsafe extern "thiscall" fn(u32, u32)) -> u32 {
     use nation_awards_fields as na;
-    let base: unsafe extern "thiscall" fn(usize) -> usize = core::mem::transmute(FN_NATION_AWARDS_CONSTRUCT);
+    let base: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(FN_NATION_AWARDS_CONSTRUCT as usize);
     base(this);
     write_usize(this, class.vtable);
     let nation = match class.nation_key {
-        Some(key) => read_usize(G_NATION_TABLE) + read_u32(key) as usize * nation::SIZE,
+        Some(key) => read_usize(G_NATION_TABLE) + read_u32(key) as u32 * nation::SIZE,
         None => 0,
     };
     write_usize(this + na::NATION, nation);
     write_u32(this + na::NATION_ID, class.nation_id);
     write_u8(this + na::TYPE, class.kind);
     if file != 0 {
-        let load: unsafe extern "thiscall" fn(usize, usize) -> u32 = core::mem::transmute(FN_NATION_AWARDS_LOAD_FROM_DISK);
+        let load: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(FN_NATION_AWARDS_LOAD_FROM_DISK as usize);
         if load(this, file) != 0 {
             return this;
         }
@@ -1089,7 +1089,7 @@ pub(crate) unsafe fn nation_awards_construct(this: usize, class: &NationAwardsCl
     if let Some((cpp, line)) = class.month_ratings {
         let p = exe::crt_operator_new(0xf);
         let ratings = if p != 0 {
-            let f: unsafe extern "thiscall" fn(usize, usize) -> usize = core::mem::transmute(FN_MONTH_RATINGS_CONSTRUCT);
+            let f: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(FN_MONTH_RATINGS_CONSTRUCT as usize);
             f(p, 0)
         } else {
             0
@@ -1107,8 +1107,8 @@ pub(crate) unsafe fn nation_awards_construct(this: usize, class: &NationAwardsCl
 
 /// `NationAwards::NationAwards` (0x768290, thiscall), `NationAwards::load_from_disk(file)` (0x76a280, thiscall, ret
 /// 4: nonzero when read) and `MONTH_RATINGS::MONTH_RATINGS(file)` (0x767af0, thiscall, ret 4; 0xf bytes).
-pub(crate) const FN_NATION_AWARDS_CONSTRUCT: usize = 0x768290;
+pub(crate) const FN_NATION_AWARDS_CONSTRUCT: u32 = 0x768290;
 
-pub(crate) const FN_NATION_AWARDS_LOAD_FROM_DISK: usize = 0x76a280;
+pub(crate) const FN_NATION_AWARDS_LOAD_FROM_DISK: u32 = 0x76a280;
 
-pub(crate) const FN_MONTH_RATINGS_CONSTRUCT: usize = 0x767af0;
+pub(crate) const FN_MONTH_RATINGS_CONSTRUCT: u32 = 0x767af0;

@@ -7,9 +7,9 @@ use super::*;
 ///
 /// Without a human or with a national team's club: side by side only on the mark. A manager outside the 16 humans
 /// (`0x8b4cd0` shows the box and the original routine would write to null): only the original routine.
-pub(crate) unsafe extern "thiscall" fn compare_update_coach_assignments(this: usize, club: usize, manager_arg: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_update_coach_assignments(this: u32, club: u32, manager_arg: u32) {
     let club = Club(club);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_UPDATE_COACH_ASSIGNMENTS);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_UPDATE_COACH_ASSIGNMENTS as u32);
     if club.is_null() {
         return o(this, club.addr(), manager_arg);
     }
@@ -19,7 +19,7 @@ pub(crate) unsafe extern "thiscall" fn compare_update_coach_assignments(this: us
         if manager == 0 || !(0..0x10).contains(&read_i32(G_STAFF_COUNT).wrapping_sub(read_i32(manager)).wrapping_sub(1)) {
             return o(this, club.addr(), manager_arg);
         }
-        reg.push((this + training_manager_fields::COACH_ASSIGNMENTS + 54 * read_i32(G_STAFF_COUNT).wrapping_sub(read_i32(manager)).wrapping_sub(1) as usize, 54));
+        reg.push((this + training_manager_fields::COACH_ASSIGNMENTS + 54 * read_i32(G_STAFF_COUNT).wrapping_sub(read_i32(manager)).wrapping_sub(1) as u32, 54));
     }
     let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(this, club.addr(), manager_arg), || update_coach_assignments(this, club.addr(), manager_arg));
     SCOREBOARD.record(igual, || format!("update_coach_assignments(club {:x}, manager {:x}) {:x?} x {:x?}", club.addr(), manager_arg, mo.0, mr.0));
@@ -30,8 +30,8 @@ pub(crate) unsafe extern "thiscall" fn compare_update_coach_assignments(this: us
 /// Side by side over the training entry and fitness load of each player of the two squads, the manager's staff
 /// (`update_coach_assignments` at the end) and the clubs' mark +0x244 (`database_collect_club_squad` via `exe::club_get_linked_b_team`). With an error box (a player with no player
 /// sheet in the old squad, or a manager outside the 16 humans with a new club): only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_reassign_squad_schedules(this: usize, manager: usize, old: usize, novo: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize)>(IDX_REASSIGN_SQUAD_SCHEDULES);
+pub(crate) unsafe extern "thiscall" fn compare_reassign_squad_schedules(this: u32, manager: u32, old: u32, novo: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_REASSIGN_SQUAD_SCHEDULES as u32);
     let k = if manager == 0 { -1 } else { read_i32(G_STAFF_COUNT).wrapping_sub(read_i32(manager)).wrapping_sub(1) };
     if novo != 0 && !(0..0x10).contains(&k) {
         return o(this, manager, old, novo);
@@ -43,7 +43,7 @@ pub(crate) unsafe extern "thiscall" fn compare_reassign_squad_schedules(this: us
             continue;
         }
         reg.push((clube + club::HAS_LINKED_CLUB, 1));
-        let mut v = [0usize; 50];
+        let mut v = [0u32; 50];
         exe::database_collect_club_squad(clube, v.as_mut_ptr(), 0);
         for &p in &v {
             if p == 0 || read_i32(p) >= read_i32(G_STAFF_COUNT) {
@@ -57,20 +57,20 @@ pub(crate) unsafe extern "thiscall" fn compare_reassign_squad_schedules(this: us
                 continue;
             }
             reg.push((training_entry_of_player_data(this, f), 6));
-            reg.push((les.wrapping_add((read_i32(p) as isize * 31 + (physical_record::PRONENESS as isize)) as usize), 1));
+            reg.push((les.wrapping_add((read_i32(p) as i32 * 31 + (physical_record::PRONENESS as i32)) as u32), 1));
         }
     }
     if novo != 0 {
-        reg.push((this + training_manager_fields::COACH_ASSIGNMENTS + 54 * k as usize, 54));
+        reg.push((this + training_manager_fields::COACH_ASSIGNMENTS + 54 * k as u32, 54));
     }
     let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(this, manager, old, novo), || reassign_squad_schedules(this, manager, old, novo));
     SCOREBOARD.record(igual, || format!("reassign_squad_schedules(manager {:x}, {:x} -> {:x}) {:x?} x {:x?}", manager, old, novo, mo.0, mr.0));
 }
 
 /// Comparador: lado a lado nos 167 programas (0x9b bytes cada).
-pub(crate) unsafe extern "thiscall" fn compare_training_manager_cpp_0x8b2230(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_TRAINING_MANAGER_CPP_0X8B2230);
-    let (_, _, igual, _, _) = crate::comparison::side_by_side(&[(this, 0xa7 * 0x9b)], || o(this), || training_manager_cpp_0x8b2230(this));
+pub(crate) unsafe extern "thiscall" fn compare_training_manager_cpp_0x8b2230(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_TRAINING_MANAGER_CPP_0X8B2230 as u32);
+    let (_, _, igual, _, _) = crate::comparison::side_by_side(&[(this as usize as u32, 0xa7 * 0x9b)], || o(this), || training_manager_cpp_0x8b2230(this));
     SCOREBOARD.record(igual, || format!("training_manager_cpp_0x8b2230({:x})", this));
 }
 
@@ -80,13 +80,13 @@ pub(crate) unsafe extern "thiscall" fn compare_training_manager_cpp_0x8b2230(thi
 ///
 /// Only the original routine: the error cases and the player with position training (`find_position_training` before running), because
 /// there `exe::training_manager_set_position_training_rate`, the contract mark (`exe::staff_contract_apply_event_flags`) and `exe::news_post_player_unhappy_with_training` write outside these regions.
-pub(crate) unsafe extern "thiscall" fn compare_update_player_training(this: usize, p: usize, skip: u32) {
+pub(crate) unsafe extern "thiscall" fn compare_update_player_training(this: u32, p: u32, skip: u32) {
     let p = Staff(p);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32)>(IDX_UPDATE_PLAYER_TRAINING);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_UPDATE_PLAYER_TRAINING as u32);
     if p.is_null() || read_i32(p.addr()) >= read_i32(G_STAFF_COUNT) || p.player().is_null() {
         return o(this, p.addr(), skip);
     }
-    let mut q = 0usize;
+    let mut q = 0u32;
     if exe::training_manager_get_player_schedule(this, p) == 0 || exe::training_manager_find_position_training(this, p, &mut q) > 0 {
         return o(this, p.addr(), skip);
     }
@@ -95,7 +95,7 @@ pub(crate) unsafe extern "thiscall" fn compare_update_player_training(this: usiz
     reg.extend_from_slice(&[(G_CONTRACT_LOOKUP_RESULT, 4), (training_entry_of_staff(this, p), 6), (f.addr() + player_sheet::GOALKEEPER, 0x33)]);
     let les = read_usize(G_INJURY);
     if les != 0 {
-        reg.push((read_usize(les).wrapping_add((read_i32(p.addr()) as isize * 31 + (physical_record::PRONENESS as isize)) as usize), 1));
+        reg.push((read_usize(les).wrapping_add((read_i32(p.addr()) as i32 * 31 + (physical_record::PRONENESS as i32)) as u32), 1));
     }
     let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(this, p.addr(), skip),
         || crate::rng::without_counting(|| update_player_training(this, p.addr(), skip)));
@@ -103,20 +103,20 @@ pub(crate) unsafe extern "thiscall" fn compare_update_player_training(this: usiz
 }
 
 /// Comparer for `get_player_schedule`.
-pub(crate) unsafe extern "thiscall" fn compare_get_player_schedule(this: usize, p: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn compare_get_player_schedule(this: u32, p: u32) -> u32 {
     let p = Staff(p);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_GET_PLAYER_SCHEDULE);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_GET_PLAYER_SCHEDULE as u32);
     if p.is_null() || p.player().is_null() {
         return o(this, p.addr());
     }
-    let (r, n, igual, mo, mr) = crate::comparison::side_by_side_light(&[(G_CONTRACT_LOOKUP_RESULT, 4)], || o(this, p.addr()), || get_player_schedule(this, p.addr()));
+    let (r, n, igual, mo, mr) = crate::comparison::side_by_side_light(&[(G_CONTRACT_LOOKUP_RESULT as usize as u32, 4)], || o(this, p.addr()), || get_player_schedule(this, p.addr()));
     SCOREBOARD.record(igual && r == n, || format!("get_player_schedule(person {:x}) original={:x} rust={:x} {:x?} x {:x?}", p.addr(), r, n, mo.0, mr.0));
     r
 }
 
 /// Comparer for `get_category_level`.
-pub(crate) unsafe extern "thiscall" fn compare_get_category_level(this: usize, category: u32) -> u32 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, u32) -> u32>(IDX_GET_CATEGORY_LEVEL)(this, category);
+pub(crate) unsafe extern "thiscall" fn compare_get_category_level(this: u32, category: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_GET_CATEGORY_LEVEL as u32)(this, category);
     let n = get_category_level(this, category);
     SCOREBOARD.record(r == n, || format!("get_category_level({:x}, {}) original={:x} rust={:x}", this, category as u8 as i8, r, n));
     r
@@ -124,9 +124,9 @@ pub(crate) unsafe extern "thiscall" fn compare_get_category_level(this: usize, c
 
 /// Comparador: lado a lado na ficha (+0xf..+0x41), na entrada do treino (6 bytes) e no guardado (0xde1f3c, 5 bytes);
 /// sem pessoa ou sem ficha (a caixa), só a original.
-pub(crate) unsafe extern "thiscall" fn compare_remove_or_restore_training_progress(this: usize, p: usize, devolver: u32) {
+pub(crate) unsafe extern "thiscall" fn compare_remove_or_restore_training_progress(this: u32, p: u32, devolver: u32) {
     let p = Staff(p);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32)>(IDX_REMOVE_OR_RESTORE_TRAINING_PROGRESS);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_REMOVE_OR_RESTORE_TRAINING_PROGRESS as u32);
     if p.is_null() || p.player().is_null() {
         return o(this, p.addr(), devolver);
     }
@@ -137,9 +137,9 @@ pub(crate) unsafe extern "thiscall" fn compare_remove_or_restore_training_progre
 }
 
 /// Comparer for `get_training_attribute_change`.
-pub(crate) unsafe extern "thiscall" fn compare_get_training_attribute_change(this: usize, p: usize, attribute: u32) -> u8 {
+pub(crate) unsafe extern "thiscall" fn compare_get_training_attribute_change(this: u32, p: u32, attribute: u32) -> u8 {
     let p = Staff(p);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> u8>(IDX_GET_TRAINING_ATTRIBUTE_CHANGE);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u8>(IDX_GET_TRAINING_ATTRIBUTE_CHANGE as u32);
     if p.is_null() || p.player().is_null() {
         return o(this, p.addr(), attribute);
     }
@@ -151,8 +151,8 @@ pub(crate) unsafe extern "thiscall" fn compare_get_training_attribute_change(thi
 }
 
 /// Comparer for `get_position_aptitude`.
-pub(crate) unsafe extern "thiscall" fn compare_get_position_aptitude(this: usize, p: usize, mask: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> u32>(IDX_GET_POSITION_APTITUDE);
+pub(crate) unsafe extern "thiscall" fn compare_get_position_aptitude(this: u32, p: u32, mask: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_GET_POSITION_APTITUDE as u32);
     if !is_valid_position_mask(mask as u16 as i16 as i32) {
         return o(this, p, mask);
     }
@@ -163,28 +163,28 @@ pub(crate) unsafe extern "thiscall" fn compare_get_position_aptitude(this: usize
 }
 
 /// Comparer for `set_type`.
-pub(crate) unsafe extern "thiscall" fn compare_set_type(this: usize, slot: i8, kind: i8) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, i8, i8)>(IDX_SET_TYPE);
+pub(crate) unsafe extern "thiscall" fn compare_set_type(this: u32, slot: i8, kind: i8) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, i8, i8)>(IDX_SET_TYPE as u32);
     let regions = [(this, 0x16)];
     let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&regions, || o(this, slot, kind), || set_type(this, slot, kind));
     SCOREBOARD.record(igual, || format!("set_type({:x}, {}, {}) {:x?} x {:x?}", this, slot, kind, mo, mr));
 }
 
 /// Comparer for `set_default_schedules`.
-pub(crate) unsafe extern "thiscall" fn compare_set_default_schedules(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_SET_DEFAULT_SCHEDULES);
+pub(crate) unsafe extern "thiscall" fn compare_set_default_schedules(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_SET_DEFAULT_SCHEDULES as u32);
     let regions = [(this, 0x651d), (G_MOUSE_LEFT_BUTTON_DOWN, 4)];
     let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&regions, || o(this), || set_default_schedules(this));
     SCOREBOARD.record(igual, || {
         let (a, b) = (&mo.0, &mr.0);
-        let dif: Vec<usize> = (0..a.len()).flat_map(|q| (0..a[q].1.len()).filter(move |&i| a[q].1[i] != b[q].1[i]).map(move |i| a[q].0 + i)).take(16).collect();
+        let dif: Vec<u32> = (0..a.len()).flat_map(|q| (0..a[q].1.len()).filter(move |&i| a[q].1[i] != b[q].1[i]).map(move |i| a[q].0 + (i as u32))).take(16).collect();
         format!("set_default_schedules({:x}) differences em {:x?}", this, dif)
     });
 }
 
 /// Comparer for `get_manager_schedule`.
-pub(crate) unsafe extern "thiscall" fn compare_get_manager_schedule(this: usize, manager: usize, slot: i8) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, i8) -> usize>(IDX_GET_MANAGER_SCHEDULE);
+pub(crate) unsafe extern "thiscall" fn compare_get_manager_schedule(this: u32, manager: u32, slot: i8) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, i8) -> u32>(IDX_GET_MANAGER_SCHEDULE as u32);
     if !(0..0x10).contains(&read_i32(G_STAFF_COUNT).wrapping_sub(read_i32(manager)).wrapping_sub(1)) {
         return o(this, manager, slot);
     }
@@ -195,16 +195,16 @@ pub(crate) unsafe extern "thiscall" fn compare_get_manager_schedule(this: usize,
 }
 
 /// Comparer for `get_coaching_factor`.
-pub(crate) unsafe extern "thiscall" fn compare_get_coaching_factor(this: usize, club: usize, category: i8) -> u32 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize, i8) -> u32>(IDX_GET_COACHING_FACTOR)(this, club, category);
+pub(crate) unsafe extern "thiscall" fn compare_get_coaching_factor(this: u32, club: u32, category: i8) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, i8) -> u32>(IDX_GET_COACHING_FACTOR as u32)(this, club, category);
     let n = get_coaching_factor(this, club, category);
     SCOREBOARD.record(r == n, || format!("get_coaching_factor(club {:x}, category {}) original={:x} rust={:x}", club, category, r, n));
     r
 }
 
 /// Comparer for `get_coach_assignments`.
-pub(crate) unsafe extern "thiscall" fn compare_get_coach_assignments(this: usize, manager: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_GET_COACH_ASSIGNMENTS);
+pub(crate) unsafe extern "thiscall" fn compare_get_coach_assignments(this: u32, manager: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_GET_COACH_ASSIGNMENTS as u32);
     if manager == 0 || !(0..0x10).contains(&read_i32(G_STAFF_COUNT).wrapping_sub(read_i32(manager)).wrapping_sub(1)) {
         return o(this, manager);
     }
@@ -215,31 +215,31 @@ pub(crate) unsafe extern "thiscall" fn compare_get_coach_assignments(this: usize
 }
 
 /// Comparer for `get_training_load`.
-pub(crate) unsafe extern "thiscall" fn compare_get_training_load(this: usize) -> i32 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize) -> i32>(IDX_GET_TRAINING_LOAD)(this);
+pub(crate) unsafe extern "thiscall" fn compare_get_training_load(this: u32) -> i32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32) -> i32>(IDX_GET_TRAINING_LOAD as u32)(this);
     let n = get_training_load(this);
     SCOREBOARD.record(r == n, || format!("get_training_load({:x}) original={} rust={}", this, r, n));
     r
 }
 
 /// Comparer for `apply_training_progress`.
-pub(crate) unsafe extern "thiscall" fn compare_apply_training_progress(this: usize, person: usize, d: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_apply_training_progress(this: u32, person: u32, d: u32) {
     let person = Staff(person);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_APPLY_TRAINING_PROGRESS);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_APPLY_TRAINING_PROGRESS as u32);
     if person.is_null() || person.player().is_null() || read_i32(person.addr()) >= read_i32(G_STAFF_COUNT) {
         return o(this, person.addr(), d);
     }
     let f = person.player();
-    let e = read_usize(this + training_manager_fields::PLAYER_ENTRIES) + 6 * read_i32(f.addr()) as usize;
+    let e = read_usize(this + training_manager_fields::PLAYER_ENTRIES) + 6 * read_i32(f.addr()) as u32;
     let regions = [(f.addr() + player_sheet::GOALKEEPER, 0x33), (e, 6)];
     let (_, _, igual, mo, mr) = crate::comparison::side_by_side_light(&regions, || o(this, person.addr(), d), || apply_training_progress(this, person.addr(), d));
     SCOREBOARD.record(igual, || format!("apply_training_progress(person {:x}, d {:x?}) {:x?} x {:x?}", person.addr(), core::slice::from_raw_parts(d as *const i8, 5), mo.0, mr.0));
 }
 
 /// Comparer for `find_position_training`.
-pub(crate) unsafe extern "thiscall" fn compare_find_position_training(this: usize, person: usize, out: *mut usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn compare_find_position_training(this: u32, person: u32, out: *mut u32) -> i32 {
     let person = Staff(person);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, *mut usize) -> i32>(IDX_FIND_POSITION_TRAINING);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut u32) -> i32>(IDX_FIND_POSITION_TRAINING as u32);
     if person.is_null() || out.is_null() || person.player().is_null() {
         return o(this, person.addr(), out);
     }
@@ -255,16 +255,16 @@ pub(crate) unsafe extern "thiscall" fn compare_find_position_training(this: usiz
 }
 
 /// Comparer for `has_fast_position_training`.
-pub(crate) unsafe extern "thiscall" fn compare_has_fast_position_training(this: usize, person: usize) -> u32 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_HAS_FAST_POSITION_TRAINING)(this, person);
+pub(crate) unsafe extern "thiscall" fn compare_has_fast_position_training(this: u32, person: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_HAS_FAST_POSITION_TRAINING as u32)(this, person);
     let n = has_fast_position_training(this, person);
     SCOREBOARD.record(r == n, || format!("has_fast_position_training(person {:x}) original={} rust={}", person, r, n));
     r
 }
 
 /// Comparer for `advance_week_counter`.
-pub(crate) unsafe extern "thiscall" fn compare_advance_week_counter(this: usize, day: *const i16) -> i32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, *const i16) -> i32>(IDX_ADVANCE_WEEK_COUNTER);
+pub(crate) unsafe extern "thiscall" fn compare_advance_week_counter(this: u32, day: *const i16) -> i32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, *const i16) -> i32>(IDX_ADVANCE_WEEK_COUNTER as u32);
     let regions = [(this + training_manager_fields::WEEK_COUNTER, 2)];
     let (r, n, igual, mo, mr) = crate::comparison::side_by_side_light(&regions, || o(this, day), || advance_week_counter(this, day));
     SCOREBOARD.record(igual && r == n, || format!("advance_week_counter(day {}) original={} rust={} {:x?} x {:x?}", *day, r, n, mo.0, mr.0));
@@ -272,17 +272,17 @@ pub(crate) unsafe extern "thiscall" fn compare_advance_week_counter(this: usize,
 }
 
 /// Comparer for `init_player_entries`.
-pub(crate) unsafe extern "thiscall" fn compare_init_player_entries(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_INIT_PLAYER_ENTRIES)(this);
+pub(crate) unsafe extern "thiscall" fn compare_init_player_entries(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_INIT_PLAYER_ENTRIES as u32)(this);
     let base = read_usize(this + training_manager_fields::PLAYER_ENTRIES);
     if base == 0 {
         return;
     }
-    let mut erradas = 0usize;
+    let mut erradas = 0u32;
     let mut first = None;
-    for k in 0..read_i32(G_PLAYER_DATA_COUNT).max(0) as usize {
+    for k in 0..read_i32(G_PLAYER_DATA_COUNT).max(0) as u32 {
         let f = PlayerSheet(read_usize(G_PLAYER_DATA_TABLE) + 0x46 * k);
-        let e = base.wrapping_add((read_i32(f.addr()) as usize).wrapping_mul(6));
+        let e = base.wrapping_add((read_i32(f.addr()) as u32).wrapping_mul(6));
         let slot = if f.goalkeeper() >= 0xf { 6 } else { 1 };
         if read_u8(e) != slot || read_u8(e + 5) & 0x20 != 0 {
             erradas += 1;

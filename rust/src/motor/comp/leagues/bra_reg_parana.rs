@@ -4,14 +4,14 @@ use super::*;
 /// 2): the next stage moves the current stage on and, at the end of the second half, builds the final; past the last
 /// stage it is an error (the box)
 /// Original: `BraRegParana::advance_stage` (0x438230, bra_reg_parana.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bra_reg_parana_advance_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn bra_reg_parana_advance_stage(this: u32) {
     let this = League(this);
     let stage = this.current_stage() as i32;
     if stage >= (this.stage_count() as i32).wrapping_sub(1) {
         return show_error_at(0x98af98, 0x202);
     }
     let stage = stage + 1;
-    this.set_current_stage((stage) as usize);
+    this.set_current_stage((stage) as u32);
     if stage == 2 {
         exe::braregparana_create_final_stage(this); // cqo8: the final after the second stage
     }
@@ -39,7 +39,7 @@ pub(crate) unsafe extern "thiscall" fn bra_reg_parana_advance_stage(this: usize)
 /// (`exe::cup_set_up_round`, thiscall(stage, 0), ret 4), the table and the list freed (free `exe::crt_free`, in that
 /// order) and `.set_current_stage(2)`. The original's SEH frame only covers the constructor (no destructor).
 /// Original: `BraRegParana::create_final_stage` (0x4382c0, bra_reg_parana.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bra_reg_parana_create_final_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn bra_reg_parana_create_final_stage(this: u32) {
     let this = League(this);
     let seeds: [u8; 4] = [0, 1, 0, 0];
     let list = exe::crt_malloc(8);
@@ -52,14 +52,14 @@ pub(crate) unsafe extern "thiscall" fn bra_reg_parana_create_final_stage(this: u
     write_usize(list + 4, b);
     if a == b {
         covered!("cqo_8 same champion");
-        this.set_current_stage((1) as usize);
-        this.set_stage_count((2) as usize);
+        this.set_current_stage((1) as u32);
+        this.set_stage_count((2) as u32);
         for k in 0..2 {
             write_u8(read_usize(read_usize(this.stages() + 4 * k) + league::TABLE) + league_table_row::STATUS, 5); // cqo8: champion of both halves
         }
         let mut i: i16 = 0;
         while i < this.club_count() {
-            let row = LeagueTableRow(this.table() + i as usize * league_table_row::SIZE);
+            let row = LeagueTableRow(this.table() + i as u32 * league_table_row::SIZE);
             if read_usize(row.addr()) == read_usize(list) {
                 row.set_status(table_status::CHAMPIONS);
             }
@@ -68,7 +68,7 @@ pub(crate) unsafe extern "thiscall" fn bra_reg_parana_create_final_stage(this: u
         // simplification: the 8-byte list is not freed, as in the original.
         return;
     }
-    let table: unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, usize) -> usize = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE));
+    let table: unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE)) as usize);
     let (mut rodadas, mut extra) = (0i16, 0i16);
     let t = table(this.addr(), 2, &mut rodadas, &mut extra, 0);
     let p = exe::crt_operator_new(0xb2);
@@ -76,8 +76,8 @@ pub(crate) unsafe extern "thiscall" fn bra_reg_parana_create_final_stage(this: u
     // virtual are words on the stack; the year goes in dx); the constructor only reads the words.
     let stage = if p != 0 {
         #[allow(clippy::type_complexity)]
-        let construct: unsafe extern "thiscall" fn(usize, usize, u32, usize, u32, usize, usize, u32, u32, u32, u32, u32, u32, u32, u32, *const u8) -> usize =
-            core::mem::transmute(FN_CUP_STAGE_CUP_STAGE);
+        let construct: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, *const u8) -> u32 =
+            core::mem::transmute(FN_CUP_STAGE_CUP_STAGE as usize);
         construct(p, this.addr(), 2, list, rodadas as u16 as u32, this.competition().addr(), t, this.year() as u16 as u32, 2, 1, extra as u16 as u32, 0x14, 0, 1, 0, seeds.as_ptr())
     } else {
         0
@@ -91,7 +91,7 @@ pub(crate) unsafe extern "thiscall" fn bra_reg_parana_create_final_stage(this: u
     exe::cup_set_up_round(stage, 0);
     exe::crt_free(t);
     exe::crt_free(list);
-    this.set_current_stage((2) as usize);
+    this.set_current_stage((2) as u32);
 }
 
 /// The end of the Paraná season: with a final, the honours come from the final; without one, from the league, and the
@@ -112,18 +112,18 @@ pub(crate) unsafe extern "thiscall" fn bra_reg_parana_create_final_stage(this: u
 /// thiscall(this, club, 64-bit value, position 1 or 2, round 0, match 0, type −2), ret `0x1c`); then
 /// `exe::bra_nat_first_fill_champions_cup_entrants`, as above.
 /// Original: `BraRegParana::record_season_honours` (0x4384e0, bra_reg_parana.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bra_reg_parana_record_season_honours(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn bra_reg_parana_record_season_honours(this: u32) -> u32 {
     let this = League(this);
     if this.current_stage() == 2 {
         let f = read_usize(this.stages() + 8);
-        let history: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(read_usize(read_usize(f) + comp_vtable::RECORD_SEASON_HONOURS));
+        let history: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute((read_usize(read_usize(f) + comp_vtable::RECORD_SEASON_HONOURS)) as usize);
         history(f);
         covered!("cqo_8 final history");
         return exe::bra_nat_first_fill_champions_cup_entrants();
     }
-    let history: unsafe extern "thiscall" fn(usize) = core::mem::transmute(FN_LEAGUE_RECORD_SEASON_HONOURS);
+    let history: unsafe extern "thiscall" fn(u32) = core::mem::transmute(FN_LEAGUE_RECORD_SEASON_HONOURS as usize);
     history(this.addr());
-    for (row, value, position) in [(0usize, 175000i32, 1i32), (0x3b, 100000, 2)] {
+    for (row, value, position) in [(0u32, 175000i32, 1i32), (0x3b, 100000, 2)] {
         let c = read_usize(this.table() + row);
         exe::finance_add_prize_money(exe::financetable_get_club_finance(read_usize(G_FINANCE_TABLE), c), value);
         exe::comp_send_prize_money_news(this, read_usize(this.table() + row), value, 0, position, 0, 0, -2);
@@ -141,7 +141,7 @@ pub(crate) unsafe extern "thiscall" fn bra_reg_parana_record_season_honours(this
 /// Win 3, draw 1, category 2 (league), national club, tie-breakers head-to-head and goal difference, no play-offs in
 /// the table, no league above or below, rules word 8, 7 substitutes and 3 substitutions, and the words +0xab and +0xdb
 /// at 0.
-pub(crate) unsafe fn bra_reg_parana_set_state_league_rules(o: usize, cima: u8, relegated: u8) {
+pub(crate) unsafe fn bra_reg_parana_set_state_league_rules(o: u32, cima: u8, relegated: u8) {
     write_u16_at(o, 0x3c, 2);
     write_u8_at(o, 0xc4, 2);
     write_u16_at(o, 0xab, 0);
@@ -164,17 +164,17 @@ pub(crate) unsafe fn bra_reg_parana_set_state_league_rules(o: usize, cima: u8, r
 }
 
 /// State league rules for Paranaense (`bra_reg_parana_set_up_rules`): no top places, 4 relegated.
-pub(crate) unsafe fn parana_rules(o: usize) {
+pub(crate) unsafe fn parana_rules(o: u32) {
     bra_reg_parana_set_state_league_rules(o, 0, 4); // cqi9: o Paranaense
 }
 
 /// State league rules for Pernambucano (`bra_reg_pern_set_up_rules`, also Norte): 4 top places, 2 relegated.
-pub(crate) unsafe fn pernambucano_rules(o: usize) {
+pub(crate) unsafe fn pernambucano_rules(o: u32) {
     bra_reg_parana_set_state_league_rules(o, 4, 2); // cqi9: o Pernambucano
 }
 
 /// State league rules for Carioca (`bra_reg_rio_set_up_rules`, also Mineiro): no top places, 2 relegated.
-pub(crate) unsafe fn carioca_rules(o: usize) {
+pub(crate) unsafe fn carioca_rules(o: u32) {
     bra_reg_parana_set_state_league_rules(o, 0, 2); // cqi9: o Carioca
 }
 
@@ -184,7 +184,7 @@ pub(crate) unsafe fn carioca_rules(o: usize) {
 /// [inference]); rule word 8 (the top places lead to the next stage; no champion band); 7 bench substitutes and 3
 /// substitutions; category 2 (league) matches. Then the main stage schedule
 /// Original: `BraRegParana::set_up_rules` (0x437fc0, bra_reg_parana.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn bra_reg_parana_set_up_rules(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn bra_reg_parana_set_up_rules(this: u32) -> u32 {
     parana_rules(this);
     covered!("cqi_9 paranaense rules");
     create_main_schedule(League(this));
@@ -195,14 +195,14 @@ pub(crate) unsafe extern "thiscall" fn bra_reg_parana_set_up_rules(this: usize) 
 /// saved state, importance 15, two halves and the final (three stages besides the league), the rules, the table with
 /// the state clubs, the fixtures, the order, the statistics and the predicted positions
 /// Original: `BraRegParana::BraRegParana` (0x437400, bra_reg_parana.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_bra_reg_parana(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_bra_reg_parana(this: u32, year: u32, record: u32) -> u32 {
     bra_reg_northeast_construct_state_league(League(this), year, record, &PARANA_CHAMPIONSHIP, 7, true, "cqt_3 paranaense novo") // cqt3: the discipline and expected positions of the Paranaense
 }
 
 /// the Parana league has 12 clubs: those with it as their reserve division in the database (the field that holds the
 /// state or regional league), in database order; the table only counts when full; no TV money nor prize fund
 /// Original: `BraRegParana::create_table` (0x437ec0, bra_reg_parana.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bra_reg_parana_create_table(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn bra_reg_parana_create_table(this: u32) -> u32 {
     fill_state_league_table(League(this), 0xc, 0x98af98, 0x169, KEY_CLUB_COMP_BRAZILIAN_PARANA_STATE_CHAMPIONSHIP, 0, "cqm_7 paranaense cheio")
 }
 
@@ -211,7 +211,7 @@ pub(crate) unsafe extern "thiscall" fn bra_reg_parana_create_table(this: usize) 
 /// the league, and one top place, the half winner's); the first half goes to stage 0 and the second (from round 12, by
 /// the match +0x34) to stage 1; each half winner (the top of the stage table) goes to the final
 /// Original: `BraRegParana::create_half_stage` (0x438760, bra_reg_parana.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn create_half_stage(this: usize, k: u32) {
+pub(crate) unsafe extern "thiscall" fn create_half_stage(this: u32, k: u32) {
     create_half_season_stage(League(this), k, 0x98af98, 0x3d5, 0xb, 0xc2, "cqr_1 turno do paranaense") // cqr1: the points per win in the Paranaense
 }
 
@@ -220,7 +220,7 @@ pub(crate) unsafe extern "thiscall" fn create_half_stage(this: usize, k: u32) {
 /// rules, the table with the twelve state clubs, the fixtures and the order; then the predicted positions and the
 /// referee renewal. The halves are only built at each one's first game (cqr_1)
 /// Original: `BraRegParana::start_new_season` (0x438060, bra_reg_parana.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bra_reg_parana_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn bra_reg_parana_start_new_season(this: u32) -> u32 {
     start_new_season_two_halves(League(this), 0x437ec0, 0x98af98, 1, "cqr_2 virada do paranaense") // cqr2: the next year of the Paranaense
 }
 
@@ -229,13 +229,13 @@ pub(crate) unsafe extern "thiscall" fn bra_reg_parana_start_new_season(this: usi
 /// with `PARANA_PREDICTED`); it is the board and press expectation for each club [inference]. The error boxes at
 /// lines 0x33f (no statistics) and 0x347 (no memory).
 /// Original: `BraRegParana::set_predicted_positions` (0x438590, bra_reg_parana.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bra_reg_parana_set_predicted_positions(this: usize) {
+pub(crate) unsafe extern "thiscall" fn bra_reg_parana_set_predicted_positions(this: u32) {
     state_league_predicted_positions(this, &PARANA_PREDICTED)
 }
 
 /// Comparer for `bra_reg_parana_set_predicted_positions` (`compare_state_league_predicted`, side by side).
-pub(crate) unsafe extern "thiscall" fn compare_bra_reg_parana_set_predicted_positions(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_BRA_REG_PARANA_SET_PREDICTED_POSITIONS);
+pub(crate) unsafe extern "thiscall" fn compare_bra_reg_parana_set_predicted_positions(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_BRA_REG_PARANA_SET_PREDICTED_POSITIONS as u32);
     compare_state_league_predicted("bra_reg_parana_set_predicted_positions", this, &PARANA_PREDICTED, || o(this));
 }
 
@@ -249,13 +249,13 @@ pub(crate) unsafe extern "thiscall" fn compare_bra_reg_parana_set_predicted_posi
 /// cqp_11 schedule machine); the rest of the table is left as allocated. Returns the table, or 0 without writing
 /// anything for a stage without one.
 /// Original: `BraRegParana::create_schedule` (0x437700, bra_reg_parana.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn bra_reg_parana_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn bra_reg_parana_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
     create_round_table(Cup(this), parana_schedule_stage(stage), rounds, extra, league, 0x98af98)
 }
 
 /// Comparer for `bra_reg_parana_create_schedule`.
-pub(crate) unsafe extern "thiscall" fn compare_bra_reg_parana_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_BRA_REG_PARANA_CREATE_SCHEDULE);
+pub(crate) unsafe extern "thiscall" fn compare_bra_reg_parana_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_BRA_REG_PARANA_CREATE_SCHEDULE as u32);
     asia_club_champ_compare_round_table("bra_reg_parana_create_schedule", stage, parana_schedule_stage(stage), rounds, extra, league, || o(this, stage, rounds, extra, league),
         |r, e, l| bra_reg_parana_create_schedule(this, stage, r, e, l))
 }
@@ -265,13 +265,13 @@ pub(crate) unsafe extern "thiscall" fn compare_bra_reg_parana_create_schedule(th
 /// (BraRegParana::create_half_stage, `create_half_stage`, 0x438760), and the game also goes into the half table, without counting
 /// again in the league statistics; each half winner goes to the final (`bra_reg_minas_gerais_add_two_half_result`).
 /// Original: `BraRegParana::add_result` (0x4386e0, bra_reg_parana.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn bra_reg_parana_add_result(this: usize, game: usize, stats: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn bra_reg_parana_add_result(this: u32, game: u32, stats: u32) -> u32 {
     bra_reg_minas_gerais_add_two_half_result(League(this), game, stats, 0xb, 0x438760, "cqu_3 parana half") // cqu3: the Paraná league
 }
 
 /// Comparer for `bra_reg_parana_add_result`.
-pub(crate) unsafe extern "thiscall" fn compare_bra_reg_parana_add_result(this: usize, game: usize, stats: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> u32>(IDX_BRA_REG_PARANA_ADD_RESULT);
+pub(crate) unsafe extern "thiscall" fn compare_bra_reg_parana_add_result(this: u32, game: u32, stats: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_BRA_REG_PARANA_ADD_RESULT as u32);
     bra_reg_minas_gerais_compare_two_half_result("bra_reg_parana_add_result", League(this), game, 0xb, || o(this, game, stats))
 }
 
@@ -327,20 +327,20 @@ pub(crate) const PARANA_SCHEDULE_STAGE_2_OPS: [AsiaClubChampScheduleOp; 18] = [
 
 /// Destroys the Parana state championship (`drop_regional_league`).
 /// Original: `BraRegParana::~BraRegParana` (0x437640, bra_reg_parana.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_bra_reg_parana(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_bra_reg_parana(this: u32) {
     drop_regional_league(this, 0x9684a0);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_bra_reg_parana(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_BRA_REG_PARANA)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_bra_reg_parana(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_BRA_REG_PARANA as u32)(this)
 }
 
 /// The scalar deleting destructor of the Parana state championship: `BraRegParana::~BraRegParana` and, with bit 0 of `flags`, the object (`delete_through`).
 /// Original: `BraRegParana::scalar_deleting_destructor` (0x437620, bra_reg_parana.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_bra_reg_parana(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_bra_reg_parana(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x437640)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_bra_reg_parana(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_BRA_REG_PARANA)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_bra_reg_parana(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_BRA_REG_PARANA as u32)(this, flags)
 }

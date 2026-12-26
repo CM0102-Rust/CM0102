@@ -3,8 +3,8 @@ use super::*;
 // The comparers of the routines in ../printouts.rs.
 
 /// Comparer for `pick_random_pundit`.
-pub(crate) unsafe extern "thiscall" fn compare_pick_random_pundit(this: usize, club: usize, kind: u32, nation: i32) -> i32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, i32) -> i32>(IDX_PICK_RANDOM_PUNDIT);
+pub(crate) unsafe extern "thiscall" fn compare_pick_random_pundit(this: u32, club: u32, kind: u32, nation: i32) -> i32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, i32) -> i32>(IDX_PICK_RANDOM_PUNDIT as u32);
     let mut regions = Vec::new();
     for l in [read_usize(this), read_usize(this + 4)] {
         if l != 0 {
@@ -22,9 +22,9 @@ pub(crate) unsafe extern "thiscall" fn compare_pick_random_pundit(this: usize, c
 }
 
 /// Comparer for `get_pundit_name`.
-pub(crate) unsafe extern "thiscall" fn compare_get_pundit_name(this: usize, kind: u32, id: u32, name: usize, mark: *mut u8) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, usize, *mut u8)>(IDX_GET_PUNDIT_NAME);
-    let mut regions = vec![(mark as usize, 1)];
+pub(crate) unsafe extern "thiscall" fn compare_get_pundit_name(this: u32, kind: u32, id: u32, name: u32, mark: *mut u8) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, *mut u8)>(IDX_GET_PUNDIT_NAME as u32);
+    let mut regions = vec![(mark as u32, 1)];
     if name != 0 {
         regions.push((name, 0xd4));
     }

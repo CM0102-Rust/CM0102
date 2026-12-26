@@ -1,8 +1,8 @@
 use super::*;
 
 /// Calls a no-argument thiscall virtual method of the cup at vtable offset o.
-pub(crate) unsafe fn call_cup_virtual(this: Cup, o: usize) -> i32 {
-    let f: unsafe extern "thiscall" fn(usize) -> i32 = core::mem::transmute(read_usize(read_usize(this.addr()) + o));
+pub(crate) unsafe fn call_cup_virtual(this: Cup, o: u32) -> i32 {
+    let f: unsafe extern "thiscall" fn(u32) -> i32 = core::mem::transmute((read_usize(read_usize(this.addr()) + o)) as usize);
     f(this.addr())
 }
 
@@ -20,9 +20,9 @@ pub(crate) unsafe fn call_cup_virtual(this: Cup, o: usize) -> i32 {
 /// Then, each with its own error box if it returns negative: the entrants (`inscritos`, mov ecx, esi; direct call ->
 /// thiscall, ret 0), the rounds (virtual +0x8c, create_round_table for stage −1) and the tie tree (virtual +0x94);
 /// finally the predicted positions (virtual +0x5c), whose eax it returns.
-pub(crate) unsafe fn start_new_cup_season(this: Cup, entrants: usize, file: usize, rows: [u32; 3], year: i16, ramo: &'static str) -> u32 {
-    this.set_season_closed((0) as usize);
-    for o in [0xa7usize, 0xa3] {
+pub(crate) unsafe fn start_new_cup_season(this: Cup, entrants: u32, file: u32, rows: [u32; 3], year: i16, ramo: &'static str) -> u32 {
+    this.set_season_closed((0) as u32);
+    for o in [0xa7u32, 0xa3] {
         let l = read_usize(this.addr() + o);
         if l != 0 {
             exe::crt_free(l);
@@ -32,15 +32,15 @@ pub(crate) unsafe fn start_new_cup_season(this: Cup, entrants: usize, file: usiz
     if this.tie_tables() != 0 {
         let mut i = 0i32;
         while i < this.round_count() as i32 {
-            let p = read_usize(this.tie_tables() + i as usize * 4);
+            let p = read_usize(this.tie_tables() + i as u32 * 4);
             if p != 0 {
                 exe::crt_free(p);
-                write_u32(this.tie_tables() + i as usize * 4, 0);
+                write_u32(this.tie_tables() + i as u32 * 4, 0);
             }
             i += 1;
         }
         exe::crt_free(this.tie_tables());
-        this.set_tie_tables((0) as usize);
+        this.set_tie_tables((0) as u32);
     }
     let e = read_usize(this.addr() + 8);
     if e != 0 {
@@ -51,7 +51,7 @@ pub(crate) unsafe fn start_new_cup_season(this: Cup, entrants: usize, file: usiz
     covered!(ramo);
     this.set_current_round(0);
     this.set_run_by_stages(0);
-    let entrants: unsafe extern "thiscall" fn(usize) -> i32 = core::mem::transmute(entrants);
+    let entrants: unsafe extern "thiscall" fn(u32) -> i32 = core::mem::transmute(entrants as usize);
     // simplification: in the boxes the original exits with the box’s eax (0x5e8290); the caller of the turnover does not read the return
     if entrants(this.addr()) < 0 {
         show_error_at(file, rows[0]);
@@ -81,7 +81,7 @@ pub(crate) unsafe fn compare_cup_new_season(name: &str, this: Cup, original: imp
 /// history is archived (Comp_Stats), the year goes up by one and the cup builds again its entrants (the team table),
 /// the rounds and the fixture tree, and the predicted positions
 /// Original: `BraCup::start_new_season` (0x427d10, bra_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bra_cup_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn bra_cup_start_new_season(this: u32) -> u32 {
     start_new_cup_season(Cup(this), 0x427c20, 0x98a3bc, [0x189, 0x190, 0x197], 1, "cqr_5 virada da copa do brasil") // cqr5: the Copa do Brasil
 }
 
@@ -107,7 +107,7 @@ pub(crate) const COPA_DO_BRASIL_ROUNDS: [EngCcCupCupRound; 7] = [
 /// two-leg tie-break 1 (away goals [inference]); category 4 in the first two and 6 after; final prize 1 million to the
 /// winner and 800 thousand to the runner-up
 /// Original: `BraCup::create_round_table` (0x427700, bra_cup.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn bra_cup_create_round_table(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn bra_cup_create_round_table(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> u32 {
     eng_cc_cup_create_single_stage_round_table(Cup(this), stage, rounds, extra, out, &COPA_DO_BRASIL_ROUNDS, 0x98a3bc, 0xa4, "cqo_12 tabela da copa do brasil")
 }
 
@@ -122,7 +122,7 @@ pub(crate) unsafe extern "thiscall" fn bra_cup_create_round_table(this: usize, s
 pub(crate) unsafe fn build_brazil_cup_teams(this: Cup) -> i32 {
     this.set_team_count(0x47);
     let l = exe::crt_malloc(0x1aa);
-    this.set_team_table((l as u32) as usize);
+    this.set_team_table((l as u32) as u32);
     if l == 0 {
         show_error_at(0x98a3bc, 0x143);
         return -1;
@@ -130,7 +130,7 @@ pub(crate) unsafe fn build_brazil_cup_teams(this: Cup) -> i32 {
     covered!("cqo_12 copa do brasil teams");
     let mut i = 0i16;
     while i < this.team_count() {
-        let o = i as usize * 6;
+        let o = i as u32 * 6;
         let font = o; // cqo12: the registration of each slot
         let c = read_usize(this.entrant_book() + font);
         let e = this.team_table() + o;
@@ -145,7 +145,7 @@ pub(crate) unsafe fn build_brazil_cup_teams(this: Cup) -> i32 {
 /// rule: the Brazilian Cup has 71 places, one per entrant, in the entrant list order, all with class 0 and status 0xff
 /// (no match yet [inference])
 /// Original: `BraCup::build_team_table` (0x427c20, bra_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bra_cup_build_team_table(this: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn bra_cup_build_team_table(this: u32) -> i32 {
     build_brazil_cup_teams(Cup(this))
 }
 
@@ -160,16 +160,16 @@ pub(crate) unsafe fn set_up_brazil_cup_rounds(this: Cup) -> i32 {
     this.set_substitutes_named(7);
     this.set_substitutions_allowed(3); // cqo12: the Copa do Brasil substitutions
     this.set_prize_fund((0x7a120) as i32);
-    let table: unsafe extern "thiscall" fn(usize, u32, usize, usize, usize) -> usize = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE));
+    let table: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE)) as usize);
     let t = table(this.addr(), 0xffff_ffff, this.addr() + cup::ROUND_COUNT, this.addr() + cup::STAGE_LABEL, 0);
-    this.set_round_table((t as u32) as usize);
+    this.set_round_table((t as u32) as u32);
     1
 }
 
 /// rule: Brazilian Cup matches have 7 substitutes on the bench and 3 substitutions; the prize fund is 500 thousand;
 /// builds the round table
 /// Original: `BraCup::set_up_rounds` (0x427ec0, bra_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bra_cup_set_up_rounds(this: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn bra_cup_set_up_rounds(this: u32) -> i32 {
     set_up_brazil_cup_rounds(Cup(this))
 }
 
@@ -186,13 +186,13 @@ pub(crate) unsafe extern "thiscall" fn bra_cup_set_up_rounds(this: usize) -> i32
 /// unchecked). Every failure returns this. [the bench, substitutions, discipline and type fields read from the
 /// competitions reference, §2.1]
 /// Original: `BraCup::BraCup` (0x427430, bra_cup.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_bra_cup(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_bra_cup(this: u32, year: u32, record: u32) -> u32 {
     construct_bra_cup_body(this, year, record) // cqv6: the Copa do Brasil
 }
 
 /// Runs only the original (it allocates, draws and reads the save file), checking the plan (`bra_cup_ctor_plan_error`).
-pub(crate) unsafe extern "thiscall" fn compare_construct_bra_cup(this: usize, year: u32, record: usize) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_BRA_CUP)(this, year, record);
+pub(crate) unsafe extern "thiscall" fn compare_construct_bra_cup(this: u32, year: u32, record: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_BRA_CUP as u32)(this, year, record);
     let error = bra_cup_ctor_plan_error(this, r, year, record, BRA_CUP_VTABLE, &BRA_CUP_CTOR_FIELDS, true);
     SCOREBOARD.record(error.is_none(), || format!("construct_bra_cup({:#x}, {}, {:#x}): {}", this, year as u16, record, error.clone().unwrap_or_default()));
     r
@@ -210,20 +210,20 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_bra_cup(this: usize, ye
 ///    up to 5 per state league (7 in the three biggest [inference]), from slot 0 on. Without 54 + 7 + 5 + 5, the error
 ///    box of line 0x3ce.
 /// Original: `BraCup::select_entrants` (0x427f00, bra_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bra_cup_select_entrants(this: usize) {
+pub(crate) unsafe extern "thiscall" fn bra_cup_select_entrants(this: u32) {
     bra_cup_select_entrants_body(this)
 }
 
 /// Side by side from the same state (`cup::ENTRANT_COUNT`/`cup::ENTRANT_CAPACITY`, +0x4b, [0xb67a34]; it draws
 /// nothing): the original leaves its book in `cup::ENTRANT_BOOK`, the copy builds its own, compared over the 0x47
 /// six-byte records and freed.
-pub(crate) unsafe extern "thiscall" fn compare_bra_cup_select_entrants(this: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_bra_cup_select_entrants(this: u32) {
     let this = League(this);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_BRA_CUP_SELECT_ENTRANTS);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_BRA_CUP_SELECT_ENTRANTS as u32);
     let before = read_usize(this.addr() + cup::ENTRANT_BOOK);
-    let book_original = core::cell::Cell::new(0usize);
-    let book_rust = core::cell::Cell::new(0usize);
-    let (_, _, same, _, _) = crate::comparison::side_by_side(&[(this.addr() + cup::ENTRANT_COUNT, 4usize), (this.addr() + league::ENTRANTS_ARE_QUALIFIERS, 1), (0xb67a34, 4)], || {
+    let book_original = core::cell::Cell::new(0u32);
+    let book_rust = core::cell::Cell::new(0u32);
+    let (_, _, same, _, _) = crate::comparison::side_by_side(&[((this.addr() + cup::ENTRANT_COUNT) as usize as u32, 4u32), ((this.addr() + league::ENTRANTS_ARE_QUALIFIERS) as usize as u32, 1), (0xb67a34, 4)], || {
         o(this.addr());
         book_original.set(read_usize(this.addr() + cup::ENTRANT_BOOK));
         write_u32(this.addr() + cup::ENTRANT_BOOK, before as u32);
@@ -243,7 +243,7 @@ pub(crate) unsafe extern "thiscall" fn compare_bra_cup_select_entrants(this: usi
 /// The plan the comparer checks after the original: the return value (this), the vtable, the competition record (+4)
 /// and the year (`cup::YEAR`); on a new cup (`stage_index()` = 0xff), each fixed field the constructor writes
 /// (offset, width in bytes, value) and the round table and statistics it created. Returns the first difference.
-pub(crate) unsafe fn bra_cup_ctor_plan_error(this: usize, r: usize, year: u32, record: usize, vtable: usize, fields: &[(usize, u8, u32)], rounds: bool) -> Option<String> {
+pub(crate) unsafe fn bra_cup_ctor_plan_error(this: u32, r: u32, year: u32, record: u32, vtable: u32, fields: &[(u32, u8, u32)], rounds: bool) -> Option<String> {
     if r != this || read_usize(this) != vtable || read_usize(this + 4) != record || (!league_will_load_saved_state(record) && read_u16(this + cup::YEAR) != year as u16) {
         return Some(format!("returned {:#x}, vtable {:#x}, +4 {:#x}, year {}", r, read_usize(this), read_usize(this + 4), read_u16(this + cup::YEAR)));
     }
@@ -267,7 +267,7 @@ pub(crate) unsafe fn bra_cup_ctor_plan_error(this: usize, r: usize, year: u32, r
 }
 
 /// The body of the Copa do Brasil constructor (see `construct_bra_cup`).
-pub(crate) unsafe fn construct_bra_cup_body(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe fn construct_bra_cup_body(this: u32, year: u32, record: u32) -> u32 {
     let cup = Cup(this);
     exe::new_cup(this);
     write_usize(this + 4, record);
@@ -284,7 +284,7 @@ pub(crate) unsafe fn construct_bra_cup_body(this: usize, year: u32, record: usiz
         return this;
     }
     covered!("cqv_6 copa do brasil new");
-    let select_entrants: unsafe extern "thiscall" fn(usize) = core::mem::transmute(FN_BRACUP_SELECT_ENTRANTS); // return unused
+    let select_entrants: unsafe extern "thiscall" fn(u32) = core::mem::transmute(FN_BRACUP_SELECT_ENTRANTS as usize); // return unused
     select_entrants(this);
     if exe::bracup_build_team_table(this) == 0 {
         show_error_at(0x98a3bc, 0x4b);
@@ -307,7 +307,7 @@ pub(crate) unsafe fn construct_bra_cup_body(this: usize, year: u32, record: usiz
 }
 
 /// The body of `bra_cup_select_entrants` (also run by its comparer).
-pub(crate) unsafe fn bra_cup_select_entrants_body(this: usize) {
+pub(crate) unsafe fn bra_cup_select_entrants_body(this: u32) {
     let this = League(this);
     this.set_entrants_are_qualifiers(0xff);
     write_u16(this.addr() + cup::ENTRANT_CAPACITY, 0x47);
@@ -321,12 +321,12 @@ pub(crate) unsafe fn bra_cup_select_entrants_body(this: usize) {
     let base = read_usize(G_CLUB_TABLE);
     let mut i: i16 = 0;
     while (i as i32) < read_usize(G_CLUB_COUNT) as i32 {
-        let c = base + i as u16 as usize * club::SIZE;
+        let c = base + i as u16 as u32 * club::SIZE;
         let nation = read_usize(c + club::NATION);
         if nation != 0 && read_usize(nation) == read_usize(KEY_NATION_BRAZIL) {
             for (k, &t) in BRA_CUP_ENTRANT_NAMES.iter().enumerate() { // cqv6: the 71 names
                 if bra_cup_club_name_is(c, t) {
-                    write_u32(read_usize(this.addr() + cup::ENTRANT_BOOK) + k * 6, c as u32); // cqv6: the slot of the name
+                    write_u32(read_usize(this.addr() + cup::ENTRANT_BOOK) + ((k * 6) as u32), c as u32); // cqv6: the slot of the name
                 }
             }
         }
@@ -334,7 +334,7 @@ pub(crate) unsafe fn bra_cup_select_entrants_body(this: usize) {
     }
     let mut k: i16 = 0;
     while k < 0x47 {
-        if read_usize(read_usize(this.addr() + cup::ENTRANT_BOOK) + k as usize * 6) == 0 {
+        if read_usize(read_usize(this.addr() + cup::ENTRANT_BOOK) + k as u32 * 6) == 0 {
             break;
         }
         k += 1;
@@ -348,55 +348,55 @@ pub(crate) unsafe fn bra_cup_select_entrants_body(this: usize) {
     // each group (0x3d, 0x42, 0x36), [4..0xf] the mark and count of each state league, [0x10] those of the
     // KEY_CLUB_COMP_BRAZILIAN_NATIONAL_FIRST_DIVISION division
     let mut b = [0i8; 0x11];
-    let group_count = |g: usize| [3usize, 1, 2][g];
-    let group_first_slot = |g: usize| [0x36i32, 0x3d, 0x42][g];
-    let mut list = [0usize; 200];
+    let group_count = |g: u32| [3u32, 1, 2][g as usize];
+    let group_first_slot = |g: u32| [0x36i32, 0x3d, 0x42][g as usize];
+    let mut list = [0u32; 200];
     let mut n: i16 = 0;
     let mut i: i16 = 0;
     while (i as i32) < read_usize(G_CLUB_COUNT) as i32 {
         if n >= 0xc8 {
             break;
         }
-        let c = base + i as u16 as usize * club::SIZE;
+        let c = base + i as u16 as u32 * club::SIZE;
         if read_usize(c + club::RESERVE_DIVISION) != 0 && bra_cup_state_league_of(c).is_some() {
-            list[n as usize] = c;
+            list[n as u32 as usize] = c;
             n += 1;
         }
         i = i.wrapping_add(1);
     }
-    exe::crt_qsort(list.as_mut_ptr() as usize, n as i32 as u32, 4, 0x4b07d0usize);
-    for j in 0..n.max(0) as usize {
-        let c = list[j];
+    exe::crt_qsort(list.as_mut_ptr() as u32, n as i32 as u32, 4, 0x4b07d0u32);
+    for j in 0..n.max(0) as u32 {
+        let c = list[j as usize];
         if let Some(e) = bra_cup_state_league_of(c) {
-            let (_, mark, g, _) = BRA_CUP_STATE_LEAGUES[e];
-            if b[mark] == 0 {
+            let (_, mark, g, _) = BRA_CUP_STATE_LEAGUES[e as usize];
+            if b[mark as usize] == 0 {
                 let cg = group_count(g);
-                write_u32(read_usize(this.addr() + cup::ENTRANT_BOOK) + (group_first_slot(g) + b[cg] as i32) as usize * 6, c as u32);
-                b[mark] = 1;
-                b[cg] = b[cg].wrapping_add(1);
-                list[j] = 0;
+                write_u32(read_usize(this.addr() + cup::ENTRANT_BOOK) + (group_first_slot(g) + b[cg as usize] as i32) as u32 * 6, c as u32);
+                b[mark as usize] = 1;
+                b[cg as usize] = b[cg as usize].wrapping_add(1);
+                list[j as usize] = 0;
             }
         }
-        let c = list[j];
+        let c = list[j as usize];
         let d = if c != 0 { read_usize(c + club::DIVISION) } else { 0 };
         if d != 0 && read_usize(d) == read_usize(KEY_CLUB_COMP_BRAZILIAN_NATIONAL_FIRST_DIVISION) && b[0x10] < 5 {
-            write_u32(read_usize(this.addr() + cup::ENTRANT_BOOK) + (0x36 + b[3] as i32) as usize * 6, c as u32);
+            write_u32(read_usize(this.addr() + cup::ENTRANT_BOOK) + (0x36 + b[3] as i32) as u32 * 6, c as u32);
             b[3] = b[3].wrapping_add(1);
             b[0x10] = b[0x10].wrapping_add(1);
-            list[j] = 0;
+            list[j as usize] = 0;
         }
     }
-    for j in 0..n.max(0) as usize {
-        let c = list[j];
+    for j in 0..n.max(0) as u32 {
+        let c = list[j as usize];
         if c == 0 {
             continue;
         }
         if let Some(e) = bra_cup_state_league_of(c) {
-            let (_, mark, _, ceiling) = BRA_CUP_STATE_LEAGUES[e];
-            if b[mark] < ceiling {
-                write_u32(read_usize(this.addr() + cup::ENTRANT_BOOK) + b[0] as i32 as usize * 6, c as u32);
+            let (_, mark, _, ceiling) = BRA_CUP_STATE_LEAGUES[e as usize];
+            if b[mark as usize] < ceiling {
+                write_u32(read_usize(this.addr() + cup::ENTRANT_BOOK) + b[0] as i32 as u32 * 6, c as u32);
                 b[0] = b[0].wrapping_add(1);
-                b[mark] = b[mark].wrapping_add(1);
+                b[mark as usize] = b[mark as usize].wrapping_add(1);
             }
         }
     }
@@ -407,15 +407,15 @@ pub(crate) unsafe fn bra_cup_select_entrants_body(this: usize) {
 
 /// The cup's rounds through its `comp_vtable::CREATE_SCHEDULE` method (push 0; push &`cup::STAGE_LABEL`; push
 /// &`cup::ROUND_COUNT`; push −1; mov ecx, this -> thiscall, ret 0x10): the round table, stored in `round_table()`.
-pub(crate) unsafe fn bra_cup_ctor_create_rounds(this: usize) {
-    let f: unsafe extern "thiscall" fn(usize, u32, usize, usize, u32) -> usize = core::mem::transmute(read_usize(read_usize(this) + comp_vtable::CREATE_SCHEDULE));
+pub(crate) unsafe fn bra_cup_ctor_create_rounds(this: u32) {
+    let f: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this) + comp_vtable::CREATE_SCHEDULE)) as usize);
     let t = f(this, 0xffff_ffff, this + cup::ROUND_COUNT, this + cup::STAGE_LABEL, 0);
     Cup(this).set_round_table(t);
 }
 
 /// The statistics (`exe::crt_operator_new`(0x5ce), cdecl; `exe::new_comp_stats`(new, this), thiscall, ret 4) at +8; the
 /// original's SEH frame covers only that new. Returns whether they were created.
-pub(crate) unsafe fn bra_cup_ctor_create_stats(this: usize) -> bool {
+pub(crate) unsafe fn bra_cup_ctor_create_stats(this: u32) -> bool {
     let n = exe::crt_operator_new(0x5ce);
     let s = if n != 0 { exe::new_comp_stats(n, this) } else { 0 };
     write_usize(this + 8, s);
@@ -424,9 +424,9 @@ pub(crate) unsafe fn bra_cup_ctor_create_stats(this: usize) -> bool {
 
 /// Is the club's name (`club::NAME`) equal to the text `t` (the original's inline comparison, byte by byte up to the
 /// terminating zero)?
-pub(crate) unsafe fn bra_cup_club_name_is(c: usize, t: usize) -> bool {
+pub(crate) unsafe fn bra_cup_club_name_is(c: u32, t: u32) -> bool {
     let c = Club(c);
-    let mut i = 0usize;
+    let mut i = 0u32;
     loop {
         let a = read_u8(c.addr() + club::NAME + i);
         if a != read_u8(t + i) {
@@ -440,16 +440,16 @@ pub(crate) unsafe fn bra_cup_club_name_is(c: usize, t: usize) -> bool {
 }
 
 /// The club's state league (`club::RESERVE_DIVISION`; the record's +0 is its id), in the original's test order.
-pub(crate) unsafe fn bra_cup_state_league_of(c: usize) -> Option<usize> {
+pub(crate) unsafe fn bra_cup_state_league_of(c: u32) -> Option<u32> {
     let c = Club(c);
     let id = read_usize(c.reserve_division().addr());
-    BRA_CUP_STATE_LEAGUES.iter().position(|e| id == read_usize(e.0))
+    BRA_CUP_STATE_LEAGUES.iter().position(|e| id == read_usize(e.0)).map(|i| i as u32)
 }
 
-pub(crate) const BRA_CUP_VTABLE: usize = 0x967cf8;
+pub(crate) const BRA_CUP_VTABLE: u32 = 0x967cf8;
 
 /// The fixed fields the Copa do Brasil constructor writes on a new cup (offset, width, value).
-pub(crate) const BRA_CUP_CTOR_FIELDS: [(usize, u8, u32); 10] = [(cup::PRIZE_FUND, 4, 0x7a120), (cup::STAGE_COUNT, 4, 0x0), (cup::CURRENT_STAGE, 4, 0xffffffff), (cup::CLUB_SIDES, 1, 0x1), (cup::STAGE_INDEX, 1, 0xff), (cup::SUBSTITUTES_NAMED, 1, 0x7), (cup::SUBSTITUTIONS_ALLOWED, 1, 0x3), (cup::DISCIPLINE_INDEX, 1, 0x6), (cup::CURRENT_ROUND, 1, 0x0), (cup::RUN_BY_STAGES, 1, 0x0)];
+pub(crate) const BRA_CUP_CTOR_FIELDS: [(u32, u8, u32); 10] = [(cup::PRIZE_FUND, 4, 0x7a120), (cup::STAGE_COUNT, 4, 0x0), (cup::CURRENT_STAGE, 4, 0xffffffff), (cup::CLUB_SIDES, 1, 0x1), (cup::STAGE_INDEX, 1, 0xff), (cup::SUBSTITUTES_NAMED, 1, 0x7), (cup::SUBSTITUTIONS_ALLOWED, 1, 0x3), (cup::DISCIPLINE_INDEX, 1, 0x6), (cup::CURRENT_ROUND, 1, 0x0), (cup::RUN_BY_STAGES, 1, 0x0)];
 
 /// The 71 fixed Copa do Brasil names, in slot order (texts in the exe, read from there like the original): Vasco (0),
 /// Remo, Paysandu, River, Sampaio Corrêa, Nacional (AM), ABC, América (RN), Ceará, Confiança, CRB, Sergipe, Comercial
@@ -459,13 +459,13 @@ pub(crate) const BRA_CUP_CTOR_FIELDS: [(usize, u8, u32); 10] = [(cup::PRIZE_FUND
 /// América (RJ), Americano, Bangu, Botafogo, Avaí, Criciúma, Figueirense, Tubarão, Botafogo (SP), Palmeiras, Rio
 /// Branco, Santos, Sport, Ponte Preta, São Paulo, Gama, São Raimundo, Fluminense, Goiás, Vila Nova, Náutico, Bahia,
 /// Fortaleza, Joinville, América (MG), Grêmio, Flamengo, Atlético Paranaense and Corinthians (70).
-pub(crate) const BRA_CUP_ENTRANT_NAMES: [usize; 71] = [0x98a398, 0x98aa20, 0x98aa0c, 0x98a9f4, 0x98a9d4, 0x98a9b8, 0x98a9a4, 0x98a988, 0x98a974, 0x98a954, 0x98a93c, 0x98a924, 0x98a8f8, 0x98a8e0, 0x98a8b4, 0x98a8a0, 0x98a880, 0x98a86c, 0x98a854, 0x98a830, 0x98a818, 0x98a800, 0x98a7dc, 0x98a7c0, 0x98a7a8, 0x98a790, 0x98a770, 0x98a758, 0x98a73c, 0x98a724, 0x98a70c, 0x98a6ec, 0x98a6d0, 0x98a6b4, 0x98a6a4, 0x98a68c, 0x98a67c, 0x98a664, 0x98a650, 0x98a634, 0x98a61c, 0x98a600, 0x98a5e4, 0x98a5c4, 0x98a5ac, 0x98a58c, 0x98a578, 0x98a560, 0x98a544, 0x98a52c, 0x98a510, 0x98a4f0, 0x98a4d4, 0x98a4bc, 0x98a4a4, 0x98a484, 0x98a46c, 0x98a450, 0x98a344, 0x98a434, 0x98a420, 0x98a380, 0x98a364, 0x98a294, 0x98a408, 0x98a3f0, 0x98a328, 0x98a304, 0x98a2e4, 0x98a2c8, 0x98a2a8];
+pub(crate) const BRA_CUP_ENTRANT_NAMES: [u32; 71] = [0x98a398, 0x98aa20, 0x98aa0c, 0x98a9f4, 0x98a9d4, 0x98a9b8, 0x98a9a4, 0x98a988, 0x98a974, 0x98a954, 0x98a93c, 0x98a924, 0x98a8f8, 0x98a8e0, 0x98a8b4, 0x98a8a0, 0x98a880, 0x98a86c, 0x98a854, 0x98a830, 0x98a818, 0x98a800, 0x98a7dc, 0x98a7c0, 0x98a7a8, 0x98a790, 0x98a770, 0x98a758, 0x98a73c, 0x98a724, 0x98a70c, 0x98a6ec, 0x98a6d0, 0x98a6b4, 0x98a6a4, 0x98a68c, 0x98a67c, 0x98a664, 0x98a650, 0x98a634, 0x98a61c, 0x98a600, 0x98a5e4, 0x98a5c4, 0x98a5ac, 0x98a58c, 0x98a578, 0x98a560, 0x98a544, 0x98a52c, 0x98a510, 0x98a4f0, 0x98a4d4, 0x98a4bc, 0x98a4a4, 0x98a484, 0x98a46c, 0x98a450, 0x98a344, 0x98a434, 0x98a420, 0x98a380, 0x98a364, 0x98a294, 0x98a408, 0x98a3f0, 0x98a328, 0x98a304, 0x98a2e4, 0x98a2c8, 0x98a2a8];
 
 /// The twelve Copa do Brasil state leagues: the key, the control byte (the best-club mark in step 2, later the count
 /// of the others), the slot group (0: slots 0x36..; 1: 0x3d..; 2: 0x42..) and the ceiling for the others (5 or 7). The
 /// order is the original's test order; the indices are the original's stack bytes minus 0x13. [inference: the three
 /// with ceiling 7 are the biggest state leagues]
-pub(crate) const BRA_CUP_STATE_LEAGUES: [(usize, usize, usize, i8); 12] = [
+pub(crate) const BRA_CUP_STATE_LEAGUES: [(u32, u32, u32, i8); 12] = [
     (KEY_CLUB_COMP_BRAZILIAN_BAHIA_STATE_CHAMPIONSHIP, 0xc, 1, 5),
     (KEY_CLUB_COMP_BRAZILIAN_CENTRAL_STATE_CHAMPIONSHIP, 0xb, 0, 7),
     (KEY_CLUB_COMP_BRAZILIAN_GAUCHO_STATE_CHAMPIONSHIP, 0x7, 2, 5),
@@ -482,21 +482,21 @@ pub(crate) const BRA_CUP_STATE_LEAGUES: [(usize, usize, usize, i8); 12] = [
 
 /// Destroys the Brazilian Cup (`drop_national_cup`).
 /// Original: `BraCup::~BraCup` (0x427630, bra_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_bra_cup(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_bra_cup(this: u32) {
     drop_national_cup(this, BRA_CUP_VTABLE);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_bra_cup(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_BRA_CUP)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_bra_cup(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_BRA_CUP as u32)(this)
 }
 
 /// The scalar deleting destructor of the Brazilian Cup: `BraCup::~BraCup` (0x427630),
 /// called through its detour, and, with bit 0 of `flags`, the object (`delete_through`). Returns the object.
 /// Original: `BraCup::scalar_deleting_destructor` (0x427610, bra_cup.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_bra_cup(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_bra_cup(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x427630)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_bra_cup(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_BRA_CUP)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_bra_cup(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_BRA_CUP as u32)(this, flags)
 }

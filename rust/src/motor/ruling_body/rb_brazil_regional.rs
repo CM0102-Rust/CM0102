@@ -3,29 +3,29 @@ use super::*;
 /// Builds the Brazilian regional ruling body (`ruling_body_class_construct` with `BRAZIL_REGIONAL_RULING_BODY`).
 /// Returns this.
 /// Original: `RbBrazilRegional::RbBrazilRegional` (0x7dc3c0, rb_brazil_regional.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn rb_brazil_regional_construct(this: usize, file: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn rb_brazil_regional_construct(this: u32, file: u32) -> u32 {
     covered!("sx18_9 brazilian regional body built");
     ruling_body_class_construct(this, file, &BRAZIL_REGIONAL_RULING_BODY)
 }
 
 /// Applies a player's cards of one match under the Brazilian regional rules (`brazil_card_verdict`).
 /// Original: `RbBrazilRegional::process_match_cards` (0x7dc410, rb_brazil_regional.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn rb_brazil_regional_process_match_cards(this: usize, row: usize, fixture: usize) {
+pub(crate) unsafe extern "thiscall" fn rb_brazil_regional_process_match_cards(this: u32, row: u32, fixture: u32) {
     run_card_rules(this, row, fixture, |e| brazil_regional_card_verdict(this, row, fixture, e));
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_rb_brazil_regional_construct(this: usize, file: usize) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_RB_BRAZIL_REGIONAL_CONSTRUCT)(this, file);
+pub(crate) unsafe extern "thiscall" fn compare_rb_brazil_regional_construct(this: u32, file: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_RB_BRAZIL_REGIONAL_CONSTRUCT as u32)(this, file);
     compare_ruling_body_class_built(r, this, &BRAZIL_REGIONAL_RULING_BODY, "rb_brazil_regional_construct")
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_rb_brazil_regional_process_match_cards(this: usize, row: usize, fixture: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_RB_BRAZIL_REGIONAL_PROCESS_MATCH_CARDS);
+pub(crate) unsafe extern "thiscall" fn compare_rb_brazil_regional_process_match_cards(this: u32, row: u32, fixture: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_RB_BRAZIL_REGIONAL_PROCESS_MATCH_CARDS as u32);
     compare_card_rules(this, row, || o(this, row, fixture), |e| brazil_regional_card_verdict(this, row, fixture, e), "rb_brazil_regional_process_match_cards");
 }
 
 /// The Brazilian regional rules (`brazil_card_verdict` under the regional rule set in the second slot).
-pub(crate) unsafe fn brazil_regional_card_verdict(this: usize, row: usize, fixture: usize, e: usize) -> CardVerdict {
+pub(crate) unsafe fn brazil_regional_card_verdict(this: u32, row: u32, fixture: u32, e: u32) -> CardVerdict {
     brazil_card_verdict(this, MatchRecordRow(row), fixture, e, [0xff, BRAZIL_REGIONAL_RULING_BODY.rule_set, 0xff, 0xff])
 }
 
@@ -36,11 +36,11 @@ pub(crate) const BRAZIL_REGIONAL_RULING_BODY: RulingBodyClass = RulingBodyClass 
 
 /// Writes "Brazilian regional" into the buffer as the body's name (`ruling_body_name`; under 20 bytes, the error box at line 0xbe).
 /// Original: `RbBrazilRegional::get_name` (0x7dc660, rb_brazil_regional.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn rb_brazil_regional_get_name(_this: usize, out: usize, len: i32, form: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn rb_brazil_regional_get_name(_this: u32, out: u32, len: i32, form: u32) -> u32 {
     ruling_body_name(out, len, form, RulingBodyName::Text(0xa79680), 0xa79694, 0xbe)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_rb_brazil_regional_get_name(this: usize, out: usize, len: i32, form: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, i32, u32) -> u32>(IDX_RB_BRAZIL_REGIONAL_GET_NAME);
+pub(crate) unsafe extern "thiscall" fn compare_rb_brazil_regional_get_name(this: u32, out: u32, len: i32, form: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, i32, u32) -> u32>(IDX_RB_BRAZIL_REGIONAL_GET_NAME as u32);
     compare_ruling_body_name(out, len, || o(this, out, len, form), |b| rb_brazil_regional_get_name(this, b, len, form), "rb_brazil_regional_get_name")
 }

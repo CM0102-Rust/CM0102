@@ -5,13 +5,13 @@ use super::*;
 /// 0; if the same club won both, the Eredivisie runner-up comes in; a missing club is an error box (lines 0xbe, 0xc7,
 /// 0xd0, 0xdc of hol_super.cpp) and 0.
 /// Original: `HolSuper::select_teams` (0x5f8c10, hol_super.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn hol_super_select_teams(this: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn hol_super_select_teams(this: u32) -> i32 {
     select_champion_and_cup_winner(Cup(this), KEY_CLUB_COMP_DUTCH_KPN_TELECOMPETITION, KEY_CLUB_COMP_DUTCH_AMSTEL_CUP, 0x9cefdc, [0xbe, 0xc7, 0xd0, 0xdc], (0, 0), false).0
 }
 
 /// Comparer for `hol_super_select_teams`.
-pub(crate) unsafe extern "thiscall" fn compare_hol_super_select_teams(this: usize) -> i32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> i32>(IDX_HOL_SUPER_SELECT_TEAMS);
+pub(crate) unsafe extern "thiscall" fn compare_hol_super_select_teams(this: u32) -> i32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> i32>(IDX_HOL_SUPER_SELECT_TEAMS as u32);
     compare_team_list("hol_super_select_teams", Cup(this), || o(this), || select_champion_and_cup_winner(Cup(this), KEY_CLUB_COMP_DUTCH_KPN_TELECOMPETITION, KEY_CLUB_COMP_DUTCH_AMSTEL_CUP,
         0x9cefdc, [0xbe, 0xc7, 0xd0, 0xdc], (0, 0), false))
 }
@@ -24,14 +24,14 @@ pub(crate) unsafe extern "thiscall" fn compare_hol_super_select_teams(this: usiz
 /// source file and the box lines (0x121, 0x128, 0x12f) change; no predicted positions: it returns the eax of the tie
 /// tree.
 /// Original: `HolSuper::start_new_season` (0x5f8e40, hol_super.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn hol_super_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn hol_super_start_new_season(this: u32) -> u32 {
     usa_mls_all_stars_cup_start_new_season(Cup(this), 0x5f8c10, 0x9cefdc, [0x121, 0x128, 0x12f], 1, false, "mwc_15 hol super turnover") // mwc15: the Dutch Super Cup
 }
 
 /// Comparer for `hol_super_start_new_season`: only the original runs; the year goes up by one
 /// (`compare_cup_new_season`).
-pub(crate) unsafe extern "thiscall" fn compare_hol_super_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_HOL_SUPER_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_hol_super_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_HOL_SUPER_START_NEW_SEASON as u32);
     compare_cup_new_season("hol_super_start_new_season", Cup(this), || o(this))
 }
 
@@ -39,13 +39,13 @@ pub(crate) unsafe extern "thiscall" fn compare_hol_super_start_new_season(this: 
 /// round table, the tie tree (a failure is a negative return), the statistics (no predicted positions)
 /// (`construct_nation_cup`).
 /// Original: `HolSuper::HolSuper` (0x5f8820, hol_super.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_hol_super(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_hol_super(this: u32, year: u32, record: u32) -> u32 {
     construct_nation_cup(Cup(this), year, record, &HOL_SUPER_CUP_PARAMS)
 }
 
 /// Comparer for `construct_hol_super`: only the original runs (`compare_nation_cup_ctor`).
-pub(crate) unsafe extern "thiscall" fn compare_construct_hol_super(this: usize, year: u32, record: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_HOL_SUPER);
+pub(crate) unsafe extern "thiscall" fn compare_construct_hol_super(this: u32, year: u32, record: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_HOL_SUPER as u32);
     compare_nation_cup_ctor("construct_hol_super", Cup(this), year, record, &HOL_SUPER_CUP_PARAMS, || o(this, year, record))
 }
 
@@ -56,13 +56,13 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_hol_super(this: usize, 
 /// (`exe::crt_malloc`; out of memory, the error box of line 0x95 and 0), each with its draw and match dates
 /// (`cup_set_round_draw_date`, `cup_set_round_match_date`, cdecl) and its fields (`fra_cup_write_cup_round`).
 /// Original: `HolSuper::create_round_table` (0x5f8ad0, hol_super.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn hol_super_create_round_table(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn hol_super_create_round_table(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> u32 {
     single_stage_round_table(Cup(this), stage, rounds, extra, out, &HOL_SUPER_ROUNDS, 0x9cefdc, 0x95, "mwc_13 hol super round table")
 }
 
 /// Comparer for `hol_super_create_round_table`: side by side (`compare_cup_round_table`).
-pub(crate) unsafe extern "thiscall" fn compare_hol_super_create_round_table(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_HOL_SUPER_CREATE_ROUND_TABLE);
+pub(crate) unsafe extern "thiscall" fn compare_hol_super_create_round_table(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_HOL_SUPER_CREATE_ROUND_TABLE as u32);
     compare_cup_round_table("hol_super_create_round_table", stage, rounds, extra, out, || o(this, stage, rounds, extra, out), |r, e, s| hol_super_create_round_table(this, stage, r, e, s))
 }
 
@@ -86,22 +86,22 @@ pub(crate) const HOL_SUPER_ROUNDS: [FraCupCupRound; 1] = [
 
 /// Destroys the Dutch Super Cup (`drop_national_cup`).
 /// Original: `HolSuper::~HolSuper` (0x5f8a00, hol_super.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_hol_super(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_hol_super(this: u32) {
     drop_national_cup(this, 0x96b9d4);
 }
 
 /// Comparers of the destructors: they free memory (they cannot run twice); only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_drop_hol_super(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_HOL_SUPER)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_hol_super(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_HOL_SUPER as u32)(this)
 }
 
 /// The scalar deleting destructor of the Dutch Super Cup: `HolSuper::~HolSuper` (0x5f8a00),
 /// called through its detour, and, with bit 0 of `flags`, the object (`delete_through`). Returns the object.
 /// Original: `HolSuper::scalar_deleting_destructor` (0x5f89e0, hol_super.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_hol_super(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_hol_super(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x5f8a00)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_hol_super(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_HOL_SUPER)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_hol_super(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_HOL_SUPER as u32)(this, flags)
 }

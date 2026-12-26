@@ -1,9 +1,9 @@
 use super::*;
 
 /// bytes at VA 0x9cf0d8 in cm0102.exe (.data starts 0x987000; the lowest fixed key in chaves_uso.csv is 0x9cf178 (KEY_COLOUR_BLACK), whose initial bytes  (string in .data)
-pub(crate) const HOST_COUNTRY_CPP: usize = 0x9cf0d8;
+pub(crate) const HOST_COUNTRY_CPP: u32 = 0x9cf0d8;
 /// bytes at VA 0x9cf10c in cm0102.exe (.data starts 0x987000; the lowest fixed key in chaves_uso.csv is 0x9cf178 (KEY_COLOUR_BLACK), whose initial bytes  (string in .data)
-pub(crate) const HOST_COUNTRY_TMP: usize = 0x9cf10c;
+pub(crate) const HOST_COUNTRY_TMP: u32 = 0x9cf10c;
 
 /// The reference dates of the host decisions (Date::set `exe::date_set`: day of the month, month from 0, year 1997, no
 /// weekday): their day of the year goes into +0x1f of the entries of the following loop.
@@ -97,26 +97,26 @@ pub(crate) const HOST_COUNTRY_TABLE: [(u16, u8, u32); 281] = [
 /// the decision day (10 July for the World Cup, 20 July or 20 September for the others [inference: the month counts
 /// from 0]) plus a random −35 to +34 days
 /// Original: `HostCountry::init_default_table` (0x5f9970, host_country.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn init_default_table(this: usize) {
+pub(crate) unsafe extern "thiscall" fn init_default_table(this: u32) {
     let mut d = crate::date::Data { day: 40, year: 1972, is_leap_year: 1 };
     for &(off, t, v) in HOST_COUNTRY_TABLE.iter() {
-        let e = read_usize(this) + off as usize;
+        let e = read_usize(this) + off as u32;
         match t {
-            0 => write_u32(e, read_usize(v as usize) as u32),
+            0 => write_u32(e, read_usize(v as u32) as u32),
             1 => write_u32(e, v),
             2 => *(e as *mut u8) = v as u8,
             3 => write_u16(e, v as u16),
             4 => {
-                let a = HOST_DECISION_DATES[v as usize];
-                exe::date_set((&mut d) as *mut crate::date::Data as usize, a[0], a[1], a[2], (a[3]) as u32 as i32);
+                let a = HOST_DECISION_DATES[v as u32 as usize];
+                exe::date_set((&mut d) as *mut crate::date::Data as u32, a[0], a[1], a[2], (a[3]) as u32 as i32);
             }
             _ => {
-                let (ini, n, g, ano, step_towards, intervalo) = HOST_COUNTRY_LOOPS[v as usize];
-                let mut e = read_usize(this) + ini as usize;
+                let (ini, n, g, ano, step_towards, intervalo) = HOST_COUNTRY_LOOPS[v as u32 as usize];
+                let mut e = read_usize(this) + ini as u32;
                 let mut y = ano;
                 for _ in 0..n {
                     write_u16(e + 4, y);
-                    write_u32(e, read_usize(g as usize) as u32);
+                    write_u32(e, read_usize(g as u32) as u32);
                     write_u16(e + host_entry::DECISION_DAY, d.day as u16);
                     write_u8(e + host_entry::EDITION_INTERVAL, intervalo);
                     e += 0x22;
@@ -128,7 +128,7 @@ pub(crate) unsafe extern "thiscall" fn init_default_table(this: usize) {
     let n = read_u16(this + 4) as i16;
     let mut k: i16 = 0;
     while k < n {
-        let o = (k as i32 * 0x22) as usize;
+        let o = (k as i32 * 0x22) as u32;
         let p = read_usize(this) + o + host_entry::DECISION_DAY;
         covered!("cqo_3 day draw");
         let r = exe::utils_random((0x46) as u32 as i32); // cqo3: the random draw of the decision day
@@ -155,7 +155,7 @@ pub(crate) unsafe extern "thiscall" fn init_default_table(this: usize) {
 /// competition's continent (table `G_CLUB_COMP_TABLE`, 0x6b bytes, `competition::CONTINENT`;
 /// `exe::news_send_to_continent_managers`) or to everyone (`exe::news_send_to_all_managers`).
 /// Original: `HostCountry::post_host_news` (0x5faec0, host_country.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn post_host_news(_this: usize, list: usize) {
+pub(crate) unsafe extern "thiscall" fn post_host_news(_this: u32, list: u32) {
     covered!("cqo_3 hosts news");
     write_u32(list + llist::CURSOR, read_usize(list + 2) as u32);
     let mut it = exe::llist_get_next(list);
@@ -168,12 +168,12 @@ pub(crate) unsafe extern "thiscall" fn post_host_news(_this: usize, list: usize)
         if !skip {
             // the local news (0xe8 bytes, as in the other copies)
             let mut n = [0u8; 0xe8];
-            let p = n.as_mut_ptr() as usize;
+            let p = n.as_mut_ptr() as u32;
             if k == -1 {
                 exe::new_newsitem(p, 4, 0);
                 exe::newsitem_set_slot(p, (0) as u32 as i8, read_usize(read_usize(it)) as u32);
                 exe::newsitem_set_slot(p, (1) as u32 as i8, read_u16(read_usize(it) + 4) as u32);
-                for (i, off) in [6usize, 0xa, 0xe, 0x12, 0x16, 0x1a].iter().enumerate() {
+                for (i, off) in [6u32, 0xa, 0xe, 0x12, 0x16, 0x1a].iter().enumerate() {
                     exe::newsitem_set_slot(p, (2 + i as u32) as u32 as i8, read_usize(read_usize(it) + off) as u32);
                 }
             } else {
@@ -184,7 +184,7 @@ pub(crate) unsafe extern "thiscall" fn post_host_news(_this: usize, list: usize)
                 }
                 exe::newsitem_set_slot(p, (0) as u32 as i8, read_usize(read_usize(it)) as u32);
                 exe::newsitem_set_slot(p, (1) as u32 as i8, read_u16(read_usize(it) + 4) as u32);
-                let o = (b as i32 * 8) as usize;
+                let o = (b as i32 * 8) as u32;
                 exe::newsitem_set_slot(p, (2) as u32 as i8, read_usize(read_usize(it).wrapping_add(o) + 6) as u32);
                 exe::newsitem_set_slot(p, (3) as u32 as i8, read_usize(read_usize(it).wrapping_add(o) + host_entry::CO_HOST) as u32);
             }
@@ -209,7 +209,7 @@ pub(crate) unsafe extern "thiscall" fn post_host_news(_this: usize, list: usize)
 /// closes the file (`exe::crt_fclose`) and, if the block exists, frees it (`exe::crt_free`). Returns 1 with everything read, 0 without
 /// the file (a new game builds the default table) or on error.
 /// Original: `HostCountry::load_temp_file` (0x5fb160, host_country.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn load_temp_file(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn load_temp_file(this: u32) -> u32 {
     let f = exe::crt_fopen(exe::utils_build_file_path(0x987da0, HOST_COUNTRY_TMP), 0x98f928);
     if f == 0 {
         covered!("cqo_3 without the file");
@@ -247,8 +247,8 @@ pub(crate) unsafe extern "thiscall" fn load_temp_file(this: usize) -> u32 {
 /// The entries are 0x22-byte records: +0 competition id, +4 year, +6 the default host and the second one (+0xa), +6 + 8
 /// × k the bids k = 0..2 (host and second host), +0x1e the chosen one (0..2; −3 the fixed default, −1 voting open, −2
 /// voting still closed), +0x1f the day of the year of the decisions, +0x21 the interval in years.
-pub(crate) unsafe fn host_pair(e: usize, k: i8, a: *mut u32, b: *mut u32) -> u8 {
-    let off = if k >= 0 { k as i32 * 8 } else { 0 } as usize;
+pub(crate) unsafe fn host_pair(e: u32, k: i8, a: *mut u32, b: *mut u32) -> u8 {
+    let off = if k >= 0 { k as i32 * 8 } else { 0 } as u32;
     *a = read_u32(e + 6 + off);
     let second = read_u32(e + host_entry::CO_HOST + off);
     *b = second;
@@ -262,9 +262,9 @@ pub(crate) unsafe fn host_pair(e: usize, k: i8, a: *mut u32, b: *mut u32) -> u8 
 /// fixed default or open voting (the default host), or, with `default`, voting still closed (the default). Writes both
 /// and returns how many are valid; with no entry, 0 without writing.
 /// Original: `HostCountry::find_hosts` (0x5fa730, host_country.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn find_hosts(this: usize, comp: u32, year: u32, a: *mut u32, b: *mut u32, default: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn find_hosts(this: u32, comp: u32, year: u32, a: *mut u32, b: *mut u32, default: u32) -> u32 {
     let n = read_u16(this + 4) as i16;
-    let mut e = read_u32(this) as usize;
+    let mut e = read_u32(this) as u32;
     let mut i = 0i16;
     while i < n {
         if read_u32(e) == comp {
@@ -292,9 +292,9 @@ pub(crate) unsafe extern "thiscall" fn find_hosts(this: usize, comp: u32, year: 
 /// The first entry of it with the chosen bid (the two hosts) or with the fixed default (the default). Writes both and
 /// returns how many are valid; with no entry, 0 without writing.
 /// Original: `HostCountry::find_next_hosts` (0x5fa7d0, host_country.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn find_next_hosts(this: usize, comp: u32, a: *mut u32, b: *mut u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn find_next_hosts(this: u32, comp: u32, a: *mut u32, b: *mut u32) -> u32 {
     let n = read_u16(this + 4) as i16;
-    let mut e = read_u32(this) as usize;
+    let mut e = read_u32(this) as u32;
     let mut i = 0i16;
     while i < n {
         if read_u32(e) == comp {
@@ -314,7 +314,7 @@ pub(crate) unsafe extern "thiscall" fn find_next_hosts(this: usize, comp: u32, a
 }
 
 /// Search key compare: year (+4) then day (+0x1f), unsigned.
-pub(crate) fn compare_year_day(e: usize, year: u16, day: u16) -> i32 {
+pub(crate) fn compare_year_day(e: u32, year: u16, day: u16) -> i32 {
     unsafe {
         let ae = read_u16(e + 4);
         if ae != year {
@@ -326,11 +326,11 @@ pub(crate) fn compare_year_day(e: usize, year: u16, day: u16) -> i32 {
 }
 
 /// First entry with the key's year and day (bsearch, then back to the first equal), or 0.
-pub(crate) unsafe fn first_entry_for_date(start: usize, n: i16, year: u16, day: u16) -> usize {
+pub(crate) unsafe fn first_entry_for_date(start: u32, n: i16, year: u16, day: u16) -> u32 {
     let mut key = [0u8; 0x22];
     key[4..6].copy_from_slice(&year.to_le_bytes());
     key[0x1f..0x21].copy_from_slice(&day.to_le_bytes());
-    let mut p = exe::crt_bsearch((key.as_ptr()) as usize, start, (n as i32) as u32, 0x22, 0x5fb3f0);
+    let mut p = exe::crt_bsearch((key.as_ptr()) as u32, start, (n as i32) as u32, 0x22, 0x5fb3f0);
     if p == 0 {
         return 0;
     }
@@ -345,13 +345,13 @@ pub(crate) unsafe fn first_entry_for_date(start: usize, n: i16, year: u16, day: 
 /// (news); on 1 January past editions jump to the next one (the competition's interval, e.g. 4 years) with the bidding
 /// closed; outside 2001, on 1 July, the European finals hosts
 /// Original: `HostCountry::daily_update` (0x5fa850, host_country.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn host_country_daily_update(this: usize, today: usize) {
-    let data: unsafe extern "thiscall" fn(*mut [u16; 4], u32, u32, u32, u32) -> *const [u16; 4] = core::mem::transmute(FN_DATE_DATE_549F70);
+pub(crate) unsafe extern "thiscall" fn host_country_daily_update(this: u32, today: u32) {
+    let data: unsafe extern "thiscall" fn(*mut [u16; 4], u32, u32, u32, u32) -> *const [u16; 4] = core::mem::transmute(FN_DATE_DATE_549F70 as usize);
     let n = read_u16(this + 4) as i16;
-    let start = read_u32(this) as usize;
-    let end = start.wrapping_add((n as i32 * 0x22 - 0x22) as usize);
+    let start = read_u32(this) as u32;
+    let end = start.wrapping_add((n as i32 * 0x22 - 0x22) as u32);
     let mut list = [0u8; 0x10];
-    let l = list.as_mut_ptr() as usize;
+    let l = list.as_mut_ptr() as u32;
     exe::new_llist(l);
     let year = read_u16(today + 2);
     let day = read_u16(today);
@@ -371,7 +371,7 @@ pub(crate) unsafe extern "thiscall" fn host_country_daily_update(this: usize, to
             }
             if *k == 0xff {
                 covered!("cqj_3 voting open");
-                exe::llist_add_tail(l, (&p) as *const usize as usize, 4);
+                exe::llist_add_tail(l, (&p) as *const u32 as u32, 4);
             }
             p += 0x22;
         }
@@ -379,7 +379,7 @@ pub(crate) unsafe extern "thiscall" fn host_country_daily_update(this: usize, to
     let mut p = first_entry_for_date(start, n, year.wrapping_add(5), day);
     if p != 0 {
         while p <= end && compare_year_day(p, year.wrapping_add(5), day) == 0 {
-            exe::llist_add_tail(l, (&p) as *const usize as usize, 4);
+            exe::llist_add_tail(l, (&p) as *const u32 as u32, 4);
             let k = (p + host_entry::CHOSEN_BID) as *mut u8;
             if *k == 0xff || *k == 0xfe {
                 covered!("cqj_3 host drawn");
@@ -391,7 +391,7 @@ pub(crate) unsafe extern "thiscall" fn host_country_daily_update(this: usize, to
     if day == 0 {
         let mut i = 0i16;
         while i < read_u16(this + 4) as i16 {
-            let e = (read_u32(this) as usize).wrapping_add(i as i32 as usize * 0x22);
+            let e = (read_u32(this) as u32).wrapping_add(i as i32 as u32 * 0x22);
             let ae = read_u16(e + 4);
             if ae < year && ae != 0 {
                 covered!("cqj_3 next edition");
@@ -402,7 +402,7 @@ pub(crate) unsafe extern "thiscall" fn host_country_daily_update(this: usize, to
             }
             i += 1;
         }
-        exe::crt_qsort(read_u32(this) as usize, (read_u16(this + 4) as i16 as i32) as u32, 0x22, 0x5fb3f0);
+        exe::crt_qsort(read_u32(this) as u32, (read_u16(this + 4) as i16 as i32) as u32, 0x22, 0x5fb3f0);
     }
     exe::hostcountry_post_host_news(this, l);
     exe::drop_llist(l);
@@ -411,7 +411,7 @@ pub(crate) unsafe extern "thiscall" fn host_country_daily_update(this: usize, to
 /// writes CM3_TEMP\HostCountry.tmp: the count (+4, u16) and 0x22 bytes per host from [+0], without checking the writes;
 /// on open error the "Error" box
 /// Original: `HostCountry::save_temp_file` (0x5fb320, host_country.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn save_temp_file(this: usize) {
+pub(crate) unsafe extern "thiscall" fn save_temp_file(this: u32) {
     covered!("cpx_6 save host countries");
     let f = open_temp_file_for_write(HOST_COUNTRY_TMP);
     if f == 0 {
@@ -431,10 +431,10 @@ pub(crate) unsafe extern "thiscall" fn save_temp_file(this: usize) {
 /// (`host_entry::HOST`) when it was Australia ([`KEY_NATION_AUSTRALIA`]), and Australia otherwise (any other value,
 /// −1 too). The keys are read again for each entry, as in the original.
 /// Original: `HostCountry::alternate_oceania_club_champ_host` (0x5face0, host_country.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn alternate_oceania_club_champ_host(this: usize) {
+pub(crate) unsafe extern "thiscall" fn alternate_oceania_club_champ_host(this: u32) {
     let entries = read_usize(this);
     let count = read_i16(this + 4) as i32;
-    for k in 0..count.max(0) as usize {
+    for k in 0..count.max(0) as u32 {
         let e = entries + k * HOST_ENTRY_SIZE;
         if read_u32(e + host_entry::COMP) == read_u32(KEY_CLUB_COMP_OCEANIA_CLUB_CHAMPIONSHIP) {
             covered!("mwg_11 oceania host alternated");
@@ -446,16 +446,16 @@ pub(crate) unsafe extern "thiscall" fn alternate_oceania_club_champ_host(this: u
 }
 
 /// Comparer for `alternate_oceania_club_champ_host`: side by side over the host table's entries.
-pub(crate) unsafe extern "thiscall" fn compare_alternate_oceania_club_champ_host(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_ALTERNATE_OCEANIA_CLUB_CHAMP_HOST);
-    let count = read_i16(this + 4).max(0) as usize;
+pub(crate) unsafe extern "thiscall" fn compare_alternate_oceania_club_champ_host(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_ALTERNATE_OCEANIA_CLUB_CHAMP_HOST as u32);
+    let count = read_i16(this + 4).max(0) as u32;
     let regions = [(read_usize(this), count * HOST_ENTRY_SIZE)];
     let (_, _, equal, mo, mr) = crate::comparison::side_by_side(&regions, || o(this), || alternate_oceania_club_champ_host(this));
     SCOREBOARD.record(equal, || format!("alternate_oceania_club_champ_host({} entries) original={:x?} rust={:x?}", count, mo, mr));
 }
 
 /// The size of a host table entry (`host_entry`).
-pub(crate) const HOST_ENTRY_SIZE: usize = 0x22;
+pub(crate) const HOST_ENTRY_SIZE: u32 = 0x22;
 
 /// Builds the host table of the international competitions, for a new game or from HostCountry.tmp.
 ///
@@ -467,7 +467,7 @@ pub(crate) const HOST_ENTRY_SIZE: usize = 0x22;
 ///
 /// Returns this.
 /// Original: `HostCountry::HostCountry` (0x5f97c0, host_country.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn new_host_country(this: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn new_host_country(this: u32) -> u32 {
     find_game_cd(0x5f97fa, 0x5f983d);
     if load_temp_file(this) != 0 {
         covered!("sbI_2 hosts from the temporary file");
@@ -482,17 +482,17 @@ pub(crate) unsafe extern "thiscall" fn new_host_country(this: usize) -> usize {
         return this;
     }
     init_default_table(this);
-    exe::crt_qsort(read_usize(this), read_i16(this + 4) as i32 as u32, HOST_ENTRY_SIZE as u32, 0x5fb3f0usize); // sbI_2: sorted
+    exe::crt_qsort(read_usize(this), read_i16(this + 4) as i32 as u32, HOST_ENTRY_SIZE as u32, 0x5fb3f0u32); // sbI_2: sorted
     this
 }
 
 /// Comparer for `new_host_country`: only the original runs (it allocates the table and draws the decision days); the
 /// table must be there and in the order of the game's comparer 0x5fb3f0.
-pub(crate) unsafe extern "thiscall" fn compare_new_host_country(this: usize) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize) -> usize>(IDX_NEW_HOST_COUNTRY)(this);
+pub(crate) unsafe extern "thiscall" fn compare_new_host_country(this: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_NEW_HOST_COUNTRY as u32)(this);
     let (table, n) = (read_usize(this), read_i16(this + 4) as i32);
     let unsorted = if table == 0 { None } else {
-        (1..n.max(0) as usize).find(|&k| exe::host_country_compare_entries(table + (k - 1) * HOST_ENTRY_SIZE, table + k * HOST_ENTRY_SIZE) > 0)
+        (1..n.max(0) as u32).find(|&k| exe::host_country_compare_entries(table + (k - 1) * HOST_ENTRY_SIZE, table + k * HOST_ENTRY_SIZE) > 0)
     };
     SCOREBOARD.record(r == this && table != 0 && n > 0 && unsorted.is_none(),
         || format!("new_host_country: table {:#x}, {} entries, first out of order {:?}", table, n, unsorted));
@@ -506,19 +506,19 @@ pub(crate) unsafe extern "thiscall" fn compare_new_host_country(this: usize) -> 
 /// order, as the default host (`host_entry::HOST`) of the entries of the Champions League, the UEFA Cup and the Cup
 /// Winners' Cup.
 /// Original: `HostCountry::pick_european_final_hosts` (0x5fad20, host_country.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn pick_european_final_hosts(this: usize) {
-    let mut candidates = [0usize; 50];
+pub(crate) unsafe extern "thiscall" fn pick_european_final_hosts(this: u32) {
+    let mut candidates = [0u32; 50];
     let mut n = 0i8;
     let europe = read_usize(KEY_CONTINENT_EUROPE);
     let mut i = 0i32;
     while i < read_i32(G_NATION_COUNT) && n < 50 {
-        let nation = Nation(read_usize(G_NATION_TABLE) + i as usize * nation::SIZE);
+        let nation = Nation(read_usize(G_NATION_TABLE) + i as u32 * nation::SIZE);
         let continent = nation.continent();
         let stadium = nation.national_stadium();
         if continent != 0 && read_usize(continent) == europe && (nation.state_of_development() as i8) == 1
             && (nation.league_standard() as i8) > 7 && stadium != 0 && read_i32(stadium + stadium::CAPACITY) > 40000 // cx05_18: a big enough stadium
-            && !candidates[..n as usize].contains(&nation.addr()) {
-            candidates[n as usize] = nation.addr();
+            && !candidates[..n as u32 as usize].contains(&nation.addr()) {
+            candidates[n as u32 as usize] = nation.addr();
             n += 1;
         }
         i += 1;
@@ -527,15 +527,15 @@ pub(crate) unsafe extern "thiscall" fn pick_european_final_hosts(this: usize) {
         return show_error_at(HOST_COUNTRY_CPP, 0x3b5);
     }
     covered!("cx05_18 european finals hosts");
-    for k in 0..n as usize {
-        let r = exe::utils_random(n as i32) as i8 as isize as usize;
-        candidates.swap(k, r);
+    for k in 0..n as u32 {
+        let r = exe::utils_random(n as i32) as i8 as i32 as u32;
+        candidates.swap(k as usize, r as usize);
     }
     let finals = [KEY_CLUB_COMP_UEFA_EUROPEAN_CHAMPIONS_LEAGUE, KEY_CLUB_COMP_UEFA_CUP, KEY_CLUB_COMP_EUROPEAN_CUP_WINNERS_CUP];
-    let mut next = 0usize;
+    let mut next = 0u32;
     for e in host_entries(this) {
         if next < 3 && finals.iter().any(|&key| read_u32(e + host_entry::COMP) == read_u32(key)) {
-            write_u32(e + host_entry::HOST, read_u32(candidates[next])); // cx05_18: the nation's id as the host
+            write_u32(e + host_entry::HOST, read_u32(candidates[next as usize])); // cx05_18: the nation's id as the host
             next += 1;
         }
     }
@@ -543,14 +543,14 @@ pub(crate) unsafe extern "thiscall" fn pick_european_final_hosts(this: usize) {
 
 /// Comparer for `pick_european_final_hosts`: it draws at random (the hosts and the generator cannot be compared twice),
 /// so only the original runs; then the plan: the three finals' hosts are distinct European nations.
-pub(crate) unsafe extern "thiscall" fn compare_pick_european_final_hosts(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_PICK_EUROPEAN_FINAL_HOSTS);
+pub(crate) unsafe extern "thiscall" fn compare_pick_european_final_hosts(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_PICK_EUROPEAN_FINAL_HOSTS as u32);
     o(this);
     let finals = [KEY_CLUB_COMP_UEFA_EUROPEAN_CHAMPIONS_LEAGUE, KEY_CLUB_COMP_UEFA_CUP, KEY_CLUB_COMP_EUROPEAN_CUP_WINNERS_CUP];
     let hosts: Vec<u32> = host_entries(this).filter(|&e| finals.iter().any(|&key| read_u32(e + host_entry::COMP) == read_u32(key))).take(3).map(|e| read_u32(e + host_entry::HOST)).collect();
     let europe = read_usize(KEY_CONTINENT_EUROPE);
     let european = hosts.iter().all(|&h| {
-        let c = Nation(read_usize(G_NATION_TABLE) + h as usize * nation::SIZE).continent();
+        let c = Nation(read_usize(G_NATION_TABLE) + h as u32 * nation::SIZE).continent();
         c != 0 && read_usize(c) == europe
     });
     let distinct = hosts.len() < 2 || (hosts[0] != hosts[1] && hosts.get(2).map_or(true, |&h| h != hosts[0] && h != hosts[1]));
@@ -560,7 +560,7 @@ pub(crate) unsafe extern "thiscall" fn compare_pick_european_final_hosts(this: u
 /// The order of the host table (qsort and bsearch): by year (`host_entry::YEAR`, unsigned word), then by decision day
 /// (`host_entry::DECISION_DAY`, unsigned word); the difference.
 /// Original: `host_country_compare_entries` (0x5fb3f0, host_country.cpp, cdecl).
-pub(crate) unsafe extern "C" fn host_country_compare_entries(a: usize, b: usize) -> i32 {
+pub(crate) unsafe extern "C" fn host_country_compare_entries(a: u32, b: u32) -> i32 {
     let (ya, yb) = (read_u16(a + host_entry::YEAR), read_u16(b + host_entry::YEAR));
     if ya != yb {
         return ya as i32 - yb as i32; // cx05_18: the year first
@@ -569,16 +569,16 @@ pub(crate) unsafe extern "C" fn host_country_compare_entries(a: usize, b: usize)
 }
 
 /// Comparer for `host_country_compare_entries`: both run (pure) and return the same.
-pub(crate) unsafe extern "C" fn compare_host_country_compare_entries(a: usize, b: usize) -> i32 {
-    let r = original_fn::<unsafe extern "C" fn(usize, usize) -> i32>(IDX_HOST_COUNTRY_COMPARE_ENTRIES)(a, b);
+pub(crate) unsafe extern "C" fn compare_host_country_compare_entries(a: u32, b: u32) -> i32 {
+    let r = original_fn::<unsafe extern "C" fn(u32, u32) -> i32>(IDX_HOST_COUNTRY_COMPARE_ENTRIES as u32)(a, b);
     let n = host_country_compare_entries(a, b);
     SCOREBOARD.record(r == n, || format!("host_country_compare_entries({:#x}, {:#x}) original={} rust={}", a, b, r, n));
     r
 }
 
 /// The entries of the host table (`this`: +0 the entries of `HOST_ENTRY_SIZE`, +4 their count, a signed word).
-pub(crate) unsafe fn host_entries(this: usize) -> impl Iterator<Item = usize> {
-    let (entries, count) = (read_usize(this), read_i16(this + 4).max(0) as usize);
+pub(crate) unsafe fn host_entries(this: u32) -> impl Iterator<Item = u32> {
+    let (entries, count) = (read_usize(this), read_i16(this + 4).max(0) as u32);
     (0..count).map(move |k| entries + k * HOST_ENTRY_SIZE)
 }
 
@@ -589,17 +589,17 @@ pub(crate) unsafe fn host_entries(this: usize) -> impl Iterator<Item = usize> {
 /// Cup Oceania section swaps its host between Australia and New Zealand (Australia becomes New Zealand, anything else
 /// Australia).
 /// Original: `HostCountry::redraw_world_club_and_confed_hosts` (0x5fab70, host_country.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn redraw_world_club_and_confed_hosts(this: usize) {
-    let mut candidates = [0usize; 20];
+pub(crate) unsafe extern "thiscall" fn redraw_world_club_and_confed_hosts(this: u32) {
+    let mut candidates = [0u32; 20];
     let mut n = 0i8;
     let oceania = read_usize(G_CONTINENT_TABLE).wrapping_add(read_usize(KEY_CONTINENT_OCEANIA).wrapping_mul(0xc6));
     let mut i = 0i32;
     while i < read_i32(G_NATION_COUNT) && n < 0x14 {
-        let nation = Nation(read_usize(G_NATION_TABLE) + i as usize * nation::SIZE);
+        let nation = Nation(read_usize(G_NATION_TABLE) + i as u32 * nation::SIZE);
         let id = read_u32(nation.addr());
         if (nation.league_standard() as i8) >= 0xd // cx05_19: the strong leagues
             && id != read_u32(KEY_NATION_ENGLAND) && id != read_u32(KEY_NATION_SPAIN) && nation.continent() != oceania {
-            candidates[n as usize] = nation.addr();
+            candidates[n as u32 as usize] = nation.addr();
             n += 1;
         }
         i += 1;
@@ -611,11 +611,11 @@ pub(crate) unsafe extern "thiscall" fn redraw_world_club_and_confed_hosts(this: 
     let (entries, count) = (read_usize(this), read_i16(this + 4) as i32);
     let mut k = 0i32;
     while k < count {
-        let e = entries + k as usize * HOST_ENTRY_SIZE;
+        let e = entries + k as u32 * HOST_ENTRY_SIZE;
         let comp = read_u32(e + host_entry::COMP);
         if comp == read_u32(KEY_CLUB_COMP_FIFA_CLUB_WORLD_CHAMPIONSHIP) || comp == read_u32(KEY_CLUB_COMP_CONFEDERATIONS_CUP) {
-            let r = exe::utils_random(n as i32) as usize;
-            write_u32(e + host_entry::HOST, read_u32(candidates[r])); // cx05_19: a random strong nation
+            let r = exe::utils_random(n as i32) as u32;
+            write_u32(e + host_entry::HOST, read_u32(candidates[r as usize])); // cx05_19: a random strong nation
         } else if comp == read_u32(KEY_CLUB_COMP_WORLD_CUP_OCEANIA_QUALIFYING_SECTION) {
             let australia = read_u32(KEY_NATION_AUSTRALIA);
             let host = if read_u32(e + host_entry::HOST) == australia { read_u32(KEY_NATION_NEW_ZEALAND) } else { australia };
@@ -627,10 +627,10 @@ pub(crate) unsafe extern "thiscall" fn redraw_world_club_and_confed_hosts(this: 
 
 /// Comparer for `redraw_world_club_and_confed_hosts`: it draws at random, so only the original runs; then the plan:
 /// the Oceania section's host is Australia or New Zealand.
-pub(crate) unsafe extern "thiscall" fn compare_redraw_world_club_and_confed_hosts(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_REDRAW_WORLD_CLUB_AND_CONFED_HOSTS);
+pub(crate) unsafe extern "thiscall" fn compare_redraw_world_club_and_confed_hosts(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_REDRAW_WORLD_CLUB_AND_CONFED_HOSTS as u32);
     o(this);
-    let (entries, count) = (read_usize(this), read_i16(this + 4).max(0) as usize);
+    let (entries, count) = (read_usize(this), read_i16(this + 4).max(0) as u32);
     let section = read_u32(KEY_CLUB_COMP_WORLD_CUP_OCEANIA_QUALIFYING_SECTION);
     let pair = [read_u32(KEY_NATION_AUSTRALIA), read_u32(KEY_NATION_NEW_ZEALAND)];
     let ok = (0..count).map(|k| entries + k * HOST_ENTRY_SIZE).filter(|&e| read_u32(e + host_entry::COMP) == section).all(|e| pair.contains(&read_u32(e + host_entry::HOST)));

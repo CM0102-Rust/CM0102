@@ -12,8 +12,8 @@ use super::*;
 /// `KEY_CLUB_COMP_GREEK_SECOND_DIVISION` and of `KEY_CLUB_COMP_GREEK_PREMIER_DIVISION`, each while the count is below
 /// +0xf2. Count ≠ +0xf2: the box at line 0x322. Returns 1.
 /// Original: `GreCup::collect_entrants` (0x5e9a80, gre_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn gre_cup_collect_entrants(this: usize) -> i32 {
-    let mut third = [0usize; 100];
+pub(crate) unsafe extern "thiscall" fn gre_cup_collect_entrants(this: u32) -> i32 {
+    let mut third = [0u32; 100];
     let mut n: i8 = 0;
     write_u32(this + gre_cup_fields::ENTRANT_CLUB_COUNT, 0x2c);
     let list = exe::crt_calloc(4, 0x2c);
@@ -28,16 +28,16 @@ pub(crate) unsafe extern "thiscall" fn gre_cup_collect_entrants(this: usize) -> 
     while (i as i32) < count {
         let d = read_usize(club + club::DIVISION);
         if d != 0 && read_usize(d) == read_usize(KEY_CLUB_COMP_GREEK_LOWER_DIVISION) && n < 0x64 {
-            third[n as usize] = club;
+            third[n as u32 as usize] = club;
             n += 1;
         }
         i = i.wrapping_add(1);
         club = club.wrapping_add(club::SIZE);
     }
     covered!("mwd_30 greek cup entrants");
-    exe::comp_util_sort_and_shuffle_top_clubs(third.as_mut_ptr() as usize, n as i16 as u16 as u32, 0x10); // mwd30: the best 48 third division clubs shuffled
-    for k in 0..0x10usize {
-        write_usize(read_usize(this + gre_cup_fields::ENTRANT_CLUBS) + 4 * k, third[k]);
+    exe::comp_util_sort_and_shuffle_top_clubs(third.as_mut_ptr() as u32, n as i16 as u16 as u32, 0x10); // mwd30: the best 48 third division clubs shuffled
+    for k in 0..0x10u32 {
+        write_usize(read_usize(this + gre_cup_fields::ENTRANT_CLUBS) + 4 * k, third[k as usize]);
     }
     let mut k = 0x10i32;
     for g in [KEY_CLUB_COMP_GREEK_SECOND_DIVISION, KEY_CLUB_COMP_GREEK_PREMIER_DIVISION] {
@@ -47,7 +47,7 @@ pub(crate) unsafe extern "thiscall" fn gre_cup_collect_entrants(this: usize) -> 
             let d = read_usize(club + club::DIVISION);
             if d != 0 && read_usize(d) == read_usize(g) && k < read_i32(this + gre_cup_fields::ENTRANT_CLUB_COUNT) {
                 k += 1;
-                write_usize(read_usize(this + gre_cup_fields::ENTRANT_CLUBS) + 4 * (k - 1) as usize, club);
+                write_usize(read_usize(this + gre_cup_fields::ENTRANT_CLUBS) + 4 * (k - 1) as u32, club);
             }
             i = i.wrapping_add(1);
             club = club.wrapping_add(club::SIZE);
@@ -61,11 +61,11 @@ pub(crate) unsafe extern "thiscall" fn gre_cup_collect_entrants(this: usize) -> 
 
 /// Comparer for `gre_cup_collect_entrants`: side by side with the random generator restored; +0xf2, the return and the
 /// 44 entrant pointers compared; the copy's list is freed and the original's kept.
-pub(crate) unsafe extern "thiscall" fn compare_gre_cup_collect_entrants(this: usize) -> i32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> i32>(IDX_GRE_CUP_COLLECT_ENTRANTS);
-    let lo = core::cell::Cell::new(0usize);
-    let lr = core::cell::Cell::new(0usize);
-    let reg = [(this + gre_cup_fields::ENTRANT_CLUB_COUNT, 4usize), (G_MOUSE_LEFT_BUTTON_DOWN, 4), crate::rng::STATE_REGIONS[0], crate::rng::STATE_REGIONS[1]];
+pub(crate) unsafe extern "thiscall" fn compare_gre_cup_collect_entrants(this: u32) -> i32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> i32>(IDX_GRE_CUP_COLLECT_ENTRANTS as u32);
+    let lo = core::cell::Cell::new(0u32);
+    let lr = core::cell::Cell::new(0u32);
+    let reg = [(this + gre_cup_fields::ENTRANT_CLUB_COUNT, 4u32), (G_MOUSE_LEFT_BUTTON_DOWN, 4), crate::rng::STATE_REGIONS[0], crate::rng::STATE_REGIONS[1]];
     let (a, b, same, _, _) = crate::comparison::side_by_side(&reg, || {
         let r = o(this);
         lo.set(read_usize(this + gre_cup_fields::ENTRANT_CLUBS));
@@ -95,14 +95,14 @@ pub(crate) unsafe extern "thiscall" fn compare_gre_cup_collect_entrants(this: us
 /// original for every stage −128..127 in an odd and an even year: the same calls and the same 16 fields per round as
 /// ItaCup::create_schedule). Above stage 10: 0.
 /// Original: `GreCup::create_schedule` (0x5e8bf0, gre_cup.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn gre_cup_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn gre_cup_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
     create_schedule(League(this), stage, rounds, extra, league, 0xa, 0x3e9, &GREEK_CUP_GROUP_ROUNDS, &GREEK_CUP_KNOCKOUT_ROUNDS, 0x9cdab0, 0xc3, 0xee,
         "sbF_2 greek cup groups", "sbF_2 greek cup knockout rounds")
 }
 
 /// Comparer for `gre_cup_create_schedule` (side by side: `ita_cup_compare_schedule`).
-pub(crate) unsafe extern "thiscall" fn compare_gre_cup_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_GRE_CUP_CREATE_SCHEDULE);
+pub(crate) unsafe extern "thiscall" fn compare_gre_cup_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_GRE_CUP_CREATE_SCHEDULE as u32);
     ita_cup_compare_schedule("gre_cup_create_schedule", stage, rounds, extra, league, || o(this, stage, rounds, extra, league),
         |r, e, l| gre_cup_create_schedule(this, stage, r, e, l), 0xa)
 }
@@ -116,7 +116,7 @@ pub(crate) unsafe extern "thiscall" fn compare_gre_cup_create_schedule(this: usi
 /// compared with the word `league::CLUB_COUNT`); unlike the Welsh and Irish cups the pool entry is not cleared. Then
 /// the group draw news (League::send_group_draw_news, thiscall, ret 0). Returns 1.
 /// Original: `GreCup::create_table` (0x5e9260, gre_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn gre_cup_create_table(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn gre_cup_create_table(this: u32) -> u32 {
     let this = League(this);
     this.set_club_count(4);
     let t = exe::crt_malloc(0xec);
@@ -128,7 +128,7 @@ pub(crate) unsafe extern "thiscall" fn gre_cup_create_table(this: usize) -> u32 
     covered!("sbF_2 greek cup first group");
     let mut k: i8 = 0;
     while (k as i16) < this.club_count() {
-        exe::league_init_table_row(this, k as u8 as u32, greek_cup_pool_club(this, 0, k as usize), 0, 0);
+        exe::league_init_table_row(this, k as u8 as u32, greek_cup_pool_club(this, 0, k as u32), 0, 0);
         k = k.wrapping_add(1);
     }
     exe::league_send_group_draw_news(this);
@@ -138,13 +138,13 @@ pub(crate) unsafe extern "thiscall" fn gre_cup_create_table(this: usize) -> u32 
 /// Comparer for `gre_cup_create_table`: the plan (column 0 of the pool), then only the original (`init_table_row`
 /// allocates and the news goes to the managers); returns 1, four clubs, the table rows in pool order and the pool
 /// untouched.
-pub(crate) unsafe extern "thiscall" fn compare_gre_cup_create_table(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_GRE_CUP_CREATE_TABLE);
+pub(crate) unsafe extern "thiscall" fn compare_gre_cup_create_table(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_GRE_CUP_CREATE_TABLE as u32);
     let t = League(this);
-    let plan: Vec<usize> = (0..4).map(|k| greek_cup_pool_club(t, 0, k)).collect();
+    let plan: Vec<u32> = (0..4).map(|k| greek_cup_pool_club(t, 0, k)).collect();
     let r = o(this);
-    let found: Vec<usize> = if t.table() != 0 { (0..4).map(|k| read_usize(t.table() + k * league_table_row::SIZE)).collect() } else { Vec::new() };
-    let ok = r == 1 && t.club_count() == 4 && found == plan && (0..4).all(|k| greek_cup_pool_club(t, 0, k) == plan[k]);
+    let found: Vec<u32> = if t.table() != 0 { (0..4).map(|k| read_usize(t.table() + k * league_table_row::SIZE)).collect() } else { Vec::new() };
+    let ok = r == 1 && t.club_count() == 4 && found == plan && (0..4).all(|k| greek_cup_pool_club(t, 0, k) == plan[k as usize]);
     SCOREBOARD.record(ok, || format!("gre_cup_create_table({:#x}) returned {}; plan {:x?} table {:x?}", this, r, plan, found));
     r
 }
@@ -156,25 +156,25 @@ pub(crate) unsafe extern "thiscall" fn compare_gre_cup_create_table(this: usize)
 /// WelPrmCup::create_group_stage the pool stride is 11, the entries are not cleared and the 4th argument of
 /// League_Stage::League_Stage is 1).
 /// Original: `GreCup::create_group_stage` (0x5e9650, gre_cup.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn gre_cup_create_group_stage(this: usize, g: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn gre_cup_create_group_stage(this: u32, g: u32) -> u32 {
     let this = League(this);
-    build_cup_group_stage(this, g, &GREEK_CUP_GROUP_STAGE, |k| read_usize(cup_pool_entry(this, g as usize + 1 + k * GREEK_CUP_GROUPS)), // sbF2: the Greek group columns
+    build_cup_group_stage(this, g, &GREEK_CUP_GROUP_STAGE, |k| read_usize(cup_pool_entry(this, g as u32 + 1 + k * GREEK_CUP_GROUPS)), // sbF2: the Greek group columns
         "sbF_2 greek cup group stage")
 }
 
 /// Comparer for `gre_cup_create_group_stage`: only the original (it builds a stage with its fixtures and sends the
 /// news); then the return 1, the stage in slot g with four clubs and the cup's year, the current stage g, the stage
 /// table holding pool column g + 1 (in any order: the constructor sorts it) and the pool untouched.
-pub(crate) unsafe extern "thiscall" fn compare_gre_cup_create_group_stage(this: usize, g: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32) -> u32>(IDX_GRE_CUP_CREATE_GROUP_STAGE);
+pub(crate) unsafe extern "thiscall" fn compare_gre_cup_create_group_stage(this: u32, g: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_GRE_CUP_CREATE_GROUP_STAGE as u32);
     let t = League(this);
-    let mut plan: Vec<usize> = (0..4).map(|k| greek_cup_pool_club(t, g as usize + 1, k)).collect();
+    let mut plan: Vec<u32> = (0..4).map(|k| greek_cup_pool_club(t, g as u32 + 1, k)).collect();
     let r = o(this, g);
-    let f = League(read_usize(t.stages() + 4 * g as usize));
+    let f = League(read_usize(t.stages() + 4 * g as u32));
     let mut ok = r == 1 && !f.is_null() && t.current_stage() as u32 == g && f.club_count() == 4 && f.year() == t.year()
-        && (0..4).all(|k| greek_cup_pool_club(t, g as usize + 1, k) == plan[k]);
+        && (0..4).all(|k| greek_cup_pool_club(t, g as u32 + 1, k) == plan[k as usize]);
     if ok && f.table() != 0 {
-        let mut found: Vec<usize> = (0..4).map(|k| read_usize(f.table() + k * league_table_row::SIZE)).collect();
+        let mut found: Vec<u32> = (0..4).map(|k| read_usize(f.table() + k * league_table_row::SIZE)).collect();
         found.sort_unstable();
         plan.sort_unstable();
         ok = found == plan;
@@ -202,7 +202,7 @@ pub(crate) unsafe extern "thiscall" fn compare_gre_cup_create_group_stage(this: 
 /// NirLgeCup::NirLgeCup: only the vtable, the substitutes, the discipline rule, the stage count, the routines, the group
 /// count and the box lines change). Returns this.
 /// Original: `GreCup::GreCup` (0x5e88a0, gre_cup.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_gre_cup(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_gre_cup(this: u32, year: u32, record: u32) -> u32 {
     let this = League(this);
     exe::new_league(this);
     write_usize(this.addr() + league::COMPETITION, record);
@@ -221,8 +221,8 @@ pub(crate) unsafe extern "thiscall" fn construct_gre_cup(this: usize, year: u32,
     write_i32(this.addr() + league::CURRENT_STAGE, -1);
     this.set_stage_count(0xb); // sbF3: the ten groups and the knockout
     this.set_stages(exe::crt_malloc(0x2c));
-    let call = |f: usize| {
-        let f: unsafe extern "thiscall" fn(usize) -> i32 = core::mem::transmute(f);
+    let call = |f: u32| {
+        let f: unsafe extern "thiscall" fn(u32) -> i32 = core::mem::transmute(f as usize);
         f(this.addr())
     };
     call(0x5e9a80); // GreCup::collect_entrants
@@ -245,11 +245,11 @@ pub(crate) unsafe extern "thiscall" fn construct_gre_cup(this: usize, year: u32,
         show_error_at(0x9cdab0, 0x6d);
         return this.addr();
     }
-    if exe::league_sort_table(this, 0usize) == 0 {
+    if exe::league_sort_table(this, 0u32) == 0 {
         show_error_at(0x9cdab0, 0x74);
         return this.addr();
     }
-    let group: unsafe extern "thiscall" fn(usize, u32) -> i32 = core::mem::transmute(FN_GRECUP_CREATE_GROUP_STAGE); // GreCup::create_group_stage
+    let group: unsafe extern "thiscall" fn(u32, u32) -> i32 = core::mem::transmute(FN_GRECUP_CREATE_GROUP_STAGE as usize); // GreCup::create_group_stage
     for g in 0..0xa {
         group(this.addr(), g);
     }
@@ -258,8 +258,8 @@ pub(crate) unsafe extern "thiscall" fn construct_gre_cup(this: usize, year: u32,
 
 /// Only the original (it allocates, draws and reads the save file), checking the plan (`ita_cups_check_constructor_plan`:
 /// this, the vtable, the record, the year and, on a new cup, the fixed fields and the statistics).
-pub(crate) unsafe extern "thiscall" fn compare_construct_gre_cup(this: usize, year: u32, record: usize) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_GRE_CUP)(this, year, record);
+pub(crate) unsafe extern "thiscall" fn compare_construct_gre_cup(this: u32, year: u32, record: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_GRE_CUP as u32)(this, year, record);
     let fields = [(league::STAGE_COUNT, 4u8, 0xb), (league::STAGE_INDEX, 1, 0xff), (league::SUBSTITUTES_NAMED, 1, 7), (league::SUBSTITUTIONS_ALLOWED, 1, 3),
         (league::DISCIPLINE_RULE, 1, discipline_rule::GREECE as u32), (league::IMPORTANCE, 1, 0xc), (league::LEAGUE_FLAGS, 2, 0x28)];
     let error = ita_cups_check_constructor_plan(this, r, year, record, GREEK_CUP_VTABLE, &fields, false);
@@ -277,17 +277,17 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_gre_cup(this: usize, ye
 /// (22 clubs, stage 10, no seeds, the box at line 0x2d3): the round table of stage 10, the Cup_Stage into stage slot
 /// 10, the vector and the round table freed and the first round drawn.
 /// Original: `GreCup::create_knockout_stage` (0x5e9850, gre_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn gre_cup_create_knockout_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn gre_cup_create_knockout_stage(this: u32) {
     let this = League(this);
     let teams = exe::crt_malloc(0x58);
     if teams == 0 {
         return show_error_at(0x9cdab0, 0x2a5);
     }
     covered!("sbF_3 greek cup knockout");
-    for (half, row) in [(0usize, 1i32), (GREEK_CUP_GROUPS, 0)] {
+    for (half, row) in [(0u32, 1i32), (GREEK_CUP_GROUPS, 0)] {
         // sbF3: the runners-up first, then the winners
-        write_usize(teams + 4 * half, read_usize(this.table() + row as usize * league_table_row::SIZE));
-        for g in 0..0xausize {
+        write_usize(teams + 4 * half, read_usize(this.table() + row as u32 * league_table_row::SIZE));
+        for g in 0..0xau32 {
             let stage = read_usize(this.stages() + 4 * g);
             write_usize(teams + 4 * (half + g + 1), read_usize(exe::league_get_table_row(stage, row)));
         }
@@ -299,16 +299,16 @@ pub(crate) unsafe extern "thiscall" fn gre_cup_create_knockout_stage(this: usize
 /// Comparer for `gre_cup_create_knockout_stage`: only the original (it builds the stage and draws its first round);
 /// then the stage in slot 10 with 22 clubs, the eleven runners-up and the eleven winners (as a set: the winners are
 /// shuffled).
-pub(crate) unsafe extern "thiscall" fn compare_gre_cup_create_knockout_stage(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_GRE_CUP_CREATE_KNOCKOUT_STAGE);
+pub(crate) unsafe extern "thiscall" fn compare_gre_cup_create_knockout_stage(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_GRE_CUP_CREATE_KNOCKOUT_STAGE as u32);
     let t = League(this);
-    let group = |g: usize, row: i32| if g == 0 { read_usize(t.table() + row as usize * league_table_row::SIZE) } else { read_usize(exe::league_get_table_row(read_usize(t.stages() + 4 * (g - 1)), row)) };
-    let mut plan: Vec<usize> = (0..GREEK_CUP_GROUPS).flat_map(|g| [group(g, 1), group(g, 0)]).collect();
+    let group = |g: u32, row: i32| if g == 0 { read_usize(t.table() + row as u32 * league_table_row::SIZE) } else { read_usize(exe::league_get_table_row(read_usize(t.stages() + 4 * (g - 1)), row)) };
+    let mut plan: Vec<u32> = (0..GREEK_CUP_GROUPS).flat_map(|g| [group(g, 1), group(g, 0)]).collect();
     o(this);
     let s = Cup(read_usize(t.stages() + 4 * 0xa));
     let mut ok = !s.is_null() && s.team_count() == 0x16 && s.team_table() != 0;
     if ok {
-        let mut teams: Vec<usize> = (0..0x16).map(|k| read_usize(s.team_table() + k * 6)).collect();
+        let mut teams: Vec<u32> = (0..0x16).map(|k| read_usize(s.team_table() + k * 6)).collect();
         teams.sort_unstable();
         plan.sort_unstable();
         ok = teams == plan;
@@ -320,7 +320,7 @@ pub(crate) unsafe extern "thiscall" fn compare_gre_cup_create_knockout_stage(thi
 /// instruction against NirLgeCup::set_up_rules: only the tie-break order and the prize change), then the round table.
 /// Returns 1.
 /// Original: `GreCup::set_up_rules` (0x5e9350, gre_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn gre_cup_set_up_rules(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn gre_cup_set_up_rules(this: u32) -> u32 {
     covered!("cx02_18 greek cup rules");
     set_cup_league_rules(League(this), &GREEK_CUP_GROUP_RULES, 1)
 }
@@ -330,7 +330,7 @@ pub(crate) unsafe extern "thiscall" fn gre_cup_set_up_rules(this: usize) -> u32 
 /// 0x21c, 0x223, 0x229 and 0x230 of gre_cup.cpp (checked instruction by instruction against
 /// NirLgeCup::start_new_season: only the routines, the group count and the lines change).
 /// Original: `GreCup::start_new_season` (0x5e93f0, gre_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn gre_cup_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn gre_cup_start_new_season(this: u32) -> u32 {
     covered!("cx02_18 greek cup turnover");
     start_irish_league_cup_season(League(this), 0x5e9a80, 0x5e9260, 0x5e9650, 10, 0x9cdab0, [0x21c, 0x223, 0x229, 0x230], 1)
 }
@@ -339,23 +339,23 @@ pub(crate) unsafe extern "thiscall" fn gre_cup_start_new_season(this: usize) -> 
 /// the boxes at lines 0x3f0 and 0x3f8 of gre_cup.cpp (checked instruction by instruction against
 /// ItaCup::set_predicted_positions: only the file, the lines, the stage and the band change).
 /// Original: `GreCup::set_predicted_positions` (0x5ea060, gre_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn gre_cup_set_predicted_positions(this: usize) {
+pub(crate) unsafe extern "thiscall" fn gre_cup_set_predicted_positions(this: u32) {
     italian_cup_predicted_positions(this, 0x9cdab0, (0x3f0, 0x3f8), 0xa, 0xb, "cx02_18 greek cup predicted")
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_gre_cup_set_up_rules(this: usize) -> u32 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_GRE_CUP_SET_UP_RULES)(this);
+pub(crate) unsafe extern "thiscall" fn compare_gre_cup_set_up_rules(this: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_GRE_CUP_SET_UP_RULES as u32)(this);
     check_cup_league_rules("gre_cup_set_up_rules", League(this), &GREEK_CUP_GROUP_RULES, r);
     r
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_gre_cup_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_GRE_CUP_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_gre_cup_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_GRE_CUP_START_NEW_SEASON as u32);
     compare_state_league_new_season("gre_cup_start_new_season", League(this), || o(this))
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_gre_cup_set_predicted_positions(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_GRE_CUP_SET_PREDICTED_POSITIONS);
+pub(crate) unsafe extern "thiscall" fn compare_gre_cup_set_predicted_positions(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_GRE_CUP_SET_PREDICTED_POSITIONS as u32);
     compare_italian_cup_predicted("gre_cup_set_predicted_positions", this, gre_cup_set_predicted_positions, || o(this));
 }
 
@@ -364,19 +364,19 @@ pub(crate) unsafe extern "thiscall" fn compare_gre_cup_set_predicted_positions(t
 /// (GreCup::create_knockout_stage 0x5e9850) (`welsh_cup_advance_stage`, checked instruction by instruction against
 /// WelPrmCup::advance_stage: only the file, the line and the stage change).
 /// Original: `GreCup::advance_stage` (0x5e95c0, gre_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn gre_cup_advance_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn gre_cup_advance_stage(this: u32) {
     welsh_cup_advance_stage(League(this), 0x9cdab0, 0x24a, 10, 0x5e9850)
 }
 
 /// Comparer for `gre_cup_advance_stage`: only the original runs (the knockout builds a stage); the current stage stays
 /// at the last stage, otherwise goes up by one.
-pub(crate) unsafe extern "thiscall" fn compare_gre_cup_advance_stage(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_GRE_CUP_ADVANCE_STAGE);
+pub(crate) unsafe extern "thiscall" fn compare_gre_cup_advance_stage(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_GRE_CUP_ADVANCE_STAGE as u32);
     compare_state_league_advance_stage("gre_cup_advance_stage", League(this), || o(this))
 }
 
 /// Pool entry `k` of Greek Cup group `group` (the entrant vector `ita_cup_fields::ENTRANT_CLUBS`, column `group`).
-pub(crate) unsafe fn greek_cup_pool_club(this: League, group: usize, k: usize) -> usize {
+pub(crate) unsafe fn greek_cup_pool_club(this: League, group: u32, k: u32) -> u32 {
     read_usize(cup_pool_entry(this, group + k * GREEK_CUP_GROUPS))
 }
 
@@ -395,10 +395,10 @@ pub(crate) unsafe fn greek_cup_pool_club(this: League, group: usize, k: usize) -
 /// stage: the box of the second line and 0; otherwise the group draw news of the stage (League::send_group_draw_news),
 /// the current stage = g and 1. The original pushes the round count, the label, the year and the flags as dwords with
 /// stale high bytes; League_Stage::League_Stage reads the words and bytes.
-pub(crate) unsafe fn build_cup_group_stage(this: League, g: u32, p: &CupGroupStage, mut take: impl FnMut(usize) -> usize, ramo: &'static str) -> u32 {
+pub(crate) unsafe fn build_cup_group_stage(this: League, g: u32, p: &CupGroupStage, mut take: impl FnMut(u32) -> u32, ramo: &'static str) -> u32 {
     let tiebreaks: [u8; 4] = [p.tiebreak, 0, 0, 0];
     let (mut rounds, mut label) = (0i16, 0i16);
-    let schedule: unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, usize) -> usize = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE));
+    let schedule: unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE)) as usize);
     let table = schedule(this.addr(), g, &mut rounds, &mut label, 0);
     let clubs = exe::crt_malloc(4 * p.clubs);
     if clubs == 0 {
@@ -406,33 +406,33 @@ pub(crate) unsafe fn build_cup_group_stage(this: League, g: u32, p: &CupGroupSta
         return 0;
     }
     covered!(ramo);
-    for k in 0..p.clubs as usize {
+    for k in 0..p.clubs as u32 {
         write_usize(clubs + 4 * k, take(k));
     }
     let n = exe::crt_operator_new(0xee);
-    let mut s = 0usize;
+    let mut s = 0u32;
     if n != 0 {
-        type LeagueStageCtor = unsafe extern "thiscall" fn(usize, usize, u32, usize, u32, usize, usize, u32, u32, u32, u32, usize, usize, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> usize;
-        let ctor: LeagueStageCtor = core::mem::transmute(FN_LEAGUE_STAGE_LEAGUE_STAGE);
+        type LeagueStageCtor = unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32;
+        let ctor: LeagueStageCtor = core::mem::transmute(FN_LEAGUE_STAGE_LEAGUE_STAGE as usize);
         s = ctor(n, this.addr(), p.clubs, clubs, p.arg4, this.competition().addr(), table, rounds as u16 as u32, this.win_points() as u32, this.draw_points() as u32,
-            this.match_category() as u32, this.addr() + league::TIEBREAKS, tiebreaks.as_ptr() as usize, this.year() as u16 as u32, g, label as u16 as u32,
+            this.match_category() as u32, this.addr() + league::TIEBREAKS, tiebreaks.as_ptr() as u32, this.year() as u16 as u32, g, label as u16 as u32,
             this.importance() as u32, 1, p.arg18, (this.league_flags() as u16) as u32, 0xffff_ffff, 0, 2);
     }
-    write_usize(this.stages() + 4 * g as usize, s);
+    write_usize(this.stages() + 4 * g as u32, s);
     exe::crt_free(clubs);
     exe::crt_free(table);
-    let s = read_usize(this.stages() + 4 * g as usize);
+    let s = read_usize(this.stages() + 4 * g as u32);
     if s == 0 {
         show_error_at(p.file, p.rows.1);
         return 0;
     }
     exe::league_send_group_draw_news(s);
-    this.set_current_stage(g as usize);
+    this.set_current_stage(g as u32);
     1
 }
 
 /// The address of entrant pool entry `i` (`ita_cup_fields::ENTRANT_CLUBS`, a vector of club pointers).
-pub(crate) unsafe fn cup_pool_entry(this: League, i: usize) -> usize {
+pub(crate) unsafe fn cup_pool_entry(this: League, i: u32) -> u32 {
     read_usize(this.addr() + ita_cup_fields::ENTRANT_CLUBS) + 4 * i
 }
 
@@ -456,14 +456,14 @@ pub(crate) const GREEK_CUP_KNOCKOUT_ROUNDS: [EngCcCupCupRound; 5] = [
 /// The Greek Cup entrant pool: 44 clubs in eleven columns of four (entry `group + 11 × k` is club k of group `group`;
 /// group 0 is the cup's own group, group g + 1 the group stage g). The pool is read, never cleared: each column is used
 /// once.
-pub(crate) const GREEK_CUP_GROUPS: usize = 0xb;
+pub(crate) const GREEK_CUP_GROUPS: u32 = 0xb;
 
 /// The Greek Cup group stages: four clubs, the local tie-break 2, 1 as the 4th argument, the boxes at lines 0x271 and
 /// 0x286 of gre_cup.cpp.
 pub(crate) const GREEK_CUP_GROUP_STAGE: CupGroupStage = CupGroupStage { clubs: 4, tiebreak: 2, arg4: 1, arg18: 0, file: 0x9cdab0, rows: (0x271, 0x286) };
 
 /// The Greek Cup vtable.
-pub(crate) const GREEK_CUP_VTABLE: usize = 0x96b4b4;
+pub(crate) const GREEK_CUP_VTABLE: u32 = 0x96b4b4;
 
 /// The Greek Cup groups: 3 points for a win and 1 for a draw, category 4 (national cup), the tie-breaks 4, 1, 2 (the
 /// head-to-head first [inference]), two places through per group, a 600,000 prize fund.
@@ -477,18 +477,18 @@ pub(crate) struct CupGroupStage {
     pub(crate) tiebreak: u8,
     pub(crate) arg4: u32,
     pub(crate) arg18: u32,
-    pub(crate) file: usize,
+    pub(crate) file: u32,
     pub(crate) rows: (u32, u32),
 }
 
 /// The Greek Cup entrant list (`load_group_cup_entrants`, gre_cup.cpp lines 0x383, 0x38b and 0x393).
 /// Original: `GreCup::load_extra_data` (0x5e9df0, gre_cup.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn gre_cup_load_extra_data(this: usize, file: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn gre_cup_load_extra_data(this: u32, file: u32) -> u32 {
     load_group_cup_entrants(this, file, 0x9cdab0, (0x383, 0x38b, 0x393), false)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_gre_cup_load_extra_data(this: usize, file: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_GRE_CUP_LOAD_EXTRA_DATA);
+pub(crate) unsafe extern "thiscall" fn compare_gre_cup_load_extra_data(this: u32, file: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_GRE_CUP_LOAD_EXTRA_DATA as u32);
     compare_group_cup_entrants_load("gre_cup_load_extra_data", this, file, || o(this, file), || gre_cup_load_extra_data(this, file))
 }
 
@@ -496,14 +496,14 @@ pub(crate) unsafe extern "thiscall" fn compare_gre_cup_load_extra_data(this: usi
 /// and Korean League Cups, the Coppa Italia, the Serie C cup and the Welsh League and Premier Cups):
 /// `save_group_cup_entrants`, the list always written.
 /// Original: `GreCup::save_extra_data` (0x5e9fb0, gre_cup.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn gre_cup_save_extra_data(this: usize, file: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn gre_cup_save_extra_data(this: u32, file: u32) -> u32 {
     save_group_cup_entrants(this, file, false)
 }
 
 /// Comparer for `gre_cup_save_extra_data`: it writes the saved game (it cannot run twice), so only the original runs;
 /// the list must come back as it was (the clubs, not the ids). The copy is proven by the save proof.
-pub(crate) unsafe extern "thiscall" fn compare_gre_cup_save_extra_data(this: usize, file: usize) -> u32 {
-    compare_group_cup_entrants_save("gre_cup_save_extra_data", this, || original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_GRE_CUP_SAVE_EXTRA_DATA)(this, file))
+pub(crate) unsafe extern "thiscall" fn compare_gre_cup_save_extra_data(this: u32, file: u32) -> u32 {
+    compare_group_cup_entrants_save("gre_cup_save_extra_data", this, || original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_GRE_CUP_SAVE_EXTRA_DATA as u32)(this, file))
 }
 
 /// The entrant list of a cup built on a league with group stages, read from its temporary file: the count
@@ -513,7 +513,7 @@ pub(crate) unsafe extern "thiscall" fn compare_gre_cup_save_extra_data(this: usi
 /// `lines.1` and 0) and the count's club ids read into it (short: the box of `lines.2` and 0); each id becomes its club
 /// (`club_at`, the club table read each time), −1 a null slot (the count read again each time). Returns 1. The boxes
 /// are the source file `file_name`'s.
-pub(crate) unsafe fn load_group_cup_entrants(this: usize, file: usize, file_name: usize, lines: (u32, u32, u32), empty_is_none: bool) -> u32 {
+pub(crate) unsafe fn load_group_cup_entrants(this: u32, file: u32, file_name: u32, lines: (u32, u32, u32), empty_is_none: bool) -> u32 {
     let cup = ItaCupFields(this);
     if exe::crt_fread(this + ita_cup_fields::ENTRANT_CLUB_COUNT, 4, 1, file) != 1 {
         show_error_at(file_name, lines.0);
@@ -537,9 +537,9 @@ pub(crate) unsafe fn load_group_cup_entrants(this: usize, file: usize, file_name
     covered!("cx02_14 group cup entrants loaded");
     let mut k = 0i32;
     while k < count() {
-        let slot = cup.entrant_clubs() + 4 * k as usize;
+        let slot = cup.entrant_clubs() + 4 * k as u32;
         let id = read_i32(slot);
-        write_usize(slot, if id == -1 { 0 } else { club_at(id as isize).addr() });
+        write_usize(slot, if id == -1 { 0 } else { club_at(id as i32).addr() });
         k += 1;
     }
     1
@@ -548,7 +548,7 @@ pub(crate) unsafe fn load_group_cup_entrants(this: usize, file: usize, file_name
 /// Comparer of the group cups' entrant list readers: the original reads first (its list kept); then the file goes
 /// back to where it was and the copy reads the same bytes into a list of its own; the returns, the counts, the file
 /// positions and the lists' clubs must match. The copy's list is freed and the original's put back.
-pub(crate) unsafe fn compare_group_cup_entrants_load(name: &str, this: usize, file: usize, original: impl FnOnce() -> u32, copy: impl FnOnce() -> u32) -> u32 {
+pub(crate) unsafe fn compare_group_cup_entrants_load(name: &str, this: u32, file: u32, original: impl FnOnce() -> u32, copy: impl FnOnce() -> u32) -> u32 {
     let cup = ItaCupFields(this);
     let at = exe::crt_ftell(file);
     let r = original();
@@ -559,7 +559,7 @@ pub(crate) unsafe fn compare_group_cup_entrants_load(name: &str, this: usize, fi
     exe::crt_fseek(file, at, 0);
     let c = copy();
     let (end_c, list_c, count_c) = (exe::crt_ftell(file), cup.entrant_clubs(), read_i32(this + ita_cup_fields::ENTRANT_CLUB_COUNT));
-    let n = if r == 1 && c == 1 && count_o == count_c && list_o != 0 && list_c != 0 { count_o.max(0) as usize } else { 0 };
+    let n = if r == 1 && c == 1 && count_o == count_c && list_o != 0 && list_c != 0 { count_o.max(0) as u32 } else { 0 };
     let same = (0..n).all(|k| read_usize(list_o + 4 * k) == read_usize(list_c + 4 * k));
     if list_c != 0 && list_c != list_o {
         exe::crt_free(list_c);
@@ -577,13 +577,13 @@ pub(crate) unsafe fn compare_group_cup_entrants_load(name: &str, this: usize, fi
 /// unchecked); the list's clubs turned into their ids (a null slot −1; the list and the count read again each time);
 /// the count's ids written (with `skip_null_list`, the Dutch Cup, not when the list is null); the ids turned back into
 /// clubs (`club_at`; −1 a null slot). Returns the count as last read (the eax the original leaves).
-pub(crate) unsafe fn save_group_cup_entrants(this: usize, file: usize, skip_null_list: bool) -> u32 {
+pub(crate) unsafe fn save_group_cup_entrants(this: u32, file: u32, skip_null_list: bool) -> u32 {
     let cup = ItaCupFields(this);
     let count = || read_i32(this + ita_cup_fields::ENTRANT_CLUB_COUNT);
     exe::crt_fwrite(this + ita_cup_fields::ENTRANT_CLUB_COUNT, 4, 1, file);
     let mut k = 0i32;
     while k < count() {
-        let slot = cup.entrant_clubs() + 4 * k as usize;
+        let slot = cup.entrant_clubs() + 4 * k as u32;
         let club = read_usize(slot);
         write_u32(slot, if club != 0 { read_u32(club) } else { u32::MAX });
         k += 1;
@@ -594,44 +594,44 @@ pub(crate) unsafe fn save_group_cup_entrants(this: usize, file: usize, skip_null
     }
     let mut k = 0i32;
     while k < count() {
-        let slot = cup.entrant_clubs() + 4 * k as usize;
+        let slot = cup.entrant_clubs() + 4 * k as u32;
         let id = read_i32(slot);
-        write_usize(slot, if id == -1 { 0 } else { club_at(id as isize).addr() });
+        write_usize(slot, if id == -1 { 0 } else { club_at(id as i32).addr() });
         k += 1;
     }
     count() as u32
 }
 
 /// Runs only the original writer and checks that the entrant list is back as it was before (clubs, not ids).
-pub(crate) unsafe fn compare_group_cup_entrants_save(name: &str, this: usize, original: impl FnOnce() -> u32) -> u32 {
+pub(crate) unsafe fn compare_group_cup_entrants_save(name: &str, this: u32, original: impl FnOnce() -> u32) -> u32 {
     let list = ItaCupFields(this).entrant_clubs();
-    let n = if list != 0 { read_i32(this + ita_cup_fields::ENTRANT_CLUB_COUNT).max(0) as usize } else { 0 };
-    let before: Vec<usize> = (0..n).map(|k| read_usize(list + 4 * k)).collect();
+    let n = if list != 0 { read_i32(this + ita_cup_fields::ENTRANT_CLUB_COUNT).max(0) as u32 } else { 0 };
+    let before: Vec<u32> = (0..n).map(|k| read_usize(list + 4 * k)).collect();
     let r = original();
-    let after: Vec<usize> = (0..n).map(|k| read_usize(list + 4 * k)).collect();
+    let after: Vec<u32> = (0..n).map(|k| read_usize(list + 4 * k)).collect();
     SCOREBOARD.record(before == after, || format!("{}({:#x}): the list changed ({} entries)", name, this, n));
     r
 }
 
 /// Destroys the Greek Cup (`drop_group_cup` with its entrant list).
 /// Original: `GreCup::~GreCup` (0x5e8b10, gre_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_gre_cup(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_gre_cup(this: u32) {
     drop_group_cup(this, 0x96b4b4, true);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_gre_cup(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_GRE_CUP)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_gre_cup(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_GRE_CUP as u32)(this)
 }
 
 /// The scalar deleting destructor of the Greek Cup: `GreCup::~GreCup` (0x5e8b10),
 /// called through its detour, and, with bit 0 of `flags`, the object (`delete_through`). Returns the object.
 /// Original: `GreCup::scalar_deleting_destructor` (0x5e8af0, gre_cup.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_gre_cup(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_gre_cup(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x5e8b10)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_gre_cup(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_GRE_CUP)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_gre_cup(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_GRE_CUP as u32)(this, flags)
 }
 
 /// The body of the destructors of the cups built on a league with group stages (thiscall, ret 0; SEH frame only for
@@ -639,7 +639,7 @@ pub(crate) unsafe extern "thiscall" fn compare_delete_gre_cup(this: usize, flags
 /// the table freed (`exe::league_free_table` with 0), the round dates freed and zeroed (`ROUND_DATES`), with
 /// `entrants` the entrant club vector freed (`ita_cup_fields::ENTRANT_CLUBS`, left in place), the stages deleted
 /// (`delete_stages_and_vector`), the statistics destroyed (left in place), then League::~League (`exe::drop_league`).
-pub(crate) unsafe fn drop_group_cup(this: usize, vtable: usize, entrants: bool) {
+pub(crate) unsafe fn drop_group_cup(this: u32, vtable: u32, entrants: bool) {
     let cup = League(this);
     covered!("cx02_3 group cup destroyed");
     write_usize(this, vtable);
@@ -663,13 +663,13 @@ pub(crate) unsafe fn drop_group_cup(this: usize, vtable: usize, entrants: bool) 
 /// round 0x14 (checked instruction by instruction against ItaCup::update_staff_records_for_status: only the stage and
 /// the round change). Returns 0.
 /// Original: `GreCup::update_staff_records_for_status` (0x5e9ca0, gre_cup.cpp, thiscall, ret 0x18).
-pub(crate) unsafe extern "thiscall" fn gre_cup_update_staff_records_for_status(this: usize, club: usize, outcome: u32, stage: u32, _a4: u32, game: usize, final_: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn gre_cup_update_staff_records_for_status(this: u32, club: u32, outcome: u32, stage: u32, _a4: u32, game: u32, final_: u32) -> u32 {
     italian_cup_staff_records(this, club, outcome, stage, game, final_, 10, 0x14, "cx02_19 greek cup group qualified")
 }
 
 /// The Greek Cup progress codes (`set_group_cup_club_progress` with `GREEK_CUP_PROGRESS`).
 /// Original: `GreCup::set_club_progress` (0x5ea2d0, gre_cup.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn gre_cup_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
+pub(crate) unsafe extern "thiscall" fn gre_cup_set_club_progress(this: u32, club: u32, stage: u32, current: u32, best: u32, worst: u32) {
     set_group_cup_club_progress(this, club, stage, current, best, worst, &GREEK_CUP_PROGRESS)
 }
 
@@ -677,29 +677,29 @@ pub(crate) unsafe extern "thiscall" fn gre_cup_set_club_progress(this: usize, cl
 /// substitutions) in the rounds named 0xa (`fixture::ROUND_NAME`) and 0x37 (7 named, 3 substitutions) in the others;
 /// the high byte kept.
 /// Original: `GreCup::set_fixture_substitutes` (0x5ea3d0, gre_cup.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn gre_cup_set_fixture_substitutes(_this: usize, fixture: usize) {
+pub(crate) unsafe extern "thiscall" fn gre_cup_set_fixture_substitutes(_this: u32, fixture: u32) {
     let fixture = Fixture(fixture);
     let bench = if fixture.round_name() == 0xa { 0x77 } else { 0x37 };
     fixture.set_squad_rules((fixture.squad_rules() & 0xff00) | bench);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_gre_cup_update_staff_records_for_status(this: usize, club: usize, outcome: u32, stage: u32, a4: u32, game: usize, final_: u32) -> u32 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, usize, u32) -> u32>(IDX_GRE_CUP_UPDATE_STAFF_RECORDS_FOR_STATUS)(this, club, outcome, stage, a4, game, final_);
+pub(crate) unsafe extern "thiscall" fn compare_gre_cup_update_staff_records_for_status(this: u32, club: u32, outcome: u32, stage: u32, a4: u32, game: u32, final_: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32) -> u32>(IDX_GRE_CUP_UPDATE_STAFF_RECORDS_FOR_STATUS as u32)(this, club, outcome, stage, a4, game, final_);
     SCOREBOARD.record(r == 0, || format!("gre_cup_update_staff_records_for_status({:#x}, {}, {}) returned {}", club, outcome as u8, stage as u8, r));
     r
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_gre_cup_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32)>(IDX_GRE_CUP_SET_CLUB_PROGRESS);
+pub(crate) unsafe extern "thiscall" fn compare_gre_cup_set_club_progress(this: u32, club: u32, stage: u32, current: u32, best: u32, worst: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32)>(IDX_GRE_CUP_SET_CLUB_PROGRESS as u32);
     compare_club_progress("gre_cup_set_club_progress", this, club, stage, || o(this, club, stage, current, best, worst),
         || gre_cup_set_club_progress(this, club, stage, current, best, worst));
 }
 
 /// Comparer for `gre_cup_set_fixture_substitutes`: the fixture's `SQUAD_RULES` word side by side.
-pub(crate) unsafe extern "thiscall" fn compare_gre_cup_set_fixture_substitutes(this: usize, fixture: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_gre_cup_set_fixture_substitutes(this: u32, fixture: u32) {
     let fixture = Fixture(fixture);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_GRE_CUP_SET_FIXTURE_SUBSTITUTES);
-    let (_, _, same, mo, mr) = crate::comparison::side_by_side(&[(fixture.addr() + fixture::SQUAD_RULES, 2)], || o(this, fixture.addr()), || gre_cup_set_fixture_substitutes(this, fixture.addr()));
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_GRE_CUP_SET_FIXTURE_SUBSTITUTES as u32);
+    let (_, _, same, mo, mr) = crate::comparison::side_by_side(&[((fixture.addr() + fixture::SQUAD_RULES) as usize as u32, 2)], || o(this, fixture.addr()), || gre_cup_set_fixture_substitutes(this, fixture.addr()));
     SCOREBOARD.record(same, || format!("gre_cup_set_fixture_substitutes({:#x}): original {:x?} rust {:x?}", fixture.addr(), mo, mr));
 }
 
@@ -707,13 +707,13 @@ pub(crate) unsafe extern "thiscall" fn compare_gre_cup_set_fixture_substitutes(t
 /// (0x9a7e24).
 /// Original: `GreCup::build_fate_news_text` (0x5e9140, gre_cup.cpp, thiscall, ret 0x28).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn gre_cup_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, _a7: u32, a8: u32, news: u32, text: usize) {
+pub(crate) unsafe extern "thiscall" fn gre_cup_build_fate_news_text(this: u32, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, _a7: u32, a8: u32, news: u32, text: u32) {
     group_cup_fate_news_text(this, club_id, outcome, stage, a4, a5, a6, a8, news, text, 10, 0x9a7e24)
 }
 
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn compare_gre_cup_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, a7: u32, a8: u32, news: u32, text: usize) {
-    compare_group_cup_fate_news_text("gre_cup_build_fate_news_text", original_fn::<FateNewsText>(IDX_GRE_CUP_BUILD_FATE_NEWS_TEXT), gre_cup_build_fate_news_text,
+pub(crate) unsafe extern "thiscall" fn compare_gre_cup_build_fate_news_text(this: u32, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, a7: u32, a8: u32, news: u32, text: u32) {
+    compare_group_cup_fate_news_text("gre_cup_build_fate_news_text", original_fn::<FateNewsText>(IDX_GRE_CUP_BUILD_FATE_NEWS_TEXT as u32), gre_cup_build_fate_news_text,
         this, club_id, outcome, stage, a4, a5, a6, a7, a8, news, text, 10)
 }
 

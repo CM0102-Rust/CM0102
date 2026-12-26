@@ -5,7 +5,7 @@ use super::*;
 /// `tcpip_close_and_free`. Only reached from the unwind handlers of `Network::Network` (an exception while the TcpIp
 /// base is built).
 /// Original: `TcpIp::~TcpIp` (0x77a870, national_teams_screens.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn tcpip_destructor(this: usize) {
+pub(crate) unsafe extern "thiscall" fn tcpip_destructor(this: u32) {
     covered!("tel40_2 TcpIp destroyed");
     tcpip_close_and_free(this);
 }
@@ -20,18 +20,18 @@ pub(crate) unsafe extern "thiscall" fn tcpip_destructor(this: usize) {
 /// `TcpIp::close_all_sockets` and the TcpIp base's destructor (`tcpip_close_and_free`: closing them again and freeing
 /// the table).
 /// Original: `Network::~Network` (0x77a890, national_teams_screens.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn network_destructor(this: usize) {
+pub(crate) unsafe extern "thiscall" fn network_destructor(this: u32) {
     covered!("tel40_2 Network destroyed");
     if read_u32(this + network_game::HOSTING) != 0 {
         let mut buffer = [0u8; 0x7d0];
-        let p = buffer.as_mut_ptr() as usize;
+        let p = buffer.as_mut_ptr() as u32;
         let n = network_strlen(NETWORK_LIST_BYE);
-        core::ptr::copy(NETWORK_LIST_BYE as *const u8, p as *mut u8, n);
-        core::ptr::copy((this + network_game::SERVER_ADDRESSES) as *const u8, (p + n) as *mut u8, network_game::SERVER_TEXT);
-        let send: unsafe extern "thiscall" fn(usize, usize, u32, u32, usize, u32, u32) -> i32 = tcpip_fn(FN_TCPIP_SEND_DATAGRAM);
+        core::ptr::copy(NETWORK_LIST_BYE as *const u8, p as *mut u8, n as usize);
+        core::ptr::copy((this + network_game::SERVER_ADDRESSES) as *const u8, (p + n) as *mut u8, network_game::SERVER_TEXT as usize);
+        let send: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32) -> i32 = tcpip_fn(FN_TCPIP_SEND_DATAGRAM);
         send(this, p, (n + 0x64) as u32, NETWORK_PORT, 0, 0, 0); // tel40_2: the goodbye datagram
     }
-    let close: unsafe extern "thiscall" fn(usize) = tcpip_fn(FN_TCPIP_CLOSE_ALL_SOCKETS);
+    let close: unsafe extern "thiscall" fn(u32) = tcpip_fn(FN_TCPIP_CLOSE_ALL_SOCKETS);
     close(this);
     tcpip_close_and_free(this);
 }
@@ -41,14 +41,14 @@ pub(crate) unsafe extern "thiscall" fn network_destructor(this: usize) {
 /// For `player` 1..16 (a short): `TcpIp::close_connection` with the connection slot of that player
 /// (`NETWORK_PLAYER_SLOTS` + 2 × player, a word); the slot is not marked free here.
 /// Original: `Network::release_slot_socket` (0x77ac00, national_teams_screens.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn network_release_slot_socket(this: usize, player: u32) {
+pub(crate) unsafe extern "thiscall" fn network_release_slot_socket(this: u32, player: u32) {
     let k = player as i16;
     if k <= 0 || k > 0x10 {
         return;
     }
     covered!("tel40_2 close a player's connection");
-    let close: unsafe extern "thiscall" fn(usize, u32) = tcpip_fn(FN_TCPIP_CLOSE_CONNECTION);
-    close(this, read_u16(this + NETWORK_PLAYER_SLOTS + 2 * k as usize) as u32);
+    let close: unsafe extern "thiscall" fn(u32, u32) = tcpip_fn(FN_TCPIP_CLOSE_CONNECTION);
+    close(this, read_u16(this + NETWORK_PLAYER_SLOTS + 2 * k as u32) as u32);
 }
 
 /// Rule: a packet goes to one player's connection, or to every connection for player 0 when hosting, preceded by its
@@ -62,7 +62,7 @@ pub(crate) unsafe extern "thiscall" fn network_release_slot_socket(this: usize, 
 /// none). Another player: his slot (`NETWORK_PLAYER_SLOTS` + 2 × player); free, 0; otherwise `network_send_on`, closed
 /// -> freed and the callback gets `player`. A client: slot 0 the same way, freed without the callback.
 /// Original: `Network::send_packet` (0x77ac30, national_teams_screens.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn network_send_packet(this: usize, data: usize, length: i32, player: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn network_send_packet(this: u32, data: u32, length: i32, player: u32) -> u32 {
     use network_game as g;
     if length <= 0 {
         tel26_error_box(NETWORK_CPP, 0xd3);
@@ -75,7 +75,7 @@ pub(crate) unsafe extern "thiscall" fn network_send_packet(this: usize, data: us
     let callback = |arg: u32| {
         let f = read_usize(this + g::ON_DISCONNECT);
         if f != 0 {
-            let f: unsafe extern "C" fn(u32) = core::mem::transmute(f);
+            let f: unsafe extern "C" fn(u32) = core::mem::transmute(f as usize);
             f(arg);
         }
     };
@@ -91,7 +91,7 @@ pub(crate) unsafe extern "thiscall" fn network_send_packet(this: usize, data: us
         return ok as u32;
     }
     if player as u16 != 0 {
-        let at = (this as isize + NETWORK_PLAYER_SLOTS as isize + player as i16 as isize * 2) as usize;
+        let at = (this as i32 + NETWORK_PLAYER_SLOTS as i32 + player as i16 as i32 * 2) as u32;
         let slot = read_u16(at);
         if slot == 0xffff {
             return 0;
@@ -105,7 +105,7 @@ pub(crate) unsafe extern "thiscall" fn network_send_packet(this: usize, data: us
     }
     covered!("tel40_2 send a packet to everyone");
     let mut ok = false;
-    for k in 0..0x10usize {
+    for k in 0..0x10u32 {
         let slot = read_u16(this + g::SOCKETS + 2 * k);
         if slot == 0xffff {
             continue;
@@ -124,7 +124,7 @@ pub(crate) unsafe extern "thiscall" fn network_send_packet(this: usize, data: us
 /// Position 0, capacity = `capacity`, the storage `operator new(capacity)`; null: the box `network.CPP 562`,
 /// `game_fatal_cleanup` (0x5cc7d0), the empty routine 0x5a8f60 and `exe::crt_exit(-1)`. Returns the buffer.
 /// Original: `NetworkBuffer::NetworkBuffer` (0x77b630, national_teams_screens.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn network_buffer_construct(this: usize, capacity: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn network_buffer_construct(this: u32, capacity: u32) -> u32 {
     write_u32(this + network_buffer::POS, 0);
     write_u32(this + network_buffer::CAPACITY, capacity);
     let data = exe::crt_operator_new(capacity);
@@ -140,7 +140,7 @@ pub(crate) unsafe extern "thiscall" fn network_buffer_construct(this: usize, cap
 
 /// Rule: a network buffer is destroyed by freeing its storage, when it has one, and clearing the pointer.
 /// Original: `NetworkBuffer::~NetworkBuffer` (0x77b6e0, national_teams_screens.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn network_buffer_destruct(this: usize) {
+pub(crate) unsafe extern "thiscall" fn network_buffer_destruct(this: u32) {
     let data = read_usize(this + network_buffer::DATA);
     if data != 0 {
         exe::crt_operator_delete(data);
@@ -149,28 +149,28 @@ pub(crate) unsafe extern "thiscall" fn network_buffer_destruct(this: usize) {
 }
 
 /// Comparer for `tcpip_destructor`.
-pub(crate) unsafe extern "thiscall" fn compare_tcpip_destructor(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_TCPIP_DESTRUCTOR)(this)
+pub(crate) unsafe extern "thiscall" fn compare_tcpip_destructor(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_TCPIP_DESTRUCTOR as u32)(this)
 }
 
 /// Comparer for `network_destructor`.
-pub(crate) unsafe extern "thiscall" fn compare_network_destructor(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_NETWORK_DESTRUCTOR)(this)
+pub(crate) unsafe extern "thiscall" fn compare_network_destructor(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_NETWORK_DESTRUCTOR as u32)(this)
 }
 
 /// Comparer for `network_release_slot_socket`.
-pub(crate) unsafe extern "thiscall" fn compare_network_release_slot_socket(this: usize, player: u32) {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32)>(IDX_NETWORK_RELEASE_SLOT_SOCKET)(this, player)
+pub(crate) unsafe extern "thiscall" fn compare_network_release_slot_socket(this: u32, player: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_NETWORK_RELEASE_SLOT_SOCKET as u32)(this, player)
 }
 
 /// Comparer for `network_send_packet`.
-pub(crate) unsafe extern "thiscall" fn compare_network_send_packet(this: usize, data: usize, length: i32, player: u32) -> u32 {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, i32, u32) -> u32>(IDX_NETWORK_SEND_PACKET)(this, data, length, player)
+pub(crate) unsafe extern "thiscall" fn compare_network_send_packet(this: u32, data: u32, length: i32, player: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, i32, u32) -> u32>(IDX_NETWORK_SEND_PACKET as u32)(this, data, length, player)
 }
 
 /// Comparer for `network_buffer_construct`.
-pub(crate) unsafe extern "thiscall" fn compare_network_buffer_construct(this: usize, capacity: u32) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_NETWORK_BUFFER_CONSTRUCT)(this, capacity);
+pub(crate) unsafe extern "thiscall" fn compare_network_buffer_construct(this: u32, capacity: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_NETWORK_BUFFER_CONSTRUCT as u32)(this, capacity);
     SCOREBOARD.record(r == this && read_u32(this + network_buffer::POS) == 0 && read_u32(this + network_buffer::CAPACITY) == capacity
         && read_usize(this + network_buffer::DATA) != 0, || format!("NetworkBuffer::NetworkBuffer({}): returned {:#x}, buffer {:x?}", capacity, r,
         core::slice::from_raw_parts(this as *const u8, 12)));
@@ -178,8 +178,8 @@ pub(crate) unsafe extern "thiscall" fn compare_network_buffer_construct(this: us
 }
 
 /// Comparer for `network_buffer_destruct`.
-pub(crate) unsafe extern "thiscall" fn compare_network_buffer_destruct(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_NETWORK_BUFFER_DESTRUCT)(this);
+pub(crate) unsafe extern "thiscall" fn compare_network_buffer_destruct(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_NETWORK_BUFFER_DESTRUCT as u32)(this);
     SCOREBOARD.record(read_usize(this + network_buffer::DATA) == 0, || format!("NetworkBuffer::~NetworkBuffer: storage {:#x} left", read_usize(this + network_buffer::DATA)));
 }
 
@@ -190,8 +190,8 @@ pub(crate) unsafe extern "thiscall" fn compare_network_buffer_destruct(this: usi
 /// if it opens, parameter 0 = the player, 1 = the squad kind (its byte, sign-extended), 2 = joining (1) or leaving (0)
 /// and 3 = −1 (the squad he is in, set by the build).
 /// Original: `national_teams_screens_open_squad_move_screen` (0x778f60, national_teams_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn national_teams_screens_open_squad_move_screen(player: usize, kind: u32, joining: u32) {
-    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x778fd0usize, 0x779610usize, 1, 0usize, 0) == 0 {
+pub(crate) unsafe extern "C" fn national_teams_screens_open_squad_move_screen(player: u32, kind: u32, joining: u32) {
+    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x778fd0u32, 0x779610u32, 1, 0u32, 0) == 0 {
         return;
     }
     covered!("tel28_2 open the squad move dialog");
@@ -202,9 +202,9 @@ pub(crate) unsafe extern "C" fn national_teams_screens_open_squad_move_screen(pl
 
 /// Comparer for `national_teams_screens_open_squad_move_screen`: only the original runs (it opens a screen); the
 /// parameters checked against the plan afterwards.
-pub(crate) unsafe extern "C" fn compare_national_teams_screens_open_squad_move_screen(player: usize, kind: u32, joining: u32) {
+pub(crate) unsafe extern "C" fn compare_national_teams_screens_open_squad_move_screen(player: u32, kind: u32, joining: u32) {
     let plan = national_squad_move_plan(player, kind, joining);
-    original_fn::<unsafe extern "C" fn(usize, u32, u32)>(IDX_NATIONAL_TEAMS_SCREENS_OPEN_SQUAD_MOVE_SCREEN)(player, kind, joining);
+    original_fn::<unsafe extern "C" fn(u32, u32, u32)>(IDX_NATIONAL_TEAMS_SCREENS_OPEN_SQUAD_MOVE_SCREEN as u32)(player, kind, joining);
     if player != 0 && get_screen_param(0) == player {
         let got = [get_screen_param(0), get_screen_param(1), get_screen_param(2), get_screen_param(3)];
         SCOREBOARD.record(got == plan, || format!("national squad move dialog (open): params {:x?} x plan {:x?}", got, plan));
@@ -236,7 +236,7 @@ pub(crate) unsafe extern "C" fn national_squad_move_screen_build() {
         return;
     }
     covered!("tel28_2 build the squad move dialog");
-    let under = (target as u8 != 0 && target as u8 != 2) as usize;
+    let under = (target as u8 != 0 && target as u8 != 2) as u32;
     national_squad_title(club, JOB_TEXT, || {
         exe::club_get_national_team_name(club, under, JOB_TEXT, 0x7d0, 3, 1);
     });
@@ -249,7 +249,7 @@ pub(crate) unsafe extern "C" fn national_squad_move_screen_build() {
             ((!player.playing_squad()) >> 2) & 1
         };
     }
-    set_screen_param(3, current as i8 as isize as usize);
+    set_screen_param(3, current as i8 as i32 as u32);
     let nation = read_usize(club + club::NATION);
     let mut cannot = false;
     if current != 0xff && exe::national_teams_can_change_squad(read_usize(G_NATIONAL_TEAMS), nation, current as u32, player, 0, JOB_TEXT as u32, 0x7d0) == 0 {
@@ -266,29 +266,29 @@ pub(crate) unsafe extern "C" fn national_squad_move_screen_build() {
     let (mut to, mut name, mut from) = ([0u8; 0x64], [0u8; 0x12c], [0u8; 0x64]);
     let g = read_u8(club + club::SHORT_GENDER_NAME) as i8 as i32;
     let staff_name = |name: &mut [u8; 0x12c]| {
-        exe::database_format_staff_name(player, name.as_mut_ptr() as usize, 0x12c, 1);
+        exe::database_format_staff_name(player, name.as_mut_ptr() as u32, 0x12c, 1);
     };
     if current != 0xff && joining != 0 {
-        national_squad_label(nation, target, to.as_mut_ptr() as usize, 0);
+        national_squad_label(nation, target, to.as_mut_ptr() as u32, 0);
         tel28_lang()(JOB_TEXT, 0xa64564, g, g, to.as_ptr()); // "Move Player To {}<%s>{} Squad"
         exe::screenmanager_add_screen_subtitle(G_SCREEN_MANAGER, JOB_TEXT, 1);
         staff_name(&mut name);
-        national_squad_label(nation, current as u32, from.as_mut_ptr() as usize, 1);
-        national_squad_label(nation, target, to.as_mut_ptr() as usize, 1);
+        national_squad_label(nation, current as u32, from.as_mut_ptr() as u32, 1);
+        national_squad_label(nation, target, to.as_mut_ptr() as u32, 1);
         tel28_lang()(JOB_TEXT, 0xa644e8, name.as_ptr(), from.as_ptr(), to.as_ptr());
     } else if joining != 0 {
-        national_squad_label(nation, target, to.as_mut_ptr() as usize, 0);
+        national_squad_label(nation, target, to.as_mut_ptr() as u32, 0);
         tel28_lang()(JOB_TEXT, 0xa644b4, to.as_ptr()); // "Add Player To <%s> Squad"
         exe::screenmanager_add_screen_subtitle(G_SCREEN_MANAGER, JOB_TEXT, 1);
         staff_name(&mut name);
-        national_squad_label(nation, target, to.as_mut_ptr() as usize, 1);
+        national_squad_label(nation, target, to.as_mut_ptr() as u32, 1);
         tel28_lang()(JOB_TEXT, 0xa64460, name.as_ptr(), to.as_ptr()); // "Add <%s> to <%s> squad ?"
     } else {
-        national_squad_label(nation, target, to.as_mut_ptr() as usize, 0);
+        national_squad_label(nation, target, to.as_mut_ptr() as u32, 0);
         tel28_lang()(JOB_TEXT, 0xa64424, to.as_ptr()); // "Remove Player From <%s> Squad"
         exe::screenmanager_add_screen_subtitle(G_SCREEN_MANAGER, JOB_TEXT, 1);
         staff_name(&mut name);
-        national_squad_label(nation, target, to.as_mut_ptr() as usize, 1);
+        national_squad_label(nation, target, to.as_mut_ptr() as u32, 1);
         tel28_lang()(JOB_TEXT, 0xa643cc, name.as_ptr(), to.as_ptr()); // "Remove <%s> from <%s> squad ?"
     }
     national_squad_message();
@@ -298,7 +298,7 @@ pub(crate) unsafe extern "C" fn national_squad_move_screen_build() {
 /// Comparer for `national_squad_move_screen_build`: side by side over the display list; with no human team (the
 /// error box) only the original.
 pub(crate) unsafe extern "C" fn compare_national_squad_move_screen_build() {
-    let o = original_fn::<unsafe extern "C" fn()>(IDX_NATIONAL_SQUAD_MOVE_SCREEN_BUILD);
+    let o = original_fn::<unsafe extern "C" fn()>(IDX_NATIONAL_SQUAD_MOVE_SCREEN_BUILD as u32);
     if national_squad_has_box() {
         return o();
     }
@@ -331,13 +331,13 @@ pub(crate) unsafe extern "C" fn national_squad_move_screen_handle_input(widget: 
     covered!("tel28_2 squad move confirmed");
     let nt = read_usize(G_NATIONAL_TEAMS);
     let nation = read_usize(club + club::NATION);
-    let mut record = read_usize(nt + 4) + read_u32(nation) as usize * NATIONAL_SQUAD_RECORD_SIZE;
+    let mut record = read_usize(nt + 4) + read_u32(nation) as u32 * NATIONAL_SQUAD_RECORD_SIZE;
     let mut replace = false;
     let mut squad = 0u32;
     if player.national_job().addr() != 0 {
         squad = get_screen_param(3) as u8 as u32;
         exe::nationalteams_remove_player_from_squad(nt, nation, squad, player);
-        let active: unsafe extern "thiscall" fn(usize, usize, u32) -> i32 = core::mem::transmute(FN_NATIONALTEAMS_IS_SQUAD_SELECTED);
+        let active: unsafe extern "thiscall" fn(u32, u32, u32) -> i32 = core::mem::transmute(FN_NATIONALTEAMS_IS_SQUAD_SELECTED as usize);
         if active(read_usize(G_NATIONAL_TEAMS), nation, squad) != 0
             && squad != 0
             && exe::human_manager_controls_all_national_teams(read_usize(G_HUMAN_MANAGER), manager, core::ptr::null_mut()) == 0
@@ -345,7 +345,7 @@ pub(crate) unsafe extern "C" fn national_squad_move_screen_handle_input(widget: 
             covered!("tel28_2 squad move replacement");
             replace = true;
             let level = exe::national_teams_get_position_group(player, record, (squad == 2) as u32);
-            record = (record & !0xff) | level as usize;
+            record = (record & !0xff) | level as u32;
         }
     }
     if joining != 0 {
@@ -360,7 +360,7 @@ pub(crate) unsafe extern "C" fn national_squad_move_screen_handle_input(widget: 
 /// Comparer for `national_squad_move_screen_handle_input`: No side by side (nothing changes); Yes (it moves the
 /// player), the menu bar and the object links only the original.
 pub(crate) unsafe extern "C" fn compare_national_squad_move_screen_handle_input(widget: u32) -> i32 {
-    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_NATIONAL_SQUAD_MOVE_SCREEN_HANDLE_INPUT);
+    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_NATIONAL_SQUAD_MOVE_SCREEN_HANDLE_INPUT as u32);
     let pure = national_squad_widget_id(widget) == 1;
     tel28_click_compare("national squad move dialog input", widget, pure, || o(widget), || national_squad_move_screen_handle_input(widget))
 }
@@ -374,8 +374,8 @@ pub(crate) unsafe extern "C" fn compare_national_squad_move_screen_handle_input(
 /// for a kind other than 0, the B squad flag for 0) are counted. Parameters 0 the team, 1 the kind, 2 the manager, 3
 /// the id, 4 the count (its byte), 5 to 7 slots 5 to 7.
 /// Original: `national_squad_selection_open_from_news` (0x7798c0, national_teams_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn national_squad_selection_open_from_news(manager: usize, id: u32) {
-    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x779a50usize, 0x779df0usize, 1, 0usize, 0) == 0 {
+pub(crate) unsafe extern "C" fn national_squad_selection_open_from_news(manager: u32, id: u32) {
+    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x779a50u32, 0x779df0u32, 1, 0u32, 0) == 0 {
         return;
     }
     covered!("tel28_2 open the squad selection dialog");
@@ -386,11 +386,11 @@ pub(crate) unsafe extern "C" fn national_squad_selection_open_from_news(manager:
 
 /// Comparer for `national_squad_selection_open_from_news`: only the original runs (it opens a screen); the
 /// parameters checked against the plan afterwards.
-pub(crate) unsafe extern "C" fn compare_national_squad_selection_open_from_news(manager: usize, id: u32) {
+pub(crate) unsafe extern "C" fn compare_national_squad_selection_open_from_news(manager: u32, id: u32) {
     let plan = national_squad_selection_plan(manager, id);
-    original_fn::<unsafe extern "C" fn(usize, u32)>(IDX_NATIONAL_SQUAD_SELECTION_OPEN_FROM_NEWS)(manager, id);
-    if get_screen_param(2) == manager && get_screen_param(3) == id as usize {
-        let mut got = [0usize; 8];
+    original_fn::<unsafe extern "C" fn(u32, u32)>(IDX_NATIONAL_SQUAD_SELECTION_OPEN_FROM_NEWS as u32)(manager, id);
+    if get_screen_param(2) == manager && get_screen_param(3) == id as u32 {
+        let mut got = [0u32; 8];
         for (k, v) in got.iter_mut().enumerate() {
             *v = get_screen_param(k as u32);
         }
@@ -409,7 +409,7 @@ pub(crate) unsafe extern "C" fn national_squad_selection_screen_build() {
 
 /// Comparer for `national_squad_selection_screen_build`: side by side over the display list.
 pub(crate) unsafe extern "C" fn compare_national_squad_selection_screen_build() {
-    let o = original_fn::<unsafe extern "C" fn()>(IDX_NATIONAL_SQUAD_SELECTION_SCREEN_BUILD);
+    let o = original_fn::<unsafe extern "C" fn()>(IDX_NATIONAL_SQUAD_SELECTION_SCREEN_BUILD as u32);
     compare_match_screen_build("national squad selection dialog", &[], || o(), || national_squad_selection_screen_build());
 }
 
@@ -432,55 +432,55 @@ pub(crate) unsafe extern "C" fn national_squad_selection_screen_handle_input(wid
     }
     covered!("tel28_2 squad selection confirmed");
     let mut clubs = [0u8; 0xe];
-    exe::new_llist(clubs.as_mut_ptr() as usize);
+    exe::new_llist(clubs.as_mut_ptr() as u32);
     let mut item = [0u8; 0xe0];
-    exe::new_newsitem(item.as_mut_ptr() as usize, 0, 0);
+    exe::new_newsitem(item.as_mut_ptr() as u32, 0, 0);
     let club = Club(get_screen_param(0));
     let kind = get_screen_param(1) as u32;
     let (manager, id) = (get_screen_param(2), get_screen_param(3) as u32);
-    exe::news_find_item_by_id(read_usize(G_NEWS), manager, id, item.as_mut_ptr() as usize);
-    let pending = exe::newsitem_get_slot(item.as_ptr() as usize, 3);
-    let n = exe::newsitem_get_slot(item.as_ptr() as usize, 4) as u8 as i8;
-    let slot5 = exe::newsitem_get_slot(item.as_ptr() as usize, 5);
+    exe::news_find_item_by_id(read_usize(G_NEWS), manager, id, item.as_mut_ptr() as u32);
+    let pending = exe::newsitem_get_slot(item.as_ptr() as u32, 3);
+    let n = exe::newsitem_get_slot(item.as_ptr() as u32, 4) as u8 as i8;
+    let slot5 = exe::newsitem_get_slot(item.as_ptr() as u32, 5);
     if n < 4 && n > 0 {
         let mut i: i8 = 0;
         while i < n {
             let mut c = national_squad_slot_club(&item, (i as u8).wrapping_add(8) as u32);
-            exe::llist_add_tail(clubs.as_mut_ptr() as usize, &mut c as *mut usize as usize, 4);
+            exe::llist_add_tail(clubs.as_mut_ptr() as u32, &mut c as *mut u32 as u32, 4);
             i += 1;
         }
     }
     let slot = exe::national_teams_get_squad_slot(club, kind);
     exe::nationalteams_set_squad_selected(read_usize(G_NATIONAL_TEAMS), club.nation().addr(), (kind & !0xff) | slot as u32);
-    exe::news_set_item_slot(read_usize(G_NEWS), manager, (id) as u32 as usize, 2, 1, 0);
-    exe::national_teams_post_call_up_news(read_usize(G_NATIONAL_TEAMS), club, kind, 0usize, slot5, pending, clubs.as_ptr() as u32, n as u8 as u32);
+    exe::news_set_item_slot(read_usize(G_NEWS), manager, (id) as u32 as u32, 2, 1, 0);
+    exe::national_teams_post_call_up_news(read_usize(G_NATIONAL_TEAMS), club, kind, 0u32, slot5, pending, clubs.as_ptr() as u32, n as u8 as u32);
     if pending == 0 {
         covered!("tel28_2 squad selection reschedules");
         let mut fixtures = [0u8; 0xe];
-        exe::new_llist(fixtures.as_mut_ptr() as usize);
+        exe::new_llist(fixtures.as_mut_ptr() as u32);
         let (mut date, mut before) = ([0u8; 8], [0u8; 8]);
-        exe::new_date(date.as_mut_ptr() as usize, get_screen_param(6) as u32, get_screen_param(7) as u32);
-        exe::date_sub_days(date.as_mut_ptr() as usize, before.as_mut_ptr() as usize, 1);
-        let (b, d) = (before.as_ptr() as usize, date.as_ptr() as usize);
+        exe::new_date(date.as_mut_ptr() as u32, get_screen_param(6) as u32, get_screen_param(7) as u32);
+        exe::date_sub_days(date.as_mut_ptr() as u32, before.as_mut_ptr() as u32, 1);
+        let (b, d) = (before.as_ptr() as u32, date.as_ptr() as u32);
         exe::fixture_manager_find_fixtures(read_usize(G_FIXTURE_MANAGER), read_u32(b), read_u32(b + 2), read_u32(d), read_u32(d + 2), read_u32(club.addr()),
-            fixtures.as_mut_ptr() as usize, u32::MAX, 0xffff_fffe, u32::MAX);
-        let list = fixtures.as_mut_ptr() as usize;
+            fixtures.as_mut_ptr() as u32, u32::MAX, 0xffff_fffe, u32::MAX);
+        let list = fixtures.as_mut_ptr() as u32;
         write_u32(list + llist::CURSOR, read_u32(list + llist::HEAD));
         let fixture = exe::llist_get_next(list);
         if fixture != 0 {
             exe::nationalteams_record_club_call_ups(read_usize(G_NATIONAL_TEAMS), club, kind, fixture);
-            exe::nationalteams_reschedule_clashing_club_fixtures(read_usize(G_NATIONAL_TEAMS), date.as_mut_ptr() as usize);
+            exe::nationalteams_reschedule_clashing_club_fixtures(read_usize(G_NATIONAL_TEAMS), date.as_mut_ptr() as u32);
         }
         exe::drop_llist(list);
     }
-    exe::drop_llist(clubs.as_mut_ptr() as usize);
+    exe::drop_llist(clubs.as_mut_ptr() as u32);
     NATIONAL_SQUAD_DONE
 }
 
 /// Comparer for `national_squad_selection_screen_handle_input`: No side by side; Yes (news, call-ups, fixtures), the
 /// menu bar and the object links only the original.
 pub(crate) unsafe extern "C" fn compare_national_squad_selection_screen_handle_input(widget: u32) -> i32 {
-    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_NATIONAL_SQUAD_SELECTION_SCREEN_HANDLE_INPUT);
+    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_NATIONAL_SQUAD_SELECTION_SCREEN_HANDLE_INPUT as u32);
     let pure = national_squad_widget_id(widget) == 1;
     tel28_click_compare("national squad selection dialog input", widget, pure, || o(widget), || national_squad_selection_screen_handle_input(widget))
 }
@@ -491,8 +491,8 @@ pub(crate) unsafe extern "C" fn compare_national_squad_selection_screen_handle_i
 /// input `national_squad_call_up_screen_handle_input`, flag 1); if it opens, the five parameters of
 /// `national_squad_call_up_plan` (the team from slot 4, the kind from slot 5, the manager, the id, the squad count).
 /// Original: `national_squad_call_up_open_from_news` (0x77a140, national_teams_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn national_squad_call_up_open_from_news(manager: usize, id: u32) {
-    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x77a270usize, 0x77a610usize, 1, 0usize, 0) == 0 {
+pub(crate) unsafe extern "C" fn national_squad_call_up_open_from_news(manager: u32, id: u32) {
+    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x77a270u32, 0x77a610u32, 1, 0u32, 0) == 0 {
         return;
     }
     covered!("tel28_2 open the call-up dialog");
@@ -503,10 +503,10 @@ pub(crate) unsafe extern "C" fn national_squad_call_up_open_from_news(manager: u
 
 /// Comparer for `national_squad_call_up_open_from_news`: only the original runs (it opens a screen); the parameters
 /// checked against the plan afterwards.
-pub(crate) unsafe extern "C" fn compare_national_squad_call_up_open_from_news(manager: usize, id: u32) {
+pub(crate) unsafe extern "C" fn compare_national_squad_call_up_open_from_news(manager: u32, id: u32) {
     let plan = national_squad_call_up_plan(manager, id);
-    original_fn::<unsafe extern "C" fn(usize, u32)>(IDX_NATIONAL_SQUAD_CALL_UP_OPEN_FROM_NEWS)(manager, id);
-    if get_screen_param(2) == manager && get_screen_param(3) == id as usize {
+    original_fn::<unsafe extern "C" fn(u32, u32)>(IDX_NATIONAL_SQUAD_CALL_UP_OPEN_FROM_NEWS as u32)(manager, id);
+    if get_screen_param(2) == manager && get_screen_param(3) == id as u32 {
         let got = [get_screen_param(0), get_screen_param(1), get_screen_param(2), get_screen_param(3), get_screen_param(4)];
         SCOREBOARD.record(got == plan, || format!("national squad call-up dialog (open {}): params {:x?} x plan {:x?}", id, got, plan));
     }
@@ -523,7 +523,7 @@ pub(crate) unsafe extern "C" fn national_squad_call_up_screen_build() {
 
 /// Comparer for `national_squad_call_up_screen_build`: side by side over the display list.
 pub(crate) unsafe extern "C" fn compare_national_squad_call_up_screen_build() {
-    let o = original_fn::<unsafe extern "C" fn()>(IDX_NATIONAL_SQUAD_CALL_UP_SCREEN_BUILD);
+    let o = original_fn::<unsafe extern "C" fn()>(IDX_NATIONAL_SQUAD_CALL_UP_SCREEN_BUILD as u32);
     compare_match_screen_build("national squad call-up dialog", &[], || o(), || national_squad_call_up_screen_build());
 }
 
@@ -557,7 +557,7 @@ pub(crate) unsafe extern "C" fn national_squad_call_up_screen_handle_input(widge
             exe::national_teams_post_player_called_up_news(read_usize(G_NATIONAL_TEAMS), p, club.nation().addr(), slot as u32);
         }
     }
-    exe::news_set_item_slot(read_usize(G_NEWS), manager, (id) as u32 as usize, 7, 1, 0);
+    exe::news_set_item_slot(read_usize(G_NEWS), manager, (id) as u32 as u32, 7, 1, 0);
     let slot = exe::national_teams_get_squad_slot(club, kind as u32);
     exe::nationalteams_close_squad(read_usize(G_NATIONAL_TEAMS), club.nation().addr(), slot as u32);
     NATIONAL_SQUAD_DONE
@@ -566,7 +566,7 @@ pub(crate) unsafe extern "C" fn national_squad_call_up_screen_handle_input(widge
 /// Comparer for `national_squad_call_up_screen_handle_input`: No side by side; Yes (news), the menu bar and the
 /// object links only the original.
 pub(crate) unsafe extern "C" fn compare_national_squad_call_up_screen_handle_input(widget: u32) -> i32 {
-    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_NATIONAL_SQUAD_CALL_UP_SCREEN_HANDLE_INPUT);
+    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_NATIONAL_SQUAD_CALL_UP_SCREEN_HANDLE_INPUT as u32);
     let pure = national_squad_widget_id(widget) == 1;
     tel28_click_compare("national squad call-up dialog input", widget, pure, || o(widget), || national_squad_call_up_screen_handle_input(widget))
 }
@@ -578,9 +578,9 @@ pub(crate) unsafe extern "C" fn compare_national_squad_call_up_screen_handle_inp
 /// connected flags 0; the 16 sockets free; the two callbacks kept; `*ok` = 1; `TcpIp::start_winsock` then
 /// `TcpIp::open_broadcast_sockets(6667)`, or `*ok` = 0 when Winsock does not start. Returns the object.
 /// Original: `Network::Network` (0x77a7d0, national_teams_screens.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn network_network(this: usize, ok: *mut u32, on_connect: usize, on_disconnect: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn network_network(this: u32, ok: *mut u32, on_connect: u32, on_disconnect: u32) -> u32 {
     covered!("tel36_14 network object");
-    let base: unsafe extern "thiscall" fn(usize, u32) -> usize = tcpip_fn(0x8ae180);
+    let base: unsafe extern "thiscall" fn(u32, u32) -> u32 = tcpip_fn(0x8ae180);
     base(this, 0x10);
     write_u16(this + network_game::SERVER_COUNT, 0);
     write_u32(this + network_game::HOSTING, 0);
@@ -589,9 +589,9 @@ pub(crate) unsafe extern "thiscall" fn network_network(this: usize, ok: *mut u32
     write_usize(this + network_game::ON_DISCONNECT, on_disconnect);
     write_usize(this + network_game::ON_CONNECT, on_connect);
     *ok = 1;
-    let start: unsafe extern "thiscall" fn(usize) -> u32 = tcpip_fn(0x8ae260);
+    let start: unsafe extern "thiscall" fn(u32) -> u32 = tcpip_fn(0x8ae260);
     if start(this) != 0 {
-        let open: unsafe extern "thiscall" fn(usize, u32) -> u32 = tcpip_fn(0x8aea80);
+        let open: unsafe extern "thiscall" fn(u32, u32) -> u32 = tcpip_fn(0x8aea80);
         open(this, NETWORK_PORT);
     } else {
         *ok = 0;
@@ -604,14 +604,14 @@ pub(crate) unsafe extern "thiscall" fn network_network(this: usize, ok: *mut u32
 /// `Network::get_local_addresses(out)`: `tcpip_scan_adapter_addresses` into 20 local entries of 32 bytes and their
 /// count; each address formatted (`format_ipv4_address`) into `out` + 20 × k. Returns the count.
 /// Original: `Network::get_local_addresses` (0x77a980, national_teams_screens.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn network_get_local_addresses(this: usize, out: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn network_get_local_addresses(this: u32, out: u32) -> i32 {
     let mut addresses = [0u8; 0x280];
     let mut count = 0i16;
-    let scan: unsafe extern "thiscall" fn(usize, usize, *mut i16) = tcpip_fn(0x8aee20);
-    scan(this, addresses.as_mut_ptr() as usize, &mut count);
-    let format: unsafe extern "thiscall" fn(usize, usize, usize) = tcpip_fn(0x8ae140);
-    for k in 0..count.max(0) as usize {
-        format(this, addresses.as_ptr() as usize + k * 0x20, out + k * 0x14);
+    let scan: unsafe extern "thiscall" fn(u32, u32, *mut i16) = tcpip_fn(0x8aee20);
+    scan(this, addresses.as_mut_ptr() as u32, &mut count);
+    let format: unsafe extern "thiscall" fn(u32, u32, u32) = tcpip_fn(0x8ae140);
+    for k in 0..count.max(0) as u32 {
+        format(this, addresses.as_ptr() as u32 + k * 0x20, out + k * 0x14);
     }
     count as i32
 }
@@ -628,15 +628,15 @@ pub(crate) unsafe extern "thiscall" fn network_get_local_addresses(this: usize, 
 /// `TcpIp::connect_to_host(6667, &address)` into socket 0: when it connects, `TcpIp::close_broadcast_sockets` and
 /// connected = 1. Returns the connected flag.
 /// Original: `Network::host_or_join_game` (0x77a9f0, national_teams_screens.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn network_host_or_join_game(this: usize, join: u32, name: usize) -> u32 {
-    let start: unsafe extern "thiscall" fn(usize) -> u32 = tcpip_fn(0x8ae260);
+pub(crate) unsafe extern "thiscall" fn network_host_or_join_game(this: u32, join: u32, name: u32) -> u32 {
+    let start: unsafe extern "thiscall" fn(u32) -> u32 = tcpip_fn(0x8ae260);
     if start(this) == 0 {
         return 0;
     }
     if join == 0 {
         covered!("tel36_14 host a network game");
         write_u32(this + network_game::HOSTING, 1);
-        let listen: unsafe extern "thiscall" fn(usize, u32) -> u32 = tcpip_fn(0x8ae370);
+        let listen: unsafe extern "thiscall" fn(u32, u32) -> u32 = tcpip_fn(0x8ae370);
         if listen(this, NETWORK_PORT) != 0 {
             write_u32(this + network_game::CONNECTED, 1);
         }
@@ -648,7 +648,7 @@ pub(crate) unsafe extern "thiscall" fn network_host_or_join_game(this: usize, jo
     covered!("tel36_14 join a network game");
     let mut address = name;
     write_u32(NETWORK_JOIN_BY_ADDRESS, 1);
-    for k in 0..read_i16(this + network_game::SERVER_COUNT).max(0) as usize {
+    for k in 0..read_i16(this + network_game::SERVER_COUNT).max(0) as u32 {
         if network_same(name, this + network_game::SERVER_NAMES + k * network_game::SERVER_TEXT) {
             write_u32(NETWORK_JOIN_BY_ADDRESS, 0);
             address = this + network_game::SERVER_ADDRESSES + k * network_game::SERVER_TEXT;
@@ -657,13 +657,13 @@ pub(crate) unsafe extern "thiscall" fn network_host_or_join_game(this: usize, jo
     write_u32(this + network_game::HOSTING, 0);
     write_i32(this + network_game::STATES, -4);
     let mut socket_address = [0u8; 0x10];
-    let parse: unsafe extern "thiscall" fn(usize, usize, usize) = tcpip_fn(0x8ae0d0);
-    parse(this, socket_address.as_mut_ptr() as usize, address);
-    let connect: unsafe extern "thiscall" fn(usize, u32, usize) -> u16 = tcpip_fn(0x8ae640);
-    let socket = connect(this, NETWORK_PORT, socket_address.as_ptr() as usize);
+    let parse: unsafe extern "thiscall" fn(u32, u32, u32) = tcpip_fn(0x8ae0d0);
+    parse(this, socket_address.as_mut_ptr() as u32, address);
+    let connect: unsafe extern "thiscall" fn(u32, u32, u32) -> u16 = tcpip_fn(0x8ae640);
+    let socket = connect(this, NETWORK_PORT, socket_address.as_ptr() as u32);
     write_u16(this + network_game::SOCKETS, socket);
     if socket != 0xffff {
-        let close: unsafe extern "thiscall" fn(usize) = tcpip_fn(0x8aec60);
+        let close: unsafe extern "thiscall" fn(u32) = tcpip_fn(0x8aec60);
         close(this);
         write_u32(this + network_game::CONNECTED, 1);
     }
@@ -685,26 +685,26 @@ pub(crate) unsafe extern "thiscall" fn network_host_or_join_game(this: usize, jo
 /// header (counting down) reaches 0: then `*slot` = k + 1, the packet is copied to `out`, the state goes back to -4 and
 /// 1 comes back. A read of -1 or -2 closes the socket (`ON_DISCONNECT(k + 1)`). Otherwise 0.
 /// Original: `Network::receive_packet` (0x77af20, national_teams_screens.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn network_receive_packet(this: usize, out: usize, slot: *mut u16) -> u32 {
+pub(crate) unsafe extern "thiscall" fn network_receive_packet(this: u32, out: u32, slot: *mut u16) -> u32 {
     let mut buffer = [0u8; 0x7d0];
-    let p = buffer.as_mut_ptr() as usize;
+    let p = buffer.as_mut_ptr() as u32;
     let mut from = [0u8; 0x10];
     let mut text = [0u8; 0x34];
     // a: the sender address length that recvfrom reads and writes (it must be at least sizeof(sockaddr_in) = 16);
     // the original passes an uninitialised stack dword (0x77af8c, 0x77b096: DEFEITOS_DO_ORIGINAL); b: the socket slot
     let (mut a, mut b) = (0x10u32, 0u32);
-    let receive: unsafe extern "thiscall" fn(usize, usize, u32, usize, *mut u32, *mut u32) -> i32 = tcpip_fn(0x8aed80);
-    let format: unsafe extern "thiscall" fn(usize, usize, usize) = tcpip_fn(0x8ae140);
-    let callback = |field: usize, k: usize| {
+    let receive: unsafe extern "thiscall" fn(u32, u32, u32, u32, *mut u32, *mut u32) -> i32 = tcpip_fn(0x8aed80);
+    let format: unsafe extern "thiscall" fn(u32, u32, u32) = tcpip_fn(0x8ae140);
+    let callback = |field: u32, k: u32| {
         let f = read_usize(this + field);
         if f != 0 {
-            let g: unsafe extern "C" fn(u32) = core::mem::transmute(f);
+            let g: unsafe extern "C" fn(u32) = core::mem::transmute(f as usize);
             g(k as u32 + 1);
         }
     };
     if read_u32(this + network_game::HOSTING) != 0 {
         if let Some(k) = (0..0x10).find(|&k| read_u16(this + network_game::SOCKETS + 2 * k) == 0xffff) {
-            let accept: unsafe extern "thiscall" fn(usize) -> u16 = tcpip_fn(0x8ae840);
+            let accept: unsafe extern "thiscall" fn(u32) -> u16 = tcpip_fn(0x8ae840);
             let socket = accept(this);
             write_u16(this + network_game::SOCKETS + 2 * k, socket);
             if socket != 0xffff {
@@ -714,37 +714,37 @@ pub(crate) unsafe extern "thiscall" fn network_receive_packet(this: usize, out: 
                 callback(network_game::ON_CONNECT, k);
             }
         }
-        if receive(this, p, 0x7d0, from.as_mut_ptr() as usize, &mut a, &mut b) > 0 && network_same(p, NETWORK_LIST_REQ) {
+        if receive(this, p, 0x7d0, from.as_mut_ptr() as u32, &mut a, &mut b) > 0 && network_same(p, NETWORK_LIST_REQ) {
             covered!("tel36_14 list request answered");
-            network_send_list(this, NETWORK_LIST_ACK, this + network_game::SERVER_ADDRESSES, this + network_game::SERVER_NAMES, from.as_ptr() as usize, a, b);
+            network_send_list(this, NETWORK_LIST_ACK, this + network_game::SERVER_ADDRESSES, this + network_game::SERVER_NAMES, from.as_ptr() as u32, a, b);
         }
-    } else if receive(this, p, 0x7d0, from.as_mut_ptr() as usize, &mut a, &mut b) > 0 {
+    } else if receive(this, p, 0x7d0, from.as_mut_ptr() as u32, &mut a, &mut b) > 0 {
         let count = read_i16(this + network_game::SERVER_COUNT);
         let ack = network_strlen(NETWORK_LIST_ACK) as u32;
         if exe::crt_strncmp(p, NETWORK_LIST_ACK, ack) == 0 && count < 9 {
-            let n = count as usize;
+            let n = count as u32;
             let address = this + network_game::SERVER_ADDRESSES + n * network_game::SERVER_TEXT;
-            format(this, from.as_ptr() as usize, address);
-            core::ptr::copy((p + ack as usize + network_game::SERVER_TEXT) as *const u8,
-                (this + network_game::SERVER_NAMES + n * network_game::SERVER_TEXT) as *mut u8, network_game::SERVER_TEXT);
+            format(this, from.as_ptr() as u32, address);
+            core::ptr::copy((p + ack as u32 + network_game::SERVER_TEXT) as *const u8,
+                (this + network_game::SERVER_NAMES + n * network_game::SERVER_TEXT) as *mut u8, network_game::SERVER_TEXT as usize);
             let listed = (0..n).any(|k| network_same(address, this + network_game::SERVER_ADDRESSES + k * network_game::SERVER_TEXT));
-            let resolve: unsafe extern "thiscall" fn(usize, usize) -> u32 = tcpip_fn(0x8aee00);
-            if !listed && resolve(this, from.as_ptr() as usize) != 0 {
+            let resolve: unsafe extern "thiscall" fn(u32, u32) -> u32 = tcpip_fn(0x8aee00);
+            if !listed && resolve(this, from.as_ptr() as u32) != 0 {
                 covered!("tel36_14 server listed");
                 write_i16(this + network_game::SERVER_COUNT, count + 1);
                 network_sort_servers(this);
             }
         } else if exe::crt_strncmp(p, NETWORK_LIST_BYE, network_strlen(NETWORK_LIST_BYE) as u32) == 0 {
             covered!("tel36_14 server gone");
-            format(this, from.as_ptr() as usize, text.as_mut_ptr() as usize);
+            format(this, from.as_ptr() as u32, text.as_mut_ptr() as u32);
             let mut k = 0i32;
             while k < read_i16(this + network_game::SERVER_COUNT) as i32 {
-                let at = |j: i32| this + network_game::SERVER_ADDRESSES + j as usize * network_game::SERVER_TEXT;
-                if network_same(text.as_ptr() as usize, at(k)) {
+                let at = |j: i32| this + network_game::SERVER_ADDRESSES + j as u32 * network_game::SERVER_TEXT;
+                if network_same(text.as_ptr() as u32, at(k)) {
                     k += 1;
                     while k < read_i16(this + network_game::SERVER_COUNT) as i32 {
                         network_copy(at(k - 1), at(k));
-                        let name = |j: i32| this + network_game::SERVER_NAMES + j as usize * network_game::SERVER_TEXT;
+                        let name = |j: i32| this + network_game::SERVER_NAMES + j as u32 * network_game::SERVER_TEXT;
                         network_copy(name(k - 1), name(k));
                         k += 1;
                     }
@@ -758,8 +758,8 @@ pub(crate) unsafe extern "thiscall" fn network_receive_packet(this: usize, out: 
             }
         }
     }
-    let read: unsafe extern "thiscall" fn(usize, u32, usize, i32) -> i32 = tcpip_fn(0x8ae9c0);
-    for k in 0..0x10usize {
+    let read: unsafe extern "thiscall" fn(u32, u32, u32, i32) -> i32 = tcpip_fn(0x8ae9c0);
+    for k in 0..0x10u32 {
         let socket = this + network_game::SOCKETS + 2 * k;
         let state = this + network_game::STATES + 4 * k;
         let header = this + network_game::HEADERS + 4 * k;
@@ -768,7 +768,7 @@ pub(crate) unsafe extern "thiscall" fn network_receive_packet(this: usize, out: 
             continue;
         }
         if read_i32(state) < 0 {
-            let mut r = read(this, read_u16(socket) as u32, (header as isize + 4 + read_i32(state) as isize) as usize, 1);
+            let mut r = read(this, read_u16(socket) as u32, (header as i32 + 4 + read_i32(state) as i32) as u32, 1);
             while r > 0 {
                 write_i32(state, read_i32(state) + 1);
                 if read_i32(state) == 0 {
@@ -778,7 +778,7 @@ pub(crate) unsafe extern "thiscall" fn network_receive_packet(this: usize, out: 
                     }
                     write_i32(state, -4);
                 }
-                r = read(this, read_u16(socket) as u32, (header as isize + 4 + read_i32(state) as isize) as usize, 1);
+                r = read(this, read_u16(socket) as u32, (header as i32 + 4 + read_i32(state) as i32) as u32, 1);
             }
             if r == -1 || r == -2 {
                 write_u16(socket, 0xffff);
@@ -786,14 +786,14 @@ pub(crate) unsafe extern "thiscall" fn network_receive_packet(this: usize, out: 
             }
         }
         if read_i32(state) > 0 {
-            let at = || (packet as isize + read_i32(state) as isize - read_i32(header) as isize) as usize;
+            let at = || (packet as i32 + read_i32(state) as i32 - read_i32(header) as i32) as u32;
             let mut r = read(this, read_u16(socket) as u32, at(), read_i32(header));
             while r > 0 {
                 write_i32(header, read_i32(header) - r);
                 if read_i32(header) <= 0 {
                     covered!("tel36_14 packet received");
                     *slot = k as u16 + 1;
-                    core::ptr::copy(packet as *const u8, out as *mut u8, read_i32(state) as u32 as usize);
+                    core::ptr::copy(packet as *const u8, out as *mut u8, read_i32(state) as u32 as u32 as usize);
                     write_i32(state, -4);
                     return 1;
                 }
@@ -809,33 +809,33 @@ pub(crate) unsafe extern "thiscall" fn network_receive_packet(this: usize, out: 
 }
 
 /// Comparer for `network_network`.
-pub(crate) unsafe extern "thiscall" fn compare_network_network(this: usize, ok: *mut u32, on_connect: usize, on_disconnect: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn compare_network_network(this: u32, ok: *mut u32, on_connect: u32, on_disconnect: u32) -> u32 {
     // simplification: Winsock and the sockets do not run twice; proven in Rust mode (a network game)
-    original_fn::<unsafe extern "thiscall" fn(usize, *mut u32, usize, usize) -> usize>(IDX_NETWORK_NETWORK)(this, ok, on_connect, on_disconnect)
+    original_fn::<unsafe extern "thiscall" fn(u32, *mut u32, u32, u32) -> u32>(IDX_NETWORK_NETWORK as u32)(this, ok, on_connect, on_disconnect)
 }
 
 /// Comparer for `network_get_local_addresses`.
-pub(crate) unsafe extern "thiscall" fn compare_network_get_local_addresses(this: usize, out: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn compare_network_get_local_addresses(this: u32, out: u32) -> i32 {
     // simplification: the adapter scan runs once; proven in Rust mode (a network game)
-    original_fn::<unsafe extern "thiscall" fn(usize, usize) -> i32>(IDX_NETWORK_GET_LOCAL_ADDRESSES)(this, out)
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> i32>(IDX_NETWORK_GET_LOCAL_ADDRESSES as u32)(this, out)
 }
 
 /// Comparer for `network_host_or_join_game`.
-pub(crate) unsafe extern "thiscall" fn compare_network_host_or_join_game(this: usize, join: u32, name: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_network_host_or_join_game(this: u32, join: u32, name: u32) -> u32 {
     // simplification: the sockets and the datagrams do not run twice; proven in Rust mode (a network game)
-    original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> u32>(IDX_NETWORK_HOST_OR_JOIN_GAME)(this, join, name)
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_NETWORK_HOST_OR_JOIN_GAME as u32)(this, join, name)
 }
 
 /// Comparer for `network_receive_packet`.
-pub(crate) unsafe extern "thiscall" fn compare_network_receive_packet(this: usize, out: usize, slot: *mut u16) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_network_receive_packet(this: u32, out: u32, slot: *mut u16) -> u32 {
     // simplification: reading the sockets does not run twice; proven in Rust mode (a network game)
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, *mut u16) -> u32>(IDX_NETWORK_RECEIVE_PACKET)(this, out, slot)
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut u16) -> u32>(IDX_NETWORK_RECEIVE_PACKET as u32)(this, out, slot)
 }
 
 /// The TcpIp base's destructor body: every socket closed (`TcpIp::close_all_sockets`) and the connection table freed
 /// (`operator delete`, when set; the pointer is left as it was).
-pub(crate) unsafe fn tcpip_close_and_free(this: usize) {
-    let close: unsafe extern "thiscall" fn(usize) = tcpip_fn(FN_TCPIP_CLOSE_ALL_SOCKETS);
+pub(crate) unsafe fn tcpip_close_and_free(this: u32) {
+    let close: unsafe extern "thiscall" fn(u32) = tcpip_fn(FN_TCPIP_CLOSE_ALL_SOCKETS);
     close(this);
     let table = read_usize(this + TCPIP_CONNECTIONS);
     if table != 0 {
@@ -845,18 +845,18 @@ pub(crate) unsafe fn tcpip_close_and_free(this: usize) {
 
 /// Sends one packet on a connection slot: its length as 4 single-byte sends (little-endian), then the data; true
 /// unless the data send returned −2 (the connection closed).
-pub(crate) unsafe fn network_send_on(this: usize, slot: u16, data: usize, length: u32) -> bool {
-    let send: unsafe extern "thiscall" fn(usize, u32, usize, u32) -> i32 = tcpip_fn(FN_TCPIP_SEND_TO_CONNECTION);
+pub(crate) unsafe fn network_send_on(this: u32, slot: u16, data: u32, length: u32) -> bool {
+    let send: unsafe extern "thiscall" fn(u32, u32, u32, u32) -> i32 = tcpip_fn(FN_TCPIP_SEND_TO_CONNECTION);
     let header = length.to_le_bytes();
     for k in 0..4 {
-        send(this, slot as u32, header.as_ptr() as usize + k, 1);
+        send(this, slot as u32, header.as_ptr() as u32 + k, 1);
     }
     send(this, slot as u32, data, length) != -2 // tel40_2: only a closed connection fails
 }
 
 /// `langlib_sprintf` (0x66f4e0, cdecl).
 pub(crate) unsafe fn tel28_lang() -> Tel28FormatFn {
-    core::mem::transmute(FN_LANGLIB_SPRINTF)
+    core::mem::transmute(FN_LANGLIB_SPRINTF as usize)
 }
 
 /// A screen's click comparer: side by side over the screen manager and the current screen's parameter block
@@ -877,7 +877,7 @@ pub(crate) unsafe fn tel28_click_compare(name: &str, widget: u32, pure: bool, or
 
 /// The national team the current screen slot's human manages (`staff::NATIONAL_JOB` of `tel26_slot_manager`): 0 with
 /// no manager or no national job, after the national_teams_screens.cpp box of `line_manager` or `line_club`.
-pub(crate) unsafe fn national_squad_human_team(line_manager: u32, line_club: u32) -> (Staff, usize) {
+pub(crate) unsafe fn national_squad_human_team(line_manager: u32, line_club: u32) -> (Staff, u32) {
     let manager = tel26_slot_manager();
     if manager.is_null() {
         tel26_error_box(NATIONAL_TEAMS_SCREENS_CPP, line_manager);
@@ -920,7 +920,7 @@ pub(crate) unsafe fn national_squad_ok() {
 
 /// The title of a national squad dialog: the club's picture, the menu bar (4) and `name` in the club's home kit
 /// colours (`database_get_club_kit_colours`, kit 1, the defaults pale grey and 0xaebdf0) after `fill_name` wrote it.
-pub(crate) unsafe fn national_squad_title(club: usize, name: usize, fill_name: impl FnOnce()) {
+pub(crate) unsafe fn national_squad_title(club: u32, name: u32, fill_name: impl FnOnce()) {
     let mut bottom = job_colour(JOB_COLOUR_3184);
     let mut front = read_u16(0xaebdf0) as u32;
     exe::background_set_club_picture(club, 0, 0);
@@ -932,14 +932,14 @@ pub(crate) unsafe fn national_squad_title(club: usize, name: usize, fill_name: i
 
 /// `NationalTeams::format_squad_label` (0x775610, thiscall, ret 0x14) by address: the squad name of `kind` (the
 /// under-23 form when the nation is marked for the Olympic Games) into `out` (100 bytes), lower case with `lower`.
-pub(crate) unsafe fn national_squad_label(nation: usize, kind: u32, out: usize, lower: u32) {
-    let marked = (read_u8(read_usize(read_usize(G_NATIONAL_TEAMS) + national_teams_fields::OLYMPIC_NATION_MARKS) + read_u32(nation) as usize) != 0) as u32;
+pub(crate) unsafe fn national_squad_label(nation: u32, kind: u32, out: u32, lower: u32) {
+    let marked = (read_u8(read_usize(read_usize(G_NATIONAL_TEAMS) + national_teams_fields::OLYMPIC_NATION_MARKS) + read_u32(nation) as u32) != 0) as u32;
     exe::nationalteams_format_squad_label(read_usize(G_NATIONAL_TEAMS), kind, marked, out, 0x64, lower);
 }
 
 /// The four parameters `national_teams_screens_open_squad_move_screen` leaves.
-pub(crate) fn national_squad_move_plan(player: usize, kind: u32, joining: u32) -> [usize; 4] {
-    [player, kind as u8 as i8 as isize as usize, joining as usize, usize::MAX]
+pub(crate) fn national_squad_move_plan(player: u32, kind: u32, joining: u32) -> [u32; 4] {
+    [player, kind as u8 as i8 as i32 as u32, joining as u32, u32::MAX]
 }
 
 /// The widget's id, or the default command id, as the national squad inputs read it inline.
@@ -961,18 +961,18 @@ pub(crate) unsafe fn national_squad_other_click(widget: u32) -> i32 {
 }
 
 /// The club of a news item slot (an index into the club table).
-pub(crate) unsafe fn national_squad_slot_club(item: &[u8; 0xe0], slot: u32) -> usize {
-    read_usize(G_CLUB_TABLE).wrapping_add((exe::newsitem_get_slot(item.as_ptr() as usize, slot) as usize).wrapping_mul(club::SIZE))
+pub(crate) unsafe fn national_squad_slot_club(item: &[u8; 0xe0], slot: u32) -> u32 {
+    read_usize(G_CLUB_TABLE).wrapping_add((exe::newsitem_get_slot(item.as_ptr() as u32, slot) as u32).wrapping_mul(club::SIZE))
 }
 
 /// The eight parameters of the squad selection dialog as `national_squad_selection_open_from_news` leaves them: the
 /// team (slot 0), the squad kind (slot 1), the manager record, the news id, the players not yet in that squad (the
 /// byte), and slots 5, 6 and 7 (the match day and year of the squad date [inference]).
-pub(crate) unsafe fn national_squad_selection_plan(manager: usize, id: u32) -> [usize; 8] {
+pub(crate) unsafe fn national_squad_selection_plan(manager: u32, id: u32) -> [u32; 8] {
     let mut item = [0u8; 0xe0];
     national_squad_news_item(&mut item, manager, id);
     let club = Club(national_squad_slot_club(&item, 0));
-    let kind = exe::newsitem_get_slot(item.as_ptr() as usize, 1);
+    let kind = exe::newsitem_get_slot(item.as_ptr() as u32, 1);
     let flag = if kind != 0 { playing_squad::NATIONAL_SQUAD } else { playing_squad::NATIONAL_B_SQUAD };
     let mut count = 0u8;
     for k in 0..0x32 {
@@ -981,8 +981,8 @@ pub(crate) unsafe fn national_squad_selection_plan(manager: usize, id: u32) -> [
             count = count.wrapping_add(1);
         }
     }
-    let slot = |k: u32| exe::newsitem_get_slot(item.as_ptr() as usize, k) as usize;
-    [club.addr(), kind as usize, manager, id as usize, count as i8 as isize as usize, slot(5), slot(6), slot(7)]
+    let slot = |k: u32| exe::newsitem_get_slot(item.as_ptr() as u32, k) as u32;
+    [club.addr(), kind as u32, manager, id as u32, count as i8 as i32 as u32, slot(5), slot(6), slot(7)]
 }
 
 /// The squad confirmation dialogs (the selection and the call-up): the title, then either the confirmation with
@@ -1000,7 +1000,7 @@ pub(crate) unsafe fn national_squad_confirm_build(call_up: bool) {
     let kind = get_screen_param(1);
     let count = get_screen_param(4) as u8 as i8;
     let mut name = [0u8; 0xc8];
-    let title = if call_up { name.as_mut_ptr() as usize } else { JOB_TEXT };
+    let title = if call_up { name.as_mut_ptr() as u32 } else { JOB_TEXT };
     national_squad_title(club.addr(), title, || {
         if call_up {
             exe::club_get_national_team_name(club, kind, title, 0xc8, 3, 1);
@@ -1008,15 +1008,15 @@ pub(crate) unsafe fn national_squad_confirm_build(call_up: bool) {
             exe::club_get_national_team_name(club, kind, title, 0x7d0, 3, 1);
         }
     });
-    let limit = |address: usize| {
-        let f: unsafe extern "thiscall" fn(usize, usize, usize) -> u8 = core::mem::transmute(address);
+    let limit = |address: u32| {
+        let f: unsafe extern "thiscall" fn(u32, u32, u32) -> u8 = core::mem::transmute(address as usize);
         f(read_usize(G_NATIONAL_TEAMS), club.addr(), kind) as i8
     };
     let max = limit(0x7754c0);
     let min = limit(0x775520);
     let g = club.short_gender_name() as i8 as i32;
     let national_name = |name: &mut [u8; 0xc8], form: u32| {
-        exe::club_get_national_team_name(club, kind, name.as_mut_ptr() as usize, 0xc8, form, 1);
+        exe::club_get_national_team_name(club, kind, name.as_mut_ptr() as u32, 0xc8, form, 1);
     };
     if count <= max && count >= min {
         covered!("tel28_2 squad confirmation");
@@ -1056,22 +1056,22 @@ pub(crate) unsafe fn national_squad_confirm_build(call_up: bool) {
 /// The five parameters of the call-up dialog as `national_squad_call_up_open_from_news` leaves them: the team (slot
 /// 4), the squad kind (slot 5), the manager record, the news id and the squad count (`database_count_club_squad` of
 /// the B squad flag 8 for a kind other than 0, else 4; its byte).
-pub(crate) unsafe fn national_squad_call_up_plan(manager: usize, id: u32) -> [usize; 5] {
+pub(crate) unsafe fn national_squad_call_up_plan(manager: u32, id: u32) -> [u32; 5] {
     let mut item = [0u8; 0xe0];
     national_squad_news_item(&mut item, manager, id);
     let club = national_squad_slot_club(&item, 4);
-    let kind = exe::newsitem_get_slot(item.as_ptr() as usize, 5);
+    let kind = exe::newsitem_get_slot(item.as_ptr() as u32, 5);
     let count = exe::database_count_club_squad(club, if kind != 0 { 8 } else { 4 }, 0);
-    [club, kind as usize, manager, id as usize, count as i8 as isize as usize]
+    [club, kind as u32, manager, id as u32, count as i8 as i32 as u32]
 }
 
 /// A TcpIp method by address (thiscall).
-pub(crate) unsafe fn tcpip_fn<F>(address: usize) -> F {
+pub(crate) unsafe fn tcpip_fn<F>(address: u32) -> F {
     core::mem::transmute_copy(&address)
 }
 
 /// The length of a C string.
-pub(crate) unsafe fn network_strlen(s: usize) -> usize {
+pub(crate) unsafe fn network_strlen(s: u32) -> u32 {
     let mut n = 0;
     while read_u8(s + n) != 0 {
         n += 1;
@@ -1080,7 +1080,7 @@ pub(crate) unsafe fn network_strlen(s: usize) -> usize {
 }
 
 /// `strcmp` on two C strings, as the original's inline loop (equal or not).
-pub(crate) unsafe fn network_same(a: usize, b: usize) -> bool {
+pub(crate) unsafe fn network_same(a: u32, b: u32) -> bool {
     let mut k = 0;
     loop {
         let (x, y) = (read_u8(a + k), read_u8(b + k));
@@ -1095,34 +1095,34 @@ pub(crate) unsafe fn network_same(a: usize, b: usize) -> bool {
 }
 
 /// `strcpy` (the original's inline copy, terminator included).
-pub(crate) unsafe fn network_copy(dst: usize, src: usize) {
+pub(crate) unsafe fn network_copy(dst: u32, src: u32) {
     let n = network_strlen(src) + 1;
-    core::ptr::copy(src as *const u8, dst as *mut u8, n);
+    core::ptr::copy(src as *const u8, dst as *mut u8, n as usize);
 }
 
 /// The "list server" datagram: the text (without its terminator), then 50 bytes of an address and 50 bytes of a name,
 /// sent by `TcpIp::send_datagram(buffer, length + 100, port, to, a, b)`.
-pub(crate) unsafe fn network_send_list(this: usize, text: usize, address: usize, name: usize, to: usize, a: u32, b: u32) {
+pub(crate) unsafe fn network_send_list(this: u32, text: u32, address: u32, name: u32, to: u32, a: u32, b: u32) {
     let mut buffer = [0u8; 0x7d0];
-    let p = buffer.as_mut_ptr() as usize;
+    let p = buffer.as_mut_ptr() as u32;
     let n = network_strlen(text);
-    core::ptr::copy(text as *const u8, p as *mut u8, n);
-    core::ptr::copy(address as *const u8, (p + n) as *mut u8, network_game::SERVER_TEXT);
-    core::ptr::copy(name as *const u8, (p + n + network_game::SERVER_TEXT) as *mut u8, network_game::SERVER_TEXT);
-    let send: unsafe extern "thiscall" fn(usize, usize, u32, u32, usize, u32, u32) -> i32 = tcpip_fn(0x8aec90);
+    core::ptr::copy(text as *const u8, p as *mut u8, n as usize);
+    core::ptr::copy(address as *const u8, (p + n) as *mut u8, network_game::SERVER_TEXT as usize);
+    core::ptr::copy(name as *const u8, (p + n + network_game::SERVER_TEXT) as *mut u8, network_game::SERVER_TEXT as usize);
+    let send: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32) -> i32 = tcpip_fn(0x8aec90);
     send(this, p, (n + 0x64) as u32, NETWORK_PORT, to, a, b);
 }
 
 /// The server list after an "ACK": sorts the names (bubble sort by `strcmp`, swapping names and addresses as strings)
 /// until a pass makes no swap.
-pub(crate) unsafe fn network_sort_servers(this: usize) {
+pub(crate) unsafe fn network_sort_servers(this: u32) {
     let mut held = [0u8; 0x7d0];
-    let tmp = held.as_mut_ptr() as usize;
+    let tmp = held.as_mut_ptr() as u32;
     loop {
         let mut swapped = false;
-        for k in 1..read_i16(this + network_game::SERVER_COUNT) as usize {
-            let name = |j: usize| this + network_game::SERVER_NAMES + j * network_game::SERVER_TEXT;
-            let address = |j: usize| this + network_game::SERVER_ADDRESSES + j * network_game::SERVER_TEXT;
+        for k in 1..read_i16(this + network_game::SERVER_COUNT) as u32 {
+            let name = |j: u32| this + network_game::SERVER_NAMES + j * network_game::SERVER_TEXT;
+            let address = |j: u32| this + network_game::SERVER_ADDRESSES + j * network_game::SERVER_TEXT;
             if exe_strcmp(name(k - 1), name(k)) > 0 {
                 network_copy(tmp, address(k - 1));
                 network_copy(address(k - 1), address(k));
@@ -1141,13 +1141,13 @@ pub(crate) unsafe fn network_sort_servers(this: usize) {
 
 /// The national squad news item behind a dialog opened from the inbox: `NewsItem::NewsItem` on `item` and
 /// `News::find_item_by_id` (0x786b70) of the manager record and the id.
-pub(crate) unsafe fn national_squad_news_item(item: &mut [u8; 0xe0], manager: usize, id: u32) {
-    exe::new_newsitem(item.as_mut_ptr() as usize, 0, 0);
-    exe::news_find_item_by_id(read_usize(G_NEWS), manager, id, item.as_mut_ptr() as usize);
+pub(crate) unsafe fn national_squad_news_item(item: &mut [u8; 0xe0], manager: u32, id: u32) {
+    exe::new_newsitem(item.as_mut_ptr() as u32, 0, 0);
+    exe::news_find_item_by_id(read_usize(G_NEWS), manager, id, item.as_mut_ptr() as u32);
 }
 
 /// `strcmp` with the sign (the original's inline loop: -1, 0 or 1).
-pub(crate) unsafe fn exe_strcmp(a: usize, b: usize) -> i32 {
+pub(crate) unsafe fn exe_strcmp(a: u32, b: u32) -> i32 {
     let mut k = 0;
     loop {
         let (x, y) = (read_u8(a + k), read_u8(b + k));
@@ -1163,30 +1163,30 @@ pub(crate) unsafe fn exe_strcmp(a: usize, b: usize) -> i32 {
 
 /// The TcpIp methods the Network calls (tcpip.cpp, thiscall): close every socket and shut Winsock down, close one
 /// connection slot (short), send on one connection slot (slot short, data, length) -> bytes sent or −2 when closed.
-pub(crate) const FN_TCPIP_CLOSE_ALL_SOCKETS: usize = 0x8ae2a0;
+pub(crate) const FN_TCPIP_CLOSE_ALL_SOCKETS: u32 = 0x8ae2a0;
 
-pub(crate) const FN_TCPIP_CLOSE_CONNECTION: usize = 0x8ae340;
+pub(crate) const FN_TCPIP_CLOSE_CONNECTION: u32 = 0x8ae340;
 
-pub(crate) const FN_TCPIP_SEND_TO_CONNECTION: usize = 0x8ae8d0;
+pub(crate) const FN_TCPIP_SEND_TO_CONNECTION: u32 = 0x8ae8d0;
 
 /// "E:\dev\CM3\cm3 00-01\si\code\network.CPP" (the error boxes of this file).
-pub(crate) const NETWORK_CPP: usize = 0xa649a8;
+pub(crate) const NETWORK_CPP: u32 = 0xa649a8;
 
 /// The TcpIp's connection table pointer (+0, freed by the destructors) and the Network's connection slots as seen from
 /// a 1-based player number (slot k is at `network_game::SOCKETS` + 2 × (k − 1)).
-pub(crate) const TCPIP_CONNECTIONS: usize = 0x0;
+pub(crate) const TCPIP_CONNECTIONS: u32 = 0x0;
 
-pub(crate) const NETWORK_PLAYER_SLOTS: usize = 0x4b8;
+pub(crate) const NETWORK_PLAYER_SLOTS: u32 = 0x4b8;
 
 /// "E:\dev\CM3\cm3 00-01\cm3\code\national_teams_screens.cpp", the path the national_teams_screens.cpp error boxes
 /// print.
-pub(crate) const NATIONAL_TEAMS_SCREENS_CPP: usize = 0xa645e4;
+pub(crate) const NATIONAL_TEAMS_SCREENS_CPP: u32 = 0xa645e4;
 
 /// The No/Yes area's column weights (3 and 1).
 pub(crate) const NATIONAL_SQUAD_YES_NO_WEIGHTS: [u8; 2] = [3, 1];
 
 /// The national teams' per-nation record (110 bytes) in the vector at +4 of the national teams object.
-pub(crate) const NATIONAL_SQUAD_RECORD_SIZE: usize = 0x6e;
+pub(crate) const NATIONAL_SQUAD_RECORD_SIZE: u32 = 0x6e;
 
 /// The return value of the national squad dialogs once answered (back to the previous screen) [inference].
 pub(crate) const NATIONAL_SQUAD_DONE: i32 = -9;
@@ -1195,11 +1195,11 @@ pub(crate) const NATIONAL_SQUAD_DONE: i32 = -9;
 pub(crate) const NETWORK_PORT: u32 = 0x1a0b;
 
 /// "CM3 LIST SERVER REQ", "CM3 LIST SERVER ACK", "CM3 LIST SERVER BYE".
-pub(crate) const NETWORK_LIST_REQ: usize = 0xa649d4;
+pub(crate) const NETWORK_LIST_REQ: u32 = 0xa649d4;
 
-pub(crate) const NETWORK_LIST_ACK: usize = 0xa64994;
+pub(crate) const NETWORK_LIST_ACK: u32 = 0xa64994;
 
-pub(crate) const NETWORK_LIST_BYE: usize = 0xa64980;
+pub(crate) const NETWORK_LIST_BYE: u32 = 0xa64980;
 
 /// The "connecting to a listed server" flag (1 while the name typed is not a listed server).
-pub(crate) const NETWORK_JOIN_BY_ADDRESS: usize = 0xb77c88;
+pub(crate) const NETWORK_JOIN_BY_ADDRESS: u32 = 0xb77c88;

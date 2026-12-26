@@ -29,12 +29,12 @@ pub(crate) const fn cql12r(sorteio: (u32, u32, u32, u32), jogo: (u32, u32, u32, 
 }
 
 /// Writes round i of a cup round table: draw and match dates and the round fields.
-pub(crate) unsafe fn fra_super_write_cup_round(t: usize, i: u32, r: &FraSuperCupRound, year: u32) {
+pub(crate) unsafe fn fra_super_write_cup_round(t: u32, i: u32, r: &FraSuperCupRound, year: u32) {
     exe::cup_set_round_draw_date(t, i, r.draw.0, r.draw.1, r.draw.2, r.draw.3, year);
     exe::cup_set_round_match_date(t, i, r.game.0, r.game.1, r.game.2, r.game.3, r.game.4, year, r.game.5);
-    let e = t + i as usize * 0x68;
-    let w = |o: usize, v: u16| write_u16(e + o, v);
-    let d = |o: usize, v: u32| write_u32(e + o, v);
+    let e = t + i as u32 * 0x68;
+    let w = |o: u32, v: u16| write_u16(e + o, v);
+    let d = |o: u32, v: u32| write_u32(e + o, v);
     w(cup_round::ROUND_CODE, r.code);
     w(cup_round::ROUND_NUMBER, i as u16);
     w(cup_round::DRAW_RULES, r.bits.0);
@@ -61,8 +61,8 @@ pub(crate) unsafe fn fra_super_write_cup_round(t: usize, i: u32, r: &FraSuperCup
 /// `arquivo` and returns 0) and filled with each round; returns the table.
 ///
 /// `ajuste` modifies the first round after allocation (the drawn venue of the French Super Cup).
-pub(crate) unsafe fn fra_super_create_single_stage_round_table(this: Cup, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32, table: &[FraSuperCupRound], file: usize, row: u32, name: &'static str,
-    adjust: impl FnOnce(&mut FraSuperCupRound)) -> usize {
+pub(crate) unsafe fn fra_super_create_single_stage_round_table(this: Cup, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32, table: &[FraSuperCupRound], file: u32, row: u32, name: &'static str,
+    adjust: impl FnOnce(&mut FraSuperCupRound)) -> u32 {
     if stage as u8 != 0xff {
         return 0;
     }
@@ -97,7 +97,7 @@ pub(crate) unsafe fn french_super_cup_venue(this: Cup) -> u32 {
         return 0x400;
     }
     const MANDOS: [i16; 6] = [0x200, 0x400, 0x800, 0x1000, 0x2000, 0x4000];
-    MANDOS[exe::utils_random((6) as i32) as usize] as i32 as u32
+    MANDOS[exe::utils_random((6) as i32) as u32 as usize] as i32 as u32
 }
 
 /// rule: the French Super Cup (Trophée des Champions) is a single match between 2 clubs, drawn on 5/7 and played on
@@ -105,7 +105,7 @@ pub(crate) unsafe fn french_super_cup_venue(this: Cup) -> u32 {
 /// one of six drawn venues (0x200 to 0x4000: [inference] the country's largest grounds); 60 thousand to each club for
 /// taking part; category 6
 /// Original: `FraSuper::create_round_table` (0x5bf5d0, fra_super.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn fra_super_create_round_table(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn fra_super_create_round_table(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> u32 {
     fra_super_create_single_stage_round_table(Cup(this), stage, rounds, extra, out, &FRENCH_SUPER_CUP_ROUNDS, 0x9ccc48, 0x97, "cql_12 tabela da supercopa da franca",
         |r| r.game.5 = french_super_cup_venue(Cup(this)))
 }
@@ -126,7 +126,7 @@ pub(crate) const JAPAN_SUPER_CUP_ROUNDS: [FraSuperCupRound; 1] = [
 /// rule: the French Super Cup is between the First Division champion and the Coupe de France winner; if the same club
 /// won both, the First Division runner-up takes its place; if one is missing, the error box
 /// Original: `FraSuper::select_teams` (0x5bf770, fra_super.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn fra_super_select_teams(this: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn fra_super_select_teams(this: u32) -> i32 {
     french_super_cup_select_teams(Cup(this)).0
 }
 
@@ -142,13 +142,13 @@ pub(crate) unsafe extern "thiscall" fn fra_super_select_teams(this: usize) -> i3
 /// table (virtual `comp_vtable::SET_UP_RULES`) and the tie tree (virtual `cup_vtable::MAP_FIXTURE_TREE`).
 /// After a box the copy returns 0 (the original returns the box's eax; the turnover's caller does not read it).
 /// Original: `FraSuper::start_new_season` (0x5bf9a0, fra_super.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn fra_super_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn fra_super_start_new_season(this: u32) -> u32 {
     usa_mls_all_stars_cup_start_new_season(Cup(this), 0x5bf770, 0x9ccc48, [0x127, 0x12e, 0x135], 1, false, "mwf_3 French Super Cup rollover") // mwf3: the turnover of the French Super Cup
 }
 
 /// Comparer for `fra_super_start_new_season`: only the original runs (it frees and rebuilds the cup); the year must go up by one.
-pub(crate) unsafe extern "thiscall" fn compare_fra_super_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_FRA_SUPER_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_fra_super_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_FRA_SUPER_START_NEW_SEASON as u32);
     compare_cup_new_season("fra_super_start_new_season", Cup(this), || o(this))
 }
 
@@ -164,21 +164,21 @@ pub(crate) unsafe extern "thiscall" fn compare_fra_super_start_new_season(this: 
 /// this -> thiscall, ret 4; returns ≠ 0) it returns this. Each step that fails shows its own error box
 /// (`show_error_at`) and returns this. Returns this.
 /// Original: `FraSuper::FraSuper` (0x5bf320, fra_super.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_fra_super(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_fra_super(this: u32, year: u32, record: u32) -> u32 {
     construct_fra_super_body(Cup(this), year, record) // cqu7: the French Super Cup
 }
 
 /// Comparer for `construct_fra_super`: only the original runs (it allocates, draws and reads the save file), and the plan
 /// is checked (`fra_cup_check_constructor_plan`).
-pub(crate) unsafe extern "thiscall" fn compare_construct_fra_super(this: usize, year: u32, record: usize) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_FRA_SUPER)(this, year, record);
+pub(crate) unsafe extern "thiscall" fn compare_construct_fra_super(this: u32, year: u32, record: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_FRA_SUPER as u32)(this, year, record);
     let error = fra_cup_check_constructor_plan(Cup(this), r, year, record, 0x96ace0, &FRENCH_SUPER_CUP_CONSTRUCTOR_FIELDS, true);
     SCOREBOARD.record(error.is_none(), || format!("construct_fra_super({:#x}, {}, {:#x}): {}", this, year as u16, record, error.clone().unwrap_or_default()));
     r
 }
 
 /// The body of `construct_fra_super` (its arguments are what the mutation tests change).
-pub(crate) unsafe fn construct_fra_super_body(this: Cup, year: u32, record: usize) -> usize {
+pub(crate) unsafe fn construct_fra_super_body(this: Cup, year: u32, record: u32) -> u32 {
     exe::new_cup(this);
     write_usize(this.addr() + 4, record); // the competition record (Comp +4)
     write_usize(this.addr(), 0x96ace0); // the vtable
@@ -190,19 +190,19 @@ pub(crate) unsafe fn construct_fra_super_body(this: Cup, year: u32, record: usiz
     this.set_club_sides(1);
     this.set_discipline_index(discipline_rule::FRANCE);
     this.set_run_by_stages(0);
-    let load: unsafe extern "thiscall" fn(usize, u32) -> u32 = core::mem::transmute(FN_CUP_LOAD_FROM_DISK); // Cup::load_from_disk
+    let load: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(FN_CUP_LOAD_FROM_DISK as usize); // Cup::load_from_disk
     if load(this.addr(), 1) != 0 {
         return this.addr();
     }
     covered!("cqu_7 french super cup new");
-    let select_teams: unsafe extern "thiscall" fn(usize) -> i32 = core::mem::transmute(FN_FRASUPER_SELECT_TEAMS); // FraSuper::select_teams
+    let select_teams: unsafe extern "thiscall" fn(u32) -> i32 = core::mem::transmute(FN_FRASUPER_SELECT_TEAMS as usize); // FraSuper::select_teams
     let r = select_teams(this.addr());
     if r < 0 {
         show_error_at(0x9ccc48, 0x3f);
         return this.addr();
     }
     fra_cup_create_rounds(this);
-    let map_fixture_tree: unsafe extern "thiscall" fn(usize) -> i32 = core::mem::transmute(FN_CUP_MAP_FIXTURE_TREE); // Cup::map_fixture_tree
+    let map_fixture_tree: unsafe extern "thiscall" fn(u32) -> i32 = core::mem::transmute(FN_CUP_MAP_FIXTURE_TREE as usize); // Cup::map_fixture_tree
     let r = map_fixture_tree(this.addr());
     if r < 0 {
         show_error_at(0x9ccc48, 0x4d);
@@ -216,25 +216,25 @@ pub(crate) unsafe fn construct_fra_super_body(this: Cup, year: u32, record: usiz
 }
 
 /// The fixed fields `construct_fra_super` writes on a new cup, for the comparer: (offset, width, value).
-pub(crate) const FRENCH_SUPER_CUP_CONSTRUCTOR_FIELDS: [(usize, u8, u32); 7] = [(cup::STAGE_COUNT, 4, 0x0), (cup::CURRENT_STAGE, 4, 0xffffffff), (cup::CLUB_SIDES, 1, 0x1), (cup::STAGE_INDEX, 1, 0xff), (cup::DISCIPLINE_INDEX, 1, 0xc), (cup::CURRENT_ROUND, 1, 0x0), (cup::RUN_BY_STAGES, 1, 0x0)];
+pub(crate) const FRENCH_SUPER_CUP_CONSTRUCTOR_FIELDS: [(u32, u8, u32); 7] = [(cup::STAGE_COUNT, 4, 0x0), (cup::CURRENT_STAGE, 4, 0xffffffff), (cup::CLUB_SIDES, 1, 0x1), (cup::STAGE_INDEX, 1, 0xff), (cup::DISCIPLINE_INDEX, 1, 0xc), (cup::CURRENT_ROUND, 1, 0x0), (cup::RUN_BY_STAGES, 1, 0x0)];
 
 /// Destroys the French Super Cup (`drop_national_cup`).
 /// Original: `FraSuper::~FraSuper` (0x5bf500, fra_super.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_fra_super(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_fra_super(this: u32) {
     drop_national_cup(this, 0x96ace0);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_fra_super(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_FRA_SUPER)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_fra_super(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_FRA_SUPER as u32)(this)
 }
 
 /// The scalar deleting destructor of the French Super Cup: `FraSuper::~FraSuper` (0x5bf500),
 /// called through its detour, and, with bit 0 of `flags`, the object (`delete_through`). Returns the object.
 /// Original: `FraSuper::scalar_deleting_destructor` (0x5bf4e0, fra_super.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_fra_super(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_fra_super(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x5bf500)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_fra_super(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_FRA_SUPER)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_fra_super(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_FRA_SUPER as u32)(this, flags)
 }

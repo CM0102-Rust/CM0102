@@ -7,7 +7,7 @@ use super::*;
 /// constructor (`exe::new_transfer_rules`), the vtable 0x969860, the window count (+8) and the window table (+4) at 0.
 /// Returns the object.
 /// Original: `DENMARK_RULES::DENMARK_RULES` (0x555460, denmark_awards.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn construct_denmark_rules(this: usize, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_denmark_rules(this: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> u32 {
     covered!("sx03_4 denmark rules");
     exe::new_transfer_rules(this, a1, a2, a3, a4, a5);
     write_u32(this, 0x969860);
@@ -17,9 +17,9 @@ pub(crate) unsafe extern "thiscall" fn construct_denmark_rules(this: usize, a1: 
 }
 
 /// Comparer for `construct_denmark_rules` (`compare_transfer_rules_ctor`).
-pub(crate) unsafe extern "thiscall" fn compare_construct_denmark_rules(this: usize, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32) -> usize>(IDX_CONSTRUCT_DENMARK_RULES);
-    let mut r = 0usize;
+pub(crate) unsafe extern "thiscall" fn compare_construct_denmark_rules(this: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32) -> u32>(IDX_CONSTRUCT_DENMARK_RULES as u32);
+    let mut r = 0u32;
     compare_transfer_rules_ctor("construct_denmark_rules", this, || r = o(this, a1, a2, a3, a4, a5), |s| {
         construct_denmark_rules(s, a1, a2, a3, a4, a5);
     });
@@ -29,8 +29,8 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_denmark_rules(this: usi
 /// Builds the Danish awards (`nation_awards_construct` with `DENMARK_AWARDS`): the saved awards with a file, else
 /// `DenmarkAwards::init_awards(file)`. Returns this.
 /// Original: `DenmarkAwards::DenmarkAwards` (0x554dc0, denmark_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn denmark_awards_construct(this: usize, file: usize) -> usize {
-    nation_awards_construct(this, &DENMARK_AWARDS, file, core::mem::transmute(FN_DENMARK_AWARDS_INIT))
+pub(crate) unsafe extern "thiscall" fn denmark_awards_construct(this: u32, file: u32) -> u32 {
+    nation_awards_construct(this, &DENMARK_AWARDS, file, core::mem::transmute(FN_DENMARK_AWARDS_INIT as usize))
 }
 
 /// Builds the ten Danish awards (`nation_awards_build`, the error box at line 0x67), no scope: the Danish player of the
@@ -39,13 +39,13 @@ pub(crate) unsafe extern "thiscall" fn denmark_awards_construct(this: usize, fil
 /// Premier Division's 5000/1500 and 4500/1000, the First Division's 3000/0 and 2000/0, the Second Division's 2000/0 and
 /// 1000/0.
 /// Original: `DenmarkAwards::init_awards` (0x554e50, denmark_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn denmark_awards_init(this: usize, file: usize) {
+pub(crate) unsafe extern "thiscall" fn denmark_awards_init(this: u32, file: u32) {
     let n = read_u32(this + nation_awards_fields::NATION_ID);
     let f = file as u32;
-    let k = |key: usize| read_u32(key);
+    let k = |key: u32| read_u32(key);
     let (d1, d2, d3) = (k(KEY_CLUB_COMP_DANISH_PREMIER_DIVISION), k(KEY_CLUB_COMP_DANISH_FIRST_DIVISION), k(KEY_CLUB_COMP_DANISH_SECOND_DIVISION));
-    let year = |i: u32, key: usize, national: u32, world: u32, comp: u32| AwardSpec::Year([n, i, k(key), national, world, comp, 1, 0, 0, f, 1]);
-    let team = |i: u32, key: usize, comp: u32| AwardSpec::Team([n, i, k(key), 0, 0, comp, 1, 0, f, 1]);
+    let year = |i: u32, key: u32, national: u32, world: u32, comp: u32| AwardSpec::Year([n, i, k(key), national, world, comp, 1, 0, 0, f, 1]);
+    let team = |i: u32, key: u32, comp: u32| AwardSpec::Team([n, i, k(key), 0, 0, comp, 1, 0, f, 1]);
     let specs = [
         AwardSpec::Year([n, 0, k(KEY_STAFF_COMP_DANISH_PLAYER_OF_THE_YEAR), 6000, 2500, u32::MAX, 0, 0, 0, f, 1]), // rx12_9: the player of the year
         team(1, KEY_STAFF_COMP_DANISH_PREMIER_DIVISION_TEAM_OF_THE_WEEK, d1),
@@ -67,7 +67,7 @@ pub(crate) unsafe extern "thiscall" fn denmark_awards_init(this: usize, file: us
 /// them); on 6 June, for each division (`DENMARK_DIVISIONS`) from its season statistics (`award_player_of_year`), the
 /// player (statistic 0x11) and the young player (up to 21) of the year; then, every day, the base daily update.
 /// Original: `DenmarkAwards::daily_update` (0x5552a0, denmark_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn denmark_awards_daily_update(this: usize, today: usize) {
+pub(crate) unsafe extern "thiscall" fn denmark_awards_daily_update(this: u32, today: u32) {
     if awards_day_is(today, 0x14, 0xb) { // rx12_9: 20 December
         covered!("rx12_9 danish player of the year");
         award_player_of_year_from_ratings(this, today, nation_award(this, 0), [read_i32(KEY_NATION_DENMARK), -1, -1, -1, -1, 0, -1]);
@@ -82,39 +82,39 @@ pub(crate) unsafe extern "thiscall" fn denmark_awards_daily_update(this: usize, 
     nation_awards_base_daily_update(this, today);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_denmark_awards_construct(this: usize, file: usize) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_DENMARK_AWARDS_CONSTRUCT)(this, file);
+pub(crate) unsafe extern "thiscall" fn compare_denmark_awards_construct(this: u32, file: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DENMARK_AWARDS_CONSTRUCT as u32)(this, file);
     compare_nation_awards_built(r, this, file, &DENMARK_AWARDS, 10, "denmark_awards_construct")
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_denmark_awards_init(this: usize, file: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_DENMARK_AWARDS_INIT);
+pub(crate) unsafe extern "thiscall" fn compare_denmark_awards_init(this: u32, file: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_DENMARK_AWARDS_INIT as u32);
     compare_nation_awards_init(this, || o(this, file), "denmark_awards_init");
 }
 
 /// Comparer for `denmark_awards_daily_update`: the awards cannot be given twice; only the original runs (the copy is
 /// proven by the career).
-pub(crate) unsafe extern "thiscall" fn compare_denmark_awards_daily_update(this: usize, today: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_DENMARK_AWARDS_DAILY_UPDATE)(this, today)
+pub(crate) unsafe extern "thiscall" fn compare_denmark_awards_daily_update(this: u32, today: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_DENMARK_AWARDS_DAILY_UPDATE as u32)(this, today)
 }
 
 /// Builds the team of the week of a Danish team award: only for the three divisions' teams of the week (awards 1, 4
 /// and 7).
 /// Original: `DenmarkAwards::update_team_of_the_week` (0x555430, denmark_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn denmark_awards_team_of_the_week(this: usize, award: usize) {
+pub(crate) unsafe extern "thiscall" fn denmark_awards_team_of_the_week(this: u32, award: u32) {
     nation_awards_team_of_the_week_of(this, award, &[1, 4, 7]);
 }
 
 /// Comparer for `denmark_awards_team_of_the_week`: only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_denmark_awards_team_of_the_week(this: usize, award: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_DENMARK_AWARDS_TEAM_OF_THE_WEEK)(this, award)
+pub(crate) unsafe extern "thiscall" fn compare_denmark_awards_team_of_the_week(this: u32, award: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_DENMARK_AWARDS_TEAM_OF_THE_WEEK as u32)(this, award)
 }
 
 /// "E:\dev\CM3\cm3 00-01\cm3\code\award\denmark_awards.cpp" (the error box).
-pub(crate) const DENMARK_AWARDS_CPP: usize = 0x9b8ee0;
+pub(crate) const DENMARK_AWARDS_CPP: u32 = 0x9b8ee0;
 
 /// `DenmarkAwards::init_awards(file)` (0x554e50, thiscall, ret 4), through its hook.
-pub(crate) const FN_DENMARK_AWARDS_INIT: usize = 0x554e50;
+pub(crate) const FN_DENMARK_AWARDS_INIT: u32 = 0x554e50;
 
 /// The Danish awards' class: the vtable 0x96984c, Denmark (`KEY_NATION_DENMARK`), nation id 6, type 1, no month
 /// ratings.
@@ -122,5 +122,5 @@ pub(crate) const DENMARK_AWARDS: NationAwardsClass = NationAwardsClass { vtable:
 
 /// The three Danish divisions in award order: the competition key and the first award of its block (the team of the
 /// week, then the player and the young player of the year).
-pub(crate) const DENMARK_DIVISIONS: [(usize, usize); 3] = [(KEY_CLUB_COMP_DANISH_PREMIER_DIVISION, 1), (KEY_CLUB_COMP_DANISH_FIRST_DIVISION, 4),
+pub(crate) const DENMARK_DIVISIONS: [(u32, u32); 3] = [(KEY_CLUB_COMP_DANISH_PREMIER_DIVISION, 1), (KEY_CLUB_COMP_DANISH_FIRST_DIVISION, 4),
     (KEY_CLUB_COMP_DANISH_SECOND_DIVISION, 7)];

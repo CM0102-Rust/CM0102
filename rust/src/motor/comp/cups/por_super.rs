@@ -5,13 +5,13 @@ use super::*;
 /// predicted positions (`construct_nation_cup`, the HolSuper body checked instruction by instruction: only the
 /// discipline rule, the vtable, the clubs routine and the file change).
 /// Original: `PorSuper::PorSuper` (0x7d2e40, por_super.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_por_super(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_por_super(this: u32, year: u32, record: u32) -> u32 {
     construct_nation_cup(Cup(this), year, record, &POR_SUPER_CUP_PARAMS)
 }
 
 /// Comparer for `construct_por_super`: only the original runs (`compare_nation_cup_ctor`).
-pub(crate) unsafe extern "thiscall" fn compare_construct_por_super(this: usize, year: u32, record: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_POR_SUPER);
+pub(crate) unsafe extern "thiscall" fn compare_construct_por_super(this: u32, year: u32, record: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_POR_SUPER as u32);
     compare_nation_cup_ctor("construct_por_super", Cup(this), year, record, &POR_SUPER_CUP_PARAMS, || o(this, year, record))
 }
 
@@ -26,7 +26,7 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_por_super(this: usize, 
 /// the same club, entry 1 = the cup runner-up (place 1); none: the box of 0xe8 and 0. Class and status bytes 0 for
 /// both; returns 1.
 /// Original: `PorSuper::select_teams` (0x7d3260, por_super.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn por_super_select_teams(this: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn por_super_select_teams(this: u32) -> i32 {
     portuguese_super_cup_select_teams(Cup(this)).0
 }
 
@@ -38,7 +38,7 @@ pub(crate) unsafe extern "thiscall" fn por_super_select_teams(this: usize) -> i3
 /// with round 0 by `write_portuguese_super_cup_round` (Cup round draw and match dates, cdecl, and the fields); any other
 /// stage: 0.
 /// Original: `PorSuper::create_round_table` (0x7d30f0, por_super.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn por_super_create_round_table(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn por_super_create_round_table(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> u32 {
     if stage as u8 != 0xff {
         return 0;
     }
@@ -68,10 +68,10 @@ pub(crate) unsafe extern "thiscall" fn por_super_create_round_table(this: usize,
 /// por_super.cpp (0xa787d4) at 0x12d, 0x134, 0x13b when it returns a negative value (and 0 returned); the tie tree's
 /// value is returned.
 /// Original: `PorSuper::start_new_season` (0x7d3490, por_super.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn por_super_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn por_super_start_new_season(this: u32) -> u32 {
     let this = Cup(this);
     this.set_season_closed(0);
-    for o in [cup::TEAM_TABLE, 0xa3usize] {
+    for o in [cup::TEAM_TABLE, 0xa3u32] {
         let l = read_usize(this.addr() + o);
         if l != 0 {
             exe::crt_free(l);
@@ -81,10 +81,10 @@ pub(crate) unsafe extern "thiscall" fn por_super_start_new_season(this: usize) -
     if this.tie_tables() != 0 {
         let mut i = 0i32;
         while i < this.round_count() as i32 {
-            let p = read_usize(this.tie_tables() + i as usize * 4);
+            let p = read_usize(this.tie_tables() + i as u32 * 4);
             if p != 0 {
                 exe::crt_free(p);
-                write_u32(this.tie_tables() + i as usize * 4, 0);
+                write_u32(this.tie_tables() + i as u32 * 4, 0);
             }
             i += 1;
         }
@@ -117,32 +117,32 @@ pub(crate) unsafe extern "thiscall" fn por_super_start_new_season(this: usize) -
 
 /// Comparer for `por_super_select_teams`: side by side (`eng_cc_cup_compare_entrant_list`: the count, the mouse flag
 /// written by the boxes and the 12 bytes of the two entries when it returns 1; the copy's list freed).
-pub(crate) unsafe extern "thiscall" fn compare_por_super_select_teams(this: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn compare_por_super_select_teams(this: u32) -> i32 {
     let this = Cup(this);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> i32>(IDX_POR_SUPER_SELECT_TEAMS);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> i32>(IDX_POR_SUPER_SELECT_TEAMS as u32);
     eng_cc_cup_compare_entrant_list("por_super_select_teams", this, &[(this.addr() + cup::TEAM_COUNT, 2), (G_MOUSE_LEFT_BUTTON_DOWN, 4)], || o(this.addr()), || portuguese_super_cup_select_teams(this),
         |r, _| if r == 1 { 12 } else { 0 })
 }
 
 /// Comparer for `por_super_create_round_table`: side by side (`compare_cup_round_table`: the outputs and the written
 /// round bytes equal; the copy's table freed).
-pub(crate) unsafe extern "thiscall" fn compare_por_super_create_round_table(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_POR_SUPER_CREATE_ROUND_TABLE);
+pub(crate) unsafe extern "thiscall" fn compare_por_super_create_round_table(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_POR_SUPER_CREATE_ROUND_TABLE as u32);
     compare_cup_round_table("por_super_create_round_table", stage, rounds, extra, out, || o(this, stage, rounds, extra, out),
         |r, e, s| por_super_create_round_table(this, stage, r, e, s))
 }
 
 /// Comparer for `por_super_start_new_season`: only the original runs (it frees and allocates); the year + 1
 /// (`compare_cup_new_season`).
-pub(crate) unsafe extern "thiscall" fn compare_por_super_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_POR_SUPER_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_por_super_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_POR_SUPER_START_NEW_SEASON as u32);
     compare_cup_new_season("por_super_start_new_season", Cup(this), || o(this))
 }
 
 /// Writes the Super Cup round 0 of table `t` for the cup's year: the round of `PORTUGUESE_SUPER_CUP_2000` in 2000
 /// (`.year()` = 0x7d0), otherwise `PORTUGUESE_SUPER_CUP` (`eng_cc_cup_write_cup_round`, the year sign-extended), and the
 /// word +0x11 = 3 [unnamed].
-pub(crate) unsafe fn write_portuguese_super_cup_round(this: Cup, t: usize) {
+pub(crate) unsafe fn write_portuguese_super_cup_round(this: Cup, t: u32) {
     let r = if this.year() as u16 == 0x7d0 { &PORTUGUESE_SUPER_CUP_2000 } else { &PORTUGUESE_SUPER_CUP };
     eng_cc_cup_write_cup_round(t, 0, r, this.year() as i32 as u32);
     write_u16(t + cup_round::LATER_TIE_RULES, 3);
@@ -209,20 +209,20 @@ pub(crate) const PORTUGUESE_SUPER_CUP_2000: EngCcCupCupRound = cql10r((5, 6, 0, 
 
 /// Destroys the Portuguese Super Cup (`drop_national_cup`).
 /// Original: `PorSuper::~PorSuper` (0x7d3020, por_super.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_por_super(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_por_super(this: u32) {
     drop_national_cup(this, 0x96e90c);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_por_super(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_POR_SUPER)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_por_super(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_POR_SUPER as u32)(this)
 }
 
 /// The scalar deleting destructor of the Portuguese Super Cup: `PorSuper::~PorSuper` and, with bit 0 of `flags`, the object (`delete_through`).
 /// Original: `PorSuper::scalar_deleting_destructor` (0x7d3000, por_super.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_por_super(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_por_super(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x7d3020)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_por_super(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_POR_SUPER)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_por_super(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_POR_SUPER as u32)(this, flags)
 }

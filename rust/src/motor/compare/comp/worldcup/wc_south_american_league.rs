@@ -3,9 +3,9 @@ use super::*;
 // The comparers of the routines in ../comp/worldcup/wc_south_american_league.rs.
 
 /// Comparer for `wc_south_american_league_set_up_rules`.
-pub(crate) unsafe extern "thiscall" fn compare_wc_south_american_league_set_up_rules(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_wc_south_american_league_set_up_rules(this: u32) -> u32 {
     let this = League(this);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_WC_SOUTH_AMERICAN_LEAGUE_SET_UP_RULES);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_WC_SOUTH_AMERICAN_LEAGUE_SET_UP_RULES as u32);
     let list = read_usize(G_COMP_OBJECT_TABLE);
     let mut ef = read_u8(this.addr() + wc_south_american_league_fields::OCEANIA_EXEMPT_COUNT);
     if list != 0 {

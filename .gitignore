@@ -53,3 +53,6 @@ levas/reorganizacao/leitores_de_campo/rodada_*/aplicar/
 
 # Standalone exe: build output
 /exe/target/
+
+# the generated source of the 64-bit build (engenharia-reversa/x64_tree.py)
+x64/

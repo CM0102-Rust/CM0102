@@ -14,12 +14,12 @@ use super::*;
 /// (WcConcacafCup::create_central_american_groups, thiscall, ret 0), whose eax it returns. After a box the copy returns
 /// 0 (the original the box's eax).
 /// Original: `WcConcacafCup::start_new_season` (0x915ff0, wc_concacaf_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_start_new_season(this: u32) -> u32 {
     use wc_cup_turnover_consts as wt;
     let cup = Cup(this);
     qualifying_cup_free_tables(cup);
     cup.set_stage_count(7);
-    cup.set_current_stage(usize::MAX);
+    cup.set_current_stage(u32::MAX);
     let stats = read_usize(this + 8);
     if stats != 0 {
         exe::comp_stats_archive_season_and_reset(stats, 1);
@@ -50,14 +50,14 @@ pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_start_new_season(this: us
 }
 
 /// Comparer for `wc_concacaf_cup_start_new_season` (original only, then the plan).
-pub(crate) unsafe extern "thiscall" fn compare_wc_concacaf_cup_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_WC_CONCACAF_CUP_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_wc_concacaf_cup_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_WC_CONCACAF_CUP_START_NEW_SEASON as u32);
     compare_qualifying_turnover("wc_concacaf_cup_start_new_season", League(this), || o(this))
 }
 
 /// A no-argument thiscall routine (ret 0) of a qualifying section; its signed eax.
-pub(crate) unsafe fn call_section_routine(routine: usize, this: usize) -> i32 {
-    let f: unsafe extern "thiscall" fn(usize) -> i32 = core::mem::transmute(routine);
+pub(crate) unsafe fn call_section_routine(routine: u32, this: u32) -> i32 {
+    let f: unsafe extern "thiscall" fn(u32) -> i32 = core::mem::transmute(routine as usize);
     f(this)
 }
 
@@ -81,7 +81,7 @@ pub(crate) unsafe fn call_section_routine(routine: usize, this: usize) -> i32 {
 /// (WcConcacafCup::create_central_american_groups 0x916cd0). Last the tie tree (Cup::map_fixture_tree
 /// `exe::cup_map_fixture_tree`; 0: the box of line 0x8a). Returns this. The SEH frame covers only the statistics' new.
 /// Original: `WcConcacafCup::WcConcacafCup` (0x9149f0, wc_concacaf_cup.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_wc_concacaf_cup(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_wc_concacaf_cup(this: u32, year: u32, record: u32) -> u32 {
     let this = League(this);
     use wc_cup_turnover_consts as wt;
     let cup = Cup(this.addr());
@@ -90,12 +90,12 @@ pub(crate) unsafe extern "thiscall" fn construct_wc_concacaf_cup(this: usize, ye
     cup.set_year(year as i16);
     cup.set_current_round(0);
     cup.set_stage_index(stage_index::MAIN);
-    cup.set_current_stage(usize::MAX);
+    cup.set_current_stage(u32::MAX);
     cup.set_stage_count(7);
     write_usize(this.addr() + league::COMPETITION, record);
     cup.set_club_sides(4);
     this.set_upper_division_id((u32::MAX) as i32);
-    this.set_lower_division_id((read_u32(KEY_CLUB_COMP_WORLD_CUP_ASIAN_QUALIFYING_SECTION)) as usize);
+    this.set_lower_division_id((read_u32(KEY_CLUB_COMP_WORLD_CUP_ASIAN_QUALIFYING_SECTION)) as u32);
     cup.set_substitutes_named(7);
     cup.set_substitutions_allowed(3);
     cup.set_discipline_index(0);
@@ -124,7 +124,7 @@ pub(crate) unsafe extern "thiscall" fn construct_wc_concacaf_cup(this: usize, ye
         show_error_at(wt::WC_CONCACAF_CUP_CPP, 0x70);
         return this.addr();
     }
-    let create_schedule: unsafe extern "thiscall" fn(usize, u32, usize, usize, u32) -> usize = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE));
+    let create_schedule: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE)) as usize);
     cup.set_round_table(create_schedule(this.addr(), u32::MAX, this.addr() + cup::ROUND_COUNT, this.addr() + cup::STAGE_LABEL, 0));
     if cup.year() < year as i16 {
         cup.set_season_set_up(0); // cx16_1: a campaign begun before the game stays dormant
@@ -140,9 +140,9 @@ pub(crate) unsafe extern "thiscall" fn construct_wc_concacaf_cup(this: usize, ye
 /// Comparer for `construct_wc_concacaf_cup`: it allocates, reads the save and builds the stages, so only the original
 /// runs; then the plan: this returned, the vtable, the record, the campaign year, the Asian section below, 7 stages and,
 /// for a new campaign begun before the game's year, a dormant cup (`cup::SEASON_SET_UP` 0).
-pub(crate) unsafe extern "thiscall" fn compare_construct_wc_concacaf_cup(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn compare_construct_wc_concacaf_cup(this: u32, year: u32, record: u32) -> u32 {
     let this = League(this);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_WC_CONCACAF_CUP);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_WC_CONCACAF_CUP as u32);
     let loaded = league_will_load_saved_state(record);
     let r = o(this.addr(), year, record);
     let cup = Cup(this.addr());
@@ -170,7 +170,7 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_wc_concacaf_cup(this: u
 /// are there and have a nation become busy with the record (`exe::nationalteams_set_current_competition`, thiscall,
 /// ret 8); the copy freed (`exe::crt_free`).
 /// Original: `WcConcacafCup::rank_teams` (0x917db0, wc_concacaf_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_rank_teams(this: usize) {
+pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_rank_teams(this: u32) {
     let this = League(this);
     use wc_cup_turnover_consts as wt;
     let stats = this.comp_stats();
@@ -182,16 +182,16 @@ pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_rank_teams(this: usize) {
     if v == 0 {
         return show_error_at(wt::WC_CONCACAF_CUP_CPP, 0x7d7);
     }
-    core::ptr::copy_nonoverlapping(read_usize(this.addr() + wt::CUP_ENTRANT_LIST) as *const u8, v as *mut u8, (n << 2) as usize);
+    core::ptr::copy_nonoverlapping(read_usize(this.addr() + wt::CUP_ENTRANT_LIST) as *const u8, v as *mut u8, (n << 2) as u32 as usize);
     predicted_by_reputation_sort(v, n);
     let national_teams = read_usize(G_NATIONAL_TEAMS);
     exe::nationalteams_release_competitions_of_continent(national_teams, read_usize(G_CONTINENT_TABLE).wrapping_add(read_usize(KEY_CONTINENT_NORTH_AMERICA).wrapping_mul(0xc6)), 0);
     let exempt = (this.round_dates() as u8) as i8 as i32; // the exempt North Americans (hosts and holder)
     covered!("cx16_1 concacaf predicted positions");
     for (k, p) in concacaf_predicted_positions(n as i32, exempt).into_iter().enumerate() {
-        exe::comp_stats_set_club_final_position(stats, read_usize(v + k * 4), p);
+        exe::comp_stats_set_club_final_position(stats, read_usize(v + ((k * 4) as u32)), p);
     }
-    for k in 0..(n as i32 - exempt).max(0) as usize {
+    for k in 0..(n as i32 - exempt).max(0) as u32 {
         let team = Club(read_usize(v + k * 4));
         if !team.is_null() && !team.nation().is_null() {
             exe::nationalteams_set_current_competition(national_teams, team.nation().addr(), this.competition().addr());
@@ -203,8 +203,8 @@ pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_rank_teams(this: usize) {
 /// Comparer for `wc_concacaf_cup_rank_teams`: the original runs, then the copy again on the state it left (the places
 /// and the busy marks are written again the same way); each entrant's place and its national team's competition must
 /// not change.
-pub(crate) unsafe extern "thiscall" fn compare_wc_concacaf_cup_rank_teams(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_WC_CONCACAF_CUP_RANK_TEAMS)(this);
+pub(crate) unsafe extern "thiscall" fn compare_wc_concacaf_cup_rank_teams(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_WC_CONCACAF_CUP_RANK_TEAMS as u32)(this);
     let a = concacaf_entrant_marks(this);
     if a.is_empty() {
         return;
@@ -220,7 +220,7 @@ pub(crate) unsafe extern "thiscall" fn compare_wc_concacaf_cup_rank_teams(this: 
 /// that many 6-byte rows (`exe::crt_malloc`, cdecl; out of memory, the error box of line 0x350 and −1); row i gets the
 /// entrant of slot i of the list (+0xb2) and its seed and status bytes (+4, +5) 0. Returns 1.
 /// Original: `WcConcacafCup::build_team_table` (0x915d40, wc_concacaf_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_build_team_table(this: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_build_team_table(this: u32) -> i32 {
     let cup = Cup(this);
     cup.set_team_count((0x18i16).wrapping_sub(read_u8(this + wc_concacaf_cup_fields::CARIBBEAN_EXEMPT_COUNT) as i8 as i16)); // cx16_1: 24 Caribbean places
     let t = exe::crt_malloc((cup.team_count() as i32 as u32).wrapping_mul(6));
@@ -233,8 +233,8 @@ pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_build_team_table(this: us
     let list = read_usize(this + wc_cup_turnover_consts::CUP_ENTRANT_LIST);
     let mut i = 0i16;
     while i < cup.team_count() {
-        let row = t + i as usize * 6;
-        write_usize(row, read_usize(list + i as usize * 4));
+        let row = t + i as u32 * 6;
+        write_usize(row, read_usize(list + i as u32 * 4));
         write_u8(row + 4, 0);
         write_u8(row + 5, 0);
         i += 1;
@@ -244,14 +244,14 @@ pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_build_team_table(this: us
 
 /// Comparer for `wc_concacaf_cup_build_team_table`: the original builds its table; the copy then builds its own, which
 /// must have the same count and rows; the copy's table is freed and the original's put back.
-pub(crate) unsafe extern "thiscall" fn compare_wc_concacaf_cup_build_team_table(this: usize) -> i32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> i32>(IDX_WC_CONCACAF_CUP_BUILD_TEAM_TABLE)(this);
+pub(crate) unsafe extern "thiscall" fn compare_wc_concacaf_cup_build_team_table(this: u32) -> i32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> i32>(IDX_WC_CONCACAF_CUP_BUILD_TEAM_TABLE as u32)(this);
     let cup = Cup(this);
     let (t, n) = (cup.team_table(), cup.team_count());
     if o != 1 || t == 0 || !(0..=64).contains(&n) {
         return o;
     }
-    let rows = |t: usize, n: i16| core::slice::from_raw_parts(t as *const u8, n as usize * 6).to_vec();
+    let rows = |t: u32, n: i16| core::slice::from_raw_parts(t as *const u8, (n as u32 * 6) as usize).to_vec();
     let a = rows(t, n);
     let r = wc_concacaf_cup_build_team_table(this);
     let (t2, n2) = (cup.team_table(), cup.team_count());
@@ -283,7 +283,7 @@ pub(crate) unsafe extern "thiscall" fn compare_wc_concacaf_cup_build_team_table(
 /// 10 − (+0xbc). Short of either, 0; full, each part sorted (qsort `exe::crt_qsort`(part, count, 4, 0x4b0810), cdecl)
 /// and 1.
 /// Original: `WcConcacafCup::select_entrants` (0x916250, wc_concacaf_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_select_entrants(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_select_entrants(this: u32) -> u32 {
     use wc_cup_turnover_consts as wt;
     let cup = Cup(this);
     write_u8(this + wc_concacaf_cup_fields::EXEMPT_COUNT, 0); // the exempt North Americans
@@ -296,8 +296,8 @@ pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_select_entrants(this: usi
     } else {
         let (a, b) = hosts.split_at_mut(1);
         let n = exe::hostcountry_find_hosts(host_country, read_usize(KEY_CLUB_COMP_FIFA_WORLD_CUP), (cup.year() as u16).wrapping_add(2) as u32, &mut a[0], &mut b[0], 1) as i8;
-        for k in 0..n.max(0) as usize {
-            let h = hosts.get(k).copied().unwrap_or(-1); // ponytail: find_hosts gives at most the two slots
+        for k in 0..n.max(0) as u32 {
+            let h = hosts.get(k as usize).copied().unwrap_or(-1); // ponytail: find_hosts gives at most the two slots
             if h == -1 {
                 break;
             }
@@ -323,7 +323,7 @@ pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_select_entrants(this: usi
     if cup.year() == 0x7d0 {
         covered!("cx16_3 concacaf 2000 entrants");
         for (k, &key) in WC_CONCACAF_2000_ENTRANTS.iter().enumerate() {
-            write_usize(list + k * 4, exe::database_get_national_team(nation_of_id(read_u32(key) as i32)));
+            write_usize(list + ((k * 4) as u32), exe::database_get_national_team(nation_of_id(read_u32(key) as i32)));
         }
         return 1;
     }
@@ -340,10 +340,10 @@ pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_select_entrants(this: usi
             if id != hosts[0] && id != hosts[1] && team != champion {
                 let region = nation.region();
                 if region == 6 && caribbean < 0x19 {
-                    write_usize(list + caribbean as usize * 4, team);
+                    write_usize(list + caribbean as u32 * 4, team);
                     caribbean += 1;
                 } else if region == 7 && others < 0xa {
-                    write_usize(list + 0x64 + others as usize * 4, team);
+                    write_usize(list + 0x64 + others as u32 * 4, team);
                     others += 1;
                 }
                 if caribbean == caribbean_places && others == other_places {
@@ -364,10 +364,10 @@ pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_select_entrants(this: usi
 
 /// Comparer for `wc_concacaf_cup_select_entrants`: the original makes its list; the copy then makes its own, which must
 /// match it with the same result and counts; the copy's list is freed and the original's state put back.
-pub(crate) unsafe extern "thiscall" fn compare_wc_concacaf_cup_select_entrants(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_wc_concacaf_cup_select_entrants(this: u32) -> u32 {
     // 0x4afd80 re-sorts the competition history (unstable qsort): the copy starts from the original's input
     let history = crate::comparison::MemorySnapshot::read(&[comp_history_region()]);
-    let r = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_WC_CONCACAF_CUP_SELECT_ENTRANTS)(this);
+    let r = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_WC_CONCACAF_CUP_SELECT_ENTRANTS as u32)(this);
     let list = read_usize(this + wc_cup_turnover_consts::CUP_ENTRANT_LIST);
     let a = concacaf_entrants_state(this, r);
     let history_after = crate::comparison::MemorySnapshot::read(&[comp_history_region()]);
@@ -401,7 +401,7 @@ pub(crate) unsafe extern "thiscall" fn compare_wc_concacaf_cup_select_entrants(t
 /// draw news goes out twice. Returns 1 (the original the eax of the news call, unread by the constructor; the turnover
 /// passes it on), 0 after a box.
 /// Original: `WcConcacafCup::create_central_american_groups` (0x916cd0, wc_concacaf_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_create_central_american_groups(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_create_central_american_groups(this: u32) -> u32 {
     use wc_cup_turnover_consts as wt;
     let cup = Cup(this);
     let teams = exe::crt_malloc(0xc);
@@ -411,7 +411,7 @@ pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_create_central_american_g
     }
     covered!("cx16_3 central american groups");
     let (first, n1, second, n2) = concacaf_group_slots(read_u8(this + wc_concacaf_cup_fields::CENTRAL_NORTH_EXEMPT_COUNT) as i8);
-    take_concacaf_slots(this, &first[..n1], teams);
+    take_concacaf_slots(this, &first[..n1 as usize], teams);
     let (s, table) = concacaf_group_stage(this, 0, n1 as u32, teams, 0);
     write_usize(cup.stages(), s);
     if s == 0 {
@@ -420,7 +420,7 @@ pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_create_central_american_g
     }
     exe::crt_free(table);
     exe::league_send_group_draw_news(s);
-    take_concacaf_slots(this, &second[..n2], teams);
+    take_concacaf_slots(this, &second[..n2 as usize], teams);
     let (s, table) = concacaf_group_stage(this, 1, n2 as u32, teams, 1);
     write_usize(cup.stages() + 4, s);
     if s == 0 {
@@ -438,29 +438,29 @@ pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_create_central_american_g
 /// Comparer for `wc_concacaf_cup_create_central_american_groups`: it builds the stages and sends news, so only the
 /// original runs; then the plan: the current stage 1, the moved slots empty and each group's table with the entrants
 /// of its slots (taken before).
-pub(crate) unsafe extern "thiscall" fn compare_wc_concacaf_cup_create_central_american_groups(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_WC_CONCACAF_CUP_CREATE_CENTRAL_AMERICAN_GROUPS);
+pub(crate) unsafe extern "thiscall" fn compare_wc_concacaf_cup_create_central_american_groups(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_WC_CONCACAF_CUP_CREATE_CENTRAL_AMERICAN_GROUPS as u32);
     let list = read_usize(this + wc_cup_turnover_consts::CUP_ENTRANT_LIST);
     let stages = Cup(this).stages();
     if list == 0 || stages == 0 {
         return o(this);
     }
     let (first, n1, second, n2) = concacaf_group_slots(read_u8(this + wc_concacaf_cup_fields::CENTRAL_NORTH_EXEMPT_COUNT) as i8);
-    let plan = |slots: &[usize]| {
-        let mut v: Vec<usize> = slots.iter().map(|&s| read_usize(list + s * 4)).collect();
+    let plan = |slots: &[u32]| {
+        let mut v: Vec<u32> = slots.iter().map(|&s| read_usize(list + s * 4)).collect();
         v.sort_unstable();
         v
     };
-    let (p1, p2) = (plan(&first[..n1]), plan(&second[..n2]));
+    let (p1, p2) = (plan(&first[..n1 as usize]), plan(&second[..n2 as usize]));
     let r = o(this);
-    let teams_of = |s: usize| {
+    let teams_of = |s: u32| {
         let g = League(s);
-        let mut v: Vec<usize> = if !g.is_null() && g.table() != 0 { (0..g.club_count().max(0) as usize).map(|k| read_usize(g.table() + k * league_table_row::SIZE)).collect() } else { Vec::new() };
+        let mut v: Vec<u32> = if !g.is_null() && g.table() != 0 { (0..g.club_count().max(0) as u32).map(|k| read_usize(g.table() + k * league_table_row::SIZE)).collect() } else { Vec::new() };
         v.sort_unstable();
         v
     };
     let (g1, g2) = (teams_of(read_usize(stages)), teams_of(read_usize(stages + 4)));
-    let empty = first[..n1].iter().chain(second[..n2].iter()).all(|&s| read_usize(list + s * 4) == 0);
+    let empty = first[..n1 as usize].iter().chain(second[..n2 as usize].iter()).all(|&s| read_usize(list + s * 4) == 0);
     let ok = Cup(this).current_stage() == 1 && empty && g1 == p1 && g2 == p2;
     SCOREBOARD.record(ok, || format!("wc_concacaf_cup_create_central_american_groups({:#x}): groups {:x?} {:x?} plan {:x?} {:x?}, stage {}", this, g1, g2, p1, p2, Cup(this).current_stage() as i32));
     r
@@ -478,7 +478,7 @@ pub(crate) unsafe extern "thiscall" fn compare_wc_concacaf_cup_create_central_am
 /// that stage (`league::TABLE`, `league_table_row::SIZE`-byte rows, `league::CLUB_COUNT`), each team's nation busy too.
 /// Then Cup::update_for_date (`exe::cup_update_for_date`(this, today, full), thiscall, ret 8), whose eax it returns.
 /// Original: `WcConcacafCup::update_for_date` (0x915e40, wc_concacaf_cup.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_update_for_date(this: usize, today: usize, full: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_update_for_date(this: u32, today: u32, full: u32) -> u32 {
     let this = League(this);
     let cup = Cup(this.addr());
     if concacaf_busy_day(this.addr(), today) && full != 0 { // cx16_3: the busy day
@@ -489,7 +489,7 @@ pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_update_for_date(this: usi
         let list = read_usize(this.addr() + wc_cup_turnover_consts::CUP_ENTRANT_LIST);
         let mut k = 0i16;
         while (k as i32) < read_u32(this.addr() + league::NEXT_DRAW_DAY) as i32 {
-            let team = Club(read_usize(list + k as usize * 4));
+            let team = Club(read_usize(list + k as u32 * 4));
             if !team.is_null() {
                 exe::nationalteams_set_current_competition(national_teams, team.nation().addr(), record);
             }
@@ -499,12 +499,12 @@ pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_update_for_date(this: usi
         let mut s = -1i8;
         while current >= -1 && (s as i32) <= current {
             if s == -1 {
-                for i in 0..cup.team_count().max(0) as usize {
+                for i in 0..cup.team_count().max(0) as u32 {
                     exe::nationalteams_set_current_competition(national_teams, Club(read_usize(cup.team_table() + i * 6)).nation().addr(), record);
                 }
             } else {
-                let g = League(read_usize(cup.stages() + s as usize * 4));
-                for i in 0..g.club_count().max(0) as usize {
+                let g = League(read_usize(cup.stages() + s as u32 * 4));
+                for i in 0..g.club_count().max(0) as u32 {
                     exe::nationalteams_set_current_competition(national_teams, Club(read_usize(g.table() + i * league_table_row::SIZE)).nation().addr(), record);
                 }
             }
@@ -516,15 +516,15 @@ pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_update_for_date(this: usi
 
 /// Comparer for `wc_concacaf_cup_update_for_date`: the cup's day cannot run twice; only the original, and on the busy
 /// day with the full update every entrant's national team must be busy with the qualifying.
-pub(crate) unsafe extern "thiscall" fn compare_wc_concacaf_cup_update_for_date(this: usize, today: usize, full: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_wc_concacaf_cup_update_for_date(this: u32, today: u32, full: u32) -> u32 {
     let this = League(this);
     let busy = full != 0 && concacaf_busy_day(this.addr(), today);
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> u32>(IDX_WC_CONCACAF_CUP_UPDATE_FOR_DATE)(this.addr(), today, full);
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_WC_CONCACAF_CUP_UPDATE_FOR_DATE as u32)(this.addr(), today, full);
     if busy {
         let record = this.competition().addr();
         let list = read_usize(this.addr() + wc_cup_turnover_consts::CUP_ENTRANT_LIST);
         let n = read_u32(this.addr() + league::NEXT_DRAW_DAY) as i32;
-        let free: Vec<usize> = (0..n.clamp(0, 64) as usize)
+        let free: Vec<u32> = (0..n.clamp(0, 64) as u32)
             .map(|k| Club(read_usize(list + k * 4)))
             .filter(|t| !t.is_null() && !t.nation().is_null() && exe::nationalteams_get_current_competition(read_usize(G_NATIONAL_TEAMS), t.nation().addr()) != record)
             .map(|t| t.addr())
@@ -552,13 +552,13 @@ pub(crate) fn concacaf_predicted_positions(n: i32, exempt: i32) -> Vec<u32> {
 
 /// What the predicted positions leave in the game for each entrant of the list: its place in the statistics and its
 /// national team's current competition.
-pub(crate) unsafe fn concacaf_entrant_marks(this: usize) -> Vec<(usize, u8, usize)> {
+pub(crate) unsafe fn concacaf_entrant_marks(this: u32) -> Vec<(u32, u8, u32)> {
     let this = League(this);
     let (stats, list, n) = (this.comp_stats(), read_usize(this.addr() + wc_cup_turnover_consts::CUP_ENTRANT_LIST), read_u32(this.addr() + league::NEXT_DRAW_DAY) as i32);
     if stats == 0 || list == 0 || !(0..=64).contains(&n) {
         return Vec::new();
     }
-    (0..n as usize)
+    (0..n as u32)
         .map(|k| {
             let team = Club(read_usize(list + k * 4));
             if team.is_null() {
@@ -574,12 +574,12 @@ pub(crate) unsafe fn concacaf_entrant_marks(this: usize) -> Vec<(usize, u8, usiz
 
 /// The nation record of id `id` (`G_NATION_TABLE`, `nation::SIZE` bytes each).
 pub(crate) unsafe fn nation_of_id(id: i32) -> Nation {
-    Nation(read_usize(G_NATION_TABLE).wrapping_add((id as isize as usize).wrapping_mul(nation::SIZE)))
+    Nation(read_usize(G_NATION_TABLE).wrapping_add((id as i32 as u32).wrapping_mul(nation::SIZE)))
 }
 
 /// Counts an exempt nation into the CONCACAF section when it is North American: +0xba, and +0xbb when its region byte
 /// is 6 (the Caribbean [inference]) or +0xbc otherwise.
-pub(crate) unsafe fn concacaf_count_exempt(this: usize, nation: Nation) {
+pub(crate) unsafe fn concacaf_count_exempt(this: u32, nation: Nation) {
     let c = nation.continent();
     if c == 0 || read_usize(c) != read_usize(KEY_CONTINENT_NORTH_AMERICA) {
         return;
@@ -590,7 +590,7 @@ pub(crate) unsafe fn concacaf_count_exempt(this: usize, nation: Nation) {
 }
 
 /// What the entrants routine leaves: its result, the three exempt counts, the count and the 35 slots.
-pub(crate) unsafe fn concacaf_entrants_state(this: usize, r: u32) -> (u32, [u8; 3], u32, Vec<usize>) {
+pub(crate) unsafe fn concacaf_entrants_state(this: u32, r: u32) -> (u32, [u8; 3], u32, Vec<u32>) {
     let list = read_usize(this + wc_cup_turnover_consts::CUP_ENTRANT_LIST);
     let slots = if list != 0 { (0..0x23).map(|k| read_usize(list + k * 4)).collect() } else { Vec::new() };
     (r, [read_u8(this + wc_concacaf_cup_fields::EXEMPT_COUNT), read_u8(this + wc_concacaf_cup_fields::CARIBBEAN_EXEMPT_COUNT), read_u8(this + wc_concacaf_cup_fields::CENTRAL_NORTH_EXEMPT_COUNT)], read_u32(this + wc_concacaf_cup_fields::ENTRANT_COUNT), slots)
@@ -602,19 +602,19 @@ pub(crate) unsafe fn concacaf_entrants_state(this: usize, r: u32) -> (u32, [u8; 
 /// rounds, 3 and 1 points, category 0xa, the tie-breaks {1, 2, 3, 0}, the places {1, 1, 0, 0}, the year, `index`, the
 /// label, importance 0xf, 4, 0, flags 0x28, −1, 0, 2; the original pushes the rounds and the label with garbage in the
 /// high bytes, which the constructor does not read: the copy passes clean words). Returns (stage or 0, round table).
-pub(crate) unsafe fn concacaf_group_stage(this: usize, stage: u32, n: u32, teams: usize, index: u32) -> (usize, usize) {
+pub(crate) unsafe fn concacaf_group_stage(this: u32, stage: u32, n: u32, teams: u32, index: u32) -> (u32, u32) {
     let this = League(this);
     #[allow(clippy::type_complexity)]
-    let construct: unsafe extern "thiscall" fn(usize, usize, u32, usize, u32, usize, usize, u32, u32, u32, u32, usize, usize, u32, u32, u32, u32, u32, u32, u32, i32, u32, u32) -> usize =
-        core::mem::transmute(FN_LEAGUE_STAGE_LEAGUE_STAGE);
-    let create_schedule: unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, usize) -> usize = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE));
+    let construct: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, i32, u32, u32) -> u32 =
+        core::mem::transmute(FN_LEAGUE_STAGE_LEAGUE_STAGE as usize);
+    let create_schedule: unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE)) as usize);
     let tiebreaks: [u8; 4] = [1, 2, 3, 0];
     let places: [u8; 4] = [1, 1, 0, 0];
     let (mut rounds, mut label) = (0i16, 0i16);
     let table = create_schedule(this.addr(), stage, &mut rounds, &mut label, 0);
     let p = exe::crt_operator_new(0xee);
     let s = if p != 0 {
-        construct(p, this.addr(), n, teams, 2, this.competition().addr(), table, rounds as u16 as u32, 3, 1, 0xa, tiebreaks.as_ptr() as usize, places.as_ptr() as usize,
+        construct(p, this.addr(), n, teams, 2, this.competition().addr(), table, rounds as u16 as u32, 3, 1, 0xa, tiebreaks.as_ptr() as u32, places.as_ptr() as u32,
             this.year() as u16 as u32, index, label as u16 as u32, 0xf, 4, 0, 0x28, -1, 0, 2)
     } else {
         0
@@ -623,39 +623,39 @@ pub(crate) unsafe fn concacaf_group_stage(this: usize, stage: u32, n: u32, teams
 }
 
 /// Moves the entrants of the given slots of the list (+0xb2) into `teams`, leaving the slots empty.
-pub(crate) unsafe fn take_concacaf_slots(this: usize, slots: &[usize], teams: usize) {
+pub(crate) unsafe fn take_concacaf_slots(this: u32, slots: &[u32], teams: u32) {
     let list = read_usize(this + wc_cup_turnover_consts::CUP_ENTRANT_LIST);
     for (k, &s) in slots.iter().enumerate() {
-        write_usize(teams + k * 4, read_usize(list + s * 4));
+        write_usize(teams + ((k * 4) as u32), read_usize(list + s * 4));
         write_usize(list + s * 4, 0);
     }
 }
 
 /// The list slots of the two Central American groups: the first takes slots 25 and 27 (and 29 with fewer than two
 /// exempt non-Caribbean nations), the second 26 and 28 (and 30 with none).
-pub(crate) fn concacaf_group_slots(others: i8) -> ([usize; 3], usize, [usize; 3], usize) {
-    let n1 = 2 + (others < 2) as usize;
-    let n2 = 2 + (others < 1) as usize;
+pub(crate) fn concacaf_group_slots(others: i8) -> ([u32; 3], u32, [u32; 3], u32) {
+    let n1 = 2 + (others < 2) as u32;
+    let n2 = 2 + (others < 1) as u32;
     ([25, 27, 29], n1, [26, 28, 30], n2) // cx16_3: the alternate slots of the two groups
 }
 
 /// Whether `today` (the date's day and year words) is 10 January of the CONCACAF campaign year (`cup::YEAR`; the
 /// date built by Date::Date `exe::date_date_549f70`(&date, 10, 0, year, −1): 4 pushes; lea ecx -> thiscall, ret 0x10).
-pub(crate) unsafe fn concacaf_busy_day(this: usize, today: usize) -> bool {
+pub(crate) unsafe fn concacaf_busy_day(this: u32, today: u32) -> bool {
     let mut date = [0u16; 4];
     exe::date_date_549f70(&mut date, 0xa, 0, Cup(this).year() as u16 as u32, u32::MAX);
     read_u16(today + 2) == date[1] && read_u16(today) == date[0]
 }
 
 /// The CONCACAF section's vtable (WcConcacafCup).
-pub(crate) const WC_CONCACAF_CUP_VTABLE: usize = 0x970c24;
+pub(crate) const WC_CONCACAF_CUP_VTABLE: u32 = 0x970c24;
 
 /// WcConcacafCup::rank_teams (thiscall, ret 0), called by the constructor.
-pub(crate) const FN_WC_CONCACAF_CUP_RANK_TEAMS: usize = 0x917db0;
+pub(crate) const FN_WC_CONCACAF_CUP_RANK_TEAMS: u32 = 0x917db0;
 
 /// The 35 national teams of the 2000 CONCACAF campaign (the 2002 World Cup qualifying), by nation key, in the list's
 /// order: the 25 Caribbean slots, then the 10 Central and North American ones.
-pub(crate) const WC_CONCACAF_2000_ENTRANTS: [usize; 35] = [
+pub(crate) const WC_CONCACAF_2000_ENTRANTS: [u32; 35] = [
     KEY_NATION_CUBA, KEY_NATION_CAYMAN_ISLANDS, KEY_NATION_SAINT_LUCIA, KEY_NATION_SURINAM, KEY_NATION_ARUBA, KEY_NATION_PUERTO_RICO,
     KEY_NATION_BARBADOS, KEY_NATION_GRENADA, KEY_NATION_ST_VINCENT_THE_GRENADINES, KEY_NATION_US_VIRGIN_ISLANDS, KEY_NATION_ST_KITTS_NEVIS,
     KEY_NATION_TURKS_AND_CAICOS_ISLANDS, KEY_NATION_GUYANA, KEY_NATION_ANTIGUA_BARBUDA, KEY_NATION_BRITISH_VIRGIN_ISLANDS, KEY_NATION_BERMUDA,
@@ -673,14 +673,14 @@ pub(crate) const WC_CONCACAF_2000_ENTRANTS: [usize; 35] = [
 /// `cup::CURRENT_STAGE` + 1 and, by the new stage, WcConcacafCup::create_play_off_stage (2),
 /// create_semi_final_groups (3) or create_final_group (6), thiscall, ret 0, called directly.
 /// Original: `WcConcacafCup::advance_stage` (0x917060, wc_concacaf_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_advance_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_advance_stage(this: u32) {
     let cup = Cup(this);
     let current = cup.current_stage() as i32;
     if current >= (cup.stage_count() as i32).wrapping_sub(1) {
         return show_error_at(wc_cup_turnover_consts::WC_CONCACAF_CUP_CPP, 0x5d7);
     }
     let next = current + 1;
-    cup.set_current_stage(next as usize);
+    cup.set_current_stage(next as u32);
     covered!("cx16_10 concacaf next stage");
     let build = match next {
         2 => FN_WC_CONCACAF_CUP_CREATE_PLAY_OFF_STAGE,
@@ -693,9 +693,9 @@ pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_advance_stage(this: usize
 
 /// Comparer for `wc_concacaf_cup_advance_stage`: it builds stages, so only the original runs; the stage stays or moves
 /// on by one, or goes from 2 to 5 (the semi-final groups are built at stages 3 to 5 and the last one stays current).
-pub(crate) unsafe extern "thiscall" fn compare_wc_concacaf_cup_advance_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_wc_concacaf_cup_advance_stage(this: u32) {
     let before = Cup(this).current_stage() as i32;
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_WC_CONCACAF_CUP_ADVANCE_STAGE)(this);
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_WC_CONCACAF_CUP_ADVANCE_STAGE as u32)(this);
     let after = Cup(this).current_stage() as i32;
     // to stage 3 the original builds the three semi-final groups and leaves the current stage at the last, 5
     let ok = after == before || after == before + 1 || (before == 2 && after == 5);
@@ -715,7 +715,7 @@ pub(crate) unsafe extern "thiscall" fn compare_wc_concacaf_cup_advance_stage(thi
 /// its first round set up (Cup::set_up_round `exe::cup_set_up_round`(stage, 0), thiscall, ret 4). The SEH frame covers
 /// only the stage's new.
 /// Original: `WcConcacafCup::create_play_off_stage` (0x917110, wc_concacaf_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_create_play_off_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_create_play_off_stage(this: u32) {
     let this = League(this);
     let cpp = wc_cup_turnover_consts::WC_CONCACAF_CUP_CPP;
     let cup = Cup(this.addr());
@@ -729,16 +729,16 @@ pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_create_play_off_stage(thi
         write_usize(read_usize(this.addr() + wc_cup_turnover_consts::CUP_ENTRANT_LIST) + s * 4, 0);
     }
     for (k, &n) in nations.iter().enumerate() {
-        write_usize(teams + k * 4, n);
+        write_usize(teams + ((k * 4) as u32), n);
     }
-    let create_schedule: unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, usize) -> usize = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE));
+    let create_schedule: unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE)) as usize);
     let (mut rounds, mut label) = (0i16, 0i16);
     let table = create_schedule(this.addr(), 2, &mut rounds, &mut label, 0);
     let p = exe::crt_operator_new(0xb2);
     let stage = if p != 0 {
         #[allow(clippy::type_complexity)]
-        let construct: unsafe extern "thiscall" fn(usize, usize, u32, usize, u32, usize, usize, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> usize =
-            core::mem::transmute(FN_CUP_STAGE_CUP_STAGE);
+        let construct: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32 =
+            core::mem::transmute(FN_CUP_STAGE_CUP_STAGE as usize);
         construct(p, this.addr(), 6, teams, rounds as u16 as u32, this.competition().addr(), table, cup.year() as u16 as u32, 2, 4, label as u16 as u32, cup.importance_bias() as u32, 0, 0, 0, 0)
     } else {
         0
@@ -755,8 +755,8 @@ pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_create_play_off_stage(thi
 
 /// Comparer for `wc_concacaf_cup_create_play_off_stage`: it builds a stage, so only the original runs; then the plan:
 /// the current stage 2 and the stage's team table (6-byte rows) with the planned nations in order.
-pub(crate) unsafe extern "thiscall" fn compare_wc_concacaf_cup_create_play_off_stage(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_WC_CONCACAF_CUP_CREATE_PLAY_OFF_STAGE);
+pub(crate) unsafe extern "thiscall" fn compare_wc_concacaf_cup_create_play_off_stage(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_WC_CONCACAF_CUP_CREATE_PLAY_OFF_STAGE as u32);
     let cup = Cup(this);
     if read_usize(this + wc_cup_turnover_consts::CUP_ENTRANT_LIST) == 0 || cup.stages() == 0 || read_usize(cup.stages()) == 0 || read_usize(cup.stages() + 4) == 0 {
         return o(this);
@@ -768,7 +768,7 @@ pub(crate) unsafe extern "thiscall" fn compare_wc_concacaf_cup_create_play_off_s
         return;
     }
     let t = Cup(stage).team_table();
-    let read: Vec<usize> = if t != 0 { (0..plan.len()).map(|k| read_usize(t + k * 6)).collect() } else { Vec::new() };
+    let read: Vec<u32> = if t != 0 { (0..plan.len()).map(|k| read_usize(t + ((k * 6) as u32))).collect() } else { Vec::new() };
     SCOREBOARD.record(cup.current_stage() == 2 && read == plan, || format!("wc_concacaf_cup_create_play_off_stage({:#x}): {:x?} plan {:x?}", this, read, plan));
 }
 
@@ -779,7 +779,7 @@ pub(crate) unsafe extern "thiscall" fn compare_wc_concacaf_cup_create_play_off_s
 /// The codes of `wc_concacaf_progress_codes` (by +0xba and +0xbc, signed bytes) into the nation's statistics entry
 /// (`exe::comp_stats_find_club_entry`, not checked for null; `write_progress_codes` of the Minas Gerais state league).
 /// Original: `WcConcacafCup::set_club_progress` (0x918040, wc_concacaf_cup.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
+pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_set_club_progress(this: u32, club: u32, stage: u32, current: u32, best: u32, worst: u32) {
     let this = League(this);
     covered!("cx16_7 concacaf progress");
     let e = exe::comp_stats_find_club_entry(this.comp_stats(), club);
@@ -787,23 +787,23 @@ pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_set_club_progress(this: u
     write_progress_codes(e, c, b, w);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_wc_concacaf_cup_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32)>(IDX_WC_CONCACAF_CUP_SET_CLUB_PROGRESS);
+pub(crate) unsafe extern "thiscall" fn compare_wc_concacaf_cup_set_club_progress(this: u32, club: u32, stage: u32, current: u32, best: u32, worst: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32)>(IDX_WC_CONCACAF_CUP_SET_CLUB_PROGRESS as u32);
     compare_progress_codes("wc_concacaf_cup_set_club_progress", this, club, stage, (current, best, worst), || o(this, club, stage, current, best, worst),
         || wc_concacaf_cup_set_club_progress(this, club, stage, current, best, worst))
 }
 
 /// rule: the CONCACAF qualifying clears its run-by-stages flag (`cup::RUN_BY_STAGES` 0) and returns 1
 /// Original: `WcConcacafCup::skip_season_reset` (0x915fe0, wc_concacaf_cup.cpp, thiscall, ret 0; vtable +0x2c).
-pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_skip_season_reset(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_skip_season_reset(this: u32) -> u32 {
     covered!("cx16_9 concacaf reset");
     Cup(this).set_run_by_stages(0); // cx16_9: the flag cleared
     1
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_wc_concacaf_cup_skip_season_reset(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_WC_CONCACAF_CUP_SKIP_SEASON_RESET);
-    let (a, b, same, mo, mr) = crate::comparison::side_by_side_light(&[(this + cup::RUN_BY_STAGES, 1)], || o(this), || wc_concacaf_cup_skip_season_reset(this));
+pub(crate) unsafe extern "thiscall" fn compare_wc_concacaf_cup_skip_season_reset(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_WC_CONCACAF_CUP_SKIP_SEASON_RESET as u32);
+    let (a, b, same, mo, mr) = crate::comparison::side_by_side_light(&[((this + cup::RUN_BY_STAGES) as usize as u32, 1)], || o(this), || wc_concacaf_cup_skip_season_reset(this));
     SCOREBOARD.record(same && a == b, || format!("wc_concacaf_cup_skip_season_reset({:#x}) original={} {:x?} rust={} {:x?}", this, a, mo, b, mr));
     a
 }
@@ -830,7 +830,7 @@ pub(crate) unsafe extern "thiscall" fn compare_wc_concacaf_cup_skip_season_reset
 /// nothing.
 /// Original: `WcConcacafCup::build_fate_news_text` (0x9159b0, wc_concacaf_cup.cpp, thiscall, ret 0x28).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_build_fate_news_text(this: usize, club_index: u32, fate: u32, stage: u32, code: u32, a5: u32, a6: u32, a7: u32, a8: u32, full_sentence: u32, text: usize) {
+pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_build_fate_news_text(this: u32, club_index: u32, fate: u32, stage: u32, code: u32, a5: u32, a6: u32, a7: u32, a8: u32, full_sentence: u32, text: u32) {
     use wc_concacaf_fate_texts as t;
     let _ = a7;
     let comp = League(this).competition().addr();
@@ -879,8 +879,8 @@ pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_build_fate_news_text(this
 }
 
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn compare_wc_concacaf_cup_build_fate_news_text(this: usize, club_index: u32, fate: u32, stage: u32, code: u32, a5: u32, a6: u32, a7: u32, a8: u32, full_sentence: u32, text: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32, u32, u32, u32, u32, usize)>(IDX_WC_CONCACAF_CUP_BUILD_FATE_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_wc_concacaf_cup_build_fate_news_text(this: u32, club_index: u32, fate: u32, stage: u32, code: u32, a5: u32, a6: u32, a7: u32, a8: u32, full_sentence: u32, text: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32)>(IDX_WC_CONCACAF_CUP_BUILD_FATE_NEWS_TEXT as u32);
     compare_text_writer(text, || o(this, club_index, fate, stage, code, a5, a6, a7, a8, full_sentence, text),
         |t| wc_concacaf_cup_build_fate_news_text(this, club_index, fate, stage, code, a5, a6, a7, a8, full_sentence, t),
         || format!("wc_concacaf_cup_build_fate_news_text(club {}, fate {}, stage {}, code {:#x}, full {})", club_index, fate as u8, stage as u8 as i8, code as u16, full_sentence));
@@ -904,7 +904,7 @@ pub(crate) unsafe extern "thiscall" fn compare_wc_concacaf_cup_build_fate_news_t
 /// `qualify_nation_for_world_cup`(0x64), −1; 0xfe, the failed-to-qualify record (0x96, 0x64) and the end of the
 /// campaign, 0. Later stages, 0.
 /// Original: `WcConcacafCup::update_staff_records_for_status` (0x915710, wc_concacaf_cup.cpp, thiscall, ret 0x18).
-pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_update_staff_records_for_status(this: usize, club: usize, outcome: u32, stage: u32, out: usize, game: usize, _a6: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_update_staff_records_for_status(this: u32, club: u32, outcome: u32, stage: u32, out: u32, game: u32, _a6: u32) -> u32 {
     let cup = Cup(this);
     let comp = League(this).competition().addr();
     let game = Fixture(game);
@@ -915,7 +915,7 @@ pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_update_staff_records_for_
             covered!("rx11_2 concacaf knockout records");
             match outcome {
                 0 => {
-                    let next = cup.round_table() + (game.round_number() as isize as usize).wrapping_mul(cup_round::SIZE) + cup_round::SIZE + cup_round::ROUND_CODE;
+                    let next = cup.round_table() + (game.round_number() as i32 as u32).wrapping_mul(cup_round::SIZE) + cup_round::SIZE + cup_round::ROUND_CODE;
                     // simplification: the two words go in registers with garbage in the high 16 bits; 0x86bdd0 only uses the words
                     qualified((game.round_prefix() as u16 as u32, read_u16(next) as u32), 0x14);
                 }
@@ -978,8 +978,8 @@ pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_update_staff_records_for_
     }
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_wc_concacaf_cup_update_staff_records_for_status(this: usize, club: usize, outcome: u32, stage: u32, out: usize, game: usize, a6: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, usize, usize, u32) -> u32>(IDX_WC_CONCACAF_CUP_UPDATE_STAFF_RECORDS_FOR_STATUS);
+pub(crate) unsafe extern "thiscall" fn compare_wc_concacaf_cup_update_staff_records_for_status(this: u32, club: u32, outcome: u32, stage: u32, out: u32, game: u32, a6: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32) -> u32>(IDX_WC_CONCACAF_CUP_UPDATE_STAFF_RECORDS_FOR_STATUS as u32);
     let plan = concacaf_staff_records_plan(stage as u8 as i8, outcome as u8);
     compare_qualifying_staff_records("wc_concacaf_cup_update_staff_records_for_status", club, outcome, stage, out, plan, || o(this, club, outcome, stage, out, game, a6))
 }
@@ -997,7 +997,7 @@ pub(crate) unsafe extern "thiscall" fn compare_wc_concacaf_cup_update_staff_reco
 /// the group draw news (`exe::league_send_group_draw_news`). Group C: the array and the round table freed, then
 /// `cup::CURRENT_STAGE` g + 2 and its draw news. The SEH frame covers only each stage's new.
 /// Original: `WcConcacafCup::create_semi_final_groups` (0x917320, wc_concacaf_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_create_semi_final_groups(this: usize) {
+pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_create_semi_final_groups(this: u32) {
     let cpp = wc_cup_turnover_consts::WC_CONCACAF_CUP_CPP;
     let cup = Cup(this);
     let first = cup.current_stage() as u8;
@@ -1017,7 +1017,7 @@ pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_create_semi_final_groups(
         // simplification: with fewer than three survivors the original reads stack leftovers; the copy passes 0
         write_usize(teams + 4, caribbean[g].unwrap_or(0));
         write_usize(teams + 8, play_off[g].unwrap_or(0)); // rx11_5: one play-off survivor per group
-        write_usize(teams + 0xc, concacaf_semi_final_fourth(this, g));
+        write_usize(teams + 0xc, concacaf_semi_final_fourth(this, g as u32));
         let index = first.wrapping_add(g as u8);
         let (stage, table) = concacaf_qualifying_group_stage(this, index, teams, 4, 2, 0xf, 0x28);
         if g == 2 {
@@ -1028,7 +1028,7 @@ pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_create_semi_final_groups(
             return show_error_at(cpp, lines[g]);
         }
         if g == 2 {
-            cup.set_current_stage(index as i8 as isize as usize);
+            cup.set_current_stage(index as i8 as i32 as u32);
         } else {
             exe::crt_free(table);
         }
@@ -1046,7 +1046,7 @@ pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_create_semi_final_groups(
 /// the array and the round table freed; without a stage, the error box of line 0x742. No draw news, and the current
 /// stage is not touched (advance_stage set it).
 /// Original: `WcConcacafCup::create_final_group` (0x917830, wc_concacaf_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_create_final_group(this: usize) {
+pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_create_final_group(this: u32) {
     let cpp = wc_cup_turnover_consts::WC_CONCACAF_CUP_CPP;
     let cup = Cup(this);
     let index = cup.current_stage() as u8;
@@ -1056,11 +1056,11 @@ pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_create_final_group(this: 
         return show_error_at(cpp, 0x723);
     }
     covered!("rx11_5 concacaf final group");
-    let base = index.wrapping_sub(3) as i8 as isize;
-    for g in 0..3isize {
-        let group = read_usize(cup.stages() + (base + g) as usize * 4);
+    let base = index.wrapping_sub(3) as i8 as i32;
+    for g in 0..3i32 {
+        let group = read_usize(cup.stages() + (base + g) as u32 * 4);
         for row in 0..2 {
-            write_usize(teams + (g as usize * 2 + row) * 4, read_usize(exe::league_get_table_row(group, row as i32))); // rx11_5: the top two of each group
+            write_usize(teams + (g as u32 * 2 + row) * 4, read_usize(exe::league_get_table_row(group, row as i32))); // rx11_5: the top two of each group
         }
     }
     let (stage, table) = concacaf_qualifying_group_stage(this, index, teams, 6, qualifiers, 0x14, 0x24);
@@ -1074,8 +1074,8 @@ pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_create_final_group(this: 
 /// Comparer for `wc_concacaf_cup_create_semi_final_groups`: it builds stages and takes the seeded nations, so only the
 /// original runs; then the plan: the current stage two past the first group, and each group's table with its planned
 /// four (read before: the seeds in order, the survivors, the fourth) as a set.
-pub(crate) unsafe extern "thiscall" fn compare_wc_concacaf_cup_create_semi_final_groups(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_WC_CONCACAF_CUP_CREATE_SEMI_FINAL_GROUPS);
+pub(crate) unsafe extern "thiscall" fn compare_wc_concacaf_cup_create_semi_final_groups(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_WC_CONCACAF_CUP_CREATE_SEMI_FINAL_GROUPS as u32);
     let cup = Cup(this);
     let list = read_usize(this + wc_cup_turnover_consts::CUP_ENTRANT_LIST);
     if cup.stages() == 0 || list == 0 || (0..3).any(|k| read_usize(cup.stages() + k * 4) == 0) {
@@ -1087,19 +1087,19 @@ pub(crate) unsafe extern "thiscall" fn compare_wc_concacaf_cup_create_semi_final
     if caribbean.iter().chain(play_off.iter()).any(|t| t.is_none()) {
         return o(this);
     }
-    let seeds: Vec<usize> = (0x19..0x23).map(|s| read_usize(list + s * 4)).filter(|&n| n != 0).take(3).collect();
+    let seeds: Vec<u32> = (0x19..0x23).map(|s| read_usize(list + s * 4)).filter(|&n| n != 0).take(3).collect();
     if seeds.len() < 3 {
         return o(this);
     }
-    let plans: Vec<Vec<usize>> = (0..3).map(|g| {
-        let mut v = vec![seeds[g], caribbean[g].unwrap(), play_off[g].unwrap(), concacaf_semi_final_fourth(this, g)];
+    let plans: Vec<Vec<u32>> = (0..3).map(|g| {
+        let mut v = vec![seeds[g], caribbean[g].unwrap(), play_off[g].unwrap(), concacaf_semi_final_fourth(this, g as u32)];
         v.sort_unstable();
         v
     }).collect();
     o(this);
     let mut ok = cup.current_stage() as i32 == first as i8 as i32 + 2;
     for (g, plan) in plans.iter().enumerate() {
-        let stage = read_usize(cup.stages() + (first.wrapping_add(g as u8) as i8 as isize as usize) * 4);
+        let stage = read_usize(cup.stages() + (first.wrapping_add(g as u8) as i8 as i32 as u32) * 4);
         ok &= stage != 0 && league_stage_clubs(League(stage)) == *plan;
     }
     SCOREBOARD.record(ok, || format!("wc_concacaf_cup_create_semi_final_groups({:#x}): stage {} plans {:x?}", this, cup.current_stage() as i32, plans));
@@ -1107,20 +1107,20 @@ pub(crate) unsafe extern "thiscall" fn compare_wc_concacaf_cup_create_semi_final
 
 /// Comparer for `wc_concacaf_cup_create_final_group`: it builds a stage, so only the original runs; then the plan: the
 /// stage at the current index with the top two of the three semi-final groups (read before) as a set.
-pub(crate) unsafe extern "thiscall" fn compare_wc_concacaf_cup_create_final_group(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_WC_CONCACAF_CUP_CREATE_FINAL_GROUP);
+pub(crate) unsafe extern "thiscall" fn compare_wc_concacaf_cup_create_final_group(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_WC_CONCACAF_CUP_CREATE_FINAL_GROUP as u32);
     let cup = Cup(this);
     let index = cup.current_stage() as u8 as i8;
-    if cup.stages() == 0 || index < 3 || (0..3).any(|g| read_usize(cup.stages() + (index as usize - 3 + g) * 4) == 0) {
+    if cup.stages() == 0 || index < 3 || (0..3).any(|g| read_usize(cup.stages() + (index as u32 - 3 + g) * 4) == 0) {
         return o(this);
     }
-    let mut plan: Vec<usize> = (0..3).flat_map(|g| {
-        let t = League(read_usize(cup.stages() + (index as usize - 3 + g) * 4)).table();
+    let mut plan: Vec<u32> = (0..3).flat_map(|g| {
+        let t = League(read_usize(cup.stages() + (index as u32 - 3 + g) * 4)).table();
         [read_usize(t), read_usize(t + league_table_row::SIZE)]
     }).collect();
     plan.sort_unstable();
     o(this);
-    let stage = read_usize(cup.stages() + index as usize * 4);
+    let stage = read_usize(cup.stages() + index as u32 * 4);
     let ok = stage != 0 && league_stage_clubs(League(stage)) == plan;
     SCOREBOARD.record(ok, || format!("wc_concacaf_cup_create_final_group({:#x}): stage {} plan {:x?}", this, index, plan));
 }
@@ -1129,12 +1129,12 @@ pub(crate) unsafe extern "thiscall" fn compare_wc_concacaf_cup_create_final_grou
 /// last ten slots (+0xb2, slots 25 to 34; the original then empties that slot), the Caribbean knockout survivors (the
 /// cup's team table rows with status 2, in order) and the runners-up of the two Central American groups (row 1 of the
 /// tables of stages 0 and 1). Returns the nations and the seeded slot taken.
-pub(crate) unsafe fn concacaf_play_off_nations(this: usize) -> (Vec<usize>, Option<usize>) {
+pub(crate) unsafe fn concacaf_play_off_nations(this: u32) -> (Vec<u32>, Option<u32>) {
     let cup = Cup(this);
     let list = read_usize(this + wc_cup_turnover_consts::CUP_ENTRANT_LIST);
     let seeded = (0x19..0x23).find(|&s| read_usize(list + s * 4) != 0);
-    let mut v: Vec<usize> = seeded.map(|s| read_usize(list + s * 4)).into_iter().collect();
-    for i in 0..cup.team_count().max(0) as usize {
+    let mut v: Vec<u32> = seeded.map(|s| read_usize(list + s * 4)).into_iter().collect();
+    for i in 0..cup.team_count().max(0) as u32 {
         let row = cup.team_table() + i * 6;
         if read_u8(row + 5) == 2 {
             v.push(read_usize(row)); // a knockout survivor
@@ -1178,7 +1178,7 @@ pub(crate) fn wc_concacaf_progress_codes(stage: i8, exempt: i8, others: i8, curr
 }
 
 /// The club's link in a fate news (its short name, kind 0x7d5).
-pub(crate) unsafe fn link_fate_club(text: usize, club: Club) {
+pub(crate) unsafe fn link_fate_club(text: u32, club: Club) {
     exe::text_add_link(text, (club.addr() + club::SHORT_NAME) as *const u8, 0x7d5, club);
 }
 
@@ -1193,15 +1193,15 @@ pub(crate) fn concacaf_staff_records_plan(stage: i8, outcome: u8) -> (u32, bool)
 }
 
 /// The clubs of a league stage's table, sorted (a set: the stage may order them).
-pub(crate) unsafe fn league_stage_clubs(stage: League) -> Vec<usize> {
-    let mut v: Vec<usize> = (0..stage.club_count().max(0) as usize).map(|i| read_usize(stage.table() + i * league_table_row::SIZE)).collect();
+pub(crate) unsafe fn league_stage_clubs(stage: League) -> Vec<u32> {
+    let mut v: Vec<u32> = (0..stage.club_count().max(0) as u32).map(|i| read_usize(stage.table() + i * league_table_row::SIZE)).collect();
     v.sort_unstable();
     v
 }
 
 /// The next seeded CONCACAF nation: the first one left in the entrant list's slots 25 to 34
 /// (`wc_cup_turnover_consts::CUP_ENTRANT_LIST`), taken out of it (the slot zeroed). None when they are all taken.
-pub(crate) unsafe fn take_next_concacaf_seed(this: usize) -> Option<usize> {
+pub(crate) unsafe fn take_next_concacaf_seed(this: u32) -> Option<u32> {
     let list = read_usize(this + wc_cup_turnover_consts::CUP_ENTRANT_LIST);
     let slot = (0x19..0x23).find(|&s| read_usize(list + s * 4) != 0)?;
     let nation = read_usize(list + slot * 4);
@@ -1211,10 +1211,10 @@ pub(crate) unsafe fn take_next_concacaf_seed(this: usize) -> Option<usize> {
 
 /// The first three teams with status 1 (still in) of a cup's team table (6-byte rows), in order; fewer than three
 /// leave the rest None (the original then reads stack leftovers; see DEFEITOS_DO_ORIGINAL).
-pub(crate) unsafe fn first_three_still_in(cup: Cup) -> [Option<usize>; 3] {
+pub(crate) unsafe fn first_three_still_in(cup: Cup) -> [Option<u32>; 3] {
     let mut v = [None; 3];
     let mut k = 0;
-    for i in 0..cup.team_count().max(0) as usize {
+    for i in 0..cup.team_count().max(0) as u32 {
         let row = cup.team_table() + i * 6;
         if read_u8(row + 5) == 1 && k < 3 {
             v[k] = Some(read_usize(row));
@@ -1232,25 +1232,25 @@ pub(crate) unsafe fn first_three_still_in(cup: Cup) -> [Option<usize>; 3] {
 /// copy passes clean values) into `cup::STAGES`[index]. Returns the stage (or 0) and the round table. The Central
 /// American groups' `concacaf_group_stage` (cx16_3) is this with places {1, 1, 0, 0}, importance 0xf and code 0x28,
 /// without the store: one can replace the other when both are in the motor.
-pub(crate) unsafe fn concacaf_qualifying_group_stage(this: usize, index: u8, teams: usize, size: u32, qualifiers: u8, importance: u32, code: u32) -> (usize, usize) {
+pub(crate) unsafe fn concacaf_qualifying_group_stage(this: u32, index: u8, teams: u32, size: u32, qualifiers: u8, importance: u32, code: u32) -> (u32, u32) {
     let cup = Cup(this);
-    let create_schedule: unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, usize) -> usize = core::mem::transmute(read_usize(read_usize(this) + comp_vtable::CREATE_SCHEDULE));
+    let create_schedule: unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this) + comp_vtable::CREATE_SCHEDULE)) as usize);
     let (mut rounds, mut label) = (0i16, 0i16);
     let table = create_schedule(this, index as u32, &mut rounds, &mut label, 0);
     let tiebreaks: [u8; 4] = [1, 2, 3, 0];
     let places: [u8; 4] = [qualifiers, 0, 0, 0];
     #[allow(clippy::type_complexity)]
-    let construct: unsafe extern "thiscall" fn(usize, usize, u32, usize, u32, usize, usize, u32, u32, u32, u32, usize, usize, u32, u32, u32, u32, u32, u32, u32, i32, u32, u32) -> usize =
-        core::mem::transmute(FN_LEAGUE_STAGE_LEAGUE_STAGE);
+    let construct: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, i32, u32, u32) -> u32 =
+        core::mem::transmute(FN_LEAGUE_STAGE_LEAGUE_STAGE as usize);
     let p = exe::crt_operator_new(0xee);
     let stage = if p != 0 {
-        construct(p, this, size, teams, 2, League(this).competition().addr(), table, rounds as u16 as u32, 3, 1, 0xa, tiebreaks.as_ptr() as usize,
-            places.as_ptr() as usize, cup.year() as u16 as u32, index as u32, label as u16 as u32, importance, 4, 0, code, -1, 0, 2)
+        construct(p, this, size, teams, 2, League(this).competition().addr(), table, rounds as u16 as u32, 3, 1, 0xa, tiebreaks.as_ptr() as u32,
+            places.as_ptr() as u32, cup.year() as u16 as u32, index as u32, label as u16 as u32, importance, 4, 0, code, -1, 0, 2)
     } else {
         0
     };
-    write_usize(cup.stages() + (index as i8 as isize as usize).wrapping_mul(4), stage);
-    (read_usize(cup.stages() + (index as i8 as isize as usize).wrapping_mul(4)), table)
+    write_usize(cup.stages() + (index as i8 as i32 as u32).wrapping_mul(4), stage);
+    (read_usize(cup.stages() + (index as i8 as i32 as u32).wrapping_mul(4)), table)
 }
 
 /// The four nations of each CONCACAF semi-final group g (0, 1, 2): the next seeded nation, the g-th Caribbean knockout
@@ -1258,21 +1258,21 @@ pub(crate) unsafe fn concacaf_qualifying_group_stage(this: usize, index: u8, tea
 /// 1) and a Central American nation: the winner of group 0 (row 0 of `cup::STAGES`[0]) for group A, the entrant list's
 /// slot at the cup's `team_count` for group B, the winner of group 1 for group C. The B slot is a defect of the
 /// original [inference: the group 1 winner was meant, as in group C].
-pub(crate) unsafe fn concacaf_semi_final_fourth(this: usize, g: usize) -> usize {
+pub(crate) unsafe fn concacaf_semi_final_fourth(this: u32, g: u32) -> u32 {
     let cup = Cup(this);
     match g {
         0 => read_usize(League(read_usize(cup.stages())).table()),
-        1 => read_usize(read_usize(this + wc_cup_turnover_consts::CUP_ENTRANT_LIST) + (cup.team_count() as isize as usize).wrapping_mul(4)), // rx11_5: the B slot
+        1 => read_usize(read_usize(this + wc_cup_turnover_consts::CUP_ENTRANT_LIST) + (cup.team_count() as i32 as u32).wrapping_mul(4)), // rx11_5: the B slot
         _ => read_usize(League(read_usize(cup.stages() + 4)).table()),
     }
 }
 
 /// WcConcacafCup routines that build a stage (thiscall, ret 0): the play-off, the semi-final groups and the final group.
-pub(crate) const FN_WC_CONCACAF_CUP_CREATE_PLAY_OFF_STAGE: usize = 0x917110;
+pub(crate) const FN_WC_CONCACAF_CUP_CREATE_PLAY_OFF_STAGE: u32 = 0x917110;
 
-pub(crate) const FN_WC_CONCACAF_CUP_CREATE_SEMI_FINAL_GROUPS: usize = 0x917320;
+pub(crate) const FN_WC_CONCACAF_CUP_CREATE_SEMI_FINAL_GROUPS: u32 = 0x917320;
 
-pub(crate) const FN_WC_CONCACAF_CUP_CREATE_FINAL_GROUP: usize = 0x917830;
+pub(crate) const FN_WC_CONCACAF_CUP_CREATE_FINAL_GROUP: u32 = 0x917830;
 
 /// Reads the CONCACAF qualifying's own data from the saved game (`exe::crt_fread`, cdecl): the three exempt counts
 /// (+0xba, +0xbb, +0xbc, a byte each; short of 3, the error box of line 0x75a and 0); the entrant count (+0xb6, a dword;
@@ -1280,7 +1280,7 @@ pub(crate) const FN_WC_CONCACAF_CUP_CREATE_FINAL_GROUP: usize = 0x917830;
 /// and 0) in +0xb2; count indices into it (short, the box of line 0x772 and 0), turned back into clubs
 /// (`club_indices_to_pointers`). Returns 1. The list has 35 slots whatever the count read (always 35 in a saved game).
 /// Original: `WcConcacafCup::load_extra_data` (0x917aa0, wc_concacaf_cup.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_load_extra_data(this: usize, file: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_load_extra_data(this: u32, file: u32) -> u32 {
     let cpp = wc_cup_turnover_consts::WC_CONCACAF_CUP_CPP;
     let read = exe::crt_fread(this + wc_concacaf_cup_fields::EXEMPT_COUNT, 1, 1, file) + exe::crt_fread(this + wc_concacaf_cup_fields::CARIBBEAN_EXEMPT_COUNT, 1, 1, file) + exe::crt_fread(this + wc_concacaf_cup_fields::CENTRAL_NORTH_EXEMPT_COUNT, 1, 1, file);
     if read != 3 {
@@ -1311,7 +1311,7 @@ pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_load_extra_data(this: usi
 /// load reads it: the three exempt counts, the entrant count, and the list as club indices (`club_pointers_to_indices`,
 /// then back, `club_indices_to_pointers`). Returns the count.
 /// Original: `WcConcacafCup::save_extra_data` (0x917cd0, wc_concacaf_cup.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_save_extra_data(this: usize, file: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_save_extra_data(this: u32, file: u32) -> u32 {
     covered!("cx16_6 concacaf qualifying saved");
     for k in [0xba, 0xbb, 0xbc] {
         exe::crt_fwrite(this + k, 1, 1, file); // cx16_6: the three exempt counts
@@ -1325,29 +1325,29 @@ pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_save_extra_data(this: usi
     n
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_wc_concacaf_cup_load_extra_data(this: usize, file: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_WC_CONCACAF_CUP_LOAD_EXTRA_DATA);
+pub(crate) unsafe extern "thiscall" fn compare_wc_concacaf_cup_load_extra_data(this: u32, file: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_WC_CONCACAF_CUP_LOAD_EXTRA_DATA as u32);
     compare_qualifying_list_load("wc_concacaf_cup_load_extra_data", this, file, &[(0xb6, 4), (0xba, 3)], 0xb2, 0xb6, || o(this, file), || wc_concacaf_cup_load_extra_data(this, file))
 }
 
 /// Comparer for `wc_concacaf_cup_save_extra_data`: it writes the saved game (it cannot run twice), so only the
 /// original runs; the copy is proven by the save proof.
-pub(crate) unsafe extern "thiscall" fn compare_wc_concacaf_cup_save_extra_data(this: usize, file: usize) -> u32 {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_WC_CONCACAF_CUP_SAVE_EXTRA_DATA)(this, file)
+pub(crate) unsafe extern "thiscall" fn compare_wc_concacaf_cup_save_extra_data(this: u32, file: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_WC_CONCACAF_CUP_SAVE_EXTRA_DATA as u32)(this, file)
 }
 
 /// Turns a saved list of `n` club indices (−1 for none) back into club pointers (`club_at`; −1 becomes null).
-pub(crate) unsafe fn club_indices_to_pointers(list: usize, n: i32) {
-    for k in 0..n.max(0) as usize {
+pub(crate) unsafe fn club_indices_to_pointers(list: u32, n: i32) {
+    for k in 0..n.max(0) as u32 {
         let v = read_i32(list + k * 4);
-        write_usize(list + k * 4, if v != -1 { club_at(v as isize).addr() } else { 0 }); // cx16_6: the saved index back to the club
+        write_usize(list + k * 4, if v != -1 { club_at(v as i32).addr() } else { 0 }); // cx16_6: the saved index back to the club
     }
 }
 
 /// Turns a list of `n` club pointers into their indices (the club's id, `club::ID`, +0; null becomes −1), as the saved
 /// game stores them.
-pub(crate) unsafe fn club_pointers_to_indices(list: usize, n: i32) {
-    for k in 0..n.max(0) as usize {
+pub(crate) unsafe fn club_pointers_to_indices(list: u32, n: i32) {
+    for k in 0..n.max(0) as u32 {
         let c = read_usize(list + k * 4);
         write_u32(list + k * 4, if c != 0 { read_u32(c) } else { u32::MAX });
     }
@@ -1358,11 +1358,11 @@ pub(crate) unsafe fn club_pointers_to_indices(list: usize, n: i32) {
 /// (`count` of them, a dword at `count_at`) and the file positions must match. The copy's list is freed and the
 /// original's state put back.
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe fn compare_qualifying_list_load(name: &str, this: usize, file: usize, fields: &[(usize, usize)], list_at: usize, count_at: usize, original: impl FnOnce() -> u32, copy: impl FnOnce() -> u32) -> u32 {
+pub(crate) unsafe fn compare_qualifying_list_load(name: &str, this: u32, file: u32, fields: &[(u32, u32)], list_at: u32, count_at: u32, original: impl FnOnce() -> u32, copy: impl FnOnce() -> u32) -> u32 {
     let snapshot = |r: u32| {
-        let bytes: Vec<u8> = fields.iter().flat_map(|&(o, n)| core::slice::from_raw_parts((this + o) as *const u8, n).to_vec()).collect();
+        let bytes: Vec<u8> = fields.iter().flat_map(|&(o, n)| core::slice::from_raw_parts((this + o) as *const u8, n as usize).to_vec()).collect();
         let (list, n) = (read_usize(this + list_at), read_u32(this + count_at) as i32);
-        let entries: Vec<usize> = if list != 0 && r == 1 { (0..n.clamp(0, 256) as usize).map(|k| read_usize(list + k * 4)).collect() } else { Vec::new() };
+        let entries: Vec<u32> = if list != 0 && r == 1 { (0..n.clamp(0, 256) as u32).map(|k| read_usize(list + k * 4)).collect() } else { Vec::new() };
         (r, bytes, entries)
     };
     let at = exe::crt_ftell(file);
@@ -1381,8 +1381,8 @@ pub(crate) unsafe fn compare_qualifying_list_load(name: &str, this: usize, file:
     write_usize(this + list_at, list);
     let mut k = 0;
     for &(o, n) in fields {
-        core::ptr::copy_nonoverlapping(a.1.as_ptr().add(k), (this + o) as *mut u8, n);
-        k += n;
+        core::ptr::copy_nonoverlapping(a.1.as_ptr().add(k), (this + o) as *mut u8, n as usize);
+        k += (n as usize);
     }
     exe::crt_fseek(file, end_o, 0);
     SCOREBOARD.record(a == b && end_o == end_c, || format!("{}({:#x}): original {:x?} at {}, copy {:x?} at {} (from {})", name, this, a, end_o, b, end_c, at));
@@ -1394,7 +1394,7 @@ pub(crate) unsafe fn compare_qualifying_list_load(name: &str, this: usize, file:
 /// deleted and their vector freed and cleared (`delete_stages_and_vector`), the entrant list (+0xb2) freed when there
 /// is one (left), the statistics destroyed (`delete_comp_stats`), then Cup::~Cup (`exe::drop_cup`).
 /// Original: `WcConcacafCup::~WcConcacafCup` (0x914cc0, wc_concacaf_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_wc_concacaf_cup(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_wc_concacaf_cup(this: u32) {
     covered!("cx16_5 concacaf qualifying destroyed");
     write_usize(this, 0x970c24); // the WcConcacafCup vtable
     free_season_tables(Cup(this));
@@ -1409,17 +1409,17 @@ pub(crate) unsafe extern "thiscall" fn drop_wc_concacaf_cup(this: usize) {
 
 /// The scalar deleting destructor of the CONCACAF qualifying (`delete_through` with `WcConcacafCup::~WcConcacafCup`).
 /// Original: `WcConcacafCup::scalar_deleting_destructor` (0x914ca0, wc_concacaf_cup.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_wc_concacaf_cup(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_wc_concacaf_cup(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x914cc0)
 }
 
 /// Comparers of the destructors: they free memory (they cannot run twice); only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_drop_wc_concacaf_cup(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_WC_CONCACAF_CUP)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_wc_concacaf_cup(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_WC_CONCACAF_CUP as u32)(this)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_wc_concacaf_cup(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_WC_CONCACAF_CUP)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_wc_concacaf_cup(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_WC_CONCACAF_CUP as u32)(this, flags)
 }
 
 /// Writes a nation's CONCACAF qualifying progress into `buf`: by the round code `round` (a word) "First Round" (10),
@@ -1430,7 +1430,7 @@ pub(crate) unsafe extern "thiscall" fn compare_delete_wc_concacaf_cup(this: usiz
 /// writes nothing. Returns the writer's result (0 when nothing is written; the original leaves garbage in eax). `this`
 /// is not read.
 /// Original: `WcConcacafCup::write_progress_text` (0x916af0, wc_concacaf_cup.cpp, thiscall, ret 0x18).
-pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_write_progress_text(_this: usize, buf: usize, size: i32, stage: u32, round: u32, status: u32, comp: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_write_progress_text(_this: u32, buf: u32, size: i32, stage: u32, round: u32, status: u32, comp: u32) -> i32 {
     if size < 0x1e {
         show_error_at(wc_cup_turnover_consts::WC_CONCACAF_CUP_CPP, 0x527);
         return 0;
@@ -1456,8 +1456,8 @@ pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_write_progress_text(_this
     qualifying_progress_sprintf(buf, text, None)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_wc_concacaf_cup_write_progress_text(this: usize, buf: usize, size: i32, stage: u32, round: u32, status: u32, comp: usize) -> i32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, i32, u32, u32, u32, usize) -> i32>(IDX_WC_CONCACAF_CUP_WRITE_PROGRESS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_wc_concacaf_cup_write_progress_text(this: u32, buf: u32, size: i32, stage: u32, round: u32, status: u32, comp: u32) -> i32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, i32, u32, u32, u32, u32) -> i32>(IDX_WC_CONCACAF_CUP_WRITE_PROGRESS_TEXT as u32);
     compare_qualifying_progress_text("wc_concacaf_cup_write_progress_text", buf, size, stage, round, status, || o(this, buf, size, stage, round, status, comp),
         |b, n| wc_concacaf_cup_write_progress_text(this, b, n, stage, round, status, comp))
 }
@@ -1476,15 +1476,15 @@ pub(crate) unsafe extern "thiscall" fn compare_wc_concacaf_cup_write_progress_te
 /// of memory per stage. The original pushes the year as a word with garbage in the high bytes to 0x68a160, which reads
 /// the word.
 /// Original: `WcConcacafCup::create_round_table` (0x914de0, wc_concacaf_cup.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_create_round_table(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_create_round_table(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
     covered!("cx16_2 concacaf qualifying round table");
     let plan = wc_concacaf_cup_stage_plan(stage, read_u8(this + wc_concacaf_cup_fields::CENTRAL_NORTH_EXEMPT_COUNT) as i8);
     build_phase_table_with_fields(League(this), plan, &wc_concacaf_cup_stage_fields(this, stage), rounds, extra, league, wc_cup_turnover_consts::WC_CONCACAF_CUP_CPP)
 }
 
 /// Comparer for `wc_concacaf_cup_create_round_table`: side by side (`compare_phase_table_with_fields`).
-pub(crate) unsafe extern "thiscall" fn compare_wc_concacaf_cup_create_round_table(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_WC_CONCACAF_CUP_CREATE_ROUND_TABLE);
+pub(crate) unsafe extern "thiscall" fn compare_wc_concacaf_cup_create_round_table(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_WC_CONCACAF_CUP_CREATE_ROUND_TABLE as u32);
     let plan = wc_concacaf_cup_stage_plan(stage, read_u8(this + wc_concacaf_cup_fields::CENTRAL_NORTH_EXEMPT_COUNT) as i8);
     let fields = wc_concacaf_cup_stage_fields(this, stage);
     compare_phase_table_with_fields("wc_concacaf_cup_create_round_table", stage, plan, &fields, rounds, extra, league, || o(this, stage, rounds, extra, league),
@@ -1534,7 +1534,7 @@ pub(crate) fn wc_concacaf_cup_knockout_fields(caribbean: i8, year: i16) -> Vec<G
 }
 
 /// The competition-dependent fields of a CONCACAF stage: the knockout's (stage −1), none for the others.
-pub(crate) unsafe fn wc_concacaf_cup_stage_fields(this: usize, stage: u32) -> Vec<GoldcupScheduleOp> {
+pub(crate) unsafe fn wc_concacaf_cup_stage_fields(this: u32, stage: u32) -> Vec<GoldcupScheduleOp> {
     if stage as u8 == 0xff {
         wc_concacaf_cup_knockout_fields(read_u8(this + wc_concacaf_cup_fields::CARIBBEAN_EXEMPT_COUNT) as i8, Cup(this).year())
     } else {

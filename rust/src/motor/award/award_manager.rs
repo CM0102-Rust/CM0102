@@ -15,7 +15,7 @@ use super::*;
 /// (+6 of the 73-byte row of `G_MANAGER_MANAGER`) + 1000, between 6500 and 10000. Only the low words of the reputations
 /// count.
 /// Original: `award_raise_winner_reputation` (0x412f00, award_manager.cpp, cdecl).
-pub(crate) unsafe extern "C" fn award_raise_winner_reputation(person: usize, club: usize, nation: u32, world: u32, player: u32) {
+pub(crate) unsafe extern "C" fn award_raise_winner_reputation(person: u32, club: u32, nation: u32, world: u32, player: u32) {
     let person = Staff(person);
     let club = Club(club);
     let nation = nation as u16 as i16;
@@ -74,7 +74,7 @@ pub(crate) unsafe extern "C" fn award_raise_winner_reputation(person: usize, clu
     if club.is_null() {
         return;
     }
-    let row = read_usize(read_usize(G_MANAGER_MANAGER)).wrapping_add((read_i32(club.addr()) as usize).wrapping_mul(73)).wrapping_add(6);
+    let row = read_usize(read_usize(G_MANAGER_MANAGER)).wrapping_add((read_i32(club.addr()) as u32).wrapping_mul(73)).wrapping_add(6);
     let v = read_i16(row).wrapping_add(1000);
     let v = if v < 1 {
         1
@@ -93,17 +93,17 @@ pub(crate) unsafe extern "C" fn award_raise_winner_reputation(person: usize, clu
 /// (`write_news`(item, text, body): YEAR_AWARD::write_news, TEAM_AWARD::write_news..., thiscall, ret 0xc), whose eax it
 /// returns.
 /// Original: `AWARD_MANAGER::write_award_news` (0x4143f0, award_manager.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn write_award_news(this: usize, nation: i32, award: i32, item: usize, text: usize, body: u32) -> u32 {
-    let awards = read_usize(read_usize(this + award_manager_fields::NATION_AWARDS).wrapping_add((nation as isize * 4) as usize));
-    let object = read_usize(read_usize(awards + 4).wrapping_add((award as isize * 4) as usize));
+pub(crate) unsafe extern "thiscall" fn write_award_news(this: u32, nation: i32, award: i32, item: u32, text: u32, body: u32) -> u32 {
+    let awards = read_usize(read_usize(this + award_manager_fields::NATION_AWARDS).wrapping_add((nation as i32 * 4) as u32));
+    let object = read_usize(read_usize(awards + 4).wrapping_add((award as i32 * 4) as u32));
     covered!("mwg_15 award news");
-    let write: unsafe extern "thiscall" fn(usize, usize, usize, u32) -> u32 = core::mem::transmute(read_usize(read_usize(object) + 0xc));
+    let write: unsafe extern "thiscall" fn(u32, u32, u32, u32) -> u32 = core::mem::transmute((read_usize(read_usize(object) + 0xc)) as usize);
     write(object, item, text, body) // mwg15: headline or body
 }
 
 /// Comparer for `write_award_news`: side by side into two Texts (`compare_text_writer`).
-pub(crate) unsafe extern "thiscall" fn compare_write_award_news(this: usize, nation: i32, award: i32, item: usize, text: usize, body: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, i32, i32, usize, usize, u32) -> u32>(IDX_WRITE_AWARD_NEWS);
+pub(crate) unsafe extern "thiscall" fn compare_write_award_news(this: u32, nation: i32, award: i32, item: u32, text: u32, body: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, i32, i32, u32, u32, u32) -> u32>(IDX_WRITE_AWARD_NEWS as u32);
     let mut r = 0;
     compare_text_writer(text, || r = o(this, nation, award, item, text, body), |t| {
         write_award_news(this, nation, award, item, t, body);
@@ -119,7 +119,7 @@ pub(crate) unsafe extern "thiscall" fn compare_write_award_news(this: usize, nat
 /// word is the box's). Otherwise the shortlist goes into slot `count`, the count goes up by one and the result is the new
 /// count − 1 in ax (the original computes it from esi, whose high word is still `this`'s: kept).
 /// Original: `AWARD_MANAGER::add_shortlist` (0x4147f0, award_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn add_shortlist(this: usize, shortlist: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn add_shortlist(this: u32, shortlist: u32) -> u32 {
     use award_manager_fields as am;
     let capacity = read_u16(this + am::SHORTLIST_CAPACITY);
     if read_i16(this + am::SHORTLIST_COUNT) >= capacity as i16 {
@@ -136,20 +136,20 @@ pub(crate) unsafe extern "thiscall" fn add_shortlist(this: usize, shortlist: usi
         covered!("mwg_15 shortlists grown");
     }
     let count = read_i16(this + am::SHORTLIST_COUNT);
-    write_usize(read_usize(this + am::SHORTLISTS).wrapping_add((count as isize * 4) as usize), shortlist);
+    write_usize(read_usize(this + am::SHORTLISTS).wrapping_add((count as i32 * 4) as u32), shortlist);
     let count = count.wrapping_add(1);
     write_i16(this + am::SHORTLIST_COUNT, count);
     ((this as u32 & 0xffff_0000) | count as u16 as u32).wrapping_sub(1)
 }
 
 /// Comparer for `add_shortlist`.
-pub(crate) unsafe extern "thiscall" fn compare_add_shortlist(this: usize, shortlist: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_add_shortlist(this: u32, shortlist: u32) -> u32 {
     use award_manager_fields as am;
     let before = read_i16(this + am::SHORTLIST_COUNT);
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_ADD_SHORTLIST)(this, shortlist);
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_ADD_SHORTLIST as u32)(this, shortlist);
     let after = read_i16(this + am::SHORTLIST_COUNT);
     let ok = r as u16 == 0xffff || (after == before.wrapping_add(1) && r as u16 as i16 == before
-        && read_usize(read_usize(this + am::SHORTLISTS) + before as usize * 4) == shortlist);
+        && read_usize(read_usize(this + am::SHORTLISTS) + before as u32 * 4) == shortlist);
     SCOREBOARD.record(ok, || format!("add_shortlist({:#x}) count {} -> {}, returned {:#x}", shortlist, before, after, r));
     r
 }
@@ -159,15 +159,15 @@ pub(crate) unsafe extern "thiscall" fn compare_add_shortlist(this: usize, shortl
 /// `AWARD_MANAGER::add_year_award_record(record, first, last)`: `exe::file_llist_add_node` on the first file list
 /// (`YEAR_AWARD_FILE`) with (first, last, record), and returns what it returns.
 /// Original: `AWARD_MANAGER::add_year_award_record` (0x4142c0, award/award_manager.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn award_manager_add_year_award_record(this: usize, record: usize, first: usize, last: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn award_manager_add_year_award_record(this: u32, record: u32, first: u32, last: u32) -> u32 {
     exe::file_llist_add_node(read_usize(this + award_manager_consts::YEAR_AWARD_FILE), first, last, record as *const u8)
 }
 
 /// Comparer for `award_manager_add_year_award_record`.
 ///
 /// The record is written to the history file: it cannot run twice. Only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_award_manager_add_year_award_record(this: usize, record: usize, first: usize, last: usize) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize) -> usize>(IDX_AWARD_MANAGER_ADD_YEAR_AWARD_RECORD)(this, record, first, last)
+pub(crate) unsafe extern "thiscall" fn compare_award_manager_add_year_award_record(this: u32, record: u32, first: u32, last: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32) -> u32>(IDX_AWARD_MANAGER_ADD_YEAR_AWARD_RECORD as u32)(this, record, first, last)
 }
 
 /// Appends a team award history record to the team award file list.
@@ -175,15 +175,15 @@ pub(crate) unsafe extern "thiscall" fn compare_award_manager_add_year_award_reco
 /// `AWARD_MANAGER::add_team_award_record(record, first, last)`: `exe::file_llist_add_node` on the second file list
 /// (`TEAM_AWARD_FILE`) with (first, last, record), and returns what it returns.
 /// Original: `AWARD_MANAGER::add_team_award_record` (0x414300, award/award_manager.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn award_manager_add_team_award_record(this: usize, record: usize, first: usize, last: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn award_manager_add_team_award_record(this: u32, record: u32, first: u32, last: u32) -> u32 {
     exe::file_llist_add_node(read_usize(this + award_manager_consts::TEAM_AWARD_FILE), first, last, record as *const u8)
 }
 
 /// Comparer for `award_manager_add_team_award_record`.
 ///
 /// The record is written to the history file: it cannot run twice. Only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_award_manager_add_team_award_record(this: usize, record: usize, first: usize, last: usize) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize) -> usize>(IDX_AWARD_MANAGER_ADD_TEAM_AWARD_RECORD)(this, record, first, last)
+pub(crate) unsafe extern "thiscall" fn compare_award_manager_add_team_award_record(this: u32, record: u32, first: u32, last: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32) -> u32>(IDX_AWARD_MANAGER_ADD_TEAM_AWARD_RECORD as u32)(this, record, first, last)
 }
 
 /// The nation award object of a nation: the first of the 30 slots (`NATION_AWARDS`) holding one of kind 1 for that
@@ -191,7 +191,7 @@ pub(crate) unsafe extern "thiscall" fn compare_award_manager_add_team_award_reco
 ///
 /// `AWARD_MANAGER::find_nation_awards(nation)`. Without a nation, the game's error box (line 0x2b3) and 0.
 /// Original: `AWARD_MANAGER::find_nation_awards` (0x414340, award/award_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn find_nation_awards(this: usize, nation: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn find_nation_awards(this: u32, nation: u32) -> u32 {
     use award_manager_consts as am;
     if nation == 0 {
         show_error_at(am::AWARD_MANAGER_CPP, 0x2b3);
@@ -216,7 +216,7 @@ pub(crate) unsafe extern "thiscall" fn find_nation_awards(this: usize, nation: u
 /// nation takes it (the international awards). Then the world year ratings (+0x10, the players above 2000 of current
 /// reputation) and the selected nations' year ratings (+0xc), each when it exists.
 /// Original: `AWARD_MANAGER::process_fixture` (0x4134c0, award_manager.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn award_manager_process_fixture(this: usize, fixture: usize, record: usize) {
+pub(crate) unsafe extern "thiscall" fn award_manager_process_fixture(this: u32, fixture: u32, record: u32) {
     use award_manager_consts as am;
     let game = Fixture(fixture);
     if game.category() == 1 {
@@ -230,10 +230,10 @@ pub(crate) unsafe extern "thiscall" fn award_manager_process_fixture(this: usize
     if let Some(awards) = (0..am::NATION_AWARD_SLOTS).map(|i| read_usize(table + i * 4)).find(|&e| e != 0 && read_usize(e + am::AWARDS_NATION) == nation) {
         covered!("sx03_1 nation awards take the match");
         // virtual +8: record_match_ratings(fixture, record), thiscall, ret 8
-        let record_match: unsafe extern "thiscall" fn(usize, usize, usize) = core::mem::transmute(read_usize(read_usize(awards) + 8));
+        let record_match: unsafe extern "thiscall" fn(u32, u32, u32) = core::mem::transmute((read_usize(read_usize(awards) + 8)) as usize);
         record_match(awards, fixture, record); // sx03_1: the nation's awards
     }
-    let year_ratings: unsafe extern "thiscall" fn(usize, usize, usize, usize) = core::mem::transmute(FN_YEAR_RATINGS_RECORD_MATCH_RATINGS);
+    let year_ratings: unsafe extern "thiscall" fn(u32, u32, u32, u32) = core::mem::transmute(FN_YEAR_RATINGS_RECORD_MATCH_RATINGS as usize);
     let world = read_usize(this + AWARD_MANAGER_WORLD_YEAR_RATINGS);
     if world != 0 {
         covered!("sx03_1 world year ratings");
@@ -245,8 +245,8 @@ pub(crate) unsafe extern "thiscall" fn award_manager_process_fixture(this: usize
     }
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_award_manager_process_fixture(this: usize, fixture: usize, record: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_AWARD_MANAGER_PROCESS_FIXTURE)(this, fixture, record)
+pub(crate) unsafe extern "thiscall" fn compare_award_manager_process_fixture(this: u32, fixture: u32, record: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_AWARD_MANAGER_PROCESS_FIXTURE as u32)(this, fixture, record)
 }
 
 /// Runs the day for the award objects: each nation award object's daily slot, the past award block and both year
@@ -258,7 +258,7 @@ pub(crate) unsafe extern "thiscall" fn compare_award_manager_process_fixture(thi
 /// Then the world year ratings (+0x10) and the selected nations' year ratings (+0xc) are reset when the year is theirs
 /// (`YEAR_RATINGS::reset_if_year(today)`), each when it exists.
 /// Original: `AWARD_MANAGER::process_date` (0x413540, award_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn award_manager_process_date(this: usize, today: usize) {
+pub(crate) unsafe extern "thiscall" fn award_manager_process_date(this: u32, today: u32) {
     use award_manager_consts as am;
     let table = read_usize(this + am::NATION_AWARDS);
     for i in 0..am::NATION_AWARD_SLOTS {
@@ -266,19 +266,19 @@ pub(crate) unsafe extern "thiscall" fn award_manager_process_date(this: usize, t
         if awards != 0 {
             covered!("sx03_1 daily slot");
             // virtual +4: daily_update(today), thiscall, ret 4
-            let daily: unsafe extern "thiscall" fn(usize, usize) = core::mem::transmute(read_usize(read_usize(awards) + 4));
+            let daily: unsafe extern "thiscall" fn(u32, u32) = core::mem::transmute((read_usize(read_usize(awards) + 4)) as usize);
             daily(awards, today); // sx03_1: each nation's awards
         }
     }
     // +0xdc: the past award state block (+0x1c, 0x30 dwords) holds something
     if read_u32(this + 0xdc) != 0 {
         covered!("sx03_1 past award block cleared");
-        for k in 0..0x30usize {
+        for k in 0..0x30u32 {
             write_u32(this + award_manager_fields::VOTE_SLOTS + k * 4, 0);
         }
         write_u32(this + 0xdc, 0);
     }
-    let reset: unsafe extern "thiscall" fn(usize, usize) = core::mem::transmute(FN_YEAR_RATINGS_RESET_IF_YEAR);
+    let reset: unsafe extern "thiscall" fn(u32, u32) = core::mem::transmute(FN_YEAR_RATINGS_RESET_IF_YEAR as usize);
     for ratings in [read_usize(this + AWARD_MANAGER_WORLD_YEAR_RATINGS), read_usize(this + AWARD_MANAGER_SELECTED_YEAR_RATINGS)] {
         if ratings != 0 {
             reset(ratings, today);
@@ -286,8 +286,8 @@ pub(crate) unsafe extern "thiscall" fn award_manager_process_date(this: usize, t
     }
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_award_manager_process_date(this: usize, today: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_AWARD_MANAGER_PROCESS_DATE)(this, today)
+pub(crate) unsafe extern "thiscall" fn compare_award_manager_process_date(this: u32, today: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_AWARD_MANAGER_PROCESS_DATE as u32)(this, today)
 }
 
 /// Builds the base part of an award: its vtable, competitions, the two values the award class passes on, its
@@ -300,14 +300,14 @@ pub(crate) unsafe extern "thiscall" fn compare_award_manager_process_date(this: 
 /// `a2`; the reputations go to `award_fields::NATIONAL_REPUTATION` and `award_fields::WORLD_REPUTATION` (their low
 /// words) and the player flag to `award_fields::FOR_PLAYERS`. The seventh argument is not read. Returns the object.
 /// Original: `AWARD::AWARD` (0x412e40, award_manager.cpp, thiscall, ret 0x20).
-pub(crate) unsafe extern "thiscall" fn construct_award(this: usize, a1: u32, a2: u32, staff_comp: i32, national_reputation: u32, world_reputation: u32, club_comp: i32, _unused: u32, for_players: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_award(this: u32, a1: u32, a2: u32, staff_comp: i32, national_reputation: u32, world_reputation: u32, club_comp: i32, _unused: u32, for_players: u32) -> u32 {
     covered!("sx03_1 award built");
     write_u32(this, 0x967864);
-    write_usize(this + 5, read_usize(G_STAFF_COMP_TABLE).wrapping_add((staff_comp as usize).wrapping_mul(101)));
+    write_usize(this + 5, read_usize(G_STAFF_COMP_TABLE).wrapping_add((staff_comp as u32).wrapping_mul(101)));
     if club_comp == -1 {
         write_usize(this + 9, 0);
     } else {
-        write_usize(this + 9, read_usize(G_CLUB_COMP_TABLE).wrapping_add((club_comp as usize).wrapping_mul(107)));
+        write_usize(this + 9, read_usize(G_CLUB_COMP_TABLE).wrapping_add((club_comp as u32).wrapping_mul(107)));
     }
     write_u32(this + award_base::NATION_ID, a1);
     write_u32(this + award_base::INDEX, a2);
@@ -318,30 +318,30 @@ pub(crate) unsafe extern "thiscall" fn construct_award(this: usize, a1: u32, a2:
 }
 
 /// Comparer for `construct_award`: side by side over the 0x1d bytes of the base part.
-pub(crate) unsafe extern "thiscall" fn compare_construct_award(this: usize, a1: u32, a2: u32, staff_comp: i32, national_reputation: u32, world_reputation: u32, club_comp: i32, unused: u32, for_players: u32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, i32, u32, u32, i32, u32, u32) -> usize>(IDX_CONSTRUCT_AWARD);
-    let (r, _, equal, mo, mr) = crate::comparison::side_by_side(&[(this, 0x1d)], || o(this, a1, a2, staff_comp, national_reputation, world_reputation, club_comp, unused, for_players), || construct_award(this, a1, a2, staff_comp, national_reputation, world_reputation, club_comp, unused, for_players));
+pub(crate) unsafe extern "thiscall" fn compare_construct_award(this: u32, a1: u32, a2: u32, staff_comp: i32, national_reputation: u32, world_reputation: u32, club_comp: i32, unused: u32, for_players: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, i32, u32, u32, i32, u32, u32) -> u32>(IDX_CONSTRUCT_AWARD as u32);
+    let (r, _, equal, mo, mr) = crate::comparison::side_by_side(&[(this as usize as u32, 0x1d)], || o(this, a1, a2, staff_comp, national_reputation, world_reputation, club_comp, unused, for_players), || construct_award(this, a1, a2, staff_comp, national_reputation, world_reputation, club_comp, unused, for_players));
     SCOREBOARD.record(equal, || format!("construct_award(staff comp {}, club comp {}) original={:x?} rust={:x?}", staff_comp, club_comp, mo, mr));
     r
 }
 
 /// YEAR_RATINGS::record_match_ratings (0x9315d0, thiscall(fixture, record, filter), ret 0xc).
-pub(crate) const FN_YEAR_RATINGS_RECORD_MATCH_RATINGS: usize = 0x9315d0;
+pub(crate) const FN_YEAR_RATINGS_RECORD_MATCH_RATINGS: u32 = 0x9315d0;
 
 /// YEAR_RATINGS::reset_if_year (0x931aa0, thiscall(today), ret 4).
-pub(crate) const FN_YEAR_RATINGS_RESET_IF_YEAR: usize = 0x931aa0;
+pub(crate) const FN_YEAR_RATINGS_RESET_IF_YEAR: u32 = 0x931aa0;
 
 /// The award manager's two year ratings (+0x10: every player, +0xc: the selected nations) and the filters (cdecl
 /// `filter(person, fixture)`) each one is fed with.
-pub(crate) const AWARD_MANAGER_WORLD_YEAR_RATINGS: usize = 0x10;
+pub(crate) const AWARD_MANAGER_WORLD_YEAR_RATINGS: u32 = 0x10;
 
-pub(crate) const AWARD_MANAGER_SELECTED_YEAR_RATINGS: usize = 0xc;
+pub(crate) const AWARD_MANAGER_SELECTED_YEAR_RATINGS: u32 = 0xc;
 
 /// award_rating_filter_reputation_over_2000: a player whose current reputation is above 2000.
-pub(crate) const AWARD_FILTER_REPUTATION_OVER_2000: usize = 0x414b20;
+pub(crate) const AWARD_FILTER_REPUTATION_OVER_2000: u32 = 0x414b20;
 
 /// award_rating_filter_selected_nations: Denmark, Belgium, France, Holland or Sweden (the player's or the fixture's).
-pub(crate) const AWARD_FILTER_SELECTED_NATIONS: usize = 0x414b40;
+pub(crate) const AWARD_FILTER_SELECTED_NATIONS: u32 = 0x414b40;
 
 /// Rule: a human manager's pending vote is the player he picked on the nominations screen and the award's indices,
 /// kept in his own slot until he casts it.
@@ -350,7 +350,7 @@ pub(crate) const AWARD_FILTER_SELECTED_NATIONS: usize = 0x414b40;
 /// gets the player, `first` and `second` (three dwords); a manager outside the slots: the award_manager.cpp box at line
 /// 0x3bc and nothing written.
 /// Original: `AWARD_MANAGER::set_pending_vote` (0x4148e0, award_manager.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn award_manager_set_pending_vote(this: usize, manager: usize, player: usize, first: u32, second: u32) {
+pub(crate) unsafe extern "thiscall" fn award_manager_set_pending_vote(this: u32, manager: u32, player: u32, first: u32, second: u32) {
     let Some(k) = award_vote_slot_index(manager) else {
         return show_error_at(0x987e24, 0x3bc);
     };
@@ -363,8 +363,8 @@ pub(crate) unsafe extern "thiscall" fn award_manager_set_pending_vote(this: usiz
 
 /// Comparer for `award_manager_set_pending_vote`: the original (outside the slots only the original, with its box);
 /// then the slot must hold the three arguments.
-pub(crate) unsafe extern "thiscall" fn compare_award_manager_set_pending_vote(this: usize, manager: usize, player: usize, first: u32, second: u32) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, u32, u32)>(IDX_AWARD_MANAGER_SET_PENDING_VOTE)(this, manager, player, first, second);
+pub(crate) unsafe extern "thiscall" fn compare_award_manager_set_pending_vote(this: u32, manager: u32, player: u32, first: u32, second: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32)>(IDX_AWARD_MANAGER_SET_PENDING_VOTE as u32)(this, manager, player, first, second);
     if let Some(k) = award_vote_slot_index(manager) {
         let slot = this + AWARD_VOTE_SLOTS + k * AWARD_VOTE_SLOT_SIZE;
         let ok = read_usize(slot) == player && read_u32(slot + 4) == first && read_u32(slot + 8) == second;
@@ -378,7 +378,7 @@ pub(crate) unsafe extern "thiscall" fn compare_award_manager_set_pending_vote(th
 /// `AWARD_MANAGER::get_pending_vote(manager, player)`: no manager: 0; a manager outside the slots: the
 /// award_manager.cpp box at line 0x3e1 and 0; otherwise the address of his slot when its player is `player`, else 0.
 /// Original: `AWARD_MANAGER::get_pending_vote` (0x4149a0, award_manager.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn award_manager_get_pending_vote(this: usize, manager: usize, player: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn award_manager_get_pending_vote(this: u32, manager: u32, player: u32) -> u32 {
     if manager == 0 {
         return 0;
     }
@@ -397,8 +397,8 @@ pub(crate) unsafe extern "thiscall" fn award_manager_get_pending_vote(this: usiz
 
 /// Comparer for `award_manager_get_pending_vote`: side by side (it only reads; outside the slots only the original,
 /// so the box is not shown twice): the same return.
-pub(crate) unsafe extern "thiscall" fn compare_award_manager_get_pending_vote(this: usize, manager: usize, player: usize) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> usize>(IDX_AWARD_MANAGER_GET_PENDING_VOTE)(this, manager, player);
+pub(crate) unsafe extern "thiscall" fn compare_award_manager_get_pending_vote(this: u32, manager: u32, player: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_AWARD_MANAGER_GET_PENDING_VOTE as u32)(this, manager, player);
     if manager != 0 && award_vote_slot_index(manager).is_none() {
         return r;
     }
@@ -413,7 +413,7 @@ pub(crate) unsafe extern "thiscall" fn compare_award_manager_get_pending_vote(th
 /// `AWARD_MANAGER::get_year_award_records(first, last)`: FILE_LLIST::get_nodes (`exe::file_llist_get_nodes`) on the
 /// first history list (+0), a new LLIST (or 0).
 /// Original: `AWARD_MANAGER::get_year_award_records` (0x4142e0, award_manager.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn award_manager_get_year_award_records(this: usize, first: u32, last: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn award_manager_get_year_award_records(this: u32, first: u32, last: u32) -> u32 {
     covered!("rx10_10 year award records");
     exe::file_llist_get_nodes(read_usize(this), first, last) // rx10_10: the year awards' history file
 }
@@ -423,33 +423,33 @@ pub(crate) unsafe extern "thiscall" fn award_manager_get_year_award_records(this
 ///
 /// `AWARD_MANAGER::get_team_award_records(first, last)`: FILE_LLIST::get_nodes on the second history list (+4).
 /// Original: `AWARD_MANAGER::get_team_award_records` (0x414320, award_manager.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn award_manager_get_team_award_records(this: usize, first: u32, last: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn award_manager_get_team_award_records(this: u32, first: u32, last: u32) -> u32 {
     covered!("rx10_10 team award records");
     exe::file_llist_get_nodes(read_usize(this + 4), first, last) // rx10_10: the team awards' history file
 }
 
 /// Comparer for `award_manager_get_year_award_records` (`compare_award_history_records`).
-pub(crate) unsafe extern "thiscall" fn compare_award_manager_get_year_award_records(this: usize, first: u32, last: u32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32) -> usize>(IDX_AWARD_MANAGER_GET_YEAR_AWARD_RECORDS);
+pub(crate) unsafe extern "thiscall" fn compare_award_manager_get_year_award_records(this: u32, first: u32, last: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_AWARD_MANAGER_GET_YEAR_AWARD_RECORDS as u32);
     compare_award_history_records("award_manager_get_year_award_records", read_usize(this), first, last, || o(this, first, last))
 }
 
 /// Comparer for `award_manager_get_team_award_records` (`compare_award_history_records`).
-pub(crate) unsafe extern "thiscall" fn compare_award_manager_get_team_award_records(this: usize, first: u32, last: u32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32) -> usize>(IDX_AWARD_MANAGER_GET_TEAM_AWARD_RECORDS);
+pub(crate) unsafe extern "thiscall" fn compare_award_manager_get_team_award_records(this: u32, first: u32, last: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_AWARD_MANAGER_GET_TEAM_AWARD_RECORDS as u32);
     compare_award_history_records("award_manager_get_team_award_records", read_usize(this + 4), first, last, || o(this, first, last))
 }
 
 /// The vote slot index of a manager: its staff id minus the staff count plus 16, when it is from 0 to 16 (the last
 /// 16 staff records, and one past them).
-pub(crate) unsafe fn award_vote_slot_index(manager: usize) -> Option<usize> {
+pub(crate) unsafe fn award_vote_slot_index(manager: u32) -> Option<u32> {
     let k = (read_u32(manager) as i32).wrapping_sub(read_u32(G_STAFF_COUNT) as i32).wrapping_add(0x10);
-    if (0..=0x10).contains(&k) { Some(k as usize) } else { None }
+    if (0..=0x10).contains(&k) { Some(k as u32) } else { None }
 }
 
 /// The history list comparer: only the original (each call reads the file and allocates a new list; a second read
 /// is not risked on a screen), then the plan: no list, or a list whose node count is not negative.
-pub(crate) unsafe fn compare_award_history_records(name: &str, file_list: usize, first: u32, last: u32, original: impl FnOnce() -> usize) -> usize {
+pub(crate) unsafe fn compare_award_history_records(name: &str, file_list: u32, first: u32, last: u32, original: impl FnOnce() -> u32) -> u32 {
     let r = original();
     let ok = r == 0 || read_i16(r + llist::COUNT) >= 0;
     SCOREBOARD.record(ok, || format!("{}({:#x}, {}, {}): list {:#x}", name, file_list, first, last, r));
@@ -458,9 +458,9 @@ pub(crate) unsafe fn compare_award_history_records(name: &str, file_list: usize,
 
 /// The human managers' vote slots of the AWARD_MANAGER: 17 slots of 12 bytes from +0x1c (the player, then the two
 /// award indices), one per human manager by staff id (the humans are the last staff records).
-pub(crate) const AWARD_VOTE_SLOTS: usize = 0x1c;
+pub(crate) const AWARD_VOTE_SLOTS: u32 = 0x1c;
 
-pub(crate) const AWARD_VOTE_SLOT_SIZE: usize = 0xc;
+pub(crate) const AWARD_VOTE_SLOT_SIZE: u32 = 0xc;
 
 /// Builds the award manager: the CD check, the history file lists of the past year awards and team awards, then the
 /// award objects and the two year ratings tables, from the saved game or new.
@@ -475,7 +475,7 @@ pub(crate) const AWARD_VOTE_SLOT_SIZE: usize = 0xc;
 /// (`AWARD_MANAGER_WORLD_YEAR_RATINGS`, turning over on 20 May) and the selected nations' ones
 /// (`AWARD_MANAGER_SELECTED_YEAR_RATINGS`, on day 364), each 0 when its allocation fails. Returns the object.
 /// Original: `AWARD_MANAGER::AWARD_MANAGER` (0x413180, award_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn award_manager_construct(this: usize, save: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn award_manager_construct(this: u32, save: u32) -> u32 {
     use award_manager_build as b;
     use award_manager_consts as am;
     find_game_cd(b::CD_DRIVE_TYPE_JUMP, b::CD_FOUND_TEST);
@@ -493,9 +493,9 @@ pub(crate) unsafe extern "thiscall" fn award_manager_construct(this: usize, save
         return this;
     }
     covered!("rxf_1 new award manager");
-    let create: unsafe extern "thiscall" fn(usize, usize) = core::mem::transmute(FN_AWARD_MANAGER_CREATE_NATION_AWARDS);
+    let create: unsafe extern "thiscall" fn(u32, u32) = core::mem::transmute(FN_AWARD_MANAGER_CREATE_NATION_AWARDS as usize);
     create(this, 0); // rxf_1: the new game's award objects
-    let free_history: unsafe extern "C" fn() = core::mem::transmute(FN_DATABASE_FREE_STAFF_COMP_HISTORY_TABLE);
+    let free_history: unsafe extern "C" fn() = core::mem::transmute(FN_DATABASE_FREE_STAFF_COMP_HISTORY_TABLE as usize);
     free_history();
     write_usize(this + AWARD_MANAGER_WORLD_YEAR_RATINGS, award_manager_new_year_ratings(award_manager_world_ratings_day(), 0));
     write_usize(this + AWARD_MANAGER_SELECTED_YEAR_RATINGS, award_manager_new_year_ratings(b::SELECTED_RATINGS_DAY, 0));
@@ -506,8 +506,8 @@ pub(crate) unsafe extern "thiscall" fn award_manager_construct(this: usize, save
 ///
 /// It searches the CD, builds the file lists and allocates (or loads) the awards: it cannot run twice. Only the
 /// original runs; the copy is proven by the new career's .qst and by loading the holiday save (levas/N/CARGA).
-pub(crate) unsafe extern "thiscall" fn compare_award_manager_construct(this: usize, save: usize) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_AWARD_MANAGER_CONSTRUCT)(this, save)
+pub(crate) unsafe extern "thiscall" fn compare_award_manager_construct(this: u32, save: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_AWARD_MANAGER_CONSTRUCT as u32)(this, save)
 }
 
 /// Destroys the award manager: the 30 award objects, the two history file lists, the two year ratings tables and the
@@ -520,11 +520,11 @@ pub(crate) unsafe extern "thiscall" fn compare_award_manager_construct(this: usi
 /// it frees the pointer at +0) and `operator delete`; the shortlists (`SHORTLISTS`) present are freed. No pointer is
 /// zeroed.
 /// Original: `AWARD_MANAGER::~AWARD_MANAGER` (0x413410, award_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn award_manager_destruct(this: usize) {
+pub(crate) unsafe extern "thiscall" fn award_manager_destruct(this: u32) {
     use award_manager_consts as am;
     let table = read_usize(this + am::NATION_AWARDS);
     if table != 0 {
-        let destroy: unsafe extern "thiscall" fn(usize) = core::mem::transmute(FN_NATION_AWARDS_DESTRUCT);
+        let destroy: unsafe extern "thiscall" fn(u32) = core::mem::transmute(FN_NATION_AWARDS_DESTRUCT as usize);
         for k in 0..am::NATION_AWARD_SLOTS {
             let awards = read_usize(read_usize(this + am::NATION_AWARDS) + 4 * k);
             if awards != 0 {
@@ -534,7 +534,7 @@ pub(crate) unsafe extern "thiscall" fn award_manager_destruct(this: usize) {
         }
         exe::crt_free(read_usize(this + am::NATION_AWARDS));
     }
-    let destroy: unsafe extern "thiscall" fn(usize) = core::mem::transmute(FILE_LLIST_DESTRUCT);
+    let destroy: unsafe extern "thiscall" fn(u32) = core::mem::transmute(FILE_LLIST_DESTRUCT as usize);
     for field in [am::YEAR_AWARD_FILE, am::TEAM_AWARD_FILE, AWARD_MANAGER_WORLD_YEAR_RATINGS, AWARD_MANAGER_SELECTED_YEAR_RATINGS] {
         let p = read_usize(this + field);
         if p != 0 {
@@ -552,8 +552,8 @@ pub(crate) unsafe extern "thiscall" fn award_manager_destruct(this: usize) {
 ///
 /// It frees the awards and the lists: it cannot run twice. Only the original runs; the copy is proven by loading the
 /// holiday save (free_game_data destroys the manager first) and by the careers (the game creation frees it).
-pub(crate) unsafe extern "thiscall" fn compare_award_manager_destruct(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_AWARD_MANAGER_DESTRUCT)(this)
+pub(crate) unsafe extern "thiscall" fn compare_award_manager_destruct(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_AWARD_MANAGER_DESTRUCT as u32)(this)
 }
 
 /// Reads the award manager from the saved game: the award objects, then the world and the selected nations' year
@@ -565,7 +565,7 @@ pub(crate) unsafe extern "thiscall" fn compare_award_manager_destruct(this: usiz
 /// over on 20 May) and the selected nations' ones (`AWARD_MANAGER_SELECTED_YEAR_RATINGS`, day 364) read from it (0
 /// when an allocation fails); the item closed and 1.
 /// Original: `AWARD_MANAGER::load` (0x413fe0, award_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn award_manager_load(this: usize, save: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn award_manager_load(this: u32, save: u32) -> u32 {
     use award_manager_build as b;
     if save == 0 {
         show_error_box(award_manager_consts::AWARD_MANAGER_CPP, 0x21d);
@@ -577,7 +577,7 @@ pub(crate) unsafe extern "thiscall" fn award_manager_load(this: usize, save: usi
         return 0;
     }
     covered!("rxf_1 load awards.dat");
-    let create: unsafe extern "thiscall" fn(usize, usize) = core::mem::transmute(FN_AWARD_MANAGER_CREATE_NATION_AWARDS);
+    let create: unsafe extern "thiscall" fn(u32, u32) = core::mem::transmute(FN_AWARD_MANAGER_CREATE_NATION_AWARDS as usize);
     create(this, z);
     write_usize(this + AWARD_MANAGER_WORLD_YEAR_RATINGS, award_manager_new_year_ratings(award_manager_world_ratings_day(), z));
     write_usize(this + AWARD_MANAGER_SELECTED_YEAR_RATINGS, award_manager_new_year_ratings(b::SELECTED_RATINGS_DAY, z));
@@ -589,8 +589,8 @@ pub(crate) unsafe extern "thiscall" fn award_manager_load(this: usize, save: usi
 ///
 /// It builds the awards from the save item: it cannot run twice. Only the original runs; the copy is proven by loading
 /// the holiday save in the save proof (levas/N/CARGA).
-pub(crate) unsafe extern "thiscall" fn compare_award_manager_load(this: usize, save: usize) -> u32 {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_AWARD_MANAGER_LOAD)(this, save)
+pub(crate) unsafe extern "thiscall" fn compare_award_manager_load(this: u32, save: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_AWARD_MANAGER_LOAD as u32)(this, save)
 }
 
 /// Builds the award manager's table of award objects: the World Cup's and the international ones always, the
@@ -603,7 +603,7 @@ pub(crate) unsafe extern "thiscall" fn compare_award_manager_load(this: usize, s
 /// staff competition key of the new one is -1 (a database without those awards). A slot whose gate stays shut keeps
 /// 0. Nothing is returned.
 /// Original: `AWARD_MANAGER::create_nation_awards` (0x4135b0, award_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn award_manager_create_nation_awards(this: usize, file: usize) {
+pub(crate) unsafe extern "thiscall" fn award_manager_create_nation_awards(this: u32, file: u32) {
     write_usize(this + award_manager_consts::NATION_AWARDS, exe::crt_calloc(award_manager_consts::NATION_AWARD_SLOTS as u32, 4));
     covered!("rxf_2 create the award objects");
     for (k, &(gate, ctor, old)) in AWARD_SLOTS.iter().enumerate() {
@@ -614,18 +614,18 @@ pub(crate) unsafe extern "thiscall" fn award_manager_create_nation_awards(this: 
             Some((key, old_ctor)) if read_i32(key) == -1 => old_ctor,
             _ => ctor,
         };
-        let construct: unsafe extern "thiscall" fn(usize, usize) -> usize = core::mem::transmute(ctor);
+        let construct: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(ctor as usize);
         let p = exe::crt_operator_new(0x17);
         let awards = if p != 0 { construct(p, file) } else { 0 };
-        write_usize(read_usize(this + award_manager_consts::NATION_AWARDS) + 4 * k, awards);
+        write_usize(read_usize(this + award_manager_consts::NATION_AWARDS) + ((4 * k) as u32), awards);
     }
 }
 
 /// Comparer for `award_manager_create_nation_awards`: it allocates the table and every award object (and reads the
 /// save item on a load), so it cannot run twice. Only the original runs; the copy is proven by the new career's .qst
 /// ("awards.dat") and by loading the holiday save (levas/N/CARGA).
-pub(crate) unsafe extern "thiscall" fn compare_award_manager_create_nation_awards(this: usize, file: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_AWARD_MANAGER_CREATE_NATION_AWARDS)(this, file)
+pub(crate) unsafe extern "thiscall" fn compare_award_manager_create_nation_awards(this: u32, file: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_AWARD_MANAGER_CREATE_NATION_AWARDS as u32)(this, file)
 }
 
 /// Writes the award manager to the save's "awards.dat": each award object, then the world and the selected nations'
@@ -638,25 +638,25 @@ pub(crate) unsafe extern "thiscall" fn compare_award_manager_create_nation_award
 /// The item closed. The original returns no value (eax is what the last call left); the caller (the save, 0x82ee6e)
 /// does not read it.
 /// Original: `AWARD_MANAGER::save` (0x4141a0, award_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn award_manager_save(this: usize, save: usize) {
+pub(crate) unsafe extern "thiscall" fn award_manager_save(this: u32, save: u32) {
     if save == 0 {
         show_error_box(award_manager_consts::AWARD_MANAGER_CPP, 0x246);
         return;
     }
-    let mut z = exe::zopen(save, 0x987e18usize, 1, 0x16, 4); // "awards.dat"
+    let mut z = exe::zopen(save, 0x987e18u32, 1, 0x16, 4); // "awards.dat"
     if z == 0 {
         show_error_box(award_manager_consts::AWARD_MANAGER_CPP, 0x24e);
         return;
     }
     covered!("rxf_2 save awards.dat");
-    let save_awards: unsafe extern "thiscall" fn(usize, usize) -> u32 = core::mem::transmute(FN_NATION_AWARDS_SAVE);
+    let save_awards: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(FN_NATION_AWARDS_SAVE as usize);
     for k in 0..award_manager_consts::NATION_AWARD_SLOTS {
         let awards = read_usize(read_usize(this + award_manager_consts::NATION_AWARDS) + 4 * k);
         if awards != 0 {
             save_awards(awards, z);
         }
     }
-    let save_ratings: unsafe extern "thiscall" fn(usize, usize) -> u32 = core::mem::transmute(FN_YEAR_RATINGS_SAVE_TO_DISK);
+    let save_ratings: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(FN_YEAR_RATINGS_SAVE_TO_DISK as usize);
     for field in [AWARD_MANAGER_WORLD_YEAR_RATINGS, AWARD_MANAGER_SELECTED_YEAR_RATINGS] {
         let ratings = read_usize(this + field);
         if ratings != 0 {
@@ -668,14 +668,14 @@ pub(crate) unsafe extern "thiscall" fn award_manager_save(this: usize, save: usi
 
 /// Comparer for `award_manager_save`: it writes into the save container, so it cannot run twice; only the original
 /// runs. The copy is proven by the save proof (the .qst written with and without the batch, item by item).
-pub(crate) unsafe extern "thiscall" fn compare_award_manager_save(this: usize, save: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_AWARD_MANAGER_SAVE)(this, save)
+pub(crate) unsafe extern "thiscall" fn compare_award_manager_save(this: u32, save: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_AWARD_MANAGER_SAVE as u32)(this, save)
 }
 
 /// A year ratings table on the heap: `operator new(0xe)` and `YEAR_RATINGS::YEAR_RATINGS(day, file)` (loaded from the
 /// open save item when there is one); a failed allocation gives 0.
-pub(crate) unsafe fn award_manager_new_year_ratings(day: u32, file: usize) -> usize {
-    let construct: unsafe extern "thiscall" fn(usize, u32, usize) -> usize = core::mem::transmute(FN_YEAR_RATINGS_CONSTRUCT);
+pub(crate) unsafe fn award_manager_new_year_ratings(day: u32, file: u32) -> u32 {
+    let construct: unsafe extern "thiscall" fn(u32, u32, u32) -> u32 = core::mem::transmute(FN_YEAR_RATINGS_CONSTRUCT as usize);
     let p = exe::crt_operator_new(0xe);
     if p == 0 {
         return 0;
@@ -692,7 +692,7 @@ pub(crate) unsafe fn award_manager_world_ratings_day() -> u32 {
 
 /// A history file list in the temporary folder: `operator new(8)` and `FILE_LLIST::FILE_LLIST("CM3_TEMP\<name>",
 /// record size)`; a failed allocation gives 0.
-pub(crate) unsafe fn award_manager_new_file_list(name: usize, record_size: u32) -> usize {
+pub(crate) unsafe fn award_manager_new_file_list(name: u32, record_size: u32) -> u32 {
     let list = exe::crt_operator_new(8);
     if list == 0 {
         return 0;
@@ -707,29 +707,29 @@ pub(crate) unsafe fn award_slot_open(gate: AwardSlotGate) -> bool {
     match gate {
         AwardSlotGate::Always => true,
         AwardSlotGate::Europe => {
-            let europe = read_usize(G_CONTINENT_TABLE) + read_u32(KEY_CONTINENT_EUROPE) as usize * CONTINENT_SIZE;
+            let europe = read_usize(G_CONTINENT_TABLE) + read_u32(KEY_CONTINENT_EUROPE) as u32 * CONTINENT_SIZE;
             exe::key_nation_continent_has_selected_nation(europe) != 0
         }
-        AwardSlotGate::Nation(key) => Nation(read_usize(G_NATION_TABLE) + read_u32(key) as usize * nation::SIZE).league_selected() != 0,
+        AwardSlotGate::Nation(key) => Nation(read_usize(G_NATION_TABLE) + read_u32(key) as u32 * nation::SIZE).league_selected() != 0,
     }
 }
 
 /// `AWARD_MANAGER::create_nation_awards(file)` (0x4135b0, thiscall, ret 4).
-pub(crate) const FN_AWARD_MANAGER_CREATE_NATION_AWARDS: usize = 0x4135b0;
+pub(crate) const FN_AWARD_MANAGER_CREATE_NATION_AWARDS: u32 = 0x4135b0;
 
 /// `YEAR_RATINGS::YEAR_RATINGS(day, file)` (0x931360, thiscall, ret 8).
-pub(crate) const FN_YEAR_RATINGS_CONSTRUCT: usize = 0x931360;
+pub(crate) const FN_YEAR_RATINGS_CONSTRUCT: u32 = 0x931360;
 
 /// `database_free_staff_comp_history_table()` (0x527f20, cdecl).
-pub(crate) const FN_DATABASE_FREE_STAFF_COMP_HISTORY_TABLE: usize = 0x527f20;
+pub(crate) const FN_DATABASE_FREE_STAFF_COMP_HISTORY_TABLE: u32 = 0x527f20;
 
 /// `NationAwards::~NationAwards()` (0x7682b0, thiscall): the base destructor, called directly (not the virtual one).
-pub(crate) const FN_NATION_AWARDS_DESTRUCT: usize = 0x7682b0;
+pub(crate) const FN_NATION_AWARDS_DESTRUCT: u32 = 0x7682b0;
 
 /// The 30 slots of the award manager's table, in order: the gate, the class's constructor (`Class::Class(file)` on
 /// 0x17 bytes, thiscall, ret 4) and, for the classes with an old variant, the staff competition key that picks the new
 /// one (key at -1: the old constructor).
-pub(crate) const AWARD_SLOTS: [(AwardSlotGate, usize, Option<(usize, usize)>); 30] = [
+pub(crate) const AWARD_SLOTS: [(AwardSlotGate, u32, Option<(u32, u32)>); 30] = [
     (AwardSlotGate::Always, 0x92fc10, None), // WorldCupAwards
     (AwardSlotGate::Always, 0x632ac0, Some((KEY_STAFF_COMP_IRISH_PLAYER_OF_THE_MONTH, 0x79e580))), // InternationalAwards / OldInternationalAwards
     (AwardSlotGate::Europe, 0x583400, None), // EuropeanAwards
@@ -764,9 +764,9 @@ pub(crate) const AWARD_SLOTS: [(AwardSlotGate, usize, Option<(usize, usize)>); 3
 
 /// `NationAwards::save(file)` (0x76a380, thiscall, ret 4) and `YEAR_RATINGS::save_to_disk(file)` (0x9314e0, thiscall,
 /// ret 4).
-pub(crate) const FN_NATION_AWARDS_SAVE: usize = 0x76a380;
+pub(crate) const FN_NATION_AWARDS_SAVE: u32 = 0x76a380;
 
-pub(crate) const FN_YEAR_RATINGS_SAVE_TO_DISK: usize = 0x9314e0;
+pub(crate) const FN_YEAR_RATINGS_SAVE_TO_DISK: u32 = 0x9314e0;
 
 /// When a slot of the award manager's table gets its award object: always, when a European nation is chosen to be
 /// played, or when the nation of a key is.
@@ -774,7 +774,7 @@ pub(crate) const FN_YEAR_RATINGS_SAVE_TO_DISK: usize = 0x9314e0;
 pub(crate) enum AwardSlotGate {
     Always,
     Europe,
-    Nation(usize),
+    Nation(u32),
 }
 
 /// Destroys an award base object: puts back the base class's vtable (`AWARD_VTABLE`); nothing else to free.
@@ -782,15 +782,15 @@ pub(crate) enum AwardSlotGate {
 /// `AWARD::~AWARD()`: the tail of the derived award classes' destructors (WorldCupAwards' and others call or jump to
 /// it).
 /// Original: `AWARD::~AWARD` (0x412ef0, award_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn award_destruct(this: usize) {
+pub(crate) unsafe extern "thiscall" fn award_destruct(this: u32) {
     covered!("rxf_3 award destructor");
     write_usize(this, AWARD_VTABLE);
 }
 
 /// Comparer for `award_destruct`: side by side over the object's vtable dword.
-pub(crate) unsafe extern "thiscall" fn compare_award_destruct(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_AWARD_DESTRUCT);
-    let (_, _, equal, a, b) = crate::comparison::side_by_side(&[(this, 4)], || o(this), || award_destruct(this));
+pub(crate) unsafe extern "thiscall" fn compare_award_destruct(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_AWARD_DESTRUCT as u32);
+    let (_, _, equal, a, b) = crate::comparison::side_by_side(&[(this as usize as u32, 4)], || o(this), || award_destruct(this));
     SCOREBOARD.record(equal, || format!("award_destruct {:?}", first_differences(&a, &b)));
 }
 
@@ -800,7 +800,7 @@ pub(crate) unsafe extern "thiscall" fn compare_award_destruct(this: usize) {
 /// `AWARD::scalar deleting destructor(flags)`: slot 0 of `AWARD_VTABLE`; only an object whose dynamic class is the base
 /// `AWARD` reaches it (every derived class has its own), so it does not run in the careers.
 /// Original: `AWARD::scalar_deleting_destructor` (0x412ed0, award_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn award_scalar_destruct(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn award_scalar_destruct(this: u32, flags: u32) -> u32 {
     covered!("rxf_3 award scalar destructor");
     write_usize(this, AWARD_VTABLE);
     if flags & 1 != 0 {
@@ -811,12 +811,12 @@ pub(crate) unsafe extern "thiscall" fn award_scalar_destruct(this: usize, flags:
 
 /// Comparer for `award_scalar_destruct`: with the delete bit it frees the object, so only the original runs; without
 /// it, side by side over the vtable dword.
-pub(crate) unsafe extern "thiscall" fn compare_award_scalar_destruct(this: usize, flags: u32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_AWARD_SCALAR_DESTRUCT);
+pub(crate) unsafe extern "thiscall" fn compare_award_scalar_destruct(this: u32, flags: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_AWARD_SCALAR_DESTRUCT as u32);
     if flags & 1 != 0 {
         return o(this, flags);
     }
-    let (r, v, equal, a, b) = crate::comparison::side_by_side(&[(this, 4)], || o(this, flags), || award_scalar_destruct(this, flags));
+    let (r, v, equal, a, b) = crate::comparison::side_by_side(&[(this as usize as u32, 4)], || o(this, flags), || award_scalar_destruct(this, flags));
     SCOREBOARD.record(equal && r == v, || format!("award_scalar_destruct {:?}", first_differences(&a, &b)));
     r
 }
@@ -840,11 +840,11 @@ pub(crate) unsafe extern "thiscall" fn compare_award_scalar_destruct(this: usize
 /// (`Text::append_string`), the person's link (0x7d7) when the names still match him (`database_staff_matches_names`)
 /// and the club's link (0x7d5). The headline with a vote has no links.
 /// Original: `AWARD_MANAGER::write_shortlist_news` (0x414420, award_manager.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn write_shortlist_news(this: usize, news: usize, out: usize, body: u32) {
+pub(crate) unsafe extern "thiscall" fn write_shortlist_news(this: u32, news: u32, out: u32, body: u32) {
     let fmt = news_text_format();
     let s: [u32; 5] = core::array::from_fn(|k| exe::newsitem_get_slot(news, k as u32));
-    let awards = read_usize(read_usize(this + award_manager_consts::NATION_AWARDS) + 4 * s[0] as usize);
-    let award = read_usize(read_usize(awards + 4) + 4 * s[1] as usize);
+    let awards = read_usize(read_usize(this + award_manager_consts::NATION_AWARDS) + 4 * s[0] as u32);
+    let award = read_usize(read_usize(awards + 4) + 4 * s[1] as u32);
     let comp = read_usize(award + 5);
     if body == 0 {
         let g = read_i8(comp + competition::SHORT_GENDER_NAME) as i32;
@@ -873,7 +873,7 @@ pub(crate) unsafe extern "thiscall" fn write_shortlist_news(this: usize, news: u
     covered!("rxf_4 shortlist news with the vote");
     let mut name = [0u8; 0x12c];
     exe::database_format_name_from_ids(names[0], names[1], names[2], name.as_mut_ptr(), 0x12c, 1, person);
-    let c = club_at(club as i32 as isize);
+    let c = club_at(club as i32 as i32);
     if club as i32 != -1 {
         let g = (c.short_gender_name() as i8) as i32;
         fmt(JOB_TEXT, SHORTLIST_VOTED_WITH_CLUB, g, g, 0x64, c.addr() + club::SHORT_NAME, name.as_ptr()); // rxf_4: the vote line
@@ -881,8 +881,8 @@ pub(crate) unsafe extern "thiscall" fn write_shortlist_news(this: usize, news: u
         fmt(JOB_TEXT, SHORTLIST_VOTED, name.as_ptr());
     }
     exe::text_append_string(out, JOB_TEXT);
-    let p = staff_at(person as i32 as isize);
-    if exe::database_staff_matches_names(p, names[0], names[1], names[2], 0usize) != 0 {
+    let p = staff_at(person as i32 as i32);
+    if exe::database_staff_matches_names(p, names[0], names[1], names[2], 0u32) != 0 {
         exe::text_add_link(out, name.as_ptr(), 0x7d7, p);
     }
     if club as i32 != -1 {
@@ -892,8 +892,8 @@ pub(crate) unsafe extern "thiscall" fn write_shortlist_news(this: usize, news: u
 
 /// Comparer for `write_shortlist_news`: side by side into two Texts (`compare_text_writer`). The vote written into the
 /// stored item is the same both times.
-pub(crate) unsafe extern "thiscall" fn compare_write_shortlist_news(this: usize, news: usize, out: usize, body: u32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, u32)>(IDX_WRITE_SHORTLIST_NEWS);
+pub(crate) unsafe extern "thiscall" fn compare_write_shortlist_news(this: u32, news: u32, out: u32, body: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_SHORTLIST_NEWS as u32);
     compare_text_writer(out, || o(this, news, out, body), |t| write_shortlist_news(this, news, t, body),
         || format!("write_shortlist_news(news {:#x}, body {})", news, body));
 }
@@ -903,58 +903,58 @@ pub(crate) unsafe extern "thiscall" fn compare_write_shortlist_news(this: usize,
 /// entry's club and person (`fill_staff_name_ref`: name ids, then the id) go into slots 4..9 of the stored item
 /// (`News::set_item_slot`: 4 = 1, 5 the club, 6 the id, 7..9 the names) and come back as (club, id, names); otherwise
 /// None.
-pub(crate) unsafe fn shortlist_vote_into_news(news: usize, shortlist: usize, day: u32, year: u32) -> Option<(u32, u32, [u32; 3])> {
+pub(crate) unsafe fn shortlist_vote_into_news(news: u32, shortlist: u32, day: u32, year: u32) -> Option<(u32, u32, [u32; 3])> {
     if shortlist == 0 {
         return None;
     }
     let mut d = [0u16; 4];
-    exe::new_date(d.as_mut_ptr() as usize, day, year);
+    exe::new_date(d.as_mut_ptr() as u32, day, year);
     if d[1] != read_u16(shortlist + award_shortlist_fields::DATE + 2) || d[0] != read_u16(shortlist + award_shortlist_fields::DATE) {
         return None;
     }
-    let slot_manager = || read_usize(G_SCREEN_RECORDS_MANAGER + 0x300 * read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize as usize);
+    let slot_manager = || read_usize(G_SCREEN_RECORDS_MANAGER + 0x300 * read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32 as u32);
     let k = exe::award_shortlist_get_vote_status(shortlist, slot_manager()) as i16;
     if k < 0 {
         return None;
     }
-    let entry = read_usize(shortlist + award_shortlist_fields::ENTRIES) + k as usize * award_shortlist_fields::ENTRY_SIZE;
+    let entry = read_usize(shortlist + award_shortlist_fields::ENTRIES) + k as u32 * award_shortlist_fields::ENTRY_SIZE;
     let club = read_u32(entry + award_shortlist_fields::ENTRY_CLUB_ID);
     let mut r = [0u32; 6]; // the name reference: the three name ids, the id, then the date of birth
-    exe::fill_staff_name_ref(staff_at(read_i32(entry) as isize), r.as_mut_ptr() as usize);
+    exe::fill_staff_name_ref(staff_at(read_i32(entry) as i32), r.as_mut_ptr() as u32);
     let manager = slot_manager();
     let id = read_u32(news + news_item::ID);
     for (slot, value) in [(4, 1), (5, club), (6, r[3]), (7, r[0]), (8, r[1]), (9, r[2])] {
-        exe::news_set_item_slot(read_usize(G_NEWS), manager, id as usize, slot, value, 0);
+        exe::news_set_item_slot(read_usize(G_NEWS), manager, id as u32, slot, value, 0);
     }
     Some((club, r[3], [r[0], r[1], r[2]]))
 }
 
 /// The vtable of the award base class `AWARD` (slot 0 its scalar deleting destructor 0x412ed0).
-pub(crate) const AWARD_VTABLE: usize = 0x967864;
+pub(crate) const AWARD_VTABLE: u32 = 0x967864;
 
 /// The award shortlist news' texts: the headline "<award> shortlist decided", the body "You have been invited to vote
 /// in this year's <award> award.", and the vote line "You voted for <club> <player>." (or without a club).
-pub(crate) const SHORTLIST_DECIDED: usize = 0x987f64;
+pub(crate) const SHORTLIST_DECIDED: u32 = 0x987f64;
 
-pub(crate) const SHORTLIST_VOTE_INVITE: usize = 0x987ef4;
+pub(crate) const SHORTLIST_VOTE_INVITE: u32 = 0x987ef4;
 
-pub(crate) const SHORTLIST_VOTED_WITH_CLUB: usize = 0x987e94;
+pub(crate) const SHORTLIST_VOTED_WITH_CLUB: u32 = 0x987e94;
 
-pub(crate) const SHORTLIST_VOTED: usize = 0x987e5c;
+pub(crate) const SHORTLIST_VOTED: u32 = 0x987e5c;
 
 /// The year award's shortlist (+0x1f) [inference: read only here and by the shortlist news].
-pub(crate) const YEAR_AWARD_SHORTLIST: usize = 0x1f;
+pub(crate) const YEAR_AWARD_SHORTLIST: u32 = 0x1f;
 
 /// Rule: the base award writes no news; each award class writes its own.
 ///
 /// `AWARD::write_news(a, b, c)`: does nothing and drops its three arguments. Only the AWARD base vtable (0x967864,
 /// slot 0xc) holds it; every award class overrides the slot.
 /// Original: `AWARD::write_news` (0x412ec0, award_manager.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn award_write_news(_this: usize, _a: u32, _b: u32, _c: u32) {}
+pub(crate) unsafe extern "thiscall" fn award_write_news(_this: u32, _a: u32, _b: u32, _c: u32) {}
 
 
 /// Comparer for `award_write_news`: the original, then the copy (both empty).
-pub(crate) unsafe extern "thiscall" fn compare_award_write_news(this: usize, a: u32, b: u32, c: u32) {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32)>(IDX_AWARD_WRITE_NEWS)(this, a, b, c);
+pub(crate) unsafe extern "thiscall" fn compare_award_write_news(this: u32, a: u32, b: u32, c: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_AWARD_WRITE_NEWS as u32)(this, a, b, c);
     award_write_news(this, a, b, c);
 }

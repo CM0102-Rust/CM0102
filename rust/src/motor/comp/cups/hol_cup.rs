@@ -7,14 +7,14 @@ use super::*;
 /// 0x24f. Otherwise the current stage + 1; at 0x13, HolCup::create_knockout_stage (0x5f4480, thiscall, ret 0, not
 /// ported).
 /// Original: `HolCup::advance_stage` (0x5f4190, hol_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn hol_cup_advance_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn hol_cup_advance_stage(this: u32) {
     let l = League(this);
     let stage = l.current_stage() as i32;
     if stage >= (l.stage_count() as i32).wrapping_sub(1) {
         return show_error_at(0x9cedd4, 0x24f);
     }
     let stage = stage + 1;
-    l.set_current_stage(stage as usize);
+    l.set_current_stage(stage as u32);
     covered!("mwc_25 dutch cup next stage");
     if stage == 0x13 {
         call_on_league(0x5f4480, l);
@@ -23,38 +23,38 @@ pub(crate) unsafe extern "thiscall" fn hol_cup_advance_stage(this: usize) {
 
 /// Comparer for `hol_cup_advance_stage`: side by side on the current stage when nothing is built; at the last stage or
 /// on reaching stage 0x13, only the original.
-pub(crate) unsafe extern "thiscall" fn compare_hol_cup_advance_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_hol_cup_advance_stage(this: u32) {
     let this = League(this);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_HOL_CUP_ADVANCE_STAGE);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_HOL_CUP_ADVANCE_STAGE as u32);
     let l = this;
     let stage = l.current_stage() as i32;
     if stage >= (l.stage_count() as i32).wrapping_sub(1) || stage + 1 == 0x13 {
         return o(this.addr());
     }
-    let (_, _, same, mo, mr) = crate::comparison::side_by_side_light(&[(this.addr() + league::CURRENT_STAGE, 4)], || o(this.addr()), || hol_cup_advance_stage(this.addr()));
+    let (_, _, same, mo, mr) = crate::comparison::side_by_side_light(&[((this.addr() + league::CURRENT_STAGE) as usize as u32, 4)], || o(this.addr()), || hol_cup_advance_stage(this.addr()));
     SCOREBOARD.record(same, || format!("hol_cup_advance_stage({:#x}) original={:x?} rust={:x?}", this.addr(), mo, mr));
 }
 
 /// The Dutch Cup entrant list (`load_group_cup_entrants`, hol_cup.cpp lines 0x44b, 0x455 and 0x45d; a count of 0
 /// leaves the list null).
 /// Original: `HolCup::load_extra_data` (0x5f4e90, hol_cup.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn hol_cup_load_extra_data(this: usize, file: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn hol_cup_load_extra_data(this: u32, file: u32) -> u32 {
     load_group_cup_entrants(this, file, 0x9cedd4, (0x44b, 0x455, 0x45d), true)
 }
 
 /// The Dutch Cup entrant list written (`save_group_cup_entrants`, not written when the list is null).
 /// Original: `HolCup::save_extra_data` (0x5f5070, hol_cup.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn hol_cup_save_extra_data(this: usize, file: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn hol_cup_save_extra_data(this: u32, file: u32) -> u32 {
     save_group_cup_entrants(this, file, true)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_hol_cup_load_extra_data(this: usize, file: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_HOL_CUP_LOAD_EXTRA_DATA);
+pub(crate) unsafe extern "thiscall" fn compare_hol_cup_load_extra_data(this: u32, file: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_HOL_CUP_LOAD_EXTRA_DATA as u32);
     compare_group_cup_entrants_load("hol_cup_load_extra_data", this, file, || o(this, file), || hol_cup_load_extra_data(this, file))
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_hol_cup_save_extra_data(this: usize, file: usize) -> u32 {
-    compare_group_cup_entrants_save("hol_cup_save_extra_data", this, || original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_HOL_CUP_SAVE_EXTRA_DATA)(this, file))
+pub(crate) unsafe extern "thiscall" fn compare_hol_cup_save_extra_data(this: u32, file: u32) -> u32 {
+    compare_group_cup_entrants_save("hol_cup_save_extra_data", this, || original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_HOL_CUP_SAVE_EXTRA_DATA as u32)(this, file))
 }
 
 /// Rule: the Dutch Cup groups (stages up to 18) play three matchdays in August, each group a league stage (is_league =
@@ -67,14 +67,14 @@ pub(crate) unsafe extern "thiscall" fn compare_hol_cup_save_extra_data(this: usi
 /// original for every stage −128..127 in an odd and an even year: the same calls and the same 16 fields per round as
 /// ItaCup::create_schedule). Above stage 19: 0.
 /// Original: `HolCup::create_schedule` (0x5f36e0, hol_cup.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn hol_cup_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn hol_cup_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
     create_schedule(League(this), stage, rounds, extra, league, 0x13, 0x3e9, &DUTCH_CUP_GROUP_ROUNDS, &DUTCH_CUP_KNOCKOUT_ROUNDS, 0x9cedd4, 0xa7, 0xc6,
         "sbF_1 dutch cup groups", "sbF_1 dutch cup knockout rounds")
 }
 
 /// Comparer for `hol_cup_create_schedule` (side by side: `ita_cup_compare_schedule`).
-pub(crate) unsafe extern "thiscall" fn compare_hol_cup_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_HOL_CUP_CREATE_SCHEDULE);
+pub(crate) unsafe extern "thiscall" fn compare_hol_cup_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_HOL_CUP_CREATE_SCHEDULE as u32);
     ita_cup_compare_schedule("hol_cup_create_schedule", stage, rounds, extra, league, || o(this, stage, rounds, extra, league),
         |r, e, l| hol_cup_create_schedule(this, stage, r, e, l), 0x13)
 }
@@ -87,9 +87,9 @@ pub(crate) unsafe extern "thiscall" fn compare_hol_cup_create_schedule(this: usi
 /// WelPrmCup::create_group_stage: the clubs come from a scan, the club count and the local tie-break depend on the
 /// stage and the 4th argument of League_Stage::League_Stage is 1).
 /// Original: `HolCup::create_group_stage` (0x5f4220, hol_cup.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn hol_cup_create_group_stage(this: usize, g: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn hol_cup_create_group_stage(this: u32, g: u32) -> u32 {
     let this = League(this);
-    let mut i = 0usize;
+    let mut i = 0u32;
     build_cup_group_stage(this, g, &dutch_cup_group_stage(g), |_k| loop {
         let e = cup_pool_entry(this, i);
         i += 1;
@@ -104,19 +104,19 @@ pub(crate) unsafe extern "thiscall" fn hol_cup_create_group_stage(this: usize, g
 /// Comparer for `hol_cup_create_group_stage`: the plan (the next non-null pool entries), then only the original (it
 /// builds a stage with its fixtures and sends the news); returns 1, the stage in slot g with the planned clubs (in any
 /// order: the constructor sorts the table), the current stage g and the planned pool entries zeroed.
-pub(crate) unsafe extern "thiscall" fn compare_hol_cup_create_group_stage(this: usize, g: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32) -> u32>(IDX_HOL_CUP_CREATE_GROUP_STAGE);
+pub(crate) unsafe extern "thiscall" fn compare_hol_cup_create_group_stage(this: u32, g: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_HOL_CUP_CREATE_GROUP_STAGE as u32);
     let t = League(this);
-    let n = dutch_cup_group_stage(g).clubs as usize;
-    let count = read_i32(this + ita_cup_fields::ENTRANT_CLUB_COUNT).max(0) as usize;
-    let slots: Vec<usize> = (0..count).filter(|&i| read_usize(cup_pool_entry(t, i)) != 0).take(n).collect();
-    let mut plan: Vec<usize> = slots.iter().map(|&i| read_usize(cup_pool_entry(t, i))).collect();
+    let n = dutch_cup_group_stage(g).clubs as u32;
+    let count = read_i32(this + ita_cup_fields::ENTRANT_CLUB_COUNT).max(0) as u32;
+    let slots: Vec<u32> = (0..count).filter(|&i| read_usize(cup_pool_entry(t, i)) != 0).take(n as usize).collect();
+    let mut plan: Vec<u32> = slots.iter().map(|&i| read_usize(cup_pool_entry(t, i))).collect();
     let r = o(this, g);
-    let f = League(read_usize(t.stages() + 4 * g as usize));
-    let mut ok = r == 1 && !f.is_null() && t.current_stage() as u32 == g && f.club_count() as usize == n && slots.len() == n
+    let f = League(read_usize(t.stages() + 4 * g as u32));
+    let mut ok = r == 1 && !f.is_null() && t.current_stage() as u32 == g && f.club_count() as u32 == n && slots.len() == (n as usize)
         && slots.iter().all(|&i| read_usize(cup_pool_entry(t, i)) == 0);
     if ok && f.table() != 0 {
-        let mut found: Vec<usize> = (0..n).map(|k| read_usize(f.table() + k * league_table_row::SIZE)).collect();
+        let mut found: Vec<u32> = (0..n).map(|k| read_usize(f.table() + k * league_table_row::SIZE)).collect();
         found.sort_unstable();
         plan.sort_unstable();
         ok = found == plan;
@@ -142,7 +142,7 @@ pub(crate) unsafe extern "thiscall" fn compare_hol_cup_create_group_stage(this: 
 /// draw pool and the round table freed (in that order); no stage: the box at line 0x30e; otherwise the first round
 /// drawn (Cup::draw_round(0)).
 /// Original: `HolCup::create_knockout_stage` (0x5f4480, hol_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn hol_cup_create_knockout_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn hol_cup_create_knockout_stage(this: u32) {
     let this = League(this);
     let pool = exe::crt_malloc(0xb8);
     if pool == 0 {
@@ -153,54 +153,54 @@ pub(crate) unsafe extern "thiscall" fn hol_cup_create_knockout_stage(this: usize
         return show_error_at(0x9cedd4, 0x2c1);
     }
     covered!("sbF_6 dutch cup knockout");
-    let slot = |i: isize| pool.wrapping_add((i * 4) as usize);
+    let slot = |i: i32| pool.wrapping_add((i * 4) as u32);
     write_usize(pool, read_usize(this.table()));
-    for g in 0..0x13usize {
-        write_usize(slot(g as isize + 1), read_usize(exe::league_get_table_row(read_usize(this.stages() + 4 * g), 0)));
+    for g in 0..0x13u32 {
+        write_usize(slot(g as i32 + 1), read_usize(exe::league_get_table_row(read_usize(this.stages() + 4 * g), 0)));
     }
     write_usize(slot(0x14), read_usize(this.table() + league_table_row::SIZE));
-    let mut n = 0x15isize;
-    for g in 0..0x13usize {
+    let mut n = 0x15i32;
+    for g in 0..0x13u32 {
         let stage = read_usize(this.stages() + 4 * g);
         if League(stage).club_count() == 4 {
             write_usize(slot(n), read_usize(exe::league_get_table_row(stage, 1)));
             n += 1;
         }
     }
-    let r = exe::utils_random(0x14) as u8 as i8 as isize; // sbF6: the winner that crosses to the runners-up
+    let r = exe::utils_random(0x14) as u8 as i8 as i32; // sbF6: the winner that crosses to the runners-up
     write_usize(slot(n), read_usize(slot(r)));
-    let count = read_i32(this.addr() + ita_cup_fields::ENTRANT_CLUB_COUNT) as isize;
-    write_usize(slot(r), read_usize(cup_pool_entry(this, (count - 7) as usize)));
+    let count = read_i32(this.addr() + ita_cup_fields::ENTRANT_CLUB_COUNT) as i32;
+    write_usize(slot(r), read_usize(cup_pool_entry(this, (count - 7) as u32)));
     let drawn = n + 1;
     let mut out = teams;
     for _ in 0..0x14 {
         let mut a = exe::utils_random(0x14) as i16;
         let mut b = (exe::utils_random(0x14) + 0x14) as i16;
-        while read_usize(slot(a as isize)) == 0 {
+        while read_usize(slot(a as i32)) == 0 {
             a = if a + 1 > 0x13 { 0 } else { a + 1 };
         }
-        while read_usize(slot(b as isize)) == 0 {
+        while read_usize(slot(b as i32)) == 0 {
             b = if b + 1 > 0x27 { 0x14 } else { b + 1 };
         }
         let (home, away) = if exe::utils_random(2) != 0 { (a, b) } else { (b, a) };
-        write_usize(out, read_usize(slot(home as isize)));
-        write_usize(out + 4, read_usize(slot(away as isize)));
-        write_usize(slot(away as isize), 0);
-        write_usize(slot(home as isize), 0);
+        write_usize(out, read_usize(slot(home as i32)));
+        write_usize(out + 4, read_usize(slot(away as i32)));
+        write_usize(slot(away as i32), 0);
+        write_usize(slot(home as i32), 0);
         out += 8;
     }
     let count = read_i32(this.addr() + ita_cup_fields::ENTRANT_CLUB_COUNT);
     for (k, i) in (count - 6..count).enumerate() {
-        write_usize(teams + 4 * (drawn as usize + k), read_usize(cup_pool_entry(this, i as usize))); // sbF6: the six entrants straight in
+        write_usize(teams + 4 * (drawn as u32 + (k as u32)), read_usize(cup_pool_entry(this, i as u32))); // sbF6: the six entrants straight in
     }
-    let schedule: unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, usize) -> usize = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE));
+    let schedule: unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE)) as usize);
     let (mut rounds, mut extra) = (0i16, 0i16);
     let table = schedule(this.addr(), 0x13, &mut rounds, &mut extra, 0);
     let p = exe::crt_operator_new(0xb2);
     let s = if p != 0 {
         #[allow(clippy::type_complexity)]
-        let construct: unsafe extern "thiscall" fn(usize, usize, u32, usize, u32, usize, usize, u32, u32, u32, u32, u32, u32, u32, u32, *const u8) -> usize =
-            core::mem::transmute(FN_CUP_STAGE_CUP_STAGE);
+        let construct: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, *const u8) -> u32 =
+            core::mem::transmute(FN_CUP_STAGE_CUP_STAGE as usize);
         construct(p, this.addr(), 0x2e, teams, rounds as u16 as u32, this.competition().addr(), table, this.year() as u16 as u32, 0x13, 1, extra as u16 as u32, 0x14, 0, 0, 0, core::ptr::null())
     } else {
         0
@@ -219,12 +219,12 @@ pub(crate) unsafe extern "thiscall" fn hol_cup_create_knockout_stage(this: usize
 /// Comparer for `hol_cup_create_knockout_stage`: the plan (the 20 winners, the 19 runners-up and the last seven pool
 /// entries), then only the original (it draws with the game's random numbers, builds the stage and draws its first
 /// round); the stage in slot 19 with 46 clubs, the planned ones (as a set).
-pub(crate) unsafe extern "thiscall" fn compare_hol_cup_create_knockout_stage(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_HOL_CUP_CREATE_KNOCKOUT_STAGE);
+pub(crate) unsafe extern "thiscall" fn compare_hol_cup_create_knockout_stage(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_HOL_CUP_CREATE_KNOCKOUT_STAGE as u32);
     let t = League(this);
-    let row = |stage: usize, r: i32| read_usize(exe::league_get_table_row(stage, r));
+    let row = |stage: u32, r: i32| read_usize(exe::league_get_table_row(stage, r));
     let mut plan = vec![read_usize(t.table()), read_usize(t.table() + league_table_row::SIZE)];
-    for g in 0..0x13usize {
+    for g in 0..0x13u32 {
         let stage = read_usize(t.stages() + 4 * g);
         plan.push(row(stage, 0));
         if League(stage).club_count() == 4 {
@@ -232,12 +232,12 @@ pub(crate) unsafe extern "thiscall" fn compare_hol_cup_create_knockout_stage(thi
         }
     }
     let count = read_i32(this + ita_cup_fields::ENTRANT_CLUB_COUNT);
-    plan.extend((count - 7..count).map(|i| read_usize(cup_pool_entry(t, i as usize))));
+    plan.extend((count - 7..count).map(|i| read_usize(cup_pool_entry(t, i as u32))));
     o(this);
     let s = Cup(read_usize(t.stages() + 4 * 0x13));
     let mut ok = !s.is_null() && s.team_count() == 0x2e && s.team_table() != 0;
     if ok {
-        let mut teams: Vec<usize> = (0..0x2e).map(|k| read_usize(s.team_table() + k * 6)).collect();
+        let mut teams: Vec<u32> = (0..0x2e).map(|k| read_usize(s.team_table() + k * 6)).collect();
         teams.sort_unstable();
         plan.sort_unstable();
         ok = teams == plan;
@@ -258,7 +258,7 @@ pub(crate) unsafe extern "thiscall" fn compare_hol_cup_create_knockout_stage(thi
 /// thiscall, ret 0; 0: the box at line 0x5b); then `league::ACTIVE` = 0, `league::CLUB_COUNT` = 0 and `league::TABLE` =
 /// 0. Returns this.
 /// Original: `HolCup::HolCup` (0x5f3450, hol_cup.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_hol_cup(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_hol_cup(this: u32, year: u32, record: u32) -> u32 {
     let this = League(this);
     exe::new_league(this);
     write_usize(this.addr() + league::COMPETITION, record);
@@ -282,7 +282,7 @@ pub(crate) unsafe extern "thiscall" fn construct_hol_cup(this: usize, year: u32,
         show_error_at(0x9cedd4, 0x54);
         return this.addr();
     }
-    let rules: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(FN_HOLCUP_SET_UP_RULES); // HolCup::set_up_rules
+    let rules: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(FN_HOLCUP_SET_UP_RULES as usize); // HolCup::set_up_rules
     if rules(this.addr()) == 0 {
         show_error_at(0x9cedd4, 0x5b);
         return this.addr();
@@ -296,8 +296,8 @@ pub(crate) unsafe extern "thiscall" fn construct_hol_cup(this: usize, year: u32,
 /// Only the original (it allocates and reads the save file), checking the plan (`ita_cups_check_constructor_plan`:
 /// this, the vtable, the record, the year and, on a new cup, the fixed fields and the statistics; also no clubs and no
 /// table yet).
-pub(crate) unsafe extern "thiscall" fn compare_construct_hol_cup(this: usize, year: u32, record: usize) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_HOL_CUP)(this, year, record);
+pub(crate) unsafe extern "thiscall" fn compare_construct_hol_cup(this: u32, year: u32, record: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_HOL_CUP as u32)(this, year, record);
     let fields = [(league::STAGE_COUNT, 4u8, 0x14), (league::STAGE_INDEX, 1, 0xff), (league::SUBSTITUTES_NAMED, 1, 7), (league::SUBSTITUTIONS_ALLOWED, 1, 3),
         (league::DISCIPLINE_RULE, 1, discipline_rule::HOLLAND as u32), (league::IMPORTANCE, 1, 0xc), (league::LEAGUE_FLAGS, 2, 0x28), (league::CLUB_COUNT, 2, 0), (league::TABLE, 4, 0)];
     let error = ita_cups_check_constructor_plan(this, r, year, record, DUTCH_CUP_VTABLE, &fields, false);
@@ -316,7 +316,7 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_hol_cup(this: usize, ye
 /// rules (virtual `comp_vtable::SET_UP_RULES`); 0: the box at line 0x204 (the original then returns the message box's
 /// eax; the copy returns 0: the callers ignore it); otherwise `league::ACTIVE` = 0 and the rules' return.
 /// Original: `HolCup::start_new_season` (0x5f3f10, hol_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn hol_cup_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn hol_cup_start_new_season(this: u32) -> u32 {
     let this = League(this);
     this.set_season_closed(0);
     exe::league_free_table(this, 0);
@@ -335,9 +335,9 @@ pub(crate) unsafe extern "thiscall" fn hol_cup_start_new_season(this: usize) -> 
     write_u32(this.addr() + ita_cup_fields::ENTRANT_CLUB_COUNT, 0);
     let mut i = 0i32;
     while i <= this.current_stage() as i32 {
-        let f = read_usize(this.stages() + i as usize * 4);
+        let f = read_usize(this.stages() + i as u32 * 4);
         if f != 0 {
-            let destroy: unsafe extern "thiscall" fn(usize, u32) -> usize = core::mem::transmute(read_usize(read_usize(f)));
+            let destroy: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(read_usize(read_usize(f)) as usize);
             destroy(f, 1);
         }
         i += 1;
@@ -345,7 +345,7 @@ pub(crate) unsafe extern "thiscall" fn hol_cup_start_new_season(this: usize) -> 
     covered!("sbF_8 dutch cup turnover");
     this.set_year(this.year().wrapping_add(1)); // sbF8: the next Dutch Cup
     write_i32(this.addr() + league::CURRENT_STAGE, -1);
-    let rules: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::SET_UP_RULES));
+    let rules: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::SET_UP_RULES)) as usize);
     let r = rules(this.addr());
     if r == 0 {
         show_error_at(0x9cedd4, 0x204);
@@ -357,8 +357,8 @@ pub(crate) unsafe extern "thiscall" fn hol_cup_start_new_season(this: usize) -> 
 
 /// Comparer for `hol_cup_start_new_season`: only the original (it frees and destroys the old edition); the year up by
 /// one (`compare_state_league_new_season`).
-pub(crate) unsafe extern "thiscall" fn compare_hol_cup_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_HOL_CUP_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_hol_cup_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_HOL_CUP_START_NEW_SEASON as u32);
     compare_state_league_new_season("hol_cup_start_new_season", League(this), || o(this))
 }
 
@@ -366,7 +366,7 @@ pub(crate) unsafe extern "thiscall" fn compare_hol_cup_start_new_season(this: us
 /// instruction against NirLgeCup::set_up_rules: only the tie-break order and the prize change), then the round table.
 /// Returns 1.
 /// Original: `HolCup::set_up_rules` (0x5f3e70, hol_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn hol_cup_set_up_rules(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn hol_cup_set_up_rules(this: u32) -> u32 {
     covered!("cx02_21 dutch cup rules");
     set_cup_league_rules(League(this), &DUTCH_CUP_GROUP_RULES, 1)
 }
@@ -375,30 +375,30 @@ pub(crate) unsafe extern "thiscall" fn hol_cup_set_up_rules(this: usize) -> u32 
 /// the boxes at lines 0x4be and 0x4c6 of hol_cup.cpp (checked instruction by instruction against
 /// ItaCup::set_predicted_positions: only the file, the lines, the stage and the band change).
 /// Original: `HolCup::set_predicted_positions` (0x5f5120, hol_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn hol_cup_set_predicted_positions(this: usize) {
+pub(crate) unsafe extern "thiscall" fn hol_cup_set_predicted_positions(this: u32) {
     italian_cup_predicted_positions(this, 0x9cedd4, (0x4be, 0x4c6), 0x13, 0x14, "cx02_21 dutch cup predicted")
 }
 
 /// The Dutch Cup staff records: `italian_cup_staff_records` with the knockout at stage 19 and the group qualification
 /// round 0x14 (checked instruction by instruction against ItaCup::update_staff_records_for_status). Returns 0.
 /// Original: `HolCup::update_staff_records_for_status` (0x5f4d40, hol_cup.cpp, thiscall, ret 0x18).
-pub(crate) unsafe extern "thiscall" fn hol_cup_update_staff_records_for_status(this: usize, club: usize, outcome: u32, stage: u32, _a4: u32, game: usize, final_: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn hol_cup_update_staff_records_for_status(this: u32, club: u32, outcome: u32, stage: u32, _a4: u32, game: u32, final_: u32) -> u32 {
     italian_cup_staff_records(this, club, outcome, stage, game, final_, 0x13, 0x14, "cx02_21 dutch cup group qualified")
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_hol_cup_set_up_rules(this: usize) -> u32 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_HOL_CUP_SET_UP_RULES)(this);
+pub(crate) unsafe extern "thiscall" fn compare_hol_cup_set_up_rules(this: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_HOL_CUP_SET_UP_RULES as u32)(this);
     check_cup_league_rules("hol_cup_set_up_rules", League(this), &DUTCH_CUP_GROUP_RULES, r);
     r
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_hol_cup_set_predicted_positions(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_HOL_CUP_SET_PREDICTED_POSITIONS);
+pub(crate) unsafe extern "thiscall" fn compare_hol_cup_set_predicted_positions(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_HOL_CUP_SET_PREDICTED_POSITIONS as u32);
     compare_italian_cup_predicted("hol_cup_set_predicted_positions", this, hol_cup_set_predicted_positions, || o(this));
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_hol_cup_update_staff_records_for_status(this: usize, club: usize, outcome: u32, stage: u32, a4: u32, game: usize, final_: u32) -> u32 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, usize, u32) -> u32>(IDX_HOL_CUP_UPDATE_STAFF_RECORDS_FOR_STATUS)(this, club, outcome, stage, a4, game, final_);
+pub(crate) unsafe extern "thiscall" fn compare_hol_cup_update_staff_records_for_status(this: u32, club: u32, outcome: u32, stage: u32, a4: u32, game: u32, final_: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32) -> u32>(IDX_HOL_CUP_UPDATE_STAFF_RECORDS_FOR_STATUS as u32)(this, club, outcome, stage, a4, game, final_);
     SCOREBOARD.record(r == 0, || format!("hol_cup_update_staff_records_for_status({:#x}, {}, {}) returned {}", club, outcome as u8, stage as u8, r));
     r
 }
@@ -408,29 +408,29 @@ pub(crate) unsafe extern "thiscall" fn compare_hol_cup_update_staff_records_for_
 /// out of the pool, then the group draw news (checked instruction by instruction against WelPrmCup::create_group_table:
 /// only the file, the line and the stride change). Returns 1.
 /// Original: `HolCup::create_group_table` (0x5f3d70, hol_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn hol_cup_create_group_table(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn hol_cup_create_group_table(this: u32) -> u32 {
     welsh_cup_group_table(League(this), 4, 1, 0x9cedd4, 0x196, 0, "cx02_24 dutch cup first group")
 }
 
 /// The Dutch Cup's season honours are those of its knockout stage (stage slot 19): the call goes on to that stage's
 /// own `record_season_honours` (virtual `comp_vtable::RECORD_SEASON_HONOURS`, a tail jump), whose eax it returns.
 /// Original: `HolCup::record_season_honours` (0x5f3f00, hol_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn hol_cup_record_season_honours(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn hol_cup_record_season_honours(this: u32) -> u32 {
     covered!("cx02_24 dutch cup honours");
     let knockout = read_usize(League(this).stages() + 4 * 0x13); // the knockout stage slot
-    let f: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(read_usize(read_usize(knockout) + comp_vtable::RECORD_SEASON_HONOURS));
+    let f: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute((read_usize(read_usize(knockout) + comp_vtable::RECORD_SEASON_HONOURS)) as usize);
     f(knockout)
 }
 
 /// Comparer for `hol_cup_create_group_table` (the plan, original only).
-pub(crate) unsafe extern "thiscall" fn compare_hol_cup_create_group_table(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_HOL_CUP_CREATE_GROUP_TABLE);
+pub(crate) unsafe extern "thiscall" fn compare_hol_cup_create_group_table(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_HOL_CUP_CREATE_GROUP_TABLE as u32);
     compare_welsh_cup_group_table("hol_cup_create_group_table", League(this), 4, 1, || o(this))
 }
 
 /// Comparer for `hol_cup_record_season_honours` (original only: the honours write the histories).
-pub(crate) unsafe extern "thiscall" fn compare_hol_cup_record_season_honours(this: usize) -> u32 {
-    original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_HOL_CUP_RECORD_SEASON_HONOURS)(this)
+pub(crate) unsafe extern "thiscall" fn compare_hol_cup_record_season_honours(this: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_HOL_CUP_RECORD_SEASON_HONOURS as u32)(this)
 }
 
 /// The Dutch Cup group stages: four clubs (three in stage 18, with the local tie-break 1), the local tie-break 2, 1 as
@@ -459,7 +459,7 @@ pub(crate) const DUTCH_CUP_KNOCKOUT_ROUNDS: [EngCcCupCupRound; 6] = [
 ];
 
 /// The Dutch Cup vtable.
-pub(crate) const DUTCH_CUP_VTABLE: usize = 0x96b7b8;
+pub(crate) const DUTCH_CUP_VTABLE: u32 = 0x96b7b8;
 
 /// The Dutch Cup groups: as the Greek Cup's (3 points for a win, 1 for a draw, category 4, the tie-breaks 4, 1, 2, two
 /// places through per group), with an 800,000 prize fund.
@@ -467,23 +467,23 @@ pub(crate) const DUTCH_CUP_GROUP_RULES: GroupStageRules = GroupStageRules { win:
 
 /// Destroys the Dutch Cup (`drop_group_cup` with its entrant list).
 /// Original: `HolCup::~HolCup` (0x5f3600, hol_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_hol_cup(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_hol_cup(this: u32) {
     drop_group_cup(this, 0x96b7b8, true);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_hol_cup(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_HOL_CUP)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_hol_cup(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_HOL_CUP as u32)(this)
 }
 
 /// The scalar deleting destructor of the Dutch Cup: `HolCup::~HolCup` (0x5f3600),
 /// called through its detour, and, with bit 0 of `flags`, the object (`delete_through`). Returns the object.
 /// Original: `HolCup::scalar_deleting_destructor` (0x5f35e0, hol_cup.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_hol_cup(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_hol_cup(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x5f3600)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_hol_cup(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_HOL_CUP)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_hol_cup(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_HOL_CUP as u32)(this, flags)
 }
 
 /// Rule: the Dutch Cup takes 86 clubs: the Eerste Divisie clubs and the Eredivisie clubs with no European cup, 50 Dutch
@@ -505,7 +505,7 @@ pub(crate) unsafe extern "thiscall" fn compare_delete_hol_cup(this: usize, flags
 /// each. With fewer than 86, every empty entry takes the first Dutch amateur club not yet in the list (if any).
 /// Returns 1.
 /// Original: `HolCup::select_entrants` (0x5f4820, hol_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn hol_cup_select_entrants(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn hol_cup_select_entrants(this: u32) -> u32 {
     write_u32(this + ita_cup_fields::ENTRANT_CLUB_COUNT, 0x56);
     let list = exe::crt_calloc(4, 0x56);
     write_usize(this + ita_cup_fields::ENTRANT_CLUBS, list);
@@ -514,16 +514,16 @@ pub(crate) unsafe extern "thiscall" fn hol_cup_select_entrants(this: usize) -> u
         return 0;
     }
     covered!("sbF_7 dutch cup entrants");
-    let entry = |i: i32| list.wrapping_add(4 * i as usize);
+    let entry = |i: i32| list.wrapping_add(4 * i as u32);
     // simplification: the original's pool is the uninitialised stack; with fewer than 50 Dutch amateur clubs it would
     // place leftovers where the copy places nulls (the database has more)
-    let mut amateurs = [0usize; 300];
+    let mut amateurs = [0u32; 300];
     let mut amateur_count = 0i16;
     let mut k = 0i16;
     while (k as i32) < read_i32(G_CLUB_COUNT) {
-        let c = club_at(k as isize).addr();
+        let c = club_at(k as i32).addr();
         if is_dutch_amateur(c) && amateur_count < 0x12c {
-            amateurs[amateur_count as usize] = c;
+            amateurs[amateur_count as u32 as usize] = c;
             amateur_count += 1;
         }
         k = k.wrapping_add(1);
@@ -535,7 +535,7 @@ pub(crate) unsafe extern "thiscall" fn hol_cup_select_entrants(this: usize) -> u
         write_usize(entry(n), read_usize(entry(k))); // sbF7: the first 50 again, to be zeroed as copies
         n += 1;
     }
-    exe::crt_qsort(list, n as u32, 4, 0x53fe50usize);
+    exe::crt_qsort(list, n as u32, 4, 0x53fe50u32);
     let mut i = 1i16;
     while ((i - 1) as i32) < n {
         let mut j = i;
@@ -547,7 +547,7 @@ pub(crate) unsafe extern "thiscall" fn hol_cup_select_entrants(this: usize) -> u
         }
         i = i.wrapping_add(1);
     }
-    exe::comp_util_sort_and_shuffle_top_clubs(amateurs.as_mut_ptr() as usize, amateur_count as u32, 0x32);
+    exe::comp_util_sort_and_shuffle_top_clubs(amateurs.as_mut_ptr() as u32, amateur_count as u32, 0x32);
     for &a in &amateurs[..0x32] {
         let mut e = 0i16;
         while (e as i32) < n {
@@ -558,7 +558,7 @@ pub(crate) unsafe extern "thiscall" fn hol_cup_select_entrants(this: usize) -> u
             e = e.wrapping_add(1);
         }
     }
-    for pot in 0..9usize {
+    for pot in 0..9u32 {
         exe::comp_util_shuffle_pointer_array(list + 0x20 * pot, 8); // sbF7: the pots of eight
     }
     exe::comp_util_shuffle_pointer_array(list + 0x120, (n - 0x48) as u32);
@@ -572,7 +572,7 @@ pub(crate) unsafe extern "thiscall" fn hol_cup_select_entrants(this: usize) -> u
             if read_usize(entry(e as i32)) == 0 {
                 let places = read_i32(this + ita_cup_fields::ENTRANT_CLUB_COUNT);
                 for k in 0..read_i32(G_CLUB_COUNT).max(0) {
-                    let c = club_at(k as isize).addr();
+                    let c = club_at(k as i32).addr();
                     if is_dutch_amateur(c) && !(0..places).any(|x| read_usize(entry(x)) == c) {
                         write_usize(entry(e as i32), c);
                         break;
@@ -588,18 +588,18 @@ pub(crate) unsafe extern "thiscall" fn hol_cup_select_entrants(this: usize) -> u
 /// Comparer for `hol_cup_select_entrants`: the plan (the professionals, each once, and the European clubs in order),
 /// then only the original (it allocates the list and shuffles with the game's random numbers); returns 1, 86 places,
 /// every planned professional in the list and the European clubs in the list in the planned order.
-pub(crate) unsafe extern "thiscall" fn compare_hol_cup_select_entrants(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_HOL_CUP_SELECT_ENTRANTS);
-    let clubs: Vec<usize> = (0..read_i32(G_CLUB_COUNT).max(0) as isize).map(|k| club_at(k).addr()).collect();
-    let pros: Vec<usize> = clubs.iter().copied().filter(|&c| (plays_in(c, KEY_CLUB_COMP_DUTCH_TOTO_DIVISION) && read_usize(c + club::NATION) == holland())
+pub(crate) unsafe extern "thiscall" fn compare_hol_cup_select_entrants(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_HOL_CUP_SELECT_ENTRANTS as u32);
+    let clubs: Vec<u32> = (0..read_i32(G_CLUB_COUNT).max(0) as i32).map(|k| club_at(k).addr()).collect();
+    let pros: Vec<u32> = clubs.iter().copied().filter(|&c| (plays_in(c, KEY_CLUB_COMP_DUTCH_TOTO_DIVISION) && read_usize(c + club::NATION) == holland())
         || (plays_in(c, KEY_CLUB_COMP_DUTCH_KPN_TELECOMPETITION) && Club(c).continental_comp_id() == u32::MAX)).collect();
-    let europe: Vec<usize> = [KEY_CLUB_COMP_INTER_TOTO_CUP, KEY_CLUB_COMP_UEFA_CUP, KEY_CLUB_COMP_UEFA_EUROPEAN_CHAMPIONS_LEAGUE].iter()
+    let europe: Vec<u32> = [KEY_CLUB_COMP_INTER_TOTO_CUP, KEY_CLUB_COMP_UEFA_CUP, KEY_CLUB_COMP_UEFA_EUROPEAN_CHAMPIONS_LEAGUE].iter()
         .flat_map(|&key| clubs.iter().copied().filter(move |&c| plays_in(c, KEY_CLUB_COMP_DUTCH_KPN_TELECOMPETITION) && Club(c).continental_comp_id() == read_u32(key)))
         .collect();
     let r = o(this);
     let list = read_usize(this + ita_cup_fields::ENTRANT_CLUBS);
-    let got: Vec<usize> = if list != 0 { (0..0x56).map(|k| read_usize(list + 4 * k)).collect() } else { Vec::new() };
-    let at: Vec<Option<usize>> = europe.iter().map(|c| got.iter().position(|x| x == c)).collect();
+    let got: Vec<u32> = if list != 0 { (0..0x56).map(|k| read_usize(list + 4 * k)).collect() } else { Vec::new() };
+    let at: Vec<Option<u32>> = europe.iter().map(|c| got.iter().position(|x| x == c).map(|i| i as u32)).collect();
     let ok = r == 1 && read_i32(this + ita_cup_fields::ENTRANT_CLUB_COUNT) == 0x56 && pros.len() + europe.len() <= 0x56
         && pros.iter().all(|c| got.contains(c)) && at.iter().all(|p| p.is_some()) && at.windows(2).all(|w| w[0] < w[1]);
     SCOREBOARD.record(ok, || format!("hol_cup_select_entrants({:#x}) returned {}; professionals {}, european {:?}", this, r, pros.len(), at));
@@ -619,12 +619,12 @@ pub(crate) unsafe extern "thiscall" fn compare_hol_cup_select_entrants(this: usi
 /// (this, today, full), thiscall, ret 8), whose byte it returns (the original returns only al = 0 after a box; the
 /// callers read the byte).
 /// Original: `HolCup::update_for_date` (0x5f4020, hol_cup.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn hol_cup_update_for_date(this: usize, today: usize, full: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn hol_cup_update_for_date(this: u32, today: u32, full: u32) -> u32 {
     let t = League(this);
     if t.active() == 0 && read_u16(read_usize(G_UEFA_SEEDING) + uefa_seeding::SEASON_YEAR) as i32 == t.year() as i32 && full != 0 { // sbF7: the Dutch Cup season
         covered!("sbF_7 dutch cup set up");
-        let call = |f: usize| {
-            let f: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(f);
+        let call = |f: u32| {
+            let f: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(f as usize);
             f(this)
         };
         call(0x5f4820); // HolCup::select_entrants
@@ -638,11 +638,11 @@ pub(crate) unsafe extern "thiscall" fn hol_cup_update_for_date(this: usize, toda
             show_error_at(0x9cedd4, 0x22a);
             return 0;
         }
-        if exe::league_sort_table(t, 0usize) == 0 {
+        if exe::league_sort_table(t, 0u32) == 0 {
             show_error_at(0x9cedd4, 0x231);
             return 0;
         }
-        let group: unsafe extern "thiscall" fn(usize, u32) -> u32 = core::mem::transmute(FN_HOLCUP_CREATE_GROUP_STAGE); // HolCup::create_group_stage
+        let group: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(FN_HOLCUP_CREATE_GROUP_STAGE as usize); // HolCup::create_group_stage
         for g in 0..0x13 {
             group(this, g);
         }
@@ -654,14 +654,14 @@ pub(crate) unsafe extern "thiscall" fn hol_cup_update_for_date(this: usize, toda
 /// Comparer for `hol_cup_update_for_date`: only the original (it sets the cup up and plays the day); on the set-up day
 /// (the copy's condition) `league::ACTIVE` = 1, the entrant list and the 19 group stages made and the current stage 18;
 /// otherwise `league::ACTIVE` unchanged.
-pub(crate) unsafe extern "thiscall" fn compare_hol_cup_update_for_date(this: usize, today: usize, full: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> u32>(IDX_HOL_CUP_UPDATE_FOR_DATE);
+pub(crate) unsafe extern "thiscall" fn compare_hol_cup_update_for_date(this: u32, today: u32, full: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_HOL_CUP_UPDATE_FOR_DATE as u32);
     let t = League(this);
     let before = t.active();
     let set_up = before == 0 && read_u16(read_usize(G_UEFA_SEEDING) + uefa_seeding::SEASON_YEAR) as i32 == t.year() as i32 && full != 0;
     let r = o(this, today, full);
     let ok = if set_up {
-        t.active() == 1 && read_usize(this + ita_cup_fields::ENTRANT_CLUBS) != 0 && (0..0x13usize).all(|g| read_usize(t.stages() + 4 * g) != 0) && t.current_stage() == 0x12
+        t.active() == 1 && read_usize(this + ita_cup_fields::ENTRANT_CLUBS) != 0 && (0..0x13u32).all(|g| read_usize(t.stages() + 4 * g) != 0) && t.current_stage() == 0x12
     } else {
         t.active() == before
     };
@@ -671,7 +671,7 @@ pub(crate) unsafe extern "thiscall" fn compare_hol_cup_update_for_date(this: usi
 
 /// The Dutch Cup progress codes (`set_group_cup_club_progress` with `DUTCH_CUP_PROGRESS`).
 /// Original: `HolCup::set_club_progress` (0x5f5390, hol_cup.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn hol_cup_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
+pub(crate) unsafe extern "thiscall" fn hol_cup_set_club_progress(this: u32, club: u32, stage: u32, current: u32, best: u32, worst: u32) {
     set_group_cup_club_progress(this, club, stage, current, best, worst, &DUTCH_CUP_PROGRESS)
 }
 
@@ -679,47 +679,47 @@ pub(crate) unsafe extern "thiscall" fn hol_cup_set_club_progress(this: usize, cl
 /// (0x9a7e24).
 /// Original: `HolCup::build_fate_news_text` (0x5f3c50, hol_cup.cpp, thiscall, ret 0x28).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn hol_cup_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, _a7: u32, a8: u32, news: u32, text: usize) {
+pub(crate) unsafe extern "thiscall" fn hol_cup_build_fate_news_text(this: u32, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, _a7: u32, a8: u32, news: u32, text: u32) {
     group_cup_fate_news_text(this, club_id, outcome, stage, a4, a5, a6, a8, news, text, 0x13, 0x9a7e24)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_hol_cup_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32)>(IDX_HOL_CUP_SET_CLUB_PROGRESS);
+pub(crate) unsafe extern "thiscall" fn compare_hol_cup_set_club_progress(this: u32, club: u32, stage: u32, current: u32, best: u32, worst: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32)>(IDX_HOL_CUP_SET_CLUB_PROGRESS as u32);
     compare_club_progress("hol_cup_set_club_progress", this, club, stage, || o(this, club, stage, current, best, worst),
         || hol_cup_set_club_progress(this, club, stage, current, best, worst));
 }
 
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn compare_hol_cup_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, a7: u32, a8: u32, news: u32, text: usize) {
-    compare_group_cup_fate_news_text("hol_cup_build_fate_news_text", original_fn::<FateNewsText>(IDX_HOL_CUP_BUILD_FATE_NEWS_TEXT), hol_cup_build_fate_news_text,
+pub(crate) unsafe extern "thiscall" fn compare_hol_cup_build_fate_news_text(this: u32, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, a7: u32, a8: u32, news: u32, text: u32) {
+    compare_group_cup_fate_news_text("hol_cup_build_fate_news_text", original_fn::<FateNewsText>(IDX_HOL_CUP_BUILD_FATE_NEWS_TEXT as u32), hol_cup_build_fate_news_text,
         this, club_id, outcome, stage, a4, a5, a6, a7, a8, news, text, 0x13)
 }
 
 /// The Dutch nation record (`G_NATION_TABLE` + [`KEY_NATION_HOLLAND`] × `nation::SIZE`), compared by address with a
 /// club's `club::NATION`.
-pub(crate) unsafe fn holland() -> usize {
+pub(crate) unsafe fn holland() -> u32 {
     read_usize(G_NATION_TABLE) + read_usize(KEY_NATION_HOLLAND).wrapping_mul(nation::SIZE)
 }
 
 /// True when club `c` plays in the division whose id is in `key` (`club::DIVISION` set and its first dword equal).
-pub(crate) unsafe fn plays_in(c: usize, key: usize) -> bool {
+pub(crate) unsafe fn plays_in(c: u32, key: u32) -> bool {
     comp_id_at(c, club::DIVISION) == Some(read_usize(key))
 }
 
 /// A Dutch amateur club: in the amateur division (`KEY_CLUB_COMP_A_LOWER_DIVISION`) and of the Dutch nation.
-pub(crate) unsafe fn is_dutch_amateur(c: usize) -> bool {
+pub(crate) unsafe fn is_dutch_amateur(c: u32) -> bool {
     let c = Club(c);
     plays_in(c.addr(), KEY_CLUB_COMP_A_LOWER_DIVISION) && c.nation().addr() == holland()
 }
 
 /// One pass over the club table (16-bit index against `G_CLUB_COUNT`): every club `keep` accepts is appended to the
 /// entrant list while it holds fewer than `ita_cup_fields::ENTRANT_CLUB_COUNT`.
-pub(crate) unsafe fn append_dutch_cup_entrants(this: usize, n: &mut i32, keep: impl Fn(usize) -> bool) {
+pub(crate) unsafe fn append_dutch_cup_entrants(this: u32, n: &mut i32, keep: impl Fn(u32) -> bool) {
     let mut k = 0i16;
     while (k as i32) < read_i32(G_CLUB_COUNT) {
-        let c = club_at(k as isize).addr();
+        let c = club_at(k as i32).addr();
         if keep(c) && *n < read_i32(this + ita_cup_fields::ENTRANT_CLUB_COUNT) {
-            write_usize(read_usize(this + ita_cup_fields::ENTRANT_CLUBS) + 4 * *n as usize, c);
+            write_usize(read_usize(this + ita_cup_fields::ENTRANT_CLUBS) + 4 * *n as u32, c);
             *n += 1;
         }
         k = k.wrapping_add(1);

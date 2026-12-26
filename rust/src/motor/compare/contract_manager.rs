@@ -3,19 +3,19 @@ use super::*;
 // The comparers of the routines in ../contract_manager.rs.
 
 /// Comparer for `sign_contract`.
-pub(crate) unsafe extern "thiscall" fn compare_sign_contract(this: usize, contract: usize, job: u32) -> u32 {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> u32>(IDX_SIGN_CONTRACT)(this, contract, job) // simplification: original only
+pub(crate) unsafe extern "thiscall" fn compare_sign_contract(this: u32, contract: u32, job: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_SIGN_CONTRACT as u32)(this, contract, job) // simplification: original only
 }
 
 /// Comparer for `contract_manager_offer_contract`.
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn compare_contract_manager_offer_contract(this: usize, person: usize, club: usize, out: usize, slot: i32, factor: f64, mode: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize, i32, f64, u32) -> u32>(IDX_CONTRACT_MANAGER_OFFER_CONTRACT);
+pub(crate) unsafe extern "thiscall" fn compare_contract_manager_offer_contract(this: u32, person: u32, club: u32, out: u32, slot: i32, factor: f64, mode: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, i32, f64, u32) -> u32>(IDX_CONTRACT_MANAGER_OFFER_CONTRACT as u32);
     if out == 0 {
         return o(this, person, club, out, slot, factor, mode); // simplification: original only
     }
     let est = crate::rng::STATE_REGIONS;
-    let regions = [(out, 0x50usize), (G_CONTRACT_LOOKUP_RESULT, 4usize), est[0], est[1]];
+    let regions = [(out, 0x50u32), (G_CONTRACT_LOOKUP_RESULT, 4u32), est[0], est[1]];
     let (r, n, same, mo, mr) = crate::comparison::side_by_side(&regions,
         || o(this, person, club, out, slot, factor, mode),
         || crate::rng::without_counting(|| contract_manager_offer_contract(this, person, club, out, slot, factor, mode)));
@@ -44,23 +44,23 @@ pub(crate) unsafe extern "thiscall" fn compare_contract_manager_offer_contract(t
 /// what the routine guarantees before any random draw: the bonuses each club pays (`+0x138` of the finances adds up to
 /// the total predicted by the same rules as the copy, computed beforehand). The copy is proven by the branches and by
 /// the mutations in the career.
-pub(crate) unsafe extern "thiscall" fn compare_update_after_match(this: usize, game: usize, summary: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_update_after_match(this: u32, game: u32, summary: u32) {
     let game = Fixture(game);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_UPDATE_AFTER_MATCH);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_UPDATE_AFTER_MATCH as u32);
     if (game.home_side_mark() as i8) == 0 || game.away_side_mark() == 0 {
         return o(this, game.addr(), summary);
     }
-    let mut plan: [(usize, i32, i32); 2] = [(0, 0, 0); 2];
+    let mut plan: [(u32, i32, i32); 2] = [(0, 0, 0); 2];
     let mut eh_a = 0u32;
     for (side, pl) in plan.iter_mut().enumerate() {
-        let club = match_clubs_by_side(game, side).0;
-        if (exe::club_get_linked_b_team(club, &mut eh_a, 1) != 0 && eh_a == 0) || skip_side_by_reputation(game, side) || exe::database_is_national_team(club) != 0 {
+        let club = match_clubs_by_side(game, side as u32).0;
+        if (exe::club_get_linked_b_team(club, &mut eh_a, 1) != 0 && eh_a == 0) || skip_side_by_reputation(game, side as u32) || exe::database_is_national_team(club) != 0 {
             continue;
         }
         let fin = exe::financetable_get_club_finance(read_usize(G_FINANCE_TABLE), club);
-        let base = summary + side * 0x625;
+        let base = summary + ((side * 0x625) as u32);
         let mut total = 0i32;
-        for k in 0..20usize {
+        for k in 0..20u32 {
             let slot = base + match_record::ROW_STAFF_ID + k * 0x49;
             let Some(person) = staff_of_summary_slot(slot) else { continue };
             let c = exe::contract_manager_get_contract_for_club(this, person, club);
@@ -84,27 +84,27 @@ pub(crate) unsafe extern "thiscall" fn compare_update_after_match(this: usize, g
 }
 
 /// Comparer for `contract_manager_get_player_morale`.
-pub(crate) unsafe extern "stdcall" fn compare_contract_manager_get_player_morale(person: usize) -> u32 {
-    let r = original_fn::<unsafe extern "stdcall" fn(usize) -> u32>(IDX_CONTRACT_MANAGER_GET_PLAYER_MORALE)(person);
+pub(crate) unsafe extern "stdcall" fn compare_contract_manager_get_player_morale(person: u32) -> u32 {
+    let r = original_fn::<unsafe extern "stdcall" fn(u32) -> u32>(IDX_CONTRACT_MANAGER_GET_PLAYER_MORALE as u32)(person);
     let n = contract_manager_get_player_morale(person);
     SCOREBOARD.record(r == n, || format!("contract_manager_get_player_morale({:x}) original={:#x} rust={:#x}", person, r, n));
     r
 }
 
 /// Comparer for `contract_manager_write_morale_text`.
-pub(crate) unsafe extern "stdcall" fn compare_contract_manager_write_morale_text(person: usize, out: usize, x: u32) {
-    original_fn::<unsafe extern "stdcall" fn(usize, usize, u32)>(IDX_CONTRACT_MANAGER_WRITE_MORALE_TEXT)(person, out, x);
+pub(crate) unsafe extern "stdcall" fn compare_contract_manager_write_morale_text(person: u32, out: u32, x: u32) {
+    original_fn::<unsafe extern "stdcall" fn(u32, u32, u32)>(IDX_CONTRACT_MANAGER_WRITE_MORALE_TEXT as u32)(person, out, x);
     let r = c_string_bytes(out);
     contract_manager_write_morale_text(person, out, x);
     let n = c_string_bytes(out);
     core::ptr::copy_nonoverlapping(r.as_ptr(), out as *mut u8, r.len());
-    write_u8(out + r.len(), 0);
+    write_u8(out + (r.len() as u32), 0);
     SCOREBOARD.record(r == n, || format!("contract_manager_write_morale_text({:x}) original={:?} rust={:?}", person, String::from_utf8_lossy(&r), String::from_utf8_lossy(&n)));
 }
 
 /// Comparer for `calc_player_value`.
-pub(crate) unsafe extern "thiscall" fn compare_calc_player_value(this: usize, person: usize, club: usize, mode: u32, ability: u32, x: u32) -> i32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, u32, u32, u32) -> i32>(IDX_CALC_PLAYER_VALUE);
+pub(crate) unsafe extern "thiscall" fn compare_calc_player_value(this: u32, person: u32, club: u32, mode: u32, ability: u32, x: u32) -> i32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32) -> i32>(IDX_CALC_PLAYER_VALUE as u32);
     let regions = player_value_regions();
     let (r, n, igual, mo, mr) = crate::comparison::side_by_side_light(&regions, || o(this, person, club, mode, ability, x),
         || crate::rng::without_counting(|| calc_player_value(this, person, club, mode, ability, x)));
@@ -113,20 +113,20 @@ pub(crate) unsafe extern "thiscall" fn compare_calc_player_value(this: usize, pe
 }
 
 /// Comparer for `contract_manager_write_morale_comparison_text`.
-pub(crate) unsafe extern "stdcall" fn compare_contract_manager_write_morale_comparison_text(a: usize, b: usize, out: usize, x: u32) -> u8 {
-    let r = original_fn::<unsafe extern "stdcall" fn(usize, usize, usize, u32) -> u8>(IDX_CONTRACT_MANAGER_WRITE_MORALE_COMPARISON_TEXT)(a, b, out, x);
+pub(crate) unsafe extern "stdcall" fn compare_contract_manager_write_morale_comparison_text(a: u32, b: u32, out: u32, x: u32) -> u8 {
+    let r = original_fn::<unsafe extern "stdcall" fn(u32, u32, u32, u32) -> u8>(IDX_CONTRACT_MANAGER_WRITE_MORALE_COMPARISON_TEXT as u32)(a, b, out, x);
     let tr = c_string_bytes(out);
     let n = contract_manager_write_morale_comparison_text(a, b, out, x);
     let tn = c_string_bytes(out);
     core::ptr::copy_nonoverlapping(tr.as_ptr(), out as *mut u8, tr.len());
-    write_u8(out + tr.len(), 0);
+    write_u8(out + (tr.len() as u32), 0);
     SCOREBOARD.record(r == n && tr == tn, || format!("contract_manager_write_morale_comparison_text original={} {:?} rust={} {:?}", r as i8, String::from_utf8_lossy(&tr), n as i8, String::from_utf8_lossy(&tn)));
     r
 }
 
 /// Comparer for `get_squad_flags_for_club`.
-pub(crate) unsafe extern "thiscall" fn compare_get_squad_flags_for_club(this: usize, person: usize, club: usize) -> u8 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> u8>(IDX_GET_SQUAD_FLAGS_FOR_CLUB);
+pub(crate) unsafe extern "thiscall" fn compare_get_squad_flags_for_club(this: u32, person: u32, club: u32) -> u8 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u8>(IDX_GET_SQUAD_FLAGS_FOR_CLUB as u32);
     if club == 0 || person == 0 {
         return o(this, person, club);
     }
@@ -137,23 +137,23 @@ pub(crate) unsafe extern "thiscall" fn compare_get_squad_flags_for_club(this: us
 }
 
 /// Comparer for `post_wants_new_contract_news`.
-pub(crate) unsafe extern "thiscall" fn compare_post_wants_new_contract_news(this: usize, contract: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_POST_WANTS_NEW_CONTRACT_NEWS)(this, contract)
+pub(crate) unsafe extern "thiscall" fn compare_post_wants_new_contract_news(this: u32, contract: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_POST_WANTS_NEW_CONTRACT_NEWS as u32)(this, contract)
 }
 
 /// Comparer for `post_transfer_request_withdrawn_news`.
-pub(crate) unsafe extern "thiscall" fn compare_post_transfer_request_withdrawn_news(this: usize, contract: usize, reason: u32) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, u32)>(IDX_POST_TRANSFER_REQUEST_WITHDRAWN_NEWS)(this, contract, reason)
+pub(crate) unsafe extern "thiscall" fn compare_post_transfer_request_withdrawn_news(this: u32, contract: u32, reason: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_POST_TRANSFER_REQUEST_WITHDRAWN_NEWS as u32)(this, contract, reason)
 }
 
 /// Comparer for `post_contract_expiry_news`.
-pub(crate) unsafe extern "thiscall" fn compare_post_contract_expiry_news(this: usize, contract: usize, period: u32, bosman: u32, warn: u32) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32)>(IDX_POST_CONTRACT_EXPIRY_NEWS)(this, contract, period, bosman, warn)
+pub(crate) unsafe extern "thiscall" fn compare_post_contract_expiry_news(this: u32, contract: u32, period: u32, bosman: u32, warn: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32)>(IDX_POST_CONTRACT_EXPIRY_NEWS as u32)(this, contract, period, bosman, warn)
 }
 
 /// Comparer for `post_bosman_departure_news`.
-pub(crate) unsafe extern "thiscall" fn compare_post_bosman_departure_news(this: usize, contract: usize, target: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_POST_BOSMAN_DEPARTURE_NEWS)(this, contract, target)
+pub(crate) unsafe extern "thiscall" fn compare_post_bosman_departure_news(this: u32, contract: u32, target: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_POST_BOSMAN_DEPARTURE_NEWS as u32)(this, contract, target)
 }
 
 /// Comparer for `add_contract_offer`.
@@ -163,15 +163,15 @@ pub(crate) unsafe extern "thiscall" fn compare_post_bosman_departure_news(this: 
 ///
 /// New offer (appended, which allocates): the copy as a dry run builds the record; the original appends it, and the new
 /// node (the player's last one for the club) must have the same first 0x63 bytes, with the counter + 1.
-pub(crate) unsafe extern "thiscall" fn compare_add_contract_offer(this: usize, terms: usize, slot: i32, value: u32, mark: u32, a5: u32, decides: u32, agreed: u32) {
+pub(crate) unsafe extern "thiscall" fn compare_add_contract_offer(this: u32, terms: u32, slot: i32, value: u32, mark: u32, a5: u32, decides: u32, agreed: u32) {
     let terms = Contract(terms);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, i32, u32, u32, u32, u32, u32)>(IDX_ADD_CONTRACT_OFFER);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, i32, u32, u32, u32, u32, u32)>(IDX_ADD_CONTRACT_OFFER as u32);
     let id = read_usize(terms.addr());
     let club = terms.club();
     let count = contract_offer_counter(terms.addr());
     let l = read_usize(this + contract_manager_fields::CONTRACT_OFFERS);
     let item = if read_u8(count) != 0 && l != 0 { find_contract_offer(Llist(l), id, club) } else { 0 };
-    let mut all = vec![(count, 1usize)];
+    let mut all = vec![(count, 1u32)];
     if item != 0 {
         all.push((item, 0x63));
         all.push((l, 0xe));
@@ -212,8 +212,8 @@ pub(crate) unsafe extern "thiscall" fn compare_add_contract_offer(this: usize, t
 }
 
 /// Comparer for `remove_contract_offer_for_transfer`.
-pub(crate) unsafe extern "thiscall" fn compare_remove_contract_offer_for_transfer(this: usize, person: usize, slot: i32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, i32)>(IDX_REMOVE_CONTRACT_OFFER_FOR_TRANSFER);
+pub(crate) unsafe extern "thiscall" fn compare_remove_contract_offer_for_transfer(this: u32, person: u32, slot: i32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, i32)>(IDX_REMOVE_CONTRACT_OFFER_FOR_TRANSFER as u32);
     let l = Llist(read_usize(this + contract_manager_fields::CONTRACT_OFFERS));
     let mut found = false;
     if !l.is_null() {
@@ -237,9 +237,9 @@ pub(crate) unsafe extern "thiscall" fn compare_remove_contract_offer_for_transfe
 }
 
 /// Comparer for `contract_manager_lowest_wage_demand`.
-pub(crate) unsafe extern "stdcall" fn compare_contract_manager_lowest_wage_demand(person: usize, club: usize) -> i32 {
-    let o = original_fn::<unsafe extern "stdcall" fn(usize, usize) -> i32>(IDX_CONTRACT_MANAGER_LOWEST_WAGE_DEMAND);
-    let mut regions = vec![(G_CONTRACT_LOOKUP_RESULT, 4usize)];
+pub(crate) unsafe extern "stdcall" fn compare_contract_manager_lowest_wage_demand(person: u32, club: u32) -> i32 {
+    let o = original_fn::<unsafe extern "stdcall" fn(u32, u32) -> i32>(IDX_CONTRACT_MANAGER_LOWEST_WAGE_DEMAND as u32);
+    let mut regions = vec![(G_CONTRACT_LOOKUP_RESULT, 4u32)];
     regions.extend(crate::rng::STATE_REGIONS);
     let (r, n, igual, mo, mr) = crate::comparison::side_by_side(&regions, || o(person, club), || crate::rng::without_counting(|| contract_manager_lowest_wage_demand(person, club)));
     SCOREBOARD.record(igual && r == n, || format!("contract_manager_lowest_wage_demand(person {:#x}) original={} {:x?} rust={} {:x?}", read_usize(person), r, mo, n, mr));
@@ -247,30 +247,30 @@ pub(crate) unsafe extern "stdcall" fn compare_contract_manager_lowest_wage_deman
 }
 
 /// Comparer for `handle_transfer_request`.
-pub(crate) unsafe extern "thiscall" fn compare_handle_transfer_request(this: usize, contract: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_HANDLE_TRANSFER_REQUEST)(this, contract)
+pub(crate) unsafe extern "thiscall" fn compare_handle_transfer_request(this: u32, contract: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_HANDLE_TRANSFER_REQUEST as u32)(this, contract)
 }
 
 /// Comparer for `is_contract_staff_job`.
 pub(crate) unsafe extern "stdcall" fn compare_is_contract_staff_job(job: u32) -> u32 {
-    let r = original_fn::<unsafe extern "stdcall" fn(u32) -> u32>(IDX_IS_CONTRACT_STAFF_JOB)(job);
+    let r = original_fn::<unsafe extern "stdcall" fn(u32) -> u32>(IDX_IS_CONTRACT_STAFF_JOB as u32)(job);
     let n = is_contract_staff_job(job);
     SCOREBOARD.record(r == n, || format!("is_contract_staff_job({}) original={} rust={}", job as u8, r, n));
     r
 }
 
 /// Comparer for `staff_is_not_board_member`.
-pub(crate) unsafe extern "stdcall" fn compare_staff_is_not_board_member(person: usize) -> u32 {
+pub(crate) unsafe extern "stdcall" fn compare_staff_is_not_board_member(person: u32) -> u32 {
     let person = Staff(person);
-    let r = original_fn::<unsafe extern "stdcall" fn(usize) -> u32>(IDX_STAFF_IS_NOT_BOARD_MEMBER)(person.addr());
+    let r = original_fn::<unsafe extern "stdcall" fn(u32) -> u32>(IDX_STAFF_IS_NOT_BOARD_MEMBER as u32)(person.addr());
     let n = staff_is_not_board_member(person.addr());
     SCOREBOARD.record(r == n, || format!("staff_is_not_board_member(person {}, job {}) original={} rust={}", read_usize(person.addr()), person.job_for_club(), r, n));
     r
 }
 
 /// Comparer for `compare_decision_dates`.
-pub(crate) unsafe extern "C" fn compare_compare_decision_dates(a: usize, b: usize) -> i32 {
-    let o = original_fn::<unsafe extern "C" fn(usize, usize) -> i32>(IDX_COMPARE_DECISION_DATES);
+pub(crate) unsafe extern "C" fn compare_compare_decision_dates(a: u32, b: u32) -> i32 {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32) -> i32>(IDX_COMPARE_DECISION_DATES as u32);
     let r = o(a, b);
     let n = compare_decision_dates(a, b);
     SCOREBOARD.record(r == n, || format!("compare_decision_dates original={} rust={}", r, n));
@@ -283,13 +283,13 @@ pub(crate) unsafe extern "C" fn compare_compare_decision_dates(a: usize, b: usiz
 /// beforehand, without running anything) tells whether any type-3 entry with a person falls due; if so, only the
 /// original runs. If not (the everyday case), side by side over index +0x18 and the entries that fall due (they become
 /// −1).
-pub(crate) unsafe extern "thiscall" fn compare_process_due_decision_dates(this: usize, data: usize, slice: u32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32)>(IDX_PROCESS_DUE_DECISION_DATES);
+pub(crate) unsafe extern "thiscall" fn compare_process_due_decision_dates(this: u32, data: u32, slice: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_PROCESS_DUE_DECISION_DATES as u32);
     let (i0, n) = (read_u32(this + contract_manager_fields::DECISION_NEXT_INDEX) as i32, read_u32(this + contract_manager_fields::DECISION_COUNT) as i32);
     let mut i = i0;
     let mut decides = false;
     while i < n {
-        let e = (read_u32(this + contract_manager_fields::DECISION_DATES) as usize).wrapping_add((i as usize).wrapping_mul(14));
+        let e = (read_u32(this + contract_manager_fields::DECISION_DATES) as u32).wrapping_add((i as u32).wrapping_mul(14));
         if call_date_compare(0x456740, e + decision_date::DATE, data) != 0
             || (call_date_compare(0x4a7f20, e + decision_date::DATE, data) != 0 && read_u8(e + decision_date::SLICE) as i8 > slice as u8 as i8) {
             break;
@@ -302,21 +302,21 @@ pub(crate) unsafe extern "thiscall" fn compare_process_due_decision_dates(this: 
     }
     let mut reg = vec![(this + contract_manager_fields::DECISION_NEXT_INDEX, 4)];
     if i > i0 {
-        reg.push(((read_u32(this + contract_manager_fields::DECISION_DATES) as usize).wrapping_add((i0 as usize).wrapping_mul(14)), ((i - i0) as usize) * 14));
+        reg.push(((read_u32(this + contract_manager_fields::DECISION_DATES) as u32).wrapping_add((i0 as u32).wrapping_mul(14)), ((i - i0) as u32) * 14));
     }
     let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(this, data, slice), || process_due_decision_dates(this, data, slice));
     SCOREBOARD.record(igual, || format!("process_due_decision_dates(slice {}) {:x?} x {:x?}", slice as u8 as i8, mo, mr));
 }
 
 /// Comparer for `get_current_contract_offers`.
-pub(crate) unsafe extern "thiscall" fn compare_get_current_contract_offers(this: usize, club: usize, out: usize) -> u8 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> u8>(IDX_GET_CURRENT_CONTRACT_OFFERS);
-    let list = Llist(read_u32(this + contract_manager_fields::CONTRACT_OFFERS) as usize);
+pub(crate) unsafe extern "thiscall" fn compare_get_current_contract_offers(this: u32, club: u32, out: u32) -> u8 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u8>(IDX_GET_CURRENT_CONTRACT_OFFERS as u32);
+    let list = Llist(read_u32(this + contract_manager_fields::CONTRACT_OFFERS) as u32);
     if list.is_null() || club == 0 || out == 0 {
         return o(this, club, out);
     }
     let mut plan: Vec<u8> = Vec::new();
-    list.set_cursor(((list.head() as u32)) as usize);
+    list.set_cursor(((list.head() as u32)) as u32);
     let mut item = exe::llist_get_next(list);
     while item != 0 {
         let state = read_u8(item + contract_offer::CONTRACT_TYPE) & 0x3f;
@@ -326,43 +326,43 @@ pub(crate) unsafe extern "thiscall" fn compare_get_current_contract_offers(this:
         item = exe::llist_get_next(list);
     }
     let r = o(this, club, out);
-    let array = read_u32(out) as usize;
+    let array = read_u32(out) as u32;
     let k = plan.len() / 111;
-    let ok = r as usize == k && (k == 0 || core::slice::from_raw_parts(array as *const u8, k * 111) == &plan[..]);
+    let ok = r as u32 == (k as u32) && (k == 0 || core::slice::from_raw_parts(array as *const u8, k * 111) == &plan[..]);
     SCOREBOARD.record(ok, || format!("get_current_contract_offers(club {:x}) original {} offers, plan {}", club, r, k));
     r
 }
 
 /// Comparer for `sign_loan_contract`.
-pub(crate) unsafe extern "thiscall" fn compare_sign_loan_contract(this: usize, contract: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_sign_loan_contract(this: u32, contract: u32) {
     // simplification: touches the squad, the tactics, the lists and reallocates the array: original only; the copy proves in Rust mode
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_SIGN_LOAN_CONTRACT)(this, contract)
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_SIGN_LOAN_CONTRACT as u32)(this, contract)
 }
 
 /// Comparer for `end_loan`.
-pub(crate) unsafe extern "thiscall" fn compare_end_loan(this: usize, person: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_end_loan(this: u32, person: u32) {
     // simplification: touches the squad, the tactics, the lists and the disputes (0x556570 frees items): original only
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_END_LOAN)(this, person)
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_END_LOAN as u32)(this, person)
 }
 
 /// Comparer for `toggle_squad_placement`.
-pub(crate) unsafe extern "thiscall" fn compare_toggle_squad_placement(this: usize, person: usize, club: usize, out: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_toggle_squad_placement(this: u32, person: u32, club: u32, out: u32) -> u32 {
     // simplification: touches the squad, the tactics and the lists: original only; the copy is proven in Rust mode
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize) -> u32>(IDX_TOGGLE_SQUAD_PLACEMENT)(this, person, club, out)
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32) -> u32>(IDX_TOGGLE_SQUAD_PLACEMENT as u32)(this, person, club, out)
 }
 
 /// Comparer for `staff_can_take_job`.
-pub(crate) unsafe extern "stdcall" fn compare_staff_can_take_job(job: u32, person: usize) -> u32 {
-    let r = original_fn::<unsafe extern "stdcall" fn(u32, usize) -> u32>(IDX_STAFF_CAN_TAKE_JOB)(job, person);
+pub(crate) unsafe extern "stdcall" fn compare_staff_can_take_job(job: u32, person: u32) -> u32 {
+    let r = original_fn::<unsafe extern "stdcall" fn(u32, u32) -> u32>(IDX_STAFF_CAN_TAKE_JOB as u32)(job, person);
     let n = staff_can_take_job(job, person);
     SCOREBOARD.record(r == n, || format!("staff_can_take_job(job {}, person {:x}) original={} rust={}", job as u8 as i8, person, r, n));
     r
 }
 
 /// Comparer for `contract_manager_lower_match_morale`.
-pub(crate) unsafe extern "thiscall" fn compare_contract_manager_lower_match_morale(this: usize, person: usize, club: usize, contract: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_contract_manager_lower_match_morale(this: u32, person: u32, club: u32, contract: u32) {
     let contract = Contract(contract);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize)>(IDX_CONTRACT_MANAGER_LOWER_MATCH_MORALE);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_CONTRACT_MANAGER_LOWER_MATCH_MORALE as u32);
     if contract.is_null() {
         return o(this, person, club, contract.addr());
     }
@@ -380,22 +380,22 @@ pub(crate) unsafe extern "thiscall" fn compare_contract_manager_lower_match_mora
 }
 
 /// Comparer for `remove_contract`.
-pub(crate) unsafe extern "thiscall" fn compare_remove_contract(this: usize, person: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_REMOVE_CONTRACT);
+pub(crate) unsafe extern "thiscall" fn compare_remove_contract(this: u32, person: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_REMOVE_CONTRACT as u32);
     let slot = main_contract_slot(person);
     let index = read_i32(slot);
     if index == -1 {
         return o(this, person);
     }
-    let e = read_usize(this).wrapping_add((index as usize).wrapping_mul(0x50));
+    let e = read_usize(this).wrapping_add((index as u32).wrapping_mul(0x50));
     let reg = [(slot, 4), (e, 8)];
     let (_, _, igual, mo, mr) = crate::comparison::side_by_side_light(&reg, || o(this, person), || remove_contract(this, person));
     SCOREBOARD.record(igual, || format!("remove_contract(person {:x}, contract {}) {:x?} x {:x?}", read_usize(person), index, mo, mr));
 }
 
 /// Comparer for `resubmit_held_offers`.
-pub(crate) unsafe extern "thiscall" fn compare_resubmit_held_offers(this: usize, id: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_RESUBMIT_HELD_OFFERS);
+pub(crate) unsafe extern "thiscall" fn compare_resubmit_held_offers(this: u32, id: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_RESUBMIT_HELD_OFFERS as u32);
     let list = Llist(read_usize(this + contract_manager_fields::HELD_OFFERS));
     if list.is_null() {
         return o(this, id);
@@ -416,26 +416,26 @@ pub(crate) unsafe extern "thiscall" fn compare_resubmit_held_offers(this: usize,
 }
 
 /// Comparer for `contract_manager_season_end_month`.
-pub(crate) unsafe extern "stdcall" fn compare_contract_manager_season_end_month(club: usize) -> u32 {
-    let r = original_fn::<unsafe extern "stdcall" fn(usize) -> u32>(IDX_CONTRACT_MANAGER_SEASON_END_MONTH)(club);
+pub(crate) unsafe extern "stdcall" fn compare_contract_manager_season_end_month(club: u32) -> u32 {
+    let r = original_fn::<unsafe extern "stdcall" fn(u32) -> u32>(IDX_CONTRACT_MANAGER_SEASON_END_MONTH as u32)(club);
     let n = contract_manager_season_end_month(club);
     SCOREBOARD.record(r == n, || format!("contract_manager_season_end_month({:x}) original={} rust={}", club, r, n));
     r
 }
 
 /// Comparer for `get_free_staff_contract_space`.
-pub(crate) unsafe extern "thiscall" fn compare_get_free_staff_contract_space(this: usize, so_in_end: u32) -> i32 {
+pub(crate) unsafe extern "thiscall" fn compare_get_free_staff_contract_space(this: u32, so_in_end: u32) -> i32 {
     let (n, cap, p) = (read_usize(this + contract_manager_fields::CONTRACT_COUNT), read_usize(this + contract_manager_fields::CONTRACT_CAPACITY), read_usize(this));
     let mut free = -1i32;
     if so_in_end == 0 {
         for i in 0..(n as i32).max(0) {
-            if read_usize(p.wrapping_add((i as usize).wrapping_mul(0x50))) as i32 == -1 {
+            if read_usize(p.wrapping_add((i as u32).wrapping_mul(0x50))) as i32 == -1 {
                 free = i;
                 break;
             }
         }
     }
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, u32) -> i32>(IDX_GET_FREE_STAFF_CONTRACT_SPACE)(this, so_in_end);
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> i32>(IDX_GET_FREE_STAFF_CONTRACT_SPACE as u32)(this, so_in_end);
     if r == -1 && read_usize(this) == 0 {
         return r; // out of memory: the box has already shown
     }
@@ -448,9 +448,9 @@ pub(crate) unsafe extern "thiscall" fn compare_get_free_staff_contract_space(thi
 }
 
 /// Comparer for `add_staff_contract`.
-pub(crate) unsafe extern "thiscall" fn compare_add_staff_contract(this: usize, person: usize, value: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_add_staff_contract(this: u32, person: u32, value: u32) -> u32 {
     let n = read_usize(this + contract_manager_fields::CONTRACT_COUNT);
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> u32>(IDX_ADD_STAFF_CONTRACT)(this, person, value);
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_ADD_STAFF_CONTRACT as u32)(this, person, value);
     if read_usize(this) == 0 {
         return r; // out of memory
     }
@@ -465,66 +465,66 @@ pub(crate) unsafe extern "thiscall" fn compare_add_staff_contract(this: usize, p
 }
 
 /// Comparador: os lembretes e a entrada esperados antes da original; confere a conta e cada entrada nova.
-pub(crate) unsafe extern "thiscall" fn compare_add_decision_date(this: usize, person: usize, data: usize, slice: u32, kind: u32) {
+pub(crate) unsafe extern "thiscall" fn compare_add_decision_date(this: u32, person: u32, data: u32, slice: u32, kind: u32) {
     let n = read_usize(this + contract_manager_fields::DECISION_COUNT);
     let (lembretes, k) = decision_reminder_dates(this, Staff(person), data, kind as u8);
     let d = core::ptr::read_unaligned(data as *const [u8; 8]);
     let id = read_usize(person);
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, u32, u32)>(IDX_ADD_DECISION_DATE)(this, person, data, slice, kind);
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32)>(IDX_ADD_DECISION_DATE as u32)(this, person, data, slice, kind);
     if read_usize(this + contract_manager_fields::DECISION_DATES) == 0 {
         return; // out of memory: the box has already shown
     }
     let v = read_usize(this + contract_manager_fields::DECISION_DATES);
-    let e = |j: usize| v.wrapping_add(n.wrapping_add(j).wrapping_mul(14));
-    let data_of = |j: usize| core::ptr::read_unaligned((e(j) + 4) as *const [u8; 8]);
+    let e = |j: u32| v.wrapping_add(n.wrapping_add(j).wrapping_mul(14));
+    let data_of = |j: u32| core::ptr::read_unaligned((e(j) + 4) as *const [u8; 8]);
     let mut certo = read_usize(this + contract_manager_fields::DECISION_COUNT) == n.wrapping_add(k + 1);
-    for (j, l) in lembretes[..k].iter().enumerate() {
-        certo &= read_usize(e(j)) == id && data_of(j) == *l && *((e(j) + decision_date::KIND) as *const u8) == 2;
+    for (j, l) in lembretes[..k as usize].iter().enumerate() {
+        certo &= read_usize(e(j as u32)) == id && data_of(j as u32) == *l && *((e(j as u32) + decision_date::KIND) as *const u8) == 2;
     }
     certo &= read_usize(e(k)) == id && data_of(k) == d && *((e(k) + decision_date::SLICE) as *const u8) == slice as u8 && *((e(k) + decision_date::KIND) as *const u8) == kind as u8;
     SCOREBOARD.record(certo, || {
         format!("add_decision_date(person {}, slice {}, kind {}) count {} -> {} (esperava {}), lembretes {:?}, entries {:?}",
-            id, slice as u8, kind as u8, n, read_usize(this + contract_manager_fields::DECISION_COUNT), n + k + 1, &lembretes[..k],
+            id, slice as u8, kind as u8, n, read_usize(this + contract_manager_fields::DECISION_COUNT), n + k + 1, &lembretes[..k as usize],
             (0..=k).map(|j| core::ptr::read_unaligned(e(j) as *const [u8; 14])).collect::<Vec<_>>())
     });
 }
 
 /// Comparer for `trigger_relegation_clauses`.
-pub(crate) unsafe extern "thiscall" fn compare_trigger_relegation_clauses(this: usize, club: usize, league: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_trigger_relegation_clauses(this: u32, club: u32, league: u32) {
     let mut alvos = Vec::new();
     for c in club_and_b_team(club) {
         if c != 0 {
             alvos.extend((0..50).map(|k| contract_with_relegation_clause(this, c, read_usize(c + club::SQUAD + k * 4))).filter(|&x| x != 0));
         }
     }
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_TRIGGER_RELEGATION_CLAUSES)(this, club, league);
-    let away: Vec<usize> = alvos.iter().copied().filter(|&x| read_u8(x + contract::RELEGATION_RC) != 2).collect();
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_TRIGGER_RELEGATION_CLAUSES as u32)(this, club, league);
+    let away: Vec<u32> = alvos.iter().copied().filter(|&x| read_u8(x + contract::RELEGATION_RC) != 2).collect();
     SCOREBOARD.record(away.is_empty(), || format!("trigger_relegation_clauses({:x}) {} contracts, without acionar {:x?}", club, alvos.len(), away));
 }
 
 /// Comparador: a lista esperada (sem a primeira oferta da pessoa ao clube) e as pendentes antes; a original tira (e
 /// libera o item: nada dele é lido depois); confere os itens e o byte.
-pub(crate) unsafe extern "thiscall" fn compare_remove_contract_offer(this: usize, person: *const u32, club: *const u32) {
+pub(crate) unsafe extern "thiscall" fn compare_remove_contract_offer(this: u32, person: *const u32, club: *const u32) {
     let l = read_usize(this + contract_manager_fields::CONTRACT_OFFERS);
     if l == 0 {
-        return original_fn::<unsafe extern "thiscall" fn(usize, *const u32, *const u32)>(IDX_REMOVE_CONTRACT_OFFER)(this, person, club);
+        return original_fn::<unsafe extern "thiscall" fn(u32, *const u32, *const u32)>(IDX_REMOVE_CONTRACT_OFFER as u32)(this, person, club);
     }
-    let n = (read_usize(G_STAFF_STATE_TABLE).wrapping_add((*person as usize).wrapping_mul(staff_state::SIZE)) + 8) as *const u8;
-    let target = first_offer_for_staff_club(l, *person as usize, *club as usize);
-    let expected: Vec<usize> = list_items_capped(l).into_iter().filter(|&e| Some(e) != target).collect();
+    let n = (read_usize(G_STAFF_STATE_TABLE).wrapping_add((*person as u32).wrapping_mul(staff_state::SIZE)) + 8) as *const u8;
+    let target = first_offer_for_staff_club(l, *person as u32, *club as u32);
+    let expected: Vec<u32> = list_items_capped(l).into_iter().filter(|&e| Some(e) != target).collect();
     let pendentes = if target.is_some() { (*n).wrapping_sub(1) } else { *n };
-    original_fn::<unsafe extern "thiscall" fn(usize, *const u32, *const u32)>(IDX_REMOVE_CONTRACT_OFFER)(this, person, club);
+    original_fn::<unsafe extern "thiscall" fn(u32, *const u32, *const u32)>(IDX_REMOVE_CONTRACT_OFFER as u32)(this, person, club);
     let after = list_items_capped(l);
     SCOREBOARD.record(after == expected && *n == pendentes, || format!("remove_contract_offer({}, {}) items {} (esperava {}), pendentes {} (esperava {})", *person, *club, after.len(), expected.len(), *n, pendentes));
 }
 
 /// Comparer for `remove_pending_offers_for_staff`.
-pub(crate) unsafe extern "thiscall" fn compare_remove_pending_offers_for_staff(this: usize, person: *const u32) {
+pub(crate) unsafe extern "thiscall" fn compare_remove_pending_offers_for_staff(this: u32, person: *const u32) {
     let l = read_usize(this + contract_manager_fields::CONTRACT_OFFERS);
     if l == 0 {
-        return original_fn::<unsafe extern "thiscall" fn(usize, *const u32)>(IDX_REMOVE_PENDING_OFFERS_FOR_STAFF)(this, person);
+        return original_fn::<unsafe extern "thiscall" fn(u32, *const u32)>(IDX_REMOVE_PENDING_OFFERS_FOR_STAFF as u32)(this, person);
     }
-    let p = pending_offers_byte(*person as usize);
+    let p = pending_offers_byte(*person as u32);
     let before = list_items_capped(l);
     let mut left = *p;
     let mut expected = Vec::new();
@@ -535,87 +535,87 @@ pub(crate) unsafe extern "thiscall" fn compare_remove_pending_offers_for_staff(t
             expected.push(e);
         }
     }
-    original_fn::<unsafe extern "thiscall" fn(usize, *const u32)>(IDX_REMOVE_PENDING_OFFERS_FOR_STAFF)(this, person);
+    original_fn::<unsafe extern "thiscall" fn(u32, *const u32)>(IDX_REMOVE_PENDING_OFFERS_FOR_STAFF as u32)(this, person);
     let after = list_items_capped(l);
     SCOREBOARD.record(after == expected && *p == left, || format!("remove_pending_offers_for_staff({}) items {} -> {} (esperava {}), pendentes {} (esperava {})", *person, before.len(), after.len(), expected.len(), *p, left));
 }
 
 /// Comparer for `schedule_decision_for_transfer`.
-pub(crate) unsafe extern "thiscall" fn compare_schedule_decision_for_transfer(this: usize, offer: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_schedule_decision_for_transfer(this: u32, offer: u32) -> u32 {
     let target = offer_to_schedule(read_usize(this + contract_manager_fields::CONTRACT_OFFERS), Offer(offer));
     let n = ability_above_club_reputation(Offer(offer));
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_SCHEDULE_DECISION_FOR_TRANSFER)(this, offer);
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_SCHEDULE_DECISION_FOR_TRANSFER as u32)(this, offer);
     let marked = target.map_or(true, |e| read_u8(e + contract_offer::DECISION_VALID) == 1);
     SCOREBOARD.record(marked && r == n, || format!("schedule_decision_for_transfer({:x}) target {:x?} marked={} original={} rust={}", offer, target, marked, r, n));
     r
 }
 
 /// Comparer for `remove_held_offers`.
-pub(crate) unsafe extern "thiscall" fn compare_remove_held_offers(this: usize, person: u32) {
+pub(crate) unsafe extern "thiscall" fn compare_remove_held_offers(this: u32, person: u32) {
     let l = read_usize(this + contract_manager_fields::HELD_OFFERS);
-    let before: Vec<usize> = if l != 0 { list_items_capped(l) } else { Vec::new() };
-    let expected: Vec<usize> = before.iter().copied().filter(|&e| read_usize(e) as u32 != person).collect();
-    original_fn::<unsafe extern "thiscall" fn(usize, u32)>(IDX_REMOVE_HELD_OFFERS)(this, person);
-    let after: Vec<usize> = if l != 0 { list_items_capped(l) } else { Vec::new() };
+    let before: Vec<u32> = if l != 0 { list_items_capped(l) } else { Vec::new() };
+    let expected: Vec<u32> = before.iter().copied().filter(|&e| read_usize(e) as u32 != person).collect();
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_REMOVE_HELD_OFFERS as u32)(this, person);
+    let after: Vec<u32> = if l != 0 { list_items_capped(l) } else { Vec::new() };
     SCOREBOARD.record(after == expected, || format!("remove_held_offers({:x}) {} items, esperava {}, ficaram {}", person, before.len(), expected.len(), after.len()));
 }
 
 /// Comparer for `get_squad_placement`.
-pub(crate) unsafe extern "thiscall" fn compare_get_squad_placement(this: usize, person: usize, club: usize) -> u8 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> u8>(IDX_GET_SQUAD_PLACEMENT);
-    let (r, n, igual, mo, mr) = crate::comparison::side_by_side_light(&[(G_CONTRACT_LOOKUP_RESULT, 4)], || o(this, person, club), || get_squad_placement(this, person, club));
+pub(crate) unsafe extern "thiscall" fn compare_get_squad_placement(this: u32, person: u32, club: u32) -> u8 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u8>(IDX_GET_SQUAD_PLACEMENT as u32);
+    let (r, n, igual, mo, mr) = crate::comparison::side_by_side_light(&[(G_CONTRACT_LOOKUP_RESULT as usize as u32, 4)], || o(this, person, club), || get_squad_placement(this, person, club));
     SCOREBOARD.record(igual && r == n, || format!("get_squad_placement({:x}, {:x}) original={} rust={} {:x?} x {:x?}", person, club, r, n, mo, mr));
     r
 }
 
 /// Comparer for `move_to_first_team`.
-pub(crate) unsafe extern "thiscall" fn compare_move_to_first_team(this: usize, person: usize, club: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_move_to_first_team(this: u32, person: u32, club: u32) -> u32 {
     compare_placement_toggle(830, "move_to_first_team", this, person, club, [1, 3])
 }
 
 /// Comparer for `move_to_reserves`.
-pub(crate) unsafe extern "thiscall" fn compare_move_to_reserves(this: usize, person: usize, club: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_move_to_reserves(this: u32, person: u32, club: u32) -> u32 {
     compare_placement_toggle(831, "move_to_reserves", this, person, club, [2, 4])
 }
 
 /// Comparer for `contract_manager_operator`.
-pub(crate) unsafe extern "thiscall" fn compare_contract_manager_operator(this: usize, source: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_CONTRACT_MANAGER_OPERATOR);
-    let (r, n, igual, mo, mr) = crate::comparison::side_by_side_light(&[(this, 0x50)], || o(this, source), || contract_manager_operator(this, source));
+pub(crate) unsafe extern "thiscall" fn compare_contract_manager_operator(this: u32, source: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_CONTRACT_MANAGER_OPERATOR as u32);
+    let (r, n, igual, mo, mr) = crate::comparison::side_by_side_light(&[(this as usize as u32, 0x50)], || o(this, source), || contract_manager_operator(this, source));
     SCOREBOARD.record(igual && r == n, || format!("contract_manager_operator {:x?} x {:x?}", mo, mr));
     r
 }
 
 /// Comparer for `contract_manager_raise_match_morale`.
-pub(crate) unsafe extern "stdcall" fn compare_contract_manager_raise_match_morale(person: usize, club: usize, contract: usize) {
-    original_fn::<unsafe extern "stdcall" fn(usize, usize, usize)>(IDX_CONTRACT_MANAGER_RAISE_MATCH_MORALE)(person, club, contract)
+pub(crate) unsafe extern "stdcall" fn compare_contract_manager_raise_match_morale(person: u32, club: u32, contract: u32) {
+    original_fn::<unsafe extern "stdcall" fn(u32, u32, u32)>(IDX_CONTRACT_MANAGER_RAISE_MATCH_MORALE as u32)(person, club, contract)
 }
 
 /// Comparer for `remove_talks_records`.
-pub(crate) unsafe extern "thiscall" fn compare_remove_talks_records(this: usize, person: usize, manager: usize, club: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize)>(IDX_REMOVE_TALKS_RECORDS);
-    let n = read_i32(this + contract_manager_fields::TALKS_COUNT).max(0) as usize;
-    let reg = [(this + contract_manager_fields::TALKS_RECORDS, 8), (read_u32(this + contract_manager_fields::TALKS_RECORDS) as usize, n * 21)];
+pub(crate) unsafe extern "thiscall" fn compare_remove_talks_records(this: u32, person: u32, manager: u32, club: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_REMOVE_TALKS_RECORDS as u32);
+    let n = read_i32(this + contract_manager_fields::TALKS_COUNT).max(0) as u32;
+    let reg = [(this + contract_manager_fields::TALKS_RECORDS, 8), (read_u32(this + contract_manager_fields::TALKS_RECORDS) as u32, n * 21)];
     let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(this, person, manager, club), || remove_talks_records(this, person, manager, club));
     SCOREBOARD.record(igual, || format!("remove_talks_records({:x}, {:x}, {:x}) {:x?} x {:x?}", person, manager, club, mo, mr));
 }
 
 /// Comparer for `remove_loan_contract`.
-pub(crate) unsafe extern "thiscall" fn compare_remove_loan_contract(manager: usize, id: *const i32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, *const i32)>(IDX_REMOVE_LOAN_CONTRACT);
+pub(crate) unsafe extern "thiscall" fn compare_remove_loan_contract(manager: u32, id: *const i32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, *const i32)>(IDX_REMOVE_LOAN_CONTRACT as u32);
     let e = loan_state_entry(id);
     let mut reg = vec![(e + 4, 4)];
     let slot = read_i32(e + 4);
     if slot != -1 {
-        reg.push(((read_usize(manager) as isize + slot as isize * 80) as usize, 4));
+        reg.push(((read_usize(manager) as i32 + slot as i32 * 80) as u32, 4));
     }
     let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(manager, id), || remove_loan_contract(manager, id));
     SCOREBOARD.record(igual, || format!("remove_loan_contract({}) {:x?} x {:x?}", *id, mo, mr));
 }
 
 /// Comparer for `contract_offer`.
-pub(crate) unsafe extern "thiscall" fn compare_contract_offer(manager: usize, person: i32, club: i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, i32, i32) -> usize>(IDX_CONTRACT_OFFER);
+pub(crate) unsafe extern "thiscall" fn compare_contract_offer(manager: u32, person: i32, club: i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, i32, i32) -> u32>(IDX_CONTRACT_OFFER as u32);
     let reg = offer_list_regions(manager);
     let (r, n, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(manager, person, club), || contract_offer(manager, person, club));
     SCOREBOARD.record(igual && r == n, || format!("contract_offer({}, {}) original={:#x} rust={:#x} {:x?} x {:x?}", person, club, r, n, mo, mr));
@@ -623,8 +623,8 @@ pub(crate) unsafe extern "thiscall" fn compare_contract_offer(manager: usize, pe
 }
 
 /// Comparer for `agreed_contract_offer`.
-pub(crate) unsafe extern "thiscall" fn compare_agreed_contract_offer(manager: usize, person: i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, i32) -> usize>(IDX_AGREED_CONTRACT_OFFER);
+pub(crate) unsafe extern "thiscall" fn compare_agreed_contract_offer(manager: u32, person: i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, i32) -> u32>(IDX_AGREED_CONTRACT_OFFER as u32);
     let reg = offer_list_regions(manager);
     let (r, n, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(manager, person), || agreed_contract_offer(manager, person));
     SCOREBOARD.record(igual && r == n, || format!("agreed_contract_offer({}) original={:#x} rust={:#x} {:x?} x {:x?}", person, r, n, mo, mr));
@@ -632,8 +632,8 @@ pub(crate) unsafe extern "thiscall" fn compare_agreed_contract_offer(manager: us
 }
 
 /// Comparer for `schedule_offer_decision`.
-pub(crate) unsafe extern "thiscall" fn compare_schedule_offer_decision(this: usize, id: i32, slot: i32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, i32, i32)>(IDX_SCHEDULE_OFFER_DECISION);
+pub(crate) unsafe extern "thiscall" fn compare_schedule_offer_decision(this: u32, id: i32, slot: i32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, i32, i32)>(IDX_SCHEDULE_OFFER_DECISION as u32);
     let mut limit = [0u8; 8];
     injury_date_add_days(G_CURRENT_DATE, 0xe, &mut limit);
     if find_type3_decision(this, id, &limit, false) == 0 {
@@ -649,33 +649,33 @@ pub(crate) unsafe extern "thiscall" fn compare_schedule_offer_decision(this: usi
 }
 
 /// Comparer for `contract_category`.
-pub(crate) unsafe extern "stdcall" fn compare_contract_category(p: usize, c: usize) -> u8 {
-    let r = original_fn::<unsafe extern "stdcall" fn(usize, usize) -> u8>(IDX_CONTRACT_CATEGORY)(p, c);
+pub(crate) unsafe extern "stdcall" fn compare_contract_category(p: u32, c: u32) -> u8 {
+    let r = original_fn::<unsafe extern "stdcall" fn(u32, u32) -> u8>(IDX_CONTRACT_CATEGORY as u32)(p, c);
     let n = contract_category(p, c);
     SCOREBOARD.record(r == n, || format!("contract_category({:#x}, {:#x}) original={} rust={}", p, c, r, n));
     r
 }
 
 /// Comparer for `post_transfer_listed_news`.
-pub(crate) unsafe extern "thiscall" fn compare_post_transfer_listed_news(this: usize, player: usize, club: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_POST_TRANSFER_LISTED_NEWS)(this, player, club) // simplification: original only
+pub(crate) unsafe extern "thiscall" fn compare_post_transfer_listed_news(this: u32, player: u32, club: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_POST_TRANSFER_LISTED_NEWS as u32)(this, player, club) // simplification: original only
 }
 
 /// Comparer for `schedule_loan_end`.
-pub(crate) unsafe extern "thiscall" fn compare_schedule_loan_end(this: usize, person: usize, club: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_SCHEDULE_LOAN_END)(this, person, club) // simplification: original only
+pub(crate) unsafe extern "thiscall" fn compare_schedule_loan_end(this: u32, person: u32, club: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_SCHEDULE_LOAN_END as u32)(this, person, club) // simplification: original only
 }
 
 /// Comparer for `post_contract_end_news`.
-pub(crate) unsafe extern "thiscall" fn compare_post_contract_end_news(this: usize, p: usize, kind: u32, amplo: u32) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32)>(IDX_POST_CONTRACT_END_NEWS)(this, p, kind, amplo)
+pub(crate) unsafe extern "thiscall" fn compare_post_contract_end_news(this: u32, p: u32, kind: u32, amplo: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_POST_CONTRACT_END_NEWS as u32)(this, p, kind, amplo)
 }
 
 /// Comparer for `contract_with_club`.
-pub(crate) unsafe extern "thiscall" fn compare_contract_with_club(this: usize, person: usize, club: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> usize>(IDX_CONTRACT_WITH_CLUB);
+pub(crate) unsafe extern "thiscall" fn compare_contract_with_club(this: u32, person: u32, club: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONTRACT_WITH_CLUB as u32);
     if is_recording_post_match() {
-        return call_recording(FN_CONTRACT_MANAGER_GET_CONTRACT_FOR_CLUB, this, [person as u32, club as u32, 0, 0, 0], || o(this, person, club) as u32) as usize;
+        return call_recording(FN_CONTRACT_MANAGER_GET_CONTRACT_FOR_CLUB, this, [person as u32, club as u32, 0, 0, 0], || o(this, person, club) as u32) as u32;
     }
     let r = o(this, person, club);
     let n = contract_with_club(this, person, club);
@@ -684,8 +684,8 @@ pub(crate) unsafe extern "thiscall" fn compare_contract_with_club(this: usize, p
 }
 
 /// Comparer for `contract_level`.
-pub(crate) unsafe extern "C" fn compare_contract_level(person: usize, club: usize) -> u32 {
-    let r = original_fn::<unsafe extern "C" fn(usize, usize) -> u32>(IDX_CONTRACT_LEVEL)(person, club);
+pub(crate) unsafe extern "C" fn compare_contract_level(person: u32, club: u32) -> u32 {
+    let r = original_fn::<unsafe extern "C" fn(u32, u32) -> u32>(IDX_CONTRACT_LEVEL as u32)(person, club);
     let v = contract_level(person, club);
     SCOREBOARD.record(r == v, || format!("contract_level original={:#x} rust={:#x}", r, v));
     r

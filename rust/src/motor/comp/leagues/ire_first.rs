@@ -9,7 +9,7 @@ use super::*;
 /// 0) with `IRISH_PLAY_OFF` (`eng_cc_cup_write_cup_round`; the original writes the same fields in another order).
 /// Other stages: 0.
 /// Original: `IreFirst::create_schedule` (0x634f40, ire_first.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn ire_first_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn ire_first_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> u32 {
     let this = League(this);
     match stage as u8 {
         0xff => irish_league_schedule(this, rounds, extra, out, 0x9e9ed0, (0xb5, 0x15e), "mwa_27 irish first schedule"),
@@ -33,8 +33,8 @@ pub(crate) unsafe extern "thiscall" fn ire_first_create_schedule(this: usize, st
 }
 
 /// Comparer for `ire_first_create_schedule` (side by side: `compare_c1_schedule`).
-pub(crate) unsafe extern "thiscall" fn compare_ire_first_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_IRE_FIRST_CREATE_SCHEDULE);
+pub(crate) unsafe extern "thiscall" fn compare_ire_first_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_IRE_FIRST_CREATE_SCHEDULE as u32);
     compare_c1_schedule("ire_first_create_schedule", stage, rounds, extra, out, || o(this, stage, rounds, extra, out), |r, e, l| ire_first_create_schedule(this, stage, r, e, l))
 }
 
@@ -45,7 +45,7 @@ pub(crate) unsafe extern "thiscall" fn compare_ire_first_create_schedule(this: u
 /// BraNatSecond::start_new_season's template (checked instruction by instruction: only the table routine,
 /// IreFirst::create_table 0x635910, the file and the error box lines 0x217, 0x21e, 0x224 and 0x22b change).
 /// Original: `IreFirst::start_new_season` (0x635b30, ire_first.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn ire_first_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn ire_first_start_new_season(this: u32) -> u32 {
     let this = League(this);
     this.set_season_closed(0);
     if !rebuild_season(this, 0x635910, 0x9e9ed0, [0x217, 0x21e, 0x224, 0x22b], 1) { // mwa14: the next season of the Irish First
@@ -55,8 +55,8 @@ pub(crate) unsafe extern "thiscall" fn ire_first_start_new_season(this: usize) -
     set_expectations_and_renew_officials(this)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_ire_first_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_IRE_FIRST_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_ire_first_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_IRE_FIRST_START_NEW_SEASON as u32);
     compare_state_league_new_season("ire_first_start_new_season", League(this), || o(this))
 }
 
@@ -67,12 +67,12 @@ pub(crate) unsafe extern "thiscall" fn compare_ire_first_start_new_season(this: 
 /// line 0x248 of ire_first.cpp and IreFirst::create_promotion_playoff_stage (0x635dc0) (checked instruction by
 /// instruction against NirFirst::advance_stage: only the key, the file and the line change).
 /// Original: `IreFirst::advance_stage` (0x635cf0, ire_first.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn ire_first_advance_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn ire_first_advance_stage(this: u32) {
     advance_irish_first_stage(League(this), KEY_CLUB_COMP_IRISH_PREMIER_DIVISION, 0x9e9ed0, 0x248, 0x635dc0) // mwa14: the Irish play-off waits for the Premier
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_ire_first_advance_stage(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_IRE_FIRST_ADVANCE_STAGE);
+pub(crate) unsafe extern "thiscall" fn compare_ire_first_advance_stage(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_IRE_FIRST_ADVANCE_STAGE as u32);
     compare_irish_first_advance_stage("ire_first_advance_stage", League(this), || o(this))
 }
 
@@ -82,12 +82,12 @@ pub(crate) unsafe extern "thiscall" fn compare_ire_first_advance_stage(this: usi
 /// `create_irish_promotion_play_off` with the Irish Premier Division and the error box lines 0x274, 0x284 and 0x2a5 of
 /// ire_first.cpp (checked instruction by instruction against NirFirst::create_playoff_stage).
 /// Original: `IreFirst::create_promotion_playoff_stage` (0x635dc0, ire_first.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn ire_first_create_promotion_playoff_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn ire_first_create_promotion_playoff_stage(this: u32) {
     create_irish_promotion_play_off(League(this), KEY_CLUB_COMP_IRISH_PREMIER_DIVISION, 0x9e9ed0, [0x274, 0x284, 0x2a5], "mwa_14 irish promotion play-off")
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_ire_first_create_promotion_playoff_stage(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_IRE_FIRST_CREATE_PROMOTION_PLAYOFF_STAGE);
+pub(crate) unsafe extern "thiscall" fn compare_ire_first_create_promotion_playoff_stage(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_IRE_FIRST_CREATE_PROMOTION_PLAYOFF_STAGE as u32);
     compare_irish_promotion_play_off("ire_first_create_promotion_playoff_stage", League(this), KEY_CLUB_COMP_IRISH_PREMIER_DIVISION, || o(this))
 }
 
@@ -98,12 +98,12 @@ pub(crate) unsafe extern "thiscall" fn compare_ire_first_create_promotion_playof
 /// `construct_irish_league` with `IRISH_FIRST_CONSTRUCTOR` (checked instruction by instruction against
 /// EngFirst::EngFirst 0x571680: only the vtable, the discipline rule, the two routines, the file and the last line).
 /// Original: `IreFirst::IreFirst` (0x634c40, ire_first.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_ire_first(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_ire_first(this: u32, year: u32, record: u32) -> u32 {
     construct_irish_league(League(this), year, record, &IRISH_FIRST_CONSTRUCTOR, "mwa_12 irish first new") // mwa12: the Irish First
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_construct_ire_first(this: usize, year: u32, record: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_IRE_FIRST);
+pub(crate) unsafe extern "thiscall" fn compare_construct_ire_first(this: u32, year: u32, record: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_IRE_FIRST as u32);
     compare_irish_league_constructor("construct_ire_first", League(this), year, record, &IRISH_FIRST_CONSTRUCTOR, || o(this, year, record))
 }
 
@@ -113,25 +113,25 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_ire_first(this: usize, 
 ///
 /// `set_up_irish_league_rules` with `IRISH_FIRST_RULES`. Returns 1.
 /// Original: `IreFirst::set_up_rules` (0x635aa0, ire_first.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn ire_first_set_up_rules(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn ire_first_set_up_rules(this: u32) -> u32 {
     covered!("mwa_12 irish first rules");
     set_up_irish_league_rules(League(this), &IRISH_FIRST_RULES)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_ire_first_set_up_rules(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_IRE_FIRST_SET_UP_RULES);
+pub(crate) unsafe extern "thiscall" fn compare_ire_first_set_up_rules(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_IRE_FIRST_SET_UP_RULES as u32);
     compare_irish_league_rules("ire_first_set_up_rules", this, &IRISH_FIRST_RULES, || o(this))
 }
 
 /// Rule: the Irish First Division table takes the division's clubs in database order; only nine to twelve are
 /// accepted: nine or ten meet four times, eleven or twelve three times; no prize fund.
 /// Original: `IreFirst::create_table` (0x635910, ire_first.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn ire_first_create_table(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn ire_first_create_table(this: u32) -> u32 {
     create_irish_first_table(League(this))
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_ire_first_create_table(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_IRE_FIRST_CREATE_TABLE);
+pub(crate) unsafe extern "thiscall" fn compare_ire_first_create_table(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_IRE_FIRST_CREATE_TABLE as u32);
     compare_irish_counted_table("ire_first_create_table", League(this), KEY_CLUB_COMP_IRISH_FIRST_DIVISION, irish_first_meetings, None, || o(this))
 }
 
@@ -147,7 +147,7 @@ pub(crate) unsafe extern "thiscall" fn compare_ire_first_create_table(this: usiz
 /// if they differ the same with 24 December: equal in either, `IRISH_LEAGUE_CHRISTMAS_MIDWEEK`, otherwise
 /// `IRISH_LEAGUE_CHRISTMAS`; `IRISH_LEAGUE_JANUARY`; with 36, `IRISH_LEAGUE_EXTRA_FEBRUARY`; `IRISH_LEAGUE_SPRING`.
 /// When the rounds written are not n (never: the original's own check), the box of `rows.1`. Returns the table.
-pub(crate) unsafe fn irish_league_schedule(this: League, rounds: *mut i16, extra: *mut i16, out: *mut i32, file: usize, rows: (u32, u32), branch: &'static str) -> usize {
+pub(crate) unsafe fn irish_league_schedule(this: League, rounds: *mut i16, extra: *mut i16, out: *mut i32, file: u32, rows: (u32, u32), branch: &'static str) -> u32 {
     let n: i16 = if this.legs() != 3 { 0x24 } else { 0x22 };
     if !out.is_null() {
         *out = 1;
@@ -202,14 +202,14 @@ pub(crate) unsafe fn irish_league_schedule(this: League, rounds: *mut i16, extra
 /// (operator new `exe::crt_operator_new` of 0x5ce and Comp_Stats::Comp_Stats `exe::new_comp_stats`) at
 /// `league::COMP_STATS` (without them, the box); finally the predicted positions (League::set_predicted_positions
 /// `exe::league_set_predicted_positions`). Returns this.
-pub(crate) unsafe fn construct_irish_league(this: League, year: u32, record: usize, k: &IrishLeagueConstructor, branch: &'static str) -> usize {
+pub(crate) unsafe fn construct_irish_league(this: League, year: u32, record: u32, k: &IrishLeagueConstructor, branch: &'static str) -> u32 {
     exe::new_league(this);
     write_usize(this.addr() + league::COMPETITION, record);
     write_usize(this.addr(), k.vtable);
     this.set_year(year as u16 as i16);
     this.set_discipline_rule(k.discipline);
     if k.reset_ten_slots {
-        for s in 0..10usize {
+        for s in 0..10u32 {
             write_i32(this.addr() + ire_prm::FIXED_DRAW_SLOTS + s * 5, -1);
         }
     }
@@ -226,12 +226,12 @@ pub(crate) unsafe fn construct_irish_league(this: League, year: u32, record: usi
         this.set_stage_count(0);
         this.set_stages(0);
     }
-    let rules: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(k.rules);
+    let rules: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(k.rules as usize);
     if rules(this.addr()) == 0 {
         show_error_at(k.file, k.rows[0]);
         return this.addr();
     }
-    let table: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(k.table);
+    let table: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(k.table as usize);
     if table(this.addr()) == 0 {
         show_error_at(k.file, k.rows[1]);
         return this.addr();
@@ -240,7 +240,7 @@ pub(crate) unsafe fn construct_irish_league(this: League, year: u32, record: usi
         show_error_at(k.file, k.rows[2]);
         return this.addr();
     }
-    if exe::league_sort_table(this, 0usize) == 0 {
+    if exe::league_sort_table(this, 0u32) == 0 {
         show_error_at(k.file, k.rows[3]);
         return this.addr();
     }
@@ -259,7 +259,7 @@ pub(crate) unsafe fn construct_irish_league(this: League, year: u32, record: usi
 /// the save file); the plan: the return (this), the vtable, the year, the record, the discipline rule and, on a new
 /// league (`stage_index::MAIN`), the current stage −1, the stage count, the stage array (none without stages) and the
 /// statistics.
-pub(crate) unsafe fn compare_irish_league_constructor(name: &str, this: League, year: u32, record: usize, k: &IrishLeagueConstructor, original: impl FnOnce() -> usize) -> usize {
+pub(crate) unsafe fn compare_irish_league_constructor(name: &str, this: League, year: u32, record: u32, k: &IrishLeagueConstructor, original: impl FnOnce() -> u32) -> u32 {
     let r = original();
     let mut ok = r == this.addr() && read_usize(this.addr()) == k.vtable && built_year_ok(this.year() as u16, year as u16)
         && this.competition().addr() == record && this.discipline_rule() == k.discipline;
@@ -277,7 +277,7 @@ pub(crate) unsafe fn compare_irish_league_constructor(name: &str, this: League, 
 /// &`league::STAGE_ID`, null), thiscall, ret 0x10) into `league::ROUND_DATES`. Returns 1.
 pub(crate) unsafe fn set_up_irish_league_rules(this: League, k: &IrishLeagueRules) -> u32 {
     write_irish_league_rules(this, k);
-    let schedule: unsafe extern "thiscall" fn(usize, u32, usize, usize, usize) -> usize = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE));
+    let schedule: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE)) as usize);
     let t = schedule(this.addr(), 0xffff_ffff, this.addr() + league::ROUND_COUNT, this.addr() + league::STAGE_ID, 0);
     this.set_round_dates(t);
     1
@@ -285,7 +285,7 @@ pub(crate) unsafe fn set_up_irish_league_rules(this: League, k: &IrishLeagueRule
 
 /// The comparer of the Irish leagues' set_up_rules: side by side over the league's fields outside the round table
 /// (`league_regions_without_schedule`); the copy writes only the fields (the original's round table stays).
-pub(crate) unsafe fn compare_irish_league_rules(name: &str, this: usize, k: &IrishLeagueRules, original: impl FnOnce() -> u32) -> u32 {
+pub(crate) unsafe fn compare_irish_league_rules(name: &str, this: u32, k: &IrishLeagueRules, original: impl FnOnce() -> u32) -> u32 {
     let reg = league_regions_without_schedule(this);
     let (r, n, equal, mo, mr) = crate::comparison::side_by_side(&reg, original, || {
         write_irish_league_rules(League(this), k);
@@ -298,7 +298,7 @@ pub(crate) unsafe fn compare_irish_league_rules(name: &str, this: usize, k: &Iri
 /// The comparer of the Irish tables (they allocate the table: only the original runs): the plan is the count of the
 /// division's clubs; out of the accepted counts the routine must return 0; otherwise the rows, the return and the
 /// prize (`ita_ser_a_compare_league_table`) and the meetings `legs`.
-pub(crate) unsafe fn compare_irish_counted_table(name: &str, this: League, key: usize, legs: impl Fn(i16) -> Option<i16>, quota: Option<i32>, original: impl FnOnce() -> u32) -> u32 {
+pub(crate) unsafe fn compare_irish_counted_table(name: &str, this: League, key: u32, legs: impl Fn(i16) -> Option<i16>, quota: Option<i32>, original: impl FnOnce() -> u32) -> u32 {
     let n = irish_division_club_count(key);
     match legs(n) {
         None => {
@@ -350,22 +350,22 @@ pub(crate) unsafe fn create_irish_first_table(this: League) -> u32 {
 /// `comp_vtable::CHECK_COMPLETE`(0, 1) (thiscall, ret 8, the low byte) says it is over, the Premier's positions and
 /// status are updated (`league_vtable::UPDATE_POSITIONS_AND_STATUS`, thiscall, ret 0), the current stage goes up by one
 /// and, on reaching 0, the promotion play-off is built (`play_off`, thiscall, ret 0).
-pub(crate) unsafe fn advance_irish_first_stage(this: League, premier: usize, file: usize, row: u32, play_off: usize) {
+pub(crate) unsafe fn advance_irish_first_stage(this: League, premier: u32, file: u32, row: u32, play_off: u32) {
     let stage = this.current_stage() as i32;
     if stage >= (this.stage_count() as i32).wrapping_sub(1) {
         return show_error_at(file, row);
     }
     let p = comp_by_global(premier);
-    let complete: unsafe extern "thiscall" fn(usize, u32, u32) -> u32 = core::mem::transmute(read_usize(read_usize(p) + comp_vtable::CHECK_COMPLETE));
+    let complete: unsafe extern "thiscall" fn(u32, u32, u32) -> u32 = core::mem::transmute((read_usize(read_usize(p) + comp_vtable::CHECK_COMPLETE)) as usize);
     if complete(p, 0, 1) as u8 == 0 {
         return;
     }
     covered!("mwa_13 irish first division waits for the premier");
     bra_nat_first_call_virtual_no_args(p, league_vtable::UPDATE_POSITIONS_AND_STATUS);
     let stage = this.current_stage() as i32 + 1;
-    this.set_current_stage(stage as usize);
+    this.set_current_stage(stage as u32);
     if stage == 0 {
-        let f: unsafe extern "thiscall" fn(usize) = core::mem::transmute(play_off);
+        let f: unsafe extern "thiscall" fn(u32) = core::mem::transmute(play_off as usize);
         f(this.addr());
     }
 }
@@ -391,7 +391,7 @@ pub(crate) unsafe fn compare_irish_first_advance_stage(name: &str, this: League,
 /// 0x3c: the league, 2, the list, the rounds, the competition record, the table, the year, 0, 1, the extra, 0x14, 0, 0,
 /// 0, 0) into the first stage slot; the list and the table freed; without the stage, the box `rows[2]`; otherwise
 /// Cup::set_up_round(stage, 0) (`exe::cup_set_up_round`, thiscall, ret 4).
-pub(crate) unsafe fn create_irish_promotion_play_off(this: League, premier: usize, file: usize, rows: [u32; 3], branch: &'static str) {
+pub(crate) unsafe fn create_irish_promotion_play_off(this: League, premier: u32, file: u32, rows: [u32; 3], branch: &'static str) {
     let list = exe::crt_malloc(8);
     if list == 0 {
         return show_error_at(file, rows[0]);
@@ -406,7 +406,7 @@ pub(crate) unsafe fn create_irish_promotion_play_off(this: League, premier: usiz
         None => return,
     }
     covered!(branch);
-    let table: unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, usize) -> usize = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE));
+    let table: unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE)) as usize);
     let (mut rounds, mut extra) = (0i16, 0i16);
     let t = table(this.addr(), 0, &mut rounds, &mut extra, 0);
     let p = exe::crt_operator_new(0xb2);
@@ -414,8 +414,8 @@ pub(crate) unsafe fn create_irish_promotion_play_off(this: League, premier: usiz
     // halves; the constructor only reads the words
     let stage = if p != 0 {
         #[allow(clippy::type_complexity)]
-        let construct: unsafe extern "thiscall" fn(usize, usize, u32, usize, u32, usize, usize, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> usize =
-            core::mem::transmute(FN_CUP_STAGE_CUP_STAGE);
+        let construct: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32 =
+            core::mem::transmute(FN_CUP_STAGE_CUP_STAGE as usize);
         construct(p, this.addr(), 2, list, rounds as u16 as u32, this.competition().addr(), t, this.year() as u16 as u32, 0, 1, extra as u16 as u32, 0x14, 0, 0, 0, 0)
     } else {
         0
@@ -433,7 +433,7 @@ pub(crate) unsafe fn create_irish_promotion_play_off(this: League, premier: usiz
 /// The comparer of the Irish promotion play-offs: only the original runs (it allocates and draws); the plan, made
 /// beforehand: the two clubs (`irish_play_off_clubs`). With both, the first stage slot must hold a stage of two clubs
 /// of the league's competition with those two (as a set).
-pub(crate) unsafe fn compare_irish_promotion_play_off(name: &str, this: League, premier: usize, original: impl FnOnce()) {
+pub(crate) unsafe fn compare_irish_promotion_play_off(name: &str, this: League, premier: u32, original: impl FnOnce()) {
     let plan = irish_play_off_clubs(this, premier);
     original();
     if let (Some(a), Some(b)) = plan {
@@ -457,16 +457,16 @@ pub(crate) unsafe fn write_irish_league_rules(this: League, k: &IrishLeagueRules
         }
     }
     this.set_upper_division_id((k.upper.map_or(0xffff_ffff, |g| read_u32(g))) as i32);
-    this.set_lower_division_id((k.lower.map_or(0xffff_ffff, |g| read_u32(g))) as usize);
+    this.set_lower_division_id((k.lower.map_or(0xffff_ffff, |g| read_u32(g))) as u32);
 }
 
 /// How many clubs of the division whose id is in the key global `key` (all `G_CLUB_COUNT` clubs, a 16-bit counter as
 /// in the original).
-pub(crate) unsafe fn irish_division_club_count(key: usize) -> i16 {
+pub(crate) unsafe fn irish_division_club_count(key: u32) -> i16 {
     let mut n = 0i16;
     let mut i = 0i16;
     while (i as i32) < read_i32(G_CLUB_COUNT) {
-        let d = club_at(i as isize).division();
+        let d = club_at(i as i32).division();
         if !d.is_null() && read_usize(d.addr()) == read_usize(key) {
             n = n.wrapping_add(1);
         }
@@ -478,9 +478,9 @@ pub(crate) unsafe fn irish_division_club_count(key: usize) -> i16 {
 /// The two clubs of an Irish promotion play-off: the First Division club whose table row has status 1 (the play-off
 /// place; the last such row) and the club of the Premier Division row with status 2 (League::get_table_row
 /// `exe::league_get_table_row`, thiscall, ret 4; the last such row), or None for each one missing.
-pub(crate) unsafe fn irish_play_off_clubs(this: League, premier: usize) -> (Option<usize>, Option<usize>) {
+pub(crate) unsafe fn irish_play_off_clubs(this: League, premier: u32) -> (Option<u32>, Option<u32>) {
     let mut first = None;
-    for k in 0..this.club_count().max(0) as usize {
+    for k in 0..this.club_count().max(0) as u32 {
         let row = this.table() + k * 0x3b;
         if read_u8(row + league_table_row::STATUS) == 1 {
             first = Some(read_usize(row));
@@ -591,14 +591,14 @@ pub(crate) const IRISH_FIRST_RULES: IrishLeagueRules = IrishLeagueRules {
 /// 0x28, the play-off winner's status 1, the Premier club looked up in the Premier Division's own table. The last three
 /// arguments are not read.
 /// Original: `IreFirst::update_staff_records_for_status` (0x636020, ire_first.cpp, thiscall, ret 0x18).
-pub(crate) unsafe extern "thiscall" fn ire_first_update_staff_records_for_status(this: usize, club: usize, status: u32, stage: u32, _a4: u32, _a5: u32, _a6: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn ire_first_update_staff_records_for_status(this: u32, club: u32, status: u32, stage: u32, _a4: u32, _a5: u32, _a6: u32) -> u32 {
     covered!("sbE_6 irish staff records");
     play_off_update_staff_records(this, club, status, stage, &IRISH_FIRST_PLAY_OFF)
 }
 
 /// Comparer for `ire_first_update_staff_records_for_status` (`compare_play_off_staff_records`).
-pub(crate) unsafe extern "thiscall" fn compare_ire_first_update_staff_records_for_status(this: usize, club: usize, status: u32, stage: u32, a4: u32, a5: u32, a6: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32, u32) -> u32>(IDX_IRE_FIRST_UPDATE_STAFF_RECORDS_FOR_STATUS);
+pub(crate) unsafe extern "thiscall" fn compare_ire_first_update_staff_records_for_status(this: u32, club: u32, status: u32, stage: u32, a4: u32, a5: u32, a6: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32) -> u32>(IDX_IRE_FIRST_UPDATE_STAFF_RECORDS_FOR_STATUS as u32);
     compare_play_off_staff_records("ire_first_update_staff_records_for_status", this, club, status, stage, &IRISH_FIRST_PLAY_OFF, || o(this, club, status, stage, a4, a5, a6))
 }
 
@@ -612,9 +612,9 @@ pub(crate) unsafe extern "thiscall" fn compare_ire_first_update_staff_records_fo
 /// 0x987594, 0x989c18 and 0x989d78 by `play_off_club_text` (cx13_6: the buffer, the Text and the club's link).
 /// Original: `IreFirst::build_fate_news_text` (0x636210, ire_first.cpp, thiscall, ret 0x28).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn ire_first_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, a7: u32, a8: u32, news: u32, text: usize) {
+pub(crate) unsafe extern "thiscall" fn ire_first_build_fate_news_text(this: u32, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, a7: u32, a8: u32, news: u32, text: u32) {
     if news != 0 {
-        exe::comp_build_fate_news_text(this, club_id, outcome, stage as i32, a4, a5 as usize, a6, 0, a8, news, text);
+        exe::comp_build_fate_news_text(this, club_id, outcome, stage as i32, a4, a5 as u32, a6, 0, a8, news, text);
     }
     let premier = a7 == read_u32(KEY_CLUB_COMP_IRISH_PREMIER_DIVISION);
     if outcome as u8 == 1 && stage as u8 == 0 {
@@ -624,15 +624,15 @@ pub(crate) unsafe extern "thiscall" fn ire_first_build_fate_news_text(this: usiz
     if premier {
         return play_off_club_text(club_id, 0x989d78, text); // "relegated"
     }
-    exe::comp_build_fate_news_text(this, club_id, outcome, stage as i32, a4, a5 as usize, a6, 0, a8, news, text);
+    exe::comp_build_fate_news_text(this, club_id, outcome, stage as i32, a4, a5 as u32, a6, 0, a8, news, text);
 }
 
 /// Comparer for `ire_first_build_fate_news_text`: without a news item, on the play-off texts, side by side with
 /// `compare_text_writer`; on the paths through the common text only the original (it writes the news object and the
 /// Text, which takes its text once).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn compare_ire_first_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, a7: u32, a8: u32, news: u32, text: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32, u32, u32, u32, u32, usize)>(IDX_IRE_FIRST_BUILD_FATE_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_ire_first_build_fate_news_text(this: u32, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, a7: u32, a8: u32, news: u32, text: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32)>(IDX_IRE_FIRST_BUILD_FATE_NEWS_TEXT as u32);
     let play_off = outcome as u8 == 1 && stage as u8 == 0;
     if news == 0 && text != 0 && (play_off || a7 == read_u32(KEY_CLUB_COMP_IRISH_PREMIER_DIVISION)) {
         return compare_text_writer(text, || o(this, club_id, outcome, stage, a4, a5, a6, a7, a8, news, text),
@@ -650,7 +650,7 @@ pub(crate) unsafe extern "thiscall" fn compare_ire_first_build_fate_news_text(th
 /// club in the play-off, the entry in the Comp_Stats of `KEY_CLUB_COMP_IRISH_PREMIER_DIVISION`, the club's division read
 /// without a null check); the bytes `comp_stats_club::BEST_POSITION`, `::CURRENT_POSITION` and `::WORST_POSITION`.
 /// Original: `IreFirst::set_club_progress` (0x636390, ire_first.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn ire_first_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
+pub(crate) unsafe extern "thiscall" fn ire_first_set_club_progress(this: u32, club: u32, stage: u32, current: u32, best: u32, worst: u32) {
     let club = Club(club);
     let mut e = exe::comp_stats_find_club_entry(League(this).comp_stats(), club);
     let (mut c, mut b, mut w) = (current as u8, best as u8, worst as u8);
@@ -684,8 +684,8 @@ pub(crate) unsafe extern "thiscall" fn ire_first_set_club_progress(this: usize, 
 
 /// Comparer for `ire_first_set_club_progress`: side by side on the three codes of the entry written (the Premier
 /// Division's for one of its clubs in the play-off; only the original without an entry).
-pub(crate) unsafe extern "thiscall" fn compare_ire_first_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32)>(IDX_IRE_FIRST_SET_CLUB_PROGRESS);
+pub(crate) unsafe extern "thiscall" fn compare_ire_first_set_club_progress(this: u32, club: u32, stage: u32, current: u32, best: u32, worst: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32)>(IDX_IRE_FIRST_SET_CLUB_PROGRESS as u32);
     let c = Club(club);
     let premier = stage as u8 == 0 && c.division().addr() != 0 && read_u32(c.division().addr()) == read_u32(KEY_CLUB_COMP_IRISH_PREMIER_DIVISION);
     let stats = if premier { League(comp_by_global(KEY_CLUB_COMP_IRISH_PREMIER_DIVISION)).comp_stats() } else { League(this).comp_stats() };
@@ -693,7 +693,7 @@ pub(crate) unsafe extern "thiscall" fn compare_ire_first_set_club_progress(this:
     if e == 0 || League(this).comp_stats() == 0 || c.division().addr() == 0 {
         return o(this, club, stage, current, best, worst);
     }
-    let (_, _, same, mo, mr) = crate::comparison::side_by_side_light(&[(e + comp_stats_club::CURRENT_POSITION, 3)], || o(this, club, stage, current, best, worst), || ire_first_set_club_progress(this, club, stage, current, best, worst));
+    let (_, _, same, mo, mr) = crate::comparison::side_by_side_light(&[((e + comp_stats_club::CURRENT_POSITION) as usize as u32, 3)], || o(this, club, stage, current, best, worst), || ire_first_set_club_progress(this, club, stage, current, best, worst));
     SCOREBOARD.record(same, || format!("ire_first_set_club_progress({:#x}, {:#x}, stage {}, {} {} {}) original={:x?} rust={:x?}", this, club, stage as u8 as i8, current as u8, best as u8, worst as u8, mo, mr));
 }
 
@@ -717,20 +717,20 @@ pub(crate) const IRISH_FIRST_PLAY_OFF: PlayOffDivision = PlayOffDivision {
 
 /// Destroys the Irish First Division (`drop_stats_league` with the vtable 0x96bccc).
 /// Original: `IreFirst::~IreFirst` (0x634e80, ire_first.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_ire_first(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_ire_first(this: u32) {
     drop_stats_league(this, 0x96bccc);
 }
 
 /// The scalar deleting destructor of the Irish First Division (`delete_through`).
 /// Original: `IreFirst::scalar_deleting_destructor` (0x634e60, ire_first.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_ire_first(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_ire_first(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x634e80)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_ire_first(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_IRE_FIRST)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_ire_first(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_IRE_FIRST as u32)(this)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_ire_first(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_IRE_FIRST)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_ire_first(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_IRE_FIRST as u32)(this, flags)
 }

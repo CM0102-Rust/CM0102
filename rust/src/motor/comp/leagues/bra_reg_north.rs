@@ -3,7 +3,7 @@ use super::*;
 /// North: after the round robin, the top 4 go to the semi-finals: 1st v 4th, 2nd v 3rd (the better placed is the seed;
 /// the ties follow the seeds [inference: two legs, the decider at the better placed club])
 /// Original: `BraRegNorth::create_semi_final_stage` (0x4360c0, bra_reg_north.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bra_reg_north_create_semi_final_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn bra_reg_north_create_semi_final_stage(this: u32) {
     create_knockout_from_table(League(this), &[0, 3, 1, 2], &[0, 3, 1, 2], 0x98af14, 0x21b, 0x22f, "cqn_7 norte"); // cqn7: 1º × 4º, 2º × 3º Norte
 }
 
@@ -11,7 +11,7 @@ pub(crate) unsafe extern "thiscall" fn bra_reg_north_create_semi_final_stage(thi
 /// saved state, importance 15, a round robin and the knockout (one stage besides the league), the rules, the table with
 /// the state clubs, the fixtures, the order, the statistics and the predicted positions
 /// Original: `BraRegNorth::BraRegNorth` (0x435340, bra_reg_north.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_bra_reg_north(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_bra_reg_north(this: u32, year: u32, record: u32) -> u32 {
     bra_reg_goias_construct_state_league(League(this), year, record, &NORTH_CHAMPIONSHIP, 7, true, "cqt_2 norte novo") // cqt2: the discipline and expected positions of the Norte
 }
 
@@ -19,21 +19,21 @@ pub(crate) unsafe extern "thiscall" fn construct_bra_reg_north(this: usize, year
 /// year and rebuilds the rules, the table with the state clubs, the fixtures (round robin) and the table order; then
 /// the predicted positions and the renewal of the state referees
 /// Original: `BraRegNorth::start_new_season` (0x435e80, bra_reg_north.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bra_reg_north_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn bra_reg_north_start_new_season(this: u32) -> u32 {
     state_league_new_season(League(this), 0x435d80, 0x98af14, [0x1ca, 0x1d1, 0x1d7, 0x1de], 1, "cqp_8 virada do norte") // cqp8: the next year of the Norte
 }
 
 /// The North next stage: the round robin is stage −1; when it ends, the stage becomes 0 and the top 4 go to the
 /// semi-finals (1st v 4th, 2nd v 3rd); past the last stage it is an error (the box)
 /// Original: `BraRegNorth::advance_stage` (0x436030, bra_reg_north.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bra_reg_north_advance_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn bra_reg_north_advance_stage(this: u32) {
     state_league_advance_stage(League(this), 0x98af14, 0x1f8, 0x4360c0);
 }
 
 /// the North league has 10 clubs: those with it as their reserve division in the database (the field that holds the
 /// state or regional league), in database order; the table only counts when full; no TV money nor prize fund
 /// Original: `BraRegNorth::create_table` (0x435d80, bra_reg_north.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bra_reg_north_create_table(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn bra_reg_north_create_table(this: u32) -> u32 {
     fill_state_league_table(League(this), 0xa, 0x98af14, 0x167, KEY_CLUB_COMP_BRAZILIAN_NORTH_STATE_CHAMPIONSHIP, 0, "cql_9 norte cheio")
 }
 
@@ -42,13 +42,13 @@ pub(crate) unsafe extern "thiscall" fn bra_reg_north_create_table(this: usize) -
 /// with `NORTH_PREDICTED`); it is the board and press expectation for each club [inference]. The error boxes at
 /// lines 0x307 (no statistics) and 0x30f (no memory).
 /// Original: `BraRegNorth::set_predicted_positions` (0x436280, bra_reg_north.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bra_reg_north_set_predicted_positions(this: usize) {
+pub(crate) unsafe extern "thiscall" fn bra_reg_north_set_predicted_positions(this: u32) {
     state_league_predicted_positions(this, &NORTH_PREDICTED)
 }
 
 /// Comparer for `bra_reg_north_set_predicted_positions` (`compare_state_league_predicted`, side by side).
-pub(crate) unsafe extern "thiscall" fn compare_bra_reg_north_set_predicted_positions(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_BRA_REG_NORTH_SET_PREDICTED_POSITIONS);
+pub(crate) unsafe extern "thiscall" fn compare_bra_reg_north_set_predicted_positions(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_BRA_REG_NORTH_SET_PREDICTED_POSITIONS as u32);
     compare_state_league_predicted("bra_reg_north_set_predicted_positions", this, &NORTH_PREDICTED, || o(this));
 }
 
@@ -62,13 +62,13 @@ pub(crate) unsafe extern "thiscall" fn compare_bra_reg_north_set_predicted_posit
 /// cqp_11 schedule machine); the rest of the table is left as allocated. Returns the table, or 0 without writing
 /// anything for a stage without one.
 /// Original: `BraRegNorth::create_schedule` (0x435640, bra_reg_north.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn bra_reg_north_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn bra_reg_north_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
     create_round_table(Cup(this), north_region_schedule_stage(stage), rounds, extra, league, 0x98af14)
 }
 
 /// Comparer for `bra_reg_north_create_schedule`.
-pub(crate) unsafe extern "thiscall" fn compare_bra_reg_north_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_BRA_REG_NORTH_CREATE_SCHEDULE);
+pub(crate) unsafe extern "thiscall" fn compare_bra_reg_north_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_BRA_REG_NORTH_CREATE_SCHEDULE as u32);
     asia_club_champ_compare_round_table("bra_reg_north_create_schedule", stage, north_region_schedule_stage(stage), rounds, extra, league, || o(this, stage, rounds, extra, league),
         |r, e, l| bra_reg_north_create_schedule(this, stage, r, e, l))
 }
@@ -123,21 +123,21 @@ pub(crate) const NORTH_REGION_SCHEDULE_STAGE_0_OPS: [AsiaClubChampScheduleOp; 36
 
 /// Destroys the North regional championship (`drop_regional_league`).
 /// Original: `BraRegNorth::~BraRegNorth` (0x435580, bra_reg_north.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_bra_reg_north(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_bra_reg_north(this: u32) {
     drop_regional_league(this, 0x968338);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_bra_reg_north(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_BRA_REG_NORTH)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_bra_reg_north(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_BRA_REG_NORTH as u32)(this)
 }
 
 /// The scalar deleting destructor of the North regional championship: `BraRegNorth::~BraRegNorth` and, with bit 0 of `flags`, the object (`delete_through`).
 /// Original: `BraRegNorth::scalar_deleting_destructor` (0x435560, bra_reg_north.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_bra_reg_north(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_bra_reg_north(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x435580)
 }
 
 /// Comparers of the destructors: they free memory (they cannot run twice); only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_delete_bra_reg_north(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_BRA_REG_NORTH)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_bra_reg_north(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_BRA_REG_NORTH as u32)(this, flags)
 }

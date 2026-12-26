@@ -3,14 +3,14 @@ use super::*;
 /// AsiaClubChamp::advance_stage: moves the Asian Club Championship to its next stage (+0x30); at the last stage (+0x30
 /// >= +0x2c - 1) it shows the error box instead. Reaching stage 1 (after the two zonal knockouts) it creates the two
 /// groups (`exe::asiaclubchamp_create_group_stages`); reaching stage 3 (after the groups) it creates the semi-finals (`exe::asiaclubchamp_create_semi_final_stage`).
-pub(crate) unsafe extern "thiscall" fn asia_club_champ_advance_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn asia_club_champ_advance_stage(this: u32) {
     let this = Cup(this);
     let f = this.current_stage() as i32;
     if f >= (this.stage_count() as i32).wrapping_sub(1) {
         return show_error_at(0x987a40, 0x355);
     }
     let f = f + 1;
-    this.set_current_stage(f as usize);
+    this.set_current_stage(f as u32);
     if f == 1 {
         covered!("cqt_12 asia groups");
         exe::asiaclubchamp_create_group_stages(this);
@@ -27,24 +27,24 @@ pub(crate) unsafe extern "thiscall" fn asia_club_champ_advance_stage(this: usize
 ///
 /// Both searches go up to the cup's +0x3e (signed word). Returns the 8 (leftover slots stay 0: the original routine
 /// leaves them with stack leftovers).
-pub(crate) unsafe fn group_stage_qualifiers(this: Cup) -> [usize; 8] {
-    let mut v = [0usize; 8];
-    let mut n = 0usize;
+pub(crate) unsafe fn group_stage_qualifiers(this: Cup) -> [u32; 8] {
+    let mut v = [0u32; 8];
+    let mut n = 0u32;
     let teams = this.team_count();
     let mut i = 0i16;
     while i < teams && n < 4 {
-        let e = this.team_table() + i as usize * 6;
+        let e = this.team_table() + i as u32 * 6;
         if read_u8(e + 5) == 1 {
-            v[n] = read_usize(e); // cqt12: um vivo da primeira zona
+            v[n as usize] = read_usize(e); // cqt12: um vivo da primeira zona
             n += 1;
         }
         i += 1;
     }
     let mut i = 0i16;
     while i < teams && n < 8 {
-        let e = read_usize(read_usize(this.stages()) + cup::TEAM_TABLE) + i as usize * 6;
+        let e = read_usize(read_usize(this.stages()) + cup::TEAM_TABLE) + i as u32 * 6;
         if read_u8(e + 5) == 1 {
-            v[n] = read_usize(e);
+            v[n as usize] = read_usize(e);
             n += 1;
         }
         i += 1;
@@ -62,13 +62,13 @@ pub(crate) unsafe fn group_stage_qualifiers(this: Cup) -> [usize; 8] {
 /// table is freed (`exe::crt_free`).
 ///
 /// Returns the stage.
-pub(crate) unsafe fn create_asia_group(this: Cup, g: u32, teams: *const usize, a17: u32) -> usize {
+pub(crate) unsafe fn create_asia_group(this: Cup, g: u32, teams: *const u32, a17: u32) -> u32 {
     #[allow(clippy::type_complexity)]
-    let construct: unsafe extern "thiscall" fn(usize, usize, u32, *const usize, u32, usize, usize, u32, u32, u32, u32, *const u8, *const u8, u32, u32, u32, u32, u32, u32, u32, i32, u32, u32) -> usize =
-        core::mem::transmute(FN_LEAGUE_STAGE_LEAGUE_STAGE);
+    let construct: unsafe extern "thiscall" fn(u32, u32, u32, *const u32, u32, u32, u32, u32, u32, u32, u32, *const u8, *const u8, u32, u32, u32, u32, u32, u32, u32, i32, u32, u32) -> u32 =
+        core::mem::transmute(FN_LEAGUE_STAGE_LEAGUE_STAGE as usize);
     let rules: [u8; 4] = [1, 2, 0, 0];
     let rules_b: [u8; 4] = [2, 0, 0, 0];
-    let rounds_of_cup: unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, usize) -> usize = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE));
+    let rounds_of_cup: unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE)) as usize);
     let (mut rodadas, mut id) = (0i16, 0i16);
     let table = rounds_of_cup(this.addr(), g, &mut rodadas, &mut id, 0);
     let p = exe::crt_operator_new(0xee);
@@ -101,15 +101,15 @@ pub(crate) unsafe fn create_asia_group(this: Cup, g: u32, teams: *const usize, a
     } else {
         0
     };
-    write_usize(this.stages() + g as usize * 4, stage);
+    write_usize(this.stages() + g as u32 * 4, stage);
     exe::crt_free(table);
-    read_usize(this.stages() + g as usize * 4)
+    read_usize(this.stages() + g as u32 * 4)
 }
 
 /// AsiaClubChamp::create_group_stages: takes the 8 survivors of the two zones, creates group 1 (the first 4) and group
 /// 2 (the next 4) of the Asian Club Championship, sends the group-draw news for each, and sets the current stage
 /// (+0x30) to 2; shows an error box and stops if a stage cannot be created.
-pub(crate) unsafe extern "thiscall" fn create_group_stages(this: usize) {
+pub(crate) unsafe extern "thiscall" fn create_group_stages(this: u32) {
     let this = Cup(this);
     let v = group_stage_qualifiers(this);
     let group_1 = [v[0], v[1], v[2], v[3]]; // cqt12: o grupo 1
@@ -133,8 +133,8 @@ pub(crate) unsafe extern "thiscall" fn create_group_stages(this: usize) {
 // the constructor sorts the table) and +0x30 = 2.
 
 /// The 4 semi-finalists in list order: group 1 winner, group 2 runner-up, group 2 winner, group 1 runner-up.
-pub(crate) unsafe fn asia_semi_finalists(this: Cup) -> [usize; 4] {
-    let l = |g: usize, p: usize| read_usize(read_usize(read_usize(this.stages() + g * 4) + league::TABLE) + p * league_table_row::SIZE);
+pub(crate) unsafe fn asia_semi_finalists(this: Cup) -> [u32; 4] {
+    let l = |g: u32, p: u32| read_usize(read_usize(read_usize(this.stages() + g * 4) + league::TABLE) + p * league_table_row::SIZE);
     [l(1, 0), l(2, 1), l(2, 0), l(1, 1)] // cqt12: 1st of 1 × 2nd of 2, 1st of 2 × 2nd of 1
 }
 
@@ -152,7 +152,7 @@ pub(crate) unsafe fn asia_semi_finalists(this: Cup) -> [usize; 4] {
 ///
 /// No stage: the box for line 0x3e6 and return (the list is not freed, as in the original). With it: the draw of round
 /// 0 (`draw_round` Cup::draw_round: push 0; mov ecx, stage -> thiscall, ret 4) and the list freed.
-pub(crate) unsafe extern "thiscall" fn asia_club_champ_create_semi_final_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn asia_club_champ_create_semi_final_stage(this: u32) {
     let this = Cup(this);
     let list = exe::crt_malloc(0x10);
     if list == 0 {
@@ -160,16 +160,16 @@ pub(crate) unsafe extern "thiscall" fn asia_club_champ_create_semi_final_stage(t
     }
     covered!("cqt_12 asia pairings");
     for (k, &c) in asia_semi_finalists(this).iter().enumerate() {
-        write_usize(list + k * 4, c);
+        write_usize(list + ((k * 4) as u32), c);
     }
-    let rounds_of_cup: unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, usize) -> usize = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE));
+    let rounds_of_cup: unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE)) as usize);
     let (mut rodadas, mut id) = (0i16, 0i16);
     let table = rounds_of_cup(this.addr(), 3, &mut rodadas, &mut id, 0);
     let p = exe::crt_operator_new(0xb2);
     let stage = if p != 0 {
         #[allow(clippy::type_complexity)]
-        let construct: unsafe extern "thiscall" fn(usize, usize, u32, usize, u32, usize, usize, u32, u32, u32, u32, u32, u32, u32, u32, *const u8) -> usize =
-            core::mem::transmute(FN_CUP_STAGE_CUP_STAGE);
+        let construct: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, *const u8) -> u32 =
+            core::mem::transmute(FN_CUP_STAGE_CUP_STAGE as usize);
         construct(p, this.addr(), 4, list, rodadas as u16 as u32, read_usize(this.addr() + 4), table, this.year() as u16 as u32, 3, 2, id as u16 as u32, 0x14, 0, 0, 0, core::ptr::null())
     } else {
         0
@@ -202,9 +202,9 @@ pub(crate) enum AsiaClubChampScheduleOp {
     S(u32, u32, u32, u32, u32),
     J(u32, u32, u32, u32, u32, u32, u32),
     E(i32, i32, i32, i32, i32, u32),
-    B(usize, u8),
-    W(usize, u16),
-    X(usize, u32),
+    B(u32, u8),
+    W(u32, u16),
+    X(u32, u32),
 }
 pub(crate) use AsiaClubChampScheduleOp::{B as Cqp11B, D as Cqp11D, E as Cqp11E, J as Cqp11J, L as Cqp11L, S as Cqp11S, W as Cqp11W, X as Cqp11X};
 
@@ -232,7 +232,7 @@ pub(crate) struct ScheduleStage {
 /// operations are applied in order. The cup's year (+0x40) is passed as a clean 16-bit value to `league_round_set_date` (the original
 /// pushes the register with garbage in the high 16 bits; `league_round_set_date` only uses the word) and as signed to the cup
 /// routines.
-pub(crate) unsafe fn create_round_table(this: Cup, f: Option<ScheduleStage>, rodadas: *mut i16, extra: *mut i16, liga: *mut i32, file: usize) -> usize {
+pub(crate) unsafe fn create_round_table(this: Cup, f: Option<ScheduleStage>, rodadas: *mut i16, extra: *mut i16, liga: *mut i32, file: u32) -> u32 {
     let f = match f {
         Some(f) => f,
         None => return 0,
@@ -276,22 +276,22 @@ pub(crate) unsafe fn create_round_table(this: Cup, f: Option<ScheduleStage>, rod
 }
 
 /// The bytes the operations write in table t, in operation order, for comparison.
-pub(crate) unsafe fn written_round_table_bytes(ops: &[AsiaClubChampScheduleOp], t: usize) -> Vec<u8> {
+pub(crate) unsafe fn written_round_table_bytes(ops: &[AsiaClubChampScheduleOp], t: u32) -> Vec<u8> {
     let mut v = Vec::new();
-    let mut pega = |a: usize, n: usize| v.extend_from_slice(core::slice::from_raw_parts((t + a) as *const u8, n));
+    let mut pega = |a: u32, n: u32| v.extend_from_slice(core::slice::from_raw_parts((t + a) as *const u8, n as usize));
     for op in ops {
         match *op {
             Cqp11D(r, ..) => {
-                pega(r as usize * 0x41, 5);
-                pega(r as usize * 0x41 + league_round_date::VENUE_VALUE, 4);
+                pega(r as u32 * 0x41, 5);
+                pega(r as u32 * 0x41 + league_round_date::VENUE_VALUE, 4);
             }
-            Cqp11L(r, j, ..) => pega(r as usize * 0x41 + 5 + j as usize * 7, 7),
-            Cqp11S(r, ..) => pega(r as usize * 0x68, 3),
+            Cqp11L(r, j, ..) => pega(r as u32 * 0x41 + 5 + j as u32 * 7, 7),
+            Cqp11S(r, ..) => pega(r as u32 * 0x68, 3),
             Cqp11J(r, ..) => {
-                pega(r as usize * 0x68 + 3, 4);
-                pega(r as usize * 0x68 + cup_round::VENUE_VALUE, 4);
+                pega(r as u32 * 0x68 + 3, 4);
+                pega(r as u32 * 0x68 + cup_round::VENUE_VALUE, 4);
             }
-            Cqp11E(r, slot, ..) => pega(r as usize * 0x68 + cup_round::SLOT_VENUE + slot as usize * 7, 7),
+            Cqp11E(r, slot, ..) => pega(r as u32 * 0x68 + cup_round::SLOT_VENUE + slot as u32 * 7, 7),
             Cqp11B(o, _) => pega(o, 1),
             Cqp11W(o, _) => pega(o, 2),
             Cqp11X(o, _) => pega(o, 4),
@@ -308,7 +308,7 @@ pub(crate) unsafe fn written_round_table_bytes(ops: &[AsiaClubChampScheduleOp], 
 ///
 /// In the stage without a table only the original runs (neither writes anything; the outputs may not even exist).
 pub(crate) unsafe fn asia_club_champ_compare_round_table(name: &str, stage: u32, f: Option<ScheduleStage>, rounds: *mut i16, extra: *mut i16, league: *mut i32,
-    o: impl FnOnce() -> usize, c: impl FnOnce(*mut i16, *mut i16, *mut i32) -> usize) -> usize {
+    o: impl FnOnce() -> u32, c: impl FnOnce(*mut i16, *mut i16, *mut i32) -> u32) -> u32 {
     let f = match f {
         Some(f) => f,
         None => {
@@ -319,7 +319,7 @@ pub(crate) unsafe fn asia_club_champ_compare_round_table(name: &str, stage: u32,
     };
     let (mut r2, mut e2) = (*rounds, if extra.is_null() { 0 } else { *extra });
     let mut l2 = if league.is_null() { 0 } else { *league };
-    let reg = [(0xb67a34usize, 4usize)];
+    let reg = [(0xb67a34u32, 4u32)];
     let (a, b, igual, _, _) = crate::comparison::side_by_side(&reg, o, || c(&mut r2, if extra.is_null() { core::ptr::null_mut() } else { &mut e2 },
         if league.is_null() { core::ptr::null_mut() } else { &mut l2 }));
     let outs = *rounds == r2 && (extra.is_null() || *extra == e2) && (league.is_null() || *league == l2);
@@ -442,7 +442,7 @@ pub(crate) fn asian_club_champ_stage(stage: u32) -> Option<ScheduleStage> {
 /// 24/5, third place and final on 26/5, single matches (tie-break 0x383 and 0x83); category 4 in the qualifiers and 6
 /// after
 /// Original: `AsiaClubChamp::create_round_table` (0x40ae90, asia_club_champ.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn asia_club_champ_create_round_table(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn asia_club_champ_create_round_table(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
     create_round_table(Cup(this), asian_club_champ_stage(stage), rounds, extra, league, 0x987a40)
 }
 
@@ -473,7 +473,7 @@ pub(crate) fn ldv_trophy_stage(stage: u32) -> Option<ScheduleStage> {
 /// rule: the Asian Club Championship has 16 teams, the qualified clubs (`asia_club_champ_fields::QUALIFIED_CLUBS`) in
 /// the order they were picked, all with class and status 0
 /// Original: `AsiaClubChamp::build_team_table` (0x40b620, asia_club_champ.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn asia_club_champ_build_team_table(this: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn asia_club_champ_build_team_table(this: u32) -> i32 {
     build_team_table(Cup(this), 0x987a40, 0x1cd, "cqq_12 times da liga dos campeoes asiatica", |i| i) // cqq12: the Asian Champions League teams
 }
 
@@ -497,7 +497,7 @@ pub(crate) unsafe extern "thiscall" fn asia_club_champ_build_team_table(this: us
 /// the zone's last place (15 or 31) is free; the nation is marked even when the zone is full; a club of no zone is
 /// skipped. Returns 1. (Stack frame 0x1594.)
 /// Original: `AsiaClubChamp::select_qualified_clubs` (0x40b950, asia_club_champ.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn asia_club_champ_select_qualified_clubs(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn asia_club_champ_select_qualified_clubs(this: u32) -> u32 {
     write_u32(this + asia_club_champ_fields::QUALIFIED_CLUB_COUNT, 0x20);
     let east: [u32; 23] = core::array::from_fn(|i| read_usize(ASIAN_CLUB_CHAMP_EAST_ZONE_KEYS[i]) as u32);
     let west: [u32; 19] = core::array::from_fn(|i| read_usize(ASIAN_CUP_WINNERS_WEST_ZONE_KEYS[i]) as u32);
@@ -513,15 +513,15 @@ pub(crate) unsafe extern "thiscall" fn asia_club_champ_select_qualified_clubs(th
     } else {
         write_usize(list + 0x40, holder);
     }
-    let mut clubs = [0usize; 0x4b0];
-    let mut n = 0usize;
+    let mut clubs = [0u32; 0x4b0];
+    let mut n = 0u32;
     if let Some(c) = asian_club_champ_league_club(this, KEY_NATION_JAPAN, KEY_CLUB_COMP_JAPANESE_J_LEAGUE_1) {
         covered!("cqx_1 j1 club");
         clubs[0] = c;
         n = 1;
     }
     if let Some(c) = asian_club_champ_league_club(this, KEY_NATION_SOUTH_KOREA, KEY_CLUB_COMP_KOREAN_LEAGUE) {
-        clubs[n] = c;
+        clubs[n as usize] = c;
         n += 1;
     }
     let total = (read_usize(G_CLUB_COUNT) as i32).wrapping_sub((read_usize(G_NATION_COUNT) as i32).wrapping_mul(2));
@@ -532,21 +532,21 @@ pub(crate) unsafe extern "thiscall" fn asia_club_champ_select_qualified_clubs(th
         if !nation.is_null() {
             let continent = nation.continent();
             if continent != 0 && read_usize(continent) == asia && (n as i16) < 0x4b0 && c != read_usize(list) && c != read_usize(list + 0x40) {
-                clubs[n] = c;
+                clubs[n as usize] = c;
                 n += 1;
             }
         }
         c += club::SIZE;
     }
     covered!("cqx_1 club draw");
-    exe::comp_util_sort_and_shuffle_top_clubs(clubs.as_mut_ptr() as usize, (n as u32).wrapping_sub(1), 0x28); // cqx1: 40 picks in the shuffle
+    exe::comp_util_sort_and_shuffle_top_clubs(clubs.as_mut_ptr() as u32, (n as u32).wrapping_sub(1), 0x28); // cqx1: 40 picks in the shuffle
     let (mut east_marks, mut west_marks) = ([0u8; 23], [0u8; 19]);
-    for &club in clubs.iter().take((n as i16).max(0) as usize) {
+    for &club in clubs.iter().take((n as i16).max(0) as u32 as usize) {
         let nation = asia_cup_winner_club_nation_id(club);
         let (mark, first) = match asian_club_champ_zone_slot(&east, nation) {
-            Some(i) => (&mut east_marks[i], 0usize),
+            Some(i) => (&mut east_marks[i as usize], 0u32),
             None => match asian_club_champ_zone_slot(&west, nation) {
-                Some(j) => (&mut west_marks[j], 16usize),
+                Some(j) => (&mut west_marks[j as usize], 16u32),
                 None => continue,
             },
         };
@@ -564,16 +564,16 @@ pub(crate) unsafe extern "thiscall" fn asia_club_champ_select_qualified_clubs(th
     1
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_asia_club_champ_select_qualified_clubs(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_ASIA_CLUB_CHAMP_SELECT_QUALIFIED_CLUBS);
+pub(crate) unsafe extern "thiscall" fn compare_asia_club_champ_select_qualified_clubs(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_ASIA_CLUB_CHAMP_SELECT_QUALIFIED_CLUBS as u32);
     let r = o(this);
     if r == 1 {
         let east: [u32; 23] = core::array::from_fn(|i| read_usize(ASIAN_CLUB_CHAMP_EAST_ZONE_KEYS[i]) as u32);
         let west: [u32; 19] = core::array::from_fn(|i| read_usize(ASIAN_CUP_WINNERS_WEST_ZONE_KEYS[i]) as u32);
         let list = read_usize(this + asia_club_champ_fields::QUALIFIED_CLUBS);
         let mut nations: Vec<i32> = Vec::new();
-        let mut wrong = 0usize;
-        for k in 0..32usize {
+        let mut wrong = 0u32;
+        for k in 0..32u32 {
             let c = if list != 0 { read_usize(list + k * 4) } else { 0 };
             if c == 0 || k == 0 || k == 16 {
                 continue;
@@ -596,14 +596,14 @@ pub(crate) unsafe extern "thiscall" fn compare_asia_club_champ_select_qualified_
 /// with the error boxes at lines 0x32a (no memory for the teams) and 0x341 (no stage). (The original's SEH frame is only
 /// for the stage's new: no destructor on the normal path.)
 /// Original: `AsiaClubChamp::create_second_zone_cup_stage` (0x40bec0, asia_club_champ.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn asia_club_champ_create_second_zone_cup_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn asia_club_champ_create_second_zone_cup_stage(this: u32) {
     asia_cup_winner_zone_knockout_stage(this, 0x987a40, (0x32a, 0x341), "cqx_1 west zone team"); // cqx1: the west zone knockout
 }
 
 /// Comparer for `asia_club_champ_create_second_zone_cup_stage`: only the original (it allocates the stage), with the
 /// plan of the Cup Winners' Cup's (`asia_cup_winner_check_zone_stage`).
-pub(crate) unsafe extern "thiscall" fn compare_asia_club_champ_create_second_zone_cup_stage(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_ASIA_CLUB_CHAMP_CREATE_SECOND_ZONE_CUP_STAGE);
+pub(crate) unsafe extern "thiscall" fn compare_asia_club_champ_create_second_zone_cup_stage(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_ASIA_CLUB_CHAMP_CREATE_SECOND_ZONE_CUP_STAGE as u32);
     asia_cup_winner_check_zone_stage("asia_club_champ_create_second_zone_cup_stage", this, || o(this))
 }
 
@@ -611,7 +611,7 @@ pub(crate) unsafe extern "thiscall" fn compare_asia_club_champ_create_second_zon
 /// and eight 17ths; the same body as the Cup Winners' Cup's (`asia_cup_winner_predicted_positions`), with the error
 /// boxes at lines 0x45a (no statistics) and 0x462 (no memory).
 /// Original: `AsiaClubChamp::rank_teams` (0x40c720, asia_club_champ.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn asia_club_champ_rank_teams(this: usize) {
+pub(crate) unsafe extern "thiscall" fn asia_club_champ_rank_teams(this: u32) {
     covered!("cqx_1 predicted positions");
     asia_cup_winner_predicted_positions(this, 0x987a40, (0x45a, 0x462)); // cqx1: the predicted positions of the two zones
 }
@@ -621,8 +621,8 @@ pub(crate) unsafe extern "thiscall" fn asia_club_champ_rank_teams(this: usize) {
 /// (`asia_cup_winner_check_positions`: by reputation 1, 3, 5, 7, four 9ths and eight 17ths in each half); then the
 /// copy, which finds the entries already there and only rewrites `comp_stats_club::FINAL_POSITION` (the sort of the
 /// same array, the same qsort: the same order); the 32 positions after the copy must equal the original's.
-pub(crate) unsafe extern "thiscall" fn compare_asia_club_champ_rank_teams(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_ASIA_CLUB_CHAMP_RANK_TEAMS);
+pub(crate) unsafe extern "thiscall" fn compare_asia_club_champ_rank_teams(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_ASIA_CLUB_CHAMP_RANK_TEAMS as u32);
     let clubs = asian_club_champ_ranked_clubs(this);
     asia_cup_winner_check_positions("asia_club_champ_rank_teams", this, || o(this));
     if let Some(clubs) = clubs {
@@ -647,7 +647,7 @@ pub(crate) unsafe extern "thiscall" fn compare_asia_club_champ_rank_teams(this: 
 /// (Staff_Records 0x86a800), 2 the runner-up (0x86b0b0), 3 the third (0x86b710), returns 0; otherwise −1. Above 3: 0.
 /// (The high 16 bits of the words the original pushes come from small products of the round: zero.)
 /// Original: `AsiaClubChamp::update_staff_records_for_status` (0x40c5b0, asia_club_champ.cpp, thiscall, ret 0x18).
-pub(crate) unsafe extern "thiscall" fn asia_club_champ_update_staff_records_for_status(this: usize, club: usize, outcome: u32, stage: u32, _a4: u32, game: usize, final_: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn asia_club_champ_update_staff_records_for_status(this: u32, club: u32, outcome: u32, stage: u32, _a4: u32, game: u32, final_: u32) -> u32 {
     let g = Fixture(game);
     let (d, f) = (outcome as u8, stage as u8 as i8);
     let comp = read_usize(this + 4);
@@ -660,7 +660,7 @@ pub(crate) unsafe extern "thiscall" fn asia_club_champ_update_staff_records_for_
             0 => {
                 covered!("cqx_9 asian club championship zone qualified");
                 let weight = scale_by_round(1, 0x50, g.round_number(), 2);
-                let name = read_u16(Cup(this).round_table().wrapping_add((g.round_number() as isize * cup_round::SIZE as isize) as usize) + 0x6f) as u32;
+                let name = read_u16(Cup(this).round_table().wrapping_add((g.round_number() as i32 * cup_round::SIZE as i32) as u32) + 0x6f) as u32;
                 european_cup_add_qualified_record(club, comp, g.round_prefix() as u16 as u32, name, weight);
             }
             1 => european_cup_add_qualified_record(club, comp, 0, 0x78, 0x5a),
@@ -687,10 +687,10 @@ pub(crate) unsafe extern "thiscall" fn asia_club_champ_update_staff_records_for_
     }
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_asia_club_champ_update_staff_records_for_status(this: usize, club: usize, outcome: u32, stage: u32, a4: u32, game: usize, final_: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_asia_club_champ_update_staff_records_for_status(this: u32, club: u32, outcome: u32, stage: u32, a4: u32, game: u32, final_: u32) -> u32 {
     let (d, f) = (outcome as u8, stage as u8 as i8);
     let plan = if (1..3).contains(&f) && d != 6 || f == 3 && !(1..=3).contains(&d) { u32::MAX } else { 0 };
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, usize, u32) -> u32>(IDX_ASIA_CLUB_CHAMP_UPDATE_STAFF_RECORDS_FOR_STATUS)(this, club, outcome, stage, a4, game, final_);
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32) -> u32>(IDX_ASIA_CLUB_CHAMP_UPDATE_STAFF_RECORDS_FOR_STATUS as u32)(this, club, outcome, stage, a4, game, final_);
     SCOREBOARD.record(r == plan, || format!("asia_club_champ_update_staff_records_for_status({:#x}, {}, {}) returned {:#x}, plan {:#x}", club, d, f, r, plan));
     r
 }
@@ -700,27 +700,27 @@ pub(crate) unsafe extern "thiscall" fn compare_asia_club_champ_update_staff_reco
 /// predicted positions (`build_asian_club_cup` with `ASIAN_CLUB_CHAMPIONSHIP_PARTS`). The original's SEH frame only
 /// matters for exceptions.
 /// Original: `AsiaClubChamp::AsiaClubChamp` (0x40aae0, asia_club_champ.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_asia_club_champ(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_asia_club_champ(this: u32, year: u32, record: u32) -> u32 {
     covered!("cqw_13 asian club championship");
     let year = year as i16; // cqw13: the Asian Club Championship of the game's year
     build_asian_club_cup(Cup(this), year, record, &ASIAN_CLUB_CHAMPIONSHIP_PARTS)
 }
 
 /// Comparer for `construct_asia_club_champ`.
-pub(crate) unsafe extern "thiscall" fn compare_construct_asia_club_champ(this: usize, year: u32, record: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_ASIA_CLUB_CHAMP);
+pub(crate) unsafe extern "thiscall" fn compare_construct_asia_club_champ(this: u32, year: u32, record: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_ASIA_CLUB_CHAMP as u32);
     compare_asian_club_cup_ctor("construct_asia_club_champ", this, year, record, 0x9674d4, || o(this, year, record))
 }
 
 /// The index of nation id `n` in a zone (the first equal), as the original's signed-byte loop over the local list.
-pub(crate) fn asian_club_champ_zone_slot(zone: &[u32], n: i32) -> Option<usize> {
-    zone.iter().position(|&g| g as i32 == n)
+pub(crate) fn asian_club_champ_zone_slot(zone: &[u32], n: i32) -> Option<u32> {
+    zone.iter().position(|&g| g as i32 == n).map(|i| i as u32)
 }
 
 /// The champion of the league `league_key` (or its runner-up, if the champion is already in place 0 or 16), when the
 /// nation `nation_key` has its `nation::LEAGUE_SELECTED` byte set in its [`G_NATION_TABLE`] record; the club is taken
 /// as it comes (no null check).
-pub(crate) unsafe fn asian_club_champ_league_club(this: usize, nation_key: usize, league_key: usize) -> Option<usize> {
+pub(crate) unsafe fn asian_club_champ_league_club(this: u32, nation_key: u32, league_key: u32) -> Option<u32> {
     let n = read_usize(nation_key);
     if read_u8(read_usize(G_NATION_TABLE).wrapping_add(n.wrapping_mul(nation::SIZE)).wrapping_add(nation::LEAGUE_SELECTED)) == 0 {
         return None;
@@ -735,19 +735,19 @@ pub(crate) unsafe fn asian_club_champ_league_club(this: usize, nation_key: usize
 }
 
 /// The clubs of the two halves (the cup's team table and stage 0's), when both tables are there with 16 clubs.
-pub(crate) unsafe fn asian_club_champ_ranked_clubs(this: usize) -> Option<Vec<usize>> {
+pub(crate) unsafe fn asian_club_champ_ranked_clubs(this: u32) -> Option<Vec<u32>> {
     let stages = read_usize(this + cup::STAGES);
     if read_i16(this + cup::TEAM_COUNT) != 16 || read_usize(this + 8) == 0 || stages == 0 || read_usize(stages) == 0 || read_usize(this + cup::TEAM_TABLE) == 0
         || read_usize(read_usize(stages) + cup::TEAM_TABLE) == 0 {
         return None;
     }
-    let mut v: Vec<usize> = (0..16).map(|k| read_usize(read_usize(this + cup::TEAM_TABLE) + k * 6)).collect();
+    let mut v: Vec<u32> = (0..16).map(|k| read_usize(read_usize(this + cup::TEAM_TABLE) + k * 6)).collect();
     v.extend((0..16).map(|k| read_usize(read_usize(read_usize(stages) + cup::TEAM_TABLE) + k * 6)));
     if v.contains(&0) { None } else { Some(v) }
 }
 
 /// The predicted position (`comp_stats_club::FINAL_POSITION`) of each club in the cup's statistics, 0 without entry.
-pub(crate) unsafe fn asian_club_champ_positions(this: usize, clubs: &[usize]) -> Vec<u8> {
+pub(crate) unsafe fn asian_club_champ_positions(this: u32, clubs: &[u32]) -> Vec<u8> {
     clubs.iter().map(|&c| {
         let e = exe::comp_stats_find_club_entry(read_usize(this + 8), c);
         if e != 0 { read_u8(e + comp_stats_club::FINAL_POSITION) } else { 0 }
@@ -769,10 +769,10 @@ pub(crate) unsafe fn asian_club_champ_positions(this: usize, clubs: &[usize]) ->
 /// the statistics (the box `rows[2]`), the zone cup stage (`create_stage`), the qualified list freed (`exe::crt_free`)
 /// and zeroed, the tie tree (Cup::map_fixture_tree 0x518790; 0: the box `rows[3]`) and the predicted positions
 /// (`predicted`). Each failing step returns this; all the routines are thiscall, ret 0. Returns this.
-pub(crate) unsafe fn build_asian_club_cup(this: Cup, year: i16, record: usize, c: &AsianClubCupParts) -> usize {
-    let load_from_disk: unsafe extern "thiscall" fn(usize, u32) -> u32 = core::mem::transmute(FN_CUP_LOAD_FROM_DISK); // Cup::load_from_disk
-    let map_fixture_tree: unsafe extern "thiscall" fn(usize) -> i32 = core::mem::transmute(FN_CUP_MAP_FIXTURE_TREE); // Cup::map_fixture_tree
-    let routine = |a: usize| -> unsafe extern "thiscall" fn(usize) -> u32 { core::mem::transmute(a) };
+pub(crate) unsafe fn build_asian_club_cup(this: Cup, year: i16, record: u32, c: &AsianClubCupParts) -> u32 {
+    let load_from_disk: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(FN_CUP_LOAD_FROM_DISK as usize); // Cup::load_from_disk
+    let map_fixture_tree: unsafe extern "thiscall" fn(u32) -> i32 = core::mem::transmute(FN_CUP_MAP_FIXTURE_TREE as usize); // Cup::map_fixture_tree
+    let routine = |a: u32| -> unsafe extern "thiscall" fn(u32) -> u32 { core::mem::transmute(a as usize) };
     exe::new_cup(this);
     write_u32(this.addr() + 4, record as u32);
     write_u32(this.addr(), c.vtable as u32);
@@ -826,7 +826,7 @@ pub(crate) unsafe fn build_asian_club_cup(this: Cup, year: i16, record: usize, c
 /// Shared comparer of the Asian club cup constructors. They allocate, draw and create stages, so they cannot run
 /// twice: only the original runs, then the plan is checked: it returns this, the vtable, the record at +4 and the year
 /// (`cup::YEAR`).
-pub(crate) unsafe fn compare_asian_club_cup_ctor(name: &str, this: usize, year: u32, record: usize, vtable: usize, o: impl FnOnce() -> usize) -> usize {
+pub(crate) unsafe fn compare_asian_club_cup_ctor(name: &str, this: u32, year: u32, record: u32, vtable: u32, o: impl FnOnce() -> u32) -> u32 {
     let r = o();
     let read = Cup(this).year();
     let ok = r == this && read_usize(this) == vtable && read_usize(this + 4) == record && built_year_ok(read as u16, year as u16);
@@ -835,7 +835,7 @@ pub(crate) unsafe fn compare_asian_club_cup_ctor(name: &str, this: usize, year: 
 }
 
 /// The nation id of the club ([[`club::NATION`]], dword); without a club or a nation, −1.
-pub(crate) unsafe fn asia_cup_winner_club_nation_id(c: usize) -> i32 {
+pub(crate) unsafe fn asia_cup_winner_club_nation_id(c: u32) -> i32 {
     let c = Club(c);
     if c.is_null() || c.nation().addr() == 0 {
         return -1;
@@ -852,20 +852,20 @@ pub(crate) unsafe fn asia_cup_winner_club_nation_id(c: usize) -> i32 {
 /// pushes the words and the byte with garbage in the high bytes, which the constructor does not read: the copy passes
 /// clean values) in [`cup::STAGES`][0]; the teams and the table freed (`exe::crt_free`). Without the stage, the box
 /// `lines.1`; with it, `cup::CURRENT_STAGE` = 0.
-pub(crate) unsafe fn asia_cup_winner_zone_knockout_stage(this: usize, file: usize, lines: (u32, u32), label: &'static str) {
+pub(crate) unsafe fn asia_cup_winner_zone_knockout_stage(this: u32, file: u32, lines: (u32, u32), label: &'static str) {
     #[allow(clippy::type_complexity)]
-    let construct_stage: unsafe extern "thiscall" fn(usize, usize, u32, usize, u32, usize, usize, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> usize =
-        core::mem::transmute(FN_CUP_STAGE_CUP_STAGE);
+    let construct_stage: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32 =
+        core::mem::transmute(FN_CUP_STAGE_CUP_STAGE as usize);
     let n = read_i16(this + cup::TEAM_COUNT);
     let teams = exe::crt_malloc((n as i32 as u32).wrapping_mul(4));
     if teams == 0 {
         return show_error_at(file, lines.0);
     }
-    for i in 0..n.max(0) as usize {
+    for i in 0..n.max(0) as u32 {
         covered!(label);
         write_usize(teams + i * 4, read_usize(read_usize(this + asia_club_champ_fields::QUALIFIED_CLUBS) + 0x40 + i * 4)); // cqu11: team i of the west zone
     }
-    let create_schedule: unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, u32) -> usize = core::mem::transmute(read_usize(read_usize(this) + comp_vtable::CREATE_SCHEDULE));
+    let create_schedule: unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this) + comp_vtable::CREATE_SCHEDULE)) as usize);
     let (mut rounds, mut extra) = (0i16, 0i16);
     let table = create_schedule(this, 0, &mut rounds, &mut extra, 0);
     let p = exe::crt_operator_new(0xb2);
@@ -884,20 +884,20 @@ pub(crate) unsafe fn asia_cup_winner_zone_knockout_stage(this: usize, file: usiz
     write_u32(this + cup::CURRENT_STAGE, 0);
 }
 
-pub(crate) unsafe fn asia_cup_winner_check_zone_stage(name: &str, this: usize, o: impl FnOnce()) {
+pub(crate) unsafe fn asia_cup_winner_check_zone_stage(name: &str, this: u32, o: impl FnOnce()) {
     let list = read_usize(this + asia_club_champ_fields::QUALIFIED_CLUBS);
-    let n = read_i16(this + cup::TEAM_COUNT).max(0) as usize;
+    let n = read_i16(this + cup::TEAM_COUNT).max(0) as u32;
     if list == 0 || n > 16 {
         return o();
     }
-    let mut plan: Vec<usize> = (0..n).map(|i| read_usize(list + 0x40 + i * 4)).collect();
+    let mut plan: Vec<u32> = (0..n).map(|i| read_usize(list + 0x40 + i * 4)).collect();
     o();
     let f = read_usize(read_usize(this + cup::STAGES));
     if f == 0 {
         return;
     }
     let t = read_usize(f + cup::TEAM_TABLE);
-    let mut read: Vec<usize> = if t != 0 { (0..n).map(|i| read_usize(t + i * 6)).collect() } else { Vec::new() };
+    let mut read: Vec<u32> = if t != 0 { (0..n).map(|i| read_usize(t + i * 6)).collect() } else { Vec::new() };
     read.sort_unstable();
     plan.sort_unstable();
     SCOREBOARD.record(read_usize(this + cup::CURRENT_STAGE) == 0 && read == plan, || format!("{}({:#x}): teams {:x?} plan {:x?} +0x30 {}", name, this, read, plan, read_usize(this + cup::CURRENT_STAGE) as i32));
@@ -909,7 +909,7 @@ pub(crate) unsafe fn asia_cup_winner_check_zone_stage(name: &str, this: usize, o
 /// reputation (`exe::crt_qsort`(v, n, 4, 0x4b07d0), cdecl); the 32 positions in order
 /// (`exe::comp_stats_set_club_final_position`(stats, club, position), thiscall, ret 8): in each half 1, 3, 5, 7, 9, 9,
 /// 9, 9 and eight 17s; the array freed.
-pub(crate) unsafe fn asia_cup_winner_predicted_positions(this: usize, file: usize, lines: (u32, u32)) {
+pub(crate) unsafe fn asia_cup_winner_predicted_positions(this: u32, file: u32, lines: (u32, u32)) {
     if read_usize(this + 8) == 0 {
         return show_error_at(file, lines.0);
     }
@@ -919,30 +919,30 @@ pub(crate) unsafe fn asia_cup_winner_predicted_positions(this: usize, file: usiz
     }
     let mut i = 0i16;
     while i < read_i16(this + cup::TEAM_COUNT) {
-        let k = i as usize;
+        let k = i as u32;
         write_usize(v + k * 4, read_usize(read_usize(this + cup::TEAM_TABLE) + k * 6));
-        let n = read_i16(this + cup::TEAM_COUNT) as isize as usize;
+        let n = read_i16(this + cup::TEAM_COUNT) as i32 as u32;
         write_usize(v + (n + k) * 4, read_usize(read_usize(read_usize(read_usize(this + cup::STAGES)) + cup::TEAM_TABLE) + k * 6));
         i += 1;
     }
     let n = read_i16(this + cup::TEAM_COUNT) as i32;
-    exe::crt_qsort(v, n as u32, 4, 0x4b07d0usize);
+    exe::crt_qsort(v, n as u32, 4, 0x4b07d0u32);
     let n = read_i16(this + cup::TEAM_COUNT) as i32;
-    exe::crt_qsort(v + (n as usize).wrapping_mul(4), n as u32, 4, 0x4b07d0usize);
+    exe::crt_qsort(v + (n as u32).wrapping_mul(4), n as u32, 4, 0x4b07d0u32);
     for (k, &p) in ASIAN_CUP_WINNERS_PREDICTED_POSITIONS.iter().enumerate() {
-        exe::comp_stats_set_club_final_position(read_usize(this + 8), read_usize(v + k * 4), p);
+        exe::comp_stats_set_club_final_position(read_usize(this + 8), read_usize(v + ((k * 4) as u32)), p);
     }
     exe::crt_free(v);
 }
 
-pub(crate) unsafe fn asia_cup_winner_check_positions(name: &str, this: usize, o: impl FnOnce()) {
+pub(crate) unsafe fn asia_cup_winner_check_positions(name: &str, this: u32, o: impl FnOnce()) {
     let n = read_i16(this + cup::TEAM_COUNT);
     let stats = read_usize(this + 8);
     let stages = read_usize(this + cup::STAGES);
     if n != 16 || stats == 0 || stages == 0 || read_usize(stages) == 0 || read_usize(this + cup::TEAM_TABLE) == 0 || read_usize(read_usize(stages) + cup::TEAM_TABLE) == 0 {
         return o();
     }
-    let halves: [Vec<usize>; 2] = [
+    let halves: [Vec<u32>; 2] = [
         (0..16).map(|k| read_usize(read_usize(this + cup::TEAM_TABLE) + k * 6)).collect(),
         (0..16).map(|k| read_usize(read_usize(read_usize(stages) + cup::TEAM_TABLE) + k * 6)).collect(),
     ];
@@ -971,7 +971,7 @@ pub(crate) unsafe fn asia_cup_winner_check_positions(name: &str, this: usize, o:
 /// Creates the cup's statistics at +8 (operator new `exe::crt_operator_new` of 0x5ce and Comp_Stats::Comp_Stats
 /// `exe::new_comp_stats(new, this)`: push this; mov ecx, new -> thiscall, ret 4); when null, the error box `row` of
 /// source `file` and false.
-pub(crate) unsafe fn asian_club_cup_comp_stats(this: Cup, file: usize, row: u32) -> bool {
+pub(crate) unsafe fn asian_club_cup_comp_stats(this: Cup, file: u32, row: u32) -> bool {
     let p = exe::crt_operator_new(0x5ce);
     let e = if p != 0 { exe::new_comp_stats(p, this) } else { 0 };
     write_u32(this.addr() + 8, e as u32);
@@ -985,13 +985,13 @@ pub(crate) unsafe fn asian_club_cup_comp_stats(this: Cup, file: usize, row: u32)
 /// The cup's round table (virtual `comp_vtable::CREATE_SCHEDULE`(−1, &`cup::ROUND_COUNT`, &`cup::STAGE_LABEL`, 0):
 /// push 0; push; push; push −1; mov ecx -> thiscall, ret 0x10) in `round_table()`.
 pub(crate) unsafe fn asian_club_cup_round_table(this: Cup) {
-    let create_schedule: unsafe extern "thiscall" fn(usize, i32, usize, usize, u32) -> usize = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE));
+    let create_schedule: unsafe extern "thiscall" fn(u32, i32, u32, u32, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE)) as usize);
     write_u32(this.addr() + cup::ROUND_TABLE, create_schedule(this.addr(), -1, this.addr() + cup::ROUND_COUNT, this.addr() + cup::STAGE_LABEL, 0) as u32);
 }
 
 /// The Asian Club Championship east zone (23 nations, in the original's order; Pakistan comes last, unlike the Cup
 /// Winners' Cup list).
-pub(crate) const ASIAN_CLUB_CHAMP_EAST_ZONE_KEYS: [usize; 23] = [KEY_NATION_BANGLADESH, KEY_NATION_BRUNEI_DARUSSALAM, KEY_NATION_CHINA, KEY_NATION_HONG_KONG, KEY_NATION_INDIA,
+pub(crate) const ASIAN_CLUB_CHAMP_EAST_ZONE_KEYS: [u32; 23] = [KEY_NATION_BANGLADESH, KEY_NATION_BRUNEI_DARUSSALAM, KEY_NATION_CHINA, KEY_NATION_HONG_KONG, KEY_NATION_INDIA,
     KEY_NATION_INDONESIA, KEY_NATION_JAPAN, KEY_NATION_KAMPUCHEA, KEY_NATION_LAOS, KEY_NATION_MACAU, KEY_NATION_MALAYSIA, KEY_NATION_MALDIVES, KEY_NATION_MYANMAR,
     KEY_NATION_NEPAL, KEY_NATION_NORTH_KOREA, KEY_NATION_SINGAPORE, KEY_NATION_SOUTH_KOREA, KEY_NATION_SRI_LANKA, KEY_NATION_TAIWAN, KEY_NATION_THAILAND,
     KEY_NATION_THE_PHILIPPINES, KEY_NATION_VIETNAM, KEY_NATION_PAKISTAN];
@@ -1018,14 +1018,14 @@ pub(crate) const ASIAN_CUP_WINNERS_PREDICTED_POSITIONS: [u32; 32] = [1, 3, 5, 7,
 /// (`exe::comp_build_fate_news_text`, thiscall, ret 0x28) with the same arguments but a7 cleared.
 /// Original: `AsiaClubChamp::build_fate_news_text` (0x40b460, asia_club_champ.cpp, thiscall, ret 0x28).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn asia_club_champ_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, _a7: u32, a8: u32, news: u32, text: usize) {
+pub(crate) unsafe extern "thiscall" fn asia_club_champ_build_fate_news_text(this: u32, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, _a7: u32, a8: u32, news: u32, text: u32) {
     let (d, f) = (outcome as u8, stage as u8 as i8);
     let comp = Competition(read_usize(this + 4));
     if f < 1 {
         return exe::comp_util_write_cup_tie_result_news(club_id, a5, a8, outcome, a6, text);
     }
     if f >= 3 {
-        return exe::comp_build_fate_news_text(this, club_id, outcome, stage as i32, a4, a5 as usize, a6, 0, a8, news, text);
+        return exe::comp_build_fate_news_text(this, club_id, outcome, stage as i32, a4, a5 as u32, a6, 0, a8, news, text);
     }
     if d == 6 {
         exe::comp_util_write_group_qualify_news(club_id, a4, comp, 6, news, text);
@@ -1043,8 +1043,8 @@ pub(crate) unsafe extern "thiscall" fn asia_club_champ_build_fate_news_text(this
 /// `compare_text_writer`; the group sentence and the generic competition news (which may also write the news object)
 /// only the original.
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn compare_asia_club_champ_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, a7: u32, a8: u32, news: u32, text: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32, u32, u32, u32, u32, usize)>(IDX_ASIA_CLUB_CHAMP_BUILD_FATE_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_asia_club_champ_build_fate_news_text(this: u32, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, a7: u32, a8: u32, news: u32, text: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32)>(IDX_ASIA_CLUB_CHAMP_BUILD_FATE_NEWS_TEXT as u32);
     let f = stage as u8 as i8;
     let text_only = text != 0 && (f < 1 || (f < 3 && outcome as u8 == 0xfe));
     if !text_only {
@@ -1057,22 +1057,22 @@ pub(crate) unsafe extern "thiscall" fn compare_asia_club_champ_build_fate_news_t
 
 /// Destroys the Asian Club Championship (`drop_cup_with_stages`, the club list freed last).
 /// Original: `AsiaClubChamp::~AsiaClubChamp` (0x40ad70, asia_club_champ.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_asia_club_champ(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_asia_club_champ(this: u32) {
     drop_cup_with_stages(this, 0x9674d4, ClubListFree::Last);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_asia_club_champ(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_ASIA_CLUB_CHAMP)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_asia_club_champ(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_ASIA_CLUB_CHAMP as u32)(this)
 }
 
 /// The scalar deleting destructor of the Asian Club Championship: `AsiaClubChamp::~AsiaClubChamp` and, with bit 0 of `flags`, the object (`delete_through`).
 /// Original: `AsiaClubChamp::scalar_deleting_destructor` (0x40ad50, asia_club_champ.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_asia_club_champ(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_asia_club_champ(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x40ad70)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_asia_club_champ(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_ASIA_CLUB_CHAMP)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_asia_club_champ(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_ASIA_CLUB_CHAMP as u32)(this, flags)
 }
 
 /// rule: the Asian Club Championship progress codes: in the zone rounds (stages below 1) places 1, 2 and 3 become the
@@ -1084,7 +1084,7 @@ pub(crate) unsafe extern "thiscall" fn compare_delete_asia_club_champ(this: usiz
 /// `set_club_progress(club, stage, current, best, worst)` (virtual `comp_vtable::SET_CLUB_PROGRESS`, ret 0x14; the
 /// jump tables 0x40cb64, 0x40cb74 and 0x40cb84 read); the codes are bytes (`store_club_progress`).
 /// Original: `AsiaClubChamp::set_club_progress` (0x40ca20, asia_club_champ.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn asia_club_champ_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
+pub(crate) unsafe extern "thiscall" fn asia_club_champ_set_club_progress(this: u32, club: u32, stage: u32, current: u32, best: u32, worst: u32) {
     let (mut current, mut best, mut worst) = (current as u8, best as u8, worst as u8);
     let stage = stage as u8 as i8;
     if stage < 1 {
@@ -1109,29 +1109,29 @@ pub(crate) unsafe extern "thiscall" fn asia_club_champ_set_club_progress(this: u
     store_club_progress(this, club, current, best, worst);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_asia_club_champ_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32)>(IDX_ASIA_CLUB_CHAMP_SET_CLUB_PROGRESS);
+pub(crate) unsafe extern "thiscall" fn compare_asia_club_champ_set_club_progress(this: u32, club: u32, stage: u32, current: u32, best: u32, worst: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32)>(IDX_ASIA_CLUB_CHAMP_SET_CLUB_PROGRESS as u32);
     compare_club_progress("asia_club_champ_set_club_progress", this, club, stage, || o(this, club, stage, current, best, worst),
         || asia_club_champ_set_club_progress(this, club, stage, current, best, worst));
 }
 
 /// A group progress code 1 to 4 turned into its place in the whole cup (`to[code − 1]`); any other code as it comes.
 pub(crate) fn remap_group_code(code: u8, to: [u8; 4]) -> u8 {
-    if (1..=4).contains(&code) { to[code as usize - 1] } else { code }
+    if (1..=4).contains(&code) { to[(code as u32 - 1) as usize] } else { code }
 }
 
 /// rule: at the turnover the Asian Club Championship is cleared (teams, rounds, ties, the qualified clubs and its
 /// stages), its statistics archived and the year moves on; then the qualified clubs, the team entries, the rules, the
 /// tie tree, the second zone's cup stage and the predicted positions again (`asian_club_cup_new_season`).
 /// Original: `AsiaClubChamp::start_new_season` (0x40b700, asia_club_champ.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn asia_club_champ_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn asia_club_champ_start_new_season(this: u32) -> u32 {
     asian_club_cup_new_season(Cup(this), &ASIAN_CLUB_CHAMPIONSHIP_TURNOVER, "cx03_18 asian club championship turnover")
 }
 
 /// Comparer for `asia_club_champ_start_new_season`: only the original runs (it frees, allocates and draws); the plan:
 /// the year up by one (`compare_cup_new_season`).
-pub(crate) unsafe extern "thiscall" fn compare_asia_club_champ_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_ASIA_CLUB_CHAMP_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_asia_club_champ_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_ASIA_CLUB_CHAMP_START_NEW_SEASON as u32);
     compare_cup_new_season("asia_club_champ_start_new_season", Cup(this), || o(this))
 }
 
@@ -1166,7 +1166,7 @@ pub(crate) unsafe fn asian_club_cup_new_season(this: Cup, t: &AsianClubCupTurnov
     if this.tie_tables() != 0 {
         let mut r = 0i32;
         while r < this.round_count() as i32 {
-            let slot = this.tie_tables() + r as usize * 4;
+            let slot = this.tie_tables() + r as u32 * 4;
             if read_usize(slot) != 0 {
                 exe::crt_free(read_usize(slot));
                 write_usize(slot, 0);
@@ -1178,9 +1178,9 @@ pub(crate) unsafe fn asian_club_cup_new_season(this: Cup, t: &AsianClubCupTurnov
     }
     let mut k = 0i32;
     while k <= this.current_stage() as i32 {
-        let stage = read_usize(this.stages() + k as usize * 4);
+        let stage = read_usize(this.stages() + k as u32 * 4);
         if stage != 0 {
-            let destroy: unsafe extern "thiscall" fn(usize, u32) -> usize = core::mem::transmute(read_usize(read_usize(stage)));
+            let destroy: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(read_usize(read_usize(stage)) as usize);
             destroy(stage, 1);
         }
         k += 1;
@@ -1192,8 +1192,8 @@ pub(crate) unsafe fn asian_club_cup_new_season(this: Cup, t: &AsianClubCupTurnov
     }
     this.set_year(this.year().wrapping_add(1)); // the next edition
     this.set_current_round(0);
-    let call = |f: usize| -> i32 {
-        let f: unsafe extern "thiscall" fn(usize) -> i32 = core::mem::transmute(f);
+    let call = |f: u32| -> i32 {
+        let f: unsafe extern "thiscall" fn(u32) -> i32 = core::mem::transmute(f as usize);
         f(this.addr())
     };
     if call(t.select) == 0 {
@@ -1229,10 +1229,10 @@ pub(crate) const ASIAN_CLUB_CHAMPIONSHIP_TURNOVER: AsianClubCupTurnover = AsianC
 };
 
 /// AsiaClubChamp::select_qualified_clubs (thiscall, ret 0; 0 = failure).
-pub(crate) const FN_ASIACLUBCHAMP_SELECT_QUALIFIED_CLUBS: usize = 0x40b950;
+pub(crate) const FN_ASIACLUBCHAMP_SELECT_QUALIFIED_CLUBS: u32 = 0x40b950;
 
 /// AsiaClubChamp::build_team_table (thiscall, ret 0; negative = failure).
-pub(crate) const FN_ASIACLUBCHAMP_BUILD_TEAM_TABLE: usize = 0x40b620;
+pub(crate) const FN_ASIACLUBCHAMP_BUILD_TEAM_TABLE: u32 = 0x40b620;
 
 /// AsiaClubChamp::create_second_zone_cup_stage (thiscall, ret 0).
-pub(crate) const FN_ASIACLUBCHAMP_CREATE_SECOND_ZONE_CUP_STAGE: usize = 0x40bec0;
+pub(crate) const FN_ASIACLUBCHAMP_CREATE_SECOND_ZONE_CUP_STAGE: u32 = 0x40bec0;

@@ -5,7 +5,7 @@ use super::*;
 /// `HallOfFame::add_calendar_year_entry(staff, score)`. Without a person, the game's error box (line 0xff) and 0; a
 /// person who is not one of the 16 human managers gives 0; otherwise `try_add_entry` with table 0.
 /// Original: `HallOfFame::add_calendar_year_entry` (0x5ef270, hall_of_fame.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn add_calendar_year_entry(this: usize, staff: usize, score: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn add_calendar_year_entry(this: u32, staff: u32, score: u32) -> u32 {
     if staff == 0 {
         show_error_at(hall_of_fame_consts::HALL_OF_FAME_CPP, 0xff);
         return 0;
@@ -18,8 +18,8 @@ pub(crate) unsafe extern "thiscall" fn add_calendar_year_entry(this: usize, staf
 }
 
 /// Comparer for `add_calendar_year_entry`.
-pub(crate) unsafe extern "thiscall" fn compare_add_calendar_year_entry(this: usize, staff: usize, score: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> u32>(IDX_ADD_CALENDAR_YEAR_ENTRY);
+pub(crate) unsafe extern "thiscall" fn compare_add_calendar_year_entry(this: u32, staff: u32, score: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_ADD_CALENDAR_YEAR_ENTRY as u32);
     compare_hall_of_fame_entry(this, staff, "add_calendar_year_entry", || o(this, staff, score), || add_calendar_year_entry(this, staff, score))
 }
 
@@ -31,7 +31,7 @@ pub(crate) unsafe extern "thiscall" fn compare_add_calendar_year_entry(this: usi
 /// fix (DEFEITOS_DO_ORIGINAL 0x5ef330, 0x5ef93b): for any other nation the original goes on with table −1, which
 /// `try_add_entry` refuses with its error box (line 0x13b) at every season's end of a manager there. No table, no entry.
 /// Original: `HallOfFame::add_league_entry` (0x5ef330, hall_of_fame.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn add_league_entry(this: usize, staff: usize, nation_id: i32, score: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn add_league_entry(this: u32, staff: u32, nation_id: i32, score: u32) -> u32 {
     if staff == 0 || nation_id < 0 || nation_id > read_i32(G_NATION_COUNT) - 1 {
         show_error_at(hall_of_fame_consts::HALL_OF_FAME_CPP, 0x11b);
         return 0;
@@ -51,8 +51,8 @@ pub(crate) unsafe extern "thiscall" fn add_league_entry(this: usize, staff: usiz
 }
 
 /// Comparer for `add_league_entry`.
-pub(crate) unsafe extern "thiscall" fn compare_add_league_entry(this: usize, staff: usize, nation_id: i32, score: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, i32, u32) -> u32>(IDX_ADD_LEAGUE_ENTRY);
+pub(crate) unsafe extern "thiscall" fn compare_add_league_entry(this: u32, staff: u32, nation_id: i32, score: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, i32, u32) -> u32>(IDX_ADD_LEAGUE_ENTRY as u32);
     compare_hall_of_fame_entry(this, staff, "add_league_entry", || o(this, staff, nation_id, score), || add_league_entry(this, staff, nation_id, score))
 }
 
@@ -68,43 +68,43 @@ pub(crate) unsafe extern "thiscall" fn compare_add_league_entry(this: usize, sta
 /// replaces the last one, the table is sorted again (qsort with `hall_of_fame_compare_entries`: score high to low,
 /// then older first) and 1 is returned.
 /// Original: `HallOfFame::try_add_entry` (0x5ef5e0, hall_of_fame.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn try_add_entry(this: usize, table: u32, staff: usize, score: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn try_add_entry(this: u32, table: u32, staff: u32, score: u32) -> u32 {
     use hall_of_fame_consts as hf;
     let mut today = [0u8; 8];
-    exe::date_date_54a110(today.as_mut_ptr() as usize);
+    exe::date_date_54a110(today.as_mut_ptr() as u32);
     let t = table as u8 as i8;
     if !(0..=0x1b).contains(&t) || staff == 0 {
         show_error_at(hf::HALL_OF_FAME_CPP, 0x13b);
         return 0;
     }
-    let base = this + t as usize * hf::TABLE_SIZE;
+    let base = this + t as u32 * hf::TABLE_SIZE;
     let last = base + (hf::ENTRIES - 1) * hf::ENTRY_SIZE;
     if score == 0 || score <= read_u32(last + hf::SCORE) {
         return 0;
     }
     covered!("mwg_7 entry beats the last one");
-    let strncpy: unsafe extern "C" fn(*mut u8, *const u8, u32) -> usize = core::mem::transmute(hf::STRNCPY);
-    let team: unsafe extern "C" fn(usize) -> u32 = core::mem::transmute(hf::TIME_FN);
+    let strncpy: unsafe extern "C" fn(*mut u8, *const u8, u32) -> u32 = core::mem::transmute(hf::STRNCPY as usize);
+    let team: unsafe extern "C" fn(u32) -> u32 = core::mem::transmute(hf::TIME_FN as usize);
     let mut text = [0u8; 200];
-    let mut name = [0u8; hf::NAME_LEN];
-    let mut club_text = [0u8; hf::NAME_LEN];
-    exe::database_format_staff_name(staff, text.as_mut_ptr() as usize, 200, 1);
+    let mut name = [0u8; hf::NAME_LEN as usize];
+    let mut club_text = [0u8; hf::NAME_LEN as usize];
+    exe::database_format_staff_name(staff, text.as_mut_ptr() as u32, 200, 1);
     strncpy(name.as_mut_ptr(), text.as_ptr(), hf::NAME_LEN as u32);
-    name[hf::NAME_LEN - 1] = 0;
+    name[(hf::NAME_LEN - 1) as usize] = 0;
     let person = Staff(staff);
     let mut club_name = [0u8; 200];
     let mut nation_name = [0u8; 200];
     if !person.club_job().is_null() {
-        exe::club_get_national_team_name(person.club_job(), 0usize, club_name.as_mut_ptr() as usize, 200, 1, 1);
+        exe::club_get_national_team_name(person.club_job(), 0u32, club_name.as_mut_ptr() as u32, 200, 1, 1);
     }
     if !person.national_job().is_null() {
-        exe::club_get_national_team_name(person.national_job(), 0usize, nation_name.as_mut_ptr() as usize, 200, 1, 1);
+        exe::club_get_national_team_name(person.national_job(), 0u32, nation_name.as_mut_ptr() as u32, 200, 1, 1);
     }
-    let (c, n) = (club_name.as_ptr() as usize, nation_name.as_ptr() as usize);
-    let out = text.as_mut_ptr() as usize;
+    let (c, n) = (club_name.as_ptr() as u32, nation_name.as_ptr() as u32);
+    let out = text.as_mut_ptr() as u32;
     match (club_name[0] != 0, nation_name[0] != 0) {
         (true, true) => {
-            let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+            let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
             format(out, hf::CLUB_AND_NATION, c, n);
         }
         (true, false) => {
@@ -114,20 +114,20 @@ pub(crate) unsafe extern "thiscall" fn try_add_entry(this: usize, table: u32, st
             strncpy(text.as_mut_ptr(), nation_name.as_ptr(), 200);
         }
         (false, false) => {
-            let translate: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+            let translate: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
             translate(out, hf::NO_CLUB_OR_NATION);
         }
     }
     strncpy(club_text.as_mut_ptr(), text.as_ptr(), hf::NAME_LEN as u32);
-    club_text[hf::NAME_LEN - 1] = 0;
+    club_text[(hf::NAME_LEN - 1) as usize] = 0;
     let stamp = team(0);
     let seed = read_u32(G_GAME_RANDOM_SEED);
     let mut tmp = [0u8; 8];
-    exe::date_operator_3d(today.as_mut_ptr() as usize, tmp.as_mut_ptr() as usize, G_CURRENT_DATE);
-    let same_name = |e: usize| {
+    exe::date_operator_3d(today.as_mut_ptr() as u32, tmp.as_mut_ptr() as u32, G_CURRENT_DATE);
+    let same_name = |e: u32| {
         let mut k = 0;
         loop {
-            let (a, b) = (read_u8(e + k), name[k]);
+            let (a, b) = (read_u8(e + k), name[k as usize]);
             if a != b {
                 return false;
             }
@@ -145,19 +145,19 @@ pub(crate) unsafe extern "thiscall" fn try_add_entry(this: usize, table: u32, st
             return 0;
         }
     }
-    core::ptr::copy_nonoverlapping(name.as_ptr(), last as *mut u8, hf::NAME_LEN);
-    core::ptr::copy_nonoverlapping(club_text.as_ptr(), (last + hf::CLUB) as *mut u8, hf::NAME_LEN);
+    core::ptr::copy_nonoverlapping(name.as_ptr(), last as *mut u8, hf::NAME_LEN as usize);
+    core::ptr::copy_nonoverlapping(club_text.as_ptr(), (last + hf::CLUB) as *mut u8, hf::NAME_LEN as usize);
     write_u32(last + hf::TIME, stamp);
     write_u32(last + hf::SCORE, score); // mwg7: the entry's score
     write_u32(last + hf::SEED, seed);
-    exe::date_operator_3d(last + hf::DATE, tmp.as_mut_ptr() as usize, today.as_ptr() as usize);
+    exe::date_operator_3d(last + hf::DATE, tmp.as_mut_ptr() as u32, today.as_ptr() as u32);
     exe::crt_qsort(base, hf::ENTRIES as u32, hf::ENTRY_SIZE as u32, hf::COMPARE_ENTRIES);
     1
 }
 
 /// Comparer for `try_add_entry`: side by side over the 28 tables.
-pub(crate) unsafe extern "thiscall" fn compare_try_add_entry(this: usize, table: u32, staff: usize, score: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize, u32) -> u32>(IDX_TRY_ADD_ENTRY);
+pub(crate) unsafe extern "thiscall" fn compare_try_add_entry(this: u32, table: u32, staff: u32, score: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32) -> u32>(IDX_TRY_ADD_ENTRY as u32);
     let regions = [(this, hall_of_fame_consts::TABLES * hall_of_fame_consts::TABLE_SIZE)];
     let (r, n, equal, mo, mr) = crate::comparison::side_by_side(&regions, || o(this, table, staff, score), || try_add_entry(this, table, staff, score));
     SCOREBOARD.record(equal && r == n, || {
@@ -169,18 +169,18 @@ pub(crate) unsafe extern "thiscall" fn compare_try_add_entry(this: usize, table:
 }
 
 /// `try_add_entry` through the exe (the detour runs its comparer in comparison mode).
-pub(crate) unsafe fn hall_of_fame_try_add(this: usize, table: u32, staff: usize, score: u32) -> u32 {
+pub(crate) unsafe fn hall_of_fame_try_add(this: u32, table: u32, staff: u32, score: u32) -> u32 {
     exe::halloffame_try_add_entry(this, table, staff, score)
 }
 
 /// Whether the person is one of the 16 human managers (the last 16 staff rows).
-pub(crate) unsafe fn is_human_manager_row(staff: usize) -> bool {
+pub(crate) unsafe fn is_human_manager_row(staff: u32) -> bool {
     read_i32(staff) >= read_i32(G_STAFF_COUNT) - 16
 }
 
 /// Comparer of the hall of fame entry routines: side by side over the 28 tables when the person is a human manager
 /// (otherwise nothing is written and the return value is compared).
-pub(crate) unsafe fn compare_hall_of_fame_entry(this: usize, staff: usize, what: &str, original: impl FnOnce() -> u32, copy: impl FnOnce() -> u32) -> u32 {
+pub(crate) unsafe fn compare_hall_of_fame_entry(this: u32, staff: u32, what: &str, original: impl FnOnce() -> u32, copy: impl FnOnce() -> u32) -> u32 {
     use hall_of_fame_consts as hf;
     if staff == 0 || !is_human_manager_row(staff) {
         let r = original();
@@ -208,26 +208,26 @@ pub(crate) unsafe fn compare_hall_of_fame_entry(this: usize, staff: usize, what:
 /// it returns 1. Called once by the constructor `HallOfFame::HallOfFame` (0x5ef0b0), which writes a new file when it
 /// fails.
 /// Original: `HallOfFame::load` (0x5efaa0, hall_of_fame.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn hall_of_fame_load(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn hall_of_fame_load(this: u32) -> u32 {
     use hall_of_fame_consts as hf;
     const BYTES: u32 = (hf::TABLES * hf::TABLE_SIZE) as u32;
-    let file = exe::crt_fopen(0x9ce450usize, 0x98f928usize); // "hall_of_fame.bin", "rb"
+    let file = exe::crt_fopen(0x9ce450u32, 0x98f928u32); // "hall_of_fame.bin", "rb"
     if file == 0 {
         return 0;
     }
     let failed = |row: u32, clear: bool| {
         show_error_at(hf::HALL_OF_FAME_CPP, row);
         if clear {
-            core::ptr::write_bytes(this as *mut u8, 0, BYTES as usize);
+            core::ptr::write_bytes(this as *mut u8, 0, BYTES as u32 as usize);
         }
         exe::crt_fclose(file);
         0
     };
     let mut header = [0u8; 5];
-    if exe::crt_fread(header.as_mut_ptr() as usize, 5, 1, file) != 1 {
+    if exe::crt_fread(header.as_mut_ptr() as u32, 5, 1, file) != 1 {
         return failed(0x1c0, false);
     }
-    if read_u32(header.as_ptr() as usize) != 0x3abfb2 {
+    if read_u32(header.as_ptr() as u32) != 0x3abfb2 {
         return failed(0x1c8, false); // not a hall of fame file
     }
     if header[4] != 1 {
@@ -237,10 +237,10 @@ pub(crate) unsafe extern "thiscall" fn hall_of_fame_load(this: usize) -> u32 {
         return failed(0x1d8, true);
     }
     let mut checksum = 0u32;
-    if exe::crt_fread(&mut checksum as *mut u32 as usize, 4, 1, file) != 1 {
+    if exe::crt_fread(&mut checksum as *mut u32 as u32, 4, 1, file) != 1 {
         return failed(0x1e1, true);
     }
-    let check: unsafe extern "C" fn(usize, i32, u32) -> u32 = core::mem::transmute(FN_HALL_OF_FAME_UNSCRAMBLE_AND_CHECK);
+    let check: unsafe extern "C" fn(u32, i32, u32) -> u32 = core::mem::transmute(FN_HALL_OF_FAME_UNSCRAMBLE_AND_CHECK as usize);
     if check(this, BYTES as i32, checksum) == 0 {
         return failed(0x1ea, true); // sx12_7: a bad checksum
     }
@@ -257,16 +257,16 @@ pub(crate) unsafe extern "thiscall" fn hall_of_fame_load(this: usize) -> u32 {
 /// then XORs each byte i with the low byte of key[i mod 480] and adds the result to a sum. Returns 1 when the sum
 /// equals the checksum, else 0.
 /// Original: `hall_of_fame_unscramble_and_check` (0x5f0680, hall_of_fame.cpp, cdecl).
-pub(crate) unsafe extern "C" fn hall_of_fame_unscramble_and_check(buffer: usize, length: i32, checksum: u32) -> u32 {
+pub(crate) unsafe extern "C" fn hall_of_fame_unscramble_and_check(buffer: u32, length: i32, checksum: u32) -> u32 {
     if buffer == 0 || length < 0 {
         show_error_at(hall_of_fame_consts::HALL_OF_FAME_CPP, 0x39f);
         return 0;
     }
-    let key = |i: u32| read_i32(HALL_OF_FAME_KEY + 4 * (i % 0x1e0) as usize);
+    let key = |i: u32| read_i32(HALL_OF_FAME_KEY + 4 * (i % 0x1e0) as u32);
     let mut i = length - 1;
     while i >= 0 {
-        let a = buffer + (key(i as u32) % length) as usize;
-        let b = buffer + (key(i as u32 + 1) % length) as usize;
+        let a = buffer + (key(i as u32) % length) as u32;
+        let b = buffer + (key(i as u32 + 1) % length) as u32;
         let t = read_u8(a);
         write_u8(a, read_u8(b));
         write_u8(b, t);
@@ -274,8 +274,8 @@ pub(crate) unsafe extern "C" fn hall_of_fame_unscramble_and_check(buffer: usize,
     }
     let mut sum = 0u32;
     for i in 0..length as u32 {
-        let v = read_u8(buffer + i as usize) ^ key(i) as u8;
-        write_u8(buffer + i as usize, v); // sx12_7: the unscrambled byte
+        let v = read_u8(buffer + i as u32) ^ key(i) as u8;
+        write_u8(buffer + i as u32, v); // sx12_7: the unscrambled byte
         sum = sum.wrapping_add(v as u32);
     }
     covered!("sx12_7 hall of fame unscrambled");
@@ -285,7 +285,7 @@ pub(crate) unsafe extern "C" fn hall_of_fame_unscramble_and_check(buffer: usize,
 /// Orders two hall of fame entries for qsort: the higher score (`hall_of_fame_consts::SCORE`, unsigned) first, then
 /// the older time stamp (`hall_of_fame_consts::TIME`, signed) first; equal: 0. A null a gives 1 and a null b -1.
 /// Original: `hall_of_fame_compare_entries` (0x5f0620, hall_of_fame.cpp, cdecl).
-pub(crate) unsafe extern "C" fn hall_of_fame_compare_entries(a: usize, b: usize) -> i32 {
+pub(crate) unsafe extern "C" fn hall_of_fame_compare_entries(a: u32, b: u32) -> i32 {
     use hall_of_fame_consts as hf;
     if a == 0 {
         return 1;
@@ -314,15 +314,15 @@ pub(crate) unsafe extern "C" fn hall_of_fame_compare_entries(a: usize, b: usize)
 /// Comparer for `hall_of_fame_load`: the original loads into the table; when it succeeds the copy loads the same file
 /// into a buffer of its own and the two tables and returns are compared. A failed load (missing file or the "Error"
 /// box): only the original.
-pub(crate) unsafe extern "thiscall" fn compare_hall_of_fame_load(this: usize) -> u32 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_HALL_OF_FAME_LOAD)(this);
+pub(crate) unsafe extern "thiscall" fn compare_hall_of_fame_load(this: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_HALL_OF_FAME_LOAD as u32)(this);
     if r == 0 {
         return r;
     }
     let bytes = hall_of_fame_consts::TABLES * hall_of_fame_consts::TABLE_SIZE;
-    let mut copy = vec![0u8; bytes];
-    let n = hall_of_fame_load(copy.as_mut_ptr() as usize);
-    let original = core::slice::from_raw_parts(this as *const u8, bytes);
+    let mut copy = vec![0u8; bytes as usize];
+    let n = hall_of_fame_load(copy.as_mut_ptr() as u32);
+    let original = core::slice::from_raw_parts(this as *const u8, bytes as usize);
     let first = original.iter().zip(copy.iter()).position(|(x, y)| x != y);
     SCOREBOARD.record(r == n && first.is_none(), || format!("HallOfFame::load original {} rust {}, first different byte {:?}", r, n, first));
     r
@@ -330,20 +330,20 @@ pub(crate) unsafe extern "thiscall" fn compare_hall_of_fame_load(this: usize) ->
 
 /// Comparer for `hall_of_fame_unscramble_and_check`: the buffer and the return, side by side. A null buffer or a
 /// negative length (the "Error" box): only the original.
-pub(crate) unsafe extern "C" fn compare_hall_of_fame_unscramble_and_check(buffer: usize, length: i32, checksum: u32) -> u32 {
-    let o = original_fn::<unsafe extern "C" fn(usize, i32, u32) -> u32>(IDX_HALL_OF_FAME_UNSCRAMBLE_AND_CHECK);
+pub(crate) unsafe extern "C" fn compare_hall_of_fame_unscramble_and_check(buffer: u32, length: i32, checksum: u32) -> u32 {
+    let o = original_fn::<unsafe extern "C" fn(u32, i32, u32) -> u32>(IDX_HALL_OF_FAME_UNSCRAMBLE_AND_CHECK as u32);
     if buffer == 0 || length < 0 {
         return o(buffer, length, checksum);
     }
-    let (r, n, equal, mo, mr) = crate::comparison::side_by_side(&[(buffer, length as usize)], || o(buffer, length, checksum),
+    let (r, n, equal, mo, mr) = crate::comparison::side_by_side(&[(buffer as usize as u32, length as u32 as usize as u32)], || o(buffer, length, checksum),
         || hall_of_fame_unscramble_and_check(buffer, length, checksum));
     SCOREBOARD.record(equal && r == n, || format!("hall_of_fame_unscramble_and_check({}) original {} rust {}: {:?}", length, r, n, first_differences(&mo, &mr)));
     r
 }
 
 /// Comparer for `hall_of_fame_compare_entries`: the return, side by side (the routine only reads).
-pub(crate) unsafe extern "C" fn compare_hall_of_fame_compare_entries(a: usize, b: usize) -> i32 {
-    let r = original_fn::<unsafe extern "C" fn(usize, usize) -> i32>(IDX_HALL_OF_FAME_COMPARE_ENTRIES)(a, b);
+pub(crate) unsafe extern "C" fn compare_hall_of_fame_compare_entries(a: u32, b: u32) -> i32 {
+    let r = original_fn::<unsafe extern "C" fn(u32, u32) -> i32>(IDX_HALL_OF_FAME_COMPARE_ENTRIES as u32)(a, b);
     let n = hall_of_fame_compare_entries(a, b);
     SCOREBOARD.record(r == n, || format!("hall_of_fame_compare_entries({:#x}, {:#x}) original {} rust {}", a, b, r, n));
     r
@@ -351,7 +351,7 @@ pub(crate) unsafe extern "C" fn compare_hall_of_fame_compare_entries(a: usize, b
 
 
 /// The 480 dwords of the hall of fame scrambling key.
-pub(crate) const HALL_OF_FAME_KEY: usize = 0x9cdc88;
+pub(crate) const HALL_OF_FAME_KEY: u32 = 0x9cdc88;
 
 /// Writes the hall of fame (28 tables, 0x52080 bytes) to `hall_of_fame.bin`; returns 1, or 0 after an error.
 ///
@@ -366,16 +366,16 @@ pub(crate) const HALL_OF_FAME_KEY: usize = 0x9cdc88;
 /// (0x82e430), the hall of fame screen (0x825cc0) and the constructor when the load fails. Defect of the original: a
 /// failed write of the table or the checksum leaves the table in memory scrambled.
 /// Original: `HallOfFame::save` (0x5f00c0, hall_of_fame.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn hall_of_fame_save(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn hall_of_fame_save(this: u32) -> u32 {
     use hall_of_fame_consts as hf;
-    const BYTES: usize = hf::TABLES * hf::TABLE_SIZE;
-    let file = exe::crt_fopen(0x9ce450usize, 0x9a7f28usize); // "hall_of_fame.bin", "wb"
+    const BYTES: u32 = hf::TABLES * hf::TABLE_SIZE;
+    let file = exe::crt_fopen(0x9ce450u32, 0x9a7f28u32); // "hall_of_fame.bin", "wb"
     if file == 0 {
-        let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+        let text: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
         let (mut title, mut message) = ([0u8; 0x200], [0u8; 0x200]);
-        text(title.as_mut_ptr() as usize, 0x9ce4e4); // "Error saving to disk"
-        text(message.as_mut_ptr() as usize, 0x9ce464);
-        exe::gui_show_message_box(title.as_ptr() as usize, message.as_ptr() as usize, 0);
+        text(title.as_mut_ptr() as u32, 0x9ce4e4); // "Error saving to disk"
+        text(message.as_mut_ptr() as u32, 0x9ce464);
+        exe::gui_show_message_box(title.as_ptr() as u32, message.as_ptr() as u32, 0);
         return 0;
     }
     let failed = |row: u32| {
@@ -384,14 +384,14 @@ pub(crate) unsafe extern "thiscall" fn hall_of_fame_save(this: usize) -> u32 {
         0
     };
     let mut header = [0xb2u8, 0xbf, 0x3a, 0x00, 1]; // the magic 0x3abfb2 and the version 1
-    if exe::crt_fwrite(header.as_mut_ptr() as usize, 5, 1, file) != 1 {
+    if exe::crt_fwrite(header.as_mut_ptr() as u32, 5, 1, file) != 1 {
         return failed(0x294);
     }
     if this == 0 {
         show_error_at(hf::HALL_OF_FAME_CPP, 0x375);
         return failed(0x29c);
     }
-    let key = |i: usize| read_i32(0x9cdc88 + 4 * (i % 0x1e0)); // the 480 key dwords
+    let key = |i: u32| read_i32(0x9cdc88 + 4 * (i % 0x1e0)); // the 480 key dwords
     let mut checksum = 0u32;
     for i in 0..BYTES {
         let b = read_u8(this + i);
@@ -399,8 +399,8 @@ pub(crate) unsafe extern "thiscall" fn hall_of_fame_save(this: usize) -> u32 {
         write_u8(this + i, b ^ key(i) as u8);
     }
     for i in 0..BYTES {
-        let a = this.wrapping_add((key(i) % BYTES as i32) as usize);
-        let b = this.wrapping_add((key(i + 1) % BYTES as i32) as usize);
+        let a = this.wrapping_add((key(i) % BYTES as i32) as u32);
+        let b = this.wrapping_add((key(i + 1) % BYTES as i32) as u32);
         let t = read_u8(a);
         write_u8(a, read_u8(b));
         write_u8(b, t);
@@ -408,10 +408,10 @@ pub(crate) unsafe extern "thiscall" fn hall_of_fame_save(this: usize) -> u32 {
     if exe::crt_fwrite(this, BYTES as u32, 1, file) != 1 {
         return failed(0x2a4);
     }
-    if exe::crt_fwrite(&mut checksum as *mut u32 as usize, 4, 1, file) != 1 {
+    if exe::crt_fwrite(&mut checksum as *mut u32 as u32, 4, 1, file) != 1 {
         return failed(0x2ac);
     }
-    let check: unsafe extern "C" fn(usize, i32, u32) -> u32 = core::mem::transmute(FN_HALL_OF_FAME_UNSCRAMBLE);
+    let check: unsafe extern "C" fn(u32, i32, u32) -> u32 = core::mem::transmute(FN_HALL_OF_FAME_UNSCRAMBLE as usize);
     if check(this, BYTES as i32, checksum) == 0 {
         return failed(0x2b4);
     }
@@ -423,17 +423,17 @@ pub(crate) unsafe extern "thiscall" fn hall_of_fame_save(this: usize) -> u32 {
 /// Comparer for `hall_of_fame_save`: the original writes the file; the copy then writes it again (the same file name,
 /// the same table): the file bytes, the table and the return are compared. When the original fails (a box), only the
 /// original.
-pub(crate) unsafe extern "thiscall" fn compare_hall_of_fame_save(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_hall_of_fame_save(this: u32) -> u32 {
     let bytes = hall_of_fame_consts::TABLES * hall_of_fame_consts::TABLE_SIZE;
-    let r = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_HALL_OF_FAME_SAVE)(this);
+    let r = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_HALL_OF_FAME_SAVE as u32)(this);
     if r == 0 {
         return r;
     }
     let written = std::fs::read("hall_of_fame.bin").unwrap_or_default();
-    let table = core::slice::from_raw_parts(this as *const u8, bytes).to_vec();
+    let table = core::slice::from_raw_parts(this as *const u8, bytes as usize).to_vec();
     let n = hall_of_fame_save(this);
     let again = std::fs::read("hall_of_fame.bin").unwrap_or_default();
-    let now = core::slice::from_raw_parts(this as *const u8, bytes);
+    let now = core::slice::from_raw_parts(this as *const u8, bytes as usize);
     let first = written.iter().zip(again.iter()).position(|(x, y)| x != y);
     SCOREBOARD.record(r == n && written == again && table == now, || format!("HallOfFame::save original {} rust {}: file sizes {} {}, first different byte {:?}, table equal {}",
         r, n, written.len(), again.len(), first, table == now));
@@ -442,7 +442,7 @@ pub(crate) unsafe extern "thiscall" fn compare_hall_of_fame_save(this: usize) ->
 
 /// `hall_of_fame_unscramble_and_check` (cdecl(buffer, length, checksum) -> 1/0), called through the exe so that its
 /// own detour runs.
-pub(crate) const FN_HALL_OF_FAME_UNSCRAMBLE: usize = 0x5f0680;
+pub(crate) const FN_HALL_OF_FAME_UNSCRAMBLE: u32 = 0x5f0680;
 
 /// Builds the hall of fame: the 2800 entries (28 tables of 100), cleared, then read from `hall_of_fame.bin`; when that
 /// fails (no file or a bad one), a new file is written from the cleared tables.
@@ -451,15 +451,15 @@ pub(crate) const FN_HALL_OF_FAME_UNSCRAMBLE: usize = 0x5f0680;
 /// empty destructor), the whole table zeroed (0x52080 bytes), `HallOfFame::load`, and `HallOfFame::save` when it
 /// returns 0. Returns this. Called once at the program start (0x5cc773).
 /// Original: `HallOfFame::HallOfFame` (0x5ef0b0, hall_of_fame.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn construct_hall_of_fame(this: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_hall_of_fame(this: u32) -> u32 {
     use hall_of_fame_consts as hf;
     exe::crt_vector_constructor_iterator(this, hf::ENTRY_SIZE as u32, (hf::TABLES * hf::ENTRIES) as u32,
-        FN_HALL_OF_FAME_ENTRY_CONSTRUCTOR, 0x5a53c0usize); // the empty destructor
-    core::ptr::write_bytes(this as *mut u8, 0, hf::TABLES * hf::TABLE_SIZE);
-    let load: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(FN_HALL_OF_FAME_LOAD);
+        FN_HALL_OF_FAME_ENTRY_CONSTRUCTOR, 0x5a53c0u32); // the empty destructor
+    core::ptr::write_bytes(this as *mut u8, 0, (hf::TABLES * hf::TABLE_SIZE) as usize);
+    let load: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(FN_HALL_OF_FAME_LOAD as usize);
     if load(this) == 0 {
         covered!("sx12b_3 hall of fame file written anew");
-        let save: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(FN_HALLOFFAME_SAVE);
+        let save: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(FN_HALLOFFAME_SAVE as usize);
         save(this);
     }
     this
@@ -468,26 +468,26 @@ pub(crate) unsafe extern "thiscall" fn construct_hall_of_fame(this: usize) -> us
 /// Builds one hall of fame entry (120 bytes): only its date (`hall_of_fame_consts::DATE`, `Date::Date` empty).
 /// Returns the entry.
 /// Original: `HallOfFameEntry::HallOfFameEntry` (0x5ef120, hall_of_fame.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn construct_hall_of_fame_entry(this: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_hall_of_fame_entry(this: u32) -> u32 {
     exe::date_date_54a110(this + hall_of_fame_consts::DATE); // sx12b_3: the entry date
     this
 }
 
 /// Comparer for `construct_hall_of_fame`: the whole table and the return, side by side (the load reads the same file
 /// twice; when it fails, the original writes a new file and the copy then reads it back: the table is the same).
-pub(crate) unsafe extern "thiscall" fn compare_construct_hall_of_fame(this: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn compare_construct_hall_of_fame(this: u32) -> u32 {
     let bytes = hall_of_fame_consts::TABLES * hall_of_fame_consts::TABLE_SIZE;
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> usize>(IDX_CONSTRUCT_HALL_OF_FAME);
-    let (r, n, equal, mo, mr) = crate::comparison::side_by_side(&[(this, bytes)], || o(this), || construct_hall_of_fame(this));
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_CONSTRUCT_HALL_OF_FAME as u32);
+    let (r, n, equal, mo, mr) = crate::comparison::side_by_side(&[(this as usize as u32, bytes as usize as u32)], || o(this), || construct_hall_of_fame(this));
     SCOREBOARD.record(equal && r == n, || format!("HallOfFame::HallOfFame: {:?}", first_differences(&mo, &mr)));
     r
 }
 
 /// Comparer for `construct_hall_of_fame_entry`: the entry, side by side (it runs 2800 times at the start and at each
 /// hall of fame construction).
-pub(crate) unsafe extern "thiscall" fn compare_construct_hall_of_fame_entry(this: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> usize>(IDX_CONSTRUCT_HALL_OF_FAME_ENTRY);
-    let (r, n, equal, mo, mr) = crate::comparison::side_by_side_light(&[(this, hall_of_fame_consts::ENTRY_SIZE)], || o(this),
+pub(crate) unsafe extern "thiscall" fn compare_construct_hall_of_fame_entry(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_CONSTRUCT_HALL_OF_FAME_ENTRY as u32);
+    let (r, n, equal, mo, mr) = crate::comparison::side_by_side_light(&[(this as usize as u32, hall_of_fame_consts::ENTRY_SIZE as usize as u32)], || o(this),
         || construct_hall_of_fame_entry(this));
     SCOREBOARD.record(equal && r == n, || format!("HallOfFameEntry::HallOfFameEntry({:#x}): {:?}", this, first_differences(&mo, &mr)));
     r
@@ -495,62 +495,62 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_hall_of_fame_entry(this
 
 /// `HallOfFame::load` (thiscall, eax 1/0) and `HallOfFameEntry::HallOfFameEntry`, called through the exe so that their
 /// own detours run.
-pub(crate) const FN_HALL_OF_FAME_LOAD: usize = 0x5efaa0;
+pub(crate) const FN_HALL_OF_FAME_LOAD: u32 = 0x5efaa0;
 
-pub(crate) const FN_HALL_OF_FAME_ENTRY_CONSTRUCTOR: usize = 0x5ef120;
+pub(crate) const FN_HALL_OF_FAME_ENTRY_CONSTRUCTOR: u32 = 0x5ef120;
 
 /// Builds the 2800 entries of the hall of fame import buffer (`HALL_OF_FAME_IMPORT_BUFFER`) at program start
 /// (`HallOfFameEntry::HallOfFameEntry` by the vector iterator, the empty destructor) and registers their destructor
 /// with `atexit`.
 /// Original: `hall_of_fame_import_buffer_init` (0x5efd00, hall_of_fame.cpp, cdecl).
 pub(crate) unsafe extern "C" fn hall_of_fame_import_buffer_init() {
-    exe::crt_vector_constructor_iterator(HALL_OF_FAME_IMPORT_BUFFER, 0x78, 0xaf0, 0x5ef120usize, 0x5a53c0usize); // HallOfFameEntry::HallOfFameEntry
-    exe::crt_atexit(0x5efd30usize); // hall_of_fame_import_buffer_destroy
+    exe::crt_vector_constructor_iterator(HALL_OF_FAME_IMPORT_BUFFER, 0x78, 0xaf0, 0x5ef120u32, 0x5a53c0u32); // HallOfFameEntry::HallOfFameEntry
+    exe::crt_atexit(0x5efd30u32); // hall_of_fame_import_buffer_destroy
 }
 
 /// Destroys the 2800 entries of the hall of fame import buffer at program exit (the vector iterator with the empty
 /// destructor).
 /// Original: `hall_of_fame_import_buffer_destroy` (0x5efd30, hall_of_fame.cpp, cdecl).
 pub(crate) unsafe extern "C" fn hall_of_fame_import_buffer_destroy() {
-    exe::crt_vector_destructor_iterator(HALL_OF_FAME_IMPORT_BUFFER, 0x78, 0xaf0, 0x5a53c0usize);
+    exe::crt_vector_destructor_iterator(HALL_OF_FAME_IMPORT_BUFFER, 0x78, 0xaf0, 0x5a53c0u32);
 }
 
 /// Comparer for `hall_of_fame_import_buffer_init`: only the original (the atexit registration does not run twice).
 pub(crate) unsafe extern "C" fn compare_hall_of_fame_import_buffer_init() {
-    original_fn::<unsafe extern "C" fn()>(IDX_HALL_OF_FAME_IMPORT_BUFFER_INIT)()
+    original_fn::<unsafe extern "C" fn()>(IDX_HALL_OF_FAME_IMPORT_BUFFER_INIT as u32)()
 }
 
 /// Comparer for `hall_of_fame_import_buffer_destroy`: only the original (program exit).
 pub(crate) unsafe extern "C" fn compare_hall_of_fame_import_buffer_destroy() {
-    original_fn::<unsafe extern "C" fn()>(IDX_HALL_OF_FAME_IMPORT_BUFFER_DESTROY)()
+    original_fn::<unsafe extern "C" fn()>(IDX_HALL_OF_FAME_IMPORT_BUFFER_DESTROY as u32)()
 }
 
 /// Copies one hall of fame entry, chosen by table (0..27) and rank (0..99), into `out` (`HallOfFameEntry::operator=`);
 /// returns 1. A table or rank out of range: the "Error" box (hall_of_fame.cpp line 0xe7) and 0.
 /// Original: `HallOfFame::get_entry` (0x5ef130, hall_of_fame.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn hall_of_fame_get_entry(this: usize, table: i8, rank: i8, out: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn hall_of_fame_get_entry(this: u32, table: i8, rank: i8, out: u32) -> u32 {
     use hall_of_fame_consts as hf;
     if !(0..hf::TABLES as i8).contains(&table) || !(0..hf::ENTRIES as i8).contains(&rank) {
         show_error_at(hf::HALL_OF_FAME_CPP, 0xe7);
         return 0;
     }
-    let assign: unsafe extern "thiscall" fn(usize, usize) -> usize = core::mem::transmute(FN_HALL_OF_FAME_ENTRY_ASSIGN);
-    assign(out, this + (table as usize * hf::ENTRIES + rank as usize) * hf::ENTRY_SIZE); // sx12b_7: the chosen entry
+    let assign: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(FN_HALL_OF_FAME_ENTRY_ASSIGN as usize);
+    assign(out, this + (table as u32 * hf::ENTRIES + rank as u32) * hf::ENTRY_SIZE); // sx12b_7: the chosen entry
     1
 }
 
 /// Copies a hall of fame entry: the manager name (50 bytes), the club or nation (50 bytes), the time stamp, the score,
 /// the game's random seed and the date (`Date::operator=`). Returns this.
 /// Original: `HallOfFameEntry::operator=` (0x5ef200, hall_of_fame.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn hall_of_fame_entry_assign(this: usize, from: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn hall_of_fame_entry_assign(this: u32, from: u32) -> u32 {
     use hall_of_fame_consts as hf;
-    core::ptr::copy(from as *const u8, this as *mut u8, hf::NAME_LEN);
-    core::ptr::copy((from + hf::CLUB) as *const u8, (this + hf::CLUB) as *mut u8, hf::NAME_LEN);
+    core::ptr::copy(from as *const u8, this as *mut u8, hf::NAME_LEN as usize);
+    core::ptr::copy((from + hf::CLUB) as *const u8, (this + hf::CLUB) as *mut u8, hf::NAME_LEN as usize);
     for field in [hf::TIME, hf::SCORE, hf::SEED] {
         write_u32(this + field, read_u32(from + field));
     }
     let mut tmp = [0u8; 8];
-    exe::date_operator_3d(this + hf::DATE, tmp.as_mut_ptr() as usize, from + hf::DATE);
+    exe::date_operator_3d(this + hf::DATE, tmp.as_mut_ptr() as u32, from + hf::DATE);
     covered!("sx12b_7 hall of fame entry copied");
     this
 }
@@ -562,15 +562,15 @@ pub(crate) unsafe extern "thiscall" fn hall_of_fame_entry_assign(this: usize, fr
 /// table's last (100th) entry (unsigned): 0. Otherwise it replaces the last entry (`HallOfFameEntry::operator=`) and
 /// the table is sorted again (qsort with `hall_of_fame_compare_entries`); 1.
 /// Original: `HallOfFame::merge_entry` (0x5ef970, hall_of_fame.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn hall_of_fame_merge_entry(this: usize, table: i8, entry: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn hall_of_fame_merge_entry(this: u32, table: i8, entry: u32) -> u32 {
     use hall_of_fame_consts as hf;
     if !(0..hf::TABLES as i8).contains(&table) || entry == 0 {
         show_error_at(hf::HALL_OF_FAME_CPP, 0x18f);
         return 0;
     }
-    let t = this + table as usize * hf::TABLE_SIZE;
-    let new = core::slice::from_raw_parts(entry as *const u8, hf::ENTRY_SIZE);
-    if (0..hf::ENTRIES - 1).any(|k| core::slice::from_raw_parts((t + k * hf::ENTRY_SIZE) as *const u8, hf::ENTRY_SIZE) == new) {
+    let t = this + table as u32 * hf::TABLE_SIZE;
+    let new = core::slice::from_raw_parts(entry as *const u8, hf::ENTRY_SIZE as usize);
+    if (0..hf::ENTRIES - 1).any(|k| core::slice::from_raw_parts((t + k * hf::ENTRY_SIZE) as *const u8, hf::ENTRY_SIZE as usize) == new) {
         return 0; // already in the table
     }
     let last = t + (hf::ENTRIES - 1) * hf::ENTRY_SIZE;
@@ -578,7 +578,7 @@ pub(crate) unsafe extern "thiscall" fn hall_of_fame_merge_entry(this: usize, tab
     if score == 0 || score <= read_u32(last + hf::SCORE) {
         return 0; // sx12b_7: not above the last entry
     }
-    let assign: unsafe extern "thiscall" fn(usize, usize) -> usize = core::mem::transmute(FN_HALL_OF_FAME_ENTRY_ASSIGN);
+    let assign: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(FN_HALL_OF_FAME_ENTRY_ASSIGN as usize);
     assign(last, entry);
     exe::crt_qsort(t, hf::ENTRIES as u32, hf::ENTRY_SIZE as u32, hf::COMPARE_ENTRIES);
     covered!("sx12b_7 imported entry merged");
@@ -595,7 +595,7 @@ pub(crate) unsafe extern "thiscall" fn hall_of_fame_merge_entry(this: usize, tab
 /// when it was opened. Otherwise, without `check_only`, each imported entry with a time stamp above 0 (signed) is
 /// merged into its table (`HallOfFame::merge_entry`, the 28 tables of 100 in order); the file closed, 1.
 /// Original: `HallOfFame::import_file` (0x5efd50, hall_of_fame.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn hall_of_fame_import_file(this: usize, path: usize, check_only: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn hall_of_fame_import_file(this: u32, path: u32, check_only: u32) -> u32 {
     use hall_of_fame_consts as hf;
     let reject = |row: u32| {
         if check_only == 0 {
@@ -606,7 +606,7 @@ pub(crate) unsafe extern "thiscall" fn hall_of_fame_import_file(this: usize, pat
     if path == 0 {
         return reject(0x20f);
     }
-    let file = exe::crt_fopen(path, 0x98f928usize); // "rb"
+    let file = exe::crt_fopen(path, 0x98f928u32); // "rb"
     if file == 0 {
         return reject(0x218);
     }
@@ -616,30 +616,30 @@ pub(crate) unsafe extern "thiscall" fn hall_of_fame_import_file(this: usize, pat
         0
     };
     let mut header = [0u8; 5];
-    if exe::crt_fread(header.as_mut_ptr() as usize, 5, 1, file) != 1 {
+    if exe::crt_fread(header.as_mut_ptr() as u32, 5, 1, file) != 1 {
         return failed(0x220);
     }
-    if read_u32(header.as_ptr() as usize) != 0x3abfb2 {
+    if read_u32(header.as_ptr() as u32) != 0x3abfb2 {
         return failed(0x229);
     }
     if header[4] != 1 {
         return failed(0x232);
     }
-    const BYTES: usize = hall_of_fame_consts::TABLES * hall_of_fame_consts::TABLE_SIZE;
+    const BYTES: u32 = hall_of_fame_consts::TABLES * hall_of_fame_consts::TABLE_SIZE;
     if exe::crt_fread(HALL_OF_FAME_IMPORT, BYTES as u32, 1, file) != 1 {
         return failed(0x23b);
     }
     let mut checksum = 0u32;
-    if exe::crt_fread(&mut checksum as *mut u32 as usize, 4, 1, file) != 1 {
+    if exe::crt_fread(&mut checksum as *mut u32 as u32, 4, 1, file) != 1 {
         return failed(0x244);
     }
-    let check: unsafe extern "C" fn(usize, i32, u32) -> u32 = core::mem::transmute(FN_HALL_OF_FAME_UNSCRAMBLE_AND_CHECK); // hall_of_fame_unscramble_and_check
+    let check: unsafe extern "C" fn(u32, i32, u32) -> u32 = core::mem::transmute(FN_HALL_OF_FAME_UNSCRAMBLE_AND_CHECK as usize); // hall_of_fame_unscramble_and_check
     if check(HALL_OF_FAME_IMPORT, BYTES as i32, checksum) == 0 {
         return failed(0x24d);
     }
     if check_only == 0 {
         covered!("sx12b_7 hall of fame file imported");
-        let merge: unsafe extern "thiscall" fn(usize, i8, usize) -> u32 = core::mem::transmute(FN_HALL_OF_FAME_MERGE_ENTRY);
+        let merge: unsafe extern "thiscall" fn(u32, i8, u32) -> u32 = core::mem::transmute(FN_HALL_OF_FAME_MERGE_ENTRY as usize);
         for table in 0..hf::TABLES {
             for k in 0..hf::ENTRIES {
                 let entry = HALL_OF_FAME_IMPORT + (table * hf::ENTRIES + k) * hf::ENTRY_SIZE;
@@ -661,23 +661,23 @@ pub(crate) unsafe extern "thiscall" fn hall_of_fame_import_file(this: usize, pat
 /// (`utils_format_ordinal`), the manager, the club or nation, the date of its time stamp (`localtime`, `Date::set` and
 /// the short weekday date string) and the score; a blank line after each table. The file closed, 1.
 /// Original: `HallOfFame::export_to_csv` (0x5f0430, hall_of_fame.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn hall_of_fame_export_to_csv(this: usize, path: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn hall_of_fame_export_to_csv(this: u32, path: u32) -> u32 {
     use hall_of_fame_consts as hf;
     let mut date = [0u8; 8];
-    exe::date_date_54a110(date.as_mut_ptr() as usize);
-    let file = exe::crt_fopen(path, 0x99c370usize); // "w"
+    exe::date_date_54a110(date.as_mut_ptr() as u32);
+    let file = exe::crt_fopen(path, 0x99c370u32); // "w"
     if file == 0 {
         show_error_at(hf::HALL_OF_FAME_CPP, 0x2d4);
         return 0;
     }
-    let fprintf: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_9464F0);
-    let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
-    let name: unsafe extern "C" fn(i8, usize, i32, u32) -> u32 = core::mem::transmute(FN_HALL_OF_FAME_GET_TABLE_NAME);
+    let fprintf: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_9464F0 as usize);
+    let text: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
+    let name: unsafe extern "C" fn(i8, u32, i32, u32) -> u32 = core::mem::transmute(FN_HALL_OF_FAME_GET_TABLE_NAME as usize);
     let mut line = [0u8; 0xc8];
-    text(line.as_mut_ptr() as usize, 0x9ce514); // "Hall of Fame"
+    text(line.as_mut_ptr() as u32, 0x9ce514); // "Hall of Fame"
     fprintf(file, 0x9ce50c, line.as_ptr()); // "%s\n\n"
     for table in 0..hf::TABLES {
-        name(table as i8, line.as_mut_ptr() as usize, 0xc8, 0);
+        name(table as i8, line.as_mut_ptr() as u32, 0xc8, 0);
         fprintf(file, 0x9ce50c, line.as_ptr());
         for rank in 1..=hf::ENTRIES {
             let entry = this + table * hf::TABLE_SIZE + (rank - 1) * hf::ENTRY_SIZE;
@@ -686,8 +686,8 @@ pub(crate) unsafe extern "thiscall" fn hall_of_fame_export_to_csv(this: usize, p
                 continue;
             }
             let mut stamp = read_u32(entry + hf::TIME);
-            let tm = exe::at_946c40(&mut stamp as *mut u32 as usize); // localtime
-            exe::date_set(date.as_mut_ptr() as usize, read_u16(tm + crt_tm::DAY_OF_MONTH) as u32, read_u8(tm + crt_tm::MONTH) as u32,
+            let tm = exe::at_946c40(&mut stamp as *mut u32 as u32); // localtime
+            exe::date_set(date.as_mut_ptr() as u32, read_u16(tm + crt_tm::DAY_OF_MONTH) as u32, read_u8(tm + crt_tm::MONTH) as u32,
                 read_u16(tm + crt_tm::YEAR).wrapping_add(1900) as u32, -1); // tm_mday, tm_mon, tm_year
             exe::date_get_short_weekday_date_string(date.as_mut_ptr(), line.as_mut_ptr(), 0xc8, 0xff);
             let ordinal = exe::utils_format_ordinal(rank as i32, -1);
@@ -703,12 +703,12 @@ pub(crate) unsafe extern "thiscall" fn hall_of_fame_export_to_csv(this: usize, p
 /// `HallOfFame::import_file(path, 1)` (check only, no box) answers 1 when the file is good; otherwise (or with no hall
 /// of fame) 2.
 /// Original: `hall_of_fame_try_load_quiet` (0x5f1090, hall_of_fame.cpp, cdecl).
-pub(crate) unsafe extern "C" fn hall_of_fame_try_load_quiet(path: usize) -> u16 {
+pub(crate) unsafe extern "C" fn hall_of_fame_try_load_quiet(path: u32) -> u16 {
     let hall_of_fame = read_usize(0xb5ded8);
     if hall_of_fame == 0 {
         return 2;
     }
-    let import: unsafe extern "thiscall" fn(usize, usize, u32) -> u32 = core::mem::transmute(FN_HALL_OF_FAME_IMPORT_FILE);
+    let import: unsafe extern "thiscall" fn(u32, u32, u32) -> u32 = core::mem::transmute(FN_HALL_OF_FAME_IMPORT_FILE as usize);
     if import(hall_of_fame, path, 1) != 0 { 1 } else { 2 } // sx12b_7: the file accepted
 }
 
@@ -716,8 +716,8 @@ pub(crate) unsafe extern "C" fn hall_of_fame_try_load_quiet(path: usize) -> u16 
 /// (`form`, as `hall_of_fame_get_table_name` takes it) and sorts the order by the tables' names (qsort with
 /// `hall_of_fame_compare_league_names`); returns the order.
 /// Original: `hall_of_fame_sort_league_order` (0x5f10c0, hall_of_fame.cpp, cdecl).
-pub(crate) unsafe extern "C" fn hall_of_fame_sort_league_order(form: u32) -> usize {
-    for k in 0..0x1cusize {
+pub(crate) unsafe extern "C" fn hall_of_fame_sort_league_order(form: u32) -> u32 {
+    for k in 0..0x1cu32 {
         write_u8(HALL_OF_FAME_LEAGUE_ORDER + k, k as u8);
     }
     write_u32(HALL_OF_FAME_LEAGUE_ORDER_FORM, form);
@@ -729,7 +729,7 @@ pub(crate) unsafe extern "C" fn hall_of_fame_sort_league_order(form: u32) -> usi
 /// null b before (-1); table 0 (the calendar year) goes before any league; otherwise the names in the kept form
 /// (`hall_of_fame_get_table_name`, 200-byte buffers) compared by `utils_string_compare` (with 1, 0).
 /// Original: `hall_of_fame_compare_league_names` (0x5f1100, hall_of_fame.cpp, cdecl).
-pub(crate) unsafe extern "C" fn hall_of_fame_compare_league_names(a: usize, b: usize) -> i32 {
+pub(crate) unsafe extern "C" fn hall_of_fame_compare_league_names(a: u32, b: u32) -> i32 {
     if a == 0 {
         return 1;
     }
@@ -743,10 +743,10 @@ pub(crate) unsafe extern "C" fn hall_of_fame_compare_league_names(a: usize, b: u
     if ta != 0 && tb == 0 {
         return 1;
     }
-    let name: unsafe extern "C" fn(i8, usize, i32, u32) -> u32 = core::mem::transmute(FN_HALL_OF_FAME_GET_TABLE_NAME);
+    let name: unsafe extern "C" fn(i8, u32, i32, u32) -> u32 = core::mem::transmute(FN_HALL_OF_FAME_GET_TABLE_NAME as usize);
     let (mut na, mut nb) = ([0u8; 0xc8], [0u8; 0xc8]);
-    name(ta as i8, na.as_mut_ptr() as usize, 0xc8, read_u32(HALL_OF_FAME_LEAGUE_ORDER_FORM));
-    name(tb as i8, nb.as_mut_ptr() as usize, 0xc8, read_u32(HALL_OF_FAME_LEAGUE_ORDER_FORM));
+    name(ta as i8, na.as_mut_ptr() as u32, 0xc8, read_u32(HALL_OF_FAME_LEAGUE_ORDER_FORM));
+    name(tb as i8, nb.as_mut_ptr() as u32, 0xc8, read_u32(HALL_OF_FAME_LEAGUE_ORDER_FORM));
     exe::utils_string_compare(na.as_ptr(), nb.as_ptr(), 1, 0)
 }
 
@@ -755,40 +755,40 @@ pub(crate) unsafe extern "C" fn hall_of_fame_compare_league_names(a: usize, b: u
 /// translated (`langlib_sprintf`; `size` is checked, not used). Returns 1; a table out of 0..27, a null `out` or a
 /// `size` below 50: the "Error" box (line 0x3e6) and 0.
 /// Original: `hall_of_fame_get_table_name` (0x5f07c0, hall_of_fame.cpp, cdecl).
-pub(crate) unsafe extern "C" fn hall_of_fame_get_table_name(table: i8, out: usize, size: i32, short: u32) -> u32 {
+pub(crate) unsafe extern "C" fn hall_of_fame_get_table_name(table: i8, out: u32, size: i32, short: u32) -> u32 {
     if !(0..0x1c).contains(&table) || out == 0 || size < 0x32 {
         show_error_at(hall_of_fame_consts::HALL_OF_FAME_CPP, 0x3e6);
         return 0;
     }
-    let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
-    let (menu, long) = HALL_OF_FAME_TABLE_NAMES[table as usize];
+    let text: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
+    let (menu, long) = HALL_OF_FAME_TABLE_NAMES[table as u32 as usize];
     if short == 0 {
         text(out, long);
     } else if table == 0 {
         text(out, menu);
     } else {
-        text(out, menu, 0xad9c64usize); // sx12b_7: the menu form
+        text(out, menu, 0xad9c64u32); // sx12b_7: the menu form
     }
     1
 }
 
 /// Comparer for `hall_of_fame_get_entry`: the copied entry and the return, side by side; out of range (the box): only
 /// the original.
-pub(crate) unsafe extern "thiscall" fn compare_hall_of_fame_get_entry(this: usize, table: i8, rank: i8, out: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, i8, i8, usize) -> u32>(IDX_HALL_OF_FAME_GET_ENTRY);
+pub(crate) unsafe extern "thiscall" fn compare_hall_of_fame_get_entry(this: u32, table: i8, rank: i8, out: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, i8, i8, u32) -> u32>(IDX_HALL_OF_FAME_GET_ENTRY as u32);
     if !hall_of_fame_table_ok(table) || !(0..hall_of_fame_consts::ENTRIES as i8).contains(&rank) {
         return o(this, table, rank, out);
     }
-    let (r, n, equal, mo, mr) = crate::comparison::side_by_side(&[(out, hall_of_fame_consts::ENTRY_SIZE)], || o(this, table, rank, out),
+    let (r, n, equal, mo, mr) = crate::comparison::side_by_side(&[(out as usize as u32, hall_of_fame_consts::ENTRY_SIZE as usize as u32)], || o(this, table, rank, out),
         || hall_of_fame_get_entry(this, table, rank, out));
     SCOREBOARD.record(equal && r == n, || format!("HallOfFame::get_entry({}, {}) (hall of fame screen): {:?}", table, rank, first_differences(&mo, &mr)));
     r
 }
 
 /// Comparer for `hall_of_fame_entry_assign`: the destination entry and the return, side by side.
-pub(crate) unsafe extern "thiscall" fn compare_hall_of_fame_entry_assign(this: usize, from: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_HALL_OF_FAME_ENTRY_ASSIGN);
-    let (r, n, equal, mo, mr) = crate::comparison::side_by_side_light(&[(this, hall_of_fame_consts::ENTRY_SIZE)], || o(this, from),
+pub(crate) unsafe extern "thiscall" fn compare_hall_of_fame_entry_assign(this: u32, from: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_HALL_OF_FAME_ENTRY_ASSIGN as u32);
+    let (r, n, equal, mo, mr) = crate::comparison::side_by_side_light(&[(this as usize as u32, hall_of_fame_consts::ENTRY_SIZE as usize as u32)], || o(this, from),
         || hall_of_fame_entry_assign(this, from));
     SCOREBOARD.record(equal && r == n, || format!("HallOfFameEntry::operator= (hall of fame screen): {:?}", first_differences(&mo, &mr)));
     r
@@ -796,13 +796,13 @@ pub(crate) unsafe extern "thiscall" fn compare_hall_of_fame_entry_assign(this: u
 
 /// Comparer for `hall_of_fame_merge_entry`: the table and the return, side by side; a bad table or entry (the box):
 /// only the original.
-pub(crate) unsafe extern "thiscall" fn compare_hall_of_fame_merge_entry(this: usize, table: i8, entry: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, i8, usize) -> u32>(IDX_HALL_OF_FAME_MERGE_ENTRY);
+pub(crate) unsafe extern "thiscall" fn compare_hall_of_fame_merge_entry(this: u32, table: i8, entry: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, i8, u32) -> u32>(IDX_HALL_OF_FAME_MERGE_ENTRY as u32);
     if !hall_of_fame_table_ok(table) || entry == 0 {
         return o(this, table, entry);
     }
-    let t = this + table as usize * hall_of_fame_consts::TABLE_SIZE;
-    let (r, n, equal, mo, mr) = crate::comparison::side_by_side(&[(t, hall_of_fame_consts::TABLE_SIZE)], || o(this, table, entry),
+    let t = this + table as u32 * hall_of_fame_consts::TABLE_SIZE;
+    let (r, n, equal, mo, mr) = crate::comparison::side_by_side(&[(t as usize as u32, hall_of_fame_consts::TABLE_SIZE as usize as u32)], || o(this, table, entry),
         || hall_of_fame_merge_entry(this, table, entry));
     SCOREBOARD.record(equal && r == n, || format!("HallOfFame::merge_entry({}) (hall of fame import) original {} rust {}: {:?}", table, r, n, first_differences(&mo, &mr)));
     r
@@ -811,13 +811,13 @@ pub(crate) unsafe extern "thiscall" fn compare_hall_of_fame_merge_entry(this: us
 /// Comparer for `hall_of_fame_import_file`: the original first checks the file (check only: no box, only the import
 /// buffer is written); a bad file: only the original with the real arguments (its box once). A good one: the tables,
 /// the import buffer and the return, side by side (the file is read twice).
-pub(crate) unsafe extern "thiscall" fn compare_hall_of_fame_import_file(this: usize, path: usize, check_only: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> u32>(IDX_HALL_OF_FAME_IMPORT_FILE);
+pub(crate) unsafe extern "thiscall" fn compare_hall_of_fame_import_file(this: u32, path: u32, check_only: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_HALL_OF_FAME_IMPORT_FILE as u32);
     if o(this, path, 1) == 0 {
         return o(this, path, check_only);
     }
     let bytes = hall_of_fame_consts::TABLES * hall_of_fame_consts::TABLE_SIZE;
-    let (r, n, equal, mo, mr) = crate::comparison::side_by_side(&[(this, bytes), (HALL_OF_FAME_IMPORT, bytes)],
+    let (r, n, equal, mo, mr) = crate::comparison::side_by_side(&[(this as usize as u32, bytes as usize as u32), (HALL_OF_FAME_IMPORT as usize as u32, bytes as usize as u32)],
         || o(this, path, check_only), || hall_of_fame_import_file(this, path, check_only));
     SCOREBOARD.record(equal && r == n, || format!("HallOfFame::import_file(check only {}) (hall of fame screen) original {} rust {}: {:?}",
         check_only, r, n, first_differences(&mo, &mr)));
@@ -826,8 +826,8 @@ pub(crate) unsafe extern "thiscall" fn compare_hall_of_fame_import_file(this: us
 
 /// Comparer for `hall_of_fame_export_to_csv`: the original writes the file; the copy writes it again (same path,
 /// same tables): the two files and the returns are compared. When the original fails (the box): only the original.
-pub(crate) unsafe extern "thiscall" fn compare_hall_of_fame_export_to_csv(this: usize, path: usize) -> u32 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_HALL_OF_FAME_EXPORT_TO_CSV)(this, path);
+pub(crate) unsafe extern "thiscall" fn compare_hall_of_fame_export_to_csv(this: u32, path: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_HALL_OF_FAME_EXPORT_TO_CSV as u32)(this, path);
     if r == 0 {
         return r;
     }
@@ -842,26 +842,26 @@ pub(crate) unsafe extern "thiscall" fn compare_hall_of_fame_export_to_csv(this: 
 }
 
 /// Comparer for `hall_of_fame_try_load_quiet`: the import buffer and the answer, side by side.
-pub(crate) unsafe extern "C" fn compare_hall_of_fame_try_load_quiet(path: usize) -> u16 {
-    let o = original_fn::<unsafe extern "C" fn(usize) -> u16>(IDX_HALL_OF_FAME_TRY_LOAD_QUIET);
+pub(crate) unsafe extern "C" fn compare_hall_of_fame_try_load_quiet(path: u32) -> u16 {
+    let o = original_fn::<unsafe extern "C" fn(u32) -> u16>(IDX_HALL_OF_FAME_TRY_LOAD_QUIET as u32);
     let bytes = hall_of_fame_consts::TABLES * hall_of_fame_consts::TABLE_SIZE;
-    let (r, n, equal, mo, mr) = crate::comparison::side_by_side(&[(HALL_OF_FAME_IMPORT, bytes)], || o(path), || hall_of_fame_try_load_quiet(path));
+    let (r, n, equal, mo, mr) = crate::comparison::side_by_side(&[(HALL_OF_FAME_IMPORT as usize as u32, bytes as usize as u32)], || o(path), || hall_of_fame_try_load_quiet(path));
     SCOREBOARD.record(equal && r == n, || format!("hall_of_fame_try_load_quiet (import dialog) original {} rust {}: {:?}", r, n, first_differences(&mo, &mr)));
     r
 }
 
 /// Comparer for `hall_of_fame_sort_league_order`: the order, its form and the return, side by side.
-pub(crate) unsafe extern "C" fn compare_hall_of_fame_sort_league_order(form: u32) -> usize {
-    let o = original_fn::<unsafe extern "C" fn(u32) -> usize>(IDX_HALL_OF_FAME_SORT_LEAGUE_ORDER);
-    let (r, n, equal, mo, mr) = crate::comparison::side_by_side_light(&[(HALL_OF_FAME_LEAGUE_ORDER_FORM, 4 + 0x1c)], || o(form),
+pub(crate) unsafe extern "C" fn compare_hall_of_fame_sort_league_order(form: u32) -> u32 {
+    let o = original_fn::<unsafe extern "C" fn(u32) -> u32>(IDX_HALL_OF_FAME_SORT_LEAGUE_ORDER as u32);
+    let (r, n, equal, mo, mr) = crate::comparison::side_by_side_light(&[(HALL_OF_FAME_LEAGUE_ORDER_FORM as usize as u32, 4 + 0x1c)], || o(form),
         || hall_of_fame_sort_league_order(form));
     SCOREBOARD.record(equal && r == n, || format!("hall_of_fame_sort_league_order({}) (hall of fame menu): {:?}", form, first_differences(&mo, &mr)));
     r
 }
 
 /// Comparer for `hall_of_fame_compare_league_names`: the answer (the routine only reads).
-pub(crate) unsafe extern "C" fn compare_hall_of_fame_compare_league_names(a: usize, b: usize) -> i32 {
-    let r = original_fn::<unsafe extern "C" fn(usize, usize) -> i32>(IDX_HALL_OF_FAME_COMPARE_LEAGUE_NAMES)(a, b);
+pub(crate) unsafe extern "C" fn compare_hall_of_fame_compare_league_names(a: u32, b: u32) -> i32 {
+    let r = original_fn::<unsafe extern "C" fn(u32, u32) -> i32>(IDX_HALL_OF_FAME_COMPARE_LEAGUE_NAMES as u32)(a, b);
     let n = hall_of_fame_compare_league_names(a, b);
     SCOREBOARD.record(r == n, || format!("hall_of_fame_compare_league_names (hall of fame menu) original {} rust {}", r, n));
     r
@@ -869,12 +869,12 @@ pub(crate) unsafe extern "C" fn compare_hall_of_fame_compare_league_names(a: usi
 
 /// Comparer for `hall_of_fame_get_table_name`: the text written and the return, side by side; bad arguments (the
 /// box): only the original.
-pub(crate) unsafe extern "C" fn compare_hall_of_fame_get_table_name(table: i8, out: usize, size: i32, short: u32) -> u32 {
-    let o = original_fn::<unsafe extern "C" fn(i8, usize, i32, u32) -> u32>(IDX_HALL_OF_FAME_GET_TABLE_NAME);
+pub(crate) unsafe extern "C" fn compare_hall_of_fame_get_table_name(table: i8, out: u32, size: i32, short: u32) -> u32 {
+    let o = original_fn::<unsafe extern "C" fn(i8, u32, i32, u32) -> u32>(IDX_HALL_OF_FAME_GET_TABLE_NAME as u32);
     if !hall_of_fame_table_ok(table) || out == 0 || size < 0x32 {
         return o(table, out, size, short);
     }
-    let (r, n, equal, mo, mr) = crate::comparison::side_by_side_light(&[(out, (size as usize).min(0xc8))], || o(table, out, size, short),
+    let (r, n, equal, mo, mr) = crate::comparison::side_by_side_light(&[(out as usize as u32, (size as u32).min(0xc8) as usize as u32)], || o(table, out, size, short),
         || hall_of_fame_get_table_name(table, out, size, short));
     SCOREBOARD.record(equal && r == n, || format!("hall_of_fame_get_table_name({}, short {}) (hall of fame screen): {:?}", table, short, first_differences(&mo, &mr)));
     r
@@ -886,28 +886,28 @@ pub(crate) fn hall_of_fame_table_ok(table: i8) -> bool {
 }
 
 /// The hall of fame import buffer: 2800 entries of 120 bytes, read by the import of a hall of fame file.
-pub(crate) const HALL_OF_FAME_IMPORT_BUFFER: usize = 0xb0be38;
+pub(crate) const HALL_OF_FAME_IMPORT_BUFFER: u32 = 0xb0be38;
 
 /// `HallOfFameEntry::operator=`, `HallOfFame::merge_entry`, `HallOfFame::import_file`,
 /// `hall_of_fame_compare_league_names` and `hall_of_fame_unscramble_and_check`, called through the exe so that their
 /// own detours run.
-pub(crate) const FN_HALL_OF_FAME_ENTRY_ASSIGN: usize = 0x5ef200;
+pub(crate) const FN_HALL_OF_FAME_ENTRY_ASSIGN: u32 = 0x5ef200;
 
-pub(crate) const FN_HALL_OF_FAME_MERGE_ENTRY: usize = 0x5ef970;
+pub(crate) const FN_HALL_OF_FAME_MERGE_ENTRY: u32 = 0x5ef970;
 
-pub(crate) const FN_HALL_OF_FAME_COMPARE_LEAGUE_NAMES: usize = 0x5f1100;
+pub(crate) const FN_HALL_OF_FAME_COMPARE_LEAGUE_NAMES: u32 = 0x5f1100;
 
 /// The league order of the hall of fame menu (28 table indices) and the name form it was sorted by.
-pub(crate) const HALL_OF_FAME_LEAGUE_ORDER: usize = 0xb5debc;
+pub(crate) const HALL_OF_FAME_LEAGUE_ORDER: u32 = 0xb5debc;
 
-pub(crate) const HALL_OF_FAME_LEAGUE_ORDER_FORM: usize = 0xb5deb8;
+pub(crate) const HALL_OF_FAME_LEAGUE_ORDER_FORM: u32 = 0xb5deb8;
 
 /// The hall of fame import buffer (2800 entries, 0x52080 bytes).
-pub(crate) const HALL_OF_FAME_IMPORT: usize = 0xb0be38;
+pub(crate) const HALL_OF_FAME_IMPORT: u32 = 0xb0be38;
 
 /// The two names of each hall of fame table: the short menu form (with the menu comment, filled with 0xad9c64) and the
 /// long form. Table 0 is the calendar year; 1..27 the leagues, in the order of `hall_of_fame_consts::LEAGUE_NATIONS`.
-pub(crate) const HALL_OF_FAME_TABLE_NAMES: [(usize, usize); 28] = [
+pub(crate) const HALL_OF_FAME_TABLE_NAMES: [(u32, u32); 28] = [
     (0x9cebbc, 0x9ceba8), // "Jan - Dec", "January - December"
     (0x9ceb7c, 0x9ceb68), (0x9ceb3c, 0x9ceb28), (0x9ceafc, 0x9ceaec), (0x9ceac0, 0x9ceaac), // Argentina .. Brazil
     (0x9cea80, 0x9cea70), (0x9cea44, 0x9cea34), (0x9cea08, 0x9ce9f8), (0x9ce9cc, 0x9ce9bc), // Croatia .. Finland

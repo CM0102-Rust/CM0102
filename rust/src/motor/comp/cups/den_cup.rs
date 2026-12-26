@@ -12,7 +12,7 @@ use super::*;
 /// `KEY_CLUB_COMP_DANISH_PREMIER_DIVISION` (no nation check) while below `team_count`, stopping when it is reached.
 /// Returns count == `team_count`.
 /// Original: `DenCup::collect_entrants` (0x551240, den_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn den_cup_collect_entrants(this: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn den_cup_collect_entrants(this: u32) -> i32 {
     let this = Cup(this);
     this.set_team_count(0x5c);
     let l = exe::crt_malloc(0x228);
@@ -28,7 +28,7 @@ pub(crate) unsafe extern "thiscall" fn den_cup_collect_entrants(this: usize) -> 
     while (i as i32) < read_usize(G_CLUB_COUNT) as i32 {
         let d = read_usize(club + club::DIVISION);
         if d != 0 && read_usize(d) == read_usize(KEY_CLUB_COMP_A_LOWER_DIVISION) && read_usize(club + club::NATION) == denmark() && k * 6 < 0x120 { // mwc22: up to 48 from the lowest division
-            set_cup_entry(this, k as usize, club, 0);
+            set_cup_entry(this, k as u32, club, 0);
             k += 1;
         }
         i = i.wrapping_add(1);
@@ -40,7 +40,7 @@ pub(crate) unsafe extern "thiscall" fn den_cup_collect_entrants(this: usize) -> 
     while (i as i32) < read_usize(G_CLUB_COUNT) as i32 {
         let d = read_usize(club + club::DIVISION);
         if d != 0 && read_usize(d) == read_usize(KEY_CLUB_COMP_DANISH_SECOND_DIVISION) && read_usize(club + club::NATION) == denmark() && k < this.team_count() as i32 {
-            set_cup_entry(this, k as usize, club, 0);
+            set_cup_entry(this, k as u32, club, 0);
             k += 1;
         }
         i = i.wrapping_add(1);
@@ -52,7 +52,7 @@ pub(crate) unsafe extern "thiscall" fn den_cup_collect_entrants(this: usize) -> 
         while (i as i32) < read_usize(G_CLUB_COUNT) as i32 {
             let d = read_usize(club + club::DIVISION);
             if d != 0 && read_usize(d) == read_usize(g) && k < this.team_count() as i32 {
-                set_cup_entry(this, k as usize, club, 0);
+                set_cup_entry(this, k as u32, club, 0);
                 k += 1;
                 if k == this.team_count() as i32 {
                     break;
@@ -66,8 +66,8 @@ pub(crate) unsafe extern "thiscall" fn den_cup_collect_entrants(this: usize) -> 
 }
 
 /// Comparer for `den_cup_collect_entrants` (side by side, every entry compared).
-pub(crate) unsafe extern "thiscall" fn compare_den_cup_collect_entrants(this: usize) -> i32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> i32>(IDX_DEN_CUP_COLLECT_ENTRANTS);
+pub(crate) unsafe extern "thiscall" fn compare_den_cup_collect_entrants(this: u32) -> i32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> i32>(IDX_DEN_CUP_COLLECT_ENTRANTS as u32);
     compare_entrants_with_seeds("den_cup_collect_entrants", Cup(this), || o(this), || den_cup_collect_entrants(this), |_| true)
 }
 
@@ -78,13 +78,13 @@ pub(crate) unsafe extern "thiscall" fn compare_den_cup_collect_entrants(this: us
 /// against `JapSuper::start_new_season`: only the entrants routine (`DenCup::collect_entrants`, thiscall, ret 0), the
 /// source file and the box lines (0x1fe, 0x205, 0x20c) change.
 /// Original: `DenCup::start_new_season` (0x551500, den_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn den_cup_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn den_cup_start_new_season(this: u32) -> u32 {
     usa_mls_all_stars_cup_start_new_season(Cup(this), 0x551240, 0x9b8dfc, [0x1fe, 0x205, 0x20c], 1, true, "mwc_14 den cup turnover") // mwc14: the Danish Cup
 }
 
 /// Comparer for `den_cup_start_new_season`: only the original runs; the year goes up by one (`compare_cup_new_season`).
-pub(crate) unsafe extern "thiscall" fn compare_den_cup_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_DEN_CUP_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_den_cup_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_DEN_CUP_START_NEW_SEASON as u32);
     compare_cup_new_season("den_cup_start_new_season", Cup(this), || o(this))
 }
 
@@ -92,13 +92,13 @@ pub(crate) unsafe extern "thiscall" fn compare_den_cup_start_new_season(this: us
 /// round table, the tie tree (a failure is a 0 return), the statistics and the predicted positions
 /// (`construct_nation_cup`).
 /// Original: `DenCup::DenCup` (0x5509b0, den_cup.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_den_cup(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_den_cup(this: u32, year: u32, record: u32) -> u32 {
     construct_nation_cup(Cup(this), year, record, &DEN_CUP_CUP_PARAMS)
 }
 
 /// Comparer for `construct_den_cup`: only the original runs (`compare_nation_cup_ctor`).
-pub(crate) unsafe extern "thiscall" fn compare_construct_den_cup(this: usize, year: u32, record: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_DEN_CUP);
+pub(crate) unsafe extern "thiscall" fn compare_construct_den_cup(this: u32, year: u32, record: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_DEN_CUP as u32);
     compare_nation_cup_ctor("construct_den_cup", Cup(this), year, record, &DEN_CUP_CUP_PARAMS, || o(this, year, record))
 }
 
@@ -113,13 +113,13 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_den_cup(this: usize, ye
 /// (`exe::crt_malloc`; out of memory, the error box of line 0xa5 and 0), each with its draw and match dates
 /// (`cup_set_round_draw_date`, `cup_set_round_match_date`, cdecl) and its fields (`fra_cup_write_cup_round`).
 /// Original: `DenCup::create_round_table` (0x550c70, den_cup.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn den_cup_create_round_table(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn den_cup_create_round_table(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> u32 {
     single_stage_round_table(Cup(this), stage, rounds, extra, out, &DEN_CUP_ROUNDS, 0x9b8dfc, 0xa5, "mwc_12 den cup round table")
 }
 
 /// Comparer for `den_cup_create_round_table`: side by side (`compare_cup_round_table`).
-pub(crate) unsafe extern "thiscall" fn compare_den_cup_create_round_table(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_DEN_CUP_CREATE_ROUND_TABLE);
+pub(crate) unsafe extern "thiscall" fn compare_den_cup_create_round_table(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_DEN_CUP_CREATE_ROUND_TABLE as u32);
     compare_cup_round_table("den_cup_create_round_table", stage, rounds, extra, out, || o(this, stage, rounds, extra, out), |r, e, s| den_cup_create_round_table(this, stage, r, e, s))
 }
 
@@ -150,30 +150,30 @@ pub(crate) const DEN_CUP_ROUNDS: [FraCupCupRound; 8] = [
 
 /// Destroys the Danish Cup (`drop_national_cup`).
 /// Original: `DenCup::~DenCup` (0x550ba0, den_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_den_cup(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_den_cup(this: u32) {
     drop_national_cup(this, 0x969590);
 }
 
 /// Comparers of the destructors: they free memory (they cannot run twice); only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_drop_den_cup(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_DEN_CUP)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_den_cup(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_DEN_CUP as u32)(this)
 }
 
 /// The scalar deleting destructor of the Danish Cup: `DenCup::~DenCup` (0x550ba0),
 /// called through its detour, and, with bit 0 of `flags`, the object (`delete_through`). Returns the object.
 /// Original: `DenCup::scalar_deleting_destructor` (0x550b80, den_cup.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_den_cup(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_den_cup(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x550ba0)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_den_cup(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_DEN_CUP)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_den_cup(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_DEN_CUP as u32)(this, flags)
 }
 
 /// The Danish Cup rounds: a prize fund of 800,000 and the round table (`set_up_prize_rounds`), then 4 substitutes
 /// named and 3 substitutions allowed. Returns 1.
 /// Original: `DenCup::set_up_rounds` (0x5516b0, den_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn den_cup_set_up_rounds(this: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn den_cup_set_up_rounds(this: u32) -> i32 {
     let cup = Cup(this);
     covered!("cx02_8 danish cup rounds");
     set_up_prize_rounds(cup, 800_000);
@@ -182,7 +182,7 @@ pub(crate) unsafe extern "thiscall" fn den_cup_set_up_rounds(this: usize) -> i32
     1
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_den_cup_set_up_rounds(this: usize) -> i32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> i32>(IDX_DEN_CUP_SET_UP_ROUNDS);
+pub(crate) unsafe extern "thiscall" fn compare_den_cup_set_up_rounds(this: u32) -> i32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> i32>(IDX_DEN_CUP_SET_UP_ROUNDS as u32);
     compare_set_up_prize_rounds("den_cup_set_up_rounds", Cup(this), || o(this), || den_cup_set_up_rounds(this))
 }

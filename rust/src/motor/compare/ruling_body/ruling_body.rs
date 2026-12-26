@@ -3,8 +3,8 @@ use super::*;
 // The comparers of the routines in ../ruling_body/ruling_body.rs.
 
 /// Comparer for `make_points_ban`.
-pub(crate) unsafe extern "thiscall" fn compare_make_points_ban(this: usize, r: usize, j: usize, by_games: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, u32) -> u32>(IDX_MAKE_POINTS_BAN);
+pub(crate) unsafe extern "thiscall" fn compare_make_points_ban(this: u32, r: u32, j: u32, by_games: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32) -> u32>(IDX_MAKE_POINTS_BAN as u32);
     let regions = [(r, 0x70)];
     let (a, b, igual, mo, mr) = crate::comparison::side_by_side(&regions, || o(this, r, j, by_games), || make_points_ban(this, r, j, by_games));
     SCOREBOARD.record(igual && a == b, || format!("make_points_ban(player {:x}, por_jogos {}) original={} rust={} {:x?} x {:x?}", read_usize(j), by_games, a, b, mo, mr));
@@ -12,21 +12,21 @@ pub(crate) unsafe extern "thiscall" fn compare_make_points_ban(this: usize, r: u
 }
 
 /// Comparer for `ruling_body_start_new_season`.
-pub(crate) unsafe extern "thiscall" fn compare_ruling_body_start_new_season(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_RULING_BODY_START_NEW_SEASON)(this);
+pub(crate) unsafe extern "thiscall" fn compare_ruling_body_start_new_season(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_RULING_BODY_START_NEW_SEASON as u32)(this);
 }
 
 /// Comparer for `compact_entries`.
-pub(crate) unsafe extern "thiscall" fn compare_compact_entries(this: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_compact_entries(this: u32) {
     let mut expected: Vec<u8> = Vec::new();
     let base = read_usize(this + ruling_body::ENTRIES);
-    for k in 0..read_i32(this + ruling_body::ENTRY_COUNT).max(0) as usize {
+    for k in 0..read_i32(this + ruling_body::ENTRY_COUNT).max(0) as u32 {
         let e = base + 0xe * k;
         if read_i32(e) != -1 {
             expected.extend_from_slice(core::slice::from_raw_parts(e as *const u8, 0xe));
         }
     }
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_COMPACT_ENTRIES)(this);
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_COMPACT_ENTRIES as u32)(this);
     let n = (expected.len() / 0xe) as u32;
     let p = read_usize(this + ruling_body::ENTRIES);
     let equal = p != 0 && core::slice::from_raw_parts(p as *const u8, expected.len()) == &expected[..];

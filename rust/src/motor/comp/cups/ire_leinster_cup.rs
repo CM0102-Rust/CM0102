@@ -10,12 +10,12 @@ use super::*;
 /// error box at line 0x9d and 0) with `LEINSTER_SENIOR_CUP_ROUNDS` (`eng_cc_cup_create_single_stage_round_table`,
 /// checked instruction by instruction). Returns the table.
 /// Original: `IreLeinsterCup::create_round_table` (0x636760, ire_leinster_cup.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn ire_leinster_cup_create_round_table(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn ire_leinster_cup_create_round_table(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> u32 {
     eng_cc_cup_create_single_stage_round_table(Cup(this), stage, rounds, extra, out, &LEINSTER_SENIOR_CUP_ROUNDS, 0x9e9f0c, 0x9d, "mwa_2 leinster cup rounds")
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_ire_leinster_cup_create_round_table(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_IRE_LEINSTER_CUP_CREATE_ROUND_TABLE);
+pub(crate) unsafe extern "thiscall" fn compare_ire_leinster_cup_create_round_table(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_IRE_LEINSTER_CUP_CREATE_ROUND_TABLE as u32);
     compare_cup_round_table("ire_leinster_cup_create_round_table", stage, rounds, extra, out, || o(this, stage, rounds, extra, out),
         |r, e, s| ire_leinster_cup_create_round_table(this, stage, r, e, s))
 }
@@ -23,12 +23,12 @@ pub(crate) unsafe extern "thiscall" fn compare_ire_leinster_cup_create_round_tab
 /// Rule: the Leinster Senior Cup takes 16 clubs: four of the Leinster Senior League (the best, shuffled among the top
 /// twelve) and the Premier and First Division clubs based in Leinster.
 /// Original: `IreLeinsterCup::select_clubs` (0x636a80, ire_leinster_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn ire_leinster_cup_select_clubs(this: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn ire_leinster_cup_select_clubs(this: u32) -> i32 {
     select_leinster_cup_clubs(Cup(this)).0
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_ire_leinster_cup_select_clubs(this: usize) -> i32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> i32>(IDX_IRE_LEINSTER_CUP_SELECT_CLUBS);
+pub(crate) unsafe extern "thiscall" fn compare_ire_leinster_cup_select_clubs(this: u32) -> i32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> i32>(IDX_IRE_LEINSTER_CUP_SELECT_CLUBS as u32);
     compare_irish_cup_entrants("ire_leinster_cup_select_clubs", Cup(this), false, || o(this), || select_leinster_cup_clubs(Cup(this)))
 }
 
@@ -39,12 +39,12 @@ pub(crate) unsafe extern "thiscall" fn compare_ire_leinster_cup_select_clubs(thi
 /// entrant routine, IreLeinsterCup::select_clubs 0x636a80, the file and the error box lines 0x167, 0x16e and 0x175
 /// change).
 /// Original: `IreLeinsterCup::start_new_season` (0x636c20, ire_leinster_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn ire_leinster_cup_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn ire_leinster_cup_start_new_season(this: u32) -> u32 {
     start_new_cup_season(Cup(this), 0x636a80, 0x9e9f0c, [0x167, 0x16e, 0x175], 1, "mwa_2 leinster cup turnover")
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_ire_leinster_cup_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_IRE_LEINSTER_CUP_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_ire_leinster_cup_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_IRE_LEINSTER_CUP_START_NEW_SEASON as u32);
     compare_cup_new_season("ire_leinster_cup_start_new_season", Cup(this), || o(this))
 }
 
@@ -55,12 +55,12 @@ pub(crate) unsafe extern "thiscall" fn compare_ire_leinster_cup_start_new_season
 /// `construct_irish_cup` with `LEINSTER_SENIOR_CUP_CONSTRUCTOR` (checked instruction by instruction against
 /// JapEmpCup::JapEmpCup).
 /// Original: `IreLeinsterCup::IreLeinsterCup` (0x6364a0, ire_leinster_cup.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_ire_leinster_cup(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_ire_leinster_cup(this: u32, year: u32, record: u32) -> u32 {
     construct_irish_cup(Cup(this), year, record, &LEINSTER_SENIOR_CUP_CONSTRUCTOR, "mwa_7 leinster cup new") // mwa7: the Leinster cup
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_construct_ire_leinster_cup(this: usize, year: u32, record: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_IRE_LEINSTER_CUP);
+pub(crate) unsafe extern "thiscall" fn compare_construct_ire_leinster_cup(this: u32, year: u32, record: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_IRE_LEINSTER_CUP as u32);
     compare_irish_cup_constructor("construct_ire_leinster_cup", this, year, record, &LEINSTER_SENIOR_CUP_CONSTRUCTOR, || o(this, year, record))
 }
 
@@ -84,15 +84,15 @@ pub(crate) unsafe fn select_leinster_cup_clubs(this: Cup) -> (i32, i32) {
     }
     // simplification: the original's pool is the uninitialised stack; with fewer than four Leinster Senior League clubs
     // the copy would take nulls where the original took leftovers (the career's league has more)
-    let mut pool = [0usize; 40];
+    let mut pool = [0u32; 40];
     let mut n = 0i16;
-    let mut slot = 0usize;
+    let mut slot = 0u32;
     let mut i = 0i32;
     while i < irish_cup_club_count() {
-        let c = club_at(i as isize);
+        let c = club_at(i as i32);
         if let Some(id) = irish_club_division_id(c) {
             if n < 0x28 && id == read_usize(KEY_CLUB_COMP_IRISH_LEINSTER_SENIOR_LEAGUE) {
-                pool[n as usize] = c.addr();
+                pool[n as u32 as usize] = c.addr();
                 n += 1;
             } else if (id == read_usize(KEY_CLUB_COMP_IRISH_PREMIER_DIVISION) || id == read_usize(KEY_CLUB_COMP_IRISH_FIRST_DIVISION)) && ire_club_is_in_leinster(c) && slot < 0x48 {
                 slot += 6;
@@ -103,13 +103,13 @@ pub(crate) unsafe fn select_leinster_cup_clubs(this: Cup) -> (i32, i32) {
         i += 1;
     }
     covered!("mwa_2 leinster cup clubs");
-    exe::comp_util_sort_and_shuffle_top_clubs(pool.as_mut_ptr() as usize, n as i32 as u32, 4);
-    for k in 0..4usize { // mwa2: the four best of the Leinster Senior League
-        write_usize(this.team_table() + k * 6, pool[k]);
+    exe::comp_util_sort_and_shuffle_top_clubs(pool.as_mut_ptr() as u32, n as i32 as u32, 4);
+    for k in 0..4u32 { // mwa2: the four best of the Leinster Senior League
+        write_usize(this.team_table() + k * 6, pool[k as usize]);
         write_u8(this.team_table() + k * 6 + 5, 0);
     }
     for k in 4 + slot / 6..16 {
-        write_usize(this.team_table() + k * 6, pool[k - slot / 6]);
+        write_usize(this.team_table() + k * 6, pool[(k - slot / 6) as usize]);
     }
     (1, 16)
 }
@@ -138,21 +138,21 @@ pub(crate) unsafe fn ire_club_is_in_leinster(club: Club) -> bool {
 
 /// Destroys the Leinster Cup (`drop_national_cup`).
 /// Original: `IreLeinsterCup::~IreLeinsterCup` (0x636690, ire_leinster_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_ire_leinster_cup(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_ire_leinster_cup(this: u32) {
     drop_national_cup(this, 0x96bd80);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_ire_leinster_cup(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_IRE_LEINSTER_CUP)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_ire_leinster_cup(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_IRE_LEINSTER_CUP as u32)(this)
 }
 
 /// The scalar deleting destructor of the Leinster Cup: `IreLeinsterCup::~IreLeinsterCup` (0x636690),
 /// called through its detour, and, with bit 0 of `flags`, the object (`delete_through`). Returns the object.
 /// Original: `IreLeinsterCup::scalar_deleting_destructor` (0x636670, ire_leinster_cup.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_ire_leinster_cup(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_ire_leinster_cup(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x636690)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_ire_leinster_cup(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_IRE_LEINSTER_CUP)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_ire_leinster_cup(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_IRE_LEINSTER_CUP as u32)(this, flags)
 }

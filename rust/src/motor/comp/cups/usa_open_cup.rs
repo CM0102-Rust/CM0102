@@ -5,21 +5,21 @@ use super::*;
 /// 24/8, played 22/10 at a neutral ground [inference: venue 4]; no prize per round (−1); category 4 in the first two
 /// and 6 after
 /// Original: `UsaOpenCup::create_round_table` (0x90b170, usa_open_cup.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn usa_open_cup_create_round_table(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn usa_open_cup_create_round_table(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> u32 {
     build_single_stage_cup_rounds(Cup(this), stage, rounds, extra, out, &US_OPEN_CUP_ROUNDS, 0xaa20e0, 0x9c, "cqn_11 tabela da copa dos eua")
 }
 
 /// rule: the US Open Cup takes 32 clubs: 10 from each of the two lower leagues ([0x9cf594] and [0x9cf598], up to 50
 /// looked at in each, sorted by reputation and shuffled among the best), with class 2, and all MLS clubs with class 1
 /// Original: `UsaOpenCup::collect_entrants` (0x90b530, usa_open_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn usa_open_cup_collect_entrants(this: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn usa_open_cup_collect_entrants(this: u32) -> i32 {
     collect_us_open_cup_entrants(Cup(this)).0
 }
 
 /// rule: the same turn in the US Open Cup: tables freed, history archived, year +1, the entrants
 /// (UsaOpenCup::collect_entrants), the rounds, the tree and the predicted positions
 /// Original: `UsaOpenCup::start_new_season` (0x90b790, usa_open_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn usa_open_cup_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn usa_open_cup_start_new_season(this: u32) -> u32 {
     usa_mls_all_stars_cup_start_new_season(Cup(this), 0x90b530, 0xaa20e0, [0x198, 0x19f, 0x1a6], 1, true, "cqr_6 virada da copa dos eua") // cqr6: the US Cup
 }
 
@@ -34,20 +34,20 @@ pub(crate) unsafe extern "thiscall" fn usa_open_cup_start_new_season(this: usize
 /// 0; the error box of line 0x51 if it returns a negative value); the statistics at +8 (the error box of line 0x58
 /// without them); the final ranking (Cup::rank_teams 0x5223a0, thiscall, ret 0, unchecked). Every failure returns this.
 /// Original: `UsaOpenCup::UsaOpenCup` (0x90aeb0, usa_open_cup.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_usa_open_cup(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_usa_open_cup(this: u32, year: u32, record: u32) -> u32 {
     construct_usa_open_cup_body(this, year, record) // cqv5: the US Open Cup
 }
 
 /// Runs only the original (it allocates, draws and reads the save file), checking the plan (`ita_super_ctor_plan_error`).
-pub(crate) unsafe extern "thiscall" fn compare_construct_usa_open_cup(this: usize, year: u32, record: usize) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_USA_OPEN_CUP)(this, year, record);
+pub(crate) unsafe extern "thiscall" fn compare_construct_usa_open_cup(this: u32, year: u32, record: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_USA_OPEN_CUP as u32)(this, year, record);
     let error = ita_super_ctor_plan_error(this, r, year, record, USA_OPEN_CUP_VTABLE, &USA_OPEN_CUP_CTOR_FIELDS, true);
     SCOREBOARD.record(error.is_none(), || format!("construct_usa_open_cup({:#x}, {}, {:#x}): {}", this, year as u16, record, error.clone().unwrap_or_default()));
     r
 }
 
 /// The body of the US Open Cup constructor (see `construct_usa_open_cup`).
-pub(crate) unsafe fn construct_usa_open_cup_body(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe fn construct_usa_open_cup_body(this: u32, year: u32, record: u32) -> u32 {
     let cup = Cup(this);
     exe::new_cup(this);
     write_usize(this + 4, record);
@@ -82,28 +82,28 @@ pub(crate) unsafe fn construct_usa_open_cup_body(this: usize, year: u32, record:
     this
 }
 
-pub(crate) const USA_OPEN_CUP_VTABLE: usize = 0x970998;
+pub(crate) const USA_OPEN_CUP_VTABLE: u32 = 0x970998;
 
 /// The fixed fields the US Open Cup constructor writes on a new cup (offset, width, value).
-pub(crate) const USA_OPEN_CUP_CTOR_FIELDS: [(usize, u8, u32); 8] = [(cup::PRIZE_FUND, 4, 0xf4240), (cup::STAGE_COUNT, 4, 0x0), (cup::CURRENT_STAGE, 4, 0xffffffff), (cup::CLUB_SIDES, 1, 0x1), (cup::STAGE_INDEX, 1, 0xff), (cup::DISCIPLINE_INDEX, 1, 0x1e), (cup::CURRENT_ROUND, 1, 0x0), (cup::RUN_BY_STAGES, 1, 0x0)];
+pub(crate) const USA_OPEN_CUP_CTOR_FIELDS: [(u32, u8, u32); 8] = [(cup::PRIZE_FUND, 4, 0xf4240), (cup::STAGE_COUNT, 4, 0x0), (cup::CURRENT_STAGE, 4, 0xffffffff), (cup::CLUB_SIDES, 1, 0x1), (cup::STAGE_INDEX, 1, 0xff), (cup::DISCIPLINE_INDEX, 1, 0x1e), (cup::CURRENT_ROUND, 1, 0x0), (cup::RUN_BY_STAGES, 1, 0x0)];
 
 /// Destroys the US Open Cup (`drop_national_cup`).
 /// Original: `UsaOpenCup::~UsaOpenCup` (0x90b0a0, usa_open_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_usa_open_cup(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_usa_open_cup(this: u32) {
     drop_national_cup(this, 0x970998);
 }
 
 /// The comparers of the destructors: they free memory (cannot run twice); only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_drop_usa_open_cup(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_USA_OPEN_CUP)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_usa_open_cup(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_USA_OPEN_CUP as u32)(this)
 }
 
 /// The scalar deleting destructor of the US Open Cup: `UsaOpenCup::~UsaOpenCup` and, with bit 0 of `flags`, the object (`delete_through`).
 /// Original: `UsaOpenCup::scalar_deleting_destructor` (0x90b080, usa_open_cup.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_usa_open_cup(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_usa_open_cup(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x90b0a0)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_usa_open_cup(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_USA_OPEN_CUP)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_usa_open_cup(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_USA_OPEN_CUP as u32)(this, flags)
 }

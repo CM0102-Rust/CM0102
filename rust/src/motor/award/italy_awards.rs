@@ -3,8 +3,8 @@ use super::*;
 /// Builds the Italian awards (`nation_awards_construct` with `ITALY_AWARDS`): the saved awards with a file, else
 /// `ItalyAwards::init_awards(file)`. Returns this.
 /// Original: `ItalyAwards::ItalyAwards` (0x65fe30, italy_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn italy_awards_construct(this: usize, file: usize) -> usize {
-    nation_awards_construct(this, &ITALY_AWARDS, file, core::mem::transmute(FN_ITALY_AWARDS_INIT))
+pub(crate) unsafe extern "thiscall" fn italy_awards_construct(this: u32, file: u32) -> u32 {
+    nation_awards_construct(this, &ITALY_AWARDS, file, core::mem::transmute(FN_ITALY_AWARDS_INIT as usize))
 }
 
 /// Builds the Italian awards (`nation_awards_build`, the error box at line 0x9b): 40 with the lower divisions
@@ -18,14 +18,14 @@ pub(crate) unsafe extern "thiscall" fn italy_awards_construct(this: usize, file:
 /// goalscorer (1000/500). All of their division, kind 1, no scope; team awards span 1, mode 0. The top goalscorers are
 /// loaded from the file only when the save's data version reaches 0x3e007 (`awards_file_from_version`), else created.
 /// Original: `ItalyAwards::init_awards` (0x65fec0, italy_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn italy_awards_init(this: usize, file: usize) {
+pub(crate) unsafe extern "thiscall" fn italy_awards_init(this: u32, file: u32) {
     let n = read_u32(this + nation_awards_fields::NATION_ID);
     let f = file as u32;
     let fg = awards_file_from_version(file, ITALY_TOP_GOALSCORERS_SAVED) as u32;
-    let k = |key: usize| read_u32(key);
-    let team = |i: u32, key: usize, national: u32, world: u32, comp: usize| AwardSpec::Team([n, i, k(key), national, world, k(comp), 1, 0, f, 1]);
-    let year = |i: u32, key: usize, national: u32, world: u32, comp: usize, players: u32| AwardSpec::Year([n, i, k(key), national, world, k(comp), 1, 0, 0, f, players]);
-    let scorer = |i: u32, key: usize, national: u32, world: u32, comp: usize| AwardSpec::Year([n, i, k(key), national, world, k(comp), 1, 0, 1, fg, 1]);
+    let k = |key: u32| read_u32(key);
+    let team = |i: u32, key: u32, national: u32, world: u32, comp: u32| AwardSpec::Team([n, i, k(key), national, world, k(comp), 1, 0, f, 1]);
+    let year = |i: u32, key: u32, national: u32, world: u32, comp: u32, players: u32| AwardSpec::Year([n, i, k(key), national, world, k(comp), 1, 0, 0, f, players]);
+    let scorer = |i: u32, key: u32, national: u32, world: u32, comp: u32| AwardSpec::Year([n, i, k(key), national, world, k(comp), 1, 0, 1, fg, 1]);
     let (a, b) = (KEY_CLUB_COMP_ITALIAN_SERIE_A, KEY_CLUB_COMP_ITALIAN_SERIE_B);
     let (c1a, c1b) = (KEY_CLUB_COMP_ITALIAN_SERIE_C1_A, KEY_CLUB_COMP_ITALIAN_SERIE_C1_B);
     let (c2a, c2b, c2c) = (KEY_CLUB_COMP_ITALIAN_SERIE_C2_A, KEY_CLUB_COMP_ITALIAN_SERIE_C2_B, KEY_CLUB_COMP_ITALIAN_SERIE_C2_C);
@@ -83,7 +83,7 @@ pub(crate) unsafe extern "thiscall" fn italy_awards_init(this: usize, file: usiz
 /// the year; the player (0x11) and the top goalscorer (2) of every other division (the C2 groups with the lower
 /// divisions); and the team of the season of each division (the same). Every day, the base daily update.
 /// Original: `ItalyAwards::daily_update` (0x660ec0, italy_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn italy_awards_daily_update(this: usize, today: usize) {
+pub(crate) unsafe extern "thiscall" fn italy_awards_daily_update(this: u32, today: u32) {
     if awards_day_is(today, 6, 5) {
         covered!("sx04c_1 italian awards day");
         let divisions = if awards_lower_divisions(this) { 7 } else { 4 };
@@ -115,27 +115,27 @@ pub(crate) unsafe extern "thiscall" fn italy_awards_daily_update(this: usize, to
     nation_awards_base_daily_update(this, today);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_italy_awards_construct(this: usize, file: usize) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_ITALY_AWARDS_CONSTRUCT)(this, file);
+pub(crate) unsafe extern "thiscall" fn compare_italy_awards_construct(this: u32, file: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_ITALY_AWARDS_CONSTRUCT as u32)(this, file);
     let count = if awards_lower_divisions(this) { 40 } else { 25 };
     compare_nation_awards_built(r, this, file, &ITALY_AWARDS, count, "italy_awards_construct")
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_italy_awards_init(this: usize, file: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_ITALY_AWARDS_INIT);
+pub(crate) unsafe extern "thiscall" fn compare_italy_awards_init(this: u32, file: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_ITALY_AWARDS_INIT as u32);
     compare_nation_awards_init(this, || o(this, file), "italy_awards_init");
 }
 
 /// Comparer for `italy_awards_daily_update`: the awards cannot be given twice; only the original runs (the copy is
 /// proven by the career).
-pub(crate) unsafe extern "thiscall" fn compare_italy_awards_daily_update(this: usize, today: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_ITALY_AWARDS_DAILY_UPDATE)(this, today)
+pub(crate) unsafe extern "thiscall" fn compare_italy_awards_daily_update(this: u32, today: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_ITALY_AWARDS_DAILY_UPDATE as u32)(this, today)
 }
 
 /// The file an award added in a later version of the save is loaded from: `file` when the save's data version
 /// (`G_GAME_DATA_VERSION`, absolute value as the original takes it: `cdq; xor; sub`) reaches `version`, else none (the
 /// award is created fresh).
-pub(crate) unsafe fn awards_file_from_version(file: usize, version: i32) -> usize {
+pub(crate) unsafe fn awards_file_from_version(file: u32, version: i32) -> u32 {
     if read_i32(G_GAME_DATA_VERSION).wrapping_abs() >= version {
         file
     } else {
@@ -144,10 +144,10 @@ pub(crate) unsafe fn awards_file_from_version(file: usize, version: i32) -> usiz
 }
 
 /// "E:\dev\CM3\cm3 00-01\cm3\code\award\italy_awards.cpp" (the error box).
-pub(crate) const ITALY_AWARDS_CPP: usize = 0x9ea96c;
+pub(crate) const ITALY_AWARDS_CPP: u32 = 0x9ea96c;
 
 /// `ItalyAwards::init_awards(file)` (0x65fec0, thiscall, ret 4), through its hook.
-pub(crate) const FN_ITALY_AWARDS_INIT: usize = 0x65fec0;
+pub(crate) const FN_ITALY_AWARDS_INIT: u32 = 0x65fec0;
 
 /// The data version from which the Italian top goalscorer awards are in the save.
 pub(crate) const ITALY_TOP_GOALSCORERS_SAVED: i32 = 0x3e007;
@@ -158,25 +158,25 @@ pub(crate) const ITALY_AWARDS: NationAwardsClass = NationAwardsClass { vtable: 0
 /// Italy's divisions in award order: the competition key and the first slot of the division's block (Serie A: team
 /// of the week, team of the year, manager, player, young player, top goalscorer, defender, goalkeeper, Italian player,
 /// foreign player of the year; the others: team of the week, team of the year, manager, player, top goalscorer).
-pub(crate) const ITALY_DIVISIONS: [(usize, usize); 7] = [(KEY_CLUB_COMP_ITALIAN_SERIE_A, 0), (KEY_CLUB_COMP_ITALIAN_SERIE_B, 10),
+pub(crate) const ITALY_DIVISIONS: [(u32, u32); 7] = [(KEY_CLUB_COMP_ITALIAN_SERIE_A, 0), (KEY_CLUB_COMP_ITALIAN_SERIE_B, 10),
     (KEY_CLUB_COMP_ITALIAN_SERIE_C1_A, 15), (KEY_CLUB_COMP_ITALIAN_SERIE_C1_B, 20), (KEY_CLUB_COMP_ITALIAN_SERIE_C2_A, 25),
     (KEY_CLUB_COMP_ITALIAN_SERIE_C2_B, 30), (KEY_CLUB_COMP_ITALIAN_SERIE_C2_C, 35)];
 
 /// Builds the team of the week of an Italian team award: only for the divisions' teams of the week
 /// (`italy_team_of_the_week_slots`), `build_team_of_the_week` with the award's competition.
 /// Original: `ItalyAwards::update_team_of_the_week` (0x661330, italy_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn italy_awards_team_of_the_week(this: usize, award: usize) {
+pub(crate) unsafe extern "thiscall" fn italy_awards_team_of_the_week(this: u32, award: u32) {
     nation_awards_team_of_the_week_of(this, award, italy_team_of_the_week_slots(this));
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_italy_awards_team_of_the_week(this: usize, award: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_ITALY_AWARDS_TEAM_OF_THE_WEEK);
+pub(crate) unsafe extern "thiscall" fn compare_italy_awards_team_of_the_week(this: u32, award: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_ITALY_AWARDS_TEAM_OF_THE_WEEK as u32);
     compare_team_of_the_week_of(this, award, italy_team_of_the_week_slots(this), || o(this, award), "italy_awards_team_of_the_week");
 }
 
 /// The Italian team awards: Serie A, Serie B, C1 A and C1 B (awards 0, 10, 15, 20) and, with the lower divisions
 /// (`awards_lower_divisions`), the three Serie C2 groups (25, 30, 35).
-pub(crate) unsafe fn italy_team_of_the_week_slots(this: usize) -> &'static [usize] {
-    const SLOTS: [usize; 7] = [0, 10, 15, 20, 25, 30, 35];
+pub(crate) unsafe fn italy_team_of_the_week_slots(this: u32) -> &'static [u32] {
+    const SLOTS: [u32; 7] = [0, 10, 15, 20, 25, 30, 35];
     if awards_lower_divisions(this) { &SLOTS } else { &SLOTS[..4] }
 }

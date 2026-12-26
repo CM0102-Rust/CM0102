@@ -1,12 +1,12 @@
 use super::*;
 
 /// Club record i in the club table (0x245 bytes each).
-pub(crate) unsafe fn fix_man_club_by_index(i: usize) -> Club {
+pub(crate) unsafe fn fix_man_club_by_index(i: u32) -> Club {
     Club(read_usize(G_CLUB_TABLE).wrapping_add(i).wrapping_add(i.wrapping_mul(0x244)))
 }
 
 /// True if the club has a human manager (`exe::human_manager_is_human_club` with 1,1,0,0).
-pub(crate) unsafe fn fix_man_is_human_club(club: usize) -> bool {
+pub(crate) unsafe fn fix_man_is_human_club(club: u32) -> bool {
     exe::human_manager_is_human_club(club, 1, 1, 0, 0) != 0
 }
 
@@ -36,9 +36,9 @@ pub(crate) unsafe fn fix_man_is_human_club(club: usize) -> bool {
 /// `fixture_leg_check::AWAY_CLUB_ID`; push +7; push round; ecx = the cup -> thiscall, ret 0xc); the list is emptied
 /// (`exe::llist_clear`).
 /// Original: `FIXTURE_MANAGER::daily_update` (0x5aaf00, fix_man.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn fix_man_daily_update(this: usize) {
+pub(crate) unsafe extern "thiscall" fn fix_man_daily_update(this: u32) {
     let (mut a, mut b, mut c) = ([0u8; 8], [0u8; 8], [0u8; 8]);
-    let (pa, pb, pc) = (a.as_mut_ptr() as usize, b.as_mut_ptr() as usize, c.as_mut_ptr() as usize);
+    let (pa, pb, pc) = (a.as_mut_ptr() as u32, b.as_mut_ptr() as u32, c.as_mut_ptr() as u32);
     let day = exe::date_get_weekday(G_CURRENT_DATE) as i16;
     if day == 2 || day == 3 {
         exe::date_add_days(G_CURRENT_DATE, pa, 3);
@@ -54,8 +54,8 @@ pub(crate) unsafe extern "thiscall" fn fix_man_daily_update(this: usize) {
         write_usize(l + llist::CURSOR, read_usize(l + 2));
         let mut n = exe::llist_get_next(l);
         while n != 0 {
-            let ca = fix_man_club_by_index(exe::newsitem_get_slot(n, 0) as usize);
-            let cb = fix_man_club_by_index(exe::newsitem_get_slot(n, 1) as usize);
+            let ca = fix_man_club_by_index(exe::newsitem_get_slot(n, 0) as u32);
+            let cb = fix_man_club_by_index(exe::newsitem_get_slot(n, 1) as u32);
             if exe::newsitem_get_slot(n, 0xe) != 0 {
                 exe::news_send_to_club_manager(read_usize(G_NEWS), n, ca);
             }
@@ -74,12 +74,12 @@ pub(crate) unsafe extern "thiscall" fn fix_man_daily_update(this: usize) {
     if day == 5 || day == 6 {
         let t = exe::date_sub_days(G_CURRENT_DATE, pa, 1);
         if read_i16(t + 2) == read_i16(G_CURRENT_DATE_YEAR) {
-            let ontem = read_i16(exe::date_sub_days(G_CURRENT_DATE, pc, 1)) as u16 as usize;
-            for fatia in 0..3usize {
+            let ontem = read_i16(exe::date_sub_days(G_CURRENT_DATE, pc, 1)) as u16 as u32;
+            for fatia in 0..3u32 {
                 let lists = read_usize(this + (ontem * 3 + fatia) * 4);
                 let mut k: i8 = 0;
                 while k < read_u8(G_KEY_NATION_ACTIVE_COUNT) as i8 {
-                    let list = read_usize(lists + k as isize as usize * 4);
+                    let list = read_usize(lists + k as i32 as u32 * 4);
                     let mut in_the = read_usize(list + 6);
                     write_usize(list + llist::CURSOR, in_the);
                     while in_the != 0 {
@@ -108,12 +108,12 @@ pub(crate) unsafe extern "thiscall" fn fix_man_daily_update(this: usize) {
             let i = read_usize(e) as i32;
             let table = read_usize(G_COMP_OBJECT_TABLE);
             if i >= 0 && table != 0 {
-                let mut cp = read_usize(table + i as usize * 4);
+                let mut cp = read_usize(table + i as u32 * 4);
                 if cp != 0 {
                     let stage = read_u8(e + 4) as i8;
                     if stage as i32 <= read_usize(cp + cup::CURRENT_STAGE) as i32 {
                         if stage != -1 {
-                            cp = read_usize(read_usize(cp + cup::STAGES) + stage as isize as usize * 4);
+                            cp = read_usize(read_usize(cp + cup::STAGES) + stage as i32 as u32 * 4);
                         }
                         if read_u8(cp + cup::COMP_TYPE) == 1 {
                             // simplification: the original pushes eax with the round word and the high bytes of the pointer of the
@@ -140,7 +140,7 @@ pub(crate) unsafe extern "thiscall" fn fix_man_daily_update(this: usize) {
 /// push year; ecx = the new one -> thiscall, ret 0xc) goes into `fixture_manager::OTHER_YEAR`; out of memory, the box
 /// for line 0x681 and 0. The list: [[block + (day·3 + slice)·4] + kind·4].
 /// Original: `FIXTURE_MANAGER::get_fixture_list` (0x5abf10, fix_man.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn get_fixture_list(this: usize, year: u32, day: u32, slice: u32, kind: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn get_fixture_list(this: u32, year: u32, day: u32, slice: u32, kind: u32) -> u32 {
     let mut b = this;
     while read_i16(b + fixture_manager::YEAR) != year as i16 {
         let o = read_usize(b + fixture_manager::OTHER_YEAR);
@@ -157,8 +157,8 @@ pub(crate) unsafe extern "thiscall" fn get_fixture_list(this: usize, year: u32, 
         }
         b = read_usize(b + fixture_manager::OTHER_YEAR);
     }
-    let i = (day & 0xffff) as usize * 3 + (slice & 0xff) as usize;
-    read_usize(read_usize(b + i * 4) + (kind as u8 as i8) as isize as usize * 4)
+    let i = (day & 0xffff) as u32 * 3 + (slice & 0xff) as u32;
+    read_usize(read_usize(b + i * 4) + (kind as u8 as i8) as i32 as u32 * 4)
 }
 
 /// Reads fixtures_<year>.tmp: each 0x4f-byte fixture gets its club, competition and stadium pointers and goes into the
@@ -176,8 +176,8 @@ pub(crate) unsafe extern "thiscall" fn get_fixture_list(this: usize, year: u32, 
 /// day (`.day()`), slice (`.time_slice()`) and key nation (`exe::comp_active_key_nation_of_fixture`: push &fixture;
 /// push competition; add esp, 8 -> cdecl). At the end, fclose (`exe::crt_fclose`).
 /// Original: `FIXTURE_MANAGER::load_fixtures` (0x5ac3b0, fix_man.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn load_fixtures(this: usize) {
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+pub(crate) unsafe extern "thiscall" fn load_fixtures(this: u32) {
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
     let name = this + fixture_manager::FILE_NAME;
     let year = read_i16(this + fixture_manager::YEAR) as u16;
     format(name, 0x9cc238, year as u32);
@@ -189,13 +189,13 @@ pub(crate) unsafe extern "thiscall" fn load_fixtures(this: usize) {
         return;
     }
     let mut count = 0i32;
-    if exe::crt_fread(&mut count as *mut i32 as usize, 4, 1, f) != 1 {
+    if exe::crt_fread(&mut count as *mut i32 as u32, 4, 1, f) != 1 {
         show_error_at(0x9cc208, 0x730);
         exe::crt_fclose(f);
         return;
     }
     let mut game = [0u8; 0x4f];
-    let j = Fixture(game.as_mut_ptr() as usize);
+    let j = Fixture(game.as_mut_ptr() as u32);
     let mut i = 0i32;
     while i < count {
         if exe::crt_fread(j, 0x4f, 1, f) != 1 {
@@ -221,14 +221,14 @@ pub(crate) unsafe extern "thiscall" fn load_fixtures(this: usize) {
         j.set_competition(Competition(comp));
         let e = j.stadium_id() as i32;
         let stadium = if e != -1 && e < read_usize(G_STADIUM_COUNT) as i32 {
-            read_usize(G_STADIUM_TABLE).wrapping_add((e as usize).wrapping_mul(0x4e))
+            read_usize(G_STADIUM_TABLE).wrapping_add((e as u32).wrapping_mul(0x4e))
         } else {
             0
         };
         j.set_stadium(stadium);
         let k = exe::comp_active_key_nation_of_fixture(comp, j) as i8;
-        let day = (j.day() as i16) as u16 as usize; // cqd6: the day of the loaded match
-        let list = read_usize(read_usize(this + (day * 3 + j.time_slice() as usize) * 4) + k as isize as usize * 4);
+        let day = (j.day() as i16) as u16 as u32; // cqd6: the day of the loaded match
+        let list = read_usize(read_usize(this + (day * 3 + j.time_slice() as u32) * 4) + k as i32 as u32 * 4);
         covered!("cqd_6 match loaded");
         if (exe::llist_add_tail(list, j, 0x4f) as u32) == 0 {
             fatal_error_at(0x9cc208, 0x785);
@@ -241,10 +241,10 @@ pub(crate) unsafe extern "thiscall" fn load_fixtures(this: usize) {
 /// The rehearsal of the comparer for one day's conflicts. The copy does not add anything (0x68d0d0 allocates the node
 /// and the copy of the match) and keeps, in order, the matches it would add.
 pub(crate) static DAY_CLASHES_DRY_RUN: AtomicBool = AtomicBool::new(false);
-pub(crate) static mut DAY_CLASHES_APPENDED: Vec<usize> = Vec::new();
+pub(crate) static mut DAY_CLASHES_APPENDED: Vec<u32> = Vec::new();
 
 /// Appends a copy of the 0x4f-byte fixture to the list (0x68d0d0); in dry-run mode only records it.
-pub(crate) unsafe fn append_fixture(list: usize, game: usize) {
+pub(crate) unsafe fn append_fixture(list: u32, game: u32) {
     if DAY_CLASHES_DRY_RUN.load(Relaxed) {
         DAY_CLASHES_APPENDED.push(game);
         return;
@@ -253,7 +253,7 @@ pub(crate) unsafe fn append_fixture(list: usize, game: usize) {
 }
 
 /// Data pointers of a LLIST's nodes in order (head +2, node next +6, data +0).
-pub(crate) unsafe fn fix_man_list_items(list: usize) -> Vec<usize> {
+pub(crate) unsafe fn fix_man_list_items(list: u32) -> Vec<u32> {
     let mut v = Vec::new();
     if list == 0 {
         return v;
@@ -267,7 +267,7 @@ pub(crate) unsafe fn fix_man_list_items(list: usize) -> Vec<usize> {
 }
 
 /// Concatenated 0x4f bytes of each fixture in a sequence.
-pub(crate) unsafe fn fixtures_bytes(games: &[usize]) -> Vec<u8> {
+pub(crate) unsafe fn fixtures_bytes(games: &[u32]) -> Vec<u8> {
     let mut v = Vec::new();
     for &j in games {
         v.extend_from_slice(core::slice::from_raw_parts(j as *const u8, 0x4f));
@@ -277,10 +277,10 @@ pub(crate) unsafe fn fixtures_bytes(games: &[usize]) -> Vec<u8> {
 
 /// Builds a date from (day, month, year) via `exe::date_date_549f70` and returns (day of year, year).
 pub(crate) unsafe fn day_of_year(day: u32, month: u32, year: u32) -> (u16, u16) {
-    let f: unsafe extern "thiscall" fn(*mut [u8; 8], u32, u32, u32, u32) -> *mut [u8; 8] = core::mem::transmute(FN_DATE_DATE_549F70);
+    let f: unsafe extern "thiscall" fn(*mut [u8; 8], u32, u32, u32, u32) -> *mut [u8; 8] = core::mem::transmute(FN_DATE_DATE_549F70 as usize);
     let mut t = [0u8; 8];
     let r = f(&mut t, day, month, year, 0xffff_ffff);
-    (read_u16(r as usize), read_u16(r as usize + 2))
+    (read_u16(r as u32), read_u16(r as u32 + 2))
 }
 
 /// True if the club's division (+0x57) has the given competition id.
@@ -291,22 +291,22 @@ pub(crate) unsafe fn is_in_league(club: Club, id: i32) -> bool {
 
 /// Calls the competition's clash-rule method (vtable +0x60) for fixtures a and b; 0 without the table or the
 /// competition.
-pub(crate) unsafe fn comp_clash_rule(id_of: usize, a: usize, b: usize) -> u32 {
+pub(crate) unsafe fn comp_clash_rule(id_of: u32, a: u32, b: u32) -> u32 {
     let table = read_usize(G_COMP_OBJECT_TABLE);
     if table == 0 {
         return 0;
     }
-    let c = read_usize(table.wrapping_add((read_i32(id_of) as usize).wrapping_mul(4)));
+    let c = read_usize(table.wrapping_add((read_i32(id_of) as u32).wrapping_mul(4)));
     if c == 0 {
         return 0;
     }
-    let f: unsafe extern "thiscall" fn(usize, usize, usize) -> u32 = core::mem::transmute(read_usize(read_usize(c) + comp_vtable::COUNTS_FOR_FIXTURE_CLASH));
+    let f: unsafe extern "thiscall" fn(u32, u32, u32) -> u32 = core::mem::transmute((read_usize(read_usize(c) + comp_vtable::COUNTS_FOR_FIXTURE_CLASH)) as usize);
     f(c, a, b)
 }
 
 /// If checking played and the fixture was played (+0x43 != 0xff) sets severity 0x16; otherwise appends it and raises
 /// severity to its type (+0x3a).
-pub(crate) unsafe fn add_clash_by_type(grav: *mut i32, list: usize, x: Fixture, check_played: bool) {
+pub(crate) unsafe fn add_clash_by_type(grav: *mut i32, list: u32, x: Fixture, check_played: bool) {
     if check_played && (x.home_goals() as u8) != 0xff {
         *grav = 0x16;
         return;
@@ -346,7 +346,7 @@ pub(crate) unsafe fn default_clash_severity(grav: *mut i32, twenty: bool) {
 /// with a club of the league of `KEY_CLUB_COMP_AMERICAN_MAJOR_LEAGUE` give 19; a fixture already played
 /// (`fixture::HOME_GOALS`) gives 0x16. Missing club: the box (fix_man.cpp, line 0xcc8) and the game ends (`fatal_error_at`).
 /// Original: `FIXTURE_MANAGER::collect_day_clashes` (0x5adba0, fix_man.cpp, thiscall, ret 0x1c).
-pub(crate) unsafe extern "thiscall" fn collect_day_clashes(this: usize, game: usize, grav: *mut i32, list: usize, nations: usize, n: u32, data: usize, desloc: u32) {
+pub(crate) unsafe extern "thiscall" fn collect_day_clashes(this: u32, game: u32, grav: *mut i32, list: u32, nations: u32, n: u32, data: u32, desloc: u32) {
     let game = Fixture(game);
     // 0x53b900 (push; add esp, 4 -> cdecl), 0x53b3d0 (push; add esp, 4 -> cdecl)
     // 0x76d940: ecx = [0xb74318]; push comp -> thiscall, ret 4 (the Rust copy ignores ecx)
@@ -358,8 +358,8 @@ pub(crate) unsafe extern "thiscall" fn collect_day_clashes(this: usize, game: us
     let s2 = if n2 != 0 { exe::database_get_national_team(n2) } else { 0 };
     let flag = desloc as u8 as i8;
     let mut day = [0u8; 8];
-    exe::date_add_days(data, (&mut day) as *mut [u8; 8] as usize, flag as i16 as u16 as u32);
-    let d = day.as_ptr() as usize;
+    exe::date_add_days(data, (&mut day) as *mut [u8; 8] as u32, flag as i16 as u16 as u32);
+    let d = day.as_ptr() as u32;
     let year = || read_usize(d + 2) as u32; // the year dword as the original pushes it (0x549f70 and 0x5abf10 read the word)
     let same = |t: (u16, u16)| t.1 == read_u16(d + 2) && t.0 == read_u16(d);
     let dezenove = || {
@@ -374,12 +374,12 @@ pub(crate) unsafe extern "thiscall" fn collect_day_clashes(this: usize, game: us
     if flag == 0 {
         let comp = game.competition();
         let nc = if !comp.is_null() { comp.nation() } else { Nation(0) };
-        let and_of_the = |g: usize| !nc.is_null() && read_i32(nc.addr()) == read_i32(g);
+        let and_of_the = |g: u32| !nc.is_null() && read_i32(nc.addr()) == read_i32(g);
         if same(day_of_year(0x19, 0xb, year())) && !and_of_the(KEY_NATION_JAPAN) {
             covered!("cqc_3 Christmas");
             return dezenove();
         }
-        if and_of_the(KEY_NATION_NORTHERN_IRELAND) && exe::date_get_weekday((&day) as *const [u8; 8] as usize) as i16 == 6 {
+        if and_of_the(KEY_NATION_NORTHERN_IRELAND) && exe::date_get_weekday((&day) as *const [u8; 8] as u32) as i16 == 6 {
             return dezenove();
         }
         if and_of_the(KEY_NATION_GREECE) {
@@ -392,7 +392,7 @@ pub(crate) unsafe extern "thiscall" fn collect_day_clashes(this: usize, game: us
             }
         }
     }
-    let nation = read_usize(G_NATION_TABLE).wrapping_add((read_i32(KEY_NATION_NORWAY) as usize).wrapping_mul(nation::SIZE));
+    let nation = read_usize(G_NATION_TABLE).wrapping_add((read_i32(KEY_NATION_NORWAY) as u32).wrapping_mul(nation::SIZE));
     if game.home_club().nation().addr() == nation || game.away_club().nation().addr() == nation {
         if same(day_of_year(0x11, 4, year())) && flag == 0 {
             return dezenove();
@@ -400,7 +400,7 @@ pub(crate) unsafe extern "thiscall" fn collect_day_clashes(this: usize, game: us
     }
     let mut k: i8 = 0;
     while k < n as u8 as i8 {
-        let p = nations.wrapping_add(k as isize as usize);
+        let p = nations.wrapping_add(k as i32 as u32);
         if read_u8(p) != 0xff {
             let mut slice: i8 = 0;
             while slice <= 2 {
@@ -518,7 +518,7 @@ pub(crate) unsafe extern "thiscall" fn collect_day_clashes(this: usize, game: us
 /// output if the national team forbids it (`exe::nationalteams_can_schedule_club_fixture`: ecx = [`G_NATIONAL_TEAMS`];
 /// push fixture -> thiscall, ret 4) and 0. Otherwise the severity in the output and the list.
 /// Original: `FIXTURE_MANAGER::find_fixture_clashes` (0x5ad780, fix_man.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn find_fixture_clashes(this: usize, game: usize, out: *mut i32, two_days: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn find_fixture_clashes(this: u32, game: u32, out: *mut i32, two_days: u32) -> u32 {
     let game = Fixture(game);
     if game.is_null() || out.is_null() {
         show_error_at(0x9cc208, if game.is_null() { 0xbdf } else { 0xbe4 }); // fix_man.cpp
@@ -532,7 +532,7 @@ pub(crate) unsafe extern "thiscall" fn find_fixture_clashes(this: usize, game: u
     }
     let key = exe::comp_active_key_nation_of_fixture(game.competition(), game) as i8;
     a[7] = key as u8;
-    let mut n: usize = 8;
+    let mut n: u32 = 8;
     let home = game.home_club();
     if !home.is_null() && home.division().addr() != 0 {
         a[8] = exe::comp_active_key_nation_of_fixture(home.division().addr(), 0);
@@ -540,30 +540,30 @@ pub(crate) unsafe extern "thiscall" fn find_fixture_clashes(this: usize, game: u
     }
     let away = game.away_club();
     if !away.is_null() && away.division().addr() != 0 {
-        a[n] = exe::comp_active_key_nation_of_fixture(away.division().addr(), 0);
+        a[n as usize] = exe::comp_active_key_nation_of_fixture(away.division().addr(), 0);
         n += 1;
     }
     if game.stadium() != 0 {
-        a[n] = exe::comp_active_key_nation_of_stadium(game.stadium());
+        a[n as usize] = exe::comp_active_key_nation_of_stadium(game.stadium());
         n += 1;
     }
-    a[n] = exe::fix_man_get_partner_key_nation_index(game.home_club());
+    a[n as usize] = exe::fix_man_get_partner_key_nation_index(game.home_club());
     n += 1;
-    a[n] = exe::fix_man_get_partner_key_nation_index(game.away_club());
+    a[n as usize] = exe::fix_man_get_partner_key_nation_index(game.away_club());
     n += 1;
     if read_i32(game.addr()) != read_i32(KEY_CLUB_COMP_FIFA_CLUB_WORLD_CHAMPIONSHIP) && (key == 3 || key == 5) {
         two = 0;
     }
     if exe::database_is_national_team(game.home_club()) != 0 {
-        a[n] = exe::comp_active_key_nation_of_club(game.home_club());
+        a[n as usize] = exe::comp_active_key_nation_of_club(game.home_club());
         n += 1;
-        a[n] = exe::comp_active_key_nation_of_club(game.away_club());
+        a[n as usize] = exe::comp_active_key_nation_of_club(game.away_club());
         n += 1;
     }
     for i in 0..n.saturating_sub(1) {
         for j in i + 1..n {
-            if (a[i] as i8) > -1 && a[i] == a[j] {
-                a[j] = 0xff;
+            if (a[i as usize] as i8) > -1 && a[i as usize] == a[j as usize] {
+                a[j as usize] = 0xff;
             }
         }
     }
@@ -574,9 +574,9 @@ pub(crate) unsafe extern "thiscall" fn find_fixture_clashes(this: usize, game: u
         return 0;
     }
     let mut data = [0u8; 8];
-    exe::new_date((&mut data) as *mut [u8; 8] as usize, game.day() as u32, game.year() as u32);
+    exe::new_date((&mut data) as *mut [u8; 8] as u32, game.day() as u32, game.year() as u32);
     let mut g: i32 = 0;
-    let (pa, pd) = (a.as_ptr() as usize, data.as_ptr() as usize);
+    let (pa, pd) = (a.as_ptr() as u32, data.as_ptr() as u32);
     if (game.category() as i8) < 0x17 {
         if two != 0 {
             exe::fixture_manager_collect_day_clashes(this, game, &mut g, list, pa, n as u32, pd, -2i32 as u32);
@@ -619,15 +619,15 @@ pub(crate) unsafe extern "C" fn fix_man_load_fixture_leg_checks() {
     }
     // simplification: when reading the count fails the original uses stack garbage; here 0 (the game’s own file)
     let mut count = [0u8; 2];
-    exe::crt_fread((count.as_mut_ptr()) as usize, 2, 1, f);
+    exe::crt_fread((count.as_mut_ptr()) as u32, 2, 1, f);
     let count = i16::from_le_bytes(count);
     let mut reg = [0u8; 15];
     let mut k: i16 = 0;
     while k < count {
-        if exe::crt_fread((reg.as_mut_ptr()) as usize, 0xf, 1, f) != 1 {
+        if exe::crt_fread((reg.as_mut_ptr()) as u32, 0xf, 1, f) != 1 {
             show_error_at(0x9cc208, 0x10b9);
         }
-        exe::llist_add_tail(G_FIXTURE_LEGS_LIST, (reg.as_ptr()) as *const u8 as usize, 0xf);
+        exe::llist_add_tail(G_FIXTURE_LEGS_LIST, (reg.as_ptr()) as *const u8 as u32, 0xf);
         k = k.wrapping_add(1);
     }
     exe::crt_fclose(f);
@@ -636,7 +636,7 @@ pub(crate) unsafe extern "C" fn fix_man_load_fixture_leg_checks() {
 pub(crate) type RawDate = [u8; 8];
 
 /// True if date a is after date b (year +2 unsigned, then day signed).
-pub(crate) unsafe fn fix_man_date_is_after(a: usize, b: usize) -> bool {
+pub(crate) unsafe fn fix_man_date_is_after(a: u32, b: u32) -> bool {
     let (ya, yb) = (read_u16(a + 2), read_u16(b + 2));
     ya > yb || (ya == yb && (read_u16(a) as i16) > (read_u16(b) as i16))
 }
@@ -647,55 +647,55 @@ pub(crate) unsafe fn fix_man_date_is_after(a: usize, b: usize) -> bool {
 /// source; push ret), `exe::date_add_days` + days, 0x54c8e0 − days, `exe::date_add_weeks` + weeks (push n; push ret), `exe::date_get_nearest_weekday` the target
 /// weekday (push dest; push target), `exe::date_get_weekday` the weekday (no pushes).
 pub(crate) unsafe fn date_default(d: &mut RawDate) {
-    exe::date_date_54a110((d) as *mut RawDate as usize);
+    exe::date_date_54a110((d) as *mut RawDate as u32);
 }
 /// Builds a date from (day, year) (Date::Date).
-pub(crate) unsafe fn date_from_day_year(d: &mut RawDate, day: u16, year: u16) -> usize {
-    exe::new_date((d) as *mut RawDate as usize, day as u32, year as u32)
+pub(crate) unsafe fn date_from_day_year(d: &mut RawDate, day: u16, year: u16) -> u32 {
+    exe::new_date((d) as *mut RawDate as u32, day as u32, year as u32)
 }
 /// Assigns date `fonte` to d (Date operator=).
-pub(crate) unsafe fn date_assign(d: &mut RawDate, font: usize) {
+pub(crate) unsafe fn date_assign(d: &mut RawDate, font: u32) {
     let mut ret = [0u8; 8];
-    exe::date_operator_3d((d) as *mut RawDate as usize, (&mut ret) as *mut RawDate as usize, font);
+    exe::date_operator_3d((d) as *mut RawDate as u32, (&mut ret) as *mut RawDate as u32, font);
 }
 /// Calls a date arithmetic routine (add/sub days or weeks) with a local return buffer and returns a pointer to the
 /// result.
-pub(crate) unsafe fn date_op(routine: usize, d: usize, n: u32) -> usize {
-    let f: unsafe extern "thiscall" fn(usize, *mut RawDate, u32) -> usize = core::mem::transmute(routine);
+pub(crate) unsafe fn date_op(routine: u32, d: u32, n: u32) -> u32 {
+    let f: unsafe extern "thiscall" fn(u32, *mut RawDate, u32) -> u32 = core::mem::transmute(routine as usize);
     let mut ret = [0u8; 8];
     // simplification: the original passes a ret on its stack; all three write into it or into the static and return the pointer,
     // which is read right after (before the next call), as in the original
     let r = f(d, &mut ret, n);
-    if r == ret.as_ptr() as usize {
+    if r == ret.as_ptr() as u32 {
         DATE_OP_RESULT = ret;
-        return core::ptr::addr_of!(DATE_OP_RESULT) as usize;
+        return core::ptr::addr_of!(DATE_OP_RESULT) as u32;
     }
     r
 }
 pub(crate) static mut DATE_OP_RESULT: RawDate = [0; 8];
 /// Weekday of a date (`exe::date_get_weekday`).
-pub(crate) unsafe fn date_weekday(d: usize) -> i32 {
+pub(crate) unsafe fn date_weekday(d: u32) -> i32 {
     exe::date_get_weekday(d)
 }
 /// Writes into dest the nearest date with the target weekday (`exe::date_get_nearest_weekday`).
-pub(crate) unsafe fn nearest_weekday(d: usize, target: u32, dest: &mut RawDate) {
-    exe::date_get_nearest_weekday(d, target, (dest) as *mut RawDate as usize);
+pub(crate) unsafe fn nearest_weekday(d: u32, target: u32, dest: &mut RawDate) {
+    exe::date_get_nearest_weekday(d, target, (dest) as *mut RawDate as u32);
 }
 
 /// Time slice for a competition on a day (FIXTURE_MANAGER get_time_slice `get_time_slice`).
-pub(crate) unsafe fn fixture_time_slice(this: usize, comp: usize, day: u32) -> u8 {
+pub(crate) unsafe fn fixture_time_slice(this: u32, comp: u32, day: u32) -> u8 {
     exe::fixture_manager_get_time_slice(this, comp, day)
 }
 
 /// Clashes of a fixture (`find_fixture_clashes`): returns (clash list or 0, severity).
-pub(crate) unsafe fn fix_man_find_fixture_clashes(this: usize, game: usize, two: u32) -> (usize, i32) {
+pub(crate) unsafe fn fix_man_find_fixture_clashes(this: u32, game: u32, two: u32) -> (u32, i32) {
     let mut g: i32 = 0;
     let l = exe::fixture_manager_find_fixture_clashes(this, game, &mut g, two);
     (l, g)
 }
 
 /// Destroys and deletes a LLIST.
-pub(crate) unsafe fn free_list(l: usize) {
+pub(crate) unsafe fn free_list(l: u32) {
     exe::drop_llist(l);
     exe::crt_operator_delete(l);
 }
@@ -716,7 +716,7 @@ pub(crate) unsafe fn free_list(l: usize) {
 /// (`.set_time_slice()`, `fixture_time_slice`); with no clash (`fix_man_find_fixture_clashes`), or with severity 1 or
 /// below the type, it stays. Not found: 2 days after the fixture's date (or after today, if it has already passed).
 /// Original: `FIXTURE_MANAGER::find_new_fixture_date` (0x5ab510, fix_man.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn find_new_fixture_date(this: usize, game: usize) {
+pub(crate) unsafe extern "thiscall" fn find_new_fixture_date(this: u32, game: u32) {
     let game = Fixture(game);
     if game.is_null() {
         return show_error_at(0x9cc208, 0x4d7); // fix_man.cpp
@@ -739,9 +739,9 @@ pub(crate) unsafe extern "thiscall" fn find_new_fixture_date(this: usize, game: 
         reg[5..7].copy_from_slice(&(game.round_number() as u16).to_le_bytes());
         reg[7..11].copy_from_slice(&core::slice::from_raw_parts((game.addr() + fixture::HOME_CLUB_ID) as *const u8, 4));
         reg[11..15].copy_from_slice(&core::slice::from_raw_parts((game.addr() + fixture::AWAY_CLUB_ID) as *const u8, 4));
-        exe::llist_add_tail(G_FIXTURE_LEGS_LIST, (reg.as_ptr()) as *const u8 as usize, 0xf);
+        exe::llist_add_tail(G_FIXTURE_LEGS_LIST, (reg.as_ptr()) as *const u8 as u32, 0xf);
     }
-    let pj = j.as_ptr() as usize;
+    let pj = j.as_ptr() as u32;
     match (game.category() as i8 as i32).wrapping_sub(2) {
         0 => {
             if game.next_round_year() != 0 {
@@ -755,7 +755,7 @@ pub(crate) unsafe extern "thiscall" fn find_new_fixture_date(this: usize, game: 
             }
             let end = e;
             let r = date_op(0x54c770, pj, 0x14);
-            let r = if fix_man_date_is_after(end.as_ptr() as usize, r) { date_op(0x54c770, pj, 4) } else { date_op(0x54c5b0, pj, 3) };
+            let r = if fix_man_date_is_after(end.as_ptr() as u32, r) { date_op(0x54c770, pj, 4) } else { date_op(0x54c5b0, pj, 3) };
             date_assign(&mut s, r);
         }
         2 | 4 => {
@@ -777,11 +777,11 @@ pub(crate) unsafe extern "thiscall" fn find_new_fixture_date(this: usize, game: 
         }
         _ => {}
     }
-    let (ps, pe, ph, pk) = (s.as_ptr() as usize, e.as_ptr() as usize, h.as_ptr() as usize, k.as_ptr() as usize);
+    let (ps, pe, ph, pk) = (s.as_ptr() as u32, e.as_ptr() as u32, h.as_ptr() as u32, k.as_ptr() as u32);
     for passada in 0..2u8 {
-        for i in 0..3usize {
-            for jj in 0..3usize {
-                let target = days[i * 3 + jj];
+        for i in 0..3u32 {
+            for jj in 0..3u32 {
+                let target = days[(i * 3 + jj) as usize];
                 if target == -1 {
                     continue;
                 }
@@ -790,7 +790,7 @@ pub(crate) unsafe extern "thiscall" fn find_new_fixture_date(this: usize, game: 
                     nearest_weekday(pk, target as u16 as u32, &mut h);
                     let t = date_op(0x54c5b0, G_CURRENT_DATE, 2);
                     let t = [read_usize(t), read_usize(t + 4)];
-                    let pt = t.as_ptr() as usize;
+                    let pt = t.as_ptr() as u32;
                     if !fix_man_date_is_after(pt, ph) && !fix_man_date_is_after(ph, pe) {
                         covered!("cqc_4 new date");
                         game.set_year(read_u16(ph + 2));
@@ -851,7 +851,7 @@ pub(crate) unsafe extern "thiscall" fn find_new_fixture_date(this: usize, game: 
 /// block (`fixture_manager::OTHER_YEAR`: `exe::fixture_manager_set_year` for the year, or a new one of 0x1184 bytes,
 /// `exe::new_fixture_manager`; out of memory, the box and 0).
 /// Original: `FIXTURE_MANAGER::add_fixture` (0x5aa680, fix_man.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn add_fixture(this: usize, game: usize, clear: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn add_fixture(this: u32, game: u32, clear: u32) -> u32 {
     let game = Fixture(game);
     let count = G_ADD_FIXTURE_RETRY_COUNT as *mut i16;
     let mut entrou = false;
@@ -863,7 +863,7 @@ pub(crate) unsafe extern "thiscall" fn add_fixture(this: usize, game: usize, cle
     let today = [read_usize(G_CURRENT_DATE), read_usize(G_CURRENT_DATE_LEAP)];
     let mut dj = [0u8; 8];
     let r = date_from_day_year(&mut dj, game.day(), game.year());
-    if !fix_man_date_is_after(r, today.as_ptr() as usize) && (game.home_goals() as u8) == 0xff {
+    if !fix_man_date_is_after(r, today.as_ptr() as u32) && (game.home_goals() as u8) == 0xff {
         exe::fixture_manager_find_new_fixture_date(this, game);
     }
     let marks = game.squad_rules();
@@ -880,14 +880,14 @@ pub(crate) unsafe extern "thiscall" fn add_fixture(this: usize, game: usize, cle
         if preferred != 0xff && (preferred == 5 || preferred == 6 || preferred == 4) {
             let mut d = [0u8; 8];
             date_from_day_year(&mut d, game.day(), game.year());
-            let pd = d.as_ptr() as usize;
+            let pd = d.as_ptr() as u32;
             let day = date_weekday(pd) as u8;
             if preferred != day && (day == 5 || day == 6) {
                 let mut t = [0u8; 8];
                 date_default(&mut t);
                 covered!("cqc_4 home side preferred day");
                 nearest_weekday(pd, preferred as i8 as i16 as u16 as u32, &mut t); // cqc4: the home side’s preferred day
-                let pt = t.as_ptr() as usize;
+                let pt = t.as_ptr() as u32;
                 game.set_year(read_u16(pt + 2));
                 game.set_day(read_u16(pt));
                 game.set_time_slice(fixture_time_slice(this, game.competition().addr(), date_weekday(pt) as u32));
@@ -917,9 +917,9 @@ pub(crate) unsafe extern "thiscall" fn add_fixture(this: usize, game: usize, cle
             }
             let kind = game.category();
             if (kind == 1 || kind == 9) && game.competition().addr() != 0 && read_usize(G_COMP_OBJECT_TABLE) != 0 {
-                let c = read_usize(read_usize(G_COMP_OBJECT_TABLE).wrapping_add((read_usize(game.competition().addr()) as usize).wrapping_mul(4)));
+                let c = read_usize(read_usize(G_COMP_OBJECT_TABLE).wrapping_add((read_usize(game.competition().addr()) as u32).wrapping_mul(4)));
                 if c != 0 {
-                    let accepted: unsafe extern "thiscall" fn(usize, usize) -> u32 = core::mem::transmute(read_usize(read_usize(c) + comp_vtable::ACCEPTS_FIXTURE));
+                    let accepted: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute((read_usize(read_usize(c) + comp_vtable::ACCEPTS_FIXTURE)) as usize);
                     if accepted(c, game.addr()) == 0 {
                         if l != 0 {
                             free_list(l);
@@ -942,7 +942,7 @@ pub(crate) unsafe extern "thiscall" fn add_fixture(this: usize, game: usize, cle
             exe::fixture_manager_insert_fixture(this, game);
             entrou = true;
             if l != 0 {
-                let friendly: unsafe extern "thiscall" fn(usize, usize) -> u32 = core::mem::transmute(FN_FRIENDLY_IS_FRIENDLY_COMPETITION);
+                let friendly: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(FN_FRIENDLY_IS_FRIENDLY_COMPETITION as usize);
                 write_usize(l + llist::CURSOR, read_usize(l + 2));
                 let mut x = exe::llist_get_next(l);
                 while x != 0 {
@@ -956,7 +956,7 @@ pub(crate) unsafe extern "thiscall" fn add_fixture(this: usize, game: usize, cle
                         }
                         let mut copy = [0u8; 0x4f];
                         core::ptr::copy_nonoverlapping(x as *const u8, copy.as_mut_ptr(), 0x4f);
-                        let pc = copy.as_mut_ptr() as usize;
+                        let pc = copy.as_mut_ptr() as u32;
                         if exe::fixture_manager_remove_fixture(this, x) != 0 {
                             exe::fixture_manager_find_new_fixture_date(this, pc);
                             exe::fixture_manager_add_fixture(this, pc, 0);
@@ -978,7 +978,7 @@ pub(crate) unsafe extern "thiscall" fn add_fixture(this: usize, game: usize, cle
             let c = game.competition().addr();
             let id = read_usize(c) as i32;
             if id != read_usize(KEY_CLUB_COMP_B_INTERNATIONAL) as i32 && id != read_usize(KEY_CLUB_COMP_UNDER_21_INTERNATIONAL) as i32 && game.flags() & 3 == 0 {
-                let friendly: unsafe extern "thiscall" fn(usize, usize) -> u32 = core::mem::transmute(FN_FRIENDLY_IS_FRIENDLY_COMPETITION);
+                let friendly: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(FN_FRIENDLY_IS_FRIENDLY_COMPETITION as usize);
                 if exe::national_teams_is_finals_comp(read_usize(G_NATIONAL_TEAMS), c) == 0 || friendly(read_usize(G_FRIENDLY), game.competition().addr()) != 0 {
                     exe::reservecomp_add_b_or_under21_fixture(read_usize(G_RESERVE_COMP), game);
                 }
@@ -994,10 +994,10 @@ pub(crate) unsafe extern "thiscall" fn add_fixture(this: usize, game: usize, cle
     }
     let year = game.year();
     if year == read_u16(this + fixture_manager::YEAR) {
-        let day = game.day() as usize;
-        let slice = game.time_slice() as usize;
+        let day = game.day() as u32;
+        let slice = game.time_slice() as u32;
         let row = read_usize(this + (day * 3 + slice) * 4);
-        let list = read_usize(row.wrapping_add((key as isize as usize).wrapping_mul(4)));
+        let list = read_usize(row.wrapping_add((key as i32 as u32).wrapping_mul(4)));
         return ((exe::llist_add_tail(list, game, 0x4f) as u32) != 0) as u32;
     }
     let mut other = read_usize(this + fixture_manager::OTHER_YEAR);
@@ -1035,7 +1035,7 @@ pub(crate) unsafe extern "thiscall" fn add_fixture(this: usize, game: usize, cle
 /// `exe::new_llist`: ecx = block -> thiscall; out of memory, the box and 0) and the loading of the year's fixtures
 /// (`exe::fixture_manager_load_fixtures`: ecx = block -> thiscall). Returns 1.
 /// Original: `FIXTURE_MANAGER::set_year` (0x5aa2d0, fix_man.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn set_year(this: usize, year: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn set_year(this: u32, year: u32) -> u32 {
     let a = year as u16;
     if a == read_u16(this + fixture_manager::YEAR) {
         return 1;
@@ -1053,17 +1053,17 @@ pub(crate) unsafe extern "thiscall" fn set_year(this: usize, year: u32) -> u32 {
         }
     }
     let n = || read_u8(G_KEY_NATION_ACTIVE_COUNT) as i8;
-    for day in 0..0x16eusize {
+    for day in 0..0x16eu32 {
         if n() > 0 {
             let base = this + 8 + day * 0xc;
             let mut k: i16 = 0;
             loop {
                 for p in [base - 8, base - 4, base] {
-                    let slot = read_usize(p).wrapping_add((k as i32 as usize).wrapping_mul(4));
+                    let slot = read_usize(p).wrapping_add((k as i32 as u32).wrapping_mul(4));
                     let l = read_usize(slot);
                     if l != 0 {
                         free_list(l);
-                        write_usize(read_usize(p).wrapping_add((k as i32 as usize).wrapping_mul(4)), 0);
+                        write_usize(read_usize(p).wrapping_add((k as i32 as u32).wrapping_mul(4)), 0);
                     }
                 }
                 k = k.wrapping_add(1);
@@ -1082,18 +1082,18 @@ pub(crate) unsafe extern "thiscall" fn set_year(this: usize, year: u32) -> u32 {
     write_u16(this + fixture_manager::YEAR, a);
     write_u8(this + fixture_manager::LEAP_YEAR, (exe::date_is_leap_year(year) != 0) as u8);
     covered!("cqc_4 calendar new year");
-    for day in 0..0x16eusize {
+    for day in 0..0x16eu32 {
         if n() > 0 {
             let e = this + day * 0xc;
             let mut k: i16 = 0;
             loop {
-                let desloc = (k as i32 as usize).wrapping_mul(4);
-                for j in 0..3usize {
+                let desloc = (k as i32 as u32).wrapping_mul(4);
+                for j in 0..3u32 {
                     let b = exe::crt_operator_new(0xe);
                     let l = if b != 0 { exe::new_llist(b) } else { 0 };
                     write_usize(read_usize(e + j * 4).wrapping_add(desloc), l);
                 }
-                if (0..3usize).any(|j| read_usize(read_usize(e + j * 4).wrapping_add(desloc)) == 0) {
+                if (0..3u32).any(|j| read_usize(read_usize(e + j * 4).wrapping_add(desloc)) == 0) {
                     show_error_at(0x9cc208, 0x170);
                     return 0;
                 }
@@ -1109,7 +1109,7 @@ pub(crate) unsafe extern "thiscall" fn set_year(this: usize, year: u32) -> u32 {
 }
 
 /// Opens a file by name in the CM3_TEMP folder with fopen and the given mode.
-pub(crate) unsafe fn open_temp_file(name: usize, mode: usize) -> usize {
+pub(crate) unsafe fn open_temp_file(name: u32, mode: u32) -> u32 {
     exe::crt_fopen(exe::utils_build_file_path(0x987da0, name), mode)
 }
 
@@ -1158,7 +1158,7 @@ pub(crate) unsafe extern "C" fn fix_man_load_club_dates() {
     let f = open_temp_file(0x9cc248, 0x98f928);
     if f == 0 {
         covered!("cpy_7 club dates zeroed");
-        core::ptr::write_bytes(read_usize(G_CLUB_FIXTURE_YEAR_TABLE) as *mut u8, 0, club_count().wrapping_mul(2) as usize);
+        core::ptr::write_bytes(read_usize(G_CLUB_FIXTURE_YEAR_TABLE) as *mut u8, 0, club_count().wrapping_mul(2) as u32 as usize);
         return;
     }
     covered!("cpy_7 club dates read");
@@ -1187,7 +1187,7 @@ pub(crate) unsafe extern "C" fn fix_man_save_fixture_leg_checks() {
         return;
     }
     covered!("cpy_7 save leg check");
-    exe::crt_fwrite(&count as *const usize as usize, 2, 1, f);
+    exe::crt_fwrite(&count as *const u32 as u32, 2, 1, f);
     write_usize(G_FIXTURE_LEGS_LIST_CURSOR, read_usize(G_FIXTURE_LEGS_LIST_HEAD));
     loop {
         let item = exe::llist_get_next(G_FIXTURE_LEGS_LIST);
@@ -1225,14 +1225,14 @@ pub(crate) static SAME_DAY_CLASH_DRY_RUN: AtomicBool = AtomicBool::new(false);
 /// (`exe::fixture_manager_add_fixture`) with the rescheduling news (`exe::fixture_manager_queue_fixture_moved_news`,
 /// caused by the other one). Returns 1.
 /// Original: `FIXTURE_MANAGER::resolve_same_day_clash` (0x5ae380, fix_man.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn resolve_same_day_clash(this: usize, game: usize, conflitos: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn resolve_same_day_clash(this: u32, game: u32, conflitos: u32) -> u32 {
     // the dates: ecx = the date, no pushes -> thiscall (0x54a110, 0x54a3f0); 0x549ef0: push [+0x28]; push [+0x2a];
     // 0x417c10: push ret; push &tmp; 0x54a2d0: push &b; push alvo -> thiscall
-    let new: unsafe extern "thiscall" fn(*mut [u8; 8], u32, u32) -> *mut [u8; 8] = core::mem::transmute(FN_DATE_DATE);
+    let new: unsafe extern "thiscall" fn(*mut [u8; 8], u32, u32) -> *mut [u8; 8] = core::mem::transmute(FN_DATE_DATE as usize);
     // 0x68d1b0: ecx = the list, no pushes -> thiscall; 0x53b900: push clube; add esp, 4 -> cdecl
     let (mut a, mut b) = ([0u8; 8], [0u8; 8]);
-    exe::date_date_54a110((&mut a) as *mut [u8; 8] as usize);
-    exe::date_date_54a110((&mut b) as *mut [u8; 8] as usize);
+    exe::date_date_54a110((&mut a) as *mut [u8; 8] as u32);
+    exe::date_date_54a110((&mut b) as *mut [u8; 8] as u32);
     let mut severity: u32 = 0; // [esp+0x10]: the uncased target of the table and the severity from 0x5ad780
     write_usize(conflitos + llist::CURSOR, read_usize(conflitos + 2));
     let other = Fixture(exe::llist_get_next(conflitos));
@@ -1248,8 +1248,8 @@ pub(crate) unsafe extern "thiscall" fn resolve_same_day_clash(this: usize, game:
     let (mut tmp, mut tmp2) = ([0u8; 8], [0u8; 8]);
     // simplification: the high bytes of the two 16-bit pushes do not count (0x549ef0 reads the word)
     let r = new(&mut tmp, (other.day() as i16) as u16 as u32, (other.year() as i16) as u16 as u32);
-    exe::date_operator_3d((&mut a) as *mut [u8; 8] as usize, (&mut tmp2) as *mut [u8; 8] as usize, (r) as *mut [u8; 8] as usize);
-    let target = match exe::date_get_weekday((&mut a) as *mut [u8; 8] as usize) as i16 {
+    exe::date_operator_3d((&mut a) as *mut [u8; 8] as u32, (&mut tmp2) as *mut [u8; 8] as u32, (r) as *mut [u8; 8] as u32);
+    let target = match exe::date_get_weekday((&mut a) as *mut [u8; 8] as u32) as i16 {
         0 | 5 => 6,
         1 | 3 => 2,
         2 => 1,
@@ -1257,9 +1257,9 @@ pub(crate) unsafe extern "thiscall" fn resolve_same_day_clash(this: usize, game:
         _ => severity,
     };
     covered!("cqb_13 target day");
-    exe::date_get_nearest_weekday((&mut a) as *mut [u8; 8] as usize, target, (&mut b) as *mut [u8; 8] as usize); // cqb13: the target weekday
-    let n = Fixture(new_fixture.as_mut_ptr() as usize);
-    let v = Fixture(velho.as_mut_ptr() as usize);
+    exe::date_get_nearest_weekday((&mut a) as *mut [u8; 8] as u32, target, (&mut b) as *mut [u8; 8] as u32); // cqb13: the target weekday
+    let n = Fixture(new_fixture.as_mut_ptr() as u32);
+    let v = Fixture(velho.as_mut_ptr() as u32);
     let mut pn = read_i16(n.competition().addr() + competition::REPUTATION);
     let mut pv = v.competition().reputation();
     if exe::database_is_national_team(n.home_club().addr()) != 0 {
@@ -1310,8 +1310,8 @@ pub(crate) unsafe extern "thiscall" fn resolve_same_day_clash(this: usize, game:
 /// 2001, or 2002 with bit 0 of its word in `G_CLUB_FIXTURE_YEAR_TABLE`. Returns `ax` (the screen caller compares 16
 /// bits).
 /// Original: `FIXTURE_MANAGER::get_club_first_fixture_year` (0x5aee40, fix_man.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn get_club_first_fixture_year(_this: usize, id: usize) -> u16 {
-    let b = *((read_usize(G_CLUB_FIXTURE_YEAR_TABLE) as isize).wrapping_add((*(id as *const i32) as isize).wrapping_mul(2)) as *const u8);
+pub(crate) unsafe extern "thiscall" fn get_club_first_fixture_year(_this: u32, id: u32) -> u16 {
+    let b = *((read_usize(G_CLUB_FIXTURE_YEAR_TABLE) as i32).wrapping_add((*(id as *const i32) as i32).wrapping_mul(2)) as *const u8);
     0x7d1 + (b & 1) as u16
 }
 
@@ -1322,87 +1322,87 @@ pub(crate) unsafe extern "thiscall" fn get_club_first_fixture_year(_this: usize,
 /// in `G_CLUB_FIXTURE_YEAR_TABLE` without bit 0 (halved); with no year, the current year `G_CURRENT_DATE_YEAR`. Returns
 /// `ax` (the screen caller keeps 16 bits).
 /// Original: `FIXTURE_MANAGER::get_club_last_fixture_year` (0x5aee60, fix_man.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn get_club_last_fixture_year(_this: usize, id: usize) -> u16 {
-    let w = core::ptr::read_unaligned((read_usize(G_CLUB_FIXTURE_YEAR_TABLE) as isize).wrapping_add((*(id as *const i32) as isize).wrapping_mul(2)) as *const u16);
+pub(crate) unsafe extern "thiscall" fn get_club_last_fixture_year(_this: u32, id: u32) -> u16 {
+    let w = core::ptr::read_unaligned((read_usize(G_CLUB_FIXTURE_YEAR_TABLE) as i32).wrapping_add((*(id as *const i32) as i32).wrapping_mul(2)) as *const u16);
     if w & 0xfffe != 0 { w >> 1 } else { *(G_CURRENT_DATE_YEAR as *const u16) }
 }
 
-compare_value!(compare_get_club_first_fixture_year, get_club_first_fixture_year, IDX_GET_CLUB_FIRST_FIXTURE_YEAR, (id: usize) -> u16);
-compare_value!(compare_get_club_last_fixture_year, get_club_last_fixture_year, IDX_GET_CLUB_LAST_FIXTURE_YEAR, (id: usize) -> u16);
+compare_value!(compare_get_club_first_fixture_year, get_club_first_fixture_year, IDX_GET_CLUB_FIRST_FIXTURE_YEAR as u32, (id: u32) -> u16);
+compare_value!(compare_get_club_last_fixture_year, get_club_last_fixture_year, IDX_GET_CLUB_LAST_FIXTURE_YEAR as u32, (id: u32) -> u16);
 
 /// LLIST constructor (`exe::new_llist`).
-pub(crate) unsafe fn list_init(l: usize) {
+pub(crate) unsafe fn list_init(l: u32) {
     exe::new_llist(l);
 }
 
 /// LLIST destructor (`exe::drop_llist`).
-pub(crate) unsafe fn list_destroy(l: usize) {
+pub(crate) unsafe fn list_destroy(l: u32) {
     exe::drop_llist(l);
 }
 
 /// Empties a LLIST (`manager_manager_clear`).
-pub(crate) unsafe fn list_clear(l: usize) {
+pub(crate) unsafe fn list_clear(l: u32) {
     exe::llist_clear(l);
 }
 
 /// Sets the LLIST cursor (+0xa) to the head (+2).
-pub(crate) unsafe fn list_rewind(l: usize) {
+pub(crate) unsafe fn list_rewind(l: u32) {
     write_u32(l + llist::CURSOR, read_u32(l + 2));
 }
 
 /// True if the competition is a friendly (`exe::friendly_is_friendly_competition` on G_FRIENDLY).
 pub(crate) unsafe fn fix_man_is_friendly_comp(comp: u32) -> bool {
-    exe::friendly_is_friendly_competition(read_usize(G_FRIENDLY), (comp) as usize) != 0
+    exe::friendly_is_friendly_competition(read_usize(G_FRIENDLY), (comp) as u32) != 0
 }
 
 /// Builds a date from (day, year) at d (0x549ef0) and returns it.
-pub(crate) unsafe fn date_from_day_year_ptr(d: *mut u8, day: u32, year: u32) -> usize {
-    exe::new_date(d as usize, day, year)
+pub(crate) unsafe fn date_from_day_year_ptr(d: *mut u8, day: u32, year: u32) -> u32 {
+    exe::new_date(d as u32, day, year)
 }
 
 /// Date minus n days into `saida` (0x54c8e0).
-pub(crate) unsafe fn date_sub_days(d: usize, out: *mut u8, n: u32) -> usize {
-    exe::date_sub_days(d, out as usize, n)
+pub(crate) unsafe fn date_sub_days(d: u32, out: *mut u8, n: u32) -> u32 {
+    exe::date_sub_days(d, out as u32, n)
 }
 
 /// Date plus n days into `saida` (`exe::date_add_days`).
-pub(crate) unsafe fn fix_man_date_add_days(d: usize, out: *mut u8, n: u32) -> usize {
-    exe::date_add_days(d, out as usize, n)
+pub(crate) unsafe fn fix_man_date_add_days(d: u32, out: *mut u8, n: u32) -> u32 {
+    exe::date_add_days(d, out as u32, n)
 }
 
 /// Assigns date `origem` to `destino` (`exe::date_operator_3d`).
-pub(crate) unsafe fn date_assign_ptr(target: *mut u8, source: usize) {
+pub(crate) unsafe fn date_assign_ptr(target: *mut u8, source: u32) {
     let mut temporary = [0u8; 8];
-    exe::date_operator_3d(target as usize, temporary.as_mut_ptr() as usize, source);
+    exe::date_operator_3d(target as u32, temporary.as_mut_ptr() as u32, source);
 }
 
 /// Finds the club's fixtures between two dates into a list (FIXTURE_MANAGER find_fixtures `find_fixtures`, any comp/type, side
 /// 1).
-pub(crate) unsafe fn find_club_fixtures_between(this: usize, a: *const u8, b: *const u8, club: u32, list: usize) -> u32 {
-    let (a, b) = (a as usize, b as usize);
+pub(crate) unsafe fn find_club_fixtures_between(this: u32, a: *const u8, b: *const u8, club: u32, list: u32) -> u32 {
+    let (a, b) = (a as u32, b as u32);
     exe::fixture_manager_find_fixtures(this, read_u32(a), read_u32(a + 2), read_u32(b), read_u32(b + 2), club, list, u32::MAX, 0xffff_fffe, 1) as u32 
 }
 
 /// Removes a fixture from the calendar (`remove_fixture`).
-pub(crate) unsafe fn fix_man_remove_fixture(this: usize, game: usize) -> u32 {
+pub(crate) unsafe fn fix_man_remove_fixture(this: u32, game: u32) -> u32 {
     exe::fixture_manager_remove_fixture(this, game)
 }
 
 /// Adds a fixture to the calendar (`add_fixture`).
-pub(crate) unsafe fn fix_man_add_fixture(this: usize, game: usize, clear: u32) {
+pub(crate) unsafe fn fix_man_add_fixture(this: u32, game: u32, clear: u32) {
     exe::fixture_manager_add_fixture(this, game, clear);
 }
 
 /// Queues the "fixture moved" news item (`queue_fixture_moved_news`) for the fixture, cause and old date.
-pub(crate) unsafe fn fix_man_queue_fixture_moved_news(this: usize, game: usize, causa: Fixture, old: usize) {
+pub(crate) unsafe fn fix_man_queue_fixture_moved_news(this: u32, game: u32, causa: Fixture, old: u32) {
     exe::fixture_manager_queue_fixture_moved_news(this, game, causa, (old) as u32);
 }
 
 /// True if the fixture's new date clashes with a fixture other than the original f1 (via `find_fixture_clashes`); frees the clash
 /// list.
-pub(crate) unsafe fn new_date_has_clash(this: usize, f2: *mut u8, f1: *const u8) -> bool {
+pub(crate) unsafe fn new_date_has_clash(this: u32, f2: *mut u8, f1: *const u8) -> bool {
     let mut severity = 0i32;
-    let l = exe::fixture_manager_find_fixture_clashes(this, f2 as usize, &mut severity, 0);
+    let l = exe::fixture_manager_find_fixture_clashes(this, f2 as u32, &mut severity, 0);
     if l == 0 {
         return false;
     }
@@ -1424,7 +1424,7 @@ pub(crate) unsafe fn new_date_has_clash(this: usize, f2: *mut u8, f1: *const u8)
 }
 
 /// Copies the first fixture of the list into f1 and f2 (0x4f bytes).
-pub(crate) unsafe fn copy_first_fixture(l: usize, f1: &mut [u8; 0x4f], f2: &mut [u8; 0x4f]) {
+pub(crate) unsafe fn copy_first_fixture(l: u32, f1: &mut [u8; 0x4f], f2: &mut [u8; 0x4f]) {
     list_rewind(l);
     let p = contract_manager_list_next(l);
     core::ptr::copy_nonoverlapping(p as *const u8, f1.as_mut_ptr(), 0x4f);
@@ -1442,12 +1442,12 @@ pub(crate) unsafe fn copy_first_fixture(l: usize, f1: &mut [u8; 0x4f], f2: &mut 
 /// (`new_date_has_clash`): it removes (`fix_man_remove_fixture`), adds (`fix_man_add_fixture`, 0) and posts the
 /// rescheduled fixture news (`fix_man_queue_fixture_moved_news`, with the fixture as the cause).
 /// Original: `FIXTURE_MANAGER::move_nearby_club_fixtures` (0x5ae9d0, fix_man.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn move_nearby_club_fixtures(this: usize, game: usize) {
+pub(crate) unsafe extern "thiscall" fn move_nearby_club_fixtures(this: u32, game: u32) {
     let game = Fixture(game);
     let mut d = [0u8; 8];
-    exe::date_date_54a110(d.as_mut_ptr() as usize);
+    exe::date_date_54a110(d.as_mut_ptr() as u32);
     let mut l = [0u8; 0xe];
-    let lp = l.as_mut_ptr() as usize;
+    let lp = l.as_mut_ptr() as u32;
     list_init(lp);
     if fix_man_is_friendly_comp(game.competition().addr() as u32) {
         list_destroy(lp);
@@ -1470,19 +1470,19 @@ pub(crate) unsafe extern "thiscall" fn move_nearby_club_fixtures(this: usize, ga
         list_clear(lp);
         if find_club_fixtures_between(this, d.as_ptr(), d.as_ptr(), read_u32(club.addr()), lp) as u16 != 0 {
             copy_first_fixture(lp, &mut f1, &mut f2);
-            if !fix_man_is_friendly_comp(read_u32(f1.as_ptr() as usize + fixture::COMPETITION)) {
+            if !fix_man_is_friendly_comp(read_u32(f1.as_ptr() as u32 + fixture::COMPETITION)) {
                 covered!("cpz_8 match two days before");
                 if f2[0x43] == 0xff { // cpz8: the match from two days before without the mark
                     let mut v = [0u8; 8];
-                    let r = date_sub_days(d.as_ptr() as usize, v.as_mut_ptr(), 1); // cpz8: um dia antes
+                    let r = date_sub_days(d.as_ptr() as u32, v.as_mut_ptr(), 1); // cpz8: um dia antes
                     date_assign_ptr(d.as_mut_ptr(), r);
                     f2[0x2a..0x2c].copy_from_slice(&d[0..2]);
                     f2[0x28..0x2a].copy_from_slice(&d[2..4]);
                     if !new_date_has_clash(this, f2.as_mut_ptr(), f1.as_ptr()) {
                         covered!("cpz_8 match brought forward");
-                        fix_man_remove_fixture(this, f1.as_ptr() as usize);
-                        fix_man_add_fixture(this, f2.as_mut_ptr() as usize, 0);
-                        fix_man_queue_fixture_moved_news(this, f2.as_mut_ptr() as usize, game, 0);
+                        fix_man_remove_fixture(this, f1.as_ptr() as u32);
+                        fix_man_add_fixture(this, f2.as_mut_ptr() as u32, 0);
+                        fix_man_queue_fixture_moved_news(this, f2.as_mut_ptr() as u32, game, 0);
                     }
                 }
             }
@@ -1498,19 +1498,19 @@ pub(crate) unsafe extern "thiscall" fn move_nearby_club_fixtures(this: usize, ga
             continue;
         }
         copy_first_fixture(lp, &mut f1, &mut f2);
-        if fix_man_is_friendly_comp(read_u32(f1.as_ptr() as usize + fixture::COMPETITION)) {
+        if fix_man_is_friendly_comp(read_u32(f1.as_ptr() as u32 + fixture::COMPETITION)) {
             continue;
         }
         let mut v = [0u8; 8];
-        let r = fix_man_date_add_days(d.as_ptr() as usize, v.as_mut_ptr(), 1); // cpz8: um dia depois
+        let r = fix_man_date_add_days(d.as_ptr() as u32, v.as_mut_ptr(), 1); // cpz8: um dia depois
         date_assign_ptr(d.as_mut_ptr(), r);
         f2[0x2a..0x2c].copy_from_slice(&d[0..2]);
         f2[0x28..0x2a].copy_from_slice(&d[2..4]);
         if !new_date_has_clash(this, f2.as_mut_ptr(), f1.as_ptr()) {
             covered!("cpz_8 match postponed");
-            fix_man_remove_fixture(this, f1.as_ptr() as usize);
-            fix_man_add_fixture(this, f2.as_mut_ptr() as usize, 0);
-            fix_man_queue_fixture_moved_news(this, f2.as_mut_ptr() as usize, game, 0);
+            fix_man_remove_fixture(this, f1.as_ptr() as u32);
+            fix_man_add_fixture(this, f2.as_mut_ptr() as u32, 0);
+            fix_man_queue_fixture_moved_news(this, f2.as_mut_ptr() as u32, game, 0);
         }
     }
     list_destroy(lp);
@@ -1527,9 +1527,9 @@ pub(crate) unsafe extern "thiscall" fn move_nearby_club_fixtures(this: usize, ga
 /// (`fix_man_remove_fixture`) gets a new date (`exe::fixture_manager_find_new_fixture_date`), goes back
 /// (`fix_man_add_fixture`, 1) and posts the news with the old date (`fix_man_queue_fixture_moved_news`, no cause).
 /// Original: `FIXTURE_MANAGER::reschedule_club_fixtures_near_date` (0x5abb10, fix_man.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn reschedule_club_fixtures_near_date(this: usize, club: usize, data: usize) {
+pub(crate) unsafe extern "thiscall" fn reschedule_club_fixtures_near_date(this: u32, club: u32, data: u32) {
     let mut l = [0u8; 0xe];
-    let lp = l.as_mut_ptr() as usize;
+    let lp = l.as_mut_ptr() as u32;
     list_init(lp);
     let mut a = [0u8; 8];
     let mut b = [0u8; 8];
@@ -1548,7 +1548,7 @@ pub(crate) unsafe extern "thiscall" fn reschedule_club_fixtures_near_date(this: 
             covered!("cpz_8 match rescheduled by national team");
             exe::fixture_manager_find_new_fixture_date(this, p);
             fix_man_add_fixture(this, p.addr(), 1);
-            fix_man_queue_fixture_moved_news(this, p.addr(), Fixture(0), old.as_ptr() as usize);
+            fix_man_queue_fixture_moved_news(this, p.addr(), Fixture(0), old.as_ptr() as u32);
         }
     }
     list_destroy(lp);
@@ -1563,12 +1563,12 @@ pub(crate) static mut FIXTURE_MOVED_NEWS_BUILT: [u8; 0xe0] = [0; 0xe0];
 pub(crate) static FIXTURE_MOVED_NEWS_WAS_BUILT: AtomicBool = AtomicBool::new(false);
 
 /// Data slot k of a news item (NEWSITEM get_slot).
-pub(crate) unsafe fn news_slot(n: usize, k: u32) -> u32 {
+pub(crate) unsafe fn news_slot(n: u32, k: u32) -> u32 {
     exe::newsitem_get_slot(n, k)
 }
 
 /// News item already in the list for the same fixture (slots 0,1,2,0xe,0xf vs fixture +0xc,+0x10,+0,+0x40,+0x41), or 0.
-pub(crate) unsafe fn find_queued_fixture_news(l: usize, f: usize) -> usize {
+pub(crate) unsafe fn find_queued_fixture_news(l: u32, f: u32) -> u32 {
     let f = Fixture(f);
     list_rewind(l);
     loop {
@@ -1599,7 +1599,7 @@ pub(crate) unsafe fn find_queued_fixture_news(l: usize, f: usize) -> usize {
 /// same fields of it in data 7 to 0xd) or, with no cause, −1 and the old date (data 0xc and 0xd); it goes into the
 /// queue (`exe::llist_add_tail`, 0xdf).
 /// Original: `FIXTURE_MANAGER::queue_fixture_moved_news` (0x5aac70, fix_man.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn queue_fixture_moved_news(this: usize, f: usize, causa: usize, old: usize) {
+pub(crate) unsafe extern "thiscall" fn queue_fixture_moved_news(this: u32, f: u32, causa: u32, old: u32) {
     let causa = Fixture(causa);
     let f = Fixture(f);
     if read_usize(this + fixture_manager::MOVED_NEWS_QUEUE) == 0 && !FIXTURE_MOVED_NEWS_DRY_RUN.load(Relaxed) {
@@ -1620,9 +1620,9 @@ pub(crate) unsafe extern "thiscall" fn queue_fixture_moved_news(this: usize, f: 
     }
     covered!("cpz_8 rescheduled match news");
     let mut local = [0u32; 0x38]; // the local news item (0xe0 bytes)
-    let nt = local.as_mut_ptr() as usize;
+    let nt = local.as_mut_ptr() as u32;
     exe::new_newsitem(nt, 1, 0);
-    let fields = |nt: usize, k: i8, j: usize| {
+    let fields = |nt: u32, k: i8, j: u32| {
         exe::newsitem_set_slot(nt, k, read_u32(j + fixture::HOME_CLUB_ID));
         exe::newsitem_set_slot(nt, k + 1, read_u32(j + fixture::AWAY_CLUB_ID));
         exe::newsitem_set_slot(nt, k + 2, read_u32(j));
@@ -1657,7 +1657,7 @@ pub(crate) unsafe extern "thiscall" fn queue_fixture_moved_news(this: usize, f: 
 /// the previous block and 0) joins the chain.
 ///
 /// Returns 0 if memory ran out (the chain keeps 0 at +0x112c, as in the original routine).
-pub(crate) unsafe fn calendar_year_block(fm: usize, f: Fixture) -> usize {
+pub(crate) unsafe fn calendar_year_block(fm: u32, f: Fixture) -> u32 {
     let mut b = fm;
     loop {
         let year = f.year();
@@ -1685,10 +1685,10 @@ pub(crate) unsafe fn calendar_year_block(fm: usize, f: Fixture) -> usize {
 }
 
 /// Fixture list in block b for the fixture's day (+0x2a), time slice (+0x3f) and key nation.
-pub(crate) unsafe fn fixture_list_in_block(b: usize, f: Fixture) -> usize {
-    let n = (exe::comp_active_key_nation_of_fixture(f.competition(), f) as i8) as isize;
-    let k = f.day() as usize * 3 + f.time_slice() as usize;
-    read_usize((read_usize(b + k * 4) as isize + n * 4) as usize)
+pub(crate) unsafe fn fixture_list_in_block(b: u32, f: Fixture) -> u32 {
+    let n = (exe::comp_active_key_nation_of_fixture(f.competition(), f) as i8) as i32;
+    let k = f.day() as u32 * 3 + f.time_slice() as u32;
+    read_usize((read_usize(b + k * 4) as i32 + n * 4) as u32)
 }
 
 /// Returns the stored copy in the calendar whose 0x4f bytes match the fixture's, or 0 if none.
@@ -1698,7 +1698,7 @@ pub(crate) unsafe fn fixture_list_in_block(b: usize, f: Fixture) -> usize {
 /// to the start and walks). Null fixture or none equal: 0; out of memory for the year block: the box (line 0x7cf) and
 /// 0.
 /// Original: `FIXTURE_MANAGER::find_stored_fixture` (0x5ac7a0, fix_man.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn find_stored_fixture(this: usize, f: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn find_stored_fixture(this: u32, f: u32) -> u32 {
     if f == 0 {
         return 0;
     }
@@ -1727,7 +1727,7 @@ pub(crate) unsafe extern "thiscall" fn find_stored_fixture(this: usize, f: usize
 /// of its day, slice and key nation in the year block (through the chain). Out of memory for the block: the box (line
 /// 0x3ff); a failed copy: the box (line 0x3eb).
 /// Original: `FIXTURE_MANAGER::insert_fixture` (0x5ab230, fix_man.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn insert_fixture(this: usize, f: usize) {
+pub(crate) unsafe extern "thiscall" fn insert_fixture(this: u32, f: u32) {
     let b = calendar_year_block(this, Fixture(f));
     if b == 0 {
         return show_error_at(0x9cc208, 0x3ff);
@@ -1745,7 +1745,7 @@ pub(crate) unsafe extern "thiscall" fn insert_fixture(this: usize, f: usize) {
 /// block, through the chain) the first item with the same bytes (`exe::llist_remove`). Returns 1 if removed, 0 if not;
 /// out of memory for the block: the box (line 0x5ef) and 0.
 /// Original: `FIXTURE_MANAGER::remove_fixture` (0x5abc30, fix_man.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn remove_fixture(this: usize, f: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn remove_fixture(this: u32, f: u32) -> u32 {
     let b = calendar_year_block(this, Fixture(f));
     if b == 0 {
         show_error_at(0x9cc208, 0x5ef);
@@ -1759,30 +1759,30 @@ pub(crate) unsafe extern "thiscall" fn remove_fixture(this: usize, f: usize) -> 
 }
 
 /// Fixture list of the fixture in the calendar (year block, then list); 0 on out of memory.
-pub(crate) unsafe fn find_fixture_list(fm: usize, f: usize) -> usize {
+pub(crate) unsafe fn find_fixture_list(fm: u32, f: u32) -> u32 {
     let b = calendar_year_block(fm, Fixture(f));
     if b == 0 { 0 } else { fixture_list_in_block(b, Fixture(f)) }
 }
 
 /// Fixture list for (year, day, slice, key nation) in calendar fm (`get_fixture_list`, creates the year block if missing).
-pub(crate) unsafe fn fix_man_get_fixture_list(fm: usize, year: u32, day: u32, slice: u32, nation: u32) -> usize {
+pub(crate) unsafe fn fix_man_get_fixture_list(fm: u32, year: u32, day: u32, slice: u32, nation: u32) -> u32 {
     exe::fixture_manager_get_fixture_list(fm, year, day, slice, nation)
 }
 
 /// Rewinds the LLIST cursor and returns the first item.
-pub(crate) unsafe fn list_first(l: usize) -> usize {
+pub(crate) unsafe fn list_first(l: u32) -> u32 {
     write_u32(l + llist::CURSOR, read_u32(l + 2));
     list_next_item(l)
 }
 
 /// Appends a copy of the 0x4f-byte fixture to the list (0x68d0d0); 0 on failure.
-pub(crate) unsafe fn list_append_fixture(l: usize, f: usize) -> usize {
+pub(crate) unsafe fn list_append_fixture(l: u32, f: u32) -> u32 {
     exe::llist_add_tail(l, f, 0x4f)
 }
 
 /// Active key nation of competition `comp` (`comp_active_key_nation_of_fixture` on its club-comp record, no fixture).
 pub(crate) unsafe fn comp_key_nation(comp: u32) -> u8 {
-    (exe::comp_active_key_nation_of_fixture((read_u32(G_CLUB_COMP_TABLE).wrapping_add(comp.wrapping_mul(0x6b))) as usize, 0) as u32) as u8
+    (exe::comp_active_key_nation_of_fixture((read_u32(G_CLUB_COMP_TABLE).wrapping_add(comp.wrapping_mul(0x6b))) as u32, 0) as u32) as u8
 }
 
 /// Fixture passes the `find_fixtures` filters: type (+0x42), club home/away with its side (+0x40/+0x41) and competition (+0);
@@ -1819,13 +1819,13 @@ pub(crate) unsafe fn fixture_matches_filter(f: Fixture, club: u32, comp: u32, ki
 /// to 2002-06-01): no counter.
 /// Original: `FIXTURE_MANAGER::find_fixtures` (0x5acbe0, fix_man.cpp, thiscall, ret 0x24).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn find_fixtures(this: usize, dia0: u32, ano0: u32, dia1: u32, ano1: u32, club: u32,
-                                                      list: usize, comp: u32, kind: u32, side: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn find_fixtures(this: u32, dia0: u32, ano0: u32, dia1: u32, ano1: u32, club: u32,
+                                                      list: u32, comp: u32, kind: u32, side: u32) -> u32 {
     let (kind, side) = (kind as u8, side as u8);
     let mut nations = [0xffu8; 8];
-    let mut n = 0usize;
+    let mut n = 0u32;
     if club != u32::MAX {
-        let reg = club_at(club as isize).addr();
+        let reg = club_at(club as i32).addr();
         if exe::database_is_national_team(reg) != 0 {
             nations[0] = 0;
             nations[1] = 1;
@@ -1856,7 +1856,7 @@ pub(crate) unsafe extern "thiscall" fn find_fixtures(this: usize, dia0: u32, ano
             return total & 0xffff; // past the last day
         }
         for fatia in 0..3u32 {
-            for &nation in &nations[..n] {
+            for &nation in &nations[..n as usize] {
                 if nation == 0xff {
                     continue;
                 }
@@ -1891,8 +1891,8 @@ pub(crate) unsafe extern "thiscall" fn find_fixtures(this: usize, dia0: u32, ano
 /// many (word); a failed copy shows the box (line 0x634) and stops there.
 /// Original: `FIXTURE_MANAGER::collect_comp_fixtures_on_day` (0x5abd90, fix_man.cpp, thiscall, ret 0x1c).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn collect_comp_fixtures_on_day(this: usize, year: u32, day: u32, slice: u32, comp: u32, round: u32,
-                                                       kind: u32, list: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn collect_comp_fixtures_on_day(this: u32, year: u32, day: u32, slice: u32, comp: u32, round: u32,
+                                                       kind: u32, list: u32) -> u32 {
     let kind = kind as u8;
     // simplification: the original pushes the nation local with high bytes of stack leftovers; 0x5abf10 only reads the byte
     let nation = if comp != u32::MAX { comp_key_nation(comp) } else { 0 };
@@ -1930,7 +1930,7 @@ pub(crate) unsafe extern "thiscall" fn collect_comp_fixtures_on_day(this: usize,
 /// on the date in any of the three slices of the calendar [`G_FIXTURE_MANAGER`], in its key nation's list
 /// (`comp_key_nation`). Competition −1 or below: 0; null date: the box (line 0xe89) and 0.
 /// Original: `fix_man_comp_has_fixture_on_date` (0x5ae6d0, fix_man.cpp, stdcall, ret 8).
-pub(crate) unsafe extern "stdcall" fn fix_man_comp_has_fixture_on_date(data: usize, comp: u32) -> u8 {
+pub(crate) unsafe extern "stdcall" fn fix_man_comp_has_fixture_on_date(data: u32, comp: u32) -> u8 {
     if (comp as i32) <= -1 {
         return 0;
     }
@@ -1939,7 +1939,7 @@ pub(crate) unsafe extern "stdcall" fn fix_man_comp_has_fixture_on_date(data: usi
         show_error_at(0x9cc208, 0xe89);
         return 0;
     }
-    let fm = read_u32(G_FIXTURE_MANAGER) as usize;
+    let fm = read_u32(G_FIXTURE_MANAGER) as u32;
     // simplification: the original pushes the year and the day (words) with leftover high bytes in the registers; 0x5abf10
     // compares the year as a word and masks the day (the year dword only follows if the year block is missing, and the two years of the
     // career are in the chain since the game’s creation)
@@ -1962,32 +1962,32 @@ pub(crate) unsafe extern "stdcall" fn fix_man_comp_has_fixture_on_date(data: usi
 
 /// True if the items the original appended to `lista` (after the old tail) equal those of the temporary list `nova`, in
 /// order, 0x4f bytes each.
-pub(crate) unsafe fn appended_items_match(list: usize, count_before: u16, tail_before: u32, new: usize) -> bool {
+pub(crate) unsafe fn appended_items_match(list: u32, count_before: u16, tail_before: u32, new: u32) -> bool {
     let acrescentados = read_u16(list).wrapping_sub(count_before);
     if acrescentados != read_u16(new) {
         return false;
     }
-    let mut a = if count_before == 0 { read_u32(list + 2) } else { read_u32(tail_before as usize + 6) } as usize;
-    let mut b = read_u32(new + 2) as usize;
+    let mut a = if count_before == 0 { read_u32(list + 2) } else { read_u32(tail_before as u32 + 6) } as u32;
+    let mut b = read_u32(new + 2) as u32;
     for _ in 0..acrescentados {
         if a == 0 || b == 0 {
             return false;
         }
-        let (da, db) = (read_u32(a) as usize, read_u32(b) as usize);
+        let (da, db) = (read_u32(a) as u32, read_u32(b) as u32);
         if core::slice::from_raw_parts(da as *const u8, 0x4f) != core::slice::from_raw_parts(db as *const u8, 0x4f) {
             return false;
         }
-        a = read_u32(a + 6) as usize;
-        b = read_u32(b + 6) as usize;
+        a = read_u32(a + 6) as u32;
+        b = read_u32(b + 6) as u32;
     }
     true
 }
 
 /// Runs the port with a temporary LLIST and checks its items against those the original appended to the real list;
 /// returns (result, equal).
-pub(crate) unsafe fn run_with_temp_list(list: usize, count_before: u16, tail_before: u32, copy: impl FnOnce(usize) -> u32) -> (u32, bool) {
+pub(crate) unsafe fn run_with_temp_list(list: u32, count_before: u16, tail_before: u32, copy: impl FnOnce(u32) -> u32) -> (u32, bool) {
     let mut new = [0u8; 0x10];
-    let p = new.as_mut_ptr() as usize;
+    let p = new.as_mut_ptr() as u32;
     exe::new_llist(p);
     let n = copy(p);
     let equal = appended_items_match(list, count_before, tail_before, p);
@@ -1996,7 +1996,7 @@ pub(crate) unsafe fn run_with_temp_list(list: usize, count_before: u16, tail_bef
 }
 
 /// Fixture list for (year, day, slice, group) via `get_fixture_list` with the cursor rewound; 0 if null.
-pub(crate) unsafe fn get_fixture_list_rewound(this: usize, year: u32, day: u32, slice: u32, group: u32) -> usize {
+pub(crate) unsafe fn get_fixture_list_rewound(this: u32, year: u32, day: u32, slice: u32, group: u32) -> u32 {
     let l = exe::fixture_manager_get_fixture_list(this, year, day, slice, group);
     if l != 0 {
         write_u32(l + llist::CURSOR, read_u32(l + 2));
@@ -2005,7 +2005,7 @@ pub(crate) unsafe fn get_fixture_list_rewound(this: usize, year: u32, day: u32, 
 }
 
 /// Next item of a LLIST (`next_list_item`) or 0.
-pub(crate) unsafe fn list_next_item(l: usize) -> usize {
+pub(crate) unsafe fn list_next_item(l: u32) -> u32 {
     exe::llist_get_next(l)
 }
 
@@ -2035,12 +2035,12 @@ pub(crate) unsafe fn fixture_matches_next_filter(f: Fixture, comp: i32, stage: i
 /// the port passes zero. Used in the cup draws (Cup.cpp 0x519d90, `exe::cup_process_fixture`,
 /// `exe::cup_label_round_extra_fixtures`). No SEH, no box (`get_fixture_list`'s only when out of memory).
 /// Original: `FIXTURE_MANAGER::find_next_fixture` (0x5ac920, fix_man.cpp, thiscall, ret 0x2c).
-pub(crate) unsafe extern "thiscall" fn find_next_fixture(this: usize, pano: *mut u16, pdia: *mut u16, pfatia: *mut u8, adiante: u32,
-    comp: i32, stage: i32, club: i32, club_b: i32, _a9: u32, _a10: u32, _a11: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn find_next_fixture(this: u32, pano: *mut u16, pdia: *mut u16, pfatia: *mut u8, adiante: u32,
+    comp: i32, stage: i32, club: i32, club_b: i32, _a9: u32, _a10: u32, _a11: u32) -> u32 {
     let table = read_usize(G_CLUB_COMP_TABLE);
-    let group = (exe::comp_active_key_nation_of_fixture(table.wrapping_add((comp as usize).wrapping_mul(107)), 0) as u32) as u8 as u32;
+    let group = (exe::comp_active_key_nation_of_fixture(table.wrapping_add((comp as u32).wrapping_mul(107)), 0) as u32) as u8 as u32;
     let (mut year, mut day, mut slice) = (*pano, *pdia, *pfatia as u16);
-    let find = |year: u16, day: u16, slice: u16| -> usize {
+    let find = |year: u16, day: u16, slice: u16| -> u32 {
         let l = get_fixture_list_rewound(this, year as u32, day as u32, slice as u32, group);
         if l == 0 {
             return 0;
@@ -2110,7 +2110,7 @@ pub(crate) unsafe extern "thiscall" fn find_next_fixture(this: usize, pano: *mut
 /// `exe::reservecomp_schedule_reserve_fixtures`, `exe::reservecomp_add_b_or_under21_fixture`. No SEH, no locals without
 /// a value.
 /// Original: `FIXTURE_MANAGER::is_stadium_in_use` (0x5ae870, fix_man.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn is_stadium_in_use(this: usize, stadium: usize, day: u32, year: u32, slice: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn is_stadium_in_use(this: u32, stadium: u32, day: u32, year: u32, slice: u32) -> u32 {
     if stadium == 0 {
         return 0;
     }
@@ -2148,10 +2148,10 @@ pub(crate) unsafe extern "thiscall" fn is_stadium_in_use(this: usize, stadium: u
     0
 }
 
-compare_value!(compare_is_stadium_in_use, is_stadium_in_use, IDX_IS_STADIUM_IN_USE, (estadio: usize, dia: u32, ano: u32, fatia: u32) -> u32);
+compare_value!(compare_is_stadium_in_use, is_stadium_in_use, IDX_IS_STADIUM_IN_USE as u32, (estadio: u32, dia: u32, ano: u32, fatia: u32) -> u32);
 
 /// Calls the original routine (ret 4) with eax = year and ecx = this, as its only caller does.
-pub(crate) unsafe fn call_original_with_year(o: usize, this: usize, year: u32) -> u32 {
+pub(crate) unsafe fn call_original_with_year(o: u32, this: u32, year: u32) -> u32 {
     let r: u32;
     core::arch::asm!(
         "push {a}",
@@ -2172,7 +2172,7 @@ pub(crate) unsafe fn call_original_with_year(o: usize, this: usize, year: u32) -
 /// `KEY_NATION_BELGIUM`, `KEY_NATION_FRANCE`) only have 1 on day 6; the others, 1 on days 5 and 6; otherwise 2. Returns
 /// only `al`.
 /// Original: `FIXTURE_MANAGER::get_time_slice` (0x5af2f0, fix_man.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn get_time_slice(_this: usize, comp: usize, day: u32) -> u8 {
+pub(crate) unsafe extern "thiscall" fn get_time_slice(_this: u32, comp: u32, day: u32) -> u8 {
     let comp = Competition(comp);
     let day = day as i16;
     if !comp.is_null() {
@@ -2194,7 +2194,7 @@ pub(crate) unsafe extern "thiscall" fn get_time_slice(_this: usize, comp: usize,
 /// 3), each visiting club from another nation (`.nation()`) — the home club (`.home_club()`, id `.home_club_id()`) and
 /// the away club (`.away_club()`, id `.away_club_id()`) — gets the illness risk on the day before the fixture.
 /// Original: `FIXTURE_MANAGER::add_away_trip_illness_risk` (0x5ab3c0, fix_man.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn add_away_trip_illness_risk(_this: usize, f: usize) {
+pub(crate) unsafe extern "thiscall" fn add_away_trip_illness_risk(_this: u32, f: u32) {
     let f = Fixture(f);
     let stadium = Stadium(f.stadium());
     if stadium.is_null() {
@@ -2233,9 +2233,9 @@ pub(crate) unsafe extern "thiscall" fn add_away_trip_illness_risk(_this: usize, 
 /// id +0), the index of the other nation's active key nation (the 35 records of 72 bytes at `G_LEAGUE_TABLE`: +0 the
 /// nation, active at `.league_selected()`, +0x14 the index); otherwise 0xff.
 /// Original: `fix_man_get_partner_key_nation_index` (0x5af5b0, fix_man.cpp, cdecl).
-pub(crate) unsafe extern "C" fn fix_man_get_partner_key_nation_index(club: usize) -> u8 {
+pub(crate) unsafe extern "C" fn fix_man_get_partner_key_nation_index(club: u32) -> u8 {
     let club = Club(club);
-    let nation = (club.nation().addr() as u32) as usize;
+    let nation = (club.nation().addr() as u32) as u32;
     if nation == 0 {
         return 0xff;
     }
@@ -2247,9 +2247,9 @@ pub(crate) unsafe extern "C" fn fix_man_get_partner_key_nation_index(club: usize
     } else {
         return 0xff;
     };
-    let target = read_u32(G_NATION_TABLE).wrapping_add(other.wrapping_mul(0x122)) as usize;
-    for i in 0..0x23usize {
-        let p = Nation(read_u32(G_LEAGUE_TABLE + i * 72) as usize);
+    let target = read_u32(G_NATION_TABLE).wrapping_add(other.wrapping_mul(0x122)) as u32;
+    for i in 0..0x23u32 {
+        let p = Nation(read_u32(G_LEAGUE_TABLE + i * 72) as u32);
         if !p.is_null() && p.league_selected() != 0 && p.addr() == target {
             return read_u8(0xb63d74 + i * 72);
         }
@@ -2267,7 +2267,7 @@ pub(crate) unsafe extern "C" fn fix_man_get_partner_key_nation_index(club: usize
 /// passes zero. Used on match days (set_up_the_day `set_up_the_day`, Rust, each list of the day), in the friendlies
 /// (0x5cbf3e), in the human manager (0x5fe83a), in the media (0x7776a8) and in 0x7e6498, 0x7e6ac9.
 /// Original: `FIXTURE_MANAGER::get_fixture_list_for_date` (0x5ae6a0, fix_man.cpp, stdcall, ret 0xc).
-pub(crate) unsafe extern "stdcall" fn get_fixture_list_for_date(data: usize, slice: u32, group: u32) -> usize {
+pub(crate) unsafe extern "stdcall" fn get_fixture_list_for_date(data: u32, slice: u32, group: u32) -> u32 {
     let year = (data as u32 & 0xffff_0000) | read_u16(data + 2) as u32;
     let day = read_u16(data) as u32;
     exe::fixture_manager_get_fixture_list(read_usize(G_FIXTURE_MANAGER), year, day, slice, group) // the match manager
@@ -2280,7 +2280,7 @@ pub(crate) unsafe extern "stdcall" fn get_fixture_list_for_date(data: usize, sli
 /// 2001, and the year goes in; otherwise in 2001 bit 0 is cleared and the year goes up if larger. Null table: the error box
 /// (fix_man.cpp, line 0x1032) and nothing else.
 /// Original: `mark_calendar_year` (0x5af180, fix_man.cpp, cdecl).
-pub(crate) unsafe extern "C" fn mark_calendar_year(game: usize) {
+pub(crate) unsafe extern "C" fn mark_calendar_year(game: u32) {
     let game = Fixture(game);
     let table = read_usize(G_CLUB_FIXTURE_YEAR_TABLE);
     if table == 0 {
@@ -2288,7 +2288,7 @@ pub(crate) unsafe extern "C" fn mark_calendar_year(game: usize) {
     }
     let year = game.year();
     for o in [0xc, 0x10] {
-        let e = table.wrapping_add((read_i32(game.addr() + o) as usize).wrapping_mul(2)) as *mut u16;
+        let e = table.wrapping_add((read_i32(game.addr() + o) as u32).wrapping_mul(2)) as *mut u16;
         let v = core::ptr::read_unaligned(e);
         if v & 0xfffe == 0 {
             let w = if year == 0x7d1 { 0 } else { v | 1 };
@@ -2317,7 +2317,7 @@ pub(crate) unsafe extern "C" fn mark_calendar_year(game: usize) {
 /// `LLIST::LLIST`; failing: the box 0xba). Then the year's fixtures are loaded (`FIXTURE_MANAGER::load_fixtures`).
 /// Returns `this`.
 /// Original: `FIXTURE_MANAGER::FIXTURE_MANAGER` (0x5a9cf0, fix_man.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn new_fixture_manager(this: usize, year: u32, other: usize, is_main: u8) -> usize {
+pub(crate) unsafe extern "thiscall" fn new_fixture_manager(this: u32, year: u32, other: u32, is_main: u8) -> u32 {
     if other == 0 && is_main != 0 {
         find_game_cd(0x5a9d65, 0x5a9da7);
     }
@@ -2347,9 +2347,9 @@ pub(crate) unsafe extern "thiscall" fn new_fixture_manager(this: usize, year: u3
             for j in 0..3 {
                 let mem = exe::crt_operator_new(0xe);
                 let list = if mem != 0 { exe::new_llist(mem) } else { 0 };
-                write_usize(read_usize(slices + j * 4) + k as usize * 4, list);
+                write_usize(read_usize(slices + j * 4) + k as u32 * 4, list);
             }
-            if (0..3).any(|j| read_usize(read_usize(slices + j * 4) + k as usize * 4) == 0) {
+            if (0..3).any(|j| read_usize(read_usize(slices + j * 4) + k as u32 * 4) == 0) {
                 show_error_at(FIX_MAN_CPP, 0xba);
                 return this;
             }
@@ -2365,7 +2365,7 @@ pub(crate) unsafe extern "thiscall" fn new_fixture_manager(this: usize, year: u3
 /// cleared, the three arrays freed; the main block also destroys the other year's block and frees the club dates table
 /// (`G_CLUB_FIXTURE_YEAR_TABLE`, then 0).
 /// Original: `FIXTURE_MANAGER::~FIXTURE_MANAGER` (0x5aa0d0, fix_man.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_fixture_manager(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_fixture_manager(this: u32) {
     let queue = read_usize(this + fixture_manager::MOVED_NEWS_QUEUE);
     if queue != 0 {
         exe::drop_llist(queue);
@@ -2379,7 +2379,7 @@ pub(crate) unsafe extern "thiscall" fn drop_fixture_manager(this: usize) {
         let mut k: i16 = 0;
         while (k as i32) < read_i8(G_KEY_NATION_ACTIVE_COUNT) as i32 {
             for j in 0..3 {
-                let slot = read_usize(slices + j * 4) + k as usize * 4;
+                let slot = read_usize(slices + j * 4) + k as u32 * 4;
                 let list = read_usize(slot);
                 if list != 0 {
                     exe::drop_llist(list);
@@ -2413,8 +2413,8 @@ pub(crate) unsafe extern "thiscall" fn drop_fixture_manager(this: usize) {
 /// Defect of the original: the empty file is removed by its bare name (`remove("fixtures_<year>.tmp")`), not in
 /// CM3_TEMP, so it stays.
 /// Original: `FIXTURE_MANAGER::save_fixtures` (0x5ac060, fix_man.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn save_fixtures(this: usize, save_all: u32) -> u32 {
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+pub(crate) unsafe extern "thiscall" fn save_fixtures(this: u32, save_all: u32) -> u32 {
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
     let name = this + fixture_manager::FILE_NAME;
     format(name, 0x9cc238, read_u16(this + fixture_manager::YEAR) as u32); // "fixtures_%d.tmp"
     let f = open_temp_file(name, 0x9a7f28); // "wb"
@@ -2423,7 +2423,7 @@ pub(crate) unsafe extern "thiscall" fn save_fixtures(this: usize, save_all: u32)
         return 0;
     }
     let mut count: i32 = 0;
-    let write_count = |count: i32| exe::crt_fwrite(&count as *const i32 as usize, 4, 1, f) == 1;
+    let write_count = |count: i32| exe::crt_fwrite(&count as *const i32 as u32, 4, 1, f) == 1;
     let fail = |row: u32| {
         show_error_at(FIX_MAN_CPP, row);
         exe::crt_fclose(f);
@@ -2437,7 +2437,7 @@ pub(crate) unsafe extern "thiscall" fn save_fixtures(this: usize, save_all: u32)
         let mut k = 0;
         while k < read_i8(G_KEY_NATION_ACTIVE_COUNT) as i32 {
             for j in 0..3 {
-                let list = read_usize(read_usize(slices + j * 4) + k as usize * 4);
+                let list = read_usize(read_usize(slices + j * 4) + k as u32 * 4);
                 let mut fixture = list_first(list);
                 while fixture != 0 {
                     exe::crt_fwrite(fixture, 0x4f, 1, f);
@@ -2472,8 +2472,8 @@ pub(crate) unsafe extern "thiscall" fn save_fixtures(this: usize, save_all: u32)
 
 /// Comparer for `new_fixture_manager`: only the original runs (it allocates the lists and loads the year); it checks
 /// the year, the leap year flag, the main flag, the other year and the first day's lists.
-pub(crate) unsafe extern "thiscall" fn compare_new_fixture_manager(this: usize, year: u32, other: usize, is_main: u8) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize, u8) -> usize>(IDX_NEW_FIXTURE_MANAGER)(this, year, other, is_main);
+pub(crate) unsafe extern "thiscall" fn compare_new_fixture_manager(this: u32, year: u32, other: u32, is_main: u8) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u8) -> u32>(IDX_NEW_FIXTURE_MANAGER as u32)(this, year, other, is_main);
     let ok = r == this && read_u16(this + fixture_manager::YEAR) == year as u16
         && read_u8(this + fixture_manager::LEAP_YEAR) == (exe::date_is_leap_year(year) != 0) as u8
         && read_u8(this + fixture_manager::IS_PRIMARY) == is_main && read_usize(this + fixture_manager::OTHER_YEAR) == other
@@ -2484,9 +2484,9 @@ pub(crate) unsafe extern "thiscall" fn compare_new_fixture_manager(this: usize, 
 
 /// Comparer for `drop_fixture_manager`: only the original runs (it frees the block); a main block must leave the club
 /// dates table freed (0) and no other year.
-pub(crate) unsafe extern "thiscall" fn compare_drop_fixture_manager(this: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_drop_fixture_manager(this: u32) {
     let main = read_u8(this + fixture_manager::IS_PRIMARY) != 0;
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_FIXTURE_MANAGER)(this);
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_FIXTURE_MANAGER as u32)(this);
     if main {
         SCOREBOARD.record(read_usize(G_CLUB_FIXTURE_YEAR_TABLE) == 0 && read_usize(this + fixture_manager::OTHER_YEAR) == 0,
             || "drop_fixture_manager: the main block kept the club dates or the other year".to_string());
@@ -2495,8 +2495,8 @@ pub(crate) unsafe extern "thiscall" fn compare_drop_fixture_manager(this: usize)
 
 /// Comparer for `save_fixtures`: both write the same file (the second write replaces the first); the year's file
 /// after each and the results must be the same.
-pub(crate) unsafe extern "thiscall" fn compare_save_fixtures(this: usize, save_all: u32) -> u32 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, u32) -> u32>(IDX_SAVE_FIXTURES)(this, save_all);
+pub(crate) unsafe extern "thiscall" fn compare_save_fixtures(this: u32, save_all: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_SAVE_FIXTURES as u32)(this, save_all);
     let name = this + fixture_manager::FILE_NAME;
     let original = read_temp_file(name);
     let n = save_fixtures(this, save_all);
@@ -2519,9 +2519,9 @@ pub(crate) unsafe extern "thiscall" fn compare_save_fixtures(this: usize, save_a
 /// backwards) and returns the count without writing the position.
 /// Original: `FIXTURE_MANAGER::scan_fixtures` (0x5acee0, fix_man.cpp, thiscall, ret 0x48).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn scan_fixtures(this: usize, year_at: *mut i16, day_at: *mut i16, slice_at: *mut u8, forward: u32,
+pub(crate) unsafe extern "thiscall" fn scan_fixtures(this: u32, year_at: *mut i16, day_at: *mut i16, slice_at: *mut u8, forward: u32,
                                                      comp: i32, round_min: i32, round_max: i32, club_a: i32, club_b: i32,
-                                                     _a10: u32, _a11: u32, _a12: u32, max: u32, out: usize, played: u32,
+                                                     _a10: u32, _a11: u32, _a12: u32, max: u32, out: u32, played: u32,
                                                      stage: u32, leg: u32, with_odd: u32) -> u32 {
     let filter = ScanFilter { comp, round_min, round_max, club_a, club_b, played: played as u8, stage: stage as u8, side: leg as u8, with_odd: with_odd as u8 };
     let max = max as u16 as i16;
@@ -2624,11 +2624,11 @@ pub(crate) unsafe extern "thiscall" fn scan_fixtures(this: usize, year_at: *mut 
 /// Comparer for `scan_fixtures`: the original on the real list and position; the copy on a temporary list and copies
 /// of the position: the count, the copied fixtures and the position written must match.
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn compare_scan_fixtures(this: usize, year_at: *mut i16, day_at: *mut i16, slice_at: *mut u8, forward: u32,
+pub(crate) unsafe extern "thiscall" fn compare_scan_fixtures(this: u32, year_at: *mut i16, day_at: *mut i16, slice_at: *mut u8, forward: u32,
                                                              comp: i32, round_min: i32, round_max: i32, club_a: i32, club_b: i32,
-                                                             a10: u32, a11: u32, a12: u32, max: u32, out: usize, played: u32,
+                                                             a10: u32, a11: u32, a12: u32, max: u32, out: u32, played: u32,
                                                              stage: u32, leg: u32, with_odd: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, *mut i16, *mut i16, *mut u8, u32, i32, i32, i32, i32, i32, u32, u32, u32, u32, usize, u32, u32, u32, u32) -> u32>(IDX_SCAN_FIXTURES);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, *mut i16, *mut i16, *mut u8, u32, i32, i32, i32, i32, i32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32>(IDX_SCAN_FIXTURES as u32);
     let (mut y, mut d, mut s) = (*year_at, *day_at, *slice_at);
     let (count_before, tail_before) = (read_u16(out), read_u32(out + llist::TAIL));
     let r = o(this, year_at, day_at, slice_at, forward, comp, round_min, round_max, club_a, club_b, a10, a11, a12, max, out, played, stage, leg, with_odd);
@@ -2642,17 +2642,17 @@ pub(crate) unsafe extern "thiscall" fn compare_scan_fixtures(this: usize, year_a
 }
 
 /// The whole of a CM3_TEMP file (empty when it does not open).
-pub(crate) unsafe fn read_temp_file(name: usize) -> Vec<u8> {
+pub(crate) unsafe fn read_temp_file(name: u32) -> Vec<u8> {
     let f = open_temp_file(name, 0x98f928); // "rb"
     if f == 0 {
         return Vec::new();
     }
     exe::crt_fseek(f, 0, 2);
-    let size = exe::crt_ftell(f).max(0) as usize;
+    let size = exe::crt_ftell(f).max(0) as u32;
     exe::crt_fseek(f, 0, 0);
-    let mut v = vec![0u8; size];
+    let mut v = vec![0u8; size as usize];
     if size != 0 {
-        exe::crt_fread(v.as_mut_ptr() as usize, size as u32, 1, f);
+        exe::crt_fread(v.as_mut_ptr() as u32, size as u32, 1, f);
     }
     exe::crt_fclose(f);
     v
@@ -2680,7 +2680,7 @@ pub(crate) unsafe fn scan_fixtures_nations(comp: i32, club_a: i32, club_b: i32) 
         nations.push(comp_key_nation(comp as u32));
     } else {
         if club_a != -1 {
-            let club = club_at(club_a as isize);
+            let club = club_at(club_a as i32);
             if exe::database_is_national_team(club) != 0 {
                 nations.extend_from_slice(&[0, 1]);
             } else {
@@ -2688,7 +2688,7 @@ pub(crate) unsafe fn scan_fixtures_nations(comp: i32, club_a: i32, club_b: i32) 
             }
         }
         if club_b != -1 {
-            club_nations(club_at(club_b as isize), &mut nations);
+            club_nations(club_at(club_b as i32), &mut nations);
         }
     }
     for i in 0..nations.len().saturating_sub(1) {
@@ -2736,7 +2736,7 @@ pub(crate) unsafe fn scan_filter_matches(f: Fixture, s: &ScanFilter) -> bool {
 }
 
 /// The source file named in the fixture calendar's error boxes.
-pub(crate) const FIX_MAN_CPP: usize = 0x9cc208;
+pub(crate) const FIX_MAN_CPP: u32 = 0x9cc208;
 
 /// The filters of a calendar scan: the stage (+0x42; 0xfe any), the competition (+0; -1 any), the round (+0x34, word:
 /// from `round_min` to `round_max`, or exactly `round_min` without a maximum; -1 any), clubs A and B (home +0xc or

@@ -5,7 +5,7 @@ use super::*;
 /// The table (`t`) holds 6-byte dates: `+0` the rule, `+1` the window number, `+2` the weekday the date moves to (0xff
 /// none) [inference], `+3` the day, `+4` the month (0 = January), `+5` 1 at the start of the window and 0 at the end;
 /// two dates per window. Allocated via `0x944e46`; out of memory, the box of line `linha` of source file `arquivo`.
-pub(crate) unsafe fn set_transfer_windows(this: usize, n: u8, t: &[[u8; 6]], file: usize, row: u32) {
+pub(crate) unsafe fn set_transfer_windows(this: u32, n: u8, t: &[[u8; 6]], file: u32, row: u32) {
     write_u8(this + 8, n);
     let j = exe::crt_malloc((t.len() * 6) as u32);
     write_u32(this + 4, j as u32);
@@ -14,24 +14,24 @@ pub(crate) unsafe fn set_transfer_windows(this: usize, n: u8, t: &[[u8; 6]], fil
         return;
     }
     for (k, r) in t.iter().enumerate() {
-        core::ptr::copy_nonoverlapping(r.as_ptr(), (j + k * 6) as *mut u8, 6);
+        core::ptr::copy_nonoverlapping(r.as_ptr(), (j + ((k * 6) as u32)) as *mut u8, 6);
     }
 }
 
 /// Side-by-side comparer for transfer rules constructors: original on the object, copy on a scratch copy; fields and
 /// windows must match.
-pub(crate) unsafe fn compare_transfer_rules_ctor(name: &str, this: usize, o: impl FnOnce(), c: impl FnOnce(usize)) {
+pub(crate) unsafe fn compare_transfer_rules_ctor(name: &str, this: u32, o: impl FnOnce(), c: impl FnOnce(u32)) {
     let mut s = [0u8; 0x20];
     core::ptr::copy_nonoverlapping(this as *const u8, s.as_mut_ptr(), 0x19);
     o();
-    let r = s.as_mut_ptr() as usize;
+    let r = s.as_mut_ptr() as u32;
     c(r);
     let a = core::slice::from_raw_parts(this as *const u8, 0x19);
     let fields = a[..4] == s[..4] && a[8..] == s[8..0x19];
-    let (ja, jb) = (read_u32(this + 4) as usize, read_u32(r + 4) as usize);
-    let n = s[8] as usize * 12;
+    let (ja, jb) = (read_u32(this + 4) as u32, read_u32(r + 4) as u32);
+    let n = s[8] as u32 * 12;
     let windows = if ja != 0 && jb != 0 {
-        core::slice::from_raw_parts(ja as *const u8, n) == core::slice::from_raw_parts(jb as *const u8, n)
+        core::slice::from_raw_parts(ja as *const u8, n as usize) == core::slice::from_raw_parts(jb as *const u8, n as usize)
     } else {
         ja == jb
     };
@@ -52,7 +52,7 @@ pub(crate) const ENGLAND_TRANSFER_WINDOWS: [[u8; 6]; 2] = [
 /// Thursday [inference]); England's other rules (non-EU players, loans: 5 a season and 2 at once, same league) live in
 /// the vtable 0x969f4c methods
 /// Original: `ENGLAND_RULES::ENGLAND_RULES` (0x579b30, england_rules.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn construct_england_rules(this: usize, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_england_rules(this: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> u32 {
     covered!("cqk_1 england");
     construct_nation_rules(this, [a1, a2, a3, a4, a5], 0x969f4c, 1, &ENGLAND_TRANSFER_WINDOWS, 0x9c4498, 0x4f);
     this
@@ -71,12 +71,12 @@ pub(crate) const AUSTRALIA_TRANSFER_WINDOWS: [[u8; 6]; 2] = [
 ];
 
 /// Club of a contract: club table + 0x245 x contract +4.
-pub(crate) unsafe fn england_rules_club_of_contract(c: Contract) -> usize {
+pub(crate) unsafe fn england_rules_club_of_contract(c: Contract) -> u32 {
     read_usize(G_CLUB_TABLE).wrapping_add(c.club().wrapping_mul(club::SIZE))
 }
 
 /// The borrowing club's 16-byte entry in the season loans table ([[0xde1f54] + 0x91c] + id x 16; byte +0 is the count).
-pub(crate) unsafe fn season_loans_entry(club: Club) -> usize {
+pub(crate) unsafe fn season_loans_entry(club: Club) -> u32 {
     read_usize(read_usize(G_TRANSFER_MANAGER) + transfer_manager_fields::SEASON_LOAN_COUNTS).wrapping_add(read_usize(club.addr()).wrapping_mul(16))
 }
 
@@ -93,10 +93,10 @@ pub(crate) unsafe fn season_loans_entry(club: Club) -> usize {
 /// `exe::contract_manager_get_loan_contract`): 0x26. Outside the window (`exe::transfer_rules_find_open_window`): 9,
 /// with the nation's adjective (`exe::nation_get_nationality_adjective`).
 /// Original: `ENGLAND_RULES::can_loan_player` (0x579d60, england_rules.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn england_rules_can_loan_player(this: usize, club: usize, player: usize, msg: usize, reason: *mut u16) -> u32 {
+pub(crate) unsafe extern "thiscall" fn england_rules_can_loan_player(this: u32, club: u32, player: u32, msg: u32, reason: *mut u16) -> u32 {
     let club = Club(club);
     // 0x66f4e0: the message text (push ...; push format; push destination; add esp, 0x14) -> variadic cdecl
-    let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    let text: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     let c = game_get_contract_and_store(player);
     if c == 0 || england_rules_club_of_contract(Contract(c)) == 0 {
         return 1;
@@ -131,7 +131,7 @@ pub(crate) unsafe extern "thiscall" fn england_rules_can_loan_player(this: usize
     }
     // 0x4cf6d0: push person; mov ecx, [0xae1050] -> thiscall, ret 4 (the loan contract)
     let mut n: i8 = 0;
-    for k in 0..50usize {
+    for k in 0..50u32 {
         let p = club.squad(k);
         if p == 0 {
             continue;
@@ -167,7 +167,7 @@ pub(crate) unsafe extern "thiscall" fn england_rules_can_loan_player(this: usize
     if msg != 0 {
         // 0x6181d0: push 2; push 100; push buffer; push nation; add esp, 0x10 -> cdecl (the nation’s adjective)
         let mut buf = [0u8; 100];
-        exe::nation_get_nationality_adjective(read_usize(this + transfer_rules::NATION_ID), (buf.as_mut_ptr()) as *mut u8 as usize, 100, 2);
+        exe::nation_get_nationality_adjective(read_usize(this + transfer_rules::NATION_ID), (buf.as_mut_ptr()) as *mut u8 as u32, 100, 2);
         text(msg, 0x987d38, 100, 100, buf.as_ptr());
     }
     if !reason.is_null() {
@@ -178,7 +178,7 @@ pub(crate) unsafe extern "thiscall" fn england_rules_can_loan_player(this: usize
 
 /// adds 1 to the season loan count of the borrowing club when it is English
 /// Original: `ENGLAND_RULES::record_loan` (0x579fd0, england_rules.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn record_loan(_this: usize, offer: usize) {
+pub(crate) unsafe extern "thiscall" fn record_loan(_this: u32, offer: u32) {
     let club = Club(read_usize(G_CLUB_TABLE).wrapping_add(read_usize(offer + 8).wrapping_mul(club::SIZE)));
     let nation = club.nation().addr();
     if nation != 0 && read_usize(nation) == read_usize(KEY_NATION_ENGLAND) {
@@ -194,15 +194,15 @@ pub(crate) unsafe extern "thiscall" fn record_loan(_this: usize, offer: usize) {
 /// `exe::date_date_549f70` with 1998), the season count (`season_loans_entry`) of each club (`G_CLUB_COUNT` in
 /// `G_CLUB_TABLE`) of these rules' nation (+0xa) goes back to zero.
 /// Original: `ENGLAND_RULES::daily_update` (0x57a020, england_rules.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn england_rules_daily_update(this: usize, data: usize) {
+pub(crate) unsafe extern "thiscall" fn england_rules_daily_update(this: u32, data: u32) {
     let mut d = [0u8; 8];
-    let r = exe::date_date_549f70((d.as_mut_ptr() as usize) as usize as *mut [u16; 4], (0x14) as i32 as u32, (5) as i32 as u32, 0x7ce, (-1) as i32 as u32);
+    let r = exe::date_date_549f70((d.as_mut_ptr() as u32) as u32 as *mut [u16; 4], (0x14) as i32 as u32, (5) as i32 as u32, 0x7ce, (-1) as i32 as u32);
     if read_i16(data) != read_i16(r) {
         return;
     }
     let mut i: i32 = 0;
     while i < read_usize(G_CLUB_COUNT) as i32 {
-        let club = Club(read_usize(G_CLUB_TABLE).wrapping_add((i as usize).wrapping_mul(club::SIZE)));
+        let club = Club(read_usize(G_CLUB_TABLE).wrapping_add((i as u32).wrapping_mul(club::SIZE)));
         if club.nation().addr() == read_usize(this + transfer_rules::NATION_ID) {
             write_u8(season_loans_entry(club), 0);
         }
@@ -211,12 +211,12 @@ pub(crate) unsafe extern "thiscall" fn england_rules_daily_update(this: usize, d
 }
 
 /// Bytes of a message up to the zero (at most 0x200).
-pub(crate) unsafe fn message_text(msg: usize) -> Vec<u8> {
+pub(crate) unsafe fn message_text(msg: u32) -> Vec<u8> {
     let mut v = Vec::new();
     if msg == 0 {
         return v;
     }
-    for k in 0..0x200usize {
+    for k in 0..0x200u32 {
         let b = read_u8(msg + k);
         v.push(b);
         if b == 0 {
@@ -228,10 +228,10 @@ pub(crate) unsafe fn message_text(msg: usize) -> Vec<u8> {
 
 /// Shared comparer for loan rules (can loan): side by side on return, [0xae1080] and reason; message checked by text
 /// and restored to the original's.
-pub(crate) unsafe fn england_rules_compare_can_loan(o: unsafe extern "thiscall" fn(usize, usize, usize, usize, *mut u16) -> u32, r: unsafe extern "thiscall" fn(usize, usize, usize, usize, *mut u16) -> u32, name: &str, this: usize, club: usize, player: usize, msg: usize, reason: *mut u16) -> u32 {
-    let mut regions = vec![(G_CONTRACT_LOOKUP_RESULT, 4usize)];
+pub(crate) unsafe fn england_rules_compare_can_loan(o: unsafe extern "thiscall" fn(u32, u32, u32, u32, *mut u16) -> u32, r: unsafe extern "thiscall" fn(u32, u32, u32, u32, *mut u16) -> u32, name: &str, this: u32, club: u32, player: u32, msg: u32, reason: *mut u16) -> u32 {
+    let mut regions = vec![(G_CONTRACT_LOOKUP_RESULT, 4u32)];
     if !reason.is_null() {
-        regions.push((reason as usize, 2));
+        regions.push((reason as u32, 2));
     }
     let mut to = Vec::new();
     let mut tr = Vec::new();
@@ -262,12 +262,12 @@ pub(crate) unsafe fn england_rules_compare_can_loan(o: unsafe extern "thiscall" 
 /// with 1998) and with the player under 24 (`age()`): the base rule period (`exe::transfer_rules_get_loan_period`).
 /// Otherwise it starts the following month (`exe::date_get_month`) and ends three months later.
 /// Original: `ENGLAND_RULES::get_loan_period` (0x579c70, england_rules.cpp, thiscall, ret 0x1c).
-pub(crate) unsafe extern "thiscall" fn england_rules_get_loan_period(this: usize, club: usize, a2: u32, start_month: *mut i8, start_year: *mut i16, end_month: *mut i8, end_year: *mut i16, player: usize) {
+pub(crate) unsafe extern "thiscall" fn england_rules_get_loan_period(this: u32, club: u32, a2: u32, start_month: *mut i8, start_year: *mut i16, end_month: *mut i8, end_year: *mut i16, player: u32) {
     let player = Staff(player);
     // 0x549f70: push -1; push 0x7ce; push 5; push 0x13; lea ecx, local -> thiscall, ret 0x10
     let mut d = [0u8; 8];
-    exe::date_date_549f70((d.as_mut_ptr() as usize) as usize as *mut [u16; 4], (0x13) as i32 as u32, (5) as i32 as u32, 0x7ce, (-1) as i32 as u32);
-    if read_i16(G_CURRENT_DATE) > read_i16(d.as_ptr() as usize) && ((player.age() as u8) as i8) < 0x18 { // cqe6: abaixo de 24 anos
+    exe::date_date_549f70((d.as_mut_ptr() as u32) as u32 as *mut [u16; 4], (0x13) as i32 as u32, (5) as i32 as u32, 0x7ce, (-1) as i32 as u32);
+    if read_i16(G_CURRENT_DATE) > read_i16(d.as_ptr() as u32) && ((player.age() as u8) as i8) < 0x18 { // cqe6: abaixo de 24 anos
         covered!("cqe_6 england youth period");
         // 0x8e8bd0: the same 7 arguments pushed again; mov ecx, esi (this) -> thiscall, ret 0x1c
         exe::transfer_rules_get_loan_period(this, club, a2, start_month, start_year, end_month, end_year, player);
@@ -295,14 +295,14 @@ pub(crate) unsafe extern "thiscall" fn england_rules_get_loan_period(this: usize
 /// `transfer_rules_vtable::FILL_SQUAD_RESTRICTIONS` of England: the 42-byte record `out` at 0xff (no limit) and byte
 /// +5 [inference: the non-EU limit] 3. The fixture is not read.
 /// Original: `ENGLAND_RULES::fill_squad_restrictions` (0x579c50, england_rules.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn england_rules_fill_squad_restrictions(_this: usize, _fixture: usize, out: usize) {
+pub(crate) unsafe extern "thiscall" fn england_rules_fill_squad_restrictions(_this: u32, _fixture: u32, out: u32) {
     covered!("sx21_5 england squad limits");
     fill_squad_restrictions_with(out, &[(5, 3)]); // sx21_5: three non-EU players
 }
 
 /// Comparer for `england_rules_fill_squad_restrictions`.
-pub(crate) unsafe extern "thiscall" fn compare_england_rules_fill_squad_restrictions(this: usize, fixture: usize, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_ENGLAND_RULES_FILL_SQUAD_RESTRICTIONS);
+pub(crate) unsafe extern "thiscall" fn compare_england_rules_fill_squad_restrictions(this: u32, fixture: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_ENGLAND_RULES_FILL_SQUAD_RESTRICTIONS as u32);
     compare_squad_restrictions("england_rules_fill_squad_restrictions", o, england_rules_fill_squad_restrictions, this, fixture, out);
 }
 
@@ -314,7 +314,7 @@ pub(crate) unsafe extern "thiscall" fn compare_england_rules_fill_squad_restrict
 /// `KEY_CLUB_COMP_ENGLISH_LEAGUE_CUP`, a player who already played that cup for another club (`cup_tied_entry`) gets 1;
 /// any other case, the base answer (`TRANSFER_RULES::get_ineligibility_code`).
 /// Original: `ENGLAND_RULES::get_ineligibility_code` (0x57a090, england_rules.cpp, thiscall, ret 8, al).
-pub(crate) unsafe extern "thiscall" fn england_rules_get_ineligibility_code(this: usize, player: usize, fixture: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn england_rules_get_ineligibility_code(this: u32, player: u32, fixture: u32) -> u32 {
     if cup_tied_entry(player, fixture, &[KEY_CLUB_COMP_ENGLISH_FA_CUP, KEY_CLUB_COMP_ENGLISH_LEAGUE_CUP]) != 0 {
         covered!("sx21_5 england cup-tied");
         return 1; // sx21_5: cup-tied
@@ -323,13 +323,13 @@ pub(crate) unsafe extern "thiscall" fn england_rules_get_ineligibility_code(this
 }
 
 /// Comparer for `england_rules_get_ineligibility_code`.
-pub(crate) unsafe extern "thiscall" fn compare_england_rules_get_ineligibility_code(this: usize, player: usize, fixture: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> u32>(IDX_ENGLAND_RULES_GET_INELIGIBILITY_CODE);
+pub(crate) unsafe extern "thiscall" fn compare_england_rules_get_ineligibility_code(this: u32, player: u32, fixture: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_ENGLAND_RULES_GET_INELIGIBILITY_CODE as u32);
     compare_ineligibility("england_rules_get_ineligibility_code", o, england_rules_get_ineligibility_code, this, player, fixture)
 }
 
 /// Fills a 42-byte match squad restriction record: every byte 0xff (no limit), then the given bytes.
-pub(crate) unsafe fn fill_squad_restrictions_with(out: usize, limits: &[(usize, u8)]) {
+pub(crate) unsafe fn fill_squad_restrictions_with(out: u32, limits: &[(u32, u8)]) {
     for k in 0..42 {
         write_u8(out + k, 0xff);
     }
@@ -339,15 +339,15 @@ pub(crate) unsafe fn fill_squad_restrictions_with(out: usize, limits: &[(usize, 
 }
 
 /// Side-by-side comparer of a `fill_squad_restrictions` over the 42 bytes.
-pub(crate) unsafe fn compare_squad_restrictions(name: &str, o: unsafe extern "thiscall" fn(usize, usize, usize), r: unsafe extern "thiscall" fn(usize, usize, usize), this: usize, fixture: usize, out: usize) {
-    let (_, _, equal, mo, mr) = crate::comparison::side_by_side(&[(out, 42)], || o(this, fixture, out), || r(this, fixture, out));
+pub(crate) unsafe fn compare_squad_restrictions(name: &str, o: unsafe extern "thiscall" fn(u32, u32, u32), r: unsafe extern "thiscall" fn(u32, u32, u32), this: u32, fixture: u32, out: u32) {
+    let (_, _, equal, mo, mr) = crate::comparison::side_by_side(&[(out as usize as u32, 42)], || o(this, fixture, out), || r(this, fixture, out));
     SCOREBOARD.record(equal, || format!("{}(fixture {:#x}) original={:x?} rust={:x?}", name, fixture, mo, mr));
 }
 
 /// The base eligibility (`TRANSFER_RULES::get_ineligibility_code`), the answer of every country's own version when
 /// its rule does not apply.
-pub(crate) unsafe fn base_ineligibility_code(this: usize, player: usize, fixture: usize) -> u32 {
-    let f: unsafe extern "thiscall" fn(usize, usize, usize) -> u32 = core::mem::transmute(FN_TRANSFER_RULES_GET_INELIGIBILITY_CODE);
+pub(crate) unsafe fn base_ineligibility_code(this: u32, player: u32, fixture: u32) -> u32 {
+    let f: unsafe extern "thiscall" fn(u32, u32, u32) -> u32 = core::mem::transmute(FN_TRANSFER_RULES_GET_INELIGIBILITY_CODE as usize);
     f(this, player, fixture)
 }
 
@@ -358,7 +358,7 @@ pub(crate) unsafe fn base_ineligibility_code(this: usize, player: usize, fixture
 /// entry in the competition's statistics (`exe::comp_stats_find_player_entry` on the Comp_Stats at +8 of the
 /// competition's object in `G_COMP_OBJECT_TABLE`; none: 0); with a current club (`club_job()`; none: 0), the entry's
 /// club id (+8) other than that club's.
-pub(crate) unsafe fn cup_tied_entry(player: usize, fixture: usize, cups: &[usize]) -> usize {
+pub(crate) unsafe fn cup_tied_entry(player: u32, fixture: u32, cups: &[u32]) -> u32 {
     let comp = Fixture(fixture).competition().addr();
     if comp == 0 {
         return 0;
@@ -371,7 +371,7 @@ pub(crate) unsafe fn cup_tied_entry(player: usize, fixture: usize, cups: &[usize
     if sheet == 0 {
         return 0;
     }
-    let object = League(read_usize(read_usize(G_COMP_OBJECT_TABLE) + id as usize * 4));
+    let object = League(read_usize(read_usize(G_COMP_OBJECT_TABLE) + id as u32 * 4));
     let entry = exe::comp_stats_find_player_entry(object.comp_stats(), sheet);
     let club = Staff(player).club_job().addr();
     if entry == 0 || club == 0 || read_u32(entry + 8) == read_u32(club) { // entry +8: the club he played for
@@ -381,8 +381,8 @@ pub(crate) unsafe fn cup_tied_entry(player: usize, fixture: usize, cups: &[usize
 }
 
 /// Comparer of a `get_ineligibility_code`: the code (al) of both and `G_CONTRACT_LOOKUP_RESULT`, side by side.
-pub(crate) unsafe fn compare_ineligibility(name: &str, o: unsafe extern "thiscall" fn(usize, usize, usize) -> u32, r: unsafe extern "thiscall" fn(usize, usize, usize) -> u32, this: usize, player: usize, fixture: usize) -> u32 {
-    let (ro, rr, equal, mo, mr) = crate::comparison::side_by_side(&[(G_CONTRACT_LOOKUP_RESULT, 4)], || o(this, player, fixture), || r(this, player, fixture));
+pub(crate) unsafe fn compare_ineligibility(name: &str, o: unsafe extern "thiscall" fn(u32, u32, u32) -> u32, r: unsafe extern "thiscall" fn(u32, u32, u32) -> u32, this: u32, player: u32, fixture: u32) -> u32 {
+    let (ro, rr, equal, mo, mr) = crate::comparison::side_by_side(&[(G_CONTRACT_LOOKUP_RESULT as usize as u32, 4)], || o(this, player, fixture), || r(this, player, fixture));
     SCOREBOARD.record(equal && ro as u8 == rr as u8, || format!("{}(player {:#x}, fixture {:#x}) original={} {:x?} rust={} {:x?}", name, player, fixture, ro as u8, mo, rr as u8, mr));
     ro
 }

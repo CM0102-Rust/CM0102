@@ -20,11 +20,11 @@ use super::*;
 /// (`exe::league_sort_table`(this, 0); 0: the box at line 0x68). Returns this.
 /// Original: `SubLeague::SubLeague` (0x88c6d0, sub_league.cpp, thiscall, ret 0x30).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn construct_sub_league(this: usize, count: u32, club_ids: usize, a3: u32, a4: u32, a5: u32, a6: u32, comp_id: i32, win_points: u32,
-    draw_points: u32, tiebreaks: usize, a11: u32, a12: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_sub_league(this: u32, count: u32, club_ids: u32, a3: u32, a4: u32, a5: u32, a6: u32, comp_id: i32, win_points: u32,
+    draw_points: u32, tiebreaks: u32, a11: u32, a12: u32) -> u32 {
     let this = League(this);
     let l = this;
-    let base: unsafe extern "thiscall" fn(usize) -> usize = core::mem::transmute(FN_LEAGUE_LEAGUE);
+    let base: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(FN_LEAGUE_LEAGUE as usize);
     base(this.addr());
     this.set_win_points(win_points as u8); // cqx14: the win points
     this.set_draw_points(draw_points as u8);
@@ -33,14 +33,14 @@ pub(crate) unsafe extern "thiscall" fn construct_sub_league(this: usize, count: 
         write_u8(this.addr() + league::TIEBREAKS + k, read_u8(tiebreaks + k));
     }
     write_u32(this.addr() + league::PROMOTED_COUNT, 0);
-    this.set_stage_count((0) as usize);
-    this.set_current_stage((u32::MAX) as usize);
+    this.set_stage_count((0) as u32);
+    this.set_current_stage((u32::MAX) as u32);
     this.set_stage_index(0xfe);
     this.set_legs(0u16 as i16);
-    this.set_stages((0) as usize);
+    this.set_stages((0) as u32);
     write_u32(this.addr() + 8, 0);
-    this.set_complete((1) as usize);
-    let comp = if comp_id >= 0 && comp_id < read_i32(0xae2378) { read_usize(G_CLUB_COMP_TABLE).wrapping_add((comp_id as usize).wrapping_mul(0x6b)) } else { 0 };
+    this.set_complete((1) as u32);
+    let comp = if comp_id >= 0 && comp_id < read_i32(0xae2378) { read_usize(G_CLUB_COMP_TABLE).wrapping_add((comp_id as u32).wrapping_mul(0x6b)) } else { 0 };
     write_usize(this.addr() + 4, comp);
     this.set_club_count((count as u16) as i16);
     let t = exe::crt_malloc((l.club_count() as i32 as u32).wrapping_mul(league_table_row::SIZE as u32));
@@ -53,7 +53,7 @@ pub(crate) unsafe extern "thiscall" fn construct_sub_league(this: usize, count: 
     let mut i = 0i8;
     while (i as i32) < n {
         covered!("cqx_14 sub league row");
-        let club = read_usize(G_CLUB_TABLE).wrapping_add(read_usize(club_ids.wrapping_add((i as isize * 4) as usize)).wrapping_mul(club::SIZE));
+        let club = read_usize(G_CLUB_TABLE).wrapping_add(read_usize(club_ids.wrapping_add((i as i32 * 4) as u32)).wrapping_mul(club::SIZE));
         exe::league_init_table_row(l, i as u8 as u32, club, 0, 0);
         i = i.wrapping_add(1);
     }
@@ -72,9 +72,9 @@ pub(crate) unsafe extern "thiscall" fn construct_sub_league(this: usize, count: 
 /// (`sub_league_bytes`) must be equal; the copy's table is freed (League::free_table `exe::league_free_table`(copy, 0))
 /// and then the scratch object.
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn compare_construct_sub_league(this: usize, count: u32, club_ids: usize, a3: u32, a4: u32, a5: u32, a6: u32, comp_id: i32, win_points: u32,
-    draw_points: u32, tiebreaks: usize, a11: u32, a12: u32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize, u32, u32, u32, u32, i32, u32, u32, usize, u32, u32) -> usize>(IDX_CONSTRUCT_SUB_LEAGUE);
+pub(crate) unsafe extern "thiscall" fn compare_construct_sub_league(this: u32, count: u32, club_ids: u32, a3: u32, a4: u32, a5: u32, a6: u32, comp_id: i32, win_points: u32,
+    draw_points: u32, tiebreaks: u32, a11: u32, a12: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, i32, u32, u32, u32, u32, u32) -> u32>(IDX_CONSTRUCT_SUB_LEAGUE as u32);
     let r = o(this, count, club_ids, a3, a4, a5, a6, comp_id, win_points, draw_points, tiebreaks, a11, a12);
     let scratch = exe::crt_malloc(0x200);
     if scratch == 0 {
@@ -93,12 +93,12 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_sub_league(this: usize,
 
 /// The bytes of a mini league to compare: the counts, points, tie-breaks and competition, and each row's club,
 /// position and totals (without the row's head-to-head and history pointers, +5..+0xd).
-pub(crate) unsafe fn sub_league_bytes(this: usize) -> Vec<u8> {
+pub(crate) unsafe fn sub_league_bytes(this: u32) -> Vec<u8> {
     let l = League(this);
-    let mut v: Vec<u8> = [4usize, 5, 6, 7, league::WIN_POINTS, league::DRAW_POINTS, league::TIEBREAKS, league::TIEBREAKS + 1, league::TIEBREAKS + 2, league::TIEBREAKS + 3,
+    let mut v: Vec<u8> = [4u32, 5, 6, 7, league::WIN_POINTS, league::DRAW_POINTS, league::TIEBREAKS, league::TIEBREAKS + 1, league::TIEBREAKS + 2, league::TIEBREAKS + 3,
         league::CLUB_COUNT, league::CLUB_COUNT + 1].iter().map(|&o| read_u8(this + o)).collect();
     if l.table() != 0 {
-        for i in 0..(l.club_count() as i32).clamp(0, 0x100) as usize {
+        for i in 0..(l.club_count() as i32).clamp(0, 0x100) as u32 {
             let r = l.table() + league_table_row::SIZE * i;
             v.extend((0..5).chain(0xd..league_table_row::SIZE).map(|k| read_u8(r + k)));
         }
@@ -119,11 +119,11 @@ pub(crate) unsafe fn sub_league_bytes(this: usize) -> Vec<u8> {
 /// through virtual `comp_vtable::ADD_RESULT`(fixture, 0). The local list is destroyed; returns 1.
 /// Original: `SubLeague::add_results_between_members` (0x88c9f0, sub_league.cpp, thiscall, ret 0x1c).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn sub_league_add_results_between_members(this: usize, round_min: i32, round_max: i32, from: usize, to: usize, comp_id: u32,
-    max: u32, list: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn sub_league_add_results_between_members(this: u32, round_min: i32, round_max: i32, from: u32, to: u32, comp_id: u32,
+    max: u32, list: u32) -> u32 {
     let league = League(this);
     let mut own = [0u8; 0x10];
-    let own = own.as_mut_ptr() as usize;
+    let own = own.as_mut_ptr() as u32;
     exe::new_llist(own);
     let list = if list != 0 {
         list
@@ -132,8 +132,8 @@ pub(crate) unsafe extern "thiscall" fn sub_league_add_results_between_members(th
         // simplification: the original passes dwords with stack leftovers above the words; scan_fixtures only reads the words
         let (mut year, mut day, mut slice) = (read_i16(from + 2) as u16 as u32, read_i16(from) as u16 as u32, 0u8);
         let (round_min, round_max, unread) = if round_min == -1 { (-1, -1, 0) } else { (round_min, round_max, -1) };
-        let scan: unsafe extern "thiscall" fn(usize, *mut u32, *mut u32, *mut u8, u32, u32, i32, i32, i32, i32, i32, i32, i32, u32, usize, u32, i32, i32, u32) -> u32 =
-            core::mem::transmute(FN_FIXTURE_MANAGER_SCAN_FIXTURES);
+        let scan: unsafe extern "thiscall" fn(u32, *mut u32, *mut u32, *mut u8, u32, u32, i32, i32, i32, i32, i32, i32, i32, u32, u32, u32, i32, i32, u32) -> u32 =
+            core::mem::transmute(FN_FIXTURE_MANAGER_SCAN_FIXTURES as usize);
         scan(read_usize(G_FIXTURE_MANAGER), &mut year, &mut day, &mut slice, 1, comp_id, round_min, round_max, -1, -1, unread, unread, unread, max, own, 1, -2, -1, 0);
         own
     };
@@ -142,7 +142,7 @@ pub(crate) unsafe extern "thiscall" fn sub_league_add_results_between_members(th
     while f != 0 {
         let mut date = [0u8; 8];
         let after = to != 0 && {
-            exe::new_date(date.as_mut_ptr() as usize, read_i16(f + fixture::DAY) as u16 as u32, read_i16(f + fixture::YEAR) as u16 as u32);
+            exe::new_date(date.as_mut_ptr() as u32, read_i16(f + fixture::DAY) as u16 as u32, read_i16(f + fixture::YEAR) as u16 as u32);
             let (day, year) = (i16::from_le_bytes([date[0], date[1]]), u16::from_le_bytes([date[2], date[3]]));
             year > read_u16(to + 2) || (year == read_u16(to + 2) && day > read_i16(to))
         };
@@ -150,7 +150,7 @@ pub(crate) unsafe extern "thiscall" fn sub_league_add_results_between_members(th
             let (mut home, mut away) = (false, false);
             let mut i = 0i32;
             while i < league.club_count() as i32 {
-                let club = read_usize(league.table() + i as usize * league_table_row::SIZE);
+                let club = read_usize(league.table() + i as u32 * league_table_row::SIZE);
                 home |= club == read_usize(f + fixture::HOME_CLUB);
                 away |= club == read_usize(f + fixture::AWAY_CLUB);
                 if home && away {
@@ -160,7 +160,7 @@ pub(crate) unsafe extern "thiscall" fn sub_league_add_results_between_members(th
             }
             if home && away { // sbG_1: both clubs in the table
                 covered!("sbG_1 sub league result added");
-                let add: unsafe extern "thiscall" fn(usize, usize, u32) -> u32 = core::mem::transmute(read_usize(read_usize(this) + comp_vtable::ADD_RESULT));
+                let add: unsafe extern "thiscall" fn(u32, u32, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this) + comp_vtable::ADD_RESULT)) as usize);
                 add(this, f, 0);
             }
         }
@@ -176,15 +176,15 @@ pub(crate) unsafe extern "thiscall" fn sub_league_add_results_between_members(th
 /// back on `this`); the copy fills the scratch object; the counts, points and rows (`sub_league_bytes`) and the return
 /// must be equal. The scratch table (`exe::league_free_table`) and object are freed.
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn compare_sub_league_add_results_between_members(this: usize, round_min: i32, round_max: i32, from: usize, to: usize, comp_id: u32,
-    max: u32, list: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, i32, i32, usize, usize, u32, u32, usize) -> u32>(IDX_SUB_LEAGUE_ADD_RESULTS_BETWEEN_MEMBERS);
+pub(crate) unsafe extern "thiscall" fn compare_sub_league_add_results_between_members(this: u32, round_min: i32, round_max: i32, from: u32, to: u32, comp_id: u32,
+    max: u32, list: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, i32, i32, u32, u32, u32, u32, u32) -> u32>(IDX_SUB_LEAGUE_ADD_RESULTS_BETWEEN_MEMBERS as u32);
     let league = League(this);
     let scratch = if league.table() != 0 && league.club_count() > 0 { exe::crt_malloc(SUB_LEAGUE_SIZE as u32) } else { 0 };
     if scratch == 0 {
         return o(this, round_min, round_max, from, to, comp_id, max, list);
     }
-    core::ptr::copy_nonoverlapping(this as *const u8, scratch as *mut u8, SUB_LEAGUE_SIZE);
+    core::ptr::copy_nonoverlapping(this as *const u8, scratch as *mut u8, SUB_LEAGUE_SIZE as usize);
     let games = league.games_per_club();
     League(scratch).set_table(exe::league_copy_table(this));
     league.set_games_per_club(games);
@@ -201,12 +201,12 @@ pub(crate) unsafe extern "thiscall" fn compare_sub_league_add_results_between_me
 }
 
 /// The size of the SubLeague object (operator new 0xee before SubLeague::SubLeague at 0x46f4db).
-pub(crate) const SUB_LEAGUE_SIZE: usize = 0xee;
+pub(crate) const SUB_LEAGUE_SIZE: u32 = 0xee;
 
 /// Destroys a sub league: the vtable 0x96ff90 back, the table freed (`exe::league_free_table` with 0), then
 /// League::~League (`exe::drop_league`). A sub league has no round table, stages nor statistics of its own.
 /// Original: `SubLeague::~SubLeague` (0x88c990, sub_league.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_sub_league(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_sub_league(this: u32) {
     covered!("cx14_1 sub league destroyed");
     write_usize(this, 0x96ff90);
     exe::league_free_table(this, 0);
@@ -215,14 +215,14 @@ pub(crate) unsafe extern "thiscall" fn drop_sub_league(this: usize) {
 
 /// The scalar deleting destructor of the sub league (the table of a group of clubs) (`delete_through`).
 /// Original: `SubLeague::scalar_deleting_destructor` (0x88c970, sub_league.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_sub_league(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_sub_league(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x88c990)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_sub_league(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_SUB_LEAGUE)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_sub_league(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_SUB_LEAGUE as u32)(this)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_sub_league(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_SUB_LEAGUE)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_sub_league(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_SUB_LEAGUE as u32)(this, flags)
 }

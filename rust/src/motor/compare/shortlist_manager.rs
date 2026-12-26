@@ -3,16 +3,16 @@ use super::*;
 // The comparers of the routines in ../shortlist_manager.rs.
 
 /// Comparer for `make_club_bids`.
-pub(crate) unsafe extern "thiscall" fn compare_make_club_bids(this: usize, club: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_MAKE_CLUB_BIDS)(this, club) // simplification: original only
+pub(crate) unsafe extern "thiscall" fn compare_make_club_bids(this: u32, club: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_MAKE_CLUB_BIDS as u32)(this, club) // simplification: original only
 }
 
 /// Comparer for `staff_interest_in_joining_club`.
-pub(crate) unsafe extern "thiscall" fn compare_staff_interest_in_joining_club(this: usize, p1: usize, p2: usize, p3: u32, p4: u32, p5: u32, p6: *mut u32) -> f64 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, u32, u32, u32, *mut u32) -> f64>(IDX_STAFF_INTEREST_IN_JOINING_CLUB);
-    let mut regions = vec![(G_CONTRACT_LOOKUP_RESULT, 4usize)];
+pub(crate) unsafe extern "thiscall" fn compare_staff_interest_in_joining_club(this: u32, p1: u32, p2: u32, p3: u32, p4: u32, p5: u32, p6: *mut u32) -> f64 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, *mut u32) -> f64>(IDX_STAFF_INTEREST_IN_JOINING_CLUB as u32);
+    let mut regions = vec![(G_CONTRACT_LOOKUP_RESULT, 4u32)];
     if !p6.is_null() {
-        regions.push((p6 as usize, 4));
+        regions.push((p6 as u32, 4));
     }
     let (ro, rr, igual, mo, mr) = crate::comparison::side_by_side(&regions, || o(this, p1, p2, p3, p4, p5, p6), || staff_interest_in_joining_club(this, p1, p2, p3, p4, p5, p6));
     SCOREBOARD.record(igual && ro.to_bits() == rr.to_bits(), || format!("staff_interest_in_joining_club(person {:#x}, club {:#x}, {}, {}, {}) original={} {:x?} rust={} {:x?}", p1, p2, p3, p4 as u8, p5 as u8, ro, mo, rr, mr));
@@ -20,9 +20,9 @@ pub(crate) unsafe extern "thiscall" fn compare_staff_interest_in_joining_club(th
 }
 
 /// Comparer for `shortlist_manager_is_compensation_deal`.
-pub(crate) unsafe extern "thiscall" fn compare_shortlist_manager_is_compensation_deal(this: usize, slot: usize, contract: usize, club: usize, taxa: *mut i32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize, *mut i32) -> u32>(IDX_SHORTLIST_MANAGER_IS_COMPENSATION_DEAL);
-    let reg = [(taxa as usize, 4)];
+pub(crate) unsafe extern "thiscall" fn compare_shortlist_manager_is_compensation_deal(this: u32, slot: u32, contract: u32, club: u32, taxa: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, *mut i32) -> u32>(IDX_SHORTLIST_MANAGER_IS_COMPENSATION_DEAL as u32);
+    let reg = [(taxa as u32, 4)];
     let (r, n, igual, mo, mr) = crate::comparison::side_by_side_light(&reg, || o(this, slot, contract, club, taxa),
         || shortlist_manager_is_compensation_deal(this, slot, contract, club, taxa));
     SCOREBOARD.record(igual && r == n, || format!("shortlist_manager_is_compensation_deal(slot {:#x}, contract {:#x}, club {:#x}) original={} rust={} {:x?} x {:x?}",
@@ -31,8 +31,8 @@ pub(crate) unsafe extern "thiscall" fn compare_shortlist_manager_is_compensation
 }
 
 /// Comparer for `shortlist_compare_slots_by_index`.
-pub(crate) unsafe extern "C" fn compare_shortlist_compare_slots_by_index(a: usize, b: usize) -> i32 {
-    let o = original_fn::<unsafe extern "C" fn(usize, usize) -> i32>(IDX_SHORTLIST_COMPARE_SLOTS_BY_INDEX);
+pub(crate) unsafe extern "C" fn compare_shortlist_compare_slots_by_index(a: u32, b: u32) -> i32 {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32) -> i32>(IDX_SHORTLIST_COMPARE_SLOTS_BY_INDEX as u32);
     let r = o(a, b);
     let n = shortlist_compare_slots_by_index(a, b);
     SCOREBOARD.record(r == n, || format!("shortlist_compare_slots_by_index({:#x}, {:#x}) original={} rust={}", a, b, r, n));
@@ -40,10 +40,10 @@ pub(crate) unsafe extern "C" fn compare_shortlist_compare_slots_by_index(a: usiz
 }
 
 /// Comparer for `mark_player_under_offer`.
-pub(crate) unsafe extern "thiscall" fn compare_mark_player_under_offer(this: usize, player: usize, buyer: usize, swap: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_mark_player_under_offer(this: u32, player: u32, buyer: u32, swap: u32) {
     let swap = Llist(swap);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize)>(IDX_MARK_PLAYER_UNDER_OFFER);
-    let mut reg: Vec<(usize, usize)> = interested_clubs(this, player).into_iter()
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_MARK_PLAYER_UNDER_OFFER as u32);
+    let mut reg: Vec<(u32, u32)> = interested_clubs(this, player).into_iter()
         .map(|k| read_usize(read_usize(this + shortlist_manager_fields::CLUB_SHORTLISTS).wrapping_add(k.wrapping_mul(9))))
         .filter(|&t| t != 0)
         .map(|t| (t, 40 * 0x25))
@@ -58,14 +58,14 @@ pub(crate) unsafe extern "thiscall" fn compare_mark_player_under_offer(this: usi
 }
 
 /// Comparer for `value_player_for_club`.
-pub(crate) unsafe extern "thiscall" fn compare_value_player_for_club(this: usize, club: usize, p: usize, slot: usize, out: *mut i32, minimum: i32, ceiling: u32) -> i32 {
+pub(crate) unsafe extern "thiscall" fn compare_value_player_for_club(this: u32, club: u32, p: u32, slot: u32, out: *mut i32, minimum: i32, ceiling: u32) -> i32 {
     let club = Club(club);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize, *mut i32, i32, u32) -> i32>(IDX_VALUE_PLAYER_FOR_CLUB);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, *mut i32, i32, u32) -> i32>(IDX_VALUE_PLAYER_FOR_CLUB as u32);
     let obs = club.manager();
     if !obs.is_null() && obs.non_player().is_null() {
         return o(this, club.addr(), p, slot, out, minimum, ceiling);
     }
-    let (r, n, igual, mo, mr) = crate::comparison::side_by_side(&[(out as usize, 4)], || o(this, club.addr(), p, slot, out, minimum, ceiling), || value_player_for_club(this, club.addr(), p, slot, out, minimum, ceiling));
+    let (r, n, igual, mo, mr) = crate::comparison::side_by_side(&[(out as u32 as usize as u32, 4)], || o(this, club.addr(), p, slot, out, minimum, ceiling), || value_player_for_club(this, club.addr(), p, slot, out, minimum, ceiling));
     SCOREBOARD.record(igual && r == n, || {
         format!("value_player_for_club(club {:x}, person {:x}, slot {:x}, minimum {}, ceiling {}) original={} rust={} {:x?} x {:x?}", club.addr(), p, slot, minimum, ceiling, r, n, mo, mr)
     });
@@ -73,8 +73,8 @@ pub(crate) unsafe extern "thiscall" fn compare_value_player_for_club(this: usize
 }
 
 /// Comparer for `count_slots_with_bids`.
-pub(crate) unsafe extern "thiscall" fn compare_count_slots_with_bids(this: usize, club: usize, position: u32) -> u8 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> u8>(IDX_COUNT_SLOTS_WITH_BIDS);
+pub(crate) unsafe extern "thiscall" fn compare_count_slots_with_bids(this: u32, club: u32, position: u32) -> u8 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u8>(IDX_COUNT_SLOTS_WITH_BIDS as u32);
     let mut reg = SHORTLIST_MANAGER_DATE_STATICS.to_vec();
     reg.push((read_usize(shortlist_club_entry(this, club)), 40 * 0x25));
     let (r, n, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(this, club, position), || count_slots_with_bids(this, club, position));
@@ -83,8 +83,8 @@ pub(crate) unsafe extern "thiscall" fn compare_count_slots_with_bids(this: usize
 }
 
 /// Comparer for `shortlist_manager_remove_from_transfer_list`.
-pub(crate) unsafe extern "stdcall" fn compare_shortlist_manager_remove_from_transfer_list(person: usize) -> u32 {
-    let o = original_fn::<unsafe extern "stdcall" fn(usize) -> u32>(IDX_SHORTLIST_MANAGER_REMOVE_FROM_TRANSFER_LIST);
+pub(crate) unsafe extern "stdcall" fn compare_shortlist_manager_remove_from_transfer_list(person: u32) -> u32 {
+    let o = original_fn::<unsafe extern "stdcall" fn(u32) -> u32>(IDX_SHORTLIST_MANAGER_REMOVE_FROM_TRANSFER_LIST as u32);
     let c = Contract((contract_of_staff(person)).addr());
     let reg = if !c.is_null() { vec![(c.addr() + contract::TRANSFER_STATUS, 1)] } else { Vec::new() };
     let (r, n, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(person), || shortlist_manager_remove_from_transfer_list(person));
@@ -93,8 +93,8 @@ pub(crate) unsafe extern "stdcall" fn compare_shortlist_manager_remove_from_tran
 }
 
 /// Comparer for `shortlist_manager_remove_from_loan_list`.
-pub(crate) unsafe extern "stdcall" fn compare_shortlist_manager_remove_from_loan_list(person: usize) -> u32 {
-    let o = original_fn::<unsafe extern "stdcall" fn(usize) -> u32>(IDX_SHORTLIST_MANAGER_REMOVE_FROM_LOAN_LIST);
+pub(crate) unsafe extern "stdcall" fn compare_shortlist_manager_remove_from_loan_list(person: u32) -> u32 {
+    let o = original_fn::<unsafe extern "stdcall" fn(u32) -> u32>(IDX_SHORTLIST_MANAGER_REMOVE_FROM_LOAN_LIST as u32);
     let c = Contract((contract_of_staff(person)).addr());
     let reg = if !c.is_null() { vec![(c.addr() + contract::TRANSFER_STATUS, 1)] } else { Vec::new() };
     let (r, n, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(person), || shortlist_manager_remove_from_loan_list(person));
@@ -107,8 +107,8 @@ pub(crate) unsafe extern "stdcall" fn compare_shortlist_manager_remove_from_loan
 /// Compares the two pair vectors and their counts, the byte of the person's list count, the 40 slots and `+8` of the
 /// club's entry, byte `+0x4f` of the contract and the static dates, and the return value. In the recursion of event 4
 /// and in event 1 that fills the slot, only the original routine (the copy covers those branches).
-pub(crate) unsafe extern "thiscall" fn compare_update_staff_status(this: usize, person: usize, club: usize, event: u32, kind: u32) -> u8 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, u32, u32) -> u8>(IDX_UPDATE_STAFF_STATUS);
+pub(crate) unsafe extern "thiscall" fn compare_update_staff_status(this: u32, person: u32, club: u32, event: u32, kind: u32) -> u8 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32) -> u8>(IDX_UPDATE_STAFF_STATUS as u32);
     if is_original_only_case(this, Staff(person), club, event, kind) {
         return o(this, person, club, event, kind);
     }
@@ -137,8 +137,8 @@ pub(crate) unsafe extern "thiscall" fn compare_update_staff_status(this: usize, 
 }
 
 /// Comparer for `shortlist_manager_add_to_loan_list`.
-pub(crate) unsafe extern "stdcall" fn compare_shortlist_manager_add_to_loan_list(person: usize) -> usize {
-    let o = original_fn::<unsafe extern "stdcall" fn(usize) -> usize>(IDX_SHORTLIST_MANAGER_ADD_TO_LOAN_LIST);
+pub(crate) unsafe extern "stdcall" fn compare_shortlist_manager_add_to_loan_list(person: u32) -> u32 {
+    let o = original_fn::<unsafe extern "stdcall" fn(u32) -> u32>(IDX_SHORTLIST_MANAGER_ADD_TO_LOAN_LIST as u32);
     let c = Contract(exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), person));
     let reg = if !c.is_null() { vec![(c.addr() + contract::TRANSFER_STATUS, 1)] } else { Vec::new() };
     let (r, n, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(person), || shortlist_manager_add_to_loan_list(person));
@@ -147,8 +147,8 @@ pub(crate) unsafe extern "stdcall" fn compare_shortlist_manager_add_to_loan_list
 }
 
 /// Comparer for `shortlist_manager_max_fee_for_player_status`.
-pub(crate) unsafe extern "thiscall" fn compare_shortlist_manager_max_fee_for_player_status(this: usize, club: usize, person: usize, status: u32) -> i32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, u32) -> i32>(IDX_SHORTLIST_MANAGER_MAX_FEE_FOR_PLAYER_STATUS);
+pub(crate) unsafe extern "thiscall" fn compare_shortlist_manager_max_fee_for_player_status(this: u32, club: u32, person: u32, status: u32) -> i32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32) -> i32>(IDX_SHORTLIST_MANAGER_MAX_FEE_FOR_PLAYER_STATUS as u32);
     let r = o(this, club, person, status);
     let n = shortlist_manager_max_fee_for_player_status(this, club, person, status);
     SCOREBOARD.record(r == n, || format!("shortlist_manager_max_fee_for_player_status(club {:x}, person {:x}, status {}) original={} rust={}", club, person, status as i8, r, n));
@@ -156,14 +156,14 @@ pub(crate) unsafe extern "thiscall" fn compare_shortlist_manager_max_fee_for_pla
 }
 
 /// Comparer for `allocate_transfer_budget`.
-pub(crate) unsafe extern "thiscall" fn compare_allocate_transfer_budget(this: usize, club: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_ALLOCATE_TRANSFER_BUDGET)(this, club)
+pub(crate) unsafe extern "thiscall" fn compare_allocate_transfer_budget(this: u32, club: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_ALLOCATE_TRANSFER_BUDGET as u32)(this, club)
 }
 
 /// Comparer for `shortlist_manager_squad_status_allowed`.
-pub(crate) unsafe extern "stdcall" fn compare_shortlist_manager_squad_status_allowed(person: usize, status: u32) -> u32 {
+pub(crate) unsafe extern "stdcall" fn compare_shortlist_manager_squad_status_allowed(person: u32, status: u32) -> u32 {
     let person = Staff(person);
-    let o = original_fn::<unsafe extern "stdcall" fn(usize, u32) -> u32>(IDX_SHORTLIST_MANAGER_SQUAD_STATUS_ALLOWED);
+    let o = original_fn::<unsafe extern "stdcall" fn(u32, u32) -> u32>(IDX_SHORTLIST_MANAGER_SQUAD_STATUS_ALLOWED as u32);
     if person.player().is_null() {
         return o(person.addr(), status);
     }
@@ -174,21 +174,21 @@ pub(crate) unsafe extern "stdcall" fn compare_shortlist_manager_squad_status_all
 }
 
 /// Comparador: lado a lado pelas 40 vagas da entrada (sem chamadas).
-pub(crate) unsafe extern "stdcall" fn compare_shortlist_set_up_formation_slots(entry: usize) {
-    let o = original_fn::<unsafe extern "stdcall" fn(usize)>(IDX_SHORTLIST_SET_UP_FORMATION_SLOTS);
+pub(crate) unsafe extern "stdcall" fn compare_shortlist_set_up_formation_slots(entry: u32) {
+    let o = original_fn::<unsafe extern "stdcall" fn(u32)>(IDX_SHORTLIST_SET_UP_FORMATION_SLOTS as u32);
     let reg = [(read_usize(entry), 40 * 0x25)];
     let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(entry), || shortlist_set_up_formation_slots(entry));
     SCOREBOARD.record(igual, || format!("shortlist_set_up_formation_slots(formation {}) first difference {:x?}", read_i8(entry + 7), first_memory_diff(&mo, &mr)));
 }
 
 /// Comparer for `update_club_shortlist`.
-pub(crate) unsafe extern "thiscall" fn compare_update_club_shortlist(this: usize, club: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_UPDATE_CLUB_SHORTLIST)(this, club)
+pub(crate) unsafe extern "thiscall" fn compare_update_club_shortlist(this: u32, club: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_UPDATE_CLUB_SHORTLIST as u32)(this, club)
 }
 
 /// Comparer for `suspend_clubs_shortlisting_player`.
-pub(crate) unsafe extern "thiscall" fn compare_suspend_clubs_shortlisting_player(this: usize, player: usize, clear: u8) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u8)>(IDX_SUSPEND_CLUBS_SHORTLISTING_PLAYER);
+pub(crate) unsafe extern "thiscall" fn compare_suspend_clubs_shortlisting_player(this: u32, player: u32, clear: u8) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u8)>(IDX_SUSPEND_CLUBS_SHORTLISTING_PLAYER as u32);
     let p = exe::crt_operator_new(0xe);
     if p == 0 {
         return o(this, player, clear);
@@ -196,7 +196,7 @@ pub(crate) unsafe extern "thiscall" fn compare_suspend_clubs_shortlisting_player
     let list = Llist(exe::new_llist(p));
     exe::shortlist_manager_collect_interested_clubs(this, player, list, 1, 3, 0);
     // the items (8 bytes: player id, club id) through the nodes (+2 the first; node: +0 the data, +6 the next)
-    let mut reg: Vec<(usize, usize)> = Vec::new();
+    let mut reg: Vec<(u32, u32)> = Vec::new();
     let mut in_the = list.head();
     while in_the != 0 {
         let e = read_usize(this + shortlist_manager_fields::CLUB_SHORTLISTS).wrapping_add(read_usize(read_usize(in_the) + 4).wrapping_mul(9));
@@ -213,13 +213,13 @@ pub(crate) unsafe extern "thiscall" fn compare_suspend_clubs_shortlisting_player
 }
 
 /// Comparer for `add_player_to_club_shortlists`.
-pub(crate) unsafe extern "thiscall" fn compare_add_player_to_club_shortlists(this: usize, player: usize, force: u32) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, u32)>(IDX_ADD_PLAYER_TO_CLUB_SHORTLISTS)(this, player, force)
+pub(crate) unsafe extern "thiscall" fn compare_add_player_to_club_shortlists(this: u32, player: u32, force: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_ADD_PLAYER_TO_CLUB_SHORTLISTS as u32)(this, player, force)
 }
 
 /// Comparer for `transfer_list_player`.
-pub(crate) unsafe extern "thiscall" fn compare_transfer_list_player(this: usize, player: usize, news: u32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32)>(IDX_TRANSFER_LIST_PLAYER);
+pub(crate) unsafe extern "thiscall" fn compare_transfer_list_player(this: u32, player: u32, news: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_TRANSFER_LIST_PLAYER as u32);
     let mark = exe::staff_is_transfer_listed(player, 0) == 0 && get_contract(player) != Contract(0);
     o(this, player, news);
     if mark {
@@ -230,16 +230,16 @@ pub(crate) unsafe extern "thiscall" fn compare_transfer_list_player(this: usize,
 }
 
 /// Comparer for `build_position_lists`.
-pub(crate) unsafe extern "thiscall" fn compare_build_position_lists(this: usize, not_used: u32) {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32)>(IDX_BUILD_POSITION_LISTS)(this, not_used);
+pub(crate) unsafe extern "thiscall" fn compare_build_position_lists(this: u32, not_used: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_BUILD_POSITION_LISTS as u32)(this, not_used);
     let mut bad = None;
-    'f: for vaga in 0..16usize {
+    'f: for vaga in 0..16u32 {
         let n = read_i32(this + shortlist_manager_fields::POSITION_LIST_COUNTS + vaga * 4);
         if n > read_i32(this + shortlist_manager_fields::POSITION_LIST_CAPACITY) {
             bad = Some((vaga, -1));
             break;
         }
-        for j in 0..n.max(0) as usize {
+        for j in 0..n.max(0) as u32 {
             let (a, b) = (read_usize(this + shortlist_manager_fields::POSITION_LISTS_BY_PERSON + vaga * 4) + j * 12, read_usize(this + shortlist_manager_fields::POSITION_LISTS_BY_KEY + vaga * 4) + j * 12);
             if read_usize(a) != read_usize(b) || exe::shortlist_staff_fits_slot_position(staff_records_staff_by_id(read_usize(a)), vaga as u32) == 0 {
                 bad = Some((vaga, j as i32));
@@ -251,32 +251,32 @@ pub(crate) unsafe extern "thiscall" fn compare_build_position_lists(this: usize,
 }
 
 /// Comparador: lado a lado pelos 32 vetores (12 bytes por entrada) e por [0xae1080].
-pub(crate) unsafe extern "thiscall" fn compare_sort_position_lists(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_SORT_POSITION_LISTS);
-    let mut reg = vec![(G_CONTRACT_LOOKUP_RESULT, 4usize)];
-    for slot in 0..16usize {
+pub(crate) unsafe extern "thiscall" fn compare_sort_position_lists(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_SORT_POSITION_LISTS as u32);
+    let mut reg = vec![(G_CONTRACT_LOOKUP_RESULT, 4u32)];
+    for slot in 0..16u32 {
         let n = read_i32(this + shortlist_manager_fields::POSITION_LIST_COUNTS + slot * 4);
         if n > 0 {
-            reg.push((read_usize(this + shortlist_manager_fields::POSITION_LISTS_BY_PERSON + slot * 4), n as usize * 12));
-            reg.push((read_usize(this + shortlist_manager_fields::POSITION_LISTS_BY_KEY + slot * 4), n as usize * 12));
+            reg.push((read_usize(this + shortlist_manager_fields::POSITION_LISTS_BY_PERSON + slot * 4), n as u32 * 12));
+            reg.push((read_usize(this + shortlist_manager_fields::POSITION_LISTS_BY_KEY + slot * 4), n as u32 * 12));
         }
     }
     let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(this), || sort_position_lists(this));
     SCOREBOARD.record(igual, || {
-        let dif: Vec<usize> = mo.0.iter().zip(mr.0.iter()).filter(|(a, b)| a.1 != b.1).map(|(a, _)| a.0).take(8).collect();
+        let dif: Vec<u32> = mo.0.iter().zip(mr.0.iter()).filter(|(a, b)| a.1 != b.1).map(|(a, _)| a.0).take(8).collect();
         format!("sort_position_lists: vetores diferentes {:x?}", dif)
     });
 }
 
 /// Comparer for `collect_interested_clubs`.
-pub(crate) unsafe extern "thiscall" fn compare_collect_interested_clubs(this: usize, player: usize, out: usize, ignore: u32, mode: u32, so_humanos: u32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, u32, u32, u32)>(IDX_COLLECT_INTERESTED_CLUBS);
+pub(crate) unsafe extern "thiscall" fn compare_collect_interested_clubs(this: u32, player: u32, out: u32, ignore: u32, mode: u32, so_humanos: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32)>(IDX_COLLECT_INTERESTED_CLUBS as u32);
     o(this, player, out, ignore, mode, so_humanos);
     if out == 0 {
         return;
     }
     let mut new = [0u8; 0x10];
-    let l = new.as_mut_ptr() as usize;
+    let l = new.as_mut_ptr() as u32;
     exe::new_llist(l);
     collect_interested_clubs(this, player, l, ignore, mode, so_humanos);
     let (a, b) = (llist_pairs(Llist(out)), llist_pairs(Llist(l)));
@@ -285,10 +285,10 @@ pub(crate) unsafe extern "thiscall" fn compare_collect_interested_clubs(this: us
 }
 
 /// Comparer for `add_shortlist_entry`.
-pub(crate) unsafe extern "thiscall" fn compare_add_shortlist_entry(this: usize, person: usize, club: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_ADD_SHORTLIST_ENTRY);
+pub(crate) unsafe extern "thiscall" fn compare_add_shortlist_entry(this: u32, person: u32, club: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_ADD_SHORTLIST_ENTRY as u32);
     let key = [read_usize(person) as u32, if club != 0 { read_usize(club) as u32 } else { 0xffff_ffff }];
-    let tinha = read_usize(this) != 0 && exe::crt_bsearch((key.as_ptr()) as usize, read_usize(this), read_i32(this + shortlist_manager_fields::PAIRS_BY_PERSON_COUNT) as u32, 8, 0x757ea0) != 0;
+    let tinha = read_usize(this) != 0 && exe::crt_bsearch((key.as_ptr()) as u32, read_usize(this), read_i32(this + shortlist_manager_fields::PAIRS_BY_PERSON_COUNT) as u32, 8, 0x757ea0) != 0;
     let (n0, n1) = if read_usize(this) != 0 { (read_i32(this + shortlist_manager_fields::PAIRS_BY_PERSON_COUNT), read_i32(this + shortlist_manager_fields::PAIRS_BY_CLUB_COUNT)) } else { (0, 0) };
     let r = read_usize(G_STAFF_STATE_TABLE).wrapping_add(read_usize(person).wrapping_mul(staff_state::SIZE)) + staff_state::STATUS_FLAGS;
     let nib = read_u8(r);
@@ -296,7 +296,7 @@ pub(crate) unsafe extern "thiscall" fn compare_add_shortlist_entry(this: usize, 
     o(this, person, club);
     let expected = if sum { (nib & 0xf0) | (nib.wrapping_add(1) & 0xf) } else { nib };
     let (d0, d1) = (if tinha { n0 } else { n0 + 1 }, if tinha { n1 } else { n1 + 1 });
-    let found = exe::crt_bsearch((key.as_ptr()) as usize, read_usize(this), read_i32(this + shortlist_manager_fields::PAIRS_BY_PERSON_COUNT) as u32, 8, 0x757ea0) != 0;
+    let found = exe::crt_bsearch((key.as_ptr()) as u32, read_usize(this), read_i32(this + shortlist_manager_fields::PAIRS_BY_PERSON_COUNT) as u32, 8, 0x757ea0) != 0;
     let ok = read_i32(this + shortlist_manager_fields::PAIRS_BY_PERSON_COUNT) == d0 && read_i32(this + shortlist_manager_fields::PAIRS_BY_CLUB_COUNT) == d1 && read_u8(r) == expected && (found || club == 0);
     SCOREBOARD.record(ok, || {
         format!("add_shortlist_entry({:#x}, {:#x}) tinha={} contas {}/{} -> {}/{} nibble {:#x} -> {:#x} (expected {:#x})",
@@ -305,9 +305,9 @@ pub(crate) unsafe extern "thiscall" fn compare_add_shortlist_entry(this: usize, 
 }
 
 /// Comparer for `shortlist_manager_predict_selling_club_response`.
-pub(crate) unsafe extern "stdcall" fn compare_shortlist_manager_predict_selling_club_response(seller: usize, player: usize, offer: i64, buyer: usize, request: i64, loan: u32) -> u8 {
-    let o = original_fn::<unsafe extern "stdcall" fn(usize, usize, i64, usize, i64, u32) -> u8>(IDX_SHORTLIST_MANAGER_PREDICT_SELLING_CLUB_RESPONSE);
-    let mut reg = vec![(G_CONTRACT_LOOKUP_RESULT, 4usize)];
+pub(crate) unsafe extern "stdcall" fn compare_shortlist_manager_predict_selling_club_response(seller: u32, player: u32, offer: i64, buyer: u32, request: i64, loan: u32) -> u8 {
+    let o = original_fn::<unsafe extern "stdcall" fn(u32, u32, i64, u32, i64, u32) -> u8>(IDX_SHORTLIST_MANAGER_PREDICT_SELLING_CLUB_RESPONSE as u32);
+    let mut reg = vec![(G_CONTRACT_LOOKUP_RESULT, 4u32)];
     reg.extend(crate::rng::STATE_REGIONS);
     let (r, n, igual, mo, mr) = crate::comparison::side_by_side_light(
         &reg,
@@ -319,31 +319,31 @@ pub(crate) unsafe extern "stdcall" fn compare_shortlist_manager_predict_selling_
 }
 
 /// Comparer for `get_squad_status_for_club`.
-pub(crate) unsafe extern "thiscall" fn compare_get_squad_status_for_club(this: usize, person: usize, club: usize, job: *mut u8) -> u8 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, *mut u8) -> u8>(IDX_GET_SQUAD_STATUS_FOR_CLUB);
-    let out = if job.is_null() { G_CONTRACT_LOOKUP_RESULT } else { job as usize };
-    let reg = [(G_CONTRACT_LOOKUP_RESULT, 4usize), (out, 1)];
+pub(crate) unsafe extern "thiscall" fn compare_get_squad_status_for_club(this: u32, person: u32, club: u32, job: *mut u8) -> u8 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, *mut u8) -> u8>(IDX_GET_SQUAD_STATUS_FOR_CLUB as u32);
+    let out = if job.is_null() { G_CONTRACT_LOOKUP_RESULT } else { job as u32 };
+    let reg = [(G_CONTRACT_LOOKUP_RESULT, 4u32), (out, 1)];
     let (r, n, igual, mo, mr) = crate::comparison::side_by_side_light(&reg, || o(this, person, club, job), || get_squad_status_for_club(this, person, club, job));
     SCOREBOARD.record(igual && r == n, || format!("get_squad_status_for_club({:#x}, {:#x}) original={} rust={} {:x?} x {:x?}", person, club, r, n, mo, mr));
     r
 }
 
 /// Comparer for `shortlist_manager_estimate_squad_status`.
-pub(crate) unsafe extern "stdcall" fn compare_shortlist_manager_estimate_squad_status(person: usize, club: usize) -> u32 {
-    let r = original_fn::<unsafe extern "stdcall" fn(usize, usize) -> u32>(IDX_SHORTLIST_MANAGER_ESTIMATE_SQUAD_STATUS)(person, club);
+pub(crate) unsafe extern "stdcall" fn compare_shortlist_manager_estimate_squad_status(person: u32, club: u32) -> u32 {
+    let r = original_fn::<unsafe extern "stdcall" fn(u32, u32) -> u32>(IDX_SHORTLIST_MANAGER_ESTIMATE_SQUAD_STATUS as u32)(person, club);
     let n = shortlist_manager_estimate_squad_status(person, club);
     SCOREBOARD.record(r as u8 == n as u8, || format!("shortlist_manager_estimate_squad_status({:#x}, {:#x}) original={:#x} rust={}", person, club, r, n));
     r
 }
 
 /// Comparer for `shortlist_manager_release_club_slot_targets`.
-pub(crate) unsafe extern "thiscall" fn compare_shortlist_manager_release_club_slot_targets(this: usize, club: usize, entry: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_SHORTLIST_MANAGER_RELEASE_CLUB_SLOT_TARGETS)(this, club, entry)
+pub(crate) unsafe extern "thiscall" fn compare_shortlist_manager_release_club_slot_targets(this: u32, club: u32, entry: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_SHORTLIST_MANAGER_RELEASE_CLUB_SLOT_TARGETS as u32)(this, club, entry)
 }
 
 /// Comparer for `passes_work_permit_check`.
-pub(crate) unsafe extern "stdcall" fn compare_passes_work_permit_check(player: usize, current: usize, buyer: usize) -> u8 {
-    let o = original_fn::<unsafe extern "stdcall" fn(usize, usize, usize) -> u8>(IDX_PASSES_WORK_PERMIT_CHECK);
+pub(crate) unsafe extern "stdcall" fn compare_passes_work_permit_check(player: u32, current: u32, buyer: u32) -> u8 {
+    let o = original_fn::<unsafe extern "stdcall" fn(u32, u32, u32) -> u8>(IDX_PASSES_WORK_PERMIT_CHECK as u32);
     let (r, n, igual, mo, mr) = crate::comparison::side_by_side_light(&crate::rng::STATE_REGIONS, || o(player, current, buyer),
         || crate::rng::without_counting(|| passes_work_permit_check(player, current, buyer)));
     SCOREBOARD.record(igual && r == n, || format!("passes_work_permit_check({:x}, {:x}) original={} rust={} {:x?} x {:x?}", player, buyer, r, n, mo, mr));
@@ -357,9 +357,9 @@ pub(crate) unsafe extern "stdcall" fn compare_passes_work_permit_check(player: u
 ///
 /// The copy refused (−1): the original too, with the same memory. The copy would update the list (−3): the original
 /// returns −1. The copy would make the offer (−2): the original does not return −1.
-pub(crate) unsafe extern "thiscall" fn compare_try_loan_offer_for_player(this: usize, player: usize, club: usize) -> i32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> i32>(IDX_TRY_LOAN_OFFER_FOR_PLAYER);
-    let mut regions = vec![(G_CONTRACT_LOOKUP_RESULT, 4usize)];
+pub(crate) unsafe extern "thiscall" fn compare_try_loan_offer_for_player(this: u32, player: u32, club: u32) -> i32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> i32>(IDX_TRY_LOAN_OFFER_FOR_PLAYER as u32);
+    let mut regions = vec![(G_CONTRACT_LOOKUP_RESULT, 4u32)];
     regions.extend(crate::rng::STATE_REGIONS);
     regions.extend(TRANSFER_MANAGER_DATE_STATICS);
     let before = crate::comparison::MemorySnapshot::read(&regions);
@@ -380,8 +380,8 @@ pub(crate) unsafe extern "thiscall" fn compare_try_loan_offer_for_player(this: u
 }
 
 /// Comparer for `clear_bid_markers_for_player`.
-pub(crate) unsafe extern "thiscall" fn compare_clear_bid_markers_for_player(manager: usize, club: *const i32, player: *const i32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, *const i32, *const i32)>(IDX_CLEAR_BID_MARKERS_FOR_PLAYER);
+pub(crate) unsafe extern "thiscall" fn compare_clear_bid_markers_for_player(manager: u32, club: *const i32, player: *const i32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, *const i32, *const i32)>(IDX_CLEAR_BID_MARKERS_FOR_PLAYER as u32);
     let l = club_shortlist(manager, club);
     let reg = if read_u8(l + club_shortlist::ACTIVE) == 1 { vec![(read_usize(l), 40 * 0x25)] } else { vec![(l, 9)] };
     let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(manager, club, player), || clear_bid_markers_for_player(manager, club, player));
@@ -389,25 +389,25 @@ pub(crate) unsafe extern "thiscall" fn compare_clear_bid_markers_for_player(mana
 }
 
 /// Comparer for `collect_club_shortlist_entries`.
-pub(crate) unsafe extern "thiscall" fn compare_collect_club_shortlist_entries(this: usize, club: *const u32, list: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_collect_club_shortlist_entries(this: u32, club: *const u32, list: u32) {
     let expected: Vec<[u8; 8]> = club_shortlist_entries(this, *club).iter().map(|&e| core::ptr::read_unaligned(e as *const [u8; 8])).collect();
     let before = list_items_capped(list).len();
-    original_fn::<unsafe extern "thiscall" fn(usize, *const u32, usize)>(IDX_COLLECT_CLUB_SHORTLIST_ENTRIES)(this, club, list);
+    original_fn::<unsafe extern "thiscall" fn(u32, *const u32, u32)>(IDX_COLLECT_CLUB_SHORTLIST_ENTRIES as u32)(this, club, list);
     let new: Vec<[u8; 8]> = list_items_capped(list).iter().skip(before).map(|&i| core::ptr::read_unaligned(i as *const [u8; 8])).collect();
     SCOREBOARD.record(new == expected, || format!("collect_club_shortlist_entries({}) original {} items, rust {}", *club, new.len(), expected.len()));
 }
 
 /// Comparer for `shortlist_manager_max_fee_for_squad_status`.
-pub(crate) unsafe extern "stdcall" fn compare_shortlist_manager_max_fee_for_squad_status(club: usize, positions: u32, kind: u32) -> i32 {
-    let r = original_fn::<unsafe extern "stdcall" fn(usize, u32, u32) -> i32>(IDX_SHORTLIST_MANAGER_MAX_FEE_FOR_SQUAD_STATUS)(club, positions, kind);
+pub(crate) unsafe extern "stdcall" fn compare_shortlist_manager_max_fee_for_squad_status(club: u32, positions: u32, kind: u32) -> i32 {
+    let r = original_fn::<unsafe extern "stdcall" fn(u32, u32, u32) -> i32>(IDX_SHORTLIST_MANAGER_MAX_FEE_FOR_SQUAD_STATUS as u32)(club, positions, kind);
     let n = shortlist_manager_max_fee_for_squad_status(club, positions, kind);
     SCOREBOARD.record(r == n, || format!("shortlist_manager_max_fee_for_squad_status(kind {}) original={} rust={}", kind as i8, r, n));
     r
 }
 
 /// Comparer for `update_club_target_reputation`.
-pub(crate) unsafe extern "thiscall" fn compare_update_club_target_reputation(this: usize, club: usize) -> i32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> i32>(IDX_UPDATE_CLUB_TARGET_REPUTATION);
+pub(crate) unsafe extern "thiscall" fn compare_update_club_target_reputation(this: u32, club: u32) -> i32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> i32>(IDX_UPDATE_CLUB_TARGET_REPUTATION as u32);
     let reg = [(shopping_list_entry(this, club) + 5, 2)];
     let (r, n, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(this, club), || update_club_target_reputation(this, club));
     SCOREBOARD.record(igual && r == n, || format!("update_club_target_reputation({}) original={} rust={} {:x?} x {:x?}", read_i32(club), r, n, mo, mr));
@@ -415,8 +415,8 @@ pub(crate) unsafe extern "thiscall" fn compare_update_club_target_reputation(thi
 }
 
 /// Comparer for `shortlist_slot_fits`.
-pub(crate) unsafe extern "stdcall" fn compare_shortlist_slot_fits(j: usize, slot: i8) -> u8 {
-    let r = original_fn::<unsafe extern "stdcall" fn(usize, i8) -> u8>(IDX_SHORTLIST_SLOT_FITS)(j, slot);
+pub(crate) unsafe extern "stdcall" fn compare_shortlist_slot_fits(j: u32, slot: i8) -> u8 {
+    let r = original_fn::<unsafe extern "stdcall" fn(u32, i8) -> u8>(IDX_SHORTLIST_SLOT_FITS as u32)(j, slot);
     let n = shortlist_slot_fits(j, slot);
     SCOREBOARD.record(r == n, || format!("shortlist_slot_fits({:#x}, {}) original={} rust={}", j, slot, r, n));
     r
@@ -424,15 +424,15 @@ pub(crate) unsafe extern "stdcall" fn compare_shortlist_slot_fits(j: usize, slot
 
 /// Comparer for `position_code`.
 pub(crate) unsafe extern "stdcall" fn compare_position_code(m: i16) -> u8 {
-    let r = original_fn::<unsafe extern "stdcall" fn(i16) -> u8>(IDX_POSITION_CODE)(m);
+    let r = original_fn::<unsafe extern "stdcall" fn(i16) -> u8>(IDX_POSITION_CODE as u32)(m);
     let n = position_code(m);
     SCOREBOARD.record(r == n, || format!("position_code({:#x}) original={:#x} rust={:#x}", m, r, n));
     r
 }
 
 /// Comparer for `shortlist_entry`.
-pub(crate) unsafe extern "thiscall" fn compare_shortlist_entry(this: usize, person: usize, target: usize, not_11: u32, tambem_13: u32) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, u32, u32) -> usize>(IDX_SHORTLIST_ENTRY)(this, person, target, not_11, tambem_13);
+pub(crate) unsafe extern "thiscall" fn compare_shortlist_entry(this: u32, person: u32, target: u32, not_11: u32, tambem_13: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32) -> u32>(IDX_SHORTLIST_ENTRY as u32)(this, person, target, not_11, tambem_13);
     let v = shortlist_entry(this, person, target, not_11, tambem_13);
     SCOREBOARD.record(r == v, || format!("shortlist_entry({}, {}) original={:#x} rust={:#x}", not_11, tambem_13, r, v));
     r

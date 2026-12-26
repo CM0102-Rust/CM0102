@@ -4,11 +4,11 @@ use super::*;
 
 /// Side-by-side comparer: +0xf2 and [0xb67a34] from the same state (nothing is drawn at random); the original routine
 /// leaves its list in +0xee, the copy builds its own, compared over the 12 slots and freed.
-pub(crate) unsafe extern "thiscall" fn compare_set_up_team_list(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_SET_UP_TEAM_LIST);
-    let lo = core::cell::Cell::new(0usize);
-    let lr = core::cell::Cell::new(0usize);
-    let reg = [(this + goldcup::DRAWN_CLUB_COUNT, 4usize), (G_MOUSE_LEFT_BUTTON_DOWN, 4)];
+pub(crate) unsafe extern "thiscall" fn compare_set_up_team_list(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_SET_UP_TEAM_LIST as u32);
+    let lo = core::cell::Cell::new(0u32);
+    let lr = core::cell::Cell::new(0u32);
+    let reg = [(this + goldcup::DRAWN_CLUB_COUNT, 4u32), (G_MOUSE_LEFT_BUTTON_DOWN, 4)];
     let (a, b, igual, _, _) = crate::comparison::side_by_side(&reg, || {
         let r = o(this);
         lo.set(read_usize(this + goldcup::DRAWN_CLUBS));
@@ -33,13 +33,13 @@ pub(crate) unsafe extern "thiscall" fn compare_set_up_team_list(this: usize) -> 
 }
 
 /// Comparer for `goldcup_set_predicted_positions`.
-pub(crate) unsafe extern "thiscall" fn compare_goldcup_set_predicted_positions(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_GOLDCUP_SET_PREDICTED_POSITIONS);
+pub(crate) unsafe extern "thiscall" fn compare_goldcup_set_predicted_positions(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_GOLDCUP_SET_PREDICTED_POSITIONS as u32);
     if read_usize(this + 8) == 0 || read_usize(this + goldcup::DRAWN_CLUBS) == 0 || read_usize(this + goldcup::DRAWN_CLUB_COUNT) != 0xc {
         return o(this);
     }
-    let mut v: Vec<usize> = (0..12).map(|i| read_usize(read_usize(this + goldcup::DRAWN_CLUBS) + i * 4)).collect();
-    exe::crt_qsort((v.as_mut_ptr()) as usize, 12, 4, 0x4b07d0);
+    let mut v: Vec<u32> = (0..12).map(|i| read_usize(read_usize(this + goldcup::DRAWN_CLUBS) + i * 4)).collect();
+    exe::crt_qsort((v.as_mut_ptr()) as u32, 12, 4, 0x4b07d0);
     o(this);
     let wrong = (0..12).find(|&k| {
         let e = CompStatsClub(if v[k] != 0 { exe::comp_stats_find_club_entry(read_usize(this + 8), v[k]) } else { 0 });
@@ -49,9 +49,9 @@ pub(crate) unsafe extern "thiscall" fn compare_goldcup_set_predicted_positions(t
 }
 
 /// Comparer for `goldcup_start_new_season`.
-pub(crate) unsafe extern "thiscall" fn compare_goldcup_start_new_season(this: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_goldcup_start_new_season(this: u32) {
     let this = League(this);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_GOLDCUP_START_NEW_SEASON);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_GOLDCUP_START_NEW_SEASON as u32);
     let year = this.year();
     o(this.addr());
     let ok = this.year() == year.wrapping_add(2) && this.active() == 0 && this.current_stage() as i32 == -1 && this.season_closed() == 0;
@@ -59,9 +59,9 @@ pub(crate) unsafe extern "thiscall" fn compare_goldcup_start_new_season(this: us
 }
 
 /// Comparer for `goldcup_update_for_date`.
-pub(crate) unsafe extern "thiscall" fn compare_goldcup_update_for_date(this: usize, today: usize, full: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_goldcup_update_for_date(this: u32, today: u32, full: u32) -> u32 {
     let this = League(this);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> u32>(IDX_GOLDCUP_UPDATE_FOR_DATE);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_GOLDCUP_UPDATE_FOR_DATE as u32);
     let draws = this.active() == 0
         && full == 0
         && (this.next_draw_year_offset() as u16).wrapping_add(this.year() as u16) == read_u16(today + 2)
@@ -82,20 +82,20 @@ pub(crate) unsafe extern "thiscall" fn compare_goldcup_update_for_date(this: usi
 }
 
 /// Comparer for `goldcup_create_group_table`.
-pub(crate) unsafe extern "thiscall" fn compare_goldcup_create_group_table(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_goldcup_create_group_table(this: u32) -> u32 {
     let this = League(this);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_GOLDCUP_CREATE_GROUP_TABLE);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_GOLDCUP_CREATE_GROUP_TABLE as u32);
     let list = read_usize(this.addr() + goldcup::DRAWN_CLUBS);
     if list == 0 {
         return o(this.addr());
     }
-    let predicted: [usize; 4] = core::array::from_fn(|i| read_usize(list + i * 12));
+    let predicted: [u32; 4] = core::array::from_fn(|i| read_usize(list + ((i * 12) as u32)));
     let r = o(this.addr());
     let t = this.table();
-    let mut read = [(0usize, 0u8); 4];
+    let mut read = [(0u32, 0u8); 4];
     if t != 0 {
         for (i, l) in read.iter_mut().enumerate() {
-            *l = (read_usize(t + i * 0x3b), read_u8(t + i * 0x3b + 4));
+            *l = (read_usize(t + ((i * 0x3b) as u32)), read_u8(t + ((i * 0x3b) as u32) + 4));
         }
     }
     let same = r == 1 && this.club_count() == 4 && t != 0 && (0..4).all(|i| read[i] == (predicted[i], i as u8));
@@ -104,19 +104,19 @@ pub(crate) unsafe extern "thiscall" fn compare_goldcup_create_group_table(this: 
 }
 
 /// Comparer for `goldcup_create_group_stage`.
-pub(crate) unsafe extern "thiscall" fn compare_goldcup_create_group_stage(this: usize, g: i32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_goldcup_create_group_stage(this: u32, g: i32) -> u32 {
     let this = League(this);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, i32) -> u32>(IDX_GOLDCUP_CREATE_GROUP_STAGE);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, i32) -> u32>(IDX_GOLDCUP_CREATE_GROUP_STAGE as u32);
     let list = read_usize(this.addr() + goldcup::DRAWN_CLUBS);
     if list == 0 || !(0..2).contains(&g) {
         return o(this.addr(), g);
     }
-    let mut plan: Vec<usize> = (0..4).map(|n| read_usize(list + ((g + 1) as usize + n * 3) * 4)).collect();
+    let mut plan: Vec<u32> = (0..4).map(|n| read_usize(list + ((g + 1) as u32 + n * 3) * 4)).collect();
     let r = o(this.addr(), g);
     if r == 1 {
-        let f = League(read_usize(this.stages() + g as usize * 4));
+        let f = League(read_usize(this.stages() + g as u32 * 4));
         let t = if !f.is_null() { f.table() } else { 0 };
-        let mut a: Vec<usize> = if t != 0 { (0..4).map(|k| read_usize(t + k * 0x3b)).collect() } else { Vec::new() };
+        let mut a: Vec<u32> = if t != 0 { (0..4).map(|k| read_usize(t + k * 0x3b)).collect() } else { Vec::new() };
         a.sort_unstable();
         plan.sort_unstable();
         let ok = !f.is_null() && this.current_stage() as i32 == g && f.club_count() == 4 && f.year() == this.year() && a == plan;
@@ -126,27 +126,27 @@ pub(crate) unsafe extern "thiscall" fn compare_goldcup_create_group_stage(this: 
 }
 
 /// Comparer for `goldcup_create_schedule`.
-pub(crate) unsafe extern "thiscall" fn compare_goldcup_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_GOLDCUP_CREATE_SCHEDULE);
+pub(crate) unsafe extern "thiscall" fn compare_goldcup_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_GOLDCUP_CREATE_SCHEDULE as u32);
     compare_phase_table("goldcup_create_schedule", stage, copa_america_phase(stage), rounds, extra, league, || o(this, stage, rounds, extra, league),
         |r, e, l| goldcup_create_schedule(this, stage, r, e, l))
 }
 
 /// Comparer for `goldcup_set_up_rules`.
-pub(crate) unsafe extern "thiscall" fn compare_goldcup_set_up_rules(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_GOLDCUP_SET_UP_RULES);
+pub(crate) unsafe extern "thiscall" fn compare_goldcup_set_up_rules(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_GOLDCUP_SET_UP_RULES as u32);
     check_set_up_rules("goldcup_set_up_rules", this, &COPA_AMERICA_RULE_FIELDS, (0x14, 2, 0, 5), 0, || o(this))
 }
 
 /// Comparer for `goldcup_advance_stage`.
-pub(crate) unsafe extern "thiscall" fn compare_goldcup_advance_stage(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_GOLDCUP_ADVANCE_STAGE);
+pub(crate) unsafe extern "thiscall" fn compare_goldcup_advance_stage(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_GOLDCUP_ADVANCE_STAGE as u32);
     con_merc_cup_compare_advance_stage("goldcup_advance_stage", League(this), || o(this))
 }
 
 /// Comparer for `goldcup_update_staff_records_for_status`.
-pub(crate) unsafe extern "thiscall" fn compare_goldcup_update_staff_records_for_status(this: usize, club: usize, outcome: u32, stage: u32, a4: u32, game: usize, a6: u32) -> u32 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, usize, u32) -> u32>(IDX_GOLDCUP_UPDATE_STAFF_RECORDS_FOR_STATUS)(this, club, outcome, stage, a4, game, a6);
+pub(crate) unsafe extern "thiscall" fn compare_goldcup_update_staff_records_for_status(this: u32, club: u32, outcome: u32, stage: u32, a4: u32, game: u32, a6: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32) -> u32>(IDX_GOLDCUP_UPDATE_STAFF_RECORDS_FOR_STATUS as u32)(this, club, outcome, stage, a4, game, a6);
     SCOREBOARD.record(r == 0, || format!("goldcup_update_staff_records_for_status({:#x}, {}, {}) returned {}", club, outcome as u8, stage as u8, r));
     r
 }

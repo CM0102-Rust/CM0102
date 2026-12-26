@@ -4,13 +4,13 @@ use super::*;
 /// its 18 clubs, the fixtures, the order, the statistics and the predicted positions (`construct_british_division`, the
 /// mould of mwb_5).
 /// Original: `WelFirst::WelFirst` (0x924e30, wel_first.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_wel_first(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_wel_first(this: u32, year: u32, record: u32) -> u32 {
     construct_british_division(League(this), year, record, &LEAGUE_OF_WALES, "mwb_11 new league of wales")
 }
 
 /// Comparer for `construct_wel_first` (original only, then the plan).
-pub(crate) unsafe extern "thiscall" fn compare_construct_wel_first(this: usize, year: u32, record: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_WEL_FIRST);
+pub(crate) unsafe extern "thiscall" fn compare_construct_wel_first(this: u32, year: u32, record: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_WEL_FIRST as u32);
     compare_british_division_ctor("construct_wel_first", League(this), year, record, &LEAGUE_OF_WALES, || o(this, year, record))
 }
 
@@ -18,14 +18,14 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_wel_first(this: usize, 
 /// (there is no division above or below in the game); tie-breaks goal difference, goals for and position [inference
 /// from codes 1, 2, 3]; 5 substitutes named and 3 allowed; builds the round schedule; returns 1
 /// Original: `WelFirst::set_up_rules` (0x925c50, wel_first.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn wel_first_set_up_rules(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn wel_first_set_up_rules(this: u32) -> u32 {
     covered!("mwb_11 league of wales rules");
     eng_prm_apply_league_rules(League(this), &league_of_wales_rules())
 }
 
 /// Comparer for `wel_first_set_up_rules` (side by side on the rule bytes, the copy without the round table).
-pub(crate) unsafe extern "thiscall" fn compare_wel_first_set_up_rules(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_WEL_FIRST_SET_UP_RULES);
+pub(crate) unsafe extern "thiscall" fn compare_wel_first_set_up_rules(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_WEL_FIRST_SET_UP_RULES as u32);
     eng_prm_compare_league_rules("wel_first_set_up_rules", League(this), league_of_wales_rules(), || o(this), || wel_first_set_up_rules(this))
 }
 
@@ -34,13 +34,13 @@ pub(crate) unsafe extern "thiscall" fn compare_wel_first_set_up_rules(this: usiz
 /// predicted positions, the board expectations and the referees renewed (`british_division_new_season` with the Welsh
 /// steps, mwb_6; the error boxes of lines 0x1f9, 0x200, 0x206 and 0x20d)
 /// Original: `WelFirst::start_new_season` (0x925cf0, wel_first.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn wel_first_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn wel_first_start_new_season(this: u32) -> u32 {
     british_division_new_season(League(this), &LEAGUE_OF_WALES, [0x1f9, 0x200, 0x206, 0x20d], true, 1, "mwb_11 league of wales turnover") // mwb11: the next League of Wales season
 }
 
 /// Comparer for `wel_first_start_new_season`: only the original runs; the year went up by one.
-pub(crate) unsafe extern "thiscall" fn compare_wel_first_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_WEL_FIRST_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_wel_first_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_WEL_FIRST_START_NEW_SEASON as u32);
     compare_state_league_new_season("wel_first_start_new_season", League(this), || o(this))
 }
 
@@ -49,7 +49,7 @@ pub(crate) unsafe extern "thiscall" fn compare_wel_first_start_new_season(this: 
 /// January); no TV slots; only the main stage (`league` = 1, `extra` = 0; out of memory, the box of line 0xa1 and 0;
 /// any other stage: nothing and 0; `eng_first_set_christmas_rounds`)
 /// Original: `WelFirst::create_schedule` (0x9250f0, wel_first.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn wel_first_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn wel_first_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
     let this = League(this);
     if stage as u8 != 0xff {
         return 0;
@@ -70,15 +70,15 @@ pub(crate) unsafe extern "thiscall" fn wel_first_create_schedule(this: usize, st
 }
 
 /// Comparer for `wel_first_create_schedule` (side by side, the written rounds).
-pub(crate) unsafe extern "thiscall" fn compare_wel_first_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_WEL_FIRST_CREATE_SCHEDULE);
+pub(crate) unsafe extern "thiscall" fn compare_wel_first_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_WEL_FIRST_CREATE_SCHEDULE as u32);
     compare_league_round_table("wel_first_create_schedule", stage, rounds, extra, league, || o(this, stage, rounds, extra, league), |r, e, l| wel_first_create_schedule(this, stage, r, e, l))
 }
 
 /// The League of Wales rule writes: match rules and round rules 0 (`league::MATCH_RULES`, `league::ROUND_DRAW_RULES`),
 /// nobody promoted or relegated (no division above or below: −1), squad flags 0, 3 points for a win and 1 for a draw,
 /// tie-breaks 1, 2 and 3, 2 rounds, category 2, club sides, 3 substitutions and 5 substitutes named.
-pub(crate) fn league_of_wales_rules() -> Vec<(usize, u8, u32)> {
+pub(crate) fn league_of_wales_rules() -> Vec<(u32, u8, u32)> {
     vec![(league::MATCH_RULES, 2, 0), (league::ROUND_DRAW_RULES, 2, 0), (league::PROMOTED_COUNT, 1, 0), (league::PROMOTION_PLAYOFF_COUNT, 1, 0),
          (league::RELEGATION_PLAYOFF_COUNT, 1, 0), (league::RELEGATED_COUNT, 1, 0), (league::SQUAD_FLAGS, 1, 0),
          (league::WIN_POINTS, 1, 3), // mwb11: the League of Wales points for a win
@@ -205,22 +205,22 @@ pub(crate) const LEAGUE_OF_WALES_AFTER: [EngFirstScheduleRound; 16] = [
 
 /// Destroys the League of Wales (`drop_plain_league` with the vtable 0x970f80).
 /// Original: `WelFirst::~WelFirst` (0x925060, wel_first.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_wel_first(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_wel_first(this: u32) {
     drop_plain_league((League(this)).addr(), 0x970f80);
 }
 
 /// The scalar deleting destructor of the League of Wales (`delete_through`).
 /// Original: `WelFirst::scalar_deleting_destructor` (0x925040, wel_first.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_wel_first(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_wel_first(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x925060)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_wel_first(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_WEL_FIRST)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_wel_first(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_WEL_FIRST as u32)(this)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_wel_first(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_WEL_FIRST)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_wel_first(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_WEL_FIRST as u32)(this, flags)
 }
 
 /// rule: the League of Wales table has 18 clubs, the clubs of the Welsh league division in database order; a prize
@@ -230,12 +230,12 @@ pub(crate) unsafe extern "thiscall" fn compare_delete_wel_first(this: usize, fla
 /// `KEY_CLUB_COMP_WELSH_PREMIER_DIVISION`, the prize fund `League::calc_prize_fund(10000)` (`league::PRIZE_MODE` 1)
 /// and no TV money. Returns 1 when full, else 0.
 /// Original: `WelFirst::create_table` (0x925b30, wel_first.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn wel_first_create_table(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn wel_first_create_table(this: u32) -> u32 {
     fill_british_division_table(League(this), 0x12, LEAGUE_OF_WALES.file, 0x194, KEY_CLUB_COMP_WELSH_PREMIER_DIVISION, Some(10000), None, 0, "rx13_12 league of wales table") // rx13_12: 18 clubs
 }
 
 /// Comparer for `wel_first_create_table` (`compare_british_division_table`: only the original, against the plan).
-pub(crate) unsafe extern "thiscall" fn compare_wel_first_create_table(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_WEL_FIRST_CREATE_TABLE);
+pub(crate) unsafe extern "thiscall" fn compare_wel_first_create_table(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_WEL_FIRST_CREATE_TABLE as u32);
     compare_british_division_table("wel_first_create_table", League(this), 0x12, KEY_CLUB_COMP_WELSH_PREMIER_DIVISION, Some(10000), || o(this))
 }

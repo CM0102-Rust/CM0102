@@ -17,33 +17,33 @@ pub(crate) unsafe extern "C" fn zipdir_match_filename_pattern(default: *const u8
     if text(name) == text(default) || *default == 0 {
         return 1;
     }
-    let (mut i, mut j) = (0usize, 0usize);
+    let (mut i, mut j) = (0u32, 0u32);
     loop {
-        let c = *default.add(i);
+        let c = *default.add(i as usize);
         if c == b'*' {
-            if *default.add(i + 1) != b'.' {
-                return (*default.add(i + 1) == 0) as u32;
+            if *default.add((i + 1) as usize) != b'.' {
+                return (*default.add((i + 1) as usize) == 0) as u32;
             }
             // the last dot of the name (strchr 0x946540 with no other dot after it)
             loop {
-                if *name.add(j) == b'.' && exe::at_946540(name.add(j + 1), b'.' as i32) == 0 {
+                if *name.add(j as usize) == b'.' && exe::at_946540(name.add((j + 1) as usize), b'.' as i32) == 0 {
                     break;
                 }
-                if *name.add(j) == 0 {
+                if *name.add(j as usize) == 0 {
                     return 0;
                 }
                 j += 1;
             }
             i += 1;
         } else {
-            let n = exe::utils_char_to_lower(*name.add(j) as u32);
+            let n = exe::utils_char_to_lower(*name.add(j as usize) as u32);
             if exe::utils_char_to_lower(c as u32) != n {
                 return 0;
             }
         }
         i += 1;
         j += 1;
-        if *default.add(i) == 0 {
+        if *default.add(i as usize) == 0 {
             return 1;
         }
     }
@@ -56,7 +56,7 @@ pub(crate) unsafe extern "C" fn zipdir_match_filename_pattern(default: *const u8
 /// become 3/4).
 ///
 /// If the header does not arrive, `h` stays as it was (allocated memory, not zeroed, as in the original routine).
-pub(crate) unsafe fn read_header_copy(h: usize, f: usize) {
+pub(crate) unsafe fn read_header_copy(h: u32, f: u32) {
     if exe::crt_fread(h, 0xc, 1, f) == 0 {
         return;
     }
@@ -75,7 +75,7 @@ pub(crate) unsafe fn read_header_copy(h: usize, f: usize) {
 
 /// reads the container header and returns dword +4 (0x16 .sav, 0x17 .qst; 0x14 on failure)
 /// Original: `zget_archive_id` (0x9331c0, zipdir.cpp, cdecl).
-pub(crate) unsafe extern "C" fn zget_archive_id(path: usize) -> u32 {
+pub(crate) unsafe extern "C" fn zget_archive_id(path: u32) -> u32 {
     let h = exe::crt_operator_new(0x416ec);
     if h == 0 {
         show_error_at(0xad6ab0, 0x250);
@@ -108,7 +108,7 @@ pub(crate) unsafe extern "C" fn zget_archive_id(path: usize) -> u32 {
 /// `load_game_data` always passes (fixing it is a separate decision, like the save above 2 GB). Out of memory, the
 /// error box (zipdir.cpp 849) and 0; a container that does not open or is of an unknown type, 0.
 /// Original: `zget_matching_size` (0x933860, zipdir.cpp, cdecl).
-pub(crate) unsafe extern "C" fn zget_matching_size(path: usize, default: usize) -> i32 {
+pub(crate) unsafe extern "C" fn zget_matching_size(path: u32, default: u32) -> i32 {
     let h = exe::crt_operator_new(0x416ec);
     if h == 0 {
         show_error_at(0xad6ab0, 0x351);
@@ -129,7 +129,7 @@ pub(crate) unsafe extern "C" fn zget_matching_size(path: usize, default: usize) 
     let mut sum = 0i32;
     let mut i = 0i32;
     while i < read_i32(h + 8) {
-        let item = h + zip_header::CENTRAL_DIRECTORY + 0x10c * i as usize;
+        let item = h + zip_header::CENTRAL_DIRECTORY + 0x10c * i as u32;
         if exe::zipdir_match_filename_pattern(default, item + 8) != 0 {
             sum = sum.wrapping_add(read_i32(item + 4));
         }
@@ -161,19 +161,19 @@ pub(crate) unsafe fn zipdir_c_strcat(target: *mut u8, source: *const u8) {
 /// (`exe::zwrite`) + `zclose` (`exe::zclose`). 1 at the end; 0 if nothing matches. A file that does not open or an item
 /// refused: the error box (zipdir.cpp 797 / 805) and 0, without closing the search (as the original).
 /// Original: `zadd_matching_files` (0x933610, zipdir.cpp, cdecl).
-pub(crate) unsafe extern "C" fn zadd_matching_files(path: usize, folder: usize, default: usize, a4: u32, kind: u32) -> u32 {
+pub(crate) unsafe extern "C" fn zadd_matching_files(path: u32, folder: u32, default: u32, a4: u32, kind: u32) -> u32 {
     covered!("save pack");
     // the search (handle +0, name +0x10, filter +0x110) and the built path
     let mut found = [0u8; 0x114];
     let mut search = [0u8; 0x104];
-    let found_p = found.as_mut_ptr() as usize;
+    let found_p = found.as_mut_ptr() as u32;
     exe::crt_makepath(search.as_mut_ptr(), 0, folder, default, 0);
-    if exe::file_find_first(search.as_mut_ptr() as usize, found_p, 0) != 0 {
+    if exe::file_find_first(search.as_mut_ptr() as u32, found_p, 0) != 0 {
         return 0;
     }
     loop {
         exe::crt_makepath(search.as_mut_ptr(), 0, folder, found_p + file_find_state::FILE_NAME, 0);
-        let f = exe::crt_fopen(search.as_mut_ptr() as usize, 0x98f928);
+        let f = exe::crt_fopen(search.as_mut_ptr() as u32, 0x98f928);
         if f == 0 {
             show_error_at(0xad6ab0, 0x31d);
             return 0;
@@ -215,11 +215,11 @@ pub(crate) unsafe extern "C" fn zadd_matching_files(path: usize, folder: usize, 
 /// 0. Out of memory for the index, after the error box (zipdir.cpp 642) the list carries on without the names (memory from
 /// the allocation), and the answer becomes 1 only if an item is extracted.
 /// Original: `zextract_matching_files` (0x933320, zipdir.cpp, cdecl).
-pub(crate) unsafe extern "C" fn zextract_matching_files(path: usize, folder: usize, default: usize) -> u32 {
+pub(crate) unsafe extern "C" fn zextract_matching_files(path: u32, folder: u32, default: u32) -> u32 {
     covered!("save unpack");
-    let mut z = 0usize;
+    let mut z = 0u32;
     let mut reply = 0u32;
-    let error = |nomes: usize, z: &mut usize| {
+    let error = |nomes: u32, z: &mut u32| {
         if nomes != 0 {
             exe::crt_free(nomes);
         }
@@ -260,14 +260,14 @@ pub(crate) unsafe extern "C" fn zextract_matching_files(path: usize, folder: usi
             exe::crt_operator_delete(h);
             return error(nomes, &mut z);
         }
-        for i in 0..0x3e8usize {
+        for i in 0..0x3e8u32 {
             let source = if (i as i32) < read_i32(h + 8) { h + zip_header::CENTRAL_DIRECTORY + 8 + 0x10c * i } else { 0xad6ad8 };
             zipdir_c_strcpy((nomes + 0x104 * i) as *mut u8, source as *const u8);
         }
         exe::crt_operator_delete(h);
     }
     let mut target = [0u8; 0x104];
-    for i in 0..0x3e8usize {
+    for i in 0..0x3e8u32 {
         let name = nomes + 0x104 * i;
         if exe::zipdir_match_filename_pattern(default, name) == 0 {
             continue;
@@ -278,7 +278,7 @@ pub(crate) unsafe extern "C" fn zextract_matching_files(path: usize, folder: usi
         }
         reply = 1;
         exe::crt_makepath(target.as_mut_ptr(), 0, folder, name, 0);
-        let g = exe::crt_fopen(target.as_mut_ptr() as usize, 0x9a7f28);
+        let g = exe::crt_fopen(target.as_mut_ptr() as u32, 0x9a7f28);
         if g == 0 {
             return error(nomes, &mut z);
         }
@@ -308,26 +308,26 @@ pub(crate) unsafe extern "C" fn zextract_matching_files(path: usize, folder: usi
 // RLE: byte <= 0x80 is emitted as is; > 0x80 = (byte − 0x80) copies of the next byte (1 to 0x7f).
 
 /// Reads an unaligned i32 at offset o of the ZFILE.
-pub(crate) unsafe fn zf_read_i32(z: usize, o: usize) -> i32 {
+pub(crate) unsafe fn zf_read_i32(z: u32, o: u32) -> i32 {
     read_i32(z + o)
 }
 
 /// Writes an unaligned i32 at offset o of the ZFILE.
-pub(crate) unsafe fn zf_write_i32(z: usize, o: usize, v: i32) {
+pub(crate) unsafe fn zf_write_i32(z: u32, o: u32, v: i32) {
     write_i32(z + o, v)
 }
 
 /// Next compressed byte from the read buffer, refilling it with an fread of 0x30d40 bytes when exhausted.
-pub(crate) unsafe fn zf_next_byte(z: usize) -> u8 {
+pub(crate) unsafe fn zf_next_byte(z: u32) -> u8 {
     let c = zf_read_i32(z, 0xa3185);
     if c < zf_read_i32(z, 0xa318d) {
-        let b = read_u8(z + zfile::READ_BUFFER + c as usize);
+        let b = read_u8(z + zfile::READ_BUFFER + c as u32);
         zf_write_i32(z, 0xa3185, c + 1);
         return b;
     }
     // simplification: the branch marks the block, not each call (zread runs millions of times during loading)
     covered!("save zread block");
-    zf_write_i32(z, 0xa318d, exe::crt_fread(z + zfile::READ_BUFFER, 1, 0x30d40, zf_read_i32(z, 0) as usize) as i32);
+    zf_write_i32(z, 0xa318d, exe::crt_fread(z + zfile::READ_BUFFER, 1, 0x30d40, zf_read_i32(z, 0) as u32) as i32);
     let b = read_u8(z + zfile::READ_BUFFER);
     zf_write_i32(z, 0xa3185, 1);
     b
@@ -340,11 +340,11 @@ pub(crate) unsafe fn zf_next_byte(z: usize) -> u8 {
 /// `request / size` items. Type 4: decodes the RLE; a run can span calls (+0x10 of +0x14). Returns `request / size`
 /// (signed division, as the original: `size` 0 crashes both).
 /// Original: `zread` (0x932c30, zipdir.cpp, cdecl).
-pub(crate) unsafe extern "C" fn zipdir_zread(buf: *mut u8, size: i32, how_many: i32, z: usize) -> i32 {
+pub(crate) unsafe extern "C" fn zipdir_zread(buf: *mut u8, size: i32, how_many: i32, z: u32) -> i32 {
     if z == 0 || zf_read_i32(z, 4) != 0 {
         return 0;
     }
-    let size_of_item = zf_read_i32(z, 0x29 + 0x10c * zf_read_i32(z, 0xc) as usize);
+    let size_of_item = zf_read_i32(z, 0x29 + 0x10c * zf_read_i32(z, 0xc) as u32);
     let mut request = size.wrapping_mul(how_many);
     let pos = zf_read_i32(z, 8);
     if pos > size_of_item.wrapping_sub(request) {
@@ -359,7 +359,7 @@ pub(crate) unsafe extern "C" fn zipdir_zread(buf: *mut u8, size: i32, how_many: 
         covered!("save zread type 3");
         let q = request / size;
         zf_write_i32(z, 8, size.wrapping_mul(q).wrapping_sub(request).wrapping_add(end));
-        return exe::crt_fread((buf) as usize, (size) as u32, (q) as u32, zf_read_i32(z, 0) as usize) as i32;
+        return exe::crt_fread((buf) as u32, (size) as u32, (q) as u32, zf_read_i32(z, 0) as u32) as i32;
     }
     let mut k = 0i32;
     if request > 0 {
@@ -371,7 +371,7 @@ pub(crate) unsafe extern "C" fn zipdir_zread(buf: *mut u8, size: i32, how_many: 
                     if k >= request {
                         break 'away;
                     }
-                    *buf.add(k as usize) = read_u8(z + zfile::RLE_REPEAT_BYTE);
+                    *buf.add(k as u32 as usize) = read_u8(z + zfile::RLE_REPEAT_BYTE);
                     k += 1;
                     let e = zf_read_i32(z, 0x10) + 1;
                     zf_write_i32(z, 0x10, e);
@@ -388,7 +388,7 @@ pub(crate) unsafe extern "C" fn zipdir_zread(buf: *mut u8, size: i32, how_many: 
             loop {
                 let b = zf_next_byte(z);
                 if b <= 0x80 {
-                    *buf.add(k as usize) = b;
+                    *buf.add(k as u32 as usize) = b;
                     k += 1;
                 } else {
                     zf_write_i32(z, 0x14, b as i32 - 0x80);
@@ -414,16 +414,16 @@ pub(crate) unsafe extern "C" fn zipdir_zread(buf: *mut u8, size: i32, how_many: 
 // (loading, --sav) and saving (zseek rereads through zread) go through here.
 
 /// Puts a compressed byte in the write buffer, flushing it with fwrite when full.
-pub(crate) unsafe fn zf_put_byte(z: usize, b: u8) {
+pub(crate) unsafe fn zf_put_byte(z: u32, b: u8) {
     let p = zf_read_i32(z, 0xa3189);
     if p < 0x30d40 {
-        write_u8(z + zfile::WRITE_BUFFER + p as usize, b);
+        write_u8(z + zfile::WRITE_BUFFER + p as u32, b);
         zf_write_i32(z, 0xa3189, p + 1);
         return;
     }
     // simplification: the branch flags the block, not each call (zwrite runs millions of times in the save)
     covered!("save zwrite block");
-    exe::crt_fwrite(z + zfile::WRITE_BUFFER, 1, (p) as u32, zf_read_i32(z, 0) as usize);
+    exe::crt_fwrite(z + zfile::WRITE_BUFFER, 1, (p) as u32, zf_read_i32(z, 0) as u32);
     zf_write_i32(z, 0xa3189, 1);
     write_u8(z + zfile::WRITE_BUFFER, b);
 }
@@ -437,17 +437,17 @@ pub(crate) unsafe fn zf_put_byte(z: usize, b: u8) {
 /// between calls; a different byte closes the run (1 with byte <= 0x80 goes out as a literal, otherwise the pair 0x80 +
 /// n, byte); at 0x7f the pair goes out and the run restarts. Returns `how_many`.
 /// Original: `zwrite` (0x932e10, zipdir.cpp, cdecl).
-pub(crate) unsafe extern "C" fn zipdir_zwrite(buf: *const u8, size: i32, how_many: i32, z: usize) -> i32 {
+pub(crate) unsafe extern "C" fn zipdir_zwrite(buf: *const u8, size: i32, how_many: i32, z: u32) -> i32 {
     if z == 0 || zf_read_i32(z, 4) != 1 {
         return 0;
     }
-    let item = 0x29 + 0x10c * zf_read_i32(z, 0xc) as usize;
+    let item = 0x29 + 0x10c * zf_read_i32(z, 0xc) as u32;
     let total = size.wrapping_mul(how_many);
     zf_write_i32(z, item, zf_read_i32(z, item).wrapping_add(total));
     zf_write_i32(z, 8, zf_read_i32(z, 8).wrapping_add(total));
     if zf_read_i32(z, 0x19) != 4 {
         covered!("save zwrite type 3");
-        return exe::crt_fwrite((buf) as usize, (size) as u32, (how_many) as u32, zf_read_i32(z, 0) as usize) as i32;
+        return exe::crt_fwrite((buf) as u32, (size) as u32, (how_many) as u32, zf_read_i32(z, 0) as u32) as i32;
     }
     let repeated = (z + zfile::RLE_REPEAT_BYTE) as *mut u8;
     let mut k = 0i32;
@@ -455,7 +455,7 @@ pub(crate) unsafe extern "C" fn zipdir_zwrite(buf: *const u8, size: i32, how_man
         let n = zf_read_i32(z, 0x14);
         if n != 0 {
             let c = *repeated;
-            if *buf.add(k as usize) == c {
+            if *buf.add(k as u32 as usize) == c {
                 if n.wrapping_add(0x80) < 0xff {
                     zf_write_i32(z, 0x14, n + 1);
                     k += 1;
@@ -474,7 +474,7 @@ pub(crate) unsafe extern "C" fn zipdir_zwrite(buf: *const u8, size: i32, how_man
             }
         }
         zf_write_i32(z, 0x14, 1);
-        *repeated = *buf.add(k as usize);
+        *repeated = *buf.add(k as u32 as usize);
         k += 1;
     }
     how_many
@@ -490,13 +490,13 @@ pub(crate) unsafe extern "C" fn zipdir_zwrite(buf: *const u8, size: i32, how_man
 /// directly in the file (literal or pair, as in zwrite) and rewrites the whole header + index (0x416ec bytes) at the
 /// start (`fseek` 0). Reading: clears the read cursors. Closes the FILE, frees the ZFILE and clears the pointer.
 /// Original: `zclose` (0x932b00, zipdir.cpp, cdecl).
-pub(crate) unsafe extern "C" fn zclose(zz: *mut usize) {
+pub(crate) unsafe extern "C" fn zclose(zz: *mut u32) {
     let z = *zz;
     if z == 0 {
         return;
     }
     covered!("save zclose");
-    let f = || zf_read_i32(z, 0) as usize;
+    let f = || zf_read_i32(z, 0) as u32;
     if zf_read_i32(z, 4) == 1 {
         let n = zf_read_i32(z, 0xa3189);
         if n > 0 {
@@ -507,14 +507,14 @@ pub(crate) unsafe extern "C" fn zclose(zz: *mut usize) {
         zf_write_i32(z, 0xa318d, 0);
         zf_write_i32(z, 0xa3185, 0);
     }
-    if zf_read_i32(z, 4) == 1 && zf_read_i32(z, 0x29 + 0x10c * zf_read_i32(z, 0xc) as usize) != 0 {
+    if zf_read_i32(z, 4) == 1 && zf_read_i32(z, 0x29 + 0x10c * zf_read_i32(z, 0xc) as u32) != 0 {
         let n = zf_read_i32(z, 0x14);
         if zf_read_i32(z, 0x19) == 4 && n != 0 {
             if n <= 1 && *((z + zfile::RLE_REPEAT_BYTE) as *const u8) <= 0x80 {
                 exe::crt_fwrite(z + zfile::RLE_REPEAT_BYTE, 1, (1) as u32, f());
             } else {
                 let mark = (n as u8).wrapping_add(0x80);
-                exe::crt_fwrite(&mark as *const u8 as usize, 1, (1) as u32, f());
+                exe::crt_fwrite(&mark as *const u8 as u32, 1, (1) as u32, f());
                 exe::crt_fwrite(z + zfile::RLE_REPEAT_BYTE, 1, (1) as u32, f());
             }
         }

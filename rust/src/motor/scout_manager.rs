@@ -1,7 +1,7 @@
 use super::*;
 
 /// Day/year is after the date at `data` (unsigned year +2, signed day +0).
-pub(crate) unsafe fn scout_manager_date_after(day: i16, year: u16, data: usize) -> bool {
+pub(crate) unsafe fn scout_manager_date_after(day: i16, year: u16, data: u32) -> bool {
     let (d, a) = (read_i16(data), read_i16(data + cm_date::YEAR) as u16);
     year > a || (year == a && day > d)
 }
@@ -17,7 +17,7 @@ pub(crate) static SCOUT_DAILY_DRY_RUN: AtomicBool = AtomicBool::new(false);
 ///
 /// Between 30 days and a year the request is processed (and removed), except for a player without a nation or from a
 /// club that plays in the next 14 days, which stays.
-pub(crate) unsafe fn judge_scout_request(request: usize, catorze: usize) -> (bool, bool, usize, usize, usize) {
+pub(crate) unsafe fn judge_scout_request(request: u32, catorze: u32) -> (bool, bool, u32, u32, u32) {
     // 0x600a50: 5 pushes (club, 1, 1, 0, 0); add esp, 0x14 -> cdecl; 0x4cf5a0: push player; mov ecx, [0xae1050] ->
     // thiscall, ret 4; 0x54c5b0: push n; push &output; lea ecx, [pedido+8] -> thiscall, ret 8; 0x62c400: push player;
     // mov ecx, [0xb63d28] -> thiscall, ret 4 (al); 0x4cf5f0: push club; push player; mov ecx, [0xae1050] -> thiscall,
@@ -39,7 +39,7 @@ pub(crate) unsafe fn judge_scout_request(request: usize, catorze: usize) -> (boo
     }
     let (day, year) = (read_i16(G_CURRENT_DATE), read_i16(G_CURRENT_DATE_YEAR) as u16);
     let mut t = [0u32; 2];
-    let year_after = exe::date_add_days(request + scout_request::DATE, t.as_mut_ptr() as usize, 0x16d); // cqf12: um ano
+    let year_after = exe::date_add_days(request + scout_request::DATE, t.as_mut_ptr() as u32, 0x16d); // cqf12: um ano
     if scout_manager_date_after(day, year, year_after) {
         return (true, false, 0, 0, 0);
     }
@@ -47,7 +47,7 @@ pub(crate) unsafe fn judge_scout_request(request: usize, catorze: usize) -> (boo
         return (true, false, 0, 0, 0);
     }
     let mut t2 = [0u32; 2];
-    let month_after = exe::date_add_days(request + scout_request::DATE, t2.as_mut_ptr() as usize, 0x1e); // cqf12: trinta dias
+    let month_after = exe::date_add_days(request + scout_request::DATE, t2.as_mut_ptr() as u32, 0x1e); // cqf12: trinta dias
     if !scout_manager_date_after(day, year, month_after) {
         return (false, false, 0, 0, 0);
     }
@@ -99,19 +99,19 @@ pub(crate) unsafe fn judge_scout_request(request: usize, catorze: usize) -> (boo
 /// order (`exe::crt_qsort` with 0x7fc270) and one search (`exe::player_search_run_scout_day`) on each of the 10 lists
 /// of the human managers (the last 16 persons with `.classification()` = 1). Returns 1.
 /// Original: `SCOUT_MANAGER::daily_update` (0x7f8750, scout_manager.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn scout_manager_daily_update(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn scout_manager_daily_update(this: u32) -> u32 {
     // 0x68d020 / 0x68d040 / 0x54a110: lea ecx, local -> thiscall; 0x54c5b0: push 0xe; push &output; mov ecx, 0xae2c90
     let mut d14 = [0u32; 2];
-    let catorze = d14.as_mut_ptr() as usize;
+    let catorze = d14.as_mut_ptr() as u32;
     exe::date_add_days(G_CURRENT_DATE, catorze, 0xe);
     // the report record (0x67 bytes) with the dates the original’s entry builds (+0, +0x2f, +0x47)
     let mut record = [0u8; 0x68];
-    let reg = record.as_mut_ptr() as usize;
+    let reg = record.as_mut_ptr() as u32;
     exe::date_date_54a110(reg);
     exe::date_date_54a110(reg + scout_report::PLAYER_NAME_REF + 0x10);
     exe::date_date_54a110(reg + scout_report::SCOUT_NAME_REF + 0x10);
     let mut list = [0u8; 16];
-    let l = list.as_mut_ptr() as usize;
+    let l = list.as_mut_ptr() as u32;
     exe::new_llist(l);
     if read_u8(G_CURRENT_DAY_SLICE) != 2 {
         exe::drop_llist(l);
@@ -124,7 +124,7 @@ pub(crate) unsafe extern "thiscall" fn scout_manager_daily_update(this: usize) -
     // lista -> thiscall, ret 0
     let mut i: i32 = 0;
     while i < read_i32(this + scout_manager_fields::SCOUT_REQUEST_COUNT) {
-        let request = read_usize(this + scout_manager_fields::SCOUT_REQUESTS) + i as usize * 0x11;
+        let request = read_usize(this + scout_manager_fields::SCOUT_REQUESTS) + i as u32 * 0x11;
         let (tirar, processar, jogador, tecnico, nacao) = judge_scout_request(request, catorze);
         if processar && !SCOUT_DAILY_DRY_RUN.load(Relaxed) {
             covered!("cqf_12 request processed");
@@ -147,7 +147,7 @@ pub(crate) unsafe extern "thiscall" fn scout_manager_daily_update(this: usize) -
         if tirar {
             let n = read_i32(this + scout_manager_fields::SCOUT_REQUEST_COUNT);
             let base = read_usize(this + scout_manager_fields::SCOUT_REQUESTS);
-            core::ptr::copy(base.wrapping_add((n as usize).wrapping_mul(0x11)).wrapping_sub(0x11) as *const u8, request as *mut u8, 0x11);
+            core::ptr::copy(base.wrapping_add((n as u32).wrapping_mul(0x11)).wrapping_sub(0x11) as *const u8, request as *mut u8, 0x11);
             write_i32(this + scout_manager_fields::SCOUT_REQUEST_COUNT, n - 1);
             i -= 1;
         }
@@ -160,7 +160,7 @@ pub(crate) unsafe extern "thiscall" fn scout_manager_daily_update(this: usize) -
     exe::scout_manager_send_scout_reports(this, l);
     exe::crt_qsort(read_usize(this + scout_manager_fields::SCOUT_REQUESTS), read_i32(this + scout_manager_fields::SCOUT_REQUEST_COUNT) as u32, 0x11, 0x7fc270);
     for k in 0..0x10i32 {
-        let p = Staff((staff_records_staff_by_id((read_i32(G_STAFF_COUNT) - k - 1) as usize)).addr());
+        let p = Staff((staff_records_staff_by_id((read_i32(G_STAFF_COUNT) - k - 1) as u32)).addr());
         if p.classification() == 1 {
             covered!("cqf_12 human search");
             for j in 0..10u32 {
@@ -186,7 +186,7 @@ pub(crate) static mut SCOUT_REPORT_GROUPS: Option<Vec<(u32, u32, u8)>> = None;
 /// (`scout_report::CLUB_ID`) becomes a report news item (`exe::scout_manager_send_scout_report_news` with the first one
 /// and how many). Frees the vector (`exe::crt_free`). The list is left with its cursor at the start.
 /// Original: `SCOUT_MANAGER::send_scout_reports` (0x7f9890, scout_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn send_scout_reports(this: usize, list: usize) {
+pub(crate) unsafe extern "thiscall" fn send_scout_reports(this: u32, list: u32) {
     let list = Llist(list);
     let count = read_i16(list.addr());
     if count == 0 {
@@ -212,14 +212,14 @@ pub(crate) unsafe extern "thiscall" fn send_scout_reports(this: usize, list: usi
     exe::crt_qsort(v, (n) as u32, 0x67, 0x7fc2a0);
     let mut i: i32 = 0;
     while i < n {
-        let r = v + i as usize * 0x67;
+        let r = v + i as u32 * 0x67;
         let club_id = read_usize((friendly_club_by_id(read_usize(r + scout_report::CLUB_ID))).addr());
         let player_id = read_usize((staff_records_staff_by_id(read_usize(r + scout_report::PLAYER_ID))).addr());
         let start = i;
         let mut how_many: u8 = 1;
         let mut j = i + 1;
         while j < n {
-            let s = v + j as usize * 0x67;
+            let s = v + j as u32 * 0x67;
             if read_usize(s + scout_report::CLUB_ID) != club_id || read_usize(s + scout_report::PLAYER_ID) != player_id {
                 break;
             }
@@ -227,7 +227,7 @@ pub(crate) unsafe extern "thiscall" fn send_scout_reports(this: usize, list: usi
             j += 1;
             i += 1;
         }
-        let first = v + start as usize * 0x67;
+        let first = v + start as u32 * 0x67;
         if SCOUT_DAILY_DRY_RUN.load(Relaxed) {
             if let Some(g) = &mut *core::ptr::addr_of_mut!(SCOUT_REPORT_GROUPS) {
                 g.push((read_usize(first + scout_report::PLAYER_ID) as u32, read_usize(first + scout_report::CLUB_ID) as u32, how_many));
@@ -252,15 +252,15 @@ pub(crate) unsafe extern "thiscall" fn send_scout_reports(this: usize, list: usi
 /// +4, +8 and +0x26 + 8 × +0x25, 0x420e9 and the player's (`scout_report::PLAYER_ID`) strengths for the club
 /// (`exe::staff_get_player_strength_flags`); goes to the club's manager (`exe::news_send_to_club_manager`).
 /// Original: `SCOUT_MANAGER::send_scout_report_news` (0x7f9a60, scout_manager.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn send_scout_report_news(this: usize, r: usize, how_many: u32) {
+pub(crate) unsafe extern "thiscall" fn send_scout_report_news(this: u32, r: u32, how_many: u32) {
     let _ = this;
     let n = (how_many as u8 as i8).min(3);
-    let data: unsafe extern "C" fn(usize, usize, *mut u8) = core::mem::transmute(FN_WRITE_MATCH_RECORD_TO_NEWS);
+    let data: unsafe extern "C" fn(u32, u32, *mut u8) = core::mem::transmute(FN_WRITE_MATCH_RECORD_TO_NEWS as usize);
     // 0x77bbe0: push 0; push 0x138e; lea ecx -> thiscall; 0x785790: push v; push k; lea ecx -> thiscall, ret 8; 0x7e5160
     // and 0x7e4de0: push &index; push &news; push record; add esp, 0xc -> cdecl; 0x546ab0: push club; push
     // player; add esp, 8 -> cdecl; 0x7861e0: push club; push &news; mov ecx, [0xb7431c] -> thiscall, ret 8
     let mut news = [0u32; 0x38];
-    let nt = news.as_mut_ptr() as usize;
+    let nt = news.as_mut_ptr() as u32;
     exe::new_newsitem(nt, 0x138e, 0);
     exe::newsitem_set_slot(nt, (0) as u32 as i8, n as i32 as u32);
     let mut idx: u8 = 1;
@@ -278,7 +278,7 @@ pub(crate) unsafe extern "thiscall" fn send_scout_report_news(this: usize, r: us
     pr(&mut idx, read_usize(r + scout_report::LEAGUE_MATCH) as u32);
     pr(&mut idx, read_u8(r + scout_report::ELIGIBILITY_NOTE) as i8 as i32 as u32);
     pr(&mut idx, read_usize(r + scout_report::WORK_PERMIT_GRANTED) as u32);
-    for k in 0..n.max(0) as usize {
+    for k in 0..n.max(0) as u32 {
         let p = r + scout_report::SCOUT_NAME_REF + k * 0x67;
         pr(&mut idx, read_usize(p + 0xc) as u32);
         pr(&mut idx, read_usize(p) as u32);
@@ -288,7 +288,7 @@ pub(crate) unsafe extern "thiscall" fn send_scout_report_news(this: usize, r: us
     }
     pr(&mut idx, 0x420e9);
     let c = read_i32(r + scout_report::CLUB_ID);
-    let club = if c > -1 { friendly_club_by_id(c as usize) } else { Club(0) };
+    let club = if c > -1 { friendly_club_by_id(c as u32) } else { Club(0) };
     let k = idx;
     idx = idx.wrapping_add(1);
     let _ = idx;
@@ -297,15 +297,15 @@ pub(crate) unsafe extern "thiscall" fn send_scout_report_news(this: usize, r: us
 }
 
 /// Date r equals today's (year and day).
-pub(crate) unsafe fn is_today(r: usize, today: usize) -> bool {
+pub(crate) unsafe fn is_today(r: u32, today: u32) -> bool {
     read_u16(r + cm_date::YEAR) == read_u16(today + cm_date::YEAR) && read_i16(r) == read_i16(today)
 }
 
 /// Marks clubs with fixtures on date d, the day before and the day after, leaving d unchanged.
-pub(crate) unsafe fn mark_clubs_three_days(this: usize, d: usize) {
+pub(crate) unsafe fn mark_clubs_three_days(this: u32, d: u32) {
     // 0x7775c0: push &data; mov ecx, edi -> thiscall, ret 4
     let (mut t, mut u) = ([0u8; 8], [0u8; 8]);
-    let (pt, pu) = (t.as_mut_ptr() as usize, u.as_mut_ptr() as usize);
+    let (pt, pu) = (t.as_mut_ptr() as u32, u.as_mut_ptr() as u32);
     covered!("cqc_12 marks the clubs");
     exe::nationalteams_mark_clubs_with_fixtures(this, d);
     exe::date_operator_3d(d, pu, exe::date_sub_days(d, pt, 1));
@@ -324,7 +324,7 @@ pub(crate) unsafe fn mark_clubs_three_days(this: usize, d: usize) {
 ///
 /// With bit 0x200 of +0x4d, also those of the B teams (`exe::database_get_national_u21_team` of each one's nation +0x53) and, without it and with
 /// 0x100, those of both with `b` = 1.
-pub(crate) unsafe fn select_squads_for_fixtures(this: usize, l: Llist) {
+pub(crate) unsafe fn select_squads_for_fixtures(this: u32, l: Llist) {
     // 0x76bab0: push p; mov ecx, edi -> thiscall ret 4; 0x5409b0 e 0x53b4f0: push; add esp, 4 -> cdecl;
     // 0x7771c0: push p; push b; push time; mov ecx, edi -> thiscall ret 0xc
     l.set_cursor(l.head());
@@ -355,7 +355,7 @@ pub(crate) unsafe fn select_squads_for_fixtures(this: usize, l: Llist) {
 }
 
 /// Number of items in the list at [this] whose day (+0x10) equals `dia`, without moving the cursor.
-pub(crate) unsafe fn count_items_on_day(this: usize, day: i16) -> u32 {
+pub(crate) unsafe fn count_items_on_day(this: u32, day: i16) -> u32 {
     let l = Llist(read_usize(this));
     if l.is_null() {
         return 0;
@@ -372,18 +372,18 @@ pub(crate) unsafe fn count_items_on_day(this: usize, day: i16) -> u32 {
 }
 
 /// Index (0..15) of the current human manager; Err without manager, Ok(None) when out of range.
-pub(crate) unsafe fn current_human_index() -> Result<Option<usize>, ()> {
-    let t = read_usize(G_SCREEN_RECORDS_MANAGER.wrapping_add((read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32 as usize).wrapping_mul(0x300)));
+pub(crate) unsafe fn current_human_index() -> Result<Option<u32>, ()> {
+    let t = read_usize(G_SCREEN_RECORDS_MANAGER.wrapping_add((read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32 as u32).wrapping_mul(0x300)));
     if t == 0 {
         return Err(());
     }
     let i = read_u8(t).wrapping_sub(read_u8(G_STAFF_COUNT)).wrapping_add(0x10) as i8;
-    Ok(if (0..=0xf).contains(&i) { Some(i as usize) } else { None })
+    Ok(if (0..=0xf).contains(&i) { Some(i as u32) } else { None })
 }
 
 /// Search record k (0x2b0 bytes) of session s.
-pub(crate) unsafe fn search_record(s: usize, k: i32) -> usize {
-    s.wrapping_add((k as usize).wrapping_mul(0x2b0))
+pub(crate) unsafe fn search_record(s: u32, k: i32) -> u32 {
+    s.wrapping_add((k as u32).wrapping_mul(0x2b0))
 }
 
 /// Tells whether the current search of the current human manager session has no club (+0x191 = −2).
@@ -393,7 +393,7 @@ pub(crate) unsafe fn search_record(s: usize, k: i32) -> usize {
 /// signed byte at +0 of the session) without a club (+0x191 = −2). No manager or no session: 0; index out of range: the
 /// box (`scout_manager.cpp 1108`) and 0.
 /// Original: `SCOUT_MANAGER::current_search_has_no_club` (0x7f8420, scout_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn current_search_has_no_club(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn current_search_has_no_club(this: u32) -> u32 {
     let i = match current_human_index() {
         Err(()) => return 0,
         Ok(None) => {
@@ -415,7 +415,7 @@ pub(crate) unsafe extern "thiscall" fn current_search_has_no_club(this: usize) -
 /// the 10 searches of the session of the human manager whose turn it is has the club (+0x191 = +0 of the club): 1. No
 /// manager or no session: 0; index out of range: the box (`scout_manager.cpp 1152`) and 0.
 /// Original: `SCOUT_MANAGER::is_club_in_session_searches` (0x7f8500, scout_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn is_club_in_session_searches(this: usize, club: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn is_club_in_session_searches(this: u32, club: u32) -> u32 {
     let i = match current_human_index() {
         Err(()) => return 0,
         Ok(None) => {
@@ -447,18 +447,18 @@ pub(crate) unsafe extern "thiscall" fn is_club_in_session_searches(this: usize, 
 /// The vector is freed (`exe::crt_free`). Finally the reports go out (`exe::scout_manager_send_scout_reports`) and the
 /// list is destroyed. Returns 1.
 /// Original: `SCOUT_MANAGER::scout_match` (0x7f8c00, scout_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn scout_manager_scout_match(this: usize, p: usize, result: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn scout_manager_scout_match(this: u32, p: u32, result: u32) -> u32 {
     let p = Fixture(p);
     // calloc: push 4; push 0xa; add esp, 8 -> cdecl (10, 4); random draw: push 0xa; add esp, 4 -> cdecl; free: cdecl;
     // 0x7f6cd0: push pessoa; push qual; mov ecx, [this] -> thiscall ret 8; 0x7ae9c0: 5 pushes; mov ecx, registro ->
     // thiscall ret 0x14; 0x7b5be0: push &list; push result; push match; mov ecx, record -> thiscall ret 0xc;
     // 0x7f9890: push &lista; mov ecx, this -> thiscall ret 4; 0x68d020/0x68d040: lea ecx, lista -> thiscall
     let mut l = [0u8; 0x10];
-    let list = l.as_mut_ptr() as usize;
+    let list = l.as_mut_ptr() as u32;
     exe::new_llist(list);
     for k in 0..16i32 {
         let idx = (read_usize(G_STAFF_COUNT) as i32).wrapping_sub(k).wrapping_sub(1);
-        let person = Staff(read_usize(G_STAFF_TABLE).wrapping_add((idx as usize).wrapping_mul(staff::SIZE)));
+        let person = Staff(read_usize(G_STAFF_TABLE).wrapping_add((idx as u32).wrapping_mul(staff::SIZE)));
         if person.classification() != 1 {
             continue;
         }
@@ -467,11 +467,11 @@ pub(crate) unsafe extern "thiscall" fn scout_manager_scout_match(this: usize, p:
         for _ in 0..10 { // cqc13: os 10 observadores
             let q = loop {
                 let q = exe::utils_random(10) as i8; // cqc13: o observador sorteado
-                if read_usize(marks.wrapping_add((q as isize * 4) as usize)) == 0 {
+                if read_usize(marks.wrapping_add((q as i32 * 4) as u32)) == 0 {
                     break q; // cqc13: one not yet marked
                 }
             };
-            write_u32(marks.wrapping_add((q as isize * 4) as usize), 1);
+            write_u32(marks.wrapping_add((q as i32 * 4) as u32), 1);
             // simplification: the original pushes the dword with the observer byte and stack leftover above; 0x7f6cd0 reads the
             // byte
             let r = exe::scout_manager_get_search(this, q as u8 as u32, person);
@@ -491,17 +491,17 @@ pub(crate) unsafe extern "thiscall" fn scout_manager_scout_match(this: usize, p:
 }
 
 /// Index (0..15) of the given manager (null: current human); None when missing or out of range.
-pub(crate) unsafe fn scout_manager_human_manager_index(manager: usize) -> Option<usize> {
+pub(crate) unsafe fn scout_manager_human_manager_index(manager: u32) -> Option<u32> {
     let t = if manager != 0 {
         manager
     } else {
-        read_usize(G_SCREEN_RECORDS_MANAGER.wrapping_add((read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32 as usize).wrapping_mul(0x300)))
+        read_usize(G_SCREEN_RECORDS_MANAGER.wrapping_add((read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32 as u32).wrapping_mul(0x300)))
     };
     if t == 0 {
         return None;
     }
     let i = read_u8(t).wrapping_sub(read_u8(G_STAFF_COUNT)).wrapping_add(0x10) as i8;
-    if (0..=0xf).contains(&i) { Some(i as usize) } else { None }
+    if (0..=0xf).contains(&i) { Some(i as u32) } else { None }
 }
 
 /// Returns the human manager's searches edit session.
@@ -510,7 +510,7 @@ pub(crate) unsafe fn scout_manager_human_manager_index(manager: usize) -> Option
 /// manager's edit session (`scout_manager_fields::EDIT_SESSIONS` + 4 × index). No manager or index out of range: the
 /// box (`scout_manager.cpp 222` and `232`) and 0.
 /// Original: `SCOUT_MANAGER::get_edit_session` (0x7f6be0, scout_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn get_edit_session(this: usize, manager: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn get_edit_session(this: u32, manager: u32) -> u32 {
     let Some(i) = scout_manager_human_manager_index(manager) else {
         manager_error_box(manager, 0xde, 0xe8);
         return 0;
@@ -524,7 +524,7 @@ pub(crate) unsafe extern "thiscall" fn get_edit_session(this: usize, manager: us
 /// the session into `scout_manager_fields::EDIT_SESSIONS` + 4 × the manager's index and returns 1. No manager or index
 /// out of range: the box (`scout_manager.cpp 184` and `194`) and 0.
 /// Original: `SCOUT_MANAGER::set_edit_session` (0x7f6af0, scout_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn set_edit_session(this: usize, sessao: usize, manager: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn set_edit_session(this: u32, sessao: u32, manager: u32) -> u32 {
     let Some(i) = scout_manager_human_manager_index(manager) else {
         manager_error_box(manager, 0xb8, 0xc2);
         return 0;
@@ -535,14 +535,14 @@ pub(crate) unsafe extern "thiscall" fn set_edit_session(this: usize, sessao: usi
 
 /// The error box of a manager guard: `no_manager` when there is no manager (none given and no human whose turn it is),
 /// otherwise `out_of_range` (his slot outside 0..15).
-pub(crate) unsafe fn manager_error_box(manager: usize, in_the_manager: u32, out_of_range: u32) {
+pub(crate) unsafe fn manager_error_box(manager: u32, in_the_manager: u32, out_of_range: u32) {
     let m = if manager != 0 { manager } else { scout_manager_current_human_manager() };
     show_error_at(SCOUT_MANAGER_CPP, if m == 0 { in_the_manager } else { out_of_range });
 }
 
 /// The error box of a person / manager / slot guard: `lines` for no person, no manager (none given and no human whose
 /// turn it is) and a slot outside 0..15.
-pub(crate) unsafe fn person_manager_error_box(person: usize, manager: usize, lines: [u32; 3]) {
+pub(crate) unsafe fn person_manager_error_box(person: u32, manager: u32, lines: [u32; 3]) {
     if person == 0 {
         show_error_at(SCOUT_MANAGER_CPP, lines[0]);
     } else {
@@ -551,11 +551,11 @@ pub(crate) unsafe fn person_manager_error_box(person: usize, manager: usize, lin
 }
 
 /// As datas estáticas da `exe::date_add_weeks` (valor e guarda) e da `exe::date_add_days`, 0x54c8e0 e `exe::date_days_since`.
-pub(crate) const SCOUT_MANAGER_DATE_STATICS: [(usize, usize); 8] = [(G_ADD_DAYS_RESULT_DATE, 8), (0xae2469, 1), (G_SUB_DAYS_RESULT_DATE, 8), (0xae249e, 1), (G_ADD_WEEKS_RESULT_DATE, 8), (0xae2430, 1), (G_DAYS_SINCE_SCRATCH_DATE, 8), (0xae2418, 1)];
+pub(crate) const SCOUT_MANAGER_DATE_STATICS: [(u32, u32); 8] = [(G_ADD_DAYS_RESULT_DATE, 8), (0xae2469, 1), (G_SUB_DAYS_RESULT_DATE, 8), (0xae249e, 1), (G_ADD_WEEKS_RESULT_DATE, 8), (0xae2430, 1), (G_DAYS_SINCE_SCRATCH_DATE, 8), (0xae2418, 1)];
 
 /// Body of Friendly::update_international_friendlies (`update_international_friendlies`); in dry run returns the (first entry, count) that would
 /// go to `arrange_international_friendlies`.
-pub(crate) unsafe fn update_friendlies_body(this: Friendly, dry_run: bool) -> Option<(usize, u32)> {
+pub(crate) unsafe fn update_friendlies_body(this: Friendly, dry_run: bool) -> Option<(u32, u32)> {
     // 0x54a110: thiscall(date) (lea ecx); 0x54c770: thiscall(0xae2c90, output, 0xc) (mov ecx, 0xae2c90; 2 push);
     // 0x68d080: thiscall(list) (mov ecx, list; no push); 0x945333: cdecl(array, count, size, comparison) (add esp,
     // 0x10); 0x5cbdd0: thiscall(entry, year) (mov ecx, entry; 1 push); 0x417c10: thiscall(destination, output, source)
@@ -564,7 +564,7 @@ pub(crate) unsafe fn update_friendlies_body(this: Friendly, dry_run: bool) -> Op
     // ecx, esi; 2 push)
     // the search key: the date at +3, like the 20-byte entries (the original passes the local date − 3)
     let mut key = [0u8; 0x14];
-    let d = key.as_mut_ptr() as usize + 3;
+    let d = key.as_mut_ptr() as u32 + 3;
     exe::date_date_54a110(d);
     let mut lim = [0u8; 8];
     exe::date_add_weeks(G_CURRENT_DATE, &mut lim, 0xc); // cpy4: hoje + 12 semanas
@@ -573,13 +573,13 @@ pub(crate) unsafe fn update_friendlies_body(this: Friendly, dry_run: bool) -> Op
         covered!("cpy_4 year rollover");
         let mut i = 0i32;
         while i < read_usize(G_NATION_COUNT) as i32 {
-            let l = read_usize(this.nation_lists().wrapping_add(i as usize * 4));
+            let l = read_usize(this.nation_lists().wrapping_add(i as u32 * 4));
             if l != 0 {
                 exe::llist_clear(l);
             }
             i += 1;
         }
-        exe::crt_qsort(this.sorted_nations(), (this.sorted_nation_count() as usize) as u32, 4, 0x5cc5f0); // cpy4: the nations by reputation
+        exe::crt_qsort(this.sorted_nations(), (this.sorted_nation_count() as u32) as u32, 4, 0x5cc5f0); // cpy4: the nations by reputation
         // the first World Cup year (year − 2 a multiple of 4) from this one; the high half of the dword the original adds is
         // stack leftover: here, zero
         let mut year = read_u16(G_CURRENT_DATE_YEAR) as u32;
@@ -587,8 +587,8 @@ pub(crate) unsafe fn update_friendlies_body(this: Friendly, dry_run: bool) -> Op
             year = year.wrapping_add(1);
         }
         let mut k = 0i32;
-        while k < (this.intl_date_count() as usize) as i32 {
-            let e = this.intl_date_table().wrapping_add(k as usize * 0x14);
+        while k < (this.intl_date_count() as u32) as i32 {
+            let e = this.intl_date_table().wrapping_add(k as u32 * 0x14);
             let mut a = ((*((e + intl_date_entry::YEAR_OFFSET) as *const i8)) as i16 as u16 as u32).wrapping_add(year);
             if (a & 0xffff) as i32 - read_u16(G_CURRENT_DATE_YEAR) as i32 > 3 {
                 a = a.wrapping_add(0xfffc);
@@ -596,7 +596,7 @@ pub(crate) unsafe fn update_friendlies_body(this: Friendly, dry_run: bool) -> Op
             exe::friendly_international_date_resolve(e, a);
             k += 1;
         }
-        exe::crt_qsort(this.intl_date_table(), (this.intl_date_count() as usize) as u32, 0x14, 0x5cc610);
+        exe::crt_qsort(this.intl_date_table(), (this.intl_date_count() as u32) as u32, 0x14, 0x5cc610);
     }
     // the date of 0xdd6ec8 after today + 12 weeks: nothing
     let x_year = read_u16(G_GAME_START_DATE_YEAR);
@@ -608,14 +608,14 @@ pub(crate) unsafe fn update_friendlies_body(this: Friendly, dry_run: bool) -> Op
         return None;
     }
     let mut lixo = [0u8; 8];
-    exe::date_operator_3d(d, (&mut lixo) as *mut [u8; 8] as usize, lim.as_ptr() as usize);
+    exe::date_operator_3d(d, (&mut lixo) as *mut [u8; 8] as u32, lim.as_ptr() as u32);
     let base = this.intl_date_table();
-    let n = this.intl_date_count() as usize;
-    let p = exe::crt_bsearch(key.as_ptr() as usize, base, n as u32, 0x14, 0x5cc610);
+    let n = this.intl_date_count() as u32;
+    let p = exe::crt_bsearch(key.as_ptr() as u32, base, n as u32, 0x14, 0x5cc610);
     if p == 0 {
         return None;
     }
-    let same = |e: usize| exe::date_operator_3c(d, read_usize(e + 3) as u32, read_usize(e + 7) as u32) == 0 && exe::date_operator_3e(d, read_usize(e + 3) as u32, read_usize(e + 7) as u32) == 0;
+    let same = |e: u32| exe::date_operator_3c(d, read_usize(e + 3) as u32, read_usize(e + 7) as u32) == 0 && exe::date_operator_3e(d, read_usize(e + 3) as u32, read_usize(e + 7) as u32) == 0;
     // goes back to the first entry of the date
     let mut e = p;
     while e > base {
@@ -641,11 +641,11 @@ pub(crate) unsafe fn update_friendlies_body(this: Friendly, dry_run: bool) -> Op
 }
 
 /// Index (id - G_STAFF_COUNT + 16) of the manager (null: current human) among the 16 humans; None on error.
-pub(crate) unsafe fn manager_human_index(manager: usize) -> Option<usize> {
+pub(crate) unsafe fn manager_human_index(manager: u32) -> Option<u32> {
     let t = if manager != 0 {
         manager
     } else {
-        read_usize(G_SCREEN_RECORDS_MANAGER.wrapping_add((read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32 as usize).wrapping_mul(0x300)))
+        read_usize(G_SCREEN_RECORDS_MANAGER.wrapping_add((read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32 as u32).wrapping_mul(0x300)))
     };
     if t == 0 {
         return None;
@@ -654,7 +654,7 @@ pub(crate) unsafe fn manager_human_index(manager: usize) -> Option<usize> {
     if !(0..=0xf).contains(&i) {
         return None;
     }
-    Some(i as usize)
+    Some(i as u32)
 }
 
 /// Returns the list selected by the human manager (null: the current one).
@@ -663,7 +663,7 @@ pub(crate) unsafe fn manager_human_index(manager: usize) -> Option<usize> {
 /// manager (byte at `scout_manager_fields::SELECTED_LISTS` + index). No manager or outside 0..15: the error box
 /// (`scout_manager.cpp 300`, `310`) and 0xff.
 /// Original: `SCOUT_MANAGER::get_selected_list` (0x7f6e30, scout_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn get_selected_list(this: usize, manager: usize) -> u8 {
+pub(crate) unsafe extern "thiscall" fn get_selected_list(this: u32, manager: u32) -> u8 {
     let Some(i) = manager_human_index(manager) else {
         manager_error_box(manager, 0x12c, 0x136);
         return 0xff;
@@ -677,7 +677,7 @@ pub(crate) unsafe extern "thiscall" fn get_selected_list(this: usize, manager: u
 /// (byte) into `scout_manager_fields::SELECTED_LISTS` + the human manager's index and returns 1. No manager or outside
 /// 0..15: the error box (`scout_manager.cpp 336`, `346`) and 0.
 /// Original: `SCOUT_MANAGER::set_selected_list` (0x7f6f20, scout_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn set_selected_list(this: usize, list: u32, manager: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn set_selected_list(this: u32, list: u32, manager: u32) -> u32 {
     let Some(i) = manager_human_index(manager) else {
         manager_error_box(manager, 0x150, 0x15a);
         return 0;
@@ -700,7 +700,7 @@ pub(crate) unsafe extern "thiscall" fn set_selected_list(this: usize, list: u32,
 /// (`exe::discipline_is_player_banned`), nor barred (`exe::nationalteams_get_international_duty_club`), and who has not
 /// played yet (`exe::transfer_manager_get_ineligibility_code` = 0), gives 1. Otherwise 0.
 /// Original: `SCOUT_MANAGER::fixture_has_scouted_player` (0x7f9720, scout_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn fixture_has_scouted_player(this: usize, fixture: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn fixture_has_scouted_player(this: u32, fixture: u32) -> u32 {
     let fixture = Fixture(fixture);
     let (c1, c2) = (fixture.home_club(), fixture.away_club());
     if read_i32(fixture.addr()) < 0 {
@@ -722,12 +722,12 @@ pub(crate) unsafe extern "thiscall" fn fixture_has_scouted_player(this: usize, f
     }
     let mut k = 0i32;
     while k < read_i32(this + scout_manager_fields::SCOUT_REQUEST_COUNT) {
-        let id = read_i32(read_usize(this + scout_manager_fields::SCOUT_REQUESTS).wrapping_add(k as usize * 0x11) + 4);
+        let id = read_i32(read_usize(this + scout_manager_fields::SCOUT_REQUESTS).wrapping_add(k as u32 * 0x11) + 4);
         k += 1;
         if id <= -1 {
             continue;
         }
-        let p = Staff(read_usize(G_STAFF_TABLE).wrapping_add((id as usize).wrapping_mul(staff::SIZE)));
+        let p = Staff(read_usize(G_STAFF_TABLE).wrapping_add((id as u32).wrapping_mul(staff::SIZE)));
         let (club, sel) = (p.club_job(), p.national_job());
         let x = if c1 == club || c1 == sel {
             c1
@@ -756,9 +756,9 @@ pub(crate) unsafe extern "thiscall" fn fixture_has_scouted_player(this: usize, f
 }
 
 /// The current human's manager record ([0xb74c26 + 0x300 x current screen slot]).
-pub(crate) unsafe fn scout_manager_current_human_manager() -> usize {
-    let k = read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize;
-    read_usize((0xb74c26isize + 0x300 * k) as usize)
+pub(crate) unsafe fn scout_manager_current_human_manager() -> u32 {
+    let k = read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32;
+    read_usize((0xb74c26i32 + 0x300 * k) as u32)
 }
 
 /// Tells whether the player is on the human's scouting shortlist (through the open edit session or the first type 1
@@ -773,7 +773,7 @@ pub(crate) unsafe fn scout_manager_current_human_manager() -> usize {
 /// (`exe::scout_manager_get_search`) of type 1 (`player_search_fields::LIST_TYPE`) answers
 /// (`exe::player_search_contains_player`). Without it, 0.
 /// Original: `SCOUT_MANAGER::is_player_shortlisted` (0x7f7490, scout_manager.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn is_player_shortlisted(this: usize, person: usize, manager: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn is_player_shortlisted(this: u32, person: u32, manager: u32) -> u32 {
     if person == 0 {
         show_error_at(0xa7b094, 0x231);
         return 0;
@@ -787,7 +787,7 @@ pub(crate) unsafe extern "thiscall" fn is_player_shortlisted(this: usize, person
     if !(0..=15).contains(&slot) {
         return 0;
     }
-    let s = read_usize(this + slot as usize * 4 + scout_manager_fields::EDIT_SESSIONS);
+    let s = read_usize(this + slot as u32 * 4 + scout_manager_fields::EDIT_SESSIONS);
     if s != 0 {
         return exe::searcheditsession_is_player_on_short_list(s, person);
     }
@@ -813,11 +813,11 @@ pub(crate) unsafe extern "thiscall" fn is_player_shortlisted(this: usize, person
 /// with 0x2b0 bytes each starting at `[t]`. `which` out of range, no manager or index out of range: the error box
 /// (`scout_manager.cpp 255`, `265`, `275`) and 0.
 /// Original: `scout_record` (0x7f6cd0, scout_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn scout_record(t: usize, which: i8, manager: *const i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn scout_record(t: u32, which: i8, manager: *const i32) -> u32 {
     let mut p = manager;
     if (0..=9).contains(&which) && p.is_null() {
-        let team = read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize;
-        p = core::ptr::read_unaligned((0xb74c26 + team * 0x300) as usize as *const *const i32);
+        let team = read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32;
+        p = core::ptr::read_unaligned((0xb74c26 + team * 0x300) as u32 as *const *const i32);
     }
     if !(0..=9).contains(&which) || p.is_null() {
         show_error_at(SCOUT_MANAGER_CPP, if !(0..=9).contains(&which) { 0xff } else { 0x109 });
@@ -829,7 +829,7 @@ pub(crate) unsafe extern "thiscall" fn scout_record(t: usize, which: i8, manager
         return 0;
     }
     covered!("scout record");
-    read_usize(t).wrapping_add(i as usize * 0x2b0)
+    read_usize(t).wrapping_add(i as u32 * 0x2b0)
 }
 
 /// Empties the list and adds the person of each scout request of the club; returns whether there is any.
@@ -838,7 +838,7 @@ pub(crate) unsafe extern "thiscall" fn scout_record(t: usize, which: i8, manager
 /// adds (`exe::llist_add_tail`, 0x6e bytes) the person of each scouting request of club `*club`. Returns whether there
 /// is any. Null club: 0 (the list stays empty).
 /// Original: `SCOUT_MANAGER::collect_club_scout_targets` (0x7f9690, scout_manager.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn collect_club_scout_targets(this: usize, club: *const u32, list: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn collect_club_scout_targets(this: u32, club: *const u32, list: u32) -> u32 {
     if list != 0 {
         exe::llist_clear(list);
     }
@@ -865,17 +865,17 @@ pub(crate) unsafe extern "thiscall" fn collect_club_scout_targets(this: usize, c
 /// pulls the following ones up one place (+0, +4, the date +8 through `exe::date_operator_3d` and byte
 /// `scout_request::REPORT_COUNT`), the count goes down and, if any remain, sorts again (qsort `media_crt_qsort`).
 /// Original: `SCOUT_MANAGER::remove_scout_request` (0x7f8ee0, scout_manager.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn remove_scout_request(this: usize, person: usize, club: usize) {
+pub(crate) unsafe extern "thiscall" fn remove_scout_request(this: u32, person: u32, club: u32) {
     let mut key = [0u8; 0x11];
-    exe::date_date_54a110(key.as_mut_ptr() as usize + 8);
+    exe::date_date_54a110(key.as_mut_ptr() as u32 + 8);
     let mut c = club;
     if c == 0 {
         let i = read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32;
-        let manager = Staff(read_u32((0xb74c26 + i * 0x300) as usize) as usize); // the current human manager
+        let manager = Staff(read_u32((0xb74c26 + i * 0x300) as u32) as u32); // the current human manager
         if manager.is_null() {
             return;
         }
-        c = (manager.club_job().addr() as u32) as usize;
+        c = (manager.club_job().addr() as u32) as u32;
         if c == 0 {
             return;
         }
@@ -886,25 +886,25 @@ pub(crate) unsafe extern "thiscall" fn remove_scout_request(this: usize, person:
     let id_club = if c != 0 { read_u32(c) } else { u32::MAX };
     key[..4].copy_from_slice(&id_club.to_le_bytes());
     key[4..8].copy_from_slice(&read_u32(person).to_le_bytes());
-    let base = read_u32(this + scout_manager_fields::SCOUT_REQUESTS) as usize;
-    let s = crt_bsearch(key.as_ptr() as usize, base, read_u32(this + scout_manager_fields::SCOUT_REQUEST_COUNT), 0x11, 0x7fc270);
+    let base = read_u32(this + scout_manager_fields::SCOUT_REQUESTS) as u32;
+    let s = crt_bsearch(key.as_ptr() as u32, base, read_u32(this + scout_manager_fields::SCOUT_REQUEST_COUNT), 0x11, 0x7fc270);
     if s == 0 {
         return;
     }
     let mut k = ((s.wrapping_sub(base) as u32 as u64 * 0xf0f0f0f1) >> 36) as i32; // the place of the request
     while k < read_u32(this + scout_manager_fields::SCOUT_REQUEST_COUNT) as i32 - 1 {
-        let r = (read_u32(this + scout_manager_fields::SCOUT_REQUESTS) as usize).wrapping_add(k as usize * 17);
+        let r = (read_u32(this + scout_manager_fields::SCOUT_REQUESTS) as u32).wrapping_add(k as u32 * 17);
         write_u32(r, read_u32(r + 0x11));
         write_u32(r + 4, read_u32(r + 0x15));
         let mut local = [0u8; 8];
-        exe::date_operator_3d(r + 8, (&mut local) as *mut [u8; 8] as usize, r + 0x19);
+        exe::date_operator_3d(r + 8, (&mut local) as *mut [u8; 8] as u32, r + 0x19);
         write_u8(r + scout_request::REPORT_COUNT, read_u8(r + 0x21));
         k += 1;
     }
     let n = read_u32(this + scout_manager_fields::SCOUT_REQUEST_COUNT).wrapping_sub(1);
     write_u32(this + scout_manager_fields::SCOUT_REQUEST_COUNT, n); // um pedido a menos
     if n != 0 {
-        media_crt_qsort(read_u32(this + scout_manager_fields::SCOUT_REQUESTS) as usize, n as i32, 0x11, 0x7fc270);
+        media_crt_qsort(read_u32(this + scout_manager_fields::SCOUT_REQUESTS) as u32, n as i32, 0x11, 0x7fc270);
     }
 }
 
@@ -917,7 +917,7 @@ pub(crate) unsafe extern "thiscall" fn remove_scout_request(this: usize, person:
 /// (`.actual_region()`) of its nation (`.nation()`) different from the region of `nation`: 0. Otherwise 1. No club at
 /// all: the error box (`scout_manager.cpp 1723`) and 0.
 /// Original: `SCOUT_MANAGER::can_club_scout_nation` (0x7f9190, scout_manager.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn can_club_scout_nation(_this: usize, nation: usize, club: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn can_club_scout_nation(_this: u32, nation: u32, club: u32) -> u32 {
     let nation = Nation(nation);
     let c = Club(club_or_current_human(club));
     if c.is_null() {
@@ -948,7 +948,7 @@ pub(crate) unsafe extern "thiscall" fn can_club_scout_nation(_this: usize, natio
 /// edit session open (`[this + slot × 4 + scout_manager_fields::EDIT_SESSIONS]`), it redoes the lists' scouts
 /// (`exe::searcheditsession_refresh_scout_assignments`). Returns 1.
 /// Original: `SCOUT_MANAGER::sync_scout_lists` (0x7f7270, scout_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn sync_scout_lists(this: usize, manager: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn sync_scout_lists(this: u32, manager: u32) -> u32 {
     let m = Staff(if manager != 0 { manager } else { scout_manager_current_human_manager() });
     if m.is_null() {
         show_error_at(0xa7b094, 0x1ba);
@@ -970,7 +970,7 @@ pub(crate) unsafe extern "thiscall" fn sync_scout_lists(this: usize, manager: us
         set_search_scout(l, 0);
     }
     if !club.is_null() {
-        let mut v = [0usize; 7];
+        let mut v = [0u32; 7];
         exe::database_get_club_scouts(club, v.as_mut_ptr());
         for &s in v.iter() {
             if s == 0 {
@@ -1002,7 +1002,7 @@ pub(crate) unsafe extern "thiscall" fn sync_scout_lists(this: usize, manager: us
         show_error_at(0xa7b094, 0x212);
         return 0;
     }
-    let s = read_usize(this + slot as usize * 4 + scout_manager_fields::EDIT_SESSIONS);
+    let s = read_usize(this + slot as u32 * 4 + scout_manager_fields::EDIT_SESSIONS);
     if s != 0 {
         exe::searcheditsession_refresh_scout_assignments(s);
     }
@@ -1018,7 +1018,7 @@ pub(crate) unsafe extern "thiscall" fn sync_scout_lists(this: usize, manager: us
 /// the person's and its record (`player_search_fields::SCOUTED_CLUB_RECORD`) gives the person's slot in it
 /// (`exe::player_search_find_or_claim_player_slot` without reserving); none, 0.
 /// Original: `SCOUT_MANAGER::find_club_search_entry` (0x7f8610, scout_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn find_club_search_entry(this: usize, p: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn find_club_search_entry(this: u32, p: u32) -> u32 {
     let p = Staff(p);
     let m = scout_manager_current_human_manager();
     if m == 0 || p.club_job().is_null() {
@@ -1047,14 +1047,14 @@ pub(crate) unsafe extern "thiscall" fn find_club_search_entry(this: usize, p: us
 /// "Staff Search", 3..9 "Scout #<%d - number>" with `index` − 2. Returns 1. Index outside 0..9, null text or size below
 /// 50: the error box (`scout_manager.cpp 3350`) and 0.
 /// Original: `scout_manager_write_list_name` (0x7fc150, scout_manager.cpp, cdecl).
-pub(crate) unsafe extern "C" fn scout_manager_write_list_name(index: u32, text: usize, size: i32) -> u32 {
+pub(crate) unsafe extern "C" fn scout_manager_write_list_name(index: u32, text: u32, size: i32) -> u32 {
     // 0x66f4e0: cdecl(text, format, ...) (add esp, 8 or 0xc)
     let k = index as u8 as i8;
     if !(0..=9).contains(&k) || text == 0 || size < 0x32 {
         show_error_at(SCOUT_MANAGER_CPP, 0xd16);
         return 0;
     }
-    let translate: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    let translate: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     match k {
         0 => translate(text, 0xa7dd94),
         1 => translate(text, 0xa7dd84),
@@ -1076,14 +1076,14 @@ pub(crate) unsafe extern "C" fn scout_manager_write_list_name(index: u32, text: 
 /// signed day). Returns 1 or 0. Null player: the error box (`scout_manager.cpp 1498`) and 0. The original's local date
 /// (`exe::date_date_54a110`) only fills the key after the pair.
 /// Original: `SCOUT_MANAGER::has_scout_request` (0x7f8d70, scout_manager.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn has_scout_request(this: usize, player: usize, club: usize, so_vencidos: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn has_scout_request(this: u32, player: u32, club: u32, so_vencidos: u32) -> u32 {
     if player == 0 {
         show_error_at(SCOUT_MANAGER_CPP, 0x5da);
         return 0;
     }
     let mut club = club;
     if club == 0 {
-        let human = Staff(read_ptr(G_SCREEN_RECORDS_MANAGER + 0x300 * (read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize as usize)));
+        let human = Staff(read_ptr(G_SCREEN_RECORDS_MANAGER + 0x300 * (read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32 as u32)));
         if human.is_null() {
             return 0;
         }
@@ -1096,9 +1096,9 @@ pub(crate) unsafe extern "thiscall" fn has_scout_request(this: usize, player: us
     let found = if list == 0 {
         0
     } else {
-        let search: unsafe extern "C" fn(*const u8, usize, u32, u32, usize) -> usize = core::mem::transmute(FN_CRT_BSEARCH);
+        let search: unsafe extern "C" fn(*const u8, u32, u32, u32, u32) -> u32 = core::mem::transmute(FN_CRT_BSEARCH as usize);
         let mut key = [0u8; 16];
-        (exe::date_date_54a110((key.as_mut_ptr().add(8)) as usize) as *mut u8);
+        (exe::date_date_54a110((key.as_mut_ptr().add(8)) as u32) as *mut u8);
         key[4..8].copy_from_slice(&read_u32(player).to_le_bytes());
         key[0..4].copy_from_slice(&read_u32(club).to_le_bytes());
         search(key.as_ptr(), list, read_u32(this + scout_manager_fields::SCOUT_REQUEST_COUNT), 0x11, 0x7fc270)
@@ -1135,10 +1135,10 @@ pub(crate) unsafe extern "C" fn scout_manager_static_init_list() {
 /// Comparer for `scout_manager_static_init_list`: the original runs (it registers the destructor once); the copy builds
 /// an empty list into a local and its 14 bytes are compared with the global's.
 pub(crate) unsafe extern "C" fn compare_scout_manager_static_init_list() {
-    original_fn::<unsafe extern "C" fn()>(IDX_SCOUT_MANAGER_STATIC_INIT_LIST)();
+    original_fn::<unsafe extern "C" fn()>(IDX_SCOUT_MANAGER_STATIC_INIT_LIST as u32)();
     let mut copy = [0xa5u8; 14];
-    exe::new_llist(copy.as_mut_ptr() as usize);
-    let orig: [u8; 14] = core::array::from_fn(|k| read_u8(G_SCOUT_CLUB_TABLE_LIST + k));
+    exe::new_llist(copy.as_mut_ptr() as u32);
+    let orig: [u8; 14] = core::array::from_fn(|k| read_u8(G_SCOUT_CLUB_TABLE_LIST + (k as u32)));
     SCOREBOARD.record(copy == orig, || format!("scout_manager_static_init_list: original={:02x?} rust={:02x?}", orig, copy));
 }
 
@@ -1146,7 +1146,7 @@ pub(crate) unsafe extern "C" fn compare_scout_manager_static_init_list() {
 /// through `PLAYER_SEARCH::~PLAYER_SEARCH` (`exe::crt_vector_destructor_iterator`) and the block is deleted, +0 = 0;
 /// the scout request array (`scout_manager_fields::SCOUT_REQUESTS`) is freed and zeroed.
 /// Original: `SCOUT_MANAGER::~SCOUT_MANAGER` (0x7f6aa0, scout_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn scout_manager_destructor(this: usize) {
+pub(crate) unsafe extern "thiscall" fn scout_manager_destructor(this: u32) {
     let searches = read_usize(this);
     if searches != 0 {
         exe::crt_vector_destructor_iterator(searches, 0x2b0, read_u32(searches - 4), FN_PLAYER_SEARCH_DESTRUCTOR);
@@ -1162,17 +1162,17 @@ pub(crate) unsafe extern "thiscall" fn scout_manager_destructor(this: usize) {
 
 /// Comparer for `scout_manager_destructor`: it frees memory, so only the original runs; checked afterwards: both
 /// pointers zeroed.
-pub(crate) unsafe extern "thiscall" fn compare_scout_manager_destructor(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_SCOUT_MANAGER_DESTRUCTOR)(this);
+pub(crate) unsafe extern "thiscall" fn compare_scout_manager_destructor(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_SCOUT_MANAGER_DESTRUCTOR as u32)(this);
     let (s, r) = (read_usize(this), read_usize(this + scout_manager_fields::SCOUT_REQUESTS));
     SCOREBOARD.record(s == 0 && r == 0, || format!("scout_manager_destructor({:#x}): searches {:#x} requests {:#x}", this, s, r));
 }
 
 /// `scout_manager_static_destroy_list_b74438` (0x7f6750): the atexit destructor of `G_SCOUT_CLUB_TABLE_LIST`.
-pub(crate) const FN_SCOUT_CLUB_TABLE_LIST_DESTROY: usize = 0x7f6750;
+pub(crate) const FN_SCOUT_CLUB_TABLE_LIST_DESTROY: u32 = 0x7f6750;
 
 /// `PLAYER_SEARCH::~PLAYER_SEARCH` (0x7ae4f0, player_search.cpp; thiscall).
-pub(crate) const FN_PLAYER_SEARCH_DESTRUCTOR: usize = 0x7ae4f0;
+pub(crate) const FN_PLAYER_SEARCH_DESTRUCTOR: u32 = 0x7ae4f0;
 
 /// Builds the scout manager: no compare players, the game CD required, no edit sessions, then the saved state or 160
 /// fresh player searches.
@@ -1188,7 +1188,7 @@ pub(crate) const FN_PLAYER_SEARCH_DESTRUCTOR: usize = 0x7ae4f0;
 /// scouts; `set_list_type`) and the translated list name at +0xb (`scout_manager_write_list_name`, 100 bytes); his
 /// selected list (`SELECTED_LISTS` + m) = 1. Returns this.
 /// Original: `SCOUT_MANAGER::SCOUT_MANAGER` (0x7f6760, scout_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn new_scout_manager(this: usize, save: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn new_scout_manager(this: u32, save: u32) -> u32 {
     for m in 0..16 {
         write_u32(this + scout_manager_fields::COMPARE_PLAYERS_1 + m * 4, 0); // compare player 1 of human manager m
         write_u32(this + scout_manager_fields::COMPARE_PLAYERS_2 + m * 4, 0); // compare player 2
@@ -1207,10 +1207,10 @@ pub(crate) unsafe extern "thiscall" fn new_scout_manager(this: usize, save: usiz
     write_u32(this + scout_manager_fields::SCOUT_REQUESTS, 0);
     let searches = scout_manager_new_searches(SCOUT_MANAGER_SEARCHES, 0x65);
     write_usize(this, searches);
-    for m in 0..16usize {
-        let manager = staff_at((m as i32 + read_i32(G_STAFF_COUNT) - 16) as isize).addr();
+    for m in 0..16u32 {
+        let manager = staff_at((m as i32 + read_i32(G_STAFF_COUNT) - 16) as i32).addr();
         for k in 0..10u8 {
-            let s = searches + (m * 10 + k as usize) * 0x2b0;
+            let s = searches + (m * 10 + k as u32) * 0x2b0;
             set_manager(s, manager);
             set_slot_index(s, k as i8);
             set_list_type(s, match k { 0 => 1, 1 => 2, 2 => 3, _ => 4 }); // sx19b_4: the list types
@@ -1223,8 +1223,8 @@ pub(crate) unsafe extern "thiscall" fn new_scout_manager(this: usize, save: usiz
 
 /// Comparer for `new_scout_manager`: the CD check, the allocations and the searches' load run once, so only the
 /// original runs; checked afterwards on a new game: 160 searches, no requests, each human's selected list 1.
-pub(crate) unsafe extern "thiscall" fn compare_new_scout_manager(this: usize, save: usize) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_NEW_SCOUT_MANAGER)(this, save);
+pub(crate) unsafe extern "thiscall" fn compare_new_scout_manager(this: u32, save: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_NEW_SCOUT_MANAGER as u32)(this, save);
     let ok = save != 0 || (r == this && read_usize(this) != 0 && read_u32(this + 8) == SCOUT_MANAGER_SEARCHES
         && read_u32(this + scout_manager_fields::SCOUT_REQUEST_COUNT) == 0
         && (0..16).all(|m| read_u8(this + scout_manager_fields::SELECTED_LISTS + m) == 1));
@@ -1242,7 +1242,7 @@ pub(crate) unsafe extern "thiscall" fn compare_new_scout_manager(this: usize, sa
 /// No archive (line 0x361) or no item (0x369): the box and 0. A short read: the box with the field's line (0x370,
 /// 0x3b3: the item closed; 0x38f, 0x39f, 0x3a7: the item left open, a defect of the original) and 0.
 /// Original: `SCOUT_MANAGER::load` (0x7f7bb0, scout_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn scout_manager_load(this: usize, archive: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn scout_manager_load(this: u32, archive: u32) -> u32 {
     if archive == 0 {
         show_error_at(SCOUT_MANAGER_CPP, 0x361);
         return 0;
@@ -1252,7 +1252,7 @@ pub(crate) unsafe extern "thiscall" fn scout_manager_load(this: usize, archive: 
         show_error_at(SCOUT_MANAGER_CPP, 0x369);
         return 0;
     }
-    let fail_and_close = |item: &mut usize, line: u32| {
+    let fail_and_close = |item: &mut u32, line: u32| {
         show_error_at(SCOUT_MANAGER_CPP, line);
         exe::zclose(item);
         0
@@ -1266,10 +1266,10 @@ pub(crate) unsafe extern "thiscall" fn scout_manager_load(this: usize, archive: 
     } else {
         let searches = scout_manager_new_searches(count as u32, 0x37b);
         write_usize(this, searches);
-        let load: unsafe extern "thiscall" fn(usize, usize) -> u32 = core::mem::transmute(FN_PLAYER_SEARCH_LOAD);
+        let load: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(FN_PLAYER_SEARCH_LOAD as usize);
         let mut k = 0i32;
         while k < read_i32(this + 8) {
-            if load(searches + k as usize * 0x2b0, item) == 0 {
+            if load(searches + k as u32 * 0x2b0, item) == 0 {
                 return fail_and_close(&mut item, 0x383);
             }
             k += 1;
@@ -1305,8 +1305,8 @@ pub(crate) unsafe extern "thiscall" fn scout_manager_load(this: usize, archive: 
 
 /// Comparer for `scout_manager_load`: it reads the save, so only the original runs; checked afterwards: the capacity
 /// equals the request count.
-pub(crate) unsafe extern "thiscall" fn compare_scout_manager_load(this: usize, archive: usize) -> u32 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_SCOUT_MANAGER_LOAD)(this, archive);
+pub(crate) unsafe extern "thiscall" fn compare_scout_manager_load(this: u32, archive: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_SCOUT_MANAGER_LOAD as u32)(this, archive);
     let (n, c) = (read_u32(this + scout_manager_fields::SCOUT_REQUEST_COUNT), read_u32(this + scout_manager_fields::SCOUT_REQUEST_CAPACITY));
     SCOREBOARD.record(r == 0 || n == c, || format!("scout_manager_load({:#x}): {} requests, capacity {}", this, n, c));
     r
@@ -1321,7 +1321,7 @@ pub(crate) unsafe extern "thiscall" fn compare_scout_manager_load(this: usize, a
 /// a short write of the count (0x3dd), a search that fails (0x3eb) or a short write of the lists (0x3f9): the box, the
 /// item closed and 0.
 /// Original: `SCOUT_MANAGER::save` (0x7f8020, scout_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn scout_manager_save(this: usize, archive: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn scout_manager_save(this: u32, archive: u32) -> u32 {
     if archive == 0 {
         show_error_at(SCOUT_MANAGER_CPP, 0x3ce);
         return 0;
@@ -1331,7 +1331,7 @@ pub(crate) unsafe extern "thiscall" fn scout_manager_save(this: usize, archive: 
         show_error_at(SCOUT_MANAGER_CPP, 0x3d6);
         return 0;
     }
-    let fail_and_close = |item: &mut usize, line: u32| {
+    let fail_and_close = |item: &mut u32, line: u32| {
         show_error_at(SCOUT_MANAGER_CPP, line);
         exe::zclose(item);
         0
@@ -1339,10 +1339,10 @@ pub(crate) unsafe extern "thiscall" fn scout_manager_save(this: usize, archive: 
     if exe::zwrite(this + 8, 4, 1, item) != 1 {
         return fail_and_close(&mut item, 0x3dd);
     }
-    let save: unsafe extern "thiscall" fn(usize, usize) -> u32 = core::mem::transmute(FN_PLAYER_SEARCH_SAVE);
+    let save: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(FN_PLAYER_SEARCH_SAVE as usize);
     let mut k = 0i32;
     while k < read_i32(this + 8) {
-        if save(read_usize(this) + k as usize * 0x2b0, item) == 0 {
+        if save(read_usize(this) + k as u32 * 0x2b0, item) == 0 {
             return fail_and_close(&mut item, 0x3eb);
         }
         k += 1;
@@ -1357,14 +1357,14 @@ pub(crate) unsafe extern "thiscall" fn scout_manager_save(this: usize, archive: 
 }
 
 /// Comparer for `scout_manager_save`: it writes the save, so only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_scout_manager_save(this: usize, archive: usize) -> u32 {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_SCOUT_MANAGER_SAVE)(this, archive)
+pub(crate) unsafe extern "thiscall" fn compare_scout_manager_save(this: u32, archive: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_SCOUT_MANAGER_SAVE as u32)(this, archive)
 }
 
 /// A new array of `count` player searches (`operator new` with the count in the dword before them, each built by
 /// `PLAYER_SEARCH::PLAYER_SEARCH`); out of memory: the scout_manager.cpp "Error" box at `line`, the fatal cleanup and
 /// `exit(-1)`.
-pub(crate) unsafe fn scout_manager_new_searches(count: u32, line: u32) -> usize {
+pub(crate) unsafe fn scout_manager_new_searches(count: u32, line: u32) -> u32 {
     let block = exe::crt_operator_new(count.wrapping_mul(0x2b0).wrapping_add(4));
     if block != 0 {
         write_u32(block, count);
@@ -1379,25 +1379,25 @@ pub(crate) unsafe fn scout_manager_new_searches(count: u32, line: u32) -> usize 
 }
 
 /// "E:\dev\CM3\cm3 00-01\cm3\code\scout_manager.cpp" (the error box) and "scout_manager.dat" (its save archive item).
-pub(crate) const SCOUT_MANAGER_CPP: usize = 0xa7b094;
+pub(crate) const SCOUT_MANAGER_CPP: u32 = 0xa7b094;
 
-pub(crate) const SCOUT_MANAGER_DAT: usize = 0xa7b0c4;
+pub(crate) const SCOUT_MANAGER_DAT: u32 = 0xa7b0c4;
 
 /// `PLAYER_SEARCH::PLAYER_SEARCH` (0x7ae390) and `PLAYER_SEARCH::~PLAYER_SEARCH` (0x7ae4f0), the vector iterators'
 /// element constructor and destructor (thiscall).
-pub(crate) const FN_PLAYER_SEARCH_CONSTRUCT: usize = 0x7ae390;
+pub(crate) const FN_PLAYER_SEARCH_CONSTRUCT: u32 = 0x7ae390;
 
-pub(crate) const FN_PLAYER_SEARCH_DESTRUCT: usize = 0x7ae4f0;
+pub(crate) const FN_PLAYER_SEARCH_DESTRUCT: u32 = 0x7ae4f0;
 
 /// `PLAYER_SEARCH::load` (0x7b17e0) and `PLAYER_SEARCH::save` (0x7b2360): thiscall(search, archive item), ret 4.
-pub(crate) const FN_PLAYER_SEARCH_LOAD: usize = 0x7b17e0;
+pub(crate) const FN_PLAYER_SEARCH_LOAD: u32 = 0x7b17e0;
 
-pub(crate) const FN_PLAYER_SEARCH_SAVE: usize = 0x7b2360;
+pub(crate) const FN_PLAYER_SEARCH_SAVE: u32 = 0x7b2360;
 
 /// The 1080 exe's no-CD patch in this constructor: the drive type's `jne` and the found test.
-pub(crate) const SCOUT_MANAGER_CD_DRIVE_TYPE_JUMP: usize = 0x7f67d1;
+pub(crate) const SCOUT_MANAGER_CD_DRIVE_TYPE_JUMP: u32 = 0x7f67d1;
 
-pub(crate) const SCOUT_MANAGER_CD_FOUND_TEST: usize = 0x7f6815;
+pub(crate) const SCOUT_MANAGER_CD_FOUND_TEST: u32 = 0x7f6815;
 
 /// Ten player searches for each of the sixteen human managers (0x2b0 bytes each).
 pub(crate) const SCOUT_MANAGER_SEARCHES: u32 = 0xa0;
@@ -1421,13 +1421,13 @@ pub(crate) const SCOUT_MANAGER_SEARCHES: u32 = 0xa0;
 /// Original: `SCOUT_MANAGER::write_scout_report_news_text` (0x7f9d10, scout_manager.cpp, thiscall, ret 0xc; `this` is not
 /// used). Defect of the original: with several scouts, only the first check of each scout's category (verdict 5)
 /// reads his own verdicts; the others read the first scout's.
-pub(crate) unsafe extern "thiscall" fn write_scout_report_news_text(_this: usize, news: usize, body: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn write_scout_report_news_text(_this: u32, news: u32, body: u32, out: u32) {
     let r = ScoutReportNews::read(news);
     let buf = NEWS_TEXT_BUFFER;
     let (mut full, mut short) = ([0u8; 0xc8], [0u8; 0xc8]);
     r.player_name(&mut full, 1);
     r.player_name(&mut short, 5);
-    let sp = short.as_ptr() as usize;
+    let sp = short.as_ptr() as u32;
     if body == 0 {
         covered!("sbB_2 scout report headline");
         let tpl = match (r.count == 1, r.mode == 2) {
@@ -1445,14 +1445,14 @@ pub(crate) unsafe extern "thiscall" fn write_scout_report_news_text(_this: usize
     }
     covered!("sbB_2 scout report body");
     let mut position = [0u8; 0xc8];
-    let pp = position.as_mut_ptr() as usize;
+    let pp = position.as_mut_ptr() as u32;
     let mut gender = exe::write_position_name(r.position, pp, 0xc8, 1);
     if !r.unmarked && ((3..=5).contains(&r.verdict[0]) || (3..=5).contains(&r.other_verdict[0])) {
         // the original passes a dword whose low byte is the gender and the rest the position mask's upper bytes
-        gender = exe::write_player_description(read_i32(r.person.as_ptr() as usize + record_holder::STAFF_ID), r.position, r.strengths, pp, 0xc8,
+        gender = exe::write_player_description(read_i32(r.person.as_ptr() as u32 + record_holder::STAFF_ID), r.position, r.strengths, pp, 0xc8,
             (r.position & 0xffff_ff00) | gender as u32, 1);
     }
-    let words = ScoutWatchWords { full: full.as_ptr() as usize, position: pp, gender: gender as i8 as i32 };
+    let words = ScoutWatchWords { full: full.as_ptr() as u32, position: pp, gender: gender as i8 as i32 };
     let mut score = [0u8; 0xc8];
     scout_watch_sentence(&r, &words, &mut score, out);
     if r.count == 1 {
@@ -1468,20 +1468,20 @@ pub(crate) unsafe extern "thiscall" fn write_scout_report_news_text(_this: usize
     if r.has_match != 0 {
         let (c1, c2) = (Club(r.game.club()), Club(r.game.opponent()));
         exe::text_add_link(out, (c1.addr() + club::NAME) as *const u8, 0x7d5, c1);
-        let g = r.game.0.as_ptr() as usize;
+        let g = r.game.0.as_ptr() as u32;
         if exe::match_stats_fixture_entry_matches(read_usize(G_MATCH_STATS), r.game.fixture() as i32, read_i32(g + club_match_record::CLUB_ID), read_i32(g + club_match_record::OPPONENT_ID),
             read_i32(g), read_i32(g + 2)) != 0 {
-            exe::text_add_link(out, score.as_ptr(), 0x7d3, r.game.fixture() as usize);
+            exe::text_add_link(out, score.as_ptr(), 0x7d3, r.game.fixture() as u32);
         }
         exe::text_add_link(out, (c2.addr() + club::NAME) as *const u8, 0x7d5, c2);
     }
     let (mut s_short, mut s_full) = ([0u8; 0xc8], [0u8; 0xc8]);
-    for k in 0..r.count.clamp(0, 10) as usize {
-        r.scout_name(k, s_short.as_mut_ptr() as usize, 5);
-        r.scout_name(k, s_full.as_mut_ptr() as usize, 1);
-        let s = r.scouts[k];
-        let person = staff_at(s[3] as i32 as isize);
-        if (s[3] as i32) > -1 && exe::database_staff_matches_names(person, s[0], s[1], s[2], 0usize) != 0 {
+    for k in 0..r.count.clamp(0, 10) as u32 {
+        r.scout_name(k, s_short.as_mut_ptr() as u32, 5);
+        r.scout_name(k, s_full.as_mut_ptr() as u32, 1);
+        let s = r.scouts[k as usize];
+        let person = staff_at(s[3] as i32 as i32);
+        if (s[3] as i32) > -1 && exe::database_staff_matches_names(person, s[0], s[1], s[2], 0u32) != 0 {
             exe::text_add_link(out, s_full.as_ptr(), 0x7d7, person);
             exe::text_add_link(out, s_short.as_ptr(), 0x7d7, person);
         }
@@ -1489,8 +1489,8 @@ pub(crate) unsafe extern "thiscall" fn write_scout_report_news_text(_this: usize
 }
 
 /// Comparer for `write_scout_report_news_text` (`compare_text_writer`).
-pub(crate) unsafe extern "thiscall" fn compare_write_scout_report_news_text(this: usize, news: usize, body: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_SCOUT_REPORT_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_scout_report_news_text(this: u32, news: u32, body: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_SCOUT_REPORT_NEWS_TEXT as u32);
     compare_text_writer(out, || o(this, news, body, out), |t| write_scout_report_news_text(this, news, body, t),
         || format!("write_scout_report_news_text(body {}, scouts {}, mode {})", body, exe::newsitem_get_slot(news, 0) as i32,
             exe::newsitem_get_slot(news, 1) as i32));
@@ -1508,12 +1508,12 @@ pub(crate) unsafe extern "thiscall" fn compare_write_scout_report_news_text(this
 /// The clubs by their gender and full name; one scout by his full name, several by the count in words with the age,
 /// the position and its gender. The draws with a stage take the stage's gender twice, except the several-scouts mode 2
 /// one.
-pub(crate) unsafe fn scout_watch_sentence(r: &ScoutReportNews, w: &ScoutWatchWords, score: &mut [u8; 0xc8], out: usize) {
+pub(crate) unsafe fn scout_watch_sentence(r: &ScoutReportNews, w: &ScoutWatchWords, score: &mut [u8; 0xc8], out: u32) {
     let buf = NEWS_TEXT_BUFFER;
     let one = r.count == 1;
     let mut scout = [0u8; 0xc8];
     let mut count_words = [0u8; 0x32];
-    let (sc, cw) = (scout.as_mut_ptr() as usize, count_words.as_mut_ptr() as usize);
+    let (sc, cw) = (scout.as_mut_ptr() as u32, count_words.as_mut_ptr() as u32);
     let who = |scout_name: bool| {
         if scout_name {
             r.scout_name(0, sc, 1);
@@ -1534,43 +1534,43 @@ pub(crate) unsafe fn scout_watch_sentence(r: &ScoutReportNews, w: &ScoutWatchWor
         exe::text_set_string(out, buf as *const u8);
         return;
     }
-    let g = r.game.0.as_ptr() as usize;
+    let g = r.game.0.as_ptr() as u32;
     let staged = read_u16(g + club_match_record::ROUND_PREFIX) != 0 || read_u16(g + club_match_record::ROUND_NAME) != 0 || r.reserve_match != 0;
-    let scp = score.as_mut_ptr() as usize;
+    let scp = score.as_mut_ptr() as u32;
     let (goals1, goals2) = r.game.goals();
     story_crt!(scp, 0x98c114, goals1.max(goals2) as i32, goals1.min(goals2) as i32); // "%d-%d"
     let (c1, c2) = (Club(r.game.club()), Club(r.game.opponent()));
     let (g1, g2) = (c1.gender_name() as i32, c2.gender_name() as i32);
     let (n1, n2) = (c1.addr() + club::NAME, c2.addr() + club::NAME);
     let result = if goals1 > goals2 { 0 } else if goals1 == goals2 { 1 } else { 2 };
-    let mode = (r.mode != 2) as usize;
+    let mode = (r.mode != 2) as u32;
     if !staged {
         covered!("sbB_2 match");
         if one {
             who(true);
-            story_lang!(buf, SCOUT_MATCH_TEXTS[0][mode][result], 0x64, 0x64, g1, g1, g2, g2, w.full, sc, n1, scp, n2);
+            story_lang!(buf, SCOUT_MATCH_TEXTS[0][mode as usize][result], 0x64, 0x64, g1, g1, g2, g2, w.full, sc, n1, scp, n2);
         } else {
             who(false);
-            story_lang!(buf, SCOUT_MATCH_TEXTS[1][mode][result], pg, pg, g1, g1, g2, g2, cw, age, w.position, w.full, n1, scp, n2);
+            story_lang!(buf, SCOUT_MATCH_TEXTS[1][mode as usize][result], pg, pg, g1, g1, g2, g2, cw, age, w.position, w.full, n1, scp, n2);
         }
         exe::text_set_string(out, buf as *const u8);
         return;
     }
     covered!("sbB_2 match with a stage");
     let mut stage = [0u8; 0xc8];
-    let stp = stage.as_mut_ptr() as usize;
+    let stp = stage.as_mut_ptr() as u32;
     let sg = if r.reserve_match != 0 {
         story_lang!(stp, 0xa74bd0); // "reserve"
         0x64
     } else {
         let (round, phase) = (read_u32(g + club_match_record::ROUND_PREFIX), read_u32(g + club_match_record::ROUND_NAME));
-        exe::comp_util_format_comp_stage_round_label(0usize, round, phase, 1, stage.as_mut_ptr(), 0xc8);
+        exe::comp_util_format_comp_stage_round_label(0u32, round, phase, 1, stage.as_mut_ptr(), 0xc8);
         if stage[..9] == *b"Friendly\0" {
             stage[0] = b'f'; // "Friendly" -> "friendly"
         }
         exe::comp_util_get_label_gender(0, round, phase, 1) as i8 as i32
     };
-    let tpl = SCOUT_STAGE_MATCH_TEXTS[!one as usize][mode][result];
+    let tpl = SCOUT_STAGE_MATCH_TEXTS[!one as u32 as usize][mode as usize][result];
     if one {
         who(true);
         if result == 1 {
@@ -1593,10 +1593,10 @@ pub(crate) unsafe fn scout_watch_sentence(r: &ScoutReportNews, w: &ScoutWatchWor
 /// The opinion of a lone scout, appended, by his two verdicts (a = value / 8, c = value % 8), checked in this order: a 5
 /// "recommended as an excellent signing"; c 5 (a 3 or more, or below 3); a 4; c 4; a 3; c 3; then with his short name a
 /// 2, c 2, a 1; else "not good enough to play for <club>" with the report club's short gender and short name.
-pub(crate) unsafe fn lone_scout_opinion(r: &ScoutReportNews, out: usize) {
+pub(crate) unsafe fn lone_scout_opinion(r: &ScoutReportNews, out: u32) {
     let buf = NEWS_TEXT_BUFFER;
     let mut scout = [0u8; 0xc8];
-    let sc = scout.as_mut_ptr() as usize;
+    let sc = scout.as_mut_ptr() as u32;
     r.scout_name(0, sc, 5);
     let (a, c) = (r.verdict[0], r.other_verdict[0]);
     covered!("sbB_2 lone scout opinion");
@@ -1639,27 +1639,27 @@ pub(crate) unsafe fn lone_scout_opinion(r: &ScoutReportNews, out: usize) {
 /// club's short gender and short name); several by the list of their full names (`SCOUT_NAME_LISTS`) and
 /// `SCOUTS_OPINION_TEXTS` (2 or more than 2; category 10: 0xa7b190 with 0x64 twice, 0xa7b254, with the player's short
 /// name and the club). The lone scout's buffer is kept between categories, as the original's.
-pub(crate) unsafe fn scouts_opinions(r: &ScoutReportNews, player: usize, out: usize) {
+pub(crate) unsafe fn scouts_opinions(r: &ScoutReportNews, player: u32, out: u32) {
     let buf = NEWS_TEXT_BUFFER;
     let mut lone = [0u8; 0xc8];
-    let scout = lone.as_mut_ptr() as usize;
-    let n = r.count.clamp(0, 10) as usize;
+    let scout = lone.as_mut_ptr() as u32;
+    let n = r.count.clamp(0, 10) as u32;
     let mut category = [0u8; 10];
     let mut per = [0i8; 11];
     for k in 0..n {
-        category[k] = scout_category(r, k);
-        per[category[k] as usize] += 1;
+        category[k as usize] = scout_category(r, k);
+        per[category[k as usize] as u32 as usize] += 1;
     }
     let club = r.club();
     let (cg, cn) = (club.short_gender_name() as i8 as i32, club.addr() + club::SHORT_NAME);
     for cat in 0..11u8 {
-        let many = per[cat as usize];
+        let many = per[cat as u32 as usize];
         if many == 1 {
-            if let Some(k) = (0..n).find(|&k| category[k] == cat) {
+            if let Some(k) = (0..n).find(|&k| category[k as usize] == cat) {
                 r.scout_name(k, scout, 1);
             }
             if cat < 10 {
-                story_lang!(buf, SCOUT_OPINION_TEXTS[cat as usize], scout);
+                story_lang!(buf, SCOUT_OPINION_TEXTS[cat as u32 as usize], scout);
             } else {
                 story_lang!(buf, 0xa7c10c, cg, cg, scout, cn); // "<scout> does not believe ... <club>"
             }
@@ -1667,13 +1667,13 @@ pub(crate) unsafe fn scouts_opinions(r: &ScoutReportNews, player: usize, out: us
             covered!("sbB_2 scouts opinions");
             let mut names = [[0u8; 0xc8]; 10];
             let mut j = 0;
-            for k in (0..n).filter(|&k| category[k] == cat) {
-                r.scout_name(k, names[j].as_mut_ptr() as usize, 1);
+            for k in (0..n).filter(|&k| category[k as usize] == cat) {
+                r.scout_name(k, names[j].as_mut_ptr() as u32, 1);
                 j += 1;
             }
-            let nm = |j: usize| names[j].as_ptr() as usize;
+            let nm = |j: u32| names[j as usize].as_ptr() as u32;
             let mut list = [0u8; 0x3e8];
-            let lp = list.as_mut_ptr() as usize;
+            let lp = list.as_mut_ptr() as u32;
             match many {
                 2 => story_lang!(lp, SCOUT_NAME_LISTS[0], nm(0), nm(1)),
                 3 => story_lang!(lp, SCOUT_NAME_LISTS[1], nm(0), nm(1), nm(2)),
@@ -1683,7 +1683,7 @@ pub(crate) unsafe fn scouts_opinions(r: &ScoutReportNews, player: usize, out: us
                 _ => story_lang!(lp, SCOUT_NAME_LIST_7, nm(0), nm(1), nm(2), nm(3), nm(4), nm(5), nm(6)),
             }
             if cat < 10 {
-                let (two, more) = SCOUTS_OPINION_TEXTS[cat as usize];
+                let (two, more) = SCOUTS_OPINION_TEXTS[cat as u32 as usize];
                 story_lang!(buf, if many > 2 { more } else { two }, lp);
             } else if many > 2 {
                 story_lang!(buf, 0xa7b254, cg, cg, lp, player, cn);
@@ -1700,7 +1700,7 @@ pub(crate) unsafe fn scouts_opinions(r: &ScoutReportNews, player: usize, out: us
 /// The eligibility paragraph, appended when written: 1 the work permit (granted or not; one scout without names,
 /// several with the player's short name when granted); 2 the passport of the player's second nation ("British" for
 /// England, Wales, Scotland and Northern Ireland, else its adjective, form 0x15) with his short name; else none.
-pub(crate) unsafe fn scout_eligibility_note(r: &ScoutReportNews, player: usize, out: usize) {
+pub(crate) unsafe fn scout_eligibility_note(r: &ScoutReportNews, player: u32, out: u32) {
     let buf = NEWS_TEXT_BUFFER;
     match r.eligibility {
         1 => {
@@ -1717,7 +1717,7 @@ pub(crate) unsafe fn scout_eligibility_note(r: &ScoutReportNews, player: usize, 
             let nation = r.player().second_nation();
             let key = read_u32(nation.addr());
             let mut adjective = [0u8; 0xc8];
-            let adj = adjective.as_mut_ptr() as usize;
+            let adj = adjective.as_mut_ptr() as u32;
             if [KEY_NATION_ENGLAND, KEY_NATION_WALES, KEY_NATION_SCOTLAND, KEY_NATION_NORTHERN_IRELAND].iter().any(|&k| key == read_u32(k)) {
                 story_lang!(adj, 0xa712ac, 0xad9c64); // "British"
             } else {
@@ -1734,8 +1734,8 @@ pub(crate) unsafe fn scout_eligibility_note(r: &ScoutReportNews, player: usize, 
 
 /// The category of each scout of a multi-scout report: 0 his verdict 5, then by the FIRST scout's verdicts (the
 /// original's defect) 1 a ≥ 3 and c 5, 2 a < 3 and c 5, 3 a 4, 4 c 4, 5 a 3, 6 c 3, 7 a 2, 8 c 2, 9 a 1, 10 else.
-pub(crate) unsafe fn scout_category(r: &ScoutReportNews, k: usize) -> u8 {
-    if r.verdict[k] == 5 {
+pub(crate) unsafe fn scout_category(r: &ScoutReportNews, k: u32) -> u8 {
+    if r.verdict[k as usize] == 5 {
         return 0;
     }
     let (a, c) = (r.verdict[0], r.other_verdict[0]);
@@ -1785,7 +1785,7 @@ pub(crate) struct ScoutReportNews {
 }
 
 impl ScoutReportNews {
-    pub(crate) unsafe fn read(news: usize) -> Self {
+    pub(crate) unsafe fn read(news: u32) -> Self {
         let mut idx: u8 = 0;
         let next = |idx: &mut u8| {
             let k = *idx;
@@ -1810,12 +1810,12 @@ impl ScoutReportNews {
         let mut r = ScoutReportNews { count, mode, person, age, position, club_id, game, has_match, reserve_match, eligibility,
             work_permit, scouts: [[0; 4]; 10], verdict: [0; 10], other_verdict: [0; 10], unmarked: false, strengths: 0 };
         // ponytail: the original's arrays hold 10 scouts; the sender writes at most 3
-        for k in 0..count.clamp(0, 10) as usize {
+        for k in 0..count.clamp(0, 10) as u32 {
             let id = next(&mut idx);
-            r.scouts[k] = [next(&mut idx), next(&mut idx), next(&mut idx), id];
+            r.scouts[k as usize] = [next(&mut idx), next(&mut idx), next(&mut idx), id];
             let v = next(&mut idx) as i32;
-            r.verdict[k] = (v / 8) as i8;
-            r.other_verdict[k] = (v % 8) as i8;
+            r.verdict[k as usize] = (v / 8) as i8;
+            r.other_verdict[k as usize] = (v % 8) as i8;
         }
         r.unmarked = next(&mut idx) != 0x420e9;
         r.strengths = next(&mut idx);
@@ -1823,30 +1823,30 @@ impl ScoutReportNews {
     }
 
     pub(crate) unsafe fn player(&self) -> Staff {
-        staff_at(read_i32(self.person.as_ptr() as usize + record_holder::STAFF_ID) as isize)
+        staff_at(read_i32(self.person.as_ptr() as u32 + record_holder::STAFF_ID) as i32)
     }
 
     /// The player's name (style 1 full, 5 short) into a 0xc8-byte buffer.
     pub(crate) unsafe fn player_name(&self, buf: &mut [u8; 0xc8], style: u32) {
-        let p = self.person.as_ptr() as usize;
+        let p = self.person.as_ptr() as u32;
         exe::database_format_name_from_ids(read_u32(p), read_u32(p + 4), read_u32(p + 8), buf.as_mut_ptr(), 0xc8, style, read_u32(p + record_holder::STAFF_ID));
     }
 
     /// The player's id is set and his names still match.
     pub(crate) unsafe fn player_matches(&self) -> bool {
-        let p = self.person.as_ptr() as usize;
+        let p = self.person.as_ptr() as u32;
         read_i32(p + record_holder::STAFF_ID) > -1 && exe::database_staff_matches_names(self.player(), read_u32(p), read_u32(p + 4), read_u32(p + 8), p + record_holder::DATE) != 0
     }
 
     /// Scout `k`'s name (style 1 full, 5 short) into a 0xc8-byte buffer.
-    pub(crate) unsafe fn scout_name(&self, k: usize, buf: usize, style: u32) {
-        let s = self.scouts[k];
+    pub(crate) unsafe fn scout_name(&self, k: u32, buf: u32, style: u32) {
+        let s = self.scouts[k as usize];
         exe::database_format_name_from_ids(s[0], s[1], s[2], buf as *mut u8, 0xc8, style, s[3]);
     }
 
     /// The report's club (`club_id`).
     pub(crate) unsafe fn club(&self) -> Club {
-        club_at(self.club_id as isize)
+        club_at(self.club_id as i32)
     }
 }
 
@@ -1877,8 +1877,8 @@ pub(crate) const SCOUT_STAGE_MATCH_TEXTS: [[[u32; 3]; 2]; 2] = [
 
 /// The player's full name, his position's text and its gender, for the watch sentence.
 pub(crate) struct ScoutWatchWords {
-    pub(crate) full: usize,
-    pub(crate) position: usize,
+    pub(crate) full: u32,
+    pub(crate) position: u32,
     pub(crate) gender: i32,
 }
 
@@ -1892,7 +1892,7 @@ pub(crate) struct ScoutWatchWords {
 /// returned; none: 0. No person (line 0x273), no manager (0x27d) or a slot outside 0..15 (0x287): the error box
 /// (`scout_manager.cpp`) and 0.
 /// Original: `SCOUT_MANAGER::add_to_shortlist` (0x7f75f0, scout_manager.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn add_to_shortlist(this: usize, person: usize, manager: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn add_to_shortlist(this: u32, person: u32, manager: u32) -> u32 {
     match shortlist_change(this, person, manager, FN_SESSION_ADD_TO_SHORT_LIST, FN_SEARCH_ADD_PLAYER) {
         Some(r) => r,
         None => {
@@ -1904,8 +1904,8 @@ pub(crate) unsafe extern "thiscall" fn add_to_shortlist(this: usize, person: usi
 
 /// Comparer for `add_to_shortlist`: the player can be added once, so only the original runs; checked afterwards: a
 /// player it answered 1 for is on the shortlist (`is_player_shortlisted`).
-pub(crate) unsafe extern "thiscall" fn compare_add_to_shortlist(this: usize, person: usize, manager: usize) -> u32 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> u32>(IDX_ADD_TO_SHORTLIST)(this, person, manager);
+pub(crate) unsafe extern "thiscall" fn compare_add_to_shortlist(this: u32, person: u32, manager: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_ADD_TO_SHORTLIST as u32)(this, person, manager);
     if r == 1 {
         let on = is_player_shortlisted(this, person, manager);
         SCOREBOARD.record(on == 1, || format!("SCOUT_MANAGER::add_to_shortlist (player screen, person {}): answered 1, on the shortlist {}", read_i32(person), on));
@@ -1919,7 +1919,7 @@ pub(crate) unsafe extern "thiscall" fn compare_add_to_shortlist(this: usize, per
 /// 0x8f4c24). As `add_to_shortlist`, with `SearchEditSession::remove_player_from_short_list` and
 /// `PLAYER_SEARCH::remove_player`; the error boxes at lines 0x31e, 0x328 and 0x332, and 0.
 /// Original: `SCOUT_MANAGER::remove_from_shortlist` (0x7f7a20, scout_manager.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn remove_from_shortlist(this: usize, person: usize, manager: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn remove_from_shortlist(this: u32, person: u32, manager: u32) -> u32 {
     match shortlist_change(this, person, manager, FN_SESSION_REMOVE_FROM_SHORT_LIST, FN_SEARCH_REMOVE_PLAYER) {
         Some(r) => r,
         None => {
@@ -1931,8 +1931,8 @@ pub(crate) unsafe extern "thiscall" fn remove_from_shortlist(this: usize, person
 
 /// Comparer for `remove_from_shortlist`: only the original runs; checked afterwards: a player it answered 1 for is
 /// off the shortlist.
-pub(crate) unsafe extern "thiscall" fn compare_remove_from_shortlist(this: usize, person: usize, manager: usize) -> u32 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> u32>(IDX_REMOVE_FROM_SHORTLIST)(this, person, manager);
+pub(crate) unsafe extern "thiscall" fn compare_remove_from_shortlist(this: u32, person: u32, manager: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_REMOVE_FROM_SHORTLIST as u32)(this, person, manager);
     if r == 1 {
         let on = is_player_shortlisted(this, person, manager);
         SCOREBOARD.record(on == 0, || format!("SCOUT_MANAGER::remove_from_shortlist (player screen, person {}): answered 1, on the shortlist {}", read_i32(person), on));
@@ -1947,7 +1947,7 @@ pub(crate) unsafe extern "thiscall" fn compare_remove_from_shortlist(this: usize
 /// see `compare_players_after`. Returns 1. No person (line 0x2b7), no manager (0x2c1) or a slot outside 0..15
 /// (0x2cb): the error box (`scout_manager.cpp`) and 0.
 /// Original: `SCOUT_MANAGER::set_compare_player` (0x7f7780, scout_manager.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn set_compare_player(this: usize, person: usize, manager: usize, which: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn set_compare_player(this: u32, person: u32, manager: u32, which: u32) -> u32 {
     let m = if manager != 0 { manager } else { scout_manager_current_human_manager() };
     let slot = if person != 0 && m != 0 { human_slot(m) } else { None };
     let Some(i) = slot else {
@@ -1963,8 +1963,8 @@ pub(crate) unsafe extern "thiscall" fn set_compare_player(this: usize, person: u
 
 /// Comparer for `set_compare_player`: the expected pair is planned first, then only the original runs and both places
 /// are checked.
-pub(crate) unsafe extern "thiscall" fn compare_set_compare_player(this: usize, person: usize, manager: usize, which: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, u32) -> u32>(IDX_SET_COMPARE_PLAYER);
+pub(crate) unsafe extern "thiscall" fn compare_set_compare_player(this: u32, person: u32, manager: u32, which: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32) -> u32>(IDX_SET_COMPARE_PLAYER as u32);
     let m = if manager != 0 { manager } else { scout_manager_current_human_manager() };
     let Some(i) = (if person != 0 && m != 0 { human_slot(m) } else { None }) else {
         return o(this, person, manager, which);
@@ -1983,7 +1983,7 @@ pub(crate) unsafe extern "thiscall" fn compare_set_compare_player(this: usize, p
 /// 0x8765af, 0x879071, 0x888f20, 0x88c520...): the human whose turn it is; `which` 1: +0x68, otherwise +0xa8 (+ 4 ×
 /// slot). No manager (line 0x2fa) or a slot outside 0..15 (0x304): the error box (`scout_manager.cpp`) and 0.
 /// Original: `SCOUT_MANAGER::get_compare_player` (0x7f7920, scout_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn get_compare_player(this: usize, which: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn get_compare_player(this: u32, which: u32) -> u32 {
     let m = scout_manager_current_human_manager();
     let Some(i) = (if m != 0 { human_slot(m) } else { None }) else {
         manager_error_box(0, 0x2fa, 0x304);
@@ -1993,8 +1993,8 @@ pub(crate) unsafe extern "thiscall" fn get_compare_player(this: usize, which: u3
 }
 
 /// Comparer for `get_compare_player`: side by side.
-pub(crate) unsafe extern "thiscall" fn compare_get_compare_player(this: usize, which: u32) -> usize {
-    let ro = original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_GET_COMPARE_PLAYER)(this, which);
+pub(crate) unsafe extern "thiscall" fn compare_get_compare_player(this: u32, which: u32) -> u32 {
+    let ro = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_GET_COMPARE_PLAYER as u32)(this, which);
     let m = scout_manager_current_human_manager();
     if m != 0 && human_slot(m).is_some() {
         let rr = get_compare_player(this, which);
@@ -2011,7 +2011,7 @@ pub(crate) unsafe extern "thiscall" fn compare_get_compare_player(this: usize, w
 /// `player_search_fields::ASSIGNED_CLUB` = −2) takes the club (`PLAYER_SEARCH::set_assigned_club`). No club pointer
 /// (line 0x415) or a slot outside 0..15 (0x427): the error box (`scout_manager.cpp`) and nothing else.
 /// Original: `SCOUT_MANAGER::scope_current_search_to_club` (0x7f82f0, scout_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn scope_current_search_to_club(this: usize, club: *const u32) {
+pub(crate) unsafe extern "thiscall" fn scope_current_search_to_club(this: u32, club: *const u32) {
     let m = scout_manager_current_human_manager();
     if !club.is_null() && m == 0 {
         return;
@@ -2027,13 +2027,13 @@ pub(crate) unsafe extern "thiscall" fn scope_current_search_to_club(this: usize,
     let search = search_record(session + 1, read_i8(session) as i32);
     if read_i32(search + player_search_fields::ASSIGNED_CLUB) == -2 {
         covered!("sx19b_6 search scoped to club");
-        scout_call_1(FN_SEARCH_SET_ASSIGNED_CLUB, search, *club as usize);
+        scout_call_1(FN_SEARCH_SET_ASSIGNED_CLUB, search, *club as u32);
     }
 }
 
 /// Comparer for `scope_current_search_to_club`: it changes the search once, so only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_scope_current_search_to_club(this: usize, club: *const u32) {
-    original_fn::<unsafe extern "thiscall" fn(usize, *const u32)>(IDX_SCOPE_CURRENT_SEARCH_TO_CLUB)(this, club);
+pub(crate) unsafe extern "thiscall" fn compare_scope_current_search_to_club(this: u32, club: *const u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, *const u32)>(IDX_SCOPE_CURRENT_SEARCH_TO_CLUB as u32)(this, club);
 }
 
 /// Fills a list with national team duty competitions and drops each one whose match dates do not fall near today.
@@ -2044,7 +2044,7 @@ pub(crate) unsafe extern "thiscall" fn compare_scope_current_search_to_club(this
 /// id) is removed (`exe::llist_remove`) when the id is negative, the competition object (`G_COMP_OBJECT_TABLE`) is
 /// missing or `duty_competition_is_current` says no. Returns 1. No list: the error box (`scout_manager.cpp 374`) and 0.
 /// Original: `SCOUT_MANAGER::collect_current_duty_comps` (0x7f7010, scout_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn collect_current_duty_comps(_this: usize, list: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn collect_current_duty_comps(_this: u32, list: u32) -> u32 {
     if list == 0 {
         show_error_at(SCOUT_MANAGER_CPP, 0x176);
         return 0;
@@ -2056,7 +2056,7 @@ pub(crate) unsafe extern "thiscall" fn collect_current_duty_comps(_this: usize, 
     let mut node = exe::llist_get_next(list);
     while node != 0 {
         let id = read_i32(node);
-        let comp = if id > -1 { read_usize(read_usize(G_COMP_OBJECT_TABLE) + id as usize * 4) } else { 0 };
+        let comp = if id > -1 { read_usize(read_usize(G_COMP_OBJECT_TABLE) + id as u32 * 4) } else { 0 };
         if comp == 0 || !duty_competition_is_current(comp) {
             exe::llist_remove(list, node);
         }
@@ -2067,11 +2067,11 @@ pub(crate) unsafe extern "thiscall" fn collect_current_duty_comps(_this: usize, 
 
 /// Comparer for `collect_current_duty_comps`: the original fills the screen's list and the copy a local one (its nodes
 /// freed afterwards); the competition ids in order.
-pub(crate) unsafe extern "thiscall" fn compare_collect_current_duty_comps(this: usize, list: usize) -> u32 {
-    let ro = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_COLLECT_CURRENT_DUTY_COMPS)(this, list);
+pub(crate) unsafe extern "thiscall" fn compare_collect_current_duty_comps(this: u32, list: u32) -> u32 {
+    let ro = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_COLLECT_CURRENT_DUTY_COMPS as u32)(this, list);
     if list != 0 {
         let mut local = [0u8; 14];
-        let lp = local.as_mut_ptr() as usize;
+        let lp = local.as_mut_ptr() as u32;
         exe::new_llist(lp);
         let rr = collect_current_duty_comps(this, lp);
         let (io, ir) = (llist_ids(list), llist_ids(lp));
@@ -2094,7 +2094,7 @@ pub(crate) unsafe extern "thiscall" fn compare_collect_current_duty_comps(this: 
 /// Defect of the original: with a club given, the manager passed to `scout_record` is a stack dword never written (the
 /// callers always pass 0; the copy uses the current human).
 /// Original: `SCOUT_MANAGER::get_scout_request_status` (0x7f8ff0, scout_manager.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn get_scout_request_status(this: usize, person: usize, club: usize) -> u8 {
+pub(crate) unsafe extern "thiscall" fn get_scout_request_status(this: u32, person: u32, club: u32) -> u8 {
     let person = Staff(person);
     let manager = Staff(scout_manager_current_human_manager());
     let club = if club != 0 { club } else if !manager.is_null() { manager.club_job().addr() } else { 0 };
@@ -2131,8 +2131,8 @@ pub(crate) unsafe extern "thiscall" fn get_scout_request_status(this: usize, per
 }
 
 /// Comparer for `get_scout_request_status`: side by side.
-pub(crate) unsafe extern "thiscall" fn compare_get_scout_request_status(this: usize, person: usize, club: usize) -> u8 {
-    let ro = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> u8>(IDX_GET_SCOUT_REQUEST_STATUS)(this, person, club);
+pub(crate) unsafe extern "thiscall" fn compare_get_scout_request_status(this: u32, person: u32, club: u32) -> u8 {
+    let ro = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u8>(IDX_GET_SCOUT_REQUEST_STATUS as u32)(this, person, club);
     let manager = Staff(scout_manager_current_human_manager());
     if person != 0 && club == 0 && !manager.is_null() && manager.club_job().addr() != 0 {
         let rr = get_scout_request_status(this, person, club);
@@ -2151,7 +2151,7 @@ pub(crate) unsafe extern "thiscall" fn compare_get_scout_request_status(this: us
 /// `G_CURRENT_DATE`), no reports (`REPORT_COUNT`); the count goes up and the array is sorted (`exe::crt_qsort` with
 /// `SCOUT_REQUEST_ORDER`). No person (line 0x6da, checked first) or no club (0x6e8): the error box and nothing else.
 /// Original: `SCOUT_MANAGER::add_scout_request` (0x7f9290, scout_manager.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn add_scout_request(this: usize, person: *const u32, club: *const u32) {
+pub(crate) unsafe extern "thiscall" fn add_scout_request(this: u32, person: *const u32, club: *const u32) {
     if person.is_null() {
         return show_error_at(SCOUT_MANAGER_CPP, 0x6da);
     }
@@ -2183,11 +2183,11 @@ pub(crate) unsafe extern "thiscall" fn add_scout_request(this: usize, person: *c
         }
         write_u32(capacity, read_u32(capacity) + 10);
     }
-    let r = read_usize(requests) + read_u32(count) as usize * 0x11;
+    let r = read_usize(requests) + read_u32(count) as u32 * 0x11;
     write_u32(r + scout_request::PLAYER_ID, *person);
     write_u32(r + scout_request::CLUB_ID, *club);
     let mut tmp = [0u8; 8];
-    exe::date_operator_3d(r + scout_request::DATE, tmp.as_mut_ptr() as usize, G_CURRENT_DATE);
+    exe::date_operator_3d(r + scout_request::DATE, tmp.as_mut_ptr() as u32, G_CURRENT_DATE);
     write_u8(r + scout_request::REPORT_COUNT, 0); // sx19b_7: no reports yet
     let n = read_u32(count) + 1;
     write_u32(count, n);
@@ -2196,15 +2196,15 @@ pub(crate) unsafe extern "thiscall" fn add_scout_request(this: usize, person: *c
 
 /// Comparer for `add_scout_request`: the request can be added once, so only the original runs; checked afterwards: one
 /// request more, and the pair is there with no reports.
-pub(crate) unsafe extern "thiscall" fn compare_add_scout_request(this: usize, person: *const u32, club: *const u32) {
+pub(crate) unsafe extern "thiscall" fn compare_add_scout_request(this: u32, person: *const u32, club: *const u32) {
     let before = read_u32(this + scout_manager_fields::SCOUT_REQUEST_COUNT);
-    original_fn::<unsafe extern "thiscall" fn(usize, *const u32, *const u32)>(IDX_ADD_SCOUT_REQUEST)(this, person, club);
+    original_fn::<unsafe extern "thiscall" fn(u32, *const u32, *const u32)>(IDX_ADD_SCOUT_REQUEST as u32)(this, person, club);
     let m = Staff(scout_manager_current_human_manager());
     let c = if !club.is_null() { club } else if !m.is_null() { m.club_job().addr() as *const u32 } else { core::ptr::null() };
     if !person.is_null() && !c.is_null() {
         let key = [*c, *person];
         let n = read_u32(this + scout_manager_fields::SCOUT_REQUEST_COUNT);
-        let r = exe::crt_bsearch(key.as_ptr() as usize, read_usize(this + scout_manager_fields::SCOUT_REQUESTS), n, 0x11, SCOUT_REQUEST_ORDER);
+        let r = exe::crt_bsearch(key.as_ptr() as u32, read_usize(this + scout_manager_fields::SCOUT_REQUESTS), n, 0x11, SCOUT_REQUEST_ORDER);
         SCOREBOARD.record(n == before + 1 && r != 0, || format!("SCOUT_MANAGER::add_scout_request (player screen, person {}): {} requests (before {}), found {:#x}", *person, n, before, r));
     }
 }
@@ -2217,7 +2217,7 @@ pub(crate) unsafe extern "thiscall" fn compare_add_scout_request(this: usize, pe
 /// −1)`, the "no date" of the scouting [inference]) and one report more (`scout_request::REPORT_COUNT`). No person
 /// (line 0x71a, checked first) or no club (0x728): the error box and nothing else.
 /// Original: `SCOUT_MANAGER::record_scout_report` (0x7f9520, scout_manager.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn record_scout_report(this: usize, person: *const u32, club: *const u32) {
+pub(crate) unsafe extern "thiscall" fn record_scout_report(this: u32, person: *const u32, club: *const u32) {
     if person.is_null() {
         return show_error_at(SCOUT_MANAGER_CPP, 0x71a);
     }
@@ -2231,7 +2231,7 @@ pub(crate) unsafe extern "thiscall" fn record_scout_report(this: usize, person: 
         return show_error_at(SCOUT_MANAGER_CPP, 0x728);
     }
     let key = [*club, *person];
-    let r = exe::crt_bsearch(key.as_ptr() as usize, read_usize(this + scout_manager_fields::SCOUT_REQUESTS),
+    let r = exe::crt_bsearch(key.as_ptr() as u32, read_usize(this + scout_manager_fields::SCOUT_REQUESTS),
         read_u32(this + scout_manager_fields::SCOUT_REQUEST_COUNT), 0x11, SCOUT_REQUEST_ORDER);
     if r == 0 {
         return;
@@ -2239,21 +2239,21 @@ pub(crate) unsafe extern "thiscall" fn record_scout_report(this: usize, person: 
     covered!("sx19b_7 scout report counted");
     let (mut date, mut tmp) = ([0u16; 4], [0u8; 8]);
     let d = exe::date_date_549f70(&mut date, 0x1b, 4, 0x7b1, u32::MAX);
-    exe::date_operator_3d(r + scout_request::DATE, tmp.as_mut_ptr() as usize, d);
+    exe::date_operator_3d(r + scout_request::DATE, tmp.as_mut_ptr() as u32, d);
     write_u8(r + scout_request::REPORT_COUNT, read_u8(r + scout_request::REPORT_COUNT).wrapping_add(1)); // sx19b_7: one report more
 }
 
 /// Comparer for `record_scout_report`: only the original runs; checked afterwards: the request (when there is one) has
 /// one report more.
-pub(crate) unsafe extern "thiscall" fn compare_record_scout_report(this: usize, person: *const u32, club: *const u32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, *const u32, *const u32)>(IDX_RECORD_SCOUT_REPORT);
+pub(crate) unsafe extern "thiscall" fn compare_record_scout_report(this: u32, person: *const u32, club: *const u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, *const u32, *const u32)>(IDX_RECORD_SCOUT_REPORT as u32);
     let m = Staff(scout_manager_current_human_manager());
     let c = if !club.is_null() { club } else if !m.is_null() { m.club_job().addr() as *const u32 } else { core::ptr::null() };
     if person.is_null() || c.is_null() {
         return o(this, person, club);
     }
     let key = [*c, *person];
-    let r = exe::crt_bsearch(key.as_ptr() as usize, read_usize(this + scout_manager_fields::SCOUT_REQUESTS),
+    let r = exe::crt_bsearch(key.as_ptr() as u32, read_usize(this + scout_manager_fields::SCOUT_REQUESTS),
         read_u32(this + scout_manager_fields::SCOUT_REQUEST_COUNT), 0x11, SCOUT_REQUEST_ORDER);
     let before = if r != 0 { read_u8(r + scout_request::REPORT_COUNT) } else { 0 };
     o(this, person, club);
@@ -2266,7 +2266,7 @@ pub(crate) unsafe extern "thiscall" fn compare_record_scout_report(this: usize, 
 /// Orders two scout request keys (qsort/bsearch): a null first is −1, a null second 1; then by the player id (+4) and
 /// then the club id (+0), by subtraction.
 /// Original: `scout_manager_compare_report_keys` (0x7fc270, scout_manager.cpp, cdecl).
-pub(crate) unsafe extern "C" fn scout_manager_compare_report_keys(a: usize, b: usize) -> i32 {
+pub(crate) unsafe extern "C" fn scout_manager_compare_report_keys(a: u32, b: u32) -> i32 {
     if a == 0 {
         return -1;
     }
@@ -2281,8 +2281,8 @@ pub(crate) unsafe extern "C" fn scout_manager_compare_report_keys(a: usize, b: u
 }
 
 /// Comparer for `scout_manager_compare_report_keys`: side by side.
-pub(crate) unsafe extern "C" fn compare_scout_manager_compare_report_keys(a: usize, b: usize) -> i32 {
-    let ro = original_fn::<unsafe extern "C" fn(usize, usize) -> i32>(IDX_SCOUT_MANAGER_COMPARE_REPORT_KEYS)(a, b);
+pub(crate) unsafe extern "C" fn compare_scout_manager_compare_report_keys(a: u32, b: u32) -> i32 {
+    let ro = original_fn::<unsafe extern "C" fn(u32, u32) -> i32>(IDX_SCOUT_MANAGER_COMPARE_REPORT_KEYS as u32)(a, b);
     let rr = scout_manager_compare_report_keys(a, b);
     SCOREBOARD.record(ro == rr, || format!("scout_manager_compare_report_keys: original {} rust {}", ro, rr));
     ro
@@ -2293,7 +2293,7 @@ pub(crate) unsafe extern "C" fn compare_scout_manager_compare_report_keys(a: usi
 /// (`PLAYER_ID`), the club (`CLUB_ID`), the current rating (`CURRENT_RATING`) and the potential rating
 /// (`POTENTIAL_RATING`, signed bytes), by subtraction.
 /// Original: `scout_manager_compare_report_records` (0x7fc2a0, scout_manager.cpp, cdecl).
-pub(crate) unsafe extern "C" fn scout_manager_compare_report_records(a: usize, b: usize) -> i32 {
+pub(crate) unsafe extern "C" fn scout_manager_compare_report_records(a: u32, b: u32) -> i32 {
     if a == 0 {
         return -1;
     }
@@ -2320,8 +2320,8 @@ pub(crate) unsafe extern "C" fn scout_manager_compare_report_records(a: usize, b
 }
 
 /// Comparer for `scout_manager_compare_report_records`: side by side.
-pub(crate) unsafe extern "C" fn compare_scout_manager_compare_report_records(a: usize, b: usize) -> i32 {
-    let ro = original_fn::<unsafe extern "C" fn(usize, usize) -> i32>(IDX_SCOUT_MANAGER_COMPARE_REPORT_RECORDS)(a, b);
+pub(crate) unsafe extern "C" fn compare_scout_manager_compare_report_records(a: u32, b: u32) -> i32 {
+    let ro = original_fn::<unsafe extern "C" fn(u32, u32) -> i32>(IDX_SCOUT_MANAGER_COMPARE_REPORT_RECORDS as u32)(a, b);
     let rr = scout_manager_compare_report_records(a, b);
     SCOREBOARD.record(ro == rr, || format!("scout_manager_compare_report_records: original {} rust {}", ro, rr));
     ro
@@ -2333,8 +2333,8 @@ pub(crate) unsafe extern "C" fn compare_scout_manager_compare_report_records(a: 
 /// his 10 searches (`scout_record`) has its results cleared (`PLAYER_SEARCH::clear_results` with 1). The searches are
 /// not checked for null.
 /// Original: `SCOUT_MANAGER::clear_manager_lists` (0x7fc310, scout_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn clear_manager_lists(this: usize, manager: usize) {
-    let clear: unsafe extern "thiscall" fn(usize, u32) -> u32 = core::mem::transmute(FN_PLAYER_SEARCH_CLEAR_RESULTS);
+pub(crate) unsafe extern "thiscall" fn clear_manager_lists(this: u32, manager: u32) {
+    let clear: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(FN_PLAYER_SEARCH_CLEAR_RESULTS as usize);
     for k in 0..10i8 {
         clear(scout_record(this, k, manager as *const i32), 1);
     }
@@ -2342,22 +2342,22 @@ pub(crate) unsafe extern "thiscall" fn clear_manager_lists(this: usize, manager:
 
 /// Comparer for `clear_manager_lists`: it empties the lists once, so only the original runs; checked afterwards: the
 /// ten searches have no results.
-pub(crate) unsafe extern "thiscall" fn compare_clear_manager_lists(this: usize, manager: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_CLEAR_MANAGER_LISTS)(this, manager);
+pub(crate) unsafe extern "thiscall" fn compare_clear_manager_lists(this: u32, manager: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_CLEAR_MANAGER_LISTS as u32)(this, manager);
     let left: Vec<u32> = (0..10i8).map(|k| scout_record(this, k, manager as *const i32)).filter(|&s| s != 0)
         .map(|s| read_u32(s + player_search_fields::RESULT_COUNT)).collect();
     SCOREBOARD.record(left.iter().all(|&n| n == 0), || format!("SCOUT_MANAGER::clear_manager_lists (manager leaving): results left {:?}", left));
 }
 
 /// A thiscall(object, argument) ret 4 exe routine by its address.
-pub(crate) unsafe fn scout_call_1(f: usize, this: usize, a: usize) -> u32 {
-    let f: unsafe extern "thiscall" fn(usize, usize) -> u32 = core::mem::transmute(f);
+pub(crate) unsafe fn scout_call_1(f: u32, this: u32, a: u32) -> u32 {
+    let f: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(f as usize);
     f(this, a)
 }
 
 /// Puts the player on (or takes him off) the human manager's shortlist: through the open edit session, or on the first
 /// of his 10 searches of type 1. Shared by `add_to_shortlist` and `remove_from_shortlist`.
-pub(crate) unsafe fn shortlist_change(this: usize, person: usize, manager: usize, session_fn: usize, search_fn: usize) -> Option<u32> {
+pub(crate) unsafe fn shortlist_change(this: u32, person: u32, manager: u32, session_fn: u32, search_fn: u32) -> Option<u32> {
     let m = if manager != 0 { manager } else { scout_manager_current_human_manager() };
     if person == 0 || m == 0 {
         return None;
@@ -2382,7 +2382,7 @@ pub(crate) unsafe fn shortlist_change(this: usize, person: usize, manager: usize
 
 /// The compare players 1 and 2 of human manager slot i after storing `person` as player `which` (1 or 2): when he
 /// already holds the other place the two swap; otherwise he takes place `which` (any value but 1 means place 2).
-pub(crate) fn compare_players_after(p1: usize, p2: usize, person: usize, which: i8) -> (usize, usize) {
+pub(crate) fn compare_players_after(p1: u32, p2: u32, person: u32, which: i8) -> (u32, u32) {
     if (person == p1 && which == 2) || (person == p2 && which == 1) {
         (p2, p1)
     } else if which == 1 {
@@ -2395,22 +2395,22 @@ pub(crate) fn compare_players_after(p1: usize, p2: usize, person: usize, which: 
 /// Whether a national team duty competition is near today: its first match date less 7 days is not after today and
 /// its last match date less 7 days is not before today (`exe::date_sub_days`, compared with `G_CURRENT_DATE`). The
 /// match dates come from `Comp::build_match_date_list` (20-byte entries, the date at +0xc), freed afterwards.
-pub(crate) unsafe fn duty_competition_is_current(comp: usize) -> bool {
+pub(crate) unsafe fn duty_competition_is_current(comp: u32) -> bool {
     let mut count = 0i32;
     let dates = exe::comp_build_match_date_list(comp, &mut count);
     let mut tmp = [0u8; 8];
-    let first = date_bytes(exe::new_date(tmp.as_mut_ptr() as usize, read_u16(dates + match_date_entry::DAY) as u32, read_u16(dates + match_date_entry::YEAR) as u32));
-    let last_entry = dates.wrapping_add((count as usize).wrapping_mul(20));
-    let last = date_bytes(exe::new_date(tmp.as_mut_ptr() as usize, read_u16(last_entry - 8) as u32, read_u16(last_entry - 6) as u32));
+    let first = date_bytes(exe::new_date(tmp.as_mut_ptr() as u32, read_u16(dates + match_date_entry::DAY) as u32, read_u16(dates + match_date_entry::YEAR) as u32));
+    let last_entry = dates.wrapping_add((count as u32).wrapping_mul(20));
+    let last = date_bytes(exe::new_date(tmp.as_mut_ptr() as u32, read_u16(last_entry - 8) as u32, read_u16(last_entry - 6) as u32));
     exe::crt_free(dates);
-    if date_vs_today(date_bytes(exe::date_sub_days(first.as_ptr() as usize, tmp.as_mut_ptr() as usize, 7)), false) {
+    if date_vs_today(date_bytes(exe::date_sub_days(first.as_ptr() as u32, tmp.as_mut_ptr() as u32, 7)), false) {
         return false;
     }
-    !date_vs_today(date_bytes(exe::date_sub_days(last.as_ptr() as usize, tmp.as_mut_ptr() as usize, 7)), true) // sx19b_6: still current
+    !date_vs_today(date_bytes(exe::date_sub_days(last.as_ptr() as u32, tmp.as_mut_ptr() as u32, 7)), true) // sx19b_6: still current
 }
 
 /// The competition ids of a list, in order (walked with the list's cursor from the head).
-pub(crate) unsafe fn llist_ids(list: usize) -> Vec<i32> {
+pub(crate) unsafe fn llist_ids(list: u32) -> Vec<i32> {
     let l = Llist(list);
     let mut v = Vec::new();
     l.set_cursor(l.head());
@@ -2432,14 +2432,14 @@ pub(crate) unsafe fn scout_requests_out_of_memory(line: u32) {
 
 /// The report itself (`report_on_player`), for the game or as the comparer's dry run.
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe fn scout_report(run: &mut ScoutReportRun, this: usize, player: Staff, record: usize, bias: i32, mode: u8, fixture: Fixture, result: usize, side: u8) {
+pub(crate) unsafe fn scout_report(run: &mut ScoutReportRun, this: u32, player: Staff, record: u32, bias: i32, mode: u8, fixture: Fixture, result: u32, side: u8) {
     let scout = Staff(get_scout(this));
     let scout_club = scout.club_job(); // the original reads it without checking the scout
     if scout_club.is_null() {
         show_error_at(0xa701b0, 0x1015);
         return;
     }
-    let owner = staff_at(read_i32(this + SCOUT_DAY_OWNER) as isize);
+    let owner = staff_at(read_i32(this + SCOUT_DAY_OWNER) as i32);
     if record != 0 {
         write_u8(record + scout_report::REPORT_MODE, 0xff);
     }
@@ -2448,7 +2448,7 @@ pub(crate) unsafe fn scout_report(run: &mut ScoutReportRun, this: usize, player:
     if player.player().is_null() {
         return;
     }
-    let record_report: unsafe extern "thiscall" fn(usize, usize, usize) = core::mem::transmute(FN_SCOUT_MANAGER_RECORD_SCOUT_REPORT);
+    let record_report: unsafe extern "thiscall" fn(u32, u32, u32) = core::mem::transmute(FN_SCOUT_MANAGER_RECORD_SCOUT_REPORT as usize);
     record_report(read_usize(G_SCOUT_MANAGER), player.addr(), scout_club.addr());
     if read_u8(G_ATTRIBUTE_MASKING_ENABLED) != 0 {
         let map = exe::fog_of_war_get_manager_map(read_usize(G_FOG_OF_WAR), owner);
@@ -2470,11 +2470,11 @@ pub(crate) unsafe fn scout_report(run: &mut ScoutReportRun, this: usize, player:
     if scout_report_interest(player, scout_club) < read_f64(rdata::F64_3_15) && mode != 1 {
         return; // rx06_3: he would not come
     }
-    let mut entry = [0u8; SCOUT_DAY_RESULT_SIZE];
-    let e = entry.as_mut_ptr() as usize;
+    let mut entry = [0u8; SCOUT_DAY_RESULT_SIZE as usize];
+    let e = entry.as_mut_ptr() as u32;
     exe::fill_staff_name_ref(player, e); // (his date of birth too: without it `purge_invalid_results` drops him from the list)
     let mut tmp = [0u32; 2];
-    exe::date_operator_3d(e + search_result::LAST_UPDATE_DATE, tmp.as_mut_ptr() as usize, G_CURRENT_DATE);
+    exe::date_operator_3d(e + search_result::LAST_UPDATE_DATE, tmp.as_mut_ptr() as u32, G_CURRENT_DATE);
     write_i32(e + RESULT_CURRENT_WORTH, current);
     write_i32(e + RESULT_POTENTIAL_WORTH, potential);
     write_u8(e + RESULT_NOTE_RATING, player_search_note_rating(this, player));
@@ -2488,7 +2488,7 @@ pub(crate) unsafe fn scout_report(run: &mut ScoutReportRun, this: usize, player:
     }
     let tm = read_usize(G_TRANSFER_MANAGER);
     let needs = exe::transfer_manager_player_needs_work_permit(tm, player, scout_club, 1) != 0;
-    let granted = !needs || exe::transfer_manager_is_work_permit_granted(tm, player, scout_club.nation(), 0usize, 0usize, 1) != 0;
+    let granted = !needs || exe::transfer_manager_is_work_permit_granted(tm, player, scout_club.nation(), 0u32, 0u32, 1) != 0;
     if mode != 0 && record != 0 {
         if !scout_report_fill_record(this, record, mode, player, scout, grades, fixture, result, side, (needs, granted)) {
             return; // not even the mark
@@ -2500,8 +2500,8 @@ pub(crate) unsafe fn scout_report(run: &mut ScoutReportRun, this: usize, player:
 }
 
 /// The 8 bytes of a date at `a`.
-pub(crate) unsafe fn date_bytes(a: usize) -> [u8; 8] {
-    core::array::from_fn(|k| read_u8(a + k))
+pub(crate) unsafe fn date_bytes(a: u32) -> [u8; 8] {
+    core::array::from_fn(|k| read_u8(a + (k as u32)))
 }
 
 /// Whether date `d` (day i16, year u16) is after today (`G_CURRENT_DATE`); with `before`, whether it is before today.
@@ -2517,27 +2517,27 @@ pub(crate) unsafe fn date_vs_today(d: [u8; 8], before: bool) -> bool {
 
 /// `SearchEditSession::add_player_to_short_list` (0x804590) and `remove_player_from_short_list` (0x804670):
 /// thiscall(session, person), ret 4.
-pub(crate) const FN_SESSION_ADD_TO_SHORT_LIST: usize = 0x804590;
+pub(crate) const FN_SESSION_ADD_TO_SHORT_LIST: u32 = 0x804590;
 
-pub(crate) const FN_SESSION_REMOVE_FROM_SHORT_LIST: usize = 0x804670;
+pub(crate) const FN_SESSION_REMOVE_FROM_SHORT_LIST: u32 = 0x804670;
 
 /// `PLAYER_SEARCH::add_player` (0x7af720), `remove_player` (0x7b1260) and `set_assigned_club` (0x7b3d50):
 /// thiscall(search, argument), ret 4.
-pub(crate) const FN_SEARCH_ADD_PLAYER: usize = 0x7af720;
+pub(crate) const FN_SEARCH_ADD_PLAYER: u32 = 0x7af720;
 
-pub(crate) const FN_SEARCH_REMOVE_PLAYER: usize = 0x7b1260;
+pub(crate) const FN_SEARCH_REMOVE_PLAYER: u32 = 0x7b1260;
 
-pub(crate) const FN_SEARCH_SET_ASSIGNED_CLUB: usize = 0x7b3d50;
+pub(crate) const FN_SEARCH_SET_ASSIGNED_CLUB: u32 = 0x7b3d50;
 
 /// "E:\dev\CM3\cm3 00-01\cm3\code\scout_manager.cpp" (the error box).
-pub(crate) const SCOUT_MANAGER_SOURCE: usize = 0xa7b094;
+pub(crate) const SCOUT_MANAGER_SOURCE: u32 = 0xa7b094;
 
 /// `PLAYER_SEARCH::clear_results` (0x7b14a0): thiscall(search, relink), ret 4.
-pub(crate) const FN_PLAYER_SEARCH_CLEAR_RESULTS: usize = 0x7b14a0;
+pub(crate) const FN_PLAYER_SEARCH_CLEAR_RESULTS: u32 = 0x7b14a0;
 
 /// The bsearch/qsort order of the scout requests (`scout_manager_compare_report_keys`).
-pub(crate) const SCOUT_REQUEST_ORDER: usize = 0x7fc270;
+pub(crate) const SCOUT_REQUEST_ORDER: u32 = 0x7fc270;
 
 /// `SCOUT_MANAGER::record_scout_report` (0x7f9520, scout_manager.cpp, thiscall, ret 8): one report more on the
 /// request of the pair (player, club).
-pub(crate) const FN_SCOUT_MANAGER_RECORD_SCOUT_REPORT: usize = 0x7f9520;
+pub(crate) const FN_SCOUT_MANAGER_RECORD_SCOUT_REPORT: u32 = 0x7f9520;

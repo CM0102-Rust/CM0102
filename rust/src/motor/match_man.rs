@@ -8,7 +8,7 @@ use super::*;
 #[allow(clippy::too_many_arguments)]
 impl MatchManager {
     /// Match player k (0..20) of the manager's side: the 20-player block at `match_manager::PLAYERS`, 0x1be bytes each.
-    pub(crate) unsafe fn player(self, k: usize) -> MatchPlayer {
+    pub(crate) unsafe fn player(self, k: u32) -> MatchPlayer {
         MatchPlayer(self.players().wrapping_add(k.wrapping_mul(MATCH_PLAYER_SIZE)))
     }
 }
@@ -20,14 +20,14 @@ pub(crate) struct FastHash(u64);
 impl core::hash::Hasher for FastHash {
     fn write(&mut self, bytes: &[u8]) {
         for &b in bytes {
-            self.write_usize(b as usize);
+            self.write_usize(b as u32 as usize);
         }
     }
     fn write_usize(&mut self, n: usize) {
         self.0 = (self.0.rotate_left(5) ^ n as u64).wrapping_mul(0x517c_c1b7_2722_0a95);
     }
     fn write_i32(&mut self, n: i32) {
-        self.write_usize(n as u32 as usize);
+        self.write_usize(n as u32 as u32 as usize);
     }
     fn finish(&self) -> u64 {
         self.0
@@ -35,21 +35,21 @@ impl core::hash::Hasher for FastHash {
 }
 
 pub(crate) unsafe extern "C" fn pick(
-    persons: usize, a2: u32, codes: usize, a4: u32, a5: u32, out: usize, mode: u32, club: usize, staff: usize,
-    a10: u32, _a11: u32, mut marks: usize, mut bytes: usize, a14: u32, mut curtos: usize,
+    persons: u32, a2: u32, codes: u32, a4: u32, a5: u32, out: u32, mode: u32, club: u32, staff: u32,
+    a10: u32, _a11: u32, mut marks: u32, mut bytes: u32, a14: u32, mut curtos: u32,
 ) -> u8 {
     let staff = MatchManager(staff);
     let club = Club(club);
-    let free: unsafe extern "C" fn(usize) = core::mem::transmute(FN_CRT_FREE);
-    let rating_fn: unsafe extern "C" fn(usize, usize, usize, u32, u32, usize, usize, u32, u32, u32, u32, u32, u32, u32, u32) -> i32 =
-        core::mem::transmute(FN_MATCH_MAN_SCORE_PLAYER_FOR_ROLE);
-    let recursiva: AssignPositionsFn = core::mem::transmute(FN_MATCH_MAN_ASSIGN_PLAYERS_TO_POSITIONS);
+    let free: unsafe extern "C" fn(u32) = core::mem::transmute(FN_CRT_FREE as usize);
+    let rating_fn: unsafe extern "C" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> i32 =
+        core::mem::transmute(FN_MATCH_MAN_SCORE_PLAYER_FOR_ROLE as usize);
+    let recursiva: AssignPositionsFn = core::mem::transmute(FN_MATCH_MAN_ASSIGN_PLAYERS_TO_POSITIONS as usize);
     let n = a2 as u8 as i8 as i32;
     let m = a4 as u8 as i8 as i32;
     let x = a5 as u8 as i8 as i32;
     let tot = m + x;
-    let pes = |k: i32| read_usize(persons + 4 * k as usize);
-    let sai = |i: i32| (out + 4 * i as usize) as *mut usize;
+    let pes = |k: i32| read_usize(persons + 4 * k as u32);
+    let sai = |i: i32| (out + 4 * i as u32) as *mut u32;
     let (mut al12, mut al13, mut al15) = (false, false, false);
     if marks == 0 {
         marks = if tot != 0 { exe::crt_calloc(tot as u32, 8) } else { 0 };
@@ -63,7 +63,7 @@ pub(crate) unsafe extern "C" fn pick(
         curtos = if tot != 0 { exe::crt_calloc(tot as u32, 2) } else { 0 };
         al15 = true;
     }
-    let liberar_param = |free: unsafe extern "C" fn(usize)| {
+    let liberar_param = |free: unsafe extern "C" fn(u32)| {
         if al13 && bytes != 0 {
             free(bytes);
         }
@@ -82,11 +82,11 @@ pub(crate) unsafe extern "C" fn pick(
         return 0;
     }
     let jog = exe::crt_calloc(n as u32, 4);
-    let jg = |k: i32| read_usize(jog + 4 * k as usize);
+    let jg = |k: i32| read_usize(jog + 4 * k as u32);
     if !staff.is_null() {
         for k in 0..n {
             let mut j = staff.players();
-            let mut found = 0usize;
+            let mut found = 0u32;
             for _ in 0..20 {
                 if read_usize(j + match_player::STAFF) == pes(k) {
                     found = j;
@@ -94,7 +94,7 @@ pub(crate) unsafe extern "C" fn pick(
                 }
                 j += 0x1be;
             }
-            write_usize(jog + 4 * k as usize, found);
+            write_usize(jog + 4 * k as u32, found);
         }
     }
     let mut lc = 0u32;
@@ -106,7 +106,7 @@ pub(crate) unsafe extern "C" fn pick(
         }
     }
     let used = exe::crt_calloc(n as u32, 1);
-    let us = |k: i32| (used + k as usize) as *mut i8;
+    let us = |k: i32| (used + k as u32) as *mut i8;
     for i in 0..tot {
         *sai(i) = 0;
     }
@@ -118,12 +118,12 @@ pub(crate) unsafe extern "C" fn pick(
     }
     // the rating of `pessoa` (with player `j`) in slot `i`; kept for the call (branch desempenho: the swaps and the
     // conflicts ask for the same pair again and again; the rating draws nothing and reads nothing this routine writes)
-    let ratings = core::cell::RefCell::new(std::collections::HashMap::<(usize, usize, i32), i32, core::hash::BuildHasherDefault<FastHash>>::default());
-    let rating = |person: Staff, j: usize, i: i32| -> i32 {
+    let ratings = core::cell::RefCell::new(std::collections::HashMap::<(u32, u32, i32), i32, core::hash::BuildHasherDefault<FastHash>>::default());
+    let rating = |person: Staff, j: u32, i: i32| -> i32 {
         if let Some(&r) = ratings.borrow().get(&(person.addr(), j, i)) {
             return r;
         }
-        let k = i as usize;
+        let k = i as u32;
         let r = rating_fn(
             person.addr(), person.player().addr(), j, read_u16(codes + 2 * k) as u32, mode, club.addr(), staff.addr(), a10, u32::MAX,
             read_u32(marks + 8 * k), read_u32(marks + 8 * k + 4), read_u8(bytes + k) as u32, a14,
@@ -132,7 +132,7 @@ pub(crate) unsafe extern "C" fn pick(
         ratings.borrow_mut().insert((person.addr(), j, i), r);
         r
     };
-    let soltar = |target: usize| {
+    let soltar = |target: u32| {
         for kk in 0..n {
             if pes(kk) == target {
                 *us(kk) = 0;
@@ -186,7 +186,7 @@ pub(crate) unsafe extern "C" fn pick(
                 continue;
             }
             let f = read_i8(read_usize(ocupante + staff::PLAYER) + player_sheet::GOALKEEPER);
-            let exit = if read_u8(codes + 2 * i as usize) & 1 != 0 { f < 10 } else { f == 20 };
+            let exit = if read_u8(codes + 2 * i as u32) & 1 != 0 { f < 10 } else { f == 20 };
             if exit {
                 soltar(ocupante);
                 *sai(i) = 0;
@@ -197,7 +197,7 @@ pub(crate) unsafe extern "C" fn pick(
         let mut conflitos = 0i8;
         let mut best_rating = 0i32;
         for i in 0..m {
-            let (mut melhor, mut mk) = (0usize, 0i32);
+            let (mut melhor, mut mk) = (0u32, 0i32);
             for k in 0..n {
                 let cand = pes(k);
                 if cand == 0 || read_usize(cand + staff::PLAYER) == 0 {
@@ -225,7 +225,7 @@ pub(crate) unsafe extern "C" fn pick(
             laps += 1;
             let (mut vaga_t, mut k2_t) = (-1i32, -1i32);
             for k in 0..n {
-                let mut swap = 0usize;
+                let mut swap = 0u32;
                 let cand = pes(k);
                 if m > 0 {
                     for j in 0..m {
@@ -236,7 +236,7 @@ pub(crate) unsafe extern "C" fn pick(
                             continue;
                         }
                         let r_current = rating(Staff(cand), jg(k), j);
-                        let (mut outra, mut outra_nota) = (0usize, 0i32);
+                        let (mut outra, mut outra_nota) = (0u32, 0i32);
                         for k2 in 0..n {
                             let o = Staff(pes(k2));
                             if o.is_null() || o.player().is_null() || o.addr() == cand {
@@ -271,21 +271,21 @@ pub(crate) unsafe extern "C" fn pick(
     }
     // the extras: the people left over, via 0x6e2000 itself
     if x != 0 {
-        let mut rest = [0usize; 128];
-        let mut c = 0usize;
+        let mut rest = [0u32; 128];
+        let mut c = 0u32;
         for k in 0..n {
             if *us(k) == 0 {
-                rest[c] = pes(k);
+                rest[c as usize] = pes(k);
                 c += 1;
             }
         }
         recursiva(
-            rest.as_ptr() as usize, c as u32, codes + 2 * m as usize, x as u32, 0, out + 4 * m as usize, mode | 0x200, club.addr(), staff.addr(), a10, 0,
-            marks, bytes, a14, curtos + 2 * m as usize,
+            rest.as_ptr() as u32, c as u32, codes + 2 * m as u32, x as u32, 0, out + 4 * m as u32, mode | 0x200, club.addr(), staff.addr(), a10, 0,
+            marks, bytes, a14, curtos + 2 * m as u32,
         );
     }
     // pair swaps while the sum improves
-    let player_of = |p: usize| -> usize {
+    let player_of = |p: u32| -> u32 {
         if staff.is_null() {
             return 0;
         }
@@ -354,14 +354,14 @@ pub(crate) unsafe extern "C" fn pick(
 /// the extremes); with the engine running and the factor within 0.5 of the stored one, keeps the current stance
 /// (+0x1ab)
 /// Original: `stance` (0x6df460, match_man.cpp (~3 KB), thiscall).
-pub(crate) unsafe extern "thiscall" fn stance(c: usize) -> u8 {
+pub(crate) unsafe extern "thiscall" fn stance(c: u32) -> u8 {
     let c = MatchManager(c);
-    let u = |p: usize, o: usize| read_usize(p + o);
-    let i = |p: usize, o: usize| read_i32(p + o);
-    let w = |p: usize, o: usize| read_i16(p + o) as i32;
+    let u = |p: u32, o: u32| read_usize(p + o);
+    let i = |p: u32, o: u32| read_i32(p + o);
+    let w = |p: u32, o: u32| read_i16(p + o) as i32;
     let m = Engine(u(c.addr(), match_manager::ENGINE));
     let side = c.side();
-    let lu = side as isize as usize;
+    let lu = side as i32 as u32;
     let (clube_a, clube_b) = (u(c.addr(), match_manager::CLUB), u(c.addr(), match_manager::OPPONENT));
     let (rep_a, rep_b) = (w(clube_a, club::REPUTATION), w(clube_b, club::REPUTATION));
     let rodando = m.match_running() != 0;
@@ -438,7 +438,7 @@ pub(crate) unsafe extern "thiscall" fn stance(c: usize) -> u8 {
     }
     let tt = (w(m.addr(), engine::CLOCK) / 11) as f64;
     if x14 == 0 && x17 == 0 && x11 as i32 + x12 as i32 == 0 {
-        let (d, e) = (read_i8(m.addr() + (0x1ad + (side == 0) as usize)), read_i8(m.addr() + (0x1ad + lu)));
+        let (d, e) = (read_i8(m.addr() + (0x1ad + (side == 0) as u32)), read_i8(m.addr() + (0x1ad + lu)));
         if d > e {
             h *= tt * 0.014925373134328358 + 1.25;
         } else if d < e {
@@ -618,10 +618,10 @@ pub(crate) unsafe extern "thiscall" fn stance(c: usize) -> u8 {
 /// It saves the best (`0x8967d0`), copies the tactic (`0x896660`) into the engine (`+0x91e2` of the side) and into
 /// `+0x2b` and sets the instructions (`0x6ddab0`). The formations' ratings are kept in a list from the game's CRT
 /// (`0x945501`/`0x9452ca`). Returns 0.
-pub(crate) unsafe extern "thiscall" fn choose_formation(c: usize, sheets: usize, a2: u32, a3: u32, a4: u32) -> u8 {
+pub(crate) unsafe extern "thiscall" fn choose_formation(c: u32, sheets: u32, a2: u32, a3: u32, a4: u32) -> u8 {
     let c = MatchManager(c);
-    let calloc: unsafe extern "C" fn(u32, u32) -> usize = core::mem::transmute(FN_CRT_CALLOC);
-    let free: unsafe extern "C" fn(usize) = core::mem::transmute(FN_CRT_FREE);
+    let calloc: unsafe extern "C" fn(u32, u32) -> u32 = core::mem::transmute(FN_CRT_CALLOC as usize);
+    let free: unsafe extern "C" fn(u32) = core::mem::transmute(FN_CRT_FREE as usize);
     let pp = exe::match_man_choose_mentality(c) as i8;
     let club = c.club();
     let mut escala = (club.reputation() as i32) << 3;
@@ -653,8 +653,8 @@ pub(crate) unsafe extern "thiscall" fn choose_formation(c: usize, sheets: usize,
         exe::tactics_set_club_tactic_index(tat(), club, best as i8 as i16 as u16 as u32, human);
         exe::tactics_get_club_tactic(tat(), club, (human) as u32)
     };
-    let side = c.side() as isize;
-    core::ptr::copy_nonoverlapping(tactic as *const u8, (m.addr() as isize + (engine::TACTICS as isize) + (formation_fields::SIZE as isize) * side) as *mut u8, 0x18e3);
+    let side = c.side() as i32;
+    core::ptr::copy_nonoverlapping(tactic as *const u8, (m.addr() as i32 + (engine::TACTICS as i32) + (formation_fields::SIZE as i32) * side) as *mut u8, 0x18e3);
     // simplification: without tactics (or without +0x2b) the original stops the game with an error (match_man.cpp 0xc1d); here it just does not copy
     let copy = c.tactics();
     if tactic != 0 && copy != 0 {
@@ -668,10 +668,10 @@ pub(crate) unsafe extern "thiscall" fn choose_formation(c: usize, sheets: usize,
 /// returns the best.
 #[allow(clippy::too_many_arguments)]
 pub(crate) unsafe fn judge_formations(
-    c: MatchManager, sheets: usize, a2: u32, a3: u32, pp: i8, escala: i32, calloc: unsafe extern "C" fn(u32, u32) -> usize, free: unsafe extern "C" fn(usize),
+    c: MatchManager, sheets: u32, a2: u32, a3: u32, pp: i8, escala: i32, calloc: unsafe extern "C" fn(u32, u32) -> u32, free: unsafe extern "C" fn(u32),
 ) -> i32 {
-    let rating: unsafe extern "C" fn(usize, usize, usize, u32, u32, usize, usize, u32, u32, u32, u32, u32, u32, u32, u32) -> i32 =
-        core::mem::transmute(FN_MATCH_MAN_SCORE_PLAYER_FOR_ROLE);
+    let rating: unsafe extern "C" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> i32 =
+        core::mem::transmute(FN_MATCH_MAN_SCORE_PLAYER_FOR_ROLE as usize);
     let club = c.club();
     let n = a2 as u8 as i8 as i32;
     // the ratings of each sector (g) and band (s): the sum of the two best people
@@ -689,7 +689,7 @@ pub(crate) unsafe fn judge_formations(
             let mode = band | 1 << g;
             let (mut a, mut b, mut found) = (-10000i32, -10000i32, 0);
             for k in 0..n {
-                let p = Staff(read_usize((sheets + 4 * k as usize) + 0));
+                let p = Staff(read_usize((sheets + 4 * k as u32) + 0));
                 let r = rating(p.addr(), p.player().addr(), 0, mode, a3, club.addr(), c.addr(), c.manager() as u32, u32::MAX, 0, 0, 0, 0, 0, 0).max(-10000);
                 match found {
                     0 => {
@@ -733,7 +733,7 @@ pub(crate) unsafe fn judge_formations(
     let manager = c.manager_sheet();
     let mut idx = 0i32;
     while idx < how_many() {
-        let f = read_usize((tat()) + 0) + 0x28 * idx as usize;
+        let f = read_usize((tat()) + 0) + 0x28 * idx as u32;
         let mut t = read_i16(f + 2) as i32;
         if t as f64 > 3000.0 {
             t = 3000;
@@ -759,7 +759,7 @@ pub(crate) unsafe fn judge_formations(
             }
             let fav = manager.formation();
             let favorita = fav > 0 && fav < 10 && {
-                let q = read_usize((tat()) + (8 + 4 * fav as usize));
+                let q = read_usize((tat()) + (8 + 4 * fav as u32));
                 q != 0 && q == read_usize(tactic + tactics_fields::FORMATION)
             };
             x *= if !favorita {
@@ -793,7 +793,7 @@ pub(crate) unsafe fn judge_formations(
                 }
             }
             let more = |v: &mut f32, q: f64| *v = (*v as f64 + q) as f32;
-            let (mut setor, mut band) = (0usize, -1i32);
+            let (mut setor, mut band) = (0u32, -1i32);
             if p1 & 1 != 0 {
                 band = 2;
             } else if p1 & 2 != 0 {
@@ -847,7 +847,7 @@ pub(crate) unsafe fn judge_formations(
                     4
                 };
             }
-            sum = sum.wrapping_add(table[setor * 5 + band as usize]);
+            sum = sum.wrapping_add(table[(setor * 5 + band as u32) as usize]);
         }
         // the balance of the sectors
         let z = (f18 as f64 - f44 as f64) as f32 as f64;
@@ -861,7 +861,7 @@ pub(crate) unsafe fn judge_formations(
             _ => x,
         };
         let r = y * (sum as f64 / escala as f64);
-        write_f64(list + 8 * idx as usize, r);
+        write_f64(list + 8 * idx as u32, r);
         if melhor == -1 || r > melhor_r {
             melhor_r = r;
             melhor = idx;
@@ -889,11 +889,11 @@ pub(crate) unsafe fn judge_formations(
 /// +6/`match_manager::KEY_PLAYER_2`/`match_manager::KEY_PLAYER_3` of the staff). Quirk kept: the marked player's side
 /// comes from the player's `match_player::POSITION` (position 0 becomes the other side)
 /// Original: `instructions` (0x6ddab0, match_man.cpp (~6.4 KB), thiscall).
-pub(crate) unsafe extern "thiscall" fn instructions(c: usize) {
+pub(crate) unsafe extern "thiscall" fn instructions(c: u32) {
     let c = MatchManager(c);
-    let u = |p: usize, o: usize| read_usize(p + o);
-    let w = |p: usize, o: usize| read_i16(p + o);
-    let average: unsafe extern "thiscall" fn(usize, usize, u32, u32, f32) -> f32 = core::mem::transmute(FN_PLAYERSTATS_GET_STAT);
+    let u = |p: u32, o: u32| read_usize(p + o);
+    let w = |p: u32, o: u32| read_i16(p + o);
+    let average: unsafe extern "thiscall" fn(u32, u32, u32, u32, f32) -> f32 = core::mem::transmute(FN_PLAYERSTATS_GET_STAT as usize);
     let (ca, cb) = (u(c.addr(), match_manager::CLUB), u(c.addr(), match_manager::OPPONENT));
     let mut acc = 0i8;
     let f40 = (w(ca, club::REPUTATION) as i32 as f64 + w(cb, club::REPUTATION) as i32 as f64) * 5.882352941176471e-05;
@@ -953,7 +953,7 @@ pub(crate) unsafe extern "thiscall" fn instructions(c: usize) {
     exe::tactics_set_playmaker(tat(), u(c.addr(), match_manager::CLUB), 0, 0, (hum) as i32 as u32);
     exe::tactics_set_playmaker(tat(), u(c.addr(), match_manager::CLUB), 1, 0, (c.tactic_slot() as i32) as i32 as u32);
     let m = u(c.addr(), match_manager::ENGINE);
-    let block = |k: usize| Engine(m).player(c.side(), k).addr();
+    let block = |k: u32| Engine(m).player(c.side(), k).addr();
     // the running total of those who can take set pieces
     for k in 0..20 {
         let j = block(k);
@@ -969,7 +969,7 @@ pub(crate) unsafe extern "thiscall" fn instructions(c: usize) {
             }
         }
     }
-    let tc = |o: usize| read_i8(u(c.addr(), match_manager::MANAGER_SHEET) + o);
+    let tc = |o: u32| read_i8(u(c.addr(), match_manager::MANAGER_SHEET) + o);
     for k in 0..20 {
         let j = block(k);
         if read_i8(j + match_player::POSITION) < 0 {
@@ -979,7 +979,7 @@ pub(crate) unsafe extern "thiscall" fn instructions(c: usize) {
         let pos_j = read_u8(j + match_player::POSITION) as u32;
         let a = |k: u32| exe::staff_get_player_attribute(u(j, match_player::STAFF), k) as i32;
         let tb = || exe::match_player_get_position(j);
-        let fb = |o: usize| read_i8(u(j, match_player::PLAYER) + o);
+        let fb = |o: u32| read_i8(u(j, match_player::PLAYER) + o);
         let div = 13 - ((exe::non_player_attribute_rating(u(c.addr(), match_manager::MANAGER_SHEET), 0xbu8 as i8) as i8) as i32) / 2;
         let rest = read_i32(u(c.addr(), match_manager::MANAGER_SHEET)).wrapping_add(read_i32(f)) % div;
         let mut f38 = (rest as f64 * 0.05 + 1.0) * f40 * 1.2;
@@ -988,7 +988,7 @@ pub(crate) unsafe extern "thiscall" fn instructions(c: usize) {
         }
         // avanco pelas pontas
         if read_u32(t() + formation_fields::FORMATION_MASK) & 0x1c00000 == 0 {
-            let lat = |band: u16, ref_: usize| tb() & band != 0 && fb(player_sheet::ATTACKING_MIDFIELDER) as i32 >= fb(ref_) as i32 - 1 && fb(player_sheet::CENTRAL) == 20;
+            let lat = |band: u16, ref_: u32| tb() & band != 0 && fb(player_sheet::ATTACKING_MIDFIELDER) as i32 >= fb(ref_) as i32 - 1 && fb(player_sheet::CENTRAL) == 20;
             if tb() & 0x10 != 0 && tb() & 0x200 != 0 && fb(player_sheet::ATTACKING_MIDFIELDER) as i32 > fb(player_sheet::MIDFIELDER) as i32 - 1 && fb(player_sheet::CENTRAL) == 20 && f38 * 16.0 < a(7) as f64 {
                 exe::formation_set_slot_position(t(), pos_j, 0x220, 0);
                 exe::formation_set_slot_position(t(), read_i8(j + match_player::POSITION) as u8 as u32, 0x220, 1);
@@ -1037,9 +1037,9 @@ pub(crate) unsafe extern "thiscall" fn instructions(c: usize) {
             dois_ou_quatro();
             let r = exe::cm3_match_engine_find_marking_target(m, (read_u8(j + match_player::SIDE) as u32) as i8, read_i8(j + match_player::POSITION)) as i8;
             if r != -1 {
-                let side = (read_i8(j + match_player::POSITION) == 0) as usize;
-                let o = Engine(m).player(side as i8, r as usize).addr();
-                let blk = || (u(c.addr(), match_manager::ENGINE) as isize + (engine::TACTICS as isize) + (formation_fields::SIZE as isize) * read_i8(j + match_player::SIDE) as isize) as usize;
+                let side = (read_i8(j + match_player::POSITION) == 0) as u32;
+                let o = Engine(m).player(side as i8, r as u32).addr();
+                let blk = || (u(c.addr(), match_manager::ENGINE) as i32 + (engine::TACTICS as i32) + (formation_fields::SIZE as i32) * read_i8(j + match_player::SIDE) as i32) as u32;
                 let tbo = || exe::match_player_get_position(o);
                 let reps = || {
                     let ra = w(u(c.addr(), match_manager::CLUB), 0x80);
@@ -1062,7 +1062,7 @@ pub(crate) unsafe extern "thiscall" fn instructions(c: usize) {
                         if u(u(u(c.addr(), match_manager::ENGINE), 0x4792), 0x1c) != u(c.addr(), match_manager::CLUB) || a(0x1a) > 15 {
                             exe::formation_set_slot_position(t(), read_i8(j + match_player::POSITION) as u8 as u32, 0x208, 1);
                         }
-                        exe::formation_set_marking_target(blk(), (read_i8(j + match_player::POSITION) as u8 as u32) as u32 as i8, (u(o, match_player::STAFF)) as usize as *const u32);
+                        exe::formation_set_marking_target(blk(), (read_i8(j + match_player::POSITION) as u8 as u32) as u32 as i8, (u(o, match_player::STAFF)) as u32 as *const u32);
                     } else if u(o, match_player::STAFF) != 0
                         && tb() & 8 != 0
                         && (tb() & 0x200 != 0 || tb() & 0x100 != 0 || tb() & 0x400 != 0)
@@ -1075,7 +1075,7 @@ pub(crate) unsafe extern "thiscall" fn instructions(c: usize) {
                         && a(0x1a) > 10
                         && exe::staff_get_non_player_attribute(u(c.addr(), match_manager::MANAGER), 0xb) as i32 > (resto5() as i8).wrapping_add(7) as i32
                     {
-                        exe::formation_set_marking_target(blk(), (read_i8(j + match_player::POSITION) as u8 as u32) as u32 as i8, (u(o, match_player::STAFF)) as usize as *const u32);
+                        exe::formation_set_marking_target(blk(), (read_i8(j + match_player::POSITION) as u8 as u32) as u32 as i8, (u(o, match_player::STAFF)) as u32 as *const u32);
                     } else if u(o, match_player::STAFF) != 0
                         && (tbo() & 0x10 != 0 || (exe::match_player_get_secondary_position(o) as u8) & 0x10 != 0)
                         && sides()
@@ -1100,7 +1100,7 @@ pub(crate) unsafe extern "thiscall" fn instructions(c: usize) {
                             if (tbo() & 0x20 != 0 || (exe::match_player_get_secondary_position(o) as u8) & 0x20 != 0) && (fb(player_sheet::DEFENSIVE_MIDFIELDER) == 20 || fb(player_sheet::MIDFIELDER) == 20) && a(0x1a) > 14 {
                                 exe::formation_set_slot_position(t(), read_i8(j + match_player::POSITION) as u8 as u32, 0x208, 1);
                             }
-                            exe::formation_set_marking_target(blk(), (read_i8(j + match_player::POSITION) as u8 as u32) as u32 as i8, (u(o, match_player::STAFF)) as usize as *const u32);
+                            exe::formation_set_marking_target(blk(), (read_i8(j + match_player::POSITION) as u8 as u32) as u32 as i8, (u(o, match_player::STAFF)) as u32 as *const u32);
                         }
                     }
                 }
@@ -1236,12 +1236,12 @@ pub(crate) unsafe extern "thiscall" fn instructions(c: usize) {
 ///
 /// `exe::match_player_setup` (initialises the player, with random draws and effects outside the engine) is injected: in the comparison
 /// it is a tape unit (the original records; the Rust copy checks and does not run it again).
-pub(crate) unsafe fn place_in_slot_with(c: MatchManager, pos: u32, person: usize, extra: u32, call: &mut dyn FnMut(usize, usize, [u32; 5]) -> u32) -> u8 {
+pub(crate) unsafe fn place_in_slot_with(c: MatchManager, pos: u32, person: u32, extra: u32, call: &mut dyn FnMut(u32, u32, [u32; 5]) -> u32) -> u8 {
     let p = pos as u8 as i8;
     if person == 0 || !(0..=19).contains(&p) {
         return 0;
     }
-    let j = c.player(p as usize).addr();
+    let j = c.player(p as u32).addr();
     call(FN_MATCH_PLAYER_SETUP, j, [c.engine().addr() as u32, person as u32, (c.side() as u8) as u32, pos, extra]);
     1
 }
@@ -1249,7 +1249,7 @@ pub(crate) unsafe fn place_in_slot_with(c: MatchManager, pos: u32, person: usize
 /// Hook entry for `exe::match_man_place_player_in_team` (place_in_slot_with): puts `pessoa` in slot `pos` (0..19) of the staff's player block
 /// (+0x23), setting up the match player (`exe::match_player_setup`) with the engine, side and `extra`; returns 1, or 0 without a person
 /// or with a bad slot.
-pub(crate) unsafe extern "thiscall" fn put_in_place(c: usize, pos: u32, person: usize, extra: u32) -> u8 {
+pub(crate) unsafe extern "thiscall" fn put_in_place(c: u32, pos: u32, person: u32, extra: u32) -> u8 {
     place_in_slot_with(MatchManager(c), pos, person, extra, &mut |_, this, a| {
         exe::match_player_setup(this, a[0], a[1], a[2], a[3], a[4]);
         0
@@ -1257,13 +1257,13 @@ pub(crate) unsafe extern "thiscall" fn put_in_place(c: usize, pos: u32, person: 
 }
 
 // Port of 0x6eaea0 (starts the player in the slot): a tape unit in comparison.
-pub(crate) static INIT_MATCH_PLAYER_TRAMPOLINE: AtomicUsize = AtomicUsize::new(0);
+pub(crate) static INIT_MATCH_PLAYER_TRAMPOLINE: AtomicU32 = AtomicU32::new(0);
 pub(crate) const PROLOGUE_6EAEA0: Prologue = Prologue { address: 0x6eaea0, bytes: &[0x83, 0xec, 0x18, 0x8b, 0x44, 0x24, 0x1c] };
 
 /// Hook entry for `exe::match_player_setup` (initialise match player): runs the original directly, or records it as a tape unit while
 /// recording.
-pub(crate) unsafe extern "thiscall" fn init_player_hook(j: usize, m: u32, person: u32, side: u32, pos: u32, extra: u32) {
-    let o: unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32) = core::mem::transmute(INIT_MATCH_PLAYER_TRAMPOLINE.load(Relaxed));
+pub(crate) unsafe extern "thiscall" fn init_player_hook(j: u32, m: u32, person: u32, side: u32, pos: u32, extra: u32) {
+    let o: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32) = core::mem::transmute(INIT_MATCH_PLAYER_TRAMPOLINE.load(Relaxed) as usize);
     if !is_recording() {
         return o(j, m, person, side, pos, extra);
     }
@@ -1304,7 +1304,7 @@ pub(crate) unsafe fn match_condition(j: MatchPlayer) -> i32 {
 
 /// qsort comparator for substitutions: compares two match players by condition (+0x35 + +0x4d), weighted by the first
 /// player's position (x1.35 for 2 and 4, x1.2/x1.25 for 8, x1.1 for 0x10). Returns a - b.
-pub(crate) unsafe extern "C" fn order_by_table(pa: *const usize, pb: *const usize) -> i32 {
+pub(crate) unsafe extern "C" fn order_by_table(pa: *const u32, pb: *const u32) -> i32 {
     let (a, b) = (*pa, *pb);
     if let Some(r) = substitution_order_ends(MatchPlayer(a), MatchPlayer(b)) {
         return r;
@@ -1324,7 +1324,7 @@ pub(crate) unsafe extern "C" fn order_by_table(pa: *const usize, pb: *const usiz
 
 /// qsort comparator for substitutions: after the fixed ends (players without person last, goalkeepers first...), orders
 /// by match condition (+0x35 + +0x4d), ascending.
-pub(crate) unsafe extern "C" fn order_by_condition(pa: *const usize, pb: *const usize) -> i32 {
+pub(crate) unsafe extern "C" fn order_by_condition(pa: *const u32, pb: *const u32) -> i32 {
     let (a, b) = (*pa, *pb);
     if let Some(r) = substitution_order_ends(MatchPlayer(a), MatchPlayer(b)) {
         return r;
@@ -1338,15 +1338,15 @@ pub(crate) unsafe extern "C" fn order_by_condition(pa: *const usize, pb: *const 
 /// (`exe::injury_get_player_injury_status` ≠ 2, `exe::discipline_is_player_banned` and
 /// `exe::nationalteams_get_international_duty_club` without impediment); returns how many
 /// Original: `starters` (0x6dbb80, match_man.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn starters(c: usize) -> u8 {
+pub(crate) unsafe extern "thiscall" fn starters(c: u32) -> u8 {
     starters_with(MatchManager(c), &mut |_, this, a| {
-        exe::match_man_place_player_in_team(this, a[0], a[1] as usize, a[2]) as u32
+        exe::match_man_place_player_in_team(this, a[0], a[1] as u32, a[2]) as u32
     })
 }
 
 /// Port of `starters` with `exe::match_man_place_player_in_team` injected: places each tactic-selected player who is not injured, banned or on
 /// international duty; returns how many.
-pub(crate) unsafe fn starters_with(c: MatchManager, call: &mut dyn FnMut(usize, usize, [u32; 5]) -> u32) -> u8 {
+pub(crate) unsafe fn starters_with(c: MatchManager, call: &mut dyn FnMut(u32, u32, [u32; 5]) -> u32) -> u8 {
     let total = || ((c.fixture().squad_rules() as u8) & 0xf) as i32 + 11;
     let mut n = 0u8;
     let mut k = 0i8;
@@ -1369,9 +1369,9 @@ pub(crate) unsafe fn starters_with(c: MatchManager, call: &mut dyn FnMut(usize, 
 /// human manager only when `exe::human_manager_is_human_club` denies or `exe::human_manager_controls_reserve_team`
 /// confirms
 /// Original: `store_tactic` (0x6dbb10, match_man.cpp, thiscall, virtual).
-pub(crate) unsafe extern "thiscall" fn store_tactic(c: usize) {
+pub(crate) unsafe extern "thiscall" fn store_tactic(c: u32) {
     let c = MatchManager(c);
-    let u = |p: usize, o: usize| read_usize(p + o);
+    let u = |p: u32, o: u32| read_usize(p + o);
     let club = u(c.addr(), match_manager::CLUB);
     if club == 0 || u(G_TACTICS, 0) == 0 {
         return;
@@ -1386,7 +1386,7 @@ pub(crate) unsafe extern "thiscall" fn store_tactic(c: usize) {
 
 /// Shows the game's "v%s %s.%s %d" error box for source file `arquivo` and line (game continues), clearing
 /// G_MOUSE_LEFT_BUTTON_DOWN.
-pub(crate) unsafe fn show_error_at(file: usize, row: u32) {
+pub(crate) unsafe fn show_error_at(file: u32, row: u32) {
     // the format "v%s %s.%s %d" takes the version, the file name, the extension and the line: the same box as
     // show_error_box (until 24/11/2026 only the version went, and sprintf read the other three from the stack)
     show_error_box(file, row);
@@ -1403,30 +1403,30 @@ pub(crate) unsafe fn show_error_at(file: usize, row: u32) {
 /// and the general orders by the stance (`exe::formation_set_team_instruction`). The locals live in a frame with the
 /// original stack offsets (zeroed, like the determinised original)
 /// Original: `select_automatically` (0x6dbc50, match_man.cpp (~7.7 KB), thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn select_automatically(t: usize, other: usize, mode: u32) -> i8 {
+pub(crate) unsafe extern "thiscall" fn select_automatically(t: u32, other: u32, mode: u32) -> i8 {
     let t = MatchManager(t);
     let mut quadro = [0u8; 0x750];
-    let f = quadro.as_mut_ptr() as usize;
-    let _b = |o: usize| (f + o) as *mut u8;
-    let rd = |o: usize| core::ptr::read_unaligned((f + o) as *const u32);
-    let wd = |o: usize, v: u32| core::ptr::write_unaligned((f + o) as *mut u32, v);
-    let rw = |o: usize| core::ptr::read_unaligned((f + o) as *const i16);
-    let ww = |o: usize, v: i16| core::ptr::write_unaligned((f + o) as *mut i16, v);
-    let u = |p: usize, o: usize| core::ptr::read_unaligned((p + o) as *const usize);
-    let h16 = |p: usize, o: usize| core::ptr::read_unaligned((p + o) as *const i16);
+    let f = quadro.as_mut_ptr() as u32;
+    let _b = |o: u32| (f + o) as *mut u8;
+    let rd = |o: u32| core::ptr::read_unaligned((f + o) as *const u32);
+    let wd = |o: u32, v: u32| core::ptr::write_unaligned((f + o) as *mut u32, v);
+    let rw = |o: u32| core::ptr::read_unaligned((f + o) as *const i16);
+    let ww = |o: u32, v: i16| core::ptr::write_unaligned((f + o) as *mut i16, v);
+    let u = |p: u32, o: u32| core::ptr::read_unaligned((p + o) as *const u32);
+    let h16 = |p: u32, o: u32| core::ptr::read_unaligned((p + o) as *const i16);
 
-    let partner: unsafe extern "C" fn(usize, u32, u32) -> usize = core::mem::transmute(FN_CLUB_GET_LINKED_B_TEAM);
-    let pick: AssignPositionsFn = core::mem::transmute(FN_MATCH_MAN_ASSIGN_PLAYERS_TO_POSITIONS);
+    let partner: unsafe extern "C" fn(u32, u32, u32) -> u32 = core::mem::transmute(FN_CLUB_GET_LINKED_B_TEAM as usize);
+    let pick: AssignPositionsFn = core::mem::transmute(FN_MATCH_MAN_ASSIGN_PLAYERS_TO_POSITIONS as usize);
     #[allow(clippy::type_complexity)]
 
     let club = u(t.addr(), match_manager::CLUB);
     let game = Fixture(u(t.addr(), match_manager::FIXTURE));
     let m = u(t.addr(), match_manager::ENGINE);
-    let side = t.side() as isize;
-    let weight_of_side = || *(((m as isize) + (engine::SIDE_PITCH_HANDICAP as isize) + side) as *const i8);
-    let competition = |id: i32| *((u(G_COMP_OBJECT_TABLE, 0) as isize + 4 * id as isize) as *const usize);
-    let tactic = *(G_TACTICS as *const usize);
-    let manager = *(G_HUMAN_MANAGER as *const usize);
+    let side = t.side() as i32;
+    let weight_of_side = || *(((m as i32) + (engine::SIDE_PITCH_HANDICAP as i32) + side) as *const i8);
+    let competition = |id: i32| *((u(G_COMP_OBJECT_TABLE, 0) as i32 + 4 * id as i32) as *const u32);
+    let tactic = *(G_TACTICS as *const u32);
+    let manager = *(G_HUMAN_MANAGER as *const u32);
     let mut mode = mode;
 
     exe::new_llist(f + 0x80);
@@ -1447,7 +1447,7 @@ pub(crate) unsafe extern "thiscall" fn select_automatically(t: usize, other: usi
         let r = exe::fixture_manager_find_fixtures(u(G_FIXTURE_MANAGER, 0), rd(0xa4), rd(0xa6), rd(0x40), rd(0x42), *(club as *const u32), f + 0x80, u32::MAX, 0xffff_fffe, 1) as u32;
         if r as u16 != 0 {
             // 333 x the competition’s reputation (.69; that of [0x9cf6f8] in table [0xae23d0]) + reputation/3
-            let weight = |comp: usize, rival: usize| -> i32 {
+            let weight = |comp: u32, rival: u32| -> i32 {
                 let c = if *(comp as *const u32) == *(KEY_CLUB_COMP_INTER_TOTO_CUP as *const u32) { u(G_CLUB_COMP_TABLE, 0) + u(KEY_CLUB_COMP_UEFA_CUP, 0).wrapping_mul(0x6b) } else { comp };
                 (h16(c, 0x69) as i32 * 333).wrapping_add(h16(rival, club::REPUTATION) as i32 / 3)
             };
@@ -1521,7 +1521,7 @@ pub(crate) unsafe extern "thiscall" fn select_automatically(t: usize, other: usi
                 }
                 wd(0x18, l18 as u32);
                 // the next match in 1..7 days weighs more (the one in 4 days, nothing)
-                for (k, c) in [Some(0x96d4c0usize), Some(0x96d4b8), Some(0x96d4b0), None, Some(0x96d4a8), Some(0x96d4a0), Some(0x96d498)].iter().enumerate() {
+                for (k, c) in [Some(0x96d4c0u32), Some(0x96d4b8), Some(0x96d4b0), None, Some(0x96d4a8), Some(0x96d4a0), Some(0x96d498)].iter().enumerate() {
                     let p = exe::date_add_days(G_CURRENT_DATE, f + 0x48, k as u32 + 1);
                     wd(0x24, *(p as *const u32));
                     wd(0x28, *((p + 4) as *const u32));
@@ -1546,11 +1546,11 @@ pub(crate) unsafe extern "thiscall" fn select_automatically(t: usize, other: usi
     }
 
     // resting players: the slot masks and the first scale, with those who can play
-    let loaned_away = |p: usize| -> bool {
+    let loaned_away = |p: u32| -> bool {
         // loaned (0x4cf6d0) to a club other than the partner (0x540a50)?
-        let owner = |p: usize| {
+        let owner = |p: u32| {
             let c = exe::contract_manager_get_contract(u(G_CONTRACT_MANAGER, 0), p);
-            *(G_CONTRACT_LOOKUP_RESULT as *mut usize) = c;
+            *(G_CONTRACT_LOOKUP_RESULT as *mut u32) = c;
             if c != 0 { u(G_CLUB_TABLE, 0).wrapping_add(u(c, 4).wrapping_mul(club::SIZE)) } else { 0 }
         };
         if (exe::contract_manager_get_loan_contract(u(G_CONTRACT_MANAGER, 0), p) as u32) == 0 {
@@ -1583,9 +1583,9 @@ pub(crate) unsafe extern "thiscall" fn select_automatically(t: usize, other: usi
             }
             _ => {}
         }
-        let x = rd(0x20) as usize;
+        let x = rd(0x20) as u32;
         *((f + 0x18) as *mut u8) = 0;
-        for k in 0..50usize {
+        for k in 0..50u32 {
             let p = u(u(t.addr(), match_manager::SQUAD_ROWS), 4 * k);
             if p == 0 || u(p, 0x61) == 0 {
                 continue;
@@ -1615,7 +1615,7 @@ pub(crate) unsafe extern "thiscall" fn select_automatically(t: usize, other: usi
             if exe::nationalteams_get_international_duty_club(u(G_NATIONAL_TEAMS, 0), p, day, club, 0, 0) != 0 || loaned_away(p) {
                 continue;
             }
-            let c = *((f + 0x18) as *mut u8) as usize;
+            let c = *((f + 0x18) as *mut u8) as u32;
             wd(0x278 + 4 * c, p as u32);
             *((f + 0x18) as *mut u8) = (c + 1) as u8;
         }
@@ -1643,14 +1643,14 @@ pub(crate) unsafe extern "thiscall" fn select_automatically(t: usize, other: usi
     if bl == 2 {
         exe::tactics_clear_or_restore_selection(tactic, club, humano19, 0, 0);
     }
-    let slot = |p: usize| exe::tactics_find_selection_slot(tactic, club, p, humano19) as i8;
-    let mark_se = |p: usize| {
+    let slot = |p: u32| exe::tactics_find_selection_slot(tactic, club, p, humano19) as i8;
+    let mark_se = |p: u32| {
         if bl == 1 && slot(p) > -1 {
             exe::tactics_remove_player_from_selection(tactic, club, p, humano19, 1);
         }
     };
     *((f + 0x18) as *mut u8) = 0;
-    for k in 0..50usize {
+    for k in 0..50u32 {
         wd(0x20, 4 * k as u32);
         let p = u(u(t.addr(), match_manager::SQUAD_ROWS), 4 * k);
         if p == 0 || u(p, 0x61) == 0 {
@@ -1662,7 +1662,7 @@ pub(crate) unsafe extern "thiscall" fn select_automatically(t: usize, other: usi
                 continue;
             }
         }
-        let m5e = |p: usize| *((p + staff::PLAYING_SQUAD) as *const u8);
+        let m5e = |p: u32| *((p + staff::PLAYING_SQUAD) as *const u8);
         let follows = if t.selection_mode() == rotation_mode::NO_ROTATION {
             !(exe::database_is_national_team(club) != 0 && m5e(p) & playing_squad::NATIONAL_B_SQUAD != 0)
         } else if exe::human_manager_is_human_club(club, 0, 1, 0, 0) != 0 {
@@ -1681,7 +1681,7 @@ pub(crate) unsafe extern "thiscall" fn select_automatically(t: usize, other: usi
             let mut away = false;
             let mut j = 0i8;
             while j < *((f + 0x30) as *mut u8) as i8 {
-                if rd(0x56c + 4 * j as usize) as usize == p {
+                if rd(0x56c + 4 * j as u32) as u32 == p {
                     away = true;
                     break;
                 }
@@ -1712,11 +1712,11 @@ pub(crate) unsafe extern "thiscall" fn select_automatically(t: usize, other: usi
             let v = slot(p);
             if v > -1 && v < *((f + 0x13) as *mut u8) as i8 {
                 *((f + 0x2e) as *mut u8) = 1;
-                *((f + 0x90 + v as usize) as *mut u8) = 1;
+                *((f + 0x90 + v as u32) as *mut u8) = 1;
                 continue;
             }
         }
-        let c = *((f + 0x18) as *mut u8) as usize;
+        let c = *((f + 0x18) as *mut u8) as u32;
         wd(0x278 + 4 * c, p as u32);
         *((f + 0x18) as *mut u8) = (c + 1) as u8;
     }
@@ -1772,12 +1772,12 @@ pub(crate) unsafe extern "thiscall" fn select_automatically(t: usize, other: usi
             match_man_fatal_error(0x42b);
         }
         if mask & 0x80000 != 0 {
-            for s in 0..3usize {
+            for s in 0..3u32 {
                 ww(0x40 + 2 * s, 0xd8f0u16 as i16);
                 ww(0x24 + 2 * s, -1);
                 let mut c = 0i8;
                 while c < *((f + 0x18) as *mut u8) as i8 {
-                    let p = rd(0x278 + 4 * c as usize) as usize;
+                    let p = rd(0x278 + 4 * c as u32) as u32;
                     let c16 = c as i16;
                     let skips = p == 0
                         || *(p as *const i32) >= *(G_STAFF_COUNT as *const i32)
@@ -1796,7 +1796,7 @@ pub(crate) unsafe extern "thiscall" fn select_automatically(t: usize, other: usi
                 }
                 let a = rw(0x24 + 2 * s);
                 if a > -1 {
-                    core::ptr::write_unaligned((t.addr() + match_manager::KEY_PLAYER_1 + 4 * s) as *mut u32, rd(0x278 + 4 * a as usize));
+                    core::ptr::write_unaligned((t.addr() + match_manager::KEY_PLAYER_1 + 4 * s) as *mut u32, rd(0x278 + 4 * a as u32));
                 }
             }
         }
@@ -1810,7 +1810,7 @@ pub(crate) unsafe extern "thiscall" fn select_automatically(t: usize, other: usi
     *((f + 0x20) as *mut u8) = 0;
     *((f + 0x40) as *mut u8) = 0;
     let tat = || u(t.addr(), match_manager::TACTICS);
-    let extra = |o: usize, k: usize, first: i32| {
+    let extra = |o: u32, k: u32, first: i32| {
         if k == 12 && *((f + 0x2f) as *mut u8) == 0 && (*((f + 0x13) as *mut u8) as i8 > 14 || exe::utils_random(first) == 0) {
             *((f + 0x2f) as *mut u8) = 1;
             true
@@ -1820,12 +1820,12 @@ pub(crate) unsafe extern "thiscall" fn select_automatically(t: usize, other: usi
             false
         }
     };
-    for k in 0..n.max(0) as usize {
+    for k in 0..n.max(0) as u32 {
         if mode as u8 == 1 {
             if *((f + 0x90 + k) as *mut u8) != 0 {
                 continue;
             }
-            let c = *((f + 0x12) as *mut u8) as i8 as usize;
+            let c = *((f + 0x12) as *mut u8) as i8 as u32;
             if k <= 10 {
                 ww(0xe8 + 2 * c, exe::formation_get_slot_position(tat(), k as u32, 0) as i16);
                 ww(0x214 + 2 * c, exe::formation_get_slot_position(tat(), k as u32, 1) as i16);
@@ -1863,7 +1863,7 @@ pub(crate) unsafe extern "thiscall" fn select_automatically(t: usize, other: usi
             *((f + 0xb4 + k) as *mut u8) = 0;
             ww(0xe8 + 2 * k, exe::utils_random(10) as i16);
             // as in the original: zeroes the short of the next slot (this one keeps what it had)
-            ww(0x214 + 2 * (*((f + 0x12) as *mut u8) as i8 as usize), 0);
+            ww(0x214 + 2 * (*((f + 0x12) as *mut u8) as i8 as u32), 0);
             if extra(0xe8 + 2 * k, k, 10) {
                 ww(0x100, 1);
             }
@@ -1876,8 +1876,8 @@ pub(crate) unsafe extern "thiscall" fn select_automatically(t: usize, other: usi
     pick(f + 0x278, rd(0x18), f + 0xe8, rd(0x20), rd(0x40), f + 0x14c, rd(0x14), club, t.addr(), u(t.addr(), match_manager::MANAGER) as u32, 0, f + 0x5bc, f + 0xb4, *((u(t.addr(), match_manager::TACTICS) + formation_fields::FLAGS) as *const u32), f + 0x214);
     let n = rd(0x30) as i32;
     if n - 1 > 0 {
-        for i in 0..(n - 1) as usize {
-            for j in i + 1..n as usize {
+        for i in 0..(n - 1) as u32 {
+            for j in i + 1..n as u32 {
                 let a = rd(0x14c + 4 * i);
                 if a != 0 && a == rd(0x14c + 4 * j) {
                     show_error_at(0xa15da4, 0x4c9);
@@ -1898,7 +1898,7 @@ pub(crate) unsafe extern "thiscall" fn select_automatically(t: usize, other: usi
             let v = if nb as i8 > 0xb {
                 let k = rd(0x30) - 0xb;
                 let v = exe::crt_calloc(k, 4);
-                core::ptr::copy((f + 0x178) as *mut u8 , v as *mut u8, 4 * k as usize);
+                core::ptr::copy((f + 0x178) as *mut u8 , v as *mut u8, (4 * k as u32) as usize);
                 v
             } else {
                 0
@@ -1907,14 +1907,14 @@ pub(crate) unsafe extern "thiscall" fn select_automatically(t: usize, other: usi
             *((f + 0x20) as *mut u8) = 0;
             let w = if *((f + 0x18) as *mut u8) as i8 > nb as i8 {
                 let w = exe::crt_calloc(0x32, 4);
-                for c in 0..(*((f + 0x18) as *mut u8) as i8).max(0) as usize {
+                for c in 0..(*((f + 0x18) as *mut u8) as i8).max(0) as u32 {
                     let p = rd(0x278 + 4 * c);
                     if p == 0 {
                         continue;
                     }
-                    let inside = nb as i8 > 0 && (0..rd(0x30) as usize).any(|j| rd(0x14c + 4 * j) == p);
+                    let inside = nb as i8 > 0 && (0..rd(0x30) as u32).any(|j| rd(0x14c + 4 * j) == p);
                     if !inside {
-                        *((w + 4 * *((f + 0x20) as *mut u8) as i8 as usize) as *mut u32) = p;
+                        *((w + 4 * *((f + 0x20) as *mut u8) as i8 as u32) as *mut u32) = p;
                         *((f + 0x20) as *mut u8) = (*((f + 0x20) as *mut u8)).wrapping_add(1);
                     }
                 }
@@ -1936,36 +1936,36 @@ pub(crate) unsafe extern "thiscall" fn select_automatically(t: usize, other: usi
         *((f + 0x24) as *mut u8) = 0;
         let nn = *((f + 0x13) as *mut u8) as i8;
         if nn > 0 {
-            for k in 0..nn as usize {
+            for k in 0..nn as u32 {
                 let p = if *((f + 0x90 + k) as *mut u8) != 0 {
                     exe::tactics_get_selected_player(tactic, club, rd(0x24), t.tactic_slot() as i32) as u32
                 } else {
-                    let c = *((f + 0x12) as *mut u8) as i8 as usize;
+                    let c = *((f + 0x12) as *mut u8) as i8 as u32;
                     *((f + 0x12) as *mut u8) = (*((f + 0x12) as *mut u8)).wrapping_add(1);
                     rd(0x14c + 4 * c)
                 };
                 wd(0x36c + 4 * k, p);
                 *((f + 0x24) as *mut u8) = (k + 1) as u8;
             }
-            core::ptr::copy((f + 0x36c) as *mut u8 , (f + 0x14c) as *mut u8 , 4 * rd(0x30) as usize);
+            core::ptr::copy((f + 0x36c) as *mut u8 , (f + 0x14c) as *mut u8 , (4 * rd(0x30) as u32) as usize);
         }
     }
 
     // in the slots, the captain, the instructions
     let cap = exe::match_man_choose_captain(t, f + 0x14c, 0xb);
     let n = rd(0x30) as i32;
-    for k in 0..n.max(0) as usize {
-        exe::match_man_place_player_in_team(t, k as u32, rd(0x14c + 4 * k) as usize, k as u32);
-        let p = rd(0x14c + 4 * k) as usize;
+    for k in 0..n.max(0) as u32 {
+        exe::match_man_place_player_in_team(t, k as u32, rd(0x14c + 4 * k) as u32, k as u32);
+        let p = rd(0x14c + 4 * k) as u32;
         if p != 0 {
             exe::tactics_set_selected_player(tactic, club, k as u32, p, humano19);
             *((f + 0x37) as *mut u8) = (*((f + 0x37) as *mut u8)).wrapping_add(1);
-            if rd(0x14c + 4 * k) as usize == cap {
+            if rd(0x14c + 4 * k) as u32 == cap {
                 exe::tactics_set_captain_from_slot(tactic, club, (k as u32) as u32 as i8, humano19);
             }
         }
     }
-    let n_final = n.max(0) as usize;
+    let n_final = n.max(0) as u32;
     exe::match_man_set_computer_instructions(t);
     let name = if u(t.addr(), match_manager::TACTICS) != 0 { u(t.addr(), match_manager::TACTICS) } else { 0xa15934 };
     let name = core::ffi::CStr::from_ptr(name as *const core::ffi::c_char).to_bytes();
@@ -1988,8 +1988,8 @@ pub(crate) unsafe extern "thiscall" fn select_automatically(t: usize, other: usi
     };
     let sheet = u(t.addr(), match_manager::MANAGER_SHEET);
     let lim = |base: i32| if weight_of_side() > 0 { base + 3 } else { base };
-    let disposition = |i: isize| *(((m as isize) + (engine::STANCE_FACTOR as isize) + 4 * i) as *const f32) as f64;
-    let e = |o: usize| read_i8(sheet + o) as i32;
+    let disposition = |i: i32| *(((m as i32) + (engine::STANCE_FACTOR as i32) + 4 * i) as *const f32) as f64;
+    let e = |o: u32| read_i8(sheet + o) as i32;
     match exe::match_man_choose_mentality(t) as i8 {
         1 => {
             let d = disposition(side);
@@ -2038,7 +2038,7 @@ pub(crate) unsafe extern "thiscall" fn select_automatically(t: usize, other: usi
                 a(0x20000);
             } else if e(non_player::ATTACKING) > lim(0xf) && special {
                 a(0x10000);
-            } else if e(non_player::ATTACKING) <= 5 && weight_of_side() != 0 && !(disposition(n_final as isize) > read_f64(rdata::F64_1)) {
+            } else if e(non_player::ATTACKING) <= 5 && weight_of_side() != 0 && !(disposition(n_final as i32) > read_f64(rdata::F64_1)) {
                 // as in the original: reads the formation at the index of the total slots (the loop’s ebx), not the side’s
                 g(0x8000);
                 if e(non_player::DIRECTNESS) < lim(4) { bx(0x1000) } else { cx() }
@@ -2058,14 +2058,14 @@ pub(crate) unsafe extern "thiscall" fn select_automatically(t: usize, other: usi
 /// fix (DEFEITOS_DO_ORIGINAL 0x6e1090, 0x6e182d): the original looks for the person among the 20 and, with him there twice,
 /// both keep his place: one more comes on than goes off, the side has 12 on the pitch, and the commentary reads the
 /// one who went off from a slot nobody wrote. A place goes to one match player: they never come on more than they go off.
-pub(crate) fn place_won(place: &[usize], taken: &mut [bool; 20], person: usize) -> Option<usize> {
+pub(crate) fn place_won(place: &[u32], taken: &mut [bool; 20], person: u32) -> Option<u32> {
     let won = (0..place.len()).find(|&k| place[k] == person && !taken[k]);
     match won {
         Some(k) => taken[k] = true,
         None if place.contains(&person) => fixed!("0x6e1090", "person {:#x} is twice in the match squad: his place is already taken (the original would leave 12 on the pitch)", person),
         None => {}
     }
-    won
+    won.map(|k| k as u32)
 }
 
 #[cfg(test)]
@@ -2075,10 +2075,10 @@ mod substitution_tests {
     /// DEFEITOS_DO_ORIGINAL 0x6e1090: eleven places won by eleven people, one of them twice among the match players.
     #[test]
     fn a_person_twice_in_the_squad_takes_one_place() {
-        let place: Vec<usize> = (101..112).collect();
+        let place: Vec<u32> = (101..112).collect();
         let squad = [101, 102, 103, 104, 104, 105, 106, 107, 108, 109, 110, 111, 200];
         let mut taken = [false; 20];
-        let on: Vec<Option<usize>> = squad.iter().map(|&s| place_won(&place, &mut taken, s)).collect();
+        let on: Vec<Option<u32>> = squad.iter().map(|&s| place_won(&place, &mut taken, s)).collect();
         assert_eq!(on.iter().flatten().count(), 11);
         assert_eq!((on[3], on[4], on[12]), (Some(3), None, None));
     }
@@ -2115,47 +2115,47 @@ pub(crate) unsafe fn minute_in_period(m: Engine) -> i8 {
 /// draw(+0x31) below −10) and injury comments (0x211e) of the outgoing and incoming players, and 0x20d7 or 0x1f5b
 /// (negative +0x22 of the outgoing one). Finally the best-rated player (`exe::match_man_get_captain_score`) becomes captain and the team is
 /// rebuilt.
-pub(crate) unsafe fn substitute_with(c: MatchManager, goalkeeper: u8, call: &mut dyn FnMut(usize, usize, [u32; 5]) -> u32) {
-    let qsort: unsafe extern "C" fn(usize, u32, u32, usize) = core::mem::transmute(FN_CRT_QSORT);
+pub(crate) unsafe fn substitute_with(c: MatchManager, goalkeeper: u8, call: &mut dyn FnMut(u32, u32, [u32; 5]) -> u32) {
+    let qsort: unsafe extern "C" fn(u32, u32, u32, u32) = core::mem::transmute(FN_CRT_QSORT as usize);
     let swaps = c.substitutions_left();
     if swaps == 0 {
         return;
     }
-    let mut list = [0usize; 20];
-    let mut n = 0usize;
+    let mut list = [0u32; 20];
+    let mut n = 0u32;
     for k in 0..20 {
         let j = c.player(k).addr();
         let e = read_i8(j + match_player::POSITION);
         if e >= 0 || (e == -2 && read_i8(j + match_player::SUBSTITUTED_OFF) == 0) {
-            list[n] = j;
+            list[n as usize] = j;
             n += 1;
         }
     }
-    qsort(list.as_mut_ptr() as usize, n as u32, 4, if n < 11 { 0x6e0df0 } else { 0x6e0fe0 });
-    let slots = (swaps as i32).min(n as i32).max(0) as usize;
+    qsort(list.as_mut_ptr() as u32, n as u32, 4, if n < 11 { 0x6e0df0 } else { 0x6e0fe0 });
+    let slots = (swaps as i32).min(n as i32).max(0) as u32;
     let mut table = [0u16; 20];
     let mut tab_b = [0u16; 20];
     let mut pos = [0i8; 20];
     let mut mark = [0u64; 20];
     let mut bpos = [0u8; 20];
     for i in 0..slots {
-        let p = list[i];
+        let p = list[i as usize];
         if read_i8(p + match_player::POSITION) == -2 {
-            table[i] = exe::match_player_get_alt_slot_position(p);
-            tab_b[i] = 0;
+            table[i as usize] = exe::match_player_get_alt_slot_position(p);
+            tab_b[i as usize] = 0;
         } else {
-            table[i] = exe::match_player_get_position(p);
-            tab_b[i] = exe::match_player_get_secondary_position(p);
+            table[i as usize] = exe::match_player_get_position(p);
+            tab_b[i as usize] = exe::match_player_get_secondary_position(p);
         }
-        pos[i] = if i == 0 && goalkeeper != 0 {
+        pos[i as usize] = if i == 0 && goalkeeper != 0 {
             0
         } else if read_i8(p + match_player::POSITION) == -2 {
             read_i8(p + match_player::PREVIOUS_POSITION)
         } else {
             read_i8(p + match_player::POSITION)
         };
-        mark[i] = exe::formation_get_player_instructions(c.tactics(), pos[i]);
-        bpos[i] = exe::formation_get_marking_type(c.tactics(), pos[i]);
+        mark[i as usize] = exe::formation_get_player_instructions(c.tactics(), pos[i as usize]);
+        bpos[i as usize] = exe::formation_get_marking_type(c.tactics(), pos[i as usize]);
     }
     let comp = c.fixture();
     // the substitutes come right after the slots (the rest of the sorted list is left out)
@@ -2166,20 +2166,20 @@ pub(crate) unsafe fn substitute_with(c: MatchManager, goalkeeper: u8, call: &mut
         let mut k = 0xb;
         while k < limit {
             if p != 0 && read_i8(p + match_player::POSITION) == -1 {
-                list[n1] = p;
+                list[n1 as usize] = p;
                 n1 += 1;
             }
             k += 1;
             p += 0x1be;
         }
     }
-    let mut sheets = [0usize; 20];
+    let mut sheets = [0u32; 20];
     for i in 0..n1 {
-        sheets[i] = read_usize(list[i] + match_player::STAFF);
+        sheets[i as usize] = read_usize(list[i as usize] + match_player::STAFF);
     }
     // the scale mode
     let club = c.club();
-    let strength = |o: usize| read_i16(read_usize(c.addr() + o) + club::REPUTATION) as i32;
+    let strength = |o: u32| read_i16(read_usize(c.addr() + o) + club::REPUTATION) as i32;
     let mut mode: u32 = if exe::database_is_national_team(club) != 0 { 0x1ffffd2 + 0x8a0cb } else { 0x8a0cb };
     if c.tactic_slot() != 0 {
         mode = (mode | 0x20100) ^ 0x80000;
@@ -2201,7 +2201,7 @@ pub(crate) unsafe fn substitute_with(c: MatchManager, goalkeeper: u8, call: &mut
                 false
             } else {
                 let id = read_i32(comp.addr());
-                id <= -1 || exe::comp_is_club_still_in_contention(read_usize(read_usize(G_COMP_OBJECT_TABLE) + id as usize * 4), club) != 0
+                id <= -1 || exe::comp_is_club_still_in_contention(read_usize(read_usize(G_COMP_OBJECT_TABLE) + id as u32 * 4), club) != 0
             };
             if check_national_team {
                 if exe::database_is_national_team(club) == 0 {
@@ -2221,11 +2221,11 @@ pub(crate) unsafe fn substitute_with(c: MatchManager, goalkeeper: u8, call: &mut
             mode |= 0x400000;
         }
     }
-    let mut place = [0usize; 20];
+    let mut place = [0u32; 20];
     let extra = read_u32(c.tactics() + formation_fields::FLAGS);
-    let args: [usize; 15] = [
-        sheets.as_ptr() as usize, n1, table.as_ptr() as usize, slots, 0, place.as_mut_ptr() as usize, mode as usize, club.addr(), c.addr(), c.manager(), 0,
-        mark.as_ptr() as usize, bpos.as_ptr() as usize, extra as usize, tab_b.as_ptr() as usize,
+    let args: [u32; 15] = [
+        sheets.as_ptr() as u32, n1, table.as_ptr() as u32, slots, 0, place.as_mut_ptr() as u32, mode as u32, club.addr(), c.addr(), c.manager(), 0,
+        mark.as_ptr() as u32, bpos.as_ptr() as u32, extra as u32, tab_b.as_ptr() as u32,
     ];
     request_buffers(
         &[(args[0], 4 * n1), (args[2], 2 * slots), (args[11], 8 * slots), (args[12], slots), (args[14], 2 * slots)],
@@ -2233,25 +2233,25 @@ pub(crate) unsafe fn substitute_with(c: MatchManager, goalkeeper: u8, call: &mut
     );
     call(FN_MATCH_MAN_ASSIGN_PLAYERS_TO_POSITIONS, 0, [args.as_ptr() as u32, n1 as u32, mode, club.addr() as u32, c.addr() as u32]);
     let m = c.engine();
-    let mut entraram = [0usize; 20];
-    let mut sairam = [0usize; 20];
-    let (mut ne, mut ns) = (0usize, 0usize);
+    let mut entraram = [0u32; 20];
+    let mut sairam = [0u32; 20];
+    let (mut ne, mut ns) = (0u32, 0u32);
     let mut taken = [false; 20];
     for i in 0..n1 {
-        let j = list[i];
-        let slot = place_won(&place[..slots], &mut taken, sheets[i]);
+        let j = list[i as usize];
+        let slot = place_won(&place[..slots as usize], &mut taken, sheets[i as usize]);
         match slot {
             Some(k) => {
                 if read_i8(j + match_player::POSITION) == -1 {
                     c.set_substitutions_left(c.substitutions_left().wrapping_sub(1));
                     exe::cm3_match_engine_place_player_at_entry_cell(m, j);
                     write_i8(j + match_player::MINUTE_ON, minute_in_period(m));
-                    entraram[ne] = j;
+                    entraram[ne as usize] = j;
                     ne += 1;
                 }
                 let e = read_i8(j + match_player::POSITION);
                 if e >= 0 || e == -1 {
-                    write_i8(j + match_player::POSITION, pos[k]);
+                    write_i8(j + match_player::POSITION, pos[k as usize]);
                 }
             }
             None => {
@@ -2262,7 +2262,7 @@ pub(crate) unsafe fn substitute_with(c: MatchManager, goalkeeper: u8, call: &mut
                 write_i8(j + match_player::POSITION, -4);
                 write_u8(j + match_player::SUBSTITUTED_OFF, 1);
                 write_i8(j + match_player::MINUTE_OFF, minute_in_period(m));
-                sairam[ns] = j;
+                sairam[ns as usize] = j;
                 ns += 1;
             }
         }
@@ -2279,7 +2279,7 @@ pub(crate) unsafe fn substitute_with(c: MatchManager, goalkeeper: u8, call: &mut
     };
     call(FN_MATCH_EVENTS_ADD_EVENT, commentator, [code, m.addr() as u32, u32::MAX, side_c, u32::MAX]);
     for i in 0..ne {
-        let (sai, entra) = (sairam[i], entraram[i]);
+        let (sai, entra) = (sairam[i as usize], entraram[i as usize]);
         let comentarios = m.live_match() != 0;
         // fatigue: first the one going off, then the one coming on
         let tired = if comentarios && random(read_i16(sai + match_player::MATCH_TEMPER) as i32) < -10 {
@@ -2335,20 +2335,20 @@ pub(crate) static NEXT_SIXTH_ARG: std::sync::atomic::AtomicU32 = std::sync::atom
 
 /// Makes the AI substitutions for a side (choosing who comes on and off, reassigning positions, commentary, new
 /// captain); thin wrapper over substitute_with with the real calls.
-pub(crate) unsafe extern "thiscall" fn substitute(c: usize, goalkeeper: u32) {
+pub(crate) unsafe extern "thiscall" fn substitute(c: u32, goalkeeper: u32) {
     substitute_with(MatchManager(c), goalkeeper as u8, &mut |rotina, this, a| {
         match rotina {
             0x6e2000 => {
-                let f: AssignPositionsFn = core::mem::transmute(FN_MATCH_MAN_ASSIGN_PLAYERS_TO_POSITIONS);
-                let v = *(a[0] as usize as *const [usize; 15]);
+                let f: AssignPositionsFn = core::mem::transmute(FN_MATCH_MAN_ASSIGN_PLAYERS_TO_POSITIONS as usize);
+                let v = *(a[0] as u32 as *const [u32; 15]);
                 return f(v[0], v[1] as u32, v[2], v[3] as u32, v[4] as u32, v[5], v[6] as u32, v[7], v[8], v[9] as u32, v[10] as u32, v[11], v[12], v[13] as u32, v[14]);
             }
             0x897760 => {
-                let f: unsafe extern "thiscall" fn(usize, usize, i8, u32) -> u32 = core::mem::transmute(FN_TACTICS_SET_CAPTAIN_FROM_SLOT);
-                f(this, a[0] as usize, a[1] as u8 as i8, a[2]);
+                let f: unsafe extern "thiscall" fn(u32, u32, i8, u32) -> u32 = core::mem::transmute(FN_TACTICS_SET_CAPTAIN_FROM_SLOT as usize);
+                f(this, a[0] as u32, a[1] as u8 as i8, a[2]);
             }
             0x6e1aa0 => {
-                let f: unsafe extern "thiscall" fn(usize) = core::mem::transmute(FN_MATCH_MAN_REASSIGN_POSITIONS);
+                let f: unsafe extern "thiscall" fn(u32) = core::mem::transmute(FN_MATCH_MAN_REASSIGN_POSITIONS as usize);
                 f(this);
             }
             _ => {
@@ -2361,7 +2361,7 @@ pub(crate) unsafe extern "thiscall" fn substitute(c: usize, goalkeeper: u32) {
 }
 
 /// Argumentos da 0x6e2000 (escalar: distribui as pessoas pelas posicoes, recursiva, aloca), cdecl.
-pub(crate) type AssignPositionsFn = unsafe extern "C" fn(usize, u32, usize, u32, u32, usize, u32, usize, usize, u32, u32, usize, usize, u32, usize) -> u32;
+pub(crate) type AssignPositionsFn = unsafe extern "C" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32;
 
 /// `0x6e1aa0` (match_man.cpp) with the calls that change the game injected (`exe::match_man_choose_computer_tactic` judges the line-up, 0x6e2000 picks
 /// the team, 0x6d6f70 commentary): the staff (`c`: +0x12 engine, +0x23 first of the 20 players, +0x2b tactic, +0x2f
@@ -2374,18 +2374,18 @@ pub(crate) type AssignPositionsFn = unsafe extern "C" fn(usize, u32, usize, u32,
 /// 0x408800 with a human manager to be consulted: `exe::human_manager_is_human_club`, the staff's +0x19, the club's +0xcf, `exe::human_manager_is_on_holiday`, `exe::human_manager_get_holiday_option`
 /// with 3) and gives each selected player sheet the position of the place it won, recomputing its performance
 /// (`exe::match_player_calc_ratings`).
-pub(crate) unsafe fn rebuild_team_with(c: MatchManager, call: &mut dyn FnMut(usize, usize, [u32; 5]) -> u32) {
-    let mut sheets = [0usize; 20];
-    let mut n = 0usize;
+pub(crate) unsafe fn rebuild_team_with(c: MatchManager, call: &mut dyn FnMut(u32, u32, [u32; 5]) -> u32) {
+    let mut sheets = [0u32; 20];
+    let mut n = 0u32;
     for k in 0..20 {
         let j = c.player(k).addr();
         if read_i8(j + match_player::POSITION) >= 0 {
-            sheets[n] = read_usize(j + match_player::STAFF);
+            sheets[n as usize] = read_usize(j + match_player::STAFF);
             n += 1;
         }
     }
     if n == 11 {
-        request_buffers(&[(sheets.as_ptr() as usize, 44)], &[]);
+        request_buffers(&[(sheets.as_ptr() as u32, 44)], &[]);
         if call(FN_MATCH_MAN_CHOOSE_COMPUTER_TACTIC, c.addr(), [sheets.as_ptr() as u32, 0xb, 0x8c1, 2, 0]) as u8 != 0 {
             let m = c.engine();
             call(FN_MATCH_EVENTS_ADD_EVENT, m.commentator(), [event::CHANGE_FORMATION, m.addr() as u32, u32::MAX, c.side() as u8 as u32, u32::MAX]);
@@ -2396,18 +2396,18 @@ pub(crate) unsafe fn rebuild_team_with(c: MatchManager, call: &mut dyn FnMut(usi
     let mut tab_b = [0u16; 20];
     let mut mark = [0u64; 20];
     let mut bpos = [0u8; 20];
-    let mut n = 0usize;
+    let mut n = 0u32;
     for k in 0..20 {
         let j = c.player(k).addr();
         if read_i8(j + match_player::POSITION) < 0 || exe::match_player_get_position(j) == 1 {
             continue;
         }
-        pos[n] = read_i8(j + match_player::POSITION);
-        table[n] = exe::match_player_get_position(j);
-        tab_b[n] = exe::match_player_get_secondary_position(j);
-        mark[n] = exe::formation_get_player_instructions(c.tactics(), read_i8(j + match_player::POSITION));
-        bpos[n] = exe::formation_get_marking_type(c.tactics(), read_i8(j + match_player::POSITION));
-        sheets[n] = read_usize(j + match_player::STAFF);
+        pos[n as usize] = read_i8(j + match_player::POSITION);
+        table[n as usize] = exe::match_player_get_position(j);
+        tab_b[n as usize] = exe::match_player_get_secondary_position(j);
+        mark[n as usize] = exe::formation_get_player_instructions(c.tactics(), read_i8(j + match_player::POSITION));
+        bpos[n as usize] = exe::formation_get_marking_type(c.tactics(), read_i8(j + match_player::POSITION));
+        sheets[n as usize] = read_usize(j + match_player::STAFF);
         n += 1;
     }
     let club = c.club();
@@ -2418,11 +2418,11 @@ pub(crate) unsafe fn rebuild_team_with(c: MatchManager, call: &mut dyn FnMut(usi
             mode = 0x408800;
         }
     }
-    let mut place = [0usize; 20];
+    let mut place = [0u32; 20];
     let extra = read_u32(c.tactics() + formation_fields::FLAGS);
-    let args: [usize; 15] = [
-        sheets.as_ptr() as usize, n, table.as_ptr() as usize, n, 0, place.as_mut_ptr() as usize, mode as usize, club.addr(), c.addr(), c.manager(), 0,
-        mark.as_ptr() as usize, bpos.as_ptr() as usize, extra as usize, tab_b.as_ptr() as usize,
+    let args: [u32; 15] = [
+        sheets.as_ptr() as u32, n, table.as_ptr() as u32, n, 0, place.as_mut_ptr() as u32, mode as u32, club.addr(), c.addr(), c.manager(), 0,
+        mark.as_ptr() as u32, bpos.as_ptr() as u32, extra as u32, tab_b.as_ptr() as u32,
     ];
     request_buffers(
         &[(args[0], 4 * n), (args[2], 2 * n), (args[11], 8 * n), (args[12], n), (args[14], 2 * n)],
@@ -2433,7 +2433,7 @@ pub(crate) unsafe fn rebuild_team_with(c: MatchManager, call: &mut dyn FnMut(usi
         let mut j = c.players();
         let mut found = false;
         for _ in 0..20 {
-            if read_usize(j + match_player::STAFF) == sheets[i] {
+            if read_usize(j + match_player::STAFF) == sheets[i as usize] {
                 found = true;
                 break;
             }
@@ -2443,8 +2443,8 @@ pub(crate) unsafe fn rebuild_team_with(c: MatchManager, call: &mut dyn FnMut(usi
             j = 0;
         }
         let f = read_usize(j + match_player::STAFF);
-        if let Some(k) = (0..n).find(|&k| place[k] == f) {
-            write_i8(j + match_player::POSITION, pos[k]);
+        if let Some(k) = (0..n).find(|&k| place[k as usize] == f) {
+            write_i8(j + match_player::POSITION, pos[k as usize]);
             exe::match_player_calc_ratings(j, 0);
         }
     }
@@ -2462,15 +2462,15 @@ pub(crate) unsafe fn rebuild_team_with(c: MatchManager, call: &mut dyn FnMut(usi
 /// Rust copy's inputs and writes its outputs (`call_recording_buffers`, `request_buffers`). The provisional `redo_team`
 /// port from batch 114 is gone
 /// Original: `redo_team` (0x6e1aa0, match_man.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn redo_team(c: usize) {
+pub(crate) unsafe extern "thiscall" fn redo_team(c: u32) {
     rebuild_team_with(MatchManager(c), &mut |rotina, this, a| match rotina {
         0x6e0230 => {
-            let f: unsafe extern "thiscall" fn(usize, usize, u32, u32, u32) -> u8 = core::mem::transmute(FN_MATCH_MAN_CHOOSE_COMPUTER_TACTIC);
-            f(this, a[0] as usize, a[1], a[2], a[3]) as u32
+            let f: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32) -> u8 = core::mem::transmute(FN_MATCH_MAN_CHOOSE_COMPUTER_TACTIC as usize);
+            f(this, a[0] as u32, a[1], a[2], a[3]) as u32
         }
         0x6e2000 => {
-            let f: AssignPositionsFn = core::mem::transmute(FN_MATCH_MAN_ASSIGN_PLAYERS_TO_POSITIONS);
-            let v = *(a[0] as usize as *const [usize; 15]);
+            let f: AssignPositionsFn = core::mem::transmute(FN_MATCH_MAN_ASSIGN_PLAYERS_TO_POSITIONS as usize);
+            let v = *(a[0] as u32 as *const [u32; 15]);
             f(v[0], v[1] as u32, v[2], v[3] as u32, v[4] as u32, v[5], v[6] as u32, v[7], v[8], v[9] as u32, v[10] as u32, v[11], v[12], v[13] as u32, v[14])
         }
         _ => {
@@ -2483,11 +2483,11 @@ pub(crate) unsafe extern "thiscall" fn redo_team(c: usize) {
 /// Among the `n` people in `lista` with a player record (+0x61), returns the one best rated by the staff of club +0x2f
 /// (captain score `exe::match_man_get_captain_score`); with the object at +0x1f, a rating may drop to (1.1 - 0.01 x (object address mod 20)) x
 /// rating when its attribute is below the person's id mod 20, as in the original. Ties keep the first; 0 if none.
-pub(crate) unsafe extern "thiscall" fn best_in_list(this: usize, list: *const usize, n: i8) -> usize {
+pub(crate) unsafe extern "thiscall" fn best_in_list(this: u32, list: *const u32, n: i8) -> u32 {
     let this = MatchManager(this);
-    let (mut melhor, mut nota) = (0usize, 0i16);
-    for i in 0..n.max(0) as usize {
-        let p = Staff(*list.add(i));
+    let (mut melhor, mut nota) = (0u32, 0i16);
+    for i in 0..n.max(0) as u32 {
+        let p = Staff(*list.add(i as usize));
         if p.is_null() || p.player().is_null() {
             continue;
         }
@@ -2509,7 +2509,7 @@ pub(crate) unsafe extern "thiscall" fn best_in_list(this: usize, list: *const us
 /// (`exe::match_man_get_captain_score` with club `.club()`) among the 20 in the block starting at `.players()`; the
 /// first active one counts even with a negative rating, then only strictly higher; −1 with none active
 /// Original: `best_rated` (0x6e1a40, match_man.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn best_rated(this: usize) -> i8 {
+pub(crate) unsafe extern "thiscall" fn best_rated(this: u32) -> i8 {
     let this = MatchManager(this);
     let club = this.club();
     let mut p = this.players();
@@ -2538,10 +2538,10 @@ pub(crate) unsafe extern "thiscall" fn best_rated(this: usize) -> i8 {
 ///
 /// Then by age +0x18 (x0.5 below 18, x0.75 below 21, x0.9 below 24, x1.05 above 25), x0.9 if the days fall below (50 -
 /// +0x59) x 10, and x(0.01 x +0x5b + 0.9) with +0x5b below 10.
-pub(crate) unsafe extern "C" fn rate_player(person: usize, player: usize, club: usize) -> i16 {
+pub(crate) unsafe extern "C" fn rate_player(person: u32, player: u32, club: u32) -> i16 {
     let player = MatchPlayer(player);
     let club = Club(club);
-    let contract: unsafe extern "thiscall" fn(usize, usize, usize) -> usize = core::mem::transmute(FN_CONTRACT_MANAGER_GET_CONTRACT_FOR_CLUB);
+    let contract: unsafe extern "thiscall" fn(u32, u32, u32) -> u32 = core::mem::transmute(FN_CONTRACT_MANAGER_GET_CONTRACT_FOR_CLUB as usize);
     let p = Staff(if !player.is_null() { player.staff().addr() } else { person });
     if p.is_null() {
         return -10000;
@@ -2619,31 +2619,31 @@ pub(crate) unsafe extern "C" fn rate_player(person: usize, player: usize, club: 
 /// Original: `apply_squad_rule` (0x6e8910, match_man.cpp, cdecl).
 #[allow(clippy::too_many_arguments)]
 pub(crate) unsafe extern "C" fn apply_squad_rule(
-    club: usize, manager: usize, rule: usize, mode: u32, nt: u32, nb: u32, nr: u32, starters: usize, bench: usize, reserve: usize,
-    out: usize, codes: usize, curtos: usize, marks: usize, bytes: usize, side: usize,
+    club: u32, manager: u32, rule: u32, mode: u32, nt: u32, nb: u32, nr: u32, starters: u32, bench: u32, reserve: u32,
+    out: u32, codes: u32, curtos: u32, marks: u32, bytes: u32, side: u32,
 ) {
     let side = MatchManager(side);
     let club = Club(club);
     if read_i8(rule + 0) == 0 || read_i8(rule + 5) >= read_i8(rule + 4) {
         return;
     }
-    let pick: AssignPositionsFn = core::mem::transmute(FN_MATCH_MAN_ASSIGN_PLAYERS_TO_POSITIONS);
-    let rating: unsafe extern "C" fn(usize, usize, usize, u32, u32, usize, usize, u32, u32, u32, u32, u32, u32, u32, u32) -> i32 =
-        core::mem::transmute(FN_MATCH_MAN_SCORE_PLAYER_FOR_ROLE);
+    let pick: AssignPositionsFn = core::mem::transmute(FN_MATCH_MAN_ASSIGN_PLAYERS_TO_POSITIONS as usize);
+    let rating: unsafe extern "C" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> i32 =
+        core::mem::transmute(FN_MATCH_MAN_SCORE_PLAYER_FOR_ROLE as usize);
     let restrito = |p: Staff| -> bool {
         let nation = club.nation().addr() as u32;
         match read_i8(rule + 0) {
-            1 => !p.is_null() && exe::database_is_staff_foreign(p, (nation) as usize, 1) != 0 && exe::database_is_staff_eu_national(p, (nation) as usize) == 0,
-            2 => !p.is_null() && exe::database_is_staff_foreign(p, (nation) as usize, 1) != 0,
+            1 => !p.is_null() && exe::database_is_staff_foreign(p, (nation) as u32, 1) != 0 && exe::database_is_staff_eu_national(p, (nation) as u32) == 0,
+            2 => !p.is_null() && exe::database_is_staff_foreign(p, (nation) as u32, 1) != 0,
             3 => !p.is_null() && read_i8(rule + 1) < (p.age() as i8),
             _ => false,
         }
     };
     let (nt, nb) = (nt as u8 as i8, nb as u8 as i8);
     let mut nr = nr as u8 as i8;
-    let res = |k: i8| (reserve as isize + 4 * k as isize) as *mut usize;
-    let sai = |k: i32| (out as isize + 4 * k as isize) as *mut usize;
-    let w = |base: usize, k: i32| *((base as isize + 2 * k as isize) as *const u16);
+    let res = |k: i8| (reserve as i32 + 4 * k as i32) as *mut u32;
+    let sai = |k: i32| (out as i32 + 4 * k as i32) as *mut u32;
+    let w = |base: u32, k: i32| *((base as i32 + 2 * k as i32) as *const u16);
     // removes `alvo` (or position `k`) from the reserves, putting the last one in its place
     let remove = |k: i8, nr: &mut i8| {
         if (k as i32) < *nr as i32 - 1 {
@@ -2654,7 +2654,7 @@ pub(crate) unsafe extern "C" fn apply_squad_rule(
         }
         *nr -= 1;
     };
-    let remove_target = |target: usize, nr: &mut i8| {
+    let remove_target = |target: u32, nr: &mut i8| {
         let mut k = 0i8;
         if 0 < *nr {
             loop {
@@ -2694,8 +2694,8 @@ pub(crate) unsafe extern "C" fn apply_squad_rule(
     let mut cod2 = [0u16; 50];
     let mut m8 = [0u32; 100];
     let mut b1 = [0u8; 52];
-    let mut cand = [0usize; 50];
-    let mut choice = [0usize; 50];
+    let mut cand = [0u32; 50];
+    let mut choice = [0u32; 50];
     let mut foul = read_i8(rule + 5);
     if foul < read_i8(rule + 2) {
         let mut swaps = read_i8(rule + 2) - foul;
@@ -2704,22 +2704,22 @@ pub(crate) unsafe extern "C" fn apply_squad_rule(
             let mut nv = 0i8;
             let mut k = 0i8;
             while k < nt {
-                if restrito(Staff(*((starters + 4 * k as usize) as *const usize))) {
-                    let i = nv as usize;
-                    slot[i] = k;
-                    code[i] = w(codes, k as i32);
-                    cod2[i] = if curtos == 0 { 0 } else { w(curtos, k as i32) };
-                    (m8[2 * i], m8[2 * i + 1]) = if marks == 0 { (0, 0) } else { (*((marks + 8 * k as usize) as *const u32), *((marks + 8 * k as usize + 4) as *const u32)) };
-                    b1[i] = if bytes == 0 { 0 } else { *((bytes + k as usize) as *const u8) };
+                if restrito(Staff(*((starters + 4 * k as u32) as *const u32))) {
+                    let i = nv as u32;
+                    slot[i as usize] = k;
+                    code[i as usize] = w(codes, k as i32);
+                    cod2[i as usize] = if curtos == 0 { 0 } else { w(curtos, k as i32) };
+                    (m8[(2 * i) as usize], m8[(2 * i + 1) as usize]) = if marks == 0 { (0, 0) } else { (*((marks + 8 * k as u32) as *const u32), *((marks + 8 * k as u32 + 4) as *const u32)) };
+                    b1[i as usize] = if bytes == 0 { 0 } else { *((bytes + k as u32) as *const u8) };
                     nv += 1;
                 }
                 k += 1;
             }
             let mut nc = 0i8;
-            for k in 0..nb.max(0) as usize {
-                let q = *((bench + 4 * k) as *const usize);
+            for k in 0..nb.max(0) as u32 {
+                let q = *((bench + 4 * k) as *const u32);
                 if q != 0 && !restrito(Staff(q)) {
-                    cand[nc as usize] = q;
+                    cand[nc as u32 as usize] = q;
                     nc += 1;
                 }
             }
@@ -2729,7 +2729,7 @@ pub(crate) unsafe extern "C" fn apply_squad_rule(
                     if reserve == 0 {
                         break;
                     }
-                    cand[nc as usize] = *res(k);
+                    cand[nc as u32 as usize] = *res(k);
                     nc += 1;
                     k += 1;
                     if k >= nr {
@@ -2738,8 +2738,8 @@ pub(crate) unsafe extern "C" fn apply_squad_rule(
                 }
             }
             if nc != 0 {
-                pick(cand.as_ptr() as usize, nc as u8 as u32, code.as_ptr() as usize, nv as u8 as u32, 0, choice.as_mut_ptr() as usize, mode, club.addr(), side.addr(),
-                    manager as u32, 0, m8.as_ptr() as usize, b1.as_ptr() as usize, mark, cod2.as_ptr() as usize);
+                pick(cand.as_ptr() as u32, nc as u8 as u32, code.as_ptr() as u32, nv as u8 as u32, 0, choice.as_mut_ptr() as u32, mode, club.addr(), side.addr(),
+                    manager as u32, 0, m8.as_ptr() as u32, b1.as_ptr() as u32, mark, cod2.as_ptr() as u32);
                 let mut best = 0i32;
                 let mut left_of_bench = false;
                 loop {
@@ -2747,18 +2747,18 @@ pub(crate) unsafe extern "C" fn apply_squad_rule(
                         break;
                     }
                     let mut esc = -1i32;
-                    for k in 0..nv as usize {
-                        if slot[k] == -1 {
+                    for k in 0..nv as u32 {
+                        if slot[k as usize] == -1 {
                             continue;
                         }
-                        let current = *sai(slot[k] as i32);
+                        let current = *sai(slot[k as usize] as i32);
                         if current == 0 {
                             continue;
                         }
-                        let valer = |p: Staff| rating(p.addr(), p.player().addr(), 0, code[k] as u32, mode, club.addr(), side.addr(), manager as u32, u32::MAX,
-                            m8[2 * k], m8[2 * k + 1], b1[k] as u32, mark, cod2[k] as u32, 0);
+                        let valer = |p: Staff| rating(p.addr(), p.player().addr(), 0, code[k as usize] as u32, mode, club.addr(), side.addr(), manager as u32, u32::MAX,
+                            m8[(2 * k) as usize], m8[(2 * k + 1) as usize], b1[k as usize] as u32, mark, cod2[k as usize] as u32, 0);
                         let a = valer(Staff(current));
-                        let b = if choice[k] == 0 { -1000000 } else { valer(Staff(choice[k])) };
+                        let b = if choice[k as usize] == 0 { -1000000 } else { valer(Staff(choice[k as usize])) };
                         if esc == -1 || a.wrapping_sub(b) < best {
                             best = a.wrapping_sub(b);
                             esc = k as i32;
@@ -2767,17 +2767,17 @@ pub(crate) unsafe extern "C" fn apply_squad_rule(
                     if esc < 0 {
                         break;
                     }
-                    let e = esc as usize;
-                    *sai(slot[e] as i32) = choice[e];
-                    remove_target(choice[e], &mut nr);
-                    for k in 0..nb.max(0) as usize {
-                        let q = (bench + 4 * k) as *mut usize;
-                        if choice[e] != 0 && *q == choice[e] {
+                    let e = esc as u32;
+                    *sai(slot[e as usize] as i32) = choice[e as usize];
+                    remove_target(choice[e as usize], &mut nr);
+                    for k in 0..nb.max(0) as u32 {
+                        let q = (bench + 4 * k) as *mut u32;
+                        if choice[e as usize] != 0 && *q == choice[e as usize] {
                             left_of_bench = true;
                             *q = 0;
                         }
                     }
-                    slot[e] = -1;
+                    slot[e as usize] = -1;
                     swaps -= 1;
                     if swaps == 0 {
                         break;
@@ -2785,22 +2785,22 @@ pub(crate) unsafe extern "C" fn apply_squad_rule(
                 }
                 if left_of_bench {
                     let mut n = 0i8;
-                    for k in 0..nb.max(0) as usize {
-                        let q = *((bench + 4 * k) as *const usize);
+                    for k in 0..nb.max(0) as u32 {
+                        let q = *((bench + 4 * k) as *const u32);
                         if q != 0 {
-                            choice[n as usize] = q;
+                            choice[n as u32 as usize] = q;
                             n += 1;
                         }
                     }
                     for k in 0..nr.max(0) {
                         if *res(k) != 0 {
-                            choice[n as usize] = *res(k);
+                            choice[n as u32 as usize] = *res(k);
                             n += 1;
                         }
                     }
                     if n != 0 {
-                        pick(choice.as_ptr() as usize, n as u8 as u32, codes + 2 * nt as isize as usize, nb as u8 as u32, 0, sai(nt as i32) as usize, mode,
-                            club.addr(), side.addr(), manager as u32, 0, 0, 0, 0, curtos.wrapping_add(2 * nt as isize as usize));
+                        pick(choice.as_ptr() as u32, n as u8 as u32, codes + 2 * nt as i32 as u32, nb as u8 as u32, 0, sai(nt as i32) as u32, mode,
+                            club.addr(), side.addr(), manager as u32, 0, 0, 0, 0, curtos.wrapping_add(2 * nt as i32 as u32));
                     }
                 }
             }
@@ -2816,10 +2816,10 @@ pub(crate) unsafe extern "C" fn apply_squad_rule(
     while k < nb {
         let j = nt as i32 + k as i32;
         if restrito(Staff(*sai(j))) {
-            let i = nv as usize;
-            code[i] = w(codes, j);
-            cod2[i] = w(curtos, j);
-            slot[i] = k;
+            let i = nv as u32;
+            code[i as usize] = w(codes, j);
+            cod2[i as usize] = w(curtos, j);
+            slot[i as usize] = k;
             nv += 1;
         }
         k += 1;
@@ -2833,7 +2833,7 @@ pub(crate) unsafe extern "C" fn apply_squad_rule(
             }
             let q = *res(k);
             if !(0..nb.max(0) as i32).any(|j| q == *sai(j + nt as i32)) {
-                cand[nc as usize] = q;
+                cand[nc as u32 as usize] = q;
                 nc += 1;
             }
             k += 1;
@@ -2842,25 +2842,25 @@ pub(crate) unsafe extern "C" fn apply_squad_rule(
             }
         }
         if nc != 0 {
-            pick(cand.as_ptr() as usize, nc as u8 as u32, code.as_ptr() as usize, nv as u8 as u32, 0, choice.as_mut_ptr() as usize, mode, club.addr(), side.addr(),
-                manager as u32, 0, 0, 0, 0, cod2.as_ptr() as usize);
+            pick(cand.as_ptr() as u32, nc as u8 as u32, code.as_ptr() as u32, nv as u8 as u32, 0, choice.as_mut_ptr() as u32, mode, club.addr(), side.addr(),
+                manager as u32, 0, 0, 0, 0, cod2.as_ptr() as u32);
             let mut best = 0i32;
             loop {
                 if nv == 0 || nv < 1 {
                     return;
                 }
                 let mut esc = -1i32;
-                for k in 0..nv as usize {
-                    if slot[k] == -1 {
+                for k in 0..nv as u32 {
+                    if slot[k as usize] == -1 {
                         continue;
                     }
-                    let current = *sai(slot[k] as i32 + nt as i32);
+                    let current = *sai(slot[k as usize] as i32 + nt as i32);
                     if current == 0 {
                         continue;
                     }
-                    let valer = |p: Staff| rating(p.addr(), p.player().addr(), 0, code[k] as u32, mode, club.addr(), side.addr(), manager as u32, u32::MAX, 0, 0, 0, 0, cod2[k] as u32, 0);
+                    let valer = |p: Staff| rating(p.addr(), p.player().addr(), 0, code[k as usize] as u32, mode, club.addr(), side.addr(), manager as u32, u32::MAX, 0, 0, 0, 0, cod2[k as usize] as u32, 0);
                     let a = valer(Staff(current));
-                    let b = if choice[k] == 0 { -1000000 } else { valer(Staff(choice[k])) };
+                    let b = if choice[k as usize] == 0 { -1000000 } else { valer(Staff(choice[k as usize])) };
                     if esc == -1 || a.wrapping_sub(b) < best {
                         best = a.wrapping_sub(b);
                         esc = k as i32;
@@ -2869,10 +2869,10 @@ pub(crate) unsafe extern "C" fn apply_squad_rule(
                 if esc < 0 {
                     return;
                 }
-                let e = esc as usize;
-                *sai(slot[e] as i32 + nt as i32) = choice[e];
-                remove_target(choice[e], &mut nr);
-                slot[e] = -1;
+                let e = esc as u32;
+                *sai(slot[e as usize] as i32 + nt as i32) = choice[e as usize];
+                remove_target(choice[e as usize], &mut nr);
+                slot[e as usize] = -1;
                 foul -= 1;
                 if foul == 0 {
                     break;
@@ -2885,7 +2885,7 @@ pub(crate) unsafe extern "C" fn apply_squad_rule(
 // ---- the player ratings from match_man.cpp (0x6e6340 outside the match, 0x6e2f20 for a slot): common parts ----
 
 /// Date `a` (day +0 signed, year +2 unsigned) is before date `b`.
-pub(crate) unsafe fn match_man_date_is_before(a: usize, b: usize) -> bool {
+pub(crate) unsafe fn match_man_date_is_before(a: u32, b: u32) -> bool {
     let (aa, ab) = (read_u16(a + 2), read_u16(b + 2));
     aa < ab || (aa == ab && *(a as *const i16) < read_i16(b))
 }
@@ -2901,14 +2901,14 @@ pub(crate) unsafe fn scouted_over_a_year_ago(o: Staff, p: Staff) -> bool {
     if !match_man_date_is_before(o.addr() + staff::DATE_JOINED_CLUB, p.addr() + staff::DATE_JOINED_CLUB) {
         return false;
     }
-    let date: unsafe extern "thiscall" fn(usize, *mut [u8; 8], u32) -> *const [u8; 8] = core::mem::transmute(FN_DATE_SUB_DAYS);
+    let date: unsafe extern "thiscall" fn(u32, *mut [u8; 8], u32) -> *const [u8; 8] = core::mem::transmute(FN_DATE_SUB_DAYS as usize);
     let mut d = [0u8; 8];
     let r = date(G_CURRENT_DATE, &mut d, 0x16d);
-    match_man_date_is_before(r as usize, p.addr() + staff::DATE_JOINED_CLUB)
+    match_man_date_is_before(r as u32, p.addr() + staff::DATE_JOINED_CLUB)
 }
 
 /// Signed byte at p + k as i32.
-pub(crate) unsafe fn signed_byte_at(p: usize, k: usize) -> i32 {
+pub(crate) unsafe fn signed_byte_at(p: u32, k: u32) -> i32 {
     read_i8(p + k) as i32
 }
 
@@ -2919,9 +2919,9 @@ pub(crate) unsafe fn player_stat(f: PlayerSheet, k: u32, c: u32, x: f32) -> f64 
 
 /// Rating of player data `f` for position mask `m` from its attributes via table `tab`, with the main-position special
 /// cases.
-pub(crate) unsafe fn position_rating(f: PlayerSheet, m: u32, masc: u32, table: usize, main: bool) -> i32 {
-    let fb = |k: usize| signed_byte_at(f.addr(), k);
-    let t = |k: i32| *((table as isize + 4 * k as isize) as *const i32);
+pub(crate) unsafe fn position_rating(f: PlayerSheet, m: u32, masc: u32, table: u32, main: bool) -> i32 {
+    let fb = |k: u32| signed_byte_at(f.addr(), k);
+    let t = |k: i32| *((table as i32 + 4 * k as i32) as *const i32);
     let m16 = m as u16;
     let without_ala = m & 0x800 == 0 && m & 0x80 == 0;
     if m & 1 != 0 {
@@ -2965,7 +2965,7 @@ pub(crate) unsafe fn position_rating(f: PlayerSheet, m: u32, masc: u32, table: u
 
 /// Adjustment of the position mask by the player's game attributes; 100 when no bit matches.
 pub(crate) unsafe fn position_attribute_adjust(f: PlayerSheet, m: u32) -> i32 {
-    let fb = |k: usize| signed_byte_at(f.addr(), k);
+    let fb = |k: u32| signed_byte_at(f.addr(), k);
     if m & 0x1000 != 0 {
         (fb(player_sheet::FREE_ROLE) - 10) * 10
     } else if m & 0x80 != 0 {
@@ -3072,7 +3072,7 @@ pub(crate) unsafe fn injury_history_penalty(p: Staff, l4c: i32) -> i32 {
 
 /// Value from INJURY `exe::injury_get_fatigue` by person id (exe map: get_fatigue / word_0c; the code comment calls it reputation)
 /// [inference].
-pub(crate) unsafe fn injury_word_0c(p: usize) -> i16 {
+pub(crate) unsafe fn injury_word_0c(p: u32) -> i16 {
     exe::injury_get_fatigue(read_usize(G_INJURY), read_u32(p))
 }
 
@@ -3080,7 +3080,7 @@ pub(crate) unsafe fn injury_word_0c(p: usize) -> i16 {
 /// language/continent factor.
 #[allow(clippy::too_many_arguments)]
 pub(crate) unsafe fn age_and_foreigner_adjust(p: Staff, f: PlayerSheet, club: Club, flags: u32, pos: u32, masc: u32, age: i8, count: i8, mut l4c: i32) -> i32 {
-    let fb = |k: usize| signed_byte_at(f.addr(), k);
+    let fb = |k: u32| signed_byte_at(f.addr(), k);
     if flags & 0x100 != 0 {
         let cl = if masc & 1 != 0 { 0x1d } else { 0x19 };
         let y = read_f64(rdata::F64_3_5) - count as f64 * read_f64(rdata::F64_0_67);
@@ -3116,19 +3116,19 @@ pub(crate) unsafe fn age_and_foreigner_adjust(p: Staff, f: PlayerSheet, club: Cl
         c = 5;
     }
     if (0..=9).contains(&c) {
-        const IGUAL: [usize; 10] = [0x96a6a8, 0x96d588, 0x96d590, 0x96d598, 0x96d5a0, 0x96d5a8, 0x96d5b0, 0x96d5b8, 0x96d5c0, 0x96d5c8];
-        const OUTRO: [usize; 10] = [0x96d588, 0x96d590, 0x96d598, 0x96d5a0, 0x96d5a8, 0x96d5b0, 0x96d5b8, 0x96d5c0, 0x96d5c8, 0x968e50];
+        const IGUAL: [u32; 10] = [0x96a6a8, 0x96d588, 0x96d590, 0x96d598, 0x96d5a0, 0x96d5a8, 0x96d5b0, 0x96d5b8, 0x96d5c0, 0x96d5c8];
+        const OUTRO: [u32; 10] = [0x96d588, 0x96d590, 0x96d598, 0x96d5a0, 0x96d5a8, 0x96d5b0, 0x96d5b8, 0x96d5c0, 0x96d5c8, 0x968e50];
         let t = if pais.actual_region() == world_region::UK_AND_IRELAND { &IGUAL } else { &OUTRO };
-        l4c = ftol(l4c as f64 * read_f64(t[c as usize]));
+        l4c = ftol(l4c as f64 * read_f64(t[c as u32 as usize]));
     }
     l4c
 }
 
 /// Adjustment by contract (flag 0x2000000): days without club, wage vs owner and satisfaction, age, goalkeeper, injury
 /// and appearances.
-pub(crate) unsafe fn contract_adjust(p: Staff, f: PlayerSheet, club: Club, contract: usize, age: i8, mut l4c: i32) -> i32 {
+pub(crate) unsafe fn contract_adjust(p: Staff, f: PlayerSheet, club: Club, contract: u32, age: i8, mut l4c: i32) -> i32 {
     let contract = Contract(contract);
-    let fb = |k: usize| signed_byte_at(f.addr(), k);
+    let fb = |k: u32| signed_byte_at(f.addr(), k);
     let mul = |l: i32, k: f64| ftol(l as f64 * k);
     let owner = p.club_job();
     if owner.is_null() {
@@ -3187,13 +3187,13 @@ pub(crate) unsafe fn contract_adjust(p: Staff, f: PlayerSheet, club: Club, contr
         if let Some(st) = k {
             l4c = mul(l4c, st);
         }
-        if exe::staff_is_transfer_listed(p, (0) as usize) != 0 {
+        if exe::staff_is_transfer_listed(p, (0) as u32) != 0 {
             l4c = mul(l4c, read_f64(rdata::F64_0_95));
         }
     }
     let (cl, al) = (age, p.int_apps());
     // Some(0): a nota vira 5
-    let factor: Option<usize> = if cl > 0x22 {
+    let factor: Option<u32> = if cl > 0x22 {
         if al == 0 {
             Some(0x9689e0)
         } else if al < 8 {
@@ -3258,13 +3258,13 @@ pub(crate) unsafe fn contract_adjust(p: Staff, f: PlayerSheet, club: Club, contr
 ///
 /// `craque_meia` also turns on the star players' bonus in band 0x20 (only in `off_match_score`).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe fn scout_knowledge_bonus(p: Staff, f: PlayerSheet, club: Club, conhece: usize, obs: usize, who: Staff, pos: u32, masc: u32, age: i8, mut l4c: i32, craque_meia: bool) -> i32 {
-    let fb = |k: usize| signed_byte_at(f.addr(), k);
-    let kb = |k: usize| signed_byte_at(conhece, k);
+pub(crate) unsafe fn scout_knowledge_bonus(p: Staff, f: PlayerSheet, club: Club, conhece: u32, obs: u32, who: Staff, pos: u32, masc: u32, age: i8, mut l4c: i32, craque_meia: bool) -> i32 {
+    let fb = |k: u32| signed_byte_at(f.addr(), k);
+    let kb = |k: u32| signed_byte_at(conhece, k);
     if age <= 0x17 {
         l4c += ftol((kb(0x22) - 10) as f64 * read_f64(rdata::F64_0_6666666667));
     }
-    let g = |a: usize| -> unsafe extern "C" fn(usize, usize) -> u32 { core::mem::transmute(a) };
+    let g = |a: u32| -> unsafe extern "C" fn(u32, u32) -> u32 { core::mem::transmute(a as usize) };
     if g(0x547d30)(p.addr(), club.addr()) != 0 {
         let m = l4c as f64 * read_f64(rdata::F64_0_75);
         let x = (l4c - 10) as f64;
@@ -3480,7 +3480,7 @@ pub(crate) fn combine_rating(flags: u32, l40: i32, l4c: i32) -> i32 {
 /// perceived ability, age, contract and the scout's knowledge. -10000 with no player sheet (`.player()`) or below the
 /// cut-off.
 /// Original: `off_match_score` (0x6e6340, match_man.cpp, cdecl).
-pub(crate) unsafe extern "C" fn off_match_score(p: usize, pos: u32, flags: u32, club: usize, limit: i32, o: usize) -> i32 {
+pub(crate) unsafe extern "C" fn off_match_score(p: u32, pos: u32, flags: u32, club: u32, limit: i32, o: u32) -> i32 {
     let p = Staff(p);
     let o = Staff(o);
     let club = Club(club);
@@ -3491,7 +3491,7 @@ pub(crate) unsafe extern "C" fn off_match_score(p: usize, pos: u32, flags: u32, 
     if f.is_null() {
         return -10000;
     }
-    let fb = |k: usize| signed_byte_at(f.addr(), k);
+    let fb = |k: u32| signed_byte_at(f.addr(), k);
     let bd = read_usize(G_INJURY);
     let of_the_base = read_i32(p.addr()) < read_i32(G_STAFF_COUNT);
     let active = limit > -1;
@@ -3705,8 +3705,8 @@ pub(crate) unsafe fn outside_nation_penalty(p: Staff, club: Club, flags: u32, l4
 /// Original: `lineup_slot_score` (0x6e2f20, match_man.cpp, cdecl).
 #[allow(clippy::too_many_arguments)]
 pub(crate) unsafe extern "C" fn lineup_slot_score(
-    p: usize, f: usize, reg: usize, pos: u32, flags: u32, club: usize, side: usize, manager: usize, limit: i32, mark: u32, _marca_alta: u32,
-    bytes: u32, tactic: u32, pos2: u32, holiday: usize,
+    p: u32, f: u32, reg: u32, pos: u32, flags: u32, club: u32, side: u32, manager: u32, limit: i32, mark: u32, _marca_alta: u32,
+    bytes: u32, tactic: u32, pos2: u32, holiday: u32,
 ) -> i32 {
     let side = MatchManager(side);
     let f = PlayerSheet(f);
@@ -3717,11 +3717,11 @@ pub(crate) unsafe extern "C" fn lineup_slot_score(
     if p.is_null() || f.is_null() {
         return -10000;
     }
-    let fb = |k: usize| signed_byte_at(f.addr(), k);
-    let bd = *(G_INJURY as *const usize);
+    let fb = |k: u32| signed_byte_at(f.addr(), k);
+    let bd = *(G_INJURY as *const u32);
     let of_the_base = *(p.addr() as *const i32) < *(G_STAFF_COUNT as *const i32);
     let age = p.age() as i8;
-    let contract = if *(G_CONTRACT_MANAGER as *const usize) != 0 { exe::contract_manager_get_contract_for_club(*(G_CONTRACT_MANAGER as *const usize), p, club) } else { 0 };
+    let contract = if *(G_CONTRACT_MANAGER as *const u32) != 0 { exe::contract_manager_get_contract_for_club(*(G_CONTRACT_MANAGER as *const u32), p, club) } else { 0 };
     let without_value = flags & 0x800;
     let mut l24: i32 = 10000;
     let mut l28: i32 = 100;
@@ -3859,7 +3859,7 @@ pub(crate) unsafe extern "C" fn lineup_slot_score(
         l4c = injury_history_penalty_2c(p, l4c);
         let id = *(p.addr() as *const i32);
         let mut edi = l4c;
-        if *((*(G_STAFF_STATE_TABLE as *const usize) as isize + id as isize * (staff_state::SIZE as isize) + (staff_state::STATUS_FLAGS as isize)) as *const u8) & staff_state_status_flags::RETIREMENT_STATE != 0 {
+        if *((*(G_STAFF_STATE_TABLE as *const u32) as i32 + id as i32 * (staff_state::SIZE as i32) + (staff_state::STATUS_FLAGS as i32)) as *const u8) & staff_state_status_flags::RETIREMENT_STATE != 0 {
             if age > 0x28 {
                 return -1000000;
             }
@@ -3923,7 +3923,7 @@ pub(crate) unsafe extern "C" fn lineup_slot_score(
     }
     l4c = outside_nation_penalty(p, club, flags, l4c);
     if flags & 0x80000 != 0 && !side.is_null() {
-        let em = |o: usize| *((side.addr() + o) as *const usize) == p.addr();
+        let em = |o: u32| *((side.addr() + o) as *const u32) == p.addr();
         l4c += if em(match_manager::KEY_PLAYER_1) { 0x1e } else if em(match_manager::KEY_PLAYER_2) { 0x14 } else if em(match_manager::KEY_PLAYER_3) { 0xa } else { 0 };
     }
     // fatigue at the match minute reduces the extra
@@ -3985,7 +3985,7 @@ pub(crate) unsafe fn match_fatigue_offset(reg: MatchPlayer, goalkeeper: i32) -> 
         true
     } else {
         let side = reg.side();
-        let base = Engine((m.addr() as isize + side as isize * 0xd0) as usize);
+        let base = Engine((m.addr() as i32 + side as i32 * 0xd0) as u32);
         let t = base.side0_manager();
         let n = read_i32(G_STAFF_COUNT);
         if t.is_null() || read_i32(t.addr()) < n - 0x10 || read_i32(t.addr()) >= n || t.classification() == 0 {
@@ -4022,8 +4022,8 @@ pub(crate) unsafe fn match_fatigue_offset(reg: MatchPlayer, goalkeeper: i32) -> 
 
 /// Adjustment by tactic instructions (flag 0x8000): instruction bits, marking and tactic vs the player's attributes.
 pub(crate) unsafe fn tactic_instruction_adjust(f: PlayerSheet, lo: u32, b1: u8, tactic: u32, marked: bool, mut l4c: i32) -> i32 {
-    let fb = |k: usize| signed_byte_at(f.addr(), k);
-    let x = |k: usize, c: usize| ftol((fb(k) - 10) as f64 * read_f64(c));
+    let fb = |k: u32| signed_byte_at(f.addr(), k);
+    let x = |k: u32, c: u32| ftol((fb(k) - 10) as f64 * read_f64(c));
     let t13 = tactic as u8;
     let um = lo & 1 != 0;
     if lo & 4 != 0 || (um && t13 & 2 != 0) {
@@ -4083,9 +4083,9 @@ pub(crate) unsafe fn tactic_instruction_adjust(f: PlayerSheet, lo: u32, b1: u8, 
 /// Holiday bonus: a player in the 16-pair holiday list gets 40000 + 200 x rating if in the 11 and position accepted,
 /// else 200 x rating; weighted by player value.
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe fn holiday_selection_bonus(p: Staff, club: Club, holiday: usize, pos: u32, base: i32, without_value: u32, value: i32, mut l4c: i32) -> i32 {
+pub(crate) unsafe fn holiday_selection_bonus(p: Staff, club: Club, holiday: u32, pos: u32, base: i32, without_value: u32, value: i32, mut l4c: i32) -> i32 {
     let id = read_i32(p.addr());
-    let Some(k) = (0..16usize).find(|&k| read_i32(holiday + 8 * k) == id) else {
+    let Some(k) = (0..16u32).find(|&k| read_i32(holiday + 8 * k) == id) else {
         return l4c;
     };
     let accepted = || {
@@ -4131,10 +4131,10 @@ pub(crate) unsafe fn holiday_selection_bonus(p: Staff, club: Club, holiday: usiz
 /// Returns how many it selected
 /// Original: `select_side` (0x6db500, match_man.cpp, thiscall, ret 0x24).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn select_side(t: usize, m: usize, side_manager: usize, rows: usize, players: usize, side: u32, club: usize, other: usize, game: usize, slots: *mut i8) -> i8 {
+pub(crate) unsafe extern "thiscall" fn select_side(t: u32, m: u32, side_manager: u32, rows: u32, players: u32, side: u32, club: u32, other: u32, game: u32, slots: *mut i8) -> i8 {
     let m = Engine(m);
     let game = Fixture(game);
-    let u = |q: usize, o: usize| read_usize(q + o);
+    let u = |q: u32, o: u32| read_usize(q + o);
     if m.is_null() {
         match_man_fatal_error(0x69);
     }
@@ -4167,7 +4167,7 @@ pub(crate) unsafe extern "thiscall" fn select_side(t: usize, m: usize, side_mana
     write_usize(t + match_manager::KEY_PLAYER_3, 0);
     write_usize(t + match_manager::KEY_PLAYER_2, 0);
     write_usize(t + 6, 0);
-    write_usize(t + match_manager::TACTICS, m.addr() + engine::TACTICS + (side as u8 as i8 as isize * (formation_fields::SIZE as isize)) as usize);
+    write_usize(t + match_manager::TACTICS, m.addr() + engine::TACTICS + (side as u8 as i8 as i32 * (formation_fields::SIZE as i32)) as u32);
     write_usize(t + match_manager::OPPONENT, other);
     let home = (club == u(game.addr(), fixture::HOME_CLUB) && (game.home_side_mark() as i8) == 0) || (club == u(game.addr(), fixture::AWAY_CLUB) && game.away_side_mark() == 0);
     if home {
@@ -4195,7 +4195,7 @@ pub(crate) unsafe extern "thiscall" fn select_side(t: usize, m: usize, side_mana
             match_man_fatal_error(0xbc);
         }
         core::ptr::copy_nonoverlapping(r as *const u8, read_usize(t + match_manager::TACTICS) as *mut u8, 0x18e3);
-        let without_manager = |t: usize| {
+        let without_manager = |t: u32| {
             let x = exe::human_manager_get_stand_in_manager(read_usize(t + match_manager::CLUB));
             write_usize(t + match_manager::MANAGER, x);
             write_usize(t + match_manager::MANAGER_SHEET, if x != 0 { read_usize(x + staff::NON_PLAYER) } else { 0 });
@@ -4227,7 +4227,7 @@ pub(crate) unsafe extern "thiscall" fn select_side(t: usize, m: usize, side_mana
         let total = ((game.squad_rules() as u8) & 0xf) + 0xb;
         let mut k = 0u8;
         while (k as i8) < total as i8 {
-            let p = u(players + k as usize * 0x1be, 0x69);
+            let p = u(players + k as u32 * 0x1be, 0x69);
             if p != 0 && *(p as *const i32) < read_i32(G_STAFF_COUNT) {
                 *slots = (*slots).wrapping_add(1);
             }
@@ -4251,7 +4251,7 @@ pub(crate) unsafe extern "thiscall" fn select_side(t: usize, m: usize, side_mana
 /// observer's knowledge (`chance_to_know` of sheet `.non_player()`, levels `non_player::JUDGEMENT`/`+0x18`, up to 20).
 /// With the observer's sheet, high knowledge and a favourable seed, the exact current ability.
 /// Original: `perceived_ability` (0x6e86d0, match_man.cpp, cdecl).
-pub(crate) unsafe extern "C" fn perceived_ability(o: usize, p: usize, c: usize, kind: i8, rep: i16) -> i16 {
+pub(crate) unsafe extern "C" fn perceived_ability(o: u32, p: u32, c: u32, kind: i8, rep: i16) -> i16 {
     let p = Staff(p);
     let o = Staff(o);
     let c = Club(c);
@@ -4267,7 +4267,7 @@ pub(crate) unsafe extern "C" fn perceived_ability(o: usize, p: usize, c: usize, 
     } else {
         ((p.age() as u8)).wrapping_sub(if (sheet.goalkeeper() as u8) == 0x14 { 0x1a } else { 0x17 }) as i8
     };
-    let mut conhece = 0usize;
+    let mut conhece = 0u32;
     if !o.is_null() {
         conhece = o.non_player().addr();
         semente = semente.wrapping_add(read_i32(o.addr()));
@@ -4315,7 +4315,7 @@ pub(crate) fn first_difference(mo: &crate::comparison::MemorySnapshot, mr: &crat
 
 /// Fills a nation's award table: the count, the table (4 bytes an award, `exe::crt_malloc`; out of memory the error box
 /// of `cpp` at `line` and nothing more) and each award built from its spec in order.
-pub(crate) unsafe fn nation_awards_build(this: usize, specs: &[AwardSpec], cpp: usize, line: u32) {
+pub(crate) unsafe fn nation_awards_build(this: u32, specs: &[AwardSpec], cpp: u32, line: u32) {
     write_i16(this + nation_awards_fields::COUNT, specs.len() as i16);
     let table = exe::crt_malloc(4 * specs.len() as u32);
     write_usize(this + nation_awards_fields::TABLE, table);
@@ -4324,13 +4324,13 @@ pub(crate) unsafe fn nation_awards_build(this: usize, specs: &[AwardSpec], cpp: 
         return;
     }
     for (k, spec) in specs.iter().enumerate() {
-        write_usize(table + 4 * k, award_new(spec));
+        write_usize(table + ((4 * k) as u32), award_new(spec));
     }
 }
 
 /// A new award object from its spec (`exe::crt_operator_new` of the class size, then its constructor through the
 /// game's address); 0 when out of memory, as the original leaves it.
-pub(crate) unsafe fn award_new(spec: &AwardSpec) -> usize {
+pub(crate) unsafe fn award_new(spec: &AwardSpec) -> u32 {
     let size = match spec {
         AwardSpec::Year(_) => year_award_obj::SIZE,
         AwardSpec::Team(_) => team_award_obj::SIZE,
@@ -4342,15 +4342,15 @@ pub(crate) unsafe fn award_new(spec: &AwardSpec) -> usize {
     }
     match spec {
         AwardSpec::Year(a) => {
-            let f: unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> usize = core::mem::transmute(FN_YEAR_AWARD_CONSTRUCT);
+            let f: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32 = core::mem::transmute(FN_YEAR_AWARD_CONSTRUCT as usize);
             f(p, a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9], a[10])
         }
         AwardSpec::Team(a) => {
-            let f: unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> usize = core::mem::transmute(FN_TEAM_AWARD_CONSTRUCT);
+            let f: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32 = core::mem::transmute(FN_TEAM_AWARD_CONSTRUCT as usize);
             f(p, a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9])
         }
         AwardSpec::Month(a) => {
-            let f: unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> usize = core::mem::transmute(FN_MONTH_AWARD_CONSTRUCT);
+            let f: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32 = core::mem::transmute(FN_MONTH_AWARD_CONSTRUCT as usize);
             f(p, a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9], a[10], a[11])
         }
     }
@@ -4358,12 +4358,12 @@ pub(crate) unsafe fn award_new(spec: &AwardSpec) -> usize {
 
 /// The year award constructor (0x92fe80, thiscall, ret 0x2c) and the team award one (0x8af520, ret 0x28), as the
 /// nations' `init_awards` call them (through the hooks).
-pub(crate) const FN_YEAR_AWARD_CONSTRUCT: usize = 0x92fe80;
+pub(crate) const FN_YEAR_AWARD_CONSTRUCT: u32 = 0x92fe80;
 
-pub(crate) const FN_TEAM_AWARD_CONSTRUCT: usize = 0x8af520;
+pub(crate) const FN_TEAM_AWARD_CONSTRUCT: u32 = 0x8af520;
 
 /// `MONTH_AWARD::MONTH_AWARD` (0x766e10, thiscall, ret 0x30; 12 arguments), 0xa2 bytes.
-pub(crate) const FN_MONTH_AWARD_CONSTRUCT: usize = 0x766e10;
+pub(crate) const FN_MONTH_AWARD_CONSTRUCT: u32 = 0x766e10;
 
 pub(crate) const MONTH_AWARD_SIZE: u32 = 0xa2;
 

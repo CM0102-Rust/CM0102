@@ -33,18 +33,18 @@ macro_rules! team_second {
 
 
 /// Calls human_manager is_human_club(club, a, b, 0, 0).
-pub(crate) unsafe fn media_is_human_club(c: usize, a: u32, b: u32) -> u32 {
+pub(crate) unsafe fn media_is_human_club(c: u32, a: u32, b: u32) -> u32 {
     exe::human_manager_is_human_club(c, a, b, 0, 0)
 }
 
 /// Collects the human clubs that receive news about a player (TRANSFER_MANAGER collect_player_news_recipients,
 /// `exe::transfer_manager_collect_player_news_recipients`).
-pub(crate) unsafe fn player_news_recipients(player: Staff, marks: u32, out: *mut usize, max: u32) -> u8 {
+pub(crate) unsafe fn player_news_recipients(player: Staff, marks: u32, out: *mut u32, max: u32) -> u8 {
     exe::transfer_manager_collect_player_news_recipients(read_usize(G_TRANSFER_MANAGER), player, marks, out, max)
 }
 
 /// Writes a person's id and three name keys (+0x33 of +4, +8, +0xc) into news slots k..k+3.
-pub(crate) unsafe fn set_person_name_slots(write: unsafe extern "thiscall" fn(usize, i8, u32) -> u32, n: usize, k: i8, p: usize) {
+pub(crate) unsafe fn set_person_name_slots(write: unsafe extern "thiscall" fn(u32, i8, u32) -> u32, n: u32, k: i8, p: u32) {
     let p = Staff(p);
     write(n, k, read_usize(p.addr()) as u32);
     write(n, k + 1, read_usize(p.first_name() + names::ID) as u32);
@@ -53,9 +53,9 @@ pub(crate) unsafe fn set_person_name_slots(write: unsafe extern "thiscall" fn(us
 }
 
 /// Appends club c to the recipients array (max 30) if not already there.
-pub(crate) fn add_unique_recipient(dest: &mut [usize; 30], n: &mut u8, c: usize) {
-    if !dest[..(*n as i8).max(0) as usize].contains(&c) {
-        dest[*n as i8 as usize] = c;
+pub(crate) fn add_unique_recipient(dest: &mut [u32; 30], n: &mut u8, c: u32) {
+    if !dest[..(*n as i8).max(0) as u32 as usize].contains(&c) {
+        dest[*n as i8 as u32 as usize] = c;
         *n = n.wrapping_add(1);
     }
 }
@@ -88,22 +88,22 @@ pub(crate) fn add_unique_recipient(dest: &mut [usize; 30], n: &mut u8, c: usize)
 /// zero: the news that he will not sell (`exe::news_create_not_for_sale_story`) and his records go to 2. At the end,
 /// the vector is sorted (`exe::crt_qsort` with `compare_id_pair_keys`).
 /// Original: `Media::process_transfer_interest` (0x754a30, media.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn process_transfer_interest(this: usize) {
-    let write: unsafe extern "thiscall" fn(usize, i8, u32) -> u32 = core::mem::transmute(FN_NEWSITEM_SET_SLOT);
+pub(crate) unsafe extern "thiscall" fn process_transfer_interest(this: u32) {
+    let write: unsafe extern "thiscall" fn(u32, i8, u32) -> u32 = core::mem::transmute(FN_NEWSITEM_SET_SLOT as usize);
     if read_i32(this + media_fields::INTEREST_COUNT) == 0 {
         return;
     }
     // simplification: the owner’s manager stays from the previous pass when the player has no contract (the original does not rewrite it);
     // on the first pass the original reads the stack without a value: here 0
-    let mut manager_owner: usize = 0;
+    let mut manager_owner: u32 = 0;
     let mut i = 0i32;
     while i < read_i32(this + media_fields::INTEREST_COUNT) {
-        let r = read_usize(this + media_fields::TRANSFER_INTERESTS).wrapping_add((i as usize).wrapping_mul(25));
-        let person = Staff(read_usize(G_STAFF_TABLE).wrapping_add((read_i32(r) as usize).wrapping_mul(staff::SIZE)));
+        let r = read_usize(this + media_fields::TRANSFER_INTERESTS).wrapping_add((i as u32).wrapping_mul(25));
+        let person = Staff(read_usize(G_STAFF_TABLE).wrapping_add((read_i32(r) as u32).wrapping_mul(staff::SIZE)));
         let club = month_award_club_by_id(read_i32(r + transfer_interest::CLUB));
         let c = exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), person);
         write_usize(G_CONTRACT_LOOKUP_RESULT, c);
-        let (mut dono, mut vinc) = (0usize, 0usize);
+        let (mut dono, mut vinc) = (0u32, 0u32);
         if c != 0 {
             dono = (month_award_club_by_id(read_i32(c + 4))).addr();
             if dono != 0 {
@@ -114,13 +114,13 @@ pub(crate) unsafe extern "thiscall" fn process_transfer_interest(this: usize) {
         let mut today = [0u8; 8];
         core::ptr::copy_nonoverlapping(G_CURRENT_DATE as *const u8, today.as_mut_ptr(), 8);
         let mut end = [0u8; 8];
-        let p = exe::date_add_days(r + transfer_interest::DATE, (end.as_mut_ptr()) as usize, 0x1f); // cqc10: o interesse vale 31 dias
+        let p = exe::date_add_days(r + transfer_interest::DATE, (end.as_mut_ptr()) as u32, 0x1f); // cqc10: o interesse vale 31 dias
         covered!("cqc_10 interest");
         let (hd, ha) = (i16::from_le_bytes([today[0], today[1]]), u16::from_le_bytes([today[2], today[3]]));
         let expired = ha > read_i16(p + 2) as u16 || (ha == read_i16(p + 2) as u16 && hd > read_i16(p));
         if expired || manager_owner == 0 || person.player().is_null() {
             let n = read_i32(this + media_fields::INTEREST_COUNT);
-            let last = read_usize(this + media_fields::TRANSFER_INTERESTS).wrapping_add((n as usize).wrapping_mul(25)).wrapping_sub(25);
+            let last = read_usize(this + media_fields::TRANSFER_INTERESTS).wrapping_add((n as u32).wrapping_mul(25)).wrapping_sub(25);
             core::ptr::copy(last as *const u8, r as *mut u8, 25);
             write_i32(this + media_fields::INTEREST_COUNT, n - 1);
             continue; // the last one came into place i: the original goes back one and forward one
@@ -141,13 +141,13 @@ pub(crate) unsafe extern "thiscall" fn process_transfer_interest(this: usize) {
             let mut cancelar = false;
             let mut j = 0i32;
             while j < read_i32(this + media_fields::INTEREST_COUNT) && cnt < 5 {
-                let rj = read_usize(this + media_fields::TRANSFER_INTERESTS).wrapping_add((j as usize).wrapping_mul(25));
+                let rj = read_usize(this + media_fields::TRANSFER_INTERESTS).wrapping_add((j as u32).wrapping_mul(25));
                 if j != i && read_i32(rj) == read_i32(r) {
                     if read_u8(rj + transfer_interest::STATE) != 0 {
                         cancelar = true;
                         break;
                     }
-                    ids[cnt as usize] = read_i32(rj + transfer_interest::CLUB);
+                    ids[cnt as u32 as usize] = read_i32(rj + transfer_interest::CLUB);
                     cnt += 1;
                     write_u8(rj + transfer_interest::STATE, 1);
                 }
@@ -159,7 +159,7 @@ pub(crate) unsafe extern "thiscall" fn process_transfer_interest(this: usize) {
             }
             covered!("cqc_10 rumour");
             let mut news = [0u32; 0x3a]; // the local news
-            let n = news.as_mut_ptr() as usize;
+            let n = news.as_mut_ptr() as u32;
             exe::new_newsitem(n, 0xfbc, 0);
             set_person_name_slots(write, n, 0, person.addr());
             write(n, 4, if dono != 0 { read_usize(dono) as u32 } else { 0xffff_ffff });
@@ -201,21 +201,21 @@ pub(crate) unsafe extern "thiscall" fn process_transfer_interest(this: usize) {
             write(n, 0xf, cnt as i32 as u32);
             // the interested parties by reputation (highest to lowest)
             let rep = |id: i32| read_i16((month_award_club_by_id(id)).addr() + club::REPUTATION);
-            let c = cnt as usize;
+            let c = cnt as u32;
             for a in 0..c.saturating_sub(1) {
                 for b in a + 1..c {
-                    if rep(ids[b]) > rep(ids[a]) {
-                        ids.swap(a, b);
+                    if rep(ids[b as usize]) > rep(ids[a as usize]) {
+                        ids.swap(a as usize, b as usize);
                     }
                 }
             }
-            for (k, &id) in ids.iter().take(c).enumerate() {
+            for (k, &id) in ids.iter().take(c as usize).enumerate() {
                 write(n, 0x10 + k as i8, id as u32);
             }
             // the destinations
-            let mut dest = [0usize; 30];
+            let mut dest = [0u32; 30];
             let mut nd: u8 = if read_usize(G_TRANSFER_MANAGER) != 0 { player_news_recipients(person, 0xda, dest.as_mut_ptr(), 0x1e) } else { 0 };
-            for &id in ids.iter().take(c) {
+            for &id in ids.iter().take(c as usize) {
                 if (nd as i8) >= 0x1e {
                     break;
                 }
@@ -223,12 +223,12 @@ pub(crate) unsafe extern "thiscall" fn process_transfer_interest(this: usize) {
             }
             let total = read_i32(G_STAFF_COUNT);
             for q in 0..16i32 {
-                let h = Staff(read_usize(G_STAFF_TABLE).wrapping_add(((total - 1 - q) as usize).wrapping_mul(staff::SIZE)));
+                let h = Staff(read_usize(G_STAFF_TABLE).wrapping_add(((total - 1 - q) as u32).wrapping_mul(staff::SIZE)));
                 let hc = h.club_job();
                 if h.classification() == 0 || hc.is_null() {
                     continue;
                 }
-                for &id in ids.iter().take(c) {
+                for &id in ids.iter().take(c as usize) {
                     if (nd as i8) >= 0x1e {
                         break;
                     }
@@ -241,7 +241,7 @@ pub(crate) unsafe extern "thiscall" fn process_transfer_interest(this: usize) {
                     }
                 }
             }
-            for &d in dest.iter().take((nd as i8).max(0) as usize) {
+            for &d in dest.iter().take((nd as i8).max(0) as u32 as usize) {
                 exe::news_send_to_club_manager(read_usize(G_NEWS), n, d);
             }
             if pede {
@@ -269,8 +269,8 @@ pub(crate) unsafe extern "thiscall" fn process_transfer_interest(this: usize) {
                     exe::news_create_not_for_sale_story(person, dono, read_usize(dono + club::CHAIRMAN), 0);
                     let mut j = 0i32;
                     while j < read_i32(this + media_fields::INTEREST_COUNT) {
-                        let rj = read_usize(this + media_fields::TRANSFER_INTERESTS).wrapping_add((j as usize).wrapping_mul(25));
-                        if read_i32(rj) == read_i32(read_usize(this + media_fields::TRANSFER_INTERESTS).wrapping_add((i as usize).wrapping_mul(25))) {
+                        let rj = read_usize(this + media_fields::TRANSFER_INTERESTS).wrapping_add((j as u32).wrapping_mul(25));
+                        if read_i32(rj) == read_i32(read_usize(this + media_fields::TRANSFER_INTERESTS).wrapping_add((i as u32).wrapping_mul(25))) {
                             write_u8(rj + transfer_interest::STATE, 2);
                         }
                         j += 1;
@@ -300,18 +300,18 @@ pub(crate) unsafe extern "thiscall" fn process_transfer_interest(this: usize) {
 /// the sheet) above 8000: to all managers (`exe::news_send_to_all_managers`), otherwise to the interested human
 /// managers (`player_news_recipients` with 0xd8, up to 30, `exe::news_send_to_club_manager`).
 /// Original: `news_create_not_for_sale_story` (0x587600, media.cpp, cdecl).
-pub(crate) unsafe extern "C" fn news_create_not_for_sale_story(player: usize, club: usize, chairman: usize, other: usize) {
+pub(crate) unsafe extern "C" fn news_create_not_for_sale_story(player: u32, club: u32, chairman: u32, other: u32) {
     let chairman = Staff(chairman);
     let player = Staff(player);
     if player.is_null() || player.player().is_null() || club == 0 {
         return;
     }
-    let write: unsafe extern "thiscall" fn(usize, i8, u32) -> u32 = core::mem::transmute(FN_NEWSITEM_SET_SLOT);
-    let mut dest = [0usize; 30];
+    let write: unsafe extern "thiscall" fn(u32, i8, u32) -> u32 = core::mem::transmute(FN_NEWSITEM_SET_SLOT as usize);
+    let mut dest = [0u32; 30];
     let nd: u8 = if read_usize(G_TRANSFER_MANAGER) != 0 { player_news_recipients(player, 0xd8, dest.as_mut_ptr(), 0x1e) } else { 0 };
     covered!("cqc_10 will not sell news");
     let mut news = [0u32; 0x3a];
-    let n = news.as_mut_ptr() as usize;
+    let n = news.as_mut_ptr() as u32;
     exe::new_newsitem(n, 0xfbe, 0);
     set_person_name_slots(write, n, 0, player.addr());
     write(n, 4, if other != 0 { read_usize(other) as u32 } else { 0xffff_ffff });
@@ -331,7 +331,7 @@ pub(crate) unsafe extern "C" fn news_create_not_for_sale_story(player: usize, cl
     if !f.is_null() && f.world_reputation() > 0x1f40 {
         exe::news_send_to_all_managers(read_usize(G_NEWS), n);
     } else {
-        for &d in dest.iter().take((nd as i8).max(0) as usize) {
+        for &d in dest.iter().take((nd as i8).max(0) as u32 as usize) {
             exe::news_send_to_club_manager(read_usize(G_NEWS), n, d);
         }
     }
@@ -348,7 +348,7 @@ pub(crate) unsafe extern "C" fn news_create_not_for_sale_story(player: usize, cl
 /// [`G_MANAGER_MANAGER`], or 5000), the club's league and the manager's days (`exe::date_days_since`); with 180 days or
 /// more, the club's reputation and the delivery to the manager (`exe::news_send_to_club_manager`).
 /// Original: `Media::queue_trophy_praise_story` (0x75c390, media.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn queue_trophy_praise_story(_this: usize, club: usize, comp: usize, mark: u32) {
+pub(crate) unsafe extern "thiscall" fn queue_trophy_praise_story(_this: u32, club: u32, comp: u32, mark: u32) {
     let club = Club(club);
     if club.is_null() || club.manager().addr() == 0 || comp == 0 {
         return;
@@ -356,10 +356,10 @@ pub(crate) unsafe extern "thiscall" fn queue_trophy_praise_story(_this: usize, c
     if exe::database_is_national_team(club) != 0 {
         return;
     }
-    let write: unsafe extern "thiscall" fn(usize, i8, u32) -> u32 = core::mem::transmute(FN_NEWSITEM_SET_SLOT);
+    let write: unsafe extern "thiscall" fn(u32, i8, u32) -> u32 = core::mem::transmute(FN_NEWSITEM_SET_SLOT as usize);
     covered!("cqc_10 title news");
     let mut news = [0u32; 0x3a];
-    let n = news.as_mut_ptr() as usize;
+    let n = news.as_mut_ptr() as u32;
     exe::new_newsitem(n, 0x2e, 0);
     set_person_name_slots(write, n, 0, club.manager().addr());
     write(n, 4, read_usize(club.addr()) as u32);
@@ -374,7 +374,7 @@ pub(crate) unsafe extern "thiscall" fn queue_trophy_praise_story(_this: usize, c
     write(n, 9, mark as i8 as i32 as u32);
     let mm = read_usize(G_MANAGER_MANAGER);
     let conf = if mm != 0 {
-        read_i16(read_usize(mm).wrapping_add((read_i32(club.addr()) as usize).wrapping_mul(0x49)) + 6) as i32
+        read_i16(read_usize(mm).wrapping_add((read_i32(club.addr()) as u32).wrapping_mul(0x49)) + 6) as i32
     } else {
         0x1388
     };
@@ -393,12 +393,12 @@ pub(crate) unsafe extern "thiscall" fn queue_trophy_praise_story(_this: usize, c
 // simplification: the news item goes to the manager (allocates): original only; the copy carries the branch.
 
 /// CONTRACT_MANAGER get_contract_for_club (`exe::contract_manager_get_contract_for_club`) for a person and club.
-pub(crate) unsafe fn media_contract_for_club(person: usize, club: Club) -> usize {
+pub(crate) unsafe fn media_contract_for_club(person: u32, club: Club) -> u32 {
     exe::contract_manager_get_contract_for_club(read_usize(G_CONTRACT_MANAGER), person, club)
 }
 
 /// The person's whole contract at a club (+0..+0x4f) as a comparer region, or None.
-pub(crate) unsafe fn contract_region(person: usize, club: Club) -> Option<(usize, usize)> {
+pub(crate) unsafe fn contract_region(person: u32, club: Club) -> Option<(u32, u32)> {
     let c = media_contract_for_club(person, club);
     (c != 0).then_some((c, 0x50))
 }
@@ -411,7 +411,7 @@ pub(crate) unsafe fn contract_region(person: usize, club: Club) -> Option<(usize
 /// calls through `chamar`, in order.
 ///
 /// Outside the comparison (without RECORD_POST_MATCH) it just calls it.
-pub(crate) unsafe fn replay_inner_tape_calls<R>(call: &mut dyn FnMut(usize, usize, [u32; 5]) -> u32, f: impl FnOnce() -> R) -> R {
+pub(crate) unsafe fn replay_inner_tape_calls<R>(call: &mut dyn FnMut(u32, u32, [u32; 5]) -> u32, f: impl FnOnce() -> R) -> R {
     if !RECORD_POST_MATCH.load(std::sync::atomic::Ordering::Relaxed) {
         return f();
     }
@@ -429,8 +429,8 @@ pub(crate) unsafe fn replay_inner_tape_calls<R>(call: &mut dyn FnMut(usize, usiz
 /// The 50 squad players (`database_collect_club_squad` with 0, cdecl), the club's +0xbf (chairman), the manager (+0xcf) only when there is
 /// no human at the club (`exe::human_manager_is_human_club` with 0, 1, 0, 0, cdecl, via `chamar`: a tape unit) and outside types 11 to 15
 /// (`exe::database_is_player_job`, cdecl, byte +0x3d: player jobs), the +0xd3 (assistant) and the five dwords of +0x19f (coaches).
-pub(crate) unsafe fn club_staff_vector(club: Club, call: &mut dyn FnMut(usize, usize, [u32; 5]) -> u32) -> [usize; 58] {
-    let mut v = [0usize; 58];
+pub(crate) unsafe fn club_staff_vector(club: Club, call: &mut dyn FnMut(u32, u32, [u32; 5]) -> u32) -> [u32; 58] {
+    let mut v = [0u32; 58];
     exe::database_collect_club_squad(club, v.as_mut_ptr(), 0);
     v[50] = club.chairman().addr();
     let manager = club.manager();
@@ -441,7 +441,7 @@ pub(crate) unsafe fn club_staff_vector(club: Club, call: &mut dyn FnMut(usize, u
     };
     v[52] = club.assistant_manager();
     for k in 0..5 {
-        v[53 + k] = club.coaches(k);
+        v[53 + k] = club.coaches(k as u32);
     }
     v
 }
@@ -471,7 +471,7 @@ pub(crate) unsafe fn club_staff_vector(club: Club, call: &mut dyn FnMut(usize, u
 /// routine calls: the link `0x4cf5f0` (`0x75551e`, `0x7557dc`), the human `0x600a50` (`0x755598`) and the `0x4cf5f0`
 /// calls inside `0x544520` (`0x7554e8`) and `0x544600` (`0x75567f`, `0x7556ad`), the latter via
 /// `replay_inner_tape_calls`.
-pub(crate) unsafe fn squad_reaction_to_story_with(topic: u32, player: Staff, club: Club, ids: usize, n: u32, call: &mut dyn FnMut(usize, usize, [u32; 5]) -> u32) {
+pub(crate) unsafe fn squad_reaction_to_story_with(topic: u32, player: Staff, club: Club, ids: u32, n: u32, call: &mut dyn FnMut(u32, u32, [u32; 5]) -> u32) {
     if club.is_null() || player.is_null() {
         return;
     }
@@ -486,7 +486,7 @@ pub(crate) unsafe fn squad_reaction_to_story_with(topic: u32, player: Staff, clu
         let n = n as i8 as i32;
         let mut k = 0i32;
         while k < n {
-            let id = read_usize(ids + 4 * k as usize);
+            let id = read_usize(ids + 4 * k as u32);
             let other = Club(read_usize(G_CLUB_TABLE).wrapping_add(id.wrapping_mul(club::SIZE)));
             k += 1;
             let (celtic, rangers) = (read_usize(G_KEY_CLUB_GLASGOW_CELTIC), read_usize(G_KEY_CLUB_GLASGOW_RANGERS));
@@ -517,7 +517,7 @@ pub(crate) unsafe fn squad_reaction_to_story_with(topic: u32, player: Staff, clu
     if replay_inner_tape_calls(call, || exe::staff_is_transfer_listed_or_requested(player, 0)) != 0 {
         chance -= 0x19;
     } else {
-        let c = call(FN_CONTRACT_MANAGER_GET_CONTRACT_FOR_CLUB, read_usize(G_CONTRACT_MANAGER), [player.addr() as u32, club.addr() as u32, 0, 0, 0]) as usize;
+        let c = call(FN_CONTRACT_MANAGER_GET_CONTRACT_FOR_CLUB, read_usize(G_CONTRACT_MANAGER), [player.addr() as u32, club.addr() as u32, 0, 0, 0]) as u32;
         if c == 0 {
             chance -= 0xf;
         } else {
@@ -607,7 +607,7 @@ pub(crate) unsafe fn squad_reaction_to_story_with(topic: u32, player: Staff, clu
         if r1 > friendly_random(rating as i32) { // cqb8: o desafeto sorteado
             covered!("cqb_8 drawn grudge");
             call(FN_STAFF_ADD_DISLIKED_STAFF, 0, [p as u32, player.addr() as u32, 1, 0, 0]);
-            let c = call(FN_CONTRACT_MANAGER_GET_CONTRACT_FOR_CLUB, read_usize(G_CONTRACT_MANAGER), [p as u32, club.addr() as u32, 0, 0, 0]) as usize;
+            let c = call(FN_CONTRACT_MANAGER_GET_CONTRACT_FOR_CLUB, read_usize(G_CONTRACT_MANAGER), [p as u32, club.addr() as u32, 0, 0, 0]) as u32;
             if c != 0 {
                 let r = friendly_random(rating as i32);
                 if r < friendly_random(10) {
@@ -627,7 +627,7 @@ pub(crate) unsafe fn squad_reaction_to_story_with(topic: u32, player: Staff, clu
 /// squad status, ambition, loyalty and preferences; when drawn, the person comes to dislike the player and his contract
 /// gets flag 1 or the 0x800 complaints
 /// Original: `Media::apply_squad_reaction_to_player_story` (0x755340, media.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn apply_squad_reaction_to_player_story(_this: usize, topic: u32, player: usize, club: usize, ids: usize, n: u32) {
+pub(crate) unsafe extern "thiscall" fn apply_squad_reaction_to_player_story(_this: u32, topic: u32, player: u32, club: u32, ids: u32, n: u32) {
     squad_reaction_to_story_with(topic, Staff(player), Club(club), ids, n, &mut |r, t, a| dispatch_post_match_call(r, t, a))
 }
 
@@ -645,7 +645,7 @@ pub(crate) unsafe extern "thiscall" fn apply_squad_reaction_to_player_story(_thi
 ///
 /// The two calls with side effects go through `chamar`, and so does link `exe::contract_manager_get_contract_for_club` (0x7580c2, a tape unit) and, via
 /// `replay_inner_tape_calls`, what `get_player_injury_status` (0x7580ee) and `staff_is_transfer_listed_or_requested` (0x75810a) call as units inside them.
-pub(crate) unsafe fn warn_position_rivals_with(player: Staff, club: Club, call: &mut dyn FnMut(usize, usize, [u32; 5]) -> u32) {
+pub(crate) unsafe fn warn_position_rivals_with(player: Staff, club: Club, call: &mut dyn FnMut(u32, u32, [u32; 5]) -> u32) {
     if player.is_null() || player.player().is_null() || club.is_null() {
         return;
     }
@@ -669,11 +669,11 @@ pub(crate) unsafe fn warn_position_rivals_with(player: Staff, club: Club, call: 
             continue;
         }
         // cqb8: 0x4cf5f0 is a tape unit (direct and from inside 0x544520; 0x62c400 reaches 0x600a50)
-        let c = Contract(call(FN_CONTRACT_MANAGER_GET_CONTRACT_FOR_CLUB, read_usize(G_CONTRACT_MANAGER), [p.addr() as u32, club.addr() as u32, 0, 0, 0]) as usize);
+        let c = Contract(call(FN_CONTRACT_MANAGER_GET_CONTRACT_FOR_CLUB, read_usize(G_CONTRACT_MANAGER), [p.addr() as u32, club.addr() as u32, 0, 0, 0]) as u32);
         if c.is_null() || p.player().is_null() || c.happiness() <= 0 {
             continue;
         }
-        if replay_inner_tape_calls(call, || exe::injury_get_player_injury_status(read_usize(G_INJURY), player)) == 2 || (c.grievances() as usize) & 0x101 != 0
+        if replay_inner_tape_calls(call, || exe::injury_get_player_injury_status(read_usize(G_INJURY), player)) == 2 || (c.grievances() as u32) & 0x101 != 0
             || replay_inner_tape_calls(call, || exe::staff_is_transfer_listed_or_requested(p, club)) != 0
         {
             continue;
@@ -711,13 +711,13 @@ pub(crate) unsafe fn warn_position_rivals_with(player: Staff, club: Club, call: 
 /// with a high-reputation player linked to the club and more than two squad players in his position: the unsettled
 /// position rivals (by ambition and loyalty, by a draw) get contract flag 0x800, and the first one gives story 0x25
 /// Original: `Media::warn_squad_of_position_rival` (0x758010, media.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn warn_squad_of_position_rival(_this: usize, player: usize, club: usize, _a: u32, _b: u32) {
+pub(crate) unsafe extern "thiscall" fn warn_squad_of_position_rival(_this: u32, player: u32, club: u32, _a: u32, _b: u32) {
     warn_position_rivals_with(Staff(player), Club(club), &mut |r, t, a| dispatch_post_match_call(r, t, a))
 }
 
 /// Answers 1 and 2 of each case in the jump table of `media_format_response_option_label` (the 3rd, for all, is "No Comment", 0xa27808); the case
 /// comes from the exe's byte table at 0x7356f4 (type − 3, up to 0x7f; above that, 21).
-pub(crate) const PRESS_ANSWERS: [(usize, usize); 22] = [
+pub(crate) const PRESS_ANSWERS: [(u32, u32); 22] = [
     (0xa27700, 0xa2771c), (0xa27670, 0xa2767c), (0xa27688, 0xa276a4), (0xa276e4, 0xa276f0), (0xa2773c, 0xa27770),
     (0xa2764c, 0xa2765c), (0xa27430, 0xa2743c), (0xa2762c, 0xa2763c), (0xa2744c, 0xa27460), (0xa275d0, 0xa27534),
     (0xa27554, 0xa27574), (0xa27510, 0xa27534), (0xa275b4, 0xa275c0), (0xa274e0, 0xa274f8), (0xa27588, 0xa275a0),
@@ -730,14 +730,14 @@ pub(crate) const PRESS_ANSWERS: [(usize, usize); 22] = [
 /// output (`FN_LANGLIB_SPRINTF`), for the stories screen (0x742b3b, with 0xde1f64 and 0x7d0). A null output or a size
 /// below 15: nothing.
 /// Original: `media_format_response_option_label` (0x735160, media.cpp, stdcall).
-pub(crate) unsafe extern "stdcall" fn media_format_response_option_label(kind: u32, option: u32, out: usize, size: u32) {
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+pub(crate) unsafe extern "stdcall" fn media_format_response_option_label(kind: u32, option: u32, out: u32, size: u32) {
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     if out == 0 || (size as i16) < 0xf {
         return;
     }
     let k = (kind as i16 as i32).wrapping_sub(3) as u32;
-    let case = if k > 0x7f { 21 } else { read_u8(0x7356f4 + k as usize) as usize };
-    let (um, dois) = PRESS_ANSWERS[case];
+    let case = if k > 0x7f { 21 } else { read_u8(0x7356f4 + k as u32) as u32 };
+    let (um, dois) = PRESS_ANSWERS[case as usize];
     let text = match option as i8 {
         1 => um,
         2 => dois,
@@ -747,8 +747,8 @@ pub(crate) unsafe extern "stdcall" fn media_format_response_option_label(kind: u
 }
 
 /// Staff record of id (0x6e bytes each in G_STAFF_TABLE).
-pub(crate) unsafe fn media_staff_by_id(id: i32) -> usize {
-    read_usize(G_STAFF_TABLE).wrapping_add((id as u32).wrapping_mul(staff::SIZE as u32) as usize)
+pub(crate) unsafe fn media_staff_by_id(id: i32) -> u32 {
+    read_usize(G_STAFF_TABLE).wrapping_add((id as u32).wrapping_mul(staff::SIZE as u32) as u32)
 }
 
 /// Staff natural position mask (`staff_get_natural_position_mask`).
@@ -757,12 +757,12 @@ pub(crate) unsafe fn natural_position_mask(person: Staff) -> u32 {
 }
 
 /// STAFF_CONTRACT get_flags (`contract_flags`, contract +0x40).
-pub(crate) unsafe fn media_contract_flags(c: usize) -> u32 {
+pub(crate) unsafe fn media_contract_flags(c: u32) -> u32 {
     exe::staff_contract_get_flags(c)
 }
 
 /// STAFF_CONTRACT clear_flags (`exe::staff_contract_clear_flags`) on a contract.
-pub(crate) unsafe fn clear_contract_flags(c: usize, marks: u32) {
+pub(crate) unsafe fn clear_contract_flags(c: u32, marks: u32) {
     exe::staff_contract_clear_flags(c, marks);
 }
 
@@ -779,7 +779,7 @@ pub(crate) static MEDIA_REACTION_STOPPED: AtomicBool = AtomicBool::new(false);
 
 /// STAFF_CONTRACT set_flags; in the dry run, checks whether it would trigger a transfer request and returns true (stop)
 /// if so.
-pub(crate) unsafe fn set_contract_flags_or_stop(c: usize, marks: u32) -> bool {
+pub(crate) unsafe fn set_contract_flags_or_stop(c: u32, marks: u32) -> bool {
     if MEDIA_REACTION_DRY_RUN.load(Relaxed) {
         MISS_TRAINING_DRY_RUN.store(true, Relaxed);
         MISS_TRAINING_DECISION.store(0, Relaxed);
@@ -805,7 +805,7 @@ pub(crate) unsafe fn would_request_transfer(c: Contract, marks: u32) -> bool {
     if function != 0xb && function != 0xf && function != 0xd {
         return false;
     }
-    let club = club_at(c.club() as i32 as isize).addr();
+    let club = club_at(c.club() as i32 as i32).addr();
     for o in [0xcf, 0xd3] {
         let t = read_usize(club + o);
         if t != 0 && read_usize(c.addr()) == read_usize(t) {
@@ -815,8 +815,8 @@ pub(crate) unsafe fn would_request_transfer(c: Contract, marks: u32) -> bool {
     if (c.morale() as i32) < 0 || c.leaving_on_bosman() != 0 {
         return false;
     }
-    let before = c.grievances() as usize;
-    c.set_grievances((before | marks as usize) as u32);
+    let before = c.grievances() as u32;
+    c.set_grievances((before | marks as u32) as u32);
     let exit = exe::staff_contract_wants_to_leave(c) != 0;
     c.set_grievances((before) as u32);
     if !exit {
@@ -832,7 +832,7 @@ pub(crate) unsafe fn would_request_transfer(c: Contract, marks: u32) -> bool {
 }
 
 /// STAFF_CONTRACT apply_event_flags (`exe::staff_contract_apply_event_flags`); in the dry run stops first if the person would request a transfer.
-pub(crate) unsafe fn apply_event_flags_or_stop(c: usize, marks: u32, person: Staff) -> bool {
+pub(crate) unsafe fn apply_event_flags_or_stop(c: u32, marks: u32, person: Staff) -> bool {
     if MEDIA_REACTION_DRY_RUN.load(Relaxed) && would_request_transfer(Contract(c), marks) {
         MEDIA_REACTION_STOPPED.store(true, Relaxed);
         return true;
@@ -842,11 +842,11 @@ pub(crate) unsafe fn apply_event_flags_or_stop(c: usize, marks: u32, person: Sta
 }
 
 /// STAFF_CONTRACT clear_grievances (`exe::staff_contract_clear_grievances`); in the dry run stops first if the transfer request would be withdrawn.
-pub(crate) unsafe fn clear_grievances_or_stop(c: usize, queixas: u32) -> bool {
+pub(crate) unsafe fn clear_grievances_or_stop(c: u32, queixas: u32) -> bool {
     let c = Contract(c);
     if MEDIA_REACTION_DRY_RUN.load(Relaxed) {
-        let before = c.grievances() as usize;
-        c.set_grievances((before & !(queixas as usize)) as u32);
+        let before = c.grievances() as u32;
+        c.set_grievances((before & !(queixas as u32)) as u32);
         let retira = should_withdraw_transfer_request(c).is_some();
         c.set_grievances((before) as u32);
         if retira {
@@ -859,7 +859,7 @@ pub(crate) unsafe fn clear_grievances_or_stop(c: usize, queixas: u32) -> bool {
 }
 
 /// Queues the signing celebration story (`queue_signing_celebration_story`); in the dry run stops instead.
-pub(crate) unsafe fn signing_celebration_or_stop(this: usize, p: Staff, club: Club, kind: u32, porta_voz: usize) -> bool {
+pub(crate) unsafe fn signing_celebration_or_stop(this: u32, p: Staff, club: Club, kind: u32, porta_voz: u32) -> bool {
     if MEDIA_REACTION_DRY_RUN.load(Relaxed) {
         MEDIA_REACTION_STOPPED.store(true, Relaxed);
         return true;
@@ -870,9 +870,9 @@ pub(crate) unsafe fn signing_celebration_or_stop(this: usize, p: Staff, club: Cl
 
 /// Picks the squad spokesman: among the club's 50 players other than p with reputation above 4250, the highest
 /// random(reputation + 20 x (+0x5b + +0x59) +- age adjustment).
-pub(crate) unsafe fn squad_spokesman(club: Club, p: Staff) -> usize {
-    let (mut melhor, mut quem) = (0i32, 0usize);
-    for j in 0..50usize {
+pub(crate) unsafe fn squad_spokesman(club: Club, p: Staff) -> u32 {
+    let (mut melhor, mut quem) = (0i32, 0u32);
+    for j in 0..50u32 {
         let m = Staff(club.squad(j));
         if m.is_null() || m.player().is_null() || m == p {
             continue;
@@ -925,7 +925,7 @@ pub(crate) unsafe fn squad_spokesman(club: Club, p: Staff) -> usize {
 /// `grievances::SAME_POSITION_SIGNING` cleared; if something changed and the player was a star, the unsettled team mate
 /// (`exe::media_queue_sale_unrest_story`).
 /// Original: `Media::process_transfer_squad_reactions` (0x758200, media.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn process_transfer_squad_reactions(this: usize, p: usize, new: usize, old: usize, flag: u32) {
+pub(crate) unsafe extern "thiscall" fn process_transfer_squad_reactions(this: u32, p: u32, new: u32, old: u32, flag: u32) {
     let p = Staff(p);
     let old = Club(old);
     let new = Club(new);
@@ -982,9 +982,9 @@ pub(crate) unsafe extern "thiscall" fn process_transfer_squad_reactions(this: us
     let rn = new.reputation();
     let limit = if rn < 0x9c4 { 0x14 } else if rn < 0x1482 { 0x19 } else if rn >= 0x1c52 { 0x20 } else { 0x1e }; // cqa13: the strong squad limit
     let same = exe::club_count_squad_with_position_mask(new, natural_position_mask(p)) as i8 as i32;
-    let days: unsafe extern "thiscall" fn(usize, u32, u32) -> i32 = core::mem::transmute(FN_DATE_DAYS_SINCE);
-    let category: unsafe extern "stdcall" fn(usize, usize) -> u8 = core::mem::transmute(FN_CONTRACT_MANAGER_GET_DESERVED_SQUAD_STATUS);
-    for j in 0..50usize {
+    let days: unsafe extern "thiscall" fn(u32, u32, u32) -> i32 = core::mem::transmute(FN_DATE_DAYS_SINCE as usize);
+    let category: unsafe extern "stdcall" fn(u32, u32) -> u8 = core::mem::transmute(FN_CONTRACT_MANAGER_GET_DESERVED_SQUAD_STATUS as usize);
+    for j in 0..50u32 {
         let m = new.squad(j);
         if m == 0 || read_usize(m + staff::PLAYER) == 0 || m == p.addr() {
             continue;
@@ -1045,7 +1045,7 @@ pub(crate) unsafe extern "thiscall" fn process_transfer_squad_reactions(this: us
     if sheet.world_reputation() > 0x186a {
         let rp = sheet.current_reputation();
         if rp as i32 + 0x2ee > new.reputation() as i32 || rp > 0x222e {
-            let row = read_usize(read_usize(G_MANAGER_MANAGER)).wrapping_add((read_i32(new.addr()) as u32).wrapping_mul(0x49) as usize);
+            let row = read_usize(read_usize(G_MANAGER_MANAGER)).wrapping_add((read_i32(new.addr()) as u32).wrapping_mul(0x49) as u32);
             let x = read_i16(row + 8).wrapping_add(0x1f4); // cqa13: a torcida comemora
             let x = if x < 1 { 1 } else if x > 10000 { 10000 } else { x };
             covered!("cqa_13 goal_crowd_reaction celebrates");
@@ -1089,7 +1089,7 @@ pub(crate) unsafe extern "thiscall" fn process_transfer_squad_reactions(this: us
         (0x23, 0x2e)
     };
     let same = exe::club_count_squad_with_position_mask(old, natural_position_mask(p)) as i8 as i32;
-    for j in 0..50usize {
+    for j in 0..50u32 {
         let m = old.squad(j);
         if m == 0 || read_usize(m + staff::PLAYER) == 0 || m == p.addr() {
             continue;
@@ -1217,7 +1217,7 @@ pub(crate) unsafe extern "thiscall" fn process_transfer_squad_reactions(this: us
 /// the club's reputation above 7250, the manager (id and keys) and `a`; it goes to the manager of the player's club
 /// (`exe::news_send_to_club_manager`).
 /// Original: `Media::queue_signing_celebration_story` (0x75b6e0, media.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn queue_signing_celebration_story(this: usize, p: usize, club: usize, kind: u32, a: u32, porta_voz: usize) {
+pub(crate) unsafe extern "thiscall" fn queue_signing_celebration_story(this: u32, p: u32, club: u32, kind: u32, a: u32, porta_voz: u32) {
     let p = Staff(p);
     let club = Club(club);
     if p.is_null() || p.nation().is_null() {
@@ -1232,10 +1232,10 @@ pub(crate) unsafe extern "thiscall" fn queue_signing_celebration_story(this: usi
     }
     covered!("cqa_13 celebration news");
     let mut local = [0u32; 0x3a]; // the local news item (0xe0 bytes)
-    let nt = local.as_mut_ptr() as usize;
+    let nt = local.as_mut_ptr() as u32;
     exe::new_newsitem(nt, 0xbe5, 0);
     exe::newsitem_set_slot(nt, 0, read_usize(p.addr()) as u32);
-    for k in 1..4usize {
+    for k in 1..4u32 {
         exe::newsitem_set_slot(nt, k as i8, read_usize(read_usize(p.addr() + staff::FIRST_NAME * k) + names::ID) as u32);
     }
     exe::newsitem_set_slot(nt, 4, read_usize(p.club_job().addr()) as u32);
@@ -1254,7 +1254,7 @@ pub(crate) unsafe extern "thiscall" fn queue_signing_celebration_story(this: usi
     let mut k: i8 = 0xb;
     if kind as u8 == 2 {
         exe::newsitem_set_slot(nt, 0xb, read_usize(porta_voz) as u32);
-        for j in 1..4usize {
+        for j in 1..4u32 {
             exe::newsitem_set_slot(nt, 0xb + j as i8, read_usize(read_usize(porta_voz + 4 * j) + names::ID) as u32);
         }
         k = 0xf;
@@ -1262,7 +1262,7 @@ pub(crate) unsafe extern "thiscall" fn queue_signing_celebration_story(this: usi
     exe::newsitem_set_slot(nt, k, (club.reputation() > 0x1c52) as u32);
     let t = p.club_job().manager().addr();
     exe::newsitem_set_slot(nt, k + 1, read_usize(t) as u32);
-    for j in 1..4usize {
+    for j in 1..4u32 {
         exe::newsitem_set_slot(nt, k + 1 + j as i8, read_usize(read_usize(t + 4 * j) + names::ID) as u32);
     }
     // simplification: the original pushes the index in a dword with uninitialized upper bytes; 0x785790 reads the char
@@ -1282,7 +1282,7 @@ pub(crate) unsafe extern "thiscall" fn queue_signing_celebration_story(this: usi
 /// 10), the outlet (`exe::media_pick_outlet_type_for_club`), the pundit (`exe::punditlist_pick_random_pundit` with the
 /// nation `.nation()` or −1) and 2; it goes to the old club's manager (`exe::news_send_to_club_manager`).
 /// Original: `Media::queue_sale_unrest_story` (0x75cfc0, media.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn queue_sale_unrest_story(_this: usize, old: usize, new: usize, p: usize, teammate: usize) {
+pub(crate) unsafe extern "thiscall" fn queue_sale_unrest_story(_this: u32, old: u32, new: u32, p: u32, teammate: u32) {
     let p = Staff(p);
     let teammate = Staff(teammate);
     let old = Club(old);
@@ -1294,12 +1294,12 @@ pub(crate) unsafe extern "thiscall" fn queue_sale_unrest_story(_this: usize, old
     }
     covered!("cqa_13 unsettling news");
     let mut local = [0u32; 0x3a];
-    let nt = local.as_mut_ptr() as usize;
+    let nt = local.as_mut_ptr() as u32;
     exe::new_newsitem(nt, 0xbe4, 0);
     let mut k: i8 = 0;
     for quem in [old.manager().addr(), teammate.addr(), p.addr()] {
         exe::newsitem_set_slot(nt, k, read_usize(quem) as u32);
-        for j in 1..4usize {
+        for j in 1..4u32 {
             exe::newsitem_set_slot(nt, k + j as i8, read_usize(read_usize(quem + 4 * j) + names::ID) as u32);
         }
         k += 4;
@@ -1320,13 +1320,13 @@ pub(crate) unsafe extern "thiscall" fn queue_sale_unrest_story(_this: usize, old
 // simplification: the news item goes to the manager’s inbox (allocates) and draws: original only; the copy carries the branch.
 
 /// True if the date (+4) of a regen queue entry is before today.
-pub(crate) unsafe fn is_regen_entry_due(e: usize) -> bool {
+pub(crate) unsafe fn is_regen_entry_due(e: u32) -> bool {
     exe::date_operator_3c(e + 4, read_usize(G_CURRENT_DATE) as u32, read_usize(G_CURRENT_DATE_LEAP) as u32) != 0 // cpw10: the entry is due
 }
 
 /// One rating of the rebuilt coach (`process_regen_queue`): max(pow(+0x22, 0x968950) x factor, record value v) x k, capped and
 /// truncated.
-pub(crate) unsafe fn rebuilt_coach_rating(person: Staff, v: i16, factor: Option<usize>, k: usize, ceiling: usize) -> u16 {
+pub(crate) unsafe fn rebuilt_coach_rating(person: Staff, v: i16, factor: Option<u32>, k: u32, ceiling: u32) -> u16 {
     let mut p = game_pow(person.int_apps() as f64, read_f64(rdata::F64_2));
     if let Some(f) = factor {
         p *= read_f64(f);
@@ -1354,13 +1354,13 @@ pub(crate) unsafe fn place_coach_at_ai_club(s: Staff) {
     if exe::human_manager_is_human_club(club, 1, 1, 0, 0) != 0 {
         return;
     }
-    let rep = |k: usize| {
+    let rep = |k: u32| {
         let f = s.player().current_reputation() as f64;
         let c = s.club_job().reputation() as f64 * read_f64(k);
         c > f
     };
     if rep(0x968968) && (exe::database_count_club_coaches(s.club_job()) as i8) < 5 {
-        for k in 0..5usize {
+        for k in 0..5u32 {
             let v = s.club_job().addr() + club::COACHES + 4 * k;
             if read_usize(v) == 0 {
                 write_usize(v, s.addr());
@@ -1414,7 +1414,7 @@ pub(crate) unsafe fn small_club_outlet() -> u32 {
 
 /// club reputation above 6250: outlet 0 to 6 from random(100); otherwise 2 or 4 from random(4)
 /// Original: `media_pick_outlet_type_for_club` (0x757f30, media.cpp, cdecl).
-pub(crate) unsafe extern "C" fn media_pick_outlet_type_for_club(club: usize) -> u32 {
+pub(crate) unsafe extern "C" fn media_pick_outlet_type_for_club(club: u32) -> u32 {
     let club = Club(club);
     if club.reputation() > 0x186a {
         big_club_outlet(friendly_random(100) as u8 as i8)
@@ -1429,7 +1429,7 @@ pub(crate) unsafe extern "C" fn media_pick_outlet_type_for_club(club: usize) -> 
 /// Used by the player's stories (`exe::media_create_player_media_story`): the outburst, the praise, wanting to play,
 /// and the signing celebration (`queue_signing_celebration_story`, in transfers).
 /// Original: `media_pick_outlet_type_for_person` (0x757fa0, media.cpp, cdecl).
-pub(crate) unsafe extern "C" fn media_pick_outlet_type_for_person(person: usize) -> u32 {
+pub(crate) unsafe extern "C" fn media_pick_outlet_type_for_person(person: u32) -> u32 {
     let person = Staff(person);
     if person.player().current_reputation() > 0x186a {
         big_club_outlet(friendly_random(100) as u8 as i8)
@@ -1440,8 +1440,8 @@ pub(crate) unsafe extern "C" fn media_pick_outlet_type_for_person(person: usize)
 
 /// The club's row in the manager manager table ([[G_MANAGER_MANAGER]] + id x 0x49; +6 board confidence, +8 fan
 /// confidence).
-pub(crate) unsafe fn manager_manager_row(club: Club) -> usize {
-    read_usize(read_usize(G_MANAGER_MANAGER)).wrapping_add((read_i32(club.addr()) as usize).wrapping_mul(0x49))
+pub(crate) unsafe fn manager_manager_row(club: Club) -> u32 {
+    read_usize(read_usize(G_MANAGER_MANAGER)).wrapping_add((read_i32(club.addr()) as u32).wrapping_mul(0x49))
 }
 
 /// Dampens a confidence change: halved drop / doubled rise for a favoured manager, the reverse for a disliked one;
@@ -1492,7 +1492,7 @@ pub(crate) unsafe fn board_confidence_change(club: Club, target: u32) -> i16 {
 }
 
 /// Adds v to a confidence word, clamped to 1..10000.
-pub(crate) unsafe fn add_clamped_confidence(p: usize, v: i16) {
+pub(crate) unsafe fn add_clamped_confidence(p: u32, v: i16) {
     let x = read_i16(p).wrapping_add(v);
     write_i16(p, x.clamp(1, 10000));
 }
@@ -1507,7 +1507,7 @@ pub(crate) unsafe fn add_clamped_confidence(p: usize, v: i16) {
 /// manager; with a `sujeito`, 10..13 the `sujeito` and 14 = 6 favoured, 7 rejected, 8 neither; then −1, the new
 /// confidence and 0.
 /// Original: `Media::adjust_supporter_confidence` (0x738340, media.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn adjust_supporter_confidence(_this: usize, club: usize, sujeito: usize, topic: u32, target: u32, variant: u32) {
+pub(crate) unsafe extern "thiscall" fn adjust_supporter_confidence(_this: u32, club: u32, sujeito: u32, topic: u32, target: u32, variant: u32) {
     let club = Club(club);
     let v = fan_confidence_change(club, target);
     covered!("cpo_5 goal_crowd_reaction");
@@ -1517,9 +1517,9 @@ pub(crate) unsafe extern "thiscall" fn adjust_supporter_confidence(_this: usize,
     if (-500..=500).contains(&v) {
         return;
     }
-    let write: unsafe extern "thiscall" fn(usize, i8, u32) -> u32 = core::mem::transmute(FN_NEWSITEM_SET_SLOT);
+    let write: unsafe extern "thiscall" fn(u32, i8, u32) -> u32 = core::mem::transmute(FN_NEWSITEM_SET_SLOT as usize);
     let mut local = [0u32; 0x38]; // the local news item (0xe0 bytes)
-    let n = local.as_mut_ptr() as usize;
+    let n = local.as_mut_ptr() as u32;
     exe::new_newsitem(n, 0xbe0, 0);
     write(n, 0, 0);
     write(n, 1, topic as i16 as i32 as u32);
@@ -1566,7 +1566,7 @@ pub(crate) unsafe extern "thiscall" fn adjust_supporter_confidence(_this: usize,
 /// and `.professionalism()` above 14, more than 1500 days at the club, value (`FN_CONTRACT_MANAGER_CALC_PLAYER_VALUE`)
 /// above 4,500,000 and reputation (+5 of the sheet) above 140.
 /// Original: `Media::adjust_board_confidence` (0x7386f0, media.cpp, thiscall, ret 0x18).
-pub(crate) unsafe extern "thiscall" fn adjust_board_confidence(_this: usize, club: usize, sujeito: usize, topic: u32, target: u32, variant: u32, sexto: u32) {
+pub(crate) unsafe extern "thiscall" fn adjust_board_confidence(_this: u32, club: u32, sujeito: u32, topic: u32, target: u32, variant: u32, sexto: u32) {
     let sujeito = Staff(sujeito);
     let club = Club(club);
     let v = board_confidence_change(club, target);
@@ -1578,11 +1578,11 @@ pub(crate) unsafe extern "thiscall" fn adjust_board_confidence(_this: usize, clu
         return;
     }
     covered!("cpo_5 board news");
-    let write: unsafe extern "thiscall" fn(usize, i8, u32) -> u32 = core::mem::transmute(FN_NEWSITEM_SET_SLOT);
-    let value: unsafe extern "thiscall" fn(usize, usize, usize, u32, u32, u32) -> i32 = core::mem::transmute(FN_CONTRACT_MANAGER_CALC_PLAYER_VALUE);
+    let write: unsafe extern "thiscall" fn(u32, i8, u32) -> u32 = core::mem::transmute(FN_NEWSITEM_SET_SLOT as usize);
+    let value: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32) -> i32 = core::mem::transmute(FN_CONTRACT_MANAGER_CALC_PLAYER_VALUE as usize);
     let conf = || if !club.is_null() { read_i16(manager_manager_row(club) + 6) } else { 0 };
     let mut local = [0u32; 0x38]; // the local news item (0xe0 bytes)
-    let n = local.as_mut_ptr() as usize;
+    let n = local.as_mut_ptr() as u32;
     exe::new_newsitem(n, 0xbe0, 0);
     write(n, 0, 1);
     write(n, 1, topic as i16 as i32 as u32);
@@ -1678,11 +1678,11 @@ pub(crate) unsafe extern "thiscall" fn adjust_board_confidence(_this: usize, clu
     exe::news_send_to_club_manager(read_usize(G_NEWS), n, club);
 }
 
-pub(crate) type NewsWriteFn = unsafe extern "thiscall" fn(usize, i8, u32) -> u32;
+pub(crate) type NewsWriteFn = unsafe extern "thiscall" fn(u32, i8, u32) -> u32;
 
 /// Writes a person's id and three keys (+0x33 of +4, +8, +0xc) into news slots from k; the +0xc one may be missing (-1)
 /// when optional.
-pub(crate) unsafe fn set_person_slots_optional(write: NewsWriteFn, n: usize, k: i8, p: Staff, opcional: bool) {
+pub(crate) unsafe fn set_person_slots_optional(write: NewsWriteFn, n: u32, k: i8, p: Staff, opcional: bool) {
     write(n, k, read_usize(p.addr()) as u32);
     write(n, k + 1, read_usize(p.first_name() + names::ID) as u32);
     write(n, k + 2, read_usize(p.second_name() + names::ID) as u32);
@@ -1691,8 +1691,8 @@ pub(crate) unsafe fn set_person_slots_optional(write: NewsWriteFn, n: usize, k: 
 }
 
 /// Returns the NEWSITEM constructor (`construct_news_item`) and set_slot (`set_news_field`) function pointers.
-pub(crate) unsafe fn news_item_fns() -> (unsafe extern "thiscall" fn(usize, u32, u32) -> usize, NewsWriteFn) {
-    (core::mem::transmute(FN_NEWSITEM_NEWSITEM), core::mem::transmute(FN_NEWSITEM_SET_SLOT))
+pub(crate) unsafe fn news_item_fns() -> (unsafe extern "thiscall" fn(u32, u32, u32) -> u32, NewsWriteFn) {
+    (core::mem::transmute(FN_NEWSITEM_NEWSITEM as usize), core::mem::transmute(FN_NEWSITEM_SET_SLOT as usize))
 }
 
 /// Days from the person's date at +0x3e/+0x42 to today (Date days_since).
@@ -1717,7 +1717,7 @@ pub(crate) const GRATITUDE_DRAW_CASE: [u8; 0x26] = [0, 5, 1, 5, 2, 3, 0, 3, 5, 2
 /// (`exe::injury_get_player_injury`): 0xc. For types 0, 6, 14 and 17: with the sheet's `.work_rate()` below 10, draw(3)
 /// + 2; otherwise draw(5), and 0 or 1 raises the sheet's `player_sheet::WORK_RATE` (up to 20).
 /// Original: `Media::queue_player_gratitude_news` (0x732c80, media.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn queue_player_gratitude_news(this: usize, player: usize, club: usize, kind: u32, variant: u32) {
+pub(crate) unsafe extern "thiscall" fn queue_player_gratitude_news(this: u32, player: u32, club: u32, kind: u32, variant: u32) {
     let player = Staff(player);
     let club = Club(club);
     if player.is_null() || player.player().is_null() || club.is_null() || club.manager().addr() == 0 {
@@ -1730,20 +1730,20 @@ pub(crate) unsafe extern "thiscall" fn queue_player_gratitude_news(this: usize, 
     covered!("cpo_7 gratitude");
     let (construir, gravar) = news_item_fns();
     let mut local = [0u32; 0x38]; // the local news item (0xe0 bytes)
-    let n = local.as_mut_ptr() as usize;
+    let n = local.as_mut_ptr() as u32;
     construir(n, 0xbda, 0);
     set_person_slots_optional(gravar, n, 0, player, true);
     gravar(n, 4, read_usize(club.addr()) as u32);
     // the media list (this +0, count at +8)
     let mut in_list = false;
-    for i in 0..read_i32(this + media_fields::STORY_LOG_COUNT).max(0) as usize {
+    for i in 0..read_i32(this + media_fields::STORY_LOG_COUNT).max(0) as u32 {
         let e = read_usize(this) + i * 0x17;
         if read_usize(e + story_log_entry::PERSON_A) == read_usize(player.addr()) && *((e + story_log_entry::RESPONSE) as *const u8) == 2 {
             in_list = true;
             break;
         }
     }
-    let f45 = contract.grievances() as usize;
+    let f45 = contract.grievances() as u32;
     let mut t = kind;
     if in_list || f45 & 0x2000 != 0 || f45 & 8 != 0 {
         if [0xe, 0, 2, 9, 0x23, 4, 7].contains(&(kind as i16)) {
@@ -1758,7 +1758,7 @@ pub(crate) unsafe extern "thiscall" fn queue_player_gratitude_news(this: usize, 
     let t = t as i16 as i32;
     gravar(n, 5, t as u32);
     gravar(n, 6, variant as i8 as i32 as u32);
-    let v = match if (t as u32) <= 0x25 { GRATITUDE_DRAW_CASE[t as usize] } else { 5 } {
+    let v = match if (t as u32) <= 0x25 { GRATITUDE_DRAW_CASE[t as u32 as usize] } else { 5 } {
         0 => {
             let sheet = player.player();
             if !sheet.is_null() && (sheet.work_rate() as i32) < 10 {
@@ -1806,7 +1806,7 @@ pub(crate) unsafe extern "thiscall" fn queue_player_gratitude_news(this: usize, 
 /// band), 3 if the type is 0x20, 1 or 0x1e with `.loyalty()` > 15, `.professionalism()` > 10 and more than 210 days at
 /// the club, otherwise 2; 7 = type, 8 = `quarto`, 9 = transfer listed (`exe::staff_is_transfer_listed_or_requested`).
 /// Original: `Media::post_player_backing_request_news` (0x743370, media.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn post_player_backing_request_news(_this: usize, player: usize, club: usize, kind: u32, quarto: u32) {
+pub(crate) unsafe extern "thiscall" fn post_player_backing_request_news(_this: u32, player: u32, club: u32, kind: u32, quarto: u32) {
     let player = Staff(player);
     if player.is_null() || player.player().is_null() || club == 0 {
         return;
@@ -1817,7 +1817,7 @@ pub(crate) unsafe extern "thiscall" fn post_player_backing_request_news(_this: u
     covered!("cpo_7 request for support");
     let (construir, gravar) = news_item_fns();
     let mut local = [0u32; 0x38]; // the local news item (0xe0 bytes)
-    let n = local.as_mut_ptr() as usize;
+    let n = local.as_mut_ptr() as u32;
     construir(n, 0xbcf, 0);
     set_person_slots_optional(gravar, n, 0, player, true);
     gravar(n, 4, read_usize(club) as u32);
@@ -1858,7 +1858,7 @@ pub(crate) unsafe extern "thiscall" fn post_player_backing_request_news(_this: u
 /// otherwise 0), 6 = `reply`, 7 = board confidence below 4000, 8 = topic, 9..0xc the manager. It goes to the managers
 /// of the clubs that `exe::transfer_manager_collect_player_news_recipients` ([0xde1f54], 0x21a, up to 30) returns.
 /// Original: `Media::post_player_criticism_reaction_news` (0x743a50, media.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn post_player_criticism_reaction_news(_this: usize, player: usize, club: usize, topic: u32, reply: u32) {
+pub(crate) unsafe extern "thiscall" fn post_player_criticism_reaction_news(_this: u32, player: u32, club: u32, topic: u32, reply: u32) {
     let player = Staff(player);
     let club = Club(club);
     if player.is_null() || player.player().is_null() || club.is_null() || club.manager().addr() == 0 {
@@ -1871,9 +1871,9 @@ pub(crate) unsafe extern "thiscall" fn post_player_criticism_reaction_news(_this
     covered!("cpo_7 reaction to criticism");
     let (construir, gravar) = news_item_fns();
     let mut local = [0u32; 0x38]; // the local news item (0xe0 bytes)
-    let n = local.as_mut_ptr() as usize;
+    let n = local.as_mut_ptr() as u32;
     construir(n, 0xbdc, 0);
-    let f45 = contract.grievances() as usize;
+    let f45 = contract.grievances() as u32;
     let mark = (f45 & 0x2000 != 0 || f45 & 8 != 0)
         && (player.professionalism() as i32) < 0xa
         && (player.temperament() as i32) > 0xa
@@ -1890,7 +1890,7 @@ pub(crate) unsafe extern "thiscall" fn post_player_criticism_reaction_news(_this
         if cat_ok && ((player.age() as i8) as i32) > 0x16 {
             if (player.loyalty() as i32) < 0xa && (player.ambition() as i32) > 0xf && (player.temperament() as i32) < 6 {
                 reaction = if mark && r == 2 { 3 } else { 1 };
-            } else if days_since_arrival(player) > 0x3e8 && (player.loyalty() as i32) > 0xf && (contract.grievances() as usize) & 0x181 == 0 {
+            } else if days_since_arrival(player) > 0x3e8 && (player.loyalty() as i32) > 0xf && (contract.grievances() as u32) & 0x181 == 0 {
                 reaction = if mark && r == 2 { 4 } else { 2 };
             }
         }
@@ -1901,16 +1901,16 @@ pub(crate) unsafe extern "thiscall" fn post_player_criticism_reaction_news(_this
     gravar(n, 7, (read_i16(row + 6) < 0xfa0) as u32); // board confidence below 4000
     gravar(n, 8, topic);
     set_person_slots_optional(gravar, n, 9, club.manager(), false);
-    let mut clubs = [0usize; 0x1e];
+    let mut clubs = [0u32; 0x1e];
     let tm = read_usize(G_TRANSFER_MANAGER);
     let k = if tm != 0 { exe::transfer_manager_collect_player_news_recipients(tm, player, 0x21a, clubs.as_mut_ptr(), 0x1e) as i8 } else { 0 };
-    for i in 0..k.max(0) as usize {
-        exe::news_send_to_club_manager(read_usize(G_NEWS), n, clubs[i]);
+    for i in 0..k.max(0) as u32 {
+        exe::news_send_to_club_manager(read_usize(G_NEWS), n, clubs[i as usize]);
     }
 }
 
 /// A notícia guardada na caixa: 0xdf bytes (+0xd6 id).
-pub(crate) const MEDIA_NEWS_ITEM_SIZE: usize = 0xdf;
+pub(crate) const MEDIA_NEWS_ITEM_SIZE: u32 = 0xdf;
 
 /// Player reputation (min 2000) over club reputation (clamped 2000..7500).
 pub(crate) unsafe fn player_club_reputation_ratio(player: Staff, club: Club) -> f64 {
@@ -1952,7 +1952,7 @@ pub(crate) fn story_type_case(kind: i16) -> u8 {
 /// (`contract::SQUAD_STATUS` >> 4), the age, the days at the club (`exe::date_days_since`), attributes of the record
 /// `.player()` and the weight; type 0x52 gives r × 0.75 + s3/max(s1, 1) − 0.4.
 /// Original: `Media::rate_player_form_for_story` (0x736720, media.cpp, thiscall, ret 0x18, st0).
-pub(crate) unsafe extern "thiscall" fn rate_player_form_for_story(_this: usize, player: usize, club: usize, contract: usize, kind: u32, mode: u32, weight: f32) -> f64 {
+pub(crate) unsafe extern "thiscall" fn rate_player_form_for_story(_this: u32, player: u32, club: u32, contract: u32, kind: u32, mode: u32, weight: f32) -> f64 {
     let player = Staff(player);
     let mut contract = contract;
     if contract == 0 {
@@ -2049,13 +2049,13 @@ pub(crate) unsafe extern "thiscall" fn rate_player_form_for_story(_this: usize, 
 /// club's name (`club::SHORT_NAME`) and gender (`.short_gender_name()`), puts it into `out` (`exe::text_set_string`)
 /// and links the name to the club (`exe::text_add_link`, type 0x7d5).
 /// Original: `Media::write_financial_trouble_news_text` (0x74af60, media.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn write_financial_trouble_news_text(_this: usize, news: usize, body: u32, out: usize) {
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+pub(crate) unsafe extern "thiscall" fn write_financial_trouble_news_text(_this: u32, news: u32, body: u32, out: u32) {
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     covered!("cpn_3 financial crisis text");
     let id = exe::newsitem_get_slot(news, 0) as i32;
     let severity = exe::newsitem_get_slot(news, 1) as i32;
     (exe::newsitem_get_slot(news, 2) as i32);
-    let club = Club(read_usize(G_CLUB_TABLE).wrapping_add((id as usize).wrapping_mul(club::SIZE)));
+    let club = Club(read_usize(G_CLUB_TABLE).wrapping_add((id as u32).wrapping_mul(club::SIZE)));
     let name = club.addr() + club::SHORT_NAME;
     let gender = (club.short_gender_name() as i8) as i32;
     let template = if body != 0 {
@@ -2072,12 +2072,12 @@ pub(crate) unsafe extern "thiscall" fn write_financial_trouble_news_text(_this: 
         0xa43528 // "Financial trouble at ..."
     };
     format(0xde1f64, template, gender, gender, name);
-    exe::text_set_string(out, (0xde1f64) as usize as *const u8);
-    exe::text_add_link(out, (name) as usize as *const u8, 0x7d5, club);
+    exe::text_set_string(out, (0xde1f64) as u32 as *const u8);
+    exe::text_add_link(out, (name) as u32 as *const u8, 0x7d5, club);
 }
 
 /// True if date a is before date b (year word unsigned, then day word signed).
-pub(crate) unsafe fn media_date_before(a: usize, b: usize) -> bool {
+pub(crate) unsafe fn media_date_before(a: u32, b: u32) -> bool {
     let (x, y) = (read_u16(a + 2), read_u16(b + 2));
     if x != y {
         return x < y;
@@ -2086,12 +2086,12 @@ pub(crate) unsafe fn media_date_before(a: usize, b: usize) -> bool {
 }
 
 /// The record's id (+0), or -1 when null.
-pub(crate) unsafe fn media_id_or_minus_one(p: usize) -> usize {
-    if p != 0 { read_usize(p) } else { usize::MAX }
+pub(crate) unsafe fn media_id_or_minus_one(p: u32) -> u32 {
+    if p != 0 { read_usize(p) } else { u32::MAX }
 }
 
 /// Builds the 23-byte record `log_story` stores (today's date, two ids, response, subtype, type).
-pub(crate) unsafe fn build_news_log_record(a: usize, b: usize, kind: u32, subtype: u32, reply: u32) -> [u8; 0x17] {
+pub(crate) unsafe fn build_news_log_record(a: u32, b: u32, kind: u32, subtype: u32, reply: u32) -> [u8; 0x17] {
     let mut r = [0u8; 0x17];
     r[..8].copy_from_slice(core::slice::from_raw_parts(G_CURRENT_DATE as *const u8, 8));
     r[8..0xc].copy_from_slice(&(media_id_or_minus_one(a) as u32).to_le_bytes());
@@ -2103,7 +2103,7 @@ pub(crate) unsafe fn build_news_log_record(a: usize, b: usize, kind: u32, subtyp
 }
 
 /// qsorts the 23-byte records with the comparer `compare_story_log_records`.
-pub(crate) unsafe fn sort_news_log(base: usize, n: usize) {
+pub(crate) unsafe fn sort_news_log(base: u32, n: u32) {
     exe::crt_qsort(base, n as u32, 0x17, 0x757ee0);
 }
 
@@ -2117,7 +2117,7 @@ pub(crate) unsafe fn sort_news_log(base: usize, n: usize) {
 /// Without a log, it allocates 20 (`exe::crt_malloc`; without memory, box 0x6e11 and the end); when full, it grows by
 /// 20 (realloc `exe::crt_realloc`; box 0x6e1c).
 /// Original: `Media::log_story` (0x757a50, media.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn log_story(this: usize, a: usize, b: usize, kind: u32, subtype: u32, reply: u32) {
+pub(crate) unsafe extern "thiscall" fn log_story(this: u32, a: u32, b: u32, kind: u32, subtype: u32, reply: u32) {
     covered!("cpl_6 record story");
     if read_usize(this) == 0 {
         let p = exe::crt_malloc(0x1cc);
@@ -2142,7 +2142,7 @@ pub(crate) unsafe extern "thiscall" fn log_story(this: usize, a: usize, b: usize
     write_usize(item() + 8, media_id_or_minus_one(a));
     write_usize(item() + story_log_entry::PERSON_B, media_id_or_minus_one(b));
     copy_record_date(item(), G_CURRENT_DATE);
-    write_usize(item() + story_log_entry::TYPE, kind as usize);
+    write_usize(item() + story_log_entry::TYPE, kind as u32);
     write_i16(item() + story_log_entry::SUBTYPE, subtype as u8 as i8 as i16);
     write_u8(item() + story_log_entry::RESPONSE, reply as u8);
     let n = read_usize(this + media_fields::STORY_LOG_COUNT).wrapping_add(1);
@@ -2159,13 +2159,13 @@ pub(crate) unsafe extern "thiscall" fn log_story(this: usize, a: usize, b: usize
 /// and the same place is looked at again. If any are left, it re-sorts (`sort_news_log`: qsort with
 /// `compare_story_log_records`). Without a log, nothing.
 /// Original: `Media::expire_story_log` (0x757c70, media.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn expire_story_log(this: usize) {
+pub(crate) unsafe extern "thiscall" fn expire_story_log(this: u32) {
     if read_usize(this) == 0 {
         return;
     }
     let mut i = 0i32;
     while i < read_usize(this + media_fields::STORY_LOG_COUNT) as i32 {
-        let r = read_usize(this).wrapping_add((i as usize).wrapping_mul(0x17));
+        let r = read_usize(this).wrapping_add((i as u32).wrapping_mul(0x17));
         let days = if read_usize(r + story_log_entry::TYPE) == 0xbdf {
             covered!("cpl_6 expire team story");
             let s = exe::utils_random(0x28); // the team history roll
@@ -2174,7 +2174,7 @@ pub(crate) unsafe extern "thiscall" fn expire_story_log(this: usize) {
             100 // the days of the other stories
         };
         let mut local = [0u8; 8];
-        let limit = exe::date_sub_days(G_CURRENT_DATE, (&mut local) as *mut [u8; 8] as usize, days);
+        let limit = exe::date_sub_days(G_CURRENT_DATE, (&mut local) as *mut [u8; 8] as u32, days);
         if media_date_before(r, limit) {
             let n = read_usize(this + media_fields::STORY_LOG_COUNT);
             let last = read_usize(this).wrapping_add(n.wrapping_mul(0x17)).wrapping_sub(0x17);
@@ -2198,14 +2198,14 @@ pub(crate) unsafe extern "thiscall" fn expire_story_log(this: usize) {
 /// comparison does not read); found and without `desde`, 1; with `desde`, 1 if the story is not older than it.
 /// Otherwise 0. `b` cannot be null (the original reads it without checking).
 /// Original: `Media::has_logged_story` (0x757da0, media.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn has_logged_story(this: usize, a: usize, b: usize, kind: u32, subtype: u32, desde: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn has_logged_story(this: u32, a: u32, b: u32, kind: u32, subtype: u32, desde: u32) -> u32 {
     let mut key = [0u8; 0x17];
-    exe::date_date_54a110(key.as_mut_ptr() as usize);
+    exe::date_date_54a110(key.as_mut_ptr() as u32);
     let s = subtype as u16;
     if kind == 0xbdf {
         covered!("cpl_6 team story already told");
         let n = read_usize(this + media_fields::STORY_LOG_COUNT) as i32;
-        for k in 0..n.max(0) as usize {
+        for k in 0..n.max(0) as u32 {
             let r = read_usize(this).wrapping_add(k * 0x17);
             if read_usize(r + story_log_entry::TYPE) == 0xbdf && read_usize(r + story_log_entry::PERSON_B) == read_usize(b) && read_u16(r + story_log_entry::SUBTYPE) == s {
                 return 1; // the team’s story already told
@@ -2217,7 +2217,7 @@ pub(crate) unsafe extern "thiscall" fn has_logged_story(this: usize, a: usize, b
     key[0x13..].copy_from_slice(&kind.to_le_bytes());
     key[0xc..0x10].copy_from_slice(&(read_usize(b) as u32).to_le_bytes());
     key[0x11..0x13].copy_from_slice(&s.to_le_bytes());
-    let e = exe::crt_bsearch(key.as_ptr() as usize, read_usize(this), read_usize(this + media_fields::STORY_LOG_COUNT) as u32, 0x17, 0x757ee0);
+    let e = exe::crt_bsearch(key.as_ptr() as u32, read_usize(this), read_usize(this + media_fields::STORY_LOG_COUNT) as u32, 0x17, 0x757ee0);
     if e == 0 {
         return 0;
     }
@@ -2228,17 +2228,17 @@ pub(crate) unsafe extern "thiscall" fn has_logged_story(this: usize, a: usize, b
 }
 
 /// Search key for `add_transfer_interest`: {player id, club id or -1}.
-pub(crate) unsafe fn interest_key(player: usize, club: usize) -> [u32; 2] {
+pub(crate) unsafe fn interest_key(player: u32, club: u32) -> [u32; 2] {
     [read_usize(player) as u32, if club != 0 { read_usize(club) as u32 } else { u32::MAX }]
 }
 
 /// True if the interest key is already in the media's sorted interest array (bsearch with `compare_id_pair_keys`).
-pub(crate) unsafe fn has_interest(this: usize, key: &[u32; 2]) -> bool {
+pub(crate) unsafe fn has_interest(this: u32, key: &[u32; 2]) -> bool {
     let base = read_usize(this + media_fields::TRANSFER_INTERESTS);
     if base == 0 {
         return false;
     }
-    exe::crt_bsearch(key.as_ptr() as usize, base, read_usize(this + media_fields::INTEREST_COUNT) as u32, 0x19, 0x757ea0) != 0
+    exe::crt_bsearch(key.as_ptr() as u32, base, read_usize(this + media_fields::INTEREST_COUNT) as u32, 0x19, 0x757ea0) != 0
 }
 
 /// Caps the interest value at 50,000,000.
@@ -2259,9 +2259,9 @@ pub(crate) fn cap_interest_value(value: i32) -> i32 {
 /// (`exe::crt_malloc`; without memory, box 0x665d and the end); when full, it grows by 20 (realloc `exe::crt_realloc`;
 /// box 0x6668). The key's default date (`exe::date_date_54a110`) is on the stack, as in the original.
 /// Original: `Media::add_transfer_interest` (0x754740, media.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn add_transfer_interest(this: usize, player: usize, club: usize, value: i32, rating: f64) {
+pub(crate) unsafe extern "thiscall" fn add_transfer_interest(this: u32, player: u32, club: u32, value: i32, rating: f64) {
     let mut data = [0u8; 8];
-    exe::date_date_54a110(data.as_mut_ptr() as usize);
+    exe::date_date_54a110(data.as_mut_ptr() as u32);
     let key = interest_key(player, club);
     if has_interest(this, &key) {
         covered!("cpl_7 repeated interest");
@@ -2292,8 +2292,8 @@ pub(crate) unsafe extern "thiscall" fn add_transfer_interest(this: usize, player
     write_usize(item() + 4, read_usize(club));
     copy_record_date(item() + 8, G_CURRENT_DATE);
     write_u8(item() + transfer_interest::STATE, 0); // the rumour has not come out yet
-    write_usize(item() + transfer_interest::VALUE, cap_interest_value(value) as usize);
-    write_usize(item() + transfer_interest::RATING, ftol(rating * 100.0) as usize); // [0x9688a8] = 100.0
+    write_usize(item() + transfer_interest::VALUE, cap_interest_value(value) as u32);
+    write_usize(item() + transfer_interest::RATING, ftol(rating * 100.0) as u32); // [0x9688a8] = 100.0
     let n = read_usize(this + media_fields::INTEREST_COUNT).wrapping_add(1);
     write_usize(this + media_fields::INTEREST_COUNT, n); // mais um interesse
     exe::crt_qsort(read_usize(this + media_fields::TRANSFER_INTERESTS), n as u32, 0x19, 0x757ea0);
@@ -2301,7 +2301,7 @@ pub(crate) unsafe extern "thiscall" fn add_transfer_interest(this: usize, player
 
 /// null first; by the +0 id and, when equal, by +4 (−1 matches anything)
 /// Original: `compare_id_pair_keys` (0x757ea0, media.cpp, cdecl).
-pub(crate) unsafe extern "C" fn compare_id_pair_keys(a: usize, b: usize) -> i32 {
+pub(crate) unsafe extern "C" fn compare_id_pair_keys(a: u32, b: u32) -> i32 {
     if a == 0 {
         return -1;
     }
@@ -2324,25 +2324,25 @@ pub(crate) unsafe extern "C" fn compare_id_pair_keys(a: usize, b: usize) -> i32 
 /// Null first (`a` null −1, `b` null 1); by subject a (+8), subject b (+0xc) and type (+0x13), the difference of the
 /// first one that differs; when equal, the difference of the subtypes (signed words `story_log_entry::SUBTYPE`).
 /// Original: `compare_story_log_records` (0x757ee0, media.cpp, cdecl).
-pub(crate) unsafe extern "C" fn compare_story_log_records(a: usize, b: usize) -> i32 {
+pub(crate) unsafe extern "C" fn compare_story_log_records(a: u32, b: u32) -> i32 {
     if a == 0 {
         return -1;
     }
     if b == 0 {
         return 1;
     }
-    for o in [8usize, 0xc, 0x13] {
+    for o in [8u32, 0xc, 0x13] {
         let (x, y) = (read_usize(a + o) as i32, read_usize(b + o) as i32);
         if x != y {
             return x.wrapping_sub(y);
         }
     }
-    let s = |p: usize| read_i16(p + story_log_entry::SUBTYPE) as i32;
+    let s = |p: u32| read_i16(p + story_log_entry::SUBTYPE) as i32;
     s(a) - s(b)
 }
 
 /// Builds the 25-byte interest record `add_transfer_interest` appends (player, club, today, capped value, rating x 100).
-pub(crate) unsafe fn build_interest_record(player: usize, club: usize, value: i32, rating: f64) -> [u8; 0x19] {
+pub(crate) unsafe fn build_interest_record(player: u32, club: u32, value: i32, rating: f64) -> [u8; 0x19] {
     let mut r = [0u8; 0x19];
     r[..4].copy_from_slice(&(read_usize(player) as u32).to_le_bytes());
     r[4..8].copy_from_slice(&(read_usize(club) as u32).to_le_bytes());
@@ -2353,12 +2353,12 @@ pub(crate) unsafe fn build_interest_record(player: usize, club: usize, value: i3
 }
 
 /// Calls the exe's CRT qsort.
-pub(crate) unsafe fn media_crt_qsort(base: usize, n: i32, size: u32, comparar: usize) {
+pub(crate) unsafe fn media_crt_qsort(base: u32, n: i32, size: u32, comparar: u32) {
     exe::crt_qsort(base, (n) as u32, size, comparar);
 }
 
 /// Calls the exe's CRT bsearch.
-pub(crate) unsafe fn crt_bsearch(key: usize, base: usize, n: u32, size: u32, comparar: usize) -> usize {
+pub(crate) unsafe fn crt_bsearch(key: u32, base: u32, n: u32, size: u32, comparar: u32) -> u32 {
     exe::crt_bsearch(key, base, n, size, comparar)
 }
 
@@ -2369,16 +2369,16 @@ pub(crate) unsafe fn crt_bsearch(key: usize, base: usize, n: u32, size: u32, com
 /// each one of the person (+0 = id) is overwritten by the last one (6 dwords and a byte), the count goes down and the
 /// same place is looked at again. If any are left, it re-sorts (qsort `media_crt_qsort` with `compare_id_pair_keys`).
 /// Original: `Media::remove_transfer_interest` (0x7549b0, media.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn remove_transfer_interest(this: usize, person: usize) {
+pub(crate) unsafe extern "thiscall" fn remove_transfer_interest(this: u32, person: u32) {
     let n = (this + media_fields::INTEREST_COUNT) as *mut i32;
     let mut i = 0i32;
-    let mut off = 0usize;
+    let mut off = 0u32;
     if *n > 0 {
         loop {
-            let base = read_u32(this + media_fields::TRANSFER_INTERESTS) as usize;
+            let base = read_u32(this + media_fields::TRANSFER_INTERESTS) as u32;
             let r = base.wrapping_add(off);
             if read_u32(r) == read_u32(person) {
-                let last = base.wrapping_add((*n as usize).wrapping_mul(25)).wrapping_sub(25); // the last interest
+                let last = base.wrapping_add((*n as u32).wrapping_mul(25)).wrapping_sub(25); // the last interest
                 core::ptr::copy(last as *const u8, r as *mut u8, 25);
                 *n -= 1;
                 i -= 1;
@@ -2392,7 +2392,7 @@ pub(crate) unsafe extern "thiscall" fn remove_transfer_interest(this: usize, per
         }
     }
     if *n != 0 {
-        media_crt_qsort(read_u32(this + media_fields::TRANSFER_INTERESTS) as usize, *n, 0x19, 0x757ea0);
+        media_crt_qsort(read_u32(this + media_fields::TRANSFER_INTERESTS) as u32, *n, 0x19, 0x757ea0);
     }
 }
 
@@ -2404,7 +2404,7 @@ pub(crate) unsafe extern "thiscall" fn remove_transfer_interest(this: usize, per
 // simplification: only ax is faithful; the high 16 bits of the original’s eax are a register leftover (the caller uses ax)
 /// the kind of the media story about the player when it is a misbehaviour kind, else 0
 /// Original: `Media::get_finable_story_kind` (0x7357c0, media.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn get_finable_story_kind(average: usize, player: usize) -> u16 {
+pub(crate) unsafe extern "thiscall" fn get_finable_story_kind(average: u32, player: u32) -> u16 {
     let player = Staff(player);
     if player.is_null() || (player.club_job().addr() as u32) == 0 {
         return 0;
@@ -2412,13 +2412,13 @@ pub(crate) unsafe extern "thiscall" fn get_finable_story_kind(average: usize, pl
     let n = read_i32(average + 8);
     let base = read_usize(average);
     let id = read_u32(player.addr());
-    for i in 0..n.max(0) as usize {
+    for i in 0..n.max(0) as u32 {
         let e = base.wrapping_add(i * 0x17);
         if read_u32(e + story_log_entry::PERSON_A) != id || read_u8(0xa17be0) == 0xff {
             continue;
         }
         let kind = read_u16(e + story_log_entry::SUBTYPE);
-        let mut p = 0xa17be0usize;
+        let mut p = 0xa17be0u32;
         loop {
             if kind == read_i8(p) as i16 as u16 {
                 return kind;
@@ -2443,10 +2443,10 @@ pub(crate) unsafe extern "thiscall" fn get_finable_story_kind(average: usize, pl
 // simplification: only al is faithful (the original returns char)
 
 /// True if any 0x17-byte media news record has the player id at +8 and passes the predicate.
-pub(crate) unsafe fn any_news_for_player(average: usize, id: i32, accepted: impl Fn(usize) -> bool) -> bool {
+pub(crate) unsafe fn any_news_for_player(average: u32, id: i32, accepted: impl Fn(u32) -> bool) -> bool {
     let n = read_i32(average + 8);
     let base = read_usize(average);
-    (0..n.max(0) as usize).any(|k| {
+    (0..n.max(0) as u32).any(|k| {
         let r = base + k * 0x17;
         read_i32(r + 8) == id && accepted(r)
     })
@@ -2454,13 +2454,13 @@ pub(crate) unsafe fn any_news_for_player(average: usize, id: i32, accepted: impl
 
 /// whether the player has a story with response 2 in the media log
 /// Original: `story_with_response_two` (0x735780, media.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn story_with_response_two(average: usize, id: *const i32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn story_with_response_two(average: u32, id: *const i32) -> u32 {
     any_news_for_player(average, *id, |r| read_u8(r + story_log_entry::RESPONSE) == 2) as u32
 }
 
 /// whether the player has any story in the media log
 /// Original: `has_story` (0x735840, media.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn has_story(average: usize, id: *const i32) -> u8 {
+pub(crate) unsafe extern "thiscall" fn has_story(average: u32, id: *const i32) -> u8 {
     any_news_for_player(average, *id, |_| true) as u8
 }
 
@@ -2473,27 +2473,27 @@ pub(crate) unsafe extern "thiscall" fn has_story(average: usize, id: *const i32)
 /// the third, −1), 4 = club id, 5 = the story (`historia`), 6 = 0 and 7 = the variant: draw(4) for stories 0, 2 to 5,
 /// 13, 14, 17 and 35 (table 0x72bd2c), otherwise 0; it goes to the club's manager (`exe::news_send_to_club_manager`).
 /// Original: `media_queue_player_apology_news` (0x72bbf0, media.cpp, stdcall, ret 0xc).
-pub(crate) unsafe extern "stdcall" fn media_queue_player_apology_news(player: usize, club: usize, historia: i16) {
+pub(crate) unsafe extern "stdcall" fn media_queue_player_apology_news(player: u32, club: u32, historia: i16) {
     let player = Staff(player);
     if player.is_null() || (player.player().addr() as i32) == 0 || club == 0 {
         return;
     }
     covered!("media_queue_player_apology_news");
     let mut local = [0u32; 0x38];
-    let n = local.as_mut_ptr() as usize;
+    let n = local.as_mut_ptr() as u32;
     exe::new_newsitem(n, 0xbdb, 0);
     exe::newsitem_set_slot(n, 0, read_i32(player.addr()) as u32);
-    exe::newsitem_set_slot(n, 1, read_i32((player.first_name() as i32) as usize + names::ID) as u32);
-    exe::newsitem_set_slot(n, 2, read_i32((player.second_name() as i32) as usize + names::ID) as u32);
-    let third = (player.common_name() as i32) as usize;
+    exe::newsitem_set_slot(n, 1, read_i32((player.first_name() as i32) as u32 + names::ID) as u32);
+    exe::newsitem_set_slot(n, 2, read_i32((player.second_name() as i32) as u32 + names::ID) as u32);
+    let third = (player.common_name() as i32) as u32;
     exe::newsitem_set_slot(n, 3, if third == 0 { u32::MAX } else { read_i32(third + names::ID) as u32 });
     exe::newsitem_set_slot(n, 4, read_i32(club) as u32);
     let h = historia as i32;
     exe::newsitem_set_slot(n, 5, h as u32);
     exe::newsitem_set_slot(n, 6, 0);
-    let v = if (h as u32) <= 0x23 && *((0x72bd2c + h as usize) as *const u8) == 0 { exe::utils_random(4) } else { 0 };
+    let v = if (h as u32) <= 0x23 && *((0x72bd2c + h as u32) as *const u8) == 0 { exe::utils_random(4) } else { 0 };
     exe::newsitem_set_slot(n, 7, v as u32);
-    exe::news_send_to_club_manager(read_i32(G_NEWS) as usize, n, club);
+    exe::news_send_to_club_manager(read_i32(G_NEWS) as u32, n, club);
 }
 
 /// Draws a former international as the pundit for `club` (or to talk about `subject`), weighted by nation reputation
@@ -2509,15 +2509,15 @@ pub(crate) unsafe extern "stdcall" fn media_queue_player_apology_news(player: us
 /// (`exe::staff_is_disliked_by`). The one with the highest weight is kept (the first accepted always gets in). Without
 /// a club and without a subject: 0.
 /// Original: `Media::pick_former_international_pundit` (0x72b810, media.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn pick_former_international_pundit(_this: usize, club: usize, subject: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn pick_former_international_pundit(_this: u32, club: u32, subject: u32) -> u32 {
     let subject = Staff(subject);
     let club = Club(club);
     if subject.is_null() && club.is_null() {
         return 0;
     }
-    let _u = |p: usize| read_usize(p);
+    let _u = |p: u32| read_usize(p);
     let injury_word_0c = |nation: Nation| nation.reputation() as i32;
-    let (mut melhor, mut maior) = (0usize, 0i32);
+    let (mut melhor, mut maior) = (0u32, 0i32);
     for _ in 0..150 {
         let mut attempts = 0;
         let p = loop {
@@ -2526,7 +2526,7 @@ pub(crate) unsafe extern "thiscall" fn pick_former_international_pundit(_this: u
             if attempts >= 100 {
                 break 0;
             }
-            let p = read_usize(G_STAFF_TABLE).wrapping_add((r as usize).wrapping_mul(staff::SIZE));
+            let p = read_usize(G_STAFF_TABLE).wrapping_add((r as u32).wrapping_mul(staff::SIZE));
             if read_i8(p + staff::AGE) < 0x25 || read_u8(p + staff::INT_APPS) < 0x32 || read_usize(p + staff::NON_PLAYER) == 0 {
                 continue;
             }
@@ -2584,7 +2584,7 @@ pub(crate) unsafe extern "thiscall" fn pick_former_international_pundit(_this: u
 /// the rating, and then by families of types, each with its own chain of draws (`exe::utils_random`); 8/0x25 and 3/4
 /// can put the player on the manager's rejected list (`exe::staff_add_disliked_staff`).
 /// Original: `Media::pick_ai_manager_response` (0x735870, media.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn pick_ai_manager_response(this: usize, manager: usize, player: usize, kind: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn pick_ai_manager_response(this: u32, manager: u32, player: u32, kind: u32) -> u32 {
     let manager = Staff(manager);
     let player = Staff(player);
     if manager.is_null() || manager.non_player().is_null() {
@@ -2612,7 +2612,7 @@ pub(crate) unsafe extern "thiscall" fn pick_ai_manager_response(this: usize, man
         rating = ftol(exe::media_rate_player_form_for_story(this, player, club, contract, kind, 3, 0.0) * read_f32(rdata::F32_5) as f64);
     }
     let f = || manager.non_player(); // the manager record
-    let ch = |o: usize| exe::non_player_attribute_rating(f(), read_i8(f().addr() + o)) as i8 as i32; // the knowledge by attribute +o
+    let ch = |o: u32| exe::non_player_attribute_rating(f(), read_i8(f().addr() + o)) as i8 as i32; // the knowledge by attribute +o
     let k = kind as i16;
     if k == 0x83 {
         let t = contract_squad_status(contract);
@@ -2752,7 +2752,7 @@ pub(crate) unsafe extern "thiscall" fn pick_ai_manager_response(this: usize, man
                 let mut arg = 0;
                 if (player.player().work_rate() as u8) != 0 {
                     // the person’s 0x4f-byte record in [0xae2d0c] (+0xa, +0xb bit 7)
-                    let reg = |o: usize| read_u8(read_usize(G_STAFF_STATE_TABLE).wrapping_add((read_i32(player.addr()) as usize).wrapping_mul(staff_state::SIZE)) + o);
+                    let reg = |o: u32| read_u8(read_usize(G_STAFF_STATE_TABLE).wrapping_add((read_i32(player.addr()) as u32).wrapping_mul(staff_state::SIZE)) + o);
                     let e = exe::utils_random((2 - (reg(staff_state::STATUS_FLAGS) >> 7) as i32) * 20);
                     if exe::utils_random(reg(staff_state::UNREST_LEVEL) as i32) > e {
                         arg = 1;
@@ -3004,7 +3004,7 @@ pub(crate) unsafe extern "thiscall" fn pick_ai_manager_response(this: usize, man
 /// the nation (`exe::news_send_to_nation_managers`). The local news item is 0xe0 bytes (the delivery copies only up to
 /// +0xde).
 /// Original: `Media::post_financial_trouble_news` (0x74ae60, media.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn post_financial_trouble_news(_this: usize, club: usize) {
+pub(crate) unsafe extern "thiscall" fn post_financial_trouble_news(_this: u32, club: u32) {
     let club = Club(club);
     if club.is_null() || club.nation().addr() == 0 {
         return;
@@ -3015,7 +3015,7 @@ pub(crate) unsafe extern "thiscall" fn post_financial_trouble_news(_this: usize,
     }
     covered!("cpk_6 financial trouble");
     let mut local = [0u32; 0x38];
-    let n = local.as_mut_ptr() as usize;
+    let n = local.as_mut_ptr() as u32;
     exe::new_newsitem(n, 0x1790, 0);
     exe::newsitem_set_slot(n, 0, read_usize(club.addr()) as u32);
     exe::newsitem_set_slot(n, 1, club.reputation() as i32 as u32);
@@ -3042,7 +3042,7 @@ pub(crate) unsafe extern "thiscall" fn post_financial_trouble_news(_this: usize,
 /// (`FN_COMP_UTIL_GET_LEAGUE_CLASH_TYPE`, with the draw limit as 3rd argument, a leftover on the original's stack) with
 /// a manager who passes the draws. Returns the manager's id, or −1.
 /// Original: `Media::pick_rival_manager_id` (0x72b940, media.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn pick_rival_manager_id(_this: usize, club: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn pick_rival_manager_id(_this: u32, club: u32) -> u32 {
     let club = Club(club);
     if (club.manager().addr() as u32) == 0 {
         return u32::MAX;
@@ -3050,26 +3050,26 @@ pub(crate) unsafe extern "thiscall" fn pick_rival_manager_id(_this: usize, club:
     if (club.division().addr() as u32) == 0 && exe::database_is_national_team(club) == 0 {
         return u32::MAX;
     }
-    let manager = Staff((club.manager().addr() as u32) as usize);
+    let manager = Staff((club.manager().addr() as u32) as u32);
     if (manager.non_player().addr() as u32) == 0 {
         return u32::MAX;
     }
-    let mut rejeitados = [0usize; 20];
+    let mut rejeitados = [0u32; 20];
     let mut n = club.addr() as u32; // the argument’s slot: 0x5480f0 clears the byte before counting
-    exe::staff_get_disliked_staff(manager, rejeitados.as_mut_ptr() as usize, &mut n as *mut u32 as usize);
+    exe::staff_get_disliked_staff(manager, rejeitados.as_mut_ptr() as u32, &mut n as *mut u32 as u32);
     let mut k = 0i8;
     while k < n as u8 as i8 {
-        let p = Staff(*rejeitados.as_ptr().add(k as u8 as usize)); // like the original, without checking the size (0x5480f0 gives up to 3)
+        let p = Staff(*rejeitados.as_ptr().add(k as u8 as u32 as usize)); // like the original, without checking the size (0x5480f0 gives up to 3)
         if !p.is_null() && (p.non_player().addr() as u32) != 0 {
-            let rating = read_i16((p.non_player().addr() as u32) as usize + non_player::CURRENT_REPUTATION) as i32;
+            let rating = read_i16((p.non_player().addr() as u32) as u32 + non_player::CURRENT_REPUTATION) as i32;
             if rating.wrapping_add(0x2ee) < rating && friendly_random(3) != 0 {
                 return read_u32(p.addr());
             }
         }
         k = k.wrapping_add(1);
     }
-    for rival in [0xb3usize, 0xb7, 0xbb] {
-        let r = Club(read_u32(club.addr() + rival) as usize);
+    for rival in [0xb3u32, 0xb7, 0xbb] {
+        let r = Club(read_u32(club.addr() + rival) as u32);
         if r.is_null() || (r.manager().addr() as u32) == 0 || !rival_manager_passes_draws(r) {
             continue;
         }
@@ -3081,17 +3081,17 @@ pub(crate) unsafe extern "thiscall" fn pick_rival_manager_id(_this: usize, club:
             continue; // the rival is not much bigger
         }
         if friendly_random(3) != 0 {
-            return read_u32((r.manager().addr() as u32) as usize);
+            return read_u32((r.manager().addr() as u32) as u32);
         }
     }
-    let tie: unsafe extern "C" fn(usize, usize, i32) -> u8 = core::mem::transmute(FN_COMP_UTIL_GET_LEAGUE_CLASH_TYPE);
+    let tie: unsafe extern "C" fn(u32, u32, i32) -> u8 = core::mem::transmute(FN_COMP_UTIL_GET_LEAGUE_CLASH_TYPE as usize);
     let mut b = 0i8;
     while b < 0x32 {
         let limit = (read_u32(G_CLUB_COUNT) as i32).wrapping_sub((read_u32(G_NATION_COUNT) as i32).wrapping_mul(2));
-        let i = friendly_random(limit) as usize;
-        let c = (read_u32(G_CLUB_TABLE) as usize).wrapping_add(i).wrapping_add(i.wrapping_mul(145).wrapping_mul(4));
+        let i = friendly_random(limit) as u32;
+        let c = (read_u32(G_CLUB_TABLE) as u32).wrapping_add(i).wrapping_add(i.wrapping_mul(145).wrapping_mul(4));
         if tie(club.addr(), c, limit) != 0 && read_u32(c + club::MANAGER) != 0 && rival_manager_passes_draws(Club(c)) {
-            return read_u32(read_u32(c + club::MANAGER) as usize);
+            return read_u32(read_u32(c + club::MANAGER) as u32);
         }
         b += 1;
     }
@@ -3107,7 +3107,7 @@ pub(crate) unsafe extern "thiscall" fn pick_rival_manager_id(_this: usize, club:
 /// (`exe::news_send_to_nation_managers`) if the reputation (`.reputation()`) is above 4750, otherwise to the club
 /// (`exe::news_send_to_club_manager`).
 /// Original: `Media::queue_manager_fa_complaint_story` (0x758de0, media.cpp, thiscall, ret 0x18).
-pub(crate) unsafe extern "thiscall" fn queue_manager_fa_complaint_story(this: usize, club: usize, person: usize, kind: u32, a: u32, b: u32, c: u32) {
+pub(crate) unsafe extern "thiscall" fn queue_manager_fa_complaint_story(this: u32, club: u32, person: u32, kind: u32, a: u32, b: u32, c: u32) {
     let person = Staff(person);
     let club = Club(club);
     let _ = this;
@@ -3116,7 +3116,7 @@ pub(crate) unsafe extern "thiscall" fn queue_manager_fa_complaint_story(this: us
     }
     covered!("cpz_10 news of the complaint to the federation");
     let mut local = [0u32; 0x38]; // the local news item (0xe0 bytes)
-    let nt = local.as_mut_ptr() as usize;
+    let nt = local.as_mut_ptr() as u32;
     exe::new_newsitem(nt, 0x178e, 0);
     exe::newsitem_set_slot(nt, 0, read_u32(club.addr()));
     let manager = club.manager();
@@ -3162,9 +3162,9 @@ pub(crate) unsafe extern "thiscall" fn queue_manager_fa_complaint_story(this: us
 /// and 3 = 3. Parameter 8 is left as the original's uninitialised local for the kinds that do not set it (here 0: a
 /// defect of the original).
 /// Original: `media_response_screen_open` (0x741f50, media.cpp, cdecl).
-pub(crate) unsafe extern "C" fn media_response_screen_open(manager: usize, news_id: usize) {
+pub(crate) unsafe extern "C" fn media_response_screen_open(manager: u32, news_id: u32) {
     let mut item = [0u8; 0x100];
-    let it = item.as_mut_ptr() as usize;
+    let it = item.as_mut_ptr() as u32;
     exe::new_newsitem(it, 0, 0);
     if manager == 0 {
         tel26_error_box(MEDIA_CPP, 0x3b7c);
@@ -3174,13 +3174,13 @@ pub(crate) unsafe extern "C" fn media_response_screen_open(manager: usize, news_
         tel26_error_box(MEDIA_CPP, 0x3b83);
         return;
     }
-    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x7423c0usize, 0x742de0usize, 1, 0x5a8f60usize, 0) == 0 {
+    if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x7423c0u32, 0x742de0u32, 1, 0x5a8f60u32, 0) == 0 {
         return;
     }
     covered!("tel35_4 open media response");
-    let slot = |k: u32| exe::newsitem_get_slot(it, k) as usize;
-    let none = usize::MAX;
-    let (people, p1, p2, p8, p9): ([usize; 4], usize, usize, usize, usize) = match read_u32(it) {
+    let slot = |k: u32| exe::newsitem_get_slot(it, k) as u32;
+    let none = u32::MAX;
+    let (people, p1, p2, p8, p9): ([u32; 4], u32, u32, u32, u32) = match read_u32(it) {
         MEDIA_NEWS_TEAM_STORY => {
             let people = [slot(0xf), slot(0x10), slot(0x11), slot(0x12)];
             (people, slot(4), slot(9), slot(1), none)
@@ -3205,7 +3205,7 @@ pub(crate) unsafe extern "C" fn media_response_screen_open(manager: usize, news_
                 none
             } else {
                 let c = slot(0x10) as i32;
-                if c < 0 || c > read_i32(G_CLUB_COUNT) - 1 { none } else { c as usize }
+                if c < 0 || c > read_i32(G_CLUB_COUNT) - 1 { none } else { c as u32 }
             };
             (people, p1, 0x1f, 0, p9)
         }
@@ -3240,11 +3240,11 @@ pub(crate) unsafe extern "C" fn media_response_screen_open(manager: usize, news_
 /// (0x64, 0x22b)-(0x316, 0x24e) with "Cancel" (0x109c) and "Ok" (0x109b).
 /// Original: `media_response_screen_draw` (0x7423c0, media.cpp, cdecl).
 pub(crate) unsafe extern "C" fn media_response_screen_draw() {
-    let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    let text: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     covered!("tel35_4 draw media response");
     let mut tx = [0u32; 8];
-    let t = tx.as_mut_ptr() as usize;
-    exe::new_text(tx.as_mut_ptr() as *mut usize, 0usize);
+    let t = tx.as_mut_ptr() as u32;
+    exe::new_text(tx.as_mut_ptr() as *mut u32, 0u32);
     let mut name = [0u8; 0x190];
     let index = get_screen_param(1);
     let code = get_screen_param(2) as u32;
@@ -3268,7 +3268,7 @@ pub(crate) unsafe extern "C" fn media_response_screen_draw() {
     // three high bytes, then an uninitialised byte (here 0)
     let columns: [u8; 7] = [2, 0x11, rows, (n6 >> 8) as u8, (n6 >> 16) as u8, (n6 >> 24) as u8, 0];
     let area = tel26_add_area(current_human_display(), [0x6e, 0x8c, 0x30c, 0x221, 7, columns.as_ptr() as u32, rows as u32, 0, 2, 0, u32::MAX]);
-    let g = |c: usize, at: usize| read_u8(c + at) as i8 as i32;
+    let g = |c: u32, at: u32| read_u8(c + at) as i8 as i32;
     let n = name.as_ptr();
     match media_question(code) {
         MediaQuestion::Name(f) => {
@@ -3310,7 +3310,7 @@ pub(crate) unsafe extern "C" fn media_response_screen_draw() {
         let colour = if chosen != k { tel35_colour(G_GUI_COLOUR_GREY) } else { tel35_colour(G_GUI_COLOUR_YELLOW) };
         let w = tel26_area_button([responses, 1, row as u32, 1, 0, 1, 3, colour, JOB_TEXT as u32, MEDIA_RESPONSE_ID, k as u32]);
         if k == 1 {
-            set_screen_param(8, w as i16 as isize as usize);
+            set_screen_param(8, w as i16 as i32 as u32);
         }
         row += 1;
     }
@@ -3320,7 +3320,7 @@ pub(crate) unsafe extern "C" fn media_response_screen_draw() {
     tel26_area_button([bar, 0, 0, 0x30, grey, 0xc, 3, pale, JOB_TEXT as u32, MEDIA_RESPONSE_CANCEL, 0]);
     text(JOB_TEXT, 0x990f7c);
     tel26_area_button([bar, 1, 0, 0x30, grey, 0xc, 3, pale, JOB_TEXT as u32, MEDIA_RESPONSE_OK, 0]);
-    exe::drop_text(tx.as_mut_ptr() as *mut usize);
+    exe::drop_text(tx.as_mut_ptr() as *mut u32);
 }
 
 /// Rule: on the media response screen a response click colours it yellow and keeps it; Ok with a response logs it,
@@ -3366,7 +3366,7 @@ pub(crate) unsafe extern "C" fn media_response_screen_handle_event(raw: u32) -> 
             let colour = if j == yellow_at { G_GUI_COLOUR_YELLOW } else { G_GUI_COLOUR_GREY };
             exe::screenmanager_set_widget_text_colour(G_SCREEN_MANAGER, w.wrapping_add(j), tel35_colour(colour));
         }
-        set_screen_param(3, k as usize);
+        set_screen_param(3, k as u32);
         exe::screenmanager_redraw_screen(G_SCREEN_MANAGER, 0, 0);
         return 0;
     }
@@ -3376,15 +3376,15 @@ pub(crate) unsafe extern "C" fn media_response_screen_handle_event(raw: u32) -> 
         }
         covered!("tel35_4 media response ok");
         let mut news = [0u8; 0x100];
-        let it = news.as_mut_ptr() as usize;
+        let it = news.as_mut_ptr() as u32;
         exe::new_newsitem(it, 0, 0);
         media_find_news_item(manager, news_id, it);
         let club = media_club(index);
-        let person = media_person(person_index as usize);
+        let person = media_person(person_index as u32);
         if person_index > -1 {
             media_log_response(person, club, code, read_u32(it), response);
         }
-        if code == 0x1f && other != usize::MAX && person_index != -1 {
+        if code == 0x1f && other != u32::MAX && person_index != -1 {
             exe::media_warn_squad_of_position_rival(read_usize(G_MEDIA), person, media_club(other), club, response);
         }
         let kind = read_u32(it);
@@ -3395,15 +3395,15 @@ pub(crate) unsafe extern "C" fn media_response_screen_handle_event(raw: u32) -> 
                     let staff_word = (read_u32(G_STAFF_TABLE) & 0xffff_0000) | (code as u8 as i8 as i16 as u16 as u32);
                     exe::media_apply_team_story_response(read_usize(G_MEDIA), club, staff_word, response, person);
                 } else {
-                    exe::media_apply_team_story_response(read_usize(G_MEDIA), club, code_word, response, 0usize);
+                    exe::media_apply_team_story_response(read_usize(G_MEDIA), club, code_word, response, 0u32);
                 }
             }
             MEDIA_NEWS_SENT_OFF => {
-                let f: unsafe extern "thiscall" fn(usize, usize, usize, usize, u32) = core::mem::transmute(FN_MEDIA_APPLY_SENT_OFF_STORY_RESPONSE);
+                let f: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32) = core::mem::transmute(FN_MEDIA_APPLY_SENT_OFF_STORY_RESPONSE as usize);
                 f(read_usize(G_MEDIA), person, club, media_club(other), response);
             }
             MEDIA_NEWS_WANTS_FIRST_TEAM => {
-                let f: unsafe extern "thiscall" fn(usize, usize, usize, u32) = core::mem::transmute(FN_MEDIA_APPLY_WANTS_FIRST_TEAM_RESPONSE);
+                let f: unsafe extern "thiscall" fn(u32, u32, u32, u32) = core::mem::transmute(FN_MEDIA_APPLY_WANTS_FIRST_TEAM_RESPONSE as usize);
                 f(read_usize(G_MEDIA), person, club, response);
             }
             _ => exe::media_apply_player_story_response(read_usize(G_MEDIA), person, club, code_word, response),
@@ -3424,16 +3424,16 @@ pub(crate) unsafe extern "C" fn media_response_screen_handle_event(raw: u32) -> 
 }
 
 /// Comparer for `media_response_screen_open`.
-pub(crate) unsafe extern "C" fn compare_media_response_screen_open(manager: usize, news_id: usize) {
+pub(crate) unsafe extern "C" fn compare_media_response_screen_open(manager: u32, news_id: u32) {
     // simplification: opening a screen does not run twice; proven in Rust mode
-    original_fn::<unsafe extern "C" fn(usize, usize)>(IDX_MEDIA_RESPONSE_SCREEN_OPEN)(manager, news_id)
+    original_fn::<unsafe extern "C" fn(u32, u32)>(IDX_MEDIA_RESPONSE_SCREEN_OPEN as u32)(manager, news_id)
 }
 
 /// Comparer for `media_response_screen_draw`: side by side over the display list; a difference only inside the
 /// column weights of one area (+0xbad..+0xbe9 of an `Area`: the question area's seventh weight is an uninitialised
 /// stack byte in the original) is not a divergence.
 pub(crate) unsafe extern "C" fn compare_media_response_screen_draw() {
-    let o = original_fn::<unsafe extern "C" fn()>(IDX_MEDIA_RESPONSE_SCREEN_DRAW);
+    let o = original_fn::<unsafe extern "C" fn()>(IDX_MEDIA_RESPONSE_SCREEN_DRAW as u32);
     let mut reg = screen_build_regions();
     reg.extend(screen_param_regions());
     reg.push((JOB_TEXT, 0x100));
@@ -3443,8 +3443,8 @@ pub(crate) unsafe extern "C" fn compare_media_response_screen_draw() {
     let areas = current_human_display() + 4;
     let weights_only = mo.0.iter().zip(mr.0.iter()).all(|((a, x), (_, y))| {
         x.iter().zip(y.iter()).enumerate().all(|(i, (p, q))| {
-            let at = a + i;
-            p == q || (at >= areas && at < areas + 0xf9 * 0xbf1 && (0xbad..0xbe9).contains(&((at - areas) % 0xbf1)))
+            let at = a + (i as u32);
+            p == q || (at >= ((areas as usize) as u32) && at < (((areas + 0xf9 * 0xbf1) as usize) as u32) && (0xbad..0xbe9).contains(&((at - ((areas as usize) as u32)) % 0xbf1)))
         })
     });
     SCOREBOARD.record(equal || weights_only, || {
@@ -3459,7 +3459,7 @@ pub(crate) unsafe extern "C" fn compare_media_response_screen_draw() {
 /// Comparer for `media_response_screen_handle_event`.
 pub(crate) unsafe extern "C" fn compare_media_response_screen_handle_event(item: u32) -> i32 {
     // simplification: the response, the redraw and the menu bar commands do not run twice; proven in Rust mode
-    original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_MEDIA_RESPONSE_SCREEN_HANDLE_EVENT)(item)
+    original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_MEDIA_RESPONSE_SCREEN_HANDLE_EVENT as u32)(item)
 }
 
 /// `Media::write_player_media_story_news_text(news, body, out)`: writes the headline or the body of a media story about
@@ -3482,7 +3482,7 @@ pub(crate) unsafe extern "C" fn compare_media_response_screen_handle_event(item:
 /// uninitialised buffer; the copy an empty text); the headline's names get a size (0x190) larger than their buffers;
 /// the headline of kind 0x11 divides by subtype + 1 (a subtype of -1 divides by zero, in both).
 /// Original: `Media::write_player_media_story_news_text` (0x72d270, media.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn write_player_media_story_news_text(_this: usize, news: usize, body: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn write_player_media_story_news_text(_this: u32, news: u32, body: u32, out: u32) {
     PLAYER_STORY_TRAIL.with(|t| t.borrow_mut().clear());
     if body == 0 {
         return player_story_headline(news, out);
@@ -3498,10 +3498,10 @@ pub(crate) unsafe extern "thiscall" fn write_player_media_story_news_text(_this:
 /// side by side (the random generator's state, without counting); the strings and the links (text, type and data) must
 /// be equal. The message names the last piece the copy ran (headline, outlet, the story kind, the draw result, the
 /// reply, the links).
-pub(crate) unsafe extern "thiscall" fn compare_write_player_media_story_news_text(this: usize, news: usize, body: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_PLAYER_MEDIA_STORY_NEWS_TEXT);
-    let mut local = [0usize; 2];
-    let lp = local.as_mut_ptr() as usize;
+pub(crate) unsafe extern "thiscall" fn compare_write_player_media_story_news_text(this: u32, news: u32, body: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_PLAYER_MEDIA_STORY_NEWS_TEXT as u32);
+    let mut local = [0u32; 2];
+    let lp = local.as_mut_ptr() as u32;
     let mut pieces = Vec::new();
     let (_, _, same_rng, _, _) = crate::comparison::side_by_side(&crate::rng::STATE_REGIONS, || o(this, news, body, out), || {
         crate::rng::without_counting(|| {
@@ -3554,10 +3554,10 @@ pub(crate) unsafe extern "thiscall" fn compare_write_player_media_story_news_tex
 /// Set when the text used the great player's job gender that the original leaves uninitialised (`legend_job_name`).
 pub(crate) static PRAISE_JOB_GENDER_UNSET: AtomicBool = AtomicBool::new(false);
 
-pub(crate) unsafe extern "thiscall" fn write_player_praise_news_text(_this: usize, news: usize, body: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn write_player_praise_news_text(_this: u32, news: u32, body: u32, out: u32) {
     PRAISE_JOB_GENDER_UNSET.store(false, Relaxed);
-    let mut frame = [0u8; praise_frame::SIZE];
-    let mut p = praise_read_slots(news, frame.as_mut_ptr() as usize);
+    let mut frame = [0u8; praise_frame::SIZE as usize];
+    let mut p = praise_read_slots(news, frame.as_mut_ptr() as u32);
     praise_setup(&mut p);
     praise_outlet(&mut p);
     praise_names(&mut p);
@@ -3566,7 +3566,7 @@ pub(crate) unsafe extern "thiscall" fn write_player_praise_news_text(_this: usiz
         praise_body(&mut p);
         praise_reply(&mut p);
         write_u8(PRAISE_TEXT_BUFFER, 0);
-        let sprintf: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+        let sprintf: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
         sprintf(PRAISE_TEXT_BUFFER, 0x991948, p.head(), p.reply()); // "%s\n\n%s"
         PRAISE_TEXT_BUFFER
     } else {
@@ -3582,13 +3582,13 @@ pub(crate) unsafe extern "thiscall" fn write_player_praise_news_text(_this: usiz
 /// buffer 0xde1f64 and the generator's state), into a local empty Text; then the strings and the new links (text, type,
 /// data) are compared and the local Text is destroyed. A divergence names the piece that wrote the text. The match
 /// link's text (0x7d3) is not compared in the body of a kind other than 0x34 (the original's uninitialised frame byte).
-pub(crate) unsafe extern "thiscall" fn compare_write_player_praise_news_text(this: usize, news: usize, body: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_PLAYER_PRAISE_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_player_praise_news_text(this: u32, news: u32, body: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_PLAYER_PRAISE_NEWS_TEXT as u32);
     let before = nma4_links(out).len();
-    let mut local = [0usize; 2];
-    let lp = local.as_mut_ptr() as usize;
+    let mut local = [0u32; 2];
+    let lp = local.as_mut_ptr() as u32;
     let est = crate::rng::STATE_REGIONS;
-    let regions = [(PRAISE_TEXT_BUFFER, 2000usize), est[0], est[1]];
+    let regions = [(PRAISE_TEXT_BUFFER, 2000u32), est[0], est[1]];
     let (_, _, same, mo, mr) = crate::comparison::side_by_side(&regions,
         || o(this, news, body, out),
         || crate::rng::without_counting(|| write_player_praise_news_text(this, news, body, lp)));
@@ -3629,7 +3629,7 @@ pub(crate) unsafe extern "thiscall" fn compare_write_player_praise_news_text(thi
 /// `_kind1`, `_kind36`, `_other`), the clubs paragraph (`transfer_rumour_clubs`), the agent line
 /// (`transfer_rumour_agent_line`) and the links (`transfer_rumour_links`).
 /// Original: `Media::write_transfer_rumour_news_text` (0x755860, media.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn write_transfer_rumour_news_text(_this: usize, news: usize, body: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn write_transfer_rumour_news_text(_this: u32, news: u32, body: u32, out: u32) {
     let slot = |k: u32| exe::newsitem_get_slot(news, k);
     let mut f = [0u32; 0x2c];
     f[0x50 / 4] = slot(0);
@@ -3649,13 +3649,13 @@ pub(crate) unsafe extern "thiscall" fn write_transfer_rumour_news_text(_this: us
     let flag14 = slot(14) as u8;
     let mut count = slot(15) as i32;
     if count > 0 {
-        let (mut k, mut i) = (0x10u32, 0usize);
+        let (mut k, mut i) = (0x10u32, 0u32);
         loop {
             if k == 0x32 {
                 count = 0; // the list is too long: no clubs
                 break;
             }
-            f[0x28 / 4 + i] = slot(k);
+            f[(0x28 / 4 + i) as usize] = slot(k);
             k += 1;
             i += 1;
             if i as i32 >= count {
@@ -3665,22 +3665,22 @@ pub(crate) unsafe extern "thiscall" fn write_transfer_rumour_news_text(_this: us
     }
     let mut r = Rumour { f, club, lead, position, flag14, count, nation: 0, local: false, desc_gender: 0 };
     let mut desc = [0u8; 0xc8];
-    let g = write_position_name(r.position, desc.as_mut_ptr() as usize, 0xc8);
+    let g = write_position_name(r.position, desc.as_mut_ptr() as u32, 0xc8);
     // the original pushes a seventh argument (1) that the description does not read
-    r.desc_gender = write_player_description(r.player(), r.position, r.qualities(), desc.as_mut_ptr() as usize, 0xc8, g as u32) as i8 as i32;
+    r.desc_gender = write_player_description(r.player(), r.position, r.qualities(), desc.as_mut_ptr() as u32, 0xc8, g as u32) as i8 as i32;
     if r.club > -1 {
         let sum = r.count.wrapping_add(r.agent()).wrapping_add(r.lead).wrapping_add(r.club).wrapping_add(r.player());
         r.nation = match sum % 6 {
-            1 | 2 => club_at(r.club as isize).nation().addr(),
+            1 | 2 => club_at(r.club as i32).nation().addr(),
             3 => {
-                let n = staff_at(r.player() as isize).nation();
+                let n = staff_at(r.player() as i32).nation();
                 if n.reputation() < 0x1770 { 0 } else { n.addr() } // nma5: the player's nation from 6000
             }
-            4 | 5 => club_at(r.listed(0) as isize).nation().addr(),
+            4 | 5 => club_at(r.listed(0) as i32).nation().addr(),
             _ => 0,
         };
     }
-    let manager = Staff(read_usize(G_SCREEN_RECORDS_MANAGER.wrapping_add((read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32 as usize).wrapping_mul(0x300))));
+    let manager = Staff(read_usize(G_SCREEN_RECORDS_MANAGER.wrapping_add((read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32 as u32).wrapping_mul(0x300))));
     if !manager.is_null() {
         r.local = if r.nation == 0 {
             true
@@ -3709,8 +3709,8 @@ pub(crate) unsafe extern "thiscall" fn write_transfer_rumour_news_text(_this: us
     let fee_value = r.fee();
     let mut fee = [0u8; 0x32];
     let amount = exe::cash_get_display_amount(&fee_value, 6);
-    exe::cash_format_money(fee.as_mut_ptr() as usize, 0x32, amount, 6);
-    let (p, fp, d) = (player.as_ptr() as usize, fee.as_ptr() as usize, desc.as_ptr() as usize);
+    exe::cash_format_money(fee.as_mut_ptr() as u32, 0x32, amount, 6);
+    let (p, fp, d) = (player.as_ptr() as u32, fee.as_ptr() as u32, desc.as_ptr() as u32);
     let piece = match r.lead {
         0 => transfer_rumour_lead_kind0(&r, out, p, fp),
         1 => transfer_rumour_lead_kind1(&r, out, p, fp),
@@ -3718,26 +3718,26 @@ pub(crate) unsafe extern "thiscall" fn write_transfer_rumour_news_text(_this: us
         _ => transfer_rumour_lead_other(&r, out, p, fp),
     };
     transfer_rumour_clubs(&r, out, piece, d);
-    transfer_rumour_agent_line(&r, out, player_short.as_ptr() as usize, agent.as_ptr() as usize);
-    transfer_rumour_links(&r, out, p, player_short.as_ptr() as usize, agent.as_ptr() as usize);
+    transfer_rumour_agent_line(&r, out, player_short.as_ptr() as u32, agent.as_ptr() as u32);
+    transfer_rumour_links(&r, out, p, player_short.as_ptr() as u32, agent.as_ptr() as u32);
 }
 
 /// Comparer for `write_transfer_rumour_news_text`: the original writes into `out`, the copy into a fresh local Text
 /// side by side (the random generator, without counting the copy's draws); the strings and the links (text, type and
 /// data) must be equal. The message names the piece that ran (headline; the lead of kind 0, 1, 36 or other, the
 /// clubs paragraph and its number of clubs, the agent line).
-pub(crate) unsafe extern "thiscall" fn compare_write_transfer_rumour_news_text(this: usize, news: usize, body: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_TRANSFER_RUMOUR_NEWS_TEXT);
-    let mut local = [0usize; 2];
-    let lp = local.as_mut_ptr() as usize;
+pub(crate) unsafe extern "thiscall" fn compare_write_transfer_rumour_news_text(this: u32, news: u32, body: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_TRANSFER_RUMOUR_NEWS_TEXT as u32);
+    let mut local = [0u32; 2];
+    let lp = local.as_mut_ptr() as u32;
     let (_, _, same_rng, _, _) = crate::comparison::side_by_side(&crate::rng::STATE_REGIONS, || o(this, news, body, out),
         || crate::rng::without_counting(|| write_transfer_rumour_news_text(this, news, body, lp)));
     let (mo, mr) = (nma5_text_contents(out), nma5_text_contents(lp));
     exe::drop_text(local.as_mut_ptr());
     let piece = TRANSFER_RUMOUR_PIECE.load(Relaxed);
     SCOREBOARD.record(same_rng && mo == mr, || {
-        let lead = ["headline", "lead kind 0", "lead kind 1", "lead kind 36", "lead other"][(piece & 0xff).min(4) as usize];
-        let agent = ["", ", agent line human", ", agent line quoted"][((piece >> 16) & 3).min(2) as usize];
+        let lead = ["headline", "lead kind 0", "lead kind 1", "lead kind 36", "lead other"][(piece & 0xff).min(4) as u32 as usize];
+        let agent = ["", ", agent line human", ", agent line quoted"][((piece >> 16) & 3).min(2) as u32 as usize];
         format!("write_transfer_rumour_news_text(body {}) piece: {}, clubs {}{}; original {:?} {:x?} rust {:?} {:x?}", body, lead, (piece >> 8) & 0xff, agent,
             String::from_utf8_lossy(&mo.0), mo.1.iter().map(|l| (String::from_utf8_lossy(&l.0).into_owned(), l.1, l.2)).collect::<Vec<_>>(),
             String::from_utf8_lossy(&mr.0), mr.1.iter().map(|l| (String::from_utf8_lossy(&l.0).into_owned(), l.1, l.2)).collect::<Vec<_>>())
@@ -3776,12 +3776,12 @@ pub(crate) unsafe extern "thiscall" fn compare_write_transfer_rumour_news_text(t
 /// others also to the club's manager). Then the log (`log_story`) and, for an answered kind at a non-human club, the
 /// answer (`Media::apply_team_story_response`, 0x73e870).
 /// Original: `Media::post_team_media_story` (0x74b060, media.cpp, thiscall, ret 0x18).
-pub(crate) unsafe extern "thiscall" fn post_team_media_story(this: usize, club: usize, kind: u32, person: usize, game: usize, variant: u32, extra: u32) {
+pub(crate) unsafe extern "thiscall" fn post_team_media_story(this: u32, club: u32, kind: u32, person: u32, game: u32, variant: u32, extra: u32) {
     let club = Club(club);
     let mut person = Staff(person);
     let mut kind = kind;
     let mut record = [0u8; 0x20]; // the match record (a Date at its start)
-    exe::date_date_54a110(record.as_mut_ptr() as usize);
+    exe::date_date_54a110(record.as_mut_ptr() as u32);
     if before_news_start_date() || club.is_null() {
         return;
     }
@@ -3814,11 +3814,11 @@ pub(crate) unsafe extern "thiscall" fn post_team_media_story(this: usize, club: 
     }
     covered!("nma_5 team story");
     let mut local = [0u32; 0x38]; // the local news item (0xe0 bytes)
-    let n = local.as_mut_ptr() as usize;
+    let n = local.as_mut_ptr() as u32;
     exe::new_newsitem(n, 0xbdf, 0);
     exe::newsitem_set_slot(n, 0, u32::MAX);
     let e = (k as i8 as i32).wrapping_sub(0x3c);
-    let case = if (0..0x28).contains(&e) { TEAM_STORY_DRAW_CASE[e as usize] } else { 5 };
+    let case = if (0..0x28).contains(&e) { TEAM_STORY_DRAW_CASE[e as u32 as usize] } else { 5 };
     let draw = match case {
         0 => exe::utils_random(3),
         1 => exe::utils_random(4),
@@ -3872,7 +3872,7 @@ pub(crate) unsafe extern "thiscall" fn post_team_media_story(this: usize, club: 
     exe::newsitem_set_slot(n, 4, read_u32(club.addr()));
     exe::newsitem_set_slot(n, 9, k as i32 as u32);
     let a = (k as i32).wrapping_sub(0x3e);
-    let answered = !((0..0x21).contains(&a) && TEAM_STORY_ANSWERED[a as usize] == 0);
+    let answered = !((0..0x21).contains(&a) && TEAM_STORY_ANSWERED[a as u32 as usize] == 0);
     let reply = if answered && exe::human_manager_is_human_club(club, 0, 1, 0, 0) == 0 {
         exe::media_pick_ai_manager_response(this, manager, person, k as i16 as u16 as u32) // nma5: the AI manager's answer
     } else {
@@ -3916,8 +3916,8 @@ pub(crate) unsafe extern "thiscall" fn post_team_media_story(this: usize, club: 
     let mut c: u8 = 0x14;
     if game != 0 {
         exe::newsitem_set_slot(n, 0x13, 1);
-        exe::fill_match_record_from_fixture(game, club, record.as_mut_ptr() as usize);
-        exe::write_match_record_to_news(record.as_mut_ptr() as usize, n, &mut c);
+        exe::fill_match_record_from_fixture(game, club, record.as_mut_ptr() as u32);
+        exe::write_match_record_to_news(record.as_mut_ptr() as u32, n, &mut c);
     } else {
         exe::newsitem_set_slot(n, 0x13, 0);
     }
@@ -3926,7 +3926,7 @@ pub(crate) unsafe extern "thiscall" fn post_team_media_story(this: usize, club: 
         c = c.wrapping_add(1);
     };
     put(variant as i8 as i32 as u32);
-    let latest = exe::comp_util_get_latest_placed_club(read_usize(G_CLUB_COMP_TABLE).wrapping_add((comp as usize).wrapping_mul(0x6b)), 0);
+    let latest = exe::comp_util_get_latest_placed_club(read_usize(G_CLUB_COMP_TABLE).wrapping_add((comp as u32).wrapping_mul(0x6b)), 0);
     put((latest == club.addr()) as u32);
     let (mut host_a, mut host_b) = (0u32, u32::MAX);
     exe::hostcountry_find_next_hosts(read_usize(G_HOST_COUNTRY), comp, &mut host_a, &mut host_b);
@@ -3939,7 +3939,7 @@ pub(crate) unsafe extern "thiscall" fn post_team_media_story(this: usize, club: 
         if !cj.is_null() {
             put(read_u32(cj.addr()));
             let j = person.job_for_club() as i8 as i32;
-            put(if (1..=0xf).contains(&j) && TEAM_STORY_JOB_HIDDEN[(j - 1) as usize] == 0 { j as u32 } else { u32::MAX });
+            put(if (1..=0xf).contains(&j) && TEAM_STORY_JOB_HIDDEN[(j - 1) as u32 as usize] == 0 { j as u32 } else { u32::MAX });
         } else if !nj.is_null() && person.job_for_nation() != 0xb {
             put(read_u32(nj.addr()));
             put(person.job_for_nation() as i8 as i32 as u32);
@@ -3992,8 +3992,8 @@ pub(crate) unsafe extern "thiscall" fn post_team_media_story(this: usize, club: 
 /// (one more record of type 0xbdf for the club, the person, the kind and the answer, dated today) exactly when the
 /// copy would; and each human manager whose inbox (News +8: 12 bytes per human) advanced received the copy's news
 /// item (type +0..4 and data +5..0xd6); with no delivery planned, no inbox advances.
-pub(crate) unsafe extern "thiscall" fn compare_post_team_media_story(this: usize, club: usize, kind: u32, person: usize, game: usize, variant: u32, extra: u32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize, usize, u32, u32)>(IDX_POST_TEAM_MEDIA_STORY);
+pub(crate) unsafe extern "thiscall" fn compare_post_team_media_story(this: u32, club: u32, kind: u32, person: u32, game: u32, variant: u32, extra: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32)>(IDX_POST_TEAM_MEDIA_STORY as u32);
     let news = read_usize(G_NEWS);
     let boxes = if news != 0 { read_usize(news + 8) } else { 0 };
     let boxes_before: Vec<(i32, i32)> = if boxes != 0 { (0..0x10).map(|k| (read_i32(boxes + 12 * k), read_i32(boxes + 12 * k + 4))).collect() } else { Vec::new() };
@@ -4004,7 +4004,7 @@ pub(crate) unsafe extern "thiscall" fn compare_post_team_media_story(this: usize
     let mut regions = crate::rng::STATE_REGIONS.to_vec();
     let history = read_usize(G_CLUB_COMP_HISTORY_TABLE);
     if history != 0 {
-        regions.push((history, read_i32(G_CLUB_COMP_HISTORY_COUNT).max(0) as usize * 0x1a));
+        regions.push((history, read_i32(G_CLUB_COMP_HISTORY_COUNT).max(0) as u32 * 0x1a));
     }
     let before = crate::comparison::MemorySnapshot::read(&regions);
     TEAM_STORY_DRY_RUN.store(true, Relaxed);
@@ -4031,7 +4031,7 @@ pub(crate) unsafe extern "thiscall" fn compare_post_team_media_story(this: usize
     if logged {
         let p = TEAM_STORY_LOG_PERSON.load(Relaxed);
         let want_person = if p != 0 { read_u32(p) } else { u32::MAX };
-        for i in 0..log_after.max(0) as usize {
+        for i in 0..log_after.max(0) as u32 {
             let e = read_usize(this).wrapping_add(i * 0x17);
             if read_u32(e + story_log_entry::TYPE) == 0xbdf && read_u32(e + story_log_entry::PERSON_B) == read_u32(club)
                 && read_u32(e + story_log_entry::PERSON_A) == want_person
@@ -4049,28 +4049,28 @@ pub(crate) unsafe extern "thiscall" fn compare_post_team_media_story(this: usize
     // into the message (compared at the send since batch 365; the byte that differed there was slot 0x20, the latest
     // placed club: see the history snapshot above). Without the capture (a nested story) the inbox item is compared
     let (mut delivered, mut news_same) = (0, true);
-    let mut diffs: Vec<(usize, u8, u8)> = Vec::new(); // (offset, original, built): sent (or inbox) x copy
-    let mut later: Vec<(usize, u8, u8)> = Vec::new(); // (offset, inbox, sent): changed in the inbox after the send
+    let mut diffs: Vec<(u32, u8, u8)> = Vec::new(); // (offset, original, built): sent (or inbox) x copy
+    let mut later: Vec<(u32, u8, u8)> = Vec::new(); // (offset, inbox, sent): changed in the inbox after the send
     if sent_seen && (sent[0..4] != built[0..4] || sent[5..0xd6] != built[5..0xd6]) {
         news_same = false;
-        diffs.extend((0..0xd6).filter(|&i| i != 4 && sent[i] != built[i]).take(24).map(|i| (i, sent[i], built[i])));
+        diffs.extend((0..0xd6).filter(|&i| i != 4 && sent[i] != built[i]).take(24).map(|i| (i as u32, sent[i], built[i])));
     }
     let boxes = if news != 0 { read_usize(news + 8) } else { 0 };
     if boxes != 0 && boxes_before.len() == 0x10 {
         for (k, &(start, next)) in boxes_before.iter().enumerate() {
-            let e = boxes + 12 * k;
+            let e = boxes + ((12 * k) as u32);
             if read_i32(e + 4) == next && read_i32(e) == start {
                 continue;
             }
             delivered += 1;
             let v = if start == -1 { read_i32(e) } else { next }; // the first news item opens the ring at the start
-            let s = read_usize(news).wrapping_add((v as usize).wrapping_mul(0xdf));
+            let s = read_usize(news).wrapping_add((v as u32).wrapping_mul(0xdf));
             let g = core::slice::from_raw_parts(s as *const u8, 0xdf);
             if sent_seen {
-                later.extend((0..0xd6).filter(|&i| i != 4 && g[i] != sent[i]).take(24).map(|i| (i, g[i], sent[i])));
+                later.extend((0..0xd6).filter(|&i| i != 4 && g[i] != sent[i]).take(24).map(|i| (i as u32, g[i], sent[i])));
             } else if g[0..4] != built[0..4] || g[5..0xd6] != built[5..0xd6] {
                 news_same = false;
-                diffs.extend((0..0xd6).filter(|&i| i != 4 && g[i] != built[i]).take(24).map(|i| (i, g[i], built[i])));
+                diffs.extend((0..0xd6).filter(|&i| i != 4 && g[i] != built[i]).take(24).map(|i| (i as u32, g[i], built[i])));
             }
         }
     }
@@ -4097,7 +4097,7 @@ pub(crate) unsafe extern "thiscall" fn compare_post_team_media_story(this: usize
 /// (0x733f97, answer 0), the human manager's answer screen (0x743275), the praise story (0x744f52) and the transfer
 /// rumour (`process_transfer_interest`, 0x7551dd).
 /// Original: `Media::apply_player_story_response` (0x741020, media.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn apply_player_story_response(this: usize, player: usize, club: usize, topic: u32, response: u32) {
+pub(crate) unsafe extern "thiscall" fn apply_player_story_response(this: u32, player: u32, club: u32, topic: u32, response: u32) {
     let (player, club) = (Staff(player), Club(club));
     if club.is_null() || player.is_null() {
         return;
@@ -4114,7 +4114,7 @@ pub(crate) unsafe extern "thiscall" fn apply_player_story_response(this: usize, 
     if exe::database_is_national_team(club) == 0 && (club.division().is_null() || comp_object(club) == 0) {
         return;
     }
-    let mut stats = 0usize;
+    let mut stats = 0u32;
     if exe::database_is_national_team(club) == 0 {
         stats = read_usize(comp_object(club) + 8);
         if stats == 0 {
@@ -4148,8 +4148,8 @@ pub(crate) unsafe extern "thiscall" fn apply_player_story_response(this: usize, 
 /// personality bytes (`.ambition()` .. `.temperament()`), his preferences' favourite and disliked staff (24 bytes), his
 /// contract (0x50 bytes) and, for him and the 50 squad slots, the player record's work rate and morale. Inside a
 /// recorded tape unit: only the original.
-pub(crate) unsafe extern "thiscall" fn compare_apply_player_story_response(this: usize, player: usize, club: usize, topic: u32, response: u32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, u32, u32)>(IDX_APPLY_PLAYER_STORY_RESPONSE);
+pub(crate) unsafe extern "thiscall" fn compare_apply_player_story_response(this: u32, player: u32, club: u32, topic: u32, response: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32)>(IDX_APPLY_PLAYER_STORY_RESPONSE as u32);
     if player == 0 || club == 0 || read_usize(G_MANAGER_MANAGER) == 0 || is_recording() {
         return o(this, player, club, topic, response);
     }
@@ -4167,7 +4167,7 @@ pub(crate) unsafe extern "thiscall" fn compare_apply_player_story_response(this:
     if k != 0 {
         reg.push((k, 0x50));
     }
-    for s in core::iter::once(player).chain((0..50usize).map(|j| c.squad(j))) {
+    for s in core::iter::once(player).chain((0..50u32).map(|j| c.squad(j))) {
         let sheet = if s != 0 { Staff(s).player() } else { PlayerSheet(0) };
         if !sheet.is_null() {
             reg.push((sheet.addr() + player_sheet::WORK_RATE, 2));
@@ -4188,25 +4188,25 @@ pub(crate) unsafe extern "thiscall" fn compare_apply_player_story_response(this:
     o(this, player, club, topic, response);
     let mo = crate::comparison::MemorySnapshot::read(&reg);
     SCOREBOARD.record(mo == mr, || {
-        let dif: Vec<usize> = mo.0.iter().zip(mr.0.iter()).flat_map(|(a, b)| (0..a.1.len()).filter(move |&i| a.1[i] != b.1[i]).map(move |i| a.0 + i)).take(16).collect();
+        let dif: Vec<u32> = mo.0.iter().zip(mr.0.iter()).flat_map(|(a, b)| (0..a.1.len()).filter(move |&i| a.1[i] != b.1[i]).map(move |i| a.0 + (i as u32))).take(16).collect();
         format!("apply_player_story_response [{}] (player {:#x}, club {:#x}, topic {:#x}, response {}) differences at {:x?}",
             player_story_response_piece(topic), player, club, topic as u16, response as i8, dif)
     });
 }
 
 /// `News::find_item_by_id(manager, id, out)` (0x786b70, thiscall on [0xb7431c], ret 0xc).
-pub(crate) unsafe fn media_find_news_item(manager: usize, id: usize, item: usize) -> u32 {
-    exe::news_find_item_by_id(read_usize(G_NEWS), manager, (id) as usize as u32, item)
+pub(crate) unsafe fn media_find_news_item(manager: u32, id: u32, item: u32) -> u32 {
+    exe::news_find_item_by_id(read_usize(G_NEWS), manager, (id) as u32 as u32, item)
 }
 
 /// The club of a club index (the club table entry, `club::SIZE` each).
-pub(crate) unsafe fn media_club(index: usize) -> usize {
-    read_usize(G_CLUB_TABLE).wrapping_add((index as u32).wrapping_mul(club::SIZE as u32) as usize)
+pub(crate) unsafe fn media_club(index: u32) -> u32 {
+    read_usize(G_CLUB_TABLE).wrapping_add((index as u32).wrapping_mul(club::SIZE as u32) as u32)
 }
 
 /// The person of a staff index (the staff table entry, `staff::SIZE` each).
-pub(crate) unsafe fn media_person(index: usize) -> usize {
-    read_usize(G_STAFF_TABLE).wrapping_add((index as u32).wrapping_mul(staff::SIZE as u32) as usize)
+pub(crate) unsafe fn media_person(index: u32) -> u32 {
+    read_usize(G_STAFF_TABLE).wrapping_add((index as u32).wrapping_mul(staff::SIZE as u32) as u32)
 }
 
 /// The question of each story code 1..0x82 (the original's two-level jump table at 0x742d58/0x742cc4); the others
@@ -4256,9 +4256,9 @@ pub(crate) fn media_question(code: u32) -> MediaQuestion {
 /// The story log record the media response is written into (0x17 bytes, searched with `bsearch` in the media log
 /// [media + 0], count [media + 8], comparer 0x757ee0): a exe::date_date_54a110(`Date::Date`), the person's and the club's ids (-1 for
 /// none), a zero byte, the story code (its low byte sign-extended to a word) and the news kind.
-pub(crate) unsafe fn media_log_response(person: usize, club: usize, code: u32, kind: u32, response: u32) {
+pub(crate) unsafe fn media_log_response(person: u32, club: u32, code: u32, kind: u32, response: u32) {
     let mut key = [0u8; 0x18];
-    let k = key.as_mut_ptr() as usize;
+    let k = key.as_mut_ptr() as u32;
     exe::date_date_54a110(k);
     write_u32(k + 8, if person != 0 { read_u32(person) } else { u32::MAX });
     write_u32(k + story_log_entry::PERSON_B, if club != 0 { read_u32(club) } else { u32::MAX });
@@ -4266,7 +4266,7 @@ pub(crate) unsafe fn media_log_response(person: usize, club: usize, code: u32, k
     write_u16(k + story_log_entry::SUBTYPE, code as u8 as i8 as i16 as u16);
     write_u32(k + story_log_entry::TYPE, kind);
     let average = read_usize(G_MEDIA);
-    let found = exe::crt_bsearch(k, read_usize(average), read_u32(average + 8), 0x17, 0x757ee0usize);
+    let found = exe::crt_bsearch(k, read_usize(average), read_u32(average + 8), 0x17, 0x757ee0u32);
     if found != 0 {
         write_u8(found + story_log_entry::RESPONSE, response as u8);
     }
@@ -4275,7 +4275,7 @@ pub(crate) unsafe fn media_log_response(person: usize, club: usize, code: u32, k
 /// The headline (`body` 0): by the story kind (slot 9), with the player's name in form 5 (slots 0..3) and the second
 /// person's (slots 11..14); links: the player, the second person, the club (short name and name) and its nation (to
 /// the national team).
-pub(crate) unsafe fn player_story_headline(news: usize, out: usize) {
+pub(crate) unsafe fn player_story_headline(news: u32, out: u32) {
     player_story_piece("headline");
     covered!("nma_3 headline");
     let s = |k: i8| exe::newsitem_get_slot(news, k as u32) as i32;
@@ -4296,9 +4296,9 @@ pub(crate) unsafe fn player_story_headline(news: usize, out: usize) {
     s(26);
     let mut mask_text = [0u8; 0x200];
     let mask = s(0x20);
-    let mask_text_fn: unsafe extern "C" fn(u32, usize, u32) -> u8 = core::mem::transmute(PLAYER_STORY_POSITION_MASK_GET_TEXT);
-    mask_text_fn(mask as u32, mask_text.as_mut_ptr() as usize, 1);
-    let c = Club(read_usize(G_CLUB_TABLE).wrapping_add((club as usize).wrapping_mul(club::SIZE)));
+    let mask_text_fn: unsafe extern "C" fn(u32, u32, u32) -> u8 = core::mem::transmute(PLAYER_STORY_POSITION_MASK_GET_TEXT as usize);
+    mask_text_fn(mask as u32, mask_text.as_mut_ptr() as u32, 1);
+    let c = Club(read_usize(G_CLUB_TABLE).wrapping_add((club as u32).wrapping_mul(club::SIZE)));
     let mut name = [0u8; 0x200];
     let mut second_name = [0u8; 0x200];
     let mut text = [0u8; 0x1388];
@@ -4340,13 +4340,13 @@ pub(crate) unsafe fn player_story_headline(news: usize, out: usize) {
         _ => story_lang!(t, 0xa18910, 0x64, n),
     }
     exe::text_set_string(out, text.as_ptr());
-    let rec = read_usize(G_STAFF_TABLE).wrapping_add((player as usize).wrapping_mul(staff::SIZE));
-    if exe::database_staff_matches_names(rec, names[0] as u32, names[1] as u32, names[2] as u32, 0usize) != 0 {
+    let rec = read_usize(G_STAFF_TABLE).wrapping_add((player as u32).wrapping_mul(staff::SIZE));
+    if exe::database_staff_matches_names(rec, names[0] as u32, names[1] as u32, names[2] as u32, 0u32) != 0 {
         exe::text_add_link(out, name.as_ptr(), 0x7d7, rec);
     }
     if second > -1 {
-        let rec = read_usize(G_STAFF_TABLE).wrapping_add((second as usize).wrapping_mul(staff::SIZE));
-        if exe::database_staff_matches_names(rec, second_names[0] as u32, second_names[1] as u32, second_names[2] as u32, 0usize) != 0 {
+        let rec = read_usize(G_STAFF_TABLE).wrapping_add((second as u32).wrapping_mul(staff::SIZE));
+        if exe::database_staff_matches_names(rec, second_names[0] as u32, second_names[1] as u32, second_names[2] as u32, 0u32) != 0 {
             exe::text_add_link(out, second_name.as_ptr(), 0x7d7, rec);
         }
     }
@@ -4362,8 +4362,8 @@ pub(crate) unsafe fn player_story_headline(news: usize, out: usize) {
 
 /// The string and the links (text, type, data) of a Text object (`+0` the string, `+4` the link list; each link holds
 /// its text at +0, the type at +0xc8 and the data at +0xcc).
-pub(crate) unsafe fn nma3_text_contents(t: usize) -> (Vec<u8>, Vec<(Vec<u8>, u32, u32)>) {
-    let text = |p: usize| if p == 0 { Vec::new() } else { core::ffi::CStr::from_ptr(p as *const core::ffi::c_char).to_bytes().to_vec() };
+pub(crate) unsafe fn nma3_text_contents(t: u32) -> (Vec<u8>, Vec<(Vec<u8>, u32, u32)>) {
+    let text = |p: u32| if p == 0 { Vec::new() } else { core::ffi::CStr::from_ptr(p as *const core::ffi::c_char).to_bytes().to_vec() };
     let mut links = Vec::new();
     let l = read_usize(t + 4);
     if l != 0 {
@@ -4380,7 +4380,7 @@ pub(crate) unsafe fn nma3_text_contents(t: usize) -> (Vec<u8>, Vec<(Vec<u8>, u32
 }
 
 /// Reads the news slots in the original's order (the match record moves the index of the slots after 17).
-pub(crate) unsafe fn praise_read_slots(news: usize, base: usize) -> Praise {
+pub(crate) unsafe fn praise_read_slots(news: u32, base: u32) -> Praise {
     let s = |k: u32| exe::newsitem_get_slot(news, k);
     let player = s(0) as i32;
     let names = [s(1), s(2), s(3)];
@@ -4397,7 +4397,7 @@ pub(crate) unsafe fn praise_read_slots(news: usize, base: usize) -> Praise {
     let comp = s(16) as i32;
     let has_match = s(17);
     let mut record = [0u8; 0x20];
-    exe::date_date_54a110(record.as_mut_ptr() as usize);
+    exe::date_date_54a110(record.as_mut_ptr() as u32);
     let mut k: u8 = 0x12;
     if has_match != 0 {
         exe::read_match_record_from_news(news, &mut k, record.as_mut_ptr());
@@ -4418,7 +4418,7 @@ pub(crate) unsafe fn praise_read_slots(news: usize, base: usize) -> Praise {
     if legend_club < 0 || legend_club >= read_i32(G_CLUB_COUNT) {
         legend_club = -1;
     }
-    let club = read_usize(G_CLUB_TABLE).wrapping_add((club_index as usize).wrapping_mul(club::SIZE));
+    let club = read_usize(G_CLUB_TABLE).wrapping_add((club_index as u32).wrapping_mul(club::SIZE));
     Praise {
         base, player, names, club_index, club, kind, nation_a, variant, manager, manager_names, response, strengths,
         position, comp, has_match, rival_club, m1, m2, m3, m4, legend, legend_names, nation_b, nation_c, m11,
@@ -4429,9 +4429,9 @@ pub(crate) unsafe fn praise_read_slots(news: usize, base: usize) -> Praise {
 
 /// The human manager's nation test (drops the rival club, sets `home`) and the position text.
 pub(crate) unsafe fn praise_setup(p: &mut Praise) {
-    let human = Staff(read_usize(G_SCREEN_RECORDS_MANAGER.wrapping_add((read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32 as usize).wrapping_mul(0x300))));
+    let human = Staff(read_usize(G_SCREEN_RECORDS_MANAGER.wrapping_add((read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32 as u32).wrapping_mul(0x300))));
     if !human.is_null() {
-        let club_nation = |c: i32| read_usize(read_usize(G_CLUB_TABLE).wrapping_add((c as usize).wrapping_mul(club::SIZE)) + club::NATION);
+        let club_nation = |c: i32| read_usize(read_usize(G_CLUB_TABLE).wrapping_add((c as u32).wrapping_mul(club::SIZE)) + club::NATION);
         let job = human.club_job();
         let mine = if !job.is_null() { job.nation().addr() } else { human.nation().addr() };
         if p.m1 == 0 && p.m4 == 0 && p.rival_club > -1 && praise_rem(p.player, 4) != 0 && club_nation(p.rival_club) == mine {
@@ -4443,7 +4443,7 @@ pub(crate) unsafe fn praise_setup(p: &mut Praise) {
         }
     }
     p.pos_gender = exe::write_position_name(p.position, p.pos(), 0xc8, 1) as u32;
-    let staff_of = |i: i32| read_usize(G_STAFF_TABLE).wrapping_add((i as usize).wrapping_mul(staff::SIZE));
+    let staff_of = |i: i32| read_usize(G_STAFF_TABLE).wrapping_add((i as u32).wrapping_mul(staff::SIZE));
     if staff_of(p.manager) == staff_of(p.player) {
         Praise::format()(p.pos(), 0xa242e0); // "player-manager"
         p.pos_gender &= 0xffff_ff00;
@@ -4482,14 +4482,14 @@ pub(crate) unsafe fn praise_outlet(p: &mut Praise) {
 
 /// The great player's name and the names of the player and the manager.
 pub(crate) unsafe fn praise_names(p: &mut Praise) {
-    let ids = |b: usize, n: [u32; 3], size: u32, style: u32, who: i32| {
+    let ids = |b: u32, n: [u32; 3], size: u32, style: u32, who: i32| {
         exe::database_format_name_from_ids(n[0], n[1], n[2], b as *mut u8, size, style, who as u32);
     };
     if p.legend > -1 {
         ids(p.lname_buf(), p.legend_names, 0x78, 1, p.legend);
     } else {
         let k = praise_rem(p.variant.wrapping_add(p.player), 4);
-        let name = praise_frame::LEGENDS[if (0..3).contains(&k) { k as usize } else { 3 }];
+        let name = praise_frame::LEGENDS[(if (0..3).contains(&k) { k as u32 } else { 3 }) as usize];
         let n = (0..).take_while(|&i| read_u8(name + i) != 0).count() + 1;
         core::ptr::copy_nonoverlapping(name as *const u8, p.lname_buf() as *mut u8, n); // strcpy
     }
@@ -4527,11 +4527,11 @@ pub(crate) unsafe fn praise_reply(p: &mut Praise) {
     let manager = p.at(praise_frame::MANAGER_FULL);
     let k = p.kind.wrapping_sub(0x29);
     let k = if (0..12).contains(&k) { k } else { -1 };
-    let staff_of = |i: i32| read_usize(G_STAFF_TABLE).wrapping_add((i as usize).wrapping_mul(staff::SIZE));
-    let human = read_usize(G_SCREEN_RECORDS_MANAGER.wrapping_add((read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32 as usize).wrapping_mul(0x300)));
+    let staff_of = |i: i32| read_usize(G_STAFF_TABLE).wrapping_add((i as u32).wrapping_mul(staff::SIZE));
+    let human = read_usize(G_SCREEN_RECORDS_MANAGER.wrapping_add((read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32 as u32).wrapping_mul(0x300)));
     let older = if p.m17 != 0 { p.age > 0x24 } else { p.age > 0x22 };
     let blank = || {
-        let sprintf: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+        let sprintf: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
         sprintf(r, 0x9f1308); // " "
     };
     if human == staff_of(p.manager) {
@@ -4748,15 +4748,15 @@ pub(crate) unsafe fn praise_headline(p: &mut Praise) {
 }
 
 /// The links of the text (see the routine's header).
-pub(crate) unsafe fn praise_links(p: &mut Praise, out: usize) {
+pub(crate) unsafe fn praise_links(p: &mut Praise, out: u32) {
     covered!("nma_4 praise links");
-    let link = |name: usize, kind: u32, data: usize| {
+    let link = |name: u32, kind: u32, data: u32| {
         exe::text_add_link(out, name as *const u8, kind, data);
     };
-    let staff_of = |i: i32| read_usize(G_STAFF_TABLE).wrapping_add((i as usize).wrapping_mul(staff::SIZE));
-    let club_of = |i: i32| read_usize(G_CLUB_TABLE).wrapping_add((i as usize).wrapping_mul(club::SIZE));
-    let national = |n: usize| exe::database_get_national_team(n);
-    let rec = p.record.as_ptr() as usize;
+    let staff_of = |i: i32| read_usize(G_STAFF_TABLE).wrapping_add((i as u32).wrapping_mul(staff::SIZE));
+    let club_of = |i: i32| read_usize(G_CLUB_TABLE).wrapping_add((i as u32).wrapping_mul(club::SIZE));
+    let national = |n: u32| exe::database_get_national_team(n);
+    let rec = p.record.as_ptr() as u32;
     if p.has_match != 0 {
         // Match_Stats::fixture_entry_matches(index, club a, club b, day, year) (thiscall, ret 0x14; the dwords pushed)
         if exe::match_stats_fixture_entry_matches(read_usize(G_MATCH_STATS), read_i32(rec + club_match_record::MATCH_STATS_SLOT), read_i32(rec + club_match_record::CLUB_ID), read_i32(rec + club_match_record::OPPONENT_ID), read_i32(rec), read_i32(rec + 2)) != 0 {
@@ -4766,19 +4766,19 @@ pub(crate) unsafe fn praise_links(p: &mut Praise, out: usize) {
         link(c + club::NAME, 0x7d5, c);
     }
     if p.player > -1 && p.player < read_i32(G_STAFF_COUNT)
-        && exe::database_staff_matches_names(staff_of(p.player), p.names[0], p.names[1], p.names[2], 0usize) != 0
+        && exe::database_staff_matches_names(staff_of(p.player), p.names[0], p.names[1], p.names[2], 0u32) != 0
     {
         link(p.full(), 0x7d7, staff_of(p.player));
         link(p.short(), 0x7d7, staff_of(p.player));
     }
     if p.manager > -1
-        && exe::database_staff_matches_names(staff_of(p.manager), p.manager_names[0], p.manager_names[1], p.manager_names[2], 0usize) != 0
+        && exe::database_staff_matches_names(staff_of(p.manager), p.manager_names[0], p.manager_names[1], p.manager_names[2], 0u32) != 0
     {
         link(p.at(praise_frame::MANAGER_FULL), 0x7d7, staff_of(p.manager));
         link(p.at(praise_frame::MANAGER_SHORT), 0x7d7, staff_of(p.manager));
     }
     if p.legend > -1
-        && exe::database_staff_matches_names(staff_of(p.legend), p.legend_names[0], p.legend_names[1], p.legend_names[2], 0usize) != 0
+        && exe::database_staff_matches_names(staff_of(p.legend), p.legend_names[0], p.legend_names[1], p.legend_names[2], 0u32) != 0
     {
         link(p.lname_buf(), 0x7d7, staff_of(p.legend));
     }
@@ -4802,20 +4802,20 @@ pub(crate) unsafe fn praise_links(p: &mut Praise, out: usize) {
     }
     for i in [p.nation_a, p.nation_b, p.nation_c] {
         if i != -1 {
-            let n = read_usize(G_NATION_TABLE).wrapping_add((i as usize).wrapping_mul(nation::SIZE));
+            let n = read_usize(G_NATION_TABLE).wrapping_add((i as u32).wrapping_mul(nation::SIZE));
             link(n + nation::SHORT_NAME, 0x7d5, national(n));
             link(n + 4, 0x7d5, national(n));
         }
     }
     if p.comp != -1 {
-        let c = read_usize(G_CLUB_COMP_TABLE).wrapping_add((p.comp as usize).wrapping_mul(0x6b));
+        let c = read_usize(G_CLUB_COMP_TABLE).wrapping_add((p.comp as u32).wrapping_mul(0x6b));
         link(c + competition::NAME, 0x7d0, c);
         link(c + competition::SHORT_NAME, 0x7d0, c);
     }
 }
 
 /// The bytes of a C string (empty for a null pointer).
-pub(crate) unsafe fn nma4_c_text(p: usize) -> Vec<u8> {
+pub(crate) unsafe fn nma4_c_text(p: u32) -> Vec<u8> {
     let mut v = Vec::new();
     if p == 0 {
         return v;
@@ -4831,7 +4831,7 @@ pub(crate) unsafe fn nma4_c_text(p: usize) -> Vec<u8> {
 /// The links of a Text object (`+4` the link list): the list's cursor (+0xa) starts at its head (+2) and each step
 /// (as `0x68d1b0` does) takes the node's link (+0) and moves to the next (+6); a link holds its text at +0, its type at
 /// +0xc8 and its data at +0xcc. The cursor is put back afterwards.
-pub(crate) unsafe fn nma4_links(text: usize) -> Vec<(Vec<u8>, u32, u32)> {
+pub(crate) unsafe fn nma4_links(text: u32) -> Vec<(Vec<u8>, u32, u32)> {
     let mut v = Vec::new();
     let list = read_usize(text + 4);
     if list == 0 {
@@ -4858,14 +4858,14 @@ pub(crate) unsafe fn nma4_links(text: usize) -> Vec<(Vec<u8>, u32, u32)> {
 /// "rumour", 2 "... lead chase for ..." (more than one club, the first one's short name), "... linked with ..." (one
 /// club) or "rumour". The name links to the player (`exe::database_staff_matches_names`, type 0x7d7), the bidding
 /// club and every listed club (type 0x7d5).
-pub(crate) unsafe fn transfer_rumour_headline(r: &Rumour, out: usize) {
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+pub(crate) unsafe fn transfer_rumour_headline(r: &Rumour, out: u32) {
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     covered!("nma_5 rumour headline");
     TRANSFER_RUMOUR_PIECE.store(0, Relaxed);
     let (n1, n2, n3) = r.player_names();
     let mut player = [0u8; 0x190];
     exe::database_format_name_from_ids(n1, n2, n3, player.as_mut_ptr(), 0x190, 5, r.player() as u32);
-    let p = player.as_ptr() as usize;
+    let p = player.as_ptr() as u32;
     let first = r.listed(0);
     if r.lead == 0x24 {
         if r.club == -1 && first > r.club {
@@ -4897,22 +4897,22 @@ pub(crate) unsafe fn transfer_rumour_headline(r: &Rumour, out: usize) {
         }
     }
     exe::text_set_string(out, RUMOUR_TEXT as *const u8);
-    let person = staff_at(r.player() as isize);
-    if exe::database_staff_matches_names(person, n1, n2, n3, 0usize) != 0 {
+    let person = staff_at(r.player() as i32);
+    if exe::database_staff_matches_names(person, n1, n2, n3, 0u32) != 0 {
         exe::text_add_link(out, p as *const u8, 0x7d7, person); // nma5: the headline's player link
     }
     if r.club > -1 {
-        exe::text_add_link(out, rumour_club_name(r.club) as *const u8, 0x7d5, club_at(r.club as isize));
+        exe::text_add_link(out, rumour_club_name(r.club) as *const u8, 0x7d5, club_at(r.club as i32));
     }
-    for i in 0..r.count.max(0) as usize {
-        exe::text_add_link(out, rumour_club_name(r.listed(i)) as *const u8, 0x7d5, club_at(r.listed(i) as isize));
+    for i in 0..r.count.max(0) as u32 {
+        exe::text_add_link(out, rumour_club_name(r.listed(i)) as *const u8, 0x7d5, club_at(r.listed(i) as i32));
     }
 }
 
 /// The body lead of kind 0: the first listed club (without a bidding club), the bidding club and the first listed
 /// club, or both with the fee. Returns the piece (1).
-pub(crate) unsafe fn transfer_rumour_lead_kind0(r: &Rumour, out: usize, player: usize, fee: usize) -> u8 {
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+pub(crate) unsafe fn transfer_rumour_lead_kind0(r: &Rumour, out: u32, player: u32, fee: u32) -> u8 {
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     covered!("nma_5 rumour lead kind 0");
     let first = r.listed(0);
     let (g0, n0) = (rumour_club_gender(first), rumour_club_name(first));
@@ -4933,8 +4933,8 @@ pub(crate) unsafe fn transfer_rumour_lead_kind0(r: &Rumour, out: usize, player: 
 /// The body lead of kind 1: the first listed club and the player (a foreign manager's lead names the nation by its
 /// short name), with the bidding club, and with the fee (then the foreign lead uses the nationality adjective, form
 /// 0x1c). Returns the piece (2).
-pub(crate) unsafe fn transfer_rumour_lead_kind1(r: &Rumour, out: usize, player: usize, fee: usize) -> u8 {
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+pub(crate) unsafe fn transfer_rumour_lead_kind1(r: &Rumour, out: u32, player: u32, fee: u32) -> u8 {
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     covered!("nma_5 rumour lead kind 1");
     let first = r.listed(0);
     let (g0, n0) = (rumour_club_gender(first), rumour_club_name(first));
@@ -4963,9 +4963,9 @@ pub(crate) unsafe fn transfer_rumour_lead_kind1(r: &Rumour, out: usize, player: 
         format(RUMOUR_TEXT, 0xa54808, g0, g0, g4, g4, n0, n4, player, fee);
     } else {
         let mut adjective = [0u8; 0x78];
-        exe::nation_get_nationality_adjective(nation, adjective.as_mut_ptr() as usize, 0x78, 0x1c);
+        exe::nation_get_nationality_adjective(nation, adjective.as_mut_ptr() as u32, 0x78, 0x1c);
         let (g4, n4) = (rumour_club_gender(r.club), rumour_club_name(r.club));
-        format(RUMOUR_TEXT, 0xa54724, 0x64, 0x64, g0, g0, g4, g4, adjective.as_ptr() as usize, n0, n4, player, fee);
+        format(RUMOUR_TEXT, 0xa54724, 0x64, 0x64, g0, g0, g4, g4, adjective.as_ptr() as u32, n0, n4, player, fee);
     }
     exe::text_set_string(out, RUMOUR_TEXT as *const u8);
     2
@@ -4973,8 +4973,8 @@ pub(crate) unsafe fn transfer_rumour_lead_kind1(r: &Rumour, out: usize, player: 
 
 /// The body lead of kind 36: the first listed club and the player (with his description and its gender when there is
 /// a bidding club, and the fee when there is one). Returns the piece (3).
-pub(crate) unsafe fn transfer_rumour_lead_kind36(r: &Rumour, out: usize, player: usize, fee: usize, desc: usize) -> u8 {
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+pub(crate) unsafe fn transfer_rumour_lead_kind36(r: &Rumour, out: u32, player: u32, fee: u32, desc: u32) -> u8 {
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     covered!("nma_5 rumour lead kind 36");
     let first = r.listed(0);
     let (g0, n0) = (rumour_club_gender(first), rumour_club_name(first));
@@ -4994,8 +4994,8 @@ pub(crate) unsafe fn transfer_rumour_lead_kind36(r: &Rumour, out: usize, player:
 }
 
 /// The body lead of the other kinds: like kind 0 with other texts. Returns the piece (4).
-pub(crate) unsafe fn transfer_rumour_lead_other(r: &Rumour, out: usize, player: usize, fee: usize) -> u8 {
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+pub(crate) unsafe fn transfer_rumour_lead_other(r: &Rumour, out: u32, player: u32, fee: u32) -> u8 {
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     covered!("nma_5 rumour lead other");
     let first = r.listed(0);
     let (g0, n0) = (rumour_club_gender(first), rumour_club_name(first));
@@ -5016,16 +5016,16 @@ pub(crate) unsafe fn transfer_rumour_lead_other(r: &Rumour, out: usize, player: 
 /// The clubs paragraph of the body: with 2 to 5 listed clubs, the 2nd to the 5th by name (the texts by the lead
 /// piece; with 2 clubs, kind 36 adds the player's description and the other kinds, for a foreign manager, the
 /// nationality adjective, form 0x18), appended to the text.
-pub(crate) unsafe fn transfer_rumour_clubs(r: &Rumour, out: usize, piece: u8, desc: usize) {
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+pub(crate) unsafe fn transfer_rumour_clubs(r: &Rumour, out: u32, piece: u8, desc: u32) {
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     if !(2..=5).contains(&r.count) {
         TRANSFER_RUMOUR_PIECE.store(piece as u32, Relaxed);
         return;
     }
     covered!("nma_5 rumour clubs");
     TRANSFER_RUMOUR_PIECE.store(piece as u32 | (r.count as u32) << 8, Relaxed);
-    let g = |i: usize| rumour_club_gender(r.listed(i));
-    let n = |i: usize| rumour_club_name(r.listed(i));
+    let g = |i: u32| rumour_club_gender(r.listed(i));
+    let n = |i: u32| rumour_club_name(r.listed(i));
     // the texts of 3, 4 and 5 clubs by piece (kind 0, kind 1, kind 36, other)
     let (t3, t4, t5) = match piece {
         1 => (0xa54224, 0xa54188, 0xa540c8),
@@ -5050,8 +5050,8 @@ pub(crate) unsafe fn transfer_rumour_clubs(r: &Rumour, out: usize, piece: u8, de
                     format(RUMOUR_TEXT, 0xa55370, g(1), g(1), n(1));
                 } else {
                     let mut adjective = [0u8; 0x78];
-                    exe::nation_get_nationality_adjective(r.nation, adjective.as_mut_ptr() as usize, 0x78, 0x18);
-                    format(RUMOUR_TEXT, 0xa552cc, 0x64, g(1), g(1), adjective.as_ptr() as usize, n(1));
+                    exe::nation_get_nationality_adjective(r.nation, adjective.as_mut_ptr() as u32, 0x78, 0x18);
+                    format(RUMOUR_TEXT, 0xa552cc, 0x64, g(1), g(1), adjective.as_ptr() as u32, n(1));
                 }
             }
         },
@@ -5076,12 +5076,12 @@ pub(crate) unsafe fn transfer_rumour_clubs(r: &Rumour, out: usize, piece: u8, de
 /// of the current screen, by the agent line kind (slot 7): 1 the player's own words (two texts by the flag of slot
 /// 14), 2 three texts (the flag, then without a fee and with a fee), 3 a fixed text; otherwise 1 and 2 quote the
 /// agent (his full name) on the bidding club (its short name).
-pub(crate) unsafe fn transfer_rumour_agent_line(r: &Rumour, out: usize, player_short: usize, agent: usize) {
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+pub(crate) unsafe fn transfer_rumour_agent_line(r: &Rumour, out: u32, player_short: u32, agent: u32) {
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     let mut line = [0u8; 0x190];
-    let l = line.as_mut_ptr() as usize;
+    let l = line.as_mut_ptr() as u32;
     let human = r.agent() > -1
-        && staff_at(r.agent() as isize).addr() == read_usize(G_SCREEN_RECORDS_MANAGER.wrapping_add((read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32 as usize).wrapping_mul(0x300)));
+        && staff_at(r.agent() as i32).addr() == read_usize(G_SCREEN_RECORDS_MANAGER.wrapping_add((read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32 as u32).wrapping_mul(0x300)));
     if human {
         covered!("nma_5 rumour agent human");
         TRANSFER_RUMOUR_PIECE.fetch_or(1 << 16, Relaxed);
@@ -5122,23 +5122,23 @@ pub(crate) unsafe fn transfer_rumour_agent_line(r: &Rumour, out: usize, player_s
 /// The links of the body: the player's two names (when `exe::database_staff_matches_names`; type 0x7d7), the agent's
 /// full name (the same), the bidding club (type 0x7d5); with a nation, its name, short name and the ten forms of its
 /// nationality adjective (0x16 to 0x1f) to its national team (`exe::database_get_national_team`); every listed club.
-pub(crate) unsafe fn transfer_rumour_links(r: &Rumour, out: usize, player: usize, player_short: usize, agent: usize) {
+pub(crate) unsafe fn transfer_rumour_links(r: &Rumour, out: u32, player: u32, player_short: u32, agent: u32) {
     covered!("nma_5 rumour links");
     let (n1, n2, n3) = r.player_names();
-    let person = staff_at(r.player() as isize);
-    if exe::database_staff_matches_names(person, n1, n2, n3, 0usize) != 0 {
+    let person = staff_at(r.player() as i32);
+    if exe::database_staff_matches_names(person, n1, n2, n3, 0u32) != 0 {
         exe::text_add_link(out, player as *const u8, 0x7d7, person);
         exe::text_add_link(out, player_short as *const u8, 0x7d7, person);
     }
     if r.agent() > -1 {
         let (a1, a2, a3) = r.agent_names();
-        let a = staff_at(r.agent() as isize);
-        if exe::database_staff_matches_names(a, a1, a2, a3, 0usize) != 0 {
+        let a = staff_at(r.agent() as i32);
+        if exe::database_staff_matches_names(a, a1, a2, a3, 0u32) != 0 {
             exe::text_add_link(out, agent as *const u8, 0x7d7, a);
         }
     }
     if r.club > -1 {
-        exe::text_add_link(out, rumour_club_name(r.club) as *const u8, 0x7d5, club_at(r.club as isize));
+        exe::text_add_link(out, rumour_club_name(r.club) as *const u8, 0x7d5, club_at(r.club as i32));
     }
     if r.nation != 0 {
         let n = Nation(r.nation);
@@ -5146,19 +5146,19 @@ pub(crate) unsafe fn transfer_rumour_links(r: &Rumour, out: usize, player: usize
         exe::text_add_link(out, (n.addr() + nation::SHORT_NAME) as *const u8, 0x7d5, exe::database_get_national_team(n));
         let mut adjective = [0u8; 0x78];
         for form in 0x16..=0x1fu32 {
-            exe::nation_get_nationality_adjective(n, adjective.as_mut_ptr() as usize, 0x78, form);
+            exe::nation_get_nationality_adjective(n, adjective.as_mut_ptr() as u32, 0x78, form);
             exe::text_add_link(out, adjective.as_ptr(), 0x7d5, exe::database_get_national_team(n));
         }
     }
-    for i in 0..r.count.max(0) as usize {
-        exe::text_add_link(out, rumour_club_name(r.listed(i)) as *const u8, 0x7d5, club_at(r.listed(i) as isize));
+    for i in 0..r.count.max(0) as u32 {
+        exe::text_add_link(out, rumour_club_name(r.listed(i)) as *const u8, 0x7d5, club_at(r.listed(i) as i32));
     }
 }
 
 /// The string and the links (text, type, data) of a Text object (`+0` the string, `+4` the link list; each link holds
 /// its text at +0, the type at +0xc8 and the data at +0xcc; walked like the copy constructor 0x4ae5c0 does).
-pub(crate) unsafe fn nma5_text_contents(t: usize) -> (Vec<u8>, Vec<(Vec<u8>, u32, u32)>) {
-    let text = |p: usize| if p == 0 { Vec::new() } else { core::ffi::CStr::from_ptr(p as *const core::ffi::c_char).to_bytes().to_vec() };
+pub(crate) unsafe fn nma5_text_contents(t: u32) -> (Vec<u8>, Vec<(Vec<u8>, u32, u32)>) {
+    let text = |p: u32| if p == 0 { Vec::new() } else { core::ffi::CStr::from_ptr(p as *const core::ffi::c_char).to_bytes().to_vec() };
     let mut links = Vec::new();
     let l = read_usize(t + 4);
     if l != 0 {
@@ -5176,7 +5176,7 @@ pub(crate) unsafe fn nma5_text_contents(t: usize) -> (Vec<u8>, Vec<(Vec<u8>, u32
 
 /// Delivers the team story `n` through `G_NEWS`: 1 to the club's manager, 2 to the continent's managers, 3 to the
 /// division's, 4 to the nation's, 5 to all; in the rehearsal it only counts the delivery and keeps the news item.
-pub(crate) unsafe fn team_story_deliver(n: usize, how: u8, target: usize) {
+pub(crate) unsafe fn team_story_deliver(n: u32, how: u8, target: u32) {
     if TEAM_STORY_DRY_RUN.load(Relaxed) {
         TEAM_STORY_DELIVERIES.fetch_add(1, Relaxed);
         core::ptr::copy_nonoverlapping(n as *const u8, core::ptr::addr_of_mut!(TEAM_STORY_BUILT) as *mut u8, 0xe0);
@@ -5193,7 +5193,7 @@ pub(crate) unsafe fn team_story_deliver(n: usize, how: u8, target: usize) {
 }
 
 /// The delivery of the team story when it does not go to the club's manager alone (see `post_team_media_story`).
-pub(crate) unsafe fn team_story_deliver_by_kind(n: usize, club: Club, k: u8, variant: i8) {
+pub(crate) unsafe fn team_story_deliver_by_kind(n: u32, club: Club, k: u8, variant: i8) {
     if k == 0x5a || k == 0x44 {
         covered!("nma_5 team story to all");
         return team_story_deliver(n, 5, 0);
@@ -5258,7 +5258,7 @@ pub(crate) fn player_story_response_piece(topic: u32) -> &'static str {
 /// gets event flags 8 and, on a zero draw(pressure), also 0x2000 (`exe::staff_contract_apply_event_flags` with 0).
 ///
 /// Answer 3: supporters −100, board (+6) −50.
-pub(crate) unsafe fn respond_to_position_rival_story(this: usize, player: Staff, club: Club, manager: Staff, contract: Contract, response: u32) {
+pub(crate) unsafe fn respond_to_position_rival_story(this: u32, player: Staff, club: Club, manager: Staff, contract: Contract, response: u32) {
     covered!("nma_6 position rival");
     match response as i8 {
         1 => {
@@ -5294,7 +5294,7 @@ pub(crate) unsafe fn respond_to_position_rival_story(this: usize, player: Staff,
                 if player_story_stops_before_news() {
                     return;
                 }
-                let f: unsafe extern "thiscall" fn(usize, usize, usize, u32) = core::mem::transmute(player_story_fns::QUEUE_PLAYER_APOLOGY_NEWS);
+                let f: unsafe extern "thiscall" fn(u32, u32, u32, u32) = core::mem::transmute(player_story_fns::QUEUE_PLAYER_APOLOGY_NEWS as usize);
                 f(this, player.addr(), club.addr(), 0x25);
                 return;
             }
@@ -5375,7 +5375,7 @@ pub(crate) unsafe fn respond_to_transfer_interest_story(player: Staff, club: Clu
     covered!("nma_6 transfer interest");
     match response as i8 {
         1 => {
-            for k in 0..50usize {
+            for k in 0..50u32 {
                 let p = Staff(club.squad(k));
                 if p == player {
                     covered!("nma_6 transfer interest kept");
@@ -5425,7 +5425,7 @@ pub(crate) unsafe fn respond_to_transfer_interest_story(player: Staff, club: Clu
             }
         }
         2 => {
-            for k in 0..50usize {
+            for k in 0..50u32 {
                 let p = Staff(club.squad(k));
                 if p == player {
                     covered!("nma_6 transfer interest released");
@@ -5474,7 +5474,7 @@ pub(crate) unsafe fn respond_to_transfer_interest_story(player: Staff, club: Clu
         }
         _ => {
             covered!("nma_6 transfer interest other answer");
-            for k in 0..50usize {
+            for k in 0..50u32 {
                 let p = Staff(club.squad(k));
                 let range = if p == player {
                     8
@@ -5499,7 +5499,7 @@ pub(crate) unsafe fn respond_to_transfer_interest_story(player: Staff, club: Clu
 /// × 0.05 + 1 (0.5 without a chairman); then the story effects with flags 0x100. Answer 2: supporters' target 3000 when
 /// the club dislikes him, board's target trunc(w × 3000) when he dislikes the chairman; then the story effects with
 /// flags 0x80. Other answers: nothing.
-pub(crate) unsafe fn respond_to_outburst_story(this: usize, player: Staff, club: Club, chairman_weight: f64, stat: f32, response: u32) {
+pub(crate) unsafe fn respond_to_outburst_story(this: u32, player: Staff, club: Club, chairman_weight: f64, stat: f32, response: u32) {
     covered!("nma_6 outburst");
     match response as i8 {
         1 => {
@@ -5546,7 +5546,7 @@ pub(crate) unsafe fn respond_to_outburst_story(this: usize, player: Staff, club:
 /// answer 2, the player of a kind 0..0x23 that passes his complaint test (`player_story_complaint_due`) first files a
 /// complaint (`DISPUTE::file_complaint`, reason 4, and 1 on a zero draw(4)). Other answers: nothing.
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe fn respond_to_other_player_story(this: usize, player: Staff, club: Club, contract: Contract, age: i8, stat: f32, topic: u32, response: u32) {
+pub(crate) unsafe fn respond_to_other_player_story(this: u32, player: Staff, club: Club, contract: Contract, age: i8, stat: f32, topic: u32, response: u32) {
     covered!("nma_6 other story");
     let flags = match response as i8 {
         1 => 0x500, // nma6: the flags of answer 1
@@ -5556,11 +5556,11 @@ pub(crate) unsafe fn respond_to_other_player_story(this: usize, player: Staff, c
                 return;
             }
             let k = topic as i16 as i32 as u32;
-            let case = if k > 0x23 { 2 } else { PLAYER_STORY_COMPLAINT_CASE[k as usize] };
+            let case = if k > 0x23 { 2 } else { PLAYER_STORY_COMPLAINT_CASE[k as u32 as usize] };
             if case != 2 && player_story_complaint_due(player, contract, age, case == 1) {
                 covered!("nma_6 other story complaint");
                 let reason_b = (exe::utils_random(4) == 0) as u32;
-                let f: unsafe extern "thiscall" fn(usize, usize, usize, u32, u32) = core::mem::transmute(player_story_fns::FILE_COMPLAINT);
+                let f: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32) = core::mem::transmute(player_story_fns::FILE_COMPLAINT as usize);
                 f(read_usize(G_DISPUTE), player.addr(), club.addr(), 4, reason_b);
             }
             0x480
@@ -5930,12 +5930,12 @@ pub(crate) unsafe fn praise_body_competition(p: &mut Praise) {
         return;
     }
     p.describe_keep();
-    let rec = p.record.as_ptr() as usize;
+    let rec = p.record.as_ptr() as u32;
     let (a, b) = (read_i8(rec + club_match_record::GOALS_FOR), read_i8(rec + club_match_record::GOALS_AGAINST));
-    let sprintf: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+    let sprintf: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
     let score = p.at(0x4c);
     sprintf(score, 0x98c114, a.max(b) as i32, a.min(b) as i32); // "%d-%d"
-    let comp = read_usize(G_CLUB_COMP_TABLE).wrapping_add((read_u32(rec + 8) as usize).wrapping_mul(0x6b));
+    let comp = read_usize(G_CLUB_COMP_TABLE).wrapping_add((read_u32(rec + 8) as u32).wrapping_mul(0x6b));
     let stage = p.at(praise_frame::EXTRA);
     exe::comp_util_format_comp_stage_round_label(comp, read_u32(rec + club_match_record::ROUND_PREFIX), read_u32(rec + club_match_record::ROUND_NAME), 1, stage as *mut u8, 0xc8);
     if praise_same_text(stage, 0x9db958) {
@@ -5944,7 +5944,7 @@ pub(crate) unsafe fn praise_body_competition(p: &mut Praise) {
         write_u8(stage, b'r'); // "Reserve"
     }
     p.job_gender = exe::comp_util_get_label_gender(comp as u32, read_u32(rec + club_match_record::ROUND_PREFIX), read_u32(rec + club_match_record::ROUND_NAME), 1);
-    let rc = Club(read_usize(G_CLUB_TABLE).wrapping_add((read_u32(rec + club_match_record::OPPONENT_ID) as usize).wrapping_mul(club::SIZE)));
+    let rc = Club(read_usize(G_CLUB_TABLE).wrapping_add((read_u32(rec + club_match_record::OPPONENT_ID) as u32).wrapping_mul(club::SIZE)));
     let m = PraiseMatch { rg: rc.gender_name() as i32, rname: rc.addr() + club::NAME, sg: p.jg(), score, stage };
     let won = a > b;
     let ended = match p.variant {
@@ -5971,8 +5971,8 @@ pub(crate) unsafe fn praise_body_competition(p: &mut Praise) {
 }
 
 /// The competition of slot 16 (club comp table + index × 0x6b): its short-name gender byte and short name.
-pub(crate) unsafe fn praise_comp(p: &Praise) -> (i32, usize) {
-    let c = read_usize(G_CLUB_COMP_TABLE).wrapping_add((p.comp as usize).wrapping_mul(0x6b));
+pub(crate) unsafe fn praise_comp(p: &Praise) -> (i32, u32) {
+    let c = read_usize(G_CLUB_COMP_TABLE).wrapping_add((p.comp as u32).wrapping_mul(0x6b));
     (read_i8(c + competition::SHORT_GENDER_NAME) as i32, c + competition::SHORT_NAME)
 }
 
@@ -6108,7 +6108,7 @@ pub(crate) unsafe fn praise_body_world_stage(p: &mut Praise) {
         return;
     }
     let r = p.reply();
-    let rc = Club(read_usize(G_CLUB_TABLE).wrapping_add((p.rival_club as usize).wrapping_mul(club::SIZE)));
+    let rc = Club(read_usize(G_CLUB_TABLE).wrapping_add((p.rival_club as u32).wrapping_mul(club::SIZE)));
     let rlg = rc.gender_name() as i32;
     if p.m1 == 0 {
         if praise_rem(p.legend, 3) == 0 {
@@ -6146,7 +6146,7 @@ pub(crate) unsafe fn praise_body_praised(p: &mut Praise) {
         ((n.short_gender_name() as i8) as i32, n.addr() + nation::SHORT_NAME)
     };
     let comp_long = |p: &Praise| {
-        let c = read_usize(G_CLUB_COMP_TABLE).wrapping_add((p.comp as usize).wrapping_mul(0x6b));
+        let c = read_usize(G_CLUB_COMP_TABLE).wrapping_add((p.comp as u32).wrapping_mul(0x6b));
         (read_i8(c + competition::GENDER_NAME) as i32, c + competition::NAME)
     };
     let mut v = p.variant;
@@ -6284,34 +6284,34 @@ pub(crate) unsafe fn praise_body_call_up(p: &mut Praise) {
 }
 
 /// The club name (`club::NAME`) of club `id` of the club table.
-pub(crate) unsafe fn rumour_club_name(id: i32) -> usize {
-    club_at(id as isize).addr() + club::NAME
+pub(crate) unsafe fn rumour_club_name(id: i32) -> u32 {
+    club_at(id as i32).addr() + club::NAME
 }
 
 /// The grammatical gender byte of the club name (`club::GENDER_NAME`), sign-extended.
 pub(crate) unsafe fn rumour_club_gender(id: i32) -> i32 {
-    club_at(id as isize).gender_name() as i32
+    club_at(id as i32).gender_name() as i32
 }
 
 /// The short club name (`club::SHORT_NAME`).
-pub(crate) unsafe fn rumour_club_short(id: i32) -> usize {
-    club_at(id as isize).addr() + club::SHORT_NAME
+pub(crate) unsafe fn rumour_club_short(id: i32) -> u32 {
+    club_at(id as i32).addr() + club::SHORT_NAME
 }
 
 /// The grammatical gender byte of the short club name (`club::SHORT_GENDER_NAME`), sign-extended.
 pub(crate) unsafe fn rumour_club_short_gender(id: i32) -> i32 {
-    club_at(id as isize).short_gender_name() as i8 as i32
+    club_at(id as i32).short_gender_name() as i8 as i32
 }
 
 /// Appends the text buffer to the Text object (`Text::append_string`, 0x4ae770, thiscall, ret 4).
-pub(crate) unsafe fn rumour_append(out: usize, s: usize) {
+pub(crate) unsafe fn rumour_append(out: u32, s: u32) {
     exe::text_append_string(out, s);
 }
 
 /// The team story inside the club's country: without a division to the club's manager; below reputation 5000 to the
 /// division's managers; otherwise to the nation's managers, and then an English club from 6000 also to the Scottish
 /// managers, a Scottish one from 6500 to the English ones, the others to the club's manager.
-pub(crate) unsafe fn team_story_deliver_in_country(n: usize, club: Club, div: Competition) {
+pub(crate) unsafe fn team_story_deliver_in_country(n: u32, club: Club, div: Competition) {
     if div.is_null() {
         return team_story_deliver(n, 1, club.addr());
     }
@@ -6321,7 +6321,7 @@ pub(crate) unsafe fn team_story_deliver_in_country(n: usize, club: Club, div: Co
     covered!("nma_5 team story to the nation");
     team_story_deliver(n, 4, club.nation().addr());
     let id = read_u32(club.nation().addr());
-    let nation_record = |key: usize| read_usize(G_NATION_TABLE).wrapping_add((read_u32(key) as usize).wrapping_mul(nation::SIZE));
+    let nation_record = |key: u32| read_usize(G_NATION_TABLE).wrapping_add((read_u32(key) as u32).wrapping_mul(nation::SIZE));
     if id == read_u32(KEY_NATION_ENGLAND) && club.reputation() >= 0x1770 {
         team_story_deliver(n, 4, nation_record(KEY_NATION_SCOTLAND));
     } else if id == read_u32(KEY_NATION_SCOTLAND) && club.reputation() >= 0x1964 {
@@ -6359,20 +6359,20 @@ pub(crate) unsafe fn is_story_squad_member(p: Staff) -> bool {
 }
 
 /// `Media::apply_story_effect_flags(club, kind, flags, weight, response, 0, player)`: the effects of the story's outcome.
-pub(crate) unsafe fn player_story_effects(this: usize, club: Club, kind: u32, flags: u32, weight: f32, response: u32, player: Staff) {
-    let f: unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32, u32, usize) = core::mem::transmute(player_story_fns::APPLY_STORY_EFFECT_FLAGS);
+pub(crate) unsafe fn player_story_effects(this: u32, club: Club, kind: u32, flags: u32, weight: f32, response: u32, player: Staff) {
+    let f: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32) = core::mem::transmute(player_story_fns::APPLY_STORY_EFFECT_FLAGS as usize);
     f(this, club.addr(), kind, flags, weight.to_bits(), response, 0, player.addr())
 }
 
 /// `Media::adjust_supporter_confidence(club, player, kind, target, response)`.
-pub(crate) unsafe fn player_story_supporters(this: usize, club: Club, player: Staff, kind: u32, target: i32, response: u32) {
-    let f: unsafe extern "thiscall" fn(usize, usize, usize, u32, u32, u32) = core::mem::transmute(player_story_fns::ADJUST_SUPPORTER_CONFIDENCE);
+pub(crate) unsafe fn player_story_supporters(this: u32, club: Club, player: Staff, kind: u32, target: i32, response: u32) {
+    let f: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32) = core::mem::transmute(player_story_fns::ADJUST_SUPPORTER_CONFIDENCE as usize);
     f(this, club.addr(), player.addr(), kind, target as u32, response)
 }
 
 /// `Media::adjust_board_confidence(club, player, kind, target, response, 0)`.
-pub(crate) unsafe fn player_story_board(this: usize, club: Club, player: Staff, kind: u32, target: i32, response: u32) {
-    let f: unsafe extern "thiscall" fn(usize, usize, usize, u32, u32, u32, u32) = core::mem::transmute(player_story_fns::ADJUST_BOARD_CONFIDENCE);
+pub(crate) unsafe fn player_story_board(this: u32, club: Club, player: Staff, kind: u32, target: i32, response: u32) {
+    let f: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32) = core::mem::transmute(player_story_fns::ADJUST_BOARD_CONFIDENCE as usize);
     f(this, club.addr(), player.addr(), kind, target as u32, response, 0)
 }
 
@@ -6412,7 +6412,7 @@ pub(crate) unsafe fn player_story_complaint_due(player: Staff, contract: Contrac
 
 /// The great player's lines of kinds 0x30 and 0x31: with his club, (club gender, job gender, his club's gender,
 /// his club's name, his job, his name); returns None without a club.
-pub(crate) unsafe fn praise_legend_club(p: &mut Praise) -> Option<(i32, usize, usize)> {
+pub(crate) unsafe fn praise_legend_club(p: &mut Praise) -> Option<(i32, u32, u32)> {
     if p.legend_club <= -1 {
         return None;
     }
@@ -6422,13 +6422,13 @@ pub(crate) unsafe fn praise_legend_club(p: &mut Praise) -> Option<(i32, usize, u
 }
 
 /// The nation of slot 7 (nation table + index × `nation::SIZE`), its name gender byte and name.
-pub(crate) unsafe fn praise_nation_a(p: &Praise) -> (usize, i32) {
-    let n = Nation(read_usize(G_NATION_TABLE).wrapping_add((p.nation_a as usize).wrapping_mul(nation::SIZE)));
+pub(crate) unsafe fn praise_nation_a(p: &Praise) -> (u32, i32) {
+    let n = Nation(read_usize(G_NATION_TABLE).wrapping_add((p.nation_a as u32).wrapping_mul(nation::SIZE)));
     (n.addr() + 4, (n.gender_name() as i8) as i32)
 }
 
 /// strcat(dst, src).
-pub(crate) unsafe fn praise_strcat(dst: usize, src: usize) {
+pub(crate) unsafe fn praise_strcat(dst: u32, src: u32) {
     let mut d = dst;
     while read_u8(d) != 0 {
         d += 1;
@@ -6446,7 +6446,7 @@ pub(crate) unsafe fn praise_strcat(dst: usize, src: usize) {
 }
 
 /// strcmp(a, b) == 0.
-pub(crate) unsafe fn praise_same_text(a: usize, b: usize) -> bool {
+pub(crate) unsafe fn praise_same_text(a: u32, b: u32) -> bool {
     let mut k = 0;
     loop {
         let (x, y) = (read_u8(a + k), read_u8(b + k));
@@ -6462,11 +6462,11 @@ pub(crate) unsafe fn praise_same_text(a: usize, b: usize) -> bool {
 
 /// The date of values 2 and 3 as a long date without the year (`Date::get_long_date_string_no_year`, 0x78, no time of
 /// day) into the frame at +0xc58.
-pub(crate) unsafe fn praise_date_text(p: &Praise) -> usize {
+pub(crate) unsafe fn praise_date_text(p: &Praise) -> u32 {
     let mut date = [0u16; 4];
-    exe::new_date(date.as_mut_ptr() as usize, p.m2 as u32, p.m3 as u32);
+    exe::new_date(date.as_mut_ptr() as u32, p.m2 as u32, p.m3 as u32);
     let out = p.at(praise_frame::DATE_TEXT);
-    exe::date_get_long_date_string_no_year(date.as_mut_ptr() as usize, out, 0x78, 0xff);
+    exe::date_get_long_date_string_no_year(date.as_mut_ptr() as u32, out, 0x78, 0xff);
     out
 }
 
@@ -6475,7 +6475,7 @@ pub(crate) unsafe fn praise_date_text(p: &Praise) -> usize {
 pub(crate) unsafe fn praise_error_box(p: &Praise, line: u32) {
     let (name, ext) = (p.at(praise_frame::SPLIT_NAME), p.at(praise_frame::SPLIT_EXT));
     exe::crt_strtok(0xa17bec, 0, 0, name as *mut u8, ext as *mut u8);
-    let sprintf: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+    let sprintf: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
     sprintf(0xae24d0, 0x9870e8, exe::utils_get_version_string(), name, ext, line); // "v%s %s.%s %d"
     exe::gui_show_message_box(0x9870e0, 0xae24d0, 0); // "Error"
     write_u32(G_MOUSE_LEFT_BUTTON_DOWN, 0);
@@ -6565,7 +6565,7 @@ pub(crate) unsafe fn praise_competition_other(p: &mut Praise, m: &PraiseMatch, w
     let f = Praise::format();
     let (h, r, pos, full, short, cname, cg, pg, legend) =
         (p.head(), p.reply(), p.pos(), p.full(), p.short(), p.cname(), p.cg(), p.pg(), p.lname_buf());
-    let first = |h: usize| {
+    let first = |h: u32| {
         if won {
             f(h, 0xa40290, cg, cg, m.rg, m.rg, m.sg, m.sg, pg, pg, 0x64, 0x64, cname, m.rname, m.score, m.stage, pos, full, legend);
         } else {
@@ -6597,19 +6597,19 @@ pub(crate) unsafe fn praise_competition_other(p: &mut Praise, m: &PraiseMatch, w
 
 /// A nation by index (nation table + index × `nation::SIZE`, unchecked as in the original): its short-name gender
 /// byte and short name.
-pub(crate) unsafe fn praise_nation_by_index(i: i32) -> (i32, usize) {
-    let n = Nation(read_usize(G_NATION_TABLE).wrapping_add((i as usize).wrapping_mul(nation::SIZE)));
+pub(crate) unsafe fn praise_nation_by_index(i: i32) -> (i32, u32) {
+    let n = Nation(read_usize(G_NATION_TABLE).wrapping_add((i as u32).wrapping_mul(nation::SIZE)));
     ((n.short_gender_name() as i8) as i32, n.addr() + nation::SHORT_NAME)
 }
 
 /// strcpy(dst, src).
-pub(crate) unsafe fn praise_strcpy(dst: usize, src: usize) {
+pub(crate) unsafe fn praise_strcpy(dst: u32, src: u32) {
     write_u8(dst, 0);
     praise_strcat(dst, src);
 }
 
 pub(crate) unsafe fn praise_rival(p: &Praise) -> PraiseRival {
-    let r = Club(read_usize(G_CLUB_TABLE).wrapping_add((p.rival_club as usize).wrapping_mul(club::SIZE)));
+    let r = Club(read_usize(G_CLUB_TABLE).wrapping_add((p.rival_club as u32).wrapping_mul(club::SIZE)));
     let n = r.nation();
     PraiseRival {
         rgs: (r.short_gender_name() as i8) as i32,
@@ -6620,7 +6620,7 @@ pub(crate) unsafe fn praise_rival(p: &Praise) -> PraiseRival {
 }
 
 /// The media.cpp path for the error box.
-pub(crate) const MEDIA_CPP: usize = 0xa17bec;
+pub(crate) const MEDIA_CPP: u32 = 0xa17bec;
 
 /// The ids of the media response screen: a response (data 1..3), Ok and Cancel.
 pub(crate) const MEDIA_RESPONSE_ID: u32 = 0x1485;
@@ -6646,17 +6646,17 @@ pub(crate) const MEDIA_NEWS_RIVAL_SIGNING: u32 = 0xfbc;
 /// `ClubOrNation` with the name or else the club's division nation).
 #[derive(Clone, Copy)]
 pub(crate) enum MediaQuestion {
-    Name(usize),
-    Plain(usize),
-    NameOrPlain(usize, usize),
-    Hundred(usize),
-    Club(usize, usize),
-    ClubOrNation(usize, usize),
+    Name(u32),
+    Plain(u32),
+    NameOrPlain(u32, u32),
+    Hundred(u32),
+    Club(u32, u32),
+    ClubOrNation(u32, u32),
 }
 
 /// The locals of the original's body path (the slots of the news item, the names written once and the buffers).
 pub(crate) struct PlayerStory {
-    pub(crate) news: usize,
+    pub(crate) news: u32,
     /// slot 0: the player (staff index)
     pub(crate) player: i32,
     /// slots 1..3: the player's name ids
@@ -6709,8 +6709,8 @@ pub(crate) struct PlayerStory {
     pub(crate) fourth: i32,
     pub(crate) fourth_names: [i32; 3],
     /// the player's offset in the staff table and the third person's
-    pub(crate) player_off: usize,
-    pub(crate) third_off: usize,
+    pub(crate) player_off: u32,
+    pub(crate) third_off: u32,
     /// the player's club is in the nation of the human manager on screen (the "local" media)
     pub(crate) local: u32,
     /// the outlet's grammar mark
@@ -6737,25 +6737,25 @@ pub(crate) struct PlayerStory {
 
 impl PlayerStory {
     /// The club record of the story (`G_CLUB_TABLE` + `club::SIZE` × index).
-    pub(crate) unsafe fn club_rec(&self) -> usize {
-        read_usize(G_CLUB_TABLE).wrapping_add((self.club as usize).wrapping_mul(club::SIZE))
+    pub(crate) unsafe fn club_rec(&self) -> u32 {
+        read_usize(G_CLUB_TABLE).wrapping_add((self.club as u32).wrapping_mul(club::SIZE))
     }
 
     /// The club's short name and its gender byte (sign extended).
-    pub(crate) unsafe fn club_short(&self) -> (usize, i32) {
+    pub(crate) unsafe fn club_short(&self) -> (u32, i32) {
         let c = self.club_rec();
         (c + club::SHORT_NAME, read_i8(c + club::SHORT_GENDER_NAME) as i32)
     }
 
     /// The club's nation record (`club::NATION`, a pointer after the load).
-    pub(crate) unsafe fn club_nation(&self) -> usize {
+    pub(crate) unsafe fn club_nation(&self) -> u32 {
         read_usize(self.club_rec() + club::NATION)
     }
 
     /// The other club of the fixture (+0x15).
-    pub(crate) unsafe fn other_club(&self) -> usize {
+    pub(crate) unsafe fn other_club(&self) -> u32 {
         let i = u32::from_le_bytes([self.fixture[0x15], self.fixture[0x16], self.fixture[0x17], self.fixture[0x18]]);
-        read_usize(G_CLUB_TABLE).wrapping_add((i as usize).wrapping_mul(club::SIZE))
+        read_usize(G_CLUB_TABLE).wrapping_add((i as u32).wrapping_mul(club::SIZE))
     }
 
     /// The two goal counts of the fixture (+0x19, +0x1a), signed bytes.
@@ -6766,18 +6766,18 @@ impl PlayerStory {
     /// The nationality adjective of the club's nation into `adjective` (`exe::nation_get_nationality_adjective`, size
     /// 0x78, the form given).
     pub(crate) unsafe fn club_adjective(&mut self, form: u32) {
-        exe::nation_get_nationality_adjective(self.club_nation(), self.adjective.as_mut_ptr() as usize, 0x78, form);
+        exe::nation_get_nationality_adjective(self.club_nation(), self.adjective.as_mut_ptr() as u32, 0x78, form);
     }
 
 }
 
 impl PlayerStory {
     /// Reads the slots, writes the names and the position texts, and works out whether the media is local.
-    pub(crate) unsafe fn read(news: usize) -> PlayerStory {
+    pub(crate) unsafe fn read(news: u32) -> PlayerStory {
         let s = |k: i8| exe::newsitem_get_slot(news, k as u32) as i32;
         let mut st: PlayerStory = core::mem::zeroed();
         st.news = news;
-        exe::date_date_54a110(st.fixture.as_mut_ptr() as usize);
+        exe::date_date_54a110(st.fixture.as_mut_ptr() as u32);
         st.player = s(0);
         st.names = [s(1), s(2), s(3)];
         st.club = s(4);
@@ -6798,9 +6798,9 @@ impl PlayerStory {
         st.slot27 = s(27);
         st.with_fixture = s(28);
         if st.with_fixture != 0 {
-            let read_fixture: unsafe extern "C" fn(usize, *mut u8, usize) -> u32 = core::mem::transmute(PLAYER_STORY_READ_FIXTURE);
+            let read_fixture: unsafe extern "C" fn(u32, *mut u8, u32) -> u32 = core::mem::transmute(PLAYER_STORY_READ_FIXTURE as usize);
             let mut counter: u8 = 0x1d;
-            read_fixture(news, &mut counter, st.fixture.as_mut_ptr() as usize);
+            read_fixture(news, &mut counter, st.fixture.as_mut_ptr() as u32);
             let mut next = || {
                 let k = counter;
                 counter = counter.wrapping_add(1);
@@ -6825,10 +6825,10 @@ impl PlayerStory {
             st.fourth = s(0x23);
             st.fourth_names = [s(0x24), s(0x25), s(0x26)];
         }
-        let mask_text: unsafe extern "C" fn(u32, usize, u32) -> u8 = core::mem::transmute(PLAYER_STORY_POSITION_MASK_GET_TEXT);
-        st.mask_gender = mask_text(st.position_mask as u32, st.mask_text.as_mut_ptr() as usize, 0);
-        st.player_off = (st.player as usize).wrapping_mul(staff::SIZE);
-        st.third_off = (st.third as usize).wrapping_mul(staff::SIZE);
+        let mask_text: unsafe extern "C" fn(u32, u32, u32) -> u8 = core::mem::transmute(PLAYER_STORY_POSITION_MASK_GET_TEXT as usize);
+        st.mask_gender = mask_text(st.position_mask as u32, st.mask_text.as_mut_ptr() as u32, 0);
+        st.player_off = (st.player as u32).wrapping_mul(staff::SIZE);
+        st.third_off = (st.third as u32).wrapping_mul(staff::SIZE);
         let staff_table = read_usize(G_STAFF_TABLE);
         let [a, b, c] = st.names;
         exe::database_format_name_from_ids(a as u32, b as u32, c as u32, st.name.as_mut_ptr(), 0x78, 1, st.player as u32);
@@ -6837,8 +6837,8 @@ impl PlayerStory {
         exe::database_format_name_from_ids(a as u32, b as u32, c as u32, st.third_name.as_mut_ptr(), 0x78, 1, st.third as u32);
         exe::database_format_name_from_ids(a as u32, b as u32, c as u32, st.third_name5.as_mut_ptr(), 0x78, 5, st.third as u32);
         // the original passes a fourth argument (1) the routine does not read
-        let position_name: unsafe extern "C" fn(u32, usize, u32, u32) -> u8 = core::mem::transmute(PLAYER_STORY_WRITE_POSITION_NAME);
-        st.position_gender = position_name(st.position as u32, st.position_text.as_mut_ptr() as usize, 0xc8, 1);
+        let position_name: unsafe extern "C" fn(u32, u32, u32, u32) -> u8 = core::mem::transmute(PLAYER_STORY_WRITE_POSITION_NAME as usize);
+        st.position_gender = position_name(st.position as u32, st.position_text.as_mut_ptr() as u32, 0xc8, 1);
         if staff_table.wrapping_add(st.third_off) == staff_table.wrapping_add(st.player_off) {
             story_lang!(st.position_text.as_mut_ptr(), 0xa242e0); // "player-manager"
             st.position_gender = 0;
@@ -6858,7 +6858,7 @@ impl PlayerStory {
         }
         // the media is local when the player's club is in the nation of the human manager on screen: his club's nation,
         // or his own nation without a club
-        let manager = read_usize(G_SCREEN_RECORDS_MANAGER + (read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32 as usize).wrapping_mul(0x300));
+        let manager = read_usize(G_SCREEN_RECORDS_MANAGER + (read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32 as u32).wrapping_mul(0x300));
         st.local = 0;
         if manager != 0 {
             let job = read_usize(manager + staff::CLUB_JOB);
@@ -6882,8 +6882,8 @@ impl PlayerStory {
         let nation = self.club_nation();
         if self.club != -1 && self.outlet != -1 && self.pundit as i16 != -1 && nation != 0 && self.local != 0 {
             covered!("nma_3 pundit");
-            let pundit_name: unsafe extern "thiscall" fn(usize, u32, u32, usize, *mut u8) = core::mem::transmute(PLAYER_STORY_GET_PUNDIT_NAME);
-            pundit_name(read_usize(G_PUNDIT_LIST), self.outlet as u32, self.pundit as u32, self.outlet_name.as_mut_ptr() as usize, &mut self.mark);
+            let pundit_name: unsafe extern "thiscall" fn(u32, u32, u32, u32, *mut u8) = core::mem::transmute(PLAYER_STORY_GET_PUNDIT_NAME as usize);
+            pundit_name(read_usize(G_PUNDIT_LIST), self.outlet as u32, self.pundit as u32, self.outlet_name.as_mut_ptr() as u32, &mut self.mark);
             return;
         }
         let out = self.outlet_name.as_mut_ptr();
@@ -6931,7 +6931,7 @@ impl PlayerStory {
         let (short, g) = self.club_short();
         let (text, name) = (self.text.as_mut_ptr(), self.name.as_ptr());
         let local = self.local != 0;
-        let foreign = |st: &mut PlayerStory, form: u32, tpl: usize| {
+        let foreign = |st: &mut PlayerStory, form: u32, tpl: u32| {
             st.club_adjective(form);
             story_lang!(text, tpl, 0x64, 0x64, g, g, st.adjective.as_ptr(), name, short);
         };
@@ -6982,8 +6982,8 @@ impl PlayerStory {
         player_story_piece("contribution (0x11)");
         covered!("nma_3 contribution");
         self.write_score();
-        let description: unsafe extern "C" fn(i32, u32, u32, usize, i32, u32, u32) -> u8 = core::mem::transmute(PLAYER_STORY_WRITE_PLAYER_DESCRIPTION);
-        let dg = description(self.player, self.position as u32, self.qualities as u32, self.position_text.as_mut_ptr() as usize, 0xc8, self.position_gender as u32, 1) as i8 as i32;
+        let description: unsafe extern "C" fn(i32, u32, u32, u32, i32, u32, u32) -> u8 = core::mem::transmute(PLAYER_STORY_WRITE_PLAYER_DESCRIPTION as usize);
+        let dg = description(self.player, self.position as u32, self.qualities as u32, self.position_text.as_mut_ptr() as u32, 0xc8, self.position_gender as u32, 1) as i8 as i32;
         let (g1, g2) = self.goals();
         let c2 = self.other_club();
         let c2name = c2 + club::NAME;
@@ -6992,7 +6992,7 @@ impl PlayerStory {
         let nation = self.club_nation();
         let (nshort, ng) = (nation + nation::SHORT_NAME, read_i8(nation + nation::SHORT_GENDER_NAME) as i32);
         let local = self.local != 0;
-        let by_score = |win: usize, draw: usize, loss: usize| if g1 > g2 { win } else if g1 == g2 { draw } else { loss };
+        let by_score = |win: u32, draw: u32, loss: u32| if g1 > g2 { win } else if g1 == g2 { draw } else { loss };
         match self.subtype {
             0 => {
                 let mark = self.mark as i8 as i32;
@@ -7053,7 +7053,7 @@ impl PlayerStory {
         covered!("nma_3 draw result");
         let (short, g) = self.club_short();
         story_lang!(self.extra.as_mut_ptr(), tpl, g, g, short);
-        story_strcat(self.text.as_mut_ptr() as usize, self.extra.as_ptr() as usize);
+        story_strcat(self.text.as_mut_ptr() as u32, self.extra.as_ptr() as u32);
     }
 
     /// Kind 0xc: the media questions the player's commitment.
@@ -7100,13 +7100,13 @@ impl PlayerStory {
 
 
     /// The record of a nation by index (`G_NATION_TABLE` + 0x122 × index): its name (+4) and the name's gender byte.
-    pub(crate) unsafe fn nation_by_index(i: i32) -> (usize, usize, i32) {
-        let n = read_usize(G_NATION_TABLE).wrapping_add((i as usize).wrapping_mul(0x122));
+    pub(crate) unsafe fn nation_by_index(i: i32) -> (u32, u32, i32) {
+        let n = read_usize(G_NATION_TABLE).wrapping_add((i as u32).wrapping_mul(0x122));
         (n, n + 4, read_i8(n + nation::GENDER_NAME) as i32)
     }
 
     /// The club's nation: its short name and the short name's gender byte.
-    pub(crate) unsafe fn club_nation_short(&self) -> (usize, i32) {
+    pub(crate) unsafe fn club_nation_short(&self) -> (u32, i32) {
         let n = self.club_nation();
         (n + nation::SHORT_NAME, read_i8(n + nation::SHORT_GENDER_NAME) as i32)
     }
@@ -7118,7 +7118,7 @@ impl PlayerStory {
         let (short, g) = self.club_short();
         let (text, name) = (self.text.as_mut_ptr(), self.name.as_ptr());
         let local = self.local != 0;
-        let c3 = read_usize(G_CLUB_TABLE).wrapping_add((self.slot27 as usize).wrapping_mul(club::SIZE));
+        let c3 = read_usize(G_CLUB_TABLE).wrapping_add((self.slot27 as u32).wrapping_mul(club::SIZE));
         let (c3short, c3g) = (c3 + club::SHORT_NAME, read_i8(c3 + club::SHORT_GENDER_NAME) as i32);
         let rival = self.second_name.as_ptr();
         match self.subtype {
@@ -7206,7 +7206,7 @@ impl PlayerStory {
         let local = self.local != 0;
         let slot8 = self.slot8;
         let city = || {
-            let c = read_usize(G_CITY_TABLE).wrapping_add((slot8 as usize).wrapping_mul(0x38));
+            let c = read_usize(G_CITY_TABLE).wrapping_add((slot8 as u32).wrapping_mul(0x38));
             (c + 4, read_i8(c + city::GENDER_NAME) as i32)
         };
         match self.subtype {
@@ -7236,7 +7236,7 @@ impl PlayerStory {
             }
             5 => {
                 let (n, _, _) = Self::nation_by_index(self.slot7);
-                exe::nation_get_nationality_adjective(n, self.adjective.as_mut_ptr() as usize, 0x78, 2);
+                exe::nation_get_nationality_adjective(n, self.adjective.as_mut_ptr() as u32, 0x78, 2);
                 story_lang!(text, 0xa1f9f0, mark, mark, g, g, 0x64, 0x64, outlet, short, name, self.adjective.as_ptr());
             }
             _ => {}
@@ -7614,7 +7614,7 @@ impl PlayerStory {
     /// The paragraph after the story (`extra`, slot 10 = the reply): when the third person is the human manager on
     /// screen, his reply (1 support, 2 criticise, 3 ignore); otherwise the club manager's (1 support, 2 criticise).
     pub(crate) unsafe fn write_reply(&mut self) {
-        let manager = read_usize(G_SCREEN_RECORDS_MANAGER + (read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32 as usize).wrapping_mul(0x300));
+        let manager = read_usize(G_SCREEN_RECORDS_MANAGER + (read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32 as u32).wrapping_mul(0x300));
         let extra = self.extra.as_mut_ptr();
         if read_usize(G_STAFF_TABLE).wrapping_add(self.third_off) == manager {
             player_story_piece("manager reply");
@@ -7791,9 +7791,9 @@ impl PlayerStory {
 
     /// The links of a person when his record matches the names (`exe::database_staff_matches_names`): one per text
     /// given, type 0x7d7, the person's record.
-    pub(crate) unsafe fn link_person(out: usize, index: i32, names: [i32; 3], texts: &[usize]) {
-        let rec = read_usize(G_STAFF_TABLE).wrapping_add((index as usize).wrapping_mul(staff::SIZE));
-        if exe::database_staff_matches_names(rec, names[0] as u32, names[1] as u32, names[2] as u32, 0usize) != 0 {
+    pub(crate) unsafe fn link_person(out: u32, index: i32, names: [i32; 3], texts: &[u32]) {
+        let rec = read_usize(G_STAFF_TABLE).wrapping_add((index as u32).wrapping_mul(staff::SIZE));
+        if exe::database_staff_matches_names(rec, names[0] as u32, names[1] as u32, names[2] as u32, 0u32) != 0 {
             for &t in texts {
                 exe::text_add_link(out, t as *const u8, 0x7d7, rec);
             }
@@ -7803,22 +7803,22 @@ impl PlayerStory {
     /// The body's text ("%s\n\n%s": the story and the reply) and its links: the persons, the club's nation (name,
     /// short name and the adjectives of forms 0x16..0x1f, to the national team), the club, and after a match the score
     /// (to the fixture, when `Match_Stats::fixture_entry_matches` finds it) and the other club.
-    pub(crate) unsafe fn finish(&mut self, out: usize) {
+    pub(crate) unsafe fn finish(&mut self, out: u32) {
         player_story_piece("links");
         covered!("nma_3 links");
         story_crt!(self.long_extra.as_mut_ptr(), 0x991948, self.text.as_ptr(), self.extra.as_ptr());
         exe::text_set_string(out, self.long_extra.as_ptr());
         if self.second > -1 {
-            Self::link_person(out, self.second, self.second_names, &[self.second_name.as_ptr() as usize]);
+            Self::link_person(out, self.second, self.second_names, &[self.second_name.as_ptr() as u32]);
         }
         if self.player != -1 {
-            Self::link_person(out, self.player, self.names, &[self.name.as_ptr() as usize, self.name5.as_ptr() as usize]);
+            Self::link_person(out, self.player, self.names, &[self.name.as_ptr() as u32, self.name5.as_ptr() as u32]);
         }
         if self.fourth != -1 {
-            Self::link_person(out, self.fourth, self.fourth_names, &[self.fourth_name.as_ptr() as usize]);
+            Self::link_person(out, self.fourth, self.fourth_names, &[self.fourth_name.as_ptr() as u32]);
         }
         if self.third != -1 {
-            Self::link_person(out, self.third, self.third_names, &[self.third_name5.as_ptr() as usize, self.third_name.as_ptr() as usize]);
+            Self::link_person(out, self.third, self.third_names, &[self.third_name5.as_ptr() as u32, self.third_name.as_ptr() as u32]);
         }
         if self.club != -1 {
             let team = |st: &PlayerStory| exe::database_get_national_team(st.club_nation());
@@ -7838,10 +7838,10 @@ impl PlayerStory {
         if self.with_fixture == 0 {
             return;
         }
-        let d = |k: usize| u32::from_le_bytes([self.fixture[k], self.fixture[k + 1], self.fixture[k + 2], self.fixture[k + 3]]);
-        let matches: unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32) -> u32 = core::mem::transmute(PLAYER_STORY_FIXTURE_ENTRY_MATCHES);
+        let d = |k: u32| u32::from_le_bytes([self.fixture[k as usize], self.fixture[(k + 1) as usize], self.fixture[(k + 2) as usize], self.fixture[(k + 3) as usize]]);
+        let matches: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32) -> u32 = core::mem::transmute(PLAYER_STORY_FIXTURE_ENTRY_MATCHES as usize);
         if matches(read_usize(G_MATCH_STATS), d(0x1b), d(0x11), d(0x15), d(0), d(2)) != 0 {
-            exe::text_add_link(out, self.score.as_ptr(), 0x7d3, d(0x1b) as usize);
+            exe::text_add_link(out, self.score.as_ptr(), 0x7d3, d(0x1b) as u32);
         }
         let c2 = self.other_club();
         exe::text_add_link(out, (c2 + club::NAME) as *const u8, 0x7d5, c2);
@@ -7853,13 +7853,13 @@ impl PlayerStory {
 /// the use says so.
 pub(crate) struct Praise {
     /// the frame's buffers (`praise_frame`), on the caller's stack
-    pub(crate) base: usize,
+    pub(crate) base: u32,
     /// slot 0: the player (staff index); 1-3 his name ids
     pub(crate) player: i32,
     pub(crate) names: [u32; 3],
     /// slot 4: the player's club (club index); `club` is its record (club table + index × `club::SIZE`, unchecked)
     pub(crate) club_index: i32,
-    pub(crate) club: usize,
+    pub(crate) club: u32,
     /// slot 5: the story kind (0x29..0x34)
     pub(crate) kind: i32,
     /// slot 7: a nation linked at the end (index)
@@ -7912,26 +7912,26 @@ pub(crate) struct Praise {
 
 impl Praise {
     pub(crate) unsafe fn format() -> PraiseFormat {
-        core::mem::transmute(FN_LANGLIB_SPRINTF)
+        core::mem::transmute(FN_LANGLIB_SPRINTF as usize)
     }
-    pub(crate) fn at(&self, off: usize) -> usize {
+    pub(crate) fn at(&self, off: u32) -> u32 {
         self.base + off
     }
     /// the club's short-name gender byte (signed) and short name
     pub(crate) unsafe fn cg(&self) -> i32 {
         read_i8(self.club + club::SHORT_GENDER_NAME) as i32
     }
-    pub(crate) fn cname(&self) -> usize {
+    pub(crate) fn cname(&self) -> u32 {
         self.club + club::SHORT_NAME
     }
     /// the club's long-name gender byte and long name
     pub(crate) unsafe fn lg(&self) -> i32 {
         read_i8(self.club + club::GENDER_NAME) as i32
     }
-    pub(crate) fn lname(&self) -> usize {
+    pub(crate) fn lname(&self) -> u32 {
         self.club + club::NAME
     }
-    pub(crate) unsafe fn nation(&self) -> usize {
+    pub(crate) unsafe fn nation(&self) -> u32 {
         read_usize(self.club + club::NATION)
     }
     /// the position text's gender byte, signed
@@ -7942,7 +7942,7 @@ impl Praise {
     /// original pushes a 7th argument, 1, that the callee does not read): the description over the position text,
     /// returning its gender byte (signed)
     pub(crate) unsafe fn describe(&mut self) -> i32 {
-        let f: unsafe extern "C" fn(i32, u32, u32, usize, i32, u32, u32) -> u8 = core::mem::transmute(FN_WRITE_PLAYER_DESCRIPTION);
+        let f: unsafe extern "C" fn(i32, u32, u32, u32, i32, u32, u32) -> u8 = core::mem::transmute(FN_WRITE_PLAYER_DESCRIPTION as usize);
         let out = self.at(praise_frame::POSITION);
         f(self.player, self.position, self.strengths, out, 0xc8, self.pos_gender, 1) as i8 as i32
     }
@@ -7957,8 +7957,8 @@ impl Praise {
         exe::nation_get_nationality_adjective(self.nation(), out, 0x78, form);
     }
     /// `database_get_job_name(job, 0, 0, &gender)` of the great player's job (0x53ad00, cdecl)
-    pub(crate) unsafe fn legend_job_name(&mut self) -> usize {
-        let f: unsafe extern "C" fn(i32, u32, u32, *mut u8) -> usize = core::mem::transmute(FN_DATABASE_GET_JOB_NAME);
+    pub(crate) unsafe fn legend_job_name(&mut self) -> u32 {
+        let f: unsafe extern "C" fn(i32, u32, u32, *mut u8) -> u32 = core::mem::transmute(FN_DATABASE_GET_JOB_NAME as usize);
         // 0x53ad00 writes the gender only when the game language is 4 (0x53b33f, 0x53b36f); otherwise the original
         // formats with an uninitialised stack byte and the "{}" after the job may stay in the text (DEFEITOS_DO_ORIGINAL)
         if exe::langlib_get_language() != 4 {
@@ -7970,39 +7970,39 @@ impl Praise {
         self.job_gender as i8 as i32
     }
     /// the great player's club record and its short-name gender byte
-    pub(crate) unsafe fn legend_club_rec(&self) -> usize {
-        read_usize(G_CLUB_TABLE).wrapping_add((self.legend_club as usize).wrapping_mul(club::SIZE))
+    pub(crate) unsafe fn legend_club_rec(&self) -> u32 {
+        read_usize(G_CLUB_TABLE).wrapping_add((self.legend_club as u32).wrapping_mul(club::SIZE))
     }
     /// the great player's nation (staff `NATION` of his record)
-    pub(crate) unsafe fn legend_nation(&self) -> usize {
-        read_usize(read_usize(G_STAFF_TABLE).wrapping_add((self.legend as usize).wrapping_mul(staff::SIZE)) + staff::NATION)
+    pub(crate) unsafe fn legend_nation(&self) -> u32 {
+        read_usize(read_usize(G_STAFF_TABLE).wrapping_add((self.legend as u32).wrapping_mul(staff::SIZE)) + staff::NATION)
     }
     /// the first paragraph (or the headline) and the reply
-    pub(crate) fn head(&self) -> usize {
+    pub(crate) fn head(&self) -> u32 {
         self.at(praise_frame::HEAD)
     }
-    pub(crate) fn reply(&self) -> usize {
+    pub(crate) fn reply(&self) -> u32 {
         self.at(praise_frame::REPLY)
     }
-    pub(crate) fn pos(&self) -> usize {
+    pub(crate) fn pos(&self) -> u32 {
         self.at(praise_frame::POSITION)
     }
-    pub(crate) fn full(&self) -> usize {
+    pub(crate) fn full(&self) -> u32 {
         self.at(praise_frame::PLAYER_FULL)
     }
-    pub(crate) fn short(&self) -> usize {
+    pub(crate) fn short(&self) -> u32 {
         self.at(praise_frame::PLAYER_SHORT)
     }
-    pub(crate) fn adj(&self) -> usize {
+    pub(crate) fn adj(&self) -> u32 {
         self.at(praise_frame::ADJECTIVE)
     }
-    pub(crate) fn lname_buf(&self) -> usize {
+    pub(crate) fn lname_buf(&self) -> u32 {
         self.at(praise_frame::LEGEND)
     }
 }
 
 /// The text buffer the body is joined in (`g_text_buffer`).
-pub(crate) const PRAISE_TEXT_BUFFER: usize = 0xde1f64;
+pub(crate) const PRAISE_TEXT_BUFFER: u32 = 0xde1f64;
 
 /// The piece of the last text written (for the comparer's message).
 pub(crate) static mut PRAISE_LAST_PIECE: &str = "";
@@ -8011,18 +8011,18 @@ pub(crate) static mut PRAISE_LAST_PIECE: &str = "";
 /// the score text (frame +0x4c) and the stage label (EXTRA).
 pub(crate) struct PraiseMatch {
     pub(crate) rg: i32,
-    pub(crate) rname: usize,
+    pub(crate) rname: u32,
     pub(crate) sg: i32,
-    pub(crate) score: usize,
-    pub(crate) stage: usize,
+    pub(crate) score: u32,
+    pub(crate) stage: u32,
 }
 
 /// The rival club (slot "rival club") of kind 0x34: its short-name gender and name, its nation's gender and name.
 pub(crate) struct PraiseRival {
     pub(crate) rgs: i32,
-    pub(crate) name: usize,
+    pub(crate) name: u32,
     pub(crate) rng: i32,
-    pub(crate) nation_name: usize,
+    pub(crate) nation_name: u32,
 }
 
 /// The piece of `write_transfer_rumour_news_text` that ran last, for the comparer's message: the low byte is the lead
@@ -8031,7 +8031,7 @@ pub(crate) struct PraiseRival {
 pub(crate) static TRANSFER_RUMOUR_PIECE: AtomicU32 = AtomicU32::new(0);
 
 /// The text buffer the media texts are formatted into before they go into the Text object.
-pub(crate) const RUMOUR_TEXT: usize = 0xde1f64;
+pub(crate) const RUMOUR_TEXT: u32 = 0xde1f64;
 
 /// The values the transfer rumour text reads from its news item, by the original's frame: `f` holds the words from
 /// +0x00 to +0xb0 of the frame (index = offset / 4), where the club list (+0x28, one club per slot from 0x10) runs over
@@ -8043,7 +8043,7 @@ pub(crate) struct Rumour {
     pub(crate) position: u32,  // slot 9: the player's position flags
     pub(crate) flag14: u8,     // slot 14: a flag of the agent line
     pub(crate) count: i32,     // slot 15: the number of clubs in the list (0 when the list reached slot 0x32)
-    pub(crate) nation: usize,  // the nation chosen for the links and the nationality adjective (0 none)
+    pub(crate) nation: u32,  // the nation chosen for the links and the nationality adjective (0 none)
     pub(crate) local: bool,    // the human manager is of that nation (or there is no nation)
     pub(crate) desc_gender: i32,
 }
@@ -8056,7 +8056,7 @@ impl Rumour {
     pub(crate) fn qualities(&self) -> u32 { self.f[0x48 / 4] }          // slot 8: the player's strength flags
     pub(crate) fn agent(&self) -> i32 { self.f[0x3c / 4] as i32 }       // slot 10: the agent's id (-1 none)
     pub(crate) fn agent_names(&self) -> (u32, u32, u32) { (self.f[0x60 / 4], self.f[0x58 / 4], self.f[0x54 / 4]) } // slots 11-13
-    pub(crate) fn listed(&self, i: usize) -> i32 { self.f[0x28 / 4 + i] as i32 }
+    pub(crate) fn listed(&self, i: u32) -> i32 { self.f[(0x28 / 4 + i) as usize] as i32 }
 }
 
 /// The random draw of slot 1 of the team story by kind (byte table 0x74bb38, kinds 0x3c to 0x63, jumps 0x74bb20): 0
@@ -8080,7 +8080,7 @@ pub(crate) static TEAM_STORY_DELIVERIES: AtomicU8 = AtomicU8::new(0);
 
 pub(crate) static TEAM_STORY_LOGGED: AtomicBool = AtomicBool::new(false);
 
-pub(crate) static TEAM_STORY_LOG_PERSON: AtomicUsize = AtomicUsize::new(0);
+pub(crate) static TEAM_STORY_LOG_PERSON: AtomicU32 = AtomicU32::new(0);
 
 pub(crate) static TEAM_STORY_LOG_KIND: AtomicU32 = AtomicU32::new(0);
 
@@ -8095,7 +8095,7 @@ pub(crate) static TEAM_STORY_CAPTURE: AtomicBool = AtomicBool::new(false);
 pub(crate) static TEAM_STORY_SENT_SEEN: AtomicBool = AtomicBool::new(false);
 
 /// Keeps the first 0xbdf item sent while the capture is on (see `TEAM_STORY_SENT`).
-pub(crate) unsafe fn team_story_capture_sent(news: usize) {
+pub(crate) unsafe fn team_story_capture_sent(news: u32) {
     if news != 0 && TEAM_STORY_CAPTURE.load(Relaxed) && read_u32(news) == 0xbdf && !TEAM_STORY_SENT_SEEN.swap(true, Relaxed) {
         core::ptr::copy_nonoverlapping(news as *const u8, core::ptr::addr_of_mut!(TEAM_STORY_SENT) as *mut u8, 0xdf);
     }
@@ -8109,24 +8109,24 @@ pub(crate) const PLAYER_STORY_COMPLAINT_CASE: [u8; 0x24] = [
 
 /// The exe functions the player media story calls that `exe_fns.rs` does not name yet (Rust ports, called through the
 /// game's address so their own detours and comparers stay in the path).
-pub(crate) const PLAYER_STORY_POSITION_MASK_GET_TEXT: usize = 0x5482f0; // position_mask_get_text, cdecl
+pub(crate) const PLAYER_STORY_POSITION_MASK_GET_TEXT: u32 = 0x5482f0; // position_mask_get_text, cdecl
 
-pub(crate) const PLAYER_STORY_WRITE_POSITION_NAME: usize = 0x5461b0; // write_position_name, cdecl
+pub(crate) const PLAYER_STORY_WRITE_POSITION_NAME: u32 = 0x5461b0; // write_position_name, cdecl
 
-pub(crate) const PLAYER_STORY_WRITE_PLAYER_DESCRIPTION: usize = 0x5465a0; // write_player_description, cdecl
+pub(crate) const PLAYER_STORY_WRITE_PLAYER_DESCRIPTION: u32 = 0x5465a0; // write_player_description, cdecl
 
-pub(crate) const PLAYER_STORY_GET_PUNDIT_NAME: usize = 0x7dad20; // PunditList::get_pundit_name, thiscall, ret 0x10
+pub(crate) const PLAYER_STORY_GET_PUNDIT_NAME: u32 = 0x7dad20; // PunditList::get_pundit_name, thiscall, ret 0x10
 
-pub(crate) const PLAYER_STORY_FIXTURE_ENTRY_MATCHES: usize = 0x729500; // Match_Stats::fixture_entry_matches, thiscall, ret 0x14
+pub(crate) const PLAYER_STORY_FIXTURE_ENTRY_MATCHES: u32 = 0x729500; // Match_Stats::fixture_entry_matches, thiscall, ret 0x14
 
 /// `record_utils` 0x7e4fa0 (cdecl): reads a fixture record (0x1f bytes: date, competition, teams, score, clubs) from the
 /// news item's slots, starting at `*counter` and moving it on.
-pub(crate) const PLAYER_STORY_READ_FIXTURE: usize = 0x7e4fa0;
+pub(crate) const PLAYER_STORY_READ_FIXTURE: u32 = 0x7e4fa0;
 
-pub(crate) type PraiseFormat = unsafe extern "C" fn(usize, usize, ...) -> i32;
+pub(crate) type PraiseFormat = unsafe extern "C" fn(u32, u32, ...) -> i32;
 
 /// strcat: appends `src` to the string at `dst`.
-pub(crate) unsafe fn story_strcat(dst: usize, src: usize) {
+pub(crate) unsafe fn story_strcat(dst: u32, src: u32) {
     let mut d = dst;
     while read_u8(d) != 0 {
         d += 1;
@@ -8157,7 +8157,7 @@ pub(crate) unsafe fn story_strcat(dst: usize, src: usize) {
 /// comparer accepts any prefix there); several pieces fetch the nationality adjective and then do not use it (kept);
 /// a person's job name is kept in frame slots that hold the pundit or the extra word (no effect after the outlet).
 /// Original: `Media::write_team_media_story_news_text` (0x74bbd0, media.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn write_team_media_story_news_text(_this: usize, news: usize, body: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn write_team_media_story_news_text(_this: u32, news: u32, body: u32, out: u32) {
     TEAM_TEXT_UNSET.store(false, Relaxed);
     PRAISE_JOB_GENDER_UNSET.store(false, Relaxed);
     let mut s = Box::new(team_text_read(news));
@@ -8184,11 +8184,11 @@ pub(crate) unsafe extern "thiscall" fn write_team_media_story_news_text(_this: u
 /// side (the generator's state, the copy's draws not counted); the strings, the links (text, type, data) and the
 /// generator must match. When the copy hit the original's unwritten story text (kinds 0x50, 0x51, 0x3d without a
 /// match), the original's string only has to end with the copy's ("\n\n" and the reply). The message names the piece.
-pub(crate) unsafe extern "thiscall" fn compare_write_team_media_story_news_text(this: usize, news: usize, body: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_TEAM_MEDIA_STORY_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_team_media_story_news_text(this: u32, news: u32, body: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_TEAM_MEDIA_STORY_NEWS_TEXT as u32);
     let before = text_contents(out).1.len();
-    let mut local = [0usize; 2];
-    let lp = local.as_mut_ptr() as usize;
+    let mut local = [0u32; 2];
+    let lp = local.as_mut_ptr() as u32;
     let (_, _, same_rng, _, _) = crate::comparison::side_by_side(&crate::rng::STATE_REGIONS, || o(this, news, body, out),
         || crate::rng::without_counting(|| write_team_media_story_news_text(this, news, body, lp)));
     let (mut mo, mr) = (text_contents(out), text_contents(lp));
@@ -8227,7 +8227,7 @@ pub(crate) unsafe extern "thiscall" fn compare_write_team_media_story_news_text(
 /// own status once per filled slot; the thanks of a backed player test the story kind 0x13 against 0xa, never true.
 /// Original: `Media::apply_story_effect_flags` (0x736c00, media.cpp, thiscall, ret 0x1c).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn apply_story_effect_flags(this: usize, club: usize, kind: u32, flags: u32, weight: f32, response: u32, confidence_change: u32, player: usize) {
+pub(crate) unsafe extern "thiscall" fn apply_story_effect_flags(this: u32, club: u32, kind: u32, flags: u32, weight: f32, response: u32, confidence_change: u32, player: u32) {
     covered!("sx01c_1 story effects");
     let club = Club(club);
     if !club.is_null() {
@@ -8304,8 +8304,8 @@ pub(crate) unsafe extern "thiscall" fn apply_story_effect_flags(this: usize, clu
 /// morale, so it cannot run twice; only the original runs and the staff's confidence it leaves is checked against the
 /// copy's first piece (`story_staff_confidence_after`). The rest is proven by the career and the mutations.
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn compare_apply_story_effect_flags(this: usize, club: usize, kind: u32, flags: u32, weight: f32, response: u32, confidence_change: u32, player: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, f32, u32, u32, usize)>(IDX_APPLY_STORY_EFFECT_FLAGS);
+pub(crate) unsafe extern "thiscall" fn compare_apply_story_effect_flags(this: u32, club: u32, kind: u32, flags: u32, weight: f32, response: u32, confidence_change: u32, player: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, f32, u32, u32, u32)>(IDX_APPLY_STORY_EFFECT_FLAGS as u32);
     if club == 0 {
         return o(this, club, kind, flags, weight, response, confidence_change, player);
     }
@@ -8330,7 +8330,7 @@ pub(crate) unsafe extern "thiscall" fn compare_apply_story_effect_flags(this: us
 /// with a `.world_reputation()` above 4750 goes to every manager of his nation (`exe::news_send_to_nation_managers`),
 /// any other to his club's manager (`exe::news_send_to_club_manager`).
 /// Original: `Media::queue_player_sent_off_story` (0x759610, media.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn queue_player_sent_off_story(this: usize, player: usize, other: usize, fixture: usize) {
+pub(crate) unsafe extern "thiscall" fn queue_player_sent_off_story(this: u32, player: u32, other: u32, fixture: u32) {
     let (player, other) = (Staff(player), Staff(other));
     let has_club_and_sheet = |p: Staff| !p.club_job().is_null() && !p.club_job().manager().is_null() && !p.player().is_null();
     if player.is_null() || player.nation().is_null() || !has_club_and_sheet(player) || other.is_null() || !has_club_and_sheet(other) {
@@ -8340,7 +8340,7 @@ pub(crate) unsafe extern "thiscall" fn queue_player_sent_off_story(this: usize, 
     let (club, other_club) = (player.club_job(), other.club_job());
     let (build, write) = news_item_fns();
     let mut local = [0u32; 0x38]; // the local news item (0xe0 bytes)
-    let n = local.as_mut_ptr() as usize;
+    let n = local.as_mut_ptr() as u32;
     build(n, 0xbe6, 0);
     set_person_name_slots(write, n, 0, player.addr());
     set_person_name_slots(write, n, 4, other.addr());
@@ -8358,9 +8358,9 @@ pub(crate) unsafe extern "thiscall" fn queue_player_sent_off_story(this: usize, 
     write(n, 20, response);
     let mut k: u8 = 21;
     let mut record = [0u8; 0x20]; // the 0x1f-byte match record
-    exe::date_date_54a110(record.as_mut_ptr() as usize);
-    exe::fill_match_record_from_fixture(fixture, club, record.as_mut_ptr() as usize);
-    exe::write_match_record_to_news(record.as_mut_ptr() as usize, n, &mut k);
+    exe::date_date_54a110(record.as_mut_ptr() as u32);
+    exe::fill_match_record_from_fixture(fixture, club, record.as_mut_ptr() as u32);
+    exe::write_match_record_to_news(record.as_mut_ptr() as u32, n, &mut k);
     if player.player().world_reputation() > 0x128e {
         exe::news_send_to_nation_managers(read_usize(G_NEWS), n, player.nation());
     } else {
@@ -8370,8 +8370,8 @@ pub(crate) unsafe extern "thiscall" fn queue_player_sent_off_story(this: usize, 
 
 /// Comparer for `queue_player_sent_off_story`: it draws and posts news, so it cannot run twice; only the original runs
 /// (in the comparison mode the post-match gate of 0x759610 is installed first and keeps the address, see the item).
-pub(crate) unsafe extern "thiscall" fn compare_queue_player_sent_off_story(this: usize, player: usize, other: usize, fixture: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize)>(IDX_QUEUE_PLAYER_SENT_OFF_STORY)(this, player, other, fixture)
+pub(crate) unsafe extern "thiscall" fn compare_queue_player_sent_off_story(this: u32, player: u32, other: u32, fixture: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_QUEUE_PLAYER_SENT_OFF_STORY as u32)(this, player, other, fixture)
 }
 
 /// Reads the news slots of a team media story (laid out by `post_team_media_story`): the draw, the tone, the club
@@ -8380,10 +8380,10 @@ pub(crate) unsafe extern "thiscall" fn compare_queue_player_sent_off_story(this:
 /// the person's club and job, his caps, the shoot-out and the pundit (the reads go on in sequence even without a
 /// match, as in the original). Slots 0, 3 and 8 are read or skipped as the original does.
 /// Original: part of `Media::write_team_media_story_news_text` (0x74bbd0..0x74be48).
-pub(crate) unsafe fn team_text_read(news: usize) -> TeamText {
+pub(crate) unsafe fn team_text_read(news: u32) -> TeamText {
     let slot = |k: u32| exe::newsitem_get_slot(news, k);
     let mut record = [0u8; 0x20];
-    exe::date_date_54a110(record.as_mut_ptr() as usize);
+    exe::date_date_54a110(record.as_mut_ptr() as u32);
     slot(0);
     let draw = slot(1) as i32;
     let tone = slot(2) as i32;
@@ -8434,8 +8434,8 @@ pub(crate) unsafe fn team_text_read(news: usize) -> TeamText {
 /// (`KEY_NATION_ENGLAND`).
 /// Original: part of `Media::write_team_media_story_news_text` (0x74be48..0x74c025).
 pub(crate) unsafe fn team_text_names(s: &mut TeamText) {
-    let screen = read_usize(G_SCREEN_RECORDS_MANAGER.wrapping_add((read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32 as usize).wrapping_mul(0x300)));
-    s.on_screen = staff_at(s.manager as isize).addr() == screen;
+    let screen = read_usize(G_SCREEN_RECORDS_MANAGER.wrapping_add((read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32 as u32).wrapping_mul(0x300)));
+    s.on_screen = staff_at(s.manager as i32).addr() == screen;
     let m = s.manager_ids;
     exe::database_format_name_from_ids(m[0], m[1], m[2], s.manager_name.as_mut_ptr(), 0x78, 1, s.manager as u32);
     if s.person > -1 {
@@ -8443,8 +8443,8 @@ pub(crate) unsafe fn team_text_names(s: &mut TeamText) {
         exe::database_format_name_from_ids(p[0], p[1], p[2], s.person_name.as_mut_ptr(), 0x78, 1, s.person as u32);
         exe::database_format_name_from_ids(p[0], p[1], p[2], s.person_short.as_mut_ptr(), 0x78, 5, s.person as u32);
     } else {
-        copy_c_string(s.person_name.as_mut_ptr() as usize, 0xa53ad4); // "Dixie Dean"
-        copy_c_string(s.person_short.as_mut_ptr() as usize, 0xa53acc); // "Dean"
+        copy_c_string(s.person_name.as_mut_ptr() as u32, 0xa53ad4); // "Dixie Dean"
+        copy_c_string(s.person_short.as_mut_ptr() as u32, 0xa53acc); // "Dean"
     }
     if screen == 0 {
         return;
@@ -8476,7 +8476,7 @@ pub(crate) unsafe fn team_text_outlet(s: &mut TeamText) {
         };
         if pundit {
             covered!("sx01_1 team text pundit");
-            exe::punditlist_get_pundit_name(read_usize(G_PUNDIT_LIST), s.tone as u32, s.pundit as u32, s.outlet.as_mut_ptr() as usize, &mut s.outlet_gender);
+            exe::punditlist_get_pundit_name(read_usize(G_PUNDIT_LIST), s.tone as u32, s.pundit as u32, s.outlet.as_mut_ptr() as u32, &mut s.outlet_gender);
             return;
         }
     }
@@ -8716,31 +8716,31 @@ pub(crate) unsafe fn team_text_reply_manager(s: &mut TeamText) {
 /// (0x7d0, long and short name), the club (0x7d5, short and long name), the club's nation as its national team (0x7d5,
 /// long and short name, `database_get_national_team`) and the ten nationality adjectives 0x16..0x1f of that nation.
 /// Original: part of `Media::write_team_media_story_news_text` (0x753e25..0x754707).
-pub(crate) unsafe fn team_text_links(s: &mut TeamText, out: usize) {
-    let staff_matches = |p: usize, ids: [u32; 3]| exe::database_staff_matches_names(p, ids[0], ids[1], ids[2], 0usize) != 0;
+pub(crate) unsafe fn team_text_links(s: &mut TeamText, out: u32) {
+    let staff_matches = |p: u32, ids: [u32; 3]| exe::database_staff_matches_names(p, ids[0], ids[1], ids[2], 0u32) != 0;
     if s.person > -1 {
-        let p = staff_at(s.person as isize).addr();
+        let p = staff_at(s.person as i32).addr();
         if staff_matches(p, s.person_ids) {
             exe::text_add_link(out, s.person_name.as_ptr(), 0x7d7, p);
         }
     }
-    let m = staff_at(s.manager as isize).addr();
+    let m = staff_at(s.manager as i32).addr();
     if staff_matches(m, s.manager_ids) {
         exe::text_add_link(out, s.manager_name.as_ptr(), 0x7d7, m);
     }
     if s.has_game != 0 {
-        let rec = s.record.as_ptr() as usize;
+        let rec = s.record.as_ptr() as u32;
         let slot = read_i32(rec + club_match_record::MATCH_STATS_SLOT);
         if exe::match_stats_fixture_entry_matches(read_usize(G_MATCH_STATS), slot, read_i32(rec + club_match_record::CLUB_ID),
             read_i32(rec + club_match_record::OPPONENT_ID), read_i32(rec), read_i32(rec + 2)) != 0
         {
-            exe::text_add_link(out, s.score.as_ptr(), 0x7d3, slot as u32 as usize);
+            exe::text_add_link(out, s.score.as_ptr(), 0x7d3, slot as u32 as u32);
         }
         let o = s.opponent();
         exe::text_add_link(out, TeamText::long(o) as *const u8, 0x7d5, o);
     }
     if s.person > -1 {
-        let p = staff_at(s.person as isize).addr();
+        let p = staff_at(s.person as i32).addr();
         if staff_matches(p, s.person_ids) {
             exe::text_add_link(out, s.person_name.as_ptr(), 0x7d7, p);
             exe::text_add_link(out, s.person_short.as_ptr(), 0x7d7, p);
@@ -8768,11 +8768,11 @@ pub(crate) unsafe fn team_text_links(s: &mut TeamText, out: usize) {
 /// flag), 0x63 by the draw, 0x5d and 0x41 with the person's short name when there is one, 0x42 and 0x44 at draw 0 with
 /// the person's short name; then the club's short name is linked (0x7d5).
 /// Original: part of `Media::write_team_media_story_news_text` (0x75434d..0x75471f).
-pub(crate) unsafe fn team_text_headline(s: &mut TeamText, out: usize) {
+pub(crate) unsafe fn team_text_headline(s: &mut TeamText, out: u32) {
     s.piece("headline");
     covered!("sx01_1 team text headline");
     let (cg, cs, psh) = (s.cg(), s.cs(), s.pshort());
-    let club_only = |s: &mut TeamText, tpl: usize| team_text!(s, tpl, cg, cg, cs);
+    let club_only = |s: &mut TeamText, tpl: u32| team_text!(s, tpl, cg, cg, cs);
     match s.kind {
         0x50 => club_only(s, 0xa43dc4),
         0x51 => club_only(s, 0xa43d94),
@@ -9034,7 +9034,7 @@ pub(crate) unsafe fn story_effects_player_criticised(s: &StoryEffects, member_co
     } else if s.below(read_f64(rdata::F64_0_5)) {
         covered!("sx01c_1 story effects player criticised below");
         if s.may_apologise && rnd(p.professionalism() as i32 + p.loyalty() as i32) > rnd(120) {
-            let f: unsafe extern "thiscall" fn(usize, usize, usize, u32) = core::mem::transmute(player_story_fns::QUEUE_PLAYER_APOLOGY_NEWS);
+            let f: unsafe extern "thiscall" fn(u32, u32, u32, u32) = core::mem::transmute(player_story_fns::QUEUE_PLAYER_APOLOGY_NEWS as usize);
             f(s.this, p.addr(), club.addr(), s.kind);
         } else if member_contract.grievances() == 0 && (p.player().player_morale() as i32) > rnd(40) + 15 && s.story13 == 0 && !s.chosen {
             story_criticism_reaction(s);
@@ -9240,29 +9240,29 @@ pub(crate) unsafe fn team_text_unbeaten_run_ended(s: &mut TeamText) {
     match s.draw {
         0 => {
             if s.person > -1 {
-                let tpl = [0xa52e9c, 0xa52da4, 0xa52cc0][class as usize];
+                let tpl = [0xa52e9c, 0xa52da4, 0xa52cc0][class as u32 as usize];
                 team_text!(s, tpl, cg, cg, 0x64, ogl, ogl, cs, v, sc, pn, on);
             } else {
-                let tpl = [0xa52c08, 0xa52b40, 0xa52a8c][class as usize];
+                let tpl = [0xa52c08, 0xa52b40, 0xa52a8c][class as u32 as usize];
                 team_text!(s, tpl, cg, cg, ogl, ogl, cs, v, sc, on);
             }
         }
         1 => {
             if s.person > -1 {
-                let tpl = [0xa53418, 0xa532dc, 0xa531ac][class as usize];
+                let tpl = [0xa53418, 0xa532dc, 0xa531ac][class as u32 as usize];
                 let og = s.og();
                 team_text!(s, tpl, cg, cg, ogl, ogl, og, og, v, cs, on, sc, on, pn);
             } else {
-                let tpl = [0xa530f8, 0xa53038, 0xa52f84][class as usize];
+                let tpl = [0xa530f8, 0xa53038, 0xa52f84][class as u32 as usize];
                 team_text!(s, tpl, cg, cg, ogl, ogl, v, cs, on, sc);
             }
         }
         _ => {
             if s.person > -1 {
-                let tpl = [0xa539c8, 0xa538b0, 0xa537a0][class as usize];
+                let tpl = [0xa539c8, 0xa538b0, 0xa537a0][class as u32 as usize];
                 team_text!(s, tpl, cg, cg, ogl, ogl, cs, v, sc, on, pn);
             } else {
-                let tpl = [0xa536d4, 0xa53608, 0xa53548][class as usize];
+                let tpl = [0xa536d4, 0xa53608, 0xa53548][class as u32 as usize];
                 team_text!(s, tpl, cg, cg, ogl, ogl, cs, v, sc, on);
             }
         }
@@ -9729,8 +9729,8 @@ pub(crate) unsafe fn team_text_big_spenders(s: &mut TeamText) {
     covered!("sx01_1 team text big spenders");
     let cash = s.extra;
     let amount = exe::cash_get_display_amount(&cash, 6);
-    exe::cash_format_money(s.money.as_mut_ptr() as usize, 0x32, amount, 6);
-    let (cg, cs, money, pn) = (s.cg(), s.cs(), s.money.as_ptr() as usize, s.pname());
+    exe::cash_format_money(s.money.as_mut_ptr() as u32, 0x32, amount, 6);
+    let (cg, cs, money, pn) = (s.cg(), s.cs(), s.money.as_ptr() as u32, s.pname());
     let with = s.person > -1;
     match s.draw {
         0 => {
@@ -9909,13 +9909,13 @@ pub(crate) unsafe fn team_text_supporters_fury(s: &mut TeamText) {
     s.piece("supporters fury (0x3d)");
     covered!("sx01_1 team text supporters fury");
     s.score_high_low();
-    let rec = s.record.as_ptr() as usize;
+    let rec = s.record.as_ptr() as u32;
     let (cg, cs, ogl, on, sc, om, outlet) = (s.cg(), s.cs(), s.ogl(), s.on(), s.score_text(), s.om(), s.outlet_name());
     let drawn = s.gf() == s.ga();
     if read_i16(rec + club_match_record::ROUND_PREFIX) != 0 || read_i16(rec + club_match_record::ROUND_NAME) != 0 {
         covered!("sx01_1 team text supporters fury round");
         // the record's +8 indexes the competition table here
-        let comp = read_usize(G_CLUB_COMP_TABLE).wrapping_add((read_i32(rec + club_match_record::FIXTURE_ID) as usize).wrapping_mul(NEWS_COMP_SIZE));
+        let comp = read_usize(G_CLUB_COMP_TABLE).wrapping_add((read_i32(rec + club_match_record::FIXTURE_ID) as u32).wrapping_mul(NEWS_COMP_SIZE));
         let (r1, r2) = (read_u32(rec + club_match_record::ROUND_PREFIX), read_u32(rec + club_match_record::ROUND_NAME));
         exe::comp_util_format_comp_stage_round_label(comp, r1, r2, 1, s.stage.as_mut_ptr(), 0xc8);
         let st = core::ffi::CStr::from_ptr(s.stage.as_ptr() as *const core::ffi::c_char).to_bytes();
@@ -9925,7 +9925,7 @@ pub(crate) unsafe fn team_text_supporters_fury(s: &mut TeamText) {
             s.stage[0] = b'r';
         }
         let sg = exe::comp_util_get_label_gender(0, r1, r2, 1) as i8 as i32;
-        let stage = s.stage.as_ptr() as usize;
+        let stage = s.stage.as_ptr() as u32;
         match s.draw {
             0 if drawn => team_text!(s, 0xa48ec4, 0x64, sg, sg, ogl, ogl, cg, cg, sc, stage, on, cs),
             0 => return team_text!(s, 0xa48dd4, 0x64, sg, sg, ogl, ogl, cg, cg, sc, stage, on, cs),
@@ -10198,7 +10198,7 @@ pub(crate) unsafe fn team_text_title_stutter(s: &mut TeamText) {
 
 /// Reply 3 to a kind 0x3d story at a club with index % 3 = 0: the supporters' club spokesman (index % 4 = 0) or
 /// spokeswoman; otherwise `other` (or, with 0, an empty paragraph by the C runtime).
-pub(crate) unsafe fn team_text_reply_ignore(s: &mut TeamText, other: usize) {
+pub(crate) unsafe fn team_text_reply_ignore(s: &mut TeamText, other: u32) {
     if s.kind == 0x3d && s.club_index % 3 == 0 {
         team_second!(s, if s.club_index % 4 == 0 { 0xa45cb8 } else { 0xa4823c });
     } else if other != 0 {
@@ -10222,9 +10222,9 @@ pub(crate) unsafe fn story_raise_unrest(p: Staff, n: i32) {
 
 /// Whether the player already answered a story in the media's log (`story_log_entry::PERSON_A` with
 /// `story_log_entry::RESPONSE` 2).
-pub(crate) unsafe fn story_already_answered(this: usize, player: Staff) -> bool {
+pub(crate) unsafe fn story_already_answered(this: u32, player: Staff) -> bool {
     let log = read_usize(this + media_fields::STORY_LOG);
-    (0..read_i32(this + media_fields::STORY_LOG_COUNT).max(0) as usize).any(|i| {
+    (0..read_i32(this + media_fields::STORY_LOG_COUNT).max(0) as u32).any(|i| {
         let e = log + i * 0x17; // story_log_entry, 23 bytes
         read_u32(e + story_log_entry::PERSON_A) == read_u32(player.addr()) && read_u8(e + story_log_entry::RESPONSE) == 2
     })
@@ -10256,23 +10256,23 @@ pub(crate) unsafe fn story_make_up(s: &StoryEffects) {
 }
 
 pub(crate) unsafe fn story_gratitude(s: &StoryEffects) {
-    let f: unsafe extern "thiscall" fn(usize, usize, usize, u32, u32) = core::mem::transmute(FN_MEDIA_QUEUE_PLAYER_GRATITUDE_NEWS);
+    let f: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32) = core::mem::transmute(FN_MEDIA_QUEUE_PLAYER_GRATITUDE_NEWS as usize);
     f(s.this, s.player.addr(), s.club.addr(), s.kind, 0)
 }
 
 pub(crate) unsafe fn story_backing_request(s: &StoryEffects, story: u32) {
-    let f: unsafe extern "thiscall" fn(usize, usize, usize, u32, u32) = core::mem::transmute(FN_MEDIA_POST_PLAYER_BACKING_REQUEST_NEWS);
+    let f: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32) = core::mem::transmute(FN_MEDIA_POST_PLAYER_BACKING_REQUEST_NEWS as usize);
     f(s.this, s.player.addr(), s.club.addr(), story, s.kind)
 }
 
 pub(crate) unsafe fn story_criticism_reaction(s: &StoryEffects) {
-    let f: unsafe extern "thiscall" fn(usize, usize, usize, u32, u32) = core::mem::transmute(FN_MEDIA_POST_PLAYER_CRITICISM_REACTION_NEWS);
+    let f: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32) = core::mem::transmute(FN_MEDIA_POST_PLAYER_CRITICISM_REACTION_NEWS as usize);
     f(s.this, s.player.addr(), s.club.addr(), s.kind as u16 as i16 as i32 as u32, 2)
 }
 
 /// The "club figure, former player or the media" paragraph many kinds share at draw 0: a person of a club with a job
 /// (`expert`, his club, job name and name), a former player (`former`) or the fallback. Returns true when it wrote.
-pub(crate) unsafe fn team_text_person(s: &mut TeamText, expert: impl FnOnce(&mut TeamText, usize, i32), former: impl FnOnce(&mut TeamText)) -> bool {
+pub(crate) unsafe fn team_text_person(s: &mut TeamText, expert: impl FnOnce(&mut TeamText, u32, i32), former: impl FnOnce(&mut TeamText)) -> bool {
     if s.person <= -1 {
         return false;
     }
@@ -10302,18 +10302,18 @@ pub(crate) unsafe fn team_text_continental_match(s: &mut TeamText) {
     covered!("sx01_1 team text continental match");
     let sc = s.score.as_mut_ptr();
     story_crt!(sc, 0x98c114, s.gf(), s.ga()); // "%d-%d"
-    let (ogl, on, sc, class) = (s.ogl(), s.on(), s.score_text(), s.score_class() as usize);
+    let (ogl, on, sc, class) = (s.ogl(), s.on(), s.score_text(), s.score_class() as u32);
     if s.person > -1 && s.draw == 0 {
         let ps = s.pshort();
-        team_second!(s, [0xa4c4a0, 0xa4c404, 0xa4c380][class], 0x64, ogl, ogl, ps, on, sc);
+        team_second!(s, [0xa4c4a0, 0xa4c404, 0xa4c380][class as usize], 0x64, ogl, ogl, ps, on, sc);
     } else {
         match (s.club_index.wrapping_add(s.draw)) % 3 {
-            0 => team_second!(s, [0xa4bfd4, 0xa4bf3c, 0xa4beb0][class], ogl, ogl, sc, on),
-            1 => team_second!(s, [0xa4c184, 0xa4c0ec, 0xa4c06c][class], ogl, ogl, on, sc),
-            _ => team_second!(s, [0xa4c2fc, 0xa4c27c, 0xa4c204][class], ogl, ogl, sc, on),
+            0 => team_second!(s, [0xa4bfd4, 0xa4bf3c, 0xa4beb0][class as usize], ogl, ogl, sc, on),
+            1 => team_second!(s, [0xa4c184, 0xa4c0ec, 0xa4c06c][class as usize], ogl, ogl, on, sc),
+            _ => team_second!(s, [0xa4c2fc, 0xa4c27c, 0xa4c204][class as usize], ogl, ogl, sc, on),
         }
     }
-    append_c_string(s.text.as_mut_ptr() as usize, s.second.as_ptr() as usize);
+    append_c_string(s.text.as_mut_ptr() as u32, s.second.as_ptr() as u32);
 }
 
 /// After a drawn kind 0x3d match: the shoot-out sentence appended to the story (1 won after a penalty shoot-out, 2 lost
@@ -10330,31 +10330,31 @@ pub(crate) unsafe fn team_text_shootout(s: &mut TeamText) {
     covered!("sx01_1 team text shootout");
     let (cg, cs) = (s.cg(), s.cs());
     team_second!(s, tpl, cg, cg, cs);
-    append_c_string(s.text.as_mut_ptr() as usize, s.second.as_ptr() as usize);
+    append_c_string(s.text.as_mut_ptr() as u32, s.second.as_ptr() as u32);
 }
 
 /// Set when the body used the story text the original never writes (kinds 0x50, 0x51 and 0x3d without a match).
 pub(crate) static TEAM_TEXT_UNSET: AtomicBool = AtomicBool::new(false);
 
 /// The f32 constants of `apply_story_effect_flags` that have no name in `rdata_consts.rs` yet (cm0102.exe .rdata).
-pub(crate) const STORY_F32_ONE_FIFTEENTH: usize = 0x96d888; // f32 = 1/15
+pub(crate) const STORY_F32_ONE_FIFTEENTH: u32 = 0x96d888; // f32 = 1/15
 
-pub(crate) const STORY_F32_ONE_150TH: usize = 0x96d884; // f32 = 1/150
+pub(crate) const STORY_F32_ONE_150TH: u32 = 0x96d884; // f32 = 1/150
 
-pub(crate) const STORY_F32_30: usize = 0x96d880; // f32 = 30.0
+pub(crate) const STORY_F32_30: u32 = 0x96d880; // f32 = 30.0
 
 /// `Media::queue_player_gratitude_news(player, club, kind, variant)` (0x732c80, media.cpp, thiscall, ret 0x10).
-pub(crate) const FN_MEDIA_QUEUE_PLAYER_GRATITUDE_NEWS: usize = 0x732c80;
+pub(crate) const FN_MEDIA_QUEUE_PLAYER_GRATITUDE_NEWS: u32 = 0x732c80;
 
 /// `Media::post_player_backing_request_news(player, club, kind, story)` (0x743370, media.cpp, thiscall, ret 0x10).
-pub(crate) const FN_MEDIA_POST_PLAYER_BACKING_REQUEST_NEWS: usize = 0x743370;
+pub(crate) const FN_MEDIA_POST_PLAYER_BACKING_REQUEST_NEWS: u32 = 0x743370;
 
 /// `Media::post_player_criticism_reaction_news(player, club, topic, reply)` (0x743a50, media.cpp, thiscall, ret 0x10).
-pub(crate) const FN_MEDIA_POST_PLAYER_CRITICISM_REACTION_NEWS: usize = 0x743a50;
+pub(crate) const FN_MEDIA_POST_PLAYER_CRITICISM_REACTION_NEWS: u32 = 0x743a50;
 
 /// What `apply_story_effect_flags` keeps in its frame while it walks the squad.
 pub(crate) struct StoryEffects {
-    pub(crate) this: usize,
+    pub(crate) this: u32,
     pub(crate) club: Club,
     pub(crate) kind: u32,
     pub(crate) flags: u32,
@@ -10433,65 +10433,65 @@ impl TeamText {
             *p = name;
         }
     }
-    pub(crate) unsafe fn club(&self) -> usize {
-        club_at(self.club_index as isize).addr()
+    pub(crate) unsafe fn club(&self) -> u32 {
+        club_at(self.club_index as i32).addr()
     }
-    pub(crate) unsafe fn comp(&self) -> usize {
-        read_usize(G_CLUB_COMP_TABLE).wrapping_add((self.comp_index as usize).wrapping_mul(NEWS_COMP_SIZE))
+    pub(crate) unsafe fn comp(&self) -> u32 {
+        read_usize(G_CLUB_COMP_TABLE).wrapping_add((self.comp_index as u32).wrapping_mul(NEWS_COMP_SIZE))
     }
-    pub(crate) unsafe fn nation(&self) -> usize {
+    pub(crate) unsafe fn nation(&self) -> u32 {
         read_usize(self.club() + club::NATION)
     }
     /// The club, competition or nation record's short name and its gender byte (the three share the layout).
-    pub(crate) unsafe fn short(rec: usize) -> usize {
+    pub(crate) unsafe fn short(rec: u32) -> u32 {
         rec + club::SHORT_NAME
     }
-    pub(crate) unsafe fn short_gender(rec: usize) -> i32 {
+    pub(crate) unsafe fn short_gender(rec: u32) -> i32 {
         read_i8(rec + club::SHORT_GENDER_NAME) as i32
     }
-    pub(crate) unsafe fn long(rec: usize) -> usize {
+    pub(crate) unsafe fn long(rec: u32) -> u32 {
         rec + club::NAME
     }
-    pub(crate) unsafe fn long_gender(rec: usize) -> i32 {
+    pub(crate) unsafe fn long_gender(rec: u32) -> i32 {
         read_i8(rec + club::GENDER_NAME) as i32
     }
-    pub(crate) unsafe fn cs(&self) -> usize { Self::short(self.club()) }
+    pub(crate) unsafe fn cs(&self) -> u32 { Self::short(self.club()) }
     pub(crate) unsafe fn cg(&self) -> i32 { Self::short_gender(self.club()) }
-    pub(crate) unsafe fn ks(&self) -> usize { Self::short(self.comp()) }
+    pub(crate) unsafe fn ks(&self) -> u32 { Self::short(self.comp()) }
     pub(crate) unsafe fn kg(&self) -> i32 { Self::short_gender(self.comp()) }
-    pub(crate) unsafe fn kn(&self) -> usize { Self::long(self.comp()) }
+    pub(crate) unsafe fn kn(&self) -> u32 { Self::long(self.comp()) }
     pub(crate) unsafe fn kgl(&self) -> i32 { Self::long_gender(self.comp()) }
-    pub(crate) unsafe fn ns(&self) -> usize { Self::short(self.nation()) }
+    pub(crate) unsafe fn ns(&self) -> u32 { Self::short(self.nation()) }
     pub(crate) unsafe fn ng(&self) -> i32 { Self::short_gender(self.nation()) }
     /// The opponent of the story's match (the match record's opponent index).
-    pub(crate) unsafe fn opponent(&self) -> usize {
-        club_at(read_i32(self.record.as_ptr() as usize + club_match_record::OPPONENT_ID) as isize).addr()
+    pub(crate) unsafe fn opponent(&self) -> u32 {
+        club_at(read_i32(self.record.as_ptr() as u32 + club_match_record::OPPONENT_ID) as i32).addr()
     }
-    pub(crate) unsafe fn on(&self) -> usize { Self::long(self.opponent()) }
-    pub(crate) unsafe fn os(&self) -> usize { Self::short(self.opponent()) }
+    pub(crate) unsafe fn on(&self) -> u32 { Self::long(self.opponent()) }
+    pub(crate) unsafe fn os(&self) -> u32 { Self::short(self.opponent()) }
     pub(crate) unsafe fn og(&self) -> i32 { Self::short_gender(self.opponent()) }
     pub(crate) unsafe fn ogl(&self) -> i32 { Self::long_gender(self.opponent()) }
     /// The person's club (the club of his job, from the news).
-    pub(crate) unsafe fn ps(&self) -> usize { Self::short(club_at(self.person_club as isize).addr()) }
-    pub(crate) unsafe fn pg(&self) -> i32 { Self::short_gender(club_at(self.person_club as isize).addr()) }
+    pub(crate) unsafe fn ps(&self) -> u32 { Self::short(club_at(self.person_club as i32).addr()) }
+    pub(crate) unsafe fn pg(&self) -> i32 { Self::short_gender(club_at(self.person_club as i32).addr()) }
     /// A host nation of the tournament (`G_NATION_TABLE` by index).
-    pub(crate) unsafe fn host(&self, i: i32) -> usize {
-        read_usize(G_NATION_TABLE).wrapping_add((i as usize).wrapping_mul(nation::SIZE))
+    pub(crate) unsafe fn host(&self, i: i32) -> u32 {
+        read_usize(G_NATION_TABLE).wrapping_add((i as u32).wrapping_mul(nation::SIZE))
     }
-    pub(crate) unsafe fn as_(&self) -> usize { Self::short(self.host(self.host_a)) }
+    pub(crate) unsafe fn as_(&self) -> u32 { Self::short(self.host(self.host_a)) }
     pub(crate) unsafe fn ag(&self) -> i32 { Self::short_gender(self.host(self.host_a)) }
-    pub(crate) unsafe fn bs(&self) -> usize { Self::short(self.host(self.host_b)) }
+    pub(crate) unsafe fn bs(&self) -> u32 { Self::short(self.host(self.host_b)) }
     pub(crate) unsafe fn bg(&self) -> i32 { Self::short_gender(self.host(self.host_b)) }
     /// The continent of the club's nation: its name (+4) and that name's gender byte (+0x1e).
-    pub(crate) unsafe fn continent(&self) -> (usize, i32) {
+    pub(crate) unsafe fn continent(&self) -> (u32, i32) {
         let c = read_usize(self.nation() + nation::CONTINENT);
         (c + 4, read_i8(c + continent::GENDER_NAME) as i32)
     }
     pub(crate) unsafe fn gf(&self) -> i32 {
-        self.record[club_match_record::GOALS_FOR] as i8 as i32
+        self.record[club_match_record::GOALS_FOR as usize] as i8 as i32
     }
     pub(crate) unsafe fn ga(&self) -> i32 {
-        self.record[club_match_record::GOALS_AGAINST] as i8 as i32
+        self.record[club_match_record::GOALS_AGAINST as usize] as i8 as i32
     }
     /// The score class of the story's match: a hammering (margin above 3), a thriller (more than 5 goals) or plain.
     pub(crate) unsafe fn score_class(&self) -> u8 {
@@ -10511,12 +10511,12 @@ impl TeamText {
         story_crt!(s, 0x98c114, hi, lo); // "%d-%d"
     }
     /// The club's nationality adjective in form `form` (`nation_get_nationality_adjective`, 0x78).
-    pub(crate) unsafe fn adjective(&mut self, form: u32) -> usize {
-        exe::nation_get_nationality_adjective(self.nation(), self.adjective.as_mut_ptr() as usize, 0x78, form);
-        self.adjective.as_ptr() as usize
+    pub(crate) unsafe fn adjective(&mut self, form: u32) -> u32 {
+        exe::nation_get_nationality_adjective(self.nation(), self.adjective.as_mut_ptr() as u32, 0x78, form);
+        self.adjective.as_ptr() as u32
     }
     /// The name and gender of the person's club job (`database_get_job_name`).
-    pub(crate) unsafe fn job(&self) -> (usize, i32) {
+    pub(crate) unsafe fn job(&self) -> (u32, i32) {
         // 0x53ad00 writes the gender only in language 4: the original formats with a stack byte otherwise
         if exe::langlib_get_language() != 4 {
             PRAISE_JOB_GENDER_UNSET.store(true, Relaxed);
@@ -10530,23 +10530,23 @@ impl TeamText {
         let id = read_i32(self.nation());
         self.host_a == id || self.host_b == id
     }
-    pub(crate) fn pname(&self) -> usize {
-        self.person_name.as_ptr() as usize
+    pub(crate) fn pname(&self) -> u32 {
+        self.person_name.as_ptr() as u32
     }
-    pub(crate) fn pshort(&self) -> usize {
-        self.person_short.as_ptr() as usize
+    pub(crate) fn pshort(&self) -> u32 {
+        self.person_short.as_ptr() as u32
     }
-    pub(crate) fn mname(&self) -> usize {
-        self.manager_name.as_ptr() as usize
+    pub(crate) fn mname(&self) -> u32 {
+        self.manager_name.as_ptr() as u32
     }
-    pub(crate) fn outlet_name(&self) -> usize {
-        self.outlet.as_ptr() as usize
+    pub(crate) fn outlet_name(&self) -> u32 {
+        self.outlet.as_ptr() as u32
     }
     pub(crate) fn om(&self) -> i32 {
         self.outlet_gender as i8 as i32
     }
-    pub(crate) fn score_text(&self) -> usize {
-        self.score.as_ptr() as usize
+    pub(crate) fn score_text(&self) -> u32 {
+        self.score.as_ptr() as u32
     }
 }
 
@@ -10575,7 +10575,7 @@ pub(crate) static TEAM_TEXT_PIECE: std::sync::Mutex<&'static str> = std::sync::M
 /// several targets are a dword whose low word is the computed value and whose high word is the kind's or the base's
 /// (the adjustments only use the low word).
 /// Original: `Media::apply_team_story_response` (0x73e870, media.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn apply_team_story_response(this: usize, club: usize, kind: u32, response: u32, subject: usize) {
+pub(crate) unsafe extern "thiscall" fn apply_team_story_response(this: u32, club: u32, kind: u32, response: u32, subject: u32) {
     let club = Club(club);
     if club.is_null() {
         return;
@@ -10588,7 +10588,7 @@ pub(crate) unsafe extern "thiscall" fn apply_team_story_response(this: usize, cl
     if exe::database_is_national_team(club) == 0 && (club.division().is_null() || comp_object() == 0) {
         return;
     }
-    let mut stats = 0usize;
+    let mut stats = 0u32;
     if exe::database_is_national_team(club) == 0 {
         stats = read_usize(comp_object() + 8);
         if stats == 0 {
@@ -10652,8 +10652,8 @@ pub(crate) unsafe extern "thiscall" fn apply_team_story_response(this: usize, cl
 /// Comparer for `apply_team_story_response`: the routine draws, posts news (through the confidence adjustments) and
 /// passes the reaction to the squad, so it cannot run twice; only the original runs. The proof is the Rust careers and
 /// the mutations (the routine runs on every answer to a team story).
-pub(crate) unsafe extern "thiscall" fn compare_apply_team_story_response(this: usize, club: usize, kind: u32, response: u32, subject: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, usize)>(IDX_APPLY_TEAM_STORY_RESPONSE)(this, club, kind, response, subject)
+pub(crate) unsafe extern "thiscall" fn compare_apply_team_story_response(this: u32, club: u32, kind: u32, response: u32, subject: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32)>(IDX_APPLY_TEAM_STORY_RESPONSE as u32)(this, club, kind, response, subject)
 }
 
 /// Queues news item 0xbcb about a player filmed making obscene gestures to the fans.
@@ -10668,36 +10668,36 @@ pub(crate) unsafe extern "thiscall" fn compare_apply_team_story_response(this: u
 ///
 /// Called by `apply_obscene_gesture_ban` (0x7daf50, printouts.rs).
 /// Original: `Media::queue_obscene_gesture_story` (0x7570b0, media.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn queue_obscene_gesture_story(_this: usize, player: usize, club: usize, fixture: usize) {
+pub(crate) unsafe extern "thiscall" fn queue_obscene_gesture_story(_this: u32, player: u32, club: u32, fixture: u32) {
     let mut record = [0u8; 0x20]; // the 0x1f-byte match record
-    exe::date_date_54a110(record.as_mut_ptr() as usize);
+    exe::date_date_54a110(record.as_mut_ptr() as u32);
     let (player, club, fixture) = (Staff(player), Club(club), Fixture(fixture));
     if player.is_null() || player.player().is_null() || club.is_null() || (player.player().current_reputation() as i16) < 0xdac {
         return;
     }
     covered!("sx01d_2 obscene gesture story");
     let mut local = [0u32; 0x38]; // the local news item (0xe0 bytes)
-    let n = local.as_mut_ptr() as usize;
+    let n = local.as_mut_ptr() as u32;
     exe::new_newsitem(n, 0xbcb, 0);
     set_person_name_slots_or_none(n, 0, player);
     exe::newsitem_set_slot(n, 4, read_u32(club.addr()));
     exe::newsitem_set_slot(n, 5, exe::utils_random(2) as u32);
-    exe::fill_match_record_from_fixture(fixture, club, record.as_mut_ptr() as usize);
+    exe::fill_match_record_from_fixture(fixture, club, record.as_mut_ptr() as u32);
     let mut k: u8 = 6;
-    exe::write_match_record_to_news(record.as_mut_ptr() as usize, n, &mut k);
+    exe::write_match_record_to_news(record.as_mut_ptr() as u32, n, &mut k);
     if let Some(result) = news_shootout_result(fixture, club) {
         exe::newsitem_set_slot(n, k as i8, result);
     }
-    let mut clubs = [0usize; 30];
+    let mut clubs = [0u32; 30];
     let count = if read_usize(G_TRANSFER_MANAGER) != 0 { player_news_recipients(player, 0xda, clubs.as_mut_ptr(), 0x1e) as i8 } else { 0 };
-    for &c in clubs.iter().take(count.max(0) as usize) {
+    for &c in clubs.iter().take(count.max(0) as u32 as usize) {
         exe::news_send_to_club_manager(read_usize(G_NEWS), n, c);
     }
 }
 
 /// Comparer for `queue_obscene_gesture_story`: it draws and posts news, so it cannot run twice; only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_queue_obscene_gesture_story(this: usize, player: usize, club: usize, fixture: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize)>(IDX_QUEUE_OBSCENE_GESTURE_STORY)(this, player, club, fixture)
+pub(crate) unsafe extern "thiscall" fn compare_queue_obscene_gesture_story(this: u32, player: u32, club: u32, fixture: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_QUEUE_OBSCENE_GESTURE_STORY as u32)(this, player, club, fixture)
 }
 
 /// Queues news item 0xbe8 about an unhappy player who wants first team football.
@@ -10716,7 +10716,7 @@ pub(crate) unsafe extern "thiscall" fn compare_queue_obscene_gesture_story(this:
 ///
 /// Called by the squad's daily review (0x5d24a2) and by `apply_wants_first_team_response` (the player's reaction).
 /// Original: `Media::queue_wants_first_team_story` (0x75a640, media.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn queue_wants_first_team_story(this: usize, player: usize, reaction: u32) {
+pub(crate) unsafe extern "thiscall" fn queue_wants_first_team_story(this: u32, player: u32, reaction: u32) {
     let player = Staff(player);
     if player.is_null() || player.nation().is_null() {
         return;
@@ -10731,7 +10731,7 @@ pub(crate) unsafe extern "thiscall" fn queue_wants_first_team_story(this: usize,
     }
     covered!("sx01d_2 wants first team story");
     let mut local = [0u32; 0x38]; // the local news item (0xe0 bytes)
-    let n = local.as_mut_ptr() as usize;
+    let n = local.as_mut_ptr() as u32;
     exe::new_newsitem(n, 0xbe8, 0);
     let write = news_item_fns().1;
     set_person_name_slots(write, n, 0, player.addr());
@@ -10768,8 +10768,8 @@ pub(crate) unsafe extern "thiscall" fn queue_wants_first_team_story(this: usize,
 
 /// Comparer for `queue_wants_first_team_story`: it draws (also through the computer manager's response) and posts
 /// news, so it cannot run twice; only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_queue_wants_first_team_story(this: usize, player: usize, reaction: u32) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, u32)>(IDX_QUEUE_WANTS_FIRST_TEAM_STORY)(this, player, reaction)
+pub(crate) unsafe extern "thiscall" fn compare_queue_wants_first_team_story(this: u32, player: u32, reaction: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_QUEUE_WANTS_FIRST_TEAM_STORY as u32)(this, player, reaction)
 }
 
 /// Creates the news item 0xbd9 of a player's outburst at his club or team-mates (or, with the report flag, the
@@ -10795,13 +10795,13 @@ pub(crate) unsafe extern "thiscall" fn compare_queue_wants_first_team_story(this
 /// Called by the post-match events (0x6b7787) and by `create_player_media_story` (0x72c4cd, 0x72cc59); behind the
 /// post-match gate (`POS_PROLOGUES`, match_day.rs).
 /// Original: `Media::create_player_outburst_story` (0x733a60, media.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn create_player_outburst_story(this: usize, story: usize, fixture: usize) {
+pub(crate) unsafe extern "thiscall" fn create_player_outburst_story(this: u32, story: u32, fixture: u32) {
     let mut record = [0u8; 0x20]; // the 0x1f-byte match record
-    exe::date_date_54a110(record.as_mut_ptr() as usize);
+    exe::date_date_54a110(record.as_mut_ptr() as u32);
     if story == 0 {
         return;
     }
-    let player = staff_at(read_i32(story) as isize);
+    let player = staff_at(read_i32(story) as i32);
     if player.player().is_null() || (player.player().current_reputation() as i16) < 0xdac {
         return;
     }
@@ -10809,12 +10809,12 @@ pub(crate) unsafe extern "thiscall" fn create_player_outburst_story(this: usize,
     if index < 0 || index > read_i32(G_CLUB_COUNT) {
         return;
     }
-    let club = club_at(index as isize);
+    let club = club_at(index as i32);
     if club.nation().is_null() {
         return;
     }
     let other_id = read_i32(story + player_outburst::OTHER_PERSON_ID); // the other person's staff id
-    let other = if other_id > -1 { staff_at(other_id as isize) } else { Staff(0) };
+    let other = if other_id > -1 { staff_at(other_id as i32) } else { Staff(0) };
     let report = read_u8(story + player_outburst::ASSISTANT_REPORT) != 0; // the assistant's report flag
     let kind = read_u16(story + player_outburst::KIND) as u32; // the story kind
     if !report && exe::media_has_logged_story(this, player, club, 0xbd9, kind, core::ptr::null()) != 0 {
@@ -10825,7 +10825,7 @@ pub(crate) unsafe extern "thiscall" fn create_player_outburst_story(this: usize,
     }
     covered!("sx01d_5 outburst story");
     let mut local = [0u32; 0x38]; // the local news item (0xe0 bytes)
-    let mut s = NewsSlots { n: local.as_mut_ptr() as usize, k: 0 };
+    let mut s = NewsSlots { n: local.as_mut_ptr() as u32, k: 0 };
     exe::new_newsitem(s.n, 0xbd9, 0);
     s.put_person(player);
     s.put(index as u32);
@@ -10859,11 +10859,11 @@ pub(crate) unsafe extern "thiscall" fn create_player_outburst_story(this: usize,
     s.put(exe::punditlist_pick_random_pundit(read_usize(G_PUNDIT_LIST), club, outlet, if nation != 0 { read_i32(nation) } else { -1 }) as u32);
     if report {
         covered!("sx01d_5 assistant report");
-        exe::news_send_to_club_manager(read_usize(G_NEWS), s.n, club_at(index as isize));
+        exe::news_send_to_club_manager(read_usize(G_NEWS), s.n, club_at(index as i32));
     } else {
-        let mut clubs = [0usize; 30];
+        let mut clubs = [0u32; 30];
         let count = if read_usize(G_TRANSFER_MANAGER) != 0 { player_news_recipients(player, 0x1a, clubs.as_mut_ptr(), 0x1e) as i8 } else { 0 };
-        for &c in clubs.iter().take(count.max(0) as usize) {
+        for &c in clubs.iter().take(count.max(0) as u32 as usize) {
             exe::news_send_to_club_manager(read_usize(G_NEWS), s.n, c);
         }
         exe::media_apply_squad_reaction_to_player_story(this, kind, player, club, core::ptr::null_mut(), u32::MAX);
@@ -10877,8 +10877,8 @@ pub(crate) unsafe extern "thiscall" fn create_player_outburst_story(this: usize,
 /// Comparer for `create_player_outburst_story`: it draws, posts news and answers the story, so it cannot run twice;
 /// only the original runs (in the comparison mode the post-match gate of 0x733a60 is installed first and keeps the
 /// address, see the item).
-pub(crate) unsafe extern "thiscall" fn compare_create_player_outburst_story(this: usize, story: usize, fixture: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_CREATE_PLAYER_OUTBURST_STORY)(this, story, fixture)
+pub(crate) unsafe extern "thiscall" fn compare_create_player_outburst_story(this: u32, story: u32, fixture: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_CREATE_PLAYER_OUTBURST_STORY as u32)(this, story, fixture)
 }
 
 /// The multiplier of kinds 0x3f, 0x60, 0x40 and 0x41 by the expectation flags: & 0x20, & 0x10, & 9, & 6 (1.0 without).
@@ -11231,7 +11231,7 @@ pub(crate) unsafe fn team_story_crowd(s: &TeamStory) {
 
 /// Writes a person's id and three name keys into news slots k..k+3, the common name (+0xc) as -1 when the person has
 /// none (the first and second names are read without a test, as the original).
-pub(crate) unsafe fn set_person_name_slots_or_none(n: usize, k: i8, p: Staff) {
+pub(crate) unsafe fn set_person_name_slots_or_none(n: u32, k: i8, p: Staff) {
     exe::newsitem_set_slot(n, k, read_u32(p.addr()));
     exe::newsitem_set_slot(n, k + 1, read_u32(p.first_name() + names::ID));
     exe::newsitem_set_slot(n, k + 2, read_u32(p.second_name() + names::ID));
@@ -11295,32 +11295,32 @@ pub(crate) unsafe fn team_story_promotion_board(s: &TeamStory, kind: u32, c: f64
 
 /// The constants of `apply_team_story_response` that have no name in `rdata_consts.rs` yet (cm0102.exe .rdata); the
 /// f32 30.0 is `STORY_F32_30` (sx01c_1).
-pub(crate) const TEAM_STORY_F32_67: usize = 0x96d8a8; // f32 = 67.0
+pub(crate) const TEAM_STORY_F32_67: u32 = 0x96d8a8; // f32 = 67.0
 
-pub(crate) const TEAM_STORY_F32_NEG_30: usize = 0x96d8a4; // f32 = -30.0
+pub(crate) const TEAM_STORY_F32_NEG_30: u32 = 0x96d8a4; // f32 = -30.0
 
-pub(crate) const TEAM_STORY_F32_NEG_1500: usize = 0x96d8a0; // f32 = -1500.0
+pub(crate) const TEAM_STORY_F32_NEG_1500: u32 = 0x96d8a0; // f32 = -1500.0
 
-pub(crate) const TEAM_STORY_F64_NEG_0_25: usize = 0x96d218; // f64 = -0.25
+pub(crate) const TEAM_STORY_F64_NEG_0_25: u32 = 0x96d218; // f64 = -0.25
 
-pub(crate) const TEAM_STORY_F64_NEG_250: usize = 0x96d890; // f64 = -250.0
+pub(crate) const TEAM_STORY_F64_NEG_250: u32 = 0x96d890; // f64 = -250.0
 
-pub(crate) const TEAM_STORY_F64_NEG_500: usize = 0x96d898; // f64 = -500.0
+pub(crate) const TEAM_STORY_F64_NEG_500: u32 = 0x96d898; // f64 = -500.0
 
-pub(crate) const TEAM_STORY_F64_250: usize = 0x968898; // f64 = 250.0
+pub(crate) const TEAM_STORY_F64_250: u32 = 0x968898; // f64 = 250.0
 
 /// What `apply_team_story_response` keeps in its frame.
 pub(crate) struct TeamStory {
-    pub(crate) this: usize,
+    pub(crate) this: u32,
     pub(crate) club: Club,
     /// the person the story is about (may be null), passed on to the confidence adjustments
-    pub(crate) subject: usize,
+    pub(crate) subject: u32,
     /// the story kind as passed (its word picks the branch; some branches pass the whole dword on)
     pub(crate) kind: u32,
     /// the manager's answer as passed (its low byte, 1..3, picks the branch; the whole dword is passed on)
     pub(crate) response: u32,
     /// the club's division stats object (0 for a national team)
-    pub(crate) stats: usize,
+    pub(crate) stats: u32,
     /// the chairman's weight: (ambition - 10) x 0.05 + 1, 0.25 without a chairman
     pub(crate) weight: f64,
     /// the club's stat 3 in the division stats (0 for a national team), the weight of the story effects
@@ -11348,13 +11348,13 @@ impl TeamStory {
     }
 
     /// Clears `clear` and sets `set` in byte `k` (0 or 1) of the club's expectation flags.
-    pub(crate) unsafe fn swap_expectations(&self, k: usize, clear: u8, set: u8) {
+    pub(crate) unsafe fn swap_expectations(&self, k: u32, clear: u8, set: u8) {
         let p = manager_manager_row(self.club) + board_record::EXPECTATION_FLAGS + k;
         write_u8(p, read_u8(p) & !clear | set);
     }
 
     /// The division's competition object in `G_COMP_OBJECT_TABLE` (read without a null check, as the original).
-    pub(crate) unsafe fn competition_object(&self) -> usize {
+    pub(crate) unsafe fn competition_object(&self) -> u32 {
         read_usize(read_usize(G_COMP_OBJECT_TABLE).wrapping_add(4 * read_usize(self.club.division().addr())))
     }
 
@@ -11371,13 +11371,13 @@ impl TeamStory {
 
     /// `Media::adjust_board_confidence(club, subject, kind, target, response, sixth)`.
     pub(crate) unsafe fn board(&self, kind: u32, target: u32, sixth: u32) {
-        let f: unsafe extern "thiscall" fn(usize, usize, usize, u32, u32, u32, u32) = core::mem::transmute(player_story_fns::ADJUST_BOARD_CONFIDENCE);
+        let f: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32) = core::mem::transmute(player_story_fns::ADJUST_BOARD_CONFIDENCE as usize);
         f(self.this, self.club.addr(), self.subject, kind, target, self.response, sixth)
     }
 
     /// `Media::apply_story_effect_flags(club, kind, flags, stat, response, change, player)`.
-    pub(crate) unsafe fn effects(&self, kind: u32, flags: u32, change: u32, player: usize) {
-        let f: unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32, u32, usize) = core::mem::transmute(player_story_fns::APPLY_STORY_EFFECT_FLAGS);
+    pub(crate) unsafe fn effects(&self, kind: u32, flags: u32, change: u32, player: u32) {
+        let f: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32) = core::mem::transmute(player_story_fns::APPLY_STORY_EFFECT_FLAGS as usize);
         f(self.this, self.club.addr(), kind, flags, self.stat.to_bits(), self.response, change, player)
     }
 
@@ -11389,7 +11389,7 @@ impl TeamStory {
 
 /// A local news item filled slot after slot (the original's running byte index).
 pub(crate) struct NewsSlots {
-    pub(crate) n: usize,
+    pub(crate) n: u32,
     pub(crate) k: u8,
 }
 
@@ -11411,8 +11411,8 @@ impl NewsSlots {
     /// The match record (`exe::fill_match_record_from_fixture` with the club, `exe::write_match_record_to_news` from
     /// the next slot) and the shoot-out slot (`news_shootout_result`); `record` holds the record's date.
     pub(crate) unsafe fn put_match(&mut self, record: &mut [u8; 0x20], fixture: Fixture, club: Club) {
-        exe::fill_match_record_from_fixture(fixture, club, record.as_mut_ptr() as usize);
-        exe::write_match_record_to_news(record.as_mut_ptr() as usize, self.n, &mut self.k);
+        exe::fill_match_record_from_fixture(fixture, club, record.as_mut_ptr() as u32);
+        exe::write_match_record_to_news(record.as_mut_ptr() as u32, self.n, &mut self.k);
         if let Some(result) = news_shootout_result(fixture, club) {
             self.put(result);
         }
@@ -11422,7 +11422,7 @@ impl NewsSlots {
 /// Builds the media object: the story log and the transfer interest table empty (pointers, capacities and counts at
 /// 0), then, with a save, `load_media_dat` reads them from it (its answer is not used). Returns the object.
 /// Original: `Media::Media` (0x72b1d0, media.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn new_media(this: usize, save: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn new_media(this: u32, save: u32) -> u32 {
     for field in [media_fields::TRANSFER_INTERESTS, media_fields::INTEREST_CAPACITY, media_fields::INTEREST_COUNT,
                   media_fields::STORY_LOG, media_fields::STORY_LOG_CAPACITY, media_fields::STORY_LOG_COUNT] {
         write_u32(this + field, 0);
@@ -11436,14 +11436,14 @@ pub(crate) unsafe extern "thiscall" fn new_media(this: usize, save: usize) -> us
 
 /// Comparer for `new_media`: with a save it reads the save item and allocates, so it cannot run twice; only the
 /// original runs. The copy is proven by the new career (Rust mode) and by loading the holiday save (levas/N/CARGA).
-pub(crate) unsafe extern "thiscall" fn compare_new_media(this: usize, save: usize) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_NEW_MEDIA)(this, save)
+pub(crate) unsafe extern "thiscall" fn compare_new_media(this: u32, save: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_NEW_MEDIA as u32)(this, save)
 }
 
 /// Frees the media object's tables: the transfer interest table and the story log (`free`), each present one freed and
 /// its pointer zeroed (the capacities and counts stay).
 /// Original: `Media::~Media` (0x72b200, media.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn drop_media(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_media(this: u32) {
     for field in [media_fields::TRANSFER_INTERESTS, media_fields::STORY_LOG] {
         let table = read_usize(this + field);
         if table != 0 {
@@ -11454,8 +11454,8 @@ pub(crate) unsafe extern "thiscall" fn drop_media(this: usize) {
 }
 
 /// Comparer for `drop_media`: it frees, so it cannot run twice; only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_drop_media(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_MEDIA)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_media(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_MEDIA as u32)(this)
 }
 
 /// Reads the media object from the save's "media.dat": nothing (0) without a save or the item. The transfer interest
@@ -11466,7 +11466,7 @@ pub(crate) unsafe extern "thiscall" fn compare_drop_media(this: usize) {
 /// count) shows the media.cpp "Error" box (lines 0xa5, 0xb1, 0xb9, 0xc4, 0xcf, 0xd8, 0xdf, 0xf5) and answers 0 with the
 /// item left open (the original's leak).
 /// Original: `Media::load_media_dat` (0x72b240, media.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn load_media_dat(this: usize, save: usize) -> u8 {
+pub(crate) unsafe extern "thiscall" fn load_media_dat(this: u32, save: u32) -> u8 {
     if save == 0 {
         return 0;
     }
@@ -11525,8 +11525,8 @@ pub(crate) unsafe extern "thiscall" fn load_media_dat(this: usize, save: usize) 
 
 /// Comparer for `load_media_dat`: it reads the save item and allocates, so it cannot run twice; only the original
 /// runs. The copy is proven by loading the holiday save in the save proof (levas/N/CARGA).
-pub(crate) unsafe extern "thiscall" fn compare_load_media_dat(this: usize, save: usize) -> u8 {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u8>(IDX_LOAD_MEDIA_DAT)(this, save)
+pub(crate) unsafe extern "thiscall" fn compare_load_media_dat(this: u32, save: u32) -> u8 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u8>(IDX_LOAD_MEDIA_DAT as u32)(this, save)
 }
 
 /// Writes the media object into the save's "media.dat": the transfer interest count (`media_fields::INTEREST_COUNT`),
@@ -11534,8 +11534,8 @@ pub(crate) unsafe extern "thiscall" fn compare_load_media_dat(this: usize, save:
 /// save (line 0x112), without the item (0x11a) or on a short write (0x121, 0x129, 0x130, 0x138) the media.cpp "Error"
 /// box and 0, with the item left open (the original's leak).
 /// Original: `Media::save_media_dat` (0x72b5f0, media.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn save_media_dat(this: usize, save: usize) -> u8 {
-    const MEDIA_CPP_PATH: usize = 0xa17bec; // "E:\dev\CM3\cm3 00-01\cm3\code\media.cpp"
+pub(crate) unsafe extern "thiscall" fn save_media_dat(this: u32, save: u32) -> u8 {
+    const MEDIA_CPP_PATH: u32 = 0xa17bec; // "E:\dev\CM3\cm3 00-01\cm3\code\media.cpp"
     let fail = |row: u32| {
         show_error_box(MEDIA_CPP_PATH, row);
         0u8
@@ -11543,7 +11543,7 @@ pub(crate) unsafe extern "thiscall" fn save_media_dat(this: usize, save: usize) 
     if save == 0 {
         return fail(0x112);
     }
-    let mut z = exe::zopen(save, 0xa17c14usize, 1, 0x16, 4); // "media.dat"
+    let mut z = exe::zopen(save, 0xa17c14u32, 1, 0x16, 4); // "media.dat"
     if z == 0 {
         return fail(0x11a);
     }
@@ -11568,20 +11568,20 @@ pub(crate) unsafe extern "thiscall" fn save_media_dat(this: usize, save: usize) 
 
 /// Comparer for `save_media_dat`: it writes the save item, so it cannot run twice; only the original runs. The copy is
 /// proven by the save proof (the .qst written by the original and by the copy, item by item).
-pub(crate) unsafe extern "thiscall" fn compare_save_media_dat(this: usize, save: usize) -> u8 {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u8>(IDX_SAVE_MEDIA_DAT)(this, save)
+pub(crate) unsafe extern "thiscall" fn compare_save_media_dat(this: u32, save: u32) -> u8 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u8>(IDX_SAVE_MEDIA_DAT as u32)(this, save)
 }
 
 /// Converts the old 22-byte story log records (game data before `MEDIA_LOG_23_BYTES_VERSION`) into the 23-byte
 /// `story_log_entry`: the date (`Date::operator=`), +8 and +0xc as they are, the byte +0x10, the story code +0x11 from
 /// a byte to a word (sign-extended) and the dword +0x12 to +0x13.
-pub(crate) unsafe fn media_convert_old_story_log(this: usize, old: usize) {
+pub(crate) unsafe fn media_convert_old_story_log(this: u32, old: u32) {
     let log = read_usize(this + media_fields::STORY_LOG);
-    for k in 0..read_i32(this + media_fields::STORY_LOG_CAPACITY).max(0) as usize {
+    for k in 0..read_i32(this + media_fields::STORY_LOG_CAPACITY).max(0) as u32 {
         let (o, n) = (old + k * 0x16, log + k * 0x17);
         write_u32(n + 0xc, read_u32(o + 0xc));
         let mut date = [0u8; 8];
-        exe::date_operator_3d(n, date.as_mut_ptr() as usize, o);
+        exe::date_operator_3d(n, date.as_mut_ptr() as u32, o);
         write_i16(n + 0x11, read_i8(o + 0x11) as i16);
         write_u32(n + story_log_entry::TYPE, read_u32(o + story_log_entry_old::TYPE));
         write_u8(n + 0x10, read_u8(o + 0x10));
@@ -11590,16 +11590,16 @@ pub(crate) unsafe fn media_convert_old_story_log(this: usize, old: usize) {
 }
 
 /// The source path of media.cpp in the "Error" box ("E:\dev\CM3\cm3 00-01\cm3\code\media.cpp").
-pub(crate) const MEDIA_CPP_PATH: usize = 0xa17bec;
+pub(crate) const MEDIA_CPP_PATH: u32 = 0xa17bec;
 
 /// The save item "media.dat".
-pub(crate) const MEDIA_DAT: usize = 0xa17c14;
+pub(crate) const MEDIA_DAT: u32 = 0xa17c14;
 
 /// `compare_id_pair_keys` (0x757ea0, cdecl), the order of the transfer interest table.
-pub(crate) const MEDIA_INTEREST_ORDER: usize = 0x757ea0;
+pub(crate) const MEDIA_INTEREST_ORDER: u32 = 0x757ea0;
 
 /// `compare_story_log_records` (0x757ee0, cdecl), the order of the story log.
-pub(crate) const MEDIA_STORY_LOG_ORDER: usize = 0x757ee0;
+pub(crate) const MEDIA_STORY_LOG_ORDER: u32 = 0x757ee0;
 
 /// The game data version from which the story log records are 23 bytes (before it, 22).
 pub(crate) const MEDIA_LOG_23_BYTES_VERSION: i32 = 0x3e037;
@@ -11638,7 +11638,7 @@ pub(crate) const MEDIA_LOG_23_BYTES_VERSION: i32 = 0x3e037;
 /// Called by the daily loop (0x5d02ab, 0x5d05f7, 0x5d0e1a) and the match day (0x6b715b); behind the post-match gate
 /// (`POS_PROLOGUES`, match_day.rs).
 /// Original: `Media::post_player_praise_story` (0x744240, media.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn post_player_praise_story(this: usize, player: usize, club: usize, kind: u32, fixture: usize) {
+pub(crate) unsafe extern "thiscall" fn post_player_praise_story(this: u32, player: u32, club: u32, kind: u32, fixture: u32) {
     let (player, club) = (Staff(player), Club(club));
     if player.is_null() || player.player().is_null() || read_i32(player.addr()) == 0 || player.player().current_reputation() < 0xdac || player.nation().is_null() {
         return;
@@ -11660,7 +11660,7 @@ pub(crate) unsafe extern "thiscall" fn post_player_praise_story(this: usize, pla
     covered!("sx01e_1 praise story");
     let first_draw = exe::utils_random(2) as u32;
     let mut local = [0u32; 0x38]; // the local news item (0xe0 bytes)
-    let mut s = NewsSlots { n: local.as_mut_ptr() as usize, k: 0 };
+    let mut s = NewsSlots { n: local.as_mut_ptr() as u32, k: 0 };
     exe::new_newsitem(s.n, 0xbdd, 0);
     set_person_name_slots_or_none(s.n, 0, player);
     s.k = 4;
@@ -11720,7 +11720,7 @@ pub(crate) unsafe extern "thiscall" fn post_player_praise_story(this: usize, pla
     s.put(exe::punditlist_pick_random_pundit(read_usize(G_PUNDIT_LIST), club, outlet, if nation.is_null() { -1 } else { read_i32(nation.addr()) }) as u32);
     s.put(player.age() as i8 as i32 as u32);
     s.put((player.player().goalkeeper() == 0x14) as u32);
-    let mut clubs = [0usize; 30];
+    let mut clubs = [0u32; 30];
     let count = if read_usize(G_TRANSFER_MANAGER) != 0 { player_news_recipients(player, 0x25a, clubs.as_mut_ptr(), 0x1e) as i8 } else { 0 };
     let news = read_usize(G_NEWS);
     if kind == PRAISE_WORLD_STAGE {
@@ -11732,7 +11732,7 @@ pub(crate) unsafe extern "thiscall" fn post_player_praise_story(this: usize, pla
     } else if kind == PRAISE_COMPETITION {
         exe::news_send_to_all_managers(news, s.n);
     } else {
-        for &c in clubs.iter().take(count.max(0) as usize) {
+        for &c in clubs.iter().take(count.max(0) as u32 as usize) {
             exe::news_send_to_club_manager(news, s.n, c);
         }
     }
@@ -11742,7 +11742,7 @@ pub(crate) unsafe extern "thiscall" fn post_player_praise_story(this: usize, pla
     sheet.set_home_reputation(sheet.home_reputation().wrapping_add(200).min(10000));
     sheet.set_world_reputation(sheet.world_reputation().wrapping_add(100).min(10000));
     exe::shortlist_manager_add_player_to_club_shortlists(read_usize(read_usize(G_TRANSFER_MANAGER) + transfer_manager_fields::SHORTLIST_MANAGER), player, 1);
-    let other = club_at(exe::utils_random(read_i32(G_CLUB_COUNT)) as isize);
+    let other = club_at(exe::utils_random(read_i32(G_CLUB_COUNT)) as i32);
     if !other.nation().is_null() && other.nation() == club.nation() {
         exe::staff_add_favoured_staff(other.chairman(), player, 1);
     }
@@ -11754,8 +11754,8 @@ pub(crate) unsafe extern "thiscall" fn post_player_praise_story(this: usize, pla
 /// Comparer for `post_player_praise_story`: it draws, posts news and changes reputations, so it cannot run twice; only
 /// the original runs (in the comparison mode the post-match gate of 0x744240 is installed first and keeps the address,
 /// see the item).
-pub(crate) unsafe extern "thiscall" fn compare_post_player_praise_story(this: usize, player: usize, club: usize, kind: u32, fixture: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, u32, usize)>(IDX_POST_PLAYER_PRAISE_STORY)(this, player, club, kind, fixture)
+pub(crate) unsafe extern "thiscall" fn compare_post_player_praise_story(this: u32, player: u32, club: u32, kind: u32, fixture: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32)>(IDX_POST_PLAYER_PRAISE_STORY as u32)(this, player, club, kind, fixture)
 }
 
 /// Creates a media story about a player (news item 0xbd0), refining the kind asked for from his form, contract and
@@ -11790,9 +11790,9 @@ pub(crate) unsafe extern "thiscall" fn compare_post_player_praise_story(this: us
 /// Called by the post-match events (0x6b7012, 0x6b75fd, 0x6b796e), the daily loop (0x5cff53, 0x5d0a64...), 0x4194e0
 /// and 0x7581b2; behind the post-match gate (`POS_PROLOGUES`, match_day.rs).
 /// Original: `Media::create_player_media_story` (0x72c1f0, media.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn create_player_media_story(this: usize, player: usize, club: usize, kind: u32, fixture: usize, person: usize) {
+pub(crate) unsafe extern "thiscall" fn create_player_media_story(this: u32, player: u32, club: u32, kind: u32, fixture: u32, person: u32) {
     let mut record = [0u8; 0x20]; // the 0x1f-byte match record
-    exe::date_date_54a110(record.as_mut_ptr() as usize);
+    exe::date_date_54a110(record.as_mut_ptr() as u32);
     let (player, club, person) = (Staff(player), Club(club), Staff(person));
     if player.is_null() || player.player().is_null() || player.player().current_reputation() < 0xdac || player.nation().is_null() {
         return;
@@ -11801,7 +11801,7 @@ pub(crate) unsafe extern "thiscall" fn create_player_media_story(this: usize, pl
         return;
     }
     let mut local = [0u32; 0x38]; // the local news item (0xe0 bytes)
-    let mut s = NewsSlots { n: local.as_mut_ptr() as usize, k: 0 };
+    let mut s = NewsSlots { n: local.as_mut_ptr() as u32, k: 0 };
     exe::new_newsitem(s.n, 0xbd0, 0);
     set_person_name_slots_or_none(s.n, 0, player);
     s.k = 4;
@@ -11840,7 +11840,7 @@ pub(crate) unsafe extern "thiscall" fn create_player_media_story(this: usize, pl
             s.put(u32::MAX);
         }
     } else {
-        let r = staff_at(rival as isize);
+        let r = staff_at(rival as i32);
         s.put(rival as u32);
         for name in [r.first_name(), r.second_name(), r.common_name()] {
             s.put(read_u32(name + names::ID));
@@ -11860,14 +11860,14 @@ pub(crate) unsafe extern "thiscall" fn create_player_media_story(this: usize, pl
     }
     s.k = 0x17;
     s.put_person(manager);
-    let rival_club = if rival > -1 { staff_at(rival as isize).club_job() } else { Club(0) };
+    let rival_club = if rival > -1 { staff_at(rival as i32).club_job() } else { Club(0) };
     s.put(if rival_club.is_null() { u32::MAX } else { read_u32(rival_club.addr()) });
     let nation = club.nation();
     let pundit = exe::punditlist_pick_random_pundit(read_usize(G_PUNDIT_LIST), club, outlet, if nation.is_null() { -1 } else { read_i32(nation.addr()) }) as u32;
     media_story_tail_slots(&mut s, &mut record, player, club, kind, fixture, person, pundit);
-    let mut clubs = [0usize; 30];
+    let mut clubs = [0u32; 30];
     let count = if read_usize(G_TRANSFER_MANAGER) != 0 { player_news_recipients(player, 0x2da, clubs.as_mut_ptr(), 0x1e) as i8 } else { 0 };
-    for &c in clubs.iter().take(count.max(0) as usize) {
+    for &c in clubs.iter().take(count.max(0) as u32 as usize) {
         exe::news_send_to_club_manager(read_usize(G_NEWS), s.n, c);
     }
     log_story(this, player.addr(), club.addr(), 0xbd0, kind, response);
@@ -11895,8 +11895,8 @@ pub(crate) unsafe extern "thiscall" fn create_player_media_story(this: usize, pl
 /// Comparer for `create_player_media_story`: it draws, posts news and changes the contract, so it cannot run twice;
 /// only the original runs (in the comparison mode the post-match gate of 0x72c1f0 is installed first and keeps the
 /// address, see the item).
-pub(crate) unsafe extern "thiscall" fn compare_create_player_media_story(this: usize, player: usize, club: usize, kind: u32, fixture: usize, person: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, u32, usize, usize)>(IDX_CREATE_PLAYER_MEDIA_STORY)(this, player, club, kind, fixture, person)
+pub(crate) unsafe extern "thiscall" fn compare_create_player_media_story(this: u32, player: u32, club: u32, kind: u32, fixture: u32, person: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32)>(IDX_CREATE_PLAYER_MEDIA_STORY as u32)(this, player, club, kind, fixture, person)
 }
 
 /// The praise story's kind and the draw of slot 8. The world stage and the competition keep their kind (draw 4).
@@ -11911,7 +11911,7 @@ pub(crate) unsafe fn praise_story_kind(player: Staff, club: Club, kind: u8, cont
     if exe::utils_random(3) != 0 {
         let mut settled = [0u8; 8];
         let days = exe::utils_random(0x96) + 0x1e;
-        let settled = exe::date_add_days(player.addr() + staff::DATE_JOINED_CLUB, settled.as_mut_ptr() as usize, days as u32);
+        let settled = exe::date_add_days(player.addr() + staff::DATE_JOINED_CLUB, settled.as_mut_ptr() as u32, days as u32);
         if media_date_before(G_CURRENT_DATE, settled) {
             covered!("sx01e_1 praise impresses");
             return (PRAISE_IMPRESSES, exe::utils_random(3) as u32);
@@ -11939,20 +11939,20 @@ pub(crate) unsafe fn praise_story_kind(player: Staff, club: Club, kind: u8, cont
 /// one 0. Then the transfer slots: with a future transfer (`exe::transfer_manager_get_future_transfer`) the buying
 /// club's id (+8 of the offer, `exe::transfer_manager_get_offer_slot`), 1 and the transfer date (day signed, year);
 /// otherwise his club's id (-1 without one), 0, -1, -1. Then the state nibble without a future transfer (0 with one).
-pub(crate) unsafe fn praise_story_match_and_transfer(s: &mut NewsSlots, player: Staff, club: Club, fixture: usize) {
+pub(crate) unsafe fn praise_story_match_and_transfer(s: &mut NewsSlots, player: Staff, club: Club, fixture: u32) {
     s.k = 0x11;
     if fixture != 0 {
         let mut record = [0u8; 0x20]; // the 0x1f-byte match record
-        exe::date_date_54a110(record.as_mut_ptr() as usize);
+        exe::date_date_54a110(record.as_mut_ptr() as u32);
         s.put(1);
-        exe::fill_match_record_from_fixture(fixture, club, record.as_mut_ptr() as usize);
-        exe::write_match_record_to_news(record.as_mut_ptr() as usize, s.n, &mut s.k);
+        exe::fill_match_record_from_fixture(fixture, club, record.as_mut_ptr() as u32);
+        exe::write_match_record_to_news(record.as_mut_ptr() as u32, s.n, &mut s.k);
     } else {
         s.put(0);
     }
     let transfers = read_usize(G_TRANSFER_MANAGER);
-    let mut future = 0usize;
-    if exe::transfer_manager_get_future_transfer(transfers, player, &mut future as *mut usize as u32) != 0 {
+    let mut future = 0u32;
+    if exe::transfer_manager_get_future_transfer(transfers, player, &mut future as *mut u32 as u32) != 0 {
         covered!("sx01e_1 praise with a future transfer");
         let offer = read_usize(exe::transfer_manager_get_offer_slot(transfers, read_i32(future + 8)));
         s.put(read_u32(offer + 8)); // the buying club's id
@@ -12016,7 +12016,7 @@ pub(crate) unsafe fn media_story_temper(player: Staff, contract: Contract) -> i8
 /// 5. The contract grievances 0x2000 or 8 with random(professionalism) < random(10) + 5 give 0x21; otherwise kind 2
 ///    with a wage above 7500 and a squad status 0x10, 0x20 or 0x30 gives 9 when random(consistency) < random(25).
 /// 6. A goalkeeper's kinds 0, 2 and 0xd become 0xe.
-pub(crate) unsafe fn media_story_kind(this: usize, player: Staff, club: Club, contract: Contract, kind: u32, score: &mut i8) -> Option<u32> {
+pub(crate) unsafe fn media_story_kind(this: u32, player: Staff, club: Club, contract: Contract, kind: u32, score: &mut i8) -> Option<u32> {
     let sheet = player.player();
     let mut kind = kind;
     let is = |kind: u32, kinds: &[u16]| kinds.contains(&(kind as u16));
@@ -12121,7 +12121,7 @@ pub(crate) unsafe fn media_story_variant(player: Staff, kind: u32, rival: i32) -
             let v = if rival == -1 {
                 random(4) + 2
             } else {
-                let temper = random(staff_at(rival as isize).temperament() as i32);
+                let temper = random(staff_at(rival as i32).temperament() as i32);
                 if temper < random(0x14) { random(2) } else { random(6) }
             };
             if v == 3 && age < 0x15 && sheet.current_reputation() > 0x186a {
@@ -12159,7 +12159,7 @@ pub(crate) unsafe fn media_story_variant(player: Staff, kind: u32, rival: i32) -
 /// stat 3 of the club up to 0, its stat 1 × 1.4 above its stat 10 and random(4) = 0, when he holds a selection slot
 /// 0..10 (`exe::tactics_find_selection_slot`) whose position (`exe::formation_get_slot_position` of the club's tactic)
 /// has 0x40, the team story 0x52 about him (`exe::media_post_team_media_story`). True when one of them was posted.
-pub(crate) unsafe fn media_story_team_takeover(this: usize, player: Staff, club: Club, contract: Contract, flags: u32, score: i8) -> bool {
+pub(crate) unsafe fn media_story_team_takeover(this: u32, player: Staff, club: Club, contract: Contract, flags: u32, score: i8) -> bool {
     if flags & 0x200200 != 0x200200 || flags & 0x180 != 0 {
         return false;
     }
@@ -12203,7 +12203,7 @@ pub(crate) unsafe fn media_story_team_takeover(this: usize, player: Staff, club:
         return false;
     }
     covered!("sx01e_2 media story becomes a team story");
-    exe::media_post_team_media_story(this, club, 0x52, player.addr() as u32, 0usize, 0, -1);
+    exe::media_post_team_media_story(this, club, 0x52, player.addr() as u32, 0u32, 0, -1);
     true
 }
 
@@ -12213,7 +12213,7 @@ pub(crate) unsafe fn media_story_team_takeover(this: usize, player: Staff, club:
 /// injured squad count (the original asks `exe::injury_get_player_injury_status` about the player himself once per
 /// filled squad slot, a defect: the count is 0 or the number of filled slots), whether the computer manager's man
 /// handling is below 10, and the other person with his names (-1 × 4 without him).
-pub(crate) unsafe fn media_story_tail_slots(s: &mut NewsSlots, record: &mut [u8; 0x20], player: Staff, club: Club, kind: u32, fixture: usize, person: Staff, pundit: u32) {
+pub(crate) unsafe fn media_story_tail_slots(s: &mut NewsSlots, record: &mut [u8; 0x20], player: Staff, club: Club, kind: u32, fixture: u32, person: Staff, pundit: u32) {
     s.k = 0x1c;
     if fixture != 0 && kind as u16 != 0x13 {
         covered!("sx01e_2 media story after a match");
@@ -12250,7 +12250,7 @@ pub(crate) unsafe fn media_story_tail_slots(s: &mut NewsSlots, record: &mut [u8;
 
 /// The low nibble of the person's byte `staff_state::STATUS_FLAGS` in the 79-byte staff state table.
 pub(crate) unsafe fn staff_state_nibble(person: Staff) -> i32 {
-    let row = read_usize(G_STAFF_STATE_TABLE).wrapping_add((read_i32(person.addr()) as usize).wrapping_mul(staff_state::SIZE));
+    let row = read_usize(G_STAFF_STATE_TABLE).wrapping_add((read_i32(person.addr()) as u32).wrapping_mul(staff_state::SIZE));
     (read_u8(row + staff_state::STATUS_FLAGS) & 0xf) as i32
 }
 
@@ -12331,22 +12331,22 @@ pub(crate) unsafe fn praise_kind_senior(player: Staff, club: Club) -> (u8, u32) 
 /// Hands a player's outburst at the club to `create_player_outburst_story` (through the exe, as the original), with
 /// a record on the stack: +0 the player's id, +4 the club id, +0xc 0, +0xe 0 (no assistant's report), +0xf -1 (no
 /// other person), +0x13 the outburst kind (0x1e or 0x52); no match.
-pub(crate) unsafe fn post_player_outburst_record(this: usize, player: Staff, club: Club, kind: u16) {
+pub(crate) unsafe fn post_player_outburst_record(this: u32, player: Staff, club: Club, kind: u16) {
     let mut story = [0u8; 0x17];
-    let r = story.as_mut_ptr() as usize;
+    let r = story.as_mut_ptr() as u32;
     write_u32(r, read_u32(player.addr()));
     write_u32(r + 4, read_u32(club.addr()));
     write_u32(r + player_outburst::OTHER_PERSON_ID, u32::MAX);
     write_u16(r + player_outburst::KIND, kind);
-    let f: unsafe extern "thiscall" fn(usize, usize, usize) = core::mem::transmute(FN_MEDIA_CREATE_PLAYER_OUTBURST_STORY);
+    let f: unsafe extern "thiscall" fn(u32, u32, u32) = core::mem::transmute(FN_MEDIA_CREATE_PLAYER_OUTBURST_STORY as usize);
     f(this, r, 0);
 }
 
 /// The first story log record (`media_fields::STORY_LOG_COUNT` records of 0x17 bytes) about the player
 /// (`story_log_entry::PERSON_A`) answered with response 2.
-pub(crate) unsafe fn has_logged_response_two(this: usize, player: Staff) -> bool {
+pub(crate) unsafe fn has_logged_response_two(this: u32, player: Staff) -> bool {
     let n = read_i32(this + media_fields::STORY_LOG_COUNT);
-    (0..n.max(0) as usize).any(|k| {
+    (0..n.max(0) as u32).any(|k| {
         let r = read_usize(this).wrapping_add(k * 0x17);
         read_i32(r + story_log_entry::PERSON_A) == read_i32(player.addr()) && read_u8(r + story_log_entry::RESPONSE) == 2
     })
@@ -12354,13 +12354,13 @@ pub(crate) unsafe fn has_logged_response_two(this: usize, player: Staff) -> bool
 
 /// The person's national squad class (`FN_NATIONAL_TEAMS_GET_PLAYER_SQUAD_CLASS` on `G_NATIONAL_TEAMS`).
 pub(crate) unsafe fn national_squad_class(person: Staff) -> u8 {
-    let f: unsafe extern "thiscall" fn(usize, usize) -> u8 = core::mem::transmute(FN_NATIONAL_TEAMS_GET_PLAYER_SQUAD_CLASS);
+    let f: unsafe extern "thiscall" fn(u32, u32) -> u8 = core::mem::transmute(FN_NATIONAL_TEAMS_GET_PLAYER_SQUAD_CLASS as usize);
     f(read_usize(G_NATIONAL_TEAMS), person.addr())
 }
 
 /// Whether the player has no transfer offer (`exe::transfer_manager_get_offers_for_player` with 0, 0).
 pub(crate) unsafe fn has_no_offers(player: Staff) -> bool {
-    exe::transfer_manager_get_offers_for_player(read_usize(G_TRANSFER_MANAGER), player, 0usize, 0) == 0
+    exe::transfer_manager_get_offers_for_player(read_usize(G_TRANSFER_MANAGER), player, 0u32, 0) == 0
 }
 
 /// The kinds of the praise story (news item 0xbdd, slot 5), as the text writer reads them (`praise_body`).
@@ -12390,10 +12390,10 @@ pub(crate) const PRAISE_COMPETITION: u8 = 0x34;
 
 /// `NATIONAL_TEAMS::get_player_squad_class` (thiscall(national teams, person), ret 4, the class in al): 2 when the
 /// person's national job (+0x24) passes 0x5409b0, otherwise bit 3 of the byte +0x5e; -1 without a national job.
-pub(crate) const FN_NATIONAL_TEAMS_GET_PLAYER_SQUAD_CLASS: usize = 0x76e070;
+pub(crate) const FN_NATIONAL_TEAMS_GET_PLAYER_SQUAD_CLASS: u32 = 0x76e070;
 
 /// `Media::create_player_outburst_story` (0x733a60, thiscall(media, record, fixture), ret 8; sx01d_5).
-pub(crate) const FN_MEDIA_CREATE_PLAYER_OUTBURST_STORY: usize = 0x733a60;
+pub(crate) const FN_MEDIA_CREATE_PLAYER_OUTBURST_STORY: u32 = 0x733a60;
 
 /// `Media::write_board_fans_reaction_news_text(news, body, out)`: writes the headline or the body of the story where
 /// the board, its chairman or the supporters react to the manager's answer to the media (news 0xbe0, posted by
@@ -12411,7 +12411,7 @@ pub(crate) const FN_MEDIA_CREATE_PLAYER_OUTBURST_STORY: usize = 0x733a60;
 /// club's reputation is 4,250 or more, and another read of the sheet's work rate is compared and ignored; the
 /// chairman's liking (slot 14) and the value flag are read and not used.
 /// Original: `Media::write_board_fans_reaction_news_text` (0x738d50, media.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn write_board_fans_reaction_news_text(_this: usize, news: usize, body: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn write_board_fans_reaction_news_text(_this: u32, news: u32, body: u32, out: u32) {
     let mut s = Box::new(reaction_text_read(news));
     reaction_text_names(&mut s);
     if s.board {
@@ -12434,8 +12434,8 @@ pub(crate) unsafe extern "thiscall" fn write_board_fans_reaction_news_text(_this
 }
 
 /// Comparer for `write_board_fans_reaction_news_text` (`compare_text_writer`): the text and the links side by side.
-pub(crate) unsafe extern "thiscall" fn compare_write_board_fans_reaction_news_text(this: usize, news: usize, body: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_BOARD_FANS_REACTION_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_board_fans_reaction_news_text(this: u32, news: u32, body: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_BOARD_FANS_REACTION_NEWS_TEXT as u32);
     compare_text_writer(out, || o(this, news, body, out), |t| write_board_fans_reaction_news_text(this, news, body, t), || {
         let slot = |k: u32| exe::newsitem_get_slot(news, k) as i32;
         format!("write_board_fans_reaction_news_text(board {}, topic {}, variant {}, degree {}, body {})", slot(0), slot(1), slot(2), slot(5), body)
@@ -12445,7 +12445,7 @@ pub(crate) unsafe extern "thiscall" fn compare_write_board_fans_reaction_news_te
 /// Writes the headline or body of news item 0xbdb, in which a player apologises for an outburst, his form, media
 /// quotes or his behaviour (`apology_body`, `apology_headline`).
 /// Original: `Media::write_player_apology_news_text` (0x72bd50, media.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn write_player_apology_news_text(_this: usize, news: usize, body: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn write_player_apology_news_text(_this: u32, news: u32, body: u32, out: u32) {
     let mut t = MediaText::new(out);
     if body != 0 {
         apology_body(news, &mut t);
@@ -12455,15 +12455,15 @@ pub(crate) unsafe extern "thiscall" fn write_player_apology_news_text(_this: usi
 }
 
 /// Comparer for `write_player_apology_news_text` (`compare_media_text_writer`, the kind in slot 5).
-pub(crate) unsafe extern "thiscall" fn compare_write_player_apology_news_text(this: usize, news: usize, body: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_PLAYER_APOLOGY_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_player_apology_news_text(this: u32, news: u32, body: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_PLAYER_APOLOGY_NEWS_TEXT as u32);
     compare_media_text_writer("write_player_apology_news_text", news, body, 5, out, || o(this, news, body, out), |t| write_player_apology_news_text(this, news, body, t));
 }
 
 /// Writes the headline or body of news item 0xbcf, where a player or his agent asks the manager for support against
 /// the media (`backing_request_body`, `backing_request_headline`).
 /// Original: `Media::write_player_backing_request_news_text` (0x7435a0, media.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn write_player_backing_request_news_text(_this: usize, news: usize, body: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn write_player_backing_request_news_text(_this: u32, news: u32, body: u32, out: u32) {
     let mut t = MediaText::new(out);
     if body != 0 {
         backing_request_body(news, &mut t);
@@ -12473,8 +12473,8 @@ pub(crate) unsafe extern "thiscall" fn write_player_backing_request_news_text(_t
 }
 
 /// Comparer for `write_player_backing_request_news_text` (`compare_media_text_writer`, the topic in slot 6).
-pub(crate) unsafe extern "thiscall" fn compare_write_player_backing_request_news_text(this: usize, news: usize, body: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_PLAYER_BACKING_REQUEST_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_player_backing_request_news_text(this: u32, news: u32, body: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_PLAYER_BACKING_REQUEST_NEWS_TEXT as u32);
     compare_media_text_writer("write_player_backing_request_news_text", news, body, 6, out, || o(this, news, body, out), |t| write_player_backing_request_news_text(this, news, body, t));
 }
 
@@ -12483,7 +12483,7 @@ pub(crate) unsafe extern "thiscall" fn compare_write_player_backing_request_news
 /// Original: `Media::write_player_criticism_reaction_news_text` (0x743d30, media.cpp, thiscall, ret 0xc). Defect of
 /// the original: cases 1 and 2 (and any case above 4) with a variant other than 1, 2 or 3 copy the uninitialised text
 /// buffer into the Text.
-pub(crate) unsafe extern "thiscall" fn write_player_criticism_reaction_news_text(_this: usize, news: usize, body: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn write_player_criticism_reaction_news_text(_this: u32, news: u32, body: u32, out: u32) {
     let mut t = MediaText::new(out);
     if body != 0 {
         criticism_reaction_body(news, &mut t);
@@ -12493,8 +12493,8 @@ pub(crate) unsafe extern "thiscall" fn write_player_criticism_reaction_news_text
 }
 
 /// Comparer for `write_player_criticism_reaction_news_text` (`compare_media_text_writer`, the case in slot 5).
-pub(crate) unsafe extern "thiscall" fn compare_write_player_criticism_reaction_news_text(this: usize, news: usize, body: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_PLAYER_CRITICISM_REACTION_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_player_criticism_reaction_news_text(this: u32, news: u32, body: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_PLAYER_CRITICISM_REACTION_NEWS_TEXT as u32);
     compare_media_text_writer("write_player_criticism_reaction_news_text", news, body, 5, out, || o(this, news, body, out), |t| write_player_criticism_reaction_news_text(this, news, body, t));
 }
 
@@ -12503,14 +12503,14 @@ pub(crate) unsafe extern "thiscall" fn compare_write_player_criticism_reaction_n
 /// slot 12 (-1 none) is written into a buffer that no template uses.
 /// Original: `Media::write_manager_fa_complaint_news_text` (0x758fe0, media.cpp, thiscall, ret 0xc). Defect of the
 /// original: a case above 5 copies the uninitialised text buffer into the Text.
-pub(crate) unsafe extern "thiscall" fn write_manager_fa_complaint_news_text(_this: usize, news: usize, body: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn write_manager_fa_complaint_news_text(_this: u32, news: u32, body: u32, out: u32) {
     let mut t = MediaText::new(out);
-    let club = club_at(exe::newsitem_get_slot(news, 0) as i32 as isize);
+    let club = club_at(exe::newsitem_get_slot(news, 0) as i32 as i32);
     let nation = exe::newsitem_get_slot(news, 12) as i32;
     let mut adjective = [0u8; 0x78];
     if nation != -1 {
-        let n = read_usize(G_NATION_TABLE).wrapping_add((nation as usize).wrapping_mul(nation::SIZE));
-        exe::nation_get_nationality_adjective(n, adjective.as_mut_ptr() as usize, 0x78, 9);
+        let n = read_usize(G_NATION_TABLE).wrapping_add((nation as u32).wrapping_mul(nation::SIZE));
+        exe::nation_get_nationality_adjective(n, adjective.as_mut_ptr() as u32, 0x78, 9);
     }
     if body != 0 {
         fa_complaint_body(news, &mut t, club);
@@ -12520,8 +12520,8 @@ pub(crate) unsafe extern "thiscall" fn write_manager_fa_complaint_news_text(_thi
 }
 
 /// Comparer for `write_manager_fa_complaint_news_text` (`compare_media_text_writer`, the case in slot 5).
-pub(crate) unsafe extern "thiscall" fn compare_write_manager_fa_complaint_news_text(this: usize, news: usize, body: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_MANAGER_FA_COMPLAINT_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_manager_fa_complaint_news_text(this: u32, news: u32, body: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_MANAGER_FA_COMPLAINT_NEWS_TEXT as u32);
     compare_media_text_writer("write_manager_fa_complaint_news_text", news, body, 5, out, || o(this, news, body, out), |t| write_manager_fa_complaint_news_text(this, news, body, t));
 }
 
@@ -12529,7 +12529,7 @@ pub(crate) unsafe extern "thiscall" fn compare_write_manager_fa_complaint_news_t
 /// score and any shoot-out (`obscene_gesture_body`, `obscene_gesture_headline`). Both go through the shared buffer
 /// 0xde1f64, as the original.
 /// Original: `Media::write_obscene_gesture_news_text` (0x7572a0, media.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn write_obscene_gesture_news_text(_this: usize, news: usize, body: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn write_obscene_gesture_news_text(_this: u32, news: u32, body: u32, out: u32) {
     let mut t = MediaText::shared(out);
     if body != 0 {
         obscene_gesture_body(news, &mut t);
@@ -12539,8 +12539,8 @@ pub(crate) unsafe extern "thiscall" fn write_obscene_gesture_news_text(_this: us
 }
 
 /// Comparer for `write_obscene_gesture_news_text` (`compare_media_text_writer`, the form in slot 5).
-pub(crate) unsafe extern "thiscall" fn compare_write_obscene_gesture_news_text(this: usize, news: usize, body: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_OBSCENE_GESTURE_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_obscene_gesture_news_text(this: u32, news: u32, body: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_OBSCENE_GESTURE_NEWS_TEXT as u32);
     compare_media_text_writer("write_obscene_gesture_news_text", news, body, 5, out, || o(this, news, body, out), |t| write_obscene_gesture_news_text(this, news, body, t));
 }
 
@@ -12548,7 +12548,7 @@ pub(crate) unsafe extern "thiscall" fn compare_write_obscene_gesture_news_text(t
 /// (`sale_unrest_read`, `sale_unrest_body`, `sale_unrest_headline`).
 /// Original: `media_write_sale_unrest_news_text` (0x75d210, media.cpp, thiscall, ret 0xc). The outlet it writes
 /// first (the "named media outlet" of the map) is used by no template.
-pub(crate) unsafe extern "thiscall" fn media_write_sale_unrest_news_text(_this: usize, news: usize, body: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn media_write_sale_unrest_news_text(_this: u32, news: u32, body: u32, out: u32) {
     let mut t = MediaText::new(out);
     let u = sale_unrest_read(news);
     if body != 0 {
@@ -12559,8 +12559,8 @@ pub(crate) unsafe extern "thiscall" fn media_write_sale_unrest_news_text(_this: 
 }
 
 /// Comparer for `media_write_sale_unrest_news_text` (`compare_media_text_writer`, the case in slot 14).
-pub(crate) unsafe extern "thiscall" fn compare_media_write_sale_unrest_news_text(this: usize, news: usize, body: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_MEDIA_WRITE_SALE_UNREST_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_media_write_sale_unrest_news_text(this: u32, news: u32, body: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_MEDIA_WRITE_SALE_UNREST_NEWS_TEXT as u32);
     compare_media_text_writer("media_write_sale_unrest_news_text", news, body, 14, out, || o(this, news, body, out), |t| media_write_sale_unrest_news_text(this, news, body, t));
 }
 
@@ -12570,7 +12570,7 @@ pub(crate) unsafe extern "thiscall" fn compare_media_write_sale_unrest_news_text
 /// original: a defeat of the player's club as the record's second club reads as a draw; the second-person reply is
 /// chosen when the player (not his manager) is the human manager on screen; a response above 3 joins an unwritten
 /// reply buffer.
-pub(crate) unsafe extern "thiscall" fn write_player_sent_off_news_text(_this: usize, news: usize, body: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn write_player_sent_off_news_text(_this: u32, news: u32, body: u32, out: u32) {
     let mut t = MediaText::new(out);
     if body != 0 {
         sent_off_body(news, &mut t);
@@ -12580,8 +12580,8 @@ pub(crate) unsafe extern "thiscall" fn write_player_sent_off_news_text(_this: us
 }
 
 /// Comparer for `write_player_sent_off_news_text` (`compare_media_text_writer`, the response in slot 20).
-pub(crate) unsafe extern "thiscall" fn compare_write_player_sent_off_news_text(this: usize, news: usize, body: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_PLAYER_SENT_OFF_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_player_sent_off_news_text(this: u32, news: u32, body: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_PLAYER_SENT_OFF_NEWS_TEXT as u32);
     compare_media_text_writer("write_player_sent_off_news_text", news, body, 20, out, || o(this, news, body, out), |t| write_player_sent_off_news_text(this, news, body, t));
 }
 
@@ -12589,7 +12589,7 @@ pub(crate) unsafe extern "thiscall" fn compare_write_player_sent_off_news_text(t
 /// signing (`signing_text_read`, `signing_body`, `signing_headline`). The outlet is written and used only by the
 /// fans' text without a named person and a form.
 /// Original: `Media::write_signing_celebration_news_text` (0x75b9c0, media.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn write_signing_celebration_news_text(_this: usize, news: usize, body: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn write_signing_celebration_news_text(_this: u32, news: u32, body: u32, out: u32) {
     let mut t = MediaText::new(out);
     let mut s = signing_text_read(news);
     if body != 0 {
@@ -12600,15 +12600,15 @@ pub(crate) unsafe extern "thiscall" fn write_signing_celebration_news_text(_this
 }
 
 /// Comparer for `write_signing_celebration_news_text` (`compare_media_text_writer`, who welcomes him in slot 9).
-pub(crate) unsafe extern "thiscall" fn compare_write_signing_celebration_news_text(this: usize, news: usize, body: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_SIGNING_CELEBRATION_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_signing_celebration_news_text(this: u32, news: u32, body: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_SIGNING_CELEBRATION_NEWS_TEXT as u32);
     compare_media_text_writer("write_signing_celebration_news_text", news, body, 9, out, || o(this, news, body, out), |t| write_signing_celebration_news_text(this, news, body, t));
 }
 
 /// Writes the headline or body of news item (2, 0x2e), where the board, the fans or the tea lady praise the manager
 /// after a league title or cup win (`trophy_text_read`, `trophy_body`, `trophy_headline`).
 /// Original: `Media::write_trophy_praise_news_text` (0x75c5a0, media.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn write_trophy_praise_news_text(_this: usize, news: usize, body: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn write_trophy_praise_news_text(_this: u32, news: u32, body: u32, out: u32) {
     let mut t = MediaText::new(out);
     let s = trophy_text_read(news);
     if body != 0 {
@@ -12619,15 +12619,15 @@ pub(crate) unsafe extern "thiscall" fn write_trophy_praise_news_text(_this: usiz
 }
 
 /// Comparer for `write_trophy_praise_news_text` (`compare_media_text_writer`, who praises in slot 9).
-pub(crate) unsafe extern "thiscall" fn compare_write_trophy_praise_news_text(this: usize, news: usize, body: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_TROPHY_PRAISE_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_trophy_praise_news_text(this: u32, news: u32, body: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_TROPHY_PRAISE_NEWS_TEXT as u32);
     compare_media_text_writer("write_trophy_praise_news_text", news, body, 9, out, || o(this, news, body, out), |t| write_trophy_praise_news_text(this, news, body, t));
 }
 
 /// Writes the headline or body of news item 0xbda, in which a player thanks the manager for his support against press
 /// criticism (`gratitude_body`, `gratitude_headline`), through the shared buffer 0xde1f64 as the original.
 /// Original: `Media::write_player_gratitude_news_text` (0x733000, media.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn write_player_gratitude_news_text(_this: usize, news: usize, body: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn write_player_gratitude_news_text(_this: u32, news: u32, body: u32, out: u32) {
     let mut t = MediaText::shared(out);
     if body != 0 {
         gratitude_body(news, &mut t);
@@ -12637,8 +12637,8 @@ pub(crate) unsafe extern "thiscall" fn write_player_gratitude_news_text(_this: u
 }
 
 /// Comparer for `write_player_gratitude_news_text` (`compare_media_text_writer`, the topic in slot 5).
-pub(crate) unsafe extern "thiscall" fn compare_write_player_gratitude_news_text(this: usize, news: usize, body: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_PLAYER_GRATITUDE_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_player_gratitude_news_text(this: u32, news: u32, body: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_PLAYER_GRATITUDE_NEWS_TEXT as u32);
     compare_media_text_writer("write_player_gratitude_news_text", news, body, 5, out, || o(this, news, body, out), |t| write_player_gratitude_news_text(this, news, body, t));
 }
 
@@ -12647,7 +12647,7 @@ pub(crate) unsafe extern "thiscall" fn compare_write_player_gratitude_news_text(
 /// Original: `Media::write_wants_first_team_news_text` (0x75a940, media.cpp, thiscall, ret 0xc). Defects of the
 /// original: a case other than 0..2, or case 0 with a reply other than 1..3, hands the Text a buffer it never wrote;
 /// your reply compares the player, not the manager, with the human manager.
-pub(crate) unsafe extern "thiscall" fn write_wants_first_team_news_text(_this: usize, news: usize, body: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn write_wants_first_team_news_text(_this: u32, news: u32, body: u32, out: u32) {
     let w = WantsFirstTeam::read(news);
     let mut t = MediaText::new(out);
     if body != 0 {
@@ -12658,8 +12658,8 @@ pub(crate) unsafe extern "thiscall" fn write_wants_first_team_news_text(_this: u
 }
 
 /// Comparer for `write_wants_first_team_news_text` (`compare_media_text_writer`, the case in slot 15).
-pub(crate) unsafe extern "thiscall" fn compare_write_wants_first_team_news_text(this: usize, news: usize, body: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_WANTS_FIRST_TEAM_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_wants_first_team_news_text(this: u32, news: u32, body: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_WANTS_FIRST_TEAM_NEWS_TEXT as u32);
     compare_media_text_writer("write_wants_first_team_news_text", news, body, 15, out, || o(this, news, body, out), |t| write_wants_first_team_news_text(this, news, body, t));
 }
 
@@ -12668,7 +12668,7 @@ pub(crate) unsafe extern "thiscall" fn compare_write_wants_first_team_news_text(
 /// Original: `Media::write_player_outburst_news_text` (0x733fc0, media.cpp, thiscall, ret 0xc). Defect of the
 /// original: with an assistant id but no assistant report, the body links the assistant's name buffer it never
 /// wrote (the copy links an empty name).
-pub(crate) unsafe extern "thiscall" fn write_player_outburst_news_text(_this: usize, news: usize, body: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn write_player_outburst_news_text(_this: u32, news: u32, body: u32, out: u32) {
     let o = Outburst::read(news);
     let mut t = MediaText::new(out);
     if body != 0 {
@@ -12679,8 +12679,8 @@ pub(crate) unsafe extern "thiscall" fn write_player_outburst_news_text(_this: us
 }
 
 /// Comparer for `write_player_outburst_news_text` (`compare_media_text_writer`, the kind in slot 6).
-pub(crate) unsafe extern "thiscall" fn compare_write_player_outburst_news_text(this: usize, news: usize, body: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_PLAYER_OUTBURST_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_player_outburst_news_text(this: u32, news: u32, body: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_PLAYER_OUTBURST_NEWS_TEXT as u32);
     compare_media_text_writer("write_player_outburst_news_text", news, body, 6, out, || o(this, news, body, out), |t| write_player_outburst_news_text(this, news, body, t));
 }
 
@@ -12691,26 +12691,26 @@ pub(crate) unsafe extern "thiscall" fn compare_write_player_outburst_news_text(t
 /// chairman (or -1), the confidence, the expectations (after a set flag) and the subject's flags: squad status, form,
 /// loyalty, professionalism, days at the club, value (read and not used) and reputation.
 /// Original: part of `Media::write_board_fans_reaction_news_text` (0x738d50..0x739063).
-pub(crate) unsafe fn reaction_text_read(news: usize) -> ReactionText {
+pub(crate) unsafe fn reaction_text_read(news: u32) -> ReactionText {
     let slot = |k: u32| exe::newsitem_get_slot(news, k);
     let board = slot(0) == 1;
     let topic = slot(1) as i32;
     let variant = slot(2) as i32;
     let draw = slot(3) as i32;
-    let club = club_at(slot(4) as i32 as isize);
+    let club = club_at(slot(4) as i32 as i32);
     let degree = slot(5) as i32;
-    let manager = staff_at(slot(6) as i32 as isize);
+    let manager = staff_at(slot(6) as i32 as i32);
     let manager_ids = [slot(7), slot(8), slot(9)];
     let (mut subject, mut subject_ids, mut k) = (Staff(0), [0u32; 3], 0xbu32);
     if slot(10) as i32 > -1 {
-        subject = staff_at(slot(10) as i32 as isize);
+        subject = staff_at(slot(10) as i32 as i32);
         subject_ids = [slot(11), slot(12), slot(13)];
         k = 0xf;
         slot(14);
     }
     let (mut chairman, mut chairman_ids) = (Staff(0), [0u32; 3]);
     if slot(k) as i32 > -1 {
-        chairman = staff_at(slot(k) as i32 as isize);
+        chairman = staff_at(slot(k) as i32 as i32);
         chairman_ids = [slot(k + 1), slot(k + 2), slot(k + 3)];
         k += 4;
     } else {
@@ -12756,7 +12756,7 @@ pub(crate) unsafe fn reaction_text_names(s: &mut ReactionText) {
     }
     name(s.manager_ids, &mut s.manager_name, 1, s.manager);
     name(s.manager_ids, &mut s.manager_short, 5, s.manager);
-    let screen = read_usize(G_SCREEN_RECORDS_MANAGER.wrapping_add((read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32 as usize).wrapping_mul(0x300)));
+    let screen = read_usize(G_SCREEN_RECORDS_MANAGER.wrapping_add((read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32 as u32).wrapping_mul(0x300)));
     s.on_screen = screen == s.manager.addr();
     s.named = !s.chairman.is_null() && {
         let sheet = s.chairman.non_player();
@@ -13023,7 +13023,7 @@ pub(crate) unsafe fn reaction_body(s: &ReactionText) {
 /// championship (0x2), promotion (0x4), the play-offs (0x8), survival (0x10), continental or European glory (0x400);
 /// % 3 = 2 is always "raise their expectations".
 /// Original: part of `Media::write_board_fans_reaction_news_text` (0x73e048..0x73e349).
-pub(crate) unsafe fn reaction_follow_up(s: &ReactionText, out: usize) {
+pub(crate) unsafe fn reaction_follow_up(s: &ReactionText, out: u32) {
     let a = s.args();
     let c = s.confidence % 3;
     if !s.board && s.topic != 1 {
@@ -13073,12 +13073,12 @@ pub(crate) unsafe fn reaction_follow_up(s: &ReactionText, out: usize) {
 /// The links: the club (0x7d5, name and short name), the subject (0x7d7, both names) and the chairman (his name) when
 /// their name ids still match (`database_staff_matches_names`), and the manager (both names).
 /// Original: part of `Media::write_board_fans_reaction_news_text` (0x73e349..0x73e464).
-pub(crate) unsafe fn reaction_links(s: &ReactionText, out: usize) {
+pub(crate) unsafe fn reaction_links(s: &ReactionText, out: u32) {
     covered!("sx01b_1 reaction links");
     let c = s.club;
     exe::text_add_link(out, c.name_addr() as *const u8, 0x7d5, c);
     exe::text_add_link(out, (c.addr() + club::SHORT_NAME) as *const u8, 0x7d5, c);
-    let matches = |p: Staff, ids: [u32; 3]| exe::database_staff_matches_names(p, ids[0], ids[1], ids[2], 0usize) != 0;
+    let matches = |p: Staff, ids: [u32; 3]| exe::database_staff_matches_names(p, ids[0], ids[1], ids[2], 0u32) != 0;
     if !s.subject.is_null() && matches(s.subject, s.subject_ids) {
         exe::text_add_link(out, s.subject_name.as_ptr(), 0x7d7, s.subject.addr());
         exe::text_add_link(out, s.subject_short.as_ptr(), 0x7d7, s.subject.addr());
@@ -13095,10 +13095,10 @@ pub(crate) unsafe fn reaction_links(s: &ReactionText, out: usize) {
 /// The comparer of the media text writers of sx01e: `compare_text_writer` (the original into `out`, the copy into a
 /// local Text, the generator restored and checked), the text not compared when the copy left it unset
 /// (`MEDIA_TEXT_UNSET`); the message names the writer, the part and the slot `kind_slot`.
-pub(crate) unsafe fn compare_media_text_writer(what: &str, news: usize, body: u32, kind_slot: u32, out: usize, original: impl FnOnce(), rust: impl FnOnce(usize)) {
+pub(crate) unsafe fn compare_media_text_writer(what: &str, news: u32, body: u32, kind_slot: u32, out: u32, original: impl FnOnce(), rust: impl FnOnce(u32)) {
     MEDIA_TEXT_UNSET.store(false, Relaxed);
-    let mut local = [0usize; 2];
-    let lp = local.as_mut_ptr() as usize;
+    let mut local = [0u32; 2];
+    let lp = local.as_mut_ptr() as u32;
     let (_, _, same_rng, _, _) = crate::comparison::side_by_side(&crate::rng::STATE_REGIONS, original, || crate::rng::without_counting(|| rust(lp)));
     let (mo, mr) = (text_contents(out), text_contents(lp));
     exe::drop_text(local.as_mut_ptr());
@@ -13121,9 +13121,9 @@ pub(crate) unsafe fn compare_media_text_writer(what: &str, news: usize, body: u3
 /// the club's short name; 6 his disciplinary record; 0x23 comments about you; 8 missing training; 0x13 his playing
 /// position; 0xa petulance after a substitution; others (and kinds above 0x78) his unprofessional behaviour. The name
 /// links to the player when the names match.
-pub(crate) unsafe fn apology_body(news: usize, t: &mut MediaText) {
+pub(crate) unsafe fn apology_body(news: u32, t: &mut MediaText) {
     let player = NewsName::read(news, 0, 0x190, 1);
-    let club = club_at(exe::newsitem_get_slot(news, 4) as i32 as isize);
+    let club = club_at(exe::newsitem_get_slot(news, 4) as i32 as i32);
     let kind = exe::newsitem_get_slot(news, 5);
     exe::newsitem_get_slot(news, 6);
     let variant = exe::newsitem_get_slot(news, 7) as i32;
@@ -13164,7 +13164,7 @@ pub(crate) unsafe fn apology_body(news: usize, t: &mut MediaText) {
 /// Writes the headline of news item 0xbdb: the player's short name (0x190, style 5); kind 0x25 "will fight for his
 /// place", otherwise by the variant's parity "apologises" (odd) or "admits his mistake" (even); the name links to the
 /// player when the names match.
-pub(crate) unsafe fn apology_headline(news: usize, t: &mut MediaText) {
+pub(crate) unsafe fn apology_headline(news: u32, t: &mut MediaText) {
     let player = NewsName::read(news, 0, 0x190, 5);
     let kind = exe::newsitem_get_slot(news, 5);
     let variant = exe::newsitem_get_slot(news, 7) as i32;
@@ -13191,9 +13191,9 @@ pub(crate) unsafe fn apology_headline(news: usize, t: &mut MediaText) {
 /// the mark) or wants your help to leave the club (short name); topic 2 or 3 more support (3: misquoted); reply 4 a
 /// fax to accept the player's assessment or he moves on; reply 0 disbelief at your attack; others more support or he
 /// moves on. The name links to the player when the names match.
-pub(crate) unsafe fn backing_request_body(news: usize, t: &mut MediaText) {
+pub(crate) unsafe fn backing_request_body(news: u32, t: &mut MediaText) {
     let player = NewsName::read(news, 0, 0x190, 1);
-    let club = club_at(exe::newsitem_get_slot(news, 4) as i32 as isize);
+    let club = club_at(exe::newsitem_get_slot(news, 4) as i32 as i32);
     let s = |k: u32| exe::newsitem_get_slot(news, k) as i32;
     let (kind, topic, reply, case, unwanted) = (s(5), s(6), s(7), s(8), s(9));
     let p = player.ptr();
@@ -13239,7 +13239,7 @@ pub(crate) unsafe fn backing_request_body(news: usize, t: &mut MediaText) {
 /// Writes the headline of news item 0xbcf (the player's short name, 0x190, style 5): kind 2 "requests backing"
 /// (topic 2), "responds to criticism" (reply 4) or "demands support"; otherwise the agent's "request", "responds to
 /// criticism" or "Agent demands support"; the name links to the player when the names match.
-pub(crate) unsafe fn backing_request_headline(news: usize, t: &mut MediaText) {
+pub(crate) unsafe fn backing_request_headline(news: u32, t: &mut MediaText) {
     let player = NewsName::read(news, 0, 0x190, 5);
     let s = |k: u32| exe::newsitem_get_slot(news, k) as i32;
     let (kind, topic, reply) = (s(5), s(6), s(7));
@@ -13266,10 +13266,10 @@ pub(crate) unsafe fn backing_request_headline(news: usize, t: &mut MediaText) {
 /// dismissed the criticism (the manager will not keep his job), 4 likewise (he will outlast the manager). Cases 1 and
 /// 2 with another variant leave the text unwritten (the original copies its uninitialised buffer, `MEDIA_TEXT_UNSET`).
 /// Links: the player's two names and the manager's two names when the names match, the club's short name.
-pub(crate) unsafe fn criticism_reaction_body(news: usize, t: &mut MediaText) {
+pub(crate) unsafe fn criticism_reaction_body(news: u32, t: &mut MediaText) {
     let player = NewsName::read(news, 0, 0x78, 1);
     let player_short = player.restyled(0x78, 5);
-    let club = club_at(exe::newsitem_get_slot(news, 4) as i32 as isize);
+    let club = club_at(exe::newsitem_get_slot(news, 4) as i32 as i32);
     let case = exe::newsitem_get_slot(news, 5);
     let variant = exe::newsitem_get_slot(news, 6) as i32;
     exe::newsitem_get_slot(news, 7);
@@ -13308,7 +13308,7 @@ pub(crate) unsafe fn criticism_reaction_body(news: usize, t: &mut MediaText) {
 
 /// Writes the headline of news item 0xbdc (the player's short name, 0x190, style 5): "questions boss" with slot 7 set
 /// and case 3 or 4, otherwise "quoted in media"; the name links to the player when the names match.
-pub(crate) unsafe fn criticism_reaction_headline(news: usize, t: &mut MediaText) {
+pub(crate) unsafe fn criticism_reaction_headline(news: u32, t: &mut MediaText) {
     let player = NewsName::read(news, 0, 0x190, 5);
     let case = exe::newsitem_get_slot(news, 5);
     let reply = exe::newsitem_get_slot(news, 7);
@@ -13328,7 +13328,7 @@ pub(crate) unsafe fn criticism_reaction_headline(news: usize, t: &mut MediaText)
 /// FA losing patience; 5 the FA fined the club 25000 (`exe::cash_get_display_amount`, `exe::cash_format_money`) and a
 /// touchline ban; above 5 the text is unwritten (`MEDIA_TEXT_UNSET`). Links: the club's short and long names, the
 /// player and the manager when the names match.
-pub(crate) unsafe fn fa_complaint_body(news: usize, t: &mut MediaText, club: Club) {
+pub(crate) unsafe fn fa_complaint_body(news: u32, t: &mut MediaText, club: Club) {
     let manager = NewsName::read(news, 1, 0x190, 1);
     let manager_short = manager.restyled(0x190, 5);
     let player = NewsName::read(news, 6, 0x190, 1);
@@ -13349,7 +13349,7 @@ pub(crate) unsafe fn fa_complaint_body(news: usize, t: &mut MediaText, club: Clu
             let fine: u32 = 0x61a8;
             let amount = exe::cash_get_display_amount(&fine, 6);
             let mut money = [0u8; 0x1f4];
-            exe::cash_format_money(money.as_mut_ptr() as usize, 0x1f4, amount, 6);
+            exe::cash_format_money(money.as_mut_ptr() as u32, 0x1f4, amount, 6);
             media_text!(t, 0xa56064, lg, lg, 0x64, matches, long, money.as_ptr(), m, ms, matches); // "The Football Association have fined ..."
         }
         _ => t.unset(),
@@ -13369,7 +13369,7 @@ pub(crate) unsafe fn fa_complaint_body(news: usize, t: &mut MediaText, club: Clu
 /// manager defends the player, 1 clutches at straws, 2 criticises refereeing, 3 attacks a referee conspiracy, 4 the FA
 /// losing patience, 5 the FA fine the club (short name) over his outburst; above 5 unwritten (`MEDIA_TEXT_UNSET`).
 /// Links: the manager when the names match, the club's short name.
-pub(crate) unsafe fn fa_complaint_headline(news: usize, t: &mut MediaText, club: Club) {
+pub(crate) unsafe fn fa_complaint_headline(news: u32, t: &mut MediaText, club: Club) {
     let manager = NewsName::read(news, 1, 0x190, 5);
     let player = NewsName::read(news, 6, 0x190, 5);
     let case = exe::newsitem_get_slot(news, 5);
@@ -13400,9 +13400,9 @@ pub(crate) unsafe fn fa_complaint_headline(news: usize, t: &mut MediaText, club:
 /// it "{player} has been captured on camera making obscene gestures to {opponent} fans during ..."; a draw gets the
 /// shoot-out sentence (`append_shootout`). Links: the club's long and short names, the opponent's, the competition
 /// (0x7d0), the score (`NewsMatch::link_score`) and the player's two names when they match.
-pub(crate) unsafe fn obscene_gesture_body(news: usize, t: &mut MediaText) {
+pub(crate) unsafe fn obscene_gesture_body(news: u32, t: &mut MediaText) {
     let player = NewsName::read(news, 0, 0x190, 1);
-    let club = club_at(exe::newsitem_get_slot(news, 4) as i32 as isize);
+    let club = club_at(exe::newsitem_get_slot(news, 4) as i32 as i32);
     let filmed_at_match = exe::newsitem_get_slot(news, 5) != 0;
     let mut k: u8 = 6;
     let m = NewsMatch::read(news, &mut k);
@@ -13417,7 +13417,7 @@ pub(crate) unsafe fn obscene_gesture_body(news: usize, t: &mut MediaText) {
     let (og, other_long) = club_long_name(other);
     let cg = read_i8(comp + competition::SHORT_GENDER_NAME) as i32;
     let comp_short = comp + competition::SHORT_NAME;
-    let (full, sc) = (player.ptr(), score.as_ptr() as usize);
+    let (full, sc) = (player.ptr(), score.as_ptr() as u32);
     if filmed_at_match {
         covered!("sx01e_4 obscene gesture text during the match");
         let tpl = if g1 == g2 { 0xa55d48 } else if g1 > g2 { 0xa55be4 } else { 0xa55a7c }; // draw / win / defeat
@@ -13447,19 +13447,19 @@ pub(crate) unsafe fn obscene_gesture_body(news: usize, t: &mut MediaText) {
 /// Writes the headline of news item 0xbcb (into 0xde1f64): the player's short name (0x190, style 5); "caught on camera"
 /// when (slot 5 + 1) × his id mod 7 is above 3, otherwise "banned for gesture"; the name links to him with type
 /// 0x7da when the names match.
-pub(crate) unsafe fn obscene_gesture_headline(news: usize, t: &mut MediaText) {
+pub(crate) unsafe fn obscene_gesture_headline(news: u32, t: &mut MediaText) {
     let player = NewsName::read(news, 0, 0x190, 5);
     let form = exe::newsitem_get_slot(news, 5) as i32;
     let tpl = if form.wrapping_add(1).wrapping_mul(player.id as i32) % 7 > 3 { 0xa55640 } else { 0xa55608 };
     media_text!(t, tpl, 0x64, player.ptr());
     t.set();
     if player.matches() {
-        t.link(player.ptr(), 0x7da, staff_at(player.id as i32 as isize).addr());
+        t.link(player.ptr(), 0x7da, staff_at(player.id as i32 as i32).addr());
     }
 }
 
 /// Reads news item 0xbe4 and writes its outlet (`media_story_outlet`, which no template uses).
-pub(crate) unsafe fn sale_unrest_read(news: usize) -> SaleUnrest {
+pub(crate) unsafe fn sale_unrest_read(news: u32) -> SaleUnrest {
     let s = |k: u32| exe::newsitem_get_slot(news, k) as i32;
     let player = NewsName::read(news, 4, 0x190, 1);
     let player_short = player.restyled(0x190, 5);
@@ -13467,10 +13467,10 @@ pub(crate) unsafe fn sale_unrest_read(news: usize) -> SaleUnrest {
     let manager_short = manager.restyled(0x190, 5);
     let sold = NewsName::read(news, 8, 0x190, 1);
     let sold_short = sold.restyled(0x190, 5);
-    let seller = club_at(s(12) as isize);
+    let seller = club_at(s(12) as i32);
     let mut outlet = [0u8; 0x78];
     media_story_outlet(seller, s(12), s(15), s(16), &mut outlet);
-    SaleUnrest { manager, manager_short, player, player_short, sold, sold_short, seller, buyer: club_at(s(13) as isize), case: s(14), story: s(17) == 2 }
+    SaleUnrest { manager, manager_short, player, player_short, sold, sold_short, seller, buyer: club_at(s(13) as i32), case: s(14), story: s(17) == 2 }
 }
 
 /// Writes the body of news item 0xbe4: without the story form the tea lady's line ("Mary the tea-lady was upset by
@@ -13509,7 +13509,7 @@ pub(crate) unsafe fn sale_unrest_body(u: &SaleUnrest, t: &mut MediaText) {
 /// Writes the headline of news item 0xbe4 (the player's name formatted again in style 5): without the story form "Mary
 /// the tea lady celebrates victory"; cases 0 and 1 "{sold player} sale causes unrest", others "{player} worried by sale
 /// of {sold player}". Links: the player's and the sold player's short names when they match.
-pub(crate) unsafe fn sale_unrest_headline(news: usize, u: &SaleUnrest, t: &mut MediaText) {
+pub(crate) unsafe fn sale_unrest_headline(news: u32, u: &SaleUnrest, t: &mut MediaText) {
     NewsName::read(news, 4, 0x190, 5);
     if !u.story {
         story_crt!(t.buf(), 0xa593a4); // "Mary the tea lady celebrates victory"
@@ -13531,7 +13531,7 @@ pub(crate) unsafe fn sale_unrest_headline(news: usize, u: &SaleUnrest, t: &mut M
 /// his red cards, 20 the response, the match record from 21. The story (`sent_off_story`) and, with a response, the
 /// reply (`sent_off_reply`) joined by "%s\n\n%s". Links: the other club's short and long names, the player's club's,
 /// the player's two names, his club manager, the other player and the other manager, each when the names match.
-pub(crate) unsafe fn sent_off_body(news: usize, t: &mut MediaText) {
+pub(crate) unsafe fn sent_off_body(news: u32, t: &mut MediaText) {
     let names = SentOffNames {
         player: NewsName::read(news, 0, 0x190, 1),
         player_short: NewsName::read(news, 0, 0x190, 5),
@@ -13539,9 +13539,9 @@ pub(crate) unsafe fn sent_off_body(news: usize, t: &mut MediaText) {
         manager: NewsName::read(news, 12, 0x190, 5),
         other_manager: NewsName::read(news, 16, 0x190, 5),
     };
-    let own = club_at(exe::newsitem_get_slot(news, 9) as i32 as isize);
+    let own = club_at(exe::newsitem_get_slot(news, 9) as i32 as i32);
     let other_id = exe::newsitem_get_slot(news, 10) as i32;
-    let other = if other_id != -1 { club_at(other_id as isize) } else { Club(0) }; // the original keeps a stale register
+    let other = if other_id != -1 { club_at(other_id as i32) } else { Club(0) }; // the original keeps a stale register
     let mut k: u8 = 21;
     let m = NewsMatch::read(news, &mut k);
     covered!("sx01e_4 sending off text body");
@@ -13571,7 +13571,7 @@ pub(crate) unsafe fn sent_off_body(news: usize, t: &mut MediaText) {
 
 /// Writes the headline of news item 0xbe6 (the player's short name, 0x190, style 5): with slot 8 "{player} lashes out",
 /// otherwise "{player} should be put on a leash"; the name links to the player when the names match.
-pub(crate) unsafe fn sent_off_headline(news: usize, t: &mut MediaText) {
+pub(crate) unsafe fn sent_off_headline(news: u32, t: &mut MediaText) {
     let player = NewsName::read(news, 0, 0x190, 5);
     covered!("sx01e_4 sending off text headline");
     let tpl = if exe::newsitem_get_slot(news, 8) != 0 { 0xa56ae4 } else { 0xa56aa4 };
@@ -13584,7 +13584,7 @@ pub(crate) unsafe fn sent_off_headline(news: usize, t: &mut MediaText) {
 
 /// Reads news item 0xbe5 and writes the names, the position (`exe::write_position_name`) and the outlet
 /// (`media_story_outlet`).
-pub(crate) unsafe fn signing_text_read(news: usize) -> SigningText {
+pub(crate) unsafe fn signing_text_read(news: u32) -> SigningText {
     let s = |k: u32| exe::newsitem_get_slot(news, k);
     let club_index = s(4) as i32;
     let who = s(9) as i32;
@@ -13600,10 +13600,10 @@ pub(crate) unsafe fn signing_text_read(news: usize) -> SigningText {
     let player = NewsName::read(news, 0, 0x190, 1);
     let player_short = player.restyled(0x190, 5);
     let mut t = SigningText {
-        player, player_short, club: club_at(club_index as isize), form: s(5), who, spokesman_id, spokesman, named, person,
+        player, player_short, club: club_at(club_index as i32), form: s(5), who, spokesman_id, spokesman, named, person,
         position: [0; 0xc8], position_gender: 0, outlet: [0; 0x78], outlet_gender: 0,
     };
-    t.position_gender = exe::write_position_name(s(8), t.position.as_mut_ptr() as usize, 0xc8, 1) as i8 as i32;
+    t.position_gender = exe::write_position_name(s(8), t.position.as_mut_ptr() as u32, 0xc8, 1) as i8 as i32;
     t.outlet_gender = media_story_outlet(t.club, club_index, s(6) as i32, s(7) as i32, &mut t.outlet) as i8 as i32;
     t
 }
@@ -13630,7 +13630,7 @@ pub(crate) unsafe fn signing_body(s: &SigningText, t: &mut MediaText) {
         1 => {
             covered!("sx01e_5 signing text fans");
             let (pg, og) = (s.position_gender, s.outlet_gender);
-            let pos = s.position.as_ptr() as usize;
+            let pos = s.position.as_ptr() as u32;
             if s.named != 0 {
                 media_text!(t, 0xa58b9c, lg, lg, 0x64, 0x64, long, person, p);
             } else if s.form != 0 {
@@ -13678,16 +13678,16 @@ pub(crate) unsafe fn signing_headline(s: &mut SigningText, t: &mut MediaText) {
 }
 
 /// Reads news item (2, 0x2e) and writes the outlet (`media_story_outlet`, used by no template).
-pub(crate) unsafe fn trophy_text_read(news: usize) -> TrophyText {
+pub(crate) unsafe fn trophy_text_read(news: u32) -> TrophyText {
     let s = |k: u32| exe::newsitem_get_slot(news, k) as i32;
     let manager = NewsName::read(news, 0, 0x190, 1);
     let manager_short = manager.restyled(0x190, 5);
-    let club = club_at(s(4) as isize);
+    let club = club_at(s(4) as i32);
     let mut outlet = [0u8; 0x78];
     media_story_outlet(club, s(4), s(7), s(8), &mut outlet);
     TrophyText {
         manager, manager_short, club,
-        comp: read_usize(G_CLUB_COMP_TABLE).wrapping_add((s(5) as usize).wrapping_mul(0x6b)),
+        comp: read_usize(G_CLUB_COMP_TABLE).wrapping_add((s(5) as u32).wrapping_mul(0x6b)),
         who: s(9), before: s(10), mark: s(11) as u32, days: s(12), now: s(13),
     }
 }
@@ -13775,13 +13775,13 @@ pub(crate) unsafe fn trophy_headline(s: &TrophyText, t: &mut MediaText) {
 /// original's two jump tables): private meetings, the assistant's report, your dismissal of press criticism, the
 /// club's youngster or starlet, the manager's response... Links: the player's and the manager's two names when they
 /// match, the club's short and long names.
-pub(crate) unsafe fn gratitude_body(news: usize, t: &mut MediaText) {
+pub(crate) unsafe fn gratitude_body(news: u32, t: &mut MediaText) {
     let s = |k: u32| exe::newsitem_get_slot(news, k);
     let player = NewsName::read(news, 0, 0x190, 1);
     let player_short = player.restyled(0x190, 5);
     let manager = NewsName::read(news, 8, 0x190, 1);
     let manager_short = manager.restyled(0x190, 5);
-    let club = club_at(s(4) as i32 as isize);
+    let club = club_at(s(4) as i32 as i32);
     let (topic, mark, variant) = (s(5), s(6), s(7));
     let assistant_id = if s(12) == 0x420e9 { s(13) as i32 } else { -1 };
     let mut assistant = NewsName { id: 0, names: [0; 3], text: [0; 0x190] };
@@ -13857,7 +13857,7 @@ pub(crate) unsafe fn gratitude_body(news: usize, t: &mut MediaText) {
 /// decision; 0, 6, 0xd, 0xe, 0x11 and 0x23 with the mark he reacts to the manager, with variant 0 or 1 the "Report from
 /// assistant manager"; 0x12, 0x21 and 0x22 he acknowledges support; otherwise he thanks the manager. The name links to
 /// him when the names match.
-pub(crate) unsafe fn gratitude_headline(news: usize, t: &mut MediaText) {
+pub(crate) unsafe fn gratitude_headline(news: u32, t: &mut MediaText) {
     let player = NewsName::read(news, 0, 0x190, 5);
     let (topic, mark, variant) = (exe::newsitem_get_slot(news, 5), exe::newsitem_get_slot(news, 6), exe::newsitem_get_slot(news, 7));
     let p = player.ptr();
@@ -13910,10 +13910,10 @@ pub(crate) unsafe fn wants_first_team_body(w: &WantsFirstTeam, t: &mut MediaText
         0 => {
             let mut para = [0u8; 0x1388];
             let mut reply = [0u8; 0x1388];
-            wants_first_team_story(w, para.as_mut_ptr() as usize);
+            wants_first_team_story(w, para.as_mut_ptr() as u32);
             if w.s[18] == 0 {
                 story_crt!(t.buf(), 0x991944, para.as_ptr()); // "%s"
-            } else if wants_first_team_reply(w, reply.as_mut_ptr() as usize) {
+            } else if wants_first_team_reply(w, reply.as_mut_ptr() as u32) {
                 story_crt!(t.buf(), 0x991948, para.as_ptr(), reply.as_ptr()); // "%s\n\n%s"
             } else {
                 t.unset(); // the original joins its unwritten reply buffer
@@ -13970,7 +13970,7 @@ pub(crate) unsafe fn outburst_body(o: &Outburst, t: &mut MediaText) {
     let name = o.name(1);
     let name2 = o.name(1);
     let mut score = [0u8; 0x14];
-    let sp = score.as_mut_ptr() as usize;
+    let sp = score.as_mut_ptr() as u32;
     if o.has_match {
         let (g1, g2) = o.m.goals();
         story_crt!(sp, 0x98c114, g1.max(g2) as i32, g1.min(g2) as i32); // "%d-%d"
@@ -13980,7 +13980,7 @@ pub(crate) unsafe fn outburst_body(o: &Outburst, t: &mut MediaText) {
     let (p, outlet) = (name.ptr(), o.outlet.as_ptr());
     let mut assistant = [0u8; 0x190];
     let mut para = [0u8; 0x1388];
-    let pp = para.as_mut_ptr() as usize;
+    let pp = para.as_mut_ptr() as u32;
     let mut reply = [0u8; 0x1f4];
     covered!("sxB_2 outburst body");
     if o.kind == 0x52 {
@@ -13992,7 +13992,7 @@ pub(crate) unsafe fn outburst_body(o: &Outburst, t: &mut MediaText) {
     } else if o.assistant_report != 0 && o.assistant[0] > -1 {
         let [id, a, b, c] = o.assistant;
         exe::database_format_name_from_ids(a as u32, b as u32, c as u32, assistant.as_mut_ptr(), 0x190, 1, id as u32);
-        outburst_assistant_report(o, pp, p, assistant.as_ptr() as usize, sp);
+        outburst_assistant_report(o, pp, p, assistant.as_ptr() as u32, sp);
     } else {
         let tpl = match (o.captain != 0, o.media != 0) {
             (true, true) => 0xa262bc,
@@ -14006,7 +14006,7 @@ pub(crate) unsafe fn outburst_body(o: &Outburst, t: &mut MediaText) {
             story_lang!(pp, tpl, cs, cs, og, og, short, p, outlet);
         }
     }
-    let rp = reply.as_mut_ptr() as usize;
+    let rp = reply.as_mut_ptr() as u32;
     let mine = o.human == o.manager;
     match o.reply {
         1 => story_lang!(rp, if mine { 0xa25f7c } else { 0xa25eec }), // "... the player may have a point."
@@ -14021,8 +14021,8 @@ pub(crate) unsafe fn outburst_body(o: &Outburst, t: &mut MediaText) {
     }
     if o.assistant[0] > -1 {
         let [id, a, b, c] = o.assistant;
-        if exe::database_staff_matches_names(staff_at(id as isize), a as u32, b as u32, c as u32, 0usize) != 0 {
-            t.link(assistant.as_ptr() as usize, 0x7d7, staff_at(id as isize).addr());
+        if exe::database_staff_matches_names(staff_at(id as i32), a as u32, b as u32, c as u32, 0u32) != 0 {
+            t.link(assistant.as_ptr() as u32, 0x7d7, staff_at(id as i32).addr());
         }
     }
     t.link_club_short(o.club);
@@ -14031,16 +14031,16 @@ pub(crate) unsafe fn outburst_body(o: &Outburst, t: &mut MediaText) {
     t.link(nation.addr() + nation::SHORT_NAME, 0x7d5, exe::database_get_national_team(nation));
     let mut adjective = [0u8; 0x78];
     for form in 0x16..=0x1f {
-        exe::nation_get_nationality_adjective(nation, adjective.as_mut_ptr() as usize, 0x78, form);
-        t.link(adjective.as_ptr() as usize, 0x7d5, exe::database_get_national_team(nation));
+        exe::nation_get_nationality_adjective(nation, adjective.as_mut_ptr() as u32, 0x78, form);
+        t.link(adjective.as_ptr() as u32, 0x7d5, exe::database_get_national_team(nation));
     }
     if o.has_match {
         let m = &o.m;
         if exe::match_stats_fixture_entry_matches(read_usize(G_MATCH_STATS), m.fixture() as i32, read_i32(m.at(0x11)),
             read_i32(m.at(0x15)), read_i32(m.at(0)), read_i32(m.at(2))) != 0 {
-            t.link(sp, 0x7d3, m.fixture() as usize);
+            t.link(sp, 0x7d3, m.fixture() as u32);
         }
-        let opponent = club_at(read_i32(m.at(0x15)) as isize);
+        let opponent = club_at(read_i32(m.at(0x15)) as i32);
         t.link(opponent.addr() + club::NAME, 0x7d5, opponent.addr());
     }
 }
@@ -14714,7 +14714,7 @@ pub(crate) unsafe fn reaction_fans_pleased(s: &ReactionText) {
 }
 
 /// The template by the confidence % 3: 0, 1, or any other remainder (as the original's `sub`/`dec` chain).
-pub(crate) fn by_confidence(c: i32, zero: usize, one: usize, other: usize) -> usize {
+pub(crate) fn by_confidence(c: i32, zero: u32, one: u32, other: u32) -> u32 {
     match c {
         0 => zero,
         1 => one,
@@ -14723,12 +14723,12 @@ pub(crate) fn by_confidence(c: i32, zero: usize, one: usize, other: usize) -> us
 }
 
 /// A club's long name and its gender byte (`club::NAME`, `.gender_name()`).
-pub(crate) unsafe fn club_long_name(c: Club) -> (i32, usize) {
+pub(crate) unsafe fn club_long_name(c: Club) -> (i32, u32) {
     (c.gender_name() as i32, c.addr() + club::NAME)
 }
 
 /// A club's short name and its gender byte (`club::SHORT_NAME`, `.short_gender_name()`).
-pub(crate) unsafe fn club_short_name(c: Club) -> (i32, usize) {
+pub(crate) unsafe fn club_short_name(c: Club) -> (i32, u32) {
     (c.short_gender_name() as i8 as i32, c.addr() + club::SHORT_NAME)
 }
 
@@ -14747,7 +14747,7 @@ pub(crate) unsafe fn append_shootout(t: &mut MediaText, result: u32, club: Club)
     let (g, short) = club_short_name(club);
     let mut line = [0u8; 0x200];
     story_lang!(line.as_mut_ptr(), tpl, g, g, short);
-    story_strcat(t.buf(), line.as_ptr() as usize);
+    story_strcat(t.buf(), line.as_ptr() as u32);
 }
 
 /// The media outlet of a story about `club` (its index, -1 none), written into `out` as the originals do before
@@ -14757,12 +14757,12 @@ pub(crate) unsafe fn append_shootout(t: &mut MediaText, result: u32, club: Club)
 /// magazine, the sports paper or the website, plain at home or "{nationality} ..." abroad
 /// (`exe::nation_get_nationality_adjective`). The gender byte: the pundit's, or 1 for the magazine in language 8.
 pub(crate) unsafe fn media_story_outlet(club: Club, club_index: i32, outlet: i32, pundit: i32, out: &mut [u8; 0x78]) -> u8 {
-    let human = Staff(read_usize(G_SCREEN_RECORDS_MANAGER.wrapping_add((read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32 as usize).wrapping_mul(0x300))));
+    let human = Staff(read_usize(G_SCREEN_RECORDS_MANAGER.wrapping_add((read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32 as u32).wrapping_mul(0x300))));
     let nation = club.nation().addr();
     let home = !human.is_null() && if !human.club_job().is_null() { human.club_job().nation().addr() == nation } else { nation == human.nation().addr() };
     if club_index != -1 && outlet != -1 && pundit != -1 && nation != 0 && home {
         let mut gender = 0u8;
-        exe::punditlist_get_pundit_name(read_usize(G_PUNDIT_LIST), outlet as u32, pundit as u32, out.as_mut_ptr() as usize, &mut gender);
+        exe::punditlist_get_pundit_name(read_usize(G_PUNDIT_LIST), outlet as u32, pundit as u32, out.as_mut_ptr() as u32, &mut gender);
         return gender;
     }
     let (plain, form, abroad) = match outlet.wrapping_sub(1) {
@@ -14778,7 +14778,7 @@ pub(crate) unsafe fn media_story_outlet(club: Club, club_index: i32, outlet: i32
         story_lang!(out.as_mut_ptr(), plain);
     } else {
         let mut adjective = [0u8; 0x78];
-        exe::nation_get_nationality_adjective(nation, adjective.as_mut_ptr() as usize, 0x78, form);
+        exe::nation_get_nationality_adjective(nation, adjective.as_mut_ptr() as u32, 0x78, form);
         story_lang!(out.as_mut_ptr(), abroad, 0x64, adjective.as_ptr());
     }
     if outlet.wrapping_sub(1) == 4 { (exe::langlib_get_language() == 8) as u8 } else { 0 }
@@ -14790,10 +14790,10 @@ pub(crate) unsafe fn media_story_outlet(club: Club, club_index: i32, outlet: i32
 /// other defeat). The result and the score come from the match record: when the player's club is the record's first
 /// club, a win is 1 and "g1-g2", a draw 0, a defeat 0xff and "g2-g1"; when it is the second club, its win is 1 with
 /// "g1-g2", a draw 0 and its defeat also 0 with "g2-g1" (a defect of the original: a defeat away reads as a draw).
-pub(crate) unsafe fn sent_off_story(news: usize, story: &mut [u8; 0x1400], names: &SentOffNames, own: Club, other: Club, m: &NewsMatch) {
+pub(crate) unsafe fn sent_off_story(news: u32, story: &mut [u8; 0x1400], names: &SentOffNames, own: Club, other: Club, m: &NewsMatch) {
     let red_cards = exe::newsitem_get_slot(news, 11) as i32;
     let mut ordinal = [0u8; 0x80];
-    praise_strcpy(ordinal.as_mut_ptr() as usize, exe::utils_format_ordinal(red_cards, -1));
+    praise_strcpy(ordinal.as_mut_ptr() as u32, exe::utils_format_ordinal(red_cards, -1));
     let (g1, g2) = m.goals();
     let first = m.dword(0x11) == read_i32(own.addr());
     let (result, high, low): (u8, i8, i8) = if first {
@@ -14809,7 +14809,7 @@ pub(crate) unsafe fn sent_off_story(news: usize, story: &mut [u8; 0x1400], names
     story_lang!(score.as_mut_ptr(), 0x9c116c, high as i32, low as i32); // "<%d - goals 1>-<%d - goals 2>"
     let (og, own_long) = club_long_name(own);
     let (tg, other_long) = club_long_name(other);
-    let (sc, full) = (score.as_ptr() as usize, names.player.ptr());
+    let (sc, full) = (score.as_ptr() as u32, names.player.ptr());
     let s = story.as_mut_ptr();
     if exe::newsitem_get_slot(news, 8) != 0 {
         let tpl = match result { 0 => 0xa576a0, 1 => 0xa57504, _ => 0xa5736c };
@@ -14825,15 +14825,15 @@ pub(crate) unsafe fn sent_off_story(news: usize, story: &mut [u8; 0x1400], names
 /// otherwise): 1 and 2 two answers in the second person, 3 "You have chosen to ignore this story"; otherwise the
 /// manager's comment for 1 and 2, or 3 his club's short name and the manager. Another response leaves the reply
 /// unwritten (`MEDIA_TEXT_UNSET`). False without a response (slot 20 = 0).
-pub(crate) unsafe fn sent_off_reply(news: usize, reply: &mut [u8; 0x1400], names: &SentOffNames, own: Club) -> bool {
+pub(crate) unsafe fn sent_off_reply(news: u32, reply: &mut [u8; 0x1400], names: &SentOffNames, own: Club) -> bool {
     let response = exe::newsitem_get_slot(news, 20) as i32;
     if response == 0 {
         return false;
     }
-    let human = read_usize(G_SCREEN_RECORDS_MANAGER.wrapping_add((read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32 as usize).wrapping_mul(0x300)));
+    let human = read_usize(G_SCREEN_RECORDS_MANAGER.wrapping_add((read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32 as u32).wrapping_mul(0x300)));
     let r = reply.as_mut_ptr();
     let (full, manager) = (names.player.ptr(), names.manager.ptr());
-    if staff_at(names.player.id as i32 as isize).addr() == human {
+    if staff_at(names.player.id as i32 as i32).addr() == human {
         covered!("sx01e_4 sending off text your reply");
         match response {
             1 => story_lang!(r, 0xa56cf8, 0x64, full),
@@ -14856,7 +14856,7 @@ pub(crate) unsafe fn sent_off_reply(news: usize, reply: &mut [u8; 0x1400], names
 }
 
 /// The name of a club's stadium record (`club::STADIUM`: +4 the name, +0x37 its gender byte).
-pub(crate) unsafe fn club_stadium_name(c: Club) -> (i32, usize) {
+pub(crate) unsafe fn club_stadium_name(c: Club) -> (i32, u32) {
     let stadium = c.stadium().addr();
     (read_i8(stadium + stadium::GENDER_NAME) as i32, stadium + 4)
 }
@@ -14867,7 +14867,7 @@ pub(crate) unsafe fn club_stadium_name(c: Club) -> (i32, usize) {
 /// above 7250) or more of the same (now above 7250, before below 6750). Without it: the board's private praise (before
 /// below 4750), a first season, a remarkable feat, a rise (now below 5250 or 7250, before above 7250), more of the
 /// same (standing above 10, now above 7250, before below 6750) or "they expect" (now below 7250, before below 6750).
-pub(crate) unsafe fn trophy_board_second(s: &TrophyText) -> Option<(usize, u8)> {
+pub(crate) unsafe fn trophy_board_second(s: &TrophyText) -> Option<(u32, u8)> {
     let feat = s.now - 1500 < s.standing() * 500;
     let more_of_the_same = (0xa59a08, 0); // "They expect him to continue this success next season."
     if s.mark != 0 {
@@ -14903,7 +14903,7 @@ pub(crate) unsafe fn trophy_board_second(s: &TrophyText) -> Option<(usize, u8)> 
 
 /// The links of the trophy body: the club's short and long names, the manager's two names when they match and the
 /// competition's long name (0x7d0).
-pub(crate) unsafe fn trophy_body_links(s: &TrophyText, t: &MediaText, long: usize) {
+pub(crate) unsafe fn trophy_body_links(s: &TrophyText, t: &MediaText, long: u32) {
     t.link_club_short(s.club);
     t.link(long, 0x7d5, s.club.addr());
     if s.manager.matches() {
@@ -14918,7 +14918,7 @@ pub(crate) unsafe fn trophy_body_links(s: &TrophyText, t: &MediaText, long: usiz
 /// The story paragraph of case 0 into `para` (slot 9 bit 1, bit 4, else the variant of slot 10): the goalkeeper's
 /// jersey competition (0xa58308), unease at the competitive atmosphere at the stadium (0xa581b0, the club's stadium
 /// `club::STADIUM`), or restless as a squad player (variant 0 0xa57c24, 1 0xa57dd4, other 0xa57f98, with the position).
-pub(crate) unsafe fn wants_first_team_story(w: &WantsFirstTeam, para: usize) {
+pub(crate) unsafe fn wants_first_team_story(w: &WantsFirstTeam, para: u32) {
     let c = w.club;
     let (cs, short) = club_short_name(c);
     let stadium = c.stadium();
@@ -14944,11 +14944,11 @@ pub(crate) unsafe fn wants_first_team_story(w: &WantsFirstTeam, para: usize) {
 /// screen (the original compares the player, not the manager), "You have indicated that ..." (1 part of your plans
 /// 0xa57adc, 2 surplus 0xa57bc8 or learn to handle the pressure 0xa57b3c by slot 21, 3 you ignored the story
 /// 0xa56dd4); otherwise the manager's (1 0xa57928, 2 0xa57a60 or 0xa579b0, 3 the press officer 0xa56c58).
-pub(crate) unsafe fn wants_first_team_reply(w: &WantsFirstTeam, reply: usize) -> bool {
-    let human = read_usize(G_SCREEN_RECORDS_MANAGER + (read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32 as usize).wrapping_mul(0x300));
+pub(crate) unsafe fn wants_first_team_reply(w: &WantsFirstTeam, reply: u32) -> bool {
+    let human = read_usize(G_SCREEN_RECORDS_MANAGER + (read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32 as u32).wrapping_mul(0x300));
     let (p, ms) = (w.player.ptr(), w.manager.ptr());
     let surplus = w.s[21] != 0;
-    if staff_at(w.s[0] as isize).addr() == human {
+    if staff_at(w.s[0] as i32).addr() == human {
         match w.s[18] {
             1 => story_lang!(reply, 0xa57adc, 0x64, p),
             2 => story_lang!(reply, if surplus { 0xa57bc8 } else { 0xa57b3c }, p),
@@ -14973,13 +14973,13 @@ pub(crate) unsafe fn wants_first_team_reply(w: &WantsFirstTeam, reply: usize) ->
 /// captaincy) or not, his own words (slot 7: "Your assistant manager blames ...") or "Your assistant <name> believes
 /// ...", with a match by the club's result (draw, win, defeat: the score and the opponent's long name), without one
 /// "in the last match".
-pub(crate) unsafe fn outburst_assistant_report(o: &Outburst, para: usize, p: usize, assistant: usize, score: usize) {
+pub(crate) unsafe fn outburst_assistant_report(o: &Outburst, para: u32, p: u32, assistant: u32, score: u32) {
     let (g1, g2) = o.m.goals();
     let result = if g1 == g2 { 0 } else if g1 > g2 { 1 } else { 2 };
-    let opponent = club_at(read_i32(o.m.at(0x15)) as isize);
+    let opponent = club_at(read_i32(o.m.at(0x15)) as i32);
     let (og, opp) = club_long_name(opponent);
     // [blames: draw, win, defeat, last match], [believes: draw, win, defeat, last match]
-    let forms: [[usize; 4]; 2] = if o.captain != 0 {
+    let forms: [[u32; 4]; 2] = if o.captain != 0 {
         [[0xa27004, 0xa26f18, 0xa26e2c, 0xa26d84], [0xa26c6c, 0xa26b54, 0xa26a38, 0xa26954]]
     } else {
         [[0xa268a8, 0xa267fc, 0xa2674c, 0xa266d8], [0xa265fc, 0xa26520, 0xa26444, 0xa263a0]]
@@ -15037,7 +15037,7 @@ pub(crate) struct ReactionText {
 
 impl ReactionText {
     pub(crate) fn args(&self) -> ReactionArgs {
-        let p = |b: &[u8; 0x78]| b.as_ptr() as usize;
+        let p = |b: &[u8; 0x78]| b.as_ptr() as u32;
         ReactionArgs {
             cg: unsafe { self.club.short_gender_name() as i8 as i32 },
             cs: self.club.addr() + club::SHORT_NAME,
@@ -15054,11 +15054,11 @@ impl ReactionText {
         !self.subject.is_null() && !team_story_kind(self.topic)
     }
     /// The subject is one of the club's three favoured (`club::FAV_STAFF1`) or disliked (`club::DIS_STAFF1`) staff.
-    pub(crate) unsafe fn subject_in(&self, first: usize) -> bool {
+    pub(crate) unsafe fn subject_in(&self, first: u32) -> bool {
         (0..3).any(|k| read_usize(self.club.addr() + first + 4 * k) == self.subject.addr())
     }
     /// The chairman's name to you, or the board: `named` (0x64, chairman, subject) or `board` (0x64, subject).
-    pub(crate) unsafe fn to_you(&self, named: usize, board: usize) {
+    pub(crate) unsafe fn to_you(&self, named: u32, board: u32) {
         let a = self.args();
         if self.named {
             reaction!(named, 0x64, a.chair, a.subj);
@@ -15067,7 +15067,7 @@ impl ReactionText {
         }
     }
     /// As `to_you` without the subject: `named` (chairman) or `board` ().
-    pub(crate) unsafe fn to_you_plain(&self, named: usize, board: usize) {
+    pub(crate) unsafe fn to_you_plain(&self, named: u32, board: u32) {
         let a = self.args();
         if self.named {
             reaction!(named, a.chair);
@@ -15076,7 +15076,7 @@ impl ReactionText {
         }
     }
     /// The club's chairman or board on the manager and the subject (another club's manager on the screen).
-    pub(crate) unsafe fn of_manager(&self, named: usize, board: usize) {
+    pub(crate) unsafe fn of_manager(&self, named: u32, board: u32) {
         let a = self.args();
         if self.named {
             reaction!(named, a.cg, a.cg, 0x64, 0x64, a.cs, a.chair, a.mgr, a.subj);
@@ -15085,7 +15085,7 @@ impl ReactionText {
         }
     }
     /// As `of_manager` without the subject.
-    pub(crate) unsafe fn of_manager_plain(&self, named: usize, board: usize) {
+    pub(crate) unsafe fn of_manager_plain(&self, named: u32, board: u32) {
         let a = self.args();
         if self.named {
             reaction!(named, a.cg, a.cg, 0x64, a.cs, a.chair, a.mgr);
@@ -15094,27 +15094,27 @@ impl ReactionText {
         }
     }
     /// A line with (0x64, subject).
-    pub(crate) unsafe fn subject_line(&self, tpl: usize) {
+    pub(crate) unsafe fn subject_line(&self, tpl: u32) {
         let a = self.args();
         reaction!(tpl, 0x64, a.subj);
     }
     /// A line with (club gender ×2, 0x64 ×2, club, manager, subject).
-    pub(crate) unsafe fn club_manager_subject(&self, tpl: usize) {
+    pub(crate) unsafe fn club_manager_subject(&self, tpl: u32) {
         let a = self.args();
         reaction!(tpl, a.cg, a.cg, 0x64, 0x64, a.cs, a.mgr, a.subj);
     }
     /// A line with (club gender ×2, 0x64, club, manager).
-    pub(crate) unsafe fn club_manager(&self, tpl: usize) {
+    pub(crate) unsafe fn club_manager(&self, tpl: u32) {
         let a = self.args();
         reaction!(tpl, a.cg, a.cg, 0x64, a.cs, a.mgr);
     }
     /// A line with (club gender ×2, 0x64, club, subject): the supporters' club representative.
-    pub(crate) unsafe fn club_subject(&self, tpl: usize) {
+    pub(crate) unsafe fn club_subject(&self, tpl: u32) {
         let a = self.args();
         reaction!(tpl, a.cg, a.cg, 0x64, a.cs, a.subj);
     }
     /// A line with (club gender ×2, 0x64, club, subject's short name).
-    pub(crate) unsafe fn club_subject_short(&self, tpl: usize) {
+    pub(crate) unsafe fn club_subject_short(&self, tpl: u32) {
         let a = self.args();
         reaction!(tpl, a.cg, a.cg, 0x64, a.cs, a.subj_s);
     }
@@ -15129,29 +15129,29 @@ pub(crate) struct NewsMatch {
 
 impl NewsMatch {
     /// Reads the record from slot `k` on; `k` is left on the slot after it.
-    pub(crate) unsafe fn read(news: usize, k: &mut u8) -> Self {
+    pub(crate) unsafe fn read(news: u32, k: &mut u8) -> Self {
         let mut m = NewsMatch { record: [0; 0x20] };
-        exe::date_date_54a110(m.record.as_mut_ptr() as usize);
+        exe::date_date_54a110(m.record.as_mut_ptr() as u32);
         exe::read_match_record_from_news(news, k, m.record.as_mut_ptr());
         m
     }
-    pub(crate) fn dword(&self, at: usize) -> i32 {
-        i32::from_le_bytes([self.record[at], self.record[at + 1], self.record[at + 2], self.record[at + 3]])
+    pub(crate) fn dword(&self, at: u32) -> i32 {
+        i32::from_le_bytes([self.record[at as usize], self.record[(at + 1) as usize], self.record[(at + 2) as usize], self.record[(at + 3) as usize]])
     }
     pub(crate) fn goals(&self) -> (i8, i8) {
         (self.record[0x19] as i8, self.record[0x1a] as i8)
     }
-    pub(crate) unsafe fn competition(&self) -> usize {
-        read_usize(G_CLUB_COMP_TABLE).wrapping_add((self.dword(8) as usize).wrapping_mul(0x6b)) // the 0x6b-byte competition records
+    pub(crate) unsafe fn competition(&self) -> u32 {
+        read_usize(G_CLUB_COMP_TABLE).wrapping_add((self.dword(8) as u32).wrapping_mul(0x6b)) // the 0x6b-byte competition records
     }
     pub(crate) unsafe fn other_club(&self) -> Club {
-        club_at(self.dword(0x15) as isize)
+        club_at(self.dword(0x15) as i32)
     }
     /// Links the score text to the match (0x7d3, the statistics index) when `Match_Stats::fixture_entry_matches` finds
     /// it.
-    pub(crate) unsafe fn link_score(&self, t: &MediaText, score: usize) {
+    pub(crate) unsafe fn link_score(&self, t: &MediaText, score: u32) {
         if exe::match_stats_fixture_entry_matches(read_usize(G_MATCH_STATS), self.dword(0x1b), self.dword(0x11), self.dword(0x15), self.dword(0), self.dword(2)) != 0 {
-            t.link(score, 0x7d3, self.dword(0x1b) as u32 as usize);
+            t.link(score, 0x7d3, self.dword(0x1b) as u32 as u32);
         }
     }
 }
@@ -15210,7 +15210,7 @@ pub(crate) struct TrophyText {
     pub(crate) manager: NewsName,
     pub(crate) manager_short: NewsName,
     pub(crate) club: Club,
-    pub(crate) comp: usize,
+    pub(crate) comp: u32,
     pub(crate) who: i32,
     pub(crate) before: i32,
     pub(crate) mark: u32,
@@ -15243,18 +15243,18 @@ pub(crate) struct WantsFirstTeam {
 }
 
 impl WantsFirstTeam {
-    pub(crate) unsafe fn read(news: usize) -> Self {
+    pub(crate) unsafe fn read(news: u32) -> Self {
         let s: [i32; 22] = core::array::from_fn(|k| exe::newsitem_get_slot(news, k as u32) as i32);
-        let club = club_at(s[8] as isize);
+        let club = club_at(s[8] as i32);
         let player = NewsName::new(s[0] as u32, [s[1] as u32, s[2] as u32, s[3] as u32], 0x190, 1);
         let player_short = player.restyled(0x190, 5);
         let manager = NewsName::new(s[4] as u32, [s[5] as u32, s[6] as u32, s[7] as u32], 0x190, 5);
         let mut w = WantsFirstTeam { player, player_short, manager, club, s, position: [0; 200], position_gender: 0, outlet: [0; 0x1f4], outlet_gender: 0 };
-        w.position_gender = exe::write_position_name(s[14] as u32, w.position.as_mut_ptr() as usize, 200, 1);
+        w.position_gender = exe::write_position_name(s[14] as u32, w.position.as_mut_ptr() as u32, 200, 1);
         let nation = club.nation().addr();
         let local = media_is_local(nation);
         let pundit = (s[8] != -1 && s[11] != -1 && s[12] != -1 && nation != 0 && local).then_some(s[12]);
-        w.outlet_gender = media_outlet_name(s[11], pundit, nation, local, w.outlet.as_mut_ptr() as usize);
+        w.outlet_gender = media_outlet_name(s[11], pundit, nation, local, w.outlet.as_mut_ptr() as u32);
         w
     }
 }
@@ -15280,12 +15280,12 @@ pub(crate) struct Outburst {
     pub(crate) m: BanMatch,
     pub(crate) outlet: [u8; 0x1f4],
     pub(crate) outlet_gender: u8,
-    pub(crate) manager: usize,
-    pub(crate) human: usize,
+    pub(crate) manager: u32,
+    pub(crate) human: u32,
 }
 
 impl Outburst {
-    pub(crate) unsafe fn read(news: usize) -> Self {
+    pub(crate) unsafe fn read(news: u32) -> Self {
         let slot = |k: u8| exe::newsitem_get_slot(news, k as u32);
         let player = [slot(0), slot(1), slot(2), slot(3)];
         let club_id = slot(4) as i32;
@@ -15306,11 +15306,11 @@ impl Outburst {
         }
         let outlet_type = slot(next) as i32;
         let pundit = slot(next.wrapping_add(1)) as i32;
-        let club = club_at(club_id as isize);
-        let human = read_usize(G_SCREEN_RECORDS_MANAGER + (read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32 as usize).wrapping_mul(0x300));
+        let club = club_at(club_id as i32);
+        let human = read_usize(G_SCREEN_RECORDS_MANAGER + (read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32 as u32).wrapping_mul(0x300));
         let mut nation = club.nation().addr();
         if kind == 0x52 && exe::utils_random(2) != 0 {
-            let own = staff_at(player[0] as i32 as isize).nation();
+            let own = staff_at(player[0] as i32 as i32).nation();
             if own.reputation() > 0x1388 {
                 nation = own.addr();
             }
@@ -15318,7 +15318,7 @@ impl Outburst {
         let local = media_is_local(nation);
         let mut o = Outburst { player, club, captain, kind, media, assistant_report, reply, assistant, has_match, m, outlet: [0; 0x1f4], outlet_gender: 0, manager: 0, human };
         let pundit = (club.nation().addr() != 0 && outlet_type != -1 && pundit != -1 && local).then_some(pundit);
-        o.outlet_gender = media_outlet_name(outlet_type, pundit, nation, local, o.outlet.as_mut_ptr() as usize);
+        o.outlet_gender = media_outlet_name(outlet_type, pundit, nation, local, o.outlet.as_mut_ptr() as u32);
         o.manager = club.manager().addr();
         o
     }
@@ -15335,13 +15335,13 @@ impl Outburst {
 #[derive(Clone, Copy)]
 pub(crate) struct ReactionArgs {
     pub(crate) cg: i32,
-    pub(crate) cs: usize,
-    pub(crate) chair: usize,
-    pub(crate) chair_s: usize,
-    pub(crate) subj: usize,
-    pub(crate) subj_s: usize,
-    pub(crate) mgr: usize,
-    pub(crate) mgr_s: usize,
+    pub(crate) cs: u32,
+    pub(crate) chair: u32,
+    pub(crate) chair_s: u32,
+    pub(crate) subj: u32,
+    pub(crate) subj_s: u32,
+    pub(crate) mgr: u32,
+    pub(crate) mgr_s: u32,
 }
 
 /// A person named in a media text: his staff id and three name ids from the news slots, and the name written by
@@ -15354,7 +15354,7 @@ pub(crate) struct NewsName {
 
 impl NewsName {
     /// The person of slots k (id) and k + 1..k + 3 (names), formatted with the buffer size and style.
-    pub(crate) unsafe fn read(news: usize, k: u32, size: u32, style: u32) -> Self {
+    pub(crate) unsafe fn read(news: u32, k: u32, size: u32, style: u32) -> Self {
         let s = |i: u32| exe::newsitem_get_slot(news, k + i);
         Self::new(s(0), [s(1), s(2), s(3)], size, style)
     }
@@ -15363,8 +15363,8 @@ impl NewsName {
         exe::database_format_name_from_ids(names[0], names[1], names[2], n.text.as_mut_ptr(), size, style, id);
         n
     }
-    pub(crate) fn ptr(&self) -> usize {
-        self.text.as_ptr() as usize
+    pub(crate) fn ptr(&self) -> u32 {
+        self.text.as_ptr() as u32
     }
     /// The same person in another style (the original formats a second buffer from the same slots).
     pub(crate) unsafe fn restyled(&self, size: u32, style: u32) -> Self {
@@ -15372,11 +15372,11 @@ impl NewsName {
     }
     /// The person still bears the names (`exe::database_staff_matches_names`).
     pub(crate) unsafe fn matches(&self) -> bool {
-        exe::database_staff_matches_names(staff_at(self.id as i32 as isize), self.names[0], self.names[1], self.names[2], 0usize) != 0
+        exe::database_staff_matches_names(staff_at(self.id as i32 as i32), self.names[0], self.names[1], self.names[2], 0u32) != 0
     }
     /// Links the name to the person (0x7d7).
     pub(crate) unsafe fn link(&self, t: &MediaText) {
-        t.link(self.ptr(), 0x7d7, staff_at(self.id as i32 as isize).addr());
+        t.link(self.ptr(), 0x7d7, staff_at(self.id as i32 as i32).addr());
     }
 }
 
@@ -15387,8 +15387,8 @@ pub(crate) fn team_story_kind(t: i32) -> bool {
 
 /// The media is local when `nation` is the nation of the human manager on screen: his club's nation, or his own
 /// nation without a club; never without a human.
-pub(crate) unsafe fn media_is_local(nation: usize) -> bool {
-    let human = Staff(read_usize(G_SCREEN_RECORDS_MANAGER + (read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32 as usize).wrapping_mul(0x300)));
+pub(crate) unsafe fn media_is_local(nation: u32) -> bool {
+    let human = Staff(read_usize(G_SCREEN_RECORDS_MANAGER + (read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32 as u32).wrapping_mul(0x300)));
     if human.is_null() {
         return false;
     }
@@ -15401,7 +15401,7 @@ pub(crate) unsafe fn media_is_local(nation: usize) -> bool {
 /// local newspaper, 3 national radio station, 4 local radio station, 5 magazine, 6 sports paper, other website), the
 /// plain name when the media is local, else "<nationality> ..." with the adjective of `nation` (forms 0x16..0x1a,
 /// `exe::nation_get_nationality_adjective`, 0x78 bytes); the mark is 1 for a magazine in language 8, else 0.
-pub(crate) unsafe fn media_outlet_name(outlet: i32, pundit: Option<i32>, nation: usize, local: bool, out: usize) -> u8 {
+pub(crate) unsafe fn media_outlet_name(outlet: i32, pundit: Option<i32>, nation: u32, local: bool, out: u32) -> u8 {
     let mut mark = 0u8;
     if let Some(p) = pundit {
         exe::punditlist_get_pundit_name(read_usize(G_PUNDIT_LIST), outlet as u32, p as u32, out, &mut mark);
@@ -15420,7 +15420,7 @@ pub(crate) unsafe fn media_outlet_name(outlet: i32, pundit: Option<i32>, nation:
         story_lang!(out, plain);
     } else {
         let mut adjective = [0u8; 0x78];
-        exe::nation_get_nationality_adjective(nation, adjective.as_mut_ptr() as usize, 0x78, form);
+        exe::nation_get_nationality_adjective(nation, adjective.as_mut_ptr() as u32, 0x78, form);
         story_lang!(out, foreign, 0x64, adjective.as_ptr());
     }
     if outlet == 5 { (exe::langlib_get_language() == 8) as u8 } else { 0 }
@@ -15429,21 +15429,21 @@ pub(crate) unsafe fn media_outlet_name(outlet: i32, pundit: Option<i32>, nation:
 /// The media text a copy writes: its own buffer (the originals' frame buffers hold 0x400 to 0x4000 bytes) or, as some
 /// originals do, the shared buffer `PRAISE_TEXT_BUFFER` (0xde1f64), and the Text.
 pub(crate) struct MediaText {
-    pub(crate) out: usize,
+    pub(crate) out: u32,
     pub(crate) shared: bool,
     pub(crate) text: [u8; 0x4000],
 }
 
 impl MediaText {
-    pub(crate) fn new(out: usize) -> Self {
+    pub(crate) fn new(out: u32) -> Self {
         MediaText { out, shared: false, text: [0; 0x4000] }
     }
     /// A text formatted in the shared buffer 0xde1f64.
-    pub(crate) fn shared(out: usize) -> Self {
+    pub(crate) fn shared(out: u32) -> Self {
         MediaText { out, shared: true, text: [0; 0x4000] }
     }
-    pub(crate) fn buf(&mut self) -> usize {
-        if self.shared { PRAISE_TEXT_BUFFER } else { self.text.as_mut_ptr() as usize }
+    pub(crate) fn buf(&mut self) -> u32 {
+        if self.shared { PRAISE_TEXT_BUFFER } else { self.text.as_mut_ptr() as u32 }
     }
     /// The original copies its unwritten frame buffer: an empty text here (`MEDIA_TEXT_UNSET`).
     pub(crate) unsafe fn unset(&mut self) {
@@ -15456,7 +15456,7 @@ impl MediaText {
         exe::text_set_string(self.out, b as *const u8);
     }
     /// Links a text to a record (`exe::text_add_link`: 0x7d5 club, 0x7d7 person...).
-    pub(crate) unsafe fn link(&self, text: usize, kind: u32, record: usize) {
+    pub(crate) unsafe fn link(&self, text: u32, kind: u32, record: u32) {
         exe::text_add_link(self.out, text as *const u8, kind, record);
     }
     /// Links a club's short name to the club (0x7d5).
@@ -15486,7 +15486,7 @@ pub(crate) static MEDIA_TEXT_UNSET: AtomicBool = AtomicBool::new(false);
 ///   draw(professionalism) is below the bonus + 5, he dislikes the other club's manager;
 /// - 3: aggression and dirtiness may rise.
 /// Original: `Media::apply_sent_off_story_response` (0x75a340, media.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn apply_sent_off_story_response(this: usize, player: usize, club: usize, other_club: usize, reply: u32) {
+pub(crate) unsafe extern "thiscall" fn apply_sent_off_story_response(this: u32, player: u32, club: u32, other_club: u32, reply: u32) {
     let (player, club, other_club) = (Staff(player), Club(club), Club(other_club));
     if player.is_null() || player.club_job().is_null() || player.player().is_null() || club.is_null() || club.manager().is_null() {
         return;
@@ -15566,8 +15566,8 @@ pub(crate) unsafe extern "thiscall" fn apply_sent_off_story_response(this: usize
 
 /// Comparer for `apply_sent_off_story_response`: it draws, changes the player's character and relations and may post
 /// news, so it cannot run twice; only the original runs (the reply on the media response screen).
-pub(crate) unsafe extern "thiscall" fn compare_apply_sent_off_story_response(this: usize, player: usize, club: usize, other_club: usize, reply: u32) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize, u32)>(IDX_APPLY_SENT_OFF_STORY_RESPONSE)(this, player, club, other_club, reply)
+pub(crate) unsafe extern "thiscall" fn compare_apply_sent_off_story_response(this: u32, player: u32, club: u32, other_club: u32, reply: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32)>(IDX_APPLY_SENT_OFF_STORY_RESPONSE as u32)(this, player, club, other_club, reply)
 }
 
 /// Applies your reply to a player who wants first team football.
@@ -15588,7 +15588,7 @@ pub(crate) unsafe extern "thiscall" fn compare_apply_sent_off_story_response(thi
 ///
 /// Defect of the original: the test of the logged story looks only at the media log's first record.
 /// Original: `Media::apply_wants_first_team_response` (0x75b440, media.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn apply_wants_first_team_response(this: usize, player: usize, club: usize, reply: u32) {
+pub(crate) unsafe extern "thiscall" fn apply_wants_first_team_response(this: u32, player: u32, club: u32, reply: u32) {
     let (player, club) = (Staff(player), Club(club));
     if player.is_null() || player.club_job().is_null() || player.player().is_null() || club.is_null() || club.manager().is_null() {
         return;
@@ -15660,8 +15660,8 @@ pub(crate) unsafe extern "thiscall" fn apply_wants_first_team_response(this: usi
 
 /// Comparer for `apply_wants_first_team_response`: it draws, changes the contract and may queue news, so it cannot run
 /// twice; only the original runs (the reply on the media response screen).
-pub(crate) unsafe extern "thiscall" fn compare_apply_wants_first_team_response(this: usize, player: usize, club: usize, reply: u32) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, u32)>(IDX_APPLY_WANTS_FIRST_TEAM_RESPONSE)(this, player, club, reply)
+pub(crate) unsafe extern "thiscall" fn compare_apply_wants_first_team_response(this: u32, player: u32, club: u32, reply: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_APPLY_WANTS_FIRST_TEAM_RESPONSE as u32)(this, player, club, reply)
 }
 
 /// Lowers the player record's `.aggression()` by one when it is above 10 and draw(aggression) is zero (the answer 2
@@ -15686,7 +15686,7 @@ pub(crate) unsafe fn sent_off_raise_dirtiness(player: Staff) {
 }
 
 /// A club's long name and its gender byte (signed), as the finance news texts pass them.
-pub(crate) unsafe fn club_long_name_by_id(id: u32) -> (usize, u32) {
-    let club = club_at(id as i32 as isize);
+pub(crate) unsafe fn club_long_name_by_id(id: u32) -> (u32, u32) {
+    let club = club_at(id as i32 as i32);
     (club.addr() + club::NAME, club.gender_name() as i8 as i32 as u32)
 }

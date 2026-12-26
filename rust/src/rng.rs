@@ -30,11 +30,11 @@ const ONE_OVER_65535: f64 = 1.0 / 65535.0;
 // 0x90cfc0: push ecx; push esi; mov esi, dword ptr [esp + 0xc]
 const PROLOGUE: Prologue = Prologue { address: 0x90cfc0, bytes: &[0x51, 0x56, 0x8b, 0x74, 0x24, 0x0c] };
 
-static mut ORIGINAL: usize = 0;
+static mut ORIGINAL: u32 = 0;
 
 /// The game's own CRT rand() (same state the game uses).
 unsafe fn rand_crt() -> i32 {
-    let f: unsafe extern "C" fn() -> i32 = core::mem::transmute(0x946a04usize);
+    let f: unsafe extern "C" fn() -> i32 = core::mem::transmute(0x946a04u32 as usize);
     f()
 }
 
@@ -53,7 +53,7 @@ pub fn without_counting<R>(f: impl FnOnce() -> R) -> R {
 }
 
 /// Generator state (table offset and pointer, CRT rand): regions for `side_by_side`.
-pub const STATE_REGIONS: [(usize, usize); 2] = [(0xde1f5c, 8), (0xad6c30, 4)];
+pub const STATE_REGIONS: [(u32, u32); 2] = [(0xde1f5c, 8), (0xad6c30, 4)];
 
 unsafe fn count_draw(n: i32) {
     detours::recheck_on_day();
@@ -239,7 +239,7 @@ pub fn pause_trace<R>(f: impl FnOnce() -> R) -> R {
 }
 
 unsafe fn original(n: i32) -> i32 {
-    let f: unsafe extern "C" fn(i32) -> i32 = core::mem::transmute(ORIGINAL);
+    let f: unsafe extern "C" fn(i32) -> i32 = core::mem::transmute(ORIGINAL as usize);
     f(n)
 }
 
@@ -306,12 +306,12 @@ pub fn rust_mode() -> bool {
 pub unsafe fn install(mode: Mode) {
     RUST_MODE.store(mode == Mode::Rust, core::sync::atomic::Ordering::Relaxed);
     let target = match mode {
-        Mode::Rust => aleatorio as *const () as usize,
-        Mode::Compare => compare as *const () as usize,
-        Mode::Observe => observe as *const () as usize,
+        Mode::Rust => aleatorio as *const () as u32,
+        Mode::Compare => compare as *const () as u32,
+        Mode::Observe => observe as *const () as u32,
     };
-    if let Some(t) = detours::hook("random", &PROLOGUE, target) {
-        ORIGINAL = t;
+    if let Some(t) = detours::hook("random", &PROLOGUE, target as usize) {
+        ORIGINAL = t as u32;
         match mode {
             Mode::Compare => linha("random: comparison mode (original x Rust)"),
             Mode::Observe => linha("aleatorio: modo observador (so a original roda)"),
@@ -351,8 +351,8 @@ pub unsafe fn self_test(cases: u64) {
             1 => ((b >> 8) % 0xffff) as i32 + 1,
             2 => -(((b >> 8) % 0xffff) as i32 + 1),
             3 => (b >> 8) as u32 as i32, // any, including huge and negative ones
-            4 => edges[(b >> 8) as usize % edges.len()],
-            _ => -edges[(b >> 8) as usize % (edges.len() - 1)],
+            4 => edges[((b >> 8) as u32 % (edges.len() as u32)) as usize],
+            _ => -edges[((b >> 8) as u32 % ((edges.len() - 1) as u32)) as usize],
         };
         compare(n);
         if i % 1_000_000 == 999_999 {

@@ -2,7 +2,7 @@ use super::*;
 
 /// Writes the rule set common to the Brazilian state leagues (3 pts win, 1 draw, tiebreakers, no league above/below, 7
 /// subs, 3 substitutions), with rounds, top places (+0xbe) and relegated (+0xc1) as parameters.
-pub(crate) unsafe fn bra_reg_central_set_state_league_rules(o: usize, rounds: u16, cima: u8, relegated: u8) {
+pub(crate) unsafe fn bra_reg_central_set_state_league_rules(o: u32, rounds: u16, cima: u8, relegated: u8) {
     write_u16_at(o, 0xab, 0);
     write_u16_at(o, 0xdb, 0);
     write_u8_at(o, 0xc7, 0);
@@ -25,17 +25,17 @@ pub(crate) unsafe fn bra_reg_central_set_state_league_rules(o: usize, rounds: u1
 }
 
 /// State league rules for Centro-Oeste (`bra_reg_central_set_up_rules`): single round, 8 top places, 3 relegated.
-pub(crate) unsafe fn centro_oeste_rules(o: usize) {
+pub(crate) unsafe fn centro_oeste_rules(o: u32) {
     bra_reg_central_set_state_league_rules(o, 1, 8, 3); // cqi8: o Centro-Oeste
 }
 
 /// State league rules for Gaucho (`bra_reg_gaucho_set_up_rules`, also Nordeste and Paulista): single round, 4 top places, 2 relegated.
-pub(crate) unsafe fn gaucho_rules(o: usize) {
+pub(crate) unsafe fn gaucho_rules(o: u32) {
     bra_reg_central_set_state_league_rules(o, 1, 4, 2); // cqi8: o Gaúcho
 }
 
 /// State league rules for Catarinense (`bra_reg_santa_set_up_rules`, also Baiano): two rounds, 4 top places, 1 relegated.
-pub(crate) unsafe fn catarinense_rules(o: usize) {
+pub(crate) unsafe fn catarinense_rules(o: u32) {
     bra_reg_central_set_state_league_rules(o, 2, 4, 1); // cqi8: o Catarinense
 }
 
@@ -45,7 +45,7 @@ pub(crate) unsafe fn catarinense_rules(o: usize) {
 /// band: the champion comes from the final stage); 7 bench substitutes and 3 substitutions; category 2 (league)
 /// matches. Then the main stage schedule
 /// Original: `BraRegCentral::set_up_rules` (0x430ff0, bra_reg_central.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn bra_reg_central_set_up_rules(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn bra_reg_central_set_up_rules(this: u32) -> u32 {
     centro_oeste_rules(this);
     covered!("cqi_8 centro-oeste rules");
     create_main_schedule(League(this));
@@ -54,7 +54,7 @@ pub(crate) unsafe extern "thiscall" fn bra_reg_central_set_up_rules(this: usize)
 
 /// League stage (-1) of the state leagues: qualified clubs (status 6) get the qualification record, relegated (3) the
 /// relegation record; `fazer` false is a dry run.
-pub(crate) unsafe fn record_state_league_stage(this: usize, club: usize, st: u8, fazer: bool) {
+pub(crate) unsafe fn record_state_league_stage(this: u32, club: u32, st: u8, fazer: bool) {
     let comp = read_usize(this + 4);
     if st == 6 {
         if fazer {
@@ -69,19 +69,19 @@ pub(crate) unsafe fn record_state_league_stage(this: usize, club: usize, st: u8,
 
 /// State league knockout: finds the club's table row; champion gets the champion record and destination 5, eliminated
 /// get the knocked-out record (weight scaled by round) and destination -2; returns (row, destination).
-pub(crate) unsafe fn record_state_knockout(this: League, club: usize, st: u8, game: usize, rounds: u32, fazer: bool) -> (usize, u8) {
+pub(crate) unsafe fn record_state_knockout(this: League, club: u32, st: u8, game: u32, rounds: u32, fazer: bool) -> (u32, u8) {
     let game = Fixture(game);
     let comp = this.competition().addr();
     let n = this.club_count() as i32;
     let mut i = 0i32;
     while i < n {
-        if read_usize(this.table() + league_table_row::SIZE * i as usize) == club {
+        if read_usize(this.table() + league_table_row::SIZE * i as u32) == club {
             if st == 1 {
                 if fazer {
                     covered!("cqk_7 state league champion");
                     add_champions_record(club, comp); // cqk7: the state champion record
                 }
-                let l = this.table() + league_table_row::SIZE * i as usize;
+                let l = this.table() + league_table_row::SIZE * i as u32;
                 if fazer {
                     write_u8(l + league_table_row::STATUS, 5);
                 }
@@ -95,7 +95,7 @@ pub(crate) unsafe fn record_state_knockout(this: League, club: usize, st: u8, ga
                     let weight = exe::comp_util_scale_by_round(0x1e, 0x32, game.round_number() as u16 as u32, rounds) as u32;
                     exe::staff_records_add_knocked_out_record(read_usize(G_STAFF_RECORDS), club, comp, game.round_prefix() as u16 as u32, game.round_name() as u16 as u32, weight); // cqk7: the eliminated club record
                 }
-                let l = this.table() + league_table_row::SIZE * i as usize;
+                let l = this.table() + league_table_row::SIZE * i as u32;
                 if fazer {
                     write_u8(l + league_table_row::STATUS, 0xfe);
                 }
@@ -109,7 +109,7 @@ pub(crate) unsafe fn record_state_knockout(this: League, club: usize, st: u8, ga
 
 /// Centro-Oeste and Goiano (`bra_reg_central_update_staff_records_for_status`) stage handler: league stage -1, knockout at stage 0 (3-round scale); returns
 /// (result, row, destination).
-pub(crate) unsafe fn centro_oeste_end_of_stage(this: usize, club: usize, status: u32, stage: u32, game: usize, fazer: bool) -> (u32, usize, u8) {
+pub(crate) unsafe fn centro_oeste_end_of_stage(this: u32, club: u32, status: u32, stage: u32, game: u32, fazer: bool) -> (u32, u32, u8) {
     let (st, fa) = (status as u8, stage as u8);
     if fa == 0xff {
         record_state_league_stage(this, club, st, fazer);
@@ -124,7 +124,7 @@ pub(crate) unsafe fn centro_oeste_end_of_stage(this: usize, club: usize, status:
 
 /// Mineiro, Paranaense and Carioca (`bra_reg_minas_gerais_update_staff_records_for_status`) stage handler: league stage -1, stages 0-1 return -1, knockout at stage
 /// 2; returns (result, row, destination).
-pub(crate) unsafe fn mineiro_end_of_stage(this: usize, club: usize, status: u32, stage: u32, game: usize, fazer: bool) -> (u32, usize, u8) {
+pub(crate) unsafe fn mineiro_end_of_stage(this: u32, club: u32, status: u32, stage: u32, game: u32, fazer: bool) -> (u32, u32, u8) {
     let (st, fa) = (status as u8, stage as u8 as i8);
     if fa == -1 {
         record_state_league_stage(this, club, st, fazer);
@@ -142,7 +142,7 @@ pub(crate) unsafe fn mineiro_end_of_stage(this: usize, club: usize, status: u32,
 
 /// NSL (`aus_nsl_update_staff_records_for_status`) stage handler: qualification records in the regular season and final stage, failed-to-qualify record,
 /// champion record; returns (result, 0, 0).
-pub(crate) unsafe fn nsl_end_of_stage(this: usize, club: usize, status: u32, stage: u32, fazer: bool) -> (u32, usize, u8) {
+pub(crate) unsafe fn nsl_end_of_stage(this: u32, club: u32, status: u32, stage: u32, fazer: bool) -> (u32, u32, u8) {
     let (st, fa) = (status as u8, stage as u8);
     let comp = read_usize(this + 4);
     if fa == 0xff {
@@ -186,7 +186,7 @@ pub(crate) unsafe fn nsl_end_of_stage(this: usize, club: usize, status: u32, sta
 /// champion record and fate 5; the eliminated, the knocked-out record weighted 30 to 50 by round (over 3 rounds:
 /// quarter-finals, semi-finals, final) and fate -2
 /// Original: `BraRegCentral::update_staff_records_for_status` (0x4314e0, bra_reg_central.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn bra_reg_central_update_staff_records_for_status(this: usize, club: usize, status: u32, stage: u32, a4: u32, game: usize, a6: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn bra_reg_central_update_staff_records_for_status(this: u32, club: u32, status: u32, stage: u32, a4: u32, game: u32, a6: u32) -> u32 {
     let _ = (a4, a6);
     centro_oeste_end_of_stage(this, club, status, stage, game, true).0
 }
@@ -195,7 +195,7 @@ pub(crate) unsafe extern "thiscall" fn bra_reg_central_update_staff_records_for_
 /// with no saved state, importance 15, a round robin and the knockout (one stage besides the league), the rules, the
 /// table with the state clubs, the fixtures, the order, the statistics and the predicted positions
 /// Original: `BraRegCentral::BraRegCentral` (0x4304b0, bra_reg_central.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_bra_reg_central(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_bra_reg_central(this: u32, year: u32, record: u32) -> u32 {
     bra_reg_bahia_construct_state_league(League(this), year, record, &CENTRO_OESTE_STATE_CHAMPIONSHIP, 7, true, "cqt_1 centro_oeste novo") // cqt1: the discipline and expected positions of the Centro-Oeste
 }
 
@@ -203,28 +203,28 @@ pub(crate) unsafe extern "thiscall" fn construct_bra_reg_central(this: usize, ye
 /// next year and rebuilds the rules, the table with the state clubs, the fixtures (round robin) and the table order;
 /// then the predicted positions and the renewal of the state referees
 /// Original: `BraRegCentral::start_new_season` (0x431090, bra_reg_central.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bra_reg_central_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn bra_reg_central_start_new_season(this: u32) -> u32 {
     state_league_new_season(League(this), 0x430ef0, 0x98ae10, [0x1cb, 0x1d2, 0x1d8, 0x1df], 1, "cqp_7 virada do centro_oeste") // cqp7: the next year of the Centro-Oeste
 }
 
 /// The Centre-West next stage: the round robin is stage −1; when it ends, the stage becomes 0 and the top 8 go to the
 /// quarter-finals (1st v 8th, 3rd v 6th, 7th v 2nd, 5th v 4th); past the last stage it is an error (the box)
 /// Original: `BraRegCentral::advance_stage` (0x431240, bra_reg_central.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bra_reg_central_advance_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn bra_reg_central_advance_stage(this: u32) {
     state_league_advance_stage(League(this), 0x98ae10, 0x1f9, 0x4312d0);
 }
 
 /// the Centre-West league has 15 clubs: those with it as their reserve division in the database (the field that holds
 /// the state or regional league), in database order; the table only counts when full; no TV money nor prize fund
 /// Original: `BraRegCentral::load_region_clubs` (0x430ef0, bra_reg_central.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bra_reg_central_load_region_clubs(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn bra_reg_central_load_region_clubs(this: u32) -> u32 {
     fill_state_league_table(League(this), 0xf, 0x98ae10, 0x168, KEY_CLUB_COMP_BRAZILIAN_CENTRAL_STATE_CHAMPIONSHIP, 0, "cql_8 centro_oeste cheio")
 }
 
 /// Centre-West: after the round robin, the top 8 go to the quarter-finals: 1st v 8th, 3rd v 6th, 7th v 2nd, 5th v 4th
 /// (the seeds are the positions [inference: two legs])
 /// Original: `BraRegCentral::create_knockout_stage` (0x4312d0, bra_reg_central.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bra_reg_central_create_knockout_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn bra_reg_central_create_knockout_stage(this: u32) {
     create_knockout_from_table(League(this), &[0, 7, 2, 5, 6, 1, 4, 3], &[0, 7, 2, 5, 6, 1, 4, 3], 0x98ae10, 0x21c, 0x234, "cqn_9 centro_oeste"); // cqn9: 1º × 8º, 3º × 6º, 7º × 2º, 5º × 4º Centro-Oeste
 }
 
@@ -233,13 +233,13 @@ pub(crate) unsafe extern "thiscall" fn bra_reg_central_create_knockout_stage(thi
 /// with `CENTRAL_PREDICTED`); it is the board and press expectation for each club [inference]. The error boxes at
 /// lines 0x30c (no statistics) and 0x314 (no memory).
 /// Original: `BraRegCentral::set_predicted_positions` (0x431610, bra_reg_central.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bra_reg_central_set_predicted_positions(this: usize) {
+pub(crate) unsafe extern "thiscall" fn bra_reg_central_set_predicted_positions(this: u32) {
     state_league_predicted_positions(this, &CENTRAL_PREDICTED)
 }
 
 /// Comparer for `bra_reg_central_set_predicted_positions` (`compare_state_league_predicted`, side by side).
-pub(crate) unsafe extern "thiscall" fn compare_bra_reg_central_set_predicted_positions(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_BRA_REG_CENTRAL_SET_PREDICTED_POSITIONS);
+pub(crate) unsafe extern "thiscall" fn compare_bra_reg_central_set_predicted_positions(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_BRA_REG_CENTRAL_SET_PREDICTED_POSITIONS as u32);
     compare_state_league_predicted("bra_reg_central_set_predicted_positions", this, &CENTRAL_PREDICTED, || o(this));
 }
 
@@ -248,12 +248,12 @@ pub(crate) unsafe extern "thiscall" fn compare_bra_reg_central_set_predicted_pos
 /// 0x41 bytes per round and, for each round, its date (day, month, years after the season's, weekday and code) and its
 /// fixtures; the rest of the table is left as allocated); a stage without a table returns 0 and writes nothing.
 /// Original: `BraRegCentral::create_schedule` (0x4307b0, bra_reg_central.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn bra_reg_central_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn bra_reg_central_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
     create_round_table(Cup(this), bra_reg_central_schedule_stage(stage), rounds, extra, league, 0x98ae10)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_bra_reg_central_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_BRA_REG_CENTRAL_CREATE_SCHEDULE);
+pub(crate) unsafe extern "thiscall" fn compare_bra_reg_central_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_BRA_REG_CENTRAL_CREATE_SCHEDULE as u32);
     asia_club_champ_compare_round_table("bra_reg_central_create_schedule", stage, bra_reg_central_schedule_stage(stage), rounds, extra, league, || o(this, stage, rounds, extra, league),
         |r, e, l| bra_reg_central_create_schedule(this, stage, r, e, l))
 }
@@ -309,20 +309,20 @@ pub(crate) const CENTRAL_STAGE_0_OPS: [AsiaClubChampScheduleOp; 54] = [
 
 /// Destroys the Central regional championship (`drop_regional_league`).
 /// Original: `BraRegCentral::~BraRegCentral` (0x4306f0, bra_reg_central.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_bra_reg_central(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_bra_reg_central(this: u32) {
     drop_regional_league(this, 0x968068);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_bra_reg_central(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_BRA_REG_CENTRAL)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_bra_reg_central(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_BRA_REG_CENTRAL as u32)(this)
 }
 
 /// The scalar deleting destructor of the Central regional championship: `BraRegCentral::~BraRegCentral` and, with bit 0 of `flags`, the object (`delete_through`).
 /// Original: `BraRegCentral::scalar_deleting_destructor` (0x4306d0, bra_reg_central.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_bra_reg_central(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_bra_reg_central(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x4306f0)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_bra_reg_central(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_BRA_REG_CENTRAL)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_bra_reg_central(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_BRA_REG_CENTRAL as u32)(this, flags)
 }

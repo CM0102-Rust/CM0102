@@ -4,8 +4,8 @@ use super::*;
 /// with a file, else `OldInternationalAwards::init_awards(file)`. Returns this. The award manager builds this class
 /// instead of the current international one only with a database whose newer award keys are missing (−1).
 /// Original: `OldInternationalAwards::OldInternationalAwards` (0x79e580, old_international_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn old_international_awards_construct(this: usize, file: usize) -> usize {
-    nation_awards_construct(this, &OLD_INTERNATIONAL_AWARDS, file, core::mem::transmute(FN_OLD_INTERNATIONAL_AWARDS_INIT))
+pub(crate) unsafe extern "thiscall" fn old_international_awards_construct(this: u32, file: u32) -> u32 {
+    nation_awards_construct(this, &OLD_INTERNATIONAL_AWARDS, file, core::mem::transmute(FN_OLD_INTERNATIONAL_AWARDS_INIT as usize))
 }
 
 /// Builds the five old international year awards (`nation_awards_build`, the error box at line 0x62), no competition,
@@ -13,15 +13,15 @@ pub(crate) unsafe extern "thiscall" fn old_international_awards_construct(this: 
 /// the original keeps on its stack (a 14-byte record: kind 5, three −1 dwords, 0xa); the world (9000/8000), African
 /// (7000/5250), European (9000/8000) and South American footballers of the year (7000/6000).
 /// Original: `OldInternationalAwards::init_awards` (0x79e5f0, old_international_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn old_international_awards_init(this: usize, file: usize) {
+pub(crate) unsafe extern "thiscall" fn old_international_awards_init(this: u32, file: u32) {
     let n = read_u32(this + nation_awards_fields::NATION_ID);
     let f = file as u32;
-    let k = |key: usize| read_u32(key);
+    let k = |key: u32| read_u32(key);
     let mut scope = [0u8; 14];
     scope[0] = 5;
     scope[1..13].fill(0xff);
     scope[13] = 0xa;
-    let year = |i: u32, key: usize, national: u32, world: u32, scope: u32| AwardSpec::Year([n, i, k(key), national, world, u32::MAX, 1, scope, 0, f, 1]);
+    let year = |i: u32, key: u32, national: u32, world: u32, scope: u32| AwardSpec::Year([n, i, k(key), national, world, u32::MAX, 1, scope, 0, f, 1]);
     let specs = [
         year(0, KEY_STAFF_COMP_FIFA_WORLD_PLAYER_OF_THE_YEAR, 9000, 8000, scope.as_ptr() as u32),
         year(1, KEY_STAFF_COMP_WORLD_FOOTBALLER_OF_THE_YEAR, 9000, 8000, 0),
@@ -39,7 +39,7 @@ pub(crate) unsafe extern "thiscall" fn old_international_awards_init(this: usize
 /// June, the best three of Africa, Europe and South America (awards 2 to 4, `nation_awards_award_top_three_from_ratings`
 /// with the world ratings, the continent key and 0, 1, 0). No base month check.
 /// Original: `OldInternationalAwards::daily_update` (0x79e890, old_international_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn old_international_awards_daily_update(this: usize, today: usize) {
+pub(crate) unsafe extern "thiscall" fn old_international_awards_daily_update(this: u32, today: u32) {
     if read_u16(today + cm_date::YEAR) == 0x7d1 {
         return;
     }
@@ -48,46 +48,46 @@ pub(crate) unsafe extern "thiscall" fn old_international_awards_daily_update(thi
         award_player_of_year_from_world_ratings(this, today, nation_award(this, 0), [-1, -1, -1, -1, -1, 2, -1]);
     }
     if awards_day_is(today, 6, 5) {
-        let shortlist: unsafe extern "thiscall" fn(usize, usize, usize) = core::mem::transmute(FN_NATION_AWARDS_WINNER_FROM_SHORTLIST);
+        let shortlist: unsafe extern "thiscall" fn(u32, u32, u32) = core::mem::transmute(FN_NATION_AWARDS_WINNER_FROM_SHORTLIST as usize);
         shortlist(this, today, nation_award(this, 0));
         award_player_of_year_from_world_ratings(this, today, nation_award(this, 1), [-1, -1, -1, -1, -1, 3, -1]);
     }
     if awards_day_is(today, 0x10, 5) {
-        let top_three: unsafe extern "thiscall" fn(usize, usize, usize, usize, u32, u32, u32, u32) = core::mem::transmute(FN_NATION_AWARDS_CONTINENT_TOP_THREE);
+        let top_three: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32) = core::mem::transmute(FN_NATION_AWARDS_CONTINENT_TOP_THREE as usize);
         let ratings = read_usize(read_usize(G_AWARD_MANAGER) + AWARD_MANAGER_WORLD_RATINGS);
         for (k, continent) in [KEY_CONTINENT_AFRICA, KEY_CONTINENT_EUROPE, KEY_CONTINENT_SOUTH_AMERICA].iter().enumerate() {
-            top_three(this, today, nation_award(this, 2 + k), ratings, read_u32(*continent), 0, 1, 0);
+            top_three(this, today, nation_award(this, (2 + k) as u32), ratings, read_u32(*continent), 0, 1, 0);
         }
     }
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_old_international_awards_construct(this: usize, file: usize) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_OLD_INTERNATIONAL_AWARDS_CONSTRUCT)(this, file);
+pub(crate) unsafe extern "thiscall" fn compare_old_international_awards_construct(this: u32, file: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_OLD_INTERNATIONAL_AWARDS_CONSTRUCT as u32)(this, file);
     compare_nation_awards_built(r, this, file, &OLD_INTERNATIONAL_AWARDS, 5, "old_international_awards_construct")
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_old_international_awards_init(this: usize, file: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_OLD_INTERNATIONAL_AWARDS_INIT);
+pub(crate) unsafe extern "thiscall" fn compare_old_international_awards_init(this: u32, file: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_OLD_INTERNATIONAL_AWARDS_INIT as u32);
     compare_nation_awards_init(this, || o(this, file), "old_international_awards_init");
 }
 
 /// Comparer for `old_international_awards_daily_update`: the awards cannot be given twice; only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_old_international_awards_daily_update(this: usize, today: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_OLD_INTERNATIONAL_AWARDS_DAILY_UPDATE)(this, today)
+pub(crate) unsafe extern "thiscall" fn compare_old_international_awards_daily_update(this: u32, today: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_OLD_INTERNATIONAL_AWARDS_DAILY_UPDATE as u32)(this, today)
 }
 
 /// "E:\dev\CM3\cm3 00-01\cm3\code\award\old_international_awards.cpp" (the error box).
-pub(crate) const OLD_INTERNATIONAL_AWARDS_CPP: usize = 0xa6a2e0;
+pub(crate) const OLD_INTERNATIONAL_AWARDS_CPP: u32 = 0xa6a2e0;
 
 /// `OldInternationalAwards::init_awards(file)` (0x79e5f0, thiscall, ret 4), through its hook.
-pub(crate) const FN_OLD_INTERNATIONAL_AWARDS_INIT: usize = 0x79e5f0;
+pub(crate) const FN_OLD_INTERNATIONAL_AWARDS_INIT: u32 = 0x79e5f0;
 
 /// `nation_awards_award_from_shortlist` (0x768b20, thiscall(today, award), ret 8).
-pub(crate) const FN_NATION_AWARDS_WINNER_FROM_SHORTLIST: usize = 0x768b20;
+pub(crate) const FN_NATION_AWARDS_WINNER_FROM_SHORTLIST: u32 = 0x768b20;
 
 /// `nation_awards_award_top_three_from_ratings` (0x768720, thiscall(today, award, year ratings, continent, a, b, c), ret
 /// 0x1c).
-pub(crate) const FN_NATION_AWARDS_CONTINENT_TOP_THREE: usize = 0x768720;
+pub(crate) const FN_NATION_AWARDS_CONTINENT_TOP_THREE: u32 = 0x768720;
 
 /// The old international awards' class: the vtable 0x96e1a8, no nation (id 1), type 4, no month ratings.
 pub(crate) const OLD_INTERNATIONAL_AWARDS: NationAwardsClass = NationAwardsClass { vtable: 0x96e1a8, nation_key: None, nation_id: 1, kind: 4, month_ratings: None };

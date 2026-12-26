@@ -3,14 +3,14 @@ use super::*;
 /// rule: the Italian Super Cup is a single match (2 teams) on 19 August, drawn on 5 July, category 6, tie-break 0x203,
 /// no prizes
 /// Original: `ItaSuper::create_round_table` (0x65f920, ita_super.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn ita_super_create_round_table(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn ita_super_create_round_table(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> u32 {
     eng_cc_cup_create_single_stage_round_table(Cup(this), stage, rounds, extra, out, &ITALIAN_SUPER_CUP, 0x9eac34, 0x99, "cqo_10 tabela da supercopa")
 }
 
 /// rule: the Italian Super Cup is between the Serie A champion (the home side) and the Coppa Italia winner; if the same
 /// club won both, the Cup runner-up plays
 /// Original: `ItaSuper::init_team_list` (0x65fa60, ita_super.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn ita_super_init_team_list(this: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn ita_super_init_team_list(this: u32) -> i32 {
     init_supercoppa_teams(this).0
 }
 
@@ -26,13 +26,13 @@ pub(crate) unsafe extern "thiscall" fn ita_super_init_team_list(this: usize) -> 
 /// table (virtual `comp_vtable::SET_UP_RULES`) and the tie tree (virtual `cup_vtable::MAP_FIXTURE_TREE`).
 /// After a box the copy returns 0 (the original returns the box's eax; the turnover's caller does not read it).
 /// Original: `ItaSuper::start_new_season` (0x65fc90, ita_super.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn ita_super_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn ita_super_start_new_season(this: u32) -> u32 {
     usa_mls_all_stars_cup_start_new_season(Cup(this), 0x65fa60, 0x9ea934, [0x125, 0x12c, 0x133], 1, false, "mwf_3 Italian Super Cup rollover") // mwf3: the turnover of the Italian Super Cup
 }
 
 /// Comparer for `ita_super_start_new_season`: only the original runs (it frees and rebuilds the cup); the year must go up by one.
-pub(crate) unsafe extern "thiscall" fn compare_ita_super_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_ITA_SUPER_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_ita_super_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_ITA_SUPER_START_NEW_SEASON as u32);
     compare_cup_new_season("ita_super_start_new_season", Cup(this), || o(this))
 }
 
@@ -48,20 +48,20 @@ pub(crate) unsafe extern "thiscall" fn compare_ita_super_start_new_season(this: 
 /// line 0x58 without them). Every failure returns this. [the bench, substitutions, discipline and type fields read
 /// from the competitions reference, §2.1]
 /// Original: `ItaSuper::ItaSuper` (0x65f670, ita_super.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_ita_super(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_ita_super(this: u32, year: u32, record: u32) -> u32 {
     construct_ita_super_body(this, year, record) // cqv5: the Italian Super Cup
 }
 
 /// Runs only the original (it allocates, draws and reads the save file), checking the plan (`ita_super_ctor_plan_error`).
-pub(crate) unsafe extern "thiscall" fn compare_construct_ita_super(this: usize, year: u32, record: usize) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_ITA_SUPER)(this, year, record);
+pub(crate) unsafe extern "thiscall" fn compare_construct_ita_super(this: u32, year: u32, record: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_ITA_SUPER as u32)(this, year, record);
     let error = ita_super_ctor_plan_error(this, r, year, record, ITA_SUPER_VTABLE, &ITA_SUPER_CTOR_FIELDS, true);
     SCOREBOARD.record(error.is_none(), || format!("construct_ita_super({:#x}, {}, {:#x}): {}", this, year as u16, record, error.clone().unwrap_or_default()));
     r
 }
 
 /// The body of the Italian Super Cup constructor (see `construct_ita_super`).
-pub(crate) unsafe fn construct_ita_super_body(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe fn construct_ita_super_body(this: u32, year: u32, record: u32) -> u32 {
     let cup = Cup(this);
     exe::new_cup(this);
     write_usize(this + 4, record);
@@ -96,28 +96,28 @@ pub(crate) unsafe fn construct_ita_super_body(this: usize, year: u32, record: us
     this
 }
 
-pub(crate) const ITA_SUPER_VTABLE: usize = 0x96c8b8;
+pub(crate) const ITA_SUPER_VTABLE: u32 = 0x96c8b8;
 
 /// The fixed fields the Italian Super Cup constructor writes on a new cup (offset, width, value).
-pub(crate) const ITA_SUPER_CTOR_FIELDS: [(usize, u8, u32); 9] = [(cup::STAGE_COUNT, 4, 0x0), (cup::CURRENT_STAGE, 4, 0xffffffff), (cup::CLUB_SIDES, 1, 0x1), (cup::STAGE_INDEX, 1, 0xff), (cup::SUBSTITUTES_NAMED, 1, 0x7), (cup::SUBSTITUTIONS_ALLOWED, 1, 0x3), (cup::DISCIPLINE_INDEX, 1, 0x11), (cup::CURRENT_ROUND, 1, 0x0), (cup::RUN_BY_STAGES, 1, 0x0)];
+pub(crate) const ITA_SUPER_CTOR_FIELDS: [(u32, u8, u32); 9] = [(cup::STAGE_COUNT, 4, 0x0), (cup::CURRENT_STAGE, 4, 0xffffffff), (cup::CLUB_SIDES, 1, 0x1), (cup::STAGE_INDEX, 1, 0xff), (cup::SUBSTITUTES_NAMED, 1, 0x7), (cup::SUBSTITUTIONS_ALLOWED, 1, 0x3), (cup::DISCIPLINE_INDEX, 1, 0x11), (cup::CURRENT_ROUND, 1, 0x0), (cup::RUN_BY_STAGES, 1, 0x0)];
 
 /// Destroys the Italian Super Cup (`drop_national_cup`).
 /// Original: `ItaSuper::~ItaSuper` (0x65f850, ita_super.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_ita_super(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_ita_super(this: u32) {
     drop_national_cup(this, 0x96c8b8);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_ita_super(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_ITA_SUPER)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_ita_super(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_ITA_SUPER as u32)(this)
 }
 
 /// The scalar deleting destructor of the Italian Super Cup: `ItaSuper::~ItaSuper` (0x65f850),
 /// called through its detour, and, with bit 0 of `flags`, the object (`delete_through`). Returns the object.
 /// Original: `ItaSuper::scalar_deleting_destructor` (0x65f830, ita_super.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_ita_super(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_ita_super(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x65f850)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_ita_super(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_ITA_SUPER)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_ita_super(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_ITA_SUPER as u32)(this, flags)
 }

@@ -9,8 +9,8 @@ use super::*;
 /// With the masks on and the club's manager human, `exe::fog_of_war_map_raise_knowledge` writes what is known about the player and draws at random:
 /// then only the original routine runs (simplification: the case of a human scouting their own club; the automatic
 /// career never reaches this routine).
-pub(crate) unsafe extern "thiscall" fn compare_player_search_record_scouted_club_match(this: usize, game: usize, result: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_PLAYER_SEARCH_RECORD_SCOUTED_CLUB_MATCH);
+pub(crate) unsafe extern "thiscall" fn compare_player_search_record_scouted_club_match(this: u32, game: u32, result: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_PLAYER_SEARCH_RECORD_SCOUTED_CLUB_MATCH as u32);
     let club_obs = friendly_club_by_id(read_usize(this));
     if read_u8(G_ATTRIBUTE_MASKING_ENABLED) != 0 && club_obs.manager().addr() != 0 {
         o(this, game, result);
@@ -28,8 +28,8 @@ pub(crate) unsafe extern "thiscall" fn compare_player_search_record_scouted_club
 /// runs. Beforehand, the copy as a dry run decides up to the report without the side effects (no history and no report,
 /// with the random generator state saved and restored) and states the return value and whether the start of the list
 /// moves to tomorrow; the original must match.
-pub(crate) unsafe extern "thiscall" fn compare_player_search_scout_match(this: usize, game: usize, result: usize, out: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize) -> u32>(IDX_PLAYER_SEARCH_SCOUT_MATCH);
+pub(crate) unsafe extern "thiscall" fn compare_player_search_scout_match(this: u32, game: u32, result: u32, out: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32) -> u32>(IDX_PLAYER_SEARCH_SCOUT_MATCH as u32);
     if game == 0 || result == 0 {
         return o(this, game, result, out);
     }
@@ -43,7 +43,7 @@ pub(crate) unsafe extern "thiscall" fn compare_player_search_scout_match(this: u
     state.write_back();
     let predicted = if relata {
         let mut t = [0u32; 2];
-        let a = exe::date_add_days(G_CURRENT_DATE, t.as_mut_ptr() as usize, 1);
+        let a = exe::date_add_days(G_CURRENT_DATE, t.as_mut_ptr() as u32, 1);
         (read_i16(a + 2) as u16, read_i16(a))
     } else {
         (read_i16(this + player_search_fields::SCOUTING_START_YEAR) as u16, read_i16(this + player_search_fields::SCOUTING_START_DATE))
@@ -56,8 +56,8 @@ pub(crate) unsafe extern "thiscall" fn compare_player_search_scout_match(this: u
 }
 
 /// Comparer for `contains_player`.
-pub(crate) unsafe extern "thiscall" fn compare_contains_player(this: usize, person: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_CONTAINS_PLAYER);
+pub(crate) unsafe extern "thiscall" fn compare_contains_player(this: u32, person: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_CONTAINS_PLAYER as u32);
     if person == 0 {
         return o(this, person);
     }
@@ -68,8 +68,8 @@ pub(crate) unsafe extern "thiscall" fn compare_contains_player(this: usize, pers
 }
 
 /// Comparer for `player_search_find_or_claim_player_slot`.
-pub(crate) unsafe extern "thiscall" fn compare_player_search_find_or_claim_player_slot(this: usize, person: usize, reservar: u32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> usize>(IDX_PLAYER_SEARCH_FIND_OR_CLAIM_PLAYER_SLOT);
+pub(crate) unsafe extern "thiscall" fn compare_player_search_find_or_claim_player_slot(this: u32, person: u32, reservar: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_PLAYER_SEARCH_FIND_OR_CLAIM_PLAYER_SLOT as u32);
     if person == 0 {
         return o(this, person, reservar);
     }
@@ -79,14 +79,14 @@ pub(crate) unsafe extern "thiscall" fn compare_player_search_find_or_claim_playe
         SCOREBOARD.record(r == n, || format!("player_search_find_or_claim_player_slot(record {:x}, person {:x}) original={:x} rust={:x}", this, person, r, n));
         return r;
     }
-    let (r, n, igual, _, _) = crate::comparison::side_by_side(&[(this + 4, 0x32 * 0x1a2)], || o(this, person, reservar), || player_search_find_or_claim_player_slot(this, person, reservar));
+    let (r, n, igual, _, _) = crate::comparison::side_by_side(&[((this + 4) as usize as u32, 0x32 * 0x1a2)], || o(this, person, reservar), || player_search_find_or_claim_player_slot(this, person, reservar));
     SCOREBOARD.record(igual && r == n, || format!("player_search_find_or_claim_player_slot(record {:x}, person {:x}, reservar) original={:x} rust={:x} equal={}", this, person, r, n, igual));
     r
 }
 
 /// Comparer for `player_search_get_club_target_rating`.
-pub(crate) unsafe extern "C" fn compare_player_search_get_club_target_rating(club: usize, base: *mut i32, forced: *const i16) -> i32 {
-    let o = original_fn::<unsafe extern "C" fn(usize, *mut i32, *const i16) -> i32>(IDX_PLAYER_SEARCH_GET_CLUB_TARGET_RATING);
+pub(crate) unsafe extern "C" fn compare_player_search_get_club_target_rating(club: u32, base: *mut i32, forced: *const i16) -> i32 {
+    let o = original_fn::<unsafe extern "C" fn(u32, *mut i32, *const i16) -> i32>(IDX_PLAYER_SEARCH_GET_CLUB_TARGET_RATING as u32);
     let (mut bo, mut br) = (0x7fff_0001_i32, 0x7fff_0002_i32);
     let r = o(club, &mut bo, forced);
     let n = player_search_get_club_target_rating(club, &mut br, forced);
@@ -98,69 +98,69 @@ pub(crate) unsafe extern "C" fn compare_player_search_get_club_target_rating(clu
 }
 
 /// Comparer for `player_search_slot_get_match_entry`.
-pub(crate) unsafe extern "thiscall" fn compare_player_search_slot_get_match_entry(this: usize, i: u32) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_PLAYER_SEARCH_SLOT_GET_MATCH_ENTRY)(this, i);
+pub(crate) unsafe extern "thiscall" fn compare_player_search_slot_get_match_entry(this: u32, i: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_PLAYER_SEARCH_SLOT_GET_MATCH_ENTRY as u32)(this, i);
     let n = player_search_slot_get_match_entry(this, i);
     SCOREBOARD.record(r == n, || format!("player_search_slot_get_match_entry({:x}, {}) {:x}/{:x}", this, i as u8 as i8, r, n));
     r
 }
 
 /// Comparer for `player_search_slot_sum_goals`.
-pub(crate) unsafe extern "thiscall" fn compare_player_search_slot_sum_goals(this: usize) -> u16 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize) -> u16>(IDX_PLAYER_SEARCH_SLOT_SUM_GOALS)(this);
+pub(crate) unsafe extern "thiscall" fn compare_player_search_slot_sum_goals(this: u32) -> u16 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32) -> u16>(IDX_PLAYER_SEARCH_SLOT_SUM_GOALS as u32)(this);
     let n = player_search_slot_sum_goals(this);
     SCOREBOARD.record(r == n, || format!("player_search_slot_sum_goals({:x}) {}/{}", this, r, n));
     r
 }
 
 /// Comparer for `set_slot_index`.
-pub(crate) unsafe extern "thiscall" fn compare_set_slot_index(search: usize, slot: i8) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, i8) -> u32>(IDX_SET_SLOT_INDEX);
+pub(crate) unsafe extern "thiscall" fn compare_set_slot_index(search: u32, slot: i8) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, i8) -> u32>(IDX_SET_SLOT_INDEX as u32);
     if !(0..=9).contains(&slot) {
         return o(search, slot);
     }
-    let (ro, rr, igual, mo, mr) = crate::comparison::side_by_side(&[(search + 4, 1)], || o(search, slot), || set_slot_index(search, slot));
+    let (ro, rr, igual, mo, mr) = crate::comparison::side_by_side(&[((search + 4) as usize as u32, 1)], || o(search, slot), || set_slot_index(search, slot));
     SCOREBOARD.record(igual && ro == rr, || format!("set_slot_index({}) original={} rust={} {:x?} x {:x?}", slot, ro, rr, mo, mr));
     ro
 }
 
 /// Comparer for `set_list_type`.
-pub(crate) unsafe extern "thiscall" fn compare_set_list_type(search: usize, kind: i8) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, i8) -> u32>(IDX_SET_LIST_TYPE);
+pub(crate) unsafe extern "thiscall" fn compare_set_list_type(search: u32, kind: i8) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, i8) -> u32>(IDX_SET_LIST_TYPE as u32);
     if !(1..=4).contains(&kind) {
         return o(search, kind);
     }
-    let (ro, rr, igual, mo, mr) = crate::comparison::side_by_side(&[(search + player_search_fields::LIST_TYPE, 1)], || o(search, kind), || set_list_type(search, kind));
+    let (ro, rr, igual, mo, mr) = crate::comparison::side_by_side(&[((search + player_search_fields::LIST_TYPE) as usize as u32, 1)], || o(search, kind), || set_list_type(search, kind));
     SCOREBOARD.record(igual && ro == rr, || format!("set_list_type({}) original={} rust={} {:x?} x {:x?}", kind, ro, rr, mo, mr));
     ro
 }
 
 /// Comparer for `set_scout`.
-pub(crate) unsafe extern "thiscall" fn compare_set_scout(this: usize, scout: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_SET_SCOUT);
-    let (r, n, igual, mo, mr) = crate::comparison::side_by_side_light(&[(this + player_search_fields::SCOUT_NAME_REF, 0x25)], || o(this, scout), || set_scout(this, scout));
+pub(crate) unsafe extern "thiscall" fn compare_set_scout(this: u32, scout: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_SET_SCOUT as u32);
+    let (r, n, igual, mo, mr) = crate::comparison::side_by_side_light(&[((this + player_search_fields::SCOUT_NAME_REF) as usize as u32, 0x25)], || o(this, scout), || set_scout(this, scout));
     SCOREBOARD.record(igual && r == n, || format!("set_scout({:x}) {:x?} x {:x?}", scout, mo, mr));
     r
 }
 
 /// Comparer for `set_manager`.
-pub(crate) unsafe extern "thiscall" fn compare_set_manager(search: usize, person: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_SET_MANAGER);
+pub(crate) unsafe extern "thiscall" fn compare_set_manager(search: u32, person: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_SET_MANAGER as u32);
     if person == 0 || read_i32(person) < read_i32(G_STAFF_COUNT) - 0x10 {
         return o(search, person);
     }
-    let (ro, rr, igual, mo, mr) = crate::comparison::side_by_side(&[(search, 4)], || o(search, person), || set_manager(search, person));
+    let (ro, rr, igual, mo, mr) = crate::comparison::side_by_side(&[(search as usize as u32, 4)], || o(search, person), || set_manager(search, person));
     SCOREBOARD.record(igual && ro == rr, || format!("set_manager original={} rust={} {:x?} x {:x?}", ro, rr, mo, mr));
     ro
 }
 
 /// Comparer for `get_scout_assignment`.
-pub(crate) unsafe extern "thiscall" fn compare_get_scout_assignment(this: usize, club: *mut u32, nation: *mut u32, region: *mut u8, comp: *mut u32, base: *mut u32, opponent: *mut u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, *mut u32, *mut u32, *mut u8, *mut u32, *mut u32, *mut u32) -> u32>(IDX_GET_SCOUT_ASSIGNMENT);
+pub(crate) unsafe extern "thiscall" fn compare_get_scout_assignment(this: u32, club: *mut u32, nation: *mut u32, region: *mut u8, comp: *mut u32, base: *mut u32, opponent: *mut u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, *mut u32, *mut u32, *mut u8, *mut u32, *mut u32, *mut u32) -> u32>(IDX_GET_SCOUT_ASSIGNMENT as u32);
     if check_search_scout(this).is_none() {
         return o(this, club, nation, region, comp, base, opponent);
     }
-    let reg = [(club as usize, 4), (nation as usize, 4), (region as usize, 1), (comp as usize, 4), (base as usize, 4), (opponent as usize, 4)];
+    let reg = [(club as u32, 4), (nation as u32, 4), (region as u32, 1), (comp as u32, 4), (base as u32, 4), (opponent as u32, 4)];
     let (r, n, igual, mo, mr) = crate::comparison::side_by_side_light(&reg, || o(this, club, nation, region, comp, base, opponent),
         || get_scout_assignment(this, club, nation, region, comp, base, opponent));
     SCOREBOARD.record(igual && r == n, || format!("get_scout_assignment original={} rust={} {:x?} x {:x?}", r, n, mo, mr));
@@ -168,8 +168,8 @@ pub(crate) unsafe extern "thiscall" fn compare_get_scout_assignment(this: usize,
 }
 
 /// Comparer for `scout_covers_nation`.
-pub(crate) unsafe extern "thiscall" fn compare_scout_covers_nation(this: usize, nation: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_SCOUT_COVERS_NATION);
+pub(crate) unsafe extern "thiscall" fn compare_scout_covers_nation(this: u32, nation: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_SCOUT_COVERS_NATION as u32);
     let reg = [(this + player_search_fields::ASSIGNED_NATION, 0x15)];
     let (r, n, igual, mo, mr) = crate::comparison::side_by_side_light(&reg, || o(this, nation), || scout_covers_nation(this, nation));
     SCOREBOARD.record(igual && r == n, || format!("scout_covers_nation(nation {:#x}) original={} rust={} {:x?} x {:x?}", nation, r, n, mo, mr));

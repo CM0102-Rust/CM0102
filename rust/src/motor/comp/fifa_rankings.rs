@@ -10,15 +10,15 @@ use super::*;
 /// stops the search, up to the end of the period each one counts. In 16 bits. TapeCall on every permit that reaches the
 /// national side matches: no counter.
 /// Original: `FIFA_RANKINGS::count_results_in_period` (0x58d710, fifa_rankings.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn count_results_in_period(this: usize, nation: usize, month_of: u32, year_of: u32, month_until: u32, year_until: u32) -> u16 {
+pub(crate) unsafe extern "thiscall" fn count_results_in_period(this: u32, nation: u32, month_of: u32, year_of: u32, month_until: u32, year_until: u32) -> u16 {
     let of = (year_of & 0xffff) as i32 * 12 + month_of as u8 as i8 as i32;
     let ate = (year_until & 0xffff) as i32 * 12 + month_until as u8 as i8 as i32;
-    let e = read_usize(this).wrapping_add((read_usize(nation) as u32).wrapping_mul(0x2c) as usize);
+    let e = read_usize(this).wrapping_add((read_usize(nation) as u32).wrapping_mul(0x2c) as u32);
     let hist = read_usize(e + 4);
     let mut j = read_i16(e + fifa_ranking_entry::HISTORY_COUNT).wrapping_sub(1);
     let mut n = 0u16;
     while j >= 0 {
-        let p = hist.wrapping_add(j as isize as usize * 5);
+        let p = hist.wrapping_add(j as i32 as u32 * 5);
         let v = read_u16(p + 3) as i32 * 12 + read_u8(p + 2) as i32;
         if v < of {
             break;
@@ -46,24 +46,24 @@ pub(crate) unsafe extern "thiscall" fn count_results_in_period(this: usize, nati
 /// gives position + 1 in `fifa_ranking_entry::POSITION`, with the previous one in
 /// `fifa_ranking_entry::PREVIOUS_POSITION`; the order vector is freed (`exe::crt_free`).
 /// Original: `FIFA_RANKINGS::update_rankings` (0x58d460, fifa_rankings.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn update_rankings(this: usize, data: usize) {
+pub(crate) unsafe extern "thiscall" fn update_rankings(this: u32, data: u32) {
     if (exe::date_get_day_of_month(data) as u16) != 0x12 {
         return;
     }
     let month = exe::date_get_month(data);
     let mut stored = [0u8; 8];
-    exe::date_operator_3d(this + 5, stored.as_mut_ptr() as usize, data);
+    exe::date_operator_3d(this + 5, stored.as_mut_ptr() as u32, data);
     let year = read_u16(data + 2) as i32;
     let mut i = 0i32;
     while i < read_usize(G_NATION_COUNT) as i32 {
-        let e = read_usize(this) + i as usize * 0x2c;
+        let e = read_usize(this) + i as u32 * 0x2c;
         let mut k = read_u8(e + fifa_ranking_entry::HISTORY_COUNT).wrapping_sub(1) as i8 as i32;
         while k >= 0 {
             let hist = read_usize(e + 4);
-            let p = hist + k as usize * 5;
+            let p = hist + k as u32 * 5;
             let y = read_u16(p + 3) as i32 + 1;
             if y < year || (y == year && *((p + 2) as *const u8) < month) {
-                let last = hist + read_i16(e + fifa_ranking_entry::HISTORY_COUNT) as isize as usize * 5 - 5;
+                let last = hist + read_i16(e + fifa_ranking_entry::HISTORY_COUNT) as i32 as u32 * 5 - 5;
                 core::ptr::copy(last as *const u8, p as *mut u8, 5);
                 write_i16(e + fifa_ranking_entry::HISTORY_COUNT, read_i16(e + fifa_ranking_entry::HISTORY_COUNT).wrapping_sub(1));
             }
@@ -75,8 +75,8 @@ pub(crate) unsafe extern "thiscall" fn update_rankings(this: usize, data: usize)
     if month == read_u8(this + 4) && read_u16(data + 2) != read_u16(G_GAME_START_DATE_YEAR) {
         let mut i = 0i32;
         while i < read_usize(G_NATION_COUNT) as i32 {
-            let e = read_usize(this) + i as usize * 0x2c;
-            for o in [0x24usize, 0x20, 0x1c, 0x18, 0x14] {
+            let e = read_usize(this) + i as u32 * 0x2c;
+            for o in [0x24u32, 0x20, 0x1c, 0x18, 0x14] {
                 write_u32(e + o + 4, read_u32(e + o));
             }
             write_u32(e + fifa_ranking_entry::YEAR_TOTALS, 0);
@@ -89,7 +89,7 @@ pub(crate) unsafe extern "thiscall" fn update_rankings(this: usize, data: usize)
     let v = exe::fifa_rankings_collect_ranked_order(this, &mut n);
     let mut k = 0i32;
     while k < n {
-        let r = read_usize(v + k as usize * 4);
+        let r = read_usize(v + k as u32 * 4);
         write_u16(r + fifa_ranking_entry::PREVIOUS_POSITION, read_u16(r + fifa_ranking_entry::POSITION));
         write_u16(r + fifa_ranking_entry::POSITION, (k + 1) as u16);
         k += 1;
@@ -99,19 +99,19 @@ pub(crate) unsafe extern "thiscall" fn update_rankings(this: usize, data: usize)
 
 /// qsort order of the histories: the points of b minus those of a (highest first)
 /// Original: `compare_result_points_desc` (0x58e220, fifa_rankings.cpp, cdecl).
-pub(crate) unsafe extern "C" fn compare_result_points_desc(a: usize, b: usize) -> i32 {
+pub(crate) unsafe extern "C" fn compare_result_points_desc(a: u32, b: u32) -> i32 {
     read_i16(b) as i32 - read_i16(a) as i32
 }
 
 /// Nation's entry in the FIFA ranking table [this] (0x2c bytes each).
-pub(crate) unsafe fn ranking_entry(this: usize, nation: usize) -> usize {
-    read_usize(this).wrapping_add((read_usize(nation) as u32).wrapping_mul(0x2c) as usize)
+pub(crate) unsafe fn ranking_entry(this: u32, nation: u32) -> u32 {
+    read_usize(this).wrapping_add((read_usize(nation) as u32).wrapping_mul(0x2c) as u32)
 }
 
 /// Month and year of a match: Date from day of year (+0x2a) and year (+0x28), then its month.
 pub(crate) unsafe fn match_month_year(fixture: Fixture) -> (u8, u16) {
     let mut d = [0u8; 8];
-    let p = exe::new_date((d.as_mut_ptr()) as *mut u8 as usize, fixture.day() as u32, fixture.year() as u32);
+    let p = exe::new_date((d.as_mut_ptr()) as *mut u8 as u32, fixture.day() as u32, fixture.year() as u32);
     (exe::date_get_month(p), fixture.year())
 }
 
@@ -124,7 +124,7 @@ pub(crate) unsafe fn match_month_year(fixture: Fixture) -> (u8, u16) {
 /// capacity × 5 bytes. The new entry, in the place of the old count: the points (16 bits), the match month (+2) and the
 /// year (+3).
 /// Original: `FIFA_RANKINGS::append_result` (0x58dea0, fifa_rankings.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn append_result(this: usize, nation: usize, points: u32, fixture: usize) {
+pub(crate) unsafe extern "thiscall" fn append_result(this: u32, nation: u32, points: u32, fixture: u32) {
     let e = ranking_entry(this, nation);
     if read_u16(e + fifa_ranking_entry::HISTORY_COUNT) == read_u16(e + 8) {
         write_u16(e + 8, read_u16(e + 8).wrapping_add(5));
@@ -139,7 +139,7 @@ pub(crate) unsafe extern "thiscall" fn append_result(this: usize, nation: usize,
     }
     let c = read_i16(e + fifa_ranking_entry::HISTORY_COUNT);
     write_i16(e + fifa_ranking_entry::HISTORY_COUNT, c.wrapping_add(1)); // cpt2: mais um resultado
-    let p = read_usize(e + 4).wrapping_add(c as isize as usize * 5);
+    let p = read_usize(e + 4).wrapping_add(c as i32 as u32 * 5);
     write_u16(p, points as u16);
     let (mes, ano) = match_month_year(Fixture(fixture));
     write_u8(p + 2, mes); // cpt2: the match month
@@ -157,7 +157,7 @@ pub(crate) unsafe extern "thiscall" fn append_result(this: usize, nation: usize,
 /// (`fifa_ranking_entry::POSITION` of the entry, `ranking_entry`) below 50: 3; reputation below 6000 and position below
 /// 15: 2; otherwise by position: below 21, 1; below 61, 2; below 101, 3; else 4.
 /// Original: `FIFA_RANKINGS::get_nation_strength_tier` (0x58e190, fifa_rankings.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn get_nation_strength_tier(this: usize, nation: usize) -> u8 {
+pub(crate) unsafe extern "thiscall" fn get_nation_strength_tier(this: u32, nation: u32) -> u8 {
     let nation = Nation(nation);
     let rep = nation.reputation();
     let pos = || read_i16(ranking_entry(this, nation.addr()) + fifa_ranking_entry::POSITION);
@@ -190,16 +190,16 @@ pub(crate) unsafe extern "thiscall" fn get_nation_strength_tier(this: usize, nat
 /// +0x18). The score (`fifa_ranking_entry::SCORE`, f32): (`YEAR_TOTALS` + 5/6 of +0x18 + 4/6 of +0x1c + 3/6 of +0x20 +
 /// 2/6 of +0x24 + 1/6 of +0x28, each part truncated) × `rdata::F64_0_001`.
 /// Original: `FIFA_RANKINGS::recalculate_scores` (0x58dfc0, fifa_rankings.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn recalculate_scores(this: usize) {
+pub(crate) unsafe extern "thiscall" fn recalculate_scores(this: u32) {
     let factor = read_f64(rdata::F64_0_001);
     let mut i = 0i32;
     if read_usize(G_NATION_COUNT) as i32 <= 0 {
         return;
     }
     loop {
-        let e = read_usize(this) + i as usize * 0x2c;
+        let e = read_usize(this) + i as u32 * 0x2c;
         let count = read_i16(e + fifa_ranking_entry::HISTORY_COUNT);
-        let point = |k: i8| read_i16(read_usize(e + 4).wrapping_add(k as isize as usize * 5)) as i32;
+        let point = |k: i8| read_i16(read_usize(e + 4).wrapping_add(k as i32 as u32 * 5)) as i32;
         let mut oito = 0i32;
         let mut k = 0i8;
         if count > 0 {
@@ -223,7 +223,7 @@ pub(crate) unsafe extern "thiscall" fn recalculate_scores(this: usize) {
         write_i32(e + fifa_ranking_entry::YEAR_TOTALS, year);
         let base = core::ptr::read_unaligned(G_GAME_START_DATE as *const [u8; 8]);
         let mut d = [0u8; 8];
-        let r = exe::date_sub_days(G_CURRENT_DATE, (&mut d) as *mut [u8; 8] as usize, 0x16d);
+        let r = exe::date_sub_days(G_CURRENT_DATE, (&mut d) as *mut [u8; 8] as u32, 0x16d);
         let (by, ry) = (u16::from_le_bytes([base[2], base[3]]), read_u16(r + 2));
         let after = by > ry || (by == ry && i16::from_le_bytes([base[0], base[1]]) > read_i16(r));
         if after && read_i16(e + fifa_ranking_entry::HISTORY_COUNT) < 9 {
@@ -231,7 +231,7 @@ pub(crate) unsafe extern "thiscall" fn recalculate_scores(this: usize) {
             let v18 = read_i32(e + fifa_ranking_entry::YEAR_TOTALS + 4);
             write_i32(e + fifa_ranking_entry::YEAR_TOTALS, if c != 0 { (v18.wrapping_add(oito) / (c as i32 + 8)).wrapping_shl(3) } else { v18 });
         }
-        let t = |o: usize| read_i32(e + o);
+        let t = |o: u32| read_i32(e + o);
         let sum = (t(fifa_ranking_entry::YEAR_TOTALS + 0x10).wrapping_mul(2) / 6)
             .wrapping_add(t(fifa_ranking_entry::YEAR_TOTALS + 0xc).wrapping_mul(3) / 6)
             .wrapping_add(t(fifa_ranking_entry::YEAR_TOTALS + 0x8).wrapping_mul(4) / 6)
@@ -255,15 +255,15 @@ pub(crate) unsafe extern "thiscall" fn recalculate_scores(this: usize) {
 /// (`nation::CONTINENT` of the nation, `nation::SIZE`-byte records in `[G_NATION_TABLE]`), sorted by score (qsort
 /// `exe::crt_qsort` with `compare_ranking_score_desc`); the count goes in `count`.
 /// Original: `FIFA_RANKINGS::collect_ranked_order` (0x58d610, fifa_rankings.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn collect_ranked_order(this: usize, count: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn collect_ranked_order(this: u32, count: *mut i32) -> u32 {
     let v = exe::crt_malloc((read_usize(G_NATION_COUNT) as u32).wrapping_mul(4));
     if v == 0 {
         show_error_at(0x9c74f4, 0x1e3);
         return 0;
     }
     let nations = read_usize(G_NATION_TABLE);
-    let mut n = 0usize;
-    let mut i = 0usize;
+    let mut n = 0u32;
+    let mut i = 0u32;
     while (i as i32) < read_usize(G_NATION_COUNT) as i32 {
         if read_usize(nations + i * nation::SIZE + nation::CONTINENT) != 0 {
             write_usize(v + n * 4, read_usize(this) + i * 0x2c);
@@ -281,7 +281,7 @@ pub(crate) unsafe extern "thiscall" fn collect_ranked_order(this: usize, count: 
 
 /// qsort order of the ranking: the highest score first
 /// Original: `compare_ranking_score_desc` (0x58e240, fifa_rankings.cpp, cdecl).
-pub(crate) unsafe extern "C" fn compare_ranking_score_desc(a: usize, b: usize) -> i32 {
+pub(crate) unsafe extern "C" fn compare_ranking_score_desc(a: u32, b: u32) -> i32 {
     let fa = read_f32(read_usize(a) + fifa_ranking_entry::SCORE);
     let fb = read_f32(read_usize(b) + fifa_ranking_entry::SCORE);
     if !(fa >= fb) {
@@ -306,7 +306,7 @@ pub(crate) unsafe extern "C" fn compare_ranking_score_desc(a: usize, b: usize) -
 /// `fifa_ranking_entry::PREVIOUS_POSITION` = the previous position (`fifa_ranking_entry::POSITION`) and `POSITION` = 1,
 /// 2, 3...; the list is freed.
 /// Original: `FIFA_RANKINGS::create_default_table` (0x58dd50, fifa_rankings.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn create_default_table(this: usize) {
+pub(crate) unsafe extern "thiscall" fn create_default_table(this: u32) {
     let t = exe::crt_calloc(read_u32(G_NATION_COUNT), 0x2c);
     write_usize(this, t);
     if t == 0 {
@@ -317,9 +317,9 @@ pub(crate) unsafe extern "thiscall" fn create_default_table(this: usize) {
     let c2 = read_f64(rdata::F64_1000);
     let mut k = 0i32;
     while k < read_u32(G_NATION_COUNT) as i32 {
-        let r = t + 0x2c * k as usize;
+        let r = t + 0x2c * k as u32;
         write_i32(r, k);
-        let a = read_f64(read_u32(G_NATION_TABLE) as usize + 0x122 * k as usize + nation::FIFA_COEFFICIENT) * c1;
+        let a = read_f64(read_u32(G_NATION_TABLE) as u32 + 0x122 * k as u32 + nation::FIFA_COEFFICIENT) * c1;
         let p = (a * c2) as i32;
         for j in 0..6 {
             write_i32(r + fifa_ranking_entry::YEAR_TOTALS + 4 * j, p);
@@ -329,8 +329,8 @@ pub(crate) unsafe extern "thiscall" fn create_default_table(this: usize) {
     }
     let mut n = 0i32;
     let l = exe::fifa_rankings_collect_ranked_order(this, &mut n);
-    for i in 0..n.max(0) as usize {
-        let r = read_u32(l + 4 * i) as usize;
+    for i in 0..n.max(0) as u32 {
+        let r = read_u32(l + 4 * i) as u32;
         write_u16(r + fifa_ranking_entry::PREVIOUS_POSITION, read_u16(r + fifa_ranking_entry::POSITION));
         write_u16(r + fifa_ranking_entry::POSITION, (i + 1) as u16);
     }
@@ -348,7 +348,7 @@ pub(crate) unsafe extern "thiscall" fn create_default_table(this: usize) {
 /// Defect of the original: after an error box the file is left open (no zclose) and the routine returns what the box
 /// left in eax (the copy returns 0 there).
 /// Original: `FIFA_RANKINGS::save_dat` (0x58dae0, fifa_rankings.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn fifa_rankings_save_dat(this: usize, archive: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn fifa_rankings_save_dat(this: u32, archive: u32) -> u32 {
     let mut file = exe::zopen(archive, FIFA_RANKINGS_DAT, 1, 0x16, 4);
     if file == 0 {
         show_error_at(FIFA_RANKINGS_CPP, 0x299);
@@ -361,13 +361,13 @@ pub(crate) unsafe extern "thiscall" fn fifa_rankings_save_dat(this: usize, archi
     }
     let mut i = 0i32;
     while i < read_i32(G_NATION_COUNT) {
-        let e = read_usize(this) + i as usize * 0x2c;
+        let e = read_usize(this) + i as u32 * 0x2c;
         if exe::zwrite(e + fifa_ranking_entry::HISTORY_COUNT, 2, 1, file) != 1 {
             show_error_at(FIFA_RANKINGS_CPP, 0x2aa);
             return 0;
         }
         let count = read_i16(e + fifa_ranking_entry::HISTORY_COUNT) as i32;
-        if exe::zwrite(read_usize(e + fifa_ranking_entry::HISTORY), 5, count as u32, file) as i32 != read_i16(read_usize(this) + i as usize * 0x2c + fifa_ranking_entry::HISTORY_COUNT) as i32 {
+        if exe::zwrite(read_usize(e + fifa_ranking_entry::HISTORY), 5, count as u32, file) as i32 != read_i16(read_usize(this) + i as u32 * 0x2c + fifa_ranking_entry::HISTORY_COUNT) as i32 {
             show_error_at(FIFA_RANKINGS_CPP, 0x2b1);
             return 0;
         }
@@ -396,7 +396,7 @@ pub(crate) unsafe extern "thiscall" fn fifa_rankings_save_dat(this: usize, archi
 ///
 /// Defect of the original: after an error box the file is left open (no zclose).
 /// Original: `FIFA_RANKINGS::load_dat` (0x58d7a0, fifa_rankings.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn fifa_rankings_load_dat(this: usize, archive: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn fifa_rankings_load_dat(this: u32, archive: u32) -> u32 {
     let mut file = exe::zopen(archive, FIFA_RANKINGS_DAT, 0, 0x16, 4);
     if file == 0 {
         show_error_at(FIFA_RANKINGS_CPP, 0x23a);
@@ -415,7 +415,7 @@ pub(crate) unsafe extern "thiscall" fn fifa_rankings_load_dat(this: usize, archi
     }
     let mut i = 0i32;
     while i < read_i32(G_NATION_COUNT) {
-        let e = read_usize(this) + i as usize * 0x2c;
+        let e = read_usize(this) + i as u32 * 0x2c;
         if exe::zread(e + fifa_ranking_entry::HISTORY_CAPACITY, 2, 1, file) != 1 {
             show_error_at(FIFA_RANKINGS_CPP, 0x253);
             return 0;
@@ -452,21 +452,21 @@ pub(crate) unsafe extern "thiscall" fn fifa_rankings_load_dat(this: usize, archi
 }
 
 /// Comparer for `fifa_rankings_save_dat`: it writes the saved game; only the original runs (the save proof).
-pub(crate) unsafe extern "thiscall" fn compare_fifa_rankings_save_dat(this: usize, archive: usize) -> u32 {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_FIFA_RANKINGS_SAVE_DAT)(this, archive)
+pub(crate) unsafe extern "thiscall" fn compare_fifa_rankings_save_dat(this: u32, archive: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_FIFA_RANKINGS_SAVE_DAT as u32)(this, archive)
 }
 
 /// Comparer for `fifa_rankings_load_dat`: it opens and reads the archive (it cannot run twice); only the original, with
 /// the plan when it returns 1: a table, and in each nation the results count equal to the capacity, with a history
 /// exactly when the count is not 0.
-pub(crate) unsafe extern "thiscall" fn compare_fifa_rankings_load_dat(this: usize, archive: usize) -> u32 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_FIFA_RANKINGS_LOAD_DAT)(this, archive);
+pub(crate) unsafe extern "thiscall" fn compare_fifa_rankings_load_dat(this: u32, archive: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_FIFA_RANKINGS_LOAD_DAT as u32)(this, archive);
     if r != 1 {
         return r;
     }
     let table = read_usize(this);
     let bad = (0..read_i32(G_NATION_COUNT)).find(|&i| {
-        let e = table + i as usize * 0x2c;
+        let e = table + i as u32 * 0x2c;
         let count = read_i16(e + fifa_ranking_entry::HISTORY_COUNT);
         count != read_i16(e + fifa_ranking_entry::HISTORY_CAPACITY) || (count == 0) != (read_usize(e + fifa_ranking_entry::HISTORY) == 0)
     });
@@ -475,27 +475,27 @@ pub(crate) unsafe extern "thiscall" fn compare_fifa_rankings_load_dat(this: usiz
 }
 
 /// zclose (`FN_ZCLOSE`, cdecl) with the value it leaves in eax, which the save passes on.
-pub(crate) unsafe fn zclose_result(file: *mut usize) -> u32 {
-    let f: unsafe extern "C" fn(*mut usize) -> u32 = core::mem::transmute(FN_ZCLOSE);
+pub(crate) unsafe fn zclose_result(file: *mut u32) -> u32 {
+    let f: unsafe extern "C" fn(*mut u32) -> u32 = core::mem::transmute(FN_ZCLOSE as usize);
     f(file)
 }
 
 /// The file of the FIFA ranking table inside the saved game's archive.
-pub(crate) const FIFA_RANKINGS_DAT: usize = 0x9c752c; // "fifa_rankings.dat"
+pub(crate) const FIFA_RANKINGS_DAT: u32 = 0x9c752c; // "fifa_rankings.dat"
 
 /// fifa_rankings.cpp, for the error boxes.
-pub(crate) const FIFA_RANKINGS_CPP: usize = 0x9c74f4;
+pub(crate) const FIFA_RANKINGS_CPP: u32 = 0x9c74f4;
 
 /// Builds the FIFA ranking: its date (+5) defaulted and then set to the game start date (`G_GAME_START_DATE`), whose
 /// month goes to +4; from a saved game's archive the table is loaded (`FIFA_RANKINGS::load_dat`), and when that fails,
 /// or for a new game, the default table is made (`FIFA_RANKINGS::create_default_table`). Returns `this`.
 /// Original: `FIFA_RANKINGS::FIFA_RANKINGS` (0x58cea0, fifa_rankings.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn new_fifa_rankings(this: usize, archive: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn new_fifa_rankings(this: u32, archive: u32) -> u32 {
     exe::date_date_54a110(this + 5); // +5: the date of the last update
     write_u8(this + 4, exe::date_get_month(G_GAME_START_DATE)); // +4: the rollover month
     let mut copy = [0u8; 8];
-    exe::date_operator_3d(this + 5, copy.as_mut_ptr() as usize, G_GAME_START_DATE);
-    let load: unsafe extern "thiscall" fn(usize, usize) -> u32 = core::mem::transmute(FN_FIFA_RANKINGS_LOAD_DAT);
+    exe::date_operator_3d(this + 5, copy.as_mut_ptr() as u32, G_GAME_START_DATE);
+    let load: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(FN_FIFA_RANKINGS_LOAD_DAT as usize);
     if archive == 0 || load(this, archive) == 0 {
         create_default_table(this);
     }
@@ -506,7 +506,7 @@ pub(crate) unsafe extern "thiscall" fn new_fifa_rankings(this: usize, archive: u
 /// history (`FIFA_RANKINGS::append_result`; see `fifa_result_points`). A competition the ranking does not know shows
 /// the error box (fifa_rankings.cpp 0xde) and nothing is appended.
 /// Original: `FIFA_RANKINGS::record_match_result` (0x58cf70, fifa_rankings.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn fifa_record_match_result(this: usize, fixture: usize) {
+pub(crate) unsafe extern "thiscall" fn fifa_record_match_result(this: u32, fixture: u32) {
     match fifa_result_points(this, Fixture(fixture)) {
         Ok(Some(points)) => {
             for (nation, p) in points {
@@ -520,8 +520,8 @@ pub(crate) unsafe extern "thiscall" fn fifa_record_match_result(this: usize, fix
 
 /// Comparer for `new_fifa_rankings`: only the original runs (it allocates or loads the table); it checks the month and
 /// the date it leaves (the game start date).
-pub(crate) unsafe extern "thiscall" fn compare_new_fifa_rankings(this: usize, archive: usize) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_NEW_FIFA_RANKINGS)(this, archive);
+pub(crate) unsafe extern "thiscall" fn compare_new_fifa_rankings(this: u32, archive: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_NEW_FIFA_RANKINGS as u32)(this, archive);
     // with an archive, load_dat overwrites the date at +5 with the saved one (a save load is not a game start)
     let date = archive != 0 || core::slice::from_raw_parts((this + 5) as *const u8, 8) == core::slice::from_raw_parts(G_GAME_START_DATE as *const u8, 8);
     let month = read_u8(this + 4) == exe::date_get_month(G_GAME_START_DATE);
@@ -533,8 +533,8 @@ pub(crate) unsafe extern "thiscall" fn compare_new_fifa_rankings(this: usize, ar
 /// Comparer for `fifa_record_match_result`: the history may be reallocated (it does not run twice), so the copy plans
 /// the points beforehand, the original runs and each nation's new last entry (`fifa_ranking_entry::HISTORY_COUNT`, 5
 /// bytes an entry at +4) must hold the planned points; with no points planned the counts must not change.
-pub(crate) unsafe extern "thiscall" fn compare_fifa_record_match_result(this: usize, fixture: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_FIFA_RECORD_MATCH_RESULT);
+pub(crate) unsafe extern "thiscall" fn compare_fifa_record_match_result(this: u32, fixture: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_FIFA_RECORD_MATCH_RESULT as u32);
     let plan = fifa_result_points(this, Fixture(fixture));
     let Ok(Some(points)) = plan else {
         return o(this, fixture);
@@ -544,7 +544,7 @@ pub(crate) unsafe extern "thiscall" fn compare_fifa_record_match_result(this: us
     for (k, &(nation, p)) in points.iter().enumerate() {
         let e = ranking_entry(this, nation);
         let count = read_i16(e + fifa_ranking_entry::HISTORY_COUNT);
-        let last = read_u16(read_usize(e + 4).wrapping_add((count as isize as usize).wrapping_sub(1).wrapping_mul(5)));
+        let last = read_u16(read_usize(e + 4).wrapping_add((count as i32 as u32).wrapping_sub(1).wrapping_mul(5)));
         SCOREBOARD.record(count == before[k].wrapping_add(1) && last == p as u16,
             || format!("fifa_record_match_result(fixture {:#x}) nation {}: original {} points (count {}), rust {}", fixture, read_usize(nation), last, count, p as u16));
     }
@@ -553,7 +553,7 @@ pub(crate) unsafe extern "thiscall" fn compare_fifa_record_match_result(this: us
 /// Builds a list kept in a file: the path copied (`_strdup`) to +0 and the record size to +4. Without memory for the
 /// path, the error box (file_llist.CPP 0x2c) and the game ends. Returns `this`.
 /// Original: `FILE_LLIST::FILE_LLIST` (0x58e280, file_llist.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn new_file_llist(this: usize, path: usize, record_size: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn new_file_llist(this: u32, path: u32, record_size: u32) -> u32 {
     let copy = exe::at_952f5b(path as *const u8); // _strdup
     write_usize(this, copy); // +0: the file's path
     if copy == 0 {
@@ -574,7 +574,7 @@ pub(crate) unsafe extern "thiscall" fn new_file_llist(this: usize, path: usize, 
 /// failure shows its box (Disk Space; the read of the next offset Disk I/O) and closes the file, except a failed open.
 /// Defect of the original: when the seek to the last node fails (0xa8) the file is left open.
 /// Original: `FILE_LLIST::add_node` (0x58e340, file_llist.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn file_llist_add_node(this: usize, first: *mut i32, last: *mut i32, record: usize) {
+pub(crate) unsafe extern "thiscall" fn file_llist_add_node(this: u32, first: *mut i32, last: *mut i32, record: u32) {
     let (path, size) = (read_usize(this), read_u32(this + 4));
     let ds = FILE_LLIST_DISK_SPACE;
     if *first == -1 && *last == -1 {
@@ -618,7 +618,7 @@ pub(crate) unsafe extern "thiscall" fn file_llist_add_node(this: usize, first: *
     }
     exe::crt_fseek(f, size as i32, 1);
     let mut next = -1i32;
-    if exe::crt_fread(&mut next as *mut i32 as usize, 4, 1, f) != 1 {
+    if exe::crt_fread(&mut next as *mut i32 as u32, 4, 1, f) != 1 {
         return file_llist_fail(0xb1, 0x9c764c, FILE_LLIST_DISK_IO, f); // "Could not read next offset"
     }
     if next > -1 {
@@ -661,7 +661,7 @@ pub(crate) unsafe extern "thiscall" fn file_llist_add_node(this: usize, first: *
 /// in `file_llist_add_node` (Disk Space; the read of the next offset Disk I/O), closing the file except a failed open.
 /// Defect of the original: when the seek to the last node fails (0x1a3) the file is left open.
 /// Original: `FILE_LLIST::add_node_list` (0x58e9b0, file_llist.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn file_llist_add_node_list(this: usize, first: *mut i32, last: *mut i32, list: usize) {
+pub(crate) unsafe extern "thiscall" fn file_llist_add_node_list(this: u32, first: *mut i32, last: *mut i32, list: u32) {
     write_u32(list + llist::CURSOR, read_u32(list + llist::HEAD));
     if exe::llist_get_next(list) == 0 {
         return;
@@ -720,7 +720,7 @@ pub(crate) unsafe extern "thiscall" fn file_llist_add_node_list(this: usize, fir
         }
         exe::crt_fseek(f, size as i32, 1);
         let mut next = -1i32;
-        if exe::crt_fread(&mut next as *mut i32 as usize, 4, 1, f) != 1 {
+        if exe::crt_fread(&mut next as *mut i32 as u32, 4, 1, f) != 1 {
             return file_llist_fail(0x1ac, 0x9c764c, FILE_LLIST_DISK_IO, f); // "Could not read next offset"
         }
         if next != -1 {
@@ -755,8 +755,8 @@ pub(crate) unsafe extern "thiscall" fn file_llist_add_node_list(this: usize, fir
 }
 
 /// Comparer for `new_file_llist`: only the original runs (it copies the path); it checks the copy and the size.
-pub(crate) unsafe extern "thiscall" fn compare_new_file_llist(this: usize, path: usize, record_size: u32) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> usize>(IDX_NEW_FILE_LLIST)(this, path, record_size);
+pub(crate) unsafe extern "thiscall" fn compare_new_file_llist(this: u32, path: u32, record_size: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_NEW_FILE_LLIST as u32)(this, path, record_size);
     let copy = read_usize(this);
     let same = copy != 0 && core::ffi::CStr::from_ptr(copy as *const core::ffi::c_char) == core::ffi::CStr::from_ptr(path as *const core::ffi::c_char);
     SCOREBOARD.record(r == this && same && read_u32(this + 4) == record_size,
@@ -766,18 +766,18 @@ pub(crate) unsafe extern "thiscall" fn compare_new_file_llist(this: usize, path:
 
 /// Comparer for `file_llist_add_node`: the file changes (it does not run twice), so only the original runs; it checks
 /// that the record it was given is in the file at the new last offset.
-pub(crate) unsafe extern "thiscall" fn compare_file_llist_add_node(this: usize, first: *mut i32, last: *mut i32, record: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, *mut i32, *mut i32, usize)>(IDX_FILE_LLIST_ADD_NODE)(this, first, last, record);
-    let wanted = core::slice::from_raw_parts(record as *const u8, read_u32(this + 4) as usize);
+pub(crate) unsafe extern "thiscall" fn compare_file_llist_add_node(this: u32, first: *mut i32, last: *mut i32, record: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, *mut i32, *mut i32, u32)>(IDX_FILE_LLIST_ADD_NODE as u32)(this, first, last, record);
+    let wanted = core::slice::from_raw_parts(record as *const u8, read_u32(this + 4) as u32 as usize);
     let found = file_llist_read_back(this, *last);
     SCOREBOARD.record(found == wanted, || format!("file_llist_add_node: the record at the last offset {} is not the one given", *last));
 }
 
 /// Comparer for `file_llist_add_node_list`: only the original runs (the file changes and the head may be removed from
 /// the in-memory list); it checks that the in-memory list's last record is in the file at the new last offset.
-pub(crate) unsafe extern "thiscall" fn compare_file_llist_add_node_list(this: usize, first: *mut i32, last: *mut i32, list: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, *mut i32, *mut i32, usize)>(IDX_FILE_LLIST_ADD_NODE_LIST);
-    let size = read_u32(this + 4) as usize;
+pub(crate) unsafe extern "thiscall" fn compare_file_llist_add_node_list(this: u32, first: *mut i32, last: *mut i32, list: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, *mut i32, *mut i32, u32)>(IDX_FILE_LLIST_ADD_NODE_LIST as u32);
+    let size = read_u32(this + 4) as u32;
     write_u32(list + llist::CURSOR, read_u32(list + llist::HEAD));
     let mut tail = Vec::new();
     loop {
@@ -785,7 +785,7 @@ pub(crate) unsafe extern "thiscall" fn compare_file_llist_add_node_list(this: us
         if n == 0 {
             break;
         }
-        tail = core::slice::from_raw_parts(n as *const u8, size).to_vec();
+        tail = core::slice::from_raw_parts(n as *const u8, size as usize).to_vec();
     }
     o(this, first, last, list);
     if !tail.is_empty() {
@@ -796,9 +796,9 @@ pub(crate) unsafe extern "thiscall" fn compare_file_llist_add_node_list(this: us
 
 /// Marks a file list as having no last node: -1 into the last offset (the first is not read).
 /// Original: `FILE_LLIST::reset_last_offset` (0x58f110, file_llist.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn file_llist_reset_last_offset(_this: usize, _first: *mut i32, last: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn file_llist_reset_last_offset(_this: u32, _first: *mut i32, last: *mut i32) -> u32 {
     *last = -1;
-    last as usize // eax = `last` (0x58f110): the history resets return it (batch 357's real game)
+    last as u32 // eax = `last` (0x58f110): the history resets return it (batch 357's real game)
 }
 
 /// Reads a chain of records from the file into a new in-memory list (`LLIST`, 0xe bytes, `operator new`): from the
@@ -810,7 +810,7 @@ pub(crate) unsafe extern "thiscall" fn file_llist_reset_last_offset(_this: usize
 /// does not open ("rb"; 0x22a) or a record that cannot be read (0x236, 0x250): the Disk I/O box, the file closed, the
 /// list destroyed and freed, and 0. The buffer is freed at the end.
 /// Original: `FILE_LLIST::get_nodes` (0x58f120, file_llist.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn file_llist_get_nodes(this: usize, first: i32, last: i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn file_llist_get_nodes(this: u32, first: i32, last: i32) -> u32 {
     if last == -1 {
         return 0;
     }
@@ -844,7 +844,7 @@ pub(crate) unsafe extern "thiscall" fn file_llist_get_nodes(this: usize, first: 
     exe::llist_add_tail(list, buf, size & 0xffff);
     // simplification: a failed read of the offset leaves the original's local unset; the copy reads -1
     let mut next = -1i32;
-    exe::crt_fread(&mut next as *mut i32 as usize, 4, 1, f);
+    exe::crt_fread(&mut next as *mut i32 as u32, 4, 1, f);
     while next != -1 && first != last {
         exe::crt_fseek(f, next, 0);
         if exe::crt_fread(buf, size, 1, f) != 1 {
@@ -855,7 +855,7 @@ pub(crate) unsafe extern "thiscall" fn file_llist_get_nodes(this: usize, first: 
         if next == last {
             break;
         }
-        exe::crt_fread(&mut next as *mut i32 as usize, 4, 1, f);
+        exe::crt_fread(&mut next as *mut i32 as u32, 4, 1, f);
     }
     exe::crt_fclose(f);
     exe::crt_free(buf);
@@ -863,22 +863,22 @@ pub(crate) unsafe extern "thiscall" fn file_llist_get_nodes(this: usize, first: 
 }
 
 /// Comparer for `file_llist_reset_last_offset`: the original on the offset, the copy on a local copy of it.
-pub(crate) unsafe extern "thiscall" fn compare_file_llist_reset_last_offset(this: usize, first: *mut i32, last: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn compare_file_llist_reset_last_offset(this: u32, first: *mut i32, last: *mut i32) -> u32 {
     let mut copy = *last;
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, *mut i32, *mut i32) -> usize>(IDX_FILE_LLIST_RESET_LAST_OFFSET)(this, first, last);
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, *mut i32, *mut i32) -> u32>(IDX_FILE_LLIST_RESET_LAST_OFFSET as u32)(this, first, last);
     let n = file_llist_reset_last_offset(this, first, &mut copy);
     // the copy writes a local: its eax is that local's address, the original's is `last`
-    SCOREBOARD.record(copy == *last && r == last as usize && n == &mut copy as *mut i32 as usize, || format!("file_llist_reset_last_offset: original {} rust {}, eax {:#x}", *last, copy, r));
+    SCOREBOARD.record(copy == *last && r == last as u32 && n == &mut copy as *mut i32 as u32, || format!("file_llist_reset_last_offset: original {} rust {}, eax {:#x}", *last, copy, r));
     r
 }
 
 /// Comparer for `file_llist_get_nodes`: both read the file; the lists must hold the same records in the same order
 /// (the copy's list is then destroyed and freed).
-pub(crate) unsafe extern "thiscall" fn compare_file_llist_get_nodes(this: usize, first: i32, last: i32) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, i32, i32) -> usize>(IDX_FILE_LLIST_GET_NODES)(this, first, last);
+pub(crate) unsafe extern "thiscall" fn compare_file_llist_get_nodes(this: u32, first: i32, last: i32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, i32, i32) -> u32>(IDX_FILE_LLIST_GET_NODES as u32)(this, first, last);
     let n = file_llist_get_nodes(this, first, last);
-    let size = read_u32(this + 4) as usize;
-    let records = |l: usize| {
+    let size = read_u32(this + 4) as u32;
+    let records = |l: u32| {
         let mut v = Vec::new();
         if l != 0 {
             let cursor = read_u32(l + llist::CURSOR);
@@ -888,7 +888,7 @@ pub(crate) unsafe extern "thiscall" fn compare_file_llist_get_nodes(this: usize,
                 if d == 0 {
                     break;
                 }
-                v.push(core::slice::from_raw_parts(d as *const u8, size).to_vec());
+                v.push(core::slice::from_raw_parts(d as *const u8, size as usize).to_vec());
             }
             write_u32(l + llist::CURSOR, cursor);
         }
@@ -923,7 +923,7 @@ pub(crate) unsafe extern "thiscall" fn compare_file_llist_get_nodes(this: usize,
 /// 0.3 more when the stadium's city is in the home club's nation. Home = W × F × home (not negative), away = f32(W × F)
 /// × away (f32, not negative); a home nation of reputation under 3500 caps home at 3 and lifts away to 2.5; an away
 /// nation under 3500 caps away at 3 and lifts home to 2.5. The points are × 1000, truncated.
-pub(crate) unsafe fn fifa_result_points(this: usize, fixture: Fixture) -> Result<Option<[(usize, u32); 2]>, ()> {
+pub(crate) unsafe fn fifa_result_points(this: u32, fixture: Fixture) -> Result<Option<[(u32, u32); 2]>, ()> {
     let (home, away) = (fixture.home_club(), fixture.away_club());
     let (hn, an) = (home.nation(), away.nation());
     if hn.is_null() || hn.continent() == 0 || an.is_null() || an.continent() == 0 || fixture.competition().is_null() {
@@ -952,7 +952,7 @@ pub(crate) unsafe fn fifa_result_points(this: usize, fixture: Fixture) -> Result
     let id = read_i32(comp.addr());
     let w = if id == read_i32(KEY_CLUB_COMP_FIFA_WORLD_CUP) {
         read_f64(rdata::F64_1_5)
-    } else if exe::comp_active_key_nation_of_fixture(comp, 0usize) == 0 {
+    } else if exe::comp_active_key_nation_of_fixture(comp, 0u32) == 0 {
         read_f64(rdata::F64_1_25)
     } else if comp.continent() != 0 && exe::national_teams_is_finals_comp(read_usize(G_NATIONAL_TEAMS), comp) != 0 {
         if id == read_i32(KEY_CLUB_COMP_FIFA_WORLD_CUP) || id == read_i32(KEY_CLUB_COMP_EUROPEAN_FOOTBALL_CHAMPIONSHIP) {
@@ -960,7 +960,7 @@ pub(crate) unsafe fn fifa_result_points(this: usize, fixture: Fixture) -> Result
         } else {
             read_f64(rdata::F64_1_1)
         }
-    } else if exe::comp_active_key_nation_of_fixture(comp, 0usize) == 1
+    } else if exe::comp_active_key_nation_of_fixture(comp, 0u32) == 1
         || (comp.continent() == 0 && exe::national_teams_is_finals_comp(read_usize(G_NATIONAL_TEAMS), comp) != 0) {
         read_f64(rdata::F64_1_1)
     } else if exe::friendly_is_friendly_competition(read_usize(G_FRIENDLY), comp) != 0 {
@@ -1029,16 +1029,16 @@ pub(crate) unsafe fn fifa_result_points(this: usize, fixture: Fixture) -> Result
 /// A FILE_LLIST error box, then the file is closed when given (0: left as it is). The text "v%s %s.%s %d (%s)"
 /// (version, file_llist.CPP's name and extension, `row`, `text`) at 0xae24d0, the title translated at 0xae28bc, the
 /// body (with the text) at 0xae26c4 and the box; the game continues.
-pub(crate) unsafe fn file_llist_fail(row: u32, text: usize, (title, body): (usize, usize), file: usize) {
-    let version: unsafe extern "C" fn(*mut u8, *mut u8, u32, usize) -> usize = core::mem::transmute(FN_UTILS_GET_VERSION_STRING);
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
-    let translate: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+pub(crate) unsafe fn file_llist_fail(row: u32, text: u32, (title, body): (u32, u32), file: u32) {
+    let version: unsafe extern "C" fn(*mut u8, *mut u8, u32, u32) -> u32 = core::mem::transmute(FN_UTILS_GET_VERSION_STRING as usize);
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
+    let translate: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     let (mut name, mut ext) = ([0u8; 256], [0u8; 256]);
     exe::crt_strtok(FILE_LLIST_CPP, 0, 0, name.as_mut_ptr(), ext.as_mut_ptr());
     let s = version(name.as_mut_ptr(), ext.as_mut_ptr(), row, text);
     format(0xae24d0, 0x9a8120, s, name.as_ptr(), ext.as_ptr(), row, text);
     translate(0xae28bc, title);
-    translate(0xae26c4, body, 0xae24d0usize);
+    translate(0xae26c4, body, 0xae24d0u32);
     exe::gui_show_message_box(0xae28bc, 0xae26c4, 0);
     if file != 0 {
         exe::crt_fclose(file);
@@ -1046,46 +1046,46 @@ pub(crate) unsafe fn file_llist_fail(row: u32, text: usize, (title, body): (usiz
 }
 
 /// Writes a 32-bit offset at the file's position; whether it went.
-pub(crate) unsafe fn file_llist_write_offset(file: usize, v: i32) -> bool {
-    exe::crt_fwrite(&v as *const i32 as usize, 4, 1, file) == 1
+pub(crate) unsafe fn file_llist_write_offset(file: u32, v: i32) -> bool {
+    exe::crt_fwrite(&v as *const i32 as u32, 4, 1, file) == 1
 }
 
 /// The `size` bytes of the file list's record at `offset`, read back ("rb"); empty when it cannot be read.
-pub(crate) unsafe fn file_llist_read_back(this: usize, offset: i32) -> Vec<u8> {
-    let size = read_u32(this + 4) as usize;
+pub(crate) unsafe fn file_llist_read_back(this: u32, offset: i32) -> Vec<u8> {
+    let size = read_u32(this + 4) as u32;
     let f = exe::crt_fopen(read_usize(this), 0x98f928); // "rb"
     if f == 0 {
         return Vec::new();
     }
-    let mut v = vec![0u8; size];
-    let ok = exe::crt_fseek(f, offset, 0) == 0 && exe::crt_fread(v.as_mut_ptr() as usize, size as u32, 1, f) == 1;
+    let mut v = vec![0u8; size as usize];
+    let ok = exe::crt_fseek(f, offset, 0) == 0 && exe::crt_fread(v.as_mut_ptr() as u32, size as u32, 1, f) == 1;
     exe::crt_fclose(f);
     if ok { v } else { Vec::new() }
 }
 
 /// `FIFA_RANKINGS::load_dat(archive)` (0x58d7a0, thiscall, ret 4): reads the table from the saved game.
-pub(crate) const FN_FIFA_RANKINGS_LOAD_DAT: usize = 0x58d7a0;
+pub(crate) const FN_FIFA_RANKINGS_LOAD_DAT: u32 = 0x58d7a0;
 
 /// The source file named in FILE_LLIST's error boxes.
-pub(crate) const FILE_LLIST_CPP: usize = 0x9c7540;
+pub(crate) const FILE_LLIST_CPP: u32 = 0x9c7540;
 
 /// The "Disk I/O Error" box: (title, body).
-pub(crate) const FILE_LLIST_DISK_IO: (usize, usize) = (0x9c7970, 0x9c78b0);
+pub(crate) const FILE_LLIST_DISK_IO: (u32, u32) = (0x9c7970, 0x9c78b0);
 
 /// The "Disk Space Error" box: (title, body).
-pub(crate) const FILE_LLIST_DISK_SPACE: (usize, usize) = (0x9c7774, 0x9c7680);
+pub(crate) const FILE_LLIST_DISK_SPACE: (u32, u32) = (0x9c7774, 0x9c7680);
 
 /// Destroys the FIFA ranking table: with a table (+0), each nation's results history (`fifa_ranking_entry::HISTORY`,
 /// `G_NATION_COUNT` entries of 0x2c bytes) freed when present, then the table; nothing is cleared.
 /// Original: `FIFA_RANKINGS::~FIFA_RANKINGS` (0x58cf20, fifa_rankings.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_fifa_rankings(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_fifa_rankings(this: u32) {
     let table = read_usize(this);
     if table == 0 {
         return;
     }
     let mut i = 0i32;
     while i < read_i32(G_NATION_COUNT) {
-        let history = read_usize(read_usize(this) + i as usize * 0x2c + fifa_ranking_entry::HISTORY);
+        let history = read_usize(read_usize(this) + i as u32 * 0x2c + fifa_ranking_entry::HISTORY);
         if history != 0 {
             exe::crt_free(history);
         }
@@ -1096,17 +1096,17 @@ pub(crate) unsafe extern "thiscall" fn drop_fifa_rankings(this: usize) {
 
 /// Destroys a file-backed list: the backing file path (+0) that the constructor copied is freed when present.
 /// Original: `FILE_LLIST::~FILE_LLIST` (0x58e330, fifa_rankings.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_file_llist(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_file_llist(this: u32) {
     let path = read_usize(this);
     if path != 0 {
         exe::crt_free(path);
     }
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_fifa_rankings(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_FIFA_RANKINGS)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_fifa_rankings(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_FIFA_RANKINGS as u32)(this)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_file_llist(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_FILE_LLIST)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_file_llist(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_FILE_LLIST as u32)(this)
 }

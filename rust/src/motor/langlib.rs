@@ -8,7 +8,7 @@ pub(crate) unsafe extern "C" fn langlib_get_language() -> i32 {
 }
 
 pub(crate) unsafe extern "C" fn compare_langlib_get_language() -> i32 {
-    let a = original_fn::<unsafe extern "C" fn() -> i32>(IDX_LANGLIB_GET_LANGUAGE)();
+    let a = original_fn::<unsafe extern "C" fn() -> i32>(IDX_LANGLIB_GET_LANGUAGE as u32)();
     let b = langlib_get_language();
     SCOREBOARD.record(a == b, || format!("langlib_get_language: original {} rust {}", a, b));
     a
@@ -17,7 +17,7 @@ pub(crate) unsafe extern "C" fn compare_langlib_get_language() -> i32 {
 /// Compares the strings two pointers point to, as strcmp (-1, 0 or 1): the order of the language table (qsort and
 /// bsearch by the key).
 /// Original: `langlib_compare_string_ptrs` (0x682060, Langlib.cpp, cdecl).
-pub(crate) unsafe extern "C" fn langlib_compare_string_ptrs(a: *const usize, b: *const usize) -> i32 {
+pub(crate) unsafe extern "C" fn langlib_compare_string_ptrs(a: *const u32, b: *const u32) -> i32 {
     covered!("rx04_1 compare keys");
     let (x, y) = (*a, *b);
     let mut i = 0;
@@ -47,9 +47,9 @@ pub(crate) unsafe extern "C" fn langlib_compare_string_ptrs(a: *const usize, b: 
 /// are never found that way, and it does not swap the piece numbers of a big-endian file (`langlib_change_language`
 /// does); the game only uses the table (`langlib_setup` is always called with 1).
 /// Original: `langlib_lookup_translation` (0x66fbb0, Langlib.cpp, cdecl).
-pub(crate) unsafe extern "C" fn langlib_lookup_translation(entry: usize, text: usize, index: usize) -> u32 {
+pub(crate) unsafe extern "C" fn langlib_lookup_translation(entry: u32, text: u32, index: u32) -> u32 {
     let mut key = [0u8; 0x800];
-    let k = key.as_mut_ptr() as usize;
+    let k = key.as_mut_ptr() as u32;
     langlib_normalise_key(text, k);
     if read_u32(G_LANGLIB_LOAD_IN_MEMORY) == 1 {
         langlib_lookup_in_table(entry, k, index)
@@ -61,15 +61,15 @@ pub(crate) unsafe extern "C" fn langlib_lookup_translation(entry: usize, text: u
 /// Side by side: the original into the caller's entry, the copy into an entry of its own (empty strings at first,
 /// deleted afterwards); the result, the position and the entry's strings and numbers must be equal. Only the table
 /// search: the file search reads language.ldb once per text, the copy too.
-pub(crate) unsafe extern "C" fn compare_langlib_lookup_translation(entry: usize, text: usize, index: usize) -> u32 {
-    let o = original_fn::<unsafe extern "C" fn(usize, usize, usize) -> u32>(IDX_LANGLIB_LOOKUP_TRANSLATION);
+pub(crate) unsafe extern "C" fn compare_langlib_lookup_translation(entry: u32, text: u32, index: u32) -> u32 {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32, u32) -> u32>(IDX_LANGLIB_LOOKUP_TRANSLATION as u32);
     if read_u32(G_LANGLIB_LOAD_IN_MEMORY) != 1 {
         return o(entry, text, index);
     }
-    let mut mine = [0usize; LANGLIB_ENTRY_SIZE / 4];
-    let m = mine.as_mut_ptr() as usize;
+    let mut mine = [0u32; (LANGLIB_ENTRY_SIZE / 4) as usize];
+    let m = mine.as_mut_ptr() as u32;
     let mut my_index = u32::MAX;
-    let b = langlib_lookup_translation(m, text, if index != 0 { &mut my_index as *mut u32 as usize } else { 0 });
+    let b = langlib_lookup_translation(m, text, if index != 0 { &mut my_index as *mut u32 as u32 } else { 0 });
     let a = o(entry, text, index);
     let their_index = if index != 0 { read_u32(index) } else { u32::MAX };
     let (ea, eb) = (langlib_entry_contents(entry), langlib_entry_contents(m));
@@ -87,7 +87,7 @@ pub(crate) unsafe extern "C" fn compare_langlib_lookup_translation(entry: usize,
 /// Overwrites a Norwegian player type word with its form 1, 2 or 3 (such as the definite form), when it is one of the
 /// words of `LANGLIB_NORWEGIAN_PLAYER_TYPES`.
 /// Original: `langlib_inflect_norwegian_player_type` (0x6820a0, Langlib.cpp, cdecl).
-pub(crate) unsafe extern "C" fn langlib_inflect_norwegian_player_type(text: usize, form: u32) {
+pub(crate) unsafe extern "C" fn langlib_inflect_norwegian_player_type(text: u32, form: u32) {
     covered!("rx04_5 norwegian player type");
     langlib_inflect_player_type(LANGLIB_NORWEGIAN_PLAYER_TYPES, text, form as u8);
 }
@@ -95,18 +95,18 @@ pub(crate) unsafe extern "C" fn langlib_inflect_norwegian_player_type(text: usiz
 /// Overwrites a German player type word with its case form 1, 2 or 3, when it is one of the words of
 /// `LANGLIB_GERMAN_PLAYER_TYPES`.
 /// Original: `langlib_inflect_german_player_type` (0x682150, Langlib.cpp, cdecl).
-pub(crate) unsafe extern "C" fn langlib_inflect_german_player_type(text: usize, form: u32) {
+pub(crate) unsafe extern "C" fn langlib_inflect_german_player_type(text: u32, form: u32) {
     covered!("rx04_5 german player type");
     langlib_inflect_player_type(LANGLIB_GERMAN_PLAYER_TYPES, text, form as u8);
 }
 
-pub(crate) unsafe extern "C" fn compare_langlib_inflect_norwegian_player_type(text: usize, form: u32) {
-    let o = original_fn::<unsafe extern "C" fn(usize, u32)>(IDX_LANGLIB_INFLECT_NORWEGIAN_PLAYER_TYPE);
+pub(crate) unsafe extern "C" fn compare_langlib_inflect_norwegian_player_type(text: u32, form: u32) {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32)>(IDX_LANGLIB_INFLECT_NORWEGIAN_PLAYER_TYPE as u32);
     compare_inflect(o, langlib_inflect_norwegian_player_type, "langlib_inflect_norwegian_player_type", text, form);
 }
 
-pub(crate) unsafe extern "C" fn compare_langlib_inflect_german_player_type(text: usize, form: u32) {
-    let o = original_fn::<unsafe extern "C" fn(usize, u32)>(IDX_LANGLIB_INFLECT_GERMAN_PLAYER_TYPE);
+pub(crate) unsafe extern "C" fn compare_langlib_inflect_german_player_type(text: u32, form: u32) {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32)>(IDX_LANGLIB_INFLECT_GERMAN_PLAYER_TYPE as u32);
     compare_inflect(o, langlib_inflect_german_player_type, "langlib_inflect_german_player_type", text, form);
 }
 
@@ -148,7 +148,7 @@ pub(crate) unsafe extern "C" fn compare_langlib_inflect_german_player_type(text:
 /// Swedish possessive compares a club suffix longer than the text with the memory before the caller's text (a match
 /// there works on stack bytes never written), which the copy takes as no match.
 /// Original: `langlib_apply_grammar_modifier` (0x6701f0, Langlib.cpp, cdecl).
-pub(crate) unsafe extern "C" fn langlib_apply_grammar_modifier(text: usize, before: usize, after: usize, gender: u32, after_gender: u32) -> usize {
+pub(crate) unsafe extern "C" fn langlib_apply_grammar_modifier(text: u32, before: u32, after: u32, gender: u32, after_gender: u32) -> u32 {
     let language = read_i32(G_LANGLIB_LANGUAGE);
     grammar_modifier_into(G_LANGLIB_GRAMMAR_OUT, language, text, before, after, (gender as u8 as i8, after_gender as u8 as i8))
 }
@@ -156,8 +156,8 @@ pub(crate) unsafe extern "C" fn langlib_apply_grammar_modifier(text: usize, befo
 /// Side by side: the copy first, on copies of the two marks (the rules may erase them) and into a buffer of its own;
 /// then the original on the caller's. The answer (output, `STR_EMPTY` or null), the text written and the marks left
 /// must be equal. A null text runs the original only.
-pub(crate) unsafe extern "C" fn compare_langlib_apply_grammar_modifier(text: usize, before: usize, after: usize, gender: u32, after_gender: u32) -> usize {
-    let o = original_fn::<GrammarModifierFn>(IDX_LANGLIB_APPLY_GRAMMAR_MODIFIER);
+pub(crate) unsafe extern "C" fn compare_langlib_apply_grammar_modifier(text: u32, before: u32, after: u32, gender: u32, after_gender: u32) -> u32 {
+    let o = original_fn::<GrammarModifierFn>(IDX_LANGLIB_APPLY_GRAMMAR_MODIFIER as u32);
     if text == 0 {
         return o(text, before, after, gender, after_gender);
     }
@@ -169,14 +169,14 @@ pub(crate) unsafe extern "C" fn compare_langlib_apply_grammar_modifier(text: usi
     mine_after.push(0);
     // the longest prefix and suffix, or a German competition word in place of the text, are under 0x100 bytes
     let mut mine = vec![0u8; input.len() + 0x100];
-    let r = grammar_modifier_into(mine.as_mut_ptr() as usize, language, text, mine_before.as_mut_ptr() as usize,
-        mine_after.as_mut_ptr() as usize, (gender as u8 as i8, after_gender as u8 as i8));
+    let r = grammar_modifier_into(mine.as_mut_ptr() as u32, language, text, mine_before.as_mut_ptr() as u32,
+        mine_after.as_mut_ptr() as u32, (gender as u8 as i8, after_gender as u8 as i8));
     let ro = o(text, before, after, gender, after_gender);
-    let kind = |v: usize, own: usize| if v == 0 { 0 } else if v == STR_EMPTY { 1 } else if v == own { 2 } else { 3 };
-    let (ta, tb) = (grammar_string(G_LANGLIB_GRAMMAR_OUT), grammar_string(mine.as_ptr() as usize));
-    let (ba, bb) = (grammar_string(before), grammar_string(mine_before.as_ptr() as usize));
-    let (aa, ab) = (grammar_string(after), grammar_string(mine_after.as_ptr() as usize));
-    let same = kind(ro, G_LANGLIB_GRAMMAR_OUT) == kind(r, mine.as_ptr() as usize) && ta == tb && ba == bb && aa == ab;
+    let kind = |v: u32, own: u32| if v == 0 { 0 } else if v == STR_EMPTY { 1 } else if v == own { 2 } else { 3 };
+    let (ta, tb) = (grammar_string(G_LANGLIB_GRAMMAR_OUT), grammar_string(mine.as_ptr() as u32));
+    let (ba, bb) = (grammar_string(before), grammar_string(mine_before.as_ptr() as u32));
+    let (aa, ab) = (grammar_string(after), grammar_string(mine_after.as_ptr() as u32));
+    let same = kind(ro, G_LANGLIB_GRAMMAR_OUT) == kind(r, mine.as_ptr() as u32) && ta == tb && ba == bb && aa == ab;
     SCOREBOARD.record(same, || format!("langlib_apply_grammar_modifier(language {}, {:?}, {:?}, {:?}, {}, {}): original {:#x} {:?} marks {:?} {:?}; rust {:#x} {:?} marks {:?} {:?}",
         language, String::from_utf8_lossy(&input), String::from_utf8_lossy(&marks_before), String::from_utf8_lossy(&marks_after),
         gender as u8 as i8, after_gender as u8 as i8, ro, String::from_utf8_lossy(&ta), String::from_utf8_lossy(&ba),
@@ -209,9 +209,9 @@ pub(crate) unsafe extern "C" fn langlib_change_language(language: i32, progress:
         return 0;
     }
     let mut message = [0u8; 0xc8];
-    let msg = message.as_mut_ptr() as usize;
+    let msg = message.as_mut_ptr() as u32;
     if progress != 0 {
-        let sprintf: unsafe extern "C" fn(usize, usize, ...) -> usize = core::mem::transmute(FN_LANGLIB_SPRINTF);
+        let sprintf: unsafe extern "C" fn(u32, u32, ...) -> u32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
         sprintf(msg, LANGLIB_CHANGING_LANGUAGE);
     }
     langlib_free_table();
@@ -223,7 +223,7 @@ pub(crate) unsafe extern "C" fn langlib_change_language(language: i32, progress:
     }
     let swap = exe::utils_read_file_format_marker(file) == LANGLIB_SWAPPED_MARKER;
     let mut version = 0u32;
-    langlib_read_word(file, swap, &mut version as *mut u32 as usize);
+    langlib_read_word(file, swap, &mut version as *mut u32 as u32);
     if version != 1 && version != 2 {
         langlib_fail(0x1ef, LANGLIB_NOT_A_DATABASE);
         exe::crt_fclose(file);
@@ -240,8 +240,8 @@ pub(crate) unsafe extern "C" fn langlib_change_language(language: i32, progress:
     let mut i = 0;
     while i < read_i32(G_LANGLIB_FILE_LANGUAGE_COUNT) {
         let mut id = 0i32;
-        langlib_read_word(file, swap, &mut id as *mut i32 as usize);
-        let count = read_u32(G_LANGLIB_AVAILABLE_COUNT) as usize;
+        langlib_read_word(file, swap, &mut id as *mut i32 as u32);
+        let count = read_u32(G_LANGLIB_AVAILABLE_COUNT) as u32;
         write_i32(G_LANGLIB_AVAILABLE + 4 * count, id);
         if !(version == 2 && (id == 0 || id == 1)) {
             if id == language {
@@ -282,7 +282,7 @@ pub(crate) unsafe extern "C" fn langlib_change_language(language: i32, progress:
     }
     let mut k = 0i32;
     while k < read_i32(G_LANGLIB_ENTRY_COUNT) {
-        langlib_read_entry(file, read_usize(G_LANGLIB_TABLE) + k as usize * LANGLIB_ENTRY_SIZE, swap);
+        langlib_read_entry(file, read_usize(G_LANGLIB_TABLE) + k as u32 * LANGLIB_ENTRY_SIZE, swap);
         let count = read_i32(G_LANGLIB_ENTRY_COUNT);
         if progress != 0 && (k % 250 == 0 || k == count - 1) {
             exe::screenmanager_send_network_status_message(G_SCREEN_MANAGER, msg, k + 1, count as u32, -1);
@@ -298,7 +298,7 @@ pub(crate) unsafe extern "C" fn langlib_change_language(language: i32, progress:
 /// original loads (destroying the copy's table); the result and the whole state (`langlib_state_digest`) must be
 /// equal.
 pub(crate) unsafe extern "C" fn compare_langlib_change_language(language: i32, progress: u32) -> u32 {
-    let o = original_fn::<unsafe extern "C" fn(i32, u32) -> u32>(IDX_LANGLIB_CHANGE_LANGUAGE);
+    let o = original_fn::<unsafe extern "C" fn(i32, u32) -> u32>(IDX_LANGLIB_CHANGE_LANGUAGE as u32);
     let before = read_i32(G_LANGLIB_LANGUAGE);
     let b = langlib_change_language(language, progress);
     let (db, lb) = (langlib_state_digest(), read_i32(G_LANGLIB_LANGUAGE));
@@ -314,11 +314,11 @@ pub(crate) unsafe extern "C" fn compare_langlib_change_language(language: i32, p
 /// (`load_in_memory` 1, what the game passes), then the language the keyboard layout suggests
 /// (`langlib_language_of_keyboard`) is set and loaded without progress messages. Returns the load's result.
 /// Original: `langlib_setup` (0x66e790, Langlib.cpp, cdecl).
-pub(crate) unsafe extern "C" fn langlib_setup(path: usize, load_in_memory: u32) -> u32 {
+pub(crate) unsafe extern "C" fn langlib_setup(path: u32, load_in_memory: u32) -> u32 {
     covered!("rx04_3 setup");
     write_u32(G_LANGLIB_LOAD_IN_MEMORY, load_in_memory);
     copy_c_string(G_LANGLIB_DATABASE_PATH, path);
-    let keyboard: unsafe extern "system" fn(u32) -> usize = core::mem::transmute(read_usize(IAT_GET_KEYBOARD_LAYOUT));
+    let keyboard: unsafe extern "system" fn(u32) -> u32 = core::mem::transmute(read_usize(IAT_GET_KEYBOARD_LAYOUT) as usize);
     let language = langlib_language_of_keyboard(keyboard(0) as u32 & 0xffff);
     write_i32(G_LANGLIB_LANGUAGE, language);
     langlib_change_language(language, 0)
@@ -326,8 +326,8 @@ pub(crate) unsafe extern "C" fn langlib_setup(path: usize, load_in_memory: u32) 
 
 /// Side by side, one after the other, as `compare_langlib_change_language`: the copy, the language restored, the
 /// original; the result and the state must be equal.
-pub(crate) unsafe extern "C" fn compare_langlib_setup(path: usize, load_in_memory: u32) -> u32 {
-    let o = original_fn::<unsafe extern "C" fn(usize, u32) -> u32>(IDX_LANGLIB_SETUP);
+pub(crate) unsafe extern "C" fn compare_langlib_setup(path: u32, load_in_memory: u32) -> u32 {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32) -> u32>(IDX_LANGLIB_SETUP as u32);
     let before = read_i32(G_LANGLIB_LANGUAGE);
     let b = langlib_setup(path, load_in_memory);
     let db = langlib_state_digest();
@@ -351,7 +351,7 @@ pub(crate) unsafe extern "C" fn langlib_shutdown() -> u32 {
 /// The copy shuts down (it cannot run after the original: the table would be gone), which must leave no table and
 /// language -1; then the original runs on what is left. Returns the copy's result.
 pub(crate) unsafe extern "C" fn compare_langlib_shutdown() -> u32 {
-    let o = original_fn::<unsafe extern "C" fn() -> u32>(IDX_LANGLIB_SHUTDOWN);
+    let o = original_fn::<unsafe extern "C" fn() -> u32>(IDX_LANGLIB_SHUTDOWN as u32);
     let r = langlib_shutdown();
     let (table, language) = (read_usize(G_LANGLIB_TABLE), read_i32(G_LANGLIB_LANGUAGE));
     SCOREBOARD.record(table == 0 && language == -1, || format!("langlib_shutdown: table {:#x} language {}", table, language));
@@ -369,12 +369,12 @@ pub(crate) unsafe extern "C" fn langlib_is_language_available(id: i32) -> u32 {
     }
     covered!("rx04_4 language available");
     let n = read_i32(G_LANGLIB_AVAILABLE_COUNT);
-    (0..n.max(0) as usize).any(|k| read_i32(G_LANGLIB_AVAILABLE + 4 * k) == id) as u32
+    (0..n.max(0) as u32).any(|k| read_i32(G_LANGLIB_AVAILABLE + 4 * k) == id) as u32
 }
 
 /// Side by side (it only reads), except before the setup (the error box): then only the original.
 pub(crate) unsafe extern "C" fn compare_langlib_is_language_available(id: i32) -> u32 {
-    let o = original_fn::<unsafe extern "C" fn(i32) -> u32>(IDX_LANGLIB_IS_LANGUAGE_AVAILABLE);
+    let o = original_fn::<unsafe extern "C" fn(i32) -> u32>(IDX_LANGLIB_IS_LANGUAGE_AVAILABLE as u32);
     if read_i32(G_LANGLIB_LANGUAGE) == -1 {
         return o(id);
     }
@@ -387,7 +387,7 @@ pub(crate) unsafe extern "C" fn compare_langlib_is_language_available(id: i32) -
 /// Builds an empty language table entry: its three strings null (the 10 piece numbers are left as they are).
 /// Returns the entry.
 /// Original: `LANGLIB_ENTRY::LANGLIB_ENTRY` (0x66f4c0, Langlib.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn langlib_entry_new(this: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn langlib_entry_new(this: u32) -> u32 {
     covered!("rx04_4 entry built");
     for slot in [LANGLIB_ENTRY_KEY, LANGLIB_ENTRY_ARG_FORMAT, LANGLIB_ENTRY_TRANSLATION] {
         write_usize(this + slot, 0);
@@ -397,13 +397,13 @@ pub(crate) unsafe extern "thiscall" fn langlib_entry_new(this: usize) -> usize {
 
 /// Side by side: the copy on an entry of its own filled with 0xcd, the original on the caller's; the three strings
 /// must both be null and the rest of the copy's entry untouched.
-pub(crate) unsafe extern "thiscall" fn compare_langlib_entry_new(this: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> usize>(IDX_LANGLIB_ENTRY_NEW);
-    let mut mine = [0xcdu8; LANGLIB_ENTRY_SIZE];
-    let m = mine.as_mut_ptr() as usize;
+pub(crate) unsafe extern "thiscall" fn compare_langlib_entry_new(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_LANGLIB_ENTRY_NEW as u32);
+    let mut mine = [0xcdu8; LANGLIB_ENTRY_SIZE as usize];
+    let m = mine.as_mut_ptr() as u32;
     let b = langlib_entry_new(m);
     let a = o(this);
-    let ok = a == this && b == m && (0..12).all(|k| read_u8(this + k) == mine[k]) && mine[12..].iter().all(|&v| v == 0xcd);
+    let ok = a == this && b == m && (0..12).all(|k| read_u8(this + k) == mine[k as usize]) && mine[12..].iter().all(|&v| v == 0xcd);
     SCOREBOARD.record(ok, || format!("LANGLIB_ENTRY::LANGLIB_ENTRY: original {:x?} rust {:x?}", (0..12).map(|k| read_u8(this + k)).collect::<Vec<_>>(),
         mine));
     a
@@ -412,7 +412,7 @@ pub(crate) unsafe extern "thiscall" fn compare_langlib_entry_new(this: usize) ->
 /// Destroys a language table entry: deletes its key, its argument format and its translation (the ones not null),
 /// in that order.
 /// Original: `LANGLIB_ENTRY::~LANGLIB_ENTRY` (0x66ea10, Langlib.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn langlib_entry_drop(this: usize) {
+pub(crate) unsafe extern "thiscall" fn langlib_entry_drop(this: u32) {
     covered!("rx04_4 entry destroyed");
     for slot in [LANGLIB_ENTRY_KEY, LANGLIB_ENTRY_ARG_FORMAT, LANGLIB_ENTRY_TRANSLATION] {
         let p = read_usize(this + slot);
@@ -424,10 +424,10 @@ pub(crate) unsafe extern "thiscall" fn langlib_entry_drop(this: usize) {
 
 /// A destructor cannot run twice on the same strings: the copy destroys an entry of its own holding copies of the
 /// three strings, then the original destroys the caller's (nothing to compare: what they do is free).
-pub(crate) unsafe extern "thiscall" fn compare_langlib_entry_drop(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_LANGLIB_ENTRY_DROP);
-    let mut mine = [0usize; LANGLIB_ENTRY_SIZE / 4];
-    let m = mine.as_mut_ptr() as usize;
+pub(crate) unsafe extern "thiscall" fn compare_langlib_entry_drop(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_LANGLIB_ENTRY_DROP as u32);
+    let mut mine = [0u32; (LANGLIB_ENTRY_SIZE / 4) as usize];
+    let m = mine.as_mut_ptr() as u32;
     for slot in [LANGLIB_ENTRY_KEY, LANGLIB_ENTRY_ARG_FORMAT, LANGLIB_ENTRY_TRANSLATION] {
         if read_usize(this + slot) != 0 {
             langlib_replace_string(m + slot, read_usize(this + slot));
@@ -439,7 +439,7 @@ pub(crate) unsafe extern "thiscall" fn compare_langlib_entry_drop(this: usize) {
 
 /// Replaces the string at `slot` by a copy of `src`, as the library does: the old one deleted first, then the new one
 /// (`operator new` of its length + 1) stored and filled.
-pub(crate) unsafe fn langlib_replace_string(slot: usize, src: usize) {
+pub(crate) unsafe fn langlib_replace_string(slot: u32, src: u32) {
     let old = read_usize(slot);
     if old != 0 {
         exe::crt_operator_delete(old);
@@ -450,14 +450,14 @@ pub(crate) unsafe fn langlib_replace_string(slot: usize, src: usize) {
 }
 
 /// The error box of Langlib.cpp `row` and the message kept as the last error.
-pub(crate) unsafe fn langlib_fail(row: u32, message: usize) {
+pub(crate) unsafe fn langlib_fail(row: u32, message: u32) {
     show_error_box(LANGLIB_CPP, row);
     copy_c_string(G_LANGLIB_LAST_ERROR, message);
 }
 
 /// The key of a text as the table keeps it: without the braces and the spaces, the "\n" escape as a line break and
 /// the '\"' escape as a quote (other backslashes stay).
-pub(crate) unsafe fn langlib_normalise_key(text: usize, key: usize) {
+pub(crate) unsafe fn langlib_normalise_key(text: u32, key: u32) {
     let (mut i, mut n) = (0, 0);
     while read_u8(text + i) != 0 {
         let c = read_u8(text + i);
@@ -486,12 +486,12 @@ pub(crate) unsafe fn langlib_normalise_key(text: usize, key: usize) {
 
 /// The binary search of the table: the key goes in a search entry of its own (its second string, which is what the
 /// search compares through), found entries are copied.
-pub(crate) unsafe fn langlib_lookup_in_table(entry: usize, key: usize, index: usize) -> u32 {
+pub(crate) unsafe fn langlib_lookup_in_table(entry: u32, key: u32, index: u32) -> u32 {
     covered!("rx04_1 lookup in table");
     let copy = exe::crt_operator_new(c_string_len(key) as u32 + 1);
     copy_c_string(copy, key);
     let table = read_usize(G_LANGLIB_TABLE);
-    let found = exe::crt_bsearch(&copy as *const usize as usize, table, read_u32(G_LANGLIB_ENTRY_COUNT), LANGLIB_ENTRY_SIZE as u32,
+    let found = exe::crt_bsearch(&copy as *const u32 as u32, table, read_u32(G_LANGLIB_ENTRY_COUNT), LANGLIB_ENTRY_SIZE as u32,
         LANGLIB_KEY_ORDER);
     let mut r = 0;
     if found != 0 {
@@ -507,7 +507,7 @@ pub(crate) unsafe fn langlib_lookup_in_table(entry: usize, key: usize, index: us
 }
 
 /// The search in language.ldb, record by record (see `langlib_lookup_translation`).
-pub(crate) unsafe fn langlib_lookup_in_file(entry: usize, key: usize) -> u32 {
+pub(crate) unsafe fn langlib_lookup_in_file(entry: u32, key: u32) -> u32 {
     covered!("rx04_1 lookup in file");
     let file = exe::crt_fopen(G_LANGLIB_DATABASE_PATH, LANGLIB_READ_MODE);
     if file == 0 {
@@ -522,7 +522,7 @@ pub(crate) unsafe fn langlib_lookup_in_file(entry: usize, key: usize) -> u32 {
         langlib_read_line(file, LANGLIB_RECORD_TEXT);
         langlib_replace_string(entry + LANGLIB_ENTRY_KEY, G_LANGLIB_LINE);
         let mut read_key = [0u8; 0x800];
-        let r = read_key.as_mut_ptr() as usize;
+        let r = read_key.as_mut_ptr() as u32;
         let s = read_usize(entry + LANGLIB_ENTRY_KEY);
         let (mut j, mut n) = (0, 0);
         while read_u8(s + j) != 0 {
@@ -570,7 +570,7 @@ pub(crate) unsafe fn langlib_lookup_in_file(entry: usize, key: usize) -> u32 {
 }
 
 /// The three strings and the 10 numbers of an entry, for the comparers.
-pub(crate) unsafe fn langlib_entry_contents(e: usize) -> (Vec<Vec<u8>>, Vec<u32>) {
+pub(crate) unsafe fn langlib_entry_contents(e: u32) -> (Vec<Vec<u8>>, Vec<u32>) {
     let s = [LANGLIB_ENTRY_KEY, LANGLIB_ENTRY_ARG_FORMAT, LANGLIB_ENTRY_TRANSLATION].iter()
         .map(|&o| { let p = read_usize(e + o); if p == 0 { Vec::new() } else { c_string_bytes(p) } }).collect();
     (s, (0..10).map(|k| read_u32(e + LANGLIB_ENTRY_ORDER + 4 * k)).collect())
@@ -578,12 +578,12 @@ pub(crate) unsafe fn langlib_entry_contents(e: usize) -> (Vec<Vec<u8>>, Vec<u32>
 
 /// Finds `text` among the base forms of a player type table and overwrites it with its form `form` (1 to 3); any
 /// other form, or a word not in the table, leaves the text as it is.
-pub(crate) unsafe fn langlib_inflect_player_type(table: usize, text: usize, form: u8) {
+pub(crate) unsafe fn langlib_inflect_player_type(table: u32, text: u32, form: u8) {
     let mut row = table;
     while read_u8(read_usize(row)) != 0 {
         if c_string_bytes_eq(read_usize(row), text) {
             if (1..=3).contains(&form) {
-                copy_c_string(text, read_usize(row + 4 * form as usize));
+                copy_c_string(text, read_usize(row + 4 * form as u32));
             }
             return;
         }
@@ -593,26 +593,26 @@ pub(crate) unsafe fn langlib_inflect_player_type(table: usize, text: usize, form
 
 /// Side by side: the copy on a copy of the text (0x100 bytes, more than the longest form), the original on the
 /// caller's; the texts must be equal.
-pub(crate) unsafe fn compare_inflect(o: unsafe extern "C" fn(usize, u32), copy: unsafe extern "C" fn(usize, u32), what: &str, text: usize, form: u32) {
+pub(crate) unsafe fn compare_inflect(o: unsafe extern "C" fn(u32, u32), copy: unsafe extern "C" fn(u32, u32), what: &str, text: u32, form: u32) {
     let mut mine = [0u8; 0x100];
     let before = c_string_bytes(text);
     mine[..before.len().min(0xff)].copy_from_slice(&before[..before.len().min(0xff)]);
-    copy(mine.as_mut_ptr() as usize, form);
+    copy(mine.as_mut_ptr() as u32, form);
     o(text, form);
-    let (ta, tb) = (c_string_bytes(text), c_string_bytes(mine.as_ptr() as usize));
+    let (ta, tb) = (c_string_bytes(text), c_string_bytes(mine.as_ptr() as u32));
     SCOREBOARD.record(ta == tb, || format!("{}({:?}, {}): original {:?} rust {:?}", what, String::from_utf8_lossy(&before), form as u8,
         String::from_utf8_lossy(&ta), String::from_utf8_lossy(&tb)));
 }
 
 /// A C string of any length, without its terminator.
-pub(crate) unsafe fn grammar_string(s: usize) -> Vec<u8> {
-    core::slice::from_raw_parts(s as *const u8, c_string_len(s)).to_vec()
+pub(crate) unsafe fn grammar_string(s: u32) -> Vec<u8> {
+    core::slice::from_raw_parts(s as *const u8, c_string_len(s) as usize).to_vec()
 }
 
 /// The grammar modifier writing to `out`: the prefix, the text and the suffix the rules of the language give, joined
 /// (and, in French, contracted). Returns `out`, `STR_EMPTY` for a null text, or 0 when a possessive is asked of an
 /// empty text (English, German, Danish, Dutch, Norwegian, Swedish).
-pub(crate) unsafe fn grammar_modifier_into(out: usize, language: i32, text: usize, before: usize, after: usize, genders: (i8, i8)) -> usize {
+pub(crate) unsafe fn grammar_modifier_into(out: u32, language: i32, text: u32, before: u32, after: u32, genders: (i8, i8)) -> u32 {
     write_u8(out, 0);
     if text == 0 {
         return STR_EMPTY;
@@ -664,7 +664,7 @@ pub(crate) unsafe fn grammar_modifier_into(out: usize, language: i32, text: usiz
 }
 
 /// Reads one dword of language.ldb, byte-swapped when the file is big-endian.
-pub(crate) unsafe fn langlib_read_word(file: usize, swap: bool, to: usize) {
+pub(crate) unsafe fn langlib_read_word(file: u32, swap: bool, to: u32) {
     exe::crt_fread(to, 4, 1, file);
     if swap {
         write_u32(to, read_u32(to).swap_bytes());
@@ -679,7 +679,7 @@ pub(crate) unsafe fn langlib_free_table() -> u32 {
         return 0;
     }
     exe::crt_vector_destructor_iterator(table, LANGLIB_ENTRY_SIZE as u32, read_u32(table - 4), LANGLIB_ENTRY_DROP);
-    let delete: unsafe extern "C" fn(usize) -> u32 = core::mem::transmute(FN_CRT_OPERATOR_DELETE);
+    let delete: unsafe extern "C" fn(u32) -> u32 = core::mem::transmute(FN_CRT_OPERATOR_DELETE as usize);
     let r = delete(table - 4);
     write_usize(G_LANGLIB_TABLE, 0);
     r
@@ -704,7 +704,7 @@ pub(crate) unsafe fn langlib_new_table() -> bool {
 /// Reads one text record into a table entry: the key (its braces taken out), the argument format, the requested
 /// language's translation and piece numbers (the others skipped), then the key without spaces and with "\n" as a
 /// line break.
-pub(crate) unsafe fn langlib_read_entry(file: usize, e: usize, swap: bool) {
+pub(crate) unsafe fn langlib_read_entry(file: u32, e: u32, swap: bool) {
     langlib_read_line(file, LANGLIB_RECORD_TEXT);
     langlib_replace_string(e + LANGLIB_ENTRY_KEY, G_LANGLIB_LINE);
     langlib_read_line(file, LANGLIB_RECORD_ARG_FORMAT);
@@ -767,14 +767,14 @@ pub(crate) unsafe fn langlib_state_digest() -> u64 {
         G_LANGLIB_LOAD_IN_MEMORY] {
         eat(&read_u32(g).to_le_bytes());
     }
-    for k in 0..(read_u32(G_LANGLIB_AVAILABLE_COUNT) as usize).min(16) {
+    for k in 0..(read_u32(G_LANGLIB_AVAILABLE_COUNT) as u32).min(16) {
         eat(&read_u32(G_LANGLIB_AVAILABLE + 4 * k).to_le_bytes());
     }
     eat(&c_string_bytes(G_LANGLIB_LAST_ERROR));
     eat(&c_string_bytes(G_LANGLIB_DATABASE_PATH));
     let table = read_usize(G_LANGLIB_TABLE);
     if table != 0 {
-        for k in 0..read_u32(G_LANGLIB_ENTRY_COUNT) as usize {
+        for k in 0..read_u32(G_LANGLIB_ENTRY_COUNT) as u32 {
             let (s, n) = langlib_entry_contents(table + k * LANGLIB_ENTRY_SIZE);
             for t in &s {
                 eat(t);
@@ -813,18 +813,18 @@ pub(crate) fn langlib_language_of_keyboard(layout: u32) -> i32 {
 }
 
 /// Reads `n` bytes of language.ldb into the scratch line.
-pub(crate) unsafe fn langlib_read_line(file: usize, n: u32) {
+pub(crate) unsafe fn langlib_read_line(file: u32, n: u32) {
     exe::crt_fread(G_LANGLIB_LINE, 1, n, file);
 }
 
 /// Skips the record of one other language: its translation and its 10 piece numbers.
-pub(crate) unsafe fn langlib_skip_language(file: usize) {
+pub(crate) unsafe fn langlib_skip_language(file: u32) {
     langlib_read_line(file, LANGLIB_RECORD_TEXT);
     exe::crt_fread(G_LANGLIB_LINE, 4, 10, file);
 }
 
 /// Copies a table entry: its three strings (each replaced in `entry`) and its 10 piece numbers.
-pub(crate) unsafe fn langlib_copy_entry(entry: usize, from: usize) {
+pub(crate) unsafe fn langlib_copy_entry(entry: u32, from: u32) {
     for slot in [LANGLIB_ENTRY_KEY, LANGLIB_ENTRY_ARG_FORMAT, LANGLIB_ENTRY_TRANSLATION] {
         langlib_replace_string(entry + slot, read_usize(from + slot));
     }
@@ -834,7 +834,7 @@ pub(crate) unsafe fn langlib_copy_entry(entry: usize, from: usize) {
 }
 
 /// Whether two C strings are equal (strcmp == 0).
-pub(crate) unsafe fn c_string_bytes_eq(a: usize, b: usize) -> bool {
+pub(crate) unsafe fn c_string_bytes_eq(a: u32, b: u32) -> bool {
     let mut i = 0;
     loop {
         let c = read_u8(a + i);
@@ -852,7 +852,7 @@ pub(crate) unsafe fn c_string_bytes_eq(a: usize, b: usize) -> bool {
 /// ("'" after a final "s" or "S", otherwise "'s"); the mark before "an" or "An" gives the article by the first letter
 /// ("an " or "An " before a vowel, otherwise "a " or "A "). Returns false (the caller returns null) for a possessive
 /// of an empty text.
-pub(crate) unsafe fn grammar_english(before: usize, after: usize, text: &mut Vec<u8>, prefix: &mut Vec<u8>, suffix: &mut Vec<u8>) -> bool {
+pub(crate) unsafe fn grammar_english(before: u32, after: u32, text: &mut Vec<u8>, prefix: &mut Vec<u8>, suffix: &mut Vec<u8>) -> bool {
     if c_string_bytes_eq(before, GRAMMAR_MARK_UPPER) {
         grammar_upper_first(text);
     }
@@ -881,7 +881,7 @@ pub(crate) unsafe fn grammar_english(before: usize, after: usize, text: &mut Vec
 /// feminine, 2 masculine plural, 3 feminine plural, 4 without article); any other mark that is not empty is erased in
 /// the caller's string. After the text: "s" adds nothing, the marks of `PORTUGUESE_AFTER` the participle by the second
 /// gender byte, and any other mark that is not empty is erased.
-pub(crate) unsafe fn grammar_portuguese(before: usize, after: usize, genders: (i8, i8), text: &mut [u8], prefix: &mut Vec<u8>, suffix: &mut Vec<u8>) {
+pub(crate) unsafe fn grammar_portuguese(before: u32, after: u32, genders: (i8, i8), text: &mut [u8], prefix: &mut Vec<u8>, suffix: &mut Vec<u8>) {
     if c_string_bytes_eq(before, GRAMMAR_MARK_UPPER) {
         covered!("r7_01_1 portuguese upper");
         grammar_upper_first(text);
@@ -920,7 +920,7 @@ pub(crate) unsafe fn grammar_portuguese(before: usize, after: usize, genders: (i
 /// "Stadium" or "Parc", turn a leading "les "/"Les "/"le "/"Le " into "aux "/"Aux "/"au "/"Au ", and give "à "
 /// otherwise; any other mark that is not empty is erased in the caller's string. After the text: "s" adds nothing,
 /// the marks of `FRENCH_AFTER` the verb by the second gender byte, and any other mark that is not empty is erased.
-pub(crate) unsafe fn grammar_french(before: usize, after: usize, genders: (i8, i8), text: &mut Vec<u8>, prefix: &mut Vec<u8>, suffix: &mut Vec<u8>) {
+pub(crate) unsafe fn grammar_french(before: u32, after: u32, genders: (i8, i8), text: &mut Vec<u8>, prefix: &mut Vec<u8>, suffix: &mut Vec<u8>) {
     if c_string_bytes_eq(before, GRAMMAR_MARK_UPPER) {
         covered!("r7_01_1 french upper");
         grammar_upper_first(text);
@@ -968,7 +968,7 @@ pub(crate) unsafe fn grammar_french(before: usize, after: usize, genders: (i8, i
             // the original sprintfs the format into the output, which the tail then keeps instead of the text
             let mut joined = grammar_string(format);
             joined.truncate(joined.len() - 2); // the "%s"
-            joined.extend_from_slice(&text[c_string_len(article)..]);
+            joined.extend_from_slice(&text[c_string_len(article) as usize..]);
             *text = joined;
         } else {
             covered!("r7_01_1 french ground");
@@ -996,14 +996,14 @@ pub(crate) unsafe fn grammar_french_contraction(out: &mut Vec<u8>) {
     let (at, cut) = if let Some(at) = french_find(out, FRENCH_DE_LE[0]).or_else(|| french_find(out, FRENCH_DE_LE[1])) {
         (at, 3)
     } else if let Some(at) = french_find(out, FRENCH_A_LE[0]).or_else(|| french_find(out, FRENCH_A_LE[1])) {
-        out[at] = b'a';
+        out[at as usize] = b'a';
         (at, 2)
     } else {
         return;
     };
     covered!("r7_01_1 french contraction");
-    out[at + 1] = b'u';
-    out.drain(at + 2..at + 2 + cut);
+    out[(at + 1) as usize] = b'u';
+    out.drain(at as usize + 2..(at + 2 + cut) as usize);
 }
 
 /// The Italian rules. Before the text: "upper" puts the first letter in upper case, "lower" the whole text in lower
@@ -1013,7 +1013,7 @@ pub(crate) unsafe fn grammar_french_contraction(out: &mut Vec<u8>) {
 /// second gender byte up to 1 and " partite" above, the marks of `ITALIAN_AFTER` ("eliminata", "promossa",
 /// "giorno"...) the participle or noun by the second gender byte (0..8; anything else gives " "), and any other mark
 /// that is not empty is erased.
-pub(crate) unsafe fn grammar_italian(before: usize, after: usize, genders: (i8, i8), text: &mut [u8], prefix: &mut Vec<u8>, suffix: &mut Vec<u8>) {
+pub(crate) unsafe fn grammar_italian(before: u32, after: u32, genders: (i8, i8), text: &mut [u8], prefix: &mut Vec<u8>, suffix: &mut Vec<u8>) {
     if c_string_bytes_eq(before, GRAMMAR_MARK_UPPER) {
         covered!("r7_01_1 italian upper");
         grammar_upper_first(text);
@@ -1048,7 +1048,7 @@ pub(crate) unsafe fn grammar_italian(before: usize, after: usize, genders: (i8, 
 /// second gender byte: the first ("s", which adds nothing, the verbs of `SPANISH_AFTER_FIRST_VERBS` and the
 /// participles of `SPANISH_AFTER_FIRST_RULES`), then the second (`SPANISH_AFTER_SECOND_*`), which overwrites; a mark
 /// that is not empty and in neither list is erased.
-pub(crate) unsafe fn grammar_spanish(before: usize, after: usize, genders: (i8, i8), text: &mut [u8], prefix: &mut Vec<u8>, suffix: &mut Vec<u8>) {
+pub(crate) unsafe fn grammar_spanish(before: u32, after: u32, genders: (i8, i8), text: &mut [u8], prefix: &mut Vec<u8>, suffix: &mut Vec<u8>) {
     if c_string_bytes_eq(before, GRAMMAR_MARK_UPPER) {
         covered!("r7_01_1 spanish upper");
         grammar_upper_first(text);
@@ -1100,7 +1100,7 @@ pub(crate) unsafe fn grammar_spanish(before: usize, after: usize, genders: (i8, 
 /// ("" after a final "s" or "S", otherwise "s"); then a second chain whatever the first one did: the marks of
 /// `GERMAN_AFTER_LAST` overwrite the suffix, and a mark that is not empty and that neither chain knows is erased.
 /// Returns false (the caller returns null) for a possessive of an empty text.
-pub(crate) unsafe fn grammar_german(before: usize, after: usize, genders: (i8, i8), text: &mut Vec<u8>, prefix: &mut Vec<u8>, suffix: &mut Vec<u8>) -> bool {
+pub(crate) unsafe fn grammar_german(before: u32, after: u32, genders: (i8, i8), text: &mut Vec<u8>, prefix: &mut Vec<u8>, suffix: &mut Vec<u8>) -> bool {
     if c_string_bytes_eq(before, GRAMMAR_MARK_UPPER) || c_string_bytes_eq(before, GERMAN_MARK_UPPER) {
         covered!("r7_01_1 german upper");
         grammar_upper_first(text);
@@ -1128,7 +1128,7 @@ pub(crate) unsafe fn grammar_german(before: usize, after: usize, genders: (i8, i
     if let Some(scope) = GERMAN_SCOPES.iter().find(|r| c_string_bytes_eq(after, r.mark)) {
         covered!("r7_01_1 german competition word");
         if (0..=9).contains(&genders.1) {
-            *text = grammar_string(scope.names[genders.1 as usize]);
+            *text = grammar_string(scope.names[genders.1 as u32 as usize]);
         }
     } else if let Some(rule) = german_rule(&GERMAN_AFTER, after) {
         if rule.mark == GRAMMAR_MARK_S && genders.1 == GRAMMAR_GENDER_NONE {
@@ -1158,7 +1158,7 @@ pub(crate) unsafe fn grammar_german(before: usize, after: usize, genders: (i8, i
 /// The Dutch rules: only the mark after "s" or "S" counts (the mark before is ignored, not erased): the possessive
 /// adds "s", or nothing after a final "s" or "S". Returns false (the caller returns null) for a possessive of an empty
 /// text.
-pub(crate) unsafe fn grammar_dutch(after: usize, text: &[u8], suffix: &mut Vec<u8>) -> bool {
+pub(crate) unsafe fn grammar_dutch(after: u32, text: &[u8], suffix: &mut Vec<u8>) -> bool {
     if !c_string_bytes_eq(after, GRAMMAR_MARK_S) && !c_string_bytes_eq(after, ENGLISH_MARK_S_UPPER) {
         return true;
     }
@@ -1177,7 +1177,7 @@ pub(crate) unsafe fn grammar_dutch(after: usize, text: &[u8], suffix: &mut Vec<u
 /// not read; other marks are ignored, not erased. After the text: "e" adds "e"; "s" or "S" give the possessive
 /// (`scandinavian_possessive` with `DANISH_CLUB_SUFFIXES`; at the end nothing is added after "c" either). The gender
 /// bytes are not used. Returns false (the caller returns null) for a possessive of an empty text.
-pub(crate) unsafe fn grammar_danish(before: usize, after: usize, text: &mut Vec<u8>, suffix: &mut Vec<u8>) -> bool {
+pub(crate) unsafe fn grammar_danish(before: u32, after: u32, text: &mut Vec<u8>, suffix: &mut Vec<u8>) -> bool {
     if c_string_bytes_eq(before, GRAMMAR_MARK_UPPER) {
         covered!("r7_01_1 danish upper");
         grammar_upper_first(text);
@@ -1203,7 +1203,7 @@ pub(crate) unsafe fn grammar_danish(before: usize, after: usize, text: &mut Vec<
 /// "a" are added as they are, and "s"/"S" give the possessive (`scandinavian_possessive`). Other marks are ignored and
 /// left as they are; the gender bytes are not used. Returns false (the caller returns null) for the possessive of an
 /// empty text.
-pub(crate) unsafe fn grammar_swedish(before: usize, after: usize, text: &mut Vec<u8>, suffix: &mut Vec<u8>) -> bool {
+pub(crate) unsafe fn grammar_swedish(before: u32, after: u32, text: &mut Vec<u8>, suffix: &mut Vec<u8>) -> bool {
     if c_string_bytes_eq(before, GRAMMAR_MARK_UPPER) {
         covered!("r7_01_1 swedish upper");
         grammar_upper_first(text);
@@ -1216,13 +1216,13 @@ pub(crate) unsafe fn grammar_swedish(before: usize, after: usize, text: &mut Vec
     for form in 1..=2 {
         if c_string_bytes_eq(before, GRAMMAR_MARK_UPPER_THE[form - 1]) {
             covered!("r7_01_1 swedish player type upper");
-            grammar_player_type_form(SWEDISH_PLAYER_TYPES, SWEDISH_PLAYER_TYPE_ROW, form, text);
+            grammar_player_type_form(SWEDISH_PLAYER_TYPES, SWEDISH_PLAYER_TYPE_ROW, form as u32, text);
             grammar_upper_first(text);
             return true;
         }
         if c_string_bytes_eq(before, GRAMMAR_MARK_THE[form - 1]) {
             covered!("r7_01_1 swedish player type");
-            grammar_player_type_form(SWEDISH_PLAYER_TYPES, SWEDISH_PLAYER_TYPE_ROW, form, text);
+            grammar_player_type_form(SWEDISH_PLAYER_TYPES, SWEDISH_PLAYER_TYPE_ROW, form as u32, text);
             return true;
         }
     }
@@ -1243,7 +1243,7 @@ pub(crate) unsafe fn grammar_swedish(before: usize, after: usize, text: &mut Vec
 /// these ends the rules. Otherwise, after the text: "ens" adds "ens" to a text longer than 4 that ends in " Cup" or
 /// " cup", and "s"/"S" give the possessive (`scandinavian_possessive`). Other marks are ignored and left as they are.
 /// Returns false (the caller returns null) for the possessive of an empty text.
-pub(crate) unsafe fn grammar_norwegian(before: usize, after: usize, genders: (i8, i8), text: &mut Vec<u8>, prefix: &mut Vec<u8>) -> bool {
+pub(crate) unsafe fn grammar_norwegian(before: u32, after: u32, genders: (i8, i8), text: &mut Vec<u8>, prefix: &mut Vec<u8>) -> bool {
     if c_string_bytes_eq(before, GRAMMAR_MARK_UPPER) {
         covered!("r7_01_1 norwegian upper");
         grammar_upper_first(text);
@@ -1255,7 +1255,7 @@ pub(crate) unsafe fn grammar_norwegian(before: usize, after: usize, genders: (i8
     }
     if let Some(article) = NORWEGIAN_ARTICLES.iter().find(|a| c_string_bytes_eq(before, a.mark)) {
         covered!("r7_01_1 norwegian article");
-        *prefix = grammar_string(article.forms[(genders.0 != 0) as usize]);
+        *prefix = grammar_string(article.forms[(genders.0 != 0) as u32 as usize]);
         if article.lower {
             grammar_lower_all(text);
         }
@@ -1264,7 +1264,7 @@ pub(crate) unsafe fn grammar_norwegian(before: usize, after: usize, genders: (i8
     for form in 1..=3 {
         if c_string_bytes_eq(before, GRAMMAR_MARK_UPPER_THE[form - 1]) {
             covered!("r7_01_1 norwegian player type upper");
-            grammar_player_type_form(LANGLIB_NORWEGIAN_PLAYER_TYPES, NORWEGIAN_PLAYER_TYPE_ROW, form, text);
+            grammar_player_type_form(LANGLIB_NORWEGIAN_PLAYER_TYPES, NORWEGIAN_PLAYER_TYPE_ROW, form as u32, text);
             grammar_upper_first(text);
             return true;
         }
@@ -1272,7 +1272,7 @@ pub(crate) unsafe fn grammar_norwegian(before: usize, after: usize, genders: (i8
     for form in 1..=3 {
         if c_string_bytes_eq(before, GRAMMAR_MARK_THE[form - 1]) {
             covered!("r7_01_1 norwegian player type");
-            grammar_player_type_form(LANGLIB_NORWEGIAN_PLAYER_TYPES, NORWEGIAN_PLAYER_TYPE_ROW, form, text);
+            grammar_player_type_form(LANGLIB_NORWEGIAN_PLAYER_TYPES, NORWEGIAN_PLAYER_TYPE_ROW, form as u32, text);
             return true;
         }
     }
@@ -1288,13 +1288,13 @@ pub(crate) unsafe fn grammar_norwegian(before: usize, after: usize, genders: (i8
 }
 
 /// The first rule of `rules` that `mark` selects.
-pub(crate) unsafe fn grammar_rule(rules: &'static [GrammarRule], mark: usize) -> Option<&'static GrammarRule> {
+pub(crate) unsafe fn grammar_rule(rules: &'static [GrammarRule], mark: u32) -> Option<&'static GrammarRule> {
     rules.iter().find(|r| r.marks.iter().any(|&m| c_string_bytes_eq(mark, m)))
 }
 
 /// The form for a gender byte: `forms` are indexed by it, anything past them (or negative) gives " ".
-pub(crate) unsafe fn grammar_form(forms: &[usize], gender: i8) -> Vec<u8> {
-    match usize::try_from(gender).ok().and_then(|g| forms.get(g)) {
+pub(crate) unsafe fn grammar_form(forms: &[u32], gender: i8) -> Vec<u8> {
+    match u32::try_from(gender).ok().and_then(|g| forms.get(g as usize)) {
         Some(&form) => grammar_string(form),
         None => grammar_string(GRAMMAR_SPACE),
     }
@@ -1313,7 +1313,7 @@ pub(crate) unsafe fn grammar_lower_all(text: &mut [u8]) {
 }
 
 /// The Spanish verb whose mark is `mark`.
-pub(crate) unsafe fn spanish_verb(verbs: &'static [SpanishVerb], mark: usize) -> Option<&'static SpanishVerb> {
+pub(crate) unsafe fn spanish_verb(verbs: &'static [SpanishVerb], mark: u32) -> Option<&'static SpanishVerb> {
     verbs.iter().find(|v| c_string_bytes_eq(mark, v.mark))
 }
 
@@ -1327,7 +1327,7 @@ pub(crate) unsafe fn spanish_verb_form(verb: &SpanishVerb, gender: i8) -> Vec<u8
 }
 
 /// The first German rule of `rules` that `mark` selects.
-pub(crate) unsafe fn german_rule(rules: &'static [GermanRule], mark: usize) -> Option<&'static GermanRule> {
+pub(crate) unsafe fn german_rule(rules: &'static [GermanRule], mark: u32) -> Option<&'static GermanRule> {
     rules.iter().find(|r| c_string_bytes_eq(mark, r.mark))
 }
 
@@ -1335,26 +1335,26 @@ pub(crate) unsafe fn german_rule(rules: &'static [GermanRule], mark: usize) -> O
 /// copy with room for the longer form, as the original's 0x800 buffer).
 pub(crate) unsafe fn german_player_type(text: &mut Vec<u8>, form: u32) {
     let mut buffer = text.clone();
-    buffer.resize(text.len() + GERMAN_PLAYER_TYPE_ROOM, 0);
-    langlib_inflect_german_player_type(buffer.as_mut_ptr() as usize, form);
-    *text = grammar_string(buffer.as_ptr() as usize);
+    buffer.resize(text.len() + (GERMAN_PLAYER_TYPE_ROOM as usize), 0);
+    langlib_inflect_german_player_type(buffer.as_mut_ptr() as u32, form);
+    *text = grammar_string(buffer.as_ptr() as u32);
 }
 
 /// Whether `text` starts with the exe string at `s` (the original's `strstr(text, s) == text`).
-pub(crate) unsafe fn french_starts_with(text: &[u8], s: usize) -> bool {
+pub(crate) unsafe fn french_starts_with(text: &[u8], s: u32) -> bool {
     text.starts_with(&grammar_string(s))
 }
 
 /// The first place of the exe string at `s` in `out` (the original's strstr).
-pub(crate) unsafe fn french_find(out: &[u8], s: usize) -> Option<usize> {
+pub(crate) unsafe fn french_find(out: &[u8], s: u32) -> Option<u32> {
     let needle = grammar_string(s);
-    out.windows(needle.len()).position(|w| w == needle.as_slice())
+    out.windows(needle.len()).position(|w| w == needle.as_slice()).map(|i| i as u32)
 }
 
 /// Replaces the text by its form `form` when it is one of the base forms of a player type table (rows of `row` bytes,
 /// ended by an empty base form); any other text stays as it is. In place, this is what
 /// `langlib_inflect_norwegian_player_type` (0x6820a0) does with the Norwegian table.
-pub(crate) unsafe fn grammar_player_type_form(table: usize, row: usize, form: usize, text: &mut Vec<u8>) {
+pub(crate) unsafe fn grammar_player_type_form(table: u32, row: u32, form: u32, text: &mut Vec<u8>) {
     let mut at = table;
     while read_u8(read_usize(at)) != 0 {
         if grammar_string(read_usize(at)) == *text {
@@ -1385,7 +1385,7 @@ pub(crate) unsafe fn scandinavian_lower(text: &mut [u8]) -> bool {
 /// Defect of the original: it compares the suffix with the caller's text at `length - suffix length` also when the
 /// text is shorter than the suffix, reading before the text; a match there leaves a pointer into the uninitialized
 /// stack. The copy treats a text shorter than the suffix as no match.
-pub(crate) unsafe fn scandinavian_possessive(suffixes: usize, final_kept: &[u8], after: usize, text: &mut Vec<u8>) -> bool {
+pub(crate) unsafe fn scandinavian_possessive(suffixes: u32, final_kept: &[u8], after: u32, text: &mut Vec<u8>) -> bool {
     let (mut cut, mut kept) = (text.len(), final_kept);
     let mut at = suffixes;
     while !c_string_bytes_eq(read_usize(at), GRAMMAR_LIST_END) {
@@ -1411,46 +1411,46 @@ pub(crate) unsafe fn scandinavian_possessive(suffixes: usize, final_kept: &[u8],
 
 /// The current game language (Langlib.cpp, i32): -1 before `langlib_setup` and after `langlib_shutdown`, 0 English
 /// (no table), otherwise the language id of language.ldb (2 French, 3 German, 4 Italian, 9 Portuguese...).
-pub(crate) const G_LANGLIB_LANGUAGE: usize = 0x9eb2dc;
+pub(crate) const G_LANGLIB_LANGUAGE: u32 = 0x9eb2dc;
 
 /// `langlib_setup`'s flag (u32): 1 loads the whole language into the table, 0 makes every lookup read the file.
-pub(crate) const G_LANGLIB_LOAD_IN_MEMORY: usize = 0xb647b0;
+pub(crate) const G_LANGLIB_LOAD_IN_MEMORY: u32 = 0xb647b0;
 
 /// The ids of the languages language.ldb has (i32 each), `G_LANGLIB_AVAILABLE_COUNT` of them.
-pub(crate) const G_LANGLIB_AVAILABLE: usize = 0xb64764;
+pub(crate) const G_LANGLIB_AVAILABLE: u32 = 0xb64764;
 
 /// The number of languages in language.ldb (i32), English included.
-pub(crate) const G_LANGLIB_FILE_LANGUAGE_COUNT: usize = 0xb6616c;
+pub(crate) const G_LANGLIB_FILE_LANGUAGE_COUNT: u32 = 0xb6616c;
 
 /// The position of the current language in language.ldb's list (i32, -1 none): its block in each text record.
-pub(crate) const G_LANGLIB_FILE_LANGUAGE_INDEX: usize = 0xb65868;
+pub(crate) const G_LANGLIB_FILE_LANGUAGE_INDEX: u32 = 0xb65868;
 
 /// The path of language.ldb (`langlib_setup`).
-pub(crate) const G_LANGLIB_DATABASE_PATH: usize = 0xb6586c;
+pub(crate) const G_LANGLIB_DATABASE_PATH: u32 = 0xb6586c;
 
 /// The library's last error message.
-pub(crate) const G_LANGLIB_LAST_ERROR: usize = 0xb65004;
+pub(crate) const G_LANGLIB_LAST_ERROR: u32 = 0xb65004;
 
 /// The table of the loaded language: `G_LANGLIB_ENTRY_COUNT` entries of `LANGLIB_ENTRY_SIZE` bytes, sorted by key,
 /// with the count in the dword before it (a C++ array).
-pub(crate) const G_LANGLIB_TABLE: usize = 0xb679f0;
+pub(crate) const G_LANGLIB_TABLE: u32 = 0xb679f0;
 
 /// "E:\dev\CM3\cm3 00-01\si\code\Langlib.cpp" (the error boxes).
-pub(crate) const LANGLIB_CPP: usize = 0x9ed840;
+pub(crate) const LANGLIB_CPP: u32 = 0x9ed840;
 
 /// "rb".
-pub(crate) const LANGLIB_READ_MODE: usize = 0x98f928;
+pub(crate) const LANGLIB_READ_MODE: u32 = 0x98f928;
 
 /// "Unable to open database file".
-pub(crate) const LANGLIB_UNABLE_TO_OPEN: usize = 0x9ed8dc;
+pub(crate) const LANGLIB_UNABLE_TO_OPEN: u32 = 0x9ed8dc;
 
-pub(crate) const LANGLIB_ENTRY_KEY: usize = 0;
+pub(crate) const LANGLIB_ENTRY_KEY: u32 = 0;
 
-pub(crate) const LANGLIB_ENTRY_ARG_FORMAT: usize = 4;
+pub(crate) const LANGLIB_ENTRY_ARG_FORMAT: u32 = 4;
 
-pub(crate) const LANGLIB_ENTRY_TRANSLATION: usize = 8;
+pub(crate) const LANGLIB_ENTRY_TRANSLATION: u32 = 8;
 
-pub(crate) const LANGLIB_ENTRY_ORDER: usize = 0xc;
+pub(crate) const LANGLIB_ENTRY_ORDER: u32 = 0xc;
 
 /// The size of a text and of a translation in a language.ldb record.
 pub(crate) const LANGLIB_RECORD_TEXT: u32 = 0x800;
@@ -1459,45 +1459,45 @@ pub(crate) const LANGLIB_RECORD_TEXT: u32 = 0x800;
 pub(crate) const LANGLIB_RECORD_ARG_FORMAT: u32 = 0x1e;
 
 /// `langlib_compare_string_ptrs` (0x682060), the order of the language table, given to the C runtime by address.
-pub(crate) const LANGLIB_KEY_ORDER: usize = 0x682060;
+pub(crate) const LANGLIB_KEY_ORDER: u32 = 0x682060;
 
 /// The German player type words, as `LANGLIB_NORWEGIAN_PLAYER_TYPES`.
-pub(crate) const LANGLIB_GERMAN_PLAYER_TYPES: usize = 0x9eb7ac;
+pub(crate) const LANGLIB_GERMAN_PLAYER_TYPES: u32 = 0x9eb7ac;
 
 /// The size of one row of a player type table.
-pub(crate) const LANGLIB_PLAYER_TYPE_ROW: usize = 0x10;
+pub(crate) const LANGLIB_PLAYER_TYPE_ROW: u32 = 0x10;
 
 /// The grammar modifier's output (0x800 bytes): zeroed on entry, returned by every call that ends normally.
-pub(crate) const G_LANGLIB_GRAMMAR_OUT: usize = 0xb64804;
+pub(crate) const G_LANGLIB_GRAMMAR_OUT: u32 = 0xb64804;
 
 /// The marks shared by the languages (strings of the exe, compared with strcmp).
-pub(crate) const GRAMMAR_MARK_UPPER: usize = 0x9f15ec; // "upper"
+pub(crate) const GRAMMAR_MARK_UPPER: u32 = 0x9f15ec; // "upper"
 
-pub(crate) const GRAMMAR_MARK_LOWER: usize = 0x9f15c0; // "lower"
+pub(crate) const GRAMMAR_MARK_LOWER: u32 = 0x9f15c0; // "lower"
 
-pub(crate) const GRAMMAR_MARK_S: usize = 0x99c368; // "s"
+pub(crate) const GRAMMAR_MARK_S: u32 = 0x99c368; // "s"
 
 /// " ": the article or ending of a gender the rules do not know.
-pub(crate) const GRAMMAR_SPACE: usize = 0x9f1308;
+pub(crate) const GRAMMAR_SPACE: u32 = 0x9f1308;
 
 /// The English marks and their texts.
-pub(crate) const ENGLISH_MARK_S_UPPER: usize = 0x9f15e8; // "S"
+pub(crate) const ENGLISH_MARK_S_UPPER: u32 = 0x9f15e8; // "S"
 
-pub(crate) const ENGLISH_MARK_AN: usize = 0x9f15dc; // "an"
+pub(crate) const ENGLISH_MARK_AN: u32 = 0x9f15dc; // "an"
 
-pub(crate) const ENGLISH_MARK_AN_UPPER: usize = 0x9f15d0; // "An"
+pub(crate) const ENGLISH_MARK_AN_UPPER: u32 = 0x9f15d0; // "An"
 
-pub(crate) const ENGLISH_APOSTROPHE: usize = 0x9f15e0; // "'"
+pub(crate) const ENGLISH_APOSTROPHE: u32 = 0x9f15e0; // "'"
 
-pub(crate) const ENGLISH_APOSTROPHE_S: usize = 0x9f15e4; // "'s"
+pub(crate) const ENGLISH_APOSTROPHE_S: u32 = 0x9f15e4; // "'s"
 
-pub(crate) const ENGLISH_AN: usize = 0x9f15d8; // "an "
+pub(crate) const ENGLISH_AN: u32 = 0x9f15d8; // "an "
 
-pub(crate) const ENGLISH_A: usize = 0x9f15d4; // "a "
+pub(crate) const ENGLISH_A: u32 = 0x9f15d4; // "a "
 
-pub(crate) const ENGLISH_AN_UPPER: usize = 0x9f15cc; // "An "
+pub(crate) const ENGLISH_AN_UPPER: u32 = 0x9f15cc; // "An "
 
-pub(crate) const ENGLISH_A_UPPER: usize = 0x9f15c8; // "A "
+pub(crate) const ENGLISH_A_UPPER: u32 = 0x9f15c8; // "A "
 
 /// The Portuguese marks before the text: the article or preposition goes before it. A gender byte out of 0..4 gives
 /// " ", except for "do"/"di" with `GRAMMAR_GENDER_NONE`, which gives nothing (`PORTUGUESE_OF`).
@@ -1550,51 +1550,51 @@ pub(crate) const PORTUGUESE_AFTER: [GrammarRule; 8] = [
 ];
 
 /// The French marks before the text with a rule of their own.
-pub(crate) const FRENCH_MARK_LA_POSITION_UPPER: usize = 0x9f14f0; // "La position"
+pub(crate) const FRENCH_MARK_LA_POSITION_UPPER: u32 = 0x9f14f0; // "La position"
 
-pub(crate) const FRENCH_MARK_LA_POSITION: usize = 0x9f14dc; // "la position"
+pub(crate) const FRENCH_MARK_LA_POSITION: u32 = 0x9f14dc; // "la position"
 
-pub(crate) const FRENCH_MARK_DE_MONTH: usize = 0x9f14c8; // "de month"
+pub(crate) const FRENCH_MARK_DE_MONTH: u32 = 0x9f14c8; // "de month"
 
-pub(crate) const FRENCH_MARK_MATCH: usize = 0x9f149c; // "match de"
+pub(crate) const FRENCH_MARK_MATCH: u32 = 0x9f149c; // "match de"
 
-pub(crate) const FRENCH_MARKS_STADIUM: [usize; 2] = [0x9f1470, 0x9f1464]; // "STAD", "à Stadium"
+pub(crate) const FRENCH_MARKS_STADIUM: [u32; 2] = [0x9f1470, 0x9f1464]; // "STAD", "à Stadium"
 
 /// The French texts of those rules.
-pub(crate) const FRENCH_L_UPPER: usize = 0x9f14ec; // "L'"
+pub(crate) const FRENCH_L_UPPER: u32 = 0x9f14ec; // "L'"
 
-pub(crate) const FRENCH_LE_UPPER: usize = 0x9f14e8; // "Le "
+pub(crate) const FRENCH_LE_UPPER: u32 = 0x9f14e8; // "Le "
 
-pub(crate) const FRENCH_L: usize = 0x9f14d8; // "l'"
+pub(crate) const FRENCH_L: u32 = 0x9f14d8; // "l'"
 
-pub(crate) const FRENCH_LE: usize = 0x9f14d4; // "le "
+pub(crate) const FRENCH_LE: u32 = 0x9f14d4; // "le "
 
-pub(crate) const FRENCH_D: usize = 0x9f14c4; // "d'"
+pub(crate) const FRENCH_D: u32 = 0x9f14c4; // "d'"
 
-pub(crate) const FRENCH_DE: usize = 0x9f14c0; // "de "
+pub(crate) const FRENCH_DE: u32 = 0x9f14c0; // "de "
 
-pub(crate) const FRENCH_MATCH_DE: usize = 0x9f1480; // "match de "
+pub(crate) const FRENCH_MATCH_DE: u32 = 0x9f1480; // "match de "
 
-pub(crate) const FRENCH_MATCH: usize = 0x9f1478; // "match "
+pub(crate) const FRENCH_MATCH: u32 = 0x9f1478; // "match "
 
-pub(crate) const FRENCH_AU: usize = 0x9f1424; // "au "
+pub(crate) const FRENCH_AU: u32 = 0x9f1424; // "au "
 
-pub(crate) const FRENCH_A: usize = 0x9f1360; // "à "
+pub(crate) const FRENCH_A: u32 = 0x9f1360; // "à "
 
 /// "Amical", "amical": a text starting with one of them takes "match " (a friendly), not "match de ".
-pub(crate) const FRENCH_FRIENDLY: [usize; 2] = [0x9f1494, 0x9f148c];
+pub(crate) const FRENCH_FRIENDLY: [u32; 2] = [0x9f1494, 0x9f148c];
 
 /// "Stade", "Stadium", "Parc": a ground whose name starts with one of them takes "au ".
-pub(crate) const FRENCH_GROUNDS: [usize; 3] = [0x9f1348, 0x9f1340, 0x9f1338];
+pub(crate) const FRENCH_GROUNDS: [u32; 3] = [0x9f1348, 0x9f1340, 0x9f1338];
 
 /// A ground whose name starts with an article: the article and the format that replaces it ("les " -> "aux %s",
 /// "Les " -> "Aux %s", "le " -> "au %s", "Le " -> "Au %s"), written over the whole text.
-pub(crate) const FRENCH_GROUND_ARTICLES: [(usize, usize); 4] = [(0x9f1330, 0x9f1328), (0x9f14a8, 0x9f1320), (0x9f14d4, 0x9f1318), (0x9f14e8, 0x9f1310)];
+pub(crate) const FRENCH_GROUND_ARTICLES: [(u32, u32); 4] = [(0x9f1330, 0x9f1328), (0x9f14a8, 0x9f1320), (0x9f14d4, 0x9f1318), (0x9f14e8, 0x9f1310)];
 
 /// The contraction after the tail: "de le ", "de Le " become "du "; "à le ", "à Le " become "au ".
-pub(crate) const FRENCH_DE_LE: [usize; 2] = [0x9f157c, 0x9f1574]; // "de le ", "de Le "
+pub(crate) const FRENCH_DE_LE: [u32; 2] = [0x9f157c, 0x9f1574]; // "de le ", "de Le "
 
-pub(crate) const FRENCH_A_LE: [usize; 2] = [0x9f156c, 0x9f1564]; // "à le ", "à Le "
+pub(crate) const FRENCH_A_LE: [u32; 2] = [0x9f156c, 0x9f1564]; // "à le ", "à Le "
 
 /// The French marks before the text whose article agrees with the first gender byte; out of 0..5 gives " ".
 pub(crate) const FRENCH_BEFORE: [GrammarRule; 9] = [
@@ -1697,15 +1697,15 @@ pub(crate) const FRENCH_AFTER: [GrammarRule; 32] = [
 
 /// "partita (ban)": the Italian mark after with no range check, " partita" for a gender byte up to 1 (negative
 /// included) and " partite" above.
-pub(crate) const ITALIAN_MARK_MATCH_BAN: usize = 0x9f09b4; // "partita (ban)"
+pub(crate) const ITALIAN_MARK_MATCH_BAN: u32 = 0x9f09b4; // "partita (ban)"
 
-pub(crate) const ITALIAN_MATCH: usize = 0x9f09d0; // " partita"
+pub(crate) const ITALIAN_MATCH: u32 = 0x9f09d0; // " partita"
 
-pub(crate) const ITALIAN_MATCHES: usize = 0x9f09c4; // " partite"
+pub(crate) const ITALIAN_MATCHES: u32 = 0x9f09c4; // " partite"
 
 /// "del" and "de la": the Spanish rule where `GRAMMAR_GENDER_NONE` gives no preposition (the original's index table at
 /// 0x681374 sends 6..99 to " " and 100 to "").
-pub(crate) const SPANISH_OF: [usize; 2] = [0x9eea28, 0x9f145c];
+pub(crate) const SPANISH_OF: [u32; 2] = [0x9eea28, 0x9f145c];
 
 /// The Italian marks before the text: the article or preposition (or, for "Qualificata", the participle) for the
 /// first gender byte, 0..8.
@@ -2061,17 +2061,17 @@ pub(crate) const SPANISH_AFTER_SECOND_VERBS: [SpanishVerb; 20] = [
 ];
 
 /// The German marks the code tests before the tables (strings of the exe).
-pub(crate) const GERMAN_MARK_UPPER: usize = 0x9f081c; // "Upper"
+pub(crate) const GERMAN_MARK_UPPER: u32 = 0x9f081c; // "Upper"
 
-pub(crate) const GERMAN_MARK_UPPER_POS: [usize; 3] = [0x9f0810, 0x9f0804, 0x9f07f8]; // "upper_pos1", "upper_pos2", "upper_pos3"
+pub(crate) const GERMAN_MARK_UPPER_POS: [u32; 3] = [0x9f0810, 0x9f0804, 0x9f07f8]; // "upper_pos1", "upper_pos2", "upper_pos3"
 
-pub(crate) const GERMAN_MARK_POS: [usize; 3] = [0x9f07f0, 0x9f07e8, 0x9f07e0]; // "pos1", "pos2", "pos3"
+pub(crate) const GERMAN_MARK_POS: [u32; 3] = [0x9f07f0, 0x9f07e8, 0x9f07e0]; // "pos1", "pos2", "pos3"
 
 /// "Ein": its form 4 (no article) also puts the first letter in upper case.
-pub(crate) const GERMAN_MARK_EIN: usize = 0x9f05ac;
+pub(crate) const GERMAN_MARK_EIN: u32 = 0x9f05ac;
 
 /// The room a player type word may grow by (the longest form is 37 bytes).
-pub(crate) const GERMAN_PLAYER_TYPE_ROOM: usize = 0x40;
+pub(crate) const GERMAN_PLAYER_TYPE_ROOM: u32 = 0x40;
 
 /// The German marks before the text, in the order the original tests them (after "upper", "Upper", "lower",
 /// "upper_pos1".."upper_pos3" and "pos1".."pos3"): the article, preposition or verb goes before it, by the first gender
@@ -2314,52 +2314,52 @@ pub(crate) const GERMAN_AFTER_LAST: [GermanRule; 36] = [
 ];
 
 /// The Danish mark after that adds an "e".
-pub(crate) const DANISH_MARK_E: usize = 0x99c360; // "e"
+pub(crate) const DANISH_MARK_E: u32 = 0x99c360; // "e"
 
 /// The Danish club suffixes the possessive goes before (" 'B'", " U21 Tropp", " Under 21"...), ended by "*" (the
 /// same strings as the Norwegian list, in a table of their own).
-pub(crate) const DANISH_CLUB_SUFFIXES: usize = 0x9eb310;
+pub(crate) const DANISH_CLUB_SUFFIXES: u32 = 0x9eb310;
 
 /// The last letters after which the Danish possessive at the end of the text adds nothing: the sibilants and "c".
 pub(crate) const DANISH_POSSESSIVE_FINAL_KEPT: &[u8] = b"CSXZcsxz";
 
 /// "upper_the 1", "upper_the 2", "upper_the 3": the player type form 1, 2 or 3, with the first letter in upper case.
-pub(crate) const GRAMMAR_MARK_UPPER_THE: [usize; 3] = [0x9f15a0, 0x9f1594, 0x9f1520];
+pub(crate) const GRAMMAR_MARK_UPPER_THE: [u32; 3] = [0x9f15a0, 0x9f1594, 0x9f1520];
 
 /// "the 1", "the 2", "the 3": the player type form 1, 2 or 3.
-pub(crate) const GRAMMAR_MARK_THE: [usize; 3] = [0x9f158c, 0x9f155c, 0x9f1518];
+pub(crate) const GRAMMAR_MARK_THE: [u32; 3] = [0x9f158c, 0x9f155c, 0x9f1518];
 
 /// "FIFA", "UEFA", "CONCACAF": the texts "lower" leaves as they are in Swedish and Norwegian (the rules after the text
 /// apply instead).
-pub(crate) const GRAMMAR_LOWER_EXCEPTIONS: [usize; 3] = [0x9f15b8, 0x99c8fc, 0x9f15ac];
+pub(crate) const GRAMMAR_LOWER_EXCEPTIONS: [u32; 3] = [0x9f15b8, 0x99c8fc, 0x9f15ac];
 
 /// "*": the end of a club suffix list.
-pub(crate) const GRAMMAR_LIST_END: usize = 0x989ad8;
+pub(crate) const GRAMMAR_LIST_END: u32 = 0x989ad8;
 
 /// The letters after which the possessive adds nothing (the index tables of the jumps at 0x670ddb, 0x670e28,
 /// 0x67186e and 0x6718bb: "S", "X", "Z", "s", "x", "z").
 pub(crate) const GRAMMAR_POSSESSIVE_SIBILANTS: &[u8] = b"SXZsxz";
 
 /// The size of one row of `SWEDISH_PLAYER_TYPES`.
-pub(crate) const SWEDISH_PLAYER_TYPE_ROW: usize = 0xc;
+pub(crate) const SWEDISH_PLAYER_TYPE_ROW: u32 = 0xc;
 
 /// The Swedish club suffixes the possessive goes before (" B", " U-21 trupp", " Under 21"...), ended by "*".
-pub(crate) const SWEDISH_CLUB_SUFFIXES: usize = 0x9eb2e0;
+pub(crate) const SWEDISH_CLUB_SUFFIXES: u32 = 0x9eb2e0;
 
 /// The Swedish marks after the text that are copied as the suffix: "en" and "a".
-pub(crate) const SWEDISH_SUFFIX_MARKS: [usize; 2] = [0x9f1558, 0x99c35c];
+pub(crate) const SWEDISH_SUFFIX_MARKS: [u32; 2] = [0x9f1558, 0x99c35c];
 
 /// The size of one row of `LANGLIB_NORWEGIAN_PLAYER_TYPES` (the base form, forms 1, 2 and 3).
-pub(crate) const NORWEGIAN_PLAYER_TYPE_ROW: usize = 0x10;
+pub(crate) const NORWEGIAN_PLAYER_TYPE_ROW: u32 = 0x10;
 
 /// The Norwegian club suffixes the possessive goes before (" 'B'", " U21 Tropp", " Under 21"...), ended by "*".
-pub(crate) const NORWEGIAN_CLUB_SUFFIXES: usize = 0x9eb2f8;
+pub(crate) const NORWEGIAN_CLUB_SUFFIXES: u32 = 0x9eb2f8;
 
 /// "ens": the Norwegian mark after the text that gives the genitive of a cup.
-pub(crate) const NORWEGIAN_MARK_ENS: usize = 0x9f1514;
+pub(crate) const NORWEGIAN_MARK_ENS: u32 = 0x9f1514;
 
 /// " Cup", " cup": the endings that take "ens".
-pub(crate) const NORWEGIAN_CUP_ENDINGS: [usize; 2] = [0x9f150c, 0x9f1504];
+pub(crate) const NORWEGIAN_CUP_ENDINGS: [u32; 2] = [0x9f150c, 0x9f1504];
 
 /// What "ens" appends (the original's format "%sens", 0x9f14fc).
 pub(crate) const NORWEGIAN_ENS: &[u8] = b"ens";
@@ -2376,82 +2376,82 @@ pub(crate) const NORWEGIAN_ARTICLES: [NorwegianArticle; 4] = [
 ];
 
 /// The original's signature (cdecl): the text, the mark before, the mark after and the two gender bytes (in dwords).
-pub(crate) type GrammarModifierFn = unsafe extern "C" fn(usize, usize, usize, u32, u32) -> usize;
+pub(crate) type GrammarModifierFn = unsafe extern "C" fn(u32, u32, u32, u32, u32) -> u32;
 
 /// "Setup not yet called".
-pub(crate) const LANGLIB_SETUP_NOT_CALLED: usize = 0x9ed828;
+pub(crate) const LANGLIB_SETUP_NOT_CALLED: u32 = 0x9ed828;
 
 /// "File is not a database file".
-pub(crate) const LANGLIB_NOT_A_DATABASE: usize = 0x9ed8c0;
+pub(crate) const LANGLIB_NOT_A_DATABASE: u32 = 0x9ed8c0;
 
 /// "Requested language not found in database".
-pub(crate) const LANGLIB_LANGUAGE_NOT_FOUND: usize = 0x9ed894;
+pub(crate) const LANGLIB_LANGUAGE_NOT_FOUND: u32 = 0x9ed894;
 
 /// "Unable to allocate memory for language".
-pub(crate) const LANGLIB_NO_MEMORY: usize = 0x9ed86c;
+pub(crate) const LANGLIB_NO_MEMORY: u32 = 0x9ed86c;
 
 /// "Changing Language" (the progress message).
-pub(crate) const LANGLIB_CHANGING_LANGUAGE: usize = 0x9ed8fc;
+pub(crate) const LANGLIB_CHANGING_LANGUAGE: u32 = 0x9ed8fc;
 
 /// The mark language.ldb starts with when it was written big-endian (`utils_read_file_format_marker`).
 pub(crate) const LANGLIB_SWAPPED_MARKER: u32 = 0xf1fffff1;
 
 /// The import slot of GetKeyboardLayout (user32).
-pub(crate) const IAT_GET_KEYBOARD_LAYOUT: usize = 0x9671d8;
+pub(crate) const IAT_GET_KEYBOARD_LAYOUT: u32 = 0x9671d8;
 
 /// `LANGLIB_ENTRY::LANGLIB_ENTRY` and `LANGLIB_ENTRY::~LANGLIB_ENTRY`, given to the C runtime's array helpers.
-pub(crate) const LANGLIB_ENTRY_NEW: usize = 0x66f4c0;
+pub(crate) const LANGLIB_ENTRY_NEW: u32 = 0x66f4c0;
 
-pub(crate) const LANGLIB_ENTRY_DROP: usize = 0x66ea10;
+pub(crate) const LANGLIB_ENTRY_DROP: u32 = 0x66ea10;
 
 /// The number of texts in language.ldb (u32), one table entry each.
-pub(crate) const G_LANGLIB_ENTRY_COUNT: usize = 0xb647b4;
+pub(crate) const G_LANGLIB_ENTRY_COUNT: u32 = 0xb647b4;
 
-pub(crate) const G_LANGLIB_AVAILABLE_COUNT: usize = 0xb66170;
+pub(crate) const G_LANGLIB_AVAILABLE_COUNT: u32 = 0xb66170;
 
 /// One text of the language table (0x34 bytes): the English key (no spaces, braces or "\n" escapes), the argument
 /// format (the vsprintf format that splits the arguments into pieces, "~" between them), the translation (the pieces
 /// are the 0x08 bytes) and the piece number of each 0x08, in order (10 i32).
-pub(crate) const LANGLIB_ENTRY_SIZE: usize = 0x34;
+pub(crate) const LANGLIB_ENTRY_SIZE: u32 = 0x34;
 
 /// The Norwegian player type words: rows of four strings (the base form, then forms 1, 2 and 3), ended by a row whose
 /// base form is empty.
-pub(crate) const LANGLIB_NORWEGIAN_PLAYER_TYPES: usize = 0x9eb328;
+pub(crate) const LANGLIB_NORWEGIAN_PLAYER_TYPES: u32 = 0x9eb328;
 
 /// One rule of a language with forms by gender byte: the marks that select it and the text for each gender byte, the
 /// gender byte being the index; a gender byte past the end, or negative, gives " ".
 pub(crate) struct GrammarRule {
-    pub(crate) marks: &'static [usize],
-    pub(crate) forms: &'static [usize],
+    pub(crate) marks: &'static [u32],
+    pub(crate) forms: &'static [u32],
 }
 
 /// "do" and "di": the rule where `GRAMMAR_GENDER_NONE` gives no preposition.
-pub(crate) const PORTUGUESE_OF: [usize; 2] = [0x9eedc0, 0x9eedbc];
+pub(crate) const PORTUGUESE_OF: [u32; 2] = [0x9eedc0, 0x9eedbc];
 
-pub(crate) const FRENCH_MARK_DE_LA: usize = 0x9f145c; // "de la"
+pub(crate) const FRENCH_MARK_DE_LA: u32 = 0x9f145c; // "de la"
 
 /// A Spanish verb after the text: the mark, the singular (gender bytes 0, 1, 2 and 5) and the plural (3 and 4);
 /// any other gender byte gives " ".
 pub(crate) struct SpanishVerb {
-    pub(crate) mark: usize,
-    pub(crate) singular: usize,
-    pub(crate) plural: usize,
+    pub(crate) mark: u32,
+    pub(crate) singular: u32,
+    pub(crate) plural: u32,
 }
 
 /// One German rule: the mark and the text for each gender byte, 0 masculine, 1 feminine, 2 neuter, 3 plural and 4
 /// (the other plural, or no article); the original reads the byte signed, and anything out of 0..4 gives " ".
 pub(crate) struct GermanRule {
-    pub(crate) mark: usize,
-    pub(crate) forms: [usize; 5],
+    pub(crate) mark: u32,
+    pub(crate) forms: [u32; 5],
 }
 
 impl GermanRule {
     /// A rule chosen by a switch on the gender byte (`movsx; cmp eax, 4; ja`): one text per value.
-    pub(crate) const fn gender(mark: usize, forms: [usize; 5]) -> GermanRule {
+    pub(crate) const fn gender(mark: u32, forms: [u32; 5]) -> GermanRule {
         GermanRule { mark, forms }
     }
     /// A verb chosen by number (`test; jl; cmp 3; jle; cmp 4; jne`): the singular for 0..3, the plural for 4.
-    pub(crate) const fn number(mark: usize, singular: usize, plural: usize) -> GermanRule {
+    pub(crate) const fn number(mark: u32, singular: u32, plural: u32) -> GermanRule {
         GermanRule { mark, forms: [singular, singular, singular, singular, plural] }
     }
 }
@@ -2472,13 +2472,13 @@ pub(crate) const GERMAN_SCOPES: [GermanScope; 5] = [
 
 /// The Swedish player type words: rows of three strings (the base form, form 1, form 2), ended by a row whose base form
 /// is empty.
-pub(crate) const SWEDISH_PLAYER_TYPES: usize = 0x9eb5bc;
+pub(crate) const SWEDISH_PLAYER_TYPES: u32 = 0x9eb5bc;
 
 /// One Norwegian article mark before the text: the article for the first gender byte 0 and for any other byte, and
 /// whether the text goes to lower case.
 pub(crate) struct NorwegianArticle {
-    pub(crate) mark: usize,
-    pub(crate) forms: [usize; 2],
+    pub(crate) mark: u32,
+    pub(crate) forms: [u32; 2],
     pub(crate) lower: bool,
 }
 
@@ -2488,8 +2488,8 @@ pub(crate) const GRAMMAR_GENDER_NONE: i8 = 100;
 /// A mark after that replaces the whole text by a competition word, by the gender byte 0..9 (national, international,
 /// European, Asian, African, North American, South American, Oceanian, league, cup); out of 0..9 the text stays.
 pub(crate) struct GermanScope {
-    pub(crate) mark: usize,
-    pub(crate) names: [usize; 10],
+    pub(crate) mark: u32,
+    pub(crate) names: [u32; 10],
 }
 
 /// Writes a message like sprintf, translated into the game language. Returns the output after the format's leading
@@ -2505,8 +2505,8 @@ pub(crate) struct GermanScope {
 /// from the next space to ">" are left out (so "<the %s >" keeps "%s"), "{}" and "[]" are left out, and any other
 /// "{mark}" stays to be applied to the word it touches.
 /// Original: `langlib_sprintf` (0x66f4e0, Langlib.cpp, cdecl, variadic).
-pub(crate) unsafe extern "C" fn langlib_sprintf(out: usize, format: usize, args: LanglibArgs) -> usize {
-    let argp = core::ptr::addr_of!(args) as usize;
+pub(crate) unsafe extern "C" fn langlib_sprintf(out: u32, format: u32, args: LanglibArgs) -> u32 {
+    let argp = core::ptr::addr_of!(args) as u32;
     let mut n = 0;
     while read_u8(format + n) == b' ' {
         write_u8(out + n, b' ');
@@ -2514,8 +2514,8 @@ pub(crate) unsafe extern "C" fn langlib_sprintf(out: usize, format: usize, args:
     }
     let (text, dest) = (format + n, out + n);
     // the entry the lookup fills: key, argument format, translation, the 10 piece numbers
-    let mut entry = [0usize; LANGLIB_ENTRY_SIZE / 4];
-    let e = entry.as_mut_ptr() as usize;
+    let mut entry = [0u32; (LANGLIB_ENTRY_SIZE / 4) as usize];
+    let e = entry.as_mut_ptr() as u32;
     let language = read_i32(G_LANGLIB_LANGUAGE);
     if language != -1 && language != 0 && langlib_lookup_translation(e, text, 0) != 0
         && read_u8(read_usize(e + LANGLIB_ENTRY_TRANSLATION)) != 0 {
@@ -2536,10 +2536,10 @@ pub(crate) unsafe extern "C" fn langlib_sprintf(out: usize, format: usize, args:
 /// Side by side: the copy first, into a buffer of its own (an argument may be the caller's output buffer), then the
 /// original into the caller's; the texts, the returned position (from the start of each buffer) and the line, pieces
 /// and marks each leaves must be equal.
-pub(crate) unsafe extern "C" fn compare_langlib_sprintf(out: usize, format: usize, args: LanglibArgs) -> usize {
-    let o = original_fn::<unsafe extern "C" fn(usize, usize, LanglibArgs) -> usize>(IDX_LANGLIB_SPRINTF);
+pub(crate) unsafe extern "C" fn compare_langlib_sprintf(out: u32, format: u32, args: LanglibArgs) -> u32 {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32, LanglibArgs) -> u32>(IDX_LANGLIB_SPRINTF as u32);
     let mut mine = vec![0u8; 0x2000];
-    let m = mine.as_mut_ptr() as usize;
+    let m = mine.as_mut_ptr() as u32;
     let b = langlib_sprintf(m, format, args) - m;
     let state_rust = crate::comparison::MemorySnapshot::read(&LANGLIB_SPRINTF_STATE);
     let r = o(out, format, args);
@@ -2554,11 +2554,11 @@ pub(crate) unsafe extern "C" fn compare_langlib_sprintf(out: usize, format: usiz
 
 /// The translation: the gender pairs from the caller's first arguments (`langlib_read_genders`), the argument
 /// pieces (`langlib_split_pieces`), then the translated template (`langlib_expand_template`).
-pub(crate) unsafe fn langlib_write_translation(dest: usize, text: usize, argp: usize, e: usize) {
+pub(crate) unsafe fn langlib_write_translation(dest: u32, text: u32, argp: u32, e: u32) {
     let mark_only = read_u32(G_LANGLIB_MARK_ONLY) != 0;
     // two gender bytes per argument piece, 0xff 0xff for "none"
     let mut genders = [0xffu8; 0x14];
-    let g = genders.as_mut_ptr() as usize;
+    let g = genders.as_mut_ptr() as u32;
     let rest = langlib_read_genders(text, argp, mark_only, g);
     langlib_split_pieces(read_usize(e + LANGLIB_ENTRY_ARG_FORMAT), rest, mark_only);
     langlib_expand_template(dest, read_usize(e + LANGLIB_ENTRY_TRANSLATION), e + LANGLIB_ENTRY_ORDER, g);
@@ -2568,7 +2568,7 @@ pub(crate) unsafe fn langlib_write_translation(dest: usize, text: usize, argp: u
 /// and "[]" out, one argument skipped per "{" or "["), then vsprintf into the output with the arguments after the
 /// genders. With `mark_only` nothing is written. When the result has a "{" or "[" (in the format or in an argument)
 /// and is under 0x3e8 bytes, the marks are applied (`langlib_apply_marks`).
-pub(crate) unsafe fn langlib_write_english(dest: usize, text: usize, argp: usize) {
+pub(crate) unsafe fn langlib_write_english(dest: u32, text: u32, argp: u32) {
     let mark_only = read_u32(G_LANGLIB_MARK_ONLY) != 0;
     let args = langlib_clean_format(text, if mark_only { 0 } else { argp }, mark_only);
     if mark_only {
@@ -2586,14 +2586,14 @@ pub(crate) unsafe fn langlib_write_english(dest: usize, text: usize, argp: usize
 }
 
 /// The C string at `a` (up to 0x2000 bytes), for the comparers.
-pub(crate) unsafe fn langlib_text_of(a: usize) -> Vec<u8> {
+pub(crate) unsafe fn langlib_text_of(a: u32) -> Vec<u8> {
     let n = (0..0x2000).find(|&k| read_u8(a + k) == 0).unwrap_or(0x2000);
-    core::slice::from_raw_parts(a as *const u8, n).to_vec()
+    core::slice::from_raw_parts(a as *const u8, n as usize).to_vec()
 }
 
 /// The C runtime's vsprintf.
-pub(crate) unsafe fn crt_vsprintf(out: usize, format: usize, args: usize) -> i32 {
-    let f: unsafe extern "C" fn(usize, usize, usize) -> i32 = core::mem::transmute(FN_CRT_VSPRINTF);
+pub(crate) unsafe fn crt_vsprintf(out: u32, format: u32, args: u32) -> i32 {
+    let f: unsafe extern "C" fn(u32, u32, u32) -> i32 = core::mem::transmute(FN_CRT_VSPRINTF as usize);
     f(out, format, args)
 }
 
@@ -2601,8 +2601,8 @@ pub(crate) unsafe fn crt_vsprintf(out: usize, format: usize, args: usize) -> i32
 /// argument's low byte (0 with `mark_only`, which reads no argument) into the first byte of the current pair, or into
 /// the second byte of the previous pair when it comes right after a ">" (and a "<" was seen). Returns where the
 /// vsprintf arguments start.
-pub(crate) unsafe fn langlib_read_genders(text: usize, argp: usize, mark_only: bool, genders: usize) -> usize {
-    let (mut pair, mut opens, mut p) = (0usize, 0, argp);
+pub(crate) unsafe fn langlib_read_genders(text: u32, argp: u32, mark_only: bool, genders: u32) -> u32 {
+    let (mut pair, mut opens, mut p) = (0u32, 0, argp);
     let mut j = 0;
     while read_u8(text + j) != 0 {
         let c = read_u8(text + j);
@@ -2626,7 +2626,7 @@ pub(crate) unsafe fn langlib_read_genders(text: usize, argp: usize, mark_only: b
 
 /// The argument pieces: vsprintf of the entry's argument format into `G_LANGLIB_LINE` (with `mark_only`, ten " ~"
 /// instead), then the line cut at each "~", the pieces' starts in `G_LANGLIB_PIECES`.
-pub(crate) unsafe fn langlib_split_pieces(arg_format: usize, args: usize, mark_only: bool) {
+pub(crate) unsafe fn langlib_split_pieces(arg_format: u32, args: u32, mark_only: bool) {
     if mark_only {
         for k in 0..10 {
             write_u8(G_LANGLIB_LINE + 2 * k, b' ');
@@ -2660,12 +2660,12 @@ pub(crate) unsafe fn langlib_split_pieces(arg_format: usize, args: usize, mark_o
 /// ("\b{s}", `G_LANGLIB_MODIFIER_AFTER`) and its two gender bytes. "%%" becomes "%".
 /// Repaired: a mark without its "}" (`langlib_copy_mark`; "{{lower}}" is one mark); a number that is no piece (the Portuguese "Players on loan to other ... clubs cannot be recalled" of the
 /// 9,841-text language.ldb has -1), with which the original closes the game: the piece of the mark's own place.
-pub(crate) unsafe fn langlib_expand_template(dest: usize, t: usize, order: usize, genders: usize) {
+pub(crate) unsafe fn langlib_expand_template(dest: u32, t: u32, order: u32, genders: u32) {
     write_u8(G_LANGLIB_MODIFIER_BEFORE, 0);
     let mut len = 0;
     if read_u8(t) != 0 {
         let numbers = order;
-        let (mut order, mut prev, mut i) = (order, b' ', 0usize);
+        let (mut order, mut prev, mut i) = (order, b' ', 0u32);
         loop {
             if read_u8(t + i) == b' ' {
                 write_u8(G_LANGLIB_MODIFIER_BEFORE, 0);
@@ -2678,14 +2678,14 @@ pub(crate) unsafe fn langlib_expand_template(dest: usize, t: usize, order: usize
                 i += 1; // the second brace of "{{lower}}"
             }
             if read_u8(t + i) == 8 {
-                let mut k = read_i32(order) as isize;
+                let mut k = read_i32(order) as i32;
                 if !(0..10).contains(&k) {
-                    let place = ((order - numbers) / 4).min(9) as isize;
+                    let place = ((order - numbers) / 4).min(9) as i32;
                     fixed!("0x66f6ed", "the mark {} of a translation asks for the piece {}: the piece of its place", place, k);
                     k = place;
                 }
-                let (g0, g1) = (read_u8((genders as isize + 2 * k) as usize), read_u8((genders as isize + 2 * k + 1) as usize));
-                let piece = read_usize((G_LANGLIB_PIECES as isize + 4 * k) as usize);
+                let (g0, g1) = (read_u8((genders as i32 + 2 * k) as u32), read_u8((genders as i32 + 2 * k + 1) as u32));
+                let piece = read_usize((G_LANGLIB_PIECES as i32 + 4 * k) as u32);
                 let s = if g0 == 0xff && g1 == 0xff {
                     piece
                 } else {
@@ -2726,12 +2726,12 @@ pub(crate) unsafe fn langlib_expand_template(dest: usize, t: usize, order: usize
 
 /// The format of an English text without the translators' notes and the empty marks (see `langlib_sprintf`), into
 /// `G_LANGLIB_LINE`; every "{" or "[" skips one argument. Returns where the vsprintf arguments start.
-pub(crate) unsafe fn langlib_clean_format(text: usize, mut args: usize, mark_only: bool) -> usize {
+pub(crate) unsafe fn langlib_clean_format(text: u32, mut args: u32, mark_only: bool) -> u32 {
     let mut n = 0;
     let mut in_note = false;
-    let mut j = 0usize;
+    let mut j = 0u32;
     // a "{"/"[" consumes a gender argument; true when it or its closing partner is dropped
-    let open_or_close_dropped = |j: usize, c: u8, args: &mut usize| -> bool {
+    let open_or_close_dropped = |j: u32, c: u8, args: &mut u32| -> bool {
         if c == b'{' || c == b'[' {
             if !mark_only {
                 *args += 4;
@@ -2810,12 +2810,12 @@ pub(crate) unsafe fn langlib_clean_format(text: usize, mut args: usize, mark_onl
 /// "before" mark and a following one as the "after" mark.
 /// Repaired: a "[" or "{" with no "}" before the next one is a character ("Spartak [EST]", a folder "CM0102 [v13]"). The
 /// original copies such a mark past the end of the text, over its own return address.
-pub(crate) unsafe fn langlib_apply_marks(dest: usize) {
+pub(crate) unsafe fn langlib_apply_marks(dest: u32) {
     let mut f = LanglibMarksFrame { after: [0; 0x64], word: [0; 0x64], before: [0; 0x64], text: [0; 0x3e8] };
-    let (after, word, before, l) = (f.after.as_mut_ptr() as usize, f.word.as_mut_ptr() as usize, f.before.as_mut_ptr() as usize,
-        f.text.as_mut_ptr() as usize);
+    let (after, word, before, l) = (f.after.as_mut_ptr() as u32, f.word.as_mut_ptr() as u32, f.before.as_mut_ptr() as u32,
+        f.text.as_mut_ptr() as u32);
     copy_c_string(l, dest);
-    let closed = |mut k: usize| loop {
+    let closed = |mut k: u32| loop {
         k += 1;
         match read_u8(l + k) {
             b'}' => break true,
@@ -2823,7 +2823,7 @@ pub(crate) unsafe fn langlib_apply_marks(dest: usize) {
             _ => {}
         }
     };
-    let (mut i, mut out) = (0usize, 0usize);
+    let (mut i, mut out) = (0u32, 0u32);
     while read_u8(l + i) != 0 {
         let c = read_u8(l + i);
         if (c != b'{' && c != b'[') || !closed(i) {
@@ -2878,7 +2878,7 @@ pub(crate) unsafe fn langlib_apply_marks(dest: usize) {
 }
 
 /// Copies the C string at `s` to `dest + len`; returns the new length.
-pub(crate) unsafe fn langlib_append(dest: usize, mut len: usize, s: usize) -> usize {
+pub(crate) unsafe fn langlib_append(dest: u32, mut len: u32, s: u32) -> u32 {
     if s == 0 {
         return len; // the grammar's answer to a text it rejects (the possessive of an empty name): the original faults here
     }
@@ -2894,7 +2894,7 @@ pub(crate) unsafe fn langlib_append(dest: usize, mut len: usize, s: usize) -> us
 /// Copies the mark that starts at `t + i` (its first character) into `to` up to the "}", and terminates it; returns the
 /// position of the "}". A brace never closed is no mark (ten translations of language.ldb have one: the original scans
 /// past the end of the text, or swallows what is between it and the next mark): nothing, and the brace's own position.
-pub(crate) unsafe fn langlib_copy_mark(t: usize, mut i: usize, to: usize) -> usize {
+pub(crate) unsafe fn langlib_copy_mark(t: u32, mut i: u32, to: u32) -> u32 {
     let mut c = 0;
     let mut e = i;
     while !matches!(read_u8(t + e), b'}' | b'{' | 0) {
@@ -2917,7 +2917,7 @@ pub(crate) unsafe fn langlib_copy_mark(t: usize, mut i: usize, to: usize) -> usi
 
 /// Copies the mark that starts at `t + i` into `to` up to its "}" (no stop at the end of the text, as in the
 /// original) and terminates it; returns the position of the "}".
-pub(crate) unsafe fn langlib_copy_closed_mark(t: usize, mut i: usize, to: usize) -> usize {
+pub(crate) unsafe fn langlib_copy_closed_mark(t: u32, mut i: u32, to: u32) -> u32 {
     let mut c = 0;
     let mut al = read_u8(t + i);
     while al != b'}' {
@@ -2935,16 +2935,16 @@ pub(crate) unsafe fn langlib_copy_closed_mark(t: usize, mut i: usize, to: usize)
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub(crate) struct LanglibArgs {
-    pub(crate) words: [u32; LANGLIB_ARG_WORDS],
+    pub(crate) words: [u32; LANGLIB_ARG_WORDS as usize],
 }
 
 /// The C runtime's vsprintf (cdecl): the output, the format and the argument list.
-pub(crate) const FN_CRT_VSPRINTF: usize = 0x9470ce;
+pub(crate) const FN_CRT_VSPRINTF: u32 = 0x9470ce;
 
 /// "{" and "[" (the marks the second pass looks for in an English text).
-pub(crate) const LANGLIB_OPEN_BRACE: usize = 0x9ed914;
+pub(crate) const LANGLIB_OPEN_BRACE: u32 = 0x9ed914;
 
-pub(crate) const LANGLIB_OPEN_BRACKET: usize = 0x9ed910;
+pub(crate) const LANGLIB_OPEN_BRACKET: u32 = 0x9ed910;
 
 /// The gender byte of the grammar marks of an English text ("none").
 pub(crate) const LANGLIB_NO_GENDER: u32 = 0x64;
@@ -2960,9 +2960,9 @@ pub(crate) struct LanglibMarksFrame {
 }
 
 /// The globals `langlib_sprintf` writes besides the output: the line and its pieces, the two marks.
-pub(crate) const LANGLIB_SPRINTF_STATE: [(usize, usize); 4] = [(G_LANGLIB_PIECES, 0x28), (G_LANGLIB_LINE, 0x828), (G_LANGLIB_MODIFIER_BEFORE, 0x828),
+pub(crate) const LANGLIB_SPRINTF_STATE: [(u32, u32); 4] = [(G_LANGLIB_PIECES, 0x28), (G_LANGLIB_LINE, 0x828), (G_LANGLIB_MODIFIER_BEFORE, 0x828),
     (G_LANGLIB_MODIFIER_AFTER, 0x100)];
 
 /// The most argument dwords a caller passes `langlib_sprintf` after the format (0x748782 and others: add esp, 0x68,
 /// so 26 dwords with the output and the format).
-pub(crate) const LANGLIB_ARG_WORDS: usize = 24;
+pub(crate) const LANGLIB_ARG_WORDS: u32 = 24;

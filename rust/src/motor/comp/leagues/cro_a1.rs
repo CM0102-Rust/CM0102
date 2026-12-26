@@ -4,13 +4,13 @@ use super::*;
 /// pairs, the main stage only, the rules, the table, the fixtures, the order, the statistics and the predicted
 /// positions (`construct_tiebreak_league`).
 /// Original: `CroA1::CroA1` (0x513e10, cro_a1.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_cro_a1(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_cro_a1(this: u32, year: u32, record: u32) -> u32 {
     construct_tiebreak_league(League(this), year, record, &CROATIAN_FIRST_DIVISION, "mwd_1 croatian first division new")
 }
 
 /// Comparer for `construct_cro_a1`.
-pub(crate) unsafe extern "thiscall" fn compare_construct_cro_a1(this: usize, year: u32, record: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_CRO_A1);
+pub(crate) unsafe extern "thiscall" fn compare_construct_cro_a1(this: u32, year: u32, record: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_CRO_A1 as u32);
     compare_tiebreak_league_ctor("construct_cro_a1", League(this), year, record, &CROATIAN_FIRST_DIVISION, || o(this, year, record))
 }
 
@@ -18,14 +18,14 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_cro_a1(this: usize, yea
 /// difference, goals for; points ties across a band go to tie-break matches; nobody goes up, 2 go down to the Second
 /// Division (north group); 7 substitutes, 3 substitutions; rule bit 0x40 (`croatian_league_rules`).
 /// Original: `CroA1::set_up_rules` (0x5148e0, cro_a1.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn cro_a1_set_up_rules(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn cro_a1_set_up_rules(this: u32) -> u32 {
     covered!("mwd_2 croatian first division rules");
     apply_league_rules_with_flags(League(this), 0x40, &cro_a1_rules())
 }
 
 /// Comparer for `cro_a1_set_up_rules` (the rehearsal of `eng_prm_compare_league_rules`).
-pub(crate) unsafe extern "thiscall" fn compare_cro_a1_set_up_rules(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_CRO_A1_SET_UP_RULES);
+pub(crate) unsafe extern "thiscall" fn compare_cro_a1_set_up_rules(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_CRO_A1_SET_UP_RULES as u32);
     eng_prm_compare_league_rules("cro_a1_set_up_rules", League(this), cro_a1_rules(), || o(this), || cro_a1_set_up_rules(this))
 }
 
@@ -38,7 +38,7 @@ pub(crate) unsafe extern "thiscall" fn compare_cro_a1_set_up_rules(this: usize) 
 /// `prize_mode` = 1 and the TV money (League::pay_tv_rights `exe::league_pay_tv_rights`: push 0; push 100000 ->
 /// thiscall, ret 8) and 1; otherwise 0.
 /// Original: `CroA1::create_table` (0x5147b0, cro_a1.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn cro_a1_create_table(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn cro_a1_create_table(this: u32) -> u32 {
     eng_prm_fill_league_table(League(this), 0x10, 0x9b53c0, 0x145, KEY_CLUB_COMP_CROATIAN_FIRST_DIVISION_9CF8A4, 0x7530, || {
         covered!("mwd_3 croatian first division tv money");
         eng_prm_pay_tv_rights(this, 0x186a0, 0) // mwd3: the First Division TV money
@@ -46,21 +46,21 @@ pub(crate) unsafe extern "thiscall" fn cro_a1_create_table(this: usize) -> u32 {
 }
 
 /// Comparer for `cro_a1_create_table` (only the original runs; the planned clubs and the prize fund checked).
-pub(crate) unsafe extern "thiscall" fn compare_cro_a1_create_table(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_CRO_A1_CREATE_TABLE);
+pub(crate) unsafe extern "thiscall" fn compare_cro_a1_create_table(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_CRO_A1_CREATE_TABLE as u32);
     eng_prm_compare_league_table("cro_a1_create_table", League(this), 0x10, KEY_CLUB_COMP_CROATIAN_FIRST_DIVISION_9CF8A4, 0x7530, || o(this))
 }
 
 /// Rule: the Croatian First Division schedule: 30 rounds from late July to early May (`CROATIAN_LEAGUE_ROUNDS`); stage
 /// 0 is the one-round tie-break play-off in May (`croatian_tiebreak_round`).
 /// Original: `CroA1::create_schedule` (0x5140e0, cro_a1.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn cro_a1_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn cro_a1_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
     croatian_league_schedule(League(this), stage, rounds, extra, league, 0x9b53c0, "mwd_4 croatian first division calendar")
 }
 
 /// Comparer for `cro_a1_create_schedule` (side by side: the outputs and the written table).
-pub(crate) unsafe extern "thiscall" fn compare_cro_a1_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_CRO_A1_CREATE_SCHEDULE);
+pub(crate) unsafe extern "thiscall" fn compare_cro_a1_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_CRO_A1_CREATE_SCHEDULE as u32);
     compare_league_round_table("cro_a1_create_schedule", stage, rounds, extra, league, || o(this, stage, rounds, extra, league), |r, e, l| cro_a1_create_schedule(this, stage, r, e, l))
 }
 
@@ -74,10 +74,10 @@ pub(crate) unsafe extern "thiscall" fn compare_cro_a1_create_schedule(this: usiz
 /// (virtual `comp_vtable::START_NEW_SEASON`); then the predicted positions, the board expectations and the officials
 /// (`finish_croatian_turnover`).
 /// Original: `CroA1::start_new_season` (0x5149a0, cro_a1.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn cro_a1_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn cro_a1_start_new_season(this: u32) -> u32 {
     let this = League(this);
     this.set_season_closed(0);
-    let chain: unsafe extern "thiscall" fn(usize, u32) -> u32 = core::mem::transmute(read_usize(read_usize(this.addr()) + league_vtable::PROCESS_PROMOTION_RELEGATION_CHAIN));
+    let chain: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this.addr()) + league_vtable::PROCESS_PROMOTION_RELEGATION_CHAIN)) as usize);
     chain(this.addr(), 1);
     exe::cro_a1_swap_second_and_third_tier_clubs(this); // mwd5: third tier up, second tier down
     exe::cro_a1_realign_second_division_groups();
@@ -94,8 +94,8 @@ pub(crate) unsafe extern "thiscall" fn cro_a1_start_new_season(this: usize) -> u
 }
 
 /// Comparer for `cro_a1_start_new_season` (only the original; the year went up by one).
-pub(crate) unsafe extern "thiscall" fn compare_cro_a1_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_CRO_A1_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_cro_a1_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_CRO_A1_START_NEW_SEASON as u32);
     compare_state_league_new_season("cro_a1_start_new_season", League(this), || o(this))
 }
 
@@ -103,7 +103,7 @@ pub(crate) unsafe extern "thiscall" fn compare_cro_a1_start_new_season(this: usi
 /// 0x1fa) and nothing else; otherwise the current stage goes up by one and, on reaching 0 (the league is over), the
 /// tie-break play-off is built (`cro_a1_create_playoff_stage`, direct call with ecx = this).
 /// Original: `CroA1::advance_stage` (0x514bd0, cro_a1.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn cro_a1_advance_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn cro_a1_advance_stage(this: u32) {
     covered!("mwd_6 croatian first division next stage");
     state_league_advance_stage(League(this), 0x9b53c0, 0x1fa, 0x514c60);
 }
@@ -121,7 +121,7 @@ pub(crate) unsafe extern "thiscall" fn cro_a1_advance_stage(this: usize) {
 /// north group and then of the south group (that loop also bounded by the north group's count, as the original) go down
 /// (`relegate_croatian_row`). The list is freed in every case.
 /// Original: `cro_a1_swap_second_and_third_tier_clubs` (0x514ed0, cro_a1.cpp, thiscall: ecx = the First Division, ret 0).
-pub(crate) unsafe extern "thiscall" fn cro_a1_swap_second_and_third_tier_clubs(this: usize) {
+pub(crate) unsafe extern "thiscall" fn cro_a1_swap_second_and_third_tier_clubs(this: u32) {
     let north = comp_by_global(KEY_CLUB_COMP_CROATIAN_SECOND_DIVISION_NORTH);
     let south = comp_by_global(KEY_CLUB_COMP_CROATIAN_SECOND_DIVISION_SOUTH);
     let list = exe::crt_malloc((read_usize(G_CLUB_COUNT) as u32).wrapping_mul(4));
@@ -135,7 +135,7 @@ pub(crate) unsafe extern "thiscall" fn cro_a1_swap_second_and_third_tier_clubs(t
     while i < read_usize(G_CLUB_COUNT) as i32 {
         let nation = read_usize(club + club::NATION);
         if nation != 0 && read_usize(nation) == read_usize(KEY_NATION_CROATIA) && is_croatian_third_tier_club(club) {
-            write_usize(list + (n as u16 as i16 as isize as usize).wrapping_mul(4), club);
+            write_usize(list + (n as u16 as i16 as i32 as u32).wrapping_mul(4), club);
             n = n.wrapping_add(1);
         }
         i += 1;
@@ -158,35 +158,35 @@ pub(crate) unsafe extern "thiscall" fn cro_a1_swap_second_and_third_tier_clubs(t
 
 /// Comparer for `cro_a1_advance_stage` (side by side on the current stage, only the original when the play-off would
 /// be built: `ita_ser_c1a_compare_advance_stage`).
-pub(crate) unsafe extern "thiscall" fn compare_cro_a1_advance_stage(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_CRO_A1_ADVANCE_STAGE);
+pub(crate) unsafe extern "thiscall" fn compare_cro_a1_advance_stage(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_CRO_A1_ADVANCE_STAGE as u32);
     ita_ser_c1a_compare_advance_stage("cro_a1_advance_stage", League(this), || o(this), || cro_a1_advance_stage(this))
 }
 
 /// Comparer for `cro_a1_swap_second_and_third_tier_clubs`: only the original runs (it moves clubs and draws); with at
 /// least 4 candidates, the clubs of both second division groups whose final status is 3 must end in the lower
 /// division (the south group's rows only below the north group's club count, as the original).
-pub(crate) unsafe extern "thiscall" fn compare_cro_a1_swap_second_and_third_tier_clubs(this: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_cro_a1_swap_second_and_third_tier_clubs(this: u32) {
     let lower = comp_record_of(KEY_CLUB_COMP_A_LOWER_DIVISION);
     let candidates = (0..read_usize(G_CLUB_COUNT)).filter(|&i| {
         let c = read_usize(G_CLUB_TABLE) + i * club::SIZE;
         let nation = read_usize(c + club::NATION);
         nation != 0 && read_usize(nation) == read_usize(KEY_NATION_CROATIA) && is_croatian_third_tier_club(c)
     }).count();
-    let mut planned: Vec<usize> = Vec::new();
+    let mut planned: Vec<u32> = Vec::new();
     for g in [KEY_CLUB_COMP_CROATIAN_SECOND_DIVISION_NORTH, KEY_CLUB_COMP_CROATIAN_SECOND_DIVISION_SOUTH] {
         let l = League(comp_by_global(g));
         if l.table() != 0 && candidates >= 4 {
             for i in 0..l.club_count() as i32 {
-                let row = l.table() + i as usize * league_table_row::SIZE;
+                let row = l.table() + i as u32 * league_table_row::SIZE;
                 if read_u8(row + league_table_row::STATUS) == 3 {
                     planned.push(read_usize(row));
                 }
             }
         }
     }
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_CRO_A1_SWAP_SECOND_AND_THIRD_TIER_CLUBS)(this);
-    let wrong: Vec<usize> = planned.iter().copied().filter(|&c| read_usize(c + club::DIVISION) != lower).collect();
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_CRO_A1_SWAP_SECOND_AND_THIRD_TIER_CLUBS as u32)(this);
+    let wrong: Vec<u32> = planned.iter().copied().filter(|&c| read_usize(c + club::DIVISION) != lower).collect();
     SCOREBOARD.record(wrong.is_empty(), || format!("cro_a1_swap_second_and_third_tier_clubs({:#x}): relegated clubs not in the lower division {:x?}", this, wrong));
 }
 
@@ -194,13 +194,13 @@ pub(crate) unsafe extern "thiscall" fn compare_cro_a1_swap_second_and_third_tier
 /// relegated) play a one-round tie-break play-off (stage 0, in May): each pair of level rows goes into the play-off and
 /// the positions they can still reach are narrowed; with no level pair, the season ends without tie-breaks.
 /// Original: `CroA1::create_playoff_stage` (0x514c60, cro_a1.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn cro_a1_create_playoff_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn cro_a1_create_playoff_stage(this: u32) {
     create_croatian_tiebreak_playoff(League(this), 0x9b53c0, 0x24b);
 }
 
 /// Comparer for `cro_a1_create_playoff_stage`.
-pub(crate) unsafe extern "thiscall" fn compare_cro_a1_create_playoff_stage(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_CRO_A1_CREATE_PLAYOFF_STAGE);
+pub(crate) unsafe extern "thiscall" fn compare_cro_a1_create_playoff_stage(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_CRO_A1_CREATE_PLAYOFF_STAGE as u32);
     compare_croatian_tiebreak_playoff("cro_a1_create_playoff_stage", League(this), || o(this))
 }
 
@@ -217,9 +217,9 @@ pub(crate) unsafe extern "thiscall" fn compare_cro_a1_create_playoff_stage(this:
 /// `exe::crt_operator_new` of 0x5ce: push; add esp, 4 -> cdecl; Comp_Stats::Comp_Stats `exe::new_comp_stats`: push
 /// league -> thiscall, ret 4; 0 when out of memory) into +8; last, the predicted positions (League::set_predicted_positions
 /// `exe::league_set_predicted_positions`, thiscall, ret 0). Returns this.
-pub(crate) unsafe fn construct_tiebreak_league(this: League, year: u32, record: usize, p: &LeagueDivision, branch: &'static str) -> usize {
-    let rules: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(p.rules);
-    let table: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(p.table);
+pub(crate) unsafe fn construct_tiebreak_league(this: League, year: u32, record: u32, p: &LeagueDivision, branch: &'static str) -> u32 {
+    let rules: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(p.rules as usize);
+    let table: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(p.table as usize);
     exe::new_league(this);
     write_usize(this.addr() + league::COMPETITION, record);
     write_usize(this.addr(), p.vtabela);
@@ -265,10 +265,10 @@ pub(crate) unsafe fn construct_tiebreak_league(this: League, year: u32, record: 
 /// Sets the bits `flags` in the rule bits (`league::LEAGUE_FLAGS`, byte +0xd9: `or byte ptr [esi + 0xd9], flags`), then
 /// writes the (offset, size, value) rules and builds the main stage round table (`eng_prm_apply_league_rules`: virtual
 /// +0x3c(−1, &+0xa9, &+0x3a, 0) into +0xba, skipped in the comparer's rehearsal). Returns 1.
-pub(crate) unsafe fn apply_league_rules_with_flags(this: League, flags: u8, written: &[(usize, u8, u32)]) -> u32 {
+pub(crate) unsafe fn apply_league_rules_with_flags(this: League, flags: u8, written: &[(u32, u8, u32)]) -> u32 {
     // The original only ORs the bit in and never clears the field, and it does so before the virtual schedule call
     // (bit 0x40 is the round order): the list carries +0xd9 for the comparer, so it must not be written as a field.
-    let rest: Vec<(usize, u8, u32)> = written.iter().copied().filter(|&(d, _, _)| d != league::LEAGUE_FLAGS).collect();
+    let rest: Vec<(u32, u8, u32)> = written.iter().copied().filter(|&(d, _, _)| d != league::LEAGUE_FLAGS).collect();
     write_u8(this.addr() + league::LEAGUE_FLAGS, (this.league_flags() as u8) | flags);
     eng_prm_apply_league_rules(this, &rest)
 }
@@ -281,7 +281,7 @@ pub(crate) unsafe fn apply_league_rules_with_flags(this: League, flags: u8, writ
 /// +0xc8 = 0 ends), nobody goes up directly nor to the play-offs (+0xbe, +0xbf, +0xc0 = 0), 2 go down (+0xc1), +0x52 =
 /// 2, 3 substitutions (+0x4a) of 7 substitutes (+0x49) and points ties settled by tie-break matches (+0xe6 = 1); the
 /// rule bit 0x40 is set separately (`apply_league_rules_with_flags`). The list also carries +0xd9 for the comparer.
-pub(crate) unsafe fn croatian_league_rules(above: u32, below: u32) -> Vec<(usize, u8, u32)> {
+pub(crate) unsafe fn croatian_league_rules(above: u32, below: u32) -> Vec<(u32, u8, u32)> {
     vec![(0x3c, 2, 2), (0xc2, 1, 3), (0xc3, 1, 1), (0xc4, 1, 2), (0xab, 2, 0), (0xdb, 2, 0), (0x42, 1, 1), (0xc5, 1, 4), (0xc6, 1, 1), // mwd2: the Croatian points
         (0xc7, 1, 2), (0xc8, 1, 0), (0xbe, 1, 0), (0xbf, 1, 0), (0xc0, 1, 0), (0xc1, 1, 2), (0x1c, 4, above), (0x52, 1, 2), (0x4a, 1, 3),
         (0x20, 4, below), (0x49, 1, 7), (0xe6, 4, 1), (league::LEAGUE_FLAGS, 1, 0)]
@@ -289,7 +289,7 @@ pub(crate) unsafe fn croatian_league_rules(above: u32, below: u32) -> Vec<(usize
 
 /// The rules of the Croatian First Division: nothing above, the Second Division north group
 /// (`KEY_CLUB_COMP_CROATIAN_SECOND_DIVISION_NORTH`) below.
-pub(crate) unsafe fn cro_a1_rules() -> Vec<(usize, u8, u32)> {
+pub(crate) unsafe fn cro_a1_rules() -> Vec<(u32, u8, u32)> {
     croatian_league_rules(0xffff_ffff, read_usize(KEY_CLUB_COMP_CROATIAN_SECOND_DIVISION_NORTH) as u32)
 }
 
@@ -310,7 +310,7 @@ pub(crate) unsafe fn croatian_tiebreak_round(pairs: u8) -> FraSuperCupRound {
 /// league output = 0, 1 round, extra 0; the round (`exe::crt_malloc` of 0x68; out of memory: the box at line 0x118 and
 /// 0) with `croatian_tiebreak_round` of the pair count `TIEBREAK_PAIRS` (Cup::set_round_draw_date 0x521e60 and
 /// set_round_match_date 0x521eb0, cdecl, the year sign-extended; `fra_super_write_cup_round`). Other stages: 0.
-pub(crate) unsafe fn croatian_league_schedule(this: League, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32, file: usize, branch: &'static str) -> usize {
+pub(crate) unsafe fn croatian_league_schedule(this: League, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32, file: u32, branch: &'static str) -> u32 {
     match stage as u8 {
         0xff => {
             if !league.is_null() {
@@ -356,7 +356,7 @@ pub(crate) unsafe fn croatian_league_schedule(this: League, stage: u32, rounds: 
 /// stage −1, `season_closed` = 1 when `reopen` (the Croatian and Russian Premier turnovers; not the Greek ones); then, each with the box of its line (`rows`) and stopping when it returns 0: the
 /// rules (virtual `comp_vtable::SET_UP_RULES`), the table (`table`, direct call, thiscall, ret 0), the fixtures
 /// (League::create_fixtures) and the order (League::sort_table: push 0).
-pub(crate) unsafe fn rebuild_croatian_league(this: League, table: usize, file: usize, rows: [u32; 4], reopen: bool) -> bool {
+pub(crate) unsafe fn rebuild_croatian_league(this: League, table: u32, file: u32, rows: [u32; 4], reopen: bool) -> bool {
     exe::league_free_table(this, 0);
     let l = this.round_dates();
     if l != 0 {
@@ -380,7 +380,7 @@ pub(crate) unsafe fn rebuild_croatian_league(this: League, table: usize, file: u
         show_error_at(file, rows[0]);
         return false;
     }
-    let table: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(table);
+    let table: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(table as usize);
     if table(this.addr()) == 0 {
         show_error_at(file, rows[1]);
         return false;
@@ -407,7 +407,7 @@ pub(crate) unsafe fn finish_croatian_turnover(this: League) -> u32 {
 
 /// Is the club in one of the Croatian divisions below the second (the lower division `KEY_CLUB_COMP_A_LOWER_DIVISION`
 /// or the four third division groups: north, east, south, west, compared in that order)?
-pub(crate) unsafe fn is_croatian_third_tier_club(club: usize) -> bool {
+pub(crate) unsafe fn is_croatian_third_tier_club(club: u32) -> bool {
     let club = Club(club);
     let d = club.division().addr();
     if d == 0 {
@@ -422,7 +422,7 @@ pub(crate) unsafe fn is_croatian_third_tier_club(club: usize) -> bool {
 /// when its final status is 3 (relegated): League::get_table_row (`exe::league_get_table_row`: push i -> thiscall, ret
 /// 4; called again for the club, as the original) and League::relegate_club_to_division (0x6831a0: push 1; push
 /// division; push club; mov ecx, this -> thiscall, ret 0xc).
-pub(crate) unsafe fn relegate_croatian_row(this: usize, group: usize, i: i32) {
+pub(crate) unsafe fn relegate_croatian_row(this: u32, group: u32, i: i32) {
     if read_u8(exe::league_get_table_row(group, i) + league_table_row::STATUS) == 3 {
         let club = read_usize(exe::league_get_table_row(group, i));
         exe::league_relegate_club_to_division(this, club, comp_record_of(KEY_CLUB_COMP_A_LOWER_DIVISION), 1); // mwd6: down to the lower division
@@ -448,18 +448,18 @@ pub(crate) unsafe fn relegate_croatian_row(this: usize, group: usize, i: i32) {
 /// at line `row` and return; otherwise the round freed (`exe::crt_free`), the first round set up (Cup::set_up_round
 /// `exe::cup_set_up_round`: push 0 -> thiscall, ret 4), current stage 0 and the first tie-break code 6
 /// (`league::TIEBREAKS`).
-pub(crate) unsafe fn create_croatian_tiebreak_playoff(this: League, file: usize, row: u32) {
-    let mut list = [0usize; 0x40];
+pub(crate) unsafe fn create_croatian_tiebreak_playoff(this: League, file: u32, row: u32) {
+    let mut list = [0u32; 0x40];
     let mut count: u32 = 0;
     let n = this.club_count();
     let mut i: i16 = 0;
     while i < n {
-        let r = this.table() + (i as i32 as usize).wrapping_mul(league_table_row::SIZE);
+        let r = this.table() + (i as i32 as u32).wrapping_mul(league_table_row::SIZE);
         let next = r + league_table_row::SIZE;
         if (i as i32) < n as i32 - 1 && read_u16(r + league_table_row::POINTS) == read_u16(next + league_table_row::POINTS)
             && read_u8(r + league_table_row::STATUS) != 3 && read_u8(next + league_table_row::STATUS) != 3 {
-            list[(count as u16 as i16 as usize) & 0x3f] = read_usize(r);
-            list[((count + 1) as u16 as i16 as usize) & 0x3f] = read_usize(next);
+            list[((count as u16 as i16 as u32) & 0x3f) as usize] = read_usize(r);
+            list[(((count + 1) as u16 as i16 as u32) & 0x3f) as usize] = read_usize(next);
             count += 2;
             write_u8(r + league_table_row::WORST_POSSIBLE_POSITION, (i as u8).wrapping_add(2));
             write_u8(next + league_table_row::BEST_POSSIBLE_POSITION, (i as u8).wrapping_add(1));
@@ -482,14 +482,14 @@ pub(crate) unsafe fn create_croatian_tiebreak_playoff(this: League, file: usize,
         return;
     }
     covered!("mwd_7 croatian tie-break play-off");
-    let schedule: unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, usize) -> usize = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE));
+    let schedule: unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE)) as usize);
     let (mut rounds, mut extra) = (0i16, 0i16);
     let t = schedule(this.addr(), 0, &mut rounds, &mut extra, 0);
     let p = exe::crt_operator_new(0xb2);
     let stage = if p != 0 {
         #[allow(clippy::type_complexity)]
-        let construct: unsafe extern "thiscall" fn(usize, usize, u32, *const usize, u32, usize, usize, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> usize =
-            core::mem::transmute(FN_CUP_STAGE_CUP_STAGE);
+        let construct: unsafe extern "thiscall" fn(u32, u32, u32, *const u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32 =
+            core::mem::transmute(FN_CUP_STAGE_CUP_STAGE as usize);
         construct(p, this.addr(), count, list.as_ptr(), rounds as u16 as u32, this.competition().addr(), t, this.year() as u16 as u32, 0, 1, extra as u16 as u32, 0x14, 0, 0, 0, 0)
     } else {
         0
@@ -512,13 +512,13 @@ pub(crate) unsafe fn compare_croatian_tiebreak_playoff(name: &str, this: League,
     let plan = if this.table() != 0 { croatian_tiebreak_plan(this) } else { Vec::new() };
     original();
     let pairs = read_u8(this.addr() + TIEBREAK_PAIRS);
-    let mut ok = pairs as usize == plan.len() / 2;
-    let mut found: Vec<usize> = Vec::new();
+    let mut ok = pairs as u32 == ((plan.len() / 2) as u32);
+    let mut found: Vec<u32> = Vec::new();
     if ok && pairs != 0 {
         let stage = if this.stages() != 0 { Cup(read_usize(this.stages())) } else { Cup(0) };
         ok = !stage.is_null() && stage.team_table() != 0;
         if ok {
-            found = (0..plan.len()).map(|k| read_usize(stage.team_table() + 6 * k)).collect();
+            found = (0..plan.len()).map(|k| read_usize(stage.team_table() + ((6 * k) as u32))).collect();
             let (mut a, mut b) = (plan.clone(), found.clone());
             a.sort_unstable();
             b.sort_unstable();
@@ -531,12 +531,12 @@ pub(crate) unsafe fn compare_croatian_tiebreak_playoff(name: &str, this: League,
 /// The clubs that go to the tie-break play-off, in the order of the stage's list: scanning the table rows i from the
 /// top, a row and the next one form a pair when they are level on points (`league_table_row::POINTS`) and neither has
 /// the final status 3 (relegated); the pair takes both rows and the scan goes on two rows below.
-pub(crate) unsafe fn croatian_tiebreak_plan(this: League) -> Vec<usize> {
+pub(crate) unsafe fn croatian_tiebreak_plan(this: League) -> Vec<u32> {
     let mut v = Vec::new();
     let n = this.club_count() as i32;
     let mut i = 0i32;
     while i < n {
-        let row = this.table() + i as usize * league_table_row::SIZE;
+        let row = this.table() + i as u32 * league_table_row::SIZE;
         let next = row + league_table_row::SIZE;
         if i < n - 1 && read_u16(row + league_table_row::POINTS) == read_u16(next + league_table_row::POINTS)
             && read_u8(row + league_table_row::STATUS) != 3 && read_u8(next + league_table_row::STATUS) != 3 {
@@ -602,11 +602,11 @@ pub(crate) const CROATIAN_LEAGUE_ROUNDS: [SpaSecondScheduleRound; 30] = [
 /// First–south (`exe::league_promote_and_relegate`(upper, lower, 1, 1, −1, −1) on this league). The argument is not
 /// read.
 /// Original: `CroA1::process_promotion_relegation_chain` (0x5150f0, cro_a1.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn cro_a1_process_promotion_relegation_chain(this: usize, _arg: u32) {
+pub(crate) unsafe extern "thiscall" fn cro_a1_process_promotion_relegation_chain(this: u32, _arg: u32) {
     let first = comp_by_global(KEY_CLUB_COMP_CROATIAN_FIRST_DIVISION_9CF8A4);
     for key in [KEY_CLUB_COMP_CROATIAN_FIRST_DIVISION_9CF8A4, KEY_CLUB_COMP_CROATIAN_SECOND_DIVISION_NORTH, KEY_CLUB_COMP_CROATIAN_SECOND_DIVISION_SOUTH] {
         let league = comp_by_global(key);
-        let f: unsafe extern "thiscall" fn(usize) = core::mem::transmute(read_usize(read_usize(league) + league_vtable::RECORD_FINAL_POSITIONS));
+        let f: unsafe extern "thiscall" fn(u32) = core::mem::transmute((read_usize(read_usize(league) + league_vtable::RECORD_FINAL_POSITIONS)) as usize);
         f(league);
     }
     covered!("cx09_19 croatian chain");
@@ -630,7 +630,7 @@ pub(crate) unsafe extern "C" fn cro_a1_realign_second_division_groups() {
         let group = if k < 16 { north } else { south };
         if read_usize(club + club::DIVISION) != group && exe::news_club_has_human_manager(read_usize(G_NEWS), club) != 0 {
             let mut local = [0u32; 0x38]; // the local news item (0xe0 bytes)
-            let n = local.as_mut_ptr() as usize;
+            let n = local.as_mut_ptr() as u32;
             exe::new_newsitem(n, 0x13, 0);
             exe::newsitem_set_slot(n, 0, read_u32(club));
             exe::newsitem_set_slot(n, 1, read_u32(group));
@@ -641,36 +641,36 @@ pub(crate) unsafe extern "C" fn cro_a1_realign_second_division_groups() {
 }
 
 /// Comparer for `cro_a1_process_promotion_relegation_chain`: only the original (it moves the clubs).
-pub(crate) unsafe extern "thiscall" fn compare_cro_a1_process_promotion_relegation_chain(this: usize, arg: u32) {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32)>(IDX_CRO_A1_PROCESS_PROMOTION_RELEGATION_CHAIN)(this, arg)
+pub(crate) unsafe extern "thiscall" fn compare_cro_a1_process_promotion_relegation_chain(this: u32, arg: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_CRO_A1_PROCESS_PROMOTION_RELEGATION_CHAIN as u32)(this, arg)
 }
 
 /// Comparer for `cro_a1_realign_second_division_groups`: only the original (it sends news); the copy's order, made
 /// before, must match the groups the original gave.
 pub(crate) unsafe extern "C" fn compare_cro_a1_realign_second_division_groups() {
     let (list, n) = croatian_second_division_by_latitude();
-    original_fn::<unsafe extern "C" fn()>(IDX_CRO_A1_REALIGN_SECOND_DIVISION_GROUPS)();
+    original_fn::<unsafe extern "C" fn()>(IDX_CRO_A1_REALIGN_SECOND_DIVISION_GROUPS as u32)();
     let (north, south) = (comp_record_of_key(KEY_CLUB_COMP_CROATIAN_SECOND_DIVISION_NORTH), comp_record_of_key(KEY_CLUB_COMP_CROATIAN_SECOND_DIVISION_SOUTH));
-    let wrong: Vec<(usize, usize)> = list[..n].iter().enumerate()
+    let wrong: Vec<(u32, u32)> = list[..n as usize].iter().enumerate()
         .filter(|&(k, &c)| read_usize(c + club::DIVISION) != if k < 16 { north } else { south })
-        .map(|(k, &c)| (k, c)).collect();
+        .map(|(k, &c)| (k as u32, c)).collect();
     SCOREBOARD.record(wrong.is_empty(), || format!("cro_a1_realign_second_division_groups: {} clubs, (slot, club) in the wrong group {:x?}", n, wrong));
 }
 
 /// The 32 Croatian second division clubs, ordered by the latitude of their stadium city: the clubs (index 0 to
 /// `G_CLUB_COUNT`, read once) whose `club::DIVISION` is the north or the south group record (up to 32, in club order),
 /// sorted by qsort with Database's latitude order (0x53fd40). Returns the list (32 slots) and the count.
-pub(crate) unsafe fn croatian_second_division_by_latitude() -> ([usize; 32], usize) {
+pub(crate) unsafe fn croatian_second_division_by_latitude() -> ([u32; 32], u32) {
     let (north, south) = (comp_record_of_key(KEY_CLUB_COMP_CROATIAN_SECOND_DIVISION_NORTH), comp_record_of_key(KEY_CLUB_COMP_CROATIAN_SECOND_DIVISION_SOUTH));
-    let mut list = [0usize; 32];
-    let mut n = 0usize;
+    let mut list = [0u32; 32];
+    let mut n = 0u32;
     let count = read_i32(G_CLUB_COUNT);
     let mut i = 0i32;
     while i < count {
-        let club = club_at(i as isize);
+        let club = club_at(i as i32);
         let division = club.division().addr();
         if division == north || division == south {
-            list[n] = club.addr();
+            list[n as usize] = club.addr();
             n += 1;
             if n == 32 {
                 break;
@@ -678,51 +678,51 @@ pub(crate) unsafe fn croatian_second_division_by_latitude() -> ([usize; 32], usi
         }
         i += 1;
     }
-    exe::crt_qsort(list.as_mut_ptr() as usize, n as u32, 4, 0x53fd40usize);
+    exe::crt_qsort(list.as_mut_ptr() as u32, n as u32, 4, 0x53fd40u32);
     (list, n)
 }
 
 /// Reads the Croatian First Division's own data from the saved game: the play-off pair count (one byte,
 /// `exe::crt_fread`, unchecked). Returns 1.
 /// Original: `CroA1::load_extra_data` (0x5152f0, cro_a1.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn cro_a1_load_extra_data(this: usize, file: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn cro_a1_load_extra_data(this: u32, file: u32) -> u32 {
     covered!("cx09_6 croatian first division data loaded");
     exe::crt_fread(this + CRO_A1_PLAYOFF_PAIRS, 1, 1, file);
     1
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_cro_a1_load_extra_data(this: usize, file: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_CRO_A1_LOAD_EXTRA_DATA);
+pub(crate) unsafe extern "thiscall" fn compare_cro_a1_load_extra_data(this: u32, file: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_CRO_A1_LOAD_EXTRA_DATA as u32);
     compare_cup_extra_data_load("cro_a1_load_extra_data", this, file, &[(CRO_A1_PLAYOFF_PAIRS, 1)], || o(this, file), || cro_a1_load_extra_data(this, file))
 }
 
 /// The Croatian First Division's play-off pair count (1 byte).
-pub(crate) const CRO_A1_PLAYOFF_PAIRS: usize = 0xee;
+pub(crate) const CRO_A1_PLAYOFF_PAIRS: u32 = 0xee;
 
 /// Destroys the Croatian First Division (`drop_plain_league`).
 /// Original: `CroA1::~CroA1` (0x514050, cro_a1.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_cro_a1(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_cro_a1(this: u32) {
     drop_plain_league(this, 0x9690c4);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_cro_a1(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_CRO_A1)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_cro_a1(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_CRO_A1 as u32)(this)
 }
 
 /// The scalar deleting destructor of the Croatian First Division: `CroA1::~CroA1` and, with bit 0 of `flags`, the object (`delete_through`).
 /// Original: `CroA1::scalar_deleting_destructor` (0x514030, cro_a1.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_cro_a1(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_cro_a1(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x514050)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_cro_a1(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_CRO_A1)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_cro_a1(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_CRO_A1 as u32)(this, flags)
 }
 
 /// The body of the destructors of the leagues without stage objects (thiscall, ret 0; SEH frame only for the base): the
 /// class vtable back, the table freed (`exe::league_free_table` with 0), the round dates freed and zeroed
 /// (`ROUND_DATES`), the statistics destroyed (left in place), then League::~League (`exe::drop_league`).
-pub(crate) unsafe fn drop_plain_league(this: impl Addr, vtable: usize) {
+pub(crate) unsafe fn drop_plain_league(this: impl Addr, vtable: u32) {
     let this = this.addr();
     let league = League(this);
     covered!("cx09_1 plain league destroyed");

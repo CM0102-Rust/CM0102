@@ -3,8 +3,8 @@ use super::*;
 // The comparers of the routines in ../area.rs.
 
 /// Comparer for `area_layout`.
-pub(crate) unsafe extern "thiscall" fn compare_area_layout(area: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_AREA_LAYOUT);
+pub(crate) unsafe extern "thiscall" fn compare_area_layout(area: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_AREA_LAYOUT as u32);
     let marks = read_u32(area + area_fields::FLAGS);
     let columns = read_u8(area + area_fields::COLUMN_COUNT);
     let rows = read_u8(area + area_fields::ROW_COUNT);
@@ -22,10 +22,10 @@ pub(crate) unsafe extern "thiscall" fn compare_area_layout(area: usize) {
 
 /// Comparer for `init`.
 pub(crate) unsafe extern "thiscall" fn compare_init(
-    area: usize, areas: usize, items: usize, index: u32, x1: i32, y1: i32, x2: i32, y2: i32, columns: u32,
-    weights_columns: usize, rows: u32, weights_rows: usize, marks: u32, colour: u32, owner: u32,
+    area: u32, areas: u32, items: u32, index: u32, x1: i32, y1: i32, x2: i32, y2: i32, columns: u32,
+    weights_columns: u32, rows: u32, weights_rows: u32, marks: u32, colour: u32, owner: u32,
 ) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, u32, i32, i32, i32, i32, u32, usize, u32, usize, u32, u32, u32)>(IDX_INIT);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, i32, i32, i32, i32, u32, u32, u32, u32, u32, u32, u32)>(IDX_INIT as u32);
     let reg = [(area, 0xbcb + 0xff)];
     let (_, _, igual, mo, mr) = crate::comparison::side_by_side(
         &reg,
@@ -36,6 +36,6 @@ pub(crate) unsafe extern "thiscall" fn compare_init(
 }
 
 /// Comparer for `draw`.
-pub(crate) unsafe extern "thiscall" fn compare_draw(area: usize, redraw: u32) {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32)>(IDX_DRAW)(area, redraw)
+pub(crate) unsafe extern "thiscall" fn compare_draw(area: u32, redraw: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_DRAW as u32)(area, redraw)
 }

@@ -7,7 +7,7 @@ use super::*;
 /// (`exe::league_sort_table`(this, 0); line 0x6c), the relegation averages (ArgPrm::init_relegation_averages 0x405ef0)
 /// and the predicted positions (`exe::league_set_predicted_positions`). Every box returns this; returns this.
 /// Original: `ArgPrm::ArgPrm` (0x404250, arg_prm.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_arg_prm(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_arg_prm(this: u32, year: u32, record: u32) -> u32 {
     let this = League(this);
     if argentine_league_start(this, year, record, 0x967324, 2) {
         return this.addr();
@@ -30,7 +30,7 @@ pub(crate) unsafe extern "thiscall" fn construct_arg_prm(this: usize, year: u32,
         return this.addr();
     }
     argentine_league_call(this, 0x405950);
-    if exe::league_sort_table(this, 0usize) == 0 {
+    if exe::league_sort_table(this, 0u32) == 0 {
         show_error_at(ARG_PRM_FILE, 0x6c);
         return this.addr();
     }
@@ -40,8 +40,8 @@ pub(crate) unsafe extern "thiscall" fn construct_arg_prm(this: usize, year: u32,
 }
 
 /// Comparer for `construct_arg_prm`.
-pub(crate) unsafe extern "thiscall" fn compare_construct_arg_prm(this: usize, year: u32, record: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_ARG_PRM);
+pub(crate) unsafe extern "thiscall" fn compare_construct_arg_prm(this: u32, year: u32, record: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_ARG_PRM as u32);
     compare_argentine_league_ctor("construct_arg_prm", League(this), year, record, 0x967324, 2, || o(this, year, record))
 }
 
@@ -50,7 +50,7 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_arg_prm(this: usize, ye
 /// 3 (`discipline_rule::ARGENTINA`); the saved state (`exe::league_load_from_temp_file`(this, 1), thiscall, ret 4).
 /// Returns true when it loaded. Otherwise importance 0xf, the main stage, current stage −1 and `stages` stages with their
 /// array (`exe::crt_malloc` of 4 × stages, cdecl, unchecked).
-pub(crate) unsafe fn argentine_league_start(this: League, year: u32, record: usize, vtable: usize, stages: u32) -> bool {
+pub(crate) unsafe fn argentine_league_start(this: League, year: u32, record: u32, vtable: u32, stages: u32) -> bool {
     exe::new_league(this);
     write_usize(this.addr() + league::COMPETITION, record);
     write_usize(this.addr(), vtable);
@@ -78,21 +78,21 @@ pub(crate) unsafe fn argentine_league_stats(this: League) -> bool {
 }
 
 /// Calls a routine of the league (thiscall, ret 0) and returns its eax.
-pub(crate) unsafe fn argentine_league_call(this: League, f: usize) -> u32 {
-    let f: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(f);
+pub(crate) unsafe fn argentine_league_call(this: League, f: u32) -> u32 {
+    let f: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(f as usize);
     f(this.addr())
 }
 
 /// The comparer of the Argentine league constructors: only the original runs (it allocates and reads the save file);
 /// checks the return, the vtable, the year, the record, the discipline rule and, for a new league with statistics, the
 /// stage count, the stage array and the importance.
-pub(crate) unsafe fn compare_argentine_league_ctor(name: &str, this: League, year: u32, record: usize, vtable: usize, stages: u32, original: impl FnOnce() -> usize) -> usize {
+pub(crate) unsafe fn compare_argentine_league_ctor(name: &str, this: League, year: u32, record: u32, vtable: u32, stages: u32, original: impl FnOnce() -> u32) -> u32 {
     let loaded = league_will_load_saved_state(record);
     let r = original();
     let mut ok = r == this.addr() && read_usize(this.addr()) == vtable && built_year_ok(this.year() as u16, year as u16) && this.competition().addr() == record
         && this.discipline_rule() == discipline_rule::ARGENTINA;
     if !loaded && this.comp_stats() != 0 {
-        ok = ok && this.stage_count() == stages as usize && this.stages() != 0 && this.importance() == 0xf;
+        ok = ok && this.stage_count() == stages as u32 && this.stages() != 0 && this.importance() == 0xf;
     }
     SCOREBOARD.record(ok, || format!("{}({:#x}) [year {}, record {:#x}, loaded {}]: returned {:#x}, vtable {:#x}, discipline {}, stages {}, importance {}", name, this.addr(), year as u16,
         record, loaded, r, read_usize(this.addr()), this.discipline_rule(), this.stage_count(), this.importance()));
@@ -100,11 +100,11 @@ pub(crate) unsafe fn compare_argentine_league_ctor(name: &str, this: League, yea
 }
 
 /// The source files of the Argentine leagues' error boxes.
-pub(crate) const ARG_PRM_FILE: usize = 0x9873e8;
+pub(crate) const ARG_PRM_FILE: u32 = 0x9873e8;
 
 /// Destroys the Argentine Premier Division (`drop_argentine_league` with the vtable 0x967324).
 /// Original: `ArgPrm::~ArgPrm` (0x4044b0, arg_prm.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_arg_prm(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_arg_prm(this: u32) {
     covered!("cx08_1 argentine premier destroyed");
     drop_argentine_league(League(this), 0x967324);
 }
@@ -112,17 +112,17 @@ pub(crate) unsafe extern "thiscall" fn drop_arg_prm(this: usize) {
 /// The scalar deleting destructor of the Argentine Premier Division: `ArgPrm::~ArgPrm` and, with bit 0 of `flags`, the
 /// object (`delete_through`).
 /// Original: `ArgPrm::scalar_deleting_destructor` (0x404490, arg_prm.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_arg_prm(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_arg_prm(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x4044b0)
 }
 
 /// Comparers of the destructors: they free memory (they cannot run twice); only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_drop_arg_prm(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_ARG_PRM)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_arg_prm(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_ARG_PRM as u32)(this)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_arg_prm(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_ARG_PRM)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_arg_prm(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_ARG_PRM as u32)(this, flags)
 }
 
 /// The body of the Argentine leagues' destructors (thiscall, ret 0; the SEH frame only covers the base on the exception
@@ -130,7 +130,7 @@ pub(crate) unsafe extern "thiscall" fn compare_delete_arg_prm(this: usize, flags
 /// every stage 0..=`current_stage` (signed, read again each time) destroyed through its virtual 0 with 1, the current
 /// stage set to −1 and the stage vector freed (unchecked, and left as it is), the statistics destroyed (left as they
 /// are), then League::~League (`exe::drop_league`).
-pub(crate) unsafe fn drop_argentine_league(this: League, vtable: usize) {
+pub(crate) unsafe fn drop_argentine_league(this: League, vtable: u32) {
     write_usize(this.addr(), vtable);
     exe::league_free_table(this, 0);
     if this.round_dates() != 0 {
@@ -139,9 +139,9 @@ pub(crate) unsafe fn drop_argentine_league(this: League, vtable: usize) {
     }
     let mut k = 0i32;
     while k <= this.current_stage() as i32 {
-        let stage = read_usize(this.stages() + 4 * k as usize);
+        let stage = read_usize(this.stages() + 4 * k as u32);
         if stage != 0 {
-            let destroy: unsafe extern "thiscall" fn(usize, u32) -> usize = core::mem::transmute(read_usize(read_usize(stage) + comp_vtable::SCALAR_DELETING_DESTRUCTOR));
+            let destroy: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute((read_usize(read_usize(stage) + comp_vtable::SCALAR_DELETING_DESTRUCTOR)) as usize);
             destroy(stage, 1);
         }
         k += 1;
@@ -165,7 +165,7 @@ pub(crate) unsafe fn drop_argentine_league(this: League, vtable: usize) {
 /// Defect of the original: Apertura rounds 2 and 3 are dated 23 and 30 September (month 8 for 7), so the season runs
 /// 9 and 16 August, 23 and 30 September, then 6 September onwards (out of order).
 /// Original: `ArgPrm::create_schedule` (0x404570, arg_prm.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn arg_prm_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn arg_prm_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
     let this = League(this);
     let (code, row, table): (i16, u32, &[FraThirdLeagueRound]) = match stage as u8 {
         0xff => (0x434, 0xae, &ARG_PRM_APERTURA_ROUNDS),
@@ -194,8 +194,8 @@ pub(crate) unsafe extern "thiscall" fn arg_prm_create_schedule(this: usize, stag
 }
 
 /// Comparer for `arg_prm_create_schedule`: side by side (`compare_staged_schedule`, league rounds).
-pub(crate) unsafe extern "thiscall" fn compare_arg_prm_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_ARG_PRM_CREATE_SCHEDULE);
+pub(crate) unsafe extern "thiscall" fn compare_arg_prm_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_ARG_PRM_CREATE_SCHEDULE as u32);
     compare_staged_schedule("arg_prm_create_schedule", stage, rounds, extra, league, ScheduleTable::LeagueRounds,
         || o(this, stage, rounds, extra, league), |r, e, l| arg_prm_create_schedule(this, stage, r, e, l))
 }
@@ -208,15 +208,15 @@ pub(crate) unsafe extern "thiscall" fn compare_arg_prm_create_schedule(this: usi
 /// (League::init_table_row); not full: 0. Full: the fund (League::calc_prize_fund, share 0xc350), the prize mode 1, the
 /// TV money (League::pay_tv_rights, 0x7a120 to every club) and 1 (`eng_prm_fill_league_table`).
 /// Original: `ArgPrm::create_table` (0x405540, arg_prm.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn arg_prm_create_table(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn arg_prm_create_table(this: u32) -> u32 {
     eng_prm_fill_league_table(League(this), 0x14, ARG_PRM_FILE, 0x1e7, KEY_CLUB_COMP_ARGENTINE_PREMIER_DIVISION, 0xc350, || {
         eng_prm_pay_tv_rights(this, 0x7a120, 0); // cx08_3: the TV money of each Argentine club
     })
 }
 
 /// Comparer for `arg_prm_create_table`: only the original runs, against the plan (`compare_nation_league_table`).
-pub(crate) unsafe extern "thiscall" fn compare_arg_prm_create_table(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_ARG_PRM_CREATE_TABLE);
+pub(crate) unsafe extern "thiscall" fn compare_arg_prm_create_table(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_ARG_PRM_CREATE_TABLE as u32);
     compare_nation_league_table("arg_prm_create_table", League(this), 0x14, KEY_CLUB_COMP_ARGENTINE_PREMIER_DIVISION, Some(0xc350), || o(this))
 }
 
@@ -226,14 +226,14 @@ pub(crate) unsafe extern "thiscall" fn compare_arg_prm_create_table(this: usize)
 /// named and 3 substitutions; rule bits 0x41; then builds the main-stage round table through virtual +0x3c into
 /// `league::ROUND_DATES` (`fra_first_apply_league_rules`). Returns 1.
 /// Original: `ArgPrm::set_up_rules` (0x405670, arg_prm.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn arg_prm_set_up_rules(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn arg_prm_set_up_rules(this: u32) -> u32 {
     covered!("cx08_3 argentine premier rules");
     fra_first_apply_league_rules(League(this), &arg_prm_rules())
 }
 
 /// Comparer for `arg_prm_set_up_rules`: a dry run (`compare_nation_league_rules`).
-pub(crate) unsafe extern "thiscall" fn compare_arg_prm_set_up_rules(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_ARG_PRM_SET_UP_RULES);
+pub(crate) unsafe extern "thiscall" fn compare_arg_prm_set_up_rules(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_ARG_PRM_SET_UP_RULES as u32);
     compare_nation_league_rules("arg_prm_set_up_rules", League(this), arg_prm_rules(), || o(this), || arg_prm_set_up_rules(this))
 }
 
@@ -251,7 +251,7 @@ pub(crate) unsafe extern "thiscall" fn compare_arg_prm_set_up_rules(this: usize)
 /// freed and `league::CURRENT_STAGE` = 1.
 /// Defect of the original: after either box the club list is never freed (a leak of 80 bytes).
 /// Original: `ArgPrm::create_stages` (0x405950, arg_prm.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn arg_prm_create_stages(this: usize) {
+pub(crate) unsafe extern "thiscall" fn arg_prm_create_stages(this: u32) {
     let this = League(this);
     let n = this.club_count();
     let clubs = exe::crt_malloc((n as i32 as u32).wrapping_mul(4));
@@ -261,10 +261,10 @@ pub(crate) unsafe extern "thiscall" fn arg_prm_create_stages(this: usize) {
     let mut k: i16 = 0;
     let mut i = 0i32;
     while i < read_usize(G_CLUB_COUNT) as i32 {
-        let club = club_at(i as isize);
+        let club = club_at(i as i32);
         let comp = club.division().addr();
         if comp != 0 && read_usize(comp) == read_usize(KEY_CLUB_COMP_ARGENTINE_PREMIER_DIVISION) {
-            write_usize(clubs + 4 * k as usize, club.addr());
+            write_usize(clubs + 4 * k as u32, club.addr());
             k += 1;
             if k == this.club_count() {
                 break;
@@ -273,8 +273,8 @@ pub(crate) unsafe extern "thiscall" fn arg_prm_create_stages(this: usize) {
         i += 1;
     }
     covered!("cx08_3 argentine half-season stages");
-    let schedule: unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, usize) -> usize = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE));
-    let ctor: LeagueStageCtorFn = core::mem::transmute(FN_LEAGUE_STAGE_LEAGUE_STAGE);
+    let schedule: unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE)) as usize);
+    let ctor: LeagueStageCtorFn = core::mem::transmute(FN_LEAGUE_STAGE_LEAGUE_STAGE as usize);
     let (mut rounds, mut label) = (0i16, 0i16);
     // (stage, legs, rule bits, prize fund, the box line); the year, the rounds and the label pass as words, the bytes as
     // bytes (the original pushes them with stale high bytes; League_Stage::League_Stage reads only the low part)
@@ -292,9 +292,9 @@ pub(crate) unsafe extern "thiscall" fn arg_prm_create_stages(this: usize) {
         } else {
             0
         };
-        write_usize(this.stages() + 4 * g as usize, s);
+        write_usize(this.stages() + 4 * g as u32, s);
         exe::crt_free(table);
-        if read_usize(this.stages() + 4 * g as usize) == 0 {
+        if read_usize(this.stages() + 4 * g as u32) == 0 {
             return show_error_at(ARG_PRM_FILE, row);
         }
     }
@@ -304,8 +304,8 @@ pub(crate) unsafe extern "thiscall" fn arg_prm_create_stages(this: usize) {
 
 /// Comparer for `arg_prm_create_stages`: only the original runs (it allocates and builds the stages); afterwards both
 /// stage slots must hold a stage with the league's club count and the current stage must be 1.
-pub(crate) unsafe extern "thiscall" fn compare_arg_prm_create_stages(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_ARG_PRM_CREATE_STAGES);
+pub(crate) unsafe extern "thiscall" fn compare_arg_prm_create_stages(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_ARG_PRM_CREATE_STAGES as u32);
     let l = League(this);
     o(this);
     let (s0, s1) = (read_usize(l.stages()), read_usize(l.stages() + 4));
@@ -333,7 +333,7 @@ pub(crate) unsafe extern "thiscall" fn compare_arg_prm_create_stages(this: usize
 /// (virtual `comp_vtable::SET_PREDICTED_POSITIONS`) and `set_expectations_and_renew_officials`, whose eax is returned.
 /// After a box the copy returns 0 (the original returns the box's eax; the caller does not read it).
 /// Original: `ArgPrm::start_new_season` (0x405720, arg_prm.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn arg_prm_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn arg_prm_start_new_season(this: u32) -> u32 {
     let this = League(this);
     update_relegation_averages_virtual(this, 1);
     promotion_relegation_chain(this, 1);
@@ -353,9 +353,9 @@ pub(crate) unsafe extern "thiscall" fn arg_prm_start_new_season(this: usize) -> 
     }
     let mut k = 0i32;
     while k <= this.current_stage() as i32 {
-        let stage = read_usize(this.stages() + 4 * k as usize);
+        let stage = read_usize(this.stages() + 4 * k as u32);
         if stage != 0 {
-            let destroy: unsafe extern "thiscall" fn(usize, u32) -> usize = core::mem::transmute(read_usize(read_usize(stage) + comp_vtable::SCALAR_DELETING_DESTRUCTOR));
+            let destroy: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute((read_usize(read_usize(stage) + comp_vtable::SCALAR_DELETING_DESTRUCTOR)) as usize);
             destroy(stage, 1);
         }
         k += 1;
@@ -387,8 +387,8 @@ pub(crate) unsafe extern "thiscall" fn arg_prm_start_new_season(this: usize) -> 
 
 /// Comparer for `arg_prm_start_new_season`: only the original runs (it moves clubs and rebuilds); the year must go up
 /// by one.
-pub(crate) unsafe extern "thiscall" fn compare_arg_prm_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_ARG_PRM_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_arg_prm_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_ARG_PRM_START_NEW_SEASON as u32);
     compare_state_league_new_season("arg_prm_start_new_season", League(this), || o(this))
 }
 
@@ -399,7 +399,7 @@ pub(crate) unsafe extern "thiscall" fn compare_arg_prm_start_new_season(this: us
 /// statistics (`league::COMP_STATS`) set aside and the fixture's stage (`fixture::STAGE_INDEX`) at 1, League::add_result
 /// again; the fixture's stage and the statistics are put back. Returns 1.
 /// Original: `ArgPrm::add_result` (0x405c50, arg_prm.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn arg_prm_add_result(this: usize, fixture: usize, arg: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn arg_prm_add_result(this: u32, fixture: u32, arg: u32) -> u32 {
     let this = League(this);
     let fixture = Fixture(fixture);
     exe::league_add_result(this, fixture, arg);
@@ -416,8 +416,8 @@ pub(crate) unsafe extern "thiscall" fn arg_prm_add_result(this: usize, fixture: 
 
 /// Comparer for `arg_prm_add_result`: only the original runs (it adds the result twice); afterwards the fixture's stage
 /// and the league's statistics must be as they were and the return 1.
-pub(crate) unsafe extern "thiscall" fn compare_arg_prm_add_result(this: usize, fixture: usize, arg: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> u32>(IDX_ARG_PRM_ADD_RESULT);
+pub(crate) unsafe extern "thiscall" fn compare_arg_prm_add_result(this: u32, fixture: u32, arg: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_ARG_PRM_ADD_RESULT as u32);
     let (l, f) = (League(this), Fixture(fixture));
     let (stage, stats) = (f.stage_index(), l.comp_stats());
     let r = o(this, fixture, arg);
@@ -439,7 +439,7 @@ pub(crate) unsafe extern "thiscall" fn compare_arg_prm_add_result(this: usize, f
 /// record_season_honours (`exe::league_record_season_honours`) and stage 0's virtual
 /// `comp_vtable::RECORD_SEASON_HONOURS`.
 /// Original: `ArgPrm::record_season_honours` (0x405ca0, arg_prm.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn arg_prm_record_season_honours(this: usize) {
+pub(crate) unsafe extern "thiscall" fn arg_prm_record_season_honours(this: u32) {
     let this = League(this);
     update_relegation_averages_virtual(this, 0);
     covered!("cx08_4 argentine relegation by averages");
@@ -451,10 +451,10 @@ pub(crate) unsafe extern "thiscall" fn arg_prm_record_season_honours(this: usize
             show_error_at(ARG_PRM_FILE, row);
             continue;
         }
-        let club = club_at(id as isize).addr();
-        let announce: unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32) -> u32 = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::ANNOUNCE_TEAM_STATUS));
+        let club = club_at(id as i32).addr();
+        let announce: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::ANNOUNCE_TEAM_STATUS)) as usize);
         announce(this.addr(), club, 3, 0xffff_ffff, 0, 0);
-        let progress: unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32) = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::SET_CLUB_PROGRESS));
+        let progress: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32) = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::SET_CLUB_PROGRESS)) as usize);
         progress(this.addr(), club, 0xffff_fffe, code, code, code);
     }
     let mut k: i16 = 0;
@@ -462,8 +462,8 @@ pub(crate) unsafe extern "thiscall" fn arg_prm_record_season_honours(this: usize
         let tables = [this.table(), League(read_usize(this.stages())).table(), League(read_usize(this.stages() + 4)).table()];
         for t in tables {
             for id in relegated {
-                let row = LeagueTableRow(t + k as usize * league_table_row::SIZE);
-                if read_i32(row.club() as usize) == id {
+                let row = LeagueTableRow(t + k as u32 * league_table_row::SIZE);
+                if read_i32(row.club() as u32) == id {
                     row.set_status(3);
                 }
             }
@@ -476,14 +476,14 @@ pub(crate) unsafe extern "thiscall" fn arg_prm_record_season_honours(this: usize
 
 /// Comparer for `arg_prm_record_season_honours`: only the original runs (it announces and records); afterwards the
 /// league table rows of the clubs of the last two averages rows must carry status 3.
-pub(crate) unsafe extern "thiscall" fn compare_arg_prm_record_season_honours(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_ARG_PRM_RECORD_SEASON_HONOURS);
+pub(crate) unsafe extern "thiscall" fn compare_arg_prm_record_season_honours(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_ARG_PRM_RECORD_SEASON_HONOURS as u32);
     let l = League(this);
     o(this);
     let n = this_average_count(l);
     let ids = [arg_average_row_club(l, n - 2), arg_average_row_club(l, n - 1)];
-    let marked = (0..l.club_count() as usize).map(|k| LeagueTableRow(l.table() + k * league_table_row::SIZE))
-        .filter(|r| ids.contains(&read_i32(r.club() as usize))).all(|r| r.status() == 3);
+    let marked = (0..l.club_count() as u32).map(|k| LeagueTableRow(l.table() + k * league_table_row::SIZE))
+        .filter(|r| ids.contains(&read_i32(r.club() as u32))).all(|r| r.status() == 3);
     SCOREBOARD.record(marked, || format!("arg_prm_record_season_honours({:#x}): relegated ids {:?} not all marked", this, ids));
 }
 
@@ -499,7 +499,7 @@ pub(crate) unsafe extern "thiscall" fn compare_arg_prm_record_season_honours(thi
 /// allocated (none: the box of line 0x3e7) whose rows get the id −1 and the year.
 /// Defect of the original: a club missing from the database (id −1) is looked up 0x245 bytes before the club table.
 /// Original: `ArgPrm::init_relegation_averages` (0x405ef0, arg_prm.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn arg_prm_init_relegation_averages(this: usize) {
+pub(crate) unsafe extern "thiscall" fn arg_prm_init_relegation_averages(this: u32) {
     let this = League(this);
     write_i16(this.addr() + ARG_AVERAGE_COUNT, this.club_count());
     let rows = exe::crt_calloc(this.club_count() as i32 as u32, ARG_AVERAGE_ROW_SIZE as u32);
@@ -508,7 +508,7 @@ pub(crate) unsafe extern "thiscall" fn arg_prm_init_relegation_averages(this: us
         return show_error_at(ARG_PRM_FILE, 0x36e);
     }
     for (k, &(global, p1, g1, p2, g2)) in ARG_PRM_SEEDED_AVERAGES.iter().enumerate() {
-        let row = rows + k * ARG_AVERAGE_ROW_SIZE;
+        let row = rows + ((k * (ARG_AVERAGE_ROW_SIZE as usize)) as u32);
         write_u32(row, read_u32(global));
         write_i16(row + AVERAGE_ROW_SEASONS, p1);
         write_u8(row + AVERAGE_ROW_SEASONS + 2, g1);
@@ -518,7 +518,7 @@ pub(crate) unsafe extern "thiscall" fn arg_prm_init_relegation_averages(this: us
     }
     let count = this_average_count(this);
     for k in 0..count {
-        let club = club_at(arg_average_row_club(this, k) as isize);
+        let club = club_at(arg_average_row_club(this, k) as i32);
         let division = club.division().addr();
         if division == 0 || read_usize(division) != read_usize(KEY_CLUB_COMP_ARGENTINE_PREMIER_DIVISION) {
             covered!("cx08_5 argentine averages start empty");
@@ -545,7 +545,7 @@ pub(crate) unsafe extern "thiscall" fn arg_prm_init_relegation_averages(this: us
 /// no longer this competition (`club::DIVISION` against `league::COMPETITION`) has its averages row zeroed, with the id
 /// −1 and the kept year.
 /// Original: `ArgPrm::update_relegation_averages` (0x406570, arg_prm.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn arg_prm_update_relegation_averages(this: usize, roll: u32) {
+pub(crate) unsafe extern "thiscall" fn arg_prm_update_relegation_averages(this: u32, roll: u32) {
     let this = League(this);
     covered!("cx08_5 argentine averages updated");
     take_season_points(this, League(read_usize(this.stages() + 4)));
@@ -563,7 +563,7 @@ pub(crate) unsafe extern "thiscall" fn arg_prm_update_relegation_averages(this: 
 /// on `league::COMP_STATS`, unchecked); with the stage byte 0xff, 0 or 1, each code at or above 0x12 (unsigned) is 0x12;
 /// the bytes go to `comp_stats_club::BEST_POSITION`, `CURRENT_POSITION` and `WORST_POSITION`.
 /// Original: `ArgPrm::set_club_progress` (0x406b80, arg_prm.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn arg_prm_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
+pub(crate) unsafe extern "thiscall" fn arg_prm_set_club_progress(this: u32, club: u32, stage: u32, current: u32, best: u32, worst: u32) {
     let e = exe::comp_stats_find_club_entry(League(this).comp_stats(), club);
     let (mut c, mut b, mut w) = (current as u8, best as u8, worst as u8);
     if matches!(stage as u8, 0xff | 0 | 1) {
@@ -575,13 +575,13 @@ pub(crate) unsafe extern "thiscall" fn arg_prm_set_club_progress(this: usize, cl
 
 /// Comparer for `arg_prm_init_relegation_averages`: only the original runs (it allocates the rows); afterwards the
 /// count must be the club count and the rows either the seeded ones (ids and season columns) or all empty.
-pub(crate) unsafe extern "thiscall" fn compare_arg_prm_init_relegation_averages(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_ARG_PRM_INIT_RELEGATION_AVERAGES)(this);
+pub(crate) unsafe extern "thiscall" fn compare_arg_prm_init_relegation_averages(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_ARG_PRM_INIT_RELEGATION_AVERAGES as u32)(this);
     let l = League(this);
     let n = this_average_count(l);
     let rows = read_usize(this + ARG_AVERAGES);
-    let seeded = rows != 0 && (0..n.min(20) as usize).all(|k| {
-        let (g, p1, g1, p2, g2) = ARG_PRM_SEEDED_AVERAGES[k];
+    let seeded = rows != 0 && (0..n.min(20) as u32).all(|k| {
+        let (g, p1, g1, p2, g2) = ARG_PRM_SEEDED_AVERAGES[k as usize];
         let r = rows + k * ARG_AVERAGE_ROW_SIZE;
         read_u32(r) == read_u32(g) && read_i16(r + AVERAGE_ROW_SEASONS) == p1 && read_u8(r + AVERAGE_ROW_SEASONS + 2) == g1
             && read_i16(r + AVERAGE_ROW_SEASONS + 3) == p2 && read_u8(r + AVERAGE_ROW_SEASONS + 5) == g2
@@ -590,14 +590,14 @@ pub(crate) unsafe extern "thiscall" fn compare_arg_prm_init_relegation_averages(
     SCOREBOARD.record(n == l.club_count() as i32 && (seeded || empty), || format!("arg_prm_init_relegation_averages({:#x}): count {} rows {:#x} seeded {} empty {}", this, n, rows, seeded, empty));
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_arg_prm_update_relegation_averages(this: usize, roll: u32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32)>(IDX_ARG_PRM_UPDATE_RELEGATION_AVERAGES);
+pub(crate) unsafe extern "thiscall" fn compare_arg_prm_update_relegation_averages(this: u32, roll: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_ARG_PRM_UPDATE_RELEGATION_AVERAGES as u32);
     compare_relegation_averages_update("arg_prm_update_relegation_averages", this, roll, || o(this, roll), || arg_prm_update_relegation_averages(this, roll))
 }
 
 /// Comparer for `arg_prm_set_club_progress`: side by side on the 3 bytes of the entry (`compare_group_championship_progress`).
-pub(crate) unsafe extern "thiscall" fn compare_arg_prm_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32)>(IDX_ARG_PRM_SET_CLUB_PROGRESS);
+pub(crate) unsafe extern "thiscall" fn compare_arg_prm_set_club_progress(this: u32, club: u32, stage: u32, current: u32, best: u32, worst: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32)>(IDX_ARG_PRM_SET_CLUB_PROGRESS as u32);
     compare_group_championship_progress("arg_prm_set_club_progress", this, club, || o(this, club, stage, current, best, worst),
         || arg_prm_set_club_progress(this, club, stage, current, best, worst));
 }
@@ -616,7 +616,7 @@ pub(crate) unsafe extern "thiscall" fn compare_arg_prm_set_club_progress(this: u
 /// League::relegate_club_to_division (`exe::league_relegate_club_to_division`(this, club, the Second Division's
 /// database record, 0)). Returns 0 (the original leaves a stale eax; the caller does not read it).
 /// Original: `ArgPrm::process_promotion_relegation_chain` (0x4067f0, arg_prm.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn arg_prm_process_promotion_relegation_chain(this: usize, _pairs: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn arg_prm_process_promotion_relegation_chain(this: u32, _pairs: u32) -> u32 {
     let this = League(this);
     let second = League(comp_by_global(KEY_CLUB_COMP_ARGENTINE_SECOND_DIVISION));
     bra_nat_first_call_virtual_no_args(this.addr(), league_vtable::RECORD_FINAL_POSITIONS);
@@ -624,8 +624,8 @@ pub(crate) unsafe extern "thiscall" fn arg_prm_process_promotion_relegation_chai
     covered!("cx08_6 argentine chain");
     let mut k: i16 = 0;
     while k < second.club_count() {
-        let row = LeagueTableRow(second.table() + k as usize * league_table_row::SIZE);
-        let club = row.club() as usize;
+        let row = LeagueTableRow(second.table() + k as u32 * league_table_row::SIZE);
+        let club = row.club() as u32;
         match row.status() {
             0 | 5 => exe::league_move_club_to_division(this, club, this.competition().addr(), 0),
             _ => exe::contract_manager_trigger_non_promotion_clauses(read_usize(G_CONTRACT_MANAGER), club, second.competition().addr()),
@@ -634,9 +634,9 @@ pub(crate) unsafe extern "thiscall" fn arg_prm_process_promotion_relegation_chai
     }
     let mut k: i16 = 0;
     while k < this.club_count() {
-        let row = LeagueTableRow(this.table() + k as usize * league_table_row::SIZE);
+        let row = LeagueTableRow(this.table() + k as u32 * league_table_row::SIZE);
         if row.status() == 3 {
-            exe::league_relegate_club_to_division(this, row.club() as usize, comp_record_by_key(KEY_CLUB_COMP_ARGENTINE_SECOND_DIVISION), 0);
+            exe::league_relegate_club_to_division(this, row.club() as u32, comp_record_by_key(KEY_CLUB_COMP_ARGENTINE_SECOND_DIVISION), 0);
         }
         k += 1;
     }
@@ -645,8 +645,8 @@ pub(crate) unsafe extern "thiscall" fn arg_prm_process_promotion_relegation_chai
 
 /// Comparer for `arg_prm_process_promotion_relegation_chain`: only the original (it moves the clubs between the
 /// divisions, as the other chains' comparers).
-pub(crate) unsafe extern "thiscall" fn compare_arg_prm_process_promotion_relegation_chain(this: usize, pairs: u32) -> u32 {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> u32>(IDX_ARG_PRM_PROCESS_PROMOTION_RELEGATION_CHAIN)(this, pairs)
+pub(crate) unsafe extern "thiscall" fn compare_arg_prm_process_promotion_relegation_chain(this: u32, pairs: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_ARG_PRM_PROCESS_PROMOTION_RELEGATION_CHAIN as u32)(this, pairs)
 }
 
 /// Rule: up to four Second Division clubs marked relegated (3) go down to the Third Division, and as many Third
@@ -663,7 +663,7 @@ pub(crate) unsafe extern "thiscall" fn compare_arg_prm_process_promotion_relegat
 /// the Second Division's record, 1), each slot cleared.
 /// Defect of the original: the list is not freed after the clubs move (160 bytes lost every season).
 /// Original: `arg_prm_swap_second_and_third_division_clubs` (0x4068d0, arg_prm.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn arg_prm_swap_second_and_third_division_clubs(this: usize) {
+pub(crate) unsafe extern "thiscall" fn arg_prm_swap_second_and_third_division_clubs(this: u32) {
     let this = League(this);
     let second = League(comp_by_global(KEY_CLUB_COMP_ARGENTINE_SECOND_DIVISION));
     update_relegation_averages_virtual(second, 1);
@@ -674,11 +674,11 @@ pub(crate) unsafe extern "thiscall" fn arg_prm_swap_second_and_third_division_cl
     let mut n: i16 = 0;
     let mut i = 0i32;
     while i < read_usize(G_CLUB_COUNT) as i32 && n < 0x28 {
-        let club = club_at(i as isize);
+        let club = club_at(i as i32);
         let division = club.division().addr();
         if division != 0 && club.nation().addr() != 0 && club.reserve_division().addr() != 0
             && read_usize(division) == read_usize(KEY_CLUB_COMP_ARGENTINE_THIRD_DIVISION) {
-            write_usize(list + 4 * n as usize, club.addr());
+            write_usize(list + 4 * n as u32, club.addr());
             n += 1;
         }
         i += 1;
@@ -692,15 +692,15 @@ pub(crate) unsafe extern "thiscall" fn arg_prm_swap_second_and_third_division_cl
     let mut moved: i8 = 0;
     let mut k = 0i32;
     while k < second.club_count() as i32 && moved < 4 {
-        let row = LeagueTableRow(second.table() + k as usize * league_table_row::SIZE);
+        let row = LeagueTableRow(second.table() + k as u32 * league_table_row::SIZE);
         if row.status() == 3 {
             moved += 1;
-            exe::league_relegate_club_to_division(this, row.club() as usize, comp_record_by_key(KEY_CLUB_COMP_ARGENTINE_THIRD_DIVISION), 1);
+            exe::league_relegate_club_to_division(this, row.club() as u32, comp_record_by_key(KEY_CLUB_COMP_ARGENTINE_THIRD_DIVISION), 1);
         }
         k += 1;
     }
-    let mut j = 0usize;
-    while j < n as usize && moved != 0 {
+    let mut j = 0u32;
+    while j < n as u32 && moved != 0 {
         let slot = list + 4 * j;
         exe::league_move_club_to_division(this, read_usize(slot), comp_record_by_key(KEY_CLUB_COMP_ARGENTINE_SECOND_DIVISION), 1);
         moved -= 1;
@@ -710,8 +710,8 @@ pub(crate) unsafe extern "thiscall" fn arg_prm_swap_second_and_third_division_cl
 }
 
 /// Comparer for `arg_prm_swap_second_and_third_division_clubs`: only the original (it moves clubs and draws).
-pub(crate) unsafe extern "thiscall" fn compare_arg_prm_swap_second_and_third_division_clubs(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_ARG_PRM_SWAP_SECOND_AND_THIRD_DIVISION_CLUBS)(this)
+pub(crate) unsafe extern "thiscall" fn compare_arg_prm_swap_second_and_third_division_clubs(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_ARG_PRM_SWAP_SECOND_AND_THIRD_DIVISION_CLUBS as u32)(this)
 }
 
 /// Rule: the news of a club relegated from the Argentine Premier Division by its average: "{club} have been relegated
@@ -726,7 +726,7 @@ pub(crate) unsafe extern "thiscall" fn compare_arg_prm_swap_second_and_third_div
 /// same arguments but a7 = 0).
 /// Original: `ArgPrm::build_fate_news_text` (0x406aa0, arg_prm.cpp, thiscall, ret 0x28).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn arg_prm_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, fixture: usize, a6: u32, _a7: u32, a8: u32, body: u32, text: usize) {
+pub(crate) unsafe extern "thiscall" fn arg_prm_build_fate_news_text(this: u32, club_id: u32, outcome: u32, stage: u32, a4: u32, fixture: u32, a6: u32, _a7: u32, a8: u32, body: u32, text: u32) {
     if stage as u8 != 0xff || outcome as u8 != 3 || body == 0 {
         return exe::comp_build_fate_news_text(this, club_id, outcome, stage as i32, a4, fixture, a6, 0, a8, body, text);
     }
@@ -737,8 +737,8 @@ pub(crate) unsafe extern "thiscall" fn arg_prm_build_fate_news_text(this: usize,
 /// Comparer for `arg_prm_build_fate_news_text`: side by side (`compare_text_writer`) when there is no fixture (the
 /// league texts); a cup tie's text only the original.
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn compare_arg_prm_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, fixture: usize, a6: u32, a7: u32, a8: u32, body: u32, text: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, usize, u32, u32, u32, u32, usize)>(IDX_ARG_PRM_BUILD_FATE_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_arg_prm_build_fate_news_text(this: u32, club_id: u32, outcome: u32, stage: u32, a4: u32, fixture: u32, a6: u32, a7: u32, a8: u32, body: u32, text: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32)>(IDX_ARG_PRM_BUILD_FATE_NEWS_TEXT as u32);
     if fixture != 0 || text == 0 {
         return o(this, club_id, outcome, stage, a4, fixture, a6, a7, a8, body, text);
     }
@@ -753,16 +753,16 @@ pub(crate) unsafe extern "thiscall" fn compare_arg_prm_build_fate_news_text(this
 /// league rounds by `written_league_round_bytes`, the cup rounds by `eng_cc_cup_written_round_bytes`, as `kind` says
 /// for the stage); the copy's table is freed (`exe::crt_free`).
 pub(crate) unsafe fn compare_staged_schedule(name: &str, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32, kind: ScheduleTable,
-                                            original: impl FnOnce() -> usize, copy: impl FnOnce(*mut i16, *mut i16, *mut i32) -> usize) -> usize {
+                                            original: impl FnOnce() -> u32, copy: impl FnOnce(*mut i16, *mut i16, *mut i32) -> u32) -> u32 {
     let (mut r2, mut e2) = (*rounds, *extra);
     let mut l2 = if league.is_null() { 0 } else { *league };
     let pl2 = if league.is_null() { core::ptr::null_mut() } else { &mut l2 as *mut i32 };
-    let (a, b, same, _, _) = crate::comparison::side_by_side(&[(0xb67a34usize, 4usize)], original, || copy(&mut r2, &mut e2, pl2));
+    let (a, b, same, _, _) = crate::comparison::side_by_side(&[(0xb67a34u32, 4u32)], original, || copy(&mut r2, &mut e2, pl2));
     let outs = *rounds == r2 && *extra == e2 && (league.is_null() || *league == l2);
     let table = if a != 0 && b != 0 {
         match kind {
             ScheduleTable::LeagueRounds => {
-                let n = *rounds as usize;
+                let n = *rounds as u32;
                 written_league_round_bytes(a, a, n) == written_league_round_bytes(b, a, n)
             }
             ScheduleTable::CupRounds => eng_cc_cup_written_round_bytes(a, *rounds) == eng_cc_cup_written_round_bytes(b, *rounds),
@@ -778,7 +778,7 @@ pub(crate) unsafe fn compare_staged_schedule(name: &str, stage: u32, rounds: *mu
 }
 
 /// The rule writes of the Argentine Premier Division (offset, size, value), in the original's order.
-pub(crate) unsafe fn arg_prm_rules() -> Vec<(usize, u8, u32)> {
+pub(crate) unsafe fn arg_prm_rules() -> Vec<(u32, u8, u32)> {
     vec![(league::LEGS, 2, 1), (league::WIN_POINTS, 1, 3), (league::DRAW_POINTS, 1, 1), (league::MATCH_CATEGORY, 1, 2), (league::MATCH_RULES, 2, 0),
          (league::ROUND_DRAW_RULES, 2, 0), (league::CLUB_SIDES, 1, 1), (league::TIEBREAKS, 1, 1), (league::TIEBREAKS + 1, 1, 2), (league::TIEBREAKS + 2, 1, 3),
          (league::TIEBREAKS + 3, 1, 0), (league::PROMOTED_COUNT, 1, 0), (league::PROMOTION_PLAYOFF_COUNT, 1, 0), (league::RELEGATION_PLAYOFF_COUNT, 1, 0),
@@ -789,13 +789,13 @@ pub(crate) unsafe fn arg_prm_rules() -> Vec<(usize, u8, u32)> {
 
 /// Calls a league's update_relegation_averages (virtual `UPDATE_RELEGATION_AVERAGES_SLOT`, push `roll` -> thiscall).
 pub(crate) unsafe fn update_relegation_averages_virtual(this: League, roll: u32) {
-    let f: unsafe extern "thiscall" fn(usize, u32) = core::mem::transmute(read_usize(read_usize(this.addr()) + UPDATE_RELEGATION_AVERAGES_SLOT));
+    let f: unsafe extern "thiscall" fn(u32, u32) = core::mem::transmute((read_usize(read_usize(this.addr()) + UPDATE_RELEGATION_AVERAGES_SLOT)) as usize);
     f(this.addr(), roll);
 }
 
 /// The club id of averages row `k` (−1 = an empty row).
 pub(crate) unsafe fn arg_average_row_club(this: League, k: i32) -> i32 {
-    read_i32(read_usize(this.addr() + ARG_AVERAGES) + (k as usize).wrapping_mul(ARG_AVERAGE_ROW_SIZE))
+    read_i32(read_usize(this.addr() + ARG_AVERAGES) + (k as u32).wrapping_mul(ARG_AVERAGE_ROW_SIZE))
 }
 
 /// On a new season, the averages row of each club of the league table that went down (status 3) or left the division
@@ -803,13 +803,13 @@ pub(crate) unsafe fn arg_average_row_club(this: League, k: i32) -> i32 {
 pub(crate) unsafe fn drop_departed_clubs(this: League, year: i16) {
     let mut k: i16 = 0;
     while k < this.club_count() {
-        let row = LeagueTableRow(this.table() + k as usize * league_table_row::SIZE);
-        let club = Club(row.club() as usize);
+        let row = LeagueTableRow(this.table() + k as u32 * league_table_row::SIZE);
+        let club = Club(row.club() as u32);
         if row.status() == 3 || club.division() != this.competition() {
             let j = find_average_row(this, read_i32(club.addr()));
             if j >= 0 {
-                let a = read_usize(this.addr() + ARG_AVERAGES) + j as usize * ARG_AVERAGE_ROW_SIZE;
-                core::ptr::write_bytes(a as *mut u8, 0, ARG_AVERAGE_ROW_SIZE);
+                let a = read_usize(this.addr() + ARG_AVERAGES) + j as u32 * ARG_AVERAGE_ROW_SIZE;
+                core::ptr::write_bytes(a as *mut u8, 0, ARG_AVERAGE_ROW_SIZE as usize);
                 write_i32(a, -1);
                 write_i16(a + AVERAGE_ROW_YEAR, year);
             }
@@ -819,17 +819,17 @@ pub(crate) unsafe fn drop_departed_clubs(this: League, year: i16) {
 }
 
 /// A competition's database record (`G_CLUB_COMP_TABLE`, 0x6b bytes each) by the id at the key global `key`.
-pub(crate) unsafe fn comp_record_by_key(key: usize) -> usize {
+pub(crate) unsafe fn comp_record_by_key(key: u32) -> u32 {
     read_usize(G_CLUB_COMP_TABLE) + read_usize(key).wrapping_mul(0x6b)
 }
 
 /// The text of a club relegated by its points average: the line `format` with the club's short name and gender
 /// (twice) and the competition's (twice), the Text set to it and the links of the club (0x7d5) and the competition
 /// (0x7d0).
-pub(crate) unsafe fn relegated_by_average_text(this: usize, club_id: u32, format: usize, text: usize) {
+pub(crate) unsafe fn relegated_by_average_text(this: u32, club_id: u32, format: u32, text: u32) {
     let this = League(this);
     let comp = this.competition().addr();
-    let club = club_at(club_id as isize);
+    let club = club_at(club_id as i32);
     let (cg, kg) = (club.short_gender_name() as i8 as i32, read_i8(comp + competition::SHORT_GENDER_NAME) as i32);
     story_lang!(PRAISE_TEXT_BUFFER, format, cg, cg, kg, kg, club.addr() + club::SHORT_NAME, comp + competition::SHORT_NAME);
     exe::text_set_string(text, PRAISE_TEXT_BUFFER as *const u8);
@@ -886,11 +886,11 @@ pub(crate) const ARG_PRM_CLAUSURA_ROUNDS: [FraThirdLeagueRound; 19] = [
 /// The virtual slot of the Argentine leagues that brings the relegation averages up to date (ArgPrm and ArgSecond
 /// update_relegation_averages, thiscall(roll), ret 4; 1 also rolls the seasons) [inference: the averages screen calls it
 /// with 0 before drawing].
-pub(crate) const UPDATE_RELEGATION_AVERAGES_SLOT: usize = 0x34;
+pub(crate) const UPDATE_RELEGATION_AVERAGES_SLOT: u32 = 0x34;
 
 /// The two seasons before 2001/02 of the Argentine Premier Division: the club (its global), the points and games of
 /// the older season, then of the newer (each with 38 games but for Huracán's, promoted for the newer one only).
-pub(crate) const ARG_PRM_SEEDED_AVERAGES: [(usize, i16, u8, i16, u8); 20] = [
+pub(crate) const ARG_PRM_SEEDED_AVERAGES: [(u32, i16, u8, i16, u8); 20] = [
     (0x9d00ac, 86, 38, 78, 38), // River Plate
     (0x9d00d8, 69, 38, 81, 38), // San Lorenzo de Almagro
     (0x9d00d0, 74, 38, 71, 38), // Boca Juniors
@@ -921,7 +921,7 @@ pub(crate) const ARG_PRM_SEEDED_AVERAGES: [(usize, i16, u8, i16, u8); 20] = [
 /// second B, and `league_vtable::HAS_RELEGATION` of the Argentine first and second divisions, the Spanish Segunda B, the
 /// Swedish second division and the Turkish second B.
 /// Original: `shared_return_true` (0x404480, arg_prm.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn shared_return_true(_this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn shared_return_true(_this: u32) -> u32 {
     1
 }
 

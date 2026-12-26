@@ -14,7 +14,7 @@ use super::*;
 /// predicted positions (virtual `comp_vtable::SET_PREDICTED_POSITIONS`) and OfficialsManager::renew_officials on
 /// `G_OFFICIALS_MANAGER` with the record, whose eax is returned.
 /// Original: `BelThird::start_new_season` (0x4227b0, bel_third.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bel_third_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn bel_third_start_new_season(this: u32) -> u32 {
     let this = League(this);
     this.set_season_closed(0);
     exe::league_free_table(this, 0);
@@ -30,9 +30,9 @@ pub(crate) unsafe extern "thiscall" fn bel_third_start_new_season(this: usize) -
     if (this.current_stage() as i32) >= 0 {
         let mut i = 0i32;
         loop {
-            let f = read_usize(this.stages() + 4 * i as usize);
+            let f = read_usize(this.stages() + 4 * i as u32);
             if f != 0 {
-                let destroy: unsafe extern "thiscall" fn(usize, u32) -> usize = core::mem::transmute(read_usize(read_usize(f)));
+                let destroy: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(read_usize(read_usize(f)) as usize);
                 destroy(f, 1);
             }
             i += 1;
@@ -67,8 +67,8 @@ pub(crate) unsafe extern "thiscall" fn bel_third_start_new_season(this: usize) -
 }
 
 /// Comparer for `bel_third_start_new_season`.
-pub(crate) unsafe extern "thiscall" fn compare_bel_third_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_BEL_THIRD_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_bel_third_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_BEL_THIRD_START_NEW_SEASON as u32);
     compare_state_league_new_season("bel_third_start_new_season", League(this), || o(this))
 }
 
@@ -81,7 +81,7 @@ pub(crate) unsafe extern "thiscall" fn compare_bel_third_start_new_season(this: 
 ///   cup rounds (`eng_cc_cup_write_cup_round`, the year sign-extended);
 /// - other stages: 0, nothing written.
 /// Original: `BelThird::create_schedule` (0x421a00, bel_third.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn bel_third_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn bel_third_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
     let this = League(this);
     let stage = stage as u8 as i8;
     let file = 0x989d04; // bel_third.cpp
@@ -123,8 +123,8 @@ pub(crate) unsafe extern "thiscall" fn bel_third_create_schedule(this: usize, st
 
 /// Comparer for `bel_third_create_schedule`: side by side from the same [0xb67a34], the outputs and the written bytes
 /// of both tables (`compare_stage_schedule`: the league rounds or the cup rounds by the stage); the copy's table freed.
-pub(crate) unsafe extern "thiscall" fn compare_bel_third_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_BEL_THIRD_CREATE_SCHEDULE);
+pub(crate) unsafe extern "thiscall" fn compare_bel_third_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_BEL_THIRD_CREATE_SCHEDULE as u32);
     let f = stage as u8 as i8;
     let plan = if f < 1 {
         BraChampCupStagePlan::Grupos(&[], 0, 0, "")
@@ -143,7 +143,7 @@ pub(crate) unsafe extern "thiscall" fn compare_bel_third_create_schedule(this: u
 /// stage index set to it meanwhile, and the result added there through the stage's virtual `comp_vtable::ADD_RESULT`
 /// with the statistics (`league::COMP_STATS`) set aside, so the period tables write no statistics. Returns 1.
 /// Original: `BelThird::add_result` (0x422c50, bel_third.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn bel_third_add_result(this: usize, fixture: usize, arg: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn bel_third_add_result(this: u32, fixture: u32, arg: u32) -> u32 {
     let l = League(this);
     let f = Fixture(fixture);
     exe::league_add_result(this, fixture, arg);
@@ -156,8 +156,8 @@ pub(crate) unsafe extern "thiscall" fn bel_third_add_result(this: usize, fixture
     f.set_stage_index(exe::belthird_find_or_create_period_stage(this, period as u32, f.round_prefix() as u16 as u32, 1) as u8);
     let stats = l.comp_stats();
     l.set_comp_stats(0);
-    let s = read_usize(l.stages() + 4 * (f.stage_index() as i8 as isize as usize));
-    let add: unsafe extern "thiscall" fn(usize, usize, u32) -> u32 = core::mem::transmute(read_usize(read_usize(s) + comp_vtable::ADD_RESULT));
+    let s = read_usize(l.stages() + 4 * (f.stage_index() as i8 as i32 as u32));
+    let add: unsafe extern "thiscall" fn(u32, u32, u32) -> u32 = core::mem::transmute((read_usize(read_usize(s) + comp_vtable::ADD_RESULT)) as usize);
     add(s, fixture, arg);
     l.set_comp_stats(stats);
     f.set_stage_index(stage);
@@ -175,7 +175,7 @@ pub(crate) unsafe extern "thiscall" fn bel_third_add_result(this: usize, fixture
 /// by group and period (qsort with BelThird's stage order 0x424380) and each one's `league::STAGE_INDEX` set to its
 /// slot; then the search again (without creating).
 /// Original: `BelThird::find_or_create_period_stage` (0x422cf0, bel_third.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn bel_third_find_or_create_period_stage(this: usize, period: u32, prefix: u32, create: u32) -> i8 {
+pub(crate) unsafe extern "thiscall" fn bel_third_find_or_create_period_stage(this: u32, period: u32, prefix: u32, create: u32) -> i8 {
     let this = League(this);
     let l = this;
     let label = bel_third_period_label(prefix as u16, period as u8);
@@ -194,26 +194,26 @@ pub(crate) unsafe extern "thiscall" fn bel_third_find_or_create_period_stage(thi
     let group = if prefix as u16 == BEL_THIRD_GROUP_A_PREFIX { l } else { League(read_usize(l.stages())) };
     let mut k: i16 = 0;
     while k < group.club_count() {
-        write_usize(clubs + 4 * k as usize, LeagueTableRow(group.table() + k as usize * league_table_row::SIZE).club() as usize);
+        write_usize(clubs + 4 * k as u32, LeagueTableRow(group.table() + k as u32 * league_table_row::SIZE).club() as u32);
         k += 1;
     }
-    l.set_current_stage((l.current_stage() as i32 + 1) as usize);
+    l.set_current_stage((l.current_stage() as i32 + 1) as u32);
     let places: [u8; 4] = [0, 1, 0, 0];
     let p = exe::crt_operator_new(0xee);
     let s = if p != 0 {
-        let ctor: LeagueStageCtorFn = core::mem::transmute(FN_LEAGUE_STAGE_LEAGUE_STAGE);
+        let ctor: LeagueStageCtorFn = core::mem::transmute(FN_LEAGUE_STAGE_LEAGUE_STAGE as usize);
         ctor(p, this.addr(), l.club_count() as u16 as u32, clubs, 1, l.competition().addr(), 0, 0, l.win_points() as u32, l.draw_points() as u32,
-            l.match_category() as u32, this.addr() + league::TIEBREAKS, places.as_ptr() as usize, l.year() as u16 as u32, l.current_stage() as u8 as u32,
+            l.match_category() as u32, this.addr() + league::TIEBREAKS, places.as_ptr() as u32, l.year() as u16 as u32, l.current_stage() as u8 as u32,
             label as u32, 0, 1, 0, 2, 0xa, 0, 2)
     } else {
         0
     };
     write_usize(l.stages() + 4 * l.current_stage(), s);
     exe::crt_free(clubs);
-    exe::crt_qsort(l.stages() + 4, l.current_stage() as u32, 4, 0x424380usize);
+    exe::crt_qsort(l.stages() + 4, l.current_stage() as u32, 4, 0x424380u32);
     let mut i: i16 = 1;
     while (i as i32) <= l.current_stage() as i32 {
-        League(read_usize(l.stages() + 4 * i as usize)).set_stage_index(i as u8);
+        League(read_usize(l.stages() + 4 * i as u32)).set_stage_index(i as u8);
         i += 1;
     }
     bel_third_find_or_create_period_stage(this.addr(), period, prefix, 0)
@@ -223,7 +223,7 @@ pub(crate) unsafe extern "thiscall" fn bel_third_find_or_create_period_stage(thi
 /// differences signed. A stage that is not a period stage takes the second argument's pointer value as its key
 /// (a defect of the original, harmless: only period stages are sorted).
 /// Original: `bel_third_compare_period_stages` (0x424380, bel_third.cpp, cdecl).
-pub(crate) unsafe extern "C" fn bel_third_compare_period_stages(a: *const usize, b: *const usize) -> i32 {
+pub(crate) unsafe extern "C" fn bel_third_compare_period_stages(a: *const u32, b: *const u32) -> i32 {
     let (ga, pa) = bel_third_stage_order_key(League(*a).stage_id() as u16, b as u32);
     let (gb, pb) = bel_third_stage_order_key(League(*b).stage_id() as u16, b as u32);
     if ga != gb {
@@ -234,18 +234,18 @@ pub(crate) unsafe extern "C" fn bel_third_compare_period_stages(a: *const usize,
 
 /// Comparer for `bel_third_add_result`: only the original (it adds the result to the tables); afterwards it must return
 /// 1 with the fixture's stage index and the statistics as they were.
-pub(crate) unsafe extern "thiscall" fn compare_bel_third_add_result(this: usize, fixture: usize, arg: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_bel_third_add_result(this: u32, fixture: u32, arg: u32) -> u32 {
     let (l, f) = (League(this), Fixture(fixture));
     let (stage, stats) = (f.stage_index(), l.comp_stats());
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> u32>(IDX_BEL_THIRD_ADD_RESULT)(this, fixture, arg);
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_BEL_THIRD_ADD_RESULT as u32)(this, fixture, arg);
     SCOREBOARD.record(r == 1 && f.stage_index() == stage && l.comp_stats() == stats, || format!("bel_third_add_result({:#x}, {:#x}): returned {}, stage {:#x} -> {:#x}, stats {:#x} -> {:#x}", this, fixture, r, stage, f.stage_index(), stats, l.comp_stats()));
     r
 }
 
 /// Comparer for `bel_third_find_or_create_period_stage`: only the original (it may create the stage); the answer must
 /// be what the copy's search finds afterwards (with `create`, a stage must exist).
-pub(crate) unsafe extern "thiscall" fn compare_bel_third_find_or_create_period_stage(this: usize, period: u32, prefix: u32, create: u32) -> i8 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32) -> i8>(IDX_BEL_THIRD_FIND_OR_CREATE_PERIOD_STAGE)(this, period, prefix, create);
+pub(crate) unsafe extern "thiscall" fn compare_bel_third_find_or_create_period_stage(this: u32, period: u32, prefix: u32, create: u32) -> i8 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32) -> i8>(IDX_BEL_THIRD_FIND_OR_CREATE_PERIOD_STAGE as u32)(this, period, prefix, create);
     let found = bel_third_period_stage(League(this), bel_third_period_label(prefix as u16, period as u8)).unwrap_or(BEL_THIRD_NO_STAGE);
     SCOREBOARD.record(r == found && (create == 0 || r != BEL_THIRD_NO_STAGE), || format!("bel_third_find_or_create_period_stage({:#x}, {}, {:#x}, {}): original {} copy {}", this, period as u8, prefix as u16, create, r, found));
     r
@@ -260,12 +260,12 @@ pub(crate) unsafe extern "thiscall" fn compare_bel_third_find_or_create_period_s
 /// news (BelThird::add_period_winner_news 0x4242e0) and its progress (virtual `comp_vtable::SET_CLUB_PROGRESS` with the
 /// league's `league::STAGE_INDEX`, 2, 2 and 7); then the group's first open flag becomes 1.
 /// Original: `BelThird::update_positions_and_status` (0x422f70, bel_third.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bel_third_update_positions_and_status(this: usize) {
+pub(crate) unsafe extern "thiscall" fn bel_third_update_positions_and_status(this: u32) {
     let l = League(this);
-    let base: unsafe extern "thiscall" fn(usize) = core::mem::transmute(FN_LEAGUE_UPDATE_POSITIONS_AND_STATUS); // League::update_positions_and_status
+    let base: unsafe extern "thiscall" fn(u32) = core::mem::transmute(FN_LEAGUE_UPDATE_POSITIONS_AND_STATUS as usize); // League::update_positions_and_status
     base(this);
-    let news: unsafe extern "thiscall" fn(usize, usize, u32) = core::mem::transmute(FN_BELTHIRD_ADD_PERIOD_WINNER_NEWS);
-    for g in 0..2usize {
+    let news: unsafe extern "thiscall" fn(u32, u32, u32) = core::mem::transmute(FN_BELTHIRD_ADD_PERIOD_WINNER_NEWS as usize);
+    for g in 0..2u32 {
         let group = if g == 0 { l } else { League(read_usize(l.stages())) };
         let Some(period) = BEL_THIRD_PERIOD_WON.iter().position(|&f| read_u8(this + f + g) == 0) else {
             return;
@@ -275,20 +275,20 @@ pub(crate) unsafe extern "thiscall" fn bel_third_update_positions_and_status(thi
         if i == -2 {
             continue;
         }
-        let table = League(read_usize(l.stages() + 4 * i as isize as usize)).table();
+        let table = League(read_usize(l.stages() + 4 * i as i32 as u32)).table();
         if LeagueTableRow(table).status() != 1 {
             continue;
         }
-        let leader = LeagueTableRow(table).club() as usize;
+        let leader = LeagueTableRow(table).club() as u32;
         let mut k: i32 = 0;
         while k < group.club_count() as i32 {
-            let row = LeagueTableRow(group.table() + k as usize * league_table_row::SIZE);
-            if row.club() as usize == leader && row.status() == 0xff {
+            let row = LeagueTableRow(group.table() + k as u32 * league_table_row::SIZE);
+            if row.club() as u32 == leader && row.status() == 0xff {
                 covered!("cx09_9 belgian third division period winner");
                 row.set_status(1);
-                news(this, row.club() as usize, period);
-                let progress: unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32) = core::mem::transmute(read_usize(read_usize(this) + comp_vtable::SET_CLUB_PROGRESS));
-                progress(this, row.club() as usize, l.stage_index() as u32, 2, 2, 7);
+                news(this, row.club() as u32, period);
+                let progress: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32) = core::mem::transmute((read_usize(read_usize(this) + comp_vtable::SET_CLUB_PROGRESS)) as usize);
+                progress(this, row.club() as u32, l.stage_index() as u32, 2, 2, 7);
             }
             k += 1;
         }
@@ -302,10 +302,10 @@ pub(crate) unsafe extern "thiscall" fn bel_third_update_positions_and_status(thi
 /// the division (`exe::news_send_to_division_managers` on `G_NEWS`, with the competition record). The same body as
 /// BelSecond's period winner news.
 /// Original: `BelThird::add_period_winner_news` (0x4242e0, bel_third.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn bel_third_add_period_winner_news(this: usize, club: usize, period: u32) {
+pub(crate) unsafe extern "thiscall" fn bel_third_add_period_winner_news(this: u32, club: u32, period: u32) {
     let comp = League(this).competition().addr();
     let mut local = [0u32; 0x38]; // the local news item (0xe0 bytes)
-    let n = local.as_mut_ptr() as usize;
+    let n = local.as_mut_ptr() as u32;
     exe::new_newsitem(n, 0x11, 0);
     exe::newsitem_set_slot(n, 0, read_u32(club));
     exe::newsitem_set_slot(n, 1, period as u8 as i8 as i32 as u32);
@@ -319,7 +319,7 @@ pub(crate) unsafe extern "thiscall" fn bel_third_add_period_winner_news(this: us
 /// 3 × code − 2 (byte arithmetic), elsewhere as they come; into `comp_stats_club::CURRENT_POSITION`, `BEST_POSITION`
 /// and `WORST_POSITION`.
 /// Original: `BelThird::set_club_progress` (0x4241b0, bel_third.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn bel_third_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
+pub(crate) unsafe extern "thiscall" fn bel_third_set_club_progress(this: u32, club: u32, stage: u32, current: u32, best: u32, worst: u32) {
     let e = exe::comp_stats_find_club_entry(League(this).comp_stats(), club);
     let (mut c, mut b, mut w) = (current as u8, best as u8, worst as u8);
     if (stage as u8 as i8) < 2 {
@@ -330,18 +330,18 @@ pub(crate) unsafe extern "thiscall" fn bel_third_set_club_progress(this: usize, 
 }
 
 /// Comparer for `bel_third_update_positions_and_status`: only the original (it updates the tables and sends news).
-pub(crate) unsafe extern "thiscall" fn compare_bel_third_update_positions_and_status(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_BEL_THIRD_UPDATE_POSITIONS_AND_STATUS)(this)
+pub(crate) unsafe extern "thiscall" fn compare_bel_third_update_positions_and_status(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_BEL_THIRD_UPDATE_POSITIONS_AND_STATUS as u32)(this)
 }
 
 /// Comparer for `bel_third_add_period_winner_news`: only the original (it sends the news).
-pub(crate) unsafe extern "thiscall" fn compare_bel_third_add_period_winner_news(this: usize, club: usize, period: u32) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, u32)>(IDX_BEL_THIRD_ADD_PERIOD_WINNER_NEWS)(this, club, period)
+pub(crate) unsafe extern "thiscall" fn compare_bel_third_add_period_winner_news(this: u32, club: u32, period: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_BEL_THIRD_ADD_PERIOD_WINNER_NEWS as u32)(this, club, period)
 }
 
 /// Comparer for `bel_third_set_club_progress`: side by side on the 3 bytes (`compare_group_championship_progress`).
-pub(crate) unsafe extern "thiscall" fn compare_bel_third_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32)>(IDX_BEL_THIRD_SET_CLUB_PROGRESS);
+pub(crate) unsafe extern "thiscall" fn compare_bel_third_set_club_progress(this: u32, club: u32, stage: u32, current: u32, best: u32, worst: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32)>(IDX_BEL_THIRD_SET_CLUB_PROGRESS as u32);
     compare_group_championship_progress("bel_third_set_club_progress", this, club, || o(this, club, stage, current, best, worst),
         || bel_third_set_club_progress(this, club, stage, current, best, worst));
 }
@@ -350,7 +350,7 @@ pub(crate) unsafe extern "thiscall" fn compare_bel_third_set_club_progress(this:
 /// status first, then the record on the Staff_Records object (`G_STAFF_RECORDS`, with this competition): promotion
 /// weighs 0x64; the qualified record is (0, 0x458, 0x2d). Returns the plan's value.
 /// Original: `BelThird::update_staff_records_for_status` (0x4230d0, bel_third.cpp, thiscall, ret 0x18).
-pub(crate) unsafe extern "thiscall" fn bel_third_update_staff_records_for_status(this: usize, club: usize, status: u32, stage: u32, _a4: u32, _a5: u32, _a6: u32) -> i32 {
+pub(crate) unsafe extern "thiscall" fn bel_third_update_staff_records_for_status(this: u32, club: u32, status: u32, stage: u32, _a4: u32, _a5: u32, _a6: u32) -> i32 {
     let l = League(this);
     let p = bel_third_status_plan(l, club, status as u8, stage as u8);
     if let Some(s) = p.status {
@@ -380,21 +380,21 @@ pub(crate) unsafe extern "thiscall" fn bel_third_update_staff_records_for_status
 /// low byte) the current stage goes up by one, and on reaching 7 the title decider (0x423710), the promotion play-off
 /// (0x423880) and the relegation play-off (0x423ba0) are built, through their detours.
 /// Original: `BelThird::advance_stage` (0x423640, bel_third.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bel_third_advance_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn bel_third_advance_stage(this: u32) {
     let l = League(this);
     if l.current_stage() as i32 >= l.stage_count() as i32 - 1 {
         return show_error_at(BEL_THIRD_SOURCE, 0x567);
     }
     let second = comp_object_of_key(KEY_CLUB_COMP_BELGIAN_SECOND_DIVISION);
-    let complete: unsafe extern "thiscall" fn(usize, u32, u32) -> u8 = core::mem::transmute(read_usize(read_usize(second) + comp_vtable::CHECK_COMPLETE));
+    let complete: unsafe extern "thiscall" fn(u32, u32, u32) -> u8 = core::mem::transmute((read_usize(read_usize(second) + comp_vtable::CHECK_COMPLETE)) as usize);
     if complete(second, 0, 1) == 0 {
         return;
     }
-    l.set_current_stage((l.current_stage() as i32 + 1) as usize);
+    l.set_current_stage((l.current_stage() as i32 + 1) as u32);
     if l.current_stage() as i32 == 7 {
         covered!("cx09_10 belgian third division play-offs");
-        for build in [0x423710usize, 0x423880, 0x423ba0] {
-            let f: unsafe extern "thiscall" fn(usize) = core::mem::transmute(build);
+        for build in [0x423710u32, 0x423880, 0x423ba0] {
+            let f: unsafe extern "thiscall" fn(u32) = core::mem::transmute(build as usize);
             f(this);
         }
     }
@@ -407,18 +407,18 @@ pub(crate) unsafe extern "thiscall" fn bel_third_advance_stage(this: usize) {
 /// stage: the box of line 0x59a and nothing else (the round table is not freed: a leak of the original). With one:
 /// Cup::set_up_round (`exe::cup_set_up_round`(stage, 0)), the round table freed and `league::CURRENT_STAGE` = 7.
 /// Original: `BelThird::create_title_decider_stage` (0x423710, bel_third.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bel_third_create_title_decider_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn bel_third_create_title_decider_stage(this: u32) {
     let l = League(this);
-    let pair = [LeagueTableRow(l.table()).club() as usize, LeagueTableRow(League(read_usize(l.stages())).table()).club() as usize];
-    let schedule: unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, u32) -> usize = core::mem::transmute(read_usize(read_usize(this) + comp_vtable::CREATE_SCHEDULE));
+    let pair = [LeagueTableRow(l.table()).club() as u32, LeagueTableRow(League(read_usize(l.stages())).table()).club() as u32];
+    let schedule: unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this) + comp_vtable::CREATE_SCHEDULE)) as usize);
     let (mut rounds, mut extra) = (0i16, 0i16);
     let table = schedule(this, 7, &mut rounds, &mut extra, 0);
     #[allow(clippy::type_complexity)]
-    let construct: unsafe extern "thiscall" fn(usize, usize, u32, usize, u32, usize, usize, u32, u32, u32, u32, u32, u32, u32, u32, usize) -> usize =
-        core::mem::transmute(FN_CUP_STAGE_CUP_STAGE);
+    let construct: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32 =
+        core::mem::transmute(FN_CUP_STAGE_CUP_STAGE as usize);
     let p = exe::crt_operator_new(0xb2);
     let stage = if p != 0 {
-        construct(p, this, 2, pair.as_ptr() as usize, rounds as u16 as u32, l.competition().addr(), table, l.year() as u16 as u32, 7, 1,
+        construct(p, this, 2, pair.as_ptr() as u32, rounds as u16 as u32, l.competition().addr(), table, l.year() as u16 as u32, 7, 1,
                   extra as u16 as u32, 0x14, 1, 0, 0, 0)
     } else {
         0
@@ -435,23 +435,23 @@ pub(crate) unsafe extern "thiscall" fn bel_third_create_title_decider_stage(this
 
 /// Comparer for `bel_third_update_staff_records_for_status`: only the original (it adds the records); the copy's plan,
 /// made before, must give the same return and the same row status.
-pub(crate) unsafe extern "thiscall" fn compare_bel_third_update_staff_records_for_status(this: usize, club: usize, status: u32, stage: u32, a4: u32, a5: u32, a6: u32) -> i32 {
+pub(crate) unsafe extern "thiscall" fn compare_bel_third_update_staff_records_for_status(this: u32, club: u32, status: u32, stage: u32, a4: u32, a5: u32, a6: u32) -> i32 {
     let p = bel_third_status_plan(League(this), club, status as u8, stage as u8);
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32, u32) -> i32>(IDX_BEL_THIRD_UPDATE_STAFF_RECORDS_FOR_STATUS)(this, club, status, stage, a4, a5, a6);
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32) -> i32>(IDX_BEL_THIRD_UPDATE_STAFF_RECORDS_FOR_STATUS as u32)(this, club, status, stage, a4, a5, a6);
     let row_ok = p.status.map_or(true, |s| LeagueTableRow(p.row).status() == s);
     SCOREBOARD.record(r == p.result && row_ok, || format!("bel_third_update_staff_records_for_status({:#x}, {:#x}, status {}, stage {:#x}): original {} copy {} {:?} row {:#x} status {:?}", this, club, status as u8, stage as u8, r, p.result, p.record, p.row, p.status));
     r
 }
 
 /// Comparer for `bel_third_advance_stage`: only the original (it builds the play-offs).
-pub(crate) unsafe extern "thiscall" fn compare_bel_third_advance_stage(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_BEL_THIRD_ADVANCE_STAGE)(this)
+pub(crate) unsafe extern "thiscall" fn compare_bel_third_advance_stage(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_BEL_THIRD_ADVANCE_STAGE as u32)(this)
 }
 
 /// Comparer for `bel_third_create_title_decider_stage`: only the original (it builds the stage); afterwards stage 7
 /// must exist and be the current one, with the two group leaders.
-pub(crate) unsafe extern "thiscall" fn compare_bel_third_create_title_decider_stage(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_BEL_THIRD_CREATE_TITLE_DECIDER_STAGE)(this);
+pub(crate) unsafe extern "thiscall" fn compare_bel_third_create_title_decider_stage(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_BEL_THIRD_CREATE_TITLE_DECIDER_STAGE as u32)(this);
     let l = League(this);
     let s = read_usize(l.stages() + 4 * 7);
     SCOREBOARD.record(s != 0 && l.current_stage() as i32 == 7, || format!("bel_third_create_title_decider_stage({:#x}): stage {:#x}, current {}", this, s, l.current_stage() as i32));
@@ -467,40 +467,40 @@ pub(crate) unsafe extern "thiscall" fn compare_bel_third_create_title_decider_st
 /// one: Cup::set_up_round (`exe::cup_set_up_round`(stage, 0)), the table freed and `league::CURRENT_STAGE` = 8. A
 /// group with fewer than three marked clubs leaves its slots as the original's stack had them (here 0).
 /// Original: `BelThird::create_promotion_playoff_stage` (0x423880, bel_third.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bel_third_create_promotion_playoff_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn bel_third_create_promotion_playoff_stage(this: u32) {
     let l = League(this);
     let b = League(read_usize(l.stages()));
     bel_third_top_up_playoff_clubs(l, l);
     bel_third_top_up_playoff_clubs(l, b);
-    let mut list = [0usize; 7];
+    let mut list = [0u32; 7];
     let mut s: i16 = 0;
     let mut k: i16 = 0;
     while k < l.club_count() && s < 6 {
-        let row = LeagueTableRow(l.table() + k as usize * league_table_row::SIZE);
+        let row = LeagueTableRow(l.table() + k as u32 * league_table_row::SIZE);
         if row.status() == 1 {
-            list[s as usize] = row.club() as usize;
+            list[s as u32 as usize] = row.club() as u32;
             s += 2;
         }
         k += 1;
     }
     let (mut s, mut k): (i16, i16) = (5, 0);
     while k < b.club_count() && s > 0 {
-        let row = LeagueTableRow(b.table() + k as usize * league_table_row::SIZE);
+        let row = LeagueTableRow(b.table() + k as u32 * league_table_row::SIZE);
         if row.status() == 1 {
-            list[s as usize] = row.club() as usize;
+            list[s as u32 as usize] = row.club() as u32;
             s -= 2;
         }
         k += 1;
     }
-    let upper = League(read_usize(read_usize(G_COMP_OBJECT_TABLE) + 4 * l.upper_division_id() as usize));
-    list[6] = LeagueTableRow(upper.table() + 15 * league_table_row::SIZE).club() as usize; // the 16th of the division above
-    let schedule: unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, u32) -> usize = core::mem::transmute(read_usize(read_usize(this) + comp_vtable::CREATE_SCHEDULE));
+    let upper = League(read_usize(read_usize(G_COMP_OBJECT_TABLE) + 4 * l.upper_division_id() as u32));
+    list[6] = LeagueTableRow(upper.table() + 15 * league_table_row::SIZE).club() as u32; // the 16th of the division above
+    let schedule: unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this) + comp_vtable::CREATE_SCHEDULE)) as usize);
     let (mut rounds, mut extra) = (0i16, 0i16);
     let table = schedule(this, 8, &mut rounds, &mut extra, 0);
     let p = exe::crt_operator_new(0xb2);
     let stage = if p != 0 {
-        let construct: BelThirdCupStageCtor = core::mem::transmute(FN_CUP_STAGE_CUP_STAGE);
-        construct(p, this, 7, list.as_ptr() as usize, rounds as u16 as u32, l.competition().addr(), table, l.year() as u16 as u32, 8, 1,
+        let construct: BelThirdCupStageCtor = core::mem::transmute(FN_CUP_STAGE_CUP_STAGE as usize);
+        construct(p, this, 7, list.as_ptr() as u32, rounds as u16 as u32, l.competition().addr(), table, l.year() as u16 as u32, 8, 1,
                   extra as u16 as u32, 0x14, 1, 0, 0, 0)
     } else {
         0
@@ -527,18 +527,18 @@ pub(crate) unsafe extern "thiscall" fn bel_third_create_promotion_playoff_stage(
 /// Fourth Division clubs and 1 for the two Third Division clubs) into stage slot 9. Without a stage: the box of line
 /// 0x678 (the table is not freed). With one: Cup::set_up_round(0), the table freed and `league::CURRENT_STAGE` = 9.
 /// Original: `BelThird::create_relegation_playoff_stage` (0x423ba0, bel_third.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bel_third_create_relegation_playoff_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn bel_third_create_relegation_playoff_stage(this: u32) {
     let l = League(this);
     let b = League(read_usize(l.stages()));
-    let mut pool = [0usize; 100];
+    let mut pool = [0u32; 100];
     let mut n: i16 = 0;
     let count = read_i32(G_CLUB_COUNT) - 2 * read_i32(G_NATION_COUNT);
     let mut i: i16 = 0;
     while (i as i32) < count {
-        let club = club_at(i as isize);
+        let club = club_at(i as i32);
         let division = club.division().addr();
         if (club.nation().addr() as u32) != 0 && division != 0 && BEL_FOURTH_DIVISIONS.iter().any(|&k| read_u32(division) == read_u32(k)) {
-            pool[n as usize] = club.addr();
+            pool[n as u32 as usize] = club.addr();
             n += 1;
             if n == 100 {
                 break;
@@ -549,21 +549,21 @@ pub(crate) unsafe extern "thiscall" fn bel_third_create_relegation_playoff_stage
     if n < 16 {
         return show_error_at(BEL_THIRD_SOURCE, 0x64a);
     }
-    exe::comp_util_sort_and_shuffle_top_clubs(pool.as_mut_ptr() as usize, n as u32, 0x10);
+    exe::comp_util_sort_and_shuffle_top_clubs(pool.as_mut_ptr() as u32, n as u32, 0x10);
     for k in 0..4 {
-        write_u32(this + BEL_THIRD_PROMOTED_FOURTH + 4 * k, read_u32(pool[k]));
+        write_u32(this + BEL_THIRD_PROMOTED_FOURTH + 4 * k, read_u32(pool[k as usize]));
     }
-    let mut list = [0usize; 14];
+    let mut list = [0u32; 14];
     list[..12].copy_from_slice(&pool[4..16]);
     let mut k: i32 = 0;
     while k < l.club_count() as i32 {
-        let ra = LeagueTableRow(l.table() + k as usize * league_table_row::SIZE);
+        let ra = LeagueTableRow(l.table() + k as u32 * league_table_row::SIZE);
         if ra.status() == 2 {
-            list[12] = ra.club() as usize;
+            list[12] = ra.club() as u32;
         }
-        let rb = LeagueTableRow(b.table() + k as usize * league_table_row::SIZE);
+        let rb = LeagueTableRow(b.table() + k as u32 * league_table_row::SIZE);
         if rb.status() == 2 {
-            list[13] = rb.club() as usize;
+            list[13] = rb.club() as u32;
         }
         k += 1;
     }
@@ -571,14 +571,14 @@ pub(crate) unsafe extern "thiscall" fn bel_third_create_relegation_playoff_stage
         return show_error_at(BEL_THIRD_SOURCE, 0x66a);
     }
     let seeds: [u8; 14] = [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1];
-    let schedule: unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, u32) -> usize = core::mem::transmute(read_usize(read_usize(this) + comp_vtable::CREATE_SCHEDULE));
+    let schedule: unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this) + comp_vtable::CREATE_SCHEDULE)) as usize);
     let (mut rounds, mut extra) = (0i16, 0i16);
     let table = schedule(this, 9, &mut rounds, &mut extra, 0);
     let p = exe::crt_operator_new(0xb2);
     let stage = if p != 0 {
-        let construct: BelThirdCupStageCtor = core::mem::transmute(FN_CUP_STAGE_CUP_STAGE);
-        construct(p, this, 0xe, list.as_ptr() as usize, rounds as u16 as u32, l.competition().addr(), table, l.year() as u16 as u32, 9, 1,
-                  extra as u16 as u32, 0x14, 0, 0, 0, seeds.as_ptr() as usize)
+        let construct: BelThirdCupStageCtor = core::mem::transmute(FN_CUP_STAGE_CUP_STAGE as usize);
+        construct(p, this, 0xe, list.as_ptr() as u32, rounds as u16 as u32, l.competition().addr(), table, l.year() as u16 as u32, 9, 1,
+                  extra as u16 as u32, 0x14, 0, 0, 0, seeds.as_ptr() as u32)
     } else {
         0
     };
@@ -594,8 +594,8 @@ pub(crate) unsafe extern "thiscall" fn bel_third_create_relegation_playoff_stage
 
 /// Comparer for `bel_third_create_promotion_playoff_stage`: only the original (it builds the stage); afterwards stage 8
 /// must exist and be the current one.
-pub(crate) unsafe extern "thiscall" fn compare_bel_third_create_promotion_playoff_stage(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_BEL_THIRD_CREATE_PROMOTION_PLAYOFF_STAGE)(this);
+pub(crate) unsafe extern "thiscall" fn compare_bel_third_create_promotion_playoff_stage(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_BEL_THIRD_CREATE_PROMOTION_PLAYOFF_STAGE as u32)(this);
     let l = League(this);
     let s = read_usize(l.stages() + 4 * 8);
     SCOREBOARD.record(s != 0 && l.current_stage() as i32 == 8, || format!("bel_third_create_promotion_playoff_stage({:#x}): stage {:#x}, current {}", this, s, l.current_stage() as i32));
@@ -603,8 +603,8 @@ pub(crate) unsafe extern "thiscall" fn compare_bel_third_create_promotion_playof
 
 /// Comparer for `bel_third_create_relegation_playoff_stage`: only the original (it shuffles and builds the stage);
 /// afterwards stage 9 must exist and be the current one.
-pub(crate) unsafe extern "thiscall" fn compare_bel_third_create_relegation_playoff_stage(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_BEL_THIRD_CREATE_RELEGATION_PLAYOFF_STAGE)(this);
+pub(crate) unsafe extern "thiscall" fn compare_bel_third_create_relegation_playoff_stage(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_BEL_THIRD_CREATE_RELEGATION_PLAYOFF_STAGE as u32)(this);
     let l = League(this);
     let s = read_usize(l.stages() + 4 * 9);
     SCOREBOARD.record(s != 0 && l.current_stage() as i32 == 9, || format!("bel_third_create_relegation_playoff_stage({:#x}): stage {:#x}, current {}", this, s, l.current_stage() as i32));
@@ -618,13 +618,13 @@ pub(crate) unsafe extern "thiscall" fn compare_bel_third_create_relegation_playo
 /// club shows the box of line 0x23f and loses its division (`club::DIVISION` = 0, a defect of the original). Returns 1
 /// when the table is full.
 /// Original: `BelThird::fill_league_table` (0x4224e0, bel_third.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bel_third_fill_league_table(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn bel_third_fill_league_table(this: u32) -> u32 {
     let l = League(this);
     l.set_club_count(BEL_THIRD_GROUP_SIZE);
     if l.year() as u16 == 0x7d1 {
         let mut i = 0i32;
         while i < bel_third_club_scan_count() {
-            let club = club_at(i as isize);
+            let club = club_at(i as i32);
             let division = club.division().addr();
             if division != 0 && (read_u32(division) == read_u32(KEY_CLUB_COMP_BELGIAN_THIRD_DIVISION_A) || read_u32(division) == read_u32(KEY_CLUB_COMP_BELGIAN_THIRD_DIVISION_B)) {
                 covered!("cx09_12 belgian third division merged");
@@ -643,7 +643,7 @@ pub(crate) unsafe extern "thiscall" fn bel_third_fill_league_table(this: usize) 
     let mut row: u8 = 0;
     let mut i = 0i32;
     while i < bel_third_club_scan_count() {
-        let club = club_at(i as isize);
+        let club = club_at(i as i32);
         if bel_third_in_group_a(club) {
             if row as i8 as i16 >= l.club_count() {
                 show_error_at(BEL_THIRD_SOURCE, 0x23f);
@@ -662,7 +662,7 @@ pub(crate) unsafe extern "thiscall" fn bel_third_fill_league_table(this: usize) 
 /// `comp_vtable::CREATE_SCHEDULE` (−1, &`league::ROUND_COUNT`, &`league::STAGE_ID`, 0) into `league::ROUND_DATES`
 /// (`fra_first_apply_league_rules`). Returns 1.
 /// Original: `BelThird::set_up_rules` (0x4226f0, bel_third.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bel_third_set_up_rules(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn bel_third_set_up_rules(this: u32) -> u32 {
     covered!("cx09_12 belgian third division rules");
     fra_first_apply_league_rules(League(this), &bel_third_rules())
 }
@@ -673,7 +673,7 @@ pub(crate) unsafe extern "thiscall" fn bel_third_set_up_rules(this: usize) -> u3
 /// (`league::COMP_STATS`): the bel_third.cpp box of line 0x6bf; without memory for the list (malloc of the club count ×
 /// 4): the box of line 0x6c7. The list is freed.
 /// Original: `BelThird::set_predicted_positions` (0x424030, bel_third.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bel_third_set_predicted_positions(this: usize) {
+pub(crate) unsafe extern "thiscall" fn bel_third_set_predicted_positions(this: u32) {
     let l = League(this);
     if l.comp_stats() == 0 {
         return show_error_at(BEL_THIRD_SOURCE, 0x6bf);
@@ -691,37 +691,37 @@ pub(crate) unsafe extern "thiscall" fn bel_third_set_predicted_positions(this: u
 
 /// Comparer for `bel_third_fill_league_table`: only the original (it may merge the divisions); afterwards the table
 /// must hold, in order, the clubs of group A as the copy picks them, and the return must match.
-pub(crate) unsafe extern "thiscall" fn compare_bel_third_fill_league_table(this: usize) -> u32 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_BEL_THIRD_FILL_LEAGUE_TABLE)(this);
+pub(crate) unsafe extern "thiscall" fn compare_bel_third_fill_league_table(this: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_BEL_THIRD_FILL_LEAGUE_TABLE as u32)(this);
     let l = League(this);
     if l.table() == 0 {
         return r;
     }
-    let picked: Vec<usize> = (0..bel_third_club_scan_count()).map(|i| club_at(i as isize)).filter(|&c| bel_third_in_group_a(c)).map(|c| c.addr()).take(l.club_count() as usize).collect();
-    let rows: Vec<usize> = (0..picked.len()).map(|k| LeagueTableRow(l.table() + k * league_table_row::SIZE).club() as usize).collect();
-    let full = (picked.len() == l.club_count() as usize) as u32;
+    let picked: Vec<u32> = (0..bel_third_club_scan_count()).map(|i| club_at(i as i32)).filter(|&c| bel_third_in_group_a(c)).map(|c| c.addr()).take(l.club_count() as u32 as usize).collect();
+    let rows: Vec<u32> = (0..picked.len()).map(|k| LeagueTableRow(l.table() + ((k * (league_table_row::SIZE as usize)) as u32)).club() as u32).collect();
+    let full = (picked.len() == (l.club_count() as u32 as usize)) as u32;
     SCOREBOARD.record(rows == picked && r == full, || format!("bel_third_fill_league_table({:#x}): returned {} copy {}, table {:x?} copy {:x?}", this, r, full, rows, picked));
     r
 }
 
 /// Comparer for `bel_third_set_up_rules`: a dry run (`compare_nation_league_rules`).
-pub(crate) unsafe extern "thiscall" fn compare_bel_third_set_up_rules(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_BEL_THIRD_SET_UP_RULES);
+pub(crate) unsafe extern "thiscall" fn compare_bel_third_set_up_rules(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_BEL_THIRD_SET_UP_RULES as u32);
     compare_nation_league_rules("bel_third_set_up_rules", League(this), bel_third_rules(), || o(this), || bel_third_set_up_rules(this))
 }
 
 /// Comparer for `bel_third_set_predicted_positions`: only the original (it writes the statistics); afterwards each club's
 /// `comp_stats_club::FINAL_POSITION` must be the copy's (its sort on a local list).
-pub(crate) unsafe extern "thiscall" fn compare_bel_third_set_predicted_positions(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_BEL_THIRD_SET_PREDICTED_POSITIONS)(this);
+pub(crate) unsafe extern "thiscall" fn compare_bel_third_set_predicted_positions(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_BEL_THIRD_SET_PREDICTED_POSITIONS as u32)(this);
     let l = League(this);
     if l.comp_stats() == 0 || l.club_count() <= 0 {
         return;
     }
-    let mut list = vec![0usize; l.club_count() as usize];
+    let mut list = vec![0u32; l.club_count() as u32 as usize];
     let mut plan = Vec::new();
-    two_group_predicted_positions(l, list.as_mut_ptr() as usize, false, 3, |c, p| plan.push((c, p)));
-    let wrong: Vec<(usize, u8, u8)> = plan.iter().filter_map(|&(c, p)| {
+    two_group_predicted_positions(l, list.as_mut_ptr() as u32, false, 3, |c, p| plan.push((c, p)));
+    let wrong: Vec<(u32, u8, u8)> = plan.iter().filter_map(|&(c, p)| {
         let e = exe::comp_stats_find_club_entry(l.comp_stats(), c);
         let got = if e != 0 { read_u8(e + comp_stats_club::FINAL_POSITION) } else { 0 };
         (got != p).then_some((c, p, got))
@@ -732,7 +732,7 @@ pub(crate) unsafe extern "thiscall" fn compare_bel_third_set_predicted_positions
 /// Builds the Belgian Third Division group B (`create_second_group_stage`): the clubs that came from Third Division B,
 /// home and away (2 legs), with the bel_third.cpp boxes of lines 0x2d8, 0x2e9, 0x2f6 and 0x301.
 /// Original: `BelThird::create_group_b_stage` (0x422970, bel_third.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bel_third_create_group_b_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn bel_third_create_group_b_stage(this: u32) {
     if create_second_group_stage(League(this), KEY_CLUB_COMP_BELGIAN_THIRD_DIVISION_B, 2, BEL_THIRD_SOURCE, [0x2d8, 0x2e9, 0x2f6, 0x301]) {
         covered!("cx09_13 belgian third division group b");
     }
@@ -748,7 +748,7 @@ pub(crate) unsafe extern "thiscall" fn bel_third_create_group_b_stage(this: usiz
 /// the group B stage (0x422970) and the predicted positions (0x424030), all called directly (through their detours).
 /// Returns the object.
 /// Original: `BelThird::BelThird` (0x4216f0, bel_third.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_bel_third(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_bel_third(this: u32, year: u32, record: u32) -> u32 {
     let this = League(this);
     let l = this;
     exe::new_league(this);
@@ -764,8 +764,8 @@ pub(crate) unsafe extern "thiscall" fn construct_bel_third(this: usize, year: u3
     l.set_current_stage(0xffff_ffff);
     l.set_stage_count(10);
     l.set_stages(exe::crt_malloc(0x28));
-    let call = |f: usize| {
-        let f: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(f);
+    let call = |f: u32| {
+        let f: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(f as usize);
         f(this.addr())
     };
     if call(0x4226f0) == 0 {
@@ -776,7 +776,7 @@ pub(crate) unsafe extern "thiscall" fn construct_bel_third(this: usize, year: u3
         show_error_at(BEL_THIRD_SOURCE, 0x51);
         return this.addr();
     }
-    if exe::league_sort_table(this, 0usize) == 0 {
+    if exe::league_sort_table(this, 0u32) == 0 {
         show_error_at(BEL_THIRD_SOURCE, 0x58);
         return this.addr();
     }
@@ -791,8 +791,8 @@ pub(crate) unsafe extern "thiscall" fn construct_bel_third(this: usize, year: u3
         show_error_at(BEL_THIRD_SOURCE, 0x67);
         return this.addr();
     }
-    for f in [0x422970usize, 0x424030] {
-        let f: unsafe extern "thiscall" fn(usize) = core::mem::transmute(f);
+    for f in [0x422970u32, 0x424030] {
+        let f: unsafe extern "thiscall" fn(u32) = core::mem::transmute(f as usize);
         f(this.addr());
     }
     this.addr()
@@ -800,8 +800,8 @@ pub(crate) unsafe extern "thiscall" fn construct_bel_third(this: usize, year: u3
 
 /// Comparer for `bel_third_create_group_b_stage`: only the original (it builds the stage); afterwards stage 0 must exist
 /// and be the current one.
-pub(crate) unsafe extern "thiscall" fn compare_bel_third_create_group_b_stage(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_BEL_THIRD_CREATE_GROUP_B_STAGE)(this);
+pub(crate) unsafe extern "thiscall" fn compare_bel_third_create_group_b_stage(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_BEL_THIRD_CREATE_GROUP_B_STAGE as u32)(this);
     let l = League(this);
     let s = read_usize(l.stages());
     SCOREBOARD.record(s != 0 && l.current_stage() as i32 == 0, || format!("bel_third_create_group_b_stage({:#x}): stage {:#x}, current {}", this, s, l.current_stage() as i32));
@@ -809,8 +809,8 @@ pub(crate) unsafe extern "thiscall" fn compare_bel_third_create_group_b_stage(th
 
 /// Comparer for `construct_bel_third`: only the original (it allocates and loads files), checked by
 /// `compare_nation_division_ctor`.
-pub(crate) unsafe extern "thiscall" fn compare_construct_bel_third(this: usize, year: u32, record: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_BEL_THIRD);
+pub(crate) unsafe extern "thiscall" fn compare_construct_bel_third(this: u32, year: u32, record: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_BEL_THIRD as u32);
     compare_nation_division_ctor("construct_bel_third", League(this), year, record, &BEL_THIRD_DIVISION, || o(this, year, record))
 }
 
@@ -851,7 +851,7 @@ pub(crate) unsafe fn bel_third_period_stage(l: League, label: u16) -> Option<i8>
     let last = l.current_stage() as i32;
     let mut i: i8 = 1;
     while (i as i32) <= last {
-        if League(read_usize(l.stages() + 4 * i as usize)).stage_id() as u16 == label {
+        if League(read_usize(l.stages() + 4 * i as u32)).stage_id() as u16 == label {
             return Some(i);
         }
         i = i.wrapping_add(1);
@@ -878,8 +878,8 @@ pub(crate) fn bel_third_stage_order_key(label: u16, fallback: u32) -> (u16, i8) 
 /// club row 0xfe; status 2 or 0xff: our club row 0xfe, the Second Division club row 3 and relegation; all returning the
 /// id of the club's division. Stage 9, the relegation play-off, only for clubs of this division (else −1), on the group
 /// row (none: −1): status 1 → 0xfe; 2 or 0xff → 3 and relegation; 0. Stages above 9: 0.
-pub(crate) unsafe fn bel_third_status_plan(this: League, club: usize, status: u8, stage: u8) -> BelThirdStatusPlan {
-    let plan = |row: usize, status: Option<u8>, record: BelThirdRecord, result: i32| BelThirdStatusPlan { row, status, record, result };
+pub(crate) unsafe fn bel_third_status_plan(this: League, club: u32, status: u8, stage: u8) -> BelThirdStatusPlan {
+    let plan = |row: u32, status: Option<u8>, record: BelThirdRecord, result: i32| BelThirdStatusPlan { row, status, record, result };
     let none = plan(0, None, BelThirdRecord::None, -1);
     let own = Club(club).division().addr() == this.competition().addr();
     match stage {
@@ -935,10 +935,10 @@ pub(crate) unsafe fn bel_third_status_plan(this: League, club: usize, status: u8
 /// (virtual `comp_vtable::ANNOUNCE_TEAM_STATUS` of this league with (club, 1, `league::STAGE_INDEX`, 0, 0)) and its
 /// progress (virtual `comp_vtable::SET_CLUB_PROGRESS` with (club, `league::STAGE_INDEX`, 2, 2, 7)).
 pub(crate) unsafe fn bel_third_top_up_playoff_clubs(this: League, group: League) {
-    let row_at = |k: i32| LeagueTableRow(group.table() + k as usize * league_table_row::SIZE);
+    let row_at = |k: i32| LeagueTableRow(group.table() + k as u32 * league_table_row::SIZE);
     let mut n = (0..group.club_count() as i32).filter(|&k| row_at(k).status() == 1).count();
-    let announce: unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32) = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::ANNOUNCE_TEAM_STATUS));
-    let progress: unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32) = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::SET_CLUB_PROGRESS));
+    let announce: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32) = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::ANNOUNCE_TEAM_STATUS)) as usize);
+    let progress: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32) = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::SET_CLUB_PROGRESS)) as usize);
     let mut k: i16 = 0;
     while k < group.club_count() && n < 3 {
         let row = row_at(k as i32);
@@ -946,8 +946,8 @@ pub(crate) unsafe fn bel_third_top_up_playoff_clubs(this: League, group: League)
             covered!("cx09_11 belgian third division play-off place");
             row.set_status(1);
             n += 1;
-            announce(this.addr(), row.club() as usize, 1, this.stage_index() as u32, 0, 0);
-            progress(this.addr(), row.club() as usize, this.stage_index() as u32, 2, 2, 7);
+            announce(this.addr(), row.club() as u32, 1, this.stage_index() as u32, 0, 0);
+            progress(this.addr(), row.club() as u32, this.stage_index() as u32, 2, 2, 7);
         }
         k += 1;
     }
@@ -970,7 +970,7 @@ pub(crate) unsafe fn bel_third_club_scan_count() -> i32 {
 /// The rule writes of the Belgian Third Division (offset, size, value): two legs; 3 points for a win, 1 for a draw,
 /// match category 2; club sides; tie-breakers 3, 1, 2, 0; places 1, 0, 1, 2; the six period flags cleared; the Second
 /// Division above and no division below; 4 substitutes named and 3 substitutions; rule bits 0x43.
-pub(crate) unsafe fn bel_third_rules() -> Vec<(usize, u8, u32)> {
+pub(crate) unsafe fn bel_third_rules() -> Vec<(u32, u8, u32)> {
     vec![(0x3c, 2, 2), (0xc2, 1, 3), (0xc3, 1, 1), (0xc4, 1, 2), (0x42, 1, 1), (0xc5, 1, 3), (0xc6, 1, 1), (0xc7, 1, 2), (0xc8, 1, 0),
          (0xbe, 1, 1), (0xbf, 1, 0), (0xc0, 1, 1), (0xc1, 1, 2), (0x102, 1, 0), (0x100, 1, 0), (0xfe, 1, 0), (0x103, 1, 0), (0x101, 1, 0),
          (0xff, 1, 0), (0x1c, 4, read_u32(KEY_CLUB_COMP_BELGIAN_SECOND_DIVISION)), (0x4a, 1, 3), (0x20, 4, 0xffff_ffff), (0x49, 1, 4),
@@ -981,19 +981,19 @@ pub(crate) unsafe fn bel_third_rules() -> Vec<(usize, u8, u32)> {
 /// league's table) and then group B (stage 0's), the clubs in row order (the league's `league::CLUB_COUNT` of them, or
 /// each group's own with `own_count`), sorted by qsort with the strength order 0x4b07d0, the k-th getting
 /// `step` x k + 1 (a byte), each group emitted right after its sort. `list` is the scratch list.
-pub(crate) unsafe fn two_group_predicted_positions(l: League, list: usize, own_count: bool, step: u8, mut emit: impl FnMut(usize, u8)) {
+pub(crate) unsafe fn two_group_predicted_positions(l: League, list: u32, own_count: bool, step: u8, mut emit: impl FnMut(u32, u8)) {
     for g in [-1i8, 0] {
-        let group = if g == -1 { l } else { League(read_usize(l.stages() + 4 * g as usize)) };
+        let group = if g == -1 { l } else { League(read_usize(l.stages() + 4 * g as u32)) };
         let n = if own_count { group.club_count() } else { l.club_count() };
         let mut k: i16 = 0;
         while k < n {
-            write_usize(list + 4 * k as usize, LeagueTableRow(group.table() + k as usize * league_table_row::SIZE).club() as usize);
+            write_usize(list + 4 * k as u32, LeagueTableRow(group.table() + k as u32 * league_table_row::SIZE).club() as u32);
             k += 1;
         }
-        exe::crt_qsort(list, n as i32 as u32, 4, 0x4b07d0usize);
+        exe::crt_qsort(list, n as i32 as u32, 4, 0x4b07d0u32);
         let mut k: i16 = 0;
         while k < n {
-            emit(read_usize(list + 4 * k as usize), (k as u8).wrapping_mul(step).wrapping_add(1));
+            emit(read_usize(list + 4 * k as u32), (k as u8).wrapping_mul(step).wrapping_add(1));
             k += 1;
         }
     }
@@ -1010,9 +1010,9 @@ pub(crate) unsafe fn two_group_predicted_positions(l: League, list: usize, own_c
 /// 1, 0, the rule bits `league::LEAGUE_FLAGS`, −1, 0, 2) into stage slot 0; none: the box of `lines[3]`; otherwise the
 /// list and the round table freed and `league::CURRENT_STAGE` = 0. On the error paths the round table (and the list)
 /// are not freed (leaks of the original). Returns whether the stage was built.
-pub(crate) unsafe fn create_second_group_stage(l: League, key: usize, legs: u32, file: usize, lines: [u32; 4]) -> bool {
+pub(crate) unsafe fn create_second_group_stage(l: League, key: u32, legs: u32, file: u32, lines: [u32; 4]) -> bool {
     let this = l;
-    let schedule: unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, u32) -> usize = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE));
+    let schedule: unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE)) as usize);
     let (mut rounds, mut extra) = (0i16, 0i16);
     let table = schedule(this.addr(), 0, &mut rounds, &mut extra, 0);
     let list = exe::crt_malloc((l.club_count() as i32 as u32).wrapping_mul(4));
@@ -1023,14 +1023,14 @@ pub(crate) unsafe fn create_second_group_stage(l: League, key: usize, legs: u32,
     let mut n: i16 = 0;
     let mut i = 0i32;
     while i < bel_third_club_scan_count() {
-        let club = club_at(i as isize);
+        let club = club_at(i as i32);
         let (division, reserve) = (club.division().addr(), club.reserve_division().addr());
         if division != 0 && reserve != 0 && read_u32(reserve) == read_u32(key) && division == l.competition().addr() {
             if n >= l.club_count() {
                 show_error_at(file, lines[1]);
                 write_usize(club.addr() + club::DIVISION, 0);
             } else {
-                write_usize(list + 4 * n as usize, club.addr());
+                write_usize(list + 4 * n as u32, club.addr());
                 n += 1;
             }
         }
@@ -1042,7 +1042,7 @@ pub(crate) unsafe fn create_second_group_stage(l: League, key: usize, legs: u32,
     }
     let p = exe::crt_operator_new(0xee);
     let s = if p != 0 {
-        let ctor: LeagueStageCtorFn = core::mem::transmute(FN_LEAGUE_STAGE_LEAGUE_STAGE);
+        let ctor: LeagueStageCtorFn = core::mem::transmute(FN_LEAGUE_STAGE_LEAGUE_STAGE as usize);
         ctor(p, this.addr(), l.club_count() as u16 as u32, list, legs, l.competition().addr(), table, rounds as u16 as u32, l.win_points() as u32, l.draw_points() as u32,
             l.match_category() as u32, this.addr() + league::TIEBREAKS, this.addr() + league::PROMOTED_COUNT, l.year() as u16 as u32, 0, extra as u16 as u32, l.importance() as u32, 1, 0,
             l.league_flags() as u16 as u32, -1, 0, 2) // +0xbe: the places
@@ -1062,7 +1062,7 @@ pub(crate) unsafe fn create_second_group_stage(l: League, key: usize, legs: u32,
 
 /// The group table of a Belgian Third Division club: this league when the club's `club::RESERVE_DIVISION` is Third
 /// Division A ([`KEY_CLUB_COMP_BELGIAN_THIRD_DIVISION_A`]), otherwise stage 0 (group B).
-pub(crate) unsafe fn bel_third_group_of(this: League, club: usize) -> usize {
+pub(crate) unsafe fn bel_third_group_of(this: League, club: u32) -> u32 {
     if read_u32(Club(club).reserve_division().addr()) == read_u32(KEY_CLUB_COMP_BELGIAN_THIRD_DIVISION_A) {
         this.addr()
     } else {
@@ -1140,12 +1140,12 @@ pub(crate) const BEL_THIRD_NO_STAGE: i8 = -2;
 
 /// The Belgian Third Division's period flags: three pairs (+0xfe, +0x100, +0x102), one byte per group (A, then B);
 /// 1 once that group's period has its winner.
-pub(crate) const BEL_THIRD_PERIOD_WON: [usize; 3] = [0xfe, 0x100, 0x102];
+pub(crate) const BEL_THIRD_PERIOD_WON: [u32; 3] = [0xfe, 0x100, 0x102];
 
 /// What `bel_third_update_staff_records_for_status` does for an outcome: the club's table row and the status written
 /// on it (if any), the staff record and the value returned.
 pub(crate) struct BelThirdStatusPlan {
-    pub(crate) row: usize,
+    pub(crate) row: u32,
     pub(crate) status: Option<u8>,
     pub(crate) record: BelThirdRecord,
     pub(crate) result: i32,
@@ -1153,14 +1153,14 @@ pub(crate) struct BelThirdStatusPlan {
 
 /// The Cup_Stage constructor (0x522e00, thiscall, ret 0x3c): the parent league, the club count, the club list, the
 /// rounds, the competition, the round table, the year, the stage, 1, the extra, 0x14, three words and the seed list.
-pub(crate) type BelThirdCupStageCtor = unsafe extern "thiscall" fn(usize, usize, u32, usize, u32, usize, usize, u32, u32, u32, u32, u32, u32, u32, u32, usize) -> usize;
+pub(crate) type BelThirdCupStageCtor = unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32;
 
 /// The Belgian Fourth Division keys (A to D).
-pub(crate) const BEL_FOURTH_DIVISIONS: [usize; 4] = [KEY_CLUB_COMP_BELGIAN_FOURTH_DIVISION_A, KEY_CLUB_COMP_BELGIAN_FOURTH_DIVISION_B,
+pub(crate) const BEL_FOURTH_DIVISIONS: [u32; 4] = [KEY_CLUB_COMP_BELGIAN_FOURTH_DIVISION_A, KEY_CLUB_COMP_BELGIAN_FOURTH_DIVISION_B,
     KEY_CLUB_COMP_BELGIAN_FOURTH_DIVISION_C, KEY_CLUB_COMP_BELGIAN_FOURTH_DIVISION_D];
 
 /// The Belgian Third Division's four stored club ids: the Fourth Division clubs promoted directly.
-pub(crate) const BEL_THIRD_PROMOTED_FOURTH: usize = 0xee;
+pub(crate) const BEL_THIRD_PROMOTED_FOURTH: u32 = 0xee;
 
 /// The Belgian Third Division group size.
 pub(crate) const BEL_THIRD_GROUP_SIZE: i16 = 0x10;
@@ -1180,7 +1180,7 @@ pub(crate) const BEL_THIRD_DIVISION: NationDivision = NationDivision {
 };
 
 /// The bel_third.cpp source path, for the error boxes.
-pub(crate) const BEL_THIRD_SOURCE: usize = 0x989d04;
+pub(crate) const BEL_THIRD_SOURCE: u32 = 0x989d04;
 
 /// The staff record an outcome of the Belgian Third Division adds.
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -1193,12 +1193,12 @@ pub(crate) enum BelThirdRecord {
 }
 
 /// The Belgian Third Division vtable.
-pub(crate) const BEL_THIRD_VTABLE: usize = 0x967b48;
+pub(crate) const BEL_THIRD_VTABLE: u32 = 0x967b48;
 
 /// Reads the Belgian Third Division's own data from the saved game (`exe::crt_fread`, unchecked): the three period
 /// flag pairs (two 1-byte items each) and the four stored club ids (four 4-byte items). Returns 1.
 /// Original: `BelThird::load_extra_data` (0x424220, bel_third.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn bel_third_load_extra_data(this: usize, file: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn bel_third_load_extra_data(this: u32, file: u32) -> u32 {
     covered!("cx09_6 belgian third division data loaded");
     for flags in BEL_THIRD_PERIOD_FLAGS {
         exe::crt_fread(this + flags, 1, 2, file);
@@ -1210,7 +1210,7 @@ pub(crate) unsafe extern "thiscall" fn bel_third_load_extra_data(this: usize, fi
 /// Writes the Belgian Third Division's own data to the saved game (`exe::crt_fwrite`, unchecked), in the order the
 /// load reads it: the three period flag pairs and the four stored club ids. Returns the last write's count.
 /// Original: `BelThird::save_extra_data` (0x424280, bel_third.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn bel_third_save_extra_data(this: usize, file: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn bel_third_save_extra_data(this: u32, file: u32) -> u32 {
     covered!("cx09_6 belgian third division data saved");
     for flags in BEL_THIRD_PERIOD_FLAGS {
         exe::crt_fwrite(this + flags, 1, 2, file);
@@ -1218,42 +1218,42 @@ pub(crate) unsafe extern "thiscall" fn bel_third_save_extra_data(this: usize, fi
     exe::crt_fwrite(this + BEL_THIRD_STORED_CLUBS, 4, 4, file)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_bel_third_load_extra_data(this: usize, file: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_BEL_THIRD_LOAD_EXTRA_DATA);
+pub(crate) unsafe extern "thiscall" fn compare_bel_third_load_extra_data(this: u32, file: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_BEL_THIRD_LOAD_EXTRA_DATA as u32);
     compare_cup_extra_data_load("bel_third_load_extra_data", this, file, &[(BEL_THIRD_STORED_CLUBS, 0x16)], || o(this, file), || bel_third_load_extra_data(this, file))
 }
 
 /// Comparer for `bel_third_save_extra_data`: it writes the saved game (it cannot run twice), so only the original
 /// runs; the copy is proven by the save proof.
-pub(crate) unsafe extern "thiscall" fn compare_bel_third_save_extra_data(this: usize, file: usize) -> u32 {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_BEL_THIRD_SAVE_EXTRA_DATA)(this, file)
+pub(crate) unsafe extern "thiscall" fn compare_bel_third_save_extra_data(this: u32, file: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_BEL_THIRD_SAVE_EXTRA_DATA as u32)(this, file)
 }
 
 /// The Belgian Third Division's three period flag pairs (2 bytes each, read and written one byte at a time) and its
 /// four stored club ids (the Fourth Division clubs kept for promotion, 4 bytes each).
-pub(crate) const BEL_THIRD_PERIOD_FLAGS: [usize; 3] = [0xfe, 0x100, 0x102];
+pub(crate) const BEL_THIRD_PERIOD_FLAGS: [u32; 3] = [0xfe, 0x100, 0x102];
 
-pub(crate) const BEL_THIRD_STORED_CLUBS: usize = 0xee;
+pub(crate) const BEL_THIRD_STORED_CLUBS: u32 = 0xee;
 
 /// Destroys the Belgian Third Division (`drop_group_cup` without an entrant list).
 /// Original: `BelThird::~BelThird` (0x421940, bel_third.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_bel_third(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_bel_third(this: u32) {
     drop_group_cup(this, 0x967b48, false);
 }
 
 /// Comparers of the destructors: they free memory (they cannot run twice); only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_drop_bel_third(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_BEL_THIRD)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_bel_third(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_BEL_THIRD as u32)(this)
 }
 
 /// The scalar deleting destructor of the Belgian Third Division: `BelThird::~BelThird` and, with bit 0 of `flags`, the object (`delete_through`).
 /// Original: `BelThird::scalar_deleting_destructor` (0x421920, bel_third.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_bel_third(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_bel_third(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x421940)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_bel_third(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_BEL_THIRD)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_bel_third(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_BEL_THIRD as u32)(this, flags)
 }
 
 /// rule: the Belgian Third Division fate news: the title decider (stage 7) "win" the competition; the promotion
@@ -1275,12 +1275,12 @@ pub(crate) unsafe extern "thiscall" fn compare_delete_bel_third(this: usize, fla
 /// link. Any other stage, nothing.
 /// Original: `BelThird::build_fate_news_text` (0x423310, bel_third.cpp, thiscall, ret 0x28).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn bel_third_build_fate_news_text(this: usize, club_index: u32, fate: u32, stage: u32, code: u32, a5: u32, a6: u32, a7: u32, a8: u32, full_sentence: u32, text: usize) {
+pub(crate) unsafe extern "thiscall" fn bel_third_build_fate_news_text(this: u32, club_index: u32, fate: u32, stage: u32, code: u32, a5: u32, a6: u32, a7: u32, a8: u32, full_sentence: u32, text: u32) {
     use bel_third_fate_texts as t;
     let s = stage as u8 as i8;
     if s < 7 {
         covered!("rx12_18 belgian third league fate");
-        return exe::comp_build_fate_news_text(this, club_index, fate, stage as i32, code, a5 as usize, a6, a7, a8, full_sentence, text);
+        return exe::comp_build_fate_news_text(this, club_index, fate, stage as i32, code, a5 as u32, a6, a7, a8, full_sentence, text);
     }
     if s > 9 {
         return;
@@ -1320,8 +1320,8 @@ pub(crate) unsafe extern "thiscall" fn bel_third_build_fate_news_text(this: usiz
 
 /// Comparer for `bel_third_build_fate_news_text`: side by side into two Texts (`compare_text_writer`).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn compare_bel_third_build_fate_news_text(this: usize, club_index: u32, fate: u32, stage: u32, code: u32, a5: u32, a6: u32, a7: u32, a8: u32, full_sentence: u32, text: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32, u32, u32, u32, u32, usize)>(IDX_BEL_THIRD_BUILD_FATE_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_bel_third_build_fate_news_text(this: u32, club_index: u32, fate: u32, stage: u32, code: u32, a5: u32, a6: u32, a7: u32, a8: u32, full_sentence: u32, text: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32)>(IDX_BEL_THIRD_BUILD_FATE_NEWS_TEXT as u32);
     compare_text_writer(text, || o(this, club_index, fate, stage, code, a5, a6, a7, a8, full_sentence, text),
         |t| bel_third_build_fate_news_text(this, club_index, fate, stage, code, a5, a6, a7, a8, full_sentence, t),
         || format!("bel_third_build_fate_news_text(club {}, fate {}, stage {}, a7 {:#x}, full {})", club_index, fate as u8, stage as u8 as i8, a7, full_sentence));
@@ -1331,7 +1331,7 @@ pub(crate) unsafe extern "thiscall" fn compare_bel_third_build_fate_news_text(th
 /// of 0x80 bytes (`exe::crt_malloc`; out of memory, the box of bel_third.cpp line 0x69b and the count 0) holds group A's
 /// clubs and then group B's (`bel_third_clubs`; group B is walked with group A's count, the same 16 in the game).
 /// Original: `BelThird::get_club_array` (0x423f00, bel_third.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn bel_third_get_club_array(this: usize, out: *mut usize, n: *mut i16) {
+pub(crate) unsafe extern "thiscall" fn bel_third_get_club_array(this: u32, out: *mut u32, n: *mut i16) {
     let this = League(this);
     *n = 0x20; // rx12_18: the count of the two groups
     let p = exe::crt_malloc(0x80);
@@ -1349,28 +1349,28 @@ pub(crate) unsafe extern "thiscall" fn bel_third_get_club_array(this: usize, out
 
 /// Comparer for `bel_third_get_club_array`: only the original runs (it allocates the list the caller frees); the count
 /// must be 32 and the list hold `bel_third_clubs`.
-pub(crate) unsafe extern "thiscall" fn compare_bel_third_get_club_array(this: usize, out: *mut usize, n: *mut i16) {
-    original_fn::<unsafe extern "thiscall" fn(usize, *mut usize, *mut i16)>(IDX_BEL_THIRD_GET_CLUB_ARRAY)(this, out, n);
+pub(crate) unsafe extern "thiscall" fn compare_bel_third_get_club_array(this: u32, out: *mut u32, n: *mut i16) {
+    original_fn::<unsafe extern "thiscall" fn(u32, *mut u32, *mut i16)>(IDX_BEL_THIRD_GET_CLUB_ARRAY as u32)(this, out, n);
     if *out == 0 {
         return;
     }
     let plan = bel_third_clubs(League(this));
-    let got: Vec<(usize, usize)> = plan.iter().map(|&(k, _)| (k, read_usize(*out + 4 * k))).collect();
+    let got: Vec<(u32, u32)> = plan.iter().map(|&(k, _)| (k, read_usize(*out + 4 * k))).collect();
     SCOREBOARD.record(*n == 0x20 && got == plan, || format!("bel_third_get_club_array({:#x}) count {}: original {:x?} plan {:x?}", this, *n, got, plan));
 }
 
 /// The 32 clubs of the Belgian Third Division's two groups in table order: group A's (the league's own table) at 0 to
 /// its `club_count` − 1, then group B's (the table of `stages()`[0]) from there.
-pub(crate) unsafe fn bel_third_clubs(this: League) -> Vec<(usize, usize)> {
+pub(crate) unsafe fn bel_third_clubs(this: League) -> Vec<(u32, u32)> {
     let n = this.club_count();
     let group_b = League(read_usize(this.stages()));
     let mut v = Vec::new();
-    for i in 0..n.max(0) as usize {
+    for i in 0..n.max(0) as u32 {
         v.push((i, read_usize(this.table() + i * league_table_row::SIZE)));
     }
     // the original walks group B with group A's count too (both have 16 clubs)
-    for j in 0..n.max(0) as usize {
-        v.push((n as usize + j, read_usize(group_b.table() + j * league_table_row::SIZE)));
+    for j in 0..n.max(0) as u32 {
+        v.push((n as u32 + j, read_usize(group_b.table() + j * league_table_row::SIZE)));
     }
     v
 }

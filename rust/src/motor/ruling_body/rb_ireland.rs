@@ -2,49 +2,49 @@ use super::*;
 
 /// Writes the Irish nationality adjective into the buffer as the body's name (`ruling_body_name`; under 20 bytes, the error box at line 0xe3).
 /// Original: `RbIreland::get_name` (0x7df850, rb_ireland.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn rb_ireland_get_name(_this: usize, out: usize, len: i32, form: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn rb_ireland_get_name(_this: u32, out: u32, len: i32, form: u32) -> u32 {
     ruling_body_name(out, len, form, RulingBodyName::Nationality(KEY_NATION_REPUBLIC_OF_IRELAND), 0xa799f8, 0xe3)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_rb_ireland_get_name(this: usize, out: usize, len: i32, form: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, i32, u32) -> u32>(IDX_RB_IRELAND_GET_NAME);
+pub(crate) unsafe extern "thiscall" fn compare_rb_ireland_get_name(this: u32, out: u32, len: i32, form: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, i32, u32) -> u32>(IDX_RB_IRELAND_GET_NAME as u32);
     compare_ruling_body_name(out, len, || o(this, out, len, form), |b| rb_ireland_get_name(this, b, len, form), "rb_ireland_get_name")
 }
 
 /// Whether one more booking bans the player under the body's rules (at 4, 7, 10 or every 3 from 13 bookings): the outputs, when given, get one match and
 /// no days (`one_booking_outputs`).
 /// Original: `RbIreland::is_one_booking_from_ban` (0x7df910, rb_ireland.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn rb_ireland_is_one_booking_from_ban(_this: usize, e: usize, matches: usize, days: usize, _competition: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn rb_ireland_is_one_booking_from_ban(_this: u32, e: u32, matches: u32, days: u32, _competition: u32) -> u32 {
     one_booking_outputs(matches, days);
     let y = read_u8(e + ruling_body_entry::YELLOW_CARDS);
     (matches!(y, 4 | 7 | 0xa) || (y >= 0xd && (y - 0xd) % 3 == 0)) as u32
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_rb_ireland_is_one_booking_from_ban(this: usize, e: usize, matches: usize, days: usize, competition: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize, u32) -> u32>(IDX_RB_IRELAND_IS_ONE_BOOKING_FROM_BAN);
+pub(crate) unsafe extern "thiscall" fn compare_rb_ireland_is_one_booking_from_ban(this: u32, e: u32, matches: u32, days: u32, competition: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32) -> u32>(IDX_RB_IRELAND_IS_ONE_BOOKING_FROM_BAN as u32);
     compare_one_booking(matches, days, || o(this, e, matches, days, competition), |m, d| rb_ireland_is_one_booking_from_ban(this, e, m, d, competition), "rb_ireland_is_one_booking_from_ban")
 }
 
 /// Builds the Irish ruling body (`ruling_body_class_construct` with `IRELAND_RULING_BODY`). Returns this.
 /// Original: `RbIreland::RbIreland` (0x7df480, rb_ireland.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn rb_ireland_construct(this: usize, file: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn rb_ireland_construct(this: u32, file: u32) -> u32 {
     covered!("sx18_16 irish body built");
     ruling_body_class_construct(this, file, &IRELAND_RULING_BODY)
 }
 
 /// Applies a player's cards of one match under the Irish rules (`ireland_card_verdict`), for every player of the match.
 /// Original: `RbIreland::process_match_cards` (0x7df4d0, rb_ireland.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn rb_ireland_process_match_cards(this: usize, row: usize, fixture: usize) {
+pub(crate) unsafe extern "thiscall" fn rb_ireland_process_match_cards(this: u32, row: u32, fixture: u32) {
     run_entry_card_rules(this, row, fixture, |e| ireland_card_verdict(this, MatchRecordRow(row), fixture, e));
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_rb_ireland_construct(this: usize, file: usize) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_RB_IRELAND_CONSTRUCT)(this, file);
+pub(crate) unsafe extern "thiscall" fn compare_rb_ireland_construct(this: u32, file: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_RB_IRELAND_CONSTRUCT as u32)(this, file);
     compare_ruling_body_class_built(r, this, &IRELAND_RULING_BODY, "rb_ireland_construct")
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_rb_ireland_process_match_cards(this: usize, row: usize, fixture: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_RB_IRELAND_PROCESS_MATCH_CARDS);
+pub(crate) unsafe extern "thiscall" fn compare_rb_ireland_process_match_cards(this: u32, row: u32, fixture: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_RB_IRELAND_PROCESS_MATCH_CARDS as u32);
     compare_entry_card_rules(this, row, || o(this, row, fixture), |e| ireland_card_verdict(this, MatchRecordRow(row), fixture, e), "rb_ireland_process_match_cards");
 }
 
@@ -56,7 +56,7 @@ pub(crate) unsafe extern "thiscall" fn compare_rb_ireland_process_match_cards(th
 /// match, the 11th for two and every third from the 14th (14, 17, ...) for three (reason 1, the count as amount). A
 /// red card (exactly one) queues a points ban (`pending_points_ban`) from the first weekday 3 after today and bans for
 /// one more match (reason 2, amount 1). The ban starts in 14 days, under the Irish rule set alone.
-pub(crate) unsafe fn ireland_card_verdict(this: usize, row: MatchRecordRow, fixture: usize, entry: usize) -> CardVerdict {
+pub(crate) unsafe fn ireland_card_verdict(this: u32, row: MatchRecordRow, fixture: u32, entry: u32) -> CardVerdict {
     let cards = row_has_cards(row);
     let history = read_u8(entry + ruling_body_entry::RULE_HISTORY); // the five-match card history
     let history = (history & 0xe0) | ((history >> 1) & 0xf) | ((cards as u8) << 4);

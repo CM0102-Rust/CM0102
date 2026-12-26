@@ -6,7 +6,7 @@ use super::*;
 /// missing, error box 0xca and 0) and, in the 1999 cup, the Cup Winners' Cup winner ([0x9cf6ec]); in the others, the
 /// UEFA Cup winner ([0x9cf6f0]); if missing, 0xd5 and 0.
 pub(crate) unsafe fn select_european_super_cup_teams(this: Cup) -> (i32, i32) {
-    const F: usize = 0x9c45f8;
+    const F: u32 = 0x9c45f8;
     let l = match alloc_two_team_list(this, F, 0xc1) {
         Some(l) => l,
         None => return (-1, 0),
@@ -27,7 +27,7 @@ pub(crate) unsafe fn select_european_super_cup_teams(this: Cup) -> (i32, i32) {
 /// rule: the European Super Cup is between the Champions League winner and the Cup Winners' Cup winner in the 1999
 /// edition (the last Cup Winners' Cup) and, in the others, the UEFA Cup winner; without either, the error box
 /// Original: `EurSuperCup::select_teams` (0x57a500, eur_super_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn eur_super_cup_select_teams(this: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn eur_super_cup_select_teams(this: u32) -> i32 {
     select_european_super_cup_teams(Cup(this)).0
 }
 
@@ -38,8 +38,8 @@ pub(crate) unsafe extern "thiscall" fn eur_super_cup_select_teams(this: usize) -
 /// ([`0x9cf64c`]; without it, `0xc9` and 0) and the Asian Cup Winners' Cup winner ([`0x9cf650`]; without it, `0xd1` and
 /// 0); if both are the same club, the first becomes the Champions League runner-up (without checking, like the original
 /// routine). Returns 1.
-pub(crate) unsafe fn select_asian_super_cup_teams(this: usize) -> (i32, i32) {
-    const F: usize = 0x987be0;
+pub(crate) unsafe fn select_asian_super_cup_teams(this: u32) -> (i32, i32) {
+    const F: u32 = 0x987be0;
     let l = match alloc_two_team_list(Cup(this), F, 0xc0) {
         Some(l) => l,
         None => return (-1, 0),
@@ -65,7 +65,7 @@ pub(crate) unsafe fn select_asian_super_cup_teams(this: usize) -> (i32, i32) {
 ///
 /// Out of memory: the error box for line 0xc2 and −1. The clubs enter later, with the winners of the two C1 groups
 /// [inference]; class and status 0.
-pub(crate) unsafe fn init_c1_super_cup_list(this: usize) -> (i32, i32) {
+pub(crate) unsafe fn init_c1_super_cup_list(this: u32) -> (i32, i32) {
     let l = match alloc_two_team_list(Cup(this), 0x9ea1c8, 0xc2) {
         Some(l) => l,
         None => return (-1, 0),
@@ -79,7 +79,7 @@ pub(crate) unsafe fn init_c1_super_cup_list(this: usize) -> (i32, i32) {
 /// rule: the European Super Cup is a single match on 24 August (drawn on 4 July) on neutral ground (venue 0x8000:
 /// Monaco [inference]), category 8, tie-break 0x83, no prizes
 /// Original: `EurSuperCup::create_round_table` (0x57a3c0, eur_super_cup.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn eur_super_cup_create_round_table(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn eur_super_cup_create_round_table(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> u32 {
     eng_cc_cup_create_single_stage_round_table(Cup(this), stage, rounds, extra, out, &EUROPEAN_SUPER_CUP_ROUNDS, 0x9c45f8, 0x98, "cqp_10 tabela da supercopa europeia")
 }
 
@@ -95,7 +95,7 @@ pub(crate) unsafe extern "thiscall" fn eur_super_cup_create_round_table(this: us
 /// it returns. After a box the copy returns 0 (the original returns the box's eax; the turnover's caller does not read
 /// it).
 /// Original: `EurSuperCup::start_new_season` (0x57a6d0, eur_super_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn eur_super_cup_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn eur_super_cup_start_new_season(this: u32) -> u32 {
     use european_turnover_consts as et;
     let this = Cup(this);
     european_cup_free_season(this, false, false);
@@ -118,8 +118,8 @@ pub(crate) unsafe extern "thiscall" fn eur_super_cup_start_new_season(this: usiz
 
 /// Comparer for `eur_super_cup_start_new_season`: only the original runs (it frees and rebuilds the cup); the year must
 /// go up by one.
-pub(crate) unsafe extern "thiscall" fn compare_eur_super_cup_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_EUR_SUPER_CUP_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_eur_super_cup_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_EUR_SUPER_CUP_START_NEW_SEASON as u32);
     compare_cup_new_season("eur_super_cup_start_new_season", Cup(this), || o(this))
 }
 
@@ -135,13 +135,13 @@ pub(crate) unsafe extern "thiscall" fn compare_eur_super_cup_start_new_season(th
 /// error box of line 0x54 without them); the final ranking (Cup::rank_teams 0x5223a0, thiscall, ret 0, unchecked).
 /// Every failure returns this.
 /// Original: `EurSuperCup::EurSuperCup` (0x57a100, eur_super_cup.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_eur_super_cup(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_eur_super_cup(this: u32, year: u32, record: u32) -> u32 {
     construct_eur_super_cup_body(this, year, record) // cqu9: the European Super Cup
 }
 
 /// Runs only the original (it allocates, draws and reads the save file), checking the plan (`uefa_cup_ctor_plan_error`).
-pub(crate) unsafe extern "thiscall" fn compare_construct_eur_super_cup(this: usize, year: u32, record: usize) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_EUR_SUPER_CUP)(this, year, record);
+pub(crate) unsafe extern "thiscall" fn compare_construct_eur_super_cup(this: u32, year: u32, record: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_EUR_SUPER_CUP as u32)(this, year, record);
     let error = uefa_cup_ctor_plan_error(this, r, year, record, EUR_SUPER_CUP_VTABLE, &EUR_SUPER_CUP_CTOR_FIELDS, true);
     SCOREBOARD.record(error.is_none(), || format!("construct_eur_super_cup({:#x}, {}, {:#x}): {}", this, year as u16, record, error.clone().unwrap_or_default()));
     r
@@ -150,7 +150,7 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_eur_super_cup(this: usi
 /// The plan the comparer checks after the original: the return value (this), the vtable, the competition record (+4)
 /// and the year (`cup::YEAR`); on a new cup (`stage_index()` = 0xff), each fixed field the constructor writes
 /// (offset, width in bytes, value) and the round table and statistics it created. Returns the first difference.
-pub(crate) unsafe fn uefa_cup_ctor_plan_error(this: usize, r: usize, year: u32, record: usize, vtable: usize, fields: &[(usize, u8, u32)], rounds: bool) -> Option<String> {
+pub(crate) unsafe fn uefa_cup_ctor_plan_error(this: u32, r: u32, year: u32, record: u32, vtable: u32, fields: &[(u32, u8, u32)], rounds: bool) -> Option<String> {
     if r != this || read_usize(this) != vtable || read_usize(this + 4) != record || (!league_will_load_saved_state(record) && read_u16(this + cup::YEAR) != year as u16) {
         return Some(format!("returned {:#x}, vtable {:#x}, +4 {:#x}, year {}", r, read_usize(this), read_usize(this + 4), read_u16(this + cup::YEAR)));
     }
@@ -174,7 +174,7 @@ pub(crate) unsafe fn uefa_cup_ctor_plan_error(this: usize, r: usize, year: u32, 
 }
 
 /// The body of the European Super Cup constructor (see `construct_eur_super_cup`).
-pub(crate) unsafe fn construct_eur_super_cup_body(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe fn construct_eur_super_cup_body(this: u32, year: u32, record: u32) -> u32 {
     let this = League(this);
     let cup = Cup(this.addr());
     exe::new_cup(this);
@@ -214,42 +214,42 @@ pub(crate) unsafe fn construct_eur_super_cup_body(this: usize, year: u32, record
 
 /// The cup's rounds through its `comp_vtable::CREATE_SCHEDULE` method (push 0; push &`cup::STAGE_LABEL`; push
 /// &`cup::ROUND_COUNT`; push −1; mov ecx, this -> thiscall, ret 0x10): the round table, stored in `round_table()`.
-pub(crate) unsafe fn uefa_cup_ctor_create_rounds(this: usize) {
-    let f: unsafe extern "thiscall" fn(usize, u32, usize, usize, u32) -> usize = core::mem::transmute(read_usize(read_usize(this) + comp_vtable::CREATE_SCHEDULE));
+pub(crate) unsafe fn uefa_cup_ctor_create_rounds(this: u32) {
+    let f: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this) + comp_vtable::CREATE_SCHEDULE)) as usize);
     let t = f(this, 0xffff_ffff, this + cup::ROUND_COUNT, this + cup::STAGE_LABEL, 0);
     Cup(this).set_round_table(t);
 }
 
 /// The statistics (`exe::crt_operator_new`(0x5ce), cdecl; `exe::new_comp_stats`(new, this), thiscall, ret 4) at +8; the
 /// original's SEH frame covers only that new. Returns whether they were created.
-pub(crate) unsafe fn uefa_cup_ctor_create_stats(this: usize) -> bool {
+pub(crate) unsafe fn uefa_cup_ctor_create_stats(this: u32) -> bool {
     let n = exe::crt_operator_new(0x5ce);
     let s = if n != 0 { exe::new_comp_stats(n, this) } else { 0 };
     write_usize(this + 8, s);
     s != 0
 }
 
-pub(crate) const EUR_SUPER_CUP_VTABLE: usize = 0x969f80;
+pub(crate) const EUR_SUPER_CUP_VTABLE: u32 = 0x969f80;
 
 /// The fixed fields the European Super Cup constructor writes on a new cup (offset, width, value).
-pub(crate) const EUR_SUPER_CUP_CTOR_FIELDS: [(usize, u8, u32); 10] = [(cup::STAGE_COUNT, 4, 0x0), (cup::CURRENT_STAGE, 4, 0xffffffff), (cup::CLUB_SIDES, 1, 0x2), (cup::STAGE_INDEX, 1, 0xff), (cup::SUBSTITUTES_NAMED, 1, 0x7), (cup::SUBSTITUTIONS_ALLOWED, 1, 0x3), (cup::DISCIPLINE_INDEX, 1, 0x1), (0x52, 1, 0x3), (cup::CURRENT_ROUND, 1, 0x0), (cup::RUN_BY_STAGES, 1, 0x0)];
+pub(crate) const EUR_SUPER_CUP_CTOR_FIELDS: [(u32, u8, u32); 10] = [(cup::STAGE_COUNT, 4, 0x0), (cup::CURRENT_STAGE, 4, 0xffffffff), (cup::CLUB_SIDES, 1, 0x2), (cup::STAGE_INDEX, 1, 0xff), (cup::SUBSTITUTES_NAMED, 1, 0x7), (cup::SUBSTITUTIONS_ALLOWED, 1, 0x3), (cup::DISCIPLINE_INDEX, 1, 0x1), (0x52, 1, 0x3), (cup::CURRENT_ROUND, 1, 0x0), (cup::RUN_BY_STAGES, 1, 0x0)];
 
 /// Destroys the European Super Cup (`drop_national_cup`).
 /// Original: `EurSuperCup::~EurSuperCup` (0x57a2f0, eur_super_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_eur_super_cup(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_eur_super_cup(this: u32) {
     drop_national_cup(this, 0x969f80);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_eur_super_cup(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_EUR_SUPER_CUP)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_eur_super_cup(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_EUR_SUPER_CUP as u32)(this)
 }
 
 /// The scalar deleting destructor of the European Super Cup: `EurSuperCup::~EurSuperCup` and, with bit 0 of `flags`, the object (`delete_through`).
 /// Original: `EurSuperCup::scalar_deleting_destructor` (0x57a2d0, eur_super_cup.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_eur_super_cup(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_eur_super_cup(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x57a2f0)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_eur_super_cup(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_EUR_SUPER_CUP)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_eur_super_cup(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_EUR_SUPER_CUP as u32)(this, flags)
 }

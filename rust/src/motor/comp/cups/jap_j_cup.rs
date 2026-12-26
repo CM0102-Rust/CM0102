@@ -30,12 +30,12 @@ pub(crate) const fn cqn11r(sorteio: (u32, u32, u32, u32), jogo: (u32, u32, u32, 
 
 /// Writes cup round i of table t (0x68 bytes): draw and match dates (`cup_set_round_draw_date`, `cup_set_round_match_date`) plus code, bits, category,
 /// team counts, tie settings and prizes from a static record.
-pub(crate) unsafe fn jap_j_cup_write_cup_round(t: usize, i: u32, r: &JapJCupCupRound, year: u32) {
+pub(crate) unsafe fn jap_j_cup_write_cup_round(t: u32, i: u32, r: &JapJCupCupRound, year: u32) {
     exe::cup_set_round_draw_date(t, i, r.draw.0, r.draw.1, r.draw.2, r.draw.3, year);
     exe::cup_set_round_match_date(t, i, r.game.0, r.game.1, r.game.2, r.game.3, r.game.4, year, r.game.5);
-    let e = t + i as usize * 0x68;
-    let w = |o: usize, v: u16| write_u16(e + o, v);
-    let d = |o: usize, v: u32| write_u32(e + o, v);
+    let e = t + i as u32 * 0x68;
+    let w = |o: u32, v: u16| write_u16(e + o, v);
+    let d = |o: u32, v: u32| write_u32(e + o, v);
     w(7, r.code);
     w(9, i as u16);
     w(cup_round::DRAW_RULES, r.bits.0);
@@ -62,7 +62,7 @@ pub(crate) unsafe fn jap_j_cup_write_cup_round(t: usize, i: u32, r: &JapJCupCupR
 /// and returns 0) is filled with each round.
 ///
 /// Returns the table.
-pub(crate) unsafe fn build_single_stage_cup_rounds(this: Cup, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32, table: &[JapJCupCupRound], file: usize, row: u32, name: &'static str) -> usize {
+pub(crate) unsafe fn build_single_stage_cup_rounds(this: Cup, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32, table: &[JapJCupCupRound], file: u32, row: u32, name: &'static str) -> u32 {
     if stage as u8 != 0xff {
         return 0;
     }
@@ -87,7 +87,7 @@ pub(crate) unsafe fn build_single_stage_cup_rounds(this: Cup, stage: u32, rounds
 /// Side-by-side comparer of create_round_table: outputs and written round bytes must match; frees the port's table;
 /// other stages only run the original and expect 0.
 pub(crate) unsafe fn compare_cup_round_table(name: &str, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32,
-    o: impl FnOnce() -> usize, c: impl FnOnce(*mut i16, *mut i16, *mut i32) -> usize) -> usize {
+    o: impl FnOnce() -> u32, c: impl FnOnce(*mut i16, *mut i16, *mut i32) -> u32) -> u32 {
     if stage as u8 != 0xff {
         // simplification: outside stage −1 neither of the two writes anything; the outputs may not even exist
         let a = o();
@@ -96,7 +96,7 @@ pub(crate) unsafe fn compare_cup_round_table(name: &str, stage: u32, rounds: *mu
     }
     let (mut r2, mut e2) = (*rounds, *extra);
     let mut s2 = if out.is_null() { 0 } else { *out };
-    let reg = [(0xb67a34usize, 4usize)];
+    let reg = [(0xb67a34u32, 4u32)];
     let (a, b, igual, _, _) = crate::comparison::side_by_side(&reg, o, || c(&mut r2, &mut e2, if out.is_null() { core::ptr::null_mut() } else { &mut s2 }));
     let outs = *rounds == r2 && *extra == e2 && (out.is_null() || *out == s2);
     let table = if a != 0 && b != 0 { eng_cc_cup_written_round_bytes(a, *rounds) == eng_cc_cup_written_round_bytes(b, r2) } else { a == 0 && b == 0 };
@@ -122,7 +122,7 @@ pub(crate) const J_LEAGUE_CUP_ROUNDS: [JapJCupCupRound; 5] = [
 /// semi-final 7/9 and 11/10; single-match final, drawn 19/10, played 4/11 at a neutral ground [inference: venue 4]; no
 /// prize per round (−1); category 4 up to the quarter-finals and 6 after
 /// Original: `JapJCup::create_round_table` (0x665640, jap_j_cup.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn jap_j_cup_create_round_table(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn jap_j_cup_create_round_table(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> u32 {
     build_single_stage_cup_rounds(Cup(this), stage, rounds, extra, out, &J_LEAGUE_CUP_ROUNDS, 0x9eaf14, 0x9e, "cqn_11 tabela da copa da liga japonesa")
 }
 
@@ -149,8 +149,8 @@ pub(crate) const US_OPEN_CUP_ROUNDS: [JapJCupCupRound; 5] = [
 ];
 
 /// Club record i in the club table (0x245 bytes each).
-pub(crate) unsafe fn jap_j_cup_club_by_index(i: i32) -> usize {
-    club_at(i as isize).addr()
+pub(crate) unsafe fn jap_j_cup_club_by_index(i: i32) -> u32 {
+    club_at(i as i32).addr()
 }
 
 /// Random 0..n-1 (`exe::utils_random`).
@@ -159,13 +159,13 @@ pub(crate) unsafe fn jap_j_cup_random(n: i32) -> i32 {
 }
 
 /// Sorts n clubs by reputation and shuffles the top `escolhas` (comp_util_sort_and_shuffle_top_clubs `comp_util_sort_and_shuffle_top_clubs`).
-pub(crate) unsafe fn sort_and_shuffle_top_clubs(v: *mut usize, n: i32, escolhas: u32) {
+pub(crate) unsafe fn sort_and_shuffle_top_clubs(v: *mut u32, n: i32, escolhas: u32) {
     // simplification: the original pushes the count with garbage in the high 16 bits; 0x4afbd0 reads the word
-    exe::comp_util_sort_and_shuffle_top_clubs(v as usize, n as i16 as u16 as u32, escolhas);
+    exe::comp_util_sort_and_shuffle_top_clubs(v as u32, n as i16 as u16 as u32, escolhas);
 }
 
 /// CRT qsort of n 6-byte entrants with comparator `cup_compare_entries_by_level_desc`.
-pub(crate) unsafe fn sort_entrants(base: usize, n: u32) {
+pub(crate) unsafe fn sort_entrants(base: u32, n: u32) {
     exe::crt_qsort(base, n, 6, 0x522190);
 }
 
@@ -179,7 +179,7 @@ pub(crate) unsafe fn sort_entrants(base: usize, n: u32) {
 pub(crate) unsafe fn collect_j_cup_entrants(this: Cup) -> (i32, i32) {
     this.set_team_count(0x1c);
     let l = exe::crt_malloc(0xa8);
-    this.set_team_table((l as u32) as usize);
+    this.set_team_table((l as u32) as u32);
     if l == 0 {
         show_error_at(0x9eaf14, 0x11a);
         return (-1, 0);
@@ -201,7 +201,7 @@ pub(crate) unsafe fn collect_j_cup_entrants(this: Cup) -> (i32, i32) {
     while (i as i32) < read_usize(G_CLUB_COUNT) as i32 {
         let c = jap_j_cup_club_by_index(i as i32);
         if comp_id_at(c, 0x57) == Some(read_usize(KEY_CLUB_COMP_JAPANESE_J_LEAGUE_1)) && n < this.team_count() as i32 {
-            let e = this.team_table() + n as usize * 6;
+            let e = this.team_table() + n as u32 * 6;
             write_u32(e, c as u32);
             covered!("cqn_12 j1 seed");
             let s = jap_j_cup_random(0x14); // cqn12: the drawn class of the J1 clubs
@@ -222,18 +222,18 @@ pub(crate) unsafe fn collect_j_cup_entrants(this: Cup) -> (i32, i32) {
 /// (the seed); the 16 entries from the 11th on are sorted by class (ties by reputation); with an incomplete list it
 /// returns 0
 /// Original: `JapJCup::collect_entrants` (0x665a00, jap_j_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn jap_j_cup_collect_entrants(this: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn jap_j_cup_collect_entrants(this: u32) -> i32 {
     collect_j_cup_entrants(Cup(this)).0
 }
 
 /// Side-by-side comparer for routines that allocate the entrant list +0xa7 and draw randoms: compares +0x3e,
 /// [0xb67a34], RNG state and the entrants written; frees the port's list.
 pub(crate) unsafe fn jap_j_cup_compare_entrant_list(name: &str, this: Cup, o: impl FnOnce() -> i32, c: impl FnOnce() -> (i32, i32)) -> i32 {
-    let lo = core::cell::Cell::new(0usize);
-    let lr = core::cell::Cell::new(0usize);
+    let lo = core::cell::Cell::new(0u32);
+    let lr = core::cell::Cell::new(0u32);
     let nr = core::cell::Cell::new(0i32);
     let a_ = crate::rng::STATE_REGIONS;
-    let reg = [(this.addr() + cup::TEAM_COUNT, 2usize), (G_MOUSE_LEFT_BUTTON_DOWN, 4), a_[0], a_[1]];
+    let reg = [(this.addr() + cup::TEAM_COUNT, 2u32), (G_MOUSE_LEFT_BUTTON_DOWN, 4), a_[0], a_[1]];
     let (a, b, igual, _, _) = crate::comparison::side_by_side(&reg, || {
         let r = o();
         lo.set(this.team_table());
@@ -242,13 +242,13 @@ pub(crate) unsafe fn jap_j_cup_compare_entrant_list(name: &str, this: Cup, o: im
         let (r, n) = crate::rng::without_counting(c);
         lr.set(this.team_table());
         nr.set(n);
-        this.set_team_table((lo.get() as u32) as usize);
+        this.set_team_table((lo.get() as u32) as u32);
         r
     });
     let (lo, lr) = (lo.get(), lr.get());
-    let k = nr.get().max(0) as usize * 6;
+    let k = nr.get().max(0) as u32 * 6;
     let list = if lo != 0 && lr != 0 {
-        core::slice::from_raw_parts(lo as *const u8, k) == core::slice::from_raw_parts(lr as *const u8, k)
+        core::slice::from_raw_parts(lo as *const u8, k as usize) == core::slice::from_raw_parts(lr as *const u8, k as usize)
     } else {
         lo == 0 && lr == 0
     };
@@ -270,12 +270,12 @@ pub(crate) unsafe fn jap_j_cup_compare_entrant_list(name: &str, this: Cup, o: im
 /// left). Returns 1.
 pub(crate) unsafe fn collect_us_open_cup_entrants(this: Cup) -> (i32, i32) {
     this.set_team_count(0x20);
-    let comp = |id: usize| read_usize(G_CLUB_COMP_TABLE).wrapping_add(read_usize(id).wrapping_mul(0x6b));
+    let comp = |id: u32| read_usize(G_CLUB_COMP_TABLE).wrapping_add(read_usize(id).wrapping_mul(0x6b));
     let (a, b) = (comp(KEY_CLUB_COMP_AMERICAN_A_LEAGUE), comp(KEY_CLUB_COMP_AMERICAN_USISL));
     // simplification: the original’s local vectors start with whatever was on the stack; with fewer than 10 clubs in one of the
     // leagues it would copy that leftover (and 0x4afbd0 would already show the box): the copy starts with zero
-    let mut va = [0usize; 50];
-    let mut vb = [0usize; 50];
+    let mut va = [0u32; 50];
+    let mut vb = [0u32; 50];
     let (mut na, mut nb) = (0i8, 0i8);
     let mut i = 0i32;
     while i < read_usize(G_CLUB_COUNT) as i32 {
@@ -285,10 +285,10 @@ pub(crate) unsafe fn collect_us_open_cup_entrants(this: Cup) -> (i32, i32) {
         let c = jap_j_cup_club_by_index(i);
         let d = read_usize(c + club::DIVISION);
         if d == a && na < 0x32 {
-            va[na as usize] = c;
+            va[na as u32 as usize] = c;
             na += 1;
         } else if d == b && nb < 0x32 {
-            vb[nb as usize] = c;
+            vb[nb as u32 as usize] = c;
             nb += 1;
         }
         i += 1;
@@ -296,7 +296,7 @@ pub(crate) unsafe fn collect_us_open_cup_entrants(this: Cup) -> (i32, i32) {
     sort_and_shuffle_top_clubs(va.as_mut_ptr(), na as i32, 10);
     sort_and_shuffle_top_clubs(vb.as_mut_ptr(), nb as i32, 10);
     let l = exe::crt_calloc(this.team_count() as i32 as u32, 6);
-    this.set_team_table((l as u32) as usize);
+    this.set_team_table((l as u32) as u32);
     if l == 0 {
         show_error_at(0xaa20e0, 0x138);
         return (-1, 0);
@@ -338,15 +338,15 @@ pub(crate) unsafe fn collect_us_open_cup_entrants(this: Cup) -> (i32, i32) {
 pub(crate) unsafe fn collect_emperors_cup_entrants(this: Cup) -> (i32, i32) {
     this.set_team_count(0x50);
     let l = exe::crt_malloc(0x1e0);
-    this.set_team_table((l as u32) as usize);
+    this.set_team_table((l as u32) as u32);
     if l == 0 {
         show_error_at(0x9eab90, 0x147);
         return (-1, 0);
     }
-    let mut va = [0usize; 100];
-    let mut vb = [0usize; 30];
-    let mut vc = [0usize; 30];
-    let mut vd = [0usize; 6];
+    let mut va = [0u32; 100];
+    let mut vb = [0u32; 30];
+    let mut vc = [0u32; 30];
+    let mut vd = [0u32; 6];
     let (mut na, mut nb, mut nc, mut nd) = (0i8, 0i8, 0i8, 0i8);
     if read_usize(G_CLUB_COUNT) as i32 > 0 {
         let mut i: i16 = 0;
@@ -356,21 +356,21 @@ pub(crate) unsafe fn collect_emperors_cup_entrants(this: Cup) -> (i32, i32) {
                 let d = read_usize(read_usize(c + club::DIVISION));
                 if d == read_usize(KEY_CLUB_COMP_JAPANESE_ADMINISTRATIVE_DIVISION) {
                     if na < 0x64 {
-                        va[na as usize] = c;
+                        va[na as u32 as usize] = c;
                         na += 1;
                     }
                 } else if d == read_usize(KEY_CLUB_COMP_JAPANESE_UNIVERSITY_LEAGUE) {
                     if nb < 0x1e {
-                        vb[nb as usize] = c;
+                        vb[nb as u32 as usize] = c;
                         nb += 1;
                     }
                 } else if d == read_usize(KEY_CLUB_COMP_JAPANESE_FOOTBALL_LEAGUE) {
                     if nc < 0x1e {
-                        vc[nc as usize] = c;
+                        vc[nc as u32 as usize] = c;
                         nc += 1;
                     }
                 } else if d != read_usize(KEY_CLUB_COMP_JAPANESE_J_LEAGUE_2) && d != read_usize(KEY_CLUB_COMP_JAPANESE_J_LEAGUE_1) && nd < 6 {
-                    vd[nd as usize] = c;
+                    vd[nd as u32 as usize] = c;
                     nd += 1;
                 }
             }
@@ -379,7 +379,7 @@ pub(crate) unsafe fn collect_emperors_cup_entrants(this: Cup) -> (i32, i32) {
         if nd == 0 {
             na = na.wrapping_sub(1);
             nd = 1;
-            vd[0] = if na >= 0 { va[na as usize] } else { 0 };
+            vd[0] = if na >= 0 { va[na as u32 as usize] } else { 0 };
         }
     } else {
         // simplification: with no clubs the original reads the vector out of place (index −1); the copy uses zero and falls into the box below
@@ -423,14 +423,14 @@ pub(crate) unsafe fn collect_emperors_cup_entrants(this: Cup) -> (i32, i32) {
         }
         i = i.wrapping_add(1);
     }
-    sort_entrants(this.team_table().wrapping_add(((n * 3 - 0x30) * 2) as isize as usize), 0x10);
+    sort_entrants(this.team_table().wrapping_add(((n * 3 - 0x30) * 2) as i32 as u32), 0x10);
     ((n == this.team_count() as i32) as i32, n)
 }
 
 /// rule: the same turn in the Japanese League Cup (J-League Cup): tables freed, history archived, year +1, the 28
 /// entrants (JapJCup::collect_entrants), the rounds, the tree and the predicted positions
 /// Original: `JapJCup::start_new_season` (0x665bc0, jap_j_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn jap_j_cup_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn jap_j_cup_start_new_season(this: u32) -> u32 {
     start_new_cup_season(Cup(this), 0x665a00, 0x9eaf14, [0x1a3, 0x1aa, 0x1b1], 1, "cqr_5 virada da copa da liga japonesa") // cqr5: the Japanese League Cup
 }
 
@@ -446,21 +446,21 @@ pub(crate) unsafe extern "thiscall" fn jap_j_cup_start_new_season(this: usize) -
 /// ecx, this -> thiscall, ret 4; returns ≠ 0) it returns this. Each step that fails shows its own error box
 /// (`show_error_at`) and returns this. Returns this.
 /// Original: `JapJCup::JapJCup` (0x665380, jap_j_cup.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_jap_j_cup(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_jap_j_cup(this: u32, year: u32, record: u32) -> u32 {
     construct_jap_j_cup_body(Cup(this), year, record) // cqu8: the J League Cup
 }
 
 /// Comparer for `construct_jap_j_cup`: only the original runs (it allocates, draws and reads the save file), and the plan
 /// is checked (`jap_emp_cup_check_constructor_plan`).
-pub(crate) unsafe extern "thiscall" fn compare_construct_jap_j_cup(this: usize, year: u32, record: usize) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_JAP_J_CUP)(this, year, record);
+pub(crate) unsafe extern "thiscall" fn compare_construct_jap_j_cup(this: u32, year: u32, record: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_JAP_J_CUP as u32)(this, year, record);
     let error = jap_emp_cup_check_constructor_plan(Cup(this), r, year, record, 0x96cba8, &J_LEAGUE_CUP_CONSTRUCTOR_FIELDS, true);
     SCOREBOARD.record(error.is_none(), || format!("construct_jap_j_cup({:#x}, {}, {:#x}): {}", this, year as u16, record, error.clone().unwrap_or_default()));
     r
 }
 
 /// The body of `construct_jap_j_cup` (its arguments are what the mutation tests change).
-pub(crate) unsafe fn construct_jap_j_cup_body(this: Cup, year: u32, record: usize) -> usize {
+pub(crate) unsafe fn construct_jap_j_cup_body(this: Cup, year: u32, record: u32) -> u32 {
     exe::new_cup(this);
     write_usize(this.addr() + 4, record); // the competition record (Comp +4)
     write_usize(this.addr(), 0x96cba8); // the vtable
@@ -474,12 +474,12 @@ pub(crate) unsafe fn construct_jap_j_cup_body(this: Cup, year: u32, record: usiz
     this.set_substitutions_allowed(3);
     this.set_discipline_index(discipline_rule::JAPAN_CUP);
     this.set_run_by_stages(0);
-    let load: unsafe extern "thiscall" fn(usize, u32) -> u32 = core::mem::transmute(FN_CUP_LOAD_FROM_DISK); // Cup::load_from_disk
+    let load: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(FN_CUP_LOAD_FROM_DISK as usize); // Cup::load_from_disk
     if load(this.addr(), 1) != 0 {
         return this.addr();
     }
     covered!("cqu_8 j league cup new");
-    let collect_entrants: unsafe extern "thiscall" fn(usize) -> i32 = core::mem::transmute(FN_JAPJCUP_COLLECT_ENTRANTS); // JapJCup::collect_entrants
+    let collect_entrants: unsafe extern "thiscall" fn(u32) -> i32 = core::mem::transmute(FN_JAPJCUP_COLLECT_ENTRANTS as usize); // JapJCup::collect_entrants
     let r = collect_entrants(this.addr());
     if r == 0 {
         show_error_at(0x9eaf14, 0x45);
@@ -487,7 +487,7 @@ pub(crate) unsafe fn construct_jap_j_cup_body(this: Cup, year: u32, record: usiz
     }
     this.set_prize_fund(0x1e8480);
     jap_emp_cup_create_rounds(this);
-    let map_fixture_tree: unsafe extern "thiscall" fn(usize) -> i32 = core::mem::transmute(FN_CUP_MAP_FIXTURE_TREE); // Cup::map_fixture_tree
+    let map_fixture_tree: unsafe extern "thiscall" fn(u32) -> i32 = core::mem::transmute(FN_CUP_MAP_FIXTURE_TREE as usize); // Cup::map_fixture_tree
     let r = map_fixture_tree(this.addr());
     if r == 0 {
         show_error_at(0x9eaf14, 0x53);
@@ -497,31 +497,31 @@ pub(crate) unsafe fn construct_jap_j_cup_body(this: Cup, year: u32, record: usiz
         show_error_at(0x9eaf14, 0x5a);
         return this.addr();
     }
-    let rank_teams: unsafe extern "thiscall" fn(usize) -> i32 = core::mem::transmute(FN_CUP_RANK_TEAMS); // Cup::rank_teams
+    let rank_teams: unsafe extern "thiscall" fn(u32) -> i32 = core::mem::transmute(FN_CUP_RANK_TEAMS as usize); // Cup::rank_teams
     rank_teams(this.addr());
     this.addr()
 }
 
 /// The fixed fields `construct_jap_j_cup` writes on a new cup, for the comparer: (offset, width, value).
-pub(crate) const J_LEAGUE_CUP_CONSTRUCTOR_FIELDS: [(usize, u8, u32); 10] = [(cup::PRIZE_FUND, 4, 0x1e8480), (cup::STAGE_COUNT, 4, 0x0), (cup::CURRENT_STAGE, 4, 0xffffffff), (cup::CLUB_SIDES, 1, 0x1), (cup::STAGE_INDEX, 1, 0xff), (cup::SUBSTITUTES_NAMED, 1, 0x5), (cup::SUBSTITUTIONS_ALLOWED, 1, 0x3), (cup::DISCIPLINE_INDEX, 1, 0x14), (cup::CURRENT_ROUND, 1, 0x0), (cup::RUN_BY_STAGES, 1, 0x0)];
+pub(crate) const J_LEAGUE_CUP_CONSTRUCTOR_FIELDS: [(u32, u8, u32); 10] = [(cup::PRIZE_FUND, 4, 0x1e8480), (cup::STAGE_COUNT, 4, 0x0), (cup::CURRENT_STAGE, 4, 0xffffffff), (cup::CLUB_SIDES, 1, 0x1), (cup::STAGE_INDEX, 1, 0xff), (cup::SUBSTITUTES_NAMED, 1, 0x5), (cup::SUBSTITUTIONS_ALLOWED, 1, 0x3), (cup::DISCIPLINE_INDEX, 1, 0x14), (cup::CURRENT_ROUND, 1, 0x0), (cup::RUN_BY_STAGES, 1, 0x0)];
 
 /// Destroys the J League Cup (`drop_national_cup`).
 /// Original: `JapJCup::~JapJCup` (0x665570, jap_j_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_jap_j_cup(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_jap_j_cup(this: u32) {
     drop_national_cup(this, 0x96cba8);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_jap_j_cup(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_JAP_J_CUP)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_jap_j_cup(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_JAP_J_CUP as u32)(this)
 }
 
 /// The scalar deleting destructor of the J League Cup: `JapJCup::~JapJCup` (0x665570),
 /// called through its detour, and, with bit 0 of `flags`, the object (`delete_through`). Returns the object.
 /// Original: `JapJCup::scalar_deleting_destructor` (0x665550, jap_j_cup.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_jap_j_cup(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_jap_j_cup(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x665570)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_jap_j_cup(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_JAP_J_CUP)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_jap_j_cup(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_JAP_J_CUP as u32)(this, flags)
 }

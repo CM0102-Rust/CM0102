@@ -17,8 +17,8 @@ pub(crate) unsafe fn enter_libertadores(c: Club, stage: u8) -> bool {
 /// dos Campeões winner; and always with the Brasileirão champion and runner-up; each nation fills its quota with the
 /// top clubs of the table still without a place (no second try: an already qualified club makes the place be lost)
 /// Original: `ConmebolSeeding::assign_libertadores_places` (0x4c6430, conmebol_seeding.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn assign_libertadores_places(this: usize, clubs: usize, count: u32) {
-    let row = |key: usize| (read_u32(G_CLUB_COMP_TABLE) as usize).wrapping_add(read_u32(key).wrapping_mul(0x6b) as usize);
+pub(crate) unsafe extern "thiscall" fn assign_libertadores_places(this: u32, clubs: u32, count: u32) {
+    let row = |key: u32| (read_u32(G_CLUB_COMP_TABLE) as u32).wrapping_add(read_u32(key).wrapping_mul(0x6b) as u32);
     let h = Club(exe::comp_util_get_latest_placed_club(row(KEY_CLUB_COMP_SOUTH_AMERICAN_COPA_LIBERTADORES), 0));
     if !h.is_null() && h.continental_comp_id() == u32::MAX {
         h.set_euro_seeding(1);
@@ -26,7 +26,7 @@ pub(crate) unsafe extern "thiscall" fn assign_libertadores_places(this: usize, c
     } else {
         show_error_at(0x9a7ed8, 0x114);
     }
-    for k in 0..0xbusize {
+    for k in 0..0xbu32 {
         let e = this + k * 10;
         let mut n = 0u8;
         if read_u32(e) == read_u32(KEY_NATION_BRAZIL) {
@@ -79,13 +79,13 @@ pub(crate) unsafe extern "thiscall" fn assign_libertadores_places(this: usize, c
 /// position and reputation. The last record of the table is never examined by the loop (if the loop reaches it with the
 /// count at zero, it is chosen without the tests). Returns the club if it belongs to the nation, otherwise 0.
 /// Original: `ConmebolSeeding::find_nth_unqualified_club_of_nation` (0x4c6730, conmebol_seeding.cpp, thiscall, ret 0x18 (this não lido)).
-pub(crate) unsafe extern "thiscall" fn find_nth_unqualified_club_of_nation(_this: usize, clubs: usize, count: u32, nation: u32, n: u32, without_slot: u32, without_human: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn find_nth_unqualified_club_of_nation(_this: u32, clubs: u32, count: u32, nation: u32, n: u32, without_slot: u32, without_human: u32) -> u32 {
     let k = count as u16 as i16 as i32;
-    let last = clubs.wrapping_add((k * 12 - 12) as usize);
+    let last = clubs.wrapping_add((k * 12 - 12) as u32);
     let mut key = [0u8; 12];
     key[4..8].copy_from_slice(&nation.to_le_bytes());
     key[8] = 0xff;
-    let mut p = exe::crt_bsearch((key.as_ptr()) as usize, clubs, (k) as u32, 0xc, 0x905ce0);
+    let mut p = exe::crt_bsearch((key.as_ptr()) as u32, clubs, (k) as u32, 0xc, 0x905ce0);
     if p == 0 {
         return 0;
     }
@@ -96,7 +96,7 @@ pub(crate) unsafe extern "thiscall" fn find_nth_unqualified_club_of_nation(_this
     let mut found = false;
     if p < last {
         loop {
-            let c = Club(read_u32(p) as usize);
+            let c = Club(read_u32(p) as u32);
             if without_slot != 0 && !c.is_null() && c.continental_comp_id() != u32::MAX {
                 covered!("cqj_1 already with a place");
                 p += 12; // cqj1: skips the club that already has a slot
@@ -119,7 +119,7 @@ pub(crate) unsafe extern "thiscall" fn find_nth_unqualified_club_of_nation(_this
         return 0;
     }
     if read_u32(p + 4) == nation {
-        return read_u32(p) as usize;
+        return read_u32(p) as u32;
     }
     0
 }
@@ -127,7 +127,7 @@ pub(crate) unsafe extern "thiscall" fn find_nth_unqualified_club_of_nation(_this
 /// Os 20 clubes convidados da Copa Mercosul (as chaves fixas: River Plate, Boca Juniors, Independiente, San Lorenzo,
 /// Vélez Sarsfield, Cruzeiro, São Paulo, Palmeiras, Corinthians, Flamengo, Rosario Central, Vasco, Colo-Colo,
 /// Universidad de Chile, Universidad Católica, Peñarol, Nacional, Olimpia, Cerro Porteño e Grêmio), na ordem da original.
-pub(crate) const MERCOSUR_INVITED_CLUBS: [usize; 20] = [
+pub(crate) const MERCOSUR_INVITED_CLUBS: [u32; 20] = [
     0x9d00ac, 0x9d00d0, 0x9d00b4, 0x9d00d8, 0x9d00b0, G_KEY_CLUB_CRUZEIRO_ESPORTE_CLUBE, G_KEY_CLUB_SAO_PAULO_FUTEBOL_CLUBE, G_KEY_CLUB_SOCIEDADE_ESPORTIVA_PALMEIRAS, 0x9d0278, 0x9d0358,
     0x9d00e0, 0x9d0354, 0x9d0280, 0x9d0284, 0x9d0288, 0x9d0298, 0x9d028c, 0x9d0290, 0x9d0294, 0x9d027c,
 ];
@@ -136,7 +136,7 @@ pub(crate) const MERCOSUR_INVITED_CLUBS: [usize; 20] = [
 /// Rosario Central; Cruzeiro, São Paulo, Palmeiras, Corinthians, Flamengo, Vasco, Grêmio; Colo-Colo, Universidad de
 /// Chile, Universidad Católica; Peñarol, Nacional; Olimpia, Cerro Porteño)
 /// Original: `ConmebolSeeding::is_mercosur_invited_club` (0x4c6890, conmebol_seeding.cpp, thiscall, ret 4 (this não lido)).
-pub(crate) unsafe extern "thiscall" fn is_mercosur_invited_club(_this: usize, club: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn is_mercosur_invited_club(_this: u32, club: u32) -> u32 {
     if club == 0 {
         return 0;
     }
@@ -162,7 +162,7 @@ pub(crate) unsafe extern "thiscall" fn is_mercosur_invited_club(_this: usize, cl
 /// reputation [inference: the division `.reputation()` and club `club::LAST_POSITION` fields]. It sorts by nation
 /// (qsort `exe::crt_qsort` with 0x905ce0). Returns the number of clubs (only the low 16 bits count).
 /// Original: `collect_conmebol_clubs` (0x4c6280, conmebol_seeding.cpp, stdcall, ret 4).
-pub(crate) unsafe extern "stdcall" fn collect_conmebol_clubs(out: *mut usize) -> u32 {
+pub(crate) unsafe extern "stdcall" fn collect_conmebol_clubs(out: *mut u32) -> u32 {
     let t = exe::crt_malloc((read_u32(G_CLUB_COUNT) as i32).wrapping_mul(12) as u32);
     *out = t;
     if t == 0 {
@@ -170,30 +170,30 @@ pub(crate) unsafe extern "stdcall" fn collect_conmebol_clubs(out: *mut usize) ->
         return 0;
     }
     let mut k = 0u32;
-    let mut c = read_u32(G_CLUB_TABLE) as usize;
+    let mut c = read_u32(G_CLUB_TABLE) as u32;
     let mut i = 0u32;
     if read_u32(G_CLUB_COUNT) as i32 > 0 {
         loop {
-            let nation = Nation(read_u32(c + club::NATION) as usize);
+            let nation = Nation(read_u32(c + club::NATION) as u32);
             if !nation.is_null() && exe::database_is_national_team(c) == 0 {
                 let mexico = read_u32(nation.addr()) == read_u32(KEY_NATION_MEXICO); // cqj2: o México entra
-                let count = if mexico { 0 } else { (nation.continent() as u32) as usize };
+                let count = if mexico { 0 } else { (nation.continent() as u32) as u32 };
                 if mexico || (count != 0 && read_u32(count) == read_u32(KEY_CONTINENT_SOUTH_AMERICA)) {
                     if mexico {
                         covered!("cqj_2 mexican club");
                     }
                     covered!("cqj_2 removes the place");
                     write_u32(c + club::CONTINENTAL_COMP_ID, u32::MAX); // cqj2: no continental place
-                    let r = t.wrapping_add((k as u16 as i16 as i32 * 12) as usize);
+                    let r = t.wrapping_add((k as u16 as i16 as i32 * 12) as u32);
                     write_u32(r, c as u32);
                     write_u32(r + 4, read_u32(nation.addr()));
                     write_u8(r + 8, (read_i16(c + club::REPUTATION) as i32 / 500) as u8);
-                    let division = Competition(read_u32(c + club::LAST_DIVISION) as usize);
+                    let division = Competition(read_u32(c + club::LAST_DIVISION) as u32);
                     if !division.is_null() {
                         covered!("cqj_2 division level");
                         write_u16(r + 9, division.reputation() as u16); // cqj2: the division level
                         write_u8(r + european_club_entry::LAST_POSITION, read_u8(c + club::LAST_POSITION));
-                        let comp = Nation(read_u32(read_u32(c + club::LAST_DIVISION) as usize + competition::NATION) as usize);
+                        let comp = Nation(read_u32(read_u32(c + club::LAST_DIVISION) as u32 + competition::NATION) as u32);
                         if comp.is_null() || comp.league_selected() == 0 {
                             write_u32(c + club::LAST_DIVISION, 0);
                             write_u8(c + club::LAST_POSITION, 0);
@@ -218,9 +218,9 @@ pub(crate) unsafe extern "stdcall" fn collect_conmebol_clubs(out: *mut usize) ->
 }
 
 /// Regions compared: the whole club table, [0xb67a34] and the club competition history table.
-pub(crate) unsafe fn club_seeding_regions() -> Vec<(usize, usize)> {
-    let n = (read_u32(G_CLUB_COUNT) as i32).max(0) as usize;
-    vec![(read_u32(G_CLUB_TABLE) as usize, n * club::SIZE), (G_MOUSE_LEFT_BUTTON_DOWN, 4), (read_u32(G_CLUB_COMP_HISTORY_TABLE) as usize, (read_u32(G_CLUB_COMP_HISTORY_COUNT) as i32).max(0) as usize * 0x1a)]
+pub(crate) unsafe fn club_seeding_regions() -> Vec<(u32, u32)> {
+    let n = (read_u32(G_CLUB_COUNT) as i32).max(0) as u32;
+    vec![(read_u32(G_CLUB_TABLE) as u32, n * club::SIZE), (G_MOUSE_LEFT_BUTTON_DOWN, 4), (read_u32(G_CLUB_COMP_HISTORY_TABLE) as u32, (read_u32(G_CLUB_COMP_HISTORY_COUNT) as i32).max(0) as u32 * 0x1a)]
 }
 
 /// The Libertadores calendar: every new game year it builds the CONMEBOL club table and gives out the places.
@@ -230,7 +230,7 @@ pub(crate) unsafe fn club_seeding_regions() -> Vec<(usize, usize)> {
 /// freeing), gives the Libertadores places (`exe::conmebolseeding_assign_libertadores_places`) and frees the table
 /// (`exe::crt_free`).
 /// Original: `ConmebolSeeding::update_for_new_season` (0x4c61b0, conmebol_seeding.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn update_for_new_season(this: usize, skip: u32) {
+pub(crate) unsafe extern "thiscall" fn update_for_new_season(this: u32, skip: u32) {
     if skip != 0 {
         return;
     }
@@ -240,7 +240,7 @@ pub(crate) unsafe extern "thiscall" fn update_for_new_season(this: usize, skip: 
     }
     covered!("cqj_2 year rollover");
     write_u16(this + conmebol_seeding::LAST_SEASON_YEAR, year);
-    let mut t = 0usize;
+    let mut t = 0u32;
     let n = exe::collect_conmebol_clubs(&mut t) as u32;
     if n as u16 == 0 {
         show_error_at(0x9a7ed8, 0x9b);
@@ -252,7 +252,7 @@ pub(crate) unsafe extern "thiscall" fn update_for_new_season(this: usize, skip: 
 
 /// stores the Copa dos Campeões winner: from 2003 on it gets a Libertadores place
 /// Original: `ConmebolSeeding::set_bra_champ_cup_winner` (0x4c6960, conmebol_seeding.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn set_bra_champ_cup_winner(this: usize, club: usize) {
+pub(crate) unsafe extern "thiscall" fn set_bra_champ_cup_winner(this: u32, club: u32) {
     write_u32(this + conmebol_seeding::BRA_CHAMP_CUP_WINNER_ID, read_u32(club));
 }
 
@@ -260,8 +260,8 @@ pub(crate) unsafe extern "thiscall" fn set_bra_champ_cup_winner(this: usize, clu
 /// from +0, `conmebol_seeding::LAST_SEASON_YEAR` (u16) and `conmebol_seeding::BRA_CHAMP_CUP_WINNER_ID` (u32); on error
 /// the "Error" box without closing the file
 /// Original: `ConmebolSeeding::save_to_temp_file` (0x4c6b70, conmebol_seeding.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn conmebol_seeding_save_to_temp_file(this: usize) {
-    const FONTE: usize = 0x9a7ed8;
+pub(crate) unsafe extern "thiscall" fn conmebol_seeding_save_to_temp_file(this: u32) {
+    const FONTE: u32 = 0x9a7ed8;
     covered!("cpx_6 save CONMEBOL seeds");
     let f = open_temp_file_for_write(0x9a7f10);
     if f == 0 {
@@ -299,7 +299,7 @@ pub(crate) unsafe extern "thiscall" fn conmebol_seeding_save_to_temp_file(this: 
 /// short: the box at line 0x2d2). The file closed (`exe::crt_fclose`) and 1. On the boxes the file stays open and it
 /// returns 0 (a defect of the original: the handle leaks).
 /// Original: `ConmebolSeeding::load_from_temp_file` (0x4c6970, conmebol_seeding.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn conmebol_seeding_load_from_temp_file(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn conmebol_seeding_load_from_temp_file(this: u32) -> u32 {
     let f = temp_file_open_for_read(0x9a7f10);
     if f == 0 {
         covered!("cqx_13 conmebol seeding without the file");
@@ -321,7 +321,7 @@ pub(crate) unsafe extern "thiscall" fn conmebol_seeding_load_from_temp_file(this
     covered!("cqx_13 conmebol seeding read");
     let mut k = 0i8;
     while k < read_u8(this + conmebol_seeding::NATION_COUNT) as i8 {
-        let e = this + 0xa * k as usize;
+        let e = this + 0xa * k as u32;
         write_usize(e + 4, read_usize(G_NATION_TABLE).wrapping_add(read_usize(e).wrapping_mul(nation::SIZE))); // cqx13: the nation of the CONMEBOL record
         k += 1;
     }
@@ -338,18 +338,18 @@ pub(crate) unsafe extern "thiscall" fn conmebol_seeding_load_from_temp_file(this
 /// Comparer for `conmebol_seeding_load_from_temp_file`, side by side over the same object: the original first, then
 /// the copy, which reads the same file again into the same fields (it allocates nothing); the 0x75 bytes of the
 /// seeding and the return must be equal. Without the file (a new game) both return 0.
-pub(crate) unsafe extern "thiscall" fn compare_conmebol_seeding_load_from_temp_file(this: usize) -> u32 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_CONMEBOL_SEEDING_LOAD_FROM_TEMP_FILE)(this);
-    let original = crate::comparison::MemorySnapshot::read(&[(this, 0x75)]);
+pub(crate) unsafe extern "thiscall" fn compare_conmebol_seeding_load_from_temp_file(this: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_CONMEBOL_SEEDING_LOAD_FROM_TEMP_FILE as u32)(this);
+    let original = crate::comparison::MemorySnapshot::read(&[(this as usize as u32, 0x75)]);
     let c = conmebol_seeding_load_from_temp_file(this);
-    let copy = crate::comparison::MemorySnapshot::read(&[(this, 0x75)]);
+    let copy = crate::comparison::MemorySnapshot::read(&[(this as usize as u32, 0x75)]);
     SCOREBOARD.record(r == c && copy == original, || format!("conmebol_seeding_load_from_temp_file({:#x}): original {} copy {}, bytes equal {}", this, r, c, copy == original));
     r
 }
 
 /// Opens `name` in CM3_TEMP for reading (`exe::utils_build_file_path`(0x987da0 "CM3_TEMP", name): 2 pushes; add esp,
 /// 8 -> cdecl; fopen `exe::crt_fopen`(path, 0x98f928 "rb"): cdecl).
-pub(crate) unsafe fn temp_file_open_for_read(name: usize) -> usize {
+pub(crate) unsafe fn temp_file_open_for_read(name: u32) -> u32 {
     exe::crt_fopen(exe::utils_build_file_path(0x987da0, name), 0x98f928)
 }
 
@@ -366,9 +366,9 @@ pub(crate) unsafe fn game_data_version() -> i32 {
 /// Argentina, 1 for Venezuela and Mexico, 3 for the others). The Copa dos Campeões winner (`BRA_CHAMP_CUP_WINNER_ID`)
 /// becomes −1. Returns the object.
 /// Original: `ConmebolSeeding::ConmebolSeeding` (0x4c5fe0, conmebol_seeding.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn new_conmebol_seeding(this: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn new_conmebol_seeding(this: u32) -> u32 {
     game_cd_check(0x4c601a, 0x4c605d);
-    let load: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(FN_CONMEBOL_SEEDING_LOAD_FROM_TEMP_FILE);
+    let load: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(FN_CONMEBOL_SEEDING_LOAD_FROM_TEMP_FILE as usize);
     if load(this) != 0 {
         covered!("cx01_7 conmebol seeding from the file");
         return this;
@@ -382,11 +382,11 @@ pub(crate) unsafe extern "thiscall" fn new_conmebol_seeding(this: usize) -> usiz
         if rows >= 0xb {
             break;
         }
-        let nation = Nation(read_usize(G_NATION_TABLE) + k as usize * 0x122);
+        let nation = Nation(read_usize(G_NATION_TABLE) + k as u32 * 0x122);
         let id = read_u32(nation.addr());
         let continent = nation.continent();
         if id == read_u32(KEY_NATION_MEXICO) || (continent != 0 && read_u32(continent) == read_u32(KEY_CONTINENT_SOUTH_AMERICA)) {
-            let row = this + rows as isize as usize * 10;
+            let row = this + rows as i32 as u32 * 10;
             write_u32(row, id); // the row's nation id
             write_usize(row + 4, nation.addr()); // the row's nation
             let places = if id == read_u32(KEY_NATION_BRAZIL) || id == read_u32(KEY_NATION_ARGENTINA) {
@@ -407,10 +407,10 @@ pub(crate) unsafe extern "thiscall" fn new_conmebol_seeding(this: usize) -> usiz
 
 /// Comparer for `new_conmebol_seeding`: it waits for the CD and may read the temporary file (cannot run twice); only
 /// the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_new_conmebol_seeding(this: usize) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize) -> usize>(IDX_NEW_CONMEBOL_SEEDING)(this)
+pub(crate) unsafe extern "thiscall" fn compare_new_conmebol_seeding(this: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_NEW_CONMEBOL_SEEDING as u32)(this)
 }
 
 /// `ConmebolSeeding::load_from_temp_file` (0x4c6970, conmebol_seeding.cpp, thiscall, ret 0): 1 when the seeding came
 /// back from its temporary file.
-pub(crate) const FN_CONMEBOL_SEEDING_LOAD_FROM_TEMP_FILE: usize = 0x4c6970;
+pub(crate) const FN_CONMEBOL_SEEDING_LOAD_FROM_TEMP_FILE: u32 = 0x4c6970;

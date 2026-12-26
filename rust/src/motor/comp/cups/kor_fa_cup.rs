@@ -4,7 +4,7 @@ use super::*;
 /// prize fund, the five rounds, the fixture tree, the statistics and the predicted positions (`construct_british_cup`,
 /// the WelCup template, checked instruction by instruction: it does not write the bench).
 /// Original: `KorFaCup::KorFaCup` (0x66a460, kor_fa_cup.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_kor_fa_cup(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_kor_fa_cup(this: u32, year: u32, record: u32) -> u32 {
     construct_british_cup(Cup(this), year, record, &KOREAN_FA_CUP, "mwf_20 korean fa cup new")
 }
 
@@ -14,7 +14,7 @@ pub(crate) unsafe extern "thiscall" fn construct_kor_fa_cup(this: usize, year: u
 /// prize per round (a share of the fund). Outside stage −1 it writes nothing and returns 0; out of memory, the box at
 /// line 0x9e and 0 (`fra_super_create_single_stage_round_table`).
 /// Original: `KorFaCup::create_round_table` (0x66a720, kor_fa_cup.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn kor_fa_cup_create_round_table(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn kor_fa_cup_create_round_table(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> u32 {
     fra_super_create_single_stage_round_table(Cup(this), stage, rounds, extra, out, &KOREAN_FA_CUP_ROUNDS, KOR_FA_CUP_FILE, 0x9e, "mwf_20 korean fa cup rounds", |_| {})
 }
 
@@ -27,7 +27,7 @@ pub(crate) unsafe extern "thiscall" fn kor_fa_cup_create_round_table(this: usize
 /// 0x11c and −1). Returns 1 when the list is full, otherwise 0. Defect of the original: the 22 are copied even when
 /// fewer were found (the rest is stack garbage; here, null clubs).
 /// Original: `KorFaCup::collect_entrants` (0x66aaf0, kor_fa_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn kor_fa_cup_collect_entrants(this: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn kor_fa_cup_collect_entrants(this: u32) -> i32 {
     let this = Cup(this);
     this.set_team_count(0x20);
     let l = exe::crt_malloc(0xc0);
@@ -37,7 +37,7 @@ pub(crate) unsafe extern "thiscall" fn kor_fa_cup_collect_entrants(this: usize) 
         return -1;
     }
     let nation = read_usize(read_usize(this.addr() + 4) + competition::NATION);
-    let mut pool = [0usize; 100];
+    let mut pool = [0u32; 100];
     let mut n: i8 = 0;
     let limit = (read_usize(G_CLUB_COUNT) as i32).wrapping_sub((read_usize(G_NATION_COUNT) as i32).wrapping_mul(2));
     let mut club = read_usize(G_CLUB_TABLE);
@@ -46,15 +46,15 @@ pub(crate) unsafe extern "thiscall" fn kor_fa_cup_collect_entrants(this: usize) 
         let cn = read_usize(club + club::NATION);
         let d = read_usize(club + club::DIVISION);
         if cn != 0 && !(d != 0 && read_usize(d) == read_usize(KEY_CLUB_COMP_KOREAN_LEAGUE)) && cn == nation && n < 0x64 {
-            pool[n as usize] = club;
+            pool[n as u32 as usize] = club;
             n += 1;
         }
         i = i.wrapping_add(1);
         club = club.wrapping_add(club::SIZE);
     }
-    exe::comp_util_sort_and_shuffle_top_clubs(pool.as_mut_ptr() as usize, n as i16 as u16 as u32, 0x16); // mwf20: the 22 non-league clubs drawn
+    exe::comp_util_sort_and_shuffle_top_clubs(pool.as_mut_ptr() as u32, n as i16 as u16 as u32, 0x16); // mwf20: the 22 non-league clubs drawn
     for k in 0..0x16 {
-        write_usize(this.team_table() + 6 * k, pool[k]);
+        write_usize(this.team_table() + 6 * k, pool[k as usize]);
         write_u8(this.team_table() + 6 * k + 4, 0);
         write_u8(this.team_table() + 6 * k + 5, 0);
     }
@@ -65,9 +65,9 @@ pub(crate) unsafe extern "thiscall" fn kor_fa_cup_collect_entrants(this: usize) 
     while (i as i32) < read_usize(G_CLUB_COUNT) as i32 {
         let d = read_usize(club + club::DIVISION);
         if d != 0 && read_usize(d) == read_usize(KEY_CLUB_COMP_KOREAN_LEAGUE) && k < this.team_count() as i32 {
-            write_usize(this.team_table() + 6 * k as usize, club);
-            write_u8(this.team_table() + 6 * k as usize + 4, 0); // mwf20: the K League seed
-            write_u8(this.team_table() + 6 * k as usize + 5, 0);
+            write_usize(this.team_table() + 6 * k as u32, club);
+            write_u8(this.team_table() + 6 * k as u32 + 4, 0); // mwf20: the K League seed
+            write_u8(this.team_table() + 6 * k as u32 + 5, 0);
             k += 1;
         }
         i = i.wrapping_add(1);
@@ -77,21 +77,21 @@ pub(crate) unsafe extern "thiscall" fn kor_fa_cup_collect_entrants(this: usize) 
 }
 
 /// Comparer for `construct_kor_fa_cup` (only the original runs; then the plan).
-pub(crate) unsafe extern "thiscall" fn compare_construct_kor_fa_cup(this: usize, year: u32, record: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_KOR_FA_CUP);
+pub(crate) unsafe extern "thiscall" fn compare_construct_kor_fa_cup(this: u32, year: u32, record: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_KOR_FA_CUP as u32);
     compare_british_cup_ctor("construct_kor_fa_cup", Cup(this), year, record, &KOREAN_FA_CUP, || o(this, year, record))
 }
 
 /// Comparer for `kor_fa_cup_create_round_table` (side by side, the written rounds compared).
-pub(crate) unsafe extern "thiscall" fn compare_kor_fa_cup_create_round_table(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_KOR_FA_CUP_CREATE_ROUND_TABLE);
+pub(crate) unsafe extern "thiscall" fn compare_kor_fa_cup_create_round_table(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_KOR_FA_CUP_CREATE_ROUND_TABLE as u32);
     compare_cup_round_table("kor_fa_cup_create_round_table", stage, rounds, extra, out, || o(this, stage, rounds, extra, out), |r, e, s| kor_fa_cup_create_round_table(this, stage, r, e, s))
 }
 
 /// Comparer for `kor_fa_cup_collect_entrants` (side by side with the random generator restored: the club, seed and
 /// status of every entry).
-pub(crate) unsafe extern "thiscall" fn compare_kor_fa_cup_collect_entrants(this: usize) -> i32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> i32>(IDX_KOR_FA_CUP_COLLECT_ENTRANTS);
+pub(crate) unsafe extern "thiscall" fn compare_kor_fa_cup_collect_entrants(this: u32) -> i32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> i32>(IDX_KOR_FA_CUP_COLLECT_ENTRANTS as u32);
     compare_entrants_with_seeds("kor_fa_cup_collect_entrants", Cup(this), || o(this), || kor_fa_cup_collect_entrants(this), |_| true)
 }
 
@@ -107,13 +107,13 @@ pub(crate) unsafe extern "thiscall" fn compare_kor_fa_cup_collect_entrants(this:
 /// table (virtual `comp_vtable::SET_UP_RULES`) and the tie tree (virtual `cup_vtable::MAP_FIXTURE_TREE`).
 /// After a box the copy returns 0 (the original returns the box's eax; the turnover's caller does not read it).
 /// Original: `KorFaCup::start_new_season` (0x66acc0, kor_fa_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn kor_fa_cup_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn kor_fa_cup_start_new_season(this: u32) -> u32 {
     start_new_cup_season(Cup(this), 0x66aaf0, 0x9eb0e8, [0x185, 0x18c, 0x193], 1, "mwf_2 Korean FA Cup rollover") // mwf2: the turnover of the Korean FA Cup
 }
 
 /// Comparer for `kor_fa_cup_start_new_season`: only the original runs (it frees and rebuilds the cup); the year must go up by one.
-pub(crate) unsafe extern "thiscall" fn compare_kor_fa_cup_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_KOR_FA_CUP_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_kor_fa_cup_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_KOR_FA_CUP_START_NEW_SEASON as u32);
     compare_cup_new_season("kor_fa_cup_start_new_season", Cup(this), || o(this))
 }
 
@@ -134,7 +134,7 @@ pub(crate) unsafe extern "thiscall" fn compare_kor_fa_cup_start_new_season(this:
 /// (operator new `exe::crt_operator_new(0x5ce)` and Comp_Stats::Comp_Stats `exe::new_comp_stats(new, this)`, under the
 /// original's SEH frame) into +8 (null: the box of the third line); finally the predicted positions (Cup::rank_teams
 /// 0x5223a0, thiscall, ret 0). Returns this.
-pub(crate) unsafe fn construct_british_cup(this: Cup, year: u32, record: usize, e: &BritishCupSpec, ramo: &'static str) -> usize {
+pub(crate) unsafe fn construct_british_cup(this: Cup, year: u32, record: u32, e: &BritishCupSpec, ramo: &'static str) -> u32 {
     let t = League(this.addr());
     exe::new_cup(this);
     write_usize(t.addr() + league::COMPETITION, record);
@@ -155,16 +155,16 @@ pub(crate) unsafe fn construct_british_cup(this: Cup, year: u32, record: usize, 
         return t.addr();
     }
     covered!(ramo);
-    let entrants: unsafe extern "thiscall" fn(usize) -> i32 = core::mem::transmute(e.entrants);
+    let entrants: unsafe extern "thiscall" fn(u32) -> i32 = core::mem::transmute(e.entrants as usize);
     if entrants(t.addr()) == 0 {
         show_error_at(e.file, e.rows[0]);
         return t.addr();
     }
     write_u32(t.addr() + cup::PRIZE_FUND, e.prize_fund);
-    let rounds: unsafe extern "thiscall" fn(usize, u32, usize, usize, u32) -> usize = core::mem::transmute(read_usize(read_usize(t.addr()) + comp_vtable::CREATE_SCHEDULE));
+    let rounds: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32) -> u32 = core::mem::transmute((read_usize(read_usize(t.addr()) + comp_vtable::CREATE_SCHEDULE)) as usize);
     let table = rounds(t.addr(), 0xffff_ffff, t.addr() + cup::ROUND_COUNT, t.addr() + cup::STAGE_LABEL, 0);
     write_usize(t.addr() + cup::ROUND_TABLE, table);
-    let tree: unsafe extern "thiscall" fn(usize) -> i32 = core::mem::transmute(FN_CUP_MAP_FIXTURE_TREE);
+    let tree: unsafe extern "thiscall" fn(u32) -> i32 = core::mem::transmute(FN_CUP_MAP_FIXTURE_TREE as usize);
     if tree(t.addr()) == 0 {
         show_error_at(e.file, e.rows[1]);
         return t.addr();
@@ -183,7 +183,7 @@ pub(crate) unsafe fn construct_british_cup(this: Cup, year: u32, record: usize, 
 /// Comparer for the cup constructors: only the original runs (it allocates the entrants, the rounds and the
 /// statistics); then the plan: the returned this, the vtable, the year, the record and the discipline rule and, in a
 /// new career with statistics, the prize fund, the bench and the round table.
-pub(crate) unsafe fn compare_british_cup_ctor(name: &str, this: Cup, year: u32, record: usize, e: &BritishCupSpec, original: impl FnOnce() -> usize) -> usize {
+pub(crate) unsafe fn compare_british_cup_ctor(name: &str, this: Cup, year: u32, record: u32, e: &BritishCupSpec, original: impl FnOnce() -> u32) -> u32 {
     let t = League(this.addr());
     let loaded = league_will_load_saved_state(record);
     let r = original();
@@ -223,25 +223,25 @@ pub(crate) const KOREAN_FA_CUP_ROUNDS: [FraSuperCupRound; 5] = [
 ];
 
 /// The source file of the Korean FA Cup's error boxes.
-pub(crate) const KOR_FA_CUP_FILE: usize = 0x9eb0e8;
+pub(crate) const KOR_FA_CUP_FILE: u32 = 0x9eb0e8;
 
 /// Destroys the Korean FA Cup (`drop_national_cup`).
 /// Original: `KorFaCup::~KorFaCup` (0x66a650, kor_fa_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_kor_fa_cup(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_kor_fa_cup(this: u32) {
     drop_national_cup(this, 0x96cd30);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_kor_fa_cup(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_KOR_FA_CUP)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_kor_fa_cup(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_KOR_FA_CUP as u32)(this)
 }
 
 /// The scalar deleting destructor of the Korean FA Cup: `KorFaCup::~KorFaCup` (0x66a650),
 /// called through its detour, and, with bit 0 of `flags`, the object (`delete_through`). Returns the object.
 /// Original: `KorFaCup::scalar_deleting_destructor` (0x66a630, kor_fa_cup.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_kor_fa_cup(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_kor_fa_cup(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x66a650)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_kor_fa_cup(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_KOR_FA_CUP)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_kor_fa_cup(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_KOR_FA_CUP as u32)(this, flags)
 }

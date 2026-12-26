@@ -3,30 +3,30 @@ use super::*;
 /// Applies a player's cards of one match under the European rules (`europe_card_verdict`): nothing without a booking
 /// or a red card; the ban, when there is one, starts today and goes to the discipline with its news.
 /// Original: `RbEurope::process_match_cards` (0x7dd450, rb_europe.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn rb_europe_process_match_cards(this: usize, row: usize, fixture: usize) {
+pub(crate) unsafe extern "thiscall" fn rb_europe_process_match_cards(this: u32, row: u32, fixture: u32) {
     run_card_rules(this, row, fixture, |e| europe_card_verdict(MatchRecordRow(row), e));
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_rb_europe_process_match_cards(this: usize, row: usize, fixture: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_RB_EUROPE_PROCESS_MATCH_CARDS);
+pub(crate) unsafe extern "thiscall" fn compare_rb_europe_process_match_cards(this: u32, row: u32, fixture: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_RB_EUROPE_PROCESS_MATCH_CARDS as u32);
     compare_card_rules(this, row, || o(this, row, fixture), |e| europe_card_verdict(MatchRecordRow(row), e), "rb_europe_process_match_cards");
 }
 
 /// Builds the European ruling body (`ruling_body_class_construct` with `EUROPE_RULING_BODY`). Returns this.
 /// Original: `RbEurope::RbEurope` (0x7dd400, rb_europe.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn rb_europe_construct(this: usize, file: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn rb_europe_construct(this: u32, file: u32) -> u32 {
     covered!("sx18_2 european ruling body built");
     ruling_body_class_construct(this, file, &EUROPE_RULING_BODY)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_rb_europe_construct(this: usize, file: usize) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_RB_EUROPE_CONSTRUCT)(this, file);
+pub(crate) unsafe extern "thiscall" fn compare_rb_europe_construct(this: u32, file: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_RB_EUROPE_CONSTRUCT as u32)(this, file);
     compare_ruling_body_class_built(r, this, &EUROPE_RULING_BODY, "rb_europe_construct")
 }
 
 /// Europe's card rules (`plain_card_verdict`): one match for a red card and one for every third booking (counted one
 /// per match), under the European rule set in the confederation slot (rules ff ff 01 ff).
-pub(crate) unsafe fn europe_card_verdict(row: MatchRecordRow, entry: usize) -> CardVerdict {
+pub(crate) unsafe fn europe_card_verdict(row: MatchRecordRow, entry: u32) -> CardVerdict {
     covered!("sx18_1 european cards");
     plain_card_verdict(row, entry, false, 3, [0xff, 0xff, 1, 0xff]) // sx18_1: every third European booking
 }
@@ -35,7 +35,7 @@ pub(crate) unsafe fn europe_card_verdict(row: MatchRecordRow, entry: usize) -> C
 /// match (reason 2, amount 1); a booking adds to the entry's count (all the match's bookings with `add_all`, otherwise
 /// one) and every `every`-th booking bans for one more match (reason 1, amount `every`). The ban starts today, under
 /// `rules`.
-pub(crate) unsafe fn plain_card_verdict(row: MatchRecordRow, entry: usize, add_all: bool, every: u8, rules: [u8; 4]) -> CardVerdict {
+pub(crate) unsafe fn plain_card_verdict(row: MatchRecordRow, entry: u32, add_all: bool, every: u8, rules: [u8; 4]) -> CardVerdict {
     let (mut matches, mut reason, mut amount) = (0u8, 0xffu8, 0i16);
     if row.red_card() == 1 {
         matches = 1;
@@ -63,11 +63,11 @@ pub(crate) const EUROPE_RULING_BODY: RulingBodyClass = RulingBodyClass { vtable:
 
 /// Writes the European continent adjective into the buffer as the body's name (`ruling_body_name`; under 20 bytes, the error box at line 0x9f).
 /// Original: `RbEurope::get_name` (0x7dd5a0, rb_europe.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn rb_europe_get_name(_this: usize, out: usize, len: i32, form: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn rb_europe_get_name(_this: u32, out: u32, len: i32, form: u32) -> u32 {
     ruling_body_name(out, len, form, RulingBodyName::Continent(KEY_CONTINENT_EUROPE), 0xa7978c, 0x9f)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_rb_europe_get_name(this: usize, out: usize, len: i32, form: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, i32, u32) -> u32>(IDX_RB_EUROPE_GET_NAME);
+pub(crate) unsafe extern "thiscall" fn compare_rb_europe_get_name(this: u32, out: u32, len: i32, form: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, i32, u32) -> u32>(IDX_RB_EUROPE_GET_NAME as u32);
     compare_ruling_body_name(out, len, || o(this, out, len, form), |b| rb_europe_get_name(this, b, len, form), "rb_europe_get_name")
 }

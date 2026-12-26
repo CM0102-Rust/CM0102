@@ -3,8 +3,8 @@ use super::*;
 /// Builds the Turkish awards (`nation_awards_construct` with `TURKEY_AWARDS`): the saved awards with a file, else
 /// `TurkeyAwards::init_awards(file)`. Returns this.
 /// Original: `TurkeyAwards::TurkeyAwards` (0x901c70, turkey_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn turkey_awards_construct(this: usize, file: usize) -> usize {
-    nation_awards_construct(this, &TURKEY_AWARDS, file, core::mem::transmute(FN_TURKEY_AWARDS_INIT))
+pub(crate) unsafe extern "thiscall" fn turkey_awards_construct(this: u32, file: u32) -> u32 {
+    nation_awards_construct(this, &TURKEY_AWARDS, file, core::mem::transmute(FN_TURKEY_AWARDS_INIT as usize))
 }
 
 /// Builds the six Turkish awards (`nation_awards_build`, the error box at line 0x64): the player of the year (national
@@ -12,12 +12,12 @@ pub(crate) unsafe extern "thiscall" fn turkey_awards_construct(this: usize, file
 /// without reputations: the Premier Division team of the week and of the year, and the same two of the second
 /// division (category A); kind 0, no scope.
 /// Original: `TurkeyAwards::init_awards` (0x901d00, turkey_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn turkey_awards_init(this: usize, file: usize) {
+pub(crate) unsafe extern "thiscall" fn turkey_awards_init(this: u32, file: u32) {
     let n = read_u32(this + nation_awards_fields::NATION_ID);
     let f = file as u32;
-    let k = |key: usize| read_u32(key);
+    let k = |key: u32| read_u32(key);
     let (premier, second) = (k(KEY_CLUB_COMP_TURKISH_PREMIER_DIVISION), k(KEY_CLUB_COMP_TURKISH_2_DIVISION_CATEGORY_A));
-    let team = |i: u32, key: usize, comp: u32| AwardSpec::Team([n, i, k(key), 0, 0, comp, 0, 0, f, 1]);
+    let team = |i: u32, key: u32, comp: u32| AwardSpec::Team([n, i, k(key), 0, 0, comp, 0, 0, f, 1]);
     let specs = [
         AwardSpec::Year([n, 0, k(KEY_STAFF_COMP_TURKISH_PLAYER_OF_THE_YEAR), 3000, 1500, u32::MAX, 0, 0, 0, f, 1]),
         AwardSpec::Year([n, 1, k(KEY_STAFF_COMP_TURKISH_MANAGER_OF_THE_YEAR), 2000, 1000, u32::MAX, 0, 0, 0, f, 0]),
@@ -35,7 +35,7 @@ pub(crate) unsafe extern "thiscall" fn turkey_awards_init(this: usize, file: usi
 /// Premier Division and of the second division (`NationAwards::award_team_of_season`); then, every day, the base daily
 /// update.
 /// Original: `TurkeyAwards::daily_update` (0x901fd0, turkey_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn turkey_awards_daily_update(this: usize, today: usize) {
+pub(crate) unsafe extern "thiscall" fn turkey_awards_daily_update(this: u32, today: u32) {
     if awards_day_is(today, 0x1e, 4) {
         covered!("sx05b_14 turkish awards day");
         award_top_three_from_ratings(this, today, nation_award(this, 0), [-1, -1, -1, read_i32(KEY_NATION_TURKEY), -1, 0, 0x11]);
@@ -46,40 +46,40 @@ pub(crate) unsafe extern "thiscall" fn turkey_awards_daily_update(this: usize, t
     nation_awards_base_daily_update(this, today);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_turkey_awards_construct(this: usize, file: usize) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_TURKEY_AWARDS_CONSTRUCT)(this, file);
+pub(crate) unsafe extern "thiscall" fn compare_turkey_awards_construct(this: u32, file: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_TURKEY_AWARDS_CONSTRUCT as u32)(this, file);
     compare_nation_awards_built(r, this, file, &TURKEY_AWARDS, 6, "turkey_awards_construct")
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_turkey_awards_init(this: usize, file: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_TURKEY_AWARDS_INIT);
+pub(crate) unsafe extern "thiscall" fn compare_turkey_awards_init(this: u32, file: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_TURKEY_AWARDS_INIT as u32);
     compare_nation_awards_init(this, || o(this, file), "turkey_awards_init");
 }
 
 /// Comparer for `turkey_awards_daily_update`: the awards cannot be given twice; only the original runs (the copy is
 /// proven by the career).
-pub(crate) unsafe extern "thiscall" fn compare_turkey_awards_daily_update(this: usize, today: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_TURKEY_AWARDS_DAILY_UPDATE)(this, today)
+pub(crate) unsafe extern "thiscall" fn compare_turkey_awards_daily_update(this: u32, today: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_TURKEY_AWARDS_DAILY_UPDATE as u32)(this, today)
 }
 
 /// Builds the team of the week of a Turkish team award: only for the Premier Division and second division teams of
 /// the week (awards 2 and 4 of the table), `NationAwards::update_team_of_the_week` with the award's club competition
 /// id.
 /// Original: `TurkeyAwards::update_team_of_the_week` (0x902080, turkey_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn turkey_awards_team_of_the_week(this: usize, award: usize) {
+pub(crate) unsafe extern "thiscall" fn turkey_awards_team_of_the_week(this: u32, award: u32) {
     nation_awards_team_of_the_week_of(this, award, &[2, 4]);
 }
 
 /// Comparer for `turkey_awards_team_of_the_week`: the team of the week cannot be built twice; only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_turkey_awards_team_of_the_week(this: usize, award: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_TURKEY_AWARDS_TEAM_OF_THE_WEEK)(this, award)
+pub(crate) unsafe extern "thiscall" fn compare_turkey_awards_team_of_the_week(this: u32, award: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_TURKEY_AWARDS_TEAM_OF_THE_WEEK as u32)(this, award)
 }
 
 /// "E:\dev\CM3\cm3 00-01\cm3\code\award\turkey_awards.cpp" (the error box).
-pub(crate) const TURKEY_AWARDS_CPP: usize = 0xaa1970;
+pub(crate) const TURKEY_AWARDS_CPP: u32 = 0xaa1970;
 
 /// `TurkeyAwards::init_awards(file)` (0x901d00, thiscall, ret 4), through its hook.
-pub(crate) const FN_TURKEY_AWARDS_INIT: usize = 0x901d00;
+pub(crate) const FN_TURKEY_AWARDS_INIT: u32 = 0x901d00;
 
 /// The Turkish awards' class: the vtable 0x970748, Turkey (`KEY_NATION_TURKEY`), nation id 0x1a, type 1.
 pub(crate) const TURKEY_AWARDS: NationAwardsClass = NationAwardsClass { vtable: 0x970748, nation_key: Some(KEY_NATION_TURKEY), nation_id: 0x1a, kind: 1, month_ratings: None };

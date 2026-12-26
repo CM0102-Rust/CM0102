@@ -7,12 +7,12 @@ use super::*;
 /// (thiscall, ret 0), the predicted positions (thiscall, ret 0), the source file and the error-box lines (rules, table,
 /// fixtures, order, statistics).
 pub(crate) struct StateLeague {
-    pub(crate) vtabela: usize,
+    pub(crate) vtabela: u32,
     pub(crate) stages: u32,
-    pub(crate) rules: usize,
-    pub(crate) table: usize,
-    pub(crate) predicted: usize,
-    pub(crate) file: usize,
+    pub(crate) rules: u32,
+    pub(crate) table: u32,
+    pub(crate) predicted: u32,
+    pub(crate) file: u32,
     pub(crate) rows: [u32; 5],
 }
 
@@ -30,10 +30,10 @@ pub(crate) struct StateLeague {
 /// thiscall(new, this), ret 4; the original's SEH frame covers only that new) in +8 (without them: the box); finally
 /// the predicted positions.
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe fn bra_reg_northeast_construct_state_league(this: League, year: u32, record: usize, e: &StateLeague, discipline: u8, predicted_yes: bool, ramo: &'static str) -> usize {
-    let regras: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(e.rules);
-    let tabela: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(e.table);
-    let previstas: unsafe extern "thiscall" fn(usize) = core::mem::transmute(e.predicted);
+pub(crate) unsafe fn bra_reg_northeast_construct_state_league(this: League, year: u32, record: u32, e: &StateLeague, discipline: u8, predicted_yes: bool, ramo: &'static str) -> u32 {
+    let regras: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(e.rules as usize);
+    let tabela: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(e.table as usize);
+    let previstas: unsafe extern "thiscall" fn(u32) = core::mem::transmute(e.predicted as usize);
     exe::new_league(this);
     write_usize(this.addr() + league::COMPETITION, record);
     write_usize(this.addr(), e.vtabela);
@@ -61,7 +61,7 @@ pub(crate) unsafe fn bra_reg_northeast_construct_state_league(this: League, year
         show_error_at(e.file, e.rows[2]);
         return this.addr();
     }
-    if exe::league_sort_table(this, (0) as u32 as usize) == 0 {
+    if exe::league_sort_table(this, (0) as u32 as u32) == 0 {
         show_error_at(e.file, e.rows[3]);
         return this.addr();
     }
@@ -80,13 +80,13 @@ pub(crate) unsafe fn bra_reg_northeast_construct_state_league(this: League, year
 
 /// Comparer of the state league constructor: runs only the original and checks return, vtable, year, record, discipline
 /// and new-league fields.
-pub(crate) unsafe fn bra_reg_northeast_compare_state_league_ctor(name: &str, this: League, year: u32, record: usize, e: &StateLeague, original: impl FnOnce() -> usize) -> usize {
+pub(crate) unsafe fn bra_reg_northeast_compare_state_league_ctor(name: &str, this: League, year: u32, record: u32, e: &StateLeague, original: impl FnOnce() -> u32) -> u32 {
     let loaded = league_will_load_saved_state(record);
     let r = original();
     let mut ok = r == this.addr() && read_usize(this.addr()) == e.vtabela && built_year_ok(this.year() as u16, year as u16)
         && this.competition().addr() == record && this.discipline_rule() == discipline_rule::BRAZIL_REGIONAL;
     if this.stage_index() == stage_index::MAIN && this.comp_stats() != 0 && !loaded {
-        ok = ok && this.stage_count() == e.stages as usize && this.stages() != 0 && this.importance() == 0xf;
+        ok = ok && this.stage_count() == e.stages as u32 && this.stages() != 0 && this.importance() == 0xf;
     }
     SCOREBOARD.record(ok, || format!("{}({:#x}) [year {} arg {}, record {:#x} arg {:#x}, discipline {}, importance {}, stage index {}]: returned {:#x}, vtable {:#x}, +0x2c = {}, +0xc = {:#x}, +8 = {:#x}", name, this.addr(), this.year(), year as u16, this.competition().addr(), record, this.discipline_rule(), this.importance(), this.stage_index() as i32, r, read_usize(this.addr()), this.stage_count(), this.stages(), this.comp_stats()));
     r
@@ -126,21 +126,21 @@ pub(crate) const PERNAMBUCANO_STATE_CHAMPIONSHIP: StateLeague = StateLeague {
 /// no saved state, importance 15, a round robin and the knockout (one stage besides the league), the rules, the table
 /// with the state clubs, the fixtures, the order, the statistics and the predicted positions
 /// Original: `BraRegNortheast::BraRegNortheast` (0x4363f0, bra_reg_northeast.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_bra_reg_northeast(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_bra_reg_northeast(this: u32, year: u32, record: u32) -> u32 {
     bra_reg_northeast_construct_state_league(League(this), year, record, &NORDESTE_STATE_LEAGUE, 7, true, "cqt_3 nordeste novo") // cqt3: the discipline and expected positions of the Nordeste
 }
 
 /// the Northeast league has 16 clubs: those with it as their reserve division in the database (the field that holds the
 /// state or regional league), in database order; the table only counts when full; no TV money nor prize fund
 /// Original: `BraRegNortheast::create_table` (0x436d90, bra_reg_northeast.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bra_reg_northeast_create_table(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn bra_reg_northeast_create_table(this: u32) -> u32 {
     fill_state_league_table(League(this), 0x10, 0x98af54, 0x159, KEY_CLUB_COMP_BRAZILIAN_NORTHEAST_STATE_CHAMPIONSHIP, 0, "cqm_7 nordeste cheio")
 }
 
 /// Northeast: after the round robin, the top 4 go to the semi-finals: 1st v 4th, 2nd v 3rd (the better placed is the
 /// seed; the ties follow the seeds [inference: two legs, the decider at the better placed club])
 /// Original: `BraRegNortheast::create_semi_final_stage` (0x4370d0, bra_reg_northeast.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bra_reg_northeast_create_semi_final_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn bra_reg_northeast_create_semi_final_stage(this: u32) {
     create_knockout_from_table(League(this), &[0, 3, 1, 2], &[0, 3, 1, 2], 0x98af54, 0x20d, 0x221, "cqn_7 nordeste"); // cqn7: 1º × 4º, 2º × 3º Nordeste
 }
 
@@ -148,14 +148,14 @@ pub(crate) unsafe extern "thiscall" fn bra_reg_northeast_create_semi_final_stage
 /// next year and rebuilds the rules, the table with the state clubs, the fixtures (round robin) and the table order;
 /// then the predicted positions and the renewal of the state referees
 /// Original: `BraRegNortheast::start_new_season` (0x436e90, bra_reg_northeast.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bra_reg_northeast_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn bra_reg_northeast_start_new_season(this: u32) -> u32 {
     state_league_new_season(League(this), 0x436d90, 0x98af54, [0x1bc, 0x1c3, 0x1c9, 0x1d0], 1, "cqp_8 virada do nordeste") // cqp8: the next year of the Nordeste
 }
 
 /// The Northeast next stage: the round robin is stage −1; when it ends, the stage becomes 0 and the top 4 go to the
 /// semi-finals (1st v 4th, 2nd v 3rd); past the last stage it is an error (the box)
 /// Original: `BraRegNortheast::advance_stage` (0x437040, bra_reg_northeast.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bra_reg_northeast_advance_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn bra_reg_northeast_advance_stage(this: u32) {
     state_league_advance_stage(League(this), 0x98af54, 0x1ea, 0x4370d0);
 }
 
@@ -164,13 +164,13 @@ pub(crate) unsafe extern "thiscall" fn bra_reg_northeast_advance_stage(this: usi
 /// with `NORTHEAST_PREDICTED`); it is the board and press expectation for each club [inference]. The error boxes at
 /// lines 0x2f9 (no statistics) and 0x301 (no memory).
 /// Original: `BraRegNortheast::set_predicted_positions` (0x437290, bra_reg_northeast.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bra_reg_northeast_set_predicted_positions(this: usize) {
+pub(crate) unsafe extern "thiscall" fn bra_reg_northeast_set_predicted_positions(this: u32) {
     state_league_predicted_positions(this, &NORTHEAST_PREDICTED)
 }
 
 /// Comparer for `bra_reg_northeast_set_predicted_positions` (`compare_state_league_predicted`, side by side).
-pub(crate) unsafe extern "thiscall" fn compare_bra_reg_northeast_set_predicted_positions(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_BRA_REG_NORTHEAST_SET_PREDICTED_POSITIONS);
+pub(crate) unsafe extern "thiscall" fn compare_bra_reg_northeast_set_predicted_positions(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_BRA_REG_NORTHEAST_SET_PREDICTED_POSITIONS as u32);
     compare_state_league_predicted("bra_reg_northeast_set_predicted_positions", this, &NORTHEAST_PREDICTED, || o(this));
 }
 
@@ -184,13 +184,13 @@ pub(crate) unsafe extern "thiscall" fn compare_bra_reg_northeast_set_predicted_p
 /// cqp_11 schedule machine); the rest of the table is left as allocated. Returns the table, or 0 without writing
 /// anything for a stage without one.
 /// Original: `BraRegNortheast::create_schedule` (0x4366f0, bra_reg_northeast.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn bra_reg_northeast_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn bra_reg_northeast_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
     create_round_table(Cup(this), northeast_region_schedule_stage(stage), rounds, extra, league, 0x98af54)
 }
 
 /// Comparer for `bra_reg_northeast_create_schedule`.
-pub(crate) unsafe extern "thiscall" fn compare_bra_reg_northeast_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_BRA_REG_NORTHEAST_CREATE_SCHEDULE);
+pub(crate) unsafe extern "thiscall" fn compare_bra_reg_northeast_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_BRA_REG_NORTHEAST_CREATE_SCHEDULE as u32);
     asia_club_champ_compare_round_table("bra_reg_northeast_create_schedule", stage, northeast_region_schedule_stage(stage), rounds, extra, league, || o(this, stage, rounds, extra, league),
         |r, e, l| bra_reg_northeast_create_schedule(this, stage, r, e, l))
 }
@@ -242,20 +242,20 @@ pub(crate) const NORTHEAST_REGION_SCHEDULE_STAGE_0_OPS: [AsiaClubChampScheduleOp
 
 /// Destroys the Northeast regional championship (`drop_regional_league`).
 /// Original: `BraRegNortheast::~BraRegNortheast` (0x436630, bra_reg_northeast.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_bra_reg_northeast(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_bra_reg_northeast(this: u32) {
     drop_regional_league(this, 0x9683ec);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_bra_reg_northeast(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_BRA_REG_NORTHEAST)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_bra_reg_northeast(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_BRA_REG_NORTHEAST as u32)(this)
 }
 
 /// The scalar deleting destructor of the Northeast regional championship: `BraRegNortheast::~BraRegNortheast` and, with bit 0 of `flags`, the object (`delete_through`).
 /// Original: `BraRegNortheast::scalar_deleting_destructor` (0x436610, bra_reg_northeast.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_bra_reg_northeast(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_bra_reg_northeast(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x436630)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_bra_reg_northeast(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_BRA_REG_NORTHEAST)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_bra_reg_northeast(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_BRA_REG_NORTHEAST as u32)(this, flags)
 }

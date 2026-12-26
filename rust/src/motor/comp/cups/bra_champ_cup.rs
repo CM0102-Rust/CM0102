@@ -14,7 +14,7 @@ pub(crate) type BraChampCupGroupRound = (u32, u32, u32, u32);
 pub(crate) enum BraChampCupStagePlan {
     Nada,
     Grupos(&'static [BraChampCupGroupRound], i16, u32, &'static str),
-    Mata(&'static [EngCcCupCupRound], &'static [(usize, usize, u16)], u32, &'static str),
+    Mata(&'static [EngCcCupCupRound], &'static [(u32, u32, u16)], u32, &'static str),
 }
 
 /// The virtual +0x3c (`create_schedule(fase, &rodadas, &extra, &é_liga)`, thiscall, ret 0x10) for the chosen stage `f`;
@@ -25,7 +25,7 @@ pub(crate) enum BraChampCupStagePlan {
 ///
 /// Knockout: é_liga = 0, rounds, extra = 0; the table of 0x68 bytes per round (out of memory, the box and 0), the
 /// rounds written by `eng_cc_cup_write_cup_round` with the year +0x40 signed and the extra words.
-pub(crate) unsafe fn build_stage_schedule(this: Cup, f: BraChampCupStagePlan, rounds: *mut i16, extra: *mut i16, league: *mut i32, file: usize) -> usize {
+pub(crate) unsafe fn build_stage_schedule(this: Cup, f: BraChampCupStagePlan, rounds: *mut i16, extra: *mut i16, league: *mut i32, file: u32) -> u32 {
     match f {
         BraChampCupStagePlan::Nada => 0,
         BraChampCupStagePlan::Grupos(grupos, id, row, nome) => {
@@ -75,12 +75,12 @@ pub(crate) unsafe fn build_stage_schedule(this: Cup, f: BraChampCupStagePlan, ro
 
 /// Bytes the original writes in an n-round table for the stage: group rounds +0..+0xb and +0x3d..+0x40, knockout rounds
 /// the cup bytes plus the extra words.
-pub(crate) unsafe fn written_schedule_bytes(f: BraChampCupStagePlan, t: usize, n: i16) -> Vec<u8> {
+pub(crate) unsafe fn written_schedule_bytes(f: BraChampCupStagePlan, t: u32, n: i16) -> Vec<u8> {
     match f {
         BraChampCupStagePlan::Nada => Vec::new(),
         BraChampCupStagePlan::Grupos(..) => {
             let mut v = Vec::new();
-            for r in 0..n.max(0) as usize {
+            for r in 0..n.max(0) as u32 {
                 let e = t + r * 0x41;
                 v.extend_from_slice(core::slice::from_raw_parts(e as *const u8, 0xc));
                 v.extend_from_slice(core::slice::from_raw_parts((e + league_round_date::VENUE_VALUE) as *const u8, 4));
@@ -105,7 +105,7 @@ pub(crate) unsafe fn written_schedule_bytes(f: BraChampCupStagePlan, t: usize, n
 ///
 /// In the stage without a table only the original runs (neither writes anything; the outputs may not even exist).
 pub(crate) unsafe fn compare_stage_schedule(name: &str, stage: u32, f: BraChampCupStagePlan, rounds: *mut i16, extra: *mut i16, league: *mut i32,
-    o: impl FnOnce() -> usize, c: impl FnOnce(*mut i16, *mut i16, *mut i32) -> usize) -> usize {
+    o: impl FnOnce() -> u32, c: impl FnOnce(*mut i16, *mut i16, *mut i32) -> u32) -> u32 {
     if let BraChampCupStagePlan::Nada = f {
         let a = o();
         SCOREBOARD.record(a == 0, || format!("{}(stage {}) returned {:#x}", name, stage as u8 as i8, a));
@@ -113,7 +113,7 @@ pub(crate) unsafe fn compare_stage_schedule(name: &str, stage: u32, f: BraChampC
     }
     let (mut r2, mut e2) = (*rounds, *extra);
     let mut l2 = if league.is_null() { 0 } else { *league };
-    let reg = [(0xb67a34usize, 4usize)];
+    let reg = [(0xb67a34u32, 4u32)];
     let (a, b, igual, _, _) = crate::comparison::side_by_side(&reg, o, || c(&mut r2, &mut e2, if league.is_null() { core::ptr::null_mut() } else { &mut l2 }));
     let outs = *rounds == r2 && *extra == e2 && (league.is_null() || *league == l2);
     let table = if a != 0 && b != 0 { written_schedule_bytes(f, a, *rounds) == written_schedule_bytes(f, b, r2) } else { a == 0 && b == 0 };
@@ -155,7 +155,7 @@ pub(crate) fn champions_cup_stage(stage: u32) -> BraChampCupStagePlan {
 /// drawn on 26/7, match on 27/7, return 3 days later; category 6; two-leg tie-break 1; final prize 800 thousand to the
 /// winner and 400 thousand to the runner-up
 /// Original: `BraChampCup::create_schedule` (0x425c10, bra_champ_cup.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn bra_champ_cup_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn bra_champ_cup_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
     build_stage_schedule(Cup(this), champions_cup_stage(stage), rounds, extra, league, 0x98a1e8)
 }
 
@@ -194,7 +194,7 @@ pub(crate) const ASIAN_SUPER_CUP: [EngCcCupCupRound; 1] = [
 /// 2 and 4 [inference: wins, goal difference, goals for, head-to-head]; two qualifiers; rule bits 8 (those who secure
 /// the places go to the next stage); category 23 on each match (the champions' finals one); no prize fund
 /// Original: `BraChampCup::set_up_rules` (0x426230, bra_champ_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bra_champ_cup_set_up_rules(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn bra_champ_cup_set_up_rules(this: u32) -> u32 {
     covered!("cqi_12 champions cup rules");
     set_cup_league_rules(League(this), &CHAMPIONS_CUP_RULES, 1)
 }
@@ -207,7 +207,7 @@ pub(crate) unsafe extern "thiscall" fn bra_champ_cup_set_up_rules(this: usize) -
 /// of line 0x53) and the rules (`BraChampCup::set_up_rules`; 0: the box of line 0x5a); with them, the competition is
 /// not active yet and has no table nor clubs. Returns the object.
 /// Original: `BraChampCup::BraChampCup` (0x4259a0, bra_champ_cup.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_bra_champ_cup(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_bra_champ_cup(this: u32, year: u32, record: u32) -> u32 {
     let cup = League(this);
     exe::new_league(this);
     write_usize(this + league::COMPETITION, record);
@@ -234,7 +234,7 @@ pub(crate) unsafe extern "thiscall" fn construct_bra_champ_cup(this: usize, year
         show_error_at(BRA_CHAMP_CUP_SOURCE, 0x53);
         return this;
     }
-    let rules: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(FN_BRA_CHAMP_CUP_SET_UP_RULES);
+    let rules: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(FN_BRA_CHAMP_CUP_SET_UP_RULES as usize);
     if rules(this) == 0 {
         show_error_at(BRA_CHAMP_CUP_SOURCE, 0x5a);
         return this;
@@ -254,21 +254,21 @@ pub(crate) unsafe extern "thiscall" fn construct_bra_champ_cup(this: usize, year
 /// id = Brazil) whose long name is one of `BRA_CHAMP_CUP_NAMED_CLUBS` takes that place. If a place is still empty,
 /// each listed club in order takes its state's place when that place is empty.
 /// Original: `BraChampCup::select_entrants` (0x426d80, bra_champ_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bra_champ_cup_select_entrants(this: usize) {
+pub(crate) unsafe extern "thiscall" fn bra_champ_cup_select_entrants(this: u32) {
     let cup = League(this);
-    let mut listed = [0usize; 0xc8];
-    let mut n = 0usize;
+    let mut listed = [0u32; 0xc8];
+    let mut n = 0u32;
     let mut i = 0i16;
     while (i as i32) < read_i32(G_CLUB_COUNT) && n < 0xc8 {
-        let c = club_at(i as isize);
+        let c = club_at(i as i32);
         let state = c.reserve_division();
         if !state.is_null() && bra_champ_cup_state_place(read_u32(state.addr())).is_some() {
-            listed[n] = c.addr();
+            listed[n as usize] = c.addr();
             n += 1;
         }
         i += 1;
     }
-    exe::crt_qsort(listed.as_mut_ptr() as usize, n as u32, 4, FN_COMPARE_CLUBS_BY_REPUTATION_DESC_NULLS_LAST);
+    exe::crt_qsort(listed.as_mut_ptr() as u32, n as u32, 4, FN_COMPARE_CLUBS_BY_REPUTATION_DESC_NULLS_LAST);
     cup.set_entrants_are_qualifiers(0xff);
     cup.set_entrant_capacity(9);
     cup.set_entrant_count(9);
@@ -281,7 +281,7 @@ pub(crate) unsafe extern "thiscall" fn bra_champ_cup_select_entrants(this: usize
     let brazil = read_u32(KEY_NATION_BRAZIL);
     let mut i = 0i16;
     while (i as i32) < read_i32(G_CLUB_COUNT) {
-        let c = club_at(i as isize);
+        let c = club_at(i as i32);
         if !c.nation().is_null() && read_u32(c.nation().addr()) == brazil {
             let name = c_string_bytes(c.name_addr());
             for &(named, place) in &BRA_CHAMP_CUP_NAMED_CLUBS {
@@ -296,7 +296,7 @@ pub(crate) unsafe extern "thiscall" fn bra_champ_cup_select_entrants(this: usize
     if (0..9).all(|k| read_usize(book + 6 * k) != 0) {
         return;
     }
-    for &c in &listed[..n] {
+    for &c in &listed[..n as usize] {
         if let Some(place) = bra_champ_cup_state_place(read_u32(Club(c).reserve_division().addr())) {
             if read_usize(book + 6 * place) == 0 {
                 covered!("cx01_10 state entrant");
@@ -310,7 +310,7 @@ pub(crate) unsafe extern "thiscall" fn bra_champ_cup_select_entrants(this: usize
 /// competition statistics (`exe::comp_stats_set_club_final_position`). Without statistics the error box of line 0x319;
 /// the clubs are first copied into a list of nine (`exe::crt_malloc`; none: the box of line 0x321), freed at the end.
 /// Original: `BraChampCup::set_predicted_positions` (0x426ab0, bra_champ_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bra_champ_cup_set_predicted_positions(this: usize) {
+pub(crate) unsafe extern "thiscall" fn bra_champ_cup_set_predicted_positions(this: u32) {
     let cup = League(this);
     if cup.comp_stats() == 0 {
         show_error_at(BRA_CHAMP_CUP_SOURCE, 0x319);
@@ -326,7 +326,7 @@ pub(crate) unsafe extern "thiscall" fn bra_champ_cup_set_predicted_positions(thi
         write_usize(list + 4 * k, read_usize(cup.entrant_book() + 6 * k));
     }
     for (k, &position) in BRA_CHAMP_CUP_PREDICTED.iter().enumerate() {
-        exe::comp_stats_set_club_final_position(cup.comp_stats(), read_usize(list + 4 * k), position as u32);
+        exe::comp_stats_set_club_final_position(cup.comp_stats(), read_usize(list + ((4 * k) as u32)), position as u32);
     }
     exe::crt_free(list);
 }
@@ -334,8 +334,8 @@ pub(crate) unsafe extern "thiscall" fn bra_champ_cup_set_predicted_positions(thi
 /// Comparer for `construct_bra_champ_cup`: only the original runs (it allocates the stages, the book and the
 /// statistics); the return, the vtable, the year, the record and the bench and discipline values must be the ones the
 /// copy writes.
-pub(crate) unsafe extern "thiscall" fn compare_construct_bra_champ_cup(this: usize, year: u32, record: usize) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_BRA_CHAMP_CUP)(this, year, record);
+pub(crate) unsafe extern "thiscall" fn compare_construct_bra_champ_cup(this: u32, year: u32, record: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_BRA_CHAMP_CUP as u32)(this, year, record);
     let cup = League(this);
     // a cup loaded from the save keeps the saved year (12/12/2026)
     let ok = r == this && read_usize(this) == BRA_CHAMP_CUP_VTABLE && (league_will_load_saved_state(record) || cup.year() == year as u16 as i16) && cup.competition().addr() == record
@@ -347,8 +347,8 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_bra_champ_cup(this: usi
 
 /// Comparer for `bra_champ_cup_select_entrants`: the original builds its book, then the copy builds another; the nine
 /// entries and the book fields must match. The copy's book is freed and the original's put back.
-pub(crate) unsafe extern "thiscall" fn compare_bra_champ_cup_select_entrants(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_BRA_CHAMP_CUP_SELECT_ENTRANTS)(this);
+pub(crate) unsafe extern "thiscall" fn compare_bra_champ_cup_select_entrants(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_BRA_CHAMP_CUP_SELECT_ENTRANTS as u32)(this);
     let cup = League(this);
     let book = cup.entrant_book();
     if book == 0 {
@@ -368,8 +368,8 @@ pub(crate) unsafe extern "thiscall" fn compare_bra_champ_cup_select_entrants(thi
 
 /// Comparer for `bra_champ_cup_set_predicted_positions`: only the original runs (it may add the clubs to the
 /// statistics); each entrant's final position must then be the copy's (`BRA_CHAMP_CUP_PREDICTED`).
-pub(crate) unsafe extern "thiscall" fn compare_bra_champ_cup_set_predicted_positions(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_BRA_CHAMP_CUP_SET_PREDICTED_POSITIONS)(this);
+pub(crate) unsafe extern "thiscall" fn compare_bra_champ_cup_set_predicted_positions(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_BRA_CHAMP_CUP_SET_PREDICTED_POSITIONS as u32)(this);
     let cup = League(this);
     if cup.comp_stats() == 0 || cup.entrant_book() == 0 {
         return;
@@ -386,7 +386,7 @@ pub(crate) unsafe extern "thiscall" fn compare_bra_champ_cup_set_predicted_posit
 /// (`exe::league_init_table_row` with 0, 0), each taken out of the entrant book as it goes in, and the group draw news
 /// (`exe::league_send_group_draw_news`). Returns 1.
 /// Original: `BraChampCup::create_preliminary_table` (0x426130, bra_champ_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bra_champ_cup_create_preliminary_table(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn bra_champ_cup_create_preliminary_table(this: u32) -> u32 {
     let cup = League(this);
     cup.set_club_count(3);
     let table = exe::crt_malloc(0xb1);
@@ -398,7 +398,7 @@ pub(crate) unsafe extern "thiscall" fn bra_champ_cup_create_preliminary_table(th
     covered!("cx01_11 preliminary table");
     let mut row = 0i8;
     while (row as i16) < cup.club_count() {
-        let entry = cup.entrant_book() + row as isize as usize * 6;
+        let entry = cup.entrant_book() + row as i32 as u32 * 6;
         // the original passes the row as a dword whose high bytes are whatever was on the stack: only the byte is read
         exe::league_init_table_row(this, row as u8 as u32, read_usize(entry), 0, 0);
         write_usize(entry, 0); // the club leaves the entrant book
@@ -413,11 +413,11 @@ pub(crate) unsafe extern "thiscall" fn bra_champ_cup_create_preliminary_table(th
 /// (`exe::league_create_fixtures`; line 0x497) and the table order (`exe::league_sort_table` with 0; line 0x49e);
 /// finally the competition is active.
 /// Original: `BraChampCup::start_preliminary_stage` (0x427320, bra_champ_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bra_champ_cup_start_preliminary_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn bra_champ_cup_start_preliminary_stage(this: u32) {
     let cup = League(this);
-    let predicted: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(read_usize(read_usize(this) + comp_vtable::SET_PREDICTED_POSITIONS));
+    let predicted: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute((read_usize(read_usize(this) + comp_vtable::SET_PREDICTED_POSITIONS)) as usize);
     predicted(this);
-    let table: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(FN_BRA_CHAMP_CUP_CREATE_PRELIMINARY_TABLE);
+    let table: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(FN_BRA_CHAMP_CUP_CREATE_PRELIMINARY_TABLE as usize);
     if table(this) == 0 {
         return show_error_at(BRA_CHAMP_CUP_SOURCE, 0x491);
     }
@@ -436,7 +436,7 @@ pub(crate) unsafe extern "thiscall" fn bra_champ_cup_start_preliminary_stage(thi
 /// groups are built (`BraChampCup::create_group_stages`); at 2 (the end of the groups), the semi-finals
 /// (`BraChampCup::create_semi_final_stage`).
 /// Original: `BraChampCup::advance_stage` (0x4263c0, bra_champ_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bra_champ_cup_advance_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn bra_champ_cup_advance_stage(this: u32) {
     let this = League(this);
     let cup = this;
     let stage = cup.current_stage() as i32;
@@ -444,35 +444,35 @@ pub(crate) unsafe extern "thiscall" fn bra_champ_cup_advance_stage(this: usize) 
         return show_error_at(BRA_CHAMP_CUP_SOURCE, 0x219);
     }
     let stage = stage + 1;
-    this.set_current_stage((stage) as usize);
+    this.set_current_stage((stage) as u32);
     let next = match stage {
         0 => FN_BRA_CHAMP_CUP_CREATE_GROUP_STAGES, // the groups after the preliminary
         2 => FN_BRA_CHAMP_CUP_CREATE_SEMI_FINAL_STAGE, // the semi-finals after the groups
         _ => return,
     };
     covered!("cx01_11 next stage built");
-    let build: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(next);
+    let build: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(next as usize);
     build(this.addr());
 }
 
 /// Comparer for `bra_champ_cup_create_preliminary_table`: only the original runs (the rows allocate and the news goes
 /// to the humans); the plan made before must hold: 1 returned, three clubs, the first three entrants in the rows in
 /// order and taken out of the book.
-pub(crate) unsafe extern "thiscall" fn compare_bra_champ_cup_create_preliminary_table(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_bra_champ_cup_create_preliminary_table(this: u32) -> u32 {
     let cup = League(this);
-    let plan: Vec<usize> = (0..3).map(|k| read_usize(cup.entrant_book() + k * 6)).collect();
-    let r = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_BRA_CHAMP_CUP_CREATE_PRELIMINARY_TABLE)(this);
+    let plan: Vec<u32> = (0..3).map(|k| read_usize(cup.entrant_book() + k * 6)).collect();
+    let r = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_BRA_CHAMP_CUP_CREATE_PRELIMINARY_TABLE as u32)(this);
     let table = cup.table();
     let ok = r == 1 && cup.club_count() == 3 && table != 0
-        && plan.iter().enumerate().all(|(k, &c)| read_usize(table + k * league_table_row::SIZE) == c && read_usize(cup.entrant_book() + k * 6) == 0);
+        && plan.iter().enumerate().all(|(k, &c)| read_usize(table + ((k * (league_table_row::SIZE as usize)) as u32)) == c && read_usize(cup.entrant_book() + ((k * 6) as u32)) == 0);
     SCOREBOARD.record(ok, || format!("bra_champ_cup_create_preliminary_table({:#x}): returned {}, plan {:x?}", this, r, plan));
     r
 }
 
 /// Comparer for `bra_champ_cup_start_preliminary_stage`: only the original runs (the table, the fixtures and the order
 /// allocate and draw); then the competition must be active with three clubs.
-pub(crate) unsafe extern "thiscall" fn compare_bra_champ_cup_start_preliminary_stage(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_BRA_CHAMP_CUP_START_PRELIMINARY_STAGE)(this);
+pub(crate) unsafe extern "thiscall" fn compare_bra_champ_cup_start_preliminary_stage(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_BRA_CHAMP_CUP_START_PRELIMINARY_STAGE as u32)(this);
     let cup = League(this);
     SCOREBOARD.record(cup.active() == 1 && cup.club_count() == 3, || format!("bra_champ_cup_start_preliminary_stage({:#x}): active {} clubs {}", this, cup.active(), cup.club_count()));
 }
@@ -480,11 +480,11 @@ pub(crate) unsafe extern "thiscall" fn compare_bra_champ_cup_start_preliminary_s
 /// Comparer for `bra_champ_cup_advance_stage`: only the original runs (the groups and the semi-finals allocate and
 /// draw); the stage stays at the last one and otherwise goes up by one (the groups write their own stage afterwards:
 /// there it only has to move on).
-pub(crate) unsafe extern "thiscall" fn compare_bra_champ_cup_advance_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_bra_champ_cup_advance_stage(this: u32) {
     let cup = League(this);
     let before = cup.current_stage() as i32;
     let last = before >= (cup.stage_count() as i32).wrapping_sub(1);
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_BRA_CHAMP_CUP_ADVANCE_STAGE)(this);
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_BRA_CHAMP_CUP_ADVANCE_STAGE as u32)(this);
     let after = cup.current_stage() as i32;
     let ok = if last { after == before } else if before + 1 == 0 { after > before } else { after == before + 1 };
     SCOREBOARD.record(ok, || format!("bra_champ_cup_advance_stage({:#x}): stage {} -> {}", this, before, after));
@@ -495,12 +495,12 @@ pub(crate) unsafe extern "thiscall" fn compare_bra_champ_cup_advance_stage(this:
 /// built shows the error box (group A line 0x252, group B line 0x268) and answers 0. Otherwise the current stage is 1
 /// and it answers 1.
 /// Original: `BraChampCup::create_group_stages` (0x426470, bra_champ_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bra_champ_cup_create_group_stages(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn bra_champ_cup_create_group_stages(this: u32) -> u32 {
     let this = League(this);
     let cup = this;
     let groups = bra_champ_cup_group_clubs(cup);
     for (g, row) in [(0u32, 0x252u32), (1, 0x268)] {
-        let stage = bra_champ_cup_build_group(cup, g, &groups[g as usize]);
+        let stage = bra_champ_cup_build_group(cup, g, &groups[g as u32 as usize]);
         if stage == 0 {
             show_error_at(BRA_CHAMP_CUP_SOURCE, row);
             return 0;
@@ -508,7 +508,7 @@ pub(crate) unsafe extern "thiscall" fn bra_champ_cup_create_group_stages(this: u
         exe::league_send_group_draw_news(stage);
     }
     covered!("cx01_12 champions cup groups");
-    this.set_current_stage((1) as usize);
+    this.set_current_stage((1) as u32);
     1
 }
 
@@ -517,7 +517,7 @@ pub(crate) unsafe extern "thiscall" fn bra_champ_cup_create_group_stages(this: u
 /// table of stage 2, the Cup_Stage with no seeds, the list and the table freed, the box of line 0x29d without a stage,
 /// otherwise the first draw).
 /// Original: `BraChampCup::create_semi_final_stage` (0x426720, bra_champ_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bra_champ_cup_create_semi_final_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn bra_champ_cup_create_semi_final_stage(this: u32) {
     let cup = League(this);
     let clubs = exe::crt_malloc(0x10);
     if clubs == 0 {
@@ -525,7 +525,7 @@ pub(crate) unsafe extern "thiscall" fn bra_champ_cup_create_semi_final_stage(thi
     }
     covered!("cx01_12 champions cup semi-finals");
     for (k, c) in bra_champ_cup_semi_finalists(cup).into_iter().enumerate() {
-        write_usize(clubs + 4 * k, c);
+        write_usize(clubs + ((4 * k) as u32), c);
     }
     create_knockout_stage(cup, 4, clubs, 2, core::ptr::null(), BRA_CHAMP_CUP_SOURCE, 0x29d);
 }
@@ -536,7 +536,7 @@ pub(crate) unsafe extern "thiscall" fn bra_champ_cup_create_semi_final_stage(thi
 /// the rules (`comp_vtable::SET_UP_RULES`; 0: the error box of line 0x1fc and 0); with them, no table, no clubs and not
 /// active, and it answers the rules' value.
 /// Original: `BraChampCup::start_new_season` (0x4262c0, bra_champ_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bra_champ_cup_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn bra_champ_cup_start_new_season(this: u32) -> u32 {
     let cup = League(this);
     cup.set_season_closed(0);
     exe::league_free_table(this, 0);
@@ -549,16 +549,16 @@ pub(crate) unsafe extern "thiscall" fn bra_champ_cup_start_new_season(this: usiz
     }
     let mut k = 0i32;
     while k <= cup.current_stage() as i32 {
-        let stage = read_usize(cup.stages() + 4 * k as usize);
+        let stage = read_usize(cup.stages() + 4 * k as u32);
         if stage != 0 {
-            let destroy: unsafe extern "thiscall" fn(usize, u32) -> usize = core::mem::transmute(read_usize(read_usize(stage)));
+            let destroy: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(read_usize(read_usize(stage)) as usize);
             destroy(stage, 1);
         }
         k += 1;
     }
     cup.set_year(cup.year().wrapping_add(1));
     write_i32(this + league::CURRENT_STAGE, -1);
-    let rules: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(read_usize(read_usize(this) + comp_vtable::SET_UP_RULES));
+    let rules: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute((read_usize(read_usize(this) + comp_vtable::SET_UP_RULES)) as usize);
     let r = rules(this);
     if r == 0 {
         // simplification: the original returns the box's eax; the season turnover does not read it
@@ -574,11 +574,11 @@ pub(crate) unsafe extern "thiscall" fn bra_champ_cup_start_new_season(this: usiz
 
 /// Comparer for `bra_champ_cup_create_group_stages`: only the original runs (the stages allocate and the news goes
 /// out); the groups the copy plans before must be the clubs of the two stages built, and the stage 1.
-pub(crate) unsafe extern "thiscall" fn compare_bra_champ_cup_create_group_stages(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_bra_champ_cup_create_group_stages(this: u32) -> u32 {
     let cup = League(this);
     let plan = bra_champ_cup_group_clubs(cup).map(|mut g| { g.sort_unstable(); g.to_vec() });
-    let r = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_BRA_CHAMP_CUP_CREATE_GROUP_STAGES)(this);
-    let built: Vec<Vec<usize>> = (0..2).map(|g| { let s = read_usize(cup.stages() + 4 * g); if s != 0 { stage_clubs(s) } else { Vec::new() } }).collect();
+    let r = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_BRA_CHAMP_CUP_CREATE_GROUP_STAGES as u32)(this);
+    let built: Vec<Vec<u32>> = (0..2).map(|g| { let s = read_usize(cup.stages() + 4 * g); if s != 0 { stage_clubs(s) } else { Vec::new() } }).collect();
     let ok = r != 1 || (cup.current_stage() as i32 == 1 && built[0] == plan[0] && built[1] == plan[1]);
     SCOREBOARD.record(ok, || format!("bra_champ_cup_create_group_stages({:#x}): returned {}, plan {:x?}, built {:x?}", this, r, plan, built));
     r
@@ -586,11 +586,11 @@ pub(crate) unsafe extern "thiscall" fn compare_bra_champ_cup_create_group_stages
 
 /// Comparer for `bra_champ_cup_create_semi_final_stage`: only the original runs (the stage allocates and draws); the
 /// semi-finalists the copy plans before must be the clubs of the knockout stage built.
-pub(crate) unsafe extern "thiscall" fn compare_bra_champ_cup_create_semi_final_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_bra_champ_cup_create_semi_final_stage(this: u32) {
     let cup = League(this);
     let mut plan = bra_champ_cup_semi_finalists(cup).to_vec();
     plan.sort_unstable();
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_BRA_CHAMP_CUP_CREATE_SEMI_FINAL_STAGE)(this);
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_BRA_CHAMP_CUP_CREATE_SEMI_FINAL_STAGE as u32)(this);
     let stage = read_usize(cup.stages() + 8);
     let built = if stage != 0 { stage_clubs(stage) } else { Vec::new() };
     SCOREBOARD.record(stage == 0 || built == plan, || format!("bra_champ_cup_create_semi_final_stage({:#x}): plan {:x?}, built {:x?}", this, plan, built));
@@ -598,8 +598,8 @@ pub(crate) unsafe extern "thiscall" fn compare_bra_champ_cup_create_semi_final_s
 
 /// Comparer for `bra_champ_cup_start_new_season`: only the original runs (`compare_new_season`: the year up by one,
 /// three stages and the current one −1).
-pub(crate) unsafe extern "thiscall" fn compare_bra_champ_cup_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_BRA_CHAMP_CUP_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_bra_champ_cup_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_BRA_CHAMP_CUP_START_NEW_SEASON as u32);
     compare_new_season("bra_champ_cup_start_new_season", League(this), || o(this))
 }
 
@@ -614,7 +614,7 @@ pub(crate) unsafe extern "thiscall" fn compare_bra_champ_cup_start_new_season(th
 /// weight; the winner (1) the cup winners record and the club as the CONMEBOL seeding's Champions Cup winner
 /// (`set_bra_champ_cup_winner`); the runner-up (2) the runners-up record. Stages above 2 write nothing.
 /// Original: `BraChampCup::update_staff_records_for_status` (0x426900, bra_champ_cup.cpp, thiscall, ret 0x18).
-pub(crate) unsafe extern "thiscall" fn bra_champ_cup_update_staff_records_for_status(this: usize, club: usize, outcome: u32, stage: u32, _a4: u32, fixture: usize, extra: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn bra_champ_cup_update_staff_records_for_status(this: u32, club: u32, outcome: u32, stage: u32, _a4: u32, fixture: u32, extra: u32) -> u32 {
     let cup = League(this);
     let comp = cup.competition().addr();
     let (outcome, stage) = (outcome as u8, stage as u8 as i8);
@@ -646,7 +646,7 @@ pub(crate) unsafe extern "thiscall" fn bra_champ_cup_update_staff_records_for_st
         0 => {
             let weight = scale_by_round(0x32, 0x64, game.round_number(), 2);
             let knockout = Cup(read_usize(cup.stages() + 8));
-            let next = read_i16(knockout.round_table() + (game.round_number() as isize as usize).wrapping_mul(cup_round::SIZE) + cup_round::SIZE + cup_round::ROUND_CODE);
+            let next = read_i16(knockout.round_table() + (game.round_number() as i32 as u32).wrapping_mul(cup_round::SIZE) + cup_round::SIZE + cup_round::ROUND_CODE);
             european_cup_add_qualified_record(club, comp, game.round_prefix() as u16 as u32, next as u16 as u32, weight);
         }
         1 => {
@@ -666,7 +666,7 @@ pub(crate) unsafe extern "thiscall" fn bra_champ_cup_update_staff_records_for_st
 /// below 2, signed) the current and best codes 1 and 2 become 1 and the worst 3, a 3 becomes 5 and a 4 becomes 7; from
 /// stage 2 on the codes are stored as they are.
 /// Original: `BraChampCup::set_club_progress` (0x426c20, bra_champ_cup.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn bra_champ_cup_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
+pub(crate) unsafe extern "thiscall" fn bra_champ_cup_set_club_progress(this: u32, club: u32, stage: u32, current: u32, best: u32, worst: u32) {
     let entry = exe::comp_stats_find_club_entry(League(this).comp_stats(), club);
     let stage = stage as u8;
     let (current, best, worst) = (current as u8, best as u8, worst as u8);
@@ -695,8 +695,8 @@ pub(crate) unsafe extern "thiscall" fn bra_champ_cup_set_club_progress(this: usi
 /// Defect of the original [inference]: the qualified line passes the stage index where the out line passes the stage's
 /// name id.
 /// Original: `BraChampCup::build_fate_news_text` (0x425fd0, bra_champ_cup.cpp, thiscall, ret 0x28).
-pub(crate) unsafe extern "thiscall" fn bra_champ_cup_build_fate_news_text(this: usize, club: i32, outcome: u32, stage: u32, name: u32, fixture: usize, next_stage: u32,
-    _a7: u32, verdict: u32, body: u32, text: usize) {
+pub(crate) unsafe extern "thiscall" fn bra_champ_cup_build_fate_news_text(this: u32, club: i32, outcome: u32, stage: u32, name: u32, fixture: u32, next_stage: u32,
+    _a7: u32, verdict: u32, body: u32, text: u32) {
     let comp = League(this).competition();
     let s = stage as u8;
     if s == 0xff || (s as i8) < 2 {
@@ -707,8 +707,8 @@ pub(crate) unsafe extern "thiscall" fn bra_champ_cup_build_fate_news_text(this: 
             }
             6 => {
                 covered!("cx01_13 fate: through headline");
-                let lang_sprintf: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
-                let c = club_at(club as isize);
+                let lang_sprintf: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
+                let c = club_at(club as i32);
                 let cg = c.short_gender_name() as i8 as i32;
                 let team = c.addr() + club::SHORT_NAME;
                 // "through to group phase" from the preliminary, "through to semi final" from the groups
@@ -733,46 +733,46 @@ pub(crate) unsafe extern "thiscall" fn bra_champ_cup_build_fate_news_text(this: 
 
 /// Comparer for `bra_champ_cup_update_staff_records_for_status`: the records go to the managers' history and the
 /// winner to the CONMEBOL seeding (they cannot run twice); only the original runs and it must answer 0.
-pub(crate) unsafe extern "thiscall" fn compare_bra_champ_cup_update_staff_records_for_status(this: usize, club: usize, outcome: u32, stage: u32, a4: u32, fixture: usize, extra: u32) -> u32 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, usize, u32) -> u32>(IDX_BRA_CHAMP_CUP_UPDATE_STAFF_RECORDS_FOR_STATUS)(this, club, outcome, stage, a4, fixture, extra);
+pub(crate) unsafe extern "thiscall" fn compare_bra_champ_cup_update_staff_records_for_status(this: u32, club: u32, outcome: u32, stage: u32, a4: u32, fixture: u32, extra: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32) -> u32>(IDX_BRA_CHAMP_CUP_UPDATE_STAFF_RECORDS_FOR_STATUS as u32)(this, club, outcome, stage, a4, fixture, extra);
     SCOREBOARD.record(r == 0, || format!("bra_champ_cup_update_staff_records_for_status({:#x}, club {:#x}, {}, stage {}): returned {}", this, club, outcome as u8, stage as u8 as i8, r));
     r
 }
 
 /// Comparer for `bra_champ_cup_set_club_progress`: the three position bytes of the club's entry side by side.
-pub(crate) unsafe extern "thiscall" fn compare_bra_champ_cup_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32)>(IDX_BRA_CHAMP_CUP_SET_CLUB_PROGRESS);
+pub(crate) unsafe extern "thiscall" fn compare_bra_champ_cup_set_club_progress(this: u32, club: u32, stage: u32, current: u32, best: u32, worst: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32)>(IDX_BRA_CHAMP_CUP_SET_CLUB_PROGRESS as u32);
     let stats = League(this).comp_stats();
     let entry = if stats != 0 { exe::comp_stats_find_club_entry(stats, club) } else { 0 };
     if entry == 0 {
         return o(this, club, stage, current, best, worst);
     }
-    let (_, _, same, mo, mr) = crate::comparison::side_by_side(&[(entry + comp_stats_club::CURRENT_POSITION, 3)], || o(this, club, stage, current, best, worst),
+    let (_, _, same, mo, mr) = crate::comparison::side_by_side(&[((entry + comp_stats_club::CURRENT_POSITION) as usize as u32, 3)], || o(this, club, stage, current, best, worst),
         || bra_champ_cup_set_club_progress(this, club, stage, current, best, worst));
     SCOREBOARD.record(same, || format!("bra_champ_cup_set_club_progress({:#x}, club {:#x}, stage {}, {}, {}, {}): original {:x?} rust {:x?}", this, club, stage as u8 as i8,
         current as u8, best as u8, worst as u8, mo, mr));
 }
 
 /// Comparer for `bra_champ_cup_build_fate_news_text` (`compare_text_writer`).
-pub(crate) unsafe extern "thiscall" fn compare_bra_champ_cup_build_fate_news_text(this: usize, club: i32, outcome: u32, stage: u32, name: u32, fixture: usize, next_stage: u32,
-    a7: u32, verdict: u32, body: u32, text: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, i32, u32, u32, u32, usize, u32, u32, u32, u32, usize)>(IDX_BRA_CHAMP_CUP_BUILD_FATE_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_bra_champ_cup_build_fate_news_text(this: u32, club: i32, outcome: u32, stage: u32, name: u32, fixture: u32, next_stage: u32,
+    a7: u32, verdict: u32, body: u32, text: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, i32, u32, u32, u32, u32, u32, u32, u32, u32, u32)>(IDX_BRA_CHAMP_CUP_BUILD_FATE_NEWS_TEXT as u32);
     compare_text_writer(text, || o(this, club, outcome, stage, name, fixture, next_stage, a7, verdict, body, text),
         |t| bra_champ_cup_build_fate_news_text(this, club, outcome, stage, name, fixture, next_stage, a7, verdict, body, t),
         || format!("bra_champ_cup_build_fate_news_text({:#x}, club {}, outcome {}, stage {}, body {})", this, club, outcome as u8, stage as u8 as i8, body));
 }
 
 /// The place of a state championship id in `BRA_CHAMP_CUP_STATE_PLACES`.
-pub(crate) unsafe fn bra_champ_cup_state_place(id: u32) -> Option<usize> {
+pub(crate) unsafe fn bra_champ_cup_state_place(id: u32) -> Option<u32> {
     BRA_CHAMP_CUP_STATE_PLACES.iter().find(|&&(key, _)| read_u32(key) == id).map(|&(_, place)| place)
 }
 
 /// The four clubs of each Champions Cup group: the preliminary's winner with entrants 3, 4 and 5 (group A), the
 /// preliminary's runner-up with entrants 6, 7 and 8 (group B).
-pub(crate) unsafe fn bra_champ_cup_group_clubs(cup: League) -> [[usize; 4]; 2] {
+pub(crate) unsafe fn bra_champ_cup_group_clubs(cup: League) -> [[u32; 4]; 2] {
     let (table, book) = (cup.table(), cup.entrant_book());
-    let row = |k: usize| read_usize(table + k * league_table_row::SIZE);
-    let entrant = |k: usize| read_usize(book + k * 6);
+    let row = |k: u32| read_usize(table + k * league_table_row::SIZE);
+    let entrant = |k: u32| read_usize(book + k * 6);
     [[row(0), entrant(3), entrant(4), entrant(5)], [row(1), entrant(6), entrant(7), entrant(8)]]
 }
 
@@ -781,40 +781,40 @@ pub(crate) unsafe fn bra_champ_cup_group_clubs(cup: League) -> [[usize; 4]; 2] {
 /// the table, the rounds, the win and draw points, the match category, the tie-breaks, `BRA_CHAMP_CUP_GROUP_PLACES`,
 /// the year, g, the stage label, the importance, 1, 0, the league flags, −1, 0, 2) into stage g and the round table
 /// freed. Returns the stage (null when it was not built).
-pub(crate) unsafe fn bra_champ_cup_build_group(cup: League, g: u32, clubs: &[usize; 4]) -> usize {
-    let schedule: unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, usize) -> usize = core::mem::transmute(read_usize(read_usize(cup.addr()) + comp_vtable::CREATE_SCHEDULE));
+pub(crate) unsafe fn bra_champ_cup_build_group(cup: League, g: u32, clubs: &[u32; 4]) -> u32 {
+    let schedule: unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, u32) -> u32 = core::mem::transmute((read_usize(read_usize(cup.addr()) + comp_vtable::CREATE_SCHEDULE)) as usize);
     let (mut rounds, mut label) = (0i16, 0i16);
     let table = schedule(cup.addr(), g, &mut rounds, &mut label, 0);
     let p = exe::crt_operator_new(0xee);
-    let mut stage = 0usize;
+    let mut stage = 0u32;
     if p != 0 {
-        type LeagueStageCtor = unsafe extern "thiscall" fn(usize, usize, u32, usize, u32, usize, usize, u32, u32, u32, u32, usize, usize, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> usize;
-        let ctor: LeagueStageCtor = core::mem::transmute(FN_LEAGUE_STAGE_LEAGUE_STAGE);
+        type LeagueStageCtor = unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32;
+        let ctor: LeagueStageCtor = core::mem::transmute(FN_LEAGUE_STAGE_LEAGUE_STAGE as usize);
         // simplification: the original pushes the rounds, the label, the year and the flags as dwords with stale high
         // bytes; League_Stage::League_Stage reads the words and bytes
-        stage = ctor(p, cup.addr(), 4, clubs.as_ptr() as usize, 1, cup.competition().addr(), table, rounds as u16 as u32, cup.win_points() as u32,
-            cup.draw_points() as u32, cup.match_category() as u32, cup.addr() + league::TIEBREAKS, BRA_CHAMP_CUP_GROUP_PLACES.as_ptr() as usize,
+        stage = ctor(p, cup.addr(), 4, clubs.as_ptr() as u32, 1, cup.competition().addr(), table, rounds as u16 as u32, cup.win_points() as u32,
+            cup.draw_points() as u32, cup.match_category() as u32, cup.addr() + league::TIEBREAKS, BRA_CHAMP_CUP_GROUP_PLACES.as_ptr() as u32,
             cup.year() as u16 as u32, g, label as u16 as u32, cup.importance() as u32, 1, 0, cup.league_flags() as u16 as u32, 0xffff_ffff, 0, 2);
     }
-    write_usize(cup.stages() + 4 * g as usize, stage);
+    write_usize(cup.stages() + 4 * g as u32, stage);
     exe::crt_free(table);
-    read_usize(cup.stages() + 4 * g as usize)
+    read_usize(cup.stages() + 4 * g as u32)
 }
 
 /// The four semi-finalists in draw order: group A's winner, group B's runner-up, group A's runner-up and group B's
 /// winner (the first two rows of each group's table).
-pub(crate) unsafe fn bra_champ_cup_semi_finalists(cup: League) -> [usize; 4] {
-    let row = |g: usize, k: usize| read_usize(League(read_usize(cup.stages() + 4 * g)).table() + k * league_table_row::SIZE);
+pub(crate) unsafe fn bra_champ_cup_semi_finalists(cup: League) -> [u32; 4] {
+    let row = |g: u32, k: u32| read_usize(League(read_usize(cup.stages() + 4 * g)).table() + k * league_table_row::SIZE);
     [row(0, 0), row(1, 1), row(0, 1), row(1, 0)]
 }
 
 /// The clubs of a stage's table (league rows) or team table (cup), as a sorted list.
-pub(crate) unsafe fn stage_clubs(stage: usize) -> Vec<usize> {
+pub(crate) unsafe fn stage_clubs(stage: u32) -> Vec<u32> {
     let s = League(stage);
-    let mut v: Vec<usize> = if s.comp_type() == 1 {
-        (0..s.club_count().max(0) as usize).map(|k| read_usize(Cup(stage).team_table() + 6 * k)).collect()
+    let mut v: Vec<u32> = if s.comp_type() == 1 {
+        (0..s.club_count().max(0) as u32).map(|k| read_usize(Cup(stage).team_table() + 6 * k)).collect()
     } else {
-        (0..s.club_count().max(0) as usize).map(|k| read_usize(s.table() + k * league_table_row::SIZE)).collect()
+        (0..s.club_count().max(0) as u32).map(|k| read_usize(s.table() + k * league_table_row::SIZE)).collect()
     };
     v.sort_unstable();
     v
@@ -833,20 +833,20 @@ pub(crate) fn bra_champ_cup_position_code(preliminary: bool, code: u8, first_two
 }
 
 /// The Champions Cup's vtable.
-pub(crate) const BRA_CHAMP_CUP_VTABLE: usize = 0x967c44;
+pub(crate) const BRA_CHAMP_CUP_VTABLE: u32 = 0x967c44;
 
 /// "E:\dev\CM3\cm3 00-01\cm3\code\comp\cups\bra_champ_cup.cpp", for the error boxes.
-pub(crate) const BRA_CHAMP_CUP_SOURCE: usize = 0x98a1e8;
+pub(crate) const BRA_CHAMP_CUP_SOURCE: u32 = 0x98a1e8;
 
 /// `BraChampCup::set_up_rules` (0x426230, bra_champ_cup.cpp, thiscall, ret 0; 0 on failure).
-pub(crate) const FN_BRA_CHAMP_CUP_SET_UP_RULES: usize = 0x426230;
+pub(crate) const FN_BRA_CHAMP_CUP_SET_UP_RULES: u32 = 0x426230;
 
 /// `compare_clubs_by_reputation_desc_nulls_last` (0x4b07d0, comp_util.cpp, cdecl): the qsort order by reputation.
-pub(crate) const FN_COMPARE_CLUBS_BY_REPUTATION_DESC_NULLS_LAST: usize = 0x4b07d0;
+pub(crate) const FN_COMPARE_CLUBS_BY_REPUTATION_DESC_NULLS_LAST: u32 = 0x4b07d0;
 
 /// The nine places of the Champions Cup and the long names of the clubs named for each; the name tests run in this
 /// order for every Brazilian club, a later match overwriting the place (Vasco and Vila Nova both go to place 0).
-pub(crate) const BRA_CHAMP_CUP_NAMED_CLUBS: [(usize, usize); 10] = [
+pub(crate) const BRA_CHAMP_CUP_NAMED_CLUBS: [(u32, u32); 10] = [
     (0x98a398, 0), // "Associação Desportiva Vasco da Gama"
     (0x98a380, 0), // "Vila Nova Futebol Clube"
     (0x98a364, 1), // "Clube Náutico Capibaribe"
@@ -860,7 +860,7 @@ pub(crate) const BRA_CHAMP_CUP_NAMED_CLUBS: [(usize, usize); 10] = [
 ];
 
 /// The Brazilian state championships whose strongest club fills an empty place, with that place.
-pub(crate) const BRA_CHAMP_CUP_STATE_PLACES: [(usize, usize); 12] = [
+pub(crate) const BRA_CHAMP_CUP_STATE_PLACES: [(u32, u32); 12] = [
     (KEY_CLUB_COMP_BRAZILIAN_BAHIA_STATE_CHAMPIONSHIP, 8),
     (KEY_CLUB_COMP_BRAZILIAN_CENTRAL_STATE_CHAMPIONSHIP, 0),
     (KEY_CLUB_COMP_BRAZILIAN_GAUCHO_STATE_CHAMPIONSHIP, 6),
@@ -879,13 +879,13 @@ pub(crate) const BRA_CHAMP_CUP_STATE_PLACES: [(usize, usize); 12] = [
 pub(crate) const BRA_CHAMP_CUP_PREDICTED: [u8; 9] = [1, 2, 3, 3, 5, 5, 7, 7, 9];
 
 /// `BraChampCup::create_group_stages` (0x426470, bra_champ_cup.cpp, thiscall, ret 0).
-pub(crate) const FN_BRA_CHAMP_CUP_CREATE_GROUP_STAGES: usize = 0x426470;
+pub(crate) const FN_BRA_CHAMP_CUP_CREATE_GROUP_STAGES: u32 = 0x426470;
 
 /// `BraChampCup::create_semi_final_stage` (0x426720, bra_champ_cup.cpp, thiscall, ret 0).
-pub(crate) const FN_BRA_CHAMP_CUP_CREATE_SEMI_FINAL_STAGE: usize = 0x426720;
+pub(crate) const FN_BRA_CHAMP_CUP_CREATE_SEMI_FINAL_STAGE: u32 = 0x426720;
 
 /// `BraChampCup::create_preliminary_table` (0x426130, bra_champ_cup.cpp, thiscall, ret 0).
-pub(crate) const FN_BRA_CHAMP_CUP_CREATE_PRELIMINARY_TABLE: usize = 0x426130;
+pub(crate) const FN_BRA_CHAMP_CUP_CREATE_PRELIMINARY_TABLE: u32 = 0x426130;
 
 /// The places of a Champions Cup group (the first two go through), passed to League_Stage::League_Stage.
 pub(crate) const BRA_CHAMP_CUP_GROUP_PLACES: [u8; 4] = [2, 0, 0, 0];
@@ -894,7 +894,7 @@ pub(crate) const BRA_CHAMP_CUP_GROUP_PLACES: [u8; 4] = [2, 0, 0, 0];
 /// dates freed and cleared, every stage up to the current one destroyed (virtual slot 0 with 1), the stage vector
 /// freed and cleared, the statistics destroyed (left as they are), then League::~League (`exe::drop_league`).
 /// Original: `BraChampCup::~BraChampCup` (0x425b50, bra_champ_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_bra_champ_cup(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_bra_champ_cup(this: u32) {
     let cup = League(this);
     write_usize(this, 0x967c44); // the Champions Cup vtable
     exe::league_free_table(this, 0);
@@ -904,9 +904,9 @@ pub(crate) unsafe extern "thiscall" fn drop_bra_champ_cup(this: usize) {
     }
     let mut k = 0i32;
     while k <= cup.current_stage() as i32 {
-        let stage = read_usize(cup.stages() + 4 * k as usize);
+        let stage = read_usize(cup.stages() + 4 * k as u32);
         if stage != 0 {
-            let destroy: unsafe extern "thiscall" fn(usize, u32) -> usize = core::mem::transmute(read_usize(read_usize(stage)));
+            let destroy: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(read_usize(read_usize(stage)) as usize);
             destroy(stage, 1);
         }
         k += 1;
@@ -919,17 +919,17 @@ pub(crate) unsafe extern "thiscall" fn drop_bra_champ_cup(this: usize) {
     exe::drop_league(this);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_bra_champ_cup(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_BRA_CHAMP_CUP)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_bra_champ_cup(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_BRA_CHAMP_CUP as u32)(this)
 }
 
 /// The scalar deleting destructor of the Brazilian Champions Cup: `BraChampCup::~BraChampCup` (0x425b50),
 /// called through its detour, and, with bit 0 of `flags`, the object (`delete_through`). Returns the object.
 /// Original: `BraChampCup::scalar_deleting_destructor` (0x425b30, bra_champ_cup.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_bra_champ_cup(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_bra_champ_cup(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x425b50)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_bra_champ_cup(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_BRA_CHAMP_CUP)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_bra_champ_cup(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_BRA_CHAMP_CUP as u32)(this, flags)
 }

@@ -11,7 +11,7 @@ pub(crate) const BRAZIL_TRANSFER_WINDOWS: [[u8; 6]; 2] = [
 /// the Friday [inference]): closed only from November to December; +0x13 = 3 (default 50) [inference: the foreign
 /// signing limit]
 /// Original: `BRAZIL_RULES::BRAZIL_RULES` (0x43f0e0, brazil_rules.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn construct_brazil_rules(this: usize, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_brazil_rules(this: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> u32 {
     covered!("cqk_3 brazil");
     construct_nation_rules(this, [a1, a2, a3, a4, a5], 0x968838, 1, &BRAZIL_TRANSFER_WINDOWS, 0x98b104, 0x50);
     write_u8(this + transfer_rules::FOREIGN_PLAYER_LIMIT, 3); // cqk3: the Brazil limit
@@ -38,7 +38,7 @@ pub(crate) const SCOTLAND_TRANSFER_WINDOWS: [[u8; 6]; 2] = [
 /// `BRAZIL_RULES::fill_squad_restrictions(fixture, out)`: the 42-byte record at 0xff and, with a fixture whose
 /// `comp_id()` is not `KEY_CLUB_COMP_RESERVE`, byte +2 [inference: the foreign limit in the match squad] 2.
 /// Original: `BRAZIL_RULES::fill_squad_restrictions` (0x43f2a0, brazil_rules.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn brazil_rules_fill_squad_restrictions(_this: usize, fixture: usize, out: usize) {
+pub(crate) unsafe extern "thiscall" fn brazil_rules_fill_squad_restrictions(_this: u32, fixture: u32, out: u32) {
     covered!("sx21_13 brazil squad limits");
     fill_squad_restrictions_with(out, &[]);
     if fixture != 0 && Fixture(fixture).comp_id() as u32 != read_u32(KEY_CLUB_COMP_RESERVE) {
@@ -47,8 +47,8 @@ pub(crate) unsafe extern "thiscall" fn brazil_rules_fill_squad_restrictions(_thi
 }
 
 /// Comparer for `brazil_rules_fill_squad_restrictions`.
-pub(crate) unsafe extern "thiscall" fn compare_brazil_rules_fill_squad_restrictions(this: usize, fixture: usize, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_BRAZIL_RULES_FILL_SQUAD_RESTRICTIONS);
+pub(crate) unsafe extern "thiscall" fn compare_brazil_rules_fill_squad_restrictions(this: u32, fixture: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_BRAZIL_RULES_FILL_SQUAD_RESTRICTIONS as u32);
     compare_squad_restrictions("brazil_rules_fill_squad_restrictions", o, brazil_rules_fill_squad_restrictions, this, fixture, out);
 }
 
@@ -62,14 +62,14 @@ pub(crate) unsafe extern "thiscall" fn compare_brazil_rules_fill_squad_restricti
 /// at +8 of its object in `G_COMP_OBJECT_TABLE`) with a club id (+8) other than his current club's (`club_job()`): 4.
 /// Otherwise the base answer (`base_ineligibility_code`).
 /// Original: `BRAZIL_RULES::get_ineligibility_code` (0x43f210, brazil_rules.cpp, thiscall, ret 8, al).
-pub(crate) unsafe extern "thiscall" fn brazil_rules_get_ineligibility_code(this: usize, player: usize, fixture: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn brazil_rules_get_ineligibility_code(this: u32, player: u32, fixture: u32) -> u32 {
     let comp = Fixture(fixture).competition().addr();
     let sheet = Staff(player).player().addr();
     if comp == 0 || sheet == 0 || read_u32(comp) == read_u32(KEY_CLUB_COMP_RESERVE) || exe::friendly_is_friendly_competition(read_usize(G_FRIENDLY), comp) != 0 {
         return 0;
     }
     let id = read_u32(Fixture(fixture).competition().addr());
-    let object = League(read_usize(read_usize(G_COMP_OBJECT_TABLE) + id as usize * 4));
+    let object = League(read_usize(read_usize(G_COMP_OBJECT_TABLE) + id as u32 * 4));
     let entry = exe::comp_stats_find_player_entry(object.comp_stats(), Staff(player).player().addr());
     let club = Staff(player).club_job().addr();
     if entry != 0 && club != 0 && read_u32(entry + 8) != read_u32(club) { // entry +8: the club he played for
@@ -80,7 +80,7 @@ pub(crate) unsafe extern "thiscall" fn brazil_rules_get_ineligibility_code(this:
 }
 
 /// Comparer for `brazil_rules_get_ineligibility_code` (`compare_ineligibility`).
-pub(crate) unsafe extern "thiscall" fn compare_brazil_rules_get_ineligibility_code(this: usize, player: usize, fixture: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> u32>(IDX_BRAZIL_RULES_GET_INELIGIBILITY_CODE);
+pub(crate) unsafe extern "thiscall" fn compare_brazil_rules_get_ineligibility_code(this: u32, player: u32, fixture: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_BRAZIL_RULES_GET_INELIGIBILITY_CODE as u32);
     compare_ineligibility("brazil_rules_get_ineligibility_code", o, brazil_rules_get_ineligibility_code, this, player, fixture)
 }

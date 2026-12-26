@@ -1,7 +1,7 @@
 use super::*;
 
 /// True when the club is run by a human manager (News::club_has_human_manager on G_NEWS).
-pub(crate) unsafe fn cup_has_human_manager(club: usize) -> bool {
+pub(crate) unsafe fn cup_has_human_manager(club: u32) -> bool {
     exe::news_club_has_human_manager(read_usize(G_NEWS), club) != 0
 }
 
@@ -13,12 +13,12 @@ pub(crate) unsafe fn cup_has_human_manager(club: usize) -> bool {
 /// calendar (`add_fixture`: push 1; push &fixture; ecx = [0xae2a58] -> thiscall, ret 8).
 pub(crate) unsafe fn add_fixture_to_calendar(p: Fixture) {
     let (mut t, mut out) = ([0u8; 8], [0u8; 8]);
-    let f = exe::new_date(t.as_mut_ptr() as usize, read_usize(p.addr() + fixture::DAY) as u32, read_usize(p.addr() + fixture::YEAR) as u32);
+    let f = exe::new_date(t.as_mut_ptr() as u32, read_usize(p.addr() + fixture::DAY) as u32, read_usize(p.addr() + fixture::YEAR) as u32);
     let (hd, ha) = (read_i16(G_CURRENT_DATE), read_i16(G_CURRENT_DATE_YEAR) as u16);
     let fa = read_i16(f + 2) as u16;
     let before = ha < fa || (ha == fa && hd < read_i16(f));
     if !before {
-        let s = out.as_mut_ptr() as usize;
+        let s = out.as_mut_ptr() as u32;
         exe::date_add_days(G_CURRENT_DATE, s, 1);
         p.set_day(read_i16(s) as u16);
         p.set_year(read_i16(s + 2) as u16);
@@ -53,7 +53,7 @@ pub(crate) unsafe fn add_fixture_to_calendar(p: Fixture) {
 /// `exe::date_operator_3d`), code `+4`, the slot by the day of the week (`FN_DATE_GET_WEEKDAY`: Saturday or Sunday 1,
 /// otherwise 2), home and away swapped, the stadium and the calendar. Returns 1.
 /// Original: `Cup::create_tie_fixtures` (0x51cb90, Cup.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn create_tie_fixtures(this: usize, round: u32, tie: u32, adiar: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn create_tie_fixtures(this: u32, round: u32, tie: u32, adiar: u32) -> u32 {
     let this = Cup(this);
     let id = read_usize(read_usize(this.addr() + 4));
     let ri = round as i16 as i32;
@@ -92,13 +92,13 @@ pub(crate) unsafe extern "thiscall" fn create_tie_fixtures(this: usize, round: u
         return 1;
     }
     let mut buf = [0u8; 0x50];
-    let p = Fixture(buf.as_mut_ptr() as usize);
+    let p = Fixture(buf.as_mut_ptr() as u32);
     let comp = read_usize(this.addr() + 4);
     if comp != 0 {
         p.set_competition(Competition(comp));
         write_usize(p.addr(), read_usize(comp));
     } else {
-        write_usize(p.addr(), usize::MAX);
+        write_usize(p.addr(), u32::MAX);
         p.set_competition(Competition(0));
     }
     p.set_season_year(this.year() as u16);
@@ -115,10 +115,10 @@ pub(crate) unsafe extern "thiscall" fn create_tie_fixtures(this: usize, round: u
     // simplification: the original does and 0xf4ff on the word +0x4d of a meaningless local (the +0x4d and bits 2, 4..7 of
     // +0x4e keep the stack leftovers) and does not write +4, +0x18, +0x2e, +0x2f, +0x3c before the stadium: here, zero
     p.set_tie_rules(read_i16(e + cup_round::TIE_RULES) as u16);
-    for x in [0x43usize, 0x44, 0x4b, 0x4c, 0x45, 0x46, 0x47, 0x48, 0x49, 0x4a] {
+    for x in [0x43u32, 0x44, 0x4b, 0x4c, 0x45, 0x46, 0x47, 0x48, 0x49, 0x4a] {
         write_u8(p.addr() + x, 0xff);
     }
-    p.set_match_stats_slot(usize::MAX);
+    p.set_match_stats_slot(u32::MAX);
     p.set_stage_index(this.stage_index());
     p.set_home_result_mark((result_mark::NONE) as i8);
     p.set_away_result_mark((result_mark::NONE) as i8);
@@ -130,7 +130,7 @@ pub(crate) unsafe extern "thiscall" fn create_tie_fixtures(this: usize, round: u
         let nf = read_u8(cup_team_entry(this, read_i16(t + cup_tie::AWAY_TEAM)) + 4) as i8;
         p.set_tie_rules(if nc >= nf { 0x1000 } else { 0x800 });
     }
-    let virtual_7c: unsafe extern "thiscall" fn(usize, usize) = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::SET_FIXTURE_SUBSTITUTES));
+    let virtual_7c: unsafe extern "thiscall" fn(u32, u32) = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::SET_FIXTURE_SUBSTITUTES)) as usize);
     virtual_7c(this.addr(), p.addr());
     let e = round_entry(this, ri);
     if (read_u8(e + cup_round::LEGS) as i8) < 2 && (read_u8(e + cup_round::SINGLE_LEG_FLAG) as i8) > 0 {
@@ -142,10 +142,10 @@ pub(crate) unsafe extern "thiscall" fn create_tie_fixtures(this: usize, round: u
     let (lc, lf) = (read_i16(t), read_i16(t + cup_tie::AWAY_TEAM)); // cqc5: the first-leg sides
     let home = read_usize(cup_team_entry(this, lc));
     p.set_home_club(Club(home));
-    p.set_home_club_id(if home != 0 { read_usize(home) } else { usize::MAX });
+    p.set_home_club_id(if home != 0 { read_usize(home) } else { u32::MAX });
     let away = read_usize(cup_team_entry(this, lf));
     p.set_away_club(Club(away));
-    p.set_away_club_id(if away != 0 { read_usize(away) } else { usize::MAX });
+    p.set_away_club_id(if away != 0 { read_usize(away) } else { u32::MAX });
     let year_cup = this.year();
     p.set_year((read_u8(e + cup_round::YEAR_OFFSET) as i8 as i16).wrapping_add(year_cup) as u16);
     p.set_day(read_i16(e + cup_round::DAY) as u16); // cqc5: the first-leg day
@@ -157,14 +157,14 @@ pub(crate) unsafe extern "thiscall" fn create_tie_fixtures(this: usize, round: u
         p.set_next_round_day(0);
         p.set_next_round_year(0);
     }
-    let stadium: unsafe extern "thiscall" fn(usize, usize, usize, usize) -> u32 = core::mem::transmute(FN_STADIUM_SET_FIXTURE_VENUE);
+    let stadium: unsafe extern "thiscall" fn(u32, u32, u32, u32) -> u32 = core::mem::transmute(FN_STADIUM_SET_FIXTURE_VENUE as usize);
     stadium(read_usize(G_STADIUM), read_usize(e + cup_round::VENUE_VALUE), p.addr(), this.venue_stadium_id());
     covered!("cqc_5 tie match");
     add_fixture_to_calendar(p);
     let (home, away) = (p.home_club(), p.away_club());
     if (cup_has_human_manager(home.addr()) || cup_has_human_manager(away.addr())) && read_i16(round_entry(this, ri) + cup_round::TIE_RULES) as u16 & (tie_rules::FIXED_DATES as u16) == 0 {
         let mut news = [0u32; 0x38];
-        let n = news.as_mut_ptr() as usize;
+        let n = news.as_mut_ptr() as u32;
         exe::new_newsitem(n, 0x14, 0);
         exe::newsitem_set_slot(n, 0, read_usize(read_usize(this.addr() + 4)) as u32);
         exe::newsitem_set_slot(n, 1, this.stage_label() as i32 as u32);
@@ -194,17 +194,17 @@ pub(crate) unsafe extern "thiscall" fn create_tie_fixtures(this: usize, round: u
         p.set_flags(p.flags() | 4);
     }
     p.set_round_name((read_i16(e + cup_round::ROUND_CODE).wrapping_add(4) as u16) as i16);
-    let week: unsafe extern "thiscall" fn(usize) -> i32 = core::mem::transmute(FN_DATE_GET_WEEKDAY);
+    let week: unsafe extern "thiscall" fn(u32) -> i32 = core::mem::transmute(FN_DATE_GET_WEEKDAY as usize);
     let (mut a, mut s, mut c, mut x) = ([0u8; 8], [0u8; 8], [0u8; 8], [0u8; 8]);
-    let pa = a.as_mut_ptr() as usize;
+    let pa = a.as_mut_ptr() as u32;
     // simplification: the original pushes the day and the year in registers with leftovers in the high 16 bits; 0x549ef0 only reads the
     // palavras
     exe::new_date(pa, read_i16(e + cup_round::DAY) as u16 as u32, (read_u8(e + cup_round::YEAR_OFFSET) as i8 as i16).wrapping_add(this.year()) as u16 as u32);
-    let r = exe::date_add_days(pa, s.as_mut_ptr() as usize, read_u8(e + cup_round::LEG_GAP_DAYS) as u32);
-    exe::date_operator_3d(pa, c.as_mut_ptr() as usize, r);
+    let r = exe::date_add_days(pa, s.as_mut_ptr() as u32, read_u8(e + cup_round::LEG_GAP_DAYS) as u32);
+    exe::date_operator_3d(pa, c.as_mut_ptr() as u32, r);
     p.set_year(read_i16(pa + 2) as u16);
     p.set_day(read_i16(pa) as u16);
-    let day = exe::new_date(x.as_mut_ptr() as usize, read_usize(pa) as u32, read_usize(pa + 2) as u32);
+    let day = exe::new_date(x.as_mut_ptr() as u32, read_usize(pa) as u32, read_usize(pa + 2) as u32);
     let sd = week(day) as i16;
     p.set_time_slice(if sd == 5 || sd == 6 { 1 } else { 2 });
     let (c1, c2, i1, i2) = (p.home_club(), p.away_club(), p.home_club_id(), p.away_club_id()); // cqc5: the second-leg sides
@@ -238,8 +238,8 @@ pub(crate) fn add_days_to_day_year((year, day): (i32, i32), n: i32) -> (i32, i32
 /// must not go past where `0x5aa680` can place new fixtures + 14 days: the search creates the block of any missing year
 /// (`0x5abf10`).
 pub(crate) unsafe fn club_fixtures_until(club: u32, comp: u32, (year, day): (i32, i32)) -> u32 {
-    let find: unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32, usize, u32, u32, u32) -> u32 =
-        core::mem::transmute(FN_FIXTURE_MANAGER_FIND_FIXTURES);
+    let find: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32 =
+        core::mem::transmute(FN_FIXTURE_MANAGER_FIND_FIXTURES as usize);
     find(read_usize(G_FIXTURE_MANAGER), read_i16(G_CURRENT_DATE) as u16 as u32, read_i16(G_CURRENT_DATE_YEAR) as u16 as u32, day as u32, year as u32, club, 0,
         comp, 0xfe, 0xff) & 0xffff
 }
@@ -255,11 +255,11 @@ pub(crate) unsafe fn club_fixtures_until(club: u32, comp: u32, (year, day): (i32
 /// sent to the managers of each of its clubs (`exe::news_send_to_club_manager`: push club; push &news; mov ecx,
 /// `G_NEWS` -> thiscall, ret 8; the possible ones only if not null).
 /// Original: `Cup::post_draw_news` (0x522950, Cup.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn post_draw_news(this: usize, round: u32, tie: u32) {
+pub(crate) unsafe extern "thiscall" fn post_draw_news(this: u32, round: u32, tie: u32) {
     let this = Cup(this);
     let ri = round as i16 as i32;
     let t = CupTie(tie_of_round(this, ri, tie as i16 as i32));
-    let (mut a1, mut a2, mut b1, mut b2, mut home) = (0usize, 0usize, 0usize, 0usize, 0usize);
+    let (mut a1, mut a2, mut b1, mut b2, mut home) = (0u32, 0u32, 0u32, 0u32, 0u32);
     let h = read_i16(t.addr());
     if h != -1 && t.away_team() != -1 {
         return;
@@ -302,7 +302,7 @@ pub(crate) unsafe extern "thiscall" fn post_draw_news(this: usize, round: u32, t
     }
     covered!("cqc_5 pending tie");
     let mut noticia = [0u32; 0x38];
-    let n = noticia.as_mut_ptr() as usize;
+    let n = noticia.as_mut_ptr() as u32;
     exe::new_newsitem(n, 0x26, 0);
     exe::newsitem_set_slot(n, 0, read_usize(read_usize(this.addr() + 4)) as u32);
     exe::newsitem_set_slot(n, 1, this.stage_label() as i32 as u32);
@@ -353,11 +353,11 @@ pub(crate) unsafe extern "thiscall" fn post_draw_news(this: usize, round: u32, t
 /// was).
 ///
 /// Returns how many entries were written (the 32-bit count, used as 16 bits).
-pub(crate) unsafe fn take_round_teams(cup: usize, r: i32, array: usize, mut with_team: impl FnMut(usize)) -> i32 {
+pub(crate) unsafe fn take_round_teams(cup: u32, r: i32, array: u32, mut with_team: impl FnMut(u32)) -> i32 {
     let mut n: i32 = 0;
     let mut k: i32 = 0;
     while (k as i16) < read_i16(round_entry(Cup(cup), r) + cup_round::TIES) {
-        for (side, ligado, jogo) in [(0usize, 0xeusize, 0xausize), (2, 0x10, 0xc)] {
+        for (side, ligado, jogo) in [(0u32, 0xeu32, 0xau32), (2, 0x10, 0xc)] {
             let t = tie_of_round(Cup(cup), r, k as i16 as i32);
             let e = index_addr(array, n as i16 as i32, 7);
             n = n.wrapping_add(1);
@@ -384,9 +384,9 @@ pub(crate) unsafe fn take_round_teams(cup: usize, r: i32, array: usize, mut with
 /// It goes to the home side (`+0`, `+0xe`, `+0xa`) or the away side (`+2`, `+0x10`, `+0xc`). With a link (`+2` of the
 /// entry ≠ −1), the linked tie in the next round receives the round (`+0x12`), the drawn tie (`+6`) and the side (`+8`:
 /// 1 home, 0 away).
-pub(crate) unsafe fn place_team_in_tie(cup: usize, r: i32, round: u32, e: usize, cur: i32, home: bool) {
+pub(crate) unsafe fn place_team_in_tie(cup: u32, r: i32, round: u32, e: u32, cur: i32, home: bool) {
     let t = tie_of_round(Cup(cup), r, cur as i16 as i32);
-    let (side, ligado, jogo) = if home { (0usize, 0xeusize, 0xausize) } else { (2, 0x10, 0xc) };
+    let (side, ligado, jogo) = if home { (0u32, 0xeu32, 0xau32) } else { (2, 0x10, 0xc) };
     write_u16(t + side, read_i16(e) as u16);
     write_u16(t + ligado, read_i16(e + 2) as u16);
     write_u16(t + jogo, read_i16(e + 4) as u16);
@@ -400,7 +400,7 @@ pub(crate) unsafe fn place_team_in_tie(cup: usize, r: i32, round: u32, e: usize,
 }
 
 /// True when cup teams a and b both have clubs of the same nation (+0x53).
-pub(crate) unsafe fn teams_same_nation(cup: usize, a: i16, b: i16) -> bool {
+pub(crate) unsafe fn teams_same_nation(cup: u32, a: i16, b: i16) -> bool {
     let c1 = Club(read_ptr(cup_team_entry(Cup(cup), a)));
     if c1.is_null() {
         return false;
@@ -411,7 +411,7 @@ pub(crate) unsafe fn teams_same_nation(cup: usize, a: i16, b: i16) -> bool {
 
 /// Advances the circular walk over a round's ties, switching to the second pass and then the rule fallback; false when
 /// exhausted (error box).
-pub(crate) unsafe fn next_tie_step(cup: usize, r: i32, cur: &mut i32, start: i16, second: &mut bool, rule: &mut bool) -> bool {
+pub(crate) unsafe fn next_tie_step(cup: u32, r: i32, cur: &mut i32, start: i16, second: &mut bool, rule: &mut bool) -> bool {
     *cur = cur.wrapping_add(1);
     if (*cur as i16) >= read_i16(round_entry(Cup(cup), r) + cup_round::TIES) {
         *cur = 0;
@@ -441,7 +441,7 @@ pub(crate) unsafe fn next_tie_step(cup: usize, r: i32, cur: &mut i32, start: i16
 /// round again, the nation rule is dropped (also for the following entries) and, without it, the box of line `0xcff`
 /// and it exits. Frees the array (`exe::crt_free`).
 /// Original: `Cup::sort_round_teams` (0x51d2d0, Cup.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn sort_round_teams(cup: usize, round: u32) {
+pub(crate) unsafe extern "thiscall" fn sort_round_teams(cup: u32, round: u32) {
     let r = round as i16 as i32;
     // the four: push n; add esp, 4 (malloc and random roll) / push p; add esp, 4 (free) / 4 pushes; add esp, 0x10 (qsort) -> cdecl
     let array = exe::crt_malloc((read_i16(round_entry(Cup(cup), r) + cup_round::TEAMS) as i32).wrapping_mul(7) as u32);
@@ -518,7 +518,7 @@ pub(crate) unsafe extern "thiscall" fn sort_round_teams(cup: usize, round: u32) 
 /// the entry's club; after going all the way round again, the rule is dropped and, without it, the box of line `0xe5c`
 /// and it exits. Frees the array.
 /// Original: `Cup::check_round_teams_for_nation` (0x51d9f0, Cup.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn check_round_teams_for_nation(cup: usize, round: u32) {
+pub(crate) unsafe extern "thiscall" fn check_round_teams_for_nation(cup: u32, round: u32) {
     let r = round as i16 as i32;
     // calloc: push 1; push [0xae2350]; add esp, 8 -> cdecl (n, 1); free and qsort: add esp, 0x14 covers both -> cdecl
     let contas = exe::crt_calloc(read_u32(G_NATION_COUNT), 1);
@@ -627,24 +627,24 @@ pub(crate) unsafe extern "thiscall" fn check_round_teams_for_nation(cup: usize, 
 
 /// the base cup season start: clears the byte `run_by_stages`
 /// Original: `Cup::start_new_season` (0x518780, Cup.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn cup_start_new_season(cup: usize) {
+pub(crate) unsafe extern "thiscall" fn cup_start_new_season(cup: u32) {
     let cup = Cup(cup);
     cup.set_run_by_stages(0);
 }
 
 /// Address of the 0x68-byte record of round r (array at cup +0xa3).
-pub(crate) unsafe fn round_record(cup: Cup, r: i32) -> usize {
-    cup.round_table().wrapping_add((r as isize * 0x68) as usize)
+pub(crate) unsafe fn round_record(cup: Cup, r: i32) -> u32 {
+    cup.round_table().wrapping_add((r as i32 * 0x68) as u32)
 }
 
 /// Address of the 6-byte entry of cup team t (+0xa7: +0 club, +4 level, +5 outcome).
-pub(crate) unsafe fn team_entry(cup: Cup, t: i32) -> usize {
-    cup.team_table().wrapping_add((t as isize * 6) as usize)
+pub(crate) unsafe fn team_entry(cup: Cup, t: i32) -> u32 {
+    cup.team_table().wrapping_add((t as i32 * 6) as u32)
 }
 
 /// Address of tie k (0x35 bytes) of round r (per-round arrays at cup +0xad).
-pub(crate) unsafe fn round_tie(cup: Cup, r: i32, k: i32) -> usize {
-    read_usize(cup.tie_tables().wrapping_add((r as isize * 4) as usize)).wrapping_add((k as isize * 0x35) as usize)
+pub(crate) unsafe fn round_tie(cup: Cup, r: i32, k: i32) -> u32 {
+    read_usize(cup.tie_tables().wrapping_add((r as i32 * 4) as u32)).wrapping_add((k as i32 * 0x35) as u32)
 }
 
 /// O ensaio do comparador da `pay_round_prize_money`: a cópia roda sem a notícia do prêmio (`send_prize_money_news`, que aloca).
@@ -652,7 +652,7 @@ pub(crate) static ROUND_PRIZE_MONEY_DRY_RUN: AtomicBool = AtomicBool::new(false)
 
 /// Sends the prize money news (Comp `send_prize_money_news`) for a club, amount, next round, fixture and outcome; nothing in dry-run
 /// mode.
-pub(crate) unsafe fn send_prize_news(cup: Cup, club: usize, value: i32, next: u32, fixture: Fixture, outcome: u8) {
+pub(crate) unsafe fn send_prize_news(cup: Cup, club: u32, value: i32, next: u32, fixture: Fixture, outcome: u8) {
     if ROUND_PRIZE_MONEY_DRY_RUN.load(Relaxed) {
         return;
     }
@@ -699,7 +699,7 @@ pub(crate) unsafe fn round_prizes(cup: Cup, r: i32, count: bool) -> Option<(i32,
 /// original leaves in ebp) and the money (`european_cup_add_prize_money` on the finances `european_cup_club_finance`);
 /// the loser only the money; the fund loses both.
 /// Original: `Cup::pay_round_prize_money` (0x522240, Cup.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn pay_round_prize_money(cup: usize, winner: usize, loser: usize, round: u32, fixture: usize) {
+pub(crate) unsafe extern "thiscall" fn pay_round_prize_money(cup: u32, winner: u32, loser: u32, round: u32, fixture: u32) {
     let cup = Cup(cup);
     let fixture = Fixture(fixture);
     let r = round as i16 as i32;
@@ -737,7 +737,7 @@ pub(crate) unsafe extern "thiscall" fn pay_round_prize_money(cup: usize, winner:
 }
 
 /// Range [start, end) of ties `set_home_teams_for_round` walks: a single tie or, with -1, all ties of the round (+0x1a).
-pub(crate) unsafe fn ties_range(cup: usize, round: u32, laco: u32) -> (i16, i16) {
+pub(crate) unsafe fn ties_range(cup: u32, round: u32, laco: u32) -> (i16, i16) {
     if laco as u16 != 0xffff {
         (laco as i16, laco.wrapping_add(1) as i16)
     } else {
@@ -746,8 +746,8 @@ pub(crate) unsafe fn ties_range(cup: usize, round: u32, laco: u32) -> (i16, i16)
 }
 
 /// Swaps home and away in tie t: the word pairs +0/+2, +0xa/+0xc and +0xe/+0x10.
-pub(crate) unsafe fn swap_home_away(t: usize) {
-    for (a, b) in [(0usize, 2usize), (0xa, 0xc), (0xe, 0x10)] {
+pub(crate) unsafe fn swap_home_away(t: u32) {
+    for (a, b) in [(0u32, 2u32), (0xa, 0xc), (0xe, 0x10)] {
         let (x, y) = (read_i16(t + a), read_i16(t + b));
         write_i16(t + a, y);
         write_i16(t + b, x);
@@ -762,7 +762,7 @@ pub(crate) unsafe fn swap_home_away(t: usize) {
 /// the level (`+4` of the team, signed) of a is lower than b's; otherwise, with the cup stadium (`venue_stadium_id()`)
 /// ≠ −1, if club b exists, has a stadium (`club::STADIUM`) and its id (`+0`) is the cup's.
 /// Original: `Cup::set_home_teams_for_round` (0x51e870, Cup.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn set_home_teams_for_round(cup: usize, round: u32, laco: u32) {
+pub(crate) unsafe extern "thiscall" fn set_home_teams_for_round(cup: u32, round: u32, laco: u32) {
     let cup = Cup(cup);
     let r = round as i16 as i32;
     let (ini, fim) = ties_range(cup.addr(), round, laco);
@@ -782,7 +782,7 @@ pub(crate) unsafe extern "thiscall" fn set_home_teams_for_round(cup: usize, roun
         let inverter = if rule & 1 != 0 {
             let (ca, cb) = (read_usize(ta), read_usize(tb));
             // the virtual +0x90: push cb; push ca; ecx = the cup; no add esp -> thiscall(copa, ca, cb), ret 8
-            let greater: unsafe extern "thiscall" fn(usize, usize, usize) -> usize = core::mem::transmute(read_usize(read_usize(cup.addr()) + cup_vtable::CLUB_IN_HIGHER_DIVISION));
+            let greater: unsafe extern "thiscall" fn(u32, u32, u32) -> u32 = core::mem::transmute((read_usize(read_usize(cup.addr()) + cup_vtable::CLUB_IN_HIGHER_DIVISION)) as usize);
             let m = greater(cup.addr(), ca, cb);
             m != 0 && m == cb
         } else if rule & 8 != 0 {
@@ -801,7 +801,7 @@ pub(crate) unsafe extern "thiscall" fn set_home_teams_for_round(cup: usize, roun
 pub(crate) unsafe fn team_progress_args(cup: Cup, t: i32, r: i32) -> Option<(u8, u8, u8)> {
     let n = cup.round_count() as i32;
     let d = read_u8(team_entry(cup, t) + 5); // o desfecho
-    let byte_of_round = |k: i32, desl: usize| read_u8(round_record(cup, k) + desl);
+    let byte_of_round = |k: i32, desl: u32| read_u8(round_record(cup, k) + desl);
     if n > 0 && read_i16(round_record(cup, n - 1) + 7) == 0x8c {
         // the last round is the third-place one
         if r == n - 2 {
@@ -859,12 +859,12 @@ pub(crate) unsafe fn team_progress_args(cup: Cup, t: i32, r: i32) -> Option<(u8,
 /// `+0x5b` three times; 0 → (x, 1, x) with the ties + 1 of the final before it, otherwise `+0x5b` of the next round.
 /// Outcomes other than these call nothing.
 /// Original: `Cup::record_team_progress` (0x521b30, Cup.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn record_team_progress(cup: usize, team: u32, round: u32) {
+pub(crate) unsafe extern "thiscall" fn record_team_progress(cup: u32, team: u32, round: u32) {
     let cup = Cup(cup);
     let (t, r) = (team as i16 as i32, round as i16 as i32);
     if let Some((p1, p2, p3)) = team_progress_args(cup, t, r) {
         // the virtual +0x68: 5 pushes; ecx = the cup; no add esp -> thiscall(copa, clube, comp, p1, p2, p3), ret 0x14
-        let f: unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32) = core::mem::transmute(read_usize(read_usize(cup.addr()) + comp_vtable::SET_CLUB_PROGRESS));
+        let f: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32) = core::mem::transmute((read_usize(read_usize(cup.addr()) + comp_vtable::SET_CLUB_PROGRESS)) as usize);
         // simplification: the original pushes bytes over whole registers (the caller’s ebx, the argument’s dword
         // `time` with the low byte replaced, 13 × round): the high bits are leftovers; the 70 versions of +0x68 only read the byte
         // low byte of each (or pass the dwords on to another that reads): here, the clean bytes.
@@ -873,13 +873,13 @@ pub(crate) unsafe extern "thiscall" fn record_team_progress(cup: usize, team: u3
 }
 
 /// Address of the 0x68-byte record of round r (+0xa3), r used as the full dword like the original.
-pub(crate) unsafe fn round_record_by_dword(cup: Cup, r: u32) -> usize {
-    cup.round_table().wrapping_add((r as usize).wrapping_mul(0x68))
+pub(crate) unsafe fn round_record_by_dword(cup: Cup, r: u32) -> u32 {
+    cup.round_table().wrapping_add((r as u32).wrapping_mul(0x68))
 }
 
 /// Start of round r's tie array (0x35-byte ties, per-round pointers at cup +0xad).
-pub(crate) unsafe fn round_ties_array(cup: Cup, r: u32) -> usize {
-    read_usize(cup.tie_tables().wrapping_add((r as usize).wrapping_mul(4)))
+pub(crate) unsafe fn round_ties_array(cup: Cup, r: u32) -> u32 {
+    read_usize(cup.tie_tables().wrapping_add((r as u32).wrapping_mul(4)))
 }
 
 /// True when some defined team of a round's ties still has no club (an earlier tie undecided): the round cannot be
@@ -889,9 +889,9 @@ pub(crate) unsafe fn round_has_open_team(cup: Cup, r: u32) -> bool {
     let mut t = round_ties_array(cup, r);
     let mut k = 0i32;
     while k < reg.ties() as i32 {
-        for side in [0usize, 2] {
+        for side in [0u32, 2] {
             let x = read_i16(t + side);
-            if x != -1 && read_usize(cup.team_table().wrapping_add((x as isize * 6) as usize)) == 0 {
+            if x != -1 && read_usize(cup.team_table().wrapping_add((x as i32 * 6) as u32)) == 0 {
                 return true;
             }
         }
@@ -905,13 +905,13 @@ pub(crate) unsafe fn round_has_open_team(cup: Cup, r: u32) -> bool {
 ///
 /// 0x549ef0: push year; push day; ecx = the local; no add esp -> thiscall, ret 8; both are in registers with garbage in
 /// the high bits, and the Rust only reads the words.
-pub(crate) unsafe fn round_draw_date(cup: Cup, reg: usize, d: *mut [u8; 8]) {
+pub(crate) unsafe fn round_draw_date(cup: Cup, reg: u32, d: *mut [u8; 8]) {
     let year = (read_u8(reg + 2) as i8 as i16).wrapping_add(cup.year());
-    exe::new_date((d) as *mut [u8; 8] as usize, read_i16(reg) as u16 as u32, year as u16 as u32);
+    exe::new_date((d) as *mut [u8; 8] as u32, read_i16(reg) as u16 as u32, year as u16 as u32);
 }
 
 /// Stores date d as the round's draw date: the day word and the year byte minus the low byte of cup +0x40.
-pub(crate) unsafe fn set_round_draw_date(cup: Cup, reg: usize, d: &[u8; 8]) {
+pub(crate) unsafe fn set_round_draw_date(cup: Cup, reg: u32, d: &[u8; 8]) {
     core::ptr::write_unaligned(reg as *mut [u8; 2], [d[0], d[1]]);
     write_u8(reg + 2, d[2].wrapping_sub(cup.year() as u8));
 }
@@ -933,7 +933,7 @@ pub(crate) unsafe fn skips_draw_news(cup: Cup, r: u32) -> bool {
         return true;
     }
     if read_usize(G_NATIONAL_TEAMS) != 0 {
-        let special: unsafe extern "stdcall" fn(usize) -> u32 = core::mem::transmute(FN_NATIONAL_TEAMS_IS_FINALS_COMP);
+        let special: unsafe extern "stdcall" fn(u32) -> u32 = core::mem::transmute(FN_NATIONAL_TEAMS_IS_FINALS_COMP as usize);
         if special(read_usize(cup.addr() + 4)) != 0 {
             return true;
         }
@@ -961,19 +961,19 @@ pub(crate) unsafe fn skips_draw_news(cup: Cup, r: u32) -> bool {
 /// to each of the teams still alive (outcome 0) among the first ones (sum of the entries `cup_round::NEW_TEAMS` of the
 /// rounds up to this one) that has a human manager, with the manager's id in data item 3.
 /// Original: `Cup::draw_round` (0x51c410, Cup.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn draw_round(cup: usize, round: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn draw_round(cup: u32, round: u32) -> u32 {
     let cup = Cup(cup);
     if cup.season_set_up() == 0 || read_u8(round_ties_array(cup, round) + cup_tie::FIXTURE_STATE) != 0 {
         return 1;
     }
     let reg = round_record_by_dword(cup, round);
     if round_has_open_team(cup, round) {
-        let more: unsafe extern "thiscall" fn(*mut [u8; 8], *mut [u8; 8], u32) -> *mut [u8; 8] = core::mem::transmute(FN_DATE_ADD_DAYS);
+        let more: unsafe extern "thiscall" fn(*mut [u8; 8], *mut [u8; 8], u32) -> *mut [u8; 8] = core::mem::transmute(FN_DATE_ADD_DAYS as usize);
         let (mut a, mut b, mut c) = ([0u8; 8], [0u8; 8], [0u8; 8]);
         round_draw_date(cup, reg, &mut a);
         covered!("cqa_3 draw postponed");
         let r = more(&mut a, &mut b, 1); // cqa3: the deferred random draw
-        exe::date_operator_3d((&mut a) as *mut [u8; 8] as usize, (&mut c) as *mut [u8; 8] as usize, (r) as *mut [u8; 8] as usize); // push &b; push &c; ecx = &a -> thiscall, ret 8
+        exe::date_operator_3d((&mut a) as *mut [u8; 8] as u32, (&mut c) as *mut [u8; 8] as u32, (r) as *mut [u8; 8] as u32); // push &b; push &c; ecx = &a -> thiscall, ret 8
         set_round_draw_date(cup, reg, &a);
         let mut k = round.wrapping_add(1);
         while (k as i16) < cup.round_count() {
@@ -987,8 +987,8 @@ pub(crate) unsafe extern "thiscall" fn draw_round(cup: usize, round: u32) -> u32
         return 1;
     }
     // the draws: push round; ecx = the cup; no add esp -> thiscall, ret 4 (all three)
-    let sorteio = |f: usize| {
-        let g: unsafe extern "thiscall" fn(usize, u32) = core::mem::transmute(f);
+    let sorteio = |f: u32| {
+        let g: unsafe extern "thiscall" fn(u32, u32) = core::mem::transmute(f as usize);
         g(cup.addr(), round)
     };
     let rule = read_i16(reg + cup_round::TIE_RULES);
@@ -1008,7 +1008,7 @@ pub(crate) unsafe extern "thiscall" fn draw_round(cup: usize, round: u32) -> u32
     }
     let mut k = 0i32;
     while k < read_i16(round_record_by_dword(cup, round) + cup_round::TIES) as i32 {
-        write_u8(round_ties_array(cup, round) + k as usize * 0x35 + cup_tie::FIXTURE_STATE, 1);
+        write_u8(round_ties_array(cup, round) + k as u32 * 0x35 + cup_tie::FIXTURE_STATE, 1);
         k += 1;
     }
     if skips_draw_news(cup, round) {
@@ -1025,8 +1025,8 @@ pub(crate) unsafe extern "thiscall" fn draw_round(cup: usize, round: u32) -> u32
         }
     }
     let mut local = [0u32; 0x38];
-    let n = local.as_mut_ptr() as usize;
-    let human: unsafe extern "stdcall" fn(usize) -> u32 = core::mem::transmute(FN_NEWS_CLUB_HAS_HUMAN_MANAGER);
+    let n = local.as_mut_ptr() as u32;
+    let human: unsafe extern "stdcall" fn(u32) -> u32 = core::mem::transmute(FN_NEWS_CLUB_HAS_HUMAN_MANAGER as usize);
     exe::new_newsitem(n, 0x27, 0); // push 0; push 0x27; ecx = a local -> thiscall, ret 8
     exe::newsitem_set_slot(n, 0, read_usize(read_usize(cup.addr() + 4)) as u32); // push valor; push k; ecx = a local -> thiscall, ret 8
     exe::newsitem_set_slot(n, 1, cup.stage_label() as i32 as u32);
@@ -1035,7 +1035,7 @@ pub(crate) unsafe extern "thiscall" fn draw_round(cup: usize, round: u32) -> u32
     exe::newsitem_set_slot(n, 5, round);
     exe::newsitem_set_slot(n, 6, 0);
     exe::newsitem_set_slot(n, 7, ((cup.current_round() as i8 as i32 + 1) < cup.next_draw_round() as i8 as i32) as u32);
-    for i in 0..sum.max(0) as usize {
+    for i in 0..sum.max(0) as u32 {
         let e = cup.team_table() + 6 * i;
         if read_u8(e + 5) != 0 || read_usize(e) == 0 {
             continue;
@@ -1063,7 +1063,7 @@ pub(crate) unsafe fn division_level(club: Club) -> i16 {
 
 /// returns the club whose division level (+0x57 -> +0x69) is lower, or 0 when level
 /// Original: `Cup::club_in_higher_division` (0x522360, Cup.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn club_in_higher_division(_this: usize, a: usize, b: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn club_in_higher_division(_this: u32, a: u32, b: u32) -> u32 {
     let (na, nb) = (division_level(Club(a)), division_level(Club(b)));
     if na < nb {
         a
@@ -1075,28 +1075,28 @@ pub(crate) unsafe extern "thiscall" fn club_in_higher_division(_this: usize, a: 
 }
 
 /// Club of cup team t (+0xa7, 6 bytes per team, +0 club).
-pub(crate) unsafe fn club_of_team(cup: Cup, t: i32) -> usize {
-    read_usize(cup.team_table().wrapping_add((t as isize * 6) as usize))
+pub(crate) unsafe fn club_of_team(cup: Cup, t: i32) -> u32 {
+    read_usize(cup.team_table().wrapping_add((t as i32 * 6) as u32))
 }
 
 /// Address of the club's 6-byte state record in G_CLUB_STATE_TABLE (+0 = season's European competition).
-pub(crate) unsafe fn club_state_record(club: usize) -> usize {
-    read_usize(G_CLUB_STATE_TABLE).wrapping_add((read_i32(club) as isize * 6) as usize)
+pub(crate) unsafe fn club_state_record(club: u32) -> u32 {
+    read_usize(G_CLUB_STATE_TABLE).wrapping_add((read_i32(club) as i32 * 6) as u32)
 }
 
 /// True when the competition is the friendly one (Friendly::is_friendly_competition on G_FRIENDLY).
-pub(crate) unsafe fn cup_is_friendly_comp(comp: usize) -> bool {
+pub(crate) unsafe fn cup_is_friendly_comp(comp: u32) -> bool {
     exe::friendly_is_friendly_competition(read_usize(G_FRIENDLY), comp) != 0
 }
 
 /// Key-table index of the nation that owns the competition (`key_nation_index_of_comp`, cdecl).
-pub(crate) unsafe fn cup_key_nation_index_of_comp(comp: usize) -> u8 {
+pub(crate) unsafe fn cup_key_nation_index_of_comp(comp: u32) -> u8 {
     exe::key_nation_index_of_comp(comp)
 }
 
 /// True when the competition is its nation's stored main cup ([0xb63d7e + 72 × index]).
-pub(crate) unsafe fn is_main_national_cup(comp: usize) -> bool {
-    read_usize(0xb63d7e_usize.wrapping_add((cup_key_nation_index_of_comp(comp) as i8 as isize * 72) as usize)) == comp
+pub(crate) unsafe fn is_main_national_cup(comp: u32) -> bool {
+    read_usize(0xb63d7eu32.wrapping_add((cup_key_nation_index_of_comp(comp) as i8 as i32 * 72) as u32)) == comp
 }
 
 /// Whether the cup winner (`cup_update_staff_records_for_status`, outcome 1) earns a UEFA Cup place.
@@ -1104,7 +1104,7 @@ pub(crate) unsafe fn is_main_national_cup(comp: usize) -> bool {
 /// Always for the English League Cup ([`0x9cf750`]); otherwise for the main cup of a European nation ([`0x9cfa10`] is
 /// the continent, via nation `+0x5d` and continent `+0x71`), when it is not a friendly, the club has no European
 /// competition yet (−1) and the nation has an index.
-pub(crate) unsafe fn wins_uefa_cup_place(comp: Competition, club: usize) -> bool {
+pub(crate) unsafe fn wins_uefa_cup_place(comp: Competition, club: u32) -> bool {
     if read_i32(comp.addr()) == read_i32(KEY_CLUB_COMP_ENGLISH_LEAGUE_CUP) {
         return true;
     }
@@ -1123,8 +1123,8 @@ pub(crate) unsafe fn wins_uefa_cup_place(comp: Competition, club: usize) -> bool
 }
 
 /// Calls a staff-records final routine f (winner/runner-up/third) on G_STAFF_RECORDS with club, match and final.
-pub(crate) unsafe fn cup_record_final_result(f: usize, club: usize, game: Fixture, final_: u32) {
-    let g: unsafe extern "thiscall" fn(usize, usize, usize, u32) = core::mem::transmute(f);
+pub(crate) unsafe fn cup_record_final_result(f: u32, club: u32, game: Fixture, final_: u32) {
+    let g: unsafe extern "thiscall" fn(u32, u32, u32, u32) = core::mem::transmute(f as usize);
     g(read_usize(G_STAFF_RECORDS), club, game.addr(), final_);
 }
 
@@ -1141,7 +1141,7 @@ pub(crate) unsafe fn cup_record_final_result(f: usize, club: usize, game: Fixtur
 /// the original pushes: the word of the fixture (`round_prefix()`, `round_name()`) or of the round (`+7`) over the high
 /// 16 bits of the register.
 /// Original: `Cup::update_staff_records_for_status` (0x519890, Cup.cpp, thiscall, ret 0x18).
-pub(crate) unsafe extern "thiscall" fn cup_update_staff_records_for_status(cup: usize, club: usize, outcome: u32, _a3: u32, _a4: u32, game: usize, final_: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn cup_update_staff_records_for_status(cup: u32, club: u32, outcome: u32, _a3: u32, _a4: u32, game: u32, final_: u32) -> u32 {
     let cup = Cup(cup);
     let game = Fixture(game);
     if game.category() == match_category::FRIENDLY || cup.stage_count() != 0 || cup.stage_index() != stage_index::MAIN {
@@ -1177,7 +1177,7 @@ pub(crate) unsafe extern "thiscall" fn cup_update_staff_records_for_status(cup: 
             let stage = (game.addr() as u32 & 0xffff_0000) | (game.round_prefix() as u16) as u32; // mov cx, [ecx+0x32]
             let round = (cup.round_table() as u32 & 0xffff_0000) | w7 as u32; // mov di, [edi+...+7]
             // push weight; push round; push stage; push comp; push club; ecx = [0xdd7f00] -> thiscall, ret 0x14
-            let f: unsafe extern "thiscall" fn(usize, usize, usize, u32, u32, u32) = core::mem::transmute(FN_STAFF_RECORDS_ADD_QUALIFIED_FOR_ROUND_RECORD);
+            let f: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32) = core::mem::transmute(FN_STAFF_RECORDS_ADD_QUALIFIED_FOR_ROUND_RECORD as usize);
             f(read_usize(G_STAFF_RECORDS), club, comp, stage, round, weight);
         }
         0xff => {
@@ -1188,7 +1188,7 @@ pub(crate) unsafe extern "thiscall" fn cup_update_staff_records_for_status(cup: 
             let stage = (weight & 0xffff_0000) | (game.round_prefix() as u16) as u32; // mov ax, [ecx+0x32]
             let round = (resto as u32 & 0xffff_0000) | (game.round_name() as u16) as u32; // mov dx, [ecx+0x30]
             // push weight; push round; push stage; push comp; push club; ecx = [0xdd7f00] -> thiscall, ret 0x14
-            let f: unsafe extern "thiscall" fn(usize, usize, usize, u32, u32, u32) = core::mem::transmute(FN_STAFF_RECORDS_ADD_KNOCKED_OUT_RECORD);
+            let f: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32) = core::mem::transmute(FN_STAFF_RECORDS_ADD_KNOCKED_OUT_RECORD as usize);
             f(read_usize(G_STAFF_RECORDS), club, comp, stage, round, weight);
         }
         _ => {}
@@ -1207,12 +1207,12 @@ pub(crate) unsafe extern "thiscall" fn cup_update_staff_records_for_status(cup: 
 /// year's hosts (+0x40) from HostCountry ([0xb5e134], `find_hosts`: push 0; push &b; push &a; push year; push id; ecx =
 /// [0xb5e134] -> thiscall, ret 0x14). With two hosts, the main national team (`exe::database_get_national_team`: push nation; add esp, 4 ->
 /// cdecl) of the one with the larger +0x8e (on a tie, the first); with one host, that of the first; with none, 0.
-pub(crate) unsafe fn season_honours(cup: Cup) -> (usize, usize, usize, usize) {
+pub(crate) unsafe fn season_honours(cup: Cup) -> (u32, u32, u32, u32) {
     let n = cup.team_count();
-    let (mut campeao, mut vice, mut terceiro) = (0usize, 0usize, 0usize);
+    let (mut campeao, mut vice, mut terceiro) = (0u32, 0u32, 0u32);
     let mut i = 0i16;
     while i < n {
-        let e = cup.team_table().wrapping_add((i as isize * 6) as usize);
+        let e = cup.team_table().wrapping_add((i as i32 * 6) as u32);
         match read_u8(e + 5) {
             1 => campeao = read_usize(e),
             2 => vice = read_usize(e),
@@ -1225,7 +1225,7 @@ pub(crate) unsafe fn season_honours(cup: Cup) -> (usize, usize, usize, usize) {
         i += 1;
     }
     let comp = read_usize(cup.addr() + 4);
-    let object = || read_usize(read_usize(G_COMP_OBJECT_TABLE).wrapping_add((read_i32(read_usize(cup.addr() + 4)) as isize * 4) as usize));
+    let object = || read_usize(read_usize(G_COMP_OBJECT_TABLE).wrapping_add((read_i32(read_usize(cup.addr() + 4)) as i32 * 4) as u32));
     if comp != 0 && read_i32(comp) == read_i32(KEY_CLUB_COMP_WELSH_PREMIER_CUP) {
         let mut j = 0i16;
         while j < cup.team_count() {
@@ -1238,13 +1238,13 @@ pub(crate) unsafe fn season_honours(cup: Cup) -> (usize, usize, usize, usize) {
         }
     }
     let o = object();
-    let has: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(read_usize(read_usize(o) + comp_vtable::HAS_HOST_COUNTRY));
-    let mut anfitria = 0usize;
+    let has: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute((read_usize(read_usize(o) + comp_vtable::HAS_HOST_COUNTRY)) as usize);
+    let mut anfitria = 0u32;
     if has(o) != 0 {
         let (mut a, mut b) = (0i32, 0i32);
         // simplification: the year goes in a register with garbage in the high 16 bits; 0x5fa730 receives a short
-        let k = exe::hostcountry_find_hosts(read_usize(G_HOST_COUNTRY), read_i32(read_usize(cup.addr() + 4)) as usize, cup.year() as u16 as u32, &mut a, &mut b, 0) as u8;
-        let nation = |x: i32| read_usize(G_NATION_TABLE).wrapping_add((x as isize * 0x122) as usize);
+        let k = exe::hostcountry_find_hosts(read_usize(G_HOST_COUNTRY), read_i32(read_usize(cup.addr() + 4)) as u32, cup.year() as u16 as u32, &mut a, &mut b, 0) as u8;
+        let nation = |x: i32| read_usize(G_NATION_TABLE).wrapping_add((x as i32 * 0x122) as u32);
         if k == 2 {
             let (na, nb) = (nation(a), nation(b));
             anfitria = if read_i16(na + nation::REPUTATION) < read_i16(nb + nation::REPUTATION) { exe::database_get_national_team(nb) } else { exe::database_get_national_team(na) };
@@ -1263,7 +1263,7 @@ pub(crate) unsafe fn season_honours(cup: Cup) -> (usize, usize, usize, usize) {
 /// the nation's main cup (is_main_national_cup), the semi-finalists go to UEFA
 /// (`exe::cup_register_semi_final_losers_for_uefa`: ecx = the cup -> thiscall, ret 0).
 /// Original: `Cup::record_season_honours` (0x519a90, Cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn cup_record_season_honours(cup: usize) {
+pub(crate) unsafe extern "thiscall" fn cup_record_season_honours(cup: u32) {
     let (campeao, vice, terceiro, anfitria) = season_honours(Cup(cup));
     exe::comp_util_add_history_record(cup, campeao, vice, terceiro, anfitria);
     let comp = read_usize(cup + 4);
@@ -1296,7 +1296,7 @@ pub(crate) unsafe fn semi_final_losers(cup: Cup) -> Option<(i32, i32)> {
     if semi == -1 || final_ == -1 {
         return None;
     }
-    let confrontos = |r: i16| read_usize(cup.tie_tables().wrapping_add((r as isize * 4) as usize));
+    let confrontos = |r: i16| read_usize(cup.tie_tables().wrapping_add((r as i32 * 4) as u32));
     let f0 = confrontos(final_);
     let (fa, fb) = (read_i16(f0), read_i16(f0 + 2));
     let n = read_i16(round_record(cup, semi as i32) + cup_round::TIES);
@@ -1304,8 +1304,8 @@ pub(crate) unsafe fn semi_final_losers(cup: Cup) -> Option<(i32, i32)> {
     let (mut a, mut b) = (-1i32, -1i32);
     let mut k = 0i16;
     'lacos: while k < n {
-        let t = base.wrapping_add((k as isize * 0x35) as usize);
-        for side in [0usize, 2] {
+        let t = base.wrapping_add((k as i32 * 0x35) as u32);
+        for side in [0u32, 2] {
             let x = read_i16(t + side);
             if x == fa || x == fb {
                 continue;
@@ -1331,29 +1331,29 @@ pub(crate) unsafe fn semi_final_losers(cup: Cup) -> Option<(i32, i32)> {
 /// to the UEFA seeding (`exe::uefaseeding_record_cup_semi_final_losers`: push b; push a; push competition id; ecx =
 /// `G_UEFA_SEEDING`; no add esp -> thiscall, ret `0xc`).
 /// Original: `Cup::register_semi_final_losers_for_uefa` (0x519fc0, Cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn register_semi_final_losers_for_uefa(cup: usize) {
+pub(crate) unsafe extern "thiscall" fn register_semi_final_losers_for_uefa(cup: u32) {
     if let Some((a, b)) = semi_final_losers(Cup(cup)) {
         exe::uefaseeding_record_cup_semi_final_losers(read_usize(G_UEFA_SEEDING), read_i32(read_usize(cup + 4)), a, b);
     }
 }
 
 /// O registro de 59 bytes da tabela da liga.
-pub(crate) const CUP_LEAGUE_TABLE_ROW_SIZE: usize = 0x3b;
+pub(crate) const CUP_LEAGUE_TABLE_ROW_SIZE: u32 = 0x3b;
 
 /// Copies one 59-byte row record (CUP_LEAGUE_TABLE_ROW_SIZE) from origem to destino.
-pub(crate) unsafe fn copy_row_59(target: usize, source: usize) {
-    core::ptr::copy(source as *const u8, target as *mut u8, CUP_LEAGUE_TABLE_ROW_SIZE);
+pub(crate) unsafe fn copy_row_59(target: u32, source: u32) {
+    core::ptr::copy(source as *const u8, target as *mut u8, CUP_LEAGUE_TABLE_ROW_SIZE as usize);
 }
 
 /// Puts table pair (i, j) in grid slots k and half + k, marks both slots and both clubs used, increments k.
-pub(crate) unsafe fn place_pair(grid: usize, posto: *mut u32, used: *mut u32, table: usize, i: usize, j: usize, k: &mut i32, half: i32) {
-    copy_row_59(grid + *k as usize * CUP_LEAGUE_TABLE_ROW_SIZE, table + i * CUP_LEAGUE_TABLE_ROW_SIZE);
+pub(crate) unsafe fn place_pair(grid: u32, posto: *mut u32, used: *mut u32, table: u32, i: u32, j: u32, k: &mut i32, half: i32) {
+    copy_row_59(grid + *k as u32 * CUP_LEAGUE_TABLE_ROW_SIZE, table + i * CUP_LEAGUE_TABLE_ROW_SIZE);
     let m = half + *k;
-    copy_row_59(grid + m as usize * CUP_LEAGUE_TABLE_ROW_SIZE, table + j * CUP_LEAGUE_TABLE_ROW_SIZE);
-    *posto.add(m as usize) = 1;
-    *posto.add(*k as usize) = 1;
-    *used.add(j) = 1;
-    *used.add(i) = 1;
+    copy_row_59(grid + m as u32 * CUP_LEAGUE_TABLE_ROW_SIZE, table + j * CUP_LEAGUE_TABLE_ROW_SIZE);
+    *posto.add(m as u32 as usize) = 1;
+    *posto.add(*k as u32 as usize) = 1;
+    *used.add(j as usize) = 1;
+    *used.add(i as usize) = 1;
     *k += 1;
 }
 
@@ -1374,21 +1374,21 @@ pub(crate) unsafe fn collect_fixture_teams(this: Cup, round: i32, game: i32, out
         }
         return *count;
     }
-    let reg = read_usize(this.tie_tables() + round as usize * 4) + (game as usize).wrapping_mul(0x35);
+    let reg = read_usize(this.tie_tables() + round as u32 * 4) + (game as u32).wrapping_mul(0x35);
     let a = read_i16(reg);
     if a == -1 {
         collect_fixture_teams(this, read_i16(reg + cup_tie::HOME_LINK_ROUND) as i32, read_i16(reg + cup_tie::HOME_LINK_TIE) as i32, out, count, caixa);
     } else {
-        *out.offset(*count as isize) = a;
+        *out.offset(*count as i32 as isize) = a;
         *count += 1;
     }
-    let reg = read_usize(this.tie_tables() + round as usize * 4) + (game as usize).wrapping_mul(0x35);
+    let reg = read_usize(this.tie_tables() + round as u32 * 4) + (game as u32).wrapping_mul(0x35);
     let b = read_i16(reg + cup_tie::AWAY_TEAM);
     if b == -1 {
         collect_fixture_teams(this, read_i16(reg + cup_tie::AWAY_LINK_ROUND) as i32, read_i16(reg + cup_tie::AWAY_LINK_TIE) as i32, out, count, caixa);
         return *count;
     }
-    *out.offset(*count as isize) = b;
+    *out.offset(*count as i32 as isize) = b;
     *count += 1;
     *count
 }
@@ -1401,7 +1401,7 @@ pub(crate) unsafe fn collect_fixture_teams(this: Cup, round: i32, game: i32, out
 /// Null output or count: the error box (Cup.cpp, line 0x158c) and the count (read through the null pointer when it is
 /// the count that is missing, which faults as in the original).
 /// Original: `Cup::collect_possible_teams` (0x5219b0, Cup.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn collect_possible_teams(this: usize, round: i32, game: i32, out: *mut i16, count: *mut i32) -> i32 {
+pub(crate) unsafe extern "thiscall" fn collect_possible_teams(this: u32, round: i32, game: i32, out: *mut i16, count: *mut i32) -> i32 {
     if out.is_null() || count.is_null() {
         show_error_at(0x9b55ac, 0x158c);
         return core::ptr::read_volatile(count); // as the original: the count, which faults when it is null
@@ -1416,7 +1416,7 @@ pub(crate) unsafe extern "thiscall" fn collect_possible_teams(this: usize, round
 /// 0..`round_count()` (Cup.cpp, line 0x154a), a cup with no clubs (`team_table()`, line 0x154f) or fixture −1 (line
 /// 0x1554): the error box and 0.
 /// Original: `Cup::get_fixture_side_teams` (0x521790, Cup.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn get_fixture_side_teams(this: usize, round: i32, game: i32, side: u32, out: *mut i16) -> i32 {
+pub(crate) unsafe extern "thiscall" fn get_fixture_side_teams(this: u32, round: i32, game: i32, side: u32, out: *mut i16) -> i32 {
     let this = Cup(this);
     let line = if round < 0 || round > this.round_count() as i32 {
         0x154a
@@ -1433,7 +1433,7 @@ pub(crate) unsafe extern "thiscall" fn get_fixture_side_teams(this: usize, round
     }
     let count = G_CUP_POSSIBLE_TEAM_COUNT as *mut i32;
     *count = 0;
-    let reg = CupTie(read_usize(this.tie_tables() + round as usize * 4) + (game as usize).wrapping_mul(0x35));
+    let reg = CupTie(read_usize(this.tie_tables() + round as u32 * 4) + (game as u32).wrapping_mul(0x35));
     let (c, r, j) = if side as u8 != 0 { (read_i16(reg.addr()), reg.addr() + cup_tie::HOME_LINK_ROUND, reg.addr() + cup_tie::HOME_LINK_TIE) } else { (reg.away_team(), reg.addr() + cup_tie::AWAY_LINK_ROUND, reg.addr() + cup_tie::AWAY_LINK_TIE) };
     if c != -1 {
         *out = c;
@@ -1450,7 +1450,7 @@ pub(crate) unsafe extern "thiscall" fn get_fixture_side_teams(this: usize, round
 /// Builds a date from day and year with Date::Date (0x549ef0).
 pub(crate) unsafe fn make_date(day: u32, year: u32) -> [u8; 8] {
     let mut d = [0u8; 8];
-    exe::new_date((&mut d) as *mut [u8; 8] as usize, day, year);
+    exe::new_date((&mut d) as *mut [u8; 8] as u32, day, year);
     d
 }
 
@@ -1460,25 +1460,25 @@ pub(crate) fn cup_date_day_year(d: &[u8; 8]) -> (u16, u16) {
 }
 
 /// Address of cup round k (0x68 bytes each at +0xa3), signed index.
-pub(crate) unsafe fn round_record_at(this: Cup, k: isize) -> usize {
-    (this.round_table() as isize).wrapping_add(k.wrapping_mul(0x68)) as usize
+pub(crate) unsafe fn round_record_at(this: Cup, k: i32) -> u32 {
+    (this.round_table() as i32).wrapping_add(k.wrapping_mul(0x68)) as u32
 }
 
 /// Date of cup round k (day +0, year byte +2 relative to cup +0x40), built like the original's blocks in `cup_update_for_date`.
-pub(crate) unsafe fn round_date(this: Cup, k: isize) -> [u8; 8] {
+pub(crate) unsafe fn round_date(this: Cup, k: i32) -> [u8; 8] {
     let r = round_record_at(this, k);
     let year = (read_u8(r + 2) as i8 as i16).wrapping_add((this.year() as u16) as i16) as u16 as u32;
     make_date((r as u32 & 0xffff_0000) | read_u16(r) as u32, year)
 }
 
 /// Calls the thiscall virtual at offset off of object p with no arguments.
-pub(crate) unsafe fn cup_call_virtual_no_args(p: Cup, off: usize) {
-    let f: unsafe extern "thiscall" fn(usize) = core::mem::transmute(read_usize(read_usize(p.addr()) + off));
+pub(crate) unsafe fn cup_call_virtual_no_args(p: Cup, off: u32) {
+    let f: unsafe extern "thiscall" fn(u32) = core::mem::transmute((read_usize(read_usize(p.addr()) + off)) as usize);
     f(p.addr())
 }
 
 /// Stage i of the cup ([+0xc][i]).
-pub(crate) unsafe fn cup_stage(this: Cup, i: usize) -> usize {
+pub(crate) unsafe fn cup_stage(this: Cup, i: u32) -> u32 {
     read_usize(this.stages() + i * 4)
 }
 
@@ -1496,15 +1496,15 @@ pub(crate) unsafe fn cup_stage(this: Cup, i: usize) -> usize {
 /// (with `season_set_up()`): the same with the round set-up (`exe::cup_set_up_round`) from `current_round()`, which
 /// also sets up on the round's pending date (`cup_tie::FIXTURE_STATE` of the round's stage).
 /// Original: `Cup::update_for_date` (0x51f890, Cup.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn cup_update_for_date(this: usize, today: usize, stage: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn cup_update_for_date(this: u32, today: u32, stage: u32) -> u32 {
     let this = Cup(this);
     if this.stage_index() == stage_index::MAIN {
         let mut completas = this.run_by_stages() != 0;
         if completas {
-            let mut i = 0usize;
+            let mut i = 0u32;
             while (i as i32) <= this.current_stage() as i32 {
                 let p = cup_stage(this, i);
-                let completa: unsafe extern "thiscall" fn(usize, u32, u32) -> u8 = core::mem::transmute(read_usize(read_usize(p) + comp_vtable::CHECK_COMPLETE));
+                let completa: unsafe extern "thiscall" fn(u32, u32, u32) -> u8 = core::mem::transmute((read_usize(read_usize(p) + comp_vtable::CHECK_COMPLETE)) as usize);
                 if completa(p, 0, 1) == 0 {
                     completas = false;
                     break;
@@ -1521,7 +1521,7 @@ pub(crate) unsafe extern "thiscall" fn cup_update_for_date(this: usize, today: u
                 if read_usize(this.addr() + 8) != 0 {
                     exe::comp_stats_update_season_end_records(read_usize(this.addr() + 8));
                 }
-                this.set_season_closed((1) as usize);
+                this.set_season_closed((1) as u32);
             }
         }
         if read_usize(this.addr() + 8) != 0 {
@@ -1529,10 +1529,10 @@ pub(crate) unsafe extern "thiscall" fn cup_update_for_date(this: usize, today: u
         }
     }
     if this.stage_index() == stage_index::MAIN {
-        let mut i = 0usize;
+        let mut i = 0u32;
         while (i as i32) <= this.current_stage() as i32 {
             let p = cup_stage(this, i);
-            let day: unsafe extern "thiscall" fn(usize, usize, u32) = core::mem::transmute(read_usize(read_usize(p) + comp_vtable::UPDATE_FOR_DATE));
+            let day: unsafe extern "thiscall" fn(u32, u32, u32) = core::mem::transmute((read_usize(read_usize(p) + comp_vtable::UPDATE_FOR_DATE)) as usize);
             day(p, G_CURRENT_DATE, stage);
             i += 1;
         }
@@ -1543,8 +1543,8 @@ pub(crate) unsafe extern "thiscall" fn cup_update_for_date(this: usize, today: u
         if read_u8(G_CURRENT_DAY_SLICE) != 1 {
             return 0;
         }
-        if n > 0 && read_u16(round_record_at(this, n as isize - 1) + 7) == 0x8c {
-            let r = round_record_at(this, n as isize - 1);
+        if n > 0 && read_u16(round_record_at(this, n as i32 - 1) + 7) == 0x8c {
+            let r = round_record_at(this, n as i32 - 1);
             let year = (read_u8(r + 2) as i8 as i16).wrapping_add((this.year() as u16) as i16) as u16 as u32;
             let d = make_date(read_u16(r) as u32, year);
             if cup_date_day_year(&d) == (hdia, hano) {
@@ -1559,7 +1559,7 @@ pub(crate) unsafe extern "thiscall" fn cup_update_for_date(this: usize, today: u
             return 0;
         }
         loop {
-            let (day, year) = cup_date_day_year(&round_date(this, k as isize));
+            let (day, year) = cup_date_day_year(&round_date(this, k as i32));
             // the year unsigned, the day signed
             if year > hano || (year == hano && day as i16 > hdia as i16) { // cps13: the draw date
                 return 0;
@@ -1576,8 +1576,8 @@ pub(crate) unsafe extern "thiscall" fn cup_update_for_date(this: usize, today: u
     if this.season_set_up() == 0 {
         return 0;
     }
-    if n > 0 && read_u16(round_record_at(this, n as isize - 1) + 7) == 0x8c {
-        let r = round_record_at(this, n as isize - 1);
+    if n > 0 && read_u16(round_record_at(this, n as i32 - 1) + 7) == 0x8c {
+        let r = round_record_at(this, n as i32 - 1);
         let year = (read_u8(r + 2) as i8 as i16).wrapping_add((this.year() as u16) as i16) as u16 as u32;
         let d = make_date(read_u16(r) as u32, year);
         if cup_date_day_year(&d) == (hdia, hano) {
@@ -1592,10 +1592,10 @@ pub(crate) unsafe extern "thiscall" fn cup_update_for_date(this: usize, today: u
         return 0;
     }
     loop {
-        let (day, year) = cup_date_day_year(&round_date(this, k as isize));
+        let (day, year) = cup_date_day_year(&round_date(this, k as i32));
         if (year, day) != (hano, hdia) { // cps13: the setup date
-            let current = this.current_round() as i8 as isize;
-            let p = read_usize((this.tie_tables() as isize + current * 4) as usize);
+            let current = this.current_round() as i8 as i32;
+            let p = read_usize((this.tie_tables() as i32 + current * 4) as u32);
             if read_u8(p + cup_tie::FIXTURE_STATE) == 0 {
                 return 0; // nem a data nem pendente
             }
@@ -1622,7 +1622,7 @@ pub(crate) unsafe extern "thiscall" fn cup_update_for_date(this: usize, today: u
 /// `exe::cup_move_round_fixtures_to_set_dates`, freed afterwards) and, with the cup in `G_COMP_OBJECT_TABLE[id]`, moves
 /// on to the next round (except the final `0x8c`) and takes `next_draw_round()` along. Returns 1.
 /// Original: `Cup::set_up_round` (0x51c800, Cup.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn set_up_round(this: usize, round: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn set_up_round(this: u32, round: u32) -> u32 {
     let this = Cup(this);
     let id = read_usize(read_usize(this.addr() + 4));
     let active = || read_usize(read_usize(G_COMP_OBJECT_TABLE) + id * 4) != 0;
@@ -1635,19 +1635,19 @@ pub(crate) unsafe extern "thiscall" fn set_up_round(this: usize, round: u32) -> 
         return u32::MAX;
     }
     let ad = this.tie_tables();
-    if read_u8(read_usize(ad + round as usize * 4) + cup_tie::FIXTURE_STATE) == 0 {
+    if read_u8(read_usize(ad + round as u32 * 4) + cup_tie::FIXTURE_STATE) == 0 {
         exe::cup_draw_round(this, round);
     }
-    let current = this.current_round() as i8 as isize;
+    let current = this.current_round() as i8 as i32;
     let base = this.round_table();
     let off = current * 0x68;
-    let n = *((base as isize + off + (cup_round::TIES as isize)) as *const i16) as i32;
+    let n = *((base as i32 + off + (cup_round::TIES as i32)) as *const i16) as i32;
     let mut without_club = false;
-    for i in 0..n.max(0) as usize {
-        let t = read_usize((this.tie_tables() as isize + current * 4) as usize) + i * 0x35;
-        for side in [0usize, 2] {
+    for i in 0..n.max(0) as u32 {
+        let t = read_usize((this.tie_tables() as i32 + current * 4) as u32) + i * 0x35;
+        for side in [0u32, 2] {
             let team = read_u16(t + side);
-            if team != 0xffff && read_usize(this.team_table() + (team as i16 as isize * 6) as usize) == 0 {
+            if team != 0xffff && read_usize(this.team_table() + (team as i16 as i32 * 6) as u32) == 0 {
                 without_club = true;
                 break;
             }
@@ -1658,24 +1658,24 @@ pub(crate) unsafe extern "thiscall" fn set_up_round(this: usize, round: u32) -> 
     }
     if without_club {
         // the requested round (not the current one) and the following ones are moved one day later
-        let r = round_record_at(this, ri as isize);
+        let r = round_record_at(this, ri as i32);
         let year = (read_u8(r + 2) as i8 as i16).wrapping_add((this.year() as u16) as i16) as u16 as u32;
         let mut d = make_date((this.team_table() as u32 & 0xffff_0000) | read_u16(r) as u32, year);
         let (mut amanha, mut copia) = ([0u8; 8], [0u8; 8]);
-        let p = exe::date_add_days((&mut d) as *mut [u8; 8] as usize, (&mut amanha) as *mut [u8; 8] as usize, 1);
-        exe::date_operator_3d((&mut d) as *mut [u8; 8] as usize, (&mut copia) as *mut [u8; 8] as usize, p);
+        let p = exe::date_add_days((&mut d) as *mut [u8; 8] as u32, (&mut amanha) as *mut [u8; 8] as u32, 1);
+        exe::date_operator_3d((&mut d) as *mut [u8; 8] as u32, (&mut copia) as *mut [u8; 8] as u32, p);
         let (day, year) = cup_date_day_year(&d);
         covered!("cps_13 round postponed");
-        let r = round_record_at(this, ri as isize);
+        let r = round_record_at(this, ri as i32);
         core::ptr::write_unaligned(r as *mut u16, day);
         *((r + 2) as *mut u8) = (year as u8).wrapping_sub(this.year() as u8);
         let mut k = ri + 1;
         while (k as i16) < (this.round_count() as u16) as i16 {
-            let r = round_record_at(this, k as i16 as isize);
+            let r = round_record_at(this, k as i16 as i32);
             let rano = (read_u8(r + 2) as i8 as i16).wrapping_add((this.year() as u16) as i16) as u16 as u32;
             let (odia, oano) = cup_date_day_year(&make_date((this.round_table() as u32 & 0xffff_0000) | read_u16(r) as u32, rano));
             if year > oano || (year == oano && day as i16 > odia as i16) {
-                let r = round_record_at(this, k as i16 as isize);
+                let r = round_record_at(this, k as i16 as i32);
                 core::ptr::write_unaligned(r as *mut u16, day);
                 *((r + 2) as *mut u8) = (year as u8).wrapping_sub(this.year() as u8);
             }
@@ -1684,8 +1684,8 @@ pub(crate) unsafe extern "thiscall" fn set_up_round(this: usize, round: u32) -> 
         return 1;
     }
     let mut i = 0i32;
-    while n > 0 && i < *((this.round_table() as isize + off + (cup_round::TIES as isize)) as *const i16) as i32 {
-        let mark = |i: i32| read_u8(read_usize((this.tie_tables() as isize + current * 4) as usize) + i as usize * 0x35 + cup_tie::FIXTURE_STATE);
+    while n > 0 && i < *((this.round_table() as i32 + off + (cup_round::TIES as i32)) as *const i16) as i32 {
+        let mark = |i: i32| read_u8(read_usize((this.tie_tables() as i32 + current * 4) as u32) + i as u32 * 0x35 + cup_tie::FIXTURE_STATE);
         if mark(i) == 1 {
             exe::cup_create_tie_fixtures(this, current as i32 as u32, i as u32, 1);
         }
@@ -1700,7 +1700,7 @@ pub(crate) unsafe extern "thiscall" fn set_up_round(this: usize, round: u32) -> 
     let p = exe::crt_operator_new(8 as u32);
     let data = if p != 0 {
         let base = this.round_table();
-        let r = (base as isize + off) as usize;
+        let r = (base as i32 + off) as u32;
         let year = (read_u8(r + 5) as i8 as i16).wrapping_add((this.year() as u16) as i16) as u16 as u32;
         let day = read_u16(r + 3) as u32;
         exe::new_date(p, (r as u32 & 0xffff_0000) | day, (base as u32 & 0xffff_0000) | year)
@@ -1715,7 +1715,7 @@ pub(crate) unsafe extern "thiscall" fn set_up_round(this: usize, round: u32) -> 
     if !active() {
         return 1;
     }
-    if read_u16((this.round_table() as isize + off + 7) as usize) != 0x8c {
+    if read_u16((this.round_table() as i32 + off + 7) as u32) != 0x8c {
         this.set_current_round(this.current_round().wrapping_add(1));
     }
     if (this.next_draw_round() as i8) < this.current_round() as i8 {
@@ -1730,11 +1730,11 @@ pub(crate) unsafe extern "thiscall" fn set_up_round(this: usize, round: u32) -> 
 /// `0x549ef0`, `0x54c8e0`, `0x417c10`.
 ///
 /// `alto_dia`/`alto_ano`: the high halves of the dwords that the original routine pushes to `0x549ef0`.
-pub(crate) unsafe fn add_illness_risk_before_match(f: Fixture, id: usize, nation: usize, high_day: u32, high_year: u32) {
+pub(crate) unsafe fn add_illness_risk_before_match(f: Fixture, id: u32, nation: u32, high_day: u32, high_year: u32) {
     let mut d = make_date((high_day & 0xffff_0000) | f.day() as u32, (high_year & 0xffff_0000) | f.year() as u32);
     let (mut vespera, mut copia) = ([0u8; 8], [0u8; 8]);
-    let p = exe::date_sub_days((&mut d) as *mut [u8; 8] as usize, (&mut vespera) as *mut [u8; 8] as usize, 1);
-    exe::date_operator_3d((&mut d) as *mut [u8; 8] as usize, (&mut copia) as *mut [u8; 8] as usize, p);
+    let p = exe::date_sub_days((&mut d) as *mut [u8; 8] as u32, (&mut vespera) as *mut [u8; 8] as u32, 1);
+    exe::date_operator_3d((&mut d) as *mut [u8; 8] as u32, (&mut copia) as *mut [u8; 8] as u32, p);
     exe::injury_add_illness_outbreak(read_usize(G_INJURY), &mut d, 3, id, nation);
 }
 
@@ -1747,55 +1747,55 @@ pub(crate) unsafe fn add_illness_risk_before_match(f: Fixture, id: usize, nation
 // the branches.
 
 /// Reads a u32 at a as usize.
-pub(crate) unsafe fn read_ptr(a: usize) -> usize {
-    read_u32(a) as usize
+pub(crate) unsafe fn read_ptr(a: u32) -> u32 {
+    read_u32(a) as u32
 }
 
 /// base + i × size with signed index (like the original's movsx).
-pub(crate) fn index_addr(base: usize, i: i32, size: usize) -> usize {
-    base.wrapping_add((i as isize).wrapping_mul(size as isize) as usize)
+pub(crate) fn index_addr(base: u32, i: i32, size: u32) -> u32 {
+    base.wrapping_add((i as i32).wrapping_mul(size as i32) as u32)
 }
 
 /// Address of tie k (0x35 bytes) of round r: [[cup + 0xad] + 4r] + 0x35k.
-pub(crate) unsafe fn tie_of_round(cup: Cup, r: i32, k: i32) -> usize {
+pub(crate) unsafe fn tie_of_round(cup: Cup, r: i32, k: i32) -> u32 {
     index_addr(read_ptr(index_addr(read_ptr(cup.addr() + cup::TIE_TABLES), r, 4)), k, 0x35)
 }
 
 /// Address of round r's 0x68-byte entry in [cup + 0xa3] (+0x18 team slots, +0x1a ties).
-pub(crate) unsafe fn round_entry(cup: Cup, r: i32) -> usize {
+pub(crate) unsafe fn round_entry(cup: Cup, r: i32) -> u32 {
     index_addr(read_ptr(cup.addr() + cup::ROUND_TABLE), r, 0x68)
 }
 
 /// Address of cup team t's 6-byte entry in [cup + 0xa7] (+0 club, +4 level).
-pub(crate) unsafe fn cup_team_entry(cup: Cup, t: i16) -> usize {
+pub(crate) unsafe fn cup_team_entry(cup: Cup, t: i16) -> u32 {
     index_addr(read_ptr(cup.addr() + cup::TEAM_TABLE), t as i32, 6)
 }
 
 /// Memory regions of all rounds' tie arrays (plus 0xb67a34), for the comparers.
-pub(crate) unsafe fn all_ties_regions(cup: Cup) -> Vec<(usize, usize)> {
+pub(crate) unsafe fn all_ties_regions(cup: Cup) -> Vec<(u32, u32)> {
     let mut v = vec![(G_MOUSE_LEFT_BUTTON_DOWN, 4)];
     for r in 0..(cup.round_count() as i32).max(0) {
         let f = read_ptr(index_addr(read_ptr(cup.addr() + cup::TIE_TABLES), r, 4));
         let n = read_i16(round_entry(cup, r) + cup_round::TIES) as i32;
         if f != 0 && n > 0 {
-            v.push((f, n as usize * 0x35));
+            v.push((f, n as u32 * 0x35));
         }
     }
     v
 }
 
 /// Shows Cup.cpp's "Memory Allocation Error" box for a line and text, then exits the game like the original.
-pub(crate) unsafe fn fatal_memory_error_box(row: u32, text: usize) -> ! {
-    let version: unsafe extern "C" fn(*mut u8, *mut u8, u32, usize) -> usize = core::mem::transmute(FN_UTILS_GET_VERSION_STRING);
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
-    let translate: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
-    let exit: unsafe extern "C" fn(i32) -> ! = core::mem::transmute(FN_CRT_EXIT);
+pub(crate) unsafe fn fatal_memory_error_box(row: u32, text: u32) -> ! {
+    let version: unsafe extern "C" fn(*mut u8, *mut u8, u32, u32) -> u32 = core::mem::transmute(FN_UTILS_GET_VERSION_STRING as usize);
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
+    let translate: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
+    let exit: unsafe extern "C" fn(i32) -> ! = core::mem::transmute(FN_CRT_EXIT as usize);
     let (mut nome, mut ext) = ([0u8; 256], [0u8; 256]);
     exe::crt_strtok(0x9b55ac, 0, 0, nome.as_mut_ptr(), ext.as_mut_ptr());
     let s = version(nome.as_mut_ptr(), ext.as_mut_ptr(), row, text);
     format(0xae24d0, 0x9a8120, s, nome.as_ptr(), ext.as_ptr(), row, text);
     translate(0xae28bc, 0x9a8108);
-    translate(0xae26c4, 0x9a7ff8, 0xae24d0usize);
+    translate(0xae26c4, 0x9a7ff8, 0xae24d0u32);
     exe::gui_show_message_box(0xae28bc, 0xae26c4, 0);
     write_u32(G_MOUSE_LEFT_BUTTON_DOWN, 0);
     exe::game_fatal_cleanup();
@@ -1818,7 +1818,7 @@ pub(crate) unsafe fn fatal_memory_error_box(row: u32, text: usize) -> ! {
 /// the drawn tie (`set_feeder_tie`) and the side (`set_feeder_side`: 1 home, 0 away). Frees the array
 /// (`exe::crt_free`).
 /// Original: `Cup::randomize_round_teams` (0x51e220, Cup.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn randomize_round_teams(cup: usize, round: u32) {
+pub(crate) unsafe extern "thiscall" fn randomize_round_teams(cup: u32, round: u32) {
     let r = round as i16 as i32;
     let slots = read_i16(round_entry(Cup(cup), r) + cup_round::TEAMS) as i32;
     let array = exe::crt_malloc(slots.wrapping_mul(7) as u32);
@@ -1830,7 +1830,7 @@ pub(crate) unsafe extern "thiscall" fn randomize_round_teams(cup: usize, round: 
     let mut n: i16 = 0;
     let mut k: i32 = 0;
     while (k as i16) < read_i16(round_entry(Cup(cup), r) + cup_round::TIES) {
-        for (lado, ligado, jogo) in [(0usize, 0xeusize, 0xausize), (2, 0x10, 0xc)] {
+        for (lado, ligado, jogo) in [(0u32, 0xeu32, 0xau32), (2, 0x10, 0xc)] {
             let t = tie_of_round(Cup(cup), r, k as i16 as i32);
             let e = entry(n);
             n = n.wrapping_add(1);
@@ -1904,7 +1904,7 @@ pub(crate) unsafe extern "thiscall" fn randomize_round_teams(cup: usize, round: 
             }
         };
         let t = tie_of_round(Cup(cup), r, s as i32);
-        let (lado, ligado, jogo) = if home { (0usize, 0xeusize, 0xausize) } else { (2, 0x10, 0xc) };
+        let (lado, ligado, jogo) = if home { (0u32, 0xeu32, 0xau32) } else { (2, 0x10, 0xc) };
         write_u16(t + lado, read_i16(e) as u16);
         write_u16(t + ligado, read_i16(e + 2) as u16);
         write_u16(t + jogo, read_i16(e + 4) as u16);
@@ -1920,8 +1920,8 @@ pub(crate) unsafe extern "thiscall" fn randomize_round_teams(cup: usize, round: 
 }
 
 /// Swaps the word pairs `separate_shared_stadium_ties` swaps in tie t: home/away (+0/+2), +0xe/+0x10 and +0xa/+0xc.
-pub(crate) unsafe fn swap_tie_sides(t: usize) {
-    for (a, b) in [(0usize, 2usize), (0xe, 0x10), (0xa, 0xc)] {
+pub(crate) unsafe fn swap_tie_sides(t: u32) {
+    for (a, b) in [(0u32, 2u32), (0xe, 0x10), (0xa, 0xc)] {
         let (x, y) = (read_i16(t + a), read_i16(t + b));
         write_u16(t + a, y as u16);
         write_u16(t + b, x as u16);
@@ -1936,9 +1936,9 @@ pub(crate) unsafe fn swap_tie_sides(t: usize) {
 /// `home_link_round()`/`home_link_tie()` becomes 1 (home), the one at `away_link_round()`/`away_link_tie()` becomes 0.
 /// The two fixtures in the same stadium no longer fall on the same side.
 /// Original: `Cup::separate_shared_stadium_ties` (0x522610, Cup.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn separate_shared_stadium_ties(cup: usize, round: u32) {
+pub(crate) unsafe extern "thiscall" fn separate_shared_stadium_ties(cup: u32, round: u32) {
     let r = round as i16 as i32;
-    let stadium = |t: i16| read_u32(read_ptr(cup_team_entry(Cup(cup), t)) as usize + club::STADIUM);
+    let stadium = |t: i16| read_u32(read_ptr(cup_team_entry(Cup(cup), t)) as u32 + club::STADIUM);
     let mut n = read_i16(round_entry(Cup(cup), r) + cup_round::TIES);
     let mut i: i32 = 0;
     while (i as i16) < n {
@@ -1948,7 +1948,7 @@ pub(crate) unsafe extern "thiscall" fn separate_shared_stadium_ties(cup: usize, 
         while (j as i16) < n {
             let fj = CupTie(tie_of_round(Cup(cup), r, j as i16 as i32));
             let mut dividem = false;
-            for side in [0usize, 2] {
+            for side in [0u32, 2] {
                 let a = if side == 0 { home_i } else { read_i16(fi + 2) };
                 let b = read_i16(fj.addr() + side);
                 if a != -1 && b != -1 {
@@ -1996,12 +1996,12 @@ pub(crate) fn interpolate_by_round(low: u32, high: u32, round: u32, rounds: u32)
 }
 
 /// Level read_i8(+4 + signed) of a cup entry.
-pub(crate) unsafe fn entry_level(e: usize) -> i32 {
+pub(crate) unsafe fn entry_level(e: u32) -> i32 {
     read_i8(e + 4) as i32
 }
 
 /// Reputation (+0x80) of the club (+0) of a cup entry.
-pub(crate) unsafe fn entry_club_reputation(e: usize) -> i32 {
+pub(crate) unsafe fn entry_club_reputation(e: u32) -> i32 {
     read_i16(read_usize(e) + club::REPUTATION) as i32
 }
 
@@ -2011,7 +2011,7 @@ pub(crate) unsafe fn entry_club_reputation(e: usize) -> i32 {
 /// `cup_compare_entries_by_level_desc(a, b)`: the qsort of the cup entries (draws of the UEFA Cup, the Intertoto and
 /// the cups of Japan and Scotland). Hot (called by qsort): no counter.
 /// Original: `cup_compare_entries_by_level_desc` (0x522190, Cup.cpp, cdecl).
-pub(crate) unsafe extern "C" fn cup_compare_entries_by_level_desc(a: usize, b: usize) -> i32 {
+pub(crate) unsafe extern "C" fn cup_compare_entries_by_level_desc(a: u32, b: u32) -> i32 {
     let r = entry_level(b) - entry_level(a); // the highest level first
     if r != 0 {
         return r;
@@ -2021,7 +2021,7 @@ pub(crate) unsafe extern "C" fn cup_compare_entries_by_level_desc(a: usize, b: u
 
 /// qsort comparator of cup entries by level (+4), lowest first; on a tie by club reputation (+0x80), lowest first
 /// Original: `cup_compare_entries_by_level_asc` (0x5221c0, Cup.cpp, cdecl).
-pub(crate) unsafe extern "C" fn cup_compare_entries_by_level_asc(a: usize, b: usize) -> i32 {
+pub(crate) unsafe extern "C" fn cup_compare_entries_by_level_asc(a: u32, b: u32) -> i32 {
     let r = entry_level(a) - entry_level(b); // the lowest level first
     if r != 0 {
         return r;
@@ -2160,7 +2160,7 @@ pub(crate) unsafe fn fixture_winner_after_penalties(this: Cup, f: Fixture) -> u3
     let (c1, c2) = (f.home_club(), f.away_club());
     let (mut s1, mut s2) = (0i8, 0i8);
     let t = this.team_table();
-    for k in 0..n as usize {
+    for k in 0..n as u32 {
         let e = t + 6 * k;
         if read_usize(e) == c1.addr() {
             s1 = read_i8(e + 4);
@@ -2180,7 +2180,7 @@ pub(crate) unsafe fn fixture_winner_after_penalties(this: Cup, f: Fixture) -> u3
 /// time, 4/5 on penalties, 8 walkover; −3 with `0x2000`. Null fixture: the error box (Cup.cpp, line 0x8df) and −1. A draw
 /// on penalties: the error box (line 0x97e) and then the walkover and points rules (`fixture_winner_after_penalties`).
 /// Original: `Cup::decide_fixture_winner` (0x51c020, Cup.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn decide_fixture_winner(this: usize, game: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn decide_fixture_winner(this: u32, game: u32) -> u32 {
     if game == 0 {
         show_error_at(0x9b55ac, 0x8df);
         return u32::MAX;
@@ -2194,8 +2194,8 @@ pub(crate) unsafe extern "thiscall" fn decide_fixture_winner(this: usize, game: 
 }
 
 /// Body of `decide_tie_winner`: the winning side of a tie over its legs, or None on an unresolved penalty draw.
-pub(crate) unsafe fn tie_winner_side(conf: usize, j: Fixture) -> Option<u32> {
-    let t = |k: usize| read_i8(conf + k);
+pub(crate) unsafe fn tie_winner_side(conf: u32, j: Fixture) -> Option<u32> {
+    let t = |k: u32| read_i8(conf + k);
     let fl = (j.tie_rules() as i16) as u16;
     if t(cup_tie::NEXT_MATCH) as u8 != 1 {
         // first leg (or single match) of the tie: 3
@@ -2350,7 +2350,7 @@ pub(crate) unsafe fn tie_winner_side(conf: usize, j: Fixture) -> Option<u32> {
 /// nothing decided: 4. Points (`0x10`) and rule `0x2000` have their own branches. A draw on penalties: the error box
 /// (Cup.cpp, line 0x11d1) and 4.
 /// Original: `Cup::decide_tie_winner` (0x51f2f0, Cup.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn decide_tie_winner(_this: usize, tie: usize, game: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn decide_tie_winner(_this: u32, tie: u32, game: u32) -> u32 {
     match tie_winner_side(tie, Fixture(game)) {
         Some(r) => r,
         None => {
@@ -2362,7 +2362,7 @@ pub(crate) unsafe extern "thiscall" fn decide_tie_winner(_this: usize, tie: usiz
 
 /// the qsort comparison of the 7-byte draw entries: the higher seed (+6) first
 /// Original: `cup_compare_draw_entries_by_seed` (0x51ebc0, Cup.cpp, cdecl).
-pub(crate) unsafe extern "C" fn cup_compare_draw_entries_by_seed(a: usize, b: usize) -> i32 {
+pub(crate) unsafe extern "C" fn cup_compare_draw_entries_by_seed(a: u32, b: u32) -> i32 {
     covered!("cpm_1 seeding order");
     read_i8(b + 6) as i32 - read_i8(a + 6) as i32 // the largest first
 }
@@ -2375,13 +2375,13 @@ pub(crate) unsafe fn date_on_weekday(day: u32, month: u32, year: u32, week: u32)
 }
 
 /// Address of the 104-byte record of round rodada (signed word) from rodadas.
-pub(crate) fn round_record_from_base(rounds: usize, round: u32) -> usize {
-    rounds.wrapping_add((round as i16 as isize * 104) as usize)
+pub(crate) fn round_record_from_base(rounds: u32, round: u32) -> u32 {
+    rounds.wrapping_add((round as i16 as i32 * 104) as u32)
 }
 
 /// stores the cup round draw date: the day number and the year offset from the base year
 /// Original: `cup_set_round_draw_date` (0x521e60, Cup.cpp, cdecl).
-pub(crate) unsafe extern "C" fn cup_set_round_draw_date(rounds: usize, round: u32, day: u32, month: u32, years: u32, week: u32, base: u32) -> usize {
+pub(crate) unsafe extern "C" fn cup_set_round_draw_date(rounds: u32, round: u32, day: u32, month: u32, years: u32, week: u32, base: u32) -> u32 {
     let (d, a) = date_on_weekday(day, month, base.wrapping_add(years), week);
     let r = round_record_from_base(rounds, round);
     write_u16(r, d);
@@ -2391,29 +2391,29 @@ pub(crate) unsafe extern "C" fn cup_set_round_draw_date(rounds: usize, round: u3
 
 /// stores the cup round match date, its match time and the venue flags
 /// Original: `cup_set_round_match_date` (0x521eb0, Cup.cpp, cdecl).
-pub(crate) unsafe extern "C" fn cup_set_round_match_date(rounds: usize, round: u32, day: u32, month: u32, years: u32, week: u32, hour: u32, base: u32, mando: u32) -> usize {
+pub(crate) unsafe extern "C" fn cup_set_round_match_date(rounds: u32, round: u32, day: u32, month: u32, years: u32, week: u32, hour: u32, base: u32, mando: u32) -> u32 {
     let (d, a) = date_on_weekday(day, month, base.wrapping_add(years), week);
     let r = CupRound(round_record_from_base(rounds, round));
     r.set_day((d) as i16); // match day
     r.set_year_offset(a.wrapping_sub(base as u8));
     r.set_time_slice(hour as u8);
-    r.set_venue_value((mando) as usize);
+    r.set_venue_value((mando) as u32);
     r.addr()
 }
 
 /// Address of cup round r: 104-byte record in [cup + 0xa3].
-pub(crate) unsafe fn cup_cup_round(cup: Cup, r: i32) -> usize {
-    (cup.round_table() as isize + r as isize * 104) as usize
+pub(crate) unsafe fn cup_cup_round(cup: Cup, r: i32) -> u32 {
+    (cup.round_table() as i32 + r as i32 * 104) as u32
 }
 
 /// Address of bracket row k of round r: [[cup + 0xad] + 4r] + 53k.
-pub(crate) unsafe fn bracket_row(cup: Cup, r: i32, k: i32) -> usize {
-    (*((cup.tie_tables() as isize + r as isize * 4) as *const usize) as isize + k as isize * 53) as usize
+pub(crate) unsafe fn bracket_row(cup: Cup, r: i32, k: i32) -> u32 {
+    (*((cup.tie_tables() as i32 + r as i32 * 4) as *const u32) as i32 + k as i32 * 53) as u32
 }
 
 /// Address of the cup's 6-byte team slot v: [cup + 0xa7] + 6v.
-pub(crate) unsafe fn team_slot(cup: Cup, v: i16) -> usize {
-    (cup.team_table() as isize + v as isize * 6) as usize
+pub(crate) unsafe fn team_slot(cup: Cup, v: i16) -> u32 {
+    (cup.team_table() as i32 + v as i32 * 6) as u32
 }
 
 /// Copies the round rules onto the match and, with a decision on a draw, marks who goes through by both sides' levels.
@@ -2422,7 +2422,7 @@ pub(crate) unsafe fn team_slot(cup: Cup, v: i16) -> usize {
 /// of the slot, signed) of the two sides of tie `key` decides: home team lower removes `0x800` and sets `0x1000`;
 /// higher keeps `0x800`; equal removes `0x800` and sets 1.
 /// Original: `Cup::apply_round_rules_to_match` (0x521d60, Cup.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn apply_round_rules_to_match(cup: usize, game: usize, key: i32) {
+pub(crate) unsafe extern "thiscall" fn apply_round_rules_to_match(cup: u32, game: u32, key: i32) {
     let game = Fixture(game);
     let r = game.round_number() as i32;
     let marks = (game.addr() + fixture::TIE_RULES) as *mut u16;
@@ -2432,7 +2432,7 @@ pub(crate) unsafe extern "thiscall" fn apply_round_rules_to_match(cup: usize, ga
         return;
     }
     let row = bracket_row(Cup(cup), r, key);
-    let level = |o: usize| read_i8(team_slot(Cup(cup), read_i16(row + o)) + 4);
+    let level = |o: u32| read_i8(team_slot(Cup(cup), read_i16(row + o)) + 4);
     let (a, b) = (level(0), level(2));
     let m = if a < b { (m ^ 0x800) | 0x1000 } else if a > b { m | 0x800 } else { (m ^ 0x800) | 1 };
     core::ptr::write_unaligned(marks, m);
@@ -2442,7 +2442,7 @@ pub(crate) unsafe extern "thiscall" fn apply_round_rules_to_match(cup: usize, ga
 /// if none. It looks at both sides of each tie (53 bytes; a negative slot is empty). The number of ties is word
 /// `cup_round::TIES` of the round. Null match: the error box (Cup.cpp, line 0x387) and -1.
 /// Original: `Cup::find_tree_slot_for_fixture` (0x519c90, Cup.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn find_tree_slot_for_fixture(cup: usize, game: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn find_tree_slot_for_fixture(cup: u32, game: u32) -> i32 {
     let game = Fixture(game);
     if game.is_null() {
         show_error_at(0x9b55ac, 0x387);
@@ -2455,7 +2455,7 @@ pub(crate) unsafe extern "thiscall" fn find_tree_slot_for_fixture(cup: usize, ga
         let row = bracket_row(Cup(cup), r, i);
         for o in [0, 2] {
             let v = read_i16(row + o);
-            if v >= 0 && *(read_usize(team_slot(Cup(cup), v)) as *const usize) == home {
+            if v >= 0 && *(read_usize(team_slot(Cup(cup), v)) as *const u32) == home {
                 return i;
             }
         }
@@ -2468,7 +2468,7 @@ pub(crate) unsafe extern "thiscall" fn find_tree_slot_for_fixture(cup: usize, ga
 /// first-leg score difference (`home_aggregate()`/`away_aggregate()`, `0xff` with no first leg) for side `second`, plus
 /// 1 (`0xff` below 1). Returns only `al`.
 /// Original: `cup_match_importance` (0x5221f0, Cup.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn cup_match_importance(cup: usize, fixture: usize, second: u8, margin: *mut u8) -> u8 {
+pub(crate) unsafe extern "thiscall" fn cup_match_importance(cup: u32, fixture: u32, second: u8, margin: *mut u8) -> u8 {
     let cup = Cup(cup);
     let fixture = Fixture(fixture);
     let mut al = (fixture.round_number() as u8).wrapping_sub(cup.round_count() as u8).wrapping_add(cup.importance_bias());
@@ -2500,7 +2500,7 @@ pub(crate) unsafe extern "thiscall" fn cup_match_importance(cup: usize, fixture:
 /// 1 in round `0x96` or 3 in `0x8c` (`round_name()`): to the competition region (`exe::news_send_to_comp_region`);
 /// otherwise to the club manager (`exe::news_send_to_club_manager`). Returns 1.
 /// Original: `Cup::add_team_result_news` (0x519690, Cup.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn add_team_result_news(cup: usize, club: usize, outcome: u32, a3: u32, p: usize, a5: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn add_team_result_news(cup: u32, club: u32, outcome: u32, a3: u32, p: u32, a5: u32) -> u32 {
     let cup = Cup(cup);
     let p = Fixture(p);
     let club = Club(club);
@@ -2510,14 +2510,14 @@ pub(crate) unsafe extern "thiscall" fn add_team_result_news(cup: usize, club: us
         return 0;
     }
     let comp = read_usize(read_usize(G_COMP_OBJECT_TABLE).wrapping_add(read_usize(read_usize(cup.addr() + 4)).wrapping_mul(4)));
-    let virtual44: unsafe extern "thiscall" fn(usize, usize, u32, u32, *mut u32, usize, u32) -> i32 = core::mem::transmute(read_usize(read_usize(comp) + comp_vtable::UPDATE_STAFF_RECORDS_FOR_STATUS));
+    let virtual44: unsafe extern "thiscall" fn(u32, u32, u32, u32, *mut u32, u32, u32) -> i32 = core::mem::transmute((read_usize(read_usize(comp) + comp_vtable::UPDATE_STAFF_RECORDS_FOR_STATUS)) as usize);
     let r = virtual44(comp, club.addr(), outcome, a3, &mut out, p.addr(), a5);
     if r == -1 || p.is_null() {
         return 0;
     }
     covered!("cpx_13 outcome news");
     let mut local = [0u32; 0x38]; // the local news item (0xe0 bytes)
-    let n = local.as_mut_ptr() as usize;
+    let n = local.as_mut_ptr() as u32;
     exe::new_newsitem(n, 0x10, 0);
     exe::newsitem_set_slot(n, 0, read_usize(club.addr()) as u32);
     exe::newsitem_set_slot(n, 1, read_usize(read_usize(cup.addr() + 4)) as u32);
@@ -2529,7 +2529,7 @@ pub(crate) unsafe extern "thiscall" fn add_team_result_news(cup: usize, club: us
     exe::comp_util_write_fixture_to_news_slots(p, n, cursor.as_mut_ptr());
     let k = p.round_number() as i32;
     let proxima = if k < cup.round_count() as i32 - 1 {
-        let v = read_i16(cup.round_table().wrapping_add((k as usize).wrapping_mul(cup_round::SIZE)) + cup_round::ROUND_CODE + 0x68);
+        let v = read_i16(cup.round_table().wrapping_add((k as u32).wrapping_mul(cup_round::SIZE)) + cup_round::ROUND_CODE + 0x68);
         if v != 0x8c { v as i32 } else { -1 }
     } else {
         -1
@@ -2558,7 +2558,7 @@ pub(crate) unsafe extern "thiscall" fn add_team_result_news(cup: usize, club: us
 /// `stages()`) must be complete (method `comp_vtable::CHECK_COMPLETE` with 0, 1) and the current one must be the last
 /// (`stage_count()` − 1); otherwise 0. Apart from that, 1.
 /// Original: `Cup::check_complete` (0x521e00, Cup.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn cup_check_complete(this: usize, stages: u32, _x: u32) -> u8 {
+pub(crate) unsafe extern "thiscall" fn cup_check_complete(this: u32, stages: u32, _x: u32) -> u8 {
     let this = Cup(this);
     if this.run_by_stages() == 0 {
         return 0;
@@ -2568,8 +2568,8 @@ pub(crate) unsafe extern "thiscall" fn cup_check_complete(this: usize, stages: u
     }
     let mut i = 0i32;
     while i <= this.current_stage() as i32 {
-        let stage = read_usize(this.stages().wrapping_add(i as usize * 4));
-        let completa: unsafe extern "thiscall" fn(usize, u32, u32) -> u8 = core::mem::transmute(read_usize(read_usize(stage) + comp_vtable::CHECK_COMPLETE));
+        let stage = read_usize(this.stages().wrapping_add(i as u32 * 4));
+        let completa: unsafe extern "thiscall" fn(u32, u32, u32) -> u8 = core::mem::transmute((read_usize(read_usize(stage) + comp_vtable::CHECK_COMPLETE)) as usize);
         if completa(stage, 0, 1) == 0 {
             return 0; // an incomplete stage
         }
@@ -2596,10 +2596,10 @@ pub(crate) unsafe extern "thiscall" fn cup_check_complete(this: usize, stages: u
 /// news item `0x14` goes to the clubs if one has a human manager. With no slot (end of the slots or an empty slot):
 /// only the news, with the fixture data.
 /// Original: `Cup::move_round_fixtures_to_set_dates` (0x51ebe0, Cup.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn move_round_fixtures_to_set_dates(this: usize, data: usize, round: u32) {
+pub(crate) unsafe extern "thiscall" fn move_round_fixtures_to_set_dates(this: u32, data: u32, round: u32) {
     let this = Cup(this);
     let mut news = [0u32; 0x38];
-    let n1 = news.as_mut_ptr() as usize;
+    let n1 = news.as_mut_ptr() as u32;
     exe::new_newsitem(n1, 0x14, 0);
     let id = read_usize(read_usize(this.addr() + 4));
     let e = cup_round_entry(this, round);
@@ -2607,7 +2607,7 @@ pub(crate) unsafe extern "thiscall" fn move_round_fixtures_to_set_dates(this: us
         return;
     }
     let mut list = [0u8; 0x10];
-    let l = Llist(list.as_mut_ptr() as usize);
+    let l = Llist(list.as_mut_ptr() as u32);
     exe::new_llist(l);
     if collect_round_fixtures(this, data, round, l) != 0 {
         exe::newsitem_set_slot(n1, 0, read_usize(read_usize(this.addr() + 4)) as u32);
@@ -2615,7 +2615,7 @@ pub(crate) unsafe extern "thiscall" fn move_round_fixtures_to_set_dates(this: us
         exe::newsitem_set_slot(n1, 2, read_i16(cup_round_entry(this, round) + 7) as i32 as u32);
         exe::newsitem_set_slot(n1, 5, (read_u8(cup_round_entry(this, round) + cup_round::LEGS) == 2) as u32);
         // match news item 0x14 (data 3, 4, 6, 7, 8) to both clubs, if either has a human manager
-        let news_of_game = |c1: usize, c2: usize, i1: usize, i2: usize, est: usize, day: u16, year: u16| {
+        let news_of_game = |c1: u32, c2: u32, i1: u32, i2: u32, est: u32, day: u16, year: u16| {
             if cup_has_human_manager(c1) || cup_has_human_manager(c2) {
                 if cup_has_human_manager(c1) {
                     exe::newsitem_set_slot(n1, 3, i1 as u32);
@@ -2632,26 +2632,26 @@ pub(crate) unsafe extern "thiscall" fn move_round_fixtures_to_set_dates(this: us
             }
         };
         l.set_cursor(l.head());
-        let mut j = 0usize;
+        let mut j = 0u32;
         let mut f = exe::llist_get_next(l);
         while f != 0 {
             if this.stage_index() == read_u8(f + fixture::STAGE_INDEX) {
                 let e = cup_round_entry(this, round);
                 if j < 0x38 && read_u8(e + j + cup_round::SLOT_CODE) != 0xff {
                     let mut buf = [0u8; 0x50];
-                    let r = Fixture(buf.as_mut_ptr() as usize);
+                    let r = Fixture(buf.as_mut_ptr() as u32);
                     core::ptr::copy_nonoverlapping(f as *const u8, r.addr() as *mut u8, 0x4f);
                     if fixture_on_round_date(this, e, Fixture(f)) {
                         let p = exe::crt_operator_new(8);
                         let dp = if p != 0 { exe::new_date(p, read_i16(f + fixture::DAY) as u16 as u32, read_i16(f + fixture::YEAR) as u16 as u32) } else { 0 };
                         let mut t = [0u8; 8];
-                        let pt = t.as_mut_ptr() as usize;
+                        let pt = t.as_mut_ptr() as u32;
                         exe::date_date_54a110(pt);
                         let e = cup_round_entry(this, round);
                         exe::date_get_nearest_weekday(dp, read_u8(e + j + cup_round::SLOT_WEEKDAY) as i8 as i16 as u16 as u32, pt); // cqc7: the scheduled weekday
                         if read_u8(cup_round_entry(this, round) + j + cup_round::SLOT_CODE) != 3 {
                             let mut noticia2 = [0u32; 0x38];
-                            let n2 = noticia2.as_mut_ptr() as usize;
+                            let n2 = noticia2.as_mut_ptr() as u32;
                             exe::new_newsitem(n2, 3, 0);
                             exe::newsitem_set_slot(n2, 0, r.home_club_id() as u32);
                             exe::newsitem_set_slot(n2, 1, r.away_club_id() as u32);
@@ -2723,7 +2723,7 @@ pub(crate) unsafe extern "thiscall" fn move_round_fixtures_to_set_dates(this: us
 /// `run_by_stages` = 1. Finally the number of the first tie of each round (`cup_round::FIRST_TIE_NUMBER`), from back to
 /// front.
 /// Original: `Cup::map_fixture_tree` (0x518790, Cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn map_fixture_tree(this: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn map_fixture_tree(this: u32) -> i32 {
     let this = Cup(this);
     let t = exe::crt_malloc((this.round_count() as i32 as u32) << 2);
     this.set_tie_tables(t);
@@ -2738,8 +2738,8 @@ pub(crate) unsafe extern "thiscall" fn map_fixture_tree(this: usize) -> i32 {
             return -1;
         }
         let v = exe::crt_malloc((n as i32 * 0x35) as u32);
-        write_usize(this.tie_tables() + i as usize * 4, v);
-        if read_usize(this.tie_tables() + i as usize * 4) == 0 {
+        write_usize(this.tie_tables() + i as u32 * 4, v);
+        if read_usize(this.tie_tables() + i as u32 * 4) == 0 {
             fatal_memory_error_box(0x9e, 0x9b55d8);
         }
         i += 1;
@@ -2747,7 +2747,7 @@ pub(crate) unsafe extern "thiscall" fn map_fixture_tree(this: usize) -> i32 {
     if this.team_table() != 0 {
         let mut k = 0i32;
         while k < this.team_count() as i32 {
-            write_u8(this.team_table() + k as usize * 6 + 5, 0);
+            write_u8(this.team_table() + k as u32 * 6 + 5, 0);
             k += 1;
         }
     }
@@ -2761,11 +2761,11 @@ pub(crate) unsafe extern "thiscall" fn map_fixture_tree(this: usize) -> i32 {
         let mut j = 0i32;
         while j < read_i16(comp_cup_round(this, i) + cup_round::TIES) as i32 {
             let c = cup_tie(this, i, j);
-            for k in [0usize, 2, 6, 0xa, 0xc, 0xe, 0x10, 0x12] {
+            for k in [0u32, 2, 6, 0xa, 0xc, 0xe, 0x10, 0x12] {
                 write_u16(c + k, 0xffff);
             }
             write_u16(c + cup_tie::FEEDER_SIDE, 0);
-            for k in 0x14..=0x31usize {
+            for k in 0x14..=0x31u32 {
                 write_u8(c + k, 0xff);
             }
             write_u8(c + cup_tie::REPLAYS_PLAYED, 0);
@@ -2783,7 +2783,7 @@ pub(crate) unsafe extern "thiscall" fn map_fixture_tree(this: usize) -> i32 {
         let order = if n != 0 { exe::crt_malloc(n as i32 as u32) } else { 0 };
         let mut k = 0i32;
         while k < read_i16(comp_cup_round(this, r) + cup_round::TIES) as i32 {
-            write_u8(order + k as usize, k as u8);
+            write_u8(order + k as u32, k as u8);
             k += 1;
         }
         let nn = read_i16(comp_cup_round(this, r) + cup_round::TIES) as i32;
@@ -2791,8 +2791,8 @@ pub(crate) unsafe extern "thiscall" fn map_fixture_tree(this: usize) -> i32 {
         if next < nn / 2 && nn > 0 {
             let (mut q, mut conta) = (0i32, nn);
             loop {
-                let a = exe::utils_random(conta) as usize;
-                let b = exe::utils_random(read_i16(comp_cup_round(this, r) + cup_round::TIES) as i32) as usize;
+                let a = exe::utils_random(conta) as u32;
+                let b = exe::utils_random(read_i16(comp_cup_round(this, r) + cup_round::TIES) as i32) as u32;
                 let x = read_u8(order + a);
                 write_u8(order + a, read_u8(order + b));
                 write_u8(order + b, x);
@@ -2806,7 +2806,7 @@ pub(crate) unsafe extern "thiscall" fn map_fixture_tree(this: usize) -> i32 {
         let mut k = 0i32;
         while k < read_i16(comp_cup_round(this, r) + cup_round::TIES) as i32 {
             let rr = comp_cup_round(this, r);
-            let p = read_u8(order + k as usize) as i8 as i32;
+            let p = read_u8(order + k as u32) as i8 as i32;
             let mut s: i32;
             let mut start: i32;
             if read_i16(rr + cup_round::TIE_RULES + 0x68) as u16 & 0x200 != 0 {
@@ -2951,7 +2951,7 @@ pub(crate) unsafe extern "thiscall" fn map_fixture_tree(this: usize) -> i32 {
                     let v0 = read_i16(c) as u16;
                     let livre0 = v0 == 0xffff && read_i16(c + cup_tie::HOME_LINK_TIE) == -1;
                     let side = if first_0 {
-                        if livre0 { Some(0usize) } else if livre2() { Some(2) } else { None }
+                        if livre0 { Some(0u32) } else if livre2() { Some(2) } else { None }
                     } else if livre2() {
                         Some(2)
                     } else if livre0 {
@@ -2968,7 +2968,7 @@ pub(crate) unsafe extern "thiscall" fn map_fixture_tree(this: usize) -> i32 {
                     if this.venue_stadium_id() as u32 != u32::MAX && v0 != 0xffff {
                         let away = read_i16(c + cup_tie::AWAY_TEAM);
                         if away != -1 {
-                            let club = Club(read_usize(this.team_table() + (away as isize * 6) as usize));
+                            let club = Club(read_usize(this.team_table() + (away as i32 * 6) as u32));
                             if !club.is_null() {
                                 let nation = club.stadium().addr();
                                 if nation != 0 && read_usize(nation) == this.venue_stadium_id() {
@@ -3024,7 +3024,7 @@ pub(crate) unsafe extern "thiscall" fn map_fixture_tree(this: usize) -> i32 {
 /// array (`exe::crt_free`). No statistics: the error box (line `0x1827`); out of memory: the "Memory Allocation Error" box
 /// (line `0x182f`, `fatal_memory_error_box`) and the end of the game.
 /// Original: `Cup::rank_teams` (0x5223a0, Cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn cup_rank_teams(this: usize) {
+pub(crate) unsafe extern "thiscall" fn cup_rank_teams(this: u32) {
     let this = Cup(this);
     if read_usize(this.addr() + 8) == 0 {
         return show_error_at(0x9b55ac, 0x1827);
@@ -3034,7 +3034,7 @@ pub(crate) unsafe extern "thiscall" fn cup_rank_teams(this: usize) {
     if v == 0 {
         fatal_memory_error_box(0x182f, 0x9b5914);
     }
-    for i in 0..n.max(0) as usize {
+    for i in 0..n.max(0) as u32 {
         write_u32(v + i * 4, read_usize(this.team_table() + i * 6) as u32);
     }
     exe::comp_util_sort_clubs_by_strength(v, n);
@@ -3057,7 +3057,7 @@ pub(crate) unsafe fn x86_idiv(a: i32, b: i32) -> (i32, i32) {
 /// (`slot_code`, −1 to 3). Out of range: the error box (Cup.cpp, line 0x16eb slot,
 /// 0x16ef weekday, 0x16f3 time slot, 0x16f7 code) and the end of the game (`fatal_error_at`).
 /// Original: `cup_set_round_match_day` (0x521f10, Cup.cpp, cdecl).
-pub(crate) unsafe extern "C" fn cup_set_round_match_day(rounds: usize, round: i16, slot: i16, week: i16, hour: i8, code: i8, mando: u32) -> u32 {
+pub(crate) unsafe extern "C" fn cup_set_round_match_day(rounds: u32, round: i16, slot: i16, week: i16, hour: i8, code: i8, mando: u32) -> u32 {
     if !(0..8).contains(&slot) {
         fatal_error_at(0x9b55ac, 0x16eb);
     }
@@ -3070,7 +3070,7 @@ pub(crate) unsafe extern "C" fn cup_set_round_match_day(rounds: usize, round: i1
     if !(-1..=3).contains(&code) {
         fatal_error_at(0x9b55ac, 0x16f7);
     }
-    let e = CupRound(rounds.wrapping_add((round as isize * (cup_round::SIZE as isize) + slot as isize * 7) as usize));
+    let e = CupRound(rounds.wrapping_add((round as i32 * (cup_round::SIZE as i32) + slot as i32 * 7) as u32));
     e.set_slot_weekday(week as u8); // day of the week
     e.set_slot_time_slice(hour as u8);
     e.set_slot_code(code as u8);
@@ -3080,11 +3080,11 @@ pub(crate) unsafe extern "C" fn cup_set_round_match_day(rounds: usize, round: i1
 
 /// tells whether the club is in the cup's team table
 /// Original: `Cup::has_club` (0x522910, Cup.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn has_club(this: usize, club: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn has_club(this: u32, club: u32) -> u32 {
     let this = Cup(this);
     let n = this.team_count();
-    let teams = (this.team_table() as u32) as usize;
-    for i in 0..n.max(0) as usize {
+    let teams = (this.team_table() as u32) as u32;
+    for i in 0..n.max(0) as u32 {
         if read_u32(teams + i * 6) == club {
             covered!("cpr_13 cup has the club");
             return 1; // is in the cup
@@ -3111,7 +3111,7 @@ pub(crate) unsafe extern "thiscall" fn has_club(this: usize, club: u32) -> u32 {
 /// `cup_schedule_replay`; a level tie `cup_end_on_draw` (line 0x5c7) or `cup_schedule_deciding_match`; a winner
 /// `cup_advance_tie_winner`; anything else the box (line 0x78c) and −1.
 /// Original: `Cup::process_fixture` (0x51a150, Cup.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn cup_process_fixture(this: usize, fixture: usize, a2: u32) -> i32 {
+pub(crate) unsafe extern "thiscall" fn cup_process_fixture(this: u32, fixture: u32, a2: u32) -> i32 {
     let this = League(this);
     let fixture = Fixture(fixture);
     if fixture.is_null() {
@@ -3127,8 +3127,8 @@ pub(crate) unsafe extern "thiscall" fn cup_process_fixture(this: usize, fixture:
     if cup.stage_index() == 0xff && stage != 0xff {
         if (stage as i8 as i32) <= cup.current_stage() as i32 && (stage as i8) >= 0 {
             covered!("gra_25 match of a stage");
-            let s = read_usize(cup.stages() + 4 * stage as usize);
-            let process: unsafe extern "thiscall" fn(usize, usize, u32) -> i32 = core::mem::transmute(read_usize(read_usize(s) + comp_vtable::ADD_RESULT));
+            let s = read_usize(cup.stages() + 4 * stage as u32);
+            let process: unsafe extern "thiscall" fn(u32, u32, u32) -> i32 = core::mem::transmute((read_usize(read_usize(s) + comp_vtable::ADD_RESULT)) as usize);
             return process(s, fixture.addr(), a2);
         }
         show_error_at(cup_fixture_fns::CUP_CPP, 0x473);
@@ -3137,9 +3137,9 @@ pub(crate) unsafe extern "thiscall" fn cup_process_fixture(this: usize, fixture:
     if cup.stage_index() != stage {
         return 0;
     }
-    let object = League(read_usize(read_usize(G_COMP_OBJECT_TABLE).wrapping_add((comp_id as usize).wrapping_mul(4))));
+    let object = League(read_usize(read_usize(G_COMP_OBJECT_TABLE).wrapping_add((comp_id as u32).wrapping_mul(4))));
     if !object.is_null() && object.comp_stats() != 0 {
-        exe::comp_stats_record_match_result(object.comp_stats(), fixture, a2 as usize, 0, 0);
+        exe::comp_stats_record_match_result(object.comp_stats(), fixture, a2 as u32, 0, 0);
     }
     if (f.year() as i32) < cup.year() as i32 {
         return -1;
@@ -3156,7 +3156,7 @@ pub(crate) unsafe extern "thiscall" fn cup_process_fixture(this: usize, fixture:
         let fee = read_i32(round_record(cup, round) + cup_fixture_fields::ROUND_MATCH_PRIZE);
         exe::finance_add_prize_money(exe::financetable_get_club_finance(read_usize(G_FINANCE_TABLE), f.away_club()), fee);
     }
-    let find: unsafe extern "thiscall" fn(usize, usize) -> i32 = core::mem::transmute(cup_fixture_fns::FIND_TREE_SLOT_FOR_FIXTURE);
+    let find: unsafe extern "thiscall" fn(u32, u32) -> i32 = core::mem::transmute(cup_fixture_fns::FIND_TREE_SLOT_FOR_FIXTURE as usize);
     let slot = find(this.addr(), fixture.addr());
     if slot == -1 {
         show_error_at(cup_fixture_fns::CUP_CPP, 0x4a3);
@@ -3169,7 +3169,7 @@ pub(crate) unsafe extern "thiscall" fn cup_process_fixture(this: usize, fixture:
         show_error_at(cup_fixture_fns::CUP_CPP, 0x4be);
         return -1;
     }
-    core::ptr::copy_nonoverlapping((fixture.addr() + fixture::HOME_GOALS) as *const u8, (tie() + cup_fixture_fields::TIE_RESULT_BLOCKS[played as usize]) as *mut u8, 10);
+    core::ptr::copy_nonoverlapping((fixture.addr() + fixture::HOME_GOALS) as *const u8, (tie() + cup_fixture_fields::TIE_RESULT_BLOCKS[played as u32 as usize]) as *mut u8, 10);
     let feeder_round = read_i16(tie() + cup_tie::FEEDER_ROUND) as i32;
     let r = cup_fixture_decision(cup, round, tie(), fixture.addr(), played);
     let (a, b) = cup_tie_marks(cup, tie(), fixture.addr());
@@ -3199,9 +3199,9 @@ pub(crate) unsafe extern "thiscall" fn cup_process_fixture(this: usize, fixture:
 /// the fixture's result marks, the outcomes of the teams it decides, the winner in the next tie (on its side, or on
 /// either when the next tie's home sides are set again), the loser in the third-place tie and the cup's finished mark.
 /// A match of a stage, of another stage, from before the cup's year or without a tie: only the original.
-pub(crate) unsafe extern "thiscall" fn compare_cup_process_fixture(this: usize, fixture: usize, a2: u32) -> i32 {
+pub(crate) unsafe extern "thiscall" fn compare_cup_process_fixture(this: u32, fixture: u32, a2: u32) -> i32 {
     let fixture = Fixture(fixture);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> i32>(IDX_CUP_PROCESS_FIXTURE);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> i32>(IDX_CUP_PROCESS_FIXTURE as u32);
     let cup = Cup(this);
     let Some(plan) = cup_process_fixture_plan(cup, fixture.addr()) else {
         return o(this, fixture.addr(), a2);
@@ -3248,19 +3248,19 @@ pub(crate) unsafe extern "thiscall" fn compare_cup_process_fixture(this: usize, 
 
 /// The cup's decision on a played match: the tie rule (`cup_fixture_fns::DECIDE_TIE_WINNER`) in a two-legged round
 /// (`cup_round::LEGS` 2) before its third match, otherwise the match rule (`cup_fixture_fns::DECIDE_FIXTURE_WINNER`).
-pub(crate) unsafe fn cup_fixture_decision(cup: Cup, round: i32, tie: usize, fixture: usize, played: i32) -> i32 {
+pub(crate) unsafe fn cup_fixture_decision(cup: Cup, round: i32, tie: u32, fixture: u32, played: i32) -> i32 {
     if read_u8(round_record(cup, round) + cup_round::LEGS) == 2 && played != 2 {
-        let f: unsafe extern "thiscall" fn(usize, usize, usize) -> i32 = core::mem::transmute(cup_fixture_virtual(cup, cup_fixture_fns::DECIDE_TIE_WINNER));
+        let f: unsafe extern "thiscall" fn(u32, u32, u32) -> i32 = core::mem::transmute((cup_fixture_virtual(cup, cup_fixture_fns::DECIDE_TIE_WINNER)) as usize);
         f(cup.addr(), tie, fixture)
     } else {
-        let f: unsafe extern "thiscall" fn(usize, usize) -> i32 = core::mem::transmute(cup_fixture_virtual(cup, cup_fixture_fns::DECIDE_FIXTURE_WINNER));
+        let f: unsafe extern "thiscall" fn(u32, u32) -> i32 = core::mem::transmute((cup_fixture_virtual(cup, cup_fixture_fns::DECIDE_FIXTURE_WINNER)) as usize);
         f(cup.addr(), fixture)
     }
 }
 
 /// The tie's result marks in side order: the fixture's (`HOME_RESULT_MARK`, `AWAY_RESULT_MARK`) when its home club is the
 /// club of side A (`cup_tie::HOME_TEAM`), otherwise swapped.
-pub(crate) unsafe fn cup_tie_marks(cup: Cup, tie: usize, fixture: usize) -> (u8, u8) {
+pub(crate) unsafe fn cup_tie_marks(cup: Cup, tie: u32, fixture: u32) -> (u8, u8) {
     let fixture = Fixture(fixture);
     let (home, away) = ((fixture.home_result_mark() as u8), (fixture.away_result_mark() as u8));
     if fixture.home_club().addr() == read_usize(team_entry(cup, read_i16(tie + cup_tie::HOME_TEAM) as i32)) {
@@ -3272,7 +3272,7 @@ pub(crate) unsafe fn cup_tie_marks(cup: Cup, tie: usize, fixture: usize) -> (u8,
 
 /// A one-round cup without legs whose tie has had its replays (`cup_tie::REPLAYS_PLAYED` ≥ `cup_round::SINGLE_LEG_FLAG`):
 /// a draw (or a level tie) ends it there.
-pub(crate) unsafe fn cup_replays_exhausted(cup: Cup, round: i32, tie: usize) -> bool {
+pub(crate) unsafe fn cup_replays_exhausted(cup: Cup, round: i32, tie: u32) -> bool {
     let r = round_record(cup, round);
     cup.round_count() == 1 && (read_u8(r + cup_round::LEGS) as i8) < 2 && read_i8(tie + cup_tie::REPLAYS_PLAYED) >= read_i8(r + cup_round::SINGLE_LEG_FLAG)
 }
@@ -3285,12 +3285,12 @@ pub(crate) unsafe fn cup_replays_exhausted(cup: Cup, round: i32, tie: usize) -> 
 /// score as its first-leg score, reversed (`fixture::HOME_AGGREGATE` = this match's away goals, `AWAY_AGGREGATE` = its
 /// home goals) and the round rules (`apply_round_rules_to_match` with the tree slot); with them, this match's result
 /// marks, reversed. Returns 3.
-pub(crate) unsafe fn cup_first_leg_played(cup: Cup, f: Fixture, tie: usize, slot: i32) -> i32 {
+pub(crate) unsafe fn cup_first_leg_played(cup: Cup, f: Fixture, tie: u32, slot: i32) -> i32 {
     write_u8(tie + cup_tie::NEXT_MATCH, 1);
-    let day_after = cup_date_plus(make_date(f.day() as u32, f.year() as u32).as_ptr() as usize, 1);
+    let day_after = cup_date_plus(make_date(f.day() as u32, f.year() as u32).as_ptr() as u32, 1);
     let (mut day, mut year) = cup_date_day_year(&day_after);
     let mut slice = 0u8;
-    let find: unsafe extern "thiscall" fn(usize, *mut u16, *mut u16, *mut u8, u32, i32, i32, i32, i32, u32, u32, u32) -> usize = core::mem::transmute(cup_fixture_fns::FIND_NEXT_FIXTURE);
+    let find: unsafe extern "thiscall" fn(u32, *mut u16, *mut u16, *mut u8, u32, i32, i32, i32, i32, u32, u32, u32) -> u32 = core::mem::transmute(cup_fixture_fns::FIND_NEXT_FIXTURE as usize);
     let next = Fixture(find(read_usize(G_FIXTURE_MANAGER), &mut year, &mut day, &mut slice, 1, f.comp_id(), f.round_number() as i32, f.away_club_id() as i32, f.home_club_id() as i32, u32::MAX, u32::MAX, u32::MAX));
     if next.is_null() {
         show_error_at(cup_fixture_fns::CUP_CPP, 0x4fe);
@@ -3301,7 +3301,7 @@ pub(crate) unsafe fn cup_first_leg_played(cup: Cup, f: Fixture, tie: usize, slot
         covered!("gra_25 second leg takes the first-leg score");
         next.set_home_aggregate(((f.away_goals() as u8)) as i8);
         next.set_away_aggregate(((f.home_goals() as u8)) as i8);
-        let apply: unsafe extern "thiscall" fn(usize, usize, i32) = core::mem::transmute(cup_fixture_fns::APPLY_ROUND_RULES_TO_MATCH);
+        let apply: unsafe extern "thiscall" fn(u32, u32, i32) = core::mem::transmute(cup_fixture_fns::APPLY_ROUND_RULES_TO_MATCH as usize);
         apply(cup.addr(), next.addr(), slot);
         return cup_decision::FIRST_LEG;
     }
@@ -3315,7 +3315,7 @@ pub(crate) unsafe fn cup_first_leg_played(cup: Cup, f: Fixture, tie: usize, slot
 /// A tie fed from another (`cup_tie::FEEDER_TIE` ≠ −1): the "drawn game" text and the error box at `line`; 0. Otherwise
 /// both teams get outcome 1, their progress is recorded (`record_team_progress`, the round) and the cup is marked
 /// finished when every team has an outcome (`Cup::set_run_by_stages`, `cup_all_teams_decided`); 1.
-pub(crate) unsafe fn cup_end_on_draw(cup: Cup, f: Fixture, tie: usize, feeder_tie: i32, total: i32, line: u32) -> i32 {
+pub(crate) unsafe fn cup_end_on_draw(cup: Cup, f: Fixture, tie: u32, feeder_tie: i32, total: i32, line: u32) -> i32 {
     let round = f.round_number();
     if feeder_tie != -1 {
         cup_fixture_error(cup, cup_fixture_fns::DRAWN_GAME_TEXT, round as i32, line);
@@ -3346,18 +3346,18 @@ pub(crate) unsafe fn cup_end_on_draw(cup: Cup, f: Fixture, tie: usize, feeder_ti
 pub(crate) unsafe fn cup_schedule_replay(cup: Cup, f: Fixture, slot: i32, played: i32) -> i32 {
     let round = f.round_number() as i32;
     let tie = || round_tie(cup, round, slot);
-    let mut buf = [0u8; fixture::SIZE];
-    core::ptr::copy_nonoverlapping(f.addr() as *const u8, buf.as_mut_ptr(), fixture::SIZE);
-    let p = Fixture(buf.as_mut_ptr() as usize);
+    let mut buf = [0u8; fixture::SIZE as usize];
+    core::ptr::copy_nonoverlapping(f.addr() as *const u8, buf.as_mut_ptr(), fixture::SIZE as usize);
+    let p = Fixture(buf.as_mut_ptr() as u32);
     if read_u8(tie() + cup_tie::REPLAYS_PLAYED) == 0 {
         let gap = read_u8(round_record(cup, round) + cup_round::LEG_GAP_DAYS) as i32;
-        let d = cup_date_plus(make_date(f.day() as u32, f.year() as u32).as_ptr() as usize, gap);
+        let d = cup_date_plus(make_date(f.day() as u32, f.year() as u32).as_ptr() as u32, gap);
         let (day, year) = cup_date_day_year(&d);
         p.set_day(day);
         p.set_year(year);
     }
     exe::fixture_manager_find_new_fixture_date(read_usize(G_FIXTURE_MANAGER), p);
-    p.set_time_slice(cup_weekend_slice(make_date(p.day() as u32, p.year() as u32).as_ptr() as usize));
+    p.set_time_slice(cup_weekend_slice(make_date(p.day() as u32, p.year() as u32).as_ptr() as u32));
     write_u8(tie() + cup_tie::REPLAYS_PLAYED, read_u8(tie() + cup_tie::REPLAYS_PLAYED).wrapping_add(1));
     let step = if read_u8(tie() + cup_tie::REPLAYS_PLAYED) == 1 { 1 } else { 2 };
     p.set_round_name((exe::comp_util_get_base_round_id(read_u32(p.addr() + fixture::ROUND_NAME)) as u16).wrapping_add(step) as i16);
@@ -3365,7 +3365,7 @@ pub(crate) unsafe fn cup_schedule_replay(cup: Cup, f: Fixture, slot: i32, played
     cup_follow_home_stadium(p);
     p.set_flags(p.flags() & 0xf4);
     cup_clear_fixture_result(p);
-    p.set_match_stats_slot(usize::MAX);
+    p.set_match_stats_slot(u32::MAX);
     let r = round_record(cup, round);
     match played {
         0 => {
@@ -3404,17 +3404,17 @@ pub(crate) unsafe fn cup_schedule_replay(cup: Cup, f: Fixture, slot: i32, played
 /// least tomorrow and into the calendar. The result marks stay the match's. Returns 1.
 pub(crate) unsafe fn cup_schedule_deciding_match(cup: Cup, f: Fixture, slot: i32) -> i32 {
     let round = f.round_number() as i32;
-    let mut buf = [0u8; fixture::SIZE];
-    core::ptr::copy_nonoverlapping(f.addr() as *const u8, buf.as_mut_ptr(), fixture::SIZE);
-    let p = Fixture(buf.as_mut_ptr() as usize);
+    let mut buf = [0u8; fixture::SIZE as usize];
+    core::ptr::copy_nonoverlapping(f.addr() as *const u8, buf.as_mut_ptr(), fixture::SIZE as usize);
+    let p = Fixture(buf.as_mut_ptr() as u32);
     let points = f.tie_rules() & 0x2000 != 0;
-    let d = cup_date_plus(make_date(p.day() as u32, p.year() as u32).as_ptr() as usize, if points { 4 } else { 7 });
+    let d = cup_date_plus(make_date(p.day() as u32, p.year() as u32).as_ptr() as u32, if points { 4 } else { 7 });
     let (day, year) = cup_date_day_year(&d);
     p.set_year(year);
     p.set_day(day);
     p.set_home_aggregate(0xffu8 as i8);
     p.set_away_aggregate(0xffu8 as i8);
-    p.set_time_slice(cup_weekend_slice(d.as_ptr() as usize));
+    p.set_time_slice(cup_weekend_slice(d.as_ptr() as u32));
     let tie = round_tie(cup, round, slot);
     write_u8(tie + cup_tie::REPLAYS_PLAYED, read_u8(tie + cup_tie::REPLAYS_PLAYED).wrapping_add(1));
     let step = if read_u8(round_record(cup, round) + cup_round::SINGLE_LEG_FLAG) != 0 { 1 } else { 5 };
@@ -3425,7 +3425,7 @@ pub(crate) unsafe fn cup_schedule_deciding_match(cup: Cup, f: Fixture, slot: i32
     }
     cup_follow_home_stadium(p);
     cup_clear_fixture_result(p);
-    p.set_match_stats_slot(usize::MAX);
+    p.set_match_stats_slot(u32::MAX);
     p.set_tie_rules(read_u16(round_record(cup, round) + cup_fixture_fields::ROUND_LATER_TIE_RULES));
     p.set_flags(p.flags() & 0xf0);
     add_fixture_to_calendar(p);
@@ -3454,7 +3454,7 @@ pub(crate) unsafe fn cup_advance_tie_winner(cup: Cup, f: Fixture, a2: u32, slot:
     covered!("gra_25 tie decided");
     let status = |t: i16| read_u8(team_entry(cup, t as i32) + cup_team_entry::STATUS);
     let pay = |w: i16, l: i16| {
-        let f_: unsafe extern "thiscall" fn(usize, usize, usize, u32, usize) = core::mem::transmute(cup_fixture_fns::PAY_ROUND_PRIZE_MONEY);
+        let f_: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32) = core::mem::transmute(cup_fixture_fns::PAY_ROUND_PRIZE_MONEY as usize);
         f_(cup.addr(), team_entry(cup, w as i32), team_entry(cup, l as i32), round as u16 as u32, f.addr());
     };
     if feeder_tie == -1 {
@@ -3524,7 +3524,7 @@ pub(crate) unsafe fn cup_advance_tie_winner(cup: Cup, f: Fixture, a2: u32, slot:
 /// helpers as the copy (`cup_tie_marks`, `cup_tie_sides`, `cup_replays_exhausted`, `cup_third_place_round`,
 /// `cup_all_teams_decided`), the tie afterwards (block, marks, next match, replays), the outcomes, the next tie's and the
 /// third-place tie's side, the cup's finished mark and the return value.
-pub(crate) unsafe fn cup_process_fixture_plan(cup: Cup, fixture: usize) -> Option<CupFixturePlan> {
+pub(crate) unsafe fn cup_process_fixture_plan(cup: Cup, fixture: u32) -> Option<CupFixturePlan> {
     let fixture = Fixture(fixture);
     if fixture.is_null() {
         return None;
@@ -3545,15 +3545,15 @@ pub(crate) unsafe fn cup_process_fixture_plan(cup: Cup, fixture: usize) -> Optio
     }
     let mut t = [0u8; 0x35];
     core::ptr::copy_nonoverlapping(tie as *const u8, t.as_mut_ptr(), 0x35);
-    core::ptr::copy_nonoverlapping((fixture.addr() + fixture::HOME_GOALS) as *const u8, t.as_mut_ptr().add(cup_fixture_fields::TIE_RESULT_BLOCKS[played as usize]), 10);
-    let mut fl = [0u8; fixture::SIZE];
-    core::ptr::copy_nonoverlapping(fixture.addr() as *const u8, fl.as_mut_ptr(), fixture::SIZE);
-    let (ta, fa) = (t.as_mut_ptr() as usize, fl.as_mut_ptr() as usize);
+    core::ptr::copy_nonoverlapping((fixture.addr() + fixture::HOME_GOALS) as *const u8, t.as_mut_ptr().add(cup_fixture_fields::TIE_RESULT_BLOCKS[played as u32 as usize] as usize), 10);
+    let mut fl = [0u8; fixture::SIZE as usize];
+    core::ptr::copy_nonoverlapping(fixture.addr() as *const u8, fl.as_mut_ptr(), fixture::SIZE as usize);
+    let (ta, fa) = (t.as_mut_ptr() as u32, fl.as_mut_ptr() as u32);
     let r = cup_fixture_decision(cup, round, ta, fa, played);
     let marks = (read_u8(fa + fixture::HOME_RESULT_MARK), read_u8(fa + fixture::AWAY_RESULT_MARK));
     let (a, b) = cup_tie_marks(cup, ta, fa);
-    t[cup_fixture_fields::TIE_HOME_MARK] = a;
-    t[cup_fixture_fields::TIE_AWAY_MARK] = b;
+    t[cup_fixture_fields::TIE_HOME_MARK as usize] = a;
+    t[cup_fixture_fields::TIE_AWAY_MARK as usize] = b;
     let feeder_tie = read_i16(ta + cup_tie::FEEDER_TIE) as i32;
     let feeder_round = read_i16(ta + cup_tie::FEEDER_ROUND) as i32;
     let mut total = 0i32;
@@ -3566,7 +3566,7 @@ pub(crate) unsafe fn cup_process_fixture_plan(cup: Cup, fixture: usize) -> Optio
     };
     match r {
         cup_decision::FIRST_LEG => {
-            plan.tie_after[cup_tie::NEXT_MATCH] = 1;
+            plan.tie_after[cup_tie::NEXT_MATCH as usize] = 1;
             plan.result = 3;
         }
         cup_decision::DRAW | cup_decision::LEVEL if cup_replays_exhausted(cup, round, ta) => {
@@ -3579,7 +3579,7 @@ pub(crate) unsafe fn cup_process_fixture_plan(cup: Cup, fixture: usize) -> Optio
             }
         }
         cup_decision::DRAW | cup_decision::LEVEL => {
-            plan.tie_after[cup_tie::REPLAYS_PLAYED] = plan.tie_after[cup_tie::REPLAYS_PLAYED].wrapping_add(1);
+            plan.tie_after[cup_tie::REPLAYS_PLAYED as usize] = plan.tie_after[cup_tie::REPLAYS_PLAYED as usize].wrapping_add(1);
             plan.result = if r == cup_decision::DRAW && played >= 2 { 0 } else { 1 };
         }
         cup_decision::HOME | cup_decision::AWAY => {
@@ -3607,14 +3607,14 @@ pub(crate) unsafe fn cup_process_fixture_plan(cup: Cup, fixture: usize) -> Optio
 }
 
 /// The address of virtual slot `slot` of the cup.
-pub(crate) unsafe fn cup_fixture_virtual(cup: Cup, slot: usize) -> usize {
+pub(crate) unsafe fn cup_fixture_virtual(cup: Cup, slot: u32) -> u32 {
     read_usize(read_usize(cup.addr()) + slot)
 }
 
 /// The tie's winner and loser (team indices) after decision `r` (`cup_decision::HOME`/`AWAY`): side A
 /// (`cup_tie::HOME_TEAM`) wins when it is the fixture's home club and the home side went through, or when it is not and
 /// the away side went through; otherwise side B (`cup_tie::AWAY_TEAM`).
-pub(crate) unsafe fn cup_tie_sides(cup: Cup, tie: usize, fixture: usize, r: i32) -> (i16, i16) {
+pub(crate) unsafe fn cup_tie_sides(cup: Cup, tie: u32, fixture: u32, r: i32) -> (i16, i16) {
     let fixture = Fixture(fixture);
     let (a, b) = (read_i16(tie + cup_tie::HOME_TEAM), read_i16(tie + cup_tie::AWAY_TEAM));
     let a_at_home = read_usize(team_entry(cup, a as i32)) == fixture.home_club().addr();
@@ -3652,27 +3652,27 @@ pub(crate) unsafe fn cup_all_teams_decided(total: i32, status: impl Fn(i16) -> u
 
 /// Writes `text` (`"%d"` the round, `"%s"` the competition's name) into the news text buffer, then the error box at
 /// `line`.
-pub(crate) unsafe fn cup_fixture_error(cup: Cup, text: usize, round: i32, line: u32) {
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+pub(crate) unsafe fn cup_fixture_error(cup: Cup, text: u32, round: i32, line: u32) {
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
     format(NEWS_TEXT_BUFFER, text, round, read_usize(cup.addr() + league::COMPETITION) + competition::NAME);
     show_error_at(cup_fixture_fns::CUP_CPP, line);
 }
 
 /// Calls the cup's virtual `comp_vtable::ANNOUNCE_TEAM_STATUS` (`Cup::add_team_result_news`) for team `team`'s club with
 /// outcome `status`, the cup's `stage_index()`, the fixture and the caller's argument.
-pub(crate) unsafe fn cup_announce_team(cup: Cup, team: i16, status: u32, fixture: usize, a2: u32) {
-    let f: unsafe extern "thiscall" fn(usize, usize, u32, u32, usize, u32) -> u32 = core::mem::transmute(cup_fixture_virtual(cup, comp_vtable::ANNOUNCE_TEAM_STATUS));
+pub(crate) unsafe fn cup_announce_team(cup: Cup, team: i16, status: u32, fixture: u32, a2: u32) {
+    let f: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32) -> u32 = core::mem::transmute((cup_fixture_virtual(cup, comp_vtable::ANNOUNCE_TEAM_STATUS)) as usize);
     f(cup.addr(), read_usize(team_entry(cup, team as i32)), status, cup.stage_index() as u32, fixture, a2);
 }
 
 /// `Cup::record_team_progress(team, round)` through the exe.
 pub(crate) unsafe fn cup_record_progress(cup: Cup, team: i16, round: i16) {
-    let f: unsafe extern "thiscall" fn(usize, u32, u32) = core::mem::transmute(cup_fixture_fns::RECORD_TEAM_PROGRESS);
+    let f: unsafe extern "thiscall" fn(u32, u32, u32) = core::mem::transmute(cup_fixture_fns::RECORD_TEAM_PROGRESS as usize);
     f(cup.addr(), team as i32 as u32, round as u16 as u32);
 }
 
 /// The time slice of a match on `date`: 1 on the weekday codes 5 and 6 (the weekend), otherwise 2.
-pub(crate) unsafe fn cup_weekend_slice(date: usize) -> u8 {
+pub(crate) unsafe fn cup_weekend_slice(date: u32) -> u8 {
     let w = exe::date_get_weekday(date) as i16;
     if w == 5 || w == 6 {
         1
@@ -3682,9 +3682,9 @@ pub(crate) unsafe fn cup_weekend_slice(date: usize) -> u8 {
 }
 
 /// `date` + `n` days (`exe::date_add_days`; the count is read as a word).
-pub(crate) unsafe fn cup_date_plus(date: usize, n: i32) -> [u8; 8] {
+pub(crate) unsafe fn cup_date_plus(date: u32, n: i32) -> [u8; 8] {
     let mut out = [0u8; 8];
-    exe::date_add_days(date, out.as_mut_ptr() as usize, n as u32);
+    exe::date_add_days(date, out.as_mut_ptr() as u32, n as u32);
     out
 }
 
@@ -3705,7 +3705,7 @@ pub(crate) unsafe fn cup_follow_home_stadium(p: Fixture) {
     }
     let stadium = read_usize(p.home_club().addr() + club::STADIUM);
     p.set_stadium(stadium);
-    p.set_stadium_id(if stadium != 0 { read_usize(stadium) } else { usize::MAX });
+    p.set_stadium_id(if stadium != 0 { read_usize(stadium) } else { u32::MAX });
 }
 
 /// Sets the ten result bytes of a fixture being built (`fixture::HOME_GOALS` to `fixture::AWAY_AGGREGATE`) to 0xff, "not
@@ -3740,14 +3740,14 @@ pub(crate) unsafe fn cup_clear_fixture_result(p: Fixture) {
 /// cleared, the result bytes, the stage index, the result marks 0, at least tomorrow and into the calendar. Returns 1.
 pub(crate) unsafe fn cup_create_next_round_fixture(cup: Cup, f: Fixture, round: i32, tie_index: i32, comp_id: i32) -> i32 {
     let stage = f.stage_index();
-    let mut buf = [0u8; fixture::SIZE];
-    let p = Fixture(buf.as_mut_ptr() as usize);
+    let mut buf = [0u8; fixture::SIZE as usize];
+    let p = Fixture(buf.as_mut_ptr() as u32);
     let comp = read_usize(cup.addr() + league::COMPETITION);
     if comp != 0 {
         write_usize(p.addr() + fixture::COMPETITION, comp);
         p.set_comp_id((read_usize(comp)) as i32);
     } else {
-        p.set_comp_id((usize::MAX) as i32);
+        p.set_comp_id((u32::MAX) as i32);
         write_usize(p.addr() + fixture::COMPETITION, 0);
     }
     let rr = || round_record(cup, round);
@@ -3756,7 +3756,7 @@ pub(crate) unsafe fn cup_create_next_round_fixture(cup: Cup, f: Fixture, round: 
     p.set_round_prefix(cup.stage_label());
     p.set_season_year(cup.year() as u16);
     p.set_round_number(read_i16(rr() + cup_round::ROUND_NUMBER));
-    let substitutes: unsafe extern "thiscall" fn(usize, usize) = core::mem::transmute(cup_fixture_virtual(cup, comp_vtable::SET_FIXTURE_SUBSTITUTES));
+    let substitutes: unsafe extern "thiscall" fn(u32, u32) = core::mem::transmute((cup_fixture_virtual(cup, comp_vtable::SET_FIXTURE_SUBSTITUTES)) as usize);
     substitutes(cup.addr(), p.addr());
     let r = rr();
     p.set_round_draw_rules(read_u16(r + cup_round::DRAW_RULES));
@@ -3764,7 +3764,7 @@ pub(crate) unsafe fn cup_create_next_round_fixture(cup: Cup, f: Fixture, round: 
     p.set_category(read_u8(r + cup_round::MATCH_CATEGORY));
     p.set_flags(p.flags() & 0xf4);
     cup_clear_fixture_result(p);
-    p.set_match_stats_slot(usize::MAX);
+    p.set_match_stats_slot(u32::MAX);
     p.set_stage_index(stage);
     p.set_stage(0xff);
     p.set_home_side_mark(1);
@@ -3795,11 +3795,11 @@ pub(crate) unsafe fn cup_create_next_round_fixture(cup: Cup, f: Fixture, round: 
             write_usize(p.addr() + id_at, read_usize(club));
         } else {
             show_error_at(cup_fixture_fns::CUP_CPP, line);
-            write_usize(p.addr() + id_at, usize::MAX);
+            write_usize(p.addr() + id_at, u32::MAX);
         }
     }
     let soon = cup_date_plus(G_CURRENT_DATE, 2);
-    let (soon_day, soon_year) = (read_i16(soon.as_ptr() as usize), read_u16(soon.as_ptr() as usize + 2) as i32);
+    let (soon_day, soon_year) = (read_i16(soon.as_ptr() as u32), read_u16(soon.as_ptr() as u32 + 2) as i32);
     let due = || {
         let r = rr();
         let year = read_i8(r + cup_round::YEAR_OFFSET) as i32 + cup.year() as i32;
@@ -3824,14 +3824,14 @@ pub(crate) unsafe fn cup_create_next_round_fixture(cup: Cup, f: Fixture, round: 
     p.set_home_result_mark(result_mark::NONE);
     p.set_away_result_mark(result_mark::NONE);
     add_fixture_to_calendar(p);
-    if read_usize(read_usize(G_COMP_OBJECT_TABLE).wrapping_add((comp_id as usize).wrapping_mul(4))) == 0 {
+    if read_usize(read_usize(G_COMP_OBJECT_TABLE).wrapping_add((comp_id as u32).wrapping_mul(4))) == 0 {
         return 1;
     }
     let (home, away) = (p.home_club(), p.away_club());
     if cup_has_human_manager(home.addr()) || cup_has_human_manager(away.addr()) {
         covered!("gra_25 next round news");
         let mut news = [0u32; 0x38]; // the local news item (0xe0 bytes)
-        let n = news.as_mut_ptr() as usize;
+        let n = news.as_mut_ptr() as u32;
         exe::new_newsitem(n, 0x14, 0);
         let r = rr();
         exe::newsitem_set_slot(n, 0, read_u32(read_usize(cup.addr() + league::COMPETITION)));
@@ -3860,8 +3860,8 @@ pub(crate) unsafe fn cup_create_next_round_fixture(cup: Cup, f: Fixture, round: 
     p.set_round_name(read_i16(r + cup_round::ROUND_CODE).wrapping_add(4));
     let first_leg = make_date(p.day() as u32, p.year() as u32);
     let round_day = make_date(read_u16(r + cup_round::DAY) as u32, (read_i8(r + cup_round::YEAR_OFFSET) as i16).wrapping_add(cup.year()) as u16 as u32);
-    let by_round = cup_date_plus(round_day.as_ptr() as usize, read_u8(rr() + cup_round::LEG_GAP_DAYS) as i32);
-    let by_first_leg = cup_date_plus(first_leg.as_ptr() as usize, 3);
+    let by_round = cup_date_plus(round_day.as_ptr() as u32, read_u8(rr() + cup_round::LEG_GAP_DAYS) as i32);
+    let by_first_leg = cup_date_plus(first_leg.as_ptr() as u32, 3);
     let ((rd, ry), (fd, fy)) = (cup_date_day_year(&by_round), cup_date_day_year(&by_first_leg));
     if ry < fy || (ry == fy && (rd as i16) < (fd as i16)) {
         p.set_year(fy);
@@ -3871,7 +3871,7 @@ pub(crate) unsafe fn cup_create_next_round_fixture(cup: Cup, f: Fixture, round: 
         p.set_year(ry);
         p.set_day(rd);
     }
-    p.set_time_slice(cup_weekend_slice(make_date(p.day() as u32, p.year() as u32).as_ptr() as usize));
+    p.set_time_slice(cup_weekend_slice(make_date(p.day() as u32, p.year() as u32).as_ptr() as u32));
     cup_swap_fixture_sides(p);
     exe::stadium_set_fixture_venue(read_usize(G_STADIUM), read_usize(rr() + cup_round::VENUE_VALUE), p, cup.venue_stadium_id());
     p.set_flags(p.flags() & 0xf4);
@@ -3885,13 +3885,13 @@ pub(crate) unsafe fn cup_create_next_round_fixture(cup: Cup, f: Fixture, round: 
 
 /// What `cup_process_fixture` will do to the tie, worked out by the comparer from the state before.
 pub(crate) struct CupFixturePlan {
-    pub(crate) tie: usize,
+    pub(crate) tie: u32,
     pub(crate) tie_after: [u8; 0x35],
     pub(crate) marks: (u8, u8),
     pub(crate) result: i32,
     pub(crate) statuses: Vec<(i16, u8)>,
-    pub(crate) next: Option<(usize, usize, i16, bool)>, // the next tie, the winner's side, the winner, whether its home sides may be re-set
-    pub(crate) third: Option<(usize, i16)>,
+    pub(crate) next: Option<(u32, u32, i16, bool)>, // the next tie, the winner's side, the winner, whether its home sides may be re-set
+    pub(crate) third: Option<(u32, i16)>,
     pub(crate) finished: Option<u8>,
 }
 
@@ -3932,11 +3932,11 @@ pub(crate) struct CupFixturePlan {
 /// clubs of the first count places rebuilt from their ids. The file closed (`exe::crt_fclose`) and 1. The old round,
 /// team, tie and book arrays are not freed (as the original).
 /// Original: `Cup::load_from_disk` (0x51fc00, Cup.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn cup_load_from_disk(this: usize, by_id: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn cup_load_from_disk(this: u32, by_id: u32) -> u32 {
     let this = League(this);
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
     let mut name = [0u8; 0x100];
-    let n = name.as_mut_ptr() as usize;
+    let n = name.as_mut_ptr() as u32;
     format(n, 0x991944, this.competition().addr() + competition::NAME); // "%s"
     let mut k = 0;
     while name[k] != 0 {
@@ -3960,13 +3960,13 @@ pub(crate) unsafe extern "thiscall" fn cup_load_from_disk(this: usize, by_id: u3
         covered!("gra_28 cup without the file");
         return 0;
     }
-    let read = |a: usize, size: u32| exe::crt_fread(a, size, 1, f);
+    let read = |a: u32, size: u32| exe::crt_fread(a, size, 1, f);
     if read(file_name, 0x50) != 1 {
         show_error_at(CUP_SOURCE, 0x12c7);
         return 0;
     }
     let mut has_stats = 0u32;
-    read(&mut has_stats as *mut u32 as usize, 4);
+    read(&mut has_stats as *mut u32 as u32, 4);
     let old = this.comp_stats();
     if has_stats == 0 {
         if old != 0 {
@@ -3980,17 +3980,17 @@ pub(crate) unsafe extern "thiscall" fn cup_load_from_disk(this: usize, by_id: u3
         let o = exe::crt_operator_new(0x5ce);
         let s = if o != 0 { exe::new_comp_stats(o, this) } else { 0 };
         this.set_comp_stats(s);
-        let load: unsafe extern "thiscall" fn(usize, usize) -> u32 = core::mem::transmute(FN_COMP_STATS_LOAD); // Comp_Stats::load
+        let load: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(FN_COMP_STATS_LOAD as usize); // Comp_Stats::load
         load(s, f);
     }
-    let class_data: unsafe extern "thiscall" fn(usize, usize) = core::mem::transmute(read_usize(read_usize(this.addr()) + 0x20));
+    let class_data: unsafe extern "thiscall" fn(u32, u32) = core::mem::transmute((read_usize(read_usize(this.addr()) + 0x20)) as usize);
     class_data(this.addr(), f);
     read(this.addr() + cup::PRIZE_FUND, 4);
     read(this.addr() + league::SQUAD_FLAGS, 1);
     read(this.addr() + cup::IMPORTANCE_BIAS, 1);
     read(this.addr() + league::ENTRANTS_ARE_QUALIFIERS, 1);
     let mut byte = 0u8;
-    let b = &mut byte as *mut u8 as usize;
+    let b = &mut byte as *mut u8 as u32;
     if game_data_version() < 0x3e013 {
         if read(b, 1) != 1 {
             show_error_at(CUP_SOURCE, 0x12f7);
@@ -4050,10 +4050,10 @@ pub(crate) unsafe extern "thiscall" fn cup_load_from_disk(this: usize, by_id: u3
         exe::crt_fread(t, 0x13, read_i16_as_i32(this.addr() + cup::AVERAGE_POINTS_COUNT) as u32, f);
     }
     let mut comp_id = 0i32;
-    if read(&mut comp_id as *mut i32 as usize, 4) != 1 {
+    if read(&mut comp_id as *mut i32 as u32, 4) != 1 {
         fatal_memory_error_box(0x138f, 0x9b5874);
     }
-    write_usize(this.addr() + league::COMPETITION, if comp_id == -1 { 0 } else { read_usize(G_CLUB_COMP_TABLE).wrapping_add((comp_id as usize).wrapping_mul(0x6b)) }); // gra28: the competition record
+    write_usize(this.addr() + league::COMPETITION, if comp_id == -1 { 0 } else { read_usize(G_CLUB_COMP_TABLE).wrapping_add((comp_id as u32).wrapping_mul(0x6b)) }); // gra28: the competition record
     let rounds = exe::crt_malloc((read_i16_as_i32(this.addr() + cup::ROUND_COUNT) as u32).wrapping_mul(cup_round::SIZE as u32));
     write_usize(this.addr() + cup::ROUND_TABLE, rounds);
     if rounds == 0 {
@@ -4072,23 +4072,23 @@ pub(crate) unsafe extern "thiscall" fn cup_load_from_disk(this: usize, by_id: u3
     }
     let mut i = 0;
     while i < read_i16_as_i32(this.addr() + cup::TEAM_COUNT) {
-        cup_load_club_from_id(read_usize(this.addr() + cup::TEAM_TABLE) + 6 * i as usize); // gra28: the club of a cup team
+        cup_load_club_from_id(read_usize(this.addr() + cup::TEAM_TABLE) + 6 * i as u32); // gra28: the club of a cup team
         i += 1;
     }
     write_usize(this.addr() + cup::TIE_TABLES, exe::crt_malloc(((read_i16_as_i32(this.addr() + cup::ROUND_COUNT)) << 2) as u32));
-    let ties_of = |r: i32| read_i16_as_i32(read_usize(this.addr() + cup::ROUND_TABLE) + cup_round::SIZE * r as usize + cup_round::TIES);
+    let ties_of = |r: i32| read_i16_as_i32(read_usize(this.addr() + cup::ROUND_TABLE) + cup_round::SIZE * r as u32 + cup_round::TIES);
     let mut r = 0;
     while r < read_i16_as_i32(this.addr() + cup::ROUND_COUNT) {
         let a = exe::crt_malloc((ties_of(r) as u32).wrapping_mul(0x35));
-        write_usize(read_usize(this.addr() + cup::TIE_TABLES) + 4 * r as usize, a);
-        if read_usize(read_usize(this.addr() + cup::TIE_TABLES) + 4 * r as usize) == 0 {
+        write_usize(read_usize(this.addr() + cup::TIE_TABLES) + 4 * r as u32, a);
+        if read_usize(read_usize(this.addr() + cup::TIE_TABLES) + 4 * r as u32) == 0 {
             fatal_error_at(CUP_SOURCE, 0x13cf);
         }
         r += 1;
     }
     let mut r = 0;
     while r < read_i16_as_i32(this.addr() + cup::ROUND_COUNT) {
-        if exe::crt_fread(read_usize(read_usize(this.addr() + cup::TIE_TABLES) + 4 * r as usize), (ties_of(r) as u32).wrapping_mul(0x35), 1, f) != 1 {
+        if exe::crt_fread(read_usize(read_usize(this.addr() + cup::TIE_TABLES) + 4 * r as u32), (ties_of(r) as u32).wrapping_mul(0x35), 1, f) != 1 {
             fatal_error_at(CUP_SOURCE, 0x13d9);
         }
         r += 1;
@@ -4109,7 +4109,7 @@ pub(crate) unsafe extern "thiscall" fn cup_load_from_disk(this: usize, by_id: u3
         exe::crt_fread(book, 6, read_i16_as_i32(this.addr() + cup::ENTRANT_CAPACITY) as u32, f);
         let mut i = 0;
         while i < read_i16_as_i32(this.addr() + cup::ENTRANT_COUNT) {
-            cup_load_club_from_id(read_usize(this.addr() + cup::ENTRANT_BOOK) + 6 * i as usize); // gra28: the club of an entrant book place
+            cup_load_club_from_id(read_usize(this.addr() + cup::ENTRANT_BOOK) + 6 * i as u32); // gra28: the club of an entrant book place
             i += 1;
         }
     } else if read_i16(this.addr() + cup::ENTRANT_CAPACITY) > 0 {
@@ -4121,11 +4121,11 @@ pub(crate) unsafe extern "thiscall" fn cup_load_from_disk(this: usize, by_id: u3
 }
 
 /// The list of entrants of a competition loaded before anybody entered: so many places of 6 bytes, all of them free.
-pub(crate) unsafe fn empty_entrant_book(places: i16) -> usize {
-    let bytes = places as usize * 6;
+pub(crate) unsafe fn empty_entrant_book(places: i16) -> u32 {
+    let bytes = places as u32 * 6;
     let book = exe::crt_malloc(bytes as u32);
     if book != 0 {
-        core::ptr::write_bytes(book as *mut u8, 0, bytes);
+        core::ptr::write_bytes(book as *mut u8, 0, bytes as usize);
     }
     fixed!("0x687b10", "a list of {} entrants with nobody in it yet has its place after a load", places);
     book
@@ -4136,17 +4136,17 @@ pub(crate) unsafe fn empty_entrant_book(places: i16) -> usize {
 /// statistics nor writes into its stage array); the state left by each (`cup_load_state`) and the return must be
 /// equal. Then the copy's arrays, statistics and stages are freed (the stages by their deleting destructor, vtable
 /// slot 0) and the original's pointers put back. Without the file both return 0 and nothing else is compared.
-pub(crate) unsafe extern "thiscall" fn compare_cup_load_from_disk(this: usize, by_id: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_cup_load_from_disk(this: u32, by_id: u32) -> u32 {
     let this = League(this);
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, u32) -> u32>(IDX_CUP_LOAD_FROM_DISK)(this.addr(), by_id);
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_CUP_LOAD_FROM_DISK as u32)(this.addr(), by_id);
     if r == 0 {
         let c = cup_load_from_disk(this.addr(), by_id);
         SCOREBOARD.record(c == 0, || format!("cup_load_from_disk({:#x}, {}): original 0 copy {}", this.addr(), by_id, c));
         return r;
     }
     let original = cup_load_state(this.addr());
-    const KEPT: [usize; 7] = [0x8, cup::STAGES, cup::ENTRANT_BOOK, 0x18, cup::ROUND_TABLE, cup::TEAM_TABLE, cup::TIE_TABLES];
-    let kept: Vec<usize> = KEPT.iter().map(|&o| read_usize(this.addr() + o)).collect();
+    const KEPT: [u32; 7] = [0x8, cup::STAGES, cup::ENTRANT_BOOK, 0x18, cup::ROUND_TABLE, cup::TEAM_TABLE, cup::TIE_TABLES];
+    let kept: Vec<u32> = KEPT.iter().map(|&o| read_usize(this.addr() + o)).collect();
     this.set_comp_stats(0);
     write_usize(this.addr() + cup::STAGES, 0);
     let c = cup_load_from_disk(this.addr(), by_id);
@@ -4156,7 +4156,7 @@ pub(crate) unsafe extern "thiscall" fn compare_cup_load_from_disk(this: usize, b
         exe::crt_free(read_usize(this.addr() + cup::AVERAGE_POINTS));
     }
     if read_usize(this.addr() + cup::TIE_TABLES) != kept[6] {
-        for k in 0..read_i16_as_i32(this.addr() + cup::ROUND_COUNT).max(0) as usize {
+        for k in 0..read_i16_as_i32(this.addr() + cup::ROUND_COUNT).max(0) as u32 {
             exe::crt_free(read_usize(read_usize(this.addr() + cup::TIE_TABLES) + 4 * k));
         }
         exe::crt_free(read_usize(this.addr() + cup::TIE_TABLES));
@@ -4172,10 +4172,10 @@ pub(crate) unsafe extern "thiscall" fn compare_cup_load_from_disk(this: usize, b
     let stages = read_usize(this.addr() + cup::STAGES);
     if stages != 0 {
         if read_i32(this.addr() + cup::CURRENT_STAGE) >= 0 {
-            for k in 0..=read_i32(this.addr() + cup::CURRENT_STAGE) as usize {
+            for k in 0..=read_i32(this.addr() + cup::CURRENT_STAGE) as u32 {
                 let st = read_usize(stages + 4 * k);
                 if st != 0 {
-                    let delete: unsafe extern "thiscall" fn(usize, u32) -> usize = core::mem::transmute(read_usize(read_usize(st)));
+                    let delete: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(read_usize(read_usize(st)) as usize);
                     delete(st, 1);
                 }
             }
@@ -4191,15 +4191,15 @@ pub(crate) unsafe extern "thiscall" fn compare_cup_load_from_disk(this: usize, b
 
 /// The club pointer of a 6-byte cup team entry (`p`, unaligned) rebuilt from the club id stored in the file: −1 gives
 /// null, otherwise [`G_CLUB_TABLE`] + `club::SIZE` × id (the table read again each time, as the original).
-pub(crate) unsafe fn cup_load_club_from_id(p: usize) {
+pub(crate) unsafe fn cup_load_club_from_id(p: u32) {
     let id = read_i32(p);
-    write_usize(p, if id == -1 { 0 } else { read_usize(G_CLUB_TABLE).wrapping_add((id as usize).wrapping_mul(club::SIZE)) });
+    write_usize(p, if id == -1 { 0 } else { read_usize(G_CLUB_TABLE).wrapping_add((id as u32).wrapping_mul(club::SIZE)) });
 }
 
 /// Destroys a competition's statistics object: `Comp_Stats::~Comp_Stats` (0x49f450, thiscall, ret 0) and the
 /// operator delete (`exe::crt_operator_delete`, cdecl).
-pub(crate) unsafe fn cup_load_delete_comp_stats(s: usize) {
-    let destroy: unsafe extern "thiscall" fn(usize) = core::mem::transmute(FN_COMP_STATS_DESTRUCTOR_COMP_STATS); // Comp_Stats::~Comp_Stats
+pub(crate) unsafe fn cup_load_delete_comp_stats(s: u32) {
+    let destroy: unsafe extern "thiscall" fn(u32) = core::mem::transmute(FN_COMP_STATS_DESTRUCTOR_COMP_STATS as usize); // Comp_Stats::~Comp_Stats
     destroy(s);
     exe::crt_operator_delete(s);
 }
@@ -4217,7 +4217,7 @@ pub(crate) unsafe fn cup_load_delete_comp_stats(s: usize) {
 /// thiscall, ret 8) into slot k and read (`League_Stage::load_from_file` 0x68b720, thiscall, ret 4). Another type:
 /// nothing read for it. The type and the counts keep their last values when a read falls short (as the original's
 /// locals).
-pub(crate) unsafe fn cup_load_stages(this: usize, f: usize) {
+pub(crate) unsafe fn cup_load_stages(this: u32, f: u32) {
     if read_usize(this + cup::STAGES) == 0 {
         let n = read_i32(this + cup::STAGE_COUNT);
         if n > 0 {
@@ -4237,37 +4237,37 @@ pub(crate) unsafe fn cup_load_stages(this: usize, f: usize) {
     let (mut kind, mut first, mut second) = (0u8, 0u16, 0u16);
     let mut k = 0i32;
     loop {
-        exe::crt_fread(&mut kind as *mut u8 as usize, 1, 1, f);
-        let slot = |k: i32| read_usize(this + cup::STAGES) + 4 * k as usize;
+        exe::crt_fread(&mut kind as *mut u8 as u32, 1, 1, f);
+        let slot = |k: i32| read_usize(this + cup::STAGES) + 4 * k as u32;
         if kind == 1 {
             covered!("gra_28 cup stage of a cup");
-            exe::crt_fread(&mut first as *mut u16 as usize, 2, 1, f);
-            exe::crt_fread(&mut second as *mut u16 as usize, 2, 1, f);
+            exe::crt_fread(&mut first as *mut u16 as u32, 2, 1, f);
+            exe::crt_fread(&mut second as *mut u16 as u32, 2, 1, f);
             let list = exe::crt_malloc(((second as i16 as i32) << 1) as u32);
             if list == 0 {
                 fatal_memory_error_box(0x1405, 0x9b5784);
             }
             let mut i = 0;
             while i < second as i16 as i32 {
-                exe::crt_fread(list + 2 * i as usize, 2, 1, f);
+                exe::crt_fread(list + 2 * i as u32, 2, 1, f);
                 i += 1;
             }
             let o = exe::crt_operator_new(0xb2);
-            let make: unsafe extern "thiscall" fn(usize, u32, u32, usize) -> usize = core::mem::transmute(FN_CUP_STAGE_CUP_STAGE_5230E0); // Cup_Stage::Cup_Stage
+            let make: unsafe extern "thiscall" fn(u32, u32, u32, u32) -> u32 = core::mem::transmute(FN_CUP_STAGE_CUP_STAGE_5230E0 as usize); // Cup_Stage::Cup_Stage
             let s = if o != 0 { make(o, first as u32, second as u32, list) } else { 0 }; // gra28: the cup stage's team and round counts
             write_usize(slot(k), s);
             exe::crt_free(list);
-            let load: unsafe extern "thiscall" fn(usize, usize) -> u32 = core::mem::transmute(FN_CUP_STAGE_LOAD_FROM_FILE); // Cup_Stage::load_from_file
+            let load: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(FN_CUP_STAGE_LOAD_FROM_FILE as usize); // Cup_Stage::load_from_file
             load(read_usize(slot(k)), f);
         } else if kind == 2 {
             covered!("gra_28 cup stage of a league");
-            exe::crt_fread(&mut first as *mut u16 as usize, 2, 1, f);
-            exe::crt_fread(&mut second as *mut u16 as usize, 2, 1, f);
+            exe::crt_fread(&mut first as *mut u16 as u32, 2, 1, f);
+            exe::crt_fread(&mut second as *mut u16 as u32, 2, 1, f);
             let o = exe::crt_operator_new(0xee);
-            let make: unsafe extern "thiscall" fn(usize, u32, u32) -> usize = core::mem::transmute(FN_LEAGUE_STAGE_LEAGUE_STAGE_68B4F0); // League_Stage::League_Stage
+            let make: unsafe extern "thiscall" fn(u32, u32, u32) -> u32 = core::mem::transmute(FN_LEAGUE_STAGE_LEAGUE_STAGE_68B4F0 as usize); // League_Stage::League_Stage
             let s = if o != 0 { make(o, first as u32, second as u32) } else { 0 };
             write_usize(slot(k), s);
-            let load: unsafe extern "thiscall" fn(usize, usize) -> u32 = core::mem::transmute(FN_LEAGUE_STAGE_LOAD_FROM_FILE); // League_Stage::load_from_file
+            let load: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(FN_LEAGUE_STAGE_LOAD_FROM_FILE as usize); // League_Stage::load_from_file
             load(read_usize(slot(k)), f);
         }
         k += 1;
@@ -4282,21 +4282,21 @@ pub(crate) unsafe fn cup_load_stages(this: usize, f: usize) {
 /// average table, the rounds, the team table (with the club pointers), each round's ties, the book, whether there are
 /// statistics and their three counts (+4, +0x14, +0x21), and each stage's class (vtable) and loaded fields
 /// (+0x1c..+0x53).
-pub(crate) unsafe fn cup_load_state(this: usize) -> Vec<u8> {
+pub(crate) unsafe fn cup_load_state(this: u32) -> Vec<u8> {
     let this = League(this);
-    let bytes = |a: usize, n: usize| (0..n).map(move |k| read_u8(a + k));
+    let bytes = |a: u32, n: u32| (0..n).map(move |k| read_u8(a + k));
     let mut v: Vec<u8> = (4..8).chain(0x10..0x14).chain(0x1c..0xa3).chain(0xb1..0xb2).map(|k| read_u8(this.addr() + k)).collect();
     let rows = read_i16_as_i32(this.addr() + cup::AVERAGE_POINTS_COUNT);
     if read_usize(this.addr() + cup::AVERAGE_POINTS) != 0 && rows > 0 {
-        v.extend(bytes(read_usize(this.addr() + cup::AVERAGE_POINTS), 0x13 * rows as usize));
+        v.extend(bytes(read_usize(this.addr() + cup::AVERAGE_POINTS), 0x13 * rows as u32));
     }
-    let rounds = read_i16_as_i32(this.addr() + cup::ROUND_COUNT).max(0) as usize;
+    let rounds = read_i16_as_i32(this.addr() + cup::ROUND_COUNT).max(0) as u32;
     if read_usize(this.addr() + cup::ROUND_TABLE) != 0 {
         v.extend(bytes(read_usize(this.addr() + cup::ROUND_TABLE), cup_round::SIZE * rounds));
         if read_usize(this.addr() + cup::TIE_TABLES) != 0 {
             for r in 0..rounds {
                 let t = read_usize(read_usize(this.addr() + cup::TIE_TABLES) + 4 * r);
-                let n = read_i16_as_i32(read_usize(this.addr() + cup::ROUND_TABLE) + cup_round::SIZE * r + cup_round::TIES).max(0) as usize;
+                let n = read_i16_as_i32(read_usize(this.addr() + cup::ROUND_TABLE) + cup_round::SIZE * r + cup_round::TIES).max(0) as u32;
                 if t != 0 {
                     v.extend(bytes(t, 0x35 * n));
                 }
@@ -4304,22 +4304,22 @@ pub(crate) unsafe fn cup_load_state(this: usize) -> Vec<u8> {
         }
     }
     if read_usize(this.addr() + cup::TEAM_TABLE) != 0 {
-        v.extend(bytes(read_usize(this.addr() + cup::TEAM_TABLE), 6 * read_i16_as_i32(this.addr() + cup::TEAM_COUNT).max(0) as usize));
+        v.extend(bytes(read_usize(this.addr() + cup::TEAM_TABLE), 6 * read_i16_as_i32(this.addr() + cup::TEAM_COUNT).max(0) as u32));
     }
     if read_i16(this.addr() + cup::ENTRANT_COUNT) != 0 && read_usize(this.addr() + cup::ENTRANT_BOOK) != 0 {
-        v.extend(bytes(read_usize(this.addr() + cup::ENTRANT_BOOK), 6 * read_i16_as_i32(this.addr() + cup::ENTRANT_CAPACITY).max(0) as usize));
+        v.extend(bytes(read_usize(this.addr() + cup::ENTRANT_BOOK), 6 * read_i16_as_i32(this.addr() + cup::ENTRANT_CAPACITY).max(0) as u32));
     }
     let s = this.comp_stats();
     v.push((s != 0) as u8);
     if s != 0 {
-        for o in [4usize, 0x14, 0x21] {
+        for o in [4u32, 0x14, 0x21] {
             v.extend_from_slice(&read_u32(s + o).to_le_bytes());
         }
     }
     let stages = read_usize(this.addr() + cup::STAGES);
     if stages != 0 {
         for k in 0..=read_i32(this.addr() + cup::CURRENT_STAGE).min(read_i32(this.addr() + cup::STAGE_COUNT) - 1) {
-            let st = read_usize(stages + 4 * k as usize);
+            let st = read_usize(stages + 4 * k as u32);
             v.extend_from_slice(&st.min(1).to_le_bytes());
             if st != 0 {
                 v.extend_from_slice(&read_u32(st).to_le_bytes());
@@ -4331,7 +4331,7 @@ pub(crate) unsafe fn cup_load_state(this: usize) -> Vec<u8> {
 }
 
 /// Cup.cpp's source path (0x9b55ac "E:\dev\CM3\cm3 00-01\cm3\code\comp\Cup.cpp"), for the error boxes.
-pub(crate) const CUP_SOURCE: usize = 0x9b55ac;
+pub(crate) const CUP_SOURCE: u32 = 0x9b55ac;
 
 /// Writes a cup's state into its CM3_TEMP temporary file, in the order `Cup::load_from_disk` reads it.
 ///
@@ -4348,7 +4348,7 @@ pub(crate) const CUP_SOURCE: usize = 0x9b55ac;
 /// whole capacity written, then the clubs back). The file closed.
 /// Defect of the original: with entrants but no book (+0x14 null), the id pass reads through null.
 /// Original: `Cup::save_cup_to_disk` (0x5210f0, Cup.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn cup_save_cup_to_disk(this: usize, by_id: u32) {
+pub(crate) unsafe extern "thiscall" fn cup_save_cup_to_disk(this: u32, by_id: u32) {
     let this = League(this);
     let cup = Cup(this.addr());
     let has_stats = (this.comp_stats() != 0) as u32;
@@ -4367,17 +4367,17 @@ pub(crate) unsafe extern "thiscall" fn cup_save_cup_to_disk(this: usize, by_id: 
     let name = this.addr() + cup::TEMP_FILE_NAME;
     let f = open_temp_file_for_write(name);
     if f == 0 {
-        let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+        let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
         let mut message = [0u8; 0x100];
-        format(message.as_mut_ptr() as usize, 0x9b58dc, name); // "CUP::save_cup_to_disk() - unable to open save file'%s'"
+        format(message.as_mut_ptr() as u32, 0x9b58dc, name); // "CUP::save_cup_to_disk() - unable to open save file'%s'"
         show_error_at(CUP_SOURCE, 0x1488);
         return;
     }
     covered!("cx01_7 cup saved");
     temp_write(f, name, 0x50, 1);
-    temp_write(f, &has_stats as *const u32 as usize, 4, 1);
+    temp_write(f, &has_stats as *const u32 as u32, 4, 1);
     if has_stats != 0 {
-        let save: unsafe extern "thiscall" fn(usize, usize) -> u32 = core::mem::transmute(FN_COMP_STATS_SAVE);
+        let save: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(FN_COMP_STATS_SAVE as usize);
         save(this.comp_stats(), f);
     }
     cup_save_header(this, f);
@@ -4385,13 +4385,13 @@ pub(crate) unsafe extern "thiscall" fn cup_save_cup_to_disk(this: usize, by_id: 
         temp_write(f, this.competition().addr(), 4, 1);
     } else {
         show_error_at(CUP_SOURCE, 0x14c3);
-        temp_write(f, &in_the_competition as *const u32 as usize, 4, 1);
+        temp_write(f, &in_the_competition as *const u32 as u32, 4, 1);
     }
     temp_write(f, cup.round_table(), cup_round::SIZE as u32, cup.round_count() as i32 as u32);
     club_entries_to_ids(cup.team_table(), cup.team_count());
     temp_write(f, cup.team_table(), 6, cup.team_count() as i32 as u32);
     club_entries_from_ids(cup.team_table(), cup.team_count());
-    for r in 0..cup.round_count().max(0) as usize {
+    for r in 0..cup.round_count().max(0) as u32 {
         let ties = read_i16(cup.round_table() + r * cup_round::SIZE + cup_round::TIES) as i32;
         temp_write(f, read_usize(cup.tie_tables() + r * 4), (ties * 0x35) as u32, 1);
     }
@@ -4412,9 +4412,9 @@ pub(crate) unsafe extern "thiscall" fn cup_save_cup_to_disk(this: usize, by_id: 
 
 /// Comparer for `cup_save_cup_to_disk`: the original writes the file, which is read back; the copy writes it again and
 /// the two contents (and the name at +0x53) must match. The file is left as the copy wrote it, the same bytes.
-pub(crate) unsafe extern "thiscall" fn compare_cup_save_cup_to_disk(this: usize, by_id: u32) {
-    let name = |p: usize| { let s = core::slice::from_raw_parts(p as *const u8, 0x50); s[..s.iter().position(|&c| c == 0).unwrap_or(0x50)].to_vec() };
-    original_fn::<unsafe extern "thiscall" fn(usize, u32)>(IDX_CUP_SAVE_CUP_TO_DISK)(this, by_id);
+pub(crate) unsafe extern "thiscall" fn compare_cup_save_cup_to_disk(this: u32, by_id: u32) {
+    let name = |p: u32| { let s = core::slice::from_raw_parts(p as *const u8, 0x50); s[..s.iter().position(|&c| c == 0).unwrap_or(0x50)].to_vec() };
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_CUP_SAVE_CUP_TO_DISK as u32)(this, by_id);
     let name_o = name(this + cup::TEMP_FILE_NAME);
     let o = cup_temp_file_bytes(this);
     cup_save_cup_to_disk(this, by_id);
@@ -4425,13 +4425,13 @@ pub(crate) unsafe extern "thiscall" fn compare_cup_save_cup_to_disk(this: usize,
 }
 
 /// Writes `count` items of `size` bytes from `data` into the open file `f` (`exe::crt_fwrite`).
-pub(crate) unsafe fn temp_write(f: usize, data: usize, size: u32, count: u32) {
+pub(crate) unsafe fn temp_write(f: u32, data: u32, size: u32, count: u32) {
     exe::crt_fwrite(data, size, count, f);
 }
 
 /// Turns the clubs of the first `count` 6-byte entries of `book` into their ids (−1 for none), in place.
-pub(crate) unsafe fn club_entries_to_ids(book: usize, count: i16) {
-    for i in 0..count.max(0) as usize {
+pub(crate) unsafe fn club_entries_to_ids(book: u32, count: i16) {
+    for i in 0..count.max(0) as u32 {
         let e = book + 6 * i;
         let club = read_usize(e);
         write_u32(e, if club != 0 { read_u32(club) } else { u32::MAX });
@@ -4441,21 +4441,21 @@ pub(crate) unsafe fn club_entries_to_ids(book: usize, count: i16) {
 /// The name of a cup's temporary file, written at +0x53 (80 bytes): the competition's long name with '/' and '.' made
 /// '_', then "%s_%d.tmp" with the number.
 pub(crate) unsafe fn cup_temp_file_name(this: League, number: i32) {
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
     let mut name = [0u8; 0x100];
-    format(name.as_mut_ptr() as usize, 0x991944, this.competition().name_addr()); // "%s"
+    format(name.as_mut_ptr() as u32, 0x991944, this.competition().name_addr()); // "%s"
     for c in name.iter_mut().take_while(|c| **c != 0) {
         if *c == b'/' || *c == b'.' {
             *c = b'_';
         }
     }
-    format(this.addr() + cup::TEMP_FILE_NAME, 0x99b838, name.as_ptr() as usize, number); // "%s_%d.tmp"
+    format(this.addr() + cup::TEMP_FILE_NAME, 0x99b838, name.as_ptr() as u32, number); // "%s_%d.tmp"
 }
 
 /// The header of a cup's temporary file, after the name and the statistics: the class's own data (virtual +0x24) and
 /// the fields in the order `Cup::load_from_disk` reads them back.
-pub(crate) unsafe fn cup_save_header(this: League, f: usize) {
-    let class_data: unsafe extern "thiscall" fn(usize, usize) = core::mem::transmute(read_usize(read_usize(this.addr()) + 0x24));
+pub(crate) unsafe fn cup_save_header(this: League, f: u32) {
+    let class_data: unsafe extern "thiscall" fn(u32, u32) = core::mem::transmute((read_usize(read_usize(this.addr()) + 0x24)) as usize);
     class_data(this.addr(), f);
     let a = this.addr();
     for (field, size) in [(cup::PRIZE_FUND, 4), (league::SQUAD_FLAGS, 1), (cup::IMPORTANCE_BIAS, 1), (league::ENTRANTS_ARE_QUALIFIERS, 1),
@@ -4476,26 +4476,26 @@ pub(crate) unsafe fn cup_save_header(this: League, f: usize) {
 /// The stages of a cup in its temporary file: for each stage up to the current one, its type and, for a cup stage, its
 /// team and round counts, each round's tie count and `Cup_Stage::save_to_file`; for a league stage, its club and round
 /// counts and `League_Stage::save_to_file`.
-pub(crate) unsafe fn cup_save_stages(this: League, f: usize) {
+pub(crate) unsafe fn cup_save_stages(this: League, f: u32) {
     let mut k = 0i32;
     while k <= this.current_stage() as i32 {
-        let stage = League(read_usize(this.stages() + k as usize * 4));
+        let stage = League(read_usize(this.stages() + k as u32 * 4));
         temp_write(f, stage.addr() + league::COMP_TYPE, 1, 1);
         match stage.comp_type() {
             1 => {
                 temp_write(f, stage.addr() + cup::TEAM_COUNT, 2, 1);
                 temp_write(f, stage.addr() + cup::ROUND_COUNT, 2, 1);
                 let s = Cup(stage.addr());
-                for r in 0..s.round_count().max(0) as usize {
+                for r in 0..s.round_count().max(0) as u32 {
                     temp_write(f, s.round_table() + r * cup_round::SIZE + cup_round::TIES, 2, 1);
                 }
-                let save: unsafe extern "thiscall" fn(usize, usize) = core::mem::transmute(FN_CUP_STAGE_SAVE_TO_FILE);
+                let save: unsafe extern "thiscall" fn(u32, u32) = core::mem::transmute(FN_CUP_STAGE_SAVE_TO_FILE as usize);
                 save(stage.addr(), f);
             }
             2 => {
                 temp_write(f, stage.addr() + league::CLUB_COUNT, 2, 1);
                 temp_write(f, stage.addr() + league::ROUND_COUNT, 2, 1);
-                let save: unsafe extern "thiscall" fn(usize, usize) = core::mem::transmute(FN_LEAGUE_STAGE_SAVE_TO_FILE);
+                let save: unsafe extern "thiscall" fn(u32, u32) = core::mem::transmute(FN_LEAGUE_STAGE_SAVE_TO_FILE as usize);
                 save(stage.addr(), f);
             }
             _ => {}
@@ -4505,23 +4505,23 @@ pub(crate) unsafe fn cup_save_stages(this: League, f: usize) {
 }
 
 /// The bytes of a cup's temporary file (the name at +0x53, in CM3_TEMP); empty when it cannot be read.
-pub(crate) unsafe fn cup_temp_file_bytes(this: usize) -> Vec<u8> {
+pub(crate) unsafe fn cup_temp_file_bytes(this: u32) -> Vec<u8> {
     let path = c_string_bytes(exe::utils_build_file_path(0x987da0, this + cup::TEMP_FILE_NAME)); // "CM3_TEMP"
     std::fs::read(String::from_utf8_lossy(&path).into_owned()).unwrap_or_default()
 }
 
 /// `Comp_Stats::save` (0x4ac4e0, comp_stats.cpp, thiscall(file), ret 4).
-pub(crate) const FN_COMP_STATS_SAVE: usize = 0x4ac4e0;
+pub(crate) const FN_COMP_STATS_SAVE: u32 = 0x4ac4e0;
 
 /// `Cup_Stage::save_to_file` (0x523eb0, cup_stage.cpp, thiscall(file), ret 4).
-pub(crate) const FN_CUP_STAGE_SAVE_TO_FILE: usize = 0x523eb0;
+pub(crate) const FN_CUP_STAGE_SAVE_TO_FILE: u32 = 0x523eb0;
 
 /// `League_Stage::save_to_file` (0x68ca40, league_stage.cpp, thiscall(file), ret 4).
-pub(crate) const FN_LEAGUE_STAGE_SAVE_TO_FILE: usize = 0x68ca40;
+pub(crate) const FN_LEAGUE_STAGE_SAVE_TO_FILE: u32 = 0x68ca40;
 
 /// The first day from `d` on (`d` itself included) whose `Date::get_weekday` is `weekday`.
 pub(crate) unsafe fn date_moved_to_weekday(mut d: [u8; 8], weekday: u16) -> [u8; 8] {  // renamed 28/11/2026: cup.rs already has date_on_weekday(day, month, year, week)
-    while exe::date_get_weekday(d.as_ptr() as usize) as u16 != weekday {
+    while exe::date_get_weekday(d.as_ptr() as u32) as u16 != weekday {
         date_next_day(&mut d);
     }
     d
@@ -4535,14 +4535,14 @@ pub(crate) unsafe fn first_weekday_after_today(weekday: u16) -> [u8; 8] {
 /// The date one day later (`Date::add_days` into `d`).
 pub(crate) unsafe fn date_next_day(d: &mut [u8; 8]) {
     let mut t = [0u8; 8];
-    let p = exe::date_add_days(d.as_ptr() as usize, t.as_mut_ptr() as usize, 1);
-    copy_record_date(d.as_mut_ptr() as usize, p);
+    let p = exe::date_add_days(d.as_ptr() as u32, t.as_mut_ptr() as u32, 1);
+    copy_record_date(d.as_mut_ptr() as u32, p);
 }
 
 /// Builds the Cup base object: the Comp base (`new_comp`), then the Cup vtable, the round being set up and the next
 /// round to draw both 0 and the competition type cup (1). Returns the object.
 /// Original: `Cup::Cup` (0x518640, Cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn new_cup(this: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn new_cup(this: u32) -> u32 {
     new_comp(this);
     let cup = Cup(this);
     write_u32(this, CUP_VTABLE);
@@ -4553,9 +4553,9 @@ pub(crate) unsafe extern "thiscall" fn new_cup(this: usize) -> usize {
 }
 
 /// Comparer for `new_cup`: as `compare_new_comp`, over the 0xad bytes up to the Cup round fields.
-pub(crate) unsafe extern "thiscall" fn compare_new_cup(this: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> usize>(IDX_NEW_CUP);
-    let (r, n, same, mo, mr) = crate::comparison::side_by_side(&[(this, 0xad)], || o(this), || new_cup(this));
+pub(crate) unsafe extern "thiscall" fn compare_new_cup(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_NEW_CUP as u32);
+    let (r, n, same, mo, mr) = crate::comparison::side_by_side(&[(this as usize as u32, 0xad)], || o(this), || new_cup(this));
     SCOREBOARD.record(same && r == n, || format!("new_cup({:#x}): original {:x?} rust {:x?}", this, mo, mr));
     r
 }
@@ -4566,16 +4566,16 @@ pub(crate) unsafe extern "thiscall" fn compare_new_cup(this: usize) -> usize {
 /// + 3 as its `ROUND_NAME`; then, from the day after it, the next one gets the code + 4. The search stops at the first
 /// one not found.
 /// Original: `Cup::label_round_extra_fixtures` (0x522c70, Cup.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn cup_label_round_extra_fixtures(this: usize, round: u32, home: u32, away: u32) {
+pub(crate) unsafe extern "thiscall" fn cup_label_round_extra_fixtures(this: u32, round: u32, home: u32, away: u32) {
     covered!("cx01_4 cup round extra fixtures");
     round_extra_fixtures(this, round as i16, home, away, true);
 }
 
 /// Comparer for `cup_label_round_extra_fixtures`: the copy finds the fixtures without writing, then the original runs;
 /// the fixtures it labelled must be the copy's, with the same names.
-pub(crate) unsafe extern "thiscall" fn compare_cup_label_round_extra_fixtures(this: usize, round: u32, home: u32, away: u32) {
+pub(crate) unsafe extern "thiscall" fn compare_cup_label_round_extra_fixtures(this: u32, round: u32, home: u32, away: u32) {
     let plan = round_extra_fixtures(this, round as i16, home, away, false);
-    original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32)>(IDX_CUP_LABEL_ROUND_EXTRA_FIXTURES)(this, round, home, away);
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_CUP_LABEL_ROUND_EXTRA_FIXTURES as u32)(this, round, home, away);
     let ok = plan.iter().all(|&(f, name)| f == 0 || Fixture(f).round_name() == name);
     SCOREBOARD.record(ok, || format!("cup_label_round_extra_fixtures({:#x}, round {}, {}, {}): planned {:x?}, names {:x?}", this, round as i16, home as i32, away as i32,
         plan, plan.iter().map(|&(f, _)| if f != 0 { Fixture(f).round_name() } else { 0 }).collect::<Vec<_>>()));
@@ -4583,16 +4583,16 @@ pub(crate) unsafe extern "thiscall" fn compare_cup_label_round_extra_fixtures(th
 
 /// The two fixtures that `label_round_extra_fixtures` labels (each with the value its `ROUND_NAME` gets), found
 /// without writing; with `write`, labelled as they are found.
-pub(crate) unsafe fn round_extra_fixtures(this: usize, round: i16, home: u32, away: u32, write: bool) -> [(usize, i16); 2] {
+pub(crate) unsafe fn round_extra_fixtures(this: u32, round: i16, home: u32, away: u32, write: bool) -> [(u32, i16); 2] {
     let cup = Cup(this);
-    let record = CupRound(cup.round_table() + round as isize as usize * 0x68);
+    let record = CupRound(cup.round_table() + round as i32 as u32 * 0x68);
     let comp_id = read_u32(League(this).competition().addr()) as i32;
     let (mut date, mut scratch, mut moved) = ([0u8; 8], [0u8; 8], [0u8; 8]);
-    let d = date.as_mut_ptr() as usize;
+    let d = date.as_mut_ptr() as u32;
     exe::new_date(d, record.day() as u16 as u32, (record.year_offset() as i8 as i16).wrapping_add(cup.year()) as u16 as u32);
     let earlier = exe::date_sub_weeks(d, &mut scratch, 2);
-    exe::date_operator_3d(d, moved.as_mut_ptr() as usize, earlier);
-    let mut found = [(0usize, 0i16); 2];
+    exe::date_operator_3d(d, moved.as_mut_ptr() as u32, earlier);
+    let mut found = [(0u32, 0i16); 2];
     for (k, step) in [3i16, 4].into_iter().enumerate() {
         let (mut year, mut day, mut slice) = (read_u16(d + 2), read_u16(d), 0u8);
         let f = find_next_fixture(read_usize(G_FIXTURE_MANAGER), &mut year, &mut day, &mut slice, 1, comp_id, round as i32, home as i32, away as i32, u32::MAX, u32::MAX, u32::MAX);
@@ -4608,10 +4608,10 @@ pub(crate) unsafe fn round_extra_fixtures(this: usize, round: i16, home: u32, aw
         if k == 0 {
             // the search goes on from the day after this fixture
             let mut on = [0u8; 8];
-            exe::new_date(on.as_mut_ptr() as usize, fixture.day() as u32, fixture.year() as u32);
-            exe::date_operator_3d(d, scratch.as_mut_ptr() as usize, on.as_ptr() as usize);
-            let next = exe::date_add_days(d, moved.as_mut_ptr() as usize, 1);
-            exe::date_operator_3d(d, scratch.as_mut_ptr() as usize, next);
+            exe::new_date(on.as_mut_ptr() as u32, fixture.day() as u32, fixture.year() as u32);
+            exe::date_operator_3d(d, scratch.as_mut_ptr() as u32, on.as_ptr() as u32);
+            let next = exe::date_add_days(d, moved.as_mut_ptr() as u32, 1);
+            exe::date_operator_3d(d, scratch.as_mut_ptr() as u32, next);
         }
     }
     found
@@ -4622,16 +4622,16 @@ pub(crate) const CUP_VTABLE: u32 = 0x9693c8;
 
 /// Destroys the Cup base object: the Cup vtable back, then the Comp base (`drop_comp`, through its detour).
 /// Original: `Cup::~Cup` (0x518690, Cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_cup(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_cup(this: u32) {
     write_u32(this, 0x9693c8); // the Cup vtable
-    let base: unsafe extern "thiscall" fn(usize) = core::mem::transmute(FN_COMP_DESTRUCTOR_COMP); // Comp::~Comp
+    let base: unsafe extern "thiscall" fn(u32) = core::mem::transmute(FN_COMP_DESTRUCTOR_COMP as usize); // Comp::~Comp
     base(this);
 }
 
 /// The base version of the virtual that builds a cup's round table, which every cup overrides: the Cup.cpp error box
 /// (line 0x54) and no table (0).
 /// Original: `Cup::create_round_table` (0x5186a0, Cup.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn cup_create_round_table(_this: usize, _stage: u32, _rounds: usize, _extra: usize, _league: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn cup_create_round_table(_this: u32, _stage: u32, _rounds: u32, _extra: u32, _league: u32) -> u32 {
     show_error_at(CUP_SOURCE, 0x54);
     0
 }
@@ -4639,29 +4639,29 @@ pub(crate) unsafe extern "thiscall" fn cup_create_round_table(_this: usize, _sta
 /// The base version of the virtual that sets up a cup's rounds, which every cup overrides: the Cup.cpp error box (line
 /// 0x60) and −1.
 /// Original: `Cup::set_up_rounds` (0x518710, Cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn cup_set_up_rounds(_this: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn cup_set_up_rounds(_this: u32) -> i32 {
     show_error_at(CUP_SOURCE, 0x60);
     -1
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_cup(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_CUP)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_cup(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_CUP as u32)(this)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_cup_create_round_table(this: usize, stage: u32, rounds: usize, extra: usize, league: usize) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32, usize, usize, usize) -> usize>(IDX_CUP_CREATE_ROUND_TABLE)(this, stage, rounds, extra, league)
+pub(crate) unsafe extern "thiscall" fn compare_cup_create_round_table(this: u32, stage: u32, rounds: u32, extra: u32, league: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32) -> u32>(IDX_CUP_CREATE_ROUND_TABLE as u32)(this, stage, rounds, extra, league)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_cup_set_up_rounds(this: usize) -> i32 {
-    original_fn::<unsafe extern "thiscall" fn(usize) -> i32>(IDX_CUP_SET_UP_ROUNDS)(this)
+pub(crate) unsafe extern "thiscall" fn compare_cup_set_up_rounds(this: u32) -> i32 {
+    original_fn::<unsafe extern "thiscall" fn(u32) -> i32>(IDX_CUP_SET_UP_ROUNDS as u32)(this)
 }
 
 /// Records a club's projected progress at the cup's stage through `comp_vtable::SET_CLUB_PROGRESS` (the club, the
 /// stage index, 1, 1 and the low byte of the team count) and returns 1: the cup form of the projected positions slot.
 /// Original: `Cup::update_projected_positions` (0x522c50, Cup.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn cup_update_projected_positions(this: usize, club: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn cup_update_projected_positions(this: u32, club: u32) -> u32 {
     let cup = Cup(this);
-    let progress: unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32) = core::mem::transmute(read_usize(read_usize(this) + comp_vtable::SET_CLUB_PROGRESS));
+    let progress: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32) = core::mem::transmute((read_usize(read_usize(this) + comp_vtable::SET_CLUB_PROGRESS)) as usize);
     // simplification: the original pushes the two bytes in a register with stale high bytes; the slot reads the bytes
     progress(this, club, cup.stage_index() as u32, 1, 1, cup.team_count() as u8 as u32);
     1
@@ -4673,7 +4673,7 @@ pub(crate) unsafe extern "thiscall" fn cup_update_projected_positions(this: usiz
 /// slice 0 to slice 2 of the day before, `exe::date_sub_days`) and searches again. Returns the fixture or null; a
 /// negative round (line 0x3b9) or tie (line 0x3c1) shows the Cup.cpp error box and null.
 /// Original: `Cup::find_scheduled_fixture_for_tie` (0x519d90, Cup.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn cup_find_scheduled_fixture_for_tie(this: usize, round: i32, tie: i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn cup_find_scheduled_fixture_for_tie(this: u32, round: i32, tie: i32) -> u32 {
     if round < 0 {
         show_error_at(CUP_SOURCE, 0x3b9);
         return 0;
@@ -4683,9 +4683,9 @@ pub(crate) unsafe extern "thiscall" fn cup_find_scheduled_fixture_for_tie(this: 
         return 0;
     }
     let cup = Cup(this);
-    let t = read_usize(cup.tie_tables() + 4 * round as usize) + tie as usize * 0x35;
-    let home = read_usize(cup.team_table() + read_i16(t) as isize as usize * 6);
-    let away = read_usize(cup.team_table() + read_i16(t + 2) as isize as usize * 6);
+    let t = read_usize(cup.tie_tables() + 4 * round as u32) + tie as u32 * 0x35;
+    let home = read_usize(cup.team_table() + read_i16(t) as i32 as u32 * 6);
+    let away = read_usize(cup.team_table() + read_i16(t + 2) as i32 as u32 * 6);
     let comp_id = read_i32(League(this).competition().addr());
     let (mut year, mut day, mut slice) = (read_u16(G_CURRENT_DATE_YEAR), read_u16(G_CURRENT_DATE), read_u8(G_CURRENT_DAY_SLICE));
     loop {
@@ -4696,11 +4696,11 @@ pub(crate) unsafe extern "thiscall" fn cup_find_scheduled_fixture_for_tie(this: 
         covered!("cx01_15 tie fixture: one slice back");
         if slice == 0 {
             let (mut date, mut earlier, mut scratch) = ([0u8; 8], [0u8; 8], [0u8; 8]);
-            exe::new_date(date.as_mut_ptr() as usize, day as u32, year as u32);
-            let e = exe::date_sub_days(date.as_mut_ptr() as usize, earlier.as_mut_ptr() as usize, 1);
-            exe::date_operator_3d(date.as_mut_ptr() as usize, scratch.as_mut_ptr() as usize, e);
-            day = read_u16(date.as_ptr() as usize);
-            year = read_u16(date.as_ptr() as usize + 2);
+            exe::new_date(date.as_mut_ptr() as u32, day as u32, year as u32);
+            let e = exe::date_sub_days(date.as_mut_ptr() as u32, earlier.as_mut_ptr() as u32, 1);
+            exe::date_operator_3d(date.as_mut_ptr() as u32, scratch.as_mut_ptr() as u32, e);
+            day = read_u16(date.as_ptr() as u32);
+            year = read_u16(date.as_ptr() as u32 + 2);
             slice = 2;
         } else {
             slice -= 1;
@@ -4710,22 +4710,22 @@ pub(crate) unsafe extern "thiscall" fn cup_find_scheduled_fixture_for_tie(this: 
 
 /// Comparer for `cup_update_projected_positions`: the three position bytes of the club's entry in the statistics of
 /// the competition that keeps them, side by side, and the return (`compare_update_projected_positions`'s method).
-pub(crate) unsafe extern "thiscall" fn compare_cup_update_projected_positions(this: usize, club: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_CUP_UPDATE_PROJECTED_POSITIONS);
+pub(crate) unsafe extern "thiscall" fn compare_cup_update_projected_positions(this: u32, club: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_CUP_UPDATE_PROJECTED_POSITIONS as u32);
     let stats = League(this).comp_stats();
     let entry = if stats != 0 { exe::comp_stats_find_club_entry(stats, club) } else { 0 };
     if entry == 0 {
         return o(this, club);
     }
-    let (r, n, same, mo, mr) = crate::comparison::side_by_side(&[(entry + comp_stats_club::CURRENT_POSITION, 3)], || o(this, club), || cup_update_projected_positions(this, club));
+    let (r, n, same, mo, mr) = crate::comparison::side_by_side(&[((entry + comp_stats_club::CURRENT_POSITION) as usize as u32, 3)], || o(this, club), || cup_update_projected_positions(this, club));
     SCOREBOARD.record(same && r == n, || format!("cup_update_projected_positions({:#x}, club {:#x}): original {} {:x?} rust {} {:x?}", this, club, r, mo, n, mr));
     r
 }
 
 /// Comparer for `cup_find_scheduled_fixture_for_tie` (the fixture found; a negative round or tie, the error box: only
 /// the original).
-pub(crate) unsafe extern "thiscall" fn compare_cup_find_scheduled_fixture_for_tie(this: usize, round: i32, tie: i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, i32, i32) -> usize>(IDX_CUP_FIND_SCHEDULED_FIXTURE_FOR_TIE);
+pub(crate) unsafe extern "thiscall" fn compare_cup_find_scheduled_fixture_for_tie(this: u32, round: i32, tie: i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, i32, i32) -> u32>(IDX_CUP_FIND_SCHEDULED_FIXTURE_FOR_TIE as u32);
     if round < 0 || tie < 0 {
         return o(this, round, tie);
     }
@@ -4740,10 +4740,10 @@ pub(crate) unsafe extern "thiscall" fn compare_cup_find_scheduled_fixture_for_ti
 /// Only a plain Cup would reach it: every cup class overrides vtable slot 0 with its own, so in practice
 /// it does not run.
 /// Original: `Cup::scalar_deleting_destructor` (0x518670, Cup.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_cup(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_cup(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x518690)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_cup(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_CUP)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_cup(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_CUP as u32)(this, flags)
 }

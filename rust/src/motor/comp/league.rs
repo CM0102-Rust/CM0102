@@ -4,7 +4,7 @@ use super::*;
 /// competitions, with bit 1 of +0xd9 and round +0xa9 >= 24: on a copy of the table updated with the match and sorted,
 /// the club must be top and no other club can reach its points (+0x19) with its remaining games (+0xa7 - +0x11) times
 /// points per win (+0xc2). Returns 1 if decided, else 0.
-pub(crate) unsafe extern "thiscall" fn group_decided(this: usize, club: usize, fixture: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn group_decided(this: u32, club: u32, fixture: u32) -> u32 {
     let fixture = Fixture(fixture);
     let this = League(this);
     if fixture.stage_index() != stage_index::MAIN {
@@ -18,7 +18,7 @@ pub(crate) unsafe extern "thiscall" fn group_decided(this: usize, club: usize, f
     }
     let rows = this.club_count();
     let table = this.table();
-    let row = |base: usize, k: i16| base.wrapping_add(k as usize * 0x3b);
+    let row = |base: u32, k: i16| base.wrapping_add(k as u32 * 0x3b);
     let Some(k) = (0..rows).find(|&k| read_usize(row(table, k)) == club) else {
         return 0;
     };
@@ -30,7 +30,7 @@ pub(crate) unsafe extern "thiscall" fn group_decided(this: usize, club: usize, f
     if t.is_null() {
         return 0;
     }
-    exe::league_apply_result_to_table(this, fixture, t, ((this.club_count() as u16) as i32) as u32, 0, (0) as usize, (0) as usize);
+    exe::league_apply_result_to_table(this, fixture, t, ((this.club_count() as u16) as i32) as u32, 0, (0) as u32, (0) as u32);
     exe::league_sort_table(this, t);
     let n = this.club_count();
     // the original reads +4 from address 0 if the club is not in the copy (never happens in the game)
@@ -64,9 +64,9 @@ pub(crate) unsafe extern "thiscall" fn group_decided(this: usize, club: usize, f
 pub(crate) unsafe fn comment_standing_with(this: Engine, side: u32, call: AddEventCall) {
     let t = || this.r#match();
     let count_t = || exe::comp_util_is_league_division(read_i32(t()));
-    let object = || read_usize(read_usize(G_COMP_OBJECT_TABLE).wrapping_add((read_i32(t()) as usize).wrapping_mul(4)));
+    let object = || read_usize(read_usize(G_COMP_OBJECT_TABLE).wrapping_add((read_i32(t()) as u32).wrapping_mul(4)));
     let commentator = || this.commentator();
-    let say = |c: &mut dyn FnMut(usize, [u32; 7]), code: u32, l: u32| c(commentator(), [code, this.addr() as u32, u32::MAX, l, u32::MAX, u32::MAX, 0]);
+    let say = |c: &mut dyn FnMut(u32, [u32; 7]), code: u32, l: u32| c(commentator(), [code, this.addr() as u32, u32::MAX, l, u32::MAX, u32::MAX, 0]);
     // the aggregate score with the 5th output (fase3): in the original it lands on the argument itself
     let resolved = |l: i8| -> bool {
         let (mut a, mut b, mut c, mut d, mut e) = (0i8, 0i8, 0u8, 0u8, 0u8);
@@ -95,7 +95,7 @@ pub(crate) unsafe fn comment_standing_with(this: Engine, side: u32, call: AddEve
         } else {
             let mut sum = 0.0f64;
             let mut n = 0i8;
-            for k in 0..20usize {
+            for k in 0..20u32 {
                 let j = this.player(bl, k);
                 if k <= 10 || (j.minute_on() as u8) != 0xff {
                     sum += j.match_grade() as f64;
@@ -104,7 +104,7 @@ pub(crate) unsafe fn comment_standing_with(this: Engine, side: u32, call: AddEve
             }
             // with no starter the average would be whatever was in the argument (does not happen)
             let average = if n != 0 { (sum / n as f64) as f32 as f64 } else { 0.0 };
-            let reputation = |o: usize| read_i16(read_usize(t() + o) + club::REPUTATION) as f64;
+            let reputation = |o: u32| read_i16(read_usize(t() + o) + club::REPUTATION) as f64;
             let x = average * read_f64(rdata::F64_0_5) - read_f64(rdata::F64_2);
             if bl == 0 {
                 if average < read_f64(rdata::F64_7) && x * reputation(fixture::AWAY_CLUB) < reputation(fixture::HOME_CLUB) {
@@ -135,7 +135,7 @@ pub(crate) unsafe fn comment_standing_with(this: Engine, side: u32, call: AddEve
 
 /// Adds the match commentary about side `lado`'s qualification situation (group decided, tie already resolved, ahead on
 /// aggregate, game still open); thin wrapper over comment_standing_with with the real commentary call.
-pub(crate) unsafe extern "thiscall" fn narrate_qualification(this: usize, side: u32) {
+pub(crate) unsafe extern "thiscall" fn narrate_qualification(this: u32, side: u32) {
     comment_standing_with(Engine(this), side, &mut |t, a| add_match_event(t, a))
 }
 
@@ -152,9 +152,9 @@ pub(crate) const GROUP_STAGE_DATES: [[(i32, i32, i32, i32, i32); 6]; 4] = [
 
 /// Collects the bytes the fixture table actually writes: per round +0..+0xb and +0x3d..+0x40, for 6 rounds of 0x41
 /// bytes.
-pub(crate) unsafe fn league_written_table_bytes(t: usize) -> Vec<u8> {
+pub(crate) unsafe fn league_written_table_bytes(t: u32) -> Vec<u8> {
     let mut v = Vec::new();
-    for r in 0..6usize {
+    for r in 0..6u32 {
         let e = t + r * 0x41;
         v.extend_from_slice(core::slice::from_raw_parts(e as *const u8, 0xc));
         v.extend_from_slice(core::slice::from_raw_parts((e + league_round_date::VENUE_VALUE) as *const u8, 4));
@@ -169,7 +169,7 @@ pub(crate) unsafe fn league_written_table_bytes(t: usize) -> Vec<u8> {
 /// clubs) through `exe::manager_manager_set_season_expectations` (push 1; push club; mov ecx, `G_MANAGER_MANAGER` ->
 /// thiscall, ret 8: with the news).
 /// Original: `League::set_club_season_expectations` (0x68aa80, league.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn set_club_season_expectations(this: usize) {
+pub(crate) unsafe extern "thiscall" fn set_club_season_expectations(this: u32) {
     let this = League(this);
     if read_usize(G_MANAGER_MANAGER) == 0 {
         return;
@@ -177,7 +177,7 @@ pub(crate) unsafe extern "thiscall" fn set_club_season_expectations(this: usize)
     let mut i = 0i16;
     while i < this.club_count() {
         covered!("cqh_4 club expectation");
-        let club = read_usize(this.table() + i as usize * league_table_row::SIZE);
+        let club = read_usize(this.table() + i as u32 * league_table_row::SIZE);
         exe::manager_manager_set_season_expectations(read_usize(G_MANAGER_MANAGER), club, 1); // cqh4: with the news
         i += 1; // cqh4: the next club
     }
@@ -194,7 +194,7 @@ pub(crate) unsafe extern "thiscall" fn set_club_season_expectations(this: usize)
 /// 1; push 1; push club; add esp, 0x14 -> cdecl), the manager leaves (`exe::manager_manager_remove_club_manager` push
 /// 0; push 7; push 1; push club; mov ecx, `G_MANAGER_MANAGER` -> thiscall, ret 0x10).
 /// Original: `League::relegate_club_to_division` (0x6831a0, league.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn relegate_club_to_division(_this: usize, club: usize, division: usize, _x: u32) {
+pub(crate) unsafe extern "thiscall" fn relegate_club_to_division(_this: u32, club: u32, division: u32, _x: u32) {
     let club = Club(club);
     let old = club.division().addr();
     write_u32(club.addr() + club::DIVISION, division as u32);
@@ -216,21 +216,21 @@ pub(crate) unsafe extern "thiscall" fn relegate_club_to_division(_this: usize, c
 /// signed), when the search does not find the entry (`exe::crt_bsearch`: push `league_compare_dates`; push 0x41; push count; push table; push
 /// &key; add esp, 0x14 -> cdecl bsearch; the key is the day and the year minus the league's) or when the first slot is
 /// empty (+0xb = 0xff).
-pub(crate) unsafe fn tv_date_entry(this: League, data: usize) -> Option<usize> {
+pub(crate) unsafe fn tv_date_entry(this: League, data: u32) -> Option<u32> {
     let n = this.round_count();
     if n == 0 {
         return None;
     }
     let table = this.round_dates();
     let base = this.year();
-    let ult = (table as isize + n as isize * 0x41 - 0x41) as usize;
+    let ult = (table as i32 + n as i32 * 0x41 - 0x41) as u32;
     let ult_year = read_i16(ult + 2) as u16 as i32 + base as i32;
     let year = read_i16(data + 2) as u16 as i32;
     if year > ult_year || (year == ult_year && read_i16(data) > read_i16(ult)) {
         return None;
     }
     let key = [read_i16(data), read_i16(data + 2).wrapping_sub(base)];
-    let e = exe::crt_bsearch((key.as_ptr()) as usize, table, (n as i32) as u32, 0x41, 0x685cf0);
+    let e = exe::crt_bsearch((key.as_ptr()) as u32, table, (n as i32) as u32, 0x41, 0x685cf0);
     if e == 0 || read_u8(e + league_round_date::TV_SLOT_KIND) == 0xff {
         return None;
     }
@@ -260,11 +260,11 @@ pub(crate) unsafe fn tv_date_entry(this: League, data: usize) -> Option<usize> {
 /// slot and the slot's type, the stadium (`FN_STADIUM_SET_FIXTURE_VENUE`) and goes back into the calendar
 /// (`exe::fixture_manager_add_fixture`); the slot becomes 0xff and the match leaves the list (`exe::llist_remove`).
 /// Original: `League::move_fixtures_for_tv` (0x685640, league.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn move_fixtures_for_tv(this: usize, data: usize) {
+pub(crate) unsafe extern "thiscall" fn move_fixtures_for_tv(this: u32, data: u32) {
     let this = League(this);
     let (mut a, mut b, mut c) = ([0u8; 8], [0u8; 8], [0u8; 8]);
     // the dates from the dwords the original reads from the stack (day|year, year|leap)
-    let (pa, pb, pc) = (a.as_mut_ptr() as usize, b.as_mut_ptr() as usize, c.as_mut_ptr() as usize);
+    let (pa, pb, pc) = (a.as_mut_ptr() as u32, b.as_mut_ptr() as u32, c.as_mut_ptr() as u32);
     exe::date_date_54a110(pa);
     exe::date_date_54a110(pb);
     exe::date_date_54a110(pc);
@@ -273,14 +273,14 @@ pub(crate) unsafe extern "thiscall" fn move_fixtures_for_tv(this: usize, data: u
         None => return,
     };
     let mut list = [0u8; 0x10];
-    let l = Llist(list.as_mut_ptr() as usize);
+    let l = Llist(list.as_mut_ptr() as u32);
     exe::new_llist(l);
     // simplification: the original pushes the year, the day, the slice and the type in registers with leftover in the high bytes; the
     // 0x5abd90 only reads the words and the bytes
     let n = (exe::fixture_manager_collect_comp_fixtures_on_day(read_usize(G_FIXTURE_MANAGER), read_i16(data + 2) as u16 as u32, read_i16(data) as u16 as u32, read_u8(e + 4) as u32,
         read_usize(this.competition().addr()) as u32, u32::MAX, this.stage_index() as u32, l) as u32) & 0xffff;
     if n != 0 {
-        let mut k = 0usize;
+        let mut k = 0u32;
         let mut sort = false;
         while k < 8 {
             if read_u8(e + k * 7 + league_round_date::TV_SLOT_KIND) == 0xff {
@@ -294,9 +294,9 @@ pub(crate) unsafe extern "thiscall" fn move_fixtures_for_tv(this: usize, data: u
         if sort {
             exe::crt_qsort(e + 5, k as u32, 7, 0x8b4e00);
         }
-        let find: unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32, usize, u32, u32, u32) -> u32 =
-            core::mem::transmute(FN_FIXTURE_MANAGER_FIND_FIXTURES);
-        for k in 0..8usize {
+        let find: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32 =
+            core::mem::transmute(FN_FIXTURE_MANAGER_FIND_FIXTURES as usize);
+        for k in 0..8u32 {
             let v = e + k * 7;
             if read_u8(v + league_round_date::TV_SLOT_KIND) == 0xff {
                 break;
@@ -306,24 +306,24 @@ pub(crate) unsafe extern "thiscall" fn move_fixtures_for_tv(this: usize, data: u
                 continue;
             }
             let mut x = [0u8; 8];
-            let px = x.as_mut_ptr() as usize;
+            let px = x.as_mut_ptr() as u32;
             exe::new_date(px, read_i16(data) as u16 as u32, read_i16(data + 2) as u16 as u32);
             exe::date_get_nearest_weekday(px, read_u8(v + league_round_date::TV_SLOT_WEEKDAY) as i8 as i16 as u16 as u32, pa);
             let (xa, aa) = (read_i16(px + 2) as u16, read_i16(pa + 2) as u16);
             let (mut t1, mut t2, mut t3, mut t4) = ([0u8; 8], [0u8; 8], [0u8; 8], [0u8; 8]);
             if xa < aa || (xa == aa && read_i16(px) < read_i16(pa)) {
-                let r = exe::date_add_days(px, t1.as_mut_ptr() as usize, 2);
-                exe::date_operator_3d(pb, t2.as_mut_ptr() as usize, r);
-                let r = exe::date_add_days(px, t3.as_mut_ptr() as usize, 5);
-                exe::date_operator_3d(pc, t4.as_mut_ptr() as usize, r);
+                let r = exe::date_add_days(px, t1.as_mut_ptr() as u32, 2);
+                exe::date_operator_3d(pb, t2.as_mut_ptr() as u32, r);
+                let r = exe::date_add_days(px, t3.as_mut_ptr() as u32, 5);
+                exe::date_operator_3d(pc, t4.as_mut_ptr() as u32, r);
             } else {
-                let r = exe::date_sub_days(px, t1.as_mut_ptr() as usize, 5);
-                exe::date_operator_3d(pb, t2.as_mut_ptr() as usize, r);
-                let r = exe::date_sub_days(px, t3.as_mut_ptr() as usize, 2);
-                exe::date_operator_3d(pc, t4.as_mut_ptr() as usize, r);
+                let r = exe::date_sub_days(px, t1.as_mut_ptr() as u32, 5);
+                exe::date_operator_3d(pb, t2.as_mut_ptr() as u32, r);
+                let r = exe::date_sub_days(px, t3.as_mut_ptr() as u32, 2);
+                exe::date_operator_3d(pc, t4.as_mut_ptr() as u32, r);
             }
             l.set_cursor(l.head());
-            let mut best = 0usize;
+            let mut best = 0u32;
             let mut rating: i16 = -1;
             let mut f = exe::llist_get_next(l);
             while f != 0 {
@@ -343,7 +343,7 @@ pub(crate) unsafe extern "thiscall" fn move_fixtures_for_tv(this: usize, data: u
                         s = s.wrapping_add(exe::utils_random(read_i16(read_usize(f + fixture::HOME_CLUB) + club::REPUTATION) as i32));
                     }
                     if read_u8(v + league_round_date::TV_SLOT_KIND) != 3 {
-                        let window = |club: usize| {
+                        let window = |club: u32| {
                             find(read_usize(G_FIXTURE_MANAGER), read_usize(pb) as u32, read_usize(pb + 2) as u32, read_usize(pc) as u32, read_usize(pc + 2) as u32,
                                 read_usize(club) as u32, 0, u32::MAX, 0xffff_fffe, u32::MAX) as u16 != 0
                         };
@@ -363,11 +363,11 @@ pub(crate) unsafe extern "thiscall" fn move_fixtures_for_tv(this: usize, data: u
                 continue;
             }
             let mut buf = [0u8; 0x50];
-            let r = buf.as_mut_ptr() as usize;
+            let r = buf.as_mut_ptr() as u32;
             core::ptr::copy_nonoverlapping(best as *const u8, r as *mut u8, 0x4f);
             if read_u8(v + league_round_date::TV_SLOT_KIND) != 3 {
                 let mut news = [0u32; 0x38];
-                let n = news.as_mut_ptr() as usize;
+                let n = news.as_mut_ptr() as u32;
                 exe::new_newsitem(n, 3, 0);
                 exe::newsitem_set_slot(n, 0, read_usize(r + fixture::HOME_CLUB_ID) as u32);
                 exe::newsitem_set_slot(n, 1, read_usize(r + fixture::AWAY_CLUB_ID) as u32);
@@ -390,7 +390,7 @@ pub(crate) unsafe extern "thiscall" fn move_fixtures_for_tv(this: usize, data: u
             write_u16(r + fixture::DAY, read_i16(pa) as u16); // cqc6: the TV day
             write_u8(r + fixture::TIME_SLICE, read_u8(v + league_round_date::TV_SLOT_TIME_SLICE));
             write_u8(r + fixture::STAGE, read_u8(v + league_round_date::TV_SLOT_KIND));
-            let stadium: unsafe extern "thiscall" fn(usize, usize, usize, usize) -> u32 = core::mem::transmute(FN_STADIUM_SET_FIXTURE_VENUE);
+            let stadium: unsafe extern "thiscall" fn(u32, u32, u32, u32) -> u32 = core::mem::transmute(FN_STADIUM_SET_FIXTURE_VENUE as usize);
             stadium(read_usize(G_STADIUM), read_usize(v + league_round_date::TV_SLOT_DATA), r, this.fixed_stadium_id());
             exe::fixture_manager_add_fixture(read_usize(G_FIXTURE_MANAGER), r, 1);
             write_u8(v + league_round_date::TV_SLOT_KIND, 0xff);
@@ -412,14 +412,14 @@ pub(crate) unsafe extern "thiscall" fn move_fixtures_for_tv(this: usize, data: u
 /// opponents; per club, its own id (2) and those of the others (6 onwards), delivered to it
 /// (`exe::news_send_to_club_manager`).
 /// Original: `League::send_group_draw_news` (0x684230, league.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn send_group_draw_news(this: usize) {
+pub(crate) unsafe extern "thiscall" fn send_group_draw_news(this: u32) {
     let this = League(this);
     let n = this.club_count();
     if n > 8 || n <= 0 {
         return;
     }
-    let team = |i: u8| read_usize(this.table() + (i as i8 as isize * (league_table_row::SIZE as isize)) as usize);
-    let mut news = 0usize;
+    let team = |i: u8| read_usize(this.table() + (i as i8 as i32 * (league_table_row::SIZE as i32)) as u32);
+    let mut news = 0u32;
     let mut i: u8 = 0;
     loop {
         if cup_has_human_manager(team(i)) {
@@ -427,14 +427,14 @@ pub(crate) unsafe extern "thiscall" fn send_group_draw_news(this: usize) {
                 let p = exe::crt_operator_new(0xdf);
                 news = if p != 0 { exe::new_newsitem(p, 0x15, 0) } else { 0 };
                 let (mut d1, mut d2, mut d3, mut t) = ([0u8; 8], [0u8; 8], [0u8; 8], [0u8; 8]);
-                let (p1, p2, p3) = (d1.as_mut_ptr() as usize, d2.as_mut_ptr() as usize, d3.as_mut_ptr() as usize);
+                let (p1, p2, p3) = (d1.as_mut_ptr() as u32, d2.as_mut_ptr() as u32, d3.as_mut_ptr() as u32);
                 let table = this.round_dates();
                 // simplification: the day and the year go in registers with leftovers in the high 16 bits; 0x549ef0 only reads the words
                 exe::new_date(p1, read_i16(table) as u16 as u32, read_i16(table + 2).wrapping_add(this.year()) as u16 as u32);
                 exe::date_date_54a110(p2);
                 exe::date_date_54a110(p3);
-                exe::date_operator_3d(p2, t.as_mut_ptr() as usize, p1);
-                for j in 0..8usize {
+                exe::date_operator_3d(p2, t.as_mut_ptr() as u32, p1);
+                for j in 0..8u32 {
                     let v = this.round_dates() + j * 7;
                     if read_u8(v + league_round_date::TV_SLOT_KIND) == 0xff {
                         break;
@@ -443,7 +443,7 @@ pub(crate) unsafe extern "thiscall" fn send_group_draw_news(this: usize) {
                     let (y2, y3) = (read_i16(p2 + 2) as u16, read_i16(p3 + 2) as u16);
                     if y2 > y3 || (y2 == y3 && read_i16(p2) > read_i16(p3)) {
                         let mut t2 = [0u8; 8];
-                        exe::date_operator_3d(p2, t2.as_mut_ptr() as usize, p3);
+                        exe::date_operator_3d(p2, t2.as_mut_ptr() as u32, p3);
                     }
                 }
                 exe::newsitem_set_slot(news, 0, read_usize(this.competition().addr()) as u32);
@@ -492,10 +492,10 @@ pub(crate) unsafe extern "thiscall" fn send_group_draw_news(this: usize) {
 /// thiscall, ret 8). Then, in the stages (`stages()`, up to `current_stage()`) with `league::COMP_TYPE` = 2, the same
 /// routine with the list (`exe::league_send_fixture_list_news`).
 /// Original: `League::send_fixture_list_news` (0x683ee0, league.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn send_fixture_list_news(this: usize, list: usize) {
+pub(crate) unsafe extern "thiscall" fn send_fixture_list_news(this: u32, list: u32) {
     let this = League(this);
     let mut l0 = [0u8; 0x10];
-    let p0 = l0.as_mut_ptr() as usize;
+    let p0 = l0.as_mut_ptr() as u32;
     exe::new_llist(p0);
     let list = if this.stage_index() == stage_index::MAIN || list == 0 { p0 } else { list };
     if exe::comp_util_is_league_division((read_usize(this.competition().addr()) as u32) as i32) == 0 || this.stage_index() != stage_index::MAIN {
@@ -503,13 +503,13 @@ pub(crate) unsafe extern "thiscall" fn send_fixture_list_news(this: usize, list:
         return;
     }
     let (mut d1, mut t, mut t2) = ([0u8; 8], [0u8; 8], [0u8; 8]);
-    let p1 = d1.as_mut_ptr() as usize;
+    let p1 = d1.as_mut_ptr() as u32;
     let table = this.round_dates();
     // simplification: the day and the year go in registers with leftovers in the high 16 bits; 0x549ef0 only reads the words
     exe::new_date(p1, read_i16(table) as u16 as u32, read_i16(table + 2).wrapping_add(this.year()) as u16 as u32);
-    let r = exe::date_sub_days(p1, t.as_mut_ptr() as usize, 5);
-    exe::date_operator_3d(p1, t2.as_mut_ptr() as usize, r);
-    let team = |i: u32| read_usize(this.table() + (i as i16 as isize * (league_table_row::SIZE as isize)) as usize);
+    let r = exe::date_sub_days(p1, t.as_mut_ptr() as u32, 5);
+    exe::date_operator_3d(p1, t2.as_mut_ptr() as u32, r);
+    let team = |i: u32| read_usize(this.table() + (i as i16 as i32 * (league_table_row::SIZE as i32)) as u32);
     let mut i: u32 = 0;
     if this.club_count() > 0 {
         loop {
@@ -529,17 +529,17 @@ pub(crate) unsafe extern "thiscall" fn send_fixture_list_news(this: usize, list:
                     let mut v_day = read_usize(p1) as u32;
                     let mut slice: u8 = 0;
                     let mut l2 = [0u8; 0x10];
-                    let p2 = Llist(l2.as_mut_ptr() as usize);
+                    let p2 = Llist(l2.as_mut_ptr() as u32);
                     exe::new_llist(p2);
-                    let search: unsafe extern "thiscall" fn(usize, *mut u32, *mut u32, *mut u8, u32, u32, i32, i32, u32, i32, i32, i32,
-                                                            i32, u32, usize, u32, u32, i32, u32) -> u32 =
-                        core::mem::transmute(FN_FIXTURE_MANAGER_SCAN_FIXTURES);
+                    let search: unsafe extern "thiscall" fn(u32, *mut u32, *mut u32, *mut u8, u32, u32, i32, i32, u32, i32, i32, i32,
+                                                            i32, u32, u32, u32, u32, i32, u32) -> u32 =
+                        core::mem::transmute(FN_FIXTURE_MANAGER_SCAN_FIXTURES as usize);
                     let found = search(read_usize(G_FIXTURE_MANAGER), &mut v_year, &mut v_day, &mut slice, 1, read_usize(this.competition().addr()) as u32, -1, -1,
                         read_usize(team(i)) as u32, -1, -1, -1, -1, 3, p2.addr(), 0, this.stage_index() as u32, -1, 1) as u16;
                     if found == 3 {
                         covered!("cqc_6 fixture list news");
                         let mut news = [0u32; 0x38];
-                        let n = news.as_mut_ptr() as usize;
+                        let n = news.as_mut_ptr() as u32;
                         exe::new_newsitem(n, 0xd, 0);
                         let mut k: u8 = 3;
                         exe::newsitem_set_slot(n, 0, read_usize(this.competition().addr()) as u32);
@@ -579,7 +579,7 @@ pub(crate) unsafe extern "thiscall" fn send_fixture_list_news(this: usize, list:
     if this.stage_index() == stage_index::MAIN && (this.current_stage() as i32) >= 0 {
         let mut j: u8 = 0;
         loop {
-            let stage = League(read_usize(this.stages() + (j as i8 as isize * 4) as usize));
+            let stage = League(read_usize(this.stages() + (j as i8 as i32 * 4) as u32));
             if stage.comp_type() == 2 {
                 exe::league_send_fixture_list_news(stage, list);
             }
@@ -593,12 +593,12 @@ pub(crate) unsafe extern "thiscall" fn send_fixture_list_news(this: usize, list:
 }
 
 /// Returns the method pointer at offset k of object o's vtable.
-pub(crate) unsafe fn vtable_method(o: League, k: usize) -> usize {
+pub(crate) unsafe fn vtable_method(o: League, k: u32) -> u32 {
     read_usize(read_usize(o.addr()) + k)
 }
 
 /// True if two dates have the same day and year words.
-pub(crate) unsafe fn same_date(a: usize, b: usize) -> bool {
+pub(crate) unsafe fn same_date(a: u32, b: u32) -> bool {
     read_i16(a + 2) == read_i16(b + 2) && read_i16(a) == read_i16(b)
 }
 
@@ -644,13 +644,13 @@ pub(crate) unsafe fn same_date(a: usize, b: usize) -> bool {
 /// registration deadline (`exe::squad_manager_assign_league_squad_numbers`: push 0; push 0; push league; mov ecx,
 /// `G_SQUAD_MANAGER` -> thiscall, ret 0xc); and `league::LAST_UPDATE_DATE` takes the date (`exe::date_operator_3d`).
 /// Original: `League::update_for_date` (0x6847c0, league.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn league_update_for_date(this: usize, data: usize, full: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn league_update_for_date(this: u32, data: u32, full: u32) -> u32 {
     let this = League(this);
     // the requested date copied at the start (the original keeps the day|year dword and the leap-year one)
     let d0 = [read_usize(data) as u32, read_usize(data + 4) as u32];
-    let pd0 = d0.as_ptr() as usize;
+    let pd0 = d0.as_ptr() as u32;
     let (mut t, mut x, mut w) = ([0u8; 8], [0u8; 8], [0u8; 8]);
-    let (pt, px, pw) = (t.as_mut_ptr() as usize, x.as_mut_ptr() as usize, w.as_mut_ptr() as usize);
+    let (pt, px, pw) = (t.as_mut_ptr() as u32, x.as_mut_ptr() as u32, w.as_mut_ptr() as u32);
     if this.stopped() != 0 || this.active() == 0 {
         return 0;
     }
@@ -664,8 +664,8 @@ pub(crate) unsafe extern "thiscall" fn league_update_for_date(this: usize, data:
     if !table.is_null() && (table.played() as u8) == 0 && this.stage_index() == stage_index::MAIN && full != 0 && !same_date(this.addr() + league::LAST_UPDATE_DATE, data) {
         let c = this.competition().addr();
         if read_usize(c + competition::NATION) != 0 {
-            let k = exe::key_nation_index_of_comp(c) as i8 as isize;
-            let mut day = (read_i16((0xb63d75 + k * 72) as usize) as u16).wrapping_add(1);
+            let k = exe::key_nation_index_of_comp(c) as i8 as i32;
+            let mut day = (read_i16((0xb63d75 + k * 72) as u32) as u16).wrapping_add(1);
             if day > 0x16c {
                 day = 0;
             }
@@ -677,15 +677,15 @@ pub(crate) unsafe extern "thiscall" fn league_update_for_date(this: usize, data:
     if this.stage_index() == stage_index::MAIN {
         let mut i = 0i32;
         while i <= this.current_stage() as i32 {
-            let stage = read_usize(this.stages() + i as usize * 4);
-            let f: unsafe extern "thiscall" fn(usize, usize, u32) -> u32 = core::mem::transmute(vtable_method(League(stage), comp_vtable::UPDATE_FOR_DATE));
+            let stage = read_usize(this.stages() + i as u32 * 4);
+            let f: unsafe extern "thiscall" fn(u32, u32, u32) -> u32 = core::mem::transmute((vtable_method(League(stage), comp_vtable::UPDATE_FOR_DATE)) as usize);
             f(stage, data, full);
             i += 1;
         }
     }
     if read_i16(this.addr() + league::LAST_RESULT_DATE + 2) == read_i16(G_CURRENT_DATE_YEAR) && this.last_result_date() == read_i16(G_CURRENT_DATE) && this.complete() == 0 {
         this.set_table_column(0);
-        let f: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(vtable_method(this, league_vtable::UPDATE_POSITIONS_AND_STATUS));
+        let f: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute((vtable_method(this, league_vtable::UPDATE_POSITIONS_AND_STATUS)) as usize);
         f(this.addr());
     }
     let mut follow_tv = true;
@@ -693,14 +693,14 @@ pub(crate) unsafe extern "thiscall" fn league_update_for_date(this: usize, data:
         if this.table() == 0 {
             follow_tv = false;
         } else if !same_date(this.addr() + league::LAST_UPDATE_DATE, data) {
-            let f: unsafe extern "thiscall" fn(usize, u32, u32) -> u32 = core::mem::transmute(vtable_method(this, comp_vtable::CHECK_COMPLETE));
+            let f: unsafe extern "thiscall" fn(u32, u32, u32) -> u32 = core::mem::transmute((vtable_method(this, comp_vtable::CHECK_COMPLETE)) as usize);
             f(this.addr(), 0, 0);
             if this.complete() == 1 {
                 let mut acabadas = true;
                 let mut i = 0i32;
                 while i <= this.current_stage() as i32 {
-                    let stage = read_usize(this.stages() + i as usize * 4);
-                    let g: unsafe extern "thiscall" fn(usize, u32, u32) -> u32 = core::mem::transmute(vtable_method(League(stage), comp_vtable::CHECK_COMPLETE));
+                    let stage = read_usize(this.stages() + i as u32 * 4);
+                    let g: unsafe extern "thiscall" fn(u32, u32, u32) -> u32 = core::mem::transmute((vtable_method(League(stage), comp_vtable::CHECK_COMPLETE)) as usize);
                     if g(stage, 0, 1) as u8 == 0 {
                         acabadas = false;
                         break;
@@ -709,7 +709,7 @@ pub(crate) unsafe extern "thiscall" fn league_update_for_date(this: usize, data:
                 }
                 if acabadas {
                     if (this.current_stage() as i32) < (this.stage_count() as i32).wrapping_sub(1) {
-                        let h: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(vtable_method(this, comp_vtable::ADVANCE_STAGE));
+                        let h: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute((vtable_method(this, comp_vtable::ADVANCE_STAGE)) as usize);
                         h(this.addr());
                     } else if this.season_closed() == 0 {
                         exe::club_history_record_comp_season(read_usize(G_CLUB_HISTORY), this);
@@ -719,7 +719,7 @@ pub(crate) unsafe extern "thiscall" fn league_update_for_date(this: usize, data:
                         if this.tiebreak_matches() != 0 {
                             show_error_at(0x9f15f4, 0x74c);
                         }
-                        let h: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(vtable_method(this, comp_vtable::RECORD_SEASON_HONOURS));
+                        let h: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute((vtable_method(this, comp_vtable::RECORD_SEASON_HONOURS)) as usize);
                         h(this.addr());
                         if this.comp_stats() != 0 {
                             exe::comp_stats_update_season_end_records(this.comp_stats());
@@ -782,16 +782,16 @@ pub(crate) unsafe extern "thiscall" fn league_update_for_date(this: usize, data:
 /// (+0x34 = +0xa9 − 1; or with `tipo4`, a type-4 date).
 ///
 /// The match then goes to the calendar (`add_fixture`: push 1; push &match; mov ecx, [0xae2a58] -> thiscall, ret 8).
-pub(crate) unsafe fn add_league_fixture(this: League, r: Fixture, ea: usize, eb: usize, off: usize, tipo4: bool) {
-    let stadium: unsafe extern "thiscall" fn(usize, u32, usize, u32) = core::mem::transmute(FN_STADIUM_SET_FIXTURE_VENUE);
+pub(crate) unsafe fn add_league_fixture(this: League, r: Fixture, ea: u32, eb: u32, off: u32, tipo4: bool) {
+    let stadium: unsafe extern "thiscall" fn(u32, u32, u32, u32) = core::mem::transmute(FN_STADIUM_SET_FIXTURE_VENUE as usize);
     let (ea, eb) = (ea, eb); // cqd5: the home and away sides
     let (ca, cb) = (read_usize(ea), read_usize(eb));
     r.set_home_club(Club(ca));
     r.set_away_club(Club(cb));
     r.set_home_side_mark((read_u8(ea + league_table_row::MARK) == 0) as u8);
     r.set_away_side_mark(((read_u8(eb + league_table_row::MARK) == 0) as u8) as i8);
-    r.set_home_club_id(if ca != 0 { read_usize(ca) } else { u32::MAX as usize });
-    r.set_away_club_id(if cb != 0 { read_usize(cb) } else { u32::MAX as usize });
+    r.set_home_club_id(if ca != 0 { read_usize(ca) } else { u32::MAX as u32 });
+    r.set_away_club_id(if cb != 0 { read_usize(cb) } else { u32::MAX as u32 });
     stadium(read_usize(G_STADIUM), read_usize(this.round_dates() + off + league_round_date::VENUE_VALUE) as u32, r.addr(), this.fixed_stadium_id() as u32);
     let e = this.round_dates() + off;
     r.set_year(read_i16(e + league_round_date::YEAR_OFFSET).wrapping_add(this.year()) as u16);
@@ -835,14 +835,14 @@ pub(crate) unsafe fn add_league_fixture(this: League, r: Fixture, ea: usize, eb:
 /// calendar (`add_league_fixture`). At the end, the grid is freed and the type 3 dates of the table
 /// (`league_round_date::TV_SLOT_KIND`) take the matches to TV (`exe::league_move_fixtures_for_tv`). Returns 1.
 /// Original: `League::create_fixtures` (0x6835c0, league.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn create_fixtures(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn create_fixtures(this: u32) -> u32 {
     let this = League(this);
     let mut round: i32 = -1;
     let teams = this.club_count() as i32;
     let n = teams + teams % 2;
     let mut step_towards: i8 = 0;
     let (mut x, mut y, mut z) = ([0u8; 8], [0u8; 8], [0u8; 8]);
-    let (px, py, pz) = (x.as_mut_ptr() as usize, y.as_mut_ptr() as usize, z.as_mut_ptr() as usize);
+    let (px, py, pz) = (x.as_mut_ptr() as u32, y.as_mut_ptr() as u32, z.as_mut_ptr() as u32);
     exe::date_date_54a110(px);
     this.set_complete(0);
     let grid = exe::crt_operator_new((n * 4 + 4) as u32);
@@ -858,7 +858,7 @@ pub(crate) unsafe extern "thiscall" fn create_fixtures(this: usize) -> u32 {
             exe::crt_operator_delete(grid);
             return 0;
         }
-        write_usize(grid + i as usize * 4, l);
+        write_usize(grid + i as u32 * 4, l);
         i += 1;
     }
     exe::league_build_round_robin_grid(grid, n);
@@ -870,7 +870,7 @@ pub(crate) unsafe extern "thiscall" fn create_fixtures(this: usize) -> u32 {
     // the match record; the bytes the original does not write (+4..+7, +0x18, +0x2e, +0x39, +0x4d and the high bits of
     // +0x4e: leftover from its stack, which method 0x7c and 0x85c260 may fill) stay 0, a value the game produces
     let mut reg = [0u8; 0x60];
-    let r = Fixture(reg.as_mut_ptr() as usize);
+    let r = Fixture(reg.as_mut_ptr() as u32);
     let c = this.competition().addr();
     r.set_competition(Competition(c));
     r.set_round_prefix((this.stage_id() as u16) as i16);
@@ -881,17 +881,17 @@ pub(crate) unsafe extern "thiscall" fn create_fixtures(this: usize) -> u32 {
     r.set_category(this.match_category());
     r.set_round_draw_rules(this.round_draw_rules() as u16);
     r.set_round_name((round_name::NONE) as i16);
-    for k in 0x43..=0x4cusize {
+    for k in 0x43..=0x4cu32 {
         write_u8(r.addr() + k, 0xff);
     }
-    r.set_match_stats_slot(u32::MAX as usize);
+    r.set_match_stats_slot(u32::MAX as u32);
     r.set_stage_index(this.stage_index());
     r.set_home_result_mark((result_mark::NONE) as i8);
     r.set_away_result_mark((result_mark::NONE) as i8);
     r.set_stage(0xff);
-    let prepare: unsafe extern "thiscall" fn(usize, usize) -> u32 = core::mem::transmute(vtable_method(this, comp_vtable::SET_FIXTURE_SUBSTITUTES));
+    let prepare: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute((vtable_method(this, comp_vtable::SET_FIXTURE_SUBSTITUTES)) as usize);
     prepare(this.addr(), r.addr());
-    let ult = this.round_dates().wrapping_add((this.round_count() as i32 * 0x41) as usize);
+    let ult = this.round_dates().wrapping_add((this.round_count() as i32 * 0x41) as u32);
     // simplification: the original pushes the day and the year with leftover in the high bytes; 0x549ef0 only reads the words
     let yy = exe::new_date(py, read_i16(ult - 0x41) as u16 as u32, read_i16(ult - 0x3f).wrapping_add(this.year()) as u16 as u32);
     exe::date_operator_3d(px, pz, yy);
@@ -900,7 +900,7 @@ pub(crate) unsafe extern "thiscall" fn create_fixtures(this: usize) -> u32 {
     let list = this.fixed_fixtures();
     if list != 0 && this.year() as i32 == read_i16(list + 2) as u16 as i32 {
         let mut k = 0i32;
-        let mut off = 0usize;
+        let mut off = 0u32;
         while k < this.round_count() as i32 {
             let mut i = 0i32;
             loop {
@@ -910,13 +910,13 @@ pub(crate) unsafe extern "thiscall" fn create_fixtures(this: usize) -> u32 {
                     break;
                 }
                 r.set_round_number((k as u16) as i16);
-                let e = this.fixed_fixtures() + ((half * k + i) as usize) * 0x10;
+                let e = this.fixed_fixtures() + ((half * k + i) as u32) * 0x10;
                 let (mut ia, mut ib) = (-1i32, -1i32);
                 if teams > 0 {
                     let (a, b) = (read_usize(e + 8), read_usize(e + fixed_fixture::AWAY_CLUB_ID));
                     let tb = this.table();
                     for p in 0..teams {
-                        let id = read_usize(read_usize(tb + p as usize * 0x3b));
+                        let id = read_usize(read_usize(tb + p as u32 * 0x3b));
                         if a == id {
                             ia = p;
                         }
@@ -926,7 +926,7 @@ pub(crate) unsafe extern "thiscall" fn create_fixtures(this: usize) -> u32 {
                     }
                 }
                 let tb = this.table();
-                add_league_fixture(this, r, tb.wrapping_add((ia as isize * 0x3b) as usize), tb.wrapping_add((ib as isize * 0x3b) as usize), off, true);
+                add_league_fixture(this, r, tb.wrapping_add((ia as i32 * 0x3b) as u32), tb.wrapping_add((ib as i32 * 0x3b) as u32), off, true);
                 i += 1;
             }
             k += 1;
@@ -953,18 +953,18 @@ pub(crate) unsafe extern "thiscall" fn create_fixtures(this: usize) -> u32 {
             if this.club_count() >= 1 {
                 let mut i = 0i32;
                 loop {
-                    let v = read_usize(read_usize(grid + 4 + i as usize * 4) + col as usize * 4) as i32;
+                    let v = read_usize(read_usize(grid + 4 + i as u32 * 4) + col as u32 * 4) as i32;
                     if v != 0 {
                         let turno = ((j - 1) / (n - 1)) % 2 != 0;
                         let parity = (this.year() as i32 + this.stage_index() as i8 as i32) % 2 != 0;
                         let idx = if v > 0 { v - 1 } else { -1 - v };
-                        let row = read_usize(grid + 4 + (idx as isize * 4) as usize);
+                        let row = read_usize(grid + 4 + (idx as i32 * 4) as u32);
                         let (a, b) = if (v > 0) ^ turno ^ parity { (idx, i) } else { (i, idx) };
-                        write_usize(row + col as usize * 4, 0);
+                        write_usize(row + col as u32 * 4, 0);
                         let ult = this.club_count() as i32 - 1;
                         if a >= 0 && a <= ult && b >= 0 && b <= ult {
                             let tb = this.table();
-                            let (ea, eb) = (tb + a as usize * 0x3b, tb + b as usize * 0x3b);
+                            let (ea, eb) = (tb + a as u32 * 0x3b, tb + b as u32 * 0x3b);
                             let sel = this.fixed_stadium_id() as u32;
                             let (m, f) = if sel != u32::MAX {
                                 let stadium = read_usize(read_usize(eb) + club::STADIUM);
@@ -972,7 +972,7 @@ pub(crate) unsafe extern "thiscall" fn create_fixtures(this: usize) -> u32 {
                             } else {
                                 (ea, eb)
                             };
-                            add_league_fixture(this, r, m, f, (round as isize * 0x41) as usize, false);
+                            add_league_fixture(this, r, m, f, (round as i32 * 0x41) as u32, false);
                         }
                     }
                     i += 1;
@@ -986,13 +986,13 @@ pub(crate) unsafe extern "thiscall" fn create_fixtures(this: usize) -> u32 {
     }
     let mut i = 0i32;
     while i < n {
-        exe::crt_operator_delete(read_usize(grid + 4 + i as usize * 4));
+        exe::crt_operator_delete(read_usize(grid + 4 + i as u32 * 4));
         i += 1;
     }
     exe::crt_operator_delete(grid);
     let mut k = 0i32;
     while k < this.round_count() as i32 {
-        let e = this.round_dates() + k as usize * 0x41;
+        let e = this.round_dates() + k as u32 * 0x41;
         if read_u8(e + league_round_date::TV_SLOT_KIND) == 3 {
             exe::new_date(py, read_i16(e) as u16 as u32, read_i16(e + 2).wrapping_add(this.year()) as u16 as u32);
             exe::league_move_fixtures_for_tv(this, py);
@@ -1022,14 +1022,14 @@ pub(crate) unsafe extern "thiscall" fn create_fixtures(this: usize) -> u32 {
 /// relegated clubs go down this way and then all the lower ones that go up go up. Counts that differ from the expected
 /// ones (0xff = any) give the box at line 0x15dc (going up) or 0x15e2 (going down).
 /// Original: `league_promote_and_relegate` (0x689c80, league.cpp, thiscall (ecx repassado), ret 0x18).
-pub(crate) unsafe extern "thiscall" fn league_promote_and_relegate(ecx: usize, above: usize, below: usize, contracts: u32, aos_pairs: u32, sobem: u32, descem: u32) {
+pub(crate) unsafe extern "thiscall" fn league_promote_and_relegate(ecx: u32, above: u32, below: u32, contracts: u32, aos_pairs: u32, sobem: u32, descem: u32) {
     let below = League(below);
     let above = League(above);
     let (mut desceram, mut subiram) = (0u8, 0u8);
     if contracts != 0 {
         let mut i = 0i32;
         while i < below.club_count() as i32 {
-            let e = LeagueTableRow(below.table() + i as usize * league_table_row::SIZE);
+            let e = LeagueTableRow(below.table() + i as u32 * league_table_row::SIZE);
             let s = e.status();
             if s != 5 && s != 0 {
                 exe::contract_manager_trigger_non_promotion_clauses(read_usize(G_CONTRACT_MANAGER), read_usize(e.addr()), below.competition().addr());
@@ -1054,19 +1054,19 @@ pub(crate) unsafe extern "thiscall" fn league_promote_and_relegate(ecx: usize, a
     if aos_pairs != 0 {
         let mut i = 0i32;
         while i < above.club_count() as i32 {
-            let ue = above.table() + i as usize * league_table_row::SIZE;
+            let ue = above.table() + i as u32 * league_table_row::SIZE;
             if read_u8(ue + league_table_row::STATUS) == 3 {
                 let n = below.club_count() as i32;
                 let mut j = 0i32;
                 while j < n {
-                    let s = read_u8(below.table() + j as usize * league_table_row::SIZE + league_table_row::STATUS);
+                    let s = read_u8(below.table() + j as u32 * league_table_row::SIZE + league_table_row::STATUS);
                     if s == 0 || s == 5 {
                         break;
                     }
                     j += 1;
                 }
                 if j < n {
-                    let le = below.table() + j as usize * league_table_row::SIZE;
+                    let le = below.table() + j as u32 * league_table_row::SIZE;
                     exe::league_move_club_to_division(ecx, read_usize(le), above.competition().addr(), 0);
                     descer(Club(read_usize(ue)));
                     desceram = desceram.wrapping_add(1);
@@ -1080,7 +1080,7 @@ pub(crate) unsafe extern "thiscall" fn league_promote_and_relegate(ecx: usize, a
     } else {
         let mut i = 0i32;
         while i < above.club_count() as i32 {
-            let ue = above.table() + i as usize * league_table_row::SIZE;
+            let ue = above.table() + i as u32 * league_table_row::SIZE;
             if read_u8(ue + league_table_row::STATUS) == 3 {
                 descer(Club(read_usize(ue)));
                 desceram = desceram.wrapping_add(1);
@@ -1090,7 +1090,7 @@ pub(crate) unsafe extern "thiscall" fn league_promote_and_relegate(ecx: usize, a
         }
         let mut i = 0i32;
         while i < below.club_count() as i32 {
-            let le = below.table() + i as usize * league_table_row::SIZE;
+            let le = below.table() + i as u32 * league_table_row::SIZE;
             let s = read_u8(le + league_table_row::STATUS);
             if s == 0 || s == 5 {
                 exe::league_move_club_to_division(ecx, read_usize(le), above.competition().addr(), 0);
@@ -1119,13 +1119,13 @@ pub(crate) static POSITIONS_STATUS_DRY_RUN: AtomicBool = AtomicBool::new(false);
 /// in the row's +0x37).
 ///
 /// In the dry run, the copy's announcement that matches the next one on the tape restores those bytes.
-pub(crate) static mut STATUS_ANNOUNCE_RECORD: Option<Vec<(usize, usize)>> = None;
-pub(crate) static mut STATUS_ANNOUNCE_TAPE: Vec<(usize, u8, Vec<(usize, u8)>)> = Vec::new();
-pub(crate) static STATUS_ANNOUNCE_TAPE_POS: AtomicUsize = AtomicUsize::new(0);
+pub(crate) static mut STATUS_ANNOUNCE_RECORD: Option<Vec<(u32, u32)>> = None;
+pub(crate) static mut STATUS_ANNOUNCE_TAPE: Vec<(u32, u8, Vec<(u32, u8)>)> = Vec::new();
+pub(crate) static STATUS_ANNOUNCE_TAPE_POS: AtomicU32 = AtomicU32::new(0);
 
 /// Returns row i of the league table (+0xb1, 0x3b bytes).
-pub(crate) unsafe fn league_table_row(league: League, i: i32) -> usize {
-    league.table().wrapping_add((i as usize).wrapping_mul(league_table_row::SIZE))
+pub(crate) unsafe fn league_table_row(league: League, i: i32) -> u32 {
+    league.table().wrapping_add((i as u32).wrapping_mul(league_table_row::SIZE))
 }
 
 /// Calls the league's virtual +0x40 (League::announce_team_status: thiscall(league, club, situation, stage, 0, 0), ret
@@ -1136,7 +1136,7 @@ pub(crate) unsafe fn league_table_row(league: League, i: i32) -> usize {
 pub(crate) unsafe fn league_announce_team_status(league: League, i: i32, status: u32, high: u32) {
     if POSITIONS_STATUS_DRY_RUN.load(Relaxed) {
         let tape_lock = &*core::ptr::addr_of!(STATUS_ANNOUNCE_TAPE);
-        if let Some((club, s, bytes)) = tape_lock.get(STATUS_ANNOUNCE_TAPE_POS.load(Relaxed)) {
+        if let Some((club, s, bytes)) = tape_lock.get(STATUS_ANNOUNCE_TAPE_POS.load(Relaxed) as usize) {
             STATUS_ANNOUNCE_TAPE_POS.fetch_add(1, Relaxed);
             if *club == read_usize(league_table_row(league, i)) && *s == status as u8 {
                 for &(a, v) in bytes {
@@ -1146,7 +1146,7 @@ pub(crate) unsafe fn league_announce_team_status(league: League, i: i32, status:
         }
         return;
     }
-    let f: unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32) -> u32 = core::mem::transmute(read_usize(read_usize(league.addr()) + comp_vtable::ANNOUNCE_TEAM_STATUS));
+    let f: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32) -> u32 = core::mem::transmute((read_usize(read_usize(league.addr()) + comp_vtable::ANNOUNCE_TEAM_STATUS)) as usize);
     f(league.addr(), read_usize(league_table_row(league, i)), status, high | league.stage_index() as u32, 0, 0);
 }
 
@@ -1195,7 +1195,7 @@ pub(crate) unsafe fn max_points(league: League, l: LeagueTableRow) -> i32 {
 /// `comp_vtable::SET_CLUB_PROGRESS` (the status in the stats: club, `stage_index()`, position, best, worst) and the
 /// free (`exe::crt_free`) of the map.
 /// Original: `League::update_positions_and_status` (0x684cd0, league.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn update_positions_and_status(this: usize) {
+pub(crate) unsafe extern "thiscall" fn update_positions_and_status(this: u32) {
     let this = League(this);
     let n0 = this.club_count();
     if this.games_per_club() == -1 && n0 > 0 && this.active() != 0 {
@@ -1210,8 +1210,8 @@ pub(crate) unsafe extern "thiscall" fn update_positions_and_status(this: usize) 
         return show_error_at(0x9f15f4, 0x7c9);
     }
     let n = this.club_count();
-    core::ptr::write_bytes(map as *mut u8, 0xff, n as i32 as usize);
-    let m = |i: i32| (map as isize + i as isize) as *mut u8;
+    core::ptr::write_bytes(map as *mut u8, 0xff, n as i32 as u32 as usize);
+    let m = |i: i32| (map as i32 + i as i32) as *mut u8;
     let mut contas = [this.promoted_count(), this.promotion_playoff_count(), this.relegation_playoff_count(), this.relegated_count()];
     let mut first: i8 = -1;
     if (this.league_flags() as u8) & (league_flags::CHAMPION_STATUS as u8) != 0 {
@@ -1230,15 +1230,15 @@ pub(crate) unsafe extern "thiscall" fn update_positions_and_status(this: usize) 
     if n > 0 {
         let mut k: i8 = 0;
         while k <= 1 {
-            if contas[k as usize] != 0 {
+            if contas[k as u32 as usize] != 0 {
                 while (i as i16) < n {
                     let s = read_u8(league_table_row(this, i as i16 as i32) + league_table_row::STATUS);
                     if s != 0xfe && s != 0xfc && s != 3 {
                         *m(i as i16 as i32) = k as u8;
-                        contas[k as usize] = contas[k as usize].wrapping_sub(1);
+                        contas[k as u32 as usize] = contas[k as u32 as usize].wrapping_sub(1);
                     }
                     i += 1;
-                    if contas[k as usize] == 0 {
+                    if contas[k as u32 as usize] == 0 {
                         break;
                     }
                 }
@@ -1253,15 +1253,15 @@ pub(crate) unsafe extern "thiscall" fn update_positions_and_status(this: usize) 
     let mut i: i32 = (n as i32) - 1;
     let mut k: i8 = 3;
     while (i as i16) >= 0 && k >= 2 {
-        if contas[k as usize] != 0 {
+        if contas[k as u32 as usize] != 0 {
             while (i as i16) >= 0 {
                 let s = read_u8(league_table_row(this, i as i16 as i32) + league_table_row::STATUS);
                 if s != 0 && s != 1 && s != 5 {
                     *m(i as i16 as i32) = k as u8;
-                    contas[k as usize] = contas[k as usize].wrapping_sub(1);
+                    contas[k as u32 as usize] = contas[k as u32 as usize].wrapping_sub(1);
                 }
                 i -= 1;
-                if contas[k as usize] == 0 {
+                if contas[k as u32 as usize] == 0 {
                     break;
                 }
             }
@@ -1422,7 +1422,7 @@ pub(crate) unsafe extern "thiscall" fn update_positions_and_status(this: usize) 
         let best = read_i8(li + league_table_row::BEST_POSSIBLE_POSITION);
         if best == read_i8(li + league_table_row::WORST_POSSIBLE_POSITION) && best < 9 && this.stage_index() == stage_index::MAIN {
             if exe::comp_util_is_league_division(read_i32(this.competition().addr())) != 0 && this.upper_division_id() == -1 {
-                let slot = read_usize(G_CLUB_STATE_TABLE) + (read_i32(read_usize(li)) as usize).wrapping_mul(6);
+                let slot = read_usize(G_CLUB_STATE_TABLE) + (read_i32(read_usize(li)) as u32).wrapping_mul(6);
                 let reg = this.competition();
                 let nation = reg.nation();
                 if read_i32(slot) == -1 && !nation.is_null() && read_i32(nation.addr()) != read_i32(KEY_NATION_SCOTLAND) {
@@ -1432,7 +1432,7 @@ pub(crate) unsafe extern "thiscall" fn update_positions_and_status(this: usize) 
                         exe::uefaseeding_get_nation_places(read_usize(G_UEFA_SEEDING), nation, &mut cl, &mut uefa);
                         let li = league_table_row(this, ii);
                         let best = read_i8(li + league_table_row::BEST_POSSIBLE_POSITION) as i32;
-                        let slot = read_usize(G_CLUB_STATE_TABLE) + (read_i32(read_usize(li)) as usize).wrapping_mul(6);
+                        let slot = read_usize(G_CLUB_STATE_TABLE) + (read_i32(read_usize(li)) as u32).wrapping_mul(6);
                         if best <= cl as i32 {
                             write_i32(slot, read_i32(KEY_CLUB_COMP_UEFA_EUROPEAN_CHAMPIONS_LEAGUE));
                         } else if best <= (cl as i32) + (uefa as i32) - 1 {
@@ -1447,7 +1447,7 @@ pub(crate) unsafe extern "thiscall" fn update_positions_and_status(this: usize) 
             let li = league_table_row(this, ii);
             // simplification: the original pushes the worst, the best, the position and the stage in registers with garbage in the bits of
             // top; the +0x68 ones (0x573260, 0x578660, Comp::set_club_progress 0x48e380) only read the byte.
-            let f: unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32) = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::SET_CLUB_PROGRESS));
+            let f: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32) = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::SET_CLUB_PROGRESS)) as usize);
             f(this.addr(), read_usize(li), this.stage_index() as u32, (i as u8).wrapping_add(1) as u32, read_u8(li + league_table_row::BEST_POSSIBLE_POSITION) as u32, read_u8(li + league_table_row::WORST_POSSIBLE_POSITION) as u32);
         }
         i += 1;
@@ -1456,8 +1456,8 @@ pub(crate) unsafe extern "thiscall" fn update_positions_and_status(this: usize) 
 }
 
 /// Memory regions `update_positions_and_status` writes: the whole table, +0xa7 and each club's European slot in G_CLUB_STATE_TABLE.
-pub(crate) unsafe fn table_status_regions(this: League) -> Vec<(usize, usize)> {
-    let n = this.club_count().max(0) as usize;
+pub(crate) unsafe fn table_status_regions(this: League) -> Vec<(u32, u32)> {
+    let n = this.club_count().max(0) as u32;
     let mut v = vec![(this.addr() + league::GAMES_PER_CLUB, 2)];
     let table = this.table();
     if n > 0 && table != 0 {
@@ -1467,7 +1467,7 @@ pub(crate) unsafe fn table_status_regions(this: League) -> Vec<(usize, usize)> {
             for i in 0..n {
                 let c = read_usize(table + i * 0x3b);
                 if c != 0 {
-                    let a = slots + (read_i32(c) as usize).wrapping_mul(6);
+                    let a = slots + (read_i32(c) as u32).wrapping_mul(6);
                     if !v.iter().any(|r| r.0 == a) {
                         v.push((a, 4));
                     }
@@ -1480,16 +1480,16 @@ pub(crate) unsafe fn table_status_regions(this: League) -> Vec<(usize, usize)> {
 
 /// Advances a league with knockouts to the next stage (+0x30 + 1), calling the knockout routine when it reaches 0;
 /// warns at the last stage.
-pub(crate) unsafe fn advance_league_stage(this: League, file: usize, row: u32, knockout_knockout: usize, name: &'static str) {
+pub(crate) unsafe fn advance_league_stage(this: League, file: u32, row: u32, knockout_knockout: u32, name: &'static str) {
     let f = this.current_stage() as i32;
     if f >= (this.stage_count() as i32).wrapping_sub(1) {
         return show_error_at(file, row);
     }
     let f = f.wrapping_add(1);
-    this.set_current_stage((f) as usize);
+    this.set_current_stage((f) as u32);
     if f == 0 {
         covered!(name);
-        let create: unsafe extern "thiscall" fn(usize) = core::mem::transmute(knockout_knockout);
+        let create: unsafe extern "thiscall" fn(u32) = core::mem::transmute(knockout_knockout as usize);
         create(this.addr());
     }
 }
@@ -1501,7 +1501,7 @@ pub(crate) unsafe fn compare_stage_advance(name: &str, this: League, original: i
     if f >= (this.stage_count() as i32).wrapping_sub(1) || f.wrapping_add(1) == 0 {
         return original();
     }
-    let (_, _, igual, mo, mr) = crate::comparison::side_by_side_light(&[(this.addr() + league::CURRENT_STAGE, 4)], original, copy);
+    let (_, _, igual, mo, mr) = crate::comparison::side_by_side_light(&[((this.addr() + league::CURRENT_STAGE) as usize as u32, 4)], original, copy);
     SCOREBOARD.record(igual, || format!("{}({:#x}) original={:x?} rust={:x?}", name, this.addr(), mo, mr));
 }
 
@@ -1537,7 +1537,7 @@ pub(crate) unsafe fn sum_of_positions(n: i16) -> i32 {
 /// (n − i) shares in the finance record (`european_cup_club_finance`; `exe::finance_add_prize_money` adds to the
 /// balance, in +0xa8 and +0x148) and, above 1000, the prize news (`FN_COMP_SEND_PRIZE_MONEY_NEWS` with position i + 1).
 /// Original: `League::pay_prize_money` (0x682e10, league.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn pay_prize_money(league: usize) {
+pub(crate) unsafe extern "thiscall" fn pay_prize_money(league: u32) {
     let league = League(league);
     let e1 = league.prize_mode();
     if e1 == 2 {
@@ -1549,20 +1549,20 @@ pub(crate) unsafe extern "thiscall" fn pay_prize_money(league: usize) {
             return show_error_at(0x9f15f4, 0x1df);
         }
         let comp = read_usize(t.wrapping_add(read_usize(league.competition().addr()).wrapping_mul(4)));
-        let pay: unsafe extern "thiscall" fn(usize, usize) = core::mem::transmute(read_usize(read_usize(comp) + comp_vtable::PAY_STAGE_PRIZE_MONEY));
+        let pay: unsafe extern "thiscall" fn(u32, u32) = core::mem::transmute((read_usize(read_usize(comp) + comp_vtable::PAY_STAGE_PRIZE_MONEY)) as usize);
         return pay(comp, league.addr());
     }
     let s = sum_of_positions(league.club_count());
-    let bottom = (league.prize_fund() as usize) as i32;
+    let bottom = (league.prize_fund() as u32) as i32;
     let part = x86_idiv(bottom, s).0; // a zero sum (or an overflow): the original's divide error
     if league.club_count() <= 0 {
         return;
     }
-    let news: unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32, u32, i32) = core::mem::transmute(FN_COMP_SEND_PRIZE_MONEY_NEWS);
+    let news: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, i32) = core::mem::transmute(FN_COMP_SEND_PRIZE_MONEY_NEWS as usize);
     let mut i: i16 = 0;
     loop {
         let value = (league.club_count() as i32).wrapping_sub(i as i32).wrapping_mul(part);
-        let club = read_usize(league.table().wrapping_add(league_table_row::SIZE * i as usize));
+        let club = read_usize(league.table().wrapping_add(league_table_row::SIZE * i as u32));
         let fin = european_cup_club_finance(club);
         covered!("cpx_11 bonus paid");
         exe::finance_add_prize_money(fin, value); // cpx11: o prêmio
@@ -1589,7 +1589,7 @@ pub(crate) unsafe extern "thiscall" fn pay_prize_money(league: usize) {
 /// promotion (`exe::staff_records_add_promotion_record` with weight 100); 3, relegation
 /// (`exe::staff_records_add_relegation_record`). Returns 0 and does not write the output.
 /// Original: `League::update_staff_records_for_status` (0x686940, league.cpp, thiscall, ret 0x18).
-pub(crate) unsafe extern "thiscall" fn league_update_staff_records_for_status(league: usize, club: usize, status: u32, _stage: u32, _out: usize, _a: u32, _b: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn league_update_staff_records_for_status(league: u32, club: u32, status: u32, _stage: u32, _out: u32, _a: u32, _b: u32) -> u32 {
     let records = read_usize(G_STAFF_RECORDS);
     let comp = read_usize(league + 4);
     match status as u8 {
@@ -1630,7 +1630,7 @@ pub(crate) unsafe extern "thiscall" fn league_update_staff_records_for_status(le
 /// or relegation (+0x20) division, if any; 1 and 2, to the division; 6, 7 and 0xfe, to the club's manager
 /// (`exe::news_send_to_club_manager`). Returns 1.
 /// Original: `League::announce_team_status` (0x686670, league.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn announce_team_status(league: usize, club: usize, status: u32, stage: u32, _a: u32, _b: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn announce_team_status(league: u32, club: u32, status: u32, stage: u32, _a: u32, _b: u32) -> u32 {
     let league = League(league);
     let club = Club(club);
     // simplification: the original writes only the output byte in a stack dword and pushes the whole dword to 0x786090, which
@@ -1641,18 +1641,18 @@ pub(crate) unsafe extern "thiscall" fn announce_team_status(league: usize, club:
         return 0;
     }
     let comp = read_usize(read_usize(G_COMP_OBJECT_TABLE).wrapping_add(read_usize(league.competition().addr()).wrapping_mul(4)));
-    let virtual44: unsafe extern "thiscall" fn(usize, usize, u32, u32, *mut u32, u32, u32) -> i32 = core::mem::transmute(read_usize(read_usize(comp) + comp_vtable::UPDATE_STAFF_RECORDS_FOR_STATUS));
+    let virtual44: unsafe extern "thiscall" fn(u32, u32, u32, u32, *mut u32, u32, u32) -> i32 = core::mem::transmute((read_usize(read_usize(comp) + comp_vtable::UPDATE_STAFF_RECORDS_FOR_STATUS)) as usize);
     let r = virtual44(comp, club.addr(), status, stage, &mut out, 0, 0);
     if r == -1 {
         return 0;
     }
     if league.stage_index() == stage_index::MAIN && stage as u8 != 0xff {
-        let f = League(read_usize(league.stages().wrapping_add((stage as u8 as i8 as isize as usize).wrapping_mul(4))));
+        let f = League(read_usize(league.stages().wrapping_add((stage as u8 as i8 as i32 as u32).wrapping_mul(4))));
         round = f.stage_id();
     }
     covered!("cpx_11 situation news");
     let mut local = [0u32; 0x38]; // the local news item (0xe0 bytes)
-    let n = local.as_mut_ptr() as usize;
+    let n = local.as_mut_ptr() as u32;
     exe::new_newsitem(n, 0xc, 0);
     exe::newsitem_set_slot(n, 0, read_usize(club.addr()) as u32);
     exe::newsitem_set_slot(n, 1, read_usize(league.competition().addr()) as u32);
@@ -1668,16 +1668,16 @@ pub(crate) unsafe extern "thiscall" fn announce_team_status(league: usize, club:
         return 1;
     }
     // the competition’s promotion (+0x1c) or relegation (+0x20) division, 0x6b records in [0xae23d0]
-    let other = |desl: usize| {
+    let other = |desl: u32| {
         let c = read_usize(read_usize(G_COMP_OBJECT_TABLE).wrapping_add(read_usize(league.competition().addr()).wrapping_mul(4)));
         let e = read_usize(c + desl) as i32;
         if e != -1 {
-            exe::news_send_to_division_managers(news, n, read_usize(G_CLUB_COMP_TABLE).wrapping_add((e as usize).wrapping_mul(0x6b)));
+            exe::news_send_to_division_managers(news, n, read_usize(G_CLUB_COMP_TABLE).wrapping_add((e as u32).wrapping_mul(0x6b)));
         }
     };
     match status as u8 {
         5 => {
-            if (league.upper_division_id() as usize) as i32 == -1 {
+            if (league.upper_division_id() as u32) as i32 == -1 {
                 exe::news_send_to_nation_managers(news, n, league.competition().nation().addr());
             } else {
                 exe::news_send_to_division_managers(news, n, league.competition().addr());
@@ -1726,7 +1726,7 @@ pub(crate) static LEAGUE_ADD_RESULT_DRY_RUN: AtomicBool = AtomicBool::new(false)
 /// its stats (+8) and with the match: `exe::comp_stats_record_match_result` with the points of both; returns 1. Null
 /// fixture: the box (line 0xc7f) and −1.
 /// Original: `League::add_result` (0x685d30, league.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn league_add_result(league: usize, p: usize, game: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn league_add_result(league: u32, p: u32, game: u32) -> i32 {
     let p = Fixture(p);
     let league = League(league);
     if p.is_null() {
@@ -1734,7 +1734,7 @@ pub(crate) unsafe extern "thiscall" fn league_add_result(league: usize, p: usize
         return -1;
     }
     let mut local = [0u8; 8];
-    exe::date_operator_3d(league.addr() + league::LAST_RESULT_DATE, (local.as_mut_ptr()) as *mut u8 as usize, G_CURRENT_DATE);
+    exe::date_operator_3d(league.addr() + league::LAST_RESULT_DATE, (local.as_mut_ptr()) as *mut u8 as u32, G_CURRENT_DATE);
     let stage_of_league = league.stage_index();
     let stage = p.stage_index();
     if stage_of_league == 0xff && stage != 0xff {
@@ -1745,8 +1745,8 @@ pub(crate) unsafe extern "thiscall" fn league_add_result(league: usize, p: usize
             show_error_at(0x9f15f4, 0xc8f);
             return 0;
         }
-        let filha = read_usize(league.stages().wrapping_add(4 * k as usize));
-        let add: unsafe extern "thiscall" fn(usize, usize, usize) -> i32 = core::mem::transmute(read_usize(read_usize(filha) + comp_vtable::ADD_RESULT));
+        let filha = read_usize(league.stages().wrapping_add(4 * k as u32));
+        let add: unsafe extern "thiscall" fn(u32, u32, u32) -> i32 = core::mem::transmute((read_usize(read_usize(filha) + comp_vtable::ADD_RESULT)) as usize);
         return add(filha, p.addr(), game);
     }
     if stage_of_league != stage && stage_of_league != 0xfe {
@@ -1755,7 +1755,7 @@ pub(crate) unsafe extern "thiscall" fn league_add_result(league: usize, p: usize
     let (mut pts_casa, mut pts_fora) = (0i16, 0i16);
     // simplification: the original pushes +0x3e with the high part of ecx (leftover from the previous call); 0x685f60 reads only the short
     covered!("cpw_11 result applied");
-    exe::league_apply_result_to_table(league, p, league.table(), league.club_count() as u16 as u32, 1, (&mut pts_casa) as *mut i16 as usize, (&mut pts_fora) as *mut i16 as usize); // cpw11: a tabela
+    exe::league_apply_result_to_table(league, p, league.table(), league.club_count() as u16 as u32, 1, (&mut pts_casa) as *mut i16 as u32, (&mut pts_fora) as *mut i16 as u32); // cpw11: a tabela
     if league.stage_index() == stage_index::SPECIAL_STAGE || read_usize(G_COMP_OBJECT_TABLE) == 0 {
         return 1;
     }
@@ -1780,7 +1780,7 @@ pub(crate) unsafe extern "thiscall" fn league_add_result(league: usize, p: usize
 /// form (+9), one of `games_per_club()` bytes. Returns the copy. The vector allocations are not checked (as in the
 /// original).
 /// Original: `League::copy_table` (0x687710, league.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn copy_table(league: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn copy_table(league: u32) -> u32 {
     let league = League(league);
     let table = league.table();
     let n = league.club_count();
@@ -1794,13 +1794,13 @@ pub(crate) unsafe extern "thiscall" fn copy_table(league: usize) -> usize {
         let v = n.wrapping_sub(1).wrapping_mul(league.legs());
         league.set_games_per_club(v);
     }
-    let row = |i: i32| (i as usize).wrapping_mul(0x3b);
+    let row = |i: i32| (i as u32).wrapping_mul(0x3b);
     let c = exe::crt_malloc((n as i32 * 0x3b) as u32);
     if c == 0 {
         show_error_at(0x9f15f4, 0x1061);
         return 0;
     }
-    core::ptr::copy_nonoverlapping(table as *const u8, c as *mut u8, n as i32 as usize * 0x3b);
+    core::ptr::copy_nonoverlapping(table as *const u8, c as *mut u8, (n as i32 as u32 * 0x3b) as usize);
     if read_usize(table + 5) != 0 && n > 0 {
         let mut i: i16 = 0;
         while i < league.club_count() {
@@ -1808,7 +1808,7 @@ pub(crate) unsafe extern "thiscall" fn copy_table(league: usize) -> usize {
             let h = exe::crt_malloc((14 * m - 14) as u32);
             write_usize(c + row(i as i32) + 5, h);
             let of = read_usize(league.table() + row(i as i32) + 5);
-            core::ptr::copy_nonoverlapping(of as *const u8, h as *mut u8, (14 * league.club_count() as i32 - 14) as usize);
+            core::ptr::copy_nonoverlapping(of as *const u8, h as *mut u8, (14 * league.club_count() as i32 - 14) as u32 as usize);
             i += 1;
         }
     }
@@ -1819,7 +1819,7 @@ pub(crate) unsafe extern "thiscall" fn copy_table(league: usize) -> usize {
             let h = exe::crt_malloc(t as u32);
             write_usize(c + row(i as i32) + 9, h);
             let of = read_usize(league.table() + row(i as i32) + 9);
-            core::ptr::copy_nonoverlapping(of as *const u8, h as *mut u8, league.games_per_club() as i32 as usize);
+            core::ptr::copy_nonoverlapping(of as *const u8, h as *mut u8, league.games_per_club() as i32 as u32 as usize);
             i += 1;
         }
     }
@@ -1834,7 +1834,7 @@ pub(crate) unsafe extern "thiscall" fn copy_table(league: usize) -> usize {
 /// position i + 1 of each non-null club in the stats (`exe::comp_stats_set_club_final_position`); frees the vector
 /// (`exe::crt_free`).
 /// Original: `League::set_predicted_positions` (0x68a850, league.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn league_set_predicted_positions(league: usize) {
+pub(crate) unsafe extern "thiscall" fn league_set_predicted_positions(league: u32) {
     let league = League(league);
     if league.comp_stats() == 0 {
         return show_error_at(0x9f15f4, 0x189e);
@@ -1845,13 +1845,13 @@ pub(crate) unsafe extern "thiscall" fn league_set_predicted_positions(league: us
     }
     let mut i = 0i32;
     while i < league.club_count() as i32 {
-        write_u32(v + 4 * i as usize, read_usize(league.table() + league_table_row::SIZE * i as usize) as u32);
+        write_u32(v + 4 * i as u32, read_usize(league.table() + league_table_row::SIZE * i as u32) as u32);
         i += 1;
     }
     exe::comp_util_sort_clubs_by_strength(v, league.club_count() as i32);
     let mut i = 0i32;
     while i < league.club_count() as i32 {
-        let c = read_usize(v + 4 * i as usize);
+        let c = read_usize(v + 4 * i as u32);
         if c != 0 {
             // simplification: the original pushes ecx with the position in the low byte (the rest is leftover); 0x4a2540 reads the byte
             exe::comp_stats_set_club_final_position(league.comp_stats(), c, (i as u8).wrapping_add(1) as u32);
@@ -1862,13 +1862,13 @@ pub(crate) unsafe extern "thiscall" fn league_set_predicted_positions(league: us
 }
 
 /// Returns entry i (0xe bytes: club, points per game, points, projected points, games) of the table projection buffer.
-pub(crate) unsafe fn projection_entry(buf: usize, i: i32) -> usize {
-    buf.wrapping_add((i as isize * 0xe) as usize)
+pub(crate) unsafe fn projection_entry(buf: u32, i: i32) -> u32 {
+    buf.wrapping_add((i as i32 * 0xe) as u32)
 }
 
 /// qsort comparator of projection entries by club reputation (`club::REPUTATION`), highest first
 /// Original: `compare_projection_by_reputation_desc` (0x68afb0, league.cpp, cdecl).
-pub(crate) unsafe extern "C" fn compare_projection_by_reputation_desc(a: usize, b: usize) -> i32 {
+pub(crate) unsafe extern "C" fn compare_projection_by_reputation_desc(a: u32, b: u32) -> i32 {
     let ra = read_i16(read_usize(a) + club::REPUTATION) as i32;
     let rb = read_i16(read_usize(b) + club::REPUTATION) as i32;
     rb - ra // the club with the highest reputation first
@@ -1876,18 +1876,18 @@ pub(crate) unsafe extern "C" fn compare_projection_by_reputation_desc(a: usize, 
 
 /// qsort comparator of projection entries by projected points (+0xa), highest first
 /// Original: `compare_projection_by_points_desc` (0x68afd0, league.cpp, cdecl).
-pub(crate) unsafe extern "C" fn compare_projection_by_points_desc(a: usize, b: usize) -> i32 {
+pub(crate) unsafe extern "C" fn compare_projection_by_points_desc(a: u32, b: u32) -> i32 {
     read_i16(b + league_projection::PROJECTED_POINTS) as i32 - read_i16(a + league_projection::PROJECTED_POINTS) as i32 // most points first
 }
 
 /// Index of the club's first entry in the sorted projection, or None.
-pub(crate) unsafe fn projection_position(buf: usize, n: i16, club: usize) -> Option<i32> {
+pub(crate) unsafe fn projection_position(buf: u32, n: i16, club: u32) -> Option<i32> {
     (0..n as i32).find(|&i| read_usize(projection_entry(buf, i)) == club)
 }
 
 /// Multiplies the entry's points per game (+4, float) by factor and recomputes its projected points (+0xa); returns the
 /// remaining games.
-pub(crate) unsafe fn apply_form_factor(this: League, e: usize, factor: f64) -> i32 {
+pub(crate) unsafe fn apply_form_factor(this: League, e: u32, factor: f64) -> i32 {
     let r = read_f32(e + league_projection::POINTS_PER_GAME) as f64 * factor;
     write_f32(e + league_projection::POINTS_PER_GAME, r as f32); // fst: stores the float and continues with the 53-bit one
     let left = this.games_per_club() as i32 - read_i16(e + league_projection::PLAYED) as i32;
@@ -1912,11 +1912,11 @@ pub(crate) unsafe fn apply_form_factor(this: League, e: usize, factor: f64) -> i
 /// virtual `comp_vtable::SET_CLUB_PROGRESS` (`set_club_progress(club, competition stage_index(), normal, better,
 /// worse)`, which writes bytes +0x73..+0x75 of the club's record in Comp_Stats). Returns 1; outside the table, 0.
 /// Original: `League::update_projected_positions` (0x68ac40, league.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn update_projected_positions(this: usize, club: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn update_projected_positions(this: u32, club: u32) -> u32 {
     let this = League(this);
     let n = this.club_count();
     let table = this.table();
-    let row = LeagueTableRow(match (0..n as i32).map(|i| table.wrapping_add((i as isize * (league_table_row::SIZE as isize)) as usize)).find(|&l| read_usize(l) == club) {
+    let row = LeagueTableRow(match (0..n as i32).map(|i| table.wrapping_add((i as i32 * (league_table_row::SIZE as i32)) as u32)).find(|&l| read_usize(l) == club) {
         Some(l) => l,
         None => return 0,
     });
@@ -1926,7 +1926,7 @@ pub(crate) unsafe extern "thiscall" fn update_projected_positions(this: usize, c
     let buf = exe::crt_operator_new((n as i32 * 0xe) as u32);
     let mut i: i16 = 0;
     while i < this.club_count() {
-        let l = this.table().wrapping_add((i as isize * (league_table_row::SIZE as isize)) as usize);
+        let l = this.table().wrapping_add((i as i32 * (league_table_row::SIZE as i32)) as u32);
         let e = projection_entry(buf, i as i32);
         write_usize(e, read_usize(l));
         write_i16(e + league_projection::POINTS, read_i16(l + league_table_row::POINTS));
@@ -1984,8 +1984,8 @@ pub(crate) unsafe extern "thiscall" fn update_projected_positions(this: usize, c
     // simplification: the high bytes the original leaves in the three locals outside the reputation scale are stack leftovers
     // (here, zero); the 69 versions of virtual +0x68 only read the low byte of each argument (or pass the dwords on to
     // another one that reads)
-    let progresso: unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32) =
-        core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::SET_CLUB_PROGRESS));
+    let progresso: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32) =
+        core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::SET_CLUB_PROGRESS)) as usize);
     let competition = (melhor & !0xff) | this.stage_index() as u32; // dl over the edx of the second local
     progresso(this.addr(), club, competition, normal, melhor, pior);
     1
@@ -1995,7 +1995,7 @@ pub(crate) unsafe extern "thiscall" fn update_projected_positions(this: usize, c
 ///
 /// +0 club, +4 position, +5 head-to-head records of 14 bytes, +9 position history, +0x11/+0x1f/+0x2d the totals, home
 /// and away, +0x37 status, +0x38 mark, +0x39, +0x3a clubs.
-pub(crate) const TABLE_ROW_SIZE: usize = 0x3b;
+pub(crate) const TABLE_ROW_SIZE: u32 = 0x3b;
 
 /// True if tiebreak rule 4 (head-to-head) appears among the league's 4 tiebreak rules (+0xc5) before the first 0.
 pub(crate) unsafe fn uses_head_to_head_rule(this: League) -> bool {
@@ -2022,7 +2022,7 @@ pub(crate) unsafe fn uses_head_to_head_rule(this: League) -> bool {
 /// entries (`set_h2h_entries`, 14 bytes per opponent, zeroed). On the last row with head-to-head, each row receives the
 /// opponents in table order.
 /// Original: `League::init_table_row` (0x687430, league.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn init_table_row(this: usize, i: u32, club: usize, mark: u32, rows: usize) {
+pub(crate) unsafe extern "thiscall" fn init_table_row(this: u32, i: u32, club: u32, mark: u32, rows: u32) {
     let this = League(this);
     let club = Club(club);
     if !club.is_null() && club.professional_status() == professional_status::AMATEUR {
@@ -2038,8 +2038,8 @@ pub(crate) unsafe extern "thiscall" fn init_table_row(this: usize, i: u32, club:
         this.set_games_per_club(total);
     }
     let table = if rows == 0 { this.table() } else { rows };
-    let idx = i as u8 as i8 as isize;
-    let l = LeagueTableRow(table.wrapping_add((idx * TABLE_ROW_SIZE as isize) as usize));
+    let idx = i as u8 as i8 as i32;
+    let l = LeagueTableRow(table.wrapping_add((idx * TABLE_ROW_SIZE as i32) as u32));
     write_usize(l.addr(), club.addr());
     l.set_position((i as u8) as i8);
     for k in 0..3 {
@@ -2069,22 +2069,22 @@ pub(crate) unsafe extern "thiscall" fn init_table_row(this: usize, i: u32, club:
         // the fixtures zeroed (+4..+0xd of each; the original writes +4 twice, without checking memory)
         let mut k = 0i32;
         while k < this.club_count() as i32 - 1 {
-            let e = l.h2h_entries() + 14 * k as usize;
+            let e = l.h2h_entries() + 14 * k as u32;
             core::ptr::write_bytes((e + 4) as *mut u8, 0, 10);
             k += 1;
         }
     }
-    let n = this.club_count() as isize;
+    let n = this.club_count() as i32;
     if idx == n - 1 && l.h2h_entries() != 0 {
         covered!("cpm_2 head to head");
-        let mut a = 0isize;
-        while a < this.club_count() as isize {
-            let mut k = 0usize;
-            let mut j = 0isize;
-            while j < this.club_count() as isize {
+        let mut a = 0i32;
+        while a < this.club_count() as i32 {
+            let mut k = 0u32;
+            let mut j = 0i32;
+            while j < this.club_count() as i32 {
                 if a != j {
-                    let p = read_usize(table + a as usize * TABLE_ROW_SIZE + 5);
-                    write_usize(p + 14 * k, read_usize(table + j as usize * TABLE_ROW_SIZE)); // the opposing club
+                    let p = read_usize(table + a as u32 * TABLE_ROW_SIZE + 5);
+                    write_usize(p + 14 * k, read_usize(table + j as u32 * TABLE_ROW_SIZE)); // the opposing club
                     k += 1;
                 }
                 j += 1;
@@ -2096,7 +2096,7 @@ pub(crate) unsafe extern "thiscall" fn init_table_row(this: usize, i: u32, club:
 
 /// a new array with the table clubs and the count; without memory, error box and count 0
 /// Original: `League::get_club_array` (0x687a20, league.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn league_get_club_array(this: usize, out: *mut usize, n: *mut i16) {
+pub(crate) unsafe extern "thiscall" fn league_get_club_array(this: u32, out: *mut u32, n: *mut i16) {
     let this = League(this);
     let p = exe::crt_malloc((this.club_count() as i32 * 4) as u32);
     *out = p;
@@ -2108,7 +2108,7 @@ pub(crate) unsafe extern "thiscall" fn league_get_club_array(this: usize, out: *
     covered!("cpm_2 clubs array");
     let mut i = 0i16;
     while i < this.club_count() {
-        write_usize(p + 4 * i as usize, read_usize(this.table() + i as usize * TABLE_ROW_SIZE));
+        write_usize(p + 4 * i as u32, read_usize(this.table() + i as u32 * TABLE_ROW_SIZE));
         i += 1;
     }
     *n = this.club_count(); // the count
@@ -2117,12 +2117,12 @@ pub(crate) unsafe extern "thiscall" fn league_get_club_array(this: usize, out: *
 /// each club still in the league division stores last season's division (`club::LAST_DIVISION`) and the final position
 /// (`set_last_position`)
 /// Original: `League::record_final_positions` (0x68aa30, league.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn record_final_positions(this: usize) {
+pub(crate) unsafe extern "thiscall" fn record_final_positions(this: u32) {
     let this = League(this);
     let mut i = 0i16;
     while i < this.club_count() {
         let division = this.competition().addr();
-        let c = Club(read_usize(this.table() + i as usize * TABLE_ROW_SIZE));
+        let c = Club(read_usize(this.table() + i as u32 * TABLE_ROW_SIZE));
         if c.division().addr() == division {
             covered!("cpm_2 final position");
             write_usize(c.addr() + club::LAST_DIVISION, division);
@@ -2133,18 +2133,18 @@ pub(crate) unsafe extern "thiscall" fn record_final_positions(this: usize) {
 }
 
 /// Adds 1 to the byte at address a.
-pub(crate) unsafe fn increment_u8(a: usize) {
+pub(crate) unsafe fn increment_u8(a: u32) {
     write_u8(a, read_u8(a).wrapping_add(1));
 }
 
 /// Adds v to the i16 at address a.
-pub(crate) unsafe fn league_add_i16(a: usize, v: i16) {
+pub(crate) unsafe fn league_add_i16(a: u32, v: i16) {
     write_i16(a, read_i16(a).wrapping_add(v));
 }
 
 /// Linhas da tabela: 0x3b bytes; +0 clube, +5 confrontos (entradas de 14), +0x11..+0x1a os totais, +0x1f..+0x28 em
 /// casa (jogos, vitórias, empates, derrotas, gols pró, contra, pontos), +0x2d..+0x36 fora.
-pub(crate) const RESULT_TABLE_ROW_SIZE: usize = 0x3b;
+pub(crate) const RESULT_TABLE_ROW_SIZE: u32 = 0x3b;
 
 /// Applies a result to the table: finds the home and away rows and adds the game at home and away (played, goals,
 /// win/draw/loss, by extra time and penalties, marking `fixture::HOME_RESULT_MARK`/`fixture::AWAY_RESULT_MARK`), the
@@ -2169,7 +2169,7 @@ pub(crate) const RESULT_TABLE_ROW_SIZE: usize = 0x3b;
 /// head-to-head on the first row (+5), finds the opponent in each one and adds the tie
 /// (`exe::league_update_head_to_head`). No SEH, no random draw, no box, all locals written before being read.
 /// Original: `League::apply_result_to_table` (0x685f60, league.cpp, thiscall, ret 0x18).
-pub(crate) unsafe extern "thiscall" fn apply_result_to_table(league: usize, p: usize, table: usize, n: u32, mark: u32, pts_home: *mut i16, pts_away: *mut i16) {
+pub(crate) unsafe extern "thiscall" fn apply_result_to_table(league: u32, p: u32, table: u32, n: u32, mark: u32, pts_home: *mut i16, pts_away: *mut i16) {
     let p = Fixture(p);
     let league = League(league);
     let mut pontuador = league.addr();
@@ -2181,7 +2181,7 @@ pub(crate) unsafe extern "thiscall" fn apply_result_to_table(league: usize, p: u
         }
     }
     let n = n as i16;
-    let row = |k: i16| table.wrapping_add(RESULT_TABLE_ROW_SIZE.wrapping_mul(k as i32 as usize));
+    let row = |k: i16| table.wrapping_add(RESULT_TABLE_ROW_SIZE.wrapping_mul(k as i32 as u32));
     let (mut casa, mut fora): (i16, i16) = (-1, -1);
     let mut k: i16 = 0;
     if n > 0 {
@@ -2215,12 +2215,12 @@ pub(crate) unsafe extern "thiscall" fn apply_result_to_table(league: usize, p: u
         league_add_i16(r + league_table_row::AWAY_GOALS_FOR, pro as i16);
         league_add_i16(r + league_table_row::AWAY_GOALS_AGAINST, contra as i16);
     }
-    let points = |club: usize| -> i16 {
-        let f: unsafe extern "thiscall" fn(usize, usize, usize) -> u32 = core::mem::transmute(read_usize(read_usize(pontuador) + league_vtable::POINTS_FOR_RESULT));
+    let points = |club: u32| -> i16 {
+        let f: unsafe extern "thiscall" fn(u32, u32, u32) -> u32 = core::mem::transmute((read_usize(read_usize(pontuador) + league_vtable::POINTS_FOR_RESULT)) as usize);
         f(pontuador, club, p.addr()) as u8 as i8 as i16
     };
     // home team wins: its +0x20 and points (+0x27), defeat (+0x30) for the away team; loses: +0x22 and +0x2e with the points (+0x35)
-    let wins_home = |win: usize| {
+    let wins_home = |win: u32| {
         if casa > -1 {
             let r = row(casa);
             increment_u8(r + win);
@@ -2230,7 +2230,7 @@ pub(crate) unsafe extern "thiscall" fn apply_result_to_table(league: usize, p: u
             increment_u8(row(fora) + league_table_row::AWAY_LOST);
         }
     };
-    let wins_away = |win: usize| {
+    let wins_away = |win: u32| {
         if casa > -1 {
             increment_u8(row(casa) + league_table_row::HOME_LOST);
         }
@@ -2278,11 +2278,11 @@ pub(crate) unsafe extern "thiscall" fn apply_result_to_table(league: usize, p: u
             league_add_i16(row(fora) + league_table_row::AWAY_POINTS, empate);
         }
     }
-    let totais = |r: usize| -> i16 {
-        for (t, f, c) in [(0x11usize, 0x2d, 0x1f), (0x12, 0x2e, 0x20), (0x13, 0x2f, 0x21), (0x14, 0x30, 0x22)] {
+    let totais = |r: u32| -> i16 {
+        for (t, f, c) in [(0x11u32, 0x2d, 0x1f), (0x12, 0x2e, 0x20), (0x13, 0x2f, 0x21), (0x14, 0x30, 0x22)] {
             write_u8(r + t, read_u8(r + f).wrapping_add(read_u8(r + c)));
         }
-        for (t, f, c) in [(0x15usize, 0x31, 0x23), (0x17, 0x33, 0x25), (0x19, 0x35, 0x27)] {
+        for (t, f, c) in [(0x15u32, 0x31, 0x23), (0x17, 0x33, 0x25), (0x19, 0x35, 0x27)] {
             let v = read_i16(r + f).wrapping_add(read_i16(r + c));
             write_i16(r + t, v);
         }
@@ -2297,7 +2297,7 @@ pub(crate) unsafe extern "thiscall" fn apply_result_to_table(league: usize, p: u
     if read_usize(table + 5) != 0 {
         let m = n as i32 - 1;
         let (mut ia, mut ib) = (-1i32, -1i32);
-        let entry = |row_k: i16, k: i16| read_usize(read_usize(row(row_k) + 5).wrapping_add(14 * k as i32 as usize));
+        let entry = |row_k: i16, k: i16| read_usize(read_usize(row(row_k) + 5).wrapping_add(14 * k as i32 as u32));
         let mut k: i16 = 0;
         if m > 0 {
             loop {
@@ -2326,8 +2326,8 @@ pub(crate) unsafe extern "thiscall" fn apply_result_to_table(league: usize, p: u
 
 /// Memory regions `apply_result_to_table` writes: the n table rows, each row's head-to-head records, match +0x3d/+0x3e and the two
 /// returned points.
-pub(crate) unsafe fn result_update_regions(p: Fixture, table: usize, n: u32, pts_home: *mut i16, pts_away: *mut i16) -> Vec<(usize, usize)> {
-    let n = (n as i16).max(0) as usize;
+pub(crate) unsafe fn result_update_regions(p: Fixture, table: u32, n: u32, pts_home: *mut i16, pts_away: *mut i16) -> Vec<(u32, u32)> {
+    let n = (n as i16).max(0) as u32;
     let mut reg = vec![(p.addr() + fixture::HOME_RESULT_MARK, 2)];
     if table != 0 && n > 0 {
         reg.push((table, RESULT_TABLE_ROW_SIZE * n));
@@ -2342,7 +2342,7 @@ pub(crate) unsafe fn result_update_regions(p: Fixture, table: usize, n: u32, pts
     }
     for pts in [pts_home, pts_away] {
         if !pts.is_null() {
-            reg.push((pts as usize, 2));
+            reg.push((pts as u32, 2));
         }
     }
     reg
@@ -2358,7 +2358,7 @@ pub(crate) unsafe fn result_update_regions(p: Fixture, table: usize, n: u32, pts
 /// 0x21, `home_penalties()`/`away_penalties()`: the draw points `draw_points()` to the winner, 0 to the loser) or the
 /// draw points. Only al is written: the 3 high bytes of eax are those of the fixture.
 /// Original: `League::points_for_result` (0x68aad0, league.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn points_for_result(league: usize, club: usize, p: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn points_for_result(league: u32, club: u32, p: u32) -> u32 {
     let p = Fixture(p);
     let league = League(league);
     let (home, away) = (p.home_club(), p.away_club());
@@ -2376,7 +2376,7 @@ pub(crate) unsafe extern "thiscall" fn points_for_result(league: usize, club: us
     (p.addr() as u32 & 0xffff_ff00) | v as u32
 }
 
-compare_value!(compare_points_for_result, points_for_result, IDX_POINTS_FOR_RESULT, (clube: usize, p: usize) -> u32);
+compare_value!(compare_points_for_result, points_for_result, IDX_POINTS_FOR_RESULT as u32, (clube: u32, p: u32) -> u32);
 
 /// qsort callback comparing table rows with head-to-head: the own compare, the points, the club id with no games, the
 /// stored head-to-head position (+4) and the name.
@@ -2388,15 +2388,15 @@ compare_value!(compare_points_for_result, points_for_result, IDX_POINTS_FOR_RESU
 /// (`league_table_row::PLAYED`): the club id (a − b); the head-to-head position stored in +4 (b − a); finally the
 /// clubs' name (+4, strcmp: −1, 0 or 1).
 /// Original: `league_compare_table_rows_h2h` (0x683410, league.cpp, cdecl).
-pub(crate) unsafe extern "C" fn league_compare_table_rows_h2h(a: usize, b: usize) -> i32 {
+pub(crate) unsafe extern "C" fn league_compare_table_rows_h2h(a: u32, b: u32) -> i32 {
     let col = read_usize(read_usize(G_LEAGUE_SORT_CURRENT_LEAGUE) + league::TABLE_COLUMN);
     if read_usize(a) == 0 || read_usize(b) == 0 {
         return 0;
     }
     if read_usize(G_LEAGUE_SORT_CUSTOM_COMPARE_FUNC) != 0 {
-        let f: unsafe extern "C" fn(usize, usize) -> i32 = core::mem::transmute(read_usize(G_LEAGUE_SORT_CUSTOM_COMPARE_FUNC));
+        let f: unsafe extern "C" fn(u32, u32) -> i32 = core::mem::transmute(read_usize(G_LEAGUE_SORT_CUSTOM_COMPARE_FUNC) as usize);
         if f(a, b) != 0 {
-            let f: unsafe extern "C" fn(usize, usize) -> i32 = core::mem::transmute(read_usize(G_LEAGUE_SORT_CUSTOM_COMPARE_FUNC));
+            let f: unsafe extern "C" fn(u32, u32) -> i32 = core::mem::transmute(read_usize(G_LEAGUE_SORT_CUSTOM_COMPARE_FUNC) as usize);
             return f(a, b);
         }
     }
@@ -2428,7 +2428,7 @@ pub(crate) unsafe extern "C" fn league_compare_table_rows_h2h(a: usize, b: usize
 
 /// bsearch callback: the year (+2, unsigned) and the day (+0): −1, 0 or 1
 /// Original: `league_compare_dates` (0x685cf0, league.cpp, cdecl).
-pub(crate) unsafe extern "C" fn league_compare_dates(a: usize, b: usize) -> i32 {
+pub(crate) unsafe extern "C" fn league_compare_dates(a: u32, b: u32) -> i32 {
     let (ya, yb) = (read_i16(a + 2) as u16, read_i16(b + 2) as u16);
     if ya < yb { // o ano antes
         return -1;
@@ -2446,14 +2446,14 @@ pub(crate) unsafe extern "C" fn league_compare_dates(a: usize, b: usize) -> i32 
 
 /// the club row in the given rows (null: the league table), or 0
 /// Original: `League::find_club_row` (0x68ab70, league.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn find_club_row(league: usize, club: usize, rows: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn find_club_row(league: u32, club: u32, rows: u32) -> u32 {
     let league = League(league);
     let t = if rows == 0 { league.table() } else { rows };
     let n = league.club_count();
     let mut i: i16 = 0;
     if n > 0 {
         loop {
-            let r = t.wrapping_add(0x3b * i as i32 as usize);
+            let r = t.wrapping_add(0x3b * i as i32 as u32);
             if read_usize(r) == club { // the club’s row
                 return r;
             }
@@ -2466,18 +2466,18 @@ pub(crate) unsafe extern "thiscall" fn find_club_row(league: usize, club: usize,
     0
 }
 
-compare_value!(compare_find_club_row, find_club_row, IDX_FIND_CLUB_ROW, (clube: usize, linhas: usize) -> usize);
+compare_value!(compare_find_club_row, find_club_row, IDX_FIND_CLUB_ROW as u32, (clube: u32, linhas: u32) -> u32);
 
 /// 1 when the club has a row in the league table
 /// Original: `League::contains_club` (0x68abd0, league.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn contains_club(league: usize, club: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn contains_club(league: u32, club: u32) -> u32 {
     let league = League(league);
     let t = league.table();
     let n = league.club_count();
     let mut i: i16 = 0;
     if n > 0 {
         loop {
-            let r = t.wrapping_add(0x3b * i as i32 as usize);
+            let r = t.wrapping_add(0x3b * i as i32 as u32);
             if read_usize(r) == club {
                 return (r != 0) as u32; // the league has the club
             }
@@ -2490,13 +2490,13 @@ pub(crate) unsafe extern "thiscall" fn contains_club(league: usize, club: usize)
     0
 }
 
-compare_value!(compare_contains_club, contains_club, IDX_CONTAINS_CLUB, (clube: usize) -> u32);
+compare_value!(compare_contains_club, contains_club, IDX_CONTAINS_CLUB as u32, (clube: u32) -> u32);
 
 /// League table rows: 0x3b bytes each.
 ///
 /// `+0` club, `+4` position, `+5` head-to-head results (14-byte entries), `+9` position history (one byte per round),
 /// `+0x11` matches and, every 14 bytes per column (`+0xad`), the points at `+0x19`.
-pub(crate) const LEAGUE_TABLE_ROW_SIZE: usize = 0x3b;
+pub(crate) const LEAGUE_TABLE_ROW_SIZE: u32 = 0x3b;
 
 /// Sorts the table by the rules (`league::TIEBREAKS`): rule 6 only sorts (`league_compare_table_rows`); rule 4 builds
 /// the mini table and, when first, sorts by head-to-head (`league_compare_table_rows_h2h`) and bubbles the ties; stores
@@ -2513,7 +2513,7 @@ pub(crate) const LEAGUE_TABLE_ROW_SIZE: usize = 0x3b;
 /// Keeps the league in `G_LEAGUE_SORT_CURRENT_LEAGUE` and the own comparison in `G_LEAGUE_SORT_CUSTOM_COMPARE_FUNC`.
 /// Returns 1. No SEH, no random draw.
 /// Original: `League::sort_table` (0x6827d0, league.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn sort_table(league: usize, rows: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn sort_table(league: u32, rows: u32) -> u32 {
     let league = League(league);
     let n = || league.club_count();
     let rows = if rows == 0 { league.table() } else { rows };
@@ -2527,7 +2527,7 @@ pub(crate) unsafe extern "thiscall" fn sort_table(league: usize, rows: usize) ->
     let column = league.table_column();
     let mut so_sort = false;
     let mut tie = false;
-    for k in 0..4usize {
+    for k in 0..4u32 {
         let rule = read_u8(league.addr() + league::TIEBREAKS + k);
         if column == 0 && rule == 6 {
             so_sort = true;
@@ -2555,13 +2555,13 @@ pub(crate) unsafe extern "thiscall" fn sort_table(league: usize, rows: usize) ->
                 }
                 let mut i: i8 = 0;
                 loop {
-                    let (oa, ob) = (LEAGUE_TABLE_ROW_SIZE * i as i32 as usize, LEAGUE_TABLE_ROW_SIZE * (i as i32 + 1) as usize);
+                    let (oa, ob) = (LEAGUE_TABLE_ROW_SIZE * i as i32 as u32, LEAGUE_TABLE_ROW_SIZE * (i as i32 + 1) as u32);
                     let (a, b) = (league.table() + oa, league.table() + ob);
                     let col = read_usize(read_usize(G_LEAGUE_SORT_CURRENT_LEAGUE) + league::TABLE_COLUMN);
                     let decides = read_usize(a) == 0 || read_usize(b) == 0 || is_sort_tie(a, b, col);
                     if decides && exe::league_compare_table_rows(league.table() + oa, league.table() + ob) > 0 {
                         let t = league.table();
-                        core::ptr::swap_nonoverlapping((t + oa) as *mut u8, (t + ob) as *mut u8, LEAGUE_TABLE_ROW_SIZE); // the row swap
+                        core::ptr::swap_nonoverlapping((t + oa) as *mut u8, (t + ob) as *mut u8, LEAGUE_TABLE_ROW_SIZE as usize); // the row swap
                         trocou = true;
                     }
                     i = i.wrapping_add(1);
@@ -2580,12 +2580,12 @@ pub(crate) unsafe extern "thiscall" fn sort_table(league: usize, rows: usize) ->
     if league.stage_index() != stage_index::SPECIAL_STAGE && league.table_column() == 0 && n() > 0 {
         let mut c: i8 = 0;
         loop {
-            let r = LeagueTableRow(rows + LEAGUE_TABLE_ROW_SIZE * c as i32 as usize);
+            let r = LeagueTableRow(rows + LEAGUE_TABLE_ROW_SIZE * c as i32 as u32);
             r.set_position(c); // the position
             let hist = r.position_history();
             let round = (r.played() as u8) as i8;
             if hist != 0 && round > 0 && round as i16 <= league.games_per_club() {
-                write_i8(hist + round as usize - 1, c);
+                write_i8(hist + round as u32 - 1, c);
             }
             c = c.wrapping_add(1);
             if c as i16 >= n() {
@@ -2598,12 +2598,12 @@ pub(crate) unsafe extern "thiscall" fn sort_table(league: usize, rows: usize) ->
 
 /// Whether the `sort_table` bubble sort treats rows a and b as tied in `league_compare_table_rows`: custom compare func, else points (+0x19),
 /// club ids without games, or head-to-head goals.
-pub(crate) unsafe fn is_sort_tie(a: usize, b: usize, col: usize) -> bool {
+pub(crate) unsafe fn is_sort_tie(a: u32, b: u32, col: u32) -> bool {
     let own = read_usize(G_LEAGUE_SORT_CUSTOM_COMPARE_FUNC);
     if own != 0 {
-        let f: unsafe extern "C" fn(usize, usize) -> i32 = core::mem::transmute(own);
+        let f: unsafe extern "C" fn(u32, u32) -> i32 = core::mem::transmute(own as usize);
         if f(a, b) != 0 {
-            let f: unsafe extern "C" fn(usize, usize) -> i32 = core::mem::transmute(read_usize(G_LEAGUE_SORT_CUSTOM_COMPARE_FUNC));
+            let f: unsafe extern "C" fn(u32, u32) -> i32 = core::mem::transmute(read_usize(G_LEAGUE_SORT_CUSTOM_COMPARE_FUNC) as usize);
             return f(a, b) == 0;
         }
     }
@@ -2626,7 +2626,7 @@ pub(crate) unsafe fn is_sort_tie(a: usize, b: usize, col: usize) -> bool {
     let (h, cb) = (read_usize(a + 5), read_usize(b));
     let mut k: i16 = 0;
     loop {
-        let e = h.wrapping_add(14 * k as i32 as usize);
+        let e = h.wrapping_add(14 * k as i32 as u32);
         if read_usize(e) == cb {
             if e == 0 {
                 return true;
@@ -2642,8 +2642,8 @@ pub(crate) unsafe fn is_sort_tie(a: usize, b: usize, col: usize) -> bool {
 
 /// Memory regions of the table sort: the rows (requested and league's), total rounds, the two sort globals and each
 /// row's position history.
-pub(crate) unsafe fn sort_regions(league: League, rows: usize) -> Vec<(usize, usize)> {
-    let n = league.club_count().max(0) as usize;
+pub(crate) unsafe fn sort_regions(league: League, rows: u32) -> Vec<(u32, u32)> {
+    let n = league.club_count().max(0) as u32;
     let rows = if rows == 0 { league.table() } else { rows };
     let mut reg = vec![(league.addr() + league::GAMES_PER_CLUB, 2), (G_LEAGUE_SORT_CURRENT_LEAGUE, 4), (G_LEAGUE_SORT_CUSTOM_COMPARE_FUNC, 4)];
     if rows == 0 {
@@ -2658,7 +2658,7 @@ pub(crate) unsafe fn sort_regions(league: League, rows: usize) -> Vec<(usize, us
     if total == -1 && n > 0 && league.active() != 0 {
         total = (n as i16 - 1).wrapping_mul(league.legs());
     }
-    let size = total.clamp(0, 127) as usize;
+    let size = total.clamp(0, 127) as u32;
     if size > 0 {
         for i in 0..n {
             let hist = read_usize(rows + LEAGUE_TABLE_ROW_SIZE * i + 9);
@@ -2681,14 +2681,14 @@ pub(crate) unsafe fn sort_regions(league: League, rows: usize) -> Vec<(usize, us
 /// `exe::league_compare_h2h_rows` separates. Frees the mini table (`exe::crt_free`). Out of memory: the error box
 /// (league.cpp, line 0x17d) and nothing else. TapeCall through `sort_table` under rule 4.
 /// Original: `League::build_h2h_table` (0x682b30, league.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn build_h2h_table(league: usize, rows: usize) {
+pub(crate) unsafe extern "thiscall" fn build_h2h_table(league: u32, rows: u32) {
     let league = League(league);
     let n = || league.club_count();
     let t = exe::crt_calloc((n() as i32) as u32, LEAGUE_TABLE_ROW_SIZE as u32);
     if t == 0 {
         return show_error_at(0x9f15f4, 0x17d);
     }
-    let row = |base: usize, i: i16| base + LEAGUE_TABLE_ROW_SIZE * i as i32 as usize;
+    let row = |base: u32, i: i16| base + LEAGUE_TABLE_ROW_SIZE * i as i32 as u32;
     let mut i: i16 = 0;
     if n() > 0 {
         loop {
@@ -2703,7 +2703,7 @@ pub(crate) unsafe extern "thiscall" fn build_h2h_table(league: usize, rows: usiz
                         let (h, cj) = (read_usize(ri + league_table_row::H2H_ENTRIES), read_usize(rj.addr()));
                         let mut k: i16 = 0;
                         while (k as i32) < m {
-                            let e = h + 14 * k as i32 as usize;
+                            let e = h + 14 * k as i32 as u32;
                             if read_usize(e) == cj {
                                 for (de, para) in [(4, 0x11), (5, 0x12), (6, 0x13), (7, 0x14)] {
                                     write_u8(mi + para, read_u8(mi + para).wrapping_add(read_u8(e + de))); // o confronto somado
@@ -2762,16 +2762,16 @@ pub(crate) unsafe extern "thiscall" fn build_h2h_table(league: usize, rows: usiz
 /// table; if it is the league's, zeroes `club_count()` and `table()` (`set_club_count(0)`, `set_table(0)`). No SEH, no
 /// random draw.
 /// Original: `League::free_table` (0x687970, league.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn free_table(league: usize, table: usize) {
+pub(crate) unsafe extern "thiscall" fn free_table(league: u32, table: u32) {
     let league = League(league);
     let (t, propria) = if table == 0 { (league.table(), true) } else { (table, false) };
     if league.club_count() < 1 || t == 0 {
         return;
     }
     covered!("league free table");
-    for campo in [5usize, 9] {
+    for campo in [5u32, 9] {
         if read_usize(t + campo) != 0 {
-            let mut i = 0usize;
+            let mut i = 0u32;
             while (i as i32) < league.club_count() as i32 {
                 let p = read_usize(t + campo + LEAGUE_TABLE_ROW_SIZE * i);
                 if p != 0 {
@@ -2805,7 +2805,7 @@ pub(crate) unsafe extern "thiscall" fn free_table(league: usize, table: usize) {
 /// `current_stage()` ≥ `stage_count()` − 1, otherwise 0. Marks `complete()` (before that, with `warn`, virtual
 /// `league_vtable::UPDATE_POSITIONS_AND_STATUS`) and returns 1. No SEH, no random draw.
 /// Original: `League::check_complete` (0x689ad0, league.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn league_check_complete(league: usize, stages: u32, warn: u32) -> u8 {
+pub(crate) unsafe extern "thiscall" fn league_check_complete(league: u32, stages: u32, warn: u32) -> u8 {
     let league = League(league);
     let table = league.table();
     if table == 0 || league.stopped() != 0 || league.active() == 0 {
@@ -2817,7 +2817,7 @@ pub(crate) unsafe extern "thiscall" fn league_check_complete(league: usize, stag
             league.set_games_per_club((league.club_count() - 1).wrapping_mul(league.legs()));
         }
         let rounds = league.games_per_club();
-        for i in 0..league.club_count().max(0) as usize {
+        for i in 0..league.club_count().max(0) as u32 {
             if ((read_u8(table + LEAGUE_TABLE_ROW_SIZE * i + league_table_row::PLAYED) as i8) as i16) < rounds { // ainda falta jogar
                 return 0;
             }
@@ -2840,11 +2840,11 @@ pub(crate) unsafe extern "thiscall" fn league_check_complete(league: usize, stag
     }
     if stages == 1 && league.stage_index() == stage_index::MAIN {
         covered!("league complete: stages");
-        let mut k = 0usize;
+        let mut k = 0u32;
         if league.current_stage() as i32 >= 0 {
             loop {
                 let stage = read_usize(league.stages() + 4 * k);
-                let completa: unsafe extern "thiscall" fn(usize, u32, u32) -> u8 = core::mem::transmute(read_usize(read_usize(stage) + comp_vtable::CHECK_COMPLETE));
+                let completa: unsafe extern "thiscall" fn(u32, u32, u32) -> u8 = core::mem::transmute((read_usize(read_usize(stage) + comp_vtable::CHECK_COMPLETE)) as usize);
                 if completa(stage, 0, 1) == 0 {
                     return 0;
                 }
@@ -2860,10 +2860,10 @@ pub(crate) unsafe extern "thiscall" fn league_check_complete(league: usize, stag
     }
     if league.complete() == 0 {
         if warn != 0 {
-            let end: unsafe extern "thiscall" fn(usize) = core::mem::transmute(read_usize(read_usize(league.addr()) + league_vtable::UPDATE_POSITIONS_AND_STATUS));
+            let end: unsafe extern "thiscall" fn(u32) = core::mem::transmute((read_usize(read_usize(league.addr()) + league_vtable::UPDATE_POSITIONS_AND_STATUS)) as usize);
             end(league.addr());
         }
-        league.set_complete((1) as usize);
+        league.set_complete((1) as u32);
     }
     1
 }
@@ -2883,12 +2883,12 @@ pub(crate) unsafe fn is_complete_check_read_only(league: League, stages: u32) ->
     if total == -1 && n > 0 {
         total = (n - 1).wrapping_mul(league.legs());
     }
-    (0..n.max(0) as usize).any(|i| ((read_u8(table + league_table_row::SIZE * i + league_table_row::PLAYED) as i8) as i16) < total)
+    (0..n.max(0) as u32).any(|i| ((read_u8(table + league_table_row::SIZE * i + league_table_row::PLAYED) as i8) as i16) < total)
 }
 
 /// Pays TV revenue (FN_FINANCE_ADD_TV_REVENUE) to each league table club (optionally filtered by last division), with
 /// the TV rights news unless disabled.
-pub(crate) unsafe fn pay_tv_money(league: League, value: i32, filter: usize, news: bool) {
+pub(crate) unsafe fn pay_tv_money(league: League, value: i32, filter: u32, news: bool) {
     let finances = read_usize(G_FINANCE_TABLE);
     if finances == 0 || league.club_count() <= 0 {
         return;
@@ -2896,12 +2896,12 @@ pub(crate) unsafe fn pay_tv_money(league: League, value: i32, filter: usize, new
     covered!("league tv rights");
     let mut i: i16 = 0;
     loop {
-        let row = league.table() + league_table_row::SIZE * i as i32 as usize;
+        let row = league.table() + league_table_row::SIZE * i as i32 as u32;
         let club = Club(read_usize(row));
         if filter == 0 || club.last_division().addr() == filter {
             exe::finance_add_tv_revenue(exe::financetable_get_club_finance(read_usize(G_FINANCE_TABLE), club), value); // the TV money
             if news {
-                exe::comp_send_tv_rights_news(league, read_usize(league.table() + league_table_row::SIZE * i as i32 as usize), value);
+                exe::comp_send_tv_rights_news(league, read_usize(league.table() + league_table_row::SIZE * i as i32 as u32), value);
             }
         }
         i = i.wrapping_add(1);
@@ -2919,7 +2919,7 @@ pub(crate) unsafe fn pay_tv_money(league: League, value: i32, filter: usize, new
 /// (`exe::financetable_get_club_finance` → `exe::finance_add_tv_revenue`) and sends the news (Comp::send_tv_rights_news
 /// `exe::comp_send_tv_rights_news`, only for a club with a human manager). No SEH, no random draw, no locals.
 /// Original: `League::pay_tv_rights` (0x683010, league.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn pay_tv_rights(league: usize, value: i32, filter: usize) {
+pub(crate) unsafe extern "thiscall" fn pay_tv_rights(league: u32, value: i32, filter: u32) {
     pay_tv_money(League(league), value, filter, true)
 }
 
@@ -2937,13 +2937,13 @@ pub(crate) unsafe extern "thiscall" fn pay_tv_rights(league: usize, value: i32, 
 /// (tie: the first). Writes into the history (`exe::comp_util_add_history_record`) and returns what it returns. No SEH,
 /// no random draw; the two host locals are only read when `exe::hostcountry_find_hosts` writes them.
 /// Original: `League::record_season_honours` (0x684640, league.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn league_record_season_honours(league: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn league_record_season_honours(league: u32) -> u32 {
     let league = League(league);
     covered!("league season honours");
     let table = league.table();
     // fix (DEFEITOS_DO_ORIGINAL 0x684640): a table of one club has no runner-up; the original reads the row after the last, and
     // the save closes on what is there
-    let place = |k: i16| if k < league.club_count() { read_usize(table + k as usize * league_table_row::SIZE) } else { 0 };
+    let place = |k: i16| if k < league.club_count() { read_usize(table + k as u32 * league_table_row::SIZE) } else { 0 };
     if league.club_count() < 2 {
         fixed!("0x684640", "competition {:#x} with {} clubs: no runner-up in its history", league.competition().addr(), league.club_count());
     }
@@ -2952,7 +2952,7 @@ pub(crate) unsafe extern "thiscall" fn league_record_season_honours(league: usiz
         let how_many = || read_i32(G_CLUB_COUNT).wrapping_sub(read_i32(G_NATION_COUNT));
         let mut k = 0i32;
         while k < how_many() {
-            let p = club_at(k as isize).addr() + club::LAST_DIVISION;
+            let p = club_at(k as i32).addr() + club::LAST_DIVISION;
             if read_usize(p) == league.competition().addr() {
                 write_usize(p, 0); // the previous division
             }
@@ -2960,13 +2960,13 @@ pub(crate) unsafe extern "thiscall" fn league_record_season_honours(league: usiz
         }
     }
     let comp = league.competition().addr();
-    let target = read_usize(read_usize(G_COMP_OBJECT_TABLE).wrapping_add(4 * read_u32(comp) as usize));
-    let pede: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(read_usize(read_usize(target) + comp_vtable::HAS_HOST_COUNTRY));
-    let mut highlight = 0usize;
+    let target = read_usize(read_usize(G_COMP_OBJECT_TABLE).wrapping_add(4 * read_u32(comp) as u32));
+    let pede: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute((read_usize(read_usize(target) + comp_vtable::HAS_HOST_COUNTRY)) as usize);
+    let mut highlight = 0u32;
     if pede(target) != 0 {
         let (mut a, mut b) = (0i32, 0i32);
-        let q = exe::hostcountry_find_hosts(read_usize(G_HOST_COUNTRY), read_u32(league.competition().addr()) as usize, league.year() as u16 as u32, &mut a, &mut b, 0) as u8;
-        let nation = |k: i32| read_usize(G_NATION_TABLE).wrapping_add(k.wrapping_mul(0x122) as usize);
+        let q = exe::hostcountry_find_hosts(read_usize(G_HOST_COUNTRY), read_u32(league.competition().addr()) as u32, league.year() as u16 as u32, &mut a, &mut b, 0) as u8;
+        let nation = |k: i32| read_usize(G_NATION_TABLE).wrapping_add(k.wrapping_mul(0x122) as u32);
         if q == 2 {
             highlight = if read_i16(nation(a) + nation::REPUTATION) < read_i16(nation(b) + nation::REPUTATION) { exe::database_get_national_team(nation(b)) } else { exe::database_get_national_team(nation(a)) };
         } else if q != 0 {
@@ -2977,19 +2977,19 @@ pub(crate) unsafe extern "thiscall" fn league_record_season_honours(league: usiz
 }
 
 /// Memory regions of the club competition history: count, pointer and the 26-byte rows.
-pub(crate) unsafe fn comp_history_regions() -> Vec<(usize, usize)> {
-    let n = read_i32(G_CLUB_COMP_HISTORY_COUNT).max(0) as usize;
+pub(crate) unsafe fn comp_history_regions() -> Vec<(u32, u32)> {
+    let n = read_i32(G_CLUB_COMP_HISTORY_COUNT).max(0) as u32;
     vec![(G_CLUB_COMP_HISTORY_COUNT, 4), (G_CLUB_COMP_HISTORY_TABLE, 4), (read_usize(G_CLUB_COMP_HISTORY_TABLE), 26 * n)]
 }
 
 /// Next free row of the club competition history after the last filled one (+4 competition); 0 if none filled or the
 /// table is full.
-pub(crate) unsafe fn free_comp_history_row() -> usize {
+pub(crate) unsafe fn free_comp_history_row() -> u32 {
     let n = read_i32(G_CLUB_COMP_HISTORY_COUNT);
     let t = read_usize(G_CLUB_COMP_HISTORY_TABLE);
     let mut i = n - 1;
     while i >= 0 {
-        if read_usize(t.wrapping_add(26 * i as usize + 4)) != 0 {
+        if read_usize(t.wrapping_add(26 * i as u32 + 4)) != 0 {
             break;
         }
         i -= 1;
@@ -2997,12 +2997,12 @@ pub(crate) unsafe fn free_comp_history_row() -> usize {
     if i < 0 || i >= n - 1 {
         return 0;
     }
-    t.wrapping_add(26 * (i + 1) as usize)
+    t.wrapping_add(26 * (i + 1) as u32)
 }
 
 /// whether the league has relegation places at the bottom of the table
 /// Original: `League::has_relegation` (0x6847b0, league.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn has_relegation(league: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn has_relegation(league: u32) -> u32 {
     let league = League(league);
     (league.relegated_count() != 0) as u32 // tem rebaixamento
 }
@@ -3014,10 +3014,10 @@ pub(crate) unsafe extern "thiscall" fn has_relegation(league: usize) -> u32 {
 /// `league_round_date::YEAR_OFFSET`, `code` in byte `league_round_date::TIME_SLICE` and `value` in
 /// `league_round_date::VENUE_VALUE`. Returns the record.
 /// Original: `league_round_set_date` (0x68a160, league.cpp, cdecl).
-pub(crate) unsafe extern "C" fn league_round_set_date(rounds: usize, i: u32, day: u32, month: u32, years: u32, week: u32, code: u32, base: u32, value: u32) -> usize {
+pub(crate) unsafe extern "C" fn league_round_set_date(rounds: u32, i: u32, day: u32, month: u32, years: u32, week: u32, code: u32, base: u32, value: u32) -> u32 {
     let mut d = [0u16; 4];
     exe::date_date_549f70(&mut d, day, month, years.wrapping_add(base), week);
-    let r = rounds.wrapping_add((i as i16 as isize * 0x41) as usize);
+    let r = rounds.wrapping_add((i as i16 as i32 * 0x41) as u32);
     write_u16(r, d[0]);
     write_u16(r + league_round_date::YEAR_OFFSET, d[1].wrapping_sub(base as u16)); // ano relativo
     write_u8(r + league_round_date::TIME_SLICE, code as u8);
@@ -3035,7 +3035,7 @@ pub(crate) unsafe extern "C" fn league_round_set_date(rounds: usize, i: u32, day
 /// and the last-day margin (`exe::league_final_day_margin_needed`, which can change the importance) in `out`. Only al
 /// is returned (the caller uses al).
 /// Original: `League::get_match_importance` (0x68a3e0, league.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn get_match_importance(league: usize, fixture: usize, side: u32, out: *mut u8) -> u8 {
+pub(crate) unsafe extern "thiscall" fn get_match_importance(league: u32, fixture: u32, side: u32, out: *mut u8) -> u8 {
     let fixture = Fixture(fixture);
     let league = League(league);
     *out = 0xff;
@@ -3043,7 +3043,7 @@ pub(crate) unsafe extern "thiscall" fn get_match_importance(league: usize, fixtu
     let mut imp = (((league.importance() as i8) as i32 - 10) / 4) as u8;
     imp = imp.wrapping_add(10); // base importance
     let clubs = league.club_count();
-    let row = |i: i16| (league.table()).wrapping_add((i as isize * (league_table_row::SIZE as isize)) as usize);
+    let row = |i: i16| (league.table()).wrapping_add((i as i32 * (league_table_row::SIZE as i32)) as u32);
     // simplification: the original tests i == −1 after the search; i starts at 0 and stops before `clubes`, it is never −1
     let mut i = 0i16;
     loop {
@@ -3080,7 +3080,7 @@ pub(crate) unsafe extern "thiscall" fn get_match_importance(league: usize, fixtu
 /// stop); in column 0 with both at the league's number of matches (`played()` = `games_per_club()`), the id of the
 /// clubs' `club::STADIUM`; finally the club id.
 /// Original: `league_compare_table_rows` (0x683210, league.cpp, cdecl).
-pub(crate) unsafe extern "C" fn league_compare_table_rows(a: usize, b: usize) -> i32 {
+pub(crate) unsafe extern "C" fn league_compare_table_rows(a: u32, b: u32) -> i32 {
     let a = LeagueTableRow(a);
     let b = LeagueTableRow(b);
     let league = League(read_usize(G_LEAGUE_SORT_CURRENT_LEAGUE));
@@ -3090,24 +3090,24 @@ pub(crate) unsafe extern "C" fn league_compare_table_rows(a: usize, b: usize) ->
     }
     let own = read_usize(G_LEAGUE_SORT_CUSTOM_COMPARE_FUNC);
     if own != 0 {
-        let f: unsafe extern "C" fn(usize, usize) -> i32 = core::mem::transmute(own);
+        let f: unsafe extern "C" fn(u32, u32) -> i32 = core::mem::transmute(own as usize);
         if f(a.addr(), b.addr()) != 0 {
-            let f: unsafe extern "C" fn(usize, usize) -> i32 = core::mem::transmute(read_usize(G_LEAGUE_SORT_CUSTOM_COMPARE_FUNC));
+            let f: unsafe extern "C" fn(u32, u32) -> i32 = core::mem::transmute(read_usize(G_LEAGUE_SORT_CUSTOM_COMPARE_FUNC) as usize);
             return f(a.addr(), b.addr());
         }
     }
-    let c = (column as usize).wrapping_mul(14);
-    let w = |r: usize, o: usize| read_i16(r.wrapping_add(c).wrapping_add(o)) as i32;
-    let y = |r: usize, o: usize| read_i8(r.wrapping_add(c).wrapping_add(o)) as i32;
+    let c = (column as u32).wrapping_mul(14);
+    let w = |r: u32, o: u32| read_i16(r.wrapping_add(c).wrapping_add(o)) as i32;
+    let y = |r: u32, o: u32| read_i8(r.wrapping_add(c).wrapping_add(o)) as i32;
     let (pa, pb) = (w(a.addr(), 0x19), w(b.addr(), 0x19));
     if pa != pb {
         return pb - pa; // pontos
     }
-    let id = |r: usize| read_i32(read_usize(r));
+    let id = |r: u32| read_i32(read_usize(r));
     if y(a.addr(), 0x11) == 0 && y(b.addr(), 0x11) == 0 {
         return id(a.addr()).wrapping_sub(id(b.addr()));
     }
-    for k in 0..4usize {
+    for k in 0..4u32 {
         let criterio = read_i8(league.addr() + league::TIEBREAKS + k);
         if column == 0 && criterio == 6 {
             return a.position() as i32 - b.position() as i32;
@@ -3151,7 +3151,7 @@ pub(crate) unsafe extern "C" fn league_compare_table_rows(a: usize, b: usize) ->
 /// empty slots with clubs 1..n, alternating home advantage starting from the parity of n−1−k. Returns 1.
 /// Original: `league_build_round_robin_grid` (0x6844b0, league.cpp, stdcall).
 pub(crate) unsafe extern "stdcall" fn league_build_round_robin_grid(grid: *const *mut i32, n: i32) -> u32 {
-    let cell = |i: i32, j: i32| (*grid.offset(i as isize)).offset(j as isize);
+    let cell = |i: i32, j: i32| (*grid.offset(i as i32 as isize)).offset(j as i32 as isize);
     for i in 1..=n {
         for j in 1..n {
             *cell(i, j) = 0;
@@ -3196,8 +3196,8 @@ pub(crate) unsafe extern "stdcall" fn league_build_round_robin_grid(grid: *const
 }
 
 /// Returns row i (59 bytes) of the league table [+0xb1].
-pub(crate) unsafe fn league_row(league: League, i: i32) -> usize {
-    (league.table()).wrapping_add((i as isize * (league_table_row::SIZE as isize)) as usize)
+pub(crate) unsafe fn league_row(league: League, i: i32) -> u32 {
+    (league.table()).wrapping_add((i as i32 * (league_table_row::SIZE as i32)) as u32)
 }
 
 /// Goal margin (+1, min 1, else 0xff) a row needs to reach the target row by the league criterion (+0xc5): goal
@@ -3221,10 +3221,10 @@ pub(crate) unsafe fn goal_margin_to_reach(league: League, row: LeagueTableRow, t
 /// (`relegation_playoff_count()`/`relegated_count()`); 0xff if none. With points equal to the club ahead and no
 /// possible margin, writes 0x14 into `out` (deciding) and returns 0 or 0xff. Only al is returned (the caller uses al).
 /// Original: `League::final_day_margin_needed` (0x68a4d0, league.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn final_day_margin_needed(league: usize, row: usize, out: *mut u8) -> u8 {
+pub(crate) unsafe extern "thiscall" fn final_day_margin_needed(league: u32, row: u32, out: *mut u8) -> u8 {
     let row = LeagueTableRow(row);
     let league = League(league);
-    let p = |r: usize| read_i16(r + league_table_row::POINTS) as i32;
+    let p = |r: u32| read_i16(r + league_table_row::POINTS) as i32;
     let extra = (league.win_points() as i8) as i32;
     let pos = row.position();
     let clubs = league.club_count();
@@ -3234,7 +3234,7 @@ pub(crate) unsafe extern "thiscall" fn final_day_margin_needed(league: usize, ro
         return 0xff; // outside the last day
     }
     // the `alvo` row ahead, unmarked: points + extra above it, 0xff; equal (extra 0), the margin
-    let ver = |target: usize| -> Option<u8> {
+    let ver = |target: u32| -> Option<u8> {
         if p(row.addr()) + extra > p(target) {
             return Some(0xff);
         }
@@ -3335,7 +3335,7 @@ pub(crate) unsafe extern "thiscall" fn final_day_margin_needed(league: usize, ro
 /// `goals_against()`), 2 goals for (`goals_for()`), 3 byte `won()`, 5 word `away_goals_for()`; 4 and the others do not
 /// decide. Returns b − a at the first criterion that differs.
 /// Original: `league_compare_h2h_rows` (0x6834f0, league.cpp, cdecl).
-pub(crate) unsafe extern "C" fn league_compare_h2h_rows(a: usize, b: usize) -> i32 {
+pub(crate) unsafe extern "C" fn league_compare_h2h_rows(a: u32, b: u32) -> i32 {
     let a = LeagueTableRow(a);
     let b = LeagueTableRow(b);
     if read_u32(a.addr()) == 0 || read_u32(b.addr()) == 0 {
@@ -3362,9 +3362,9 @@ pub(crate) unsafe extern "C" fn league_compare_h2h_rows(a: usize, b: usize) -> i
 }
 
 /// Returns the 14-byte head-to-head record of table row `row` against opponent (pointer at +5 of the 59-byte row).
-pub(crate) unsafe fn head_to_head_record(table: usize, row: i32, opponent: i32) -> usize {
-    let confrontos = core::ptr::read_unaligned((table as isize + row as isize * 59 + 5) as *const usize);
-    (confrontos as isize + opponent as isize * 14) as usize
+pub(crate) unsafe fn head_to_head_record(table: u32, row: i32, opponent: i32) -> u32 {
+    let confrontos = core::ptr::read_unaligned((table as i32 + row as i32 * 59 + 5) as *const u32);
+    (confrontos as i32 + opponent as i32 * 14) as u32
 }
 
 /// Adds one match to the head-to-head record (played, result, goals and points).
@@ -3373,13 +3373,13 @@ pub(crate) unsafe fn head_to_head_record(table: usize, row: i32, opponent: i32) 
 /// `win_points()`), draws (+6, draw points `draw_points()`) or defeats (+7), goals for (`h2h_entry::GOALS_FOR`) and
 /// against (`h2h_entry::GOALS_AGAINST`); the points in `h2h_entry::POINTS`. Negative row or opponent: nothing.
 /// Original: `League::update_head_to_head` (0x6869a0, league.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn update_head_to_head(league: usize, table: usize, row: i32, opponent: i32, pro: i8, contra: i8) {
+pub(crate) unsafe extern "thiscall" fn update_head_to_head(league: u32, table: u32, row: i32, opponent: i32, pro: i8, contra: i8) {
     let league = League(league);
     if row < 0 || opponent < 0 {
         return;
     }
     let e = head_to_head_record(table, row, opponent);
-    let add = |o: usize, v: i16| write_i16(e + o, core::ptr::read_unaligned((e + o) as *mut i16).wrapping_add(v));
+    let add = |o: u32, v: i16| write_i16(e + o, core::ptr::read_unaligned((e + o) as *mut i16).wrapping_add(v));
     write_u8(e + 4, read_u8(e + 4).wrapping_add(1));
     if pro > contra {
         write_u8(e + 5, read_u8(e + 5).wrapping_add(1));
@@ -3396,20 +3396,20 @@ pub(crate) unsafe extern "thiscall" fn update_head_to_head(league: usize, table:
 
 /// does the competition have `promoted_count()` and flag 2 of `league_flags()`?
 /// Original: `competition_flagged` (0x684790, league.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn competition_flagged(t: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn competition_flagged(t: u32) -> u32 {
     let t = League(t);
     (t.promoted_count() != 0 && (t.league_flags() as u8) & 2 != 0) as u32
 }
 
 /// the record (`league_table_row::SIZE` bytes) of table `table()`
 /// Original: `league_record` (0x6826d0, league.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn league_record(t: usize, i: i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn league_record(t: u32, i: i32) -> u32 {
     let t = League(t);
-    t.table().wrapping_add((i as usize).wrapping_mul(league_table_row::SIZE))
+    t.table().wrapping_add((i as u32).wrapping_mul(league_table_row::SIZE))
 }
 
-compare_value!(compare_competition_flagged, competition_flagged, IDX_COMPETITION_FLAGGED, () -> u32);
-compare_value!(compare_league_record, league_record, IDX_LEAGUE_RECORD, (i: i32) -> usize);
+compare_value!(compare_competition_flagged, competition_flagged, IDX_COMPETITION_FLAGGED as u32, () -> u32);
+compare_value!(compare_league_record, league_record, IDX_LEAGUE_RECORD as u32, (i: i32) -> u32);
 
 /// Returns the next position in the calendar rotation (special league, jumps of 3 by random draw, wrapping at n).
 ///
@@ -3464,7 +3464,7 @@ pub(crate) unsafe extern "C" fn rotate_round(pos: i32, step_towards: *mut i8, le
 /// `league_round_date::TV_SLOT_KIND` `c` (−1..4) and `league_round_date::TV_SLOT_DATA` the dword `value`. Out of range:
 /// an error box per value (league.cpp, lines 0x16e2, 0x16e6, 0x16ea, 0x16ee) and the writes anyway.
 /// Original: `store_round_match` (0x68a1c0, league.cpp, cdecl).
-pub(crate) unsafe extern "C" fn store_round_match(base: usize, round: i16, j: i16, a: i16, b: i8, c: i8, value: u32) {
+pub(crate) unsafe extern "C" fn store_round_match(base: u32, round: i16, j: i16, a: i16, b: i8, c: i8, value: u32) {
     // out of range: a box per value, then the writes all the same
     if !(0..=7).contains(&j) {
         show_error_at(0x9f15f4, 0x16e2);
@@ -3478,7 +3478,7 @@ pub(crate) unsafe extern "C" fn store_round_match(base: usize, round: i16, j: i1
     if !(-1..=4).contains(&c) {
         show_error_at(0x9f15f4, 0x16ee);
     }
-    let e = base.wrapping_add((round as isize * 0x41 + j as isize * 7) as usize);
+    let e = base.wrapping_add((round as i32 * 0x41 + j as i32 * 7) as u32);
     write_i8(e + league_round_date::TV_SLOT_WEEKDAY, a as i8);
     write_i8(e + league_round_date::TV_SLOT_TIME_SLICE, b);
     write_i8(e + league_round_date::TV_SLOT_KIND, c);
@@ -3488,7 +3488,7 @@ pub(crate) unsafe extern "C" fn store_round_match(base: usize, round: i16, j: i1
 /// the league total prize fund (one more share per place above the last); no clubs: the error box (league.cpp, line
 /// 0x214) and 0
 /// Original: `League::calc_prize_fund` (0x682f70, league.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn calc_prize_fund(league: usize, quota: i32) -> i32 {
+pub(crate) unsafe extern "thiscall" fn calc_prize_fund(league: u32, quota: i32) -> i32 {
     let league = League(league);
     let teams = league.club_count();
     if teams == 0 {
@@ -3507,9 +3507,9 @@ pub(crate) unsafe extern "thiscall" fn calc_prize_fund(league: usize, quota: i32
 /// divisions: for each pair (upper and lower), closes the lower one and swaps the promoted and relegated clubs
 /// (`league_promote_and_relegate`, with contract clauses, pairwise or as a block, without checking counts)
 /// Original: `League::process_promotion_relegation_chain` (0x689c20, league.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn league_process_promotion_relegation_chain(this: usize, aos_pairs: u32) {
+pub(crate) unsafe extern "thiscall" fn league_process_promotion_relegation_chain(this: u32, aos_pairs: u32) {
     let this = League(this);
-    if ((this.upper_division_id() as usize) as i32) >= 0 {
+    if ((this.upper_division_id() as u32) as i32) >= 0 {
         return;
     }
     covered!("cqp_1 tv network");
@@ -3517,7 +3517,7 @@ pub(crate) unsafe extern "thiscall" fn league_process_promotion_relegation_chain
     finalize_league_table(this); // cqp1: closes the top league
     let mut i = this.lower_division_id() as i32;
     while i >= 0 {
-        let below = League(read_usize(read_usize(G_COMP_OBJECT_TABLE) + i as usize * 4));
+        let below = League(read_usize(read_usize(G_COMP_OBJECT_TABLE) + i as u32 * 4));
         finalize_league_table(below); // cqp1: closes the lower one
         exe::league_promote_and_relegate(this, above, below, 1, aos_pairs, (u32::MAX) as u32 as i32, (u32::MAX) as u32 as i32); // cqp1: sobem e descem
         i = below.lower_division_id() as i32;
@@ -3541,7 +3541,7 @@ pub(crate) unsafe extern "thiscall" fn league_process_promotion_relegation_chain
 /// `professional_status()` = 3 (`professional_status::AMATEUR`) changes to 2
 /// (`professional_status::SEMI_PROFESSIONAL`).
 /// Original: `League::move_club_to_division` (0x6830b0, league.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn move_club_to_division(_this: usize, club: usize, division: usize, slot: u32) {
+pub(crate) unsafe extern "thiscall" fn move_club_to_division(_this: u32, club: u32, division: u32, slot: u32) {
     let club = Club(club);
     covered!("cpm_3 change division");
     let before = exe::squad_manager_club_uses_squad_numbers(read_usize(G_SQUAD_MANAGER), club, (0) as u32);
@@ -3591,7 +3591,7 @@ pub(crate) unsafe extern "thiscall" fn move_club_to_division(_this: usize, club:
 /// (`exe::crt_operator_new`, freed with `exe::crt_operator_delete`) goes back to the table. Out of memory: the box
 /// (line 0xed3).
 /// Original: `League::draw_team_order` (0x686a70, league.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn draw_team_order(this: usize, clubs: i32) {
+pub(crate) unsafe extern "thiscall" fn draw_team_order(this: u32, clubs: i32) {
     let this = League(this);
     let n = || this.club_count() as i32;
     let table = || this.table();
@@ -3602,15 +3602,15 @@ pub(crate) unsafe extern "thiscall" fn draw_team_order(this: usize, clubs: i32) 
     let mut k: i32 = 0;
     if grid == 0 || used.is_null() || posto.is_null() {
         show_error_at(0x9f15f4, 0xed3);
-        exe::crt_operator_delete(posto as usize);
-        exe::crt_operator_delete(used as usize);
+        exe::crt_operator_delete(posto as u32);
+        exe::crt_operator_delete(used as u32);
         exe::crt_operator_delete(grid);
         return;
     }
     let mut i = 0;
     while i < n() {
-        *used.add(i as usize) = 0;
-        *posto.add(i as usize) = 0;
+        *used.add(i as u32 as usize) = 0;
+        *posto.add(i as u32 as usize) = 0;
         i += 1;
     }
     let semente = exe::utils_random(30000).wrapping_add(1);
@@ -3618,13 +3618,13 @@ pub(crate) unsafe extern "thiscall" fn draw_team_order(this: usize, clubs: i32) 
     covered!("cpu_12 drawn order");
     let mut i = 0;
     while i < n() {
-        let a = ((exe::crt_rand() as i64 * n() as i64) / 0x8000) as i32 as usize;
-        let b = ((exe::crt_rand() as i64 * n() as i64) / 0x8000) as i32 as usize;
-        let mut tmp = [0u8; CUP_LEAGUE_TABLE_ROW_SIZE];
+        let a = ((exe::crt_rand() as i64 * n() as i64) / 0x8000) as i32 as u32;
+        let b = ((exe::crt_rand() as i64 * n() as i64) / 0x8000) as i32 as u32;
+        let mut tmp = [0u8; CUP_LEAGUE_TABLE_ROW_SIZE as usize];
         let t = table();
-        core::ptr::copy(( t + a * CUP_LEAGUE_TABLE_ROW_SIZE) as *const u8, tmp.as_mut_ptr(), CUP_LEAGUE_TABLE_ROW_SIZE);
+        core::ptr::copy(( t + a * CUP_LEAGUE_TABLE_ROW_SIZE) as *const u8, tmp.as_mut_ptr(), CUP_LEAGUE_TABLE_ROW_SIZE as usize);
         copy_row_59(t + a * CUP_LEAGUE_TABLE_ROW_SIZE, t + b * CUP_LEAGUE_TABLE_ROW_SIZE);
-        core::ptr::copy(tmp.as_ptr(), (table() + b * CUP_LEAGUE_TABLE_ROW_SIZE) as *mut u8, CUP_LEAGUE_TABLE_ROW_SIZE); // cpu12: a troca
+        core::ptr::copy(tmp.as_ptr(), (table() + b * CUP_LEAGUE_TABLE_ROW_SIZE) as *mut u8, CUP_LEAGUE_TABLE_ROW_SIZE as usize); // cpu12: a troca
         i += 1;
     }
     exe::crt_srand(semente as u32);
@@ -3632,34 +3632,34 @@ pub(crate) unsafe extern "thiscall" fn draw_team_order(this: usize, clubs: i32) 
     if this.league_flags() as u16 & (league_flags::FIXED_TABLE_SLOTS as u16) != 0 {
         let mut i = 0;
         while i < n() {
-            write_u32(grid + i as usize * CUP_LEAGUE_TABLE_ROW_SIZE, 0);
+            write_u32(grid + i as u32 * CUP_LEAGUE_TABLE_ROW_SIZE, 0);
             i += 1;
         }
         let vt = read_usize(this.addr());
-        let slot_of: unsafe extern "thiscall" fn(usize, usize) -> u8 = core::mem::transmute(read_usize(vt + 0xa8));
-        let mut i = 0usize;
+        let slot_of: unsafe extern "thiscall" fn(u32, u32) -> u8 = core::mem::transmute((read_usize(vt + 0xa8)) as usize);
+        let mut i = 0u32;
         while (i as i32) < n() {
             let s = slot_of(this.addr(), read_usize(table() + i * CUP_LEAGUE_TABLE_ROW_SIZE)) as i8 as i32;
-            if s >= 0 && s < n() && read_usize(grid + s as usize * CUP_LEAGUE_TABLE_ROW_SIZE) == 0 {
-                copy_row_59(grid + s as usize * CUP_LEAGUE_TABLE_ROW_SIZE, table() + i * CUP_LEAGUE_TABLE_ROW_SIZE);
+            if s >= 0 && s < n() && read_usize(grid + s as u32 * CUP_LEAGUE_TABLE_ROW_SIZE) == 0 {
+                copy_row_59(grid + s as u32 * CUP_LEAGUE_TABLE_ROW_SIZE, table() + i * CUP_LEAGUE_TABLE_ROW_SIZE);
                 write_u32(table() + i * CUP_LEAGUE_TABLE_ROW_SIZE, 0);
             }
             i += 1;
         }
-        let mut i = 0usize;
+        let mut i = 0u32;
         while (i as i32) < n() {
             let row = table() + i * CUP_LEAGUE_TABLE_ROW_SIZE;
             if read_usize(row) != 0 {
-                if let Some(j) = (0..n().max(0) as usize).find(|&j| read_usize(grid + j * CUP_LEAGUE_TABLE_ROW_SIZE) == 0) {
+                if let Some(j) = (0..n().max(0) as u32).find(|&j| read_usize(grid + j * CUP_LEAGUE_TABLE_ROW_SIZE) == 0) {
                     copy_row_59(grid + j * CUP_LEAGUE_TABLE_ROW_SIZE, row);
                 }
             }
             i += 1;
         }
-        let write: unsafe extern "thiscall" fn(usize, usize, i32) = core::mem::transmute(read_usize(vt + 0xac));
+        let write: unsafe extern "thiscall" fn(u32, u32, i32) = core::mem::transmute((read_usize(vt + 0xac)) as usize);
         let mut i = 0;
         while i < n() {
-            write(this.addr(), read_usize(grid + i as usize * CUP_LEAGUE_TABLE_ROW_SIZE), i);
+            write(this.addr(), read_usize(grid + i as u32 * CUP_LEAGUE_TABLE_ROW_SIZE), i);
             i += 1;
         }
     } else {
@@ -3668,7 +3668,7 @@ pub(crate) unsafe extern "thiscall" fn draw_team_order(this: usize, clubs: i32) 
             let total = this.club_count();
             let mut c: i8 = 0;
             while total > 0 && (c as i16) < total {
-                let id = read_usize(read_usize(table() + c as isize as usize * CUP_LEAGUE_TABLE_ROW_SIZE));
+                let id = read_usize(read_usize(table() + c as i32 as u32 * CUP_LEAGUE_TABLE_ROW_SIZE));
                 if id == read_usize(G_KEY_CLUB_GLASGOW_CELTIC) {
                     celtic = c;
                 }
@@ -3679,24 +3679,24 @@ pub(crate) unsafe extern "thiscall" fn draw_team_order(this: usize, clubs: i32) 
             }
             if rangers != -1 && celtic != -1 {
                 let (primeiro, segundo) = if exe::utils_random(2) != 0 { (celtic, rangers) } else { (rangers, celtic) };
-                copy_row_59(grid, table() + primeiro as isize as usize * CUP_LEAGUE_TABLE_ROW_SIZE);
-                copy_row_59(grid + half as usize * CUP_LEAGUE_TABLE_ROW_SIZE, table() + segundo as isize as usize * CUP_LEAGUE_TABLE_ROW_SIZE);
+                copy_row_59(grid, table() + primeiro as i32 as u32 * CUP_LEAGUE_TABLE_ROW_SIZE);
+                copy_row_59(grid + half as u32 * CUP_LEAGUE_TABLE_ROW_SIZE, table() + segundo as i32 as u32 * CUP_LEAGUE_TABLE_ROW_SIZE);
                 k = 1;
-                *posto.add(half as usize) = 1;
+                *posto.add(half as u32 as usize) = 1;
                 *posto = 1;
-                *used.add(celtic as isize as usize) = 1;
-                *used.add(rangers as isize as usize) = 1;
+                *used.add(celtic as i32 as u32 as usize) = 1;
+                *used.add(rangers as i32 as u32 as usize) = 1;
             }
         }
         // (a place with no club has no ground: the original reads it at the address 0)
-        let ground = |row: usize| match read_usize(table() + row * CUP_LEAGUE_TABLE_ROW_SIZE) { 0 => 0, club => read_usize(club + club::STADIUM) };
+        let ground = |row: u32| match read_usize(table() + row * CUP_LEAGUE_TABLE_ROW_SIZE) { 0 => 0, club => read_usize(club + club::STADIUM) };
         // the clubs of the same stadium (+0x69)
-        let mut i = 0usize;
+        let mut i = 0u32;
         while (i as i32) < n() - 1 {
-            if *used.add(i) == 0 {
+            if *used.add(i as usize) == 0 {
                 let mut j = i + 1;
                 while (j as i32) < n() {
-                    if *used.add(j) == 0 {
+                    if *used.add(j as usize) == 0 {
                         let ei = ground(i);
                         if ei != 0 {
                             let ej = ground(j);
@@ -3716,12 +3716,12 @@ pub(crate) unsafe extern "thiscall" fn draw_team_order(this: usize, clubs: i32) 
             i += 1;
         }
         // the clubs with linked stadiums (+0x48 of one’s stadium is the other’s)
-        let mut i = 0usize;
+        let mut i = 0u32;
         while (i as i32) < n() - 1 {
-            if *used.add(i) == 0 {
+            if *used.add(i as usize) == 0 {
                 let mut j = i + 1;
                 while (j as i32) < n() {
-                    if *used.add(j) == 0 {
+                    if *used.add(j as usize) == 0 {
                         let ei = ground(i);
                         if ei == 0 {
                             break;
@@ -3745,26 +3745,26 @@ pub(crate) unsafe extern "thiscall" fn draw_team_order(this: usize, clubs: i32) 
             i += 1;
         }
         // the others, to the first free slots
-        let mut i = 0usize;
+        let mut i = 0u32;
         while (i as i32) < n() {
-            if *used.add(i) == 0 {
-                if let Some(j) = (0..n().max(0) as usize).find(|&j| *posto.add(j) == 0) { // cpu12: the first free place
+            if *used.add(i as usize) == 0 {
+                if let Some(j) = (0..n().max(0) as u32).find(|&j| *posto.add(j as usize) == 0) { // cpu12: the first free place
                     covered!("cpu_12 club in the free slot");
                     copy_row_59(grid + j * CUP_LEAGUE_TABLE_ROW_SIZE, table() + i * CUP_LEAGUE_TABLE_ROW_SIZE);
-                    *posto.add(j) = 1;
-                    *used.add(i) = 1;
+                    *posto.add(j as usize) = 1;
+                    *used.add(i as usize) = 1;
                 }
             }
             i += 1;
         }
     }
-    let mut i = 0usize;
+    let mut i = 0u32;
     while (i as i32) < n() {
         copy_row_59(table() + i * CUP_LEAGUE_TABLE_ROW_SIZE, grid + i * CUP_LEAGUE_TABLE_ROW_SIZE);
         i += 1;
     }
-    exe::crt_operator_delete(posto as usize);
-    exe::crt_operator_delete(used as usize);
+    exe::crt_operator_delete(posto as u32);
+    exe::crt_operator_delete(used as u32);
     exe::crt_operator_delete(grid);
 }
 
@@ -3778,12 +3778,12 @@ pub(crate) unsafe extern "thiscall" fn draw_team_order(this: usize, clubs: i32) 
 /// (`league_table_row::STATUS`) is not `away` (0xfd = none) and again when it is `inside` (0xfd = none). The first
 /// three arguments are bytes pushed as dwords: only the low byte counts.
 /// Original: `League::limit_club_division_tier` (0x68a980, league.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn limit_club_division_tier(this: usize, value: u32, away: u32, inside: u32, baixar: u32) {
+pub(crate) unsafe extern "thiscall" fn limit_club_division_tier(this: u32, value: u32, away: u32, inside: u32, baixar: u32) {
     let this = League(this);
     let (value, away, inside) = (value as u8 as i8, away as u8, inside as u8);
     let mut i: i16 = 0;
     while i < this.club_count() {
-        let row = || this.table().wrapping_add(i as isize as usize * league_table_row::SIZE);
+        let row = || this.table().wrapping_add(i as i32 as u32 * league_table_row::SIZE);
         if away != 0xfd && *((row() + league_table_row::STATUS) as *const u8) != away {
             cap_professional_status(Club(read_usize(row())), value, baixar);
         }
@@ -3808,7 +3808,7 @@ pub(crate) fn built_year_ok(read: u16, expected: u16) -> bool {
 /// and '.' in the name become '_'), which exists only while a save is being loaded. The constructor comparers use it to
 /// check the new-career values only in a new career (a loaded Mineiro can have 2 stages where a new one has 3; found
 /// 11/11/2026 on Lucas's save).
-pub(crate) unsafe fn league_will_load_saved_state(record: usize) -> bool {
+pub(crate) unsafe fn league_will_load_saved_state(record: u32) -> bool {
     if LOADING_SAVED_GAME.load(core::sync::atomic::Ordering::Relaxed) {
         return true; // a saved game is loading: the competitions (cups too, read from the save) take their saved state
     }
@@ -3864,11 +3864,11 @@ pub(crate) unsafe fn league_will_load_saved_state(record: usize) -> bool {
 /// (unchecked) and the clubs of the first count places rebuilt from their ids (`league_load_club_from_id`). The file
 /// closed (`exe::crt_fclose`) and 1. The old round-date and table arrays are not freed (as the original).
 /// Original: `League::load_from_temp_file` (0x687b10, league.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn league_load_from_temp_file(this: usize, by_id: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn league_load_from_temp_file(this: u32, by_id: u32) -> u32 {
     let this = League(this);
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
     let mut name = [0u8; 0x100];
-    let n = name.as_mut_ptr() as usize;
+    let n = name.as_mut_ptr() as u32;
     format(n, 0x991944, this.competition().addr() + competition::NAME); // "%s"
     let mut k = 0;
     while name[k] != 0 {
@@ -3895,13 +3895,13 @@ pub(crate) unsafe extern "thiscall" fn league_load_from_temp_file(this: usize, b
         covered!("gra_29 league without the file");
         return 0;
     }
-    let read = |a: usize, size: u32| exe::crt_fread(a, size, 1, f);
+    let read = |a: u32, size: u32| exe::crt_fread(a, size, 1, f);
     if read(file_name, 0x50) != 1 {
         show_error_at(LEAGUE_SOURCE, 0x1131);
         return 0;
     }
     let mut has_stats = 0u32;
-    read(&mut has_stats as *mut u32 as usize, 4);
+    read(&mut has_stats as *mut u32 as u32, 4);
     if has_stats == 0 {
         this.set_comp_stats(0);
     } else {
@@ -3909,10 +3909,10 @@ pub(crate) unsafe extern "thiscall" fn league_load_from_temp_file(this: usize, b
         let o = exe::crt_operator_new(0x5ce);
         let s = if o != 0 { exe::new_comp_stats(o, this) } else { 0 };
         this.set_comp_stats(s);
-        let load: unsafe extern "thiscall" fn(usize, usize) -> u32 = core::mem::transmute(FN_COMP_STATS_LOAD); // Comp_Stats::load
+        let load: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(FN_COMP_STATS_LOAD as usize); // Comp_Stats::load
         load(s, f);
     }
-    let class_data: unsafe extern "thiscall" fn(usize, usize) = core::mem::transmute(read_usize(read_usize(this.addr()) + 0x20));
+    let class_data: unsafe extern "thiscall" fn(u32, u32) = core::mem::transmute((read_usize(read_usize(this.addr()) + 0x20)) as usize);
     class_data(this.addr(), f);
     for (a, size, line) in [
         (league::REQUIRED_CAPACITY, 2, 0x1148),
@@ -3932,13 +3932,13 @@ pub(crate) unsafe extern "thiscall" fn league_load_from_temp_file(this: usize, b
         }
     }
     let mut byte = 0u8;
-    let b = &mut byte as *mut u8 as usize;
+    let b = &mut byte as *mut u8 as u32;
     if game_data_version() < 0x3e013 {
         if read(b, 1) != 1 {
             show_error_at(LEAGUE_SOURCE, 0x118c);
             return 0;
         }
-        this.set_season_closed((byte as i8 as i32) as usize);
+        this.set_season_closed((byte as i8 as i32) as u32);
         read(b, 1);
         read(b, 1);
         read(b, 1);
@@ -3963,7 +3963,7 @@ pub(crate) unsafe extern "thiscall" fn league_load_from_temp_file(this: usize, b
             show_error_at(LEAGUE_SOURCE, 0x11ce);
             return 0;
         }
-        this.set_active((byte as i8 as i32) as usize);
+        this.set_active((byte as i8 as i32) as u32);
         read(b, 1);
         read(b, 1);
         read(b, 1);
@@ -3986,11 +3986,11 @@ pub(crate) unsafe extern "thiscall" fn league_load_from_temp_file(this: usize, b
         }
     }
     let mut comp_id = 0i32;
-    if read(&mut comp_id as *mut i32 as usize, 4) != 1 {
+    if read(&mut comp_id as *mut i32 as u32, 4) != 1 {
         show_error_at(LEAGUE_SOURCE, 0x1213);
         return 0;
     }
-    write_usize(this.addr() + league::COMPETITION, if comp_id == -1 { 0 } else { read_usize(G_CLUB_COMP_TABLE).wrapping_add((comp_id as usize).wrapping_mul(0x6b)) }); // gra29: the competition record
+    write_usize(this.addr() + league::COMPETITION, if comp_id == -1 { 0 } else { read_usize(G_CLUB_COMP_TABLE).wrapping_add((comp_id as u32).wrapping_mul(0x6b)) }); // gra29: the competition record
     for (a, size, line) in [
         (league::ROUND_COUNT, 2, 0x1222),
         (league::WIN_POINTS, 1, 0x1229),
@@ -4056,7 +4056,7 @@ pub(crate) unsafe extern "thiscall" fn league_load_from_temp_file(this: usize, b
         exe::crt_fread(book, 6, (this.entrant_capacity() as i32) as u32, f);
         let mut i = 0;
         while i < (this.entrant_count() as i32) {
-            league_load_club_from_id(this.entrant_book() + 6 * i as usize); // gra29: the club of an entrant book place
+            league_load_club_from_id(this.entrant_book() + 6 * i as u32); // gra29: the club of an entrant book place
             i += 1;
         }
     } else if this.entrant_capacity() > 0 {
@@ -4072,17 +4072,17 @@ pub(crate) unsafe extern "thiscall" fn league_load_from_temp_file(this: usize, b
 /// be equal. Then the copy's arrays, statistics (`Comp_Stats::~Comp_Stats` 0x49f450 and the operator delete) and
 /// stages (their deleting destructor, vtable slot 0) are freed and the original's pointers put back. Without the file
 /// both return 0 and nothing else is compared.
-pub(crate) unsafe extern "thiscall" fn compare_league_load_from_temp_file(this: usize, by_id: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_league_load_from_temp_file(this: u32, by_id: u32) -> u32 {
     let this = League(this);
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, u32) -> u32>(IDX_LEAGUE_LOAD_FROM_TEMP_FILE)(this.addr(), by_id);
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_LEAGUE_LOAD_FROM_TEMP_FILE as u32)(this.addr(), by_id);
     if r == 0 {
         let c = league_load_from_temp_file(this.addr(), by_id);
         SCOREBOARD.record(c == 0, || format!("league_load_from_temp_file({:#x}, {}): original 0 copy {}", this.addr(), by_id, c));
         return r;
     }
     let original = league_load_state(this.addr());
-    const KEPT: [usize; 6] = [league::COMP_STATS, league::STAGES, league::ENTRANT_BOOK, 0x18, league::TABLE, league::ROUND_DATES];
-    let kept: Vec<usize> = KEPT.iter().map(|&o| read_usize(this.addr() + o)).collect();
+    const KEPT: [u32; 6] = [league::COMP_STATS, league::STAGES, league::ENTRANT_BOOK, 0x18, league::TABLE, league::ROUND_DATES];
+    let kept: Vec<u32> = KEPT.iter().map(|&o| read_usize(this.addr() + o)).collect();
     for o in [league::COMP_STATS, league::STAGES, league::ENTRANT_BOOK] {
         write_usize(this.addr() + o, 0);
     }
@@ -4094,7 +4094,7 @@ pub(crate) unsafe extern "thiscall" fn compare_league_load_from_temp_file(this: 
     }
     let t = this.table();
     if t != 0 && t != kept[4] {
-        for k in 0..(this.club_count() as i32).max(0) as usize {
+        for k in 0..(this.club_count() as i32).max(0) as u32 {
             for o in [league_table_row::H2H_ENTRIES, league_table_row::POSITION_HISTORY] {
                 let a = read_usize(t + league_table_row::SIZE * k + o);
                 if a != 0 {
@@ -4112,17 +4112,17 @@ pub(crate) unsafe extern "thiscall" fn compare_league_load_from_temp_file(this: 
     }
     let s = this.comp_stats();
     if s != 0 {
-        let destroy: unsafe extern "thiscall" fn(usize) = core::mem::transmute(FN_COMP_STATS_DESTRUCTOR_COMP_STATS); // Comp_Stats::~Comp_Stats
+        let destroy: unsafe extern "thiscall" fn(u32) = core::mem::transmute(FN_COMP_STATS_DESTRUCTOR_COMP_STATS as usize); // Comp_Stats::~Comp_Stats
         destroy(s);
         exe::crt_operator_delete(s);
     }
     let stages = this.stages();
     if stages != 0 {
         if (this.current_stage() as i32) >= 0 {
-            for k in 0..=(this.current_stage() as i32) as usize {
+            for k in 0..=(this.current_stage() as i32) as u32 {
                 let st = read_usize(stages + 4 * k);
                 if st != 0 {
-                    let delete: unsafe extern "thiscall" fn(usize, u32) -> usize = core::mem::transmute(read_usize(read_usize(st)));
+                    let delete: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(read_usize(read_usize(st)) as usize);
                     delete(st, 1);
                 }
             }
@@ -4139,9 +4139,9 @@ pub(crate) unsafe extern "thiscall" fn compare_league_load_from_temp_file(this: 
 /// The club pointer at `p` (unaligned: a 0x3b-byte table row, a 0x0e-byte head-to-head entry or a 6-byte entrant book
 /// place) rebuilt from the club id stored in the file: −1 gives null, otherwise [`G_CLUB_TABLE`] + `club::SIZE` × id
 /// (the table read again each time, as the original).
-pub(crate) unsafe fn league_load_club_from_id(p: usize) {
+pub(crate) unsafe fn league_load_club_from_id(p: u32) {
     let id = read_i32(p);
-    write_usize(p, if id == -1 { 0 } else { read_usize(G_CLUB_TABLE).wrapping_add((id as usize).wrapping_mul(club::SIZE)) });
+    write_usize(p, if id == -1 { 0 } else { read_usize(G_CLUB_TABLE).wrapping_add((id as u32).wrapping_mul(club::SIZE)) });
 }
 
 /// The table part of `league_load_from_temp_file`; `Some(line)` is the error box to show (the caller returns 0). With
@@ -4154,7 +4154,7 @@ pub(crate) unsafe fn league_load_club_from_id(p: usize) {
 /// new array of that many bytes (out of memory: 0x12db) read as one block (short: 0x12e4). Last, each row's club and
 /// (when the FIRST row has head-to-head entries: the original tests row 0's pointer for every row) its n − 1
 /// opponents' clubs are rebuilt from their ids (`league_load_club_from_id`).
-pub(crate) unsafe fn league_load_table(this: usize, f: usize) -> Option<u32> {
+pub(crate) unsafe fn league_load_table(this: u32, f: u32) -> Option<u32> {
     let this = League(this);
     let clubs = || this.club_count() as i32;
     if this.club_count() == 0 {
@@ -4169,9 +4169,9 @@ pub(crate) unsafe fn league_load_table(this: usize, f: usize) -> Option<u32> {
     if exe::crt_fread(t, league_table_row::SIZE as u32, clubs() as u32, f) as i32 != clubs() {
         return Some(0x129b);
     }
-    let row = |k: i32| this.table() + league_table_row::SIZE * k as usize;
+    let row = |k: i32| this.table() + league_table_row::SIZE * k as u32;
     let mut has_h2h = 0u32;
-    if exe::crt_fread(&mut has_h2h as *mut u32 as usize, 4, 1, f) != 1 {
+    if exe::crt_fread(&mut has_h2h as *mut u32 as u32, 4, 1, f) != 1 {
         return Some(0x12a3);
     }
     let mut k = 0;
@@ -4192,7 +4192,7 @@ pub(crate) unsafe fn league_load_table(this: usize, f: usize) -> Option<u32> {
         k += 1;
     }
     let mut has_history = 0u32;
-    if exe::crt_fread(&mut has_history as *mut u32 as usize, 4, 1, f) != 1 {
+    if exe::crt_fread(&mut has_history as *mut u32 as u32, 4, 1, f) != 1 {
         return Some(0x12c6);
     }
     if has_history != 0 {
@@ -4226,7 +4226,7 @@ pub(crate) unsafe fn league_load_table(this: usize, f: usize) -> Option<u32> {
         if read_usize(row(0) + league_table_row::H2H_ENTRIES) != 0 {
             let mut j = 0;
             while j < clubs() - 1 {
-                league_load_club_from_id(read_usize(row(k) + league_table_row::H2H_ENTRIES) + 0xe * j as usize); // gra29: the opponent of a head-to-head entry
+                league_load_club_from_id(read_usize(row(k) + league_table_row::H2H_ENTRIES) + 0xe * j as u32); // gra29: the opponent of a head-to-head entry
                 j += 1;
             }
         }
@@ -4248,7 +4248,7 @@ pub(crate) unsafe fn league_load_table(this: usize, f: usize) -> Option<u32> {
 /// thiscall, ret 8) into slot k and read (`League_Stage::load_from_file` 0x68b720, thiscall, ret 4). Another type:
 /// nothing read for it. The type and the counts keep their last values when a read falls short (as the original's
 /// locals).
-pub(crate) unsafe fn league_load_stages(this: usize, f: usize) -> Option<u32> {
+pub(crate) unsafe fn league_load_stages(this: u32, f: u32) -> Option<u32> {
     let this = League(this);
     if this.stages() == 0 {
         // fix (DEFEITOS_DO_ORIGINAL 0x687b10): empty places, and as many as the stages the file has; the original leaves what the
@@ -4271,37 +4271,37 @@ pub(crate) unsafe fn league_load_stages(this: usize, f: usize) -> Option<u32> {
     let (mut kind, mut first, mut second) = (0u8, 0u16, 0u16);
     let mut k = 0i32;
     loop {
-        exe::crt_fread(&mut kind as *mut u8 as usize, 1, 1, f);
-        let slot = |k: i32| this.stages() + 4 * k as usize;
+        exe::crt_fread(&mut kind as *mut u8 as u32, 1, 1, f);
+        let slot = |k: i32| this.stages() + 4 * k as u32;
         if kind == 1 {
             covered!("gra_29 league stage of a cup");
-            exe::crt_fread(&mut first as *mut u16 as usize, 2, 1, f);
-            exe::crt_fread(&mut second as *mut u16 as usize, 2, 1, f);
+            exe::crt_fread(&mut first as *mut u16 as u32, 2, 1, f);
+            exe::crt_fread(&mut second as *mut u16 as u32, 2, 1, f);
             let list = exe::crt_malloc(((second as i16 as i32) << 1) as u32);
             if list == 0 {
                 return Some(0x133c);
             }
             let mut i = 0;
             while i < second as i16 as i32 {
-                exe::crt_fread(list + 2 * i as usize, 2, 1, f);
+                exe::crt_fread(list + 2 * i as u32, 2, 1, f);
                 i += 1;
             }
             let o = exe::crt_operator_new(0xb2);
-            let make: unsafe extern "thiscall" fn(usize, u32, u32, usize) -> usize = core::mem::transmute(FN_CUP_STAGE_CUP_STAGE_5230E0); // Cup_Stage::Cup_Stage
+            let make: unsafe extern "thiscall" fn(u32, u32, u32, u32) -> u32 = core::mem::transmute(FN_CUP_STAGE_CUP_STAGE_5230E0 as usize); // Cup_Stage::Cup_Stage
             let s = if o != 0 { make(o, first as u32, second as u32, list) } else { 0 };
             write_usize(slot(k), s);
             exe::crt_free(list);
-            let load: unsafe extern "thiscall" fn(usize, usize) -> u32 = core::mem::transmute(FN_CUP_STAGE_LOAD_FROM_FILE); // Cup_Stage::load_from_file
+            let load: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(FN_CUP_STAGE_LOAD_FROM_FILE as usize); // Cup_Stage::load_from_file
             load(read_usize(slot(k)), f);
         } else if kind == 2 {
             covered!("gra_29 league stage of a league");
-            exe::crt_fread(&mut first as *mut u16 as usize, 2, 1, f);
-            exe::crt_fread(&mut second as *mut u16 as usize, 2, 1, f);
+            exe::crt_fread(&mut first as *mut u16 as u32, 2, 1, f);
+            exe::crt_fread(&mut second as *mut u16 as u32, 2, 1, f);
             let o = exe::crt_operator_new(0xee);
-            let make: unsafe extern "thiscall" fn(usize, u32, u32) -> usize = core::mem::transmute(FN_LEAGUE_STAGE_LEAGUE_STAGE_68B4F0); // League_Stage::League_Stage
+            let make: unsafe extern "thiscall" fn(u32, u32, u32) -> u32 = core::mem::transmute(FN_LEAGUE_STAGE_LEAGUE_STAGE_68B4F0 as usize); // League_Stage::League_Stage
             let s = if o != 0 { make(o, first as u32, second as u32) } else { 0 };
             write_usize(slot(k), s);
-            let load: unsafe extern "thiscall" fn(usize, usize) -> u32 = core::mem::transmute(FN_LEAGUE_STAGE_LOAD_FROM_FILE); // League_Stage::load_from_file
+            let load: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(FN_LEAGUE_STAGE_LOAD_FROM_FILE as usize); // League_Stage::load_from_file
             load(read_usize(slot(k)), f);
         }
         k += 1;
@@ -4317,18 +4317,18 @@ pub(crate) unsafe fn league_load_stages(this: usize, f: usize) -> Option<u32> {
 /// dates), the average table, the round dates, each table row (with the club pointer, without its two array pointers),
 /// its head-to-head entries and position history, the book, whether there are statistics and their three counts (+4,
 /// +0x14, +0x21), and each stage's class (vtable) and loaded fields (+0x1c..+0x53).
-pub(crate) unsafe fn league_load_state(this: usize) -> Vec<u8> {
+pub(crate) unsafe fn league_load_state(this: u32) -> Vec<u8> {
     let this = League(this);
-    let bytes = |a: usize, n: usize| (0..n).map(move |k| read_u8(a + k));
+    let bytes = |a: u32, n: u32| (0..n).map(move |k| read_u8(a + k));
     let mut v: Vec<u8> = (4..8).chain(0x10..0x14).chain(0x1c..0xb1).chain(0xb5..0xba).chain(0xbe..0xee).map(|k| read_u8(this.addr() + k)).collect();
     let rows = read_i16_as_i32(this.addr() + league::AVERAGE_POINTS_COUNT);
     if read_usize(this.addr() + league::AVERAGE_POINTS) != 0 && rows > 0 {
-        v.extend(bytes(read_usize(this.addr() + league::AVERAGE_POINTS), 0x13 * rows as usize));
+        v.extend(bytes(read_usize(this.addr() + league::AVERAGE_POINTS), 0x13 * rows as u32));
     }
     if this.round_dates() != 0 {
-        v.extend(bytes(this.round_dates(), 0x41 * (this.round_count() as i32).max(0) as usize));
+        v.extend(bytes(this.round_dates(), 0x41 * (this.round_count() as i32).max(0) as u32));
     }
-    let clubs = (this.club_count() as i32).max(0) as usize;
+    let clubs = (this.club_count() as i32).max(0) as u32;
     let t = this.table();
     if t != 0 {
         for k in 0..clubs {
@@ -4340,24 +4340,24 @@ pub(crate) unsafe fn league_load_state(this: usize) -> Vec<u8> {
             }
             let p = read_usize(r + league_table_row::POSITION_HISTORY);
             if p != 0 {
-                v.extend(bytes(p, (this.games_per_club() as i32).max(0) as usize));
+                v.extend(bytes(p, (this.games_per_club() as i32).max(0) as u32));
             }
         }
     }
     if this.entrant_count() != 0 && this.entrant_book() != 0 {
-        v.extend(bytes(this.entrant_book(), 6 * (this.entrant_capacity() as i32).max(0) as usize));
+        v.extend(bytes(this.entrant_book(), 6 * (this.entrant_capacity() as i32).max(0) as u32));
     }
     let s = this.comp_stats();
     v.push((s != 0) as u8);
     if s != 0 {
-        for o in [4usize, 0x14, 0x21] {
+        for o in [4u32, 0x14, 0x21] {
             v.extend_from_slice(&read_u32(s + o).to_le_bytes());
         }
     }
     let stages = this.stages();
     if stages != 0 {
         for k in 0..=(this.current_stage() as i32).min((this.stage_count() as i32) - 1) {
-            let st = read_usize(stages + 4 * k as usize);
+            let st = read_usize(stages + 4 * k as u32);
             v.extend_from_slice(&st.min(1).to_le_bytes());
             if st != 0 {
                 v.extend_from_slice(&read_u32(st).to_le_bytes());
@@ -4369,7 +4369,7 @@ pub(crate) unsafe fn league_load_state(this: usize) -> Vec<u8> {
 }
 
 /// league.cpp's source path (0x9f15f4 "E:\dev\CM3\cm3 00-01\cm3\code\comp\league.cpp"), for the error boxes.
-pub(crate) const LEAGUE_SOURCE: usize = 0x9f15f4;
+pub(crate) const LEAGUE_SOURCE: u32 = 0x9f15f4;
 
 /// Builds the League base of every league, cup stage group and national-team tournament: the Comp base
 /// (`exe::new_comp`, Comp::Comp, thiscall, through its detour), the dates `league::LAST_RESULT_DATE` and
@@ -4379,7 +4379,7 @@ pub(crate) const LEAGUE_SOURCE: usize = 0x9f15f4;
 /// table, custom compare, tie-break codes, fixed fixtures or tie-break matches; not stopped nor complete. Returns
 /// `this`. The original's SEH frame covers only the unwinding of the base.
 /// Original: `League::League` (0x682200, league.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn new_league(this: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn new_league(this: u32) -> u32 {
     let this = League(this);
     covered!("cx07_9 league built");
     exe::new_comp(this);
@@ -4405,9 +4405,9 @@ pub(crate) unsafe extern "thiscall" fn new_league(this: usize) -> usize {
 }
 
 /// Comparer for `new_league`: side by side over the 0xee bytes of the object and the return.
-pub(crate) unsafe extern "thiscall" fn compare_new_league(this: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> usize>(IDX_NEW_LEAGUE);
-    let (r, n, same, mo, mr) = crate::comparison::side_by_side(&[(this, LEAGUE_OBJECT_SIZE)], || o(this), || new_league(this));
+pub(crate) unsafe extern "thiscall" fn compare_new_league(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_NEW_LEAGUE as u32);
+    let (r, n, same, mo, mr) = crate::comparison::side_by_side(&[(this as usize as u32, LEAGUE_OBJECT_SIZE as usize as u32)], || o(this), || new_league(this));
     SCOREBOARD.record(same && r == n, || format!("new_league({:#x}): original {:x?} rust {:x?}", this, mo, mr));
     r
 }
@@ -4419,7 +4419,7 @@ pub(crate) unsafe extern "thiscall" fn compare_new_league(this: usize) -> usize 
 /// by byte, as strcmp); a match stores the club's id; the search stops once both are found. A name that matches no
 /// club leaves −1.
 /// Original: `fixed_fixture_set_by_club_names` (0x68aff0, league.cpp, thiscall, ret 0x18).
-pub(crate) unsafe extern "thiscall" fn fixed_fixture_set_by_club_names(this: usize, league: usize, day: u32, month: u32, year: u32, home: usize, away: usize) {
+pub(crate) unsafe extern "thiscall" fn fixed_fixture_set_by_club_names(this: u32, league: u32, day: u32, month: u32, year: u32, home: u32, away: u32) {
     exe::date_set(this, day, month, year, -1);
     let home_id = this + 8; // the home club id of the fixed fixture
     write_u32(this + fixed_fixture::AWAY_CLUB_ID, u32::MAX);
@@ -4427,7 +4427,7 @@ pub(crate) unsafe extern "thiscall" fn fixed_fixture_set_by_club_names(this: usi
     let league = League(league);
     let mut i = 0i32;
     while i < league.club_count() as i32 {
-        let club = read_usize(league.table() + i as usize * league_table_row::SIZE + league_table_row::CLUB);
+        let club = read_usize(league.table() + i as u32 * league_table_row::SIZE + league_table_row::CLUB);
         if guio_same_c_string(club_get_english_short_name(club), home) {
             write_u32(home_id, read_u32(club)); // cx07_9: the home club's id
         }
@@ -4443,19 +4443,19 @@ pub(crate) unsafe extern "thiscall" fn fixed_fixture_set_by_club_names(this: usi
 
 /// Comparer for `fixed_fixture_set_by_club_names`: side by side over the 0x10 bytes of the entry.
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn compare_fixed_fixture_set_by_club_names(this: usize, league: usize, day: u32, month: u32, year: u32, home: usize, away: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, usize, usize)>(IDX_FIXED_FIXTURE_SET_BY_CLUB_NAMES);
-    let (_, _, same, mo, mr) = crate::comparison::side_by_side(&[(this, 0x10)], || o(this, league, day, month, year, home, away),
+pub(crate) unsafe extern "thiscall" fn compare_fixed_fixture_set_by_club_names(this: u32, league: u32, day: u32, month: u32, year: u32, home: u32, away: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32)>(IDX_FIXED_FIXTURE_SET_BY_CLUB_NAMES as u32);
+    let (_, _, same, mo, mr) = crate::comparison::side_by_side(&[(this as usize as u32, 0x10)], || o(this, league, day, month, year, home, away),
         || fixed_fixture_set_by_club_names(this, league, day, month, year, home, away));
     SCOREBOARD.record(same, || format!("fixed_fixture_set_by_club_names({:#x}, {:?} v {:?}): original {:x?} rust {:x?}", this,
         String::from_utf8_lossy(&c_string_bytes(home)), String::from_utf8_lossy(&c_string_bytes(away)), mo, mr));
 }
 
 /// The League base vtable (League::League writes it, League::~League writes it back).
-pub(crate) const LEAGUE_VTABLE: usize = 0x96d020;
+pub(crate) const LEAGUE_VTABLE: u32 = 0x96d020;
 
 /// The League object size (the bytes League::League and the display copy take, through `league::FIXED_FIXTURES`).
-pub(crate) const LEAGUE_OBJECT_SIZE: usize = 0xee;
+pub(crate) const LEAGUE_OBJECT_SIZE: u32 = 0xee;
 
 /// Rule: a league's state goes to its CM3_TEMP file in the order `League::load_from_temp_file` reads it back
 /// (docs/MAPA_SAVE.en.md §6): the name, the statistics, the class's own data, the header fields, the round dates, the
@@ -4482,7 +4482,7 @@ pub(crate) const LEAGUE_OBJECT_SIZE: usize = 0xee;
 /// save_to_file); `league::ENTRANT_CAPACITY`, `league::ENTRANT_COUNT` and the entrant book with its clubs as ids
 /// (`club_entries_to_ids` of cx01_7, the capacity's entries written, the ids made pointers again). The file closed.
 /// Original: `League::save_to_temp_file` (0x6891c0, league.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn league_save_to_temp_file(this: usize, by_id: u32) {
+pub(crate) unsafe extern "thiscall" fn league_save_to_temp_file(this: u32, by_id: u32) {
     let this = League(this);
     let has_stats = (this.comp_stats() != 0) as u32;
     let in_the_competition = u32::MAX;
@@ -4501,12 +4501,12 @@ pub(crate) unsafe extern "thiscall" fn league_save_to_temp_file(this: usize, by_
     }
     covered!("cx07_10 league saved");
     temp_write(f, name, 0x50, 1);
-    temp_write(f, &has_stats as *const u32 as usize, 4, 1);
+    temp_write(f, &has_stats as *const u32 as u32, 4, 1);
     if has_stats != 0 {
-        let save: unsafe extern "thiscall" fn(usize, usize) -> u32 = core::mem::transmute(FN_COMP_STATS_SAVE);
+        let save: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(FN_COMP_STATS_SAVE as usize);
         save(this.comp_stats(), f);
     }
-    let class_data: unsafe extern "thiscall" fn(usize, usize) = core::mem::transmute(read_usize(read_usize(this.addr()) + 0x24));
+    let class_data: unsafe extern "thiscall" fn(u32, u32) = core::mem::transmute((read_usize(read_usize(this.addr()) + 0x24)) as usize);
     class_data(this.addr(), f);
     let a = this;
     for (field, size) in [(league::REQUIRED_CAPACITY, 2), (league::REQUIRED_SEATS, 2), (league::PRIZE_MODE, 1), (league::PRIZE_FUND, 4),
@@ -4520,7 +4520,7 @@ pub(crate) unsafe extern "thiscall" fn league_save_to_temp_file(this: usize, by_
         temp_write(f, this.competition().addr(), 4, 1);
     } else {
         show_error_at(LEAGUE_SOURCE, 0x141e);
-        temp_write(f, &in_the_competition as *const u32 as usize, 4, 1);
+        temp_write(f, &in_the_competition as *const u32 as u32, 4, 1);
     }
     for (field, size) in [(league::ROUND_COUNT, 2), (league::WIN_POINTS, 1), (league::DRAW_POINTS, 1), (league::MATCH_CATEGORY, 1), (league::TIEBREAKS, 4),
         (league::PROMOTED_COUNT, 4), (league::LEAGUE_FLAGS, 2), (league::ROUND_DRAW_RULES, 2), (league::MATCH_RULES, 2), (league::UPPER_DIVISION_ID, 4),
@@ -4554,10 +4554,10 @@ pub(crate) unsafe extern "thiscall" fn league_save_to_temp_file(this: usize, by_
 /// Comparer for `league_save_to_temp_file`: the original writes the file, which is read back (`cup_temp_file_bytes` of
 /// cx01_7); the copy writes it again and the two contents (and the name at +0x53) must match. The file is left as the
 /// copy wrote it, the same bytes.
-pub(crate) unsafe extern "thiscall" fn compare_league_save_to_temp_file(this: usize, by_id: u32) {
+pub(crate) unsafe extern "thiscall" fn compare_league_save_to_temp_file(this: u32, by_id: u32) {
     let this = League(this);
-    let name = |p: usize| { let s = core::slice::from_raw_parts(p as *const u8, 0x50); s[..s.iter().position(|&c| c == 0).unwrap_or(0x50)].to_vec() };
-    original_fn::<unsafe extern "thiscall" fn(usize, u32)>(IDX_LEAGUE_SAVE_TO_TEMP_FILE)(this.addr(), by_id);
+    let name = |p: u32| { let s = core::slice::from_raw_parts(p as *const u8, 0x50); s[..s.iter().position(|&c| c == 0).unwrap_or(0x50)].to_vec() };
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_LEAGUE_SAVE_TO_TEMP_FILE as u32)(this.addr(), by_id);
     let name_o = name(this.addr() + league::TEMP_FILE_NAME);
     let o = cup_temp_file_bytes(this.addr());
     league_save_to_temp_file(this.addr(), by_id);
@@ -4573,13 +4573,13 @@ pub(crate) unsafe extern "thiscall" fn compare_league_save_to_temp_file(this: us
 /// it, each row's entries; then the position-history flag (whether row 0 has a history) and, with it,
 /// `league::GAMES_PER_CLUB` bytes of each row's history (the count made `(club_count − 1) × legs` first when it is −1).
 /// The ids become pointers again (only rows and, when row 0 has entries, the entries).
-pub(crate) unsafe fn league_save_table(this: League, f: usize) {
+pub(crate) unsafe fn league_save_table(this: League, f: u32) {
     let n = this.club_count() as i32;
     if n <= 0 {
         return;
     }
     let t = this.table();
-    let row = |i: i32| this.table() + i as usize * league_table_row::SIZE;
+    let row = |i: i32| this.table() + i as u32 * league_table_row::SIZE;
     let has_h2h = read_usize(t + league_table_row::H2H_ENTRIES) != 0; // the original checks row 0 for every row
     for i in 0..n {
         club_pointers_to_ids(row(i) + league_table_row::CLUB, 0, 1);
@@ -4589,14 +4589,14 @@ pub(crate) unsafe fn league_save_table(this: League, f: usize) {
     }
     temp_write(f, this.table(), league_table_row::SIZE as u32, n as u32);
     let h2h_flag = has_h2h as u32;
-    temp_write(f, &h2h_flag as *const u32 as usize, 4, 1);
+    temp_write(f, &h2h_flag as *const u32 as u32, 4, 1);
     if h2h_flag != 0 {
         for i in 0..n {
             temp_write(f, read_usize(row(i) + league_table_row::H2H_ENTRIES), 0xe, (n - 1) as u32);
         }
     }
     let history_flag = (read_usize(this.table() + league_table_row::POSITION_HISTORY) != 0) as u32;
-    temp_write(f, &history_flag as *const u32 as usize, 4, 1);
+    temp_write(f, &history_flag as *const u32 as u32, 4, 1);
     if history_flag != 0 {
         covered!("cx07_10 league position history saved");
         if this.games_per_club() == -1 {
@@ -4615,8 +4615,8 @@ pub(crate) unsafe fn league_save_table(this: League, f: usize) {
 }
 
 /// Turns the club pointers at `first`, `first + stride`, ... (`count` of them) into their ids (−1 for none), in place.
-pub(crate) unsafe fn club_pointers_to_ids(first: usize, stride: usize, count: i32) {
-    for i in 0..count.max(0) as usize {
+pub(crate) unsafe fn club_pointers_to_ids(first: u32, stride: u32, count: i32) {
+    for i in 0..count.max(0) as u32 {
         let e = first + i * stride;
         let club = read_usize(e);
         write_u32(e, if club != 0 { read_u32(club) } else { u32::MAX });
@@ -4625,11 +4625,11 @@ pub(crate) unsafe fn club_pointers_to_ids(first: usize, stride: usize, count: i3
 
 /// Turns the club ids at `first`, `first + stride`, ... (`count` of them) back into club pointers (null for −1), in
 /// place.
-pub(crate) unsafe fn club_ids_to_pointers(first: usize, stride: usize, count: i32) {
-    for i in 0..count.max(0) as usize {
+pub(crate) unsafe fn club_ids_to_pointers(first: u32, stride: u32, count: i32) {
+    for i in 0..count.max(0) as u32 {
         let e = first + i * stride;
         let id = read_i32(e);
-        write_usize(e, if id != -1 { club_at(id as isize).addr() } else { 0 });
+        write_usize(e, if id != -1 { club_at(id as i32).addr() } else { 0 });
     }
 }
 
@@ -4637,7 +4637,7 @@ pub(crate) unsafe fn club_ids_to_pointers(first: usize, stride: usize, count: i3
 /// 0x10-byte entries allocated with its count in the dword before it) freed with the operator delete from that dword;
 /// then `Comp::~Comp` (0x48c650, thiscall, ret 0, through its detour). The pointer is left as it is.
 /// Original: `League::~League` (0x682300, league.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_league(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_league(this: u32) {
     covered!("cx07_1 league destroyed");
     write_usize(this, LEAGUE_VTABLE);
     let fixtures = League(this).fixed_fixtures();
@@ -4646,20 +4646,20 @@ pub(crate) unsafe extern "thiscall" fn drop_league(this: usize) {
         // body (shared_noop_ret0): nothing to undo, so the copy only frees the block.
         exe::crt_operator_delete(fixtures - 4);
     }
-    let base: unsafe extern "thiscall" fn(usize) = core::mem::transmute(FN_COMP_DESTRUCTOR_COMP); // Comp::~Comp
+    let base: unsafe extern "thiscall" fn(u32) = core::mem::transmute(FN_COMP_DESTRUCTOR_COMP as usize); // Comp::~Comp
     base(this);
 }
 
 /// The scalar deleting destructor of the League base (`delete_through`).
 /// Original: `League::scalar_deleting_destructor` (0x6822e0, league.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_league(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_league(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x682300)
 }
 
 /// The base version of the virtual that builds a stage's round table, which every league overrides: the league.cpp
 /// error box (line 0xb8) and null.
 /// Original: `League::create_schedule` (0x682650, league.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn league_create_schedule(_this: usize, _stage: u32, _rounds: usize, _extra: usize, _league: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn league_create_schedule(_this: u32, _stage: u32, _rounds: u32, _extra: u32, _league: u32) -> u32 {
     show_error_at(LEAGUE_SOURCE, 0xb8);
     0
 }
@@ -4667,7 +4667,7 @@ pub(crate) unsafe extern "thiscall" fn league_create_schedule(_this: usize, _sta
 /// The base version of the virtual that sets up a league's rules, which every league overrides: the league.cpp error
 /// box (line 0xcf) and −1.
 /// Original: `League::set_up_rules` (0x6826f0, league.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn league_set_up_rules(_this: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn league_set_up_rules(_this: u32) -> i32 {
     show_error_at(LEAGUE_SOURCE, 0xcf);
     -1
 }
@@ -4675,7 +4675,7 @@ pub(crate) unsafe extern "thiscall" fn league_set_up_rules(_this: usize) -> i32 
 /// The base version of the virtual that starts a league's new season, which every league overrides: the league.cpp
 /// error box (line 0xe1).
 /// Original: `League::start_new_season` (0x682760, league.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn league_start_new_season(_this: usize) {
+pub(crate) unsafe extern "thiscall" fn league_start_new_season(_this: u32) {
     show_error_at(LEAGUE_SOURCE, 0xe1);
 }
 
@@ -4688,55 +4688,55 @@ pub(crate) unsafe extern "thiscall" fn league_start_new_season(_this: usize) {
 /// and `league::ENTRANT_COUNT`. Then `dest` gets bytes 4 to 0xee of `this` (the original copies them field by field,
 /// writing the Comp vtable 0x9689e8 and then the League vtable over +0) and the League vtable. Returns `dest`.
 /// Original: `League::copy_for_display` (0x682380, league.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn league_copy_for_display(this: usize, dest: usize, source: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn league_copy_for_display(this: u32, dest: u32, source: u32) -> u32 {
     let this = League(this);
     covered!("cx07_1 league display copy");
-    core::ptr::copy(source as *const u8, this.addr() as *mut u8, LEAGUE_OBJECT_SIZE);
+    core::ptr::copy(source as *const u8, this.addr() as *mut u8, LEAGUE_OBJECT_SIZE as usize);
     let copy = this;
     let bytes = (copy.round_count() as i32 as u32).wrapping_mul(0x41);
     let dates = exe::crt_malloc(bytes);
     copy.set_round_dates(dates);
-    core::ptr::copy(League(source).round_dates() as *const u8, dates as *mut u8, bytes as usize);
+    core::ptr::copy(League(source).round_dates() as *const u8, dates as *mut u8, bytes as u32 as usize);
     copy.set_table(exe::league_copy_table(source));
     write_usize(this.addr() + league::AVERAGE_POINTS, 0); // the points-average table
     copy.set_fixed_fixtures(0);
     copy.set_entrant_book(0);
     this.set_entrant_capacity(0u16 as i16);
     this.set_entrant_count(0u16 as i16);
-    core::ptr::copy((this.addr() + 4) as *const u8, (dest + 4) as *mut u8, LEAGUE_OBJECT_SIZE - 4);
+    core::ptr::copy((this.addr() + 4) as *const u8, (dest + 4) as *mut u8, (LEAGUE_OBJECT_SIZE - 4) as usize);
     write_usize(dest, LEAGUE_VTABLE);
     dest
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_league(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_LEAGUE)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_league(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_LEAGUE as u32)(this)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_league(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_LEAGUE)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_league(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_LEAGUE as u32)(this, flags)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_league_create_schedule(this: usize, stage: u32, rounds: usize, extra: usize, league: usize) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32, usize, usize, usize) -> usize>(IDX_LEAGUE_CREATE_SCHEDULE)(this, stage, rounds, extra, league)
+pub(crate) unsafe extern "thiscall" fn compare_league_create_schedule(this: u32, stage: u32, rounds: u32, extra: u32, league: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32) -> u32>(IDX_LEAGUE_CREATE_SCHEDULE as u32)(this, stage, rounds, extra, league)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_league_set_up_rules(this: usize) -> i32 {
-    original_fn::<unsafe extern "thiscall" fn(usize) -> i32>(IDX_LEAGUE_SET_UP_RULES)(this)
+pub(crate) unsafe extern "thiscall" fn compare_league_set_up_rules(this: u32) -> i32 {
+    original_fn::<unsafe extern "thiscall" fn(u32) -> i32>(IDX_LEAGUE_SET_UP_RULES as u32)(this)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_league_start_new_season(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_LEAGUE_START_NEW_SEASON)(this)
+pub(crate) unsafe extern "thiscall" fn compare_league_start_new_season(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_LEAGUE_START_NEW_SEASON as u32)(this)
 }
 
 /// Comparer for `league_copy_for_display`: only the original (it allocates the copy's round dates and table); then
 /// the plan: `dest` holds bytes 4 to 0xee of `this` and the League vtable, `this`'s round dates hold the source's and
 /// its entrant book, fixed fixtures and points-average table are cleared.
-pub(crate) unsafe extern "thiscall" fn compare_league_copy_for_display(this: usize, dest: usize, source: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn compare_league_copy_for_display(this: u32, dest: u32, source: u32) -> u32 {
     let this = League(this);
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> usize>(IDX_LEAGUE_COPY_FOR_DISPLAY)(this.addr(), dest, source);
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_LEAGUE_COPY_FOR_DISPLAY as u32)(this.addr(), dest, source);
     let copy = this;
-    let n = (copy.round_count() as i32).max(0) as usize * 0x41;
-    let same = |a: usize, b: usize, n: usize| a != 0 && b != 0 && core::slice::from_raw_parts(a as *const u8, n) == core::slice::from_raw_parts(b as *const u8, n);
+    let n = (copy.round_count() as i32).max(0) as u32 * 0x41;
+    let same = |a: u32, b: u32, n: u32| a != 0 && b != 0 && core::slice::from_raw_parts(a as *const u8, n as usize) == core::slice::from_raw_parts(b as *const u8, n as usize);
     let ok = r == dest
         && read_usize(dest) == LEAGUE_VTABLE
         && same(this.addr() + 4, dest + 4, LEAGUE_OBJECT_SIZE - 4)
@@ -4748,6 +4748,6 @@ pub(crate) unsafe extern "thiscall" fn compare_league_copy_for_display(this: usi
     r
 }
 
-pub(crate) unsafe extern "C" fn compare_glyph_hint_create(mem: usize, max_points: i32, units_per_em: i16, out: usize) -> i32 {
-    original_fn::<unsafe extern "C" fn(usize, i32, i16, usize) -> i32>(IDX_GLYPH_HINT_CREATE)(mem, max_points, units_per_em, out)
+pub(crate) unsafe extern "C" fn compare_glyph_hint_create(mem: u32, max_points: i32, units_per_em: i16, out: u32) -> i32 {
+    original_fn::<unsafe extern "C" fn(u32, i32, i16, u32) -> i32>(IDX_GLYPH_HINT_CREATE as u32)(mem, max_points, units_per_em, out)
 }

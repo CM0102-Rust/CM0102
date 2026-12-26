@@ -4,7 +4,7 @@ use super::*;
 /// Division (`rebuild_season` with GerSecond::create_table at 0x5df2b0 and the boxes of ger_second.cpp at lines 0x20a,
 /// 0x211, 0x217, 0x21e; then `set_expectations_and_renew_officials`). After a box: 0.
 /// Original: `GerSecond::start_new_season` (0x5df490, ger_second.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn ger_second_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn ger_second_start_new_season(this: u32) -> u32 {
     let this = League(this);
     this.set_season_closed(0);
     if !rebuild_season(this, 0x5df2b0, 0x9cd4c4, [0x20a, 0x211, 0x217, 0x21e], 1) {
@@ -15,8 +15,8 @@ pub(crate) unsafe extern "thiscall" fn ger_second_start_new_season(this: usize) 
 }
 
 /// Comparer for `ger_second_start_new_season`.
-pub(crate) unsafe extern "thiscall" fn compare_ger_second_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_GER_SECOND_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_ger_second_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_GER_SECOND_START_NEW_SEASON as u32);
     compare_state_league_new_season("ger_second_start_new_season", League(this), || o(this))
 }
 
@@ -27,26 +27,26 @@ pub(crate) unsafe extern "thiscall" fn compare_ger_second_start_new_season(this:
 /// (`exe::crt_malloc`; out of memory, the error box of line 0xa7 and 0) with each round's date and TV slots
 /// (`league_round_set_date`, `league_round_set_match_slot`, cdecl).
 /// Original: `GerSecond::create_schedule` (0x5de5d0, ger_second.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn ger_second_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn ger_second_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
     create_league_schedule(League(this), stage, rounds, extra, league, &GER_SECOND_SCHEDULE)
 }
 
 /// Comparer for `ger_second_create_schedule`: side by side, the copy's table freed (`compare_cfa_schedule`).
-pub(crate) unsafe extern "thiscall" fn compare_ger_second_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_GER_SECOND_CREATE_SCHEDULE);
+pub(crate) unsafe extern "thiscall" fn compare_ger_second_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_GER_SECOND_CREATE_SCHEDULE as u32);
     compare_cfa_schedule("ger_second_create_schedule", stage, rounds, extra, league, || o(this, stage, rounds, extra, league), |r, e, l| ger_second_create_schedule(this, stage, r, e, l))
 }
 
 /// The 2. Bundesliga: discipline rule 13 (`GERMANY_LEAGUE`), only the league; with no saved state, the rules, the
 /// table, the fixtures, the order, the statistics and the predicted positions (`construct_nation_division`).
 /// Original: `GerSecond::GerSecond` (0x5de2e0, ger_second.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_ger_second(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_ger_second(this: u32, year: u32, record: u32) -> u32 {
     construct_nation_division(League(this), year, record, &GER_SECOND_DIVISION, || {})
 }
 
 /// Comparer for `construct_ger_second`: only the original runs (`compare_nation_division_ctor`).
-pub(crate) unsafe extern "thiscall" fn compare_construct_ger_second(this: usize, year: u32, record: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_GER_SECOND);
+pub(crate) unsafe extern "thiscall" fn compare_construct_ger_second(this: u32, year: u32, record: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_GER_SECOND as u32);
     compare_nation_division_ctor("construct_ger_second", League(this), year, record, &GER_SECOND_DIVISION, || o(this, year, record))
 }
 
@@ -57,14 +57,14 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_ger_second(this: usize,
 /// builds the main-stage round table through virtual +0x3c into `league::ROUND_DATES` (`fra_first_apply_league_rules`).
 /// Returns 1.
 /// Original: `GerSecond::set_up_rules` (0x5df3e0, ger_second.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn ger_second_set_up_rules(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn ger_second_set_up_rules(this: u32) -> u32 {
     covered!("mwc_8 ger second rules");
     fra_first_apply_league_rules(League(this), &ger_second_rules(this))
 }
 
 /// Comparer for `ger_second_set_up_rules`: a dry run (`compare_nation_league_rules`).
-pub(crate) unsafe extern "thiscall" fn compare_ger_second_set_up_rules(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_GER_SECOND_SET_UP_RULES);
+pub(crate) unsafe extern "thiscall" fn compare_ger_second_set_up_rules(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_GER_SECOND_SET_UP_RULES as u32);
     compare_nation_league_rules("ger_second_set_up_rules", League(this), ger_second_rules(this), || o(this), || ger_second_set_up_rules(this))
 }
 
@@ -75,20 +75,20 @@ pub(crate) unsafe extern "thiscall" fn compare_ger_second_set_up_rules(this: usi
 /// (League::init_table_row); not full: 0. Full: the fund `+0x28` (League::calc_prize_fund, share 0xc350), the prize
 /// mode `+0xe1` = 1, the TV money (League::pay_tv_rights, 0x13d620 to every club) and 1.
 /// Original: `GerSecond::create_table` (0x5df2b0, ger_second.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn ger_second_create_table(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn ger_second_create_table(this: u32) -> u32 {
     eng_prm_fill_league_table(League(this), 0x12, 0x9cd4c4, 0x19f, KEY_CLUB_COMP_GERMAN_SECOND_DIVISION, 0xc350, || {
         eng_prm_pay_tv_rights(this, 0x13d620, 0); // mwc8: the TV money of each club
     })
 }
 
 /// Comparer for `ger_second_create_table`: only the original runs, against the plan (`compare_nation_league_table`).
-pub(crate) unsafe extern "thiscall" fn compare_ger_second_create_table(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_GER_SECOND_CREATE_TABLE);
+pub(crate) unsafe extern "thiscall" fn compare_ger_second_create_table(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_GER_SECOND_CREATE_TABLE as u32);
     compare_nation_league_table("ger_second_create_table", League(this), 0x12, KEY_CLUB_COMP_GERMAN_SECOND_DIVISION, Some(0xc350), || o(this))
 }
 
 /// The rule writes of the 2. Bundesliga (offset, size, value).
-pub(crate) unsafe fn ger_second_rules(this: usize) -> Vec<(usize, u8, u32)> {
+pub(crate) unsafe fn ger_second_rules(this: u32) -> Vec<(u32, u8, u32)> {
     let this = League(this);
     // the Regionalliga below only when the nation has its lower division playable (bit 4 of `nation::LEAGUE_SELECTED`)
     let nation = Nation(read_usize(this.competition().addr() + competition::NATION));
@@ -151,20 +151,20 @@ pub(crate) const GER_SECOND_SCHEDULE_ROUNDS: [FraThirdLeagueRound; 34] = [
 
 /// Destroys the German Second Division (`drop_stats_league` with the vtable 0x96b304).
 /// Original: `GerSecond::~GerSecond` (0x5de510, ger_second.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_ger_second(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_ger_second(this: u32) {
     drop_stats_league(this, 0x96b304);
 }
 
 /// The scalar deleting destructor of the German Second Division (`delete_through`).
 /// Original: `GerSecond::scalar_deleting_destructor` (0x5de4f0, ger_second.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_ger_second(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_ger_second(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x5de510)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_ger_second(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_GER_SECOND)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_ger_second(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_GER_SECOND as u32)(this)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_ger_second(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_GER_SECOND)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_ger_second(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_GER_SECOND as u32)(this, flags)
 }

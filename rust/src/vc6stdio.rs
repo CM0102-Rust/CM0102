@@ -9,57 +9,57 @@
 
 use crate::vc6crt::{dosmaperr, free, iat, malloc};
 
-unsafe fn rd(a: usize) -> usize {
-    *(a as *const usize)
+unsafe fn rd(a: u32) -> u32 {
+    *(a as *const u32)
 }
 
-unsafe fn wr(a: usize, v: usize) {
-    *(a as *mut usize) = v;
+unsafe fn wr(a: u32, v: u32) {
+    *(a as *mut u32) = v;
 }
 
-unsafe fn rd8(a: usize) -> u8 {
+unsafe fn rd8(a: u32) -> u8 {
     *(a as *const u8)
 }
 
-unsafe fn wr8(a: usize, v: u8) {
+unsafe fn wr8(a: u32, v: u8) {
     *(a as *mut u8) = v;
 }
 
-unsafe fn rdi(a: usize) -> i32 {
+unsafe fn rdi(a: u32) -> i32 {
     *(a as *const i32)
 }
 
-unsafe fn wri(a: usize, v: i32) {
+unsafe fn wri(a: u32, v: i32) {
     *(a as *mut i32) = v;
 }
 
 // the CRT's globals
-const ERRNO: usize = 0xde2f8c;
-const DOSERRNO: usize = 0xde2f90;
-const NSTREAM: usize = 0xde42c0;
-const PIOB: usize = 0xde32bc;
-const PIOINFO: usize = 0xde42e0; // __pioinfo[64]
-const PIOINFO_END: usize = 0xde43e0;
-const NHANDLE: usize = 0xde43e0;
-const CFLUSH: usize = 0xde3144; // _cflush
-const COMMODE: usize = 0xde3290; // _commode
-const FMODE: usize = 0xde32b8; // _fmode
-const UMASKVAL: usize = 0xde2f94; // _umaskval
-const APP_TYPE: usize = 0xad6c44; // __app_type
-const BADIOINFO: usize = 0xad91f0; // __badioinfo
-const STDOUT: usize = 0xad92e0; // &_iob[1]
-const STDERR: usize = 0xad9300; // &_iob[2]
-const STDBUF: usize = 0xde3034; // _stdbuf[2]
+const ERRNO: u32 = 0xde2f8c;
+const DOSERRNO: u32 = 0xde2f90;
+const NSTREAM: u32 = 0xde42c0;
+const PIOB: u32 = 0xde32bc;
+const PIOINFO: u32 = 0xde42e0; // __pioinfo[64]
+const PIOINFO_END: u32 = 0xde43e0;
+const NHANDLE: u32 = 0xde43e0;
+const CFLUSH: u32 = 0xde3144; // _cflush
+const COMMODE: u32 = 0xde3290; // _commode
+const FMODE: u32 = 0xde32b8; // _fmode
+const UMASKVAL: u32 = 0xde2f94; // _umaskval
+const APP_TYPE: u32 = 0xad6c44; // __app_type
+const BADIOINFO: u32 = 0xad91f0; // __badioinfo
+const STDOUT: u32 = 0xad92e0; // &_iob[1]
+const STDERR: u32 = 0xad9300; // &_iob[2]
+const STDBUF: u32 = 0xde3034; // _stdbuf[2]
 
 // FILE: _ptr, _cnt, _base, _flag, _file, _charbuf, _bufsiz, _tmpfname
-const PTR: usize = 0;
-const CNT: usize = 4;
-const BASE: usize = 8;
-const FLAG: usize = 0xc;
-const FILE: usize = 0x10;
-const CHARBUF: usize = 0x14;
-const BUFSIZ: usize = 0x18;
-const TMPFNAME: usize = 0x1c;
+const PTR: u32 = 0;
+const CNT: u32 = 4;
+const BASE: u32 = 8;
+const FLAG: u32 = 0xc;
+const FILE: u32 = 0x10;
+const CHARBUF: u32 = 0x14;
+const BUFSIZ: u32 = 0x18;
+const TMPFNAME: u32 = 0x1c;
 
 const IOREAD: i32 = 1;
 const IOWRT: i32 = 2;
@@ -86,11 +86,11 @@ const FDEV: u8 = 0x40;
 const FTEXT: u8 = 0x80;
 
 /// The ioinfo entry of a handle (8 bytes: osfhnd, osfile, pipech), or `__badioinfo` for -1.
-unsafe fn pioinfo(fh: i32) -> usize {
+unsafe fn pioinfo(fh: i32) -> u32 {
     if fh == -1 {
         return BADIOINFO;
     }
-    rd(PIOINFO + (fh as usize >> 5) * 4) + (fh as usize & 0x1f) * 8
+    rd(PIOINFO + (fh as u32 >> 5) * 4) + (fh as u32 & 0x1f) * 8
 }
 
 unsafe fn osfile(fh: i32) -> u8 {
@@ -135,7 +135,7 @@ unsafe fn alloc_osfhnd() -> i32 {
             let mut e = b;
             while e < b + 0x100 {
                 wr8(e + 4, 0);
-                wr(e, usize::MAX);
+                wr(e, u32::MAX);
                 wr8(e + 5, 10);
                 e += 8;
             }
@@ -144,7 +144,7 @@ unsafe fn alloc_osfhnd() -> i32 {
         let mut e = block;
         while e < block + 0x100 {
             if rd8(e + 4) & FOPEN == 0 {
-                wr(e, usize::MAX);
+                wr(e, u32::MAX);
                 return ((e - block) >> 3) as i32 + first;
             }
             e += 8;
@@ -155,16 +155,16 @@ unsafe fn alloc_osfhnd() -> i32 {
     -1
 }
 
-unsafe fn set_std_handle(fh: i32, h: usize) {
+unsafe fn set_std_handle(fh: i32, h: u32) {
     if rdi(APP_TYPE) == 1 && (0..=2).contains(&fh) {
-        type SetStdHandle = unsafe extern "system" fn(i32, usize) -> i32;
+        type SetStdHandle = unsafe extern "system" fn(i32, u32) -> i32;
         iat::<SetStdHandle>(0x967068)(-10 - fh, h);
     }
 }
 
 /// Original: `_set_osfhnd` (0x94fcfc).
-unsafe fn set_osfhnd(fh: i32, h: usize) -> i32 {
-    if (fh as u32) < rd(NHANDLE) as u32 && rd(pioinfo(fh)) == usize::MAX {
+unsafe fn set_osfhnd(fh: i32, h: u32) -> i32 {
+    if (fh as u32) < rd(NHANDLE) as u32 && rd(pioinfo(fh)) == u32::MAX {
         set_std_handle(fh, h);
         wr(pioinfo(fh), h);
         return 0;
@@ -174,20 +174,20 @@ unsafe fn set_osfhnd(fh: i32, h: usize) -> i32 {
 
 /// Original: `_free_osfhnd` (0x94fd73).
 unsafe fn free_osfhnd(fh: i32) -> i32 {
-    if valid(fh) && rd(pioinfo(fh)) != usize::MAX {
+    if valid(fh) && rd(pioinfo(fh)) != u32::MAX {
         set_std_handle(fh, 0);
-        wr(pioinfo(fh), usize::MAX);
+        wr(pioinfo(fh), u32::MAX);
         return 0;
     }
     ebadf()
 }
 
 /// Original: `_get_osfhandle` (0x94fded, cdecl).
-pub unsafe extern "C" fn get_osfhandle(fh: i32) -> isize {
+pub unsafe extern "C" fn get_osfhandle(fh: i32) -> i32 {
     if valid(fh) {
-        return rd(pioinfo(fh)) as isize;
+        return rd(pioinfo(fh)) as i32;
     }
-    ebadf() as isize
+    ebadf() as i32
 }
 
 /// Original: `_close` (0x94ae85, cdecl): the handle is closed unless stdout and stderr share it.
@@ -197,7 +197,7 @@ pub unsafe extern "C" fn close(fh: i32) -> i32 {
     }
     let mut err = 0;
     if get_osfhandle(fh) != -1 && !((fh == 1 || fh == 2) && get_osfhandle(2) == get_osfhandle(1)) {
-        type CloseHandle = unsafe extern "system" fn(isize) -> i32;
+        type CloseHandle = unsafe extern "system" fn(i32) -> i32;
         if iat::<CloseHandle>(0x9670ec)(get_osfhandle(fh)) == 0 {
             err = last_error();
         }
@@ -221,7 +221,7 @@ pub unsafe extern "C" fn lseek(fh: i32, pos: i32, method: u32) -> i32 {
         wr(ERRNO, 9);
         return -1;
     }
-    type SetFilePointer = unsafe extern "system" fn(isize, i32, usize, u32) -> u32;
+    type SetFilePointer = unsafe extern "system" fn(i32, i32, u32, u32) -> u32;
     let r = iat::<SetFilePointer>(0x9670a0)(h, pos, 0, method);
     let err = if r == u32::MAX { last_error() } else { 0 };
     if err != 0 {
@@ -243,7 +243,7 @@ pub unsafe extern "C" fn lseeki64(fh: i32, pos: i64, method: u32) -> i64 {
         return -1;
     }
     let mut hi = (pos >> 32) as i32;
-    type SetFilePointer = unsafe extern "system" fn(isize, i32, *mut i32, u32) -> u32;
+    type SetFilePointer = unsafe extern "system" fn(i32, i32, *mut i32, u32) -> u32;
     let lo = iat::<SetFilePointer>(0x9670a0)(h, pos as i32, &mut hi, method);
     if lo == u32::MAX {
         let err = last_error();
@@ -256,10 +256,10 @@ pub unsafe extern "C" fn lseeki64(fh: i32, pos: i64, method: u32) -> i64 {
     (hi as i64) << 32 | lo as i64
 }
 
-type ReadFile = unsafe extern "system" fn(isize, usize, u32, *mut u32, usize) -> i32;
+type ReadFile = unsafe extern "system" fn(i32, u32, u32, *mut u32, u32) -> i32;
 
 /// Original: `_read` (0x94b3e0, cdecl): text mode turns CR LF into LF and stops at ^Z.
-pub unsafe extern "C" fn read(fh: i32, buf: usize, cnt: u32) -> i32 {
+pub unsafe extern "C" fn read(fh: i32, buf: u32, cnt: u32) -> i32 {
     if !valid(fh) {
         return ebadf();
     }
@@ -280,7 +280,7 @@ pub unsafe extern "C" fn read(fh: i32, buf: usize, cnt: u32) -> i32 {
     }
     let mut got = 0u32;
     let read_file = iat::<ReadFile>(0x9670e4);
-    if read_file(rd(pioinfo(fh)) as isize, p, cnt, &mut got, 0) == 0 {
+    if read_file(rd(pioinfo(fh)) as i32, p, cnt, &mut got, 0) == 0 {
         let e = last_error();
         if e == 5 {
             wr(ERRNO, 9);
@@ -305,7 +305,7 @@ pub unsafe extern "C" fn read(fh: i32, buf: usize, cnt: u32) -> i32 {
         wr8(info + 4, rd8(info + 4) & !FCRLF);
     }
     let mut src = buf;
-    let end = buf + bytes as usize;
+    let end = buf + bytes as u32;
     let mut dst = buf;
     while src < end {
         let c = rd8(src);
@@ -338,7 +338,7 @@ pub unsafe extern "C" fn read(fh: i32, buf: usize, cnt: u32) -> i32 {
         src += 1;
         let mut peek = 0u8;
         let mut n = 0u32;
-        let ok = read_file(rd(pioinfo(fh)) as isize, &mut peek as *mut u8 as usize, 1, &mut n, 0);
+        let ok = read_file(rd(pioinfo(fh)) as i32, &mut peek as *mut u8 as u32, 1, &mut n, 0);
         if (ok == 0 && last_error() != 0) || n == 0 {
             wr8(dst, b'\r');
         } else if rd8(pioinfo(fh) + 4) & (FDEV | FPIPE) != 0 {
@@ -364,7 +364,7 @@ pub unsafe extern "C" fn read(fh: i32, buf: usize, cnt: u32) -> i32 {
 }
 
 /// Original: `_write` (0x94b5d6, cdecl): text mode writes LF as CR LF, through a 1 KB buffer.
-pub unsafe extern "C" fn write(fh: i32, buf: usize, cnt: u32) -> i32 {
+pub unsafe extern "C" fn write(fh: i32, buf: u32, cnt: u32) -> i32 {
     if !valid(fh) {
         return ebadf();
     }
@@ -375,26 +375,26 @@ pub unsafe extern "C" fn write(fh: i32, buf: usize, cnt: u32) -> i32 {
     if osfile(fh) & FAPPEND != 0 {
         lseek(fh, 0, 2);
     }
-    type WriteFile = unsafe extern "system" fn(isize, usize, u32, *mut u32, usize) -> i32;
+    type WriteFile = unsafe extern "system" fn(i32, u32, u32, *mut u32, u32) -> i32;
     let write_file = iat::<WriteFile>(0x9670e0);
     if osfile(fh) & FTEXT != 0 {
         let mut p = buf;
         let mut lnbuf = [0u8; 0x402]; // a LF in the last place becomes CR LF
-        while p - buf < cnt as usize {
-            let mut q = 0usize;
-            while p - buf < cnt as usize && q < 0x400 {
+        while p - buf < cnt as u32 {
+            let mut q = 0u32;
+            while p - buf < cnt as u32 && q < 0x400 {
                 let c = rd8(p);
                 p += 1;
                 if c == b'\n' {
                     lfcount += 1;
-                    lnbuf[q] = b'\r';
+                    lnbuf[q as usize] = b'\r';
                     q += 1;
                 }
-                lnbuf[q] = c;
+                lnbuf[q as usize] = c;
                 q += 1;
             }
             let mut n = 0u32;
-            if write_file(rd(pioinfo(fh)) as isize, lnbuf.as_ptr() as usize, q as u32, &mut n, 0) == 0 {
+            if write_file(rd(pioinfo(fh)) as i32, lnbuf.as_ptr() as u32, q as u32, &mut n, 0) == 0 {
                 err = last_error();
                 break;
             }
@@ -405,7 +405,7 @@ pub unsafe extern "C" fn write(fh: i32, buf: usize, cnt: u32) -> i32 {
         }
     } else {
         let mut n = 0u32;
-        if write_file(rd(pioinfo(fh)) as isize, buf, cnt, &mut n, 0) != 0 {
+        if write_file(rd(pioinfo(fh)) as i32, buf, cnt, &mut n, 0) != 0 {
             err = 0;
             written = n;
         } else {
@@ -470,7 +470,7 @@ unsafe fn chsize(fh: i32, size: i32) -> i32 {
         let old = setmode(fh, 0x8000);
         loop {
             let n = extend.min(0x1000);
-            let w = write(fh, blanks.as_ptr() as usize, n as u32);
+            let w = write(fh, blanks.as_ptr() as u32, n as u32);
             if w == -1 {
                 if rd(DOSERRNO) == 5 {
                     wr(ERRNO, 0xd);
@@ -486,11 +486,11 @@ unsafe fn chsize(fh: i32, size: i32) -> i32 {
         setmode(fh, old as u32);
     } else if extend < 0 {
         lseek(fh, size, 0);
-        type SetEndOfFile = unsafe extern "system" fn(isize) -> i32;
+        type SetEndOfFile = unsafe extern "system" fn(i32) -> i32;
         r = if iat::<SetEndOfFile>(0x967078)(get_osfhandle(fh)) != 0 { 0 } else { -1 };
         if r == -1 {
             wr(ERRNO, 0xd);
-            wr(DOSERRNO, last_error() as usize);
+            wr(DOSERRNO, last_error() as u32);
         }
     }
     lseek(fh, filepos, 0);
@@ -498,7 +498,7 @@ unsafe fn chsize(fh: i32, size: i32) -> i32 {
 }
 
 /// Original: `_sopen` (0x94fe81): the Windows file for the CRT's flags.
-unsafe fn sopen(path: usize, oflag: u32, shflag: u32, pmode: u32) -> i32 {
+unsafe fn sopen(path: u32, oflag: u32, shflag: u32, pmode: u32) -> i32 {
     let mut sa: [u32; 3] = [0xc, 0, 0];
     let mut fileflags: u8;
     if oflag & 0x80 != 0 {
@@ -559,13 +559,13 @@ unsafe fn sopen(path: usize, oflag: u32, shflag: u32, pmode: u32) -> i32 {
         wr(ERRNO, 24);
         return -1;
     }
-    type CreateFileA = unsafe extern "system" fn(usize, u32, u32, *mut u32, u32, u32, usize) -> isize;
+    type CreateFileA = unsafe extern "system" fn(u32, u32, u32, *mut u32, u32, u32, u32) -> i32;
     let h = iat::<CreateFileA>(0x967060)(path, access, share, sa.as_mut_ptr(), create, attrib, 0);
     let file_type = if h != -1 {
-        type GetFileType = unsafe extern "system" fn(isize) -> u32;
+        type GetFileType = unsafe extern "system" fn(i32) -> u32;
         let t = iat::<GetFileType>(0x967094)(h);
         if t == 0 {
-            type CloseHandle = unsafe extern "system" fn(isize) -> i32;
+            type CloseHandle = unsafe extern "system" fn(i32) -> i32;
             iat::<CloseHandle>(0x9670ec)(h);
         }
         t
@@ -581,7 +581,7 @@ unsafe fn sopen(path: usize, oflag: u32, shflag: u32, pmode: u32) -> i32 {
     } else if file_type == 3 {
         fileflags |= FPIPE;
     }
-    set_osfhnd(fh, h as usize);
+    set_osfhnd(fh, h as u32);
     fileflags |= FOPEN;
     set_osfile(fh, fileflags);
     if fileflags & (FDEV | FPIPE) == 0 && fileflags & FTEXT != 0 && oflag & 2 != 0 {
@@ -594,7 +594,7 @@ unsafe fn sopen(path: usize, oflag: u32, shflag: u32, pmode: u32) -> i32 {
             }
         } else {
             let mut ch = 0u8;
-            if read(fh, &mut ch as *mut u8 as usize, 1) == 0 && ch == 0x1a && chsize(fh, filepos) == -1 {
+            if read(fh, &mut ch as *mut u8 as u32, 1) == 0 && ch == 0x1a && chsize(fh, filepos) == -1 {
                 ok = false;
             }
             if ok && lseek(fh, 0, 0) == -1 {
@@ -615,10 +615,10 @@ unsafe fn sopen(path: usize, oflag: u32, shflag: u32, pmode: u32) -> i32 {
 // ---------- the stream layer ----------
 
 /// Original: `_getstream` (0x94b1e0): a free stream (`__piob`), a new FILE of 0x20 bytes past the static ones.
-unsafe fn getstream() -> usize {
+unsafe fn getstream() -> u32 {
     let n = rdi(NSTREAM);
-    let mut stream = 0usize;
-    for i in 0..n.max(0) as usize {
+    let mut stream = 0u32;
+    for i in 0..n.max(0) as u32 {
         let slot = rd(PIOB) + i * 4;
         let s = rd(slot);
         if s == 0 {
@@ -647,7 +647,7 @@ unsafe fn getstream() -> usize {
 }
 
 /// Original: `_openfile` (0x94b070): the mode string to the flags, then `_sopen`.
-unsafe fn openfile(path: usize, mode: usize, shflag: u32, stream: usize) -> usize {
+unsafe fn openfile(path: u32, mode: u32, shflag: u32, stream: u32) -> u32 {
     let mut streamflag = rdi(COMMODE);
     let mut oflag: u32;
     let mut p = mode;
@@ -741,7 +741,7 @@ unsafe fn openfile(path: usize, mode: usize, shflag: u32, stream: usize) -> usiz
 }
 
 /// Original: `fopen` (0x945b00, cdecl), through `_fsopen` with sharing for everyone.
-pub unsafe extern "C" fn fopen(path: usize, mode: usize) -> usize {
+pub unsafe extern "C" fn fopen(path: u32, mode: u32) -> u32 {
     let stream = getstream();
     if stream == 0 {
         return 0;
@@ -750,7 +750,7 @@ pub unsafe extern "C" fn fopen(path: usize, mode: usize) -> usize {
 }
 
 /// Original: `_getbuf` (0x94ec37): a buffer of 0x1000 bytes from the heap, or the stream's own 2 bytes.
-unsafe fn getbuf(stream: usize) {
+unsafe fn getbuf(stream: u32) {
     wr(CFLUSH, rd(CFLUSH) + 1);
     let b = malloc(0x1000);
     wr(stream + BASE, b);
@@ -775,7 +775,7 @@ pub unsafe extern "C" fn isatty(fh: i32) -> i32 {
 }
 
 /// Original: `_filbuf` (0x94b307, cdecl): refills the buffer and returns the first byte (EOF at the end or on error).
-pub unsafe extern "C" fn filbuf(stream: usize) -> i32 {
+pub unsafe extern "C" fn filbuf(stream: u32) -> i32 {
     let mut flag = rdi(stream + FLAG);
     if flag & (IOREAD | IOWRT | IORW) == 0 || flag & IOSTRG != 0 {
         return -1;
@@ -813,7 +813,7 @@ pub unsafe extern "C" fn filbuf(stream: usize) -> i32 {
 }
 
 /// Original: `_flsbuf` (0x947b52, cdecl): writes the buffer (or the byte, unbuffered) and puts `ch`.
-pub unsafe extern "C" fn flsbuf(ch: i32, stream: usize) -> i32 {
+pub unsafe extern "C" fn flsbuf(ch: i32, stream: u32) -> i32 {
     let mut flag = rdi(stream + FLAG);
     let fh = rdi(stream + FILE);
     if flag & (IOWRT | IORW) == 0 || flag & IOSTRG != 0 {
@@ -854,7 +854,7 @@ pub unsafe extern "C" fn flsbuf(ch: i32, stream: usize) -> i32 {
     } else {
         let c = ch as u8;
         charcount = 1;
-        written = write(fh, &c as *const u8 as usize, 1);
+        written = write(fh, &c as *const u8 as u32, 1);
     }
     if written != charcount {
         wri(stream + FLAG, rdi(stream + FLAG) | IOERR);
@@ -865,7 +865,7 @@ pub unsafe extern "C" fn flsbuf(ch: i32, stream: usize) -> i32 {
 
 /// Original: `_flush` (0x94af9e): writes what the buffer holds; 0, or -1 on error. Hooked too: the save
 /// container (cm0102-base, conteiner.rs) calls it by address.
-pub unsafe extern "C" fn flush(stream: usize) -> i32 {
+pub unsafe extern "C" fn flush(stream: u32) -> i32 {
     let mut r = 0;
     let flag = rdi(stream + FLAG);
     if flag & (IOREAD | IOWRT) == IOWRT && flag & (IOMYBUF | IOYOURBUF) != 0 {
@@ -892,12 +892,12 @@ pub unsafe extern "C" fn flush(stream: usize) -> i32 {
 /// error in `_doserrno`) when it fails or the handle is not open.
 pub unsafe extern "C" fn commit(fh: i32) -> i32 {
     if valid(fh) {
-        type FlushFileBuffers = unsafe extern "system" fn(isize) -> i32;
+        type FlushFileBuffers = unsafe extern "system" fn(i32) -> i32;
         let err = if iat::<FlushFileBuffers>(0x967064)(get_osfhandle(fh)) == 0 { last_error() } else { 0 };
         if err == 0 {
             return 0;
         }
-        wr(DOSERRNO, err as usize);
+        wr(DOSERRNO, err as u32);
     }
     wr(ERRNO, 9);
     -1
@@ -905,7 +905,7 @@ pub unsafe extern "C" fn commit(fh: i32) -> i32 {
 
 /// Original: `fflush` (0x94af63, cdecl): null flushes every stream (`flsall(0)`); otherwise `_flush`, and with
 /// `_IOCOMMIT` the handle's `_commit`.
-pub unsafe extern "C" fn fflush(stream: usize) -> i32 {
+pub unsafe extern "C" fn fflush(stream: u32) -> i32 {
     if stream == 0 {
         return flsall(0);
     }
@@ -924,7 +924,7 @@ pub unsafe extern "C" fn flsall(mode: i32) -> i32 {
     let (mut count, mut err) = (0i32, 0i32);
     let mut i = 0;
     while i < rdi(NSTREAM) {
-        let stream = rd(rd(PIOB) + i as usize * 4);
+        let stream = rd(rd(PIOB) + i as u32 * 4);
         if stream != 0 {
             let flag = rdi(stream + FLAG);
             if flag & (IOREAD | IOWRT | IORW) != 0 {
@@ -953,7 +953,7 @@ pub unsafe extern "C" fn fcloseall() -> i32 {
     let mut count = 0;
     let mut i = 3;
     while i < rdi(NSTREAM) {
-        let slot = rd(PIOB) + i as usize * 4;
+        let slot = rd(PIOB) + i as u32 * 4;
         let stream = rd(slot);
         if stream != 0 {
             if rdi(stream + FLAG) & (IOREAD | IOWRT | IORW) != 0 && fclose(stream) != -1 {
@@ -961,7 +961,7 @@ pub unsafe extern "C" fn fcloseall() -> i32 {
             }
             if i >= 0x14 {
                 free(rd(slot));
-                wr(rd(PIOB) + i as usize * 4, 0);
+                wr(rd(PIOB) + i as u32 * 4, 0);
             }
         }
         i += 1;
@@ -979,7 +979,7 @@ pub unsafe extern "C" fn endstdio() {
 }
 
 /// Original: `_freebuf` (0x94af38).
-unsafe fn freebuf(stream: usize) {
+unsafe fn freebuf(stream: u32) {
     let flag = rdi(stream + FLAG);
     if flag & (IOREAD | IOWRT | IORW) != 0 && flag & IOMYBUF != 0 {
         free(rd(stream + BASE));
@@ -991,7 +991,7 @@ unsafe fn freebuf(stream: usize) {
 }
 
 /// Original: `fclose` (0x945a09, cdecl).
-pub unsafe extern "C" fn fclose(stream: usize) -> i32 {
+pub unsafe extern "C" fn fclose(stream: u32) -> i32 {
     let mut result = -1;
     let flag = rdi(stream + FLAG);
     if flag & IOSTRG != 0 {
@@ -1013,7 +1013,7 @@ pub unsafe extern "C" fn fclose(stream: usize) -> i32 {
 }
 
 /// Original: `fread` (0x945bfe, cdecl).
-pub unsafe extern "C" fn fread(buf: usize, size: u32, num: u32, stream: usize) -> u32 {
+pub unsafe extern "C" fn fread(buf: u32, size: u32, num: u32, stream: u32) -> u32 {
     let total = size.wrapping_mul(num);
     if total == 0 {
         return 0;
@@ -1025,11 +1025,11 @@ pub unsafe extern "C" fn fread(buf: usize, size: u32, num: u32, stream: usize) -
         let cnt = rdi(stream + CNT) as u32;
         if rdi(stream + FLAG) & (IOMYBUF | IONBF | IOYOURBUF) != 0 && cnt != 0 {
             let n = count.min(cnt);
-            core::ptr::copy(rd(stream + PTR) as *const u8, data as *mut u8, n as usize);
+            core::ptr::copy(rd(stream + PTR) as *const u8, data as *mut u8, n as u32 as usize);
             count -= n;
             wri(stream + CNT, rdi(stream + CNT) - n as i32);
-            wr(stream + PTR, rd(stream + PTR) + n as usize);
-            data += n as usize;
+            wr(stream + PTR, rd(stream + PTR) + n as u32);
+            data += n as u32;
         } else if count >= bufsize {
             let n = if bufsize != 0 { count - count % bufsize } else { count };
             let r = read(rdi(stream + FILE), data, n);
@@ -1042,7 +1042,7 @@ pub unsafe extern "C" fn fread(buf: usize, size: u32, num: u32, stream: usize) -
                 return (total - count) / size;
             }
             count -= r as u32;
-            data += r as usize;
+            data += r as u32;
         } else {
             let c = filbuf(stream);
             if c == -1 {
@@ -1058,7 +1058,7 @@ pub unsafe extern "C" fn fread(buf: usize, size: u32, num: u32, stream: usize) -
 }
 
 /// Original: `fwrite` (0x945ce6, cdecl).
-pub unsafe extern "C" fn fwrite(buf: usize, size: u32, num: u32, stream: usize) -> u32 {
+pub unsafe extern "C" fn fwrite(buf: u32, size: u32, num: u32, stream: u32) -> u32 {
     let total = size.wrapping_mul(num);
     if total == 0 {
         return 0;
@@ -1071,11 +1071,11 @@ pub unsafe extern "C" fn fwrite(buf: usize, size: u32, num: u32, stream: usize) 
         let cnt = rdi(stream + CNT) as u32;
         if buffered != 0 && cnt != 0 {
             let n = count.min(cnt);
-            core::ptr::copy(data as *const u8, rd(stream + PTR) as *mut u8, n as usize);
+            core::ptr::copy(data as *const u8, rd(stream + PTR) as *mut u8, n as u32 as usize);
             wri(stream + CNT, rdi(stream + CNT) - n as i32);
-            wr(stream + PTR, rd(stream + PTR) + n as usize);
+            wr(stream + PTR, rd(stream + PTR) + n as u32);
             count -= n;
-            data += n as usize;
+            data += n as u32;
         } else if count >= bufsize {
             if buffered != 0 && flush(stream) != 0 {
                 return (total - count) / size;
@@ -1086,7 +1086,7 @@ pub unsafe extern "C" fn fwrite(buf: usize, size: u32, num: u32, stream: usize) 
                 wri(stream + FLAG, rdi(stream + FLAG) | IOERR);
                 return (total - count) / size;
             }
-            data += w as usize;
+            data += w as u32;
             count -= w as u32;
             if (w as u32) < n {
                 wri(stream + FLAG, rdi(stream + FLAG) | IOERR);
@@ -1108,7 +1108,7 @@ pub unsafe extern "C" fn fwrite(buf: usize, size: u32, num: u32, stream: usize) 
 }
 
 /// Original: `ftell` (0x946aae, cdecl): the position, counting the CRs text mode took out of the buffer.
-pub unsafe extern "C" fn ftell(stream: usize) -> i32 {
+pub unsafe extern "C" fn ftell(stream: u32) -> i32 {
     let fh = rdi(stream + FILE);
     if rdi(stream + CNT) < 0 {
         wr(stream + CNT, 0);
@@ -1149,7 +1149,7 @@ pub unsafe extern "C" fn ftell(stream: usize) -> i32 {
             if osfile(fh) & FTEXT != 0 {
                 if lseek(fh, 0, 2) == filepos {
                     let mut p = base;
-                    let end = base + rdcnt as usize;
+                    let end = base + rdcnt as u32;
                     while p < end {
                         if rd8(p) == b'\n' {
                             rdcnt += 1;
@@ -1175,7 +1175,7 @@ pub unsafe extern "C" fn ftell(stream: usize) -> i32 {
 }
 
 /// Original: `_ftelli64` (0x94c827): `ftell` with 64-bit positions.
-unsafe fn ftelli64(stream: usize) -> i64 {
+unsafe fn ftelli64(stream: u32) -> i64 {
     let fh = rdi(stream + FILE);
     if rdi(stream + CNT) < 0 {
         wr(stream + CNT, 0);
@@ -1216,7 +1216,7 @@ unsafe fn ftelli64(stream: usize) -> i64 {
             if osfile(fh) & FTEXT != 0 {
                 if lseeki64(fh, 0, 2) == filepos {
                     let mut p = base;
-                    let end = base + rdcnt as usize;
+                    let end = base + rdcnt as u32;
                     while p < end {
                         if rd8(p) == b'\n' {
                             rdcnt += 1;
@@ -1242,7 +1242,7 @@ unsafe fn ftelli64(stream: usize) -> i64 {
 }
 
 /// Original: `fseek` (0x946a22, cdecl).
-pub unsafe extern "C" fn fseek(stream: usize, offset: i32, whence: u32) -> i32 {
+pub unsafe extern "C" fn fseek(stream: u32, offset: i32, whence: u32) -> i32 {
     let flag = rdi(stream + FLAG);
     if flag & (IOREAD | IOWRT | IORW) == 0 || whence > 2 {
         wr(ERRNO, 22);
@@ -1265,7 +1265,7 @@ pub unsafe extern "C" fn fseek(stream: usize, offset: i32, whence: u32) -> i32 {
 }
 
 /// Original: `_fseeki64` (0x94c797).
-unsafe fn fseeki64(stream: usize, offset: i64, whence: u32) -> i32 {
+unsafe fn fseeki64(stream: u32, offset: i64, whence: u32) -> i32 {
     let flag = rdi(stream + FLAG);
     if flag & (IOREAD | IOWRT | IORW) == 0 || whence > 2 {
         wr(ERRNO, 22);
@@ -1288,18 +1288,18 @@ unsafe fn fseeki64(stream: usize, offset: i64, whence: u32) -> i32 {
 }
 
 /// Original: `fsetpos` (0x946c06, cdecl).
-pub unsafe extern "C" fn fsetpos(stream: usize, pos: *const i64) -> i32 {
+pub unsafe extern "C" fn fsetpos(stream: u32, pos: *const i64) -> i32 {
     fseeki64(stream, *pos, 0)
 }
 
 /// Original: `fgetpos` (0x946c1e, cdecl).
-pub unsafe extern "C" fn fgetpos(stream: usize, pos: *mut i64) -> i32 {
+pub unsafe extern "C" fn fgetpos(stream: u32, pos: *mut i64) -> i32 {
     *pos = ftelli64(stream);
     if *pos == -1 { -1 } else { 0 }
 }
 
 /// Original: `fgetc`/`getc` (0x9469e0, cdecl).
-pub unsafe extern "C" fn fgetc(stream: usize) -> i32 {
+pub unsafe extern "C" fn fgetc(stream: u32) -> i32 {
     let cnt = rdi(stream + CNT) - 1;
     wri(stream + CNT, cnt);
     if cnt < 0 {
@@ -1311,7 +1311,7 @@ pub unsafe extern "C" fn fgetc(stream: usize) -> i32 {
 }
 
 /// Original: `fgets` (0x94700c, cdecl).
-pub unsafe extern "C" fn fgets(s: usize, n: i32, stream: usize) -> usize {
+pub unsafe extern "C" fn fgets(s: u32, n: i32, stream: u32) -> u32 {
     if n <= 0 {
         return 0;
     }
@@ -1337,7 +1337,7 @@ pub unsafe extern "C" fn fgets(s: usize, n: i32, stream: usize) -> usize {
 }
 
 /// Original: `_stbuf` (0x94c034): a temporary buffer for stdout or stderr on a console (for one printf).
-unsafe fn stbuf(stream: usize) -> i32 {
+unsafe fn stbuf(stream: u32) -> i32 {
     if isatty(rdi(stream + FILE)) == 0 {
         return 0;
     }
@@ -1375,7 +1375,7 @@ unsafe fn stbuf(stream: usize) -> i32 {
 }
 
 /// Original: `_ftbuf` (0x94c0c1): undoes `_stbuf`.
-unsafe fn ftbuf(flag: i32, stream: usize) {
+unsafe fn ftbuf(flag: i32, stream: u32) {
     if flag != 0 {
         if rdi(stream + FLAG) & IOFLRTN != 0 {
             flush(stream);
@@ -1390,7 +1390,7 @@ unsafe fn ftbuf(flag: i32, stream: usize) {
 }
 
 /// `fprintf`'s body: `vfprintf` as the original inlines it (0x9464f0).
-pub unsafe extern "C" fn vfprintf(stream: usize, format: usize, ap: usize) -> i32 {
+pub unsafe extern "C" fn vfprintf(stream: u32, format: u32, ap: u32) -> i32 {
     let buffing = stbuf(stream);
     let r = crate::vc6print::output(stream, format, ap);
     ftbuf(buffing, stream);
@@ -1416,34 +1416,34 @@ extern "C" {
 }
 
 /// The routines hooked at their original addresses (standalone exe).
-pub fn routines() -> Vec<(usize, usize)> {
+pub fn routines() -> Vec<(u32, u32)> {
     vec![
-        (0x945b00, fopen as *const () as usize),
-        (0x945a09, fclose as *const () as usize),
-        (0x945bfe, fread as *const () as usize),
-        (0x945ce6, fwrite as *const () as usize),
-        (0x946a22, fseek as *const () as usize),
-        (0x946aae, ftell as *const () as usize),
-        (0x9469e0, fgetc as *const () as usize),
-        (0x94700c, fgets as *const () as usize),
-        (0x9464f0, vc6_fprintf_entry as *const () as usize),
-        (0x946c06, fsetpos as *const () as usize),
-        (0x946c1e, fgetpos as *const () as usize),
-        (0x947b52, flsbuf as *const () as usize),
-        (0x94b307, filbuf as *const () as usize),
-        (0x94b3e0, read as *const () as usize),
-        (0x94b5d6, write as *const () as usize),
-        (0x94c552, lseek as *const () as usize),
-        (0x951183, lseeki64 as *const () as usize),
-        (0x94ae85, close as *const () as usize),
-        (0x94af9e, flush as *const () as usize),
-        (0x94af63, fflush as *const () as usize),
-        (0x94b003, flsall as *const () as usize),
-        (0x94affa, flushall as *const () as usize),
-        (0x951234, fcloseall as *const () as usize),
-        (0x94dbcd, endstdio as *const () as usize),
-        (0x94fe2a, commit as *const () as usize),
-        (0x94fded, get_osfhandle as *const () as usize),
-        (0x94ec7b, isatty as *const () as usize),
+        (0x945b00, fopen as *const () as u32),
+        (0x945a09, fclose as *const () as u32),
+        (0x945bfe, fread as *const () as u32),
+        (0x945ce6, fwrite as *const () as u32),
+        (0x946a22, fseek as *const () as u32),
+        (0x946aae, ftell as *const () as u32),
+        (0x9469e0, fgetc as *const () as u32),
+        (0x94700c, fgets as *const () as u32),
+        (0x9464f0, vc6_fprintf_entry as *const () as u32),
+        (0x946c06, fsetpos as *const () as u32),
+        (0x946c1e, fgetpos as *const () as u32),
+        (0x947b52, flsbuf as *const () as u32),
+        (0x94b307, filbuf as *const () as u32),
+        (0x94b3e0, read as *const () as u32),
+        (0x94b5d6, write as *const () as u32),
+        (0x94c552, lseek as *const () as u32),
+        (0x951183, lseeki64 as *const () as u32),
+        (0x94ae85, close as *const () as u32),
+        (0x94af9e, flush as *const () as u32),
+        (0x94af63, fflush as *const () as u32),
+        (0x94b003, flsall as *const () as u32),
+        (0x94affa, flushall as *const () as u32),
+        (0x951234, fcloseall as *const () as u32),
+        (0x94dbcd, endstdio as *const () as u32),
+        (0x94fe2a, commit as *const () as u32),
+        (0x94fded, get_osfhandle as *const () as u32),
+        (0x94ec7b, isatty as *const () as u32),
     ]
 }

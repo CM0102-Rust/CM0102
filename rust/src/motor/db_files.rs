@@ -1,12 +1,12 @@
 use super::*;
 
 /// Db_files.cpp's path, for the error boxes.
-pub(crate) const DB_FILES_CPP: usize = 0x9b8dc0;
+pub(crate) const DB_FILES_CPP: u32 = 0x9b8dc0;
 
 /// A table read with an unknown index entry version: the "Error" box of Db_files.cpp at `row`, `game_fatal_cleanup`,
 /// the shared empty routine 0x5a8f60 and `exit(-1)`.
 pub(crate) unsafe fn db_files_fatal_error(row: u32) -> ! {
-    let exit: unsafe extern "C" fn(i32) -> ! = core::mem::transmute(FN_CRT_EXIT);
+    let exit: unsafe extern "C" fn(i32) -> ! = core::mem::transmute(FN_CRT_EXIT as usize);
     show_error_at(DB_FILES_CPP, row);
     exe::game_fatal_cleanup();
     exe::shared_noop_ret0_5a8f60();
@@ -22,21 +22,21 @@ pub(crate) unsafe fn db_files_fatal_error(row: u32) -> ! {
 ///
 /// The first read that does not come back gives 0 (what has already been read stays in the record); all of them, 1. The
 /// bytes the file does not provide (holes in the record) stay as they were.
-pub(crate) unsafe fn convert_v1_records(stream: usize, use_zip: i32, records: usize, n: u32, size: usize,
-                       fields: &[(usize, u32, usize)], injury_word_0c: fn(u8) -> u16) -> i32 {
-    let read: unsafe extern "C" fn(usize, u32, u32, usize) -> u32 =
-        core::mem::transmute(if use_zip != 0 { 0x932c30usize } else { 0x945bfeusize });
-    for i in 0..n as usize {
+pub(crate) unsafe fn convert_v1_records(stream: u32, use_zip: i32, records: u32, n: u32, size: u32,
+                       fields: &[(u32, u32, u32)], injury_word_0c: fn(u8) -> u16) -> i32 {
+    let read: unsafe extern "C" fn(u32, u32, u32, u32) -> u32 =
+        core::mem::transmute((if use_zip != 0 { 0x932c30u32 } else { 0x945bfeu32 }) as usize);
+    for i in 0..n as u32 {
         let r = records + i * size;
         for &(o, t, q) in fields {
             for k in 0..q {
                 if t == 0 {
                     let mut b = 0u8;
-                    if read(&mut b as *mut u8 as usize, 1, 1, stream) == 0 {
+                    if read(&mut b as *mut u8 as u32, 1, 1, stream) == 0 {
                         return 0;
                     }
                     ((r + o + 2 * k) as *mut u16).write_unaligned(injury_word_0c(b));
-                } else if read(r + o + k * t as usize, t, 1, stream) == 0 {
+                } else if read(r + o + k * t as u32, t, 1, stream) == 0 {
                     return 0;
                 }
             }
@@ -46,26 +46,26 @@ pub(crate) unsafe fn convert_v1_records(stream: usize, use_zip: i32, records: us
 }
 
 /// Bytes of one version-1 record in the file, from its field list.
-pub(crate) fn v1_record_size(fields: &[(usize, u32, usize)]) -> usize {
-    fields.iter().map(|&(_, t, q)| t.max(1) as usize * q).sum()
+pub(crate) fn v1_record_size(fields: &[(u32, u32, u32)]) -> u32 {
+    fields.iter().map(|&(_, t, q)| t.max(1) as u32 * q).sum()
 }
 
 /// TClub (581 bytes) no club.dat versão 1 (577 bytes no arquivo): buracos em +0x37, +0x52 e +0x244; a
 /// reputação vem num byte (0 vira 1) × 500 em +0x80.
-pub(crate) const CLUB_V1_LAYOUT: [(usize, u32, usize); 18] = [(0, 4, 1), (4, 0x33, 1), (0x38, 0x1a, 1), (0x53, 4, 3), (0x5f, 1, 1),
+pub(crate) const CLUB_V1_LAYOUT: [(u32, u32, u32); 18] = [(0, 4, 1), (4, 0x33, 1), (0x38, 0x1a, 1), (0x53, 4, 3), (0x5f, 1, 1),
     (0x60, 4, 1), (0x64, 1, 1), (0x65, 4, 2), (0x6d, 1, 1), (0x6e, 4, 1), (0x72, 1, 1), (0x73, 4, 3), (0x7f, 1, 1),
     (0x80, 0, 1), (0x82, 1, 1), (0x83, 4, 87), (0x1df, 1, 1), (0x1e0, 4, 25)];
 
 /// Não jogador (68 bytes, id 9) versão 1 (65 no arquivo): as três reputações (+8, +0xa, +0xc) vêm em bytes.
-pub(crate) const NON_PLAYER_V1_LAYOUT: [(usize, u32, usize); 6] = [(0, 4, 1), (4, 2, 2), (8, 0, 3), (0xe, 1, 21), (0x23, 4, 8), (0x43, 1, 1)];
+pub(crate) const NON_PLAYER_V1_LAYOUT: [(u32, u32, u32); 6] = [(0, 4, 1), (4, 2, 2), (8, 0, 3), (0xe, 1, 21), (0x23, 4, 8), (0x43, 1, 1)];
 
 /// Jogador (70 bytes, id 10) versão 1 (67 no arquivo): as três reputações (+9, +0xb, +0xd) vêm em bytes.
-pub(crate) const PLAYER_V1_FIELDS: [(usize, u32, usize); 5] = [(0, 4, 1), (4, 1, 1), (5, 2, 2), (9, 0, 3), (0xf, 1, 55)];
+pub(crate) const PLAYER_V1_FIELDS: [(u32, u32, u32); 5] = [(0, 4, 1), (4, 1, 1), (5, 2, 2), (9, 0, 3), (0xf, 1, 55)];
 
 /// reads version 1 club.dat field by field (577 bytes on file for 581-byte records, holes at +0x37, +0x52 and +0x244),
 /// the reputation in one byte (0 becomes 1) × 500; 0 at the first read that does not come, 1 if everything came
 /// Original: `db_files_read_clubs_v1` (0x54dc90, Db_files.cpp, cdecl).
-pub(crate) unsafe extern "C" fn db_files_read_clubs_v1(stream: usize, use_zip: i32, records: usize, n: u32) -> i32 {
+pub(crate) unsafe extern "C" fn db_files_read_clubs_v1(stream: u32, use_zip: i32, records: u32, n: u32) -> i32 {
     covered!("database read clubs v1");
     convert_v1_records(stream, use_zip, records, n, 581, &CLUB_V1_LAYOUT, |b| (b.max(1) as u16).wrapping_mul(500))
 }
@@ -73,7 +73,7 @@ pub(crate) unsafe extern "C" fn db_files_read_clubs_v1(stream: usize, use_zip: i
 /// reads the version 1 non-player table (id 9; the community map calls it players) field by field (65 bytes on file for
 /// 68-byte records), the three reputations in bytes; 0 at the first read that does not come, 1 if everything came
 /// Original: `db_files_read_players_v1` (0x54e9a0, Db_files.cpp, cdecl).
-pub(crate) unsafe extern "C" fn db_files_read_players_v1(stream: usize, use_zip: i32, records: usize, n: u32) -> i32 {
+pub(crate) unsafe extern "C" fn db_files_read_players_v1(stream: u32, use_zip: i32, records: u32, n: u32) -> i32 {
     covered!("database read non-players v1");
     convert_v1_records(stream, use_zip, records, n, 68, &NON_PLAYER_V1_LAYOUT, |b| b as u16)
 }
@@ -81,12 +81,12 @@ pub(crate) unsafe extern "C" fn db_files_read_players_v1(stream: usize, use_zip:
 /// reads the version 1 player table (id 10; the community map calls it non_players) field by field (67 bytes on file
 /// for 70-byte records), the three reputations in bytes; 0 at the first read that does not come, 1 if everything came
 /// Original: `db_files_read_non_players_v1` (0x54f150, Db_files.cpp, cdecl).
-pub(crate) unsafe extern "C" fn db_files_read_non_players_v1(stream: usize, use_zip: i32, records: usize, n: u32) -> i32 {
+pub(crate) unsafe extern "C" fn db_files_read_non_players_v1(stream: u32, use_zip: i32, records: u32, n: u32) -> i32 {
     covered!("database read players v1");
     convert_v1_records(stream, use_zip, records, n, 70, &PLAYER_V1_FIELDS, |b| b as u16)
 }
 
-pub(crate) type V1Converter = unsafe extern "C" fn(usize, i32, usize, u32) -> i32;
+pub(crate) type V1Converter = unsafe extern "C" fn(u32, i32, u32, u32) -> i32;
 
 /// Comparer of a converter.
 ///
@@ -104,27 +104,27 @@ pub(crate) type V1Converter = unsafe extern "C" fn(usize, i32, usize, u32) -> i3
 /// buffer starts random (the record's holes are included in the comparison).
 pub unsafe fn autoteste_dbj_1() {
     const ARQ: &str = "autoteste_banco_v1.tmp";
-    let fopen: unsafe extern "C" fn(usize, usize) -> usize = core::mem::transmute(FN_CRT_FOPEN);
-    let fclose: unsafe extern "C" fn(usize) -> i32 = core::mem::transmute(FN_CRT_FCLOSE);
+    let fopen: unsafe extern "C" fn(u32, u32) -> u32 = core::mem::transmute(FN_CRT_FOPEN as usize);
+    let fclose: unsafe extern "C" fn(u32) -> i32 = core::mem::transmute(FN_CRT_FCLOSE as usize);
     let (t0, d0) = SCOREBOARD.counts();
     let mut s = TestRng(0x5631_4442_4a31);
-    let casos: [(V1Converter, &[(usize, u32, usize)], usize); 3] = [(compare_db_files_read_clubs_v1, &CLUB_V1_LAYOUT, 581),
+    let casos: [(V1Converter, &[(u32, u32, u32)], u32); 3] = [(compare_db_files_read_clubs_v1, &CLUB_V1_LAYOUT, 581),
         (compare_db_files_read_players_v1, &NON_PLAYER_V1_LAYOUT, 68), (compare_db_files_read_non_players_v1, &PLAYER_V1_FIELDS, 70)];
     for (comparar, campos, tamanho) in casos {
         for caso in 0..64u64 {
-            let n = 1 + (s.next_u64() % 6) as usize;
+            let n = 1 + (s.next_u64() % 6) as u32;
             let total = n * v1_record_size(campos);
-            let corte = if caso % 3 == 0 { total } else { (s.next_u64() % (total as u64 + 1)) as usize };
+            let corte = if caso % 3 == 0 { total } else { (s.next_u64() % (total as u64 + 1)) as u32 };
             let bytes: Vec<u8> = (0..corte).map(|_| if caso % 4 == 1 { 0 } else { s.next_u64() as u8 }).collect();
             if std::fs::write(ARQ, &bytes).is_err() {
                 continue;
             }
-            let f = fopen(b"autoteste_banco_v1.tmp\0".as_ptr() as usize, b"rb\0".as_ptr() as usize);
+            let f = fopen(b"autoteste_banco_v1.tmp\0".as_ptr() as u32, b"rb\0".as_ptr() as u32);
             if f == 0 {
                 continue;
             }
             let mut buf: Vec<u8> = (0..n * tamanho).map(|_| s.next_u64() as u8).collect();
-            comparar(f, 0, buf.as_mut_ptr() as usize, n as u32);
+            comparar(f, 0, buf.as_mut_ptr() as u32, n as u32);
             fclose(f);
         }
     }
@@ -140,7 +140,7 @@ pub unsafe fn autoteste_dbj_1() {
 /// in one go through `zwrite` `zipdir_zwrite` (use_zip ≠ 0: the save) or `fwrite` `exe::crt_fwrite` (the Data folder); 1 if everything
 /// was written. No stack frame: nothing from the stack goes into the file.
 /// Original: `db_files_write_staff_history` (0x54fe50, Db_files.cpp, cdecl).
-pub(crate) unsafe extern "C" fn db_files_write_staff_history(stream: usize, use_zip: i32, records: usize, n: u32) -> i32 {
+pub(crate) unsafe extern "C" fn db_files_write_staff_history(stream: u32, use_zip: i32, records: u32, n: u32) -> i32 {
     covered!("database write people history");
     let written = if use_zip != 0 {
         exe::zwrite(records, 17, n, stream)
@@ -156,7 +156,7 @@ pub(crate) unsafe extern "C" fn db_files_write_staff_history(stream: usize, use_
 /// writes n 107-byte records (club_comp.dat, in two calls: the competitions and the 127 reserve ones; nation_comp.dat)
 /// in one go, through zwrite (save) or fwrite (Data folder); 1 if everything went
 /// Original: `db_files_write_comps` (0x5501d0, Db_files.cpp, cdecl).
-pub(crate) unsafe extern "C" fn db_files_write_comps(stream: usize, use_zip: i32, records: usize, n: u32) -> i32 {
+pub(crate) unsafe extern "C" fn db_files_write_comps(stream: u32, use_zip: i32, records: u32, n: u32) -> i32 {
     covered!("database write competitions");
     let written = if use_zip != 0 {
         exe::zwrite(records, 107, n, stream)
@@ -176,7 +176,7 @@ pub(crate) unsafe extern "C" fn db_files_write_comps(stream: usize, use_zip: i32
 /// nation_comp_history.dat, ids 19 and 20) in one go through `zwrite` `zipdir_zwrite` (use_zip ≠ 0: the save) or `fwrite`
 /// `exe::crt_fwrite` (the Data folder); 1 if everything was written. No stack frame: nothing from the stack goes into the file.
 /// Original: `db_files_write_comp_history` (0x550320, Db_files.cpp, cdecl).
-pub(crate) unsafe extern "C" fn db_files_write_comp_history(stream: usize, use_zip: i32, records: usize, n: u32) -> i32 {
+pub(crate) unsafe extern "C" fn db_files_write_comp_history(stream: u32, use_zip: i32, records: u32, n: u32) -> i32 {
     covered!("database write competition histories");
     let written = if use_zip != 0 {
         exe::zwrite(records, 26, n, stream)
@@ -196,7 +196,7 @@ pub(crate) unsafe extern "C" fn db_files_write_comp_history(stream: usize, use_z
 /// one go through `zwrite` `zipdir_zwrite` (use_zip ≠ 0: the save) or `fwrite` `exe::crt_fwrite` (the Data folder); 1 if everything was
 /// written. No stack frame: nothing from the stack goes into the file.
 /// Original: `db_files_write_staff_comps` (0x550470, Db_files.cpp, cdecl).
-pub(crate) unsafe extern "C" fn db_files_write_staff_comps(stream: usize, use_zip: i32, records: usize, n: u32) -> i32 {
+pub(crate) unsafe extern "C" fn db_files_write_staff_comps(stream: u32, use_zip: i32, records: u32, n: u32) -> i32 {
     covered!("database write staff competitions");
     let written = if use_zip != 0 {
         exe::zwrite(records, 101, n, stream)
@@ -216,7 +216,7 @@ pub(crate) unsafe extern "C" fn db_files_write_staff_comps(stream: usize, use_zi
 /// through `zwrite` `zipdir_zwrite` (use_zip ≠ 0: the save) or `fwrite` `exe::crt_fwrite` (the Data folder); 1 if everything was
 /// written. No stack frame: nothing from the stack goes into the file.
 /// Original: `db_files_write_officials` (0x5506b0, Db_files.cpp, cdecl).
-pub(crate) unsafe extern "C" fn db_files_write_officials(stream: usize, use_zip: i32, records: usize, n: u32) -> i32 {
+pub(crate) unsafe extern "C" fn db_files_write_officials(stream: u32, use_zip: i32, records: u32, n: u32) -> i32 {
     covered!("database write referees");
     let written = if use_zip != 0 {
         exe::zwrite(records, 43, n, stream)
@@ -237,7 +237,7 @@ pub(crate) unsafe extern "C" fn db_files_write_officials(stream: usize, use_zip:
 /// save) or `fwrite` `exe::crt_fwrite` (the Data folder); 1 if everything was written. No stack frame: nothing from the
 /// stack goes into the file.
 /// Original: `db_files_write_records_0x3a` (0x550800, Db_files.cpp, cdecl).
-pub(crate) unsafe extern "C" fn db_files_write_records_0x3a(stream: usize, use_zip: i32, records: usize, n: u32) -> i32 {
+pub(crate) unsafe extern "C" fn db_files_write_records_0x3a(stream: u32, use_zip: i32, records: u32, n: u32) -> i32 {
     covered!("database write 58-byte records");
     let written = if use_zip != 0 {
         exe::zwrite(records, 58, n, stream)
@@ -253,7 +253,7 @@ pub(crate) unsafe extern "C" fn db_files_write_records_0x3a(stream: usize, use_z
 /// writes n 60-byte records (first_names.dat, second_names.dat and common_names.dat, ids 13 to 15) in one go, through
 /// zwrite (save) or fwrite (Data folder); 1 if everything went (it only writes, despite the community name)
 /// Original: `db_files_write_or_read_records_0x3c` (0x550950, Db_files.cpp, cdecl).
-pub(crate) unsafe extern "C" fn db_files_write_or_read_records_0x3c(stream: usize, use_zip: i32, records: usize, n: u32) -> i32 {
+pub(crate) unsafe extern "C" fn db_files_write_or_read_records_0x3c(stream: u32, use_zip: i32, records: u32, n: u32) -> i32 {
     covered!("database write names");
     let written = if use_zip != 0 {
         exe::zwrite(records, 60, n, stream)
@@ -267,14 +267,14 @@ pub(crate) unsafe extern "C" fn db_files_write_or_read_records_0x3c(stream: usiz
 // simplification: original only; the proof is the .qst (saving the game) and the copy’s branch in Rust mode.
 
 /// Builds a .dat path with _makepath(dest, 0, folder, name, 0) (FN_CRT_MAKEPATH).
-pub(crate) unsafe fn database_path(target: usize, folder: usize, name: usize) {
+pub(crate) unsafe fn database_path(target: u32, folder: u32, name: u32) {
     exe::crt_makepath((target) as *mut u8, 0, folder, name, 0);
 }
 
 /// Compares the path the original built at 0xde1f64 with the copy's, rebuilt in a local buffer.
-pub(crate) unsafe fn check_database_path(routine: &str, folder: usize, name: usize) {
+pub(crate) unsafe fn check_database_path(routine: &str, folder: u32, name: u32) {
     let mut c = [0u8; 0x400];
-    database_path(c.as_mut_ptr() as usize, folder, name);
+    database_path(c.as_mut_ptr() as u32, folder, name);
     let o = core::slice::from_raw_parts(0xde1f64 as *const u8, 0x400);
     let end = |s: &[u8]| s.iter().position(|&b| b == 0).unwrap_or(s.len());
     let (a, b) = (&o[..end(o)], &c[..end(&c)]);
@@ -287,7 +287,7 @@ pub(crate) unsafe fn check_database_path(routine: &str, folder: usize, name: usi
 /// `exe::crt_fopen(0xde1f64, "rb")` (`exe::crt_fopen`; "rb" at 0x98f928). When the game is created, `load_database` opens index.dat and
 /// each table of the Data folder this way.
 /// Original: `db_files_open_for_read` (0x54d580, Db_files.cpp, cdecl).
-pub(crate) unsafe extern "C" fn db_files_open_for_read(folder: usize, name: usize) -> usize {
+pub(crate) unsafe extern "C" fn db_files_open_for_read(folder: u32, name: u32) -> u32 {
     covered!("database open .dat");
     database_path(0xde1f64, folder, name); // abrir (rb)
     exe::crt_fopen(0xde1f64, 0x98f928)
@@ -296,7 +296,7 @@ pub(crate) unsafe extern "C" fn db_files_open_for_read(folder: usize, name: usiz
 /// builds folder + name at 0xde1f64 (_makepath) and returns exe::crt_fopen(path, "wb"); only when writing the database to the
 /// folder; the comparator checks the path
 /// Original: `db_files_open_for_write` (0x54d5b0, Db_files.cpp, cdecl).
-pub(crate) unsafe extern "C" fn db_files_open_for_write(folder: usize, name: usize) -> usize {
+pub(crate) unsafe extern "C" fn db_files_open_for_write(folder: u32, name: u32) -> u32 {
     covered!("database create .dat");
     database_path(0xde1f64, folder, name);
     exe::crt_fopen(0xde1f64, 0x9a7f28) // criar (wb)
@@ -310,7 +310,7 @@ pub(crate) unsafe extern "C" fn db_files_open_for_write(folder: usize, name: usi
 /// (the Data folder); 1 if everything was written. No frame, no SEH, no box. Only save_database `exe::save_database` calls it (with
 /// the pointers already replaced by indices).
 /// Original: `db_files_write_continents` (0x54d6e0, Db_files.cpp, cdecl).
-pub(crate) unsafe extern "C" fn db_files_write_continents(stream: usize, use_zip: i32, records: usize, n: u32) -> i32 {
+pub(crate) unsafe extern "C" fn db_files_write_continents(stream: u32, use_zip: i32, records: u32, n: u32) -> i32 {
     covered!("database write continents");
     let written = if use_zip != 0 {
         exe::zwrite(records, 198, n, stream)
@@ -331,7 +331,7 @@ pub(crate) unsafe extern "C" fn db_files_write_continents(stream: usize, use_zip
 /// Data folder); 1 if everything was written. No frame, no SEH, no box. Only save_database `exe::save_database` calls it (with the
 /// pointers already replaced by indices).
 /// Original: `db_files_write_nations` (0x54d840, Db_files.cpp, cdecl).
-pub(crate) unsafe extern "C" fn db_files_write_nations(stream: usize, use_zip: i32, records: usize, n: u32) -> i32 {
+pub(crate) unsafe extern "C" fn db_files_write_nations(stream: u32, use_zip: i32, records: u32, n: u32) -> i32 {
     covered!("database write nations");
     let written = if use_zip != 0 {
         exe::zwrite(records, 290, n, stream)
@@ -352,7 +352,7 @@ pub(crate) unsafe extern "C" fn db_files_write_nations(stream: usize, use_zip: i
 /// folder); 1 if everything was written. No frame, no SEH, no box. Only save_database `exe::save_database` calls it (with the
 /// pointers already replaced by indices).
 /// Original: `db_files_write_cities` (0x54d9a0, Db_files.cpp, cdecl).
-pub(crate) unsafe extern "C" fn db_files_write_cities(stream: usize, use_zip: i32, records: usize, n: u32) -> i32 {
+pub(crate) unsafe extern "C" fn db_files_write_cities(stream: u32, use_zip: i32, records: u32, n: u32) -> i32 {
     covered!("database write cities");
     let written = if use_zip != 0 {
         exe::zwrite(records, 56, n, stream)
@@ -373,7 +373,7 @@ pub(crate) unsafe extern "C" fn db_files_write_cities(stream: usize, use_zip: i3
 /// folder); 1 if everything was written. No frame, no SEH, no box. Only save_database `exe::save_database` calls it (with the
 /// pointers already replaced by indices).
 /// Original: `db_files_write_stadiums` (0x54daf0, Db_files.cpp, cdecl).
-pub(crate) unsafe extern "C" fn db_files_write_stadiums(stream: usize, use_zip: i32, records: usize, n: u32) -> i32 {
+pub(crate) unsafe extern "C" fn db_files_write_stadiums(stream: u32, use_zip: i32, records: u32, n: u32) -> i32 {
     covered!("database write stadiums");
     let written = if use_zip != 0 {
         exe::zwrite(records, 78, n, stream)
@@ -394,7 +394,7 @@ pub(crate) unsafe extern "C" fn db_files_write_stadiums(stream: usize, use_zip: 
 /// `fwrite` `exe::crt_fwrite` (the Data folder); 1 if everything was written. No frame, no SEH, no box. Only save_database
 /// `exe::save_database` calls it (with the pointers already replaced by indices).
 /// Original: `db_files_write_clubs` (0x54e5d0, Db_files.cpp, cdecl).
-pub(crate) unsafe extern "C" fn db_files_write_clubs(stream: usize, use_zip: i32, records: usize, n: u32) -> i32 {
+pub(crate) unsafe extern "C" fn db_files_write_clubs(stream: u32, use_zip: i32, records: u32, n: u32) -> i32 {
     covered!("database write clubs");
     let written = if use_zip != 0 {
         exe::zwrite(records, 581, n, stream)
@@ -415,7 +415,7 @@ pub(crate) unsafe extern "C" fn db_files_write_clubs(stream: usize, use_zip: i32
 /// `fwrite` `exe::crt_fwrite` (the Data folder); 1 if everything was written. No frame, no SEH, no box. Only save_database
 /// `exe::save_database` calls it (with the pointers already replaced by indices).
 /// Original: `db_files_write_staff` (0x54e720, Db_files.cpp, cdecl).
-pub(crate) unsafe extern "C" fn db_files_write_staff(stream: usize, use_zip: i32, records: usize, n: u32) -> i32 {
+pub(crate) unsafe extern "C" fn db_files_write_staff(stream: u32, use_zip: i32, records: u32, n: u32) -> i32 {
     covered!("database write people 110");
     let written = if use_zip != 0 {
         exe::zwrite(records, 110, n, stream)
@@ -436,7 +436,7 @@ pub(crate) unsafe extern "C" fn db_files_write_staff(stream: usize, use_zip: i32
 /// already in Rust, called by address) or `fwrite` `exe::crt_fwrite` (the Data folder); 1 if everything was written. No frame,
 /// no SEH, no box. Only save_database `exe::save_database` calls it (with the pointers already replaced by indices).
 /// Original: `db_files_write_players` (0x54efd0, Db_files.cpp, cdecl).
-pub(crate) unsafe extern "C" fn db_files_write_players(stream: usize, use_zip: i32, records: usize, n: u32) -> i32 {
+pub(crate) unsafe extern "C" fn db_files_write_players(stream: u32, use_zip: i32, records: u32, n: u32) -> i32 {
     covered!("database write non-players");
     let written = if use_zip != 0 {
         exe::zwrite(records, 68, n, stream)
@@ -457,7 +457,7 @@ pub(crate) unsafe extern "C" fn db_files_write_players(stream: usize, use_zip: i
 /// already in Rust, called by address) or `fwrite` `exe::crt_fwrite` (the Data folder); 1 if everything was written. No frame,
 /// no SEH, no box. Only save_database `exe::save_database` calls it (with the pointers already replaced by indices).
 /// Original: `db_files_write_non_players` (0x54fbb0, Db_files.cpp, cdecl).
-pub(crate) unsafe extern "C" fn db_files_write_non_players(stream: usize, use_zip: i32, records: usize, n: u32) -> i32 {
+pub(crate) unsafe extern "C" fn db_files_write_non_players(stream: u32, use_zip: i32, records: u32, n: u32) -> i32 {
     covered!("database write players");
     let written = if use_zip != 0 {
         exe::zwrite(records, 70, n, stream)
@@ -478,7 +478,7 @@ pub(crate) unsafe extern "C" fn db_files_write_non_players(stream: usize, use_zi
 /// or `fwrite` `exe::crt_fwrite` (the Data folder); 1 if everything was written. No frame, no SEH, no box. Only save_database
 /// `exe::save_database` calls it (with the pointers already replaced by indices).
 /// Original: `db_files_write_staff_extra` (0x54fd00, Db_files.cpp, cdecl).
-pub(crate) unsafe extern "C" fn db_files_write_staff_extra(stream: usize, use_zip: i32, records: usize, n: u32) -> i32 {
+pub(crate) unsafe extern "C" fn db_files_write_staff_extra(stream: u32, use_zip: i32, records: u32, n: u32) -> i32 {
     covered!("database write preferences");
     let written = if use_zip != 0 {
         exe::zwrite(records, 52, n, stream)
@@ -500,7 +500,7 @@ pub(crate) unsafe extern "C" fn db_files_write_staff_extra(stream: usize, use_zi
 /// read. Another version: the "Error" box (Db_files.cpp) and the game exits (`db_files_fatal_error`). The
 /// original's 0x200 frame only serves the box path (_splitpath): nothing from the stack goes into the table.
 /// Original: `db_files_read_officials` (0x5505c0, Db_files.cpp, cdecl).
-pub(crate) unsafe extern "C" fn db_files_read_officials(stream: usize, use_zip: i32, records: usize, entry: usize) -> i32 {
+pub(crate) unsafe extern "C" fn db_files_read_officials(stream: u32, use_zip: i32, records: u32, entry: u32) -> i32 {
     let n = read_u32(entry + db_index_entry::RECORD_COUNT);
     let version = read_i32(entry + db_index_entry::VERSION);
     if version != 1 {
@@ -527,7 +527,7 @@ pub(crate) unsafe extern "C" fn db_files_read_officials(stream: usize, use_zip: 
 /// read. Another version: the "Error" box (Db_files.cpp) and the game exits (`db_files_fatal_error`). The
 /// original's 0x200 frame only serves the box path (_splitpath): nothing from the stack goes into the table.
 /// Original: `db_files_read_colours` (0x550710, Db_files.cpp, cdecl).
-pub(crate) unsafe extern "C" fn db_files_read_colours(stream: usize, use_zip: i32, records: usize, entry: usize) -> i32 {
+pub(crate) unsafe extern "C" fn db_files_read_colours(stream: u32, use_zip: i32, records: u32, entry: u32) -> i32 {
     let n = read_u32(entry + db_index_entry::RECORD_COUNT);
     let version = read_i32(entry + db_index_entry::VERSION);
     if version != 1 {
@@ -555,7 +555,7 @@ pub(crate) unsafe extern "C" fn db_files_read_colours(stream: usize, use_zip: i3
 /// (Db_files.cpp) and the game exits (`db_files_fatal_error`). The original's 0x200 frame only serves the box path
 /// (_splitpath): nothing from the stack goes into the table.
 /// Original: `db_files_read_names` (0x550860, Db_files.cpp, cdecl).
-pub(crate) unsafe extern "C" fn db_files_read_names(stream: usize, use_zip: i32, records: usize, entry: usize) -> i32 {
+pub(crate) unsafe extern "C" fn db_files_read_names(stream: u32, use_zip: i32, records: u32, entry: u32) -> i32 {
     let n = read_u32(entry + db_index_entry::RECORD_COUNT);
     let version = read_i32(entry + db_index_entry::VERSION);
     if version != 1 {
@@ -586,7 +586,7 @@ pub(crate) unsafe extern "C" fn db_files_read_names(stream: usize, use_zip: i32,
 /// version: the "Error" box (Db_files.cpp) and the game exits (`db_files_fatal_error`). The original's 0x200 frame
 /// only serves the box path.
 /// Original: `db_files_read_clubs` (0x54db50, Db_files.cpp, cdecl).
-pub(crate) unsafe extern "C" fn db_files_read_clubs(stream: usize, use_zip: i32, records: usize, entry: usize) -> i32 {
+pub(crate) unsafe extern "C" fn db_files_read_clubs(stream: u32, use_zip: i32, records: u32, entry: u32) -> i32 {
     let n = read_u32(entry + db_index_entry::RECORD_COUNT);
     let version = read_i32(entry + db_index_entry::VERSION);
     if version == 1 {
@@ -605,7 +605,7 @@ pub(crate) unsafe extern "C" fn db_files_read_clubs(stream: usize, use_zip: i32,
     if read != n {
         return 0;
     }
-    for i in 0..n as usize {
+    for i in 0..n as u32 {
         let p = (records + i * club::SIZE + club::REPUTATION) as *mut u16;
         if p.read_unaligned() == 0 {
             p.write_unaligned(1);
@@ -628,7 +628,7 @@ pub(crate) unsafe extern "C" fn db_files_read_clubs(stream: usize, use_zip: i32,
 /// records, count), called by address, and its answer. Another version: the "Error" box (Db_files.cpp) and the game
 /// exits (`db_files_fatal_error`). The original's 0x200 frame only serves the box path.
 /// Original: `db_files_read_comps` (0x54feb0, Db_files.cpp, cdecl).
-pub(crate) unsafe extern "C" fn db_files_read_comps(stream: usize, use_zip: i32, records: usize, entry: usize) -> i32 {
+pub(crate) unsafe extern "C" fn db_files_read_comps(stream: u32, use_zip: i32, records: u32, entry: u32) -> i32 {
     let n = read_u32(entry + db_index_entry::RECORD_COUNT);
     let version = read_i32(entry + db_index_entry::VERSION);
     if version == 1 {
@@ -662,7 +662,7 @@ pub(crate) unsafe extern "C" fn db_files_read_comps(stream: usize, use_zip: i32,
 /// version: the "Error" box (Db_files.cpp) and the game exits (`db_files_fatal_error`). The original's 0x200 frame
 /// only serves the box path.
 /// Original: `db_files_read_players` (0x54e880, Db_files.cpp, cdecl).
-pub(crate) unsafe extern "C" fn db_files_read_players(stream: usize, use_zip: i32, records: usize, entry: usize) -> i32 {
+pub(crate) unsafe extern "C" fn db_files_read_players(stream: u32, use_zip: i32, records: u32, entry: u32) -> i32 {
     let n = read_u32(entry + db_index_entry::RECORD_COUNT);
     let version = read_i32(entry + db_index_entry::VERSION);
     if version == 1 {
@@ -696,7 +696,7 @@ pub(crate) unsafe extern "C" fn db_files_read_players(stream: usize, use_zip: i3
 /// version: the "Error" box (Db_files.cpp) and the game exits (`db_files_fatal_error`). The original's 0x200 frame
 /// only serves the box path.
 /// Original: `db_files_read_non_players` (0x54f030, Db_files.cpp, cdecl).
-pub(crate) unsafe extern "C" fn db_files_read_non_players(stream: usize, use_zip: i32, records: usize, entry: usize) -> i32 {
+pub(crate) unsafe extern "C" fn db_files_read_non_players(stream: u32, use_zip: i32, records: u32, entry: u32) -> i32 {
     let n = read_u32(entry + db_index_entry::RECORD_COUNT);
     let version = read_i32(entry + db_index_entry::VERSION);
     if version == 1 {
@@ -729,7 +729,7 @@ pub(crate) unsafe extern "C" fn db_files_read_non_players(stream: usize, use_zip
 /// Another version: the "Error" box (Db_files.cpp) and the game exits (`db_files_fatal_error`). The original's
 /// 0x200 frame only serves the box path (_splitpath): nothing from the stack goes into the table.
 /// Original: `db_files_read_staff` (0x54e630, Db_files.cpp, cdecl).
-pub(crate) unsafe extern "C" fn db_files_read_staff(stream: usize, use_zip: i32, records: usize, entry: usize) -> i32 {
+pub(crate) unsafe extern "C" fn db_files_read_staff(stream: u32, use_zip: i32, records: u32, entry: u32) -> i32 {
     let n = read_u32(entry + db_index_entry::RECORD_COUNT);
     let version = read_i32(entry + db_index_entry::VERSION);
     if version != 2 {
@@ -758,7 +758,7 @@ pub(crate) unsafe extern "C" fn db_files_read_staff(stream: usize, use_zip: i32,
 /// (`db_files_fatal_error`). The original's 0x200 frame only serves the box path (_splitpath): nothing from the stack
 /// goes into the table.
 /// Original: `db_files_read_staff_extra` (0x54fc10, Db_files.cpp, cdecl).
-pub(crate) unsafe extern "C" fn db_files_read_staff_extra(stream: usize, use_zip: i32, records: usize, entry: usize) -> i32 {
+pub(crate) unsafe extern "C" fn db_files_read_staff_extra(stream: u32, use_zip: i32, records: u32, entry: u32) -> i32 {
     let n = read_u32(entry + db_index_entry::RECORD_COUNT);
     let version = read_i32(entry + db_index_entry::VERSION);
     if version != 1 {
@@ -786,7 +786,7 @@ pub(crate) unsafe extern "C" fn db_files_read_staff_extra(stream: usize, use_zip
 /// (`db_files_fatal_error`). The original's 0x200 frame only serves the box path (_splitpath): nothing from the stack goes
 /// into the table.
 /// Original: `db_files_read_continents` (0x54d5e0, Db_files.cpp, cdecl).
-pub(crate) unsafe extern "C" fn db_files_read_continents(stream: usize, use_zip: i32, records: usize, entry: usize) -> i32 {
+pub(crate) unsafe extern "C" fn db_files_read_continents(stream: u32, use_zip: i32, records: u32, entry: u32) -> i32 {
     let n = read_u32(entry + db_index_entry::RECORD_COUNT);
     let version = read_i32(entry + db_index_entry::VERSION);
     if version != 1 {
@@ -813,7 +813,7 @@ pub(crate) unsafe extern "C" fn db_files_read_continents(stream: usize, use_zip:
 /// read. Another version: the "Error" box (Db_files.cpp) and the game exits (`db_files_fatal_error`). The
 /// original's 0x200 frame only serves the box path (_splitpath): nothing from the stack goes into the table.
 /// Original: `db_files_read_nations` (0x54d740, Db_files.cpp, cdecl).
-pub(crate) unsafe extern "C" fn db_files_read_nations(stream: usize, use_zip: i32, records: usize, entry: usize) -> i32 {
+pub(crate) unsafe extern "C" fn db_files_read_nations(stream: u32, use_zip: i32, records: u32, entry: u32) -> i32 {
     let n = read_u32(entry + db_index_entry::RECORD_COUNT);
     let version = read_i32(entry + db_index_entry::VERSION);
     if version != 2 {
@@ -840,7 +840,7 @@ pub(crate) unsafe extern "C" fn db_files_read_nations(stream: usize, use_zip: i3
 /// was read. Another version: the "Error" box (Db_files.cpp) and the game exits (`db_files_fatal_error`). The
 /// original's 0x200 frame only serves the box path (_splitpath): nothing from the stack goes into the table.
 /// Original: `db_files_read_cities` (0x54d8a0, Db_files.cpp, cdecl).
-pub(crate) unsafe extern "C" fn db_files_read_cities(stream: usize, use_zip: i32, records: usize, entry: usize) -> i32 {
+pub(crate) unsafe extern "C" fn db_files_read_cities(stream: u32, use_zip: i32, records: u32, entry: u32) -> i32 {
     let n = read_u32(entry + db_index_entry::RECORD_COUNT);
     let version = read_i32(entry + db_index_entry::VERSION);
     if version <= 0 || version > 2 {
@@ -867,7 +867,7 @@ pub(crate) unsafe extern "C" fn db_files_read_cities(stream: usize, use_zip: i32
 /// read. Another version: the "Error" box (Db_files.cpp) and the game exits (`db_files_fatal_error`). The
 /// original's 0x200 frame only serves the box path (_splitpath): nothing from the stack goes into the table.
 /// Original: `db_files_read_stadiums` (0x54da00, Db_files.cpp, cdecl).
-pub(crate) unsafe extern "C" fn db_files_read_stadiums(stream: usize, use_zip: i32, records: usize, entry: usize) -> i32 {
+pub(crate) unsafe extern "C" fn db_files_read_stadiums(stream: u32, use_zip: i32, records: u32, entry: u32) -> i32 {
     let n = read_u32(entry + db_index_entry::RECORD_COUNT);
     let version = read_i32(entry + db_index_entry::VERSION);
     if version != 1 {
@@ -895,7 +895,7 @@ pub(crate) unsafe extern "C" fn db_files_read_stadiums(stream: usize, use_zip: i
 /// (`db_files_fatal_error`). The original's 0x200 frame only serves the box path (_splitpath): nothing from the stack goes
 /// into the table.
 /// Original: `db_files_read_staff_v1` (0x54e780, Db_files.cpp, cdecl).
-pub(crate) unsafe extern "C" fn db_files_read_staff_v1(stream: usize, use_zip: i32, records: usize, entry: usize) -> i32 {
+pub(crate) unsafe extern "C" fn db_files_read_staff_v1(stream: u32, use_zip: i32, records: u32, entry: u32) -> i32 {
     let n = read_u32(entry + db_index_entry::RECORD_COUNT);
     let version = read_i32(entry + db_index_entry::VERSION);
     if version != 1 {
@@ -923,7 +923,7 @@ pub(crate) unsafe extern "C" fn db_files_read_staff_v1(stream: usize, use_zip: i
 /// (`db_files_fatal_error`). The original's 0x200 frame only serves the box path (_splitpath): nothing from the stack goes
 /// into the table.
 /// Original: `db_files_read_staff_history` (0x54fd60, Db_files.cpp, cdecl).
-pub(crate) unsafe extern "C" fn db_files_read_staff_history(stream: usize, use_zip: i32, records: usize, entry: usize) -> i32 {
+pub(crate) unsafe extern "C" fn db_files_read_staff_history(stream: u32, use_zip: i32, records: u32, entry: u32) -> i32 {
     let n = read_u32(entry + db_index_entry::RECORD_COUNT);
     let version = read_i32(entry + db_index_entry::VERSION);
     if version != 1 {
@@ -951,7 +951,7 @@ pub(crate) unsafe extern "C" fn db_files_read_staff_history(stream: usize, use_z
 /// (Db_files.cpp) and the game exits (`db_files_fatal_error`). The original's 0x200 frame only serves the box path
 /// (_splitpath): nothing from the stack goes into the table.
 /// Original: `db_files_read_comp_history` (0x550230, Db_files.cpp, cdecl).
-pub(crate) unsafe extern "C" fn db_files_read_comp_history(stream: usize, use_zip: i32, records: usize, entry: usize) -> i32 {
+pub(crate) unsafe extern "C" fn db_files_read_comp_history(stream: u32, use_zip: i32, records: u32, entry: u32) -> i32 {
     let n = read_u32(entry + db_index_entry::RECORD_COUNT);
     let version = read_i32(entry + db_index_entry::VERSION);
     if version != 1 {
@@ -979,7 +979,7 @@ pub(crate) unsafe extern "C" fn db_files_read_comp_history(stream: usize, use_zi
 /// (`db_files_fatal_error`). The original's 0x200 frame only serves the box path (_splitpath): nothing from the stack goes
 /// into the table.
 /// Original: `db_files_read_staff_comps` (0x550380, Db_files.cpp, cdecl).
-pub(crate) unsafe extern "C" fn db_files_read_staff_comps(stream: usize, use_zip: i32, records: usize, entry: usize) -> i32 {
+pub(crate) unsafe extern "C" fn db_files_read_staff_comps(stream: u32, use_zip: i32, records: u32, entry: u32) -> i32 {
     let n = read_u32(entry + db_index_entry::RECORD_COUNT);
     let version = read_i32(entry + db_index_entry::VERSION);
     if version != 2 {
@@ -1007,7 +1007,7 @@ pub(crate) unsafe extern "C" fn db_files_read_staff_comps(stream: usize, use_zip
 /// (`db_files_fatal_error`). The original's 0x200 frame only serves the box path (_splitpath): nothing from the stack
 /// goes into the table.
 /// Original: `db_files_read_staff_comp_history` (0x5504d0, Db_files.cpp, cdecl).
-pub(crate) unsafe extern "C" fn db_files_read_staff_comp_history(stream: usize, use_zip: i32, records: usize, entry: usize) -> i32 {
+pub(crate) unsafe extern "C" fn db_files_read_staff_comp_history(stream: u32, use_zip: i32, records: u32, entry: u32) -> i32 {
     let n = read_u32(entry + db_index_entry::RECORD_COUNT);
     let version = read_i32(entry + db_index_entry::VERSION);
     if version != 1 {
@@ -1035,21 +1035,21 @@ pub(crate) unsafe extern "C" fn db_files_read_staff_comp_history(stream: usize, 
 /// Called by `db_files_read_comps` `db_files_read_comps` with the entry version equal to 1; the stock database and the save are
 /// version 2. No SEH and no local variable read without a value.
 /// Original: `db_files_read_comps_v1` (0x54ffd0, Db_files.cpp, cdecl).
-pub(crate) unsafe extern "C" fn db_files_read_comps_v1(stream: usize, use_zip: i32, records: usize, n: u32) -> i32 {
+pub(crate) unsafe extern "C" fn db_files_read_comps_v1(stream: u32, use_zip: i32, records: u32, n: u32) -> i32 {
     covered!("database read competitions v1");
-    let read: unsafe extern "C" fn(usize, u32, u32, usize) -> u32 =
-        core::mem::transmute(if use_zip != 0 { 0x932c30usize } else { 0x945bfeusize });
-    for i in 0..n as usize {
+    let read: unsafe extern "C" fn(u32, u32, u32, u32) -> u32 =
+        core::mem::transmute((if use_zip != 0 { 0x932c30u32 } else { 0x945bfeu32 }) as usize);
+    for i in 0..n as u32 {
         let r = records + i * 107;
         for &(o, t, q) in &COMPETITION_V1_LAYOUT {
             for k in 0..q {
                 if t == 0 {
                     let mut b = 0u8;
-                    if read(&mut b as *mut u8 as usize, 1, 1, stream) == 0 {
+                    if read(&mut b as *mut u8 as u32, 1, 1, stream) == 0 {
                         return 0;
                     }
                     ((r + o) as *mut u16).write_unaligned(b as u16); // competition reputation
-                } else if read(r + o + k * t as usize, t, 1, stream) == 0 {
+                } else if read(r + o + k * t as u32, t, 1, stream) == 0 {
                     return 0;
                 }
             }

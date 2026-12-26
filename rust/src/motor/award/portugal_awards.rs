@@ -2,23 +2,23 @@ use super::*;
 
 /// Builds the team of the week of a team award of Portugal: only for the Premier and Second Division teams of the week (awards 0 and 6) (`PORTUGAL_TEAMS_OF_THE_WEEK`).
 /// Original: `PortugalAwards::update_team_of_the_week` (0x7d3d60, portugal_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn portugal_awards_team_of_the_week(this: usize, award: usize) {
+pub(crate) unsafe extern "thiscall" fn portugal_awards_team_of_the_week(this: u32, award: u32) {
     nation_awards_team_of_the_week_of(this, award, &PORTUGAL_TEAMS_OF_THE_WEEK);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_portugal_awards_team_of_the_week(this: usize, award: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_PORTUGAL_AWARDS_TEAM_OF_THE_WEEK);
+pub(crate) unsafe extern "thiscall" fn compare_portugal_awards_team_of_the_week(this: u32, award: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_PORTUGAL_AWARDS_TEAM_OF_THE_WEEK as u32);
     compare_team_of_the_week_of(this, award, &PORTUGAL_TEAMS_OF_THE_WEEK, || o(this, award), "portugal_awards_team_of_the_week");
 }
 
 /// The team awards of Portugal: the Premier and Second Division teams of the week (awards 0 and 6).
-pub(crate) const PORTUGAL_TEAMS_OF_THE_WEEK: [usize; 2] = [0, 6];
+pub(crate) const PORTUGAL_TEAMS_OF_THE_WEEK: [u32; 2] = [0, 6];
 
 /// Builds the Portuguese awards (`nation_awards_construct` with `PORTUGAL_AWARDS`): the saved awards with a file, else
 /// `PortugalAwards::init_awards(file)`. Returns this.
 /// Original: `PortugalAwards::PortugalAwards` (0x7d3630, portugal_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn portugal_awards_construct(this: usize, file: usize) -> usize {
-    nation_awards_construct(this, &PORTUGAL_AWARDS, file, core::mem::transmute(FN_PORTUGAL_AWARDS_INIT))
+pub(crate) unsafe extern "thiscall" fn portugal_awards_construct(this: u32, file: u32) -> u32 {
+    nation_awards_construct(this, &PORTUGAL_AWARDS, file, core::mem::transmute(FN_PORTUGAL_AWARDS_INIT as usize))
 }
 
 /// Builds the twelve Portuguese awards (`nation_awards_build`, the error box at line 0x68), kind 1, no scope; for each
@@ -27,13 +27,13 @@ pub(crate) unsafe extern "thiscall" fn portugal_awards_construct(this: usize, fi
 /// (5000/2000, 2500/750, option 1), the team of the year (4500/1500, 2200/750) and the manager of the year (6000/3000,
 /// 3000/1500, not for players).
 /// Original: `PortugalAwards::init_awards` (0x7d36c0, portugal_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn portugal_awards_init(this: usize, file: usize) {
+pub(crate) unsafe extern "thiscall" fn portugal_awards_init(this: u32, file: u32) {
     let n = read_u32(this + nation_awards_fields::NATION_ID);
     let f = file as u32;
-    let k = |key: usize| read_u32(key);
+    let k = |key: u32| read_u32(key);
     let (d1, d2) = (k(KEY_CLUB_COMP_PORTUGUESE_PREMIER_DIVISION), k(KEY_CLUB_COMP_PORTUGUESE_SECOND_DIVISION));
-    let year = |i: u32, key: usize, national: u32, world: u32, comp: u32, option: u32, players: u32| AwardSpec::Year([n, i, k(key), national, world, comp, 1, 0, option, f, players]);
-    let team = |i: u32, key: usize, national: u32, world: u32, comp: u32| AwardSpec::Team([n, i, k(key), national, world, comp, 1, 0, f, 1]);
+    let year = |i: u32, key: u32, national: u32, world: u32, comp: u32, option: u32, players: u32| AwardSpec::Year([n, i, k(key), national, world, comp, 1, 0, option, f, players]);
+    let team = |i: u32, key: u32, national: u32, world: u32, comp: u32| AwardSpec::Team([n, i, k(key), national, world, comp, 1, 0, f, 1]);
     let specs = [
         team(0, KEY_STAFF_COMP_PORTUGUESE_PREMIER_DIVISION_TEAM_OF_THE_9CFCA4, 0, 0, d1),
         year(1, KEY_STAFF_COMP_PORTUGUESE_PREMIER_DIVISION_PLAYER_OF_TH, 5000, 1750, d1, 0, 1),
@@ -56,7 +56,7 @@ pub(crate) unsafe extern "thiscall" fn portugal_awards_init(this: usize, file: u
 /// (`award_player_of_year`), the most man of the match awards (statistic 0xc), the top goalscorer (2) and the player
 /// (0x11) of the year, its team of the season and its manager of the year; then, every day, the base daily update.
 /// Original: `PortugalAwards::daily_update` (0x7d3be0, portugal_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn portugal_awards_daily_update(this: usize, today: usize) {
+pub(crate) unsafe extern "thiscall" fn portugal_awards_daily_update(this: u32, today: u32) {
     if awards_day_is(today, 6, 5) {
         covered!("sx04c_11 portuguese awards day");
         for &(key, first) in &PORTUGAL_DIVISIONS {
@@ -70,26 +70,26 @@ pub(crate) unsafe extern "thiscall" fn portugal_awards_daily_update(this: usize,
     nation_awards_base_daily_update(this, today);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_portugal_awards_construct(this: usize, file: usize) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_PORTUGAL_AWARDS_CONSTRUCT)(this, file);
+pub(crate) unsafe extern "thiscall" fn compare_portugal_awards_construct(this: u32, file: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_PORTUGAL_AWARDS_CONSTRUCT as u32)(this, file);
     compare_nation_awards_built(r, this, file, &PORTUGAL_AWARDS, 12, "portugal_awards_construct")
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_portugal_awards_init(this: usize, file: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_PORTUGAL_AWARDS_INIT);
+pub(crate) unsafe extern "thiscall" fn compare_portugal_awards_init(this: u32, file: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_PORTUGAL_AWARDS_INIT as u32);
     compare_nation_awards_init(this, || o(this, file), "portugal_awards_init");
 }
 
 /// Comparer for `portugal_awards_daily_update`: the awards cannot be given twice; only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_portugal_awards_daily_update(this: usize, today: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_PORTUGAL_AWARDS_DAILY_UPDATE)(this, today)
+pub(crate) unsafe extern "thiscall" fn compare_portugal_awards_daily_update(this: u32, today: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_PORTUGAL_AWARDS_DAILY_UPDATE as u32)(this, today)
 }
 
 /// "E:\dev\CM3\cm3 00-01\cm3\code\award\portugal_awards.cpp" (the error box).
-pub(crate) const PORTUGAL_AWARDS_CPP: usize = 0xa7880c;
+pub(crate) const PORTUGAL_AWARDS_CPP: u32 = 0xa7880c;
 
 /// `PortugalAwards::init_awards(file)` (0x7d36c0, thiscall, ret 4), through its hook.
-pub(crate) const FN_PORTUGAL_AWARDS_INIT: usize = 0x7d36c0;
+pub(crate) const FN_PORTUGAL_AWARDS_INIT: u32 = 0x7d36c0;
 
 /// The Portuguese awards' class: the vtable 0x96e9ac, Portugal (`KEY_NATION_PORTUGAL`), nation id 0x10, type 1, no
 /// month ratings.
@@ -97,4 +97,4 @@ pub(crate) const PORTUGAL_AWARDS: NationAwardsClass = NationAwardsClass { vtable
 
 /// Portugal's two divisions: the competition key and the first slot of the division's block (team of the week,
 /// player, most man of the match awards, top goalscorer, team of the year, manager of the year).
-pub(crate) const PORTUGAL_DIVISIONS: [(usize, usize); 2] = [(KEY_CLUB_COMP_PORTUGUESE_PREMIER_DIVISION, 0), (KEY_CLUB_COMP_PORTUGUESE_SECOND_DIVISION, 6)];
+pub(crate) const PORTUGAL_DIVISIONS: [(u32, u32); 2] = [(KEY_CLUB_COMP_PORTUGUESE_PREMIER_DIVISION, 0), (KEY_CLUB_COMP_PORTUGUESE_SECOND_DIVISION, 6)];

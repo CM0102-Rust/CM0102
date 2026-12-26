@@ -9,9 +9,9 @@ use super::*;
 /// The plan, made beforehand: the chosen tie (−1 searches for mark 1 or 2), the return value, the mark (2 when
 /// postponing, 3 when creating) and, when creating with both teams, the home side's matches in the competition go up by
 /// 1 (2 in a two-legged one with the cup still active).
-pub(crate) unsafe extern "thiscall" fn compare_create_tie_fixtures(this: usize, round: u32, tie: u32, adiar: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_create_tie_fixtures(this: u32, round: u32, tie: u32, adiar: u32) -> u32 {
     let this = Cup(this);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32) -> u32>(IDX_CREATE_TIE_FIXTURES);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32) -> u32>(IDX_CREATE_TIE_FIXTURES as u32);
     let ri = round as i16 as i32;
     let id = read_usize(read_usize(this.addr() + 4)) as u32;
     let (mut k, mut ad) = (tie as i16 as i32, adiar);
@@ -58,7 +58,7 @@ pub(crate) unsafe extern "thiscall" fn compare_create_tie_fixtures(this: usize, 
     let mut ok = r == 1 && mark == if ad != 0 { 2 } else { 3 };
     let mut expected = 0;
     let mut after = 0;
-    if check && read_usize(read_usize(G_COMP_OBJECT_TABLE) + id as usize * 4) != 0 {
+    if check && read_usize(read_usize(G_COMP_OBJECT_TABLE) + id as u32 * 4) != 0 {
         expected = 1 + duas as u32;
         after = club_fixtures_until(ic, id, end);
         ok = ok && after == before + expected;
@@ -69,42 +69,42 @@ pub(crate) unsafe extern "thiscall" fn compare_create_tie_fixtures(this: usize, 
 }
 
 /// Comparer for `post_draw_news`.
-pub(crate) unsafe extern "thiscall" fn compare_post_draw_news(this: usize, round: u32, tie: u32) {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32, u32)>(IDX_POST_DRAW_NEWS)(this, round, tie) // simplification: only the news item
+pub(crate) unsafe extern "thiscall" fn compare_post_draw_news(this: u32, round: u32, tie: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_POST_DRAW_NEWS as u32)(this, round, tie) // simplification: only the news item
 }
 
 /// Comparer for `sort_round_teams`.
-pub(crate) unsafe extern "thiscall" fn compare_sort_round_teams(cup: usize, round: u32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32)>(IDX_SORT_ROUND_TEAMS);
+pub(crate) unsafe extern "thiscall" fn compare_sort_round_teams(cup: u32, round: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_SORT_ROUND_TEAMS as u32);
     let mut reg = crate::rng::STATE_REGIONS.to_vec();
     reg.extend(all_ties_regions(Cup(cup)));
     let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(cup, round),
         || crate::rng::without_counting(|| sort_round_teams(cup, round)));
     SCOREBOARD.record(igual, || {
         let (a, b) = (&mo.0, &mr.0);
-        let dif: Vec<usize> = (0..a.len()).flat_map(|q| (0..a[q].1.len()).filter(move |&i| a[q].1[i] != b[q].1[i]).map(move |i| a[q].0 + i)).take(16).collect();
+        let dif: Vec<u32> = (0..a.len()).flat_map(|q| (0..a[q].1.len()).filter(move |&i| a[q].1[i] != b[q].1[i]).map(move |i| a[q].0 + (i as u32))).take(16).collect();
         format!("sort_round_teams(round {}) differences em {:x?}", round as i16, dif)
     });
 }
 
 /// Comparer for `check_round_teams_for_nation`.
-pub(crate) unsafe extern "thiscall" fn compare_check_round_teams_for_nation(cup: usize, round: u32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32)>(IDX_CHECK_ROUND_TEAMS_FOR_NATION);
+pub(crate) unsafe extern "thiscall" fn compare_check_round_teams_for_nation(cup: u32, round: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_CHECK_ROUND_TEAMS_FOR_NATION as u32);
     let mut reg = crate::rng::STATE_REGIONS.to_vec();
     reg.extend(all_ties_regions(Cup(cup)));
     let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(cup, round),
         || crate::rng::without_counting(|| check_round_teams_for_nation(cup, round)));
     SCOREBOARD.record(igual, || {
         let (a, b) = (&mo.0, &mr.0);
-        let dif: Vec<usize> = (0..a.len()).flat_map(|q| (0..a[q].1.len()).filter(move |&i| a[q].1[i] != b[q].1[i]).map(move |i| a[q].0 + i)).take(16).collect();
+        let dif: Vec<u32> = (0..a.len()).flat_map(|q| (0..a[q].1.len()).filter(move |&i| a[q].1[i] != b[q].1[i]).map(move |i| a[q].0 + (i as u32))).take(16).collect();
         format!("check_round_teams_for_nation(round {}) differences em {:x?}", round as i16, dif)
     });
 }
 
 /// Comparador: lado a lado no byte +0xb1.
-pub(crate) unsafe extern "thiscall" fn compare_cup_start_new_season(cup: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_cup_start_new_season(cup: u32) {
     let cup = Cup(cup);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_CUP_START_NEW_SEASON);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_CUP_START_NEW_SEASON as u32);
     let reg = [(cup.addr() + cup::RUN_BY_STAGES, 1)];
     let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(cup.addr()), || cup_start_new_season(cup.addr()));
     SCOREBOARD.record(igual, || format!("cup_start_new_season({:#x}) {:x?} x {:x?}", cup.addr(), mo, mr));
@@ -117,9 +117,9 @@ pub(crate) unsafe extern "thiscall" fn compare_cup_start_new_season(cup: usize) 
 /// finances.
 ///
 /// No club, no finances, or with the division that drops: only the original.
-pub(crate) unsafe extern "thiscall" fn compare_pay_round_prize_money(cup: usize, winner: usize, loser: usize, round: u32, fixture: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_pay_round_prize_money(cup: u32, winner: u32, loser: u32, round: u32, fixture: u32) {
     let cup = Cup(cup);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, u32, usize)>(IDX_PAY_ROUND_PRIZE_MONEY);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32)>(IDX_PAY_ROUND_PRIZE_MONEY as u32);
     let (cv, cp) = (read_usize(winner), read_usize(loser));
     if cv == 0 || cp == 0 || cv == cp || round_prizes(cup, round as i16 as i32, false).is_none() {
         return o(cup.addr(), winner, loser, round, fixture); // simplification: with no club or with the falling division, original only
@@ -141,12 +141,12 @@ pub(crate) unsafe extern "thiscall" fn compare_pay_round_prize_money(cup: usize,
 }
 
 /// Comparer for `set_home_teams_for_round`.
-pub(crate) unsafe extern "thiscall" fn compare_set_home_teams_for_round(cup: usize, round: u32, laco: u32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32)>(IDX_SET_HOME_TEAMS_FOR_ROUND);
+pub(crate) unsafe extern "thiscall" fn compare_set_home_teams_for_round(cup: u32, round: u32, laco: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_SET_HOME_TEAMS_FOR_ROUND as u32);
     let (ini, fim) = ties_range(cup, round, laco);
     let mut reg = Vec::new();
     if ini < fim {
-        reg.push((round_tie(Cup(cup), round as i16 as i32, ini as i32), (fim as i32 - ini as i32) as usize * 0x35));
+        reg.push((round_tie(Cup(cup), round as i16 as i32, ini as i32), (fim as i32 - ini as i32) as u32 * 0x35));
     }
     let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(cup, round, laco), || set_home_teams_for_round(cup, round, laco));
     SCOREBOARD.record(igual, || format!("set_home_teams_for_round(round {}, loop {}) original={:x?} rust={:x?}", round as i16, laco as i16, mo, mr));
@@ -160,15 +160,15 @@ pub(crate) unsafe extern "thiscall" fn compare_set_home_teams_for_round(cup: usi
 /// nothing changed in it).
 ///
 /// Without statistics, without a club or without a record: only the original.
-pub(crate) unsafe extern "thiscall" fn compare_record_team_progress(cup: usize, team: u32, round: u32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32)>(IDX_RECORD_TEAM_PROGRESS);
+pub(crate) unsafe extern "thiscall" fn compare_record_team_progress(cup: u32, team: u32, round: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_RECORD_TEAM_PROGRESS as u32);
     let stats = read_usize(cup + 8);
     let club = read_usize(team_entry(Cup(cup), team as i16 as i32));
     let reg = CompStatsClub(if stats != 0 && club != 0 { exe::comp_stats_find_club_entry(stats, club) } else { 0 });
     if reg.is_null() {
         return o(cup, team, round); // simplification: no record to look at, original only
     }
-    let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&[(reg.addr() + comp_stats_club::CURRENT_POSITION, 3)], || o(cup, team, round), || record_team_progress(cup, team, round));
+    let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&[((reg.addr() + comp_stats_club::CURRENT_POSITION) as usize as u32, 3)], || o(cup, team, round), || record_team_progress(cup, team, round));
     SCOREBOARD.record(igual, || format!("record_team_progress(team {}, round {}) original={:x?} rust={:x?}", team as i16, round as i16, mo, mr));
 }
 
@@ -178,9 +178,9 @@ pub(crate) unsafe extern "thiscall" fn compare_record_team_progress(cup: usize, 
 /// +0x45 or already drawn), nothing changes in the ties or the dates; with a team still open, the predicted dates of
 /// the rounds (this one plus 1 day, the following ones at least that); once drawn, all ties with +0x34 = 1 and +0xac
 /// with the predicted sum (the news item's queries do not change with the draw).
-pub(crate) unsafe extern "thiscall" fn compare_draw_round(cup: usize, round: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_draw_round(cup: u32, round: u32) -> u32 {
     let cup = Cup(cup);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32) -> u32>(IDX_DRAW_ROUND);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DRAW_ROUND as u32);
     if cup.season_set_up() == 0 || read_u8(round_ties_array(cup, round) + cup_tie::FIXTURE_STATE) != 0 {
         return o(cup.addr(), round); // simplification: nothing to draw, the original does nothing
     }
@@ -218,7 +218,7 @@ pub(crate) unsafe extern "thiscall" fn compare_draw_round(cup: usize, round: u32
     let r = o(cup.addr(), round);
     let mut ok = r == 1;
     let reg = CupRound(round_record_by_dword(cup, round));
-    for k in 0..reg.ties().max(0) as usize {
+    for k in 0..reg.ties().max(0) as u32 {
         ok &= read_u8(round_ties_array(cup, round) + k * 0x35 + cup_tie::FIXTURE_STATE) == 1;
     }
     let sum = if !skips_draw_news(cup, round) && reg.round_code() != 0x8c { 1 } else { 0 };
@@ -228,8 +228,8 @@ pub(crate) unsafe extern "thiscall" fn compare_draw_round(cup: usize, round: u32
 }
 
 /// Comparer for `club_in_higher_division`.
-pub(crate) unsafe extern "thiscall" fn compare_club_in_higher_division(this: usize, a: usize, b: usize) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> usize>(IDX_CLUB_IN_HIGHER_DIVISION)(this, a, b);
+pub(crate) unsafe extern "thiscall" fn compare_club_in_higher_division(this: u32, a: u32, b: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CLUB_IN_HIGHER_DIVISION as u32)(this, a, b);
     let n = club_in_higher_division(this, a, b);
     SCOREBOARD.record(r == n, || format!("club_in_higher_division({:x}, {:x}) original={:x} rust={:x}", a, b, r, n));
     r
@@ -241,10 +241,10 @@ pub(crate) unsafe extern "thiscall" fn compare_club_in_higher_division(this: usi
 ///
 /// The plan, made beforehand: the club's status (`+0` of the 6-byte record) changes to UEFA Cup when the winner earns
 /// the place; otherwise it does not change. Without a club: only the original routine.
-pub(crate) unsafe extern "thiscall" fn compare_cup_update_staff_records_for_status(cup: usize, club: usize, outcome: u32, a3: u32, a4: u32, game: usize, final_: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_cup_update_staff_records_for_status(cup: u32, club: u32, outcome: u32, a3: u32, a4: u32, game: u32, final_: u32) -> u32 {
     let cup = Cup(cup);
     let game = Fixture(game);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, usize, u32) -> u32>(IDX_CUP_UPDATE_STAFF_RECORDS_FOR_STATUS);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32) -> u32>(IDX_CUP_UPDATE_STAFF_RECORDS_FOR_STATUS as u32);
     if club == 0 || game.is_null() {
         return o(cup.addr(), club, outcome, a3, a4, game.addr(), final_); // simplification: without a club or match, original only
     }
@@ -265,8 +265,8 @@ pub(crate) unsafe extern "thiscall" fn compare_cup_update_staff_records_for_stat
 /// year [0xae2c92] and the four of season_honours.
 ///
 /// No free row (the history grows) or no competition: only the original.
-pub(crate) unsafe extern "thiscall" fn compare_cup_record_season_honours(cup: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_CUP_RECORD_SEASON_HONOURS);
+pub(crate) unsafe extern "thiscall" fn compare_cup_record_season_honours(cup: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_CUP_RECORD_SEASON_HONOURS as u32);
     let row = free_comp_history_row();
     if row == 0 || read_usize(cup + 4) == 0 {
         return o(cup); // simplification: the history grows (realloc) or there is no competition: original only
@@ -280,24 +280,24 @@ pub(crate) unsafe extern "thiscall" fn compare_cup_record_season_honours(cup: us
 }
 
 /// Comparer for `register_semi_final_losers_for_uefa`.
-pub(crate) unsafe extern "thiscall" fn compare_register_semi_final_losers_for_uefa(cup: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_REGISTER_SEMI_FINAL_LOSERS_FOR_UEFA);
+pub(crate) unsafe extern "thiscall" fn compare_register_semi_final_losers_for_uefa(cup: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_REGISTER_SEMI_FINAL_LOSERS_FOR_UEFA as u32);
     let s = read_usize(G_UEFA_SEEDING);
     if s == 0 {
         return o(cup); // simplification: without the seeding, original only
     }
-    let (_, _, igual, _, _) = crate::comparison::side_by_side(&[(s + uefa_seeding::CUP_FINALS, 50 * 12)], || o(cup), || register_semi_final_losers_for_uefa(cup));
+    let (_, _, igual, _, _) = crate::comparison::side_by_side(&[((s + uefa_seeding::CUP_FINALS) as usize as u32, 50 * 12)], || o(cup), || register_semi_final_losers_for_uefa(cup));
     SCOREBOARD.record(igual, || format!("register_semi_final_losers_for_uefa(cup {:x}) a semeadura difere ({:?})", cup, semi_final_losers(Cup(cup))));
 }
 
 /// Comparer for `get_fixture_side_teams`.
-pub(crate) unsafe extern "thiscall" fn compare_get_fixture_side_teams(this: usize, round: i32, game: i32, side: u32, out: *mut i16) -> i32 {
+pub(crate) unsafe extern "thiscall" fn compare_get_fixture_side_teams(this: u32, round: i32, game: i32, side: u32, out: *mut i16) -> i32 {
     let this = Cup(this);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, i32, i32, u32, *mut i16) -> i32>(IDX_GET_FIXTURE_SIDE_TEAMS);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, i32, i32, u32, *mut i16) -> i32>(IDX_GET_FIXTURE_SIDE_TEAMS as u32);
     if out.is_null() || round < 0 || round > this.round_count() as i32 || this.team_table() == 0 || game == -1 {
         return o(this.addr(), round, game, side, out); // simplification: the box, original only
     }
-    let reg = CupTie(read_usize(this.tie_tables() + round as usize * 4) + (game as usize).wrapping_mul(0x35));
+    let reg = CupTie(read_usize(this.tie_tables() + round as u32 * 4) + (game as u32).wrapping_mul(0x35));
     let (c, r, j) = if side as u8 != 0 { (read_i16(reg.addr()), reg.addr() + cup_tie::HOME_LINK_ROUND, reg.addr() + cup_tie::HOME_LINK_TIE) } else { (reg.away_team(), reg.addr() + cup_tie::AWAY_LINK_ROUND, reg.addr() + cup_tie::AWAY_LINK_TIE) };
     let mut expected = vec![0i16; 0x100];
     let mut n: i32 = 0;
@@ -308,15 +308,15 @@ pub(crate) unsafe extern "thiscall" fn compare_get_fixture_side_teams(this: usiz
         collect_fixture_teams(this, read_i16(r) as i32, read_i16(j) as i32, expected.as_mut_ptr(), &mut n, false);
     }
     let res = o(this.addr(), round, game, side, out);
-    let got = core::slice::from_raw_parts(out, res.clamp(0, 0x100) as usize);
+    let got = core::slice::from_raw_parts(out, res.clamp(0, 0x100) as u32 as usize);
     let global = read_i32(G_CUP_POSSIBLE_TEAM_COUNT);
-    SCOREBOARD.record(res == n && global == n && got == &expected[..n.clamp(0, 0x100) as usize], || format!("get_fixture_side_teams({:x}, {}, {}, {}) {}/{} global {} {:?} x {:?}", this.addr(), round, game, side as u8, res, n, global, got, &expected[..n.clamp(0, 0x100) as usize]));
+    SCOREBOARD.record(res == n && global == n && got == &expected[..n.clamp(0, 0x100) as u32 as usize], || format!("get_fixture_side_teams({:x}, {}, {}, {}) {}/{} global {} {:?} x {:?}", this.addr(), round, game, side as u8, res, n, global, got, &expected[..n.clamp(0, 0x100) as u32 as usize]));
     res
 }
 
 /// Comparer for `collect_possible_teams`.
-pub(crate) unsafe extern "thiscall" fn compare_collect_possible_teams(this: usize, round: i32, game: i32, out: *mut i16, count: *mut i32) -> i32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, i32, i32, *mut i16, *mut i32) -> i32>(IDX_COLLECT_POSSIBLE_TEAMS);
+pub(crate) unsafe extern "thiscall" fn compare_collect_possible_teams(this: u32, round: i32, game: i32, out: *mut i16, count: *mut i32) -> i32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, i32, i32, *mut i16, *mut i32) -> i32>(IDX_COLLECT_POSSIBLE_TEAMS as u32);
     if out.is_null() || count.is_null() || round < 0 || game == -1 || !(0..0x100).contains(&*count) {
         return o(this, round, game, out, count); // simplification: the message box or an unexpected count, original only
     }
@@ -326,68 +326,68 @@ pub(crate) unsafe extern "thiscall" fn compare_collect_possible_teams(this: usiz
     collect_fixture_teams(Cup(this), round, game, expected.as_mut_ptr(), &mut n, false);
     let res = o(this, round, game, out, count);
     let end = (*count).clamp(c0, 0x200);
-    let got = core::slice::from_raw_parts(out.offset(c0 as isize), (end - c0) as usize);
-    let ok = res == n && *count == n && got == &expected[c0 as usize..n.clamp(c0, 0x200) as usize];
-    SCOREBOARD.record(ok, || format!("collect_possible_teams({:x}, {}, {}) {}/{} count {} {:?} x {:?}", this, round, game, res, n, *count, got, &expected[c0 as usize..n.clamp(c0, 0x200) as usize]));
+    let got = core::slice::from_raw_parts(out.offset(c0 as i32 as isize), (end - c0) as u32 as usize);
+    let ok = res == n && *count == n && got == &expected[c0 as u32 as usize..n.clamp(c0, 0x200) as u32 as usize];
+    SCOREBOARD.record(ok, || format!("collect_possible_teams({:x}, {}, {}) {}/{} count {} {:?} x {:?}", this, round, game, res, n, *count, got, &expected[c0 as u32 as usize..n.clamp(c0, 0x200) as u32 as usize]));
     res
 }
 
 /// Comparer for `cup_update_for_date`.
-pub(crate) unsafe extern "thiscall" fn compare_cup_update_for_date(this: usize, today: usize, stage: u32) -> u32 {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> u32>(IDX_CUP_UPDATE_FOR_DATE)(this, today, stage)
+pub(crate) unsafe extern "thiscall" fn compare_cup_update_for_date(this: u32, today: u32, stage: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CUP_UPDATE_FOR_DATE as u32)(this, today, stage)
 }
 
 /// Comparer for `set_up_round`.
-pub(crate) unsafe extern "thiscall" fn compare_set_up_round(this: usize, round: u32) -> u32 {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> u32>(IDX_SET_UP_ROUND)(this, round)
+pub(crate) unsafe extern "thiscall" fn compare_set_up_round(this: u32, round: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_SET_UP_ROUND as u32)(this, round)
 }
 
 /// Comparer for `randomize_round_teams`.
-pub(crate) unsafe extern "thiscall" fn compare_randomize_round_teams(cup: usize, round: u32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32)>(IDX_RANDOMIZE_ROUND_TEAMS);
+pub(crate) unsafe extern "thiscall" fn compare_randomize_round_teams(cup: u32, round: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_RANDOMIZE_ROUND_TEAMS as u32);
     let mut reg = crate::rng::STATE_REGIONS.to_vec();
     reg.extend(all_ties_regions(Cup(cup)));
     let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(cup, round),
         || crate::rng::without_counting(|| randomize_round_teams(cup, round)));
     SCOREBOARD.record(igual, || {
         let (a, b) = (&mo.0, &mr.0);
-        let dif: Vec<usize> = (0..a.len()).flat_map(|q| (0..a[q].1.len()).filter(move |&i| a[q].1[i] != b[q].1[i]).map(move |i| a[q].0 + i)).take(16).collect();
+        let dif: Vec<u32> = (0..a.len()).flat_map(|q| (0..a[q].1.len()).filter(move |&i| a[q].1[i] != b[q].1[i]).map(move |i| a[q].0 + (i as u32))).take(16).collect();
         format!("randomize_round_teams(round {}) differences em {:x?}", round as i16, dif)
     });
 }
 
 /// Comparer for `separate_shared_stadium_ties`.
-pub(crate) unsafe extern "thiscall" fn compare_separate_shared_stadium_ties(cup: usize, round: u32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32)>(IDX_SEPARATE_SHARED_STADIUM_TIES);
+pub(crate) unsafe extern "thiscall" fn compare_separate_shared_stadium_ties(cup: u32, round: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_SEPARATE_SHARED_STADIUM_TIES as u32);
     let reg = all_ties_regions(Cup(cup));
     let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(cup, round), || separate_shared_stadium_ties(cup, round));
     SCOREBOARD.record(igual, || {
         let (a, b) = (&mo.0, &mr.0);
-        let dif: Vec<usize> = (0..a.len()).flat_map(|q| (0..a[q].1.len()).filter(move |&i| a[q].1[i] != b[q].1[i]).map(move |i| a[q].0 + i)).take(16).collect();
+        let dif: Vec<u32> = (0..a.len()).flat_map(|q| (0..a[q].1.len()).filter(move |&i| a[q].1[i] != b[q].1[i]).map(move |i| a[q].0 + (i as u32))).take(16).collect();
         format!("separate_shared_stadium_ties(round {}) differences em {:x?}", round as i16, dif)
     });
 }
 
 /// Comparer for `cup_compare_entries_by_level_desc`.
-pub(crate) unsafe extern "C" fn compare_cup_compare_entries_by_level_desc(a: usize, b: usize) -> i32 {
-    let r = original_fn::<unsafe extern "C" fn(usize, usize) -> i32>(IDX_CUP_COMPARE_ENTRIES_BY_LEVEL_DESC)(a, b);
+pub(crate) unsafe extern "C" fn compare_cup_compare_entries_by_level_desc(a: u32, b: u32) -> i32 {
+    let r = original_fn::<unsafe extern "C" fn(u32, u32) -> i32>(IDX_CUP_COMPARE_ENTRIES_BY_LEVEL_DESC as u32)(a, b);
     let n = cup_compare_entries_by_level_desc(a, b);
     SCOREBOARD.record(r == n, || format!("cup_compare_entries_by_level_desc({:x}, {:x}) original={} rust={}", a, b, r, n));
     r
 }
 
 /// Comparer for `cup_compare_entries_by_level_asc`.
-pub(crate) unsafe extern "C" fn compare_cup_compare_entries_by_level_asc(a: usize, b: usize) -> i32 {
-    let r = original_fn::<unsafe extern "C" fn(usize, usize) -> i32>(IDX_CUP_COMPARE_ENTRIES_BY_LEVEL_ASC)(a, b);
+pub(crate) unsafe extern "C" fn compare_cup_compare_entries_by_level_asc(a: u32, b: u32) -> i32 {
+    let r = original_fn::<unsafe extern "C" fn(u32, u32) -> i32>(IDX_CUP_COMPARE_ENTRIES_BY_LEVEL_ASC as u32)(a, b);
     let n = cup_compare_entries_by_level_asc(a, b);
     SCOREBOARD.record(r == n, || format!("cup_compare_entries_by_level_asc({:x}, {:x}) original={} rust={}", a, b, r, n));
     r
 }
 
 /// Comparer for `decide_fixture_winner`.
-pub(crate) unsafe extern "thiscall" fn compare_decide_fixture_winner(this: usize, game: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_decide_fixture_winner(this: u32, game: u32) -> u32 {
     let game = Fixture(game);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_DECIDE_FIXTURE_WINNER);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DECIDE_FIXTURE_WINNER as u32);
     if game.is_null() {
         return o(this, game.addr());
     }
@@ -401,9 +401,9 @@ pub(crate) unsafe extern "thiscall" fn compare_decide_fixture_winner(this: usize
 }
 
 /// Comparer for `decide_tie_winner`.
-pub(crate) unsafe extern "thiscall" fn compare_decide_tie_winner(this: usize, tie: usize, game: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_decide_tie_winner(this: u32, tie: u32, game: u32) -> u32 {
     let game = Fixture(game);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> u32>(IDX_DECIDE_TIE_WINNER);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_DECIDE_TIE_WINNER as u32);
     let reg = [(game.addr() + fixture::HOME_RESULT_MARK, 2)];
     let (r, n, igual, mo, mr) = crate::comparison::side_by_side_light(&reg, || Some(o(this, tie, game.addr())), || tie_winner_side(tie, game));
     let r = r.unwrap_or(0);
@@ -415,45 +415,45 @@ pub(crate) unsafe extern "thiscall" fn compare_decide_tie_winner(this: usize, ti
 }
 
 /// Comparer for `cup_compare_draw_entries_by_seed`.
-pub(crate) unsafe extern "C" fn compare_cup_compare_draw_entries_by_seed(a: usize, b: usize) -> i32 {
-    let r = original_fn::<unsafe extern "C" fn(usize, usize) -> i32>(IDX_CUP_COMPARE_DRAW_ENTRIES_BY_SEED)(a, b);
+pub(crate) unsafe extern "C" fn compare_cup_compare_draw_entries_by_seed(a: u32, b: u32) -> i32 {
+    let r = original_fn::<unsafe extern "C" fn(u32, u32) -> i32>(IDX_CUP_COMPARE_DRAW_ENTRIES_BY_SEED as u32)(a, b);
     let n = cup_compare_draw_entries_by_seed(a, b);
     SCOREBOARD.record(r == n, || format!("cup_compare_draw_entries_by_seed({}, {}) original={} rust={}", read_i8(a + 6), read_i8(b + 6), r, n));
     r
 }
 
 /// Comparer for `cup_set_round_draw_date`.
-pub(crate) unsafe extern "C" fn compare_cup_set_round_draw_date(rounds: usize, round: u32, day: u32, month: u32, years: u32, week: u32, base: u32) -> usize {
-    let o = original_fn::<unsafe extern "C" fn(usize, u32, u32, u32, u32, u32, u32) -> usize>(IDX_CUP_SET_ROUND_DRAW_DATE);
+pub(crate) unsafe extern "C" fn compare_cup_set_round_draw_date(rounds: u32, round: u32, day: u32, month: u32, years: u32, week: u32, base: u32) -> u32 {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32, u32, u32, u32, u32, u32) -> u32>(IDX_CUP_SET_ROUND_DRAW_DATE as u32);
     let r = round_record_from_base(rounds, round);
-    let (a, b, igual, mo, mr) = crate::comparison::side_by_side_light(&[(r, 3)], || o(rounds, round, day, month, years, week, base),
+    let (a, b, igual, mo, mr) = crate::comparison::side_by_side_light(&[(r as usize as u32, 3)], || o(rounds, round, day, month, years, week, base),
         || cup_set_round_draw_date(rounds, round, day, month, years, week, base));
     SCOREBOARD.record(igual && a == b, || format!("cup_set_round_draw_date({}, {}/{} +{}) {:x?} x {:x?}", round as i16, day, month, years, mo, mr));
     a
 }
 
 /// Comparer for `cup_set_round_match_date`.
-pub(crate) unsafe extern "C" fn compare_cup_set_round_match_date(rounds: usize, round: u32, day: u32, month: u32, years: u32, week: u32, hour: u32, base: u32, mando: u32) -> usize {
-    let o = original_fn::<unsafe extern "C" fn(usize, u32, u32, u32, u32, u32, u32, u32, u32) -> usize>(IDX_CUP_SET_ROUND_MATCH_DATE);
+pub(crate) unsafe extern "C" fn compare_cup_set_round_match_date(rounds: u32, round: u32, day: u32, month: u32, years: u32, week: u32, hour: u32, base: u32, mando: u32) -> u32 {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32>(IDX_CUP_SET_ROUND_MATCH_DATE as u32);
     let r = round_record_from_base(rounds, round);
-    let (a, b, igual, mo, mr) = crate::comparison::side_by_side_light(&[(r + 3, 0x14)], || o(rounds, round, day, month, years, week, hour, base, mando),
+    let (a, b, igual, mo, mr) = crate::comparison::side_by_side_light(&[((r + 3) as usize as u32, 0x14)], || o(rounds, round, day, month, years, week, hour, base, mando),
         || cup_set_round_match_date(rounds, round, day, month, years, week, hour, base, mando));
     SCOREBOARD.record(igual && a == b, || format!("cup_set_round_match_date({}, {}/{} +{}) {:x?} x {:x?}", round as i16, day, month, years, mo, mr));
     a
 }
 
 /// Comparer for `apply_round_rules_to_match`.
-pub(crate) unsafe extern "thiscall" fn compare_apply_round_rules_to_match(cup: usize, game: usize, key: i32) {
+pub(crate) unsafe extern "thiscall" fn compare_apply_round_rules_to_match(cup: u32, game: u32, key: i32) {
     let game = Fixture(game);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, i32)>(IDX_APPLY_ROUND_RULES_TO_MATCH);
-    let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&[(game.addr() + fixture::TIE_RULES, 2)], || o(cup, game.addr(), key),
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, i32)>(IDX_APPLY_ROUND_RULES_TO_MATCH as u32);
+    let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&[((game.addr() + fixture::TIE_RULES) as usize as u32, 2)], || o(cup, game.addr(), key),
         || apply_round_rules_to_match(cup, game.addr(), key));
     SCOREBOARD.record(igual, || format!("apply_round_rules_to_match(key {}) {:x?} x {:x?}", key, mo, mr));
 }
 
 /// Comparer for `find_tree_slot_for_fixture`.
-pub(crate) unsafe extern "thiscall" fn compare_find_tree_slot_for_fixture(cup: usize, game: usize) -> i32 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> i32>(IDX_FIND_TREE_SLOT_FOR_FIXTURE)(cup, game);
+pub(crate) unsafe extern "thiscall" fn compare_find_tree_slot_for_fixture(cup: u32, game: u32) -> i32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> i32>(IDX_FIND_TREE_SLOT_FOR_FIXTURE as u32)(cup, game);
     if game == 0 {
         return r;
     }
@@ -463,21 +463,21 @@ pub(crate) unsafe extern "thiscall" fn compare_find_tree_slot_for_fixture(cup: u
 }
 
 /// Comparer for `cup_match_importance`.
-pub(crate) unsafe extern "thiscall" fn compare_cup_match_importance(cup: usize, fixture: usize, second: u8, margin: *mut u8) -> u8 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u8, *mut u8) -> u8>(IDX_CUP_MATCH_IMPORTANCE);
-    let (r, n, igual, mo, mr) = crate::comparison::side_by_side(&[(margin as usize, 1)], || o(cup, fixture, second, margin), || cup_match_importance(cup, fixture, second, margin));
+pub(crate) unsafe extern "thiscall" fn compare_cup_match_importance(cup: u32, fixture: u32, second: u8, margin: *mut u8) -> u8 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u8, *mut u8) -> u8>(IDX_CUP_MATCH_IMPORTANCE as u32);
+    let (r, n, igual, mo, mr) = crate::comparison::side_by_side(&[(margin as u32 as usize as u32, 1)], || o(cup, fixture, second, margin), || cup_match_importance(cup, fixture, second, margin));
     SCOREBOARD.record(igual && r == n, || format!("cup_match_importance(side {}) original={} rust={} {:x?} x {:x?}", second, r, n, mo, mr));
     r
 }
 
 /// Comparer for `add_team_result_news`.
-pub(crate) unsafe extern "thiscall" fn compare_add_team_result_news(cup: usize, club: usize, outcome: u32, a3: u32, p: usize, a5: u32) -> u32 {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, usize, u32) -> u32>(IDX_ADD_TEAM_RESULT_NEWS)(cup, club, outcome, a3, p, a5)
+pub(crate) unsafe extern "thiscall" fn compare_add_team_result_news(cup: u32, club: u32, outcome: u32, a3: u32, p: u32, a5: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32) -> u32>(IDX_ADD_TEAM_RESULT_NEWS as u32)(cup, club, outcome, a3, p, a5)
 }
 
 /// Comparer for `cup_check_complete`.
-pub(crate) unsafe extern "thiscall" fn compare_cup_check_complete(this: usize, stages: u32, x: u32) -> u8 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32) -> u8>(IDX_CUP_CHECK_COMPLETE)(this, stages, x);
+pub(crate) unsafe extern "thiscall" fn compare_cup_check_complete(this: u32, stages: u32, x: u32) -> u8 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u8>(IDX_CUP_CHECK_COMPLETE as u32)(this, stages, x);
     let n = cup_check_complete(this, stages, x);
     SCOREBOARD.record(r == n, || format!("cup_check_complete({:x}, {}) original={} rust={}", this, stages, r, n));
     r
@@ -493,29 +493,29 @@ pub(crate) unsafe extern "thiscall" fn compare_cup_check_complete(this: usize, s
 /// of the one on the round's date becomes 0xff; the other slots do not change.
 ///
 /// Without the cup in [0xadadfc] afterwards: nothing to check.
-pub(crate) unsafe extern "thiscall" fn compare_move_round_fixtures_to_set_dates(this: usize, data: usize, round: u32) {
+pub(crate) unsafe extern "thiscall" fn compare_move_round_fixtures_to_set_dates(this: u32, data: u32, round: u32) {
     let this = Cup(this);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32)>(IDX_MOVE_ROUND_FIXTURES_TO_SET_DATES);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_MOVE_ROUND_FIXTURES_TO_SET_DATES as u32);
     let e = cup_round_entry(this, round);
     if read_i16(e + cup_round::TIE_RULES) as u16 & 0x100 == 0 || read_u8(e + cup_round::SLOT_CODE) == 0xff {
         return o(this.addr(), data, round);
     }
     let id = read_usize(read_usize(this.addr() + 4));
     let mut list = [0u8; 0x10];
-    let l = Llist(list.as_mut_ptr() as usize);
+    let l = Llist(list.as_mut_ptr() as u32);
     exe::new_llist(l);
     let mut expected = [0u8; 8];
     for k in 0..8 {
-        expected[k] = read_u8(e + k * 7 + cup_round::SLOT_CODE);
+        expected[k] = read_u8(e + ((k * 7) as u32) + cup_round::SLOT_CODE);
     }
     if collect_round_fixtures(this, data, round, l) != 0 {
         l.set_cursor(l.head());
-        let mut j = 0usize;
+        let mut j = 0u32;
         let mut f = exe::llist_get_next(l);
         while f != 0 {
-            if this.stage_index() == read_u8(f + fixture::STAGE_INDEX) && j < 0x38 && expected[j / 7] != 0xff {
+            if this.stage_index() == read_u8(f + fixture::STAGE_INDEX) && j < 0x38 && expected[(j / 7) as usize] != 0xff {
                 if fixture_on_round_date(this, e, Fixture(f)) {
-                    expected[j / 7] = 0xff;
+                    expected[(j / 7) as usize] = 0xff;
                 }
                 j += 7;
             }
@@ -528,7 +528,7 @@ pub(crate) unsafe extern "thiscall" fn compare_move_round_fixtures_to_set_dates(
         return; // simplification: the cup has left the game; nothing to check
     }
     let e = cup_round_entry(this, round);
-    let after: [u8; 8] = core::array::from_fn(|k| read_u8(e + k * 7 + cup_round::SLOT_CODE));
+    let after: [u8; 8] = core::array::from_fn(|k| read_u8(e + ((k * 7) as u32) + cup_round::SLOT_CODE));
     SCOREBOARD.record(after == expected, || format!("move_round_fixtures_to_set_dates(round {}) slots {:02x?} (expected {:02x?})",
         round, after, expected));
 }
@@ -540,9 +540,9 @@ pub(crate) unsafe extern "thiscall" fn compare_move_round_fixtures_to_set_dates(
 /// It checks what the original guarantees when it returns 1 with clubs: each tie of the mapped rounds points (`+6`
 /// slot, `+8` side, `+0x12` round one or two ahead) to a slot that points back to it (`+0xa`/`+0xe` home,
 /// `+0xc`/`+0x10` away).
-pub(crate) unsafe extern "thiscall" fn compare_map_fixture_tree(this: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn compare_map_fixture_tree(this: u32) -> i32 {
     let this = Cup(this);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> i32>(IDX_MAP_FIXTURE_TREE);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> i32>(IDX_MAP_FIXTURE_TREE as u32);
     let r = o(this.addr());
     if r != 1 || this.season_set_up() == 0 {
         return r;
@@ -574,15 +574,15 @@ pub(crate) unsafe extern "thiscall" fn compare_map_fixture_tree(this: usize) -> 
 /// It writes and may reallocate the stats (it does not run twice): before the original, the positions are planned on a
 /// sorted copy of the array (the keys in a Vec); afterwards, each planned club's record must have its last position at
 /// +0x72.
-pub(crate) unsafe extern "thiscall" fn compare_cup_rank_teams(this: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_cup_rank_teams(this: u32) {
     let this = Cup(this);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_CUP_RANK_TEAMS);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_CUP_RANK_TEAMS as u32);
     let n = this.team_count() as i32;
     if read_usize(this.addr() + 8) == 0 || n <= 0 {
         return o(this.addr()); // simplification: the box or nothing to sort, original only
     }
-    let mut v: Vec<u32> = (0..n as usize).map(|i| read_usize(this.team_table() + i * 6) as u32).collect();
-    let mut k = vec![0i32; n as usize];
+    let mut v: Vec<u32> = (0..n as u32).map(|i| read_usize(this.team_table() + i * 6) as u32).collect();
+    let mut k = vec![0i32; n as u32 as usize];
     sort_clubs_by_strength(v.as_mut_ptr(), k.as_mut_ptr(), n);
     // simplification: with more slots in the rounds than clubs, the original reads past the vector (block leftover); the plan reads 0
     v.extend(core::iter::repeat(0).take(0x100));
@@ -602,21 +602,21 @@ pub(crate) unsafe extern "thiscall" fn compare_cup_rank_teams(this: usize) {
 }
 
 /// Comparer for `cup_set_round_match_day`.
-pub(crate) unsafe extern "C" fn compare_cup_set_round_match_day(rounds: usize, round: i16, slot: i16, week: i16, hour: i8, code: i8, mando: u32) -> u32 {
-    let o = original_fn::<unsafe extern "C" fn(usize, i16, i16, i16, i8, i8, u32) -> u32>(IDX_CUP_SET_ROUND_MATCH_DAY);
+pub(crate) unsafe extern "C" fn compare_cup_set_round_match_day(rounds: u32, round: i16, slot: i16, week: i16, hour: i8, code: i8, mando: u32) -> u32 {
+    let o = original_fn::<unsafe extern "C" fn(u32, i16, i16, i16, i8, i8, u32) -> u32>(IDX_CUP_SET_ROUND_MATCH_DAY as u32);
     if !(0..8).contains(&slot) || !(-1..=6).contains(&week) || !(-1..3).contains(&hour) || !(-1..=3).contains(&code) {
         return o(rounds, round, slot, week, hour, code, mando);
     }
-    let e = CupRound(rounds.wrapping_add((round as isize * (cup_round::SIZE as isize) + slot as isize * 7) as usize));
-    let (r, n, igual, mo, mr) = crate::comparison::side_by_side_light(&[(e.addr() + cup_round::SLOT_VENUE, 7)], || o(rounds, round, slot, week, hour, code, mando),
+    let e = CupRound(rounds.wrapping_add((round as i32 * (cup_round::SIZE as i32) + slot as i32 * 7) as u32));
+    let (r, n, igual, mo, mr) = crate::comparison::side_by_side_light(&[((e.addr() + cup_round::SLOT_VENUE) as usize as u32, 7)], || o(rounds, round, slot, week, hour, code, mando),
         || cup_set_round_match_day(rounds, round, slot, week, hour, code, mando));
     SCOREBOARD.record(igual && r == n, || format!("cup_set_round_match_day({}, {}) {:x?} x {:x?}", round, slot, mo, mr));
     r
 }
 
 /// Comparer for `has_club`.
-pub(crate) unsafe extern "thiscall" fn compare_has_club(this: usize, club: u32) -> u32 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, u32) -> u32>(IDX_HAS_CLUB)(this, club);
+pub(crate) unsafe extern "thiscall" fn compare_has_club(this: u32, club: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_HAS_CLUB as u32)(this, club);
     let n = has_club(this, club);
     SCOREBOARD.record(r == n, || format!("has_club(cup {:x}, club {:x}) original={} rust={}", this, club, r, n));
     r

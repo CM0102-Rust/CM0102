@@ -3,24 +3,24 @@ use super::*;
 /// Builds the Brazilian national ruling body (`ruling_body_class_construct` with `BRAZIL_NATIONAL_RULING_BODY`).
 /// Returns this.
 /// Original: `RbBrazilNational::RbBrazilNational` (0x7dc080, rb_brazil_national.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn rb_brazil_national_construct(this: usize, file: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn rb_brazil_national_construct(this: u32, file: u32) -> u32 {
     covered!("sx18_7 brazilian national body built");
     ruling_body_class_construct(this, file, &BRAZIL_NATIONAL_RULING_BODY)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_rb_brazil_national_construct(this: usize, file: usize) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_RB_BRAZIL_NATIONAL_CONSTRUCT)(this, file);
+pub(crate) unsafe extern "thiscall" fn compare_rb_brazil_national_construct(this: u32, file: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_RB_BRAZIL_NATIONAL_CONSTRUCT as u32)(this, file);
     compare_ruling_body_class_built(r, this, &BRAZIL_NATIONAL_RULING_BODY, "rb_brazil_national_construct")
 }
 
 /// Applies a player's cards of one match under the Brazilian national rules (`brazil_card_verdict`).
 /// Original: `RbBrazilNational::process_match_cards` (0x7dc0d0, rb_brazil_national.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn rb_brazil_national_process_match_cards(this: usize, row: usize, fixture: usize) {
+pub(crate) unsafe extern "thiscall" fn rb_brazil_national_process_match_cards(this: u32, row: u32, fixture: u32) {
     run_card_rules(this, row, fixture, |e| brazil_national_card_verdict(this, row, fixture, e));
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_rb_brazil_national_process_match_cards(this: usize, row: usize, fixture: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_RB_BRAZIL_NATIONAL_PROCESS_MATCH_CARDS);
+pub(crate) unsafe extern "thiscall" fn compare_rb_brazil_national_process_match_cards(this: u32, row: u32, fixture: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_RB_BRAZIL_NATIONAL_PROCESS_MATCH_CARDS as u32);
     compare_card_rules(this, row, || o(this, row, fixture), |e| brazil_national_card_verdict(this, row, fixture, e), "rb_brazil_national_process_match_cards");
 }
 
@@ -29,7 +29,7 @@ pub(crate) unsafe extern "thiscall" fn compare_rb_brazil_national_process_match_
 /// for one match on the spot (reason 2, amount 1) and the match's bookings are not counted. Otherwise the match's
 /// bookings add to the entry's count and every third one bans for one match (reason 1, amount 3), taking three off the
 /// count. The ban starts today.
-pub(crate) unsafe fn brazil_card_verdict(this: usize, row: MatchRecordRow, fixture: usize, entry: usize, rules: [u8; 4]) -> CardVerdict {
+pub(crate) unsafe fn brazil_card_verdict(this: u32, row: MatchRecordRow, fixture: u32, entry: u32, rules: [u8; 4]) -> CardVerdict {
     let mut pending = Vec::new();
     let (reason, amount) = if row.red_card() == 1 {
         covered!("sx18_9 brazilian red card");
@@ -57,7 +57,7 @@ pub(crate) unsafe fn brazil_card_verdict(this: usize, row: MatchRecordRow, fixtu
 }
 
 /// The Brazilian national rules (`brazil_card_verdict` under the national rule set in the first slot).
-pub(crate) unsafe fn brazil_national_card_verdict(this: usize, row: usize, fixture: usize, e: usize) -> CardVerdict {
+pub(crate) unsafe fn brazil_national_card_verdict(this: u32, row: u32, fixture: u32, e: u32) -> CardVerdict {
     brazil_card_verdict(this, MatchRecordRow(row), fixture, e, [BRAZIL_NATIONAL_RULING_BODY.rule_set, 0xff, 0xff, 0xff])
 }
 
@@ -68,11 +68,11 @@ pub(crate) const BRAZIL_NATIONAL_RULING_BODY: RulingBodyClass = RulingBodyClass 
 
 /// Writes "Brazilian national" into the buffer as the body's name (`ruling_body_name`; under 20 bytes, the error box at line 0xbe).
 /// Original: `RbBrazilNational::get_name` (0x7dc320, rb_brazil_national.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn rb_brazil_national_get_name(_this: usize, out: usize, len: i32, form: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn rb_brazil_national_get_name(_this: u32, out: u32, len: i32, form: u32) -> u32 {
     ruling_body_name(out, len, form, RulingBodyName::Text(0xa79628), 0xa7963c, 0xbe)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_rb_brazil_national_get_name(this: usize, out: usize, len: i32, form: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, i32, u32) -> u32>(IDX_RB_BRAZIL_NATIONAL_GET_NAME);
+pub(crate) unsafe extern "thiscall" fn compare_rb_brazil_national_get_name(this: u32, out: u32, len: i32, form: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, i32, u32) -> u32>(IDX_RB_BRAZIL_NATIONAL_GET_NAME as u32);
     compare_ruling_body_name(out, len, || o(this, out, len, form), |b| rb_brazil_national_get_name(this, b, len, form), "rb_brazil_national_get_name")
 }

@@ -3,9 +3,9 @@ use super::*;
 // The comparers of the routines in ../comp/eurocomp/oceania_club_champ.rs.
 
 /// Comparer for `oceania_club_champ_update_for_date`.
-pub(crate) unsafe extern "thiscall" fn compare_oceania_club_champ_update_for_date(this: usize, today: usize, full: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_oceania_club_champ_update_for_date(this: u32, today: u32, full: u32) -> u32 {
     let this = League(this);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> u32>(IDX_OCEANIA_CLUB_CHAMP_UPDATE_FOR_DATE);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_OCEANIA_CLUB_CHAMP_UPDATE_FOR_DATE as u32);
     let draws = this.active() == 0
         && full == 0
         && (this.next_draw_year_offset() as u16).wrapping_add(this.year() as u16) == read_u16(today + 2)
@@ -26,20 +26,20 @@ pub(crate) unsafe extern "thiscall" fn compare_oceania_club_champ_update_for_dat
 }
 
 /// Comparer for `create_group_a_table`.
-pub(crate) unsafe extern "thiscall" fn compare_create_group_a_table(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_create_group_a_table(this: u32) -> u32 {
     let this = League(this);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_CREATE_GROUP_A_TABLE);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_CREATE_GROUP_A_TABLE as u32);
     let list = read_usize(this.addr() + oceania_club_champ::DRAWN_CLUBS);
     if list == 0 {
         return o(this.addr());
     }
-    let predicted: [usize; 4] = core::array::from_fn(|i| read_usize(list + i * 4));
+    let predicted: [u32; 4] = core::array::from_fn(|i| read_usize(list + ((i * 4) as u32)));
     let r = o(this.addr());
     let t = this.table();
-    let mut read = [(0usize, 0u8); 4];
+    let mut read = [(0u32, 0u8); 4];
     if t != 0 {
         for (i, l) in read.iter_mut().enumerate() {
-            *l = (read_usize(t + i * 0x3b), read_u8(t + i * 0x3b + 4));
+            *l = (read_usize(t + ((i * 0x3b) as u32)), read_u8(t + ((i * 0x3b) as u32) + 4));
         }
     }
     let same = r == 1 && this.club_count() == 4 && t != 0 && (0..4).all(|i| read[i] == (predicted[i], i as u8));
@@ -48,19 +48,19 @@ pub(crate) unsafe extern "thiscall" fn compare_create_group_a_table(this: usize)
 }
 
 /// Comparer for `create_group_b_stage`.
-pub(crate) unsafe extern "thiscall" fn compare_create_group_b_stage(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_create_group_b_stage(this: u32) -> u32 {
     let this = League(this);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_CREATE_GROUP_B_STAGE);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_CREATE_GROUP_B_STAGE as u32);
     let list = read_usize(this.addr() + oceania_club_champ::DRAWN_CLUBS);
     if list == 0 {
         return o(this.addr());
     }
-    let mut plan: Vec<usize> = (4..8).map(|k| read_usize(list + k * 4)).collect();
+    let mut plan: Vec<u32> = (4..8).map(|k| read_usize(list + k * 4)).collect();
     let r = o(this.addr());
     if r == 1 {
         let f = League(read_usize(this.stages()));
         let t = if !f.is_null() { f.table() } else { 0 };
-        let mut a: Vec<usize> = if t != 0 { (0..4).map(|k| read_usize(t + k * 0x3b)).collect() } else { Vec::new() };
+        let mut a: Vec<u32> = if t != 0 { (0..4).map(|k| read_usize(t + k * 0x3b)).collect() } else { Vec::new() };
         a.sort_unstable();
         plan.sort_unstable();
         let ok = !f.is_null() && this.current_stage() == 0 && f.club_count() == 4 && f.year() == this.year() && a == plan;
@@ -70,12 +70,12 @@ pub(crate) unsafe extern "thiscall" fn compare_create_group_b_stage(this: usize)
 }
 
 /// Comparer for `oceania_club_champ_select_qualified_clubs`.
-pub(crate) unsafe extern "thiscall" fn compare_oceania_club_champ_select_qualified_clubs(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_OCEANIA_CLUB_CHAMP_SELECT_QUALIFIED_CLUBS);
-    let lo = core::cell::Cell::new(0usize);
-    let lr = core::cell::Cell::new(0usize);
+pub(crate) unsafe extern "thiscall" fn compare_oceania_club_champ_select_qualified_clubs(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_OCEANIA_CLUB_CHAMP_SELECT_QUALIFIED_CLUBS as u32);
+    let lo = core::cell::Cell::new(0u32);
+    let lr = core::cell::Cell::new(0u32);
     let a_ = crate::rng::STATE_REGIONS;
-    let reg = [(this + oceania_club_champ::DRAWN_CLUB_COUNT, 4usize), (G_MOUSE_LEFT_BUTTON_DOWN, 4), a_[0], a_[1], comp_history_region()];
+    let reg = [(this + oceania_club_champ::DRAWN_CLUB_COUNT, 4u32), (G_MOUSE_LEFT_BUTTON_DOWN, 4), a_[0], a_[1], comp_history_region()];
     let (a, b, igual, _, _) = crate::comparison::side_by_side(&reg, || {
         let r = o(this);
         lo.set(read_usize(this + oceania_club_champ::DRAWN_CLUBS));
@@ -100,9 +100,9 @@ pub(crate) unsafe extern "thiscall" fn compare_oceania_club_champ_select_qualifi
 }
 
 /// Comparer for `oceania_club_champ_advance_stage`.
-pub(crate) unsafe extern "thiscall" fn compare_oceania_club_champ_advance_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_oceania_club_champ_advance_stage(this: u32) {
     let this = League(this);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_OCEANIA_CLUB_CHAMP_ADVANCE_STAGE);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_OCEANIA_CLUB_CHAMP_ADVANCE_STAGE as u32);
     let f = this.current_stage() as i32;
     let last = f >= (this.stage_count() as i32).wrapping_sub(1);
     o(this.addr());
@@ -111,9 +111,9 @@ pub(crate) unsafe extern "thiscall" fn compare_oceania_club_champ_advance_stage(
 }
 
 /// Comparer for `oceania_club_champ_create_knockout_stage`.
-pub(crate) unsafe extern "thiscall" fn compare_oceania_club_champ_create_knockout_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_oceania_club_champ_create_knockout_stage(this: u32) {
     let this = League(this);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_OCEANIA_CLUB_CHAMP_CREATE_KNOCKOUT_STAGE);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_OCEANIA_CLUB_CHAMP_CREATE_KNOCKOUT_STAGE as u32);
     if this.table() == 0 || this.stages() == 0 || read_usize(this.stages()) == 0 {
         return o(this.addr());
     }
@@ -125,7 +125,7 @@ pub(crate) unsafe extern "thiscall" fn compare_oceania_club_champ_create_knockou
         return;
     }
     let list = stage.team_table();
-    let mut found: Vec<usize> = (0..4).map(|k| read_usize(list + 6 * k)).collect();
+    let mut found: Vec<u32> = (0..4).map(|k| read_usize(list + 6 * k)).collect();
     let (pl, ac) = (plan.clone(), found.clone());
     plan.sort_unstable();
     found.sort_unstable();
@@ -134,14 +134,14 @@ pub(crate) unsafe extern "thiscall" fn compare_oceania_club_champ_create_knockou
 }
 
 /// Comparer for `oceania_club_champ_create_schedule`.
-pub(crate) unsafe extern "thiscall" fn compare_oceania_club_champ_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_OCEANIA_CLUB_CHAMP_CREATE_SCHEDULE);
+pub(crate) unsafe extern "thiscall" fn compare_oceania_club_champ_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_OCEANIA_CLUB_CHAMP_CREATE_SCHEDULE as u32);
     compare_stage_table("oceania_club_champ_create_schedule", stage, oceania_stage_spec(stage), rounds, extra, league, || o(this, stage, rounds, extra, league),
         |r, e, l| oceania_club_champ_create_schedule(this, stage, r, e, l))
 }
 
 /// Comparer for `oceania_club_champ_set_up_rules`.
-pub(crate) unsafe extern "thiscall" fn compare_oceania_club_champ_set_up_rules(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_OCEANIA_CLUB_CHAMP_SET_UP_RULES);
+pub(crate) unsafe extern "thiscall" fn compare_oceania_club_champ_set_up_rules(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_OCEANIA_CLUB_CHAMP_SET_UP_RULES as u32);
     check_cup_rules("oceania_club_champ_set_up_rules", League(this), &OCEANIA_RULES, || o(this))
 }

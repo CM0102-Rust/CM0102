@@ -144,7 +144,7 @@ pub unsafe fn task_free(p: usize) -> bool {
         }
     }
     if TASK.with(|t| t.get()).is_some() {
-        defer(Box::new(move || unsafe { crate::vc6crt::free(p) }));
+        defer(Box::new(move || unsafe { crate::vc6crt::free(p as u32) }));
         return true;
     }
     false

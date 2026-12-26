@@ -4,21 +4,21 @@ use super::*;
 /// difference, goals for; points ties across a band go to tie-break matches; nobody goes up, 2 go down; rule bit 0x40
 /// (`rus_prm_rules`).
 /// Original: `RusPrm::set_up_rules` (0x7eb740, rus_prm.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn rus_prm_set_up_rules(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn rus_prm_set_up_rules(this: u32) -> u32 {
     covered!("mwd_14 russian premier league rules");
     apply_league_rules_with_flags(League(this), 0x40, &rus_prm_rules())
 }
 
 /// Comparer for `rus_prm_set_up_rules` (the rehearsal of `eng_prm_compare_league_rules`).
-pub(crate) unsafe extern "thiscall" fn compare_rus_prm_set_up_rules(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_RUS_PRM_SET_UP_RULES);
+pub(crate) unsafe extern "thiscall" fn compare_rus_prm_set_up_rules(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_RUS_PRM_SET_UP_RULES as u32);
     eng_prm_compare_league_rules("rus_prm_set_up_rules", League(this), rus_prm_rules(), || o(this), || rus_prm_set_up_rules(this))
 }
 
 /// Rule: the Russian Premier League has 16 clubs (`KEY_CLUB_COMP_RUSSIAN_PREMIER_DIVISION`); when full, the prize fund
 /// (50,000 a share) and TV pays 300,000 to each club (the box at line 0x13c).
 /// Original: `RusPrm::create_table` (0x7eb610, rus_prm.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn rus_prm_create_table(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn rus_prm_create_table(this: u32) -> u32 {
     eng_prm_fill_league_table(League(this), 0x10, 0xa7acc8, 0x13c, KEY_CLUB_COMP_RUSSIAN_PREMIER_DIVISION, 0xc350, || {
         covered!("mwd_15 russian premier league tv money");
         eng_prm_pay_tv_rights(this, 0x493e0, 0)
@@ -26,8 +26,8 @@ pub(crate) unsafe extern "thiscall" fn rus_prm_create_table(this: usize) -> u32 
 }
 
 /// Comparer for `rus_prm_create_table`.
-pub(crate) unsafe extern "thiscall" fn compare_rus_prm_create_table(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_RUS_PRM_CREATE_TABLE);
+pub(crate) unsafe extern "thiscall" fn compare_rus_prm_create_table(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_RUS_PRM_CREATE_TABLE as u32);
     eng_prm_compare_league_table("rus_prm_create_table", League(this), 0x10, KEY_CLUB_COMP_RUSSIAN_PREMIER_DIVISION, 0xc350, || o(this))
 }
 
@@ -38,10 +38,10 @@ pub(crate) unsafe extern "thiscall" fn compare_rus_prm_create_table(this: usize)
 /// Division's division tier capped (League::limit_club_division_tier(1, 3, −3, 1)) and its turnover (virtual
 /// `comp_vtable::START_NEW_SEASON`); then the predicted positions, the board expectations and the officials.
 /// Original: `RusPrm::start_new_season` (0x7eb800, rus_prm.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn rus_prm_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn rus_prm_start_new_season(this: u32) -> u32 {
     let this = League(this);
     this.set_season_closed(0);
-    let chain: unsafe extern "thiscall" fn(usize, u32) -> u32 = core::mem::transmute(read_usize(read_usize(this.addr()) + league_vtable::PROCESS_PROMOTION_RELEGATION_CHAIN));
+    let chain: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this.addr()) + league_vtable::PROCESS_PROMOTION_RELEGATION_CHAIN)) as usize);
     chain(this.addr(), 1);
     exe::rus_prm_exchange_first_and_second_division_clubs(this); // mwd23: the First and second division exchange
     covered!("mwd_23 russian premier league turnover");
@@ -67,14 +67,14 @@ pub(crate) unsafe extern "thiscall" fn rus_prm_start_new_season(this: usize) -> 
 /// `club_count` − 1, − 2 and − 3 (League::get_table_row) go down (League::relegate_club_to_division(this, club, zone, 1))
 /// to the central, south and Ural zones, whatever their status; the list is freed.
 /// Original: `rus_prm_exchange_first_and_second_division_clubs` (0x7ebe20, rus_prm.cpp, thiscall: ecx = the Premier League, ret 0).
-pub(crate) unsafe extern "thiscall" fn rus_prm_exchange_first_and_second_division_clubs(this: usize) {
+pub(crate) unsafe extern "thiscall" fn rus_prm_exchange_first_and_second_division_clubs(this: u32) {
     let first = comp_by_global(KEY_CLUB_COMP_RUSSIAN_FIRST_DIVISION);
     let list = exe::crt_malloc((read_usize(G_CLUB_COUNT) as u32).wrapping_mul(4));
     if list == 0 {
         show_error_at(0xa7acc8, 0x2bd);
         return;
     }
-    let zones: [[usize; 2]; 3] = RUSSIAN_ZONE_PAIRS.map(|p| p.map(|g| unsafe { comp_record_of(g) }));
+    let zones: [[u32; 2]; 3] = RUSSIAN_ZONE_PAIRS.map(|p| p.map(|g| unsafe { comp_record_of(g) }));
     let limit = || (read_usize(G_CLUB_COUNT) as i32).wrapping_sub((read_usize(G_NATION_COUNT) as i32).wrapping_mul(2));
     let mut n: u32 = 0;
     let mut club = read_usize(G_CLUB_TABLE);
@@ -82,7 +82,7 @@ pub(crate) unsafe extern "thiscall" fn rus_prm_exchange_first_and_second_divisio
     while i < limit() {
         let d = read_usize(club + club::DIVISION);
         if zones.iter().any(|p| d == p[0] || d == p[1]) {
-            write_usize(list + (n as u16 as i16 as isize as usize).wrapping_mul(4), club);
+            write_usize(list + (n as u16 as i16 as i32 as u32).wrapping_mul(4), club);
             n = n.wrapping_add(1);
         }
         i += 1;
@@ -101,7 +101,7 @@ pub(crate) unsafe extern "thiscall" fn rus_prm_exchange_first_and_second_divisio
         if taken.iter().all(|&t| t) {
             break;
         }
-        let c = Club(read_usize(list + 4 * k as usize));
+        let c = Club(read_usize(list + 4 * k as u32));
         let d = c.division().addr();
         if let Some(z) = zones.iter().position(|p| d == p[0] || d == p[1]) {
             if !taken[z] {
@@ -121,42 +121,42 @@ pub(crate) unsafe extern "thiscall" fn rus_prm_exchange_first_and_second_divisio
 }
 
 /// Comparer for `rus_prm_start_new_season`.
-pub(crate) unsafe extern "thiscall" fn compare_rus_prm_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_RUS_PRM_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_rus_prm_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_RUS_PRM_START_NEW_SEASON as u32);
     compare_state_league_new_season("rus_prm_start_new_season", League(this), || o(this))
 }
 
 /// Comparer for `rus_prm_exchange_first_and_second_division_clubs`: only the original runs (it draws); with at least 3
 /// candidates, the First Division's last three clubs must end in the central, south and Ural zones.
-pub(crate) unsafe extern "thiscall" fn compare_rus_prm_exchange_first_and_second_division_clubs(this: usize) {
-    let zones: [[usize; 2]; 3] = RUSSIAN_ZONE_PAIRS.map(|p| p.map(|g| unsafe { comp_record_of(g) }));
-    let limit = (read_usize(G_CLUB_COUNT) as i32 - 2 * read_usize(G_NATION_COUNT) as i32).max(0) as usize;
+pub(crate) unsafe extern "thiscall" fn compare_rus_prm_exchange_first_and_second_division_clubs(this: u32) {
+    let zones: [[u32; 2]; 3] = RUSSIAN_ZONE_PAIRS.map(|p| p.map(|g| unsafe { comp_record_of(g) }));
+    let limit = (read_usize(G_CLUB_COUNT) as i32 - 2 * read_usize(G_NATION_COUNT) as i32).max(0) as u32;
     let candidates = (0..limit).filter(|&i| {
         let d = read_usize(read_usize(G_CLUB_TABLE) + i * club::SIZE + club::DIVISION);
         zones.iter().any(|p| d == p[0] || d == p[1])
     }).count();
     let first = League(comp_by_global(KEY_CLUB_COMP_RUSSIAN_FIRST_DIVISION));
-    let n = first.club_count() as usize;
-    let plan: Vec<(usize, usize)> = if candidates >= 3 && first.table() != 0 && n >= 3 {
+    let n = first.club_count() as u32;
+    let plan: Vec<(u32, u32)> = if candidates >= 3 && first.table() != 0 && n >= 3 {
         vec![(read_usize(first.table() + (n - 1) * 0x3b), zones[0][1]), (read_usize(first.table() + (n - 2) * 0x3b), zones[1][0]), (read_usize(first.table() + (n - 3) * 0x3b), zones[2][1])]
     } else {
         Vec::new()
     };
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_RUS_PRM_EXCHANGE_FIRST_AND_SECOND_DIVISION_CLUBS)(this);
-    let wrong: Vec<(usize, usize)> = plan.iter().copied().filter(|&(c, z)| read_usize(c + club::DIVISION) != z).collect();
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_RUS_PRM_EXCHANGE_FIRST_AND_SECOND_DIVISION_CLUBS as u32)(this);
+    let wrong: Vec<(u32, u32)> = plan.iter().copied().filter(|&(c, z)| read_usize(c + club::DIVISION) != z).collect();
     SCOREBOARD.record(wrong.is_empty(), || format!("rus_prm_exchange_first_and_second_division_clubs({:#x}): relegated clubs not in their zone {:x?}", this, wrong));
 }
 
 /// Rule: the Russian Premier League at career creation: discipline rule 0x27 and, with no saved state, no tie-break
 /// pairs, the season open and the rest of the division template (`construct_tiebreak_league`, the Croatian template).
 /// Original: `RusPrm::RusPrm` (0x7eaa80, rus_prm.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_rus_prm(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_rus_prm(this: u32, year: u32, record: u32) -> u32 {
     construct_tiebreak_league(League(this), year, record, &RUSSIAN_PREMIER_LEAGUE, "mwd_12 russian premier league new")
 }
 
 /// Comparer for `construct_rus_prm` (`compare_tiebreak_league_ctor`).
-pub(crate) unsafe extern "thiscall" fn compare_construct_rus_prm(this: usize, year: u32, record: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_RUS_PRM);
+pub(crate) unsafe extern "thiscall" fn compare_construct_rus_prm(this: u32, year: u32, record: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_RUS_PRM as u32);
     compare_tiebreak_league_ctor("construct_rus_prm", League(this), year, record, &RUSSIAN_PREMIER_LEAGUE, || o(this, year, record))
 }
 
@@ -164,7 +164,7 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_rus_prm(this: usize, ye
 /// head, goal difference, goals for); nobody goes up, 2 go down (+0xc1) to the First Division
 /// (`KEY_CLUB_COMP_RUSSIAN_FIRST_DIVISION`); +0x52 = 2; 7 substitutes, 3 substitutions; points ties settled by
 /// tie-break matches (+0xe6 = 1); the rule bit 0x40 (+0xd9, listed for the comparer).
-pub(crate) unsafe fn rus_prm_rules() -> Vec<(usize, u8, u32)> {
+pub(crate) unsafe fn rus_prm_rules() -> Vec<(u32, u8, u32)> {
     vec![(0x3c, 2, 2), (0xc2, 1, 3), (0xc3, 1, 1), (0xc4, 1, 2), (0xab, 2, 0), (0xdb, 2, 0), (0x42, 1, 1), (0xc5, 1, 3), (0xc6, 1, 4), (0xc7, 1, 1),
         (0xc8, 1, 2), (0xbe, 1, 0), (0xbf, 1, 0), (0xc0, 1, 0), (0xc1, 1, 2), (0x1c, 4, 0xffff_ffff), (0x52, 1, 2), (0x4a, 1, 3),
         (0x20, 4, read_usize(KEY_CLUB_COMP_RUSSIAN_FIRST_DIVISION) as u32), (0x49, 1, 7), (0xe6, 4, 1), (league::LEAGUE_FLAGS, 1, 0)]
@@ -172,7 +172,7 @@ pub(crate) unsafe fn rus_prm_rules() -> Vec<(usize, u8, u32)> {
 
 /// Comparer for the tie-break league constructors: only the original runs; checks the return, vtable, year, record and
 /// discipline rule and, for a new league (not loaded), the stage fields, `TIEBREAK_PAIRS` = 0 and `season_closed` = 1.
-pub(crate) unsafe fn compare_tiebreak_league_ctor(name: &str, this: League, year: u32, record: usize, p: &LeagueDivision, original: impl FnOnce() -> usize) -> usize {
+pub(crate) unsafe fn compare_tiebreak_league_ctor(name: &str, this: League, year: u32, record: u32, p: &LeagueDivision, original: impl FnOnce() -> u32) -> u32 {
     let loaded = league_will_load_saved_state(record);
     let r = original();
     let mut ok = r == this.addr() && read_usize(this.addr()) == p.vtabela && built_year_ok(this.year() as u16, year as u16)
@@ -198,48 +198,48 @@ pub(crate) const RUSSIAN_PREMIER_LEAGUE: LeagueDivision = LeagueDivision {
 /// Writes the Russian Premier League's play-off pair count (the byte +0xee, set by the title play-off) to the saved
 /// game (`exe::crt_fwrite` of 1 record of 1 byte) and returns what fwrite returns.
 /// Original: `RusPrm::save_extra_data` (0x7ec1f0, rus_prm.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn rus_prm_save_extra_data(this: usize, file: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn rus_prm_save_extra_data(this: u32, file: u32) -> u32 {
     covered!("cx13_10 russian play-off count saved");
     exe::crt_fwrite(this + rus_prm::TITLE_PLAYOFF_PAIR_COUNT, 1, 1, file) // cx13_10: the play-off pair count
 }
 
 /// Comparer for `rus_prm_save_extra_data`: only the original (it writes the saved game).
-pub(crate) unsafe extern "thiscall" fn compare_rus_prm_save_extra_data(this: usize, file: usize) -> u32 {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_RUS_PRM_SAVE_EXTRA_DATA)(this, file)
+pub(crate) unsafe extern "thiscall" fn compare_rus_prm_save_extra_data(this: u32, file: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_RUS_PRM_SAVE_EXTRA_DATA as u32)(this, file)
 }
 
 /// Destroys the Russian Premier League (`drop_plain_league` with the vtable 0x96f278).
 /// Original: `RusPrm::~RusPrm` (0x7eacc0, rus_prm.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_rus_prm(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_rus_prm(this: u32) {
     drop_plain_league((League(this)).addr(), 0x96f278);
 }
 
 /// The scalar deleting destructor of the Russian Premier League (`delete_through`).
 /// Original: `RusPrm::scalar_deleting_destructor` (0x7eaca0, rus_prm.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_rus_prm(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_rus_prm(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x7eacc0)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_rus_prm(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_RUS_PRM)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_rus_prm(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_RUS_PRM as u32)(this)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_rus_prm(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_RUS_PRM)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_rus_prm(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_RUS_PRM as u32)(this, flags)
 }
 
 /// The next stage of the Russian Premier League: past the last stage, the rus_prm.cpp box of line 0x1ec; otherwise the
 /// current stage goes up by one and, on reaching 0, the title play-off is built (`advance_league_stage` with
 /// RusPrm::create_title_playoff_stage, through its address).
 /// Original: `RusPrm::advance_stage` (0x7eba00, rus_prm.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn rus_prm_advance_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn rus_prm_advance_stage(this: u32) {
     advance_league_stage(League(this), 0xa7acc8, 0x1ec, 0x7eba90, "cx13_11 russian title play-off stage") // cx13_11: the title play-off
 }
 
 /// Comparer for `rus_prm_advance_stage` (`compare_stage_advance`: side by side on the current stage, only the
 /// original at the last stage or when the play-off is built).
-pub(crate) unsafe extern "thiscall" fn compare_rus_prm_advance_stage(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_RUS_PRM_ADVANCE_STAGE);
+pub(crate) unsafe extern "thiscall" fn compare_rus_prm_advance_stage(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_RUS_PRM_ADVANCE_STAGE as u32);
     compare_stage_advance("rus_prm_advance_stage", League(this), || o(this), || rus_prm_advance_stage(this))
 }
 
@@ -259,10 +259,10 @@ pub(crate) unsafe extern "thiscall" fn compare_rus_prm_advance_stage(this: usize
 /// otherwise the round table freed, the round set up (Cup::set_up_round `exe::cup_set_up_round` with 0), the current
 /// stage 0 and the first tie-break code 6 (sort only, `league::TIEBREAKS`).
 /// Original: `RusPrm::create_title_playoff_stage` (0x7eba90, rus_prm.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn rus_prm_create_title_playoff_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn rus_prm_create_title_playoff_stage(this: u32) {
     let this = League(this);
     let l = this;
-    let mut pair = [0usize; 2];
+    let mut pair = [0u32; 2];
     let mut n = 0u32;
     if top_two_level(l) {
         let t = l.table();
@@ -282,14 +282,14 @@ pub(crate) unsafe extern "thiscall" fn rus_prm_create_title_playoff_stage(this: 
         return;
     }
     covered!("cx13_11 russian title play-off");
-    let schedule: unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, usize) -> usize = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE));
+    let schedule: unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE)) as usize);
     let (mut rounds, mut extra) = (0i16, 0i16);
     let table = schedule(this.addr(), 0, &mut rounds, &mut extra, 0);
     let p = exe::crt_operator_new(0xb2);
     let stage = if p != 0 {
-        let construct: unsafe extern "thiscall" fn(usize, usize, u32, usize, u32, usize, usize, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> usize =
-            core::mem::transmute(FN_CUP_STAGE_CUP_STAGE);
-        construct(p, this.addr(), n, pair.as_ptr() as usize, rounds as u16 as u32, l.competition().addr(), table, l.year() as u16 as u32, 0, 1, extra as u16 as u32, 0x14, 0, 0, 0, 0)
+        let construct: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32 =
+            core::mem::transmute(FN_CUP_STAGE_CUP_STAGE as usize);
+        construct(p, this.addr(), n, pair.as_ptr() as u32, rounds as u16 as u32, l.competition().addr(), table, l.year() as u16 as u32, 0, 1, extra as u16 as u32, 0x14, 0, 0, 0, 0)
     } else {
         0
     };
@@ -305,10 +305,10 @@ pub(crate) unsafe extern "thiscall" fn rus_prm_create_title_playoff_stage(this: 
 
 /// Comparer for `rus_prm_create_title_playoff_stage`: only the original (it builds the stage); the pair count
 /// against the plan, and with a pair a stage in the first slot.
-pub(crate) unsafe extern "thiscall" fn compare_rus_prm_create_title_playoff_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_rus_prm_create_title_playoff_stage(this: u32) {
     let l = League(this);
     let plan = top_two_level(l) as u8;
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_RUS_PRM_CREATE_TITLE_PLAYOFF_STAGE)(this);
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_RUS_PRM_CREATE_TITLE_PLAYOFF_STAGE as u32)(this);
     let n = read_u8(this + rus_prm::TITLE_PLAYOFF_PAIR_COUNT);
     let ok = n == plan && (plan == 0 || read_usize(l.stages()) != 0);
     SCOREBOARD.record(ok, || format!("rus_prm_create_title_playoff_stage({:#x}) pairs {} plan {}", this, n, plan));
@@ -322,7 +322,7 @@ pub(crate) unsafe extern "thiscall" fn compare_rus_prm_create_title_playoff_stag
 /// otherwise the tie is dropped (`league::COMPLETE` and `league::TIEBREAK_MATCHES` = 0) and the positions and statuses
 /// are worked out again (virtual `league_vtable::UPDATE_POSITIONS_AND_STATUS`).
 /// Original: `RusPrm::update_for_date` (0x7ec160, rus_prm.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn rus_prm_update_for_date(this: usize, date: usize, flag: u32) -> u8 {
+pub(crate) unsafe extern "thiscall" fn rus_prm_update_for_date(this: u32, date: u32, flag: u32) -> u8 {
     let l = League(this);
     let r = exe::league_update_for_date(this, date, flag);
     if l.complete() == 0 || l.stage_count() != 0 || flag == 0 || l.tiebreak_matches() == 0 {
@@ -343,8 +343,8 @@ pub(crate) unsafe extern "thiscall" fn rus_prm_update_for_date(this: usize, date
 }
 
 /// Comparer for `rus_prm_update_for_date`: only the original (the day's matches and news run inside it).
-pub(crate) unsafe extern "thiscall" fn compare_rus_prm_update_for_date(this: usize, date: usize, flag: u32) -> u8 {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> u8>(IDX_RUS_PRM_UPDATE_FOR_DATE)(this, date, flag)
+pub(crate) unsafe extern "thiscall" fn compare_rus_prm_update_for_date(this: u32, date: u32, flag: u32) -> u8 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u8>(IDX_RUS_PRM_UPDATE_FOR_DATE as u32)(this, date, flag)
 }
 
 /// The staff records by a club's status in the Russian Premier League. In the league (stage 0xff) the common routine
@@ -361,7 +361,7 @@ pub(crate) unsafe extern "thiscall" fn compare_rus_prm_update_for_date(this: usi
 /// statuses (virtual `league_vtable::UPDATE_POSITIONS_AND_STATUS`) and closed again (1). The play-off always returns
 /// −1; a loser (any other status) changes nothing.
 /// Original: `RusPrm::update_staff_records_for_status` (0x7ebc40, rus_prm.cpp, thiscall, ret 0x18).
-pub(crate) unsafe extern "thiscall" fn rus_prm_update_staff_records_for_status(this: usize, club: usize, status: u32, stage: u32, a4: u32, game: usize, a6: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn rus_prm_update_staff_records_for_status(this: u32, club: u32, status: u32, stage: u32, a4: u32, game: u32, a6: u32) -> u32 {
     let game = Fixture(game);
     if stage as u8 == 0xff {
         covered!("cx13_12 russian staff records");
@@ -372,8 +372,8 @@ pub(crate) unsafe extern "thiscall" fn rus_prm_update_staff_records_for_status(t
     }
     covered!("cx13_12 russian play-off winner");
     let l = League(this);
-    let in_game = |c: usize| c == game.home_club().addr() || c == game.away_club().addr();
-    let row = |k: i16| l.table() + (k as isize as usize).wrapping_mul(league_table_row::SIZE);
+    let in_game = |c: u32| c == game.home_club().addr() || c == game.away_club().addr();
+    let row = |k: i16| l.table() + (k as i32 as u32).wrapping_mul(league_table_row::SIZE);
     let mut k: i16 = 0;
     while k < l.club_count() as i16 {
         if read_usize(row(k)) == club {
@@ -408,8 +408,8 @@ pub(crate) unsafe extern "thiscall" fn rus_prm_update_staff_records_for_status(t
 
 /// Comparer for `rus_prm_update_staff_records_for_status`: only the original (it adds records, or reorders the table
 /// and recomputes the statuses); in the play-off the result must be −1.
-pub(crate) unsafe extern "thiscall" fn compare_rus_prm_update_staff_records_for_status(this: usize, club: usize, status: u32, stage: u32, a4: u32, game: usize, a6: u32) -> u32 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, usize, u32) -> u32>(IDX_RUS_PRM_UPDATE_STAFF_RECORDS_FOR_STATUS)(this, club, status, stage, a4, game, a6);
+pub(crate) unsafe extern "thiscall" fn compare_rus_prm_update_staff_records_for_status(this: u32, club: u32, status: u32, stage: u32, a4: u32, game: u32, a6: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32) -> u32>(IDX_RUS_PRM_UPDATE_STAFF_RECORDS_FOR_STATUS as u32)(this, club, status, stage, a4, game, a6);
     SCOREBOARD.record(stage as u8 == 0xff || r == 0xffff_ffff, || format!("rus_prm_update_staff_records_for_status({:#x}, {:#x}, status {}, stage {}) original={}", this, club, status as u8, stage as u8 as i8, r as i32));
     r
 }
@@ -428,7 +428,7 @@ pub(crate) unsafe extern "thiscall" fn compare_rus_prm_update_staff_records_for_
 /// Defect of the original: the finals dates are 31 (round 30 on 12 November), written past the end of the 30-round table
 /// (a heap overflow of the round record at index 30); the copy reserves room for it (correction, 24/11/2026).
 /// Original: `RusPrm::create_schedule` (0x7ead50, rus_prm.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn rus_prm_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn rus_prm_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
     let l = League(this);
     match stage as u8 {
         0xff => {
@@ -471,8 +471,8 @@ pub(crate) unsafe extern "thiscall" fn rus_prm_create_schedule(this: usize, stag
 
 /// Comparer for `rus_prm_create_schedule`: side by side (`compare_staged_schedule`; the season as league rounds, the
 /// play-off as cup rounds); with Russia at the finals only the original (its table overflow is not done twice).
-pub(crate) unsafe extern "thiscall" fn compare_rus_prm_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_RUS_PRM_CREATE_SCHEDULE);
+pub(crate) unsafe extern "thiscall" fn compare_rus_prm_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_RUS_PRM_CREATE_SCHEDULE as u32);
     if stage as u8 == 0xff && russia_at_finals() {
         return o(this, stage, rounds, extra, league);
     }
@@ -487,11 +487,11 @@ pub(crate) unsafe fn top_two_level(l: League) -> bool {
 }
 
 /// Swaps two table rows of 0x3b bytes (`league_table_row::SIZE`), through a copy of the first.
-pub(crate) unsafe fn swap_table_rows(a: usize, b: usize) {
-    let mut tmp = [0u8; league_table_row::SIZE];
-    core::ptr::copy_nonoverlapping(a as *const u8, tmp.as_mut_ptr(), league_table_row::SIZE);
-    core::ptr::copy_nonoverlapping(b as *const u8, a as *mut u8, league_table_row::SIZE);
-    core::ptr::copy_nonoverlapping(tmp.as_ptr(), b as *mut u8, league_table_row::SIZE);
+pub(crate) unsafe fn swap_table_rows(a: u32, b: u32) {
+    let mut tmp = [0u8; league_table_row::SIZE as usize];
+    core::ptr::copy_nonoverlapping(a as *const u8, tmp.as_mut_ptr(), league_table_row::SIZE as usize);
+    core::ptr::copy_nonoverlapping(b as *const u8, a as *mut u8, league_table_row::SIZE as usize);
+    core::ptr::copy_nonoverlapping(tmp.as_ptr(), b as *mut u8, league_table_row::SIZE as usize);
 }
 
 /// True when Russia plays at the finals this season: with the competition table (`G_COMP_OBJECT_TABLE`), the World
@@ -521,7 +521,7 @@ pub(crate) unsafe fn rus_prm_title_play_off_round(this: League) -> EngCcCupCupRo
 }
 
 /// The Russian Premier League's play-off pair count (a byte; written by RusPrm::create_title_playoff_stage 0x7eba90).
-pub(crate) const RUS_PRM_PLAY_OFF_PAIRS: usize = 0xee;
+pub(crate) const RUS_PRM_PLAY_OFF_PAIRS: u32 = 0xee;
 
 /// The Russian title play-off (stage 0): one single-leg round drawn on 13 November and played on 18 November; the team,
 /// tie and entrant counts come from the play-off pair count (`rus_prm_title_play_off_round`).

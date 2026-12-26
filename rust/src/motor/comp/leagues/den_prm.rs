@@ -14,7 +14,7 @@ use super::*;
 /// DenPrm::create_table (0x5538d0) and the boxes of den_prm.cpp (0x9b8e6c) at 0x21b, 0x222, 0x228, 0x22f; after, the
 /// First and Second Divisions' start_new_season (virtual `comp_vtable::START_NEW_SEASON`, no null check). After a box: 0.
 /// Original: `DenPrm::start_new_season` (0x553aa0, den_prm.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn den_prm_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn den_prm_start_new_season(this: u32) -> u32 {
     let this = League(this);
     top_division_turnover(this, || {
         promotion_relegation_chain(this, 1);
@@ -43,7 +43,7 @@ pub(crate) unsafe extern "thiscall" fn den_prm_start_new_season(this: usize) -> 
 /// (its club count read again on each step) with status 3 goes down (League::get_table_row, called twice as the
 /// original, and League::relegate_club_to_division(this, club, the lowest division's record, 1)). The list is freed.
 /// Original: `DenPrm::refresh_second_division_clubs` (0x553cb0, den_prm.cpp, thiscall: ecx = the Superliga, ret 0).
-pub(crate) unsafe extern "thiscall" fn den_prm_refresh_second_division_clubs(this: usize) {
+pub(crate) unsafe extern "thiscall" fn den_prm_refresh_second_division_clubs(this: u32) {
     let second = comp_by_global(KEY_CLUB_COMP_DANISH_SECOND_DIVISION);
     let list = exe::crt_malloc((read_usize(G_CLUB_COUNT) as u32).wrapping_mul(4));
     if list == 0 {
@@ -59,7 +59,7 @@ pub(crate) unsafe extern "thiscall" fn den_prm_refresh_second_division_clubs(thi
         }
         let (d, nation) = (read_usize(club + club::DIVISION), read_usize(club + club::NATION));
         if d != 0 && nation != 0 && read_usize(nation) == read_usize(KEY_NATION_DENMARK) && read_usize(d) == read_usize(KEY_CLUB_COMP_A_LOWER_DIVISION) {
-            write_usize(list + (n as u16 as i16 as isize as usize).wrapping_mul(4), club);
+            write_usize(list + (n as u16 as i16 as i32 as u32).wrapping_mul(4), club);
             n = n.wrapping_add(1);
         }
         i += 1;
@@ -85,14 +85,14 @@ pub(crate) unsafe extern "thiscall" fn den_prm_refresh_second_division_clubs(thi
 }
 
 /// Comparer for `den_prm_start_new_season`: only the original runs (it draws and rebuilds); the year must go up by one.
-pub(crate) unsafe extern "thiscall" fn compare_den_prm_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_DEN_PRM_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_den_prm_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_DEN_PRM_START_NEW_SEASON as u32);
     compare_state_league_new_season("den_prm_start_new_season", League(this), || o(this))
 }
 
 /// Comparer for `den_prm_refresh_second_division_clubs`: only the original runs (it draws); with at least one
 /// candidate, the Second Division's clubs of status 3 must end in the lowest division.
-pub(crate) unsafe extern "thiscall" fn compare_den_prm_refresh_second_division_clubs(this: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_den_prm_refresh_second_division_clubs(this: u32) {
     let mut candidates = 0;
     for i in 0..read_usize(G_CLUB_COUNT) {
         let c = read_usize(G_CLUB_TABLE) + i * club::SIZE;
@@ -105,18 +105,18 @@ pub(crate) unsafe extern "thiscall" fn compare_den_prm_refresh_second_division_c
         }
     }
     let l = League(comp_by_global(KEY_CLUB_COMP_DANISH_SECOND_DIVISION));
-    let mut planned: Vec<usize> = Vec::new();
+    let mut planned: Vec<u32> = Vec::new();
     if candidates >= 4 && l.table() != 0 {
-        for i in 0..l.club_count() as usize {
+        for i in 0..l.club_count() as u32 {
             let row = l.table() + i * league_table_row::SIZE;
             if read_u8(row + league_table_row::STATUS) == 3 {
                 planned.push(read_usize(row));
             }
         }
     }
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DEN_PRM_REFRESH_SECOND_DIVISION_CLUBS)(this);
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DEN_PRM_REFRESH_SECOND_DIVISION_CLUBS as u32)(this);
     let lower = comp_record_of(KEY_CLUB_COMP_A_LOWER_DIVISION);
-    let wrong: Vec<usize> = planned.iter().copied().filter(|&c| read_usize(c + club::DIVISION) != lower).collect();
+    let wrong: Vec<u32> = planned.iter().copied().filter(|&c| read_usize(c + club::DIVISION) != lower).collect();
     SCOREBOARD.record(wrong.is_empty(), || format!("den_prm_refresh_second_division_clubs({:#x}): relegated clubs not in the lowest division {:x?}", this, wrong));
 }
 
@@ -128,15 +128,15 @@ pub(crate) unsafe extern "thiscall" fn compare_den_prm_refresh_second_division_c
 /// (`exe::crt_malloc`; out of memory, the error box of line 0xa6 and 0) with each round's date and TV slots
 /// (`league_round_set_date`, `league_round_set_match_slot`, cdecl).
 /// Original: `DenPrm::create_schedule` (0x552900, den_prm.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn den_prm_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn den_prm_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
     let year = League(this).year();
     let p = if (year as i32) % 2 != 0 { &DEN_PRM_ODD_YEAR } else { &DEN_PRM_EVEN_YEAR };
     create_league_schedule(League(this), stage, rounds, extra, league, p)
 }
 
 /// Comparer for `den_prm_create_schedule`: side by side, the copy's table freed (`compare_cfa_schedule`).
-pub(crate) unsafe extern "thiscall" fn compare_den_prm_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_DEN_PRM_CREATE_SCHEDULE);
+pub(crate) unsafe extern "thiscall" fn compare_den_prm_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_DEN_PRM_CREATE_SCHEDULE as u32);
     compare_cfa_schedule("den_prm_create_schedule", stage, rounds, extra, league, || o(this, stage, rounds, extra, league), |r, e, l| den_prm_create_schedule(this, stage, r, e, l))
 }
 
@@ -144,13 +144,13 @@ pub(crate) unsafe extern "thiscall" fn compare_den_prm_create_schedule(this: usi
 /// clubs move to the generic lower division (`KEY_CLUB_COMP_A_LOWER_DIVISION`); with no saved state, the rules, the
 /// table, the fixtures, the order, the statistics and the predicted positions (`construct_nation_division`).
 /// Original: `DenPrm::DenPrm` (0x5525e0, den_prm.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_den_prm(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_den_prm(this: u32, year: u32, record: u32) -> u32 {
     construct_nation_division(League(this), year, record, &DEN_PRM_DIVISION, || {
         // mwc5: the Kvalifikationsraekken clubs go to the lower division before the load
         let kval = read_usize(KEY_CLUB_COMP_DANISH_KVALIFIKATIONSRAEKKEN);
         let mut i = 0i32;
         while i < read_usize(G_CLUB_COUNT) as i32 {
-            let club = Club(read_usize(G_CLUB_TABLE) + i as usize * club::SIZE);
+            let club = Club(read_usize(G_CLUB_TABLE) + i as u32 * club::SIZE);
             let comp = club.division().addr();
             if comp != 0 && read_usize(comp) == kval {
                 covered!("mwc_5 kvalifikationsraekken club moved");
@@ -162,8 +162,8 @@ pub(crate) unsafe extern "thiscall" fn construct_den_prm(this: usize, year: u32,
 }
 
 /// Comparer for `construct_den_prm`: only the original runs (`compare_nation_division_ctor`).
-pub(crate) unsafe extern "thiscall" fn compare_construct_den_prm(this: usize, year: u32, record: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_DEN_PRM);
+pub(crate) unsafe extern "thiscall" fn compare_construct_den_prm(this: u32, year: u32, record: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_DEN_PRM as u32);
     compare_nation_division_ctor("construct_den_prm", League(this), year, record, &DEN_PRM_DIVISION, || o(this, year, record))
 }
 
@@ -173,14 +173,14 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_den_prm(this: usize, ye
 /// substitutions; then builds the main-stage round table through virtual +0x3c into `league::ROUND_DATES`
 /// (`fra_first_apply_league_rules`). Returns 1.
 /// Original: `DenPrm::set_up_rules` (0x553a00, den_prm.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn den_prm_set_up_rules(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn den_prm_set_up_rules(this: u32) -> u32 {
     covered!("mwc_5 den prm rules");
     fra_first_apply_league_rules(League(this), &den_prm_rules(this))
 }
 
 /// Comparer for `den_prm_set_up_rules`: a dry run (`compare_nation_league_rules`).
-pub(crate) unsafe extern "thiscall" fn compare_den_prm_set_up_rules(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_DEN_PRM_SET_UP_RULES);
+pub(crate) unsafe extern "thiscall" fn compare_den_prm_set_up_rules(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_DEN_PRM_SET_UP_RULES as u32);
     compare_nation_league_rules("den_prm_set_up_rules", League(this), den_prm_rules(this), || o(this), || den_prm_set_up_rules(this))
 }
 
@@ -191,20 +191,20 @@ pub(crate) unsafe extern "thiscall" fn compare_den_prm_set_up_rules(this: usize)
 /// (League::init_table_row); not full: 0. Full: the fund `+0x28` (League::calc_prize_fund, share 0xc350), the prize
 /// mode `+0xe1` = 1, the TV money (League::pay_tv_rights, 0x186a0 to every club) and 1.
 /// Original: `DenPrm::create_table` (0x5538d0, den_prm.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn den_prm_create_table(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn den_prm_create_table(this: u32) -> u32 {
     eng_prm_fill_league_table(League(this), 0xc, 0x9b8e6c, 0x1ab, KEY_CLUB_COMP_DANISH_PREMIER_DIVISION, 0xc350, || {
         eng_prm_pay_tv_rights(this, 0x186a0, 0); // mwc5: the TV money of each club
     })
 }
 
 /// Comparer for `den_prm_create_table`: only the original runs, against the plan (`compare_nation_league_table`).
-pub(crate) unsafe extern "thiscall" fn compare_den_prm_create_table(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_DEN_PRM_CREATE_TABLE);
+pub(crate) unsafe extern "thiscall" fn compare_den_prm_create_table(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_DEN_PRM_CREATE_TABLE as u32);
     compare_nation_league_table("den_prm_create_table", League(this), 0xc, KEY_CLUB_COMP_DANISH_PREMIER_DIVISION, Some(0xc350), || o(this))
 }
 
 /// The rule writes of the Danish Superliga (offset, size, value).
-pub(crate) unsafe fn den_prm_rules(this: usize) -> Vec<(usize, u8, u32)> {
+pub(crate) unsafe fn den_prm_rules(this: u32) -> Vec<(u32, u8, u32)> {
     let _ = this;
     let mut v = vec![(0x3c, 2, 3), (0xc3, 1, 1), (0xc4, 1, 2), (0xab, 2, 0), (0xdb, 2, 0), (0x42, 1, 1), (0xc5, 1, 1), (0xc6, 1, 2), (0xc7, 1, 0), (0xbe, 1, 0), (0xbf, 1, 0), (0xc0, 1, 0), (0xc1, 1, 2), (0x1c, 4, 0xffff_ffff), (0x52, 1, 2), (0x4a, 1, 3), (0x20, 4, read_usize(KEY_CLUB_COMP_DANISH_FIRST_DIVISION) as u32), (0x49, 1, 4)];
     v.push((0xc2, 1, 3)); // mwc5: the Danish Superliga points for a win
@@ -302,20 +302,20 @@ pub(crate) const DEN_PRM_EVEN_YEAR_ROUNDS: [FraThirdLeagueRound; 33] = [
 
 /// Destroys the Danish Superliga (`drop_plain_league`).
 /// Original: `DenPrm::~DenPrm` (0x552870, den_prm.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_den_prm(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_den_prm(this: u32) {
     drop_plain_league(this, 0x9696e4);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_den_prm(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_DEN_PRM)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_den_prm(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_DEN_PRM as u32)(this)
 }
 
 /// The scalar deleting destructor of the Danish Superliga: `DenPrm::~DenPrm` and, with bit 0 of `flags`, the object (`delete_through`).
 /// Original: `DenPrm::scalar_deleting_destructor` (0x552850, den_prm.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_den_prm(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_den_prm(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x552870)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_den_prm(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_DEN_PRM)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_den_prm(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_DEN_PRM as u32)(this, flags)
 }

@@ -8,7 +8,7 @@ pub(crate) unsafe extern "C" fn os_get_total_physical_memory_mb() -> i32 {
 
 /// Comparer for `os_get_total_physical_memory_mb`: the same value.
 pub(crate) unsafe extern "C" fn compare_os_get_total_physical_memory_mb() -> i32 {
-    let r = original_fn::<unsafe extern "C" fn() -> i32>(IDX_OS_GET_TOTAL_PHYSICAL_MEMORY_MB)();
+    let r = original_fn::<unsafe extern "C" fn() -> i32>(IDX_OS_GET_TOTAL_PHYSICAL_MEMORY_MB as u32)();
     let n = os_get_total_physical_memory_mb();
     SCOREBOARD.record(r == n, || format!("os_get_total_physical_memory_mb: original={} rust={}", r, n));
     r
@@ -28,7 +28,7 @@ pub(crate) unsafe extern "C" fn os_get_free_memory_mb() -> u32 {
 
 /// Comparer for `os_get_free_memory_mb` (the reading may move between the calls).
 pub(crate) unsafe extern "C" fn compare_os_get_free_memory_mb() -> u32 {
-    let o = original_fn::<unsafe extern "C" fn() -> u32>(IDX_OS_GET_FREE_MEMORY_MB);
+    let o = original_fn::<unsafe extern "C" fn() -> u32>(IDX_OS_GET_FREE_MEMORY_MB as u32);
     compare_os_reading("os_get_free_memory_mb", || o(), || os_get_free_memory_mb())
 }
 
@@ -42,12 +42,12 @@ pub(crate) unsafe extern "C" fn compare_os_get_free_memory_mb() -> u32 {
 /// Fixed defect of the original: `GetProcAddress` was not checked (a library without `cpuspeed` crashed the game).
 /// Original: `os_get_cpu_speed_class` (0x7a1750, os.cpp, cdecl, the answer in al).
 pub(crate) unsafe extern "C" fn os_get_cpu_speed_class() -> u8 {
-    let load: unsafe extern "system" fn(usize) -> usize = core::mem::transmute(read_usize(os_imports::LOAD_LIBRARY_A));
-    let proc_address: unsafe extern "system" fn(usize, usize) -> usize = core::mem::transmute(read_usize(os_imports::GET_PROC_ADDRESS));
-    let free: unsafe extern "system" fn(usize) -> u32 = core::mem::transmute(read_usize(os_imports::FREE_LIBRARY));
-    let system_info: unsafe extern "system" fn(*mut u32) = core::mem::transmute(read_usize(os_imports::GET_SYSTEM_INFO));
-    let sprintf: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
-    let path = exe::utils_build_file_path(0x9b5348usize, 0xa6a3ccusize); // "CM3_DATA", "cpuinf32.dll"
+    let load: unsafe extern "system" fn(u32) -> u32 = core::mem::transmute(read_usize(os_imports::LOAD_LIBRARY_A) as usize);
+    let proc_address: unsafe extern "system" fn(u32, u32) -> u32 = core::mem::transmute(read_usize(os_imports::GET_PROC_ADDRESS) as usize);
+    let free: unsafe extern "system" fn(u32) -> u32 = core::mem::transmute(read_usize(os_imports::FREE_LIBRARY) as usize);
+    let system_info: unsafe extern "system" fn(*mut u32) = core::mem::transmute(read_usize(os_imports::GET_SYSTEM_INFO) as usize);
+    let sprintf: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
+    let path = exe::utils_build_file_path(0x9b5348u32, 0xa6a3ccu32); // "CM3_DATA", "cpuinf32.dll"
     sprintf(GUI_SCRATCH_TEXT, 0x991944, path); // "%s"
     let library = load(GUI_SCRATCH_TEXT);
     let mut speed = OS_UNKNOWN as i16;
@@ -58,7 +58,7 @@ pub(crate) unsafe extern "C" fn os_get_cpu_speed_class() -> u8 {
         if entry == 0 {
             fixed!("0x7a1750", "cpuinf32.dll without cpuspeed: unknown speed");
         } else {
-            let cpuspeed: unsafe extern "C" fn(*mut u32, u32) -> *const u32 = core::mem::transmute(entry);
+            let cpuspeed: unsafe extern "C" fn(*mut u32, u32) -> *const u32 = core::mem::transmute(entry as usize);
             let mut scratch = [0u32; 8];
             let answer = cpuspeed(scratch.as_mut_ptr(), 0);
             if !answer.is_null() {
@@ -82,7 +82,7 @@ pub(crate) unsafe extern "C" fn os_get_cpu_speed_class() -> u8 {
 
 /// Comparer for `os_get_cpu_speed_class`: the same class (the speed is measured again; the classes are wide).
 pub(crate) unsafe extern "C" fn compare_os_get_cpu_speed_class() -> u8 {
-    let o = original_fn::<unsafe extern "C" fn() -> u8>(IDX_OS_GET_CPU_SPEED_CLASS);
+    let o = original_fn::<unsafe extern "C" fn() -> u8>(IDX_OS_GET_CPU_SPEED_CLASS as u32);
     compare_os_reading("os_get_cpu_speed_class", || o(), || os_get_cpu_speed_class())
 }
 
@@ -95,8 +95,8 @@ pub(crate) unsafe extern "C" fn compare_os_get_cpu_speed_class() -> u8 {
 /// (no KERNEL32 line 0x13d, no function 0x14b, the call 0x158) and answers 150; the old call failing answers 150 without
 /// a box.
 /// Original: `os_get_free_disk_space_mb` (0x7a1820, os.cpp, cdecl).
-pub(crate) unsafe extern "C" fn os_get_free_disk_space_mb(path: usize) -> u32 {
-    let version_ex: unsafe extern "system" fn(*mut u32) -> u32 = core::mem::transmute(read_usize(os_imports::GET_VERSION_EX_A));
+pub(crate) unsafe extern "C" fn os_get_free_disk_space_mb(path: u32) -> u32 {
+    let version_ex: unsafe extern "system" fn(*mut u32) -> u32 = core::mem::transmute(read_usize(os_imports::GET_VERSION_EX_A) as usize);
     let mut version = [0u32; 0x25];
     version[0] = 0x94;
     if version_ex(version.as_mut_ptr()) == 0 {
@@ -109,16 +109,16 @@ pub(crate) unsafe extern "C" fn os_get_free_disk_space_mb(path: usize) -> u32 {
     }
     if old_95 {
         covered!("sx16_6 old Windows 95 disk space");
-        let free_space: unsafe extern "system" fn(usize, *mut u32, *mut u32, *mut u32, *mut u32) -> u32 = core::mem::transmute(read_usize(os_imports::GET_DISK_FREE_SPACE_A));
+        let free_space: unsafe extern "system" fn(u32, *mut u32, *mut u32, *mut u32, *mut u32) -> u32 = core::mem::transmute(read_usize(os_imports::GET_DISK_FREE_SPACE_A) as usize);
         let (mut per_cluster, mut per_sector, mut clusters, mut total) = (0u32, 0u32, 0u32, 0u32);
         if free_space(path, &mut per_cluster, &mut per_sector, &mut clusters, &mut total) == 0 {
             return OS_UNKNOWN;
         }
         return per_cluster.wrapping_mul(per_sector).wrapping_mul(clusters) >> 20;
     }
-    let load: unsafe extern "system" fn(usize) -> usize = core::mem::transmute(read_usize(os_imports::LOAD_LIBRARY_A));
-    let proc_address: unsafe extern "system" fn(usize, usize) -> usize = core::mem::transmute(read_usize(os_imports::GET_PROC_ADDRESS));
-    let free: unsafe extern "system" fn(usize) -> u32 = core::mem::transmute(read_usize(os_imports::FREE_LIBRARY));
+    let load: unsafe extern "system" fn(u32) -> u32 = core::mem::transmute(read_usize(os_imports::LOAD_LIBRARY_A) as usize);
+    let proc_address: unsafe extern "system" fn(u32, u32) -> u32 = core::mem::transmute(read_usize(os_imports::GET_PROC_ADDRESS) as usize);
+    let free: unsafe extern "system" fn(u32) -> u32 = core::mem::transmute(read_usize(os_imports::FREE_LIBRARY) as usize);
     let kernel = load(0xa6a3f0); // "KERNEL32.DLL"
     if kernel == 0 {
         show_error_box(OS_CPP_PATH, 0x13d);
@@ -130,7 +130,7 @@ pub(crate) unsafe extern "C" fn os_get_free_disk_space_mb(path: usize) -> u32 {
         free(kernel);
         return OS_UNKNOWN;
     }
-    let free_space_ex: unsafe extern "system" fn(usize, *mut u64, *mut u64, *mut u64) -> u32 = core::mem::transmute(function);
+    let free_space_ex: unsafe extern "system" fn(u32, *mut u64, *mut u64, *mut u64) -> u32 = core::mem::transmute(function as usize);
     let (mut available, mut total, mut free_total) = (0u64, 0u64, 0u64);
     if free_space_ex(path, &mut available, &mut total, &mut free_total) == 0 {
         show_error_box(OS_CPP_PATH, 0x158);
@@ -144,14 +144,14 @@ pub(crate) unsafe extern "C" fn os_get_free_disk_space_mb(path: usize) -> u32 {
 
 /// Comparer for `os_get_free_disk_space_mb` (the reading may move between the calls; the error boxes only through
 /// the original, which shows them first).
-pub(crate) unsafe extern "C" fn compare_os_get_free_disk_space_mb(path: usize) -> u32 {
-    let o = original_fn::<unsafe extern "C" fn(usize) -> u32>(IDX_OS_GET_FREE_DISK_SPACE_MB);
+pub(crate) unsafe extern "C" fn compare_os_get_free_disk_space_mb(path: u32) -> u32 {
+    let o = original_fn::<unsafe extern "C" fn(u32) -> u32>(IDX_OS_GET_FREE_DISK_SPACE_MB as u32);
     compare_os_reading("os_get_free_disk_space_mb", || o(path), || os_get_free_disk_space_mb(path))
 }
 
 /// `GlobalMemoryStatus` into a MEMORYSTATUS (32 bytes; only the length is set before the call, as in the original).
 pub(crate) unsafe fn os_memory_status() -> [u32; 8] {
-    let status: unsafe extern "system" fn(*mut u32) = core::mem::transmute(read_usize(os_imports::GLOBAL_MEMORY_STATUS));
+    let status: unsafe extern "system" fn(*mut u32) = core::mem::transmute(read_usize(os_imports::GLOBAL_MEMORY_STATUS) as usize);
     let mut m = [0u32; 8];
     m[0] = 0x20;
     status(m.as_mut_ptr());
@@ -169,7 +169,7 @@ pub(crate) unsafe fn compare_os_reading<R: PartialEq + Copy + core::fmt::Debug>(
 }
 
 /// The source path of os.cpp in the "Error" box ("E:\dev\CM3\cm3 00-01\si\code\os.cpp").
-pub(crate) const OS_CPP_PATH: usize = 0xa6a39c;
+pub(crate) const OS_CPP_PATH: u32 = 0xa6a39c;
 
 /// What the machine checks answer when they cannot measure: 150 (MB of disk, MHz of CPU).
 pub(crate) const OS_UNKNOWN: u32 = 0x96;

@@ -4,13 +4,13 @@ use super::*;
 /// July to October, a prize fund of 200,000, 5 substitutes named and 3 allowed, the discipline rule of the Scottish cups
 /// (0x19); then the fixture tree, the statistics and the predicted positions (`construct_british_cup`).
 /// Original: `ScoChalCup::ScoChalCup` (0x7ec980, sco_chal_cup.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_sco_chal_cup(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_sco_chal_cup(this: u32, year: u32, record: u32) -> u32 {
     construct_british_cup(Cup(this), year, record, &SCOTTISH_CHALLENGE_CUP, "mwb_1 new challenge cup")
 }
 
 /// Comparer for `construct_sco_chal_cup` (original only, then the plan).
-pub(crate) unsafe extern "thiscall" fn compare_construct_sco_chal_cup(this: usize, year: u32, record: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_SCO_CHAL_CUP);
+pub(crate) unsafe extern "thiscall" fn compare_construct_sco_chal_cup(this: u32, year: u32, record: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_SCO_CHAL_CUP as u32);
     compare_british_cup_ctor("construct_sco_chal_cup", Cup(this), year, record, &SCOTTISH_CHALLENGE_CUP, || o(this, year, record))
 }
 
@@ -20,13 +20,13 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_sco_chal_cup(this: usiz
 /// to the weekday of each round; tie-break code 3; category 4 then 6; no prize per round. Outside stage −1 it writes
 /// nothing and returns 0; out of memory, the box of line 0x97 and 0 (`eng_cc_cup_create_single_stage_round_table`).
 /// Original: `ScoChalCup::create_round_table` (0x7ecc40, sco_chal_cup.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn sco_chal_cup_create_round_table(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn sco_chal_cup_create_round_table(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> u32 {
     eng_cc_cup_create_single_stage_round_table(Cup(this), stage, rounds, extra, out, &CHALLENGE_CUP_ROUNDS, 0xa7ad70, 0x97, "mwb_1 challenge cup rounds")
 }
 
 /// Comparer for `sco_chal_cup_create_round_table` (side by side, the written rounds).
-pub(crate) unsafe extern "thiscall" fn compare_sco_chal_cup_create_round_table(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_SCO_CHAL_CUP_CREATE_ROUND_TABLE);
+pub(crate) unsafe extern "thiscall" fn compare_sco_chal_cup_create_round_table(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_SCO_CHAL_CUP_CREATE_ROUND_TABLE as u32);
     compare_cup_round_table("sco_chal_cup_create_round_table", stage, rounds, extra, out, || o(this, stage, rounds, extra, out),
         |r, e, s| sco_chal_cup_create_round_table(this, stage, r, e, s))
 }
@@ -34,16 +34,16 @@ pub(crate) unsafe extern "thiscall" fn compare_sco_chal_cup_create_round_table(t
 /// rule: the Scottish Challenge Cup is for the 30 clubs of the First, Second and Third Divisions (the Premier Division
 /// does not enter), in database order; it returns 1 with the list full, 0 otherwise and −1 out of memory
 /// Original: `ScoChalCup::collect_entrants` (0x7ed010, sco_chal_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn sco_chal_cup_collect_entrants(this: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn sco_chal_cup_collect_entrants(this: u32) -> i32 {
     challenge_cup_entrants(Cup(this)).0
 }
 
 /// Comparer for `sco_chal_cup_collect_entrants`: side by side, the return, the count and the list.
-pub(crate) unsafe extern "thiscall" fn compare_sco_chal_cup_collect_entrants(this: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn compare_sco_chal_cup_collect_entrants(this: u32) -> i32 {
     let this = Cup(this);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> i32>(IDX_SCO_CHAL_CUP_COLLECT_ENTRANTS);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> i32>(IDX_SCO_CHAL_CUP_COLLECT_ENTRANTS as u32);
     eng_cc_cup_compare_entrant_list("sco_chal_cup_collect_entrants", this, &[(this.addr() + cup::TEAM_COUNT, 2), (G_MOUSE_LEFT_BUTTON_DOWN, 4)], || o(this.addr()), || challenge_cup_entrants(this),
-        |_, n| n.clamp(0, 0x1e) as usize * 6)
+        |_, n| n.clamp(0, 0x1e) as u32 * 6)
 }
 
 /// The Challenge Cup turnover: frees last season's teams, rounds and ties, archives the statistics, moves to the next
@@ -52,13 +52,13 @@ pub(crate) unsafe extern "thiscall" fn compare_sco_chal_cup_collect_entrants(thi
 /// then the predicted positions (virtual +0x5c), whose eax it returns (`start_new_cup_season`: the same template as the
 /// Brazilian Cup's, checked instruction by instruction).
 /// Original: `ScoChalCup::start_new_season` (0x7ed130, sco_chal_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn sco_chal_cup_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn sco_chal_cup_start_new_season(this: u32) -> u32 {
     start_new_cup_season(Cup(this), 0x7ed010, 0xa7ad70, [0x180, 0x187, 0x18e], 1, "mwb_4 challenge cup turnover") // mwb4: the next Challenge Cup
 }
 
 /// Comparer for `sco_chal_cup_start_new_season`: only the original runs; the year went up by one.
-pub(crate) unsafe extern "thiscall" fn compare_sco_chal_cup_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_SCO_CHAL_CUP_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_sco_chal_cup_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_SCO_CHAL_CUP_START_NEW_SEASON as u32);
     compare_cup_new_season("sco_chal_cup_start_new_season", Cup(this), || o(this))
 }
 
@@ -117,33 +117,33 @@ pub(crate) const CHALLENGE_CUP_ROUNDS: [EngCcCupCupRound; 5] = [
 
 /// Destroys the Scottish Challenge Cup (`drop_national_cup`).
 /// Original: `ScoChalCup::~ScoChalCup` (0x7ecb70, sco_chal_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_sco_chal_cup(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_sco_chal_cup(this: u32) {
     drop_national_cup(this, 0x96f374);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_sco_chal_cup(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_SCO_CHAL_CUP)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_sco_chal_cup(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_SCO_CHAL_CUP as u32)(this)
 }
 
 /// The scalar deleting destructor of the Scottish Challenge Cup: `ScoChalCup::~ScoChalCup` and, with bit 0 of `flags`, the object (`delete_through`).
 /// Original: `ScoChalCup::scalar_deleting_destructor` (0x7ecb50, sco_chal_cup.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_sco_chal_cup(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_sco_chal_cup(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x7ecb70)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_sco_chal_cup(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_SCO_CHAL_CUP)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_sco_chal_cup(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_SCO_CHAL_CUP as u32)(this, flags)
 }
 
 /// The rounds of the Scottish Challenge Cup and of the two other cups that share the virtual (vtables 0x96a360 and
 /// 0x96cd30): a prize fund of 200,000 and the round table (`set_up_prize_rounds`). Returns 1.
 /// Original: `ScoChalCup::set_up_rounds` (0x7ed2e0, sco_chal_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn sco_chal_cup_set_up_rounds(this: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn sco_chal_cup_set_up_rounds(this: u32) -> i32 {
     covered!("cx03_8 cup rounds with a 200,000 prize fund");
     set_up_prize_rounds(Cup(this), 200_000)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_sco_chal_cup_set_up_rounds(this: usize) -> i32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> i32>(IDX_SCO_CHAL_CUP_SET_UP_ROUNDS);
+pub(crate) unsafe extern "thiscall" fn compare_sco_chal_cup_set_up_rounds(this: u32) -> i32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> i32>(IDX_SCO_CHAL_CUP_SET_UP_ROUNDS as u32);
     compare_set_up_prize_rounds("sco_chal_cup_set_up_rounds", Cup(this), || o(this), || sco_chal_cup_set_up_rounds(this))
 }

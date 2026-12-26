@@ -1,8 +1,8 @@
 use super::*;
 
 /// Staff record of id (G_STAFF_TABLE, 0x6e bytes).
-pub(crate) unsafe fn month_ratings_staff_by_id(id: i32) -> usize {
-    read_usize(G_STAFF_TABLE).wrapping_add((id as usize).wrapping_mul(staff::SIZE))
+pub(crate) unsafe fn month_ratings_staff_by_id(id: i32) -> u32 {
+    read_usize(G_STAFF_TABLE).wrapping_add((id as u32).wrapping_mul(staff::SIZE))
 }
 
 /// Records every player's rating from a match into the month ratings.
@@ -13,11 +13,11 @@ pub(crate) unsafe fn month_ratings_staff_by_id(id: i32) -> usize {
 /// on (`.minute_on()` = 0xff), the person (id at +0) below the person count `G_STAFF_COUNT` goes to the month ratings
 /// (`exe::month_ratings_add_player_rating`).
 /// Original: `MONTH_RATINGS::record_match_ratings` (0x767ee0, month_ratings.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn record_match_ratings(this: usize, game: usize, fixture: usize) {
+pub(crate) unsafe extern "thiscall" fn record_match_ratings(this: u32, game: u32, fixture: u32) {
     let _ = game;
     let mut side = fixture.wrapping_add(0x190);
     for l in 0..2 { // cpw5: os dois lados
-        for k in 0..0x14usize {
+        for k in 0..0x14u32 {
             let e = MatchRecordRow(side + k * match_record_row::SIZE);
             if e.position() == row_slot::EMPTY {
                 continue;
@@ -39,7 +39,7 @@ pub(crate) unsafe extern "thiscall" fn record_match_ratings(this: usize, game: u
 }
 
 /// Adds a slot's match rating (+0x35) to word +8 of a 12-byte record and counts one more game at +0xa.
-pub(crate) unsafe fn add_match_rating(r: usize, e: usize) {
+pub(crate) unsafe fn add_match_rating(r: u32, e: u32) {
     let e = MatchRecordRow(e);
     let s = (r + 8) as *mut u16;
     core::ptr::write_unaligned(s, core::ptr::read_unaligned(s).wrapping_add(e.match_grade() as u16));
@@ -55,11 +55,11 @@ pub(crate) unsafe fn add_match_rating(r: usize, e: usize) {
 /// club's `.division()`; the age from the person's `.age()`) and adds the rating (`add_match_rating`). Out of memory:
 /// the table pointer becomes 0 (capacity already +300), the error box (`month_ratings.cpp 277`) and nothing else.
 /// Original: `MONTH_RATINGS::add_player_rating` (0x767fa0, month_ratings.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn add_player_rating(this: usize, e: usize) {
+pub(crate) unsafe extern "thiscall" fn add_player_rating(this: u32, e: u32) {
     let id = read_i32(e);
     let n = read_i32(this + 4);
     let mut table = read_usize(this);
-    for k in 0..n.max(0) as usize {
+    for k in 0..n.max(0) as u32 {
         let r = table + k * 12;
         if read_i32(r) == id {
             return add_match_rating(r, e);
@@ -90,7 +90,7 @@ pub(crate) unsafe extern "thiscall" fn add_player_rating(this: usize, e: usize) 
             league = read_i32(l);
         }
     }
-    let r = table + (n as usize) * 12;
+    let r = table + (n as u32) * 12;
     write_u32(r, id as u32);
     write_u32(r + 4, league as u32);
     write_u16(r + 8, 0);
@@ -110,7 +110,7 @@ pub(crate) unsafe extern "thiscall" fn add_player_rating(this: usize, e: usize) 
 /// after 3 have been counted; with a league, the current league of the person's club (`staff::CLUB_JOB`, `.division()`)
 /// must also be the requested one. None: 0.
 /// Original: `MONTH_RATINGS::find_best_player` (0x768130, month_ratings.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn find_best_player(this: usize, league: i32, age: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn find_best_player(this: u32, league: i32, age: u32) -> u32 {
     covered!("cpw_5 sorted the ratings");
     exe::crt_qsort(read_usize(this), read_usize(this + 4) as u32, 0xc, 0x768200); // cpw5: sorts by the average
     let table = read_usize(this);
@@ -119,7 +119,7 @@ pub(crate) unsafe extern "thiscall" fn find_best_player(this: usize, league: i32
     let mut contados = 0i32;
     let mut minimum = 3i8;
     loop {
-        for k in 0..n.max(0) as usize {
+        for k in 0..n.max(0) as u32 {
             let r = table + k * 12;
             if league != -1 && read_i32(r + 4) != league {
                 continue;
@@ -159,7 +159,7 @@ pub(crate) unsafe extern "thiscall" fn find_best_player(this: usize, league: i32
 /// `MONTH_RATINGS::reset(month, year)`: the entry table is freed (`exe::crt_free`) and cleared, the count and the
 /// capacity become 0, and `month_ratings_fields::MONTH` / `YEAR` the new month and year.
 /// Original: `MONTH_RATINGS::reset` (0x767f60, award/month_ratings.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn month_ratings_reset(this: usize, month: u8, year: i16) {
+pub(crate) unsafe extern "thiscall" fn month_ratings_reset(this: u32, month: u8, year: i16) {
     covered!("mwg_5 month reset");
     let table = read_usize(this); // mwg5: the old month's table
     if table != 0 {
@@ -176,8 +176,8 @@ pub(crate) unsafe extern "thiscall" fn month_ratings_reset(this: usize, month: u
 ///
 /// The table is freed: it cannot run twice. Only the original runs, and what it guarantees is checked: an empty table
 /// with the month and year given.
-pub(crate) unsafe extern "thiscall" fn compare_month_ratings_reset(this: usize, month: u8, year: i16) {
-    original_fn::<unsafe extern "thiscall" fn(usize, u8, i16)>(IDX_MONTH_RATINGS_RESET)(this, month, year);
+pub(crate) unsafe extern "thiscall" fn compare_month_ratings_reset(this: u32, month: u8, year: i16) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u8, i16)>(IDX_MONTH_RATINGS_RESET as u32)(this, month, year);
     let ok = read_usize(this) == 0 && read_u32(this + 4) == 0 && read_u32(this + 8) == 0
         && read_u8(this + month_ratings_fields::MONTH) == month && read_i16(this + month_ratings_fields::YEAR) == year;
     SCOREBOARD.record(ok, || format!("month_ratings_reset({}, {}): table {:x} count {} capacity {} month {} year {}",
@@ -189,8 +189,8 @@ pub(crate) unsafe extern "thiscall" fn compare_month_ratings_reset(this: usize, 
 /// `b` with fewer than 3 (and `a` not): −1; otherwise the averages (the rating sum, i16 at +8, / `month_rating_entry::MATCHES`, signed)
 /// decide: −1 when `a`'s is higher, 1 when lower, 0 when equal. Used by `find_best_player`.
 /// Original: `month_ratings_compare_average` (0x768200, month_ratings.cpp, cdecl).
-pub(crate) unsafe extern "C" fn month_ratings_compare_average(a: *const usize, b: *const usize) -> i32 {
-    let (a, b) = (a as usize, b as usize);
+pub(crate) unsafe extern "C" fn month_ratings_compare_average(a: *const u32, b: *const u32) -> i32 {
+    let (a, b) = (a as u32, b as u32);
     let (ma, mb) = (read_i8(a + month_rating_entry::MATCHES), read_i8(b + month_rating_entry::MATCHES));
     if ma < 3 { // sx04_1: fewer than three matches go last
         return (mb >= 3) as i32;
@@ -199,7 +199,7 @@ pub(crate) unsafe extern "C" fn month_ratings_compare_average(a: *const usize, b
         return -1;
     }
     covered!("sx04_1 averages compared");
-    let average = |e: usize, m: i8| read_i16(e + 8) as i32 as f64 / m as i32 as f64; // +8: the rating sum
+    let average = |e: u32, m: i8| read_i16(e + 8) as i32 as f64 / m as i32 as f64; // +8: the rating sum
     let (va, vb) = (average(a, ma), average(b, mb));
     if va > vb {
         -1
@@ -217,7 +217,7 @@ pub(crate) unsafe extern "C" fn month_ratings_compare_average(a: *const usize, b
 /// number of players", 105 "cannot read players", 113 "cannot read current month", 120 "cannot read current year")
 /// or Memory Allocation Error (98 "cannot malloc players array").
 /// Original: `MONTH_RATINGS::load_from_disk` (0x767b20, month_ratings.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn month_ratings_load_from_disk(this: usize, file: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn month_ratings_load_from_disk(this: u32, file: u32) -> u32 {
     if exe::zread(this + MONTH_RATINGS_COUNT, 4, 1, file) != 1 {
         award_load_error_box(MONTH_RATINGS_CPP, 0x56, 0xa5b1f4, LOAD_ERROR);
         return 0;
@@ -250,8 +250,8 @@ pub(crate) unsafe extern "thiscall" fn month_ratings_load_from_disk(this: usize,
 
 /// Comparer for `month_ratings_load_from_disk`: the load reads the file once and allocates; only the original runs,
 /// and loaded ratings must have their capacity at least their count.
-pub(crate) unsafe extern "thiscall" fn compare_month_ratings_load_from_disk(this: usize, file: usize) -> u32 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_MONTH_RATINGS_LOAD_FROM_DISK)(this, file);
+pub(crate) unsafe extern "thiscall" fn compare_month_ratings_load_from_disk(this: u32, file: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_MONTH_RATINGS_LOAD_FROM_DISK as u32)(this, file);
     if r == 1 {
         let (n, cap) = (read_u32(this + MONTH_RATINGS_COUNT), read_u32(this + MONTH_RATINGS_CAPACITY));
         SCOREBOARD.record(n == 0 || (cap == n && read_usize(this + MONTH_RATINGS_ENTRIES) != 0), || format!("month_ratings_load_from_disk({:#x}): count {} capacity {}", this, n, cap));
@@ -261,10 +261,10 @@ pub(crate) unsafe extern "thiscall" fn compare_month_ratings_load_from_disk(this
 
 /// The box of a failed load from a saved game: "v<version> <file>.<ext> <line> (<message>)" at 0xae24d0, the `box`'s
 /// title (0xae28bc) and body with that text (0xae26c4), both translated, and the message box.
-pub(crate) unsafe fn award_load_error_box(cpp: usize, line: u32, message: usize, (title, body): (usize, usize)) {
-    let version: unsafe extern "C" fn(*mut u8, *mut u8, u32, usize) -> usize = core::mem::transmute(FN_UTILS_GET_VERSION_STRING);
+pub(crate) unsafe fn award_load_error_box(cpp: u32, line: u32, message: u32, (title, body): (u32, u32)) {
+    let version: unsafe extern "C" fn(*mut u8, *mut u8, u32, u32) -> u32 = core::mem::transmute(FN_UTILS_GET_VERSION_STRING as usize);
     let (mut name, mut ext) = ([0u8; 256], [0u8; 256]);
-    exe::crt_strtok(cpp, 0usize, 0usize, name.as_mut_ptr(), ext.as_mut_ptr());
+    exe::crt_strtok(cpp, 0u32, 0u32, name.as_mut_ptr(), ext.as_mut_ptr());
     let v = version(name.as_mut_ptr(), ext.as_mut_ptr(), line, message);
     comp_crt_format()(0xae24d0, 0x9a8120, v, name.as_ptr(), ext.as_ptr(), line, message); // "v%s %s.%s %d (%s)"
     comp_lang_format()(0xae28bc, title);
@@ -272,14 +272,14 @@ pub(crate) unsafe fn award_load_error_box(cpp: usize, line: u32, message: usize,
     exe::gui_show_message_box(0xae28bc, 0xae26c4, 0);
 }
 
-pub(crate) const MONTH_RATINGS_CPP: usize = 0xa5b234;
+pub(crate) const MONTH_RATINGS_CPP: u32 = 0xa5b234;
 
 /// The month ratings table (`MONTH_RATINGS`): the 12-byte entries (+0), their count (+4) and capacity (+8).
-pub(crate) const MONTH_RATINGS_ENTRIES: usize = 0x0;
+pub(crate) const MONTH_RATINGS_ENTRIES: u32 = 0x0;
 
-pub(crate) const MONTH_RATINGS_COUNT: usize = 0x4;
+pub(crate) const MONTH_RATINGS_COUNT: u32 = 0x4;
 
-pub(crate) const MONTH_RATINGS_CAPACITY: usize = 0x8;
+pub(crate) const MONTH_RATINGS_CAPACITY: u32 = 0x8;
 
 pub(crate) const MONTH_RATING_ENTRY_SIZE: u32 = 0xc;
 
@@ -287,7 +287,7 @@ pub(crate) const MONTH_RATING_ENTRY_SIZE: u32 = 0xc;
 /// (`month_ratings_fields::MONTH`) and year 0 (`month_ratings_fields::YEAR`), so that the first day of play closes no
 /// month; with a save file, the table is then read from it (`MONTH_RATINGS::load_from_disk`). Returns `this`.
 /// Original: `MONTH_RATINGS::MONTH_RATINGS` (0x767af0, month_ratings.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn construct_month_ratings(this: usize, file: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_month_ratings(this: u32, file: u32) -> u32 {
     covered!("sx04b_2 month ratings built");
     write_u8(this + month_ratings_fields::MONTH, 0xff); // sx04b_2: no month yet
     write_u16(this + month_ratings_fields::YEAR, 0);
@@ -296,7 +296,7 @@ pub(crate) unsafe extern "thiscall" fn construct_month_ratings(this: usize, file
     write_u32(this + 8, 0); // the capacity
     if file != 0 {
         covered!("sx04b_2 month ratings loaded");
-        let load: unsafe extern "thiscall" fn(usize, usize) -> u32 = core::mem::transmute(FN_MONTH_RATINGS_LOAD_FROM_DISK);
+        let load: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(FN_MONTH_RATINGS_LOAD_FROM_DISK as usize);
         load(this, file);
     }
     this
@@ -304,24 +304,24 @@ pub(crate) unsafe extern "thiscall" fn construct_month_ratings(this: usize, file
 
 /// Comparer for `construct_month_ratings`: side by side over the 0xf bytes of the table; with a save file (the load
 /// allocates) only the original.
-pub(crate) unsafe extern "thiscall" fn compare_construct_month_ratings(this: usize, file: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_CONSTRUCT_MONTH_RATINGS);
+pub(crate) unsafe extern "thiscall" fn compare_construct_month_ratings(this: u32, file: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_CONSTRUCT_MONTH_RATINGS as u32);
     if file != 0 {
         return o(this, file);
     }
-    let (r, n, equal, mo, mr) = crate::comparison::side_by_side(&[(this, 0xf)], || o(this, file), || construct_month_ratings(this, file));
+    let (r, n, equal, mo, mr) = crate::comparison::side_by_side(&[(this as usize as u32, 0xf)], || o(this, file), || construct_month_ratings(this, file));
     SCOREBOARD.record(equal && r == n, || format!("construct_month_ratings original={:x?} rust={:x?}", mo, mr));
     r
 }
 
 /// `MONTH_RATINGS::load_from_disk(file)` (0x767b20, month_ratings.cpp, thiscall, ret 4).
-pub(crate) const FN_MONTH_RATINGS_LOAD_FROM_DISK: usize = 0x767b20;
+pub(crate) const FN_MONTH_RATINGS_LOAD_FROM_DISK: u32 = 0x767b20;
 
 /// Writes the month ratings to the saved game as `month_ratings_load_from_disk` reads them: the entry count, the
 /// entries (when there are any), the month and the year (`exe::zwrite`); a short write shows the "Error" box
 /// (month_ratings.cpp 138, 147, 155, 162) and stops there.
 /// Original: `MONTH_RATINGS::save_to_disk` (0x767d60, month_ratings.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn month_ratings_save_to_disk(this: usize, file: usize) {
+pub(crate) unsafe extern "thiscall" fn month_ratings_save_to_disk(this: u32, file: u32) {
     if exe::zwrite(this + MONTH_RATINGS_COUNT, 4, 1, file) != 1 {
         return tel26_error_box(MONTH_RATINGS_CPP, 0x8a);
     }
@@ -340,6 +340,6 @@ pub(crate) unsafe extern "thiscall" fn month_ratings_save_to_disk(this: usize, f
 
 /// Comparer for `month_ratings_save_to_disk`: it writes the file once; only the original runs (the save proof compares
 /// the written game).
-pub(crate) unsafe extern "thiscall" fn compare_month_ratings_save_to_disk(this: usize, file: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_MONTH_RATINGS_SAVE_TO_DISK)(this, file)
+pub(crate) unsafe extern "thiscall" fn compare_month_ratings_save_to_disk(this: u32, file: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_MONTH_RATINGS_SAVE_TO_DISK as u32)(this, file)
 }

@@ -1,7 +1,7 @@
 use super::*;
 
 /// The club's nation (+0x53).
-pub(crate) unsafe fn club_nation(club: Club) -> usize {
+pub(crate) unsafe fn club_nation(club: Club) -> u32 {
     club.nation().addr()
 }
 
@@ -41,11 +41,11 @@ pub(crate) unsafe fn club_nation(club: Club) -> usize {
 /// competition (`club::CONTINENTAL_COMP_ID`) = `KEY_CLUB_COMP_UEFA_CUP`; then the UEFA Cup's predicted positions (its
 /// method `comp_vtable::SET_PREDICTED_POSITIONS`).
 /// Original: `EuropeanCup::draw_phase1_groups` (0x585290, european_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn draw_phase1_groups(this: usize) {
+pub(crate) unsafe extern "thiscall" fn draw_phase1_groups(this: u32) {
     let this = Cup(this);
     #[allow(clippy::type_complexity)]
-    let construct: unsafe extern "thiscall" fn(usize, usize, u32, usize, u32, usize, usize, u32, u32, u32, u32, *const u8, *const u8, u32, u32, u32, u32, u32, u32, u32, i32, u32, u32) -> usize =
-        core::mem::transmute(FN_LEAGUE_STAGE_LEAGUE_STAGE);
+    let construct: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, *const u8, *const u8, u32, u32, u32, u32, u32, u32, u32, i32, u32, u32) -> u32 =
+        core::mem::transmute(FN_LEAGUE_STAGE_LEAGUE_STAGE as usize);
     let rules: [u8; 4] = [4, 1, 2, 0];
     let rules_b: [u8; 4] = [2, 0, 0, 0];
     let list = exe::crt_calloc(0x20, 9);
@@ -53,9 +53,9 @@ pub(crate) unsafe extern "thiscall" fn draw_phase1_groups(this: usize) {
         show_error_at(0x9c4900, 0x4cc);
         return;
     }
-    let ent = |i: i32| list.wrapping_add((i * 9) as usize);
+    let ent = |i: i32| list.wrapping_add((i * 9) as u32);
     let mut n = 0i16;
-    for k in 0..16usize {
+    for k in 0..16u32 {
         let e = ent(n as i32);
         write_usize(e, read_usize(this.entrant_book() + k * 6));
         write_usize(e + 4, 0);
@@ -63,7 +63,7 @@ pub(crate) unsafe extern "thiscall" fn draw_phase1_groups(this: usize) {
     }
     let mut k = 0i32;
     while k < this.team_count() as i32 {
-        let t = this.team_table() + k as usize * 6;
+        let t = this.team_table() + k as u32 * 6;
         if read_u8(t + 5) == 1 {
             let e = ent(n as i32);
             write_usize(e, read_usize(t));
@@ -74,7 +74,7 @@ pub(crate) unsafe extern "thiscall" fn draw_phase1_groups(this: usize) {
     }
     if n < 0x20 {
         show_error_at(0x9c4900, 0x4ee);
-        this.set_current_stage(usize::MAX);
+        this.set_current_stage(u32::MAX);
         exe::crt_free(list);
         this.set_run_by_stages(0);
         return;
@@ -99,7 +99,7 @@ pub(crate) unsafe extern "thiscall" fn draw_phase1_groups(this: usize) {
     if groups == 0 {
         fatal_error_at(0x9c4900, 0x515);
     }
-    let slot = |g: i32, pot: i32| groups + ((pot + g * 4) * 4) as usize;
+    let slot = |g: i32, pot: i32| groups + ((pot + g * 4) * 4) as u32;
     let mut pot = 0i32;
     let mut base = 0i32;
     while base < 0x20 {
@@ -204,7 +204,7 @@ pub(crate) unsafe extern "thiscall" fn draw_phase1_groups(this: usize) {
     }
     for g in 0..8i32 {
         let row = slot(g, 0);
-        for q in 0..4usize {
+        for q in 0..4u32 {
             let c = read_usize(row + q * 4);
             exe::uefaseeding_add_nation_points(read_usize(G_UEFA_SEEDING), club_nation(Club(c)), 1);
             let value = 1_800_000i32; // cqg4: the group stage prize
@@ -212,7 +212,7 @@ pub(crate) unsafe extern "thiscall" fn draw_phase1_groups(this: usize) {
             exe::finance_add_prize_money(exe::financetable_get_club_finance(read_usize(G_FINANCE_TABLE), c), value);
             exe::comp_send_prize_money_news(this, c, value, 0, -1, 0x449, 0, -2);
         }
-        let rounds_of_cup: unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, usize) -> usize = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE));
+        let rounds_of_cup: unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE)) as usize);
         let (mut rodadas, mut id) = (0i16, 0i16);
         let table = rounds_of_cup(this.addr(), g as u32, &mut rodadas, &mut id, 0);
         let p = exe::crt_operator_new(0xee);
@@ -245,14 +245,14 @@ pub(crate) unsafe extern "thiscall" fn draw_phase1_groups(this: usize) {
         } else {
             0
         };
-        write_usize(this.stages() + g as usize * 4, stage);
-        if read_usize(this.stages() + g as usize * 4) == 0 {
+        write_usize(this.stages() + g as u32 * 4, stage);
+        if read_usize(this.stages() + g as u32 * 4) == 0 {
             show_error_at(0x9c4900, 0x5c9);
             return;
         }
         exe::crt_free(table);
-        this.set_current_stage(g as usize);
-        exe::league_send_group_draw_news(read_usize(this.stages() + g as usize * 4));
+        this.set_current_stage(g as u32);
+        exe::league_send_group_draw_news(read_usize(this.stages() + g as u32 * 4));
     }
     exe::crt_free(groups);
     let uefa = Cup(read_usize(read_usize(G_COMP_OBJECT_TABLE) + read_usize(KEY_CLUB_COMP_UEFA_CUP) * 4));
@@ -260,10 +260,10 @@ pub(crate) unsafe extern "thiscall" fn draw_phase1_groups(this: usize) {
         show_error_at(0x9c4900, 0x5d8);
         return;
     }
-    let mut target = ((uefa.team_count() as i32 - 0x18) * 6) as usize;
+    let mut target = ((uefa.team_count() as i32 - 0x18) * 6) as u32;
     let mut k = 0i32;
     while k < this.team_count() as i32 {
-        let t = this.team_table() + k as usize * 6;
+        let t = this.team_table() + k as u32 * 6;
         if read_u8(t + 5) == 2 {
             let e = uefa.team_table().wrapping_add(target);
             target = target.wrapping_add(6);
@@ -275,15 +275,15 @@ pub(crate) unsafe extern "thiscall" fn draw_phase1_groups(this: usize) {
         }
         k += 1;
     }
-    let predicted: unsafe extern "thiscall" fn(usize) = core::mem::transmute(read_usize(read_usize(uefa.addr()) + comp_vtable::SET_PREDICTED_POSITIONS));
+    let predicted: unsafe extern "thiscall" fn(u32) = core::mem::transmute((read_usize(read_usize(uefa.addr()) + comp_vtable::SET_PREDICTED_POSITIONS)) as usize);
     predicted(uefa.addr());
 }
 
 /// The 32 clubs the draw puts in groups: the first 16 entrants of [+0x14] plus table entries (+0xa7) with +5 = 1,
 /// sorted.
-pub(crate) unsafe fn group_draw_clubs(this: Cup) -> Vec<usize> {
-    let mut v: Vec<usize> = (0..16usize).map(|k| read_usize(this.entrant_book() + k * 6)).collect();
-    for k in 0..this.team_count().max(0) as usize {
+pub(crate) unsafe fn group_draw_clubs(this: Cup) -> Vec<u32> {
+    let mut v: Vec<u32> = (0..16u32).map(|k| read_usize(this.entrant_book() + k * 6)).collect();
+    for k in 0..this.team_count().max(0) as u32 {
         let t = this.team_table() + k * 6;
         if read_u8(t + 5) == 1 {
             v.push(read_usize(t));
@@ -296,7 +296,7 @@ pub(crate) unsafe fn group_draw_clubs(this: Cup) -> Vec<usize> {
 /// the pot comparison: the club's European seed (`club::EURO_SEEDING`), and on a tie the higher reputation
 /// (`club::REPUTATION`) first
 /// Original: `european_cup_compare_clubs_by_seed` (0x586f60, european_cup.cpp, cdecl).
-pub(crate) unsafe extern "C" fn european_cup_compare_clubs_by_seed(a: *const usize, b: *const usize) -> i32 {
+pub(crate) unsafe extern "C" fn european_cup_compare_clubs_by_seed(a: *const u32, b: *const u32) -> i32 {
     let (x, y) = (*a, *b);
     let r = read_u8(x + club::EURO_SEEDING) as i8 as i32 - read_u8(y + club::EURO_SEEDING) as i8 as i32;
     if r != 0 {
@@ -320,13 +320,13 @@ pub(crate) unsafe extern "C" fn european_cup_compare_clubs_by_seed(a: *const usi
 ///
 /// 4) The preliminaries, from the last to the first: each club of the round gets the counter value from the start of
 /// that round (it goes up with each one).
-pub(crate) unsafe fn planned_final_positions(this: Cup, knockout: usize, nm: i16) -> (Vec<(i16, u8)>, usize) {
+pub(crate) unsafe fn planned_final_positions(this: Cup, knockout: u32, nm: i16) -> (Vec<(i16, u8)>, u32) {
     let mut v = Vec::new();
     let mut i = 0i16;
     let mut count = 1u8;
     let mut r = nm.wrapping_sub(1);
     while r >= 0 {
-        let n = read_i16(knockout + r as usize * cup_round::SIZE + cup_round::TIES);
+        let n = read_i16(knockout + r as u32 * cup_round::SIZE + cup_round::TIES);
         if r == nm.wrapping_sub(1) {
             let mut k = 0i16;
             while k < n {
@@ -339,7 +339,7 @@ pub(crate) unsafe fn planned_final_positions(this: Cup, knockout: usize, nm: i16
         }
         let p = count;
         let mut k = 0i16;
-        while k < read_i16(knockout + r as usize * cup_round::SIZE + cup_round::TIES) {
+        while k < read_i16(knockout + r as u32 * cup_round::SIZE + cup_round::TIES) {
             v.push((i, p));
             i += 1;
             count = count.wrapping_add(1);
@@ -362,7 +362,7 @@ pub(crate) unsafe fn planned_final_positions(this: Cup, knockout: usize, nm: i16
     while r >= 0 {
         let p = count;
         let mut k = 0i16;
-        while k < read_i16(this.round_table() + r as usize * cup_round::SIZE + cup_round::TIES) {
+        while k < read_i16(this.round_table() + r as u32 * cup_round::SIZE + cup_round::TIES) {
             covered!("cqg_4 position in the preliminary");
             v.push((i, p)); // cqg4: the position in the preliminary
             i += 1;
@@ -371,7 +371,7 @@ pub(crate) unsafe fn planned_final_positions(this: Cup, knockout: usize, nm: i16
         }
         r -= 1;
     }
-    (v, n_knockout)
+    (v, n_knockout as u32)
 }
 
 /// Sets the Champions League predicted positions: the entrants sorted by strength, each one's predicted position taken
@@ -386,7 +386,7 @@ pub(crate) unsafe fn planned_final_positions(this: Cup, knockout: usize, nm: i16
 /// `exe::comp_stats_set_club_final_position` writes only the byte: the copy passes the clean byte) following the plan
 /// in `planned_final_positions`; the array freed.
 /// Original: `EuropeanCup::rank_teams` (0x586900, european_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn european_cup_rank_teams(this: usize) {
+pub(crate) unsafe extern "thiscall" fn european_cup_rank_teams(this: u32) {
     let this = Cup(this);
     if read_usize(this.addr() + 8) == 0 {
         show_error_at(0x9c4900, 0x81b);
@@ -399,29 +399,29 @@ pub(crate) unsafe extern "thiscall" fn european_cup_rank_teams(this: usize) {
     }
     let mut i = 0i16;
     while i < this.entrant_count() {
-        write_u32(v + i as usize * 4, read_usize(this.entrant_book() + i as usize * 6) as u32);
+        write_u32(v + i as u32 * 4, read_usize(this.entrant_book() + i as u32 * 6) as u32);
         i += 1;
     }
     exe::comp_util_sort_clubs_by_strength(v, this.entrant_count() as i32);
-    let rounds_of_cup: unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, usize) -> usize = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE));
+    let rounds_of_cup: unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE)) as usize);
     let (mut nm, mut id) = (0i16, 0i16);
     let knockout = rounds_of_cup(this.addr(), 0xc, &mut nm, &mut id, 0);
     // the knockout positions before freeing its table, the others after (like the original)
     let (plano, n_mata) = planned_final_positions(this, knockout, nm);
     for (j, &(k, p)) in plano.iter().enumerate() {
-        if j == n_mata {
+        if j == (n_mata as usize) {
             exe::crt_free(knockout);
         }
-        exe::comp_stats_set_club_final_position(read_usize(this.addr() + 8), read_usize(v + k as usize * 4), p as u32);
+        exe::comp_stats_set_club_final_position(read_usize(this.addr() + 8), read_usize(v + k as u32 * 4), p as u32);
     }
-    if n_mata == plano.len() {
+    if n_mata == (plano.len() as u32) {
         exe::crt_free(knockout);
     }
     exe::crt_free(v);
 }
 
 /// Copies a 7-byte group entry (club, same-nation count, first-stage group, winner/runner-up) as the original does.
-pub(crate) unsafe fn copy_group_entry(para: usize, of: usize) {
+pub(crate) unsafe fn copy_group_entry(para: u32, of: u32) {
     write_usize(para, read_usize(of));
     write_u16(para + 4, read_i16(of + 4) as u16);
     write_u8(para + 6, read_u8(of + 6));
@@ -455,11 +455,11 @@ pub(crate) unsafe fn copy_group_entry(para: usize, of: usize) {
 /// European competition = the UEFA Cup; the fourth places (push 3) are left without a European competition (−1); then
 /// the UEFA Cup's predicted positions (method `comp_vtable::SET_PREDICTED_POSITIONS`).
 /// Original: `EuropeanCup::draw_phase2_groups` (0x585ab0, european_cup.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn draw_phase2_groups(this: usize, attempt: u32) {
+pub(crate) unsafe extern "thiscall" fn draw_phase2_groups(this: u32, attempt: u32) {
     let this = Cup(this);
     #[allow(clippy::type_complexity)]
-    let construct: unsafe extern "thiscall" fn(usize, usize, u32, usize, u32, usize, usize, u32, u32, u32, u32, *const u8, *const u8, u32, u32, u32, u32, u32, u32, u32, i32, u32, u32) -> usize =
-        core::mem::transmute(FN_LEAGUE_STAGE_LEAGUE_STAGE);
+    let construct: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, *const u8, *const u8, u32, u32, u32, u32, u32, u32, u32, i32, u32, u32) -> u32 =
+        core::mem::transmute(FN_LEAGUE_STAGE_LEAGUE_STAGE as usize);
     let rules: [u8; 4] = [4, 1, 2, 0];
     let rules_b: [u8; 4] = [2, 0, 0, 0];
     let w = exe::crt_calloc(0x10, 7);
@@ -467,9 +467,9 @@ pub(crate) unsafe extern "thiscall" fn draw_phase2_groups(this: usize, attempt: 
         show_error_at(0x9c4900, 0x61c);
         return;
     }
-    let e7 = |l: usize, i: i32| l.wrapping_add((i * 7) as usize);
+    let e7 = |l: u32, i: i32| l.wrapping_add((i * 7) as u32);
     for b in 0..8i32 {
-        let stage = || read_usize(this.stages() + b as usize * 4);
+        let stage = || read_usize(this.stages() + b as u32 * 4);
         let e = e7(w, 2 * b);
         write_usize(e, read_usize(exe::league_get_table_row(stage(), (0) as i32)));
         write_u8(e + 6, 0);
@@ -490,7 +490,7 @@ pub(crate) unsafe extern "thiscall" fn draw_phase2_groups(this: usize, attempt: 
     }
     exe::crt_qsort(w, 0x10, 7, 0x5871e0);
     for i in 0..16 {
-        let body = read_usize(read_usize(read_usize(G_DISCIPLINE)).wrapping_add((this.discipline_index() as i8 as i32 * 4) as usize));
+        let body = read_usize(read_usize(read_usize(G_DISCIPLINE)).wrapping_add((this.discipline_index() as i8 as i32 * 4) as u32));
         exe::rulingbody_reset_bookings_for_club(body, read_usize(e7(w, i)));
     }
     let r = exe::crt_calloc(0x10, 7);
@@ -531,13 +531,13 @@ pub(crate) unsafe extern "thiscall" fn draw_phase2_groups(this: usize, attempt: 
         let mut best = 0xffu8;
         let s: i32 = if read_u8(p + 6) != 0 { 2 } else { 0 };
         for _ in 0..5 {
-            let a = exe::utils_random(4) as i8 as usize;
-            let b = exe::utils_random(4) as i8 as usize; // cqg6: the swap of the group order
+            let a = exe::utils_random(4) as i8 as u32;
+            let b = exe::utils_random(4) as i8 as u32; // cqg6: the swap of the group order
             covered!("cqg_6 order swap");
-            order.swap(a, b);
+            order.swap(a as usize, b as usize);
         }
-        for q in 0..4usize {
-            let gr = order[q] as i8 as i32;
+        for q in 0..4u32 {
+            let gr = order[q as usize] as i8 as i32;
             let mut n = 0i8;
             let mut conflito = false;
             for j in 0..4i32 {
@@ -554,7 +554,7 @@ pub(crate) unsafe extern "thiscall" fn draw_phase2_groups(this: usize, attempt: 
             let free_slot = read_usize(e7(g, s + gr * 4)) == 0 || read_usize(e7(g, s + 1 + gr * 4)) == 0;
             if free_slot && !conflito && n < minus {
                 minus = n;
-                best = order[q];
+                best = order[q as usize];
             }
         }
         if best != 0xff {
@@ -583,7 +583,7 @@ pub(crate) unsafe extern "thiscall" fn draw_phase2_groups(this: usize, attempt: 
         }
     }
     let t = exe::crt_malloc(0x40);
-    for i in 0..16usize {
+    for i in 0..16u32 {
         write_usize(t + i * 4, read_usize(e7(g, i as i32)));
     }
     for h in 0..4i32 {
@@ -595,7 +595,7 @@ pub(crate) unsafe extern "thiscall" fn draw_phase2_groups(this: usize, attempt: 
             exe::finance_add_prize_money(exe::financetable_get_club_finance(read_usize(G_FINANCE_TABLE), c), value);
             exe::comp_send_prize_money_news(this, c, value, 0, -1, 0x44a, 0, -2);
         }
-        let rounds_of_cup: unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, usize) -> usize = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE));
+        let rounds_of_cup: unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE)) as usize);
         let (mut rodadas, mut id) = (0i16, 0i16);
         let table = rounds_of_cup(this.addr(), (h + 8) as u32, &mut rodadas, &mut id, 0);
         let p = exe::crt_operator_new(0xee);
@@ -604,7 +604,7 @@ pub(crate) unsafe extern "thiscall" fn draw_phase2_groups(this: usize, attempt: 
                 p,
                 this.addr(),
                 4,
-                t + h as usize * 16,
+                t + h as u32 * 16,
                 2,
                 read_usize(this.addr() + 4),
                 table,
@@ -628,15 +628,15 @@ pub(crate) unsafe extern "thiscall" fn draw_phase2_groups(this: usize, attempt: 
         } else {
             0
         };
-        let slot = this.stages() + (h + 8) as usize * 4;
+        let slot = this.stages() + (h + 8) as u32 * 4;
         write_usize(slot, stage);
-        if read_usize(this.stages() + (h + 8) as usize * 4) == 0 {
+        if read_usize(this.stages() + (h + 8) as u32 * 4) == 0 {
             show_error_at(0x9c4900, 0x715);
             return;
         }
         exe::crt_free(table);
-        this.set_current_stage((h + 8) as usize);
-        exe::league_send_group_draw_news(read_usize(this.stages() + (h + 8) as usize * 4));
+        this.set_current_stage((h + 8) as u32);
+        exe::league_send_group_draw_news(read_usize(this.stages() + (h + 8) as u32 * 4));
     }
     exe::crt_free(w);
     exe::crt_free(g);
@@ -647,8 +647,8 @@ pub(crate) unsafe extern "thiscall" fn draw_phase2_groups(this: usize, attempt: 
         show_error_at(0x9c4900, 0x729);
         return;
     }
-    let mut target = ((uefa.team_count() as i32 - 1) * 6) as usize;
-    for b in 0..8usize {
+    let mut target = ((uefa.team_count() as i32 - 1) * 6) as u32;
+    for b in 0..8u32 {
         let e = uefa.team_table().wrapping_add(target);
         target = target.wrapping_sub(6);
         let third = read_usize(exe::league_get_table_row(read_usize(this.stages() + b * 4), (2) as i32));
@@ -658,16 +658,16 @@ pub(crate) unsafe extern "thiscall" fn draw_phase2_groups(this: usize, attempt: 
         entrant_book_append(uefa.addr(), read_usize(e), 5);
         write_usize(read_usize(e) + club::CONTINENTAL_COMP_ID, read_usize(KEY_CLUB_COMP_UEFA_CUP));
         let quarto = Club(read_usize(exe::league_get_table_row(read_usize(this.stages() + b * 4), (3) as i32)));
-        quarto.set_continental_comp_id((usize::MAX) as u32);
+        quarto.set_continental_comp_id((u32::MAX) as u32);
     }
-    let predicted: unsafe extern "thiscall" fn(usize) = core::mem::transmute(read_usize(read_usize(uefa.addr()) + comp_vtable::SET_PREDICTED_POSITIONS));
+    let predicted: unsafe extern "thiscall" fn(u32) = core::mem::transmute((read_usize(read_usize(uefa.addr()) + comp_vtable::SET_PREDICTED_POSITIONS)) as usize);
     predicted(uefa.addr());
 }
 
 /// The 16 clubs that go to the second stage (top two of each first-stage group), sorted.
-pub(crate) unsafe fn second_stage_clubs(this: Cup) -> Vec<usize> {
+pub(crate) unsafe fn second_stage_clubs(this: Cup) -> Vec<u32> {
     let mut v = Vec::with_capacity(16);
-    for b in 0..8usize {
+    for b in 0..8u32 {
         let f = read_usize(this.stages() + b * 4);
         v.push(read_usize(exe::league_get_table_row(f, (0) as i32)));
         v.push(read_usize(exe::league_get_table_row(f, (1) as i32)));
@@ -682,7 +682,7 @@ pub(crate) unsafe fn second_stage_clubs(this: Cup) -> Vec<usize> {
 /// nation's word `nation::REPUTATION` (the club's `club::NATION`) of b minus a's; on a tie: a's +6 (the runner-up flag)
 /// minus b's.
 /// Original: `european_cup_compare_phase2_draw_entries` (0x5871e0, european_cup.cpp, cdecl).
-pub(crate) unsafe extern "C" fn european_cup_compare_phase2_draw_entries(a: usize, b: usize) -> i32 {
+pub(crate) unsafe extern "C" fn european_cup_compare_phase2_draw_entries(a: u32, b: u32) -> i32 {
     let r = read_u8(b + 4) as i8 as i32 - read_u8(a + 4) as i8 as i32;
     if r != 0 {
         return r;
@@ -701,17 +701,17 @@ pub(crate) unsafe fn scale_by_round(low: u32, high: u32, round: i16, rounds: u32
 }
 
 /// Staff_Records add_qualified_for_round_record for the club.
-pub(crate) unsafe fn european_cup_add_qualified_record(club: usize, comp: usize, stage: u32, round: u32, weight: u32) {
+pub(crate) unsafe fn european_cup_add_qualified_record(club: u32, comp: u32, stage: u32, round: u32, weight: u32) {
     exe::staff_records_add_qualified_for_round_record(eng_second_staff_records(), club, comp, stage, round, weight);
 }
 
 /// Staff_Records add_failed_to_qualify_record for the club.
-pub(crate) unsafe fn european_cup_add_failed_to_qualify_record(club: usize, comp: usize, stage: u32, x: u32) {
+pub(crate) unsafe fn european_cup_add_failed_to_qualify_record(club: u32, comp: u32, stage: u32, x: u32) {
     exe::staff_records_add_failed_to_qualify_record(eng_second_staff_records(), club, comp, stage, x);
 }
 
 /// Staff_Records add_knocked_out_record for the club.
-pub(crate) unsafe fn european_cup_add_knocked_out_record(club: usize, comp: usize, stage: u32, round: u32, x: u32) {
+pub(crate) unsafe fn european_cup_add_knocked_out_record(club: u32, comp: u32, stage: u32, round: u32, x: u32) {
     exe::staff_records_add_knocked_out_record(eng_second_staff_records(), club, comp, stage, round, x);
 }
 
@@ -742,7 +742,7 @@ pub(crate) unsafe fn leave_euro_competition(club: Club) {
 /// `scale_by_round`(0x4b, 0x64, round, 2)); 0xff, the elimination (0, the fixture's `fixture::ROUND_NAME`,
 /// `scale_by_round`(0x4b, 0x64, round, 2)) and the club leaves.
 /// Original: `EuropeanCup::update_staff_records_for_status` (0x584ae0, european_cup.cpp, thiscall, ret 0x18).
-pub(crate) unsafe extern "thiscall" fn european_cup_update_staff_records_for_status(this: usize, club: usize, outcome: u32, stage: u32, _a: u32, game: usize, end: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn european_cup_update_staff_records_for_status(this: u32, club: u32, outcome: u32, stage: u32, _a: u32, game: u32, end: u32) -> u32 {
     let game = Fixture(game);
     let this = Cup(this);
     let d = outcome as u8;
@@ -803,7 +803,7 @@ pub(crate) unsafe extern "thiscall" fn european_cup_update_staff_records_for_sta
                 let rounds = knockout.round_table();
                 let r = game.round_number() as i32;
                 // the upper bits of the register the original pushes are those of the stages pointer (+0xc)
-                let round = (this.stages() as u32 & 0xffff_0000) | read_i16(rounds.wrapping_add((r as usize).wrapping_mul(cup_round::SIZE)) + cup_round::ROUND_CODE + 0x68) as u16 as u32;
+                let round = (this.stages() as u32 & 0xffff_0000) | read_i16(rounds.wrapping_add((r as u32).wrapping_mul(cup_round::SIZE)) + cup_round::ROUND_CODE + 0x68) as u16 as u32;
                 european_cup_add_qualified_record(club, comp, 0, round, weight);
             }
             0xff => {
@@ -841,7 +841,7 @@ pub(crate) unsafe fn draw_four_groups() -> [i8; 4] {
 
 /// Club in row k of second-stage group g (League get_table_row).
 pub(crate) unsafe fn second_stage_group_club(this: Cup, g: i8, k: u32) -> Club {
-    Club(read_usize(exe::league_get_table_row(read_usize(this.stages() + 0x20 + 4 * (g as i32 as usize)), (k) as i32)))
+    Club(read_usize(exe::league_get_table_row(read_usize(this.stages() + 0x20 + 4 * (g as i32 as u32)), (k) as i32)))
 }
 
 /// Draws the order of the 4 phase 2 groups (`exe::utils_random`) and pairs the quarter-finals (1st of a v 2nd of b, 2nd
@@ -860,7 +860,7 @@ pub(crate) unsafe fn second_stage_group_club(this: Cup, g: i8, k: u32) -> Club {
 /// (`club::CONTINENTAL_COMP_ID` = −1), the round is set up (Cup::set_up_round `exe::cup_set_up_round`, thiscall(stage,
 /// 0)) and `.current_stage()` = 12.
 /// Original: `EuropeanCup::draw_quarter_finals` (0x586330, european_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn draw_quarter_finals(this: usize) {
+pub(crate) unsafe extern "thiscall" fn draw_quarter_finals(this: u32) {
     let this = Cup(this);
     let list = exe::crt_calloc(8, 4);
     if list == 0 {
@@ -870,21 +870,21 @@ pub(crate) unsafe extern "thiscall" fn draw_quarter_finals(this: usize) {
     let [a, b, c, d] = draw_four_groups();
     let order: [(i8, u32); 8] = [(a, 0), (b, 1), (a, 1), (b, 0), (c, 0), (d, 1), (c, 1), (d, 0)];
     for (k, &(g, l)) in order.iter().enumerate() {
-        write_usize(list + 4 * k, (second_stage_group_club(this, g, l)).addr());
+        write_usize(list + ((4 * k) as u32), (second_stage_group_club(this, g, l)).addr());
     }
     for k in 0..8 {
-        let obj = read_usize(read_usize(read_usize(G_DISCIPLINE)) + 4 * (this.discipline_index() as i8 as i32 as usize));
+        let obj = read_usize(read_usize(read_usize(G_DISCIPLINE)) + 4 * (this.discipline_index() as i8 as i32 as u32));
         exe::rulingbody_reset_bookings_for_club(obj, read_usize(list + 4 * k));
     }
-    let table: unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, usize) -> usize = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE));
+    let table: unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE)) as usize);
     let (mut rodadas, mut extra) = (0i16, 0i16);
     let t = table(this.addr(), 0xc, &mut rodadas, &mut extra, 0);
     let p = exe::crt_operator_new(0xb2);
     // simplification: the rounds, the extra and the word +0x40 go in registers with garbage in the high 16 bits; the constructor
     // only reads the words.
     let stage = if p != 0 {
-        let construct: unsafe extern "thiscall" fn(usize, usize, u32, usize, u32, usize, usize, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> usize =
-            core::mem::transmute(FN_CUP_STAGE_CUP_STAGE);
+        let construct: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32 =
+            core::mem::transmute(FN_CUP_STAGE_CUP_STAGE as usize);
         construct(p, this.addr(), 8, list, rodadas as u16 as u32, read_usize(this.addr() + 4), t, this.year() as u16 as u32, 0xc, 2, extra as u16 as u32, 0x14, 1, 0, 0, 0)
     } else {
         0
@@ -901,7 +901,7 @@ pub(crate) unsafe extern "thiscall" fn draw_quarter_finals(this: usize) {
         leave_euro_competition(Club((second_stage_group_club(this, g, 3)).addr()));
     }
     exe::cup_set_up_round(stage, 0);
-    this.set_current_stage((0xc) as usize);
+    this.set_current_stage((0xc) as u32);
 }
 
 // simplification: the draw rolls, 0x7e9180 and the constructor allocate and the round creates the matches: original only. The plan,
@@ -910,14 +910,14 @@ pub(crate) unsafe extern "thiscall" fn draw_quarter_finals(this: usize) {
 
 /// Entrants (+0x14, 6 bytes each) still in the competition (+0x1db = the cup id), optionally excluding entry round 7;
 /// writes them to v and returns the count.
-pub(crate) unsafe fn active_entrants(this: Cup, without_7: bool, v: *mut usize) -> i16 {
+pub(crate) unsafe fn active_entrants(this: Cup, without_7: bool, v: *mut u32) -> i16 {
     let mut n: i16 = 0;
     let mut i: i16 = 0;
     while i < this.entrant_capacity() {
-        let e = this.entrant_book().wrapping_add((i as i32 as usize).wrapping_mul(6));
+        let e = this.entrant_book().wrapping_add((i as i32 as u32).wrapping_mul(6));
         let c = Club(read_usize(e));
         if (c.continental_comp_id() as i32) == read_i32(read_usize(this.addr() + 4)) && !(without_7 && read_u8(e + 4) == 7) {
-            core::ptr::write_unaligned(v.add(n as i32 as usize), c.addr());
+            core::ptr::write_unaligned(v.add(n as i32 as u32 as usize), c.addr());
             n = n.wrapping_add(1);
         }
         i += 1;
@@ -934,7 +934,7 @@ pub(crate) unsafe fn active_entrants(this: Cup, without_7: bool, v: *mut usize) 
 /// out of memory: the error box at line 0x7b5, 0x7cf or 0x7e9, null list and 0) goes into `out`; returns the count in
 /// the low word (the high word is the list pointer's).
 /// Original: `EuropeanCup::collect_club_list` (0x586660, european_cup.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn european_cup_collect_club_list(this: usize, out: usize, kind: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn european_cup_collect_club_list(this: u32, out: u32, kind: u32) -> u32 {
     let this = Cup(this);
     let t = kind as u8;
     let (row, sem_7) = match t {
@@ -952,18 +952,18 @@ pub(crate) unsafe extern "thiscall" fn european_cup_collect_club_list(this: usiz
         return 0;
     }
     covered!("cpz_4 list of entrants");
-    let n = active_entrants(this, sem_7, v as *mut usize);
+    let n = active_entrants(this, sem_7, v as *mut u32);
     write_usize(out, v);
     (v as u32 & 0xffff_0000) | n as u16 as u32
 }
 
 /// CRT malloc(n).
-pub(crate) unsafe fn european_cup_malloc(n: u32) -> usize {
+pub(crate) unsafe fn european_cup_malloc(n: u32) -> u32 {
     exe::crt_malloc(n)
 }
 
 /// Writes a 6-byte entrant record: club (+0), +5 = 0, entry round (+4), in the original's order.
-pub(crate) unsafe fn european_cup_write_entrant(p: usize, club: usize, round: u8) {
+pub(crate) unsafe fn european_cup_write_entrant(p: u32, club: u32, round: u8) {
     write_usize(p, club);
     write_u8(p + 5, 0);
     write_u8(p + 4, round);
@@ -975,10 +975,10 @@ pub(crate) unsafe fn european_cup_write_entrant(p: usize, club: usize, round: u8
 /// Clubs whose European competition (+0x1db) is the Champions League ([0x9cf6e8]) enter list `t` by band (+0x1df): 1 at
 /// +0 (up to 16, round 7), 2 at +0x60 (up to 18, round 8), 3 at +0xcc (up to 19, round 0xd), 4 at +0x13e (up to 18,
 /// round 0). Returns the sum of the four counts.
-pub(crate) unsafe fn fill_champions_league_entrants(t: usize) -> i32 {
+pub(crate) unsafe fn fill_champions_league_entrants(t: u32) -> i32 {
     let clubs = read_i32(G_CLUB_COUNT);
     let (mut n1, mut n2, mut n3, mut n4) = (0i32, 0i32, 0i32, 0i32);
-    let (mut o1, mut o2, mut o3, mut o4) = (0usize, 0usize, 0usize, 0usize);
+    let (mut o1, mut o2, mut o3, mut o4) = (0u32, 0u32, 0u32, 0u32);
     if clubs <= 0 {
         return 0;
     }
@@ -1035,7 +1035,7 @@ pub(crate) unsafe fn fill_champions_league_entrants(t: usize) -> i32 {
 /// (`club::CONTINENTAL_COMP_ID` = `KEY_CLUB_COMP_UEFA_EUROPEAN_CHAMPIONS_LEAGUE`) by band (`club::EURO_SEEDING`): 1 up
 /// to 16 (round 7), 2 up to 18 (8), 3 up to 19 (0xd), 4 up to 18 (0); short of 71, `.entrant_count()` = 0 and returns 0
 /// Original: `EuropeanCup::collect_entrants` (0x584fa0, european_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn european_cup_collect_entrants(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn european_cup_collect_entrants(this: u32) -> u32 {
     let this = Cup(this);
     this.set_entrant_count(0x47);
     this.set_entrant_capacity(0x47);
@@ -1058,9 +1058,9 @@ pub(crate) unsafe extern "thiscall" fn european_cup_collect_entrants(this: usize
 
 /// Loop of `build_qualifying_entry_table` over the 55 table rows: each row gets an entrant from the list (reverse order) and a code from the
 /// entry round (8 -> 2, 0xd -> 1, else 0).
-pub(crate) unsafe fn fill_qualifying_table(this: Cup, t: usize) {
+pub(crate) unsafe fn fill_qualifying_table(this: Cup, t: u32) {
     let mut i: i32 = 0;
-    let mut k = 0usize;
+    let mut k = 0u32;
     while i < this.team_count() as i32 {
         let n = this.entrant_count() as i32;
         let list = this.entrant_book();
@@ -1070,10 +1070,10 @@ pub(crate) unsafe fn fill_qualifying_table(this: Cup, t: usize) {
         if !inside {
             fixed!("0x584990", "qualifying row {} beyond the {} entrants: empty", i, n);
         }
-        let club = if inside { read_usize(list.wrapping_add((n - i - 1).wrapping_mul(6) as usize)) } else { 0 };
+        let club = if inside { read_usize(list.wrapping_add((n - i - 1).wrapping_mul(6) as u32)) } else { 0 };
         write_usize(t + k, club);
         let list = this.entrant_book();
-        let code = if inside { read_u8(list.wrapping_add(((n - i).wrapping_mul(6) - 2) as usize)) } else { 0 };
+        let code = if inside { read_u8(list.wrapping_add(((n - i).wrapping_mul(6) - 2) as u32)) } else { 0 };
         write_u8(t + k + 4, match code {
             8 => 2,
             0xd => 1,
@@ -1088,7 +1088,7 @@ pub(crate) unsafe fn fill_qualifying_table(this: Cup, t: usize) {
 /// allocates the 55 qualifying rows (`.team_table()`, `.team_count()` = 55): row i takes the club of entry 70 - i and
 /// its entry round (8 -> 2, 0xd -> 1, other -> 0); out of memory, -1
 /// Original: `EuropeanCup::build_qualifying_entry_table` (0x584990, european_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn build_qualifying_entry_table(this: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn build_qualifying_entry_table(this: u32) -> i32 {
     let this = Cup(this);
     this.set_team_count(0x37);
     let t = european_cup_malloc(0x14a);
@@ -1108,26 +1108,26 @@ pub(crate) unsafe extern "thiscall" fn build_qualifying_entry_table(this: usize)
 /// thiscall(this)); at 8, the phase 2 draw (`draw_phase2_groups`, thiscall(this, 0), ret 4); at 12, the quarter-finals
 /// (`draw_quarter_finals`, thiscall(this)). The caller does not read the return value.
 /// Original: `EuropeanCup::advance_stage` (0x5851d0, european_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn european_cup_advance_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn european_cup_advance_stage(this: u32) {
     let this = Cup(this);
     let f = this.current_stage() as i32;
     if f >= (this.stage_count() as i32).wrapping_sub(1) {
         return show_error_at(0x9c4900, 0x495);
     }
     let f = f.wrapping_add(1);
-    this.set_current_stage((f) as usize);
+    this.set_current_stage((f) as u32);
     covered!("cpy_5 next stage");
     match f {
         0 => {
-            let sortear: unsafe extern "thiscall" fn(usize) = core::mem::transmute(FN_EUROPEANCUP_DRAW_PHASE1_GROUPS);
+            let sortear: unsafe extern "thiscall" fn(u32) = core::mem::transmute(FN_EUROPEANCUP_DRAW_PHASE1_GROUPS as usize);
             sortear(this.addr());
         }
         8 => {
-            let sortear: unsafe extern "thiscall" fn(usize, u32) = core::mem::transmute(FN_EUROPEANCUP_DRAW_PHASE2_GROUPS);
+            let sortear: unsafe extern "thiscall" fn(u32, u32) = core::mem::transmute(FN_EUROPEANCUP_DRAW_PHASE2_GROUPS as usize);
             sortear(this.addr(), 0);
         }
         0xc => {
-            let sortear: unsafe extern "thiscall" fn(usize) = core::mem::transmute(FN_EUROPEANCUP_DRAW_QUARTER_FINALS);
+            let sortear: unsafe extern "thiscall" fn(u32) = core::mem::transmute(FN_EUROPEANCUP_DRAW_QUARTER_FINALS as usize);
             sortear(this.addr());
         }
         _ => {}
@@ -1137,17 +1137,17 @@ pub(crate) unsafe extern "thiscall" fn european_cup_advance_stage(this: usize) {
 // simplification: the draws roll, allocate the stages and send news: original only; the copy takes the branch.
 
 /// Club's finance record (FINANCETABLE get_club_finance on G_FINANCE_TABLE).
-pub(crate) unsafe fn european_cup_club_finance(club: usize) -> usize {
+pub(crate) unsafe fn european_cup_club_finance(club: u32) -> u32 {
     exe::financetable_get_club_finance(read_usize(G_FINANCE_TABLE), club)
 }
 
 /// Adds prize money to the finance record (balance, +0xa8 and +0x148).
-pub(crate) unsafe fn european_cup_add_prize_money(fin: usize, value: i32) {
+pub(crate) unsafe fn european_cup_add_prize_money(fin: u32, value: i32) {
     exe::finance_add_prize_money(fin, value)
 }
 
 /// Adds coefficient points for the nation (UEFASEEDING add_nation_points).
-pub(crate) unsafe fn add_uefa_coefficient(nation: usize, points: u32) {
+pub(crate) unsafe fn add_uefa_coefficient(nation: u32, points: u32) {
     exe::uefaseeding_add_nation_points(read_usize(G_UEFA_SEEDING), nation, points);
 }
 
@@ -1158,7 +1158,7 @@ pub(crate) unsafe fn add_uefa_coefficient(nation: usize, points: u32) {
 pub(crate) static EUROPEAN_CUP_FIXTURE_DRY_RUN: AtomicBool = AtomicBool::new(false);
 
 /// Sends the prize money news (Comp `send_prize_money_news`); nothing in dry run.
-pub(crate) unsafe fn european_cup_send_prize_money_news(this: usize, club: Club, value: u32, game: Fixture) {
+pub(crate) unsafe fn european_cup_send_prize_money_news(this: u32, club: Club, value: u32, game: Fixture) {
     if EUROPEAN_CUP_FIXTURE_DRY_RUN.load(Relaxed) {
         return;
     }
@@ -1170,7 +1170,7 @@ pub(crate) unsafe fn european_cup_send_prize_money_news(this: usize, club: Club,
 /// (`.stage_index()` from 0 to 11), 200 thousand to the winner or 100 thousand each, with the prize news item
 /// (`european_cup_send_prize_money_news`); then the cup base (`exe::cup_process_fixture`)
 /// Original: `EuropeanCup::process_fixture` (0x583b10, european_cup.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn process_fixture(this: usize, game: usize, arg: u32) {
+pub(crate) unsafe extern "thiscall" fn process_fixture(this: u32, game: u32, arg: u32) {
     let game = Fixture(game);
     let (ga, gb) = if (game.home_goals_extra_time() as u8) != 0xff {
         ((game.home_goals_extra_time() as u8) as i8, (game.away_goals_extra_time() as u8) as i8)
@@ -1212,7 +1212,7 @@ pub(crate) unsafe extern "thiscall" fn process_fixture(this: usize, game: usize,
 
 /// Address of the club nation's UEFA coefficient word ([G_UEFA_SEEDING] + 18 x national-team +0x1df + 0xf); 0 if
 /// missing.
-pub(crate) unsafe fn nation_coefficient_word(club: Club) -> usize {
+pub(crate) unsafe fn nation_coefficient_word(club: Club) -> u32 {
     let table = read_usize(G_UEFA_SEEDING);
     let nation = club.nation().addr();
     if table == 0 || nation == 0 {
@@ -1222,7 +1222,7 @@ pub(crate) unsafe fn nation_coefficient_word(club: Club) -> usize {
     if s.is_null() {
         return 0;
     }
-    table.wrapping_add((s.euro_seeding() as i8 as isize * 18) as usize + uefa_seeding_nation::SEASON_POINTS)
+    table.wrapping_add((s.euro_seeding() as i8 as i32 * 18) as u32 + uefa_seeding_nation::SEASON_POINTS)
 }
 
 /// Converts the three progress codes by stage (qualifying, phase 1, phase 2) and writes them to `.current_position()`,
@@ -1234,7 +1234,7 @@ pub(crate) unsafe fn nation_coefficient_word(club: Club) -> usize {
 /// 1), 17 → 0x21, 33 → 0x31, 47 → 0x3f; stage below 8 (signed): 1 and 2 → 1 (p3: 0xd), 3 → 0x11, 4 → 0x19; below 12: 1
 /// and 2 → 1 (p3: 7), 3 → 9, 4 → 0xd; the other codes and the stages from 12 on pass through unchanged.
 /// Original: `EuropeanCup::set_club_progress` (0x586c00, european_cup.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn european_cup_set_club_progress(this: usize, club: usize, stage: u32, p1: u32, p2: u32, p3: u32) {
+pub(crate) unsafe extern "thiscall" fn european_cup_set_club_progress(this: u32, club: u32, stage: u32, p1: u32, p2: u32, p3: u32) {
     let e = exe::comp_stats_find_club_entry(read_usize(this + 8), club);
     let (stage, p1, p2, p3) = (stage as u8 as i8, p1 as u8, p2 as u8, p3 as u8);
     let (c73, c74, c75) = if stage == -1 {
@@ -1285,7 +1285,7 @@ pub(crate) unsafe extern "thiscall" fn european_cup_set_club_progress(this: usiz
 /// venue 0x80 instead of 4 in 2000) and match-day slot 0 of each round cleared (`exe::cup_set_round_match_day`). Above
 /// 12: 0 without writing. Returns the table.
 /// Original: `EuropeanCup::create_round_table` (0x583c50, european_cup.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn european_cup_create_round_table(this: usize, stage: u32, rounds: *mut i16, id: *mut i16, league: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn european_cup_create_round_table(this: u32, stage: u32, rounds: *mut i16, id: *mut i16, league: *mut i32) -> u32 {
     let this = Cup(this);
     let f = stage as u8 as i8;
     if f == -1 {
@@ -1330,11 +1330,11 @@ pub(crate) unsafe extern "thiscall" fn european_cup_create_round_table(this: usi
     let half = if f < 8 {
         if f < 4 { 0 } else { 1 }
     } else {
-        let copy: unsafe extern "thiscall" fn(*mut [u16; 4], *mut [u16; 4], usize) -> usize = core::mem::transmute(FN_DATE_OPERATOR_3D);
+        let copy: unsafe extern "thiscall" fn(*mut [u16; 4], *mut [u16; 4], u32) -> u32 = core::mem::transmute(FN_DATE_OPERATOR_3D as usize);
         let (mut d, mut t1, mut t2) = ([0u16; 4], [0u16; 4], [0u16; 4]);
         // simplification: the year + 1 goes in ax with the rest of eax in the high bytes; 0x549f70 reads the year as a word
         exe::date_date_549f70(&mut d, 1, 2, (year as u16).wrapping_add(1) as u32, 2);
-        let r = exe::date_sub_days((&mut d) as *mut [u16; 4] as usize, (&mut t1) as *mut [u16; 4] as usize, 1);
+        let r = exe::date_sub_days((&mut d) as *mut [u16; 4] as u32, (&mut t1) as *mut [u16; 4] as u32, 1);
         copy(&mut d, &mut t2, r);
         if f < 10 { 2 } else { 3 }
     };
@@ -1376,7 +1376,7 @@ pub(crate) const EUROPEAN_CUP_KNOCKOUT_ROUNDS: [FraCupCupRound; 3] = [
 /// 0x421) when negative. Finally the predicted positions (virtual `comp_vtable::SET_PREDICTED_POSITIONS`), whose eax it
 /// returns. After a box the copy returns 0 (the original returns the box's eax; the caller does not read it).
 /// Original: `EuropeanCup::start_new_season` (0x584d60, european_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn european_cup_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn european_cup_start_new_season(this: u32) -> u32 {
     use european_turnover_consts as et;
     let this = Cup(this);
     european_cup_free_season(this, true, true);
@@ -1403,8 +1403,8 @@ pub(crate) unsafe extern "thiscall" fn european_cup_start_new_season(this: usize
 
 /// Comparer for `european_cup_start_new_season`: only the original runs (it frees and rebuilds the cup); the year must
 /// go up by one.
-pub(crate) unsafe extern "thiscall" fn compare_european_cup_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_EUROPEAN_CUP_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_european_cup_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_EUROPEAN_CUP_START_NEW_SEASON as u32);
     compare_cup_new_season("european_cup_start_new_season", Cup(this), || o(this))
 }
 
@@ -1430,17 +1430,17 @@ pub(crate) unsafe extern "thiscall" fn compare_european_cup_start_new_season(thi
 /// Anything else: nothing (`european_cup_fate_text` writes the texts).
 /// Original: `EuropeanCup::build_fate_news_text` (0x584550, european_cup.cpp, thiscall, ret 0x28).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn european_cup_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, fixture: usize, a6: u32, _a7: u32, a8: u32, news: u32, text: usize) {
+pub(crate) unsafe extern "thiscall" fn european_cup_build_fate_news_text(this: u32, club_id: u32, outcome: u32, stage: u32, a4: u32, fixture: u32, a6: u32, _a7: u32, a8: u32, news: u32, text: u32) {
     let fixture = Fixture(fixture);
     let (d, f) = (outcome as u8, stage as u8 as i8);
     let comp = read_usize(this + 4);
     let uefa = read_usize(G_CLUB_COMP_TABLE).wrapping_add(read_usize(KEY_CLUB_COMP_UEFA_CUP).wrapping_mul(0x6b));
     let generic = |s: i32| {
-        let g: unsafe extern "thiscall" fn(usize, u32, u32, i32, u32, usize, u32, u32, u32, u32, usize) = core::mem::transmute(FN_COMP_BUILD_FATE_NEWS_TEXT);
+        let g: unsafe extern "thiscall" fn(u32, u32, u32, i32, u32, u32, u32, u32, u32, u32, u32) = core::mem::transmute(FN_COMP_BUILD_FATE_NEWS_TEXT as usize);
         g(this, club_id, outcome, s, a4, fixture.addr(), a6, 0, a8, news, text);
     };
     let cup_news = || {
-        let g: unsafe extern "C" fn(u32, u32, usize, i32, u32, usize) = core::mem::transmute(FN_COMP_UTIL_WRITE_GROUP_QUALIFY_NEWS);
+        let g: unsafe extern "C" fn(u32, u32, u32, i32, u32, u32) = core::mem::transmute(FN_COMP_UTIL_WRITE_GROUP_QUALIFY_NEWS as usize);
         g(club_id, a4, comp, 6, news, text);
     };
     if f == -1 {
@@ -1483,9 +1483,9 @@ pub(crate) unsafe extern "thiscall" fn european_cup_build_fate_news_text(this: u
 /// side by side with `compare_text_writer` (the original into the caller's Text, the copy into a local one); on the
 /// paths of the generic news (0x48c6d0, 0x4b4590, which may also write the news object) only the original.
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn compare_european_cup_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, fixture: usize, a6: u32, a7: u32, a8: u32, news: u32, text: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_european_cup_build_fate_news_text(this: u32, club_id: u32, outcome: u32, stage: u32, a4: u32, fixture: u32, a6: u32, a7: u32, a8: u32, news: u32, text: u32) {
     let fixture = Fixture(fixture);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, usize, u32, u32, u32, u32, usize)>(IDX_EUROPEAN_CUP_BUILD_FATE_NEWS_TEXT);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32)>(IDX_EUROPEAN_CUP_BUILD_FATE_NEWS_TEXT as u32);
     let (d, f) = (outcome as u8, stage as u8 as i8);
     let text_only = text != 0 && if f == -1 {
         let w = if !fixture.is_null() { (fixture.round_name() as u16) as u32 } else { 0 };
@@ -1503,14 +1503,14 @@ pub(crate) unsafe extern "thiscall" fn compare_european_cup_build_fate_news_text
 
 /// The Champions League constructor: see `european_cup_constructor_body`.
 /// Original: `EuropeanCup::EuropeanCup` (0x5837c0, european_cup.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_european_cup(this: usize, year: u32, owner: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_european_cup(this: u32, year: u32, owner: u32) -> u32 {
     european_cup_constructor_body(this, year, owner) // cqv9: the Champions League
 }
 
 /// Only the original (it allocates, draws and reads the save file), checking the plan
 /// (`eng_auto_european_check_constructor_plan`).
-pub(crate) unsafe extern "thiscall" fn compare_construct_european_cup(this: usize, year: u32, owner: usize) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_EUROPEAN_CUP)(this, year, owner);
+pub(crate) unsafe extern "thiscall" fn compare_construct_european_cup(this: u32, year: u32, owner: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_EUROPEAN_CUP as u32)(this, year, owner);
     let error = eng_auto_european_check_constructor_plan(this, r, year, owner, 0x96a1d0, &CHAMPIONS_LEAGUE_FIELDS, true);
     SCOREBOARD.record(error.is_none(), || format!("construct_european_cup({:#x}, {}, {:#x}): {}", this, year as u16, owner, error.clone().unwrap_or_default()));
     r
@@ -1545,10 +1545,10 @@ pub(crate) unsafe fn european_cup_free_season(cup: Cup, entrant_book: bool, stag
     if cup.tie_tables() != 0 {
         let mut i = 0i32;
         while i < cup.round_count() as i32 {
-            let p = read_usize(cup.tie_tables() + i as usize * 4);
+            let p = read_usize(cup.tie_tables() + i as u32 * 4);
             if p != 0 {
                 exe::crt_free(p);
-                write_usize(cup.tie_tables() + i as usize * 4, 0);
+                write_usize(cup.tie_tables() + i as u32 * 4, 0);
             }
             i += 1;
         }
@@ -1558,14 +1558,14 @@ pub(crate) unsafe fn european_cup_free_season(cup: Cup, entrant_book: bool, stag
     if stages {
         let mut i = 0i32;
         while (cup.current_stage() as i32) >= 0 && i <= cup.current_stage() as i32 {
-            let f = read_usize(cup.stages() + i as usize * 4);
+            let f = read_usize(cup.stages() + i as u32 * 4);
             if f != 0 {
-                let destroy: unsafe extern "thiscall" fn(usize, u32) -> usize = core::mem::transmute(read_usize(read_usize(f)));
+                let destroy: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(read_usize(read_usize(f)) as usize);
                 destroy(f, 1);
             }
             i += 1;
         }
-        cup.set_current_stage(usize::MAX);
+        cup.set_current_stage(u32::MAX);
     }
     let stats = read_usize(cup.addr() + 8);
     if stats != 0 {
@@ -1589,15 +1589,15 @@ pub(crate) unsafe fn european_turnover_update_seeding() {
 /// `format`, the club's byte +0x52 twice, `comp_byte` twice, the club's name +0x38, `comp_name`): 8 pushes; add esp,
 /// 0x20 -> cdecl) set in `text` (Text::set_string 0x4ae660(text, 0xde1f64), thiscall, ret 4) with the club link
 /// (Text::add_link 0x4ae8a0(text, club name, 0x7d5, club), thiscall, ret 0xc) and the competition link (exe::text_add_link(text, (/// `link_name`) as usize as *const u8, 0x7d0, `link_data`)).
-pub(crate) unsafe fn european_cup_fate_text(text: usize, club_id: u32, format: usize, comp_byte: u8, comp_name: usize, link_data: usize) {
-    let club = Club(read_usize(G_CLUB_TABLE).wrapping_add((club_id as usize).wrapping_mul(club::SIZE)));
+pub(crate) unsafe fn european_cup_fate_text(text: u32, club_id: u32, format: u32, comp_byte: u8, comp_name: u32, link_data: u32) {
+    let club = Club(read_usize(G_CLUB_TABLE).wrapping_add((club_id as u32).wrapping_mul(club::SIZE)));
     let b = club.short_gender_name() as i8 as i32;
     let k = comp_byte as i8 as i32;
-    let sprintf: unsafe extern "C" fn(usize, usize, i32, i32, i32, i32, usize, usize) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    let sprintf: unsafe extern "C" fn(u32, u32, i32, i32, i32, i32, u32, u32) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     sprintf(0xde1f64, format, b, b, k, k, club.addr() + club::SHORT_NAME, comp_name);
-    exe::text_set_string(text, (0xde1f64) as usize as *const u8);
-    exe::text_add_link(text, (club.addr() + club::SHORT_NAME) as usize as *const u8, 0x7d5, club); // cqx14: the club link
-    exe::text_add_link(text, (comp_name) as usize as *const u8, 0x7d0, link_data);
+    exe::text_set_string(text, (0xde1f64) as u32 as *const u8);
+    exe::text_add_link(text, (club.addr() + club::SHORT_NAME) as u32 as *const u8, 0x7d5, club); // cqx14: the club link
+    exe::text_add_link(text, (comp_name) as u32 as *const u8, 0x7d0, link_data);
 }
 
 /// The constructor of the Champions League, on the Cup base (`exe::new_cup`, thiscall, ret 0): the fixed fields (the
@@ -1617,7 +1617,7 @@ pub(crate) unsafe fn european_cup_fate_text(text: usize, club_id: u32, format: u
 /// (`cup::PRIZE_FUND` stays as the base left it); 7 substitutes on the bench and 3 substitutions; discipline rule 1 [from
 /// the competitions reference reading, section 2.1].
 /// Original: `EuropeanCup::EuropeanCup` (0x5837c0, european_cup.cpp, thiscall, ret 8).
-pub(crate) unsafe fn european_cup_constructor_body(this: usize, year: u32, owner: usize) -> usize {
+pub(crate) unsafe fn european_cup_constructor_body(this: u32, year: u32, owner: u32) -> u32 {
     let this = League(this);
     let cup = Cup(this.addr());
     exe::new_cup(cup);
@@ -1630,7 +1630,7 @@ pub(crate) unsafe fn european_cup_constructor_body(this: usize, year: u32, owner
     write_usize(this.addr() + league::COMPETITION, owner);
     cup.set_club_sides(0x2);
     this.set_upper_division_id(0xffffffffu32 as i32);
-    this.set_lower_division_id((0xffffffff) as usize);
+    this.set_lower_division_id((0xffffffff) as u32);
     this.set_squad_flags(0x3);
     cup.set_substitutes_named(0x7);
     cup.set_substitutions_allowed(0x3);
@@ -1646,19 +1646,19 @@ pub(crate) unsafe fn european_cup_constructor_body(this: usize, year: u32, owner
     // the year's European seeding (UefaSeeding::update_season 0x9035a0: push 0; mov ecx, [G_UEFA_SEEDING] -> thiscall, ret 4)
     let s = read_usize(G_UEFA_SEEDING);
     if s != 0 {
-        let f: unsafe extern "thiscall" fn(usize, u32) = core::mem::transmute(FN_UEFASEEDING_UPDATE_SEASON);
+        let f: unsafe extern "thiscall" fn(u32, u32) = core::mem::transmute(FN_UEFASEEDING_UPDATE_SEASON as usize);
         f(s, 0);
     }
-    let f: unsafe extern "thiscall" fn(usize) -> i32 = core::mem::transmute(FN_EUROPEANCUP_COLLECT_ENTRANTS);
+    let f: unsafe extern "thiscall" fn(u32) -> i32 = core::mem::transmute(FN_EUROPEANCUP_COLLECT_ENTRANTS as usize);
     f(this.addr());
-    let f: unsafe extern "thiscall" fn(usize) -> i32 = core::mem::transmute(FN_EUROPEANCUP_BUILD_QUALIFYING_ENTRY_TABLE);
+    let f: unsafe extern "thiscall" fn(u32) -> i32 = core::mem::transmute(FN_EUROPEANCUP_BUILD_QUALIFYING_ENTRY_TABLE as usize);
     let r = f(this.addr());
     if r == 0 {
         show_error_at(0x9c4900, 0x74);
         return this.addr();
     }
     eng_auto_european_create_rounds(cup);
-    let f: unsafe extern "thiscall" fn(usize) -> i32 = core::mem::transmute(FN_CUP_MAP_FIXTURE_TREE);
+    let f: unsafe extern "thiscall" fn(u32) -> i32 = core::mem::transmute(FN_CUP_MAP_FIXTURE_TREE as usize);
     let r = f(this.addr());
     if r == 0 {
         show_error_at(0x9c4900, 0x82);
@@ -1668,13 +1668,13 @@ pub(crate) unsafe fn european_cup_constructor_body(this: usize, year: u32, owner
         show_error_at(0x9c4900, 0x89);
         return this.addr();
     }
-    let f: unsafe extern "thiscall" fn(usize) -> i32 = core::mem::transmute(FN_EUROPEANCUP_RANK_TEAMS);
+    let f: unsafe extern "thiscall" fn(u32) -> i32 = core::mem::transmute(FN_EUROPEANCUP_RANK_TEAMS as usize);
     f(this.addr());
     this.addr()
 }
 
 /// The fixed fields the Champions League constructor writes on a new cup (offset, width, value).
-pub(crate) const CHAMPIONS_LEAGUE_FIELDS: [(usize, u8, u32); 13] = [(0x1c, 4, 0xffffffff), (0x20, 4, 0xffffffff), (cup::STAGE_COUNT, 4, 0xd), (cup::CURRENT_STAGE, 4, 0xffffffff), (cup::CLUB_SIDES, 1, 0x2), (cup::STAGE_INDEX, 1, 0xff), (cup::SUBSTITUTES_NAMED, 1, 0x7), (cup::SUBSTITUTIONS_ALLOWED, 1, 0x3), (cup::DISCIPLINE_INDEX, 1, 0x1), (cup::IMPORTANCE_BIAS, 1, 0xa), (0x52, 1, 0x3), (cup::CURRENT_ROUND, 1, 0x0), (cup::RUN_BY_STAGES, 1, 0x0)];
+pub(crate) const CHAMPIONS_LEAGUE_FIELDS: [(u32, u8, u32); 13] = [(0x1c, 4, 0xffffffff), (0x20, 4, 0xffffffff), (cup::STAGE_COUNT, 4, 0xd), (cup::CURRENT_STAGE, 4, 0xffffffff), (cup::CLUB_SIDES, 1, 0x2), (cup::STAGE_INDEX, 1, 0xff), (cup::SUBSTITUTES_NAMED, 1, 0x7), (cup::SUBSTITUTIONS_ALLOWED, 1, 0x3), (cup::DISCIPLINE_INDEX, 1, 0x1), (cup::IMPORTANCE_BIAS, 1, 0xa), (0x52, 1, 0x3), (cup::CURRENT_ROUND, 1, 0x0), (cup::RUN_BY_STAGES, 1, 0x0)];
 
 /// Writes the headline or body of the story that a club will not sell a player (news 0xfbe): slots 0..3 the player,
 /// 5 the club, 6 the wording and 7..10 the chairman (−1 in slot 7 when he is not quoted). The player's full name
@@ -1690,17 +1690,17 @@ pub(crate) const CHAMPIONS_LEAGUE_FIELDS: [(usize, u8, u32); 13] = [(0x1c, 4, 0x
 /// Links: both of the player's names to him (0x7d7, when he still bears the names), the chairman's name to him, and the
 /// club's short name to the club (0x7d5).
 /// Original: `news_not_for_sale_text` (0x587800, european_cup.cpp, cdecl).
-pub(crate) unsafe extern "C" fn news_not_for_sale_text(news: usize, body: u32, text: usize) {
+pub(crate) unsafe extern "C" fn news_not_for_sale_text(news: u32, body: u32, text: u32) {
     let player = NewsPerson::read(news, 0);
     exe::newsitem_get_slot(news, 4);
-    let club = club_at(exe::newsitem_get_slot(news, 5) as i32 as isize);
+    let club = club_at(exe::newsitem_get_slot(news, 5) as i32 as i32);
     let wording = exe::newsitem_get_slot(news, 6);
     let chairman = NewsPerson::read(news, 7);
     let (mut full_buf, mut short_buf, mut chairman_buf) = ([0u8; 0x78], [0u8; 0x78], [0u8; 0x78]);
     let full = player.format(&mut full_buf, 1);
     let short = player.format(&mut short_buf, 5);
     let quoted = chairman.present();
-    let chair = if quoted { chairman.format(&mut chairman_buf, 1) } else { chairman_buf.as_ptr() as usize };
+    let chair = if quoted { chairman.format(&mut chairman_buf, 1) } else { chairman_buf.as_ptr() as u32 };
     let g = club.short_gender_name() as i8 as i32;
     let club_name = club.addr() + club::SHORT_NAME;
     let out = PRAISE_TEXT_BUFFER;
@@ -1745,7 +1745,7 @@ pub(crate) unsafe extern "C" fn news_not_for_sale_text(news: usize, body: u32, t
 ///   (0x9c5480); any other kind "<player> voices concern" (0x9c54b8) for the wording 1, 2 or 3, otherwise
 ///   "Dressing room unrest reported" (0x9c54ec). Link: the name to the player.
 /// Original: `news_dressing_room_unrest_text` (0x587e90, european_cup.cpp, cdecl).
-pub(crate) unsafe extern "C" fn news_dressing_room_unrest_text(news: usize, body: u32, text: usize) {
+pub(crate) unsafe extern "C" fn news_dressing_room_unrest_text(news: u32, body: u32, text: u32) {
     let player = NewsPerson::read(news, 0);
     let out = PRAISE_TEXT_BUFFER;
     let mut player_buf = [0u8; 0x190];
@@ -1803,24 +1803,24 @@ pub(crate) unsafe extern "C" fn news_dressing_room_unrest_text(news: usize, body
 /// 5 whether he is transfer listed, read as a byte): the body 0x9c5b80 when he is listed, otherwise 0x9c5b00, with
 /// his full name; the headline "<player> unhappy with role" (0x9c5ac8) with his short name (`player_story_text`).
 /// Original: `news_unhappy_with_role_text` (0x5883f0, european_cup.cpp, cdecl).
-pub(crate) unsafe extern "C" fn news_unhappy_with_role_text(news: usize, body: u32, text: usize) {
+pub(crate) unsafe extern "C" fn news_unhappy_with_role_text(news: u32, body: u32, text: u32) {
     covered!("sbD_1 unhappy with role text");
     player_story_text(news, body, text, |listed| if listed as u8 != 0 { 0x9c5b80 } else { 0x9c5b00 }, 0x9c5ac8);
 }
 
 /// Comparers of the text writers: `compare_text_writer` (the original into the Text, the copy into a local one).
-pub(crate) unsafe extern "C" fn compare_news_not_for_sale_text(news: usize, body: u32, text: usize) {
-    let o = original_fn::<unsafe extern "C" fn(usize, u32, usize)>(IDX_NEWS_NOT_FOR_SALE_TEXT);
+pub(crate) unsafe extern "C" fn compare_news_not_for_sale_text(news: u32, body: u32, text: u32) {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32, u32)>(IDX_NEWS_NOT_FOR_SALE_TEXT as u32);
     compare_text_writer(text, || o(news, body, text), |t| news_not_for_sale_text(news, body, t), || format!("news_not_for_sale_text(body {})", body));
 }
 
-pub(crate) unsafe extern "C" fn compare_news_dressing_room_unrest_text(news: usize, body: u32, text: usize) {
-    let o = original_fn::<unsafe extern "C" fn(usize, u32, usize)>(IDX_NEWS_DRESSING_ROOM_UNREST_TEXT);
+pub(crate) unsafe extern "C" fn compare_news_dressing_room_unrest_text(news: u32, body: u32, text: u32) {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32, u32)>(IDX_NEWS_DRESSING_ROOM_UNREST_TEXT as u32);
     compare_text_writer(text, || o(news, body, text), |t| news_dressing_room_unrest_text(news, body, t), || format!("news_dressing_room_unrest_text(body {})", body));
 }
 
-pub(crate) unsafe extern "C" fn compare_news_unhappy_with_role_text(news: usize, body: u32, text: usize) {
-    let o = original_fn::<unsafe extern "C" fn(usize, u32, usize)>(IDX_NEWS_UNHAPPY_WITH_ROLE_TEXT);
+pub(crate) unsafe extern "C" fn compare_news_unhappy_with_role_text(news: u32, body: u32, text: u32) {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32, u32)>(IDX_NEWS_UNHAPPY_WITH_ROLE_TEXT as u32);
     compare_text_writer(text, || o(news, body, text), |t| news_unhappy_with_role_text(news, body, t), || format!("news_unhappy_with_role_text(body {})", body));
 }
 
@@ -1829,7 +1829,7 @@ pub(crate) unsafe extern "C" fn compare_news_unhappy_with_role_text(news: usize,
 /// for a wording other than 0, otherwise 0x9c5c5c, with his full name; the headline "<player> unhappy with training"
 /// (0x9c5c20) with his short name (`player_story_text`).
 /// Original: `news_unhappy_with_training_text` (0x5886d0, european_cup.cpp, cdecl).
-pub(crate) unsafe extern "C" fn news_unhappy_with_training_text(news: usize, body: u32, text: usize) {
+pub(crate) unsafe extern "C" fn news_unhappy_with_training_text(news: u32, body: u32, text: u32) {
     covered!("sbD_2 unhappy with training text");
     player_story_text(news, body, text, |wording| if wording != 0 { 0x9c5ccc } else { 0x9c5c5c }, 0x9c5c20);
 }
@@ -1839,7 +1839,7 @@ pub(crate) unsafe extern "C" fn news_unhappy_with_training_text(news: usize, bod
 /// "<player> and <other> settle differences" (0x9c5d28), the other's formatted first; the text into the shared buffer
 /// [`PRAISE_TEXT_BUFFER`]; each name linked to its person (0x7da, when the names still match).
 /// Original: `news_feud_settled_text` (0x5889e0, european_cup.cpp, cdecl).
-pub(crate) unsafe extern "C" fn news_feud_settled_text(news: usize, body: u32, text: usize) {
+pub(crate) unsafe extern "C" fn news_feud_settled_text(news: u32, body: u32, text: u32) {
     let player = NewsPerson::read(news, 0);
     let other = NewsPerson::read(news, 4);
     let style = if body != 0 { 1 } else { 5 };
@@ -1865,7 +1865,7 @@ pub(crate) unsafe extern "C" fn news_feud_settled_text(news: usize, body: u32, t
 ///   the coach's short name, linked to him; otherwise "<player> training report" (0x9c5e44) with the player's short
 ///   name, linked to him.
 /// Original: `news_training_report_text` (0x588f00, european_cup.cpp, cdecl).
-pub(crate) unsafe extern "C" fn news_training_report_text(news: usize, body: u32, text: usize) {
+pub(crate) unsafe extern "C" fn news_training_report_text(news: u32, body: u32, text: u32) {
     let player = NewsPerson::read(news, 0);
     let coach = NewsPerson::read(news, 4);
     let assessment = exe::newsitem_get_slot(news, 8);
@@ -1910,18 +1910,18 @@ pub(crate) unsafe extern "C" fn news_training_report_text(news: usize, body: u32
 }
 
 /// Comparers of the text writers: `compare_text_writer` (the original into the Text, the copy into a local one).
-pub(crate) unsafe extern "C" fn compare_news_unhappy_with_training_text(news: usize, body: u32, text: usize) {
-    let o = original_fn::<unsafe extern "C" fn(usize, u32, usize)>(IDX_NEWS_UNHAPPY_WITH_TRAINING_TEXT);
+pub(crate) unsafe extern "C" fn compare_news_unhappy_with_training_text(news: u32, body: u32, text: u32) {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32, u32)>(IDX_NEWS_UNHAPPY_WITH_TRAINING_TEXT as u32);
     compare_text_writer(text, || o(news, body, text), |t| news_unhappy_with_training_text(news, body, t), || format!("news_unhappy_with_training_text(body {})", body));
 }
 
-pub(crate) unsafe extern "C" fn compare_news_feud_settled_text(news: usize, body: u32, text: usize) {
-    let o = original_fn::<unsafe extern "C" fn(usize, u32, usize)>(IDX_NEWS_FEUD_SETTLED_TEXT);
+pub(crate) unsafe extern "C" fn compare_news_feud_settled_text(news: u32, body: u32, text: u32) {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32, u32)>(IDX_NEWS_FEUD_SETTLED_TEXT as u32);
     compare_text_writer(text, || o(news, body, text), |t| news_feud_settled_text(news, body, t), || format!("news_feud_settled_text(body {})", body));
 }
 
-pub(crate) unsafe extern "C" fn compare_news_training_report_text(news: usize, body: u32, text: usize) {
-    let o = original_fn::<unsafe extern "C" fn(usize, u32, usize)>(IDX_NEWS_TRAINING_REPORT_TEXT);
+pub(crate) unsafe extern "C" fn compare_news_training_report_text(news: u32, body: u32, text: u32) {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32, u32)>(IDX_NEWS_TRAINING_REPORT_TEXT as u32);
     compare_text_writer(text, || o(news, body, text), |t| news_training_report_text(news, body, t), || format!("news_training_report_text(body {})", body));
 }
 
@@ -1931,7 +1931,7 @@ pub(crate) unsafe extern "C" fn compare_news_training_report_text(news: usize, b
 /// the manager's full name, the player's name linked to him (0x7da, when the names still match). Headline:
 /// "<player> thanks boss" (0x9c651c). The text goes into a frame buffer.
 /// Original: `news_thanks_manager_text` (0x589480, european_cup.cpp, cdecl).
-pub(crate) unsafe extern "C" fn news_thanks_manager_text(news: usize, body: u32, text: usize) {
+pub(crate) unsafe extern "C" fn news_thanks_manager_text(news: u32, body: u32, text: u32) {
     let mut out = [0u8; 0x1378];
     if body == 0 {
         player_headline_text(news, text, &mut out, 0x9c651c); // "<player> thanks boss"
@@ -1960,17 +1960,17 @@ pub(crate) unsafe extern "C" fn news_thanks_manager_text(news: usize, body: u32,
 /// player (0x7da, when the names still match), the club's short and long names to the club and the opponent's long
 /// name to the opponent (0x7d5). Headline: "<player> ecstatic at turn of fortune" (0x9c6694). Frame buffers.
 /// Original: `news_ecstatic_at_turnaround_text` (0x589880, european_cup.cpp, cdecl).
-pub(crate) unsafe extern "C" fn news_ecstatic_at_turnaround_text(news: usize, body: u32, text: usize) {
+pub(crate) unsafe extern "C" fn news_ecstatic_at_turnaround_text(news: u32, body: u32, text: u32) {
     let mut out = [0u8; 0x1378];
     if body == 0 {
         player_headline_text(news, text, &mut out, 0x9c6694); // "<player> ecstatic at turn of fortune"
         return;
     }
     let player = NewsPerson::read(news, 0);
-    let club = club_at(exe::newsitem_get_slot(news, 4) as i32 as isize);
+    let club = club_at(exe::newsitem_get_slot(news, 4) as i32 as i32);
     let fame = exe::newsitem_get_slot(news, 5);
     let manager = NewsPerson::read(news, 6);
-    let opponent = club_at(exe::newsitem_get_slot(news, 10) as i32 as isize);
+    let opponent = club_at(exe::newsitem_get_slot(news, 10) as i32 as i32);
     let run = exe::newsitem_get_slot(news, 11);
     let mut number = [0u8; 0x64];
     story_crt!(number.as_mut_ptr(), 0x98806c, run); // "%d"
@@ -1999,14 +1999,14 @@ pub(crate) unsafe extern "C" fn news_ecstatic_at_turnaround_text(news: usize, bo
 /// the newspaper and its short name. Links: the player (0x7da, when the names still match) and the club's short and
 /// long names to the club (0x7d5). Headline: "<player> pleased to have his chance" (0x9c68b4). Frame buffers.
 /// Original: `news_pleased_with_chance_text` (0x589d60, european_cup.cpp, cdecl).
-pub(crate) unsafe extern "C" fn news_pleased_with_chance_text(news: usize, body: u32, text: usize) {
+pub(crate) unsafe extern "C" fn news_pleased_with_chance_text(news: u32, body: u32, text: u32) {
     let mut out = [0u8; 0x1378];
     if body == 0 {
         player_headline_text(news, text, &mut out, 0x9c68b4); // "<player> pleased to have his chance"
         return;
     }
     let player = NewsPerson::read(news, 0);
-    let club = club_at(exe::newsitem_get_slot(news, 4) as i32 as isize);
+    let club = club_at(exe::newsitem_get_slot(news, 4) as i32 as i32);
     let fame = exe::newsitem_get_slot(news, 5);
     let manager = NewsPerson::read(news, 6);
     let wording = exe::newsitem_get_slot(news, 10);
@@ -2030,18 +2030,18 @@ pub(crate) unsafe extern "C" fn news_pleased_with_chance_text(news: usize, body:
 }
 
 /// Comparers of the text writers: `compare_text_writer` (the original into the Text, the copy into a local one).
-pub(crate) unsafe extern "C" fn compare_news_thanks_manager_text(news: usize, body: u32, text: usize) {
-    let o = original_fn::<unsafe extern "C" fn(usize, u32, usize)>(IDX_NEWS_THANKS_MANAGER_TEXT);
+pub(crate) unsafe extern "C" fn compare_news_thanks_manager_text(news: u32, body: u32, text: u32) {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32, u32)>(IDX_NEWS_THANKS_MANAGER_TEXT as u32);
     compare_text_writer(text, || o(news, body, text), |t| news_thanks_manager_text(news, body, t), || format!("news_thanks_manager_text(body {})", body));
 }
 
-pub(crate) unsafe extern "C" fn compare_news_ecstatic_at_turnaround_text(news: usize, body: u32, text: usize) {
-    let o = original_fn::<unsafe extern "C" fn(usize, u32, usize)>(IDX_NEWS_ECSTATIC_AT_TURNAROUND_TEXT);
+pub(crate) unsafe extern "C" fn compare_news_ecstatic_at_turnaround_text(news: u32, body: u32, text: u32) {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32, u32)>(IDX_NEWS_ECSTATIC_AT_TURNAROUND_TEXT as u32);
     compare_text_writer(text, || o(news, body, text), |t| news_ecstatic_at_turnaround_text(news, body, t), || format!("news_ecstatic_at_turnaround_text(body {})", body));
 }
 
-pub(crate) unsafe extern "C" fn compare_news_pleased_with_chance_text(news: usize, body: u32, text: usize) {
-    let o = original_fn::<unsafe extern "C" fn(usize, u32, usize)>(IDX_NEWS_PLEASED_WITH_CHANCE_TEXT);
+pub(crate) unsafe extern "C" fn compare_news_pleased_with_chance_text(news: u32, body: u32, text: u32) {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32, u32)>(IDX_NEWS_PLEASED_WITH_CHANCE_TEXT as u32);
     compare_text_writer(text, || o(news, body, text), |t| news_pleased_with_chance_text(news, body, t), || format!("news_pleased_with_chance_text(body {})", body));
 }
 
@@ -2053,17 +2053,17 @@ pub(crate) unsafe extern "C" fn compare_news_pleased_with_chance_text(news: usiz
 /// the player (0x7da, when the names still match) and the club's name to the club (0x7d5). Headline: "<player>
 /// acknowledges his manager's contribution" (0x9c6bc0). Frame buffers.
 /// Original: `news_credits_manager_for_award_text` (0x58a210, european_cup.cpp, cdecl).
-pub(crate) unsafe extern "C" fn news_credits_manager_for_award_text(news: usize, body: u32, text: usize) {
+pub(crate) unsafe extern "C" fn news_credits_manager_for_award_text(news: u32, body: u32, text: u32) {
     let mut out = [0u8; 0x1378];
     if body == 0 {
         player_headline_text(news, text, &mut out, 0x9c6bc0); // "<player> acknowledges his manager's contribution"
         return;
     }
     let player = NewsPerson::read(news, 0);
-    let club = club_at(exe::newsitem_get_slot(news, 4) as i32 as isize);
+    let club = club_at(exe::newsitem_get_slot(news, 4) as i32 as i32);
     let fame = exe::newsitem_get_slot(news, 5);
     let manager = NewsPerson::read(news, 6);
-    let award = read_usize(G_STAFF_COMP_TABLE).wrapping_add((exe::newsitem_get_slot(news, 10) as usize).wrapping_mul(0x65));
+    let award = read_usize(G_STAFF_COMP_TABLE).wrapping_add((exe::newsitem_get_slot(news, 10) as u32).wrapping_mul(0x65));
     let (mut player_buf, mut manager_buf, mut paper_buf) = ([0u8; 0x190], [0u8; 0x190], [0u8; 0x34]);
     let p = player.format(&mut player_buf, 1);
     let m = manager.format(&mut manager_buf, 1);
@@ -2089,16 +2089,16 @@ pub(crate) unsafe extern "C" fn news_credits_manager_for_award_text(news: usize,
 ///   (each twice), the nation's nationality and the club's short name; link: the club's name to the club.
 /// Frame buffers.
 /// Original: `news_fa_disciplinary_fine_text` (0x58a660, european_cup.cpp, cdecl).
-pub(crate) unsafe extern "C" fn news_fa_disciplinary_fine_text(news: usize, body: u32, text: usize) {
-    let club = club_at(exe::newsitem_get_slot(news, 0) as i32 as isize);
+pub(crate) unsafe extern "C" fn news_fa_disciplinary_fine_text(news: u32, body: u32, text: u32) {
+    let club = club_at(exe::newsitem_get_slot(news, 0) as i32 as i32);
     let manager = NewsPerson::read(news, 1);
     let nation_id = exe::newsitem_get_slot(news, 5);
     let kind = exe::newsitem_get_slot(news, 6);
     let amount = exe::newsitem_get_slot(news, 7);
-    let nation = Nation(read_usize(G_NATION_TABLE).wrapping_add((nation_id as usize).wrapping_mul(nation::SIZE)));
+    let nation = Nation(read_usize(G_NATION_TABLE).wrapping_add((nation_id as u32).wrapping_mul(nation::SIZE)));
     let (mut adjective, mut money) = ([0u8; 0x78], [0u8; 0x1f4]);
-    exe::nation_get_nationality_adjective(nation, adjective.as_mut_ptr() as usize, 0x78, 9);
-    exe::cash_format_money(money.as_mut_ptr() as usize, 0x1f4, exe::cash_get_display_amount(&amount as *const u32, 6), 6);
+    exe::nation_get_nationality_adjective(nation, adjective.as_mut_ptr() as u32, 0x78, 9);
+    exe::cash_format_money(money.as_mut_ptr() as u32, 0x1f4, exe::cash_get_display_amount(&amount as *const u32, 6), 6);
     let ng = nation.gender_name() as i8 as i32;
     let sg = club.short_gender_name() as i8 as i32;
     let club_short = club.addr() + club::SHORT_NAME;
@@ -2125,13 +2125,13 @@ pub(crate) unsafe extern "C" fn news_fa_disciplinary_fine_text(news: usize, body
 }
 
 /// Comparers of the text writers: `compare_text_writer` (the original into the Text, the copy into a local one).
-pub(crate) unsafe extern "C" fn compare_news_credits_manager_for_award_text(news: usize, body: u32, text: usize) {
-    let o = original_fn::<unsafe extern "C" fn(usize, u32, usize)>(IDX_NEWS_CREDITS_MANAGER_FOR_AWARD_TEXT);
+pub(crate) unsafe extern "C" fn compare_news_credits_manager_for_award_text(news: u32, body: u32, text: u32) {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32, u32)>(IDX_NEWS_CREDITS_MANAGER_FOR_AWARD_TEXT as u32);
     compare_text_writer(text, || o(news, body, text), |t| news_credits_manager_for_award_text(news, body, t), || format!("news_credits_manager_for_award_text(body {})", body));
 }
 
-pub(crate) unsafe extern "C" fn compare_news_fa_disciplinary_fine_text(news: usize, body: u32, text: usize) {
-    let o = original_fn::<unsafe extern "C" fn(usize, u32, usize)>(IDX_NEWS_FA_DISCIPLINARY_FINE_TEXT);
+pub(crate) unsafe extern "C" fn compare_news_fa_disciplinary_fine_text(news: u32, body: u32, text: u32) {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32, u32)>(IDX_NEWS_FA_DISCIPLINARY_FINE_TEXT as u32);
     compare_text_writer(text, || o(news, body, text), |t| news_fa_disciplinary_fine_text(news, body, t), || format!("news_fa_disciplinary_fine_text(body {})", body));
 }
 
@@ -2145,13 +2145,13 @@ pub(crate) unsafe extern "C" fn compare_news_fa_disciplinary_fine_text(news: usi
 /// `exe::tactics_find_selection_slot`(`G_TACTICS`, club, player, 0) not negative): to the player's club manager
 /// (`post_story`). SEH frame for the local news, no destructor.
 /// Original: `news_create_scout_watching_story` (0x587220, european_cup.cpp, cdecl).
-pub(crate) unsafe extern "C" fn news_create_scout_watching_story(player: usize, club: usize) {
+pub(crate) unsafe extern "C" fn news_create_scout_watching_story(player: u32, club: u32) {
     let player = Staff(player);
     if player.is_null() || player.player().is_null() || player.club_job().is_null() || club == 0 {
         return;
     }
     let draw = exe::utils_random(3);
-    let mut item = [0u32; LOCAL_NEWS_WORDS];
+    let mut item = [0u32; LOCAL_NEWS_WORDS as usize];
     let n = new_local_news(&mut item, 0xfbd);
     set_news_person_slots(n, 0, player);
     set_news_slot(n, 4, read_u32(club));
@@ -2179,7 +2179,7 @@ pub(crate) unsafe extern "C" fn news_create_scout_watching_story(player: usize, 
 /// kind 2 `unrest_wording_manager`, any other kind a draw of 3. Sent to the player's club manager
 /// (`post_story` with `.club_job()`, even when it is null). SEH frame for the local news.
 /// Original: `news_post_dressing_room_unrest` (0x587c60, european_cup.cpp, cdecl).
-pub(crate) unsafe extern "C" fn news_post_dressing_room_unrest(player: usize, other: usize, kind: u32) {
+pub(crate) unsafe extern "C" fn news_post_dressing_room_unrest(player: u32, other: u32, kind: u32) {
     let (player, other) = (Staff(player), Staff(other));
     if player.is_null() || player.player().is_null() || other.is_null() {
         return;
@@ -2187,7 +2187,7 @@ pub(crate) unsafe extern "C" fn news_post_dressing_room_unrest(player: usize, ot
     if !player.club_job().is_null() && exe::news_club_has_human_manager(read_usize(G_NEWS), player.club_job()) == 0 {
         return;
     }
-    let mut item = [0u32; LOCAL_NEWS_WORDS];
+    let mut item = [0u32; LOCAL_NEWS_WORDS as usize];
     let n = new_local_news(&mut item, 0xbc7);
     set_news_person_slots(n, 0, player);
     set_news_person_slots(n, 4, other);
@@ -2210,7 +2210,7 @@ pub(crate) unsafe extern "C" fn news_post_dressing_room_unrest(player: usize, ot
 /// club's id (4) and whether he is transfer listed (5: 1 or 0, `exe::staff_is_transfer_listed`(player, 0)). Sent to
 /// the player's club manager (`.club_job()`). SEH frame for the local news.
 /// Original: `news_post_player_unhappy_with_role` (0x5882d0, european_cup.cpp, cdecl).
-pub(crate) unsafe extern "C" fn news_post_player_unhappy_with_role(player: usize, club: usize) {
+pub(crate) unsafe extern "C" fn news_post_player_unhappy_with_role(player: u32, club: u32) {
     let player = Staff(player);
     if player.is_null() || player.player().is_null() || club == 0 {
         return;
@@ -2218,7 +2218,7 @@ pub(crate) unsafe extern "C" fn news_post_player_unhappy_with_role(player: usize
     if !player.club_job().is_null() && exe::news_club_has_human_manager(read_usize(G_NEWS), player.club_job()) == 0 {
         return;
     }
-    let mut item = [0u32; LOCAL_NEWS_WORDS];
+    let mut item = [0u32; LOCAL_NEWS_WORDS as usize];
     let n = new_local_news(&mut item, 0xbc8);
     set_news_person_slots(n, 0, player);
     set_news_slot(n, 4, read_u32(club));
@@ -2228,18 +2228,18 @@ pub(crate) unsafe extern "C" fn news_post_player_unhappy_with_role(player: usize
 }
 
 /// Comparers of the story posters (`compare_story_post`).
-pub(crate) unsafe extern "C" fn compare_news_create_scout_watching_story(player: usize, club: usize) {
-    let o = original_fn::<unsafe extern "C" fn(usize, usize)>(IDX_NEWS_CREATE_SCOUT_WATCHING_STORY);
+pub(crate) unsafe extern "C" fn compare_news_create_scout_watching_story(player: u32, club: u32) {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32)>(IDX_NEWS_CREATE_SCOUT_WATCHING_STORY as u32);
     compare_story_post("news_create_scout_watching_story", || o(player, club), || news_create_scout_watching_story(player, club));
 }
 
-pub(crate) unsafe extern "C" fn compare_news_post_dressing_room_unrest(player: usize, other: usize, kind: u32) {
-    let o = original_fn::<unsafe extern "C" fn(usize, usize, u32)>(IDX_NEWS_POST_DRESSING_ROOM_UNREST);
+pub(crate) unsafe extern "C" fn compare_news_post_dressing_room_unrest(player: u32, other: u32, kind: u32) {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32, u32)>(IDX_NEWS_POST_DRESSING_ROOM_UNREST as u32);
     compare_story_post("news_post_dressing_room_unrest", || o(player, other, kind), || news_post_dressing_room_unrest(player, other, kind));
 }
 
-pub(crate) unsafe extern "C" fn compare_news_post_player_unhappy_with_role(player: usize, club: usize) {
-    let o = original_fn::<unsafe extern "C" fn(usize, usize)>(IDX_NEWS_POST_PLAYER_UNHAPPY_WITH_ROLE);
+pub(crate) unsafe extern "C" fn compare_news_post_player_unhappy_with_role(player: u32, club: u32) {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32)>(IDX_NEWS_POST_PLAYER_UNHAPPY_WITH_ROLE as u32);
     compare_story_post("news_post_player_unhappy_with_role", || o(player, club), || news_post_player_unhappy_with_role(player, club));
 }
 
@@ -2249,7 +2249,7 @@ pub(crate) unsafe extern "C" fn compare_news_post_player_unhappy_with_role(playe
 /// manager at that club (`exe::news_club_has_human_manager`). The news: the player (slots 0..3), his club's id (4) and
 /// a wording drawn among 3 (5). Sent to the player's club manager (`post_story`). SEH frame for the local news.
 /// Original: `news_post_player_unhappy_with_training` (0x5885c0, european_cup.cpp, cdecl).
-pub(crate) unsafe extern "C" fn news_post_player_unhappy_with_training(player: usize) {
+pub(crate) unsafe extern "C" fn news_post_player_unhappy_with_training(player: u32) {
     let player = Staff(player);
     if player.is_null() || player.player().is_null() || player.club_job().is_null() {
         return;
@@ -2257,7 +2257,7 @@ pub(crate) unsafe extern "C" fn news_post_player_unhappy_with_training(player: u
     if exe::news_club_has_human_manager(read_usize(G_NEWS), player.club_job()) == 0 {
         return;
     }
-    let mut item = [0u32; LOCAL_NEWS_WORDS];
+    let mut item = [0u32; LOCAL_NEWS_WORDS as usize];
     let n = new_local_news(&mut item, 0xbcd);
     set_news_person_slots(n, 0, player);
     set_news_slot(n, 4, read_u32(player.club_job().addr()));
@@ -2272,7 +2272,7 @@ pub(crate) unsafe extern "C" fn news_post_player_unhappy_with_training(player: u
 /// with a club job, nothing unless a human manages that club. The news: the player (slots 0..3) and the other player
 /// (4..7). Sent to the player's club manager (`.club_job()`, even when null). SEH frame for the local news.
 /// Original: `news_post_feud_settled` (0x5888a0, european_cup.cpp, cdecl).
-pub(crate) unsafe extern "C" fn news_post_feud_settled(player: usize, other: usize) {
+pub(crate) unsafe extern "C" fn news_post_feud_settled(player: u32, other: u32) {
     let (player, other) = (Staff(player), Staff(other));
     if player.is_null() || player.player().is_null() || other.is_null() || other.player().is_null() {
         return;
@@ -2280,7 +2280,7 @@ pub(crate) unsafe extern "C" fn news_post_feud_settled(player: usize, other: usi
     if !player.club_job().is_null() && exe::news_club_has_human_manager(read_usize(G_NEWS), player.club_job()) == 0 {
         return;
     }
-    let mut item = [0u32; LOCAL_NEWS_WORDS];
+    let mut item = [0u32; LOCAL_NEWS_WORDS as usize];
     let n = new_local_news(&mut item, 0xbca);
     set_news_person_slots(n, 0, player);
     covered!("cx04_8 feud settled story");
@@ -2295,12 +2295,12 @@ pub(crate) unsafe extern "C" fn news_post_feud_settled(player: usize, other: usi
 /// `praise`, a wording drawn among 2 (players over 24) or 3 (8) and 0x3e7 (9); otherwise
 /// `training_report_assessment` (8) and 0 (9). Sent to `club`'s manager. SEH frame for the local news.
 /// Original: `news_post_training_report` (0x588cd0, european_cup.cpp, cdecl).
-pub(crate) unsafe extern "C" fn news_post_training_report(player: usize, reporter: usize, club: usize, praise: u32) {
+pub(crate) unsafe extern "C" fn news_post_training_report(player: u32, reporter: u32, club: u32, praise: u32) {
     let (player, reporter) = (Staff(player), Staff(reporter));
     if player.is_null() || player.player().is_null() || reporter.is_null() || reporter.non_player().addr() == 0 || club == 0 {
         return;
     }
-    let mut item = [0u32; LOCAL_NEWS_WORDS];
+    let mut item = [0u32; LOCAL_NEWS_WORDS as usize];
     let n = new_local_news(&mut item, 0x138d);
     set_news_person_slots(n, 0, player);
     set_news_person_slots(n, 4, reporter);
@@ -2317,32 +2317,32 @@ pub(crate) unsafe extern "C" fn news_post_training_report(player: usize, reporte
 }
 
 /// Comparers of the story posters (`compare_story_post`).
-pub(crate) unsafe extern "C" fn compare_news_post_player_unhappy_with_training(player: usize) {
-    let o = original_fn::<unsafe extern "C" fn(usize)>(IDX_NEWS_POST_PLAYER_UNHAPPY_WITH_TRAINING);
+pub(crate) unsafe extern "C" fn compare_news_post_player_unhappy_with_training(player: u32) {
+    let o = original_fn::<unsafe extern "C" fn(u32)>(IDX_NEWS_POST_PLAYER_UNHAPPY_WITH_TRAINING as u32);
     compare_story_post("news_post_player_unhappy_with_training", || o(player), || news_post_player_unhappy_with_training(player));
 }
 
-pub(crate) unsafe extern "C" fn compare_news_post_feud_settled(player: usize, other: usize) {
-    let o = original_fn::<unsafe extern "C" fn(usize, usize)>(IDX_NEWS_POST_FEUD_SETTLED);
+pub(crate) unsafe extern "C" fn compare_news_post_feud_settled(player: u32, other: u32) {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32)>(IDX_NEWS_POST_FEUD_SETTLED as u32);
     compare_story_post("news_post_feud_settled", || o(player, other), || news_post_feud_settled(player, other));
 }
 
-pub(crate) unsafe extern "C" fn compare_news_post_training_report(player: usize, reporter: usize, club: usize, praise: u32) {
-    let o = original_fn::<unsafe extern "C" fn(usize, usize, usize, u32)>(IDX_NEWS_POST_TRAINING_REPORT);
+pub(crate) unsafe extern "C" fn compare_news_post_training_report(player: u32, reporter: u32, club: u32, praise: u32) {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32, u32, u32)>(IDX_NEWS_POST_TRAINING_REPORT as u32);
     compare_story_post("news_post_training_report", || o(player, reporter, club, praise), || news_post_training_report(player, reporter, club, praise));
 }
 
 /// Writes which newspaper carries a player's story into `buf`: the `local` template or the `national` one, with the
 /// empty string for its comment. Returns the buffer's address.
-pub(crate) unsafe fn story_newspaper(buf: &mut [u8; 0x34], local: bool, local_template: usize, national_template: usize) -> usize {
+pub(crate) unsafe fn story_newspaper(buf: &mut [u8; 0x34], local: bool, local_template: u32, national_template: u32) -> u32 {
     story_lang!(buf.as_mut_ptr(), if local { local_template } else { national_template }, EMPTY_STRING);
-    buf.as_ptr() as usize
+    buf.as_ptr() as u32
 }
 
 /// Writes the text of a story about one player (slots 0..3) into the shared buffer [`PRAISE_TEXT_BUFFER`]: the body
 /// with the full name (style 1) and the template `body_template` chooses from slot 5, or the headline with the short
 /// name (style 5) and `headline`; the name is linked to the player (0x7da).
-pub(crate) unsafe fn player_story_text(news: usize, body: u32, text: usize, body_template: impl FnOnce(u32) -> usize, headline: usize) {
+pub(crate) unsafe fn player_story_text(news: u32, body: u32, text: u32, body_template: impl FnOnce(u32) -> u32, headline: u32) {
     let player = NewsPerson::read(news, 0);
     let mut name = [0u8; 0x190];
     if body != 0 {
@@ -2355,12 +2355,12 @@ pub(crate) unsafe fn player_story_text(news: usize, body: u32, text: usize, body
         story_lang!(PRAISE_TEXT_BUFFER, headline, short);
     }
     exe::text_set_string(text, PRAISE_TEXT_BUFFER as *const u8);
-    player.link(text, &[name.as_ptr() as usize], 0x7da);
+    player.link(text, &[name.as_ptr() as u32], 0x7da);
 }
 
 /// Writes a headline about one player (slots 0..3) into `out`: his short name (style 5) in `template`, set into the
 /// Text and linked to him (0x7da, when he still bears the names).
-pub(crate) unsafe fn player_headline_text(news: usize, text: usize, out: &mut [u8], template: usize) {
+pub(crate) unsafe fn player_headline_text(news: u32, text: u32, out: &mut [u8], template: u32) {
     let player = NewsPerson::read(news, 0);
     let mut name = [0u8; 0x190];
     let short = player.format(&mut name, 5);
@@ -2370,14 +2370,14 @@ pub(crate) unsafe fn player_headline_text(news: usize, text: usize, out: &mut [u
 }
 
 /// Builds a news item of `kind` in `item` (`exe::new_newsitem`(item, kind, 0)) and returns its address.
-pub(crate) unsafe fn new_local_news(item: &mut [u32; LOCAL_NEWS_WORDS], kind: u32) -> usize {
-    let n = item.as_mut_ptr() as usize;
+pub(crate) unsafe fn new_local_news(item: &mut [u32; LOCAL_NEWS_WORDS as usize], kind: u32) -> u32 {
+    let n = item.as_mut_ptr() as u32;
     exe::new_newsitem(n, kind, 0);
     n
 }
 
 /// Sends a story built on the stack (`n`) where `to` says; in the comparer's rehearsal, keeps it instead.
-pub(crate) unsafe fn post_story(n: usize, to: StoryTo) {
+pub(crate) unsafe fn post_story(n: u32, to: StoryTo) {
     if STORY_DRY_RUN.load(Relaxed) {
         let mut item = [0u8; 0xe0];
         core::ptr::copy_nonoverlapping(n as *const u8, item.as_mut_ptr(), 0xe0);
@@ -2418,13 +2418,13 @@ pub(crate) unsafe fn compare_story_post(name: &str, original: impl FnOnce(), cop
     let inboxes = if news != 0 { read_usize(news + 8) } else { 0 };
     if inboxes != 0 && before_inboxes.len() == 0x10 {
         for (k, &(start, slot)) in before_inboxes.iter().enumerate() {
-            let e = inboxes + 12 * k;
+            let e = inboxes + ((12 * k) as u32);
             if read_i32(e + 4) == slot && read_i32(e) == start {
                 continue;
             }
             delivered += 1;
             let v = if start == -1 { read_i32(e) } else { slot }; // the first news item opens the ring at the start
-            let g = core::slice::from_raw_parts(read_usize(news).wrapping_add((v as usize).wrapping_mul(0xdf)) as *const u8, 0xdf);
+            let g = core::slice::from_raw_parts(read_usize(news).wrapping_add((v as u32).wrapping_mul(0xdf)) as *const u8, 0xdf);
             same_story &= match &planned {
                 Some((reach, item)) => g[0..4] == item[0..4] && g[5..0xd6] == item[5..0xd6] && g[0xde] == *reach,
                 None => false,
@@ -2485,7 +2485,7 @@ pub(crate) unsafe fn unrest_wording_manager(player: Staff, other: Staff) -> u32 
 /// (get_contract 0) has his grievances read from address 0x45 (a crash); the copy does the same.
 pub(crate) unsafe fn training_report_assessment(player: Staff) -> u32 {
     let contract = exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), player);
-    let aggrieved = |c: usize| read_u32(c + contract::GRIEVANCES) & 0x30321 != 0;
+    let aggrieved = |c: u32| read_u32(c + contract::GRIEVANCES) & 0x30321 != 0;
     if contract == 0 {
         return if aggrieved(contract) { 3 } else { 5 };
     }
@@ -2521,7 +2521,7 @@ pub(crate) struct NewsPerson {
 
 impl NewsPerson {
     /// Reads the person from slots `first`..`first + 3` of the news item (`exe::newsitem_get_slot`).
-    pub(crate) unsafe fn read(news: usize, first: u32) -> Self {
+    pub(crate) unsafe fn read(news: u32, first: u32) -> Self {
         let slot = |k: u32| exe::newsitem_get_slot(news, k);
         NewsPerson { id: slot(first), names: [slot(first + 1), slot(first + 2), slot(first + 3)] }
     }
@@ -2533,16 +2533,16 @@ impl NewsPerson {
 
     /// Formats the name into `buf` (`exe::database_format_name_from_ids`, room for the whole buffer): style 1 the full
     /// name, 5 the short one. Returns the buffer's address.
-    pub(crate) unsafe fn format(self, buf: &mut [u8], style: u32) -> usize {
+    pub(crate) unsafe fn format(self, buf: &mut [u8], style: u32) -> u32 {
         exe::database_format_name_from_ids(self.names[0], self.names[1], self.names[2], buf.as_mut_ptr(), buf.len() as u32, style, self.id);
-        buf.as_ptr() as usize
+        buf.as_ptr() as u32
     }
 
     /// Links each of the formatted names to the person (`exe::text_add_link` with `kind`) when he still bears the names
     /// (`exe::database_staff_matches_names`).
-    pub(crate) unsafe fn link(self, text: usize, names: &[usize], kind: u32) {
-        let person = staff_at(self.id as i32 as isize);
-        if exe::database_staff_matches_names(person, self.names[0], self.names[1], self.names[2], 0usize) != 0 {
+    pub(crate) unsafe fn link(self, text: u32, names: &[u32], kind: u32) {
+        let person = staff_at(self.id as i32 as i32);
+        if exe::database_staff_matches_names(person, self.names[0], self.names[1], self.names[2], 0u32) != 0 {
             for &name in names {
                 exe::text_add_link(text, name as *const u8, kind, person);
             }
@@ -2551,14 +2551,14 @@ impl NewsPerson {
 }
 
 /// The size of a news item built on the stack (NewsItem::NewsItem, the frames' 0xe0 bytes).
-pub(crate) const LOCAL_NEWS_WORDS: usize = 0x38;
+pub(crate) const LOCAL_NEWS_WORDS: u32 = 0x38;
 
 /// Where a story goes: the club's manager (`exe::news_send_to_club_manager`, club scope 0), the nation's managers
 /// (`exe::news_send_to_nation_managers`, scope 2) or every manager (`exe::news_send_to_all_managers`, scope 4).
 #[derive(Clone, Copy)]
 pub(crate) enum StoryTo {
-    Club(usize),
-    Nation(usize),
+    Club(u32),
+    Nation(u32),
     All,
 }
 
@@ -2574,7 +2574,7 @@ pub(crate) static mut STORY_PLANNED: Option<(u8, [u8; 0xe0])> = None;
 /// cleared; the statistics destroyed; then the Cup base (`exe::drop_cup`). Unlike the national cups
 /// (`drop_national_cup`), the Champions League owns its group stages.
 /// Original: `EuropeanCup::~EuropeanCup` (0x583a00, european_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_european_cup(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_european_cup(this: u32) {
     let cup = Cup(this);
     write_usize(this, 0x96a1d0); // the Champions League vtable
     for table in [cup.team_table(), cup.round_table()] {
@@ -2586,7 +2586,7 @@ pub(crate) unsafe extern "thiscall" fn drop_european_cup(this: usize) {
     if ties != 0 {
         let mut r = 0i32;
         while r < cup.round_count() as i32 {
-            let round = read_usize(ties + 4 * r as usize);
+            let round = read_usize(ties + 4 * r as u32);
             if round != 0 {
                 exe::crt_free(round);
             }
@@ -2596,9 +2596,9 @@ pub(crate) unsafe extern "thiscall" fn drop_european_cup(this: usize) {
     }
     let mut k = 0i32;
     while k <= cup.current_stage() as i32 {
-        let stage = read_usize(cup.stages() + 4 * k as usize);
+        let stage = read_usize(cup.stages() + 4 * k as u32);
         if stage != 0 {
-            let destroy: unsafe extern "thiscall" fn(usize, u32) -> usize = core::mem::transmute(read_usize(read_usize(stage)));
+            let destroy: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(read_usize(read_usize(stage)) as usize);
             destroy(stage, 1);
         }
         k += 1;
@@ -2619,8 +2619,8 @@ pub(crate) unsafe extern "thiscall" fn drop_european_cup(this: usize) {
 /// 0)). The texts are translated (`FN_LANGLIB_SPRINTF`). A buffer under 30 bytes shows the european_cup.cpp box (line
 /// 0x950) and writes nothing. Returns what the writer returned (the original leaves it in eax; 0 after the box).
 /// Original: `EuropeanCup::write_progress_text` (0x586fa0, european_cup.cpp, thiscall, ret 0x18; `this` is not used).
-pub(crate) unsafe extern "thiscall" fn european_cup_write_progress_text(_this: usize, buf: usize, size: i32, round: u32, sub_round: u32, status: u32, comp: usize) -> i32 {
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+pub(crate) unsafe extern "thiscall" fn european_cup_write_progress_text(_this: u32, buf: u32, size: i32, round: u32, sub_round: u32, status: u32, comp: u32) -> i32 {
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     if size < 0x1e {
         show_error_at(0x9c4900, 0x950); // european_cup.cpp
         return 0;
@@ -2630,10 +2630,10 @@ pub(crate) unsafe extern "thiscall" fn european_cup_write_progress_text(_this: u
     if exe::comp_util_get_parent_stage_id(round) == 0x449 {
         covered!("cx04_1 champions league phase 1 progress");
         // the competition name's gender (+0x37), read only when qualified
-        return if qualified { format(buf, 0x9c4aac, read_u8(comp + competition::GENDER_NAME) as i8 as i32, 0xad9c64usize) } else { format(buf, 0x9a6790) }; // "Qualified From Phase 1" / "Phase 1 Group Stage"
+        return if qualified { format(buf, 0x9c4aac, read_u8(comp + competition::GENDER_NAME) as i8 as i32, 0xad9c64u32) } else { format(buf, 0x9a6790) }; // "Qualified From Phase 1" / "Phase 1 Group Stage"
     }
     if exe::comp_util_get_parent_stage_id(round) == 0x44a {
-        return if qualified { format(buf, 0x9c4a84, read_u8(comp + competition::GENDER_NAME) as i8 as i32, 0xad9c64usize) } else { format(buf, 0x9a677c) }; // "Qualified From Phase 2" / "Phase 2 Group Stage"
+        return if qualified { format(buf, 0x9c4a84, read_u8(comp + competition::GENDER_NAME) as i8 as i32, 0xad9c64u32) } else { format(buf, 0x9a677c) }; // "Qualified From Phase 2" / "Phase 2 Group Stage"
     }
     if status == 1 {
         return format(buf, 0x99b7d0); // "Winners"
@@ -2651,14 +2651,14 @@ pub(crate) unsafe extern "thiscall" fn european_cup_write_progress_text(_this: u
 
 /// Comparer for `european_cup_write_progress_text`: the original into the caller's buffer, the copy into a local one of
 /// the same size (up to 4 KB) side by side; the texts must match. Below 30 bytes (the box) only the original.
-pub(crate) unsafe extern "thiscall" fn compare_european_cup_write_progress_text(this: usize, buf: usize, size: i32, round: u32, sub_round: u32, status: u32, comp: usize) -> i32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, i32, u32, u32, u32, usize) -> i32>(IDX_EUROPEAN_CUP_WRITE_PROGRESS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_european_cup_write_progress_text(this: u32, buf: u32, size: i32, round: u32, sub_round: u32, status: u32, comp: u32) -> i32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, i32, u32, u32, u32, u32) -> i32>(IDX_EUROPEAN_CUP_WRITE_PROGRESS_TEXT as u32);
     let r = o(this, buf, size, round, sub_round, status, comp);
     if size < 0x1e || buf == 0 {
         return r;
     }
-    let mut local = vec![0u8; (size as usize).min(0x1000)];
-    european_cup_write_progress_text(this, local.as_mut_ptr() as usize, local.len() as i32, round, sub_round, status, comp);
+    let mut local = vec![0u8; (size as u32).min(0x1000) as usize];
+    european_cup_write_progress_text(this, local.as_mut_ptr() as u32, local.len() as i32, round, sub_round, status, comp);
     let c = |p: *const u8| core::ffi::CStr::from_ptr(p as *const core::ffi::c_char).to_bytes().to_vec();
     let (mo, mr) = (c(buf as *const u8), c(local.as_ptr()));
     SCOREBOARD.record(mo == mr, || format!("european_cup_write_progress_text(round {:#x}, sub {:#x}, status {}): original {:?} rust {:?}", round as u16, sub_round as u16, status as u8, String::from_utf8_lossy(&mo), String::from_utf8_lossy(&mr)));
@@ -2666,19 +2666,19 @@ pub(crate) unsafe extern "thiscall" fn compare_european_cup_write_progress_text(
 }
 
 /// Comparers of the destructors: they free memory (they cannot run twice); only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_drop_european_cup(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_EUROPEAN_CUP)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_european_cup(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_EUROPEAN_CUP as u32)(this)
 }
 
 /// The scalar deleting destructor of the European Cup: `EuropeanCup::~EuropeanCup` (0x583a00),
 /// called through its detour, and, with bit 0 of `flags`, the object (`delete_through`). Returns the object.
 /// Original: `EuropeanCup::scalar_deleting_destructor` (0x5839e0, european_cup.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_european_cup(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_european_cup(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x583a00)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_european_cup(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_EUROPEAN_CUP)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_european_cup(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_EUROPEAN_CUP as u32)(this, flags)
 }
 
 /// Posts the story that a player credits his manager for his form this season (news 0xbde) to the club's manager.
@@ -2686,12 +2686,12 @@ pub(crate) unsafe extern "thiscall" fn compare_delete_european_cup(this: usize, 
 /// `news_post_player_thanks_manager(player, club)`: nothing unless `club_player_story_ready`. The news
 /// (`club_player_story`) is sent to `club`'s manager. SEH frame for the local news.
 /// Original: `news_post_player_thanks_manager` (0x589300, european_cup.cpp, cdecl).
-pub(crate) unsafe extern "C" fn news_post_player_thanks_manager(player: usize, club: usize) {
+pub(crate) unsafe extern "C" fn news_post_player_thanks_manager(player: u32, club: u32) {
     let (player, club) = (Staff(player), Club(club));
     if !club_player_story_ready(player, club) {
         return;
     }
-    let mut item = [0u32; LOCAL_NEWS_WORDS];
+    let mut item = [0u32; LOCAL_NEWS_WORDS as usize];
     covered!("cx04_9 player thanks manager story");
     let n = club_player_story(&mut item, 0xbde, player, club);
     post_story(n, StoryTo::Club(club.addr()));
@@ -2704,12 +2704,12 @@ pub(crate) unsafe extern "C" fn news_post_player_thanks_manager(player: usize, c
 /// an opponent. The news (`club_player_story`) with the opponent's id (10) and the length of the run (11), sent to
 /// `club`'s manager. SEH frame for the local news.
 /// Original: `news_post_player_ecstatic_at_turnaround` (0x5896d0, european_cup.cpp, cdecl).
-pub(crate) unsafe extern "C" fn news_post_player_ecstatic_at_turnaround(player: usize, club: usize, opponent: usize, run: u32) {
+pub(crate) unsafe extern "C" fn news_post_player_ecstatic_at_turnaround(player: u32, club: u32, opponent: u32, run: u32) {
     let (player, club) = (Staff(player), Club(club));
     if !club_player_story_ready(player, club) || opponent == 0 {
         return;
     }
-    let mut item = [0u32; LOCAL_NEWS_WORDS];
+    let mut item = [0u32; LOCAL_NEWS_WORDS as usize];
     covered!("cx04_9 player ecstatic story");
     let n = club_player_story(&mut item, 0xbe1, player, club);
     set_news_slot(n, 0xa, read_u32(opponent));
@@ -2723,12 +2723,12 @@ pub(crate) unsafe extern "C" fn news_post_player_ecstatic_at_turnaround(player: 
 /// (`club_player_story`) with a wording (10): a draw of 2 at clubs of reputation above 6250 (`.reputation()`), else 0;
 /// sent to `club`'s manager. SEH frame for the local news.
 /// Original: `news_post_player_pleased_with_chance` (0x589bc0, european_cup.cpp, cdecl).
-pub(crate) unsafe extern "C" fn news_post_player_pleased_with_chance(player: usize, club: usize) {
+pub(crate) unsafe extern "C" fn news_post_player_pleased_with_chance(player: u32, club: u32) {
     let (player, club) = (Staff(player), Club(club));
     if !club_player_story_ready(player, club) {
         return;
     }
-    let mut item = [0u32; LOCAL_NEWS_WORDS];
+    let mut item = [0u32; LOCAL_NEWS_WORDS as usize];
     covered!("cx04_9 player pleased with chance story");
     let n = club_player_story(&mut item, 0xbe2, player, club);
     set_news_slot(n, 0xa, if club.reputation() > 0x186a { exe::utils_random(2) as u32 } else { 0 });
@@ -2736,18 +2736,18 @@ pub(crate) unsafe extern "C" fn news_post_player_pleased_with_chance(player: usi
 }
 
 /// Comparers of the story posters (`compare_story_post`).
-pub(crate) unsafe extern "C" fn compare_news_post_player_thanks_manager(player: usize, club: usize) {
-    let o = original_fn::<unsafe extern "C" fn(usize, usize)>(IDX_NEWS_POST_PLAYER_THANKS_MANAGER);
+pub(crate) unsafe extern "C" fn compare_news_post_player_thanks_manager(player: u32, club: u32) {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32)>(IDX_NEWS_POST_PLAYER_THANKS_MANAGER as u32);
     compare_story_post("news_post_player_thanks_manager", || o(player, club), || news_post_player_thanks_manager(player, club));
 }
 
-pub(crate) unsafe extern "C" fn compare_news_post_player_ecstatic_at_turnaround(player: usize, club: usize, opponent: usize, run: u32) {
-    let o = original_fn::<unsafe extern "C" fn(usize, usize, usize, u32)>(IDX_NEWS_POST_PLAYER_ECSTATIC_AT_TURNAROUND);
+pub(crate) unsafe extern "C" fn compare_news_post_player_ecstatic_at_turnaround(player: u32, club: u32, opponent: u32, run: u32) {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32, u32, u32)>(IDX_NEWS_POST_PLAYER_ECSTATIC_AT_TURNAROUND as u32);
     compare_story_post("news_post_player_ecstatic_at_turnaround", || o(player, club, opponent, run), || news_post_player_ecstatic_at_turnaround(player, club, opponent, run));
 }
 
-pub(crate) unsafe extern "C" fn compare_news_post_player_pleased_with_chance(player: usize, club: usize) {
-    let o = original_fn::<unsafe extern "C" fn(usize, usize)>(IDX_NEWS_POST_PLAYER_PLEASED_WITH_CHANCE);
+pub(crate) unsafe extern "C" fn compare_news_post_player_pleased_with_chance(player: u32, club: u32) {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32)>(IDX_NEWS_POST_PLAYER_PLEASED_WITH_CHANCE as u32);
     compare_story_post("news_post_player_pleased_with_chance", || o(player, club), || news_post_player_pleased_with_chance(player, club));
 }
 
@@ -2757,12 +2757,12 @@ pub(crate) unsafe extern "C" fn compare_news_post_player_pleased_with_chance(pla
 /// award. The news (`club_player_story`) with the award's id (10), sent to `club`'s manager. SEH frame for the local
 /// news.
 /// Original: `news_post_player_credits_manager_for_award` (0x58a070, european_cup.cpp, cdecl).
-pub(crate) unsafe extern "C" fn news_post_player_credits_manager_for_award(player: usize, club: usize, award: usize) {
+pub(crate) unsafe extern "C" fn news_post_player_credits_manager_for_award(player: u32, club: u32, award: u32) {
     let (player, club) = (Staff(player), Club(club));
     if !club_player_story_ready(player, club) || award == 0 {
         return;
     }
-    let mut item = [0u32; LOCAL_NEWS_WORDS];
+    let mut item = [0u32; LOCAL_NEWS_WORDS as usize];
     covered!("cx04_10 award credit story");
     let n = club_player_story(&mut item, 0xbe3, player, club);
     set_news_slot(n, 0xa, read_u32(award));
@@ -2777,12 +2777,12 @@ pub(crate) unsafe extern "C" fn news_post_player_credits_manager_for_award(playe
 /// reputation above 4750 (`.reputation()`) it goes to the nation's managers, otherwise to the club's manager. SEH frame
 /// for the local news.
 /// Original: `news_post_fa_disciplinary_fine` (0x58a4d0, european_cup.cpp, cdecl).
-pub(crate) unsafe extern "C" fn news_post_fa_disciplinary_fine(club: usize, kind: u32, amount: u32) {
+pub(crate) unsafe extern "C" fn news_post_fa_disciplinary_fine(club: u32, kind: u32, amount: u32) {
     let club = Club(club);
     if club.is_null() || club.nation().addr() == 0 || club.manager().addr() == 0 {
         return;
     }
-    let mut item = [0u32; LOCAL_NEWS_WORDS];
+    let mut item = [0u32; LOCAL_NEWS_WORDS as usize];
     let n = new_local_news(&mut item, 0x178c);
     set_news_slot(n, 0, read_u32(club.addr()));
     let manager = club.manager().addr();
@@ -2811,7 +2811,7 @@ pub(crate) unsafe extern "C" fn news_post_fa_disciplinary_fine(club: usize, kind
 /// slot 0 the kind as a signed byte), to every manager. SEH frame for the local news.
 /// Original: `news_post_transfer_system_change` (0x58a890, european_cup.cpp, cdecl).
 pub(crate) unsafe extern "C" fn news_post_transfer_system_change(kind: u32) {
-    let mut item = [0u32; LOCAL_NEWS_WORDS];
+    let mut item = [0u32; LOCAL_NEWS_WORDS as usize];
     let n = new_local_news(&mut item, 0xfc1);
     covered!("cx04_10 transfer system story");
     set_news_slot(n, 0, kind as u8 as i8 as i32 as u32);
@@ -2819,18 +2819,18 @@ pub(crate) unsafe extern "C" fn news_post_transfer_system_change(kind: u32) {
 }
 
 /// Comparers of the story posters (`compare_story_post`).
-pub(crate) unsafe extern "C" fn compare_news_post_player_credits_manager_for_award(player: usize, club: usize, award: usize) {
-    let o = original_fn::<unsafe extern "C" fn(usize, usize, usize)>(IDX_NEWS_POST_PLAYER_CREDITS_MANAGER_FOR_AWARD);
+pub(crate) unsafe extern "C" fn compare_news_post_player_credits_manager_for_award(player: u32, club: u32, award: u32) {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32, u32)>(IDX_NEWS_POST_PLAYER_CREDITS_MANAGER_FOR_AWARD as u32);
     compare_story_post("news_post_player_credits_manager_for_award", || o(player, club, award), || news_post_player_credits_manager_for_award(player, club, award));
 }
 
-pub(crate) unsafe extern "C" fn compare_news_post_fa_disciplinary_fine(club: usize, kind: u32, amount: u32) {
-    let o = original_fn::<unsafe extern "C" fn(usize, u32, u32)>(IDX_NEWS_POST_FA_DISCIPLINARY_FINE);
+pub(crate) unsafe extern "C" fn compare_news_post_fa_disciplinary_fine(club: u32, kind: u32, amount: u32) {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32, u32)>(IDX_NEWS_POST_FA_DISCIPLINARY_FINE as u32);
     compare_story_post("news_post_fa_disciplinary_fine", || o(club, kind, amount), || news_post_fa_disciplinary_fine(club, kind, amount));
 }
 
 pub(crate) unsafe extern "C" fn compare_news_post_transfer_system_change(kind: u32) {
-    let o = original_fn::<unsafe extern "C" fn(u32)>(IDX_NEWS_POST_TRANSFER_SYSTEM_CHANGE);
+    let o = original_fn::<unsafe extern "C" fn(u32)>(IDX_NEWS_POST_TRANSFER_SYSTEM_CHANGE as u32);
     compare_story_post("news_post_transfer_system_change", || o(kind), || news_post_transfer_system_change(kind));
 }
 
@@ -2838,8 +2838,8 @@ pub(crate) unsafe extern "C" fn compare_news_post_transfer_system_change(kind: u
 /// to the club's manager: the player (slots 0..3), the amount (4) and the club's id (5); no checks. SEH frame for the
 /// local news.
 /// Original: `news_post_insurance_payout` (0x58a980, european_cup.cpp, cdecl).
-pub(crate) unsafe extern "C" fn news_post_insurance_payout(club: usize, player: usize, amount: u32) {
-    let mut item = [0u32; LOCAL_NEWS_WORDS];
+pub(crate) unsafe extern "C" fn news_post_insurance_payout(club: u32, player: u32, amount: u32) {
+    let mut item = [0u32; LOCAL_NEWS_WORDS as usize];
     let n = new_local_news(&mut item, 0xfc2);
     set_news_person_slots(n, 0, Staff(player));
     covered!("cx04_11 insurance payout story");
@@ -2849,8 +2849,8 @@ pub(crate) unsafe extern "C" fn news_post_insurance_payout(club: usize, player: 
 }
 
 /// Comparer of the story poster (`compare_story_post`).
-pub(crate) unsafe extern "C" fn compare_news_post_insurance_payout(club: usize, player: usize, amount: u32) {
-    let o = original_fn::<unsafe extern "C" fn(usize, usize, u32)>(IDX_NEWS_POST_INSURANCE_PAYOUT);
+pub(crate) unsafe extern "C" fn compare_news_post_insurance_payout(club: u32, player: u32, amount: u32) {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32, u32)>(IDX_NEWS_POST_INSURANCE_PAYOUT as u32);
     compare_story_post("news_post_insurance_payout", || o(club, player, amount), || news_post_insurance_payout(club, player, amount));
 }
 
@@ -2862,17 +2862,17 @@ pub(crate) unsafe extern "C" fn compare_news_post_insurance_payout(club: usize, 
 /// and the club's (0x7d5). Headline: "<player> watched" (0x9c4ad4) with the short name (style 5), linked to the player's
 /// contract (0x7da).
 /// Original: `news_write_scout_watching_text` (0x587370, european_cup.cpp, cdecl).
-pub(crate) unsafe extern "C" fn news_write_scout_watching_text(news: usize, body: u32, text: usize) {
+pub(crate) unsafe extern "C" fn news_write_scout_watching_text(news: u32, body: u32, text: u32) {
     let slot = |k: i8| exe::newsitem_get_slot(news, k as u32);
     let mut name = [0u8; 0x190];
-    let nm = name.as_ptr() as usize;
+    let nm = name.as_ptr() as u32;
     let (id, names) = (slot(0), [slot(1), slot(2), slot(3)]);
     let club_id = slot(4);
     slot(5);
     let wording = slot(6);
     if body != 0 {
         exe::database_format_name_from_ids(names[0], names[1], names[2], name.as_mut_ptr(), 0x190, 1, id);
-        let club = club_at(club_id as i32 as isize);
+        let club = club_at(club_id as i32 as i32);
         let g = club.short_gender_name() as i8 as i32;
         let format = match wording {
             0 => 0x9c4b04,
@@ -2896,7 +2896,7 @@ pub(crate) unsafe extern "C" fn news_write_scout_watching_text(news: usize, body
 /// transfer system change (headline 0x9c7034, body 0x9c71b4); kind 0, the clubs rushing to renew contracts (headline
 /// 0x9c7010, body 0x9c705c). Formatted (`FN_LANGLIB_SPRINTF`) into a frame buffer and set into the Text.
 /// Original: `news_transfer_system_change_text` (0x58a900, european_cup.cpp, cdecl).
-pub(crate) unsafe extern "C" fn news_transfer_system_change_text(news: usize, body: u32, text: usize) {
+pub(crate) unsafe extern "C" fn news_transfer_system_change_text(news: u32, body: u32, text: u32) {
     let change = exe::newsitem_get_slot(news, 0) != 0;
     let format = match (body != 0, change) {
         (true, true) => 0x9c71b4,
@@ -2906,7 +2906,7 @@ pub(crate) unsafe extern "C" fn news_transfer_system_change_text(news: usize, bo
     };
     covered!("cx04_12 transfer system text");
     let mut buf = [0u8; 0x1388];
-    story_lang!(buf.as_mut_ptr() as usize, format);
+    story_lang!(buf.as_mut_ptr() as u32, format);
     exe::text_set_string(text, buf.as_ptr());
 }
 
@@ -2918,23 +2918,23 @@ pub(crate) unsafe extern "C" fn news_transfer_system_change_text(news: usize, bo
 /// the player's short name (style 5), and the player's link. Defect of the original: the name is formatted with room
 /// for 0x190 bytes into a frame buffer that the amount's text follows after 100 bytes (harmless for real names).
 /// Original: `news_insurance_payout_text` (0x58aa60, european_cup.cpp, cdecl).
-pub(crate) unsafe extern "C" fn news_insurance_payout_text(news: usize, body: u32, text: usize) {
+pub(crate) unsafe extern "C" fn news_insurance_payout_text(news: u32, body: u32, text: u32) {
     let slot = |k: u32| exe::newsitem_get_slot(news, k);
     let (id, names) = (slot(0), [slot(1), slot(2), slot(3)]);
     let amount = slot(4);
     let club_id = slot(5) as i32;
-    let club = club_at(club_id as isize);
+    let club = club_at(club_id as i32);
     let g = club.short_gender_name() as i8 as i32;
     let mut name = [0u8; 0x190];
-    let nm = name.as_ptr() as usize;
+    let nm = name.as_ptr() as u32;
     let mut out = [0u8; 0x1400];
-    let o = out.as_mut_ptr() as usize;
+    let o = out.as_mut_ptr() as u32;
     if body != 0 {
         covered!("cx04_12 insurance payout text body");
         let mut money = [0u8; 0x64];
-        exe::cash_format_money(money.as_mut_ptr() as usize, 0x64, exe::cash_get_display_amount(&amount as *const u32, 6), 6);
+        exe::cash_format_money(money.as_mut_ptr() as u32, 0x64, exe::cash_get_display_amount(&amount as *const u32, 6), 6);
         exe::database_format_name_from_ids(names[0], names[1], names[2], name.as_mut_ptr(), 0x190, 1, id);
-        story_lang!(o, 0x9c7334, g, g, 0x64, club.addr() + club::SHORT_NAME, money.as_ptr() as usize, nm);
+        story_lang!(o, 0x9c7334, g, g, 0x64, club.addr() + club::SHORT_NAME, money.as_ptr() as u32, nm);
         exe::text_set_string(text, out.as_ptr());
         link_story_person(text, nm, id, names, 0x7d7);
         if club_id > -1 {
@@ -2949,18 +2949,18 @@ pub(crate) unsafe extern "C" fn news_insurance_payout_text(news: usize, body: u3
 }
 
 /// Comparers of the text writers: `compare_text_writer` (the original into the Text, the copy into a local one).
-pub(crate) unsafe extern "C" fn compare_news_write_scout_watching_text(news: usize, body: u32, text: usize) {
-    let o = original_fn::<unsafe extern "C" fn(usize, u32, usize)>(IDX_NEWS_WRITE_SCOUT_WATCHING_TEXT);
+pub(crate) unsafe extern "C" fn compare_news_write_scout_watching_text(news: u32, body: u32, text: u32) {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32, u32)>(IDX_NEWS_WRITE_SCOUT_WATCHING_TEXT as u32);
     compare_text_writer(text, || o(news, body, text), |t| news_write_scout_watching_text(news, body, t), || format!("news_write_scout_watching_text(body {})", body));
 }
 
-pub(crate) unsafe extern "C" fn compare_news_transfer_system_change_text(news: usize, body: u32, text: usize) {
-    let o = original_fn::<unsafe extern "C" fn(usize, u32, usize)>(IDX_NEWS_TRANSFER_SYSTEM_CHANGE_TEXT);
+pub(crate) unsafe extern "C" fn compare_news_transfer_system_change_text(news: u32, body: u32, text: u32) {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32, u32)>(IDX_NEWS_TRANSFER_SYSTEM_CHANGE_TEXT as u32);
     compare_text_writer(text, || o(news, body, text), |t| news_transfer_system_change_text(news, body, t), || format!("news_transfer_system_change_text(body {})", body));
 }
 
-pub(crate) unsafe extern "C" fn compare_news_insurance_payout_text(news: usize, body: u32, text: usize) {
-    let o = original_fn::<unsafe extern "C" fn(usize, u32, usize)>(IDX_NEWS_INSURANCE_PAYOUT_TEXT);
+pub(crate) unsafe extern "C" fn compare_news_insurance_payout_text(news: u32, body: u32, text: u32) {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32, u32)>(IDX_NEWS_INSURANCE_PAYOUT_TEXT as u32);
     compare_text_writer(text, || o(news, body, text), |t| news_insurance_payout_text(news, body, t), || format!("news_insurance_payout_text(body {})", body));
 }
 
@@ -2974,7 +2974,7 @@ pub(crate) unsafe fn club_player_story_ready(player: Staff, club: Club) -> bool 
 
 /// Builds a player-and-manager story of `kind` in `item`: the player (slots 0..3), the club's id (4), 2 when the
 /// player's current reputation is above 7250 or else 1 (5), and the club's manager (6..9).
-pub(crate) unsafe fn club_player_story(item: &mut [u32; LOCAL_NEWS_WORDS], kind: u32, player: Staff, club: Club) -> usize {
+pub(crate) unsafe fn club_player_story(item: &mut [u32; LOCAL_NEWS_WORDS as usize], kind: u32, player: Staff, club: Club) -> u32 {
     let n = new_local_news(item, kind);
     set_news_person_slots(n, 0, player);
     set_news_slot(n, 4, read_u32(club.addr()));
@@ -2985,9 +2985,9 @@ pub(crate) unsafe fn club_player_story(item: &mut [u32; LOCAL_NEWS_WORDS], kind:
 
 /// Links a formatted name to the person of the given id (`exe::text_add_link`, `link`) when he still bears the names
 /// (`exe::database_staff_matches_names`); as `news_text_link_person`, for a name buffer of any size.
-pub(crate) unsafe fn link_story_person(text: usize, name: usize, id: u32, names: [u32; 3], link: u32) {
-    let person = staff_at(id as i32 as isize);
-    if exe::database_staff_matches_names(person, names[0], names[1], names[2], 0usize) != 0 {
+pub(crate) unsafe fn link_story_person(text: u32, name: u32, id: u32, names: [u32; 3], link: u32) {
+    let person = staff_at(id as i32 as i32);
+    if exe::database_staff_matches_names(person, names[0], names[1], names[2], 0u32) != 0 {
         exe::text_add_link(text, name as *const u8, link, person);
     }
 }
@@ -2997,14 +2997,14 @@ pub(crate) unsafe fn link_story_person(text: usize, name: usize, id: u32, names:
 /// `shared_return_zero_ret8(a, b)`: returns 0 and drops its two arguments. Vtable slot 0x60 of the European cups
 /// (`counts_for_fixture_clash`).
 /// Original: `shared_return_zero_ret8` (0x5839d0, european_cup.cpp, thiscall, ret 0x8).
-pub(crate) unsafe extern "thiscall" fn shared_return_zero_ret8(_this: usize, _a: u32, _b: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn shared_return_zero_ret8(_this: u32, _a: u32, _b: u32) -> u32 {
     0
 }
 
 /// Appends a club with its code to a competition's entrant book (`cup::ENTRANT_BOOK`, 6 bytes a row).
 /// Fix (DEFEITOS_DO_ORIGINAL 0x585a5a, 0x5862a4, 0x633e03): the original adds entrants mid-season without checking the
 /// book's capacity (`cup::ENTRANT_CAPACITY`) and writes past it; a full book grows by 8 rows.
-pub(crate) unsafe fn entrant_book_append(comp: usize, club: usize, code: u8) {
+pub(crate) unsafe fn entrant_book_append(comp: u32, club: u32, code: u8) {
     let n = read_i16(comp + cup::ENTRANT_COUNT);
     let cap = read_i16(comp + cup::ENTRANT_CAPACITY);
     if n >= cap {
@@ -3016,7 +3016,7 @@ pub(crate) unsafe fn entrant_book_append(comp: usize, club: usize, code: u8) {
         write_usize(comp + cup::ENTRANT_BOOK, grown);
         write_i16(comp + cup::ENTRANT_CAPACITY, cap + 8);
     }
-    let l = read_usize(comp + cup::ENTRANT_BOOK) + n as usize * 6;
+    let l = read_usize(comp + cup::ENTRANT_BOOK) + n as u32 * 6;
     write_usize(l, club);
     write_u8(l + 4, code);
     write_i16(comp + cup::ENTRANT_COUNT, n + 1);

@@ -3,46 +3,46 @@ use super::*;
 // The comparers of the routines in ../fog_of_war.rs.
 
 /// Comparer for `chance_to_know`.
-pub(crate) unsafe extern "C" fn compare_chance_to_know(person: usize, level: i8) -> i32 {
-    let r = original_fn::<unsafe extern "C" fn(usize, i8) -> i32>(IDX_CHANCE_TO_KNOW)(person, level);
+pub(crate) unsafe extern "C" fn compare_chance_to_know(person: u32, level: i8) -> i32 {
+    let r = original_fn::<unsafe extern "C" fn(u32, i8) -> i32>(IDX_CHANCE_TO_KNOW as u32)(person, level);
     let v = chance_to_know(person, level);
     SCOREBOARD.record(r == v, || format!("chance_to_know({}, {}) original={} rust={}", read_i16(person + 4), level, r, v));
     r
 }
 
 /// Comparer for `know_person`.
-pub(crate) unsafe extern "thiscall" fn compare_know_person(this: usize, person: usize, font: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_KNOW_PERSON);
-    let mut reg: Vec<(usize, usize)> = crate::rng::STATE_REGIONS.to_vec();
+pub(crate) unsafe extern "thiscall" fn compare_know_person(this: u32, person: u32, font: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_KNOW_PERSON as u32);
+    let mut reg: Vec<(u32, u32)> = crate::rng::STATE_REGIONS.to_vec();
     if person != 0 && *(person as *const i32) < read_i32(G_STAFF_COUNT) {
-        reg.push((read_usize(this).wrapping_add((read_i32(person) as usize).wrapping_mul(9)), 9));
+        reg.push((read_usize(this).wrapping_add((read_i32(person) as u32).wrapping_mul(9)), 9));
     }
     let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(this, person, font), || crate::rng::without_counting(|| know_person(this, person, font)));
     SCOREBOARD.record(igual, || format!("know_person original={:x?} rust={:x?}", mo, mr));
 }
 
 /// Comparer for `fog_after_match`.
-pub(crate) unsafe extern "stdcall" fn compare_fog_after_match(fixture: usize, data: usize) {
+pub(crate) unsafe extern "stdcall" fn compare_fog_after_match(fixture: u32, data: u32) {
     let fixture = Fixture(fixture);
-    let o = original_fn::<unsafe extern "stdcall" fn(usize, usize)>(IDX_FOG_AFTER_MATCH);
+    let o = original_fn::<unsafe extern "stdcall" fn(u32, u32)>(IDX_FOG_AFTER_MATCH as u32);
     // the registers the routine may touch (same tests, without the 0x32 of the reserves: leftover does not hurt)
     let n = read_i32(G_STAFF_COUNT);
-    let mut reg: Vec<(usize, usize)> = Vec::new();
-    for side in 0..2usize {
+    let mut reg: Vec<(u32, u32)> = Vec::new();
+    for side in 0..2u32 {
         let club = Club(read_usize(fixture.addr() + fixture::AWAY_CLUB - 4 * side));
         if exe::human_manager_is_human_club(club, 0, (1) as u32, (0) as u32, 0) == 0 || club.manager().addr() == 0 {
             continue;
         }
         let q = club.manager().addr();
-        let obj = read_usize(read_usize(G_FOG_OF_WAR).wrapping_add((n.wrapping_sub(read_i32(q)) as usize).wrapping_mul(4)).wrapping_sub(4));
+        let obj = read_usize(read_usize(G_FOG_OF_WAR).wrapping_add((n.wrapping_sub(read_i32(q)) as u32).wrapping_mul(4)).wrapping_sub(4));
         if obj == 0 {
             continue;
         }
-        for slot in 0..20usize {
+        for slot in 0..20u32 {
             let i = read_i32(data + side * 0x625 + match_record::ROW_STAFF_ID + slot * 0x49);
-            let p = read_usize(G_STAFF_TABLE).wrapping_add((i as usize).wrapping_mul(staff::SIZE));
+            let p = read_usize(G_STAFF_TABLE).wrapping_add((i as u32).wrapping_mul(staff::SIZE));
             if i != -1 && p != 0 && *(p as *const i32) < n {
-                reg.push((read_usize(obj).wrapping_add((read_i32(p) as usize).wrapping_mul(9)), 9));
+                reg.push((read_usize(obj).wrapping_add((read_i32(p) as u32).wrapping_mul(9)), 9));
             }
         }
     }

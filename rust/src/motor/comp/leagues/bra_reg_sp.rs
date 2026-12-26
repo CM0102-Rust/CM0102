@@ -4,21 +4,21 @@ use super::*;
 /// next year and rebuilds the rules, the table with the state clubs, the fixtures (round robin) and the table order;
 /// then the predicted positions and the renewal of the state referees
 /// Original: `BraRegSp::start_new_season` (0x43cd40, bra_reg_sp.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bra_reg_sp_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn bra_reg_sp_start_new_season(this: u32) -> u32 {
     state_league_new_season(League(this), 0x43cc40, 0x98b090, [0x1bc, 0x1c3, 0x1c9, 0x1d0], 1, "cqp_9 virada do paulista") // cqp9: the next year of the Paulista
 }
 
 /// The Sao Paulo next stage: the round robin is stage −1; when it ends, the stage becomes 0 and the top 4 go to the
 /// semi-finals (1st v 4th, 2nd v 3rd); past the last stage it is an error (the box)
 /// Original: `BraRegSp::advance_stage` (0x43cef0, bra_reg_sp.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bra_reg_sp_advance_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn bra_reg_sp_advance_stage(this: u32) {
     state_league_advance_stage(League(this), 0x98b090, 0x1ea, 0x43cf80);
 }
 
 /// Sao Paulo: after the round robin, the top 4 go to the semi-finals: 1st v 4th, 2nd v 3rd (the better placed is the
 /// seed; the ties follow the seeds [inference: two legs, the decider at the better placed club])
 /// Original: `BraRegSp::create_semi_final_stage` (0x43cf80, bra_reg_sp.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bra_reg_sp_create_semi_final_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn bra_reg_sp_create_semi_final_stage(this: u32) {
     create_knockout_from_table(League(this), &[0, 3, 1, 2], &[0, 3, 1, 2], 0x98b090, 0x20d, 0x221, "cqn_8 paulista"); // cqn8: 1º × 4º, 2º × 3º Paulista
 }
 
@@ -26,14 +26,14 @@ pub(crate) unsafe extern "thiscall" fn bra_reg_sp_create_semi_final_stage(this: 
 /// no saved state, importance 15, a round robin and the knockout (one stage besides the league), the rules, the table
 /// with the state clubs, the fixtures, the order, the statistics and the predicted positions
 /// Original: `BraRegSp::BraRegSp` (0x43c280, bra_reg_sp.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_bra_reg_sp(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_bra_reg_sp(this: u32, year: u32, record: u32) -> u32 {
     bra_reg_rio_construct_state_league(League(this), year, record, &PAULISTA_STATE_LEAGUE, 7, true, "cqt_4 paulista novo") // cqt4: the discipline and expected positions of the Paulista
 }
 
 /// the Sao Paulo league has 16 clubs: those with it as their reserve division in the database (the field that holds the
 /// state or regional league), in database order; the table only counts when full; no TV money nor prize fund
 /// Original: `BraRegSp::create_table` (0x43cc40, bra_reg_sp.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bra_reg_sp_create_table(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn bra_reg_sp_create_table(this: u32) -> u32 {
     fill_state_league_table(League(this), 0x10, 0x98b090, 0x159, KEY_CLUB_COMP_BRAZILIAN_SAO_PAULO_STATE_CHAMP, 0, "cqm_8 paulista cheio")
 }
 
@@ -42,13 +42,13 @@ pub(crate) unsafe extern "thiscall" fn bra_reg_sp_create_table(this: usize) -> u
 /// with `SAO_PAULO_PREDICTED`); it is the board and press expectation for each club [inference]. The error boxes at
 /// lines 0x2f9 (no statistics) and 0x301 (no memory).
 /// Original: `BraRegSp::set_predicted_positions` (0x43d140, bra_reg_sp.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bra_reg_sp_set_predicted_positions(this: usize) {
+pub(crate) unsafe extern "thiscall" fn bra_reg_sp_set_predicted_positions(this: u32) {
     state_league_predicted_positions(this, &SAO_PAULO_PREDICTED)
 }
 
 /// Comparer for `bra_reg_sp_set_predicted_positions` (`compare_state_league_predicted`, side by side).
-pub(crate) unsafe extern "thiscall" fn compare_bra_reg_sp_set_predicted_positions(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_BRA_REG_SP_SET_PREDICTED_POSITIONS);
+pub(crate) unsafe extern "thiscall" fn compare_bra_reg_sp_set_predicted_positions(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_BRA_REG_SP_SET_PREDICTED_POSITIONS as u32);
     compare_state_league_predicted("bra_reg_sp_set_predicted_positions", this, &SAO_PAULO_PREDICTED, || o(this));
 }
 
@@ -58,15 +58,15 @@ pub(crate) unsafe extern "thiscall" fn compare_bra_reg_sp_set_predicted_position
 /// `BraRegSp::points_for_result(club, fixture)` (the virtual of the points query): League::points_for_result
 /// (0x68aad0, thiscall(this, club, fixture), ret 8; this goes through in ecx untouched), whose return it passes on.
 /// Original: `BraRegSp::points_for_result` (0x43c4a0, bra_reg_sp.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn bra_reg_sp_points_for_result(this: usize, club: usize, fixture: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn bra_reg_sp_points_for_result(this: u32, club: u32, fixture: u32) -> u32 {
     covered!("cqx_10 paulista points");
     exe::league_points_for_result(this, club, fixture) as u32 // cqx10: the League's points
 }
 
 /// Comparer for `bra_reg_sp_points_for_result`: side by side (the query only reads); the returned byte (the caller
 /// reads al) must be equal.
-pub(crate) unsafe extern "thiscall" fn compare_bra_reg_sp_points_for_result(this: usize, club: usize, fixture: usize) -> u32 {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> u32>(IDX_BRA_REG_SP_POINTS_FOR_RESULT)(this, club, fixture);
+pub(crate) unsafe extern "thiscall" fn compare_bra_reg_sp_points_for_result(this: u32, club: u32, fixture: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_BRA_REG_SP_POINTS_FOR_RESULT as u32)(this, club, fixture);
     let c = bra_reg_sp_points_for_result(this, club, fixture);
     SCOREBOARD.record(r as u8 == c as u8, || format!("bra_reg_sp_points_for_result({:#x}, {:#x}) original {} copy {}", club, fixture, r as u8, c as u8));
     r
@@ -82,13 +82,13 @@ pub(crate) unsafe extern "thiscall" fn compare_bra_reg_sp_points_for_result(this
 /// cqp_11 schedule machine); the rest of the table is left as allocated. Returns the table, or 0 without writing
 /// anything for a stage without one.
 /// Original: `BraRegSp::create_schedule` (0x43c5a0, bra_reg_sp.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn bra_reg_sp_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn bra_reg_sp_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
     create_round_table(Cup(this), sao_paulo_schedule_stage(stage), rounds, extra, league, 0x98b090)
 }
 
 /// Comparer for `bra_reg_sp_create_schedule`.
-pub(crate) unsafe extern "thiscall" fn compare_bra_reg_sp_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_BRA_REG_SP_CREATE_SCHEDULE);
+pub(crate) unsafe extern "thiscall" fn compare_bra_reg_sp_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_BRA_REG_SP_CREATE_SCHEDULE as u32);
     asia_club_champ_compare_round_table("bra_reg_sp_create_schedule", stage, sao_paulo_schedule_stage(stage), rounds, extra, league, || o(this, stage, rounds, extra, league),
         |r, e, l| bra_reg_sp_create_schedule(this, stage, r, e, l))
 }
@@ -140,20 +140,20 @@ pub(crate) const SAO_PAULO_SCHEDULE_STAGE_0_OPS: [AsiaClubChampScheduleOp; 36] =
 
 /// Destroys the Sao Paulo state championship (`drop_regional_league`).
 /// Original: `BraRegSp::~BraRegSp` (0x43c4e0, bra_reg_sp.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_bra_reg_sp(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_bra_reg_sp(this: u32) {
     drop_regional_league(this, 0x968770);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_bra_reg_sp(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_BRA_REG_SP)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_bra_reg_sp(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_BRA_REG_SP as u32)(this)
 }
 
 /// The scalar deleting destructor of the Sao Paulo state championship: `BraRegSp::~BraRegSp` and, with bit 0 of `flags`, the object (`delete_through`).
 /// Original: `BraRegSp::scalar_deleting_destructor` (0x43c4c0, bra_reg_sp.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_bra_reg_sp(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_bra_reg_sp(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x43c4e0)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_bra_reg_sp(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_BRA_REG_SP)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_bra_reg_sp(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_BRA_REG_SP as u32)(this, flags)
 }

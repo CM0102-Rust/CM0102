@@ -3,26 +3,26 @@ use super::*;
 /// Builds the Asian ruling body (`ruling_body_class_construct` with `ASIA_RULING_BODY`); with data older than version
 /// 0x3e044 the discipline passes it no file. Returns this.
 /// Original: `RbAsia::RbAsia` (0x7db360, rb_asia.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn rb_asia_construct(this: usize, file: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn rb_asia_construct(this: u32, file: u32) -> u32 {
     covered!("sx18_2 asian ruling body built");
     ruling_body_class_construct(this, file, &ASIA_RULING_BODY)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_rb_asia_construct(this: usize, file: usize) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_RB_ASIA_CONSTRUCT)(this, file);
+pub(crate) unsafe extern "thiscall" fn compare_rb_asia_construct(this: u32, file: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_RB_ASIA_CONSTRUCT as u32)(this, file);
     compare_ruling_body_class_built(r, this, &ASIA_RULING_BODY, "rb_asia_construct")
 }
 
 /// Builds a ruling body of the class: the RulingBody base with the file (`construct_ruling_body`), then the class
 /// fields (`ruling_body_class_fields`). Returns this.
-pub(crate) unsafe fn ruling_body_class_construct(this: usize, file: usize, class: &RulingBodyClass) -> usize {
+pub(crate) unsafe fn ruling_body_class_construct(this: u32, file: u32, class: &RulingBodyClass) -> u32 {
     construct_ruling_body(this, file);
     ruling_body_class_fields(this, class)
 }
 
 /// Comparer of the ruling body constructors: they are built once per game, so only the original runs and the fields
 /// it leaves are checked against the class (the copy's constants).
-pub(crate) unsafe fn compare_ruling_body_class_built(r: usize, this: usize, class: &RulingBodyClass, name: &str) -> usize {
+pub(crate) unsafe fn compare_ruling_body_class_built(r: u32, this: u32, class: &RulingBodyClass, name: &str) -> u32 {
     let ok = r == this && read_u32(this) == class.vtable
         && read_u8(this + ruling_body::RECORD_SLOT) == class.record_slot
         && read_u8(this + ruling_body::RULE_SET_INDEX) == class.rule_set
@@ -39,7 +39,7 @@ pub(crate) unsafe fn compare_ruling_body_class_built(r: usize, this: usize, clas
 }
 
 /// The value of an optional key (−1 without one).
-pub(crate) unsafe fn ruling_body_key(key: Option<usize>) -> u32 {
+pub(crate) unsafe fn ruling_body_key(key: Option<u32>) -> u32 {
     key.map_or(u32::MAX, |k| read_u32(k))
 }
 
@@ -50,29 +50,29 @@ pub(crate) const ASIA_RULING_BODY: RulingBodyClass = RulingBodyClass { vtable: 0
 
 /// Writes the name of region 2 (Asia), in form 4 into the buffer as the body's name (`ruling_body_name`; under 20 bytes, the error box at line 0x9f).
 /// Original: `RbAsia::get_name` (0x7db510, rb_asia.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn rb_asia_get_name(_this: usize, out: usize, len: i32, form: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn rb_asia_get_name(_this: u32, out: u32, len: i32, form: u32) -> u32 {
     ruling_body_name(out, len, form, RulingBodyName::Region(2, 4), 0xa79518, 0x9f)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_rb_asia_get_name(this: usize, out: usize, len: i32, form: u32) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, i32, u32) -> u32>(IDX_RB_ASIA_GET_NAME);
+pub(crate) unsafe extern "thiscall" fn compare_rb_asia_get_name(this: u32, out: u32, len: i32, form: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, i32, u32) -> u32>(IDX_RB_ASIA_GET_NAME as u32);
     compare_ruling_body_name(out, len, || o(this, out, len, form), |b| rb_asia_get_name(this, b, len, form), "rb_asia_get_name")
 }
 
 /// Applies a player's cards of one match under the Asian rules (`asia_card_verdict`).
 /// Original: `RbAsia::process_match_cards` (0x7db3b0, rb_asia.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn rb_asia_process_match_cards(this: usize, row: usize, fixture: usize) {
+pub(crate) unsafe extern "thiscall" fn rb_asia_process_match_cards(this: u32, row: u32, fixture: u32) {
     run_card_rules(this, row, fixture, |e| asia_card_verdict(MatchRecordRow(row), e));
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_rb_asia_process_match_cards(this: usize, row: usize, fixture: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_RB_ASIA_PROCESS_MATCH_CARDS);
+pub(crate) unsafe extern "thiscall" fn compare_rb_asia_process_match_cards(this: u32, row: u32, fixture: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_RB_ASIA_PROCESS_MATCH_CARDS as u32);
     compare_card_rules(this, row, || o(this, row, fixture), |e| asia_card_verdict(MatchRecordRow(row), e), "rb_asia_process_match_cards");
 }
 
 /// The Asian card rules (`plain_card_verdict`): one match for a red card and one for every second booking (counted one
 /// per match), under the Asian rule set in the confederation slot (rules ff ff 29 ff).
-pub(crate) unsafe fn asia_card_verdict(row: MatchRecordRow, entry: usize) -> CardVerdict {
+pub(crate) unsafe fn asia_card_verdict(row: MatchRecordRow, entry: u32) -> CardVerdict {
     covered!("sx18_23 asian cards");
     plain_card_verdict(row, entry, false, 2, [0xff, 0xff, ASIA_RULING_BODY.rule_set, 0xff]) // sx18_23: every second Asian booking
 }

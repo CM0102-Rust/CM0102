@@ -2,7 +2,7 @@ use super::*;
 
 /// Person -> club of their contract (get_contract, result stored in G_CONTRACT_LOOKUP_RESULT); 0 with no contract or a
 /// type-5 contract (+0x35 & 0x3f).
-pub(crate) unsafe fn contract_club_excluding_type5(person: usize) -> usize {
+pub(crate) unsafe fn contract_club_excluding_type5(person: u32) -> u32 {
     let c = Contract(exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), person));
     write_usize(G_CONTRACT_LOOKUP_RESULT, c.addr());
     if c.is_null() || c.contract_type() & 0x3f == 5 { 0 } else { (transfer_manager_club_by_id(c.club())).addr() }
@@ -15,11 +15,11 @@ pub(crate) unsafe fn contract_club_excluding_type5(person: usize) -> usize {
 /// same buyer for the same target gives its slot; the first offer from another buyer for the target is the rival. It
 /// stops at the empty slot once it has counted the `conta` offers or when it is the first offer for the target.
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe fn find_offer_slot_and_rival(v: usize, lidas: i32, cap: i32, count: i32, target: usize, buyer: usize, initial: i32, first: bool) -> (i32, i32) {
+pub(crate) unsafe fn find_offer_slot_and_rival(v: u32, lidas: i32, cap: i32, count: i32, target: u32, buyer: u32, initial: i32, first: bool) -> (i32, i32) {
     let (mut vaga, mut rival, mut contadas) = (initial, -1i32, 0i32);
     let mut i = 0i32;
     while i < cap {
-        let e = Offer(if i < lidas { read_usize(v + 4 * i as usize) } else { 0 });
+        let e = Offer(if i < lidas { read_usize(v + 4 * i as u32) } else { 0 });
         if !e.is_null() {
             contadas += 1;
             if e.target_staff_id() == target {
@@ -45,16 +45,16 @@ pub(crate) unsafe fn find_offer_slot_and_rival(v: usize, lidas: i32, cap: i32, c
 
 /// Shows transfer_manager.cpp's "Memory Allocation Error" box with version, file, line and text (sprintf into 0xae24d0,
 /// translated title/body, GUI message box).
-pub(crate) unsafe fn show_out_of_memory_box(row: u32, text: usize) {
-    let version: unsafe extern "C" fn(*mut u8, *mut u8, u32, usize) -> usize = core::mem::transmute(FN_UTILS_GET_VERSION_STRING);
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
-    let translate: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+pub(crate) unsafe fn show_out_of_memory_box(row: u32, text: u32) {
+    let version: unsafe extern "C" fn(*mut u8, *mut u8, u32, u32) -> u32 = core::mem::transmute(FN_UTILS_GET_VERSION_STRING as usize);
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
+    let translate: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     let (mut nome, mut ext) = ([0u8; 256], [0u8; 256]);
     exe::crt_strtok(0xa8d514, 0, 0, nome.as_mut_ptr(), ext.as_mut_ptr());
     let s = version(nome.as_mut_ptr(), ext.as_mut_ptr(), row, text);
     format(0xae24d0, 0x9a8120, s, nome.as_ptr(), ext.as_ptr(), row, text);
     translate(0xae28bc, 0x9a8108);
-    translate(0xae26c4, 0x9a7ff8, 0xae24d0usize);
+    translate(0xae26c4, 0x9a7ff8, 0xae24d0u32);
     exe::gui_show_message_box(0xae28bc, 0xae26c4, 0);
 }
 
@@ -82,22 +82,22 @@ pub(crate) unsafe fn show_out_of_memory_box(row: u32, text: usize) {
 /// `person_transfer_record::OFFER_COUNT` goes up; +2 of each exchange player goes up. A human buyer and a target with a
 /// player sheet (`player()`): `exe::scout_manager_add_to_shortlist` (`G_SCOUT_MANAGER`, target, 0).
 /// Original: `TRANSFER_MANAGER::add_transfer_offer` (0x8be300, transfer_manager.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn add_transfer_offer(this: usize, offer: usize, terms: u32) {
+pub(crate) unsafe extern "thiscall" fn add_transfer_offer(this: u32, offer: u32, terms: u32) {
     let this = TransferManagerFields(this);
     let offer = Offer(offer);
-    let exit: unsafe extern "C" fn(i32) -> ! = core::mem::transmute(FN_CRT_EXIT);
+    let exit: unsafe extern "C" fn(i32) -> ! = core::mem::transmute(FN_CRT_EXIT as usize);
 
     let target = offer.target_staff_id();
     let buyer = offer.buyer_club_id();
-    let initial = (this.lowest_free_slot() as usize) as i32;
-    this.set_lowest_free_slot((u32::MAX as usize) as i32);
+    let initial = (this.lowest_free_slot() as u32) as i32;
+    this.set_lowest_free_slot((u32::MAX as u32) as i32);
     let first = read_u8(this.person_flags().wrapping_add(target.wrapping_mul(8)) + 1) == 0;
     if offer.fee() == 0 {
         offer.set_instalments(0);
     }
     if this.offer_count() == this.offer_capacity() {
         let cap = (this.offer_capacity() as u32).wrapping_add(0x32);
-        this.set_offer_capacity(cap as usize);
+        this.set_offer_capacity(cap as u32);
         if read_usize(this.addr()) == 0 {
             write_usize(this.addr(), exe::crt_calloc(cap, 4));
         } else {
@@ -110,7 +110,7 @@ pub(crate) unsafe extern "thiscall" fn add_transfer_offer(this: usize, offer: us
                 exe::shared_noop_ret0_5a8f60();
                 exit(-1);
             }
-            core::ptr::write_bytes((p + 4 * cap as usize - 200) as *mut u32, 0, 0x32);
+            core::ptr::write_bytes((p + 4 * cap as u32 - 200) as *mut u32, 0, 0x32);
         }
     }
     let cap = this.offer_capacity() as i32;
@@ -119,7 +119,7 @@ pub(crate) unsafe extern "thiscall" fn add_transfer_offer(this: usize, offer: us
         show_error_at(0xa8d514, 0x511);
         return;
     }
-    let slot = |k: i32| read_usize(this.addr()).wrapping_add(4 * k as usize);
+    let slot = |k: i32| read_usize(this.addr()).wrapping_add(4 * k as u32);
     let old = read_usize(slot(slot_k));
     if old != 0 {
         exe::transfer_manager_remove_offer(this, old);
@@ -129,20 +129,20 @@ pub(crate) unsafe extern "thiscall" fn add_transfer_offer(this: usize, offer: us
     write_usize(slot(slot_k), new);
     this.set_offer_count(this.offer_count().wrapping_add(1));
     let o = read_usize(slot(slot_k));
-    for k in [0usize, 4, 8, 0xc] {
+    for k in [0u32, 4, 8, 0xc] {
         write_usize(o + k, read_usize(offer.addr() + k));
     }
     write_u8(o + offer::TERMS_STATE, offer.terms_state());
     write_u8(o + offer::JOB_TYPE, offer.job_type());
     let mut tmp = [0u8; 8];
-    exe::date_operator_3d(o + offer::DUE_DATE, (tmp.as_mut_ptr()) as usize, offer.addr() + offer::DUE_DATE);
+    exe::date_operator_3d(o + offer::DUE_DATE, (tmp.as_mut_ptr()) as u32, offer.addr() + offer::DUE_DATE);
     write_u8(o + offer::DUE_SLICE, offer.due_slice());
     write_usize(o + offer::FEE, offer.fee());
     write_u8(o + offer::OFFER_TYPE, offer.offer_type());
-    for k in [0x20usize, 0x24, 0x28] {
+    for k in [0x20u32, 0x24, 0x28] {
         write_usize(o + k, read_usize(offer.addr() + k));
     }
-    for k in [0x2cusize, 0x2d, 0x2e, 0x2f] {
+    for k in [0x2cu32, 0x2d, 0x2e, 0x2f] {
         write_u8(o + k, read_u8(offer.addr() + k));
     }
     write_u8(o + offer::COMPLETION_TIMING, (offer.completion_timing() & 0xf) | (read_u8(o + offer::COMPLETION_TIMING) & 0xf0));
@@ -153,9 +153,9 @@ pub(crate) unsafe extern "thiscall" fn add_transfer_offer(this: usize, offer: us
     write_u8(o + offer::INTERNATIONAL_GAMES, offer.international_games());
     write_u8(o + offer::SELL_ON_PERCENT, offer.sell_on_percent());
     write_u8(o + offer::INSTALMENTS, offer.instalments());
-    write_usize(read_usize(slot(slot_k)) + offer::SLOT_INDEX, slot_k as u32 as usize);
-    offer.set_slot_index(slot_k as u32 as usize);
-    write_usize(read_usize(slot(slot_k)) + offer::NEGOTIATION_INDEX, u32::MAX as usize);
+    write_usize(read_usize(slot(slot_k)) + offer::SLOT_INDEX, slot_k as u32 as u32);
+    offer.set_slot_index(slot_k as u32 as u32);
+    write_usize(read_usize(slot(slot_k)) + offer::NEGOTIATION_INDEX, u32::MAX as u32);
     write_u8(read_usize(slot(slot_k)) + offer::STATUS, 0);
     write_u8(read_usize(slot(slot_k)) + offer::TERMS_STATE, 0);
     let o = read_usize(slot(slot_k));
@@ -177,13 +177,13 @@ pub(crate) unsafe extern "thiscall" fn add_transfer_offer(this: usize, offer: us
         covered!("cqf_1 rival offers linked");
         let list = read_usize(read_usize(slot(rival)));
         if list != 0 {
-            (exe::llist_add_tail(list, (&vaga_l) as *const i32 as usize, 4) as u32); // cqf1: the slot in the list of the rival
+            (exe::llist_add_tail(list, (&vaga_l) as *const i32 as u32, 4) as u32); // cqf1: the slot in the list of the rival
             write_usize(read_usize(slot(slot_k)), read_usize(read_usize(slot(rival))));
         } else {
             let mem = exe::crt_operator_new(0xe);
             let l = if mem != 0 { exe::new_llist(mem) } else { 0 };
-            (exe::llist_add_tail(l, (&rival_l) as *const i32 as usize, 4) as u32);
-            (exe::llist_add_tail(l, (&vaga_l) as *const i32 as usize, 4) as u32);
+            (exe::llist_add_tail(l, (&rival_l) as *const i32 as u32, 4) as u32);
+            (exe::llist_add_tail(l, (&vaga_l) as *const i32 as u32, 4) as u32);
             write_usize(read_usize(slot(rival)), l);
             write_usize(read_usize(slot(slot_k)), l);
         }
@@ -193,7 +193,7 @@ pub(crate) unsafe extern "thiscall" fn add_transfer_offer(this: usize, offer: us
     // stack); 0x8c6220 reads the bytes (days as u8, slices as u8)
     let (mut dias, mut fatias) = (0u8, 0u8);
     let agenda = if offer.pre_contract() != 0 {
-        let h = exe::human_manager_is_human_club((transfer_manager_club_by_id(buyer)).addr(), 0, (1) as u8 as u32, (0) as usize as u32, 0);
+        let h = exe::human_manager_is_human_club((transfer_manager_club_by_id(buyer)).addr(), 0, (1) as u8 as u32, (0) as u32 as u32, 0);
         write_u8(read_usize(slot(slot_k)) + offer::STATUS, 7);
         if h != 0 {
             dias = 0x1c;
@@ -201,7 +201,7 @@ pub(crate) unsafe extern "thiscall" fn add_transfer_offer(this: usize, offer: us
         } else {
             false
         }
-    } else if seller != 0 && exe::human_manager_is_human_club(seller, 0, (1) as u8 as u32, (0) as usize as u32, 0) != 0 {
+    } else if seller != 0 && exe::human_manager_is_human_club(seller, 0, (1) as u8 as u32, (0) as u32 as u32, 0) != 0 {
         dias = 0x1c;
         true
     } else {
@@ -232,7 +232,7 @@ pub(crate) unsafe extern "thiscall" fn add_transfer_offer(this: usize, offer: us
             n = exe::llist_get_next(offer.exchange_players());
         }
     }
-    if exe::human_manager_is_human_club((transfer_manager_club_by_id(offer.buyer_club_id())).addr(), 0, (1) as u8 as u32, (0) as usize as u32, 0) != 0 {
+    if exe::human_manager_is_human_club((transfer_manager_club_by_id(offer.buyer_club_id())).addr(), 0, (1) as u8 as u32, (0) as u32 as u32, 0) != 0 {
         let p = transfer_manager_staff_by_id(offer.target_staff_id());
         if p.player().addr() != 0 {
             exe::scout_manager_add_to_shortlist(read_usize(G_SCOUT_MANAGER), p, 0);
@@ -261,7 +261,7 @@ pub(crate) unsafe fn is_offer_settled(e: Offer) -> bool {
 /// player's contract), and the offer is scheduled for 10 days (`schedule_offer`). If it and all offers for the player
 /// (+0) are settled (`is_offer_settled`), bit 0 of the player's 8-byte record (`person_flags()`) is cleared.
 /// Original: `TRANSFER_MANAGER::accept_loan_offer` (0x8c0660, transfer_manager.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn accept_loan_offer(this: usize, slot: *mut usize, mark: u32) {
+pub(crate) unsafe extern "thiscall" fn accept_loan_offer(this: u32, slot: *mut u32, mark: u32) {
     let this = TransferManagerFields(this);
     covered!("cqf_1 accept loan");
     if mark != 0 {
@@ -337,7 +337,7 @@ pub(crate) unsafe fn clear_under_offer_mark(this: TransferManagerFields, offer: 
 }
 
 /// Finds the nation's transfer rules among the 28 objects at [this+0x8ac] (matching +0xa); None if none.
-pub(crate) unsafe fn nation_transfer_rules_opt(this: TransferManagerFields, nation: usize) -> Option<usize> {
+pub(crate) unsafe fn nation_transfer_rules_opt(this: TransferManagerFields, nation: u32) -> Option<u32> {
     for k in 0..0x1c {
         let p = this.addr() + transfer_manager_fields::TRANSFER_RULES + 4 * k;
         if read_usize(read_usize(p) + transfer_rules::NATION_ID) == nation {
@@ -375,10 +375,10 @@ pub(crate) unsafe fn nation_transfer_rules_opt(this: TransferManagerFields, nati
 /// end (`transfer_manager_close_offer_contract_offers`) and the person out of the lists
 /// (`suspend_clubs_shortlisting_player` with 1).
 /// Original: `TRANSFER_MANAGER::handle_player_accepted_terms` (0x8c2180, transfer_manager.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn handle_player_accepted_terms(this: usize, person: usize, slot: i32, contract: usize, kind: u32, news: u32) {
+pub(crate) unsafe extern "thiscall" fn handle_player_accepted_terms(this: u32, person: u32, slot: i32, contract: u32, kind: u32, news: u32) {
     let this = TransferManagerFields(this);
     let person = Staff(person);
-    let squad: unsafe extern "C" fn(usize, u32, u32) -> i8 = core::mem::transmute(FN_DATABASE_COUNT_CLUB_SQUAD);
+    let squad: unsafe extern "C" fn(u32, u32, u32) -> i8 = core::mem::transmute(FN_DATABASE_COUNT_CLUB_SQUAD as usize);
     if slot < 0 {
         show_error_at(0xa8d514, 0xe0c);
         return;
@@ -387,13 +387,13 @@ pub(crate) unsafe extern "thiscall" fn handle_player_accepted_terms(this: usize,
         show_error_at(0xa8d514, 0xe11);
         return;
     }
-    let offer = Offer(read_usize(read_usize(this.addr()).wrapping_add(4 * slot as usize)));
+    let offer = Offer(read_usize(read_usize(this.addr()).wrapping_add(4 * slot as u32)));
     if offer.is_null() {
         return;
     }
     offer.set_response_round(0);
     // a = edi of the original, b = [esp+0x1c]
-    let (mut a, mut b) = (0usize, 0usize);
+    let (mut a, mut b) = (0u32, 0u32);
     if read_usize(person.addr()) == offer.target_staff_id() {
         offer.set_terms_state(terms_state::ACCEPTED);
         offer.set_job_type(kind as u8);
@@ -431,7 +431,7 @@ pub(crate) unsafe extern "thiscall" fn handle_player_accepted_terms(this: usize,
         reason = 4;
     } else if let Some(r) = nation_transfer_rules_opt(this, read_usize(a + club::NATION)) {
         if r != 0 {
-            let can: unsafe extern "thiscall" fn(usize, usize, usize, u32, *mut u32) = core::mem::transmute(read_usize(read_usize(r) + transfer_rules_vtable::CAN_LOAN_PLAYER));
+            let can: unsafe extern "thiscall" fn(u32, u32, u32, u32, *mut u32) = core::mem::transmute((read_usize(read_usize(r) + transfer_rules_vtable::CAN_LOAN_PLAYER)) as usize);
             can(r, (transfer_manager_club_by_id(offer.buyer_club_id())).addr(), (transfer_manager_staff_by_id(offer.target_staff_id())).addr(), 0, &mut reason);
         }
     }
@@ -462,7 +462,7 @@ pub(crate) unsafe extern "thiscall" fn handle_player_accepted_terms(this: usize,
     if let Some(r) = nation_transfer_rules_opt(this, read_usize((transfer_manager_club_by_id(offer.buyer_club_id())).addr() + club::NATION)) {
         if r != 0 {
             let k = if offer.offer_type() == 0 { 4 } else { 8 };
-            let f: unsafe extern "thiscall" fn(usize, usize) = core::mem::transmute(read_usize(read_usize(r) + k));
+            let f: unsafe extern "thiscall" fn(u32, u32) = core::mem::transmute((read_usize(read_usize(r) + k)) as usize);
             f(r, offer.addr());
         }
     }
@@ -472,7 +472,7 @@ pub(crate) unsafe extern "thiscall" fn handle_player_accepted_terms(this: usize,
     }
     exe::staff_records_add_loan_records(read_usize(G_STAFF_RECORDS), person, b, a);
     if exe::shortlist_manager_is_on_shortlist(this.shortlist_manager(), person, a) != 0 {
-        (exe::shortlist_manager_update_staff_status(this.shortlist_manager(), person, a, 5, 0) as usize);
+        (exe::shortlist_manager_update_staff_status(this.shortlist_manager(), person, a, 5, 0) as u32);
     }
     exe::discipline_hold_bans_for_loan(read_usize(G_DISCIPLINE), transfer_manager_staff_by_id(offer.target_staff_id()));
     exe::squad_manager_set_squad_number(read_usize(G_SQUAD_MANAGER), transfer_manager_staff_by_id(offer.target_staff_id()), a, 0);
@@ -484,12 +484,12 @@ pub(crate) unsafe extern "thiscall" fn handle_player_accepted_terms(this: usize,
     // the past transfer record, 0x25 bytes: +0 the person, +4/+8/+0xc the +0x33 of its pointers +4/+8/+0xc,
     // +0x10 and +0x14 the ids of A and B, +0x18 0, +0x1c 2, +0x1d today
     let mut reg = [0u8; 0x28];
-    let r = reg.as_mut_ptr() as usize;
+    let r = reg.as_mut_ptr() as u32;
     exe::date_date_54a110(r + past_transfer::DATE);
     write_usize(r + past_transfer::TO_CLUB_ID, read_usize(a));
     write_usize(r + past_transfer::FROM_CLUB_ID, read_usize(b));
     let mut tmp = [0u8; 8];
-    exe::date_operator_3d(r + past_transfer::DATE, (tmp.as_mut_ptr()) as usize, G_CURRENT_DATE);
+    exe::date_operator_3d(r + past_transfer::DATE, (tmp.as_mut_ptr()) as u32, G_CURRENT_DATE);
     write_usize(r, read_usize(person.addr()));
     write_usize(r + past_transfer::FIRST_NAME_ID, read_usize(person.first_name() + names::ID));
     write_usize(r + past_transfer::SECOND_NAME_ID, read_usize(person.second_name() + names::ID));
@@ -505,9 +505,9 @@ pub(crate) unsafe extern "thiscall" fn handle_player_accepted_terms(this: usize,
 }
 
 /// Shows the "Error" box "v%s %s.%s %d" for source file `arquivo` and line, then clears G_MOUSE_LEFT_BUTTON_DOWN.
-pub(crate) unsafe fn show_error_box(file: usize, row: u32) {
-    let version: unsafe extern "C" fn(*mut u8, *mut u8, u32) -> usize = core::mem::transmute(FN_UTILS_GET_VERSION_STRING);
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+pub(crate) unsafe fn show_error_box(file: u32, row: u32) {
+    let version: unsafe extern "C" fn(*mut u8, *mut u8, u32) -> u32 = core::mem::transmute(FN_UTILS_GET_VERSION_STRING as usize);
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
     let (mut nome, mut ext) = ([0u8; 256], [0u8; 256]);
     exe::crt_strtok(file, 0, 0, nome.as_mut_ptr(), ext.as_mut_ptr());
     let s = version(nome.as_mut_ptr(), ext.as_mut_ptr(), row);
@@ -562,14 +562,14 @@ pub(crate) unsafe fn show_error_box(file: usize, row: u32) {
 /// target's value (`value()`) with a 2 million difference, or below 0.1 with 100 thousand (outside the dry run). The
 /// options are destroyed (`exe::drop_transfer_offer`) and freed.
 /// Original: `TRANSFER_MANAGER::ai_respond_to_bid` (0x8c8090, transfer_manager.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn ai_respond_to_bid(this: usize, slot: usize, dry_run: u32) {
+pub(crate) unsafe extern "thiscall" fn ai_respond_to_bid(this: u32, slot: u32, dry_run: u32) {
     let this = TransferManagerFields(this);
-    let value: unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32) -> i32 = core::mem::transmute(FN_TRANSFER_OFFER_GET_WEIGHTED_VALUE);
+    let value: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32) -> i32 = core::mem::transmute(FN_TRANSFER_OFFER_GET_WEIGHTED_VALUE as usize);
     // simplification: the local slot (esp+0x58) the original leaves with stack leftover outside the date (+0x1b), of the position word,
     // of +0xb and bits 2..4 and 0..1 of +0x24; 0x840d80 reads here only the position, +0x24 (type 4) and +0xf (compared with
     // the swap player, who is not the seller’s): the copy zeroes
     let mut vl = [0u8; 0x28];
-    let pv = ShortlistSlot(vl.as_mut_ptr() as usize);
+    let pv = ShortlistSlot(vl.as_mut_ptr() as u32);
     let mut best_attraction: i8 = -1;
     let mut swap_refused: u32 = 0;
     exe::date_date_54a110(pv.addr() + shortlist_slot::DATE);
@@ -602,11 +602,11 @@ pub(crate) unsafe extern "thiscall" fn ai_respond_to_bid(this: usize, slot: usiz
     }
     if seller != 0 && exe::human_manager_is_human_club(seller, 1, 1, 0, 0) != 0 && exe::human_manager_is_on_holiday(read_usize(G_HUMAN_MANAGER), exe::database_get_club_manager(seller)) != 0 {
         if exe::human_manager_get_holiday_option(read_usize(G_HUMAN_MANAGER), 0, exe::database_get_club_manager(seller)) != 0 && !o.exchange_players().is_null() {
-            exe::transfer_manager_reject_transfer_offer(this, (slot) as usize as *mut usize, 0, 0);
+            exe::transfer_manager_reject_transfer_offer(this, (slot) as u32 as *mut u32, 0, 0);
             return;
         }
         if exe::human_manager_get_holiday_option(read_usize(G_HUMAN_MANAGER), 0, exe::database_get_club_manager(seller)) == 1 {
-            exe::transfer_manager_reject_transfer_offer(this, (slot) as usize as *mut usize, 0, 0);
+            exe::transfer_manager_reject_transfer_offer(this, (slot) as u32 as *mut u32, 0, 0);
             return;
         }
         // fix (DEFEITOS_DO_ORIGINAL 0x8c8233): option 2 ("reject offers below the asking price") rejected only offers
@@ -615,7 +615,7 @@ pub(crate) unsafe extern "thiscall" fn ai_respond_to_bid(this: usize, slot: usiz
             let total = exe::transfer_offer_get_total_value(o, 1, 0, 0, 1);
             if total < target.value() as i32 {
                 fixed!("0x8c8233", "on holiday: offer of {} below the asking price {} rejected", total, target.value() as i32);
-                exe::transfer_manager_reject_transfer_offer(this, (slot) as usize as *mut usize, 0, 0);
+                exe::transfer_manager_reject_transfer_offer(this, (slot) as u32 as *mut u32, 0, 0);
                 return;
             }
         }
@@ -684,27 +684,27 @@ pub(crate) unsafe extern "thiscall" fn ai_respond_to_bid(this: usize, slot: usiz
     } else {
         floor
     };
-    let mut options = [0usize; 4];
+    let mut options = [0u32; 4];
     let mut attraction = [0i8; 4];
     if exe::transfer_manager_build_cash_offer_option(this, buyer, target, &mut options[0], &mut attraction[0], price) != 0 {
         n = 1;
     }
-    if exe::transfer_manager_build_exchange_offer_option(this, buyer, target, o, &mut options[n as usize], &mut attraction[n as usize], price) != 0 {
+    if exe::transfer_manager_build_exchange_offer_option(this, buyer, target, o, &mut options[n as u32 as usize], &mut attraction[n as u32 as usize], price) != 0 {
         n += 1;
     }
-    if exe::transfer_manager_build_clause_offer_option(this, buyer, target, &mut options[n as usize], &mut attraction[n as usize], price) != 0 {
+    if exe::transfer_manager_build_clause_offer_option(this, buyer, target, &mut options[n as u32 as usize], &mut attraction[n as u32 as usize], price) != 0 {
         n += 1;
     }
     let mut aceito = false;
-    let mut best: usize = 0;
+    let mut best: u32 = 0;
     if n > 0 {
         let request_f = request as f64;
-        for i in 0..n as usize {
-            if attraction[i] > best_attraction {
-                best = options[i];
-                best_attraction = attraction[i];
+        for i in 0..n as u32 {
+            if attraction[i as usize] > best_attraction {
+                best = options[i as usize];
+                best_attraction = attraction[i as usize];
             }
-            let v = value(options[i], 0, 0, 1, 1, 1);
+            let v = value(options[i as usize], 0, 0, 1, 1, 1);
             if v as f64 * read_f64(rdata::F64_0_85) < request_f && swap_refused == 0 { // cqe1: the option × 0.85 below the asking price;
                 covered!("cqe_1 accepts");
                 if dry_run == 0 {
@@ -716,12 +716,12 @@ pub(crate) unsafe extern "thiscall" fn ai_respond_to_bid(this: usize, slot: usiz
         }
     }
     if n == 0 {
-        exe::transfer_manager_reject_transfer_offer(this, (slot) as usize as *mut usize, 1, reason);
+        exe::transfer_manager_reject_transfer_offer(this, (slot) as u32 as *mut u32, 1, reason);
         return;
     }
     if best == 0 {
         show_error_box(0xa8d514, 0x1eee);
-        exe::transfer_manager_reject_transfer_offer(this, (slot) as usize as *mut usize, 1, reason);
+        exe::transfer_manager_reject_transfer_offer(this, (slot) as u32 as *mut u32, 1, reason);
         return;
     }
     if !aceito {
@@ -740,11 +740,11 @@ pub(crate) unsafe extern "thiscall" fn ai_respond_to_bid(this: usize, slot: usiz
             {
                 reason = 10;
             }
-            exe::transfer_manager_reject_transfer_offer(this, (slot) as usize as *mut usize, 1, reason);
+            exe::transfer_manager_reject_transfer_offer(this, (slot) as u32 as *mut u32, 1, reason);
         }
     }
-    for i in 0..n as usize {
-        let s = options[i];
+    for i in 0..n as u32 {
+        let s = options[i as usize];
         if s != 0 {
             exe::drop_transfer_offer(s);
             exe::crt_operator_delete(s);
@@ -764,14 +764,14 @@ pub(crate) unsafe extern "thiscall" fn ai_respond_to_bid(this: usize, slot: usiz
 /// becomes a negotiation (`add_transfer_negotiation`: push 0; push &copy; push offer). Returns `slot_index()` of the
 /// copy (the index); the copy is destroyed (`exe::drop_transfer_offer`).
 /// Original: `TRANSFER_MANAGER::add_loan_negotiation` (0x8bee50, transfer_manager.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn add_loan_negotiation(this: usize, o: usize, a2: u32, a3: u32, a4: u32, a5: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn add_loan_negotiation(this: u32, o: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> u32 {
     let this = TransferManagerFields(this);
     let o = Offer(o);
     let mut contract = [0u8; 0x50];
-    let pc = contract.as_mut_ptr() as usize;
+    let pc = contract.as_mut_ptr() as u32;
     // simplification: the high nibble of +0x30 and bits 4..31 of the copy’s +0x31 the original leaves with stack leftovers; here zero
     let mut copy_offer = [0u8; 0x44];
-    let po = Offer(copy_offer.as_mut_ptr() as usize);
+    let po = Offer(copy_offer.as_mut_ptr() as u32);
     exe::new_staff_contract(pc);
     exe::new_transfer_offer(po);
     let target = transfer_manager_staff_by_id(o.target_staff_id());
@@ -783,7 +783,7 @@ pub(crate) unsafe extern "thiscall" fn add_loan_negotiation(this: usize, o: usiz
     write_usize(po.addr(), read_usize(o.addr()));
     po.set_exchange_players(o.exchange_players());
     let mut tmp = [0u8; 8];
-    exe::date_operator_3d(po.addr() + offer::DUE_DATE, tmp.as_mut_ptr() as usize, o.addr() + offer::DUE_DATE);
+    exe::date_operator_3d(po.addr() + offer::DUE_DATE, tmp.as_mut_ptr() as u32, o.addr() + offer::DUE_DATE);
     po.set_fee(o.fee());
     po.set_offer_type(o.offer_type());
     po.set_due_slice(o.due_slice());
@@ -819,7 +819,7 @@ pub(crate) unsafe extern "thiscall" fn add_loan_negotiation(this: usize, o: usiz
 
 /// Person -> club of their exe::contract_manager_get_contract(get_contract, stored in G_CONTRACT_LOOKUP_RESULT), type 5 included; 0 without
 /// contract.
-pub(crate) unsafe fn contract_club_any_type(person: Staff) -> usize {
+pub(crate) unsafe fn contract_club_any_type(person: Staff) -> u32 {
     let c = Contract(exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), person));
     write_usize(G_CONTRACT_LOOKUP_RESULT, c.addr());
     if c.is_null() { 0 } else { (transfer_manager_club_by_id(c.club())).addr() }
@@ -827,7 +827,7 @@ pub(crate) unsafe fn contract_club_any_type(person: Staff) -> usize {
 
 /// ORs into `m` the flag (0x40/0x50/0x10/0x30/0x20) for the reputation scope of the person vs the seller's manager
 /// (+0xcf); other scopes return `antes` unchanged.
-pub(crate) unsafe fn reputation_scope_flags(person: usize, seller: Club, m: u32, before: u32) -> u32 {
+pub(crate) unsafe fn reputation_scope_flags(person: u32, seller: Club, m: u32, before: u32) -> u32 {
     match exe::database_get_reputation_scope(person, seller.manager().addr()) as i8 {
         0 => m | 0x40,
         1 => m | 0x50,
@@ -840,9 +840,9 @@ pub(crate) unsafe fn reputation_scope_flags(person: usize, seller: Club, m: u32,
 
 /// Rates the person for a position with the given flags for the seller club (MATCH_MAN score_player_for_role `lineup_slot_score`
 /// with the original's fixed arguments).
-pub(crate) unsafe fn score_player_for_seller(person: Staff, position: u16, marks: u32, seller: usize) -> i32 {
-    let rating: unsafe extern "C" fn(usize, usize, usize, u32, u32, usize, usize, usize, i32, u32, u32, u32, u32, u32, usize) -> i32 =
-        core::mem::transmute(FN_MATCH_MAN_SCORE_PLAYER_FOR_ROLE);
+pub(crate) unsafe fn score_player_for_seller(person: Staff, position: u16, marks: u32, seller: u32) -> i32 {
+    let rating: unsafe extern "C" fn(u32, u32, u32, u32, u32, u32, u32, u32, i32, u32, u32, u32, u32, u32, u32) -> i32 =
+        core::mem::transmute(FN_MATCH_MAN_SCORE_PLAYER_FOR_ROLE as usize);
     rating(person.addr(), person.player().addr(), 0, position as u32, marks, seller, 0, 0, -1, 0, 0, 0, 0, 0, 0)
 }
 
@@ -874,13 +874,13 @@ pub(crate) unsafe fn score_player_for_seller(person: Staff, position: u16, marks
 /// value (`value_player_for_club` with −1, 1) is taken off the ceiling and off `fee()` (at least 0), and the slot ends.
 /// Returns 1.
 /// Original: `TRANSFER_MANAGER::make_exchange_option` (0x8c8860, transfer_manager.cpp, thiscall, ret 0x18).
-pub(crate) unsafe extern "thiscall" fn make_exchange_option(this: usize, buyer: usize, target: usize, offer: usize, out: *mut usize, attraction: *mut i8, value: i32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn make_exchange_option(this: u32, buyer: u32, target: u32, offer: u32, out: *mut u32, attraction: *mut i8, value: i32) -> u32 {
     let this = TransferManagerFields(this);
     let offer = Offer(offer);
-    let interest: unsafe extern "thiscall" fn(usize, usize, usize, u32, u32, u32, usize) -> f64 = core::mem::transmute(FN_SHORTLIST_MANAGER_STAFF_INTEREST_IN_JOINING_CLUB);
+    let interest: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32) -> f64 = core::mem::transmute(FN_SHORTLIST_MANAGER_STAFF_INTEREST_IN_JOINING_CLUB as usize);
     let seller = contract_club_any_type(Staff(target));
     let mut list = [0u8; 0x10]; // a LLIST local (0xe bytes)
-    let pl = Llist(list.as_mut_ptr() as usize);
+    let pl = Llist(list.as_mut_ptr() as u32);
     exe::new_llist(pl);
     let cv = Contract(exe::contract_manager_get_contract_for_club(read_usize(G_CONTRACT_MANAGER), target, seller));
     let reg = read_usize(this.shortlist_manager() + shortlist_manager_fields::CLUB_SHORTLISTS).wrapping_add(read_usize(seller).wrapping_mul(9));
@@ -888,7 +888,7 @@ pub(crate) unsafe extern "thiscall" fn make_exchange_option(this: usize, buyer: 
         exe::drop_llist(pl);
         return 0;
     }
-    let mut squad = [0usize; 50];
+    let mut squad = [0u32; 50];
     exe::database_collect_club_squad(buyer, squad.as_mut_ptr(), 0);
     let m = exe::crt_operator_new((0x41) as u32);
     let new = Offer(if m != 0 { exe::new_transfer_offer(m) } else { 0 });
@@ -896,7 +896,7 @@ pub(crate) unsafe extern "thiscall" fn make_exchange_option(this: usize, buyer: 
     exe::transfer_offer_init_transfer_offer(new, target, buyer, value);
     covered!("cqe_2 option built");
     *attraction = 0x32; // cqe2: the attraction of the option
-    new.set_fee(value as u32 as usize); // cqe2: the option price
+    new.set_fee(value as u32 as u32); // cqe2: the option price
     let mut ceiling = ftol(value as f64 * read_f64(rdata::F64_1_1));
     // simplification: the position, the base rating, the marks and the status carry over from one slot to the next (the original leaves them on the
     // stack without value up to the first slot with record +0x61; a candidate without a record does not happen: they start at zero). The flags
@@ -906,7 +906,7 @@ pub(crate) unsafe extern "thiscall" fn make_exchange_option(this: usize, buyer: 
     let mut marks: u32 = 0;
     let mut status: u8 = 0;
     let mut ebp: u32 = m as u32;
-    let status_of_slot = |i: i8| (read_u8(read_usize(reg).wrapping_add((i as i32 * 0x25) as usize) + shortlist_slot::FLAGS) >> 1) & 0xf;
+    let status_of_slot = |i: i8| (read_u8(read_usize(reg).wrapping_add((i as i32 * 0x25) as u32) + shortlist_slot::FLAGS) >> 1) & 0xf;
     let mut i: i8 = -1;
     loop {
         let t = new.exchange_players();
@@ -920,11 +920,11 @@ pub(crate) unsafe extern "thiscall" fn make_exchange_option(this: usize, buyer: 
                 }
                 target
             } else {
-                let id = read_usize(read_usize(reg).wrapping_add((i as i32 * 0x25) as usize) + shortlist_slot::TARGET_STAFF_ID) as i32;
+                let id = read_usize(read_usize(reg).wrapping_add((i as i32 * 0x25) as u32) + shortlist_slot::TARGET_STAFF_ID) as i32;
                 if id <= -1 { // cqe2: the slot without a target
                     break 'vaga;
                 }
-                let p = transfer_manager_staff_by_id(id as usize);
+                let p = transfer_manager_staff_by_id(id as u32);
                 if p.club_job().addr() == seller {
                     break 'vaga;
                 }
@@ -954,7 +954,7 @@ pub(crate) unsafe extern "thiscall" fn make_exchange_option(this: usize, buyer: 
                         base = score_player_for_seller(cand, position, ebp, seller);
                         cand.addr()
                     } else {
-                        let x = squad[j as usize];
+                        let x = squad[j as u32 as usize];
                         if x == 0 || read_usize(x) as i32 >= read_usize(G_STAFF_COUNT) as i32 || read_usize(x + staff::PLAYER) == 0 {
                             break 'jogador;
                         }
@@ -1033,16 +1033,16 @@ pub(crate) unsafe extern "thiscall" fn make_exchange_option(this: usize, buyer: 
                     }
                     // simplification: the 7th byte of the item the original copies from the stack without value; here zero
                     let mut item = [0u8; 8];
-                    write_usize(item.as_mut_ptr() as usize, read_usize(x));
+                    write_usize(item.as_mut_ptr() as u32, read_usize(x));
                     item[5] = status;
-                    exe::llist_add_tail(new.exchange_players(), item.as_mut_ptr() as usize, 7);
-                    let entry = read_usize(reg).wrapping_add((i as i32 * 0x25) as usize);
+                    exe::llist_add_tail(new.exchange_players(), item.as_mut_ptr() as u32, 7);
+                    let entry = read_usize(reg).wrapping_add((i as i32 * 0x25) as u32);
                     let mut away: i32 = 0;
                     let v = exe::shortlist_manager_value_player_for_club(read_usize(read_usize(G_TRANSFER_MANAGER) + transfer_manager_fields::SHORTLIST_MANAGER), seller, x, entry, &mut away, -1, 1);
                     covered!("cqe_2 player in the swap");
                     ceiling = ceiling.wrapping_sub(v);
                     let r = (new.fee() as i32).wrapping_sub(v); // cqe2: his value comes out of the price
-                    new.set_fee(if r < 0 { 0 } else { r as u32 as usize });
+                    new.set_fee(if r < 0 { 0 } else { r as u32 as u32 });
                     break 'vaga;
                 }
                 j += 1;
@@ -1082,13 +1082,13 @@ pub(crate) unsafe fn option_offer_snapshot(o: Offer) -> Vec<u8> {
 
 /// Person -> contract record via the index at `campo` (+0 contract, +4 loan) of their 79-byte staff state record, into
 /// the 0x50-byte vector at [vetor]; 0 if id out of range or index negative.
-pub(crate) unsafe fn staff_contract_by_field(person: Staff, field: usize, array: usize) -> usize {
+pub(crate) unsafe fn staff_contract_by_field(person: Staff, field: u32, array: u32) -> u32 {
     let id = read_usize(person.addr()) as i32;
     if id >= read_usize(G_STAFF_COUNT) as i32 {
         return 0;
     }
-    let k = read_usize(read_usize(G_STAFF_STATE_TABLE).wrapping_add((id as usize).wrapping_mul(staff_state::SIZE)) + field) as i32;
-    if k < 0 { 0 } else { (k as usize).wrapping_mul(0x50).wrapping_add(read_usize(array)) }
+    let k = read_usize(read_usize(G_STAFF_STATE_TABLE).wrapping_add((id as u32).wrapping_mul(staff_state::SIZE)) + field) as i32;
+    if k < 0 { 0 } else { (k as u32).wrapping_mul(0x50).wrapping_add(read_usize(array)) }
 }
 
 /// Offer status (+0x2c) is 2, 3, 4, 0x10, 0x14, or 0xf with +0x2e >= 3 (the test the original repeats).
@@ -1149,13 +1149,13 @@ pub(crate) unsafe fn free_empty_exchange_list(o: Offer) {
 /// list (`exe::shortlist_manager_find_club_shortlist_entry` with 0, 0) receives the offer's index `slot_index()` in
 /// `shortlist_slot::OFFER_REF`.
 /// Original: `TRANSFER_MANAGER::accept_transfer_bid` (0x8c0080, transfer_manager.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn accept_transfer_bid(this: usize, slot: usize, mark: u32) {
+pub(crate) unsafe extern "thiscall" fn accept_transfer_bid(this: u32, slot: u32, mark: u32) {
     let this = TransferManagerFields(this);
-    let human_manager_record_checked: unsafe extern "stdcall" fn(usize) -> u32 = core::mem::transmute(FN_NEWS_CLUB_HAS_HUMAN_MANAGER);
-    let interest: unsafe extern "thiscall" fn(usize, usize, usize, u32, u32, u32, *mut u32) -> f64 = core::mem::transmute(FN_SHORTLIST_MANAGER_STAFF_INTEREST_IN_JOINING_CLUB);
-    let value: unsafe extern "thiscall" fn(usize, usize, usize, u32, u32, u32) -> i32 = core::mem::transmute(FN_CONTRACT_MANAGER_CALC_PLAYER_VALUE);
+    let human_manager_record_checked: unsafe extern "stdcall" fn(u32) -> u32 = core::mem::transmute(FN_NEWS_CLUB_HAS_HUMAN_MANAGER as usize);
+    let interest: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, *mut u32) -> f64 = core::mem::transmute(FN_SHORTLIST_MANAGER_STAFF_INTEREST_IN_JOINING_CLUB as usize);
+    let value: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32) -> i32 = core::mem::transmute(FN_CONTRACT_MANAGER_CALC_PLAYER_VALUE as usize);
     let mut contract = [0u8; 0x60];
-    let pc = contract.as_mut_ptr() as usize;
+    let pc = contract.as_mut_ptr() as u32;
     exe::new_staff_contract(pc);
     let o0 = Offer(read_usize(slot));
     let target = transfer_manager_staff_by_id(o0.target_staff_id());
@@ -1229,7 +1229,7 @@ pub(crate) unsafe extern "thiscall" fn accept_transfer_bid(this: usize, slot: us
             if x != 0 {
                 // simplification: the original pushes the setne with the high bytes of the entry pointer; 0x843e10 only reads the byte
                 let t = (x as u32 & 0xffff_ff00) | (read_u8(x) != 0xb) as u32;
-                ((exe::shortlist_manager_update_staff_status(this.shortlist_manager(), transfer_manager_staff_by_id(o.target_staff_id()), transfer_manager_club_by_id(o.buyer_club_id()), 1, t) as usize) as u8);
+                ((exe::shortlist_manager_update_staff_status(this.shortlist_manager(), transfer_manager_staff_by_id(o.target_staff_id()), transfer_manager_club_by_id(o.buyer_club_id()), 1, t) as u32) as u8);
             }
             return;
         }
@@ -1255,7 +1255,7 @@ pub(crate) unsafe extern "thiscall" fn accept_transfer_bid(this: usize, slot: us
                 exe::llist_remove(o.exchange_players(), p);
                 let m = this.person_flags().wrapping_add(read_usize(person.addr()).wrapping_mul(8)) + 2;
                 write_u8(m, read_u8(m).wrapping_sub(1));
-                o.set_fee(v as u32 as usize);
+                o.set_fee(v as u32 as u32);
                 if seller != 0 && !transfer_manager_is_human_club(seller) {
                     exe::transfer_manager_ai_respond_to_bid(this, slot, 1);
                     if is_offer_status_settled(o) {
@@ -1313,17 +1313,17 @@ pub(crate) unsafe extern "thiscall" fn accept_transfer_bid(this: usize, slot: us
 /// `exe::transfer_manager_get_next_window_dates` (stdcall(&date, 0): ecx is not read) gives 0x12 = 0 if today is the
 /// date, otherwise 5, and the date in 0xc/0xd; otherwise 0x12 = 3.
 /// Original: `TRANSFER_MANAGER::post_offer_made_news` (0x8d3090, transfer_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn post_offer_made_news(this: usize, o: usize) {
+pub(crate) unsafe extern "thiscall" fn post_offer_made_news(this: u32, o: u32) {
     let o = Offer(o);
     let mut target = transfer_manager_staff_by_id(o.target_staff_id());
     let seller = contract_club_filtered(target.addr(), true);
-    let mut clubs = [0usize; 0x1e];
-    let n = exe::transfer_manager_collect_offer_news_recipients(this, o, 0x3e, clubs.as_mut_ptr() as *mut usize, 0x1e);
+    let mut clubs = [0u32; 0x1e];
+    let n = exe::transfer_manager_collect_offer_news_recipients(this, o, 0x3e, clubs.as_mut_ptr() as *mut u32, 0x1e);
     if n == 0 {
         return;
     }
     let mut news = [0u32; 0x38];
-    let pn = news.as_mut_ptr() as usize;
+    let pn = news.as_mut_ptr() as u32;
     exe::new_newsitem(pn, 0xfa0, 0);
     let g = |k: i8, v: u32| { exe::newsitem_set_slot(pn, k, v); };
     g(0, read_usize(target.addr()) as u32);
@@ -1392,8 +1392,8 @@ pub(crate) unsafe extern "thiscall" fn post_offer_made_news(this: usize, o: usiz
     }
     g(0x10, mark as i8 as i32 as u32);
     g(k as i8, o.job_type() as i8 as i32 as u32);
-    for i in 0..(n as i8).max(0) as usize {
-        exe::news_send_to_club_manager(read_usize(G_NEWS), pn, clubs[i]);
+    for i in 0..(n as i8).max(0) as u32 {
+        exe::news_send_to_club_manager(read_usize(G_NEWS), pn, clubs[i as usize]);
     }
     if o.pre_contract() == 0 {
         return;
@@ -1403,7 +1403,7 @@ pub(crate) unsafe extern "thiscall" fn post_offer_made_news(this: usize, o: usiz
         return;
     }
     let mut data = [0u8; 8];
-    let pd = data.as_mut_ptr() as usize;
+    let pd = data.as_mut_ptr() as u32;
     exe::date_date_54a110(pd);
     exe::transfer_manager_get_next_window_dates((pd) as *mut [u32; 2], 0);
     let today_same = read_i16(G_CURRENT_DATE_YEAR) == read_i16(pd + cm_date::YEAR) && read_i16(G_CURRENT_DATE) == read_i16(pd);
@@ -1413,13 +1413,13 @@ pub(crate) unsafe extern "thiscall" fn post_offer_made_news(this: usize, o: usiz
 }
 
 /// Returns the virtual method at vtable +0x20 of a nation's transfer rules object (4 arguments).
-pub(crate) unsafe fn rules_vfunc_20(r: usize) -> unsafe extern "thiscall" fn(usize, usize, usize, usize, u32) -> u32 {
-    core::mem::transmute(read_usize(read_usize(r) + transfer_rules_vtable::CAN_LOAN_PLAYER))
+pub(crate) unsafe fn rules_vfunc_20(r: u32) -> unsafe extern "thiscall" fn(u32, u32, u32, u32, u32) -> u32 {
+    core::mem::transmute((read_usize(read_usize(r) + transfer_rules_vtable::CAN_LOAN_PLAYER)) as usize)
 }
 
 /// Returns the virtual method at vtable +0x24 of a nation's transfer rules object (5 arguments).
-pub(crate) unsafe fn rules_vfunc_24(r: usize) -> unsafe extern "thiscall" fn(usize, usize, usize, u32, usize, u32) -> u32 {
-    core::mem::transmute(read_usize(read_usize(r) + transfer_rules_vtable::CAN_END_LOAN))
+pub(crate) unsafe fn rules_vfunc_24(r: u32) -> unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32) -> u32 {
+    core::mem::transmute((read_usize(read_usize(r) + transfer_rules_vtable::CAN_END_LOAN)) as usize)
 }
 
 /// Tells whether the club can take the player on loan: current club, contract record, playing role, whether the club
@@ -1448,15 +1448,15 @@ pub(crate) unsafe fn rules_vfunc_24(r: usize) -> unsafe extern "thiscall" fn(usi
 /// while the end date is after the date, again `exe::date_set` and the virtual (different from 0 gives 1); once past:
 /// 0, with "This loan deal cannot go ahead" in the message.
 /// Original: `TRANSFER_MANAGER::can_loan_player` (0x8d0040, transfer_manager.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn transfer_manager_can_loan_player(this: usize, club: usize, player: usize, msg: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn transfer_manager_can_loan_player(this: u32, club: u32, player: u32, msg: u32) -> u32 {
     let this = TransferManagerFields(this);
     let player = Staff(player);
     let club = Club(club);
-    let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
-    let period: unsafe extern "thiscall" fn(usize, usize, usize, usize, usize, usize, usize, usize) = core::mem::transmute(FN_TRANSFER_MANAGER_GET_LOAN_PERIOD);
+    let text: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
+    let period: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32) = core::mem::transmute(FN_TRANSFER_MANAGER_GET_LOAN_PERIOD as usize);
     let current = Club(contract_club_filtered(player.addr(), true));
     let mut data = [0u8; 8];
-    let pd = data.as_mut_ptr() as usize;
+    let pd = data.as_mut_ptr() as u32;
     exe::date_date_54a110(pd);
     let day = exe::date_get_day_of_month(G_CURRENT_DATE);
     if current.is_null() {
@@ -1466,7 +1466,7 @@ pub(crate) unsafe extern "thiscall" fn transfer_manager_can_loan_player(this: us
         return 0;
     }
     let mut buf_name = [0u8; 0x130];
-    let pn = buf_name.as_mut_ptr() as usize;
+    let pn = buf_name.as_mut_ptr() as u32;
     if player.job_for_club() != job_kind::PLAYER {
         if msg != 0 {
             exe::database_format_staff_name(player, pn, 0x12c, 1);
@@ -1482,7 +1482,7 @@ pub(crate) unsafe extern "thiscall" fn transfer_manager_can_loan_player(this: us
         }
         exe::database_format_staff_name(player, pn, 0x12c, 1);
         let mut adj = [0u8; 0x68];
-        let pa = adj.as_mut_ptr() as usize;
+        let pa = adj.as_mut_ptr() as u32;
         let nation = match reason {
             0x21 => {
                 let gm = TransferManagerFields(read_usize(G_TRANSFER_MANAGER));
@@ -1552,8 +1552,8 @@ pub(crate) unsafe extern "thiscall" fn transfer_manager_can_loan_player(this: us
     // simplification: the original reads all four as dwords with stack leftovers in the bytes that 0x8d0590 does not write (the month is a
     // byte, the year a word); 0x54a130 and 0x549f70 only read the month byte and the year word (and ecx, 0xffff)
     let (mut im, mut ia, mut fm, mut fa) = (0u32, 0u32, 0u32, 0u32);
-    period(this.addr(), club.addr(), c2, player.addr(), &mut im as *mut u32 as usize, &mut ia as *mut u32 as usize,
-        &mut fm as *mut u32 as usize, &mut fa as *mut u32 as usize);
+    period(this.addr(), club.addr(), c2, player.addr(), &mut im as *mut u32 as u32, &mut ia as *mut u32 as u32,
+        &mut fm as *mut u32 as u32, &mut fa as *mut u32 as u32);
     if im as u8 == fm as u8 && ia as u16 == fa as u16 {
         return 1;
     }
@@ -1571,7 +1571,7 @@ pub(crate) unsafe extern "thiscall" fn transfer_manager_can_loan_player(this: us
             year = year.wrapping_add(1);
         }
         let mut t = [0u8; 8];
-        let p = exe::date_date_549f70((t.as_mut_ptr() as usize) as *mut [u16; 4], day, fm, fa, u32::MAX);
+        let p = exe::date_date_549f70((t.as_mut_ptr() as u32) as *mut [u16; 4], day, fm, fa, u32::MAX);
         let (na, nd) = (read_i16(p + cm_date::YEAR) as u16, read_i16(p));
         let (da, dd) = (read_i16(pd + cm_date::YEAR) as u16, read_i16(pd));
         if !(na > da || (na == da && nd > dd)) {
@@ -1588,17 +1588,17 @@ pub(crate) unsafe extern "thiscall" fn transfer_manager_can_loan_player(this: us
 }
 
 /// Staff id -> person record (0x6e bytes each in G_STAFF_TABLE).
-pub(crate) unsafe fn transfer_manager_staff_by_id(id: usize) -> Staff {
+pub(crate) unsafe fn transfer_manager_staff_by_id(id: u32) -> Staff {
     Staff(read_usize(G_STAFF_TABLE).wrapping_add(id.wrapping_mul(staff::SIZE)))
 }
 
 /// Club id -> club record (0x245 bytes each in G_CLUB_TABLE).
-pub(crate) unsafe fn transfer_manager_club_by_id(id: usize) -> Club {
-    club_at(id as isize) // −1 gives the zeroed record (see `club_at`)
+pub(crate) unsafe fn transfer_manager_club_by_id(id: u32) -> Club {
+    club_at(id as i32) // −1 gives the zeroed record (see `club_at`)
 }
 
 /// Person -> main contract (CONTRACT_MANAGER::get_contract), also written to G_CONTRACT_LOOKUP_RESULT.
-pub(crate) unsafe fn transfer_manager_get_contract_stored(person: usize) -> usize {
+pub(crate) unsafe fn transfer_manager_get_contract_stored(person: u32) -> u32 {
     let c = exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), person);
     write_usize(G_CONTRACT_LOOKUP_RESULT, c);
     c
@@ -1619,13 +1619,13 @@ pub(crate) unsafe fn free_empty_offer_list(offer: Offer) {
 }
 
 /// Cup + round index -> round entry (0x68 bytes each at [copa+0xa3]).
-pub(crate) unsafe fn cup_round_entry(cup: Cup, round: u32) -> usize {
-    cup.round_table().wrapping_add((round as usize).wrapping_mul(0x68))
+pub(crate) unsafe fn cup_round_entry(cup: Cup, round: u32) -> u32 {
+    cup.round_table().wrapping_add((round as u32).wrapping_mul(0x68))
 }
 
 /// Collects into `lista` the cup's fixtures on the round's date and slice (FIXTURE_MANAGER
 /// collect_comp_fixtures_on_day); returns the count.
-pub(crate) unsafe fn collect_round_fixtures(cup: Cup, data: usize, round: u32, list: Llist) -> u32 {
+pub(crate) unsafe fn collect_round_fixtures(cup: Cup, data: u32, round: u32, list: Llist) -> u32 {
     // simplification: the original pushes the day, the slice and the type in registers with leftovers in the high bytes; 0x5abd90 only
     // reads the words and the bytes
     (exe::fixture_manager_collect_comp_fixtures_on_day(read_usize(G_FIXTURE_MANAGER), read_i16(data + cm_date::YEAR) as u16 as u32, read_i16(data) as u16 as u32, read_u8(cup_round_entry(cup, round) + 6) as u32,
@@ -1634,7 +1634,7 @@ pub(crate) unsafe fn collect_round_fixtures(cup: Cup, data: usize, round: u32, l
 
 /// Fixture `f` is on the round entry's scheduled date: day, year (+cup year +0x40), slice and the league type (+0x44)
 /// match.
-pub(crate) unsafe fn fixture_on_round_date(cup: Cup, e: usize, f: Fixture) -> bool {
+pub(crate) unsafe fn fixture_on_round_date(cup: Cup, e: u32, f: Fixture) -> bool {
     (f.day() as i16) as u16 as i32 == read_i16(e + 3) as i32
         && (f.year() as i16) as u16 as i32 == read_u8(e + 5) as i8 as i32 + cup.year() as i32
         && f.time_slice() as i32 == read_u8(e + 6) as i8 as i32
@@ -1658,13 +1658,13 @@ pub(crate) unsafe fn fixture_on_round_date(cup: Cup, e: usize, f: Fixture) -> bo
 /// (the empty list is freed) and, from the first one that had him, the price becomes `value()` + the price, the news
 /// (reason 0) and the offer goes on.
 /// Original: `TRANSFER_MANAGER::remove_exchange_player` (0x8c41c0, transfer_manager.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn remove_exchange_player(this: usize, person: usize, offer: usize, so_esta: u32, reason: u32) {
+pub(crate) unsafe extern "thiscall" fn remove_exchange_player(this: u32, person: u32, offer: u32, so_esta: u32, reason: u32) {
     let this = TransferManagerFields(this);
     let person = Staff(person);
     let mut list = [0u8; 0x10];
-    let l = Llist(list.as_mut_ptr() as usize);
+    let l = Llist(list.as_mut_ptr() as u32);
     exe::new_llist(l);
-    let minus_one = |p: usize| {
+    let minus_one = |p: u32| {
         let a = this.person_flags() + read_usize(p) * 8 + 2;
         write_u8(a, read_u8(a).wrapping_sub(1));
     };
@@ -1688,7 +1688,7 @@ pub(crate) unsafe extern "thiscall" fn remove_exchange_player(this: usize, perso
             let v = person.value().wrapping_add(read_usize(offer + offer::FEE));
             exe::transfer_manager_post_exchange_player_removed_news(this, offer, person, v, reason);
             if !owner.is_null() && exe::human_manager_is_human_club(owner, 0, 1, 0, 0) == 0 {
-                exe::transfer_manager_ai_respond_to_bid(this, (&mut offer) as *mut usize as usize, 1);
+                exe::transfer_manager_ai_respond_to_bid(this, (&mut offer) as *mut u32 as u32, 1);
                 let s = read_u8(offer + offer::STATUS);
                 if matches!(s, 2 | 3 | 0x14 | 0x10 | 4) || (s == 0xf && read_u8(offer + offer::RESPONSE_ROUND) >= 3) {
                     free_empty_offer_list(Offer(offer));
@@ -1746,7 +1746,7 @@ pub(crate) unsafe extern "thiscall" fn remove_exchange_player(this: usize, perso
 /// contract offer to the club (`contract_offer`: push club id; push person id; mov ecx, [0xae1050] -> thiscall, ret 8) and
 /// whether it is granted (`is_work_permit_granted`: push 0; push 0; push offer; push club nation +0x53; push person; mov ecx, this ->
 /// thiscall, ret 0x14, no random draw).
-pub(crate) unsafe fn check_work_permit(this: TransferManagerFields, person: usize, club: Club) -> (bool, usize, bool) {
+pub(crate) unsafe fn check_work_permit(this: TransferManagerFields, person: u32, club: Club) -> (bool, u32, bool) {
     if exe::transfer_manager_player_needs_work_permit(this, person, club, 0) == 0 {
         return (false, 0, false);
     }
@@ -1774,7 +1774,7 @@ pub(crate) unsafe fn check_work_permit(this: TransferManagerFields, person: usiz
 /// without `quiet`, the news. The empty list is freed; without `quiet`, the offer goes on
 /// (`advance_offer_to_club_approval`). Returns 1.
 /// Original: `TRANSFER_MANAGER::check_offer_work_permits` (0x8c7690, transfer_manager.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn check_offer_work_permits(this: usize, offer: usize, quiet: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn check_offer_work_permits(this: u32, offer: u32, quiet: u32) -> u32 {
     let this = TransferManagerFields(this);
     let offer = Offer(offer);
     let target = transfer_manager_staff_by_id(offer.target_staff_id());
@@ -1840,7 +1840,7 @@ pub(crate) unsafe extern "thiscall" fn check_offer_work_permits(this: usize, off
 
 /// Person -> club of their contract (stored in G_CONTRACT_LOOKUP_RESULT); 0 without contract, or for type 5 (+0x35)
 /// when `sem_5`.
-pub(crate) unsafe fn contract_club_filtered(person: usize, without_5: bool) -> usize {
+pub(crate) unsafe fn contract_club_filtered(person: u32, without_5: bool) -> u32 {
     let c = Contract(exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), person));
     write_usize(G_CONTRACT_LOOKUP_RESULT, c.addr());
     if c.is_null() || (without_5 && c.contract_type() & 0x3f == 5) {
@@ -1851,7 +1851,7 @@ pub(crate) unsafe fn contract_club_filtered(person: usize, without_5: bool) -> u
 }
 
 /// Club is controlled by a human manager (HUMAN_MANAGER is_human_club with 0,1,0,0).
-pub(crate) unsafe fn transfer_manager_is_human_club(club: usize) -> bool {
+pub(crate) unsafe fn transfer_manager_is_human_club(club: u32) -> bool {
     exe::human_manager_is_human_club(club, 0, 1, (0) as u32, 0) != 0
 }
 
@@ -1861,8 +1861,8 @@ pub(crate) unsafe fn schedule_offer_days(this: TransferManagerFields, o: Offer, 
 }
 
 /// Next node of a game LLIST (`next_list_item`), advancing its cursor.
-pub(crate) unsafe fn transfer_manager_llist_next(l: Llist) -> usize {
-    (exe::llist_get_next(l) as u32) as usize
+pub(crate) unsafe fn transfer_manager_llist_next(l: Llist) -> u32 {
+    (exe::llist_get_next(l) as u32) as u32
 }
 
 /// The block that `0x8c63a0` repeats: clears shortlist bid markers.
@@ -1919,12 +1919,12 @@ pub(crate) unsafe fn clear_offer_bid_markers(this: TransferManagerFields, o: Off
 /// `KEY_NATION_SPAIN` or `KEY_NATION_PORTUGAL`; if the date is before the 5-year one and it is not `KEY_NATION_ITALY`,
 /// `KEY_NATION_FINLAND` or `KEY_NATION_RUSSIA`; or if the date is before the 10-year one.
 /// Original: `TRANSFER_MANAGER::daily_update` (0x8c5880, transfer_manager.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn transfer_manager_daily_update(this: usize, today: usize, slice: u32) {
-    let community: unsafe extern "C" fn(usize, usize) -> u32 = core::mem::transmute(FN_DATABASE_IS_STAFF_EU_NATIONAL);
+pub(crate) unsafe extern "thiscall" fn transfer_manager_daily_update(this: u32, today: u32, slice: u32) {
+    let community: unsafe extern "C" fn(u32, u32) -> u32 = core::mem::transmute(FN_DATABASE_IS_STAFF_EU_NATIONAL as usize);
     let f = slice as u8;
     let mut t20 = [0u8; 8];
     if read_i16(this + transfer_manager_fields::CURRENT_YEAR) == 0 {
-        exe::date_operator_3d(this + transfer_manager_fields::CURRENT_DATE, t20.as_mut_ptr() as usize, today);
+        exe::date_operator_3d(this + transfer_manager_fields::CURRENT_DATE, t20.as_mut_ptr() as u32, today);
         write_u8(this + transfer_manager_fields::CURRENT_SLICE, f);
     }
     if read_i16(today + cm_date::YEAR) != read_i16(this + transfer_manager_fields::CURRENT_YEAR) || read_i16(today) != read_i16(this + transfer_manager_fields::CURRENT_DATE) || read_u8(this + transfer_manager_fields::CURRENT_SLICE) != f {
@@ -1936,7 +1936,7 @@ pub(crate) unsafe extern "thiscall" fn transfer_manager_daily_update(this: usize
     if read_i16(today) as i32 % 7 == 0 {
         let mut i: i32 = 0;
         while i < read_usize(this + transfer_manager_fields::OFFER_CAPACITY) as i32 {
-            let o = read_usize(read_usize(this).wrapping_add((i as usize).wrapping_mul(4)));
+            let o = read_usize(read_usize(this).wrapping_add((i as u32).wrapping_mul(4)));
             if o != 0 {
                 let (ha, oa) = (read_i16(today + cm_date::YEAR) as u16, read_i16(o + offer::DUE_YEAR) as u16);
                 let expired = ha > oa || (ha == oa && read_i16(today) > read_i16(o + offer::DUE_DATE));
@@ -1950,9 +1950,9 @@ pub(crate) unsafe extern "thiscall" fn transfer_manager_daily_update(this: usize
     }
     write_u8(this + transfer_manager_fields::CURRENT_SLICE, read_u8(this + transfer_manager_fields::CURRENT_SLICE).wrapping_add(1));
     exe::transfer_manager_process_free_transfer_queue(this);
-    let balde = |this: usize| {
+    let balde = |this: u32| {
         let k = (read_u8(this + transfer_manager_fields::DAY_CURSOR) as i8 as i32) * 3 + f as i8 as i32;
-        this.wrapping_add((k as isize * 0xe) as usize).wrapping_add(0x18)
+        this.wrapping_add((k as i32 * 0xe) as u32).wrapping_add(0x18)
     };
     let l = Llist(balde(this));
     l.set_cursor(l.head());
@@ -1963,7 +1963,7 @@ pub(crate) unsafe extern "thiscall" fn transfer_manager_daily_update(this: usize
         }
         let idx = read_usize(p) as i32;
         if idx < read_usize(this + transfer_manager_fields::OFFER_CAPACITY) as i32 && idx >= 0 {
-            let slot = read_usize(this).wrapping_add(idx as usize * 4);
+            let slot = read_usize(this).wrapping_add(idx as u32 * 4);
             let o = read_usize(slot);
             if o != 0 && read_i16(today + cm_date::YEAR) == read_i16(o + offer::DUE_YEAR) && read_i16(today) == read_i16(o + offer::DUE_DATE)
                 && read_u8(o + offer::DUE_SLICE) == f { // cqd1: a oferta desta fatia
@@ -1975,15 +1975,15 @@ pub(crate) unsafe extern "thiscall" fn transfer_manager_daily_update(this: usize
     exe::llist_clear(balde(this));
     if f == 2 {
         let (mut t28, mut t30) = ([0u8; 8], [0u8; 8]);
-        let r = exe::date_add_days(this + transfer_manager_fields::CURRENT_DATE, t28.as_mut_ptr() as usize, 1);
-        exe::date_operator_3d(this + transfer_manager_fields::CURRENT_DATE, t30.as_mut_ptr() as usize, r);
+        let r = exe::date_add_days(this + transfer_manager_fields::CURRENT_DATE, t28.as_mut_ptr() as u32, 1);
+        exe::date_operator_3d(this + transfer_manager_fields::CURRENT_DATE, t30.as_mut_ptr() as u32, r);
         write_u8(this + transfer_manager_fields::CURRENT_SLICE, 0);
         let j = read_u8(this + transfer_manager_fields::DAY_CURSOR).wrapping_add(1);
         write_u8(this + transfer_manager_fields::DAY_CURSOR, j);
         if (j as i8) >= 0x32 {
             write_u8(this + transfer_manager_fields::DAY_CURSOR, 0);
         }
-        let tomorrow = exe::date_add_days(today, t30.as_mut_ptr() as usize, 1);
+        let tomorrow = exe::date_add_days(today, t30.as_mut_ptr() as u32, 1);
         let m = exe::date_get_month(today);
         if m != exe::date_get_month(tomorrow) {
             covered!("cqd_1 instalments of the month");
@@ -1996,7 +1996,7 @@ pub(crate) unsafe extern "thiscall" fn transfer_manager_daily_update(this: usize
         for k in 0..0x1c {
             let r = read_usize(this + transfer_manager_fields::TRANSFER_RULES + k * 4);
             if r != 0 {
-                let v: unsafe extern "thiscall" fn(usize, usize) = core::mem::transmute(read_usize(read_usize(r)));
+                let v: unsafe extern "thiscall" fn(u32, u32) = core::mem::transmute(read_usize(read_usize(r)) as usize);
                 v(r, today);
             }
         }
@@ -2012,9 +2012,9 @@ pub(crate) unsafe extern "thiscall" fn transfer_manager_daily_update(this: usize
     // simplification: the original pushes the year in eax with leftover in the high 16 bits; 0x549ef0 only reads the words
     let year = read_i16(today + cm_date::YEAR) as u16;
     let (mut d5, mut d2, mut d10) = ([0u8; 8], [0u8; 8], [0u8; 8]);
-    let p5 = exe::new_date(d5.as_mut_ptr() as usize, 100, year.wrapping_sub(5) as u32);
-    let p2 = exe::new_date(d2.as_mut_ptr() as usize, 100, year.wrapping_sub(2) as u32);
-    let p10 = exe::new_date(d10.as_mut_ptr() as usize, 100, year.wrapping_sub(10) as u32);
+    let p5 = exe::new_date(d5.as_mut_ptr() as u32, 100, year.wrapping_sub(5) as u32);
+    let p2 = exe::new_date(d2.as_mut_ptr() as u32, 100, year.wrapping_sub(2) as u32);
+    let p10 = exe::new_date(d10.as_mut_ptr() as u32, 100, year.wrapping_sub(10) as u32);
     let mut s = read_usize(G_STAFF_TABLE);
     let mut i: i32 = 0;
     while i < read_usize(G_STAFF_COUNT) as i32 {
@@ -2029,8 +2029,8 @@ pub(crate) unsafe extern "thiscall" fn transfer_manager_daily_update(this: usize
 /// Condition for day 100 of `transfer_manager_daily_update`: the person's date (+0x3e/+0x40) is older than the 2/5/10-year threshold of the
 /// club's European non-member nation (Spain/Portugal 2, most 5, Italy/Finland/Russia 10) [inference: residency
 /// naturalisation].
-pub(crate) unsafe fn meets_residency_naturalisation(s: Staff, p2: usize, p5: usize, p10: usize, community: unsafe extern "C" fn(usize, usize) -> u32) -> bool {
-    let before = |d: usize| {
+pub(crate) unsafe fn meets_residency_naturalisation(s: Staff, p2: u32, p5: u32, p10: u32, community: unsafe extern "C" fn(u32, u32) -> u32) -> bool {
+    let before = |d: u32| {
         let (da, sa) = (read_i16(d + cm_date::YEAR) as u16, (s.date_joined_club_year() as i16) as u16);
         da > sa || (da == sa && read_i16(d) > (s.date_joined_club() as i16))
     };
@@ -2101,17 +2101,17 @@ pub(crate) unsafe fn meets_residency_naturalisation(s: Staff, p2: usize, p5: usi
 /// 0x14) and the seller's prediction (seller, target, value, buyer, −1, 0): 0 accepts (`accept_transfer_bid`), 1 or 2
 /// refuses (`reject_transfer_offer`: push 0; push 0; push slot, ret 0xc).
 /// Original: `TRANSFER_MANAGER::process_due_offer` (0x8c63a0, transfer_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn process_due_offer(this: usize, slot: usize) {
+pub(crate) unsafe extern "thiscall" fn process_due_offer(this: u32, slot: u32) {
     let mut l1 = [0u8; 0x10];
-    exe::new_llist(l1.as_mut_ptr() as usize);
+    exe::new_llist(l1.as_mut_ptr() as u32);
     process_due_offer_body(TransferManagerFields(this), slot);
-    exe::drop_llist(l1.as_mut_ptr() as usize);
+    exe::drop_llist(l1.as_mut_ptr() as u32);
 }
 
 /// Body of TRANSFER_MANAGER::process_due_offer (`process_due_offer`): advances the offer in slot `vaga` by its status (AI
 /// response, rejection, contract, permits, completion, news, rescheduling).
-pub(crate) unsafe fn process_due_offer_body(this: TransferManagerFields, slot: usize) {
-    let human_manager_record_checked: unsafe extern "stdcall" fn(usize) -> u32 = core::mem::transmute(FN_NEWS_CLUB_HAS_HUMAN_MANAGER);
+pub(crate) unsafe fn process_due_offer_body(this: TransferManagerFields, slot: u32) {
+    let human_manager_record_checked: unsafe extern "stdcall" fn(u32) -> u32 = core::mem::transmute(FN_NEWS_CLUB_HAS_HUMAN_MANAGER as usize);
     let o = Offer(read_usize(slot));
     let target = transfer_manager_staff_by_id(o.target_staff_id());
     let seller = contract_club_filtered(target.addr(), true);
@@ -2209,7 +2209,7 @@ pub(crate) unsafe fn process_due_offer_body(this: TransferManagerFields, slot: u
             return;
         }
         let mut l2 = [0u8; 0x10];
-        let l = l2.as_mut_ptr() as usize;
+        let l = l2.as_mut_ptr() as u32;
         exe::new_llist(l);
         exe::llist_copy_from(l, o.exchange_players());
         write_usize(l + llist::CURSOR, read_usize(l + llist::HEAD));
@@ -2254,7 +2254,7 @@ pub(crate) unsafe fn process_due_offer_body(this: TransferManagerFields, slot: u
     if r == 0 {
         exe::transfer_manager_accept_transfer_bid(this, slot, 0);
     } else if (r as i8) > 0 && (r as i8) <= 2 {
-        exe::transfer_manager_reject_transfer_offer(this, (slot) as usize as *mut usize, 0, 0);
+        exe::transfer_manager_reject_transfer_offer(this, (slot) as u32 as *mut u32, 0, 0);
     }
 }
 
@@ -2290,12 +2290,12 @@ pub(crate) unsafe fn process_due_offer_body(this: TransferManagerFields, slot: u
 /// reason; push `G_CURRENT_DATE`; push decider; push offer; mov ecx, rule) different from 0 gives 0; reason 9 with
 /// `completion_timing()` & 0xf = 5 gives 0; otherwise 2. No rule: 0.
 /// Original: `TRANSFER_MANAGER::check_offer_restrictions` (0x8cfc90, transfer_manager.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn check_offer_restrictions(this: usize, o: usize, decides: usize, reason: *mut u16, without_squad: u32) -> u8 {
+pub(crate) unsafe extern "thiscall" fn check_offer_restrictions(this: u32, o: u32, decides: u32, reason: *mut u16, without_squad: u32) -> u8 {
     let this = TransferManagerFields(this);
     let o = Offer(o);
     let decides = Club(decides);
     let mut data = [0u8; 8];
-    let pd = data.as_mut_ptr() as usize;
+    let pd = data.as_mut_ptr() as u32;
     exe::date_date_54a110(pd);
     let buyer = transfer_manager_club_by_id(o.buyer_club_id());
     let target = Staff((transfer_manager_staff_by_id(o.target_staff_id())).addr());
@@ -2331,7 +2331,7 @@ pub(crate) unsafe extern "thiscall" fn check_offer_restrictions(this: usize, o: 
     let mut money = b as u32;
     // fix (DEFEITOS_DO_ORIGINAL 0x8cfe51): the original extends the rounded budget with cdq; near 2.147 billion the
     // rounding passes the limit and it turns negative ("do not currently have enough funds"); taken unsigned
-    let v = exe::cash_step_up(&mut money as *mut u32 as usize, 4) as u32 as i64;
+    let v = exe::cash_step_up(&mut money as *mut u32 as u32, 4) as u32 as i64;
     if (v as i32) < 0 {
         fixed!("0x8cfe51", "rounded budget {} taken unsigned (the original would take {})", v, v as i32);
     }
@@ -2346,7 +2346,7 @@ pub(crate) unsafe extern "thiscall" fn check_offer_restrictions(this: usize, o: 
                 return 1;
             }
             let mut l = [0u8; 0x10];
-            let pl = Llist(l.as_mut_ptr() as usize);
+            let pl = Llist(l.as_mut_ptr() as u32);
             exe::new_llist(pl);
             exe::shortlist_manager_collect_club_shortlist_entries(this.shortlist_manager(), buyer, pl);
             pl.set_cursor(pl.head());
@@ -2383,8 +2383,8 @@ pub(crate) unsafe extern "thiscall" fn check_offer_restrictions(this: usize, o: 
             if r == 0 {
                 return 0;
             }
-            let rule: unsafe extern "thiscall" fn(usize, usize, usize, usize, *mut u16) -> u32 =
-                core::mem::transmute(read_usize(read_usize(r) + transfer_rules_vtable::CAN_MAKE_OFFER));
+            let rule: unsafe extern "thiscall" fn(u32, u32, u32, u32, *mut u16) -> u32 =
+                core::mem::transmute((read_usize(read_usize(r) + transfer_rules_vtable::CAN_MAKE_OFFER)) as usize);
             if rule(r, o.addr(), decides.addr(), G_CURRENT_DATE, reason) != 0 {
                 return 0;
             }
@@ -2398,24 +2398,24 @@ pub(crate) unsafe extern "thiscall" fn check_offer_restrictions(this: usize, o: 
 }
 
 /// Contract record -> club record (id at +4); 0 for no contract, type not checked.
-pub(crate) unsafe fn transfer_manager_club_of_contract(c: Contract) -> usize {
+pub(crate) unsafe fn transfer_manager_club_of_contract(c: Contract) -> u32 {
     if c.is_null() { 0 } else { (friendly_club_by_id(c.club())).addr() }
 }
 
 /// Calls the finance routine `rotina` (sales `add_players_sold` or purchases `pay_players_bought`) on finances `fin` with the value
 /// sign-extended to 64 bits.
-pub(crate) unsafe fn post_finance_amount(routine: usize, fin: usize, v: i32) {
-    let f: unsafe extern "thiscall" fn(usize, u32, u32) = core::mem::transmute(routine);
+pub(crate) unsafe fn post_finance_amount(routine: u32, fin: u32, v: i32) {
+    let f: unsafe extern "thiscall" fn(u32, u32, u32) = core::mem::transmute(routine as usize);
     f(fin, v as u32, (v >> 31) as u32);
 }
 
 /// Constructs a local news item of the given type (NEWSITEM::NEWSITEM).
-pub(crate) unsafe fn transfer_manager_construct_news_item(n: usize, kind: u32) {
+pub(crate) unsafe fn transfer_manager_construct_news_item(n: u32, kind: u32) {
     exe::new_newsitem(n, kind, 0);
 }
 
 /// Sends a news item to the club's manager (G_NEWS send_to_club_manager).
-pub(crate) unsafe fn send_news_to_club_manager(n: usize, club: usize) {
+pub(crate) unsafe fn send_news_to_club_manager(n: u32, club: u32) {
     exe::news_send_to_club_manager(read_usize(G_NEWS), n, club);
 }
 
@@ -2439,7 +2439,7 @@ pub(crate) static FORMER_CLUB_FEE_DELIVERIES: AtomicU32 = AtomicU32::new(0);
 /// reputation (`reputation()`) − 10000 of the slot's club, the news with 5 = the amount and 6 = the club id goes to its
 /// manager.
 /// Original: `TRANSFER_MANAGER::pay_former_club_fee_cuts` (0x8e4f20, transfer_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn pay_former_club_fee_cuts(_this: usize, o: usize) {
+pub(crate) unsafe extern "thiscall" fn pay_former_club_fee_cuts(_this: u32, o: u32) {
     let o = Offer(o);
     let p = Staff((staff_records_staff_by_id(o.target_staff_id())).addr());
     if ((p.age() as u8) as i8) < 0x17 { // cqb6: só acima de 22 anos
@@ -2447,7 +2447,7 @@ pub(crate) unsafe extern "thiscall" fn pay_former_club_fee_cuts(_this: usize, o:
     }
     covered!("cqb_6 share of previous clubs");
     let mut local = [0u32; 0x38]; // the local news item (0xe0 bytes)
-    let n = local.as_mut_ptr() as usize;
+    let n = local.as_mut_ptr() as u32;
     if !FORMER_CLUB_FEE_DRY_RUN.load(Relaxed) {
         transfer_manager_construct_news_item(n, 0xfc3);
     }
@@ -2516,7 +2516,7 @@ pub(crate) unsafe extern "thiscall" fn pay_former_club_fee_cuts(_this: usize, o:
 /// `sell_on_clause::RECEIVING_CLUB_ID`), the cut goes into the clause club's sales and out through the contract club's
 /// purchases. The clause stays (`remove_next_sale_percentage` is what removes it).
 /// Original: `TRANSFER_MANAGER::pay_next_sale_percentage` (0x8cb0f0, transfer_manager.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn pay_next_sale_percentage(this: usize, p: usize, o: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn pay_next_sale_percentage(this: u32, p: u32, o: u32) -> u32 {
     let this = TransferManagerFields(this);
     let o = Offer(o);
     let c = injury_main_contract_stored(p);
@@ -2524,12 +2524,12 @@ pub(crate) unsafe extern "thiscall" fn pay_next_sale_percentage(this: usize, p: 
         return 0;
     }
     let mut key = [0u8; 0xd];
-    core::ptr::write_unaligned(key.as_mut_ptr().add(9) as *mut usize, read_usize(p));
+    core::ptr::write_unaligned(key.as_mut_ptr().add(9) as *mut u32, read_usize(p));
     let c2 = injury_main_contract_stored(p);
     // simplification: the original reads [0] if the second contract were missing; unreachable (the same contract has just passed)
-    let id_club = if !c2.is_null() { read_usize(transfer_manager_club_of_contract(c2)) } else { usize::MAX };
-    core::ptr::write_unaligned(key.as_mut_ptr().add(1) as *mut usize, id_club);
-    let search: unsafe extern "C" fn(*const u8, usize, usize, u32, usize) -> usize = core::mem::transmute(FN_CRT_BSEARCH);
+    let id_club = if !c2.is_null() { read_usize(transfer_manager_club_of_contract(c2)) } else { u32::MAX };
+    core::ptr::write_unaligned(key.as_mut_ptr().add(1) as *mut u32, id_club);
+    let search: unsafe extern "C" fn(*const u8, u32, u32, u32, u32) -> u32 = core::mem::transmute(FN_CRT_BSEARCH as usize);
     let e = search(key.as_ptr(), this.next_sale_percentages(), this.next_sale_percentage_count(), 0xd, 0x8e54d0);
     if e == 0 {
         return 0;
@@ -2548,7 +2548,7 @@ pub(crate) unsafe extern "thiscall" fn pay_next_sale_percentage(this: usize, p: 
         (v, 1u32)
     } else {
         let club = transfer_manager_club_of_contract(Contract((injury_main_contract_stored(p)).addr()));
-        let value: unsafe extern "thiscall" fn(usize, usize, usize, u32, i32, u32) -> i32 = core::mem::transmute(FN_CONTRACT_MANAGER_CALC_PLAYER_VALUE);
+        let value: unsafe extern "thiscall" fn(u32, u32, u32, u32, i32, u32) -> i32 = core::mem::transmute(FN_CONTRACT_MANAGER_CALC_PLAYER_VALUE as usize);
         (value(read_usize(G_CONTRACT_MANAGER), p, club, 0, -1, 0), 0)
     };
     let part = (read_u8(e) as i8 as i32).wrapping_mul(base) / 100;
@@ -2573,15 +2573,15 @@ pub(crate) unsafe extern "thiscall" fn pay_next_sale_percentage(this: usize, p: 
 
 /// For the comparer: finds the person's next-sale clause (bsearch in [this+0x880]) and returns the finances of the
 /// clause club and of the contract club; None if no clause.
-pub(crate) unsafe fn clause_finance_regions(this: TransferManagerFields, p: usize) -> Option<(usize, usize)> {
+pub(crate) unsafe fn clause_finance_regions(this: TransferManagerFields, p: u32) -> Option<(u32, u32)> {
     let c = injury_main_contract_stored(p);
     if c.is_null() || transfer_manager_club_of_contract(c) == 0 {
         return None;
     }
     let mut key = [0u8; 0xd];
-    core::ptr::write_unaligned(key.as_mut_ptr().add(9) as *mut usize, read_usize(p));
-    core::ptr::write_unaligned(key.as_mut_ptr().add(1) as *mut usize, read_usize(transfer_manager_club_of_contract(c)));
-    let e = exe::crt_bsearch((key.as_ptr()) as usize, this.next_sale_percentages(), (this.next_sale_percentage_count()) as u32, 0xd, 0x8e54d0);
+    core::ptr::write_unaligned(key.as_mut_ptr().add(9) as *mut u32, read_usize(p));
+    core::ptr::write_unaligned(key.as_mut_ptr().add(1) as *mut u32, read_usize(transfer_manager_club_of_contract(c)));
+    let e = exe::crt_bsearch((key.as_ptr()) as u32, this.next_sale_percentages(), (this.next_sale_percentage_count()) as u32, 0xd, 0x8e54d0);
     if e == 0 {
         return None;
     }
@@ -2598,12 +2598,12 @@ pub(crate) unsafe fn clause_finance_regions(this: TransferManagerFields, p: usiz
 /// (`exe::contract_manager_get_contract`; without a contract or without a club: ends without delivering). Goes to the
 /// managers of the clause club and of the seller (`send_to_club_manager`).
 /// Original: `TRANSFER_MANAGER::post_sale_percentage_news` (0x8db3a0, transfer_manager.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn post_sale_percentage_news(_this: usize, e: usize, part: i32, o: usize, of_offer: u32) {
+pub(crate) unsafe extern "thiscall" fn post_sale_percentage_news(_this: u32, e: u32, part: i32, o: u32, of_offer: u32) {
     let o = Offer(o);
     covered!("cqb_6 percentage news");
     let p = Staff((staff_records_staff_by_id(read_usize(e + sell_on_clause::PERSON_ID))).addr());
     let mut local = [0u32; 0x38]; // the local news item (0xe0 bytes)
-    let n = local.as_mut_ptr() as usize;
+    let n = local.as_mut_ptr() as u32;
     transfer_manager_construct_news_item(n, 0xfa7);
     set_news_slot(n, 0, read_usize(p.addr()) as u32);
     set_news_slot(n, 1, read_usize(p.first_name() + names::ID) as u32);
@@ -2623,7 +2623,7 @@ pub(crate) unsafe extern "thiscall" fn post_sale_percentage_news(_this: usize, e
         }
         let c2 = injury_main_contract_stored(p.addr());
         // simplification: the original reads [0] if the second contract were missing; unreachable (the same contract has just passed)
-        if !c2.is_null() { read_usize(transfer_manager_club_of_contract(c2)) } else { usize::MAX }
+        if !c2.is_null() { read_usize(transfer_manager_club_of_contract(c2)) } else { u32::MAX }
     };
     set_news_slot(n, 9, v9 as u32);
     send_news_to_club_manager(n, (friendly_club_by_id(read_usize(e + sell_on_clause::RECEIVING_CLUB_ID))).addr());
@@ -2631,13 +2631,13 @@ pub(crate) unsafe extern "thiscall" fn post_sale_percentage_news(_this: usize, e
 }
 
 /// Date `a` is after date at `d` (Date operator> `exe::date_operator_3e`, date passed by value).
-pub(crate) unsafe fn transfer_manager_date_is_after(a: usize, d: usize) -> bool {
+pub(crate) unsafe fn transfer_manager_date_is_after(a: u32, d: u32) -> bool {
     exe::date_operator_3e(a, read_usize(d) as u32, read_usize(d + cm_date::LEAP_YEAR) as u32) != 0
 }
 
 /// Person's name contains `agulha` (strstr) and the offer's club name equals "Falkirk" (0xa8eb48), the hard-coded
 /// exception of the original.
-pub(crate) unsafe fn is_falkirk_name_exception(p: Staff, agulha: usize, offer: Contract) -> bool {
+pub(crate) unsafe fn is_falkirk_name_exception(p: Staff, agulha: u32, offer: Contract) -> bool {
     let name = p.first_name();
     if name == 0 {
         return false;
@@ -2646,7 +2646,7 @@ pub(crate) unsafe fn is_falkirk_name_exception(p: Staff, agulha: usize, offer: C
         return false;
     }
     let mut a = read_usize(G_CLUB_TABLE).wrapping_add(offer.club().wrapping_mul(club::SIZE)) + 4;
-    let mut b = 0xa8eb48usize;
+    let mut b = 0xa8eb48u32;
     loop {
         let (x, y) = (read_u8(a), read_u8(b));
         if x != y {
@@ -2681,7 +2681,7 @@ pub(crate) unsafe fn is_falkirk_name_exception(p: Staff, agulha: usize, offer: C
 /// two-year period (`count_results_in_period`, up to 16) from 2003; with more than 11 matches marked (random: 11 −
 /// random(3) + random(3)) or more than 70% (70 − random(10) + random(10)): granted.
 /// Original: `TRANSFER_MANAGER::is_work_permit_granted` (0x8c7950, transfer_manager.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn is_work_permit_granted(this: usize, p: usize, _nation: usize, offer: usize, record: usize, draw: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn is_work_permit_granted(this: u32, p: u32, _nation: u32, offer: u32, record: u32, draw: u32) -> u32 {
     let this = TransferManagerFields(this);
     let offer = Contract(offer);
     let p = Staff(p);
@@ -2692,7 +2692,7 @@ pub(crate) unsafe extern "thiscall" fn is_work_permit_granted(this: usize, p: us
         true
     } else if (p.is_null() || (read_usize(p.addr()) as i32) < read_usize(G_STAFF_COUNT) as i32) && read_u8(staff_flags_record(this, p.addr())) & 0x20 != 0 {
         let key = read_usize(p.addr()) as u32;
-        reg = exe::crt_bsearch((&key) as *const u32 as usize, this.work_permits(), (this.work_permit_count()) as usize as u32, 0xe, 0x8e55c0);
+        reg = exe::crt_bsearch((&key) as *const u32 as u32, this.work_permits(), (this.work_permit_count()) as u32 as u32, 0xe, 0x8e55c0);
         reg != 0
     } else {
         false
@@ -2814,7 +2814,7 @@ pub(crate) unsafe extern "thiscall" fn is_work_permit_granted(this: usize, p: us
 /// (`exe::contract_manager_get_contract_for_club`); without it, 0. The reason (signed 16 bits) 0x200 gives 1, 0x400
 /// gives 2, 0x2000 gives 5; the others, the contract status (`squad_status()` >> 4). Returns in al.
 /// Original: `transfer_manager_get_squad_status_for_reason` (0x8c5800, transfer_manager.cpp, thiscall (this sem uso), ret 8).
-pub(crate) unsafe extern "thiscall" fn transfer_manager_get_squad_status_for_reason(_this: usize, p: usize, reason: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn transfer_manager_get_squad_status_for_reason(_this: u32, p: u32, reason: u32) -> u32 {
     let c = exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), p);
     write_usize(G_CONTRACT_LOOKUP_RESULT, c);
     let cc = Contract(exe::contract_manager_get_contract_for_club(read_usize(G_CONTRACT_MANAGER), p, injury_club_of_contract(c)));
@@ -2834,10 +2834,10 @@ pub(crate) unsafe extern "thiscall" fn transfer_manager_get_squad_status_for_rea
 /// the address of slot `i` of the negotiation vector (`negotiations()`, count `negotiation_capacity()`, signed);
 /// outside the count, the start of the vector.
 /// Original: `TRANSFER_MANAGER::get_negotiation_slot` (0x8c6200, transfer_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn get_negotiation_slot(this: usize, i: i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn get_negotiation_slot(this: u32, i: i32) -> u32 {
     let this = TransferManagerFields(this);
     if i < this.negotiation_capacity() as i32 {
-        this.negotiations().wrapping_add((i as usize).wrapping_mul(4))
+        this.negotiations().wrapping_add((i as u32).wrapping_mul(4))
     } else {
         this.negotiations()
     }
@@ -2859,7 +2859,7 @@ pub(crate) unsafe extern "thiscall" fn get_negotiation_slot(this: usize, i: i32)
 /// the linked contract offers and without the exchange players' part at the end: the `cpx1_*` helpers (with the dry run
 /// OFFER_RESPONSE_DRY_RUN) serve the same way.
 /// Original: `TRANSFER_MANAGER::reject_loan_offer` (0x8bfa30, transfer_manager.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn reject_loan_offer(this: usize, slot: *mut usize, mark: u32, reason: u32) {
+pub(crate) unsafe extern "thiscall" fn reject_loan_offer(this: u32, slot: *mut u32, mark: u32, reason: u32) {
     let o = Offer(*slot);
     if mark != 0 {
         o.set_player_aware(1);
@@ -2883,7 +2883,7 @@ pub(crate) unsafe extern "thiscall" fn reject_loan_offer(this: usize, slot: *mut
 /// O ensaio do comparador da `check_squad_limits`: a cópia roda sem liberar o jogador escolhido (`add_free_release_records` e `free_transfer_staff` mexem no
 /// resto do jogo) e guarda quem seria em SQUAD_LIMITS_RELEASED_PLAYER.
 pub(crate) static SQUAD_LIMITS_DRY_RUN: AtomicBool = AtomicBool::new(false);
-pub(crate) static SQUAD_LIMITS_RELEASED_PLAYER: AtomicUsize = AtomicUsize::new(0);
+pub(crate) static SQUAD_LIMITS_RELEASED_PLAYER: AtomicU32 = AtomicU32::new(0);
 
 /// Job type byte is a player job (DATABASE is_player_job `exe::database_is_player_job`, types 11..15).
 pub(crate) unsafe fn transfer_manager_is_player_job(t: u8) -> bool {
@@ -2897,7 +2897,7 @@ pub(crate) unsafe fn is_not_plain_player_job(t: u8) -> bool {
 
 /// Job type -> index of the club's staff slot counter (0 coaches 8/0xf, 1 scouts 9, 2 physios 0xa, 3 assistant 6/0xd);
 /// None otherwise.
-pub(crate) unsafe fn staff_role_slot_group(t: u8) -> Option<usize> {
+pub(crate) unsafe fn staff_role_slot_group(t: u8) -> Option<u32> {
     match t {
         8 | 0xf => Some(0),
         9 => Some(1),
@@ -2908,7 +2908,7 @@ pub(crate) unsafe fn staff_role_slot_group(t: u8) -> Option<usize> {
 }
 
 /// Person is non-null and its id is below G_STAFF_COUNT (the person still exists).
-pub(crate) unsafe fn staff_id_in_range(p: usize) -> bool {
+pub(crate) unsafe fn staff_id_in_range(p: u32) -> bool {
     p != 0 && (read_usize(p) as i32) < read_usize(G_STAFF_COUNT) as i32
 }
 
@@ -2921,7 +2921,7 @@ pub(crate) unsafe fn fail_with_reason(club: Club, o: Offer, reason: *mut u16, ba
 }
 
 /// Person's id is in the free-transfer queue LLIST (G_TRANSFER_MANAGER + 0x92c), rewinding the cursor first.
-pub(crate) unsafe fn in_free_transfer_queue(p: usize) -> bool {
+pub(crate) unsafe fn in_free_transfer_queue(p: u32) -> bool {
     let l = Llist(read_usize(G_TRANSFER_MANAGER) + transfer_manager_fields::FREE_TRANSFER_QUEUE);
     l.set_cursor(l.head());
     let mut e = exe::llist_get_next(l);
@@ -2958,7 +2958,7 @@ pub(crate) unsafe fn in_free_transfer_queue(p: usize) -> bool {
 /// counted by pointer and those of the partner only with a live id, and the assistant (`assistant_manager()` of the
 /// club or of the partner, occupied); over the limit, the reason + 0x22 and 0. Returns 1.
 /// Original: `TRANSFER_MANAGER::check_squad_limits` (0x8cd450, transfer_manager.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn check_squad_limits(this: usize, club: usize, o: usize, count_queue: u32, reason: *mut u16) -> u32 {
+pub(crate) unsafe extern "thiscall" fn check_squad_limits(this: u32, club: u32, o: u32, count_queue: u32, reason: *mut u16) -> u32 {
     let o = Offer(o);
     let club = Club(club);
     if club.is_null() {
@@ -2987,7 +2987,7 @@ pub(crate) unsafe extern "thiscall" fn check_squad_limits(this: usize, club: usi
         }
         if is_not_plain_player_job(t) {
             if let Some(k) = staff_role_slot_group(t) {
-                com[k] = 1;
+                com[k as usize] = 1;
             }
         }
         let l = o.exchange_players();
@@ -2999,7 +2999,7 @@ pub(crate) unsafe extern "thiscall" fn check_squad_limits(this: usize, club: usi
                 }
                 if is_not_plain_player_job(t) {
                     if let Some(k) = staff_role_slot_group(t) {
-                        com[k] = com[k].wrapping_sub(1);
+                        com[k as usize] = com[k as usize].wrapping_sub(1);
                     }
                 }
             }
@@ -3015,7 +3015,7 @@ pub(crate) unsafe extern "thiscall" fn check_squad_limits(this: usize, club: usi
         }
         if is_not_plain_player_job(t) {
             if let Some(k) = staff_role_slot_group(t) {
-                com[k] = -1;
+                com[k as usize] = -1;
             }
         }
         for e in llist_items_from_start(o.exchange_players()) {
@@ -3025,13 +3025,13 @@ pub(crate) unsafe extern "thiscall" fn check_squad_limits(this: usize, club: usi
             }
             if is_not_plain_player_job(t) {
                 if let Some(k) = staff_role_slot_group(t) {
-                    com[k] = com[k].wrapping_add(1);
+                    com[k as usize] = com[k as usize].wrapping_add(1);
                 }
             }
         }
     }
     if n > 0 {
-        let count = |base: usize, n: &mut i8| {
+        let count = |base: u32, n: &mut i8| {
             for k in 0..0x32 {
                 if staff_id_in_range(read_usize(base + club::SQUAD + 4 * k)) {
                     *n = n.wrapping_add(1); // cqa5: each squad member counts
@@ -3053,7 +3053,7 @@ pub(crate) unsafe extern "thiscall" fn check_squad_limits(this: usize, club: usi
                     return fail_with_reason(club, o, reason, 4);
                 }
                 let mut best = 1000000.0f64;
-                let mut chosen = 0usize;
+                let mut chosen = 0u32;
                 for k in 0..0x32 {
                     let p = club.squad(k);
                     if !staff_id_in_range(p) || exe::contract_manager_get_loan_contract(read_usize(G_CONTRACT_MANAGER), p) != 0 {
@@ -3095,7 +3095,7 @@ pub(crate) unsafe extern "thiscall" fn check_squad_limits(this: usize, club: usi
                 if SQUAD_LIMITS_DRY_RUN.load(Relaxed) {
                     SQUAD_LIMITS_RELEASED_PLAYER.store(chosen, Relaxed);
                 } else {
-                    let free: unsafe extern "thiscall" fn(usize, usize, usize, u32, i32, u32) = core::mem::transmute(FN_TRANSFER_MANAGER_FREE_TRANSFER_STAFF);
+                    let free: unsafe extern "thiscall" fn(u32, u32, u32, u32, i32, u32) = core::mem::transmute(FN_TRANSFER_MANAGER_FREE_TRANSFER_STAFF as usize);
                     exe::staff_records_add_free_release_records(read_usize(G_STAFF_RECORDS), chosen);
                     free(this, chosen, club.addr(), 0, -1, 0);
                 }
@@ -3103,8 +3103,8 @@ pub(crate) unsafe extern "thiscall" fn check_squad_limits(this: usize, club: usi
         }
     }
     // the staff slots: (count, offset, slots)
-    for (k, base, vagas) in [(0usize, 0x19fusize, 5usize), (2, 0x1cf, 3), (1, 0x1b3, 7)] {
-        let mut m = com[k];
+    for (k, base, vagas) in [(0u32, 0x19fu32, 5u32), (2, 0x1cf, 3), (1, 0x1b3, 7)] {
+        let mut m = com[k as usize];
         if m <= 0 {
             continue;
         }
@@ -3138,7 +3138,7 @@ pub(crate) unsafe extern "thiscall" fn check_squad_limits(this: usize, club: usi
 /// again through the contract) and the person's (+9), the only two fields the comparison reads; found, returns the
 /// record; otherwise flag 8 is cleared and 0.
 /// Original: `TRANSFER_MANAGER::find_next_sale_percentage` (0x8d0dd0, transfer_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn find_next_sale_percentage(this: usize, p: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn find_next_sale_percentage(this: u32, p: u32) -> u32 {
     let this = TransferManagerFields(this);
     let m = (this.person_flags().wrapping_add(read_usize(p).wrapping_mul(8))) as *mut u8;
     if *m & 8 == 0 {
@@ -3153,7 +3153,7 @@ pub(crate) unsafe extern "thiscall" fn find_next_sale_percentage(this: usize, p:
     let c = contract_club_stored(p);
     let id = if c != 0 { read_usize(c) as u32 } else { 0 };
     key[1..5].copy_from_slice(&id.to_le_bytes());
-    let r = exe::crt_bsearch((key.as_ptr()) as usize, this.next_sale_percentages(), (this.next_sale_percentage_count()) as u32, 0xd, 0x8e54d0);
+    let r = exe::crt_bsearch((key.as_ptr()) as u32, this.next_sale_percentages(), (this.next_sale_percentage_count()) as u32, 0xd, 0x8e54d0);
     if r != 0 {
         return r;
     }
@@ -3162,13 +3162,13 @@ pub(crate) unsafe extern "thiscall" fn find_next_sale_percentage(this: usize, p:
 }
 
 /// Address of the person's 8-byte flags record in the transfer manager ([this+0x86e] + id x 8).
-pub(crate) unsafe fn staff_flags_record(this: TransferManagerFields, p: usize) -> usize {
+pub(crate) unsafe fn staff_flags_record(this: TransferManagerFields, p: u32) -> u32 {
     this.person_flags().wrapping_add(read_usize(p).wrapping_mul(8))
 }
 
 /// Person's work-permit record (0xe bytes, sorted at [this+0x93a], count +0x93e) by bsearch; 0 if id out of range or
 /// flag 0x20 not set.
-pub(crate) unsafe fn transfer_manager_find_work_permit(this: TransferManagerFields, p: usize) -> usize {
+pub(crate) unsafe fn transfer_manager_find_work_permit(this: TransferManagerFields, p: u32) -> u32 {
     if p != 0 && read_usize(p) as i32 >= read_usize(G_STAFF_COUNT) as i32 {
         return 0;
     }
@@ -3176,11 +3176,11 @@ pub(crate) unsafe fn transfer_manager_find_work_permit(this: TransferManagerFiel
         return 0;
     }
     let key = [read_usize(p) as u32];
-    exe::crt_bsearch((key.as_ptr()) as usize, this.work_permits(), (this.work_permit_count()) as u32, 0xe, 0x8e55c0)
+    exe::crt_bsearch((key.as_ptr()) as u32, this.work_permits(), (this.work_permit_count()) as u32, 0xe, 0x8e55c0)
 }
 
 /// Adds 1 to the u16 at offset `o` of a work-permit record (+4 games, +6 misses); nothing if the record is null.
-pub(crate) unsafe fn increment_permit_counter(r: usize, o: usize) {
+pub(crate) unsafe fn increment_permit_counter(r: u32, o: u32) {
     if r != 0 {
         let a = (r + o) as *mut u16;
         core::ptr::write_unaligned(a, core::ptr::read_unaligned(a).wrapping_add(1));
@@ -3193,7 +3193,7 @@ pub(crate) static APPEARANCE_CLAUSES_DRY_RUN: AtomicBool = AtomicBool::new(false
 
 /// TRANSFER_MANAGER::pay_appearance_money(person, games, type); returns 0 without calling during the comparer's dry
 /// run.
-pub(crate) unsafe fn pay_appearance_money_unless_dry_run(this: usize, p: usize, games: i32, kind: u32) -> u32 {
+pub(crate) unsafe fn pay_appearance_money_unless_dry_run(this: u32, p: u32, games: i32, kind: u32) -> u32 {
     if APPEARANCE_CLAUSES_DRY_RUN.load(Relaxed) {
         return 0;
     }
@@ -3222,40 +3222,40 @@ pub(crate) unsafe fn pay_appearance_money_unless_dry_run(this: usize, p: usize, 
 /// ineligibility (`get_ineligibility_code`), and not loaned by another club (`exe::contract_manager_get_loan_contract`
 /// with the contract stored in `G_CONTRACT_LOOKUP_RESULT`), add an absence (+6).
 /// Original: `update_appearance_clauses_after_match` (0x8c39f0, transfer_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn update_appearance_clauses_after_match(this: usize, game: usize, fixture: usize) {
+pub(crate) unsafe extern "thiscall" fn update_appearance_clauses_after_match(this: u32, game: u32, fixture: u32) {
     let game = Fixture(game);
     // simplification: the original’s local squad (esp+0x110) is not filled on the national team side and keeps whatever the stack had
     // (the one from the other side or garbage); here it starts zeroed (empty slot, which the game also produces) and passes from one side to the other
-    let mut squad = [0usize; 50];
+    let mut squad = [0u32; 50];
     let mut side: i8 = 0;
     while side < 2 {
         let club = read_usize(game.addr() + if side == 0 { 0x1c } else { 0x20 });
         let comp = game.competition();
         let away = comp.is_null() || exe::database_is_national_team(game.home_club()) != 0 || exe::friendly_is_friendly_competition(read_usize(G_FRIENDLY), comp) != 0;
-        let contando = (!away && read_u8(game.addr() + fixture::HOME_SIDE_MARK + side as usize) != 0) || read_usize(game.addr()) as i32 == -2;
+        let contando = (!away && read_u8(game.addr() + fixture::HOME_SIDE_MARK + side as u32) != 0) || read_usize(game.addr()) as i32 == -2;
         let mask: u8 = if exe::database_is_national_team(club) != 0 {
             4
         } else {
             exe::database_collect_club_squad(club, squad.as_mut_ptr(), 0);
             2
         };
-        let mut seguidos = [0usize; 50];
+        let mut seguidos = [0u32; 50];
         let mut n: i8 = 0;
         if contando {
             for &p in squad.iter() {
                 if p != 0 && (read_usize(p) as i32) < read_usize(G_STAFF_COUNT) as i32 && read_u8(staff_flags_record(TransferManagerFields(this), p)) & 0x20 != 0 {
-                    seguidos[n as usize] = p;
+                    seguidos[n as u32 as usize] = p;
                     n += 1;
                 }
             }
         }
-        let base = fixture + side as usize * 0x625;
+        let base = fixture + side as u32 * 0x625;
         let mut k: i8 = 0;
         while k < 0x14 {
-            let v = MatchRecord(base + k as usize * 0x49);
-            let id = (v.row_staff_id() as usize) as i32;
+            let v = MatchRecord(base + k as u32 * 0x49);
+            let id = (v.row_staff_id() as u32) as i32;
             if id != -1 && v.row_position() != 0xfb && (k < 0xb || v.row_minute_on() != 0xff) {
-                let p = staff_records_staff_by_id(id as usize);
+                let p = staff_records_staff_by_id(id as u32);
                 if p.player().addr() == 0 {
                     break;
                 }
@@ -3297,8 +3297,8 @@ pub(crate) unsafe extern "thiscall" fn update_appearance_clauses_after_match(thi
                         increment_permit_counter(r, 4); // cpy11: the match counts toward the permit
                         let mut i: i8 = 0;
                         while i < n {
-                            if seguidos[i as usize] == p.addr() {
-                                seguidos[i as usize] = 0;
+                            if seguidos[i as u32 as usize] == p.addr() {
+                                seguidos[i as u32 as usize] = 0;
                                 break;
                             }
                             i += 1;
@@ -3309,8 +3309,8 @@ pub(crate) unsafe extern "thiscall" fn update_appearance_clauses_after_match(thi
             k += 1;
         }
         if contando && n > 0 {
-            for i in 0..n as usize {
-                let p = seguidos[i];
+            for i in 0..n as u32 {
+                let p = seguidos[i as usize];
                 if p == 0 || exe::injury_get_player_injury_status(read_usize(G_INJURY), p) != 0 {
                     continue;
                 }
@@ -3318,7 +3318,7 @@ pub(crate) unsafe extern "thiscall" fn update_appearance_clauses_after_match(thi
                 if !comp.is_null() && exe::discipline_is_player_banned(read_usize(G_DISCIPLINE), p, comp, 1, 0) != 0 {
                     continue;
                 }
-                if (exe::nationalteams_get_international_duty_club(read_usize(G_NATIONAL_TEAMS), p, G_CURRENT_DATE, club, (0) as u32, (0) as u32) as usize) != 0 {
+                if (exe::nationalteams_get_international_duty_club(read_usize(G_NATIONAL_TEAMS), p, G_CURRENT_DATE, club, (0) as u32, (0) as u32) as u32) != 0 {
                     continue;
                 }
                 if !game.competition().is_null() && exe::transfer_manager_get_ineligibility_code(this, p, game) != 0 {
@@ -3348,7 +3348,7 @@ pub(crate) unsafe extern "thiscall" fn update_appearance_clauses_after_match(thi
 /// Sorts by person (qsort `exe::crt_qsort` with 0x8b4e00). The twin for the senior team is
 /// `add_first_team_appearance_money`.
 /// Original: `add_international_team_appearance_money` (0x8cad90, transfer_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn add_international_team_appearance_money(this: usize, record: usize) {
+pub(crate) unsafe extern "thiscall" fn add_international_team_appearance_money(this: u32, record: u32) {
     let this = TransferManagerFields(this);
     covered!("cpy_11 national team bonus stored");
     if !grow_record_vector(this, 0x898, 4, 50, 0xd, 0x25af, 0xa8ebe0) {
@@ -3372,9 +3372,9 @@ pub(crate) unsafe extern "thiscall" fn add_international_team_appearance_money(t
 /// `offer_status::SELLER_CONFIRMED` and without a pending exchange (`pre_contract()` with nibble
 /// `completion_timing()`), and to the human buyer, each in field 0x10.
 /// Original: `post_transfer_finalised_news` (0x8da5e0, transfer_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn post_transfer_finalised_news(this: usize, o: usize) {
+pub(crate) unsafe extern "thiscall" fn post_transfer_finalised_news(this: u32, o: u32) {
     let o = Offer(o);
-    let total: unsafe extern "thiscall" fn(usize, u32, u32, u32, u32) -> u32 = core::mem::transmute(FN_TRANSFER_OFFER_GET_TOTAL_VALUE);
+    let total: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32) -> u32 = core::mem::transmute(FN_TRANSFER_OFFER_GET_TOTAL_VALUE as usize);
     // the original puts the newspaper in ecx; 0x7875e0 is stdcall (ret 4) and does not read it
     let p = Staff((staff_records_staff_by_id(o.target_staff_id())).addr());
     let c = Contract(exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), p));
@@ -3382,13 +3382,13 @@ pub(crate) unsafe extern "thiscall" fn post_transfer_finalised_news(this: usize,
     let mut seller = if c.is_null() || c.contract_type() & 0x3f == 5 { 0 } else { (friendly_club_by_id(c.club())).addr() };
     let buyer = friendly_club_by_id(o.buyer_club_id());
     let mut data = [0u8; 8];
-    exe::date_date_54a110((data.as_mut_ptr()) as usize);
+    exe::date_date_54a110((data.as_mut_ptr()) as u32);
     if seller != 0 && read_u8(exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), p) + contract::CONTRACT_TYPE) & 0x3f == 5 {
         seller = 0;
     }
     covered!("cpy_11 transfer finalised news");
     let mut local = [0u32; 0x38]; // the local news item (0xe0 bytes)
-    let nt = local.as_mut_ptr() as usize;
+    let nt = local.as_mut_ptr() as u32;
     exe::new_newsitem(nt, 0xfa5, 0);
     exe::newsitem_set_slot(nt, 0, read_usize(p.addr()) as u32);
     exe::newsitem_set_slot(nt, 1, read_usize(p.first_name() + names::ID) as u32);
@@ -3403,7 +3403,7 @@ pub(crate) unsafe extern "thiscall" fn post_transfer_finalised_news(this: usize,
     exe::newsitem_set_slot(nt, 0xa, total(o.addr(), 0, 1, 0, 1));
     exe::newsitem_set_slot(nt, 0xc, o.pre_contract() as i8 as u32);
     exe::newsitem_set_slot(nt, 0x11, o.job_type() as i8 as u32);
-    exe::transfer_manager_get_offer_completion_date(this, o, (data.as_mut_ptr()) as usize);
+    exe::transfer_manager_get_offer_completion_date(this, o, (data.as_mut_ptr()) as u32);
     let (day, year) = (i16::from_le_bytes([data[0], data[1]]), u16::from_le_bytes([data[2], data[3]]));
     let (hoje_dia, hoje_ano) = (read_i16(G_CURRENT_DATE), read_i16(G_CURRENT_DATE_YEAR) as u16);
     if hoje_ano < year || (hoje_ano == year && hoje_dia < day) {
@@ -3431,14 +3431,14 @@ pub(crate) unsafe extern "thiscall" fn post_transfer_finalised_news(this: usize,
 // simplification: the news item goes to the managers’ inboxes (allocates): original only; the copy takes the branch.
 
 /// Person -> main contract (get_contract), without writing G_CONTRACT_LOOKUP_RESULT.
-pub(crate) unsafe fn get_contract_unstored(p: Staff) -> usize {
+pub(crate) unsafe fn get_contract_unstored(p: Staff) -> u32 {
     exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), p)
 }
 
 /// Copies today's date (0xae2c90) into `destino` (Date::operator=).
-pub(crate) unsafe fn copy_today_to(target: usize) {
+pub(crate) unsafe fn copy_today_to(target: u32) {
     let mut result = [0u8; 8];
-    exe::date_operator_3d(target, (result.as_mut_ptr()) as usize, G_CURRENT_DATE);
+    exe::date_operator_3d(target, (result.as_mut_ptr()) as u32, G_CURRENT_DATE);
 }
 
 /// Records the free transfer and, unless record only, pays the club's compensation, removes the person from shortlists,
@@ -3460,7 +3460,7 @@ pub(crate) unsafe fn copy_today_to(target: usize) {
 /// `remove_international_team_appearance_money`), the work permit (`update_work_permit_on_move` without a club) and
 /// `clear_awol` on `G_AWOL`.
 /// Original: `free_transfer_staff` (0x8c1af0, transfer_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn free_transfer_staff(this: usize, p: usize, club: usize, reason: u32, compensation: i32, so_record: u32) {
+pub(crate) unsafe extern "thiscall" fn free_transfer_staff(this: u32, p: u32, club: u32, reason: u32, compensation: i32, so_record: u32) {
     let this = TransferManagerFields(this);
     let p = Staff(p);
     if exe::contract_manager_get_loan_contract(read_usize(G_CONTRACT_MANAGER), p) != 0 {
@@ -3472,7 +3472,7 @@ pub(crate) unsafe extern "thiscall" fn free_transfer_staff(this: usize, p: usize
     let n = this.past_transfer_count();
     let r = this.past_transfers().wrapping_add(n.wrapping_mul(0x25));
     this.set_past_transfer_count(n.wrapping_add(1));
-    let por = |o: usize, v: u32| write_u32(r + o, v);
+    let por = |o: u32, v: u32| write_u32(r + o, v);
     por(past_transfer::TO_CLUB_ID, u32::MAX);
     por(past_transfer::FROM_CLUB_ID, if club != 0 { read_usize(club) as u32 } else { u32::MAX });
     copy_today_to(r + past_transfer::DATE);
@@ -3487,7 +3487,7 @@ pub(crate) unsafe extern "thiscall" fn free_transfer_staff(this: usize, p: usize
     }
     covered!("cpy_13 released");
     if !p.player().is_null() {
-        let history: unsafe extern "thiscall" fn(usize, usize, u32, u32, i32, u32, u32) = core::mem::transmute(FN_PLAYERSTATS_ARCHIVE_PLAYER_STATS);
+        let history: unsafe extern "thiscall" fn(u32, u32, u32, u32, i32, u32, u32) = core::mem::transmute(FN_PLAYERSTATS_ARCHIVE_PLAYER_STATS as usize);
         history(read_usize(G_PLAYER_STATS), p.addr(), 0, 0, -1, reason, 0);
     }
     if club != 0 {
@@ -3523,7 +3523,7 @@ pub(crate) unsafe extern "thiscall" fn free_transfer_staff(this: usize, p: usize
         exe::contract_manager_remove_contract_offer(read_usize(G_CONTRACT_MANAGER), p, owner);
     }
     exe::contract_manager_remove_contract(read_usize(G_CONTRACT_MANAGER), p);
-    p.set_value((0) as usize);
+    p.set_value((0) as u32);
     p.set_squad_selected_for(euro_registration::NOT_REGISTERED);
     exe::transfer_manager_remove_next_sale_percentage(this, p);
     exe::transfer_manager_remove_first_team_appearance_money(this, p);
@@ -3547,7 +3547,7 @@ pub(crate) unsafe extern "thiscall" fn free_transfer_staff(this: usize, p: usize
 /// buyer, `slot_index()`, `serial()`, 0 and 0. Human seller with an exchange (`exchange_players()`): one 0xfac per
 /// exchange player, with him, the buyer, the seller, `slot_index()`, `serial()`, 0 and 1, to the seller.
 /// Original: `post_contract_talks_news` (0x8d7cd0, transfer_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn post_contract_talks_news(_this: usize, o: usize) {
+pub(crate) unsafe extern "thiscall" fn post_contract_talks_news(_this: u32, o: u32) {
     let o = Offer(o);
     // the original puts the newspaper in ecx; 0x7875e0 is stdcall (ret 4) and does not read it
     let p = staff_records_staff_by_id(o.target_staff_id());
@@ -3555,7 +3555,7 @@ pub(crate) unsafe extern "thiscall" fn post_contract_talks_news(_this: usize, o:
     write_usize(G_CONTRACT_LOOKUP_RESULT, c.addr());
     let seller = if c.is_null() || c.contract_type() & 0x3f == 5 { 0 } else { (friendly_club_by_id(c.club())).addr() };
     let buyer = friendly_club_by_id(o.buyer_club_id());
-    let keys = |nt: usize, q: Staff| {
+    let keys = |nt: u32, q: Staff| {
         exe::newsitem_set_slot(nt, 0, read_usize(q.addr()) as u32);
         exe::newsitem_set_slot(nt, 1, read_usize(q.first_name() + names::ID) as u32);
         exe::newsitem_set_slot(nt, 2, read_usize(q.second_name() + names::ID) as u32);
@@ -3564,7 +3564,7 @@ pub(crate) unsafe extern "thiscall" fn post_contract_talks_news(_this: usize, o:
     if exe::news_club_has_human_manager(read_usize(G_NEWS), buyer) != 0 {
         covered!("cpy_13 news to the buyer");
         let mut local = [0u32; 0x38]; // the local news item (0xe0 bytes)
-        let nt = local.as_mut_ptr() as usize;
+        let nt = local.as_mut_ptr() as u32;
         exe::new_newsitem(nt, 0xfac, 0);
         keys(nt, p);
         exe::newsitem_set_slot(nt, 4, if seller != 0 { read_usize(seller) as u32 } else { u32::MAX });
@@ -3582,7 +3582,7 @@ pub(crate) unsafe extern "thiscall" fn post_contract_talks_news(_this: usize, o:
     swap.set_cursor(swap.head());
     let mut e = exe::llist_get_next(o.exchange_players());
     let mut local = [0u32; 0x38]; // the second local news item
-    let nt = local.as_mut_ptr() as usize;
+    let nt = local.as_mut_ptr() as u32;
     while e != 0 {
         let q = staff_records_staff_by_id(read_usize(e));
         covered!("cpy_13 news to the seller");
@@ -3602,14 +3602,14 @@ pub(crate) unsafe extern "thiscall" fn post_contract_talks_news(_this: usize, o:
 // simplification: the news goes to the managers’ inboxes (allocates): original only; the copy takes the branches.
 
 /// Person -> main contract (get_contract), written to G_CONTRACT_LOOKUP_RESULT as the original does.
-pub(crate) unsafe fn transfer_manager_get_contract_and_store(person: usize) -> usize {
+pub(crate) unsafe fn transfer_manager_get_contract_and_store(person: u32) -> u32 {
     let c = exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), person);
     write_usize(G_CONTRACT_LOOKUP_RESULT, c);
     c
 }
 
 /// Rewinds a LLIST's cursor (+0xa = +2) and collects all node pointers.
-pub(crate) unsafe fn llist_items_from_start(l: Llist) -> Vec<usize> {
+pub(crate) unsafe fn llist_items_from_start(l: Llist) -> Vec<u32> {
     l.set_cursor(l.head());
     let mut v = Vec::new();
     let mut e = exe::llist_get_next(l);
@@ -3626,7 +3626,7 @@ pub(crate) static OFFER_RESPONSE_DRY_RUN: AtomicBool = AtomicBool::new(false);
 
 /// The offers that the dry run moved from status 0xf to 8 (`dry_run_restore_contract_offers`), returned to 0xf after
 /// the copy.
-pub(crate) static mut DRY_RUN_OFFERS_TO_RESTORE: Vec<usize> = Vec::new();
+pub(crate) static mut DRY_RUN_OFFERS_TO_RESTORE: Vec<u32> = Vec::new();
 
 /// In the rehearsal, what `resubmit_held_offers` (the person's stored contract offers come back) changes in what the offer mark
 /// reads.
@@ -3634,9 +3634,9 @@ pub(crate) static mut DRY_RUN_OFFERS_TO_RESTORE: Vec<usize> = Vec::new();
 /// In each stored contract offer of the person (list [[0xae1050]+0x38], +0 the id) linked to a transfer offer (+0x59
 /// the slot, ≠ −1; `offer_slot` of the management [0xde1f54]) with the same series (+0x5d = its +0x24), an offer in status
 /// 0xf goes back to 8 and no longer counts as closed (recorded for undo).
-pub(crate) unsafe fn dry_run_restore_contract_offers(id: usize) {
+pub(crate) unsafe fn dry_run_restore_contract_offers(id: u32) {
     for e in llist_items_keep_cursor(Llist(read_usize(read_usize(G_CONTRACT_MANAGER) + contract_manager_fields::HELD_OFFERS))) {
-        if read_usize(e) != id || read_usize(e + contract_offer::TRANSFER_OFFER_SLOT) == usize::MAX {
+        if read_usize(e) != id || read_usize(e + contract_offer::TRANSFER_OFFER_SLOT) == u32::MAX {
             continue;
         }
         let v = exe::transfer_manager_get_offer_slot(read_usize(G_TRANSFER_MANAGER), read_usize(e + contract_offer::TRANSFER_OFFER_SLOT) as i32);
@@ -3652,12 +3652,12 @@ pub(crate) unsafe fn dry_run_restore_contract_offers(id: usize) {
 }
 
 /// Transfer manager -> its Shortlist_Manager (+0x856).
-pub(crate) unsafe fn shortlist_manager_of(this: TransferManagerFields) -> usize {
+pub(crate) unsafe fn shortlist_manager_of(this: TransferManagerFields) -> u32 {
     this.shortlist_manager()
 }
 
 /// Shortlist_Manager::clear_bid_markers_for_player(club, person); nothing during the dry run.
-pub(crate) unsafe fn clear_bid_markers(this: usize, club: usize, person: usize) {
+pub(crate) unsafe fn clear_bid_markers(this: u32, club: u32, person: u32) {
     if OFFER_RESPONSE_DRY_RUN.load(Relaxed) {
         return;
     }
@@ -3665,11 +3665,11 @@ pub(crate) unsafe fn clear_bid_markers(this: usize, club: usize, person: usize) 
 }
 
 /// Shortlist_Manager::update_staff_status(person, club, event, type); nothing during the dry run.
-pub(crate) unsafe fn update_shortlist_status(this: usize, person: usize, club: usize, event: u32, kind: u32) {
+pub(crate) unsafe fn update_shortlist_status(this: u32, person: u32, club: u32, event: u32, kind: u32) {
     if OFFER_RESPONSE_DRY_RUN.load(Relaxed) {
         return;
     }
-    (exe::shortlist_manager_update_staff_status(shortlist_manager_of(TransferManagerFields(this)), person, club, event, kind) as usize);
+    (exe::shortlist_manager_update_staff_status(shortlist_manager_of(TransferManagerFields(this)), person, club, event, kind) as u32);
 }
 
 /// A thiscall(transfer manager, offer) call with ret 4: `0x8c1290` (unsettle), `0x8cbf70` (remove the future transfer)
@@ -3677,14 +3677,14 @@ pub(crate) unsafe fn update_shortlist_status(this: usize, person: usize, club: u
 ///
 /// In the dry run, nothing, except bit 0x10 of the person's mark which `0x8cbf70` clears (the comparer reads that byte;
 /// it neither reads nor restores the marks of the exchange players).
-pub(crate) unsafe fn call_with_offer(f: usize, this: TransferManagerFields, o: Offer) {
+pub(crate) unsafe fn call_with_offer(f: u32, this: TransferManagerFields, o: Offer) {
     if OFFER_RESPONSE_DRY_RUN.load(Relaxed) {
         if f == 0x8cbf70 {
             *((this.person_flags().wrapping_add(o.target_staff_id().wrapping_mul(8))) as *mut u8) &= 0xef;
         }
         return;
     }
-    let f: unsafe extern "thiscall" fn(usize, usize) = core::mem::transmute(f);
+    let f: unsafe extern "thiscall" fn(u32, u32) = core::mem::transmute(f as usize);
     f(this.addr(), o.addr());
 }
 
@@ -3725,7 +3725,7 @@ pub(crate) unsafe fn clear_offer_mark_if_closed(this: TransferManagerFields, o: 
 ///
 /// And, with an exchange, a seller and a computer-controlled seller (`exe::human_manager_is_human_club`), the status in the buyer's shortlist of
 /// each exchange player who was on it (`is_on_shortlist`, `update_staff_status` event 1).
-pub(crate) unsafe fn update_buyer_shortlist_entry(this: usize, o: Offer) {
+pub(crate) unsafe fn update_buyer_shortlist_entry(this: u32, o: Offer) {
     let e = exe::shortlist_manager_find_club_shortlist_entry(shortlist_manager_of(TransferManagerFields(this)), friendly_club_by_id(o.buyer_club_id()), staff_records_staff_by_id(o.target_staff_id()), (o.job_type() != job_kind::PLAYER) as u32, 0);
     if e != 0 {
         // simplification: the original pushes the entry pointer register with the setne in the low byte; 0x843e10 only reads
@@ -3737,7 +3737,7 @@ pub(crate) unsafe fn update_buyer_shortlist_entry(this: usize, o: Offer) {
 
 /// Removes the contract offers of the target and of each exchange player (clearing +0x10 and each item's +4), and
 /// updates the buyer's shortlist status of exchange players when the seller is AI.
-pub(crate) unsafe fn withdraw_offer_contract_offers(this: usize, o: Offer, seller: usize, buyer: usize) {
+pub(crate) unsafe fn withdraw_offer_contract_offers(this: u32, o: Offer, seller: u32, buyer: u32) {
     if !OFFER_RESPONSE_DRY_RUN.load(Relaxed) {
         exe::contract_manager_remove_contract_offer(read_usize(G_CONTRACT_MANAGER), staff_records_staff_by_id(o.target_staff_id()), friendly_club_by_id(o.buyer_club_id()));
     }
@@ -3761,7 +3761,7 @@ pub(crate) unsafe fn withdraw_offer_contract_offers(this: usize, o: Offer, selle
 }
 
 /// Clears the buyer's bid markers for the target and the seller club's markers for each exchange player.
-pub(crate) unsafe fn clear_offer_and_exchange_markers(this: usize, o: Offer, seller: usize) {
+pub(crate) unsafe fn clear_offer_and_exchange_markers(this: u32, o: Offer, seller: u32) {
     let p = staff_records_staff_by_id(o.target_staff_id());
     clear_bid_markers(this, (friendly_club_by_id(o.buyer_club_id())).addr(), p.addr()); // cpx1: unmark the bids of the buyer
     let swap = o.exchange_players();
@@ -3773,7 +3773,7 @@ pub(crate) unsafe fn clear_offer_and_exchange_markers(this: usize, o: Offer, sel
 }
 
 /// Person -> club of their contract (or 0), with the contract stored in G_CONTRACT_LOOKUP_RESULT.
-pub(crate) unsafe fn contract_club_stored(person: usize) -> usize {
+pub(crate) unsafe fn contract_club_stored(person: u32) -> u32 {
     let c = Contract(transfer_manager_get_contract_and_store(person));
     if c.is_null() {
         0
@@ -3783,7 +3783,7 @@ pub(crate) unsafe fn contract_club_stored(person: usize) -> usize {
 }
 
 /// TRANSFER_MANAGER post_offer_rejected_news(offer, reason); nothing during the dry run.
-pub(crate) unsafe fn transfer_manager_post_offer_rejected_news(this: usize, o: Offer, reason: u32) {
+pub(crate) unsafe fn transfer_manager_post_offer_rejected_news(this: u32, o: Offer, reason: u32) {
     if OFFER_RESPONSE_DRY_RUN.load(Relaxed) {
         return;
     }
@@ -3791,7 +3791,7 @@ pub(crate) unsafe fn transfer_manager_post_offer_rejected_news(this: usize, o: O
 }
 
 /// TRANSFER_MANAGER::schedule_offer(offer, days, 0); nothing during the dry run.
-pub(crate) unsafe fn schedule_offer_unless_dry_run(this: usize, o: Offer, days: u32) {
+pub(crate) unsafe fn schedule_offer_unless_dry_run(this: u32, o: Offer, days: u32) {
     if OFFER_RESPONSE_DRY_RUN.load(Relaxed) {
         return;
     }
@@ -3811,7 +3811,7 @@ pub(crate) unsafe fn schedule_offer_unless_dry_run(this: usize, o: Offer, days: 
 /// offers (`remove_contract_offer`, `remove_contract_offer_for_transfer`) and +0x10 = 0; with an exchange and a
 /// computer seller, the exchange players in the buyer's list (`is_on_shortlist`, `update_staff_status`).
 /// Original: `reject_transfer_offer` (0x8bf680, transfer_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn reject_transfer_offer(this: usize, slot: *mut usize, mark: u32, reason: u32) {
+pub(crate) unsafe extern "thiscall" fn reject_transfer_offer(this: u32, slot: *mut u32, mark: u32, reason: u32) {
     let o = Offer(*slot);
     let seller = contract_club_stored((staff_records_staff_by_id(o.target_staff_id())).addr());
     let buyer = friendly_club_by_id(o.buyer_club_id());
@@ -3847,7 +3847,7 @@ pub(crate) unsafe extern "thiscall" fn reject_transfer_offer(this: usize, slot: 
 /// scouting list, the news (`post_offer_rejected_news`), the contract offers and +0x10 = 0; with an exchange and a
 /// computer seller, the exchange players in the buyer's list.
 /// Original: `withdraw_transfer_offer` (0x8bfcb0, transfer_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn withdraw_transfer_offer(this: usize, slot: *mut usize, mark: u32, reason: u32) {
+pub(crate) unsafe extern "thiscall" fn withdraw_transfer_offer(this: u32, slot: *mut u32, mark: u32, reason: u32) {
     let o = Offer(*slot);
     let seller = contract_club_stored((staff_records_staff_by_id(o.target_staff_id())).addr());
     let buyer = friendly_club_by_id(o.buyer_club_id());
@@ -3883,7 +3883,7 @@ pub(crate) unsafe extern "thiscall" fn withdraw_transfer_offer(this: usize, slot
 }
 
 /// All node pointers of a LLIST (empty if null), restoring its cursor afterwards.
-pub(crate) unsafe fn llist_items_keep_cursor(l: Llist) -> Vec<usize> {
+pub(crate) unsafe fn llist_items_keep_cursor(l: Llist) -> Vec<u32> {
     if l.is_null() {
         return Vec::new();
     }
@@ -3899,11 +3899,11 @@ pub(crate) unsafe fn llist_items_keep_cursor(l: Llist) -> Vec<usize> {
 /// offer, its two lists, the exchange slots, the person's record at +0x86e and [0xae1080]); equal: the status (+0x2c),
 /// +0x10, the +4 mark of each player in the exchange and the person's under-offer mark, which the original writes
 /// independently of the calls.
-pub(crate) unsafe fn compare_reject_withdraw(name: &str, this: TransferManagerFields, slot: *mut usize, original: impl FnOnce(), copy: impl FnOnce()) {
+pub(crate) unsafe fn compare_reject_withdraw(name: &str, this: TransferManagerFields, slot: *mut u32, original: impl FnOnce(), copy: impl FnOnce()) {
     let o = Offer(*slot);
     let mark = this.person_flags().wrapping_add(o.target_staff_id().wrapping_mul(8));
     let nos = llist_items_keep_cursor(o.exchange_players());
-    let mut regions = vec![(o.addr(), 0x30usize), (mark, 8), (G_CONTRACT_LOOKUP_RESULT, 4)];
+    let mut regions = vec![(o.addr(), 0x30u32), (mark, 8), (G_CONTRACT_LOOKUP_RESULT, 4)];
     for l in [read_usize(o.addr()), o.exchange_players().addr()] {
         if l != 0 {
             regions.push((l, 0xe));
@@ -3940,14 +3940,14 @@ pub(crate) unsafe fn compare_reject_withdraw(name: &str, this: TransferManagerFi
 /// the reason, `offer_type()`, the total value (`exe::transfer_offer_get_total_value` with 0, 0, 0, 1) and the contract
 /// club's division (`club::DIVISION`); to each recipient, in slot 12, 1 if it is the buyer or the contract club.
 /// Original: `post_offer_rejected_news` (0x8d5170, transfer_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn post_offer_rejected_news(this: usize, o: usize, reason: u32) {
+pub(crate) unsafe extern "thiscall" fn post_offer_rejected_news(this: u32, o: u32, reason: u32) {
     let o = Offer(o);
     let p = Staff((staff_records_staff_by_id(o.target_staff_id())).addr());
     let buyer = friendly_club_by_id(o.buyer_club_id());
     let tipo5 = |c: Contract| c.contract_type() & 0x3f == 5;
     let c = transfer_manager_get_contract_and_store(p.addr());
     let of_contract = if c == 0 || tipo5(Contract(c)) { 0 } else { (friendly_club_by_id(read_usize(c + contract::CLUB))).addr() };
-    let mut list = [0usize; 0x1e];
+    let mut list = [0u32; 0x1e];
     let n = exe::transfer_manager_collect_offer_news_recipients(this, o, (o.status() != offer_status::REJECTED) as u32 + 0x2d, list.as_mut_ptr(), 0x1e) as i8;
     if n == 0 {
         return;
@@ -3963,7 +3963,7 @@ pub(crate) unsafe extern "thiscall" fn post_offer_rejected_news(this: usize, o: 
     }
     covered!("cpx_1 refusal news");
     let mut local = [0u32; 0x38]; // the local news item (0xe0 bytes)
-    let nt = local.as_mut_ptr() as usize;
+    let nt = local.as_mut_ptr() as u32;
     exe::new_newsitem(nt, 0xfa1, 0);
     exe::newsitem_set_slot(nt, 0, read_usize(p.addr()) as u32);
     exe::newsitem_set_slot(nt, 1, read_usize(p.first_name() + names::ID) as u32);
@@ -3978,7 +3978,7 @@ pub(crate) unsafe extern "thiscall" fn post_offer_rejected_news(this: usize, o: 
     exe::newsitem_set_slot(nt, 10, exe::transfer_offer_get_total_value(o, 0, 0, 0, 1) as u32);
     let division = if club != 0 { read_usize(club + club::DIVISION) } else { 0 };
     exe::newsitem_set_slot(nt, 11, if division != 0 { read_usize(division) as u32 } else { u32::MAX });
-    for &d in list.iter().take(n.max(0) as usize) {
+    for &d in list.iter().take(n.max(0) as u32 as usize) {
         exe::newsitem_set_slot(nt, 12, (d == buyer.addr() || d == of_contract) as u32);
         exe::news_send_to_club_manager(read_usize(G_NEWS), nt, d);
     }
@@ -4017,7 +4017,7 @@ pub(crate) static UNSETTLE_PLAYER_REACHED: AtomicBool = AtomicBool::new(false);
 /// (`staff_add_disliked_club`). x above 10, n < −5000 or the lesser below 0.75 × the weighted value: dislike of the
 /// manager (`exe::staff_add_disliked_staff`).
 /// Original: `unsettle_player_after_bid` (0x8c1290, transfer_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn unsettle_player_after_bid(this: usize, o: usize) {
+pub(crate) unsafe extern "thiscall" fn unsettle_player_after_bid(this: u32, o: u32) {
     let this = TransferManagerFields(this);
     let o = Offer(o);
     let p = Staff((staff_records_staff_by_id(o.target_staff_id())).addr());
@@ -4068,8 +4068,8 @@ pub(crate) unsafe extern "thiscall" fn unsettle_player_after_bid(this: usize, o:
     if p.player().current_reputation() <= 0xdac {
         return;
     }
-    let value: unsafe extern "thiscall" fn(usize, usize, usize, u32, i32, u32) -> i32 = core::mem::transmute(FN_CONTRACT_MANAGER_CALC_PLAYER_VALUE);
-    let price: unsafe extern "thiscall" fn(usize, usize, usize, usize, u32, u32, u32) -> i32 = core::mem::transmute(FN_CONTRACT_MANAGER_CALC_ASKING_PRICE);
+    let value: unsafe extern "thiscall" fn(u32, u32, u32, u32, i32, u32) -> i32 = core::mem::transmute(FN_CONTRACT_MANAGER_CALC_PLAYER_VALUE as usize);
+    let price: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32) -> i32 = core::mem::transmute(FN_CONTRACT_MANAGER_CALC_ASKING_PRICE as usize);
     let a1 = ftol(value(read_usize(G_CONTRACT_MANAGER), p.addr(), of_contract.addr(), 0, -1, 0) as f64 * read_f64(rdata::F64_1_5));
     let b1 = ftol(price(read_usize(G_CONTRACT_MANAGER), of_contract.addr(), buyer.addr(), p.addr(), 0, 1, 1) as f64 * read_f64(rdata::F64_0_8));
     let pond = exe::transfer_offer_get_weighted_value(o, 0, 0, 0, 1, 1);
@@ -4111,13 +4111,13 @@ pub(crate) unsafe extern "thiscall" fn unsettle_player_after_bid(this: usize, o:
 /// contract club (without a type 5 contract), the buyer, the person (the id and the three keys), the club, the reason
 /// and `offer_type()`; to each recipient, except the club itself for reason 0xb.
 /// Original: `post_offer_collapsed_news` (0x8de790, transfer_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn post_offer_collapsed_news(this: usize, o: usize, club: usize, reason: u32) {
+pub(crate) unsafe extern "thiscall" fn post_offer_collapsed_news(this: u32, o: u32, club: u32, reason: u32) {
     let o = Offer(o);
     let p = Staff((staff_records_staff_by_id(o.target_staff_id())).addr());
     let c = Contract((get_contract_store_lookup(p)).addr());
     let mut of_contract = if c.is_null() || c.contract_type() & 0x3f == 5 { 0 } else { (friendly_club_by_id(c.club())).addr() };
     let buyer = friendly_club_by_id(o.buyer_club_id());
-    let mut list = [0usize; 0x1e];
+    let mut list = [0u32; 0x1e];
     let n = exe::transfer_manager_collect_offer_news_recipients(this, o, 0x2f, list.as_mut_ptr(), 0x1e) as i8;
     if n == 0 {
         return;
@@ -4127,7 +4127,7 @@ pub(crate) unsafe extern "thiscall" fn post_offer_collapsed_news(this: usize, o:
     }
     covered!("cpx_2 offer undone news");
     let mut local = [0u32; 0x38]; // the local news item (0xe0 bytes)
-    let nt = local.as_mut_ptr() as usize;
+    let nt = local.as_mut_ptr() as u32;
     exe::new_newsitem(nt, 0xfb0, 0);
     exe::newsitem_set_slot(nt, 0, if of_contract != 0 { read_usize(of_contract) as u32 } else { u32::MAX });
     exe::newsitem_set_slot(nt, 1, read_usize(buyer.addr()) as u32);
@@ -4138,7 +4138,7 @@ pub(crate) unsafe extern "thiscall" fn post_offer_collapsed_news(this: usize, o:
     exe::newsitem_set_slot(nt, 6, if club != 0 { read_usize(club) as u32 } else { u32::MAX });
     exe::newsitem_set_slot(nt, 7, reason as i16 as u32);
     exe::newsitem_set_slot(nt, 8, o.offer_type() as i8 as u32);
-    for &d in list.iter().take(n.max(0) as usize) {
+    for &d in list.iter().take(n.max(0) as u32 as usize) {
         if d != club || reason as u16 != 0xb {
             exe::news_send_to_club_manager(read_usize(G_NEWS), nt, d);
         }
@@ -4153,7 +4153,7 @@ pub(crate) unsafe extern "thiscall" fn post_offer_collapsed_news(this: usize, o:
 /// 0xfa6: the clause's person (+0: the id and the three keys), `appearance_clause::AMOUNT`, the amount, the paying club
 /// (`appearance_clause::CLUB_ID`), the type and the contract club; to the paying club and to the contract club.
 /// Original: `post_appearance_money_news` (0x8db8a0, transfer_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn post_appearance_money_news(this: usize, clausula: usize, value: u32, kind: u32, silent: u32) {
+pub(crate) unsafe extern "thiscall" fn post_appearance_money_news(this: u32, clausula: u32, value: u32, kind: u32, silent: u32) {
     let _ = this;
     if silent != 0 {
         return;
@@ -4165,7 +4165,7 @@ pub(crate) unsafe extern "thiscall" fn post_appearance_money_news(this: usize, c
     }
     covered!("cpx_2 appearances bonus news");
     let mut local = [0u32; 0x38]; // the local news item (0xe0 bytes)
-    let nt = local.as_mut_ptr() as usize;
+    let nt = local.as_mut_ptr() as u32;
     exe::new_newsitem(nt, 0xfa6, 0);
     exe::newsitem_set_slot(nt, 0, read_usize(p.addr()) as u32);
     exe::newsitem_set_slot(nt, 1, read_usize(p.first_name() + names::ID) as u32);
@@ -4187,7 +4187,7 @@ pub(crate) unsafe extern "thiscall" fn post_appearance_money_news(this: usize, c
 // simplification: the news item goes to the managers’ inboxes (allocates): original only; the copy takes the branch.
 
 /// Person -> club of their main contract unless it is type 5 (or 0), contract stored in G_CONTRACT_LOOKUP_RESULT.
-pub(crate) unsafe fn contract_club_not_type5(person: usize) -> usize {
+pub(crate) unsafe fn contract_club_not_type5(person: u32) -> u32 {
     let c = Contract((get_contract_store_lookup(Staff(person))).addr());
     if c.is_null() || c.contract_type() & 0x3f == 5 {
         0
@@ -4197,12 +4197,12 @@ pub(crate) unsafe fn contract_club_not_type5(person: usize) -> usize {
 }
 
 /// For a non-human club that uses squad numbers (SQUAD_MANAGER), allocates the numbers of new arrivals.
-pub(crate) unsafe fn allocate_arrival_squad_numbers(club: usize) {
+pub(crate) unsafe fn allocate_arrival_squad_numbers(club: u32) {
     if exe::human_manager_is_human_club(club, 1, 1, 0, 0) != 0 {
         return;
     }
     if exe::squad_manager_club_uses_squad_numbers(read_usize(G_SQUAD_MANAGER), club, 0) != 0 {
-        exe::squad_manager_allocate_squad_number(read_usize(G_SQUAD_MANAGER), club, (0) as usize); // cpx3: the shirt numbers of the newcomers
+        exe::squad_manager_allocate_squad_number(read_usize(G_SQUAD_MANAGER), club, (0) as u32); // cpx3: the shirt numbers of the newcomers
     }
 }
 
@@ -4221,7 +4221,7 @@ pub(crate) unsafe fn allocate_arrival_squad_numbers(club: usize) {
 /// mark (`person_flags()`) is removed; the bids (`clear_bid_markers_for_player`) and the linked contract offers
 /// (`transfer_manager_close_offer_contract_offers`).
 /// Original: `finalise_transfer` (0x8c9390, transfer_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn finalise_transfer(this: usize, o: usize) {
+pub(crate) unsafe extern "thiscall" fn finalise_transfer(this: u32, o: u32) {
     let this = TransferManagerFields(this);
     let o = Offer(o);
     let p = staff_records_staff_by_id(o.target_staff_id());
@@ -4235,14 +4235,14 @@ pub(crate) unsafe extern "thiscall" fn finalise_transfer(this: usize, o: usize) 
         if read_usize(rules + transfer_rules::NATION_ID) == nation {
             if rules != 0 {
                 let metodo = read_usize(read_usize(rules) + if o.offer_type() == 0 { 4 } else { 8 });
-                let f: unsafe extern "thiscall" fn(usize, usize) = core::mem::transmute(metodo);
+                let f: unsafe extern "thiscall" fn(u32, u32) = core::mem::transmute(metodo as usize);
                 f(rules, o.addr());
             }
             break;
         }
     }
-    let with_offer = |f: usize, t: usize| {
-        let f: unsafe extern "thiscall" fn(usize, usize) = core::mem::transmute(f);
+    let with_offer = |f: u32, t: u32| {
+        let f: unsafe extern "thiscall" fn(u32, u32) = core::mem::transmute(f as usize);
         f(t, o.addr());
     };
     with_offer(0x8c91e0, this.addr());
@@ -4256,7 +4256,7 @@ pub(crate) unsafe extern "thiscall" fn finalise_transfer(this: usize, o: usize) 
     with_offer(0x448760, read_usize(G_CLUB_RECORDS));
     let swap = o.exchange_players();
     if !swap.is_null() {
-        let next: unsafe extern "thiscall" fn(usize) -> usize = core::mem::transmute(FN_LLIST_GET_NEXT);
+        let next: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(FN_LLIST_GET_NEXT as usize);
         swap.set_cursor(swap.head());
         let q = Staff((staff_records_staff_by_id(read_usize(next(o.exchange_players().addr())))).addr());
         let club = q.club_job();
@@ -4265,7 +4265,7 @@ pub(crate) unsafe extern "thiscall" fn finalise_transfer(this: usize, o: usize) 
         if club.is_null() {
             fixed!("0x8c94c5", "exchange player {:#x} without a club: no squad slot to clear", q.addr());
         }
-        for j in 0..if club.is_null() { 0 } else { 0x32usize } {
+        for j in 0..if club.is_null() { 0 } else { 0x32u32 } {
             let slot = club.addr() + club::SQUAD + j * 4;
             if read_usize(slot) == q.addr() {
                 write_usize(slot, 0);
@@ -4293,7 +4293,7 @@ pub(crate) unsafe extern "thiscall" fn finalise_transfer(this: usize, o: usize) 
         }
         let rivais = Llist(read_usize(o.addr()));
         if !rivais.is_null() {
-            let next: unsafe extern "thiscall" fn(usize) -> usize = core::mem::transmute(FN_LLIST_GET_NEXT);
+            let next: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(FN_LLIST_GET_NEXT as usize);
             rivais.set_cursor(rivais.head());
             let mut e = next(read_usize(o.addr()));
             while e != 0 {
@@ -4324,7 +4324,7 @@ pub(crate) unsafe extern "thiscall" fn finalise_transfer(this: usize, o: usize) 
 // final (0x14, which no later call changes); the copy takes the branches.
 
 /// Writes the person's id and three keys (+0x33 of +4, +8, +0xc) into news slots k..k+3.
-pub(crate) unsafe fn put_person_in_news(nt: usize, k: u8, p: Staff) {
+pub(crate) unsafe fn put_person_in_news(nt: u32, k: u8, p: Staff) {
     exe::newsitem_set_slot(nt, k as i8, read_usize(p.addr()) as u32);
     exe::newsitem_set_slot(nt, k.wrapping_add(1) as i8, read_usize(p.first_name() + names::ID) as u32);
     exe::newsitem_set_slot(nt, k.wrapping_add(2) as i8, read_usize(p.second_name() + names::ID) as u32);
@@ -4332,7 +4332,7 @@ pub(crate) unsafe fn put_person_in_news(nt: usize, k: u8, p: Staff) {
 }
 
 /// Id of the person's non-type-5 contract club, or -1 (value for news slot 5).
-pub(crate) unsafe fn contract_club_id_or_minus1(p: usize) -> u32 {
+pub(crate) unsafe fn contract_club_id_or_minus1(p: u32) -> u32 {
     if contract_club_not_type5(p) == 0 {
         return u32::MAX;
     }
@@ -4341,7 +4341,7 @@ pub(crate) unsafe fn contract_club_id_or_minus1(p: usize) -> u32 {
 
 /// Writes the first three exchange players of the offer into the news from slot k (4 slots each); returns (count, next
 /// slot).
-pub(crate) unsafe fn put_exchange_players_in_news(nt: usize, o: Offer, mut k: u8) -> (i8, u8) {
+pub(crate) unsafe fn put_exchange_players_in_news(nt: u32, o: Offer, mut k: u8) -> (i8, u8) {
     let mut n = 0i8;
     let swap = o.exchange_players();
     if !swap.is_null() {
@@ -4357,12 +4357,12 @@ pub(crate) unsafe fn put_exchange_players_in_news(nt: usize, o: Offer, mut k: u8
 }
 
 /// Sends the news to all managers if the buyer has a human manager, otherwise to each of the first n recipients.
-pub(crate) unsafe fn deliver_transfer_news(nt: usize, o: Offer, list: &[usize], n: i8) {
+pub(crate) unsafe fn deliver_transfer_news(nt: u32, o: Offer, list: &[u32], n: i8) {
     if exe::news_club_has_human_manager(read_usize(G_NEWS), friendly_club_by_id(o.buyer_club_id())) != 0 {
         exe::news_send_to_all_managers(read_usize(G_NEWS), nt);
         return;
     }
-    for &d in list.iter().take(n.max(0) as usize) {
+    for &d in list.iter().take(n.max(0) as u32 as usize) {
         exe::news_send_to_club_manager(read_usize(G_NEWS), nt, d);
     }
 }
@@ -4378,17 +4378,17 @@ pub(crate) unsafe fn deliver_transfer_news(nt: usize, o: Offer, list: &[usize], 
 /// slot; with a player sheet, 1, the strong points (`staff_get_player_strength_flags`, random) and the position mask
 /// (`exe::formation_get_position_mask`, as i16), otherwise 0.
 /// Original: `post_transfer_completed_news` (0x8dbef0, transfer_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn post_transfer_completed_news(this: usize, o: usize) {
+pub(crate) unsafe extern "thiscall" fn post_transfer_completed_news(this: u32, o: u32) {
     let o = Offer(o);
     let p = Staff((staff_records_staff_by_id(o.target_staff_id())).addr());
-    let mut list = [0usize; 0x1e];
+    let mut list = [0u32; 0x1e];
     let n = exe::transfer_manager_collect_offer_news_recipients(this, o, 0x5f, list.as_mut_ptr(), 0x1e) as i8;
     if n == 0 {
         return;
     }
     covered!("cpx_3 transfer completed news");
     let mut local = [0u32; 0x38]; // the local news item (0xe0 bytes)
-    let nt = local.as_mut_ptr() as usize;
+    let nt = local.as_mut_ptr() as u32;
     exe::new_newsitem(nt, 0xfa8, 0);
     put_person_in_news(nt, 0, p);
     exe::newsitem_set_slot(nt, 4, o.buyer_club_id() as u32);
@@ -4437,17 +4437,17 @@ pub(crate) unsafe extern "thiscall" fn post_transfer_completed_news(this: usize,
 /// `completion_timing()`, signed, the completion date (signed day, year), the exchange players (up to 3, from slot 13)
 /// and how many (12).
 /// Original: `post_transfer_agreed_news` (0x8e05d0, transfer_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn post_transfer_agreed_news(this: usize, o: usize, data: usize) {
+pub(crate) unsafe extern "thiscall" fn post_transfer_agreed_news(this: u32, o: u32, data: u32) {
     let o = Offer(o);
     let p = staff_records_staff_by_id(o.target_staff_id());
-    let mut list = [0usize; 0x1e];
+    let mut list = [0u32; 0x1e];
     let n = exe::transfer_manager_collect_offer_news_recipients(this, o, 0xf, list.as_mut_ptr(), 0x1e) as i8;
     if n == 0 {
         return;
     }
     covered!("cpx_3 transfer agreed news");
     let mut local = [0u32; 0x38]; // the local news item (0xe0 bytes)
-    let nt = local.as_mut_ptr() as usize;
+    let nt = local.as_mut_ptr() as u32;
     exe::new_newsitem(nt, 0xfb3, 0);
     put_person_in_news(nt, 0, p);
     exe::newsitem_set_slot(nt, 4, o.buyer_club_id() as u32);
@@ -4466,13 +4466,13 @@ pub(crate) unsafe extern "thiscall" fn post_transfer_agreed_news(this: usize, o:
 // simplification: the news item goes to the managers’ inboxes (allocates): original only; the copy takes the branch.
 
 /// Copies date `origem` into `destino` (Date::operator= `exe::date_operator_3d`).
-pub(crate) unsafe fn transfer_manager_assign_date(target: usize, source: usize) {
+pub(crate) unsafe fn transfer_manager_assign_date(target: u32, source: u32) {
     let mut result = [0u8; 8];
-    exe::date_operator_3d(target, (result.as_mut_ptr()) as usize, source);
+    exe::date_operator_3d(target, (result.as_mut_ptr()) as u32, source);
 }
 
 /// Date `a` (signed day +0, year +2) is before date `b`.
-pub(crate) unsafe fn transfer_manager_date_before(a: usize, b: usize) -> bool {
+pub(crate) unsafe fn transfer_manager_date_before(a: u32, b: u32) -> bool {
     let (ya, yb) = (read_i16(a + cm_date::YEAR) as u16, read_i16(b + cm_date::YEAR) as u16);
     ya < yb || (ya == yb && read_i16(a) < read_i16(b))
 }
@@ -4483,7 +4483,7 @@ pub(crate) unsafe fn transfer_manager_date_before(a: usize, b: usize) -> bool {
 /// The B team linked to the club (`exe::club_get_linked_b_team`; it only counts if it is not the senior team), the club's squad below 50
 /// (`database_count_club_squad`), the person without a current loan (`contract_record`), the start date up to today, the end date from today on,
 /// and a contract (`exe::contract_manager_get_contract`).
-pub(crate) unsafe fn config_loan_allowed(p: usize, club: usize, start: usize, end: usize) -> Option<usize> {
+pub(crate) unsafe fn config_loan_allowed(p: u32, club: u32, start: u32, end: u32) -> Option<u32> {
     let mut main = 0u32;
     let mut b = exe::club_get_linked_b_team(club, &mut main, 1);
     if b != 0 && main != 0 {
@@ -4514,11 +4514,11 @@ pub(crate) unsafe fn config_loan_allowed(p: usize, club: usize, start: usize, en
 /// at the club (`player_needs_work_permit`), the received end moves 7 days and the permit is given (`add_work_permit`
 /// with the club's nation and the start year).
 /// Original: `add_config_loan` (0x8bf400, transfer_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn add_config_loan(this: usize, p: usize, club: usize, start: usize, end: usize) {
+pub(crate) unsafe extern "thiscall" fn add_config_loan(this: u32, p: u32, club: u32, start: u32, end: u32) {
     let p = Staff(p);
     let club = Club(club);
     let mut local = [0u8; 0x50]; // o STAFF_CONTRACT local (0x50 bytes)
-    let l = Contract(local.as_mut_ptr() as usize);
+    let l = Contract(local.as_mut_ptr() as u32);
     exe::new_staff_contract(l);
     let b = match config_loan_allowed(p.addr(), club.addr(), start, end) {
         Some(b) => b,
@@ -4534,7 +4534,7 @@ pub(crate) unsafe extern "thiscall" fn add_config_loan(this: usize, p: usize, cl
     }
     if transfer_manager_date_before(p.addr() + staff::DATE_EXPIRES_CLUB, end) {
         covered!("cpx_4 contract extended");
-        let contract: unsafe extern "thiscall" fn(usize, usize) -> usize = core::mem::transmute(FN_CONTRACT_MANAGER_GET_CONTRACT);
+        let contract: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(FN_CONTRACT_MANAGER_GET_CONTRACT as usize);
         transfer_manager_assign_date(p.addr() + staff::DATE_EXPIRES_CLUB, end); // cpx4: the date of the person until the end
         transfer_manager_assign_date(contract(read_usize(G_CONTRACT_MANAGER), p.addr()) + contract::CONTRACT_EXPIRES, end); // cpx4: the contract end until the loan end
     }
@@ -4549,7 +4549,7 @@ pub(crate) unsafe extern "thiscall" fn add_config_loan(this: usize, p: usize, cl
         p.set_squad_selected_for(euro_registration::REGISTERED_ON_LOAN);
     }
     if exe::squad_manager_club_uses_squad_numbers(read_usize(G_SQUAD_MANAGER), target, 0) != 0 {
-        exe::squad_manager_allocate_squad_number(read_usize(G_SQUAD_MANAGER), target, (0) as usize);
+        exe::squad_manager_allocate_squad_number(read_usize(G_SQUAD_MANAGER), target, (0) as u32);
     }
     if b != 0 && b != club.addr() {
         exe::contract_manager_move_to_reserves(read_usize(G_CONTRACT_MANAGER), p, b);
@@ -4557,7 +4557,7 @@ pub(crate) unsafe extern "thiscall" fn add_config_loan(this: usize, p: usize, cl
     if exe::transfer_manager_player_needs_work_permit(this, p, club, 0) != 0 {
         covered!("cpx_4 work permit");
         let mut t = [0u8; 8];
-        let r = exe::date_add_days(end, (t.as_mut_ptr()) as usize, 7);
+        let r = exe::date_add_days(end, (t.as_mut_ptr()) as u32, 7);
         transfer_manager_assign_date(end, r);
         // the original pushes cx over the ecx that 0x417c10 zeroes: the clean year
         exe::transfer_manager_add_work_permit(this, p, club.nation().addr(), read_i16(start + cm_date::YEAR) as u16 as u32, 1, 1); // cpx4: the work permit
@@ -4569,7 +4569,7 @@ pub(crate) unsafe extern "thiscall" fn add_config_loan(this: usize, p: usize, cl
 
 /// Person -> main contract computed inline as `post_contract_end_news` does (staff state index into the contract vector), stored in
 /// G_CONTRACT_LOOKUP_RESULT.
-pub(crate) unsafe fn contract_inline_lookup(p: Staff) -> usize {
+pub(crate) unsafe fn contract_inline_lookup(p: Staff) -> u32 {
     let c = if p.is_null() || read_usize(p.addr()) as i32 >= read_usize(G_STAFF_COUNT) as i32 {
         0
     } else {
@@ -4577,7 +4577,7 @@ pub(crate) unsafe fn contract_inline_lookup(p: Staff) -> usize {
         if k < 0 {
             0
         } else {
-            read_usize(read_usize(G_CONTRACT_MANAGER)).wrapping_add((k as usize).wrapping_mul(0x50))
+            read_usize(read_usize(G_CONTRACT_MANAGER)).wrapping_add((k as u32).wrapping_mul(0x50))
         }
     };
     write_usize(G_CONTRACT_LOOKUP_RESULT, c);
@@ -4585,7 +4585,7 @@ pub(crate) unsafe fn contract_inline_lookup(p: Staff) -> usize {
 }
 
 /// Fills the local LLIST with clubs interested in the person (Shortlist_Manager `collect_interested_clubs`) and returns their ids.
-pub(crate) unsafe fn interested_club_ids(p: Staff, l: Llist) -> Vec<usize> {
+pub(crate) unsafe fn interested_club_ids(p: Staff, l: Llist) -> Vec<u32> {
     exe::shortlist_manager_collect_interested_clubs(read_usize(read_usize(G_TRANSFER_MANAGER) + transfer_manager_fields::SHORTLIST_MANAGER), p, l, 1, 1, 0);
     l.set_cursor(l.head());
     let mut v = Vec::new();
@@ -4606,21 +4606,21 @@ pub(crate) unsafe fn interested_club_ids(p: Staff, l: Llist) -> Vec<usize> {
 /// 0xfab: the contract club (not type 5) or −1, the buyer, the person (the id and the three keys), the state, 0, 0,
 /// slot `slot_index()` and the reason; to each recipient.
 /// Original: `post_transfer_delay_request_news` (0x8dda90, transfer_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn post_transfer_delay_request_news(this: usize, o: usize, reason: u32) {
+pub(crate) unsafe extern "thiscall" fn post_transfer_delay_request_news(this: u32, o: u32, reason: u32) {
     let o = Offer(o);
     let p = Staff((staff_records_staff_by_id(o.target_staff_id())).addr());
     let c = Contract(exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), p));
     write_usize(G_CONTRACT_LOOKUP_RESULT, c.addr());
     let of_contract = if c.is_null() || c.contract_type() & 0x3f == 5 { 0 } else { (friendly_club_by_id(c.club())).addr() };
     let buyer = friendly_club_by_id(o.buyer_club_id());
-    let mut list = [0usize; 0x1e];
+    let mut list = [0u32; 0x1e];
     let n = exe::transfer_manager_collect_offer_news_recipients(this, o, (o.status() != offer_status::REFUSED_BY_SELLING_SIDE) as u32 + 1, list.as_mut_ptr(), 0x1e) as i8;
     if n == 0 {
         return;
     }
     covered!("cpx_4 postponement news");
     let mut local = [0u32; 0x38]; // the local news item (0xe0 bytes)
-    let nt = local.as_mut_ptr() as usize;
+    let nt = local.as_mut_ptr() as u32;
     exe::new_newsitem(nt, 0xfab, 0);
     exe::newsitem_set_slot(nt, 0, if of_contract != 0 { read_usize(of_contract) as u32 } else { u32::MAX });
     exe::newsitem_set_slot(nt, 1, read_usize(buyer.addr()) as u32);
@@ -4633,7 +4633,7 @@ pub(crate) unsafe extern "thiscall" fn post_transfer_delay_request_news(this: us
     exe::newsitem_set_slot(nt, 8, 0);
     exe::newsitem_set_slot(nt, 9, o.slot_index() as u32);
     exe::newsitem_set_slot(nt, 10, reason as i16 as u32);
-    for &d in list.iter().take(n.max(0) as usize) {
+    for &d in list.iter().take(n.max(0) as u32 as usize) {
         exe::news_send_to_club_manager(read_usize(G_NEWS), nt, d);
     }
 }
@@ -4641,18 +4641,18 @@ pub(crate) unsafe extern "thiscall" fn post_transfer_delay_request_news(this: us
 // simplification: the news item goes to the managers’ inboxes (allocates): original only; the copy takes the branch.
 
 /// TRANSFER_MANAGER::remove_exchange_player(person, offer, 0, 0): removes the person from other offers' exchange lists.
-pub(crate) unsafe fn remove_from_other_exchanges(this: usize, person: usize, offer: Offer) {
+pub(crate) unsafe fn remove_from_other_exchanges(this: u32, person: u32, offer: Offer) {
     exe::transfer_manager_remove_exchange_player(this, person, offer, 0, 0);
 }
 
 /// TRANSFER_MANAGER::schedule_offer(offer, days, slices).
-pub(crate) unsafe fn schedule_offer_with_slices(this: usize, offer: Offer, days: u32, slices: u32) {
+pub(crate) unsafe fn schedule_offer_with_slices(this: u32, offer: Offer, days: u32, slices: u32) {
     exe::transfer_manager_schedule_offer(this, offer, days, slices);
 }
 
 /// Offer status after `clube` approves: buyer moves 0xb->0xd and 0xc->0xe, the other side 0xb->0xc and 0xd->0xe; others
 /// unchanged.
-pub(crate) unsafe fn state_after_approval(offer: Offer, club: usize) -> u8 {
+pub(crate) unsafe fn state_after_approval(offer: Offer, club: u32) -> u8 {
     let s = offer.status();
     if club != 0 && read_usize(club) == offer.buyer_club_id() {
         match s {
@@ -4682,10 +4682,10 @@ pub(crate) unsafe fn state_after_approval(offer: Offer, club: usize) -> u8 {
 /// (`post_transfer_agreed_news`) and the future transfer (`add_future_transfer`) with the date; a date already reached:
 /// scheduled for today.
 /// Original: `confirm_offer_by_club` (0x8c3310, transfer_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn confirm_offer_by_club(this: usize, offer: usize, club: usize) {
+pub(crate) unsafe extern "thiscall" fn confirm_offer_by_club(this: u32, offer: u32, club: u32) {
     let offer = Offer(offer);
     let mut data = [0u32; 2];
-    exe::date_date_54a110((&mut data) as *mut [u32; 2] as usize);
+    exe::date_date_54a110((&mut data) as *mut [u32; 2] as u32);
     let s = state_after_approval(offer, club);
     offer.set_status(s);
     if s != 0xe {
@@ -4695,7 +4695,7 @@ pub(crate) unsafe extern "thiscall" fn confirm_offer_by_club(this: usize, offer:
         if offer.completion_timing() & 0xf == 0 {
             break 'future;
         }
-        exe::transfer_manager_get_offer_completion_date(this, offer, (&mut data) as *mut [u32; 2] as usize);
+        exe::transfer_manager_get_offer_completion_date(this, offer, (&mut data) as *mut [u32; 2] as u32);
         let today = core::ptr::read_unaligned(G_CURRENT_DATE as *const [u16; 4]);
         let d = [data[0] as u16, (data[0] >> 16) as u16];
         let before = today[1] < d[1] || (today[1] == d[1] && (today[0] as i16) < (d[0] as i16));
@@ -4703,9 +4703,9 @@ pub(crate) unsafe extern "thiscall" fn confirm_offer_by_club(this: usize, offer:
             break 'future;
         }
         covered!("cpw_2 future transfer");
-        let future: unsafe extern "thiscall" fn(usize, usize, *mut [u32; 2]) = core::mem::transmute(FN_TRANSFER_MANAGER_ADD_FUTURE_TRANSFER);
+        let future: unsafe extern "thiscall" fn(u32, u32, *mut [u32; 2]) = core::mem::transmute(FN_TRANSFER_MANAGER_ADD_FUTURE_TRANSFER as usize);
         let mut list = [0u8; 0xe];
-        let l = list.as_mut_ptr() as usize;
+        let l = list.as_mut_ptr() as u32;
         exe::new_llist(l);
         remove_from_other_exchanges(this, (staff_records_staff_by_id(offer.target_staff_id())).addr(), offer);
         if !offer.exchange_players().is_null() {
@@ -4741,7 +4741,7 @@ pub(crate) unsafe extern "thiscall" fn confirm_offer_by_club(this: usize, offer:
 /// (`add_future_transfer` with `contract::CONTRACT_EXPIRES` of the contract); otherwise the transfer is completed
 /// (`finalise_transfer`).
 /// Original: `try_complete_offer` (0x8c34e0, transfer_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn try_complete_offer(this: usize, offer: usize, in_deadline: u32) {
+pub(crate) unsafe extern "thiscall" fn try_complete_offer(this: u32, offer: u32, in_deadline: u32) {
     let offer = Offer(offer);
     let p = staff_records_staff_by_id(offer.target_staff_id());
     let c = exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), p);
@@ -4788,8 +4788,8 @@ pub(crate) unsafe extern "thiscall" fn try_complete_offer(this: usize, offer: us
 
 /// By the person's flags (+0x86e): pays and removes the next-sale percentage (bit 8), first-team appearance money (bit
 /// 2) and international appearance money (bit 4).
-pub(crate) unsafe fn settle_old_clauses(this: TransferManagerFields, person: usize, remove: usize, offer: Offer) {
-    let mark = |p: usize| read_u8(this.person_flags().wrapping_add(read_usize(p).wrapping_mul(8)));
+pub(crate) unsafe fn settle_old_clauses(this: TransferManagerFields, person: u32, remove: u32, offer: Offer) {
+    let mark = |p: u32| read_u8(this.person_flags().wrapping_add(read_usize(p).wrapping_mul(8)));
     if mark(person) & 8 != 0 {
         covered!("cpw_2 percentage of the previous sale");
         exe::transfer_manager_pay_next_sale_percentage(this, person, offer);
@@ -4813,7 +4813,7 @@ pub(crate) unsafe fn settle_old_clauses(this: TransferManagerFields, person: usi
 /// clauses of the player (+0xc) and of the exchange persons (list +4, cursor restarted; the original removes the
 /// next-sale percentage of the offer's player, not that of the exchange person).
 /// Original: `settle_previous_transfer_clauses` (0x8c91e0, transfer_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn settle_previous_transfer_clauses(this: usize, offer: usize) {
+pub(crate) unsafe extern "thiscall" fn settle_previous_transfer_clauses(this: u32, offer: u32) {
     let offer = Offer(offer);
     let p = staff_records_staff_by_id(offer.target_staff_id());
     settle_old_clauses(TransferManagerFields(this), p.addr(), p.addr(), offer);
@@ -4830,7 +4830,7 @@ pub(crate) unsafe extern "thiscall" fn settle_previous_transfer_clauses(this: us
 }
 
 /// Person -> main contract (get_contract), stored in G_CONTRACT_LOOKUP_RESULT.
-pub(crate) unsafe fn transfer_manager_main_contract_stored(p: usize) -> Contract {
+pub(crate) unsafe fn transfer_manager_main_contract_stored(p: u32) -> Contract {
     let c = exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), p);
     write_usize(G_CONTRACT_LOOKUP_RESULT, c);
     Contract(c)
@@ -4842,7 +4842,7 @@ pub(crate) unsafe fn transfer_manager_llist_rewind(l: Llist) {
 }
 
 /// Writes the person's id and three keys (+0x33 of +4, +8, +0xc) into news slots k..k+3.
-pub(crate) unsafe fn write_person_news_slots(n: usize, k: i8, p: Staff) {
+pub(crate) unsafe fn write_person_news_slots(n: u32, k: i8, p: Staff) {
     exe::newsitem_set_slot(n, k, read_usize(p.addr()) as u32);
     exe::newsitem_set_slot(n, k + 1, read_usize(p.first_name() + names::ID) as u32);
     exe::newsitem_set_slot(n, k + 2, read_usize(p.second_name() + names::ID) as u32);
@@ -4868,7 +4868,7 @@ pub(crate) unsafe fn write_person_news_slots(n: usize, k: i8, p: Staff) {
 /// otherwise confirms (`confirm_offer_by_club`). Then the seller: with `offer::PRE_CONTRACT` or without a seller it
 /// confirms directly; a computer seller refuses with a restriction or confirms.
 /// Original: `advance_offer_to_club_approval` (0x8c2f50, transfer_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn advance_offer_to_club_approval(this: usize, offer: usize) {
+pub(crate) unsafe extern "thiscall" fn advance_offer_to_club_approval(this: u32, offer: u32) {
     let this = TransferManagerFields(this);
     let offer = Offer(offer);
     // thiscall (ecx = this, the transfer manager; fixed on 31/10/2026: previously stdcall, this went with whatever ecx held and sometimes 0)
@@ -4978,15 +4978,15 @@ pub(crate) unsafe extern "thiscall" fn advance_offer_to_club_approval(this: usiz
 /// = the owner's id (or −1), 5 = `buyer_club_id()` (buyer), 6 = `exchange_players()`, 7 = `slot_index()`, 8 =
 /// `serial()`, 9 = `offer_type()`; delivered to each recipient (`send_to_club_manager`).
 /// Original: `post_offer_accepted_news` (0x8d76d0, transfer_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn post_offer_accepted_news(this: usize, offer: usize) {
+pub(crate) unsafe extern "thiscall" fn post_offer_accepted_news(this: u32, offer: u32) {
     let offer = Offer(offer);
     covered!("cpv_1 offer accepted news");
     let p = staff_records_staff_by_id(offer.target_staff_id());
     let owner = offer_contract_club(Contract((transfer_manager_main_contract_stored(p.addr())).addr()), true);
-    let mut clubs = [0usize; 30];
+    let mut clubs = [0u32; 30];
     let q = exe::transfer_manager_collect_offer_news_recipients(this, offer, 0x2d, clubs.as_mut_ptr(), 0x1e) as i8;
     let mut local = [0u32; 0x38]; // the local news item (0xe0 bytes)
-    let n = local.as_mut_ptr() as usize;
+    let n = local.as_mut_ptr() as u32;
     exe::new_newsitem(n, 0xfa3, 0);
     write_person_news_slots(n, 0, p);
     exe::newsitem_set_slot(n, 4, if owner != 0 { read_usize(owner) as u32 } else { u32::MAX });
@@ -4995,7 +4995,7 @@ pub(crate) unsafe extern "thiscall" fn post_offer_accepted_news(this: usize, off
     exe::newsitem_set_slot(n, 7, offer.slot_index() as u32);
     exe::newsitem_set_slot(n, 8, offer.serial() as u32);
     exe::newsitem_set_slot(n, 9, offer.offer_type() as i8 as i32 as u32);
-    for &c in clubs.iter().take(if q > 0 { q as usize } else { 0 }) {
+    for &c in clubs.iter().take(if q > 0 { q as u32 as usize } else { 0 }) {
         exe::news_send_to_club_manager(read_usize(G_NEWS), n, c);
     }
 }
@@ -5008,18 +5008,18 @@ pub(crate) unsafe extern "thiscall" fn post_offer_accepted_news(this: usize, off
 /// `contract_expires()` (signed word), 11 = terms `contract_expires_year()` (word); without a contract, the "Error" box
 /// (0x5e4c) and nothing; otherwise 12 = contract `wage()` and the delivery to each one.
 /// Original: `post_loan_offer_news` (0x8e1780, transfer_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn post_loan_offer_news(this: usize, offer: usize, terms: usize) {
+pub(crate) unsafe extern "thiscall" fn post_loan_offer_news(this: u32, offer: u32, terms: u32) {
     let offer = Offer(offer);
     let terms = Contract(terms);
     let p = staff_records_staff_by_id(offer.target_staff_id());
-    let mut clubs = [0usize; 30];
+    let mut clubs = [0u32; 30];
     let q = exe::transfer_manager_collect_offer_news_recipients(this, offer, 0x2e, clubs.as_mut_ptr(), 0x1e) as i8;
     if q == 0 {
         return;
     }
     covered!("cpv_1 loan news");
     let mut local = [0u32; 0x38]; // the local news item (0xe0 bytes)
-    let n = local.as_mut_ptr() as usize;
+    let n = local.as_mut_ptr() as u32;
     exe::new_newsitem(n, 0xfb5, 0);
     write_person_news_slots(n, 0, p);
     exe::newsitem_set_slot(n, 4, offer.buyer_club_id() as u32);
@@ -5028,7 +5028,7 @@ pub(crate) unsafe extern "thiscall" fn post_loan_offer_news(this: usize, offer: 
     exe::newsitem_set_slot(n, 5, read_usize(club) as u32);
     exe::newsitem_set_slot(n, 6, offer.slot_index() as u32);
     exe::newsitem_set_slot(n, 7, offer.serial() as u32);
-    exe::newsitem_set_slot(n, 8, (terms.wage() as usize) as u32);
+    exe::newsitem_set_slot(n, 8, (terms.wage() as u32) as u32);
     exe::newsitem_set_slot(n, 9, offer.status() as i8 as i32 as u32);
     exe::newsitem_set_slot(n, 10, terms.contract_expires() as i32 as u32);
     exe::newsitem_set_slot(n, 11, (terms.contract_expires_year() as u16) as u32);
@@ -5036,8 +5036,8 @@ pub(crate) unsafe extern "thiscall" fn post_loan_offer_news(this: usize, offer: 
     if c.is_null() {
         return show_error_at(0xa8d514, 0x5e4c);
     }
-    exe::newsitem_set_slot(n, 12, (c.wage() as usize) as u32);
-    for &d in clubs.iter().take(if q > 0 { q as usize } else { 0 }) {
+    exe::newsitem_set_slot(n, 12, (c.wage() as u32) as u32);
+    for &d in clubs.iter().take(if q > 0 { q as u32 as usize } else { 0 }) {
         exe::news_send_to_club_manager(read_usize(G_NEWS), n, d);
     }
 }
@@ -5066,7 +5066,7 @@ pub(crate) unsafe extern "thiscall" fn post_loan_offer_news(this: usize, offer: 
 /// `exe::transfer_manager_post_offer_negotiation_news`) and the offer scheduled in 14 days; otherwise in 2
 /// (`schedule_offer`).
 /// Original: `add_transfer_negotiation` (0x8be9d0, transfer_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn add_transfer_negotiation(this: usize, offer: usize, terms: usize, mark: u32) {
+pub(crate) unsafe extern "thiscall" fn add_transfer_negotiation(this: u32, offer: u32, terms: u32, mark: u32) {
     let this = TransferManagerFields(this);
     let offer = Offer(offer);
     let terms = Offer(terms);
@@ -5076,8 +5076,8 @@ pub(crate) unsafe extern "thiscall" fn add_transfer_negotiation(this: usize, off
         exe::shortlist_manager_mark_player_under_offer(this.shortlist_manager(), staff_records_staff_by_id(offer.target_staff_id()), friendly_club_by_id(offer.buyer_club_id()), read_usize(offer.addr()));
     }
     let mut k = offer.negotiation_index();
-    if k == usize::MAX {
-        if (this.negotiation_count() as usize) == this.negotiation_capacity() {
+    if k == u32::MAX {
+        if (this.negotiation_count() as u32) == this.negotiation_capacity() {
             let v = this.negotiations();
             let cap = this.negotiation_capacity().wrapping_add(0x32);
             this.set_negotiation_capacity(cap);
@@ -5091,7 +5091,7 @@ pub(crate) unsafe extern "thiscall" fn add_transfer_negotiation(this: usize, off
         }
         let cap = this.negotiation_capacity() as i32;
         let v = this.negotiations();
-        match (0..cap.max(0) as usize).find(|&j| read_usize(v + 4 * j) == 0) {
+        match (0..cap.max(0) as u32).find(|&j| read_usize(v + 4 * j) == 0) {
             Some(j) => k = j,
             None => return show_error_at(0xa8d514, 0x60f),
         }
@@ -5104,7 +5104,7 @@ pub(crate) unsafe extern "thiscall" fn add_transfer_negotiation(this: usize, off
         exe::drop_transfer_offer(old);
         exe::crt_operator_delete(old);
     } else {
-        this.set_negotiation_count(((this.negotiation_count() as usize).wrapping_add(1)) as i32);
+        this.set_negotiation_count(((this.negotiation_count() as u32).wrapping_add(1)) as i32);
     }
     let mut new = exe::crt_operator_new((0x41) as u32);
     new = if new != 0 { exe::new_transfer_offer(new) } else { 0 };
@@ -5118,7 +5118,7 @@ pub(crate) unsafe extern "thiscall" fn add_transfer_negotiation(this: usize, off
     let b11 = terms.job_type();
     let mut temporary = [0u32; 2];
     write_u8(neg + offer::JOB_TYPE, b11);
-    exe::date_operator_3d(neg + offer::DUE_DATE, temporary.as_mut_ptr() as usize, terms.addr() + offer::DUE_DATE);
+    exe::date_operator_3d(neg + offer::DUE_DATE, temporary.as_mut_ptr() as u32, terms.addr() + offer::DUE_DATE);
     write_u8(neg + offer::DUE_SLICE, terms.due_slice());
     write_usize(neg + offer::FEE, terms.fee()); // cpv4: the price of the terms
     write_u8(neg + offer::OFFER_TYPE, terms.offer_type());
@@ -5166,17 +5166,17 @@ pub(crate) unsafe extern "thiscall" fn add_transfer_negotiation(this: usize, off
 /// = the owner's id (or −1), 5 = `buyer_club_id()`, 6 = `offer_type()`, 7 = the reason, 8 = the owner's manager, 9 =
 /// the buyer's manager (`buyer_club_id()` > −1); to each recipient.
 /// Original: `post_player_rejects_move_news` (0x8d8310, transfer_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn post_player_rejects_move_news(this: usize, offer: usize, reason: u32) {
+pub(crate) unsafe extern "thiscall" fn post_player_rejects_move_news(this: u32, offer: u32, reason: u32) {
     let offer = Offer(offer);
     covered!("cpv_4 refuses to move");
     let p = Staff((staff_records_staff_by_id(offer.target_staff_id())).addr());
     let c = Contract(exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), p));
     write_usize(G_CONTRACT_LOOKUP_RESULT, c.addr());
     let owner = Club(if !c.is_null() && c.contract_type() & 0x3f != 5 { (friendly_club_by_id(c.club())).addr() } else { 0 });
-    let mut clubs = [0usize; 30];
+    let mut clubs = [0u32; 30];
     let q = exe::transfer_manager_collect_offer_news_recipients(this, offer, 0x2f, clubs.as_mut_ptr(), 0x1e) as i8;
     let mut local = [0u32; 0x38]; // the local news item (0xe0 bytes)
-    let n = local.as_mut_ptr() as usize;
+    let n = local.as_mut_ptr() as u32;
     exe::new_newsitem(n, 0xfae, 0);
     exe::newsitem_set_slot(n, 0, read_usize(p.addr()) as u32);
     exe::newsitem_set_slot(n, 1, read_usize(p.first_name() + names::ID) as u32);
@@ -5194,12 +5194,12 @@ pub(crate) unsafe extern "thiscall" fn post_player_rejects_move_news(this: usize
     }
     let buyer = offer.buyer_club_id() as i32;
     if buyer > -1 {
-        let t = read_usize((friendly_club_by_id(buyer as usize)).addr() + club::MANAGER);
+        let t = read_usize((friendly_club_by_id(buyer as u32)).addr() + club::MANAGER);
         if t != 0 {
             exe::newsitem_set_slot(n, 9, read_usize(t) as u32);
         }
     }
-    for &d in clubs.iter().take(if q > 0 { q as usize } else { 0 }) {
+    for &d in clubs.iter().take(if q > 0 { q as u32 as usize } else { 0 }) {
         exe::news_send_to_club_manager(read_usize(G_NEWS), n, d);
     }
 }
@@ -5225,11 +5225,11 @@ pub(crate) unsafe extern "thiscall" fn post_player_rejects_move_news(this: usize
 /// using the result); otherwise the second nationality (`staff::SECOND_NATION`) becomes the club's nation. At the end
 /// sorts the permits (qsort `exe::crt_qsort` with 0x8e55c0).
 /// Original: `TRANSFER_MANAGER::init_work_permits` (0x8c6e60, transfer_manager.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn init_work_permits(this: usize) {
+pub(crate) unsafe extern "thiscall" fn init_work_permits(this: u32) {
     let this = TransferManagerFields(this);
     let mut d = [0u8; 8];
-    exe::date_date_54a110(d.as_mut_ptr() as usize);
-    let mut i = 0usize;
+    exe::date_date_54a110(d.as_mut_ptr() as u32);
+    let mut i = 0u32;
     let mut p = read_usize(G_STAFF_TABLE);
     while (i as i32) < read_usize(G_STAFF_COUNT) as i32 {
         let games = read_u8(p + staff::INT_APPS);
@@ -5248,7 +5248,7 @@ pub(crate) unsafe extern "thiscall" fn init_work_permits(this: usize) {
             while k < count {
                 let id = read_usize(e) as i32;
                 if id >= 0 && id < read_usize(G_CLUB_COUNT) as i32 {
-                    let c = Club(read_usize(G_CLUB_TABLE).wrapping_add((id as usize).wrapping_mul(club::SIZE)));
+                    let c = Club(read_usize(G_CLUB_TABLE).wrapping_add((id as u32).wrapping_mul(club::SIZE)));
                     if c.nation().addr() != read_usize(read_usize(p + staff::CLUB_JOB) + club::NATION) {
                         break; // club from another nation
                     }
@@ -5267,15 +5267,15 @@ pub(crate) unsafe extern "thiscall" fn init_work_permits(this: usize) {
             if (read_u16(G_CURRENT_DATE_YEAR) as i32) - (year as i32) < 5 { // cps2: less than five years in the nation
                 // date +0x3e advanced 52 weeks at a time up to date [0xdd6ec8] (the original does not use the result)
                 let (mut t1, mut t2, mut t3) = ([0u8; 8], [0u8; 8], [0u8; 8]);
-                let dp = d.as_mut_ptr() as usize;
-                exe::date_operator_3d(dp, t1.as_mut_ptr() as usize, p + staff::DATE_JOINED_CLUB);
+                let dp = d.as_mut_ptr() as u32;
+                exe::date_operator_3d(dp, t1.as_mut_ptr() as u32, p + staff::DATE_JOINED_CLUB);
                 loop {
                     let (ah, dh) = (read_u16(G_GAME_START_DATE_YEAR), read_u16(dp + cm_date::YEAR));
                     if !(ah > dh || (ah == dh && (read_u16(G_GAME_START_DATE) as i16) > (read_u16(dp) as i16))) {
                         break;
                     }
-                    let r = exe::date_add_weeks(dp, (t2.as_mut_ptr() as usize) as *mut [u8; 8], (0x34) as u32);
-                    exe::date_operator_3d(dp, t3.as_mut_ptr() as usize, r);
+                    let r = exe::date_add_weeks(dp, (t2.as_mut_ptr() as u32) as *mut [u8; 8], (0x34) as u32);
+                    exe::date_operator_3d(dp, t3.as_mut_ptr() as u32, r);
                 }
                 covered!("cps_2 permit by career");
                 // simplification: the original pushes the year register with the high 16 bits of a pointer; 0x8c7070
@@ -5300,7 +5300,7 @@ pub(crate) unsafe extern "thiscall" fn init_work_permits(this: usize) {
 /// club appearances (`contract::CLUB_APPEARANCES`) of the contract (`exe::contract_manager_get_contract`, requested
 /// twice as in the original), or 0 without a contract.
 /// Original: `TRANSFER_MANAGER::get_clause_count` (0x8c3e50, transfer_manager.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn get_clause_count(this: usize, person: usize, kind: u32) -> u16 {
+pub(crate) unsafe extern "thiscall" fn get_clause_count(this: u32, person: u32, kind: u32) -> u16 {
     let this = TransferManagerFields(this);
     let person = Staff(person);
     if kind as u8 == 4 {
@@ -5319,14 +5319,14 @@ pub(crate) unsafe extern "thiscall" fn get_clause_count(this: usize, person: usi
 /// `appearance_money_count()`; binary search `exe::crt_bsearch` with 0x8b4e00, 13-byte records) and returns it; not
 /// found, clears the bit (adds 0xfe to the byte) and returns 0.
 /// Original: `TRANSFER_MANAGER::find_first_team_appearance_money` (0x8d0ea0, transfer_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn find_first_team_appearance_money(this: usize, person: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn find_first_team_appearance_money(this: u32, person: u32) -> u32 {
     let this = TransferManagerFields(this);
     let id = read_usize(person);
     if read_u8(this.person_flags().wrapping_add(id.wrapping_mul(8))) & 2 == 0 {
         return 0;
     }
     let key = id as i32;
-    let r = exe::crt_bsearch((&key) as *const i32 as usize, this.appearance_money(), (this.appearance_money_count()) as usize as u32, 0xd, 0x8b4e00);
+    let r = exe::crt_bsearch((&key) as *const i32 as u32, this.appearance_money(), (this.appearance_money_count()) as u32 as u32, 0xd, 0x8b4e00);
     if r != 0 {
         return r;
     }
@@ -5360,10 +5360,10 @@ pub(crate) unsafe extern "thiscall" fn find_first_team_appearance_money(this: us
 /// compensation). At the end the copy becomes the empty list, the queue is cleared (`exe::llist_clear`) and the two
 /// locals are destroyed.
 /// Original: `TRANSFER_MANAGER::process_free_transfer_queue` (0x8c18c0, transfer_manager.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn process_free_transfer_queue(this: usize) {
+pub(crate) unsafe extern "thiscall" fn process_free_transfer_queue(this: u32) {
     let this = TransferManagerFields(this);
     let (mut l1, mut l2) = ([0u8; 14], [0u8; 14]);
-    let (a, b) = (l1.as_mut_ptr() as usize, l2.as_mut_ptr() as usize);
+    let (a, b) = (l1.as_mut_ptr() as u32, l2.as_mut_ptr() as u32);
     exe::new_llist(a);
     exe::new_llist(b);
     let queue = this.addr() + transfer_manager_fields::FREE_TRANSFER_QUEUE;
@@ -5428,15 +5428,15 @@ pub(crate) unsafe extern "thiscall" fn process_free_transfer_queue(this: usize) 
 /// (`exe::transfer_rules_find_open_window`; without a rule, today) goes into `out`; not found, the "Error" box 0x32c6.
 /// The desired signing (0x85fc50) overwrites the date with today right afterwards.
 /// Original: `TRANSFER_MANAGER::find_next_window_open_date` (0x8cf470, transfer_manager.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn find_next_window_open_date(this: usize, club: usize, out: usize) {
+pub(crate) unsafe extern "thiscall" fn find_next_window_open_date(this: u32, club: u32, out: u32) {
     let this = TransferManagerFields(this);
     let club = Club(club);
     let (mut d, mut lim, mut t1, mut t2) = ([0u8; 8], [0u8; 8], [0u8; 8], [0u8; 8]);
-    let (dp, lp, p1, p2) = (d.as_mut_ptr() as usize, lim.as_mut_ptr() as usize, t1.as_mut_ptr() as usize, t2.as_mut_ptr() as usize);
+    let (dp, lp, p1, p2) = (d.as_mut_ptr() as u32, lim.as_mut_ptr() as u32, t1.as_mut_ptr() as u32, t2.as_mut_ptr() as u32);
     exe::date_date_54a110(dp);
     exe::date_add_days(G_CURRENT_DATE, lp, 0x16d);
     let nation = club.nation().addr();
-    let mut rule = 0usize;
+    let mut rule = 0u32;
     for k in 0..28 {
         let r = read_usize(this.addr() + transfer_manager_fields::TRANSFER_RULES + k * 4);
         if read_usize(r + transfer_rules::NATION_ID) == nation {
@@ -5464,7 +5464,7 @@ pub(crate) unsafe extern "thiscall" fn find_next_window_open_date(this: usize, c
 /// back to the start), the item with the person (+0) and the club (`loan_negotiation::CLUB_ID`) by their ids; without a
 /// list or not found, 0.
 /// Original: `TRANSFER_MANAGER::find_negotiated_loan_contract` (0x8c72d0, transfer_manager.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn find_negotiated_loan_contract(this: usize, person: usize, club: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn find_negotiated_loan_contract(this: u32, person: u32, club: u32) -> u32 {
     let this = TransferManagerFields(this);
     let l = Llist(this.loan_negotiations());
     if l.is_null() {
@@ -5485,8 +5485,8 @@ pub(crate) unsafe extern "thiscall" fn find_negotiated_loan_contract(this: usize
 // carries the branches.
 
 /// Offer value (+0x1b) x f, truncated with ftol.
-pub(crate) unsafe fn offer_value_times(o: Offer, f: f64) -> usize {
-    ftol(o.fee() as i32 as f64 * f) as usize
+pub(crate) unsafe fn offer_value_times(o: Offer, f: f64) -> u32 {
+    ftol(o.fee() as i32 as f64 * f) as u32
 }
 
 /// Person -> club of their contract (stored at 0xae1080), or 0.
@@ -5517,7 +5517,7 @@ pub(crate) unsafe fn current_contract_club(person: Staff) -> Club {
 /// the value × 0.8 and appeal 60. None: the offer is destroyed (`exe::drop_transfer_offer`, `exe::crt_operator_delete`;
 /// `*out` keeps the pointer, as in the original) and 0.
 /// Original: `TRANSFER_MANAGER::build_clause_offer_option` (0x8c8fd0, transfer_manager.cpp, thiscall (this sem uso), ret 0x14).
-pub(crate) unsafe extern "thiscall" fn build_clause_offer_option(_this: usize, club: usize, player: usize, out: *mut usize, apelo: *mut u8, value: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn build_clause_offer_option(_this: u32, club: u32, player: u32, out: *mut u32, apelo: *mut u8, value: u32) -> u32 {
     let player = Staff(player);
     let club = Club(club);
     let current = Club((current_contract_club(player)).addr());
@@ -5581,7 +5581,7 @@ pub(crate) unsafe extern "thiscall" fn build_clause_offer_option(_this: usize, c
 /// 0x800 (rival) with both clubs, not both human (`exe::human_manager_is_human_club`), without a league fixture
 /// (`comp_util_get_league_clash_type`) and neither being a partner (+0xb3/+0xb7/+0xbb) of the other. Otherwise 1.
 /// Original: `transfer_manager_is_rejection_reason_valid` (0x8c5560, transfer_manager.cpp, stdcall, ret 8).
-pub(crate) unsafe extern "stdcall" fn transfer_manager_is_rejection_reason_valid(reason: u32, offer: usize) -> u32 {
+pub(crate) unsafe extern "stdcall" fn transfer_manager_is_rejection_reason_valid(reason: u32, offer: u32) -> u32 {
     let offer = Offer(offer);
     let person = Staff(read_usize(G_STAFF_TABLE).wrapping_add(offer.target_staff_id().wrapping_mul(staff::SIZE)));
     let current = Club((current_contract_club(person)).addr());
@@ -5610,7 +5610,7 @@ pub(crate) unsafe extern "stdcall" fn transfer_manager_is_rejection_reason_valid
 /// squad status (`squad_status()` >> 4) of the contract of the person (`target_staff_id()`) with the current club
 /// (`exe::contract_manager_get_contract_for_club`): 1 → 0x200, 2 and 3 → 0x400, 5 → 0x2000; otherwise 0.
 /// Original: `transfer_manager_get_squad_status_reason` (0x8c54c0, transfer_manager.cpp, stdcall, ret 4).
-pub(crate) unsafe extern "stdcall" fn transfer_manager_get_squad_status_reason(offer: usize) -> u16 {
+pub(crate) unsafe extern "stdcall" fn transfer_manager_get_squad_status_reason(offer: u32) -> u16 {
     let offer = Offer(offer);
     let person = read_usize(G_STAFF_TABLE).wrapping_add(offer.target_staff_id().wrapping_mul(staff::SIZE));
     let current = current_contract_club(Staff(person));
@@ -5644,13 +5644,13 @@ pub(crate) unsafe fn clear_restriction_table(t: *mut u8) {
 /// that exists remains: +5 or +3 (written into +5), +2 or +0 (written into +2), or +0x16 with +0x17; the rest goes back
 /// to 0xff.
 /// Original: `TRANSFER_MANAGER::fill_squad_restrictions` (0x8cf6b0, transfer_manager.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn fill_squad_restrictions(this: usize, fixture: usize, t: *mut u8, so_main: u32) {
+pub(crate) unsafe extern "thiscall" fn fill_squad_restrictions(this: u32, fixture: u32, t: *mut u8, so_main: u32) {
     let this = TransferManagerFields(this);
     clear_restriction_table(t);
     if fixture == 0 {
         return;
     }
-    let (mut kind, mut nation, mut continente) = (0u8, 0usize, 0usize);
+    let (mut kind, mut nation, mut continente) = (0u8, 0u32, 0u32);
     exe::transfer_manager_get_fixture_rules_scope(this, fixture, &mut kind, &mut nation, &mut continente);
     if kind == 0xff {
         return;
@@ -5664,7 +5664,7 @@ pub(crate) unsafe extern "thiscall" fn fill_squad_restrictions(this: usize, fixt
                 read_usize(r + transfer_rules::NATION_ID) == nation && read_u8(r + transfer_rules::SCOPE) == kind
             };
             if home {
-                let encher: unsafe extern "thiscall" fn(usize, usize, *mut u8) -> u32 = core::mem::transmute(read_usize(read_usize(r) + transfer_rules_vtable::FILL_SQUAD_RESTRICTIONS));
+                let encher: unsafe extern "thiscall" fn(u32, u32, *mut u8) -> u32 = core::mem::transmute((read_usize(read_usize(r) + transfer_rules_vtable::FILL_SQUAD_RESTRICTIONS)) as usize);
                 encher(r, fixture, t);
                 break;
             }
@@ -5706,10 +5706,10 @@ pub(crate) unsafe extern "thiscall" fn fill_squad_restrictions(this: usize, fixt
 /// or +3 (the others) and +4 (all). The count goes into `out`; exceeding the limit, 1 and, with `msg`, the warning
 /// (`FN_LANGLIB_SPRINTF`) by the type, the count and the limit.
 /// Original: `transfer_manager_check_matchday_squad_limit` (0x8cf880, transfer_manager.cpp, thiscall (this em ecx), ret 0x18).
-pub(crate) unsafe extern "thiscall" fn transfer_manager_check_matchday_squad_limit(this: usize, club: usize, fixture: usize, msg: usize, players: usize, _not_used: u32, out: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn transfer_manager_check_matchday_squad_limit(this: u32, club: u32, fixture: u32, msg: u32, players: u32, _not_used: u32, out: u32) -> u32 {
     let fixture = Fixture(fixture);
     let club = Club(club);
-    let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    let text: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     let mut l = [0u8; 6];
     exe::transfer_manager_get_selection_limit(this, fixture, l.as_mut_ptr());
     let kind = l[0];
@@ -5724,9 +5724,9 @@ pub(crate) unsafe extern "thiscall" fn transfer_manager_check_matchday_squad_lim
     while k < (((fixture.squad_rules() as u8) & 0xf).wrapping_add(0xb)) as i8 {
         let p = Staff(if players == 0 {
             // simplification: the original pushes the match pair with the low byte replaced by the slot (0x8968f0 reads the byte)
-            exe::tactics_get_selected_player(read_usize(G_TACTICS), club, ((fixture.addr() & !0xff) | k as u8 as usize) as u32, (human) as i32)
+            exe::tactics_get_selected_player(read_usize(G_TACTICS), club, ((fixture.addr() & !0xff) | k as u8 as u32) as u32, (human) as i32)
         } else {
-            read_usize(players + (k as isize * 4) as usize)
+            read_usize(players + (k as i32 * 4) as u32)
         });
         if !p.is_null() {
             let count = match kind {
@@ -5776,7 +5776,7 @@ pub(crate) unsafe extern "thiscall" fn transfer_manager_check_matchday_squad_lim
         return 1;
     }
     // the type 1 texts (non-EU) and type 2 texts (foreigners)
-    let f: [usize; 5] = if kind == 1 { [0xa8f208, 0xa8f19c, 0xa8f134, 0xa8f0cc, 0xa8f07c] } else { [0xa8effc, 0xa8ef90, 0xa8ef28, 0xa8eebc, 0xa8ee68] };
+    let f: [u32; 5] = if kind == 1 { [0xa8f208, 0xa8f19c, 0xa8f134, 0xa8f0cc, 0xa8f07c] } else { [0xa8effc, 0xa8ef90, 0xa8ef28, 0xa8eebc, 0xa8ee68] };
     if c > 1 {
         if n > 1 {
             text(msg, f[0], c as i32, n as i32);
@@ -5802,7 +5802,7 @@ pub(crate) unsafe extern "thiscall" fn transfer_manager_check_matchday_squad_lim
 /// id fits in `G_STAFF_COUNT`, it has flag 0x20 (`person_flags()` + id × 8) and the permit is in vector
 /// `work_permits()` (count `work_permit_count()`; binary search `exe::crt_bsearch` with 0x8e55c0); otherwise 1.
 /// Original: `TRANSFER_MANAGER::player_needs_work_permit` (0x8c7560, transfer_manager.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn player_needs_work_permit(this: usize, player: usize, club: usize, ignorar_a_dada: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn player_needs_work_permit(this: u32, player: u32, club: u32, ignorar_a_dada: u32) -> u32 {
     let this = TransferManagerFields(this);
     let club = Club(club);
     if club.is_null() || club.nation().addr() == 0 {
@@ -5824,8 +5824,8 @@ pub(crate) unsafe extern "thiscall" fn player_needs_work_permit(this: usize, pla
     let c = Contract(exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), player));
     if !c.is_null() && c.contract_type() & 0x3f == 2 {
         let id = read_usize(player) as i32;
-        if id < read_usize(G_STAFF_COUNT) as i32 && read_u8(this.person_flags().wrapping_add((id as usize).wrapping_mul(8))) & 0x20 != 0 {
-            if exe::crt_bsearch((&id) as *const i32 as usize, this.work_permits(), (this.work_permit_count()) as usize as u32, 0xe, 0x8e55c0) != 0 {
+        if id < read_usize(G_STAFF_COUNT) as i32 && read_u8(this.person_flags().wrapping_add((id as u32).wrapping_mul(8))) & 0x20 != 0 {
+            if exe::crt_bsearch((&id) as *const i32 as u32, this.work_permits(), (this.work_permit_count()) as u32 as u32, 0xe, 0x8e55c0) != 0 {
                 covered!("cpr_1 permit found");
                 return 0; // has the permission
             }
@@ -5835,7 +5835,7 @@ pub(crate) unsafe extern "thiscall" fn player_needs_work_permit(this: usize, pla
 }
 
 /// Rewinds a LLIST and collects all node pointers (cursor left at the end).
-pub(crate) unsafe fn llist_collect(l: Llist) -> Vec<usize> {
+pub(crate) unsafe fn llist_collect(l: Llist) -> Vec<u32> {
     l.set_cursor(l.head());
     let mut v = Vec::new();
     let mut e = exe::llist_get_next(l);
@@ -5883,7 +5883,7 @@ pub(crate) unsafe fn can_club_bid_body(this: TransferManagerFields, player: Staf
         let mut e = exe::llist_get_next(l);
         while e != 0 {
             let k = read_usize(e) as i32;
-            let slot = if k < this.offer_capacity() as i32 { read_usize(this.addr()).wrapping_add((k as usize).wrapping_mul(4)) } else { read_usize(this.addr()) };
+            let slot = if k < this.offer_capacity() as i32 { read_usize(this.addr()).wrapping_add((k as u32).wrapping_mul(4)) } else { read_usize(this.addr()) };
             let o = Offer(read_usize(slot));
             let st = o.status();
             if (0xa..=0xe).contains(&st) {
@@ -5948,9 +5948,9 @@ pub(crate) unsafe fn can_club_bid_body(this: TransferManagerFields, player: Staf
 /// (0x28); clubs `G_KEY_CLUB_REAL_SOCIEDAD_C_F`/`G_KEY_CLUB_REAL_SOCIEDAD_C_F_B` with a player without nation
 /// `KEY_NATION_PAYS_BASQUE` (0x1a). Otherwise it can (1, reason 0).
 /// Original: `TRANSFER_MANAGER::can_club_bid_for_player` (0x8ce990, transfer_manager.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn can_club_bid_for_player(this: usize, player: usize, club: usize, reason: *mut u16, ignorar_abertas: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn can_club_bid_for_player(this: u32, player: u32, club: u32, reason: *mut u16, ignorar_abertas: u32) -> u32 {
     let mut list = [0u8; 0x10];
-    let l = list.as_mut_ptr() as usize;
+    let l = list.as_mut_ptr() as u32;
     exe::new_llist(l);
     let (m, r) = can_club_bid_body(TransferManagerFields(this), Staff(player), Club(club), ignorar_abertas, Llist(l));
     if !reason.is_null() {
@@ -5966,7 +5966,7 @@ pub(crate) unsafe extern "thiscall" fn can_club_bid_for_player(this: usize, play
 /// players (`exchange_players()`), marks (`exchange_player::TERMS_STATE` of the item) that of `person`; no item marked:
 /// the state (`status()`) becomes 8 (if it was 7, `offer_status::PRE_CONTRACT`) or 6.
 /// Original: `TRANSFER_MANAGER::note_terms_offered_to_exchange_player` (0x8c2060, transfer_manager.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn note_terms_offered_to_exchange_player(this: usize, k: i32, person: u32) {
+pub(crate) unsafe extern "thiscall" fn note_terms_offered_to_exchange_player(this: u32, k: i32, person: u32) {
     let this = TransferManagerFields(this);
     if k < 0 {
         show_error_at(0xa8d514, 0xdc3);
@@ -5976,7 +5976,7 @@ pub(crate) unsafe extern "thiscall" fn note_terms_offered_to_exchange_player(thi
         show_error_at(0xa8d514, 0xdc8);
         return;
     }
-    let o = Offer(read_usize(read_usize(this.addr()).wrapping_add((k as usize).wrapping_mul(4))));
+    let o = Offer(read_usize(read_usize(this.addr()).wrapping_add((k as u32).wrapping_mul(4))));
     if o.is_null() {
         return;
     }
@@ -6004,13 +6004,13 @@ pub(crate) unsafe extern "thiscall" fn note_terms_offered_to_exchange_player(thi
 /// start) with the contract club (`staff::CLUB_JOB`) equal to the club or to its partner (`exe::club_get_linked_b_team`
 /// with 0 and 1), non-null.
 /// Original: `TRANSFER_MANAGER::count_club_free_transfer_queue` (0x8c1780, transfer_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn count_club_free_transfer_queue(this: usize, club: usize) -> u8 {
+pub(crate) unsafe extern "thiscall" fn count_club_free_transfer_queue(this: u32, club: u32) -> u8 {
     let this = TransferManagerFields(this);
     if club == 0 {
         show_error_at(0xa8d514, 0xc04);
         return 0;
     }
-    let partner: unsafe extern "C" fn(usize, usize, u32) -> usize = core::mem::transmute(FN_CLUB_GET_LINKED_B_TEAM);
+    let partner: unsafe extern "C" fn(u32, u32, u32) -> u32 = core::mem::transmute(FN_CLUB_GET_LINKED_B_TEAM as usize);
     let p = partner(club, 0, 1);
     this.set_free_transfer_queue_cursor(this.free_transfer_queue_head());
     let mut n = 0u8;
@@ -6026,12 +6026,12 @@ pub(crate) unsafe extern "thiscall" fn count_club_free_transfer_queue(this: usiz
 }
 
 /// Pointer to the flags byte of person id in the 8-byte records at [this+0x86e].
-pub(crate) unsafe fn staff_flags_byte(this: TransferManagerFields, id: usize) -> *mut u8 {
+pub(crate) unsafe fn staff_flags_byte(this: TransferManagerFields, id: u32) -> *mut u8 {
     this.person_flags().wrapping_add(id.wrapping_mul(8)) as *mut u8
 }
 
 /// In a list of offer indices (rewound), index of the first offer with status 0x13 (future transfer), or None.
-pub(crate) unsafe fn find_future_offer_in_list(this: TransferManagerFields, l: Llist) -> Option<usize> {
+pub(crate) unsafe fn find_future_offer_in_list(this: TransferManagerFields, l: Llist) -> Option<u32> {
     l.set_cursor(l.head());
     let mut e = exe::llist_get_next(l);
     while e != 0 {
@@ -6045,18 +6045,18 @@ pub(crate) unsafe fn find_future_offer_in_list(this: TransferManagerFields, l: L
 
 /// Body of TRANSFER_MANAGER::get_future_transfer (`get_future_transfer`) over a built local list: finds the future-transfer offer,
 /// writes its record to `saida`, clears flag 0x10 if none.
-pub(crate) unsafe fn get_future_transfer_body(this: TransferManagerFields, player: usize, out: *mut usize, l: usize) -> u32 {
+pub(crate) unsafe fn get_future_transfer_body(this: TransferManagerFields, player: u32, out: *mut u32, l: u32) -> u32 {
     if *staff_flags_byte(this, read_usize(player)) & 0x10 == 0 {
         return 0;
     }
     let mut k = None;
     if exe::transfer_manager_get_offers_for_player(this, player, l, 0) != 0 {
-        k = find_future_offer_in_list(this, Llist(l)).filter(|&i| i != usize::MAX);
+        k = find_future_offer_in_list(this, Llist(l)).filter(|&i| i != u32::MAX);
     }
     if k.is_none() {
         exe::llist_clear(l);
         if exe::transfer_manager_get_exchange_offers_for_player(this, player, l) != 0 {
-            k = find_future_offer_in_list(this, Llist(l)).filter(|&i| i != usize::MAX);
+            k = find_future_offer_in_list(this, Llist(l)).filter(|&i| i != u32::MAX);
         }
     }
     let Some(k) = k else {
@@ -6067,7 +6067,7 @@ pub(crate) unsafe fn get_future_transfer_body(this: TransferManagerFields, playe
     covered!("cpr_3 future found");
     if !out.is_null() {
         let n = this.future_transfer_count() as i32;
-        for i in 0..n.max(0) as usize {
+        for i in 0..n.max(0) as u32 {
             let r = this.future_transfers().wrapping_add(i * 0xc);
             if read_usize(r + future_transfer::OFFER_SLOT) == k {
                 *out = r;
@@ -6087,9 +6087,9 @@ pub(crate) unsafe fn get_future_transfer_body(this: TransferManagerFields, playe
 /// index ≠ −1; with `out`, the 12-byte record of vector `future_transfers()` (count +0x928) with the offer at +8; 1.
 /// None: clears flag 0x10 and 0.
 /// Original: `TRANSFER_MANAGER::get_future_transfer` (0x8cca10, transfer_manager.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn get_future_transfer(this: usize, player: usize, out: *mut usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn get_future_transfer(this: u32, player: u32, out: *mut u32) -> u32 {
     let mut list = [0u8; 0x10];
-    let l = list.as_mut_ptr() as usize;
+    let l = list.as_mut_ptr() as u32;
     exe::new_llist(l);
     let r = get_future_transfer_body(TransferManagerFields(this), player, out, l);
     exe::drop_llist(l);
@@ -6103,7 +6103,7 @@ pub(crate) unsafe extern "thiscall" fn get_future_transfer(this: usize, player: 
 /// (count `future_transfer_count()`), the first record with the offer (`slot_index()` of the offer, +8 of the record)
 /// is removed: the following ones move down one (`future_transfer_assign`) and the count drops by 1.
 /// Original: `TRANSFER_MANAGER::remove_future_transfer` (0x8cbf70, transfer_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn remove_future_transfer(this: usize, offer: usize) {
+pub(crate) unsafe extern "thiscall" fn remove_future_transfer(this: u32, offer: u32) {
     let this = TransferManagerFields(this);
     let offer = Offer(offer);
     *staff_flags_byte(this, offer.target_staff_id()) &= 0xef;
@@ -6119,11 +6119,11 @@ pub(crate) unsafe extern "thiscall" fn remove_future_transfer(this: usize, offer
     let n = this.future_transfer_count() as i32;
     let target = offer.slot_index();
     for i in 0..n.max(0) {
-        if read_usize(this.future_transfers().wrapping_add(i as usize * 0xc) + 8) == target {
+        if read_usize(this.future_transfers().wrapping_add(i as u32 * 0xc) + 8) == target {
             covered!("cpr_3 remove future");
             let mut j = i;
             while j < this.future_transfer_count() as i32 - 1 {
-                let r = this.future_transfers().wrapping_add(j as usize * 0xc);
+                let r = this.future_transfers().wrapping_add(j as u32 * 0xc);
                 exe::future_transfer_assign(r, r + 0xc);
                 j += 1;
             }
@@ -6144,7 +6144,7 @@ pub(crate) unsafe extern "thiscall" fn remove_future_transfer(this: usize, offer
 /// (`exe::contract_manager_get_contract`) flagged at `leaving_on_bosman()`, the offer goes to `transfer_arranged_for`
 /// of the contract. The same (suspend and flag) for each exchange player (list `exchange_players()`).
 /// Original: `TRANSFER_MANAGER::add_future_transfer` (0x8cb9a0, transfer_manager.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn add_future_transfer(this: usize, offer: usize, data: usize) {
+pub(crate) unsafe extern "thiscall" fn add_future_transfer(this: u32, offer: u32, data: u32) {
     let this = TransferManagerFields(this);
     let offer = Offer(offer);
     covered!("cpr_3 add future");
@@ -6152,7 +6152,7 @@ pub(crate) unsafe extern "thiscall" fn add_future_transfer(this: usize, offer: u
         return;
     }
     let mut temp = [0u16; 4];
-    exe::date_operator_3d(this.future_transfers().wrapping_add(this.future_transfer_count().wrapping_mul(0xc)), (&mut temp) as *mut [u16; 4] as usize, data);
+    exe::date_operator_3d(this.future_transfers().wrapping_add(this.future_transfer_count().wrapping_mul(0xc)), (&mut temp) as *mut [u16; 4] as u32, data);
     write_usize(this.future_transfers().wrapping_add(this.future_transfer_count().wrapping_mul(0xc)) + 8, offer.slot_index());
     let n = this.future_transfer_count().wrapping_add(1);
     this.set_future_transfer_count(n);
@@ -6185,13 +6185,13 @@ pub(crate) unsafe extern "thiscall" fn add_future_transfer(this: usize, offer: u
 /// (`contract_type()` & 0x3f ≠ 5), with `club`? Counts and, with `list`, appends the index (4 bytes,
 /// `exe::llist_add_tail`). Returns the count.
 /// Original: `TRANSFER_MANAGER::get_open_offers_for_club_players` (0x8c6100, transfer_manager.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn get_open_offers_for_club_players(this: usize, club: usize, list: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn get_open_offers_for_club_players(this: u32, club: u32, list: u32) -> u32 {
     let this = TransferManagerFields(this);
     let mut n = 0u32;
     let mut i: i32 = 0;
     let (mut desfeita, mut emprestado) = (false, false); // the counters, once per call
     while i < this.offer_capacity() as i32 {
-        let o = Offer(read_usize(read_usize(this.addr()).wrapping_add((i as usize).wrapping_mul(4))));
+        let o = Offer(read_usize(read_usize(this.addr()).wrapping_add((i as u32).wrapping_mul(4))));
         if !o.is_null() {
             let count = match o.status() {
                 2 | 3 | 4 | 0x10 | 0x14 => false,
@@ -6208,7 +6208,7 @@ pub(crate) unsafe extern "thiscall" fn get_open_offers_for_club_players(this: us
                 let owner = if !c.is_null() && c.contract_type() & 0x3f != 5 { friendly_club_by_id(c.club()) } else { Club(0) }; // the loan does not count
                 if owner == Club(club) {
                     if list != 0 {
-                        (exe::llist_add_tail(list, (&i) as *const i32 as usize, 4) as u32);
+                        (exe::llist_add_tail(list, (&i) as *const i32 as u32, 4) as u32);
                     }
                     n += 1;
                 }
@@ -6237,10 +6237,10 @@ pub(crate) unsafe extern "thiscall" fn get_open_offers_for_club_players(this: us
 /// removed (`clear_bid_markers_for_player` of `shortlist_manager()`) and the offer is scheduled (`schedule_offer` with
 /// 10 days).
 /// Original: `TRANSFER_MANAGER::collapse_offers_for_player` (0x8c47d0, transfer_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn collapse_offers_for_player(this: usize, person: usize) {
+pub(crate) unsafe extern "thiscall" fn collapse_offers_for_player(this: u32, person: u32) {
     let this = TransferManagerFields(this);
     let mut list = [0u8; 0x10];
-    let l = Llist(list.as_mut_ptr() as usize);
+    let l = Llist(list.as_mut_ptr() as u32);
     exe::new_llist(l);
     if read_u8(this.person_flags().wrapping_add(read_usize(person).wrapping_mul(8)) + 1) != 0 {
         exe::transfer_manager_get_offers_for_player(this, person, l, 0);
@@ -6281,7 +6281,7 @@ pub(crate) unsafe extern "thiscall" fn collapse_offers_for_player(this: usize, p
 /// full, grows by 50 at a time (out of memory: box 0x2553 and nothing). Sorts it (qsort `exe::crt_qsort` with 0x8e54d0,
 /// the order of search `pay_next_sale_percentage`).
 /// Original: `TRANSFER_MANAGER::add_next_sale_percentage` (0x8caaf0, transfer_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn add_next_sale_percentage(this: usize, record: usize) {
+pub(crate) unsafe extern "thiscall" fn add_next_sale_percentage(this: u32, record: u32) {
     let this = TransferManagerFields(this);
     covered!("cpr_4 percentage of the next sale");
     if !grow_record_vector(this, 0x880, 4, 50, 0xd, 0x2553, 0xa8eb50) {
@@ -6294,20 +6294,20 @@ pub(crate) unsafe extern "thiscall" fn add_next_sale_percentage(this: usize, rec
 }
 
 /// O dia de hoje: Data de 8 bytes em 0xae2c90 (+0 dia do ano i16, +2 ano u16, +4 bissexto).
-pub(crate) const TODAY: usize = G_CURRENT_DATE;
+pub(crate) const TODAY: u32 = G_CURRENT_DATE;
 
 /// The statics of the date operations (`exe::date_add_days`, 0x54c8e0, `exe::date_add_weeks`, `exe::date_days_since`: value and guard), for the comparers.
-pub(crate) const TRANSFER_MANAGER_DATE_STATICS: [(usize, usize); 8] = [(G_ADD_DAYS_RESULT_DATE, 8), (0xae2469, 1), (G_SUB_DAYS_RESULT_DATE, 8), (0xae249e, 1), (G_ADD_WEEKS_RESULT_DATE, 8), (0xae2430, 1), (G_DAYS_SINCE_SCRATCH_DATE, 8), (0xae2418, 1)];
+pub(crate) const TRANSFER_MANAGER_DATE_STATICS: [(u32, u32); 8] = [(G_ADD_DAYS_RESULT_DATE, 8), (0xae2469, 1), (G_SUB_DAYS_RESULT_DATE, 8), (0xae249e, 1), (G_ADD_WEEKS_RESULT_DATE, 8), (0xae2430, 1), (G_DAYS_SINCE_SCRATCH_DATE, 8), (0xae2418, 1)];
 
 /// Date `a` before `b` (unsigned year +2, then signed day +0), on 8-byte date values.
 pub(crate) unsafe fn date_pair_before(a: *const [u32; 2], b: *const [u32; 2]) -> bool {
-    let read = |p: *const [u32; 2]| (core::ptr::read_unaligned(p as *const i16), core::ptr::read_unaligned((p as usize + 2) as *const u16));
+    let read = |p: *const [u32; 2]| (core::ptr::read_unaligned(p as *const i16), core::ptr::read_unaligned((p as u32 + 2) as *const u16));
     let ((da, aa), (db, ab)) = (read(a), read(b));
     aa < ab || (aa == ab && da < db)
 }
 
 /// Offer -> club of the target's (+0xc) contract unless type 5, contract stored in G_CONTRACT_LOOKUP_RESULT.
-pub(crate) unsafe fn offer_seller_club(offer: Offer) -> usize {
+pub(crate) unsafe fn offer_seller_club(offer: Offer) -> u32 {
     let c = Contract(exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), staff_records_staff_by_id(offer.target_staff_id())));
     write_usize(G_CONTRACT_LOOKUP_RESULT, c.addr());
     if !c.is_null() && c.contract_type() & 0x3f != 5 {
@@ -6318,8 +6318,8 @@ pub(crate) unsafe fn offer_seller_club(offer: Offer) -> usize {
 }
 
 /// Calls TRANSFER_RULES::can_make_offer (vtable +0xc)(offer, club, date, reason): 1 allows, 0 with reason.
-pub(crate) unsafe fn rules_can_make_offer(rule: usize, offer: Offer, club: Club, data: *const [u32; 2], reason: *mut u32) -> u32 {
-    let f: unsafe extern "thiscall" fn(usize, usize, usize, *const [u32; 2], *mut u32) -> u32 = core::mem::transmute(read_usize(read_usize(rule) + transfer_rules_vtable::CAN_MAKE_OFFER));
+pub(crate) unsafe fn rules_can_make_offer(rule: u32, offer: Offer, club: Club, data: *const [u32; 2], reason: *mut u32) -> u32 {
+    let f: unsafe extern "thiscall" fn(u32, u32, u32, *const [u32; 2], *mut u32) -> u32 = core::mem::transmute((read_usize(read_usize(rule) + transfer_rules_vtable::CAN_MAKE_OFFER)) as usize);
     f(rule, offer.addr(), club.addr(), data, reason)
 }
 
@@ -6340,16 +6340,16 @@ pub(crate) fn reason_ignores_date(m: u32) -> bool {
 /// write nothing. Returns the reason (only ax: 0 outside types 1 and 4). The seller
 /// (`exe::contract_manager_get_contract`, stored in `G_CONTRACT_LOOKUP_RESULT`) is always computed.
 /// Original: `transfer_manager_get_offer_completion_date` (0x8cee70, transfer_manager.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn transfer_manager_get_offer_completion_date(this: usize, offer: usize, out: *mut [u32; 2]) -> u16 {
+pub(crate) unsafe extern "thiscall" fn transfer_manager_get_offer_completion_date(this: u32, offer: u32, out: *mut [u32; 2]) -> u16 {
     let offer = Offer(offer);
-    let more: unsafe extern "thiscall" fn(*const [u32; 2], *mut [u32; 2], u32) -> *const [u32; 2] = core::mem::transmute(FN_DATE_ADD_DAYS);
+    let more: unsafe extern "thiscall" fn(*const [u32; 2], *mut [u32; 2], u32) -> *const [u32; 2] = core::mem::transmute(FN_DATE_ADD_DAYS as usize);
     let today = TODAY as *const [u32; 2];
     let (mut t, mut t2) = ([0u32; 2], [0u32; 2]);
     let seller = offer_seller_club(offer);
     match offer.completion_timing() & 0xf {
         0 => {
             covered!("cpq_5 immediate completion");
-            exe::date_operator_3d((out) as *mut [u32; 2] as usize, (&mut t) as *mut [u32; 2] as usize, (today) as *const [u32; 2] as usize); // tipo 0: hoje
+            exe::date_operator_3d((out) as *mut [u32; 2] as u32, (&mut t) as *mut [u32; 2] as u32, (today) as *const [u32; 2] as u32); // tipo 0: hoje
         }
         5 => {
             exe::transfer_manager_get_next_window_dates(out, 0);
@@ -6361,11 +6361,11 @@ pub(crate) unsafe extern "thiscall" fn transfer_manager_get_offer_completion_dat
             if seller == 0 {
                 show_error_at(0xa8d514, 0x31da);
             } else {
-                if exe::key_nation_club_in_season(seller, 0, (out) as *mut [u32; 2] as usize) != 0 {
+                if exe::key_nation_club_in_season(seller, 0, (out) as *mut [u32; 2] as u32) != 0 {
                     let r = more(out, &mut t, 7);
-                    exe::date_operator_3d((out) as *mut [u32; 2] as usize, (&mut t2) as *mut [u32; 2] as usize, (r) as *const [u32; 2] as usize);
+                    exe::date_operator_3d((out) as *mut [u32; 2] as u32, (&mut t2) as *mut [u32; 2] as u32, (r) as *const [u32; 2] as u32);
                 } else {
-                    exe::date_operator_3d((out) as *mut [u32; 2] as usize, (&mut t2) as *mut [u32; 2] as usize, (today) as *const [u32; 2] as usize);
+                    exe::date_operator_3d((out) as *mut [u32; 2] as u32, (&mut t2) as *mut [u32; 2] as u32, (today) as *const [u32; 2] as u32);
                 }
             }
         }
@@ -6373,12 +6373,12 @@ pub(crate) unsafe extern "thiscall" fn transfer_manager_get_offer_completion_dat
             let c = Contract(exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), staff_records_staff_by_id(offer.target_staff_id())));
             if !c.is_null() {
                 let r = more((c.addr() + contract::CONTRACT_EXPIRES) as *const [u32; 2], &mut t2, 1);
-                exe::date_operator_3d((out) as *mut [u32; 2] as usize, (&mut t) as *mut [u32; 2] as usize, (r) as *const [u32; 2] as usize);
+                exe::date_operator_3d((out) as *mut [u32; 2] as u32, (&mut t) as *mut [u32; 2] as u32, (r) as *const [u32; 2] as u32);
                 if date_pair_before(out, today) {
-                    exe::date_operator_3d((out) as *mut [u32; 2] as usize, (&mut t2) as *mut [u32; 2] as usize, (today) as *const [u32; 2] as usize);
+                    exe::date_operator_3d((out) as *mut [u32; 2] as u32, (&mut t2) as *mut [u32; 2] as u32, (today) as *const [u32; 2] as u32);
                 }
             } else {
-                exe::date_operator_3d((out) as *mut [u32; 2] as usize, (&mut t2) as *mut [u32; 2] as usize, (today) as *const [u32; 2] as usize);
+                exe::date_operator_3d((out) as *mut [u32; 2] as u32, (&mut t2) as *mut [u32; 2] as u32, (today) as *const [u32; 2] as u32);
             }
         }
         _ => {}
@@ -6398,33 +6398,33 @@ pub(crate) unsafe extern "thiscall" fn transfer_manager_get_offer_completion_dat
 /// allow (or whose reason releases: 0x14, 0x15, 0x1f, 0x11) goes into the output and returns 0; with no day, returns
 /// the first reason (9 does not count) and the output stays today. Only ax is returned.
 /// Original: `TRANSFER_MANAGER::find_next_allowed_transfer_date` (0x8cf0e0, transfer_manager.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn find_next_allowed_transfer_date(this: usize, offer: usize, out: *mut [u32; 2]) -> u16 {
+pub(crate) unsafe extern "thiscall" fn find_next_allowed_transfer_date(this: u32, offer: u32, out: *mut [u32; 2]) -> u16 {
     let offer = Offer(offer);
-    let more: unsafe extern "thiscall" fn(*const [u32; 2], *mut [u32; 2], u32) -> *const [u32; 2] = core::mem::transmute(FN_DATE_ADD_DAYS);
+    let more: unsafe extern "thiscall" fn(*const [u32; 2], *mut [u32; 2], u32) -> *const [u32; 2] = core::mem::transmute(FN_DATE_ADD_DAYS as usize);
     let today = TODAY as *const [u32; 2];
     let (mut dia, mut limit, mut inicio, mut t, mut t2) = ([0u32; 2], [0u32; 2], [0u32; 2], [0u32; 2], [0u32; 2]);
-    exe::date_date_54a110((&mut dia) as *mut [u32; 2] as usize);
+    exe::date_date_54a110((&mut dia) as *mut [u32; 2] as u32);
     more(today, &mut limit, 0x16d);
-    exe::date_date_54a110((&mut inicio) as *mut [u32; 2] as usize);
+    exe::date_date_54a110((&mut inicio) as *mut [u32; 2] as u32);
     let mut reason = 0u32;
     // simplification: the rule’s reason is a single variable, without a value before the first call (the original does not zero it; the
     // rule writes it whenever it returns 0)
     let mut m = 0u32;
-    exe::date_operator_3d((out) as *mut [u32; 2] as usize, (&mut t) as *mut [u32; 2] as usize, (today) as *const [u32; 2] as usize);
+    exe::date_operator_3d((out) as *mut [u32; 2] as u32, (&mut t) as *mut [u32; 2] as u32, (today) as *const [u32; 2] as u32);
     let person = Staff((staff_records_staff_by_id(offer.target_staff_id())).addr());
     if offer.completion_timing() & 0xf == 4 {
         let c = Contract(exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), person));
         if !c.is_null() {
-            exe::date_operator_3d((&mut inicio) as *mut [u32; 2] as usize, (&mut t) as *mut [u32; 2] as usize, ((c.addr() + contract::CONTRACT_EXPIRES) as *const [u32; 2]) as *const [u32; 2] as usize);
+            exe::date_operator_3d((&mut inicio) as *mut [u32; 2] as u32, (&mut t) as *mut [u32; 2] as u32, ((c.addr() + contract::CONTRACT_EXPIRES) as *const [u32; 2]) as *const [u32; 2] as u32);
             t = *today;
             if date_pair_before(&inicio, today) {
-                exe::date_operator_3d((&mut inicio) as *mut [u32; 2] as usize, (&mut t) as *mut [u32; 2] as usize, (today) as *const [u32; 2] as usize);
+                exe::date_operator_3d((&mut inicio) as *mut [u32; 2] as u32, (&mut t) as *mut [u32; 2] as u32, (today) as *const [u32; 2] as u32);
             }
         } else {
-            exe::date_operator_3d((&mut inicio) as *mut [u32; 2] as usize, (&mut t) as *mut [u32; 2] as usize, (today) as *const [u32; 2] as usize);
+            exe::date_operator_3d((&mut inicio) as *mut [u32; 2] as u32, (&mut t) as *mut [u32; 2] as u32, (today) as *const [u32; 2] as u32);
         }
     } else {
-        exe::date_operator_3d((&mut inicio) as *mut [u32; 2] as usize, (&mut t) as *mut [u32; 2] as usize, (today) as *const [u32; 2] as usize);
+        exe::date_operator_3d((&mut inicio) as *mut [u32; 2] as u32, (&mut t) as *mut [u32; 2] as u32, (today) as *const [u32; 2] as u32);
     }
     let buyer = friendly_club_by_id(offer.buyer_club_id());
     let seller = Club(offer_seller_club(offer));
@@ -6437,13 +6437,13 @@ pub(crate) unsafe extern "thiscall" fn find_next_allowed_transfer_date(this: usi
         return reason as u16;
     }
     if person.player().is_null() {
-        exe::date_operator_3d((out) as *mut [u32; 2] as usize, (&mut t) as *mut [u32; 2] as usize, (today) as *const [u32; 2] as usize);
+        exe::date_operator_3d((out) as *mut [u32; 2] as u32, (&mut t) as *mut [u32; 2] as u32, (today) as *const [u32; 2] as u32);
         return 0;
     }
     let rule_c = nation_transfer_rules_or_zero(TransferManagerFields(this), buyer.nation());
     let rule_v = if !seller.is_null() && !offer.exchange_players().is_null() { nation_transfer_rules_or_zero(TransferManagerFields(this), seller.nation()) } else { 0 };
     covered!("cpq_5 allowed day");
-    exe::date_operator_3d((&mut dia) as *mut [u32; 2] as usize, (&mut t) as *mut [u32; 2] as usize, (&inicio) as *const [u32; 2] as usize); // the first day tested is the start
+    exe::date_operator_3d((&mut dia) as *mut [u32; 2] as u32, (&mut t) as *mut [u32; 2] as u32, (&inicio) as *const [u32; 2] as u32); // the first day tested is the start
     while date_pair_before(&dia, &limit) {
         let mut ve_seller = true;
         if rule_c != 0 && rules_can_make_offer(rule_c, offer, buyer, &dia, &mut m) == 0 {
@@ -6454,19 +6454,19 @@ pub(crate) unsafe extern "thiscall" fn find_next_allowed_transfer_date(this: usi
         }
         if ve_seller {
             if rule_v == 0 || rules_can_make_offer(rule_v, offer, seller, &dia, &mut m) != 0 {
-                exe::date_operator_3d((out) as *mut [u32; 2] as usize, (&mut t2) as *mut [u32; 2] as usize, (&dia) as *const [u32; 2] as usize);
+                exe::date_operator_3d((out) as *mut [u32; 2] as u32, (&mut t2) as *mut [u32; 2] as u32, (&dia) as *const [u32; 2] as u32);
                 return 0;
             }
             if m as u16 != 9 && reason as u16 == 0 {
                 reason = m;
             }
             if reason_ignores_date(reason) {
-                exe::date_operator_3d((out) as *mut [u32; 2] as usize, (&mut t2) as *mut [u32; 2] as usize, (&dia) as *const [u32; 2] as usize);
+                exe::date_operator_3d((out) as *mut [u32; 2] as u32, (&mut t2) as *mut [u32; 2] as u32, (&dia) as *const [u32; 2] as u32);
                 return 0;
             }
         }
         let r = more(&dia, &mut t, 1);
-        exe::date_operator_3d((&mut dia) as *mut [u32; 2] as usize, (&mut t2) as *mut [u32; 2] as usize, (r) as *const [u32; 2] as usize);
+        exe::date_operator_3d((&mut dia) as *mut [u32; 2] as u32, (&mut t2) as *mut [u32; 2] as u32, (r) as *const [u32; 2] as u32);
     }
     reason as u16
 }
@@ -6481,7 +6481,7 @@ pub(crate) unsafe extern "thiscall" fn find_next_allowed_transfer_date(this: usi
 /// with a non-null `end`. Does not use ecx (the callers pass the manager).
 /// Original: `transfer_manager_get_next_window_dates` (0x8d0bb0, transfer_manager.cpp, stdcall, ret 8).
 pub(crate) unsafe extern "stdcall" fn transfer_manager_get_next_window_dates(start: *mut [u32; 2], end: *mut [u32; 2]) {
-    let dma: unsafe extern "thiscall" fn(*mut [u32; 2], u32, u32, u32, u32) -> *mut [u32; 2] = core::mem::transmute(FN_DATE_DATE_549F70);
+    let dma: unsafe extern "thiscall" fn(*mut [u32; 2], u32, u32, u32, u32) -> *mut [u32; 2] = core::mem::transmute(FN_DATE_DATE_549F70 as usize);
     let today = TODAY as *const [u32; 2];
     // simplification: the original pushes the year in a register with garbage above (and the year + 1 over the argument’s word); the
     // 0x549f70 only uses the low 16 bits
@@ -6494,46 +6494,46 @@ pub(crate) unsafe extern "stdcall" fn transfer_manager_get_next_window_dates(sta
     let day = |x: &[u32; 2]| x[0] as u16 as i16;
     let h = read_i16(TODAY);
     if h >= day(&a) && h <= day(&b) {
-        exe::date_operator_3d((start) as *mut [u32; 2] as usize, (&mut t) as *mut [u32; 2] as usize, (today) as *const [u32; 2] as usize);
+        exe::date_operator_3d((start) as *mut [u32; 2] as u32, (&mut t) as *mut [u32; 2] as u32, (today) as *const [u32; 2] as u32);
         if !end.is_null() {
-            exe::date_operator_3d((end) as *mut [u32; 2] as usize, (&mut t) as *mut [u32; 2] as usize, (&b) as *const [u32; 2] as usize);
+            exe::date_operator_3d((end) as *mut [u32; 2] as u32, (&mut t) as *mut [u32; 2] as u32, (&b) as *const [u32; 2] as u32);
         }
     } else if h >= day(&c) {
-        exe::date_operator_3d((start) as *mut [u32; 2] as usize, (&mut t) as *mut [u32; 2] as usize, (today) as *const [u32; 2] as usize);
+        exe::date_operator_3d((start) as *mut [u32; 2] as u32, (&mut t) as *mut [u32; 2] as u32, (today) as *const [u32; 2] as u32);
         if !end.is_null() {
             dma(&mut e, 0xf, 0, (year() as u16).wrapping_add(1) as u32, 0xffff_ffff);
-            exe::date_operator_3d((end) as *mut [u32; 2] as usize, (&mut t) as *mut [u32; 2] as usize, (&e) as *const [u32; 2] as usize);
+            exe::date_operator_3d((end) as *mut [u32; 2] as u32, (&mut t) as *mut [u32; 2] as u32, (&e) as *const [u32; 2] as u32);
         }
     } else if h <= day(&d) {
-        exe::date_operator_3d((start) as *mut [u32; 2] as usize, (&mut t) as *mut [u32; 2] as usize, (today) as *const [u32; 2] as usize);
+        exe::date_operator_3d((start) as *mut [u32; 2] as u32, (&mut t) as *mut [u32; 2] as u32, (today) as *const [u32; 2] as u32);
         if !end.is_null() {
-            exe::date_operator_3d((end) as *mut [u32; 2] as usize, (&mut t) as *mut [u32; 2] as usize, (&d) as *const [u32; 2] as usize);
+            exe::date_operator_3d((end) as *mut [u32; 2] as u32, (&mut t) as *mut [u32; 2] as u32, (&d) as *const [u32; 2] as u32);
         }
     } else if h < day(&a) {
         covered!("cpq_5 July window");
-        exe::date_operator_3d((start) as *mut [u32; 2] as usize, (&mut t) as *mut [u32; 2] as usize, (&a) as *const [u32; 2] as usize);
+        exe::date_operator_3d((start) as *mut [u32; 2] as u32, (&mut t) as *mut [u32; 2] as u32, (&a) as *const [u32; 2] as u32);
         if !end.is_null() {
-            exe::date_operator_3d((end) as *mut [u32; 2] as usize, (&mut t) as *mut [u32; 2] as usize, (&b) as *const [u32; 2] as usize);
+            exe::date_operator_3d((end) as *mut [u32; 2] as u32, (&mut t) as *mut [u32; 2] as u32, (&b) as *const [u32; 2] as u32);
         }
     } else {
-        exe::date_operator_3d((start) as *mut [u32; 2] as usize, (&mut t) as *mut [u32; 2] as usize, (&c) as *const [u32; 2] as usize);
+        exe::date_operator_3d((start) as *mut [u32; 2] as u32, (&mut t) as *mut [u32; 2] as u32, (&c) as *const [u32; 2] as u32);
         if !end.is_null() {
             dma(&mut e, 0xf, 0, (year() as u16).wrapping_add(1) as u32, 0xffff_ffff);
-            exe::date_operator_3d((end) as *mut [u32; 2] as usize, (&mut t) as *mut [u32; 2] as usize, (&e) as *const [u32; 2] as usize);
+            exe::date_operator_3d((end) as *mut [u32; 2] as u32, (&mut t) as *mut [u32; 2] as u32, (&e) as *const [u32; 2] as u32);
         }
     }
 }
 
 /// Memory regions for the date comparers: the outputs (8 bytes each), G_CONTRACT_LOOKUP_RESULT and the dates' statics.
-pub(crate) fn date_comparer_regions(outs: &[usize]) -> Vec<(usize, usize)> {
-    let mut r: Vec<(usize, usize)> = outs.iter().filter(|&&s| s != 0).map(|&s| (s, 8)).collect();
+pub(crate) fn date_comparer_regions(outs: &[u32]) -> Vec<(u32, u32)> {
+    let mut r: Vec<(u32, u32)> = outs.iter().filter(|&&s| s != 0).map(|&s| (s, 8)).collect();
     r.push((G_CONTRACT_LOOKUP_RESULT, 4));
     r.extend_from_slice(&TRANSFER_MANAGER_DATE_STATICS);
     r
 }
 
 /// Person -> club of their contract unless type 5, contract stored in G_CONTRACT_LOOKUP_RESULT.
-pub(crate) unsafe fn seller_club_of_person(person: usize) -> usize {
+pub(crate) unsafe fn seller_club_of_person(person: u32) -> u32 {
     let c = Contract(exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), person));
     write_usize(G_CONTRACT_LOOKUP_RESULT, c.addr());
     if !c.is_null() && c.contract_type() & 0x3f != 5 {
@@ -6544,12 +6544,12 @@ pub(crate) unsafe fn seller_club_of_person(person: usize) -> usize {
 }
 
 /// Writes `v` as little-endian u32 at offset k of a 13-byte record buffer.
-pub(crate) unsafe fn put_u32_le(r: &mut [u8; 13], k: usize, v: usize) {
-    r[k..k + 4].copy_from_slice(&(v as u32).to_le_bytes());
+pub(crate) unsafe fn put_u32_le(r: &mut [u8; 13], k: u32, v: u32) {
+    r[k as usize..(k + 4) as usize].copy_from_slice(&(v as u32).to_le_bytes());
 }
 
 /// The statics of the date operations (value and guard), for the comparers.
-pub(crate) const DATE_OP_STATICS: [(usize, usize); 8] = [(G_ADD_DAYS_RESULT_DATE, 8), (0xae2469, 1), (G_SUB_DAYS_RESULT_DATE, 8), (0xae249e, 1), (G_ADD_WEEKS_RESULT_DATE, 8), (0xae2430, 1), (G_DAYS_SINCE_SCRATCH_DATE, 8), (0xae2418, 1)];
+pub(crate) const DATE_OP_STATICS: [(u32, u32); 8] = [(G_ADD_DAYS_RESULT_DATE, 8), (0xae2469, 1), (G_SUB_DAYS_RESULT_DATE, 8), (0xae249e, 1), (G_ADD_WEEKS_RESULT_DATE, 8), (0xae2430, 1), (G_DAYS_SINCE_SCRATCH_DATE, 8), (0xae2418, 1)];
 
 /// Calculates the compensation fee: staff on a type 2 contract, what is left of the contract (1000 to 1000000); new
 /// rules: the average with the player's value; between clubs of nation `KEY_NATION_SWEDEN` or, under 24, between
@@ -6563,16 +6563,16 @@ pub(crate) const DATE_OP_STATICS: [(usize, usize); 8] = [(G_ADD_DAYS_RESULT_DATE
 /// contract end, for type 2; otherwise today) and between British nations or Ireland (`nation_is_uk_or_ireland`), half
 /// the value. The other cases, 0.
 /// Original: `transfer_manager_calc_compensation_fee` (0x8d0780, transfer_manager.cpp, stdcall, ret 0xc).
-pub(crate) unsafe extern "stdcall" fn transfer_manager_calc_compensation_fee(person: usize, buyer: usize, without_rules_new: u32) -> i32 {
+pub(crate) unsafe extern "stdcall" fn transfer_manager_calc_compensation_fee(person: u32, buyer: u32, without_rules_new: u32) -> i32 {
     let person = Staff(person);
     let buyer = Club(buyer);
-    let value: unsafe extern "thiscall" fn(usize, usize, usize, u32, u32, u32) -> i32 = core::mem::transmute(FN_CONTRACT_MANAGER_CALC_PLAYER_VALUE);
+    let value: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32) -> i32 = core::mem::transmute(FN_CONTRACT_MANAGER_CALC_PLAYER_VALUE as usize);
     let manager = || read_usize(G_CONTRACT_MANAGER);
     // what is left of the contract: the days until the end × the weekly wage, divided by 7 (truncated division, like the original)
     let rest = |c: Contract| pay_of_days(exe::date_days_since(c.addr() + contract::CONTRACT_EXPIRES, read_usize(G_CURRENT_DATE) as u32, read_usize(G_CURRENT_DATE_LEAP) as u32), c.wage(), 7);
     let mut data = [0u32; 2];
     let mut t = [0u32; 2];
-    exe::date_date_54a110((&mut data) as *mut [u32; 2] as usize);
+    exe::date_date_54a110((&mut data) as *mut [u32; 2] as u32);
     if person.is_null() || buyer.is_null() {
         show_error_at(0xa8d514, 0x372e);
         return 0;
@@ -6606,9 +6606,9 @@ pub(crate) unsafe extern "stdcall" fn transfer_manager_calc_compensation_fee(per
         return 0;
     }
     if kind == 2 {
-        exe::date_operator_3d((&mut data) as *mut [u32; 2] as usize, (&mut t) as *mut [u32; 2] as usize, c + contract::CONTRACT_EXPIRES);
+        exe::date_operator_3d((&mut data) as *mut [u32; 2] as u32, (&mut t) as *mut [u32; 2] as u32, c + contract::CONTRACT_EXPIRES);
     } else {
-        exe::date_operator_3d((&mut data) as *mut [u32; 2] as usize, (&mut t) as *mut [u32; 2] as usize, G_CURRENT_DATE);
+        exe::date_operator_3d((&mut data) as *mut [u32; 2] as u32, (&mut t) as *mut [u32; 2] as u32, G_CURRENT_DATE);
     }
     let n = read_usize(KEY_NATION_SWEDEN);
     if read_usize(seller.nation().addr()) == n && read_usize(buyer.nation().addr()) == n {
@@ -6638,7 +6638,7 @@ pub(crate) unsafe extern "stdcall" fn transfer_manager_calc_compensation_fee(per
 /// (`international_fee()` with `international_games()`, `add_international_team_appearance_money`, flag 4); the flags
 /// go in the person's 8-byte record in `person_flags()`.
 /// Original: `TRANSFER_MANAGER::pay_fee_and_record_clauses` (0x8ca8a0, transfer_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn pay_fee_and_record_clauses(this: usize, offer: usize) {
+pub(crate) unsafe extern "thiscall" fn pay_fee_and_record_clauses(this: u32, offer: u32) {
     let this = TransferManagerFields(this);
     let offer = Offer(offer);
     let table = || read_usize(G_FINANCE_TABLE);
@@ -6665,7 +6665,7 @@ pub(crate) unsafe extern "thiscall" fn pay_fee_and_record_clauses(this: usize, o
     let n = offer.instalments() as i8;
     if n > 0 {
         let parcela = offer.fee() as i32 / n as i32;
-        put_u32_le(&mut r, 0, parcela as usize);
+        put_u32_le(&mut r, 0, parcela as u32);
         put_u32_le(&mut r, 4, read_usize(buyer.addr()));
         put_u32_le(&mut r, 8, read_usize(seller));
         r[12] = (n as u8).wrapping_sub(1);
@@ -6679,7 +6679,7 @@ pub(crate) unsafe extern "thiscall" fn pay_fee_and_record_clauses(this: usize, o
             let s = (fv.addr() + finance::INSTALMENT_BALANCE) as *mut i32;
             *s = (*s).wrapping_add(ftol(parcela as f64 * read_f64(rdata::F64_0_2380952381)));
         }
-        exe::llist_add_tail(this.addr() + transfer_manager_fields::INSTALMENTS, (r.as_ptr()) as *const u8 as usize, 0xd);
+        exe::llist_add_tail(this.addr() + transfer_manager_fields::INSTALMENTS, (r.as_ptr()) as *const u8 as u32, 0xd);
     }
     let p = offer.sell_on_percent();
     if (p as i8) > 0 {
@@ -6693,7 +6693,7 @@ pub(crate) unsafe extern "thiscall" fn pay_fee_and_record_clauses(this: usize, o
     let v = offer.appearance_fee() as i32;
     if v > 0 {
         put_u32_le(&mut r, 0, offer.target_staff_id());
-        put_u32_le(&mut r, 4, v as usize);
+        put_u32_le(&mut r, 4, v as u32);
         put_u32_le(&mut r, 9, read_usize(seller));
         r[8] = offer.appearance_games();
         exe::transfer_manager_add_first_team_appearance_money(this, r.as_ptr());
@@ -6702,7 +6702,7 @@ pub(crate) unsafe extern "thiscall" fn pay_fee_and_record_clauses(this: usize, o
     let v = offer.international_fee() as i32;
     if v > 0 {
         put_u32_le(&mut r, 0, offer.target_staff_id());
-        put_u32_le(&mut r, 4, v as usize);
+        put_u32_le(&mut r, 4, v as u32);
         put_u32_le(&mut r, 9, read_usize(seller));
         r[8] = offer.international_games();
         exe::transfer_manager_add_international_team_appearance_money(this, r.as_ptr());
@@ -6722,7 +6722,7 @@ pub(crate) unsafe extern "thiscall" fn pay_fee_and_record_clauses(this: usize, o
 /// and double it above the price: reason 0x1c and 1 (with `estrito`, only if the price is below 1.3 × the weighted
 /// value). Otherwise 0.
 /// Original: `transfer_manager_selling_club_must_accept` (0x8cd240, transfer_manager.cpp, stdcall, ret 0xc).
-pub(crate) unsafe extern "stdcall" fn transfer_manager_selling_club_must_accept(offer: usize, estrito: u32, reason: *mut u16) -> u32 {
+pub(crate) unsafe extern "stdcall" fn transfer_manager_selling_club_must_accept(offer: u32, estrito: u32, reason: *mut u16) -> u32 {
     let offer = Offer(offer);
     let buyer = friendly_club_by_id(offer.buyer_club_id());
     let person = staff_records_staff_by_id(offer.target_staff_id());
@@ -6771,15 +6771,15 @@ pub(crate) unsafe extern "stdcall" fn transfer_manager_selling_club_must_accept(
 ///
 /// A person with an id outside [0xae2364] or without the flag (bit 0x20 of the 8-byte record in [this+0x86e]): 0;
 /// otherwise the binary search (`exe::crt_bsearch` with 0x8e55c0).
-pub(crate) unsafe fn find_work_permit_record(this: TransferManagerFields, person: usize) -> usize {
+pub(crate) unsafe fn find_work_permit_record(this: TransferManagerFields, person: u32) -> u32 {
     if person != 0 && read_usize(person) as i32 >= read_usize(G_STAFF_COUNT) as i32 {
         return 0;
     }
     let id = read_usize(person) as u32;
-    if read_u8(this.person_flags() + id as usize * 8) & 0x20 == 0 {
+    if read_u8(this.person_flags() + id as u32 * 8) & 0x20 == 0 {
         return 0;
     }
-    exe::crt_bsearch((&id) as *const u32 as usize, this.work_permits(), (this.work_permit_count()) as usize as u32, 0xe, 0x8e55c0)
+    exe::crt_bsearch((&id) as *const u32 as u32, this.work_permits(), (this.work_permit_count()) as u32 as u32, 0xe, 0x8e55c0)
 }
 
 /// Updates the work permit on a move: when the new club needs a permit, updates the existing one (nation, year) or
@@ -6794,7 +6794,7 @@ pub(crate) unsafe fn find_work_permit_record(this: TransferManagerFields, person
 /// again) or without a club: removes whatever permit he has (flag 0x20, the last one in its place, count − 1 and
 /// re-sorts with `exe::crt_qsort`).
 /// Original: `TRANSFER_MANAGER::update_work_permit_on_move` (0x8c7e20, transfer_manager.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn update_work_permit_on_move(this: usize, person: usize, club: usize) {
+pub(crate) unsafe extern "thiscall" fn update_work_permit_on_move(this: u32, person: u32, club: u32) {
     let this = TransferManagerFields(this);
     let club = Club(club);
     if !club.is_null() {
@@ -6815,7 +6815,7 @@ pub(crate) unsafe extern "thiscall" fn update_work_permit_on_move(this: usize, p
                 write_u32(r + work_permit::NATION_ID, read_usize(nc.addr()) as u32);
                 return;
             }
-            let weeks: unsafe extern "thiscall" fn(usize, *mut [u32; 2], u32) -> usize = core::mem::transmute(FN_DATE_ADD_WEEKS);
+            let weeks: unsafe extern "thiscall" fn(u32, *mut [u32; 2], u32) -> u32 = core::mem::transmute(FN_DATE_ADD_WEEKS as usize);
             let mut t = [0u32; 2];
             weeks(G_CURRENT_DATE, &mut t, 0x34);
             covered!("cpq_7 new permit");
@@ -6852,7 +6852,7 @@ pub(crate) unsafe extern "thiscall" fn update_work_permit_on_move(this: usize, p
 /// (`exe::transfer_manager_post_contract_permit_refused_news`); returns 0. Otherwise signs (`sign_contract`) and, once
 /// signed, the club pays the signing-on fee (`get_club_finance`, `pay_sign_on_fee`) and returns 1.
 /// Original: `TRANSFER_MANAGER::complete_accepted_contract_offer` (0x8c38b0, transfer_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn complete_accepted_contract_offer(this: usize, offer: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn complete_accepted_contract_offer(this: u32, offer: u32) -> u32 {
     let person = staff_records_staff_by_id(read_usize(offer));
     let club = friendly_club_by_id(read_usize(offer + contract_offer::CLUB_ID));
     if exe::transfer_manager_player_needs_work_permit(this, person, club, 1) != 0 && exe::transfer_manager_is_work_permit_granted(this, person, club.nation().addr(), offer, 0, 0) == 0 {
@@ -6860,12 +6860,12 @@ pub(crate) unsafe extern "thiscall" fn complete_accepted_contract_offer(this: us
         write_usize(G_CONTRACT_LOOKUP_RESULT, c.addr());
         if !c.is_null() && c.contract_type() & 0x3f == 5 {
             let mut o = [0u8; 0x44];
-            exe::new_transfer_offer((o.as_mut_ptr()) as usize);
+            exe::new_transfer_offer((o.as_mut_ptr()) as u32);
             o[8..12].copy_from_slice(&(read_usize(club.addr()) as u32).to_le_bytes());
             o[0xc..0x10].copy_from_slice(&(read_usize(person.addr()) as u32).to_le_bytes());
             o[0x1f] = 0;
-            exe::transfer_manager_post_offer_collapsed_news(this, (o.as_mut_ptr()) as usize, club, 0x13);
-            exe::drop_transfer_offer((o.as_mut_ptr()) as usize);
+            exe::transfer_manager_post_offer_collapsed_news(this, (o.as_mut_ptr()) as u32, club, 0x13);
+            exe::drop_transfer_offer((o.as_mut_ptr()) as u32);
         } else {
             exe::transfer_manager_post_contract_permit_refused_news(this, person, offer);
         }
@@ -6893,12 +6893,12 @@ pub(crate) unsafe extern "thiscall" fn complete_accepted_contract_offer(this: us
 /// exchange, adds his value (`value()`) to the offer's (`offer::FEE`) and takes him out of the exchange
 /// (`remove_exchange_player` with 1 and 0x16). Returns what the last call returned.
 /// Original: `TRANSFER_MANAGER::offer_contract_to_offer_player` (0x8c1e40, transfer_manager.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn offer_contract_to_offer_player(this: usize, club: usize, person: usize, offer: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn offer_contract_to_offer_player(this: u32, club: u32, person: u32, offer: u32) -> u32 {
     let this = TransferManagerFields(this);
     let offer = Offer(offer);
     let person = Staff(person);
     let mut c = [0u8; 0x50];
-    exe::new_staff_contract((c.as_mut_ptr()) as usize);
+    exe::new_staff_contract((c.as_mut_ptr()) as u32);
     covered!("cpq_7 offer contract");
     if exe::contract_manager_offer_contract(read_usize(G_CONTRACT_MANAGER), person, club as u32, c.as_mut_ptr() as u32, offer.slot_index() as i32, 1.0f64, 2) != 0 {
         return exe::contract_manager_add_contract_offer(read_usize(G_CONTRACT_MANAGER), c.as_mut_ptr(), offer.slot_index(), offer.serial(), 0xb, 0, 1, 0);
@@ -6907,7 +6907,7 @@ pub(crate) unsafe extern "thiscall" fn offer_contract_to_offer_player(this: usiz
         let e = exe::shortlist_manager_find_club_shortlist_entry(this.shortlist_manager(), club, person, (offer.job_type() != job_kind::PLAYER) as u32, 0);
         if e != 0 {
             // simplification: the original pushes the type (setne) with the rest of the entry pointer above; 0x843e10 only reads the byte
-            (exe::shortlist_manager_update_staff_status(this.shortlist_manager(), person, club, 1, (read_u8(e) != 0xb) as u32) as usize);
+            (exe::shortlist_manager_update_staff_status(this.shortlist_manager(), person, club, 1, (read_u8(e) != 0xb) as u32) as u32);
         }
         let mut o = offer.addr();
         return exe::transfer_manager_withdraw_transfer_offer(this, &mut o, 0, 0x16);
@@ -6934,7 +6934,7 @@ pub(crate) unsafe fn offer_target_contract(offer: Offer) -> Contract {
 }
 
 /// Offer -> club of the target's contract unless type 5.
-pub(crate) unsafe fn offer_target_seller_club(offer: Offer) -> usize {
+pub(crate) unsafe fn offer_target_seller_club(offer: Offer) -> u32 {
     let c = Contract((offer_target_contract(offer)).addr());
     if !c.is_null() && c.contract_type() & 0x3f != 5 {
         (friendly_club_by_id(c.club())).addr()
@@ -6971,10 +6971,10 @@ pub(crate) unsafe fn is_offer_state_closed(offer: Offer) -> bool {
 /// (`remove_contract_offer`), zeroes `terms_state` (`terms_state::NONE`) and releases the exchange contracts
 /// (`remove_contract_offer_for_transfer` with slot `slot_index()`; `exchange_player::TERMS_STATE` of the item = 0).
 /// Original: `TRANSFER_MANAGER::collapse_offer` (0x8c44e0, transfer_manager.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn collapse_offer(this: usize, offer: usize, club: usize, reason: u32, remove_future: u32) {
+pub(crate) unsafe extern "thiscall" fn collapse_offer(this: u32, offer: u32, club: u32, reason: u32, remove_future: u32) {
     let this = TransferManagerFields(this);
     let offer = Offer(offer);
-    let mark = |id: usize| (this.person_flags() + id * 8) as *mut u8;
+    let mark = |id: u32| (this.person_flags() + id * 8) as *mut u8;
     covered!("cpq_8 undo offer");
     if offer.status() == offer_status::FUTURE_TRANSFER {
         *mark(offer.target_staff_id()) &= 0xef;
@@ -7035,7 +7035,7 @@ pub(crate) unsafe extern "thiscall" fn collapse_offer(this: usize, offer: usize,
     let e = exe::shortlist_manager_find_club_shortlist_entry(this.shortlist_manager(), friendly_club_by_id(offer.buyer_club_id()), staff_records_staff_by_id(offer.target_staff_id()), (offer.job_type() != job_kind::PLAYER) as u32, 0);
     if e != 0 {
         // simplification: the original pushes the type (setne) with garbage in the high bytes; 0x843e10 only reads the byte
-        (exe::shortlist_manager_update_staff_status(this.shortlist_manager(), staff_records_staff_by_id(offer.target_staff_id()), friendly_club_by_id(offer.buyer_club_id()), 1, (read_u8(e) != 0xb) as u32) as usize);
+        (exe::shortlist_manager_update_staff_status(this.shortlist_manager(), staff_records_staff_by_id(offer.target_staff_id()), friendly_club_by_id(offer.buyer_club_id()), 1, (read_u8(e) != 0xb) as u32) as u32);
     }
     exe::contract_manager_remove_contract_offer(read_usize(G_CONTRACT_MANAGER), staff_records_staff_by_id(offer.target_staff_id()), friendly_club_by_id(offer.buyer_club_id())); // the contract offer goes out
     offer.set_terms_state(terms_state::NONE);
@@ -7058,19 +7058,19 @@ pub(crate) unsafe extern "thiscall" fn collapse_offer(this: usize, offer: usize,
 /// `construct_staff_contract`) do not fully fill, and the stack residue of those bytes goes into the stored offer, where the copy puts
 /// zero; since then the routine is hooked again
 /// Original: `TRANSFER_MANAGER::make_loan_offer` (0x8bed60, transfer_manager.cpp, thiscall, ret 0x18).
-pub(crate) unsafe extern "thiscall" fn make_loan_offer(this: usize, player: usize, club: usize, end: usize, percentage: u32, a5: u32, a6: u32) -> u32 {
-    let field = |o: &[u8; 0x44], k: usize| u32::from_le_bytes([o[k], o[k + 1], o[k + 2], o[k + 3]]);
+pub(crate) unsafe extern "thiscall" fn make_loan_offer(this: u32, player: u32, club: u32, end: u32, percentage: u32, a5: u32, a6: u32) -> u32 {
+    let field = |o: &[u8; 0x44], k: u32| u32::from_le_bytes([o[k as usize], o[(k + 1) as usize], o[(k + 2) as usize], o[(k + 3) as usize]]);
     let mut o = [0u8; 0x44];
-    exe::new_transfer_offer((o.as_mut_ptr()) as usize);
+    exe::new_transfer_offer((o.as_mut_ptr()) as u32);
     exe::transfer_offer_init_loan_offer(o.as_mut_ptr(), player, club);
     let mut c = [0u8; 0x50];
-    exe::new_staff_contract((c.as_mut_ptr()) as usize);
+    exe::new_staff_contract((c.as_mut_ptr()) as u32);
     covered!("cpq_8 loan offer");
-    exe::staff_contract_init_from_current_contract((c.as_mut_ptr()) as usize, player, club, (end) as u32, percentage, a5, a6); // the salary by percentage
+    exe::staff_contract_init_from_current_contract((c.as_mut_ptr()) as u32, player, club, (end) as u32, percentage, a5, a6); // the salary by percentage
     exe::transfer_manager_add_transfer_offer(this, o.as_mut_ptr(), c.as_mut_ptr());
-    exe::contract_manager_add_contract_offer(read_usize(G_CONTRACT_MANAGER), c.as_mut_ptr(), (field(&o, 0x20)) as u32 as usize, (field(&o, 0x24)) as u32 as usize, 0xb, 0, 1, 0);
+    exe::contract_manager_add_contract_offer(read_usize(G_CONTRACT_MANAGER), c.as_mut_ptr(), (field(&o, 0x20)) as u32 as u32, (field(&o, 0x24)) as u32 as u32, 0xb, 0, 1, 0);
     let slot = field(&o, 0x20);
-    exe::drop_transfer_offer((o.as_mut_ptr()) as usize);
+    exe::drop_transfer_offer((o.as_mut_ptr()) as u32);
     slot
 }
 
@@ -7086,13 +7086,13 @@ pub(crate) unsafe extern "thiscall" fn make_loan_offer(this: usize, player: usiz
 /// schedules (`schedule_offer` with 0xa). Then removes the processed ones from the start of the vector
 /// (`future_transfer_assign` one by one) and decreases the count.
 /// Original: `TRANSFER_MANAGER::process_due_future_transfers` (0x8cbbe0, transfer_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn process_due_future_transfers(this: usize) {
+pub(crate) unsafe extern "thiscall" fn process_due_future_transfers(this: u32) {
     let this = TransferManagerFields(this);
     // the reason for the restrictions: only the low word is written; the high 16 bits stay 0, as in the original
     let mut reason = 0u32;
     let mut feitas = 0i32;
     while feitas < this.future_transfer_count() as i32 {
-        let e = this.future_transfers() + feitas as usize * 0xc;
+        let e = this.future_transfers() + feitas as u32 * 0xc;
         if exe::date_operator_3e(e, read_usize(G_CURRENT_DATE) as u32, read_usize(G_CURRENT_DATE_LEAP) as u32) != 0 {
             break;
         }
@@ -7133,7 +7133,7 @@ pub(crate) unsafe extern "thiscall" fn process_due_future_transfers(this: usize)
     if k < this.future_transfer_count() as i32 {
         while k < this.future_transfer_count() as i32 {
             let v = this.future_transfers();
-            exe::future_transfer_assign(v + (k - feitas) as usize * 0xc, v + k as usize * 0xc);
+            exe::future_transfer_assign(v + (k - feitas) as u32 * 0xc, v + k as u32 * 0xc);
             k += 1;
         }
     }
@@ -7165,7 +7165,7 @@ pub(crate) unsafe extern "thiscall" fn process_due_future_transfers(this: usize)
 /// the same random draw withdraws the offer and exits. At the end: reschedules and gives the delay news
 /// (`post_transfer_delay_request_news` with the whole reason, as the original pushes it).
 /// Original: `TRANSFER_MANAGER::club_rejects_offer` (0x8c36b0, transfer_manager.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn club_rejects_offer(this: usize, offer: usize, club: usize, reason: u32) {
+pub(crate) unsafe extern "thiscall" fn club_rejects_offer(this: u32, offer: u32, club: u32, reason: u32) {
     let offer = Offer(offer);
     let state = offer.status();
     if state == 0x11 || state == 0x12 {
@@ -7228,10 +7228,10 @@ pub(crate) unsafe extern "thiscall" fn club_rejects_offer(this: usize, offer: us
 /// each one (`remove_exchange_player`) and collapses the offers for him (`collapse_offers_for_player`). The exchange player's id is reread from the item
 /// after `remove_exchange_player`, as in the original.
 /// Original: `TRANSFER_MANAGER::detach_offer_players` (0x8c6ae0, transfer_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn detach_offer_players(this: usize, offer: usize) {
+pub(crate) unsafe extern "thiscall" fn detach_offer_players(this: u32, offer: u32) {
     let offer = Offer(offer);
     let mut local = [0u32; 4]; // the original’s LLIST (0xe bytes)
-    exe::new_llist(local.as_mut_ptr() as usize);
+    exe::new_llist(local.as_mut_ptr() as u32);
     covered!("cpp_7 release players");
     exe::transfer_manager_remove_exchange_player(this, staff_records_staff_by_id(offer.target_staff_id()), offer, 0, 0); // the offer’s player
     let swaps = offer.exchange_players();
@@ -7244,7 +7244,7 @@ pub(crate) unsafe extern "thiscall" fn detach_offer_players(this: usize, offer: 
             item = exe::llist_get_next(offer.exchange_players());
         }
     }
-    exe::drop_llist(local.as_mut_ptr() as usize);
+    exe::drop_llist(local.as_mut_ptr() as u32);
 }
 
 /// Allocates and initialises a cash offer for the player at the given fee (`exe::transfer_offer_init_transfer_offer`),
@@ -7255,7 +7255,7 @@ pub(crate) unsafe extern "thiscall" fn detach_offer_players(this: usize, offer: 
 /// the attraction to 50. A club without finances (`exe::financetable_get_club_finance` = 0, looked up after the
 /// offer is built): the error box (`transfer_manager.cpp 7988`) and the same result.
 /// Original: `TRANSFER_MANAGER::build_cash_offer_option` (0x8c8740, transfer_manager.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn build_cash_offer_option(_this: usize, club: usize, player: usize, out: *mut usize, attraction: *mut u8, value: i32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn build_cash_offer_option(_this: u32, club: u32, player: u32, out: *mut u32, attraction: *mut u8, value: i32) -> u32 {
     let p = exe::crt_operator_new(0x41);
     let offer = if p != 0 { exe::new_transfer_offer(p) } else { 0 };
     *out = offer;
@@ -7275,8 +7275,8 @@ pub(crate) unsafe extern "thiscall" fn build_cash_offer_option(_this: usize, clu
 // simplification: original only; the copy is proven by the branch and by the mutation in the career.
 
 /// Transfer rules of nation `nacao` among the 28 at this+0x8ac (matching +0xa), or 0.
-pub(crate) unsafe fn nation_transfer_rules_or_zero(this: TransferManagerFields, nation: Nation) -> usize {
-    for k in 0..0x1cusize {
+pub(crate) unsafe fn nation_transfer_rules_or_zero(this: TransferManagerFields, nation: Nation) -> u32 {
+    for k in 0..0x1cu32 {
         let r = read_usize(this.addr() + transfer_manager_fields::TRANSFER_RULES + k * 4);
         if read_usize(r + transfer_rules::NATION_ID) == nation.addr() {
             return r;
@@ -7299,7 +7299,7 @@ pub(crate) unsafe fn nation_transfer_rules_or_zero(this: TransferManagerFields, 
 /// `rdata::F64_3_15`: the deadline × `rdata::F64_2_5` up to `rdata::F64_30`; otherwise a random draw up to status/10 +
 /// 12 (the larger with 1..3). Days = value / 3, slices = value % 3.
 /// Original: `TRANSFER_MANAGER::get_offer_response_delay` (0x8cc5b0, transfer_manager.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn get_offer_response_delay(this: usize, offer: usize, days: *mut u8, slices: *mut u8) {
+pub(crate) unsafe extern "thiscall" fn get_offer_response_delay(this: u32, offer: u32, days: *mut u8, slices: *mut u8) {
     let this = TransferManagerFields(this);
     let offer = Offer(offer);
     let buyer = friendly_club_by_id(offer.buyer_club_id());
@@ -7377,12 +7377,12 @@ pub(crate) unsafe extern "thiscall" fn get_offer_response_delay(this: usize, off
 /// (`exe::llist_remove`); otherwise both clubs are marked (`exe::crt_calloc`). Then, in each club with finances, the
 /// figure is zeroed: without a mark; positive only when paying; negative only when receiving.
 /// Original: `TRANSFER_MANAGER::pay_transfer_instalments` (0x8caee0, transfer_manager.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn pay_transfer_instalments(this: usize) {
+pub(crate) unsafe extern "thiscall" fn pay_transfer_instalments(this: u32) {
     let this = TransferManagerFields(this);
     let recebe = exe::crt_calloc(read_usize(G_CLUB_COUNT) as u32, 1);
     let paga = exe::crt_calloc(read_usize(G_CLUB_COUNT) as u32, 1);
     let list = Llist(this.addr() + transfer_manager_fields::INSTALMENTS);
-    list.set_cursor((this.instalments_head() as u32) as usize);
+    list.set_cursor((this.instalments_head() as u32) as u32);
     loop {
         let e = exe::llist_get_next(list);
         if e == 0 {
@@ -7407,7 +7407,7 @@ pub(crate) unsafe extern "thiscall" fn pay_transfer_instalments(this: usize) {
             write_u8(paga + read_usize((friendly_club_by_id(read_usize(e + instalment::PAYING_CLUB_ID))).addr()), 1);
         }
     }
-    let mut i = 0usize;
+    let mut i = 0u32;
     while (i as i32) < read_i32(G_CLUB_COUNT) {
         let f = Finance(exe::financetable_get_club_finance(read_usize(G_FINANCE_TABLE), read_usize(G_CLUB_TABLE).wrapping_add(i * club::SIZE)));
         if !f.is_null() {
@@ -7445,17 +7445,17 @@ pub(crate) unsafe extern "thiscall" fn pay_transfer_instalments(this: usize) {
 /// the player's record drops, the lowest free slot (`lowest_free_slot()`) follows, slot `slot_index()` of the vector
 /// (+0) is zeroed, the offer is destroyed and count `offer_count()` drops.
 /// Original: `TRANSFER_MANAGER::remove_offer` (0x8d0f60, transfer_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn remove_offer(this: usize, offer: usize) {
+pub(crate) unsafe extern "thiscall" fn remove_offer(this: u32, offer: u32) {
     let this = TransferManagerFields(this);
     let offer = Offer(offer);
     covered!("cpo_10 remove offer");
     if (offer.negotiation_index() as i32) != -1 {
-        let x = read_usize(this.negotiations().wrapping_add(((offer.negotiation_index() as i32) as usize).wrapping_mul(4)));
+        let x = read_usize(this.negotiations().wrapping_add(((offer.negotiation_index() as i32) as u32).wrapping_mul(4)));
         if x != 0 {
             exe::drop_transfer_offer(x);
             exe::crt_operator_delete(x);
         }
-        write_u32(this.negotiations().wrapping_add(((offer.negotiation_index() as i32) as usize).wrapping_mul(4)), 0);
+        write_u32(this.negotiations().wrapping_add(((offer.negotiation_index() as i32) as u32).wrapping_mul(4)), 0);
         this.set_negotiation_count((this.negotiation_count().wrapping_sub(1) as u32) as i32);
     }
     if offer.offer_type() == 1 && this.loan_negotiations() != 0 {
@@ -7483,7 +7483,7 @@ pub(crate) unsafe extern "thiscall" fn remove_offer(this: usize, offer: usize) {
             let c = Contract(exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), staff_records_staff_by_id(offer.target_staff_id())));
             write_usize(G_CONTRACT_LOOKUP_RESULT, c.addr());
             if !c.is_null() && friendly_club_by_id(c.club()) != Club(0) {
-                exe::contract_manager_remove_contract_offer_for_transfer(read_usize(G_CONTRACT_MANAGER), staff_records_staff_by_id(read_usize(e)), ((offer.slot_index() as i32)) as usize);
+                exe::contract_manager_remove_contract_offer_for_transfer(read_usize(G_CONTRACT_MANAGER), staff_records_staff_by_id(read_usize(e)), ((offer.slot_index() as i32)) as u32);
             }
             let q = (this.person_flags().wrapping_add(read_usize(e).wrapping_mul(8)) + 2) as *mut u8;
             *q = (*q).wrapping_sub(1);
@@ -7495,12 +7495,12 @@ pub(crate) unsafe extern "thiscall" fn remove_offer(this: usize, offer: usize) {
     if (offer.slot_index() as i32) < this.lowest_free_slot() {
         this.set_lowest_free_slot((offer.slot_index() as u32) as i32);
     }
-    write_u32(read_usize(this.addr()).wrapping_add(((offer.slot_index() as i32) as usize).wrapping_mul(4)), 0);
+    write_u32(read_usize(this.addr()).wrapping_add(((offer.slot_index() as i32) as u32).wrapping_mul(4)), 0);
     if !offer.is_null() {
         exe::drop_transfer_offer(offer);
         exe::crt_operator_delete(offer);
     }
-    this.set_offer_count(((this.offer_count() as i32).wrapping_sub(1) as u32) as usize);
+    this.set_offer_count(((this.offer_count() as i32).wrapping_sub(1) as u32) as u32);
 }
 
 /// Comparador: só a original, conferindo o plano (feito antes): saem da lista as prestações que tinham 1 a pagar.
@@ -7512,12 +7512,12 @@ pub(crate) unsafe extern "thiscall" fn remove_offer(this: usize, offer: usize) {
 // simplification: the original destroys and frees the offer and touches the lists; it does not run twice.
 
 /// Person id has the "under offer" flag (bit 0 of [this+0x86e] + id x 8).
-pub(crate) unsafe fn is_marked_under_offer(this: TransferManagerFields, id: usize) -> bool {
+pub(crate) unsafe fn is_marked_under_offer(this: TransferManagerFields, id: u32) -> bool {
     read_u8(this.person_flags().wrapping_add(id.wrapping_mul(8))) & 1 != 0
 }
 
 /// Offer at index k in the pointer vector [this].
-pub(crate) unsafe fn offer_at(this: usize, k: usize) -> usize {
+pub(crate) unsafe fn offer_at(this: u32, k: u32) -> u32 {
     read_usize(read_usize(this).wrapping_add(k.wrapping_mul(4)))
 }
 
@@ -7527,24 +7527,24 @@ pub(crate) unsafe fn offer_at(this: usize, k: usize) -> usize {
 /// The cursor (`+0xa`) is reset to the start (`+2`) as in the original routine; `f` walks it and the list is destroyed
 /// (`0x68d040`) at the end. On the exits before `0x8c5cf0` the original routine builds and destroys the empty list,
 /// with no effect (it does not allocate): here it is not created.
-pub(crate) unsafe fn with_offers_for_player<R>(this: usize, person: usize, all: u32, f: impl FnOnce(usize) -> R) -> R {
+pub(crate) unsafe fn with_offers_for_player<R>(this: u32, person: u32, all: u32, f: impl FnOnce(u32) -> R) -> R {
     let mut l = [0u8; 0x10];
-    let list = Llist(l.as_mut_ptr() as usize);
+    let list = Llist(l.as_mut_ptr() as u32);
     exe::new_llist(list);
     exe::transfer_manager_get_offers_for_player(this, person, list, all);
-    list.set_cursor(((list.head() as u32)) as usize);
+    list.set_cursor(((list.head() as u32)) as u32);
     let r = f(list.addr());
     exe::drop_llist(list);
     r
 }
 
 /// Next node of the LLIST (`next_list_item`), or 0.
-pub(crate) unsafe fn llist_next_node(list: usize) -> usize {
+pub(crate) unsafe fn llist_next_node(list: u32) -> u32 {
     exe::llist_get_next(list)
 }
 
 /// Non-null person whose id is >= G_STAFF_COUNT.
-pub(crate) unsafe fn staff_out_of_table(person: usize) -> bool {
+pub(crate) unsafe fn staff_out_of_table(person: u32) -> bool {
     person != 0 && read_usize(person) as i32 >= read_usize(G_STAFF_COUNT) as i32
 }
 
@@ -7554,7 +7554,7 @@ pub(crate) unsafe fn staff_out_of_table(person: usize) -> bool {
 /// `person_flags()` + id × 8) has, among the open offers (`get_offers_for_player` without `all`), one from the club (+8
 /// of the offer = club id); otherwise 0 (also for an id outside the table).
 /// Original: `TRANSFER_MANAGER::club_has_offer_for_player` (0x8cdc90, transfer_manager.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn club_has_offer_for_player(this: usize, person: usize, club: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn club_has_offer_for_player(this: u32, person: u32, club: u32) -> u32 {
     if staff_out_of_table(person) || !is_marked_under_offer(TransferManagerFields(this), read_usize(person)) {
         return 0;
     }
@@ -7576,7 +7576,7 @@ pub(crate) unsafe extern "thiscall" fn club_has_offer_for_player(this: usize, pe
 /// first in the list from `get_offers_for_player`, with `all` also the closed ones), or 0. Without `all`, the person must be flagged
 /// as under offer; id outside the table: 0.
 /// Original: `TRANSFER_MANAGER::find_club_offer_for_player` (0x8cdd80, transfer_manager.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn find_club_offer_for_player(this: usize, person: usize, club: usize, all: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn find_club_offer_for_player(this: u32, person: u32, club: u32, all: u32) -> u32 {
     if staff_out_of_table(person) || (all == 0 && !is_marked_under_offer(TransferManagerFields(this), read_usize(person))) {
         return 0;
     }
@@ -7599,7 +7599,7 @@ pub(crate) unsafe extern "thiscall" fn find_club_offer_for_player(this: usize, p
 /// (`status()`) 0, 1, 5 or 6; otherwise 0. An index beyond the count (`offer_capacity()`) reads offer 0, as the
 /// original.
 /// Original: `TRANSFER_MANAGER::player_has_pending_offer` (0x8cd150, transfer_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn player_has_pending_offer(this: usize, person: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn player_has_pending_offer(this: u32, person: u32) -> u32 {
     let this = TransferManagerFields(this);
     // simplification: the original builds the list before asking; empty, 0x68d020/0x68d040 do not allocate (nothing to imitate)
     if exe::transfer_manager_is_player_under_offer(this, person, 0) == 0 {
@@ -7611,7 +7611,7 @@ pub(crate) unsafe extern "thiscall" fn player_has_pending_offer(this: usize, per
             return 0;
         }
         let k = read_usize(in_the) as i32;
-        let o = Offer(if k < this.offer_capacity() as i32 { offer_at(this.addr(), k as usize) } else { read_usize(read_usize(this.addr())) });
+        let o = Offer(if k < this.offer_capacity() as i32 { offer_at(this.addr(), k as u32) } else { read_usize(read_usize(this.addr())) });
         if matches!(o.status(), 0 | 1 | 5 | 6) { // the pending status
             covered!("cpl_1 pending offer");
             return 1;
@@ -7620,7 +7620,7 @@ pub(crate) unsafe extern "thiscall" fn player_has_pending_offer(this: usize, per
 }
 
 /// Region touched by `get_offers_for_player`: the cursor bytes of the person's offer list (or a dummy region if none).
-pub(crate) unsafe fn offer_cursor_region(this: usize, person: usize) -> [(usize, usize); 1] {
+pub(crate) unsafe fn offer_cursor_region(this: u32, person: u32) -> [(u32, u32); 1] {
     let e = offer_for_player(TransferManagerFields(this), read_usize(person) as i32);
     let l = if e == 0 { 0 } else { read_usize(e) };
     if l == 0 { [(G_STAFF_COUNT, 4)] } else { [(l, 0xe)] }
@@ -7629,12 +7629,12 @@ pub(crate) unsafe fn offer_cursor_region(this: usize, person: usize) -> [(usize,
 // simplification: all three only read (the local list is born and dies in them); with a null person, original only (reads address 0)
 
 /// Club id -> club record (0x245 bytes in G_CLUB_TABLE).
-pub(crate) unsafe fn club_record(i: usize) -> usize {
+pub(crate) unsafe fn club_record(i: u32) -> u32 {
     read_usize(G_CLUB_TABLE).wrapping_add(i.wrapping_mul(club::SIZE))
 }
 
 /// Person -> contract (get_contract), stored in G_CONTRACT_LOOKUP_RESULT.
-pub(crate) unsafe fn contract_of_person(person: usize) -> usize {
+pub(crate) unsafe fn contract_of_person(person: u32) -> u32 {
     let c = exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), person);
     write_usize(G_CONTRACT_LOOKUP_RESULT, c);
     c
@@ -7646,19 +7646,19 @@ pub(crate) unsafe fn is_contract_valid(c: Contract) -> bool {
 }
 
 /// The current human manager ([0xb74c26 + 0x300 x current screen slot]).
-pub(crate) unsafe fn transfer_manager_current_human_manager() -> usize {
-    let i = read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize;
-    read_usize((0xb74c26isize + i * 0x300) as usize)
+pub(crate) unsafe fn transfer_manager_current_human_manager() -> u32 {
+    let i = read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32;
+    read_usize((0xb74c26i32 + i * 0x300) as u32)
 }
 
 /// The current human manager controls the club (HUMAN_MANAGER current_controls_club with 0, 1).
-pub(crate) unsafe fn current_human_controls_club(club: usize) -> bool {
+pub(crate) unsafe fn current_human_controls_club(club: u32) -> bool {
     exe::human_manager_current_controls_club(club, 0, 1) != 0
 }
 
 /// Body of TRANSFER_MANAGER::is_player_under_offer (`is_player_under_offer`) over a built local list: the under-offer flag, or as seen
 /// by the current human (shortlist, offers involving clubs they control).
-pub(crate) unsafe fn is_under_offer_body(this: TransferManagerFields, person: usize, visao: u32, list: Llist) -> u32 {
+pub(crate) unsafe fn is_under_offer_body(this: TransferManagerFields, person: u32, visao: u32, list: Llist) -> u32 {
     if person != 0 && read_usize(person) as i32 >= read_usize(G_STAFF_COUNT) as i32 {
         return 0;
     }
@@ -7672,7 +7672,7 @@ pub(crate) unsafe fn is_under_offer_body(this: TransferManagerFields, person: us
     }
     let marked = exe::scout_manager_is_player_shortlisted(read_usize(G_SCOUT_MANAGER), person, m);
     exe::transfer_manager_get_offers_for_player(this, person, list, 0);
-    list.set_cursor(((list.head() as u32)) as usize);
+    list.set_cursor(((list.head() as u32)) as u32);
     loop {
         let in_the = exe::llist_get_next(list);
         if in_the == 0 {
@@ -7717,9 +7717,9 @@ pub(crate) unsafe fn is_under_offer_body(this: TransferManagerFields, person: us
 /// shortlist (`is_player_shortlisted`; valid after the 1st offer); finally, 1 if the human (+0x39) has an accepted
 /// contract offer (`contract_offer`, +0x35 & 0x3f = 5) for the person. Otherwise 0.
 /// Original: `TRANSFER_MANAGER::is_player_under_offer` (0x8cde70, transfer_manager.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn is_player_under_offer(this: usize, person: usize, visao: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn is_player_under_offer(this: u32, person: u32, visao: u32) -> u32 {
     let mut l = [0u8; 0x10];
-    let list = l.as_mut_ptr() as usize;
+    let list = l.as_mut_ptr() as u32;
     exe::new_llist(list);
     let r = is_under_offer_body(TransferManagerFields(this), person, visao, Llist(list));
     exe::drop_llist(list);
@@ -7734,7 +7734,7 @@ pub(crate) unsafe extern "thiscall" fn is_player_under_offer(this: usize, person
 /// person: the error box (`transfer_manager.cpp 14232`) and 0. The original's local date (`exe::date_date_54a110`) only serves the
 /// SEH frame. Hot (~31 million calls): no counter.
 /// Original: `player_club_uses_bosman` (0x8d0a70, transfer_manager.cpp, stdcall, ret 4).
-pub(crate) unsafe extern "stdcall" fn player_club_uses_bosman(person: usize) -> u32 {
+pub(crate) unsafe extern "stdcall" fn player_club_uses_bosman(person: u32) -> u32 {
     if person == 0 {
         show_error_at(TRANSFER_MANAGER_CPP, 0x3798);
         return 0;
@@ -7760,7 +7760,7 @@ pub(crate) unsafe extern "stdcall" fn player_club_uses_bosman(person: usize) -> 
 /// the original pushes it). Bit 0x2000: reason 0x24 and the player (`player()`) loses 10% of reputations +0xb
 /// (current), +9 (in the nation) and +0xd (world); 0x800: reason 0x17; 0x200: 0x18; each returns 1. Otherwise 0.
 /// Original: `TRANSFER_MANAGER::check_board_veto` (0x8cdb80, transfer_manager.cpp, thiscall, ret 0x18).
-pub(crate) unsafe extern "thiscall" fn check_board_veto(_this: usize, offer: usize, buyer: usize, _seller: usize, player: usize, decides: usize, reason: *mut u16) -> u32 {
+pub(crate) unsafe extern "thiscall" fn check_board_veto(_this: u32, offer: u32, buyer: u32, _seller: u32, player: u32, decides: u32, reason: *mut u16) -> u32 {
     let offer = Offer(offer);
     let player = Staff(player);
     let v = exe::transfer_offer_get_weighted_value(offer, 0, 0, 1, 0, 1) as u32;
@@ -7797,7 +7797,7 @@ pub(crate) unsafe extern "thiscall" fn check_board_veto(_this: usize, offer: usi
 }
 
 /// Regions touched by `get_offers_for_player` (the person's offer-list cursor) plus G_CONTRACT_LOOKUP_RESULT.
-pub(crate) unsafe fn offer_cursor_and_lookup_regions(this: usize, person: usize) -> [(usize, usize); 2] {
+pub(crate) unsafe fn offer_cursor_and_lookup_regions(this: u32, person: u32) -> [(u32, u32); 2] {
     let e = offer_for_player(TransferManagerFields(this), read_usize(person) as i32);
     let l = if e == 0 { 0 } else { read_usize(e) };
     [(G_CONTRACT_LOOKUP_RESULT, 4), if l == 0 { (G_STAFF_COUNT, 4) } else { (l, 0xe) }]
@@ -7809,22 +7809,22 @@ pub(crate) unsafe fn offer_cursor_and_lookup_regions(this: usize, person: usize)
 ///
 /// Text "v%s %s.%s %d (%s)" (version 0x90d130, name and extension, `linha`, `texto`) at 0xae24d0, the translated title
 /// (0x66f4e0) at 0xae28bc, the body (0x9a7ff8 with 0xae24d0) at 0xae26c4, and the box `exe::gui_show_message_box`.
-pub(crate) unsafe fn show_transfer_memory_error(row: u32, text: usize) {
-    let version: unsafe extern "C" fn(*mut u8, *mut u8, u32) -> usize = core::mem::transmute(FN_UTILS_GET_VERSION_STRING);
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
-    let translate: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+pub(crate) unsafe fn show_transfer_memory_error(row: u32, text: u32) {
+    let version: unsafe extern "C" fn(*mut u8, *mut u8, u32) -> u32 = core::mem::transmute(FN_UTILS_GET_VERSION_STRING as usize);
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
+    let translate: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     let (mut nome, mut ext) = ([0u8; 256], [0u8; 256]);
     exe::crt_strtok(0xa8d514, 0, 0, nome.as_mut_ptr(), ext.as_mut_ptr());
     let s = version(nome.as_mut_ptr(), ext.as_mut_ptr(), row);
     format(0xae24d0, 0x9a8120, s, nome.as_ptr(), ext.as_ptr(), row, text);
     translate(0xae28bc, 0x9a8108);
-    translate(0xae26c4, 0x9a7ff8, 0xae24d0usize);
+    translate(0xae26c4, 0x9a7ff8, 0xae24d0u32);
     exe::gui_show_message_box(0xae28bc, 0xae26c4, 0);
 }
 
 /// Grows the vector at [this+v] by `passo` records of `tam` bytes when full (malloc/realloc), showing the memory box on
 /// failure; returns whether a vector exists.
-pub(crate) unsafe fn grow_record_vector(this: TransferManagerFields, v: usize, c: usize, step_towards: usize, size: usize, row: u32, text: usize) -> bool {
+pub(crate) unsafe fn grow_record_vector(this: TransferManagerFields, v: u32, c: u32, step_towards: u32, size: u32, row: u32, text: u32) -> bool {
     if read_usize(this.addr() + v + 12 - c) != read_usize(this.addr() + v + c) {
         return true;
     }
@@ -7850,7 +7850,7 @@ pub(crate) unsafe fn grow_record_vector(this: TransferManagerFields, v: usize, c
 /// goes up before the copy); full, grows by 100 at a time (out of memory: box 0x2794 and nothing). Returns the new
 /// record.
 /// Original: `TRANSFER_MANAGER::add_past_transfer` (0x8cb810, transfer_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn add_past_transfer(this: usize, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn add_past_transfer(this: u32, record: u32) -> u32 {
     let this = TransferManagerFields(this);
     covered!("cpl_3 past transfer");
     // simplification: out of memory the original returns whatever the message box left in eax; here 0 (the game does not read it)
@@ -7872,7 +7872,7 @@ pub(crate) unsafe extern "thiscall" fn add_past_transfer(this: usize, record: us
 /// (bit 0x20 of `person_flags()` + id × 8) and, with `sort`, sorts (qsort `exe::crt_qsort` with 0x8e55c0, the order of
 /// search `player_needs_work_permit`).
 /// Original: `TRANSFER_MANAGER::add_work_permit` (0x8c7070, transfer_manager.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn add_work_permit(this: usize, person: usize, nation: usize, year: u32, _not_used: u32, sort: u32) {
+pub(crate) unsafe extern "thiscall" fn add_work_permit(this: u32, person: u32, nation: u32, year: u32, _not_used: u32, sort: u32) {
     let this = TransferManagerFields(this);
     covered!("cpl_3 work permit");
     if !grow_record_vector(this, 0x93a, 8, 30, 0xe, 0x1b1b, 0xa8eb04) {
@@ -7899,7 +7899,7 @@ pub(crate) unsafe extern "thiscall" fn add_work_permit(this: usize, person: usiz
 /// `appearance_money_count()`); full, grows by 50 at a time (out of memory: box 0x2581 and nothing). Sorts by person
 /// (qsort `exe::crt_qsort` with 0x8b4e00).
 /// Original: `TRANSFER_MANAGER::add_first_team_appearance_money` (0x8cac40, transfer_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn add_first_team_appearance_money(this: usize, record: usize) {
+pub(crate) unsafe extern "thiscall" fn add_first_team_appearance_money(this: u32, record: u32) {
     let this = TransferManagerFields(this);
     covered!("cpl_3 appearance bonus");
     if !grow_record_vector(this, 0x88c, 4, 50, 0xd, 0x2581, 0xa8eb94) {
@@ -7912,8 +7912,8 @@ pub(crate) unsafe extern "thiscall" fn add_first_team_appearance_money(this: usi
 }
 
 /// Some of the n records of `tam` bytes in vector v equals `alvo`.
-pub(crate) unsafe fn vector_contains_record(v: usize, n: usize, size: usize, target: &[u8]) -> bool {
-    (0..n).any(|i| core::slice::from_raw_parts((v + i * size) as *const u8, size) == target)
+pub(crate) unsafe fn vector_contains_record(v: u32, n: u32, size: u32, target: &[u8]) -> bool {
+    (0..n).any(|i| core::slice::from_raw_parts((v + i * size) as *const u8, size as usize) == target)
 }
 
 /// Returns the fixture's rules scope: reserves, the home nation and type 1; friendly, 0xff; otherwise the key nation of
@@ -7925,7 +7925,7 @@ pub(crate) unsafe fn vector_contains_record(v: usize, n: usize, size: usize, tar
 /// nation from table 0xb63d60 (72 bytes each), the competition's continent (`continent()`) and type 4 (keys 0 and 1), 2
 /// (3 to 7) or 1.
 /// Original: `TRANSFER_MANAGER::get_fixture_rules_scope` (0x8d2fa0, transfer_manager.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn get_fixture_rules_scope(_this: usize, fixture: usize, kind: *mut u8, nation: *mut usize, continent: *mut usize) {
+pub(crate) unsafe extern "thiscall" fn get_fixture_rules_scope(_this: u32, fixture: u32, kind: *mut u8, nation: *mut u32, continent: *mut u32) {
     let fixture = Fixture(fixture);
     let comp = fixture.competition();
     if read_usize(comp.addr()) == read_usize(KEY_CLUB_COMP_RESERVE) {
@@ -7942,7 +7942,7 @@ pub(crate) unsafe extern "thiscall" fn get_fixture_rules_scope(_this: usize, fix
         return;
     }
     let k = exe::key_nation_index_of_comp(comp) as i8;
-    *nation = read_usize((0xb63d60isize + k as isize * 72) as usize);
+    *nation = read_usize((0xb63d60i32 + k as i32 * 72) as u32);
     *continent = fixture.competition().continent();
     *kind = match k {
         0 | 1 => 4,
@@ -7964,7 +7964,7 @@ pub(crate) unsafe extern "thiscall" fn get_fixture_rules_scope(_this: usize, fix
 /// (`transfer_rules::NATION_ID`) with the same type (`transfer_rules::SCOPE`) answers (virtual
 /// `transfer_rules_vtable::GET_INELIGIBILITY_CODE` with player and fixture). None: 0.
 /// Original: `TRANSFER_MANAGER::get_ineligibility_code` (0x8cf5e0, transfer_manager.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn get_ineligibility_code(this: usize, player: usize, fixture: usize) -> u8 {
+pub(crate) unsafe extern "thiscall" fn get_ineligibility_code(this: u32, player: u32, fixture: u32) -> u8 {
     let this = TransferManagerFields(this);
     let fixture = Fixture(fixture);
     if !fixture.is_null() {
@@ -7974,7 +7974,7 @@ pub(crate) unsafe extern "thiscall" fn get_ineligibility_code(this: usize, playe
             }
         }
     }
-    let (mut kind, mut nacao, mut continente) = (0u8, 0usize, 0usize);
+    let (mut kind, mut nacao, mut continente) = (0u8, 0u32, 0u32);
     exe::transfer_manager_get_fixture_rules_scope(this, fixture, &mut kind, &mut nacao, &mut continente);
     if kind == 0xff || kind == 4 {
         return 0;
@@ -7988,7 +7988,7 @@ pub(crate) unsafe extern "thiscall" fn get_ineligibility_code(this: usize, playe
         };
         if home {
             covered!("cpk_4 match rule");
-            let respond: unsafe extern "thiscall" fn(usize, usize, usize) -> u8 = core::mem::transmute(read_usize(read_usize(r) + transfer_rules_vtable::GET_INELIGIBILITY_CODE));
+            let respond: unsafe extern "thiscall" fn(u32, u32, u32) -> u8 = core::mem::transmute((read_usize(read_usize(r) + transfer_rules_vtable::GET_INELIGIBILITY_CODE)) as usize);
             return respond(r, player, fixture.addr());
         }
     }
@@ -7996,7 +7996,7 @@ pub(crate) unsafe extern "thiscall" fn get_ineligibility_code(this: usize, playe
 }
 
 /// Transfer rules object i (pointers at this+0x8ac).
-pub(crate) unsafe fn transfer_rules_at(this: TransferManagerFields, i: usize) -> usize {
+pub(crate) unsafe fn transfer_rules_at(this: TransferManagerFields, i: u32) -> u32 {
     read_usize(this.addr() + transfer_manager_fields::TRANSFER_RULES + i.wrapping_mul(4))
 }
 
@@ -8006,14 +8006,14 @@ pub(crate) unsafe fn transfer_rules_at(this: TransferManagerFields, i: usize) ->
 /// (`get_slot`): their method `transfer_rules_vtable::WRITE_DEADLINE_NEWS_TEXT`, with the same arguments. Returns what
 /// it returns.
 /// Original: `TRANSFER_MANAGER::write_deadline_news_text` (0x8e05a0, transfer_manager.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn write_deadline_news_text(this: usize, news: usize, full: u32, text: usize) -> u32 {
-    let rules = transfer_rules_at(TransferManagerFields(this), exe::newsitem_get_slot(news, (0) as u32) as usize); // the rules of slot 0
-    let metodo: unsafe extern "thiscall" fn(usize, usize, u32, usize) -> u32 = core::mem::transmute(read_usize(read_usize(rules) + transfer_rules_vtable::WRITE_DEADLINE_NEWS_TEXT));
+pub(crate) unsafe extern "thiscall" fn write_deadline_news_text(this: u32, news: u32, full: u32, text: u32) -> u32 {
+    let rules = transfer_rules_at(TransferManagerFields(this), exe::newsitem_get_slot(news, (0) as u32) as u32); // the rules of slot 0
+    let metodo: unsafe extern "thiscall" fn(u32, u32, u32, u32) -> u32 = core::mem::transmute((read_usize(read_usize(rules) + transfer_rules_vtable::WRITE_DEADLINE_NEWS_TEXT)) as usize);
     metodo(rules, news, full, text)
 }
 
 /// Transfer rules of the club's nation if the player's owning club (+0x39) is in that nation; else None.
-pub(crate) unsafe fn loan_transfer_rules(this: usize, club: Club, player: Staff) -> Option<usize> {
+pub(crate) unsafe fn loan_transfer_rules(this: u32, club: Club, player: Staff) -> Option<u32> {
     let owner = player.club_job();
     if owner.is_null() || owner.nation() != club.nation() {
         return None;
@@ -8028,10 +8028,10 @@ pub(crate) unsafe fn loan_transfer_rules(this: usize, club: Club, player: Staff)
 /// that nation answer (the first of the 28 at +0x8ac with an equal +0xa): their method
 /// `transfer_rules_vtable::CAN_END_LOAN` with `club`, `player`, `a`, `b`, `c`. Otherwise 1.
 /// Original: `TRANSFER_MANAGER::can_end_loan` (0x8d0530, transfer_manager.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn can_end_loan(this: usize, club: usize, player: usize, a: u32, b: u32, c: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn can_end_loan(this: u32, club: u32, player: u32, a: u32, b: u32, c: u32) -> u32 {
     match loan_transfer_rules(this, Club(club), Staff(player)) {
         Some(r) => {
-            let metodo: unsafe extern "thiscall" fn(usize, usize, usize, u32, u32, u32) -> u32 = core::mem::transmute(read_usize(read_usize(r) + transfer_rules_vtable::CAN_END_LOAN));
+            let metodo: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32) -> u32 = core::mem::transmute((read_usize(read_usize(r) + transfer_rules_vtable::CAN_END_LOAN)) as usize);
             metodo(r, club, player, a, b, c)
         }
         None => 1,
@@ -8040,17 +8040,17 @@ pub(crate) unsafe extern "thiscall" fn can_end_loan(this: usize, club: usize, pl
 
 /// Staff id -> person record (110 bytes each in G_STAFF_TABLE).
 pub(crate) unsafe fn staff_record_by_id(i: u32) -> Staff {
-    Staff((read_u32(G_STAFF_TABLE) as usize).wrapping_add((i as usize).wrapping_mul(staff::SIZE)))
+    Staff((read_u32(G_STAFF_TABLE) as u32).wrapping_add((i as u32).wrapping_mul(staff::SIZE)))
 }
 
 /// Club id -> club record (581 bytes each in G_CLUB_TABLE).
-pub(crate) unsafe fn club_record_by_id(i: u32) -> usize {
-    let i = i as usize;
-    (read_u32(G_CLUB_TABLE) as usize).wrapping_add(i).wrapping_add(i.wrapping_mul(145).wrapping_mul(4))
+pub(crate) unsafe fn club_record_by_id(i: u32) -> u32 {
+    let i = i as u32;
+    (read_u32(G_CLUB_TABLE) as u32).wrapping_add(i).wrapping_add(i.wrapping_mul(145).wrapping_mul(4))
 }
 
 /// Person needs a work permit to play at the club (`player_needs_work_permit` with 0).
-pub(crate) unsafe fn needs_work_permit(this: usize, person: usize, club: usize) -> bool {
+pub(crate) unsafe fn needs_work_permit(this: u32, person: u32, club: u32) -> bool {
     exe::transfer_manager_player_needs_work_permit(this, person, club, 0) != 0
 }
 
@@ -8061,19 +8061,19 @@ pub(crate) unsafe fn needs_work_permit(this: usize, person: usize, club: usize) 
 /// `next_list_item`) needs one at the club of his contract (`exe::contract_manager_get_contract` on
 /// `G_CONTRACT_MANAGER`, written into `G_CONTRACT_LOOKUP_RESULT`; without a contract, null club); otherwise 0.
 /// Original: `transfer_manager_offer_needs_work_permit` (0x8c7470, transfer_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn transfer_manager_offer_needs_work_permit(this: usize, offer: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn transfer_manager_offer_needs_work_permit(this: u32, offer: u32) -> u32 {
     let offer = Offer(offer);
     if needs_work_permit(this, (staff_record_by_id(offer.target_staff_id() as u32)).addr(), club_record_by_id(offer.buyer_club_id() as u32)) {
         return 1; // the offer’s player
     }
-    let list = Llist((offer.exchange_players().addr() as u32) as usize);
+    let list = Llist((offer.exchange_players().addr() as u32) as u32);
     if list.is_null() {
         return 0;
     }
-    list.set_cursor(((list.head() as u32)) as usize); // the cursor at the start
+    list.set_cursor(((list.head() as u32)) as u32); // the cursor at the start
     let mut item = exe::llist_get_next(list);
     while item != 0 {
-        let c = Contract(exe::contract_manager_get_contract(read_u32(G_CONTRACT_MANAGER) as usize, staff_record_by_id(read_u32(item))));
+        let c = Contract(exe::contract_manager_get_contract(read_u32(G_CONTRACT_MANAGER) as u32, staff_record_by_id(read_u32(item))));
         write_usize(G_CONTRACT_LOOKUP_RESULT, c.addr());
         let club = if !c.is_null() { club_record_by_id(c.club() as u32) } else { 0 };
         if needs_work_permit(this, (staff_record_by_id(read_u32(item))).addr(), club) {
@@ -8094,30 +8094,30 @@ pub(crate) unsafe extern "thiscall" fn transfer_manager_offer_needs_work_permit(
 /// (`player()`) also loses it. If any are dropped: sorts (qsort `exe::crt_qsort` with 0x8e55c0) and discounts those at
 /// the end with person −1.
 /// Original: `TRANSFER_MANAGER::update_work_permits` (0x8c7330, transfer_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn update_work_permits(this: usize) {
+pub(crate) unsafe extern "thiscall" fn update_work_permits(this: u32) {
     let this = TransferManagerFields(this);
     let n = (this.addr() + transfer_manager_fields::WORK_PERMIT_COUNT) as *mut i32;
     let mut left = false;
     let mut i = 0i32;
-    let mut off = 0usize;
+    let mut off = 0u32;
     while i < *n {
-        let r = ((this.work_permits() as u32) as usize).wrapping_add(off);
+        let r = ((this.work_permits() as u32) as u32).wrapping_add(off);
         let person = Staff((staff_record_by_id(read_u32(r))).addr());
-        let mark = |p: usize| (((this.person_flags() as u32) as usize).wrapping_add((read_u32(p) as usize).wrapping_mul(8))) as *mut u8;
+        let mark = |p: u32| (((this.person_flags() as u32) as u32).wrapping_add((read_u32(p) as u32).wrapping_mul(8))) as *mut u8;
         if *mark(person.addr()) & 0x20 == 0 {
             *mark(person.addr()) = 0; // the mark without permission
         }
-        let r = ((this.work_permits() as u32) as usize).wrapping_add(off);
+        let r = ((this.work_permits() as u32) as u32).wrapping_add(off);
         let years = (read_u16(G_CURRENT_DATE_YEAR) as i32).wrapping_sub(read_u16(r + work_permit::YEAR) as i32);
         if years > 4 {
-            let nation = read_u32(r + work_permit::NATION_ID) as usize;
-            person.set_second_nation(Nation((read_u32(G_NATION_TABLE) as usize).wrapping_add(nation.wrapping_mul(nation::SIZE))));
+            let nation = read_u32(r + work_permit::NATION_ID) as u32;
+            person.set_second_nation(Nation((read_u32(G_NATION_TABLE) as u32).wrapping_add(nation.wrapping_mul(nation::SIZE))));
             *mark(person.addr()) &= 0xdf;
-            write_u32(((this.work_permits() as u32) as usize).wrapping_add(off), u32::MAX);
+            write_u32(((this.work_permits() as u32) as u32).wrapping_add(off), u32::MAX);
             left = true;
         } else if (person.player().addr() as u32) == 0 {
             *mark(person.addr()) &= 0xdf;
-            write_u32(((this.work_permits() as u32) as usize).wrapping_add(off), u32::MAX);
+            write_u32(((this.work_permits() as u32) as u32).wrapping_add(off), u32::MAX);
             left = true; // whoever is not a player
         }
         i += 1;
@@ -8126,10 +8126,10 @@ pub(crate) unsafe extern "thiscall" fn update_work_permits(this: usize) {
     if !left {
         return;
     }
-    exe::crt_qsort((this.work_permits() as u32) as usize, (*n) as u32, 0xe, 0x8e55c0);
+    exe::crt_qsort((this.work_permits() as u32) as u32, (*n) as u32, 0xe, 0x8e55c0);
     let mut k = *n - 1;
     while k >= 0 {
-        let r = ((this.work_permits() as u32) as usize).wrapping_add(k as usize * 0xe);
+        let r = ((this.work_permits() as u32) as u32).wrapping_add(k as u32 * 0xe);
         if read_u32(r) != u32::MAX {
             break;
         }
@@ -8141,7 +8141,7 @@ pub(crate) unsafe extern "thiscall" fn update_work_permits(this: usize) {
 /// copies the past transfer (0x25 bytes): seven dwords, the byte `past_transfer::MOVE_TYPE` and the date
 /// (`past_transfer::DATE`)
 /// Original: `past_transfer_copy_construct` (0x8cb940, transfer_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn past_transfer_copy_construct(this: usize, source: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn past_transfer_copy_construct(this: u32, source: u32) -> u32 {
     for k in 0..7 {
         write_u32(this + past_transfer::FIRST_NAME_ID * k, read_u32(source + past_transfer::FIRST_NAME_ID * k)); // the transfer pairs
     }
@@ -8152,14 +8152,14 @@ pub(crate) unsafe extern "thiscall" fn past_transfer_copy_construct(this: usize,
 
 /// copies the future transfer (0xc bytes): the date (+0) and the offer index (+8)
 /// Original: `future_transfer_assign` (0x8cbf40, transfer_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn future_transfer_assign(this: usize, source: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn future_transfer_assign(this: u32, source: u32) -> u32 {
     copy_record_date(this, source);
     write_u32(this + future_transfer::OFFER_SLOT, read_u32(source + future_transfer::OFFER_SLOT)); // the offer index
     this
 }
 
 /// Transfer rules of the nation among the 28 pointers at [manager+0x8ac] (matching +0xa), or 0.
-pub(crate) unsafe fn nation_transfer_rules(manager: TransferManagerFields, nation: Nation) -> usize {
+pub(crate) unsafe fn nation_transfer_rules(manager: TransferManagerFields, nation: Nation) -> u32 {
     (0..28)
         .map(|i| read_usize(manager.addr() + transfer_manager_fields::TRANSFER_RULES + 4 * i))
         .find(|&r| read_usize(r + transfer_rules::NATION_ID) == nation.addr())
@@ -8173,7 +8173,7 @@ pub(crate) unsafe fn nation_transfer_rules(manager: TransferManagerFields, natio
 /// (`exe::human_manager_is_human_club`) and a foreign-player reason (0x11, 0x14, 0x15, 0x1f): asks again with the
 /// player's nation (`staff::NATION`) replaced by the club's (and restored afterwards); accepted that way, 1.
 /// Original: `TRANSFER_MANAGER::can_sign_player` (0x8ced40, transfer_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn can_sign_player(manager: usize, club: usize, a2: u32, player: usize, a4: u32, a5: u32, out: *mut u16) -> u32 {
+pub(crate) unsafe extern "thiscall" fn can_sign_player(manager: u32, club: u32, a2: u32, player: u32, a4: u32, a5: u32, out: *mut u16) -> u32 {
     let player = Staff(player);
     let club = Club(club);
     let rules = nation_transfer_rules(TransferManagerFields(manager), club.nation());
@@ -8183,8 +8183,8 @@ pub(crate) unsafe extern "thiscall" fn can_sign_player(manager: usize, club: usi
     if rules == 0 {
         return 1;
     }
-    let consultar: unsafe extern "thiscall" fn(usize, usize, usize, u32, u32, *mut u32) -> u32 =
-        core::mem::transmute(read_usize(read_usize(rules) + transfer_rules_vtable::CAN_SIGN_PLAYER));
+    let consultar: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, *mut u32) -> u32 =
+        core::mem::transmute((read_usize(read_usize(rules) + transfer_rules_vtable::CAN_SIGN_PLAYER)) as usize);
     // the reason is the slot of the `clube` argument on the original’s stack: with no answer from the rules the club stays
     let mut reason = club.addr() as u32;
     let r = consultar(rules, club.addr(), player.addr(), a4, a2, &mut reason);
@@ -8224,12 +8224,12 @@ pub(crate) unsafe extern "thiscall" fn can_sign_player(manager: usize, club: usi
 /// `offer::RESPONSE_ROUND` ≥ 3 do not count. Stops on reaching the number of exchanges recorded (`person_flags()` + 8 ×
 /// id + 2); recorded 0 or an id out of range, 0.
 /// Original: `TRANSFER_MANAGER::get_exchange_offers_for_player` (0x8c5e40, transfer_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn get_exchange_offers_for_player(manager: usize, player: usize, out: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn get_exchange_offers_for_player(manager: u32, player: u32, out: u32) -> u32 {
     let manager = TransferManagerFields(manager);
     if player != 0 && *(player as *const i32) >= *(G_STAFF_COUNT as *const i32) {
         return 0;
     }
-    let limit = || *((manager.person_flags() as isize + *(player as *const i32) as isize * 8 + 2) as *const u8) as u32;
+    let limit = || *((manager.person_flags() as i32 + *(player as *const i32) as i32 * 8 + 2) as *const u8) as u32;
     if limit() == 0 {
         return 0; // no swaps marked
     }
@@ -8240,7 +8240,7 @@ pub(crate) unsafe extern "thiscall" fn get_exchange_offers_for_player(manager: u
     let mut count = 0u32;
     let mut i = 0;
     while i < (manager.offer_capacity() as i32) {
-        let slot = (*(manager.addr() as *const usize) + 4 * i as usize) as *const usize;
+        let slot = (*(manager.addr() as *const u32) + 4 * i as u32) as *const u32;
         i += 1;
         let offer = *slot;
         if offer == 0 || *((offer + offer::BUYER_CLUB_ID) as *const u32) != club {
@@ -8250,11 +8250,11 @@ pub(crate) unsafe extern "thiscall" fn get_exchange_offers_for_player(manager: u
         if matches!(state, 2 | 3 | 4 | 0x10 | 0x14) || (state == 0xf && *((offer + offer::RESPONSE_ROUND) as *const u8) >= 3) {
             continue;
         }
-        let l = Llist(*((offer + offer::EXCHANGE_PLAYERS) as *const usize));
+        let l = Llist(*((offer + offer::EXCHANGE_PLAYERS) as *const u32));
         if !l.is_null() {
-            l.set_cursor(((l.head() as u32)) as usize);
+            l.set_cursor(((l.head() as u32)) as u32);
             loop {
-                let in_the = exe::llist_get_next(*((*slot + offer::EXCHANGE_PLAYERS) as *const usize));
+                let in_the = exe::llist_get_next(*((*slot + offer::EXCHANGE_PLAYERS) as *const u32));
                 if in_the == 0 {
                     break;
                 }
@@ -8275,7 +8275,7 @@ pub(crate) unsafe extern "thiscall" fn get_exchange_offers_for_player(manager: u
 }
 
 /// Walks a game LLIST from head (+2) and returns each node's data (+0), next at +6.
-pub(crate) unsafe fn llist_data_values(l: Llist) -> Vec<usize> {
+pub(crate) unsafe fn llist_data_values(l: Llist) -> Vec<u32> {
     let mut v = Vec::new();
     let mut in_the = l.head();
     while in_the != 0 {
@@ -8287,7 +8287,7 @@ pub(crate) unsafe fn llist_data_values(l: Llist) -> Vec<usize> {
 
 /// Person -> club record of their contract (G_CLUB_TABLE + 581 x [contract+4]), contract stored in
 /// G_CONTRACT_LOOKUP_RESULT; 0 without.
-pub(crate) unsafe fn transfer_manager_contract_club(person: usize) -> usize {
+pub(crate) unsafe fn transfer_manager_contract_club(person: u32) -> u32 {
     let c = Contract(exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), person));
     write_usize(G_CONTRACT_LOOKUP_RESULT, c.addr());
     if c.is_null() {
@@ -8302,7 +8302,7 @@ pub(crate) unsafe fn transfer_manager_contract_club(person: usize) -> usize {
 /// and that of each exchange player (list `exchange_players()`, with the club of the target's contract,
 /// `exe::contract_manager_get_contract`).
 /// Original: `transfer_manager_close_offer_contract_offers` (0x8c6db0, transfer_manager.cpp, stdcall).
-pub(crate) unsafe extern "stdcall" fn transfer_manager_close_offer_contract_offers(offer: usize) {
+pub(crate) unsafe extern "stdcall" fn transfer_manager_close_offer_contract_offers(offer: u32) {
     let offer = Offer(offer);
     let id = offer.target_staff_id();
     let person = read_usize(G_STAFF_TABLE).wrapping_add(id.wrapping_mul(staff::SIZE));
@@ -8315,7 +8315,7 @@ pub(crate) unsafe extern "stdcall" fn transfer_manager_close_offer_contract_offe
     if l.is_null() {
         return;
     }
-    l.set_cursor(((l.head() as u32)) as usize);
+    l.set_cursor(((l.head() as u32)) as u32);
     let mut e = exe::llist_get_next(l);
     while e != 0 {
         // without the target’s contract the original reads [0] (crashes); the copy too
@@ -8329,7 +8329,7 @@ pub(crate) unsafe extern "stdcall" fn transfer_manager_close_offer_contract_offe
 
 /// Port of `queue_free_transfer`: appends a 9-byte record (id, reason, compensation) to the free-transfer queue (+0x92c) via the
 /// injected `anexar`; false if the person is on loan.
-pub(crate) unsafe fn queue_free_transfer_with(manager: TransferManagerFields, person: usize, reason: u8, compensation: u32, anexar: &mut dyn FnMut(usize, &[u8; 9])) -> bool {
+pub(crate) unsafe fn queue_free_transfer_with(manager: TransferManagerFields, person: u32, reason: u8, compensation: u32, anexar: &mut dyn FnMut(u32, &[u8; 9])) -> bool {
     if exe::contract_manager_get_loan_contract(read_usize(G_CONTRACT_MANAGER), person) != 0 {
         return false;
     }
@@ -8344,9 +8344,9 @@ pub(crate) unsafe fn queue_free_transfer_with(manager: TransferManagerFields, pe
 /// queues the player for a free transfer (id, reason and compensation), refusing players out on loan (error box
 /// `transfer_manager.cpp 3046`, nothing queued)
 /// Original: `TRANSFER_MANAGER::queue_free_transfer` (0x8c16b0, transfer_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn queue_free_transfer(manager: usize, person: usize, reason: u8, compensation: u32) {
-    let anexar_9: unsafe extern "thiscall" fn(usize, usize, u32) = core::mem::transmute(FN_LLIST_ADD_TAIL);
-    if !queue_free_transfer_with(TransferManagerFields(manager), person, reason, compensation, &mut |l, r| anexar_9(l, r.as_ptr() as usize, 9)) {
+pub(crate) unsafe extern "thiscall" fn queue_free_transfer(manager: u32, person: u32, reason: u8, compensation: u32) {
+    let anexar_9: unsafe extern "thiscall" fn(u32, u32, u32) = core::mem::transmute(FN_LLIST_ADD_TAIL as usize);
+    if !queue_free_transfer_with(TransferManagerFields(manager), person, reason, compensation, &mut |l, r| anexar_9(l, r.as_ptr() as u32, 9)) {
         show_error_at(TRANSFER_MANAGER_CPP, 0xbe6);
     }
 }
@@ -8358,7 +8358,7 @@ pub(crate) unsafe extern "thiscall" fn queue_free_transfer(manager: usize, perso
 /// have the player in the exchange list (`exchange_players()`); with `out`, puts the offer index in it
 /// (`exe::llist_add_tail`, 4 bytes). A player outside the database or without a contract: 0.
 /// Original: `TRANSFER_MANAGER::get_exchange_negotiations_for_player` (0x8c5fc0, transfer_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn get_exchange_negotiations_for_player(manager: usize, person: usize, out: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn get_exchange_negotiations_for_player(manager: u32, person: u32, out: u32) -> i32 {
     let manager = TransferManagerFields(manager);
     if person != 0 && *(person as *const i32) >= read_i32(G_STAFF_COUNT) {
         return 0;
@@ -8378,7 +8378,7 @@ pub(crate) unsafe extern "thiscall" fn get_exchange_negotiations_for_player(mana
     let mut total = 0;
     let mut i = 0;
     while i < manager.negotiation_capacity() as i32 {
-        let neg = Offer(read_usize(negotiations + i as usize * 4));
+        let neg = Offer(read_usize(negotiations + i as u32 * 4));
         i += 1;
         if neg.is_null() || (neg.buyer_club_id() as u32) != club {
             continue;
@@ -8397,7 +8397,7 @@ pub(crate) unsafe extern "thiscall" fn get_exchange_negotiations_for_player(mana
         if l.is_null() {
             continue;
         }
-        l.set_cursor(((l.head() as u32)) as usize);
+        l.set_cursor(((l.head() as u32)) as u32);
         let mut e = exe::llist_get_next(l);
         while e != 0 && *(e as *const u32) != read_u32(person) {
             e = exe::llist_get_next(l);
@@ -8414,10 +8414,10 @@ pub(crate) unsafe extern "thiscall" fn get_exchange_negotiations_for_player(mana
 }
 
 /// First offer in the manager's vector [this] (count [this+4]) whose target id (+0xc) is `id`, or 0.
-pub(crate) unsafe fn offer_for_player(this: TransferManagerFields, id: i32) -> usize {
+pub(crate) unsafe fn offer_for_player(this: TransferManagerFields, id: i32) -> u32 {
     let offers = read_usize(this.addr());
     let n = this.offer_capacity() as i32;
-    (0..n.max(0) as usize)
+    (0..n.max(0) as u32)
         .map(|i| read_usize(offers + 4 * i))
         .find(|&e| e != 0 && *((e + offer::TARGET_STAFF_ID) as *const i32) == id)
         .unwrap_or(0)
@@ -8430,7 +8430,7 @@ pub(crate) unsafe fn offer_for_player(this: TransferManagerFields, id: i32) -> u
 /// pointing to offers for the same person. Without `all`, the closed ones are left out (`transfer_offer_closed`,
 /// inlined here as in the original).
 /// Original: `TRANSFER_MANAGER::get_offers_for_player` (0x8c5cf0, transfer_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn get_offers_for_player(this: usize, person: *const i32, list: usize, all: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn get_offers_for_player(this: u32, person: *const i32, list: u32, all: u32) -> u32 {
     // the original reads the id before testing the pointer
     let id = core::ptr::read_volatile(person);
     if !person.is_null() && id >= read_i32(G_STAFF_COUNT) {
@@ -8450,10 +8450,10 @@ pub(crate) unsafe extern "thiscall" fn get_offers_for_player(this: usize, person
         }
         return 1;
     }
-    l.set_cursor(((l.head() as u32)) as usize);
+    l.set_cursor(((l.head() as u32)) as u32);
     let mut count = 0u32;
     loop {
-        let in_the = (exe::llist_get_next(read_usize(e.addr())) as u32) as usize;
+        let in_the = (exe::llist_get_next(read_usize(e.addr())) as u32) as u32;
         if in_the == 0 {
             break;
         }
@@ -8474,20 +8474,20 @@ pub(crate) unsafe extern "thiscall" fn get_offers_for_player(this: usize, person
 }
 
 /// 9-byte entry of the club (id +0) in the shopping list [this+0xdc].
-pub(crate) unsafe fn shopping_list_entry(this: usize, club: usize) -> usize {
-    (read_i32(club) as usize).wrapping_mul(9).wrapping_add(read_usize(this + shortlist_manager_fields::CLUB_SHORTLISTS))
+pub(crate) unsafe fn shopping_list_entry(this: u32, club: u32) -> u32 {
+    (read_i32(club) as u32).wrapping_mul(9).wrapping_add(read_usize(this + shortlist_manager_fields::CLUB_SHORTLISTS))
 }
 
 /// Clears bit `bit` of the player's flags (+0x86e) and removes their 13-byte record from the payment list at
 /// [manager+lista], shifting the rest down and decrementing the count.
-pub(crate) unsafe fn remove_from_payment_list(manager: TransferManagerFields, id: *const i32, bit: u8, list: usize, how_many: usize, key: usize) {
-    let marks = (manager.person_flags() as isize + *id as isize * 8) as *mut u8;
+pub(crate) unsafe fn remove_from_payment_list(manager: TransferManagerFields, id: *const i32, bit: u8, list: u32, how_many: u32, key: u32) {
+    let marks = (manager.person_flags() as i32 + *id as i32 * 8) as *mut u8;
     if *marks & bit != 0 {
         *marks -= bit;
     }
     let n = read_i32(manager.addr() + how_many);
     let base = read_usize(manager.addr() + list);
-    let Some(i) = (0..n.max(0) as usize).find(|&i| read_i32(base + i * 13 + key) == *id) else {
+    let Some(i) = (0..n.max(0) as u32).find(|&i| read_i32(base + i * 13 + key) == *id) else {
         return;
     };
     let mut j = i + 1;
@@ -8501,26 +8501,26 @@ pub(crate) unsafe fn remove_from_payment_list(manager: TransferManagerFields, id
 
 /// removes the player's next sale percentage (flag and list record)
 /// Original: `TRANSFER_MANAGER::remove_next_sale_percentage` (0x8cb4f0, transfer_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn remove_next_sale_percentage(manager: usize, id: *const i32) {
+pub(crate) unsafe extern "thiscall" fn remove_next_sale_percentage(manager: u32, id: *const i32) {
     remove_from_payment_list(TransferManagerFields(manager), id, 8, 0x880, 0x888, 9);
 }
 
 /// removes the first-team appearance bonus (flag and list record)
 /// Original: `TRANSFER_MANAGER::remove_first_team_appearance_money` (0x8cb590, transfer_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn remove_first_team_appearance_money(manager: usize, id: *const i32) {
+pub(crate) unsafe extern "thiscall" fn remove_first_team_appearance_money(manager: u32, id: *const i32) {
     remove_from_payment_list(TransferManagerFields(manager), id, 2, 0x88c, 0x894, 0);
 }
 
 /// removes the international appearance bonus (flag and list record)
 /// Original: `TRANSFER_MANAGER::remove_international_team_appearance_money` (0x8cb630, transfer_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn remove_international_team_appearance_money(manager: usize, id: *const i32) {
+pub(crate) unsafe extern "thiscall" fn remove_international_team_appearance_money(manager: u32, id: *const i32) {
     remove_from_payment_list(TransferManagerFields(manager), id, 4, 0x898, 0x8a0, 0);
 }
 
 /// Comparer regions for the payment-list removals: the flags byte, the counter and the whole list.
-pub(crate) unsafe fn payment_list_regions(manager: TransferManagerFields, id: *const i32, list: usize, how_many: usize) -> Vec<(usize, usize)> {
-    let marks = (manager.person_flags() as isize + *id as isize * 8) as usize;
-    let n = read_i32(manager.addr() + how_many).max(0) as usize;
+pub(crate) unsafe fn payment_list_regions(manager: TransferManagerFields, id: *const i32, list: u32, how_many: u32) -> Vec<(u32, u32)> {
+    let marks = (manager.person_flags() as i32 + *id as i32 * 8) as u32;
+    let n = read_i32(manager.addr() + how_many).max(0) as u32;
     let mut r = vec![(marks, 1), (manager.addr() + how_many, 4)];
     if n > 0 {
         r.push((read_usize(manager.addr() + list), n * 13));
@@ -8533,8 +8533,8 @@ pub(crate) unsafe fn payment_list_regions(manager: TransferManagerFields, id: *c
 /// found, writes into `club` (if not null) the contract's club (`G_CLUB_TABLE`, `club::SIZE` bytes per club, by the id
 /// `club()`) and returns 1; not found, clears the flag and returns 0.
 /// Original: `TRANSFER_MANAGER::get_agreed_contract_club` (0x8c5450, transfer_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn get_agreed_contract_club(manager: usize, id: *const i32, club: *mut usize) -> u32 {
-    let marks = |g: usize| (read_usize(g + transfer_manager_fields::PERSON_FLAGS) as isize + *id as isize * 8) as *mut u8;
+pub(crate) unsafe extern "thiscall" fn get_agreed_contract_club(manager: u32, id: *const i32, club: *mut u32) -> u32 {
+    let marks = |g: u32| (read_usize(g + transfer_manager_fields::PERSON_FLAGS) as i32 + *id as i32 * 8) as *mut u8;
     if *marks(manager) & 0x40 == 0 {
         return 0;
     }
@@ -8544,19 +8544,19 @@ pub(crate) unsafe extern "thiscall" fn get_agreed_contract_club(manager: usize, 
         return 0;
     }
     if !club.is_null() {
-        *club = (read_usize(G_CLUB_TABLE) as isize + (contract.club() as i32) as isize * (club::SIZE as isize)) as usize;
+        *club = (read_usize(G_CLUB_TABLE) as i32 + (contract.club() as i32) as i32 * (club::SIZE as i32)) as u32;
     }
     1
 }
 
 /// Address of person *id's 8-byte record in the transfer manager (+0x86e).
-pub(crate) unsafe fn staff_flags_entry(manager: TransferManagerFields, id: *const i32) -> usize {
-    (manager.person_flags() as isize + *id as isize * 8) as usize
+pub(crate) unsafe fn staff_flags_entry(manager: TransferManagerFields, id: *const i32) -> u32 {
+    (manager.person_flags() as i32 + *id as i32 * 8) as u32
 }
 
 /// records the player's national team match in the recent-matches bits
 /// Original: `TRANSFER_MANAGER::record_international_appearance` (0x8ce920, transfer_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn record_international_appearance(manager: usize, id: *const i32, number: i16) {
+pub(crate) unsafe extern "thiscall" fn record_international_appearance(manager: u32, id: *const i32, number: i16) {
     let r = staff_flags_entry(TransferManagerFields(manager), id);
     let bits = (r + person_transfer_record::RECENT_INTERNATIONAL_BITS) as *mut u16;
     let last = (r + person_transfer_record::LAST_INTERNATIONAL_MATCH) as *mut i16;
@@ -8571,27 +8571,27 @@ pub(crate) unsafe extern "thiscall" fn record_international_appearance(manager: 
 
 /// Pointer to person *id's flags byte in the transfer manager (+0x86e, 8 bytes per person).
 pub(crate) unsafe fn staff_flags_ptr(manager: TransferManagerFields, id: *const i32) -> *mut u8 {
-    (manager.person_flags() as isize + *id as isize * 8) as *mut u8
+    (manager.person_flags() as i32 + *id as i32 * 8) as *mut u8
 }
 
 /// sets the person's agreed-contract flag (0x40) in the transfer manager
 /// Original: `set_agreed_contract_flag` (0x8c5410, transfer_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn set_agreed_contract_flag(manager: usize, id: *const i32) {
+pub(crate) unsafe extern "thiscall" fn set_agreed_contract_flag(manager: u32, id: *const i32) {
     *staff_flags_ptr(TransferManagerFields(manager), id) |= 0x40;
 }
 
 /// clears the person's agreed-contract flag
 /// Original: `clear_agreed_contract_flag` (0x8c5430, transfer_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn clear_agreed_contract_flag(manager: usize, id: *const i32) {
+pub(crate) unsafe extern "thiscall" fn clear_agreed_contract_flag(manager: u32, id: *const i32) {
     *staff_flags_ptr(TransferManagerFields(manager), id) &= 0xbf;
 }
 
 /// the address of an offer slot (out of range, the table start)
 /// Original: `offer_slot` (0x8c61e0, transfer_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn offer_slot(table: usize, k: i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn offer_slot(table: u32, k: i32) -> u32 {
     let table = TransferManagerFields(table);
     let base = read_usize(table.addr());
-    if k < (table.offer_capacity() as i32) { (base as isize + 4 * k as isize) as usize } else { base }
+    if k < (table.offer_capacity() as i32) { (base as i32 + 4 * k as i32) as u32 } else { base }
 }
 
 /// Returns the selection limit from the match restriction table (`fill_squad_restrictions`), the first one present: type at +0, count at
@@ -8602,7 +8602,7 @@ pub(crate) unsafe extern "thiscall" fn offer_slot(table: usize, k: i32) -> usize
 /// 0xff): +5 or +3 (type 1), +2 or +0 (type 2), +0x16 with the count in +0x17 (type 3, the age in +1). The type goes in
 /// +0 and the count in +5.
 /// Original: `get_selection_limit` (0x8cf7e0, transfer_manager.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn get_selection_limit(this: usize, fixture: usize, out: *mut u8) {
+pub(crate) unsafe extern "thiscall" fn get_selection_limit(this: u32, fixture: u32, out: *mut u8) {
     core::ptr::write_unaligned(out as *mut u32, 0);
     core::ptr::write_unaligned(out.add(4) as *mut u16, 0);
     let mut t = [0u8; 0x2c];
@@ -8631,17 +8631,17 @@ pub(crate) unsafe extern "thiscall" fn get_selection_limit(this: usize, fixture:
 /// `person_flags()`), 0; otherwise the binary search (bsearch `exe::crt_bsearch`, 0xe-byte records in `work_permits()`,
 /// `work_permit_count()` of them, comparison 0x8e55c0) by the id. Null person: reads address 0 as the original.
 /// Original: `TRANSFER_MANAGER::find_work_permit` (0x8c7260, transfer_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn find_work_permit(this: usize, person: *const i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn find_work_permit(this: u32, person: *const i32) -> u32 {
     let this = TransferManagerFields(this);
     let id = core::ptr::read_volatile(person);
     if !person.is_null() && id >= read_usize(G_STAFF_COUNT) as i32 {
         return 0;
     }
-    if read_u8(this.person_flags().wrapping_add((id as usize).wrapping_mul(8))) & 0x20 == 0 {
+    if read_u8(this.person_flags().wrapping_add((id as u32).wrapping_mul(8))) & 0x20 == 0 {
         return 0; // without the permission flag
     }
     let key = id;
-    exe::crt_bsearch((&key) as *const i32 as usize, this.work_permits(), (this.work_permit_count()) as usize as u32, 0xe as u32, 0x8e55c0)
+    exe::crt_bsearch((&key) as *const i32 as u32, this.work_permits(), (this.work_permit_count()) as u32 as u32, 0xe as u32, 0x8e55c0)
 }
 
 /// Fills a vacated staff job: the first unemployed person of the club's nation in the wanted job (6, 8, 9, 10; 13 → 6,
@@ -8651,7 +8651,7 @@ pub(crate) unsafe extern "thiscall" fn find_work_permit(this: usize, person: *co
 /// today's date `G_CURRENT_DATE`, write and without reducing. Null club: the error box (`transfer_manager.cpp 10062`)
 /// and nothing else.
 /// Original: `fill_vacated_staff_job` (0x8cb6d0, transfer_manager.cpp, stdcall, ret 8).
-pub(crate) unsafe extern "stdcall" fn fill_vacated_staff_job(club: usize, job: u32) {
+pub(crate) unsafe extern "stdcall" fn fill_vacated_staff_job(club: u32, job: u32) {
     if club == 0 {
         return show_error_at(TRANSFER_MANAGER_CPP, 0x274e);
     }
@@ -8663,10 +8663,10 @@ pub(crate) unsafe extern "stdcall" fn fill_vacated_staff_job(club: usize, job: u
 
 /// is the person in list `transfer_manager_fields::FREE_TRANSFER_QUEUE`?
 /// Original: `person_in_transfer_list` (0x8c1870, transfer_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn person_in_transfer_list(t: usize, p: *const i32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn person_in_transfer_list(t: u32, p: *const i32) -> u32 {
     let t = TransferManagerFields(t);
     let list = Llist(t.addr() + transfer_manager_fields::FREE_TRANSFER_QUEUE);
-    list.set_cursor(((t.free_transfer_queue_head() as u32)) as usize);
+    list.set_cursor(((t.free_transfer_queue_head() as u32)) as u32);
     loop {
         let e = exe::llist_get_next(list);
         if e == 0 {
@@ -8698,7 +8698,7 @@ pub(crate) unsafe extern "thiscall" fn person_in_transfer_list(t: usize, p: *con
 /// (`exe::transfer_manager_review_ai_club_bid`), stopping if the offer became resolved. At the end, the offer goes on
 /// (`advance_offer_to_club_approval`).
 /// Original: `handle_player_rejected_terms` (0x8c28c0, transfer_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn handle_player_rejected_terms(this: usize, person: usize, index: i32, silencioso: u32) {
+pub(crate) unsafe extern "thiscall" fn handle_player_rejected_terms(this: u32, person: u32, index: i32, silencioso: u32) {
     let this = TransferManagerFields(this);
     let person = Staff(person);
     if index < 0 {
@@ -8707,7 +8707,7 @@ pub(crate) unsafe extern "thiscall" fn handle_player_rejected_terms(this: usize,
     if index >= this.offer_capacity() as i32 {
         return show_error_at(0xa8d514, 0xf4e);
     }
-    let slot = || read_usize(this.addr()).wrapping_add(index as usize * 4);
+    let slot = || read_usize(this.addr()).wrapping_add(index as u32 * 4);
     let o = Offer(read_usize(slot()));
     if o.is_null() {
         return;
@@ -8740,7 +8740,7 @@ pub(crate) unsafe extern "thiscall" fn handle_player_rejected_terms(this: usize,
         if exe::human_manager_is_human_club(buyer, 0, 1, 0, 0) == 0 {
             covered!("cpv_2 refusal noted in the list");
             // the original tests the byte with eax zeroed by the previous query (above, zero)
-            (exe::shortlist_manager_update_staff_status(this.shortlist_manager(), person, buyer, 1, (o.job_type() != job_kind::PLAYER) as u32) as usize); // cpv2: the refusal in the list
+            (exe::shortlist_manager_update_staff_status(this.shortlist_manager(), person, buyer, 1, (o.job_type() != job_kind::PLAYER) as u32) as u32); // cpv2: the refusal in the list
         }
         covered!("cpv_2 player refusal");
         exe::transfer_manager_schedule_offer(this, o, 0xa, 0); // cpv2: back in 10 days
@@ -8838,7 +8838,7 @@ pub(crate) unsafe extern "thiscall" fn handle_player_rejected_terms(this: usize,
     if silencioso == 0 {
         exe::transfer_manager_post_contract_response_news(this, person, seller, buyer, 4, o, 0, 0, new_price as u32);
     }
-    o.set_fee((new_price) as usize);
+    o.set_fee((new_price) as u32);
     if seller != 0 && exe::human_manager_is_human_club(seller, 0, 1, 0, 0) == 0 {
         exe::transfer_manager_ai_respond_to_bid(this, slot(), 1);
         if is_offer_resolved(o) {
@@ -8868,10 +8868,10 @@ pub(crate) unsafe extern "thiscall" fn handle_player_rejected_terms(this: usize,
 /// 3 and rescheduled in 1 day. Otherwise, with players in the exchange and a seller from the nation, by the same tests
 /// with the seller in the rules: on hold; the news, or refused (`reject_transfer_offer`); and the same rescheduling.
 /// Original: `hold_offers_at_window_close` (0x8c4e10, transfer_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn hold_offers_at_window_close(this: usize, nation: usize) {
+pub(crate) unsafe extern "thiscall" fn hold_offers_at_window_close(this: u32, nation: u32) {
     let this = TransferManagerFields(this);
     let of_nation = read_usize(exe::database_get_national_team(nation) + club::NATION);
-    let mut rules = 0usize;
+    let mut rules = 0u32;
     for k in 0..0x1c {
         let r = read_usize(this.addr() + transfer_manager_fields::TRANSFER_RULES + 4 * k);
         if read_usize(r + transfer_rules::NATION_ID) == of_nation {
@@ -8879,14 +8879,14 @@ pub(crate) unsafe extern "thiscall" fn hold_offers_at_window_close(this: usize, 
             break;
         }
     }
-    let accepted = |o: usize, club: usize| -> bool {
+    let accepted = |o: u32, club: u32| -> bool {
         if rules == 0 {
             return true;
         }
-        let segurar: unsafe extern "thiscall" fn(usize, usize, usize, usize, u32) -> u32 = core::mem::transmute(read_usize(read_usize(rules) + transfer_rules_vtable::CAN_MAKE_OFFER));
+        let segurar: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32) -> u32 = core::mem::transmute((read_usize(read_usize(rules) + transfer_rules_vtable::CAN_MAKE_OFFER)) as usize);
         segurar(rules, o, club, G_CURRENT_DATE, 0) == 0
     };
-    let mut i = 0usize;
+    let mut i = 0u32;
     while (i as i32) < this.offer_capacity() as i32 {
         let slot = read_usize(this.addr()).wrapping_add(i * 4);
         let o = read_usize(slot);
@@ -8921,7 +8921,7 @@ pub(crate) unsafe extern "thiscall" fn hold_offers_at_window_close(this: usize, 
             } else {
                 covered!("cpv_3 withdrawn in the window");
                 // the slot reread from [this] as in the original
-                exe::transfer_manager_withdraw_transfer_offer(this, (read_usize(this.addr()).wrapping_add((i - 1) * 4)) as *mut usize, 0, 0); // cpv3: o comprador retira
+                exe::transfer_manager_withdraw_transfer_offer(this, (read_usize(this.addr()).wrapping_add((i - 1) * 4)) as *mut u32, 0, 0); // cpv3: o comprador retira
             }
             if exe::human_manager_is_human_club(friendly_club_by_id(read_usize(o + offer::BUYER_CLUB_ID)), 0, 1, 0, 0) == 0 {
                 covered!("cpv_3 rescheduled in the window");
@@ -8961,7 +8961,7 @@ pub(crate) unsafe extern "thiscall" fn hold_offers_at_window_close(this: usize, 
             exe::transfer_manager_post_offer_on_hold_news(this, o, nation);
         } else {
             covered!("cpv_3 refused in the window");
-            exe::transfer_manager_reject_transfer_offer(this, (read_usize(this.addr()).wrapping_add((i - 1) * 4)) as usize as *mut usize, 0, 0); // cpv3: o vendedor recusa
+            exe::transfer_manager_reject_transfer_offer(this, (read_usize(this.addr()).wrapping_add((i - 1) * 4)) as u32 as *mut u32, 0, 0); // cpv3: o vendedor recusa
         }
         if exe::human_manager_is_human_club(friendly_club_by_id(read_usize(o + offer::BUYER_CLUB_ID)), 0, 1, 0, 0) == 0 {
             write_u8(o + offer::STATUS, 3);
@@ -8979,13 +8979,13 @@ pub(crate) unsafe extern "thiscall" fn hold_offers_at_window_close(this: usize, 
 /// `offer::SLOT_INDEX` (4 bytes) goes into the bucket (`exe::llist_add_tail`, which allocates); returns what
 /// `exe::llist_add_tail` returns. No SEH, no random draw.
 /// Original: `TRANSFER_MANAGER::schedule_offer` (0x8c6220, transfer_manager.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn schedule_offer(this: usize, offer: usize, days: u32, slices: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn schedule_offer(this: u32, offer: u32, days: u32, slices: u32) -> u32 {
     let this = TransferManagerFields(this);
     let offer = Offer(offer);
     covered!("cpn_5 schedule offer");
     if this.current_year() == 0 {
         let mut tmp = [0u8; 8];
-        exe::date_operator_3d(this.addr() + transfer_manager_fields::CURRENT_DATE, (tmp.as_mut_ptr()) as usize, G_CURRENT_DATE);
+        exe::date_operator_3d(this.addr() + transfer_manager_fields::CURRENT_DATE, (tmp.as_mut_ptr()) as u32, G_CURRENT_DATE);
         this.set_current_slice(read_u8(G_CURRENT_DAY_SLICE));
     }
     if days as u8 as i8 >= 0x32 {
@@ -9007,16 +9007,16 @@ pub(crate) unsafe extern "thiscall" fn schedule_offer(this: usize, offer: usize,
 /// vector) that qualify, the one with the highest value (`exe::transfer_offer_get_total_value` with 0, 0, 0, 1; the
 /// first on a tie). Otherwise 0.
 /// Original: `TRANSFER_MANAGER::find_highest_offer_for_player` (0x8cc930, transfer_manager.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn find_highest_offer_for_player(this: usize, player: *const u32, club: *const u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn find_highest_offer_for_player(this: u32, player: *const u32, club: *const u32) -> u32 {
     let this = TransferManagerFields(this);
     let id = *player;
-    if read_u8(this.person_flags().wrapping_add((id as usize).wrapping_mul(8)) + 1) == 0 {
+    if read_u8(this.person_flags().wrapping_add((id as u32).wrapping_mul(8)) + 1) == 0 {
         return 0;
     }
     let mut t = 0;
     let mut k = 0i32;
     while k < this.offer_capacity() as i32 {
-        let x = Offer(read_usize(read_usize(this.addr()).wrapping_add(k as usize * 4)));
+        let x = Offer(read_usize(read_usize(this.addr()).wrapping_add(k as u32 * 4)));
         if !x.is_null() && x.target_staff_id() as u32 == id {
             t = x.addr();
             break;
@@ -9031,7 +9031,7 @@ pub(crate) unsafe extern "thiscall" fn find_highest_offer_for_player(this: usize
         return if is_offer_eligible(Offer(t), *club) { t } else { 0 };
     }
     l.set_cursor(l.head());
-    let (mut melhor, mut maior) = (0usize, -1i32);
+    let (mut melhor, mut maior) = (0u32, -1i32);
     let mut e = exe::llist_get_next(l);
     while e != 0 {
         let o = read_usize(read_usize(this.addr()).wrapping_add(read_usize(e).wrapping_mul(4)));
@@ -9053,14 +9053,14 @@ pub(crate) unsafe extern "thiscall" fn find_highest_offer_for_player(this: usize
 /// `international_appearance_money()`, count `international_appearance_money_count()`, 0xd, 0x8b4e00)) by the key with
 /// the person's id at +0, the only field the comparison reads; found, the record; otherwise flag 4 is cleared and 0.
 /// Original: `TRANSFER_MANAGER::find_international_appearance_money` (0x8d0f00, transfer_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn find_international_appearance_money(this: usize, p: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn find_international_appearance_money(this: u32, p: u32) -> u32 {
     let this = TransferManagerFields(this);
     let m = (this.person_flags().wrapping_add(read_usize(p).wrapping_mul(8))) as *mut u8;
     if *m & 4 == 0 {
         return 0;
     }
     let key = [read_usize(p) as u32, 0, 0, 0];
-    let r = exe::crt_bsearch((key.as_ptr()) as usize, this.international_appearance_money(), (this.international_appearance_money_count()) as u32, 0xd, 0x8b4e00);
+    let r = exe::crt_bsearch((key.as_ptr()) as u32, this.international_appearance_money(), (this.international_appearance_money_count()) as u32, 0xd, 0x8b4e00);
     if r != 0 {
         return r;
     }
@@ -9077,7 +9077,7 @@ pub(crate) unsafe extern "thiscall" fn find_international_appearance_money(this:
 /// with the current and the former club), the former club (`appearance_clause::CLUB_ID`) receives (`add_players_sold`)
 /// and the current one pays (`pay_players_bought`), in signed 64 bits. Returns 1 if it paid.
 /// Original: `TRANSFER_MANAGER::pay_appearance_money` (0x8cb340, transfer_manager.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn pay_appearance_money(this: usize, player: usize, games: i32, kind: u32, arg: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn pay_appearance_money(this: u32, player: u32, games: i32, kind: u32, arg: u32) -> u32 {
     let c = shortlist_manager_get_contract_and_store(player);
     if c == 0 || friendly_club_by_id(read_usize(c + contract::CLUB)) == Club(0) {
         return 0;
@@ -9090,8 +9090,8 @@ pub(crate) unsafe extern "thiscall" fn pay_appearance_money(this: usize, player:
     if read_u8(r + appearance_clause::GAMES) as i8 as i32 != games || games <= 0 {
         return 0;
     }
-    let receber: unsafe extern "thiscall" fn(usize, u32, u32) = core::mem::transmute(FN_FINANCE_ADD_PLAYERS_SOLD);
-    let pay: unsafe extern "thiscall" fn(usize, u32, u32) = core::mem::transmute(FN_FINANCE_PAY_PLAYERS_BOUGHT);
+    let receber: unsafe extern "thiscall" fn(u32, u32, u32) = core::mem::transmute(FN_FINANCE_ADD_PLAYERS_SOLD as usize);
+    let pay: unsafe extern "thiscall" fn(u32, u32, u32) = core::mem::transmute(FN_FINANCE_PAY_PLAYERS_BOUGHT as usize);
     exe::transfer_manager_post_appearance_money_news(this, r, games, kind, arg);
     let f_old = exe::financetable_get_club_finance(read_usize(G_FINANCE_TABLE), friendly_club_by_id(read_usize(r + appearance_clause::CLUB_ID)));
     let c = shortlist_manager_get_contract_and_store(player);
@@ -9113,12 +9113,12 @@ pub(crate) unsafe extern "thiscall" fn pay_appearance_money(this: usize, player:
 /// `player_stats_reset_player` on a broken index); the cause (stack residue or a difference in the copy) is not isolated yet; the copy
 /// stays in the code and does not run
 /// Original: `TRANSFER_MANAGER::get_loan_period` (0x8d0590, transfer_manager.cpp, thiscall, ret 0x1c).
-pub(crate) unsafe extern "thiscall" fn transfer_manager_get_loan_period(this: usize, club: usize, a2: u32, player: usize, start_month: *mut i8, start_year: *mut u16, month: *mut i8, year: *mut u16) {
+pub(crate) unsafe extern "thiscall" fn transfer_manager_get_loan_period(this: u32, club: u32, a2: u32, player: u32, start_month: *mut i8, start_year: *mut u16, month: *mut i8, year: *mut u16) {
     let this = TransferManagerFields(this);
     let club = Club(club);
     let nation = club.nation().addr();
     let mut rule = this.transfer_rules();
-    for k in 0..0x1cusize {
+    for k in 0..0x1cu32 {
         let r = read_usize(this.addr() + transfer_manager_fields::TRANSFER_RULES + k * 4);
         if read_usize(r + transfer_rules::NATION_ID) == nation {
             if r != 0 {
@@ -9127,7 +9127,7 @@ pub(crate) unsafe extern "thiscall" fn transfer_manager_get_loan_period(this: us
             break;
         }
     }
-    let period: unsafe extern "thiscall" fn(usize, usize, u32, *mut i8, *mut u16, *mut i8, *mut u16, usize) = core::mem::transmute(read_usize(read_usize(rule) + transfer_rules_vtable::GET_LOAN_PERIOD));
+    let period: unsafe extern "thiscall" fn(u32, u32, u32, *mut i8, *mut u16, *mut i8, *mut u16, u32) = core::mem::transmute((read_usize(read_usize(rule) + transfer_rules_vtable::GET_LOAN_PERIOD)) as usize);
     period(rule, club.addr(), a2, start_month, start_year, month, year, player);
     let day = exe::date_get_day_of_month(G_CURRENT_DATE) as i32;
     let c = Contract(exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), player));
@@ -9142,7 +9142,7 @@ pub(crate) unsafe extern "thiscall" fn transfer_manager_get_loan_period(this: us
     // simplification: the original pushes the month and the year in registers with garbage above; 0x549f70 reads the byte and the word
     loop {
         let mut data = [0u8; 8];
-        let d = exe::date_date_549f70((data.as_mut_ptr() as usize) as usize as *mut [u16; 4], (day) as i32 as u32, (*month as i32) as i32 as u32, *year as u32, (-1) as i32 as u32);
+        let d = exe::date_date_549f70((data.as_mut_ptr() as u32) as u32 as *mut [u16; 4], (day) as i32 as u32, (*month as i32) as i32 as u32, *year as u32, (-1) as i32 as u32);
         if !is_after_contract_end(read_i16(d), read_i16(d + cm_date::YEAR) as u16, c) {
             return;
         }
@@ -9181,11 +9181,11 @@ pub(crate) unsafe extern "thiscall" fn transfer_manager_get_loan_period(this: us
 /// (`transfer_rules::NATION_ID`; `hold_offers_at_window_close`: push nation; mov ecx, esi -> thiscall, ret 4); a week
 /// from now and a window that opens: the virtual with 2.
 /// Original: `TRANSFER_MANAGER::update_transfer_window_news` (0x8c6bc0, transfer_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn update_transfer_window_news(this: usize, today: usize) {
+pub(crate) unsafe extern "thiscall" fn update_transfer_window_news(this: u32, today: u32) {
     let this = TransferManagerFields(this);
     let mut years = [0i16; 3];
     let mut d = [0u8; 8];
-    let pd = d.as_mut_ptr() as usize;
+    let pd = d.as_mut_ptr() as u32;
     exe::date_date_54a110(pd);
     let mut months = [0u8; 3];
     months[0] = exe::date_get_month(today).wrapping_sub(1);
@@ -9200,7 +9200,7 @@ pub(crate) unsafe extern "thiscall" fn update_transfer_window_news(this: usize, 
         years[2] = 1;
     }
     let (mut semana, mut ontem) = ([0u8; 8], [0u8; 8]);
-    let (ps, po) = (semana.as_mut_ptr() as usize, ontem.as_mut_ptr() as usize);
+    let (ps, po) = (semana.as_mut_ptr() as u32, ontem.as_mut_ptr() as u32);
     exe::date_add_weeks(today, (ps) as *mut [u8; 8], 1);
     exe::date_sub_days(today, po, 1);
     let mut v = this.transfer_windows();
@@ -9213,14 +9213,14 @@ pub(crate) unsafe extern "thiscall" fn update_transfer_window_news(this: usize, 
             }
             let year = (years[j] as u16).wrapping_add(read_i16(today + cm_date::YEAR) as u16);
             let (mut t, mut c) = ([0u8; 8], [0u8; 8]);
-            let r = exe::transfer_window_get_date(w, t.as_mut_ptr() as usize, year as u32);
-            exe::date_operator_3d(pd, c.as_mut_ptr() as usize, r);
+            let r = exe::transfer_window_get_date(w, t.as_mut_ptr() as u32, year as u32);
+            exe::date_operator_3d(pd, c.as_mut_ptr() as u32, r);
             let (hd, ha) = (read_i16(today), read_i16(today + cm_date::YEAR));
             let (dd, da, dw) = (read_i16(pd), read_i16(pd + cm_date::YEAR), read_usize(pd + cm_date::YEAR) as u32);
-            let rules = |w: usize| read_usize(this.addr() + transfer_manager_fields::TRANSFER_RULES + (read_u8(w) as i8 as isize * 4) as usize);
-            let aviso = |w: usize, code: u32| {
+            let rules = |w: u32| read_usize(this.addr() + transfer_manager_fields::TRANSFER_RULES + (read_u8(w) as i8 as i32 * 4) as u32);
+            let aviso = |w: u32, code: u32| {
                 let rg = rules(w);
-                let f: unsafe extern "thiscall" fn(usize, usize, u32, u32) = core::mem::transmute(read_usize(read_usize(rg) + transfer_rules_vtable::POST_DEADLINE_NEWS));
+                let f: unsafe extern "thiscall" fn(u32, u32, u32, u32) = core::mem::transmute((read_usize(read_usize(rg) + transfer_rules_vtable::POST_DEADLINE_NEWS)) as usize);
                 f(rg, w, code, dw);
             };
             if ha == da && hd == dd {
@@ -9252,7 +9252,7 @@ pub(crate) unsafe extern "thiscall" fn update_transfer_window_news(this: usize, 
 /// Index outside the list: the error box (`transfer_manager.cpp 3473` below 0, `3478` from `offer_capacity()` on) and
 /// nothing else.
 /// Original: `TRANSFER_MANAGER::note_terms_offered_to_main_player` (0x8c1f80, transfer_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn note_terms_offered_to_main_player(manager: usize, k: i32) {
+pub(crate) unsafe extern "thiscall" fn note_terms_offered_to_main_player(manager: u32, k: i32) {
     let manager = TransferManagerFields(manager);
     if k < 0 {
         return show_error_at(TRANSFER_MANAGER_CPP, 0xd91);
@@ -9260,7 +9260,7 @@ pub(crate) unsafe extern "thiscall" fn note_terms_offered_to_main_player(manager
     if k >= (manager.offer_capacity() as i32) {
         return show_error_at(TRANSFER_MANAGER_CPP, 0xd96);
     }
-    let offer = Offer(*((*(manager.addr() as *const usize) as isize + k as isize * 4) as *const usize));
+    let offer = Offer(*((*(manager.addr() as *const u32) as i32 + k as i32 * 4) as *const u32));
     if !offer.is_null() && offer.offer_type() != 1 {
         let state = (offer.addr() + offer::STATUS) as *mut u8;
         *state = (*state == 6) as u8 + 7;
@@ -9298,19 +9298,19 @@ pub(crate) unsafe extern "thiscall" fn note_terms_offered_to_main_player(manager
 /// with a pre-contract "set for role" (0xa96ae4), else with a total value "set to buy" (0xa96a90), else "set to sign"
 /// (0xa96a3c); the links to the buyer and to the person.
 /// Original: `TRANSFER_MANAGER::write_transfer_finalised_news_text` (0x8da8f0, transfer_manager.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn write_transfer_finalised_news_text(_this: usize, news: usize, full: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn write_transfer_finalised_news_text(_this: u32, news: u32, full: u32, out: u32) {
     let fmt = news_text_format();
     let slot = |k: u32| exe::newsitem_get_slot(news, k);
     let mut status = slot(9) as u8;
-    let hm = Staff(read_usize(G_SCREEN_RECORDS_MANAGER + 0x300 * read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize as usize));
+    let hm = Staff(read_usize(G_SCREEN_RECORDS_MANAGER + 0x300 * read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32 as u32));
     if !hm.is_null() && ![0xe, 3, 0x10, 2, 0x12, 0x11, 0xff].contains(&status) {
         let index = slot(6) as i32;
         let serial = slot(7);
         let tm = read_usize(G_TRANSFER_MANAGER);
         let arr = read_usize(tm);
-        let at = if index < read_i32(tm + 4) { arr.wrapping_add((index as usize).wrapping_mul(4)) } else { arr };
+        let at = if index < read_i32(tm + 4) { arr.wrapping_add((index as u32).wrapping_mul(4)) } else { arr };
         let o = Offer(read_usize(at));
-        let set: unsafe extern "thiscall" fn(usize, usize, u32, u32, i32, usize) = core::mem::transmute(FN_NEWS_SET_ITEM_SLOT); // News::set_item_slot
+        let set: unsafe extern "thiscall" fn(u32, u32, u32, u32, i32, u32) = core::mem::transmute(FN_NEWS_SET_ITEM_SLOT as usize); // News::set_item_slot
         let store = |v: u8| set(read_usize(G_NEWS), hm.addr(), read_u32(news + news_item::ID), 9, v as i8 as i32, news);
         if o.is_null() || (o.serial() as u32) != serial {
             store(0xff);
@@ -9318,7 +9318,7 @@ pub(crate) unsafe extern "thiscall" fn write_transfer_finalised_news_text(_this:
         } else {
             let st = o.status();
             if st != 0 {
-                let buyer = club_at(o.buyer_club_id() as i32 as isize).addr();
+                let buyer = club_at(o.buyer_club_id() as i32 as i32).addr();
                 let new = if hm.club_job().addr() == buyer {
                     match st { 0x12 | 3 => Some(st), 0xd | 0xe | 0x13 => Some(0xd), _ => None }
                 } else {
@@ -9333,7 +9333,7 @@ pub(crate) unsafe extern "thiscall" fn write_transfer_finalised_news_text(_this:
         }
     }
     let mut name = [0u8; 0x12c];
-    let np = name.as_ptr() as usize;
+    let np = name.as_ptr() as u32;
     if full != 0 {
         covered!("gra_11 finalised body");
         let (person, s1, s2, s3, buyer, seller) = (slot(0), slot(1), slot(2), slot(3), slot(4), slot(5));
@@ -9347,17 +9347,17 @@ pub(crate) unsafe extern "thiscall" fn write_transfer_finalised_news_text(_this:
         if swap != 0 {
             exe::utils_number_to_words(swap as i8 as i32, money.as_mut_ptr(), 0x32, 1);
             if swap == 1 {
-                fmt(players.as_mut_ptr() as usize, 0xa97210); // "a player"
+                fmt(players.as_mut_ptr() as u32, 0xa97210); // "a player"
             } else {
-                fmt(players.as_mut_ptr() as usize, 0xa91ba0, money.as_ptr() as usize); // "<number> players"
+                fmt(players.as_mut_ptr() as u32, 0xa91ba0, money.as_ptr() as u32); // "<number> players"
             }
         }
         news_text_person_name(s1, s2, s3, &mut name, 1, person);
-        let c4 = club_at(buyer as i32 as isize).addr();
-        let c5 = Club(club_at(seller as i32 as isize).addr());
+        let c4 = club_at(buyer as i32 as i32).addr();
+        let c5 = Club(club_at(seller as i32 as i32).addr());
         let (g4, g5) = (read_i8(c4 + club::SHORT_GENDER_NAME) as i32, (c5.short_gender_name() as i8) as i32);
         let (sn4, sn5) = (c4 + club::SHORT_NAME, c5.addr() + club::SHORT_NAME);
-        let (mp, pp) = (money.as_ptr() as usize, players.as_ptr() as usize);
+        let (mp, pp) = (money.as_ptr() as u32, players.as_ptr() as u32);
         if total > fee && pre_contract == 0 {
             news_text_money(total as u32, &mut money);
             if swap == 0 {
@@ -9386,9 +9386,9 @@ pub(crate) unsafe extern "thiscall" fn write_transfer_finalised_news_text(_this:
             covered!("gra_11 completion date");
             let mut date = [0u8; 8];
             let mut when = [0u8; 0xc8];
-            exe::new_date(date.as_mut_ptr() as usize, day, year);
-            date_string_no_weekday(date.as_ptr() as usize, when.as_mut_ptr() as usize, 0xc8, 0xff);
-            fmt(NEWS_TEXT_BUFFER, 0xa96ca8, 100, when.as_ptr() as usize);
+            exe::new_date(date.as_mut_ptr() as u32, day, year);
+            date_string_no_weekday(date.as_ptr() as u32, when.as_mut_ptr() as u32, 0xc8, 0xff);
+            fmt(NEWS_TEXT_BUFFER, 0xa96ca8, 100, when.as_ptr() as u32);
             news_text_append(out, NEWS_TEXT_BUFFER);
         }
         let has_seller = seller as i32 != -1;
@@ -9428,7 +9428,7 @@ pub(crate) unsafe extern "thiscall" fn write_transfer_finalised_news_text(_this:
         let pre_contract = slot(0xc) as u8;
         let job = slot(0x11) as u8;
         news_text_person_name(s1, s2, s3, &mut name, 5, person);
-        let c4 = club_at(buyer as i32 as isize).addr();
+        let c4 = club_at(buyer as i32 as i32).addr();
         let g4 = read_i8(c4 + club::SHORT_GENDER_NAME) as i32;
         let sn4 = c4 + club::SHORT_NAME;
         if exe::database_is_not_plain_player_job(job as i8) != 0 && pre_contract != 0 {
@@ -9445,8 +9445,8 @@ pub(crate) unsafe extern "thiscall" fn write_transfer_finalised_news_text(_this:
 }
 
 /// Comparer for `write_transfer_finalised_news_text`: the text side by side (`compare_text_writer`).
-pub(crate) unsafe extern "thiscall" fn compare_write_transfer_finalised_news_text(this: usize, news: usize, full: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_TRANSFER_FINALISED_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_transfer_finalised_news_text(this: u32, news: u32, full: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_TRANSFER_FINALISED_NEWS_TEXT as u32);
     compare_text_writer(out, || o(this, news, full, out), |t| write_transfer_finalised_news_text(this, news, full, t), || format!("write_transfer_finalised_news_text(news {:#x}, full {})", news, full));
 }
 
@@ -9486,7 +9486,7 @@ pub(crate) unsafe extern "thiscall" fn compare_write_transfer_finalised_news_tex
 /// 0xa95334 (0) or "rejects" 0xa952e4; agreed or another club: a loan "set for loan deal" 0xa95244, else by (club id +
 /// player id) mod 3 "set for" 0xa95298 (0) or "accepts offer" 0xa951f4; the player's link (always) and the club's.
 /// Original: `TRANSFER_MANAGER::write_contract_response_news_text` (0x8d9480, transfer_manager.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn write_contract_response_news_text(_this: usize, news: usize, full: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn write_contract_response_news_text(_this: u32, news: u32, full: u32, out: u32) {
     let fmt = news_text_format();
     let slot = |k: u32| exe::newsitem_get_slot(news, k);
     let s: [u32; 28] = core::array::from_fn(|k| if (6..9).contains(&k) && k != 6 { 0 } else { slot(k as u32) });
@@ -9499,10 +9499,10 @@ pub(crate) unsafe extern "thiscall" fn write_contract_response_news_text(_this: 
     let interest = (s[27] as i32 as f64 * read_f32(rdata::F32_0_001000000047) as f64) as f32 as f64; // f32 = 0.001 (x87, 53 bits, stored as f32)
     let count = slot(0x1c) as u8 as i8;
     let shown = if count > 3 { 3 } else { count };
-    let mut clubs = [0usize; 3];
+    let mut clubs = [0u32; 3];
     let mut i = 0i8;
     while i < shown {
-        clubs[i as usize] = club_at(exe::newsitem_get_slot(news, (i as u8).wrapping_add(0x1d) as u32) as i32 as isize).addr();
+        clubs[i as u32 as usize] = club_at(exe::newsitem_get_slot(news, (i as u8).wrapping_add(0x1d) as u32) as i32 as i32).addr();
         i += 1;
     }
     let mut agent = [0u8; 0x190];
@@ -9515,12 +9515,12 @@ pub(crate) unsafe extern "thiscall" fn write_contract_response_news_text(_this: 
     }
     let mut reasons = [0u8; 0x190];
     let mut name = [0u8; 0x190];
-    let np = name.as_ptr() as usize;
-    let player = staff_at(s0 as i32 as isize);
+    let np = name.as_ptr() as u32;
+    let player = staff_at(s0 as i32 as i32);
     if full != 0 {
         exe::database_format_name_from_ids(s1, s2, s3, name.as_mut_ptr(), 0x190, 1, s0);
-        let club = |id: u32| club_at(id as i32 as isize).addr();
-        let european = |c: usize| {
+        let club = |id: u32| club_at(id as i32 as i32).addr();
+        let european = |c: u32| {
             let nation = Nation(read_usize(c + club::NATION));
             if nation.is_null() { return false; }
             let continent = nation.continent();
@@ -9549,18 +9549,18 @@ pub(crate) unsafe extern "thiscall" fn write_contract_response_news_text(_this: 
                     covered!("gra_12 rejected over the money");
                     let mut money = [0u8; 0x64];
                     let amount = exe::cash_get_display_amount(&(s10 as u32), 6);
-                    exe::cash_format_money(money.as_mut_ptr() as usize, 0x64, amount, 6);
+                    exe::cash_format_money(money.as_mut_ptr() as u32, 0x64, amount, 6);
                     let mut second = [0u8; 0x12c];
                     exe::database_format_name_from_ids(s13, s14, s15, second.as_mut_ptr(), 0x12c, 1, s12);
-                    fmt(NEWS_TEXT_BUFFER, 0xa9663c, g4, g4, g5, g5, g4, g4, sn4, np, sn5, sn4, second.as_ptr() as usize, money.as_ptr() as usize);
-                    let p12 = staff_at(s12 as i32 as isize);
-                    if exe::database_staff_matches_names(p12, s13, s14, s15, 0usize) != 0 {
+                    fmt(NEWS_TEXT_BUFFER, 0xa9663c, g4, g4, g5, g5, g4, g4, sn4, np, sn5, sn4, second.as_ptr() as u32, money.as_ptr() as u32);
+                    let p12 = staff_at(s12 as i32 as i32);
+                    if exe::database_staff_matches_names(p12, s13, s14, s15, 0u32) != 0 {
                         exe::text_add_link(out, second.as_ptr(), 0x7d7, p12);
                     }
-                } else if refusal_reasons_text(s4, s5, s[18], s[22], flags, interest, reasons.as_mut_ptr() as usize) != 0
+                } else if refusal_reasons_text(s4, s5, s[18], s[22], flags, interest, reasons.as_mut_ptr() as u32) != 0
                     && interest > read_f64(rdata::F64_1_25)
                 {
-                    fmt(NEWS_TEXT_BUFFER, 0xa9657c, g4, g4, g5, g5, sn4, np, sn5, reasons.as_ptr() as usize);
+                    fmt(NEWS_TEXT_BUFFER, 0xa9657c, g4, g4, g5, g5, sn4, np, sn5, reasons.as_ptr() as u32);
                 } else {
                     fmt(NEWS_TEXT_BUFFER, 0xa964d8, g4, g4, g5, g5, sn4, np, sn5);
                 }
@@ -9576,13 +9576,13 @@ pub(crate) unsafe extern "thiscall" fn write_contract_response_news_text(_this: 
             let (c4, c5) = (club(s4), club(s5));
             let (g4, g5) = (read_i8(c4 + club::SHORT_GENDER_NAME) as i32, read_i8(c5 + club::SHORT_GENDER_NAME) as i32);
             let (sn4, sn5) = (c4 + club::SHORT_NAME, c5 + club::SHORT_NAME);
-            let standard = |t: usize| { fmt(NEWS_TEXT_BUFFER, t, g4, g4, g5, g5, sn4, np, sn5); };
-            let swapped = |t: usize| { fmt(NEWS_TEXT_BUFFER, t, g5, g5, g4, g4, np, sn5, sn4); };
+            let standard = |t: u32| { fmt(NEWS_TEXT_BUFFER, t, g4, g4, g5, g5, sn4, np, sn5); };
+            let swapped = |t: u32| { fmt(NEWS_TEXT_BUFFER, t, g5, g5, g4, g4, np, sn5, sn4); };
             if s4 as i32 == -1 {
                 if flags as u8 & 0x10 != 0 {
                     fmt(NEWS_TEXT_BUFFER, 0xa956f8, g5, g5, np, sn5);
                 } else if flags as u8 & 0x40 != 0 && s[22] as i32 > -1 {
-                    fmt(NEWS_TEXT_BUFFER, 0xa9561c, g5, g5, 100, np, sn5, other.as_ptr() as usize);
+                    fmt(NEWS_TEXT_BUFFER, 0xa9561c, g5, g5, 100, np, sn5, other.as_ptr() as u32);
                 } else {
                     fmt(NEWS_TEXT_BUFFER, 0xa955b4, g5, g5, np, sn5);
                 }
@@ -9610,11 +9610,11 @@ pub(crate) unsafe extern "thiscall" fn write_contract_response_news_text(_this: 
                 } else if flags & 0x200000 != 0 && european(c5) {
                     standard(0xa95d44);
                 } else if flags & 0x40 != 0 && s[22] as i32 > -1 {
-                    fmt(NEWS_TEXT_BUFFER, 0xa95c44, g4, g4, g5, g5, 100, sn4, np, sn5, other.as_ptr() as usize);
+                    fmt(NEWS_TEXT_BUFFER, 0xa95c44, g4, g4, g5, g5, 100, sn4, np, sn5, other.as_ptr() as u32);
                 } else if flags & 0x800 != 0 || flags & 4 != 0 {
                     swapped(0xa95814);
                 } else if flags & 0x100 != 0 && s[18] as i32 > -1 {
-                    fmt(NEWS_TEXT_BUFFER, 0xa95b30, g5, g5, g4, g4, np, sn5, sn4, agent.as_ptr() as usize);
+                    fmt(NEWS_TEXT_BUFFER, 0xa95b30, g5, g5, g4, g4, np, sn5, sn4, agent.as_ptr() as u32);
                 } else if flags & 0x40000000 != 0 && (s11 > 100000 || s10 > 100000) && b13 == 0 && flags & 0x400 != 0 {
                     swapped(if flags & 8 != 0 { 0xa95a34 } else { 0xa95964 });
                 } else {
@@ -9644,7 +9644,7 @@ pub(crate) unsafe extern "thiscall" fn write_contract_response_news_text(_this: 
             }
             n if n >= 3 => {
                 let [c0, c1, c2] = clubs;
-                let g = |c: usize| read_i8(c + club::SHORT_GENDER_NAME) as i32;
+                let g = |c: u32| read_i8(c + club::SHORT_GENDER_NAME) as i32;
                 let (g0, g1, g2) = (g(c0), g(c1), g(c2));
                 let (n0, n1, n2) = (c0 + club::SHORT_NAME, c1 + club::SHORT_NAME, c2 + club::SHORT_NAME);
                 if n == 3 {
@@ -9659,12 +9659,12 @@ pub(crate) unsafe extern "thiscall" fn write_contract_response_news_text(_this: 
         if sentence {
             covered!("gra_12 rejected clubs");
             news_text_append(out, NEWS_TEXT_BUFFER);
-            for &c in clubs.iter().take(shown.max(0) as usize) {
+            for &c in clubs.iter().take(shown.max(0) as u32 as usize) {
                 exe::text_add_link(out, (c + club::SHORT_NAME) as *const u8, 0x7d5, c);
             }
         }
         if s[22] as i32 > -1 {
-            exe::text_add_link(out, other.as_ptr(), 0x7d7, staff_at(s[22] as i32 as isize));
+            exe::text_add_link(out, other.as_ptr(), 0x7d7, staff_at(s[22] as i32 as i32));
         }
     } else {
         exe::database_format_name_from_ids(s1, s2, s3, name.as_mut_ptr(), 0x190, 5, s0);
@@ -9692,7 +9692,7 @@ pub(crate) unsafe extern "thiscall" fn write_contract_response_news_text(_this: 
                 0xa951f4 // "<name> accepts <club> offer"
             };
         }
-        let c = club_at(s5 as i32 as isize).addr();
+        let c = club_at(s5 as i32 as i32).addr();
         let g = read_i8(c + club::SHORT_GENDER_NAME) as i32;
         fmt(NEWS_TEXT_BUFFER, t, g, g, np, c + club::SHORT_NAME);
         exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
@@ -9702,8 +9702,8 @@ pub(crate) unsafe extern "thiscall" fn write_contract_response_news_text(_this: 
 }
 
 /// Comparer for `write_contract_response_news_text`: the text side by side (`compare_text_writer`).
-pub(crate) unsafe extern "thiscall" fn compare_write_contract_response_news_text(this: usize, news: usize, full: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_CONTRACT_RESPONSE_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_contract_response_news_text(this: u32, news: u32, full: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_CONTRACT_RESPONSE_NEWS_TEXT as u32);
     compare_text_writer(out, || o(this, news, full, out), |t| write_contract_response_news_text(this, news, full, t), || format!("write_contract_response_news_text(news {:#x}, full {})", news, full));
 }
 
@@ -9741,16 +9741,16 @@ pub(crate) unsafe extern "thiscall" fn compare_write_contract_response_news_text
 /// 0xa978cc, 1 "moves to" 0xa97914, 2 "seal deal" 0xa97968, otherwise "sign" 0xa979b8; the club's link and the
 /// person's (when the names still match).
 /// Original: `TRANSFER_MANAGER::write_transfer_completed_news_text` (0x8dc370, transfer_manager.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn write_transfer_completed_news_text(_this: usize, news: usize, full: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn write_transfer_completed_news_text(_this: u32, news: u32, full: u32, out: u32) {
     let fmt = news_text_format();
     let slot = |k: u32| exe::newsitem_get_slot(news, k);
     let mut name = [0u8; 0x12c];
-    let np = name.as_ptr() as usize;
+    let np = name.as_ptr() as u32;
     if full == 0 {
         let (s0, s1, s2, s3, s4) = (slot(0), slot(1), slot(2), slot(3), slot(4));
         let s15 = slot(0xf) as u8 as i8 as i32;
         exe::database_format_name_from_ids(s1, s2, s3, name.as_mut_ptr(), 0x12c, 5, s0);
-        let c = club_at(s4 as i32 as isize).addr();
+        let c = club_at(s4 as i32 as i32).addr();
         let g = read_i8(c + club::SHORT_GENDER_NAME) as i32;
         let sn = c + club::SHORT_NAME;
         match s15.wrapping_mul(s4 as i32).wrapping_add(s0 as i32) % 4 {
@@ -9782,19 +9782,19 @@ pub(crate) unsafe extern "thiscall" fn write_transfer_completed_news_text(_this:
         let mut i = 0i8;
         while i < shown {
             let ids = [next(), next(), next(), next()];
-            swap_ids[i as usize] = ids;
-            exe::database_format_name_from_ids(ids[1], ids[2], ids[3], swap_names[i as usize].as_mut_ptr(), 0x12c, 1, ids[0]);
+            swap_ids[i as u32 as usize] = ids;
+            exe::database_format_name_from_ids(ids[1], ids[2], ids[3], swap_names[i as u32 as usize].as_mut_ptr(), 0x12c, 1, ids[0]);
             i += 1;
         }
-        let pp = players.as_mut_ptr() as usize;
+        let pp = players.as_mut_ptr() as u32;
         match swaps {
             1 => players[..0x12c].copy_from_slice(&swap_names[0]),
-            2 => { fmt(pp, 0xa91c40, swap_names[0].as_ptr() as usize, swap_names[1].as_ptr() as usize); }
-            3 => { fmt(pp, 0xa91bc0, swap_names[0].as_ptr() as usize, swap_names[1].as_ptr() as usize, swap_names[2].as_ptr() as usize); }
+            2 => { fmt(pp, 0xa91c40, swap_names[0].as_ptr() as u32, swap_names[1].as_ptr() as u32); }
+            3 => { fmt(pp, 0xa91bc0, swap_names[0].as_ptr() as u32, swap_names[1].as_ptr() as u32, swap_names[2].as_ptr() as u32); }
             _ => {
                 let mut words = [0u8; 0x34];
                 exe::utils_number_to_words(swaps as i32, words.as_mut_ptr(), 0x32, 1);
-                fmt(pp, 0xa91ba0, words.as_ptr() as usize); // "<number> players"
+                fmt(pp, 0xa91ba0, words.as_ptr() as u32); // "<number> players"
             }
         }
     }
@@ -9805,14 +9805,14 @@ pub(crate) unsafe extern "thiscall" fn write_transfer_completed_news_text(_this:
         let strengths = exe::newsitem_get_slot(news, counter as u32);
         counter = counter.wrapping_add(1);
         let positions = exe::newsitem_get_slot(news, counter as u32);
-        let position_gender = exe::write_position_name(positions, kind_text.as_mut_ptr() as usize, 0xc8, 1);
-        type_gender = exe::write_player_description(s0 as i32, positions, strengths, kind_text.as_mut_ptr() as usize, 0xc8, position_gender as u32, 1);
+        let position_gender = exe::write_position_name(positions, kind_text.as_mut_ptr() as u32, 0xc8, 1);
+        type_gender = exe::write_player_description(s0 as i32, positions, strengths, kind_text.as_mut_ptr() as u32, 0xc8, position_gender as u32, 1);
     } else {
         type_gender = counter;
     }
     exe::database_format_name_from_ids(s1, s2, s3, name.as_mut_ptr(), 0x12c, 1, s0);
-    let c4 = club_at(buyer as i32 as isize).addr();
-    let c5 = club_at(seller as i32 as isize).addr();
+    let c4 = club_at(buyer as i32 as i32).addr();
+    let c5 = club_at(seller as i32 as i32).addr();
     // a porting defect, as in `write_offer_made_news_text`: with no selling club (-1) the gender was read 0x245 bytes
     // before the club table, which in the standalone exe is unmapped (the crash of 18/12/2026, a free transfer's
     // completed news); it is read only when there is a seller, the only case that uses it
@@ -9820,18 +9820,18 @@ pub(crate) unsafe extern "thiscall" fn write_transfer_completed_news_text(_this:
     let g5 = if seller as i32 > -1 { read_i8(c5 + club::SHORT_GENDER_NAME) as i32 } else { 0 };
     let (sn4, sn5) = (c4 + club::SHORT_NAME, c5 + club::SHORT_NAME);
     let n = type_gender as i8 as i32;
-    let kt = kind_text.as_ptr() as usize;
+    let kt = kind_text.as_ptr() as u32;
     let has_seller = seller as i32 > -1;
     let mut money = [0u8; 0x34];
-    let mp = money.as_ptr() as usize;
-    let pl = players.as_ptr() as usize;
+    let mp = money.as_ptr() as u32;
+    let pl = players.as_ptr() as u32;
     let with_date = year as u16 != 0;
     let mut when = [0u8; 0xc8];
-    let wp = when.as_ptr() as usize;
+    let wp = when.as_ptr() as u32;
     let long_date = |when: &mut [u8; 0xc8]| {
         let mut date = [0u8; 8];
-        exe::new_date(date.as_mut_ptr() as usize, day, year);
-        exe::date_get_long_date_string(date.as_ptr() as usize, when.as_mut_ptr() as usize, 0xc8, 0xff);
+        exe::new_date(date.as_mut_ptr() as u32, day, year);
+        exe::date_get_long_date_string(date.as_ptr() as u32, when.as_mut_ptr() as u32, 0xc8, 0xff);
     };
     // the "no year" texts of a player with no fee, shared with the done move without swaps
     let free_in_the_year = |kind: i8| {
@@ -9922,28 +9922,28 @@ pub(crate) unsafe extern "thiscall" fn write_transfer_completed_news_text(_this:
         if !same {
             covered!("gra_13 appearance clause");
             if fee != 0 {
-                fmt(NEWS_TEXT_BUFFER, 0xa97a54, total.as_ptr() as usize); // "The fee may be increased to ..."
+                fmt(NEWS_TEXT_BUFFER, 0xa97a54, total.as_ptr() as u32); // "The fee may be increased to ..."
             } else {
-                fmt(NEWS_TEXT_BUFFER, 0xa97a00, total.as_ptr() as usize); // "A fee of ... may be payable ..."
+                fmt(NEWS_TEXT_BUFFER, 0xa97a00, total.as_ptr() as u32); // "A fee of ... may be payable ..."
             }
             news_text_append(out, NEWS_TEXT_BUFFER);
         }
     }
     news_text_link_person(out, &name, s0, s1, s2, s3, 0x7d7);
     if swaps > 0 && swaps <= 3 {
-        for i in 0..swaps as usize {
-            let [id, a, b, c] = swap_ids[i];
-            let person = staff_at(id as i32 as isize);
-            if exe::database_staff_matches_names(person, a, b, c, 0usize) != 0 {
-                exe::text_add_link(out, swap_names[i].as_ptr(), 0x7d7, person);
+        for i in 0..swaps as u32 {
+            let [id, a, b, c] = swap_ids[i as usize];
+            let person = staff_at(id as i32 as i32);
+            if exe::database_staff_matches_names(person, a, b, c, 0u32) != 0 {
+                exe::text_add_link(out, swap_names[i as usize].as_ptr(), 0x7d7, person);
             }
         }
     }
 }
 
 /// Comparer for `write_transfer_completed_news_text`: the text side by side (`compare_text_writer`).
-pub(crate) unsafe extern "thiscall" fn compare_write_transfer_completed_news_text(this: usize, news: usize, full: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_TRANSFER_COMPLETED_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_transfer_completed_news_text(this: u32, news: u32, full: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_TRANSFER_COMPLETED_NEWS_TEXT as u32);
     compare_text_writer(out, || o(this, news, full, out), |t| write_transfer_completed_news_text(this, news, full, t), || format!("write_transfer_completed_news_text(news {:#x}, full {})", news, full));
 }
 
@@ -9983,32 +9983,32 @@ pub(crate) unsafe extern "thiscall" fn compare_write_transfer_completed_news_tex
 /// The headline: "transfer bid for" (0xa8f578) with the club of slot 4 and the name (mode 5); its link and the
 /// person's.
 /// Original: `TRANSFER_MANAGER::write_offer_made_news_text` (0x8d3520, transfer_manager.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn write_offer_made_news_text(_this: usize, news: usize, full: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn write_offer_made_news_text(_this: u32, news: u32, full: u32, out: u32) {
     let fmt = news_text_format();
     let slot = |k: u32| exe::newsitem_get_slot(news, k);
-    let hm = read_usize(G_SCREEN_RECORDS_MANAGER + 0x300 * read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize as usize);
+    let hm = read_usize(G_SCREEN_RECORDS_MANAGER + 0x300 * read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32 as u32);
     let mut status = slot(9) as u8;
     if status == 0 {
         let index = slot(6) as i32;
         let serial = slot(7);
         let tm = read_usize(G_TRANSFER_MANAGER);
         let arr = read_usize(tm);
-        let at = if index < read_i32(tm + 4) { arr.wrapping_add((index as usize).wrapping_mul(4)) } else { arr };
+        let at = if index < read_i32(tm + 4) { arr.wrapping_add((index as u32).wrapping_mul(4)) } else { arr };
         let o = Offer(read_usize(at));
         if !o.is_null() && (o.serial() as u32) == serial && o.status() != 0 {
             covered!("gra_14 offer status stored");
             status = o.status();
-            let set: unsafe extern "thiscall" fn(usize, usize, u32, u32, i32, usize) = core::mem::transmute(FN_NEWS_SET_ITEM_SLOT); // News::set_item_slot
-            let hm2 = read_usize(G_SCREEN_RECORDS_MANAGER + 0x300 * read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize as usize);
+            let set: unsafe extern "thiscall" fn(u32, u32, u32, u32, i32, u32) = core::mem::transmute(FN_NEWS_SET_ITEM_SLOT as usize); // News::set_item_slot
+            let hm2 = read_usize(G_SCREEN_RECORDS_MANAGER + 0x300 * read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32 as u32);
             set(read_usize(G_NEWS), hm2, read_u32(news + news_item::ID), 9, status as i8 as i32, news);
         }
     }
     let mut name = [0u8; 0x12c];
-    let np = name.as_ptr() as usize;
+    let np = name.as_ptr() as u32;
     if full == 0 {
         let (s0, s1, s2, s3, s4) = (slot(0), slot(1), slot(2), slot(3), slot(4));
         exe::database_format_name_from_ids(s1, s2, s3, name.as_mut_ptr(), 0x12c, 5, s0);
-        let c = club_at(s4 as i32 as isize).addr();
+        let c = club_at(s4 as i32 as i32).addr();
         let g = read_i8(c + club::SHORT_GENDER_NAME) as i32;
         fmt(NEWS_TEXT_BUFFER, 0xa8f578, g, g, c + club::SHORT_NAME, np); // "<club> transfer bid for <name>"
         exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
@@ -10030,7 +10030,7 @@ pub(crate) unsafe extern "thiscall" fn write_offer_made_news_text(_this: usize, 
     let start_kind = slot(0x12) as u8; // 3 = when his contract expires, 5 = the next window
     let swaps = slot(0x17) as u8 as i8;
     let someone_else = if seller as i32 != -1 {
-        let m = read_usize(club_at(seller as i32 as isize).addr() + club::MANAGER);
+        let m = read_usize(club_at(seller as i32 as i32).addr() + club::MANAGER);
         m == 0 || m != hm
     } else {
         false
@@ -10047,26 +10047,26 @@ pub(crate) unsafe extern "thiscall" fn write_offer_made_news_text(_this: usize, 
                 *v = exe::newsitem_get_slot(news, counter as u32);
                 counter = counter.wrapping_add(1);
             }
-            swap_ids[i as usize] = ids;
-            exe::database_format_name_from_ids(ids[1], ids[2], ids[3], swap_names[i as usize].as_mut_ptr(), 0x12c, 1, ids[0]);
+            swap_ids[i as u32 as usize] = ids;
+            exe::database_format_name_from_ids(ids[1], ids[2], ids[3], swap_names[i as u32 as usize].as_mut_ptr(), 0x12c, 1, ids[0]);
             i += 1;
         }
-        let pp = players.as_mut_ptr() as usize;
+        let pp = players.as_mut_ptr() as u32;
         match swaps {
             1 => players[..0x12c].copy_from_slice(&swap_names[0]),
-            2 => { fmt(pp, 0xa91c40, swap_names[0].as_ptr() as usize, swap_names[1].as_ptr() as usize); }
-            3 => { fmt(pp, 0xa91bc0, swap_names[0].as_ptr() as usize, swap_names[1].as_ptr() as usize, swap_names[2].as_ptr() as usize); }
+            2 => { fmt(pp, 0xa91c40, swap_names[0].as_ptr() as u32, swap_names[1].as_ptr() as u32); }
+            3 => { fmt(pp, 0xa91bc0, swap_names[0].as_ptr() as u32, swap_names[1].as_ptr() as u32, swap_names[2].as_ptr() as u32); }
             _ => {
                 let mut words = [0u8; 0x34];
                 exe::utils_number_to_words(swaps as i32, words.as_mut_ptr(), 0x32, 1);
-                fmt(pp, 0xa91ba0, words.as_ptr() as usize); // "<number> players"
+                fmt(pp, 0xa91ba0, words.as_ptr() as u32); // "<number> players"
             }
         }
     }
     exe::database_format_name_from_ids(s1, s2, s3, name.as_mut_ptr(), 0x12c, 1, s0);
     let job = exe::newsitem_get_slot(news, counter as u32) as u8;
-    let c4 = club_at(bidder as i32 as isize).addr();
-    let c5 = club_at(seller as i32 as isize).addr();
+    let c4 = club_at(bidder as i32 as i32).addr();
+    let c5 = club_at(seller as i32 as i32).addr();
     let g4 = read_i8(c4 + club::GENDER_NAME) as i32; // the bidding club by its long name
     let n4 = c4 + club::NAME;
     // the selling club is read only when there is one, like the original (a free agent's seller is -1: club -1 is
@@ -10074,10 +10074,10 @@ pub(crate) unsafe extern "thiscall" fn write_offer_made_news_text(_this: usize, 
     let g5 = if seller as i32 > -1 { read_i8(c5 + club::SHORT_GENDER_NAME) as i32 } else { 0 };
     let sn5 = c5 + club::SHORT_NAME;
     // the third club (slot 17) by its long name, read only on the paths that use it (it is −1 on the others)
-    let c17 = || club_at(third as isize).addr();
-    let pl = players.as_ptr() as usize;
+    let c17 = || club_at(third as i32).addr();
+    let pl = players.as_ptr() as u32;
     let mut money = [0u8; 0x34];
-    let mp = money.as_ptr() as usize;
+    let mp = money.as_ptr() as u32;
     if contract != 0 {
         let mut job_gender = flags as i8; // the original writes the gender over the flags' byte
         let r = exe::database_get_job_name(job as u32, 0, 0, &mut job_gender);
@@ -10092,11 +10092,11 @@ pub(crate) unsafe extern "thiscall" fn write_offer_made_news_text(_this: usize, 
         } else {
             let date_text = |when: &mut [u8; 0xc8]| {
                 let mut date = [0u8; 8];
-                exe::new_date(date.as_mut_ptr() as usize, day, year);
-                exe::date_get_long_date_string(date.as_ptr() as usize, when.as_mut_ptr() as usize, 0xc8, 0xff);
+                exe::new_date(date.as_mut_ptr() as u32, day, year);
+                exe::date_get_long_date_string(date.as_ptr() as u32, when.as_mut_ptr() as u32, 0xc8, 0xff);
             };
             let mut when = [0u8; 0xc8];
-            let wp = when.as_ptr() as usize;
+            let wp = when.as_ptr() as u32;
             if someone_else {
                 if contract_kind == 1 || contract_kind == 3 {
                     fmt(NEWS_TEXT_BUFFER, 0xa91668, g4, g4, g5, g5, n4, sn5, np);
@@ -10127,7 +10127,7 @@ pub(crate) unsafe extern "thiscall" fn write_offer_made_news_text(_this: usize, 
         let mut fee_text = [0u8; 0x34];
         news_text_money(total as u32, &mut money);
         news_text_money(fee as u32, &mut fee_text);
-        let fp = fee_text.as_ptr() as usize;
+        let fp = fee_text.as_ptr() as u32;
         if swaps == 0 {
             if someone_else {
                 match kind {
@@ -10241,19 +10241,19 @@ pub(crate) unsafe extern "thiscall" fn write_offer_made_news_text(_this: usize, 
     }
     news_text_link_person(out, &name, s0, s1, s2, s3, 0x7d7);
     if swaps > 0 && swaps <= 3 {
-        for i in 0..swaps as usize {
-            let [id, a, b, c] = swap_ids[i];
-            let person = staff_at(id as i32 as isize);
-            if exe::database_staff_matches_names(person, a, b, c, 0usize) != 0 {
-                exe::text_add_link(out, swap_names[i].as_ptr(), 0x7d7, person);
+        for i in 0..swaps as u32 {
+            let [id, a, b, c] = swap_ids[i as usize];
+            let person = staff_at(id as i32 as i32);
+            if exe::database_staff_matches_names(person, a, b, c, 0u32) != 0 {
+                exe::text_add_link(out, swap_names[i as usize].as_ptr(), 0x7d7, person);
             }
         }
     }
 }
 
 /// Comparer for `write_offer_made_news_text`: the text side by side (`compare_text_writer`).
-pub(crate) unsafe extern "thiscall" fn compare_write_offer_made_news_text(this: usize, news: usize, full: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_OFFER_MADE_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_offer_made_news_text(this: u32, news: u32, full: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_OFFER_MADE_NEWS_TEXT as u32);
     compare_text_writer(out, || o(this, news, full, out), |t| write_offer_made_news_text(this, news, full, t), || format!("write_offer_made_news_text(news {:#x}, full {})", news, full));
 }
 
@@ -10315,19 +10315,19 @@ pub(crate) unsafe extern "thiscall" fn compare_write_offer_made_news_text(this: 
 /// (`exe::awol_clear_awol`); the squad reactions (`process_transfer_squad_reactions`). The SEH frame only matters for
 /// exceptions.
 /// Original: `TRANSFER_MANAGER::move_player_to_club` (0x8c9720, transfer_manager.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn transfer_manager_move_player_to_club(this: usize, person: usize, club: usize, offer: usize) {
+pub(crate) unsafe extern "thiscall" fn transfer_manager_move_player_to_club(this: u32, person: u32, club: u32, offer: u32) {
     let mut local = [0u8; 0x80];
-    let l = local.as_mut_ptr() as usize;
+    let l = local.as_mut_ptr() as u32;
     exe::new_staff_contract(l);
     exe::date_date_54a110(l + contract_offer::OFFER_DATE);
     let mut record = [0u8; 0x28];
-    move_to_club_body(this, Staff(person), Club(club), Offer(offer), l, record.as_mut_ptr() as usize);
+    move_to_club_body(this, Staff(person), Club(club), Offer(offer), l, record.as_mut_ptr() as u32);
 }
 
 /// Comparer for `transfer_manager_move_player_to_club`: the original only (it moves the person between clubs, signs
 /// the contract, writes the past transfers, draws random numbers and posts news; it cannot run twice).
-pub(crate) unsafe extern "thiscall" fn compare_transfer_manager_move_player_to_club(this: usize, person: usize, club: usize, offer: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize)>(IDX_TRANSFER_MANAGER_MOVE_PLAYER_TO_CLUB)(this, person, club, offer) // simplification: original only
+pub(crate) unsafe extern "thiscall" fn compare_transfer_manager_move_player_to_club(this: u32, person: u32, club: u32, offer: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_TRANSFER_MANAGER_MOVE_PLAYER_TO_CLUB as u32)(this, person, club, offer) // simplification: original only
 }
 
 /// Writes the headline or the body of the news that a club may discuss a contract with a person, and the state of the
@@ -10342,7 +10342,7 @@ pub(crate) unsafe extern "thiscall" fn compare_transfer_manager_move_player_to_c
 /// the links to the club of slot 4 (when ≥ 0) and of slot 5, and to the person (0x7d7) when the names still match. The
 /// headline: "Offer contract to" (0xa94b0c) with the name (mode 5) and the person's link.
 /// Original: `TRANSFER_MANAGER::write_contract_talks_news_text` (0x8d7fb0, transfer_manager.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn write_contract_talks_news_text(_this: usize, news: usize, full: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn write_contract_talks_news_text(_this: u32, news: u32, full: u32, out: u32) {
     let fmt = news_text_format();
     let slot = |k: u32| exe::newsitem_get_slot(news, k);
     let person = slot(0);
@@ -10352,15 +10352,15 @@ pub(crate) unsafe extern "thiscall" fn write_contract_talks_news_text(_this: usi
         let serial = slot(8);
         let tm = read_usize(G_TRANSFER_MANAGER);
         let arr = read_usize(tm);
-        let at = if index < read_i32(tm + 4) { arr.wrapping_add((index as usize).wrapping_mul(4)) } else { arr };
+        let at = if index < read_i32(tm + 4) { arr.wrapping_add((index as u32).wrapping_mul(4)) } else { arr };
         let o = Offer(read_usize(at));
         if !o.is_null() && (o.serial() as u32) == serial {
-            let status: unsafe extern "thiscall" fn(usize, u32) -> u8 = core::mem::transmute(FN_TRANSFER_OFFER_GET_PLAYER_TALKS_STATUS); // TRANSFER_OFFER::get_player_talks_status
+            let status: unsafe extern "thiscall" fn(u32, u32) -> u8 = core::mem::transmute(FN_TRANSFER_OFFER_GET_PLAYER_TALKS_STATUS as usize); // TRANSFER_OFFER::get_player_talks_status
             state = status(o.addr(), person);
             if state != 0 {
                 covered!("mke_5 talks state stored");
-                let hm = read_usize(G_SCREEN_RECORDS_MANAGER + 0x300 * read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize as usize);
-                let set: unsafe extern "thiscall" fn(usize, usize, u32, u32, i32, usize) = core::mem::transmute(FN_NEWS_SET_ITEM_SLOT); // News::set_item_slot
+                let hm = read_usize(G_SCREEN_RECORDS_MANAGER + 0x300 * read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32 as u32);
+                let set: unsafe extern "thiscall" fn(u32, u32, u32, u32, i32, u32) = core::mem::transmute(FN_NEWS_SET_ITEM_SLOT as usize); // News::set_item_slot
                 set(read_usize(G_NEWS), hm, read_u32(news + news_item::ID), 9, state as i8 as i32, 0);
             }
         }
@@ -10369,11 +10369,11 @@ pub(crate) unsafe extern "thiscall" fn write_contract_talks_news_text(_this: usi
     if full != 0 {
         let (s1, s2, s3, s4, s5, s10) = (slot(1), slot(2), slot(3), slot(4), slot(5), slot(0xa));
         news_text_person_name(s1, s2, s3, &mut name, 1, person);
-        let c4 = Club(club_at(s4 as i32 as isize).addr());
-        let c5 = Club(club_at(s5 as i32 as isize).addr());
+        let c4 = Club(club_at(s4 as i32 as i32).addr());
+        let c5 = Club(club_at(s5 as i32 as i32).addr());
         let g4 = (c4.short_gender_name() as i8) as i32;
         let g5 = (c5.short_gender_name() as i8) as i32;
-        fmt(NEWS_TEXT_BUFFER, 0xa94c24, g4, g4, g5, g5, c4.addr() + club::SHORT_NAME, c5.addr() + club::SHORT_NAME, name.as_ptr() as usize);
+        fmt(NEWS_TEXT_BUFFER, 0xa94c24, g4, g4, g5, g5, c4.addr() + club::SHORT_NAME, c5.addr() + club::SHORT_NAME, name.as_ptr() as u32);
         exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
         match state {
             1 => {
@@ -10394,15 +10394,15 @@ pub(crate) unsafe extern "thiscall" fn write_contract_talks_news_text(_this: usi
     } else {
         let (s1, s2, s3) = (slot(1), slot(2), slot(3));
         news_text_person_name(s1, s2, s3, &mut name, 5, person);
-        fmt(NEWS_TEXT_BUFFER, 0xa94b0c, name.as_ptr() as usize); // "Offer contract to <name>"
+        fmt(NEWS_TEXT_BUFFER, 0xa94b0c, name.as_ptr() as u32); // "Offer contract to <name>"
         exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
         news_text_link_person(out, &name, person, s1, s2, s3, 0x7d7);
     }
 }
 
 /// Comparer for `write_contract_talks_news_text`: the text side by side (`compare_text_writer`).
-pub(crate) unsafe extern "thiscall" fn compare_write_contract_talks_news_text(this: usize, news: usize, full: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_CONTRACT_TALKS_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_contract_talks_news_text(this: u32, news: u32, full: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_CONTRACT_TALKS_NEWS_TEXT as u32);
     compare_text_writer(out, || o(this, news, full, out), |t| write_contract_talks_news_text(this, news, full, t), || format!("write_contract_talks_news_text(news {:#x}, full {})", news, full));
 }
 
@@ -10418,19 +10418,19 @@ pub(crate) unsafe extern "thiscall" fn compare_write_contract_talks_news_text(th
 /// contract discussion" (0xa94790) without club 4, "loan offer accepted" (0xa94754) for a loan, else "transfer offer
 /// accepted" (0xa94714), and the person's link.
 /// Original: `TRANSFER_MANAGER::write_offer_accepted_news_text` (0x8d7870, transfer_manager.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn write_offer_accepted_news_text(_this: usize, news: usize, full: u32, out: usize) {
-    let fmt: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+pub(crate) unsafe extern "thiscall" fn write_offer_accepted_news_text(_this: u32, news: u32, full: u32, out: u32) {
+    let fmt: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     let slot = |k: u32| exe::newsitem_get_slot(news, k);
     let mut name = [0u8; 0x12c];
-    let np = name.as_ptr() as usize;
+    let np = name.as_ptr() as u32;
     if full != 0 {
-        let hm = Staff(read_usize(G_SCREEN_RECORDS_MANAGER + 0x300 * read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize as usize));
+        let hm = Staff(read_usize(G_SCREEN_RECORDS_MANAGER + 0x300 * read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32 as u32));
         let human_club = if !hm.is_null() { hm.club_job().addr() } else { 0 };
         let (person, s1, s2, s3, s4, s5) = (slot(0), slot(1), slot(2), slot(3), slot(4), slot(5));
         let talks = slot(6) != 0;
         let loan = slot(9) as u8 == 1;
         news_text_person_name(s1, s2, s3, &mut name, 1, person);
-        let c5 = Club(club_at(s5 as i32 as isize).addr());
+        let c5 = Club(club_at(s5 as i32 as i32).addr());
         let g5 = (c5.short_gender_name() as i8) as i32;
         let mine = human_club != 0 && read_u32(human_club) == s5;
         if !talks && s4 as i32 == -1 {
@@ -10445,7 +10445,7 @@ pub(crate) unsafe extern "thiscall" fn write_offer_accepted_news_text(_this: usi
             } else {
                 0xa94874 // mke6: the transfer accepted body
             };
-            let c4 = Club(club_at(s4 as i32 as isize).addr());
+            let c4 = Club(club_at(s4 as i32 as i32).addr());
             let g4 = (c4.short_gender_name() as i8) as i32;
             covered!("mke_6 offer accepted body");
             fmt(NEWS_TEXT_BUFFER, t, g4, g4, g5, g5, c4.addr() + club::SHORT_NAME, c5.addr() + club::SHORT_NAME, np);
@@ -10474,8 +10474,8 @@ pub(crate) unsafe extern "thiscall" fn write_offer_accepted_news_text(_this: usi
 }
 
 /// Comparer for `write_offer_accepted_news_text`: the text side by side (`compare_text_writer`).
-pub(crate) unsafe extern "thiscall" fn compare_write_offer_accepted_news_text(this: usize, news: usize, full: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_OFFER_ACCEPTED_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_offer_accepted_news_text(this: u32, news: u32, full: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_OFFER_ACCEPTED_NEWS_TEXT as u32);
     compare_text_writer(out, || o(this, news, full, out), |t| write_offer_accepted_news_text(this, news, full, t), || format!("write_offer_accepted_news_text(news {:#x}, full {})", news, full));
 }
 
@@ -10509,9 +10509,9 @@ pub(crate) unsafe extern "thiscall" fn compare_write_offer_accepted_news_text(th
 /// and keep_existing 0, the local offer is submitted as a new bid (`exe::transfer_manager_add_transfer_offer`). The
 /// local offer is destroyed (`exe::drop_transfer_offer`). The original's SEH frame only matters for exceptions.
 /// Original: `TRANSFER_MANAGER::review_ai_club_bid` (0x8c0810, transfer_manager.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn review_ai_club_bid(this: usize, slot: usize, keep_existing: u32) {
+pub(crate) unsafe extern "thiscall" fn review_ai_club_bid(this: u32, slot: u32, keep_existing: u32) {
     let mut storage = [0u8; 0x44];
-    let local = Offer(storage.as_mut_ptr() as usize);
+    let local = Offer(storage.as_mut_ptr() as u32);
     exe::new_transfer_offer(local);
     review_ai_club_bid_body(this, slot, keep_existing, local);
     exe::drop_transfer_offer(local);
@@ -10519,13 +10519,13 @@ pub(crate) unsafe extern "thiscall" fn review_ai_club_bid(this: usize, slot: usi
 
 /// Comparer for `review_ai_club_bid`: the original only (it withdraws and submits offers, moves shortlist slots and
 /// may unsettle a contract; it cannot run twice).
-pub(crate) unsafe extern "thiscall" fn compare_review_ai_club_bid(this: usize, slot: usize, keep_existing: u32) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, u32)>(IDX_REVIEW_AI_CLUB_BID)(this, slot, keep_existing) // simplification: original only
+pub(crate) unsafe extern "thiscall" fn compare_review_ai_club_bid(this: u32, slot: u32, keep_existing: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_REVIEW_AI_CLUB_BID as u32)(this, slot, keep_existing) // simplification: original only
 }
 
 /// `Date::get_date_string_no_weekday` (0x54c3b0; thiscall(date, out, size, time of day), ret 0xc): the date as
 /// ordinal day, month name and year (time of day 0xff: none).
-pub(crate) unsafe fn date_string_no_weekday(date: usize, out: usize, size: u32, team_of_day: u32) -> i32 {
+pub(crate) unsafe fn date_string_no_weekday(date: u32, out: u32, size: u32, team_of_day: u32) -> i32 {
     exe::date_get_date_string_no_weekday(date, out, size, team_of_day)
 }
 
@@ -10533,19 +10533,19 @@ pub(crate) unsafe fn date_string_no_weekday(date: usize, out: usize, size: u32, 
 /// `buf` (0x32 bytes).
 pub(crate) unsafe fn news_text_money(value: u32, buf: &mut [u8; 0x34]) {
     let amount = exe::cash_get_display_amount(&value, 6);
-    exe::cash_format_money(buf.as_mut_ptr() as usize, 0x32, amount, 6);
+    exe::cash_format_money(buf.as_mut_ptr() as u32, 0x32, amount, 6);
 }
 
 /// `transfer_manager_build_refusal_reasons_text` (0x8e4ae0; stdcall(selling club, buying club, two unused, reason
 /// flags, interest, out), ret 0x20): up to two refusal reasons from the flags into `out`; the reason count.
-pub(crate) unsafe fn refusal_reasons_text(seller: u32, buyer: u32, a: u32, b: u32, flags: u32, interest: f64, out: usize) -> u8 {
+pub(crate) unsafe fn refusal_reasons_text(seller: u32, buyer: u32, a: u32, b: u32, flags: u32, interest: f64, out: u32) -> u8 {
     exe::transfer_manager_build_refusal_reasons_text(seller, buyer, a, b, flags, interest, out)
 }
 
 /// The body of `transfer_manager_move_player_to_club` after the local offer is built; `rec` is the past transfer
 /// record (0x25 bytes: person, 3 name ids, buyer, seller, fee, type, date).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe fn move_to_club_body(this: usize, p: Staff, club: Club, offer: Offer, local: usize, rec: usize) {
+pub(crate) unsafe fn move_to_club_body(this: u32, p: Staff, club: Club, offer: Offer, local: u32, rec: u32) {
     use move_to_club_rdata::*;
     let cm = read_usize(G_CONTRACT_MANAGER);
     let sm = read_usize(this + transfer_manager_fields::SHORTLIST_MANAGER);
@@ -10555,7 +10555,7 @@ pub(crate) unsafe fn move_to_club_body(this: usize, p: Staff, club: Club, offer:
     let mut squad_number: u8 = 0; // [esp+0x2c]
     let mut rating: i32 = 0; // [esp+0x18]
     if read_usize(G_NOTES) != 0 && !club.is_null() && !club.manager().is_null() {
-        let f: unsafe extern "thiscall" fn(usize, usize, usize) = core::mem::transmute(FN_NOTES_REMOVE_NOTE); // Notes::remove_note
+        let f: unsafe extern "thiscall" fn(u32, u32, u32) = core::mem::transmute(FN_NOTES_REMOVE_NOTE as usize); // Notes::remove_note
         f(read_usize(G_NOTES), club.manager().addr(), p.addr());
     }
     let old_job = p.job_for_club();
@@ -10587,7 +10587,7 @@ pub(crate) unsafe fn move_to_club_body(this: usize, p: Staff, club: Club, offer:
     write_i32(rec + past_transfer::TO_CLUB_ID, read_i32(club.addr()));
     write_i32(rec + past_transfer::FROM_CLUB_ID, seller_id);
     let mut t = [0u8; 8];
-    exe::date_operator_3d(rec + past_transfer::DATE, t.as_mut_ptr() as usize, G_CURRENT_DATE);
+    exe::date_operator_3d(rec + past_transfer::DATE, t.as_mut_ptr() as u32, G_CURRENT_DATE);
     write_u32(rec, read_u32(p.addr()));
     write_u32(rec + 4, read_u32(p.first_name() + names::ID));
     write_u32(rec + 8, read_u32(p.second_name() + names::ID));
@@ -10618,19 +10618,19 @@ pub(crate) unsafe fn move_to_club_body(this: usize, p: Staff, club: Club, offer:
     }
     exe::transfer_manager_add_past_transfer(this, rec as *mut u8);
     // the AI buyer's shortlist slot that had him as a target
-    let entry = read_usize(sm + shortlist_manager_fields::CLUB_SHORTLISTS).wrapping_add((read_u32(club.addr()) as usize).wrapping_mul(9));
+    let entry = read_usize(sm + shortlist_manager_fields::CLUB_SHORTLISTS).wrapping_add((read_u32(club.addr()) as u32).wrapping_mul(9));
     if exe::human_manager_is_human_club(club, 0, 1, 0, 0) == 0 && entry != 0 {
         let slots = read_usize(entry);
-        for k in 0..0x19usize {
+        for k in 0..0x19u32 {
             let slot = slots.wrapping_add(k * 0x25);
             if read_u32(slot + shortlist_slot::TARGET_STAFF_ID) == read_u32(p.addr()) && read_u8(slot) == 0xb {
-                rating = exe::match_man_score_player_for_selection(p, u32::MAX, 0x5e82, club, -1, 0usize);
+                rating = exe::match_man_score_player_for_selection(p, u32::MAX, 0x5e82, club, -1, 0u32);
                 found_slot = true;
                 let rid = read_i32(slot + shortlist_slot::REPLACEMENT_STAFF_ID);
                 if rid > -1 {
-                    let rp = staff_at(rid as isize);
+                    let rp = staff_at(rid as i32);
                     if move_contract_club(rp, true) == club {
-                        let rc = Contract(exe::contract_manager_get_contract_for_club(cm, staff_at(read_i32(slot + shortlist_slot::REPLACEMENT_STAFF_ID) as isize), club));
+                        let rc = Contract(exe::contract_manager_get_contract_for_club(cm, staff_at(read_i32(slot + shortlist_slot::REPLACEMENT_STAFF_ID) as i32), club));
                         let h = (rc.happiness() as i16).wrapping_sub(0x32);
                         let v: i8 = if h < -100 {
                             -100
@@ -10643,7 +10643,7 @@ pub(crate) unsafe fn move_to_club_body(this: usize, p: Staff, club: Club, offer:
                         };
                         rc.set_happiness(v);
                         covered!("mke_4 replaced player unsettled");
-                        exe::shortlist_manager_add_player_to_club_shortlists(sm, staff_at(read_i32(slot + shortlist_slot::REPLACEMENT_STAFF_ID) as isize), 0);
+                        exe::shortlist_manager_add_player_to_club_shortlists(sm, staff_at(read_i32(slot + shortlist_slot::REPLACEMENT_STAFF_ID) as i32), 0);
                     }
                 }
                 break;
@@ -10662,20 +10662,20 @@ pub(crate) unsafe fn move_to_club_body(this: usize, p: Staff, club: Club, offer:
         exe::shortlist_manager_update_staff_status(sm, p, owner, 4, 2);
     }
     if exe::human_manager_is_human_club(club, 1, 1, 0, 0) != 0 && exe::scout_manager_is_player_shortlisted(read_usize(G_SCOUT_MANAGER), p, club.manager()) != 0 {
-        let f: unsafe extern "thiscall" fn(usize, usize, usize) = core::mem::transmute(FN_SCOUT_MANAGER_REMOVE_FROM_SHORTLIST); // SCOUT_MANAGER::remove_from_shortlist
+        let f: unsafe extern "thiscall" fn(u32, u32, u32) = core::mem::transmute(FN_SCOUT_MANAGER_REMOVE_FROM_SHORTLIST as usize); // SCOUT_MANAGER::remove_from_shortlist
         f(read_usize(G_SCOUT_MANAGER), p.addr(), club.manager().addr());
     }
-    let flags = read_usize(this + transfer_manager_fields::PERSON_FLAGS).wrapping_add((read_u32(p.addr()) as usize).wrapping_mul(8));
+    let flags = read_usize(this + transfer_manager_fields::PERSON_FLAGS).wrapping_add((read_u32(p.addr()) as u32).wrapping_mul(8));
     write_u8(flags, read_u8(flags) & 0xef);
     let clear_bans = |p: Staff, from: Club, to: Club| {
-        let f: unsafe extern "thiscall" fn(usize, usize, usize, usize) = core::mem::transmute(FN_DISCIPLINE_CLEAR_BANS_INVALID_FOR_CLUB); // clear_bans_invalid_for_club
+        let f: unsafe extern "thiscall" fn(u32, u32, u32, u32) = core::mem::transmute(FN_DISCIPLINE_CLEAR_BANS_INVALID_FOR_CLUB as usize); // clear_bans_invalid_for_club
         f(read_usize(G_DISCIPLINE), p.addr(), from.addr(), to.addr());
     };
     if exe::contract_manager_get_loan_contract(cm, p) != 0 {
         if club != p.club_job() && exe::club_get_linked_b_team(club, core::ptr::null_mut(), 1) != p.club_job().addr() {
             // to another club: the loan ends
             covered!("mke_4 loan ended by the move");
-            let f: unsafe extern "thiscall" fn(usize, usize) = core::mem::transmute(FN_CONTRACT_MANAGER_END_LOAN); // end_loan
+            let f: unsafe extern "thiscall" fn(u32, u32) = core::mem::transmute(FN_CONTRACT_MANAGER_END_LOAN as usize); // end_loan
             f(cm, p.addr());
             clear_bans(p, move_contract_club(p, false), club);
         } else {
@@ -10684,11 +10684,11 @@ pub(crate) unsafe fn move_to_club_body(this: usize, p: Staff, club: Club, offer:
             exe::playerstats_archive_player_stats(read_usize(G_PLAYER_STATS), p, fee, 0, 0, read_i32(owner.addr()), 0);
             archived = true;
             squad_number = exe::squad_manager_get_squad_number(read_usize(G_SQUAD_MANAGER), p, p.club_job()) as u8;
-            let drop: unsafe extern "thiscall" fn(usize, usize) = core::mem::transmute(FN_DISCIPLINE_DROP_HELD_BANS); // drop_held_bans
+            let drop: unsafe extern "thiscall" fn(u32, u32) = core::mem::transmute(FN_DISCIPLINE_DROP_HELD_BANS as usize); // drop_held_bans
             drop(read_usize(G_DISCIPLINE), p.addr());
-            let remove: unsafe extern "thiscall" fn(usize, usize) = core::mem::transmute(FN_CONTRACT_MANAGER_REMOVE_LOAN_CONTRACT); // remove_loan_contract
+            let remove: unsafe extern "thiscall" fn(u32, u32) = core::mem::transmute(FN_CONTRACT_MANAGER_REMOVE_LOAN_CONTRACT as usize); // remove_loan_contract
             remove(cm, p.addr());
-            exe::database_remove_staff_from_club(p.club_job(), p, 0usize, 1, 0);
+            exe::database_remove_staff_from_club(p.club_job(), p, 0u32, 1, 0);
             write_usize(p.addr() + staff::CLUB_JOB, move_contract_club(p, false).addr());
             let main = Contract(exe::contract_manager_get_contract(cm, p));
             if exe::database_club_has_reserve_squad(p.club_job()) != 0 {
@@ -10697,7 +10697,7 @@ pub(crate) unsafe fn move_to_club_body(this: usize, p: Staff, club: Club, offer:
                 let b = Club(exe::club_get_linked_b_team(p.club_job(), core::ptr::null_mut(), 1));
                 exe::staff_set_squad_flags(p, 1);
                 if !b.is_null() {
-                    for k in 0..50usize {
+                    for k in 0..50u32 {
                         if b.squad(k) == p.addr() {
                             write_usize(p.addr() + staff::CLUB_JOB, b.addr());
                         }
@@ -10709,7 +10709,7 @@ pub(crate) unsafe fn move_to_club_body(this: usize, p: Staff, club: Club, offer:
         let c = Contract(contract_of_staff_cached(p));
         if !c.is_null() && c.contract_type() & 0x3f == 5 {
             squad_number = exe::squad_manager_get_squad_number(read_usize(G_SQUAD_MANAGER), p, p.club_job()) as u8;
-            exe::database_remove_staff_from_club(p.club_job(), p, 0usize, 1, 0);
+            exe::database_remove_staff_from_club(p.club_job(), p, 0u32, 1, 0);
             write_usize(p.addr() + staff::CLUB_JOB, 0);
         } else {
             clear_bans(p, move_contract_club(p, false), club);
@@ -10729,7 +10729,7 @@ pub(crate) unsafe fn move_to_club_body(this: usize, p: Staff, club: Club, offer:
     // the former clubs
     if !move_contract_club(p, false).is_null() {
         let r = contract_manager_staff_state_record(read_usize(p.addr()));
-        for k in 0..4usize {
+        for k in 0..4u32 {
             write_u32(r + staff_state::FORMER_CLUB_ID + k * 5, read_u32(r + staff_state::FORMER_CLUB_ID + 5 + k * 5));
             write_u8(r + staff_state::FORMER_CLUB_ID + k * 5 + 4, read_u8(r + staff_state::FORMER_CLUB_ID + 5 + k * 5 + 4));
         }
@@ -10739,25 +10739,25 @@ pub(crate) unsafe fn move_to_club_body(this: usize, p: Staff, club: Club, offer:
     }
     let cj = p.club_job();
     if !cj.is_null() {
-        if exe::staff_is_transfer_listed(p, 0usize) == 0 {
-            let e = read_usize(sm + shortlist_manager_fields::CLUB_SHORTLISTS).wrapping_add((read_u32(cj.addr()) as usize).wrapping_mul(9));
+        if exe::staff_is_transfer_listed(p, 0u32) == 0 {
+            let e = read_usize(sm + shortlist_manager_fields::CLUB_SHORTLISTS).wrapping_add((read_u32(cj.addr()) as u32).wrapping_mul(9));
             write_u8(e + club_shortlist::DAYS, 100);
         }
         exe::tactics_remove_player_from_selection(read_usize(G_TACTICS), p.club_job(), p, 1, 1);
         exe::tactics_remove_player_from_selection(read_usize(G_TACTICS), p.club_job(), p, 0, 1);
-        exe::database_remove_staff_from_club(p.club_job(), p, 0usize, 1, 0);
+        exe::database_remove_staff_from_club(p.club_job(), p, 0u32, 1, 0);
     }
     exe::virtual_staff_remove_virtual_players(read_usize(G_VIRTUAL_STAFF), club, 0);
     exe::database_add_staff_to_club(club, p, read_u8(oc.addr() + contract_offer::JOB) as u32, G_CURRENT_DATE, 1, 0);
     let np = read_i32(oc.addr() + contract_offer::RESERVED_RECORD);
     if np != -1 {
         if p.non_player().is_null() {
-            write_usize(p.addr() + staff::NON_PLAYER, read_usize(G_NON_PLAYER_TABLE).wrapping_add((np as usize).wrapping_mul(0x44)));
+            write_usize(p.addr() + staff::NON_PLAYER, read_usize(G_NON_PLAYER_TABLE).wrapping_add((np as u32).wrapping_mul(0x44)));
         }
         write_i32(oc.addr() + contract_offer::RESERVED_RECORD, -1);
     }
     // the vacated jobs
-    let fill: unsafe extern "stdcall" fn(usize, u32) = core::mem::transmute(FN_TRANSFER_MANAGER_FILL_VACATED_STAFF_JOB); // fill_vacated_staff_job
+    let fill: unsafe extern "stdcall" fn(u32, u32) = core::mem::transmute(FN_TRANSFER_MANAGER_FILL_VACATED_STAFF_JOB as usize); // fill_vacated_staff_job
     if old_job == 9 {
         if !old_club.is_null() {
             if exe::human_manager_is_human_club(old_club, 1, 1, 0, 0) != 0 {
@@ -10787,16 +10787,16 @@ pub(crate) unsafe fn move_to_club_body(this: usize, p: Staff, club: Club, offer:
     // the contract
     oc.set_transfer_status(4);
     exe::contract_manager_sign_contract(cm, oc, p.job_for_club() as u32);
-    let f: unsafe extern "thiscall" fn(usize, usize, usize) = core::mem::transmute(FN_SCOUT_MANAGER_REMOVE_SCOUT_REQUEST); // remove_scout_request
+    let f: unsafe extern "thiscall" fn(u32, u32, u32) = core::mem::transmute(FN_SCOUT_MANAGER_REMOVE_SCOUT_REQUEST as usize); // remove_scout_request
     f(read_usize(G_SCOUT_MANAGER), p.addr(), club.addr());
-    let f: unsafe extern "thiscall" fn(usize, usize, usize, usize) = core::mem::transmute(FN_CONTRACT_MANAGER_REMOVE_TALKS_RECORDS); // remove_talks_records
+    let f: unsafe extern "thiscall" fn(u32, u32, u32, u32) = core::mem::transmute(FN_CONTRACT_MANAGER_REMOVE_TALKS_RECORDS as usize); // remove_talks_records
     f(cm, p.addr(), 0, 0);
     let fin = exe::financetable_get_club_finance(read_usize(G_FINANCE_TABLE), club);
     exe::finance_pay_sign_on_fee(fin, oc.unknown());
     if !p.player().is_null() {
         let human = (exe::human_manager_is_human_club(club, 0, 1, 0, 0) != 0) as u32;
         let v = exe::contract_manager_calc_player_value(cm, p, club, 0, -1, human);
-        p.set_value((v) as usize);
+        p.set_value((v) as u32);
         exe::shortlist_manager_suspend_clubs_shortlisting_player(sm, p, 1);
     }
     if exe::database_is_player_job(p.job_for_club() as i8) != 0 && exe::squad_manager_club_uses_squad_numbers(read_usize(G_SQUAD_MANAGER), club, 0) != 0 {
@@ -10813,21 +10813,21 @@ pub(crate) unsafe fn move_to_club_body(this: usize, p: Staff, club: Club, offer:
     exe::transfer_manager_update_work_permit_on_move(this, p, club);
     let r = contract_manager_staff_state_record(read_usize(p.addr())) + staff_state::STATUS_FLAGS;
     write_u8(r, read_u8(r) & 0xcf);
-    let flags = read_usize(this + transfer_manager_fields::PERSON_FLAGS).wrapping_add((read_u32(p.addr()) as usize).wrapping_mul(8));
+    let flags = read_usize(this + transfer_manager_fields::PERSON_FLAGS).wrapping_add((read_u32(p.addr()) as u32).wrapping_mul(8));
     write_u8(flags + 7, p.int_apps());
     exe::awol_clear_awol(read_usize(G_AWOL), p);
     covered!("mke_4 moved");
-    let f: unsafe extern "thiscall" fn(usize, usize, usize, usize, u32) = core::mem::transmute(FN_MEDIA_PROCESS_TRANSFER_SQUAD_REACTIONS); // process_transfer_squad_reactions
+    let f: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32) = core::mem::transmute(FN_MEDIA_PROCESS_TRANSFER_SQUAD_REACTIONS as usize); // process_transfer_squad_reactions
     f(read_usize(G_MEDIA), p.addr(), club.addr(), old_club.addr(), happy as u32);
 }
 
 /// `langlib_sprintf` into `NEWS_TEXT_BUFFER` (the game's formatter of the news templates).
-pub(crate) unsafe fn news_text_format() -> unsafe extern "C" fn(usize, usize, ...) -> i32 {
-    core::mem::transmute(FN_LANGLIB_SPRINTF)
+pub(crate) unsafe fn news_text_format() -> unsafe extern "C" fn(u32, u32, ...) -> i32 {
+    core::mem::transmute(FN_LANGLIB_SPRINTF as usize)
 }
 
 /// `Text::append_string` (0x4ae770; thiscall, ret 4): appends a string to a Text object.
-pub(crate) unsafe fn news_text_append(out: usize, s: usize) {
+pub(crate) unsafe fn news_text_append(out: u32, s: u32) {
     exe::text_append_string(out, s);
 }
 
@@ -10839,16 +10839,16 @@ pub(crate) unsafe fn news_text_person_name(first: u32, second: u32, common: u32,
 
 /// Links the person's name to the person (`exe::text_add_link` with `kind`) when the news item's names still match
 /// him (`exe::database_staff_matches_names`).
-pub(crate) unsafe fn news_text_link_person(out: usize, buf: &[u8; 0x12c], id: u32, first: u32, second: u32, common: u32, kind: u32) {
-    let p = staff_at(id as i32 as isize);
-    if exe::database_staff_matches_names(p, first, second, common, 0usize) != 0 {
+pub(crate) unsafe fn news_text_link_person(out: u32, buf: &[u8; 0x12c], id: u32, first: u32, second: u32, common: u32, kind: u32) {
+    let p = staff_at(id as i32 as i32);
+    if exe::database_staff_matches_names(p, first, second, common, 0u32) != 0 {
         exe::text_add_link(out, buf.as_ptr(), kind, p);
     }
 }
 
 /// Links a club's short name to the club (`exe::text_add_link`, 0x7d5).
-pub(crate) unsafe fn news_text_link_club(out: usize, id: u32) {
-    let c = club_at(id as i32 as isize);
+pub(crate) unsafe fn news_text_link_club(out: u32, id: u32) {
+    let c = club_at(id as i32 as i32);
     exe::text_add_link(out, (c.addr() + club::SHORT_NAME) as *const u8, 0x7d5, c);
 }
 
@@ -10898,7 +10898,7 @@ pub(crate) unsafe fn review_bid_maybe_unsettle(player: Staff, buyer: Club, w: i3
 }
 
 /// The body of `review_ai_club_bid` between the construction and the destruction of the local offer.
-pub(crate) unsafe fn review_ai_club_bid_body(this: usize, slot: usize, keep_existing: u32, local: Offer) {
+pub(crate) unsafe fn review_ai_club_bid_body(this: u32, slot: u32, keep_existing: u32, local: Offer) {
     let mut source = slot;
     if keep_existing == 0 {
         let bid = Offer(read_usize(slot));
@@ -10909,7 +10909,7 @@ pub(crate) unsafe fn review_ai_club_bid_body(this: usize, slot: usize, keep_exis
             return;
         }
         let base = read_usize(this + transfer_manager_fields::NEGOTIATIONS);
-        source = if k < read_i32(this + transfer_manager_fields::NEGOTIATION_CAPACITY) { base.wrapping_add((k as usize).wrapping_mul(4)) } else { base };
+        source = if k < read_i32(this + transfer_manager_fields::NEGOTIATION_CAPACITY) { base.wrapping_add((k as u32).wrapping_mul(4)) } else { base };
     }
     let src = read_usize(source);
     review_bid_copy_offer(local, src);
@@ -10926,7 +10926,7 @@ pub(crate) unsafe fn review_ai_club_bid_body(this: usize, slot: usize, keep_exis
     let job_is_player = Offer(read_usize(slot)).job_type() == 0xb;
     let entry = exe::shortlist_manager_find_club_shortlist_entry(sm, buyer, player, (!job_is_player) as u32, 0);
     if entry == 0 {
-        exe::transfer_manager_withdraw_transfer_offer(this, slot as *mut usize, 0, 2);
+        exe::transfer_manager_withdraw_transfer_offer(this, slot as *mut u32, 0, 2);
         return;
     }
     let mut scratch: i32 = 0;
@@ -10964,7 +10964,7 @@ pub(crate) unsafe fn review_ai_club_bid_body(this: usize, slot: usize, keep_exis
         // mkb1: the price above the buyer's value of the target
         covered!("mkb_1 buyer walks away");
         exe::shortlist_manager_update_staff_status(sm, player, buyer, 1, role_not_player);
-        exe::transfer_manager_withdraw_transfer_offer(this, slot as *mut usize, 0, 2);
+        exe::transfer_manager_withdraw_transfer_offer(this, slot as *mut u32, 0, 2);
         review_bid_maybe_unsettle(player, buyer, w);
         return;
     }
@@ -10975,15 +10975,15 @@ pub(crate) unsafe fn review_ai_club_bid_body(this: usize, slot: usize, keep_exis
     if dropped < 0 {
         dropped = 0;
     }
-    local.set_fee(((local.fee() as u32).wrapping_add(dropped as u32)) as usize); // mkb1: the fee topped up
+    local.set_fee(((local.fee() as u32).wrapping_add(dropped as u32)) as u32); // mkb1: the fee topped up
     let total = exe::transfer_offer_get_total_value(local, 0, 1, 0, 1);
     let finance = exe::financetable_get_club_finance(read_usize(G_FINANCE_TABLE), buyer);
-    let budget = exe::finance_get_transfer_budget(finance, player.addr() as u32, 0, 0usize, 1, 0);
+    let budget = exe::finance_get_transfer_budget(finance, player.addr() as u32, 0, 0u32, 1, 0);
     if budget < total as i64 {
         // mkb1: the total above the transfer budget
         covered!("mkb_1 over budget");
         exe::shortlist_manager_update_staff_status(sm, player, buyer, 1, role_not_player);
-        exe::transfer_manager_withdraw_transfer_offer(this, slot as *mut usize, 0, 2);
+        exe::transfer_manager_withdraw_transfer_offer(this, slot as *mut u32, 0, 2);
     } else if keep_existing == 0 {
         covered!("mkb_1 bid resubmitted");
         exe::transfer_manager_add_transfer_offer(this, local.addr() as *mut u8, core::ptr::null_mut());
@@ -11012,14 +11012,14 @@ pub(crate) unsafe fn move_to_club_reputations(p: Staff, club: Club, offer: Offer
         exe::contract_manager_calc_player_value(cm, p, club, 0, -1, 0)
     };
     // the clubs' reputations
-    let buyer = club_at(read_i32(club.addr()) as isize);
+    let buyer = club_at(read_i32(club.addr()) as i32);
     let world = sheet.world_reputation() as i32;
     buyer.set_reputation(buyer.reputation().wrapping_add((world / 100) as i16));
     if buyer.reputation() > 0x2710 {
         buyer.set_reputation(0x2710);
     }
     if seller_id > -1 {
-        let s = club_at(seller_id as isize);
+        let s = club_at(seller_id as i32);
         s.set_reputation(s.reputation().wrapping_add((-world / 100) as i16));
     }
     // the reputation floor from the value
@@ -11056,7 +11056,7 @@ pub(crate) unsafe fn move_to_club_reputations(p: Staff, club: Club, offer: Offer
     }
     // the gap
     let gap = if seller_id != -1 {
-        let d = club.reputation() as i32 - read_i16(club_at(seller_id as isize).addr() + club::REPUTATION) as i32;
+        let d = club.reputation() as i32 - read_i16(club_at(seller_id as i32).addr() + club::REPUTATION) as i32;
         if d < 0 { 0 } else { d }
     } else {
         let d = club.reputation() as i32 - sheet.current_reputation() as i32;
@@ -11181,21 +11181,21 @@ pub(crate) unsafe fn review_bid_unsettle_level(v: i32, factor: f64) -> i32 {
 }
 
 /// The local offer takes a copy of `src` as the original copies it (0x8c0896..0x8c0980).
-pub(crate) unsafe fn review_bid_copy_offer(local: Offer, src: usize) {
+pub(crate) unsafe fn review_bid_copy_offer(local: Offer, src: u32) {
     let src = Offer(src);
     let l = local;
-    for k in [0usize, 4, 8, 0xc, 0x1b, 0x20, 0x24, 0x28, 0x35, 0x3a] {
+    for k in [0u32, 4, 8, 0xc, 0x1b, 0x20, 0x24, 0x28, 0x35, 0x3a] {
         write_u32(l.addr() + k, read_u32(src.addr() + k));
     }
-    for k in [0x10usize, 0x11, 0x1a, 0x1f, 0x2c, 0x2d, 0x2e, 0x2f, 0x39, 0x3e, 0x3f, 0x40] {
+    for k in [0x10u32, 0x11, 0x1a, 0x1f, 0x2c, 0x2d, 0x2e, 0x2f, 0x39, 0x3e, 0x3f, 0x40] {
         write_u8(l.addr() + k, read_u8(src.addr() + k));
     }
     let mut scratch = [0u32; 2];
-    exe::date_operator_3d(l.addr() + offer::DUE_DATE, scratch.as_mut_ptr() as usize, src.addr() + offer::DUE_DATE);
+    exe::date_operator_3d(l.addr() + offer::DUE_DATE, scratch.as_mut_ptr() as u32, src.addr() + offer::DUE_DATE);
     l.set_completion_timing((l.completion_timing() & 0xf0) | (src.completion_timing() & 0xf));
-    l.set_offer_kind((((l.offer_kind() as u32) & !0xf) | ((src.offer_kind() as u32) & 0xf)) as usize);
+    l.set_offer_kind((((l.offer_kind() as u32) & !0xf) | ((src.offer_kind() as u32) & 0xf)) as u32);
     write_u32(l.addr(), 0);
-    l.set_negotiation_index((0xffff_ffff) as usize);
+    l.set_negotiation_index((0xffff_ffff) as u32);
 }
 
 /// Lists the human-managed clubs that should receive news about a player, into `out` (up to `max`), and returns how
@@ -11223,13 +11223,13 @@ pub(crate) unsafe fn review_bid_copy_offer(local: Offer, src: usize) {
 /// Defect of the original: after a duplicate is replaced by the last entry, the next slot is checked, not the moved
 /// entry, so a club listed three times (by flags 2, 8 and 0x10) can stay twice.
 /// Original: `transfer_manager_collect_player_news_recipients` (0x8d1da0, transfer_manager.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn collect_player_news_recipients(this: usize, player: usize, flags: u32, out: *mut usize, max: u32) -> u8 {
+pub(crate) unsafe extern "thiscall" fn collect_player_news_recipients(this: u32, player: u32, flags: u32, out: *mut u32, max: u32) -> u8 {
     let this = TransferManagerFields(this);
     let player = Staff(player);
     let max = max as u8 as i8;
     let mut n: i8 = 0;
     let mut list = [0u8; 0x10];
-    let l = Llist(list.as_mut_ptr() as usize);
+    let l = Llist(list.as_mut_ptr() as u32);
     exe::new_llist(l);
     if flags & 2 != 0 && contract_club_any_type(player) != 0
         && exe::news_club_has_human_manager(read_usize(G_NEWS), contract_club_any_type(player)) != 0 {
@@ -11262,7 +11262,7 @@ pub(crate) unsafe extern "thiscall" fn collect_player_news_recipients(this: usiz
                 show_error_box(0xa8d514, 0x3b43);
                 break;
             }
-            let manager = staff_at((read_i32(G_STAFF_COUNT) - k - 1) as isize);
+            let manager = staff_at((read_i32(G_STAFF_COUNT) - k - 1) as i32);
             if manager.classification() == 0 || manager.club_job().is_null() {
                 continue;
             }
@@ -11277,9 +11277,9 @@ pub(crate) unsafe extern "thiscall" fn collect_player_news_recipients(this: usiz
         loop {
             let mut j = i + 1;
             while j < n {
-                if *out.add(i as usize) == *out.add(j as usize) {
+                if *out.add(i as u32 as usize) == *out.add(j as u32 as usize) {
                     n -= 1;
-                    *out.add(j as usize) = *out.add(n as usize);
+                    *out.add(j as u32 as usize) = *out.add(n as u32 as usize);
                 }
                 j += 1;
             }
@@ -11295,10 +11295,10 @@ pub(crate) unsafe extern "thiscall" fn collect_player_news_recipients(this: usiz
 
 /// Comparer for `collect_player_news_recipients`: side by side from the same state of `G_CONTRACT_LOOKUP_RESULT` and of
 /// the output array (`max` entries); checks the count and the list.
-pub(crate) unsafe extern "thiscall" fn compare_collect_player_news_recipients(this: usize, player: usize, flags: u32, out: *mut usize, max: u32) -> u8 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, *mut usize, u32) -> u8>(IDX_COLLECT_PLAYER_NEWS_RECIPIENTS);
-    let slots = (max as u8 as i8).max(0) as usize;
-    let regions = [(G_CONTRACT_LOOKUP_RESULT, 4usize), (out as usize, 4 * slots)];
+pub(crate) unsafe extern "thiscall" fn compare_collect_player_news_recipients(this: u32, player: u32, flags: u32, out: *mut u32, max: u32) -> u8 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, *mut u32, u32) -> u8>(IDX_COLLECT_PLAYER_NEWS_RECIPIENTS as u32);
+    let slots = (max as u8 as i8).max(0) as u32;
+    let regions = [(G_CONTRACT_LOOKUP_RESULT, 4u32), (out as u32, 4 * slots)];
     let (r, n, equal, mo, mr) = crate::comparison::side_by_side_light(&regions, || o(this, player, flags, out, max),
         || collect_player_news_recipients(this, player, flags, out, max));
     SCOREBOARD.record(equal && r == n, || format!(
@@ -11340,7 +11340,7 @@ pub(crate) unsafe extern "thiscall" fn compare_collect_player_news_recipients(th
 ///
 /// Defects of the original: the loan clubs of flags 4 and 8 go in without the human check and without the `max` check.
 /// Original: `TRANSFER_MANAGER::collect_offer_news_recipients` (0x8d1130, transfer_manager.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn collect_offer_news_recipients(this: usize, o: usize, flags: u32, out: *mut usize, max: u32) -> u8 {
+pub(crate) unsafe extern "thiscall" fn collect_offer_news_recipients(this: u32, o: u32, flags: u32, out: *mut u32, max: u32) -> u8 {
     let this = TransferManagerFields(this);
     let o = Offer(o);
     let max = max as u8 as i8;
@@ -11349,15 +11349,15 @@ pub(crate) unsafe extern "thiscall" fn collect_offer_news_recipients(this: usize
     let buyer = transfer_manager_club_by_id(o.buyer_club_id());
     let mut n: i8 = 0;
     let mut list = [0u8; 0x10];
-    let l = Llist(list.as_mut_ptr() as usize);
+    let l = Llist(list.as_mut_ptr() as u32);
     exe::new_llist(l);
-    let human = |club: usize| exe::news_club_has_human_manager(read_usize(G_NEWS), club) != 0;
+    let human = |club: u32| exe::news_club_has_human_manager(read_usize(G_NEWS), club) != 0;
     if flags & 2 != 0 && seller != 0 && human(seller) {
         *out = seller;
         n = 1;
     }
     if flags & 1 != 0 && human(buyer.addr()) {
-        *out.add(n as usize) = buyer.addr();
+        *out.add(n as u32 as usize) = buyer.addr();
         n += 1;
     }
     // a loan contract at a club other than the buyer (0x8d1269/0x8d1434: the loan's club id against the buyer's)
@@ -11372,7 +11372,7 @@ pub(crate) unsafe extern "thiscall" fn collect_offer_news_recipients(this: usize
         } else if loan_elsewhere() {
             let mut flag = 0u32;
             let linked = exe::club_get_linked_b_team(target.club_job(), &mut flag, 1);
-            *out.add(n as usize) = if linked != 0 && flag == 0 { linked } else { target.club_job().addr() };
+            *out.add(n as u32 as usize) = if linked != 0 && flag == 0 { linked } else { target.club_job().addr() };
             n += 1;
         }
         let rivals = Llist(read_usize(o.addr())); // offer +0: the slot list of the rival offers
@@ -11391,7 +11391,7 @@ pub(crate) unsafe extern "thiscall" fn collect_offer_news_recipients(this: usize
                 if human(club.addr()) {
                     if n < max {
                         covered!("sx02_2 rival bidder");
-                        *out.add(n as usize) = club.addr(); // sx02_2: a rival human bidder
+                        *out.add(n as u32 as usize) = club.addr(); // sx02_2: a rival human bidder
                         n += 1;
                     } else {
                         show_error_box(0xa8d514, 0x3936);
@@ -11402,7 +11402,7 @@ pub(crate) unsafe extern "thiscall" fn collect_offer_news_recipients(this: usize
     }
     if flags & 8 != 0 {
         if !target.club_job().is_null() && loan_elsewhere() {
-            *out.add(n as usize) = target.club_job().addr();
+            *out.add(n as u32 as usize) = target.club_job().addr();
             n += 1;
         }
         exe::shortlist_manager_collect_interested_clubs(this.shortlist_manager(), target, l, 1, 1, 1);
@@ -11420,7 +11420,7 @@ pub(crate) unsafe extern "thiscall" fn collect_offer_news_recipients(this: usize
             if human(club.addr()) {
                 if n < max {
                     covered!("sx02_2 shortlisting human club");
-                    *out.add(n as usize) = club.addr(); // sx02_2: a shortlisting human club
+                    *out.add(n as u32 as usize) = club.addr(); // sx02_2: a shortlisting human club
                     n += 1;
                 } else {
                     show_error_box(0xa8d514, 0x3959);
@@ -11435,14 +11435,14 @@ pub(crate) unsafe extern "thiscall" fn collect_offer_news_recipients(this: usize
                 show_error_box(0xa8d514, 0x39f3);
                 break;
             }
-            let manager = staff_at((read_i32(G_STAFF_COUNT) - k - 1) as isize);
+            let manager = staff_at((read_i32(G_STAFF_COUNT) - k - 1) as i32);
             let club = manager.club_job();
             if manager.classification() == 0 || club.is_null()
                 || flags & 1 == 0 && club == buyer || flags & 2 == 0 && club.addr() == seller {
                 continue;
             }
             if offer_news_reach_takes(&reach, manager, club) {
-                *out.add(n as usize) = club.addr();
+                *out.add(n as u32 as usize) = club.addr();
                 n += 1;
             }
         }
@@ -11451,10 +11451,10 @@ pub(crate) unsafe extern "thiscall" fn collect_offer_news_recipients(this: usize
     let count = n as i32;
     let mut i = 0i32;
     while i < count - 1 {
-        if *out.add(i as usize) != 0 {
+        if *out.add(i as u32 as usize) != 0 {
             for j in i + 1..count {
-                if *out.add(j as usize) == *out.add(i as usize) {
-                    *out.add(j as usize) = 0;
+                if *out.add(j as u32 as usize) == *out.add(i as u32 as usize) {
+                    *out.add(j as u32 as usize) = 0;
                 }
             }
         }
@@ -11462,9 +11462,9 @@ pub(crate) unsafe extern "thiscall" fn collect_offer_news_recipients(this: usize
     }
     let mut kept: i8 = 0;
     for j in 0..count.max(0) {
-        let club = *out.add(j as usize);
+        let club = *out.add(j as u32 as usize);
         if club != 0 {
-            *out.add(kept as usize) = club;
+            *out.add(kept as u32 as usize) = club;
             kept += 1;
         }
     }
@@ -11474,10 +11474,10 @@ pub(crate) unsafe extern "thiscall" fn collect_offer_news_recipients(this: usize
 
 /// Comparer for `collect_offer_news_recipients`: side by side from the same state of `G_CONTRACT_LOOKUP_RESULT` and of
 /// the output array (`max` entries); checks the count and the list.
-pub(crate) unsafe extern "thiscall" fn compare_collect_offer_news_recipients(this: usize, o: usize, flags: u32, out: *mut usize, max: u32) -> u8 {
-    let f = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, *mut usize, u32) -> u8>(IDX_COLLECT_OFFER_NEWS_RECIPIENTS);
-    let slots = (max as u8 as i8).max(0) as usize;
-    let regions = [(G_CONTRACT_LOOKUP_RESULT, 4usize), (out as usize, 4 * slots)];
+pub(crate) unsafe extern "thiscall" fn compare_collect_offer_news_recipients(this: u32, o: u32, flags: u32, out: *mut u32, max: u32) -> u8 {
+    let f = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, *mut u32, u32) -> u8>(IDX_COLLECT_OFFER_NEWS_RECIPIENTS as u32);
+    let slots = (max as u8 as i8).max(0) as u32;
+    let regions = [(G_CONTRACT_LOOKUP_RESULT, 4u32), (out as u32, 4 * slots)];
     let (r, n, equal, mo, mr) = crate::comparison::side_by_side_light(&regions, || f(this, o, flags, out, max),
         || collect_offer_news_recipients(this, o, flags, out, max));
     SCOREBOARD.record(equal && r == n, || format!(
@@ -11507,16 +11507,16 @@ pub(crate) unsafe extern "thiscall" fn compare_collect_offer_news_recipients(thi
 /// contract lookup finds none (the exchange and the last news read it with no check at all); a released player always
 /// still has his contract here, so it never shows.
 /// Original: `TRANSFER_MANAGER::cancel_offers_for_released_player` (0x8df9b0, transfer_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn cancel_offers_for_released_player(this: usize, player: usize) {
+pub(crate) unsafe extern "thiscall" fn cancel_offers_for_released_player(this: u32, player: u32) {
     let this = TransferManagerFields(this);
     let player = Staff(player);
     let mut list = [0u8; 0x10];
-    let l = Llist(list.as_mut_ptr() as usize);
+    let l = Llist(list.as_mut_ptr() as u32);
     exe::new_llist(l);
-    let mut told = [0usize; 0x28]; // the original's stack array (0x158..0x1f8)
-    let mut k = 0usize;
+    let mut told = [0u32; 0x28]; // the original's stack array (0x158..0x1f8)
+    let mut k = 0u32;
     let mut news = [0u32; 0x38];
-    let n = news.as_mut_ptr() as usize;
+    let n = news.as_mut_ptr() as u32;
     // the id of the club of the player's contract (not type 5), as the original reads it
     let contract_club_id = || read_usize(contract_club_excluding_type5(player.addr())) as u32;
     if exe::transfer_manager_get_offers_for_player(this, player, l, 0) != 0 {
@@ -11557,7 +11557,7 @@ pub(crate) unsafe extern "thiscall" fn cancel_offers_for_released_player(this: u
                 set_news_slot(n, 5, club);
                 set_news_slot(n, 0xc, 0);
                 exe::news_send_to_club_manager(read_usize(G_NEWS), n, buyer);
-                told[k] = buyer.addr();
+                told[k as usize] = buyer.addr();
                 k += 1;
             }
         }
@@ -11583,22 +11583,22 @@ pub(crate) unsafe extern "thiscall" fn cancel_offers_for_released_player(this: u
                 set_news_person_slots(n, 8, target);
                 set_news_slot(n, 0xc, 1);
                 exe::news_send_to_club_manager(read_usize(G_NEWS), n, seller);
-                told[k] = seller;
+                told[k as usize] = seller;
                 k += 1;
             }
-            let remove: unsafe extern "thiscall" fn(usize, usize) = core::mem::transmute(FN_TRANSFER_OFFER_REMOVE_EXCHANGE_PLAYER);
+            let remove: unsafe extern "thiscall" fn(u32, u32) = core::mem::transmute(FN_TRANSFER_OFFER_REMOVE_EXCHANGE_PLAYER as usize);
             remove(o.addr(), player.addr()); // sx02_3: the player leaves the exchange
         }
     }
-    let mut clubs = [0usize; 0x14];
+    let mut clubs = [0u32; 0x14];
     let count = exe::transfer_manager_collect_player_news_recipients(this, player, 0xa, clubs.as_mut_ptr(), 0x14) as i8;
     if count != 0 {
         exe::new_newsitem(n, 0xfb1, 0);
         set_news_person_slots(n, 0, player);
         set_news_slot(n, 5, contract_club_id());
         set_news_slot(n, 0xc, 2);
-        for &club in clubs.iter().take(count.max(0) as usize) {
-            if !told[..k].contains(&club) {
+        for &club in clubs.iter().take(count.max(0) as u32 as usize) {
+            if !told[..k as usize].contains(&club) {
                 exe::news_send_to_club_manager(read_usize(G_NEWS), n, club);
             }
         }
@@ -11608,8 +11608,8 @@ pub(crate) unsafe extern "thiscall" fn cancel_offers_for_released_player(this: u
 
 /// Comparer for `cancel_offers_for_released_player`: only the original runs (it schedules, removes contract offers
 /// and posts news, none of which can run twice).
-pub(crate) unsafe extern "thiscall" fn compare_cancel_offers_for_released_player(this: usize, player: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_CANCEL_OFFERS_FOR_RELEASED_PLAYER)(this, player) // simplification: original only
+pub(crate) unsafe extern "thiscall" fn compare_cancel_offers_for_released_player(this: u32, player: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_CANCEL_OFFERS_FOR_RELEASED_PLAYER as u32)(this, player) // simplification: original only
 }
 
 /// Posts news 0xfa4, a player's answer to a contract offer from `club`, to the human clubs of the offer and, on a
@@ -11627,14 +11627,14 @@ pub(crate) unsafe extern "thiscall" fn compare_cancel_offers_for_released_player
 /// left.
 /// Original: `TRANSFER_MANAGER::post_contract_response_news` (0x8d8e90, transfer_manager.cpp, thiscall, ret 0x20).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn post_contract_response_news(this: usize, person: usize, club: usize, other: usize, answer: u32, o: usize,
-                                                                   contract: usize, refused: usize, value: u32) {
+pub(crate) unsafe extern "thiscall" fn post_contract_response_news(this: u32, person: u32, club: u32, other: u32, answer: u32, o: u32,
+                                                                   contract: u32, refused: u32, value: u32) {
     let this = TransferManagerFields(this);
     let (person, club, other, o, contract, refused) = (Staff(person), Club(club), Club(other), Offer(o), Contract(contract), Llist(refused));
     let answer = answer as u8;
     let target = transfer_manager_staff_by_id(o.target_staff_id());
-    let mut kept = [0usize; 3];
-    let mut k = 0usize;
+    let mut kept = [0u32; 3];
+    let mut k = 0u32;
     let mut flags = 0x2f;
     if answer == 2 {
         k = keep_three_refused_clubs(refused, &mut kept);
@@ -11643,14 +11643,14 @@ pub(crate) unsafe extern "thiscall" fn post_contract_response_news(this: usize, 
     } else if answer == 3 {
         flags = 0x2d + (read_usize(club.addr()) != o.buyer_club_id()) as u32; // sx02_3: an answer to the buyer
     }
-    let mut recipients = [0usize; 0x1e];
+    let mut recipients = [0u32; 0x1e];
     let count = exe::transfer_manager_collect_offer_news_recipients(this, o, flags, recipients.as_mut_ptr(), 0x1e) as i8;
     if count == 0 {
         return;
     }
     covered!("sx02_3 contract response news");
     let mut news = [0u32; 0x38];
-    let n = news.as_mut_ptr() as usize;
+    let n = news.as_mut_ptr() as u32;
     exe::new_newsitem(n, 0xfa4, 0);
     set_news_person_slots(n, 0, person);
     set_news_slot(n, 4, if other.is_null() { u32::MAX } else { read_u32(other.addr()) });
@@ -11689,18 +11689,18 @@ pub(crate) unsafe extern "thiscall" fn post_contract_response_news(this: usize, 
     set_news_slot(n, 0x1a, interest_flags);
     set_news_slot(n, 0x1b, interest);
     set_news_slot(n, 0x1c, if refused.is_null() { 0 } else { refused.count() as i32 as u32 });
-    for (i, &c) in kept.iter().take(k).enumerate() {
+    for (i, &c) in kept.iter().take(k as usize).enumerate() {
         set_news_slot(n, 0x1d + i as i8, read_u32(c));
     }
-    for &r in recipients.iter().take(count.max(0) as usize) {
+    for &r in recipients.iter().take(count.max(0) as u32 as usize) {
         exe::news_send_to_club_manager(read_usize(G_NEWS), n, r);
         if answer == 2 {
-            if let Some(i) = kept[..k].iter().position(|&c| c == r) {
+            if let Some(i) = kept[..k as usize].iter().position(|&c| c == r) {
                 kept[i] = 0;
             }
         }
     }
-    for &c in kept.iter().take(k) {
+    for &c in kept.iter().take(k as usize) {
         if c != 0 {
             exe::news_send_to_club_manager(read_usize(G_NEWS), n, c);
         }
@@ -11709,9 +11709,9 @@ pub(crate) unsafe extern "thiscall" fn post_contract_response_news(this: usize, 
 
 /// Comparer for `post_contract_response_news`: only the original runs (the news goes to the managers' inboxes).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn compare_post_contract_response_news(this: usize, person: usize, club: usize, other: usize, answer: u32, o: usize,
-                                                                           contract: usize, refused: usize, value: u32) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize, u32, usize, usize, usize, u32)>(IDX_POST_CONTRACT_RESPONSE_NEWS)(this, person, club, other, answer, o, contract, refused, value) // simplification: original only
+pub(crate) unsafe extern "thiscall" fn compare_post_contract_response_news(this: u32, person: u32, club: u32, other: u32, answer: u32, o: u32,
+                                                                           contract: u32, refused: u32, value: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32)>(IDX_POST_CONTRACT_RESPONSE_NEWS as u32)(this, person, club, other, answer, o, contract, refused, value) // simplification: original only
 }
 
 /// Collects the past transfers from the first day of `start_month`/`start_year` to `end_month`/`end_year` into the
@@ -11726,8 +11726,8 @@ pub(crate) unsafe extern "thiscall" fn compare_post_contract_response_news(this:
 /// (`exe::utils_build_file_path`, the name written into 0xde1f64), read record by record (`exe::crt_fread` of 37
 /// bytes) up to the first one past the end month, copying those from the start month on (box line 0x295f); closed.
 /// Original: `TRANSFER_MANAGER::get_past_transfers` (0x8cc030, transfer_manager.cpp, thiscall, ret 0x18).
-pub(crate) unsafe extern "thiscall" fn get_past_transfers(this: usize, start_month: u32, start_year: u32, end_month: u32, end_year: u32,
-                                                          list: *mut usize, count: *mut i32) {
+pub(crate) unsafe extern "thiscall" fn get_past_transfers(this: u32, start_month: u32, start_year: u32, end_month: u32, end_year: u32,
+                                                          list: *mut u32, count: *mut i32) {
     let this = TransferManagerFields(this);
     let (start, end) = ((start_month, start_year), (end_month, end_year));
     let mut n = 0i32;
@@ -11736,14 +11736,14 @@ pub(crate) unsafe extern "thiscall" fn get_past_transfers(this: usize, start_mon
     }
     if *list != 0 && *count > 0 {
         // the dates compared by year (unsigned) and day of the year (signed)
-        let after = |d: usize, r: usize| {
+        let after = |d: u32, r: u32| {
             let (y, ry) = (read_u16(d + cm_date::YEAR), read_u16(r + cm_date::YEAR));
             y > ry || y == ry && read_i16(d) > read_i16(r)
         };
         let mut date = [0u16; 4];
         let first = *list + past_transfer::DATE;
         if after(exe::date_date_549f70(&mut date, 1, start_month, start_year, u32::MAX), first) {
-            let last = *list + (*count as usize - 1) * PAST_TRANSFER_SIZE + past_transfer::DATE;
+            let last = *list + (*count as u32 - 1) * PAST_TRANSFER_SIZE + past_transfer::DATE;
             if after(last, exe::date_date_549f70(&mut date, 0x1c, end_month, end_year, u32::MAX)) {
                 covered!("sx02_4 already covered");
                 return;
@@ -11751,7 +11751,7 @@ pub(crate) unsafe extern "thiscall" fn get_past_transfers(this: usize, start_mon
         }
     }
     for i in 0..this.past_transfer_count() as i32 {
-        let r = this.past_transfers() + i as usize * PAST_TRANSFER_SIZE;
+        let r = this.past_transfers() + i as u32 * PAST_TRANSFER_SIZE;
         let (past_end, inside) = past_transfer_in_range(r, start, end);
         if past_end {
             break;
@@ -11761,10 +11761,10 @@ pub(crate) unsafe extern "thiscall" fn get_past_transfers(this: usize, start_mon
         }
     }
     if start_year as u16 <= end_year as u16 {
-        let mut record = [0u8; PAST_TRANSFER_SIZE];
-        let r = record.as_mut_ptr() as usize;
+        let mut record = [0u8; PAST_TRANSFER_SIZE as usize];
+        let r = record.as_mut_ptr() as u32;
         exe::date_date_54a110(r + past_transfer::DATE);
-        let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+        let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
         for year in start_year as u16..=end_year as u16 {
             format(0xde1f64, 0xa8ea38, year as u32); // "transfers_%d.tmp"
             let file = exe::crt_fopen(exe::utils_build_file_path(0x987da0, 0xde1f64), 0x98f928); // "CM3_TEMP", "rb"
@@ -11790,19 +11790,19 @@ pub(crate) unsafe extern "thiscall" fn get_past_transfers(this: usize, start_mon
 /// Comparer for `get_past_transfers`: the copy runs first on a copy of the caller's array (allocated with the game's
 /// `exe::crt_malloc`, freed afterwards), then the original on the real one; checks the count and the records.
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn compare_get_past_transfers(this: usize, start_month: u32, start_year: u32, end_month: u32, end_year: u32,
-                                                                  list: *mut usize, count: *mut i32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, *mut usize, *mut i32)>(IDX_GET_PAST_TRANSFERS);
-    let (mut copy, mut copy_count) = (0usize, *count);
+pub(crate) unsafe extern "thiscall" fn compare_get_past_transfers(this: u32, start_month: u32, start_year: u32, end_month: u32, end_year: u32,
+                                                                  list: *mut u32, count: *mut i32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, *mut u32, *mut i32)>(IDX_GET_PAST_TRANSFERS as u32);
+    let (mut copy, mut copy_count) = (0u32, *count);
     if *list != 0 {
-        let bytes = (*count).max(0) as usize * PAST_TRANSFER_SIZE;
+        let bytes = (*count).max(0) as u32 * PAST_TRANSFER_SIZE;
         copy = exe::crt_malloc(bytes.max(1) as u32);
-        core::ptr::copy_nonoverlapping(*list as *const u8, copy as *mut u8, bytes);
+        core::ptr::copy_nonoverlapping(*list as *const u8, copy as *mut u8, bytes as usize);
     }
     crate::rng::pause_trace(|| get_past_transfers(this, start_month, start_year, end_month, end_year, &mut copy, &mut copy_count));
     o(this, start_month, start_year, end_month, end_year, list, count);
-    let n = (*count).max(0) as usize * PAST_TRANSFER_SIZE;
-    let same = copy_count == *count && (n == 0 || core::slice::from_raw_parts(*list as *const u8, n) == core::slice::from_raw_parts(copy as *const u8, n));
+    let n = (*count).max(0) as u32 * PAST_TRANSFER_SIZE;
+    let same = copy_count == *count && (n == 0 || core::slice::from_raw_parts(*list as *const u8, n as usize) == core::slice::from_raw_parts(copy as *const u8, n as usize));
     SCOREBOARD.record(same, || format!("get_past_transfers({}/{} .. {}/{}): original {} rust {}", start_month, start_year, end_month, end_year, *count, copy_count));
     if copy != 0 {
         exe::crt_free(copy);
@@ -11894,15 +11894,15 @@ pub(crate) unsafe fn player_news_reach_takes(r: &PlayerNewsReach, manager: Staff
         }
         // England and Scotland reach each other through the manager's own nation
         let (id, england, scotland) = (read_usize(n), read_usize(KEY_NATION_ENGLAND), read_usize(KEY_NATION_SCOTLAND));
-        let any_is = |key: usize| r.nations.iter().any(|&x| x != 0 && read_usize(x) == key);
+        let any_is = |key: u32| r.nations.iter().any(|&x| x != 0 && read_usize(x) == key);
         return id == england && any_is(scotland) || id == scotland && any_is(england);
     }
     r.division && club.division().addr() == r.league
 }
 
 /// Appends `club` to the recipients array `out` at `n` and counts it.
-pub(crate) unsafe fn push_recipient(out: *mut usize, n: &mut i8, club: usize) {
-    *out.add(*n as usize) = club;
+pub(crate) unsafe fn push_recipient(out: *mut u32, n: &mut i8, club: u32) {
+    *out.add(*n as u32 as usize) = club;
     *n += 1;
 }
 
@@ -11910,8 +11910,8 @@ pub(crate) unsafe fn push_recipient(out: *mut usize, n: &mut i8, club: usize) {
 /// with a person record on the stack: id 0, the buyer as club job, the buyer's nation, no second nation, no player or
 /// non-player sheet, the five dates constructed; the rest is left uninitialised by the original and is not read).
 pub(crate) unsafe fn reputation_seen_by_club(target: Staff, buyer: Club) -> i32 {
-    let mut viewer = [0u8; staff::SIZE];
-    let v = Staff(viewer.as_mut_ptr() as usize);
+    let mut viewer = [0u8; staff::SIZE as usize];
+    let v = Staff(viewer.as_mut_ptr() as u32);
     // +0x31: the date after DATE_JOINED_NATION [inference: the nation contract end]
     for date in [staff::DATE_OF_BIRTH, staff::DATE_JOINED_NATION, 0x31, staff::DATE_JOINED_CLUB, staff::DATE_EXPIRES_CLUB] {
         exe::date_date_54a110(v.addr() + date);
@@ -11926,7 +11926,7 @@ pub(crate) unsafe fn reputation_seen_by_club(target: Staff, buyer: Club) -> i32 
 }
 
 /// The reach of news about offer `o` (see `collect_offer_news_recipients`, flag 0x10).
-pub(crate) unsafe fn offer_news_reach(this: TransferManagerFields, o: Offer, target: Staff, seller: usize, buyer: Club, flags: u32) -> OfferNewsReach {
+pub(crate) unsafe fn offer_news_reach(this: TransferManagerFields, o: Offer, target: Staff, seller: u32, buyer: Club, flags: u32) -> OfferNewsReach {
     let mut r = OfferNewsReach::default();
     // a player job, the buyer shortlisting him in a first-team slot (slot type below 3) and a fee of a million or more
     let entry = exe::shortlist_manager_find_club_shortlist_entry(this.shortlist_manager(), buyer, target, 0, 0);
@@ -12034,7 +12034,7 @@ pub(crate) unsafe fn offer_news_reach_takes(r: &OfferNewsReach, manager: Staff, 
         }
         // England and Scotland reach each other through the manager's own nation
         let (id, england, scotland) = (read_usize(n), read_usize(KEY_NATION_ENGLAND), read_usize(KEY_NATION_SCOTLAND));
-        let any_is = |key: usize| r.nations.iter().any(|&x| x != 0 && read_usize(x) == key);
+        let any_is = |key: u32| r.nations.iter().any(|&x| x != 0 && read_usize(x) == key);
         return id == england && any_is(scotland) || id == scotland && any_is(england);
     }
     let league = club.division().addr();
@@ -12043,8 +12043,8 @@ pub(crate) unsafe fn offer_news_reach_takes(r: &OfferNewsReach, manager: Staff, 
 
 /// The clubs of the `refused` list (club ids) kept for the news of a player's answer: the first three, then each later
 /// one replaces the lowest-reputation kept club (the first of equals) when its reputation is higher.
-pub(crate) unsafe fn keep_three_refused_clubs(refused: Llist, kept: &mut [usize; 3]) -> usize {
-    let mut k = 0usize;
+pub(crate) unsafe fn keep_three_refused_clubs(refused: Llist, kept: &mut [u32; 3]) -> u32 {
+    let mut k = 0u32;
     if refused.is_null() || refused.count() == 0 {
         return 0;
     }
@@ -12056,7 +12056,7 @@ pub(crate) unsafe fn keep_three_refused_clubs(refused: Llist, kept: &mut [usize;
         }
         let club = transfer_manager_club_by_id(read_usize(e));
         if k < 3 {
-            kept[k] = club.addr();
+            kept[k as usize] = club.addr();
             k += 1;
             continue;
         }
@@ -12088,7 +12088,7 @@ pub(crate) unsafe fn interest_slots(this: TransferManagerFields, person: Staff, 
 /// Whether the past transfer record `r` is due within the months asked: (past the end: stop, inside the range).
 /// The year of its date (unsigned) against the end year, then the month (`exe::date_get_month`, signed) when equal;
 /// then the same against the start.
-pub(crate) unsafe fn past_transfer_in_range(r: usize, start: (u32, u32), end: (u32, u32)) -> (bool, bool) {
+pub(crate) unsafe fn past_transfer_in_range(r: u32, start: (u32, u32), end: (u32, u32)) -> (bool, bool) {
     let year = read_u16(r + past_transfer::DATE + cm_date::YEAR);
     if year > end.1 as u16 || year == end.1 as u16 && exe::date_get_month(r + past_transfer::DATE) as i8 > end.0 as i8 {
         return (true, false);
@@ -12099,25 +12099,25 @@ pub(crate) unsafe fn past_transfer_in_range(r: usize, start: (u32, u32), end: (u
 
 /// Appends record `r` to the caller's array `*list` (`*capacity` entries; it grows by 100 through the game's
 /// `exe::crt_realloc`/`exe::crt_malloc`, the "Memory Allocation Error" box at `row` when it fails) at index `n`.
-pub(crate) unsafe fn append_past_transfer(list: *mut usize, capacity: *mut i32, n: &mut i32, r: usize, row: u32) {
+pub(crate) unsafe fn append_past_transfer(list: *mut u32, capacity: *mut i32, n: &mut i32, r: u32, row: u32) {
     if *n == *capacity {
         *capacity += 100;
-        let bytes = (*capacity as usize * PAST_TRANSFER_SIZE) as u32;
+        let bytes = (*capacity as u32 * PAST_TRANSFER_SIZE) as u32;
         *list = if *list != 0 { exe::crt_realloc(*list, bytes) } else { exe::crt_malloc(bytes) };
         if *list == 0 {
             show_out_of_memory_box(row, 0xa8ecb8); // "TRANSFER_MANAGER::get_past_transfers() : cannot malloc transfers"
         }
     }
-    let to = *list + *n as usize * PAST_TRANSFER_SIZE;
+    let to = *list + *n as u32 * PAST_TRANSFER_SIZE;
     *n += 1;
-    core::ptr::copy_nonoverlapping(r as *const u8, to as *mut u8, past_transfer::DATE);
+    core::ptr::copy_nonoverlapping(r as *const u8, to as *mut u8, past_transfer::DATE as usize);
     let mut tmp = [0u8; 8];
-    exe::date_operator_3d(to + past_transfer::DATE, tmp.as_mut_ptr() as usize, r + past_transfer::DATE);
+    exe::date_operator_3d(to + past_transfer::DATE, tmp.as_mut_ptr() as u32, r + past_transfer::DATE);
 }
 
 /// The nation of the player's contract club (not a type-5 contract), 0 without one; two contract lookups, as the
 /// original does (the first only checks that there is a club).
-pub(crate) unsafe fn player_contract_club_nation(player: Staff) -> usize {
+pub(crate) unsafe fn player_contract_club_nation(player: Staff) -> u32 {
     if contract_club_excluding_type5(player.addr()) == 0 {
         return 0;
     }
@@ -12134,11 +12134,11 @@ pub(crate) struct PlayerNewsReach {
     pub(crate) national: bool,
     pub(crate) division: bool,
     /// The continent of the player's nation and of his club job's nation.
-    pub(crate) continents: [usize; 2],
+    pub(crate) continents: [u32; 2],
     /// The player's nation (by home reputation) and his contract club's nation (by current reputation or form).
-    pub(crate) nations: [usize; 2],
+    pub(crate) nations: [u32; 2],
     /// The division of the player's contract club (not a type-5 contract).
-    pub(crate) league: usize,
+    pub(crate) league: u32,
 }
 
 /// How far news about an offer reaches the human managers (flag 0x10 of `collect_offer_news_recipients`), worked out
@@ -12151,17 +12151,17 @@ pub(crate) struct OfferNewsReach {
     pub(crate) target_division: bool,
     pub(crate) buyer_division: bool,
     /// The continent of the target's nation, of the seller's nation and of the buyer's nation.
-    pub(crate) continents: [usize; 3],
+    pub(crate) continents: [u32; 3],
     /// The target's nation (by home reputation), the seller's nation (by current reputation or form) and the buyer's
     /// nation (a big name, a big fee or a capped international).
-    pub(crate) nations: [usize; 3],
+    pub(crate) nations: [u32; 3],
     /// The division of the target's club job.
-    pub(crate) target_league: usize,
+    pub(crate) target_league: u32,
     /// The division of the buying club.
-    pub(crate) buyer_league: usize,
+    pub(crate) buyer_league: u32,
 }
 
-pub(crate) const FN_TRANSFER_OFFER_REMOVE_EXCHANGE_PLAYER: usize = 0x8e81a0;
+pub(crate) const FN_TRANSFER_OFFER_REMOVE_EXCHANGE_PLAYER: u32 = 0x8e81a0;
 
 /// Builds the transfer manager, for a new game (`stream` 0) or from the saved game.
 ///
@@ -12183,14 +12183,14 @@ pub(crate) const FN_TRANSFER_OFFER_REMOVE_EXCHANGE_PLAYER: usize = 0x8e81a0;
 ///
 /// Returns this.
 /// Original: `TRANSFER_MANAGER::TRANSFER_MANAGER` (0x8bba30, transfer_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn construct_transfer_manager(this: usize, stream: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_transfer_manager(this: u32, stream: u32) -> u32 {
     let tm = TransferManagerFields(this);
     exe::crt_vector_constructor_iterator(this + transfer_manager_fields::SCHEDULE_BUCKETS, 0xe, 0x96, FN_LLIST_LLIST, FN_LLIST_DESTRUCTOR_LLIST); // the day buckets
     exe::date_date_54a110(this + transfer_manager_fields::CURRENT_DATE);
     exe::new_llist(this + transfer_manager_fields::INSTALMENTS);
     exe::new_llist(this + transfer_manager_fields::FREE_TRANSFER_QUEUE);
     find_game_cd(0x8bbaf2, 0x8bbb34);
-    for field in [0x0usize, 0x8, 0x4, 0xc, 0x14, 0x10, // the offer and negotiation arrays
+    for field in [0x0u32, 0x8, 0x4, 0xc, 0x14, 0x10, // the offer and negotiation arrays
                   transfer_manager_fields::PAST_TRANSFERS, transfer_manager_fields::PAST_TRANSFER_COUNT, 0x866, // 0x866: past transfer capacity
                   transfer_manager_fields::NEXT_SALE_PERCENTAGES, transfer_manager_fields::NEXT_SALE_PERCENTAGE_COUNT, 0x884, // 0x884: their capacity
                   transfer_manager_fields::APPEARANCE_MONEY, transfer_manager_fields::APPEARANCE_MONEY_COUNT, 0x890, // 0x890: their capacity
@@ -12202,8 +12202,8 @@ pub(crate) unsafe extern "thiscall" fn construct_transfer_manager(this: usize, s
     }
     tm.set_day_cursor(0);
     let (mut start, mut result) = ([0u8; 8], [0u8; 8]);
-    let d = exe::new_date(start.as_mut_ptr() as usize, 0, 0);
-    exe::date_operator_3d(this + transfer_manager_fields::CURRENT_DATE, result.as_mut_ptr() as usize, d);
+    let d = exe::new_date(start.as_mut_ptr() as u32, 0, 0);
+    exe::date_operator_3d(this + transfer_manager_fields::CURRENT_DATE, result.as_mut_ptr() as u32, d);
     tm.set_current_slice(0);
     setup_transfer_rules(this);
     let flags = exe::crt_calloc(read_u32(G_STAFF_COUNT), 8);
@@ -12220,7 +12220,7 @@ pub(crate) unsafe extern "thiscall" fn construct_transfer_manager(this: usize, s
     }
     write_i32(this + transfer_manager_fields::LOWEST_FREE_SLOT, -1);
     if stream != 0 {
-        let load: unsafe extern "thiscall" fn(usize, usize) -> u32 = core::mem::transmute(FN_TRANSFER_MANAGER_LOAD_FROM_DISK);
+        let load: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(FN_TRANSFER_MANAGER_LOAD_FROM_DISK as usize);
         if load(this, stream) != 0 {
             covered!("sx02b_1 loaded from the saved game");
             return this;
@@ -12229,7 +12229,7 @@ pub(crate) unsafe extern "thiscall" fn construct_transfer_manager(this: usize, s
     covered!("sx02b_1 new transfer manager");
     let mut shortlist = exe::crt_operator_new(0xe0);
     if shortlist != 0 {
-        let construct: unsafe extern "thiscall" fn(usize, usize) -> usize = core::mem::transmute(FN_SHORTLIST_MANAGER_CONSTRUCTOR);
+        let construct: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(FN_SHORTLIST_MANAGER_CONSTRUCTOR as usize);
         shortlist = construct(shortlist, 0);
     }
     write_usize(this + transfer_manager_fields::SHORTLIST_MANAGER, shortlist);
@@ -12243,8 +12243,8 @@ pub(crate) unsafe extern "thiscall" fn construct_transfer_manager(this: usize, s
 
 /// Comparer for `construct_transfer_manager`: only the original runs (it builds the rules objects and the shortlist
 /// manager, which cannot be built twice).
-pub(crate) unsafe extern "thiscall" fn compare_construct_transfer_manager(this: usize, stream: usize) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_CONSTRUCT_TRANSFER_MANAGER)(this, stream) // simplification: original only
+pub(crate) unsafe extern "thiscall" fn compare_construct_transfer_manager(this: u32, stream: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_CONSTRUCT_TRANSFER_MANAGER as u32)(this, stream) // simplification: original only
 }
 
 /// Builds the 28 transfer rules objects and the sorted table of all their window dates.
@@ -12257,48 +12257,48 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_transfer_manager(this: 
 /// opening and closing date of each window (`collect_transfer_window_dates`) and sorted by month, then day
 /// (`exe::crt_qsort` with 0x8e5590).
 /// Original: `TRANSFER_MANAGER::setup_transfer_rules` (0x8d26b0, transfer_manager.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn setup_transfer_rules(this: usize) {
-    let slot = |k: usize| this + transfer_manager_fields::TRANSFER_RULES + 4 * k;
+pub(crate) unsafe extern "thiscall" fn setup_transfer_rules(this: u32) {
+    let slot = |k: u32| this + transfer_manager_fields::TRANSFER_RULES + 4 * k;
     let mut rules = exe::crt_operator_new(TRANSFER_RULES_OBJECT_SIZE);
     if rules != 0 {
-        let construct: unsafe extern "thiscall" fn(usize, u32, i32, usize, u32, u32) -> usize = core::mem::transmute(FN_EUROPEAN_TRANSFER_RULES_CONSTRUCTOR);
+        let construct: unsafe extern "thiscall" fn(u32, u32, i32, u32, u32, u32) -> u32 = core::mem::transmute(FN_EUROPEAN_TRANSFER_RULES_CONSTRUCTOR as usize);
         rules = construct(rules, 0, -1, read_usize(KEY_CONTINENT_EUROPE), 2, 0);
     }
     write_usize(slot(0), rules);
     for &(k, id, constructor, nation) in NATIONAL_TRANSFER_RULES.iter() {
         let mut rules = exe::crt_operator_new(TRANSFER_RULES_OBJECT_SIZE);
         if rules != 0 {
-            let construct: unsafe extern "thiscall" fn(usize, u32, usize, i32, u32, u32) -> usize = core::mem::transmute(constructor);
+            let construct: unsafe extern "thiscall" fn(u32, u32, u32, i32, u32, u32) -> u32 = core::mem::transmute(constructor as usize);
             rules = construct(rules, id, read_usize(nation), -1, 1, 0); // sx02b_1: a national rules object
         }
         write_usize(slot(k), rules);
     }
     let dates = collect_transfer_window_dates(this);
-    write_usize(this + transfer_manager_fields::TRANSFER_WINDOW_COUNT, dates.len());
+    write_usize(this + transfer_manager_fields::TRANSFER_WINDOW_COUNT, dates.len() as u32);
     let table = exe::crt_malloc((dates.len() * 4) as u32);
     write_usize(this + transfer_manager_fields::TRANSFER_WINDOWS, table);
     if table == 0 {
         show_out_of_memory_box(0x3bdf, 0xa8f530); // "TRANSFER_MANAGER::setup_transfer_rules() : cannot malloc deadline dates"
         return;
     }
-    core::ptr::copy_nonoverlapping(dates.as_ptr(), table as *mut usize, dates.len());
-    exe::crt_qsort(table, dates.len() as u32, 4, 0x8e5590usize);
+    core::ptr::copy_nonoverlapping(dates.as_ptr(), table as *mut u32, dates.len());
+    exe::crt_qsort(table, dates.len() as u32, 4, 0x8e5590u32);
 }
 
 /// Comparer for `setup_transfer_rules`: only the original runs (it allocates the rules objects); then the window
 /// table is rebuilt from its objects (`collect_transfer_window_dates`, sorted with the same qsort) and checked against
 /// the original's, and each national object's nation (`transfer_rules::NATION_ID`, the nation's record: the base
 /// constructor 0x8e84a0 stores `G_NATION_TABLE + id × nation::SIZE` for the id its key holds) against its key.
-pub(crate) unsafe extern "thiscall" fn compare_setup_transfer_rules(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_SETUP_TRANSFER_RULES)(this);
+pub(crate) unsafe extern "thiscall" fn compare_setup_transfer_rules(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_SETUP_TRANSFER_RULES as u32)(this);
     let tm = TransferManagerFields(this);
     let mut plan = collect_transfer_window_dates(this);
     if !plan.is_empty() {
-        exe::crt_qsort(plan.as_mut_ptr() as usize, plan.len() as u32, 4, 0x8e5590usize);
+        exe::crt_qsort(plan.as_mut_ptr() as u32, plan.len() as u32, 4, 0x8e5590u32);
     }
     let n = tm.transfer_window_count();
-    let same_table = n == plan.len() && tm.transfer_windows() != 0
-        && core::slice::from_raw_parts(tm.transfer_windows() as *const usize, n) == plan.as_slice();
+    let same_table = n == (plan.len() as u32) && tm.transfer_windows() != 0
+        && core::slice::from_raw_parts(tm.transfer_windows() as *const u32, n as usize) == plan.as_slice();
     let wrong_nation = NATIONAL_TRANSFER_RULES.iter().find(|&&(k, _, _, nation)| {
         let rules = transfer_rules_at(tm, k);
         rules != 0 && read_usize(rules + transfer_rules::NATION_ID) != read_usize(G_NATION_TABLE) + read_usize(nation) * nation::SIZE
@@ -12327,14 +12327,14 @@ pub(crate) unsafe extern "thiscall" fn compare_setup_transfer_rules(this: usize)
 /// last written ones (they show twice later) and the failed one is lost; when the new array cannot be allocated, the
 /// records already appended to the files also stay in memory (they show twice later).
 /// Original: `TRANSFER_MANAGER::clear_old_past_transfers` (0x8c3eb0, transfer_manager.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn clear_old_past_transfers(this: usize) {
+pub(crate) unsafe extern "thiscall" fn clear_old_past_transfers(this: u32) {
     let tm = TransferManagerFields(this);
     covered!("sx02b_2 clear old transfers");
     let mut cutoff = [0u8; 8];
     exe::date_sub_weeks(G_CURRENT_DATE, &mut cutoff, 0x34);
-    let old = count_past_transfers_before(tm, cutoff.as_ptr() as usize);
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
-    let (mut file, mut year_open, mut moved) = (0usize, 0u16, 0usize);
+    let old = count_past_transfers_before(tm, cutoff.as_ptr() as u32);
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
+    let (mut file, mut year_open, mut moved) = (0u32, 0u16, 0u32);
     for i in 0..old {
         let r = tm.past_transfers() + i * PAST_TRANSFER_SIZE;
         let year = read_u16(r + past_transfer::DATE + cm_date::YEAR);
@@ -12373,7 +12373,7 @@ pub(crate) unsafe extern "thiscall" fn clear_old_past_transfers(this: usize) {
         show_out_of_memory_box(0x135d, 0xa8e9dc); // "TRANSFER_MANAGER::clear old_past_transfers() : could not malloc new past transfers array"
         return;
     }
-    core::ptr::copy_nonoverlapping((tm.past_transfers() + moved * PAST_TRANSFER_SIZE) as *const u8, array as *mut u8, left * PAST_TRANSFER_SIZE);
+    core::ptr::copy_nonoverlapping((tm.past_transfers() + moved * PAST_TRANSFER_SIZE) as *const u8, array as *mut u8, (left * PAST_TRANSFER_SIZE) as usize);
     exe::crt_free(tm.past_transfers());
     write_usize(this + transfer_manager_fields::PAST_TRANSFERS, array);
     write_usize(this + transfer_manager_fields::PAST_TRANSFER_COUNT, left);
@@ -12384,19 +12384,19 @@ pub(crate) unsafe extern "thiscall" fn clear_old_past_transfers(this: usize) {
 /// beforehand (the records before the cut-off, `count_past_transfers_before`, and a copy of the array); afterwards the
 /// count must have dropped by that much, the capacity be the count + 100 (when something moved) and the array hold the
 /// records that were after them.
-pub(crate) unsafe extern "thiscall" fn compare_clear_old_past_transfers(this: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_clear_old_past_transfers(this: u32) {
     let tm = TransferManagerFields(this);
     let mut cutoff = [0u8; 8];
     exe::date_sub_weeks(G_CURRENT_DATE, &mut cutoff, 0x34);
-    let old = count_past_transfers_before(tm, cutoff.as_ptr() as usize);
+    let old = count_past_transfers_before(tm, cutoff.as_ptr() as u32);
     let records = || {
         let n = tm.past_transfer_count();
-        if n == 0 { Vec::new() } else { core::slice::from_raw_parts(tm.past_transfers() as *const u8, n * PAST_TRANSFER_SIZE).to_vec() }
+        if n == 0 { Vec::new() } else { core::slice::from_raw_parts(tm.past_transfers() as *const u8, (n * PAST_TRANSFER_SIZE) as usize).to_vec() }
     };
     let (n, before) = (tm.past_transfer_count(), records());
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_CLEAR_OLD_PAST_TRANSFERS)(this);
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_CLEAR_OLD_PAST_TRANSFERS as u32)(this);
     let (m, after) = (tm.past_transfer_count(), records());
-    let same = m + old == n && (old == 0 || read_usize(this + transfer_manager_fields::PAST_TRANSFER_CAPACITY) == m + 100) && after[..] == before[old * PAST_TRANSFER_SIZE..];
+    let same = m + old == n && (old == 0 || read_usize(this + transfer_manager_fields::PAST_TRANSFER_CAPACITY) == m + 100) && after[..] == before[(old * PAST_TRANSFER_SIZE) as usize..];
     SCOREBOARD.record(same, || format!("clear_old_past_transfers: {} records, {} left (plan {} moved)", n, m, old));
 }
 
@@ -12415,20 +12415,20 @@ pub(crate) unsafe extern "thiscall" fn compare_clear_old_past_transfers(this: us
 /// offers makes the offers of the players before him go through again: cancelled once more, scheduled again and their
 /// collapse news posted again.
 /// Original: `TRANSFER_MANAGER::cancel_club_offers` (0x8c4950, transfer_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn cancel_club_offers(this: usize, club: usize) {
+pub(crate) unsafe extern "thiscall" fn cancel_club_offers(this: u32, club: u32) {
     let tm = TransferManagerFields(this);
     if exe::database_is_national_team(club) != 0 {
         return;
     }
     let mut list = [0u8; 0x10];
-    let l = Llist(list.as_mut_ptr() as usize);
+    let l = Llist(list.as_mut_ptr() as u32);
     exe::new_llist(l);
     let id = read_usize(club); // the club's id
     let mut found = 0;
     for k in 0..tm.offer_capacity() as i32 {
-        let o = Offer(offer_at(this, k as usize));
+        let o = Offer(offer_at(this, k as u32));
         if !o.is_null() && !offer_is_closed(o) && o.buyer_club_id() == id {
-            exe::llist_add_tail(l, &k as *const i32 as usize, 4);
+            exe::llist_add_tail(l, &k as *const i32 as u32, 4);
             found += 1;
         }
     }
@@ -12447,7 +12447,7 @@ pub(crate) unsafe extern "thiscall" fn cancel_club_offers(this: usize, club: usi
         }
     }
     exe::llist_clear(l);
-    let mut squad = [0usize; 50];
+    let mut squad = [0u32; 50];
     exe::database_collect_club_squad(club, squad.as_mut_ptr(), 0);
     for &person in squad.iter() {
         if person == 0 || read_i32(person) >= read_i32(G_STAFF_COUNT) {
@@ -12474,14 +12474,14 @@ pub(crate) unsafe extern "thiscall" fn cancel_club_offers(this: usize, club: usi
 
 /// Comparer for `cancel_club_offers`: only the original runs (it schedules offers, removes contract offers and posts
 /// news, none of which can run twice).
-pub(crate) unsafe extern "thiscall" fn compare_cancel_club_offers(this: usize, club: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_CANCEL_CLUB_OFFERS)(this, club) // simplification: original only
+pub(crate) unsafe extern "thiscall" fn compare_cancel_club_offers(this: u32, club: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_CANCEL_CLUB_OFFERS as u32)(this, club) // simplification: original only
 }
 
 /// Orders two 13-byte next-sale percentage entries (`next_sale_percentages()`) for qsort and bsearch: by the person id
 /// at +9, then by the club id at +1 (each as the difference of the two ints, wrapping).
 /// Original: `transfer_manager_compare_next_sale_entries` (0x8e54d0, transfer_manager.cpp, cdecl).
-pub(crate) unsafe extern "C" fn compare_next_sale_entries(a: usize, b: usize) -> i32 {
+pub(crate) unsafe extern "C" fn compare_next_sale_entries(a: u32, b: u32) -> i32 {
     let d = read_i32(a + 9).wrapping_sub(read_i32(b + 9)); // sx02b_3: +9, the person id
     if d != 0 {
         return d;
@@ -12490,8 +12490,8 @@ pub(crate) unsafe extern "C" fn compare_next_sale_entries(a: usize, b: usize) ->
 }
 
 /// Comparer for `compare_next_sale_entries`: both run side by side (they only read).
-pub(crate) unsafe extern "C" fn compare_compare_next_sale_entries(a: usize, b: usize) -> i32 {
-    let r = original_fn::<unsafe extern "C" fn(usize, usize) -> i32>(IDX_COMPARE_NEXT_SALE_ENTRIES)(a, b);
+pub(crate) unsafe extern "C" fn compare_compare_next_sale_entries(a: u32, b: u32) -> i32 {
+    let r = original_fn::<unsafe extern "C" fn(u32, u32) -> i32>(IDX_COMPARE_NEXT_SALE_ENTRIES as u32)(a, b);
     let n = compare_next_sale_entries(a, b);
     SCOREBOARD.record(r == n, || format!("compare_next_sale_entries original={} rust={}", r, n));
     r
@@ -12500,7 +12500,7 @@ pub(crate) unsafe extern "C" fn compare_compare_next_sale_entries(a: usize, b: u
 /// Orders two transfer window dates through pointers to them (the table `transfer_windows()`): by the month byte
 /// (`transfer_window::MONTH`), then the day byte (+3), each as the difference of the two signed bytes.
 /// Original: `transfer_manager_compare_window_dates` (0x8e5590, transfer_manager.cpp, cdecl).
-pub(crate) unsafe extern "C" fn compare_window_dates(a: usize, b: usize) -> i32 {
+pub(crate) unsafe extern "C" fn compare_window_dates(a: u32, b: u32) -> i32 {
     let (a, b) = (read_usize(a), read_usize(b));
     let (ma, mb) = (read_i8(a + transfer_window::MONTH), read_i8(b + transfer_window::MONTH));
     if ma != mb {
@@ -12510,8 +12510,8 @@ pub(crate) unsafe extern "C" fn compare_window_dates(a: usize, b: usize) -> i32 
 }
 
 /// Comparer for `compare_window_dates`: both run side by side (they only read).
-pub(crate) unsafe extern "C" fn compare_compare_window_dates(a: usize, b: usize) -> i32 {
-    let r = original_fn::<unsafe extern "C" fn(usize, usize) -> i32>(IDX_COMPARE_WINDOW_DATES)(a, b);
+pub(crate) unsafe extern "C" fn compare_compare_window_dates(a: u32, b: u32) -> i32 {
+    let r = original_fn::<unsafe extern "C" fn(u32, u32) -> i32>(IDX_COMPARE_WINDOW_DATES as u32)(a, b);
     let n = compare_window_dates(a, b);
     SCOREBOARD.record(r == n, || format!("compare_window_dates original={} rust={}", r, n));
     r
@@ -12520,7 +12520,7 @@ pub(crate) unsafe extern "C" fn compare_compare_window_dates(a: usize, b: usize)
 /// Orders two 14-byte work permit entries (`work_permits()`) by the person id at +0, with the empty key −1 last: both
 /// −1, 0; only the first, 1; only the second, −1; otherwise the difference (wrapping).
 /// Original: `transfer_manager_compare_work_permit_entries` (0x8e55c0, transfer_manager.cpp, cdecl).
-pub(crate) unsafe extern "C" fn compare_work_permit_entries(a: usize, b: usize) -> i32 {
+pub(crate) unsafe extern "C" fn compare_work_permit_entries(a: u32, b: u32) -> i32 {
     let (ka, kb) = (read_i32(a), read_i32(b));
     match (ka == -1, kb == -1) {
         (true, true) => 0,
@@ -12531,8 +12531,8 @@ pub(crate) unsafe extern "C" fn compare_work_permit_entries(a: usize, b: usize) 
 }
 
 /// Comparer for `compare_work_permit_entries`: both run side by side (they only read).
-pub(crate) unsafe extern "C" fn compare_compare_work_permit_entries(a: usize, b: usize) -> i32 {
-    let r = original_fn::<unsafe extern "C" fn(usize, usize) -> i32>(IDX_COMPARE_WORK_PERMIT_ENTRIES)(a, b);
+pub(crate) unsafe extern "C" fn compare_compare_work_permit_entries(a: u32, b: u32) -> i32 {
+    let r = original_fn::<unsafe extern "C" fn(u32, u32) -> i32>(IDX_COMPARE_WORK_PERMIT_ENTRIES as u32)(a, b);
     let n = compare_work_permit_entries(a, b);
     SCOREBOARD.record(r == n, || format!("compare_work_permit_entries original={} rust={}", r, n));
     r
@@ -12544,11 +12544,11 @@ pub(crate) unsafe extern "C" fn compare_compare_work_permit_entries(a: usize, b:
 /// 1) and again, forever, in the original. Corrected (Lucas, 15/12/2026): the Rust version never asks for the CD, so
 /// every copy takes the path of the portable copy (cm0102-1080), where the drive type's `jne` is a `nop` and the found
 /// test a `xor`: the first drive counts and is "found". The two addresses are kept for the comparers.
-pub(crate) unsafe fn find_game_cd(drive_type_jump: usize, found_test: usize) {
-    let drives: unsafe extern "system" fn(u32, *mut u8) -> u32 = core::mem::transmute(read_usize(0x9670f8)); // GetLogicalDriveStringsA
-    let kind: unsafe extern "system" fn(usize) -> u32 = core::mem::transmute(read_usize(0x967100)); // GetDriveTypeA
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
-    let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+pub(crate) unsafe fn find_game_cd(drive_type_jump: u32, found_test: u32) {
+    let drives: unsafe extern "system" fn(u32, *mut u8) -> u32 = core::mem::transmute(read_usize(0x9670f8) as usize); // GetLogicalDriveStringsA
+    let kind: unsafe extern "system" fn(u32) -> u32 = core::mem::transmute(read_usize(0x967100) as usize); // GetDriveTypeA
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
+    let text: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     // correction decided by Lucas on 15/12/2026: the Rust version never asks for the CD; every copy takes the portable path
     let _ = (drive_type_jump, found_test);
     let (any_drive, always_found) = (true, true);
@@ -12556,15 +12556,15 @@ pub(crate) unsafe fn find_game_cd(drive_type_jump: usize, found_test: usize) {
         // simplification: the buffer starts zeroed; the original would only read garbage with more than 200 bytes of drives
         let mut list = [0u8; 0x100];
         if drives(200, list.as_mut_ptr()) != 0 && list[0] != 0 {
-            let mut i = 0usize;
+            let mut i = 0u32;
             loop {
-                let root = list.as_ptr() as usize + i;
+                let root = list.as_ptr() as u32 + i;
                 let t = kind(root);
                 if any_drive || t == 5 {
                     let (mut name, mut found) = ([0u8; 0x104], [0u8; 0x114]);
-                    let nm = name.as_mut_ptr() as usize;
+                    let nm = name.as_mut_ptr() as u32;
                     format(nm, 0x987e00, root, 0x63u32, 0x6du32, 0x30u32, 0x31u32, 0x30u32, 0x32u32, 0x2eu32, 0x65u32, 0x78u32, 0x65u32);
-                    let f = found.as_mut_ptr() as usize;
+                    let f = found.as_mut_ptr() as u32;
                     if exe::file_find_first(nm, f, 0) == 0 || always_found {
                         return;
                     }
@@ -12572,22 +12572,22 @@ pub(crate) unsafe fn find_game_cd(drive_type_jump: usize, found_test: usize) {
                 }
                 // simplification: the original walks with an i8 (steps of 4): it would only pass 127 with more than 32 drives
                 i += 4;
-                if list[i] == 0 {
+                if list[i as usize] == 0 {
                     break;
                 }
             }
         }
         let (mut title, mut msg) = ([0u8; 0x100], [0u8; 0x100]);
-        text(title.as_mut_ptr() as usize, 0x987df4); // "Insert CD"
-        text(msg.as_mut_ptr() as usize, 0x987dc4); // "Please insert the CM01/02 CD and click on OK"
-        exe::gui_show_message_box(title.as_ptr() as usize, msg.as_ptr() as usize, 1);
+        text(title.as_mut_ptr() as u32, 0x987df4); // "Insert CD"
+        text(msg.as_mut_ptr() as u32, 0x987dc4); // "Please insert the CM01/02 CD and click on OK"
+        exe::gui_show_message_box(title.as_ptr() as u32, msg.as_ptr() as u32, 1);
     }
 }
 
 /// The transfer window dates of the manager's rules objects, in rules order: for each of the 28 objects (a null one
 /// skipped) and each of its windows (signed byte +8; 12-byte entries at the pointer +4), the opening date (entry +0)
 /// and the closing one (entry +6).
-pub(crate) unsafe fn collect_transfer_window_dates(this: usize) -> Vec<usize> {
+pub(crate) unsafe fn collect_transfer_window_dates(this: u32) -> Vec<u32> {
     let mut dates = Vec::new();
     for k in 0..0x1c {
         let rules = transfer_rules_at(TransferManagerFields(this), k);
@@ -12595,7 +12595,7 @@ pub(crate) unsafe fn collect_transfer_window_dates(this: usize) -> Vec<usize> {
             continue;
         }
         // simplification: a negative count (never in the data) would lower the original's total and add no date
-        for c in 0..read_i8(rules + 8).max(0) as usize { // +8: window count
+        for c in 0..read_i8(rules + 8).max(0) as u32 { // +8: window count
             let window = read_usize(rules + 4) + c * 0xc; // +4: the window entries
             dates.push(window);
             dates.push(window + 6); // sx02b_1: the closing date
@@ -12606,10 +12606,10 @@ pub(crate) unsafe fn collect_transfer_window_dates(this: usize) -> Vec<usize> {
 
 /// How many past transfer records the manager has before `cutoff`: they are in date order, so the count of the leading
 /// records dated before it (`transfer_manager_date_before`: year unsigned, then day signed).
-pub(crate) unsafe fn count_past_transfers_before(this: TransferManagerFields, cutoff: usize) -> usize {
+pub(crate) unsafe fn count_past_transfers_before(this: TransferManagerFields, cutoff: u32) -> u32 {
     (0..this.past_transfer_count())
         .take_while(|&i| transfer_manager_date_before(this.past_transfers() + i * PAST_TRANSFER_SIZE + past_transfer::DATE, cutoff))
-        .count()
+        .count() as u32
 }
 
 /// Cancels offer `o` because the manager of `club` left: status `offer_status::CANCELLED`, its contract offers closed
@@ -12620,7 +12620,7 @@ pub(crate) unsafe fn count_past_transfers_before(this: TransferManagerFields, cu
 /// offer's slot removed (`exe::contract_manager_remove_contract_offer_for_transfer`) and his "terms offered" byte
 /// cleared; due again in 10 days (`exe::transfer_manager_schedule_offer`) and the collapse news with reason 0xb
 /// (`exe::transfer_manager_post_offer_collapsed_news`).
-pub(crate) unsafe fn cancel_offer_of_departed_manager(this: TransferManagerFields, o: Offer, club: usize) {
+pub(crate) unsafe fn cancel_offer_of_departed_manager(this: TransferManagerFields, o: Offer, club: u32) {
     o.set_status(offer_status::CANCELLED); // sx02b_2: an offer cancelled
     exe::transfer_manager_close_offer_contract_offers(this, o);
     let target = transfer_manager_staff_by_id(o.target_staff_id());
@@ -12656,15 +12656,15 @@ pub(crate) unsafe fn cancel_offer_of_departed_manager(this: TransferManagerField
     exe::transfer_manager_post_offer_collapsed_news(this, o, club, 0xb);
 }
 
-pub(crate) const FN_SHORTLIST_MANAGER_CONSTRUCTOR: usize = 0x839a80;
+pub(crate) const FN_SHORTLIST_MANAGER_CONSTRUCTOR: u32 = 0x839a80;
 
-pub(crate) const FN_TRANSFER_MANAGER_LOAD_FROM_DISK: usize = 0x8bc020;
+pub(crate) const FN_TRANSFER_MANAGER_LOAD_FROM_DISK: u32 = 0x8bc020;
 
 /// The 27 national transfer rules objects after the European one, in the order the original builds them: (slot in
 /// `transfer_manager_fields::TRANSFER_RULES`, rules id, constructor, nation key). Slots 0x10 and 0x11 are built in
 /// the opposite order (Norway before Northern Ireland). Each constructor is thiscall(this, id, nation, −1, 1, 0), ret
 /// 0x14.
-pub(crate) const NATIONAL_TRANSFER_RULES: [(usize, u32, usize, usize); 27] = [
+pub(crate) const NATIONAL_TRANSFER_RULES: [(u32, u32, u32, u32); 27] = [
     (1, 0x1, 0x40a580, KEY_NATION_ARGENTINA),
     (2, 0x2, 0x412c80, KEY_NATION_AUSTRALIA),
     (3, 0x3, 0x424b90, KEY_NATION_BELGIUM),
@@ -12695,7 +12695,7 @@ pub(crate) const NATIONAL_TRANSFER_RULES: [(usize, u32, usize, usize); 27] = [
 ];
 
 /// The European rules constructor (slot 0): thiscall(this, 0, −1, continent, 2, 0), ret 0x14.
-pub(crate) const FN_EUROPEAN_TRANSFER_RULES_CONSTRUCTOR: usize = 0x583280;
+pub(crate) const FN_EUROPEAN_TRANSFER_RULES_CONSTRUCTOR: u32 = 0x583280;
 
 /// Size of a transfer rules object (`operator new` of each one).
 pub(crate) const TRANSFER_RULES_OBJECT_SIZE: u32 = 0x19;
@@ -12707,7 +12707,7 @@ pub(crate) const TRANSFER_RULES_OBJECT_SIZE: u32 = 0x19;
 /// as it is. With `size` below 50 nothing is written: the transfer_manager.cpp "Error" box (line 0x163d,
 /// `show_error_box`). The reason is compared as a signed word; `this` is not read.
 /// Original: `transfer_manager_get_rejection_reason_text` (0x8c5690, transfer_manager.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn get_rejection_reason_text(_this: usize, reason: u32, out: usize, size: u32) {
+pub(crate) unsafe extern "thiscall" fn get_rejection_reason_text(_this: u32, reason: u32, out: u32, size: u32) {
     if (size as i32) < 0x32 {
         show_error_box(0xa8d514, 0x163d);
         return;
@@ -12732,21 +12732,21 @@ pub(crate) unsafe extern "thiscall" fn get_rejection_reason_text(_this: usize, r
 
 /// Comparer for `get_rejection_reason_text`: side by side over the text (the copy writes into a local buffer of the
 /// same size, up to 0x400 bytes, the original into `out`); with `size` below 50 the original only (the error box).
-pub(crate) unsafe extern "thiscall" fn compare_get_rejection_reason_text(this: usize, reason: u32, out: usize, size: u32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize, u32)>(IDX_GET_REJECTION_REASON_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_get_rejection_reason_text(this: u32, reason: u32, out: u32, size: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_GET_REJECTION_REASON_TEXT as u32);
     if (size as i32) < 0x32 || size > 0x400 {
         return o(this, reason, out, size); // simplification: original only
     }
     let mut mine = [0u8; 0x400];
-    let n = size as usize;
-    mine[..n].copy_from_slice(core::slice::from_raw_parts(out as *const u8, n));
+    let n = size as u32;
+    mine[..n as usize].copy_from_slice(core::slice::from_raw_parts(out as *const u8, n as usize));
     o(this, reason, out, size);
-    get_rejection_reason_text(this, reason, mine.as_mut_ptr() as usize, size);
-    let theirs = core::slice::from_raw_parts(out as *const u8, n);
-    SCOREBOARD.record(theirs == &mine[..n], || {
+    get_rejection_reason_text(this, reason, mine.as_mut_ptr() as u32, size);
+    let theirs = core::slice::from_raw_parts(out as *const u8, n as usize);
+    SCOREBOARD.record(theirs == &mine[..n as usize], || {
         format!("get_rejection_reason_text(reason {:#x}): original {:?} rust {:?}", reason as i16,
             String::from_utf8_lossy(theirs.split(|&b| b == 0).next().unwrap_or(&[])),
-            String::from_utf8_lossy(mine[..n].split(|&b| b == 0).next().unwrap_or(&[])))
+            String::from_utf8_lossy(mine[..n as usize].split(|&b| b == 0).next().unwrap_or(&[])))
     });
 }
 
@@ -12755,8 +12755,8 @@ pub(crate) unsafe extern "thiscall" fn compare_get_rejection_reason_text(this: u
 ///
 /// `transfer_manager_compare_past_transfers_by_fee(a, b)`, the qsort comparer of the transfer screens (0x8f5957).
 /// Original: `transfer_manager_compare_past_transfers_by_fee` (0x8e54f0, transfer_manager.cpp, cdecl).
-pub(crate) unsafe extern "C" fn transfer_manager_compare_past_transfers_by_fee(a: *const usize, b: *const usize) -> i32 {
-    let (a, b) = (a as usize, b as usize);
+pub(crate) unsafe extern "C" fn transfer_manager_compare_past_transfers_by_fee(a: *const u32, b: *const u32) -> i32 {
+    let (a, b) = (a as u32, b as u32);
     let (fa, fb) = (read_i32(a + past_transfer::FEE), read_i32(b + past_transfer::FEE)); // the fees
     if fa > fb {
         return -1;
@@ -12782,8 +12782,8 @@ pub(crate) unsafe extern "C" fn transfer_manager_compare_past_transfers_by_fee(a
 /// `transfer_manager_compare_past_transfers_by_date(a, b)`, the qsort comparer of the club's transfer history screen
 /// (club_screens, 0x455fa0).
 /// Original: `transfer_manager_compare_past_transfers_by_date` (0x8e5540, transfer_manager.cpp, cdecl).
-pub(crate) unsafe extern "C" fn transfer_manager_compare_past_transfers_by_date(a: *const usize, b: *const usize) -> i32 {
-    let (ra, rb) = (read_usize(a as usize), read_usize(b as usize));
+pub(crate) unsafe extern "C" fn transfer_manager_compare_past_transfers_by_date(a: *const u32, b: *const u32) -> i32 {
+    let (ra, rb) = (read_usize(a as u32), read_usize(b as u32));
     let other = (read_u32(rb + past_transfer::DATE), read_u32(rb + past_transfer::DATE + 4)); // the record's date, by value
     if exe::date_operator_3c(ra + past_transfer::DATE, other.0, other.1) != 0 {
         return -1;
@@ -12797,8 +12797,8 @@ pub(crate) unsafe extern "C" fn transfer_manager_compare_past_transfers_by_date(
 /// `transfer_manager_compare_future_transfer_rows(a, b)`, the qsort comparer of `get_club_future_transfer_list`
 /// (0x8ccb80).
 /// Original: `transfer_manager_compare_future_transfer_rows` (0x8e55f0, transfer_manager.cpp, cdecl).
-pub(crate) unsafe extern "C" fn transfer_manager_compare_future_transfer_rows(a: *const usize, b: *const usize) -> i32 {
-    let (a, b) = (a as usize, b as usize);
+pub(crate) unsafe extern "C" fn transfer_manager_compare_future_transfer_rows(a: *const u32, b: *const u32) -> i32 {
+    let (a, b) = (a as u32, b as u32);
     let kind = read_i8(a + budget_list_rows::FUTURE_STAGE) as i32 - read_i8(b + budget_list_rows::FUTURE_STAGE) as i32;
     if kind != 0 {
         return kind;
@@ -12811,9 +12811,9 @@ pub(crate) unsafe extern "C" fn transfer_manager_compare_future_transfer_rows(a:
         return 1;
     }
     covered!("rxs1_8 future transfer rows by name");
-    let mut pa = staff_at(read_i32(a + 8) as isize).addr(); // rxs1_8: the people by name
-    let mut pb = staff_at(read_i32(b + 8) as isize).addr();
-    database_compare_staff_by_full_name(&mut pa as *mut usize as usize, &mut pb as *mut usize as usize)
+    let mut pa = staff_at(read_i32(a + 8) as i32).addr(); // rxs1_8: the people by name
+    let mut pb = staff_at(read_i32(b + 8) as i32).addr();
+    database_compare_staff_by_full_name(&mut pa as *mut u32 as u32, &mut pb as *mut u32 as u32)
 }
 
 /// Builds the list of a club's future transfers for the club and finance screens: one row per open offer the club made or
@@ -12839,21 +12839,21 @@ pub(crate) unsafe extern "C" fn transfer_manager_compare_future_transfer_rows(a:
 /// Defect of the original: an exchange player's row never gets +0x1a (`future_list_row::PLAYER_AWARE`): it keeps what
 /// the reallocated memory held. Kept (the copy does not write it either).
 /// Original: `TRANSFER_MANAGER::get_club_future_transfer_list` (0x8ccb80, transfer_manager.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn get_club_future_transfer_list(this: usize, club: usize, out: *mut usize) -> u32 {
-    const GET_OPEN_OFFERS_FOR_CLUB_PLAYERS: usize = 0x8c6100; // TRANSFER_MANAGER::get_open_offers_for_club_players, thiscall, ret 8
-    const COMPARE_FUTURE_ROWS: usize = 0x8e55f0; // the rows' qsort comparer (stage, then date)
+pub(crate) unsafe extern "thiscall" fn get_club_future_transfer_list(this: u32, club: u32, out: *mut u32) -> u32 {
+    const GET_OPEN_OFFERS_FOR_CLUB_PLAYERS: u32 = 0x8c6100; // TRANSFER_MANAGER::get_open_offers_for_club_players, thiscall, ret 8
+    const COMPARE_FUTURE_ROWS: u32 = 0x8e55f0; // the rows' qsort comparer (stage, then date)
     let tm = TransferManagerFields(this);
     let mut list_buf = [0u8; 0xe];
-    let list = Llist(list_buf.as_mut_ptr() as usize);
+    let list = Llist(list_buf.as_mut_ptr() as u32);
     exe::new_llist(list);
-    let (mut rows, mut capacity, mut n) = (0usize, 0u32, 0u32);
+    let (mut rows, mut capacity, mut n) = (0u32, 0u32, 0u32);
     let mut date = [0u32; 2];
-    exe::date_date_54a110(date.as_mut_ptr() as usize);
+    exe::date_date_54a110(date.as_mut_ptr() as u32);
     let club_id = read_u32(club);
-    let offer_at = |k: usize| Offer(read_usize(read_usize(this).wrapping_add(k.wrapping_mul(4))));
+    let offer_at = |k: u32| Offer(read_usize(read_usize(this).wrapping_add(k.wrapping_mul(4))));
     let mut k: i32 = 0;
     while k < tm.offer_capacity() as i32 {
-        let o = offer_at(k as usize);
+        let o = offer_at(k as u32);
         if !o.is_null() {
             let open = match o.status() {
                 2 | 3 | 4 | 0x10 | 0x14 => false,
@@ -12861,12 +12861,12 @@ pub(crate) unsafe extern "thiscall" fn get_club_future_transfer_list(this: usize
                 _ => true,
             };
             if open && o.buyer_club_id() as u32 == club_id {
-                exe::llist_add_tail(list, (&k) as *const i32 as usize, 4);
+                exe::llist_add_tail(list, (&k) as *const i32 as u32, 4);
             }
         }
         k += 1;
     }
-    let open_offers: unsafe extern "thiscall" fn(usize, usize, usize) -> u32 = core::mem::transmute(GET_OPEN_OFFERS_FOR_CLUB_PLAYERS);
+    let open_offers: unsafe extern "thiscall" fn(u32, u32, u32) -> u32 = core::mem::transmute(GET_OPEN_OFFERS_FOR_CLUB_PLAYERS as usize);
     open_offers(this, club, list.addr());
     list.set_cursor(list.head());
     let mut e = exe::llist_get_next(list);
@@ -12878,21 +12878,21 @@ pub(crate) unsafe extern "thiscall" fn get_club_future_transfer_list(this: usize
             let stage = future_list_stage(o.status());
             let mut source = o.addr() + offer::DUE_DATE;
             for i in 0..tm.future_transfer_count() as i32 {
-                let f = tm.future_transfers().wrapping_add((i as usize).wrapping_mul(0xc));
+                let f = tm.future_transfers().wrapping_add((i as u32).wrapping_mul(0xc));
                 if read_usize(f + future_transfer::OFFER_SLOT) == o.slot_index() {
                     source = f; // r7_08_2: the date of the future transfer
                     break;
                 }
             }
-            transfer_manager_assign_date(date.as_mut_ptr() as usize, source);
+            transfer_manager_assign_date(date.as_mut_ptr() as u32, source);
             if !future_list_room(&mut rows, &mut capacity, n, 0x2b2c) {
                 return future_list_failed(list, out);
             }
             let buying = o.buyer_club_id() as u32 == club_id;
             let other = if buying { if seller.is_null() { u32::MAX } else { read_u32(seller.addr()) } } else { o.buyer_club_id() as u32 };
-            let row = rows.wrapping_add((n as usize).wrapping_mul(0x1b));
+            let row = rows.wrapping_add((n as u32).wrapping_mul(0x1b));
             write_u8(row + budget_list_rows::FUTURE_STAGE, stage);
-            transfer_manager_assign_date(row + future_list_row::DATE, date.as_ptr() as usize);
+            transfer_manager_assign_date(row + future_list_row::DATE, date.as_ptr() as u32);
             write_usize(row + budget_list_rows::FUTURE_PERSON_ID, o.target_staff_id());
             write_u8(row + future_list_row::PLAYER_AWARE, o.player_aware());
             write_u32(row + future_list_row::OTHER_CLUB_ID, other);
@@ -12914,9 +12914,9 @@ pub(crate) unsafe extern "thiscall" fn get_club_future_transfer_list(this: usize
                         return future_list_failed(list, out);
                     }
                     covered!("r7_08_2 exchange player row");
-                    let row = rows.wrapping_add((n as usize).wrapping_mul(0x1b));
+                    let row = rows.wrapping_add((n as u32).wrapping_mul(0x1b));
                     write_u8(row + budget_list_rows::FUTURE_STAGE, stage);
-                    transfer_manager_assign_date(row + future_list_row::DATE, date.as_ptr() as usize);
+                    transfer_manager_assign_date(row + future_list_row::DATE, date.as_ptr() as u32);
                     write_u32(row + budget_list_rows::FUTURE_PERSON_ID, read_u32(item));
                     write_u32(row + future_list_row::OTHER_CLUB_ID, other);
                     write_u32(row + budget_list_rows::FUTURE_OUTGOING, buying as u32); // r7_08_2: the exchange player moves the other way
@@ -12938,18 +12938,18 @@ pub(crate) unsafe extern "thiscall" fn get_club_future_transfer_list(this: usize
 /// Comparer for `get_club_future_transfer_list`: the original and the copy side by side; the count and the rows must
 /// match (+0x1a only in rows of kind 0 and 4: an exchange player's row leaves it unwritten), and the cached contract.
 /// The copy's array is freed; the caller gets the original's.
-pub(crate) unsafe extern "thiscall" fn compare_get_club_future_transfer_list(this: usize, club: usize, out: *mut usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, *mut usize) -> u32>(IDX_GET_CLUB_FUTURE_TRANSFER_LIST);
-    let mut mine = 0usize;
-    let regions = [(G_CONTRACT_LOOKUP_RESULT, 4usize)];
+pub(crate) unsafe extern "thiscall" fn compare_get_club_future_transfer_list(this: u32, club: u32, out: *mut u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut u32) -> u32>(IDX_GET_CLUB_FUTURE_TRANSFER_LIST as u32);
+    let mut mine = 0u32;
+    let regions = [(G_CONTRACT_LOOKUP_RESULT, 4u32)];
     let (n_orig, n_rust, same_cache, _, _) = crate::comparison::side_by_side_light(&regions, || o(this, club, out), || get_club_future_transfer_list(this, club, &mut mine));
     let theirs = *out;
-    let row_same = |k: usize| {
+    let row_same = |k: u32| {
         let (a, b) = (theirs + k * 0x1b, mine + k * 0x1b);
         let kind = read_u8(a + future_list_row::KIND);
         (0..0x1b).all(|i| i == future_list_row::PLAYER_AWARE && kind == 1 || read_u8(a + i) == read_u8(b + i))
     };
-    let same = same_cache && n_orig == n_rust && (theirs == 0) == (mine == 0) && (theirs == 0 || (0..n_orig as usize).all(row_same));
+    let same = same_cache && n_orig == n_rust && (theirs == 0) == (mine == 0) && (theirs == 0 || (0..n_orig as u32).all(row_same));
     SCOREBOARD.record(same, || format!("get_club_future_transfer_list(club {:#x}) rows original={} rust={}", read_u32(club), n_orig, n_rust));
     if mine != 0 {
         exe::crt_free(mine);
@@ -12976,7 +12976,7 @@ pub(crate) unsafe extern "thiscall" fn compare_get_club_future_transfer_list(thi
 /// `contract::TRANSFER_STATUS`, and the shortlists stop and restart (`exe::shortlist_manager_suspend_clubs_shortlisting_player`,
 /// `exe::shortlist_manager_add_player_to_club_shortlists`, both with 0).
 /// Original: `TRANSFER_MANAGER::set_player_squad_status` (0x8ce0e0, transfer_manager.cpp, thiscall, ret 0x1c).
-pub(crate) unsafe extern "thiscall" fn set_player_squad_status(this: usize, p: usize, club: usize, value: i32, out: *mut u32, status: u32, flags: u32, unlist: u32) {
+pub(crate) unsafe extern "thiscall" fn set_player_squad_status(this: u32, p: u32, club: u32, value: i32, out: *mut u32, status: u32, flags: u32, unlist: u32) {
     let p = Staff(p);
     let club = Club(club);
     let crisis = !club.is_null() && read_u8(exe::financetable_get_club_finance(read_usize(G_FINANCE_TABLE), club) + finance::CRISIS_STATE) == 1;
@@ -12987,7 +12987,7 @@ pub(crate) unsafe extern "thiscall" fn set_player_squad_status(this: usize, p: u
     }
     if c.contract_type() & 0x3f == 2 && !p.player().is_null() {
         if !crisis || value <= exe::contract_manager_calc_player_value(read_usize(G_CONTRACT_MANAGER), p, current_screen_manager().club_job(), 0, -1, 1) {
-            p.set_value(value as usize);
+            p.set_value(value as u32);
         }
     }
     let status = status as i8;
@@ -13012,9 +13012,9 @@ pub(crate) unsafe extern "thiscall" fn set_player_squad_status(this: usize, p: u
 /// Comparer for `set_player_squad_status`: the original only (it draws random numbers, posts news, flags the contract and
 /// redoes the shortlists: it cannot run twice); the plan is checked on exit: with a contract and a status other than
 /// −1, the high nibble of `contract::SQUAD_STATUS` is the status.
-pub(crate) unsafe extern "thiscall" fn compare_set_player_squad_status(this: usize, p: usize, club: usize, value: i32, out: *mut u32, status: u32, flags: u32, unlist: u32) {
+pub(crate) unsafe extern "thiscall" fn compare_set_player_squad_status(this: u32, p: u32, club: u32, value: i32, out: *mut u32, status: u32, flags: u32, unlist: u32) {
     let c = Contract(exe::contract_manager_get_contract_for_club(read_usize(G_CONTRACT_MANAGER), p, club));
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, i32, *mut u32, u32, u32, u32)>(IDX_SET_PLAYER_SQUAD_STATUS)(this, p, club, value, out, status, flags, unlist);
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, i32, *mut u32, u32, u32, u32)>(IDX_SET_PLAYER_SQUAD_STATUS as u32)(this, p, club, value, out, status, flags, unlist);
     if c.is_null() || status as u8 == 0xff {
         return;
     }
@@ -13038,7 +13038,7 @@ pub(crate) fn future_list_stage(status: u8) -> u8 {
 }
 
 /// Grows the rows by 20 when full (`exe::crt_realloc`); false when the memory runs out (the box for `line` is shown).
-pub(crate) unsafe fn future_list_room(rows: &mut usize, capacity: &mut u32, count: u32, line: u32) -> bool {
+pub(crate) unsafe fn future_list_room(rows: &mut u32, capacity: &mut u32, count: u32, line: u32) -> bool {
     if count != *capacity {
         return true;
     }
@@ -13052,7 +13052,7 @@ pub(crate) unsafe fn future_list_room(rows: &mut usize, capacity: &mut u32, coun
 }
 
 /// The out-of-memory exit of `get_club_future_transfer_list`: `out` = 0, the local list destroyed, 0 rows.
-pub(crate) unsafe fn future_list_failed(list: Llist, out: *mut usize) -> u32 {
+pub(crate) unsafe fn future_list_failed(list: Llist, out: *mut u32) -> u32 {
     *out = 0;
     exe::drop_llist(list);
     0
@@ -13126,8 +13126,8 @@ pub(crate) unsafe fn squad_status_reaction(p: Staff, club: Club, c: Contract, st
     if old & 0xf0 == 0x10 && (p.age() as i8) < limit {
         if status != 2 && (by_character() || draw(5) == 0) {
             covered!("r7_08_3 key player unhappy with his role");
-            const NEWS_PLAYER_UNHAPPY_WITH_ROLE: usize = 0x5882d0; // news_post_player_unhappy_with_role, cdecl(player, club)
-            let news: unsafe extern "C" fn(usize, usize) = core::mem::transmute(NEWS_PLAYER_UNHAPPY_WITH_ROLE);
+            const NEWS_PLAYER_UNHAPPY_WITH_ROLE: u32 = 0x5882d0; // news_post_player_unhappy_with_role, cdecl(player, club)
+            let news: unsafe extern "C" fn(u32, u32) = core::mem::transmute(NEWS_PLAYER_UNHAPPY_WITH_ROLE as usize);
             news(p.addr(), club.addr());
             exe::staff_contract_apply_event_flags(c, 0x4000, 0);
             c.set_morale(squad_mood(c.morale(), -5));
@@ -13226,14 +13226,14 @@ pub(crate) unsafe fn squad_status_age_limit(p: Staff) -> i8 {
 /// slots for each of the first three exchange players of the negotiation (`exchange_players()`, rewound), and 13 the
 /// count of all of them. Then the item goes to each recipient.
 /// Original: `TRANSFER_MANAGER::post_offer_negotiation_news` (0x8d6bf0, transfer_manager.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn post_offer_negotiation_news(this: usize, negotiation: usize, offer: usize) {
+pub(crate) unsafe extern "thiscall" fn post_offer_negotiation_news(this: u32, negotiation: u32, offer: u32) {
     let negotiation = Offer(negotiation);
     let offer = Offer(offer);
     let p = staff_records_staff_by_id(negotiation.target_staff_id());
-    let mut clubs = [0usize; 30];
+    let mut clubs = [0u32; 30];
     let q = exe::transfer_manager_collect_offer_news_recipients(this, offer, 1, clubs.as_mut_ptr(), 0x1e) as i8;
     let mut local = [0u32; 0x38]; // the local news item (0xe0 bytes)
-    let n = local.as_mut_ptr() as usize;
+    let n = local.as_mut_ptr() as u32;
     exe::new_newsitem(n, 0xfa2, 0);
     write_person_news_slots(n, 0, p);
     exe::newsitem_set_slot(n, 4, negotiation.buyer_club_id() as u32);
@@ -13265,8 +13265,8 @@ pub(crate) unsafe extern "thiscall" fn post_offer_negotiation_news(this: usize, 
 }
 
 /// Comparer for `post_offer_negotiation_news`: the original only (the item goes to the managers' inboxes).
-pub(crate) unsafe extern "thiscall" fn compare_post_offer_negotiation_news(this: usize, negotiation: usize, offer: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_POST_OFFER_NEGOTIATION_NEWS)(this, negotiation, offer) // simplification: original only
+pub(crate) unsafe extern "thiscall" fn compare_post_offer_negotiation_news(this: u32, negotiation: u32, offer: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_POST_OFFER_NEGOTIATION_NEWS as u32)(this, negotiation, offer) // simplification: original only
 }
 
 /// Posts the news that the player's club wants to negotiate over a loan offer, to the bidding club.
@@ -13277,12 +13277,12 @@ pub(crate) unsafe extern "thiscall" fn compare_post_offer_negotiation_news(this:
 /// `slot_index()` and `serial()`, 8 and 9 the negotiation's, 10 the offer's `status()` (signed); it goes to the club
 /// of the offer's `buyer_club_id()`.
 /// Original: `TRANSFER_MANAGER::post_loan_negotiation_news` (0x8e4610, transfer_manager.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn post_loan_negotiation_news(_this: usize, negotiation: usize, offer: usize) {
+pub(crate) unsafe extern "thiscall" fn post_loan_negotiation_news(_this: u32, negotiation: u32, offer: u32) {
     let negotiation = Offer(negotiation);
     let offer = Offer(offer);
     let p = staff_records_staff_by_id(offer.target_staff_id());
     let mut local = [0u32; 0x38]; // the local news item (0xe0 bytes)
-    let n = local.as_mut_ptr() as usize;
+    let n = local.as_mut_ptr() as u32;
     exe::new_newsitem(n, 0xfc0, 0);
     write_person_news_slots(n, 0, p);
     exe::newsitem_set_slot(n, 4, negotiation.buyer_club_id() as u32);
@@ -13297,8 +13297,8 @@ pub(crate) unsafe extern "thiscall" fn post_loan_negotiation_news(_this: usize, 
 }
 
 /// Comparer for `post_loan_negotiation_news`: the original only (the item goes to the manager's inbox).
-pub(crate) unsafe extern "thiscall" fn compare_post_loan_negotiation_news(this: usize, negotiation: usize, offer: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_POST_LOAN_NEGOTIATION_NEWS)(this, negotiation, offer) // simplification: original only
+pub(crate) unsafe extern "thiscall" fn compare_post_loan_negotiation_news(this: u32, negotiation: u32, offer: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_POST_LOAN_NEGOTIATION_NEWS as u32)(this, negotiation, offer) // simplification: original only
 }
 
 /// Posts the news that a player offered in a part exchange refused the move and left the deal.
@@ -13309,19 +13309,19 @@ pub(crate) unsafe extern "thiscall" fn compare_post_loan_negotiation_news(this: 
 /// offer's `buyer_club_id()`, 2..5 the target (`target_staff_id()`), 6..9 the exchange player `person`, 10 `reason`,
 /// 11 the offer's `fee()`.
 /// Original: `TRANSFER_MANAGER::post_swap_player_rejects_news` (0x8d8910, transfer_manager.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn post_swap_player_rejects_news(this: usize, offer: usize, person: usize, reason: u32) {
+pub(crate) unsafe extern "thiscall" fn post_swap_player_rejects_news(this: u32, offer: u32, person: u32, reason: u32) {
     let offer = Offer(offer);
     let p = staff_records_staff_by_id(offer.target_staff_id());
     let seller = offer_contract_club(transfer_manager_main_contract_stored(p.addr()), true);
     let buyer = friendly_club_by_id(offer.buyer_club_id());
-    let mut clubs = [0usize; 2];
+    let mut clubs = [0u32; 2];
     let q = exe::transfer_manager_collect_offer_news_recipients(this, offer, 3, clubs.as_mut_ptr(), 2) as i8;
     if q == 0 {
         return;
     }
     covered!("rx05_1 swap player rejects news");
     let mut local = [0u32; 0x38]; // the local news item (0xe0 bytes)
-    let n = local.as_mut_ptr() as usize;
+    let n = local.as_mut_ptr() as u32;
     exe::new_newsitem(n, 0xfaf, 0);
     exe::newsitem_set_slot(n, 0, read_u32(seller));
     exe::newsitem_set_slot(n, 1, read_u32(buyer.addr()));
@@ -13333,8 +13333,8 @@ pub(crate) unsafe extern "thiscall" fn post_swap_player_rejects_news(this: usize
 }
 
 /// Comparer for `post_swap_player_rejects_news`: the original only (the item goes to the managers' inboxes).
-pub(crate) unsafe extern "thiscall" fn compare_post_swap_player_rejects_news(this: usize, offer: usize, person: usize, reason: u32) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, u32)>(IDX_POST_SWAP_PLAYER_REJECTS_NEWS)(this, offer, person, reason) // simplification: original only
+pub(crate) unsafe extern "thiscall" fn compare_post_swap_player_rejects_news(this: u32, offer: u32, person: u32, reason: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_POST_SWAP_PLAYER_REJECTS_NEWS as u32)(this, offer, person, reason) // simplification: original only
 }
 
 /// Posts the news that a player left a part exchange deal, to the buying club when a human manages it.
@@ -13346,7 +13346,7 @@ pub(crate) unsafe extern "thiscall" fn compare_post_swap_player_rejects_news(thi
 /// 2..5 the target (`target_staff_id()`), 6..9 the exchange player `person`, 10 `value`, 11 the offer's `fee()`, 12
 /// `reason` (signed word); it goes to the buyer.
 /// Original: `TRANSFER_MANAGER::post_exchange_player_removed_news` (0x8de150, transfer_manager.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn post_exchange_player_removed_news(_this: usize, offer: usize, person: usize, value: u32, reason: u32) {
+pub(crate) unsafe extern "thiscall" fn post_exchange_player_removed_news(_this: u32, offer: u32, person: u32, value: u32, reason: u32) {
     let offer = Offer(offer);
     let p = staff_records_staff_by_id(offer.target_staff_id());
     let seller = offer_contract_club(transfer_manager_main_contract_stored(p.addr()), true);
@@ -13356,7 +13356,7 @@ pub(crate) unsafe extern "thiscall" fn post_exchange_player_removed_news(_this: 
     }
     covered!("rx05_2 exchange player removed news");
     let mut local = [0u32; 0x38]; // the local news item (0xe0 bytes)
-    let n = local.as_mut_ptr() as usize;
+    let n = local.as_mut_ptr() as u32;
     exe::new_newsitem(n, 0xfad, 0);
     exe::newsitem_set_slot(n, 0, read_u32(seller));
     exe::newsitem_set_slot(n, 1, read_u32(buyer.addr()));
@@ -13369,8 +13369,8 @@ pub(crate) unsafe extern "thiscall" fn post_exchange_player_removed_news(_this: 
 }
 
 /// Comparer for `post_exchange_player_removed_news`: the original only (the item goes to the manager's inbox).
-pub(crate) unsafe extern "thiscall" fn compare_post_exchange_player_removed_news(this: usize, offer: usize, person: usize, value: u32, reason: u32) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, u32, u32)>(IDX_POST_EXCHANGE_PLAYER_REMOVED_NEWS)(this, offer, person, value, reason) // simplification: original only
+pub(crate) unsafe extern "thiscall" fn compare_post_exchange_player_removed_news(this: u32, offer: u32, person: u32, value: u32, reason: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32)>(IDX_POST_EXCHANGE_PLAYER_REMOVED_NEWS as u32)(this, offer, person, value, reason) // simplification: original only
 }
 
 /// Posts the news that a transfer is put on hold by a nation's transfer deadline, to the human clubs involved.
@@ -13382,17 +13382,17 @@ pub(crate) unsafe extern "thiscall" fn compare_post_exchange_player_removed_news
 /// `pre_contract()` (signed), 8 the total value (`exe::transfer_offer_get_total_value` with 0, 0, 0, 1), 9 the
 /// nation's id, 10 the `status()`, 11 `slot_index()`, 12 `serial()`, 13 `offer_type()` (signed bytes).
 /// Original: `TRANSFER_MANAGER::post_offer_on_hold_news` (0x8e1150, transfer_manager.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn post_offer_on_hold_news(this: usize, offer: usize, nation: usize) {
+pub(crate) unsafe extern "thiscall" fn post_offer_on_hold_news(this: u32, offer: u32, nation: u32) {
     let offer = Offer(offer);
     let p = staff_records_staff_by_id(offer.target_staff_id());
-    let mut clubs = [0usize; 30];
+    let mut clubs = [0u32; 30];
     let q = exe::transfer_manager_collect_offer_news_recipients(this, offer, 0xf, clubs.as_mut_ptr(), 0x1e) as i8;
     if q == 0 {
         return;
     }
     covered!("rx05_2 offer on hold news");
     let mut local = [0u32; 0x38]; // the local news item (0xe0 bytes)
-    let n = local.as_mut_ptr() as usize;
+    let n = local.as_mut_ptr() as u32;
     exe::new_newsitem(n, 0xfb4, 0);
     write_person_news_slots(n, 0, p);
     exe::newsitem_set_slot(n, 4, offer.buyer_club_id() as u32);
@@ -13409,8 +13409,8 @@ pub(crate) unsafe extern "thiscall" fn post_offer_on_hold_news(this: usize, offe
 }
 
 /// Comparer for `post_offer_on_hold_news`: the original only (the item goes to the managers' inboxes).
-pub(crate) unsafe extern "thiscall" fn compare_post_offer_on_hold_news(this: usize, offer: usize, nation: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_POST_OFFER_ON_HOLD_NEWS)(this, offer, nation) // simplification: original only
+pub(crate) unsafe extern "thiscall" fn compare_post_offer_on_hold_news(this: u32, offer: u32, nation: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_POST_OFFER_ON_HOLD_NEWS as u32)(this, offer, nation) // simplification: original only
 }
 
 /// Posts the news that a player accepted a loan move until a date, to the human clubs involved.
@@ -13421,18 +13421,18 @@ pub(crate) unsafe extern "thiscall" fn compare_post_offer_on_hold_news(this: usi
 /// main contract (`news_contract_club_id`; none reads address 0, as the original), 7 = 0 (slot 6 stays unset), 8 and 9
 /// the loan's end (`contract_expires()` signed, `contract_expires_year()` unsigned) from `terms`.
 /// Original: `TRANSFER_MANAGER::post_loan_accepted_news` (0x8e1f10, transfer_manager.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn post_loan_accepted_news(this: usize, offer: usize, terms: usize) {
+pub(crate) unsafe extern "thiscall" fn post_loan_accepted_news(this: u32, offer: u32, terms: u32) {
     let offer = Offer(offer);
     let terms = Contract(terms);
     let p = staff_records_staff_by_id(offer.target_staff_id());
-    let mut clubs = [0usize; 30];
+    let mut clubs = [0u32; 30];
     let q = exe::transfer_manager_collect_offer_news_recipients(this, offer, 0x5f, clubs.as_mut_ptr(), 0x1e) as i8;
     if q == 0 {
         return;
     }
     covered!("rx05_2 loan accepted news");
     let mut local = [0u32; 0x38]; // the local news item (0xe0 bytes)
-    let n = local.as_mut_ptr() as usize;
+    let n = local.as_mut_ptr() as u32;
     exe::new_newsitem(n, 0xfb6, 0);
     write_person_news_slots(n, 0, p);
     exe::newsitem_set_slot(n, 4, offer.buyer_club_id() as u32);
@@ -13444,8 +13444,8 @@ pub(crate) unsafe extern "thiscall" fn post_loan_accepted_news(this: usize, offe
 }
 
 /// Comparer for `post_loan_accepted_news`: the original only (the item goes to the managers' inboxes).
-pub(crate) unsafe extern "thiscall" fn compare_post_loan_accepted_news(this: usize, offer: usize, terms: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_POST_LOAN_ACCEPTED_NEWS)(this, offer, terms) // simplification: original only
+pub(crate) unsafe extern "thiscall" fn compare_post_loan_accepted_news(this: u32, offer: u32, terms: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_POST_LOAN_ACCEPTED_NEWS as u32)(this, offer, terms) // simplification: original only
 }
 
 /// The id of the club of the person's main contract (`transfer_manager_main_contract_stored`, not of type 5), or −1.
@@ -13466,8 +13466,8 @@ pub(crate) unsafe fn news_contract_club_id(p: Staff) -> u32 {
 }
 
 /// Sends the local news item to the first `count` clubs of `clubs` (`exe::news_send_to_club_manager`).
-pub(crate) unsafe fn send_news_to_clubs(n: usize, clubs: &[usize], count: i8) {
-    for &c in clubs.iter().take(if count > 0 { count as usize } else { 0 }) {
+pub(crate) unsafe fn send_news_to_clubs(n: u32, clubs: &[u32], count: i8) {
+    for &c in clubs.iter().take(if count > 0 { count as u32 as usize } else { 0 }) {
         exe::news_send_to_club_manager(read_usize(G_NEWS), n, c);
     }
 }
@@ -13480,18 +13480,18 @@ pub(crate) unsafe fn send_news_to_clubs(n: usize, clubs: &[usize], count: i8) {
 /// `buyer_club_id()`, 5 the club of his main contract (`news_contract_club_id`; none reads address 0, as the
 /// original), 6 `reason` (signed word), 7 the id of the buyer's `.division()` or −1.
 /// Original: `TRANSFER_MANAGER::post_loan_cancelled_news` (0x8e23d0, transfer_manager.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn post_loan_cancelled_news(this: usize, offer: usize, reason: u32) {
+pub(crate) unsafe extern "thiscall" fn post_loan_cancelled_news(this: u32, offer: u32, reason: u32) {
     let offer = Offer(offer);
     let p = staff_records_staff_by_id(offer.target_staff_id());
     let buyer = friendly_club_by_id(offer.buyer_club_id());
-    let mut clubs = [0usize; 30];
+    let mut clubs = [0u32; 30];
     let q = exe::transfer_manager_collect_offer_news_recipients(this, offer, 0xf, clubs.as_mut_ptr(), 0x1e) as i8;
     if q == 0 {
         return;
     }
     covered!("rx05_3 loan cancelled news");
     let mut local = [0u32; 0x38]; // the local news item (0xe0 bytes)
-    let n = local.as_mut_ptr() as usize;
+    let n = local.as_mut_ptr() as u32;
     exe::new_newsitem(n, 0xfb7, 0);
     write_person_news_slots(n, 0, p);
     exe::newsitem_set_slot(n, 4, offer.buyer_club_id() as u32);
@@ -13503,8 +13503,8 @@ pub(crate) unsafe extern "thiscall" fn post_loan_cancelled_news(this: usize, off
 }
 
 /// Comparer for `post_loan_cancelled_news`: the original only (the item goes to the managers' inboxes).
-pub(crate) unsafe extern "thiscall" fn compare_post_loan_cancelled_news(this: usize, offer: usize, reason: u32) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, u32)>(IDX_POST_LOAN_CANCELLED_NEWS)(this, offer, reason) // simplification: original only
+pub(crate) unsafe extern "thiscall" fn compare_post_loan_cancelled_news(this: u32, offer: u32, reason: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_POST_LOAN_CANCELLED_NEWS as u32)(this, offer, reason) // simplification: original only
 }
 
 /// Posts the news that a transfer waits a few weeks for work permit decisions, to the human clubs involved.
@@ -13517,18 +13517,18 @@ pub(crate) unsafe extern "thiscall" fn compare_post_loan_cancelled_news(this: us
 /// (`exe::transfer_manager_player_needs_work_permit` with 0), 7 how many exchange players (`exchange_players()`,
 /// rewound) need one at the seller, and 8..11 the first of them, when there is one.
 /// Original: `TRANSFER_MANAGER::post_work_permit_delay_news` (0x8e2a00, transfer_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn post_work_permit_delay_news(this: usize, offer: usize) {
+pub(crate) unsafe extern "thiscall" fn post_work_permit_delay_news(this: u32, offer: u32) {
     let offer = Offer(offer);
     let p = staff_records_staff_by_id(offer.target_staff_id());
     let seller = offer_contract_club(transfer_manager_main_contract_stored(p.addr()), true);
     let buyer = friendly_club_by_id(offer.buyer_club_id());
-    let mut clubs = [0usize; 30];
+    let mut clubs = [0u32; 30];
     let q = exe::transfer_manager_collect_offer_news_recipients(this, offer, 0xf, clubs.as_mut_ptr(), 0x1e) as i8;
     if q == 0 {
         return;
     }
     let mut local = [0u32; 0x38]; // the local news item (0xe0 bytes)
-    let n = local.as_mut_ptr() as usize;
+    let n = local.as_mut_ptr() as u32;
     exe::new_newsitem(n, 0xfb9, 0);
     write_person_news_slots(n, 0, p);
     exe::newsitem_set_slot(n, 4, read_u32(buyer.addr()));
@@ -13560,8 +13560,8 @@ pub(crate) unsafe extern "thiscall" fn post_work_permit_delay_news(this: usize, 
 }
 
 /// Comparer for `post_work_permit_delay_news`: the original only (the item goes to the managers' inboxes).
-pub(crate) unsafe extern "thiscall" fn compare_post_work_permit_delay_news(this: usize, offer: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_POST_WORK_PERMIT_DELAY_NEWS)(this, offer) // simplification: original only
+pub(crate) unsafe extern "thiscall" fn compare_post_work_permit_delay_news(this: u32, offer: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_POST_WORK_PERMIT_DELAY_NEWS as u32)(this, offer) // simplification: original only
 }
 
 /// Posts the news that a player received a work permit for his move to a club, to the human clubs of the offer.
@@ -13571,8 +13571,8 @@ pub(crate) unsafe extern "thiscall" fn compare_post_work_permit_delay_news(this:
 /// 30; with none, nothing. News 0xfba: 0..3 the person, 4 the club's id, 5 the club of his main contract or −1
 /// (`news_contract_club_id_or_none`).
 /// Original: `TRANSFER_MANAGER::post_work_permit_granted_news` (0x8e3130, transfer_manager.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn post_work_permit_granted_news(this: usize, person: usize, club: usize, offer: usize) {
-    let mut clubs = [0usize; 30];
+pub(crate) unsafe extern "thiscall" fn post_work_permit_granted_news(this: u32, person: u32, club: u32, offer: u32) {
+    let mut clubs = [0u32; 30];
     let q = exe::transfer_manager_collect_offer_news_recipients(this, offer, 3, clubs.as_mut_ptr(), 0x1e) as i8;
     if q == 0 {
         return;
@@ -13580,7 +13580,7 @@ pub(crate) unsafe extern "thiscall" fn post_work_permit_granted_news(this: usize
     covered!("rx05_3 work permit granted news");
     let p = Staff(person);
     let mut local = [0u32; 0x38]; // the local news item (0xe0 bytes)
-    let n = local.as_mut_ptr() as usize;
+    let n = local.as_mut_ptr() as u32;
     exe::new_newsitem(n, 0xfba, 0);
     write_person_news_slots(n, 0, p);
     exe::newsitem_set_slot(n, 4, read_u32(club));
@@ -13589,8 +13589,8 @@ pub(crate) unsafe extern "thiscall" fn post_work_permit_granted_news(this: usize
 }
 
 /// Comparer for `post_work_permit_granted_news`: the original only (the item goes to the managers' inboxes).
-pub(crate) unsafe extern "thiscall" fn compare_post_work_permit_granted_news(this: usize, person: usize, club: usize, offer: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize)>(IDX_POST_WORK_PERMIT_GRANTED_NEWS)(this, person, club, offer) // simplification: original only
+pub(crate) unsafe extern "thiscall" fn compare_post_work_permit_granted_news(this: u32, person: u32, club: u32, offer: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_POST_WORK_PERMIT_GRANTED_NEWS as u32)(this, person, club, offer) // simplification: original only
 }
 
 /// Posts the news that an exchange player failed to get a work permit and left the offer, to the human buying and
@@ -13603,7 +13603,7 @@ pub(crate) unsafe extern "thiscall" fn compare_post_work_permit_granted_news(thi
 /// (`target_staff_id()`), 6..9 the exchange player `person`, 10 `value`, 11 the offer's `fee()`; it goes to the buyer
 /// and, when there is one, to the seller.
 /// Original: `TRANSFER_MANAGER::post_exchange_player_permit_refused_news` (0x8e35a0, transfer_manager.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn post_exchange_player_permit_refused_news(_this: usize, offer: usize, person: usize, value: u32) {
+pub(crate) unsafe extern "thiscall" fn post_exchange_player_permit_refused_news(_this: u32, offer: u32, person: u32, value: u32) {
     let offer = Offer(offer);
     let p = staff_records_staff_by_id(offer.target_staff_id());
     let seller = offer_contract_club(transfer_manager_main_contract_stored(p.addr()), true);
@@ -13614,7 +13614,7 @@ pub(crate) unsafe extern "thiscall" fn post_exchange_player_permit_refused_news(
     }
     covered!("rx05_4 exchange player permit refused news");
     let mut local = [0u32; 0x38]; // the local news item (0xe0 bytes)
-    let n = local.as_mut_ptr() as usize;
+    let n = local.as_mut_ptr() as u32;
     exe::new_newsitem(n, 0xfbb, 0);
     exe::newsitem_set_slot(n, 0, read_u32(seller));
     exe::newsitem_set_slot(n, 1, read_u32(buyer.addr()));
@@ -13629,8 +13629,8 @@ pub(crate) unsafe extern "thiscall" fn post_exchange_player_permit_refused_news(
 }
 
 /// Comparer for `post_exchange_player_permit_refused_news`: the original only (the item goes to the managers' inboxes).
-pub(crate) unsafe extern "thiscall" fn compare_post_exchange_player_permit_refused_news(this: usize, offer: usize, person: usize, value: u32) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, u32)>(IDX_POST_EXCHANGE_PLAYER_PERMIT_REFUSED_NEWS)(this, offer, person, value) // simplification: original only
+pub(crate) unsafe extern "thiscall" fn compare_post_exchange_player_permit_refused_news(this: u32, offer: u32, person: u32, value: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_POST_EXCHANGE_PLAYER_PERMIT_REFUSED_NEWS as u32)(this, offer, person, value) // simplification: original only
 }
 
 /// Posts the news that a player's relegation or non-promotion release clause became active.
@@ -13643,7 +13643,7 @@ pub(crate) unsafe extern "thiscall" fn compare_post_exchange_player_permit_refus
 /// person, 4 the id of his contract's club (any contract type; looked up again), 5 the competition's id, 6 `kind`
 /// (signed byte), 7 the clause's `release_fee()` from `contract`.
 /// Original: `TRANSFER_MANAGER::post_release_clause_activated_news` (0x8e3db0, transfer_manager.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn post_release_clause_activated_news(this: usize, person: usize, competition: usize, kind: u32, contract: usize) {
+pub(crate) unsafe extern "thiscall" fn post_release_clause_activated_news(this: u32, person: u32, competition: u32, kind: u32, contract: u32) {
     if person == 0 || competition == 0 {
         return;
     }
@@ -13658,14 +13658,14 @@ pub(crate) unsafe extern "thiscall" fn post_release_clause_activated_news(this: 
     if exe::transfer_manager_get_future_transfer(this, p, 0) != 0 {
         return;
     }
-    let mut clubs = [0usize; 20];
+    let mut clubs = [0u32; 20];
     let q = exe::transfer_manager_collect_player_news_recipients(this, p, 0xa, clubs.as_mut_ptr(), 0x14) as i8;
     if q == 0 {
         return;
     }
     covered!("rx05_4 release clause news");
     let mut local = [0u32; 0x38]; // the local news item (0xe0 bytes)
-    let n = local.as_mut_ptr() as usize;
+    let n = local.as_mut_ptr() as u32;
     exe::new_newsitem(n, 0xfbf, 0);
     write_person_news_slots(n, 0, p);
     exe::newsitem_set_slot(n, 4, read_u32(offer_contract_club(transfer_manager_main_contract_stored(person), false)));
@@ -13676,8 +13676,8 @@ pub(crate) unsafe extern "thiscall" fn post_release_clause_activated_news(this: 
 }
 
 /// Comparer for `post_release_clause_activated_news`: the original only (the item goes to the managers' inboxes).
-pub(crate) unsafe extern "thiscall" fn compare_post_release_clause_activated_news(this: usize, person: usize, competition: usize, kind: u32, contract: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, u32, usize)>(IDX_POST_RELEASE_CLAUSE_ACTIVATED_NEWS)(this, person, competition, kind, contract) // simplification: original only
+pub(crate) unsafe extern "thiscall" fn compare_post_release_clause_activated_news(this: u32, person: u32, competition: u32, kind: u32, contract: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32)>(IDX_POST_RELEASE_CLAUSE_ACTIVATED_NEWS as u32)(this, person, competition, kind, contract) // simplification: original only
 }
 
 /// Posts the news that a contract offer is cancelled because the revised work permit was refused.
@@ -13691,11 +13691,11 @@ pub(crate) unsafe extern "thiscall" fn compare_post_release_clause_activated_new
 /// sends to the person's own club again, so the offering club never gets the news and the player's club gets it
 /// twice. The copy keeps it.
 /// Original: `TRANSFER_MANAGER::post_contract_permit_refused_news` (0x8e4290, transfer_manager.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn post_contract_permit_refused_news(_this: usize, person: usize, contract_offer: usize) {
+pub(crate) unsafe extern "thiscall" fn post_contract_permit_refused_news(_this: u32, person: u32, contract_offer: u32) {
     let p = Staff(person);
     let offer = Contract(contract_offer);
     let mut local = [0u32; 0x38]; // the local news item (0xe0 bytes)
-    let n = local.as_mut_ptr() as usize;
+    let n = local.as_mut_ptr() as u32;
     exe::new_newsitem(n, 0xbcc, 0);
     write_person_news_slots(n, 0, p);
     exe::newsitem_set_slot(n, 4, offer.club() as u32);
@@ -13715,8 +13715,8 @@ pub(crate) unsafe extern "thiscall" fn post_contract_permit_refused_news(_this: 
 }
 
 /// Comparer for `post_contract_permit_refused_news`: the original only (the item goes to the managers' inboxes).
-pub(crate) unsafe extern "thiscall" fn compare_post_contract_permit_refused_news(this: usize, person: usize, contract_offer: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_POST_CONTRACT_PERMIT_REFUSED_NEWS)(this, person, contract_offer) // simplification: original only
+pub(crate) unsafe extern "thiscall" fn compare_post_contract_permit_refused_news(this: u32, person: u32, contract_offer: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32)>(IDX_POST_CONTRACT_PERMIT_REFUSED_NEWS as u32)(this, person, contract_offer) // simplification: original only
 }
 
 /// Writes the headline or the body of the news that a transfer or a player swap was agreed, with the date it goes
@@ -13739,15 +13739,15 @@ pub(crate) unsafe extern "thiscall" fn compare_post_contract_permit_refused_news
 /// above the cash with no selling club (−1) would print the record before the club table; it does not happen in the
 /// transfers that post this news. The copy keeps it.
 /// Original: `TRANSFER_MANAGER::write_transfer_agreed_news_text` (0x8e08e0, transfer_manager.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn write_transfer_agreed_news_text(_this: usize, news: usize, full: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn write_transfer_agreed_news_text(_this: u32, news: u32, full: u32, out: u32) {
     let slot = |k: u32| exe::newsitem_get_slot(news, k);
     let fmt = news_text_format();
     let mut name = [0u8; 0x12c];
-    let np = name.as_ptr() as usize;
+    let np = name.as_ptr() as u32;
     if full == 0 {
         let (person, s1, s2, s3, s4) = (slot(0), slot(1), slot(2), slot(3), slot(4));
         news_text_person_name(s1, s2, s3, &mut name, 5, person);
-        let buyer = club_at(s4 as i32 as isize);
+        let buyer = club_at(s4 as i32 as i32);
         let g = buyer.short_gender_name() as i8 as i32;
         fmt(NEWS_TEXT_BUFFER, 0xa9bb9c, g, g, buyer.addr() + club::SHORT_NAME, np); // "<club> to sign <name>"
         exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
@@ -13762,17 +13762,17 @@ pub(crate) unsafe extern "thiscall" fn write_transfer_agreed_news_text(_this: us
     let players = NewsPlayerList::read(news, 0xd, slot(12) as i8);
     news_text_person_name(s1, s2, s3, &mut name, 1, person);
     let mut date = [0u8; 8];
-    exe::new_date(date.as_mut_ptr() as usize, day, year);
+    exe::new_date(date.as_mut_ptr() as u32, day, year);
     let mut when = [0u8; 0xc8];
-    exe::date_get_long_date_string(date.as_ptr() as usize, when.as_mut_ptr() as usize, 0xc8, 0xff);
-    let buyer = club_at(s4 as i32 as isize);
-    let seller = club_at(s5 as i32 as isize);
+    exe::date_get_long_date_string(date.as_ptr() as u32, when.as_mut_ptr() as u32, 0xc8, 0xff);
+    let buyer = club_at(s4 as i32 as i32);
+    let seller = club_at(s5 as i32 as i32);
     let g4 = buyer.short_gender_name() as i8 as i32;
     let g5 = seller.short_gender_name() as i8 as i32;
     let (n4, n5) = (buyer.addr() + club::SHORT_NAME, seller.addr() + club::SHORT_NAME);
-    let list = players.text.as_ptr() as usize;
+    let list = players.text.as_ptr() as u32;
     let mut money = [0u8; 0x34];
-    let mp = money.as_ptr() as usize;
+    let mp = money.as_ptr() as u32;
     if value > cash {
         news_text_money(value as i32 as u32, &mut money);
         if players.count == 0 {
@@ -13800,7 +13800,7 @@ pub(crate) unsafe extern "thiscall" fn write_transfer_agreed_news_text(_this: us
         }
     }
     exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
-    fmt(NEWS_TEXT_BUFFER, 0xa9bbec, 0x64, when.as_ptr() as usize); // "The transfer will go through on <date>."
+    fmt(NEWS_TEXT_BUFFER, 0xa9bbec, 0x64, when.as_ptr() as u32); // "The transfer will go through on <date>."
     news_text_append(out, NEWS_TEXT_BUFFER);
     news_text_link_club(out, s4);
     if s5 as i32 != -1 {
@@ -13811,8 +13811,8 @@ pub(crate) unsafe extern "thiscall" fn write_transfer_agreed_news_text(_this: us
 }
 
 /// Comparer for `write_transfer_agreed_news_text`: the text side by side (`compare_text_writer`).
-pub(crate) unsafe extern "thiscall" fn compare_write_transfer_agreed_news_text(this: usize, news: usize, full: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_TRANSFER_AGREED_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_transfer_agreed_news_text(this: u32, news: u32, full: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_TRANSFER_AGREED_NEWS_TEXT as u32);
     compare_text_writer(out, || o(this, news, full, out), |t| write_transfer_agreed_news_text(this, news, full, t), || format!("write_transfer_agreed_news_text(news {:#x}, full {})", news, full));
 }
 
@@ -13837,11 +13837,11 @@ pub(crate) unsafe extern "thiscall" fn compare_write_transfer_agreed_news_text(t
 /// than 2 or 3 in the headline, or a withdrawal kind without a text, writes no text and sets whatever the shared
 /// buffer still holds. The copy keeps them.
 /// Original: `TRANSFER_MANAGER::write_offer_rejected_news_text` (0x8d5420, transfer_manager.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn write_offer_rejected_news_text(_this: usize, news: usize, full: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn write_offer_rejected_news_text(_this: u32, news: u32, full: u32, out: u32) {
     let slot = |k: u32| exe::newsitem_get_slot(news, k);
     let fmt = news_text_format();
     let mut name = [0u8; 0x12c];
-    let np = name.as_ptr() as usize;
+    let np = name.as_ptr() as u32;
     if full == 0 {
         let (person, s1, s2, s3, s5) = (slot(0), slot(1), slot(2), slot(3), slot(5));
         let outcome = slot(7) as u8;
@@ -13862,7 +13862,7 @@ pub(crate) unsafe extern "thiscall" fn write_offer_rejected_news_text(_this: usi
                 let t = if loan { 0xa91d68 } else { 0xa91d28 }; // "<name> loan / transfer bid withdrawn"
                 fmt(NEWS_TEXT_BUFFER, t, np);
             } else if kind & 2 != 0 {
-                let bidder = club_at(s5 as i32 as isize);
+                let bidder = club_at(s5 as i32 as i32);
                 let g = bidder.short_gender_name() as i8 as i32;
                 fmt(NEWS_TEXT_BUFFER, 0xa91cd4, g, g, bidder.addr() + club::SHORT_NAME, np); // "<club> give up on <name>"
             } else {
@@ -13885,7 +13885,7 @@ pub(crate) unsafe extern "thiscall" fn write_offer_rejected_news_text(_this: usi
     let mut money = [0u8; 0xc8];
     if cash != 0 {
         let amount = exe::cash_get_display_amount(&cash, 6);
-        exe::cash_format_money(money.as_mut_ptr() as usize, 0xc8, amount, 6);
+        exe::cash_format_money(money.as_mut_ptr() as u32, 0xc8, amount, 6);
     }
     let seller = s4 as i32 != -1;
     let mut reasons = [0u8; 0x418];
@@ -13898,12 +13898,12 @@ pub(crate) unsafe extern "thiscall" fn write_offer_rejected_news_text(_this: usi
     if let Some((template, args)) = chosen {
         covered!("rx05_6 offer rejected body");
         // the seller (slot 4) is only read by the templates that name him: −1 would point before the club table
-        let c4 = || club_at(s4 as i32 as isize);
-        let c5 = club_at(s5 as i32 as isize);
+        let c4 = || club_at(s4 as i32 as i32);
+        let c5 = club_at(s5 as i32 as i32);
         let g4 = || c4().short_gender_name() as i8 as i32;
         let n4 = || c4().addr() + club::SHORT_NAME;
         let (g5, n5) = (c5.short_gender_name() as i8 as i32, c5.addr() + club::SHORT_NAME);
-        let (mp, rp) = (money.as_ptr() as usize, reasons.as_ptr() as usize);
+        let (mp, rp) = (money.as_ptr() as u32, reasons.as_ptr() as u32);
         let b = NEWS_TEXT_BUFFER;
         use RejectedArgs::*;
         match args {
@@ -13928,14 +13928,14 @@ pub(crate) unsafe extern "thiscall" fn write_offer_rejected_news_text(_this: usi
     news_text_link_club(out, s5);
     news_text_link_person(out, &name, person, s1, s2, s3, 0x7d7);
     if competition as i32 != -1 {
-        let comp = read_usize(G_CLUB_COMP_TABLE).wrapping_add((competition as usize).wrapping_mul(0x6b));
+        let comp = read_usize(G_CLUB_COMP_TABLE).wrapping_add((competition as u32).wrapping_mul(0x6b));
         exe::text_add_link(out, (comp + competition::SHORT_NAME) as *const u8, 0x7d0, comp);
     }
 }
 
 /// Comparer for `write_offer_rejected_news_text`: the text side by side (`compare_text_writer`).
-pub(crate) unsafe extern "thiscall" fn compare_write_offer_rejected_news_text(this: usize, news: usize, full: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_OFFER_REJECTED_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_offer_rejected_news_text(this: u32, news: u32, full: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_OFFER_REJECTED_NEWS_TEXT as u32);
     compare_text_writer(out, || o(this, news, full, out), |t| write_offer_rejected_news_text(this, news, full, t), || format!("write_offer_rejected_news_text(news {:#x}, full {})", news, full));
 }
 
@@ -13947,15 +13947,15 @@ pub(crate) unsafe extern "thiscall" fn compare_write_offer_rejected_news_text(th
 /// ..." (0xa9db94, the grammar marker 0x64 after the name, the club's short name and gender), the person's link
 /// (0x7d7) and the club's (0x7d5). The headline: "<name> contract offer cancelled" (0xa9db58) and the person's link.
 /// Original: `TRANSFER_MANAGER::write_contract_permit_refused_news_text` (0x8e4460, transfer_manager.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn write_contract_permit_refused_news_text(_this: usize, news: usize, full: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn write_contract_permit_refused_news_text(_this: u32, news: u32, full: u32, out: u32) {
     let slot = |k: u32| exe::newsitem_get_slot(news, k);
     let fmt = news_text_format();
     let mut name = [0u8; 0x12c];
-    let np = name.as_ptr() as usize;
+    let np = name.as_ptr() as u32;
     let (person, s1, s2, s3, s4) = (slot(0), slot(1), slot(2), slot(3), slot(4));
     if full != 0 {
         news_text_person_name(s1, s2, s3, &mut name, 1, person);
-        let club = club_at(s4 as i32 as isize);
+        let club = club_at(s4 as i32 as i32);
         let g = club.short_gender_name() as i8 as i32;
         covered!("rx05_7 contract not extended body");
         fmt(NEWS_TEXT_BUFFER, 0xa9db94, 0x64, g, g, np, club.addr() + club::SHORT_NAME); // rx05_7: contract not extended
@@ -13971,8 +13971,8 @@ pub(crate) unsafe extern "thiscall" fn write_contract_permit_refused_news_text(_
 }
 
 /// Comparer for `write_contract_permit_refused_news_text`: the text side by side (`compare_text_writer`).
-pub(crate) unsafe extern "thiscall" fn compare_write_contract_permit_refused_news_text(this: usize, news: usize, full: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_CONTRACT_PERMIT_REFUSED_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_contract_permit_refused_news_text(this: u32, news: u32, full: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_CONTRACT_PERMIT_REFUSED_NEWS_TEXT as u32);
     compare_text_writer(out, || o(this, news, full, out), |t| write_contract_permit_refused_news_text(this, news, full, t), || format!("write_contract_permit_refused_news_text(news {:#x}, full {})", news, full));
 }
 
@@ -13986,15 +13986,15 @@ pub(crate) unsafe extern "thiscall" fn compare_write_contract_permit_refused_new
 /// the nation's, to its national team (`exe::database_get_national_team`, 0x7d5), in both. The headline: "work permit
 /// renewed" (0xa9d7f4) or "work permit expires" (0xa9d7bc) and the person's link.
 /// Original: `TRANSFER_MANAGER::write_work_permit_renewal_news_text` (0x8e3b80, transfer_manager.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn write_work_permit_renewal_news_text(_this: usize, news: usize, full: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn write_work_permit_renewal_news_text(_this: u32, news: u32, full: u32, out: u32) {
     let slot = |k: u32| exe::newsitem_get_slot(news, k);
     let fmt = news_text_format();
     let mut name = [0u8; 0x12c];
-    let np = name.as_ptr() as usize;
+    let np = name.as_ptr() as u32;
     let (person, s1, s2, s3, renewed, s5) = (slot(0), slot(1), slot(2), slot(3), slot(4), slot(5));
     if full != 0 {
         news_text_person_name(s1, s2, s3, &mut name, 1, person);
-        let nation = Nation(nation_by_id(s5 as usize));
+        let nation = Nation(nation_by_id(s5 as u32));
         if renewed != 0 {
             fmt(NEWS_TEXT_BUFFER, 0xa9d8d0, 0x64, np); // "... extended for another year."
         } else {
@@ -14016,8 +14016,8 @@ pub(crate) unsafe extern "thiscall" fn write_work_permit_renewal_news_text(_this
 }
 
 /// Comparer for `write_work_permit_renewal_news_text`: the text side by side (`compare_text_writer`).
-pub(crate) unsafe extern "thiscall" fn compare_write_work_permit_renewal_news_text(this: usize, news: usize, full: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_WORK_PERMIT_RENEWAL_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_work_permit_renewal_news_text(this: u32, news: u32, full: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_WORK_PERMIT_RENEWAL_NEWS_TEXT as u32);
     compare_text_writer(out, || o(this, news, full, out), |t| write_work_permit_renewal_news_text(this, news, full, t), || format!("write_work_permit_renewal_news_text(news {:#x}, full {})", news, full));
 }
 
@@ -14034,17 +14034,17 @@ pub(crate) unsafe extern "thiscall" fn compare_write_work_permit_renewal_news_te
 /// Defect of the original: the body prints the clubs' long names (`club::NAME`) with the genders of their short
 /// names (`club::SHORT_GENDER_NAME`, not `club::GENDER_NAME`). The copy keeps it.
 /// Original: `TRANSFER_MANAGER::write_funds_refused_news_text` (0x8dd830, transfer_manager.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn write_funds_refused_news_text(_this: usize, news: usize, full: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn write_funds_refused_news_text(_this: u32, news: u32, full: u32, out: u32) {
     let slot = |k: u32| exe::newsitem_get_slot(news, k);
     let fmt = news_text_format();
     let mut name = [0u8; 0x12c];
-    let np = name.as_ptr() as usize;
+    let np = name.as_ptr() as u32;
     let (s1, person, s3, s4, s5) = (slot(1), slot(2), slot(3), slot(4), slot(5));
-    let buyer = club_at(s1 as i32 as isize);
+    let buyer = club_at(s1 as i32 as i32);
     if full != 0 {
         let s0 = slot(0);
         news_text_person_name(s3, s4, s5, &mut name, 1, person);
-        let seller = club_at(s0 as i32 as isize);
+        let seller = club_at(s0 as i32 as i32);
         let (gb, gs) = (buyer.short_gender_name() as i8 as i32, seller.short_gender_name() as i8 as i32);
         let (nb, ns) = (buyer.addr() + club::NAME, seller.addr() + club::NAME);
         covered!("rx05_7 funds refused body");
@@ -14064,8 +14064,8 @@ pub(crate) unsafe extern "thiscall" fn write_funds_refused_news_text(_this: usiz
 }
 
 /// Comparer for `write_funds_refused_news_text`: the text side by side (`compare_text_writer`).
-pub(crate) unsafe extern "thiscall" fn compare_write_funds_refused_news_text(this: usize, news: usize, full: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_FUNDS_REFUSED_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_funds_refused_news_text(this: u32, news: u32, full: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_FUNDS_REFUSED_NEWS_TEXT as u32);
     compare_text_writer(out, || o(this, news, full, out), |t| write_funds_refused_news_text(this, news, full, t), || format!("write_funds_refused_news_text(news {:#x}, full {})", news, full));
 }
 
@@ -14078,11 +14078,11 @@ pub(crate) unsafe extern "thiscall" fn compare_write_funds_refused_news_text(thi
 /// (`club_nationality_adjective`). The links: club 4, club 5 when there is one (0x7d5) and the person (0x7d7). The
 /// headline: "<name> granted work permit" (0xa9d364) and the person's link.
 /// Original: `TRANSFER_MANAGER::write_work_permit_granted_news_text` (0x8e32c0, transfer_manager.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn write_work_permit_granted_news_text(_this: usize, news: usize, full: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn write_work_permit_granted_news_text(_this: u32, news: u32, full: u32, out: u32) {
     let slot = |k: u32| exe::newsitem_get_slot(news, k);
     let fmt = news_text_format();
     let mut name = [0u8; 0x12c];
-    let np = name.as_ptr() as usize;
+    let np = name.as_ptr() as u32;
     if full == 0 {
         let (person, s1, s2, s3) = (slot(0), slot(1), slot(2), slot(3));
         news_text_person_name(s1, s2, s3, &mut name, 5, person);
@@ -14093,13 +14093,13 @@ pub(crate) unsafe extern "thiscall" fn write_work_permit_granted_news_text(_this
     }
     let (person, s1, s2, s3, s4, s5) = (slot(0), slot(1), slot(2), slot(3), slot(4), slot(5));
     news_text_person_name(s1, s2, s3, &mut name, 1, person);
-    let to = club_at(s4 as i32 as isize);
+    let to = club_at(s4 as i32 as i32);
     let mut nationality = [0u8; 0x64];
     club_nationality_adjective(to, &mut nationality);
     let g4 = to.short_gender_name() as i8 as i32;
-    let (n4, nat) = (to.addr() + club::SHORT_NAME, nationality.as_ptr() as usize);
+    let (n4, nat) = (to.addr() + club::SHORT_NAME, nationality.as_ptr() as u32);
     if s5 as i32 != -1 {
-        let from = club_at(s5 as i32 as isize);
+        let from = club_at(s5 as i32 as i32);
         let g5 = from.short_gender_name() as i8 as i32;
         fmt(NEWS_TEXT_BUFFER, 0xa9d444, g5, g5, 0x64, 0x64, g4, g4, from.addr() + club::SHORT_NAME, np, nat, n4); // rx05_8: the permit granted
     } else {
@@ -14115,8 +14115,8 @@ pub(crate) unsafe extern "thiscall" fn write_work_permit_granted_news_text(_this
 }
 
 /// Comparer for `write_work_permit_granted_news_text`: the text side by side (`compare_text_writer`).
-pub(crate) unsafe extern "thiscall" fn compare_write_work_permit_granted_news_text(this: usize, news: usize, full: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_WORK_PERMIT_GRANTED_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_work_permit_granted_news_text(this: u32, news: u32, full: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_WORK_PERMIT_GRANTED_NEWS_TEXT as u32);
     compare_text_writer(out, || o(this, news, full, out), |t| write_work_permit_granted_news_text(this, news, full, t), || format!("write_work_permit_granted_news_text(news {:#x}, full {})", news, full));
 }
 
@@ -14131,11 +14131,11 @@ pub(crate) unsafe extern "thiscall" fn compare_write_work_permit_granted_news_te
 /// club (0x7d5) and the competition (0x7d0) when it has an object (`G_COMP_OBJECT_TABLE`). The headline: "<name>
 /// release clause activated" (0xa9d924) and the person's link.
 /// Original: `TRANSFER_MANAGER::write_release_clause_activated_news_text` (0x8e3f90, transfer_manager.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn write_release_clause_activated_news_text(_this: usize, news: usize, full: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn write_release_clause_activated_news_text(_this: u32, news: u32, full: u32, out: u32) {
     let slot = |k: u32| exe::newsitem_get_slot(news, k);
     let fmt = news_text_format();
     let mut name = [0u8; 0x12c];
-    let np = name.as_ptr() as usize;
+    let np = name.as_ptr() as u32;
     let (person, s1, s2, s3) = (slot(0), slot(1), slot(2), slot(3));
     if full == 0 {
         exe::database_format_name_from_ids(s1, s2, s3, name.as_mut_ptr(), 0xc8, 5, person);
@@ -14149,26 +14149,26 @@ pub(crate) unsafe extern "thiscall" fn write_release_clause_activated_news_text(
     let fee = slot(7);
     let mut money = [0u8; 0xc8];
     let amount = exe::cash_get_display_amount(&fee, 6);
-    exe::cash_format_money(money.as_mut_ptr() as usize, 0xc8, amount, 6);
+    exe::cash_format_money(money.as_mut_ptr() as u32, 0xc8, amount, 6);
     exe::database_format_name_from_ids(s1, s2, s3, name.as_mut_ptr(), 0xc8, 1, person);
-    let comp = Competition(read_usize(G_CLUB_COMP_TABLE).wrapping_add((s5 as usize).wrapping_mul(0x6b)));
-    let club = club_at(s4 as i32 as isize);
+    let comp = Competition(read_usize(G_CLUB_COMP_TABLE).wrapping_add((s5 as u32).wrapping_mul(0x6b)));
+    let club = club_at(s4 as i32 as i32);
     let gc = club.short_gender_name() as i8 as i32;
     let gp = comp.gender_name() as i8 as i32;
     let t = if kind == 3 { 0xa9da60 } else { 0xa9d960 }; // rx05_8: relegated / not promoted
-    fmt(NEWS_TEXT_BUFFER, t, gc, gc, gp, gp, np, club.addr() + club::SHORT_NAME, money.as_ptr() as usize, comp.addr() + competition::NAME);
+    fmt(NEWS_TEXT_BUFFER, t, gc, gc, gp, gp, np, club.addr() + club::SHORT_NAME, money.as_ptr() as u32, comp.addr() + competition::NAME);
     exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
     news_text_link_person(out, &name, person, s1, s2, s3, 0x7d7);
     news_text_link_club(out, s4);
-    if read_usize(read_usize(G_COMP_OBJECT_TABLE).wrapping_add((s5 as usize).wrapping_mul(4))) != 0 {
+    if read_usize(read_usize(G_COMP_OBJECT_TABLE).wrapping_add((s5 as u32).wrapping_mul(4))) != 0 {
         covered!("rx05_8 release clause competition link");
         exe::text_add_link(out, (comp.addr() + competition::NAME) as *const u8, 0x7d0, comp);
     }
 }
 
 /// Comparer for `write_release_clause_activated_news_text`: the text side by side (`compare_text_writer`).
-pub(crate) unsafe extern "thiscall" fn compare_write_release_clause_activated_news_text(this: usize, news: usize, full: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_RELEASE_CLAUSE_ACTIVATED_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_release_clause_activated_news_text(this: u32, news: u32, full: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_RELEASE_CLAUSE_ACTIVATED_NEWS_TEXT as u32);
     compare_text_writer(out, || o(this, news, full, out), |t| write_release_clause_activated_news_text(this, news, full, t), || format!("write_release_clause_activated_news_text(news {:#x}, full {})", news, full));
 }
 
@@ -14184,11 +14184,11 @@ pub(crate) unsafe extern "thiscall" fn compare_write_release_clause_activated_ne
 /// old one (signed). The links: the seller, the buyer (0x7d5), the target and the exchange player (0x7d7). The
 /// headline: "<player> fails to get work permit" (0xa9d514) and his link.
 /// Original: `TRANSFER_MANAGER::write_exchange_player_permit_refused_news_text` (0x8e3780, transfer_manager.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn write_exchange_player_permit_refused_news_text(_this: usize, news: usize, full: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn write_exchange_player_permit_refused_news_text(_this: u32, news: u32, full: u32, out: u32) {
     let slot = |k: u32| exe::newsitem_get_slot(news, k);
     let fmt = news_text_format();
     let mut player = [0u8; 0x12c];
-    let pp = player.as_ptr() as usize;
+    let pp = player.as_ptr() as u32;
     let (exchange, e1, e2, e3) = (slot(6), slot(7), slot(8), slot(9));
     if full == 0 {
         news_text_person_name(e1, e2, e3, &mut player, 5, exchange);
@@ -14202,19 +14202,19 @@ pub(crate) unsafe extern "thiscall" fn write_exchange_player_permit_refused_news
     let mut target_name = [0u8; 0x12c];
     news_text_person_name(t1, t2, t3, &mut target_name, 1, target);
     news_text_person_name(e1, e2, e3, &mut player, 1, exchange);
-    let seller = club_at(s0 as i32 as isize);
-    let buyer = club_at(s1 as i32 as isize);
+    let seller = club_at(s0 as i32 as i32);
+    let buyer = club_at(s1 as i32 as i32);
     let mut nationality = [0u8; 0x64];
-    let tp = target_name.as_ptr() as usize;
-    let (ns, nb, nat) = (seller.addr() + club::SHORT_NAME, buyer.addr() + club::SHORT_NAME, nationality.as_ptr() as usize);
+    let tp = target_name.as_ptr() as u32;
+    let (ns, nb, nat) = (seller.addr() + club::SHORT_NAME, buyer.addr() + club::SHORT_NAME, nationality.as_ptr() as u32);
     if new_fee as i32 > old_fee as i32 {
         let mut money = [0u8; 0x64];
         let amount = exe::cash_get_display_amount(&new_fee, 6);
-        exe::cash_format_money(money.as_mut_ptr() as usize, 0x64, amount, 6);
+        exe::cash_format_money(money.as_mut_ptr() as u32, 0x64, amount, 6);
         club_nationality_adjective(seller, &mut nationality);
         let (gs, gb) = (seller.short_gender_name() as i8 as i32, buyer.short_gender_name() as i8 as i32);
         covered!("rx05_8 exchange player permit refused with the fee");
-        fmt(NEWS_TEXT_BUFFER, 0xa9d660, gb, gb, gs, gs, 0x64, 0x64, nb, pp, ns, tp, nat, money.as_ptr() as usize);
+        fmt(NEWS_TEXT_BUFFER, 0xa9d660, gb, gb, gs, gs, 0x64, 0x64, nb, pp, ns, tp, nat, money.as_ptr() as u32);
     } else {
         club_nationality_adjective(seller, &mut nationality);
         let (gs, gb) = (seller.short_gender_name() as i8 as i32, buyer.short_gender_name() as i8 as i32);
@@ -14228,8 +14228,8 @@ pub(crate) unsafe extern "thiscall" fn write_exchange_player_permit_refused_news
 }
 
 /// Comparer for `write_exchange_player_permit_refused_news_text`: the text side by side (`compare_text_writer`).
-pub(crate) unsafe extern "thiscall" fn compare_write_exchange_player_permit_refused_news_text(this: usize, news: usize, full: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_EXCHANGE_PLAYER_PERMIT_REFUSED_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_exchange_player_permit_refused_news_text(this: u32, news: u32, full: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_EXCHANGE_PLAYER_PERMIT_REFUSED_NEWS_TEXT as u32);
     compare_text_writer(out, || o(this, news, full, out), |t| write_exchange_player_permit_refused_news_text(this, news, full, t), || format!("write_exchange_player_permit_refused_news_text(news {:#x}, full {})", news, full));
 }
 
@@ -14242,11 +14242,11 @@ pub(crate) unsafe extern "thiscall" fn compare_write_exchange_player_permit_refu
 /// (0xa9c644); the date by `exe::date_get_long_date_string`. The links: club 4, club 5 (0x7d5) and the person (0x7d7).
 /// The headline: "<name> accepts loan contract" (0xa9c604) and the person's link.
 /// Original: `TRANSFER_MANAGER::write_loan_accepted_news_text` (0x8e20a0, transfer_manager.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn write_loan_accepted_news_text(_this: usize, news: usize, full: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn write_loan_accepted_news_text(_this: u32, news: u32, full: u32, out: u32) {
     let slot = |k: u32| exe::newsitem_get_slot(news, k);
     let fmt = news_text_format();
     let mut name = [0u8; 0x12c];
-    let np = name.as_ptr() as usize;
+    let np = name.as_ptr() as u32;
     if full == 0 {
         let (person, s1, s2, s3) = (slot(0), slot(1), slot(2), slot(3));
         news_text_person_name(s1, s2, s3, &mut name, 5, person);
@@ -14257,18 +14257,18 @@ pub(crate) unsafe extern "thiscall" fn write_loan_accepted_news_text(_this: usiz
     }
     let (person, s1, s2, s3, s4, s5) = (slot(0), slot(1), slot(2), slot(3), slot(4), slot(5));
     let (day, year) = (slot(8), slot(9));
-    let from = club_at(s5 as i32 as isize);
-    let human = read_usize(G_SCREEN_RECORDS_MANAGER + 0x300 * read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize as usize);
+    let from = club_at(s5 as i32 as i32);
+    let human = read_usize(G_SCREEN_RECORDS_MANAGER + 0x300 * read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32 as u32);
     let manager = from.manager().addr();
     let mine = manager != 0 && manager == human;
     news_text_person_name(s1, s2, s3, &mut name, 1, person);
     let mut date = [0u8; 8];
-    exe::new_date(date.as_mut_ptr() as usize, day, year);
+    exe::new_date(date.as_mut_ptr() as u32, day, year);
     let mut until = [0u8; 0xc8];
-    exe::date_get_long_date_string(date.as_ptr() as usize, until.as_mut_ptr() as usize, 0xc8, 0xff);
-    let to = club_at(s4 as i32 as isize);
+    exe::date_get_long_date_string(date.as_ptr() as u32, until.as_mut_ptr() as u32, 0xc8, 0xff);
+    let to = club_at(s4 as i32 as i32);
     let g4 = to.short_gender_name() as i8 as i32;
-    let up = until.as_ptr() as usize;
+    let up = until.as_ptr() as u32;
     if !mine {
         let g5 = from.short_gender_name() as i8 as i32;
         fmt(NEWS_TEXT_BUFFER, 0xa9c6d8, g5, g5, 0x64, g4, g4, 0x64, from.addr() + club::SHORT_NAME, np, to.addr() + club::SHORT_NAME, up); // rx05_9: loan accepted
@@ -14283,8 +14283,8 @@ pub(crate) unsafe extern "thiscall" fn write_loan_accepted_news_text(_this: usiz
 }
 
 /// Comparer for `write_loan_accepted_news_text`: the text side by side (`compare_text_writer`).
-pub(crate) unsafe extern "thiscall" fn compare_write_loan_accepted_news_text(this: usize, news: usize, full: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_LOAN_ACCEPTED_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_loan_accepted_news_text(this: u32, news: u32, full: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_LOAN_ACCEPTED_NEWS_TEXT as u32);
     compare_text_writer(out, || o(this, news, full, out), |t| write_loan_accepted_news_text(this, news, full, t), || format!("write_loan_accepted_news_text(news {:#x}, full {})", news, full));
 }
 
@@ -14306,7 +14306,7 @@ pub(crate) unsafe extern "thiscall" fn compare_write_loan_accepted_news_text(thi
 /// Defect of the original: the status of a found offer is stored in slot 11, not in the state slot 10, so the next
 /// writing looks the offer up again. The copy keeps it.
 /// Original: `TRANSFER_MANAGER::write_loan_negotiation_news_text` (0x8e47a0, transfer_manager.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn write_loan_negotiation_news_text(_this: usize, news: usize, full: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn write_loan_negotiation_news_text(_this: u32, news: u32, full: u32, out: u32) {
     let slot = |k: u32| exe::newsitem_get_slot(news, k);
     let fmt = news_text_format();
     let (person, s1, s2, s3, s4, s5) = (slot(0), slot(1), slot(2), slot(3), slot(4), slot(5));
@@ -14316,7 +14316,7 @@ pub(crate) unsafe extern "thiscall" fn write_loan_negotiation_news_text(_this: u
         let serial = slot(7);
         let tm = read_usize(G_TRANSFER_MANAGER);
         let offers = read_usize(tm);
-        let at = if index < read_i32(tm + 4) { offers.wrapping_add((index as usize).wrapping_mul(4)) } else { offers };
+        let at = if index < read_i32(tm + 4) { offers.wrapping_add((index as u32).wrapping_mul(4)) } else { offers };
         let o = Offer(read_usize(at));
         let stored = if !o.is_null() && o.serial() as u32 == serial {
             if o.status() == 1 { None } else { Some((0xb, o.status())) }
@@ -14327,12 +14327,12 @@ pub(crate) unsafe extern "thiscall" fn write_loan_negotiation_news_text(_this: u
         };
         if let Some((k, v)) = stored {
             state = v;
-            let human = read_usize(G_SCREEN_RECORDS_MANAGER + 0x300 * read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize as usize);
+            let human = read_usize(G_SCREEN_RECORDS_MANAGER + 0x300 * read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32 as u32);
             exe::news_set_item_slot(read_usize(G_NEWS), human, read_usize(news + news_item::ID), k, v as i8 as i32 as u32, 0);
         }
     }
     let mut name = [0u8; 0x12c];
-    let np = name.as_ptr() as usize;
+    let np = name.as_ptr() as u32;
     if full == 0 {
         exe::database_format_name_from_ids(s1, s2, s3, name.as_mut_ptr(), 0xc8, 5, person);
         fmt(NEWS_TEXT_BUFFER, 0xa9dc7c, np); // "<name> loan offer negotiation"
@@ -14341,8 +14341,8 @@ pub(crate) unsafe extern "thiscall" fn write_loan_negotiation_news_text(_this: u
         return;
     }
     exe::database_format_name_from_ids(s1, s2, s3, name.as_mut_ptr(), 0xc8, 1, person);
-    let bidder = club_at(s4 as i32 as isize);
-    let owner = club_at(s5 as i32 as isize);
+    let bidder = club_at(s4 as i32 as i32);
+    let owner = club_at(s5 as i32 as i32);
     let (gb, go) = (bidder.gender_name() as i8 as i32, owner.gender_name() as i8 as i32);
     fmt(NEWS_TEXT_BUFFER, 0xa9dcf4, go, go, gb, gb, owner.addr() + club::NAME, bidder.addr() + club::NAME, np);
     exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
@@ -14366,8 +14366,8 @@ pub(crate) unsafe extern "thiscall" fn write_loan_negotiation_news_text(_this: u
 }
 
 /// Comparer for `write_loan_negotiation_news_text`: the text side by side (`compare_text_writer`).
-pub(crate) unsafe extern "thiscall" fn compare_write_loan_negotiation_news_text(this: usize, news: usize, full: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_LOAN_NEGOTIATION_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_loan_negotiation_news_text(this: u32, news: u32, full: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_LOAN_NEGOTIATION_NEWS_TEXT as u32);
     compare_text_writer(out, || o(this, news, full, out), |t| write_loan_negotiation_news_text(this, news, full, t), || format!("write_loan_negotiation_news_text(news {:#x}, full {})", news, full));
 }
 
@@ -14380,17 +14380,17 @@ pub(crate) unsafe extern "thiscall" fn compare_write_loan_negotiation_news_text(
 /// seller, buyer; 0x7d5) and the person (0x7d7). The headline: "<former club> get cut of <name>'s transfer fee"
 /// (0xa9e2bc) with the links to the former club and the person.
 /// Original: `TRANSFER_MANAGER::write_former_club_fee_cut_news_text` (0x8e51d0, transfer_manager.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn write_former_club_fee_cut_news_text(_this: usize, news: usize, full: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn write_former_club_fee_cut_news_text(_this: u32, news: u32, full: u32, out: u32) {
     let slot = |k: u32| exe::newsitem_get_slot(news, k);
     let fmt = news_text_format();
     let (person, s1, s2, s3, s4, cut, s6, s7) = (slot(0), slot(1), slot(2), slot(3), slot(4), slot(5), slot(6), slot(7));
     let mut name = [0u8; 0x190];
-    let np = name.as_ptr() as usize;
-    let former = club_at(s6 as i32 as isize);
+    let np = name.as_ptr() as u32;
+    let former = club_at(s6 as i32 as i32);
     let gf = former.short_gender_name() as i8 as i32;
     let link_person = |name: &[u8; 0x190]| {
-        let p = staff_at(person as i32 as isize);
-        if exe::database_staff_matches_names(p, s1, s2, s3, 0usize) != 0 {
+        let p = staff_at(person as i32 as i32);
+        if exe::database_staff_matches_names(p, s1, s2, s3, 0u32) != 0 {
             exe::text_add_link(out, name.as_ptr(), 0x7d7, p);
         }
     };
@@ -14405,11 +14405,11 @@ pub(crate) unsafe extern "thiscall" fn write_former_club_fee_cut_news_text(_this
     let mut money = [0u8; 0x34];
     news_text_money(cut, &mut money);
     exe::database_format_name_from_ids(s1, s2, s3, name.as_mut_ptr(), 0x190, 1, person);
-    let buyer = club_at(s4 as i32 as isize);
-    let seller = club_at(s7 as i32 as isize);
+    let buyer = club_at(s4 as i32 as i32);
+    let seller = club_at(s7 as i32 as i32);
     let (gb, gs) = (buyer.short_gender_name() as i8 as i32, seller.short_gender_name() as i8 as i32);
     covered!("rx05_9 former club fee cut body");
-    fmt(NEWS_TEXT_BUFFER, 0xa9e1cc, gf, gf, 0x64, gs, gs, gb, gb, former.addr() + club::SHORT_NAME, money.as_ptr() as usize, np, seller.addr() + club::SHORT_NAME, buyer.addr() + club::SHORT_NAME); // rx05_9: fee cut
+    fmt(NEWS_TEXT_BUFFER, 0xa9e1cc, gf, gf, 0x64, gs, gs, gb, gb, former.addr() + club::SHORT_NAME, money.as_ptr() as u32, np, seller.addr() + club::SHORT_NAME, buyer.addr() + club::SHORT_NAME); // rx05_9: fee cut
     exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
     news_text_link_club(out, s6);
     news_text_link_club(out, s7);
@@ -14418,8 +14418,8 @@ pub(crate) unsafe extern "thiscall" fn write_former_club_fee_cut_news_text(_this
 }
 
 /// Comparer for `write_former_club_fee_cut_news_text`: the text side by side (`compare_text_writer`).
-pub(crate) unsafe extern "thiscall" fn compare_write_former_club_fee_cut_news_text(this: usize, news: usize, full: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_FORMER_CLUB_FEE_CUT_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_former_club_fee_cut_news_text(this: u32, news: u32, full: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_FORMER_CLUB_FEE_CUT_NEWS_TEXT as u32);
     compare_text_writer(out, || o(this, news, full, out), |t| write_former_club_fee_cut_news_text(this, news, full, t), || format!("write_former_club_fee_cut_news_text(news {:#x}, full {})", news, full));
 }
 
@@ -14431,10 +14431,10 @@ pub(crate) unsafe extern "thiscall" fn compare_write_former_club_fee_cut_news_te
 pub(crate) unsafe fn offer_rejected_reasons(flags: u32, competition: u32, out: &mut [u8; 0x418]) {
     let fmt = news_text_format();
     let mut reasons = [[0u8; 0xfa]; 5];
-    let mut r = 0usize;
+    let mut r = 0u32;
     if flags & 0xa == 0 {
-        let mut add = |r: &mut usize, template: usize, args: Option<(i32, usize)>| {
-            let at = reasons[*r].as_mut_ptr() as usize;
+        let mut add = |r: &mut u32, template: u32, args: Option<(i32, u32)>| {
+            let at = reasons[*r as usize].as_mut_ptr() as u32;
             match args {
                 Some((g, name)) => fmt(at, template, g, g, name),
                 None => fmt(at, template),
@@ -14457,7 +14457,7 @@ pub(crate) unsafe fn offer_rejected_reasons(flags: u32, competition: u32, out: &
             add(&mut r, 0xa94258, None); // "do not want to sell him to a rival club"
         }
         if r < 2 && flags & 0x1000 != 0 && !rival {
-            let comp = Competition(read_usize(G_CLUB_COMP_TABLE).wrapping_add((competition as usize).wrapping_mul(0x6b)));
+            let comp = Competition(read_usize(G_CLUB_COMP_TABLE).wrapping_add((competition as u32).wrapping_mul(0x6b)));
             let g = comp.short_gender_name() as i8 as i32;
             add(&mut r, 0xa9420c, Some((g, comp.addr() + competition::SHORT_NAME))); // "... to another <comp> club"
         }
@@ -14465,14 +14465,14 @@ pub(crate) unsafe fn offer_rejected_reasons(flags: u32, competition: u32, out: &
             add(&mut r, 0xa941d8, None); // "regard him as an important player for the future"
         }
     }
-    let o = out.as_mut_ptr() as usize;
+    let o = out.as_mut_ptr() as u32;
     match r {
         1 => {
             let n = reasons[0].iter().position(|&b| b == 0).unwrap_or(0xf9);
             out[..=n].copy_from_slice(&reasons[0][..=n]);
         }
         2 => {
-            fmt(o, 0x9a9f28, reasons[0].as_ptr() as usize, reasons[1].as_ptr() as usize); // "<1> and <2>"
+            fmt(o, 0x9a9f28, reasons[0].as_ptr() as u32, reasons[1].as_ptr() as u32); // "<1> and <2>"
         }
         _ => {}
     }
@@ -14482,9 +14482,9 @@ pub(crate) unsafe fn offer_rejected_reasons(flags: u32, competition: u32, out: &
 /// the kind (slot 8, low word), the loan (slot 9 = 1, plain bids only), the cash (slot 10 ≠ 0) and "the"/"a" (slot 12
 /// ≠ 0). Kinds: 0 plain, 5 no squad space, 0x23 no more staff allowed, 6 the delay refused (no seller: the player's
 /// template), 0xa dismissed as unacceptable, others rejected with the reasons.
-pub(crate) fn offer_rejected_template(exchange: bool, kind: u16, loan: bool, cash: bool, the: bool, seller: bool) -> (usize, RejectedArgs) {
+pub(crate) fn offer_rejected_template(exchange: bool, kind: u16, loan: bool, cash: bool, the: bool, seller: bool) -> (u32, RejectedArgs) {
     use RejectedArgs::*;
-    let pick = |a: usize, b: usize| if the { a } else { b };
+    let pick = |a: u32, b: u32| if the { a } else { b };
     if !exchange {
         match kind {
             0 if loan => (pick(0xa94148, 0xa940bc), Std),
@@ -14520,7 +14520,7 @@ pub(crate) fn offer_rejected_template(exchange: bool, kind: u16, loan: bool, cas
 
 /// The template and argument order of the body of a withdrawn bid (slot 7 ≠ 2), by the part exchange flag (slot 6),
 /// the kind (slot 8, low word) and the seller (slot 4 ≠ −1); `None` for a kind without a text.
-pub(crate) fn offer_withdrawn_template(exchange: bool, kind: u16, seller: bool) -> Option<(usize, RejectedArgs)> {
+pub(crate) fn offer_withdrawn_template(exchange: bool, kind: u16, seller: bool) -> Option<(u32, RejectedArgs)> {
     use RejectedArgs::*;
     Some(if exchange {
         match kind {
@@ -14552,7 +14552,7 @@ pub(crate) fn offer_withdrawn_template(exchange: bool, kind: u16, seller: bool) 
 /// The nationality adjective of a club's nation (`exe::nation_get_nationality_adjective`, 100 bytes, form 8), as the
 /// work permit news texts write it.
 pub(crate) unsafe fn club_nationality_adjective(club: Club, out: &mut [u8; 0x64]) {
-    exe::nation_get_nationality_adjective((club.nation().addr() as u32) as usize, out.as_mut_ptr() as usize, 0x64, 8);
+    exe::nation_get_nationality_adjective((club.nation().addr() as u32) as u32, out.as_mut_ptr() as u32, 0x64, 8);
 }
 
 /// The names of up to three exchange players of a news item, read from the slots after `first` (four slots each: id
@@ -14573,7 +14573,7 @@ impl NewsPlayerList {
     /// Reads the players from the news item: `count` players from slot `first` on (mode 1 names) and the list text
     /// (one name copied, the two- and three-name templates 0xa91c40 and 0xa91bc0, or the number in words
     /// (`exe::utils_number_to_words`) in 0xa91ba0 for more than three).
-    pub(crate) unsafe fn read(news: usize, first: u32, count: i8) -> NewsPlayerList {
+    pub(crate) unsafe fn read(news: u32, first: u32, count: i8) -> NewsPlayerList {
         let mut l = NewsPlayerList {
             count,
             ids: [0; 3],
@@ -14590,17 +14590,17 @@ impl NewsPlayerList {
             return l;
         }
         let mut slot = first;
-        for k in 0..core::cmp::min(count, 3) as usize {
-            l.ids[k] = exe::newsitem_get_slot(news, slot);
-            l.first_names[k] = exe::newsitem_get_slot(news, slot + 1);
-            l.second_names[k] = exe::newsitem_get_slot(news, slot + 2);
-            l.common_names[k] = exe::newsitem_get_slot(news, slot + 3);
+        for k in 0..core::cmp::min(count, 3) as u32 {
+            l.ids[k as usize] = exe::newsitem_get_slot(news, slot);
+            l.first_names[k as usize] = exe::newsitem_get_slot(news, slot + 1);
+            l.second_names[k as usize] = exe::newsitem_get_slot(news, slot + 2);
+            l.common_names[k as usize] = exe::newsitem_get_slot(news, slot + 3);
             slot += 4;
-            news_text_person_name(l.first_names[k], l.second_names[k], l.common_names[k], &mut l.names[k], 1, l.ids[k]);
+            news_text_person_name(l.first_names[k as usize], l.second_names[k as usize], l.common_names[k as usize], &mut l.names[k as usize], 1, l.ids[k as usize]);
         }
         let fmt = news_text_format();
-        let text = l.text.as_mut_ptr() as usize;
-        let name = |k: usize| l.names[k].as_ptr() as usize;
+        let text = l.text.as_mut_ptr() as u32;
+        let name = |k: u32| l.names[k as usize].as_ptr() as u32;
         match count {
             1 => {
                 let n = l.names[0].iter().position(|&b| b == 0).unwrap_or(0x12b);
@@ -14615,17 +14615,17 @@ impl NewsPlayerList {
             _ => {
                 let mut words = [0u8; 0x34];
                 exe::utils_number_to_words(count as i32, words.as_mut_ptr(), 0x32, 1);
-                fmt(text, 0xa91ba0, words.as_ptr() as usize); // "<number> players"
+                fmt(text, 0xa91ba0, words.as_ptr() as u32); // "<number> players"
             }
         }
         l
     }
 
     /// Links each named player (one to three of them) to his record when the item's names still match him.
-    pub(crate) unsafe fn link(&self, out: usize) {
+    pub(crate) unsafe fn link(&self, out: u32) {
         if self.count > 0 && self.count <= 3 {
-            for k in 0..self.count as usize {
-                news_text_link_person(out, &self.names[k], self.ids[k], self.first_names[k], self.second_names[k], self.common_names[k], 0x7d7);
+            for k in 0..self.count as u32 {
+                news_text_link_person(out, &self.names[k as usize], self.ids[k as usize], self.first_names[k as usize], self.second_names[k as usize], self.common_names[k as usize], 0x7d7);
             }
         }
     }
@@ -14666,7 +14666,7 @@ pub(crate) enum RejectedArgs {
 /// the loan negotiations (a list of 0x50-byte records; count 0 without the list). The first failed write shows the box
 /// with its line and closes the file (`exe::zclose`); otherwise the file is closed at the end.
 /// Original: `TRANSFER_MANAGER::save_to_disk` (0x8bd4b0, transfer_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn transfer_manager_save_to_disk(this: usize, save: usize) {
+pub(crate) unsafe extern "thiscall" fn transfer_manager_save_to_disk(this: u32, save: u32) {
     let mut z = exe::zopen(save, TRANSFER_DAT, 1, 0x16, 4);
     if z == 0 {
         transfer_save_error_box(0x346, 0xa8e904); // "unable to open save game"
@@ -14680,8 +14680,8 @@ pub(crate) unsafe extern "thiscall" fn transfer_manager_save_to_disk(this: usize
 
 /// Comparer for `transfer_manager_save_to_disk`: the original only (it writes the item to the saved game). The proof
 /// is the saved game written with and without the routine.
-pub(crate) unsafe extern "thiscall" fn compare_transfer_manager_save_to_disk(this: usize, save: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_TRANSFER_MANAGER_SAVE_TO_DISK)(this, save) // simplification: original only
+pub(crate) unsafe extern "thiscall" fn compare_transfer_manager_save_to_disk(this: u32, save: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_TRANSFER_MANAGER_SAVE_TO_DISK as u32)(this, save) // simplification: original only
 }
 
 /// Destroys the transfer manager with the game.
@@ -14694,16 +14694,16 @@ pub(crate) unsafe extern "thiscall" fn compare_transfer_manager_save_to_disk(thi
 /// transfer queue and the instalments lists and the 150 schedule lists (`exe::crt_vector_destructor_iterator` with
 /// `LLIST::~LLIST`).
 /// Original: `TRANSFER_MANAGER::~TRANSFER_MANAGER` (0x8bbe20, transfer_manager.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn transfer_manager_destructor(this: usize) {
+pub(crate) unsafe extern "thiscall" fn transfer_manager_destructor(this: u32) {
     use transfer_manager_fields as f;
-    let drop_object = |p: usize, destructor: usize| {
+    let drop_object = |p: u32, destructor: u32| {
         if p != 0 {
-            let d: unsafe extern "thiscall" fn(usize) = core::mem::transmute(destructor);
+            let d: unsafe extern "thiscall" fn(u32) = core::mem::transmute(destructor as usize);
             d(p);
             exe::crt_operator_delete(p);
         }
     };
-    let free = |field: usize| {
+    let free = |field: u32| {
         let p = read_usize(this + field);
         if p != 0 {
             exe::crt_free(p);
@@ -14713,7 +14713,7 @@ pub(crate) unsafe extern "thiscall" fn transfer_manager_destructor(this: usize) 
         if read_usize(this + array) == 0 {
             continue;
         }
-        for k in 0..read_i32(this + capacity).max(0) as usize {
+        for k in 0..read_i32(this + capacity).max(0) as u32 {
             drop_object(read_usize(read_usize(this + array) + k * 4), FN_TRANSFER_OFFER_DESTRUCTOR_TRANSFER_OFFER);
         }
         exe::crt_free(read_usize(this + array));
@@ -14736,8 +14736,8 @@ pub(crate) unsafe extern "thiscall" fn transfer_manager_destructor(this: usize) 
 }
 
 /// Comparer for `transfer_manager_destructor`: the original only (it frees).
-pub(crate) unsafe extern "thiscall" fn compare_transfer_manager_destructor(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_TRANSFER_MANAGER_DESTRUCTOR)(this) // simplification: original only
+pub(crate) unsafe extern "thiscall" fn compare_transfer_manager_destructor(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_TRANSFER_MANAGER_DESTRUCTOR as u32)(this) // simplification: original only
 }
 
 /// Loads the transfer manager from transfer.dat in the saved game.
@@ -14763,7 +14763,7 @@ pub(crate) unsafe extern "thiscall" fn compare_transfer_manager_destructor(this:
 /// permits and the loan negotiations unread; the schedule slot reads and the old 5-byte free transfer reads are not
 /// checked. The copy does the same.
 /// Original: `TRANSFER_MANAGER::load_from_disk` (0x8bc020, transfer_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn transfer_manager_load_from_disk(this: usize, save: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn transfer_manager_load_from_disk(this: u32, save: u32) -> u32 {
     use TransferLoadFailure::*;
     if save == 0 {
         return 0;
@@ -14798,32 +14798,32 @@ pub(crate) unsafe extern "thiscall" fn transfer_manager_load_from_disk(this: usi
 
 /// Comparer for `transfer_manager_load_from_disk`: the original only (it allocates and reads the stream). The proof is
 /// the load of the saved game with and without the routine.
-pub(crate) unsafe extern "thiscall" fn compare_transfer_manager_load_from_disk(this: usize, save: usize) -> u32 {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_TRANSFER_MANAGER_LOAD_FROM_DISK)(this, save)
+pub(crate) unsafe extern "thiscall" fn compare_transfer_manager_load_from_disk(this: u32, save: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_TRANSFER_MANAGER_LOAD_FROM_DISK as u32)(this, save)
 }
 
 /// The "Save Game Error" box of transfer_manager.cpp: the line and its text (title 0x9af90c, body 0x9af828).
-pub(crate) unsafe fn transfer_save_error_box(line: u32, text: usize) {
+pub(crate) unsafe fn transfer_save_error_box(line: u32, text: u32) {
     award_load_error_box(TRANSFER_MANAGER_CPP, line, text, (0x9af90c, 0x9af828));
 }
 
 /// The contents of transfer.dat in the order `TRANSFER_MANAGER::load_from_disk` reads them; the first failed write gives
 /// its line and text.
-pub(crate) unsafe fn transfer_write_file(this: usize, z: usize) -> Option<(u32, usize)> {
+pub(crate) unsafe fn transfer_write_file(this: u32, z: u32) -> Option<(u32, u32)> {
     use transfer_manager_fields as f;
-    let save_offer: unsafe extern "thiscall" fn(usize, usize) = core::mem::transmute(FN_TRANSFER_OFFER_SAVE_TO_DISK);
+    let save_offer: unsafe extern "thiscall" fn(u32, u32) = core::mem::transmute(FN_TRANSFER_OFFER_SAVE_TO_DISK as usize);
     covered!("rxs1_11 transfer manager saved");
     let n = transfer_trim_capacity(this, 0, f::OFFER_CAPACITY);
     if !transfer_write(this + f::OFFER_CAPACITY, 4, 1, z) {
         return Some((0x35a, 0xa8e8c0)); // "cannot write transfer_offers_sz"
     }
     let offers = read_usize(this);
-    let live = (0..n.max(0) as usize).filter(|&k| read_usize(offers + k * 4) != 0).count();
+    let live = (0..n.max(0) as u32).filter(|&k| read_usize(offers + k * 4) != 0).count();
     write_u32(this + f::OFFER_COUNT, live as u32);
     if !transfer_write(this + f::OFFER_COUNT, 4, 1, z) {
         return Some((0x36a, 0xa8e878)); // "cannot write number_transfer_offers"
     }
-    for k in 0..read_i32(this + f::OFFER_CAPACITY).max(0) as usize {
+    for k in 0..read_i32(this + f::OFFER_CAPACITY).max(0) as u32 {
         let o = read_usize(read_usize(this) + k * 4);
         if o != 0 {
             save_offer(o, z);
@@ -14836,7 +14836,7 @@ pub(crate) unsafe fn transfer_write_file(this: usize, z: usize) -> Option<(u32, 
     if !transfer_write(this + f::NEGOTIATION_COUNT, 4, 1, z) {
         return Some((0x392, 0xa8e7dc)); // "cannot write number_transfer_negotiations"
     }
-    for k in 0..read_i32(this + f::NEGOTIATION_CAPACITY).max(0) as usize {
+    for k in 0..read_i32(this + f::NEGOTIATION_CAPACITY).max(0) as u32 {
         let o = read_usize(read_usize(this + f::NEGOTIATIONS) + k * 4);
         if o != 0 {
             save_offer(o, z);
@@ -14856,13 +14856,13 @@ pub(crate) unsafe fn transfer_write_file(this: usize, z: usize) -> Option<(u32, 
     if !transfer_write(this + f::CURRENT_SLICE, 1, 1, z) {
         return Some((0x3d4, 0xa8e6d0)); // "unable to save current tod"
     }
-    let save_shortlists: unsafe extern "thiscall" fn(usize, usize) = core::mem::transmute(FN_SHORTLIST_MANAGER_SAVE_TO_DISK);
+    let save_shortlists: unsafe extern "thiscall" fn(u32, u32) = core::mem::transmute(FN_SHORTLIST_MANAGER_SAVE_TO_DISK as usize);
     save_shortlists(read_usize(this + f::SHORTLIST_MANAGER), z);
     if !transfer_write(this + f::NEXT_SERIAL, 4, 1, z) {
         return Some((0x3df, 0xa8e688)); // "unable to save current transfer id"
     }
     // the counted arrays: (count, array, record size, count error, array error)
-    let arrays: [(usize, usize, u32, (u32, usize), (u32, usize)); 2] = [
+    let arrays: [(u32, u32, u32, (u32, u32), (u32, u32)); 2] = [
         (f::PAST_TRANSFER_COUNT, f::PAST_TRANSFERS, 0x25, (0x3e7, 0xa8e63c), (0x3f0, 0xa8e5f8)), // rxs1_11: past transfers
         (f::FUTURE_TRANSFER_COUNT, f::FUTURE_TRANSFERS, 0xc, (0x3f8, 0xa8e5a8), (0x401, 0xa8e564)),
     ];
@@ -14880,7 +14880,7 @@ pub(crate) unsafe fn transfer_write_file(this: usize, z: usize) -> Option<(u32, 
     if let Some(error) = transfer_write_list(this + f::INSTALMENTS, 0xd, z, (0x412, 0xa8e4d0), Some((0x41f, 0xa8e434))) {
         return Some(error); // the monthly instalments
     }
-    let money: [(usize, usize, (u32, usize), (u32, usize)); 3] = [
+    let money: [(u32, u32, (u32, u32), (u32, u32)); 3] = [
         (f::NEXT_SALE_PERCENTAGE_COUNT, f::NEXT_SALE_PERCENTAGES, (0x428, 0xa8e47c), (0x431, 0xa8e3ec)),
         (f::APPEARANCE_MONEY_COUNT, f::APPEARANCE_MONEY, (0x439, 0xa8e3a0), (0x442, 0xa8e35c)),
         (f::INTERNATIONAL_APPEARANCE_MONEY_COUNT, f::INTERNATIONAL_APPEARANCE_MONEY, (0x44a, 0xa8e308), (0x453, 0xa8e2bc)),
@@ -14908,7 +14908,7 @@ pub(crate) unsafe fn transfer_write_file(this: usize, z: usize) -> Option<(u32, 
     let loans = read_usize(this + f::LOAN_NEGOTIATIONS);
     if loans == 0 {
         let none = 0u32;
-        if !transfer_write(&none as *const u32 as usize, 2, 1, z) {
+        if !transfer_write(&none as *const u32 as u32, 2, 1, z) {
             return Some((0x48b, 0xa8e120)); // "unable to save count"
         }
         return None;
@@ -14919,7 +14919,7 @@ pub(crate) unsafe fn transfer_write_file(this: usize, z: usize) -> Option<(u32, 
 
 /// The contents of transfer.dat in the order `TRANSFER_MANAGER::save_to_disk` writes them (`transfer_write_file`,
 /// rxs1_11); the first failed step gives its box.
-pub(crate) unsafe fn transfer_read_file(this: usize, z: usize) -> Result<(), TransferLoadFailure> {
+pub(crate) unsafe fn transfer_read_file(this: u32, z: u32) -> Result<(), TransferLoadFailure> {
     use transfer_manager_fields as f;
     use TransferLoadFailure::*;
     covered!("rxg_1 transfer manager loaded");
@@ -14929,12 +14929,12 @@ pub(crate) unsafe fn transfer_read_file(this: usize, z: usize) -> Result<(), Tra
     let mut count = 0i16;
     let mut slot = 0u32; // one local for all, as the original's (a failed read appends the last value again)
     for bucket in 0..0x96 {
-        if !transfer_read(&mut count as *mut i16 as usize, 2, 1, z) {
+        if !transfer_read(&mut count as *mut i16 as u32, 2, 1, z) {
             return Err(Corrupted(0x1d5, 0xa8dda8)); // "unable to load list count"
         }
         for _ in 0..count as i32 {
-            exe::zread(&mut slot as *mut u32 as usize, 4, 1, z);
-            exe::llist_add_tail(this + SCHEDULE_BUCKETS + bucket * 0xe, &mut slot as *mut u32 as usize, 4);
+            exe::zread(&mut slot as *mut u32 as u32, 4, 1, z);
+            exe::llist_add_tail(this + SCHEDULE_BUCKETS + bucket * 0xe, &mut slot as *mut u32 as u32, 4);
         }
     }
     if !transfer_read(this + f::DAY_CURSOR, 1, 1, z) {
@@ -14950,7 +14950,7 @@ pub(crate) unsafe fn transfer_read_file(this: usize, z: usize) -> Result<(), Tra
     let shortlists = if memory == 0 {
         0
     } else {
-        let construct: unsafe extern "thiscall" fn(usize, usize) -> usize = core::mem::transmute(FN_SHORTLIST_MANAGER_CONSTRUCTOR);
+        let construct: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(FN_SHORTLIST_MANAGER_CONSTRUCTOR as usize);
         construct(memory, z) // the loading constructor reads the shortlists from the same stream
     };
     write_usize(this + f::SHORTLIST_MANAGER, shortlists);
@@ -14968,7 +14968,7 @@ pub(crate) unsafe fn transfer_read_file(this: usize, z: usize) -> Result<(), Tra
         return Err(Corrupted(0x24e, 0xa8dae4)); // "unable to read staff info"
     }
     let mut instalment = [0u8; 0xd];
-    transfer_read_list(this + f::INSTALMENTS, z, &mut count, instalment.as_mut_ptr() as usize, 0xd, Corrupted(0x256, 0xa8da94), Corrupted(0x261, 0xa8d9f8))?;
+    transfer_read_list(this + f::INSTALMENTS, z, &mut count, instalment.as_mut_ptr() as u32, 0xd, Corrupted(0x256, 0xa8da94), Corrupted(0x261, 0xa8d9f8))?;
     transfer_read_array(this, z, (0x884, f::NEXT_SALE_PERCENTAGE_COUNT, f::NEXT_SALE_PERCENTAGES, 0xd), [(0x26d, 0xa8da40), (0x27a, 0xa8d9ac), (0x283, 0xa8d960)])?; // 0x884: capacity
     transfer_read_array(this, z, (0x890, f::APPEARANCE_MONEY_COUNT, f::APPEARANCE_MONEY, 0xd), [(0x28c, 0xa8d910), (0x299, 0xa8d8c8), (0x2a2, 0xa8d884)])?; // 0x890: capacity
     transfer_read_array(this, z, (0x89c, f::INTERNATIONAL_APPEARANCE_MONEY_COUNT, f::INTERNATIONAL_APPEARANCE_MONEY, 0xd), [(0x2ab, 0xa8d830), (0x2b8, 0xa8d7e0), (0x2c1, 0xa8d794)])?; // 0x89c: capacity
@@ -14978,7 +14978,7 @@ pub(crate) unsafe fn transfer_read_file(this: usize, z: usize) -> Result<(), Tra
     }
     transfer_read_free_transfers(this, z, &mut count)?;
     transfer_read_array(this, z, (0x942, f::WORK_PERMIT_COUNT, f::WORK_PERMITS, 0xe), [(0x2f2, 0xa8d6b8), (0x2ff, 0xa8d620), (0x308, 0xa8d5dc)])?; // 0x942: work permit capacity
-    if !transfer_read(&mut count as *mut i16 as usize, 2, 1, z) {
+    if !transfer_read(&mut count as *mut i16 as u32, 2, 1, z) {
         return Err(Corrupted(0x311, 0xa8d588)); // "unable to read negotiated_loan_contracts count"
     }
     if count != 0 {
@@ -14990,24 +14990,24 @@ pub(crate) unsafe fn transfer_read_file(this: usize, z: usize) -> Result<(), Tra
     // overwritten whole by each read: the copy reads into plain bytes)
     let mut contract = [0u8; 0x50];
     for _ in 0..count as i32 {
-        if !transfer_read(contract.as_mut_ptr() as usize, 0x50, 1, z) {
+        if !transfer_read(contract.as_mut_ptr() as u32, 0x50, 1, z) {
             return Err(Corrupted(0x320, 0xa8d548)); // "unable to read contract"
         }
-        exe::llist_add_tail(read_usize(this + f::LOAN_NEGOTIATIONS), contract.as_mut_ptr() as usize, 0x50);
+        exe::llist_add_tail(read_usize(this + f::LOAN_NEGOTIATIONS), contract.as_mut_ptr() as u32, 0x50);
     }
     Ok(())
 }
 
 /// Writes `n` records of `size` bytes from `data` to the open file `z`; true when all went.
-pub(crate) unsafe fn transfer_write(data: usize, size: u32, n: u32, z: usize) -> bool {
+pub(crate) unsafe fn transfer_write(data: u32, size: u32, n: u32, z: u32) -> bool {
     exe::zwrite(data, size, n, z) == n
 }
 
 /// Writes the count of an inline list (its word, in 2 bytes) and then each of its nodes' data (`size` bytes, walked from
 /// the head); unchecked node writes when `node_error` is `None`.
-pub(crate) unsafe fn transfer_write_list(list: usize, size: u32, z: usize, count_error: (u32, usize), node_error: Option<(u32, usize)>) -> Option<(u32, usize)> {
+pub(crate) unsafe fn transfer_write_list(list: u32, size: u32, z: u32, count_error: (u32, u32), node_error: Option<(u32, u32)>) -> Option<(u32, u32)> {
     let count = read_u16(list + llist::COUNT) as u32; // the original's dword holds the word with garbage above; 2 bytes go
-    if !transfer_write(&count as *const u32 as usize, 2, 1, z) {
+    if !transfer_write(&count as *const u32 as u32, 2, 1, z) {
         return Some(count_error);
     }
     write_usize(list + llist::CURSOR, read_usize(list + llist::HEAD));
@@ -15024,11 +15024,11 @@ pub(crate) unsafe fn transfer_write_list(list: usize, size: u32, z: usize, count
 
 /// Trims an array's capacity to its last used place + 1 (the field `capacity` of the manager; unchanged when no place
 /// is used) and returns it.
-pub(crate) unsafe fn transfer_trim_capacity(this: usize, array: usize, capacity: usize) -> i32 {
+pub(crate) unsafe fn transfer_trim_capacity(this: u32, array: u32, capacity: u32) -> i32 {
     let places = read_usize(this + array);
     let mut k = read_i32(this + capacity) - 1;
     while k >= 0 {
-        if read_usize(places + k as usize * 4) != 0 {
+        if read_usize(places + k as u32 * 4) != 0 {
             write_i32(this + capacity, k + 1);
             break;
         }
@@ -15038,13 +15038,13 @@ pub(crate) unsafe fn transfer_trim_capacity(this: usize, array: usize, capacity:
 }
 
 /// Reads one dword field of the manager; false when it did not come.
-pub(crate) unsafe fn transfer_read(data: usize, size: u32, n: u32, z: usize) -> bool {
+pub(crate) unsafe fn transfer_read(data: u32, size: u32, n: u32, z: u32) -> bool {
     exe::zread(data, size, n, z) == n
 }
 
 /// Reads a capacity field (`capacity`), copies it to the count field (`count`) and, when not 0, allocates the array
 /// (`array`, `size` bytes a record, `exe::crt_malloc`) and reads it whole.
-pub(crate) unsafe fn transfer_read_array(this: usize, z: usize, (capacity, count, array, size): (usize, usize, usize, u32), errors: [(u32, usize); 3]) -> Result<(), TransferLoadFailure> {
+pub(crate) unsafe fn transfer_read_array(this: u32, z: u32, (capacity, count, array, size): (u32, u32, u32, u32), errors: [(u32, u32); 3]) -> Result<(), TransferLoadFailure> {
     use TransferLoadFailure::*;
     if !transfer_read(this + capacity, 4, 1, z) {
         return Err(Corrupted(errors[0].0, errors[0].1));
@@ -15069,12 +15069,12 @@ pub(crate) unsafe fn transfer_read_array(this: usize, z: usize, (capacity, count
 /// record (a new `TRANSFER_OFFER` loaded with `TRANSFER_OFFER::load`). An offer goes to its own slot; a negotiation to
 /// the slot its offer names (`offer::NEGOTIATION_INDEX`). A failed `new` shows the memory box and stops the records,
 /// but the load goes on.
-pub(crate) unsafe fn transfer_read_offers(this: usize, z: usize, negotiations: bool) -> Result<(), TransferLoadFailure> {
+pub(crate) unsafe fn transfer_read_offers(this: u32, z: u32, negotiations: bool) -> Result<(), TransferLoadFailure> {
     use transfer_manager_fields as f;
     use TransferLoadFailure::*;
-    let load: unsafe extern "thiscall" fn(usize, usize, usize) = core::mem::transmute(FN_TRANSFER_OFFER_LOAD);
+    let load: unsafe extern "thiscall" fn(u32, u32, u32) = core::mem::transmute(FN_TRANSFER_OFFER_LOAD as usize);
     let (array, capacity, count) = if negotiations { (f::NEGOTIATIONS, f::NEGOTIATION_CAPACITY, f::NEGOTIATION_COUNT) } else { (0, f::OFFER_CAPACITY, f::OFFER_COUNT) };
-    let lines: [(u32, usize); 4] = if negotiations {
+    let lines: [(u32, u32); 4] = if negotiations {
         [(0x198, 0xa8df24), (0x1a0, 0xa8ded4), (0x1ac, 0xa8de88), (0x1b9, 0xa8de34)]
     } else {
         [(0x16a, 0xa8e050), (0x172, 0xa8e008), (0x17e, 0xa8dfc4), (0x18b, 0xa8df70)]
@@ -15104,11 +15104,11 @@ pub(crate) unsafe fn transfer_read_offers(this: usize, z: usize, negotiations: b
         let offers = read_usize(this);
         if negotiations {
             load(o.addr(), z, 0);
-            let slot = Offer(read_usize(offers + (o.slot_index() as u32) as usize * 4));
-            write_usize(read_usize(this + f::NEGOTIATIONS) + (slot.negotiation_index() as u32) as usize * 4, o.addr());
+            let slot = Offer(read_usize(offers + (o.slot_index() as u32) as u32 * 4));
+            write_usize(read_usize(this + f::NEGOTIATIONS) + (slot.negotiation_index() as u32) as u32 * 4, o.addr());
         } else {
             load(o.addr(), z, offers);
-            write_usize(read_usize(this) + (o.slot_index() as u32) as usize * 4, o.addr()); // rxg_1: the offer's slot
+            write_usize(read_usize(this) + (o.slot_index() as u32) as u32 * 4, o.addr()); // rxg_1: the offer's slot
         }
         k += 1;
     }
@@ -15117,8 +15117,8 @@ pub(crate) unsafe fn transfer_read_offers(this: usize, z: usize, negotiations: b
 
 /// Reads a word count into `count` and then that many `size`-byte records into `buffer`, each appended to `list`
 /// (`exe::llist_add_tail`); a short record read gives `node_error`.
-pub(crate) unsafe fn transfer_read_list(list: usize, z: usize, count: &mut i16, buffer: usize, size: u32, count_error: TransferLoadFailure, node_error: TransferLoadFailure) -> Result<(), TransferLoadFailure> {
-    if !transfer_read(count as *mut i16 as usize, 2, 1, z) {
+pub(crate) unsafe fn transfer_read_list(list: u32, z: u32, count: &mut i16, buffer: u32, size: u32, count_error: TransferLoadFailure, node_error: TransferLoadFailure) -> Result<(), TransferLoadFailure> {
+    if !transfer_read(count as *mut i16 as u32, 2, 1, z) {
         return Err(count_error);
     }
     for _ in 0..*count as i32 {
@@ -15132,13 +15132,13 @@ pub(crate) unsafe fn transfer_read_list(list: usize, z: usize, count: &mut i16, 
 
 /// The free transfer queue: a word count and the 9-byte records (person, reason, compensation). Saves of data version
 /// below 0x3e003 (`game_data_version`) kept 5 bytes, read unchecked, and the compensation becomes -1.
-pub(crate) unsafe fn transfer_read_free_transfers(this: usize, z: usize, count: &mut i16) -> Result<(), TransferLoadFailure> {
+pub(crate) unsafe fn transfer_read_free_transfers(this: u32, z: u32, count: &mut i16) -> Result<(), TransferLoadFailure> {
     use TransferLoadFailure::*;
-    if !transfer_read(count as *mut i16 as usize, 2, 1, z) {
+    if !transfer_read(count as *mut i16 as u32, 2, 1, z) {
         return Err(CorruptedButLoaded(0x2d2, 0xa8d704)); // "unable to read free transfers count"
     }
     let mut record = [0u8; 9];
-    let r = record.as_mut_ptr() as usize;
+    let r = record.as_mut_ptr() as u32;
     for _ in 0..*count as i32 {
         if game_data_version() < 0x3e003 {
             exe::zread(r, 4, 1, z);
@@ -15153,36 +15153,36 @@ pub(crate) unsafe fn transfer_read_free_transfers(this: usize, z: usize, count: 
 }
 
 /// "E:\dev\CM3\cm3 00-01\cm3\code\transfer_manager.cpp" (the error boxes).
-pub(crate) const TRANSFER_MANAGER_CPP: usize = 0xa8d514;
+pub(crate) const TRANSFER_MANAGER_CPP: u32 = 0xa8d514;
 
 /// "transfer.dat", the transfer manager's file in the saved game.
-pub(crate) const TRANSFER_DAT: usize = 0xa8e0d4;
+pub(crate) const TRANSFER_DAT: u32 = 0xa8e0d4;
 
 /// `TRANSFER_OFFER::save_to_disk` (0x8e5b30, thiscall(offer, file) ret 4).
-pub(crate) const FN_TRANSFER_OFFER_SAVE_TO_DISK: usize = 0x8e5b30;
+pub(crate) const FN_TRANSFER_OFFER_SAVE_TO_DISK: u32 = 0x8e5b30;
 
 /// `SHORTLIST_MANAGER::save_to_disk` (0x83b370, thiscall(manager, file) ret 4).
-pub(crate) const FN_SHORTLIST_MANAGER_SAVE_TO_DISK: usize = 0x83b370;
+pub(crate) const FN_SHORTLIST_MANAGER_SAVE_TO_DISK: u32 = 0x83b370;
 
 /// `SHORTLIST_MANAGER::~SHORTLIST_MANAGER` (0x839d90, thiscall(manager)).
-pub(crate) const FN_SHORTLIST_MANAGER_DESTRUCTOR: usize = 0x839d90;
+pub(crate) const FN_SHORTLIST_MANAGER_DESTRUCTOR: u32 = 0x839d90;
 
 /// `TRANSFER_RULE::~TRANSFER_RULE` (0x8e8540, thiscall(rule)), the 28 per-nation rule objects.
-pub(crate) const FN_TRANSFER_RULE_DESTRUCTOR: usize = 0x8e8540;
+pub(crate) const FN_TRANSFER_RULE_DESTRUCTOR: u32 = 0x8e8540;
 
 /// `TRANSFER_OFFER::load` (0x8e5790, thiscall(offer, stream, offers) ret 8; sx21b_5).
-pub(crate) const FN_TRANSFER_OFFER_LOAD: usize = 0x8e5790;
+pub(crate) const FN_TRANSFER_OFFER_LOAD: u32 = 0x8e5790;
 
 /// How a failed step of `transfer_read_file` ends: the box it shows and the value the load returns.
 pub(crate) enum TransferLoadFailure {
     /// "Load Game Error" with "The save game is corrupted...": the load returns 0.
-    Corrupted(u32, usize),
+    Corrupted(u32, u32),
     /// "Memory Allocation Error": the load returns 0.
-    Memory(u32, usize),
+    Memory(u32, u32),
     /// The plain "Error" box (`tel26_error_box`, line only): the load returns 0.
     Plain(u32),
     /// "Load Game Error", but the load still returns 1 (the original's own exit, see the routine's header).
-    CorruptedButLoaded(u32, usize),
+    CorruptedButLoaded(u32, u32),
 }
 
 /// Writes the headline or the body of the news that a club gets a percentage of a player's transfer fee by a
@@ -15199,11 +15199,11 @@ pub(crate) enum TransferLoadFailure {
 /// club 3, while the template asks club 1, club 1, the name's 0x64, club 2, club 2: the name's possessive takes club
 /// 2's gender and club 2's second mark takes 0x64. The copy keeps it.
 /// Original: `TRANSFER_MANAGER::write_sale_percentage_news_text` (0x8db580, transfer_manager.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn write_sale_percentage_news_text(_this: usize, news: usize, full: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn write_sale_percentage_news_text(_this: u32, news: u32, full: u32, out: u32) {
     let slot = |k: u32| exe::newsitem_get_slot(news, k);
     let fmt = news_text_format();
     let mut name = [0u8; 0x190];
-    let np = name.as_ptr() as usize;
+    let np = name.as_ptr() as u32;
     let (person, ids) = (slot(0), (slot(1), slot(2), slot(3)));
     let percentage = slot(4) as u8 as i8 as i32;
     let s5 = slot(5);
@@ -15220,7 +15220,7 @@ pub(crate) unsafe extern "thiscall" fn write_sale_percentage_news_text(_this: us
         news_text_name_n(ids, &mut name, 1, person);
         let ((c2, g2), (c3, g3)) = (news_text_club(s6), news_text_club(s9));
         covered!("rxs1_1 sale percentage body");
-        fmt(NEWS_TEXT_BUFFER, 0xa97290, g1, g1, g2, g2, 0x64, g3, g3, c1, money.as_ptr() as usize, percentage, np, c2, c3); // rxs1_1: sell-on clause
+        fmt(NEWS_TEXT_BUFFER, 0xa97290, g1, g1, g2, g2, 0x64, g3, g3, c1, money.as_ptr() as u32, percentage, np, c2, c3); // rxs1_1: sell-on clause
         exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
         news_text_link_club(out, s5);
         news_text_link_club(out, s6);
@@ -15230,8 +15230,8 @@ pub(crate) unsafe extern "thiscall" fn write_sale_percentage_news_text(_this: us
 }
 
 /// Comparer for `write_sale_percentage_news_text`: the text side by side (`compare_text_writer`).
-pub(crate) unsafe extern "thiscall" fn compare_write_sale_percentage_news_text(this: usize, news: usize, full: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_SALE_PERCENTAGE_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_sale_percentage_news_text(this: u32, news: u32, full: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_SALE_PERCENTAGE_NEWS_TEXT as u32);
     compare_text_writer(out, || o(this, news, full, out), |t| write_sale_percentage_news_text(this, news, full, t), || format!("write_sale_percentage_news_text(news {:#x}, full {})", news, full));
 }
 
@@ -15247,13 +15247,13 @@ pub(crate) unsafe extern "thiscall" fn compare_write_sale_percentage_news_text(t
 /// 0xa977b4 / 0xa97690 (league) or 0xa97564 / 0xa9742c (international); the links to the payer, the club and the
 /// person.
 /// Original: `TRANSFER_MANAGER::write_appearance_money_news_text` (0x8dba80, transfer_manager.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn write_appearance_money_news_text(_this: usize, news: usize, full: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn write_appearance_money_news_text(_this: u32, news: u32, full: u32, out: u32) {
     let slot = |k: u32| exe::newsitem_get_slot(news, k);
     let fmt = news_text_format();
     let mut name = [0u8; 0x190];
-    let np = name.as_ptr() as usize;
+    let np = name.as_ptr() as u32;
     let mut money = [0u8; 0x34];
-    let mp = money.as_ptr() as usize;
+    let mp = money.as_ptr() as u32;
     let (person, ids) = (slot(0), (slot(1), slot(2), slot(3)));
     let (cash, s6) = (slot(4), slot(6));
     let (club, gc) = news_text_club(s6);
@@ -15284,8 +15284,8 @@ pub(crate) unsafe extern "thiscall" fn write_appearance_money_news_text(_this: u
 }
 
 /// Comparer for `write_appearance_money_news_text`: the text side by side (`compare_text_writer`).
-pub(crate) unsafe extern "thiscall" fn compare_write_appearance_money_news_text(this: usize, news: usize, full: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_APPEARANCE_MONEY_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_appearance_money_news_text(this: u32, news: u32, full: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_APPEARANCE_MONEY_NEWS_TEXT as u32);
     compare_text_writer(out, || o(this, news, full, out), |t| write_appearance_money_news_text(this, news, full, t), || format!("write_appearance_money_news_text(news {:#x}, full {})", news, full));
 }
 
@@ -15304,11 +15304,11 @@ pub(crate) unsafe extern "thiscall" fn compare_write_appearance_money_news_text(
 /// Defect of the original: an exchange deal with a reason outside 0, 5 and 0x23 (and a plain deal outside 0, 3, 4 and
 /// 0x22) writes no body and sets the text to whatever the shared text buffer held before. The copy keeps it.
 /// Original: `TRANSFER_MANAGER::write_transfer_delay_request_news_text` (0x8ddc70, transfer_manager.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn write_transfer_delay_request_news_text(_this: usize, news: usize, full: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn write_transfer_delay_request_news_text(_this: u32, news: u32, full: u32, out: u32) {
     let slot = |k: u32| exe::newsitem_get_slot(news, k);
     let fmt = news_text_format();
     let mut name = [0u8; 0x12c];
-    let np = name.as_ptr() as usize;
+    let np = name.as_ptr() as u32;
     let (person, ids) = (slot(2), (slot(3), slot(4), slot(5)));
     if full == 0 {
         news_text_name_n(ids, &mut name, 5, person);
@@ -15342,8 +15342,8 @@ pub(crate) unsafe extern "thiscall" fn write_transfer_delay_request_news_text(_t
 }
 
 /// Comparer for `write_transfer_delay_request_news_text`: the text side by side (`compare_text_writer`).
-pub(crate) unsafe extern "thiscall" fn compare_write_transfer_delay_request_news_text(this: usize, news: usize, full: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_TRANSFER_DELAY_REQUEST_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_transfer_delay_request_news_text(this: u32, news: u32, full: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_TRANSFER_DELAY_REQUEST_NEWS_TEXT as u32);
     compare_text_writer(out, || o(this, news, full, out), |t| write_transfer_delay_request_news_text(this, news, full, t), || format!("write_transfer_delay_request_news_text(news {:#x}, full {})", news, full));
 }
 
@@ -15360,11 +15360,11 @@ pub(crate) unsafe extern "thiscall" fn compare_write_transfer_delay_request_news
 /// exchange for <club 1>'s <target>." (0xa99608 / 0xa99540). Then the links to the two clubs (0x7d5), the target and
 /// the exchange player (0x7d7).
 /// Original: `TRANSFER_MANAGER::write_exchange_player_removed_news_text` (0x8de320, transfer_manager.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn write_exchange_player_removed_news_text(_this: usize, news: usize, full: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn write_exchange_player_removed_news_text(_this: u32, news: u32, full: u32, out: u32) {
     let slot = |k: u32| exe::newsitem_get_slot(news, k);
     let fmt = news_text_format();
     let mut name = [0u8; 0x12c];
-    let np = name.as_ptr() as usize;
+    let np = name.as_ptr() as u32;
     let (person, ids) = (slot(6), (slot(7), slot(8), slot(9)));
     if full == 0 {
         news_text_name_n(ids, &mut name, 5, person);
@@ -15384,7 +15384,7 @@ pub(crate) unsafe extern "thiscall" fn write_exchange_player_removed_news_text(_
         news_text_money_100(fee as u32, &mut money);
     }
     let ((c0, g0), (c1, g1)) = (news_text_club(s0), news_text_club(s1));
-    let tp = target_name.as_ptr() as usize;
+    let tp = target_name.as_ptr() as u32;
     let t = match (reason == 0x16, adjusted) {
         (true, true) => 0xa997fc, // "... cannot afford the player's wages. ... adjusted to <money>."
         (true, false) => 0xa9971c,
@@ -15393,7 +15393,7 @@ pub(crate) unsafe extern "thiscall" fn write_exchange_player_removed_news_text(_
     };
     if adjusted {
         covered!("rxs1_2 exchange player removed with the fee adjusted");
-        fmt(NEWS_TEXT_BUFFER, t, g0, g0, g1, g1, c0, np, c1, tp, money.as_ptr() as usize); // rxs1_2: exchange player removed
+        fmt(NEWS_TEXT_BUFFER, t, g0, g0, g1, g1, c0, np, c1, tp, money.as_ptr() as u32); // rxs1_2: exchange player removed
     } else {
         fmt(NEWS_TEXT_BUFFER, t, g0, g0, g1, g1, c0, np, c1, tp);
     }
@@ -15405,8 +15405,8 @@ pub(crate) unsafe extern "thiscall" fn write_exchange_player_removed_news_text(_
 }
 
 /// Comparer for `write_exchange_player_removed_news_text`: the text side by side (`compare_text_writer`).
-pub(crate) unsafe extern "thiscall" fn compare_write_exchange_player_removed_news_text(this: usize, news: usize, full: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_EXCHANGE_PLAYER_REMOVED_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_exchange_player_removed_news_text(this: u32, news: u32, full: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_EXCHANGE_PLAYER_REMOVED_NEWS_TEXT as u32);
     compare_text_writer(out, || o(this, news, full, out), |t| write_exchange_player_removed_news_text(this, news, full, t), || format!("write_exchange_player_removed_news_text(news {:#x}, full {})", news, full));
 }
 
@@ -15428,7 +15428,7 @@ pub(crate) unsafe extern "thiscall" fn compare_write_exchange_player_removed_new
 /// Defect of the original: in states 0 and 3 it formats "A new offer was made by <buyer>" (0xa9c1dc) into the text
 /// buffer but never appends it, so the news never shows it. The copy keeps it.
 /// Original: `TRANSFER_MANAGER::write_offer_on_hold_news_text` (0x8e1370, transfer_manager.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn write_offer_on_hold_news_text(_this: usize, news: usize, full: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn write_offer_on_hold_news_text(_this: u32, news: u32, full: u32, out: u32) {
     let slot = |k: u32| exe::newsitem_get_slot(news, k);
     let fmt = news_text_format();
     let (person, ids) = (slot(0), (slot(1), slot(2), slot(3)));
@@ -15452,7 +15452,7 @@ pub(crate) unsafe extern "thiscall" fn write_offer_on_hold_news_text(_this: usiz
         }
     }
     let mut name = [0u8; 0x12c];
-    let np = name.as_ptr() as usize;
+    let np = name.as_ptr() as u32;
     let (buyer, gb) = news_text_club(s4);
     if full == 0 {
         news_text_name_n(ids, &mut name, 5, person);
@@ -15465,8 +15465,8 @@ pub(crate) unsafe extern "thiscall" fn write_offer_on_hold_news_text(_this: usiz
     let (s5, s9) = (slot(5), slot(9));
     news_text_name_n(ids, &mut name, 1, person);
     let mut adjective = [0u8; 0x64];
-    let ap = adjective.as_mut_ptr() as usize;
-    exe::nation_get_nationality_adjective(nation_by_id(s9 as usize), ap, 0x64, 10);
+    let ap = adjective.as_mut_ptr() as u32;
+    exe::nation_get_nationality_adjective(nation_by_id(s9 as u32), ap, 0x64, 10);
     if s5 == u32::MAX {
         covered!("rxs1_2 offer on hold without a seller");
         fmt(NEWS_TEXT_BUFFER, 0xa9c218, 0x64, gb, gb, 0x64, 0x64, np, buyer, ap); // rxs1_2: on hold, no seller
@@ -15486,8 +15486,8 @@ pub(crate) unsafe extern "thiscall" fn write_offer_on_hold_news_text(_this: usiz
 }
 
 /// Comparer for `write_offer_on_hold_news_text`: the text side by side (`compare_text_writer`).
-pub(crate) unsafe extern "thiscall" fn compare_write_offer_on_hold_news_text(this: usize, news: usize, full: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_OFFER_ON_HOLD_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_offer_on_hold_news_text(this: u32, news: u32, full: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_OFFER_ON_HOLD_NEWS_TEXT as u32);
     compare_text_writer(out, || o(this, news, full, out), |t| write_offer_on_hold_news_text(this, news, full, t), || format!("write_offer_on_hold_news_text(news {:#x}, full {})", news, full));
 }
 
@@ -15509,7 +15509,7 @@ pub(crate) unsafe extern "thiscall" fn compare_write_offer_on_hold_news_text(thi
 /// (0xa8f620), 1 "... decided to negotiate ..." (0xa8f6a0, the parent's long name and gender), appended when not empty;
 /// any other empties the text buffer. Then the links to the bidder, the parent and the person.
 /// Original: `TRANSFER_MANAGER::write_loan_offer_news_text` (0x8e19c0, transfer_manager.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn write_loan_offer_news_text(_this: usize, news: usize, full: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn write_loan_offer_news_text(_this: u32, news: u32, full: u32, out: u32) {
     let slot = |k: u32| exe::newsitem_get_slot(news, k);
     let fmt = news_text_format();
     let mut answer = slot(9) as u8;
@@ -15522,7 +15522,7 @@ pub(crate) unsafe extern "thiscall" fn write_loan_offer_news_text(_this: usize, 
         }
     }
     let mut name = [0u8; 0x12c];
-    let np = name.as_ptr() as usize;
+    let np = name.as_ptr() as u32;
     let (person, ids) = (slot(0), (slot(1), slot(2), slot(3)));
     let s4 = slot(4);
     let (bidder, gb) = news_text_club(s4);
@@ -15535,21 +15535,21 @@ pub(crate) unsafe extern "thiscall" fn write_loan_offer_news_text(_this: usize, 
         return;
     }
     let (s5, wage, day, year, s12) = (slot(5), slot(8) as i32, slot(10), slot(11), slot(12) as i32);
-    let parent = club_at(s5 as i32 as isize);
+    let parent = club_at(s5 as i32 as i32);
     let human = scout_manager_current_human_manager();
     let manager = parent.manager().addr();
     news_text_name_n(ids, &mut name, 1, person);
     let mut contract = [0u32; 0x14]; // a local STAFF_CONTRACT (0x50 bytes)
-    let cp = Contract(contract.as_mut_ptr() as usize);
+    let cp = Contract(contract.as_mut_ptr() as u32);
     exe::new_staff_contract(cp);
     cp.set_wage((wage as u32) as i32); // the contract's wage (+0xc: 8e1b6f, after the push)
     let mut wage_text = [0u8; 0x64];
-    exe::staff_contract_format_wage_text(cp, wage_text.as_mut_ptr() as usize, 2, 2);
+    exe::staff_contract_format_wage_text(cp, wage_text.as_mut_ptr() as u32, 2, 2);
     let mut date = [0u8; 8];
-    exe::new_date(date.as_mut_ptr() as usize, day, year);
+    exe::new_date(date.as_mut_ptr() as u32, day, year);
     let mut until = [0u8; 0xc8];
-    let up = until.as_mut_ptr() as usize;
-    exe::date_get_long_date_string(date.as_ptr() as usize, up, 0xc8, 0xff);
+    let up = until.as_mut_ptr() as u32;
+    exe::date_get_long_date_string(date.as_ptr() as u32, up, 0xc8, 0xff);
     if manager == 0 || manager != human {
         let gp = parent.short_gender_name() as i8 as i32;
         covered!("rxs1_2 loan offer for another club's player");
@@ -15562,7 +15562,7 @@ pub(crate) unsafe extern "thiscall" fn write_loan_offer_news_text(_this: usize, 
         if wage == s12 {
             fmt(NEWS_TEXT_BUFFER, 0xa9c484); // "They will take over this player's wages for that period."
         } else {
-            fmt(NEWS_TEXT_BUFFER, 0xa9c42c, wage_text.as_ptr() as usize); // "They will pay <wage> towards ..."
+            fmt(NEWS_TEXT_BUFFER, 0xa9c42c, wage_text.as_ptr() as u32); // "They will pay <wage> towards ..."
         }
         news_text_append(out, NEWS_TEXT_BUFFER);
     }
@@ -15588,8 +15588,8 @@ pub(crate) unsafe extern "thiscall" fn write_loan_offer_news_text(_this: usize, 
 }
 
 /// Comparer for `write_loan_offer_news_text`: the text side by side (`compare_text_writer`).
-pub(crate) unsafe extern "thiscall" fn compare_write_loan_offer_news_text(this: usize, news: usize, full: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_LOAN_OFFER_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_loan_offer_news_text(this: u32, news: u32, full: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_LOAN_OFFER_NEWS_TEXT as u32);
     compare_text_writer(out, || o(this, news, full, out), |t| write_loan_offer_news_text(this, news, full, t), || format!("write_loan_offer_news_text(news {:#x}, full {})", news, full));
 }
 
@@ -15607,11 +15607,11 @@ pub(crate) unsafe extern "thiscall" fn compare_write_loan_offer_news_text(this: 
 /// Defects of the original (the copy keeps them): the long club names go with the short names' genders; a reason
 /// without a template shows the text buffer's previous contents.
 /// Original: `TRANSFER_MANAGER::write_loan_cancelled_news_text` (0x8e2570, transfer_manager.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn write_loan_cancelled_news_text(_this: usize, news: usize, full: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn write_loan_cancelled_news_text(_this: u32, news: u32, full: u32, out: u32) {
     let slot = |k: u32| exe::newsitem_get_slot(news, k);
     let fmt = news_text_format();
     let mut name = [0u8; 0x12c];
-    let np = name.as_ptr() as usize;
+    let np = name.as_ptr() as u32;
     let (person, ids) = (slot(0), (slot(1), slot(2), slot(3)));
     if full == 0 {
         news_text_name_n(ids, &mut name, 5, person);
@@ -15621,7 +15621,7 @@ pub(crate) unsafe extern "thiscall" fn write_loan_cancelled_news_text(_this: usi
         return;
     }
     let (s4, s5, reason, s7) = (slot(4), slot(5), slot(6) as u8, slot(7));
-    let (to, from) = (club_at(s4 as i32 as isize), club_at(s5 as i32 as isize));
+    let (to, from) = (club_at(s4 as i32 as i32), club_at(s5 as i32 as i32));
     let manager = from.manager().addr();
     let other = manager == 0 || manager != scout_manager_current_human_manager();
     news_text_name_n(ids, &mut name, 1, person);
@@ -15633,7 +15633,7 @@ pub(crate) unsafe extern "thiscall" fn write_loan_cancelled_news_text(_this: usi
             0xa9cc44 => fmt(NEWS_TEXT_BUFFER, t, g5, g5, 0x64, g4, g4, long5, np, short4),
             0xa9cbac => fmt(NEWS_TEXT_BUFFER, t, 0x64, g4, g4, np, long4),
             0xa9c888 => {
-                let comp = Competition(read_usize(G_CLUB_COMP_TABLE).wrapping_add((s7 as usize).wrapping_mul(0x6b)));
+                let comp = Competition(read_usize(G_CLUB_COMP_TABLE).wrapping_add((s7 as u32).wrapping_mul(0x6b)));
                 let gc = comp.gender_name() as i8 as i32;
                 fmt(NEWS_TEXT_BUFFER, t, 0x64, g4, g4, gc, np, long4, comp.name_addr())
             }
@@ -15651,8 +15651,8 @@ pub(crate) unsafe extern "thiscall" fn write_loan_cancelled_news_text(_this: usi
 }
 
 /// Comparer for `write_loan_cancelled_news_text`: the text side by side (`compare_text_writer`).
-pub(crate) unsafe extern "thiscall" fn compare_write_loan_cancelled_news_text(this: usize, news: usize, full: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_LOAN_CANCELLED_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_loan_cancelled_news_text(this: u32, news: u32, full: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_LOAN_CANCELLED_NEWS_TEXT as u32);
     compare_text_writer(out, || o(this, news, full, out), |t| write_loan_cancelled_news_text(this, news, full, t), || format!("write_loan_cancelled_news_text(news {:#x}, full {})", news, full));
 }
 
@@ -15673,11 +15673,11 @@ pub(crate) unsafe extern "thiscall" fn compare_write_loan_cancelled_news_text(th
 /// Defect of the original: kind 1 with slot 6 = 0 reads the selling club even when slot 5 is −1 (the record before the
 /// club table). The copy keeps it.
 /// Original: `TRANSFER_MANAGER::write_work_permit_delay_news_text` (0x8e2cd0, transfer_manager.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn write_work_permit_delay_news_text(_this: usize, news: usize, full: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn write_work_permit_delay_news_text(_this: u32, news: u32, full: u32, out: u32) {
     let slot = |k: u32| exe::newsitem_get_slot(news, k);
     let fmt = news_text_format();
     let mut name = [0u8; 0x12c];
-    let np = name.as_ptr() as usize;
+    let np = name.as_ptr() as u32;
     let (person, ids) = (slot(0), (slot(1), slot(2), slot(3)));
     if full == 0 {
         news_text_name_n(ids, &mut name, 5, person);
@@ -15706,7 +15706,7 @@ pub(crate) unsafe extern "thiscall" fn write_work_permit_delay_news_text(_this: 
         if kind == 1 && s6 == 0 {
             covered!("rxs1_3 work permit delay for a second person");
             let (seller, gs) = news_text_club(s5);
-            fmt(NEWS_TEXT_BUFFER, 0xa9d25c, 0x64, gs, gs, gb, gb, np, seller, buyer, second.as_ptr() as usize); // rxs1_3: second person
+            fmt(NEWS_TEXT_BUFFER, 0xa9d25c, 0x64, gs, gs, gb, gb, np, seller, buyer, second.as_ptr() as u32); // rxs1_3: second person
         } else if has_seller {
             let (seller, gs) = news_text_club(s5);
             fmt(NEWS_TEXT_BUFFER, 0xa9cfc8, 0x64, gs, gs, gb, gb, np, seller, buyer); // "... work permits for players involved ..."
@@ -15726,8 +15726,8 @@ pub(crate) unsafe extern "thiscall" fn write_work_permit_delay_news_text(_this: 
 }
 
 /// Comparer for `write_work_permit_delay_news_text`: the text side by side (`compare_text_writer`).
-pub(crate) unsafe extern "thiscall" fn compare_write_work_permit_delay_news_text(this: usize, news: usize, full: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_WORK_PERMIT_DELAY_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_work_permit_delay_news_text(this: u32, news: u32, full: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_WORK_PERMIT_DELAY_NEWS_TEXT as u32);
     compare_text_writer(out, || o(this, news, full, out), |t| write_work_permit_delay_news_text(this, news, full, t), || format!("write_work_permit_delay_news_text(news {:#x}, full {})", news, full));
 }
 
@@ -15743,11 +15743,11 @@ pub(crate) unsafe extern "thiscall" fn compare_write_work_permit_delay_news_text
 /// or "... because he <reasons>." (0xa94e8c). The short names and their genders. Then the links to the player's club
 /// (when its id is not negative), the bidder and the person.
 /// Original: `TRANSFER_MANAGER::write_player_rejects_move_news_text` (0x8d84e0, transfer_manager.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn write_player_rejects_move_news_text(_this: usize, news: usize, full: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn write_player_rejects_move_news_text(_this: u32, news: u32, full: u32, out: u32) {
     let slot = |k: u32| exe::newsitem_get_slot(news, k);
     let fmt = news_text_format();
     let mut name = [0u8; 0x12c];
-    let np = name.as_ptr() as usize;
+    let np = name.as_ptr() as u32;
     let (person, ids) = (slot(0), (slot(1), slot(2), slot(3)));
     let (s5, loan, flags, s8, s9) = (slot(5), slot(6) as u8 == 1, slot(7), slot(8), slot(9));
     let (bidder, gb) = news_text_club(s5);
@@ -15762,7 +15762,7 @@ pub(crate) unsafe extern "thiscall" fn write_player_rejects_move_news_text(_this
     let s4 = slot(4);
     news_text_name_n(ids, &mut name, 1, person);
     let mut reasons = [0u8; 0x190];
-    let rp = reasons.as_mut_ptr() as usize;
+    let rp = reasons.as_mut_ptr() as u32;
     let count = refusal_reasons_text(s4, s5, s8, s9, flags, 0.0, rp);
     if s4 == u32::MAX {
         if count == 0 {
@@ -15790,8 +15790,8 @@ pub(crate) unsafe extern "thiscall" fn write_player_rejects_move_news_text(_this
 }
 
 /// Comparer for `write_player_rejects_move_news_text`: the text side by side (`compare_text_writer`).
-pub(crate) unsafe extern "thiscall" fn compare_write_player_rejects_move_news_text(this: usize, news: usize, full: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_PLAYER_REJECTS_MOVE_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_player_rejects_move_news_text(this: u32, news: u32, full: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_PLAYER_REJECTS_MOVE_NEWS_TEXT as u32);
     compare_text_writer(out, || o(this, news, full, out), |t| write_player_rejects_move_news_text(this, news, full, t), || format!("write_player_rejects_move_news_text(news {:#x}, full {})", news, full));
 }
 
@@ -15805,11 +15805,11 @@ pub(crate) unsafe extern "thiscall" fn compare_write_player_rejects_move_news_te
 /// will be adjusted to <slot 10>." (0xa950d4, the money in 100 bytes). Then the links to the clubs of slots 0 and 1
 /// (0x7d5), the target and the exchange player (0x7d7).
 /// Original: `TRANSFER_MANAGER::write_swap_player_rejects_news_text` (0x8d8af0, transfer_manager.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn write_swap_player_rejects_news_text(_this: usize, news: usize, full: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn write_swap_player_rejects_news_text(_this: u32, news: u32, full: u32, out: u32) {
     let slot = |k: u32| exe::newsitem_get_slot(news, k);
     let fmt = news_text_format();
     let mut name = [0u8; 0x12c];
-    let np = name.as_ptr() as usize;
+    let np = name.as_ptr() as u32;
     let (person, ids) = (slot(6), (slot(7), slot(8), slot(9)));
     if full == 0 {
         news_text_name_n(ids, &mut name, 5, person);
@@ -15821,7 +15821,7 @@ pub(crate) unsafe extern "thiscall" fn write_swap_player_rejects_news_text(_this
     let (s0, s1, target, target_ids) = (slot(0), slot(1), slot(2), (slot(3), slot(4), slot(5)));
     let (fee, old_fee) = (slot(10) as i32, slot(11) as i32);
     let mut target_name = [0u8; 0x12c];
-    let tp = target_name.as_ptr() as usize;
+    let tp = target_name.as_ptr() as u32;
     news_text_name_n(target_ids, &mut target_name, 1, target);
     news_text_name_n(ids, &mut name, 1, person);
     let ((c0, g0), (c1, g1)) = (news_text_club(s0), news_text_club(s1));
@@ -15829,7 +15829,7 @@ pub(crate) unsafe extern "thiscall" fn write_swap_player_rejects_news_text(_this
         let mut money = [0u8; 0x64];
         news_text_money_100(fee as u32, &mut money);
         covered!("rxs1_4 swap player rejects with the fee adjusted");
-        fmt(NEWS_TEXT_BUFFER, 0xa950d4, g1, g1, g0, g0, c1, np, c0, tp, money.as_ptr() as usize); // rxs1_4: swap rejected
+        fmt(NEWS_TEXT_BUFFER, 0xa950d4, g1, g1, g0, g0, c1, np, c0, tp, money.as_ptr() as u32); // rxs1_4: swap rejected
     } else {
         fmt(NEWS_TEXT_BUFFER, 0xa95000, g1, g1, g0, g0, c1, np, c0, tp);
     }
@@ -15841,8 +15841,8 @@ pub(crate) unsafe extern "thiscall" fn write_swap_player_rejects_news_text(_this
 }
 
 /// Comparer for `write_swap_player_rejects_news_text`: the text side by side (`compare_text_writer`).
-pub(crate) unsafe extern "thiscall" fn compare_write_swap_player_rejects_news_text(this: usize, news: usize, full: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_SWAP_PLAYER_REJECTS_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_swap_player_rejects_news_text(this: u32, news: u32, full: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_SWAP_PLAYER_REJECTS_NEWS_TEXT as u32);
     compare_text_writer(out, || o(this, news, full, out), |t| write_swap_player_rejects_news_text(this, news, full, t), || format!("write_swap_player_rejects_news_text(news {:#x}, full {})", news, full));
 }
 
@@ -15861,11 +15861,11 @@ pub(crate) unsafe extern "thiscall" fn compare_write_swap_player_rejects_news_te
 /// - otherwise: "<name> has been released on a free transfer by <club 5>." (0xa9b7d0); the links to the person and
 ///   club 5.
 /// Original: `TRANSFER_MANAGER::write_player_released_news_text` (0x8dffe0, transfer_manager.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn write_player_released_news_text(_this: usize, news: usize, full: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn write_player_released_news_text(_this: u32, news: u32, full: u32, out: u32) {
     let slot = |k: u32| exe::newsitem_get_slot(news, k);
     let fmt = news_text_format();
     let mut name = [0u8; 0x1f4];
-    let np = name.as_ptr() as usize;
+    let np = name.as_ptr() as u32;
     let (person, ids) = (slot(0), (slot(1), slot(2), slot(3)));
     if full == 0 {
         news_text_name_n(ids, &mut name, 5, person);
@@ -15877,7 +15877,7 @@ pub(crate) unsafe extern "thiscall" fn write_player_released_news_text(_this: us
     match slot(12) as u8 {
         0 => {
             let (s4, s5) = (slot(4), slot(5));
-            exe::database_format_staff_name(staff_at(person as i32 as isize), name.as_mut_ptr() as usize, 0x1f4, 1);
+            exe::database_format_staff_name(staff_at(person as i32 as i32), name.as_mut_ptr() as u32, 0x1f4, 1);
             let ((c4, g4), (c5, g5)) = (news_text_club(s4), news_text_club(s5));
             fmt(NEWS_TEXT_BUFFER, 0xa9bad0, g5, g5, g4, g4, np, c5, c4); // "... released ... <club 4>'s transfer bid ... cancelled."
             exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
@@ -15888,16 +15888,16 @@ pub(crate) unsafe extern "thiscall" fn write_player_released_news_text(_this: us
         1 => {
             let (s4, s5, s6, s7) = (slot(4), slot(5), slot(6) as i32, slot(7) as i32);
             let (second, second_ids) = (slot(8), (slot(9), slot(10), slot(11)));
-            exe::database_format_staff_name(staff_at(person as i32 as isize), name.as_mut_ptr() as usize, 0x1f4, 1);
+            exe::database_format_staff_name(staff_at(person as i32 as i32), name.as_mut_ptr() as u32, 0x1f4, 1);
             let mut second_name = [0u8; 0x1f4];
-            let sp = second_name.as_mut_ptr() as usize;
-            exe::database_format_staff_name(staff_at(second as i32 as isize), sp, 0x1f4, 1);
+            let sp = second_name.as_mut_ptr() as u32;
+            exe::database_format_staff_name(staff_at(second as i32 as i32), sp, 0x1f4, 1);
             let ((c4, g4), (c5, g5)) = (news_text_club(s4), news_text_club(s5));
             if s6 < s7 {
                 let mut money = [0u8; 0x34];
                 news_text_money(s7 as u32, &mut money);
                 covered!("rxs1_4 released exchange player with the fee increased");
-                fmt(NEWS_TEXT_BUFFER, 0xa9b964, g5, g5, g5, g5, g4, g4, np, c5, c5, c4, sp, money.as_ptr() as usize); // rxs1_4: released from the exchange
+                fmt(NEWS_TEXT_BUFFER, 0xa9b964, g5, g5, g5, g5, g4, g4, np, c5, c5, c4, sp, money.as_ptr() as u32); // rxs1_4: released from the exchange
             } else {
                 fmt(NEWS_TEXT_BUFFER, 0xa9b844, g5, g5, g5, g5, g4, g4, np, c5, c5, c4, sp);
             }
@@ -15909,7 +15909,7 @@ pub(crate) unsafe extern "thiscall" fn write_player_released_news_text(_this: us
         }
         _ => {
             let s5 = slot(5);
-            exe::database_format_staff_name(staff_at(person as i32 as isize), name.as_mut_ptr() as usize, 0x1f4, 1);
+            exe::database_format_staff_name(staff_at(person as i32 as i32), name.as_mut_ptr() as u32, 0x1f4, 1);
             let (c5, g5) = news_text_club(s5);
             fmt(NEWS_TEXT_BUFFER, 0xa9b7d0, g5, g5, np, c5); // "<name> has been released on a free transfer by <club>."
             exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
@@ -15920,8 +15920,8 @@ pub(crate) unsafe extern "thiscall" fn write_player_released_news_text(_this: us
 }
 
 /// Comparer for `write_player_released_news_text`: the text side by side (`compare_text_writer`).
-pub(crate) unsafe extern "thiscall" fn compare_write_player_released_news_text(this: usize, news: usize, full: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_PLAYER_RELEASED_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_player_released_news_text(this: u32, news: u32, full: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_PLAYER_RELEASED_NEWS_TEXT as u32);
     compare_text_writer(out, || o(this, news, full, out), |t| write_player_released_news_text(this, news, full, t), || format!("write_player_released_news_text(news {:#x}, full {})", news, full));
 }
 
@@ -15942,7 +15942,7 @@ pub(crate) unsafe extern "thiscall" fn compare_write_player_released_news_text(t
 /// new bid." (0xa94360); any other state empties `NEWS_TEXT_BUFFER`. Then the links to the bidder, the seller, the
 /// person and the named exchange players.
 /// Original: `TRANSFER_MANAGER::write_offer_negotiation_news_text` (0x8d6e80, transfer_manager.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn write_offer_negotiation_news_text(_this: usize, news: usize, full: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn write_offer_negotiation_news_text(_this: u32, news: u32, full: u32, out: u32) {
     let slot = |k: u32| exe::newsitem_get_slot(news, k);
     let fmt = news_text_format();
     let (person, s4) = (slot(0), slot(4));
@@ -15965,7 +15965,7 @@ pub(crate) unsafe extern "thiscall" fn write_offer_negotiation_news_text(_this: 
         }
     }
     let mut name = [0u8; 0x12c];
-    let np = name.as_ptr() as usize;
+    let np = name.as_ptr() as u32;
     let ids = (slot(1), slot(2), slot(3));
     let s5 = slot(5);
     let (seller, gs) = news_text_club(s5);
@@ -15979,10 +15979,10 @@ pub(crate) unsafe extern "thiscall" fn write_offer_negotiation_news_text(_this: 
     }
     let (fee, asked) = (slot(10) as i32, slot(12) as i32);
     let players = NewsPlayerList::read(news, 0xe, slot(0xd) as i8);
-    let lp = players.text.as_ptr() as usize;
+    let lp = players.text.as_ptr() as u32;
     news_text_name_n(ids, &mut name, 1, person);
     let mut money = [0u8; 0x34];
-    let mp = money.as_ptr() as usize;
+    let mp = money.as_ptr() as u32;
     if fee < asked {
         news_text_money(asked as u32, &mut money);
         if players.count == 0 {
@@ -16025,8 +16025,8 @@ pub(crate) unsafe extern "thiscall" fn write_offer_negotiation_news_text(_this: 
 }
 
 /// Comparer for `write_offer_negotiation_news_text`: the text side by side (`compare_text_writer`).
-pub(crate) unsafe extern "thiscall" fn compare_write_offer_negotiation_news_text(this: usize, news: usize, full: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_OFFER_NEGOTIATION_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_offer_negotiation_news_text(this: u32, news: u32, full: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_OFFER_NEGOTIATION_NEWS_TEXT as u32);
     compare_text_writer(out, || o(this, news, full, out), |t| write_offer_negotiation_news_text(this, news, full, t), || format!("write_offer_negotiation_news_text(news {:#x}, full {})", news, full));
 }
 
@@ -16044,11 +16044,11 @@ pub(crate) unsafe extern "thiscall" fn compare_write_offer_negotiation_news_text
 /// Defect of the original: reasons 0xc, 0xd and 0x10 name the seller even when slot 0 is −1 (the record before the club
 /// table). The copy keeps it.
 /// Original: `TRANSFER_MANAGER::write_offer_collapsed_news_text` (0x8de980, transfer_manager.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn write_offer_collapsed_news_text(_this: usize, news: usize, full: u32, out: usize) {
+pub(crate) unsafe extern "thiscall" fn write_offer_collapsed_news_text(_this: u32, news: u32, full: u32, out: u32) {
     let slot = |k: u32| exe::newsitem_get_slot(news, k);
     let fmt = news_text_format();
     let mut name = [0u8; 0x12c];
-    let np = name.as_ptr() as usize;
+    let np = name.as_ptr() as u32;
     let (b, person, ids) = (slot(1), slot(2), (slot(3), slot(4), slot(5)));
     let loan = slot(8) as u8 != 0;
     let (cb, gb) = news_text_club(b);
@@ -16099,8 +16099,8 @@ pub(crate) unsafe extern "thiscall" fn write_offer_collapsed_news_text(_this: us
         }
         SBNNation => {
             let mut adjective = [0u8; 0x64];
-            let ap = adjective.as_mut_ptr() as usize;
-            exe::nation_get_nationality_adjective(club_at(b as i32 as isize).nation(), ap, 0x64, 2);
+            let ap = adjective.as_mut_ptr() as u32;
+            exe::nation_get_nationality_adjective(club_at(b as i32 as i32).nation(), ap, 0x64, 2);
             let ((cs, gs), (cn, gn)) = (seller(), third());
             fmt(NEWS_TEXT_BUFFER, t, 0x64, gs, gs, gb, gb, gn, gn, 0x64, 0x64, np, cs, cb, cn, ap)
         }
@@ -16126,8 +16126,8 @@ pub(crate) unsafe extern "thiscall" fn write_offer_collapsed_news_text(_this: us
 }
 
 /// Comparer for `write_offer_collapsed_news_text`: the text side by side (`compare_text_writer`).
-pub(crate) unsafe extern "thiscall" fn compare_write_offer_collapsed_news_text(this: usize, news: usize, full: u32, out: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_OFFER_COLLAPSED_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_write_offer_collapsed_news_text(this: u32, news: u32, full: u32, out: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32)>(IDX_WRITE_OFFER_COLLAPSED_NEWS_TEXT as u32);
     compare_text_writer(out, || o(this, news, full, out), |t| write_offer_collapsed_news_text(this, news, full, t), || format!("write_offer_collapsed_news_text(news {:#x}, full {})", news, full));
 }
 
@@ -16152,11 +16152,11 @@ pub(crate) unsafe extern "thiscall" fn compare_write_offer_collapsed_news_text(t
 /// and lifestyle" (0xa9ddcc); 0x20000000 "is unsure whether the move would benefit him in the long term" (0xa9dd8c).
 /// One reason is copied (`FN_CRT_SPRINTF` with "%s"), two are joined by 0x9a9f28; none leaves `out` as it was.
 /// Original: `transfer_manager_build_refusal_reasons_text` (0x8e4ae0, transfer_manager.cpp, stdcall, ret 0x20).
-pub(crate) unsafe extern "stdcall" fn transfer_manager_build_refusal_reasons_text(seller: i32, buyer: i32, _a: u32, _b: u32, flags: u32, interest: f64, out: usize) -> u8 {
+pub(crate) unsafe extern "stdcall" fn transfer_manager_build_refusal_reasons_text(seller: i32, buyer: i32, _a: u32, _b: u32, flags: u32, interest: f64, out: u32) -> u8 {
     let fmt = news_text_format();
     let mut reasons = [[0u8; 0xfa]; 5];
-    let mut n = 0usize;
-    let club = |id: i32| club_at(id as isize);
+    let mut n = 0u32;
+    let club = |id: i32| club_at(id as i32);
     let same_nation = buyer > -1 && seller > -1 && club(seller).nation().addr() == club(buyer).nation().addr();
     if flags & 0x80000000 != 0 {
         fmt(out, 0xa9e17c); // "wants to wait until the end of the current season before deciding his future"
@@ -16181,22 +16181,22 @@ pub(crate) unsafe extern "stdcall" fn transfer_manager_build_refusal_reasons_tex
     if let Some(t) = seller_template {
         let s = club(seller);
         let g = s.short_gender_name() as i8 as i32;
-        fmt(reasons[0].as_mut_ptr() as usize, t, g, g, s.addr() + club::SHORT_NAME);
+        fmt(reasons[0].as_mut_ptr() as u32, t, g, g, s.addr() + club::SHORT_NAME);
         n = 1;
     } else if bit(1) && interest >= read_f64(rdata::F64_2_75) {
-        fmt(reasons[0].as_mut_ptr() as usize, 0xa9dfcc); // "is not yet ready to come to a decision regarding his future"
+        fmt(reasons[0].as_mut_ptr() as u32, 0xa9dfcc); // "is not yet ready to come to a decision regarding his future"
         n = 1;
     }
     if bit(0x400000) && seller > -1 {
         let mut comp = read_i32(club(seller).addr() + club::CONTINENTAL_COMP_ID);
         if comp <= -1 {
-            comp = read_i32(read_usize(G_CLUB_STATE_TABLE) + seller as usize * 6);
+            comp = read_i32(read_usize(G_CLUB_STATE_TABLE) + seller as u32 * 6);
         }
         if comp > -1 {
-            let c = Competition(read_usize(G_CLUB_COMP_TABLE).wrapping_add((comp as usize).wrapping_mul(0x6b)));
+            let c = Competition(read_usize(G_CLUB_COMP_TABLE).wrapping_add((comp as u32).wrapping_mul(0x6b)));
             let g = c.gender_name() as i8 as i32;
             covered!("rxs1_7 refusal for the continental competition");
-            fmt(reasons[n].as_mut_ptr() as usize, 0xa9df68, g, g, c.name_addr()); // rxs1_7: continental competition
+            fmt(reasons[n as usize].as_mut_ptr() as u32, 0xa9df68, g, g, c.name_addr()); // rxs1_7: continental competition
             n += 1;
         }
     }
@@ -16214,7 +16214,7 @@ pub(crate) unsafe extern "stdcall" fn transfer_manager_build_refusal_reasons_tex
             None
         };
         if let Some(t) = t {
-            fmt(reasons[n].as_mut_ptr() as usize, t);
+            fmt(reasons[n as usize].as_mut_ptr() as u32, t);
             n += 1;
         }
     }
@@ -16222,29 +16222,29 @@ pub(crate) unsafe extern "stdcall" fn transfer_manager_build_refusal_reasons_tex
         let buyer_nation = if buyer > -1 { club(buyer).nation() } else { Nation(0) };
         if !same_nation && bit(0x1000000) && !buyer_nation.is_null() {
             let g = (buyer_nation.gender_name() as i8) as i32;
-            fmt(reasons[n].as_mut_ptr() as usize, 0xa9de4c, g, g, buyer_nation.addr() + 4); // "... a club in <nation>"
+            fmt(reasons[n as usize].as_mut_ptr() as u32, 0xa9de4c, g, g, buyer_nation.addr() + 4); // "... a club in <nation>"
             n += 1;
         } else if bit(0x2000000) && !buyer_nation.is_null() && buyer_nation.continent() != 0 {
             let continent = buyer_nation.continent();
             let g = read_i8(continent + continent::GENDER_NAME) as i32; // the continent name's gender
-            fmt(reasons[n].as_mut_ptr() as usize, 0xa9de08, g, g, continent + 4); // "... a club in <continent>"
+            fmt(reasons[n as usize].as_mut_ptr() as u32, 0xa9de08, g, g, continent + 4); // "... a club in <continent>"
             n += 1;
         } else if !same_nation && bit(0x10000) {
-            fmt(reasons[n].as_mut_ptr() as usize, 0xa9ddcc); // "is concerned about the difference in language and lifestyle"
+            fmt(reasons[n as usize].as_mut_ptr() as u32, 0xa9ddcc); // "is concerned about the difference in language and lifestyle"
             n += 1;
         }
     }
     if n < 2 && bit(0x20000000) {
-        fmt(reasons[n].as_mut_ptr() as usize, 0xa9dd8c); // "is unsure whether the move would benefit him in the long term"
+        fmt(reasons[n as usize].as_mut_ptr() as u32, 0xa9dd8c); // "is unsure whether the move would benefit him in the long term"
         n += 1;
     }
     match n {
         1 => {
-            let crt_format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
-            crt_format(out, 0x991944, reasons[0].as_ptr() as usize); // "%s"
+            let crt_format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
+            crt_format(out, 0x991944, reasons[0].as_ptr() as u32); // "%s"
         }
         2 => {
-            fmt(out, 0x9a9f28, reasons[0].as_ptr() as usize, reasons[1].as_ptr() as usize); // "<1> and <2>"
+            fmt(out, 0x9a9f28, reasons[0].as_ptr() as u32, reasons[1].as_ptr() as u32); // "<1> and <2>"
         }
         _ => {}
     }
@@ -16253,15 +16253,15 @@ pub(crate) unsafe extern "stdcall" fn transfer_manager_build_refusal_reasons_tex
 
 /// Comparer for `transfer_manager_build_refusal_reasons_text`: side by side over the string and the count (the copy
 /// writes into a local buffer that starts as a copy of the caller's string, the original into `out`).
-pub(crate) unsafe extern "stdcall" fn compare_transfer_manager_build_refusal_reasons_text(seller: i32, buyer: i32, a: u32, b: u32, flags: u32, interest: f64, out: usize) -> u8 {
-    let o = original_fn::<unsafe extern "stdcall" fn(i32, i32, u32, u32, u32, f64, usize) -> u8>(IDX_TRANSFER_MANAGER_BUILD_REFUSAL_REASONS_TEXT);
-    let c_string = |p: usize| core::slice::from_raw_parts(p as *const u8, (0..0x400).find(|&k| read_u8(p + k) == 0).unwrap_or(0x3ff)).to_vec();
+pub(crate) unsafe extern "stdcall" fn compare_transfer_manager_build_refusal_reasons_text(seller: i32, buyer: i32, a: u32, b: u32, flags: u32, interest: f64, out: u32) -> u8 {
+    let o = original_fn::<unsafe extern "stdcall" fn(i32, i32, u32, u32, u32, f64, u32) -> u8>(IDX_TRANSFER_MANAGER_BUILD_REFUSAL_REASONS_TEXT as u32);
+    let c_string = |p: u32| core::slice::from_raw_parts(p as *const u8, (0..0x400).find(|&k| read_u8(p + k) == 0).unwrap_or(0x3ff) as usize).to_vec();
     let mut mine = [0u8; 0x400];
     let before = c_string(out);
     mine[..before.len()].copy_from_slice(&before);
     let r = o(seller, buyer, a, b, flags, interest, out);
-    let rr = transfer_manager_build_refusal_reasons_text(seller, buyer, a, b, flags, interest, mine.as_mut_ptr() as usize);
-    let (theirs, ours) = (c_string(out), c_string(mine.as_ptr() as usize));
+    let rr = transfer_manager_build_refusal_reasons_text(seller, buyer, a, b, flags, interest, mine.as_mut_ptr() as u32);
+    let (theirs, ours) = (c_string(out), c_string(mine.as_ptr() as u32));
     SCOREBOARD.record(r == rr && theirs == ours, || {
         format!("transfer_manager_build_refusal_reasons_text(flags {:#x}): original {} {:?} rust {} {:?}", flags, r,
             String::from_utf8_lossy(&theirs), rr, String::from_utf8_lossy(&ours))
@@ -16295,28 +16295,28 @@ pub(crate) unsafe extern "stdcall" fn compare_transfer_manager_build_refusal_rea
 /// `contract::LEAVING_ON_BOSMAN` = 1, loses bit 3 of `contract::TRANSFER_STATUS`, and ends the day before the date
 /// (`exe::date_sub_days` 1).
 /// Original: `TRANSFER_MANAGER::add_config_future_transfer` (0x8bf060, transfer_manager.cpp, thiscall, ret 0x18).
-pub(crate) unsafe extern "thiscall" fn add_config_future_transfer(this: usize, p: usize, club: usize, date: usize, fee: i32, wage: i32, years: i32) {
+pub(crate) unsafe extern "thiscall" fn add_config_future_transfer(this: u32, p: u32, club: u32, date: u32, fee: i32, wage: i32, years: i32) {
     let p = Staff(p);
     let club = Club(club);
     let mut offer_buf = [0u8; 0x44]; // the local TRANSFER_OFFER
     let mut contract_buf = [0u8; 0x50]; // the local STAFF_CONTRACT
-    let offer = Offer(offer_buf.as_mut_ptr() as usize);
-    let terms = Contract(contract_buf.as_mut_ptr() as usize);
+    let offer = Offer(offer_buf.as_mut_ptr() as u32);
+    let terms = Contract(contract_buf.as_mut_ptr() as u32);
     exe::new_transfer_offer(offer);
     exe::new_staff_contract(terms);
     let fee = if fee == -1 { p.value() as i32 } else { fee };
     let current = Contract(exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), p));
-    if exe::transfer_manager_get_offers_for_player(this, p, 0usize, 0) != 0 {
+    if exe::transfer_manager_get_offers_for_player(this, p, 0u32, 0) != 0 {
         covered!("r7_08_1 player already has an offer");
         show_error_box(0xa8d514, 0x6ce);
-        exe::database_format_staff_name(p, 0xde1f64usize, 0x7d0, 1);
+        exe::database_format_staff_name(p, 0xde1f64u32, 0x7d0, 1);
         show_error_box(0xa8d514, 0x6d0);
         exe::drop_transfer_offer(offer);
         return;
     }
-    exe::transfer_offer_build_bid(offer, p, club, 0usize, fee as u32, (fee == 0) as u32, core::ptr::null_mut());
+    exe::transfer_offer_build_bid(offer, p, club, 0u32, fee as u32, (fee == 0) as u32, core::ptr::null_mut());
     offer.set_completion_timing((offer.completion_timing() & 0xf3) | 3);
-    offer.set_fee(fee as usize);
+    offer.set_fee(fee as u32);
     offer.set_job_type(0xb);
     exe::transfer_manager_add_transfer_offer(this, offer.addr() as *mut u8, core::ptr::null_mut());
     exe::staff_contract_set_to_desired_contract(terms, p, club, offer.slot_index() as i32, 2, 0xb, 0, 0);
@@ -16330,12 +16330,12 @@ pub(crate) unsafe extern "thiscall" fn add_config_future_transfer(this: usize, p
         terms.set_wage(wage);
     }
     if terms.release_fee() != 0 {
-        terms.set_release_fee(config_transfer_release_fee(fee) as usize);
+        terms.set_release_fee(config_transfer_release_fee(fee) as u32);
     }
     let years = if (years as i8) < 1 { (exe::utils_random(4) as u8).wrapping_add(2) as i8 } else { years as i8 }; // r7_08_1: 2 to 5 years
     transfer_manager_assign_date(terms.addr() + contract::DATE_STARTED, date);
     let mut t = [0u32; 2];
-    let end = exe::date_add_days(date, t.as_mut_ptr() as usize, (years as i16).wrapping_mul(365) as u16 as u32);
+    let end = exe::date_add_days(date, t.as_mut_ptr() as u32, (years as i16).wrapping_mul(365) as u16 as u32);
     transfer_manager_assign_date(terms.addr() + contract::CONTRACT_EXPIRES, end);
     exe::contract_manager_add_contract_offer(read_usize(G_CONTRACT_MANAGER), terms.addr() as *mut u8, offer.slot_index(), offer.serial(), 0xb, 0, 0, 1);
     let placed = read_usize(read_usize(this).wrapping_add(offer.slot_index().wrapping_mul(4)));
@@ -16346,7 +16346,7 @@ pub(crate) unsafe extern "thiscall" fn add_config_future_transfer(this: usize, p
         current.set_leaving_on_bosman(1);
         current.set_transfer_status(current.transfer_status() & 0xf7);
         let mut t = [0u32; 2];
-        let day_before = exe::date_sub_days(date, t.as_mut_ptr() as usize, 1);
+        let day_before = exe::date_sub_days(date, t.as_mut_ptr() as u32, 1);
         transfer_manager_assign_date(current.addr() + contract::CONTRACT_EXPIRES, day_before);
     }
     exe::drop_transfer_offer(offer);
@@ -16355,10 +16355,10 @@ pub(crate) unsafe extern "thiscall" fn add_config_future_transfer(this: usize, p
 /// Comparer for `add_config_future_transfer`: the original only (it adds an offer, a contract offer and a future
 /// transfer: it cannot run twice); the plan is checked on exit: a player without offers has one afterwards, one with
 /// offers keeps the same count.
-pub(crate) unsafe extern "thiscall" fn compare_add_config_future_transfer(this: usize, p: usize, club: usize, date: usize, fee: i32, wage: i32, years: i32) {
-    let before = exe::transfer_manager_get_offers_for_player(this, p, 0usize, 0);
-    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize, i32, i32, i32)>(IDX_ADD_CONFIG_FUTURE_TRANSFER)(this, p, club, date, fee, wage, years);
-    let after = exe::transfer_manager_get_offers_for_player(this, p, 0usize, 0);
+pub(crate) unsafe extern "thiscall" fn compare_add_config_future_transfer(this: u32, p: u32, club: u32, date: u32, fee: i32, wage: i32, years: i32) {
+    let before = exe::transfer_manager_get_offers_for_player(this, p, 0u32, 0);
+    original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, i32, i32, i32)>(IDX_ADD_CONFIG_FUTURE_TRANSFER as u32)(this, p, club, date, fee, wage, years);
+    let after = exe::transfer_manager_get_offers_for_player(this, p, 0u32, 0);
     let same = if before == 0 { after != 0 } else { after == before };
     SCOREBOARD.record(same, || format!("add_config_future_transfer(person {:#x}, club {:#x}) offers before={} after={}", read_usize(p), read_usize(club), before, after));
 }
@@ -16371,22 +16371,22 @@ pub(crate) unsafe fn news_text_name_n<const N: usize>(ids: (u32, u32, u32), buf:
 
 /// Links the person's name in `buf` to the person (0x7d7) when the news item's names still match him
 /// (`exe::database_staff_matches_names`).
-pub(crate) unsafe fn news_text_link_name_n<const N: usize>(out: usize, buf: &[u8; N], id: u32, ids: (u32, u32, u32)) {
-    let p = staff_at(id as i32 as isize);
-    if exe::database_staff_matches_names(p, ids.0, ids.1, ids.2, 0usize) != 0 {
+pub(crate) unsafe fn news_text_link_name_n<const N: usize>(out: u32, buf: &[u8; N], id: u32, ids: (u32, u32, u32)) {
+    let p = staff_at(id as i32 as i32);
+    if exe::database_staff_matches_names(p, ids.0, ids.1, ids.2, 0u32) != 0 {
         exe::text_add_link(out, buf.as_ptr(), 0x7d7, p);
     }
 }
 
 /// The club of a news slot with its short name's address and gender (signed, as the templates take it).
-pub(crate) unsafe fn news_text_club(id: u32) -> (usize, i32) {
-    let c = club_at(id as i32 as isize);
+pub(crate) unsafe fn news_text_club(id: u32) -> (u32, i32) {
+    let c = club_at(id as i32 as i32);
     (c.addr() + club::SHORT_NAME, c.short_gender_name() as i8 as i32)
 }
 
 /// The template of the transfer delay request by the reason (slot 10 as a byte), for an exchange deal (slot 6 = 0x11,
 /// "transfer to") or a plain one ("transfer from"); `None` leaves the text buffer as it was.
-pub(crate) fn transfer_delay_template(exchange: bool, reason: u8) -> Option<usize> {
+pub(crate) fn transfer_delay_template(exchange: bool, reason: u8) -> Option<u32> {
     if exchange {
         match reason {
             0 => Some(0xa994a4), // "... by a week."
@@ -16410,13 +16410,13 @@ pub(crate) fn transfer_delay_template(exchange: bool, reason: u8) -> Option<usiz
 pub(crate) unsafe fn news_offer_at(index: i32) -> Offer {
     let tm = read_usize(G_TRANSFER_MANAGER);
     let offers = read_usize(tm);
-    let at = if index < read_i32(tm + 4) { offers.wrapping_add((index as usize).wrapping_mul(4)) } else { offers };
+    let at = if index < read_i32(tm + 4) { offers.wrapping_add((index as u32).wrapping_mul(4)) } else { offers };
     Offer(read_usize(at))
 }
 
 /// Stores `value` in slot `k` of the news item for the current human manager (`exe::news_set_item_slot`, with the
 /// news item's id at +0xd6 and the last argument `last`).
-pub(crate) unsafe fn news_store_item_slot(news: usize, k: u32, value: u32, last: u32) {
+pub(crate) unsafe fn news_store_item_slot(news: u32, k: u32, value: u32, last: u32) {
     let human = scout_manager_current_human_manager();
     exe::news_set_item_slot(read_usize(G_NEWS), human, read_usize(news + news_item::ID), k, value, last);
 }
@@ -16424,12 +16424,12 @@ pub(crate) unsafe fn news_store_item_slot(news: usize, k: u32, value: u32, last:
 /// The cash amount `value` as display text (unit 6) into a 100-byte buffer.
 pub(crate) unsafe fn news_text_money_100(value: u32, buf: &mut [u8; 0x64]) {
     let amount = exe::cash_get_display_amount(&value, 6);
-    exe::cash_format_money(buf.as_mut_ptr() as usize, 0x64, amount, 6);
+    exe::cash_format_money(buf.as_mut_ptr() as u32, 0x64, amount, 6);
 }
 
 /// The body template of a cancelled loan move by the reason (slot 6 as a byte) and whether the player's club is
 /// managed by someone other than the current human (`other`); `None` leaves the text buffer as it was.
-pub(crate) fn loan_cancelled_template(reason: u8, other: bool) -> Option<usize> {
+pub(crate) fn loan_cancelled_template(reason: u8, other: bool) -> Option<u32> {
     Some(match reason {
         4 if other => 0xa9cdc4, // "<club>'s <name> proposed loan move to <club 2> ... <club 3> do not have any space in their squad."
         4 => 0xa9cd04, // "<name> proposed loan move to <club 1> ... <club 2> do not have any space in their squad."
@@ -16446,9 +16446,9 @@ pub(crate) fn loan_cancelled_template(reason: u8, other: bool) -> Option<usize> 
 
 /// The body template of a collapsed transfer by the reason (slot 7 as a word), the loan flag (slot 8 ≠ 0, reason 0xb
 /// only), whether there is a seller (slot 0 ≠ −1) and whether the third club is the buyer (reasons 0x17 and 0x18).
-pub(crate) fn offer_collapsed_template(reason: i16, loan: bool, seller: bool, third_is_buyer: bool) -> (usize, CollapsedArgs) {
+pub(crate) fn offer_collapsed_template(reason: i16, loan: bool, seller: bool, third_is_buyer: bool) -> (u32, CollapsedArgs) {
     use CollapsedArgs::*;
-    let pick = |with: (usize, CollapsedArgs), without: (usize, CollapsedArgs)| if seller { with } else { without };
+    let pick = |with: (u32, CollapsedArgs), without: (u32, CollapsedArgs)| if seller { with } else { without };
     match reason {
         0xb if loan => pick((0xa9b52c, SBN), (0xa9b47c, BN)),
         0xb => pick((0xa9b6bc, SBN), (0xa9b608, BN)),
@@ -16478,7 +16478,7 @@ pub(crate) fn offer_collapsed_template(reason: i16, loan: bool, seller: bool, th
 /// (0xa99928); otherwise one of four by the buyer's id `b` and the person's id `p` (signed remainders, as the
 /// original): b % 3 = p % 4 "<name> deal vetoed" (0xa99a40), b % 4 = p % 2 "<name> deal falls through" (0xa99a08),
 /// b % 3 ≠ p % 2 "<name> move to <buyer> cancelled" (0xa99980), otherwise "<name> going nowhere" (0xa999d8).
-pub(crate) fn offer_collapsed_headline(loan: bool, b: i32, p: i32) -> usize {
+pub(crate) fn offer_collapsed_headline(loan: bool, b: i32, p: i32) -> u32 {
     if loan {
         0xa99928
     } else if b % 3 == p % 4 {
@@ -16559,10 +16559,10 @@ pub(crate) enum CollapsedArgs {
 /// The original builds the offer and the contract in stack locals their constructors do not fill whole; the copy
 /// starts them zeroed, as `make_loan_offer` does (the residue would go into the stored offer).
 /// Original: `TRANSFER_MANAGER::submit_loan_contract_offer` (0x8c0f40, transfer_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn transfer_manager_submit_loan_contract_offer(this: usize, offer_ref: usize) {
+pub(crate) unsafe extern "thiscall" fn transfer_manager_submit_loan_contract_offer(this: u32, offer_ref: u32) {
     let offer = Offer(read_usize(offer_ref));
-    let person = staff_at((offer.target_staff_id() as i32) as isize);
-    let club = club_at((offer.buyer_club_id() as i32) as isize);
+    let person = staff_at((offer.target_staff_id() as i32) as i32);
+    let club = club_at((offer.buyer_club_id() as i32) as i32);
     let loans = read_usize(this + transfer_manager_fields::LOAN_NEGOTIATIONS);
     let mut item = 0;
     if loans != 0 {
@@ -16599,29 +16599,29 @@ pub(crate) unsafe extern "thiscall" fn transfer_manager_submit_loan_contract_off
         let mut later = [0u8; 8];
         let mut scratch = [0u8; 8];
         let r = exe::date_add_weeks(G_CURRENT_DATE, &mut later, 2);
-        exe::date_operator_3d(date, scratch.as_mut_ptr() as usize, r);
+        exe::date_operator_3d(date, scratch.as_mut_ptr() as u32, r);
     }
     let (b1d, b1c) = (read_i8(item + 0x1d) as i32 as u32, read_i8(item + 0x1c) as i32 as u32);
     let mut o = [0u8; 0x44];
-    exe::new_transfer_offer(o.as_mut_ptr() as usize);
+    exe::new_transfer_offer(o.as_mut_ptr() as u32);
     exe::transfer_offer_init_loan_offer(o.as_mut_ptr(), person, club);
     let mut c = [0u8; 0x50];
-    exe::new_staff_contract(c.as_mut_ptr() as usize);
-    exe::staff_contract_init_from_current_contract(c.as_mut_ptr() as usize, person, club, date as u32, share as u8 as u32, b1c, b1d);
+    exe::new_staff_contract(c.as_mut_ptr() as u32);
+    exe::staff_contract_init_from_current_contract(c.as_mut_ptr() as u32, person, club, date as u32, share as u8 as u32, b1c, b1d);
     exe::transfer_manager_add_transfer_offer(this, o.as_mut_ptr(), c.as_mut_ptr());
-    let field = |k: usize| u32::from_le_bytes([o[k], o[k + 1], o[k + 2], o[k + 3]]);
-    exe::contract_manager_add_contract_offer(contracts, c.as_mut_ptr(), field(offer::SLOT_INDEX) as usize, field(offer::SERIAL) as usize, 0xb, 0, 1, 0);
-    exe::drop_transfer_offer(o.as_mut_ptr() as usize);
+    let field = |k: u32| u32::from_le_bytes([o[k as usize], o[(k + 1) as usize], o[(k + 2) as usize], o[(k + 3) as usize]]);
+    exe::contract_manager_add_contract_offer(contracts, c.as_mut_ptr(), field(offer::SLOT_INDEX) as u32, field(offer::SERIAL) as u32, 0xb, 0, 1, 0);
+    exe::drop_transfer_offer(o.as_mut_ptr() as u32);
 }
 
 /// Comparer for `transfer_manager_submit_loan_contract_offer`: the original only (it adds the offer and the contract).
-pub(crate) unsafe extern "thiscall" fn compare_transfer_manager_submit_loan_contract_offer(this: usize, offer_ref: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_TRANSFER_MANAGER_SUBMIT_LOAN_CONTRACT_OFFER)(this, offer_ref)
+pub(crate) unsafe extern "thiscall" fn compare_transfer_manager_submit_loan_contract_offer(this: u32, offer_ref: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_TRANSFER_MANAGER_SUBMIT_LOAN_CONTRACT_OFFER as u32)(this, offer_ref)
 }
 
 /// The "Error" box of transfer_manager.cpp at `line`, the offer's status 0x10 and the offer scheduled
 /// (`exe::transfer_manager_schedule_offer` with 1, 0): the failed submission.
-pub(crate) unsafe fn loan_contract_submission_failed(this: usize, offer: usize, line: u32) {
+pub(crate) unsafe fn loan_contract_submission_failed(this: u32, offer: u32, line: u32) {
     let offer = Offer(offer);
     show_error_at(TRANSFER_MANAGER_CPP, line);
     offer.set_status(0x10);

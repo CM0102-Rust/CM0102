@@ -7,9 +7,9 @@ use super::*;
 ///
 /// When a list is short of clubs (fewer than 2 Mexican, 3 Central American, 1 Caribbean, or 2 MLS without the object
 /// [0x9cf728]) the original reads stack leftovers: only the original.
-pub(crate) unsafe extern "thiscall" fn compare_con_champ_select_qualified_clubs(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_con_champ_select_qualified_clubs(this: u32) -> u32 {
     let this = Cup(this);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_CON_CHAMP_SELECT_QUALIFIED_CLUBS);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_CON_CHAMP_SELECT_QUALIFIED_CLUBS as u32);
     let l = concacaf_club_lists();
     let other = read_usize(read_usize(G_COMP_OBJECT_TABLE).wrapping_add(read_usize(KEY_CLUB_COMP_US_OPEN_CUP).wrapping_mul(4)));
     if l.n[0] < 2 || l.n[1] < 3 || l.n[2] < 1 || (other == 0 && l.n[3] < 2) || this.team_table() == 0 {
@@ -29,9 +29,9 @@ pub(crate) unsafe extern "thiscall" fn compare_con_champ_select_qualified_clubs(
 }
 
 /// Comparer for `con_champ_update_for_date`.
-pub(crate) unsafe extern "thiscall" fn compare_con_champ_update_for_date(this: usize, today: usize, stage: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_con_champ_update_for_date(this: u32, today: u32, stage: u32) -> u32 {
     let this = Cup(this);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> u32>(IDX_CON_CHAMP_UPDATE_FOR_DATE);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CON_CHAMP_UPDATE_FOR_DATE as u32);
     if this.team_table() == 0 {
         return o(this.addr(), today, stage);
     }
@@ -44,22 +44,22 @@ pub(crate) unsafe extern "thiscall" fn compare_con_champ_update_for_date(this: u
 }
 
 /// Comparer for `con_champ_set_up_rounds`.
-pub(crate) unsafe extern "thiscall" fn compare_con_champ_set_up_rounds(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_con_champ_set_up_rounds(this: u32) -> u32 {
     let this = Cup(this);
-    let r = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_CON_CHAMP_SET_UP_ROUNDS)(this.addr());
-    SCOREBOARD.record(r == 1 && (this.prize_fund() as usize) == 0x1e8480, || format!("con_champ_set_up_rounds({:#x}) returned {} prizes {}", this.addr(), r, (this.prize_fund() as usize)));
+    let r = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_CON_CHAMP_SET_UP_ROUNDS as u32)(this.addr());
+    SCOREBOARD.record(r == 1 && (this.prize_fund() as u32) == 0x1e8480, || format!("con_champ_set_up_rounds({:#x}) returned {} prizes {}", this.addr(), r, (this.prize_fund() as u32)));
     r
 }
 
 /// Comparer for `con_champ_create_round_table`.
-pub(crate) unsafe extern "thiscall" fn compare_con_champ_create_round_table(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_CON_CHAMP_CREATE_ROUND_TABLE);
+pub(crate) unsafe extern "thiscall" fn compare_con_champ_create_round_table(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_CON_CHAMP_CREATE_ROUND_TABLE as u32);
     let a = compare_cup_round_table("con_champ_create_round_table", stage, rounds, extra, out, || o(this, stage, rounds, extra, out),
         |r, e, s| con_champ_create_round_table(this, stage, r, e, s));
     // simplification: compare_cup_round_table does not look at the fixture days (+0x23..); day 0 of the first two rounds is
     // checked here against the fixed value the copy writes
     if a != 0 {
-        let ok = (0..2usize).all(|r| {
+        let ok = (0..2u32).all(|r| {
             let e = a + r * 0x68 + cup_round::SLOT_VENUE;
             read_u32(e) == 0 && core::slice::from_raw_parts((e + 4) as *const u8, 3) == [0xff, 0xff, 0xff]
         });

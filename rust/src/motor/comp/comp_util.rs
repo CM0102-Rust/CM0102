@@ -5,14 +5,14 @@ use super::*;
 /// flagged; otherwise 1 only if its stage object is at stage 2 (+0x43), has rounds (+0x3e) and the first table row's
 /// club (+0x57 or +0x60) is the stage's competition (+4).
 pub(crate) unsafe extern "C" fn competition_counts(id: i32) -> u32 {
-    let g = |a: usize| read_i32(a);
+    let g = |a: u32| read_i32(a);
     if id == g(KEY_CLUB_COMP_SPANISH_LOWER_DIVISION) || id == g(KEY_CLUB_COMP_FRENCH_CFA) || id == g(KEY_CLUB_COMP_FRENCH_LOWER_DIVISION) {
         return 1;
     }
-    if read_u32(read_usize(G_CLUB_COMP_TABLE).wrapping_add((id as usize).wrapping_mul(107)).wrapping_add(0x5d)) == 0 {
+    if read_u32(read_usize(G_CLUB_COMP_TABLE).wrapping_add((id as u32).wrapping_mul(107)).wrapping_add(0x5d)) == 0 {
         return 0;
     }
-    let c = League(read_usize(read_usize(G_COMP_OBJECT_TABLE).wrapping_add((id as usize).wrapping_mul(4))));
+    let c = League(read_usize(read_usize(G_COMP_OBJECT_TABLE).wrapping_add((id as u32).wrapping_mul(4))));
     if c.is_null() || (c.comp_type() as i8) != 2 || (c.club_count() as u16) == 0 {
         return 0;
     }
@@ -27,13 +27,13 @@ pub(crate) unsafe extern "C" fn competition_counts(id: i32) -> u32 {
 
 /// qsort comparator: orders records by the signed byte at +0x5f, descending (second minus first; a null pointer counts
 /// as 0).
-pub(crate) unsafe extern "C" fn order_by_5f(a: *const usize, b: *const usize) -> i32 {
-    let v = |p: usize| if p == 0 { 0 } else { read_i8(p + club::LAST_POSITION) as i32 };
+pub(crate) unsafe extern "C" fn order_by_5f(a: *const u32, b: *const u32) -> i32 {
+    let v = |p: u32| if p == 0 { 0 } else { read_i8(p + club::LAST_POSITION) as i32 };
     v(*b) - v(*a)
 }
 
 /// qsort comparator: sorts records in descending order of their signed 16-bit word at +0x80 (b minus a).
-pub(crate) unsafe extern "C" fn order_by_80(a: *const usize, b: *const usize) -> i32 {
+pub(crate) unsafe extern "C" fn order_by_80(a: *const u32, b: *const u32) -> i32 {
     // fix (DEFEITOS_DO_ORIGINAL 0x4b07b0, community WorldCup_NULL_Crash_Protection): the original reads +0x80 of a null
     // club (rare, the World Cup list); a null entry goes last, as in `order_by_80_desc` (the patch copied the other
     // club instead, duplicating a team)
@@ -46,7 +46,7 @@ pub(crate) unsafe extern "C" fn order_by_80(a: *const usize, b: *const usize) ->
 
 /// qsort comparator for club pointers: sorts by the club's word at +0x80 (reputation) in descending order, with null
 /// entries placed last.
-pub(crate) unsafe extern "C" fn order_by_80_desc(a: *const usize, b: *const usize) -> i32 {
+pub(crate) unsafe extern "C" fn order_by_80_desc(a: *const u32, b: *const u32) -> i32 {
     let (x, y) = (*a, *b);
     if x == 0 {
         return (y != 0) as i32;
@@ -59,7 +59,7 @@ pub(crate) unsafe extern "C" fn order_by_80_desc(a: *const usize, b: *const usiz
 
 /// qsort comparator: orders records by their 16-bit word at +0x80 (the club reputation) in ascending order, null
 /// entries last.
-pub(crate) unsafe extern "C" fn order_by_80_asc(a: *const usize, b: *const usize) -> i32 {
+pub(crate) unsafe extern "C" fn order_by_80_asc(a: *const u32, b: *const u32) -> i32 {
     let (x, y) = (*a, *b);
     if x == 0 {
         return (y != 0) as i32;
@@ -82,7 +82,7 @@ pub(crate) unsafe extern "C" fn units_digit(n: i32) -> u8 {
 
 /// Tells whether competition `comp` is a friendly: it is the one stored at +4 of the friendly manager `this`, or its id
 /// (+0) is among the last 127 club competitions (count at 0xae2378). Returns 1/0.
-pub(crate) unsafe extern "thiscall" fn is_friendly(this: usize, comp: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn is_friendly(this: u32, comp: u32) -> u32 {
     if comp == read_usize(this + 4) {
         return 1;
     }
@@ -92,7 +92,7 @@ pub(crate) unsafe extern "thiscall" fn is_friendly(this: usize, comp: usize) -> 
 /// Returns the person's contract inside a contract list: `this` points to an array of 80-byte contract records, and the
 /// index comes from the person's 79-byte staff-state record (table 0xae2d0c, indexed by person id). Returns 0 when
 /// there is no person, the id is out of range (person count 0xae2364) or the index is negative.
-pub(crate) unsafe extern "thiscall" fn contract_of(this: usize, person: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn contract_of(this: u32, person: u32) -> u32 {
     if person == 0 {
         return 0;
     }
@@ -100,18 +100,18 @@ pub(crate) unsafe extern "thiscall" fn contract_of(this: usize, person: usize) -
     if id >= *(G_STAFF_COUNT as *const i32) {
         return 0;
     }
-    let table = *(G_STAFF_STATE_TABLE as *const usize);
-    let i = *((table as isize + 79 * id as isize) as *const i32);
+    let table = *(G_STAFF_STATE_TABLE as *const u32);
+    let i = *((table as i32 + 79 * id as i32) as *const i32);
     if i < 0 {
         return 0;
     }
-    (*(this as *const usize)).wrapping_add((80 * i) as usize)
+    (*(this as *const u32)).wrapping_add((80 * i) as u32)
 }
 
 /// Returns 1 if the club is a national team: national-team ids come after the clubs, so the id must be at least the
 /// club count minus twice the nation count. A null club returns 0 and clears the global at 0xb67a34 (the original also
 /// shows an error box, skipped here).
-pub(crate) unsafe extern "C" fn is_national_team(club: usize) -> u32 {
+pub(crate) unsafe extern "C" fn is_national_team(club: u32) -> u32 {
     if club == 0 {
         write_u32(G_MOUSE_LEFT_BUTTON_DOWN, 0);
         return 0;
@@ -122,16 +122,16 @@ pub(crate) unsafe extern "C" fn is_national_team(club: usize) -> u32 {
 
 /// Computes each club's strength key (`comp_util_get_club_strength_score`) and sorts clubs and keys descending by swapping, as `comp_util_sort_clubs_by_strength`.
 pub(crate) unsafe fn sort_clubs_by_strength(v: *mut u32, k: *mut i32, n: i32) {
-    for i in 0..n.max(0) as usize {
-        let c = *v.add(i);
-        *k.add(i) = if c != 0 { exe::comp_util_get_club_strength_score(c as usize) } else { 0 };
+    for i in 0..n.max(0) as u32 {
+        let c = *v.add(i as usize);
+        *k.add(i as usize) = if c != 0 { exe::comp_util_get_club_strength_score(c as u32) } else { 0 };
     }
-    let mut i = 0usize;
+    let mut i = 0u32;
     while (i as i32) < n - 1 {
-        for j in i + 1..n as usize {
-            if *k.add(i) < *k.add(j) { // cpt13: the stronger one moves up
-                core::ptr::swap(k.add(i), k.add(j));
-                core::ptr::swap(v.add(i), v.add(j));
+        for j in i + 1..n as u32 {
+            if *k.add(i as usize) < *k.add(j as usize) { // cpt13: the stronger one moves up
+                core::ptr::swap(k.add(i as usize), k.add(j as usize));
+                core::ptr::swap(v.add(i as usize), v.add(j as usize));
             }
         }
         i += 1;
@@ -144,7 +144,7 @@ pub(crate) unsafe fn sort_clubs_by_strength(v: *mut u32, k: *mut i32, n: i32) {
 /// keeping the keys in a temporary array (`exe::crt_malloc` / `exe::crt_free`; the original fills it with 0x60 beforehand, all of which
 /// is overwritten). Out of memory: the error box (line 0x292d) and nothing else.
 /// Original: `comp_util_sort_clubs_by_strength` (0x4c08f0, comp_util.cpp, cdecl).
-pub(crate) unsafe extern "C" fn comp_util_sort_clubs_by_strength(v: usize, n: i32) {
+pub(crate) unsafe extern "C" fn comp_util_sort_clubs_by_strength(v: u32, n: i32) {
     let k = exe::crt_malloc((n as u32).wrapping_mul(4));
     if k == 0 {
         return show_error_at(0x99ec20, 0x292d);
@@ -163,7 +163,7 @@ pub(crate) unsafe extern "C" fn comp_util_sort_clubs_by_strength(v: usize, n: i3
 /// (`exe::comp_stats_add_club_entry`) the club's record in the competition statistics and stores the position (a byte)
 /// at `comp_stats_club::FINAL_POSITION`; returns the record. Null club: the error box (line 0x680).
 /// Original: `Comp_Stats::set_club_final_position` (0x4a2540, comp_stats.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn set_club_final_position(this: usize, club: usize, pos: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn set_club_final_position(this: u32, club: u32, pos: u32) -> u32 {
     if club == 0 {
         show_error_at(0x99ca94, 0x680);
         return 0; // simplification: the original returns the box’s eax; the caller does not read it
@@ -186,21 +186,21 @@ pub(crate) unsafe extern "thiscall" fn set_club_final_position(this: usize, club
 /// null or not), skipping the nulls.
 ///
 /// `gravar` = 0 only builds the list. Returns the (club, position) list.
-pub(crate) unsafe fn set_final_positions_by_round(this: Cup, v: *const u32, write: usize) -> Vec<(usize, u8)> {
-    let mut chamadas: Vec<(usize, u8)> = Vec::new();
+pub(crate) unsafe fn set_final_positions_by_round(this: Cup, v: *const u32, write: u32) -> Vec<(u32, u8)> {
+    let mut chamadas: Vec<(u32, u8)> = Vec::new();
     let mut s: i16 = 0; // the index into the vector (bp signed)
     let mut b: u8 = 1; // the position counter
     let mut a: u8 = 1; // the pushed position (only the low byte counts; the original pushes the dword with leftovers on top)
     let mut r = this.round_count().wrapping_sub(2) as i32;
     while r >= 0 {
-        if *v.offset(s as isize) == 0 {
+        if *v.offset(s as i32 as isize) == 0 {
             break;
         }
-        let count = |r: i32| read_i16(this.round_table() + r as usize * cup_round::SIZE + cup_round::TIES) as i32;
+        let count = |r: i32| read_i16(this.round_table() + r as u32 * cup_round::SIZE + cup_round::TIES) as i32;
         if r == this.round_count() as i32 - 2 {
             let mut j = 0;
             while j < count(r) {
-                let c = *v.offset(s as isize) as usize;
+                let c = *v.offset(s as i32 as isize) as u32;
                 s = s.wrapping_add(1);
                 chamadas.push((c, a));
                 if write != 0 {
@@ -213,7 +213,7 @@ pub(crate) unsafe fn set_final_positions_by_round(this: Cup, v: *const u32, writ
         a = b; // cpt13: the round’s position
         let mut j = 0;
         while j < count(r) {
-            let c = *v.offset(s as isize) as usize;
+            let c = *v.offset(s as i32 as isize) as u32;
             if c != 0 {
                 s = s.wrapping_add(1);
                 chamadas.push((c, a));
@@ -240,7 +240,7 @@ pub(crate) unsafe fn set_final_positions_by_round(this: Cup, v: *const u32, writ
 /// stadium and not the opponent's, 1; if it is both clubs' stadium, 1 for the home club and 2 for the other; if only
 /// the opponent's, 2; if neither's, 3. The caller reads only `al`.
 /// Original: `comp_util_get_fixture_venue_side` (0x4afa80, comp_util.cpp, cdecl).
-pub(crate) unsafe extern "C" fn comp_util_get_fixture_venue_side(club: usize, game: usize) -> u8 {
+pub(crate) unsafe extern "C" fn comp_util_get_fixture_venue_side(club: u32, game: u32) -> u8 {
     let game = Fixture(game);
     let club = Club(club);
     let field = game.stadium() as u32;
@@ -252,7 +252,7 @@ pub(crate) unsafe extern "C" fn comp_util_get_fixture_venue_side(club: usize, ga
         return if club.addr() != home { 2 } else { 1 };
     }
     if exe::database_is_national_team(club) != 0 {
-        let nation = read_ptr(field as usize + stadium::CITY);
+        let nation = read_ptr(field as u32 + stadium::CITY);
         if nation != 0 && read_u32(nation + city::NATION) == (club.nation().addr() as u32) {
             return 1;
         }
@@ -284,7 +284,7 @@ pub(crate) unsafe extern "C" fn comp_util_get_fixture_venue_side(club: usize, ga
 /// sorts the array and frees it right afterwards, so the order never reaches the game (only the comparison run notices
 /// it).
 /// Original: `compare_nation_coefficients_desc` (0x4afba0, comp_util.cpp, cdecl).
-pub(crate) unsafe extern "C" fn compare_nation_coefficients_desc(a: usize, b: usize) -> i32 {
+pub(crate) unsafe extern "C" fn compare_nation_coefficients_desc(a: u32, b: u32) -> i32 {
     let x = read_f64(a + 4);
     let y = read_f64(b + 4);
     if x > y {
@@ -297,11 +297,11 @@ pub(crate) unsafe extern "C" fn compare_nation_coefficients_desc(a: usize, b: us
 }
 
 /// Swaps two randomly drawn entries of a pointer array.
-pub(crate) unsafe fn swap_random_pair(items: usize, n: i32) {
-    let a = friendly_random(n) as i16 as isize;
-    let b = friendly_random(n) as i16 as isize;
-    let pa = (items as isize + 4 * a) as usize;
-    let pb = (items as isize + 4 * b) as usize;
+pub(crate) unsafe fn swap_random_pair(items: u32, n: i32) {
+    let a = friendly_random(n) as i16 as i32;
+    let b = friendly_random(n) as i16 as i32;
+    let pa = (items as i32 + 4 * a) as u32;
+    let pb = (items as i32 + 4 * b) as u32;
     let (va, vb) = (read_usize(pa), read_usize(pb));
     write_usize(pa, vb);
     write_usize(pb, va);
@@ -309,7 +309,7 @@ pub(crate) unsafe fn swap_random_pair(items: usize, n: i32) {
 
 /// shuffles an array of n pointers with 3 × n swaps of drawn pairs
 /// Original: `comp_util_shuffle_pointer_array` (0x4afb40, comp_util.cpp, cdecl).
-pub(crate) unsafe extern "C" fn comp_util_shuffle_pointer_array(items: usize, n: u32) {
+pub(crate) unsafe extern "C" fn comp_util_shuffle_pointer_array(items: u32, n: u32) {
     let n = n as u16 as i16 as i32;
     if 3 * n <= 0 {
         return;
@@ -331,7 +331,7 @@ pub(crate) unsafe extern "C" fn comp_util_shuffle_pointer_array(items: usize, n:
 /// at the end (qsort `exe::crt_qsort` with 0x4b07d0), and shuffles the first m = min(3 × picks, n) with m swaps of randomly
 /// drawn pairs among them. `n` negative or smaller than `picks`: the error box (comp_util.cpp, line 0xf1) and nothing else; `picks` < 1: nothing.
 /// Original: `comp_util_sort_and_shuffle_top_clubs` (0x4afbd0, comp_util.cpp, cdecl).
-pub(crate) unsafe extern "C" fn comp_util_sort_and_shuffle_top_clubs(clubs: usize, n: u32, escolhas: u32) {
+pub(crate) unsafe extern "C" fn comp_util_sort_and_shuffle_top_clubs(clubs: u32, n: u32, escolhas: u32) {
     let (nn, e) = (n as u16 as i16, escolhas as u16 as i16);
     if nn < 0 || nn < e {
         return show_error_at(COMP_UTIL_SOURCE, 0xf1);
@@ -354,7 +354,7 @@ pub(crate) unsafe extern "C" fn comp_util_sort_and_shuffle_top_clubs(clubs: usiz
 }
 
 /// A club's rating in the league stats (`comp_util_get_league_clash_type`): weighted average of 4 attributes, weights scaled by games under 25.
-pub(crate) unsafe fn league_stats_rating(e: usize, b73: f64) -> f64 {
+pub(crate) unsafe fn league_stats_rating(e: u32, b73: f64) -> f64 {
     let e = CompStatsClub(e);
     let (mut p, mut k73, mut k72) = (read_f64(rdata::F64_0_5), 1.0f64, 1.0f64);
     let games = read_u8(e.addr() + 4);
@@ -384,18 +384,18 @@ pub(crate) unsafe fn league_stats_rating(e: usize, b73: f64) -> f64 {
 /// otherwise 0. Returns only `al`. No SEH, no random draw; the virtual `league_vtable::HAS_AUTOMATIC_PROMOTION` is
 /// called up to three times, as in the original.
 /// Original: `comp_util_get_league_clash_type` (0x4b02e0, comp_util.cpp, cdecl).
-pub(crate) unsafe extern "C" fn comp_util_get_league_clash_type(a: usize, b: usize) -> u8 {
+pub(crate) unsafe extern "C" fn comp_util_get_league_clash_type(a: u32, b: u32) -> u8 {
     let b = Club(b);
     let a = Club(a);
     let comp = a.division().addr();
     if comp == 0 || comp != b.division().addr() {
         return 0;
     }
-    let smaller: unsafe extern "stdcall" fn(usize) -> u32 = core::mem::transmute(FN_COMP_IS_RESERVE_OR_MINOR_COMP);
+    let smaller: unsafe extern "stdcall" fn(u32) -> u32 = core::mem::transmute(FN_COMP_IS_RESERVE_OR_MINOR_COMP as usize);
     if smaller(comp) != 0 {
         return 0;
     }
-    let league = League(read_usize(read_usize(G_COMP_OBJECT_TABLE).wrapping_add(4 * read_u32(a.division().addr()) as usize)));
+    let league = League(read_usize(read_usize(G_COMP_OBJECT_TABLE).wrapping_add(4 * read_u32(a.division().addr()) as u32)));
     if league.is_null() || league.comp_stats() == 0 {
         return 0;
     }
@@ -412,7 +412,7 @@ pub(crate) unsafe extern "C" fn comp_util_get_league_clash_type(a: usize, b: usi
     let (na, nb) = (league_stats_rating(ea.addr(), a73 as f64), league_stats_rating(eb.addr(), b73 as f64));
     let (a74, b74) = (ea.best_position() as f64, eb.best_position() as f64);
     let virtual98 = || {
-        let f: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(read_usize(read_usize(league.addr()) + league_vtable::HAS_AUTOMATIC_PROMOTION));
+        let f: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute((read_usize(read_usize(league.addr()) + league_vtable::HAS_AUTOMATIC_PROMOTION)) as usize);
         f(league.addr())
     };
     // x87 comparisons: NaN counts as ”less” (C0) and ”less or equal” (C0|C3)
@@ -461,7 +461,7 @@ pub(crate) unsafe extern "C" fn comp_util_get_league_clash_type(a: usize, b: usi
 /// low byte written (the rest is stack leftover); `FN_MATCH_MAN_ASSIGN_PLAYERS_TO_POSITIONS` reads only the byte, and
 /// the copy passes the byte zero-extended.
 /// Original: `comp_util_get_club_strength_score` (0x4c0720, comp_util.cpp, cdecl).
-pub(crate) unsafe extern "C" fn comp_util_get_club_strength_score(club: usize) -> i32 {
+pub(crate) unsafe extern "C" fn comp_util_get_club_strength_score(club: u32) -> i32 {
     let club = Club(club);
     if club.is_null() {
         return -10_000_000;
@@ -477,20 +477,20 @@ pub(crate) unsafe extern "C" fn comp_util_get_club_strength_score(club: usize) -
         }
     }
     strength = strength.wrapping_add((club.reputation() as i32) << 4); // the reputation
-    let mut squad = [0usize; 50];
-    let mut players = [0usize; 50];
-    let mut escalados = [0usize; 15];
+    let mut squad = [0u32; 50];
+    let mut players = [0u32; 50];
+    let mut escalados = [0u32; 15];
     let codes: [u16; 15] = [1, 0x804, 0x84, 0x204, 0x204, 0x204, 0x810, 0x90, 0x210, 0x210, 0x210, 0x40, 0x40, 0x40, 0x40];
     exe::database_collect_club_squad(club, squad.as_mut_ptr(), 0);
     let mut k: i8 = 0;
     for &p in squad.iter() {
         if p != 0 && read_usize(p + staff::PLAYER) != 0 {
-            players[k as usize] = p;
+            players[k as u32 as usize] = p;
             k = k.wrapping_add(1);
         }
     }
-    let pick: AssignPositionsFn = core::mem::transmute(FN_MATCH_MAN_ASSIGN_PLAYERS_TO_POSITIONS);
-    pick(players.as_ptr() as usize, k as u8 as u32, codes.as_ptr() as usize, 0xf, 0, escalados.as_mut_ptr() as usize, 0x840, club.addr(), 0, 0, 0, 0, 0, 0, 0);
+    let pick: AssignPositionsFn = core::mem::transmute(FN_MATCH_MAN_ASSIGN_PLAYERS_TO_POSITIONS as usize);
+    pick(players.as_ptr() as u32, k as u8 as u32, codes.as_ptr() as u32, 0xf, 0, escalados.as_mut_ptr() as u32, 0x840, club.addr(), 0, 0, 0, 0, 0, 0, 0);
     for (j, &p) in escalados.iter().enumerate() {
         if p != 0 {
             strength = strength.wrapping_add(exe::match_man_score_player_for_selection(p, codes[j] as u32, 0x840, club, -1, 0));
@@ -511,13 +511,13 @@ pub(crate) unsafe extern "C" fn comp_util_get_club_strength_score(club: usize) -
 /// box (comp_util.cpp, line 0x196) and 0. The key on the original's stack has only +4 and +8 written, and `database_compare_comp_history_rows` reads only those
 /// two; the copy zeroes the rest.
 /// Original: `comp_util_get_latest_placed_club` (0x4afd80, comp_util.cpp, cdecl).
-pub(crate) unsafe extern "C" fn comp_util_get_latest_placed_club(comp: usize, place: u32) -> usize {
+pub(crate) unsafe extern "C" fn comp_util_get_latest_placed_club(comp: u32, place: u32) -> u32 {
     let place = place as u8;
     exe::crt_qsort(read_usize(G_CLUB_COMP_HISTORY_TABLE), read_i32(G_CLUB_COMP_HISTORY_COUNT) as u32, 0x1a, 0x540780);
     let mut key = [0u8; 0x1a];
     key[4..8].copy_from_slice(&comp.to_le_bytes());
     key[8..10].copy_from_slice(&0xffffu16.to_le_bytes()); // o ano: qualquer
-    let mut p = exe::crt_bsearch((key.as_ptr()) as usize, read_usize(G_CLUB_COMP_HISTORY_TABLE), read_i32(G_CLUB_COMP_HISTORY_COUNT) as u32, 0x1a, 0x540780);
+    let mut p = exe::crt_bsearch((key.as_ptr()) as u32, read_usize(G_CLUB_COMP_HISTORY_TABLE), read_i32(G_CLUB_COMP_HISTORY_COUNT) as u32, 0x1a, 0x540780);
     if p == 0 {
         return 0;
     }
@@ -533,7 +533,7 @@ pub(crate) unsafe extern "C" fn comp_util_get_latest_placed_club(comp: usize, pl
         show_error_at(COMP_UTIL_SOURCE, 0x196);
         return 0;
     }
-    read_usize(p + [0xa, 0xe, 0x12][place as usize]) // champion, runner-up, third
+    read_usize(p + [0xa, 0xe, 0x12][place as u32 as usize]) // champion, runner-up, third
 }
 
 /// Rebuilds the fixture from eighteen consecutive news slots and resolves its clubs, stadium and competition.
@@ -548,7 +548,7 @@ pub(crate) unsafe extern "C" fn comp_util_get_latest_placed_club(comp: usize, pl
 /// (`G_STADIUM_TABLE`, 0x4e) at `fixture::STADIUM` and competition (`G_CLUB_COMP_TABLE`, 0x6b) at
 /// `fixture::COMPETITION`; id −1: 0.
 /// Original: `comp_util_read_fixture_from_news_slots` (0x4b0010, comp_util.cpp, cdecl).
-pub(crate) unsafe extern "C" fn comp_util_read_fixture_from_news_slots(news: usize, fixture: usize, cursor: *mut u8) {
+pub(crate) unsafe extern "C" fn comp_util_read_fixture_from_news_slots(news: u32, fixture: u32, cursor: *mut u8) {
     // simplification: the original pushes the whole eax (remainder of the previous slot in the high bits); 0x785830 only reads the byte
     let mut v = *cursor;
     let mut read = || {
@@ -556,9 +556,9 @@ pub(crate) unsafe extern "C" fn comp_util_read_fixture_from_news_slots(news: usi
         v = v.wrapping_add(1);
         r
     };
-    let d = |o: usize, x: u32| write_u32(fixture + o, x);
-    let w = |o: usize, x: u32| write_u16(fixture + o, x as u16);
-    let b = |o: usize, x: u32| write_u8(fixture + o, x as u8);
+    let d = |o: u32, x: u32| write_u32(fixture + o, x);
+    let w = |o: u32, x: u32| write_u16(fixture + o, x as u16);
+    let b = |o: u32, x: u32| write_u8(fixture + o, x as u8);
     d(fixture::HOME_CLUB_ID, read());
     d(fixture::AWAY_CLUB_ID, read());
     b(fixture::HOME_RESULT_MARK, read());
@@ -578,7 +578,7 @@ pub(crate) unsafe extern "C" fn comp_util_read_fixture_from_news_slots(news: usi
     w(fixture::YEAR, read());
     d(8, read());
     *cursor = v;
-    let pointer = |o: usize, table: usize, size: u32| {
+    let pointer = |o: u32, table: u32, size: u32| {
         let i = read_u32(fixture + o);
         if i == 0xffff_ffff { 0 } else { read_u32(table).wrapping_add(i.wrapping_mul(size)) }
     };
@@ -596,7 +596,7 @@ pub(crate) unsafe extern "C" fn comp_util_read_fixture_from_news_slots(news: usi
 /// clubs' reputations (`.reputation()` / 500). 1 thrashing, 2 and 3 wins against stronger sides, 4 ordinary, 5 and 7
 /// defeats to weaker sides, 6 upset. Only `al` is faithful (the caller uses `al`).
 /// Original: `comp_util_classify_tie_result_for_news` (0x4b0890, comp_util.cpp, cdecl).
-pub(crate) unsafe extern "C" fn comp_util_classify_tie_result_for_news(club: usize, fixture: usize) -> u8 {
+pub(crate) unsafe extern "C" fn comp_util_classify_tie_result_for_news(club: u32, fixture: u32) -> u8 {
     let fixture = Fixture(fixture);
     let home = fixture.home_club();
     let away = fixture.away_club();
@@ -677,10 +677,10 @@ pub(crate) unsafe extern "C" fn comp_util_classify_tie_result_for_news(club: usi
 /// last write returned. The original keeps the index of the 18th slot in the low byte of the `cursor` argument itself
 /// (only the low part reaches `exe::newsitem_set_slot`).
 /// Original: `comp_util_write_fixture_to_news_slots` (0x4afeb0, comp_util.cpp, cdecl).
-pub(crate) unsafe extern "C" fn comp_util_write_fixture_to_news_slots(game: usize, news: usize, cursor: *mut u8) -> u32 {
+pub(crate) unsafe extern "C" fn comp_util_write_fixture_to_news_slots(game: u32, news: u32, cursor: *mut u8) -> u32 {
     let game = Fixture(game);
-    let b = |o: usize| read_i8(game.addr() + o) as i32 as u32;
-    let s = |o: usize| read_i16(game.addr() + o) as i32 as u32;
+    let b = |o: u32| read_i8(game.addr() + o) as i32 as u32;
+    let s = |o: u32| read_i16(game.addr() + o) as i32 as u32;
     let values = [
         (game.home_club_id() as u32), (game.away_club_id() as u32), b(fixture::HOME_RESULT_MARK), b(fixture::AWAY_RESULT_MARK), read_u32(game.addr() + 4), read_u32(game.addr() + 0), b(fixture::STAGE_INDEX), s(fixture::ROUND_PREFIX), s(fixture::ROUND_NAME),
         b(fixture::HOME_GOALS), b(fixture::AWAY_GOALS), b(fixture::HOME_AGGREGATE), b(fixture::AWAY_AGGREGATE), b(fixture::HOME_GOALS_EXTRA_TIME), b(fixture::AWAY_GOALS_EXTRA_TIME), (game.day() as u32), (game.year() as u32), read_u32(game.addr() + 8),
@@ -718,7 +718,7 @@ pub(crate) unsafe extern "C" fn comp_util_format_stage_round_name(stage: u32, ro
         exe::comp_util_get_stage_name(b.as_mut_ptr(), 0x64, round, style);
         let gb = exe::comp_util_get_stage_name_gender(round, style) as i8 as i32 as u32;
         // 0x66f4e0: 8 pushes; add esp, 0x20 -> cdecl (output, template, ga, ga, gb, gb, &a, &b)
-        let text: unsafe extern "C" fn(*mut u8, usize, u32, u32, u32, u32, *const u8, *const u8) -> usize = core::mem::transmute(FN_LANGLIB_SPRINTF);
+        let text: unsafe extern "C" fn(*mut u8, u32, u32, u32, u32, u32, *const u8, *const u8) -> u32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
         text(out, 0x9a7cfc, ga, ga, gb, gb, a.as_ptr(), b.as_ptr());
     } else if stage != 0 {
         exe::comp_util_get_stage_name(out, size, stage, style);
@@ -760,7 +760,7 @@ pub(crate) unsafe extern "C" fn comp_util_scale_by_round(low: u32, high: u32, ro
 /// the competition (the league's +4), the year `G_CURRENT_DATE_YEAR` (+8), and the four values at
 /// `comp_history_row::CHAMPION` (+0xa), +0xe, +0x12, +0x16. Returns the row. No SEH, no random draw, no locals.
 /// Original: `comp_util_add_history_record` (0x4afce0, comp_util.cpp, cdecl).
-pub(crate) unsafe extern "C" fn comp_util_add_history_record(league: usize, a: u32, b: u32, c: u32, d: u32) -> usize {
+pub(crate) unsafe extern "C" fn comp_util_add_history_record(league: u32, a: u32, b: u32, c: u32, d: u32) -> u32 {
     let mut r = free_comp_history_row();
     if r == 0 {
         covered!("competition history grow");
@@ -768,12 +768,12 @@ pub(crate) unsafe extern "C" fn comp_util_add_history_record(league: usize, a: u
             return 0;
         }
         let n = read_i32(G_CLUB_COMP_HISTORY_COUNT);
-        r = read_usize(G_CLUB_COMP_HISTORY_TABLE).wrapping_add(26usize.wrapping_mul(n.wrapping_sub(20) as usize));
+        r = read_usize(G_CLUB_COMP_HISTORY_TABLE).wrapping_add(26u32.wrapping_mul(n.wrapping_sub(20) as u32));
     }
     write_usize(r + 4, read_usize(league + 4));
     write_u16(r + 8, read_u16(G_CURRENT_DATE_YEAR)); // o ano
     for (k, v) in [a, b, c, d].into_iter().enumerate() {
-        write_u32(r + comp_history_row::CHAMPION + 4 * k, v);
+        write_u32(r + comp_history_row::CHAMPION + ((4 * k) as u32), v);
     }
     r
 }
@@ -857,16 +857,16 @@ pub(crate) unsafe extern "C" fn comp_util_get_parent_stage_id(id: i32) -> i32 {
 /// fixture's date (`is_comp_current_on_date` of `G_FRIENDLY`) the label (2000, the competition), and the next stage's
 /// name when there is one (2000). The next stage's buffer starts with the byte at 0xad9c64.
 /// Original: `comp_util_write_cup_tie_result_news` (0x4b0b80, comp_util.cpp, cdecl).
-pub(crate) unsafe extern "C" fn comp_util_write_cup_tie_result_news(club_index: i32, fixture: usize, verdict: u32, outcome: u32, next_stage: u32, text: usize) {
+pub(crate) unsafe extern "C" fn comp_util_write_cup_tie_result_news(club_index: i32, fixture: u32, verdict: u32, outcome: u32, next_stage: u32, text: u32) {
     if fixture == 0 {
         return news_without_a_match(club_index, text);
     }
     covered!("gra_24 cup tie news");
     let f = Fixture(fixture);
-    let club = club_at(club_index as isize);
+    let club = club_at(club_index as i32);
     let (home_mark, away_mark) = (f.home_result_mark(), f.away_result_mark());
     let mark = if home_mark != 0 { home_mark } else { away_mark };
-    let at_home = club_index as usize == f.home_club_id();
+    let at_home = club_index as u32 == f.home_club_id();
     let (opponent, own_mark, opponent_mark) = if at_home { (f.away_club(), home_mark, away_mark) } else { (f.home_club(), away_mark, home_mark) };
     let (home_goals, away_goals) = if f.home_aggregate() != -1 {
         (f.home_aggregate(), f.away_aggregate())
@@ -897,13 +897,13 @@ pub(crate) unsafe extern "C" fn comp_util_write_cup_tie_result_news(club_index: 
     };
     news.next[0] = read_u8(0xad9c64);
     let fmt = news_text_format();
-    fmt(news.score.as_mut_ptr() as usize, 0x9a3d94, own_goals, opponent_goals);
+    fmt(news.score.as_mut_ptr() as u32, 0x9a3d94, own_goals, opponent_goals);
     let raw_round = f.round_name();
     let round = round_name_without_variant(raw_round);
     let prefix = f.round_prefix();
     news.final_round = round == ROUND_FINAL && prefix == 0;
     let comp = news.comp;
-    let outside = |continent_key: usize| {
+    let outside = |continent_key: u32| {
         let away_from = |c: Club| {
             let nation = c.nation();
             if nation.is_null() {
@@ -925,7 +925,7 @@ pub(crate) unsafe extern "C" fn comp_util_write_cup_tie_result_news(club_index: 
     let label = news.label.as_mut_ptr();
     if world_cup_label {
         covered!("gra_24 world cup qualifying label");
-        let world_cup = read_usize(G_CLUB_COMP_TABLE).wrapping_add((read_i32(KEY_CLUB_COMP_FIFA_WORLD_CUP) as usize).wrapping_mul(0x6b));
+        let world_cup = read_usize(G_CLUB_COMP_TABLE).wrapping_add((read_i32(KEY_CLUB_COMP_FIFA_WORLD_CUP) as u32).wrapping_mul(0x6b));
         exe::comp_util_format_comp_stage_round_label(world_cup, 0, 0xa0, 1, label, 500);
         news.label_gender = exe::comp_util_get_stage_name_gender(0xa0, 0) as i8 as i32;
     } else {
@@ -951,7 +951,7 @@ pub(crate) unsafe extern "C" fn comp_util_write_cup_tie_result_news(club_index: 
             let mut k = 0;
             loop {
                 let c = read_u8(name + k);
-                news.venue[k] = c;
+                news.venue[k as usize] = c;
                 if c == 0 {
                     break;
                 }
@@ -959,8 +959,8 @@ pub(crate) unsafe extern "C" fn comp_util_write_cup_tie_result_news(club_index: 
             }
         } else {
             covered!("gra_24 venue with the city");
-            let sprintf: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
-            sprintf(news.venue.as_mut_ptr() as usize, format, stadium.name_addr(), city + 4); // the city's name
+            let sprintf: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
+            sprintf(news.venue.as_mut_ptr() as u32, format, stadium.name_addr(), city + 4); // the city's name
         }
     }
     let stage = next_stage as u16 as i16;
@@ -981,8 +981,8 @@ pub(crate) unsafe extern "C" fn comp_util_write_cup_tie_result_news(club_index: 
         exe::text_add_link(text, news.score.as_ptr(), 0x7d3, slot);
     }
     let mut date = [0u8; 8];
-    exe::new_date(date.as_mut_ptr() as usize, f.day() as u32, f.year() as u32);
-    if is_comp_current_on_date(read_usize(G_FRIENDLY), comp.addr(), date.as_ptr() as usize) != 0 {
+    exe::new_date(date.as_mut_ptr() as u32, f.day() as u32, f.year() as u32);
+    if is_comp_current_on_date(read_usize(G_FRIENDLY), comp.addr(), date.as_ptr() as u32) != 0 {
         exe::text_add_link(text, news.label.as_ptr(), 2000, comp);
         if news.next[0] != 0 {
             exe::text_add_link(text, news.next.as_ptr(), 2000, comp);
@@ -991,8 +991,8 @@ pub(crate) unsafe extern "C" fn comp_util_write_cup_tie_result_news(club_index: 
 }
 
 /// Comparer for `comp_util_write_cup_tie_result_news`: the text side by side (`compare_text_writer`).
-pub(crate) unsafe extern "C" fn compare_comp_util_write_cup_tie_result_news(club_index: i32, fixture: usize, verdict: u32, outcome: u32, next_stage: u32, text: usize) {
-    let o = original_fn::<unsafe extern "C" fn(i32, usize, u32, u32, u32, usize)>(IDX_COMP_UTIL_WRITE_CUP_TIE_RESULT_NEWS);
+pub(crate) unsafe extern "C" fn compare_comp_util_write_cup_tie_result_news(club_index: i32, fixture: u32, verdict: u32, outcome: u32, next_stage: u32, text: u32) {
+    let o = original_fn::<unsafe extern "C" fn(i32, u32, u32, u32, u32, u32)>(IDX_COMP_UTIL_WRITE_CUP_TIE_RESULT_NEWS as u32);
     compare_text_writer(text, || o(club_index, fixture, verdict, outcome, next_stage, text),
         |t| comp_util_write_cup_tie_result_news(club_index, fixture, verdict, outcome, next_stage, t),
         || format!("comp_util_write_cup_tie_result_news(club {}, fixture {:#x}, verdict {}, outcome {}, next stage {})", club_index, fixture, verdict as u8, outcome as u8 as i8, next_stage as u16 as i16));
@@ -1010,15 +1010,15 @@ pub(crate) unsafe extern "C" fn compare_comp_util_write_cup_tie_result_news(club
 /// "<%s - COMMENT ...>" part print); any other id writes "Cannot find index %d" with the id into the global text buffer 0xde1f64 and
 /// leaves `buf` as it is. Any other form: the error box of line 0x15e2.
 /// Original: `comp_util_get_stage_name` (0x4b4850, comp_util.cpp, cdecl).
-pub(crate) unsafe extern "C" fn comp_util_get_stage_name(buf: usize, size: i32, id: u32, form: u32) -> usize {
-    let sprintf: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
-    let lang_sprintf: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+pub(crate) unsafe extern "C" fn comp_util_get_stage_name(buf: u32, size: i32, id: u32, form: u32) -> u32 {
+    let sprintf: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
+    let lang_sprintf: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     copy_c_string(buf, 0xad9c64);
     if size < 0x1e {
         show_error_at(COMP_UTIL_SOURCE, 0x110f);
         return buf;
     }
-    let table: &[(i16, usize)] = match form as u8 {
+    let table: &[(i16, u32)] = match form as u8 {
         0 => &STAGE_NAMES_FULL, // cqy3: the full names
         3 => &STAGE_NAMES_PLURAL,
         1 => &STAGE_NAMES_SHORT,
@@ -1037,7 +1037,7 @@ pub(crate) unsafe extern "C" fn comp_util_get_stage_name(buf: usize, size: i32, 
             covered!("cqy_3 stage name");
             // the empty text as the argument, as the original pushes it for its 40 texts with a "<%s - COMMENT"
             // part (0x4b9043 for id 1106); the texts without a conversion do not read it (fixed 26/11/2026)
-            lang_sprintf(buf, table[k].1, 0xad9c64usize);
+            lang_sprintf(buf, table[k].1, 0xad9c64u32);
         }
         Err(_) => {
             covered!("cqy_3 stage name not found");
@@ -1050,16 +1050,16 @@ pub(crate) unsafe extern "C" fn comp_util_get_stage_name(buf: usize, size: i32, 
 /// Comparer for `comp_util_get_stage_name`: side by side, the original into the caller's buffer and the copy into its
 /// own buffer of the same size (both write the same "Cannot find index" text into the global buffer); the two texts
 /// must be equal. With `size` < 30 or a form other than 0, 1 and 3 (the error box), only the original.
-pub(crate) unsafe extern "C" fn compare_comp_util_get_stage_name(buf: usize, size: i32, id: u32, form: u32) -> usize {
-    let o = original_fn::<unsafe extern "C" fn(usize, i32, u32, u32) -> usize>(IDX_COMP_UTIL_GET_STAGE_NAME);
+pub(crate) unsafe extern "C" fn compare_comp_util_get_stage_name(buf: u32, size: i32, id: u32, form: u32) -> u32 {
+    let o = original_fn::<unsafe extern "C" fn(u32, i32, u32, u32) -> u32>(IDX_COMP_UTIL_GET_STAGE_NAME as u32);
     if size < 0x1e || !matches!(form as u8, 0 | 1 | 3) {
         return o(buf, size, id, form);
     }
-    let mut mine = vec![0u8; (size as usize).max(0x400)];
-    comp_util_get_stage_name(mine.as_mut_ptr() as usize, size, id, form);
+    let mut mine = vec![0u8; (size as u32).max(0x400) as usize];
+    comp_util_get_stage_name(mine.as_mut_ptr() as u32, size, id, form);
     let r = o(buf, size, id, form);
     let a = c_string_bytes(buf);
-    let b = c_string_bytes(mine.as_ptr() as usize);
+    let b = c_string_bytes(mine.as_ptr() as u32);
     SCOREBOARD.record(a == b, || format!("comp_util_get_stage_name(id {}, form {}): {:?} x {:?}", id as u16 as i16, form as u8,
         String::from_utf8_lossy(&a), String::from_utf8_lossy(&b)));
     r
@@ -1090,8 +1090,8 @@ pub(crate) unsafe extern "C" fn compare_comp_util_get_stage_name(buf: usize, siz
 /// that name copied; neither, `buf` left as it is. The formats are printed through langlib_sprintf
 /// (`FN_LANGLIB_SPRINTF`). Returns 1.
 /// Original: `comp_util_format_comp_stage_round_label` (0x4bfa30, comp_util.cpp, cdecl).
-pub(crate) unsafe extern "C" fn comp_util_format_comp_stage_round_label(comp: usize, stage: u32, round: u32, form: u32, buf: usize, size: i32) -> u32 {
-    let lang_sprintf: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+pub(crate) unsafe extern "C" fn comp_util_format_comp_stage_round_label(comp: u32, stage: u32, round: u32, form: u32, buf: u32, size: i32) -> u32 {
+    let lang_sprintf: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     if buf == 0 || size < 0x67 {
         show_error_at(COMP_UTIL_SOURCE, 0x25af);
         return 0;
@@ -1110,10 +1110,10 @@ pub(crate) unsafe extern "C" fn comp_util_format_comp_stage_round_label(comp: us
         }
     }
     let (mut name, mut stage_name, mut round_name) = ([0u8; 100], [0u8; 100], [0u8; 100]); // cleared: see the header
-    let (pn, ps, pr) = (name.as_mut_ptr() as usize, stage_name.as_mut_ptr() as usize, round_name.as_mut_ptr() as usize);
+    let (pn, ps, pr) = (name.as_mut_ptr() as u32, stage_name.as_mut_ptr() as u32, round_name.as_mut_ptr() as u32);
     let (mut comp_gender, mut stage_gender, mut round_gender) = (0u8, 0u8, 0u8);
     let names = match form as u8 {
-        1 => Some((4usize, 0x37usize, 0u32, 0u32)),
+        1 => Some((4u32, 0x37u32, 0u32, 0u32)),
         2 => Some((0x38, 0x52, 0, 0)),
         3 => Some((0x38, 0x52, 1, 1)),
         _ => None,
@@ -1167,16 +1167,16 @@ pub(crate) unsafe extern "C" fn comp_util_format_comp_stage_round_label(comp: us
 /// copy into its own buffer of the same size that starts with the caller's bytes (the "neither" case leaves it as it
 /// was; `copy_c_string` and `c_string_bytes` are the database and contract_manager helpers); the two texts must be equal, and the returns. With no buffer or `size` < 0x67 (the error box), only the
 /// original.
-pub(crate) unsafe extern "C" fn compare_comp_util_format_comp_stage_round_label(comp: usize, stage: u32, round: u32, form: u32, buf: usize, size: i32) -> u32 {
-    let o = original_fn::<unsafe extern "C" fn(usize, u32, u32, u32, usize, i32) -> u32>(IDX_COMP_UTIL_FORMAT_COMP_STAGE_ROUND_LABEL);
+pub(crate) unsafe extern "C" fn compare_comp_util_format_comp_stage_round_label(comp: u32, stage: u32, round: u32, form: u32, buf: u32, size: i32) -> u32 {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32, u32, u32, u32, i32) -> u32>(IDX_COMP_UTIL_FORMAT_COMP_STAGE_ROUND_LABEL as u32);
     if buf == 0 || size < 0x67 {
         return o(comp, stage, round, form, buf, size);
     }
-    let mut mine = vec![0u8; (size as usize).max(0x400)];
-    core::ptr::copy_nonoverlapping(buf as *const u8, mine.as_mut_ptr(), size as usize);
-    let b = comp_util_format_comp_stage_round_label(comp, stage, round, form, mine.as_mut_ptr() as usize, size);
+    let mut mine = vec![0u8; (size as u32).max(0x400) as usize];
+    core::ptr::copy_nonoverlapping(buf as *const u8, mine.as_mut_ptr(), size as u32 as usize);
+    let b = comp_util_format_comp_stage_round_label(comp, stage, round, form, mine.as_mut_ptr() as u32, size);
     let a = o(comp, stage, round, form, buf, size);
-    let (ta, tb) = (c_string_bytes(buf), c_string_bytes(mine.as_ptr() as usize));
+    let (ta, tb) = (c_string_bytes(buf), c_string_bytes(mine.as_ptr() as u32));
     SCOREBOARD.record(a == b && ta == tb, || format!("comp_util_format_comp_stage_round_label({:#x}, {}, {}, form {}): {} {:?} x {} {:?}", comp,
         stage as u16 as i16, round as u16 as i16, form as u8, a, String::from_utf8_lossy(&ta), b, String::from_utf8_lossy(&tb)));
     a
@@ -1184,11 +1184,11 @@ pub(crate) unsafe extern "C" fn compare_comp_util_format_comp_stage_round_label(
 
 /// fix (DEFEITOS_DO_ORIGINAL 0x4b0b80): the news of who went on in a competition comes with no match, and the original reads it all the
 /// same, at the address 0: the news has the name of the club alone.
-unsafe fn news_without_a_match(club: i32, text: usize) {
+unsafe fn news_without_a_match(club: i32, text: u32) {
     fixed!("0x4b0b80", "news of a tie with no match, of club {}", club);
-    let name = club_at(club as isize).addr() + club::SHORT_NAME;
+    let name = club_at(club as i32).addr() + club::SHORT_NAME;
     exe::text_set_string(text, name as *const u8);
-    exe::text_add_link(text, name as *const u8, 0x7d5, club_at(club as isize));
+    exe::text_add_link(text, name as *const u8, 0x7d5, club_at(club as i32));
 }
 
 /// Writes the short news line "<club> win in <round>" or "<club> defeat in <round>" into Text `text`.
@@ -1204,12 +1204,12 @@ unsafe fn news_without_a_match(club: i32, text: usize) {
 /// (Text::add_link `exe::text_add_link`): the club name (type 0x7d5, the club) and the label (type 0x7d0, the
 /// competition).
 /// Original: `comp_util_write_cup_win_or_defeat_news` (0x4b4420, comp_util.cpp, cdecl).
-pub(crate) unsafe extern "C" fn comp_util_write_cup_win_or_defeat_news(club: i32, fixture: usize, result: u32, text: usize) {
+pub(crate) unsafe extern "C" fn comp_util_write_cup_win_or_defeat_news(club: i32, fixture: u32, result: u32, text: u32) {
     if fixture == 0 {
         return news_without_a_match(club, text);
     }
     let fixture = Fixture(fixture);
-    let lang_sprintf: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    let lang_sprintf: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     let f = fixture;
     let comp = fixture.competition().addr();
     let prefix = f.round_prefix();
@@ -1225,7 +1225,7 @@ pub(crate) unsafe extern "C" fn comp_util_write_cup_win_or_defeat_news(club: i32
     } else {
         1
     };
-    let c = Club(club_at(club as isize).addr());
+    let c = Club(club_at(club as i32).addr());
     let cg = c.short_gender_name() as i8 as i32;
     let g = gender as i8 as i32;
     let format = match result as u8 {
@@ -1233,7 +1233,7 @@ pub(crate) unsafe extern "C" fn comp_util_write_cup_win_or_defeat_news(club: i32
         _ => 0x9a3e1c,
     };
     covered!("cqy_5 cup win or defeat news");
-    lang_sprintf(0xde1f64, format, cg, cg, g, g, c.addr() + club::SHORT_NAME, label.as_ptr() as usize);
+    lang_sprintf(0xde1f64, format, cg, cg, g, g, c.addr() + club::SHORT_NAME, label.as_ptr() as u32);
     exe::text_set_string(text, 0xde1f64 as *const u8);
     exe::text_add_link(text, (c.addr() + club::SHORT_NAME) as *const u8, 0x7d5, c);
     exe::text_add_link(text, label.as_ptr(), 0x7d0, comp);
@@ -1241,8 +1241,8 @@ pub(crate) unsafe extern "C" fn comp_util_write_cup_win_or_defeat_news(club: i32
 
 /// Comparer for `comp_util_write_cup_win_or_defeat_news`: the original into the real Text and the copy into a local
 /// one (`compare_text_writer`).
-pub(crate) unsafe extern "C" fn compare_comp_util_write_cup_win_or_defeat_news(club: i32, fixture: usize, result: u32, text: usize) {
-    let o = original_fn::<unsafe extern "C" fn(i32, usize, u32, usize)>(IDX_COMP_UTIL_WRITE_CUP_WIN_OR_DEFEAT_NEWS);
+pub(crate) unsafe extern "C" fn compare_comp_util_write_cup_win_or_defeat_news(club: i32, fixture: u32, result: u32, text: u32) {
+    let o = original_fn::<unsafe extern "C" fn(i32, u32, u32, u32)>(IDX_COMP_UTIL_WRITE_CUP_WIN_OR_DEFEAT_NEWS as u32);
     compare_text_writer(text, || o(club, fixture, result, text), |t| comp_util_write_cup_win_or_defeat_news(club, fixture, result, t),
         || format!("comp_util_write_cup_win_or_defeat_news(club {}, fixture {:#x}, result {})", club, fixture, result as u8 as i8));
 }
@@ -1260,14 +1260,14 @@ pub(crate) unsafe extern "C" fn compare_comp_util_write_cup_win_or_defeat_news(c
 /// links: the team (0x7d5) and the competition's short name (0x7d0). The line is printed into the global text buffer
 /// 0xde1f64 (langlib_sprintf `FN_LANGLIB_SPRINTF`).
 /// Original: `comp_util_write_group_qualify_news` (0x4b4590, comp_util.cpp, cdecl).
-pub(crate) unsafe extern "C" fn comp_util_write_group_qualify_news(club: i32, stage: u32, comp: usize, result: u32, with_stage: u32, text: usize) {
-    let lang_sprintf: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+pub(crate) unsafe extern "C" fn comp_util_write_group_qualify_news(club: i32, stage: u32, comp: u32, result: u32, with_stage: u32, text: u32) {
+    let lang_sprintf: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     let qualified = match result as u8 {
         6 | 7 => true, // cqy5: qualified
         0xfe => false,
         _ => return,
     };
-    let c = Club(club_at(club as isize).addr());
+    let c = Club(club_at(club as i32).addr());
     let cg = c.short_gender_name() as i8 as i32;
     let team = c.addr() + club::SHORT_NAME;
     if with_stage != 0 {
@@ -1276,7 +1276,7 @@ pub(crate) unsafe extern "C" fn comp_util_write_group_qualify_news(club: i32, st
         exe::comp_util_get_stage_name(name.as_mut_ptr(), 100, stage, 0);
         let sg = exe::comp_util_get_stage_name_gender(stage, 0) as i8 as i32;
         let kg = read_u8(comp + competition::GENDER_NAME) as i8 as i32;
-        lang_sprintf(0xde1f64, if qualified { 0x9a3ed4 } else { 0x9a3fd0 }, cg, cg, sg, sg, kg, kg, team, name.as_ptr() as usize, comp + 4);
+        lang_sprintf(0xde1f64, if qualified { 0x9a3ed4 } else { 0x9a3fd0 }, cg, cg, sg, sg, kg, kg, team, name.as_ptr() as u32, comp + 4);
         exe::text_set_string(text, 0xde1f64 as *const u8);
         exe::text_add_link(text, team as *const u8, 0x7d5, c);
         exe::text_add_link(text, (comp + 4) as *const u8, 0x7d0, comp);
@@ -1285,7 +1285,7 @@ pub(crate) unsafe extern "C" fn comp_util_write_group_qualify_news(club: i32, st
         } else {
             ((stage as u16 as i16 as i32 as u32) | 0xffff_f800) << 0xb
         };
-        exe::text_add_link(text, name.as_ptr(), 0x7e5, data as usize);
+        exe::text_add_link(text, name.as_ptr(), 0x7e5, data as u32);
     } else {
         covered!("cqy_5 group news without the stage");
         let kg = read_u8(comp + competition::SHORT_GENDER_NAME) as i8 as i32;
@@ -1298,14 +1298,14 @@ pub(crate) unsafe extern "C" fn comp_util_write_group_qualify_news(club: i32, st
 
 /// Comparer for `comp_util_write_group_qualify_news`: the original into the real Text and the copy into a local one
 /// (`compare_text_writer`).
-pub(crate) unsafe extern "C" fn compare_comp_util_write_group_qualify_news(club: i32, stage: u32, comp: usize, result: u32, with_stage: u32, text: usize) {
-    let o = original_fn::<unsafe extern "C" fn(i32, u32, usize, u32, u32, usize)>(IDX_COMP_UTIL_WRITE_GROUP_QUALIFY_NEWS);
+pub(crate) unsafe extern "C" fn compare_comp_util_write_group_qualify_news(club: i32, stage: u32, comp: u32, result: u32, with_stage: u32, text: u32) {
+    let o = original_fn::<unsafe extern "C" fn(i32, u32, u32, u32, u32, u32)>(IDX_COMP_UTIL_WRITE_GROUP_QUALIFY_NEWS as u32);
     compare_text_writer(text, || o(club, stage, comp, result, with_stage, text), |t| comp_util_write_group_qualify_news(club, stage, comp, result, with_stage, t),
         || format!("comp_util_write_group_qualify_news(club {}, stage {}, comp {:#x}, result {}, {})", club, stage as u16 as i16, comp, result as u8 as i8, with_stage));
 }
 
 /// Copies the C string at `src` with its terminator to `dst`.
-pub(crate) unsafe fn copy_c_string(dst: usize, src: usize) {
+pub(crate) unsafe fn copy_c_string(dst: u32, src: u32) {
     let mut i = 0;
     loop {
         let b = read_u8(src + i);
@@ -1319,13 +1319,13 @@ pub(crate) unsafe fn copy_c_string(dst: usize, src: usize) {
 
 /// Lower-cases a C string in place, one character at a time (tolower `0x9465fc`, cdecl, the signed character), with a
 /// signed byte index as in the original.
-pub(crate) unsafe fn lower_case_in_place(p: usize) {
+pub(crate) unsafe fn lower_case_in_place(p: u32) {
     let mut k: i8 = 0;
     let mut c = read_u8(p) as i8;
     while c != 0 {
-        write_u8(p.wrapping_add(k as isize as usize), exe::at_9465fc(c as i32) as u8);
+        write_u8(p.wrapping_add(k as i32 as u32), exe::at_9465fc(c as i32) as u8);
         k = k.wrapping_add(1);
-        c = read_u8(p.wrapping_add(k as isize as usize)) as i8;
+        c = read_u8(p.wrapping_add(k as i32 as u32)) as i8;
     }
 }
 
@@ -1365,19 +1365,19 @@ impl TieNews {
     /// then the club's short name, the middle's text, the goals, the opponent's short name and the venue text (with
     /// `venue`). The goals with the opponent first also rewrite the score text (format 0x9a3d94) that way; a trophy
     /// middle (not the forfeit one) copies the competition's name into the label.
-    pub(crate) unsafe fn say(&mut self, format: usize, middle: TieMiddle, score: TieScore, venue: bool) {
-        let gender = |g: u8| g as i8 as i32 as usize;
+    pub(crate) unsafe fn say(&mut self, format: u32, middle: TieMiddle, score: TieScore, venue: bool) {
+        let gender = |g: u8| g as i8 as i32 as u32;
         let comp = self.comp;
         let middle_part = match middle {
-            TieMiddle::Round => Some((self.label_gender as usize, self.label.as_ptr() as usize)),
+            TieMiddle::Round => Some((self.label_gender as u32, self.label.as_ptr() as u32)),
             TieMiddle::Trophy | TieMiddle::TrophyKeepLabel => Some((gender(comp.gender_name()), comp.name_addr())),
-            TieMiddle::TrophyRoundGender => Some((self.label_gender as usize, comp.name_addr())),
-            TieMiddle::NextStage => Some((self.next_gender as usize, self.next.as_ptr() as usize)),
+            TieMiddle::TrophyRoundGender => Some((self.label_gender as u32, comp.name_addr())),
+            TieMiddle::NextStage => Some((self.next_gender as u32, self.next.as_ptr() as u32)),
             TieMiddle::Nothing => None,
         };
-        let mut a = [0usize; 14];
+        let mut a = [0u32; 14];
         let mut n = 0;
-        let mut put = |v: usize| {
+        let mut put = |v: u32| {
             a[n] = v;
             n += 1;
         };
@@ -1402,30 +1402,30 @@ impl TieNews {
         }
         match score {
             TieScore::OwnFirst => {
-                put(self.own_goals as usize);
-                put(self.opponent_goals as usize);
+                put(self.own_goals as u32);
+                put(self.opponent_goals as u32);
             }
             TieScore::OpponentFirst => {
-                put(self.opponent_goals as usize);
-                put(self.own_goals as usize);
+                put(self.opponent_goals as u32);
+                put(self.own_goals as u32);
             }
             TieScore::Nothing => {}
         }
         put(self.opponent.addr() + club::SHORT_NAME);
         if venue {
-            put(self.venue.as_ptr() as usize);
+            put(self.venue.as_ptr() as u32);
         }
         let fmt = news_text_format();
         fmt(NEWS_TEXT_BUFFER, format, a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9], a[10], a[11], a[12], a[13]);
         if score == TieScore::OpponentFirst {
-            fmt(self.score.as_mut_ptr() as usize, 0x9a3d94, self.opponent_goals, self.own_goals); // "<goals>-<goals>"
+            fmt(self.score.as_mut_ptr() as u32, 0x9a3d94, self.opponent_goals, self.own_goals); // "<goals>-<goals>"
         }
         if matches!(middle, TieMiddle::Trophy | TieMiddle::TrophyRoundGender) {
             let name = comp.name_addr();
             let mut k = 0;
             loop {
                 let c = read_u8(name + k);
-                self.label[k] = c;
+                self.label[k as usize] = c;
                 if c == 0 {
                     break;
                 }
@@ -1435,7 +1435,7 @@ impl TieNews {
     }
 
     /// `say` with the venue when the fixture has a stadium (`with_venue`), else without it (`without`).
-    pub(crate) unsafe fn say_at(&mut self, with_venue: usize, without: usize, middle: TieMiddle, score: TieScore) {
+    pub(crate) unsafe fn say_at(&mut self, with_venue: u32, without: u32, middle: TieMiddle, score: TieScore) {
         if !self.stadium.is_null() {
             self.say(with_venue, middle, score, true)
         } else {
@@ -1703,7 +1703,7 @@ impl TieNews {
 
 /// The full names of the round, group and stage ids (form 0 of `comp_util_get_stage_name`): id and the langlib format
 /// string the original prints, sorted by id (the text in the comment).
-pub(crate) const STAGE_NAMES_FULL: [(i16, usize); 322] = [
+pub(crate) const STAGE_NAMES_FULL: [(i16, u32); 322] = [
     (1, 0x9a7c3c), // Replay
     (2, 0x9a7c30), // Replay 2
     (3, 0x9a7c24), // First Leg
@@ -2030,7 +2030,7 @@ pub(crate) const STAGE_NAMES_FULL: [(i16, usize); 322] = [
 
 /// The short names of the round, group and stage ids (form 1 of `comp_util_get_stage_name`): id and the langlib format
 /// string the original prints, sorted by id (the text in the comment).
-pub(crate) const STAGE_NAMES_SHORT: [(i16, usize); 322] = [
+pub(crate) const STAGE_NAMES_SHORT: [(i16, u32); 322] = [
     (1, 0x9a5314), // Rep<%s - COMMENT - replay>
     (2, 0x9a5314), // Rep<%s - COMMENT - replay>
     (3, 0x9a530c), // Leg 1
@@ -2357,7 +2357,7 @@ pub(crate) const STAGE_NAMES_SHORT: [(i16, usize); 322] = [
 
 /// The plural names of the round, group and stage ids (form 3 of `comp_util_get_stage_name`): id and the langlib format
 /// string the original prints, sorted by id (the text in the comment).
-pub(crate) const STAGE_NAMES_PLURAL: [(i16, usize); 321] = [
+pub(crate) const STAGE_NAMES_PLURAL: [(i16, u32); 321] = [
     (1, 0x9a7c3c), // Replay
     (2, 0x9a7c30), // Replay 2
     (3, 0x9a63b8), // First Legs
@@ -2682,7 +2682,7 @@ pub(crate) const STAGE_NAMES_PLURAL: [(i16, usize); 321] = [
 ];
 
 /// The comp_util.cpp source path of the error boxes.
-pub(crate) const COMP_UTIL_SOURCE: usize = 0x99ec20;
+pub(crate) const COMP_UTIL_SOURCE: u32 = 0x99ec20;
 
 /// What a cup tie sentence names after the club (with its gender pair before the club's).
 #[derive(Clone, Copy, PartialEq)]
@@ -2716,7 +2716,7 @@ pub(crate) enum TieScore {
 /// Writes a date name into one of the shared name buffers and returns the buffer: the langlib template (its extra
 /// argument is the empty string, which only the templates with a translator's comment read), or the empty string when
 /// there is none.
-pub(crate) unsafe fn write_date_name(buffer: usize, template: Option<usize>) -> usize {
+pub(crate) unsafe fn write_date_name(buffer: u32, template: Option<u32>) -> u32 {
     match template {
         Some(t) => story_lang!(buffer, t, EMPTY_STRING),
         None => copy_c_string(buffer, EMPTY_STRING),
@@ -2728,8 +2728,8 @@ pub(crate) unsafe fn write_date_name(buffer: usize, template: Option<usize>) -> 
 /// without are equal); between two with one, the division of higher reputation first, then the higher competition id,
 /// then the better (lower) last position, by the differences of those values.
 /// Original: `compare_clubs_by_last_division` (0x4c0a40, comp_util.cpp, cdecl).
-pub(crate) unsafe extern "C" fn compare_clubs_by_last_division(a: *const usize, b: *const usize) -> i32 {
-    let (ca, cb) = (Club(read_usize(a as usize)), Club(read_usize(b as usize)));
+pub(crate) unsafe extern "C" fn compare_clubs_by_last_division(a: *const u32, b: *const u32) -> i32 {
+    let (ca, cb) = (Club(read_usize(a as u32)), Club(read_usize(b as u32)));
     let (da, db) = (ca.last_division(), cb.last_division());
     match (da.is_null(), db.is_null()) {
         (true, true) => 0,
@@ -2754,31 +2754,31 @@ pub(crate) unsafe extern "C" fn compare_clubs_by_last_division(a: *const usize, 
 /// the kind is stored, the handle of `_findfirst` too; −1 when nothing matches, otherwise the first entry of the kind
 /// wanted (`find_take_matching`), 0, or −1 when there is none.
 /// Original: `file_find_first` (0x4c0aa0, comp_util.cpp, cdecl).
-pub(crate) unsafe extern "C" fn file_find_first(pattern: usize, state: usize, kind: u32) -> i32 {
-    let first: unsafe extern "C" fn(usize, usize) -> i32 = core::mem::transmute(FN_CRT_FINDFIRST);
-    let mut data = [0u8; FINDDATA_SIZE];
+pub(crate) unsafe extern "C" fn file_find_first(pattern: u32, state: u32, kind: u32) -> i32 {
+    let first: unsafe extern "C" fn(u32, u32) -> i32 = core::mem::transmute(FN_CRT_FINDFIRST as usize);
+    let mut data = [0u8; FINDDATA_SIZE as usize];
     write_u32(state + FIND_KIND, kind);
-    let handle = first(pattern, data.as_mut_ptr() as usize);
+    let handle = first(pattern, data.as_mut_ptr() as u32);
     write_i32(state + FIND_HANDLE, handle);
     if handle == -1 {
         covered!("cx01_6 find first: nothing");
         return -1;
     }
     covered!("cx01_6 find first");
-    find_take_matching(state, data.as_mut_ptr() as usize)
+    find_take_matching(state, data.as_mut_ptr() as u32)
 }
 
 /// Steps the search in `state` to the next entry of the kind wanted: −1 for a closed search (handle −1); otherwise
 /// `_findnext` (into a record first filled with the stored size, attributes and 256 bytes from the name, which the
 /// call overwrites), −1 when there is no further entry, else the first entry of the kind wanted (`find_take_matching`).
 /// Original: `file_find_next` (0x4c0b50, comp_util.cpp, cdecl).
-pub(crate) unsafe extern "C" fn file_find_next(state: usize) -> i32 {
+pub(crate) unsafe extern "C" fn file_find_next(state: u32) -> i32 {
     if read_i32(state + FIND_HANDLE) == -1 {
         return -1;
     }
-    let next: unsafe extern "C" fn(i32, usize) -> i32 = core::mem::transmute(FN_CRT_FINDNEXT);
-    let mut data = [0u8; FINDDATA_SIZE];
-    let d = data.as_mut_ptr() as usize;
+    let next: unsafe extern "C" fn(i32, u32) -> i32 = core::mem::transmute(FN_CRT_FINDNEXT as usize);
+    let mut data = [0u8; FINDDATA_SIZE as usize];
+    let d = data.as_mut_ptr() as u32;
     write_u32(d + FINDDATA_FILE_SIZE, read_u32(state + FIND_SIZE));
     write_u32(d + FINDDATA_ATTRIB, read_u32(state + FIND_ATTRIB));
     exe::at_9466d0(d + FINDDATA_NAME, (state + file_find_state::FILE_NAME) as *const u8, 0x100);
@@ -2792,13 +2792,13 @@ pub(crate) unsafe extern "C" fn file_find_next(state: usize) -> i32 {
 
 /// Closes the search in `state`: −1 for one already closed (handle −1); otherwise `_findclose`, the handle −1 and 0.
 /// Original: `file_find_close` (0x4c0c10, comp_util.cpp, cdecl).
-pub(crate) unsafe extern "C" fn file_find_close(state: usize) -> i32 {
+pub(crate) unsafe extern "C" fn file_find_close(state: u32) -> i32 {
     let handle = read_i32(state + FIND_HANDLE);
     if handle == -1 {
         return -1;
     }
     covered!("cx01_6 find close");
-    let close: unsafe extern "C" fn(i32) -> i32 = core::mem::transmute(FN_CRT_FINDCLOSE);
+    let close: unsafe extern "C" fn(i32) -> i32 = core::mem::transmute(FN_CRT_FINDCLOSE as usize);
     close(handle);
     write_i32(state + FIND_HANDLE, -1);
     0
@@ -2806,38 +2806,38 @@ pub(crate) unsafe extern "C" fn file_find_close(state: usize) -> i32 {
 
 /// Comparer for `file_find_first`: the original into the caller's state and the copy into a local one (closed
 /// afterwards); the return, the size, the attributes, the name and the kind must match (the handles differ).
-pub(crate) unsafe extern "C" fn compare_file_find_first(pattern: usize, state: usize, kind: u32) -> i32 {
-    let r = original_fn::<unsafe extern "C" fn(usize, usize, u32) -> i32>(IDX_FILE_FIND_FIRST)(pattern, state, kind);
+pub(crate) unsafe extern "C" fn compare_file_find_first(pattern: u32, state: u32, kind: u32) -> i32 {
+    let r = original_fn::<unsafe extern "C" fn(u32, u32, u32) -> i32>(IDX_FILE_FIND_FIRST as u32)(pattern, state, kind);
     let mut mine = [0u8; 0x114];
-    let m = mine.as_mut_ptr() as usize;
+    let m = mine.as_mut_ptr() as u32;
     let n = file_find_first(pattern, m, kind);
-    let name = |p: usize| { let s = core::slice::from_raw_parts(p as *const u8, 0x100); s[..s.iter().position(|&c| c == 0).unwrap_or(0x100)].to_vec() };
-    let found = |s: usize| (read_u32(s + FIND_SIZE), read_u32(s + FIND_ATTRIB), name(s + file_find_state::FILE_NAME), read_u32(s + FIND_KIND));
+    let name = |p: u32| { let s = core::slice::from_raw_parts(p as *const u8, 0x100); s[..s.iter().position(|&c| c == 0).unwrap_or(0x100)].to_vec() };
+    let found = |s: u32| (read_u32(s + FIND_SIZE), read_u32(s + FIND_ATTRIB), name(s + file_find_state::FILE_NAME), read_u32(s + FIND_KIND));
     let (a, b) = (found(state), found(m));
     // the fields after a failed search are whatever was there before: only the return counts
     SCOREBOARD.record(r == n && (r != 0 || a == b), || format!("file_find_first({:?}, kind {:#x}): original {} {:x?} rust {} {:x?}", String::from_utf8_lossy(&c_string_bytes(pattern)), kind, r, a, n, b));
     if read_i32(m + FIND_HANDLE) != -1 {
-        let close: unsafe extern "C" fn(i32) -> i32 = core::mem::transmute(FN_CRT_FINDCLOSE);
+        let close: unsafe extern "C" fn(i32) -> i32 = core::mem::transmute(FN_CRT_FINDCLOSE as usize);
         close(read_i32(m + FIND_HANDLE));
     }
     r
 }
 
 /// Comparer for `file_find_next`: it advances the open search (cannot run twice); only the original runs.
-pub(crate) unsafe extern "C" fn compare_file_find_next(state: usize) -> i32 {
-    original_fn::<unsafe extern "C" fn(usize) -> i32>(IDX_FILE_FIND_NEXT)(state)
+pub(crate) unsafe extern "C" fn compare_file_find_next(state: u32) -> i32 {
+    original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_FILE_FIND_NEXT as u32)(state)
 }
 
 /// Comparer for `file_find_close`: it closes the search (cannot run twice); only the original runs.
-pub(crate) unsafe extern "C" fn compare_file_find_close(state: usize) -> i32 {
-    original_fn::<unsafe extern "C" fn(usize) -> i32>(IDX_FILE_FIND_CLOSE)(state)
+pub(crate) unsafe extern "C" fn compare_file_find_close(state: u32) -> i32 {
+    original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_FILE_FIND_CLOSE as u32)(state)
 }
 
 /// Steps the open search `state` with `_findnext` until an entry of the kind wanted (the one already in `data`
 /// first) and stores its size, attributes and name (`exe::at_9466d0`, the C runtime strncpy, 255 characters and a
 /// terminator). Returns 0, or −1 when the search runs out (the handle stays open).
-pub(crate) unsafe fn find_take_matching(state: usize, data: usize) -> i32 {
-    let next: unsafe extern "C" fn(i32, usize) -> i32 = core::mem::transmute(FN_CRT_FINDNEXT);
+pub(crate) unsafe fn find_take_matching(state: u32, data: u32) -> i32 {
+    let next: unsafe extern "C" fn(i32, u32) -> i32 = core::mem::transmute(FN_CRT_FINDNEXT as usize);
     while !find_kind_matches(read_u32(state + FIND_KIND), read_u32(data + FINDDATA_ATTRIB)) {
         if next(read_i32(state + FIND_HANDLE), data) == -1 {
             return -1;
@@ -2857,32 +2857,32 @@ pub(crate) fn find_kind_matches(kind: u32, attrib: u32) -> bool {
 }
 
 /// C runtime `_findfirst(pattern, data)` (cdecl): the search handle, −1 when nothing matches.
-pub(crate) const FN_CRT_FINDFIRST: usize = 0x9467ce;
+pub(crate) const FN_CRT_FINDFIRST: u32 = 0x9467ce;
 
 /// C runtime `_findnext(handle, data)` (cdecl): 0, −1 when there is no further entry.
-pub(crate) const FN_CRT_FINDNEXT: usize = 0x946898;
+pub(crate) const FN_CRT_FINDNEXT: u32 = 0x946898;
 
 /// C runtime `_findclose(handle)` (cdecl).
-pub(crate) const FN_CRT_FINDCLOSE: usize = 0x94695d;
+pub(crate) const FN_CRT_FINDCLOSE: u32 = 0x94695d;
 
 /// The C runtime's `_finddata_t` (0x118 bytes): the attributes +0, the size +0x10 and the name +0x14 (260 bytes).
-pub(crate) const FINDDATA_SIZE: usize = 0x118;
+pub(crate) const FINDDATA_SIZE: u32 = 0x118;
 
-pub(crate) const FINDDATA_ATTRIB: usize = 0x0;
+pub(crate) const FINDDATA_ATTRIB: u32 = 0x0;
 
-pub(crate) const FINDDATA_FILE_SIZE: usize = 0x10;
+pub(crate) const FINDDATA_FILE_SIZE: u32 = 0x10;
 
-pub(crate) const FINDDATA_NAME: usize = 0x14;
+pub(crate) const FINDDATA_NAME: u32 = 0x14;
 
 /// The game's search state (0x114 bytes): the handle +0, the size +4, the attributes +8, the name
 /// (`file_find_state::FILE_NAME`, 255 characters and the terminator at +0x10f) and the kind wanted +0x110.
-pub(crate) const FIND_HANDLE: usize = 0x0;
+pub(crate) const FIND_HANDLE: u32 = 0x0;
 
-pub(crate) const FIND_SIZE: usize = 0x4;
+pub(crate) const FIND_SIZE: u32 = 0x4;
 
-pub(crate) const FIND_ATTRIB: usize = 0x8;
+pub(crate) const FIND_ATTRIB: u32 = 0x8;
 
-pub(crate) const FIND_KIND: usize = 0x110;
+pub(crate) const FIND_KIND: u32 = 0x110;
 
 /// Returns the grammatical gender code of a stage, round or group name (`id`, as a signed word) in the game's language
 /// (the dword at [`G_CONFIG`] + 8), with a separate table for style 3 (the plural style).
@@ -2911,7 +2911,7 @@ pub(crate) unsafe extern "C" fn comp_util_get_stage_name_gender(id: u32, style: 
         return 0;
     }
     covered!("cx01_5 stage name gender not found");
-    let sprintf: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+    let sprintf: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
     sprintf(0xde1f64, 0x9a51b0, id as i32); // the global text buffer, "Cannot find index %d"
     0
 }
@@ -2919,7 +2919,7 @@ pub(crate) unsafe extern "C" fn comp_util_get_stage_name_gender(id: u32, style: 
 /// Comparer for `comp_util_get_stage_name_gender`: side by side on the first 32 bytes of the global text buffer (the
 /// "Cannot find index" text); the genders and the buffers must match.
 pub(crate) unsafe extern "C" fn compare_comp_util_get_stage_name_gender(id: u32, style: u32) -> u8 {
-    let o = original_fn::<unsafe extern "C" fn(u32, u32) -> u8>(IDX_COMP_UTIL_GET_STAGE_NAME_GENDER);
+    let o = original_fn::<unsafe extern "C" fn(u32, u32) -> u8>(IDX_COMP_UTIL_GET_STAGE_NAME_GENDER as u32);
     let (r, n, same, mo, mr) = crate::comparison::side_by_side_light(&[(0xde1f64, 0x20)], || o(id, style), || comp_util_get_stage_name_gender(id, style));
     SCOREBOARD.record(same && r == n, || format!("comp_util_get_stage_name_gender({}, {}): original {} {:x?} rust {} {:x?}", id as u16 as i16, style as u8, r, mo, n, mr));
     r
@@ -2935,7 +2935,7 @@ pub(crate) fn stage_name_gender_row(language: i32, style: u8) -> Option<&'static
         9 => 8,
         _ => return None,
     };
-    Some(STAGE_NAME_GENDERS[k + (style == 3) as usize].as_bytes())
+    Some(STAGE_NAME_GENDERS[(k + (style == 3) as u32) as usize].as_bytes())
 }
 
 /// The gender of each id of `STAGE_NAME_GENDER_IDS` (a digit; '-' = not in that table), one row per language and
@@ -3009,7 +3009,7 @@ pub(crate) const STAGE_NAME_GENDER_IDS: [u16; 323] = [
 /// `comp_util_format_comp_stage_round_label` returns: no fixture, no buffer or under 0x67 bytes shows the comp_util.cpp
 /// error box (line 0x2587) and 0; a fixture without a competition the box of line 0x258f and 0.
 /// Original: `comp_util_format_fixture_round_label` (0x4bf930, comp_util.cpp, cdecl).
-pub(crate) unsafe extern "C" fn comp_util_format_fixture_round_label(fixture: usize, form: u32, buf: usize, size: i32) -> u32 {
+pub(crate) unsafe extern "C" fn comp_util_format_fixture_round_label(fixture: u32, form: u32, buf: u32, size: i32) -> u32 {
     if fixture == 0 || buf == 0 || size < 0x67 {
         show_error_at(COMP_UTIL_SOURCE_FILE, 0x2587);
         return 0;
@@ -3029,10 +3029,10 @@ pub(crate) unsafe extern "C" fn comp_util_format_fixture_round_label(fixture: us
 /// box, line 0x2703, and 0 with `*out` left null), sorts it (`exe::crt_qsort` with `compare_club_honours`, the two clubs
 /// set in `HONOURS_CLUB`/`HONOURS_SECOND_CLUB`) and returns the row count, the array in `*out`.
 /// Original: `comp_util_collect_club_honours` (0x4c0140, comp_util.cpp, cdecl).
-pub(crate) unsafe extern "C" fn comp_util_collect_club_honours(club: usize, other: usize, out: usize) -> i32 {
+pub(crate) unsafe extern "C" fn comp_util_collect_club_honours(club: u32, other: u32, out: u32) -> i32 {
     write_usize(out, 0);
-    let (mut rows, mut n, mut capacity) = (0usize, 0usize, 0usize);
-    for i in 0..read_i32(G_CLUB_COMP_HISTORY_COUNT).max(0) as usize {
+    let (mut rows, mut n, mut capacity) = (0u32, 0u32, 0u32);
+    for i in 0..read_i32(G_CLUB_COMP_HISTORY_COUNT).max(0) as u32 {
         let row = read_usize(G_CLUB_COMP_HISTORY_TABLE) + i * 0x1a;
         if read_usize(row + 4) == 0 || !honours_row_names(row, club, other) {
             continue;
@@ -3051,7 +3051,7 @@ pub(crate) unsafe extern "C" fn comp_util_collect_club_honours(club: usize, othe
     covered!("cx01_15 club honours");
     write_usize(HONOURS_CLUB, club);
     write_usize(HONOURS_SECOND_CLUB, other);
-    exe::crt_qsort(rows, n as u32, 0x1a, 0x4c02f0usize); // compare_club_honours
+    exe::crt_qsort(rows, n as u32, 0x1a, 0x4c02f0u32); // compare_club_honours
     write_usize(out, rows);
     n as i32
 }
@@ -3061,8 +3061,8 @@ pub(crate) unsafe extern "C" fn comp_util_collect_club_honours(club: usize, othe
 /// league (`honours_comp_is_league`) before a league; then the higher competition reputation, the higher competition
 /// id, the better finishing place of the honours clubs (`honours_place`) and the earlier season (+8).
 /// Original: `compare_club_honours` (0x4c02f0, comp_util.cpp, cdecl).
-pub(crate) unsafe extern "C" fn compare_club_honours(a: *const usize, b: *const usize) -> i32 {
-    let (a, b) = (a as usize, b as usize);
+pub(crate) unsafe extern "C" fn compare_club_honours(a: *const u32, b: *const u32) -> i32 {
+    let (a, b) = (a as u32, b as u32);
     let (ka, kb) = (Competition(read_usize(a + 4)), Competition(read_usize(b + 4)));
     let (ca, cb) = (ka.continent(), kb.continent());
     let (na, nb) = (ka.nation().addr(), kb.nation().addr());
@@ -3101,7 +3101,7 @@ pub(crate) unsafe extern "C" fn compare_club_honours(a: *const usize, b: *const 
 /// (`exe::llist_add_tail`), the array freed; 1. No list (line 0x2782), an empty one (0x278d) or no memory (0x2796) shows
 /// the comp_util.cpp error box and 0.
 /// Original: `comp_util_sort_fixture_list` (0x4c0520, comp_util.cpp, cdecl).
-pub(crate) unsafe extern "C" fn comp_util_sort_fixture_list(list: usize) -> u32 {
+pub(crate) unsafe extern "C" fn comp_util_sort_fixture_list(list: u32) -> u32 {
     if list == 0 {
         show_error_at(COMP_UTIL_SOURCE_FILE, 0x2782);
         return 0;
@@ -3118,12 +3118,12 @@ pub(crate) unsafe extern "C" fn comp_util_sort_fixture_list(list: usize) -> u32 
     }
     covered!("cx01_15 fixture list sorted");
     write_usize(list + llist::CURSOR, read_usize(list + llist::HEAD));
-    for k in 0..n.max(0) as usize {
+    for k in 0..n.max(0) as u32 {
         core::ptr::copy_nonoverlapping(exe::llist_get_next(list) as *const u8, (array + k * 0x4f) as *mut u8, 0x4f);
     }
-    exe::crt_qsort(array, n as u32, 0x4f, 0x4c06c0usize); // compare_fixtures_by_round_and_home_name
+    exe::crt_qsort(array, n as u32, 0x4f, 0x4c06c0u32); // compare_fixtures_by_round_and_home_name
     exe::llist_clear(list);
-    for k in 0..n.max(0) as usize {
+    for k in 0..n.max(0) as u32 {
         exe::llist_add_tail(list, array + k * 0x4f, 0x4f);
     }
     exe::crt_free(array);
@@ -3133,8 +3133,8 @@ pub(crate) unsafe extern "C" fn comp_util_sort_fixture_list(list: usize) -> u32 
 /// qsort order of two fixture records: by the stage index byte, the round prefix, the round number and the round name
 /// (each as a signed difference), then the home clubs' short names (`exe::utils_string_compare` with 1, 0).
 /// Original: `compare_fixtures_by_round_and_home_name` (0x4c06c0, comp_util.cpp, cdecl).
-pub(crate) unsafe extern "C" fn compare_fixtures_by_round_and_home_name(a: *const usize, b: *const usize) -> i32 {
-    let (fa, fb) = (Fixture(a as usize), Fixture(b as usize));
+pub(crate) unsafe extern "C" fn compare_fixtures_by_round_and_home_name(a: *const u32, b: *const u32) -> i32 {
+    let (fa, fb) = (Fixture(a as u32), Fixture(b as u32));
     for d in [fa.stage_index() as i8 as i32 - fb.stage_index() as i8 as i32, fa.round_prefix() as i32 - fb.round_prefix() as i32,
         fa.round_number() as i32 - fb.round_number() as i32, fa.round_name() as i32 - fb.round_name() as i32] {
         if d != 0 {
@@ -3146,16 +3146,16 @@ pub(crate) unsafe extern "C" fn compare_fixtures_by_round_and_home_name(a: *cons
 
 /// Comparer for `comp_util_format_fixture_round_label`: the original into `buf` and the copy into a local buffer of the
 /// same size; the texts and the returns must match (the error boxes: only the original).
-pub(crate) unsafe extern "C" fn compare_comp_util_format_fixture_round_label(fixture: usize, form: u32, buf: usize, size: i32) -> u32 {
-    let o = original_fn::<unsafe extern "C" fn(usize, u32, usize, i32) -> u32>(IDX_COMP_UTIL_FORMAT_FIXTURE_ROUND_LABEL);
+pub(crate) unsafe extern "C" fn compare_comp_util_format_fixture_round_label(fixture: u32, form: u32, buf: u32, size: i32) -> u32 {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32, u32, i32) -> u32>(IDX_COMP_UTIL_FORMAT_FIXTURE_ROUND_LABEL as u32);
     if fixture == 0 || buf == 0 || size < 0x67 || Fixture(fixture).competition().is_null() {
         return o(fixture, form, buf, size);
     }
-    let mut mine = vec![0u8; size as usize];
-    core::ptr::copy_nonoverlapping(buf as *const u8, mine.as_mut_ptr(), size as usize);
-    let n = comp_util_format_fixture_round_label(fixture, form, mine.as_mut_ptr() as usize, size);
+    let mut mine = vec![0u8; size as u32 as usize];
+    core::ptr::copy_nonoverlapping(buf as *const u8, mine.as_mut_ptr(), size as u32 as usize);
+    let n = comp_util_format_fixture_round_label(fixture, form, mine.as_mut_ptr() as u32, size);
     let r = o(fixture, form, buf, size);
-    let (a, b) = (c_string_bytes(buf), c_string_bytes(mine.as_ptr() as usize));
+    let (a, b) = (c_string_bytes(buf), c_string_bytes(mine.as_ptr() as u32));
     SCOREBOARD.record(r == n && a == b, || format!("comp_util_format_fixture_round_label({:#x}, form {}): original {} {:?} rust {} {:?}", fixture, form, r,
         String::from_utf8_lossy(&a), n, String::from_utf8_lossy(&b)));
     r
@@ -3163,12 +3163,12 @@ pub(crate) unsafe extern "C" fn compare_comp_util_format_fixture_round_label(fix
 
 /// Comparer for `comp_util_collect_club_honours`: the original's array and the copy's (freed afterwards) must hold the
 /// same rows in the same order; the count must match.
-pub(crate) unsafe extern "C" fn compare_comp_util_collect_club_honours(club: usize, other: usize, out: usize) -> i32 {
-    let r = original_fn::<unsafe extern "C" fn(usize, usize, usize) -> i32>(IDX_COMP_UTIL_COLLECT_CLUB_HONOURS)(club, other, out);
+pub(crate) unsafe extern "C" fn compare_comp_util_collect_club_honours(club: u32, other: u32, out: u32) -> i32 {
+    let r = original_fn::<unsafe extern "C" fn(u32, u32, u32) -> i32>(IDX_COMP_UTIL_COLLECT_CLUB_HONOURS as u32)(club, other, out);
     let theirs = read_usize(out);
-    let mut mine = 0usize;
-    let n = comp_util_collect_club_honours(club, other, &mut mine as *mut usize as usize);
-    let rows = |p: usize, k: i32| if p != 0 && k > 0 { core::slice::from_raw_parts(p as *const u8, k as usize * 0x1a).to_vec() } else { Vec::new() };
+    let mut mine = 0u32;
+    let n = comp_util_collect_club_honours(club, other, &mut mine as *mut u32 as u32);
+    let rows = |p: u32, k: i32| if p != 0 && k > 0 { core::slice::from_raw_parts(p as *const u8, (k as u32 * 0x1a) as usize).to_vec() } else { Vec::new() };
     let same = r == n && rows(theirs, r) == rows(mine, n);
     if mine != 0 {
         exe::crt_free(mine);
@@ -3179,8 +3179,8 @@ pub(crate) unsafe extern "C" fn compare_comp_util_collect_club_honours(club: usi
 
 /// Comparer for `comp_util_sort_fixture_list`: it rebuilds the list (cannot run twice); only the original runs, and the
 /// list must then be in the copy's order (`compare_fixtures_by_round_and_home_name` never above 0 between neighbours).
-pub(crate) unsafe extern "C" fn compare_comp_util_sort_fixture_list(list: usize) -> u32 {
-    let r = original_fn::<unsafe extern "C" fn(usize) -> u32>(IDX_COMP_UTIL_SORT_FIXTURE_LIST)(list);
+pub(crate) unsafe extern "C" fn compare_comp_util_sort_fixture_list(list: u32) -> u32 {
+    let r = original_fn::<unsafe extern "C" fn(u32) -> u32>(IDX_COMP_UTIL_SORT_FIXTURE_LIST as u32)(list);
     if r != 1 {
         return r;
     }
@@ -3189,7 +3189,7 @@ pub(crate) unsafe extern "C" fn compare_comp_util_sort_fixture_list(list: usize)
     while node != 0 && read_usize(node + llist_node::NEXT) != 0 {
         let next = read_usize(node + llist_node::NEXT);
         let (a, b) = (read_usize(node + llist_node::DATA), read_usize(next + llist_node::DATA));
-        ordered &= compare_fixtures_by_round_and_home_name(a as *const usize, b as *const usize) <= 0;
+        ordered &= compare_fixtures_by_round_and_home_name(a as *const u32, b as *const u32) <= 0;
         node = next;
     }
     SCOREBOARD.record(ordered, || format!("comp_util_sort_fixture_list({:#x}): the list is not in order", list));
@@ -3197,7 +3197,7 @@ pub(crate) unsafe extern "C" fn compare_comp_util_sort_fixture_list(list: usize)
 }
 
 /// Whether a history row names `club` (or, when given, `other`) as champion, runner-up or third.
-pub(crate) unsafe fn honours_row_names(row: usize, club: usize, other: usize) -> bool {
+pub(crate) unsafe fn honours_row_names(row: u32, club: u32, other: u32) -> bool {
     let places = [comp_history_row::CHAMPION, comp_history_row::RUNNER_UP, comp_history_row::THIRD_PLACE].map(|p| read_usize(row + p));
     places.contains(&club) || (other != 0 && places.contains(&other))
 }
@@ -3210,10 +3210,10 @@ pub(crate) unsafe fn honours_comp_is_league(comp: Competition) -> bool {
     if [KEY_CLUB_COMP_SPANISH_LOWER_DIVISION, KEY_CLUB_COMP_FRENCH_CFA, KEY_CLUB_COMP_FRENCH_LOWER_DIVISION].iter().any(|&k| read_u32(k) == id) {
         return true;
     }
-    if read_usize(read_usize(G_CLUB_COMP_TABLE) + id as usize * 0x6b + competition::NATION) == 0 {
+    if read_usize(read_usize(G_CLUB_COMP_TABLE) + id as u32 * 0x6b + competition::NATION) == 0 {
         return false;
     }
-    let object = League(read_usize(read_usize(G_COMP_OBJECT_TABLE) + id as usize * 4));
+    let object = League(read_usize(read_usize(G_COMP_OBJECT_TABLE) + id as u32 * 4));
     if object.is_null() || object.comp_type() != 2 || object.club_count() == 0 || object.table() == 0 {
         return false;
     }
@@ -3222,9 +3222,9 @@ pub(crate) unsafe fn honours_comp_is_league(comp: Competition) -> bool {
 }
 
 /// The finishing place of the honours clubs in a history row: 1 champion, 2 runner-up, 3 otherwise.
-pub(crate) unsafe fn honours_place(row: usize) -> i8 {
+pub(crate) unsafe fn honours_place(row: u32) -> i8 {
     let (club, other) = (read_usize(HONOURS_CLUB), read_usize(HONOURS_SECOND_CLUB));
-    let is = |at: usize| { let c = read_usize(row + at); c == club || (other != 0 && c == other) };
+    let is = |at: u32| { let c = read_usize(row + at); c == club || (other != 0 && c == other) };
     if is(comp_history_row::CHAMPION) {
         1
     } else if is(comp_history_row::RUNNER_UP) {
@@ -3235,8 +3235,8 @@ pub(crate) unsafe fn honours_place(row: usize) -> i8 {
 }
 
 /// The two clubs whose honours `compare_club_honours` ranks (set by `comp_util_collect_club_honours`).
-pub(crate) const HONOURS_CLUB: usize = 0xae0ff8;
+pub(crate) const HONOURS_CLUB: u32 = 0xae0ff8;
 
-pub(crate) const HONOURS_SECOND_CLUB: usize = 0xae0ffc;
+pub(crate) const HONOURS_SECOND_CLUB: u32 = 0xae0ffc;
 
-pub(crate) const COMP_UTIL_SOURCE_FILE: usize = 0x99ec20;
+pub(crate) const COMP_UTIL_SOURCE_FILE: u32 = 0x99ec20;

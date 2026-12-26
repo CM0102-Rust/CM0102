@@ -4,7 +4,7 @@ use super::*;
 /// 800,000 prize fund, the eight rounds, the fixture tree, the statistics and the predicted positions
 /// (`construct_british_cup`, the WelCup template, checked instruction by instruction: it does not write the bench).
 /// Original: `PorCup::PorCup` (0x7cd980, por_cup.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_por_cup(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_por_cup(this: u32, year: u32, record: u32) -> u32 {
     construct_british_cup(Cup(this), year, record, &PORTUGUESE_CUP, "mwe_20 portuguese cup new")
 }
 
@@ -18,7 +18,7 @@ pub(crate) unsafe extern "thiscall" fn construct_por_cup(this: usize, year: u32,
 /// per round (a share of the fund). Outside stage −1 it writes nothing and returns 0; out of memory, the box at line
 /// 0xa3 and 0 (`fra_super_create_single_stage_round_table`).
 /// Original: `PorCup::create_round_table` (0x7cdc40, por_cup.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn por_cup_create_round_table(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn por_cup_create_round_table(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> u32 {
     fra_super_create_single_stage_round_table(Cup(this), stage, rounds, extra, out, &PORTUGUESE_CUP_ROUNDS, POR_CUP_FILE, 0xa3, "mwe_20 portuguese cup rounds", |_| {})
 }
 
@@ -32,7 +32,7 @@ pub(crate) unsafe extern "thiscall" fn por_cup_create_round_table(this: usize, s
 /// `team_count` = 164; the list (`exe::crt_malloc` of 164 × 6 into `cup::TEAM_TABLE`; out of memory: the box at line
 /// 0x159 and −1). Returns 1 when the list is full, otherwise 0.
 /// Original: `PorCup::collect_entrants` (0x7ce220, por_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn por_cup_collect_entrants(this: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn por_cup_collect_entrants(this: u32) -> i32 {
     let this = Cup(this);
     this.set_team_count(0xa4);
     let l = exe::crt_malloc(0x3d8);
@@ -43,10 +43,10 @@ pub(crate) unsafe extern "thiscall" fn por_cup_collect_entrants(this: usize) -> 
     }
     let mut k: i32 = 0;
     let mut parent: u32 = 0;
-    let add = |k: &mut i32, club: usize| {
-        write_usize(this.team_table() + 6 * *k as usize, club);
-        write_u8(this.team_table() + 6 * *k as usize + 4, 0);
-        write_u8(this.team_table() + 6 * *k as usize + 5, 0);
+    let add = |k: &mut i32, club: u32| {
+        write_usize(this.team_table() + 6 * *k as u32, club);
+        write_u8(this.team_table() + 6 * *k as u32 + 4, 0);
+        write_u8(this.team_table() + 6 * *k as u32 + 5, 0);
         *k += 1;
     };
     let second_b = [KEY_CLUB_COMP_PORTUGUESE_SECOND_DIVISION_B_SOUTH, KEY_CLUB_COMP_PORTUGUESE_SECOND_DIVISION_B_CENTRAL, KEY_CLUB_COMP_PORTUGUESE_SECOND_DIVISION_B_NORTH,
@@ -87,8 +87,8 @@ pub(crate) unsafe extern "thiscall" fn por_cup_collect_entrants(this: usize) -> 
         }
     }
     let r = exe::utils_random(0x12); // mwe20: the place of the last club drawn
-    let other = this.team_table().wrapping_add((((k - r - 1) as i16) as isize * 6) as usize);
-    let last = this.team_table().wrapping_add((6 * k - 6) as isize as usize);
+    let other = this.team_table().wrapping_add((((k - r - 1) as i16) as i32 * 6) as u32);
+    let last = this.team_table().wrapping_add((6 * k - 6) as i32 as u32);
     let c = read_usize(last);
     write_usize(last, read_usize(other));
     write_usize(other, c);
@@ -96,41 +96,41 @@ pub(crate) unsafe extern "thiscall" fn por_cup_collect_entrants(this: usize) -> 
 }
 
 /// Comparer for `construct_por_cup` (only the original runs; then the plan).
-pub(crate) unsafe extern "thiscall" fn compare_construct_por_cup(this: usize, year: u32, record: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_POR_CUP);
+pub(crate) unsafe extern "thiscall" fn compare_construct_por_cup(this: u32, year: u32, record: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_POR_CUP as u32);
     compare_british_cup_ctor("construct_por_cup", Cup(this), year, record, &PORTUGUESE_CUP, || o(this, year, record))
 }
 
 /// Comparer for `por_cup_create_round_table` (side by side, the written rounds compared).
-pub(crate) unsafe extern "thiscall" fn compare_por_cup_create_round_table(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_POR_CUP_CREATE_ROUND_TABLE);
+pub(crate) unsafe extern "thiscall" fn compare_por_cup_create_round_table(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_POR_CUP_CREATE_ROUND_TABLE as u32);
     compare_cup_round_table("por_cup_create_round_table", stage, rounds, extra, out, || o(this, stage, rounds, extra, out), |r, e, s| por_cup_create_round_table(this, stage, r, e, s))
 }
 
 /// Comparer for `por_cup_collect_entrants` (side by side with the random generator restored: the club, seed and status
 /// of every entry).
-pub(crate) unsafe extern "thiscall" fn compare_por_cup_collect_entrants(this: usize) -> i32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> i32>(IDX_POR_CUP_COLLECT_ENTRANTS);
+pub(crate) unsafe extern "thiscall" fn compare_por_cup_collect_entrants(this: u32) -> i32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> i32>(IDX_POR_CUP_COLLECT_ENTRANTS as u32);
     compare_entrants_with_seeds("por_cup_collect_entrants", Cup(this), || o(this), || por_cup_collect_entrants(this), |_| true)
 }
 
 /// The Portuguese Cup turnover: the same as the Finnish Cup's, with PorCup::collect_entrants (0x7ce220), por_cup.cpp
 /// (0xa786f0) and the box lines 0x20d, 0x214, 0x21b.
 /// Original: `PorCup::start_new_season` (0x7ce540, por_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn por_cup_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn por_cup_start_new_season(this: u32) -> u32 {
     start_new_cup_season(Cup(this), 0x7ce220, 0xa786f0, [0x20d, 0x214, 0x21b], 1, "mwe_16 portuguese cup turnover") // mwe16: the Portuguese Cup next year
 }
 
 /// Comparer for `por_cup_start_new_season`.
-pub(crate) unsafe extern "thiscall" fn compare_por_cup_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_POR_CUP_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_por_cup_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_POR_CUP_START_NEW_SEASON as u32);
     compare_cup_new_season("por_cup_start_new_season", Cup(this), || o(this))
 }
 
 /// Whether a club takes a place in the lower part of the Portuguese Cup: club_get_linked_b_team
 /// (`exe::club_get_linked_b_team`(club, &parent, 1), cdecl) left out the B teams it links to no club (nonzero with a null
 /// parent); `parent` keeps its value from one call to the next, as the original's local.
-pub(crate) unsafe fn portuguese_cup_takes(club: usize, parent: &mut u32) -> bool {
+pub(crate) unsafe fn portuguese_cup_takes(club: u32, parent: &mut u32) -> bool {
     exe::club_get_linked_b_team(club, parent, 1) == 0 || *parent != 0
 }
 
@@ -158,37 +158,37 @@ pub(crate) const PORTUGUESE_CUP_ROUNDS: [FraSuperCupRound; 8] = [
 ];
 
 /// The source file of the Portuguese Cup's error boxes.
-pub(crate) const POR_CUP_FILE: usize = 0xa786f0;
+pub(crate) const POR_CUP_FILE: u32 = 0xa786f0;
 
 /// Destroys the Portuguese Cup (`drop_national_cup`).
 /// Original: `PorCup::~PorCup` (0x7cdb70, por_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_por_cup(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_por_cup(this: u32) {
     drop_national_cup(this, 0x96e650);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_por_cup(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_POR_CUP)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_por_cup(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_POR_CUP as u32)(this)
 }
 
 /// The scalar deleting destructor of the Portuguese Cup: `PorCup::~PorCup` and, with bit 0 of `flags`, the object (`delete_through`).
 /// Original: `PorCup::scalar_deleting_destructor` (0x7cdb50, por_cup.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_por_cup(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_por_cup(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x7cdb70)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_por_cup(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_POR_CUP)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_por_cup(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_POR_CUP as u32)(this, flags)
 }
 
 /// The rounds of the Portuguese Cup and of the four other cups that share the virtual (the Belgian, Russian and Swedish
 /// Cups and vtable 0x96dd80): a prize fund of 800,000 and the round table (`set_up_prize_rounds`). Returns 1.
 /// Original: `PorCup::set_up_rounds` (0x7ce6f0, por_cup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn por_cup_set_up_rounds(this: usize) -> i32 {
+pub(crate) unsafe extern "thiscall" fn por_cup_set_up_rounds(this: u32) -> i32 {
     covered!("cx03_12 cup rounds with an 800,000 prize fund");
     set_up_prize_rounds(Cup(this), 800_000)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_por_cup_set_up_rounds(this: usize) -> i32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> i32>(IDX_POR_CUP_SET_UP_ROUNDS);
+pub(crate) unsafe extern "thiscall" fn compare_por_cup_set_up_rounds(this: u32) -> i32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> i32>(IDX_POR_CUP_SET_UP_ROUNDS as u32);
     compare_set_up_prize_rounds("por_cup_set_up_rounds", Cup(this), || o(this), || por_cup_set_up_rounds(this))
 }

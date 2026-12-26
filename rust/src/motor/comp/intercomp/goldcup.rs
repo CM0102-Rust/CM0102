@@ -1,13 +1,13 @@
 use super::*;
 
 /// National team club of the nation with the given id (database_get_national_team).
-pub(crate) unsafe fn national_team_of_nation_id(id: usize) -> usize {
+pub(crate) unsafe fn national_team_of_nation_id(id: u32) -> u32 {
     exe::database_get_national_team(read_usize(G_NATION_TABLE) + id * nation::SIZE)
 }
 
 /// The 12 nations of the 2001 Copa América, in list order (the groups interleaved: A in slots 0, 3, 6 and 9; B in 1, 4,
 /// 7 and 10; C in 2, 5, 8 and 11): the globals of the nations' ids.
-pub(crate) const COPA_AMERICA_2001_NATIONS: [usize; 12] = [
+pub(crate) const COPA_AMERICA_2001_NATIONS: [u32; 12] = [
     KEY_NATION_COLOMBIA, KEY_NATION_BRAZIL, KEY_NATION_COSTA_RICA, KEY_NATION_CHILE, // cqs12: slots 0 to 3 (Colombia in 0)
     KEY_NATION_MEXICO, KEY_NATION_HONDURAS, KEY_NATION_ECUADOR, KEY_NATION_PERU, // cqs12: slots 4 to 7 (Mexico in 4, Peru in 7)
     KEY_NATION_URUGUAY, KEY_NATION_VENEZUELA, KEY_NATION_PARAGUAY, KEY_NATION_BOLIVIA, // cqs12: slots 8 to 11 (Bolivia in 11)
@@ -41,7 +41,7 @@ pub(crate) unsafe fn build_gold_cup_team_list(this: League) -> u32 {
     if year == 0x7d1 {
         covered!("cqs_12 2001 national teams");
         for (k, &g) in COPA_AMERICA_2001_NATIONS.iter().enumerate() {
-            write_usize(read_usize(this.addr() + goldcup::DRAWN_CLUBS) + k * 4, national_team_of_nation_id(read_usize(g)));
+            write_usize(read_usize(this.addr() + goldcup::DRAWN_CLUBS) + ((k * 4) as u32), national_team_of_nation_id(read_usize(g)));
         }
         return 1;
     }
@@ -51,7 +51,7 @@ pub(crate) unsafe fn build_gold_cup_team_list(this: League) -> u32 {
     let how_many = exe::hostcountry_find_hosts(read_usize(G_HOST_COUNTRY), read_usize(KEY_CLUB_COMP_COPA_AMERICA), year as u32, a.as_mut_ptr(), b.as_mut_ptr(), 1) as u8 as i8;
     let mut k = 0i16;
     while k < how_many as i16 {
-        write_usize(read_usize(this.addr() + goldcup::DRAWN_CLUBS) + k as usize * 4, national_team_of_nation_id(ids[k as usize] as usize));
+        write_usize(read_usize(this.addr() + goldcup::DRAWN_CLUBS) + k as u32 * 4, national_team_of_nation_id(ids[k as u32 as usize] as u32));
         k += 1;
     }
     let mut i = 0i16;
@@ -65,9 +65,9 @@ pub(crate) unsafe fn build_gold_cup_team_list(this: League) -> u32 {
             || id == read_usize(KEY_NATION_MEXICO);
         if enters {
             let l = read_usize(this.addr() + goldcup::DRAWN_CLUBS);
-            let sede = (0..how_many.max(0) as usize).any(|j| read_usize(read_usize(l + j * 4) + club::NATION) == nation);
+            let sede = (0..how_many.max(0) as u32).any(|j| read_usize(read_usize(l + j * 4) + club::NATION) == nation);
             if !sede {
-                write_usize(read_usize(this.addr() + goldcup::DRAWN_CLUBS) + k as usize * 4, exe::database_get_national_team(nation));
+                write_usize(read_usize(this.addr() + goldcup::DRAWN_CLUBS) + k as u32 * 4, exe::database_get_national_team(nation));
                 k += 1;
             }
         }
@@ -88,7 +88,7 @@ pub(crate) unsafe fn build_gold_cup_team_list(this: League) -> u32 {
 /// of `KEY_NATION_JAPAN`], in other years that of `KEY_NATION_CANADA`, and Mexico always), without repeating the hosts,
 /// up to 12, sorted by reputation; without 12, an error
 /// Original: `GoldCup::set_up_team_list` (0x5e1cd0, goldcup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn set_up_team_list(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn set_up_team_list(this: u32) -> u32 {
     build_gold_cup_team_list(League(this))
 }
 
@@ -105,7 +105,7 @@ pub(crate) const COPA_AMERICA_PREDICTED_PLACES: [u32; 12] = [1, 2, 3, 3, 5, 5, 5
 /// [+8] -> thiscall, ret 8): 1, 2, 3, 3, four 5, 9 and three 10 (the first 12 of the copy); the copy freed
 /// (`exe::crt_free`).
 /// Original: `GoldCup::set_predicted_positions` (0x5e2340, goldcup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn goldcup_set_predicted_positions(this: usize) {
+pub(crate) unsafe extern "thiscall" fn goldcup_set_predicted_positions(this: u32) {
     if read_usize(this + 8) == 0 {
         return show_error_at(0x9cd640, 0x419);
     }
@@ -114,11 +114,11 @@ pub(crate) unsafe extern "thiscall" fn goldcup_set_predicted_positions(this: usi
         return show_error_at(0x9cd640, 0x421);
     }
     let n = read_usize(this + goldcup::DRAWN_CLUB_COUNT) << 2;
-    core::ptr::copy_nonoverlapping(read_usize(this + goldcup::DRAWN_CLUBS) as *const u8, v as *mut u8, n);
+    core::ptr::copy_nonoverlapping(read_usize(this + goldcup::DRAWN_CLUBS) as *const u8, v as *mut u8, n as usize);
     exe::crt_qsort(v, read_usize(this + goldcup::DRAWN_CLUB_COUNT) as u32, 4, 0x4b07d0);
     covered!("cqs_12 copa america expected");
     for (k, &p) in COPA_AMERICA_PREDICTED_PLACES.iter().enumerate() {
-        exe::comp_stats_set_club_final_position(read_usize(this + 8), read_usize(v + k * 4), p);
+        exe::comp_stats_set_club_final_position(read_usize(this + 8), read_usize(v + ((k * 4) as u32)), p);
     }
     exe::crt_free(v);
 }
@@ -138,7 +138,7 @@ pub(crate) unsafe extern "thiscall" fn goldcup_set_predicted_positions(this: usi
 /// that frees), the year `.year()` goes up 2, `.set_active(0)`, `.set_current_stage()` = −1 and the rules again
 /// (virtual `comp_vtable::SET_UP_RULES`, thiscall, ret 0; 0: the error box at line 0x28b).
 /// Original: `GoldCup::start_new_season` (0x5e1530, goldcup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn goldcup_start_new_season(this: usize) {
+pub(crate) unsafe extern "thiscall" fn goldcup_start_new_season(this: u32) {
     let this = League(this);
     this.set_season_closed(0);
     exe::league_free_table(this, 0);
@@ -152,9 +152,9 @@ pub(crate) unsafe extern "thiscall" fn goldcup_start_new_season(this: usize) {
     if (this.current_stage() as i32) >= 0 {
         let mut i = 0i32;
         loop {
-            let f = read_usize(this.stages() + i as usize * 4);
+            let f = read_usize(this.stages() + i as u32 * 4);
             if f != 0 {
-                let destroy: unsafe extern "thiscall" fn(usize, u32) -> usize = core::mem::transmute(read_usize(read_usize(f)));
+                let destroy: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(read_usize(read_usize(f)) as usize);
                 destroy(f, 1);
             }
             i += 1;
@@ -166,8 +166,8 @@ pub(crate) unsafe extern "thiscall" fn goldcup_start_new_season(this: usize) {
     covered!("cqs_12 copa america new season");
     this.set_year(this.year().wrapping_add(2)); // cqs12: the Copa América every 2 years
     this.set_active(0);
-    this.set_current_stage(usize::MAX);
-    let rules: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::SET_UP_RULES));
+    this.set_current_stage(u32::MAX);
+    let rules: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::SET_UP_RULES)) as usize);
     if rules(this.addr()) == 0 {
         show_error_at(0x9cd640, 0x28b);
     }
@@ -178,7 +178,7 @@ pub(crate) unsafe extern "thiscall" fn goldcup_start_new_season(this: usize) {
 // when there was one before).
 
 /// Team k of the drawn list (+0xee).
-pub(crate) unsafe fn drawn_team(this: League, k: usize) -> usize {
+pub(crate) unsafe fn drawn_team(this: League, k: u32) -> u32 {
     read_usize(read_usize(this.addr() + goldcup::DRAWN_CLUBS) + k * 4) // cqr13: o sorteado k
 }
 
@@ -202,7 +202,7 @@ pub(crate) unsafe fn drawn_team(this: League, k: usize) -> usize {
 /// `goldcup::DRAWN_CLUB_COUNT` = 0 and `.set_active(1)`. Then the league day (`exe::league_update_for_date`: push full;
 /// push today; mov ecx, this -> thiscall, ret 8), whose return value it passes on.
 /// Original: `GoldCup::update_for_date` (0x5e2120, goldcup.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn goldcup_update_for_date(this: usize, today: usize, full: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn goldcup_update_for_date(this: u32, today: u32, full: u32) -> u32 {
     let this = League(this);
     let day = this.next_draw_day() as u16; // cqr13: the draw day
     let year = (this.next_draw_year_offset() as u16).wrapping_add(this.year() as u16);
@@ -216,7 +216,7 @@ pub(crate) unsafe extern "thiscall" fn goldcup_update_for_date(this: usize, toda
     if year_of_today == year && day_of_today == day && this.active() == 0 && full == 0 {
         covered!("cqr_13 copa america draw");
         exe::goldcup_set_up_team_list(this);
-        let predicted: unsafe extern "thiscall" fn(usize) = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::SET_PREDICTED_POSITIONS));
+        let predicted: unsafe extern "thiscall" fn(u32) = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::SET_PREDICTED_POSITIONS)) as usize);
         predicted(this.addr());
         if exe::goldcup_create_group_table(this) == 0 {
             show_error_at(0x9cd640, 0x3e7);
@@ -255,7 +255,7 @@ pub(crate) unsafe extern "thiscall" fn goldcup_update_for_date(this: usize, toda
 /// ecx, this -> thiscall, ret 0x10), the group draw news (`exe::league_send_group_draw_news`: mov ecx, this ->
 /// thiscall, ret 0) and returns 1.
 /// Original: `GoldCup::create_group_table` (0x5e11e0, goldcup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn goldcup_create_group_table(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn goldcup_create_group_table(this: u32) -> u32 {
     let this = League(this);
     this.set_club_count(4);
     let t = exe::crt_malloc(0xec);
@@ -268,7 +268,7 @@ pub(crate) unsafe extern "thiscall" fn goldcup_create_group_table(this: usize) -
     while (i as i16) < this.club_count() {
         covered!("cqr_13 first group row");
         // simplification: the index goes in a dword whose 3 high bytes are stack leftovers; 0x687430 reads only the byte (char)
-        exe::league_init_table_row(this, i as u8 as u32, drawn_team(this, i as usize * 3), 0, 0);
+        exe::league_init_table_row(this, i as u8 as u32, drawn_team(this, i as u32 * 3), 0, 0);
         i = i.wrapping_add(1);
     }
     exe::league_send_group_draw_news(this);
@@ -294,21 +294,21 @@ pub(crate) unsafe extern "thiscall" fn goldcup_create_group_table(this: usize) -
 /// and the round table freed (`exe::crt_free`). No stage: the error box at line 0x2d6 and 0. With it:
 /// `.set_current_stage(g)`, the group news (`exe::league_send_group_draw_news` on the stage) and 1.
 /// Original: `GoldCup::create_group_stage` (0x5e16b0, goldcup.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn goldcup_create_group_stage(this: usize, g: i32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn goldcup_create_group_stage(this: u32, g: i32) -> u32 {
     let this = League(this);
     #[allow(clippy::type_complexity)]
-    let construct: unsafe extern "thiscall" fn(usize, usize, u32, usize, u32, usize, usize, u32, u32, u32, u32, usize, usize, u32, u32, u32, u32, u32, u32, u32, i32, u32, u32) -> usize =
-        core::mem::transmute(FN_LEAGUE_STAGE_LEAGUE_STAGE);
+    let construct: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, i32, u32, u32) -> u32 =
+        core::mem::transmute(FN_LEAGUE_STAGE_LEAGUE_STAGE as usize);
     let teams = exe::crt_malloc(0x10);
     if teams == 0 {
         show_error_at(0x9cd640, 0x2bf);
         return 0;
     }
-    for n in 0..4usize {
+    for n in 0..4u32 {
         covered!("cqr_13 group team");
-        write_usize(teams + n * 4, drawn_team(this, (g + 1) as usize + n * 3)); // cqr13: the team in the group slot
+        write_usize(teams + n * 4, drawn_team(this, (g + 1) as u32 + n * 3)); // cqr13: the team in the group slot
     }
-    let rounds_of_cup: unsafe extern "thiscall" fn(usize, i32, *mut i16, *mut i16, usize) -> usize = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE));
+    let rounds_of_cup: unsafe extern "thiscall" fn(u32, i32, *mut i16, *mut i16, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE)) as usize);
     let (mut rodadas, mut id) = (0i16, 0i16);
     let table = rounds_of_cup(this.addr(), g, &mut rodadas, &mut id, 0);
     let p = exe::crt_operator_new(0xee);
@@ -341,15 +341,15 @@ pub(crate) unsafe extern "thiscall" fn goldcup_create_group_stage(this: usize, g
     } else {
         0
     };
-    write_usize(this.stages() + g as usize * 4, stage);
+    write_usize(this.stages() + g as u32 * 4, stage);
     exe::crt_free(teams);
     exe::crt_free(table);
-    let f = read_usize(this.stages() + g as usize * 4);
+    let f = read_usize(this.stages() + g as u32 * 4);
     if f == 0 {
         show_error_at(0x9cd640, 0x2d6);
         return 0;
     }
-    this.set_current_stage(g as usize);
+    this.set_current_stage(g as u32);
     exe::league_send_group_draw_news(f);
     1
 }
@@ -372,9 +372,9 @@ pub(crate) enum GoldcupScheduleOp {
     S(u32, u32, u32, u32, u32),
     J(u32, u32, u32, u32, u32, u32, u32),
     E(i32, i32, i32, i32, i32, u32),
-    B(usize, u8),
-    W(usize, u16),
-    X(usize, u32),
+    B(u32, u8),
+    W(u32, u16),
+    X(u32, u32),
 }
 pub(crate) use GoldcupScheduleOp::{B as Cqp12B, D as Cqp12D, E as Cqp12E, J as Cqp12J, L as Cqp12L, S as Cqp12S, W as Cqp12W, X as Cqp12X};
 
@@ -401,7 +401,7 @@ pub(crate) struct GoldcupStagePlan {
 /// It writes the outputs, the table (`exe::crt_malloc`; when out of memory, the error box `linha` of source file `arquivo` and
 /// 0) and the operations in order. The cup year (+0x40) goes as clean 16 bits to `league_round_set_date` (the original routine pushes
 /// the register with garbage in the high 16 bits; `league_round_set_date` only uses the word) and signed to the cup routines.
-pub(crate) unsafe fn build_phase_table(this: League, f: Option<GoldcupStagePlan>, rodadas: *mut i16, extra: *mut i16, liga: *mut i32, file: usize) -> usize {
+pub(crate) unsafe fn build_phase_table(this: League, f: Option<GoldcupStagePlan>, rodadas: *mut i16, extra: *mut i16, liga: *mut i32, file: u32) -> u32 {
     let f = match f {
         Some(f) => f,
         None => return 0,
@@ -445,22 +445,22 @@ pub(crate) unsafe fn build_phase_table(this: League, f: Option<GoldcupStagePlan>
 }
 
 /// The bytes the phase operations write into table t, in operation order.
-pub(crate) unsafe fn phase_table_written_bytes(ops: &[GoldcupScheduleOp], ops2: &[GoldcupScheduleOp], t: usize) -> Vec<u8> {
+pub(crate) unsafe fn phase_table_written_bytes(ops: &[GoldcupScheduleOp], ops2: &[GoldcupScheduleOp], t: u32) -> Vec<u8> {
     let mut v = Vec::new();
-    let mut pega = |a: usize, n: usize| v.extend_from_slice(core::slice::from_raw_parts((t + a) as *const u8, n));
+    let mut pega = |a: u32, n: u32| v.extend_from_slice(core::slice::from_raw_parts((t + a) as *const u8, n as usize));
     for op in ops.iter().chain(ops2.iter()) {
         match *op {
             Cqp12D(r, ..) => {
-                pega(r as usize * 0x41, 5);
-                pega(r as usize * league_round_date::SIZE + league_round_date::VENUE_VALUE, 4);
+                pega(r as u32 * 0x41, 5);
+                pega(r as u32 * league_round_date::SIZE + league_round_date::VENUE_VALUE, 4);
             }
-            Cqp12L(r, j, ..) => pega(r as usize * 0x41 + 5 + j as usize * 7, 7),
-            Cqp12S(r, ..) => pega(r as usize * 0x68, 3),
+            Cqp12L(r, j, ..) => pega(r as u32 * 0x41 + 5 + j as u32 * 7, 7),
+            Cqp12S(r, ..) => pega(r as u32 * 0x68, 3),
             Cqp12J(r, ..) => {
-                pega(r as usize * 0x68 + 3, 4);
-                pega(r as usize * cup_round::SIZE + cup_round::VENUE_VALUE, 4);
+                pega(r as u32 * 0x68 + 3, 4);
+                pega(r as u32 * cup_round::SIZE + cup_round::VENUE_VALUE, 4);
             }
-            Cqp12E(r, slot, ..) => pega(r as usize * cup_round::SIZE + cup_round::SLOT_VENUE + slot as usize * 7, 7),
+            Cqp12E(r, slot, ..) => pega(r as u32 * cup_round::SIZE + cup_round::SLOT_VENUE + slot as u32 * 7, 7),
             Cqp12B(o, _) => pega(o, 1),
             Cqp12W(o, _) => pega(o, 2),
             Cqp12X(o, _) => pega(o, 4),
@@ -477,7 +477,7 @@ pub(crate) unsafe fn phase_table_written_bytes(ops: &[GoldcupScheduleOp], ops2: 
 ///
 /// In the stage without a table only the original runs (neither writes anything; the outputs may not even exist).
 pub(crate) unsafe fn compare_phase_table(name: &str, stage: u32, f: Option<GoldcupStagePlan>, rounds: *mut i16, extra: *mut i16, league: *mut i32,
-    o: impl FnOnce() -> usize, c: impl FnOnce(*mut i16, *mut i16, *mut i32) -> usize) -> usize {
+    o: impl FnOnce() -> u32, c: impl FnOnce(*mut i16, *mut i16, *mut i32) -> u32) -> u32 {
     let f = match f {
         Some(f) => f,
         None => {
@@ -488,7 +488,7 @@ pub(crate) unsafe fn compare_phase_table(name: &str, stage: u32, f: Option<Goldc
     };
     let (mut r2, mut e2) = (*rounds, if extra.is_null() { 0 } else { *extra });
     let mut l2 = if league.is_null() { 0 } else { *league };
-    let reg = [(0xb67a34usize, 4usize)];
+    let reg = [(0xb67a34u32, 4u32)];
     let (a, b, igual, _, _) = crate::comparison::side_by_side(&reg, o, || c(&mut r2, if extra.is_null() { core::ptr::null_mut() } else { &mut e2 },
         if league.is_null() { core::ptr::null_mut() } else { &mut l2 }));
     let outs = *rounds == r2 && (extra.is_null() || *extra == e2) && (league.is_null() || *league == l2);
@@ -638,7 +638,7 @@ pub(crate) fn copa_america_phase(stage: u32) -> Option<GoldcupStagePlan> {
 /// place on 22/7 and final on 23/7 (venue 4, neutral ground [inference]); category 10; tie-break 0x103 up to the
 /// semi-final and 3 in the final; no prizes
 /// Original: `GoldCup::create_schedule` (0x5e0900, goldcup.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn goldcup_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn goldcup_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
     build_phase_table(League(this), copa_america_phase(stage), rounds, extra, league, 0x9cd640)
 }
 
@@ -683,7 +683,7 @@ pub(crate) fn confed_cup_phase(stage: u32) -> Option<GoldcupStagePlan> {
 }
 
 /// Writes the byte/word rule fields of a national-team tournament league; the win points (+0xc2) come separately.
-pub(crate) unsafe fn goldcup_write_rule_fields(this: usize, fields: &[(usize, u8, u32)], win: u8) {
+pub(crate) unsafe fn goldcup_write_rule_fields(this: u32, fields: &[(u32, u8, u32)], win: u8) {
     for &(o, n, v) in fields {
         if n == 1 {
             write_u8(this + o, if o == 0xc2 { win } else { v as u8 });
@@ -703,11 +703,11 @@ pub(crate) unsafe fn competition_date_word(this: League, day: u32, month: u32, y
 }
 
 /// Runs the original set_up_rules and checks the fields, +0xb6 date, +0xb8 and return value 1.
-pub(crate) unsafe fn check_set_up_rules(name: &str, this: usize, fields: &[(usize, u8, u32)], data: (u32, u32, i16, u32), b8: u16, o: impl FnOnce() -> u32) -> u32 {
+pub(crate) unsafe fn check_set_up_rules(name: &str, this: u32, fields: &[(u32, u8, u32)], data: (u32, u32, i16, u32), b8: u16, o: impl FnOnce() -> u32) -> u32 {
     let this = League(this);
     let word = competition_date_word(this, data.0, data.1, data.2, data.3);
     let r = o();
-    let mut errados: [(usize, u32); 4] = [(0, 0); 4];
+    let mut errados: [(u32, u32); 4] = [(0, 0); 4];
     let mut k = 0;
     for &(off, n, v) in fields {
         let (lido, v) = if n == 1 { (read_u8(this.addr() + off) as u32, v & 0xff) } else { (read_u16(this.addr() + off) as u32, v & 0xffff) };
@@ -722,7 +722,7 @@ pub(crate) unsafe fn check_set_up_rules(name: &str, this: usize, fields: &[(usiz
     r
 }
 
-pub(crate) const COPA_AMERICA_RULE_FIELDS: [(usize, u8, u32); 15] = [(0xc2, 1, 3), (0xc7, 1, 3), (0x4a, 1, 3), (0x3c, 2, 1), (0xc3, 1, 1), (0xc4, 1, 0xa), (0x43, 1, 2),
+pub(crate) const COPA_AMERICA_RULE_FIELDS: [(u32, u8, u32); 15] = [(0xc2, 1, 3), (0xc7, 1, 3), (0x4a, 1, 3), (0x3c, 2, 1), (0xc3, 1, 1), (0xc4, 1, 0xa), (0x43, 1, 2),
     (0xc5, 1, 1), (0xc6, 1, 2), (0xc8, 1, 0), (0xbe, 1, 2), (0xbf, 1, 0), (0xc0, 1, 0), (0xc1, 1, 0), (0x49, 1, 7)];
 
 /// rule: the Copa America groups are single round robin, 3 points a win and 1 a draw, tiebreak by codes 1, 2 and 3
@@ -730,7 +730,7 @@ pub(crate) const COPA_AMERICA_RULE_FIELDS: [(usize, u8, u32); 15] = [(0xc2, 1, 3
 /// 7 substitutes and 3 changes; the date of 20 of month 2 of the competition year on weekday 5 [inference: the draw
 /// date]
 /// Original: `GoldCup::set_up_rules` (0x5e12d0, goldcup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn goldcup_set_up_rules(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn goldcup_set_up_rules(this: u32) -> u32 {
     covered!("cqk_10 copa america rules");
     let win = 3; // cqk10: the win in the Copa América groups
     goldcup_write_rule_fields(this, &COPA_AMERICA_RULE_FIELDS, win);
@@ -741,12 +741,12 @@ pub(crate) unsafe extern "thiscall" fn goldcup_set_up_rules(this: usize) -> u32 
 
 // simplification: virtual +0x3c allocates the rounds table: it does not run twice. Original only; the plan checks the rules.
 
-pub(crate) const AFRICAN_NATIONS_RULE_FIELDS: [(usize, u8, u32); 14] = [(0x43, 1, 2), (0xc6, 1, 2), (0xbe, 1, 2), (0xc2, 1, 3), (0xc7, 1, 3), (0x4a, 1, 3), (0x3c, 2, 1),
+pub(crate) const AFRICAN_NATIONS_RULE_FIELDS: [(u32, u8, u32); 14] = [(0x43, 1, 2), (0xc6, 1, 2), (0xbe, 1, 2), (0xc2, 1, 3), (0xc7, 1, 3), (0x4a, 1, 3), (0x3c, 2, 1),
     (0xc3, 1, 1), (0xc4, 1, 0xa), (0xc5, 1, 1), (0xbf, 1, 0), (0xc0, 1, 0), (0xc1, 1, 0), (0x49, 1, 7)];
 
 // simplification: virtual +0x3c allocates the rounds table: it does not run twice. Original only; the plan checks the rules.
 
-pub(crate) const OCEANIA_RULE_FIELDS: [(usize, u8, u32); 14] = [(0xc2, 1, 3), (0xc7, 1, 3), (0x4a, 1, 3), (0x43, 1, 2), (0xc6, 1, 2), (0x3c, 2, 1), (0xc3, 1, 1),
+pub(crate) const OCEANIA_RULE_FIELDS: [(u32, u8, u32); 14] = [(0xc2, 1, 3), (0xc7, 1, 3), (0x4a, 1, 3), (0x43, 1, 2), (0xc6, 1, 2), (0x3c, 2, 1), (0xc3, 1, 1),
     (0xc4, 1, 0xa), (0xc5, 1, 1), (0xbe, 1, 1), (0xbf, 1, 0), (0xc0, 1, 0), (0xc1, 1, 0), (0x49, 1, 7)];
 
 // simplification: virtual +0x3c allocates the rounds table: it does not run twice. Original only; the plan checks the rules.
@@ -754,13 +754,13 @@ pub(crate) const OCEANIA_RULE_FIELDS: [(usize, u8, u32); 14] = [(0xc2, 1, 3), (0
 /// rule: the Copa América moves on one stage when the current one ends; after the 2 group stages (on reaching 2) it
 /// builds the knockout; going past the last stage is an error
 /// Original: `GoldCup::advance_stage` (0x5e1620, goldcup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn goldcup_advance_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn goldcup_advance_stage(this: u32) {
     con_merc_cup_advance_stage_cqs11_next_stage(League(this), 0x9cd640, 0x29d, 2, 0x5e18a0, "cqs_11 mata-mata da copa america");
 }
 
 /// rule: the Copa America follows the African Nations Cup rule with two group stages (the knockout at stage 2)
 /// Original: `GoldCup::update_staff_records_for_status` (0x5e13b0, goldcup.cpp, thiscall, ret 0x18).
-pub(crate) unsafe extern "thiscall" fn goldcup_update_staff_records_for_status(this: usize, club: usize, outcome: u32, stage: u32, _a4: u32, game: usize, a6: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn goldcup_update_staff_records_for_status(this: u32, club: u32, outcome: u32, stage: u32, _a4: u32, game: u32, a6: u32) -> u32 {
     national_tournament_staff_records(1, League(this), club, outcome, stage, game, a6, 2)
 }
 
@@ -785,12 +785,12 @@ pub(crate) unsafe extern "thiscall" fn goldcup_update_staff_records_for_status(t
 /// club's link (0x7d5) and the competition's (`competition::SHORT_NAME`, 0x7d0, the record).
 /// Original: `GoldCup::build_fate_news_text` (0x5e0f50, goldcup.cpp, thiscall, ret 0x28).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn goldcup_build_fate_news_text(this: usize, club_index: u32, fate: u32, stage: u32, a3: u32, a4: u32, a5: u32, a6: u32, a7: u32, full_sentence: u32, text: usize) {
+pub(crate) unsafe extern "thiscall" fn goldcup_build_fate_news_text(this: u32, club_index: u32, fate: u32, stage: u32, a3: u32, a4: u32, a5: u32, a6: u32, a7: u32, full_sentence: u32, text: u32) {
     let this = League(this);
     let _ = a6;
     let comp = this.competition().addr();
-    let club = Club(read_usize(G_CLUB_TABLE).wrapping_add((club_index as usize).wrapping_mul(club::SIZE)));
-    let sprintf: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    let club = Club(read_usize(G_CLUB_TABLE).wrapping_add((club_index as u32).wrapping_mul(club::SIZE)));
+    let sprintf: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     let club_gender = club.short_gender_name() as i8 as i32;
     let s = stage as u8 as i8;
     // simplification: on the paths without text the original leaves al with the stage or the fate byte; the callers do not read it
@@ -800,7 +800,7 @@ pub(crate) unsafe extern "thiscall" fn goldcup_build_fate_news_text(this: usize,
         }
         covered!("cqz_14 copa america quarter finals");
         if full_sentence != 0 {
-            let sentence: unsafe extern "C" fn(u32, u32, usize, u32, u32, usize) = core::mem::transmute(FN_COMP_UTIL_WRITE_GROUP_QUALIFY_NEWS);
+            let sentence: unsafe extern "C" fn(u32, u32, u32, u32, u32, u32) = core::mem::transmute(FN_COMP_UTIL_WRITE_GROUP_QUALIFY_NEWS as usize);
             sentence(club_index, a3, comp, 6, full_sentence, text);
             return;
         }
@@ -814,7 +814,7 @@ pub(crate) unsafe extern "thiscall" fn goldcup_build_fate_news_text(this: usize,
     }
     covered!("cqz_14 copa america knockout fate");
     if full_sentence != 0 {
-        let sentence: unsafe extern "C" fn(u32, u32, u32, u32, u32, usize) = core::mem::transmute(FN_COMP_UTIL_WRITE_CUP_TIE_RESULT_NEWS);
+        let sentence: unsafe extern "C" fn(u32, u32, u32, u32, u32, u32) = core::mem::transmute(FN_COMP_UTIL_WRITE_CUP_TIE_RESULT_NEWS as usize);
         sentence(club_index, a4, a7, fate, a5, text);
         return;
     }
@@ -827,8 +827,8 @@ pub(crate) unsafe extern "thiscall" fn goldcup_build_fate_news_text(this: usize,
 
 /// Comparer for `goldcup_build_fate_news_text`: side by side into two Texts (`compare_text_writer`).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn compare_goldcup_build_fate_news_text(this: usize, club_index: u32, fate: u32, stage: u32, a3: u32, a4: u32, a5: u32, a6: u32, a7: u32, full_sentence: u32, text: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32, u32, u32, u32, u32, usize)>(IDX_GOLDCUP_BUILD_FATE_NEWS_TEXT);
+pub(crate) unsafe extern "thiscall" fn compare_goldcup_build_fate_news_text(this: u32, club_index: u32, fate: u32, stage: u32, a3: u32, a4: u32, a5: u32, a6: u32, a7: u32, full_sentence: u32, text: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32)>(IDX_GOLDCUP_BUILD_FATE_NEWS_TEXT as u32);
     compare_text_writer(text, || o(this, club_index, fate, stage, a3, a4, a5, a6, a7, full_sentence, text),
         |t| goldcup_build_fate_news_text(this, club_index, fate, stage, a3, a4, a5, a6, a7, full_sentence, t),
         || format!("goldcup_build_fate_news_text(club {}, fate {}, stage {}, full {})", club_index, fate as u8, stage as u8 as i8, full_sentence));
@@ -838,21 +838,21 @@ pub(crate) unsafe extern "thiscall" fn compare_goldcup_build_fate_news_text(this
 /// 2001...: in a 2001 game, July 2001); vtable 0x96b400, 3 stages, the rules GoldCup::set_up_rules (0x5e12d0) and the
 /// error boxes of lines 0x56 and 0x5d (`build_nations_tournament`).
 /// Original: `GoldCup::GoldCup` (0x5e0660, goldcup.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_goldcup(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_goldcup(this: u32, year: u32, record: u32) -> u32 {
     covered!("cqw_10 copa america");
     let edition = nations_cup_edition(year as i16, 1); // cqw10: the Copa América in an odd year
     build_nations_tournament(League(this), edition, record, 0x96b400, 3, 0x5e12d0, 0x9cd640, (0x56, 0x5d))
 }
 
 /// Comparer for `construct_goldcup`.
-pub(crate) unsafe extern "thiscall" fn compare_construct_goldcup(this: usize, year: u32, record: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_GOLDCUP);
+pub(crate) unsafe extern "thiscall" fn compare_construct_goldcup(this: u32, year: u32, record: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_GOLDCUP as u32);
     compare_nations_tournament_ctor("construct_goldcup", League(this), record, 0x96b400, nations_cup_edition(year as i16, 1), || o(this, year, record))
 }
 
 /// The Copa América fate templates of the knockout (stage 2), by fate byte: 1 win, 2 runners-up, 3 third place, 4
 /// fourth place, 0xff knocked out; any other, "through to next round" (0x987198).
-pub(crate) fn copa_america_fate_template(fate: u8) -> usize {
+pub(crate) fn copa_america_fate_template(fate: u8) -> u32 {
     match fate {
         1 => 0x98732c, // cqz14: "win"
         2 => 0x9872c8,
@@ -880,11 +880,11 @@ pub(crate) fn copa_america_fate_template(fate: u8) -> usize {
 /// (`exe::comp_util_shuffle_pointer_array`(vector, 8), cdecl) and the knockout built (`nations_knockout_from`, stage
 /// 2, 8 teams; no stage: the box at line 0x35e).
 /// Original: `GoldCup::create_knockout_stage` (0x5e18a0, goldcup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn goldcup_create_knockout_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn goldcup_create_knockout_stage(this: u32) {
     let this = League(this);
     #[allow(clippy::type_complexity)]
-    let construct: unsafe extern "thiscall" fn(usize, usize, u32, usize, u32, usize, usize, u32, u32, u32, u32, usize, usize, u32, u32, u32, u32, u32, u32, u32, i32, u32, u32) -> usize =
-        core::mem::transmute(FN_LEAGUE_STAGE_LEAGUE_STAGE);
+    let construct: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, i32, u32, u32) -> u32 =
+        core::mem::transmute(FN_LEAGUE_STAGE_LEAGUE_STAGE as usize);
     let league = this;
     let p = exe::crt_operator_new(0xee);
     let thirds = if p != 0 {
@@ -895,9 +895,9 @@ pub(crate) unsafe extern "thiscall" fn goldcup_create_knockout_stage(this: usize
     };
     // the original reads the temporary stage's table without checking the new (a null stage faults, as here)
     for g in -1i8..2 {
-        let row = League(thirds).table() + (g + 1) as usize * league_table_row::SIZE;
+        let row = League(thirds).table() + (g + 1) as u32 * league_table_row::SIZE;
         let third = League(copa_america_group(league, g)).table() + 2 * league_table_row::SIZE; // cx07_2: the third of each group
-        core::ptr::copy_nonoverlapping(third as *const u8, row as *mut u8, league_table_row::SIZE);
+        core::ptr::copy_nonoverlapping(third as *const u8, row as *mut u8, league_table_row::SIZE as usize);
         write_usize(row + league_table_row::POSITION_HISTORY, 0);
     }
     exe::league_sort_table(thirds, 0);
@@ -905,7 +905,7 @@ pub(crate) unsafe extern "thiscall" fn goldcup_create_knockout_stage(this: usize
     if teams == 0 {
         return show_error_at(GOLDCUP_SOURCE, 0x30b);
     }
-    let mut k = 0usize;
+    let mut k = 0u32;
     for g in -1i8..2 {
         let group = copa_america_group(league, g);
         for r in 0..2 {
@@ -915,16 +915,16 @@ pub(crate) unsafe extern "thiscall" fn goldcup_create_knockout_stage(this: usize
     }
     let best_thirds = 2; // cx07_2: the best thirds that go through
     for r in 0..best_thirds {
-        write_usize(teams + (6 + r as usize) * 4, table_row_club(thirds, r));
+        write_usize(teams + (6 + r as u32) * 4, table_row_club(thirds, r));
     }
     covered!("cx07_2 copa america quarter-finalists");
-    let progress: unsafe extern "thiscall" fn(usize, usize, i32, u32, u32, u32) = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::SET_CLUB_PROGRESS));
+    let progress: unsafe extern "thiscall" fn(u32, u32, i32, u32, u32, u32) = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::SET_CLUB_PROGRESS)) as usize);
     progress(this.addr(), table_row_club(thirds, 2), -1, 3, 3, 3);
     for g in -1i8..2 {
         let group = copa_america_group(league, g);
-        let update: unsafe extern "thiscall" fn(usize) = core::mem::transmute(read_usize(read_usize(group) + league_vtable::UPDATE_POSITIONS_AND_STATUS));
+        let update: unsafe extern "thiscall" fn(u32) = core::mem::transmute((read_usize(read_usize(group) + league_vtable::UPDATE_POSITIONS_AND_STATUS)) as usize);
         update(group);
-        let announce: unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32) = core::mem::transmute(read_usize(read_usize(group) + comp_vtable::ANNOUNCE_TEAM_STATUS));
+        let announce: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32) = core::mem::transmute((read_usize(read_usize(group) + comp_vtable::ANNOUNCE_TEAM_STATUS)) as usize);
         // simplification: the original pushes a dword whose low byte is the group and whose high bytes are stack
         // leftovers; the announcement reads the byte
         let third = table_row_club(group, 2);
@@ -938,7 +938,7 @@ pub(crate) unsafe extern "thiscall" fn goldcup_create_knockout_stage(this: usize
         announce(group, table_row_club(group, 3), 0xfe, g as u8 as u32, 0, 0);
     }
     if thirds != 0 {
-        let destroy: unsafe extern "thiscall" fn(usize, u32) = core::mem::transmute(read_usize(read_usize(thirds) + comp_vtable::SCALAR_DELETING_DESTRUCTOR));
+        let destroy: unsafe extern "thiscall" fn(u32, u32) = core::mem::transmute((read_usize(read_usize(thirds) + comp_vtable::SCALAR_DELETING_DESTRUCTOR)) as usize);
         destroy(thirds, 1);
     }
     exe::comp_util_shuffle_pointer_array(teams, 8);
@@ -947,8 +947,8 @@ pub(crate) unsafe extern "thiscall" fn goldcup_create_knockout_stage(this: usize
 
 /// Comparer for `goldcup_create_knockout_stage`: only the original (the stages allocate, the draw is shuffled and the
 /// first round drawn, the statuses announced); then the plan (`check_nations_knockout`).
-pub(crate) unsafe extern "thiscall" fn compare_goldcup_create_knockout_stage(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_GOLDCUP_CREATE_KNOCKOUT_STAGE)(this);
+pub(crate) unsafe extern "thiscall" fn compare_goldcup_create_knockout_stage(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_GOLDCUP_CREATE_KNOCKOUT_STAGE as u32)(this);
     check_nations_knockout("goldcup_create_knockout_stage", League(this), 2);
 }
 
@@ -956,15 +956,15 @@ pub(crate) unsafe extern "thiscall" fn compare_goldcup_create_knockout_stage(thi
 /// stages (below 2) current 1, 2→5, 3→9, 4→10; best 1, 2, 3→1, 4→10; worst 1, 2→5, 3→9, 4→10; afterwards as they
 /// come.
 /// Original: `GoldCup::set_club_progress` (0x5e2500, goldcup.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn goldcup_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
+pub(crate) unsafe extern "thiscall" fn goldcup_set_club_progress(this: u32, club: u32, stage: u32, current: u32, best: u32, worst: u32) {
     covered!("cx07_2 copa america progress");
     group_championship_progress(this, club, stage, current, best, worst, 2, [[5, 5, 9, 0xa], [1, 1, 1, 0xa], [5, 5, 9, 0xa]]); // cx07_2: the Copa América codes
 }
 
 /// Comparer for `goldcup_set_club_progress`: side by side on the 3 bytes of the nation's entry
 /// (`compare_group_championship_progress` of cx04_5).
-pub(crate) unsafe extern "thiscall" fn compare_goldcup_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32)>(IDX_GOLDCUP_SET_CLUB_PROGRESS);
+pub(crate) unsafe extern "thiscall" fn compare_goldcup_set_club_progress(this: u32, club: u32, stage: u32, current: u32, best: u32, worst: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32)>(IDX_GOLDCUP_SET_CLUB_PROGRESS as u32);
     compare_group_championship_progress("goldcup_set_club_progress", this, club, || o(this, club, stage, current, best, worst),
         || goldcup_set_club_progress(this, club, stage, current, best, worst));
 }
@@ -977,11 +977,11 @@ pub(crate) unsafe extern "thiscall" fn compare_goldcup_set_club_progress(this: u
 /// read) into `.stages()`[stage]; the vector and the round table freed (`exe::crt_free`). No stage: the box at line
 /// `line` of `file`. Otherwise its first round is set up (`exe::cup_set_up_round`(stage, 0)) and
 /// `.set_current_stage(stage)`.
-pub(crate) unsafe fn nations_knockout_from(this: League, stage: u32, count: u32, teams: usize, file: usize, line: u32) {
+pub(crate) unsafe fn nations_knockout_from(this: League, stage: u32, count: u32, teams: u32, file: u32, line: u32) {
     #[allow(clippy::type_complexity)]
-    let construct: unsafe extern "thiscall" fn(usize, usize, u32, usize, u32, usize, usize, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> usize =
-        core::mem::transmute(FN_CUP_STAGE_CUP_STAGE);
-    let create: unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, usize) -> usize = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE));
+    let construct: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32 =
+        core::mem::transmute(FN_CUP_STAGE_CUP_STAGE as usize);
+    let create: unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE)) as usize);
     let (mut rounds, mut id) = (0i16, 0i16);
     let table = create(this.addr(), stage, &mut rounds, &mut id, 0);
     let p = exe::crt_operator_new(0xb2);
@@ -990,20 +990,20 @@ pub(crate) unsafe fn nations_knockout_from(this: League, stage: u32, count: u32,
     } else {
         0
     };
-    write_usize(this.stages() + stage as usize * 4, knockout);
+    write_usize(this.stages() + stage as u32 * 4, knockout);
     exe::crt_free(teams);
     exe::crt_free(table);
-    let knockout = read_usize(this.stages() + stage as usize * 4);
+    let knockout = read_usize(this.stages() + stage as u32 * 4);
     if knockout == 0 {
         return show_error_at(file, line);
     }
     exe::cup_set_up_round(knockout, 0);
-    this.set_current_stage(stage as usize);
+    this.set_current_stage(stage as u32);
 }
 
 /// The plan of a knockout builder that only the original runs: the stage at `.stages()`[stage] and
 /// `.current_stage()` = stage.
-pub(crate) unsafe fn check_nations_knockout(name: &str, this: League, stage: usize) {
+pub(crate) unsafe fn check_nations_knockout(name: &str, this: League, stage: u32) {
     let ok = this.stages() != 0 && read_usize(this.stages() + stage * 4) != 0 && this.current_stage() == stage;
     SCOREBOARD.record(ok, || format!("{}({:#x}): stage {} (knockout expected at {})", name, this.addr(), this.current_stage() as i32, stage));
 }
@@ -1011,20 +1011,20 @@ pub(crate) unsafe fn check_nations_knockout(name: &str, this: League, stage: usi
 /// The table of group `g` of the Copa América: group A (−1) is the cup's own table, B and C the stages 0 and 1.
 /// The club of row `row` of a league's table (League::get_table_row, the club at the row's start); the same helper as
 /// the cx05_3 item's, which is still held in the queue (28/11/2026: cx07_2 came in calling it).
-pub(crate) unsafe fn table_row_club(league: usize, row: i32) -> usize {
+pub(crate) unsafe fn table_row_club(league: u32, row: i32) -> u32 {
     read_usize(exe::league_get_table_row(league, row) + league_table_row::CLUB)
 }
 
-pub(crate) unsafe fn copa_america_group(this: League, g: i8) -> usize {
-    if g == -1 { this.addr() } else { read_usize(this.stages() + g as usize * 4) }
+pub(crate) unsafe fn copa_america_group(this: League, g: i8) -> u32 {
+    if g == -1 { this.addr() } else { read_usize(this.stages() + g as u32 * 4) }
 }
 
 /// The file name of goldcup.cpp for the error boxes.
-pub(crate) const GOLDCUP_SOURCE: usize = 0x9cd640;
+pub(crate) const GOLDCUP_SOURCE: u32 = 0x9cd640;
 
 /// Destroys the Copa América (`drop_nations_tournament` of cx05_1 with its vtable).
 /// Original: `GoldCup::~GoldCup` (0x5e0840, goldcup.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_goldcup(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_goldcup(this: u32) {
     covered!("cx07_1 copa america destroyed");
     drop_nations_tournament(League(this), GOLDCUP_VTABLE);
 }
@@ -1032,18 +1032,18 @@ pub(crate) unsafe extern "thiscall" fn drop_goldcup(this: usize) {
 /// The scalar deleting destructor of the Copa América: `GoldCup::~GoldCup` and, with bit 0 of `flags`, the object
 /// (`delete_through` of cx03_3).
 /// Original: `GoldCup::scalar_deleting_destructor` (0x5e0820, goldcup.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_goldcup(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_goldcup(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x5e0840)
 }
 
 /// Comparers of the destructors and of the base virtuals: they free memory or show the error box (cannot run twice);
 /// only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_drop_goldcup(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_GOLDCUP)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_goldcup(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_GOLDCUP as u32)(this)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_goldcup(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_GOLDCUP)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_goldcup(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_GOLDCUP as u32)(this, flags)
 }
 
 /// Builds the static array of four T2K font objects at 0xaebdf4 (the C runtime's vector constructor with
@@ -1128,7 +1128,7 @@ pub(crate) unsafe extern "C" fn rect_overlap_area(a0: i32, a1: i32, a2: i32, a3:
 
 /// Frees an image: its pixel buffer (+0xc, cleared) and then the image header itself; nothing without an image.
 /// Original: `gui_free_image` (0x5e42b0, goldcup.cpp, cdecl).
-pub(crate) unsafe extern "C" fn gui_free_image(image: usize) {
+pub(crate) unsafe extern "C" fn gui_free_image(image: u32) {
     if image == 0 {
         return;
     }
@@ -1192,7 +1192,7 @@ pub(crate) unsafe extern "C" fn graphics_shutdown_display() {
         user32_set_cursor(saved);
     }
     write_usize(SAVED_SYSTEM_CURSOR, 0);
-    let destroy_cursor: unsafe extern "system" fn(usize) -> i32 = core::mem::transmute(read_usize(0x9671d0)); // DestroyCursor
+    let destroy_cursor: unsafe extern "system" fn(u32) -> i32 = core::mem::transmute(read_usize(0x9671d0) as usize); // DestroyCursor
     for cursor in [CURSOR_BUSY, CURSOR_NORMAL, CURSOR_POINTING] {
         let c = read_usize(cursor);
         if c != 0 {
@@ -1211,17 +1211,17 @@ pub(crate) unsafe extern "C" fn graphics_shutdown_display() {
         com_call0(read_usize(DIRECTDRAW), 8);
         write_usize(DIRECTDRAW, 0);
     }
-    let show_window: unsafe extern "system" fn(usize, i32) -> i32 = core::mem::transmute(read_usize(0x967204)); // ShowWindow
+    let show_window: unsafe extern "system" fn(u32, i32) -> i32 = core::mem::transmute(read_usize(0x967204) as usize); // ShowWindow
     show_window(read_usize(MAIN_WINDOW), 0);
     let window = read_usize(MAIN_WINDOW);
     if window != 0 {
-        let destroy_window: unsafe extern "system" fn(usize) -> i32 = core::mem::transmute(read_usize(0x9671cc)); // DestroyWindow
+        let destroy_window: unsafe extern "system" fn(u32) -> i32 = core::mem::transmute(read_usize(0x9671cc) as usize); // DestroyWindow
         destroy_window(window);
         write_usize(MAIN_WINDOW, 0);
     }
     covered!("cx07_11 display shut down");
     for font in 1..=7 {
-        for c in 0x20..=0xffusize {
+        for c in 0x20..=0xffu32 {
             let bitmap = read_usize(FONT_TABLE + font * FONT_SLOT_SIZE + FONT_GLYPHS + c * FONT_GLYPH_SIZE + FONT_GLYPH_BITMAP);
             if bitmap != 0 {
                 exe::crt_free(bitmap);
@@ -1233,26 +1233,26 @@ pub(crate) unsafe extern "C" fn graphics_shutdown_display() {
 /// Comparers. What draws, sets cursors, releases DirectDraw or frees memory runs only the original; the pure helpers
 /// (`clip_rect_to_surface`, `rect_overlap_area`, the getters) side by side.
 pub(crate) unsafe extern "C" fn compare_t2k_fonts_static_init() -> i32 {
-    original_fn::<unsafe extern "C" fn() -> i32>(IDX_T2K_FONTS_STATIC_INIT)()
+    original_fn::<unsafe extern "C" fn() -> i32>(IDX_T2K_FONTS_STATIC_INIT as u32)()
 }
 
 pub(crate) unsafe extern "C" fn compare_t2k_fonts_static_destroy() {
-    original_fn::<unsafe extern "C" fn()>(IDX_T2K_FONTS_STATIC_DESTROY)()
+    original_fn::<unsafe extern "C" fn()>(IDX_T2K_FONTS_STATIC_DESTROY as u32)()
 }
 
 pub(crate) unsafe extern "C" fn compare_graphics_restore_lost_surfaces() {
-    original_fn::<unsafe extern "C" fn()>(IDX_GRAPHICS_RESTORE_LOST_SURFACES)()
+    original_fn::<unsafe extern "C" fn()>(IDX_GRAPHICS_RESTORE_LOST_SURFACES as u32)()
 }
 
 pub(crate) unsafe extern "C" fn compare_graphics_is_full_screen() -> u32 {
-    let r = original_fn::<unsafe extern "C" fn() -> u32>(IDX_GRAPHICS_IS_FULL_SCREEN)();
+    let r = original_fn::<unsafe extern "C" fn() -> u32>(IDX_GRAPHICS_IS_FULL_SCREEN as u32)();
     let c = graphics_is_full_screen();
     SCOREBOARD.record(r == c, || format!("graphics_is_full_screen: original {} rust {}", r, c));
     r
 }
 
 pub(crate) unsafe extern "C" fn compare_clip_rect_to_surface(x0: i32, y0: i32, x1: i32, y1: i32, out: *mut [i32; 4]) -> u32 {
-    let r = original_fn::<unsafe extern "C" fn(i32, i32, i32, i32, *mut [i32; 4]) -> u32>(IDX_CLIP_RECT_TO_SURFACE)(x0, y0, x1, y1, out);
+    let r = original_fn::<unsafe extern "C" fn(i32, i32, i32, i32, *mut [i32; 4]) -> u32>(IDX_CLIP_RECT_TO_SURFACE as u32)(x0, y0, x1, y1, out);
     let original = if out.is_null() { [0; 4] } else { *out };
     let mut copy = original;
     let c = clip_rect_to_surface(x0, y0, x1, y1, if out.is_null() { core::ptr::null_mut() } else { &mut copy });
@@ -1262,38 +1262,38 @@ pub(crate) unsafe extern "C" fn compare_clip_rect_to_surface(x0: i32, y0: i32, x
 
 #[allow(clippy::too_many_arguments)]
 pub(crate) unsafe extern "C" fn compare_rect_overlap_area(a0: i32, a1: i32, a2: i32, a3: i32, b0: i32, b1: i32, b2: i32, b3: i32) -> i32 {
-    let r = original_fn::<unsafe extern "C" fn(i32, i32, i32, i32, i32, i32, i32, i32) -> i32>(IDX_RECT_OVERLAP_AREA)(a0, a1, a2, a3, b0, b1, b2, b3);
+    let r = original_fn::<unsafe extern "C" fn(i32, i32, i32, i32, i32, i32, i32, i32) -> i32>(IDX_RECT_OVERLAP_AREA as u32)(a0, a1, a2, a3, b0, b1, b2, b3);
     let c = rect_overlap_area(a0, a1, a2, a3, b0, b1, b2, b3);
     SCOREBOARD.record(r == c, || format!("rect_overlap_area({:?}, {:?}): original {} rust {}", [a0, a1, a2, a3], [b0, b1, b2, b3], r, c));
     r
 }
 
-pub(crate) unsafe extern "C" fn compare_gui_free_image(image: usize) {
-    original_fn::<unsafe extern "C" fn(usize)>(IDX_GUI_FREE_IMAGE)(image)
+pub(crate) unsafe extern "C" fn compare_gui_free_image(image: u32) {
+    original_fn::<unsafe extern "C" fn(u32)>(IDX_GUI_FREE_IMAGE as u32)(image)
 }
 
 pub(crate) unsafe extern "C" fn compare_get_cursor_mode() -> u32 {
-    let r = original_fn::<unsafe extern "C" fn() -> u32>(IDX_GET_CURSOR_MODE)();
+    let r = original_fn::<unsafe extern "C" fn() -> u32>(IDX_GET_CURSOR_MODE as u32)();
     let c = get_cursor_mode();
     SCOREBOARD.record(r == c, || format!("get_cursor_mode: original {} rust {}", r, c));
     r
 }
 
 pub(crate) unsafe extern "C" fn compare_set_cursor_mode(mode: u32) {
-    original_fn::<unsafe extern "C" fn(u32)>(IDX_SET_CURSOR_MODE)(mode)
+    original_fn::<unsafe extern "C" fn(u32)>(IDX_SET_CURSOR_MODE as u32)(mode)
 }
 
 pub(crate) unsafe extern "C" fn compare_reapply_cursor_mode() {
-    original_fn::<unsafe extern "C" fn()>(IDX_REAPPLY_CURSOR_MODE)()
+    original_fn::<unsafe extern "C" fn()>(IDX_REAPPLY_CURSOR_MODE as u32)()
 }
 
 pub(crate) unsafe extern "C" fn compare_set_software_cursor_flag(on: u32) {
-    original_fn::<unsafe extern "C" fn(u32)>(IDX_SET_SOFTWARE_CURSOR_FLAG)(on);
+    original_fn::<unsafe extern "C" fn(u32)>(IDX_SET_SOFTWARE_CURSOR_FLAG as u32)(on);
     SCOREBOARD.record(read_u32(SOFTWARE_CURSOR) == on, || format!("set_software_cursor_flag({}): the flag reads {}", on, read_u32(SOFTWARE_CURSOR)));
 }
 
 pub(crate) unsafe extern "C" fn compare_graphics_shutdown_display() {
-    original_fn::<unsafe extern "C" fn()>(IDX_GRAPHICS_SHUTDOWN_DISPLAY)()
+    original_fn::<unsafe extern "C" fn()>(IDX_GRAPHICS_SHUTDOWN_DISPLAY as u32)()
 }
 
 /// Copies the rectangle (x0, y0)-(x1, y1) of the back buffer to the screen and marks the screen as updated.
@@ -1316,7 +1316,7 @@ pub(crate) unsafe extern "C" fn graphics_flip_rect(x0: i32, y0: i32, x1: i32, y1
         return;
     }
     if read_u32(GREYSCALE_UPDATES) != 0 {
-        let grey: unsafe extern "C" fn(i32, i32, i32, i32) = core::mem::transmute(FN_GUI_GREYSCALE_RECT); // gui_greyscale_rect
+        let grey: unsafe extern "C" fn(i32, i32, i32, i32) = core::mem::transmute(FN_GUI_GREYSCALE_RECT as usize); // gui_greyscale_rect
         grey(x0, y0, x1, y1);
     }
     if read_u32(SOFTWARE_CURSOR) != 0 && cursor_over(x0, y0, x1, y1) {
@@ -1325,16 +1325,16 @@ pub(crate) unsafe extern "C" fn graphics_flip_rect(x0: i32, y0: i32, x1: i32, y1
     rect[2] += 1;
     rect[3] += 1;
     if read_u32(FULL_SCREEN) != 0 {
-        let blt_fast: unsafe extern "system" fn(usize, i32, i32, usize, *const [i32; 4], u32) -> i32 = core::mem::transmute(read_usize(read_usize(primary) + 0x1c));
+        let blt_fast: unsafe extern "system" fn(u32, i32, i32, u32, *const [i32; 4], u32) -> i32 = core::mem::transmute((read_usize(read_usize(primary) + 0x1c)) as usize);
         blt_fast(primary, rect[0], rect[1], read_usize(BACK_BUFFER), &rect, 0x10);
     } else {
         let mut window = [0i32; 4];
-        let get_window_rect: unsafe extern "system" fn(usize, *mut [i32; 4]) -> i32 = core::mem::transmute(read_usize(0x9671a8)); // GetWindowRect
+        let get_window_rect: unsafe extern "system" fn(u32, *mut [i32; 4]) -> i32 = core::mem::transmute(read_usize(0x9671a8) as usize); // GetWindowRect
         get_window_rect(read_usize(MAIN_WINDOW), &mut window);
         let left = window[0] + read_i32(WINDOW_FRAME_X) + rect[0];
         let top = window[1] + read_i32(WINDOW_CAPTION_Y) + rect[1];
         let dest = [left, top, left - rect[0] + rect[2], top - rect[1] + rect[3]];
-        let blt: unsafe extern "system" fn(usize, *const [i32; 4], usize, *const [i32; 4], u32, usize) -> i32 = core::mem::transmute(read_usize(read_usize(primary) + 0x14));
+        let blt: unsafe extern "system" fn(u32, *const [i32; 4], u32, *const [i32; 4], u32, u32) -> i32 = core::mem::transmute((read_usize(read_usize(primary) + 0x14)) as usize);
         blt(read_usize(PRIMARY_SURFACE), &dest, read_usize(BACK_BUFFER), &rect, 0x1000000, 0);
     }
     if read_u32(SOFTWARE_CURSOR) != 0 && cursor_over(x0, y0, x1, y1) {
@@ -1346,7 +1346,7 @@ pub(crate) unsafe extern "C" fn graphics_flip_rect(x0: i32, y0: i32, x1: i32, y1
 /// Packs red, green and blue (their low bytes) into a 16-bit pixel of the format `format` (the screen's when null):
 /// 565 when the green mask is 0x7e0, otherwise 555. 0 when the display is off.
 /// Original: `graphics_rgb_to_pixel` (0x5e4800, goldcup.cpp, cdecl).
-pub(crate) unsafe extern "C" fn graphics_rgb_to_pixel(red: u32, green: u32, blue: u32, format: usize) -> u16 {
+pub(crate) unsafe extern "C" fn graphics_rgb_to_pixel(red: u32, green: u32, blue: u32, format: u32) -> u16 {
     if read_u32(DISPLAY_OFF) != 0 {
         return 0;
     }
@@ -1357,7 +1357,7 @@ pub(crate) unsafe extern "C" fn graphics_rgb_to_pixel(red: u32, green: u32, blue
 /// screen's when null). Nothing when the display is off. Returns the last quotient (the blue byte), as the original
 /// leaves it in eax (the display flag when the display is off).
 /// Original: `gui_colour_to_rgb` (0x5e49f0, goldcup.cpp, cdecl).
-pub(crate) unsafe extern "C" fn gui_colour_to_rgb(colour: u32, red: *mut u8, green: *mut u8, blue: *mut u8, format: usize) -> u32 {
+pub(crate) unsafe extern "C" fn gui_colour_to_rgb(colour: u32, red: *mut u8, green: *mut u8, blue: *mut u8, format: u32) -> u32 {
     if read_u32(DISPLAY_OFF) != 0 {
         return read_u32(DISPLAY_OFF);
     }
@@ -1373,7 +1373,7 @@ pub(crate) unsafe extern "C" fn gui_colour_to_rgb(colour: u32, red: *mut u8, gre
 /// (its low byte; channel × percent / 100), caps each at 0xff and packs it again (`pack_pixel`). 0 when the display is
 /// off.
 /// Original: `gui_scale_colour` (0x5e4890, goldcup.cpp, cdecl).
-pub(crate) unsafe extern "C" fn gui_scale_colour(colour: u32, percent: u32, format: usize) -> u16 {
+pub(crate) unsafe extern "C" fn gui_scale_colour(colour: u32, percent: u32, format: u32) -> u16 {
     if read_u32(DISPLAY_OFF) != 0 {
         return 0;
     }
@@ -1392,12 +1392,12 @@ pub(crate) unsafe extern "C" fn font_get_height(font: i16) -> u32 {
     let scaled = (0x5e5cea as *const u8).read() != 0xb8;
     let scale = |h: u32| if scaled { ((h as u64 * 0xa0ff_ffff) >> 32) as u32 + 1 } else { h };
     if read_i32(G_FONT_MODE) != -1 {
-        return BUILT_IN_FONT_HEIGHTS.get(font as i32 as u32 as usize).map_or(0, |&h| scale(h));
+        return BUILT_IN_FONT_HEIGHTS.get(font as i32 as u32 as u32 as usize).map_or(0, |&h| scale(h));
     }
     if font == -1 {
         return 0;
     }
-    scale(read_u32(FONT_TABLE.wrapping_add((font as isize as usize).wrapping_mul(FONT_SLOT_SIZE))))
+    scale(read_u32(FONT_TABLE.wrapping_add((font as i32 as u32).wrapping_mul(FONT_SLOT_SIZE))))
 }
 
 /// Returns the spacing between character `index` of the 16-bit string `text` and the character before it in bitmap
@@ -1405,18 +1405,18 @@ pub(crate) unsafe extern "C" fn font_get_height(font: i16) -> u32 {
 /// previous character's +4 (the bar '|' counted as a space), never below 0. 0 for font −1, without a string or at its
 /// end.
 /// Original: `font_glyph_gap` (0x5e5d60, goldcup.cpp, cdecl).
-pub(crate) unsafe extern "C" fn font_glyph_gap(font: i16, text: usize, index: i32) -> i32 {
+pub(crate) unsafe extern "C" fn font_glyph_gap(font: i16, text: u32, index: i32) -> i32 {
     if font == -1 || text == 0 {
         return 0;
     }
-    let base = FONT_TABLE.wrapping_add((font as isize as usize).wrapping_mul(FONT_SLOT_SIZE));
-    let current = read_u16(text.wrapping_add((index as usize).wrapping_mul(2)));
+    let base = FONT_TABLE.wrapping_add((font as i32 as u32).wrapping_mul(FONT_SLOT_SIZE));
+    let current = read_u16(text.wrapping_add((index as u32).wrapping_mul(2)));
     if current == 0 {
         return 0;
     }
-    let previous = read_u16(text.wrapping_add((index as usize).wrapping_mul(2)).wrapping_sub(2));
-    let space = |c: u16| if c == b'|' as u16 { b' ' as usize } else { c as usize };
-    let glyph = |c: usize| base + FONT_GLYPHS + c * FONT_GLYPH_SIZE;
+    let previous = read_u16(text.wrapping_add((index as u32).wrapping_mul(2)).wrapping_sub(2));
+    let space = |c: u16| if c == b'|' as u16 { b' ' as u32 } else { c as u32 };
+    let glyph = |c: u32| base + FONT_GLYPHS + c * FONT_GLYPH_SIZE;
     let gap = read_i32(base + bitmap_font::SPACE_GLYPH_WIDTH).wrapping_mul(3) / 4 - read_i32(glyph(space(current))) - read_i32(glyph(space(previous)) + 4);
     gap.max(0)
 }
@@ -1438,9 +1438,9 @@ pub(crate) unsafe extern "C" fn text_caret_glyph_callback(x: i32) -> i32 {
 /// bytes), which becomes the code the digits give (sscanf "#%4x#"). Returns the number of codes, or `out` itself for an
 /// empty string (as the original leaves eax).
 /// Original: `text_decode_hash_escapes` (0x5e5060, goldcup.cpp, cdecl).
-pub(crate) unsafe extern "C" fn text_decode_hash_escapes(out: usize, text: usize) -> u32 {
-    let is_hex_digit: unsafe extern "C" fn(i32) -> i32 = core::mem::transmute(FN_947063); // isxdigit
-    let scan: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_946FD8); // sscanf
+pub(crate) unsafe extern "C" fn text_decode_hash_escapes(out: u32, text: u32) -> u32 {
+    let is_hex_digit: unsafe extern "C" fn(i32) -> i32 = core::mem::transmute(FN_947063 as usize); // isxdigit
+    let scan: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_946FD8 as usize); // sscanf
     let len = c_string_len(text) as i32;
     if len <= 0 {
         write_u16(out, 0);
@@ -1448,18 +1448,18 @@ pub(crate) unsafe extern "C" fn text_decode_hash_escapes(out: usize, text: usize
     }
     let (mut i, mut count) = (0i32, 0u32);
     while i < len {
-        let p = text + i as usize;
+        let p = text + i as u32;
         let mut code = read_u8(p) as u32;
         if code == b'#' as u32 && i < len - 5 && read_u8(p + 5) == b'#' && (1..5).all(|k| is_hex_digit(read_u8(p + k) as i8 as i32) != 0)
             && scan(p, 0x9cda78, &mut code as *mut u32) == 1 { // "#%4x#"
             covered!("cx07_12 hash escape");
             i += 5;
         }
-        write_u16(out + count as usize * 2, code as u16);
+        write_u16(out + count as u32 * 2, code as u16);
         count += 1;
         i += 1;
     }
-    write_u16(out + count as usize * 2, 0);
+    write_u16(out + count as u32 * 2, 0);
     count
 }
 
@@ -1468,7 +1468,7 @@ pub(crate) unsafe extern "C" fn text_decode_hash_escapes(out: usize, text: usize
 /// a back buffer or a glyph, when the glyph does not lie fully on the screen (`clip_rect_to_surface`) or when the lock
 /// fails (Lock with 0x21, DDLOCK_WAIT | DDLOCK_WRITEONLY [inference]).
 /// Original: `gui_draw_glyph` (0x5e3ce0, goldcup.cpp, cdecl).
-pub(crate) unsafe extern "C" fn gui_draw_glyph(x: i32, y: i32, colour: u32, glyph: usize) {
+pub(crate) unsafe extern "C" fn gui_draw_glyph(x: i32, y: i32, colour: u32, glyph: u32) {
     if read_u32(DISPLAY_OFF) != 0 || read_usize(BACK_BUFFER) == 0 || glyph == 0 {
         return;
     }
@@ -1477,21 +1477,21 @@ pub(crate) unsafe extern "C" fn gui_draw_glyph(x: i32, y: i32, colour: u32, glyp
     if clip_rect_to_surface(x, y, x + w - 1, y + h - 1, &mut rect) == 0 {
         return;
     }
-    let mut desc = [0u8; SURFACE_DESC_SIZE];
+    let mut desc = [0u8; SURFACE_DESC_SIZE as usize];
     if !lock_back_buffer(&rect, &mut desc, 0x21) {
         return;
     }
-    let pitch = read_i32(desc.as_ptr() as usize + SURFACE_DESC_PITCH) / 2;
-    let mut pixel = read_usize(desc.as_ptr() as usize + SURFACE_DESC_SURFACE);
+    let pitch = read_i32(desc.as_ptr() as u32 + SURFACE_DESC_PITCH) / 2;
+    let mut pixel = read_usize(desc.as_ptr() as u32 + SURFACE_DESC_SURFACE);
     let mut mask = glyph + 2;
     for _ in 0..h {
-        for col in 0..w.max(0) as usize {
+        for col in 0..w.max(0) as u32 {
             if read_u8(mask + col) != 0 {
                 write_u16(pixel + col * 2, colour as u16);
             }
         }
-        mask += w as usize;
-        pixel = pixel.wrapping_add(((pitch as isize) * 2) as usize);
+        mask += w as u32;
+        pixel = pixel.wrapping_add(((pitch as i32) * 2) as u32);
     }
     unlock_back_buffer();
 }
@@ -1505,7 +1505,7 @@ pub(crate) unsafe extern "C" fn gui_draw_glyph(x: i32, y: i32, colour: u32, glyp
 /// row copied (width × 2 bytes, the surface pitch between rows); the screen's pixel format (0x20 bytes) into +0x10; the
 /// back buffer unlocked.
 /// Original: `gui_save_screen_image` (0x5e3dd0, goldcup.cpp, cdecl).
-pub(crate) unsafe extern "C" fn gui_save_screen_image(x0: i32, y0: i32, x1: i32, y1: i32, image: usize) -> usize {
+pub(crate) unsafe extern "C" fn gui_save_screen_image(x0: i32, y0: i32, x1: i32, y1: i32, image: u32) -> u32 {
     if read_u32(DISPLAY_OFF) != 0 || read_usize(BACK_BUFFER) == 0 {
         return 0;
     }
@@ -1517,7 +1517,7 @@ pub(crate) unsafe extern "C" fn gui_save_screen_image(x0: i32, y0: i32, x1: i32,
     let target = if image != 0 && read_i32(image) == w && read_i32(image + 4) == h {
         image
     } else {
-        let calloc: unsafe extern "C" fn(u32, u32) -> usize = core::mem::transmute(FN_CRT_CALLOC); // calloc
+        let calloc: unsafe extern "C" fn(u32, u32) -> u32 = core::mem::transmute(FN_CRT_CALLOC as usize); // calloc
         let new = calloc(1, 0x30);
         if new == 0 {
             return 0;
@@ -1533,7 +1533,7 @@ pub(crate) unsafe extern "C" fn gui_save_screen_image(x0: i32, y0: i32, x1: i32,
         }
         new
     };
-    let mut desc = [0u8; SURFACE_DESC_SIZE];
+    let mut desc = [0u8; SURFACE_DESC_SIZE as usize];
     if !lock_back_buffer(&rect, &mut desc, 0x11) {
         if target != image {
             gui_free_image(target);
@@ -1541,13 +1541,13 @@ pub(crate) unsafe extern "C" fn gui_save_screen_image(x0: i32, y0: i32, x1: i32,
         return 0;
     }
     covered!("cx07_12 screen image saved");
-    let pitch = read_i32(desc.as_ptr() as usize + SURFACE_DESC_PITCH) / 2;
-    let mut src = read_usize(desc.as_ptr() as usize + SURFACE_DESC_SURFACE);
+    let pitch = read_i32(desc.as_ptr() as u32 + SURFACE_DESC_PITCH) / 2;
+    let mut src = read_usize(desc.as_ptr() as u32 + SURFACE_DESC_SURFACE);
     let mut dst = read_usize(target + gui_image::PIXELS);
     for _ in rect[1]..=rect[3] {
-        let row = (read_i32(target) * 2) as usize;
-        core::ptr::copy(src as *const u8, dst as *mut u8, row);
-        src = src.wrapping_add(((pitch as isize) * 2) as usize);
+        let row = (read_i32(target) * 2) as u32;
+        core::ptr::copy(src as *const u8, dst as *mut u8, row as usize);
+        src = src.wrapping_add(((pitch as i32) * 2) as u32);
         dst += row;
     }
     core::ptr::copy_nonoverlapping(SCREEN_PIXEL_FORMAT as *const u8, (target + gui_image::PIXEL_FORMAT) as *mut u8, 0x20);
@@ -1559,7 +1559,7 @@ pub(crate) unsafe extern "C" fn gui_save_screen_image(x0: i32, y0: i32, x1: i32,
 /// when the display is off, without a back buffer or an image, when the image does not lie fully on the screen or when
 /// the lock (0x21) fails.
 /// Original: `gui_restore_screen_image` (0x5e3fd0, goldcup.cpp, cdecl).
-pub(crate) unsafe extern "C" fn gui_restore_screen_image(x: i32, y: i32, image: usize) {
+pub(crate) unsafe extern "C" fn gui_restore_screen_image(x: i32, y: i32, image: u32) {
     if read_u32(DISPLAY_OFF) != 0 || read_usize(BACK_BUFFER) == 0 || image == 0 {
         return;
     }
@@ -1567,17 +1567,17 @@ pub(crate) unsafe extern "C" fn gui_restore_screen_image(x: i32, y: i32, image: 
     if clip_rect_to_surface(x, y, x + read_i32(image) - 1, y + read_i32(image + 4) - 1, &mut rect) == 0 {
         return;
     }
-    let mut desc = [0u8; SURFACE_DESC_SIZE];
+    let mut desc = [0u8; SURFACE_DESC_SIZE as usize];
     if !lock_back_buffer(&rect, &mut desc, 0x21) {
         return;
     }
-    let pitch = read_i32(desc.as_ptr() as usize + SURFACE_DESC_PITCH) / 2;
-    let mut dst = read_usize(desc.as_ptr() as usize + SURFACE_DESC_SURFACE);
+    let pitch = read_i32(desc.as_ptr() as u32 + SURFACE_DESC_PITCH) / 2;
+    let mut dst = read_usize(desc.as_ptr() as u32 + SURFACE_DESC_SURFACE);
     let mut src = read_usize(image + gui_image::PIXELS);
     for _ in rect[1]..=rect[3] {
-        let row = (read_i32(image) * 2) as usize;
-        core::ptr::copy(src as *const u8, dst as *mut u8, row);
-        dst = dst.wrapping_add(((pitch as isize) * 2) as usize);
+        let row = (read_i32(image) * 2) as u32;
+        core::ptr::copy(src as *const u8, dst as *mut u8, row as usize);
+        dst = dst.wrapping_add(((pitch as i32) * 2) as u32);
         src += row;
     }
     unlock_back_buffer();
@@ -1585,18 +1585,18 @@ pub(crate) unsafe extern "C" fn gui_restore_screen_image(x: i32, y: i32, image: 
 
 /// Comparers: what draws or allocates runs only the original; the pure conversions and metrics side by side.
 pub(crate) unsafe extern "C" fn compare_graphics_flip_rect(x0: i32, y0: i32, x1: i32, y1: i32) {
-    original_fn::<unsafe extern "C" fn(i32, i32, i32, i32)>(IDX_GRAPHICS_FLIP_RECT)(x0, y0, x1, y1)
+    original_fn::<unsafe extern "C" fn(i32, i32, i32, i32)>(IDX_GRAPHICS_FLIP_RECT as u32)(x0, y0, x1, y1)
 }
 
-pub(crate) unsafe extern "C" fn compare_graphics_rgb_to_pixel(red: u32, green: u32, blue: u32, format: usize) -> u16 {
-    let r = original_fn::<unsafe extern "C" fn(u32, u32, u32, usize) -> u16>(IDX_GRAPHICS_RGB_TO_PIXEL)(red, green, blue, format);
+pub(crate) unsafe extern "C" fn compare_graphics_rgb_to_pixel(red: u32, green: u32, blue: u32, format: u32) -> u16 {
+    let r = original_fn::<unsafe extern "C" fn(u32, u32, u32, u32) -> u16>(IDX_GRAPHICS_RGB_TO_PIXEL as u32)(red, green, blue, format);
     let c = graphics_rgb_to_pixel(red, green, blue, format);
     SCOREBOARD.record(r == c, || format!("graphics_rgb_to_pixel({}, {}, {}): original {:#x} rust {:#x}", red, green, blue, r, c));
     r
 }
 
-pub(crate) unsafe extern "C" fn compare_gui_colour_to_rgb(colour: u32, red: *mut u8, green: *mut u8, blue: *mut u8, format: usize) -> u32 {
-    let r = original_fn::<unsafe extern "C" fn(u32, *mut u8, *mut u8, *mut u8, usize) -> u32>(IDX_GUI_COLOUR_TO_RGB)(colour, red, green, blue, format);
+pub(crate) unsafe extern "C" fn compare_gui_colour_to_rgb(colour: u32, red: *mut u8, green: *mut u8, blue: *mut u8, format: u32) -> u32 {
+    let r = original_fn::<unsafe extern "C" fn(u32, *mut u8, *mut u8, *mut u8, u32) -> u32>(IDX_GUI_COLOUR_TO_RGB as u32)(colour, red, green, blue, format);
     if read_u32(DISPLAY_OFF) != 0 {
         return r;
     }
@@ -1608,22 +1608,22 @@ pub(crate) unsafe extern "C" fn compare_gui_colour_to_rgb(colour: u32, red: *mut
     r
 }
 
-pub(crate) unsafe extern "C" fn compare_gui_scale_colour(colour: u32, percent: u32, format: usize) -> u16 {
-    let r = original_fn::<unsafe extern "C" fn(u32, u32, usize) -> u16>(IDX_GUI_SCALE_COLOUR)(colour, percent, format);
+pub(crate) unsafe extern "C" fn compare_gui_scale_colour(colour: u32, percent: u32, format: u32) -> u16 {
+    let r = original_fn::<unsafe extern "C" fn(u32, u32, u32) -> u16>(IDX_GUI_SCALE_COLOUR as u32)(colour, percent, format);
     let c = gui_scale_colour(colour, percent, format);
     SCOREBOARD.record(r == c, || format!("gui_scale_colour({:#x}, {}): original {:#x} rust {:#x}", colour, percent, r, c));
     r
 }
 
 pub(crate) unsafe extern "C" fn compare_font_get_height(font: i16) -> u32 {
-    let r = original_fn::<unsafe extern "C" fn(i16) -> u32>(IDX_FONT_GET_HEIGHT)(font);
+    let r = original_fn::<unsafe extern "C" fn(i16) -> u32>(IDX_FONT_GET_HEIGHT as u32)(font);
     let c = font_get_height(font);
     SCOREBOARD.record(r == c, || format!("font_get_height({}): original {} rust {}", font, r, c));
     r
 }
 
-pub(crate) unsafe extern "C" fn compare_font_glyph_gap(font: i16, text: usize, index: i32) -> i32 {
-    let r = original_fn::<unsafe extern "C" fn(i16, usize, i32) -> i32>(IDX_FONT_GLYPH_GAP)(font, text, index);
+pub(crate) unsafe extern "C" fn compare_font_glyph_gap(font: i16, text: u32, index: i32) -> i32 {
+    let r = original_fn::<unsafe extern "C" fn(i16, u32, i32) -> i32>(IDX_FONT_GLYPH_GAP as u32)(font, text, index);
     let c = font_glyph_gap(font, text, index);
     SCOREBOARD.record(r == c, || format!("font_glyph_gap({}, index {}): original {} rust {}", font, index, r, c));
     r
@@ -1631,7 +1631,7 @@ pub(crate) unsafe extern "C" fn compare_font_glyph_gap(font: i16, text: usize, i
 
 pub(crate) unsafe extern "C" fn compare_text_caret_glyph_callback(x: i32) -> i32 {
     let before = (read_u32(CARET_GLYPH_COUNTER), read_i32(CARET_X));
-    let r = original_fn::<unsafe extern "C" fn(i32) -> i32>(IDX_TEXT_CARET_GLYPH_CALLBACK)(x);
+    let r = original_fn::<unsafe extern "C" fn(i32) -> i32>(IDX_TEXT_CARET_GLYPH_CALLBACK as u32)(x);
     let after = (read_u32(CARET_GLYPH_COUNTER), read_i32(CARET_X));
     write_u32(CARET_GLYPH_COUNTER, before.0);
     write_i32(CARET_X, before.1);
@@ -1641,29 +1641,29 @@ pub(crate) unsafe extern "C" fn compare_text_caret_glyph_callback(x: i32) -> i32
     r
 }
 
-pub(crate) unsafe extern "C" fn compare_text_decode_hash_escapes(out: usize, text: usize) -> u32 {
-    let r = original_fn::<unsafe extern "C" fn(usize, usize) -> u32>(IDX_TEXT_DECODE_HASH_ESCAPES)(out, text);
-    if r as usize == out {
+pub(crate) unsafe extern "C" fn compare_text_decode_hash_escapes(out: u32, text: u32) -> u32 {
+    let r = original_fn::<unsafe extern "C" fn(u32, u32) -> u32>(IDX_TEXT_DECODE_HASH_ESCAPES as u32)(out, text);
+    if r as u32 == out {
         return r;
     }
-    let original: Vec<u16> = (0..=r as usize).map(|k| read_u16(out + k * 2)).collect();
-    let mut copy = vec![0u16; c_string_len(text) + 1];
-    let c = text_decode_hash_escapes(copy.as_mut_ptr() as usize, text);
-    copy.truncate(c as usize + 1);
+    let original: Vec<u16> = (0..=r as u32).map(|k| read_u16(out + k * 2)).collect();
+    let mut copy = vec![0u16; (c_string_len(text) + 1) as usize];
+    let c = text_decode_hash_escapes(copy.as_mut_ptr() as u32, text);
+    copy.truncate((c as u32 + 1) as usize);
     SCOREBOARD.record(r == c && copy == original, || format!("text_decode_hash_escapes({:?}): original {} codes, rust {}", String::from_utf8_lossy(&c_string_bytes(text)), r, c));
     r
 }
 
-pub(crate) unsafe extern "C" fn compare_gui_draw_glyph(x: i32, y: i32, colour: u32, glyph: usize) {
-    original_fn::<unsafe extern "C" fn(i32, i32, u32, usize)>(IDX_GUI_DRAW_GLYPH)(x, y, colour, glyph)
+pub(crate) unsafe extern "C" fn compare_gui_draw_glyph(x: i32, y: i32, colour: u32, glyph: u32) {
+    original_fn::<unsafe extern "C" fn(i32, i32, u32, u32)>(IDX_GUI_DRAW_GLYPH as u32)(x, y, colour, glyph)
 }
 
-pub(crate) unsafe extern "C" fn compare_gui_save_screen_image(x0: i32, y0: i32, x1: i32, y1: i32, image: usize) -> usize {
-    original_fn::<unsafe extern "C" fn(i32, i32, i32, i32, usize) -> usize>(IDX_GUI_SAVE_SCREEN_IMAGE)(x0, y0, x1, y1, image)
+pub(crate) unsafe extern "C" fn compare_gui_save_screen_image(x0: i32, y0: i32, x1: i32, y1: i32, image: u32) -> u32 {
+    original_fn::<unsafe extern "C" fn(i32, i32, i32, i32, u32) -> u32>(IDX_GUI_SAVE_SCREEN_IMAGE as u32)(x0, y0, x1, y1, image)
 }
 
-pub(crate) unsafe extern "C" fn compare_gui_restore_screen_image(x: i32, y: i32, image: usize) {
-    original_fn::<unsafe extern "C" fn(i32, i32, usize)>(IDX_GUI_RESTORE_SCREEN_IMAGE)(x, y, image)
+pub(crate) unsafe extern "C" fn compare_gui_restore_screen_image(x: i32, y: i32, image: u32) {
+    original_fn::<unsafe extern "C" fn(i32, i32, u32)>(IDX_GUI_RESTORE_SCREEN_IMAGE as u32)(x, y, image)
 }
 
 /// Sets the global interface colour words for the screen's pixel format once the screen exists: the fixed ones by the
@@ -1720,11 +1720,11 @@ pub(crate) unsafe extern "C" fn graphics_draw_rect(x0: i32, y0: i32, x1: i32, y1
     }
     covered!("cx07_13 filled rectangle");
     let mut fx = [0u8; 0x64];
-    write_u32(fx.as_mut_ptr() as usize, 0x64);
-    write_u32(fx.as_mut_ptr() as usize + dd_blt_fx::FILL_COLOR, colour & 0xffff); // the fill colour
+    write_u32(fx.as_mut_ptr() as u32, 0x64);
+    write_u32(fx.as_mut_ptr() as u32 + dd_blt_fx::FILL_COLOR, colour & 0xffff); // the fill colour
     rect[2] += 1;
     rect[3] += 1;
-    let blt: unsafe extern "system" fn(usize, *const [i32; 4], usize, usize, u32, *const u8) -> i32 = core::mem::transmute(read_usize(read_usize(back) + 0x14));
+    let blt: unsafe extern "system" fn(u32, *const [i32; 4], u32, u32, u32, *const u8) -> i32 = core::mem::transmute((read_usize(read_usize(back) + 0x14)) as usize);
     blt(back, &rect, 0, 0, 0x1000400, fx.as_ptr());
 }
 
@@ -1741,12 +1741,12 @@ pub(crate) unsafe extern "C" fn gui_greyscale_rect(x0: i32, y0: i32, x1: i32, y1
     if clip_rect_to_surface(x0, y0, x1, y1, &mut rect) == 0 {
         return;
     }
-    let mut desc = [0u8; SURFACE_DESC_SIZE];
+    let mut desc = [0u8; SURFACE_DESC_SIZE as usize];
     if !lock_back_buffer(&rect, &mut desc, 0x21) {
         return;
     }
-    let pitch = read_i32(desc.as_ptr() as usize + SURFACE_DESC_PITCH) / 2;
-    let mut row = read_usize(desc.as_ptr() as usize + SURFACE_DESC_SURFACE);
+    let pitch = read_i32(desc.as_ptr() as u32 + SURFACE_DESC_PITCH) / 2;
+    let mut row = read_usize(desc.as_ptr() as u32 + SURFACE_DESC_SURFACE);
     for _ in rect[1]..=rect[3] {
         let mut pixel = row;
         for _ in rect[0]..=rect[2] {
@@ -1760,7 +1760,7 @@ pub(crate) unsafe extern "C" fn gui_greyscale_rect(x0: i32, y0: i32, x1: i32, y1
             write_u16(pixel, grey);
             pixel += 2;
         }
-        row = row.wrapping_add(((pitch as isize) * 2) as usize);
+        row = row.wrapping_add(((pitch as i32) * 2) as u32);
     }
     unlock_back_buffer();
 }
@@ -1775,17 +1775,17 @@ pub(crate) unsafe extern "C" fn gui_load_fonts(font_mode: i32) -> u32 {
     if read_u32(DISPLAY_OFF) != 0 {
         return 0;
     }
-    let set_mode: unsafe extern "C" fn(i32) = core::mem::transmute(FN_FONT_SET_MODE); // font_set_mode
+    let set_mode: unsafe extern "C" fn(i32) = core::mem::transmute(FN_FONT_SET_MODE as usize); // font_set_mode
     set_mode(font_mode);
-    let load_t2k: unsafe extern "thiscall" fn(usize, u32) -> u32 = core::mem::transmute(FN_FONT_LOAD_FONT_FILE); // FONT::load_font_file
-    for (font, size) in [(0xaebdf4usize, 3u32), (0xaebdf8, 0), (0xaebdfc, 1), (0xaebe00, 2)] {
+    let load_t2k: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(FN_FONT_LOAD_FONT_FILE as usize); // FONT::load_font_file
+    for (font, size) in [(0xaebdf4u32, 3u32), (0xaebdf8, 0), (0xaebdfc, 1), (0xaebe00, 2)] {
         let r = load_t2k(font, size);
         if r == 0 {
             return r;
         }
     }
-    let load_bitmap: unsafe extern "C" fn(u32, usize) -> u32 = core::mem::transmute(FN_GUI_LOAD_BITMAP_FONT); // gui_load_bitmap_font
-    let files = [0x9cda30usize, 0x9cda1c, 0x9cda0c, 0x9cd9fc, 0x9cd9ec, 0x9cd9d4, 0x9cd9bc]; // arial_narrow_10, arial_narrow_11, arial_14, arial_16, arial_18, trade_cond_24_bold, trade_cond_28_bold
+    let load_bitmap: unsafe extern "C" fn(u32, u32) -> u32 = core::mem::transmute(FN_GUI_LOAD_BITMAP_FONT as usize); // gui_load_bitmap_font
+    let files = [0x9cda30u32, 0x9cda1c, 0x9cda0c, 0x9cd9fc, 0x9cd9ec, 0x9cd9d4, 0x9cd9bc]; // arial_narrow_10, arial_narrow_11, arial_14, arial_16, arial_18, trade_cond_24_bold, trade_cond_28_bold
     for (k, &file) in files.iter().enumerate() {
         let r = load_bitmap(k as u32 + 1, exe::utils_build_file_path(0x9c3718, file)); // "SI_DATA"
         if r == 0 {
@@ -1802,7 +1802,7 @@ pub(crate) unsafe extern "C" fn compare_gui_init_palette_colours() {
     let words = || -> Vec<u16> {
         INTERFACE_COLOURS_FIXED.iter().map(|c| c.0).chain(INTERFACE_COLOURS_RGB.iter().map(|c| c.0)).map(|a| read_u16(a)).collect()
     };
-    original_fn::<unsafe extern "C" fn()>(IDX_GUI_INIT_PALETTE_COLOURS)();
+    original_fn::<unsafe extern "C" fn()>(IDX_GUI_INIT_PALETTE_COLOURS as u32)();
     let original = words();
     gui_init_palette_colours();
     let copy = words();
@@ -1810,15 +1810,15 @@ pub(crate) unsafe extern "C" fn compare_gui_init_palette_colours() {
 }
 
 pub(crate) unsafe extern "C" fn compare_graphics_draw_rect(x0: i32, y0: i32, x1: i32, y1: i32, style: u32, colour: u32) {
-    original_fn::<unsafe extern "C" fn(i32, i32, i32, i32, u32, u32)>(IDX_GRAPHICS_DRAW_RECT)(x0, y0, x1, y1, style, colour)
+    original_fn::<unsafe extern "C" fn(i32, i32, i32, i32, u32, u32)>(IDX_GRAPHICS_DRAW_RECT as u32)(x0, y0, x1, y1, style, colour)
 }
 
 pub(crate) unsafe extern "C" fn compare_gui_greyscale_rect(x0: i32, y0: i32, x1: i32, y1: i32) {
-    original_fn::<unsafe extern "C" fn(i32, i32, i32, i32)>(IDX_GUI_GREYSCALE_RECT)(x0, y0, x1, y1)
+    original_fn::<unsafe extern "C" fn(i32, i32, i32, i32)>(IDX_GUI_GREYSCALE_RECT as u32)(x0, y0, x1, y1)
 }
 
 pub(crate) unsafe extern "C" fn compare_gui_load_fonts(font_mode: i32) -> u32 {
-    original_fn::<unsafe extern "C" fn(i32) -> u32>(IDX_GUI_LOAD_FONTS)(font_mode)
+    original_fn::<unsafe extern "C" fn(i32) -> u32>(IDX_GUI_LOAD_FONTS as u32)(font_mode)
 }
 
 /// Draws a solid line (bit 1 of `style`) or a dashed one (4 pixels on, 2 off) of `colour` from (x0, y0) to (x1, y1) on
@@ -1842,13 +1842,13 @@ pub(crate) unsafe extern "C" fn graphics_draw_line(x0: i32, y0: i32, x1: i32, y1
     let colour = colour as u16;
     if bounds[1] == bounds[3] || bounds[0] == bounds[2] {
         let Some((surface, pitch)) = lock_back_buffer_pixels(&bounds, 0x21) else { return };
-        let (first, last, step) = if bounds[1] == bounds[3] { (bounds[0], bounds[2], 2isize) } else { (bounds[1], bounds[3], pitch as isize * 2) };
+        let (first, last, step) = if bounds[1] == bounds[3] { (bounds[0], bounds[2], 2i32) } else { (bounds[1], bounds[3], pitch as i32 * 2) };
         let mut pixel = surface;
         for k in first..=last {
             if solid || (k - first) % 6 < 4 {
                 write_u16(pixel, colour);
             }
-            pixel = pixel.wrapping_add(step as usize);
+            pixel = pixel.wrapping_add(step as u32);
         }
         unlock_back_buffer();
         return;
@@ -1911,14 +1911,14 @@ pub(crate) unsafe extern "C" fn gui_darken_rect(x0: i32, y0: i32, x1: i32, y1: i
     if read_u16(DARKEN_TABLE + 0xffff * 2) == 0 {
         covered!("sbC_1 darken table built");
         for colour in 0..=0xffffu32 {
-            write_u16(DARKEN_TABLE + colour as usize * 2, gui_scale_colour(colour, 60, 0)); // sbC_1: 60 % of each colour
+            write_u16(DARKEN_TABLE + colour as u32 * 2, gui_scale_colour(colour, 60, 0)); // sbC_1: 60 % of each colour
         }
     }
     let Some((surface, pitch)) = lock_back_buffer_pixels(&rect, 0x21) else { return };
     for y in rect[1]..=rect[3] {
         for x in rect[0]..=rect[2] {
             let pixel = pixel_at(surface, pitch, x - rect[0], y - rect[1]);
-            write_u16(pixel, read_u16(DARKEN_TABLE + read_u16(pixel) as usize * 2));
+            write_u16(pixel, read_u16(DARKEN_TABLE + read_u16(pixel) as u32 * 2));
         }
     }
     unlock_back_buffer();
@@ -1939,11 +1939,11 @@ pub(crate) unsafe extern "C" fn gui_darken_rect(x0: i32, y0: i32, x1: i32, y1: i
 /// loaded one more; in the game heap that moved every later block, the match engines among them, and identical careers
 /// (same draws, fingerprint and bank) gave a different match hash in about one run in three (the engine's hash covers
 /// its pointers and the block's residue): mutations of the 365th and 367th batches were accused for that alone.
-pub(crate) unsafe extern "C" fn gui_load_rgn_picture(path: usize, reuse: usize) -> usize {
+pub(crate) unsafe extern "C" fn gui_load_rgn_picture(path: u32, reuse: u32) -> u32 {
     crate::allocator::aside(|| load_rgn_picture(path, reuse)).unwrap_or_else(|| load_rgn_picture(path, reuse))
 }
 
-pub(crate) unsafe fn load_rgn_picture(path: usize, reuse: usize) -> usize {
+pub(crate) unsafe fn load_rgn_picture(path: u32, reuse: u32) -> u32 {
     if read_u32(DISPLAY_OFF) != 0 || path == 0 {
         return 0;
     }
@@ -1951,8 +1951,8 @@ pub(crate) unsafe fn load_rgn_picture(path: usize, reuse: usize) -> usize {
     if file == 0 {
         return 0;
     }
-    let mut header = [0u8; IMAGE_HEADER_SIZE];
-    let h = header.as_mut_ptr() as usize;
+    let mut header = [0u8; IMAGE_HEADER_SIZE as usize];
+    let h = header.as_mut_ptr() as u32;
     if exe::crt_fread(h, IMAGE_HEADER_SIZE as u32, 1, file) != 1 {
         exe::crt_fclose(file);
         return 0;
@@ -1965,7 +1965,7 @@ pub(crate) unsafe fn load_rgn_picture(path: usize, reuse: usize) -> usize {
             exe::crt_fclose(file);
             return 0;
         }
-        core::ptr::copy_nonoverlapping(h as *const u8, new as *mut u8, IMAGE_HEADER_SIZE);
+        core::ptr::copy_nonoverlapping(h as *const u8, new as *mut u8, IMAGE_HEADER_SIZE as usize);
         let pixels = exe::crt_calloc(1, read_u32(new + 8));
         write_usize(new + gui_image::PIXELS, pixels);
         if pixels == 0 {
@@ -1986,7 +1986,7 @@ pub(crate) unsafe fn load_rgn_picture(path: usize, reuse: usize) -> usize {
     if read_u32(h + IMAGE_GREEN_MASK) != screen_green {
         covered!("sbC_1 picture converted");
         let pixels = read_usize(image + gui_image::PIXELS);
-        for k in 0..read_i32(image + 4).wrapping_mul(read_i32(image)).max(0) as usize {
+        for k in 0..read_i32(image + 4).wrapping_mul(read_i32(image)).max(0) as u32 {
             let p = read_u16(pixels + k * 2);
             let converted = if screen_green == 0x7e0 { ((p & 0xffe0) << 1) | (p & 0x1f) } else { ((p >> 1) & 0x7fe0) | (p & 0x1f) };
             write_u16(pixels + k * 2, converted);
@@ -2007,7 +2007,7 @@ pub(crate) unsafe fn load_rgn_picture(path: usize, reuse: usize) -> usize {
 /// Defects of the original: the freed bitmaps' pointers stay in the slot (a shutdown frees them again); the copied
 /// bitmap's allocation is not checked.
 /// Original: `gui_load_bitmap_font` (0x5e4ba0, goldcup.cpp, cdecl).
-pub(crate) unsafe extern "C" fn gui_load_bitmap_font(font: i16, path: usize) -> u32 {
+pub(crate) unsafe extern "C" fn gui_load_bitmap_font(font: i16, path: u32) -> u32 {
     if path == 0 {
         return 0;
     }
@@ -2016,14 +2016,14 @@ pub(crate) unsafe extern "C" fn gui_load_bitmap_font(font: i16, path: usize) -> 
         return 0;
     }
     let slot = bitmap_font_glyph(font, 0) - FONT_GLYPH_RECORDS;
-    core::ptr::write_bytes(slot as *mut u8, 0, FONT_SLOT_SIZE);
+    core::ptr::write_bytes(slot as *mut u8, 0, FONT_SLOT_SIZE as usize);
     if exe::crt_fread(slot, 4, 1, file) != 1 {
         exe::crt_fclose(file);
         return 0;
     }
     if !read_bitmap_font_glyphs(font, file) {
         if font != -1 {
-            for c in 0x20..=0xffusize {
+            for c in 0x20..=0xffu32 {
                 let bitmap = read_usize(bitmap_font_glyph(font, c) + GLYPH_BITMAP);
                 if bitmap != 0 {
                     exe::crt_free(bitmap);
@@ -2048,24 +2048,24 @@ pub(crate) unsafe extern "C" fn gui_load_bitmap_font(font: i16, path: usize) -> 
 /// old sign of any money, a ring with four rays. Repaired: a "C" with two bars (`euro_of`), in the bitmap that is there, for another
 /// one would move the game's memory, and with it the career.
 unsafe fn draw_euro_sign(font: i16) {
-    let height = read_i32(bitmap_font_glyph(font, 0) - FONT_GLYPH_RECORDS).max(0) as usize;
+    let height = read_i32(bitmap_font_glyph(font, 0) - FONT_GLYPH_RECORDS).max(0) as u32;
     let of = |c: u8| {
-        let glyph = bitmap_font_glyph(font, c as usize);
-        let bytes = read_i32(glyph + GLYPH_ROW_BYTES).max(0) as usize * height;
-        (read_usize(glyph + GLYPH_BITMAP), bytes, read_i32(glyph + GLYPH_WIDTH).max(0) as usize)
+        let glyph = bitmap_font_glyph(font, c as u32);
+        let bytes = read_i32(glyph + GLYPH_ROW_BYTES).max(0) as u32 * height;
+        (read_usize(glyph + GLYPH_BITMAP), bytes, read_i32(glyph + GLYPH_WIDTH).max(0) as u32)
     };
     let ((sign, bytes, wide), (letter, letter_bytes, letter_wide)) = (of(0xa4), of(b'C'));
     if sign != 0 && letter != 0 {
-        euro_of(core::slice::from_raw_parts(letter as *const u8, letter_bytes), letter_wide, core::slice::from_raw_parts_mut(sign as *mut u8, bytes), wide, height);
+        euro_of(core::slice::from_raw_parts(letter as *const u8, letter_bytes as usize), letter_wide, core::slice::from_raw_parts_mut(sign as *mut u8, bytes as usize), wide, height);
     }
 }
 
 /// The glyph `letter`, a "C", as wide as the glyph `sign`, with two bars, over it. Two pixels a byte, the left one in the high half: 0 leaves
 /// what is behind, 15 is the ink.
-fn euro_of(letter: &[u8], letter_wide: usize, sign: &mut [u8], wide: usize, height: usize) {
-    let (row, letter_row) = (sign.len() / height.max(1), letter.len() / height.max(1));
-    let half = |x: usize| if x % 2 == 0 { 4 } else { 0 };
-    let inked = |y: &usize| letter[y * letter_row..(y + 1) * letter_row].iter().any(|b| *b != 0);
+fn euro_of(letter: &[u8], letter_wide: u32, sign: &mut [u8], wide: u32, height: u32) {
+    let (row, letter_row) = (sign.len() / (height.max(1) as usize), letter.len() / (height.max(1) as usize));
+    let half = |x: u32| if x % 2 == 0 { 4 } else { 0 };
+    let inked = |y: &u32| letter[(y * (letter_row as u32)) as usize..((y + 1) * (letter_row as u32)) as usize].iter().any(|b| *b != 0);
     let (Some(top), Some(bottom)) = ((0..height).find(inked), (0..height).rev().find(inked)) else { return };
     for (y, x) in (0..height).flat_map(|y| (0..wide).map(move |x| (y, x))) {
         let ink = if y.abs_diff((top + bottom) / 2) == 1 && 3 * x < 2 * wide {
@@ -2074,9 +2074,9 @@ fn euro_of(letter: &[u8], letter_wide: usize, sign: &mut [u8], wide: usize, heig
             0
         } else {
             let of = (x - 1) * letter_wide / (wide - 1);
-            letter[y * letter_row + of / 2] >> half(of) & 15
+            letter[(y * (letter_row as u32) + of / 2) as usize] >> half(of) & 15
         };
-        let at = &mut sign[y * row + x / 2];
+        let at = &mut sign[(y * (row as u32) + x / 2) as usize];
         *at = *at & !(15 << half(x)) | ink << half(x);
     }
 }
@@ -2101,13 +2101,13 @@ mod euro_tests {
 /// glyph's width and the gap to the next character (`font_glyph_gap`).
 /// Defect of the original: the codes go to a stack buffer of 0x1000 with no length check (the copy sizes it to the text).
 /// Original: `font_text_width` (0x5e5ad0, goldcup.cpp, cdecl).
-pub(crate) unsafe extern "C" fn font_text_width(font: i16, text: usize) -> i32 {
-    let mut codes = vec![0u16; c_string_len(text) + 1];
-    let codes_at = codes.as_mut_ptr() as usize;
+pub(crate) unsafe extern "C" fn font_text_width(font: i16, text: u32) -> i32 {
+    let mut codes = vec![0u16; (c_string_len(text) + 1) as usize];
+    let codes_at = codes.as_mut_ptr() as u32;
     text_decode_hash_escapes(codes_at, text);
     if read_i32(G_FONT_MODE) != -1 {
-        let Some(&(object, size)) = T2K_FONT_SIZES.get(font as i32 as u32 as usize) else { return 0 };
-        let width: unsafe extern "thiscall" fn(usize, u32, u32, usize) -> i16 = core::mem::transmute(FN_FONT_GET_TEXT_WIDTH); // FONT::get_text_width (the callers read ax)
+        let Some(&(object, size)) = T2K_FONT_SIZES.get(font as i32 as u32 as u32 as usize) else { return 0 };
+        let width: unsafe extern "thiscall" fn(u32, u32, u32, u32) -> i16 = core::mem::transmute(FN_FONT_GET_TEXT_WIDTH as usize); // FONT::get_text_width (the callers read ax)
         return width(object, 0, size, codes_at) as i32;
     }
     if font == -1 {
@@ -2117,7 +2117,7 @@ pub(crate) unsafe extern "C" fn font_text_width(font: i16, text: usize) -> i32 {
     for (k, &code) in codes.iter().take_while(|&&c| c != 0).enumerate() {
         let c = if code == b'|' as u16 { 0x20 } else { code };
         if c >= 0x20 {
-            let width = read_i32(bitmap_font_glyph(font, c as usize) + GLYPH_WIDTH);
+            let width = read_i32(bitmap_font_glyph(font, c as u32) + GLYPH_WIDTH);
             total = total.wrapping_add(width.wrapping_add(font_glyph_gap(font, codes_at, k as i32 + 1)));
         }
     }
@@ -2142,29 +2142,29 @@ pub(crate) unsafe extern "C" fn graphics_fade_rect(x0: i32, y0: i32, x1: i32, y1
     if clip_rect_to_surface(x0, y0, x1, y1, &mut rect) == 0 {
         return;
     }
-    let image = exe::gui_save_screen_image(rect[0], rect[1], rect[2], rect[3], 0usize);
+    let image = exe::gui_save_screen_image(rect[0], rect[1], rect[2], rect[3], 0u32);
     if image == 0 {
         return;
     }
     let frames = steps.wrapping_abs();
-    let (pixels, count) = (read_usize(image + gui_image::PIXELS), (read_i32(image) * read_i32(image + 4)).max(0) as usize);
-    let mut shades = vec![0usize; 0x10000];
+    let (pixels, count) = (read_usize(image + gui_image::PIXELS), (read_i32(image) * read_i32(image + 4)).max(0) as u32);
+    let mut shades = vec![0u32; 0x10000];
     for k in 0..count {
-        let colour = read_u16(pixels + k * 2) as usize;
-        if shades[colour] == 0 {
-            shades[colour] = fade_shades(colour as u32, frames, steps < 0);
-            if shades[colour] == 0 {
+        let colour = read_u16(pixels + k * 2) as u32;
+        if shades[colour as usize] == 0 {
+            shades[colour as usize] = fade_shades(colour as u32, frames, steps < 0);
+            if shades[colour as usize] == 0 {
                 return;
             }
         }
     }
     covered!("sbC_1 fade");
-    for frame in 0..=frames as usize {
+    for frame in 0..=frames as u32 {
         let Some((surface, pitch)) = lock_back_buffer_pixels(&rect, 0x21) else { return };
         let mut source = pixels;
         for y in 0..=rect[3] - rect[1] {
             for x in 0..=rect[2] - rect[0] {
-                write_u16(pixel_at(surface, pitch, x, y), read_u16(shades[read_u16(source) as usize] + frame * 2));
+                write_u16(pixel_at(surface, pitch, x, y), read_u16(shades[read_u16(source) as u32 as usize] + frame * 2));
                 source += 2;
             }
         }
@@ -2182,18 +2182,18 @@ pub(crate) unsafe extern "C" fn graphics_fade_rect(x0: i32, y0: i32, x1: i32, y1
 /// side; the font load and the fade only the original (they fill the font table or flip frames to the screen).
 pub(crate) unsafe extern "C" fn compare_graphics_draw_line(x0: i32, y0: i32, x1: i32, y1: i32, style: u32, colour: u32) {
     compare_drawing_in_box("graphics_draw_line", [x0, y0, x1, y1],
-        || original_fn::<unsafe extern "C" fn(i32, i32, i32, i32, u32, u32)>(IDX_GRAPHICS_DRAW_LINE)(x0, y0, x1, y1, style, colour),
+        || original_fn::<unsafe extern "C" fn(i32, i32, i32, i32, u32, u32)>(IDX_GRAPHICS_DRAW_LINE as u32)(x0, y0, x1, y1, style, colour),
         || graphics_draw_line(x0, y0, x1, y1, style, colour));
 }
 
 pub(crate) unsafe extern "C" fn compare_gui_darken_rect(x0: i32, y0: i32, x1: i32, y1: i32) {
     compare_drawing_in_box("gui_darken_rect", [x0, y0, x1, y1],
-        || original_fn::<unsafe extern "C" fn(i32, i32, i32, i32)>(IDX_GUI_DARKEN_RECT)(x0, y0, x1, y1),
+        || original_fn::<unsafe extern "C" fn(i32, i32, i32, i32)>(IDX_GUI_DARKEN_RECT as u32)(x0, y0, x1, y1),
         || gui_darken_rect(x0, y0, x1, y1));
 }
 
-pub(crate) unsafe extern "C" fn compare_gui_load_rgn_picture(path: usize, reuse: usize) -> usize {
-    let r = original_fn::<unsafe extern "C" fn(usize, usize) -> usize>(IDX_GUI_LOAD_RGN_PICTURE)(path, reuse);
+pub(crate) unsafe extern "C" fn compare_gui_load_rgn_picture(path: u32, reuse: u32) -> u32 {
+    let r = original_fn::<unsafe extern "C" fn(u32, u32) -> u32>(IDX_GUI_LOAD_RGN_PICTURE as u32)(path, reuse);
     let original = image_contents(r);
     let c = gui_load_rgn_picture(path, reuse);
     let copy = image_contents(c);
@@ -2207,19 +2207,19 @@ pub(crate) unsafe extern "C" fn compare_gui_load_rgn_picture(path: usize, reuse:
     r
 }
 
-pub(crate) unsafe extern "C" fn compare_gui_load_bitmap_font(font: i16, path: usize) -> u32 {
-    original_fn::<unsafe extern "C" fn(i16, usize) -> u32>(IDX_GUI_LOAD_BITMAP_FONT)(font, path)
+pub(crate) unsafe extern "C" fn compare_gui_load_bitmap_font(font: i16, path: u32) -> u32 {
+    original_fn::<unsafe extern "C" fn(i16, u32) -> u32>(IDX_GUI_LOAD_BITMAP_FONT as u32)(font, path)
 }
 
-pub(crate) unsafe extern "C" fn compare_font_text_width(font: i16, text: usize) -> i32 {
-    let r = original_fn::<unsafe extern "C" fn(i16, usize) -> i32>(IDX_FONT_TEXT_WIDTH)(font, text);
+pub(crate) unsafe extern "C" fn compare_font_text_width(font: i16, text: u32) -> i32 {
+    let r = original_fn::<unsafe extern "C" fn(i16, u32) -> i32>(IDX_FONT_TEXT_WIDTH as u32)(font, text);
     let c = font_text_width(font, text);
     SCOREBOARD.record(r == c, || format!("font_text_width({}, {:?}): original {} rust {}", font, String::from_utf8_lossy(&c_string_bytes(text)), r, c));
     r
 }
 
 pub(crate) unsafe extern "C" fn compare_graphics_fade_rect(x0: i32, y0: i32, x1: i32, y1: i32, steps: i32) {
-    original_fn::<unsafe extern "C" fn(i32, i32, i32, i32, i32)>(IDX_GRAPHICS_FADE_RECT)(x0, y0, x1, y1, steps)
+    original_fn::<unsafe extern "C" fn(i32, i32, i32, i32, i32)>(IDX_GRAPHICS_FADE_RECT as u32)(x0, y0, x1, y1, steps)
 }
 
 /// Draws the byte string `text` (its "#xxxx#" escapes decoded, `text_decode_hash_escapes`) in font `font` and `colour`
@@ -2236,11 +2236,11 @@ pub(crate) unsafe extern "C" fn compare_graphics_fade_rect(x0: i32, y0: i32, x1:
 /// Defects of the original: the codes go to a stack buffer of 0x1000 with no length check (the copy sizes it to the
 /// text); the bitmap blend reuses the previous background when a pixel equals the previous blend's result.
 /// Original: `gui_draw_text_line` (0x5e5160, goldcup.cpp, cdecl).
-pub(crate) unsafe extern "C" fn gui_draw_text_line(x: i32, y: i32, font: i16, colour: u32, text: usize, caret: i32) {
-    let mut codes = vec![0u16; c_string_len(text) + 1];
-    text_decode_hash_escapes(codes.as_mut_ptr() as usize, text);
+pub(crate) unsafe extern "C" fn gui_draw_text_line(x: i32, y: i32, font: i16, colour: u32, text: u32, caret: i32) {
+    let mut codes = vec![0u16; (c_string_len(text) + 1) as usize];
+    text_decode_hash_escapes(codes.as_mut_ptr() as u32, text);
     if read_i32(G_FONT_MODE) != -1 {
-        draw_t2k_text_line(x, y, font, colour, codes.as_ptr() as usize, caret);
+        draw_t2k_text_line(x, y, font, colour, codes.as_ptr() as u32, caret);
     } else {
         draw_bitmap_text_line(x, y, font, colour, &codes, caret);
     }
@@ -2257,7 +2257,7 @@ pub(crate) unsafe extern "C" fn gui_draw_text_line(x: i32, y: i32, font: i16, co
 /// line is one line height lower (`inline_font_height`). The list is destroyed and freed.
 /// Original: `gui_draw_text_box` (0x5e6d80, goldcup.cpp, cdecl).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "C" fn gui_draw_text_box(x1: i32, y1: i32, x2: i32, y2: i32, flags: u32, font: i16, colour: u32, text: usize, caret: i32) {
+pub(crate) unsafe extern "C" fn gui_draw_text_box(x1: i32, y1: i32, x2: i32, y2: i32, flags: u32, font: i16, colour: u32, text: u32, caret: i32) {
     if read_u32(DISPLAY_OFF) != 0 || font == -1 || text == 0 {
         return;
     }
@@ -2271,14 +2271,14 @@ pub(crate) unsafe extern "C" fn gui_draw_text_box(x1: i32, y1: i32, x2: i32, y2:
     let line_height = inline_font_height(font);
     let mut y = if flags & 2 != 0 { y1 } else { (height - read_i16(list + llist::COUNT) as i32 * line_height) / 2 + y1 };
     write_u32(list + llist::CURSOR, read_u32(list + llist::HEAD));
-    let draw: unsafe extern "C" fn(i32, i32, i32, u32, usize, i32) = core::mem::transmute(FN_GUI_DRAW_TEXT_LINE);
+    let draw: unsafe extern "C" fn(i32, i32, i32, u32, u32, i32) = core::mem::transmute(FN_GUI_DRAW_TEXT_LINE as usize);
     loop {
         let line = exe::llist_get_next(list);
         if line == 0 {
             break;
         }
         if flags & 0x80 != 0 {
-            core::ptr::write_bytes(line as *mut u8, b'*', c_string_len(line));
+            core::ptr::write_bytes(line as *mut u8, b'*', c_string_len(line) as usize);
         }
         let x = if flags & 1 != 0 {
             x1
@@ -2342,19 +2342,19 @@ pub(crate) unsafe extern "C" fn gui_draw_panel(x1: i32, y1: i32, x2: i32, y2: i3
 /// Comparers: the text line and the text box only the original (the text has no fixed box, and drawing a blended text
 /// twice over itself would change it); the panel side by side on the back buffer (`compare_drawing_in_box`, one pixel
 /// around the box for the focus rectangle).
-pub(crate) unsafe extern "C" fn compare_gui_draw_text_line(x: i32, y: i32, font: i16, colour: u32, text: usize, caret: i32) {
-    original_fn::<unsafe extern "C" fn(i32, i32, i16, u32, usize, i32)>(IDX_GUI_DRAW_TEXT_LINE)(x, y, font, colour, text, caret)
+pub(crate) unsafe extern "C" fn compare_gui_draw_text_line(x: i32, y: i32, font: i16, colour: u32, text: u32, caret: i32) {
+    original_fn::<unsafe extern "C" fn(i32, i32, i16, u32, u32, i32)>(IDX_GUI_DRAW_TEXT_LINE as u32)(x, y, font, colour, text, caret)
 }
 
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "C" fn compare_gui_draw_text_box(x1: i32, y1: i32, x2: i32, y2: i32, flags: u32, font: i16, colour: u32, text: usize, caret: i32) {
-    original_fn::<unsafe extern "C" fn(i32, i32, i32, i32, u32, i16, u32, usize, i32)>(IDX_GUI_DRAW_TEXT_BOX)(x1, y1, x2, y2, flags, font, colour, text, caret)
+pub(crate) unsafe extern "C" fn compare_gui_draw_text_box(x1: i32, y1: i32, x2: i32, y2: i32, flags: u32, font: i16, colour: u32, text: u32, caret: i32) {
+    original_fn::<unsafe extern "C" fn(i32, i32, i32, i32, u32, i16, u32, u32, i32)>(IDX_GUI_DRAW_TEXT_BOX as u32)(x1, y1, x2, y2, flags, font, colour, text, caret)
 }
 
 #[allow(clippy::too_many_arguments)]
 pub(crate) unsafe extern "C" fn compare_gui_draw_panel(x1: i32, y1: i32, x2: i32, y2: i32, flags: u32, colour: u32, extra: u32) {
     compare_drawing_in_box("gui_draw_panel", [x1 - 1, y1 - 1, x2 + 1, y2 + 1],
-        || original_fn::<unsafe extern "C" fn(i32, i32, i32, i32, u32, u32, u32)>(IDX_GUI_DRAW_PANEL)(x1, y1, x2, y2, flags, colour, extra),
+        || original_fn::<unsafe extern "C" fn(i32, i32, i32, i32, u32, u32, u32)>(IDX_GUI_DRAW_PANEL as u32)(x1, y1, x2, y2, flags, colour, extra),
         || gui_draw_panel(x1, y1, x2, y2, flags, colour, extra));
 }
 
@@ -2369,7 +2369,7 @@ pub(crate) unsafe extern "C" fn compare_gui_draw_panel(x1: i32, y1: i32, x2: i32
 /// flipped to the screen.
 /// In the 1920 × 1080 exe every one of its six calls goes through a stub that scales the four coordinates first.
 /// Original: `gui_draw_progress_box` (0x5e76f0, goldcup.cpp, cdecl).
-pub(crate) unsafe extern "C" fn gui_draw_progress_box(text: usize, step: i32, total: i32) -> u32 {
+pub(crate) unsafe extern "C" fn gui_draw_progress_box(text: u32, step: i32, total: i32) -> u32 {
     if read_u32(DISPLAY_OFF) != 0 {
         return 0;
     }
@@ -2382,7 +2382,7 @@ pub(crate) unsafe extern "C" fn gui_draw_progress_box(text: usize, step: i32, to
     }
     // the 1920 × 1080 exe calls stubs (0x601f00..) that scale the four coordinates of each call (`scale_rect_1080`)
     // before jumping to the routine: its call at 0x5e774e no longer reaches gui_draw_panel
-    let scaled = 0x5e7753usize.wrapping_add(exe_immediate(0x5e774f as *const i32) as usize) != FN_GUI_DRAW_PANEL;
+    let scaled = 0x5e7753u32.wrapping_add(exe_immediate(0x5e774f as *const i32) as u32) != FN_GUI_DRAW_PANEL;
     let r = |x1: i32, y1: i32, x2: i32, y2: i32| {
         let r = [x1 as u32, y1 as u32, x2 as u32, y2 as u32];
         let [a, b, c, d] = if scaled { scale_rect_1080(r) } else { r };
@@ -2420,7 +2420,7 @@ pub(crate) unsafe extern "C" fn gui_draw_progress_box(text: usize, step: i32, to
 /// by its `imul eax, edx, 1920` immediate at 0x5e7b74 instead of the 800 × 600 exe's `lea`s, 0x8d at 0x5e7b72).
 /// Original: `circle_plot_points` (0x5e7aa0, goldcup.cpp, cdecl).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "C" fn circle_plot_points(pixels: usize, dx: i32, dy: i32, left: i32, top: i32, right: i32, bottom: i32, colour: u32, spans: usize) {
+pub(crate) unsafe extern "C" fn circle_plot_points(pixels: u32, dx: i32, dy: i32, left: i32, top: i32, right: i32, bottom: i32, colour: u32, spans: u32) {
     let cx = (right - left + 1) / 2 + left;
     let cy = (bottom - top + 1) / 2 + top;
     let pitch = if (0x5e7b72 as *const u8).read() == 0x69 { exe_immediate(0x5e7b74 as *const i32) } else { CIRCLE_SCREEN_WIDTH };
@@ -2430,7 +2430,7 @@ pub(crate) unsafe extern "C" fn circle_plot_points(pixels: usize, dx: i32, dy: i
             return;
         }
         if spans != 0 {
-            let span = spans.wrapping_add((y - top + 1) as isize as usize * SPAN_SIZE);
+            let span = spans.wrapping_add((y - top + 1) as i32 as u32 * SPAN_SIZE);
             if x < read_i32(span) {
                 write_i32(span, x);
             }
@@ -2438,7 +2438,7 @@ pub(crate) unsafe extern "C" fn circle_plot_points(pixels: usize, dx: i32, dy: i
                 write_i32(span + 4, x);
             }
         }
-        write_u16(pixels.wrapping_add((pitch.wrapping_mul(y).wrapping_add(column) as isize as usize).wrapping_mul(2)), colour as u16);
+        write_u16(pixels.wrapping_add((pitch.wrapping_mul(y).wrapping_add(column) as i32 as u32).wrapping_mul(2)), colour as u16);
     };
     for (a, b) in [(dx, dy), (dy, dx)] {
         let mut k = a;
@@ -2474,7 +2474,7 @@ pub(crate) unsafe extern "C" fn gui_draw_circle(x1: i32, y1: i32, x2: i32, y2: i
     let rows = bottom.wrapping_sub(top);
     let spans = if filled { exe::crt_operator_new(rows.wrapping_mul(SPAN_SIZE as i32).wrapping_add(0x18) as u32) } else { 0 };
     if spans != 0 {
-        for k in 0..rows.wrapping_add(3).max(0) as usize {
+        for k in 0..rows.wrapping_add(3).max(0) as u32 {
             write_i32(spans + k * SPAN_SIZE, exe_immediate(0x5e78bc as *const i32));
             write_i32(spans + k * SPAN_SIZE + 4, 0);
         }
@@ -2508,7 +2508,7 @@ pub(crate) unsafe extern "C" fn gui_draw_circle(x1: i32, y1: i32, x2: i32, y2: i
     if spans != 0 {
         covered!("sbC_3 filled circle");
         for k in 0..rows.wrapping_add(3).max(0) {
-            let span = spans + k as usize * SPAN_SIZE;
+            let span = spans + k as u32 * SPAN_SIZE;
             let end = read_i32(span + 4);
             if end != 0 {
                 exe::graphics_draw_line(read_i32(span), top - 1 + k, end, top - 1 + k, 2, colour);
@@ -2520,19 +2520,19 @@ pub(crate) unsafe extern "C" fn gui_draw_circle(x1: i32, y1: i32, x2: i32, y2: i
 
 /// Comparers: the progress box only the original (it pumps the messages and flips to the screen); the circle side by
 /// side on the back buffer (`compare_drawing_in_box`); its points only the original (they write a locked surface).
-pub(crate) unsafe extern "C" fn compare_gui_draw_progress_box(text: usize, step: i32, total: i32) -> u32 {
-    original_fn::<unsafe extern "C" fn(usize, i32, i32) -> u32>(IDX_GUI_DRAW_PROGRESS_BOX)(text, step, total)
+pub(crate) unsafe extern "C" fn compare_gui_draw_progress_box(text: u32, step: i32, total: i32) -> u32 {
+    original_fn::<unsafe extern "C" fn(u32, i32, i32) -> u32>(IDX_GUI_DRAW_PROGRESS_BOX as u32)(text, step, total)
 }
 
 pub(crate) unsafe extern "C" fn compare_gui_draw_circle(x1: i32, y1: i32, x2: i32, y2: i32, style: u32, colour: u32) {
     compare_drawing_in_box("gui_draw_circle", [x1, y1, x2, y2],
-        || original_fn::<unsafe extern "C" fn(i32, i32, i32, i32, u32, u32)>(IDX_GUI_DRAW_CIRCLE)(x1, y1, x2, y2, style, colour),
+        || original_fn::<unsafe extern "C" fn(i32, i32, i32, i32, u32, u32)>(IDX_GUI_DRAW_CIRCLE as u32)(x1, y1, x2, y2, style, colour),
         || gui_draw_circle(x1, y1, x2, y2, style, colour));
 }
 
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "C" fn compare_circle_plot_points(pixels: usize, dx: i32, dy: i32, left: i32, top: i32, right: i32, bottom: i32, colour: u32, spans: usize) {
-    original_fn::<unsafe extern "C" fn(usize, i32, i32, i32, i32, i32, i32, u32, usize)>(IDX_CIRCLE_PLOT_POINTS)(pixels, dx, dy, left, top, right, bottom, colour, spans)
+pub(crate) unsafe extern "C" fn compare_circle_plot_points(pixels: u32, dx: i32, dy: i32, left: i32, top: i32, right: i32, bottom: i32, colour: u32, spans: u32) {
+    original_fn::<unsafe extern "C" fn(u32, i32, i32, i32, i32, i32, i32, u32, u32)>(IDX_CIRCLE_PLOT_POINTS as u32)(pixels, dx, dy, left, top, right, bottom, colour, spans)
 }
 
 /// Creates (the first time) or sets again the game window and the DirectDraw display, then loads the interface colours
@@ -2544,7 +2544,7 @@ pub(crate) unsafe extern "C" fn compare_circle_plot_points(pixels: usize, dx: i3
 /// and `gui_load_fonts`(`font_mode`) run (failing: "Unable to load the fonts", 0), the screen is filled with black
 /// (`graphics_draw_rect`, style 4) and flipped, and the full screen flag is kept.
 /// Original: `graphics_init_display` (0x5e2620, goldcup.cpp, cdecl).
-pub(crate) unsafe extern "C" fn graphics_init_display(width: i32, height: i32, flags: u32, font_mode: i32, full_screen: u32, title: usize) -> u32 {
+pub(crate) unsafe extern "C" fn graphics_init_display(width: i32, height: i32, flags: u32, font_mode: i32, full_screen: u32, title: u32) -> u32 {
     write_u32(DISPLAY_OFF, 1);
     if read_u32(DISPLAY_FIRST_INIT) != 0 {
         if !create_main_window(width, height, full_screen, title) {
@@ -2557,9 +2557,9 @@ pub(crate) unsafe extern "C" fn graphics_init_display(width: i32, height: i32, f
         return display_init_failed(full_screen);
     }
     write_u32(DISPLAY_OFF, 0);
-    let init_colours: unsafe extern "C" fn() = core::mem::transmute(FN_GUI_INIT_PALETTE_COLOURS); // gui_init_palette_colours (changed in the 1080 exe)
+    let init_colours: unsafe extern "C" fn() = core::mem::transmute(FN_GUI_INIT_PALETTE_COLOURS as usize); // gui_init_palette_colours (changed in the 1080 exe)
     init_colours();
-    let load_fonts: unsafe extern "C" fn(i32) -> u32 = core::mem::transmute(FN_GUI_LOAD_FONTS); // gui_load_fonts
+    let load_fonts: unsafe extern "C" fn(i32) -> u32 = core::mem::transmute(FN_GUI_LOAD_FONTS as usize); // gui_load_fonts
     if load_fonts(font_mode) == 0 {
         exe::gui_show_message_box(ERROR_TITLE, FONTS_FAILED, 0);
         return 0;
@@ -2571,34 +2571,34 @@ pub(crate) unsafe extern "C" fn graphics_init_display(width: i32, height: i32, f
 }
 
 /// Comparer: only the original (it creates the window and the DirectDraw objects).
-pub(crate) unsafe extern "C" fn compare_graphics_init_display(width: i32, height: i32, flags: u32, font_mode: i32, full_screen: u32, title: usize) -> u32 {
-    original_fn::<unsafe extern "C" fn(i32, i32, u32, i32, u32, usize) -> u32>(IDX_GRAPHICS_INIT_DISPLAY)(width, height, flags, font_mode, full_screen, title)
+pub(crate) unsafe extern "C" fn compare_graphics_init_display(width: i32, height: i32, flags: u32, font_mode: i32, full_screen: u32, title: u32) -> u32 {
+    original_fn::<unsafe extern "C" fn(i32, i32, u32, i32, u32, u32) -> u32>(IDX_GRAPHICS_INIT_DISPLAY as u32)(width, height, flags, font_mode, full_screen, title)
 }
 
 /// A COM method without arguments (Release, Stop).
-pub(crate) unsafe fn com_call0(object: usize, slot: usize) -> i32 {
-    let f: unsafe extern "system" fn(usize) -> i32 = core::mem::transmute(com_method(object, slot));
+pub(crate) unsafe fn com_call0(object: u32, slot: u32) -> i32 {
+    let f: unsafe extern "system" fn(u32) -> i32 = core::mem::transmute((com_method(object, slot)) as usize);
     f(object)
 }
 
 /// The user32 functions, called through the exe's import table (so the DLL's own IAT hooks still see them).
 pub(crate) unsafe fn user32_show_cursor(show: i32) -> i32 {
-    let f: unsafe extern "system" fn(i32) -> i32 = core::mem::transmute(read_usize(0x9671c0)); // ShowCursor
+    let f: unsafe extern "system" fn(i32) -> i32 = core::mem::transmute(read_usize(0x9671c0) as usize); // ShowCursor
     f(show)
 }
 
-pub(crate) unsafe fn user32_set_cursor(cursor: usize) -> usize {
-    let f: unsafe extern "system" fn(usize) -> usize = core::mem::transmute(read_usize(0x9671bc)); // SetCursor
+pub(crate) unsafe fn user32_set_cursor(cursor: u32) -> u32 {
+    let f: unsafe extern "system" fn(u32) -> u32 = core::mem::transmute(read_usize(0x9671bc) as usize); // SetCursor
     f(cursor)
 }
 
-pub(crate) unsafe fn user32_get_cursor() -> usize {
-    let f: unsafe extern "system" fn() -> usize = core::mem::transmute(read_usize(0x9671c8)); // GetCursor
+pub(crate) unsafe fn user32_get_cursor() -> u32 {
+    let f: unsafe extern "system" fn() -> u32 = core::mem::transmute(read_usize(0x9671c8) as usize); // GetCursor
     f()
 }
 
 /// The cursor of mode `mode` (0 normal, 1 busy, 2 pointing), or none.
-pub(crate) unsafe fn cursor_of_mode(mode: u32) -> Option<usize> {
+pub(crate) unsafe fn cursor_of_mode(mode: u32) -> Option<u32> {
     match mode {
         0 => Some(read_usize(CURSOR_NORMAL)),
         1 => Some(read_usize(CURSOR_BUSY)),
@@ -2608,23 +2608,23 @@ pub(crate) unsafe fn cursor_of_mode(mode: u32) -> Option<usize> {
 }
 
 /// The pixel format given, or the screen's.
-pub(crate) fn pixel_format_or_screen(format: usize) -> usize {
+pub(crate) fn pixel_format_or_screen(format: u32) -> u32 {
     if format != 0 { format } else { SCREEN_PIXEL_FORMAT }
 }
 
 /// Locks the rectangle `rect` of the back buffer (IDirectDrawSurface::Lock, slot 0x64, with `flags`) into the
 /// description `desc`; true when it worked.
-pub(crate) unsafe fn lock_back_buffer(rect: &[i32; 4], desc: &mut [u8; SURFACE_DESC_SIZE], flags: u32) -> bool {
+pub(crate) unsafe fn lock_back_buffer(rect: &[i32; 4], desc: &mut [u8; SURFACE_DESC_SIZE as usize], flags: u32) -> bool {
     let back = read_usize(BACK_BUFFER);
-    write_u32(desc.as_mut_ptr() as usize, SURFACE_DESC_SIZE as u32);
-    let lock: unsafe extern "system" fn(usize, *const [i32; 4], *mut u8, u32, usize) -> i32 = core::mem::transmute(read_usize(read_usize(back) + 0x64));
+    write_u32(desc.as_mut_ptr() as u32, SURFACE_DESC_SIZE as u32);
+    let lock: unsafe extern "system" fn(u32, *const [i32; 4], *mut u8, u32, u32) -> i32 = core::mem::transmute((read_usize(read_usize(back) + 0x64)) as usize);
     lock(back, rect, desc.as_mut_ptr(), flags, 0) == 0
 }
 
 /// Unlocks the back buffer (IDirectDrawSurface::Unlock, slot 0x80, with no rectangle).
 pub(crate) unsafe fn unlock_back_buffer() {
     let back = read_usize(BACK_BUFFER);
-    let unlock: unsafe extern "system" fn(usize, usize) -> i32 = core::mem::transmute(read_usize(read_usize(back) + 0x80));
+    let unlock: unsafe extern "system" fn(u32, u32) -> i32 = core::mem::transmute((read_usize(read_usize(back) + 0x80)) as usize);
     unlock(back, 0);
 }
 
@@ -2637,7 +2637,7 @@ pub(crate) unsafe fn cursor_over(x0: i32, y0: i32, x1: i32, y1: i32) -> bool {
 
 /// The 16-bit pixel of 8-bit red, green and blue in the format at `format` (565 when its green mask is 0x7e0,
 /// otherwise 555).
-pub(crate) unsafe fn pack_pixel(red: u8, green: u8, blue: u8, format: usize) -> u16 {
+pub(crate) unsafe fn pack_pixel(red: u8, green: u8, blue: u8, format: u32) -> u16 {
     let (r, g, b) = (red as u16, green as u16, blue as u16);
     if read_u32(format + dd_pixel_format::GREEN_MASK) == 0x7e0 {
         ((r & 0xf8) << 8) | ((g & 0xfc) << 3) | (b >> 3) // cx07_12: the 565 pixel
@@ -2648,38 +2648,38 @@ pub(crate) unsafe fn pack_pixel(red: u8, green: u8, blue: u8, format: usize) -> 
 
 /// Splits a 16-bit colour into 8-bit channels through the masks of the format at `format`: each channel is
 /// (colour & mask) × 256 / (mask + 1), unsigned.
-pub(crate) unsafe fn unpack_pixel(colour: u32, format: usize) -> [u8; 3] {
+pub(crate) unsafe fn unpack_pixel(colour: u32, format: u32) -> [u8; 3] {
     let c = colour & 0xffff;
     let channel = |mask: u32| (((mask & c) << 8) / mask.wrapping_add(1)) as u8;
     [channel(read_u32(format + dd_pixel_format::RED_MASK)), channel(read_u32(format + dd_pixel_format::GREEN_MASK)), channel(read_u32(format + dd_pixel_format::BLUE_MASK))]
 }
 
 /// The glyph record of character `c` in the bitmap font `font`.
-pub(crate) fn bitmap_font_glyph(font: i16, c: usize) -> usize {
-    FONT_TABLE.wrapping_add((font as isize as usize).wrapping_mul(FONT_SLOT_SIZE)).wrapping_add(FONT_GLYPH_RECORDS).wrapping_add(c.wrapping_mul(FONT_GLYPH_SIZE))
+pub(crate) fn bitmap_font_glyph(font: i16, c: u32) -> u32 {
+    FONT_TABLE.wrapping_add((font as i32 as u32).wrapping_mul(FONT_SLOT_SIZE)).wrapping_add(FONT_GLYPH_RECORDS).wrapping_add(c.wrapping_mul(FONT_GLYPH_SIZE))
 }
 
 /// The back buffer locked over `rect` with `flags`: its first pixel and its pitch in pixels (the byte pitch halved,
 /// rounded toward zero, as the original computes it); none when the lock fails.
-pub(crate) unsafe fn lock_back_buffer_pixels(rect: &[i32; 4], flags: u32) -> Option<(usize, i32)> {
-    let mut desc = [0u8; SURFACE_DESC_SIZE];
+pub(crate) unsafe fn lock_back_buffer_pixels(rect: &[i32; 4], flags: u32) -> Option<(u32, i32)> {
+    let mut desc = [0u8; SURFACE_DESC_SIZE as usize];
     if !lock_back_buffer(rect, &mut desc, flags) {
         return None;
     }
-    let d = desc.as_ptr() as usize;
+    let d = desc.as_ptr() as u32;
     Some((read_usize(d + SURFACE_DESC_SURFACE), read_i32(d + SURFACE_DESC_PITCH) / 2))
 }
 
 /// The address of pixel (x, y) of a locked surface whose first pixel is `surface` and pitch `pitch` pixels.
-pub(crate) fn pixel_at(surface: usize, pitch: i32, x: i32, y: i32) -> usize {
-    surface.wrapping_add((pitch.wrapping_mul(y).wrapping_add(x) as isize as usize).wrapping_mul(2))
+pub(crate) fn pixel_at(surface: u32, pitch: i32, x: i32, y: i32) -> u32 {
+    surface.wrapping_add((pitch.wrapping_mul(y).wrapping_add(x) as i32 as u32).wrapping_mul(2))
 }
 
 /// Reads the glyph records and bitmaps of characters 0x20 to 0xff of slot `font`; false at the first failed read or
 /// allocation.
-pub(crate) unsafe fn read_bitmap_font_glyphs(font: i16, file: usize) -> bool {
+pub(crate) unsafe fn read_bitmap_font_glyphs(font: i16, file: u32) -> bool {
     let height = read_i32(bitmap_font_glyph(font, 0) - FONT_GLYPH_RECORDS);
-    for c in 0x20..=0xffusize {
+    for c in 0x20..=0xffu32 {
         let glyph = bitmap_font_glyph(font, c);
         if !(0..4).all(|k| exe::crt_fread(glyph + k * 4, 4, 1, file) == 1) {
             return false;
@@ -2699,7 +2699,7 @@ pub(crate) unsafe fn read_bitmap_font_glyphs(font: i16, file: usize) -> bool {
 
 /// Copies glyph `source` of slot `font` over glyph `target`: its old bitmap freed, the four dwords copied and, with a
 /// row size, a new bitmap (malloc, not checked) with the same bytes.
-pub(crate) unsafe fn copy_bitmap_font_glyph(font: i16, target: usize, source: usize) {
+pub(crate) unsafe fn copy_bitmap_font_glyph(font: i16, target: u32, source: u32) {
     let (t, s) = (bitmap_font_glyph(font, target), bitmap_font_glyph(font, source));
     let old = read_usize(t + GLYPH_BITMAP);
     if old != 0 {
@@ -2711,16 +2711,16 @@ pub(crate) unsafe fn copy_bitmap_font_glyph(font: i16, target: usize, source: us
     }
     let row_bytes = read_i32(t + GLYPH_ROW_BYTES);
     if row_bytes != 0 {
-        let size = read_i32(bitmap_font_glyph(font, 0) - FONT_GLYPH_RECORDS).wrapping_mul(row_bytes) as usize;
+        let size = read_i32(bitmap_font_glyph(font, 0) - FONT_GLYPH_RECORDS).wrapping_mul(row_bytes) as u32;
         let bitmap = exe::crt_malloc(size as u32);
         write_usize(t + GLYPH_BITMAP, bitmap);
-        core::ptr::copy_nonoverlapping(read_usize(s + GLYPH_BITMAP) as *const u8, bitmap as *mut u8, size);
+        core::ptr::copy_nonoverlapping(read_usize(s + GLYPH_BITMAP) as *const u8, bitmap as *mut u8, size as usize);
     }
 }
 
 /// Builds the fade shades of colour `colour`: `steps` + 1 words (malloc), shade k at `gui_scale_colour`(colour,
 /// 100 × k ÷ steps %), in reverse order when fading out; 0 when out of memory.
-pub(crate) unsafe fn fade_shades(colour: u32, steps: i32, fade_out: bool) -> usize {
+pub(crate) unsafe fn fade_shades(colour: u32, steps: i32, fade_out: bool) -> u32 {
     let shades = exe::crt_malloc((steps as u32).wrapping_mul(2).wrapping_add(2));
     if shades == 0 {
         return 0;
@@ -2728,7 +2728,7 @@ pub(crate) unsafe fn fade_shades(colour: u32, steps: i32, fade_out: bool) -> usi
     for k in 0..=steps {
         let percent = (k.wrapping_mul(100) / steps) as u32;
         let index = if fade_out { steps - k } else { k };
-        write_u16(shades + index as usize * 2, gui_scale_colour(colour, percent, 0));
+        write_u16(shades + index as u32 * 2, gui_scale_colour(colour, percent, 0));
     }
     shades
 }
@@ -2750,18 +2750,18 @@ pub(crate) unsafe fn compare_drawing_in_box(name: &str, b: [i32; 4], original: i
     gui_restore_screen_image(rect[0], rect[1], before);
     copy();
     let by_copy = save();
-    let pixels = |image: usize| -> Vec<u16> {
+    let pixels = |image: u32| -> Vec<u16> {
         if image == 0 {
             return Vec::new();
         }
-        core::slice::from_raw_parts(read_usize(image + gui_image::PIXELS) as *const u16, read_u32(image + 8) as usize / 2).to_vec()
+        core::slice::from_raw_parts(read_usize(image + gui_image::PIXELS) as *const u16, (read_u32(image + 8) as u32 / 2) as usize).to_vec()
     };
     let (o, c) = (pixels(by_original), pixels(by_copy));
     SCOREBOARD.record(o == c, || {
         let k = o.iter().zip(&c).position(|(a, b)| a != b).unwrap_or(0);
-        let w = (rect[2] - rect[0] + 1).max(1) as usize;
+        let w = (rect[2] - rect[0] + 1).max(1) as u32;
         format!("{}: the drawings differ in the box {:?}, first at ({}, {}): original {:#06x?} rust {:#06x?}", name, b,
-            rect[0] + (k % w) as i32, rect[1] + (k / w) as i32, o.get(k), c.get(k))
+            rect[0] + (k % (w as usize)) as i32, rect[1] + (k / (w as usize)) as i32, o.get(k), c.get(k))
     });
     if o != c && by_original != 0 {
         gui_restore_screen_image(rect[0], rect[1], by_original);
@@ -2772,12 +2772,12 @@ pub(crate) unsafe fn compare_drawing_in_box(name: &str, b: [i32; 4], original: i
 }
 
 /// The bytes of an image: its width, height and byte count and its pixels.
-pub(crate) unsafe fn image_contents(image: usize) -> Vec<u8> {
+pub(crate) unsafe fn image_contents(image: u32) -> Vec<u8> {
     if image == 0 {
         return Vec::new();
     }
     let mut v = core::slice::from_raw_parts(image as *const u8, 0xc).to_vec();
-    v.extend_from_slice(core::slice::from_raw_parts(read_usize(image + gui_image::PIXELS) as *const u8, read_u32(image + 8) as usize));
+    v.extend_from_slice(core::slice::from_raw_parts(read_usize(image + gui_image::PIXELS) as *const u8, read_u32(image + 8) as u32 as usize));
     v
 }
 
@@ -2786,7 +2786,7 @@ pub(crate) unsafe fn image_contents(image: usize) -> Vec<u8> {
 /// is changed in the 1080 exe, these inline tables are not.)
 pub(crate) unsafe fn inline_font_height(font: i16) -> i32 {
     if read_i32(G_FONT_MODE) != -1 {
-        BUILT_IN_FONT_HEIGHTS.get(font as i32 as u32 as usize).copied().unwrap_or(0) as i32
+        BUILT_IN_FONT_HEIGHTS.get(font as i32 as u32 as u32 as usize).copied().unwrap_or(0) as i32
     } else {
         read_i32(bitmap_font_glyph(font, 0) - FONT_GLYPH_RECORDS)
     }
@@ -2809,7 +2809,7 @@ pub(crate) unsafe fn read_back_buffer_pixel(x: i32, y: i32) -> u16 {
 }
 
 /// A text line in the T2K font of built-in font `font` (font mode not −1); see `gui_draw_text_line`.
-pub(crate) unsafe fn draw_t2k_text_line(x: i32, y: i32, font: i16, colour: u32, codes: usize, caret: i32) {
+pub(crate) unsafe fn draw_t2k_text_line(x: i32, y: i32, font: i16, colour: u32, codes: u32, caret: i32) {
     if read_u32(DISPLAY_OFF) != 0 || read_usize(BACK_BUFFER) == 0 || font == -1 {
         return;
     }
@@ -2824,9 +2824,9 @@ pub(crate) unsafe fn draw_t2k_text_line(x: i32, y: i32, font: i16, colour: u32, 
     } else {
         0
     };
-    if let Some(&(object, size)) = T2K_FONT_SIZES.get(font as i32 as u32 as usize) {
-        let (offset, flags) = T2K_LINE_PLACEMENT[font as usize];
-        let draw: unsafe extern "thiscall" fn(usize, *const T2kTarget, i32, i32, u32, u32, u32, usize, usize) -> u32 = core::mem::transmute(FN_FONT_DRAW_TEXT); // FONT::draw_text
+    if let Some(&(object, size)) = T2K_FONT_SIZES.get(font as i32 as u32 as u32 as usize) {
+        let (offset, flags) = T2K_LINE_PLACEMENT[font as u32 as usize];
+        let draw: unsafe extern "thiscall" fn(u32, *const T2kTarget, i32, i32, u32, u32, u32, u32, u32) -> u32 = core::mem::transmute(FN_FONT_DRAW_TEXT as usize); // FONT::draw_text
         draw(object, &target, x, y + offset, flags, size, colour, codes, callback);
     }
     unlock_back_buffer();
@@ -2839,7 +2839,7 @@ pub(crate) unsafe fn draw_t2k_text_line(x: i32, y: i32, font: i16, colour: u32, 
 /// Draws a 4-bit glyph bitmap of `width` × `height` with its top-left corner at (x, y): coverage 15 puts `colour`, 0
 /// leaves the pixel, any other mixes (`GlyphBlend`). Nothing when the glyph does not lie fully on the screen. False when
 /// the lock fails (the line stops there).
-pub(crate) unsafe fn draw_bitmap_glyph(x: i32, y: i32, width: i32, height: i32, bitmap: usize, colour: u32, foreground: [u8; 3], blend: &mut GlyphBlend) -> bool {
+pub(crate) unsafe fn draw_bitmap_glyph(x: i32, y: i32, width: i32, height: i32, bitmap: u32, colour: u32, foreground: [u8; 3], blend: &mut GlyphBlend) -> bool {
     let (right, bottom) = (width + x - 1, height + y - 1);
     let mut rect = [0i32; 4];
     if clip_rect_to_surface(x, y, right, bottom, &mut rect) == 0 {
@@ -2866,7 +2866,7 @@ pub(crate) unsafe fn draw_bitmap_glyph(x: i32, y: i32, width: i32, height: i32, 
         if width.max(0) % 2 != 0 {
             nibbles += 1; // the row's last byte, half used
         }
-        pixel = pixel.wrapping_add((pitch.wrapping_sub(width) as isize as usize).wrapping_mul(2));
+        pixel = pixel.wrapping_add((pitch.wrapping_sub(width) as i32 as u32).wrapping_mul(2));
     }
     unlock_back_buffer();
     true
@@ -2884,7 +2884,7 @@ pub(crate) unsafe fn draw_bitmap_text_line(x: i32, y: i32, font: i16, colour: u3
     for &code in codes.iter().take_while(|&&c| c != 0) {
         let c = if code == b'|' as u16 { 0x20 } else { code };
         if c >= 0x20 {
-            let glyph = bitmap_font_glyph(font, c as usize);
+            let glyph = bitmap_font_glyph(font, c as u32);
             let (width, bitmap) = (read_i32(glyph + GLYPH_WIDTH), read_usize(glyph + GLYPH_BITMAP));
             if bitmap != 0 && c > 0x20 && !draw_bitmap_glyph(pen, y, width, height, bitmap, colour, foreground, &mut blend) {
                 return;
@@ -2892,7 +2892,7 @@ pub(crate) unsafe fn draw_bitmap_text_line(x: i32, y: i32, font: i16, colour: u3
             if index == caret.wrapping_add(1) {
                 caret_x = x.max(pen - 1);
             }
-            pen = pen.wrapping_add(width.wrapping_add(font_glyph_gap(font, codes.as_ptr() as usize, index)));
+            pen = pen.wrapping_add(width.wrapping_add(font_glyph_gap(font, codes.as_ptr() as u32, index)));
         }
         index += 1;
     }
@@ -2918,7 +2918,7 @@ pub(crate) unsafe fn draw_bitmap_text_line(x: i32, y: i32, font: i16, colour: u3
 /// Defect of the original: the cut is searched at the text position, not the line's; from the second line on it reads
 /// past the line, over stack bytes the original never set (the copy's buffer is zero there, so the search falls back to
 /// the line's last space).
-pub(crate) unsafe fn wrap_text_box_lines(list: usize, text: usize, font: i16, width: i32, flags: u32) {
+pub(crate) unsafe fn wrap_text_box_lines(list: u32, text: u32, font: i16, width: i32, flags: u32) {
     let bytes = c_string_bytes(text);
     let length = bytes.len() as i32;
     let size = 0x100.max(bytes.len() * 2 + 16);
@@ -2926,21 +2926,21 @@ pub(crate) unsafe fn wrap_text_box_lines(list: usize, text: usize, font: i16, wi
     let mut wrapped = false;
     let flush = |line: &[u8]| {
         let content = c_string_at(line, 0);
-        exe::llist_add_tail(list, line.as_ptr() as usize, content.len() as u32 + 1);
+        exe::llist_add_tail(list, line.as_ptr() as u32, content.len() as u32 + 1);
     };
     let mut i = 1i32;
     while i <= length {
-        let c = bytes[i as usize - 1];
+        let c = bytes[(i as u32 - 1) as usize];
         if c >= 0x20 && !wrapped {
-            let piece = if c == b'#' && i < length - 4 && bytes[i as usize + 4] == b'#' {
-                let p = bytes[i as usize..i as usize + 4].to_vec();
+            let piece = if c == b'#' && i < length - 4 && bytes[(i as u32 + 4) as usize] == b'#' {
+                let p = bytes[i as u32 as usize..(i as u32 + 4) as usize].to_vec();
                 i += 5;
                 [&[b'#'][..], &p, &[b'#']].concat()
             } else {
                 vec![c]
             };
             let end = c_string_at(&line, 0).len();
-            put_c_string(&mut line, end, &piece);
+            put_c_string(&mut line, end as u32, &piece);
             if exe::font_text_width(font as i32, line.as_ptr()) > width {
                 covered!("sbC_2 text wrapped");
                 // (where the carry starts, where the line ends)
@@ -2958,13 +2958,13 @@ pub(crate) unsafe fn wrap_text_box_lines(list: usize, text: usize, font: i16, wi
                     }
                     (k + 1, k)
                 };
-                let moved = c_string_at(&line, moved_from as usize);
+                let moved = c_string_at(&line, moved_from as u32);
                 put_c_string(&mut carry, 0, &moved);
-                line[line_end as usize] = 0;
+                line[line_end as u32 as usize] = 0;
                 wrapped = true;
             }
         }
-        if bytes[i as usize - 1] == b'\n' || (flags & 0x100 != 0 && wrapped) {
+        if bytes[(i as u32 - 1) as usize] == b'\n' || (flags & 0x100 != 0 && wrapped) {
             flush(&line);
             let next = c_string_at(&carry, 0);
             put_c_string(&mut line, 0, &next);
@@ -2981,8 +2981,8 @@ pub(crate) unsafe fn wrap_text_box_lines(list: usize, text: usize, font: i16, wi
 /// Draws a text line of the box in the engraved look (flag 0x20): the box centre's background pixel
 /// (`read_back_buffer_pixel`) lightened to 166 % at (x + 1, y + 1), then darkened to 66 % at (x, y); the colour given
 /// is not used.
-pub(crate) unsafe fn draw_engraved_text_line(x: i32, y: i32, font: i16, line: usize, caret: i32, centre: (i32, i32)) {
-    let draw: unsafe extern "C" fn(i32, i32, i32, u32, usize, i32) = core::mem::transmute(FN_GUI_DRAW_TEXT_LINE);
+pub(crate) unsafe fn draw_engraved_text_line(x: i32, y: i32, font: i16, line: u32, caret: i32, centre: (i32, i32)) {
+    let draw: unsafe extern "C" fn(i32, i32, i32, u32, u32, i32) = core::mem::transmute(FN_GUI_DRAW_TEXT_LINE as usize);
     let background = if read_u32(DISPLAY_OFF) != 0 { 0 } else { read_back_buffer_pixel(centre.0, centre.1) } as u32;
     draw(x + 1, y + 1, font as i32, gui_scale_colour(background, 166, 0) as u32, line, caret);
     draw(x, y, font as i32, gui_scale_colour(background, 66, 0) as u32, line, caret);
@@ -2994,7 +2994,7 @@ pub(crate) unsafe fn draw_engraved_text_line(x: i32, y: i32, font: i16, line: us
 /// and 8 the same downward (rows).
 pub(crate) unsafe fn draw_panel_fill(x1: i32, y1: i32, x2: i32, y2: i32, flags: u32, colour: u32) {
     if flags & 2 != 0 {
-        let darken: unsafe extern "C" fn(i32, i32, i32, i32) = core::mem::transmute(FN_GUI_DARKEN_RECT);
+        let darken: unsafe extern "C" fn(i32, i32, i32, i32) = core::mem::transmute(FN_GUI_DARKEN_RECT as usize);
         darken(x1, y1, x2, y2);
     } else if flags & 0x10 != 0 {
         if flags & 0x10000 != 0 {
@@ -3059,13 +3059,13 @@ pub(crate) unsafe fn display_init_failed(full_screen: u32) -> u32 {
 /// (main_window_proc, icon 0x68), the frame metrics and the desktop size kept, the window created (full screen: a popup
 /// the size of the screen; windowed: the frame around `width` × `height`, centred on the desktop), updated and shown, and
 /// DirectDraw created (DirectDrawCreate through the exe's thunk 0x944c1c). False when the window or DirectDraw fails.
-pub(crate) unsafe fn create_main_window(width: i32, height: i32, full_screen: u32, title: usize) -> bool {
+pub(crate) unsafe fn create_main_window(width: i32, height: i32, full_screen: u32, title: u32) -> bool {
     write_u32(DISPLAY_FIRST_INIT, 0);
     if read_usize(SAVED_SYSTEM_CURSOR) == 0 {
         write_usize(SAVED_SYSTEM_CURSOR, user32_get_cursor());
     }
     let instance = read_usize(APP_INSTANCE);
-    let load_cursor: unsafe extern "system" fn(usize, usize) -> usize = core::mem::transmute(user32_import(0x9671c4));
+    let load_cursor: unsafe extern "system" fn(u32, u32) -> u32 = core::mem::transmute(user32_import(0x9671c4) as usize);
     for (cursor, resource) in [(CURSOR_BUSY, 0x69), (CURSOR_NORMAL, 0x65), (CURSOR_POINTING, 0x67)] {
         if read_usize(cursor) == 0 {
             write_usize(cursor, load_cursor(instance, resource));
@@ -3082,22 +3082,22 @@ pub(crate) unsafe fn create_main_window(width: i32, height: i32, full_screen: u3
         user32_set_cursor(read_usize(CURSOR_BUSY));
         user32_show_cursor(1);
     }
-    let load_icon: unsafe extern "system" fn(usize, usize) -> usize = core::mem::transmute(user32_import(0x9671b8));
+    let load_icon: unsafe extern "system" fn(u32, u32) -> u32 = core::mem::transmute(user32_import(0x9671b8) as usize);
     // WNDCLASSA: style, the procedure, the two extra sizes, the instance, the icon, the cursor, the brush, the menu, the name
-    let class: [usize; 10] = [0, MAIN_WINDOW_PROC, 0, 0, instance, load_icon(instance, 0x68), 0, 0, 0, MAIN_WINDOW_CLASS];
-    let register_class: unsafe extern "system" fn(*const [usize; 10]) -> u16 = core::mem::transmute(user32_import(0x9671b4));
+    let class: [u32; 10] = [0, MAIN_WINDOW_PROC, 0, 0, instance, load_icon(instance, 0x68), 0, 0, 0, MAIN_WINDOW_CLASS];
+    let register_class: unsafe extern "system" fn(*const [u32; 10]) -> u16 = core::mem::transmute(user32_import(0x9671b4) as usize);
     register_class(&class);
     write_i32(WINDOW_FRAME_X, system_metric(7));
     write_i32(WINDOW_FRAME_Y, system_metric(8));
     write_i32(WINDOW_CAPTION_Y, system_metric(4) + read_i32(WINDOW_FRAME_Y));
-    let get_desktop_window: unsafe extern "system" fn() -> usize = core::mem::transmute(user32_import(0x9671ac));
-    let get_window_rect: unsafe extern "system" fn(usize, *mut [i32; 4]) -> i32 = core::mem::transmute(user32_import(0x9671a8));
+    let get_desktop_window: unsafe extern "system" fn() -> u32 = core::mem::transmute(user32_import(0x9671ac) as usize);
+    let get_window_rect: unsafe extern "system" fn(u32, *mut [i32; 4]) -> i32 = core::mem::transmute(user32_import(0x9671a8) as usize);
     let mut desktop = [0i32; 4];
     get_window_rect(get_desktop_window(), &mut desktop);
     write_i32(DESKTOP_WIDTH, desktop[2]);
     write_i32(DESKTOP_HEIGHT, desktop[3]);
-    let create_window: unsafe extern "system" fn(u32, usize, usize, u32, i32, i32, i32, i32, usize, usize, usize, usize) -> usize =
-        core::mem::transmute(user32_import(0x9671a4));
+    let create_window: unsafe extern "system" fn(u32, u32, u32, u32, i32, i32, i32, i32, u32, u32, u32, u32) -> u32 =
+        core::mem::transmute(user32_import(0x9671a4) as usize);
     let window = if full_screen != 0 {
         let h = system_metric(1);
         let w = system_metric(0);
@@ -3112,7 +3112,7 @@ pub(crate) unsafe fn create_main_window(width: i32, height: i32, full_screen: u3
     if window == 0 {
         return false;
     }
-    let update_window: unsafe extern "system" fn(usize) -> i32 = core::mem::transmute(user32_import(0x9671a0));
+    let update_window: unsafe extern "system" fn(u32) -> i32 = core::mem::transmute(user32_import(0x9671a0) as usize);
     update_window(window);
     show_main_window(5);
     exe::at_944c1c(0, DIRECTDRAW, 0) == 0
@@ -3126,7 +3126,7 @@ pub(crate) unsafe fn create_main_window(width: i32, height: i32, full_screen: u3
 pub(crate) unsafe fn reset_main_window(width: i32, height: i32, full_screen: u32) {
     show_main_window(0);
     let dd = read_usize(DIRECTDRAW);
-    let cooperative: unsafe extern "system" fn(usize, usize, u32) -> i32 = core::mem::transmute(directdraw_method(dd, 0x50));
+    let cooperative: unsafe extern "system" fn(u32, u32, u32) -> i32 = core::mem::transmute((directdraw_method(dd, 0x50)) as usize);
     cooperative(dd, read_usize(MAIN_WINDOW), DDSCL_NORMAL);
     let clipper = read_usize(CLIPPER);
     if clipper != 0 {
@@ -3142,8 +3142,8 @@ pub(crate) unsafe fn reset_main_window(width: i32, height: i32, full_screen: u32
     }
     write_usize(PRIMARY_SURFACE, 0);
     write_usize(BACK_BUFFER, 0);
-    let set_window_long: unsafe extern "system" fn(usize, i32, u32) -> i32 = core::mem::transmute(user32_import(0x9671ec));
-    let move_window: unsafe extern "system" fn(usize, i32, i32, i32, i32, i32) -> i32 = core::mem::transmute(user32_import(0x9671e8));
+    let set_window_long: unsafe extern "system" fn(u32, i32, u32) -> i32 = core::mem::transmute(user32_import(0x9671ec) as usize);
+    let move_window: unsafe extern "system" fn(u32, i32, i32, i32, i32, i32) -> i32 = core::mem::transmute(user32_import(0x9671e8) as usize);
     let window = read_usize(MAIN_WINDOW);
     if full_screen != 0 {
         set_window_long(window, -16, STYLE_FULL_SCREEN);
@@ -3169,10 +3169,10 @@ pub(crate) unsafe fn reset_main_window(width: i32, height: i32, full_screen: u32
 pub(crate) unsafe fn create_display_surfaces(width: i32, height: i32, flags: u32, full_screen: u32) -> bool {
     let window = read_usize(MAIN_WINDOW);
     let dd = read_usize(DIRECTDRAW);
-    let cooperative: unsafe extern "system" fn(usize, usize, u32) -> i32 = core::mem::transmute(directdraw_method(dd, 0x50));
+    let cooperative: unsafe extern "system" fn(u32, u32, u32) -> i32 = core::mem::transmute((directdraw_method(dd, 0x50)) as usize);
     let display_mode = |w: i32, h: i32| {
         let dd = read_usize(DIRECTDRAW);
-        let set: unsafe extern "system" fn(usize, i32, i32, u32) -> i32 = core::mem::transmute(directdraw_method(dd, 0x54));
+        let set: unsafe extern "system" fn(u32, i32, i32, u32) -> i32 = core::mem::transmute((directdraw_method(dd, 0x54)) as usize);
         set(dd, w, h, 16)
     };
     let mode_set = if full_screen != 0 {
@@ -3184,11 +3184,11 @@ pub(crate) unsafe fn create_display_surfaces(width: i32, height: i32, flags: u32
         return false;
     }
     // DDSURFACEDESC: +0 the size, +4 the flags, +8 the height, +0xc the width, +0x48 the pixel format, +0x68 the caps
-    let mut desc = [0u8; SURFACE_DESC_SIZE];
-    let d = desc.as_mut_ptr() as usize;
-    let create_surface = |target: usize| {
+    let mut desc = [0u8; SURFACE_DESC_SIZE as usize];
+    let d = desc.as_mut_ptr() as u32;
+    let create_surface = |target: u32| {
         let dd = read_usize(DIRECTDRAW);
-        let create: unsafe extern "system" fn(usize, usize, usize, usize) -> i32 = core::mem::transmute(directdraw_method(dd, 0x18));
+        let create: unsafe extern "system" fn(u32, u32, u32, u32) -> i32 = core::mem::transmute((directdraw_method(dd, 0x18)) as usize);
         create(dd, d, target, 0)
     };
     write_u32(d, SURFACE_DESC_SIZE as u32);
@@ -3212,24 +3212,24 @@ pub(crate) unsafe fn create_display_surfaces(width: i32, height: i32, flags: u32
     write_u32(DISPLAY_INIT_FLAGS, flags);
     write_i32(SCREEN_HEIGHT, height);
     let primary = read_usize(PRIMARY_SURFACE);
-    let get_desc: unsafe extern "system" fn(usize, usize) -> i32 = core::mem::transmute(directdraw_method(primary, 0x58));
+    let get_desc: unsafe extern "system" fn(u32, u32) -> i32 = core::mem::transmute((directdraw_method(primary, 0x58)) as usize);
     if get_desc(primary, d) != 0 {
         return false;
     }
     core::ptr::copy_nonoverlapping((d + dd_surface_desc::PIXEL_FORMAT) as *const u8, SCREEN_PIXEL_FORMAT as *mut u8, 0x20);
     if full_screen == 0 && read_usize(CLIPPER) == 0 {
         covered!("sbC_4 clipper");
-        let create_clipper: unsafe extern "system" fn(usize, u32, usize, usize) -> i32 = core::mem::transmute(directdraw_method(dd, 0x10));
+        let create_clipper: unsafe extern "system" fn(u32, u32, u32, u32) -> i32 = core::mem::transmute((directdraw_method(dd, 0x10)) as usize);
         if create_clipper(read_usize(DIRECTDRAW), 0, CLIPPER, 0) != 0 {
             return false;
         }
         let clipper = read_usize(CLIPPER);
-        let set_window: unsafe extern "system" fn(usize, u32, usize) -> i32 = core::mem::transmute(directdraw_method(clipper, 0x20));
+        let set_window: unsafe extern "system" fn(u32, u32, u32) -> i32 = core::mem::transmute((directdraw_method(clipper, 0x20)) as usize);
         if set_window(clipper, 0, read_usize(MAIN_WINDOW)) != 0 {
             return false;
         }
         let primary = read_usize(PRIMARY_SURFACE);
-        let set_clipper: unsafe extern "system" fn(usize, usize) -> i32 = core::mem::transmute(directdraw_method(primary, 0x70));
+        let set_clipper: unsafe extern "system" fn(u32, u32) -> i32 = core::mem::transmute((directdraw_method(primary, 0x70)) as usize);
         if set_clipper(primary, read_usize(CLIPPER)) != 0 {
             return false;
         }
@@ -3239,18 +3239,18 @@ pub(crate) unsafe fn create_display_surfaces(width: i32, height: i32, flags: u32
 
 /// The byte at `k` of a zero-filled line buffer (0 past its end).
 pub(crate) fn byte_at(buffer: &[u8], k: i32) -> u8 {
-    if k < 0 { 0 } else { buffer.get(k as usize).copied().unwrap_or(0) }
+    if k < 0 { 0 } else { buffer.get(k as u32 as usize).copied().unwrap_or(0) }
 }
 
 /// The C string at `from` in a line buffer, without its terminator.
-pub(crate) fn c_string_at(buffer: &[u8], from: usize) -> Vec<u8> {
-    buffer[from.min(buffer.len())..].iter().copied().take_while(|&c| c != 0).collect()
+pub(crate) fn c_string_at(buffer: &[u8], from: u32) -> Vec<u8> {
+    buffer[from.min(buffer.len() as u32) as usize..].iter().copied().take_while(|&c| c != 0).collect()
 }
 
 /// Copies `text` and its terminator into the line buffer at `at`.
-pub(crate) fn put_c_string(buffer: &mut [u8], at: usize, text: &[u8]) {
-    buffer[at..at + text.len()].copy_from_slice(text);
-    buffer[at + text.len()] = 0;
+pub(crate) fn put_c_string(buffer: &mut [u8], at: u32, text: &[u8]) {
+    buffer[at as usize..(at + (text.len() as u32)) as usize].copy_from_slice(text);
+    buffer[(at + (text.len() as u32)) as usize] = 0;
 }
 
 /// The bevel of the panel (x1, y1)-(x2, y2): `thickness` nested rectangles from the inside out, ring i with its top
@@ -3274,101 +3274,101 @@ pub(crate) unsafe fn draw_panel_bevel(x1: i32, y1: i32, x2: i32, y2: i32, flags:
 }
 
 /// A user32 function through the exe's import table (so the DLL's own IAT hooks still see it).
-pub(crate) unsafe fn user32_import(slot: usize) -> usize {
+pub(crate) unsafe fn user32_import(slot: u32) -> u32 {
     read_usize(slot)
 }
 
 /// GetSystemMetrics (through the import table).
 pub(crate) unsafe fn system_metric(index: i32) -> i32 {
-    let f: unsafe extern "system" fn(i32) -> i32 = core::mem::transmute(user32_import(0x9671b0));
+    let f: unsafe extern "system" fn(i32) -> i32 = core::mem::transmute(user32_import(0x9671b0) as usize);
     f(index)
 }
 
 /// ShowWindow (through the import table) on the game window.
 pub(crate) unsafe fn show_main_window(command: i32) {
-    let f: unsafe extern "system" fn(usize, i32) -> i32 = core::mem::transmute(user32_import(0x967204));
+    let f: unsafe extern "system" fn(u32, i32) -> i32 = core::mem::transmute(user32_import(0x967204) as usize);
     f(read_usize(MAIN_WINDOW), command);
 }
 
 /// The method at `slot` of the COM object `object`.
-pub(crate) unsafe fn directdraw_method(object: usize, slot: usize) -> usize {
+pub(crate) unsafe fn directdraw_method(object: u32, slot: u32) -> u32 {
     read_usize(read_usize(object) + slot)
 }
 
 /// The vtables the national-team tournament destructors write back.
-pub(crate) const GOLDCUP_VTABLE: usize = 0x96b400;
+pub(crate) const GOLDCUP_VTABLE: u32 = 0x96b400;
 
 /// The DirectDraw object (IDirectDraw).
-pub(crate) const DIRECTDRAW: usize = 0xae3194;
+pub(crate) const DIRECTDRAW: u32 = 0xae3194;
 
 /// The primary surface (IDirectDrawSurface).
-pub(crate) const PRIMARY_SURFACE: usize = 0xae31a4;
+pub(crate) const PRIMARY_SURFACE: u32 = 0xae31a4;
 
 /// The back buffer surface (the primary itself when there is no flipping chain).
-pub(crate) const BACK_BUFFER: usize = 0xaebde4;
+pub(crate) const BACK_BUFFER: u32 = 0xaebde4;
 
 /// The clipper attached to the primary surface (windowed mode).
-pub(crate) const CLIPPER: usize = 0xaebe2c;
+pub(crate) const CLIPPER: u32 = 0xaebe2c;
 
 /// Nonzero when the display runs full screen.
-pub(crate) const FULL_SCREEN: usize = 0xae319c;
+pub(crate) const FULL_SCREEN: u32 = 0xae319c;
 
 /// The screen width and height in pixels.
-pub(crate) const SCREEN_WIDTH: usize = 0xaebe08;
+pub(crate) const SCREEN_WIDTH: u32 = 0xaebe08;
 
-pub(crate) const SCREEN_HEIGHT: usize = 0xaebdd0;
+pub(crate) const SCREEN_HEIGHT: u32 = 0xaebdd0;
 
 /// The main window handle.
-pub(crate) const MAIN_WINDOW: usize = 0xb67a2c;
+pub(crate) const MAIN_WINDOW: u32 = 0xb67a2c;
 
 /// Nonzero when the screen flip hides and redraws the mouse cursor around each update.
-pub(crate) const SOFTWARE_CURSOR: usize = 0xaebe14;
+pub(crate) const SOFTWARE_CURSOR: u32 = 0xaebe14;
 
 /// The current cursor mode (0 normal, 1 busy, 2 pointing [inference]) and the three cursors.
-pub(crate) const CURSOR_MODE: usize = 0x9cd804;
+pub(crate) const CURSOR_MODE: u32 = 0x9cd804;
 
-pub(crate) const CURSOR_NORMAL: usize = 0xaebe24;
+pub(crate) const CURSOR_NORMAL: u32 = 0xaebe24;
 
-pub(crate) const CURSOR_BUSY: usize = 0xaebe1c;
+pub(crate) const CURSOR_BUSY: u32 = 0xaebe1c;
 
-pub(crate) const CURSOR_POINTING: usize = 0xaebe20;
+pub(crate) const CURSOR_POINTING: u32 = 0xaebe20;
 
 /// The system cursor in use before the game's cursors were set (put back at shutdown).
-pub(crate) const SAVED_SYSTEM_CURSOR: usize = 0xaebe18;
+pub(crate) const SAVED_SYSTEM_CURSOR: u32 = 0xaebe18;
 
-pub(crate) const FONT_GLYPH_BITMAP: usize = 8;
+pub(crate) const FONT_GLYPH_BITMAP: u32 = 8;
 
 /// Nonzero when every screen update is turned to grey first (the paused or background look).
-pub(crate) const GREYSCALE_UPDATES: usize = 0xaebe28;
+pub(crate) const GREYSCALE_UPDATES: u32 = 0xaebe28;
 
 /// Set to 1 by each screen flip.
-pub(crate) const SCREEN_UPDATED: usize = 0xaebe10;
+pub(crate) const SCREEN_UPDATED: u32 = 0xaebe10;
 
 /// The window frame width and the caption plus frame height (GetSystemMetrics at the display init).
-pub(crate) const WINDOW_FRAME_X: usize = 0xae3180;
+pub(crate) const WINDOW_FRAME_X: u32 = 0xae3180;
 
-pub(crate) const WINDOW_CAPTION_Y: usize = 0xae3144;
+pub(crate) const WINDOW_CAPTION_Y: u32 = 0xae3144;
 
 /// The glyph counter of a T2K line draw, the glyph index of the caret and the x of the caret's glyph.
-pub(crate) const CARET_GLYPH_COUNTER: usize = 0xae3178;
+pub(crate) const CARET_GLYPH_COUNTER: u32 = 0xae3178;
 
-pub(crate) const CARET_GLYPH_INDEX: usize = 0xaebde0;
+pub(crate) const CARET_GLYPH_INDEX: u32 = 0xaebde0;
 
-pub(crate) const CARET_X: usize = 0xae3188;
+pub(crate) const CARET_X: u32 = 0xae3188;
 
 /// The DirectDraw surface description's size and the offsets read from it (DDSURFACEDESC).
-pub(crate) const SURFACE_DESC_SIZE: usize = 0x6c;
+pub(crate) const SURFACE_DESC_SIZE: u32 = 0x6c;
 
-pub(crate) const SURFACE_DESC_PITCH: usize = 0x10;
+pub(crate) const SURFACE_DESC_PITCH: u32 = 0x10;
 
-pub(crate) const SURFACE_DESC_SURFACE: usize = 0x24;
+pub(crate) const SURFACE_DESC_SURFACE: u32 = 0x24;
 
 /// The line heights of the built-in fonts 0 to 7.
 pub(crate) const BUILT_IN_FONT_HEIGHTS: [u32; 8] = [0xf, 0xf, 0x12, 0x15, 0x18, 0x1b, 0x27, 0x2d];
 
 /// The interface colours with fixed 565/555 values (`INTERFACE_COLOURS_FIXED`: the address, the 565 value, the 555
 /// value) and those packed from red, green and blue (`INTERFACE_COLOURS_RGB`), in the order the original sets them.
-pub(crate) const INTERFACE_COLOURS_FIXED: [(usize, u16, u16); 9] = [
+pub(crate) const INTERFACE_COLOURS_FIXED: [(u32, u16, u16); 9] = [
     (G_GUI_COLOUR_BLACK, 0, 0), (0xae31a2, 0xffff, 0x7fff), (G_GUI_COLOUR_PALE_GREY, 0xe71c, 0x739c), (G_GUI_COLOUR_RED, 0xf800, 0x7c00),
     (0xaebdcc, 0x8000, 0x4000), (0xaebdd4, 0xfc00, 0x7e00), (0xae3190, 0x8200, 0x4100), (G_GUI_COLOUR_YELLOW, 0xffe0, 0x7fe0),
     (0xaebdee, 0xfff0, 0x7ff0),
@@ -3376,43 +3376,43 @@ pub(crate) const INTERFACE_COLOURS_FIXED: [(usize, u16, u16); 9] = [
 
 /// The 60 % shade of every 16-bit colour (u16 × 0x10000), built on the first `gui_darken_rect`; its last word stays 0
 /// until then.
-pub(crate) const DARKEN_TABLE: usize = 0xaebe30;
+pub(crate) const DARKEN_TABLE: u32 = 0xaebe30;
 
 /// The "rb" mode string of fopen.
-pub(crate) const FOPEN_READ_BINARY: usize = 0x98f928;
+pub(crate) const FOPEN_READ_BINARY: u32 = 0x98f928;
 
 /// An image header (`gui_save_screen_image`, `gui_load_rgn_picture`): +0 the width, +4 the height, +8 the pixel bytes,
 /// +0xc the pixels, +0x10 the pixel format (0x20 bytes, the DDPIXELFORMAT; its green mask at +0x24).
-pub(crate) const IMAGE_HEADER_SIZE: usize = 0x30;
+pub(crate) const IMAGE_HEADER_SIZE: u32 = 0x30;
 
-pub(crate) const IMAGE_GREEN_MASK: usize = 0x24;
+pub(crate) const IMAGE_GREEN_MASK: u32 = 0x24;
 
 /// The glyph records of a bitmap font slot (`FONT_TABLE`): character c at +`FONT_GLYPH_RECORDS` + c × `FONT_GLYPH_SIZE`,
 /// four dwords read from the file (+0 the width in pixels, +4 the bytes of a bitmap row, +8 and +0xc the bearings that
 /// `font_glyph_gap` reads [inference]) and +0x10 the bitmap (4 bits per pixel, rows of whole bytes). The slot's +0 is
 /// the font's height. (`FONT_GLYPHS` of the shutdown points at +8 of the same records.)
-pub(crate) const FONT_GLYPH_RECORDS: usize = 4;
+pub(crate) const FONT_GLYPH_RECORDS: u32 = 4;
 
-pub(crate) const GLYPH_WIDTH: usize = 0;
+pub(crate) const GLYPH_WIDTH: u32 = 0;
 
-pub(crate) const GLYPH_ROW_BYTES: usize = 4;
+pub(crate) const GLYPH_ROW_BYTES: u32 = 4;
 
-pub(crate) const GLYPH_BITMAP: usize = 0x10;
+pub(crate) const GLYPH_BITMAP: u32 = 0x10;
 
 /// The T2K font object and the point size of each built-in font 0 to 7 (font mode not −1).
-pub(crate) const T2K_FONT_SIZES: [(usize, u32); 8] =
+pub(crate) const T2K_FONT_SIZES: [(u32, u32); 8] =
     [(0xaebdf4, 9), (0xaebdf8, 9), (0xaebdf8, 0xa), (0xaebdfc, 0xe), (0xaebdfc, 0x10), (0xaebdfc, 0x12), (0xaebe00, 0x14), (0xaebe00, 0x16)];
 
 /// The accented characters of the two Trade fonts (slots 6 and 7) and the glyph each is copied from.
-pub(crate) const TRADE_FONT_COPIES: [(usize, usize); 14] = [
+pub(crate) const TRADE_FONT_COPIES: [(u32, u32); 14] = [
     (0x82, 0x2c), (0x84, 0x20), (0x85, 0x20), (0x86, 0x20), (0x87, 0x20), (0x8b, 0x20), (0x8c, 0xc6), (0x9b, 0x20),
     (0x9c, 0xe6), (0xa0, 0x9f), (0xd0, 0x44), (0xde, 0x54), (0xf0, 0x64), (0xfe, 0x74),
 ];
 
 /// `gui_draw_text_line` (cdecl) and `gui_darken_rect` (cdecl), called by the exe's address as the original does.
-pub(crate) const FN_GUI_DRAW_TEXT_LINE: usize = 0x5e5160;
+pub(crate) const FN_GUI_DRAW_TEXT_LINE: u32 = 0x5e5160;
 
-pub(crate) const FN_GUI_DARKEN_RECT: usize = 0x5e42e0;
+pub(crate) const FN_GUI_DARKEN_RECT: u32 = 0x5e42e0;
 
 /// The y offset and the flags FONT::draw_text gets for each built-in font 0 to 7 (0x200: the bar '|' drawn as a space).
 pub(crate) const T2K_LINE_PLACEMENT: [(i32, u32); 8] = [(3, 0x200), (3, 0x200), (4, 0x200), (4, 0x200), (4, 0x200), (4, 0x200), (9, 0x280), (0xb, 0x280)];
@@ -3420,7 +3420,7 @@ pub(crate) const T2K_LINE_PLACEMENT: [(i32, u32); 8] = [(3, 0x200), (3, 0x200), 
 /// The target FONT::draw_text writes to: the first pixel, the pitch in pixels, the width and the height.
 #[repr(C)]
 pub(crate) struct T2kTarget {
-    pub(crate) pixels: usize,
+    pub(crate) pixels: u32,
     pub(crate) pitch: i32,
     pub(crate) width: i16,
     pub(crate) height: i16,
@@ -3442,7 +3442,7 @@ impl GlyphBlend {
             self.background = unpack_pixel(pixel as u32, SCREEN_PIXEL_FORMAT);
         }
         let (a, b) = (alpha as i32, 15 - alpha as i32);
-        let channel = |k: usize| ((foreground[k] as i32 * a + self.background[k] as i32 * b) / 15) as u8;
+        let channel = |k: u32| ((foreground[k as usize] as i32 * a + self.background[k as usize] as i32 * b) / 15) as u8;
         let result = if off { 0 } else { pack_pixel(channel(0), channel(1), channel(2), SCREEN_PIXEL_FORMAT) };
         self.last = result as u32;
         result
@@ -3454,38 +3454,38 @@ impl GlyphBlend {
 pub(crate) const CIRCLE_SCREEN_WIDTH: i32 = 800;
 
 /// A row span of a filled circle: the leftmost and rightmost x plotted on the row.
-pub(crate) const SPAN_SIZE: usize = 8;
+pub(crate) const SPAN_SIZE: u32 = 8;
 
 /// Nonzero until the first display init has created the window and DirectDraw.
-pub(crate) const DISPLAY_FIRST_INIT: usize = 0x9cd808;
+pub(crate) const DISPLAY_FIRST_INIT: u32 = 0x9cd808;
 
 /// The application instance handle (WinMain's).
-pub(crate) const APP_INSTANCE: usize = 0xb67a18;
+pub(crate) const APP_INSTANCE: u32 = 0xb67a18;
 
 /// The window frame height (GetSystemMetrics SM_CYDLGFRAME) and the desktop's size (its window rectangle).
-pub(crate) const WINDOW_FRAME_Y: usize = 0xae318c;
+pub(crate) const WINDOW_FRAME_Y: u32 = 0xae318c;
 
-pub(crate) const DESKTOP_WIDTH: usize = 0xaebdd8;
+pub(crate) const DESKTOP_WIDTH: u32 = 0xaebdd8;
 
-pub(crate) const DESKTOP_HEIGHT: usize = 0xae3198;
+pub(crate) const DESKTOP_HEIGHT: u32 = 0xae3198;
 
 /// The flags of the last display init (bit 1: a separate back buffer).
-pub(crate) const DISPLAY_INIT_FLAGS: usize = 0xae314c;
+pub(crate) const DISPLAY_INIT_FLAGS: u32 = 0xae314c;
 
 /// The game window's class name ("main"), its procedure (main_window_proc) and the "Error" title.
-pub(crate) const MAIN_WINDOW_CLASS: usize = 0x9cd9b4;
+pub(crate) const MAIN_WINDOW_CLASS: u32 = 0x9cd9b4;
 
-pub(crate) const MAIN_WINDOW_PROC: usize = 0x68d630;
+pub(crate) const MAIN_WINDOW_PROC: u32 = 0x68d630;
 
-pub(crate) const ERROR_TITLE: usize = 0x9870e0;
+pub(crate) const ERROR_TITLE: u32 = 0x9870e0;
 
 /// "Unable to initialise the graphics in full screen mode - ..." and "... in windowed mode - ...", and "Unable to load
 /// the fonts".
-pub(crate) const FULL_SCREEN_FAILED: usize = 0x9cd8f0;
+pub(crate) const FULL_SCREEN_FAILED: u32 = 0x9cd8f0;
 
-pub(crate) const WINDOWED_FAILED: usize = 0x9cd828;
+pub(crate) const WINDOWED_FAILED: u32 = 0x9cd828;
 
-pub(crate) const FONTS_FAILED: usize = 0x9cd80c;
+pub(crate) const FONTS_FAILED: u32 = 0x9cd80c;
 
 /// The window styles: WS_POPUP | WS_SYSMENU (full screen), WS_SYSMENU | WS_MINIMIZEBOX (a new window) and WS_CAPTION |
 /// WS_SYSMENU | WS_MINIMIZEBOX (a window set again).
@@ -3501,28 +3501,28 @@ pub(crate) const DDSCL_NORMAL: u32 = 8;
 pub(crate) const DDSCL_FULL_SCREEN: u32 = 0x13;
 
 /// Nonzero while there is no usable screen (set at the start of the display init, cleared at its end).
-pub(crate) const DISPLAY_OFF: usize = 0xaebe0c;
+pub(crate) const DISPLAY_OFF: u32 = 0xaebe0c;
 
 /// The bitmap font table: font k at `FONT_TABLE + k × FONT_SLOT_SIZE` (the seven loaded fonts in slots 1 to 7); the
 /// glyph of character c at +`FONT_GLYPHS` + c × `FONT_GLYPH_SIZE` (+0 its width, +8 its bitmap pointer).
-pub(crate) const FONT_TABLE: usize = 0xae1dac;
+pub(crate) const FONT_TABLE: u32 = 0xae1dac;
 
 /// The pixel format of the screen (a copy of the primary surface's DDPIXELFORMAT, 0x20 bytes): +0x10 the red mask,
 /// +0x14 the green mask (0x7e0 for 565), +0x18 the blue mask.
-pub(crate) const SCREEN_PIXEL_FORMAT: usize = 0xae3158;
+pub(crate) const SCREEN_PIXEL_FORMAT: u32 = 0xae3158;
 
-pub(crate) const INTERFACE_COLOURS_RGB: [(usize, u8, u8, u8); 16] = [
+pub(crate) const INTERFACE_COLOURS_RGB: [(u32, u8, u8, u8); 16] = [
     (0xae31aa, 0, 0x80, 0), (0xae3150, 0, 0x40, 0), (0xae3152, 0, 0xff, 0xff), (0xaebde8, 0x80, 0xff, 0xff),
     (G_GUI_COLOUR_BLUE, 0, 0, 0xff), (0xaebdde, 0, 0x80, 0xff), (G_GUI_COLOUR_DARK_BLUE, 0, 0, 0x80), (0xaebdd6, 0, 0, 0x60),
     (0xae3148, 0x80, 0, 0x80), (0xae3192, 0x40, 0, 0x40), (0xae31a0, 0x80, 0x40, 0x40), (G_GUI_COLOUR_GREY, 0x80, 0x80, 0x80),
     (0xaebddc, 0xe0, 0xe0, 0xe0), (0xae3154, 0xc0, 0xc0, 0xc0), (0xae317c, 0x40, 0x40, 0x40), (0xae3140, 0, 0x80, 0x80),
 ]; // cx07_13: the packed interface colours
 
-pub(crate) const FONT_SLOT_SIZE: usize = 0x1404;
+pub(crate) const FONT_SLOT_SIZE: u32 = 0x1404;
 
-pub(crate) const FONT_GLYPHS: usize = 0xc;
+pub(crate) const FONT_GLYPHS: u32 = 0xc;
 
-pub(crate) const FONT_GLYPH_SIZE: usize = 0x14;
+pub(crate) const FONT_GLYPH_SIZE: u32 = 0x14;
 
 /// Shows the game's own message box with `title` and `text` and waits for OK (a click released on it, or Enter); with
 /// `allow_exit` a Quit button ends the game.
@@ -3538,9 +3538,9 @@ pub(crate) const FONT_GLYPH_SIZE: usize = 0x14;
 /// Returns 0 then (the original leaves an undefined value; nobody reads it).
 /// Original: `gui_show_message_box` (0x5e8290, goldcup.cpp, cdecl; its width cap and screen width read from the exe's
 /// immediates).
-pub(crate) unsafe extern "C" fn gui_show_message_box(title: usize, text: usize, allow_exit: u32) -> u32 {
+pub(crate) unsafe extern "C" fn gui_show_message_box(title: u32, text: u32, allow_exit: u32) -> u32 {
     if read_u32(GAME_RUNNING) == 0 || read_u32(DISPLAY_OFF) != 0 {
-        let message_box: unsafe extern "system" fn(usize, usize, usize, u32) -> i32 = core::mem::transmute(read_usize(0x9671d4)); // MessageBoxA
+        let message_box: unsafe extern "system" fn(u32, u32, u32, u32) -> i32 = core::mem::transmute(read_usize(0x9671d4) as usize); // MessageBoxA
         return message_box(read_usize(MAIN_WINDOW), text, title, 0) as u32;
     }
     if read_u32(MESSAGE_BOX_OPEN) != 0 {
@@ -3549,7 +3549,7 @@ pub(crate) unsafe extern "C" fn gui_show_message_box(title: usize, text: usize, 
     write_u32(MESSAGE_BOX_OPEN, 1);
     let allow_exit = allow_exit != 0;
     let layout = MessageBoxLayout::new(text, allow_exit);
-    let saved = exe::gui_save_screen_image(layout.left, BOX_TOP, layout.right, BOX_BOTTOM, 0usize);
+    let saved = exe::gui_save_screen_image(layout.left, BOX_TOP, layout.right, BOX_BOTTOM, 0u32);
     let saved_cursor_mode = read_u32(CURSOR_MODE);
     let (mut redraw, mut ok_pressed, mut quit_pressed) = (true, false, false);
     loop {
@@ -3612,8 +3612,8 @@ pub(crate) unsafe extern "C" fn gui_show_message_box(title: usize, text: usize, 
 }
 
 /// Comparer: only the original (it waits for the player's click).
-pub(crate) unsafe extern "C" fn compare_gui_show_message_box(title: usize, text: usize, allow_exit: u32) -> u32 {
-    original_fn::<unsafe extern "C" fn(usize, usize, u32) -> u32>(IDX_GUI_SHOW_MESSAGE_BOX)(title, text, allow_exit)
+pub(crate) unsafe extern "C" fn compare_gui_show_message_box(title: u32, text: u32, allow_exit: u32) -> u32 {
+    original_fn::<unsafe extern "C" fn(u32, u32, u32) -> u32>(IDX_GUI_SHOW_MESSAGE_BOX as u32)(title, text, allow_exit)
 }
 
 /// (x, y) lies in the box `b` (edges included).
@@ -3624,16 +3624,16 @@ pub(crate) fn point_in(b: [i32; 4], x: i32, y: i32) -> bool {
 /// Draws the whole box: the grey panel, the dark blue title band with the title, the text (word-wrapped), the OK button
 /// and, with `allow_exit`, the Quit button (their labels through the language library), then flips it to the screen and
 /// clears the screen-updated mark.
-pub(crate) unsafe fn draw_message_box(layout: &MessageBoxLayout, title: usize, text: usize, allow_exit: bool, ok_pressed: bool, quit_pressed: bool) {
+pub(crate) unsafe fn draw_message_box(layout: &MessageBoxLayout, title: u32, text: u32, allow_exit: bool, ok_pressed: bool, quit_pressed: bool) {
     let (left, right) = (layout.left, layout.right);
     let pale_grey = read_u16(G_GUI_COLOUR_PALE_GREY) as u32;
     exe::gui_draw_panel(left, BOX_TOP, right, BOX_BOTTOM, 0x30, read_u16(G_GUI_COLOUR_GREY) as u32, 0);
     exe::gui_draw_panel(left + 2, 0xf4, right - 2, 0x108, 0x210, read_u16(G_GUI_COLOUR_DARK_BLUE) as u32, 0);
     exe::gui_draw_text_box(left + 10, 0xf4, right - 10, 0x108, 9, 1, pale_grey, title, -1);
     exe::gui_draw_text_box(left + 12, 0x10a, right - 12, 0x13b, 0x10c, 1, pale_grey, text, -1);
-    let format: unsafe extern "C" fn(usize, usize, ...) -> usize = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    let format: unsafe extern "C" fn(u32, u32, ...) -> u32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     let mut label = [0u8; 0x100];
-    let label_at = label.as_mut_ptr() as usize;
+    let label_at = label.as_mut_ptr() as u32;
     format(label_at, OK_TEXT);
     draw_message_box_button(layout.ok(), ok_pressed, label_at);
     if allow_exit {
@@ -3659,7 +3659,7 @@ pub(crate) unsafe fn switch_cursor_mode(mode: u32) {
 
 /// Draws a button of the box: pressed, a sunken panel (flags 0x70) with its label two pixels down and right; otherwise
 /// a raised panel (0x30) with the label centred on it (font 1, pale grey).
-pub(crate) unsafe fn draw_message_box_button(b: [i32; 4], pressed: bool, label: usize) {
+pub(crate) unsafe fn draw_message_box_button(b: [i32; 4], pressed: bool, label: u32) {
     let grey = read_u16(G_GUI_COLOUR_GREY) as u32;
     let pale_grey = read_u16(G_GUI_COLOUR_PALE_GREY) as u32;
     let (flags, shift) = if pressed { (0x70, 2) } else { (0x30, 0) };
@@ -3668,10 +3668,10 @@ pub(crate) unsafe fn draw_message_box_button(b: [i32; 4], pressed: bool, label: 
 }
 
 /// Nonzero while the game runs (WinMain's loop).
-pub(crate) const GAME_RUNNING: usize = 0xb67a30;
+pub(crate) const GAME_RUNNING: u32 = 0xb67a30;
 
 /// Nonzero while a game message box is open (a box asked meanwhile returns at once).
-pub(crate) const MESSAGE_BOX_OPEN: usize = 0xb0be30;
+pub(crate) const MESSAGE_BOX_OPEN: u32 = 0xb0be30;
 
 /// The box's fixed rows: the box from y 242 to 357, the title band to 264, the text from 266 to 315, the buttons from
 /// 318 to 342; a button is 74 pixels wide.
@@ -3681,9 +3681,9 @@ pub(crate) const BOX_BOTTOM: i32 = 0x165;
 
 /// "Ok" and "Quit <%s - COMMENT - Option to quit the game>", formatted by the language library (the %s with
 /// `EMPTY_STRING`).
-pub(crate) const OK_TEXT: usize = 0x990f7c;
+pub(crate) const OK_TEXT: u32 = 0x990f7c;
 
-pub(crate) const QUIT_TEXT: usize = 0x9cda80;
+pub(crate) const QUIT_TEXT: u32 = 0x9cda80;
 
 /// The key code of Enter (`DISPLAY_KEY_CODE`).
 pub(crate) const KEY_ENTER: u32 = 0xd;
@@ -3700,7 +3700,7 @@ pub(crate) struct MessageBoxLayout {
 impl MessageBoxLayout {
     /// The box is the text's width in font 1 plus 24, between 200 and the exe's cap, centred on the exe's screen width;
     /// the OK button centred, or OK and Quit side by side (85 pixels apart) centred with `allow_exit`.
-    pub(crate) unsafe fn new(text: usize, allow_exit: bool) -> Self {
+    pub(crate) unsafe fn new(text: u32, allow_exit: bool) -> Self {
         let width = exe::font_text_width(1i32, text as *const u8) + 0x18;
         let width = if width <= 0xc8 {
             0xc8
@@ -3732,8 +3732,8 @@ pub(crate) const BUTTON_WIDTH: i32 = 0x4a;
 
 /// The immediates of the box's width cap and the screen width it is centred on (600 and 800 in cm0102.exe, 1080 and
 /// 1920 in the 1080 exe built by resolucao.py): read from the running exe's code.
-pub(crate) const BOX_WIDTH_CAP_COMPARED: usize = 0x5e82f5;
+pub(crate) const BOX_WIDTH_CAP_COMPARED: u32 = 0x5e82f5;
 
-pub(crate) const BOX_WIDTH_CAP: usize = 0x5e8305;
+pub(crate) const BOX_WIDTH_CAP: u32 = 0x5e8305;
 
-pub(crate) const BOX_SCREEN_WIDTH: usize = 0x5e830a;
+pub(crate) const BOX_SCREEN_WIDTH: u32 = 0x5e830a;

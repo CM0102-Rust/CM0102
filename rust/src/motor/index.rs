@@ -9,7 +9,7 @@ include!("../nation_adjectives.rs");
 /// texts by address), with the name if the text stays empty (except in languages 4 and 5); returns 1 (0 with a null
 /// nation or text or a short size)
 /// Original: `nation_get_nationality_adjective` (0x6181d0, index.cpp, cdecl).
-pub(crate) unsafe extern "C" fn nation_get_nationality_adjective(nation: usize, text: usize, size: u32, gender: u32) -> u32 {
+pub(crate) unsafe extern "C" fn nation_get_nationality_adjective(nation: u32, text: u32, size: u32, gender: u32) -> u32 {
     let nation = Nation(nation);
     core::ptr::write_volatile(text as *mut u8, 0); // before the tests, like the original (null text: the same failure)
     if nation.is_null() || text == 0 || (size as u16 as i16) < 50 {
@@ -19,14 +19,14 @@ pub(crate) unsafe extern "C" fn nation_get_nationality_adjective(nation: usize, 
     if gender as u8 != 0 {
         let i = exe::langlib_get_language();
         if let Some(&(_, nome_se_vazio, cadeias)) = ADJETIVOS_DA_NACAO.iter().find(|x| x.0 == i) {
-            let f = (exe::get_adjective_form_index(gender, (i) as i32 as u32) as u32) as u8 as usize;
+            let f = (exe::get_adjective_form_index(gender, (i) as i32 as u32) as u32) as u8 as u32;
             let id = core::ptr::read_unaligned(nation.addr() as *const i32);
             for cadeia in cadeias {
                 if let Some((_, fontes)) = cadeia.iter().find(|e| *(e.0 as *const i32) == id) {
-                    match fontes[f.min(5)] { // shapes 5..255 by the last column
+                    match fontes[f.min(5) as usize] { // shapes 5..255 by the last column
                         0 => {}
                         1 => copy_c_string(text, name),
-                        t => copy_c_string(text, t as usize),
+                        t => copy_c_string(text, t as u32),
                     }
                 }
             }
@@ -43,9 +43,9 @@ pub(crate) unsafe extern "C" fn nation_get_nationality_adjective(nation: usize, 
 include!("../fixed_keys.rs");
 
 /// A chain of _stricmp: the first text equal to the name writes the row index into its global.
-pub(crate) unsafe fn match_key_name_chain(name: usize, pairs: &[(u32, u32)], row: u32) {
+pub(crate) unsafe fn match_key_name_chain(name: u32, pairs: &[(u32, u32)], row: u32) {
     for &(texto, global) in pairs {
-        if exe::crt_stricmp(name, texto as usize) == 0 {
+        if exe::crt_stricmp(name, texto as u32) == 0 {
             *(global as *mut u32) = row;
             return;
         }
@@ -64,9 +64,9 @@ pub(crate) unsafe fn key_ids_loop(limit: impl Fn() -> i32, mut f: impl FnMut(i32
 
 /// The index.cpp fatal error box at a line and exit with the given code.
 pub(crate) unsafe fn index_fatal_error(row: u32, mark: u32) -> ! {
-    let version: unsafe extern "C" fn(*mut u8, *mut u8, u32) -> usize = core::mem::transmute(FN_UTILS_GET_VERSION_STRING);
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
-    let exit: unsafe extern "C" fn(u32) -> ! = core::mem::transmute(FN_CRT_EXIT);
+    let version: unsafe extern "C" fn(*mut u8, *mut u8, u32) -> u32 = core::mem::transmute(FN_UTILS_GET_VERSION_STRING as usize);
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
+    let exit: unsafe extern "C" fn(u32) -> ! = core::mem::transmute(FN_CRT_EXIT as usize);
     let (mut nome, mut ext) = ([0u8; 256], [0u8; 256]);
     exe::crt_strtok(0x9d93cc, 0, 0, nome.as_mut_ptr(), ext.as_mut_ptr());
     let v = version(nome.as_mut_ptr(), ext.as_mut_ptr(), row);
@@ -99,9 +99,9 @@ pub(crate) unsafe fn index_fatal_error(row: u32, mark: u32) -> ! {
 /// 4) The report (RELATO_DAS_CHAVES): `exe::report_missing_key_id` (the box "Unable to find the %s index"); the 7 fatal ones quit the game
 /// if the key's nation has byte +0x11c.
 pub(crate) unsafe fn set_fixed_key_ids(mark_entry: u32, relatar: bool) -> u32 {
-    let gi = |a: usize| core::ptr::read_unaligned(a as *const i32);
-    let rd = |a: usize| core::ptr::read_unaligned(a as *const u32);
-    let em = |base: u32, i: i32, step_towards: u32| base.wrapping_add((i as u32).wrapping_mul(step_towards)) as usize;
+    let gi = |a: u32| core::ptr::read_unaligned(a as *const i32);
+    let rd = |a: u32| core::ptr::read_unaligned(a as *const u32);
+    let em = |base: u32, i: i32, step_towards: u32| base.wrapping_add((i as u32).wrapping_mul(step_towards)) as u32;
     let mut mark = mark_entry;
     if key_ids_loop(|| gi(0xae2394), |i| match_key_name_chain(em(rd(G_COLOUR_TABLE), i, 0x3a) + 4, &CORES_DAS_CHAVES, i as u32)) {
         mark = u32::MAX;
@@ -110,7 +110,7 @@ pub(crate) unsafe fn set_fixed_key_ids(mark_entry: u32, relatar: bool) -> u32 {
     if f != 0 {
         let inverter = exe::utils_read_file_format_marker(f) == 0xf1fffff1;
         let mut c = [0i32; 8];
-        exe::crt_fread(c.as_mut_ptr() as usize, 0x20, 1, f);
+        exe::crt_fread(c.as_mut_ptr() as u32, 0x20, 1, f);
         if inverter {
             for x in c.iter_mut() {
                 *x = x.swap_bytes();
@@ -179,22 +179,22 @@ pub(crate) unsafe fn set_fixed_key_ids(mark_entry: u32, relatar: bool) -> u32 {
     }
     if relatar {
         // every missing key in one log line before the first box stops the game (the box shows only one)
-        let missing: Vec<String> = RELATO_DAS_CHAVES.iter().filter(|r| rd(r.0 as usize) == mark)
+        let missing: Vec<String> = RELATO_DAS_CHAVES.iter().filter(|r| rd(r.0 as u32) == mark)
             .map(|r| std::ffi::CStr::from_ptr(r.1 as *const std::os::raw::c_char).to_string_lossy().into_owned()).collect();
         if !missing.is_empty() {
             crate::registro::linha(&format!("index.cpp 5809: {} missing keys: {}", missing.len(), missing.join(", ")));
         }
         for &(chave, name, kind, nacao_da_chave, row) in RELATO_DAS_CHAVES.iter() {
-            if rd(chave as usize) != mark {
+            if rd(chave as u32) != mark {
                 continue;
             }
             if kind == 2 {
-                let n = em(rd(G_NATION_TABLE), gi(nacao_da_chave as usize), 0x122);
+                let n = em(rd(G_NATION_TABLE), gi(nacao_da_chave as u32), 0x122);
                 if *((n as u32).wrapping_add(0x11c) as *const u8) != 0 {
                     index_fatal_error(row as u32, mark);
                 }
             }
-            exe::report_missing_key_id(name as usize); // types 0 and 1 (1 is the body of 0x60d780 inlined)
+            exe::report_missing_key_id(name as u32); // types 0 and 1 (1 is the body of 0x60d780 inlined)
         }
     }
     1
@@ -210,7 +210,7 @@ pub(crate) unsafe fn reset_key_globals() {
 /// Fills the key global ranges (MENOS_UM_DAS_CHAVES_1080) with -1 in the 1080 exe.
 pub(crate) unsafe fn reset_key_ranges_1080() {
     for &(a, n) in MENOS_UM_DAS_CHAVES_1080.iter() {
-        core::ptr::write_bytes(a as *mut u8, 0xff, n as usize * 4);
+        core::ptr::write_bytes(a as *mut u8, 0xff, (n as u32 * 4) as usize);
     }
 }
 
@@ -232,11 +232,11 @@ pub(crate) unsafe extern "C" fn set_key_ids_1080() -> u32 {
 }
 
 /// The regions of the fixed keys: the key globals, the high club keys and 0xde279c.
-pub(crate) const FIXED_KEY_REGIONS: [(usize, usize); 3] = [(KEY_COLOUR_BLACK, 0x13b0), (0xb63c9c, 0x68), (0xde279c, 0x104)];
+pub(crate) const FIXED_KEY_REGIONS: [(u32, u32); 3] = [(KEY_COLOUR_BLACK, 0x13b0), (0xb63c9c, 0x68), (0xde279c, 0x104)];
 
 /// Os nomes das regiões 1..14 da `get_region_name` (imediatos do código, pelos endereços no exe): (adjetivo, substantivo). A
 /// 3 (Caribe) tem textos próprios.
-pub(crate) const REGION_NAMES: [(usize, usize); 14] = [
+pub(crate) const REGION_NAMES: [(u32, u32); 14] = [
     (0x9e20bc, 0x9d9458), // African / Africa
     (0x9e20b4, 0x9d9450), // Asian / Asia
     (0, 0),               // Caribbean (separate)
@@ -268,29 +268,29 @@ pub(crate) const REGION_NAMES: [(usize, usize); 14] = [
 /// (`get_regions_sorted_by_name`, in Rust), in the player search (player_search, search_screens) and in screens without
 /// a module (0x7db360, 0x7e13d0, 0x7e29e0).
 /// Original: `get_region_name` (0x616f20, index.cpp, cdecl).
-pub(crate) unsafe extern "C" fn get_region_name(region: u32, text: usize, size: u32, form: u32) -> u32 {
+pub(crate) unsafe extern "C" fn get_region_name(region: u32, text: u32, size: u32, form: u32) -> u32 {
     let r = region as u8 as i8;
     write_u8(text, 0);
     if !(1..=14).contains(&r) || text == 0 || (size as u16 as i16) < 100 {
         return 0;
     }
-    let language: unsafe extern "C" fn() -> i32 = core::mem::transmute(FN_LANGLIB_GET_LANGUAGE);
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    let language: unsafe extern "C" fn() -> i32 = core::mem::transmute(FN_LANGLIB_GET_LANGUAGE as usize);
+    let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     let r = r as i32;
     let fb = form as u8;
     let i = language(); // the original rereads [0x9eb2dc] on every question (the same value)
     if fb != 0xff {
         // (table, row) of the language: the exe’s tables, read by address
         let table = match i {
-            4 => Some((0x9d0518usize, 4)),
-            5 => Some((0x9d06d4usize, 5)),
-            9 => Some((0x9d05f8usize, 4)),
+            4 => Some((0x9d0518u32, 4)),
+            5 => Some((0x9d06d4u32, 5)),
+            9 => Some((0x9d05f8u32, 4)),
             _ => None,
         };
         if let Some((base, linha)) = table {
             let f = exe::get_adjective_form_index(form, i as u32) as i8 as i32;
             let k = r.wrapping_mul(linha).wrapping_add(f);
-            copy_c_string(text, read_usize(base.wrapping_add((k as usize).wrapping_mul(4))));
+            copy_c_string(text, read_usize(base.wrapping_add((k as u32).wrapping_mul(4))));
             return 1;
         }
     }
@@ -299,12 +299,12 @@ pub(crate) unsafe extern "C" fn get_region_name(region: u32, text: usize, size: 
         if group {
             format(text, 0x9e1f94); // Caribbean
         } else if fb == 0xff {
-            format(text, 0x9e2054, 0xad9c64usize); // Caribbean<%s COMMENT Region as in Europe>
+            format(text, 0x9e2054, 0xad9c64u32); // Caribbean<%s COMMENT Region as in Europe>
         } else {
-            format(text, 0x9e2080, 0xad9c64usize); // Caribbean<%s COMMENT Regionality as in European>
+            format(text, 0x9e2080, 0xad9c64u32); // Caribbean<%s COMMENT Regionality as in European>
         }
     } else {
-        let (adj, nome) = REGION_NAMES[r as usize - 1];
+        let (adj, nome) = REGION_NAMES[(r as u32 - 1) as usize];
         // in the group’s languages the adjective comes with form 0xff; in the others, with the other forms
         let uses_adjective = if group { fb == 0xff } else { fb != 0xff }; // (dbu)
         format(text, if uses_adjective { adj } else { nome });
@@ -315,7 +315,7 @@ pub(crate) unsafe extern "C" fn get_region_name(region: u32, text: usize, size: 
 /// Os adjetivos dos continentes da `get_continent_adjective` por idioma (imediatos do código, pelos endereços no exe; levantados
 /// seguindo os desvios da original): linhas África [0x9cfa08], Ásia [0x9cfa0c], Europa [0x9cfa10], América do Norte
 /// [0x9cfa14], Oceania [0x9cfa18] e os outros; colunas a forma do adjetivo 0, 1, 2, 3 e as outras.
-pub(crate) const CONTINENT_ADJECTIVES: [[usize; 5]; 6] = [
+pub(crate) const CONTINENT_ADJECTIVES: [[u32; 5]; 6] = [
     [0x9d1064, 0x9d104c, 0x9d0d44, 0x9d0d38, 0x9d0d38],
     [0x9d0d2c, 0x9d0d20, 0x9d0d14, 0x9d0d08, 0x9d0d08],
     [0x9e2120, 0x9e2114, 0x9e2108, 0x9e20fc, 0x9e20fc],
@@ -323,7 +323,7 @@ pub(crate) const CONTINENT_ADJECTIVES: [[usize; 5]; 6] = [
     [0x9d0b50, 0x9d0b44, 0x9d0b38, 0x9d0b2c, 0x9d0b2c],
     [0x9d0ae4, 0x9d0ad4, 0x9d0ac4, 0x9d0ab4, 0x9d0ab4],
 ];
-pub(crate) const CONTINENT_ADJECTIVES_LANG5: [[usize; 5]; 6] = [
+pub(crate) const CONTINENT_ADJECTIVES_LANG5: [[u32; 5]; 6] = [
     [0x9d1064, 0x9d1064, 0x9d104c, 0x9d0d44, 0x9d0d38],
     [0x9d0d2c, 0x9d0d2c, 0x9d0d20, 0x9d0d14, 0x9d0d08],
     [0x9e20f4, 0x9e20f4, 0x9e20ec, 0x9e20e0, 0x9e20d4],
@@ -331,7 +331,7 @@ pub(crate) const CONTINENT_ADJECTIVES_LANG5: [[usize; 5]; 6] = [
     [0x9d0890, 0x9d0890, 0x9d0884, 0x9d0878, 0x9d086c],
     [0x9d085c, 0x9d085c, 0x9d084c, 0x9d083c, 0x9d082c],
 ];
-pub(crate) const CONTINENT_NAMES_LANGUAGE_4: [[usize; 5]; 6] = [
+pub(crate) const CONTINENT_NAMES_LANGUAGE_4: [[u32; 5]; 6] = [
     [0x9d1064, 0x9d1058, 0x9d104c, 0x9d1040, 0x9d1040],
     [0x9d1034, 0x9d1028, 0x9d101c, 0x9d1010, 0x9d1010],
     [0x9e20f4, 0x9e20cc, 0x9e20ec, 0x9e20c4, 0x9e20c4],
@@ -353,12 +353,12 @@ pub(crate) const CONTINENT_NAMES_LANGUAGE_4: [[usize; 5]; 6] = [
 /// the original). Used in the search (find_screens), the Menubar, the day's
 /// matches (`open_day_fixtures_screen`, in Rust) and 0x7dd400.
 /// Original: `get_continent_adjective` (0x6177f0, index.cpp, cdecl).
-pub(crate) unsafe extern "C" fn get_continent_adjective(continent: usize, text: usize, size: u32, form: u32) -> u32 {
+pub(crate) unsafe extern "C" fn get_continent_adjective(continent: u32, text: u32, size: u32, form: u32) -> u32 {
     write_u8(text, 0);
     if continent == 0 || text == 0 || (size as u16 as i16) < 0x32 {
         return 0;
     }
-    let adjective: unsafe extern "C" fn(u32, u32) -> u8 = core::mem::transmute(FN_GET_ADJECTIVE_FORM_INDEX);
+    let adjective: unsafe extern "C" fn(u32, u32) -> u8 = core::mem::transmute(FN_GET_ADJECTIVE_FORM_INDEX as usize);
     let own = continent + continent::ADJECTIVE; // the record’s adjective (dbu)
     let table = if form as u8 == 0 {
         None
@@ -376,7 +376,7 @@ pub(crate) unsafe extern "C" fn get_continent_adjective(continent: usize, text: 
             let f = adjective(form, i) as i8;
             let id = read_usize(continent);
             let row = [KEY_CONTINENT_AFRICA, KEY_CONTINENT_ASIA, KEY_CONTINENT_EUROPE, KEY_CONTINENT_NORTH_AMERICA, KEY_CONTINENT_OCEANIA].iter().position(|&g| read_usize(g) == id).unwrap_or(5);
-            t[row][if (0..=3).contains(&f) { f as usize } else { 4 }]
+            t[row][(if (0..=3).contains(&f) { f as u32 } else { 4 }) as usize]
         }
     };
     copy_c_string(text, s);
@@ -1322,11 +1322,11 @@ pub(crate) static CLUB_KEYS_SWAP_ORDER: &[u32] = &[
 /// name (_stricmp `exe::crt_stricmp`, case-insensitive) stores the `row` in the key's global and the chain ends; with no hit, it
 /// moves on to the next. Returns the original's eax: the result of the last _stricmp (0 if the last chain hit).
 /// Original: `match_club_key_id` (0x6146b0, index.cpp, cdecl).
-pub(crate) unsafe extern "C" fn match_club_key_id(name: usize, row: u32) -> u32 {
+pub(crate) unsafe extern "C" fn match_club_key_id(name: u32, row: u32) -> u32 {
     let mut r = 0i32;
     for cadeia in CLUB_KEYS.iter() {
         for &(texto, global) in cadeia.iter() {
-            r = exe::crt_stricmp(name, texto as usize);
+            r = exe::crt_stricmp(name, texto as u32);
             if r == 0 {
                 *(global as *mut u32) = row; // club key
                 break;
@@ -1364,11 +1364,11 @@ pub(crate) unsafe extern "C" fn remap_club_key_id(old: u32, new: u32) -> u32 {
 /// the name (_stricmp `exe::crt_stricmp`, case-insensitive) stores the `row` in the key's global and the chain ends; with no hit,
 /// it moves on to the next. Returns the original's eax: the result of the last _stricmp (0 if the last chain hit).
 /// Original: `match_nation_key_id` (0x60d810, index.cpp, cdecl).
-pub(crate) unsafe extern "C" fn match_nation_key_id(name: usize, row: u32) -> u32 {
+pub(crate) unsafe extern "C" fn match_nation_key_id(name: u32, row: u32) -> u32 {
     let mut r = 0i32;
     for cadeia in NATION_KEYS.iter() {
         for &(texto, global) in cadeia.iter() {
-            r = exe::crt_stricmp(name, texto as usize);
+            r = exe::crt_stricmp(name, texto as u32);
             if r == 0 {
                 *(global as *mut u32) = row; // nation key
                 break;
@@ -1381,7 +1381,7 @@ pub(crate) unsafe extern "C" fn match_nation_key_id(name: usize, row: u32) -> u3
         (KEY_NATION_HOLLAND, c"Netherlands", "HOLLAND"),
         (KEY_NATION_TIMOR, c"Timor-Leste", "TIMOR"),
     ] {
-        if read_u32(key) == u32::MAX && exe::crt_stricmp(name, alias.as_ptr() as usize) == 0 {
+        if read_u32(key) == u32::MAX && exe::crt_stricmp(name, alias.as_ptr() as u32) == 0 {
             write_u32(key, row);
             fixed!("0x60d810", "nation row {} {:?} is the {} key", row, alias, label);
         }
@@ -1396,7 +1396,7 @@ pub(crate) fn describe_key_diffs(mo: &crate::comparison::MemorySnapshot, mr: &cr
         for i in (0..x.len()).step_by(4) {
             if x[i..i + 4] != y[i..i + 4] {
                 let v = |b: &[u8]| i32::from_le_bytes([b[i], b[i + 1], b[i + 2], b[i + 3]]);
-                s += &format!("[{:x}] {} x {} ", a + i, v(x), v(y));
+                s += &format!("[{:x}] {} x {} ", a + (i as u32), v(x), v(y));
             }
         }
     }
@@ -2239,13 +2239,13 @@ pub(crate) static PERSON_COMPETITION_KEYS: &[&[(u32, u32)]] = &[
 /// chain ends; with no hit, it moves on to the next. Returns the original's eax: the result of the last _stricmp (0 if
 /// the last chain hit).
 /// Original: `match_club_comp_key_id` (0x60efd0, index.cpp, cdecl).
-pub(crate) unsafe extern "C" fn match_club_comp_key_id(name: usize, row: u32) -> u32 {
+pub(crate) unsafe extern "C" fn match_club_comp_key_id(name: u32, row: u32) -> u32 {
     let mut r = 0i32;
     for cadeia in CLUB_COMPETITION_KEYS.iter() {
         let mut i = 0;
         while i < cadeia.len() {
             let (texto, global) = cadeia[i];
-            r = exe::crt_stricmp(name, texto as usize);
+            r = exe::crt_stricmp(name, texto as u32);
             if r == 0 {
                 *(global as *mut u32) = row; // club competition key
                 // the extra writes of the same deal (text 0)
@@ -2271,11 +2271,11 @@ pub(crate) unsafe extern "C" fn match_club_comp_key_id(name: usize, row: u32) ->
 /// global and the chain ends; with no hit, it moves on to the next. Returns the original's eax: the result of the last
 /// _stricmp (0 if the last chain hit).
 /// Original: `match_staff_comp_key_id` (0x6115e0, index.cpp, cdecl).
-pub(crate) unsafe extern "C" fn match_staff_comp_key_id(name: usize, row: u32) -> u32 {
+pub(crate) unsafe extern "C" fn match_staff_comp_key_id(name: u32, row: u32) -> u32 {
     let mut r = 0i32;
     for cadeia in PERSON_COMPETITION_KEYS.iter() {
         for &(texto, global) in cadeia.iter() {
-            r = exe::crt_stricmp(name, texto as usize);
+            r = exe::crt_stricmp(name, texto as u32);
             if r == 0 {
                 *(global as *mut u32) = row; // person competition key
                 break;
@@ -2285,14 +2285,14 @@ pub(crate) unsafe extern "C" fn match_staff_comp_key_id(name: usize, row: u32) -
     r as u32 // eax of the last _stricmp (person competition key)
 }
 
-pub(crate) unsafe extern "C" fn compare_nation_get_nationality_adjective(nation: usize, text: usize, size: u32, gender: u32) -> u32 {
-    let o = original_fn::<unsafe extern "C" fn(usize, usize, u32, u32) -> u32>(IDX_NATION_GET_NATIONALITY_ADJECTIVE);
+pub(crate) unsafe extern "C" fn compare_nation_get_nationality_adjective(nation: u32, text: u32, size: u32, gender: u32) -> u32 {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32, u32, u32) -> u32>(IDX_NATION_GET_NATIONALITY_ADJECTIVE as u32);
     if text == 0 {
         return o(nation, text, size, gender);
     }
     // the produced text (up to the given size, 1 to 128 bytes; below 50 only the leading zero)
-    let n = ((size as u16 as i16).max(1) as usize).min(128);
-    let (r, x, igual, mo, mr) = crate::comparison::side_by_side_light(&[(text, n)], || o(nation, text, size, gender),
+    let n = ((size as u16 as i16).max(1) as u32).min(128);
+    let (r, x, igual, mo, mr) = crate::comparison::side_by_side_light(&[(text as usize as u32, n as usize as u32)], || o(nation, text, size, gender),
         || nation_get_nationality_adjective(nation, text, size, gender));
     SCOREBOARD.record(igual && r == x, || format!("nation_get_nationality_adjective({:x}, size {}, gender {}) original={} rust={} {:x?} x {:x?}",
         nation, size as u16 as i16, gender as u8, r, x, mo, mr));
@@ -2301,7 +2301,7 @@ pub(crate) unsafe extern "C" fn compare_nation_get_nationality_adjective(nation:
 
 /// Comparer for `set_key_ids`.
 pub(crate) unsafe extern "C" fn compare_set_key_ids() -> u32 {
-    let o = original_fn::<unsafe extern "C" fn() -> u32>(IDX_SET_KEY_IDS);
+    let o = original_fn::<unsafe extern "C" fn() -> u32>(IDX_SET_KEY_IDS as u32);
     let (r, n, igual, mo, mr) = crate::comparison::side_by_side(&FIXED_KEY_REGIONS, || o(), || {
         reset_key_globals();
         set_fixed_key_ids(u32::MAX, false)
@@ -2312,7 +2312,7 @@ pub(crate) unsafe extern "C" fn compare_set_key_ids() -> u32 {
 
 /// Comparer for `set_key_ids_1080`.
 pub(crate) unsafe extern "C" fn compare_set_key_ids_1080() -> u32 {
-    let o = original_fn::<unsafe extern "C" fn() -> u32>(IDX_SET_KEY_IDS_1080);
+    let o = original_fn::<unsafe extern "C" fn() -> u32>(IDX_SET_KEY_IDS_1080 as u32);
     let (r, n, igual, mo, mr) = crate::comparison::side_by_side(&FIXED_KEY_REGIONS, || o(), || {
         reset_key_ranges_1080();
         set_fixed_key_ids(MARCA_DAS_CHAVES_1080, false)
@@ -2322,36 +2322,36 @@ pub(crate) unsafe extern "C" fn compare_set_key_ids_1080() -> u32 {
 }
 
 /// Comparer for `get_region_name`.
-pub(crate) unsafe extern "C" fn compare_get_region_name(region: u32, text: usize, size: u32, form: u32) -> u32 {
-    let o = original_fn::<unsafe extern "C" fn(u32, usize, u32, u32) -> u32>(IDX_GET_REGION_NAME);
+pub(crate) unsafe extern "C" fn compare_get_region_name(region: u32, text: u32, size: u32, form: u32) -> u32 {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32, u32, u32) -> u32>(IDX_GET_REGION_NAME as u32);
     let r = region as u8 as i8;
     if text == 0 || !(1..=14).contains(&r) || (size as u16 as i16) < 100 {
         return o(region, text, size, form); // message box: original only
     }
     // the first 100 bytes (the minimum size accepted)
-    let (x, n, igual, mo, mr) = crate::comparison::side_by_side_light(&[(text, 100)], || o(region, text, size, form),
+    let (x, n, igual, mo, mr) = crate::comparison::side_by_side_light(&[(text as usize as u32, 100)], || o(region, text, size, form),
         || get_region_name(region, text, size, form));
     SCOREBOARD.record(igual && x == n, || format!("get_region_name({}, form {}) original={} rust={} {:x?} x {:x?}", r, form as u8, x, n, mo, mr));
     x
 }
 
 /// Comparer for `get_continent_adjective`.
-pub(crate) unsafe extern "C" fn compare_get_continent_adjective(continent: usize, text: usize, size: u32, form: u32) -> u32 {
-    let o = original_fn::<unsafe extern "C" fn(usize, usize, u32, u32) -> u32>(IDX_GET_CONTINENT_ADJECTIVE);
+pub(crate) unsafe extern "C" fn compare_get_continent_adjective(continent: u32, text: u32, size: u32, form: u32) -> u32 {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32, u32, u32) -> u32>(IDX_GET_CONTINENT_ADJECTIVE as u32);
     if continent == 0 || text == 0 || (size as u16 as i16) < 0x32 {
         return o(continent, text, size, form);
     }
     // the first 50 bytes (the minimum accepted size)
-    let (r, n, igual, mo, mr) = crate::comparison::side_by_side_light(&[(text, 50)], || o(continent, text, size, form),
+    let (r, n, igual, mo, mr) = crate::comparison::side_by_side_light(&[(text as usize as u32, 50)], || o(continent, text, size, form),
         || get_continent_adjective(continent, text, size, form));
     SCOREBOARD.record(igual && r == n, || format!("get_continent_adjective({:x}, form {}) original={} rust={} {:x?} x {:x?}", continent, form as u8, r, n, mo, mr));
     r
 }
 
 /// Comparer for `match_club_key_id`.
-pub(crate) unsafe extern "C" fn compare_match_club_key_id(name: usize, row: u32) -> u32 {
-    let o = original_fn::<unsafe extern "C" fn(usize, u32) -> u32>(IDX_MATCH_CLUB_KEY_ID);
-    let reg: [(usize, usize); 2] = [(G_KEY_CLUB_MLS_ALL_STARS_EAST, 0x484), (0xb63c9c, 0x68)];
+pub(crate) unsafe extern "C" fn compare_match_club_key_id(name: u32, row: u32) -> u32 {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32) -> u32>(IDX_MATCH_CLUB_KEY_ID as u32);
+    let reg: [(u32, u32); 2] = [(G_KEY_CLUB_MLS_ALL_STARS_EAST, 0x484), (0xb63c9c, 0x68)];
     let (r, n, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(name, row), || match_club_key_id(name, row));
     SCOREBOARD.record(igual && r == n, || {
         let t = std::ffi::CStr::from_ptr(name as *const std::os::raw::c_char).to_string_lossy();
@@ -2362,8 +2362,8 @@ pub(crate) unsafe extern "C" fn compare_match_club_key_id(name: usize, row: u32)
 
 /// Comparer for `remap_club_key_id`.
 pub(crate) unsafe extern "C" fn compare_remap_club_key_id(old: u32, new: u32) -> u32 {
-    let o = original_fn::<unsafe extern "C" fn(u32, u32) -> u32>(IDX_REMAP_CLUB_KEY_ID);
-    let reg: [(usize, usize); 2] = [(G_KEY_CLUB_MLS_ALL_STARS_EAST, 0x484), (0xb63c9c, 0x68)];
+    let o = original_fn::<unsafe extern "C" fn(u32, u32) -> u32>(IDX_REMAP_CLUB_KEY_ID as u32);
+    let reg: [(u32, u32); 2] = [(G_KEY_CLUB_MLS_ALL_STARS_EAST, 0x484), (0xb63c9c, 0x68)];
     let fix = core::cell::Cell::new(false);
     let (r, n, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(old, new), || {
         let (v, acted) = crate::comparison::with_fix_check(|| remap_club_key_id(old, new));
@@ -2376,9 +2376,9 @@ pub(crate) unsafe extern "C" fn compare_remap_club_key_id(old: u32, new: u32) ->
 }
 
 /// Comparer for `match_nation_key_id`.
-pub(crate) unsafe extern "C" fn compare_match_nation_key_id(name: usize, row: u32) -> u32 {
-    let o = original_fn::<unsafe extern "C" fn(usize, u32) -> u32>(IDX_MATCH_NATION_KEY_ID);
-    let reg: [(usize, usize); 1] = [(KEY_NATION_AFGHANISTAN, 0x348)];
+pub(crate) unsafe extern "C" fn compare_match_nation_key_id(name: u32, row: u32) -> u32 {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32) -> u32>(IDX_MATCH_NATION_KEY_ID as u32);
+    let reg: [(u32, u32); 1] = [(KEY_NATION_AFGHANISTAN, 0x348)];
     let (r, n, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(name, row), || match_nation_key_id(name, row));
     SCOREBOARD.record(igual && r == n, || {
         let t = std::ffi::CStr::from_ptr(name as *const std::os::raw::c_char).to_string_lossy();
@@ -2388,9 +2388,9 @@ pub(crate) unsafe extern "C" fn compare_match_nation_key_id(name: usize, row: u3
 }
 
 /// Comparer for `match_club_comp_key_id`.
-pub(crate) unsafe extern "C" fn compare_match_club_comp_key_id(name: usize, row: u32) -> u32 {
-    let o = original_fn::<unsafe extern "C" fn(usize, u32) -> u32>(IDX_MATCH_CLUB_COMP_KEY_ID);
-    let reg: [(usize, usize); 1] = [(KEY_CLUB_COMP_FRENCH_LOWER_DIVISION, 0x4c0)];
+pub(crate) unsafe extern "C" fn compare_match_club_comp_key_id(name: u32, row: u32) -> u32 {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32) -> u32>(IDX_MATCH_CLUB_COMP_KEY_ID as u32);
+    let reg: [(u32, u32); 1] = [(KEY_CLUB_COMP_FRENCH_LOWER_DIVISION, 0x4c0)];
     let (r, n, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(name, row), || match_club_comp_key_id(name, row));
     SCOREBOARD.record(igual && r == n, || {
         let t = std::ffi::CStr::from_ptr(name as *const std::os::raw::c_char).to_string_lossy();
@@ -2400,9 +2400,9 @@ pub(crate) unsafe extern "C" fn compare_match_club_comp_key_id(name: usize, row:
 }
 
 /// Comparer for `match_staff_comp_key_id`.
-pub(crate) unsafe extern "C" fn compare_match_staff_comp_key_id(name: usize, row: u32) -> u32 {
-    let o = original_fn::<unsafe extern "C" fn(usize, u32) -> u32>(IDX_MATCH_STAFF_COMP_KEY_ID);
-    let reg: [(usize, usize); 1] = [(KEY_STAFF_COMP_FIFA_WORLD_PLAYER_OF_THE_YEAR, 0x684)];
+pub(crate) unsafe extern "C" fn compare_match_staff_comp_key_id(name: u32, row: u32) -> u32 {
+    let o = original_fn::<unsafe extern "C" fn(u32, u32) -> u32>(IDX_MATCH_STAFF_COMP_KEY_ID as u32);
+    let reg: [(u32, u32); 1] = [(KEY_STAFF_COMP_FIFA_WORLD_PLAYER_OF_THE_YEAR, 0x684)];
     let (r, n, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(name, row), || match_staff_comp_key_id(name, row));
     SCOREBOARD.record(igual && r == n, || {
         let t = std::ffi::CStr::from_ptr(name as *const std::os::raw::c_char).to_string_lossy();
@@ -2415,8 +2415,8 @@ pub(crate) unsafe extern "C" fn compare_match_staff_comp_key_id(name: usize, row
 /// buffer 0xde1f64 (`sprintf`), then the "Error" box (index.cpp line 0x16b1). Called by `set_key_ids` (1235 sites)
 /// only when a key's record is not found.
 /// Original: `report_missing_key_id` (0x60d780, index.cpp, cdecl).
-pub(crate) unsafe extern "C" fn report_missing_key_id(name: usize) {
-    let sprintf: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+pub(crate) unsafe extern "C" fn report_missing_key_id(name: u32) {
+    let sprintf: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
     sprintf(0xde1f64, 0x9d93f4, name); // "Unable to find the %s index"
     // the box shows only the file and line: the key's name goes to the log, so a database that renamed it can be told
     let text = std::ffi::CStr::from_ptr(0xde1f64 as *const std::os::raw::c_char).to_string_lossy();
@@ -2425,8 +2425,8 @@ pub(crate) unsafe extern "C" fn report_missing_key_id(name: usize) {
 }
 
 /// Comparer for `report_missing_key_id`: only the original (the box).
-pub(crate) unsafe extern "C" fn compare_report_missing_key_id(name: usize) {
-    original_fn::<unsafe extern "C" fn(usize)>(IDX_REPORT_MISSING_KEY_ID)(name)
+pub(crate) unsafe extern "C" fn compare_report_missing_key_id(name: u32) {
+    original_fn::<unsafe extern "C" fn(u32)>(IDX_REPORT_MISSING_KEY_ID as u32)(name)
 }
 
 /// rule: the form of a region's name that picks its article in the scouting texts: only language 9 has them (region
@@ -2442,12 +2442,12 @@ pub(crate) unsafe extern "C" fn get_region_article_form(region: u32) -> u32 {
         return 0; // rx13_6: no article form
     }
     let k = (region as u8 as i8 as i32).wrapping_sub(1);
-    REGION_ARTICLE_FORM_LANGUAGE_9.get(k as u32 as usize).copied().unwrap_or(1) as u32
+    REGION_ARTICLE_FORM_LANGUAGE_9.get(k as u32 as u32 as usize).copied().unwrap_or(1) as u32
 }
 
 /// Comparer for `get_region_article_form`: the low byte, side by side.
 pub(crate) unsafe extern "C" fn compare_get_region_article_form(region: u32) -> u32 {
-    let r = original_fn::<unsafe extern "C" fn(u32) -> u32>(IDX_GET_REGION_ARTICLE_FORM)(region);
+    let r = original_fn::<unsafe extern "C" fn(u32) -> u32>(IDX_GET_REGION_ARTICLE_FORM as u32)(region);
     let n = get_region_article_form(region);
     SCOREBOARD.record(r as u8 == n as u8, || format!("get_region_article_form({}) original {} rust {}", region as u8 as i8, r as u8, n as u8));
     r

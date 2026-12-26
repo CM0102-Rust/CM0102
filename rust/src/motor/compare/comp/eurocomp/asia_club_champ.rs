@@ -3,9 +3,9 @@ use super::*;
 // The comparers of the routines in ../comp/eurocomp/asia_club_champ.rs.
 
 /// Comparer for `asia_club_champ_advance_stage`.
-pub(crate) unsafe extern "thiscall" fn compare_asia_club_champ_advance_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_asia_club_champ_advance_stage(this: u32) {
     let this = Cup(this);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_ASIA_CLUB_CHAMP_ADVANCE_STAGE);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_ASIA_CLUB_CHAMP_ADVANCE_STAGE as u32);
     let f = this.current_stage() as i32;
     let last = f >= (this.stage_count() as i32).wrapping_sub(1);
     o(this.addr());
@@ -15,21 +15,21 @@ pub(crate) unsafe extern "thiscall" fn compare_asia_club_champ_advance_stage(thi
 }
 
 /// Comparer for `create_group_stages`.
-pub(crate) unsafe extern "thiscall" fn compare_create_group_stages(this: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_create_group_stages(this: u32) {
     let this = Cup(this);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_CREATE_GROUP_STAGES);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_CREATE_GROUP_STAGES as u32);
     if this.stages() == 0 || read_usize(this.stages()) == 0 {
         return o(this.addr());
     }
     let v = group_stage_qualifiers(this);
     o(this.addr());
-    let checks = |g: usize, of: &[usize]| {
+    let checks = |g: u32, of: &[u32]| {
         let f = League(read_usize(this.stages() + g * 4));
         let t = if !f.is_null() { f.table() } else { 0 };
         if t == 0 || f.club_count() != 4 || f.year() != this.year() {
             return false;
         }
-        let mut a: Vec<usize> = (0..4).map(|k| read_usize(t + k * 0x3b)).collect();
+        let mut a: Vec<u32> = (0..4).map(|k| read_usize(t + k * 0x3b)).collect();
         let mut b = of.to_vec();
         a.sort_unstable();
         b.sort_unstable();
@@ -40,9 +40,9 @@ pub(crate) unsafe extern "thiscall" fn compare_create_group_stages(this: usize) 
 }
 
 /// Comparer for `asia_club_champ_create_semi_final_stage`.
-pub(crate) unsafe extern "thiscall" fn compare_asia_club_champ_create_semi_final_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_asia_club_champ_create_semi_final_stage(this: u32) {
     let this = Cup(this);
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_ASIA_CLUB_CHAMP_CREATE_SEMI_FINAL_STAGE);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_ASIA_CLUB_CHAMP_CREATE_SEMI_FINAL_STAGE as u32);
     let stages = this.stages();
     if stages == 0 || read_usize(stages + 4) == 0 || read_usize(stages + 8) == 0 {
         return o(this.addr());
@@ -55,7 +55,7 @@ pub(crate) unsafe extern "thiscall" fn compare_asia_club_champ_create_semi_final
         return;
     }
     let list = stage.team_table();
-    let mut found: Vec<usize> = (0..4).map(|k| read_usize(list + 6 * k)).collect();
+    let mut found: Vec<u32> = (0..4).map(|k| read_usize(list + 6 * k)).collect();
     let (pl, ac) = (plan.clone(), found.clone());
     plan.sort_unstable();
     found.sort_unstable();
@@ -64,14 +64,14 @@ pub(crate) unsafe extern "thiscall" fn compare_asia_club_champ_create_semi_final
 }
 
 /// Comparer for `asia_club_champ_create_round_table`.
-pub(crate) unsafe extern "thiscall" fn compare_asia_club_champ_create_round_table(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_ASIA_CLUB_CHAMP_CREATE_ROUND_TABLE);
+pub(crate) unsafe extern "thiscall" fn compare_asia_club_champ_create_round_table(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_ASIA_CLUB_CHAMP_CREATE_ROUND_TABLE as u32);
     asia_club_champ_compare_round_table("asia_club_champ_create_round_table", stage, asian_club_champ_stage(stage), rounds, extra, league, || o(this, stage, rounds, extra, league),
         |r, e, l| asia_club_champ_create_round_table(this, stage, r, e, l))
 }
 
 /// Comparer for `asia_club_champ_build_team_table`.
-pub(crate) unsafe extern "thiscall" fn compare_asia_club_champ_build_team_table(this: usize) -> i32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> i32>(IDX_ASIA_CLUB_CHAMP_BUILD_TEAM_TABLE);
+pub(crate) unsafe extern "thiscall" fn compare_asia_club_champ_build_team_table(this: u32) -> i32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> i32>(IDX_ASIA_CLUB_CHAMP_BUILD_TEAM_TABLE as u32);
     compare_team_table("asia_club_champ_build_team_table", Cup(this), || o(this), || asia_club_champ_build_team_table(this))
 }

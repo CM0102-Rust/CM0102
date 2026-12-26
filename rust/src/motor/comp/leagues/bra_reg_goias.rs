@@ -7,12 +7,12 @@ use super::*;
 /// (thiscall, ret 0), the predicted positions (thiscall, ret 0), the source file and the error-box lines (rules, table,
 /// fixtures, order, statistics).
 pub(crate) struct BraRegGoiasStateChampionship {
-    pub(crate) vtabela: usize,
+    pub(crate) vtabela: u32,
     pub(crate) stages: u32,
-    pub(crate) rules: usize,
-    pub(crate) table: usize,
-    pub(crate) predicted: usize,
-    pub(crate) file: usize,
+    pub(crate) rules: u32,
+    pub(crate) table: u32,
+    pub(crate) predicted: u32,
+    pub(crate) file: u32,
     pub(crate) rows: [u32; 5],
 }
 
@@ -30,10 +30,10 @@ pub(crate) struct BraRegGoiasStateChampionship {
 /// thiscall(new, this), ret 4; the original's SEH frame covers only that new) at +8 (without them: the error box);
 /// finally the predicted positions.
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe fn bra_reg_goias_construct_state_league(this: League, year: u32, record: usize, e: &BraRegGoiasStateChampionship, discipline: u8, predicted_yes: bool, ramo: &'static str) -> usize {
-    let regras: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(e.rules);
-    let tabela: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(e.table);
-    let previstas: unsafe extern "thiscall" fn(usize) = core::mem::transmute(e.predicted);
+pub(crate) unsafe fn bra_reg_goias_construct_state_league(this: League, year: u32, record: u32, e: &BraRegGoiasStateChampionship, discipline: u8, predicted_yes: bool, ramo: &'static str) -> u32 {
+    let regras: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(e.rules as usize);
+    let tabela: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(e.table as usize);
+    let previstas: unsafe extern "thiscall" fn(u32) = core::mem::transmute(e.predicted as usize);
     exe::new_league(this);
     write_usize(this.addr() + league::COMPETITION, record);
     write_usize(this.addr(), e.vtabela);
@@ -61,7 +61,7 @@ pub(crate) unsafe fn bra_reg_goias_construct_state_league(this: League, year: u3
         show_error_at(e.file, e.rows[2]);
         return this.addr();
     }
-    if exe::league_sort_table(this, (0) as u32 as usize) == 0 {
+    if exe::league_sort_table(this, (0) as u32 as u32) == 0 {
         show_error_at(e.file, e.rows[3]);
         return this.addr();
     }
@@ -80,13 +80,13 @@ pub(crate) unsafe fn bra_reg_goias_construct_state_league(this: League, year: u3
 
 /// Comparer for state league constructors: runs only the original and checks return, vtable, year, record, discipline
 /// and, for a new league, stages, stage vector and importance.
-pub(crate) unsafe fn bra_reg_goias_compare_state_league_ctor(name: &str, this: League, year: u32, record: usize, e: &BraRegGoiasStateChampionship, original: impl FnOnce() -> usize) -> usize {
+pub(crate) unsafe fn bra_reg_goias_compare_state_league_ctor(name: &str, this: League, year: u32, record: u32, e: &BraRegGoiasStateChampionship, original: impl FnOnce() -> u32) -> u32 {
     let loaded = league_will_load_saved_state(record);
     let r = original();
     let mut ok = r == this.addr() && read_usize(this.addr()) == e.vtabela && built_year_ok(this.year() as u16, year as u16)
         && this.competition().addr() == record && this.discipline_rule() == discipline_rule::BRAZIL_REGIONAL;
     if this.stage_index() == stage_index::MAIN && this.comp_stats() != 0 && !loaded {
-        ok = ok && this.stage_count() == e.stages as usize && this.stages() != 0 && this.importance() == 0xf;
+        ok = ok && this.stage_count() == e.stages as u32 && this.stages() != 0 && this.importance() == 0xf;
     }
     SCOREBOARD.record(ok, || format!("{}({:#x}) [year {} arg {}, record {:#x} arg {:#x}, discipline {}, importance {}, stage index {}]: returned {:#x}, vtable {:#x}, +0x2c = {}, +0xc = {:#x}, +8 = {:#x}", name, this.addr(), this.year(), year as u16, this.competition().addr(), record, this.discipline_rule(), this.importance(), this.stage_index() as i32, r, read_usize(this.addr()), this.stage_count(), this.stages(), this.comp_stats()));
     r
@@ -126,7 +126,7 @@ pub(crate) const NORTH_CHAMPIONSHIP: BraRegGoiasStateChampionship = BraRegGoiasS
 /// saved state, importance 15, a round robin and the knockout (one stage besides the league), the rules, the table with
 /// the state clubs, the fixtures, the order, the statistics and the predicted positions
 /// Original: `BraRegGoias::BraRegGoias` (0x432b50, bra_reg_goias.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_bra_reg_goias(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_bra_reg_goias(this: u32, year: u32, record: u32) -> u32 {
     bra_reg_goias_construct_state_league(League(this), year, record, &GOIANO_STATE_CHAMPIONSHIP, 7, true, "cqt_2 goiano novo") // cqt2: the discipline and expected positions of the Goiano
 }
 
@@ -134,27 +134,27 @@ pub(crate) unsafe extern "thiscall" fn construct_bra_reg_goias(this: usize, year
 /// year and rebuilds the rules, the table with the state clubs, the fixtures (round robin) and the table order; then
 /// the predicted positions and the renewal of the state referees
 /// Original: `BraRegGoias::start_new_season` (0x4336f0, bra_reg_goias.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bra_reg_goias_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn bra_reg_goias_start_new_season(this: u32) -> u32 {
     state_league_new_season(League(this), 0x433540, 0x98ae90, [0x1c3, 0x1ca, 0x1d0, 0x1d7], 1, "cqp_8 virada do goiano") // cqp8: the next year of the Goiano
 }
 
 /// The Goias next stage: the round robin is stage −1; when it ends, the stage becomes 0 and the top 8 go to the
 /// quarter-finals (1st v 8th, 3rd v 6th, 7th v 2nd, 5th v 4th); past the last stage it is an error (the box)
 /// Original: `BraRegGoias::advance_stage` (0x4338a0, bra_reg_goias.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bra_reg_goias_advance_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn bra_reg_goias_advance_stage(this: u32) {
     state_league_advance_stage(League(this), 0x98ae90, 0x1f1, 0x433930);
 }
 
 /// the Goias league has 14 clubs: those with it as their reserve division in the database (the field that holds the
 /// state or regional league), in database order; the table only counts when full; no TV money nor prize fund
 /// Original: `BraRegGoias::create_table` (0x433540, bra_reg_goias.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bra_reg_goias_create_table(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn bra_reg_goias_create_table(this: u32) -> u32 {
     fill_state_league_table(League(this), 0xe, 0x98ae90, 0x160, KEY_CLUB_COMP_BRAZILIAN_GOIAS_STATE_CHAMPIONSHIP, 0, "cql_9 goiano cheio")
 }
 
 /// Writes the Goiano league rules (what `bra_reg_goias_set_up_rules` writes before the calendar): points, tiebreaks, 8 qualifiers,
 /// substitutions.
-pub(crate) unsafe fn goiano_rules(o: usize) {
+pub(crate) unsafe fn goiano_rules(o: u32) {
     write_u16_at(o, 0xab, 0);
     write_u16_at(o, 0xdb, 0);
     write_u8_at(o, 0xc7, 0);
@@ -177,7 +177,7 @@ pub(crate) unsafe fn goiano_rules(o: usize) {
 }
 
 /// Writes the Japanese J1 rules (`jap_j1_set_up_rules`): two rounds, points, tiebreaks, two relegated to J2.
-pub(crate) unsafe fn j1_rules(o: usize) {
+pub(crate) unsafe fn j1_rules(o: u32) {
     write_u16_at(o, 0x3c, 2);
     write_u8_at(o, 0xc2, 3);
     write_u8_at(o, 0xc3, 1); // cqj7: the J1 points per draw
@@ -203,7 +203,7 @@ pub(crate) unsafe fn j1_rules(o: usize) {
 
 /// Writes the Japanese J2 rules (`jap_j2_set_up_rules`): four rounds, points, tiebreaks, two promoted to J1; leaves +0x52 and +0xd9
 /// as League::League set them.
-pub(crate) unsafe fn j2_rules(o: usize) {
+pub(crate) unsafe fn j2_rules(o: u32) {
     write_u16_at(o, 0x3c, 4); // quatro turnos
     write_u8_at(o, 0xc2, 3); // cqj7: the J2 points per win
     write_u8_at(o, 0xc3, 1);
@@ -229,7 +229,7 @@ pub(crate) unsafe fn j2_rules(o: usize) {
 /// 8: they lead to the next stage, the knockout [inference]); 4 relegated, no league above or below; 7 bench
 /// substitutes, 3 substitutions; category 2 matches. Then the schedule
 /// Original: `BraRegGoias::set_up_rules` (0x433640, bra_reg_goias.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn bra_reg_goias_set_up_rules(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn bra_reg_goias_set_up_rules(this: u32) -> u32 {
     goiano_rules(this);
     covered!("cqj_7 goiano rules");
     create_main_schedule(League(this));
@@ -239,7 +239,7 @@ pub(crate) unsafe extern "thiscall" fn bra_reg_goias_set_up_rules(this: usize) -
 /// Goias: after the round robin, the top 8 go to the quarter-finals: 1st v 8th, 3rd v 6th, 7th v 2nd, 5th v 4th (the
 /// seeds are the positions [inference: two legs])
 /// Original: `BraRegGoias::create_knockout_stage` (0x433930, bra_reg_goias.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bra_reg_goias_create_knockout_stage(this: usize) {
+pub(crate) unsafe extern "thiscall" fn bra_reg_goias_create_knockout_stage(this: u32) {
     create_knockout_from_table(League(this), &[0, 7, 2, 5, 6, 1, 4, 3], &[0, 7, 2, 5, 6, 1, 4, 3], 0x98ae90, 0x214, 0x22c, "cqn_9 goiano"); // cqn9: 1º × 8º, 3º × 6º, 7º × 2º, 5º × 4º Goiano
 }
 
@@ -248,13 +248,13 @@ pub(crate) unsafe extern "thiscall" fn bra_reg_goias_create_knockout_stage(this:
 /// with `GOIAS_PREDICTED`); it is the board and press expectation for each club [inference]. The error boxes at
 /// lines 0x304 (no statistics) and 0x30c (no memory).
 /// Original: `BraRegGoias::set_predicted_positions` (0x433b40, bra_reg_goias.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn bra_reg_goias_set_predicted_positions(this: usize) {
+pub(crate) unsafe extern "thiscall" fn bra_reg_goias_set_predicted_positions(this: u32) {
     state_league_predicted_positions(this, &GOIAS_PREDICTED)
 }
 
 /// Comparer for `bra_reg_goias_set_predicted_positions` (`compare_state_league_predicted`, side by side).
-pub(crate) unsafe extern "thiscall" fn compare_bra_reg_goias_set_predicted_positions(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_BRA_REG_GOIAS_SET_PREDICTED_POSITIONS);
+pub(crate) unsafe extern "thiscall" fn compare_bra_reg_goias_set_predicted_positions(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_BRA_REG_GOIAS_SET_PREDICTED_POSITIONS as u32);
     compare_state_league_predicted("bra_reg_goias_set_predicted_positions", this, &GOIAS_PREDICTED, || o(this));
 }
 
@@ -263,12 +263,12 @@ pub(crate) unsafe extern "thiscall" fn compare_bra_reg_goias_set_predicted_posit
 /// 0x41 bytes per round and, for each round, its date (day, month, years after the season's, weekday and code) and its
 /// fixtures; the rest of the table is left as allocated); a stage without a table returns 0 and writes nothing.
 /// Original: `BraRegGoias::create_schedule` (0x432e50, bra_reg_goias.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn bra_reg_goias_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn bra_reg_goias_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
     create_round_table(Cup(this), bra_reg_goias_schedule_stage(stage), rounds, extra, league, 0x98ae90)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_bra_reg_goias_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_BRA_REG_GOIAS_CREATE_SCHEDULE);
+pub(crate) unsafe extern "thiscall" fn compare_bra_reg_goias_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_BRA_REG_GOIAS_CREATE_SCHEDULE as u32);
     asia_club_champ_compare_round_table("bra_reg_goias_create_schedule", stage, bra_reg_goias_schedule_stage(stage), rounds, extra, league, || o(this, stage, rounds, extra, league),
         |r, e, l| bra_reg_goias_create_schedule(this, stage, r, e, l))
 }
@@ -323,33 +323,33 @@ pub(crate) const GOIAS_STAGE_0_OPS: [AsiaClubChampScheduleOp; 54] = [
 /// Stores a club's progress in the Goias state championship (`league_stage_progress`: in the league a best code below 9
 /// becomes 1 and a worst code below 9 becomes 5).
 /// Original: `BraRegGoias::set_club_progress` (0x433cf0, bra_reg_goias.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn bra_reg_goias_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn bra_reg_goias_set_club_progress(this: u32, club: u32, stage: u32, current: u32, best: u32, worst: u32) -> u32 {
     covered!("cx09_17 goias progress");
     league_stage_progress(this, club, stage, current, best, worst, 9, 5)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_bra_reg_goias_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32) -> usize>(IDX_BRA_REG_GOIAS_SET_CLUB_PROGRESS);
+pub(crate) unsafe extern "thiscall" fn compare_bra_reg_goias_set_club_progress(this: u32, club: u32, stage: u32, current: u32, best: u32, worst: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32) -> u32>(IDX_BRA_REG_GOIAS_SET_CLUB_PROGRESS as u32);
     compare_league_stage_progress("bra_reg_goias_set_club_progress", this, club, || o(this, club, stage, current, best, worst),
         || bra_reg_goias_set_club_progress(this, club, stage, current, best, worst))
 }
 
 /// Destroys the Goias state championship (`drop_regional_league`).
 /// Original: `BraRegGoias::~BraRegGoias` (0x432d90, bra_reg_goias.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_bra_reg_goias(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_bra_reg_goias(this: u32) {
     drop_regional_league(this, 0x9681d0);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_bra_reg_goias(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_BRA_REG_GOIAS)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_bra_reg_goias(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_BRA_REG_GOIAS as u32)(this)
 }
 
 /// The scalar deleting destructor of the Goias state championship: `BraRegGoias::~BraRegGoias` and, with bit 0 of `flags`, the object (`delete_through`).
 /// Original: `BraRegGoias::scalar_deleting_destructor` (0x432d70, bra_reg_goias.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_bra_reg_goias(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_bra_reg_goias(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x432d90)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_bra_reg_goias(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_BRA_REG_GOIAS)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_bra_reg_goias(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_BRA_REG_GOIAS as u32)(this, flags)
 }

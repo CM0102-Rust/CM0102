@@ -6,7 +6,7 @@ use super::*;
 /// series array (`exe::crt_malloc`, 0x12 bytes each, not zeroed); out of memory: the box `plot.cpp 47`. Returns the
 /// plot.
 /// Original: `Plot::Plot` (0x7c6fc0, plot.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn construct_plot(plot: usize, x_from: i32, y_from: i32, x_to: i32, y_to: i32, capacity: i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_plot(plot: u32, x_from: i32, y_from: i32, x_to: i32, y_to: i32, capacity: i32) -> u32 {
     use plot_fields as p;
     write_i32(plot + p::X_FROM, x_from);
     write_i32(plot + p::Y_FROM, y_from);
@@ -27,9 +27,9 @@ pub(crate) unsafe extern "thiscall" fn construct_plot(plot: usize, x_from: i32, 
 }
 
 /// Comparer for `construct_plot`.
-pub(crate) unsafe extern "thiscall" fn compare_construct_plot(plot: usize, x_from: i32, y_from: i32, x_to: i32, y_to: i32, capacity: i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn compare_construct_plot(plot: u32, x_from: i32, y_from: i32, x_to: i32, y_to: i32, capacity: i32) -> u32 {
     use plot_fields as p;
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, i32, i32, i32, i32, i32) -> usize>(IDX_CONSTRUCT_PLOT)(plot, x_from, y_from, x_to, y_to, capacity);
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, i32, i32, i32, i32, i32) -> u32>(IDX_CONSTRUCT_PLOT as u32)(plot, x_from, y_from, x_to, y_to, capacity);
     let ok = r == plot && read_i32(plot + p::X_FROM) == x_from && read_i32(plot + p::Y_FROM) == y_from && read_i32(plot + p::X_TO) == x_to
         && read_i32(plot + p::Y_TO) == y_to && read_i32(plot + p::SERIES_CAPACITY) == capacity && read_u32(plot + p::SERIES_COUNT) == 0
         && (capacity >= 1 || read_usize(plot + p::SERIES) == 0);
@@ -41,7 +41,7 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_plot(plot: usize, x_fro
 /// then the array (`exe::crt_free`); nothing without an array. Defect of the original: the slots past `SERIES_COUNT`
 /// were never written (the array is not zeroed), so a plot with fewer series than room frees leftover pointers.
 /// Original: `Plot::~Plot` (0x7c70a0, plot.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn destroy_plot(plot: usize) {
+pub(crate) unsafe extern "thiscall" fn destroy_plot(plot: u32) {
     use plot_series as s;
     if read_usize(plot + plot_fields::SERIES) == 0 {
         return;
@@ -62,8 +62,8 @@ pub(crate) unsafe extern "thiscall" fn destroy_plot(plot: usize) {
 }
 
 /// Comparer for `destroy_plot`.
-pub(crate) unsafe extern "thiscall" fn compare_destroy_plot(plot: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DESTROY_PLOT)(plot);
+pub(crate) unsafe extern "thiscall" fn compare_destroy_plot(plot: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DESTROY_PLOT as u32)(plot);
 }
 
 /// Rule: a new series with room for `capacity` points, a colour and a copy of its label; no room left in the plot
@@ -73,7 +73,7 @@ pub(crate) unsafe extern "thiscall" fn compare_destroy_plot(plot: usize) {
 /// `plot.cpp 94` and nothing more. Then the slot's capacity, no points yet, the colour, the label (`_strdup` 0x952f5b)
 /// and the series count goes up.
 /// Original: `Plot::add_series` (0x7c7100, plot.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn plot_append_series(plot: usize, capacity: i32, colour: u32, label: usize) {
+pub(crate) unsafe extern "thiscall" fn plot_append_series(plot: u32, capacity: i32, colour: u32, label: u32) {
     use plot_fields as p;
     use plot_series as s;
     if read_i32(plot + p::SERIES_COUNT) >= read_i32(plot + p::SERIES_CAPACITY) {
@@ -90,18 +90,18 @@ pub(crate) unsafe extern "thiscall" fn plot_append_series(plot: usize, capacity:
     write_i32(slot + s::CAPACITY, capacity);
     write_u32(plot_series_at(plot, read_i32(plot + p::SERIES_COUNT)) + s::COUNT, 0);
     write_u16(plot_series_at(plot, read_i32(plot + p::SERIES_COUNT)) + s::COLOUR, colour as u16);
-    let copy = exe::at_952f5b((label) as usize as *const u8);
+    let copy = exe::at_952f5b((label) as u32 as *const u8);
     write_usize(plot_series_at(plot, read_i32(plot + p::SERIES_COUNT)) + s::LABEL, copy);
     write_i32(plot + p::SERIES_COUNT, read_i32(plot + p::SERIES_COUNT) + 1); // tel38_8: one series more
 }
 
 /// Comparer for `plot_append_series`.
-pub(crate) unsafe extern "thiscall" fn compare_plot_append_series(plot: usize, capacity: i32, colour: u32, label: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_plot_append_series(plot: u32, capacity: i32, colour: u32, label: u32) {
     use plot_fields as p;
     use plot_series as s;
     let n = read_i32(plot + p::SERIES_COUNT);
     let room = n < read_i32(plot + p::SERIES_CAPACITY);
-    original_fn::<unsafe extern "thiscall" fn(usize, i32, u32, usize)>(IDX_PLOT_APPEND_SERIES)(plot, capacity, colour, label);
+    original_fn::<unsafe extern "thiscall" fn(u32, i32, u32, u32)>(IDX_PLOT_APPEND_SERIES as u32)(plot, capacity, colour, label);
     if !room {
         return;
     }
@@ -115,7 +115,7 @@ pub(crate) unsafe extern "thiscall" fn compare_plot_append_series(plot: usize, c
 /// Rule: a point (x, y) is appended to series `series`; a series past the plot's room (`SERIES_CAPACITY`, not the
 /// series count) gives the box `plot.cpp 117`, a full series the box `plot.cpp 123`, and nothing is added.
 /// Original: `Plot::add_point` (0x7c7240, plot.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn plot_append_point(plot: usize, series: i32, x: i32, y: i32) {
+pub(crate) unsafe extern "thiscall" fn plot_append_point(plot: u32, series: i32, x: i32, y: i32) {
     use plot_series as s;
     if series >= read_i32(plot + plot_fields::SERIES_CAPACITY) {
         show_error_at(PLOT_CPP, 0x75);
@@ -127,7 +127,7 @@ pub(crate) unsafe extern "thiscall" fn plot_append_point(plot: usize, series: i3
         show_error_at(PLOT_CPP, 0x7b);
         return;
     }
-    let point = read_usize(slot + s::POINTS) + n as usize * 8;
+    let point = read_usize(slot + s::POINTS) + n as u32 * 8;
     write_i32(point, x);
     write_i32(point + 4, y); // tel38_8: the point's value
     write_i32(slot + s::COUNT, n + 1);
@@ -135,9 +135,9 @@ pub(crate) unsafe extern "thiscall" fn plot_append_point(plot: usize, series: i3
 
 /// Comparer for `plot_append_point`: side by side over the series and its next point (the error paths only through the
 /// original: the box would show twice).
-pub(crate) unsafe extern "thiscall" fn compare_plot_append_point(plot: usize, series: i32, x: i32, y: i32) {
+pub(crate) unsafe extern "thiscall" fn compare_plot_append_point(plot: u32, series: i32, x: i32, y: i32) {
     use plot_series as s;
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, i32, i32, i32)>(IDX_PLOT_APPEND_POINT);
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, i32, i32, i32)>(IDX_PLOT_APPEND_POINT as u32);
     if series >= read_i32(plot + plot_fields::SERIES_CAPACITY) {
         return o(plot, series, x, y);
     }
@@ -146,7 +146,7 @@ pub(crate) unsafe extern "thiscall" fn compare_plot_append_point(plot: usize, se
     if n >= read_i32(slot + s::CAPACITY) {
         return o(plot, series, x, y);
     }
-    let regions = [(slot, s::SIZE), (read_usize(slot + s::POINTS) + n as usize * 8, 8)];
+    let regions = [(slot, s::SIZE), (read_usize(slot + s::POINTS) + n as u32 * 8, 8)];
     let (_, _, equal, mo, mr) = crate::comparison::side_by_side_light(&regions, || o(plot, series, x, y), || plot_append_point(plot, series, x, y));
     SCOREBOARD.record(equal, || format!("plot_append_point(series {}, {}, {}): differences in {:?}", series, x, y, first_differences(&mo, &mr)));
 }
@@ -167,10 +167,10 @@ pub(crate) unsafe extern "thiscall" fn compare_plot_append_point(plot: usize, se
 /// original divides by zero.
 /// Original: `Plot::draw_axes` (0x7c7580, plot.cpp, thiscall, ret 0x1c).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn plot_draw_axes(plot: usize, x0: i32, y0: i32, x1: i32, y1: i32, pad: i32, x_title: usize, y_title: usize) {
+pub(crate) unsafe extern "thiscall" fn plot_draw_axes(plot: u32, x0: i32, y0: i32, x1: i32, y1: i32, pad: i32, x_title: u32, y_title: u32) {
     use plot_fields as p;
-    let get = |f: usize| read_i32(plot + f);
-    let set = |f: usize, v: i32| write_i32(plot + f, v);
+    let get = |f: u32| read_i32(plot + f);
+    let set = |f: u32, v: i32| write_i32(plot + f, v);
     let widen = |by: i32| {
         set(p::X_TO, get(p::X_TO) + by);
         let (yf, yt) = (get(p::Y_FROM), get(p::Y_TO));
@@ -179,7 +179,7 @@ pub(crate) unsafe extern "thiscall" fn plot_draw_axes(plot: usize, x0: i32, y0: 
     if pad == 1 {
         widen(1);
     }
-    let add_area: DisplayAddAreaFn = core::mem::transmute(FN_DISPLAY_ADD_AREA);
+    let add_area: DisplayAddAreaFn = core::mem::transmute(FN_DISPLAY_ADD_AREA as usize);
     add_area(screens_current_display(SCREEN_MANAGER), x0 as u32, y0 as u32, x1 as u32, y1 as u32, plot_abs(get(p::X_TO) - get(p::X_FROM)) as u32, 0,
         plot_abs(get(p::Y_TO) - get(p::Y_FROM)) as u32, 0, 0x80000, 0, u32::MAX);
     if pad == 1 {
@@ -197,7 +197,7 @@ pub(crate) unsafe extern "thiscall" fn plot_draw_axes(plot: usize, x0: i32, y0: 
     plot_label(x0, y1 + 0x14, x1, y1 + 0x1e, 0xc, x_title);
     plot_label(x0, y0 - 0x14, x1, y0, 1, y_title);
     let mut number = [0u8; 20];
-    let format: unsafe extern "C" fn(*mut u8, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+    let format: unsafe extern "C" fn(*mut u8, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
     // the x ticks
     let width = x1 - x0;
     let range = get(p::X_TO) - get(p::X_FROM);
@@ -218,7 +218,7 @@ pub(crate) unsafe extern "thiscall" fn plot_draw_axes(plot: usize, x0: i32, y0: 
     let mut v = get(p::X_FROM);
     while v <= get(p::X_TO) {
         format(number.as_mut_ptr(), PLOT_NUMBER_FORMAT, v);
-        let text = number.as_ptr() as usize;
+        let text = number.as_ptr() as u32;
         let (from, length) = (get(p::X_FROM), plot_abs(x1 - x0));
         if pad == 1 {
             let to = get(p::X_TO) + 1;
@@ -254,7 +254,7 @@ pub(crate) unsafe extern "thiscall" fn plot_draw_axes(plot: usize, x0: i32, y0: 
     let mut v = get(p::Y_FROM).min(get(p::Y_TO));
     while v <= get(p::Y_FROM).max(get(p::Y_TO)) {
         format(number.as_mut_ptr(), PLOT_NUMBER_FORMAT, v);
-        let text = number.as_ptr() as usize;
+        let text = number.as_ptr() as u32;
         let length = plot_abs(y1 - y0);
         if pad == 1 {
             let (top, bottom);
@@ -281,8 +281,8 @@ pub(crate) unsafe extern "thiscall" fn plot_draw_axes(plot: usize, x0: i32, y0: 
 
 /// Comparer for `plot_draw_axes`: side by side over `plot_regions`.
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn compare_plot_draw_axes(plot: usize, x0: i32, y0: i32, x1: i32, y1: i32, pad: i32, x_title: usize, y_title: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, i32, i32, i32, i32, i32, usize, usize)>(IDX_PLOT_DRAW_AXES);
+pub(crate) unsafe extern "thiscall" fn compare_plot_draw_axes(plot: u32, x0: i32, y0: i32, x1: i32, y1: i32, pad: i32, x_title: u32, y_title: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, i32, i32, i32, i32, i32, u32, u32)>(IDX_PLOT_DRAW_AXES as u32);
     let regions = plot_regions(plot, plot_axes_items(plot));
     let (_, _, equal, mo, mr) = crate::comparison::side_by_side(&regions, || o(plot, x0, y0, x1, y1, pad, x_title, y_title),
         || plot_draw_axes(plot, x0, y0, x1, y1, pad, x_title, y_title));
@@ -298,7 +298,7 @@ pub(crate) unsafe extern "thiscall" fn compare_plot_draw_axes(plot: usize, x0: i
 /// series' colour (`plot_line`); the first point of a series is its own previous point (two lines of no length).
 /// Original: `Plot::draw_line_graph` (0x7c7340, plot.cpp, thiscall, ret 0x18).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn plot_draw_line_graph(plot: usize, x0: i32, y0: i32, x1: i32, y1: i32, x_title: usize, y_title: usize) {
+pub(crate) unsafe extern "thiscall" fn plot_draw_line_graph(plot: u32, x0: i32, y0: i32, x1: i32, y1: i32, x_title: u32, y_title: u32) {
     use plot_fields as p;
     use plot_series as s;
     let (left, right) = (x0.min(x1) + 0x14, x0.max(x1));
@@ -311,7 +311,7 @@ pub(crate) unsafe extern "thiscall" fn plot_draw_line_graph(plot: usize, x0: i32
     while k < read_i32(plot + p::SERIES_COUNT) {
         let mut j = 0;
         while j < read_i32(plot_series_at(plot, k) + s::COUNT) {
-            let point = read_usize(plot_series_at(plot, k) + s::POINTS) + j as usize * 8;
+            let point = read_usize(plot_series_at(plot, k) + s::POINTS) + j as u32 * 8;
             let x = plot_scale(read_i32(point), read_i32(plot + p::X_FROM), read_i32(plot + p::X_TO), width, left, right);
             let y = plot_scale(read_i32(point + 4), read_i32(plot + p::Y_FROM), read_i32(plot + p::Y_TO), height, top, bottom);
             if j == 0 {
@@ -331,12 +331,12 @@ pub(crate) unsafe extern "thiscall" fn plot_draw_line_graph(plot: usize, x0: i32
 
 /// Comparer for `plot_draw_line_graph`: side by side over `plot_regions` (the frame's items and two a point).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn compare_plot_draw_line_graph(plot: usize, x0: i32, y0: i32, x1: i32, y1: i32, x_title: usize, y_title: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_plot_draw_line_graph(plot: u32, x0: i32, y0: i32, x1: i32, y1: i32, x_title: u32, y_title: u32) {
     use plot_series as s;
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, i32, i32, i32, i32, usize, usize)>(IDX_PLOT_DRAW_LINE_GRAPH);
-    let mut points = 0usize;
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, i32, i32, i32, i32, u32, u32)>(IDX_PLOT_DRAW_LINE_GRAPH as u32);
+    let mut points = 0u32;
     for k in 0..read_i32(plot + plot_fields::SERIES_COUNT).max(0) {
-        points += read_i32(plot_series_at(plot, k) + s::COUNT).max(0) as usize;
+        points += read_i32(plot_series_at(plot, k) + s::COUNT).max(0) as u32;
     }
     let regions = plot_regions(plot, plot_axes_items(plot) + 2 * points);
     let (_, _, equal, mo, mr) = crate::comparison::side_by_side(&regions, || o(plot, x0, y0, x1, y1, x_title, y_title),
@@ -345,8 +345,8 @@ pub(crate) unsafe extern "thiscall" fn compare_plot_draw_line_graph(plot: usize,
 }
 
 /// Series `s` of a plot.
-pub(crate) unsafe fn plot_series_at(plot: usize, s: i32) -> usize {
-    (read_usize(plot + plot_fields::SERIES) as isize + s as isize * plot_series::SIZE as isize) as usize
+pub(crate) unsafe fn plot_series_at(plot: u32, s: i32) -> u32 {
+    (read_usize(plot + plot_fields::SERIES) as i32 + s as i32 * plot_series::SIZE as i32) as u32
 }
 
 /// The magnitude of a value (the original's cdq/xor/sub).
@@ -364,14 +364,14 @@ pub(crate) fn plot_scale(v: i32, from: i32, to: i32, length: i32, lo: i32, hi: i
 /// `Display::add_item` on the screen manager's current slot: a line (type 1, style 0x400) from (x1, y1) to (x2, y2)
 /// in `colour`, no area.
 pub(crate) unsafe fn plot_line(x1: i32, y1: i32, x2: i32, y2: i32, colour: u32) {
-    let add: DisplayAddItemFn = core::mem::transmute(FN_DISPLAY_ADD_ITEM);
+    let add: DisplayAddItemFn = core::mem::transmute(FN_DISPLAY_ADD_ITEM as usize);
     add(screens_current_display(SCREEN_MANAGER), 1, x1 as u32, y1 as u32, x2 as u32, y2 as u32, 0, 0, 0x400, colour, 0, 0, 0, 0, 0, 0, 0, 0, u32::MAX);
 }
 
 /// `ScreenManager::add_text_item(x1, y1, x2, y2, 0, colour, font, 1, colour, text, 1)` with `G_GUI_COLOUR_PALE_GREY`.
-pub(crate) unsafe fn plot_label(x1: i32, y1: i32, x2: i32, y2: i32, font: u32, text: usize) {
-    let add: unsafe extern "thiscall" fn(usize, i32, i32, i32, i32, u32, u32, u32, u32, u32, usize, u32) -> u16 =
-        core::mem::transmute(FN_SCREENMANAGER_ADD_TEXT_ITEM);
+pub(crate) unsafe fn plot_label(x1: i32, y1: i32, x2: i32, y2: i32, font: u32, text: u32) {
+    let add: unsafe extern "thiscall" fn(u32, i32, i32, i32, i32, u32, u32, u32, u32, u32, u32, u32) -> u16 =
+        core::mem::transmute(FN_SCREENMANAGER_ADD_TEXT_ITEM as usize);
     let colour = read_u16(G_GUI_COLOUR_PALE_GREY) as u32;
     add(SCREEN_MANAGER, x1, y1, x2, y2, 0, colour, font, 1, colour, text, 1);
 }
@@ -379,7 +379,7 @@ pub(crate) unsafe fn plot_label(x1: i32, y1: i32, x2: i32, y2: i32, font: u32, t
 /// The display-list writes of a plot drawing: the gui builder's (`gui_build_regions` of tel38_3, one area), the plot
 /// itself (its range moves while drawn) and the next `items` item slots and free-order slots (clamped to the tables),
 /// with the network packet up to 0x4000 bytes.
-pub(crate) unsafe fn plot_regions(plot: usize, items: usize) -> Vec<(usize, usize)> {
+pub(crate) unsafe fn plot_regions(plot: u32, items: u32) -> Vec<(u32, u32)> {
     use display_list as l;
     let mut r = gui_build_regions(1, 0);
     r.push((plot, plot_fields::SIZE));
@@ -389,26 +389,26 @@ pub(crate) unsafe fn plot_regions(plot: usize, items: usize) -> Vec<(usize, usiz
     }
     let d = screens_current_display(SCREEN_MANAGER);
     if d != 0 {
-        let ic = read_i16(d + l::ITEM_COUNT).clamp(0, 0x4af) as usize;
+        let ic = read_i16(d + l::ITEM_COUNT).clamp(0, 0x4af) as u32;
         r.push((display_item_at(d, ic as i16), items.min(0x4af - ic) * l::ITEM_SIZE));
-        let oc = read_i16(d + l::ITEM_ORDER_COUNT).clamp(0, 0x4b0) as usize;
+        let oc = read_i16(d + l::ITEM_ORDER_COUNT).clamp(0, 0x4b0) as u32;
         r.push((d + l::ITEM_ORDER + oc * 2, items.min(0x4b0 - oc) * 2));
     }
     r
 }
 
 /// How many items a frame can add at most: 8 sides, 2 titles and a number per value of each range (step 1).
-pub(crate) unsafe fn plot_axes_items(plot: usize) -> usize {
+pub(crate) unsafe fn plot_axes_items(plot: u32) -> u32 {
     use plot_fields as p;
-    let x = plot_abs(read_i32(plot + p::X_TO) - read_i32(plot + p::X_FROM)) as usize;
-    let y = plot_abs(read_i32(plot + p::Y_TO) - read_i32(plot + p::Y_FROM)) as usize;
+    let x = plot_abs(read_i32(plot + p::X_TO) - read_i32(plot + p::X_FROM)) as u32;
+    let y = plot_abs(read_i32(plot + p::Y_TO) - read_i32(plot + p::Y_FROM)) as u32;
     10 + x + 2 + y + 2
 }
 
 /// "E:\dev\CM3\cm3 00-01\si\code\plot.cpp" (the error boxes) and "%d" (the axis labels).
-pub(crate) const PLOT_CPP: usize = 0xa7853c;
+pub(crate) const PLOT_CPP: u32 = 0xa7853c;
 
-pub(crate) const PLOT_NUMBER_FORMAT: usize = 0x98806c;
+pub(crate) const PLOT_NUMBER_FORMAT: u32 = 0x98806c;
 
 #[cfg(test)]
 mod tests {

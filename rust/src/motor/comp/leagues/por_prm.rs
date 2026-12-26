@@ -14,7 +14,7 @@ use super::*;
 /// and between the Liga de Honra and each of the two stages; the last call's eax is returned. Without it, the
 /// original returns the value of `G_COMP_OBJECT_TABLE` (the register left from the lookup).
 /// Original: `PorPrm::process_promotion_relegation_chain` (0x7cfbf0, por_prm.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn por_prm_process_promotion_relegation_chain(this: usize, _pairs: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn por_prm_process_promotion_relegation_chain(this: u32, _pairs: u32) -> u32 {
     let (premier, second) = (comp_by_global(KEY_CLUB_COMP_PORTUGUESE_PREMIER_DIVISION), comp_by_global(KEY_CLUB_COMP_PORTUGUESE_SECOND_DIVISION));
     bra_nat_first_call_virtual_no_args(premier, league_vtable::RECORD_FINAL_POSITIONS);
     bra_nat_first_call_virtual_no_args(second, league_vtable::RECORD_FINAL_POSITIONS);
@@ -26,7 +26,7 @@ pub(crate) unsafe extern "thiscall" fn por_prm_process_promotion_relegation_chai
     }
     covered!("mwe_15 portuguese second division b");
     bra_nat_first_call_virtual_no_args(b, league_vtable::RECORD_FINAL_POSITIONS);
-    let zone = |k: usize| read_usize(read_usize(comp_by_global(KEY_CLUB_COMP_PORTUGUESE_SECOND_DIVISION_B) + league::STAGES) + 4 * k);
+    let zone = |k: u32| read_usize(read_usize(comp_by_global(KEY_CLUB_COMP_PORTUGUESE_SECOND_DIVISION_B) + league::STAGES) + 4 * k);
     bra_nat_first_call_virtual_no_args(zone(0), league_vtable::RECORD_FINAL_POSITIONS);
     bra_nat_first_call_virtual_no_args(zone(1), league_vtable::RECORD_FINAL_POSITIONS);
     exe::league_promote_and_relegate(this, comp_by_global(KEY_CLUB_COMP_PORTUGUESE_SECOND_DIVISION), comp_by_global(KEY_CLUB_COMP_PORTUGUESE_SECOND_DIVISION_B), 1, 1, -1, -1);
@@ -47,14 +47,14 @@ pub(crate) unsafe extern "thiscall" fn por_prm_process_promotion_relegation_chai
 /// (the table `PorPrm::create_table` 0x7cf800, the boxes of por_prm.cpp (0xa78724) at 0x227, 0x22e, 0x234, 0x23b) with,
 /// after the rebuild, the Liga de Honra's start_new_season (no null check) and the Second Division B's (when it exists).
 /// Original: `PorPrm::start_new_season` (0x7cf9e0, por_prm.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn por_prm_start_new_season(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn por_prm_start_new_season(this: u32) -> u32 {
     let this = League(this);
     portuguese_top_division_turnover(this, || {
         covered!("mwe_15 portuguese turnover");
         if comp_by_global(KEY_CLUB_COMP_PORTUGUESE_SECOND_DIVISION_B) != 0 {
             portuguese_step(0x7d0320, this);
         }
-        let chain: unsafe extern "thiscall" fn(usize, u32) -> u32 = core::mem::transmute(read_usize(read_usize(this.addr()) + league_vtable::PROCESS_PROMOTION_RELEGATION_CHAIN));
+        let chain: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute((read_usize(read_usize(this.addr()) + league_vtable::PROCESS_PROMOTION_RELEGATION_CHAIN)) as usize);
         chain(this.addr(), 1);
         if comp_by_global(KEY_CLUB_COMP_PORTUGUESE_SECOND_DIVISION_B) != 0 {
             portuguese_step(0x7cff70, this);
@@ -67,14 +67,14 @@ pub(crate) unsafe extern "thiscall" fn por_prm_start_new_season(this: usize) -> 
 
 /// Comparer for `por_prm_process_promotion_relegation_chain`: only the original runs (it moves the clubs; the same as
 /// the Brazilian chain's comparer).
-pub(crate) unsafe extern "thiscall" fn compare_por_prm_process_promotion_relegation_chain(this: usize, pairs: u32) -> u32 {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> u32>(IDX_POR_PRM_PROCESS_PROMOTION_RELEGATION_CHAIN)(this, pairs)
+pub(crate) unsafe extern "thiscall" fn compare_por_prm_process_promotion_relegation_chain(this: u32, pairs: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_POR_PRM_PROCESS_PROMOTION_RELEGATION_CHAIN as u32)(this, pairs)
 }
 
 /// Comparer for `por_prm_start_new_season`: only the original runs (it frees, allocates and moves clubs); the year must
 /// go up by one (`compare_state_league_new_season`).
-pub(crate) unsafe extern "thiscall" fn compare_por_prm_start_new_season(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_POR_PRM_START_NEW_SEASON);
+pub(crate) unsafe extern "thiscall" fn compare_por_prm_start_new_season(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_POR_PRM_START_NEW_SEASON as u32);
     compare_state_league_new_season("por_prm_start_new_season", League(this), || o(this))
 }
 
@@ -84,14 +84,14 @@ pub(crate) unsafe extern "thiscall" fn compare_por_prm_start_new_season(this: us
 /// `PorPrm::PorPrm(year, record)`: the same body as `construct_nor_prm` (vtable 0x96e6f0, discipline 0x17,
 /// `PorPrm::set_up_rules` and `PorPrm::create_table`, por_prm.cpp lines 0x45, 0x4c, 0x53, 0x5c, 0x63).
 /// Original: `PorPrm::PorPrm` (0x7ce720, por_prm.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn construct_por_prm(this: usize, year: u32, record: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn construct_por_prm(this: u32, year: u32, record: u32) -> u32 {
     covered!("mwe_1 portuguese premier division");
     construct_division_league(League(this), year, record, &PORTUGUESE_PREMIER_DIVISION)
 }
 
 /// Comparer for `construct_por_prm`.
-pub(crate) unsafe extern "thiscall" fn compare_construct_por_prm(this: usize, year: u32, record: usize) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_POR_PRM);
+pub(crate) unsafe extern "thiscall" fn compare_construct_por_prm(this: u32, year: u32, record: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, u32) -> u32>(IDX_CONSTRUCT_POR_PRM as u32);
     compare_division_league_ctor("construct_por_prm", League(this), year, record, &PORTUGUESE_PREMIER_DIVISION, || o(this, year, record))
 }
 
@@ -102,14 +102,14 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_por_prm(this: usize, ye
 /// `PorPrm::set_up_rules()`: the writes of `portuguese_premier_rules` and the main-stage round table (virtual
 /// `comp_vtable::CREATE_SCHEDULE`) into `league::ROUND_DATES`. Returns 1.
 /// Original: `PorPrm::set_up_rules` (0x7cf930, por_prm.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn por_prm_set_up_rules(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn por_prm_set_up_rules(this: u32) -> u32 {
     covered!("mwe_4 portuguese premier rules");
     eng_prm_apply_league_rules(League(this), &portuguese_premier_rules())
 }
 
 /// Comparer for `por_prm_set_up_rules`.
-pub(crate) unsafe extern "thiscall" fn compare_por_prm_set_up_rules(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_POR_PRM_SET_UP_RULES);
+pub(crate) unsafe extern "thiscall" fn compare_por_prm_set_up_rules(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_POR_PRM_SET_UP_RULES as u32);
     eng_prm_compare_league_rules("por_prm_set_up_rules", League(this), portuguese_premier_rules(), || o(this), || por_prm_set_up_rules(this))
 }
 
@@ -123,7 +123,7 @@ pub(crate) unsafe extern "thiscall" fn compare_por_prm_set_up_rules(this: usize)
 /// 100,000), `.set_prize_mode()` = 1, the TV money (`exe::league_pay_tv_rights`: push 0; push 1,000,000 -> thiscall,
 /// ret 8, to every club) and 1.
 /// Original: `PorPrm::create_table` (0x7cf800, por_prm.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn por_prm_create_table(this: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn por_prm_create_table(this: u32) -> u32 {
     covered!("mwe_8 portuguese premier table");
     eng_prm_fill_league_table(League(this), 0x12, 0xa78724, 0x1a8, KEY_CLUB_COMP_PORTUGUESE_PREMIER_DIVISION, 0x186a0, || {
         eng_prm_pay_tv_rights(this, 0xf4240, 0); // mwe8: the Portuguese Premier TV money
@@ -132,8 +132,8 @@ pub(crate) unsafe extern "thiscall" fn por_prm_create_table(this: usize) -> u32 
 
 /// Comparer for `por_prm_create_table`: only the original runs (it allocates and pays), against the plan of
 /// `eng_prm_compare_league_table`.
-pub(crate) unsafe extern "thiscall" fn compare_por_prm_create_table(this: usize) -> u32 {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_POR_PRM_CREATE_TABLE);
+pub(crate) unsafe extern "thiscall" fn compare_por_prm_create_table(this: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32) -> u32>(IDX_POR_PRM_CREATE_TABLE as u32);
     eng_prm_compare_league_table("por_prm_create_table", League(this), 0x12, KEY_CLUB_COMP_PORTUGUESE_PREMIER_DIVISION, 0x186a0, || o(this))
 }
 
@@ -146,7 +146,7 @@ pub(crate) unsafe extern "thiscall" fn compare_por_prm_create_table(this: usize)
 /// c, 0), the list closed by (−1, −1, −1); both cdecl); the year is the league's (`.year()`, the original pushes the
 /// word with garbage above it: the date only reads the word). Any other stage: 0 and nothing written. 
 /// Original: `PorPrm::create_schedule` (0x7ce9e0, por_prm.cpp, thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn por_prm_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
+pub(crate) unsafe extern "thiscall" fn por_prm_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
     if stage as u8 != 0xff {
         return 0;
     }
@@ -168,14 +168,14 @@ pub(crate) unsafe extern "thiscall" fn por_prm_create_schedule(this: usize, stag
 
 /// Comparer for `por_prm_create_schedule`: side by side (`compare_league_round_table`: the original with the caller's outputs, the copy
 /// with its own; the outputs and the written round bytes equal; the copy's table freed).
-pub(crate) unsafe extern "thiscall" fn compare_por_prm_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_POR_PRM_CREATE_SCHEDULE);
+pub(crate) unsafe extern "thiscall" fn compare_por_prm_create_schedule(this: u32, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32, *mut i16, *mut i16, *mut i32) -> u32>(IDX_POR_PRM_CREATE_SCHEDULE as u32);
     compare_league_round_table("por_prm_create_schedule", stage, rounds, extra, league, || o(this, stage, rounds, extra, league), |r, e, l| por_prm_create_schedule(this, stage, r, e, l))
 }
 
 /// A direct call with no arguments on the league (thiscall, ret 0).
-pub(crate) unsafe fn portuguese_step(f: usize, this: League) {
-    let f: unsafe extern "thiscall" fn(usize) = core::mem::transmute(f);
+pub(crate) unsafe fn portuguese_step(f: u32, this: League) {
+    let f: unsafe extern "thiscall" fn(u32) = core::mem::transmute(f as usize);
     f(this.addr());
 }
 
@@ -228,7 +228,7 @@ pub(crate) unsafe fn portuguese_top_division_turnover(this: League, pre: impl Fn
 /// Two legs, 3 points for a win and 1 for a draw, league matches, no match rule flags and no round draw rules, club
 /// sides; tie-breaks head-to-head (code 4), goal difference, goals for and code 3; nobody goes up, no play-offs, 3
 /// relegated; no division above, 3 substitutions, the squad flags 2, the Second Division below and 7 substitutes named.
-pub(crate) unsafe fn portuguese_premier_rules() -> Vec<(usize, u8, u32)> {
+pub(crate) unsafe fn portuguese_premier_rules() -> Vec<(u32, u8, u32)> {
     let mut v = vec![(league::LEGS, 2, 2), (league::WIN_POINTS, 1, 3), (league::DRAW_POINTS, 1, 1), (league::MATCH_CATEGORY, 1, 2), (league::MATCH_RULES, 2, 0), (league::ROUND_DRAW_RULES, 2, 0), (league::CLUB_SIDES, 1, 1)];
     v.push((league::TIEBREAKS, 1, 4)); // mwe4: the Portuguese Premier breaks ties head to head first
     v.extend_from_slice(&[(league::TIEBREAKS + 1, 1, 1), (league::TIEBREAKS + 2, 1, 2), (league::TIEBREAKS + 3, 1, 3)]);
@@ -292,22 +292,22 @@ pub(crate) const PORTUGUESE_PREMIER_ROUNDS: [EngFirstScheduleRound; 34] = [
 
 /// Destroys the Portuguese Premier Division (`drop_plain_league` with the vtable 0x96e6f0).
 /// Original: `PorPrm::~PorPrm` (0x7ce950, por_prm.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn drop_por_prm(this: usize) {
+pub(crate) unsafe extern "thiscall" fn drop_por_prm(this: u32) {
     drop_plain_league((League(this)).addr(), 0x96e6f0);
 }
 
 /// The scalar deleting destructor of the Portuguese Premier Division (`delete_through`).
 /// Original: `PorPrm::scalar_deleting_destructor` (0x7ce930, por_prm.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn delete_por_prm(this: usize, flags: u32) -> usize {
+pub(crate) unsafe extern "thiscall" fn delete_por_prm(this: u32, flags: u32) -> u32 {
     delete_through(this, flags, 0x7ce950)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_drop_por_prm(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_POR_PRM)(this)
+pub(crate) unsafe extern "thiscall" fn compare_drop_por_prm(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_DROP_POR_PRM as u32)(this)
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_delete_por_prm(this: usize, flags: u32) -> usize {
-    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_POR_PRM)(this, flags)
+pub(crate) unsafe extern "thiscall" fn compare_delete_por_prm(this: u32, flags: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_DELETE_POR_PRM as u32)(this, flags)
 }
 
 /// Rule: at the Portuguese turnover without the Second Division B, a B team in the Liga de Honra whose senior club is
@@ -329,7 +329,7 @@ pub(crate) unsafe extern "thiscall" fn compare_delete_por_prm(this: usize, flags
 /// as relegated clubs: `exe::comp_util_sort_and_shuffle_top_clubs`(list, n, relegated) and the first `relegated`
 /// candidates move up (League::move_club_to_division(this, club, the Liga de Honra's record, 1)). The list is freed.
 /// Original: `PorPrm::exchange_second_division_with_zones` (0x7cfd30, por_prm.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn por_prm_exchange_second_division_with_zones(this: usize) {
+pub(crate) unsafe extern "thiscall" fn por_prm_exchange_second_division_with_zones(this: u32) {
     let honra = comp_by_global(KEY_CLUB_COMP_PORTUGUESE_SECOND_DIVISION);
     let list = exe::crt_malloc((read_i32(G_CLUB_COUNT) as u32).wrapping_mul(4));
     if list == 0 {
@@ -339,10 +339,10 @@ pub(crate) unsafe extern "thiscall" fn por_prm_exchange_second_division_with_zon
     let mut n: i16 = 0;
     let mut i = 0i32;
     while i < read_i32(G_CLUB_COUNT) {
-        let c = club_at(i as isize);
+        let c = club_at(i as i32);
         let (d, nation) = (c.division().addr(), c.nation().addr());
         if d != 0 && nation != 0 && zones.iter().any(|&z| read_u32(d) == read_u32(z)) && read_u32(nation) == read_u32(KEY_NATION_PORTUGAL) {
-            write_usize(list + 4 * n as usize, c.addr());
+            write_usize(list + 4 * n as u32, c.addr());
             n = n.wrapping_add(1);
         }
         i += 1;
@@ -372,7 +372,7 @@ pub(crate) unsafe extern "thiscall" fn por_prm_exchange_second_division_with_zon
     if n >= relegated as i16 {
         covered!("sbE_2 portuguese zones up");
         exe::comp_util_sort_and_shuffle_top_clubs(list, n as i32 as u32, relegated as i16 as i32 as u32);
-        for j in 0..(relegated as i32).max(0) as usize {
+        for j in 0..(relegated as i32).max(0) as u32 {
             exe::league_move_club_to_division(this, read_usize(list + 4 * j), comp_record_of(KEY_CLUB_COMP_PORTUGUESE_SECOND_DIVISION), 1);
         }
     }
@@ -381,10 +381,10 @@ pub(crate) unsafe extern "thiscall" fn por_prm_exchange_second_division_with_zon
 
 /// Comparer for `por_prm_exchange_second_division_with_zones`: only the original runs (it draws and moves clubs); the
 /// Liga de Honra's relegated rows must end in the North zone.
-pub(crate) unsafe extern "thiscall" fn compare_por_prm_exchange_second_division_with_zones(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_POR_PRM_EXCHANGE_SECOND_DIVISION_WITH_ZONES)(this);
+pub(crate) unsafe extern "thiscall" fn compare_por_prm_exchange_second_division_with_zones(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_POR_PRM_EXCHANGE_SECOND_DIVISION_WITH_ZONES as u32)(this);
     let honra = League(comp_by_global(KEY_CLUB_COMP_PORTUGUESE_SECOND_DIVISION));
-    let wrong: Vec<usize> = (0..honra.club_count().max(0) as usize).map(|k| honra.table() + k * league_table_row::SIZE)
+    let wrong: Vec<u32> = (0..honra.club_count().max(0) as u32).map(|k| honra.table() + k * league_table_row::SIZE)
         .filter(|&row| read_u8(row + league_table_row::STATUS) == 3 && read_usize(read_usize(row) + club::DIVISION) != comp_record_of(KEY_CLUB_COMP_PORTUGUESE_SECOND_DIVISION_B_NORTH))
         .map(|row| read_usize(row)).collect();
     SCOREBOARD.record(wrong.is_empty(), || format!("por_prm_exchange_second_division_with_zones({:#x}) relegated clubs not in the North zone: {:x?}", this, wrong));
@@ -403,7 +403,7 @@ pub(crate) unsafe extern "thiscall" fn compare_por_prm_exchange_second_division_
 /// `relegated` entries go up (`exe::league_move_club_to_division`(this, club, the Second Division B record, 1)); the
 /// list is freed.
 /// Original: `por_prm_exchange_second_b_with_lower` (0x7cff70, por_prm.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn por_prm_exchange_second_b_with_lower(this: usize) {
+pub(crate) unsafe extern "thiscall" fn por_prm_exchange_second_b_with_lower(this: u32) {
     let this = League(this);
     let second_b = League(comp_by_global(KEY_CLUB_COMP_PORTUGUESE_SECOND_DIVISION_B));
     let list = exe::crt_malloc((read_i32(G_CLUB_COUNT) as u32).wrapping_mul(4));
@@ -412,10 +412,10 @@ pub(crate) unsafe extern "thiscall" fn por_prm_exchange_second_b_with_lower(this
         return;
     }
     let mut n = 0u32;
-    for i in 0..read_i32(G_CLUB_COUNT).max(0) as usize {
+    for i in 0..read_i32(G_CLUB_COUNT).max(0) as u32 {
         let c = read_usize(G_CLUB_TABLE) + i * club::SIZE;
         if portuguese_second_b_candidate(c) {
-            write_usize(list + n as usize * 4, c);
+            write_usize(list + n as u32 * 4, c);
             n += 1;
         }
     }
@@ -426,8 +426,8 @@ pub(crate) unsafe extern "thiscall" fn por_prm_exchange_second_b_with_lower(this
     }
     let mut relegated = 0i8;
     for k in -1i8..2 {
-        let g = if k < 0 { second_b } else { League(read_usize(second_b.stages() + k as usize * 4)) };
-        for r in 0..g.club_count().max(0) as usize {
+        let g = if k < 0 { second_b } else { League(read_usize(second_b.stages() + k as u32 * 4)) };
+        for r in 0..g.club_count().max(0) as u32 {
             let row = g.table() + r * 0x3b;
             if read_u8(row + league_table_row::STATUS) == 3 {
                 exe::league_relegate_club_to_division(this, read_usize(row), comp_record_of_key(KEY_CLUB_COMP_PORTUGUESE_THIRD_DIVISION), 1);
@@ -441,7 +441,7 @@ pub(crate) unsafe extern "thiscall" fn por_prm_exchange_second_b_with_lower(this
     }
     covered!("rx13_17 second division b exchange");
     exe::comp_util_sort_and_shuffle_top_clubs(list, n, relegated as i16 as u16 as u32);
-    for k in 0..relegated.max(0) as usize {
+    for k in 0..relegated.max(0) as u32 {
         exe::league_move_club_to_division(this, read_usize(list + k * 4), comp_record_of_key(KEY_CLUB_COMP_PORTUGUESE_SECOND_DIVISION_B), 1); // rx13_17: one up per relegated
     }
     exe::crt_free(list);
@@ -454,25 +454,25 @@ pub(crate) unsafe extern "thiscall" fn por_prm_exchange_second_b_with_lower(this
 /// of the Second Division B; `exe::crt_qsort`(list, n, 4, `CLUB_LATITUDE_COMPARE`); entry k's `club::RESERVE_DIVISION`
 /// [the dword at +0x60: the zone] becomes the South zone's record (k < 20), the Central's (k < 40) or the North's.
 /// Original: `por_prm_assign_second_b_zones` (0x7d0210, por_prm.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn por_prm_assign_second_b_zones(_this: usize) {
+pub(crate) unsafe extern "thiscall" fn por_prm_assign_second_b_zones(_this: u32) {
     let (north, central, south) = (comp_record_of_key(KEY_CLUB_COMP_PORTUGUESE_SECOND_DIVISION_B_NORTH),
         comp_record_of_key(KEY_CLUB_COMP_PORTUGUESE_SECOND_DIVISION_B_CENTRAL), comp_record_of_key(KEY_CLUB_COMP_PORTUGUESE_SECOND_DIVISION_B_SOUTH));
     let second_b = comp_record_of_key(KEY_CLUB_COMP_PORTUGUESE_SECOND_DIVISION_B);
-    let mut list = [0usize; 60];
-    let mut n = 0usize;
+    let mut list = [0u32; 60];
+    let mut n = 0u32;
     let mut i = 0i16;
     while (i as i32) < read_i32(G_CLUB_COUNT) && n < 60 {
-        let c = read_usize(G_CLUB_TABLE) + i as u16 as usize * club::SIZE;
+        let c = read_usize(G_CLUB_TABLE) + i as u16 as u32 * club::SIZE;
         let d = read_usize(c + club::DIVISION);
         if d == south || d == north || d == central || d == second_b {
-            list[n] = c;
+            list[n as usize] = c;
             n += 1;
         }
         i = i.wrapping_add(1);
     }
     covered!("rx13_17 second division b zones");
-    exe::crt_qsort(list.as_mut_ptr() as usize, n as u32, 4, CLUB_LATITUDE_COMPARE);
-    for (k, &c) in list[..n].iter().enumerate() {
+    exe::crt_qsort(list.as_mut_ptr() as u32, n as u32, 4, CLUB_LATITUDE_COMPARE);
+    for (k, &c) in list[..n as usize].iter().enumerate() {
         let zone = if k < 0x14 { south } else if k < 0x28 { central } else { north }; // rx13_17: south to north
         write_usize(c + club::RESERVE_DIVISION, zone);
     }
@@ -480,13 +480,13 @@ pub(crate) unsafe extern "thiscall" fn por_prm_assign_second_b_zones(_this: usiz
 
 /// Comparer for `por_prm_exchange_second_b_with_lower`: only the original runs (it draws in the sort and moves clubs);
 /// afterwards no relegated row may still hold a club in the Second Division B.
-pub(crate) unsafe extern "thiscall" fn compare_por_prm_exchange_second_b_with_lower(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_POR_PRM_EXCHANGE_SECOND_B_WITH_LOWER)(this);
+pub(crate) unsafe extern "thiscall" fn compare_por_prm_exchange_second_b_with_lower(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_POR_PRM_EXCHANGE_SECOND_B_WITH_LOWER as u32)(this);
     let second_b = League(comp_by_global(KEY_CLUB_COMP_PORTUGUESE_SECOND_DIVISION_B));
     let record = comp_record_of_key(KEY_CLUB_COMP_PORTUGUESE_SECOND_DIVISION_B);
-    let wrong: Vec<usize> = (-1i8..2).flat_map(|k| {
-        let g = if k < 0 { second_b } else { League(read_usize(second_b.stages() + k as usize * 4)) };
-        (0..g.club_count().max(0) as usize).map(move |r| g.table() + r * 0x3b)
+    let wrong: Vec<u32> = (-1i8..2).flat_map(|k| {
+        let g = if k < 0 { second_b } else { League(read_usize(second_b.stages() + k as u32 * 4)) };
+        (0..g.club_count().max(0) as u32).map(move |r| g.table() + r * 0x3b)
     }).filter(|&row| read_u8(row + league_table_row::STATUS) == 3 && read_usize(read_usize(row) + club::DIVISION) == record)
         .map(|row| read_usize(row)).collect();
     SCOREBOARD.record(wrong.is_empty(), || format!("por_prm_exchange_second_b_with_lower({:#x}) relegated clubs still in the Second Division B: {:x?}", this, wrong));
@@ -494,11 +494,11 @@ pub(crate) unsafe extern "thiscall" fn compare_por_prm_exchange_second_b_with_lo
 
 /// Comparer for `por_prm_assign_second_b_zones`: side by side over the +0x60 dword of the clubs it deals (the copy's
 /// sort on a copy of the list gives the same order).
-pub(crate) unsafe extern "thiscall" fn compare_por_prm_assign_second_b_zones(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_POR_PRM_ASSIGN_SECOND_B_ZONES);
+pub(crate) unsafe extern "thiscall" fn compare_por_prm_assign_second_b_zones(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_POR_PRM_ASSIGN_SECOND_B_ZONES as u32);
     let records = [KEY_CLUB_COMP_PORTUGUESE_SECOND_DIVISION_B_SOUTH, KEY_CLUB_COMP_PORTUGUESE_SECOND_DIVISION_B_NORTH,
         KEY_CLUB_COMP_PORTUGUESE_SECOND_DIVISION_B_CENTRAL, KEY_CLUB_COMP_PORTUGUESE_SECOND_DIVISION_B].map(|k| comp_record_of_key(k));
-    let regions: Vec<(usize, usize)> = (0..read_i32(G_CLUB_COUNT).max(0) as usize)
+    let regions: Vec<(u32, u32)> = (0..read_i32(G_CLUB_COUNT).max(0) as u32)
         .map(|i| read_usize(G_CLUB_TABLE) + i * club::SIZE)
         .filter(|&c| records.contains(&read_usize(c + club::DIVISION)))
         .take(60)
@@ -510,7 +510,7 @@ pub(crate) unsafe extern "thiscall" fn compare_por_prm_assign_second_b_zones(thi
 
 /// Whether a club may go up to the Portuguese Second Division B: it has a division and a nation, the nation is Portugal
 /// and the division is the Third Division or the generic lower division.
-pub(crate) unsafe fn portuguese_second_b_candidate(c: usize) -> bool {
+pub(crate) unsafe fn portuguese_second_b_candidate(c: u32) -> bool {
     let c = Club(c);
     let d = c.division().addr();
     let nation = c.nation().addr();
@@ -519,7 +519,7 @@ pub(crate) unsafe fn portuguese_second_b_candidate(c: usize) -> bool {
 }
 
 /// "E:\dev\CM3\cm3 00-01\cm3\code\comp\leagues\por_prm.cpp" (the error boxes).
-pub(crate) const POR_PRM_CPP: usize = 0xa78724;
+pub(crate) const POR_PRM_CPP: u32 = 0xa78724;
 
 /// Rule: at the Portuguese turnover with the Second Division B, no B team may end in the same division as its senior
 /// club: a Liga de Honra B team whose senior club goes down from the Premier Division is relegated with it (with the
@@ -530,14 +530,14 @@ pub(crate) const POR_PRM_CPP: usize = 0xa78724;
 /// `resolve_b_team_clashes` (sbE_12) with `PORTUGUESE_B_TEAM_LIMITS` (the zones: the Second Division B itself, its stages
 /// 0 and 1; the por_prm.cpp (0xa78724) boxes at lines 0x390, 0x3c9 and 0x3f7).
 /// Original: `PorPrm::apply_b_team_promotion_limits` (0x7d0320, por_prm.cpp, thiscall, ret 0).
-pub(crate) unsafe extern "thiscall" fn por_prm_apply_b_team_promotion_limits(this: usize) {
+pub(crate) unsafe extern "thiscall" fn por_prm_apply_b_team_promotion_limits(this: u32) {
     covered!("sbE_13 portuguese b team limits");
     resolve_b_team_clashes(League(this), &PORTUGUESE_B_TEAM_LIMITS);
 }
 
 /// Comparer for `por_prm_apply_b_team_promotion_limits` (`compare_b_team_clashes`).
-pub(crate) unsafe extern "thiscall" fn compare_por_prm_apply_b_team_promotion_limits(this: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_POR_PRM_APPLY_B_TEAM_PROMOTION_LIMITS);
+pub(crate) unsafe extern "thiscall" fn compare_por_prm_apply_b_team_promotion_limits(this: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_POR_PRM_APPLY_B_TEAM_PROMOTION_LIMITS as u32);
     compare_b_team_clashes("por_prm_apply_b_team_promotion_limits", &PORTUGUESE_B_TEAM_LIMITS, || o(this));
 }
 

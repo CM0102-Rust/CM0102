@@ -3,8 +3,8 @@ use super::*;
 /// Builds the Welsh awards (`nation_awards_construct` with `WALES_AWARDS`): the saved awards with a file, else the
 /// month ratings and `WalesAwards::init_awards(file)`. Returns this.
 /// Original: `WalesAwards::WalesAwards` (0x90ead0, wales_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn wales_awards_construct(this: usize, file: usize) -> usize {
-    nation_awards_construct(this, &WALES_AWARDS, file, core::mem::transmute(FN_WALES_AWARDS_INIT))
+pub(crate) unsafe extern "thiscall" fn wales_awards_construct(this: u32, file: u32) -> u32 {
+    nation_awards_construct(this, &WALES_AWARDS, file, core::mem::transmute(FN_WALES_AWARDS_INIT as usize))
 }
 
 /// Builds the six Welsh awards (`nation_awards_build`, the error box at line 0x71), all of the Welsh Premier Division:
@@ -13,11 +13,11 @@ pub(crate) unsafe extern "thiscall" fn wales_awards_construct(this: usize, file:
 /// players) and the manager of the month (a month award from August of the current year to April of the next,
 /// 2000/1000); kind 1, no scope.
 /// Original: `WalesAwards::init_awards` (0x90ec10, wales_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn wales_awards_init(this: usize, file: usize) {
+pub(crate) unsafe extern "thiscall" fn wales_awards_init(this: u32, file: u32) {
     let year = read_u16(G_CURRENT_DATE_YEAR) as u32;
     let n = read_u32(this + nation_awards_fields::NATION_ID);
     let f = file as u32;
-    let k = |key: usize| read_u32(key);
+    let k = |key: u32| read_u32(key);
     let premier = k(KEY_CLUB_COMP_WELSH_PREMIER_DIVISION);
     let specs = [
         AwardSpec::Team([n, 0, k(KEY_STAFF_COMP_WELSH_TEAM_OF_THE_WEEK), 1000, 500, premier, 1, 0, f, 1]),
@@ -36,7 +36,7 @@ pub(crate) unsafe extern "thiscall" fn wales_awards_init(this: usize, file: usiz
 /// Premier Division. Every day, on the nation's season end day (`is_season_end_day`), the manager of the month award
 /// moves on (`month_award_start_new_season` with today's year); then the base daily update.
 /// Original: `WalesAwards::daily_update` (0x90ef10, wales_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn wales_awards_daily_update(this: usize, today: usize) {
+pub(crate) unsafe extern "thiscall" fn wales_awards_daily_update(this: u32, today: u32) {
     if awards_day_is(today, 0xb, 4) {
         covered!("sx05b_18 welsh awards day");
         for (k, age, stat) in [(1, -1, 0x11), (3, -1, 2), (2, 0x15, 0x11)] {
@@ -51,47 +51,47 @@ pub(crate) unsafe extern "thiscall" fn wales_awards_daily_update(this: usize, to
     nation_awards_base_daily_update(this, today);
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_wales_awards_construct(this: usize, file: usize) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_WALES_AWARDS_CONSTRUCT)(this, file);
+pub(crate) unsafe extern "thiscall" fn compare_wales_awards_construct(this: u32, file: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(u32, u32) -> u32>(IDX_WALES_AWARDS_CONSTRUCT as u32)(this, file);
     compare_nation_awards_built(r, this, file, &WALES_AWARDS, 6, "wales_awards_construct")
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_wales_awards_init(this: usize, file: usize) {
-    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_WALES_AWARDS_INIT);
+pub(crate) unsafe extern "thiscall" fn compare_wales_awards_init(this: u32, file: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_WALES_AWARDS_INIT as u32);
     compare_nation_awards_init(this, || o(this, file), "wales_awards_init");
 }
 
 /// Comparer for `wales_awards_daily_update`: the awards cannot be given twice; only the original runs (the copy is
 /// proven by the career).
-pub(crate) unsafe extern "thiscall" fn compare_wales_awards_daily_update(this: usize, today: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_WALES_AWARDS_DAILY_UPDATE)(this, today)
+pub(crate) unsafe extern "thiscall" fn compare_wales_awards_daily_update(this: u32, today: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_WALES_AWARDS_DAILY_UPDATE as u32)(this, today)
 }
 
 /// The Welsh month: the manager of the month of the Welsh Premier Division (award 5, `award_month_manager`).
 /// Original: `WalesAwards::on_month_change` (0x90f020, wales_awards.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn wales_awards_on_month_change(this: usize) {
+pub(crate) unsafe extern "thiscall" fn wales_awards_on_month_change(this: u32) {
     covered!("sx05b_19 welsh manager of the month");
     award_month_manager(nation_award(this, 5), KEY_CLUB_COMP_WELSH_PREMIER_DIVISION);
 }
 
 /// Builds the team of the week of a Welsh team award: only for the team of the week (award 0 of the table).
 /// Original: `WalesAwards::update_team_of_the_week` (0x90f060, wales_awards.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn wales_awards_team_of_the_week(this: usize, award: usize) {
+pub(crate) unsafe extern "thiscall" fn wales_awards_team_of_the_week(this: u32, award: u32) {
     nation_awards_team_of_the_week_of(this, award, &[0]);
 }
 
 /// Comparer for `wales_awards_on_month_change`: the award cannot be given twice; only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_wales_awards_on_month_change(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_WALES_AWARDS_ON_MONTH_CHANGE)(this)
+pub(crate) unsafe extern "thiscall" fn compare_wales_awards_on_month_change(this: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32)>(IDX_WALES_AWARDS_ON_MONTH_CHANGE as u32)(this)
 }
 
 /// Comparer for `wales_awards_team_of_the_week`: the team of the week cannot be built twice; only the original runs.
-pub(crate) unsafe extern "thiscall" fn compare_wales_awards_team_of_the_week(this: usize, award: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_WALES_AWARDS_TEAM_OF_THE_WEEK)(this, award)
+pub(crate) unsafe extern "thiscall" fn compare_wales_awards_team_of_the_week(this: u32, award: u32) {
+    original_fn::<unsafe extern "thiscall" fn(u32, u32)>(IDX_WALES_AWARDS_TEAM_OF_THE_WEEK as u32)(this, award)
 }
 
 /// `WalesAwards::init_awards(file)` (0x90ec10, thiscall, ret 4), through its hook.
-pub(crate) const FN_WALES_AWARDS_INIT: usize = 0x90ec10;
+pub(crate) const FN_WALES_AWARDS_INIT: u32 = 0x90ec10;
 
 /// The Welsh awards' class: the vtable 0x970a88, Wales (`KEY_NATION_WALES`), nation id 0x1c, type 1, with month
 /// ratings (the error box at line 0x49 when they cannot be built).
@@ -99,4 +99,4 @@ pub(crate) const WALES_AWARDS: NationAwardsClass = NationAwardsClass { vtable: 0
     month_ratings: Some((WALES_AWARDS_CPP, 0x49)) };
 
 /// "E:\dev\CM3\cm3 00-01\cm3\code\award\wales_awards.cpp" (the error boxes).
-pub(crate) const WALES_AWARDS_CPP: usize = 0xad43cc;
+pub(crate) const WALES_AWARDS_CPP: u32 = 0xad43cc;
